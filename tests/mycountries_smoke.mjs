@@ -140,7 +140,7 @@ const testFlag = () => { window.OSAP_SETUP_TEST = 1; };
 let pick = null;
 {
   const { ctx, p } = await ctxOf({ viewport: { width: 1280, height: 900 } }, () => { try { localStorage.setItem("osap-home", '"today"'); } catch (e) {} });
-  await p.goto(base + "#timeline", { waitUntil: "domcontentloaded" });
+  await p.goto(base + "#th/timeline", { waitUntil: "domcontentloaded" });
   await ready(p);
   await p.waitForFunction(() => window.OSAP_TODAY.isOpen(), null, { timeout: 30000 });
   await p.waitForTimeout(3000);
@@ -164,7 +164,7 @@ let pick = null;
     if (sessionStorage.getItem("seeded")) return; sessionStorage.setItem("seeded", "1");
     localStorage.setItem("osap-home", '"today"'); localStorage.setItem("osap-mycc-seen", JSON.stringify({ th: t }));
   }, pick);
-  await p.goto(base + "#timeline", { waitUntil: "domcontentloaded" });
+  await p.goto(base + "#th/timeline", { waitUntil: "domcontentloaded" });
   await ready(p);
   await p.waitForFunction(() => window.OSAP_TODAY.isOpen() && document.querySelector("#today .mcnew"), null, { timeout: 30000 });
   await p.waitForTimeout(3000);

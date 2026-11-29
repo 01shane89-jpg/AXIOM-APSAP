@@ -49,6 +49,8 @@
   function startCc() {
     var CCRE = /^[a-z]{2,3}$/, last = ls("osap-last-cc"), my = ls("osap-mycc");
     if (h0.length > 1 && CCRE.test(h0[0])) return h0[0];
+    /* a link to a country alone ("#jp"; no tab has a two-letter name) */
+    if (h0.length === 1 && /^[a-z]{2}$/.test(h0[0])) return h0[0];
     last = typeof last === "string" && CCRE.test(last) ? last : "";
     var pins = my && Array.isArray(my.pins) ? my.pins.filter(function (c) { return typeof c === "string" && CCRE.test(c); }) : [];
     /* once per device (Shane 2026-11-26 and 2026-11-29): a saved last country of Thailand with no My countries is what the old

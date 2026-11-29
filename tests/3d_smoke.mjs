@@ -27,7 +27,7 @@ async function open(opts, classic) {
   await ctx.addInitScript((classic) => { try { localStorage.setItem("osap-home", "map"); localStorage.setItem("asap-map-layers", JSON.stringify({ base: "topo" })); if (localStorage.getItem("osap-mapsets-th") == null) localStorage.setItem("osap-mapsets-th", JSON.stringify(["flood", "crime", "crisis"])); if (classic) localStorage.setItem("osap-ui", "classic"); } catch (e) {} }, classic);
   const p = await ctx.newPage(); p.on("pageerror", (e) => errors.push(e.message));
   p.on("request", (r) => { if (/maplibre-gl/.test(r.url())) libs.push(r.url()); });
-  await p.goto(base, { waitUntil: "domcontentloaded" }); await p.waitForFunction(() => window.TSAP && window.OSAP_3D, null, { timeout: 60000 }); await p.waitForTimeout(3500);
+  await p.goto(base + "#th/timeline", { waitUntil: "domcontentloaded" }); await p.waitForFunction(() => window.TSAP && window.OSAP_3D, null, { timeout: 60000 }); await p.waitForTimeout(3500);
   await p.evaluate(() => { if (window.OSAP_TODAY && window.OSAP_TODAY.isOpen()) document.querySelector(".tdmap").click(); }); await p.waitForTimeout(400);
   // a plain-tile base map (Topographic), since the Grey and Streets maps are drawn by this same engine and need it at once.
   // "while the app starts": the app waits 5 s after the page's load event before it fetches the engine in idle time
@@ -255,7 +255,7 @@ function pmFixture() {
   });
   await ctx.addInitScript(() => { try { localStorage.setItem("osap-home", "map"); localStorage.setItem("osap-mapsets-th", "[]"); } catch (e) {} });
   const p = await ctx.newPage(), errors = []; p.on("pageerror", (e) => errors.push(e.message));
-  await p.goto(base, { waitUntil: "domcontentloaded" }); await p.waitForFunction(() => window.TSAP && window.OSAP_3D, null, { timeout: 60000 }); await p.waitForTimeout(2500);
+  await p.goto(base + "#th/timeline", { waitUntil: "domcontentloaded" }); await p.waitForFunction(() => window.TSAP && window.OSAP_3D, null, { timeout: 60000 }); await p.waitForTimeout(2500);
   await p.evaluate(() => { if (window.OSAP_TODAY && window.OSAP_TODAY.isOpen()) document.querySelector(".tdmap").click(); window.__asapMap.setView([13.726, 100.531], 11, { animate: false });
     /* a saved point, as the map's own mark tool keeps them */
     const m = window.__asapMap; if (!m.getPane("atakpane")) m.createPane("atakpane");
@@ -344,7 +344,7 @@ function pmFixture() {
   });
   await ctx.addInitScript(() => { try { localStorage.setItem("osap-home", "map"); localStorage.setItem("asap-map-layers", JSON.stringify({ base: "sat" })); localStorage.setItem("osap-mapsets-th", "[]"); } catch (e) {} });
   const p = await ctx.newPage(), errors = []; p.on("pageerror", (e) => errors.push(e.message));
-  await p.goto(base, { waitUntil: "domcontentloaded" }); await p.waitForFunction(() => window.TSAP && window.OSAP_3D, null, { timeout: 60000 }); await p.waitForTimeout(2500);
+  await p.goto(base + "#th/timeline", { waitUntil: "domcontentloaded" }); await p.waitForFunction(() => window.TSAP && window.OSAP_3D, null, { timeout: 60000 }); await p.waitForTimeout(2500);
   await p.evaluate(() => { if (window.OSAP_TODAY && window.OSAP_TODAY.isOpen()) document.querySelector(".tdmap").click(); window.__asapMap.setView([18.79, 98.98], 12, { animate: false }); });
   await p.waitForTimeout(500);
   await p.evaluate(() => { window.__t = { ok: 0, err: 0 }; window.OSAP_3D.open(); });

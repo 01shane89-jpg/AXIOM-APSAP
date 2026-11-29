@@ -34,7 +34,7 @@ const ctx = await browser.newContext({ serviceWorkers: "block", viewport: { widt
 await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.abort());
 await ctx.addInitScript(() => { try { localStorage.setItem("osap-home", "map"); localStorage.setItem("osap-ui", "classic"); localStorage.setItem("asap-period", JSON.stringify({ p: "all" })); } catch (e) {} });
 const p = await ctx.newPage(); const errors = []; p.on("pageerror", (e) => errors.push(e.message));
-await p.goto(base + "#cf-thailand-deep-south", { waitUntil: "domcontentloaded" });
+await p.goto(base + "#th/cf-thailand-deep-south", { waitUntil: "domcontentloaded" });
 await p.waitForFunction(() => window.TSAP && window.OSAP_REPORTS && window.OSAP_OSIR && window.OSAP_TLREPORT, null, { timeout: 60000 });
 await p.waitForTimeout(9000);
 await p.evaluate(() => { if (window.OSAP_TODAY && window.OSAP_TODAY.isOpen()) document.querySelector(".tdmap").click(); });

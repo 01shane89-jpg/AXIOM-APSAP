@@ -57,7 +57,7 @@ async function context(opts) {
   await ctx.addInitScript(() => { try { localStorage.setItem("osap-home", "map"); } catch (e) {} });
   return ctx;
 }
-async function open(ctx, hash = "") {
+async function open(ctx, hash = "#th/timeline") {
   const p = await ctx.newPage(), errors = [];
   p.on("pageerror", (e) => errors.push(e.message));
   await p.goto(base + hash, { waitUntil: "domcontentloaded" });

@@ -27,7 +27,7 @@ async function open(cc, id, viewport) {
   await ctx.addInitScript(() => { try { localStorage.setItem("osap-home", "map"); localStorage.setItem("asap-period", JSON.stringify({ p: "all" })); } catch (e) {} });
   const p = await ctx.newPage(), errors = [];
   p.on("pageerror", (e) => errors.push(e.message));
-  await p.goto(base + (cc === "th" ? "#timeline" : "#" + cc + "/timeline"), { waitUntil: "domcontentloaded" });
+  await p.goto(base + (cc === "th" ? "#th/timeline" : "#" + cc + "/timeline"), { waitUntil: "domcontentloaded" });
   await p.waitForTimeout(6000);
   await p.waitForFunction((a) => window.TSAP && window.TSAP.country === a[0] && document.querySelector('#view-seg [data-view="cf-' + a[1] + '"]'), [cc, id], { timeout: 60000 });
   await p.waitForTimeout(1500);

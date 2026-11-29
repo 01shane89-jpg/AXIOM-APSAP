@@ -41,7 +41,7 @@ const PPFIX = { type: "FeatureCollection", features: FIX.elements.filter((e) => 
   geometry: e.geometry ? { type: "MultiLineString", coordinates: [e.geometry.map((g) => [g.lon, g.lat])] } : { type: "Point", coordinates: [(e.center || e).lon, (e.center || e).lat] },
   properties: { osm_type: e.type[0].toUpperCase(), osm_id: e.id, tags: e.tags } })) };
 /* overpass: ok | busy | slow | remark | remark1; postpass: ok | down | slow | bad (200 but not GeoJSON) */
-async function open(opts, hash = "", overpass = "ok", postpass = "down") {
+async function open(opts, hash = "#th/timeline", overpass = "ok", postpass = "down") {
   const ctx = await browser.newContext({ serviceWorkers: "block", ...opts });
   const errors = [], queries = [], pp = [];
   await ctx.route(/postpass\.geofabrik\.de/, async (r) => {

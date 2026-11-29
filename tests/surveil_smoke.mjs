@@ -35,7 +35,7 @@ const FIX = { elements: [
 /* the same cameras as Postpass answers them (GeoJSON points, osm_type letters) */
 const PPFIX = { type: "FeatureCollection", features: FIX.elements.map((e) => ({ type: "Feature", geometry: { type: "Point", coordinates: [e.lon, e.lat] }, properties: { osm_type: "N", osm_id: e.id, tags: e.tags } })) };
 /* postpass: down (default: the Overpass fixture answers) | ok */
-async function open(hash = "", overpass = "ok", opts = {}, postpass = "down") {
+async function open(hash = "#th/timeline", overpass = "ok", opts = {}, postpass = "down") {
   const ctx = await browser.newContext({ serviceWorkers: "block", ...opts });
   const errors = [], queries = [], pp = [];
   await ctx.route(/postpass\.geofabrik\.de/, (r) => {

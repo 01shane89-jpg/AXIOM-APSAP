@@ -22,7 +22,7 @@ let fails = 0;
 function ok(c, m) { console.log((c ? "PASS " : "FAIL ") + m); if (!c) fails++; }
 const shown = (p, s) => p.evaluate((s) => { const e = document.querySelector(s); return !!e && !e.hidden && getComputedStyle(e).display !== "none" && e.getClientRects().length > 0; }, s);
 
-async function open(opts, hash = "") {
+async function open(opts, hash = "#th/timeline") {
   const ctx = await browser.newContext({ serviceWorkers: "block", ...opts });
   const errors = [], outside = [];
   await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => { if (!/tile|basemaps|arcgis|openstreetmap\.org\/\d|cartocdn/.test(r.request().url())) outside.push(r.request().url()); r.abort(); });

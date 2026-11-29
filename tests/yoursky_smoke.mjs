@@ -59,7 +59,7 @@ async function today(opts = {}) {
     hook();
   });
   const p = await ctx.newPage(); const errors = []; p.on("pageerror", (e) => errors.push(e.message));
-  await p.goto(base + "#timeline", { waitUntil: "domcontentloaded" });
+  await p.goto(base + "#th/timeline", { waitUntil: "domcontentloaded" });
   await p.waitForFunction(() => window.OSAP_TODAY && window.OSAP_SKYQ && window.TSAP && window.__asapMap, null, { timeout: 60000 });
   await p.evaluate(() => { window.__asapMap.setView([13.756331, 100.501765], 12, { animate: false }); if (!window.OSAP_TODAY.isOpen()) window.OSAP_TODAY.show(); });
   await p.waitForSelector("#td-sky:not([hidden])", { timeout: 30000 });

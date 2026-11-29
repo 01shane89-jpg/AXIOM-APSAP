@@ -88,7 +88,7 @@ async function context(opts, cfg = {}) {
 async function open(ctx) {
   const p = await ctx.newPage(), errors = [];
   p.on("pageerror", (e) => errors.push(e.message));
-  await p.goto(base, { waitUntil: "domcontentloaded" });
+  await p.goto(base + "#th/timeline", { waitUntil: "domcontentloaded" });
   await p.waitForFunction(() => window.TSAP && window.OSAP_ATAK && window.OSAP_NEWIMG, null, { timeout: 60000 });
   await p.waitForTimeout(2500);
   await p.evaluate(() => { if (window.OSAP_TODAY && window.OSAP_TODAY.isOpen()) document.querySelector(".tdmap").click(); }); await p.waitForTimeout(300);

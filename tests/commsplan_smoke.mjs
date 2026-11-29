@@ -30,7 +30,7 @@ async function open(opts, ctx0) {
   }
   const errors = [];
   const p = await ctx.newPage(); p.on("pageerror", (e) => errors.push(e.message)); p.on("dialog", (d) => d.accept());
-  await p.goto(base, { waitUntil: "domcontentloaded" }); await p.waitForFunction(() => window.TSAP && window.__asapMap, null, { timeout: 60000 }); await p.waitForTimeout(2500);
+  await p.goto(base + "#th/timeline", { waitUntil: "domcontentloaded" }); await p.waitForFunction(() => window.TSAP && window.__asapMap, null, { timeout: 60000 }); await p.waitForTimeout(2500);
   await p.evaluate(() => { if (window.OSAP_TODAY && window.OSAP_TODAY.isOpen()) document.querySelector(".tdmap").click(); }); await p.waitForTimeout(300);
   await p.evaluate(() => document.querySelector('#view-seg [data-view="comms"]').click());
   await p.waitForFunction(() => window.OSAP_COMMSPLAN && document.querySelector(".cptabs") && document.querySelector("#com-tg input"), null, { timeout: 20000 });

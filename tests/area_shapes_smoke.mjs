@@ -26,7 +26,7 @@ async function open(opts, ui) {
   await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.abort());
   await ctx.addInitScript((ui) => { try { localStorage.setItem("osap-home", "map"); if (ui) localStorage.setItem("osap-ui", ui); } catch (e) {} }, ui);
   const p = await ctx.newPage(); p.on("pageerror", (e) => errors.push(e.message));
-  await p.goto(base, { waitUntil: "domcontentloaded" }); await p.waitForFunction(() => window.TSAP && window.TSAP.areaApi, null, { timeout: 60000 });
+  await p.goto(base + "#th/timeline", { waitUntil: "domcontentloaded" }); await p.waitForFunction(() => window.TSAP && window.TSAP.areaApi, null, { timeout: 60000 });
   /* the map container shifts a little a few seconds after load; draw only once it has settled */
   await p.waitForTimeout(9000);
   await p.evaluate(() => { if (window.OSAP_TODAY && window.OSAP_TODAY.isOpen()) document.querySelector(".tdmap").click(); }); await p.waitForTimeout(400);

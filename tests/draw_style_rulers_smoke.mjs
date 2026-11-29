@@ -29,7 +29,7 @@ async function open(opts, ui, init) {
   await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.abort());
   await ctx.addInitScript(([ui, init]) => { try { if (!sessionStorage.getItem("t-init")) { sessionStorage.setItem("t-init", "1"); localStorage.setItem("osap-home", "map"); if (ui) localStorage.setItem("osap-ui", ui); if (init) Object.keys(init).forEach((k) => localStorage.setItem(k, init[k])); } } catch (e) {} }, [ui, init || null]);
   const p = await ctx.newPage(); p.on("pageerror", (e) => errors.push(e.message));
-  await p.goto(base, { waitUntil: "domcontentloaded" }); await p.waitForFunction(() => window.TSAP && window.TSAP.areaApi && window.OSAP_RULERS && window.OSAP_PLACES, null, { timeout: 60000 });
+  await p.goto(base + "#th/timeline", { waitUntil: "domcontentloaded" }); await p.waitForFunction(() => window.TSAP && window.TSAP.areaApi && window.OSAP_RULERS && window.OSAP_PLACES, null, { timeout: 60000 });
   await p.waitForTimeout(9000);
   await p.evaluate(() => { if (window.OSAP_TODAY && window.OSAP_TODAY.isOpen()) document.querySelector(".tdmap").click(); }); await p.waitForTimeout(400);
   return { ctx, p, errors };

@@ -42,7 +42,7 @@ const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAFklEQVR
 const ix = JSON.parse(await readFile(join(root, "data/cams/index.json"), "utf8"));
 const sgList = JSON.parse(await readFile(join(root, "data/cams/sg-lta.json"), "utf8")).cams;
 const ctxMode = { v: "" }; // "fail": every agency image 404s; "hang": they answer after 4 s
-async function open(opts, hash = "") {
+async function open(opts, hash = "#th/timeline") {
   const ctx = await browser.newContext({ serviceWorkers: "block", ...opts });
   /* US agencies' cameras (Caltrans, NOAA buoys...) belong to a hidden area (assets/osap-lock.js): this app session is unlocked */
   await ctx.addInitScript({ content: UNLOCK });

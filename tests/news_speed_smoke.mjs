@@ -24,7 +24,7 @@ await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.abort());
 await ctx.addInitScript(() => { try { localStorage.setItem("osap-home", '"map"'); localStorage.setItem("asap-period", JSON.stringify({ p: "all" })); } catch (e) {} });
 const p = await ctx.newPage(), errs = [];
 p.on("pageerror", (e) => errs.push(e.message));
-await p.goto(base + "#timeline");
+await p.goto(base + "#th/timeline");
 await p.waitForFunction(() => window.ASAP_HIST && window.ASAP_HIST.th && window.TSAP && window.TSAP.records.length, null, { timeout: 90000 });
 await p.waitForTimeout(3000);
 const r = await p.evaluate(() => {
