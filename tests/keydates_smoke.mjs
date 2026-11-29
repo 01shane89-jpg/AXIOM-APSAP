@@ -46,7 +46,7 @@ async function open(hash, opts, fixture) {
 }
 
 {
-  const { p, ctx, errors } = await open("#timeline", { viewport: { width: 1400, height: 900 } }, FIX);
+  const { p, ctx, errors } = await open("#th/timeline", { viewport: { width: 1400, height: 900 } }, FIX);
   const c = await p.evaluate(() => {
     const card = document.querySelector("#today .tdkd"), rows = [...card.querySelectorAll(".kdrow")];
     return { n: rows.length, titles: rows.map((r) => r.querySelector(".kdt").textContent), dates: rows.map((r) => r.querySelector(".kdd").textContent),
@@ -76,7 +76,7 @@ async function open(hash, opts, fixture) {
   await ctx.close();
 }
 {
-  const { p, ctx, errors } = await open("#timeline", { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 }, FIX);
+  const { p, ctx, errors } = await open("#th/timeline", { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 }, FIX);
   const g = await p.evaluate(() => { const t = document.getElementById("today"), b = document.querySelector("#today [data-kdall]").getBoundingClientRect(); return { sx: t.scrollWidth - t.clientWidth, bh: b.height }; });
   ok(g.sx <= 1, "nothing scrolls sideways on a phone (" + g.sx + " px)");
   ok(g.bh >= 40, "Show all is a tappable size (" + Math.round(g.bh) + " px)");
