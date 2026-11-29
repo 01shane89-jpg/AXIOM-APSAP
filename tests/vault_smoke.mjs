@@ -130,7 +130,7 @@ ok(/ZQXSYNCED/.test(syncBack || ""), "the sync copy is back");
 // ---------- 4. a lock cut short ----------
 await p.evaluate(() => { const v = localStorage.getItem("osap-atak-pts"); localStorage.setItem("~v~osap-atak-pts", v); localStorage.removeItem("osap-atak-pts");
   const c = JSON.parse(localStorage.getItem("osap-vault")); c.state = "locking"; localStorage.setItem("osap-vault", JSON.stringify(c)); });
-await p.goto(base + "#th/timeline", { waitUntil: "domcontentloaded" });
+await p.goto(base, { waitUntil: "domcontentloaded" });
 const cut = await waitLocked(p);
 k = await kept();
 ok(cut, "a lock cut short is finished at the next open");
@@ -147,7 +147,7 @@ ok(same(k) && k.photo && k.photo.length === 7, "and unlocking brings everything 
 await p.evaluate(() => window.OSAP_VAULT.setAuto(15));
 await p.goto(base + "blank.html");
 await p.evaluate(() => localStorage.setItem("osap-vault-away", String(Date.now() - 20 * 60000)));
-await p.goto(base + "#th/timeline", { waitUntil: "domcontentloaded" });
+await p.goto(base, { waitUntil: "domcontentloaded" });
 ok(await waitLocked(p), "opening OSAP after 20 minutes away (lock after 15) finds it locked");
 k = await kept();
 ok(!Object.values(k.ls).some((v) => /ZQX/.test(v || "")), "and saved work is not in plain storage");

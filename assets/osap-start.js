@@ -70,8 +70,9 @@
     var cc = startCc(), home = ls("osap-home") === "map";
     /* Today start screen: the tab part is dropped (Today covers it). "Map" start screen: keep the tab the link names */
     var tab = !home ? "timeline" : h0.length > 1 ? h0[1] || "timeline" : /^[a-z][a-z0-9-]{1,30}$/.test(h0[0] || "") ? h0[0] : "timeline";
-    /* a link that names a country on the Map start screen is left exactly as it is */
-    if (!(home && h0.length > 1 && cc === h0[0])) try { history.replaceState(null, "", location.pathname + stq(mine) + "#" + (cc === "th" ? "" : cc + "/") + tab); } catch (e) {}
+    /* a link that names a country on the Map start screen is left exactly as it is (Thailand's is written the page's own
+       way, "#tab", which parts of the page still read as Thailand) */
+    if (!(home && h0.length > 1 && cc === h0[0] && cc !== "th")) try { history.replaceState(null, "", location.pathname + stq(mine) + "#" + (cc === "th" ? "" : cc + "/") + tab); } catch (e) {}
   }
   /* the same tab opened again at the plain address, with nothing after "#" (the sign-in and other reloads that land on
      "/", a bookmark or the logo link): the person's choice or World, as on a fresh open, not Thailand. Inside a session a

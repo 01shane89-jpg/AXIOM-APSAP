@@ -76,7 +76,7 @@ for (const [ahead, want] of [[3600e3, true], [-1000, false]]) {
   await ctx.addInitScript(([ms, pub]) => { try { if (!sessionStorage.getItem("seeded")) { sessionStorage.setItem("seeded", "1"); localStorage.setItem("osap-lock-dev", JSON.stringify({ v: 1, cred: "t", iv: "", wrapped: "t", pub: pub })); localStorage.setItem("osap-lock-open", JSON.stringify({ until: Date.now() + ms, key: "x" })); } } catch (e) {} }, [ahead, OWNER_PUB]);
   const p = await ctx.newPage(); await p.goto(base + "#us/timeline"); await p.waitForTimeout(4000);
   const s = await p.evaluate(() => ({ open: window.OSAP_LOCK.isOpen(), cc: window.TSAP && window.TSAP.country, rec: localStorage.getItem("osap-lock-open") }));
-  ok(want ? s.open && s.cc === "us" : !s.open && s.cc === "th" && s.rec === null, (want ? "unlock still in time: US opens on a fresh start " : "unlock run out: locked again and cleared ") + JSON.stringify(s));
+  ok(want ? s.open && s.cc === "us" : !s.open && s.cc === "ww" && s.rec === null, (want ? "unlock still in time: US opens on a fresh start " : "unlock run out: locked again and cleared ") + JSON.stringify(s));
   await ctx.close();
 }
 // 5. a device set up with its own passkey but not listed as an owner cannot unlock, even with an unlock record

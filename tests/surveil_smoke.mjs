@@ -51,7 +51,7 @@ async function open(hash = "#th/timeline", overpass = "ok", opts = {}, postpass 
   await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)(?!postpass\.)(?!.*(overpass|maps\.mail\.ru))/, (r) => r.abort());
   await ctx.addInitScript(() => { try { localStorage.setItem("osap-home", "map"); } catch (e) {} });
   const p = await ctx.newPage(); p.on("pageerror", (e) => errors.push(e.message));
-  await p.goto(base + hash, { waitUntil: "domcontentloaded" });
+  await p.goto(base + (hash || "#th/timeline"), { waitUntil: "domcontentloaded" });
   await p.waitForFunction(() => window.TSAP && window.OSAP_ATAK && window.OSAP_SURVEIL, null, { timeout: 60000 }); await settle(p);
   await p.evaluate(() => { if (window.OSAP_TODAY && window.OSAP_TODAY.isOpen()) document.querySelector(".tdmap").click(); }); await p.waitForTimeout(400);
   return { ctx, p, errors, queries, pp };
