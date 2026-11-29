@@ -111,6 +111,8 @@ jobs:
       - run: node tests/congress_bills.test.mjs
       # money trail of a bill (tools/billmoney_lib.mjs): FEC committee money to members, never individual donors
       - run: node tests/billmoney.test.mjs
+      # lobbying trail of a bill (tools/billlobby_lib.mjs): reports that name the bill, organizations only
+      - run: node tests/billlobby.test.mjs
       - run: node tests/uk_sanctions.test.mjs
       # open-licence full text for the in-app reader (tools/fulltext_lib.mjs): which addresses, safe text, no script
       - run: node tests/fulltext.test.mjs

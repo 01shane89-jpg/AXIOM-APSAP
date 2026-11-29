@@ -1,4 +1,4 @@
-{"cc":"vn","at":"2026-10-31T10:00:22Z","base":"2026-10-31T09:59:06Z","m":[
+{"cc":"vn","at":"2026-11-29T03:54:21Z","base":"2026-11-29T03:52:36Z","m":[
 ["n10047549022",20.13304,107.72539,{"man_made":"tower","tower:type":"communication"}],
 ["n10104751591",11.12549,106.84855,{"communication:radio":"yes","man_made":"mast","tower:type":"communication"}],
 ["n10106031174",21.00224,105.76379,{"communication:radio":"yes","communication:television":"yes","height":"250","man_made":"tower","tower:construction":"lattice","tower:type":"communication"}],
