@@ -5,7 +5,9 @@
 //   data/live/congress/<congress>/<type>-<hundreds>.json   the full records of up to 100 bills (titles, steps, sponsor, committees)
 //   data/live/congress/<congress>/recent.json   the major steps of the last 30 days (news search reads them, tools/news_index.mjs)
 // A record says what the official record says: titles, dates and actions. It never says what a bill would do or who it helps.
-// Sponsor and cosponsor count are part of the public record of a bill; no other member names are kept.
+// Sponsor and cosponsor count are part of the public record of a bill; no other member names are kept. The sponsor's and the
+// current cosponsors' Bioguide ids (public identifiers of members of Congress) are kept so the money trail
+// (tools/billmoney_lib.mjs) can find their campaign committees; withdrawn cosponsors are left out.
 
 export const TYPES = ["hr", "s", "hjres", "sjres", "hconres", "sconres", "hres", "sres"];
 export const LABEL = { hr: "H.R.", s: "S.", hjres: "H.J.Res.", sjres: "S.J.Res.", hconres: "H.Con.Res.", sconres: "S.Con.Res.", hres: "H.Res.", sres: "S.Res." };
@@ -13,6 +15,8 @@ const PATH = { hr: "house-bill", s: "senate-bill", hjres: "house-joint-resolutio
   sconres: "senate-concurrent-resolution", hres: "house-resolution", sres: "senate-resolution" };
 export const billUrl = (congress, type, n) => "https://www.congress.gov/bill/" + congress + "th-congress/" + PATH[type] + "/" + n;
 export const chunkOf = (type, n) => type + "-" + Math.floor(n / 100);
+// the record layout's version: a record of an older layout makes tools/refresh_congress.mjs reload that type from its zip
+export const REC_V = 2;
 
 // the stages, in order; a simple resolution (H.Res., S.Res.) only needs its own chamber, a concurrent resolution both but no President
 export const STAGES = {
@@ -35,9 +39,20 @@ export function topLevel(xml) {
 const items = (block) => { const out = []; let depth = 0, start = -1; const re = /<(\/?)item>/g; let m;
   while ((m = re.exec(block))) { if (!m[1]) { if (depth++ === 0) start = m.index + 6; } else if (--depth === 0) out.push(block.slice(start, m.index)); } return out; };
 
+// the bill's legislative subject terms: the Library of Congress's own index words for what a bill covers (industries, programs,
+// places, agencies), assigned by its Congressional Research Service. They are index terms, not a reading of who gains: the card
+// shows them as "Subjects the Library of Congress lists". Only the bill's own block (the first one after <bill>) is read.
+export function subjectsOf(xml) {
+  let x = String(xml); const i = x.indexOf("<bill>"); if (i >= 0) x = x.slice(i + 6);
+  for (const t of ["relatedBills", "amendments"]) x = x.replace(new RegExp("<" + t + ">[\\s\\S]*?</" + t + ">", "g"), "");
+  const blk = (/<subjects>([\s\S]*?)<\/subjects>/.exec(x) || [, ""])[1], ls = (/<legislativeSubjects>([\s\S]*?)<\/legislativeSubjects>/.exec(blk) || [, ""])[1];
+  return [...new Set(items(ls).map((it) => tag(it, "name")).filter(Boolean))].slice(0, 40);
+}
+
 // one bill status XML -> a record
 export function parseBill(xml, congress) {
   const x = topLevel(xml), type = tag(x, "type").toLowerCase(), n = +tag(x, "number");
+  const sj = subjectsOf(xml);
   if (!LABEL[type] || !n) return null;
   const titlesBlock = (/<titles>([\s\S]*?)<\/titles>/.exec(x) || [, ""])[1];
   const titles = items(titlesBlock).map((i) => ({ type: tag(i, "titleType"), title: tag(i, "title") }));
@@ -45,8 +60,10 @@ export function parseBill(xml, congress) {
   const display = pick(/^Display Title/) || tag(x.replace(/<titles>[\s\S]*?<\/titles>/, ""), "title");
   const popular = pick(/^Popular Titles?/);
   const shorts = [...new Set(titles.filter((t) => /^Short Title/.test(t.type)).map((t) => t.title))].filter((t) => t && t !== display).slice(0, 4);
-  const sp = items((/<sponsors>([\s\S]*?)<\/sponsors>/.exec(x) || [, ""])[1]).map((i) => tag(i, "fullName"))[0] || "";
+  const spItem = items((/<sponsors>([\s\S]*?)<\/sponsors>/.exec(x) || [, ""])[1])[0] || "";
+  const sp = tag(spItem, "fullName"), spb = tag(spItem, "bioguideId");
   const csBlock = (/<cosponsors>([\s\S]*?)<\/cosponsors>/.exec(x) || [, ""])[1];
+  const csb = [...new Set(items(csBlock).filter((i) => !tag(i, "sponsorshipWithdrawnDate")).map((i) => tag(i, "bioguideId")).filter((b) => /^[A-Z]\d{6}$/.test(b)))];
   const cs = +(tag(csBlock.replace(/<item>[\s\S]*<\/item>/, ""), "count") || items(csBlock).length || 0);
   const committees = [...new Set(items((/<committees>([\s\S]*?)<\/committees>/.exec(x) || [, ""])[1]).map((i) => {
     const c = tag(i.replace(/<activities>[\s\S]*?<\/activities>|<subcommittees>[\s\S]*?<\/subcommittees>/g, ""), "chamber"), nm = tag(i.replace(/<activities>[\s\S]*?<\/activities>|<subcommittees>[\s\S]*?<\/subcommittees>/g, ""), "name");
@@ -56,7 +73,7 @@ export function parseBill(xml, congress) {
     date: tag(i, "actionDate"), type: tag(i, "type"), code: tag(i, "actionCode"), src: tag(i.replace(/<recordedVotes>[\s\S]*?<\/recordedVotes>/, ""), "name"), text: tag(i.replace(/<recordedVotes>[\s\S]*?<\/recordedVotes>|<sourceSystem>[\s\S]*?<\/sourceSystem>|<committees>[\s\S]*?<\/committees>/g, ""), "text") }));
   const la = (/<latestAction>([\s\S]*?)<\/latestAction>/.exec(x) || [, ""])[1];
   const steps = stepsOf(actions), stage = stageOf(type, actions, laws);
-  return { id: type + n, n: LABEL[type] + " " + n, type, num: n, t: clip(display, 400), p: popular, st: shorts, i: tag(x, "introducedDate"), sp, cs,
+  return { id: type + n, n: LABEL[type] + " " + n, type, num: n, t: clip(display, 400), p: popular, st: shorts, i: tag(x, "introducedDate"), sp, cs, spb: /^[A-Z]\d{6}$/.test(spb) ? spb : "", csb, sj, v: REC_V,
     pa: tag((/<policyArea>([\s\S]*?)<\/policyArea>/.exec(x) || [, ""])[1], "name"), cm: committees, law: laws.join(", "), stage,
     steps, la: [tag(la, "actionDate"), clip(tag(la, "text"), 300)], u: billUrl(congress, type, n) };
 }

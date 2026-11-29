@@ -3,8 +3,12 @@
    the free, keyless aggregators adsb.fi and adsb.lol, plus OpenSky Network's anonymous world snapshot. None of them lets another site read it, so the page cannot ask them itself; positions
    are a few minutes old (each pop-up gives the age). Zoomed in (the screen fits in a 250 nm circle), the area on screen is also
    asked live every 15 s through OSAP's own server (/api/air, netlify/edge-functions/osap-air.js), which can read them; the sweep
-   fills in beyond that circle and stands in whenever the live answer fails. Ships: asked straight from Open Waters AIS (ais.openwaters.io/v1/vessels,
-   no key, CORS open), which re-serves AISHub, Kystverket, Fintraffic and volunteer receivers, each with its own credit.
+   fills in beyond that circle and stands in whenever the live answer fails. Ships: from Open Waters AIS (ais.openwaters.io/v1/vessels), asked
+   through OSAP's own server with OSAP's personal token (/api/ships, netlify/edge-functions/osap-ships.js) for a signed-in page,
+   or straight from Open Waters, anonymously (CORS open), when that is not available. It re-serves AISHub, Kystverket,
+   Fintraffic, aisstream.io and volunteer receivers, each with its own credit: Open Waters' terms (allowed for OSAP 20 Nov 2026
+   while OSAP is free) are the line "Vessel positions: Open Waters AIS (openwaters.io/ais/)" wherever their data shows, plus
+   the credit in each answer's attribution field, both shown with every ship, track and the layer's status.
    Every item is a position the aircraft or ship itself broadcast, passed on as reported: not verified, not an identification,
    and not everything out there (transponders can be off, and areas without receivers show nothing). Read-only: it never adds
    a record. Off by default; nothing is fetched until a switch is on, and nothing refreshes while the page is hidden.
@@ -18,7 +22,9 @@
   "use strict";
   var W = window, D = document;
   var AIR = "https://raw.githubusercontent.com/01shane89-jpg/AXIOM-APSAP/live-air/";
-  var SEA = "https://ais.openwaters.io/v1/vessels";
+  var SEA = "https://ais.openwaters.io/v1/vessels", SEA_RELAY = "/api/ships";
+  var OW_CREDIT = "Vessel positions: Open Waters AIS (openwaters.io/ais/)";
+  var OW_HTML = 'Vessel positions: <a href="https://openwaters.io/ais/" target="_blank" rel="noopener noreferrer">Open Waters AIS (openwaters.io/ais/)</a>';
   // live positions for the area on screen, asked through OSAP's own server (netlify/edge-functions/osap-air.js) every 15 s
   var LIVE = "/api/air", LIVE_EVERY = 15e3, LIVE_NM = 250, LIVE_OLD = 90e3;
   var EVERY = 60e3, AIR_STALE = 20 * 60e3, SEA_STALE = 6 * 3600e3, MAX_CELLS = 40, SEA_BOX = 10, MAX_BOXES = 8, LSK = "osap-traffic";
@@ -32,7 +38,7 @@
   KINDS.forEach(function (k) { if (S.k[k[0]] == null) S.k[k[0]] = true; });
   var map = null, renAir = null, renSea = null, renSel = null, gAir = null, gSea = null, timer = null, mvT = null, tick = 0;
   var A = { idx: null, cells: {}, err: "", busy: false, note: "", shown: 0, live: null, lerr: "", lbusy: false, loff: false, lnote: "" };
-  var V = { list: {}, err: "", busy: false, note: "", shown: 0, trunc: false, attr: {}, at: 0 };
+  var V = { list: {}, err: "", busy: false, note: "", shown: 0, trunc: false, attr: {}, at: 0, roff: false, via: "" };
   var gSel = null, gAirT = null, gSeaT = null, SEL = null;
 
   function lsGet() { try { return JSON.parse(localStorage.getItem(LSK) || "null"); } catch (e) { return null; } }
@@ -48,6 +54,28 @@
     return crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)).then(function (b) {
       return Array.prototype.map.call(new Uint8Array(b), function (x) { return ("0" + x.toString(16)).slice(-2); }).join("");
     });
+  }
+  /* Open Waters AIS: through OSAP's server with the personal token when it can (signed in, on OSAP's own site), else straight
+     from Open Waters anonymously. A relay that says it is not there (no token, signed out, preview without /api) is not asked
+     again on this page; one that failed once is skipped for this request only. */
+  function seaGet(relayQs, direct, ms) {
+    if (V.roff || !/^https?:$/.test(location.protocol)) return getJson(direct, ms).then(function (j) { V.via = "direct"; return j; });
+    return getJson(SEA_RELAY + "?" + relayQs, ms).then(function (j) { V.via = "token"; return j; }, function (e) {
+      if (/^HTTP (400|401|403|404|405|503)/.test(String(e && e.message))) V.roff = true;
+      return getJson(direct, ms).then(function (j) { V.via = "direct"; return j; });
+    });
+  }
+  // a source's own credit from the answer's attribution field; keys are the source's first part ("station:ed25519:…" is "station")
+  function attrOf(map, source) {
+    var k = String(source || ""), t = map && (map[k] || map[k.split(":")[0]]);
+    return t ? String(t) : "";
+  }
+  // the credit after Open Waters' own name, which OW_CREDIT already gives ("Open Waters AIS (https://openwaters.io/ais/). AISHub (…)")
+  function srcCredit(t) { return String(t || "").replace(/^Open Waters AIS \(https?:\/\/openwaters\.io\/ais\/?\)\.?\s*/, "").trim(); }
+  function credits(map) {
+    var seen = {}, out = [];
+    for (var k in map || {}) { var c = srcCredit(map[k]); if (c && !seen[c]) { seen[c] = 1; out.push(c); } }
+    return out;
   }
   function getJson(u, ms) {
     var ctl = W.AbortController ? new AbortController() : null, t = setTimeout(function () { if (ctl) ctl.abort(); }, ms || 20000);
@@ -189,13 +217,15 @@
     var done = function () { if (SEL !== sel) return; pathDraw(); pathFill(); };
     if (sel.kind === "sea") {
       var q = sel.days > 1 ? "?from=" + encodeURIComponent(new Date(Date.now() - sel.days * 864e5).toISOString().slice(0, 19) + "Z") : "";
-      getJson(SEA + "/" + encodeURIComponent(sel.id) + "/track" + q, 25000).then(function (j) {
+      var from = sel.days > 1 ? new Date(Date.now() - sel.days * 864e5).toISOString().slice(0, 19) + "Z" : "";
+      seaGet("track=" + encodeURIComponent(sel.id) + (from ? "&from=" + encodeURIComponent(from) : ""), SEA + "/" + encodeURIComponent(sel.id) + "/track" + q, 25000).then(function (j) {
         var g = j && j.geometry, p = j && j.properties, c = g && g.coordinates, t = p && p.times;
         if (!g || g.type !== "LineString" || !Array.isArray(c) || !Array.isArray(t) || c.length !== t.length) throw new Error("unexpected answer");
         var pts = [];
         for (var i = 0; i < c.length; i++) { var ms = Date.parse(t[i]); if (c[i] && typeof c[i][0] === "number" && typeof c[i][1] === "number" && isFinite(ms)) pts.push([ms, c[i][1], c[i][0], null]); }
         sel.pts = pts; sel.brk = Array.isArray(p.breaks) ? p.breaks.filter(function (x) { return typeof x === "number"; }) : null;
-        sel.src = "Open Waters AIS track" + (j.attribution ? ", " + Object.keys(j.attribution).map(function (k) { return { udp: "volunteer receivers", aishub: "AISHub", aisstream: "aisstream.io", barentswatch: "BarentsWatch" }[k] || k.slice(0, 30); }).join(", ") : "");
+        var cr = j.attribution && typeof j.attribution === "object" ? credits(j.attribution) : [];
+        sel.src = OW_CREDIT + ", track" + (cr.length ? "; " + cr.join("; ") : "");
         sel.note = (p.simplified ? "Simplified by the source" : "") + (p.truncated ? (p.simplified ? "; " : "") + "cut short by the source" : "");
         sel.st = "ok";
       }).catch(function (e) {
@@ -395,7 +425,7 @@
   function flagName(f) { if (!f || !/^[A-Z]{2}$/.test(f)) return ""; try { return (DN && DN.of(f)) || f; } catch (e) { return f; } }
   function shPop(v) {
     var p = v.p, k = kindOf(p.type), seen = Date.parse(p.seen), priv = k === "leisure", nav = p.nav_status != null ? NAV[p.nav_status] : "";
-    var attr = (V.attr && V.attr[p.source]) || "Open Waters AIS (https://openwaters.io/ais/)", link = "https://openwaters.io/ais/vessels/" + encodeURIComponent(p.mmsi);
+    var attr = srcCredit(attrOf(V.attr, p.source)), link = "https://openwaters.io/ais/vessels/" + encodeURIComponent(p.mmsi);
     var size = p.length ? p.length + " m" + (p.beam ? " × " + p.beam + " m" : "") : "";
     return '<div class="pop trafpop"><b>' + esc(priv ? "Sailing or pleasure craft" : p.name || "Vessel") + (typeName(p.type) && !priv ? " · " + esc(typeName(p.type)) : "") + "</b>" +
       '<p class="obs" style="margin:4px 0">' +
@@ -408,7 +438,7 @@
         "Position " + where(v.lat, v.lon) + "<br>" +
         "Last heard " + (isFinite(seen) ? esc(zt(seen)) + " (" + esc(ago(seen)) + ")" : "time not given") + "</p>" +
       (priv ? '<p class="obs" style="margin:4px 0">Name and call sign of small private craft are not shown.</p>' : "") +
-      '<p class="obs" style="margin:4px 0">Source: <a href="' + esc(link) + '" target="_blank" rel="noopener noreferrer">Open Waters AIS vessel page</a> · ' + esc(attr) + "</p>" + pathLine("sea", p.mmsi) +
+      '<p class="obs" style="margin:4px 0">' + OW_HTML + (attr ? " · " + esc(attr) : "") + ' · <a href="' + esc(link) + '" target="_blank" rel="noopener noreferrer">vessel page</a></p>' + pathLine("sea", p.mmsi) +
       '<p class="obs" style="font-size:10.5px">A position the ship broadcast on AIS, as reported. AIS can be switched off or spoofed; not verified and not an identification. Record fingerprint <span class="trfp" data-fp="' +
         esc([p.mmsi, priv ? "" : p.name, v.lat, v.lon, p.sog, p.cog, p.heading, p.seen, p.source].join("␟")) + '">computing…</span></p></div>';
   }
@@ -438,10 +468,10 @@
     V.note = ""; V.busy = true; V.again = false;
     var got = {}, trunc = false, attr = {}, errs = [];
     Promise.all(boxes.map(function (q) {
-      return getJson(SEA + "?bbox=" + q.join(","), 25000).then(function (j) {
+      return seaGet("bbox=" + q.join(","), SEA + "?bbox=" + q.join(","), 25000).then(function (j) {
         if (!j || !Array.isArray(j.features)) throw new Error("unexpected answer");
         if (j.truncated) trunc = true;
-        if (j.attribution) for (var k in j.attribution) attr[k] = String(j.attribution[k]).slice(0, 300);
+        if (j.attribution && typeof j.attribution === "object") for (var k in j.attribution) if (typeof j.attribution[k] === "string") attr[k] = j.attribution[k].slice(0, 300);
         j.features.forEach(function (f) {
           var p = f && f.properties, c = f && f.geometry && f.geometry.coordinates;
           if (!p || !c || typeof c[0] !== "number" || typeof c[1] !== "number" || p.mmsi == null) return;
@@ -537,7 +567,12 @@
     if (!V.at) return "Loading…";
     return "Updated " + esc(zt(V.at)) + ". " + V.shown.toLocaleString() + " ships on screen" + (V.busy ? ", refreshing…" : "") + "." +
       (V.trunc ? " Busy area: the feed left out some ships not heard for over 30 minutes." : "") +
-      (V.err ? " Part of the update failed (" + esc(V.err) + ")." : "");
+      (V.err ? " Part of the update failed (" + esc(V.err) + ")." : "") + seaCredit();
+  }
+  // the credit Open Waters asked for, under the ships wherever they show, with each source's own credit from the answers
+  function seaCredit() {
+    var cr = credits(V.attr);
+    return '<br><span class="trcredit">' + OW_HTML + (cr.length ? ". Sources: " + cr.map(esc).join("; ") : "") + "</span>";
   }
   // emergency squawks worldwide from the sweep's index (tools/refresh_air.mjs, rules milpat-v1): a list that takes the map there
   function emergList() {

@@ -16,6 +16,7 @@ import "./dense_records.mjs";
 import "./dense_influence.mjs";
 import "./dense_attack.mjs";
 import "./dense_factcheck.mjs";
+import "./dense_euvsdisinfo.mjs";
 import "./dense_wikiedits.mjs";
 import "./dense_statements.mjs";
 import "./dense_edits.mjs";

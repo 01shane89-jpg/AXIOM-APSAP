@@ -24,14 +24,15 @@ ${act("2025-03-25", "IntroReferral", "Intro-H", "Library of Congress", "Introduc
 ${act("2025-03-25", "IntroReferral", "1000", "Library of Congress", "Introduced in House")}
 </actions>
 <sponsors><item><bioguideId>S001199</bioguideId><fullName>Rep. Smucker, Lloyd [R-PA-11]</fullName><party>R</party></item></sponsors>
-<cosponsors><item><fullName>Rep. Moore, Gwen [D-WI-4]</fullName></item><item><fullName>Rep. Example, A [R-OH-1]</fullName></item></cosponsors>
+<cosponsors><item><bioguideId>M001160</bioguideId><fullName>Rep. Moore, Gwen [D-WI-4]</fullName><isOriginalCosponsor>True</isOriginalCosponsor></item><item><bioguideId>E000001</bioguideId><fullName>Rep. Example, A [R-OH-1]</fullName></item><item><bioguideId>W000002</bioguideId><fullName>Rep. Withdrew, B [D-CA-2]</fullName><sponsorshipWithdrawnDate>2025-05-01</sponsorshipWithdrawnDate></item></cosponsors>
 <policyArea><name>Environmental Protection</name></policyArea>
+<subjects><legislativeSubjects><item><name>Electric power generation and transmission</name><updateDate>2026-01-01</updateDate></item><item><name>Oil and gas</name></item><item><name>Oil and gas</name></item></legislativeSubjects><policyArea><name>Environmental Protection</name></policyArea></subjects>
 <summaries><summary><text><![CDATA[<p>This bill is about something else.</p>]]></text></summary></summaries>
 <title>Survivor Justice Tax Prevention Act</title>
 <titles><item><titleType>Popular Titles</titleType><title>BAAJA</title></item><item><titleType>Display Title</titleType><title>Bipartisan American Affordability and Jobs Act of 2026</title></item>
 <item><titleType>Short Title(s) from Engrossed Amendment Senate bill text</titleType><title>Bipartisan American Affordability and Jobs Act of 2026</title></item>
 <item><titleType>Short Title(s) as Passed House</titleType><title>Survivor Justice Tax Prevention Act</title></item></titles>
-<amendments><amendment><number>7030</number><latestAction><actionDate>2026-11-19</actionDate><text>Amendment SA 7030 agreed to in Senate by Unanimous Consent.</text></latestAction><actions><actions><item><actionDate>2026-11-19</actionDate><text>Amendment SA 7030 agreed to.</text><type>Floor</type></item></actions></actions></amendment></amendments>
+<relatedBills><item><title>Other</title><subjects><legislativeSubjects><item><name>Related only</name></item></legislativeSubjects></subjects></item></relatedBills><amendments><amendment><number>7030</number><latestAction><actionDate>2026-11-19</actionDate><text>Amendment SA 7030 agreed to in Senate by Unanimous Consent.</text></latestAction><actions><actions><item><actionDate>2026-11-19</actionDate><text>Amendment SA 7030 agreed to.</text><type>Floor</type></item></actions></actions></amendment></amendments>
 <latestAction><actionDate>2026-11-24</actionDate><text>Message on Senate action sent to the House.</text></latestAction></bill></billStatus>`;
 
 const top = topLevel(hr2347);
@@ -40,7 +41,9 @@ const B = parseBill(hr2347, 119);
 ok(B.id === "hr2347" && B.n === "H.R. 2347" && B.type === "hr" && B.num === 2347, "number and type");
 ok(B.t === "Bipartisan American Affordability and Jobs Act of 2026" && B.p === "BAAJA" && B.st.join() === "Survivor Justice Tax Prevention Act", "name it carries now, popular name, and its earlier short title");
 ok(B.la[0] === "2026-11-24" && /sent to the House/.test(B.la[1]), "the bill's own latest action, not a related bill's or an amendment's");
-ok(B.sp === "Rep. Smucker, Lloyd [R-PA-11]" && B.cs === 2 && B.pa === "Environmental Protection" && B.cm.join() === "House Ways and Means Committee", "sponsor (public record), cosponsor count, policy area, committee");
+ok(B.sp === "Rep. Smucker, Lloyd [R-PA-11]" && B.cs === 3 && B.pa === "Environmental Protection" && B.cm.join() === "House Ways and Means Committee", "sponsor (public record), cosponsor count, policy area, committee");
+ok(B.spb === "S001199" && B.csb.join() === "M001160,E000001" && B.v === 2, "sponsor and current cosponsor Bioguide ids kept (withdrawn one left out), record layout version");
+ok(B.sj.join("|") === "Electric power generation and transmission|Oil and gas", "the bill's own Library of Congress subject terms, once each (a related bill's are not read)");
 ok(B.stage === "passed-both" && STAGES[B.stage] === "Passed both chambers", "stage: passed the House, then the Senate (" + B.stage + ")");
 ok(B.u === "https://www.congress.gov/bill/119th-congress/house-bill/2347", "Congress.gov link");
 ok(B.steps.map((s) => s[0]).join() === "2025-03-25,2025-03-25,2026-04-09,2026-04-27,2026-11-19", "steps: introduced, referred, reported, passed House, passed Senate (" + B.steps.map((s) => s[0]).join() + ")");
