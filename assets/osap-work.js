@@ -211,6 +211,19 @@
       }
       if (!p) { pick[s] = r; order.push(s); if (t && !byTitle[t]) byTitle[t] = s; } else if (r.news && !p.news) pick[s] = r;
     });
+    /* a story can swap its first copy for its news copy above, and that copy's headline can match a story already listed under
+       another link (29 Nov 2026: Khaosod's "Police raid seize 'throw-around bomb'..." in news, its MSN copy in crime): the
+       headlines are checked again on the copies that stay, and a repeat joins the first as another outlet */
+    var firstBy = {};
+    order = order.filter(function (s) {
+      var t = titleOf(pick[s]), f = t && firstBy[t];
+      if (!t) return true;
+      if (!f) { firstBy[t] = s; return true; }
+      var L = also[f] = also[f] || [], name = pick[s].src && pick[s].src.name;
+      if (name && name !== (pick[f].src && pick[f].src.name) && L.indexOf(name) < 0) L.push(name);
+      (also[s] || []).forEach(function (n) { if (L.indexOf(n) < 0) L.push(n); });
+      return false;
+    });
     return order.map(function (s) { var r = pick[s]; if (ALSO && r && typeof r === "object") ALSO.set(r, also[s] || []); return r; });
   }
   function trackSeen(force) {
