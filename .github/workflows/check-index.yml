@@ -111,6 +111,8 @@ jobs:
       - run: node tests/dense_congress.test.mjs
       # U.S. bill tracker (tools/congress_lib.mjs): bill status read without nested blocks, stage, steps, search rows, recent steps
       - run: node tests/congress_bills.test.mjs
+      # money trail of a bill (tools/billmoney_lib.mjs): FEC committee money to members, never individual donors
+      - run: node tests/billmoney.test.mjs
       # lobbying trail of a bill (tools/billlobby_lib.mjs): reports that name the bill, organizations only
       - run: node tests/billlobby.test.mjs
       - run: node tests/uk_sanctions.test.mjs
