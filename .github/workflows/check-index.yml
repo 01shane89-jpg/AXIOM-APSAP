@@ -95,6 +95,8 @@ jobs:
       - run: node tests/dense_trade.test.mjs
       # public records around Army ammunition plants (tools/dense_records.mjs): USAspending, SAM.gov extract, ECHO, Federal Register, CourtListener
       - run: node tests/dense_records.test.mjs
+      # hacker groups in the news (tools/dense_attack.mjs, MITRE ATT&CK)
+      - run: node tests/dense_attack.test.mjs
       # Wikipedia edit surges on country articles (tools/dense_wikiedits.mjs): revision timestamps only, no editor names
       - run: node tests/dense_wikiedits.test.mjs
       # UK written ministerial statements (tools/dense_statements.mjs)
