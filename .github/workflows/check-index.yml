@@ -101,6 +101,8 @@ jobs:
       - run: node tests/dense_attack.test.mjs
       # EU TED defence notices and the largest USAspending contract actions (tools/dense_tenders.mjs)
       - run: node tests/dense_tenders.test.mjs
+      # EUvsDisinfo (tools/dense_euvsdisinfo.mjs): every item framed as the EU's claim
+      - run: node tests/dense_euvsdisinfo.test.mjs
       # Wikipedia edit surges on country articles (tools/dense_wikiedits.mjs): revision timestamps only, no editor names
       - run: node tests/dense_wikiedits.test.mjs
       # UK written ministerial statements (tools/dense_statements.mjs)
@@ -113,6 +115,8 @@ jobs:
       - run: node tests/dense_congress.test.mjs
       # U.S. bill tracker (tools/congress_lib.mjs): bill status read without nested blocks, stage, steps, search rows, recent steps
       - run: node tests/congress_bills.test.mjs
+      # money trail of a bill (tools/billmoney_lib.mjs): FEC committee money to members, never individual donors
+      - run: node tests/billmoney.test.mjs
       # lobbying trail of a bill (tools/billlobby_lib.mjs): reports that name the bill, organizations only
       - run: node tests/billlobby.test.mjs
       - run: node tests/uk_sanctions.test.mjs
@@ -125,8 +129,11 @@ jobs:
       - run: node tests/health.test.mjs
       # live air traffic relay for the area on screen (netlify/edge-functions/osap-air.js)
       - run: node tests/air_live.test.mjs
+      - run: node tests/ships_relay.test.mjs
       # each aircraft's current flight and where it left from, kept by the air traffic sweep (tools/air_tracks.mjs)
       - run: node tests/air_tracks.test.mjs
+      # aircraft gone quiet mid-flight near hot spots (tools/airdark_lib.mjs, rules airdark-v1)
+      - run: node tests/airdark.test.mjs
       - run: node tests/osm_sources.test.mjs
       - run: node tests/avwx.test.mjs
       - run: node tests/claims.test.mjs
@@ -143,6 +150,8 @@ jobs:
       - run: node tests/places_areas.test.mjs
       - run: node tests/view_reports.test.mjs
       - run: node tests/sat.test.mjs
+      # planes in the air in a Sentinel-2 pass (assets/osap-planes-lib.js, rules s2planes-v1): real cut-outs and band geometry
+      - run: node tests/satplanes.test.mjs
       - run: node tests/ref_layers.test.mjs
       # daily summary rules (tools/daily_lib.mjs): grouping, AI output checks, citations dropped from inside sentences
       - run: node tests/daily.test.mjs
