@@ -7,8 +7,8 @@
       was open last time. A fresh open is a new tab or app launch (this tab's sessionStorage has no "osap-today" yet). A link
       that names a country keeps that country; a plain open uses the person's choice: the last country viewed on this device
       (localStorage "osap-last-cc") when it is one of My countries or none are pinned, else the first of My countries
-      ("osap-mycc", assets/osap-mycountries.js); and the very first open on a device (no OSAP setting saved yet) starts on World ("ww", the whole map,
-      every country's most-covered stories and the global feeds; Shane 2026-11-15). The tab part of the address is dropped. When the user chose "Map" as the start screen, Today does not open but the
+      ("osap-mycc", assets/osap-mycountries.js); with nothing chosen it starts on World ("ww", the whole map,
+      every country's most-covered stories and the global feeds; Shane 2026-11-15, on every device since 2026-11-29). The tab part of the address is dropped. When the user chose "Map" as the start screen, Today does not open but the
       country is picked the same way and the tab is kept.
    Neither applies to alert links (?wopen=) or the hidden scan frames (?watchscan=). */
 (function () {
@@ -28,20 +28,6 @@
     if (a && (/^(javascript|vbscript):$/i.test(a.protocol || "") || /^\s*(javascript|vbscript):/i.test(a.getAttribute("href") || ""))) { e.preventDefault(); e.stopPropagation(); }
   }, true);
   if (/[?&](watchscan|wopen)=/.test(location.search)) return;
-  /* a device where nobody has chosen anything yet. The sign-in screen (assets/osap-tier.js, assets/osap-datagate.js), the saved-work
-     hand-off (assets/osap-carry.js) and the first-run setup's own "pending"/"skipped" mark (assets/osap-mycountries.js) save keys
-     before the person has made any choice; they are not settings, so a new account that signs in (the sign-in reloads the
-     page) still opens on World rather than Thailand (Shane 2026-11-23, tests/home_country_smoke.mjs) */
-  var NOT_A_CHOICE = /^osap-(setup|auth|gated|tier-.*|carry.*|today|boot.*)$/;
-  function newDevice() {
-    try {
-      for (var i = 0; i < localStorage.length; i++) {
-        var k = localStorage.key(i) || "";
-        if (/^(osap|asap|tsap|tfw|tw|tbw)[-.]/.test(k) && !NOT_A_CHOICE.test(k)) return false;
-      }
-    } catch (e) { return false; }
-    return true;
-  }
   function ls(k) { try { return JSON.parse(localStorage.getItem(k) || "null"); } catch (e) { return null; } }
   cover();
   var was = null;
@@ -56,32 +42,27 @@
      "Use my location"; then the person's choice: the last country viewed when it is one of My countries, or when none are
      pinned; otherwise the first of My countries (Shane 2026-11-23 "even with countries set their account still defaults to
      Thailand"; "osap-last-cc" is saved on every open, so an open that once fell back to Thailand used to keep them there).
-     A bare "#tab" (older links, from when Thailand was the only country) and nothing chosen is Thailand. Nothing in the link
-     and nothing chosen: World on a new device (newDevice above); a device that has used OSAP before with no country chosen
-     stays on Thailand, where it always opened. The same for both start screens, Today and Map: until 2026-11-25 the Map start
-     screen skipped all of this and every open of it was Thailand (tests/home_country_smoke.mjs) */
-  var MIG = "osap-start-mig1";
+     Nothing chosen is World, on every device, from both start screens (Today and Map), and for an old bare "#tab" link
+     (Shane 2026-11-29 "the opening OSAP on Thailand thing still not fixed": until then a device that had saved any setting
+     but no country, and every Map start screen with no country, still opened on Thailand and then kept it as the last
+     country; tests/home_country_smoke.mjs) */
   function startCc() {
     var CCRE = /^[a-z]{2,3}$/, last = ls("osap-last-cc"), my = ls("osap-mycc");
     if (h0.length > 1 && CCRE.test(h0[0])) return h0[0];
     last = typeof last === "string" && CCRE.test(last) ? last : "";
     var pins = my && Array.isArray(my.pins) ? my.pins.filter(function (c) { return typeof c === "string" && CCRE.test(c); }) : [];
-    /* once per device (Shane 2026-11-26 "thailand is still the default location for users"): a saved last country of Thailand
-       with no My countries is what every open before 2026-11-15 saved by default (Thailand was the only start then, and a
-       device with settings but no country still fell back to it), so it is not taken as a choice: it becomes World, once.
-       Anyone who then picks Thailand keeps it from the next open on. Only where a last country is saved, so a new device stays
-       free of OSAP keys for the first-run setup in assets/osap-mycountries.js (tests/home_country_smoke.mjs) */
-    var mig = null; try { mig = localStorage.getItem(MIG); } catch (e) { mig = "1"; }
+    /* once per device (Shane 2026-11-26 and 2026-11-29): a saved last country of Thailand with no My countries is what the old
+       Thailand default saved (every open before 2026-11-15, and until 2026-11-29 any device with settings but no country), so
+       it is not taken as a choice: it becomes World, once. Anyone who then picks Thailand keeps it from the next open on.
+       Only where a last country is saved, so a new device stays free of OSAP keys for the first-run setup in
+       assets/osap-mycountries.js. (The first such step, "osap-start-mig1", also marked devices that had just fallen back to
+       Thailand, so it is replaced by this one.) */
+    var MIG = "osap-start-mig2", mig = null; try { mig = localStorage.getItem(MIG); } catch (e) { mig = "1"; }
     if (mig == null && last) {
-      try { localStorage.setItem(MIG, "1"); } catch (e) {}
+      try { localStorage.setItem(MIG, "1"); localStorage.removeItem("osap-start-mig1"); } catch (e) {}
       if (last === "th" && !pins.length) { last = "ww"; try { localStorage.setItem("osap-last-cc", JSON.stringify("ww")); } catch (e) {} }
     }
-    var chosen = last && (!pins.length || pins.indexOf(last) >= 0) ? last : pins[0] || "";
-    var cc = mine || chosen || (h0[0] ? "th" : newDevice() ? "ww" : "th");
-    /* an open that falls back to Thailand now saves it as the last country; that is the fallback working as meant, not the old
-       default, so the one-time step above is marked done (this device already has OSAP settings, so the key is harmless) */
-    if (mig == null && cc === "th" && !chosen) try { localStorage.setItem(MIG, "1"); } catch (e) {}
-    return cc;
+    return mine || (last && (!pins.length || pins.indexOf(last) >= 0) ? last : pins[0] || "") || "ww";
   }
   if (was == null) {
     var cc = startCc(), home = ls("osap-home") === "map";
@@ -90,6 +71,17 @@
     /* a link that names a country on the Map start screen is left exactly as it is */
     if (!(home && h0.length > 1 && cc === h0[0])) try { history.replaceState(null, "", location.pathname + stq(mine) + "#" + (cc === "th" ? "" : cc + "/") + tab); } catch (e) {}
   }
+  /* the same tab opened again at the plain address, with nothing after "#" (the sign-in and other reloads that land on
+     "/", a bookmark or the logo link): the person's choice or World, as on a fresh open, not Thailand. Inside a session a
+     bare "#tab" is Thailand: that is how the country list writes it, so it is left alone */
+  else if (!/[^#]/.test(location.hash || "")) try { history.replaceState(null, "", location.pathname + location.search + "#" + (function (c) { return c === "th" ? "" : c + "/"; })(startCc()) + "timeline"); } catch (e) {}
+  /* the country on screen is the last country viewed, whichever start screen is set: Today saves it when it opens, but the Map
+     start screen never opens Today, so without this a country picked there was forgotten at the next open. Saved once the
+     page has loaded, after the first-run check in assets/osap-mycountries.js has looked for earlier OSAP keys */
+  window.addEventListener("load", function () {
+    var h = (location.hash || "").replace("#", "").split("/"), c = h.length > 1 && /^[a-z]{2,3}$/.test(h[0]) ? h[0] : /^[a-z][a-z0-9-]{1,30}$/.test(h[0] || "") ? "th" : "";
+    if (c) try { localStorage.setItem("osap-last-cc", JSON.stringify(c)); } catch (e) {}
+  });
   /* 4. Today opens first: ask now for the country's daily summary and story list, which Today shows at the top
         (assets/osap-daily.js, assets/osap-coverage.js load the same addresses), so they are here when Today is drawn instead
         of being asked for only then (about half a second on a phone, tests/speed_budget.mjs) */
