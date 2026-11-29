@@ -499,7 +499,7 @@
         "Ship AIS gaps or jumps nearby, may relate (" + ais.length + ")</summary>" + ais.slice(0, 3).map(function (e) {
           var what = e.k === "quiet" ? "went quiet" + (e.gap_h != null ? " (" + esc(e.gap_h) + " h so far)" : "") : e.k === "reappeared" ? "reappeared after " + esc(e.gap_h) + " h quiet" : "jumped " + esc(e.jkm) + " km in " + esc(Math.max(1, Math.round((e.gap_h || 0) * 60))) + " min";
           return '<div class="mt">' + esc(e.name || "A ship") + (e.flag ? " (" + esc(e.flag) + ")" : "") + " " + what + ", " + (e.km < 1 ? "under 1 km" : num(e.km) + " km") + " from the report's pin, " + hrs(e.h) + "</div>";
-        }).join("") + '<p class="cfm">Open Waters AIS, free for personal use (non-commercial). Only 14 chokepoints are watched. Map overlays &gt; Ships &gt; Ships gone quiet.</p></details>');
+        }).join("") + '<p class="cfm">Vessel positions: <a href="https://openwaters.io/ais/" target="_blank" rel="noopener noreferrer">Open Waters AIS (openwaters.io/ais/)</a>; each position keeps its own source\'s credit, listed with each ship. Only 14 chokepoints are watched. Map overlays &gt; Ships &gt; Ships gone quiet.</p></details>');
     }
     if (rad) {
       var st = rad.st === "above" ? "<b>" + esc(rad.above) + " of " + esc(rad.n) + " read above their usual level</b>" : rad.st === "usual" ? "all " + esc(rad.n) + " read at their usual level" : esc(rad.n) + " are too new to compare with their usual level";
