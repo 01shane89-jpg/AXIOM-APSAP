@@ -2,7 +2,9 @@
 // the bill list (data/live/congress/<congress>/index.js) is not fetched at start or for a place or a tool, only once a bill is
 // typed; "H.R. 1" lists the bill under Bills and Enter opens its card (stage, law number, steps, Congress.gov link); "congress"
 // finds the Bills tool, whose list searches by name and initials; Back and Esc; at phone width the window fits the screen with
-// tap targets of at least 44 px. Run from the repo root: node tests/bills_smoke.mjs   (playwright + Chromium; OUT=dir saves screenshots)
+// tap targets of at least 44 px. The money trail: the lobbying and money files are not fetched until "Show lobbying reports and
+// committee money" is tapped; then the reports that name the bill (each linked to lda.gov) and the sponsor's and cosponsors'
+// committee money show, with what each does not say. Run from the repo root: node tests/bills_smoke.mjs   (playwright + Chromium; OUT=dir saves screenshots)
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
 import { extname, join, normalize } from "node:path";
@@ -103,6 +105,42 @@ async function type(p, text) { await openBox(p); await p.fill("#srch-q", ""); aw
   ok(small2 === 0, "phone: list rows are at least 44 px tall");
   if (OUT) await p.screenshot({ path: OUT + "/bills-list-phone.png" });
   ok(errors.length === 0, "phone: no page errors " + errors.join(" | "));
+  await ctx.close();
+}
+
+// ---------- the money trail (phone) ----------
+{
+  const cong = (await readFile("data/live/congress/money.json", "utf8")) && (await import("node:fs")).readdirSync("data/live/congress").filter((d) => /^\d+$/.test(d)).sort().pop();
+  const LB = JSON.parse(await readFile(`data/live/congress/${cong}/lobby.json`, "utf8")), MN = JSON.parse(await readFile("data/live/congress/money.json", "utf8"));
+  const id = Object.keys(LB.bills).filter((k) => LB.bills[k].nf > 1).sort((a, b) => LB.bills[b].nf - LB.bills[a].nf)[0];
+  // records written before layout 2 (tools/congress_lib.mjs REC_V) carry no member ids: give this one a sponsor and two cosponsors
+  // from the money file, one of each party, so the money part is exercised either way
+  const ids = Object.keys(MN.members), dem = ids.find((k) => MN.members[k].party === "Democrat"), rep = ids.find((k) => MN.members[k].party === "Republican");
+  const { ctx, p, errors } = await open({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
+  let trailHits = 0;
+  p.on("request", (r) => { if (/\/data\/live\/congress\/(money\.json|\d+\/lobby\.json)/.test(r.url())) trailHits++; });
+  await ctx.route(new RegExp(`/data/live/congress/${cong}/${id.replace(/\d+$/, "")}-\\d+\\.json$`), async (route) => {
+    const j = JSON.parse(await readFile(new URL(route.request().url()).pathname.slice(1), "utf8"));
+    if (j[id] && !j[id].spb) Object.assign(j[id], { spb: rep, csb: [dem, ids.find((k) => k !== dem && k !== rep), "X999999"] });
+    route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(j) });
+  });
+  await p.evaluate((id) => window.OSAP_BILLS.open(id), id);
+  await p.waitForFunction(() => /Lobbying and committee money/.test((document.querySelector("#bil .bil-main") || {}).textContent || ""), null, { timeout: 30000 }).catch(() => {});
+  ok(trailHits === 0, `trail: opening a card (${id}) does not fetch the lobbying or money files`);
+  ok(/connections, not cause/.test(await p.textContent("#bil .bil-main")), "trail: the card says these records show connections, not cause");
+  await p.click("#bil [data-bil=trail]");
+  await p.waitForFunction(() => /Committee money to its sponsor/.test((document.querySelector("#bil .bil-main") || {}).textContent || ""), null, { timeout: 30000 }).catch(() => {});
+  const T = await p.evaluate(() => { const m = document.querySelector("#bil .bil-main"); return { t: m.textContent, lda: [...m.querySelectorAll('a[href^="https://lda.gov/filings/public/filing/"]')].length, fec: [...m.querySelectorAll('a[href^="https://www.fec.gov/data/candidate/"]')].length, cos: m.querySelectorAll(".bil-cos li").length }; });
+  ok(trailHits === 2, "trail: one tap fetches the two files once, " + trailHits);
+  ok(T.lda === Math.min(10, LB.bills[id].nf) && /report.* name this bill/.test(T.t), `trail: the reports that name it are listed, each linked to lda.gov (${T.lda})`);
+  ok(/covers every issue on it that quarter, not this bill alone/.test(T.t) && /for or against/.test(T.t), "trail: it says a report's amount is the whole report and does not say for or against");
+  ok(/Sponsor: /.test(T.t) && /\((R|D|I)-[A-Z]{2}\)/.test(T.t) && T.cos === 2 && /1 cosponsor has no committee money/.test(T.t), "trail: the sponsor's and cosponsors' committee money, members tagged alike, a missing one counted");
+  ok(/not tied to this or any bill/.test(T.t) && /individual people is not included/.test(T.t), "trail: it says the money is not tied to the bill and leaves out individual donors");
+  const fit = await p.evaluate(() => ({ sw: document.querySelector("#bil").scrollWidth, cw: document.querySelector("#bil").clientWidth }));
+  ok(fit.sw <= fit.cw, "trail: the card still fits the phone screen " + JSON.stringify(fit));
+  if (OUT) { await p.evaluate(() => { const h = [...document.querySelectorAll("#bil h4")].find((x) => /Lobbying/.test(x.textContent)); h.scrollIntoView(); }); await p.waitForTimeout(200); await p.screenshot({ path: OUT + "/bills-trail-phone.png" });
+    await p.evaluate(() => [...document.querySelectorAll("#bil h5")].find((x) => /Committee money/.test(x.textContent)).scrollIntoView()); await p.waitForTimeout(200); await p.screenshot({ path: OUT + "/bills-money-phone.png" }); }
+  ok(errors.length === 0, "trail: no page errors " + errors.join(" | "));
   await ctx.close();
 }
 await browser.close(); server.close();
