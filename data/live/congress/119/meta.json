@@ -1,0 +1,53 @@
+{
+ "asof": "2026-11-29 01:24Z",
+ "types": {
+  "hr": {
+   "n": 11160,
+   "asof": "2026-11-29 01:24Z"
+  },
+  "s": {
+   "n": 5805,
+   "asof": "2026-11-29 01:24Z"
+  },
+  "hjres": {
+   "n": 223,
+   "asof": "2026-11-29 01:24Z"
+  },
+  "sjres": {
+   "n": 222,
+   "asof": "2026-11-29 01:24Z"
+  },
+  "hconres": {
+   "n": 127,
+   "asof": "2026-11-29 01:24Z"
+  },
+  "sconres": {
+   "n": 42,
+   "asof": "2026-11-29 01:24Z"
+  },
+  "hres": {
+   "n": 1676,
+   "asof": "2026-11-29 01:24Z"
+  },
+  "sres": {
+   "n": 975,
+   "asof": "2026-11-29 01:24Z"
+  }
+ },
+ "congress": 119,
+ "n": 20222,
+ "stages": {
+  "law": 152,
+  "intro": 5299,
+  "committee": 12367,
+  "passed-h": 674,
+  "reported": 824,
+  "vetoed": 2,
+  "passed-both": 12,
+  "failed": 18,
+  "president": 5,
+  "passed-s": 193,
+  "agreed": 676
+ },
+ "note": "hr: 11159 from the zip (11159 changed); s: 5804 from the zip (5804 changed); hjres: 222 from the zip (222 changed); sjres: 221 from the zip (221 changed); hconres: 126 from the zip (126 changed); sconres: 41 from the zip (41 changed); hres: 1675 from the zip (1675 changed); sres: 974 from the zip (974 changed)"
+}
