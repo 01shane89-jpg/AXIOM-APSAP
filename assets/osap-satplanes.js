@@ -168,6 +168,10 @@
   function show(i) {
     var p = S.found[i]; if (!p) return;
     map.setView([p.lat, p.lon], Math.max(map.getZoom(), 13));
+    /* on a phone a full-screen window hides the map and the report sheet, so Show looked like it did nothing (29 Nov): the
+       window drops to its Map stop, as Show does in the drop zone and survey windows */
+    var el = document.getElementById("satba"), SP = window.OSAP_SPLIT;
+    if (el && SP && SP.on() && window.innerWidth <= 700 && SP.stop) try { SP.stop(el, "min"); } catch (x) {}
     if (p.m) setTimeout(function () { p.m.openPopup(); }, 250);
   }
 

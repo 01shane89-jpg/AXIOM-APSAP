@@ -135,6 +135,13 @@ async function openWindow(p, area, zoom) {
   const fit = await p.evaluate(() => { const t = document.querySelector("#satpl table"), l = document.querySelector("#satpl .lst"); return t && l ? { right: Math.round(t.getBoundingClientRect().right), scroll: l.scrollWidth - l.clientWidth, w: innerWidth } : null; });
   ok(fit && fit.right <= fit.w + 1 && fit.scroll <= 1, "phone: the list fits the screen width " + JSON.stringify(fit));
   if (OUT) await p.screenshot({ path: OUT + "/satplanes-phone.png" });
+  // Show from a full-screen window: the window drops to its Map stop, so the dot and the report can be seen (29 Nov: it stayed full)
+  await p.evaluate(() => window.OSAP_SPLIT.stop(document.getElementById("satba"), "full")); await p.waitForTimeout(300);
+  await p.click('#satpl button[data-satpl="0"]'); await p.waitForTimeout(1500);
+  const sh = await p.evaluate(() => { const b = document.getElementById("rv-pkg"), r = b && b.getBoundingClientRect();
+    return { stop: window.OSAP_SPLIT.stop(document.getElementById("satba")), report: !!b && !b.hidden && r.height > 0 && r.bottom > 0 && r.top < innerHeight && /Possible aircraft in flight/.test(b.textContent) }; });
+  ok(sh.stop === "min" && sh.report, "phone: Show from a full window drops it to Map and the report shows " + JSON.stringify(sh));
+  if (OUT) await p.screenshot({ path: OUT + "/satplanes-phone-show.png" });
   ok(errors.length === 0, "phone: no page errors " + JSON.stringify(errors));
   await ctx.close();
 }
