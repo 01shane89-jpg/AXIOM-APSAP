@@ -4,7 +4,10 @@
 // and every transcript is marked AI generated. The video stays the original; nothing here alters it.
 
 export const PROMPT_VERSION = "stt-briefing/1";        // the request settings below; change it when they change
-export const STT_DEFAULTS = { url: "https://api.openai.com/v1", model: "whisper-1" };
+export const STT_DEFAULTS = { url: "https://api.openai.com/v1", model: "whisper-1", engine: "local", localModel: "small" };
+/* which engine runs: "local" (the default: open Whisper weights on this machine through tools/stt_local.py, no key, no
+   cost but runner time) or "openai" (the hosted /audio/transcriptions service, needs OPENAI_API_KEY) */
+export const sttEngine = (env = {}) => (String(env.OSAP_STT_ENGINE || STT_DEFAULTS.engine).trim().toLowerCase() === "openai" ? "openai" : "local");
 
 // A title that names a briefing, not B-roll, a feature or a ceremony.
 export const BRIEFING_TITLE = /\b(press (briefing|conference|gaggle|availability|statement)|news (briefing|conference)|media (availability|engagement|roundtable)|briefing|briefs|remarks|holds? (a )?(press|news)|speaks (to|with) (the )?(press|reporters|media)|q ?& ?a|town hall|statement)\b/i;
@@ -140,13 +143,13 @@ export function caps(env = {}) {
 
 // ---------- records and the page's view ----------
 /* the stored record: what was transcribed, how, and what came back */
-export function makeRecord({ cand, src, sha256, bytes, dur, sent, model, provider, lang, clean, now, run }) {
+export function makeRecord({ cand, src, sha256, bytes, dur, sent, model, provider, engine, lang, clean, now, run }) {
   const { title, summary } = lead(clean.kept);
   return {
     id: cand.id, schema: "osap-transcript/1", epistemic: "source_claim", ai_generated: true,
     source: { platform: cand.platform, account: src.account, cc: src.cc, kind: src.kind, link: cand.link, posted: cand.date,
       media_sha256: sha256, media_bytes: bytes, duration_s: dur != null ? Math.round(dur) : null },
-    derivation: { transform: "speech-to-text", provider, model, prompt_version: PROMPT_VERSION, audio: "mono 16 kHz MP3 32 kbit/s, 10-minute parts",
+    derivation: { transform: "speech-to-text", provider, model, ...(engine ? { engine } : {}), prompt_version: PROMPT_VERSION, audio: "mono 16 kHz MP3 32 kbit/s, 10-minute parts",
       seconds_sent: Math.round(sent), partial: dur != null && sent + 1 < dur, at: new Date(now).toISOString(), run: run || "" },
     lang: lang || "", words: clean.words, speech_s: clean.speech, dropped: clean.dropped,
     title, summary, segments: clean.kept,
