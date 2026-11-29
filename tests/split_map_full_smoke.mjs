@@ -65,6 +65,11 @@ ok(g.w.b >= 640 - 2, "down to the bottom of the window");
 await press("Map");
 g = await geo();
 ok(g.stop === "min" && g.w.h < 70, "back to Map folds it again");
+// stop(el, "map") is the Map stop too (osap-dzso.js, osap-survey.js and osap-dive.js ask for it by that name)
+await p.evaluate(() => window.OSAP_SPLIT.stop(document.getElementById("epe"), "full"));
+const al = await p.evaluate(() => window.OSAP_SPLIT.stop(document.getElementById("epe"), "map"));
+g = await geo();
+ok(al === "min" && g.stop === "min", "stop(el, \"map\") folds it to Map (" + al + ", " + g.stop + ")");
 ok(!errors.length, "no page errors" + (errors.length ? ": " + errors.slice(0, 3).join(" | ") : ""));
 await browser.close(); server.close();
 console.log(fails ? fails + " FAILED" : "ALL PASS");

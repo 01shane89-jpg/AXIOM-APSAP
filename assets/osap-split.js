@@ -144,6 +144,9 @@
   function stop(el, v) {
     var S = el && el._osheet; if (!S) return null;
     if (v === undefined) return S.cur || first(S);
+    /* "map" is the Map stop's own label: the drop zone, survey and dive windows asked for it by that name, which did nothing,
+       so on a phone their Show and map-tap buttons left a full-screen window over the map (29 Nov) */
+    if (v === "map") v = "min";
     if (STOPS.indexOf(v) < 0) return S.cur;
     S.cur = v; sync(el); top();
     try { D.dispatchEvent(new CustomEvent("osap:sheet", { detail: { el: el, stop: v } })); } catch (e) {}
