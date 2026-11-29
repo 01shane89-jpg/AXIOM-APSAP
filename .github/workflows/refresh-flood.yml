@@ -329,7 +329,8 @@ jobs:
       # bill status files on govinfo (keyless bulk data), only the bills that changed after the first load; at most every 2 hours.
       - name: Pull U.S. bill status (Library of Congress, govinfo)
         if: ${{ (!inputs.only && inputs.lane != 'news') || inputs.only == 'congress' }}
-        timeout-minutes: 10
+        # 20, not 10: a reload of every bill from the zips (first run, or a new record layout) took 45 s to almost 10 min on govinfo
+        timeout-minutes: 20
         run: node tools/refresh_congress.mjs
         continue-on-error: true
       # The money trail of a bill (tools/refresh_billmoney.mjs): committee money to each member of Congress this cycle, from the FEC
