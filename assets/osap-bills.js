@@ -11,6 +11,9 @@
    - name: the official name and the popular name, words in any order, each word matching the start of a word;
    - initials: "ndaa" finds the National Defense Authorization Act, "gaap", "chips" and the like (the first letters of the name's
      main words).
+   The money trail on each card (subjects always; lobbying reports that name the bill and committee money to its sponsor and
+   cosponsors after one tap, from data/live/congress/<congress>/lobby.json and data/live/congress/money.json): linked public
+   records, never cause, organizations only, the same for every member and party; each part says what it does not show.
    Doctrine, said on the card: this is the official record of a bill's steps. It never says what a bill would do, who it helps or
    whether it is good. The sponsor is shown as the record names them, the same way for every party.
    API: window.OSAP_BILLS { open(id?), close(), isOpen(), load() -> Promise, ready(), find(text, max) -> [{ id, n, name, stage, ... score }],
@@ -94,7 +97,41 @@
     if (/conres$/.test(type)) return [["Introduced", true], ["Committee", r >= 1], ["Passed the " + H, mine], ["Passed the " + O, other]];
     return [["Introduced", true], ["Committee", r >= 1], ["Passed the " + H, mine], ["Passed the " + O, other], ["To the President", r >= 5], ["Law", stage === "law"]];
   }
-  var core = { fold: fold, initials: initials, numberKey: numberKey, prep: prep, find: find, want: want, road: road, STAGES: STAGES, LABEL: LABEL };
+  /* ---------- the money trail (Shane 2026-11-28, "Also have a trail of beneficiaries from such a bill") ----------
+     Linked public records only, never cause: lobbying reports that name the bill (data/live/congress/<congress>/lobby.json,
+     tools/refresh_billlobby.mjs) and committee money to its sponsor and cosponsors this cycle (data/live/congress/money.json,
+     tools/refresh_billmoney.mjs). Organizations only: no lobbyist and no individual donor is ever named. Every member is shown
+     the same way, whatever the party. */
+  var MOVED = { reported: 1, "passed-h": 1, "passed-s": 1, "passed-both": 1, president: 1, law: 1, vetoed: 1, failed: 1 };
+  var LOBBY_KINDS = { hr: 1, s: 1, hjres: 1, sjres: 1 };
+  var UUID = /^[0-9a-f-]{36}$/, FECID = /^[HSP][0-9A-Z]{8}$/;
+  /* what the card says about lobbying: "wait" (the kind of bill is asked but not yet), "never" (not a kind or stage that is asked),
+     or the reports, newest first, at most max */
+  function lobbyView(b, rec, max) {
+    if (!b || !LOBBY_KINDS[b.type] || !MOVED[b.stage]) return { state: "never" };
+    if (!rec || !rec.at) return { state: "wait" };
+    var rows = (rec.rows || []).filter(function (r) { return r && UUID.test(r[6] || ""); }).slice(0, max || 10).map(function (r) {
+      return { client: String(r[0] || ""), firm: String(r[1] || ""), when: r[2] + " " + r[3], amt: typeof r[4] === "number" ? r[4] : null,
+        codes: String(r[5] || ""), url: "https://lda.gov/filings/public/filing/" + r[6] + "/print/" };
+    });
+    return { state: "done", at: String(rec.at).slice(0, 10), nf: rec.nf || 0, nc: rec.nc || 0, rows: rows };
+  }
+  /* one member as the card shows them: name, (party initial-state), chamber, total, number of committees, top givers */
+  function member(m, top) {
+    var f = (m.fec || []).filter(function (x) { return FECID.test(x); })[0] || "";
+    return { nm: m.nm, tag: (String(m.party || "").charAt(0) || "?") + "-" + (m.st || "?"), ch: m.ch || "", total: m.total || 0, nc: m.nc || 0,
+      top: (m.top || []).slice(0, top).map(function (t) { return { nm: t[0], kind: t[1], org: t[2], amt: t[3] }; }),
+      url: f ? "https://www.fec.gov/data/candidate/" + f + "/" : "" };
+  }
+  /* the sponsor (with their top givers) and every current cosponsor (totals only), in the record's order; ids with no money record
+     are counted, not guessed */
+  function moneyView(b, M, top) {
+    var mem = (M && M.members) || {}, sp = b && b.spb && mem[b.spb] ? member(mem[b.spb], top || 5) : null, cos = [], miss = 0;
+    (b && b.csb || []).forEach(function (id) { if (mem[id]) cos.push(member(mem[id], 0)); else miss++; });
+    return { sponsor: sp, noSponsor: !!(b && b.spb && !sp), cos: cos, miss: miss, cycle: M && M.cycle };
+  }
+  function usd(n) { return "$" + Math.round(n).toLocaleString("en-US"); }
+  var core = { fold: fold, initials: initials, numberKey: numberKey, prep: prep, find: find, want: want, road: road, STAGES: STAGES, LABEL: LABEL, lobbyView: lobbyView, moneyView: moneyView, usd: usd };
   if (typeof module === "object" && module.exports) { module.exports = { core: core }; return; }
 
   var W = root, D = W.document;
@@ -103,7 +140,7 @@
   var DIR = "data/live/congress/";
   /* the Congress sitting now: the 119th from 3 Jan 2025, a new one every two years on 3 January */
   function sitting() { var d = new Date(), y = d.getUTCFullYear(); if (y % 2 === 1 && d.getUTCMonth() === 0 && d.getUTCDate() < 3) y--; return Math.floor((y - 1789) / 2) + 1; }
-  var S = { ix: null, asof: "", cong: sitting(), loading: null, el: null, open: false, q: "", id: "", rec: {}, run: 0 };
+  var S = { ix: null, asof: "", cong: sitting(), loading: null, el: null, open: false, q: "", id: "", rec: {}, run: 0, show: {}, lobby: null, money: null, tl: null };
 
   function load() {
     if (S.ix) return Promise.resolve(S.ix);
@@ -136,6 +173,16 @@
     var m = /^([a-z]+)(\d+)$/.exec(id); if (!m) return Promise.reject(new Error("bad id"));
     return fetch(DIR + S.cong + "/" + m[1] + "-" + Math.floor(+m[2] / 100) + ".json").then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
       .then(function (j) { var b = j && j[id]; if (!b) throw new Error("not in the file"); S.rec[id] = b; return b; });
+  }
+
+  /* the two trail files, fetched once when someone asks for them on a card (money.json is about 0.9 MB) */
+  function trailLoad() {
+    if (S.lobby && S.money) return Promise.resolve();
+    if (S.tl) return S.tl;
+    function get(u) { return fetch(u).then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); }); }
+    S.tl = Promise.all([S.lobby ? S.lobby : get(DIR + S.cong + "/lobby.json"), S.money ? S.money : get(DIR + "money.json")])
+      .then(function (a) { S.lobby = a[0]; S.money = a[1]; S.tl = null; }, function (e) { S.tl = null; throw e; });
+    return S.tl;
   }
 
   /* ---------- Search rows ---------- */
@@ -195,7 +242,42 @@
         (b.la && b.la[1] ? "<dt>Latest action</dt><dd>" + esc(b.la[0]) + ": " + esc(b.la[1]) + "</dd>" : "") +
       "</dl>" +
       "<h4>Steps so far</h4>" + (steps.length ? '<ol class="bil-steps">' + steps.map(function (s) { return '<li><span class="bil-d">' + esc(s[0]) + "</span> " + esc(s[1]) + "</li>"; }).join("") + "</ol>" : "<p>No steps yet.</p>") +
+      trail(b) +
       '<p class="bil-btns"><a class="bil-b" href="' + esc(b.u) + '" target="_blank" rel="noopener">Open on Congress.gov</a><a class="bil-b" href="' + esc(b.u) + '/text" target="_blank" rel="noopener">Read the text</a></p>';
+  }
+  /* the money trail on a card: subjects always; lobbying and committee money after one tap */
+  function trail(b) {
+    var sj = b.sj || [], h = "";
+    if (sj.length) h += "<h4>Subjects</h4>" + '<p class="bil-sj">' + sj.slice(0, 24).map(function (t) { return "<span>" + esc(t) + "</span>"; }).join("") +
+      (sj.length > 24 ? '<span class="bil-more">and ' + (sj.length - 24) + " more</span>" : "") + "</p>";
+    h += '<h4>Lobbying and committee money</h4><p class="bil-off">Public records linked to this bill and the members behind it. They show connections, not cause: none of them says why anyone voted or what the bill would do.</p>';
+    var st = S.show[b.id];
+    if (!st) return h + '<p><button type="button" class="bil-b" data-bil=trail>Show lobbying reports and committee money</button></p>';
+    if (st === "load") return h + '<p class="bil-st" role="status">Loading the records…</p>';
+    if (st === "err") return h + '<p class="bil-err" role="alert">The records could not be loaded. Check the connection and try again.</p><p><button type="button" class="bil-b" data-bil=trail>Try again</button></p>';
+    var L = lobbyView(b, S.lobby && S.lobby.bills && S.lobby.bills[b.id], 10), M = moneyView(b, S.money, 5);
+    h += '<h5>Lobbying reports that name it</h5>';
+    if (L.state === "never") h += '<p class="bil-off">OSAP checks lobbying reports for House and Senate bills and joint resolutions once they move past committee. This one has not, so it has not been checked.</p>';
+    else if (L.state === "wait") h += '<p class="bil-off">Not checked yet. OSAP asks lda.gov about a few bills each hour; this one is in the queue.</p>';
+    else if (!L.nf) h += "<p>No lobbying report filed since the " + esc(S.cong) + "th Congress began names this bill (checked " + esc(L.at) + ").</p>";
+    else h += "<p>" + L.nf + " report" + (L.nf === 1 ? "" : "s") + " from " + L.nc + " client" + (L.nc === 1 ? "" : "s") + " name this bill (checked " + esc(L.at) + ")" + (L.nf > L.rows.length ? "; the newest " + L.rows.length + " are shown" : "") + ".</p>" +
+      '<ul class="bil-tr">' + L.rows.map(function (r) {
+        return "<li><b>" + esc(r.client) + "</b>" + (r.firm && r.firm !== r.client ? ", through " + esc(r.firm) : r.firm ? " (in-house)" : "") +
+          '<span class="bil-trm">' + esc(r.when) + (r.amt != null ? " · " + usd(r.amt) + " for the whole report" : " · under the reporting threshold") +
+          ' · <a href="' + esc(r.url) + '" target="_blank" rel="noopener">The report</a></span></li>';
+      }).join("") + "</ul>" +
+      '<p class="bil-off">A report\'s amount covers every issue on it that quarter, not this bill alone, and a report does not say whether the lobbying was for or against. Lobbyists\' own names are left out.</p>';
+    h += "<h5>Committee money to its sponsor and cosponsors" + (M.cycle ? ", " + (M.cycle - 1) + "-" + String(M.cycle).slice(2) : "") + "</h5>";
+    if (M.sponsor) {
+      var p = M.sponsor;
+      h += '<p><b>Sponsor: ' + esc(p.nm) + "</b> (" + esc(p.tag) + ") received " + usd(p.total) + " from " + p.nc + " committee" + (p.nc === 1 ? "" : "s") + " this cycle." +
+        (p.url ? ' <a href="' + esc(p.url) + '" target="_blank" rel="noopener">On FEC.gov</a>' : "") + "</p>" +
+        (p.top.length ? '<ul class="bil-tr">' + p.top.map(function (t) { return "<li><b>" + esc(t.nm) + "</b>" + (t.org && t.org !== t.nm ? ", of " + esc(t.org) : "") + '<span class="bil-trm">' + esc(t.kind) + " · " + usd(t.amt) + "</span></li>"; }).join("") + "</ul>" : "");
+    } else h += '<p class="bil-off">' + (M.noSponsor ? "The sponsor has no committee money on file this cycle." : "This bill's record does not carry the members' ids yet, so their committee money cannot be matched. It arrives with the next bill status update.") + "</p>";
+    if (M.cos.length) h += '<p class="bil-cos-h">' + M.cos.length + " current cosponsor" + (M.cos.length === 1 ? "" : "s") + ", committee money received this cycle:</p>" +
+      '<ul class="bil-cos">' + M.cos.map(function (c) { return "<li>" + (c.url ? '<a href="' + esc(c.url) + '" target="_blank" rel="noopener">' + esc(c.nm) + "</a>" : esc(c.nm)) + " (" + esc(c.tag) + ") " + usd(c.total) + "</li>"; }).join("") + "</ul>";
+    if (M.miss) h += '<p class="bil-off">' + M.miss + " cosponsor" + (M.miss === 1 ? " has" : "s have") + " no committee money on file this cycle.</p>";
+    return h + '<p class="bil-off">Direct gifts from PACs, party and other committees, from FEC filings. They are not tied to this or any bill, and money from individual people is not included.</p>';
   }
   function build() {
     if (S.el) return S.el;
@@ -216,6 +298,7 @@
       if (k === "x") close();
       else if (k === "back") { S.id = ""; paint(); inp.focus({ preventScroll: true }); }
       else if (k === "retry") paint();
+      else if (k === "trail") { var id = S.id; S.show[id] = "load"; paint(); trailLoad().then(function () { S.show[id] = "ok"; if (S.id === id) paint(); }, function () { S.show[id] = "err"; if (S.id === id) paint(); }); }
       else if (b.hasAttribute("data-bil-id")) { S.id = b.getAttribute("data-bil-id"); paint(); el.querySelector(".bil-box").scrollTop = 0; el.scrollTop = 0; var x = el.querySelector("[data-bil=back]"); if (x) x.focus({ preventScroll: true }); }
     });
     el.addEventListener("keydown", function (e) { if (e.key === "Escape") { if (S.id) { S.id = ""; paint(); inp.focus(); } else close(); } });
@@ -266,6 +349,9 @@
       "#bil .bil-note{margin:6px 0;font-weight:600}" +
       "#bil .bil-facts{display:grid;grid-template-columns:max-content 1fr;gap:4px 12px;margin:10px 0 0}#bil .bil-facts dt{color:var(--muted,#56626f)}#bil .bil-facts dd{margin:0;overflow-wrap:anywhere}" +
       "#bil .bil-steps{margin:4px 0;padding-left:0;list-style:none}#bil .bil-steps li{margin:0;padding:6px 0;border-top:1px solid var(--line-soft,#d8dfe6);overflow-wrap:anywhere}#bil .bil-d{font-weight:700;font-variant-numeric:tabular-nums;margin-right:4px}" +
+      "#bil h5{margin:12px 0 4px;font-size:14px}#bil .bil-sj{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0}#bil .bil-sj span{font-size:12.5px;padding:1px 8px;border-radius:999px;border:1px solid var(--line,#c9d0d8)}#bil .bil-sj .bil-more{border:0;color:var(--muted,#56626f)}" +
+      "#bil .bil-tr{list-style:none;margin:4px 0;padding:0}#bil .bil-tr li{padding:6px 0;border-top:1px solid var(--line-soft,#d8dfe6);overflow-wrap:anywhere}#bil .bil-trm{display:block;color:var(--muted,#56626f);font-size:12.5px}" +
+      "#bil .bil-cos-h{margin:8px 0 2px}#bil .bil-cos{margin:0;padding-left:18px;columns:2 220px;font-size:13px}#bil .bil-cos li{break-inside:avoid;margin:0 0 2px}#bil a{color:var(--bil-ac)}" +
       "#bil .bil-btns{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 0}" +
       "#bil .bil-b{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 14px;border:1px solid var(--line,#c9d0d8);border-radius:6px;background:var(--paper,#fff);color:var(--ink,#1d2329);font:600 13.5px system-ui,-apple-system,sans-serif;cursor:pointer;text-decoration:none;box-sizing:border-box}" +
       "#bil .bil-foot{color:var(--muted,#56626f);font-size:12px;border-top:1px solid var(--line,#d5dbe1);margin:14px 0 0;padding-top:8px}" +

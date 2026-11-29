@@ -57,5 +57,33 @@ const sample = ix.filter((_, i) => i % 997 === 0);
 let miss = [];
 for (const e of sample) { const m = /^([a-z]+)(\d+)$/.exec(e.id); const j = JSON.parse(readFileSync(`data/live/congress/${cong}/${m[1]}-${Math.floor(+m[2] / 100)}.json`, "utf8")); if (!j[e.id] || !j[e.id].u) miss.push(e.id); }
 ok(miss.length === 0, `every sampled bill's record is in its file (${sample.length} checked)`, miss);
+// the money trail on a card (lobbyView, moneyView): real files when present, then the edge cases
+const { lobbyView, moneyView, usd } = core;
+const readJ = (f) => { try { return JSON.parse(readFileSync(f, "utf8")); } catch { return null; } };
+const LB = readJ(`data/live/congress/${cong}/lobby.json`), MN = readJ("data/live/congress/money.json");
+const recOf = (id) => { const m = /^([a-z]+)(\d+)$/.exec(id); const j = readJ(`data/live/congress/${cong}/${m[1]}-${Math.floor(+m[2] / 100)}.json`); return j && j[id]; };
+if (LB && MN) {
+  const id = Object.keys(LB.bills).find((k) => LB.bills[k].nf > 0), b = recOf(id), L = lobbyView(b, LB.bills[id], 10);
+  ok(L.state === "done" && L.rows.length > 0 && L.rows.every((r) => /^https:\/\/lda\.gov\/filings\/public\/filing\/[0-9a-f-]{36}\/print\/$/.test(r.url)), `a checked bill shows its reports, each linked to lda.gov (${id})`, L.rows[0]);
+  // records carry sponsor and cosponsor ids from record layout 2 on (tools/congress_lib.mjs REC_V); until the first reload there are none
+  let withCos = null;
+  for (const f of readdirSync(`data/live/congress/${cong}`).filter((f) => /^hr-\d+\.json$/.test(f))) { const j = readJ(`data/live/congress/${cong}/${f}`) || {}; withCos = Object.values(j).find((r) => r.spb && MN.members[r.spb] && (r.csb || []).length > 2); if (withCos) break; }
+  if (withCos) {
+    const V = moneyView(withCos, MN, 5);
+    ok(V.sponsor && V.sponsor.total >= 0 && V.sponsor.top.length <= 5 && V.cos.length + V.miss === withCos.csb.length, "the sponsor with at most five givers, and every current cosponsor counted once", withCos.id);
+    ok([V.sponsor, ...V.cos].every((m) => /^[A-Z?]-[A-Z?]{1,2}$/.test(m.tag)), "every member is tagged the same way (party initial and state)", V.sponsor.tag);
+  } else console.log("SKIP real sponsor money: the bill records do not carry member ids yet (layout 2 loads on the next bill status run)");
+  const flat = JSON.stringify(MN).slice(0, 2e6);
+  ok(!/"(contributor|employer|occupation|treasurer|street)/i.test(flat), "the money file keeps no individual donors, employers, treasurers or addresses");
+}
+const fakeB = { id: "hr9", type: "hr", stage: "reported", spb: "X000001", csb: ["X000002", "Z999999"] };
+ok(lobbyView({ ...fakeB, type: "hres" }, null).state === "never" && lobbyView({ ...fakeB, stage: "committee" }, null).state === "never", "simple resolutions and bills still in committee are never asked, and the card says so");
+ok(lobbyView(fakeB, undefined).state === "wait", "a bill that is asked but not yet checked says it is in the queue");
+const R = lobbyView(fakeB, { at: "2026-11-29T04:00:00Z", nf: 2, nc: 1, rows: [["C", "C", 2026, "Q3", 5000, "TAX", "ac0cb583-0b3f-4dee-ad25-b9165c1ca095"], ["C", "F", 2026, "Q2", null, "", "../../x"]] });
+ok(R.rows.length === 1 && R.rows[0].when === "2026 Q3" && R.at === "2026-11-29", "a report whose id is not a uuid is not linked or shown", R);
+const MV = moneyView(fakeB, { cycle: 2026, members: { X000001: { nm: "A B", party: "Democrat", st: "WA", total: 100, nc: 1, fec: ["H0WA00000"], top: [["P", "PAC", "O", 100]] }, X000002: { nm: "C D", party: "Republican", st: "TX", total: 50, nc: 1, fec: ["bad"], top: [] } } }, 5);
+ok(MV.sponsor.tag === "D-WA" && MV.cos[0].tag === "R-TX" && MV.miss === 1 && MV.sponsor.url === "https://www.fec.gov/data/candidate/H0WA00000/" && MV.cos[0].url === "", "members of either party are shown alike; a cosponsor with no record is counted; an odd FEC id is not linked", MV);
+ok(moneyView({ id: "hr1", spb: "Q000000" }, { members: {} }).noSponsor === true && moneyView({ id: "hr1" }, null).sponsor === null, "no money record: nothing is guessed");
+ok(usd(1234567.4) === "$1,234,567", "dollars in whole numbers", usd(1234567.4));
 console.log(fails ? fails + " FAILED" : "ALL PASS");
 process.exit(fails ? 1 : 0);
