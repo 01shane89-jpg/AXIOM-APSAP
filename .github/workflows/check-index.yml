@@ -95,6 +95,8 @@ jobs:
       - run: node tests/dense_trade.test.mjs
       # public records around Army ammunition plants (tools/dense_records.mjs): USAspending, SAM.gov extract, ECHO, Federal Register, CourtListener
       - run: node tests/dense_records.test.mjs
+      # hacker groups in the news (tools/dense_attack.mjs, MITRE ATT&CK)
+      - run: node tests/dense_attack.test.mjs
       # SEC EDGAR Form 8-K Item 1.05 cyber incident filings (tools/dense_sec.mjs): only EDGAR-tagged 1.05 filings, companies only
       - run: node tests/dense_sec.test.mjs
       # UK written ministerial statements (tools/dense_statements.mjs)
