@@ -80,10 +80,16 @@ const r = await p.evaluate((cc) => {
   /* untranslated items share a stand-in title; their own original wording decides */
   const u1 = Object.assign({}, o1, { title: "Thai report from Matichon, not translated yet", untr: true, orig: "ข่าวหนึ่ง" }), u2 = Object.assign({}, o2, { title: u1.title, untr: true, orig: "ข่าวสอง" });
   const untr = W.fresh([u1, u2], {}).length;
+  /* a story that swaps its topic copy for its news copy, whose headline matches a story already listed at another link
+     (29 Nov 2026: Khaosod in news, its MSN copy in crime): one row, the other outlet named */
+  const sb = Object.assign({}, o1, { id: "s-b", url: "https://msn.example/b", title: "Police raid seize throw-around bomb from Songkhla", news: undefined, layer: "crime", src: { name: "Outlet MSN" } });
+  const sa1 = Object.assign({}, o1, { id: "s-a1", url: "https://khaosod.example/a", title: "Police seize bomb parcel sent to Songkhla", news: undefined, layer: "crime", src: { name: "Outlet K" } });
+  const sa2 = Object.assign({}, o1, { id: "s-a2", url: "https://khaosod.example/a", title: sb.title, news: true, layer: "news", src: { name: "Outlet K" } });
+  const SW = W.fresh([sb, sa1, sa2], {}), swap = { n: SW.length, also: W.alsoOf ? W.alsoOf(SW[0]) : [] };
   const short = W.fresh([Object.assign({}, o1, { title: "Live updates" }), Object.assign({}, o2, { title: "Live updates" })], {}).length;
   const dupTitles = F.filter((x) => x.url).map((x) => String(x.untr ? x.orig : x.title).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim()).filter((t) => t.split(" ").length >= 4);
   return { rows, cnt, n: F.length, dupUrls: urls.length - new Set(urls).size, dupTitles: dupTitles.length - new Set(dupTitles).size, wn: wn ? +wn.textContent.replace(/\D/g, "") : 0, after, variant,
-    title: { n: T.length, first: T[0] && T[0].id, also, seenTitle, short, untr } };
+    title: { n: T.length, first: T[0] && T[0].id, also, seenTitle, short, untr }, swap };
 }, setup.cc);
 ok(r.rows.length > 0 && new Set(r.rows).size === r.rows.length, `the card's rows are all different stories (${r.rows.length} rows)`);
 ok(r.dupUrls === 0, `the new list holds each link once (${r.dupUrls} repeats)`);
@@ -97,6 +103,7 @@ ok(r.title.n === 1 && r.title.first === "t-a" && r.title.also.join() === "Outlet
 ok(r.title.seenTitle === 0, "a headline seen at one outlet on the last visit is not new at another");
 ok(r.title.short === 2, "short generic headlines (under four words) are not merged");
 ok(r.title.untr === 2, "untranslated items with the same stand-in title but different originals stay apart");
+ok(r.swap.n === 1 && r.swap.also.includes("Outlet K"), "a story whose news copy repeats another link's headline is one row, naming the other outlet " + JSON.stringify(r.swap));
 ok(!errors.length, "the page throws nothing" + (errors.length ? ": " + errors.slice(0, 3).join(" | ") : ""));
 await browser.close(); server.close();
 process.exit(fails ? 1 : 0);
