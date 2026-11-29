@@ -15,6 +15,7 @@ import "./dense_trade.mjs";
 import "./dense_records.mjs";
 import "./dense_influence.mjs";
 import "./dense_attack.mjs";
+import "./dense_factcheck.mjs";
 import "./dense_sec.mjs";
 import "./dense_tenders.mjs";
 import "./dense_euvsdisinfo.mjs";
