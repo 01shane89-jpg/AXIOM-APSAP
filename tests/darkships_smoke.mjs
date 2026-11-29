@@ -74,7 +74,7 @@ const txt = (h) => h.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
   ok(/1 gone quiet now/.test(st) && /1 position jump and 1 reappeared/.test(st) && /1 of 2 chokepoints with receiver coverage; none now at Bab al-Mandab/.test(st), "desktop: status counts and the uncovered strait named: " + st);
   let pop = txt(await popOf(p, "quiet"));
   ok(/Gone quiet: TEST TANKER · Tanker/.test(pop) && /MMSI 636000001/.test(pop) && /Liberia/.test(pop) && /Silent 4.2 h/.test(pop) && /Strait of Hormuz/.test(pop) && /dead reckoning, a guess/.test(pop), "desktop: quiet pop-up facts (" + pop.slice(0, 160) + ")");
-  ok(/not ranked/.test(pop) && /lawful/.test(pop) && /none of them is proof/.test(pop) && /Open Waters AIS/.test(pop) && /NC/.test(pop) && /dark-v1/.test(pop) && /fingerprint/.test(pop), "desktop: quiet pop-up reasons, caveat, source, rules, fingerprint");
+  ok(/not ranked/.test(pop) && /lawful/.test(pop) && /none of them is proof/.test(pop) && /Vessel positions: Open Waters AIS \(openwaters\.io\/ais\/\)/.test(pop) && /AISHub/.test(pop) && /dark-v1/.test(pop) && /fingerprint/.test(pop), "desktop: quiet pop-up reasons, caveat, source, rules, fingerprint");
   ok(/IMO 9187629/.test(pop) && /Route heard in this area: 3 reports before over 1 h/.test(pop) && /not a measured route/.test(pop), "desktop: quiet pop-up gives the IMO and the route before the gap (" + pop.slice(0, 80) + ")");
   ok(/Sanctions list match/.test(pop) && /OFAC SDN list as &quot;ARTAVIL&quot; \(IRAN\)/.test(pop) && /not a finding about this voyage/.test(pop), "desktop: quiet pop-up names the OFAC match as a listed number, not a finding");
   ok(k.includes("sanc-ring"), "desktop: a sanctions match gets a ring on the map");

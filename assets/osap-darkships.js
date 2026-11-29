@@ -46,7 +46,16 @@
   var CAVEAT = "AIS alone cannot tell these apart, and none of them is proof of wrongdoing.";
   var REASONS = "Possible reasons, not ranked: AIS switched off (lawful in some cases; in war-risk areas ships are told to consider it), the set failed, a receiver dropped it, or it entered a port or anchorage out of range.";
   function credit() {
-    return "Source: <a href=\"https://openwaters.io/ais/\" target=\"_blank\" rel=\"noopener noreferrer\">Open Waters AIS</a> (free for personal use, NC; each position keeps its own source's credit: AISHub, aisstream.io, Kystverket, Fintraffic and volunteer receivers). Rules " + esc((DATA && DATA.rules) || "dark-v1") + ".";
+    // Open Waters' terms for OSAP (20 Nov 2026): this line wherever their data shows, plus each answer's attribution field
+    // (the sweep keeps them in darkships.json src.attribution), so every source keeps its own credit
+    var at = DATA && DATA.src && DATA.src.attribution, seen = {}, cr = [];
+    for (var k in at || {}) {
+      var c = String(at[k] || "").replace(/^Open Waters AIS \(https?:\/\/openwaters\.io\/ais\/?\)\.?\s*/, "").trim();
+      if (c && !seen[c]) { seen[c] = 1; cr.push(esc(c)); }
+    }
+    return "Vessel positions: <a href=\"https://openwaters.io/ais/\" target=\"_blank\" rel=\"noopener noreferrer\">Open Waters AIS (openwaters.io/ais/)</a>" +
+      (cr.length ? ". Sources: " + cr.join("; ") : "; each position keeps its own source's credit (AISHub, aisstream.io, Kystverket, Fintraffic and volunteer receivers)") +
+      ". Rules " + esc((DATA && DATA.rules) || "dark-v1") + ".";
   }
   function pts(a) { return (Array.isArray(a) ? a : []).filter(function (p) { return Array.isArray(p) && num(p[0]) && num(p[1]) && Date.parse(p[2]); }); }
   function span(a) { if (a.length < 2) return ""; var h = (Date.parse(a[a.length - 1][2]) - Date.parse(a[0][2])) / 36e5; return h < 1 ? Math.round(h * 60) + " min" : (Math.round(h * 10) / 10) + " h"; }
