@@ -101,6 +101,8 @@ jobs:
       - run: node tests/dense_attack.test.mjs
       # UN Comtrade exports to Russia (tools/dense_comtrade.mjs): derived comparisons with the required attribution
       - run: node tests/dense_comtrade.test.mjs
+      # Google Fact Check feed (tools/dense_factcheck.mjs): off without a key, the outlet's rating only, claimant never named
+      - run: node tests/dense_factcheck.test.mjs
       # SEC EDGAR Form 8-K Item 1.05 cyber incident filings (tools/dense_sec.mjs): only EDGAR-tagged 1.05 filings, companies only
       - run: node tests/dense_sec.test.mjs
       # EU TED defence notices and the largest USAspending contract actions (tools/dense_tenders.mjs)
