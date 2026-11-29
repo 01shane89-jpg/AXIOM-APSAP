@@ -68,22 +68,23 @@ async function open(hash, opt = {}) {
   ok(await page.evaluate(() => location.hash === "#fr/timeline" && window.TSAP.country === "fr"), "a returning user opens on the last country viewed (France)");
   await ctx.close();
 }
-// 2b. a device that has used OSAP before (a setting saved) but never saved a country stays on Thailand, where it always opened
+// 2b. a device that has used OSAP before (a setting saved) but never saved a country opens World too (until 2026-11-29 it
+//     stayed on Thailand, Shane "the opening OSAP on Thailand thing still not fixed")
 {
   const ctx = await browser.newContext({ serviceWorkers: "block" }), page = await ctx.newPage();
   await page.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.abort());
   await page.addInitScript(() => { if (!sessionStorage.getItem("osap-today")) localStorage.setItem("osap-theme", JSON.stringify("dark")); });
   await page.goto(base); await page.waitForFunction(() => window.TSAP, null, { timeout: 30000 }).catch(() => {});
-  ok(await page.evaluate(() => window.TSAP.country === "th"), "a device that used OSAP before, with no country saved, stays on Thailand");
+  ok(await page.evaluate(() => window.TSAP.country === "ww"), "a device that used OSAP before, with no country saved, opens World");
   await ctx.close();
 }
-// 3. a link that names a country keeps it; an old bare "#tab" link is Thailand
+// 3. a link that names a country keeps it; an old bare "#tab" link opens the person's choice, World when nothing is chosen
 {
   const a = await open("#kh/timeline");
   ok(await a.page.evaluate(() => window.TSAP.country === "kh"), "a link to Cambodia opens Cambodia");
   await a.ctx.close();
   const b = await open("#timeline");
-  ok(await b.page.evaluate(() => window.TSAP.country === "th"), "an old bare #timeline link still opens Thailand");
+  ok(await b.page.evaluate(() => window.TSAP.country === "ww"), "an old bare #timeline link with nothing chosen opens World");
   await b.ctx.close();
 }
 // 4. a World visit is remembered like any country's
