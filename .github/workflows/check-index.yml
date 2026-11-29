@@ -99,6 +99,8 @@ jobs:
       - run: node tests/dense_influence.test.mjs
       # hacker groups in the news (tools/dense_attack.mjs, MITRE ATT&CK)
       - run: node tests/dense_attack.test.mjs
+      # EUvsDisinfo (tools/dense_euvsdisinfo.mjs): every item framed as the EU's claim
+      - run: node tests/dense_euvsdisinfo.test.mjs
       # Wikipedia edit surges on country articles (tools/dense_wikiedits.mjs): revision timestamps only, no editor names
       - run: node tests/dense_wikiedits.test.mjs
       # UK written ministerial statements (tools/dense_statements.mjs)
