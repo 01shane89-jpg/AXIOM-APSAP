@@ -4,18 +4,11 @@ import fs from "node:fs";
 const UA = "AXIOM-OSAP/1.0 (open-source situational awareness; probe)";
 const today = new Date().toISOString().slice(0, 10), yday = new Date(Date.now() - 864e5).toISOString().slice(0, 10);
 const C = [
-  ["lda-filings-hr1", "https://lda.senate.gov/api/v1/filings/?filing_specific_lobbying_issues=%22H.R.%201%22&filing_year=2025&page_size=5"],
-  ["lda-filings-q", "https://lda.senate.gov/api/v1/filings/?filing_year=2025&filing_period=third_quarter&page_size=1"],
-  ["lda-issues", "https://lda.senate.gov/api/v1/constants/filing/lobbyingactivityissues/"],
-  ["lda-docs", "https://lda.senate.gov/api/redoc/v1/"],
-  ["house-ld-index", "https://disclosurespreview.house.gov/ld/ldxmlrelease/"],
-  ["fec-bulk-page", "https://www.fec.gov/data/browse-data/?tab=bulk-data"],
-  ["fec-pas2", "https://www.fec.gov/files/bulk-downloads/2026/pas226.zip"],
-  ["fec-cm", "https://www.fec.gov/files/bulk-downloads/2026/cm26.zip"],
-  ["fec-cn", "https://www.fec.gov/files/bulk-downloads/2026/cn26.zip"],
-  ["fec-ccl", "https://www.fec.gov/files/bulk-downloads/2026/ccl26.zip"],
-  ["fec-pas2-hdr", "https://www.fec.gov/files/bulk-downloads/data_dictionaries/pas2_header_file.csv"],
-  ["bioguide-legis", "https://unitedstates.github.io/congress-legislators/legislators-current.json"],
+  ["lda-gov-root", "https://lda.gov/api/v1/"],
+  ["lda-gov-filings-hr2347", "https://lda.gov/api/v1/filings/?filing_specific_lobbying_issues=%22H.R.%202347%22&filing_year=2026&page_size=3"],
+  ["lda-gov-filings-q3", "https://lda.gov/api/v1/filings/?filing_year=2026&filing_period=third_quarter&page_size=1"],
+  ["lda-gov-docs", "https://lda.gov/api/redoc/v1/"],
+  ["lda-senate-root", "https://lda.senate.gov/api/v1/"],
 ];
 const out = [];
 async function one([id, url]) {
