@@ -7,6 +7,10 @@
 //             A reading of the official telemetry, not a bulletin: kind "gauges" says so, and the page labels it.
 // Times are Bangkok local, "YYYY-MM-DD HH:MM", as ThaiWater writes them. Pure: no files, no network.
 export const WARN_HOURS = 72, HEAVY_MM = 90, MAX_LINES = 12;
+// a gauge flagged over its bank by more than this many metres is almost surely a datum or unit error (20 Nov 2026: "37.35 m over
+// the bank" at Ban Tap Tao Gate was the level above sea level); its line says the height looks wrong instead of stating it, and
+// it goes after the believable ones (index.html bankOdd() follows the same rule)
+export const BANK_ODD_M = 10;
 const bkk = (ms) => new Date(ms + 7 * 36e5).toISOString().slice(0, 16).replace("T", " ");
 const place = (s) => [String(s.a || "").replace(/ District$/, ""), s.p].filter(Boolean).join(", ") || s.n || "a gauge";
 
@@ -24,11 +28,13 @@ export function buildWarnings({ stations = [], rain = [], over = [], asof = "", 
       en: [sum && sum !== head ? head + " (" + sum + ")" : head], th: w.lang === "th" && w.title !== head ? String(w.title || "") : "" });
   }
   const lines = [];
-  for (const i of over.slice(0, MAX_LINES)) {
+  const odd = (i) => (stations[i] && stations[i].d || 0) > BANK_ODD_M;
+  for (const i of [...over.filter((i) => !odd(i)), ...over.filter(odd)].slice(0, MAX_LINES)) {
     const s = stations[i];
     if (!s) continue;
     const cm = Math.round((s.d || 0) * 100);
-    lines.push(cm > 0 ? `Water ${cm} cm over the bank — ${place(s)}` : `Water at the bank — ${place(s)}`);
+    lines.push(odd(i) ? `Gauge flags water over the bank, but its height reading (${Math.round((s.d || 0) * 100) / 100} m) looks wrong: check the gauge — ${place(s)}`
+      : cm > 0 ? `Water ${cm} cm over the bank — ${place(s)}` : `Water at the bank — ${place(s)}`);
   }
   if (over.length > MAX_LINES) lines.push(`and ${over.length - MAX_LINES} more gauges over the bank`);
   for (const r of rain.filter((r) => r.mm >= HEAVY_MM).slice(0, 6)) lines.push(`${Math.round(r.mm * 10) / 10} mm of rain in 24 h — ${place(r)}`);

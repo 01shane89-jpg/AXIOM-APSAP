@@ -104,7 +104,7 @@ async function openWindow(p, area, zoom) {
   ok(f.lat > 25.59 && f.lat < 25.61 && f.lon > 55.18 && f.lon < 55.2 && f.pic, "placed over the sea off Dubai with its picture " + JSON.stringify([f.lat, f.lon]));
   ok(f.line >= 270 && f.line <= 285 && f.pick === -1 && f.readings.length === 2, "line of travel about 279 / 099, which way left open (no contrail): " + f.line);
   const row = await p.textContent("#satpl");
-  ok(/1 possible aircraft/.test(row) && /27[89]° \/ 09[89]°/.test(row) && /kt/.test(row) && /not an identification/.test(row) && /s2planes-v1/.test(row), "window lists it with both headings, speed range and caveats: " + row.replace(/\s+/g, " ").slice(0, 200));
+  ok(/1 possible aircraft/.test(row) && /27[89]° or 09[89]°/.test(row) && /kt/.test(row) && /not an identification/.test(row) && /s2planes-v1/.test(row), "window lists it with both headings, speed range and caveats: " + row.replace(/\s+/g, " ").slice(0, 200));
   ok((await p.evaluate(() => window.OSAP_SATPLANES.state().onMap)) === 1, "orange dot on the map");
   if (OUT) await p.screenshot({ path: OUT + "/satplanes-window.png" });
   await p.click('#satpl button[data-satpl="0"]');
@@ -113,6 +113,17 @@ async function openWindow(p, area, zoom) {
   ok(/Possible aircraft in flight/.test(pop) && /Not identified/.test(pop) && /flight tracking/.test(pop) && /s2planes-v1/.test(pop) && /not certain/.test(pop) && /height/.test(pop), "pop-up: possible aircraft, which way not certain, not identified, height caveat, rule set");
   ok(await p.evaluate(() => { const i = document.querySelector(".leaflet-popup-content img"); return !!i && /^data:image\/png/.test(i.src) && i.naturalWidth === 44; }), "pop-up shows the smear itself (44 x 44 px of the bands)");
   if (OUT) await p.screenshot({ path: OUT + "/satplanes-popup.png" });
+  // dark theme: the pop-up's grey notes use the theme's muted color, so they stay readable (4.5:1) on the dark panel
+  const dk = await p.evaluate(() => {
+    document.documentElement.setAttribute("data-map", "dark");
+    const lum = (c) => { const m = c.match(/[\d.]+/g).slice(0, 3).map((v) => { v = v / 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }); return 0.2126 * m[0] + 0.7152 * m[1] + 0.0722 * m[2]; };
+    const bg = (el) => { for (; el; el = el.parentElement) { const c = getComputedStyle(el).backgroundColor; if (!/rgba\(.*, 0\)$|transparent/.test(c)) return c; } return "rgb(255, 255, 255)"; };
+    const out = [...document.querySelectorAll(".leaflet-popup-content span, .leaflet-popup-content div, .leaflet-popup-content p")].filter((e) => /muted/.test(e.getAttribute("style") || "")).map((e) => {
+      const a = lum(getComputedStyle(e).color), b = lum(bg(e)); return +((Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05)).toFixed(2); });
+    document.documentElement.setAttribute("data-map", "light");
+    return { n: out.length, min: Math.min(...out), inline555: /#555/.test(document.querySelector(".leaflet-popup-content").innerHTML) };
+  });
+  ok(dk.n >= 3 && dk.min >= 4.5 && !dk.inline555, "dark theme: pop-up notes readable " + JSON.stringify(dk));
   await p.click('#satpl button[data-satpl="clear"]'); await p.waitForTimeout(200);
   ok((await p.evaluate(() => window.OSAP_SATPLANES.state().onMap)) === 0, "Clear takes the dots off the map");
   // an area over 30 km is refused, with nothing read

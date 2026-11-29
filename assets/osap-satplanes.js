@@ -140,15 +140,15 @@
   function readingLine(r, ro) { return "heading " + deg3(r.hdg) + ", " + spd(r.lo, r.hi); }
   function popup(p) {
     var ro = p.ro, R = ro.readings, pk = ro.pick, f = p.f, X = io();
-    var h = '<div style="max-width:min(300px,100%);font-size:12.5px;line-height:1.4;overflow-wrap:anywhere"><b>Possible aircraft in flight</b> <span style="font-size:10.5px;border:1px solid #bbb;border-radius:3px;padding:0 4px">Sentinel-2 · not AI</span><br>' +
-      '<span style="color:#555">' + esc(X ? X.dual(p.t) : new Date(p.t).toISOString()) + " · " + esc(p.tile) + "</span>";
+    var h = '<div style="max-width:min(300px,100%);font-size:12.5px;line-height:1.4;overflow-wrap:anywhere"><b>Possible aircraft in flight</b> <span style="font-size:10.5px;border:1px solid var(--line);border-radius:3px;padding:0 4px">Sentinel-2 · not AI</span><br>' +
+      '<span style="color:var(--muted)">' + esc(X ? X.dual(p.t) : new Date(p.t).toISOString()) + " · " + esc(p.tile) + "</span>";
     if (p.pic) h += '<div style="margin:6px 0"><img src="' + p.pic + '" width="132" height="132" style="image-rendering:pixelated;border-radius:4px;display:block" alt="The object in the blue, green and red bands, 440 m across"></div>' +
-      '<div style="font-size:11.5px;color:#555">440 m across. The same object in blue, then green, then red: it moved between the bands.</div>';
+      '<div style="font-size:11.5px;color:var(--muted)">440 m across. The same object in blue, then green, then red: it moved between the bands.</div>';
     h += "<p style=\"margin:6px 0\">";
-    if (pk >= 0) h += "<b>" + esc(readingLine(R[pk], ro)) + "</b><br><span style=\"color:#555\">Which way: " + (ro.why === "contrail" ? "its contrail is behind it." : "the other way would be faster or slower than an aircraft flies.") + "</span>";
-    else h += "<b>Line of travel " + deg3(R[0].hdg) + " / " + deg3(R[1].hdg) + "</b><br>" + esc(readingLine(R[0], ro)) + ", or<br>" + esc(readingLine(R[1], ro)) +
-      '<br><span style="color:#555">Which way along the line is not certain: the camera takes the colors in reverse order on every other detector strip, and no contrail shows.</span>';
-    h += "</p><p style=\"margin:6px 0;color:#555;font-size:11.5px\">Speed is a range because height is unknown: a high object seems to move against the satellite's track by about 9.5 m/s per km of height, so 0 to 12 km is allowed. " +
+    if (pk >= 0) h += "<b>" + esc(readingLine(R[pk], ro)) + "</b><br><span style=\"color:var(--muted)\">Which way: " + (ro.why === "contrail" ? "its contrail is behind it." : "the other way would be faster or slower than an aircraft flies.") + "</span>";
+    else h += "<b>Line of travel " + deg3(R[0].hdg) + " or " + deg3(R[1].hdg) + "</b><br>" + esc(readingLine(R[0], ro)) + ", or<br>" + esc(readingLine(R[1], ro)) +
+      '<br><span style="color:var(--muted)">Which way along the line is not certain: the camera takes the colors in reverse order on every other detector strip, and no contrail shows.</span>';
+    h += "</p><p style=\"margin:6px 0;color:var(--muted);font-size:11.5px\">Speed is a range because height is unknown: a high object seems to move against the satellite's track by about 9.5 m/s per km of height, so 0 to 12 km is allowed. " +
       "Seen 4 times in 1.005 s (blue, near-infrared, green, red) on a straight line, spacing within " + esc(f.rms) + " px of the camera's timing. Rules " + esc(L().RULES) + ".</p>" +
       '<p style="margin:6px 0;font-size:11.5px"><b>Not identified</b> and not checked against flight tracking. Birds, balloons and fast vehicles can pass the test. ' + (+p.lat).toFixed(4) + ", " + (+p.lon).toFixed(4) + "</p></div>";
     return h;
@@ -186,7 +186,7 @@
       h += '<p style="margin:4px 0" role="status"><b>' + S.found.length + (S.found.length === 1 ? " possible aircraft" : " possible aircraft") + "</b> in the " + esc(X ? X.dual(S.pass.t) : "") + " pass " + (S.found.length ? "(orange dots on the map)." : "over this area.") + "</p>";
       if (S.found.length) h += '<div class="lst"><table><thead><tr><th>#</th><th>Line or heading</th><th>Speed <span class="mut" style="font-weight:400">(height 0–12 km)</span></th><th></th></tr></thead><tbody>' + S.found.map(function (p, i) {
         var R = p.ro.readings, pk = p.ro.pick;
-        return "<tr><td>" + (i + 1) + "</td><td>" + (pk >= 0 ? deg3(R[pk].hdg) + ' <span class="mut">(' + (p.ro.why === "contrail" ? "contrail" : "speed") + ")</span>" : deg3(R[0].hdg) + " / " + deg3(R[1].hdg)) + "</td><td>" + (function (lo, hi) { return esc(kt(lo, hi)) + '<br><span class="mut">' + esc(kmh(lo, hi)) + "</span>"; })(pk >= 0 ? R[pk].lo : Math.min(R[0].lo, R[1].lo), pk >= 0 ? R[pk].hi : Math.max(R[0].hi, R[1].hi)) + '</td><td><button type="button" data-satpl="' + i + '">Show</button></td></tr>';
+        return "<tr><td>" + (i + 1) + "</td><td>" + (pk >= 0 ? deg3(R[pk].hdg) + ' <span class="mut">(' + (p.ro.why === "contrail" ? "contrail" : "speed") + ")</span>" : deg3(R[0].hdg) + ' <span class="mut">or</span> ' + deg3(R[1].hdg)) + "</td><td>" + (function (lo, hi) { return esc(kt(lo, hi)) + '<br><span class="mut">' + esc(kmh(lo, hi)) + "</span>"; })(pk >= 0 ? R[pk].lo : Math.min(R[0].lo, R[1].lo), pk >= 0 ? R[pk].hi : Math.max(R[0].hi, R[1].hi)) + '</td><td><button type="button" data-satpl="' + i + '">Show</button></td></tr>';
       }).join("") + "</tbody></table></div>";
       h += '<p class="mut" style="font-size:11.5px;margin:4px 0">Each is a detection in the picture, not an identification, and is not checked against flight tracking. Missed: aircraft over bright cloud, small or slow aircraft, and planes on the ground. Rules ' + esc(L().RULES) + "." +
         (S.notes.length ? " Not searched: " + esc(S.notes.join("; ")) + "." : "") + "</p>";
