@@ -40,6 +40,8 @@ jobs:
           TARGET: ${{ github.ref == 'refs/heads/main' && 'live-ais' || 'live-ais-test' }}
           # sold version: Open Waters AIS (personal use only) is not asked (tools/nc_strip.mjs)
           OSAP_COMMERCIAL: ${{ vars.OSAP_COMMERCIAL }}
+          # Open Waters AIS personal token (openwaters.io/ais/token), granted for OSAP while it is free; unset = anonymous
+          OPENWATERS_TOKEN: ${{ secrets.OPENWATERS_TOKEN }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
