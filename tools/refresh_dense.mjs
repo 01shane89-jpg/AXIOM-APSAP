@@ -550,6 +550,32 @@ run("osm-cables", async (g) => {
   return { items, note: (j.features || []).length + " cable lines, " + items.length + " landing sites" };
 });
 
+// Undersea cables by country from Wikidata (CC0): every item that is a submarine communications cable, with the countries
+// Wikidata links it to, its length and when it entered service, as Wikidata records them. Commercial-OK roster that sits beside the OSM
+// landing points above, so the paid version needs no TeleGeography licence. No positions: Wikidata keeps none for cables,
+// so these rows are listed per country and never placed on the map. Wikidata is volunteer-edited: a floor, not a census.
+feed("wd-cables", { name: "Undersea cables by country (Wikidata)", org: "Wikidata contributors", cat: "Infrastructure", lic: "CC0", url: "https://www.wikidata.org/wiki/Q506572", everyHours: 168 });
+run("wd-cables", async (g) => {
+  const q = `SELECT ?c ?l (GROUP_CONCAT(DISTINCT ?iso; separator=",") AS ?isos) (MAX(?len) AS ?km) (MIN(?yr) AS ?since) WHERE {
+    ?c wdt:P31/wdt:P279* wd:Q506572. ?c wdt:P17/wdt:P297 ?iso. ?c rdfs:label ?l. FILTER(lang(?l) = "en")
+    OPTIONAL { ?c wdt:P2043 ?len } OPTIONAL { ?c wdt:P729|wdt:P571 ?yr } } GROUP BY ?c ?l LIMIT 3000`;
+  let j = null, last = null;
+  for (let t = 0; t < 2 && !j; t++) { try { j = await g("https://query.wikidata.org/sparql?format=json&query=" + encodeURIComponent(q), "json", { timeout: 90000, headers: { accept: "application/sparql-results+json" } }); } catch (e) { last = e; await sleep(5000); } }
+  if (!j) throw last;
+  const items = [], figures = {};
+  for (const b of j.results.bindings) {
+    const ccs = [...new Set(String(b.isos.value).split(",").map((x) => ccFromA2(x)).filter(Boolean))];
+    if (!ccs.length) continue;
+    const km = b.km ? Math.round(+b.km.value) : null, yr = b.since ? String(b.since.value).slice(0, 4) : "";
+    for (const cc of ccs) { const f = (figures[cc] = figures[cc] || { cables: 0 }); f.cables++; }
+    items.push({ title: "Undersea cable: " + b.l.value, detail: [yr && "in service since " + yr, km && km.toLocaleString("en-US") + " km",
+      "linked to " + ccs.length + " " + (ccs.length > 1 ? "countries" : "country")].filter(Boolean).join(", ") + " (as Wikidata records it; the country list is Wikidata's, not a survey of landing stations)",
+      url: String(b.c.value).replace(/^http:/, "https:"), sev: 1, kind: "Undersea cable", value: km || 0, ccs: withOki(ccs) });
+  }
+  if (!items.length) throw new Error("no cables read");
+  return { items: items.sort((a, b) => b.value - a.value), figures, note: items.length + " cables with a country" };
+});
+
 feed("cables", { name: "Submarine cable landing points", org: "TeleGeography Submarine Cable Map", cat: "Infrastructure", lic: "CC BY-NC-SA 3.0", nc: true, url: "https://www.submarinecablemap.com/", everyHours: 168 });
 run("cables", async (g) => {
   const j = await g("https://www.submarinecablemap.com/api/v3/landing-point/landing-point-geo.json");
