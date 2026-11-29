@@ -90,6 +90,8 @@ tests/pop_smoke.mjs
 tests/warngeo_smoke.mjs
 tests/airspace_smoke.mjs
 tests/sat_smoke.mjs
+# planes in the air in a Sentinel-2 pass (assets/osap-satplanes.js)
+tests/satplanes_smoke.mjs
 tests/newimg_smoke.mjs
 # What changed here: dated Wayback pictures compared at one point (assets/osap-newimg.js, rules chg-v1)
 tests/whatchanged_smoke.mjs
@@ -136,6 +138,8 @@ tests/darkships_smoke.mjs
 tests/choke_smoke.mjs
 # military aircraft flying an orbit and emergency squawks (rules milpat-v1, tools/milpat_lib.mjs)
 tests/milpat_smoke.mjs
+# aircraft gone quiet mid-flight near hot spots (rules airdark-v1, tools/airdark_lib.mjs)
+tests/airdark_smoke.mjs
 # radiation near nuclear sites from Safecast sensors (assets/osap-radiation.js, rules rad-v1)
 tests/rad_smoke.mjs
 tests/guide_smoke.mjs
