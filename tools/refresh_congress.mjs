@@ -9,7 +9,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
-import { TYPES, parseBill, chunkOf, ixRow, recentSteps } from "./congress_lib.mjs";
+import { TYPES, REC_V, parseBill, chunkOf, ixRow, recentSteps } from "./congress_lib.mjs";
 
 const UA = "AXIOM-OSAP/1.0 (open-source situational awareness; +https://01shane89-jpg.github.io/AXIOM-APSAP/)";
 const EVERY_H = 2, ZIP_OVER = 400, RECENT_DAYS = 30, BASE = "https://www.govinfo.gov/bulkdata";
@@ -57,7 +57,9 @@ for (const type of TYPES) {
     const listing = (await get(BASE + "/json/BILLSTATUS/" + congress + "/" + type, "json")).files || [];
     const known = {}; for (const c of Object.keys(chunks)) if (c.startsWith(type + "-")) for (const b of Object.values(chunks[c])) known[b.id] = b.m;
     const todo = listing.filter((f) => /^BILLSTATUS-\d+[a-z]+\d+\.xml$/.test(f.name)).filter((f) => { const id = f.name.replace(/^BILLSTATUS-\d+/, "").replace(/\.xml$/, ""); return known[id] !== f.formattedLastModifiedTime; });
-    if (!have(type) || todo.length > ZIP_OVER) { const n = await fromZip(type, listing); notes.push(type + ": " + n + " from the zip (" + todo.length + " changed)"); }
+    // records of an older layout (REC_V) are all reloaded from the zip once
+    const stale = Object.keys(chunks).some((c) => c.startsWith(type + "-") && Object.values(chunks[c]).some((b) => b.v !== REC_V));
+    if (!have(type) || stale || todo.length > ZIP_OVER) { const n = await fromZip(type, listing); notes.push(type + ": " + n + " from the zip (" + todo.length + " changed)"); }
     else {
       let n = 0, fail = 0;
       for (const f of todo) {
