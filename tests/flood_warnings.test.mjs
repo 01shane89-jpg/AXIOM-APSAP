@@ -31,6 +31,11 @@ assert.deepEqual(buildWarnings({ stations: st, rain: [], over: [], asof: "2026-1
 const many = Array.from({ length: 20 }, (_, i) => ({ n: "G" + i, a: "A" + i, p: "P", lv: 5, d: 0.5 }));
 const m = buildWarnings({ stations: many, over: many.map((_, i) => i), asof: "2026-11-14 11:00", now })[0];
 assert.equal(m.en.length, 13); assert.equal(m.en[12], "and 8 more gauges over the bank");
+// a gauge "37.35 m over the bank" (a datum error, 20 Nov) is not stated as a height and goes after the believable ones
+const odd = [{ n: "Ban Tap Tao Gate", a: "Mueang District", p: "Chiang Rai", lv: 5, d: 37.35 }, { n: "G", a: "Sena District", p: "Ayutthaya", lv: 5, d: 0.4 }];
+const og = buildWarnings({ stations: odd, over: [0, 1], asof: "2026-11-14 11:00", now })[0];
+assert.deepEqual(og.en, ["Water 40 cm over the bank — Sena, Ayutthaya", "Gauge flags water over the bank, but its height reading (37.35 m) looks wrong: check the gauge — Mueang, Chiang Rai"]);
+assert.ok(!og.en.some((l) => /3735 cm/.test(l)), "never '3735 cm over the bank'");
 // the page's guard reads the same Bangkok times
 assert.equal(Math.round(ageHours("2026-11-14 11:00", now)), 1);
 assert.ok(ageHours("2026-09-26 06:00", now) > WARN_HOURS, "the September bulletin is older than the guard allows");

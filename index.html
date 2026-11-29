@@ -2405,9 +2405,14 @@ if (window.OSAP_SYM) Array.prototype.forEach.call(document.querySelectorAll("[da
   var gaugeLayer = L.layerGroup().addTo(map);
   var rainLayer = L.layerGroup().addTo(map);
   var LIVE = window.LIVE;
+  /* a gauge flagged over its bank by more than BANK_ODD_M is almost surely a datum or unit error (20 Nov: "37.35 m over the
+     bank" at Ban Tap Tao Gate was the level above sea level): it stays listed as over the bank, but its height is not shown as
+     fact, not sized or counted as the highest, and the reading is called out (same rule as tools/flood_warnings.mjs) */
+  var BANK_ODD_M = 10;
+  function bankOdd(s) { return s.lv === 5 && (s.d || 0) > BANK_ODD_M; }
 
   function gaugeStyle(s) {
-    if (s.lv === 5) return { r: Math.min(14, 5 + (s.d || 0) * 2.6), c: tok("--over"), o: 0.92 };
+    if (s.lv === 5) return { r: bankOdd(s) ? 5 : Math.min(14, 5 + (s.d || 0) * 2.6), c: tok("--over"), o: 0.92 };
     if (s.lv === 4) return { r: 4.2, c: tok("--near"), o: 0.8 };
     return { r: 2.4, c: tok("--calm"), o: 0.55 };
   }
@@ -2417,7 +2422,8 @@ if (window.OSAP_SYM) Array.prototype.forEach.call(document.querySelectorAll("[da
       '<div class="tier" style="color:' + (over ? tok("--over") : tok("--muted")) + '">' +
       esc(s.a) + (s.p ? ", " + esc(s.p) : "") + "</div>" +
       '<div class="why">' + (over
-        ? "<b style='color:" + tok("--over") + "'>" + (s.d || 0).toFixed(2) + " m above the bank</b>"
+        ? (bankOdd(s) ? "<b style='color:" + tok("--over") + "'>Flagged above the bank</b><br>The gauge's height reading (" + (s.d || 0).toFixed(2) + " m above the bank) looks wrong, likely a gauge or datum error: check the gauge"
+          : "<b style='color:" + tok("--over") + "'>" + (s.d || 0).toFixed(2) + " m above the bank</b>")
         : (s.d != null ? (s.d).toFixed(2) + " m below the bank" : "Level unavailable")) + "</div><dl>" +
       (s.msl != null ? "<dt>Water level</dt><dd>" + s.msl.toFixed(2) + " m MSL</dd>" : "") +
       (s.b ? "<dt>Basin</dt><dd>" + esc(s.b) + "</dd>" : "") +
@@ -2458,7 +2464,9 @@ if (window.OSAP_SYM) Array.prototype.forEach.call(document.querySelectorAll("[da
   function fillRail() {
     document.getElementById("hdr-asof").textContent = window.OSAP_TIME.asofT(LIVE.asof, "Asia/Bangkok");
     var over = LIVE.over.map(function (i) { return LIVE.stations[i]; });
-    var maxd = over.length ? Math.max.apply(null, over.map(function (s) { return s.d || 0; })) : 0;
+    var sane = over.filter(function (s) { return !bankOdd(s); });
+    var maxd = sane.length ? Math.max.apply(null, sane.map(function (s) { return s.d || 0; })) : 0;
+    over = sane.concat(over.filter(bankOdd));
     document.getElementById("k-over").textContent = over.length;
     document.getElementById("k-max").innerHTML = maxd.toFixed(2) + '<span class="u"> m</span>';
     document.getElementById("k-sub").textContent = EX.totals.all.n;
@@ -2475,10 +2483,10 @@ if (window.OSAP_SYM) Array.prototype.forEach.call(document.querySelectorAll("[da
     over.slice(0, 14).forEach(function (s) {
       var d = document.createElement("div");
       d.className = "row";
-      d.innerHTML = '<span class="d1">' + (s.d || 0).toFixed(2) + ' m</span>' +
+      d.innerHTML = '<span class="d1"' + (bankOdd(s) ? ' title="Height reading looks wrong: check the gauge">?' : '>' + (s.d || 0).toFixed(2) + ' m') + '</span>' +
         '<span class="nm">' + esc(s.n) + '</span><span></span>' +
         '<span class="pl">' + esc(s.a) + (s.p ? ", " + esc(s.p) : "") + '</span>' +
-        '<span class="bar"><i style="width:' + Math.max(4, Math.min(100, (s.d || 0) / (maxd || 1) * 100)) + '%"></i></span>';
+        '<span class="bar"><i style="width:' + (bankOdd(s) ? 4 : Math.max(4, Math.min(100, (s.d || 0) / (maxd || 1) * 100))) + '%"></i></span>';
       d.addEventListener("click", function () { map.setView([s.lat, s.lon], 11); });
       ol.appendChild(d);
     });
@@ -3627,13 +3635,14 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
   /* live gauge and rain observations; rebuilt after every successful Refresh (QA-020) */
   function addLiveFlood() {
   if (TH) LIVE.over.forEach(function (i) {
-    var s = LIVE.stations[i];
+    var s = LIVE.stations[i], odd = (s.d || 0) > 10; /* same rule as bankOdd() in the flood tab */
     add({ layer: "flood", type: "observation", cat: "Water over the bank",
-      title: (s.d || 0).toFixed(2) + " m over the bank at " + s.n,
-      detail: "Telemetry reading " + (s.msl != null ? s.msl.toFixed(2) + " m MSL" : "") + (s.b ? ", " + s.b : "") +
+      title: odd ? "Gauge flags water over the bank at " + s.n + " (height reading looks wrong)" : (s.d || 0).toFixed(2) + " m over the bank at " + s.n,
+      detail: (odd ? "The gauge's height reading, " + (s.d || 0).toFixed(2) + " m over the bank, is not believable (likely a gauge or datum error): check the gauge. " : "") +
+              "Telemetry reading " + (s.msl != null ? s.msl.toFixed(2) + " m MSL" : "") + (s.b ? ", " + s.b : "") +
               (s.ag ? ". Gauge operated by " + dot(s.ag) : "."),
       ts: s.t, place: s.a, prov: s.p, lat: s.lat, lon: s.lon, prec: "exact", live: true,
-      val: s.d || 0, sev: s.d >= 2 ? 3 : (s.d >= 0.5 ? 2 : 1), src: SOURCES.hii, url: "https://www.thaiwater.net/",
+      val: odd ? 0 : s.d || 0, sev: odd ? 1 : s.d >= 2 ? 3 : (s.d >= 0.5 ? 2 : 1), src: SOURCES.hii, url: "https://www.thaiwater.net/",
       issued: s.t, recorded: BUILT, operator: s.ag });
   });
   if (TH) LIVE.rain.filter(function (r) { return r.mm >= 150; }).forEach(function (r) {
