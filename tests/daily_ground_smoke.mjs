@@ -43,7 +43,7 @@ async function look() {
   await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.abort());
   await ctx.addInitScript(() => { try { localStorage.setItem("osap-home", "today"); } catch (e) {} });
   const p = await ctx.newPage(); const errors = []; p.on("pageerror", (e) => errors.push(e.message));
-  await p.goto(base + "#timeline", { waitUntil: "domcontentloaded" });
+  await p.goto(base + "#th/timeline", { waitUntil: "domcontentloaded" });
   await p.waitForFunction(() => window.OSAP_TODAY && window.OSAP_DAILYQ && window.TSAP, null, { timeout: 60000 });
   await p.evaluate(() => { if (!window.OSAP_TODAY.isOpen()) window.OSAP_TODAY.show(); });
   await p.waitForFunction(() => document.querySelectorAll("#td-daily .dlbluf p:not(.dllbl)").length > 0, null, { timeout: 30000 });

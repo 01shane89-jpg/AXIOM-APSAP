@@ -55,7 +55,7 @@ const TH = { v: 1, cc: "th", at: IX.at, items: [
   { k: "pipe", t: "gas", id: "osm:w12", nm: "Test Gas Pipeline", g: [[[13.1, 100.9], [13.5, 101.5]]], s: "osm", u: "https://www.openstreetmap.org/way/12", x: { substance: "gas", location: "underground" }, fp: F },
   { k: "cable", id: "tg:test-1", nm: "Test Cable 1", c: "#aa3377", g: [[[7.19, 100.6], [6, 102], [3, 105]]], s: "tg", u: "https://www.submarinecablemap.com/submarine-cable/test-1", fp: F }] };
 
-async function open(opts, hash = "", mode = "ok") {
+async function open(opts, hash = "#th/timeline", mode = "ok") {
   const ctx = await browser.newContext({ serviceWorkers: "block", ...opts });
   const errors = [], asked = [];
   await ctx.route(/\/data\/infra\//, async (r) => {

@@ -42,7 +42,7 @@ const listed = (p) => p.evaluate(() => {
 
 // ---------- desktop ----------
 {
-  const { ctx, p, errors } = await open({ viewport: { width: 1400, height: 900 } }, "#timeline");
+  const { ctx, p, errors } = await open({ viewport: { width: 1400, height: 900 } }, "#th/timeline");
   ok(await p.evaluate(() => document.getElementById("tl-scope").hidden), "no topic yet: the timeline has no scope switch");
   const all0 = await listed(p);
   await view(p, "cf-thailand-deep-south"); await p.waitForTimeout(2500);
@@ -106,7 +106,7 @@ const listed = (p) => p.evaluate(() => {
 }
 // ---------- phone ----------
 {
-  const { ctx, p, errors } = await open({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 }, "#cf-thailand-deep-south");
+  const { ctx, p, errors } = await open({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 }, "#th/cf-thailand-deep-south");
   const pick = (v) => p.evaluate((v) => { const s = document.getElementById("ph-view"); s.value = v; s.dispatchEvent(new Event("change", { bubbles: true })); }, v);
   await pick("cf-thailand-deep-south"); await p.waitForTimeout(2500);
   ok(await p.evaluate(() => document.documentElement.getAttribute("data-cf") === "thailand-deep-south"), "phone: Deep South open");

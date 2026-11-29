@@ -27,7 +27,7 @@ const ctx = await browser.newContext({ serviceWorkers: "block" });
 await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.abort());
 await ctx.addInitScript(() => { try { localStorage.setItem("osap-home", "today"); } catch (e) {} });
 const p0 = await ctx.newPage(); const errors = []; p0.on("pageerror", (e) => errors.push(e.message));
-await p0.goto(base + "#timeline", { waitUntil: "domcontentloaded" });
+await p0.goto(base + "#th/timeline", { waitUntil: "domcontentloaded" });
 await p0.waitForFunction(() => window.OSAP_TODAY && window.OSAP_WORK && window.OSAP_WORK.fresh && window.TSAP && window.TSAP.records.some((r) => r.news), null, { timeout: 60000 });
 await p0.waitForTimeout(3000);
 
@@ -47,7 +47,7 @@ ok(setup.pairs > 0, `${setup.cc}: live news has headlines also filed under a top
 await p0.close();
 const p = await ctx.newPage(); p.on("pageerror", (e) => errors.push(e.message));
 await p.addInitScript((a) => { if (!sessionStorage.getItem("t-set")) { sessionStorage.setItem("t-set", "1"); localStorage.setItem("osap-seen-" + a.cc, a.seen); } }, { cc: setup.cc, seen: setup.seen });
-await p.goto(base + "#timeline", { waitUntil: "domcontentloaded" });
+await p.goto(base + "#th/timeline", { waitUntil: "domcontentloaded" });
 await p.waitForFunction(() => window.OSAP_TODAY && window.OSAP_WORK && window.OSAP_WORK.fresh && window.TSAP && window.TSAP.records.some((r) => r.news), null, { timeout: 60000 });
 await p.waitForTimeout(3000);
 await p.evaluate(() => { if (!window.OSAP_TODAY.isOpen()) window.OSAP_TODAY.show(); });

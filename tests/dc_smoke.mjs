@@ -32,7 +32,7 @@ const TH = { v: 1, cc: "th", at: IX.at, items: [
   { id: "wd:Q4", la: 13.8, lo: 100.55, nm: "Wiki DC", op: "", s: "wd", u: "https://www.wikidata.org/wiki/Q4", p: "exact", x: { opened: "2019" }, fp: "d".repeat(64) }
 ], unplaced: [{ nm: "Spread cluster", op: "MultiCo", s: "epochgpu", ai: 1, st: "Planned", x: { h100e: 5000, where: "Several sites" } }] };
 
-async function open(opts, hash = "", mode = "ok") {
+async function open(opts, hash = "#th/timeline", mode = "ok") {
   const ctx = await browser.newContext({ serviceWorkers: "block", ...opts });
   const errors = [], asked = [];
   await ctx.route(/\/data\/dc\//, async (r) => {

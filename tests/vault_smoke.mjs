@@ -75,7 +75,7 @@ await p.evaluate(async (seed) => {
   await (await caches.open("asap-data")).put("/data/live/news/th.js", new Response("ZQXVIEWED"));
   await (await caches.open("osap-offline")).put("/zqx-offline-tile.png", new Response("tile"));
 }, SEED);
-await p.goto(base, { waitUntil: "domcontentloaded" });
+await p.goto(base + "#th/timeline", { waitUntil: "domcontentloaded" });
 await p.waitForFunction(() => window.OSAP_VAULT && window.TSAP && document.getElementById("tidy-set"), null, { timeout: 60000 }); await p.waitForTimeout(1500);
 await p.evaluate(() => document.getElementById("tidy-set").click()); await p.waitForTimeout(300);
 ok(await p.evaluate(() => !!document.querySelector('[data-tp="@vault"]')), "Settings lists Lock my saved work");

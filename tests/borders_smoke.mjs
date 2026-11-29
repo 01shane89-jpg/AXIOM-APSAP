@@ -21,7 +21,7 @@ const browser = await chromium.launch(process.env.CHROME ? { executablePath: pro
 let fails = 0;
 function ok(c, m) { console.log((c ? "PASS " : "FAIL ") + m); if (!c) fails++; }
 const shown = (p, s) => p.evaluate((s) => { const e = document.querySelector(s); return !!e && !e.hidden && getComputedStyle(e).display !== "none" && e.getClientRects().length > 0; }, s);
-async function open(ctx, hash = "") {
+async function open(ctx, hash = "#th/timeline") {
   const p = await ctx.newPage(), errors = [], got = [];
   p.on("pageerror", (e) => errors.push(e.message));
   p.on("request", (r) => { if (/borders-(50m|10m)\.js/.test(r.url())) got.push(r.url().match(/borders-(\w+)\.js/)[1]); });

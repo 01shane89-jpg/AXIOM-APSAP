@@ -24,7 +24,7 @@ function ok(c, m) { console.log((c ? "PASS " : "FAIL ") + m); if (!c) fails++; }
 const ctx = await browser.newContext({ serviceWorkers: "block", viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
 await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.abort());
 const p = await ctx.newPage(); const errors = []; p.on("pageerror", (e) => errors.push(e.message));
-await p.goto(base + "#timeline", { waitUntil: "domcontentloaded" });
+await p.goto(base + "#th/timeline", { waitUntil: "domcontentloaded" });
 await p.waitForFunction(() => window.TSAP && window.TSAP.country === "th" && window.TSAP.records.some((r) => r.social) && window.TSAP.records.some((r) => r.news) &&
   window.ASAP_HIST && window.ASAP_HIST.th, null, { timeout: 90000 });
 const res = await p.evaluate(() => {

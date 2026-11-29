@@ -35,7 +35,7 @@ const FIX = { elements: [
 /* the same cameras as Postpass answers them (GeoJSON points, osm_type letters) */
 const PPFIX = { type: "FeatureCollection", features: FIX.elements.map((e) => ({ type: "Feature", geometry: { type: "Point", coordinates: [e.lon, e.lat] }, properties: { osm_type: "N", osm_id: e.id, tags: e.tags } })) };
 /* postpass: down (default: the Overpass fixture answers) | ok */
-async function open(hash = "", overpass = "ok", opts = {}, postpass = "down") {
+async function open(hash = "#th/timeline", overpass = "ok", opts = {}, postpass = "down") {
   const ctx = await browser.newContext({ serviceWorkers: "block", ...opts });
   const errors = [], queries = [], pp = [];
   await ctx.route(/postpass\.geofabrik\.de/, (r) => {
@@ -51,7 +51,7 @@ async function open(hash = "", overpass = "ok", opts = {}, postpass = "down") {
   await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)(?!postpass\.)(?!.*(overpass|maps\.mail\.ru))/, (r) => r.abort());
   await ctx.addInitScript(() => { try { localStorage.setItem("osap-home", "map"); } catch (e) {} });
   const p = await ctx.newPage(); p.on("pageerror", (e) => errors.push(e.message));
-  await p.goto(base + hash, { waitUntil: "domcontentloaded" });
+  await p.goto(base + (hash || "#th/timeline"), { waitUntil: "domcontentloaded" });
   await p.waitForFunction(() => window.TSAP && window.OSAP_ATAK && window.OSAP_SURVEIL, null, { timeout: 60000 }); await settle(p);
   await p.evaluate(() => { if (window.OSAP_TODAY && window.OSAP_TODAY.isOpen()) document.querySelector(".tdmap").click(); }); await p.waitForTimeout(400);
   return { ctx, p, errors, queries, pp };

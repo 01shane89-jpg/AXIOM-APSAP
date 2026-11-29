@@ -28,7 +28,7 @@ const ctx = await browser.newContext({ serviceWorkers: "block", viewport: { widt
 await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.abort());
 await ctx.addInitScript(() => { try { localStorage.setItem("osap-home", "map"); localStorage.setItem("osap-ui", "classic"); localStorage.setItem("asap-period", JSON.stringify({ p: "all" })); } catch (e) {} });
 const p = await ctx.newPage(); const errors = []; p.on("pageerror", (e) => errors.push(e.message));
-await p.goto(base + "#timeline", { waitUntil: "domcontentloaded" });
+await p.goto(base + "#th/timeline", { waitUntil: "domcontentloaded" });
 await p.waitForFunction(() => window.TSAP && window.OSAP_TLREPORT && window.OSAP_WATCH, null, { timeout: 60000 });
 await p.waitForTimeout(6000);
 

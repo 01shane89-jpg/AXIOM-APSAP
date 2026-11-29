@@ -50,7 +50,7 @@ async function open(cc, opts, fixture = true) {
   if (fixture) await ctx.route(/\/data\/live\/spikes\.js/, (r) => r.fulfill({ status: 200, contentType: "text/javascript", body: FIXJS }));
   await ctx.addInitScript(() => { try { localStorage.setItem("osap-home", "today"); } catch (e) {} });
   const p = await ctx.newPage(); const errors = []; p.on("pageerror", (e) => errors.push(e.message));
-  await p.goto(base + (cc === "th" ? "#timeline" : `#${cc}/timeline`), { waitUntil: "domcontentloaded" });
+  await p.goto(base + (cc === "th" ? "#th/timeline" : `#${cc}/timeline`), { waitUntil: "domcontentloaded" });
   await p.waitForFunction(() => window.OSAP_TODAY && window.OSAP_SPIKESQ && window.TSAP, null, { timeout: 60000 });
   await p.evaluate(() => { if (!window.OSAP_TODAY.isOpen()) window.OSAP_TODAY.show(); });
   await p.waitForFunction(() => { const e = document.getElementById("td-spike"); return e && !e.hidden && !/Loading/.test(e.textContent); }, null, { timeout: 30000 });

@@ -7,6 +7,8 @@
 // link, or the sign-in bookkeeping keys that the sign-in screen saves before the first real open all put people on Thailand
 // even after they had picked their countries.
 // Fixes: #916 (pins and stale last country), #934 (Map start screen), #942 (old default Thailand becomes World once).
+// 2026-11-29: nothing chosen is World on every device and start screen; the Map start screen saves the last country; a plain
+// address reopened in the same tab is not Thailand; devices the old fallback left on Thailand become World once more.
 // Run from the repo root: node tests/home_country_smoke.mjs   (needs the playwright package and Chromium)
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
@@ -95,11 +97,11 @@ const pins = (p) => J({ pins: p, role: "analyst" });
   ok(s.cc === "ww", "setup skipped with nothing chosen opens World (" + s.cc + ")");
   await ctx.close();
 }
-// 8. an older device with a real setting but no country ever saved (in practice only test set-ups: every real open saves its
-//    country) keeps the old Thailand fallback
+// 8. an older device with a real setting but no country ever saved opens World too (until 2026-11-29 it fell back to Thailand
+//    and saved it, Shane "the opening OSAP on Thailand thing still not fixed"), and World is then the saved last country
 {
   const { ctx, s } = await open("", { "osap-theme": J("dark") });
-  ok(s.cc === "th", "an older device with settings but no country ever saved still falls back to Thailand (" + s.cc + ")");
+  ok(s.cc === "ww" && s.last === "ww", "an older device with settings but no country ever saved opens World and keeps it (" + s.cc + ", last " + s.last + ")");
   await ctx.close();
 }
 // 9. a person who pinned Thailand and views it keeps it
@@ -132,7 +134,32 @@ const pins = (p) => J({ pins: p, role: "analyst" });
 }
 {
   const { ctx, s } = await open("", { "osap-home": J("map"), "osap-theme": J("dark") });
-  ok(s.cc === "th", "Map start screen with nothing chosen on an older device still falls back to Thailand (" + s.cc + ")");
+  ok(s.cc === "ww" && s.last === "ww", "Map start screen with nothing chosen on an older device opens World (" + s.cc + ", last " + s.last + ")");
+  await ctx.close();
+}
+// the Map start screen never opens Today, which is what saved the last country: a country picked there is now kept too
+{
+  const { ctx, s, page } = await open("", { "osap-home": J("map"), "osap-theme": J("dark") });
+  await page.evaluate(() => { location.hash = "jp/timeline"; location.reload(); });
+  await page.waitForFunction(() => window.TSAP && window.TSAP.country === "jp", null, { timeout: 30000 }).catch(() => {});
+  await page.waitForTimeout(800);
+  const again = await open("", null, ctx);
+  ok(again.s.cc === "jp", "Map start screen: Japan picked, the next fresh open is Japan (" + again.s.cc + ", was " + s.cc + ")");
+  await ctx.close();
+}
+// the same tab opened again at the plain address (a sign-in reload or bookmark landing on "/") keeps the choice, not Thailand
+{
+  const { ctx, page } = await open("", { "osap-theme": J("dark"), "osap-last-cc": J("kr"), "osap-start-mig2": "1" });
+  await page.goto(base); await page.waitForFunction(() => window.TSAP && window.TSAP.country, null, { timeout: 30000 }).catch(() => {}); await page.waitForTimeout(800);
+  const s = await page.evaluate(() => ({ cc: window.TSAP.country, hash: location.hash }));
+  ok(s.cc === "kr" && s.hash === "#kr/timeline", "the plain address opened again in the same tab stays on Korea (" + s.cc + ", " + s.hash + ")");
+  await ctx.close();
+}
+{
+  const { ctx, page } = await open("", null);
+  await page.goto(base); await page.waitForFunction(() => window.TSAP && window.TSAP.country, null, { timeout: 30000 }).catch(() => {}); await page.waitForTimeout(800);
+  const s = await page.evaluate(() => window.TSAP.country);
+  ok(s === "ww", "the plain address opened again in the same tab with nothing chosen is World, not Thailand (" + s + ")");
   await ctx.close();
 }
 // 11. the Thailand that every open before 2026-11-15 saved by default (no My countries) is forgotten once, so those people get
@@ -152,8 +179,15 @@ const pins = (p) => J({ pins: p, role: "analyst" });
   await ctx.close();
 }
 {
-  const { ctx, s } = await open("", { "osap-theme": J("dark"), "osap-last-cc": J("th"), "osap-start-mig1": "1" });
+  const { ctx, s } = await open("", { "osap-theme": J("dark"), "osap-last-cc": J("th"), "osap-start-mig2": "1" });
   ok(s.cc === "th", "once forgotten, a later Thailand choice is kept on every open (" + s.cc + ")");
+  await ctx.close();
+}
+// 12. the reported case of 2026-11-29: a device the old fallback had put on Thailand after the first one-time step
+//     ("osap-start-mig1" set, last country Thailand, no My countries) is moved to World once more
+{
+  const { ctx, s } = await open("", { "osap-theme": J("dark"), "osap-last-cc": J("th"), "osap-start-mig1": "1" });
+  ok(s.cc === "ww" && s.last === "ww", "a device stuck on Thailand by the old fallback opens World (" + s.cc + ", last " + s.last + ")");
   await ctx.close();
 }
 await browser.close(); server.close();

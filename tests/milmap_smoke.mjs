@@ -32,7 +32,7 @@ const TH = { cc: "th", name: "Thailand", asof: "2026-10-23T11:27Z", kind: "sourc
   { q: "Q5", n: "Unplaced Fort", t: "military base", k: "base", sl: 1, fp: F }
 ] } };
 
-async function open(opts, hash = "", mode = "ok") {
+async function open(opts, hash = "#th/timeline", mode = "ok") {
   const ctx = await browser.newContext({ serviceWorkers: "block", ...opts });
   const errors = [], asked = [];
   await ctx.route(/\/data\/live\/milref\//, async (r) => {

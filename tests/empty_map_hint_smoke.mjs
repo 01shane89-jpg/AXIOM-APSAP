@@ -26,7 +26,7 @@ async function open(opts, sets) {
   await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.abort());
   await ctx.addInitScript((s) => { try { localStorage.setItem("osap-home", "map"); if (s) localStorage.setItem("osap-mapsets-th", JSON.stringify(s)); } catch (e) {} }, sets || null);
   const p = await ctx.newPage(); const errors = []; p.on("pageerror", (e) => errors.push(e.message));
-  await p.goto(base + "#timeline", { waitUntil: "domcontentloaded" });
+  await p.goto(base + "#th/timeline", { waitUntil: "domcontentloaded" });
   await p.waitForFunction(() => window.TSAP && window.TSAP.records && window.TSAP.records.length > 0 && document.querySelector(".dshint"), null, { timeout: 60000 });
   await p.evaluate(() => { const T = window.OSAP_TODAY; if (T && T.isOpen && T.isOpen()) T.hide(); });
   await p.waitForTimeout(2500);

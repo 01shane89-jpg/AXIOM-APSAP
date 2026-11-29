@@ -47,7 +47,7 @@ await ctx.addInitScript(() => { try { localStorage.setItem("osap-home", "map"); 
   localStorage.setItem("asap-period", JSON.stringify({ p: "custom", from: "2026-04-16", to: "2026-10-16" })); } catch (e) {} });
 const p = await ctx.newPage(), errors = [];
 p.on("pageerror", (e) => errors.push(e.message));
-await p.goto(base + "#timeline", { waitUntil: "domcontentloaded" });
+await p.goto(base + "#th/timeline", { waitUntil: "domcontentloaded" });
 await p.waitForFunction((id) => window.TSAP && document.querySelector('#view-seg [data-view="cf-' + id + '"]'), ID, { timeout: 60000 });
 await p.waitForTimeout(1500);
 await p.evaluate((id) => { if (window.OSAP_TODAY && window.OSAP_TODAY.isOpen()) document.querySelector(".tdmap").click(); document.querySelector('#view-seg [data-view="cf-' + id + '"]').click(); }, ID);

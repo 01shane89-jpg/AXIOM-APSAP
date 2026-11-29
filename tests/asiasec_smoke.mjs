@@ -41,7 +41,7 @@ async function today(cc, vp) {
   await ctx.route(/data\/live\/news-index\/\d{4}-\d\d-\d\d\.js/, (r) => r.fulfill({ contentType: "text/javascript", body: "window.OSAP_NEWSIX_DAY=window.OSAP_NEWSIX_DAY||{};window.OSAP_NEWSIX_DAY[" + JSON.stringify(DAY) + "]=" + JSON.stringify(ROWS) + ";" }));
   await ctx.addInitScript(() => { try { localStorage.setItem("osap-home", "today"); } catch (e) {} });
   const p = await ctx.newPage(); const errors = []; p.on("pageerror", (e) => errors.push(e.message));
-  await p.goto(base + (cc === "th" ? "#timeline" : "#" + cc + "/timeline"), { waitUntil: "domcontentloaded" });
+  await p.goto(base + (cc === "th" ? "#th/timeline" : "#" + cc + "/timeline"), { waitUntil: "domcontentloaded" });
   await p.waitForFunction(() => window.OSAP_TODAY && window.OSAP_ASIASECQ && window.TSAP, null, { timeout: 60000 });
   await p.evaluate(() => { if (!window.OSAP_TODAY.isOpen()) window.OSAP_TODAY.show(); });
   await p.waitForFunction(() => document.getElementById("td-asia"), null, { timeout: 30000 });

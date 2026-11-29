@@ -41,7 +41,7 @@ const PPFIX = { type: "FeatureCollection", features: FIX.elements.filter((e) => 
   geometry: e.geometry ? { type: "MultiLineString", coordinates: [e.geometry.map((g) => [g.lon, g.lat])] } : { type: "Point", coordinates: [(e.center || e).lon, (e.center || e).lat] },
   properties: { osm_type: e.type[0].toUpperCase(), osm_id: e.id, tags: e.tags } })) };
 /* overpass: ok | busy | slow | remark | remark1; postpass: ok | down | slow | bad (200 but not GeoJSON) */
-async function open(opts, hash = "", overpass = "ok", postpass = "down") {
+async function open(opts, hash = "#th/timeline", overpass = "ok", postpass = "down") {
   const ctx = await browser.newContext({ serviceWorkers: "block", ...opts });
   const errors = [], queries = [], pp = [];
   await ctx.route(/postpass\.geofabrik\.de/, async (r) => {
@@ -67,7 +67,7 @@ async function open(opts, hash = "", overpass = "ok", postpass = "down") {
     { k: "plant", t: "solar", id: "osm:w8", nm: "Solar farm", la: 13.77, lo: 100.51, s: "osm", u: "https://www.openstreetmap.org/way/8", x: { mw: 2 }, fp: "cd".repeat(32) }] }) }));
   await ctx.addInitScript(() => { try { localStorage.setItem("osap-home", "map"); } catch (e) {} });
   const p = await ctx.newPage(); p.on("pageerror", (e) => errors.push(e.message));
-  await p.goto(base + hash, { waitUntil: "domcontentloaded" }); await p.waitForFunction(() => window.TSAP && window.OSAP_ATAK && window.OSAP_POWER, null, { timeout: 60000 }); await settle(p);
+  await p.goto(base + (hash || "#th/timeline"), { waitUntil: "domcontentloaded" }); await p.waitForFunction(() => window.TSAP && window.OSAP_ATAK && window.OSAP_POWER, null, { timeout: 60000 }); await settle(p);
   await p.evaluate(() => { if (window.OSAP_TODAY && window.OSAP_TODAY.isOpen()) document.querySelector(".tdmap").click(); }); await p.waitForTimeout(400);
   return { ctx, p, errors, queries, pp };
 }

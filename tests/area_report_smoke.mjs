@@ -29,7 +29,7 @@ await ctx.addInitScript(() => {
   self.LanguageModel = { availability: async () => "available", create: async () => ({ prompt: async () => "Several incidents were reported in the area [1][2]. Zebra quantum marmalade xylophone.", destroy() {} }) };
 });
 const p = await ctx.newPage(); const errors = []; p.on("pageerror", (e) => errors.push(e.message));
-await p.goto(base, { waitUntil: "domcontentloaded" });
+await p.goto(base + "#th/timeline", { waitUntil: "domcontentloaded" });
 await p.waitForFunction(() => window.TSAP && window.TSAP.areaApi && window.OSAP_AREAREPORT, null, { timeout: 60000 });
 await p.waitForTimeout(9000);
 await p.evaluate(() => { if (window.OSAP_TODAY && window.OSAP_TODAY.isOpen()) document.querySelector(".tdmap").click(); });
