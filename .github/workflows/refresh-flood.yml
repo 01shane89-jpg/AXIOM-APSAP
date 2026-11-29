@@ -288,11 +288,12 @@ jobs:
           node tools/refresh_more.mjs
         continue-on-error: true
       # Official briefing transcripts (tools/refresh_transcripts.mjs): new briefing videos where official bodies publish them
-      # (tools/briefing_sources.json: DVIDS and official government Telegram channels), the exact file hashed, its sound sent to
-      # OpenAI's Whisper, the words kept as the speaker's claims and marked AI generated (data/live/transcripts.js and .json).
-      # It needs the repository secret OPENAI_API_KEY; without it this step does nothing. Main only, so every minute it pays for is
-      # counted. Cost cap: the repository variable STT_DAILY_MIN audio minutes per UTC day (default 120, about $0.72 a day at
-      # $0.006 a minute; 0 turns it off). The day's count is also kept in the Actions cache, so a lost commit never resets it.
+      # (tools/briefing_sources.json: DVIDS and official government Telegram channels), the exact file hashed, its sound turned
+      # into text by the open Whisper weights on this runner (tools/stt_local.py, faster-whisper, MIT; no key, no bill, no audio
+      # leaves the runner), the words kept as the speaker's claims and marked AI generated (data/live/transcripts.js and .json).
+      # The repository variable OSAP_STT_ENGINE=openai switches back to OpenAI's paid whisper-1 (needs the OPENAI_API_KEY secret).
+      # Main only. Cap: the repository variable STT_DAILY_MIN audio minutes per UTC day (default 120; 0 turns it off), which
+      # bounds runner time here and the bill on the hosted engine. The day's count is also kept in the Actions cache.
       - name: Restore the transcript cost ledger
         if: ${{ github.ref == 'refs/heads/main' && ((!inputs.only && inputs.lane != 'news') || inputs.only == 'transcripts') }}
         uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
@@ -300,16 +301,30 @@ jobs:
           path: .stt-ledger
           key: stt-ledger-${{ github.run_id }}
           restore-keys: stt-ledger-
-      - name: Transcribe official briefing videos (only with the OPENAI_API_KEY secret)
+      # the local engine's Python packages and model weights (about 0.5 GB), kept between runs so each run downloads nothing
+      - name: Restore the local speech-to-text engine
+        if: ${{ github.ref == 'refs/heads/main' && vars.OSAP_STT_ENGINE != 'openai' && ((!inputs.only && inputs.lane != 'news') || inputs.only == 'transcripts') }}
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: |
+            ~/.cache/pip
+            ~/.cache/huggingface
+          key: stt-local-${{ runner.os }}-${{ hashFiles('tools/stt_local.requirements.txt') }}-small
+      - name: Transcribe official briefing videos
         if: ${{ github.ref == 'refs/heads/main' && ((!inputs.only && inputs.lane != 'news') || inputs.only == 'transcripts') }}
-        timeout-minutes: 8
+        timeout-minutes: 12
         env:
-          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          OSAP_STT_ENGINE: ${{ vars.OSAP_STT_ENGINE }}
+          OPENAI_API_KEY: ${{ vars.OSAP_STT_ENGINE == 'openai' && secrets.OPENAI_API_KEY || '' }}
           STT_DAILY_MIN: ${{ vars.STT_DAILY_MIN }}
           STT_LEDGER: .stt-ledger/usage.json
         run: |
-          if [ -z "$OPENAI_API_KEY" ]; then echo "No OPENAI_API_KEY secret: briefing transcripts are off"; exit 0; fi
           command -v ffmpeg >/dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null; }
+          if [ "$OSAP_STT_ENGINE" != "openai" ]; then
+            python3 -m venv ~/.stt-venv && ~/.stt-venv/bin/pip install --quiet --disable-pip-version-check -r tools/stt_local.requirements.txt \
+              || { echo "local speech-to-text engine not installed"; exit 0; }
+            export OSAP_STT_PYTHON=~/.stt-venv/bin/python
+          fi
           node tools/refresh_transcripts.mjs
         continue-on-error: true
       - name: Keep the transcript cost ledger

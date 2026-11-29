@@ -1,0 +1,4 @@
+# Local speech-to-text for official briefing transcripts (tools/stt_local.py). Pinned; MIT licences (faster-whisper,
+# CTranslate2, and the Whisper weights it downloads from Hugging Face: Systran/faster-whisper-small).
+faster-whisper==1.2.1
+ctranslate2==4.9.1
