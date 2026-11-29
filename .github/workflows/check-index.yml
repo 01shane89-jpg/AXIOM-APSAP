@@ -95,6 +95,8 @@ jobs:
       - run: node tests/dense_trade.test.mjs
       # public records around Army ammunition plants (tools/dense_records.mjs): USAspending, SAM.gov extract, ECHO, Federal Register, CourtListener
       - run: node tests/dense_records.test.mjs
+      # hacker groups in the news (tools/dense_attack.mjs, MITRE ATT&CK)
+      - run: node tests/dense_attack.test.mjs
       # UN Comtrade exports to Russia (tools/dense_comtrade.mjs): derived comparisons with the required attribution
       - run: node tests/dense_comtrade.test.mjs
       # UK written ministerial statements (tools/dense_statements.mjs)
