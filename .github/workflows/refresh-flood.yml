@@ -337,7 +337,7 @@ jobs:
       - name: Pull committee money to members of Congress (FEC bulk files)
         if: ${{ (!inputs.only && inputs.lane != 'news') || inputs.only == 'billmoney' }}
         timeout-minutes: 6
-        run: SAMPLE=1 node tools/refresh_billmoney.mjs
+        run: node tools/refresh_billmoney.mjs
         continue-on-error: true
       # Permanent restricted, danger and prohibited airspace from OpenAIP's public exports (tools/refresh_openaip.mjs), once a day,
       # into data/live/airspace/. CC BY-NC 4.0: every file is tagged nc, so the sold version deletes the folder (tools/nc_strip.mjs).
