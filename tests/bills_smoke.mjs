@@ -113,15 +113,16 @@ async function type(p, text) { await openBox(p); await p.fill("#srch-q", ""); aw
   const cong = (await readFile("data/live/congress/money.json", "utf8")) && (await import("node:fs")).readdirSync("data/live/congress").filter((d) => /^\d+$/.test(d)).sort().pop();
   const LB = JSON.parse(await readFile(`data/live/congress/${cong}/lobby.json`, "utf8")), MN = JSON.parse(await readFile("data/live/congress/money.json", "utf8"));
   const id = Object.keys(LB.bills).filter((k) => LB.bills[k].nf > 1).sort((a, b) => LB.bills[b].nf - LB.bills[a].nf)[0];
-  // records written before layout 2 (tools/congress_lib.mjs REC_V) carry no member ids: give this one a sponsor and two cosponsors
-  // from the money file, one of each party, so the money part is exercised either way
+  // give this record a fixed sponsor and two cosponsors from the money file, one of each party, plus one id with no money,
+  // so the money part is checked the same way whatever the live record holds (records written in layout 2,
+  // tools/congress_lib.mjs REC_V, carry their own member ids, which changes the counts)
   const ids = Object.keys(MN.members), dem = ids.find((k) => MN.members[k].party === "Democrat"), rep = ids.find((k) => MN.members[k].party === "Republican");
   const { ctx, p, errors } = await open({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
   let trailHits = 0;
   p.on("request", (r) => { if (/\/data\/live\/congress\/(money\.json|\d+\/lobby\.json)/.test(r.url())) trailHits++; });
   await ctx.route(new RegExp(`/data/live/congress/${cong}/${id.replace(/\d+$/, "")}-\\d+\\.json$`), async (route) => {
     const j = JSON.parse(await readFile(new URL(route.request().url()).pathname.slice(1), "utf8"));
-    if (j[id] && !j[id].spb) Object.assign(j[id], { spb: rep, csb: [dem, ids.find((k) => k !== dem && k !== rep), "X999999"] });
+    if (j[id]) Object.assign(j[id], { spb: rep, csb: [dem, ids.find((k) => k !== dem && k !== rep), "X999999"] });
     route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(j) });
   });
   await p.evaluate((id) => window.OSAP_BILLS.open(id), id);
