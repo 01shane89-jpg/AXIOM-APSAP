@@ -44,7 +44,8 @@ export const PRIVATE_TYPES = new Set([36, 37]); // sailing, pleasure craft
 export const TRACK = "track-v1", TRK_STEP_MIN = 10, TRK_KEEP_H = 6, TRK_MAX = 40, AFTER_H = 6, AFTER_MAX = 40;
 
 export const SOURCE = { id: "openwaters", name: "Open Waters AIS", url: "https://openwaters.io/ais/", api: "https://ais.openwaters.io/v1/vessels",
-  lic: "Free for personal use (commercial use is paid); each position keeps its source's own licence and credit", nc: true };
+  lic: "Free for personal use (commercial use is paid); Open Waters allowed OSAP's use while OSAP is free (20 Nov 2026), a paid plan once it charges; each position keeps its source's own licence and credit",
+  credit: "Vessel positions: Open Waters AIS (openwaters.io/ais/)", nc: true };
 
 // [id, name, minLat, minLon, maxLat, maxLon]; each at most 100 square degrees (the anonymous tier's cap)
 export const BOXES = [

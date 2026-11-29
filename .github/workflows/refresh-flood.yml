@@ -13,7 +13,7 @@ on:
   workflow_dispatch:
     inputs:
       only:
-        description: "Run one step only (flood, feeds, warnings, warngeo, congress, openaip, news, topics, et, health-test, osm, deepsouth, social, more, transcripts, storms, roads, dense, fulltext, evsum, push, push-test, probe-models, probe, probe-roads, probe-dense, probe-news, probe-cap, probe-deepsouth, probe-placement, probe-refdata, probe-leads, probe-et, probe-mt, probe-mt-conf, probe-mt-th); empty runs all"
+        description: "Run one step only (flood, feeds, warnings, warngeo, congress, billmoney, billlobby, openaip, news, topics, et, health-test, osm, deepsouth, social, more, transcripts, storms, roads, dense, fulltext, evsum, push, push-test, probe-models, probe, probe-roads, probe-dense, probe-news, probe-cap, probe-deepsouth, probe-placement, probe-refdata, probe-leads, probe-et, probe-mt, probe-mt-conf, probe-mt-th); empty runs all"
         required: false
         default: ""
       lane:
@@ -329,8 +329,23 @@ jobs:
       # bill status files on govinfo (keyless bulk data), only the bills that changed after the first load; at most every 2 hours.
       - name: Pull U.S. bill status (Library of Congress, govinfo)
         if: ${{ (!inputs.only && inputs.lane != 'news') || inputs.only == 'congress' }}
-        timeout-minutes: 10
+        # 20, not 10: a reload of every bill from the zips (first run, or a new record layout) took 45 s to almost 10 min on govinfo
+        timeout-minutes: 20
         run: node tools/refresh_congress.mjs
+        continue-on-error: true
+      # The money trail of a bill (tools/refresh_billmoney.mjs): committee money to each member of Congress this cycle, from the FEC
+      # bulk files (keyless): direct gifts from PACs, party and organization committees, never individual donors; at most once a day.
+      - name: Pull committee money to members of Congress (FEC bulk files)
+        if: ${{ (!inputs.only && inputs.lane != 'news') || inputs.only == 'billmoney' }}
+        timeout-minutes: 6
+        run: node tools/refresh_billmoney.mjs
+        continue-on-error: true
+      # The lobbying trail of a bill (tools/refresh_billlobby.mjs): Lobbying Disclosure Act reports on lda.gov (keyless) that name a
+      # bill past committee referral by its number; a few bills each run, slowly; organizations only, never lobbyists' names.
+      - name: Pull lobbying reports that name a bill (lda.gov)
+        if: ${{ (!inputs.only && inputs.lane != 'news') || inputs.only == 'billlobby' }}
+        timeout-minutes: 5
+        run: node tools/refresh_billlobby.mjs
         continue-on-error: true
       # Permanent restricted, danger and prohibited airspace from OpenAIP's public exports (tools/refresh_openaip.mjs), once a day,
       # into data/live/airspace/. CC BY-NC 4.0: every file is tagged nc, so the sold version deletes the folder (tools/nc_strip.mjs).

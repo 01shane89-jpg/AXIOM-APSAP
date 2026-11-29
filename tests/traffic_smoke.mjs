@@ -74,6 +74,13 @@ async function open(opts, mode = {}) {
     }
     return r.fulfill({ status: 404, body: "" });
   });
+  // OSAP's own relay with the personal token (netlify/edge-functions/osap-ships.js): answers only when mode.relay is set;
+  // otherwise it is not there (404, as on a preview), and the page asks Open Waters itself
+  await ctx.route(/\/api\/ships\?/, (r) => {
+    const u = r.request().url(); (mode.relayed || (mode.relayed = [])).push(u);
+    if (mode.relay !== "ok") return r.fulfill({ status: 404, body: "" });
+    return r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(SHIPS) });
+  });
   await ctx.route(/ais\.openwaters\.io/, (r) => {
     const u = r.request().url();
     if (/\/vessels\/\d+\/track/.test(u)) {
@@ -146,6 +153,9 @@ const popWhere = (p, grp, test) => p.evaluate(([g, t]) => {
   ok(c.sea === 5, "desktop: five ships drawn, the buoy left out: " + c.sea);
   pop = await popWhere(p, "sea", "TANKER TWO");
   ok(/MMSI 563000002/.test(pop) && /Singapore/.test(pop) && /SG SIN/.test(pop) && /openwaters\.io\/ais\/vessels\/563000002/.test(pop) && /AISHub/.test(pop) && /MGRS/.test(pop), "desktop: ship pop-up: MMSI, flag, destination, position, source link and credit");
+  ok(/Vessel positions: <a href="https:\/\/openwaters\.io\/ais\/"[^>]*>Open Waters AIS \(openwaters\.io\/ais\/\)<\/a> · AISHub \(https:\/\/www\.aishub\.net\)/.test(pop), "desktop: ship pop-up carries Open Waters' credit line and the result's own attribution");
+  { const t = await p.evaluate(() => document.getElementById("trs-st").textContent);
+    ok(/Vessel positions: Open Waters AIS \(openwaters\.io\/ais\/\)\. Sources: AISHub \(https:\/\/www\.aishub\.net\)/.test(t), "desktop: ships status line carries the credit line and sources: " + t); }
   pop = await popWhere(p, "sea", "563000004");
   ok(/Sailing or pleasure craft/.test(pop) && !/JOHN SMITH/.test(pop) && !/PRIV1/.test(pop), "desktop: small private craft show no name or call sign");
   pop = await popWhere(p, "sea", "563000005");
@@ -187,6 +197,18 @@ const popWhere = (p, grp, test) => p.evaluate(([g, t]) => {
   ok(/Could not load the live air traffic files \(HTTP 404/.test(a), "down: air says it could not load: " + a);
   ok(/Could not load ships \(HTTP 429/.test(s), "busy: ships say the feed refused: " + s);
   ok(errors.length === 0, "failing: no page errors " + errors.join(" | "));
+  await ctx.close();
+}
+// ---------- relay: signed-in page asks through OSAP's server (personal token), never Open Waters directly ----------
+{
+  const mode = { relay: "ok" };
+  const { ctx, p, errors, sea } = await open({ viewport: { width: 1360, height: 860 } }, mode);
+  await p.evaluate(() => { window.__asapMap.setView([13.4, 100.6], 10, { animate: false }); }); await om(p);
+  await p.check('#ml-sea input[data-trf="sea"]'); await p.waitForTimeout(1500);
+  const c = await count(p);
+  ok((mode.relayed || []).length >= 1 && sea.length === 0 && c.sea === 5, "relay: ships come from /api/ships, Open Waters not asked from the browser (" + (mode.relayed || []).length + " relayed, " + sea.length + " direct, " + c.sea + " ships)");
+  ok(await p.evaluate(() => window.OSAP_TRAFFIC.sea().via === "token"), "relay: the layer knows it used the token");
+  ok(errors.length === 0, "relay: no page errors " + errors.join(" | "));
   await ctx.close();
 }
 // ---------- sweep stopped: the map says the positions are old ----------
@@ -271,7 +293,7 @@ const popWhere = (p, grp, test) => p.evaluate(([g, t]) => {
     return new Promise((r) => setTimeout(() => r((document.querySelector("[data-trpath]") || {}).textContent || ""), 900)); });
   path = await p.evaluate(() => window.OSAP_TRAFFIC.path());
   ok(path && path.kind === "sea" && path.st === "ok" && path.pts.length === 5 && path.gaps === 1, "paths: ship path from Open Waters, 5 points, 1 gap: " + JSON.stringify(path && { n: path.pts.length, g: path.gaps, st: path.st }));
-  ok(/Open Waters AIS track, AISHub/.test(pop) && /1 gap where no receiver heard it \(dotted\)/.test(pop) && /Show 7 days/.test(pop), "paths: ship pop-up gives source, gap and 7 days: " + pop);
+  ok(/Vessel positions: Open Waters AIS \(openwaters\.io\/ais\/\), track; AISHub/.test(pop) && /1 gap where no receiver heard it \(dotted\)/.test(pop) && /Show 7 days/.test(pop), "paths: ship pop-up gives source, gap and 7 days: " + pop);
   await p.evaluate(() => document.querySelector('[data-trpath-act="week"]').click()); await p.waitForTimeout(900);
   const tq = mode.tracks || [];
   ok(tq.some((u) => /\/vessels\/563000002\/track\?from=/.test(u)), "paths: Show 7 days asks with a start date " + tq.join(" "));
