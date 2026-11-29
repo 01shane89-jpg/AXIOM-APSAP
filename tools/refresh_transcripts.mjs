@@ -1,14 +1,16 @@
 // Official briefing transcripts (run by the fast lane of .github/workflows/refresh-flood.yml, or by hand with Node 20+ and ffmpeg).
 // Finds new briefing videos where official bodies publish them (tools/briefing_sources.json: DVIDS, the US Department of
 // Defense's media hub, and official government Telegram channels' public previews), downloads the exact file, keeps its
-// SHA-256, takes the sound only (ffmpeg, mono 16 kHz) and sends it to a speech-to-text service (OpenAI's Whisper by default;
-// any service with the same /audio/transcriptions request works through OSAP_STT_URL and OSAP_STT_MODEL).
+// SHA-256, takes the sound only (ffmpeg, mono 16 kHz) and turns it into text.
+// Engine (OSAP_STT_ENGINE): "local", the default, runs the open Whisper weights (MIT) on this machine through
+// tools/stt_local.py (faster-whisper; OSAP_STT_LOCAL_MODEL, default "small"), so no audio leaves the runner and nothing is paid.
+// "openai" sends it to a hosted service instead (OpenAI's whisper-1 with OPENAI_API_KEY; any service with the same
+// /audio/transcriptions request works through OSAP_STT_URL and OSAP_STT_MODEL).
 // The words that come back are the speaker's claims, marked AI generated, with the video's link next to them.
 //
-// Off until the key exists: without OPENAI_API_KEY (a GitHub repository secret) it logs one line and writes nothing.
-// Cost caps (audio minutes, which is what the service bills): STT_DAILY_MIN per UTC day (default 120, about $0.72 at
-// whisper-1's $0.006 a minute), STT_RUN_MIN per run (30) and STT_ITEM_MAX_MIN per video (60; longer ones are cut and marked
-// partial). The day's ledger is kept in the committed file and in STT_LEDGER (the Actions cache), and the bigger of the two
+// Caps (audio minutes: runner time locally, the bill on the hosted service): STT_DAILY_MIN per UTC day (default 120; about
+// $0.72 at whisper-1's $0.006 a minute), STT_RUN_MIN per run (30) and STT_ITEM_MAX_MIN per video (60; longer ones are cut and
+// marked partial). The day's ledger is kept in the committed file and in STT_LEDGER (the Actions cache), and the bigger of the two
 // counts, so a lost commit never resets the cap. A refused key (401/403) or a rate limit (429) ends the run.
 // Writes data/live/transcripts.json (records with full provenance, 14 days) and data/live/transcripts.js (the page's list).
 // Logs ids, counts and seconds only: never transcript text, the key, or the short-lived file links.
@@ -18,18 +20,23 @@ import path from "node:path";
 import crypto from "node:crypto";
 import { execFileSync } from "node:child_process";
 import { dvidsItems, dvidsMp4, tgVideos, cleanSegments, MIN_WORDS, makeRecord, pageView, mergeUsage, addUsage, allowance, caps as readCaps,
-  spentToday, STT_DEFAULTS, langCode } from "./transcribe_lib.mjs";
+  spentToday, STT_DEFAULTS, sttEngine, langCode } from "./transcribe_lib.mjs";
 
 const env = process.env;
 const STATE = env.STT_STATE || "data/live/transcripts.json", VIEW = env.STT_VIEW || "data/live/transcripts.js";
-const URL0 = (env.OSAP_STT_URL || STT_DEFAULTS.url).replace(/\/+$/, ""), MODEL = env.OSAP_STT_MODEL || STT_DEFAULTS.model;
-const KEY = env.OPENAI_API_KEY || "";
+const ENGINE = sttEngine(env);
+const URL0 = (env.OSAP_STT_URL || STT_DEFAULTS.url).replace(/\/+$/, "");
+const MODEL = ENGINE === "local" ? "whisper-" + (env.OSAP_STT_LOCAL_MODEL || STT_DEFAULTS.localModel) : env.OSAP_STT_MODEL || STT_DEFAULTS.model;
+const KEY = ENGINE === "openai" ? env.OPENAI_API_KEY || "" : "";
+// the local engine's command: Python and the helper script (tests swap in a stand-in with the same output)
+const PY = env.OSAP_STT_PYTHON || "python3", LOCAL_PY = env.OSAP_STT_LOCAL_PY || "tools/stt_local.py";
 const LOCAL = /^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?\//.test(URL0 + "/");     // a test server on this machine needs no key
 const CAPS = readCaps(env), BUDGET = +(env.STT_BUDGET_MS || 5 * 6e4), SINCE_H = +(env.STT_SINCE_H || 24);
 const MAX_BYTES = +(env.STT_MAX_BYTES || 1.5e9), KEEP_DAYS = 14, MAX_RECORDS = 200, TRIES = 2;
 const T0 = Date.now(), log = (s) => console.log("transcripts: " + s);
 
-if (!KEY && !LOCAL) { log("off (no OPENAI_API_KEY secret); nothing fetched or sent"); process.exit(0); }
+if (ENGINE === "openai" && !KEY && !LOCAL) { log("off (engine openai but no OPENAI_API_KEY secret); nothing fetched or sent"); process.exit(0); }
+log("engine " + ENGINE + ", model " + MODEL);
 if (CAPS.dayMin <= 0) { log("off (STT_DAILY_MIN is 0)"); process.exit(0); }
 
 // Tests only: STT_TEST_REWRITE="https://t.me/=http://127.0.0.1:8123/tg/,..." sends those sites to a server on this machine.
@@ -128,6 +135,21 @@ async function stt(part) {
   const j = await r.json();
   return { j, model: r.headers.get("openai-model") || MODEL };
 }
+/* every part through the local engine in one process (the model loads once); one JSON line per part, in order */
+function sttLocal(parts) {
+  let out;
+  try {
+    out = execFileSync(PY, ["-I", LOCAL_PY, ...parts], { encoding: "utf8", timeout: 20 * 6e4, maxBuffer: 64 * 1024 * 1024,
+      env: { ...env, PYTHONIOENCODING: "utf-8" }, stdio: ["ignore", "pipe", "pipe"] });
+  } catch (e) {
+    // the engine missing or crashing is the machine's fault, not the video's: end the run without using up its tries
+    const why = e.code === "ENOENT" ? "not installed" : e.signal ? "stopped (" + e.signal + ")" : "exit " + e.status;
+    throw new Stop("the local speech-to-text engine failed (" + why + ")");
+  }
+  const lines = out.split("\n").map((l) => l.trim()).filter((l) => l.startsWith("{"));
+  if (lines.length !== parts.length) throw new Stop("the local speech-to-text engine answered " + lines.length + " of " + parts.length + " part(s)");
+  return lines.map((l) => JSON.parse(l));
+}
 async function one(c, allowed) {
   const dir = fs.mkdtempSync(path.join(tmp, "v-")), file = path.join(dir, "video");
   let media = c.media;
@@ -138,21 +160,30 @@ async function one(c, allowed) {
   const sendSec = Math.min(allowed, dur || allowed);
   const parts = audioParts(file, sendSec, dir);
   if (!parts.length) throw new Error("no sound track");
-  const segs = []; let sent = 0, calls = 0, lang = "", model = MODEL;
+  const segs = []; let sent = 0, calls = 0, lang = "", model = MODEL, engine = "";
+  const add = (j, k, pd) => {
+    calls++; sent += pd; lang = lang || langCode(j.language);
+    const off = k * 600;
+    for (const s of j.segments || (j.text ? [{ start: 0, end: pd, text: j.text }] : [])) segs.push({ ...s, start: (+s.start || 0) + off, end: (+s.end || 0) + off });
+  };
   try {
-    for (let k = 0; k < parts.length; k++) {
-      const pd = probeDur(parts[k]) || 600;
-      const { j, model: m } = await stt(parts[k]);
-      calls++; sent += pd; model = m; lang = lang || langCode(j.language);
-      const off = k * 600;
-      for (const s of j.segments || (j.text ? [{ start: 0, end: pd, text: j.text }] : [])) segs.push({ ...s, start: (+s.start || 0) + off, end: (+s.end || 0) + off });
+    if (ENGINE === "local") {
+      const durs = parts.map((p) => probeDur(p) || 600), res = sttLocal(parts);
+      res.forEach((j, k) => add(j, k, durs[k]));
+      model = res[0].model || MODEL; engine = [res[0].engine, res[0].compute].filter(Boolean).join(", ");
+    } else {
+      for (let k = 0; k < parts.length; k++) {
+        const pd = probeDur(parts[k]) || 600;
+        const { j, model: m } = await stt(parts[k]);
+        model = m; add(j, k, pd);
+      }
     }
   } finally {
     if (calls) { addUsage(usage, Date.now(), sent, calls); saveLedger(); }
     fs.rmSync(dir, { recursive: true, force: true });
   }
   const clean = cleanSegments(segs);
-  return { sha256, bytes, dur, sent, calls, model, lang: lang || c.src.lang || "", clean };
+  return { sha256, bytes, dur, sent, calls, model, engine, lang: lang || c.src.lang || "", clean };
 }
 function saveLedger() {
   if (!ledgerFile) return;
@@ -175,7 +206,7 @@ for (const c of todo) {
       continue;
     }
     records.push(makeRecord({ cand: c, src: c.src, sha256: o.sha256, bytes: o.bytes, dur: o.dur, sent: o.sent, model: o.model,
-      provider: new URL(URL0).host, lang: o.lang, clean: o.clean, now: Date.now(), run: env.GITHUB_RUN_ID || "" }));
+      provider: ENGINE === "local" ? "local (this machine, no service)" : new URL(URL0).host, engine: o.engine, lang: o.lang, clean: o.clean, now: Date.now(), run: env.GITHUB_RUN_ID || "" }));
     seen[c.id] = { at: new Date().toISOString(), status: "ok" }; made++;
     log(`${c.id}: ${Math.round(o.sent)} s sent in ${o.calls} part(s), ${o.clean.kept.length} segments, ${o.clean.words} words, language ${o.lang || "?"}`);
   } catch (e) {

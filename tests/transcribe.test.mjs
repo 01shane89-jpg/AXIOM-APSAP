@@ -153,12 +153,13 @@ fs.writeFileSync(SRC, JSON.stringify({ dvids: { feeds: ["https://www.dvidshub.ne
 const STATE = path.join(dir, "transcripts.json"), VIEW = path.join(dir, "transcripts.js"), LEDGER = path.join(dir, "ledger", "usage.json");
 const run = (extra = {}) => new Promise((res) => execFile(process.execPath, ["tools/refresh_transcripts.mjs"], {
   env: { PATH: process.env.PATH, STT_SOURCES: SRC, STT_STATE: STATE, STT_VIEW: VIEW, STT_LEDGER: LEDGER, STT_SINCE_H: String((Date.now() - Date.parse("2026-11-23T00:00:00Z")) / 36e5 + 1),
-    STT_TEST_REWRITE: `https://t.me/=${H}/tg/,https://cdn4.telesco.pe/=${H}/cdn/,https://www.dvidshub.net/=${H}/dv/,https://d1.cloudfront.net/=${H}/cf/`, ...extra },
+    STT_TEST_REWRITE: `https://t.me/=${H}/tg/,https://cdn4.telesco.pe/=${H}/cdn/,https://www.dvidshub.net/=${H}/dv/,https://d1.cloudfront.net/=${H}/cf/`,
+    OSAP_STT_ENGINE: "openai", ...extra },
   timeout: 120000 }, (e, out, err) => res({ code: e ? e.code : 0, out: out + err })));
 
 await t("Without the key the job is off: nothing fetched, sent or written", async () => {
   const r = await run({ OSAP_STT_URL: "https://api.openai.com/v1" });
-  assert.equal(r.code, 0); assert.match(r.out, /off \(no OPENAI_API_KEY secret\)/);
+  assert.equal(r.code, 0); assert.match(r.out, /off \(engine openai but no OPENAI_API_KEY secret\)/);
   assert.ok(!fs.existsSync(STATE) && !fs.existsSync(VIEW)); assert.equal(sttCalls.length, 0);
 });
 let first;
@@ -208,6 +209,39 @@ await t("A refused key stops the run at once and nothing is recorded as done", a
   const r = await run({ OSAP_STT_URL: `${H}/stt`, OPENAI_API_KEY: "sk-wrong" });
   assert.equal(r.code, 0); assert.equal(sttCalls.length, before + 1); assert.match(r.out, /refused the key \(HTTP 401\)/);
   assert.equal(JSON.parse(fs.readFileSync(STATE, "utf8")).records.length, 0);
+});
+// ---------- the local engine (the default): open Whisper weights on the runner, no service, no key ----------
+// A stand-in for tools/stt_local.py with the same output: one JSON line per part, the first video speech, the rest a stock line.
+const FAKE = path.join(dir, "fake_stt.py"), FAKE_LOG = path.join(dir, "fake_stt.log");
+fs.writeFileSync(FAKE, `import json, sys, os
+log = ${JSON.stringify(FAKE_LOG)}
+n = int(open(log).read() or 0) if os.path.exists(log) else 0
+open(log, "w").write(str(n + 1))
+for p in sys.argv[1:]:
+    speech = n == 0
+    seg = {"start": 1, "end": 9, "text": ${JSON.stringify(SPEECH)}, "avg_logprob": -0.2, "no_speech_prob": 0.02, "compression_ratio": 1.3} if speech else {"start": 0, "end": 20, "text": "Thank you for watching.", "avg_logprob": -0.3, "no_speech_prob": 0.2, "compression_ratio": 1.0}
+    print(json.dumps({"language": "en", "segments": [seg], "model": "whisper-small", "engine": "faster-whisper 1.2.1", "compute": "int8 on CPU"}))
+`);
+await t("The local engine is the default: no key, nothing sent to a service, the model and engine kept in the record", async () => {
+  fs.rmSync(STATE, { force: true }); fs.rmSync(LEDGER, { force: true }); sttMode = "ok";
+  const before = sttCalls.length;
+  const r = await run({ OSAP_STT_ENGINE: "", OPENAI_API_KEY: "", OSAP_STT_URL: `${H}/stt`, OSAP_STT_PYTHON: "python3", OSAP_STT_LOCAL_PY: FAKE });
+  assert.equal(r.code, 0, r.out); assert.match(r.out, /engine local, model whisper-small/);
+  assert.equal(sttCalls.length, before, "no request reaches a speech-to-text service");
+  const st = JSON.parse(fs.readFileSync(STATE, "utf8"));
+  assert.equal(st.records.length, 1, JSON.stringify(st.seen)); assert.equal(+fs.readFileSync(FAKE_LOG, "utf8"), 3, "one engine process per video");
+  const d = st.records[0].derivation;
+  assert.equal(d.model, "whisper-small"); assert.equal(d.engine, "faster-whisper 1.2.1, int8 on CPU"); assert.match(d.provider, /^local/);
+  assert.equal(st.records[0].epistemic, "source_claim"); assert.equal(st.records[0].ai_generated, true);
+  assert.equal(Object.values(st.seen).filter((x) => x.status === "no-speech").length, 2, "stock lines are still dropped by the guard");
+  assert.ok(!r.out.includes("twelve drones"), "logs carry no transcript text");
+});
+await t("A missing local engine stops the run without using up any video's tries", async () => {
+  fs.rmSync(STATE, { force: true }); fs.rmSync(LEDGER, { force: true });
+  const r = await run({ OSAP_STT_ENGINE: "local", OSAP_STT_PYTHON: path.join(dir, "no-such-python") });
+  assert.equal(r.code, 0, r.out); assert.match(r.out, /local speech-to-text engine failed \(not installed\)/);
+  const st = JSON.parse(fs.readFileSync(STATE, "utf8"));
+  assert.equal(st.records.length, 0); assert.ok(!Object.values(st.seen).some((x) => x.status === "error"));
 });
 server.close(); fs.rmSync(dir, { recursive: true, force: true });
 console.log(`${n} passed`);
