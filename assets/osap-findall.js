@@ -5,6 +5,7 @@
      menu's tools (window.OSAP_AREA_TOOLS: landing zones, satellite before/after, area report) and Photo check. Picking one
      presses its own button, so a tool the plan does not include opens Plan and sign-in as the button does;
    - data sets (window.OSAP_DATASETS and the conflict tabs): picking one puts it on the map, or opens the plans when locked;
+   - bills of the U.S. Congress (assets/osap-bills.js): by number ("H.R. 1653"), name or initials ("NDAA"); picking one opens its card;
    - settings (the gear's items, each listed only when the app has it): map colours, grid format, units, my location,
      offline maps, sync, the user guide, language, plan and sign-in, credits.
    Common words find their tool or setting too ("hospital" finds Med plan, "night" finds Dark map). Nothing here is sent
@@ -45,6 +46,7 @@
     basemap: "background,satellite,streets,topographic,topo,imagery", weather: "rain,radar,wind,forecast,storm,cyclone",
     datasets: "topics,data,reporting", mine: "my work,saved,what's new", layout: "split,list", full: "fullscreen,full screen",
     seenit: "seen,before,old photo,fake photo,recycled,reused,picture,image,viral,reverse image,check a photo,ai photo,content credentials",
+    bills: "bill,bills,congress,legislation,law,laws,act,senate,house of representatives,resolution,bill tracker",
     today: "home,start,dashboard", photocheck: "photo,video,image,picture,verify,geolocate,exif,chronolocate,shadow,sun,reverse image",
     reports: "brief,report,print,pdf", analyst: "entities,links",
     /* data sets */
@@ -110,6 +112,7 @@
       out.push({ k: "fn", grp: "Tools", id: "rep-" + r.id, name: r.name, sub: "Report" + (r.ready ? "" : " · " + r.hint), words: ["report"].concat(syn("rep-" + r.id)), run: function () { W.OSAP_REPORTS.run(r.id); }, weak: true });
     });
     if (W.OSAP_SEENIT && W.OSAP_SEENIT.open) out.push({ k: "fn", grp: "Tools", id: "seenit", name: "Seen it before?", sub: "Has this photo run in the news before? Checked on this device", words: syn("seenit"), run: function () { W.OSAP_SEENIT.open(); } });
+    if (W.OSAP_BILLS) out.push({ k: "fn", grp: "Tools", id: "bills", name: "Bills in Congress", sub: "Every bill of the U.S. Congress and the steps it has taken", words: syn("bills"), run: function () { W.OSAP_BILLS.open(); } });
     if (W.OSAP_PHOTOCHECK && W.OSAP_PHOTOCHECK.open) out.push({ k: "fn", grp: "Tools", id: "photocheck", name: "Photo check", sub: "Where and when a photo or video was taken, on this device", words: syn("photocheck"), run: function () { W.OSAP_PHOTOCHECK.open(); } });
     return out;
   }
@@ -190,11 +193,14 @@
     if (it.weak && s < 100) s = Math.min(s, 70);
     return s;
   }
-  var KIND = { Countries: 0, Tools: 1, "Data sets": 2, Settings: 3 }, CAP = { Countries: 4, Tools: 5, "Data sets": 4, Settings: 4 };
+  var KIND = { Countries: 0, Tools: 1, "Data sets": 2, Settings: 3, Bills: 4 }, CAP = { Countries: 4, Tools: 5, "Data sets": 4, Settings: 4, Bills: 4 };
   function match(text, max) {
     var qq = fold(text); if (qq.length < 2) return [];
     var all = [].concat(countries(), tools(), sets(), settings()), got = [];
     all.forEach(function (it, i) { var s = score(it, qq); if (s > 0) { it.score = s; it.strong = s >= 55; it.n = i; got.push(it); } });
+    /* bills of the U.S. Congress (assets/osap-bills.js), by number, name or initials; scored there. Their list loads the first
+       time a bill-like query is typed, and Search is asked to list them again when it arrives */
+    if (W.OSAP_BILLS) W.OSAP_BILLS.items(text, CAP.Bills).forEach(function (it, i) { it.strong = it.score >= 55; it.n = all.length + i; got.push(it); });
     /* ties keep the order the app lists them in (toolbar order, the gear's order) */
     got.sort(function (a, b) { return b.score - a.score || KIND[a.grp] - KIND[b.grp] || a.n - b.n; });
     /* a few of each kind, the kinds in the order of their best match */
@@ -225,6 +231,7 @@
       it.el.click(); return;
     }
     if (it.k === "news") { news(it.q); return; }
+    if (it.k === "bill") { if (W.OSAP_BILLS) W.OSAP_BILLS.open(it.id); return; }
     if (it.k === "set" || it.k === "view") {
       if (it.need && W.OSAP_TIER) { W.OSAP_TIER.open(); return; }
       mapFirst();
