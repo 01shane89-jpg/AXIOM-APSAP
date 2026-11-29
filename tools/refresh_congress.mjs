@@ -91,3 +91,4 @@ meta.asof = stamp; meta.congress = congress; meta.n = all.length; meta.stages = 
 fs.writeFileSync(DIR + "/meta.json", JSON.stringify(meta, null, 1));
 console.log("bills:", all.length, "records,", changed.size, "record files rewritten" + (ixNew ? ", search index rewritten" : "") + (recNew ? ", recent steps rewritten" : "") + ";", notes.join("; "));
 console.log("bills by stage:", JSON.stringify(byStage));
+console.log("bills with subject terms:", all.filter((b) => b.sj && b.sj.length).length + ",", "with sponsor id:", all.filter((b) => b.spb).length + ",", "with cosponsor ids:", all.filter((b) => b.csb && b.csb.length).length);

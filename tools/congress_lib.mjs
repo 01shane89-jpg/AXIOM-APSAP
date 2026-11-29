@@ -39,9 +39,20 @@ export function topLevel(xml) {
 const items = (block) => { const out = []; let depth = 0, start = -1; const re = /<(\/?)item>/g; let m;
   while ((m = re.exec(block))) { if (!m[1]) { if (depth++ === 0) start = m.index + 6; } else if (--depth === 0) out.push(block.slice(start, m.index)); } return out; };
 
+// the bill's legislative subject terms: the Library of Congress's own index words for what a bill covers (industries, programs,
+// places, agencies), assigned by its Congressional Research Service. They are index terms, not a reading of who gains: the card
+// shows them as "Subjects the Library of Congress lists". Only the bill's own block (the first one after <bill>) is read.
+export function subjectsOf(xml) {
+  let x = String(xml); const i = x.indexOf("<bill>"); if (i >= 0) x = x.slice(i + 6);
+  for (const t of ["relatedBills", "amendments"]) x = x.replace(new RegExp("<" + t + ">[\\s\\S]*?</" + t + ">", "g"), "");
+  const blk = (/<subjects>([\s\S]*?)<\/subjects>/.exec(x) || [, ""])[1], ls = (/<legislativeSubjects>([\s\S]*?)<\/legislativeSubjects>/.exec(blk) || [, ""])[1];
+  return [...new Set(items(ls).map((it) => tag(it, "name")).filter(Boolean))].slice(0, 40);
+}
+
 // one bill status XML -> a record
 export function parseBill(xml, congress) {
   const x = topLevel(xml), type = tag(x, "type").toLowerCase(), n = +tag(x, "number");
+  const sj = subjectsOf(xml);
   if (!LABEL[type] || !n) return null;
   const titlesBlock = (/<titles>([\s\S]*?)<\/titles>/.exec(x) || [, ""])[1];
   const titles = items(titlesBlock).map((i) => ({ type: tag(i, "titleType"), title: tag(i, "title") }));
@@ -62,7 +73,7 @@ export function parseBill(xml, congress) {
     date: tag(i, "actionDate"), type: tag(i, "type"), code: tag(i, "actionCode"), src: tag(i.replace(/<recordedVotes>[\s\S]*?<\/recordedVotes>/, ""), "name"), text: tag(i.replace(/<recordedVotes>[\s\S]*?<\/recordedVotes>|<sourceSystem>[\s\S]*?<\/sourceSystem>|<committees>[\s\S]*?<\/committees>/g, ""), "text") }));
   const la = (/<latestAction>([\s\S]*?)<\/latestAction>/.exec(x) || [, ""])[1];
   const steps = stepsOf(actions), stage = stageOf(type, actions, laws);
-  return { id: type + n, n: LABEL[type] + " " + n, type, num: n, t: clip(display, 400), p: popular, st: shorts, i: tag(x, "introducedDate"), sp, cs, spb: /^[A-Z]\d{6}$/.test(spb) ? spb : "", csb, v: REC_V,
+  return { id: type + n, n: LABEL[type] + " " + n, type, num: n, t: clip(display, 400), p: popular, st: shorts, i: tag(x, "introducedDate"), sp, cs, spb: /^[A-Z]\d{6}$/.test(spb) ? spb : "", csb, sj, v: REC_V,
     pa: tag((/<policyArea>([\s\S]*?)<\/policyArea>/.exec(x) || [, ""])[1], "name"), cm: committees, law: laws.join(", "), stage,
     steps, la: [tag(la, "actionDate"), clip(tag(la, "text"), 300)], u: billUrl(congress, type, n) };
 }
