@@ -1,4 +1,4 @@
-{"cc":"kr","at":"2026-10-31T10:26:03Z","base":"2026-10-31T10:24:21Z","m":[
+{"cc":"kr","at":"2026-11-29T04:30:06Z","base":"2026-11-29T04:28:05Z","m":[
 ["n10046944018",37.35453,127.93925,{"communication:microwave":"yes","man_made":"tower","tower:type":"communication"}],
 ["n10102527115",35.20765,126.7617,{"man_made":"tower","material":"steel","tower:type":"communication"}],
 ["n10120273254",37.81581,127.58894,{"man_made":"tower","tower:type":"communication"}],
@@ -111,7 +111,7 @@
 ["n3122074963",37.10422,129.03308,{"man_made":"tower","tower:type":"communication"}],
 ["n3146837196",36.09278,128.29986,{"man_made":"tower","tower:type":"communication"}],
 ["n3264057366",35.12267,128.99951,{"man_made":"tower","name":"부산항공무선표지소","tower:type":"communication"}],
-["n3445797250",37.44507,126.9638,{"man_made":"mast","tower:type":"communication"}],
+["n3445797250",37.44515,126.96387,{"man_made":"mast","tower:type":"communication"}],
 ["n3681036778",37.53695,126.98108,{"man_made":"tower","tower:type":"communication"}],
 ["n3761072386",36.01653,128.6942,{"man_made":"tower","tower:type":"communication"}],
 ["n3761072393",36.01665,128.69587,{"man_made":"tower","tower:type":"communication"}],
