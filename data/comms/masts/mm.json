@@ -1,4 +1,4 @@
-{"cc":"mm","at":"2026-10-31T10:02:29Z","base":"2026-10-31T10:01:01Z","m":[
+{"cc":"mm","at":"2026-11-29T04:06:00Z","base":"2026-11-29T04:04:40Z","m":[
 ["n10069750675",23.9022,95.68263,{"communication:radio":"yes","man_made":"mast","tower:type":"communication"}],
 ["n10110328070",20.96245,97.44876,{"communication:radio":"yes","man_made":"mast","tower:type":"communication"}],
 ["n10690556232",16.85652,96.18296,{"communication:mobile_phone":"yes","man_made":"tower","tower:type":"communication"}],
@@ -295,6 +295,11 @@
 ["n14102345144",17.48408,95.31367,{"man_made":"tower","tower:type":"communication"}],
 ["n14105426454",17.55902,95.27967,{"communication:microwave":"yes","communication:mobile_phone":"yes","man_made":"communications_tower","tower:type":"communication"}],
 ["n14301551434",17.60338,95.15175,{"man_made":"tower","tower:type":"communication"}],
+["n14339248450",20.96465,94.71199,{"man_made":"tower","tower:type":"communication"}],
+["n14340243299",23.55062,95.66719,{"man_made":"tower","tower:type":"telecommunication"}],
+["n14344210414",22.26478,95.396,{"man_made":"tower","tower:type":"communication"}],
+["n14353985772",14.09676,98.10156,{"man_made":"mast","tower:type":"communication"}],
+["n14372307845",16.87537,95.98354,{"man_made":"tower","tower:type":"communication"}],
 ["n2695868352",22.94674,97.74444,{"communication:television":"yes","man_made":"mast","name":"Television Tower","tower:type":"communication"}],
 ["n2872925503",16.46825,97.63144,{"man_made":"tower","name":"Myanma Radio and Television Tower","operator":"Myanma Radio and Television","tower:type":"communication"}],
 ["n2925996570",21.15333,94.78696,{"man_made":"tower","tower:type":"communication"}],
