@@ -14,6 +14,7 @@ import "./dense_space.mjs";
 import "./dense_trade.mjs";
 import "./dense_records.mjs";
 import "./dense_influence.mjs";
+import "./dense_attack.mjs";
 import "./dense_statements.mjs";
 import "./dense_edits.mjs";
 import "./dense_congress.mjs";
