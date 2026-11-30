@@ -143,6 +143,8 @@ jobs:
       - run: node tests/air_tracks.test.mjs
       # aircraft gone quiet mid-flight near hot spots (tools/airdark_lib.mjs, rules airdark-v1)
       - run: node tests/airdark.test.mjs
+      # theme surfaces: no light background fallback on an undefined variable (white rows under dark-theme text)
+      - run: node tests/theme_vars.test.mjs
       - run: node tests/osm_sources.test.mjs
       - run: node tests/avwx.test.mjs
       - run: node tests/claims.test.mjs

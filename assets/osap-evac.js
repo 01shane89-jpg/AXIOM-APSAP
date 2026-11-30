@@ -239,7 +239,7 @@
   css.textContent =
     "#ml-evac{margin:2px 0 6px}#ml-evac .evnear{margin:6px 0 2px;padding-top:4px;border-top:1px solid var(--line-soft,rgba(128,128,128,.2))}" +
     "#ml-evac .evt{font-weight:600;font-size:13px;margin:4px 0}#ml-evac .evrow{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0}" +
-    "#ml-evac input[data-ev-grid]{flex:1;min-width:0;font:inherit;font-size:13px;padding:5px 7px;border:1px solid var(--line,#999);border-radius:6px;background:var(--bg,#fff);color:inherit}" +
+    "#ml-evac input[data-ev-grid]{flex:1;min-width:0;font:inherit;font-size:13px;padding:5px 7px;border:1px solid var(--line,#999);border-radius:6px;background:var(--surface,#fff);color:var(--ink,inherit)}" +
     "#ml-evac .evm[hidden]{display:none}#ml-evac .evk{margin:6px 0}#ml-evac .evl{margin:2px 0;padding-left:18px}" +
     "#ml-evac .evl li{margin:3px 0;font-size:12.5px}#ml-evac .evn{display:block}#ml-evac .evl .obs{display:block;font-size:11.5px}" +
     ".evbtns{display:flex;gap:6px;margin-top:3px}.evpop dl{margin:4px 0}";

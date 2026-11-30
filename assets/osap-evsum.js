@@ -228,7 +228,7 @@
   else if (CC !== "ww") try { fetch("data/terrain/" + CC + ".js", { method: "HEAD" }).then(function (r) { if (r.ok) wshow(); }).catch(function () {}); } catch (e) {}
   var st2 = document.createElement("style");
   st2.textContent = "#aiwdlg{position:fixed;inset:0;z-index:100001;background:rgba(0,0,0,.45);display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:24px 12px}" +
-    ".aiwbox{background:var(--bg,#fff);color:var(--ink,#111);max-width:720px;width:100%;border-radius:6px;padding:12px 16px;box-shadow:0 8px 30px rgba(0,0,0,.35)}" +
+    ".aiwbox{background:var(--surface,#fff);color:var(--ink,#111);max-width:720px;width:100%;border-radius:6px;padding:12px 16px;box-shadow:0 8px 30px rgba(0,0,0,.35)}" +
     ".aiwit{border-top:1px solid var(--line,#d0d7de);padding:8px 0}.aiwit h3{font-size:14px;margin:2px 0}.aiwk{font-size:10.5px;font-weight:600;color:var(--muted,#555);border:1px solid currentColor;border-radius:3px;padding:0 4px;margin-left:4px}" +
     ".aiwfp{display:inline-block;font-size:11px;border-left:3px solid;padding:0 5px;margin:2px 4px 2px 0;background:rgba(0,0,0,.04)}.aiwlinks{margin:4px 0;font-size:12px}.aiwrow{margin-top:4px}" +
     "@media (max-width:700px){#aiwdlg{padding:0}.aiwbox{border-radius:0;min-height:100%}}";
