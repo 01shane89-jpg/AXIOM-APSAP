@@ -148,7 +148,7 @@
     map = W.__asapMap;
     if (!map || !W.L || !mount()) { if (n < 160) setTimeout(function () { start(n + 1); }, 250); return; }
     var css = D.createElement("style");
-    css.textContent = "#ml-rfi .rfictl{margin:2px 0 4px 22px}#ml-rfi select{font:inherit;font-size:16px;min-height:40px;max-width:100%;padding:4px 6px;border:1px solid var(--line,#ccc);border-radius:6px;background:var(--bg,#fff);color:inherit;margin-left:6px}" +
+    css.textContent = "#ml-rfi .rfictl{margin:2px 0 4px 22px}#ml-rfi select{font:inherit;font-size:16px;min-height:40px;max-width:100%;padding:4px 6px;border:1px solid var(--line,#ccc);border-radius:6px;background:var(--surface,#fff);color:var(--ink,inherit);margin-left:6px}" +
       "@media (min-width:700px) and (pointer:fine){#ml-rfi select{font-size:13px;min-height:30px}}.rfipop .rfitag{font-size:11px;opacity:.8;white-space:nowrap}.rfipop .rfil{margin:2px 0 6px;padding-left:18px;font-size:12px}.rfipop .rfil li{margin:2px 0;overflow-wrap:anywhere}";
     D.head.appendChild(css);
     if (!map.getPane("rfipane")) { map.createPane("rfipane"); map.getPane("rfipane").style.zIndex = 654; }
