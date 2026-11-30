@@ -37,5 +37,5 @@ jobs:
           git fetch -q --depth=1 origin "$TARGET" 2>/dev/null && git archive FETCH_HEAD | tar -x -C /tmp/rfi/prev 2>/dev/null || true
           node tools/refresh_rfi.mjs /tmp/rfi/out /tmp/rfi/prev
           git worktree add -q --detach /tmp/rfiwt
-          cd /tmp/rfiwt && git checkout -q --orphan rfi && git rm -rfq . 2>/dev/null; cp /tmp/rfi/out/rfi.json /tmp/rfi/out/state.json.gz . && git add rfi.json state.json.gz &&
+          cd /tmp/rfiwt && git checkout -q --orphan rfi && git rm -rfq . 2>/dev/null; cp /tmp/rfi/out/rfi.json /tmp/rfi/out/rfi-new.json /tmp/rfi/out/state.json.gz . && git add rfi.json rfi-new.json state.json.gz &&
             git commit -qm "Possible radar emitters $(date -u +%FT%H:%MZ)" && git push -q -f origin "HEAD:refs/heads/$TARGET"

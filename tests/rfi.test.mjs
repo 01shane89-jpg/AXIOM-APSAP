@@ -1,7 +1,7 @@
 // Possible radar emitters from Sentinel-1 RFI flags (tools/rfi_lib.mjs, rules rfi-v1). Run from the repo root: node tests/rfi.test.mjs
 // Fixtures: a real RFI annotation (S1C pass over Cambodia, 27 Nov 2026) and its STAC item with tie points from the GeoTIFF.
 import fs from "node:fs";
-import { RULES, SOURCE, SWATH, AZ_KM, parseRfi, sceneRecord, mapper, sampleQuad, eachCell, findSites, prune, km, hull, cellOf, cellKey } from "../tools/rfi_lib.mjs";
+import { RULES, SOURCE, SWATH, AZ_KM, parseRfi, sceneRecord, mapper, sampleQuad, eachCell, findSites, prune, km, hull, cellOf, cellKey, newSites } from "../tools/rfi_lib.mjs";
 
 let fails = 0;
 function ok(c, m) { console.log((c ? "PASS " : "FAIL ") + m); if (!c) fails++; }
@@ -76,7 +76,13 @@ ok(findSites(dup, NOW)[0].hits === 4, "two slices of the same pass count once");
 const newer = [];
 for (let i = 0; i < 4; i++) newer.push(scene(NOW - (2 + i * 6) * DAY, "A", 99, 102.5, true));
 for (let i = 0; i < 5; i++) newer.push(scene(NOW - (40 + i * 9) * DAY, "A", 99, 102.5, false));
-ok(findSites(newer, NOW)[0].st === "new", "flagged 4 times in 30 days, never in 5 earlier looks: new");
+const nw = findSites(newer, NOW)[0];
+ok(nw.st === "new", "flagged 4 times in 30 days, never in 5 earlier looks: new");
+ok(nw.since && nw.since.t === new Date(NOW - 8 * DAY).toISOString().slice(0, 19) + "Z" && nw.since.id === "S" + (NOW - 8 * DAY) + "A99", "new: since = the 3rd flagged pass on its 3rd day (8 days ago), with its scene id");
+ok(findSites(newer.concat([scene(NOW - 1 * DAY, "A", 99, 102.5, true)]), NOW)[0].since.t === nw.since.t, "since does not move when a newer flagged pass arrives (one alert per site)");
+ok(findSites(scenes, NOW)[0].since === undefined, "a recurring site has no since");
+const nf = newSites({ rules: RULES, built: "x", src: SOURCE, sites: [nw, findSites(scenes, NOW)[0], { ...nw, since: undefined }] });
+ok(nf.schema === "osap-rfi-new/1" && nf.sites.length === 1 && nf.sites[0].id === nw.id && !nf.sites[0].area && !nf.sites[0].passes && /Copernicus/.test(nf.credit), "rfi-new.json: new sites with a since only, compact");
 const quiet = [];
 for (let i = 0; i < 4; i++) quiet.push(scene(NOW - (40 + i * 9) * DAY, "A", 99, 102.5, true));
 for (let i = 0; i < 4; i++) quiet.push(scene(NOW - (2 + i * 6) * DAY, "A", 99, 102.5, false));

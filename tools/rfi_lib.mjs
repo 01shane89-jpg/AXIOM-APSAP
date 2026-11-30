@@ -230,15 +230,29 @@ export function findSites(scenes, now = Date.now()) {
     if (c0.h / c0.o < CONTRAST * ring) continue;
     const c = p.c, ev = c.ev.map((e) => ({ s: live[e[0]], sw: e[1], psd: e[2] })).sort((a, b) => (a.s.t < b.s.t ? 1 : -1));
     const st = c.bh === 0 && c.bo >= BASE_MIN_OBS && c.rh >= MIN_HITS ? "new" : c.rh === 0 && c.ro >= BASE_MIN_OBS ? "quiet" : "recurring";
+    // a new site's "since": the flagged pass that first gave it MIN_HITS passes on MIN_DAYS days (oldest first). It never changes
+    // once passed, so a Watch alert made from it (index.html addRfiRecords) is raised once per site, not on every new pass
+    let since;
+    if (st === "new") {
+      const dd = new Set(), up = ev.slice().reverse();
+      for (let i = 0; i < up.length; i++) { dd.add(up[i].s.t.slice(0, 10)); if (i + 1 >= MIN_HITS && dd.size >= MIN_DAYS) { since = { t: up[i].s.t, id: up[i].s.id }; break; } }
+    }
     sites.push({
       id: "rfi-" + p.k.replace(":", "-"), la: Math.round(la * 1e3) / 1e3, lo: Math.round(lo * 1e3) / 1e3, r: Math.round(r), cells: blob.length,
       area: hull(pts).map((q) => [Math.round(q[0] * 1e3) / 1e3, Math.round(q[1] * 1e3) / 1e3]),
       st, hits: c.h, looks: c.o, ring: Math.round(ring * 100) / 100, days: c.days.size, geo: c.geo.size, recent: [c.rh, c.ro], base: [c.bh, c.bo], psd: c.psd,
-      first: ev[ev.length - 1].s.t, last: ev[0].s.t,
+      first: ev[ev.length - 1].s.t, last: ev[0].s.t, since,
       passes: ev.slice(0, MAX_PASSES).map((e) => ({ t: e.s.t, id: e.s.id, sat: e.s.sat, dir: e.s.dir, rel: e.s.rel, sw: SW_NAMES[e.sw], psd: e.psd })),
     });
   }
   return sites;
+}
+
+/** the small file of new sites only (refresh_rfi.mjs writes it as rfi-new.json): what the page needs for Watch alerts */
+export function newSites(body) {
+  const sites = ((body && body.sites) || []).filter((s) => s.st === "new" && s.since && isFinite(s.la) && isFinite(s.lo))
+    .map((s) => ({ id: s.id, la: s.la, lo: s.lo, r: s.r, geo: s.geo, hits: s.hits, looks: s.looks, days: s.days, first: s.first, last: s.last, since: s.since }));
+  return { schema: "osap-rfi-new/1", rules: body.rules, built: body.built, credit: body.src && body.src.credit, sites };
 }
 
 /** convex hull (monotone chain) of [x, y] points, counter-clockwise */

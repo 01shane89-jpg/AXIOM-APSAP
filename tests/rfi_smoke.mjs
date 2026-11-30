@@ -2,7 +2,8 @@
 // overlays > Infrastructure with the 5.4 GHz limit and the not-an-identification caveat; nothing is fetched while off; rfi.json
 // (fixture, as on the live-rfi branch) draws a marker per site by status and a dashed outline for where it can be; the pop-up
 // gives passes flagged of passes that listened, the grid, each pass with links to its scene and record, and the credit; a
-// missing file is reported; works on a phone.
+// missing file is reported; works on a phone. Watch alerts: rfi-new.json is read only with the overlay on or a watch in the area,
+// and a new site becomes an Infrastructure observation that an area watch round it matches.
 // Run from the repo root: node tests/rfi_smoke.mjs   (needs the playwright package and Chromium; OUT=dir saves screenshots)
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
@@ -36,14 +37,19 @@ const FIX = { schema: "osap-rfi/1", rules: "rfi-v1", built: new Date(NOW - 40 * 
     { id: "rfi-1001-1300", la: 40.1, lo: -79.9, r: 44, cells: 30, area: [[-80.3, 39.7], [-79.5, 39.8], [-79.4, 40.4], [-80.2, 40.4]], st: "new", hits: 3, looks: 8, days: 3, geo: 1,
       recent: [3, 3], base: [0, 5], psd: 12, first: iso(NOW - 25 * DAY), last: iso(NOW - 2 * DAY), passes: [pass(2, "D", 33, "IW3"), pass(14, "D", 33, "IW3"), pass(25, "D", 33, "IW3")] }] };
 
+// rfi-new.json (tools/rfi_lib.mjs newSites): one new site at Phnom Penh, made a site 2 days ago
+const NEWFIX = { schema: "osap-rfi-new/1", rules: "rfi-v1", built: new Date(NOW - 40 * 60e3).toISOString(), credit: "Contains modified Copernicus Sentinel data",
+  sites: [{ id: "rfi-2806-1037", la: 11.56, lo: 104.92, r: 31, geo: 2, hits: 4, looks: 6, days: 4, first: iso(NOW - 20 * DAY), last: iso(NOW - DAY), since: { t: iso(NOW - 2 * DAY), id: "S1C_IW_GRDH_1SDV_NEW" } }] };
 async function open(opts, mode = {}) {
   const ctx = await browser.newContext({ serviceWorkers: "block", ...opts });
   const errors = [], got = [];
+  await ctx.route(/live-rfi\/rfi-new\.json/, (r) => { got.push("rfi-new.json"); return r.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify(NEWFIX) }); });
+  if (mode.init) await ctx.addInitScript(mode.init);
   await ctx.route(/live-rfi\/rfi\.json/, (r) => { got.push("rfi.json"); return mode.down ? r.fulfill({ status: 404, body: "" }) : r.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify(FIX) }); });
   await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)(?!raw\.githubusercontent\.com\/01shane89-jpg\/AXIOM-APSAP\/live-rfi\/)/, (r) => r.abort());
   await ctx.addInitScript(() => { try { localStorage.setItem("osap-home", "map"); } catch (e) {} });
   const p = await ctx.newPage(); p.on("pageerror", (e) => errors.push(e.message));
-  await p.goto(base, { waitUntil: "domcontentloaded" });
+  await p.goto(base + (mode.hash || ""), { waitUntil: "domcontentloaded" });
   await p.waitForFunction(() => window.TSAP && window.OSAP_ATAK && window.OSAP_RFI && document.getElementById("ml-rfi"), null, { timeout: 90000 });
   await p.waitForTimeout(1500);
   await p.evaluate(() => { if (window.OSAP_TODAY && window.OSAP_TODAY.isOpen()) document.querySelector(".tdmap").click(); }); await p.waitForTimeout(400);
@@ -118,6 +124,29 @@ const txt = (h) => h.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
   await p.evaluate(() => { const l = window.OSAP_RFI.layer().getLayers().find((x) => x.rfi === "site:recurring"); window.__asapMap.setView(l.getLatLng(), 9, { animate: false }); l.openPopup(); }); await p.waitForTimeout(800);
   if (OUT) await p.screenshot({ path: OUT + "/rfi-desktop.png" });
   await ctx.close();
+}
+{
+  // Watch alerts: no overlay and no watch, no request; with a watch on this area, the new site is an Infrastructure observation
+  // that an area watch round it matches and one elsewhere does not
+  const a = await open({ viewport: { width: 1360, height: 860 } }, { hash: "#kh/timeline" });
+  await a.p.waitForTimeout(3500);
+  const cc = await a.p.evaluate(() => window.OSAP_WATCH && window.OSAP_WATCH.country);
+  ok(!a.got.includes("rfi-new.json") && (await a.p.evaluate(() => window.TSAP.records.filter((r) => r.rfi).length)) === 0, "alerts: no overlay and no watch, rfi-new.json is not read");
+  await a.ctx.close();
+  const sq = (la, lo, d) => [[la - d, lo - d], [la - d, lo + d], [la + d, lo + d], [la + d, lo - d]];
+  const init = new Function("try { localStorage.setItem('asap-watches', JSON.stringify([{ id: 'w-rfi', cc: " + JSON.stringify(cc) + ", name: 'Phnom Penh', on: true, area: " + JSON.stringify(sq(11.56, 104.92, 0.3)) + " }])); } catch (e) {}");
+  const w = await open({ viewport: { width: 1360, height: 860 } }, { init, hash: "#kh/timeline" });
+  await w.p.waitForFunction(() => window.TSAP.records.some((r) => r.rfi), null, { timeout: 30000 }).catch(() => {});
+  const rec = await w.p.evaluate(() => { const r = window.TSAP.records.find((x) => x.rfi); return r && { layer: r.layer, type: r.type, title: r.title, detail: r.detail, ts: r.ts, url: r.url, src: r.src && r.src.name, lat: r.lat, sev: r.sev }; });
+  ok(w.got.includes("rfi-new.json") && rec && rec.layer === "infra" && rec.type === "observation" && rec.sev === 1, "alerts: with a watch here, the new site is an Infrastructure observation " + JSON.stringify(rec && { layer: rec.layer, type: rec.type, title: rec.title }));
+  ok(rec && /^New possible radar emitter near grid \S/.test(rec.title) && /not an identification/.test(rec.detail) && /5\.38 to 5\.43 GHz/.test(rec.detail) && /4 of 6 passes/.test(rec.detail), "alerts: hedged title and text, the band limit, passes flagged of passes that listened");
+  ok(rec && rec.ts === new Date(NOW - 2 * DAY).toISOString().slice(0, 16) && /sentinel-1-grd\/items\/S1C_IW_GRDH_1SDV_NEW$/.test(rec.url) && /Sentinel-1/.test(rec.src), "alerts: dated at since, linked to that pass's record, Sentinel-1 source");
+  const hit = await w.p.evaluate((a) => window.OSAP_WATCH.matches({ area: a }).filter((m) => m.layer === "infra" && /radar emitter/.test(m.t)).length, sq(11.56, 104.92, 0.3));
+  const miss = await w.p.evaluate((a) => window.OSAP_WATCH.matches({ area: a }).filter((m) => /radar emitter/.test(m.t)).length, sq(13.36, 103.86, 0.3));
+  const lay = await w.p.evaluate(() => window.OSAP_WATCH.matches({ layers: ["infra"] }).filter((m) => /radar emitter/.test(m.t)).length);
+  ok(hit === 1 && miss === 0 && lay === 1, "alerts: an area watch round it matches once, one elsewhere does not, an Infrastructure watch does " + JSON.stringify({ hit, miss, lay }));
+  ok(w.errors.length === 0, "alerts: no page errors " + w.errors.join(" | "));
+  await w.ctx.close();
 }
 await browser.close(); server.close();
 console.log(fails ? fails + " FAILED" : "all passed");

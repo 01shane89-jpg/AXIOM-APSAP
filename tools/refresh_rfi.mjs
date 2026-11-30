@@ -7,11 +7,12 @@
 // and rfi.json. OUT_DIR gets both:
 //   rfi.json { schema, rules, built, src, window, counts, sites: [{ id, la, lo, r (km), st (recurring|new|quiet), hits, looks, days,
 //              geo, recent [hits, looks], base [hits, looks], psd, first, last, passes: [{ t, id, sat, dir, rel, sw, psd }] (newest 4) }] }
+// rfi-new.json { schema, rules, built, credit, sites: [{ id, la, lo, r, geo, hits, looks, days, first, last, since: { t, id } }] }: new sites only.
 // Rebuildable: delete state.json.gz and the next runs list the window again (BF_DAYS a run). Logs carry counts only.
 import fs from "node:fs";
 import path from "node:path";
 import zlib from "node:zlib";
-import { RULES, SCHEMA, SOURCE, WINDOW_D, RECENT_D, parseRfi, sceneRecord, findSites, prune } from "./rfi_lib.mjs";
+import { RULES, SCHEMA, SOURCE, WINDOW_D, RECENT_D, parseRfi, sceneRecord, findSites, prune, newSites } from "./rfi_lib.mjs";
 
 const [OUT, PREV] = process.argv.slice(2);
 if (!OUT) { console.error("usage: node tools/refresh_rfi.mjs OUT_DIR [PREV_DIR]"); process.exit(2); }
@@ -126,6 +127,9 @@ const body = {
 };
 fs.mkdirSync(OUT, { recursive: true });
 fs.writeFileSync(path.join(OUT, "rfi.json"), JSON.stringify(body) + "\n");
+// rfi-new.json: only the sites that are new (flagged repeatedly in the last RECENT_D days, never in the earlier looks), a few KB.
+// The page reads it for Watch alerts (index.html addRfiRecords) without the full file
+fs.writeFileSync(path.join(OUT, "rfi-new.json"), JSON.stringify(newSites(body)) + "\n");
 const st = { ...state, scenes: state.scenes.map((s) => { const c = { ...s }; delete c._m; return c; }) };
 fs.writeFileSync(path.join(OUT, "state.json.gz"), zlib.gzipSync(JSON.stringify(st)));
 console.log(`rfi ${RULES}: listed ${listed.length}, read ${got} new scenes (${flagged} with a flagged listen-only packet), ${miss} without annotation, ${bad} failed; ` +
