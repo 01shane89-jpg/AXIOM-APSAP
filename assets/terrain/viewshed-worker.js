@@ -16,10 +16,10 @@ self.onmessage = function (e) {
     if (m.cmd === "run") {
       if (m.coarse > 1) {
         var c = self.OSAP_VS.coarsen(G, m.coarse), rc = self.OSAP_VS.viewshed(c, m.o);
-        self.postMessage({ rid: m.rid, pass: "coarse", f: m.coarse, n: c.n, res: pack(rc) }, [rc.cls.buffer, rc.blockD.buffer, rc.obsMax.buffer]);
+        self.postMessage({ rid: m.rid, pass: "coarse", f: m.coarse, n: c.n, res: pack(rc) }, [rc.cls.buffer, rc.blockD.buffer, rc.obsMax.buffer, rc.minH.buffer]);
       }
       var r = self.OSAP_VS.viewshed(G, m.o);
-      self.postMessage({ rid: m.rid, pass: "fine", f: 1, n: G.n, res: pack(r) }, [r.cls.buffer, r.blockD.buffer, r.obsMax.buffer]);
+      self.postMessage({ rid: m.rid, pass: "fine", f: 1, n: G.n, res: pack(r) }, [r.cls.buffer, r.blockD.buffer, r.obsMax.buffer, r.minH.buffer]);
     } else if (m.cmd === "los") {
       self.postMessage({ rid: m.rid, los: self.OSAP_VS.los(G, m.a, m.b, m.o) });
     } else if (m.cmd === "slope") {
@@ -28,4 +28,4 @@ self.onmessage = function (e) {
     }
   } catch (x) { self.postMessage({ rid: m.rid, error: String(x && x.message || x) }); }
 };
-function pack(r) { return { cls: r.cls, blockD: r.blockD, obsMax: r.obsMax, horizon: r.horizon, rays: r.rays, Z0: r.Z0, Zg: r.Zg, stats: r.stats }; }
+function pack(r) { return { cls: r.cls, blockD: r.blockD, obsMax: r.obsMax, minH: r.minH, horizon: r.horizon, rays: r.rays, Z0: r.Z0, Zg: r.Zg, stats: r.stats }; }

@@ -547,6 +547,7 @@ const PRECACHE = [
 "assets/osap-survey.js",
 "assets/osap-dive.js",
 "assets/osap-terrain.js",
+"assets/osap-radarcov.js",
 "assets/terrain/terrain-provider.js",
 "assets/terrain/providers/remote-dem.js",
 "assets/terrain/providers/packaged-dem.js",

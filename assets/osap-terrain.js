@@ -1241,11 +1241,13 @@
       vertices: x.vertices, res_m: r.res_m, coverage_pct: r.coverage_pct, sources: r.sources, version: VERSION };
   }
   /* a viewshed with no panel or marks (other modules): opts { lat, lon, observer_height_m, target_height_m, radius_m, res_m,
-     curvature, refraction, refraction_k, returnRays }. Resolves with { cls, n, bounds, stats, blockD, obsMax, horizon, rays,
-     coverage_pct, res_m, sources, version, assumptions } (cls: 0 outside, 1 visible, 2 masked, 3 unknown) */
+     curvature, refraction, refraction_k, returnRays, wide }. Resolves with { cls, n, bounds, stats, blockD, obsMax, minH, horizon,
+     rays, coverage_pct, res_m, sources, version, assumptions } (cls: 0 outside, 1 visible, 2 masked, 3 unknown; minH the lowest
+     height above the ground a target is seen at). Radius up to 100 km, or 400 km with wide (radar coverage: the grid then
+     coarsens to keep 1,601 cells across) */
   function viewshed(o) {
     o = o || {};
-    var R = Math.min(100000, Math.max(100, +o.radius_m || 5000)), res = effRes(R, Math.max(10, +o.res_m || 30)), q = opts(Object.assign({}, o, { radius_m: R }));
+    var R = Math.min(o.wide ? 400000 : 100000, Math.max(100, +o.radius_m || 5000)), res = effRes(R, Math.max(10, +o.res_m || 30)), q = opts(Object.assign({}, o, { radius_m: R }));
     return need().then(function (SRC) {
       var s = SRC.around(+o.lat, +o.lon, R, res);
       return SRC.grid(s, { signal: o.signal }).then(function (r) {

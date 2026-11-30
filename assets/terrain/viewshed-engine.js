@@ -20,7 +20,12 @@
    No data: once a ray has crossed ground with no elevation value, a point beyond is UNKNOWN unless the known ground already
    hides it (unknown ground can only hide more). A point with no value itself is UNKNOWN. Unknown is never "not visible".
 
-   Classes: 0 outside the range, 1 visible, 2 terrain-masked, 3 unknown (no elevation data). */
+   Classes: 0 outside the range, 1 visible, 2 terrain-masked, 3 unknown (no elevation data).
+
+   Lowest height seen (minH, radar coverage, 2026-11-30): for every cell inside the range, the lowest height above the ground
+   (or the sea) at which a target there is in line of sight, from the same rays: the steepest ground angle so far, a, gives
+   minH = max(0, a x d + observer altitude + drop(d) - ground). One sweep answers every target height at once. NaN outside the
+   range and where the answer is unknown (no elevation value at the cell or on the way). */
 (function (root) {
   "use strict";
   var R_EARTH = 6371008.8;
@@ -45,10 +50,10 @@
     var Zg = E[c * n + c];
     if (!(Zg === Zg)) throw new Error("No elevation at the observer point.");
     var Z0 = Zg + (+o.obsH || 0), tgtH = +o.tgtH || 0, R = +o.radius_m || Infinity;
-    var cls = new Uint8Array(N), blockD = new Float32Array(N), obsMax = new Float32Array(N), off = new Uint8Array(N);
-    blockD.fill(NaN); obsMax.fill(NaN); off.fill(255);
+    var cls = new Uint8Array(N), blockD = new Float32Array(N), obsMax = new Float32Array(N), minH = new Float32Array(N), off = new Uint8Array(N);
+    blockD.fill(NaN); obsMax.fill(NaN); minH.fill(NaN); off.fill(255);
     var rays = o.rays ? [] : null, horizon = [];
-    cls[c * n + c] = VIS; off[c * n + c] = 0;
+    cls[c * n + c] = VIS; off[c * n + c] = 0; minH[c * n + c] = 0;
     var mid = rowM[c];
     /* the edge cells, in azimuth order clockwise from north: top row left to right... */
     var edge = [];
@@ -70,10 +75,10 @@
         var ox = fx - rx, oy = fy - ry, q = Math.min(254, Math.round(Math.sqrt(ox * ox + oy * oy) * 300)), mine = q < off[k2];
         if (mine) off[k2] = q;
         if (ray) ray.push(d, z);
-        if (!(z === z)) { unk = true; if (mine) { cls[k2] = UNK; blockD[k2] = NaN; obsMax[k2] = zMax; } continue; }
+        if (!(z === z)) { unk = true; if (mine) { cls[k2] = UNK; blockD[k2] = NaN; obsMax[k2] = zMax; minH[k2] = NaN; } continue; }
         var dr = drop(d, o), st = (z + tgtH - dr - Z0) / d, cl;
         if (st >= maxS) cl = unk ? UNK : VIS; else cl = MASK;
-        if (mine) { cls[k2] = cl; blockD[k2] = cl === MASK ? dMax : NaN; obsMax[k2] = zMax; }
+        if (mine) { cls[k2] = cl; blockD[k2] = cl === MASK ? dMax : NaN; obsMax[k2] = zMax; minH[k2] = unk ? NaN : maxS === -Infinity ? 0 : Math.max(0, maxS * d + Z0 + dr - z); }
         if (cl === VIS) { lastVis = d; lastVisXY = [fx, fy]; }
         var sg = (z - dr - Z0) / d;
         if (sg > maxS) { maxS = sg; dMax = d; zMax = z; }
@@ -85,7 +90,7 @@
     for (var p = 0; p < N; p++) { var x = cls[p]; if (x === VIS) v++; else if (x === MASK) m++; else if (x === UNK) u++; }
     var inside = v + m + u;
     return {
-      cls: cls, blockD: blockD, obsMax: obsMax, horizon: horizon, rays: rays, Z0: Z0, Zg: Zg,
+      cls: cls, blockD: blockD, obsMax: obsMax, minH: minH, horizon: horizon, rays: rays, Z0: Z0, Zg: Zg,
       stats: { cells: inside, visible: v, masked: m, unknown: u, visible_pct: inside ? v / inside * 100 : 0, unknown_pct: inside ? u / inside * 100 : 0 }
     };
   }
