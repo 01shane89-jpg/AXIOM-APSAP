@@ -6,7 +6,7 @@
 // PREV_DIR holds the last published files: state.json.gz { rules, bf (oldest day listed so far), scenes: [record], skip: {id: n} }
 // and rfi.json. OUT_DIR gets both:
 //   rfi.json { schema, rules, built, src, window, counts, sites: [{ id, la, lo, r (km), st (recurring|new|quiet), hits, looks, days,
-//              geo, recent [hits, looks], base [hits, looks], psd, first, last, passes: [{ t, id, path, sat, dir, rel, sw, psd }] }] }
+//              geo, recent [hits, looks], base [hits, looks], psd, first, last, passes: [{ t, id, sat, dir, rel, sw, psd }] (newest 4) }] }
 // Rebuildable: delete state.json.gz and the next runs list the window again (BF_DAYS a run). Logs carry counts only.
 import fs from "node:fs";
 import path from "node:path";

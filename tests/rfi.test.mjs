@@ -57,7 +57,7 @@ let sites = findSites(scenes, NOW);
 const s = sites[0];
 ok(sites.length === 1 && s.hits === 11 && s.looks === 11 && s.days === 11 && s.geo === 2 && s.st === "recurring", "11 flagged passes from 2 orbits: one recurring site " + JSON.stringify({ ...s, passes: s && s.passes.length, area: s && s.area.length }));
 ok(s && km(s.la, s.lo, E[1], E[0]) < 20, "crossing strips put it " + (s && km(s.la, s.lo, E[1], E[0]).toFixed(1)) + " km from the emitter");
-ok(s && s.passes.length === 8 && s.passes[0].t > s.passes[1].t && s.passes[0].sw && s.passes[0].id, "newest 8 passes, newest first, with scene id and sub-swath");
+ok(s && s.passes.length === 4 && s.passes[0].t > s.passes[1].t && s.passes[0].sw && s.passes[0].id, "newest 4 passes, newest first, with scene id and sub-swath");
 ok(s && s.recent[0] + s.base[0] === 11 && s.first < s.last, "recent and baseline counts add up");
 const one = findSites(scenes.filter((x) => x.dir === "A"), NOW)[0];
 ok(one && one.geo === 1 && one.r > s.r && Math.abs(one.lo - E[0]) < 0.6 && Math.abs(one.la - E[1]) < 0.2 && one.area.length >= 4, "one orbit only: the site is the whole strip across IW2 (r " + (one && one.r) + " km vs " + (s && s.r) + " km)");

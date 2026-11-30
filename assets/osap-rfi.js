@@ -19,8 +19,8 @@
   var URL_ = "https://raw.githubusercontent.com/01shane89-jpg/AXIOM-APSAP/live-rfi/rfi.json", LSK = "osap-rfi", EVERY = 30 * 60e3, STALE = 8 * 36e5;
   var COL = { recurring: "#7b1fa2", new: "#d84315", quiet: "#546e7a" };
   var NAME = { recurring: "Flagged again and again", new: "New: flagged lately, never in earlier looks", quiet: "Quiet lately: flagged before, not in recent looks" };
-  var st = { on: false }, DATA = null, ERR = "", map = null, grp = null, timer = null, busy = false;
-  try { var v = JSON.parse(localStorage.getItem(LSK) || "null"); if (v) st.on = v.on === true; } catch (e) {}
+  var st = { on: false, show: "all" }, DATA = null, ERR = "", map = null, grp = null, rend = null, timer = null, busy = false, AREA_Z = 6;
+  try { var v = JSON.parse(localStorage.getItem(LSK) || "null"); if (v) { st.on = v.on === true; st.show = /^(all|half|change)$/.test(v.show || "") ? v.show : "all"; } } catch (e) {}
   function save() { try { localStorage.setItem(LSK, JSON.stringify(st)); } catch (e) {} }
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function zt(ms) { return W.OSAP_TIME && W.OSAP_TIME.dualT ? W.OSAP_TIME.dualT(ms, { date: true }) : new Date(ms).toISOString().slice(0, 16).replace("T", " ") + "Z"; }
@@ -57,20 +57,23 @@
       '<p class="obs" style="margin:4px 0;font-size:11px">' + esc(CAVEAT) + " " + esc(LIMIT) + "</p>" +
       '<p class="obs" style="margin:4px 0;font-size:11px">' + credit() + "</p></div>";
   }
+  /* the Show choice: all sites, those flagged on half the passes that listened or more, or only new and quiet-lately ones */
+  function shown(s) { return st.show === "half" ? s.looks > 0 && s.hits / s.looks >= 0.5 : st.show === "change" ? s.st !== "recurring" : true; }
   function draw() {
     if (!grp) return;
     grp.clearLayers();
     if (!st.on || !DATA) return;
     (DATA.sites || []).forEach(function (s) {
-      if (!isFinite(s.la) || !isFinite(s.lo) || !COL[s.st]) return;
-      var col = COL[s.st];
-      if (Array.isArray(s.area) && s.area.length >= 3) {
-        var a = L.polygon(s.area.map(function (q) { return [q[1], q[0]]; }), { pane: "rfipane", color: col, weight: 1.5, dashArray: "4 4", fillColor: col, fillOpacity: 0.06, interactive: false });
+      if (!isFinite(s.la) || !isFinite(s.lo) || !COL[s.st] || !shown(s)) return;
+      var col = COL[s.st], sm = map.getZoom() < 5 ? 0.6 : 1; /* smaller dots zoomed out, so dense areas stay readable */
+      /* outlines only from zoom 6: thousands of strips drawn worldwide hide the map */
+      if (Array.isArray(s.area) && s.area.length >= 3 && map.getZoom() >= AREA_Z) {
+        var a = L.polygon(s.area.map(function (q) { return [q[1], q[0]]; }), { pane: "rfipane", renderer: rend, color: col, weight: 1.5, dashArray: "4 4", fillColor: col, fillOpacity: 0.06, interactive: false });
         a.rfi = "area"; grp.addLayer(a);
       }
       /* status is told by shape as well as colour: new = larger with a dark ring, quiet = hollow ring, recurring = filled dot */
-      var m = L.circleMarker([s.la, s.lo], s.st === "quiet" ? { pane: "rfipane", radius: 7, color: col, weight: 3, fillColor: "#fff", fillOpacity: 0.7 } :
-        s.st === "new" ? { pane: "rfipane", radius: 9, color: "#263238", weight: 3, fillColor: col, fillOpacity: 0.95 } : { pane: "rfipane", radius: 7, color: "#fff", weight: 2, fillColor: col, fillOpacity: 0.95 });
+      var m = L.circleMarker([s.la, s.lo], s.st === "quiet" ? { pane: "rfipane", renderer: rend, radius: 7 * sm, color: col, weight: 3 * sm, fillColor: "#fff", fillOpacity: 0.7 } :
+        s.st === "new" ? { pane: "rfipane", renderer: rend, radius: 9 * sm, color: "#263238", weight: 3 * sm, fillColor: col, fillOpacity: 0.95 } : { pane: "rfipane", renderer: rend, radius: 7 * sm, color: "#fff", weight: 2 * sm, fillColor: col, fillOpacity: 0.95 });
       m.rfi = "site:" + s.st; m.site = s.id;
       m.bindPopup(function () { return pop(s); }, { maxWidth: 380 });
       m.bindTooltip((s.st === "new" ? "New · " : s.st === "quiet" ? "Quiet lately · " : "") + "Possible emitter · " + esc(s.hits) + " of " + esc(s.looks) + " passes · last " + esc(day(s.last)), { direction: "top" });
@@ -86,6 +89,7 @@
     return (old ? '<b style="color:#c62828">Stale: not rebuilt since.</b> ' : "") + "Rebuilt " + esc(zt(b)) + " (" + esc(ago(b)) + ") from " +
       esc((k.scenes || 0).toLocaleString("en-US")) + " passes, " + esc(day(w.oldest)) + " to " + esc(day(w.newest)) + ". " +
       "<b>" + esc(k.sites || 0) + "</b> possible emitters" + (k.new ? ", " + esc(k.new) + " new" : "") + (k.quiet ? ", " + esc(k.quiet) + " quiet lately" : "") + "." + fill +
+      (st.show !== "all" ? " Showing " + esc((DATA.sites || []).filter(shown).length) + " of them." : "") +
       (ERR ? " Last update failed (" + esc(ERR) + "); showing the previous one." : "");
   }
   function panel() {
@@ -96,7 +100,7 @@
         var sh = k === "quiet" ? "background:#fff;border:3px solid " + COL[k] + ";border-radius:50%;box-sizing:border-box" : k === "new" ? "background:" + COL[k] + ";border:3px solid #263238;border-radius:50%;box-sizing:border-box" : "background:" + COL[k] + ";border-radius:50%";
         return '<p class="mlkey" style="margin:2px 0"><span style="' + sh + '"></span>' + esc(NAME[k]) + "</p>";
       }).join("") +
-      '<p class="mlkey" style="margin:2px 0">Dashed outline: where it can be. C band (about 5.4 GHz) only.</p>' : "");
+      '<p class="mlkey" style="margin:2px 0">Dashed outline (zoom in): where it can be. C band (about 5.4 GHz) only.</p>' : "");
   }
   function load(force) {
     if (busy || !st.on) return; busy = true;
@@ -125,12 +129,18 @@
     var d = D.createElement("div"); d.id = "ml-rfi";
     d.style.cssText = "border-top:1px solid var(--line,#ddd);margin-top:6px;padding-top:4px";
     d.innerHTML = '<label class="mlrow"><input type="checkbox" data-rfi="on"' + (st.on ? " checked" : "") + '><span><b>Possible radar emitters (Sentinel-1)</b><i>Places where the Sentinel-1 radar satellites keep hearing a ground transmitter in their own band, pass after pass, over the last 90 days. Rebuilt every 3 hours from free Copernicus data</i></span></label>' +
+      '<div class="rfictl"><label>Show <select id="rfi-show" aria-label="Which possible emitters to show"><option value="all">All possible emitters</option><option value="half">Flagged on half the passes or more</option><option value="change">Only new and quiet lately</option></select></label></div>' +
       '<p class="mlkey" id="rfi-st"></p>' +
       '<p class="mlkey">A single flag is common and never shown: a marker needs flags on at least 3 passes on 3 days, and on at least a quarter of the passes that listened.</p>' +
       '<p class="mlkey">' + esc(LIMIT) + " A possible emitter, not an identification: weather radars and other civil systems share the band.</p>";
     home.hidden = false;
     home.appendChild(d);
-    d.addEventListener("change", function (e) { var t = e.target; if (t.dataset && t.dataset.rfi === "on") { st.on = t.checked; save(); run(); } });
+    d.querySelector("#rfi-show").value = st.show;
+    d.addEventListener("change", function (e) {
+      var t = e.target;
+      if (t.dataset && t.dataset.rfi === "on") { st.on = t.checked; save(); run(); }
+      else if (t.id === "rfi-show") { st.show = t.value; save(); draw(); panel(); }
+    });
     panel();
     return true;
   }
@@ -138,10 +148,16 @@
     map = W.__asapMap;
     if (!map || !W.L || !mount()) { if (n < 160) setTimeout(function () { start(n + 1); }, 250); return; }
     var css = D.createElement("style");
-    css.textContent = ".rfipop .rfitag{font-size:11px;opacity:.8;white-space:nowrap}.rfipop .rfil{margin:2px 0 6px;padding-left:18px;font-size:12px}.rfipop .rfil li{margin:2px 0;overflow-wrap:anywhere}";
+    css.textContent = "#ml-rfi .rfictl{margin:2px 0 4px 22px}#ml-rfi select{font:inherit;font-size:16px;min-height:40px;max-width:100%;padding:4px 6px;border:1px solid var(--line,#ccc);border-radius:6px;background:var(--bg,#fff);color:inherit;margin-left:6px}" +
+      "@media (min-width:700px) and (pointer:fine){#ml-rfi select{font-size:13px;min-height:30px}}.rfipop .rfitag{font-size:11px;opacity:.8;white-space:nowrap}.rfipop .rfil{margin:2px 0 6px;padding-left:18px;font-size:12px}.rfipop .rfil li{margin:2px 0;overflow-wrap:anywhere}";
     D.head.appendChild(css);
     if (!map.getPane("rfipane")) { map.createPane("rfipane"); map.getPane("rfipane").style.zIndex = 654; }
     grp = L.layerGroup();
+    /* one canvas for the few thousand markers worldwide (SVG nodes would slow the map) */
+    rend = L.canvas({ pane: "rfipane", padding: 0.3 });
+    function zb() { var z = map.getZoom(); return z < 5 ? 0 : z < AREA_Z ? 1 : 2; }
+    var wasZ = zb();
+    map.on("zoomend", function () { var z = zb(); if (z !== wasZ) { wasZ = z; if (st.on) draw(); } });
     D.addEventListener("visibilitychange", function () { if (!D.hidden && st.on) load(); });
     if (st.on) run(); else panel();
   }
