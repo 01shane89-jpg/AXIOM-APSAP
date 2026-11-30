@@ -31,6 +31,18 @@ await p.goto(base + "#timeline", { waitUntil: "domcontentloaded" });
 await p.waitForFunction(() => window.TSAP && window.OSAP_REPORTS && window.OSAP_INTELBRIEF && window.OSAP_OSIR && window.OSAP_TLREPORT && window.OSAP_BOOLQ, null, { timeout: 60000 });
 await p.waitForTimeout(9000);
 await p.evaluate(() => { if (window.OSAP_TODAY && window.OSAP_TODAY.isOpen()) document.querySelector(".tdmap").click(); });
+/* fixed records, so the words checks never depend on what the live feeds carry today (30 Nov 2026: no live record named
+   Pattani and main went red): three name Pattani (one also Yala, one a bomb), one names Yala only, one is a bomb in Narathiwat */
+await p.evaluate(() => {
+  const t = Date.now(), d = (n) => new Date(t - n * 864e5).toISOString(), src = { name: "Fixture Outlet" };
+  const F = [
+    { id: "fx-ct-1", title: "Fixture: rangers patrol Pattani market after night shooting", detail: "Fixture record", url: "https://fixture.example/ct1", layer: "security", ts: d(2), place: "Pattani", prov: "Pattani", lat: 6.87, lon: 101.25, src },
+    { id: "fx-ct-2", title: "Fixture: officials meet in Pattani and Yala on school safety", detail: "Fixture record", url: "https://fixture.example/ct2", layer: "security", ts: d(3), place: "Pattani", prov: "Pattani", lat: 6.86, lon: 101.24, src },
+    { id: "fx-ct-3", title: "Fixture: roadside bomb damages truck near Pattani town", detail: "Fixture record", url: "https://fixture.example/ct3", layer: "security", ts: d(4), place: "Pattani", prov: "Pattani", lat: 6.85, lon: 101.27, src },
+    { id: "fx-ct-4", title: "Fixture: Yala council opens new clinic", detail: "Fixture record", url: "https://fixture.example/ct4", layer: "security", ts: d(5), place: "Yala", prov: "Yala", lat: 6.54, lon: 101.28, src },
+    { id: "fx-ct-5", title: "Fixture: grenade found at Narathiwat checkpoint", detail: "Fixture record", url: "https://fixture.example/ct5", layer: "security", ts: d(6), place: "Narathiwat", prov: "Narathiwat", lat: 6.42, lon: 101.82, src }];
+  window.TSAP.records.push(...F);
+});
 const rec0 = await p.evaluate(() => JSON.stringify(window.TSAP.records.map((r) => [r.id, r.title, r.detail, r.lat, r.lon, r.ts, r.layer])));
 
 /* an independent count: the same parser over the same record text, this country's own dated sourced records, any date,
@@ -66,14 +78,16 @@ for (const W of [{ name: "Intelligence brief", api: "OSAP_INTELBRIEF", run: "int
   const t1 = await p.evaluate((w) => ({ n: window[w.api]._state().data.total, focus: document.activeElement && document.activeElement.id, caret: document.activeElement.selectionStart,
     note: document.getElementById(w.px + "-note").textContent, on: !document.querySelector(w.go[0]).disabled }), W);
   const e1 = await expect("Pattani");
-  ok(t1.n === e1 && t1.n > 0 && t1.on, W.name + ": \"Pattani\" matches " + t1.n + " records (independent count " + e1 + "), Make on: " + t1.note);
+  const fx1 = await p.evaluate((w) => window[w.api]._state().data.recs.filter((r) => /^fx-ct-/.test(r.id)).map((r) => r.id).sort().join(), W);
+  ok(fx1 === "fx-ct-1,fx-ct-2,fx-ct-3", W.name + ": \"Pattani\" holds exactly the three fixture records that name Pattani (" + fx1 + ")");
+  ok(t1.n === e1 && t1.n >= 3 && t1.on, W.name + ": \"Pattani\" matches " + t1.n + " records (independent count " + e1 + "), Make on: " + t1.note);
   ok(t1.focus === W.px + "-kw" && t1.caret === 7, W.name + ": caret stays in the words box after the count redraws");
 
   /* NOT narrows */
   await p.fill("#" + W.px + "-kw", "Pattani NOT Yala");
   await p.waitForFunction((w) => { const d = window[w.api]._state().data; return d && /NOT Yala/.test(d.scope.kw); }, W, { timeout: 20000 });
   const t2 = await p.evaluate((w) => { const d = window[w.api]._state().data; return { n: d.total, yala: d.recs.filter((r) => /\byala/i.test([r.cat, r.title, r.detail, r.orig, r.place, r.prov].join(" "))).length }; }, W);
-  ok(t2.n === await expect("Pattani NOT Yala") && t2.n <= t1.n && t2.yala === 0, W.name + ": NOT leaves records out (" + t2.n + " of " + t1.n + ", none naming Yala)");
+  ok(t2.n === await expect("Pattani NOT Yala") && t2.n < t1.n && t2.yala === 0, W.name + ": NOT leaves records out (" + t2.n + " of " + t1.n + ", none naming Yala)");
 
   /* unreadable words */
   await p.fill("#" + W.px + "-kw", "(bomb OR");
@@ -92,7 +106,7 @@ for (const W of [{ name: "Intelligence brief", api: "OSAP_INTELBRIEF", run: "int
   await p.selectOption("#" + W.px + "-kwp", "ied");
   await p.waitForFunction((a) => { const d = window[a.w.api]._state().data; return d && d.scope.label === a.name; }, { w: W, name: pre.name }, { timeout: 20000 });
   const t3 = await p.evaluate((w) => { const d = window[w.api]._state().data; return { n: d.total, kw: document.getElementById(w.px + "-kw").value, name: document.getElementById(w.px + "-kwn").value }; }, W);
-  ok(t3.name === pre.name && t3.kw === pre.q && t3.n === await expect(pre.q), W.name + ": ready-made \"" + pre.name + "\" fills words and name; " + t3.n + " records");
+  ok(t3.name === pre.name && t3.kw === pre.q && t3.n === await expect(pre.q) && t3.n >= 2, W.name + ": ready-made \"" + pre.name + "\" fills words and name; " + t3.n + " records");
 
   if (W.run === "intelbrief") {
     const fn = await p.evaluate(() => { const S = window.OSAP_INTELBRIEF._state(); return S.data.recs.length ? S.data.country + "|" + S.data.scope.label : ""; });
