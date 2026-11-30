@@ -1,0 +1,134 @@
+// Possible radar emitters from Sentinel-1 (rules in tools/rfi_lib.mjs, "rfi-v1"). One run lists new Sentinel-1 IW GRD scenes on
+// the Microsoft Planetary Computer, reads each scene's small RFI annotation file (about 40 KB; no image is downloaded), keeps a
+// compact record per scene for WINDOW_D days and writes the page's file.
+// Run by .github/workflows/refresh-rfi.yml, or by hand with Node 20+ from the repo root:
+//   node tools/refresh_rfi.mjs OUT_DIR [PREV_DIR]          (env BBOX="w,s,e,n" limits the run to one area, for tests)
+// PREV_DIR holds the last published files: state.json.gz { rules, bf (oldest day listed so far), scenes: [record], skip: {id: n} }
+// and rfi.json. OUT_DIR gets both:
+//   rfi.json { schema, rules, built, src, window, counts, sites: [{ id, la, lo, r (km), st (recurring|new|quiet), hits, looks, days,
+//              geo, recent [hits, looks], base [hits, looks], psd, first, last, passes: [{ t, id, path, sat, dir, rel, sw, psd }] }] }
+// Rebuildable: delete state.json.gz and the next runs list the window again (BF_DAYS a run). Logs carry counts only.
+import fs from "node:fs";
+import path from "node:path";
+import zlib from "node:zlib";
+import { RULES, SCHEMA, SOURCE, WINDOW_D, RECENT_D, parseRfi, sceneRecord, findSites, prune } from "./rfi_lib.mjs";
+
+const [OUT, PREV] = process.argv.slice(2);
+if (!OUT) { console.error("usage: node tools/refresh_rfi.mjs OUT_DIR [PREV_DIR]"); process.exit(2); }
+const num = (v, d) => (v != null && v !== "" && isFinite(+v) ? +v : d);
+const MAX_FETCH = num(process.env.MAX_FETCH, 8000), CONC = 24, BF_DAYS = num(process.env.BF_DAYS, 12), NEW_DAYS = 6, BUDGET_MS = num(process.env.BUDGET_MIN, 22) * 60e3;
+const BBOX = process.env.BBOX ? process.env.BBOX.split(",").map(Number) : null;
+const UA = { "user-agent": "AXIOM-OSAP/1.0 (situational awareness; Sentinel-1 RFI annotation)" };
+const t0 = Date.now(), now = t0, DAY = 864e5;
+
+function readState() {
+  try { const s = JSON.parse(zlib.gunzipSync(fs.readFileSync(path.join(PREV, "state.json.gz"))).toString("utf8")); if (s && s.rules === RULES && Array.isArray(s.scenes)) return s; } catch (e) {}
+  return { rules: RULES, bf: null, scenes: [], skip: {} };
+}
+const state = PREV ? readState() : { rules: RULES, bf: null, scenes: [], skip: {} };
+if (BBOX && state.bbox !== String(BBOX)) Object.assign(state, { bf: null, scenes: [], skip: {}, bbox: String(BBOX) });
+
+async function getJson(url, opt = {}, tries = 6) {
+  for (let i = 1; ; i++) {
+    let wait = 3000 * i;
+    try {
+      const r = await fetch(url, { ...opt, headers: { ...UA, ...(opt.headers || {}) }, signal: AbortSignal.timeout(60000) });
+      if (r.ok) return await r.json();
+      if (i >= tries || (r.status < 500 && r.status !== 429)) throw new Error("HTTP " + r.status);
+      if (r.status === 429) wait = Math.min(60, +r.headers.get("retry-after") || 10 * i) * 1000;
+    } catch (e) { if (i >= tries || /^HTTP 4/.test(e.message)) throw e; }
+    await new Promise((res) => setTimeout(res, wait));
+  }
+}
+let token = "", tokenAt = 0;
+async function sas() {
+  if (token && Date.now() - tokenAt < 30 * 60e3) return token;
+  const j = await getJson(SOURCE.token);
+  if (!j || typeof j.token !== "string") throw new Error("no access token");
+  token = j.token; tokenAt = Date.now();
+  return token;
+}
+const FIELDS = { include: ["id", "geometry", "properties.start_datetime", "properties.sat:relative_orbit", "properties.sat:orbit_state", "properties.platform", "assets.schema-product-vv.href", "assets.schema-product-hh.href"], exclude: ["links"] };
+async function list(a, b, depth = 0) {
+  const body = { collections: ["sentinel-1-grd"], datetime: new Date(a).toISOString() + "/" + new Date(b).toISOString(), limit: 1000, query: { "sar:instrument_mode": { eq: "IW" } }, fields: FIELDS };
+  if (BBOX) body.bbox = BBOX;
+  const j = await getJson(SOURCE.stac + "/search", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+  const f = Array.isArray(j && j.features) ? j.features : [];
+  if (f.length >= 1000 && depth < 6) { const m = Math.round((a + b) / 2); return (await list(a, m, depth + 1)).concat(await list(m, b, depth + 1)); }
+  return f;
+}
+// six-hour windows (about 250 scenes each), three at a time; a window that fails is counted, the others are kept
+let listFails = 0;
+async function listDays(fromMs, toMs) {
+  const wins = [], out = [];
+  for (let a = fromMs; a < toMs; a += 6 * 36e5) wins.push([a, Math.min(toMs, a + 6 * 36e5)]);
+  let k = 0, failed = 0;
+  await Promise.all(Array.from({ length: 3 }, async () => {
+    while (k < wins.length) { const w = wins[k++]; try { out.push(...(await list(w[0], w[1]))); } catch (e) { failed++; listErr = String(e.message || e).slice(0, 120); } }
+  }));
+  listFails += failed;
+  return { out, failed };
+}
+
+const known = new Set(state.scenes.map((s) => s.id));
+const winFrom = now - WINDOW_D * DAY;
+let listed = [], listErr = "";
+listed = (await listDays(now - NEW_DAYS * DAY, now)).out;
+// backfill: the next BF_DAYS older days each run until the window is covered (not advanced past a window that failed)
+const bfTo = Math.min(state.bf ? Date.parse(state.bf) : now - NEW_DAYS * DAY, now - NEW_DAYS * DAY);
+if (bfTo > winFrom && BF_DAYS > 0) {
+  const bfFrom = Math.max(winFrom, bfTo - BF_DAYS * DAY), r = await listDays(bfFrom, bfTo);
+  listed.push(...r.out);
+  if (!r.failed) state.bf = new Date(bfFrom).toISOString();
+}
+if (listFails) console.error(`listing: ${listFails} six-hour windows failed (${listErr})`);
+const seenIds = new Set();
+const queue = listed.filter((f) => f && f.id && !known.has(f.id) && (state.skip[f.id] || 0) < 3 && !seenIds.has(f.id) && seenIds.add(f.id))
+  .sort((x, y) => (String(x.properties && x.properties.start_datetime) < String(y.properties && y.properties.start_datetime) ? 1 : -1)).slice(0, MAX_FETCH);
+
+let got = 0, bad = 0, miss = 0, flagged = 0, i = 0;
+async function worker() {
+  while (i < queue.length && Date.now() - t0 < BUDGET_MS) {
+    const f = queue[i++], a = f.assets || {}, href = (a["schema-product-vv"] || a["schema-product-hh"] || {}).href;
+    if (!href || !/^https:\/\/sentinel1euwest\.blob\.core\.windows\.net\/s1-grd\//.test(href)) { state.skip[f.id] = 9; bad++; continue; }
+    try {
+      const r = await fetch(href + "?" + (await sas()), { headers: UA, signal: AbortSignal.timeout(45000) });
+      if (r.status === 404) { state.skip[f.id] = 9; miss++; continue; } // older products have no RFI annotation
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      const len = +r.headers.get("content-length");
+      if (len > 2e6) { state.skip[f.id] = 9; bad++; continue; }
+      const rec = sceneRecord(f, parseRfi(await r.text()));
+      if (!rec) { state.skip[f.id] = 9; bad++; continue; }
+      state.scenes.push(rec); got++;
+      if (rec.n.some((x) => x[2])) flagged++;
+    } catch (e) { state.skip[f.id] = (state.skip[f.id] || 0) + 1; bad++; }
+  }
+}
+try { await sas(); await Promise.all(Array.from({ length: CONC }, worker)); } catch (e) { listErr = listErr || "access token: " + String(e.message || e).slice(0, 80); }
+
+state.scenes = prune(state.scenes, now);
+const keep = new Set(listed.map((f) => f.id));
+for (const k of Object.keys(state.skip)) if (!keep.has(k) && state.skip[k] < 9) delete state.skip[k];
+if (Object.keys(state.skip).length > 200000) state.skip = {};
+const sites = findSites(state.scenes, now);
+const oldest = state.scenes.length ? state.scenes[state.scenes.length - 1].t : null, newest = state.scenes.length ? state.scenes[0].t : null;
+const counts = {
+  scenes: state.scenes.length, flagged: state.scenes.filter((s) => s.n.some((x) => x[2])).length,
+  packets: state.scenes.reduce((a, s) => a + s.n.length, 0), hits: state.scenes.reduce((a, s) => a + s.n.filter((x) => x[2]).length, 0),
+  sites: sites.length, new: sites.filter((s) => s.st === "new").length, quiet: sites.filter((s) => s.st === "quiet").length,
+  run: { listed: listed.length, listFails, queued: queue.length, read: got, flagged, failed: bad, noAnnotation: miss, err: listErr || undefined },
+};
+const body = {
+  schema: SCHEMA, rules: RULES, built: new Date(now).toISOString(),
+  src: { name: SOURCE.name, host: SOURCE.host, lic: SOURCE.lic, credit: SOURCE.credit, nc: SOURCE.nc },
+  window: { days: WINDOW_D, recent: RECENT_D, oldest, newest, complete: !!(state.bf && Date.parse(state.bf) <= winFrom + DAY) },
+  bbox: BBOX || undefined, counts, sites,
+};
+fs.mkdirSync(OUT, { recursive: true });
+fs.writeFileSync(path.join(OUT, "rfi.json"), JSON.stringify(body) + "\n");
+const st = { ...state, scenes: state.scenes.map((s) => { const c = { ...s }; delete c._m; return c; }) };
+fs.writeFileSync(path.join(OUT, "state.json.gz"), zlib.gzipSync(JSON.stringify(st)));
+console.log(`rfi ${RULES}: listed ${listed.length}, read ${got} new scenes (${flagged} with a flagged listen-only packet), ${miss} without annotation, ${bad} failed; ` +
+  `${counts.scenes} scenes ${oldest || "-"}..${newest || "-"} in the window (${counts.hits}/${counts.packets} packets flagged); ${sites.length} possible emitters ` +
+  `(${counts.new} new, ${counts.quiet} quiet); ${Math.round((Date.now() - t0) / 1000)} s` + (listErr ? "; ERROR " + listErr : ""));
+if (listFails && !listed.length && !got) process.exit(1);

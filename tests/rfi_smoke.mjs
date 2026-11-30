@@ -1,0 +1,113 @@
+// Headless check of possible radar emitters (assets/osap-rfi.js, rules rfi-v1 in tools/rfi_lib.mjs): the switch sits in Map
+// overlays > Infrastructure with the 5.4 GHz limit and the not-an-identification caveat; nothing is fetched while off; rfi.json
+// (fixture, as on the live-rfi branch) draws a marker per site by status and a dashed outline for where it can be; the pop-up
+// gives passes flagged of passes that listened, the grid, each pass with links to its scene and record, and the credit; a
+// missing file is reported; works on a phone.
+// Run from the repo root: node tests/rfi_smoke.mjs   (needs the playwright package and Chromium; OUT=dir saves screenshots)
+import { createServer } from "node:http";
+import { readFile } from "node:fs/promises";
+import { extname, join, normalize } from "node:path";
+import { chromium } from "playwright";
+const OUT = process.env.OUT || "";
+const TYPES = { ".html": "text/html", ".js": "text/javascript", ".json": "application/json", ".png": "image/png", ".svg": "image/svg+xml" };
+const root = process.cwd();
+const server = createServer(async (req, res) => {
+  const path = normalize(decodeURIComponent(new URL(req.url, "http://x").pathname)).replace(/^([/\\])+/, "") || "index.html";
+  try { const body = await readFile(join(root, path)); res.writeHead(200, { "Content-Type": TYPES[extname(path)] || "application/octet-stream" }); res.end(body); }
+  catch { res.writeHead(404); res.end(); }
+}).listen(0, "127.0.0.1");
+await new Promise((r) => server.once("listening", r));
+const base = `http://127.0.0.1:${server.address().port}/`;
+const browser = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {});
+let fails = 0;
+function ok(c, m) { console.log((c ? "PASS " : "FAIL ") + m); if (!c) fails++; }
+const shown = (p, s) => p.evaluate((s) => { const e = document.querySelector(s); return !!e && !e.hidden && getComputedStyle(e).display !== "none" && e.getClientRects().length > 0; }, s);
+
+
+const NOW = Date.now(), iso = (t) => new Date(t).toISOString().slice(0, 19) + "Z", DAY = 864e5;
+const pass = (d, dir, rel, sw) => ({ t: iso(NOW - d * DAY), id: "S1C_IW_GRDH_1SDV_X" + d, path: "", sat: "S1C", dir, rel, sw, psd: 40 });
+const FIX = { schema: "osap-rfi/1", rules: "rfi-v1", built: new Date(NOW - 40 * 60e3).toISOString(),
+  src: { name: "Copernicus Sentinel-1 RFI annotation (ESA)", host: "Microsoft Planetary Computer", lic: "Copernicus Sentinel data, free and open (credit required)", credit: "Contains modified Copernicus Sentinel data", nc: false },
+  window: { days: 90, recent: 30, oldest: iso(NOW - 89 * DAY), newest: iso(NOW - DAY), complete: true },
+  counts: { scenes: 84211, flagged: 20000, packets: 1500000, hits: 40000, sites: 2, new: 1, quiet: 0 },
+  sites: [
+    { id: "rfi-2836-1005", la: 10.52, lo: 103.62, r: 9, cells: 3, area: [[103.55, 10.45], [103.7, 10.45], [103.7, 10.6], [103.55, 10.6]], st: "recurring", hits: 6, looks: 9, days: 6, geo: 2,
+      recent: [2, 3], base: [4, 6], psd: 104.4, first: iso(NOW - 80 * DAY), last: iso(NOW - 3 * DAY), passes: [pass(3, "A", 99, "IW1"), pass(8, "D", 91, "IW2"), pass(15, "A", 99, "IW1")] },
+    { id: "rfi-1001-1300", la: 40.1, lo: -79.9, r: 44, cells: 30, area: [[-80.3, 39.7], [-79.5, 39.8], [-79.4, 40.4], [-80.2, 40.4]], st: "new", hits: 3, looks: 8, days: 3, geo: 1,
+      recent: [3, 3], base: [0, 5], psd: 12, first: iso(NOW - 25 * DAY), last: iso(NOW - 2 * DAY), passes: [pass(2, "D", 33, "IW3"), pass(14, "D", 33, "IW3"), pass(25, "D", 33, "IW3")] }] };
+
+async function open(opts, mode = {}) {
+  const ctx = await browser.newContext({ serviceWorkers: "block", ...opts });
+  const errors = [], got = [];
+  await ctx.route(/live-rfi\/rfi\.json/, (r) => { got.push("rfi.json"); return mode.down ? r.fulfill({ status: 404, body: "" }) : r.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify(FIX) }); });
+  await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)(?!raw\.githubusercontent\.com\/01shane89-jpg\/AXIOM-APSAP\/live-rfi\/)/, (r) => r.abort());
+  await ctx.addInitScript(() => { try { localStorage.setItem("osap-home", "map"); } catch (e) {} });
+  const p = await ctx.newPage(); p.on("pageerror", (e) => errors.push(e.message));
+  await p.goto(base, { waitUntil: "domcontentloaded" });
+  await p.waitForFunction(() => window.TSAP && window.OSAP_ATAK && window.OSAP_RFI && document.getElementById("ml-rfi"), null, { timeout: 90000 });
+  await p.waitForTimeout(1500);
+  await p.evaluate(() => { if (window.OSAP_TODAY && window.OSAP_TODAY.isOpen()) document.querySelector(".tdmap").click(); }); await p.waitForTimeout(400);
+  return { ctx, p, errors, got };
+}
+const om = (p) => p.evaluate(() => window.OSAP_ATAK.overlays("overlays"));
+const kinds = (p) => p.evaluate(() => window.OSAP_RFI.layer().getLayers().map((l) => l.rfi));
+const popOf = (p, k) => p.evaluate((k) => { const l = window.OSAP_RFI.layer().getLayers().find((x) => x.rfi === k); if (!l) return ""; const c = l.getPopup().getContent(); return typeof c === "function" ? c(l) : c; }, k);
+const txt = (h) => h.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
+{
+  const { ctx, p, errors, got } = await open({ viewport: { width: 1360, height: 860 } });
+  await om(p); await p.waitForTimeout(400);
+  await p.evaluate(() => document.getElementById("ml-rfi").scrollIntoView());
+  ok(await shown(p, '#ml-rfi input[data-rfi="on"]'), "desktop: switch in Overlays > Infrastructure");
+  const intro = await p.evaluate(() => document.getElementById("ml-rfi").textContent);
+  ok(/Possible radar emitters \(Sentinel-1\)/.test(intro) && /near 5\.4 GHz/.test(intro) && /not an identification/.test(intro) && /single flag is common and never shown/.test(intro), "desktop: row, 5.4 GHz limit, caveat, single-flag rule");
+  ok(got.length === 0, "desktop: nothing fetched while off");
+  await p.check('#ml-rfi input[data-rfi="on"]'); await p.waitForTimeout(1500);
+  const k = await kinds(p);
+  ok(got.includes("rfi.json") && k.filter((x) => x === "area").length === 2 && k.includes("site:recurring") && k.includes("site:new"), "desktop: two markers by status and two outlines: " + k.join(","));
+  const st = await p.evaluate(() => document.getElementById("rfi-st").textContent);
+  ok(/from 84,211 passes/.test(st) && /2 possible emitters, 1 new/.test(st) && !/Still filling/.test(st), "desktop: status: " + st);
+  let pop = await popOf(p, "site:recurring"), t = txt(pop);
+  ok(/Possible emitter/.test(t) && /C band, about 5\.4 GHz/.test(t) && /Flagged again and again/.test(t) && /Flagged on 6 of 9 Sentinel-1 passes that listened here, on 6 days/.test(t), "desktop: pop-up counts (" + t.slice(0, 220) + ")");
+  ok(/Last 30 days: 2 of 3 passes\. Before that: 4 of 6/.test(t) && /Grid 48P US \d\d \d\d ?\./.test(t) && /strips from 2 different orbits cross: within about 9 km/.test(t), "desktop: recent vs before, grid, position from crossing orbits");
+  ok((pop.match(/browser\.dataspace\.copernicus\.eu\/\?zoom=9&amp;lat=10\.52&amp;lng=103\.62&amp;datasetId=S1_CDAS_IW_VVVH/g) || []).length === 3 && (pop.match(/sentinel-1-grd\/items\/S1C_IW_GRDH_1SDV_X/g) || []).length === 3 && /descending, orbit 91, IW2/.test(t), "desktop: each pass links its scene and record");
+  ok(/not an identification/.test(t) && /near 5\.4 GHz/.test(t) && /Contains modified Copernicus Sentinel data \d{4}/.test(t) && /rfi-v1/.test(t), "desktop: caveat, limit, Copernicus credit, rules");
+  t = txt(await popOf(p, "site:new"));
+  ok(/New: flagged lately, never in earlier looks/.test(t) && /one orbit only/.test(t) && /up to about 44 km/.test(t), "desktop: a one-orbit site says it lies along the strip");
+  await p.uncheck('#ml-rfi input[data-rfi="on"]'); await p.waitForTimeout(300);
+  ok(!(await p.evaluate(() => window.__asapMap.hasLayer(window.OSAP_RFI.layer()))), "desktop: switching off removes the layer");
+  ok(errors.length === 0, "desktop: no page errors " + errors.join(" | "));
+  await ctx.close();
+}
+{
+  const { ctx, p, errors } = await open({ viewport: { width: 1360, height: 860 } }, { down: true });
+  await om(p); await p.check('#ml-rfi input[data-rfi="on"]'); await p.waitForTimeout(1200);
+  const st = await p.evaluate(() => document.getElementById("rfi-st").textContent);
+  ok(/Could not load the file \(not published yet\)/.test(st), "down: says it could not load: " + st);
+  ok(errors.length === 0, "down: no page errors " + errors.join(" | "));
+  await ctx.close();
+}
+{
+  const { ctx, p, errors } = await open({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
+  await om(p); await p.waitForTimeout(400);
+  await p.evaluate(() => document.getElementById("ml-rfi").scrollIntoView());
+  ok(await shown(p, '#ml-rfi input[data-rfi="on"]'), "phone: switch reachable in Overlays");
+  if (OUT) await p.screenshot({ path: OUT + "/rfi-phone-panel.png" });
+  await p.check('#ml-rfi input[data-rfi="on"]'); await p.waitForTimeout(1500);
+  ok((await kinds(p)).length === 4, "phone: drawn");
+  await p.evaluate(() => { const ov = document.querySelector(".atk-sheet .atk-x, [data-atk-close]"); if (ov) ov.click(); });
+  await p.evaluate(() => { const l = window.OSAP_RFI.layer().getLayers().find((x) => x.rfi === "site:recurring"); window.__asapMap.setView(l.getLatLng(), 9, { animate: false }); l.openPopup(); }); await p.waitForTimeout(800);
+  if (OUT) await p.screenshot({ path: OUT + "/rfi-phone.png" });
+  ok(await p.evaluate(() => { const tb = document.querySelector(".rfipop .rfil"); if (!tb) return false; const r = tb.getBoundingClientRect(); return r.right <= innerWidth + 1 && r.width > 200; }), "phone: the passes list fits the screen");
+  ok(errors.length === 0, "phone: no page errors " + errors.join(" | "));
+  await ctx.close();
+}
+{
+  const { ctx, p } = await open({ viewport: { width: 1360, height: 860 } });
+  await p.evaluate(() => window.OSAP_RFI.set(true)); await p.waitForTimeout(1500);
+  await p.evaluate(() => { const l = window.OSAP_RFI.layer().getLayers().find((x) => x.rfi === "site:recurring"); window.__asapMap.setView(l.getLatLng(), 9, { animate: false }); l.openPopup(); }); await p.waitForTimeout(800);
+  if (OUT) await p.screenshot({ path: OUT + "/rfi-desktop.png" });
+  await ctx.close();
+}
+await browser.close(); server.close();
+console.log(fails ? fails + " FAILED" : "all passed");
+process.exit(fails ? 1 : 0);
