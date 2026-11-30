@@ -66,7 +66,7 @@ ok(findSites([scene(NOW - DAY, "A", 99, 102.5, true)], NOW).length === 0, "a sin
 const rare = [];
 for (let i = 0; i < 3; i++) rare.push(scene(NOW - (2 + i * 12) * DAY, "A", 99, 102.5, true));
 for (let i = 0; i < 12; i++) rare.push(scene(NOW - (3 + i * 6) * DAY, "D", 91, 104.4, false));
-ok(findSites(rare, NOW).length === 0, "3 flags among 15 looks (under a quarter): not a site");
+ok(findSites(rare, NOW).length === 0, "3 flags among 15 looks (under 35%): not a site");
 const sameDay = [0, 1, 2].map((h) => ({ ...scene(NOW - DAY, "A", 99, 102.5, true), id: "x" + h, sat: ["S1A", "S1C", "S1D"][h] }));
 ok(findSites(sameDay, NOW).length === 0, "3 flags on one day: not a site (needs 3 days)");
 const slices = [0, 1, 2, 3].map((i) => ({ ...scene(NOW - (3 + i * 12) * DAY, "A", 99, 102.5, true) }));

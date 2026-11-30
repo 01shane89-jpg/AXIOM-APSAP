@@ -5,7 +5,7 @@
      flags each listen-only packet that holds radio-frequency interference (the RFI annotation in every Level-1 product).
      OSAP places each packet on the ground (along track from its time, across track as the sub-swath the beam pointed at) and
      counts, per 0.1° cell over 90 days, how many passes looked and how many were flagged. A possible emitter needs flags from
-     at least 3 passes on 3 different days and at least a quarter of the passes that looked. A single flag is never shown.
+     at least 3 passes on 3 different days and at least 35% of the passes that looked. A single flag is never shown.
    - Position: where strips from several orbits cross, a few cells; from one look direction only, the whole strip across the
      sub-swath (up to about 90 km), drawn as the dashed outline. The streak's place in the image does not give the distance.
    - What it is not: an identification or a military radar. Only transmitters near 5.4 GHz (C band) are heard at all; many
@@ -131,7 +131,7 @@
     d.innerHTML = '<label class="mlrow"><input type="checkbox" data-rfi="on"' + (st.on ? " checked" : "") + '><span><b>Possible radar emitters (Sentinel-1)</b><i>Places where the Sentinel-1 radar satellites keep hearing a ground transmitter in their own band, pass after pass, over the last 90 days. Rebuilt every 3 hours from free Copernicus data</i></span></label>' +
       '<div class="rfictl"><label>Show <select id="rfi-show" aria-label="Which possible emitters to show"><option value="all">All possible emitters</option><option value="half">Flagged on half the passes or more</option><option value="change">Only new and quiet lately</option></select></label></div>' +
       '<p class="mlkey" id="rfi-st"></p>' +
-      '<p class="mlkey">A single flag is common and never shown: a marker needs flags on at least 3 passes on 3 days, and on at least a quarter of the passes that listened.</p>' +
+      '<p class="mlkey">A single flag is common and never shown: a marker needs flags on at least 3 passes on 3 days, and on at least 35% of the passes that listened.</p>' +
       '<p class="mlkey">' + esc(LIMIT) + " A possible emitter, not an identification: weather radars and other civil systems share the band.</p>";
     home.hidden = false;
     home.appendChild(d);
@@ -148,7 +148,7 @@
     map = W.__asapMap;
     if (!map || !W.L || !mount()) { if (n < 160) setTimeout(function () { start(n + 1); }, 250); return; }
     var css = D.createElement("style");
-    css.textContent = "#ml-rfi .rfictl{margin:2px 0 4px 22px}#ml-rfi select{font:inherit;font-size:16px;min-height:40px;max-width:100%;padding:4px 6px;border:1px solid var(--line,#ccc);border-radius:6px;background:var(--bg,#fff);color:inherit;margin-left:6px}" +
+    css.textContent = "#ml-rfi .rfictl{margin:2px 0 4px 22px}#ml-rfi select{font:inherit;font-size:16px;min-height:40px;max-width:100%;padding:4px 6px;border:1px solid var(--line,#ccc);border-radius:6px;background:var(--surface,#fff);color:var(--ink,inherit);margin-left:6px}" +
       "@media (min-width:700px) and (pointer:fine){#ml-rfi select{font-size:13px;min-height:30px}}.rfipop .rfitag{font-size:11px;opacity:.8;white-space:nowrap}.rfipop .rfil{margin:2px 0 6px;padding-left:18px;font-size:12px}.rfipop .rfil li{margin:2px 0;overflow-wrap:anywhere}";
     D.head.appendChild(css);
     if (!map.getPane("rfipane")) { map.createPane("rfipane"); map.getPane("rfipane").style.zIndex = 654; }
