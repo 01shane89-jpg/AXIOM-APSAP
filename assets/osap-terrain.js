@@ -1004,6 +1004,8 @@
       var out = box.querySelector(".el"); out.textContent = "Looking up…";
       elevationAt(P[0], P[1]).then(function (r) {
         out.innerHTML = r.nodata ? (r.failed ? "The elevation did not load. Check the connection." : "No elevation data here.") : "<b>" + Math.round(r.elev_m) + " m MSL</b> ground elevation<br><span style=\"font-size:11.5px\">" + esc(r.sources.map(function (s) { return s.label; }).join("; ")) + ", about " + Math.round(r.res_m) + " m pixels. " + (r.lidar && r.lidar.centre ? esc(W.OSAP_LIDAR.classOf(r.lidar.centre.res) ? W.OSAP_LIDAR.classOf(r.lidar.centre.res).name : "") + " here (" + esc(r.lidar.centre.name) + ")" : r.lidar ? "No LiDAR here: satellite elevation" : "") + ". Terrain model, not a survey.</span>";
+        /* the list grew: pan it back into view (it can now run under the page header) */
+        if (MENU && MENU.pop && MENU.pop.isOpen && MENU.pop.isOpen() && MENU.pop._adjustPan) MENU.pop._adjustPan();
       }, function (e2) { out.textContent = (e2 && e2.message) || "The elevation did not load."; });
     } else if (k.charAt(0) === "x") { map.closePopup(MENU.pop); var t = MENU.extra[+k.slice(1)]; try { t.run(L.latLng(P[0], P[1])); } catch (x) {} }
   });
