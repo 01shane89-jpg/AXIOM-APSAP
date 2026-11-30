@@ -60,7 +60,7 @@
 ["w1253641437",54.16876,28.24589,"by",{"name":"Расошнае","aeroway":"helipad"}],
 ["w1253641628",54.19397,28.35257,"by",{"name":"Бліндажная-2","aeroway":"helipad"}],
 ["w126781815",54.22785,28.49264,"by",{"name":"Станцыя хуткай дапамогі","emergency":"ambulance_station","addr:housenumber":"70","addr:street":"вуліца Розы Люксембург"}],
-["w128716915",55.54178,28.62031,"by",{"name":"Цэнтральная гарадская бальніца","official_name":"УЗ «Новополоцкая центральная городская больница»","amenity":"hospital","emergency":"yes","phone":"+375214536270","website":"http://www.ncgb.by/"}],
+["w128716915",55.54178,28.62031,"by",{"name":"Цэнтральная гарадская бальніца","official_name":"УЗ «Новополоцкая центральная городская больница»","amenity":"hospital","emergency":"yes","phone":"+375214536270","website":"https://ncgb.by/"}],
 ["w1289093137",55.61258,28.67999,"by",{"name":"Бараўцы","name:en":"Borovtsy Air Base","operator":"unknown","aeroway":"aerodrome","icao":"UMWB","military":"airfield","wikidata":"Q3813746"}],
 ["w1328561986",54.09687,28.35989,"by",{"name":"Морг","amenity":"hospital","healthcare":"hospital"}],
 ["w1418778784",55.6726,28.83759,"by",{"name":"Сястронкаўская бальніца","amenity":"hospital","healthcare":"hospital","operator":"Полацкая ЦГБ","phone":"+375 214 469736","website":"https://polmed.by","opening_hours":"closed"}],

@@ -691,7 +691,7 @@
 ["w955779591",44.45564,26.09663,"ro",{"name":"Clinica Vascularte","amenity":"clinic","healthcare":"clinic","addr:housenumber":"48A","addr:street":"Strada Washington","addr:city":"București"}],
 ["w955815237",44.51895,26.0753,"ro",{"aeroway":"helipad"}],
 ["w95809371",44.94135,26.01939,"ro",{"name":"Gral Medical","amenity":"clinic","healthcare":"clinic","contact:phone":"+40 21 323 0000","contact:website":"https://www.gralmedical.ro","addr:housenumber":"6","addr:street":"Strada Cuza Vodă","addr:city":"Ploiești","addr:postcode":"100010","opening_hours":"Mo-Fr 07:00-19:00; Sa 09:00-14:00"}],
-["w962797645",44.11051,27.26361,"bg",{"name":"МБАЛ Силистра","name:en":"Silistra Hospital","amenity":"hospital","healthcare":"hospital","website":"https://new.mbal-silistra.bg"}],
+["w962797645",44.11051,27.26361,"bg",{"name":"МБАЛ Силистра","name:en":"Silistra Hospital","amenity":"hospital","healthcare":"hospital","phone":"+359 86818451","website":"https://new.mbal-silistra.bg"}],
 ["w982279608",44.44125,26.17296,"ro",{"name":"Spitalul Clinic de Urgență Sfântul Pantelimon","name:en":"Clinical Emergency Hospital Saint Pantelimon","amenity":"hospital","healthcare":"hospital","emergency":"yes","website":"https://urgentapantelimon.ro/","addr:housenumber":"340-342","addr:street":"Șoseaua Pantelimon","addr:city":"București","opening_hours":"24/7"}],
 ["w99157852",44.94555,26.01829,"ro",{"name":"Centru de recoltare Synevo","amenity":"clinic","healthcare":"clinic","contact:phone":"0244 545 384","contact:website":"http://www.synevo.ro/","opening_hours":"Mo-Fr 07:00 - 18:00"}],
 ["w996909636",44.43738,26.09537,"ro",{"name":"Clinica Sala Palatului","amenity":"clinic","healthcare":"clinic"}]]

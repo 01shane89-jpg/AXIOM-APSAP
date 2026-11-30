@@ -78,7 +78,6 @@
 ["w1159710304",39.39696,44.39743,"ir",{"aeroway":"helipad"}],
 ["w1159710362",39.4234,44.40551,"tr",{"name":"Sarıçavuş Hudut Karakolu Helipad","aeroway":"helipad","surface":"concrete","military":"yes"}],
 ["w1161614195",39.8648,44.51019,"tr",{"aeroway":"helipad","military":"yes"}],
-["w1217858797",39.53828,45.78983,"az",{"aeroway":"helipad"}],
 ["w1222960017",38.17046,45.76099,"ir",{"aeroway":"helipad"}],
 ["w1222960018",38.17016,45.76136,"ir",{"aeroway":"helipad"}],
 ["w1222960019",38.16975,45.76125,"ir",{"aeroway":"helipad"}],
@@ -135,8 +134,6 @@
 ["w300146291",38.8329,45.68924,"ir",{"name":"بیمارستان دکتر ساجدی","amenity":"hospital","healthcare":"hospital","emergency":"yes","addr:city":"هادیشهر"}],
 ["w308875613",39.64144,44.83104,"az",{"aeroway":"helipad"}],
 ["w308885559",39.65301,44.79457,"tr",{"name":"Aras Köprüsü Hudut Karakolu Helipad","aeroway":"helipad","surface":"concrete","military":"yes"}],
-["w309384938",38.8972,45.94819,"az",{"aeroway":"helipad"}],
-["w309384939",38.8811,45.89864,"az",{"aeroway":"helipad"}],
 ["w328877312",38.4271,44.97314,"ir",{"name":"فرودگاه خوی","name:en":"Khoy Airport","aeroway":"aerodrome","icao":"OITK","iata":"KHY","aerodrome:type":"regional","wikidata":"Q3435375"}],
 ["w361191355",39.35427,44.0264,"tr",{"name":"Soğuksu Kuzey Hudut Karakolu Helipad","aeroway":"helipad","surface":"concrete"}],
 ["w361256304",39.53973,44.01929,"tr",{"name":"Devlet Hastanesi","amenity":"hospital","emergency":"yes"}],
@@ -202,4 +199,4 @@
 ["w95910575",39.93928,44.05482,"tr",{"aeroway":"helipad","military":"yes"}],
 ["w95910582",39.93878,44.05418,"tr",{"aeroway":"helipad","military":"yes"}],
 ["w95910657",39.93831,44.05369,"tr",{"aeroway":"helipad","military":"yes"}],
-["w991833488",39.18673,45.46048,"az",{"name":"Naxçıvan Hava Limanı","name:en":"Nakhichevan Airport","aeroway":"aerodrome","icao":"UBBN","iata":"NAJ","wikidata":"Q619376"}]]
+["w991833488",39.18684,45.4569,"az",{"name":"Naxçıvan Hava Limanı","name:en":"Nakhichevan Airport","aeroway":"aerodrome","icao":"UBBN","iata":"NAJ","wikidata":"Q619376"}]]

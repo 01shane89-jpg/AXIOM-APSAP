@@ -121,6 +121,7 @@
 ["w1560595733",40.49438,22.5367,"gr",{"name":"Κέντρο Υγείας Αιγινίου","name:en":"Eginio Health Centre","amenity":"clinic","healthcare":"clinic","healthcare:speciality":"general;psychiatry;microbiology;gynaecology","emergency":"yes","operator":"3η Υγειονομική Περιφέρεια (Μακεδονίας)","operator:type":"government","phone":"+30 2353 350000","addr:city":"Αιγίνιο","addr:postcode":"603 00"}],
 ["w1560595735",40.13341,22.54345,"gr",{"name":"Κέντρο Υγείας Λιτοχώρου","name:en":"Litochoro Health Centre","amenity":"clinic","healthcare":"clinic","emergency":"yes","operator":"3η Υγειονομική Περιφέρεια (Μακεδονίας)","operator:type":"government","phone":"+30 2352 350000","addr:street":"Παράπλευρη Οδός","addr:city":"Λιτόχωρο","addr:postcode":"600 63"}],
 ["w1570136008",40.21955,22.45941,"gr",{"name":"Αεραθλητικό Κέντρο Κονταριώτισσας","operator":"Αερολέσχη Πιερίας","operator:type":"private","aeroway":"aerodrome","aerodrome:type":"airfield"}],
+["w1578211041",41.89092,23.46984,"bg",{"aeroway":"helipad"}],
 ["w158803866",40.99205,22.86651,"gr",{"name":"Πολυϊατρείο ΙΚΑ-ΕΤΑΜ Κιλκίς","amenity":"hospital","healthcare":"hospital"}],
 ["w160843871",40.99016,22.8662,"gr",{"name":"Γενικό Νοσοκομείο Κιλκίς","name:en":"General Hospital of Kilkis","amenity":"hospital","healthcare":"hospital","emergency":"yes","phone":"+3023413 51400","website":"https://ghkilkis.gr/","addr:housenumber":"1","addr:street":"Νοσοκομείου","addr:city":"Κιλκίς","addr:postcode":"611 00","wikidata":"Q21626630"}],
 ["w161573108",40.67392,22.9666,"gr",{"aeroway":"helipad","surface":"concrete"}],

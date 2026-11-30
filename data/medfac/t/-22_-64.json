@@ -35,6 +35,7 @@
 ["w1271438344",-21.2491,-63.77096,"bo",{"name":"Helipuerto Campo Margarita","aeroway":"helipad","surface":"concrete"}],
 ["w1271438409",-21.2895,-63.63459,"bo",{"aeroway":"helipad"}],
 ["w1465225782",-21.28151,-63.47365,"bo",{"name":"Centro de Salud San Antonio","amenity":"clinic","healthcare":"clinic","addr:city":"Villa Montes"}],
+["w1572014122",-20.04049,-63.52301,"bo",{"name":"Caja Nacional de Salud Regional Camiri","amenity":"hospital","healthcare":"hospital","addr:street":"Calle Santa Cruz","addr:city":"Camiri"}],
 ["w273094681",-21.96111,-63.65181,"bo",{"name":"Aeropuerto de Yacuiba","aeroway":"aerodrome","icao":"SLYA","iata":"BYC","aerodrome:type":"public","wikidata":"Q1936943"}],
 ["w285775912",-21.06782,-63.10929,"bo",{"name":"Sipuati Airport","aeroway":"aerodrome"}],
 ["w285775915",-20.90044,-63.19333,"bo",{"name":"Vuelta Grande Airport","aeroway":"aerodrome"}],

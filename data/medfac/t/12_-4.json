@@ -128,7 +128,7 @@
 ["n7932759797",12.52244,-2.86834,"bf",{"name":"CSPS de Gossina","amenity":"hospital"}],
 ["n8142791954",12.00527,-2.04428,"bf",{"name":"CSPS de Tim-Tim","amenity":"hospital","operator":"Public"}],
 ["n8146833954",12.00647,-2.02078,"bf",{"name":"CSPS de Yil-Yaala (Roundé)","amenity":"hospital","operator":"Public"}],
-["n8196671720",12.36517,-3.30404,"bf",{"name:en":"KARO","amenity":"clinic"}],
+["n8196671720",12.36517,-3.30404,"bf",{"name:en":"KARO","amenity":"clinic","healthcare":"clinic"}],
 ["n8196677517",12.29943,-3.55156,"bf",{"name":"CSPS de KARI","name:en":"KARI","amenity":"clinic"}],
 ["n8337652886",12.05724,-2.01144,"bf",{"name":"CSPS de Bourou","amenity":"hospital","operator":"Public"}],
 ["n8340224323",12.07742,-2.00084,"bf",{"name":"CSPS de Sam","amenity":"hospital","operator":"Public"}],

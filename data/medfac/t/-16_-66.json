@@ -1,5 +1,5 @@
 [["n10118541317",-14.84529,-64.90134,"bo",{"name":"Centro de Salud CARITAS","amenity":"hospital","healthcare":"hospital","healthcare:speciality":"general","emergency":"yes","operator":"Caritas de Bolivia","operator:type":"private","addr:street":"Avenida Rogaguado","addr:city":"Trinidad"}],
-["n1042076114",-14.08214,-65.65597,"bo",{"name":"Camiare Airport","aeroway":"aerodrome","icao":"SLCM"}],
+["n1042076114",-14.08214,-65.65597,"bo",{"name":"Camiare Airport","aeroway":"aerodrome","icao":"SLCM","wikidata":"Q16851083"}],
 ["n1042076161",-14.2736,-65.44,"bo",{"name":"El Desengaño Airstrip","aeroway":"aerodrome"}],
 ["n1042076182",-14.40584,-65.88051,"bo",{"name":"El Paraiso Airport","aeroway":"aerodrome","icao":"SLEO"}],
 ["n1042076190",-14.60512,-65.63401,"bo",{"name":"Rosario del Apere Airstrip","aeroway":"aerodrome"}],
@@ -33,7 +33,8 @@
 ["r3505939",-14.83211,-64.89913,"bo",{"name":"Hospital Trinidad","amenity":"hospital","healthcare":"hospital","emergency":"yes","addr:street":"Avenida Libertador Simón Bolívar"}],
 ["w1067217064",-14.82156,-64.89611,"bo",{"name":"Hospital Materno Infantil Boliviano-Japones","amenity":"hospital","healthcare":"hospital","healthcare:speciality":"paediatrics;general;ophthalmology;dentistry;vaccination;gynaecology;emergency;maternity","emergency":"yes","addr:street":"Avenida Japón"}],
 ["w1067342752",-14.82523,-64.90744,"bo",{"name":"Clinica Velasco","amenity":"clinic","healthcare":"clinic"}],
+["w1575886789",-14.82624,-64.89586,"bo",{"name":"COSSMIL Trinidad","amenity":"hospital","healthcare":"hospital","addr:street":"Calle Serafín Rivero C.","addr:city":"Trinidad"}],
 ["w272138566",-14.52181,-65.55535,"bo",{"name":"San Carlos Gutierrez Airport","aeroway":"aerodrome"}],
-["w273104555",-14.81893,-64.9189,"bo",{"name":"Aeropuerto Teniente Jorge Henrich Arauz","name:en":"Teniente Jorge Henrich Arauz Airport","addr:city":"Trinidad","aeroway":"aerodrome","icao":"SLTR","iata":"TDD","aerodrome:type":"airfield","wikidata":"Q2875743"}],
+["w273104555",-14.81893,-64.91901,"bo",{"name":"Aeropuerto Teniente Jorge Henrich Araúz","name:en":"Teniente Jorge Henrich Araúz Airport","operator":"Navegación Aérea y Aeropuertos Bolivianos","operator:type":"public","website":"https://naabol.gob.bo/aeropuerto-arauz","addr:street":"Camino Trinidad-Loma Suárez","addr:city":"Trinidad","aeroway":"aerodrome","icao":"SLTR","iata":"TDD","aerodrome:type":"military/public","wikidata":"Q2875743"}],
 ["w812402378",-14.99688,-65.64753,"bo",{"name":"Aeropuerto de San Ignacio de Moxos","operator":"Navegación Aérea y Aeropuertos Bolivianos","operator:type":"public","website":"https://naabol.gob.bo/aeropuerto-de-san-ignacio-de-moxos-2/","addr:street":"Calle Mercado","addr:city":"San Ignacio de Moxos","aeroway":"aerodrome","icao":"SLSM","iata":"SNM","aerodrome:type":"public","wikidata":"Q16899663"}],
 ["w960407157",-14.80697,-64.90786,"bo",{"name":"Centro de Salud 30 de Julio","amenity":"clinic","healthcare":"clinic","healthcare:speciality":"general","operator":"Gobierno Autónomo Municipal de Trinidad","operator:type":"government","addr:city":"Trinidad"}]]

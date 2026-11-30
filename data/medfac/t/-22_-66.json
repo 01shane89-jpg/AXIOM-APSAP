@@ -64,7 +64,7 @@
 ["w1384925583",-20.82703,-64.94297,"bo",{"name":"Hospital San Jose - 2do Nivel","amenity":"hospital","healthcare":"hospital","healthcare:speciality":"general","emergency":"yes","operator":"MinSalud","operator:type":"public","addr:city":"Culpina"}],
 ["w1466794784",-21.51706,-64.73143,"bo",{"name":"Centro de Salud Barrio Avaroa","amenity":"clinic","healthcare":"clinic","healthcare:speciality":"general","addr:street":"Calle Calama","addr:city":"Tarija"}],
 ["w203166558",-21.52957,-64.72609,"bo",{"name":"Hospital Regional San Juan de Dios","amenity":"hospital","healthcare":"hospital","emergency":"yes","addr:street":"Calle Santa Cruz"}],
-["w273081670",-21.55634,-64.6998,"bo",{"name":"Aeropuerto Capitán Oriel Lea Plaza","name:en":"Capitan Oriel Lea Plaza Airport","operator":"Navegación Aérea y Aeropuertos Bolivianos","operator:type":"public","addr:city":"Tarija","aeroway":"aerodrome","icao":"SLTJ","iata":"TJA","aerodrome:type":"military/public","wikidata":"Q176576"}],
+["w273081670",-21.55634,-64.6998,"bo",{"name":"Aeropuerto Capitán Oriel Lea Plaza","name:en":"Capitan Oriel Lea Plaza Airport","operator":"Navegación Aérea y Aeropuertos Bolivianos","operator:type":"public","addr:city":"Tarija","aeroway":"aerodrome","icao":"SLTJ","iata":"TJA","aerodrome:type":"regional","wikidata":"Q176576"}],
 ["w286296606",-20.86641,-64.95795,"bo",{"name":"Aeropuerto de Culpina","name:en":"Culpina Airport","aeroway":"aerodrome"}],
 ["w291518231",-21.33873,-65.61288,"bo",{"name":"Aeropuerto de Tupiza","aeroway":"aerodrome","wikidata":"Q16902064"}],
 ["w398259954",-21.52108,-64.7605,"bo",{"aeroway":"helipad"}],

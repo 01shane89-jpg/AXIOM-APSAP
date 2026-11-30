@@ -72,7 +72,7 @@
 ["w251818958",16.53499,-88.44138,"bz",{"name":"Independence Airport","addr:street":"Savannah Road","addr:city":"Independence","aeroway":"aerodrome","icao":"MZSV","iata":"INB","wikidata":"Q16892637"}],
 ["w293941427",17.25453,-88.77504,"bz",{"name":"Western Regional Hospital","amenity":"hospital","healthcare":"hospital","emergency":"yes","addr:street":"Constitution Drive","addr:city":"Belmopan","opening_hours":"Mo-Su 10:30-13:00, 16:00-19:00"}],
 ["w295699807",17.5072,-88.19568,"bz",{"name":"Karl Heusner Memorial Hospital","amenity":"hospital","healthcare":"hospital","emergency":"yes","operator":"Government of Belize","wikidata":"Q6371904"}],
-["w297503102",17.73513,-88.0321,"bz",{"name":"Caye Caulker Airport","aeroway":"aerodrome","icao":"MZCK","iata":"CUK","wikidata":"Q1962796"}],
+["w297503102",17.73513,-88.03211,"bz",{"name":"Caye Caulker Airport","aeroway":"aerodrome","icao":"MZCK","iata":"CUK","wikidata":"Q1962796"}],
 ["w298684382",16.86347,-88.2839,"bz",{"name":"Hopkins Health Center","amenity":"clinic","addr:street":"Hopkins Road","addr:city":"Hopkins"}],
 ["w360436655",17.19401,-88.97867,"bz",{"name":"Georgeville Health Center","amenity":"clinic","healthcare":"clinic"}],
 ["w372365997",16.53242,-88.41484,"bz",{"name":"Independence Polyclinic","amenity":"clinic","healthcare":"clinic","addr:street":"Pine Avenue","addr:city":"Independence"}],

@@ -44,6 +44,7 @@
 ["r6517878",9.31457,2.60236,"bj",{"name":"Hopital du Militaire","amenity":"hospital","healthcare":"hospital"}],
 ["w1365547059",8.05862,2.51427,"bj",{"name":"l’Hôpital de zone de Savè-Ouèssè","amenity":"hospital","healthcare":"hospital"}],
 ["w1365548400",8.48868,2.43483,"bj",{"name":"Centre de Sante d'Ouèssè","healthcare":"hospital"}],
+["w1577489451",9.33904,2.6454,"bj",{"name":"Infirmerie","amenity":"clinic","healthcare":"clinic"}],
 ["w204041924",9.39132,2.50768,"bj",{"name":"Aéroport de Tourou","aeroway":"aerodrome"}],
 ["w416498938",9.89447,2.47,"bj",{"amenity":"clinic"}],
 ["w461343469",9.92428,3.20978,"bj",{"name":"Centre Santé","amenity":"hospital","healthcare":"hospital","operator":"ACNUR"}],

@@ -14,6 +14,7 @@
 ["n14201644159",50.27936,28.61836,"ua",{"name":"Амбулаторія сімейної медицини №8","amenity":"clinic","healthcare":"clinic"}],
 ["n14208350101",51.33296,28.80621,"ua",{"amenity":"hospital"}],
 ["n14319801686",50.24608,28.68302,"ua",{"name":"Медичний центр \"ХІЛІНГ\"","amenity":"clinic","healthcare":"clinic","addr:housenumber":"77","addr:street":"Велика Бердичівська вулиця"}],
+["n14359038294",51.7207,29.33961,"by",{"amenity":"clinic","healthcare":"clinic"}],
 ["n14391026565",50.2679,28.69648,"ua",{"name":"Медичний центр лікаря Замятіна","amenity":"clinic","healthcare":"clinic"}],
 ["n2446899669",50.59375,28.44106,"ua",{"name":"Хорошівський Центр первинної медико-санітарної допомоги","amenity":"clinic","healthcare":"hospital","operator":"Хорошівська селищна рада","addr:housenumber":"42","addr:street":"вулиця Шевченка","opening_hours":"Mo-Fr 08:00-18:00; Sa 08:00-13:00"}],
 ["n2658264194",50.22944,28.64627,"ua",{"amenity":"clinic"}],

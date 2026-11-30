@@ -25,7 +25,7 @@
 ["n9105289517",-19.59362,-63.76292,"bo",{"name":"Centro de Salud Ity","amenity":"hospital"}],
 ["w1331961693",-18.17676,-63.8704,"bo",{"amenity":"hospital","healthcare":"hospital"}],
 ["w1332669781",-19.78666,-63.20028,"bo",{"name":"Hospital Municipal Mamerto Egüez Soruco","amenity":"hospital","healthcare":"hospital","operator":"Ministerio de Salud y Deportes","operator:type":"government"}],
-["w1418724659",-18.12382,-63.95968,"bo",{"name":"Hospital De Mairana","healthcare":"hospital","phone":"+59139482113"}],
+["w1418724659",-18.12382,-63.95968,"bo",{"name":"Hospital De Mairana","amenity":"hospital","healthcare":"hospital","phone":"+59139482113","addr:city":"Mairana"}],
 ["w286252485",-19.82436,-63.96237,"bo",{"name":"Monteagudo Aerodromo - El Bañado","name:en":"Monteagudo Airport","aeroway":"aerodrome","icao":"SLAG","iata":"MHW","wikidata":"Q16895315"}],
 ["w320710568",-19.78529,-63.18906,"bo",{"name":"Aeropuerto de Charagua","addr:city":"Charagua","aeroway":"aerodrome","icao":"SLCG"}],
 ["w320710571",-19.78476,-63.08603,"bo",{"name":"Itaguazurenda Airport","aeroway":"aerodrome"}],

@@ -175,7 +175,7 @@
 ["w546659455",53.19668,24.0188,"by",{"name":"Бераставіцкая цэнтральная раённая бальніца","amenity":"hospital","healthcare":"hospital","healthcare:speciality":"general","emergency":"yes","contact:phone":"+375(15) 112-14-37","contact:website":"http://bercrb.by/","addr:housenumber":"10","addr:street":"вуліца Леніна","addr:postcode":"231778"}],
 ["w546701077",53.0591,25.42373,"by",{"name":"Чапялева","aeroway":"helipad"}],
 ["w549618163",52.48107,24.51603,"by",{"name":"Ліноўская ўрачэбная амбулаторыя","emergency":"ambulance_station","phone":"+375163251137","addr:housenumber":"7","addr:street":"вуліца Якуба Коласа","addr:city":"Лінава"}],
-["w551709547",52.59322,24.48131,"by",{"name":"Белоусовщинский ФАП","amenity":"clinic","healthcare":"clinic","addr:housenumber":"14","addr:street":"Камсамольская вуліца"}],
+["w551709547",52.59319,24.4813,"by",{"name":"Белоусовщинский ФАП","amenity":"clinic","healthcare":"clinic","addr:housenumber":"14","addr:street":"Камсамольская вуліца"}],
 ["w569360794",53.24911,24.17808,"by",{"name":"Верайкоўская ўчастковая бальніца","amenity":"hospital","operator":"Волковысская ЦРБ"}],
 ["w570647319",53.313,25.68889,"by",{"name":"Малчадская бальніца","amenity":"hospital"}],
 ["w575993229",52.85932,24.89312,"by",{"name":"Ружанская гарадская бальніца","amenity":"hospital"}],

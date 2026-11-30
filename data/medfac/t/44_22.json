@@ -147,6 +147,7 @@
 ["w1344534678",44.72161,22.39581,"ro",{"name":"Spitalul Municipal Orșova","amenity":"hospital"}],
 ["w1454125528",45.84212,23.18706,"ro",{"name":"Spitalul Orășenesc Orăștie","amenity":"hospital","healthcare":"hospital"}],
 ["w1567929401",44.22809,23.2676,"ro",{"name":"Aerodromul Cornu","addr:city":"Cornu","aeroway":"aerodrome"}],
+["w1586214266",44.04605,23.01401,"bg",{"name":"Здравна служба","amenity":"clinic","healthcare":"clinic","addr:housenumber":"59","addr:street":"2-ра","addr:city":"Сланотрън"}],
 ["w212487148",45.40763,23.3762,"ro",{"name":"Spitalul de Urgență","amenity":"hospital","healthcare":"hospital","healthcare:speciality":"psychiatry;paediatrics;gynaecology;cardiology;oncology;emergency;surgery;internal;maternity;radiology;orthopaedics;dialysis","operator":"Ministerul Sanatatii","operator:type":"public","addr:housenumber":"137A","addr:street":"Strada 1 Decembrie 1918","addr:city":"Petroșani","addr:postcode":"332058"}],
 ["w213923760",45.40717,23.3782,"ro",{"aeroway":"helipad","surface":"asphalt"}],
 ["w220385532",45.44329,23.37859,"ro",{"name":"Fostă Policlinică Petrila","amenity":"hospital"}],
