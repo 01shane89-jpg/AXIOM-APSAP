@@ -126,6 +126,13 @@ const text = (p) => p.evaluate(() => document.getElementById("radarcov").textCon
   await p.selectOption("#rc-pre", "ks1c"); await p.waitForTimeout(200);
   t = await text(p);
   ok((await state(p)).settings.km === 70 && /5 to 70 km range, 300 m to 27 km altitude/.test(t) && /Antenna height is not published/.test(t) && await p.evaluate(() => /armyrecognition\.com/.test(document.querySelector("#radarcov .g a").href)), "desktop: KS-1C preset: 70 km, published envelope, source link");
+  await p.selectOption("#rc-pre", "giraffeambd"); await p.waitForTimeout(200);
+  let sg = (await state(p)).settings;
+  ok(sg.km === 250 && sg.ant === 16 && /16 m above the ground/.test(await text(p)) && await p.evaluate(() => /saab\.com/.test(document.querySelector("#radarcov .g a").href)), "desktop: Giraffe AMB D preset: 250 km, 16 m mast, Saab source");
+  await p.selectOption("#rc-pre", "giraffe4a"); await p.waitForTimeout(200);
+  ok((await state(p)).settings.km === 400 && (await state(p)).settings.ant === 16, "desktop: Giraffe 4A: 400 km, keeps the antenna height (not published)");
+  ok(await p.evaluate(() => [...document.querySelectorAll("#rc-pre optgroup")].map((g) => g.label).join("|") === "Air defense|Air surveillance"), "desktop: presets grouped by role");
+  ok(await p.evaluate(() => [...document.querySelectorAll("#rc-pre option")].length >= 6), "desktop: at least five published presets");
   if (OUT) await p.screenshot({ path: OUT + "/radarcov-desktop.png" });
   await p.click('#radarcov [data-rc="close"]'); await p.waitForTimeout(200);
   ok((await state(p)).layers.length === 0 && await p.evaluate(() => document.getElementById("radarcov").hidden), "desktop: Close clears the map");

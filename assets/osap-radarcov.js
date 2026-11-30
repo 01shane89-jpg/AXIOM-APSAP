@@ -55,7 +55,19 @@
     { id: "own", label: "Your own figures" },
     { id: "ks1c", label: "KS-1C air defense battery (HQ-12 export)", rangeKm: 70, minKm: 5, altMin: 300, altMax: 27000,
       src: "Army Recognition, 19 Sep 2023", url: "https://armyrecognition.com/archives/archives-land-defense/land-defense-2023/cambodian-army-now-equipped-with-chinese-made-ks-1c-kaishan-1c-air-defense-system",
-      note: "Published engagement envelope: 5 to 70 km range, 300 m to 27 km altitude. Antenna height is not published: set your own." }
+      note: "Published engagement envelope: 5 to 70 km range, 300 m to 27 km altitude. Antenna height is not published: set your own.", group: "Air defense" },
+    { id: "96l6e", label: "96L6E all-altitude detector (S-300PMU2 / S-400)", rangeKm: 300, minKm: 5, band: "C", group: "Air defense",
+      src: "Missilery.info reference, 96L6E table", url: "https://en.missilery.info/missile/c300pmu2/96l6e",
+      note: "Published: targets detected 5 to 300 km, C band. Often raised on a 40V6M tower whose height is not given: set your own antenna height." },
+    { id: "trml4d", label: "TRML-4D air surveillance radar (Hensoldt)", rangeKm: 250, minKm: 0.2, altMax: 30000, group: "Air surveillance",
+      src: "Hensoldt product page", url: "https://www.hensoldt.net/products/trml-4d-air-surveillance-and-target-acquisition-radar",
+      note: "Published: instrumented range 250 km, instrumented altitude 30 km, fighters tracked beyond 120 km. Antenna height is not published: set your own." },
+    { id: "giraffeambd", label: "Giraffe AMB D (Saab)", rangeKm: 250, ant: 16, band: "C", group: "Air surveillance",
+      src: "Saab product page and sheet, June 2026", url: "https://www.saab.com/products/giraffe-amb-d",
+      note: "Published: instrumented range 250 km, C band, mast lifts the antenna to 16 m above the ground." },
+    { id: "giraffe4a", label: "Giraffe 4A (Saab)", rangeKm: 400, group: "Air surveillance",
+      src: "Saab product page", url: "https://www.saab.com/products/giraffe-4a",
+      note: "Published: instrumented range up to 400 km for air surveillance. Mast height is not published: set your own." }
   ];
   var HEIGHTS = [30, 100, 300, 1000, 3000, 10000];
   var KS = { "0.25": "Standard radar (4/3 Earth)", "0": "None (Earth's curve only)" };
@@ -69,6 +81,15 @@
   var S = { ant: Math.min(500, Math.max(0, num(S0.ant, 10))), km: Math.min(400, Math.max(5, num(S0.km, 100))), k: KS[String(S0.k)] ? String(S0.k) : "0.25",
     h: HEIGHTS.indexOf(S0.h) >= 0 ? S0.h : 100, view: S0.view === "low" ? "low" : "one", pre: "own" };
   function keep() { try { localStorage.setItem(KEY, JSON.stringify({ ant: S.ant, km: S.km, k: S.k, h: S.h, view: S.view })); } catch (e) {} }
+  /* options grouped by role; every preset but "Your own figures" carries its published source */
+  function presetOpts() {
+    var out = "", grp = null;
+    PRESETS.forEach(function (q) {
+      if ((q.group || null) !== grp) { if (grp) out += "</optgroup>"; grp = q.group || null; if (grp) out += '<optgroup label="' + esc(grp) + '">'; }
+      out += '<option value="' + q.id + '"' + (q.id === S.pre ? " selected" : "") + ">" + esc(q.label) + "</option>";
+    });
+    return out + (grp ? "</optgroup>" : "");
+  }
   function preset() { for (var i = 0; i < PRESETS.length; i++) if (PRESETS[i].id === S.pre) return PRESETS[i]; return PRESETS[0]; }
 
   var ST = { site: null, res: null, busy: false, err: "", at: 0, tap: null, arm: false, run: 0 };
@@ -119,7 +140,7 @@
       '<button type="button" data-rc="pick" aria-pressed="' + ST.arm + '">Pick on map</button></div>' +
       (s && s.zg != null ? '<div class="note">Ground there: ' + (s.zg === s.zg ? esc(Math.round(s.zg)) + " m above sea level" : "no elevation data") + "</div>" : "") +
       (s && s.emitter ? '<div class="note">From a possible radar emitter (Sentinel-1 interference flags, C band). Its position is only good to about ' + esc(s.emitter.r) + " km, so the transmitter may not be at the marker: the coverage is drawn from the marker.</div>" : "") + "</div>";
-    h += '<span>Preset</span><div><select id="rc-pre" aria-label="Radar preset">' + PRESETS.map(function (q) { return '<option value="' + q.id + '"' + (q.id === S.pre ? " selected" : "") + ">" + esc(q.label) + "</option>"; }).join("") + "</select>" +
+    h += '<span>Preset</span><div><select id="rc-pre" aria-label="Radar preset">' + presetOpts() + "</select>" +
       (p.src ? '<div class="note">' + esc(p.note) + ' Source: <a href="' + esc(p.url) + '" target="_blank" rel="noopener noreferrer">' + esc(p.src) + "</a>.</div>" : "") + "</div>";
     h += '<span>Antenna height</span><div class="row"><input type="number" id="rc-ant" min="0" max="500" step="1" value="' + S.ant + '" aria-label="Antenna height in meters above the ground"> m above the ground</div>';
     h += '<span>Work out to</span><div class="row"><input type="number" id="rc-km" min="5" max="400" step="5" value="' + S.km + '" aria-label="Range in kilometers"> km from the radar (5 to 400)</div>';
@@ -141,7 +162,7 @@
       h += '<p style="margin:8px 0 2px"><span class="big">' + t.seen_pct.toFixed(0) + "% seen</span> · " + t.blind_pct.toFixed(0) + "% blind" + (t.unknown_pct >= 0.5 ? " · " + t.unknown_pct.toFixed(0) + "% unknown" : "") +
         " of the ground within " + esc(kmTxt(a.radius_m)) + ", for a target " + esc(hm(S.h)) + " up.</p>";
       h += '<p class="note">Smooth-Earth radar horizon for that height (dashed ring): <b>' + esc(kmTxt(hz)) + "</b>" + (hz > a.radius_m ? ", beyond the " + esc(kmTxt(a.radius_m)) + " worked out" : "") + ". Inside it, red is ground and hills hiding the target.</p>";
-      if (p && p.altMin && (S.h < p.altMin || S.h > p.altMax)) h += '<p class="note"><b>Outside the published envelope</b> (' + esc(hm(p.altMin)) + " to " + esc(hm(p.altMax)) + "): line of sight alone does not mean it could engage there.</p>";
+      if (p && (p.altMin || p.altMax) && (S.h < (p.altMin || 0) || S.h > (p.altMax || Infinity))) h += '<p class="note"><b>Outside the published envelope</b> (' + esc(p.altMin ? hm(p.altMin) + " to " + hm(p.altMax) : "up to " + hm(p.altMax)) + "): line of sight alone does not mean it could engage there.</p>";
       h += '<div class="key"><span><i style="background:' + rgba(C_SEEN) + '"></i>Seen</span><span><i style="background:repeating-linear-gradient(45deg,#781414 0 3px,' + rgba(C_BLIND) + ' 3px 8px)"></i>Blind (ground or Earth\'s curve)</span><span><i style="background:repeating-linear-gradient(45deg,#777 0 2px,#bbb 2px 5px)"></i>Unknown (no elevation data)</span></div>';
     } else {
       h += '<p style="margin:8px 0 4px">The lowest a target can be, above the ground or sea, and still be in the radar\'s line of sight. Below that it is in a blind spot.</p>' +
@@ -257,7 +278,7 @@
   }
   function onChange(e) {
     var t = e.target;
-    if (t.id === "rc-pre") { S.pre = t.value; var p = preset(); if (p.rangeKm) S.km = p.rangeKm; keep(); render(); }
+    if (t.id === "rc-pre") { S.pre = t.value; var p = preset(); if (p.rangeKm) S.km = Math.min(400, p.rangeKm); if (p.ant != null) S.ant = p.ant; keep(); render(); }
     else if (t.id === "rc-ant") { S.ant = Math.min(500, Math.max(0, num(t.value, S.ant))); keep(); if (ST.res) render(); }
     else if (t.id === "rc-km") { S.km = Math.min(400, Math.max(5, num(t.value, S.km))); t.value = S.km; keep(); if (ST.res) render(); }
     else if (t.id === "rc-k") { S.k = KS[t.value] ? t.value : "0.25"; keep(); if (ST.res) render(); }
