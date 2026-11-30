@@ -23,9 +23,9 @@
 // What a marker is: a "possible emitter", the 0.1-degree cell where flagged listen-only packets from at least MIN_HITS passes
 // on MIN_DAYS different days overlap, and at least MIN_RATIO of all packets that looked at the cell were flagged. A single flag
 // is common (ship radars, passing aircraft, other satellites) and is never shown. What it is not: an identification, a
-// military radar, or a confirmed transmitter. Many civil systems share the band (C-band weather radars, some radio links,
-// radio altimeters' harmonics, test ranges); only emitters near 5.4 GHz are visible at all, and nothing is said about who
-// operates one. "New" means flagged repeatedly in the last RECENT_D days but never in at least BASE_MIN_OBS earlier looks;
+// military radar, or a confirmed transmitter. Only emitters inside Sentinel-1's listening slice (5.405 GHz, about 5.38 to
+// 5.43 GHz) are visible at all: most C-band weather radars (5.6 GHz) are not (tools/rfi_check_known.mjs). Nothing is said
+// about who operates one. "New" means flagged repeatedly in the last RECENT_D days but never in at least BASE_MIN_OBS earlier looks;
 // "quiet" means flagged before but not in at least BASE_MIN_OBS looks in the last RECENT_D days.
 export const RULES = "rfi-v1", SCHEMA = "osap-rfi/1";
 export const WINDOW_D = 90, RECENT_D = 30, CELL = 0.1, AZ_KM = 10;
