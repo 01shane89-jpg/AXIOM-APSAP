@@ -142,6 +142,8 @@ tests/milpat_smoke.mjs
 tests/airdark_smoke.mjs
 # radiation near nuclear sites from Safecast sensors (assets/osap-radiation.js, rules rad-v1)
 tests/rad_smoke.mjs
+# possible radar emitters from Sentinel-1 RFI flags (assets/osap-rfi.js, rules rfi-v1)
+tests/rfi_smoke.mjs
 tests/guide_smoke.mjs
 # tips, the tour and Show me in the app: Settings switch, follow-ups, never over a window, fits a phone (assets/osap-tips.js)
 tests/tips_smoke.mjs

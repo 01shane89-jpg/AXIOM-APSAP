@@ -1,0 +1,41 @@
+name: Refresh possible radar emitters (Sentinel-1)
+
+# Possible radar emitters (tools/refresh_rfi.mjs, rules rfi-v1 in tools/rfi_lib.mjs): every 3 hours, new Sentinel-1 IW GRD scenes
+# are listed on the Microsoft Planetary Computer (free, anonymous token, no key) and each scene's small RFI annotation file is
+# read (no imagery). rfi.json (the page's file) and state.json.gz (one compact record per scene for 90 days) are written to the
+# live-rfi branch, one commit replaced each time so the branch never grows. The first runs fill the 90 days, 12 days a run.
+# The page reads rfi.json from raw.githubusercontent.com. Nothing is committed to main.
+on:
+  schedule:
+    - cron: "23 */3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: refresh-rfi-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  rfi:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 20
+      - name: Read and publish
+        env:
+          # main publishes to live-rfi, the page's source; a test run on any other branch publishes to live-rfi-test
+          TARGET: ${{ github.ref == 'refs/heads/main' && 'live-rfi' || 'live-rfi-test' }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          mkdir -p /tmp/rfi/prev
+          git fetch -q --depth=1 origin "$TARGET" 2>/dev/null && git archive FETCH_HEAD | tar -x -C /tmp/rfi/prev 2>/dev/null || true
+          node tools/refresh_rfi.mjs /tmp/rfi/out /tmp/rfi/prev
+          git worktree add -q --detach /tmp/rfiwt
+          cd /tmp/rfiwt && git checkout -q --orphan rfi && git rm -rfq . 2>/dev/null; cp /tmp/rfi/out/rfi.json /tmp/rfi/out/state.json.gz . && git add rfi.json state.json.gz &&
+            git commit -qm "Possible radar emitters $(date -u +%FT%H:%MZ)" && git push -q -f origin "HEAD:refs/heads/$TARGET"

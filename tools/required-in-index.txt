@@ -188,6 +188,8 @@ data-ev-tlr="1"
 <script>window.OSAP_LATER("assets/osap-dc.js");</script>
 # radiation near nuclear sites (claude/radiation-sites)
 <script>window.OSAP_LATER("assets/osap-radiation.js");</script>
+# possible radar emitters from Sentinel-1 RFI flags (claude/radar-emitters)
+<script>window.OSAP_LATER("assets/osap-rfi.js");</script>
 <script>window.OSAP_LATER("assets/osap-infra.js");</script>
 
 # offline maps and data: Offline map base map and the saving panel (claude/offline-mode)
