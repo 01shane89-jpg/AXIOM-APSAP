@@ -8,8 +8,10 @@
      at least 3 passes on 3 different days and at least 35% of the passes that looked. A single flag is never shown.
    - Position: where strips from several orbits cross, a few cells; from one look direction only, the whole strip across the
      sub-swath (up to about 90 km), drawn as the dashed outline. The streak's place in the image does not give the distance.
-   - What it is not: an identification or a military radar. Only transmitters near 5.4 GHz (C band) are heard at all; many
-     civil systems share the band. Nothing here names a system or an operator.
+   - What it is not: an identification or a military radar. Sentinel-1 listens only near 5.405 GHz (about 5.38 to 5.43 GHz,
+     its IW bandwidth). Checked 1 Dec 2026 (tools/rfi_check_known.mjs) against the 169 active C-band weather radars in the
+     EUMETNET OPERA list: the two inside that slice (5.430, 5.433 GHz) had a site 17 and 23 km away; the radars at 5.6 GHz were found
+     barely more often than chance (161 at 5.55 GHz and above: 14 within 30 km, about 10 by chance). So most weather radars do not show. Nothing here names a system or an operator.
    - Choice kept in this browser only (localStorage "osap-rfi"). Nothing is fetched until switched on.
    API: window.OSAP_RFI { on(), set(bool), data(), layer(), load() } */
 (function () {
@@ -33,8 +35,8 @@
       "&datasetId=S1_CDAS_IW_VVVH&fromTime=" + d + "T00%3A00%3A00.000Z&toTime=" + d + "T23%3A59%3A59.999Z";
   }
   function recUrl(p) { return "https://planetarycomputer.microsoft.com/api/stac/v1/collections/sentinel-1-grd/items/" + encodeURIComponent(String(p.id || "").replace(/[^\w]/g, "")); }
-  var LIMIT = "Only transmitters near 5.4 GHz (Sentinel-1's C band) are heard; radars on other bands do not show at all.";
-  var CAVEAT = "A possible emitter, not an identification: C-band weather radars, some radio links and other civil systems share the band, and nothing here says what the transmitter is or who runs it. No marker means not heard often enough, not no radar.";
+  var LIMIT = "Only transmitters near 5.4 GHz are heard: Sentinel-1 listens from about 5.38 to 5.43 GHz. Anything outside that slice does not show, including most weather radars, which use 5.6 GHz.";
+  var CAVEAT = "A possible emitter, not an identification: nothing here says what the transmitter is or who runs it. Checked against 169 European weather radars (Dec 2026): only the few inside that slice were found, 17 to 23 km from their sites. No marker means not heard often enough, not no transmitter.";
   function credit() {
     return 'Source: <a href="https://sentinels.copernicus.eu/web/sentinel/technical-guides/sentinel-1-sar" target="_blank" rel="noopener noreferrer">Sentinel-1</a> RFI annotation (ESA), via Microsoft Planetary Computer. Contains modified Copernicus Sentinel data ' +
       esc(new Date(DATA && DATA.built ? Date.parse(DATA.built) : Date.now()).getUTCFullYear()) + ". Rules " + esc((DATA && DATA.rules) || "rfi-v1") + ".";
@@ -54,7 +56,7 @@
       "Last 30 days: " + esc(s.recent[0]) + " of " + esc(s.recent[1]) + " passes. Before that: " + esc(s.base[0]) + " of " + esc(s.base[1]) + ".</p>" +
       '<p class="obs" style="margin:4px 0">Grid <b>' + esc(grid(s.la, s.lo)) + "</b>. " + esc(where(s)) + ".</p>" +
       (rows ? '<p class="obs" style="margin:6px 0 2px"><b>Flagged passes</b>, newest first' + (s.hits > (s.passes || []).length ? " (latest " + (s.passes || []).length + " of " + esc(s.hits) + ")" : "") + ':</p><ul class="rfil">' + rows + "</ul>" : "") +
-      '<p class="obs" style="margin:4px 0;font-size:11px">' + esc(CAVEAT) + " " + esc(LIMIT) + "</p>" +
+      '<p class="obs" style="margin:4px 0;font-size:11px">' + esc(LIMIT) + " " + esc(CAVEAT) + "</p>" +
       '<p class="obs" style="margin:4px 0;font-size:11px">' + credit() + "</p></div>";
   }
   /* the Show choice: all sites, those flagged on half the passes that listened or more, or only new and quiet-lately ones */
@@ -100,7 +102,7 @@
         var sh = k === "quiet" ? "background:#fff;border:3px solid " + COL[k] + ";border-radius:50%;box-sizing:border-box" : k === "new" ? "background:" + COL[k] + ";border:3px solid #263238;border-radius:50%;box-sizing:border-box" : "background:" + COL[k] + ";border-radius:50%";
         return '<p class="mlkey" style="margin:2px 0"><span style="' + sh + '"></span>' + esc(NAME[k]) + "</p>";
       }).join("") +
-      '<p class="mlkey" style="margin:2px 0">Dashed outline (zoom in): where it can be. C band (about 5.4 GHz) only.</p>' : "");
+      '<p class="mlkey" style="margin:2px 0">Dashed outline (zoom in): where it can be. About 5.38 to 5.43 GHz only.</p>' : "");
   }
   function load(force) {
     if (busy || !st.on) return; busy = true;
@@ -132,7 +134,7 @@
       '<div class="rfictl"><label>Show <select id="rfi-show" aria-label="Which possible emitters to show"><option value="all">All possible emitters</option><option value="half">Flagged on half the passes or more</option><option value="change">Only new and quiet lately</option></select></label></div>' +
       '<p class="mlkey" id="rfi-st"></p>' +
       '<p class="mlkey">A single flag is common and never shown: a marker needs flags on at least 3 passes on 3 days, and on at least 35% of the passes that listened.</p>' +
-      '<p class="mlkey">' + esc(LIMIT) + " A possible emitter, not an identification: weather radars and other civil systems share the band.</p>";
+      '<p class="mlkey">' + esc(LIMIT) + " A possible emitter, not an identification.</p>";
     home.hidden = false;
     home.appendChild(d);
     d.querySelector("#rfi-show").value = st.show;
