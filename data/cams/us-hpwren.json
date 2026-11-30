@@ -40,7 +40,6 @@
 ["ws",32.64723,-116.31798,"White Star, near Boulevard",["https://hpwren.ucsd.edu/cameras/L/ws-n-mobo-c.jpg","https://hpwren.ucsd.edu/cameras/L/ws-e-mobo-c.jpg","https://hpwren.ucsd.edu/cameras/L/ws-s-mobo-c.jpg","https://hpwren.ucsd.edu/cameras/L/ws-w-mobo-c.jpg"]],
 ["bl2",32.98143,-117.1165,"Black Mountain, Rancho Penasquitos",["https://hpwren.ucsd.edu/cameras/L/bl-n-mobo-c.jpg","https://hpwren.ucsd.edu/cameras/L/bl-e-mobo-c.jpg","https://hpwren.ucsd.edu/cameras/L/bl-s-mobo-c.jpg","https://hpwren.ucsd.edu/cameras/L/bl-w-mobo-c.jpg"]],
 ["ihvy",38.45651,-122.89894,"Iron Horse Vineyards",["https://hpwren.ucsd.edu/cameras/L/ihvy-n-mobo-c.jpg","https://hpwren.ucsd.edu/cameras/L/ihvy-e-mobo-c.jpg","https://hpwren.ucsd.edu/cameras/L/ihvy-s-mobo-c.jpg","https://hpwren.ucsd.edu/cameras/L/ihvy-w-mobo-c.jpg"]],
-["lcccr",32.94073,-116.53722,"La Cima relay, between Cuyamaca and Laguna mountains","https://hpwren.ucsd.edu/cameras/L/hpwren-iqeye8.jpg"],
 ["ms",32.8399,-117.24857,"Mount Soledad 2 (tower), La Jolla","https://hpwren.ucsd.edu/cameras/L/ms-n-mobo-c.jpg"],
 ["sdsc",32.88446,-117.23974,"UCSD San Diego Supercomputer Center, La Jolla","https://hpwren.ucsd.edu/cameras/L/sdsc-e-mobo-c.jpg"],
 ["sgbf",33.53656,-116.59299,"Sagebrush Flats, near Anza - Riverside County","https://hpwren.ucsd.edu/cameras/L/sgbf-mobo-c.jpg"],
@@ -51,4 +50,5 @@
 ["wc",33.00872,-116.97101,"Mount Woodson CAL FIRE, west of Ramona",["https://hpwren.ucsd.edu/cameras/L/wc-n-mobo-c.jpg","https://hpwren.ucsd.edu/cameras/L/wc-e-mobo-c.jpg","https://hpwren.ucsd.edu/cameras/L/wc-s-mobo-c.jpg","https://hpwren.ucsd.edu/cameras/L/wc-w-mobo-c.jpg"]],
 ["wilson",34.22451,-118.05867,"Mount Wilson Observatory, Angeles National Forest",["https://hpwren.ucsd.edu/cameras/L/wilson-n-mobo-c.jpg","https://hpwren.ucsd.edu/cameras/L/wilson-e-mobo-c.jpg","https://hpwren.ucsd.edu/cameras/L/wilson-s-mobo-c.jpg","https://hpwren.ucsd.edu/cameras/L/wilson-w-mobo-c.jpg"]],
 ["sr",33.2469,-117.07891,"Sierra Rojo",["https://hpwren.ucsd.edu/cameras/L/sr-ne-u180.jpg","https://hpwren.ucsd.edu/cameras/L/sr-sw-u180.jpg"]],
-["mcnally",33.29514,-117.04591,"McNally VCMWD",["https://hpwren.ucsd.edu/cameras/L/mcnally-ne-u180.jpg","https://hpwren.ucsd.edu/cameras/L/mcnally-sw-u180.jpg"]]]}
+["mcnally",33.29514,-117.04591,"McNally VCMWD",["https://hpwren.ucsd.edu/cameras/L/mcnally-ne-u180.jpg","https://hpwren.ucsd.edu/cameras/L/mcnally-sw-u180.jpg"]],
+["lcccr",32.94073,-116.53722,"La Cima relay, between Cuyamaca and Laguna mountains",["https://hpwren.ucsd.edu/cameras/L/lccctwr-se-a48.jpg","https://hpwren.ucsd.edu/cameras/L/lccctwr-nw-a48.jpg"]]]}

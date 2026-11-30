@@ -7687,7 +7687,8 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
       "</dl>" +
       '<p class="note">Shown as its publisher gives it. A reference, reading or report, not a finding: nothing here has been confirmed by an analyst.</p>';
     var pane = box.querySelector(".pkgpop"), c = body.cloneNode(true);
-    c.className = "pop"; pane.appendChild(c);
+    /* Leaflet gives the pop-up content a fixed width (maxWidth); the copy takes the panel's width instead, or wide pop-ups ran past its edge */
+    c.className = "pop"; c.style.width = ""; pane.appendChild(c);
     sha256(text + "\n" + links.map(function (l) { return l.u; }).join("\n")).then(function (h) { var f = box.querySelector(".popfp"); if (f) f.textContent = h; }).catch(function () {});
     box.querySelector(".pkghead .x").addEventListener("click", function () { box.hidden = true; rvRingAt(null); });
     Array.prototype.forEach.call(rvList.querySelectorAll(".rvcard.on"), function (x) { x.classList.remove("on"); });
