@@ -25,6 +25,9 @@ const shown = (p, s) => p.evaluate((s) => { const e = document.querySelector(s);
 
 const now = Math.round(Date.now() / 1000), built = new Date().toISOString();
 const F = ["hex", "cs", "reg", "t", "desc", "lat", "lon", "alt", "gs", "trk", "pos", "src", "sqk", "cat", "fl"];
+/* the sweep's times move with the clock, so a section that runs minutes after the start still sees "60 s ago" (the
+   paths check needs the sweep's point newer than the kept track's last one, t - 120) */
+const fresh = (rows) => { const d = Math.round(Date.now() / 1000) - now; return rows.map((a) => a.map((v, i) => (i === 10 && typeof v === "number" ? v + d : v))); };
 const AC = [
   ["880844", "AIQ3074", "HS-BBD", "A320", "AIRBUS A-320", 13.9, 100.6, 38000, 450, 145, now - 60, 0, "7247", "A3", 0],
   ["ae1234", "RCH123", "05-5140", "C17", "BOEING C-17", 13.5, 100.9, 28000, 420, 300, now - 90, 1, "1234", "A5", 1],
@@ -63,7 +66,7 @@ async function open(opts, mode = {}) {
     const u = r.request().url(); air.push(u);
     if (mode.air === "down") return r.fulfill({ status: 404, body: "404: Not Found" });
     if (/index\.json$/.test(u)) return r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(mode.air === "stale" ? { ...INDEX, built: new Date(Date.now() - 340 * 60e3).toISOString() } : INDEX) });
-    if (/a\/10_100\.json$/.test(u)) return r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ schema: "osap-air-cell/1", built, cell: "10_100", ac: AC }) });
+    if (/a\/10_100\.json$/.test(u)) return r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ schema: "osap-air-cell/1", built, cell: "10_100", ac: fresh(AC) }) });
     // each aircraft's current flight kept by the sweep (tools/air_tracks.mjs), by the first two hex digits (mode.track)
     if (/t\/88\.json$/.test(u) && mode.track === "ok") {
       const t = Math.round(Date.now() / 1000);

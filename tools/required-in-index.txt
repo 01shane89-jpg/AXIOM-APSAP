@@ -216,6 +216,8 @@ offline: { name: "Offline map"
 
 # terrain analysis: viewshed and line of sight (claude/terrain-viewshed)
 <script src="assets/osap-terrain.js"></script>
+# radar coverage and blind spots (claude/radar-coverage)
+<script src="assets/osap-radarcov.js"></script>
 data-terrain-open
 id="ml-viewsheds"
 

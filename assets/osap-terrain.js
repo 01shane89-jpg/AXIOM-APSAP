@@ -1004,6 +1004,8 @@
       var out = box.querySelector(".el"); out.textContent = "Looking up…";
       elevationAt(P[0], P[1]).then(function (r) {
         out.innerHTML = r.nodata ? (r.failed ? "The elevation did not load. Check the connection." : "No elevation data here.") : "<b>" + Math.round(r.elev_m) + " m MSL</b> ground elevation<br><span style=\"font-size:11.5px\">" + esc(r.sources.map(function (s) { return s.label; }).join("; ")) + ", about " + Math.round(r.res_m) + " m pixels. " + (r.lidar && r.lidar.centre ? esc(W.OSAP_LIDAR.classOf(r.lidar.centre.res) ? W.OSAP_LIDAR.classOf(r.lidar.centre.res).name : "") + " here (" + esc(r.lidar.centre.name) + ")" : r.lidar ? "No LiDAR here: satellite elevation" : "") + ". Terrain model, not a survey.</span>";
+        /* the list grew: pan it back into view (it can now run under the page header) */
+        if (MENU && MENU.pop && MENU.pop.isOpen && MENU.pop.isOpen() && MENU.pop._adjustPan) MENU.pop._adjustPan();
       }, function (e2) { out.textContent = (e2 && e2.message) || "The elevation did not load."; });
     } else if (k.charAt(0) === "x") { map.closePopup(MENU.pop); var t = MENU.extra[+k.slice(1)]; try { t.run(L.latLng(P[0], P[1])); } catch (x) {} }
   });
@@ -1241,11 +1243,13 @@
       vertices: x.vertices, res_m: r.res_m, coverage_pct: r.coverage_pct, sources: r.sources, version: VERSION };
   }
   /* a viewshed with no panel or marks (other modules): opts { lat, lon, observer_height_m, target_height_m, radius_m, res_m,
-     curvature, refraction, refraction_k, returnRays }. Resolves with { cls, n, bounds, stats, blockD, obsMax, horizon, rays,
-     coverage_pct, res_m, sources, version, assumptions } (cls: 0 outside, 1 visible, 2 masked, 3 unknown) */
+     curvature, refraction, refraction_k, returnRays, wide }. Resolves with { cls, n, bounds, stats, blockD, obsMax, minH, horizon,
+     rays, coverage_pct, res_m, sources, version, assumptions } (cls: 0 outside, 1 visible, 2 masked, 3 unknown; minH the lowest
+     height above the ground a target is seen at). Radius up to 100 km, or 400 km with wide (radar coverage: the grid then
+     coarsens to keep 1,601 cells across) */
   function viewshed(o) {
     o = o || {};
-    var R = Math.min(100000, Math.max(100, +o.radius_m || 5000)), res = effRes(R, Math.max(10, +o.res_m || 30)), q = opts(Object.assign({}, o, { radius_m: R }));
+    var R = Math.min(o.wide ? 400000 : 100000, Math.max(100, +o.radius_m || 5000)), res = effRes(R, Math.max(10, +o.res_m || 30)), q = opts(Object.assign({}, o, { radius_m: R }));
     return need().then(function (SRC) {
       var s = SRC.around(+o.lat, +o.lon, R, res);
       return SRC.grid(s, { signal: o.signal }).then(function (r) {
