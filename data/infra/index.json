@@ -1,14 +1,14 @@
 {
  "v": 1,
- "at": "2026-11-27T13:55Z",
+ "at": "2026-12-01T04:32Z",
  "sources": {
   "oa": {
    "name": "OurAirports",
    "lic": "Public domain",
    "link": "https://ourairports.com/data/",
    "ok": true,
-   "at": "2026-11-27T13:55Z",
-   "n": 72167
+   "at": "2026-12-01T04:32Z",
+   "n": 72170
   },
   "wpi": {
    "name": "NGA World Port Index (Pub. 150)",
@@ -18,14 +18,14 @@
    "at": "2026-10-27T09:50Z",
    "n": 2858,
    "err": "HTTP 503",
-   "tried": "2026-11-27T13:55Z"
+   "tried": "2026-12-01T04:32Z"
   },
   "locode": {
    "name": "UN/LOCODE (UNECE)",
    "lic": "Free reuse (UNECE)",
    "link": "https://unece.org/trade/uncefact/unlocode",
    "ok": true,
-   "at": "2026-11-27T13:55Z",
+   "at": "2026-12-01T04:32Z",
    "n": 11715
   },
   "osm": {
@@ -33,28 +33,30 @@
    "lic": "ODbL",
    "link": "https://www.openstreetmap.org/copyright",
    "ok": true,
-   "at": "2026-11-27T13:55Z",
-   "n": 1148329,
+   "at": "2026-12-01T04:32Z",
+   "n": 1144948,
    "cover": {
     "tiles": 500,
     "of": 504,
-    "fresh": 158
+    "fresh": 165
    }
   },
   "wd": {
    "name": "Wikidata",
    "lic": "CC0",
    "link": "https://www.wikidata.org/wiki/Q12323",
-   "ok": true,
+   "ok": false,
    "at": "2026-11-27T13:55Z",
-   "n": 74716
+   "n": 44799,
+   "err": "Expected property name or '}' in JSON at position 29186226",
+   "tried": "2026-12-01T04:32Z"
   },
   "wri": {
    "name": "WRI Global Power Plant Database",
    "lic": "CC BY 4.0",
    "link": "https://datasets.wri.org/dataset/globalpowerplantdatabase",
    "ok": true,
-   "at": "2026-11-27T13:55Z",
+   "at": "2026-12-01T04:32Z",
    "n": 34928
   },
   "wdp": {
@@ -62,15 +64,15 @@
    "lic": "CC0",
    "link": "https://www.wikidata.org/wiki/Q159719",
    "ok": true,
-   "at": "2026-11-27T13:55Z",
-   "n": 24431
+   "at": "2026-12-01T04:32Z",
+   "n": 24436
   },
   "wdf": {
    "name": "Wikidata (refineries and terminals)",
    "lic": "CC0",
    "link": "https://www.wikidata.org/",
    "ok": true,
-   "at": "2026-11-27T13:55Z",
+   "at": "2026-12-01T04:32Z",
    "n": 521
   },
   "wdr": {
@@ -80,23 +82,25 @@
    "ok": false,
    "at": "2026-11-17T13:29Z",
    "n": 89163,
-   "err": "Bad control character in string literal in JSON at position 11088398",
-   "tried": "2026-11-27T13:55Z"
+   "err": "Bad control character in string literal in JSON at position 2530649",
+   "tried": "2026-12-01T04:32Z"
   },
   "wdb": {
    "name": "Wikidata (bridges and tunnels)",
    "lic": "CC0",
    "link": "https://www.wikidata.org/",
-   "ok": true,
+   "ok": false,
    "at": "2026-11-27T13:55Z",
-   "n": 47779
+   "n": 45457,
+   "err": "HTTP 502",
+   "tried": "2026-12-01T04:32Z"
   },
   "wdw": {
    "name": "Wikidata (water and sewage works)",
    "lic": "CC0",
    "link": "https://www.wikidata.org/",
    "ok": true,
-   "at": "2026-11-27T13:55Z",
+   "at": "2026-12-01T04:32Z",
    "n": 528
   },
   "wdt": {
@@ -104,16 +108,18 @@
    "lic": "CC0",
    "link": "https://www.wikidata.org/",
    "ok": true,
-   "at": "2026-11-27T13:55Z",
+   "at": "2026-12-01T04:32Z",
    "n": 58
   },
   "wdg": {
    "name": "Wikidata (government, prisons, border crossings, police and fire)",
    "lic": "CC0",
    "link": "https://www.wikidata.org/",
-   "ok": true,
+   "ok": false,
    "at": "2026-11-27T13:55Z",
-   "n": 10955
+   "n": 10955,
+   "err": "Expected property name or '}' in JSON at position 1408759",
+   "tried": "2026-12-01T04:32Z"
   },
   "tg": {
    "name": "TeleGeography Submarine Cable Map",
@@ -121,7 +127,7 @@
    "nc": true,
    "link": "https://www.submarinecablemap.com/",
    "ok": true,
-   "at": "2026-11-27T13:55Z",
+   "at": "2026-12-01T04:32Z",
    "n": 3294
   }
  },
@@ -168,7 +174,7 @@
   },
   "ag": {
    "af": 6,
-   "port": 7,
+   "port": 3,
    "lp": 3,
    "plant": 2,
    "br": 1,
@@ -191,7 +197,7 @@
    "gov": 51,
    "emg": 129,
    "pipe": 13,
-   "rail": 9,
+   "rail": 8,
    "cable": 3
   },
   "am": {
@@ -226,7 +232,7 @@
   },
   "ar": {
    "af": 1052,
-   "port": 157,
+   "port": 141,
    "dam": 160,
    "lp": 3,
    "plant": 431,
@@ -237,8 +243,8 @@
    "wat": 593,
    "tx": 38,
    "gov": 439,
-   "emg": 6106,
-   "pipe": 187,
+   "emg": 6107,
+   "pipe": 188,
    "rail": 73,
    "cable": 8
   },
@@ -249,21 +255,20 @@
    "plant": 316,
    "fuel": 7,
    "stn": 1406,
-   "br": 1712,
+   "br": 1711,
    "tn": 841,
    "wat": 211,
-   "tx": 18,
    "gov": 102,
    "emg": 4597,
-   "pipe": 530,
+   "pipe": 531,
    "rail": 261
   },
   "au": {
-   "af": 3288,
-   "port": 660,
+   "af": 3311,
+   "port": 628,
    "dam": 299,
    "lp": 28,
-   "plant": 991,
+   "plant": 992,
    "fuel": 130,
    "stn": 2112,
    "br": 2400,
@@ -303,7 +308,6 @@
    "br": 265,
    "tn": 191,
    "wat": 9,
-   "tx": 1,
    "gov": 159,
    "emg": 366,
    "rail": 23,
@@ -385,7 +389,7 @@
    "wat": 115,
    "gov": 77,
    "emg": 390,
-   "rail": 41,
+   "rail": 42,
    "pipe": 62,
    "cable": 3
   },
@@ -414,7 +418,7 @@
   },
   "bj": {
    "af": 11,
-   "port": 47,
+   "port": 46,
    "dam": 1,
    "lp": 1,
    "plant": 8,
@@ -458,11 +462,11 @@
    "rail": 56
   },
   "br": {
-   "af": 8087,
-   "port": 894,
+   "af": 8094,
+   "port": 896,
    "dam": 1130,
    "lp": 75,
-   "plant": 3527,
+   "plant": 3528,
    "fuel": 27,
    "stn": 974,
    "br": 3288,
@@ -470,14 +474,14 @@
    "wat": 644,
    "tx": 8,
    "gov": 1292,
-   "emg": 9145,
+   "emg": 9163,
    "pipe": 813,
    "rail": 247,
    "cable": 26
   },
   "bs": {
    "af": 69,
-   "port": 49,
+   "port": 23,
    "lp": 21,
    "plant": 11,
    "br": 7,
@@ -524,7 +528,7 @@
   },
   "bz": {
    "af": 46,
-   "port": 30,
+   "port": 3,
    "dam": 3,
    "lp": 3,
    "plant": 8,
@@ -536,20 +540,20 @@
   },
   "ca": {
    "af": 2570,
-   "port": 831,
-   "dam": 1310,
+   "port": 792,
+   "dam": 1314,
    "lp": 158,
    "plant": 1468,
    "fuel": 48,
-   "stn": 849,
+   "stn": 854,
    "br": 4361,
    "tn": 195,
    "wat": 202,
    "tx": 199,
    "gov": 976,
    "emg": 5119,
-   "rail": 757,
-   "pipe": 1538,
+   "rail": 756,
+   "pipe": 1539,
    "cable": 22
   },
   "cd": {
@@ -606,7 +610,6 @@
    "br": 1419,
    "tn": 1075,
    "wat": 125,
-   "tx": 6,
    "gov": 188,
    "emg": 1864,
    "rail": 59,
@@ -637,7 +640,7 @@
    "lp": 19,
    "plant": 925,
    "fuel": 3,
-   "stn": 486,
+   "stn": 487,
    "br": 493,
    "tn": 116,
    "wat": 348,
@@ -645,7 +648,7 @@
    "gov": 255,
    "emg": 2001,
    "pipe": 66,
-   "rail": 37,
+   "rail": 36,
    "cable": 9
   },
   "cm": {
@@ -666,14 +669,14 @@
    "cable": 5
   },
   "cn": {
-   "af": 1108,
-   "port": 1867,
-   "dam": 1009,
+   "af": 1111,
+   "port": 1869,
+   "dam": 1010,
    "lp": 27,
-   "plant": 7257,
-   "fuel": 104,
+   "plant": 7266,
+   "fuel": 100,
    "stn": 10488,
-   "br": 140333,
+   "br": 140332,
    "tn": 38947,
    "wat": 3618,
    "tx": 3,
@@ -718,7 +721,7 @@
   },
   "cu": {
    "af": 134,
-   "port": 37,
+   "port": 26,
    "dam": 17,
    "lp": 4,
    "plant": 245,
@@ -768,7 +771,7 @@
    "plant": 514,
    "fuel": 10,
    "stn": 1240,
-   "br": 1880,
+   "br": 1878,
    "tn": 195,
    "wat": 32,
    "tx": 2,
@@ -788,11 +791,11 @@
    "br": 7926,
    "tn": 1696,
    "wat": 334,
-   "tx": 225,
+   "tx": 3,
    "gov": 236,
    "emg": 30053,
-   "pipe": 1752,
-   "rail": 1395,
+   "pipe": 1758,
+   "rail": 1388,
    "cable": 10
   },
   "dj": {
@@ -827,7 +830,7 @@
   },
   "dm": {
    "af": 4,
-   "port": 8,
+   "port": 3,
    "lp": 3,
    "plant": 7,
    "fuel": 1,
@@ -865,17 +868,17 @@
    "tx": 4,
    "gov": 51,
    "emg": 2226,
-   "rail": 47,
-   "pipe": 501,
+   "rail": 49,
+   "pipe": 503,
    "cable": 6
   },
   "ec": {
    "af": 357,
-   "port": 102,
+   "port": 100,
    "dam": 35,
    "lp": 4,
    "plant": 123,
-   "stn": 54,
+   "stn": 52,
    "br": 234,
    "tn": 31,
    "wat": 251,
@@ -905,7 +908,7 @@
   "eg": {
    "af": 151,
    "port": 77,
-   "dam": 4,
+   "dam": 5,
    "lp": 9,
    "plant": 93,
    "fuel": 5,
@@ -940,19 +943,19 @@
   },
   "es": {
    "af": 565,
-   "port": 486,
-   "dam": 567,
+   "port": 501,
+   "dam": 568,
    "lp": 48,
-   "plant": 2183,
+   "plant": 2182,
    "fuel": 18,
    "stn": 2274,
    "br": 6262,
    "tn": 2271,
    "wat": 285,
-   "tx": 4,
+   "tx": 1,
    "gov": 214,
    "emg": 4619,
-   "rail": 729,
+   "rail": 730,
    "pipe": 927,
    "cable": 37
   },
@@ -983,7 +986,7 @@
    "wat": 5,
    "gov": 57,
    "emg": 288,
-   "pipe": 88,
+   "pipe": 89,
    "rail": 92,
    "cable": 14
   },
@@ -1024,7 +1027,7 @@
    "br": 4658,
    "tn": 1576,
    "wat": 1162,
-   "tx": 1335,
+   "tx": 302,
    "gov": 176,
    "emg": 10702,
    "pipe": 2604,
@@ -1049,14 +1052,14 @@
    "cable": 5
   },
   "gb": {
-   "af": 1260,
-   "port": 1478,
+   "af": 1259,
+   "port": 1477,
    "dam": 185,
    "lp": 126,
-   "plant": 3677,
+   "plant": 3676,
    "fuel": 32,
    "stn": 8361,
-   "br": 13609,
+   "br": 13608,
    "tn": 1057,
    "wat": 3891,
    "tx": 63,
@@ -1151,7 +1154,7 @@
   },
   "gr": {
    "af": 153,
-   "port": 592,
+   "port": 590,
    "dam": 69,
    "lp": 36,
    "plant": 102,
@@ -1168,7 +1171,7 @@
   },
   "gt": {
    "af": 104,
-   "port": 34,
+   "port": 32,
    "dam": 15,
    "lp": 2,
    "plant": 105,
@@ -1206,7 +1209,7 @@
   },
   "hn": {
    "af": 147,
-   "port": 7,
+   "port": 6,
    "dam": 8,
    "lp": 3,
    "plant": 57,
@@ -1218,7 +1221,7 @@
   },
   "hr": {
    "af": 66,
-   "port": 233,
+   "port": 226,
    "dam": 65,
    "lp": 2,
    "plant": 53,
@@ -1227,7 +1230,6 @@
    "br": 557,
    "tn": 158,
    "wat": 14,
-   "tx": 4,
    "gov": 112,
    "emg": 848,
    "rail": 68,
@@ -1250,7 +1252,7 @@
   },
   "hu": {
    "af": 137,
-   "port": 64,
+   "port": 62,
    "dam": 45,
    "plant": 41,
    "fuel": 9,
@@ -1261,15 +1263,15 @@
    "tx": 1,
    "gov": 79,
    "emg": 897,
-   "pipe": 277,
+   "pipe": 279,
    "rail": 75
   },
   "id": {
-   "af": 860,
-   "port": 908,
-   "dam": 308,
+   "af": 859,
+   "port": 685,
+   "dam": 310,
    "lp": 146,
-   "plant": 681,
+   "plant": 679,
    "fuel": 24,
    "stn": 926,
    "br": 1793,
@@ -1302,7 +1304,7 @@
   },
   "il": {
    "af": 65,
-   "port": 17,
+   "port": 18,
    "dam": 13,
    "lp": 8,
    "plant": 106,
@@ -1318,7 +1320,7 @@
   },
   "in": {
    "af": 722,
-   "port": 648,
+   "port": 652,
    "dam": 731,
    "lp": 26,
    "plant": 2427,
@@ -1336,7 +1338,7 @@
   },
   "iq": {
    "af": 107,
-   "port": 23,
+   "port": 25,
    "dam": 93,
    "lp": 1,
    "plant": 51,
@@ -1354,7 +1356,7 @@
   },
   "ir": {
    "af": 397,
-   "port": 57,
+   "port": 58,
    "dam": 209,
    "lp": 7,
    "plant": 227,
@@ -1395,11 +1397,11 @@
    "br": 8392,
    "tn": 4104,
    "wat": 592,
-   "tx": 75,
+   "tx": 11,
    "gov": 196,
    "emg": 8077,
    "pipe": 445,
-   "rail": 851,
+   "rail": 847,
    "cable": 37
   },
   "jm": {
@@ -1485,7 +1487,7 @@
   },
   "kh": {
    "af": 20,
-   "port": 35,
+   "port": 36,
    "dam": 13,
    "lp": 1,
    "plant": 50,
@@ -1518,7 +1520,7 @@
   },
   "kn": {
    "af": 5,
-   "port": 10,
+   "port": 3,
    "dam": 1,
    "lp": 3,
    "plant": 2,
@@ -1547,7 +1549,7 @@
    "port": 359,
    "dam": 85,
    "lp": 10,
-   "plant": 289,
+   "plant": 224,
    "fuel": 13,
    "stn": 1170,
    "br": 8892,
@@ -1594,7 +1596,7 @@
   },
   "la": {
    "af": 25,
-   "port": 23,
+   "port": 25,
    "dam": 42,
    "plant": 104,
    "stn": 23,
@@ -1729,7 +1731,7 @@
    "wat": 1,
    "gov": 6,
    "emg": 84,
-   "pipe": 46,
+   "pipe": 45,
    "rail": 42,
    "cable": 3
   },
@@ -1753,7 +1755,7 @@
   "ma": {
    "af": 46,
    "port": 66,
-   "dam": 57,
+   "dam": 59,
    "lp": 9,
    "plant": 84,
    "fuel": 1,
@@ -1787,7 +1789,7 @@
    "br": 66,
    "tn": 17,
    "wat": 4,
-   "tx": 7,
+   "tx": 5,
    "gov": 82,
    "emg": 338,
    "pipe": 45,
@@ -1809,7 +1811,7 @@
   "mg": {
    "af": 115,
    "port": 35,
-   "dam": 11,
+   "dam": 16,
    "lp": 4,
    "plant": 42,
    "fuel": 1,
@@ -1861,7 +1863,7 @@
   },
   "mm": {
    "af": 89,
-   "port": 150,
+   "port": 149,
    "dam": 111,
    "lp": 2,
    "plant": 107,
@@ -1956,12 +1958,12 @@
   },
   "mx": {
    "af": 2112,
-   "port": 165,
+   "port": 149,
    "dam": 149,
    "lp": 14,
    "plant": 455,
    "fuel": 474,
-   "stn": 226,
+   "stn": 241,
    "br": 2986,
    "tn": 361,
    "wat": 137,
@@ -1974,11 +1976,11 @@
   },
   "my": {
    "af": 127,
-   "port": 272,
+   "port": 270,
    "dam": 60,
    "lp": 21,
    "plant": 172,
-   "fuel": 9,
+   "fuel": 7,
    "stn": 335,
    "br": 1416,
    "tn": 44,
@@ -2073,7 +2075,7 @@
    "plant": 211,
    "fuel": 13,
    "stn": 662,
-   "br": 5142,
+   "br": 5134,
    "tn": 217,
    "wat": 12,
    "tx": 3,
@@ -2191,12 +2193,12 @@
   },
   "pe": {
    "af": 207,
-   "port": 74,
+   "port": 72,
    "dam": 48,
    "lp": 3,
    "plant": 208,
    "fuel": 3,
-   "stn": 122,
+   "stn": 123,
    "br": 881,
    "tn": 89,
    "wat": 189,
@@ -2209,7 +2211,7 @@
   },
   "pg": {
    "af": 664,
-   "port": 58,
+   "port": 54,
    "dam": 2,
    "lp": 15,
    "plant": 42,
@@ -2225,7 +2227,7 @@
   "ph": {
    "af": 687,
    "port": 186,
-   "dam": 177,
+   "dam": 176,
    "lp": 71,
    "plant": 291,
    "fuel": 2,
@@ -2242,7 +2244,7 @@
   "pk": {
    "af": 192,
    "port": 14,
-   "dam": 68,
+   "dam": 70,
    "lp": 1,
    "plant": 442,
    "fuel": 25,
@@ -2270,7 +2272,7 @@
    "wat": 4,
    "gov": 64,
    "emg": 5502,
-   "pipe": 238,
+   "pipe": 241,
    "rail": 96,
    "cable": 1
   },
@@ -2301,7 +2303,7 @@
    "gov": 71,
    "emg": 1449,
    "rail": 98,
-   "pipe": 72,
+   "pipe": 76,
    "cable": 21
   },
   "pw": {
@@ -2342,7 +2344,7 @@
   },
   "ro": {
    "af": 186,
-   "port": 91,
+   "port": 82,
    "dam": 107,
    "lp": 1,
    "plant": 107,
@@ -2354,13 +2356,13 @@
    "tx": 3,
    "gov": 118,
    "emg": 1953,
-   "rail": 165,
+   "rail": 166,
    "pipe": 82,
    "cable": 1
   },
   "rs": {
    "af": 59,
-   "port": 26,
+   "port": 19,
    "dam": 22,
    "plant": 26,
    "stn": 344,
@@ -2369,15 +2371,15 @@
    "wat": 12,
    "gov": 149,
    "emg": 374,
-   "rail": 189,
+   "rail": 193,
    "pipe": 18
   },
   "ru": {
    "af": 2327,
-   "port": 1189,
+   "port": 1188,
    "dam": 174,
    "lp": 30,
-   "plant": 2401,
+   "plant": 2403,
    "fuel": 310,
    "stn": 8028,
    "br": 4948,
@@ -2387,7 +2389,7 @@
    "gov": 925,
    "emg": 7973,
    "pipe": 3403,
-   "rail": 1364,
+   "rail": 1370,
    "cable": 14
   },
   "rw": {
@@ -2412,7 +2414,7 @@
    "wat": 11,
    "gov": 100,
    "emg": 326,
-   "pipe": 339,
+   "pipe": 340,
    "rail": 31,
    "cable": 25
   },
@@ -2475,7 +2477,7 @@
    "port": 31,
    "dam": 11,
    "lp": 8,
-   "plant": 32,
+   "plant": 33,
    "fuel": 2,
    "stn": 47,
    "br": 337,
@@ -2496,7 +2498,6 @@
    "br": 229,
    "tn": 116,
    "wat": 42,
-   "tx": 2,
    "gov": 73,
    "emg": 834,
    "pipe": 28,
@@ -2587,6 +2588,7 @@
    "wat": 1,
    "gov": 20,
    "emg": 42,
+   "pipe": 1,
    "rail": 2
   },
   "st": {
@@ -2665,10 +2667,10 @@
   },
   "th": {
    "af": 132,
-   "port": 438,
-   "dam": 113,
+   "port": 435,
+   "dam": 115,
    "lp": 7,
-   "plant": 313,
+   "plant": 314,
    "fuel": 3,
    "stn": 545,
    "br": 2487,
@@ -2678,7 +2680,7 @@
    "gov": 315,
    "emg": 1968,
    "rail": 48,
-   "pipe": 3,
+   "pipe": 4,
    "cable": 17
   },
   "tj": {
@@ -2696,7 +2698,7 @@
   },
   "tl": {
    "af": 13,
-   "port": 4,
+   "port": 1,
    "dam": 1,
    "lp": 1,
    "plant": 3,
@@ -2753,7 +2755,7 @@
   },
   "tr": {
    "af": 405,
-   "port": 278,
+   "port": 277,
    "dam": 760,
    "lp": 6,
    "plant": 404,
@@ -2795,10 +2797,10 @@
   },
   "tw": {
    "af": 120,
-   "port": 23,
+   "port": 22,
    "dam": 31,
    "lp": 18,
-   "plant": 215,
+   "plant": 218,
    "fuel": 11,
    "stn": 340,
    "br": 3028,
@@ -2829,7 +2831,7 @@
   },
   "ua": {
    "af": 584,
-   "port": 124,
+   "port": 127,
    "dam": 74,
    "lp": 1,
    "plant": 497,
@@ -2864,21 +2866,21 @@
    "cable": 2
   },
   "us": {
-   "af": 26452,
-   "port": 3057,
-   "dam": 40098,
+   "af": 26451,
+   "port": 2859,
+   "dam": 39972,
    "lp": 168,
-   "plant": 13452,
+   "plant": 13465,
    "fuel": 939,
-   "stn": 3935,
-   "br": 28553,
-   "tn": 1490,
+   "stn": 3929,
+   "br": 28552,
+   "tn": 1489,
    "wat": 3568,
    "tx": 333,
    "gov": 4512,
    "emg": 50102,
-   "pipe": 17784,
-   "rail": 3977,
+   "pipe": 17792,
+   "rail": 3983,
    "cable": 121
   },
   "uy": {
@@ -2893,7 +2895,7 @@
    "tn": 6,
    "wat": 16,
    "gov": 46,
-   "emg": 329,
+   "emg": 330,
    "rail": 6,
    "pipe": 7,
    "cable": 4
@@ -2901,7 +2903,7 @@
   "uz": {
    "af": 96,
    "port": 10,
-   "dam": 18,
+   "dam": 17,
    "plant": 163,
    "fuel": 31,
    "stn": 311,
@@ -2944,8 +2946,8 @@
   },
   "vn": {
    "af": 78,
-   "port": 454,
-   "dam": 224,
+   "port": 449,
+   "dam": 227,
    "lp": 3,
    "plant": 617,
    "fuel": 3,
@@ -3008,7 +3010,7 @@
    "tx": 2,
    "gov": 47,
    "emg": 166,
-   "pipe": 4,
+   "pipe": 5,
    "rail": 1,
    "cable": 5
   },
