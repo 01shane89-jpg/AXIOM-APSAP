@@ -1,0 +1,151 @@
+// Owner-only features (tools/locked.mjs, docs/LOCKED_FEATURES.md, netlify/edge-functions/osap-locked.js, osap-data.js,
+// tools/seal_owner.mjs). Run from the repo root: node tests/locked.test.mjs (needs `npm ci --prefix netlify` for osap-data.js).
+// The edge functions run here in Node against stand-ins for Netlify Identity and GitHub, with a key made for the test.
+// Negative cases first: signed out, a paying account, early access, a forged role in the token, a path outside the list.
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { execFileSync } from "node:child_process";
+import { LOCKED, LOCKED_ASSETS, lockedLive, lockedData, lockedAsset } from "../tools/locked.mjs";
+import { seal, b64u, isSealed } from "../tools/seal_lib.mjs";
+import { sealFiles, openFiles, loadOwnerPriv, OWNER_PUB } from "../tools/seal_owner.mjs";
+
+let fails = 0;
+function ok(c, m) { console.log((c ? "PASS " : "FAIL ") + m); if (!c) fails++; }
+const { subtle } = globalThis.crypto;
+const read = (p) => fs.readFileSync(p, "utf8");
+
+/* ---------- the list and its copies agree ---------- */
+const edgeSrc = read("netlify/edge-functions/osap-locked.js");
+const edgePaths = JSON.parse(/path:\s*(\[[\s\S]*?\])/.exec(edgeSrc)[1].replace(/\s+/g, " "));
+ok(edgePaths.includes("/locked/*"), "the edge function answers /locked/*");
+ok(JSON.stringify(edgePaths.filter((p) => p !== "/locked/*").sort()) === JSON.stringify(LOCKED_ASSETS.map((a) => "/" + a).sort()), "the edge function's path list is exactly the locked app files");
+const sw = read("sw.js");
+const ownerOnlySrc = /const OWNER_ONLY = (\[.*\]);/.exec(sw)[1];
+const OWNER_ONLY = eval(ownerOnlySrc);
+ok(LOCKED_ASSETS.every((a) => OWNER_ONLY.some((r) => r.test("/" + a))), "the service worker never saves a locked app file");
+ok(OWNER_ONLY.some((r) => r.test("/locked/live-rfi/rfi.json")) && OWNER_ONLY.some((r) => r.test("/data/live/gnss/latest.json")), "nor locked data");
+ok(!OWNER_ONLY.some((r) => r.test("/assets/osap-traffic.js") || r.test("/data/live/news.js") || r.test("/assets/osap-sat.js")), "public files are still saved for offline use");
+const pre = sw.slice(sw.indexOf("const PRECACHE = ["), sw.indexOf("];", sw.indexOf("const PRECACHE = [")));
+ok(LOCKED_ASSETS.every((a) => !pre.includes('"' + a + '"')), "no locked app file is precached (a 404 there would break install for everyone else)");
+const doc = read("docs/LOCKED_FEATURES.md");
+ok(LOCKED_ASSETS.every((a) => doc.includes(path.basename(a))), "docs/LOCKED_FEATURES.md names every locked app file");
+ok(LOCKED.every((f) => Object.entries(f.live || {}).every(([b]) => doc.includes(b))), "and every locked live branch");
+ok(LOCKED.every((f) => (f.jobs || []).every((j) => fs.existsSync(j) && read(j).includes("seal_owner.mjs") && read(j).includes("secrets.OSAP_OWNER_KEY"))), "every locked job seals its output and opens its earlier state with the owner key");
+// nothing public asks GitHub for a locked file directly
+const scan = ["index.html", ...fs.readdirSync("assets").filter((f) => f.endsWith(".js")).map((f) => "assets/" + f)];
+const direct = [];
+for (const f of scan) for (const L of LOCKED) for (const [b, files] of Object.entries(L.live || {})) for (const x of files) if (read(f).includes("AXIOM-APSAP/" + b + "/" + x)) direct.push(f + " -> " + b + "/" + x);
+ok(direct.length === 0, "no page code reads a locked file from raw.githubusercontent.com" + (direct.length ? ": " + direct.join(", ") : ""));
+ok(!/LIVE \+ "live-ais\/darkships\.json"/.test(read("tools/refresh_sensors.mjs")) && /delete p0\.g; delete p0\.a;/.test(read("tools/refresh_sensors.mjs")), "the public Sensor picture no longer pairs GPS interference or ships gone quiet");
+ok(!read("tools/refresh_dense.mjs").includes('feed("gnss-own"'), "the open-data layer no longer carries OSAP's own GPS interference map");
+ok(/^[A-Za-z0-9_-]{100,}$/.test(OWNER_PUB), "tools/owner-key.json holds a public key");
+
+ok(lockedLive("live-rfi", "rfi.json") && lockedLive("live-ais", "darkships.json") && lockedLive("live-air", "dark.json"), "locked live files are known");
+ok(!lockedLive("live-air", "index.json") && !lockedLive("live-air", "a/123.json") && !lockedLive("main", "rfi.json") && !lockedLive("live-rfi", "../x"), "public live files and other paths are not");
+ok(lockedData("data/live/gnss/latest.json") && lockedData("/data/live/gnss/2026-12-01.json") && !lockedData("data/live/news.js"), "locked data paths");
+ok(lockedAsset("/assets/osap-rfi.js") && lockedAsset("assets/osap-gnss.js?v=1") && !lockedAsset("assets/osap-traffic.js"), "locked app files");
+
+/* ---------- a key for the test (never the real one) ---------- */
+const kp = await subtle.generateKey({ name: "ECDH", namedCurve: "P-256" }, true, ["deriveBits"]);
+const PUB = b64u(await subtle.exportKey("spki", kp.publicKey)), PRIV = b64u(await subtle.exportKey("pkcs8", kp.privateKey));
+const other = await subtle.generateKey({ name: "ECDH", namedCurve: "P-256" }, true, ["deriveBits"]);
+const OTHER_PRIV = b64u(await subtle.exportKey("pkcs8", other.privateKey));
+
+/* ---------- tools/seal_owner.mjs ---------- */
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "locked-"));
+fs.writeFileSync(path.join(tmp, "a.json"), '{"x":1}');
+fs.writeFileSync(path.join(tmp, "b.gz"), Buffer.from([31, 139, 8, 0, 1, 2, 3]));
+await sealFiles([path.join(tmp, "a.json"), path.join(tmp, "b.gz")], PUB, { prev: null });
+ok(isSealed(read(path.join(tmp, "a.json"))) && !read(path.join(tmp, "a.json")).includes('"x":1'), "sealing leaves no plain content");
+ok((await openFiles([path.join(tmp, "a.json")], await loadOwnerPriv(OTHER_PRIV), { pub: PUB })).kept === 1, "a different key cannot open it");
+const r1 = await openFiles([path.join(tmp, "a.json"), path.join(tmp, "b.gz")], await loadOwnerPriv(PRIV), { pub: PUB });
+ok(r1.opened === 2 && read(path.join(tmp, "a.json")) === '{"x":1}' && fs.readFileSync(path.join(tmp, "b.gz"))[1] === 139, "the owner key opens text and binary files exactly");
+await sealFiles([path.join(tmp, "a.json")], PUB, { prev: null });
+const r2 = await openFiles([path.join(tmp, "a.json")], null, { drop: true });
+ok(r2.dropped === 1 && !fs.existsSync(path.join(tmp, "a.json")), "without the key, --drop deletes ciphertext so a job starts afresh instead of misreading it");
+fs.writeFileSync(path.join(tmp, "c.json"), '{"y":2}');
+const sealedC = await seal('{"y":2}', [PUB], "c.json");
+await sealFiles([path.join(tmp, "c.json")], PUB, { prev: () => sealedC });
+ok(read(path.join(tmp, "c.json")) === sealedC, "an unchanged file keeps its earlier sealed copy (no new commit every run)");
+let cli = "";
+try { execFileSync("node", ["tools/seal_owner.mjs", "--check", path.join(tmp, "b.gz")], { stdio: "pipe" }); } catch (e) { cli = "failed"; }
+fs.writeFileSync(path.join(tmp, "plain.json"), "{}");
+try { execFileSync("node", ["tools/seal_owner.mjs", "--check", path.join(tmp, "plain.json")], { stdio: "pipe" }); cli += "|passed"; } catch (e) { cli += "|failed"; }
+ok(cli === "failed|failed", "--check fails on a plain file (b.gz was opened above, plain.json never sealed)");
+
+/* ---------- the edge functions ---------- */
+const USERS = {
+  owner: { email: "owner@example.com", confirmed_at: "2026-01-01", app_metadata: { roles: ["owner"] } },
+  byemail: { email: "listed@example.com", confirmed_at: "2026-01-01", app_metadata: { roles: [] } },
+  unconfirmed: { email: "listed2@example.com", app_metadata: { roles: [] } },
+  full: { email: "paid@example.com", confirmed_at: "2026-01-01", app_metadata: { roles: ["full"] } },
+};
+const env = { OSAP_OWNER_KEY: PRIV, OSAP_OWNERS: "listed@example.com, listed2@example.com" };
+globalThis.Netlify = { env: { get: (k) => env[k] } };
+const RFI = '{"schema":"osap-rfi/1","sites":[{"la":1,"lo":2}]}';
+const sealedRfi = await seal(RFI, [PUB], "rfi.json");
+const GNSS = '{"schema":"osap-gnss/1","cells":[]}';
+const sealedGnss = await seal(GNSS, [PUB], "latest.json");
+const upstream = [];
+globalThis.fetch = async (u, o = {}) => {
+  u = String(u);
+  if (u.includes("/.netlify/identity/user")) {
+    const tok = String((o.headers || {}).authorization || "").replace(/^Bearer /, "");
+    return USERS[tok] ? new Response(JSON.stringify(USERS[tok])) : new Response("no", { status: 401 });
+  }
+  upstream.push(u);
+  if (u.endsWith("/live-rfi/rfi.json")) return new Response(sealedRfi);
+  if (u.endsWith("/data/live/gnss/latest.json")) return new Response(sealedGnss);
+  return new Response("nf", { status: 404 });
+};
+const LOCK = (await import("../netlify/edge-functions/osap-locked.js")).default;
+const req = (p, tok) => new Request("https://osap.example" + p, { headers: tok ? { cookie: "nf_jwt=" + tok } : {} });
+let nextCalls = 0;
+const ctx = { next: async () => { nextCalls++; return new Response("/* the rfi layer */", { headers: { "content-type": "text/javascript" } }); } };
+
+for (const [who, tok] of [["signed out", null], ["a Full paying account", "full"], ["an unconfirmed email in OSAP_OWNERS", "unconfirmed"], ["a made-up token", "forged"]]) {
+  upstream.length = 0; nextCalls = 0;
+  const a = await LOCK(req("/locked/live-rfi/rfi.json", tok), ctx), b = await LOCK(req("/assets/osap-rfi.js", tok), ctx);
+  ok(a.status === 404 && b.status === 404 && upstream.length === 0 && nextCalls === 0, who + ": 404 for locked data and the locked app file, and nothing is fetched");
+}
+env.OSAP_EARLY_ACCESS = "on";
+ok((await LOCK(req("/locked/live-rfi/rfi.json", "full"), ctx)).status === 404, "early access (Full for everyone) does not open owner-only files");
+const own = await LOCK(req("/locked/live-rfi/rfi.json", "owner"), ctx);
+ok(own.status === 200 && (await own.text()) === RFI && /no-store/.test(own.headers.get("cache-control")), "the owner gets the file opened, never cached");
+const own2 = await LOCK(req("/locked/live-rfi/rfi.json", "byemail"), ctx);
+ok(own2.status === 200, "a confirmed email listed in OSAP_OWNERS is the owner too");
+const bearer = await LOCK(new Request("https://osap.example/locked/live-rfi/rfi.json", { headers: { authorization: "Bearer owner" } }), ctx);
+ok(bearer.status === 200, "a Bearer token works as well as the cookie");
+upstream.length = 0;
+ok((await LOCK(req("/locked/live-air/index.json", "owner"), ctx)).status === 404 && (await LOCK(req("/locked/main/tools/owner.mjs", "owner"), ctx)).status === 404 && upstream.length === 0, "even for the owner, /locked/ fetches only files on the list (no open relay)");
+ok((await LOCK(req("/locked/live-rfi/..%2F..%2Fx", "owner"), ctx)).status === 404, "a path with .. is refused");
+nextCalls = 0;
+const asset = await LOCK(req("/assets/osap-rfi.js", "owner"), ctx);
+ok(asset.status === 200 && nextCalls === 1 && (await asset.text()) === "/* the rfi layer */", "the owner gets the locked app file");
+const sealedJs = await seal("/* sealed layer */", [PUB], "osap-rfi.js");
+const asset2 = await LOCK(req("/assets/osap-rfi.js", "owner"), { next: async () => new Response(sealedJs) });
+ok((await asset2.text()) === "/* sealed layer */", "a sealed app file is opened for the owner");
+env.OSAP_OWNER_KEY = OTHER_PRIV;
+const LOCK2 = (await import("../netlify/edge-functions/osap-locked.js?k=2")).default;
+const wrong = await LOCK2(req("/locked/live-rfi/rfi.json", "owner"), ctx);
+ok(wrong.status === 500 && !(await wrong.text()).includes("sites"), "with the wrong server key nothing is sent, not even ciphertext");
+env.OSAP_OWNER_KEY = PRIV;
+
+let dataGate = null;
+try { dataGate = (await import("../netlify/edge-functions/osap-data.js")).default; } catch (e) { console.log("SKIP osap-data.js (run npm ci --prefix netlify): " + e.message); }
+if (dataGate) {
+  for (const [who, tok] of [["signed out", null], ["a Full paying account during early access", "full"]]) {
+    upstream.length = 0;
+    const r = await dataGate(req("/data/live/gnss/latest.json", tok), {});
+    ok(r && r.status === 404 && upstream.length === 0, who + ": the GPS interference data is 404 and not fetched");
+  }
+  const g = await dataGate(req("/data/live/gnss/latest.json", "owner"), {});
+  ok(g && g.status === 200 && (await g.text()) === GNSS, "the owner gets the GPS interference data opened");
+  const pub = await dataGate(req("/data/live/news.js", "full"), {});
+  ok(pub === undefined, "public data still goes straight to the proxy for a signed-in account");
+}
+delete env.OSAP_EARLY_ACCESS;
+fs.rmSync(tmp, { recursive: true, force: true });
+console.log(fails ? `\n${fails} FAILED` : "\nall passed");
+process.exit(fails ? 1 : 0);
