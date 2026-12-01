@@ -49,7 +49,32 @@
   }
   function recUrl(p) { return "https://planetarycomputer.microsoft.com/api/stac/v1/collections/sentinel-1-grd/items/" + encodeURIComponent(String(p.id || "").replace(/[^\w]/g, "")); }
   var LIMIT = "Only transmitters near 5.4 GHz are heard: Sentinel-1 listens from about 5.38 to 5.43 GHz. Anything outside that slice does not show, including most weather radars, which use 5.6 GHz.";
-  var CAVEAT = "A possible emitter, not an identification: nothing here says what the transmitter is or who runs it. Checked against 169 European weather radars (Dec 2026): only the two inside that slice were found, and triangulation placed them 3 and 6 km from their sites. No marker means not heard often enough, not no transmitter.";
+  var CAVEAT0 = "A possible emitter, not an identification: nothing here says what the transmitter is or who runs it.";
+  var CAVEAT1 = " No marker means not heard often enough, not no transmitter.";
+  /* the answer-key scorecard (rfi.json acc, tools/rfi_refs.mjs), in words; the Dec 2026 hand check when the file has none */
+  function caveat() {
+    var a = DATA && DATA.acc, g = a && a.groups;
+    if (!g || !g["in"] || !g.out) return CAVEAT0 + " Checked against 169 European weather radars (Dec 2026): only the two inside that slice were found, and triangulation placed them 3 and 6 km from their sites." + CAVEAT1;
+    var n = 0; for (var k in g) n += g[k].n || 0;
+    var ins = (g["in"].radars || []).map(function (r) { return r[0] + " " + (r[3] == null ? "none" : r[3] + " km"); }).join(", ");
+    var x = g.out.chance > 0 ? Math.round((g.out.hit / g.out.chance) * 10) / 10 : null;
+    return CAVEAT0 + " Checked against " + n + " working weather radars in the WMO list (" + (a.fetched || "") + "): Sentinel-1 can hear only " + g["in"].n + " of them, and " +
+      g["in"].hit + " have a marker within " + a.km + " km (" + g["in"].chance + " by chance). Nearest marker: " + ins + "." +
+      (x ? " Near the radars it cannot hear, markers turn up " + x + " times as often as chance, because many transmitters share the same airports and hills: being near something proves little." : "") + CAVEAT1;
+  }
+  var HEARD = { "in": "inside the band Sentinel-1 hears: a possible source", edge: "at the edge of the band: heard faintly if at all", out: "outside the band Sentinel-1 hears: unlikely to be this signal", unknown: "frequency not published" };
+  function knownBlock(s) {
+    var kr = s.kr || [], ka = s.ka;
+    if (!kr.length && !ka) return "";
+    var li = kr.map(function (r) {
+      return "<li>Weather radar <b>" + esc(r[0]) + "</b> (" + esc(r[1]) + ") · " + esc(r[2]) + " km" + (r[3] ? " · " + esc((r[3] / 1000).toFixed(3)) + " GHz" : "") + ": " + esc(HEARD[r[4]] || HEARD.unknown) + "</li>";
+    });
+    if (ka) li.push("<li>" + (ka[4] ? "Military airfield" : ka[3] === "L" ? "Large airport" : "Airfield") + " <b>" + esc(ka[0]) + "</b>" + (ka[1] ? " (" + esc(ka[1]) + ")" : "") + " · " + esc(ka[2]) + " km: big airfields carry several radars, most outside the band Sentinel-1 hears</li>");
+    var R = DATA && DATA.refs;
+    return '<p class="obs" style="margin:6px 0 2px"><b>Known nearby</b>, context only, not an identification:</p><ul class="rfil">' + li.join("") + "</ul>" +
+      '<p class="obs" style="margin:2px 0;font-size:11px">' + (kr.length ? "Radars: " + esc((R && R.name) || "WMO Radar Database") + ", " + esc((R && R.credit) || "World Meteorological Organization (WMO)") + ", " + esc((R && R.lic) || "CC BY-SA 4.0") + ". " : "") +
+      (ka ? "Airfields: OurAirports." : "") + "</p>";
+  }
   function credit() {
     return 'Source: <a href="https://sentinels.copernicus.eu/web/sentinel/technical-guides/sentinel-1-sar" target="_blank" rel="noopener noreferrer">Sentinel-1</a> RFI annotation (ESA), via Microsoft Planetary Computer. Contains modified Copernicus Sentinel data ' +
       esc(new Date(DATA && DATA.built ? Date.parse(DATA.built) : Date.now()).getUTCFullYear()) + ". Rules " + esc((DATA && DATA.rules) || "rfi-v1") + (DATA && DATA.fix ? ", " + esc(DATA.fix) : "") + ".";
@@ -91,9 +116,10 @@
       "Last 30 days: " + esc(s.recent[0]) + " of " + esc(s.recent[1]) + " passes. Before that: " + esc(s.base[0]) + " of " + esc(s.base[1]) + ".</p>" +
       '<p class="obs" style="margin:4px 0">Grid <b>' + esc(grid(pos(s).la, pos(s).lo)) + "</b>. " + esc(where(s)) + ".</p>" +
       (W.OSAP_RADARCOV ? '<p style="margin:6px 0"><button type="button" class="rfirc" data-radarcov="' + esc([pos(s).la, pos(s).lo, s.fix ? Math.max(5, s.fix.a) : s.r].join(",")) + '">Radar coverage from here</button> <span style="font-size:11px">what a radar at the marker could see, and its blind spots (computed)</span></p>' : "") +
+      knownBlock(s) +
       scanBlock(s) +
       (rows ? '<p class="obs" style="margin:6px 0 2px"><b>Flagged passes</b>, newest first' + (s.hits > (s.passes || []).length ? " (latest " + (s.passes || []).length + " of " + esc(s.hits) + ")" : "") + ':</p><ul class="rfil">' + rows + "</ul>" : "") +
-      '<p class="obs" style="margin:4px 0;font-size:11px">' + esc(LIMIT) + " " + esc(CAVEAT) + "</p>" +
+      '<p class="obs" style="margin:4px 0;font-size:11px">' + esc(LIMIT) + " " + esc(caveat()) + "</p>" +
       '<p class="obs" style="margin:4px 0;font-size:11px">' + credit() + "</p></div>";
   }
   /* the Show choice: all sites, those flagged on half the passes that listened or more, or only new and quiet-lately ones */

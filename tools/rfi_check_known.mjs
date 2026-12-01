@@ -6,7 +6,9 @@
 // not stored in the repo. Only active C-band radars are scored.
 // For each frequency group it prints how many radars have a site within 30 and 60 km, and the same count for the radars moved
 // 250 km east and west (a chance baseline: what the site density alone gives). A group well above its baseline is heard.
+// It then prints the same scorecard the refresh publishes (rfi.json acc) from the WMO list in data/radars/wrd.json (tools/rfi_refs.mjs).
 import fs from "node:fs";
+import { loadRefs, loadAirfields, scoreRefs } from "./rfi_refs.mjs";
 
 const OPERA = "https://eumetnet.eu/wp-content/themes/aeron-child/observations-programme/current-activities/opera/database/OPERA_Database/OPERA_RADARS_DB.json";
 const [RFI, REF] = process.argv.slice(2);
@@ -38,3 +40,4 @@ for (const [label, a, b] of GROUPS) {
   console.log(`${label}: ${g.length} radars; site within 30 km ${c(30)} (chance ${cb(30).toFixed(1)}), within 60 km ${c(60)} (chance ${cb(60).toFixed(1)})`);
   if (g.length <= 12) for (const r of g.sort((x, y) => x.f - y.f)) console.log(`  ${r.f.toFixed(3)} GHz ${r.name}: nearest site ${isFinite(r.d) ? Math.round(r.d) + " km" : "none"}`);
 }
+try { console.log("WMO list and airfields (rfi.json acc): " + JSON.stringify(scoreRefs(rfi.sites, loadRefs(), loadAirfields()))); } catch (e) { console.log("answer key not read: " + e.message); }

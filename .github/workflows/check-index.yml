@@ -55,6 +55,7 @@ jobs:
       - run: node tests/rad.test.mjs
       # possible radar emitters from Sentinel-1 RFI flags (tools/rfi_lib.mjs, rules rfi-v1)
       - run: node tests/rfi.test.mjs
+      - run: node tests/rfi_refs.test.mjs
       # radar coverage and blind spots: lowest height seen from the terrain engine, radar horizon (assets/osap-radarcov.js)
       - run: node tests/radarcov.test.mjs
       # sensor picture beside strike and outage reports (tools/picture_lib.mjs, rules picture-v1)
