@@ -692,7 +692,7 @@
       "#tierdlg.trwall .trbtns button.primary[type=submit]{flex:1 1 100%}" +
       /* on the sign-in screen the other way in (new account / have one) is a full-width second button, Forgot password a quiet link */
       "#tierdlg.trwall .trbtns button[data-tr=signup],#tierdlg.trwall .trbtns button[data-tr=signin]{flex:1 1 100%}" +
-      "#tierdlg.trwall .trbtns button[data-tr=forgot]{flex:1 1 100%;background:none;border:none;box-shadow:none;color:var(--link,#1c5d99);text-decoration:underline;text-underline-offset:2px;cursor:pointer}" +
+      "#tierdlg.trwall .trbtns button[data-tr=forgot]{flex:1 1 100%;background:none;border:none;box-shadow:none;color:var(--accent,#1c5d99);text-decoration:underline;text-underline-offset:2px;cursor:pointer}" +
       "#tierdlg .trpitch{font-size:15px;font-weight:600;line-height:1.4;margin:6px 0 8px}" +
       /* daily summaries are on Full: on a plan without them the Today page leaves out the box rather than saying none was built */
       "html[data-osap-tier=free] .tddaily,html[data-osap-tier=mid] .tddaily{display:none!important}" +
