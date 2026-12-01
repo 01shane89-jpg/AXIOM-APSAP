@@ -1,4 +1,4 @@
-{"cc":"bs","at":"2026-11-01T11:14:04Z","base":"2026-11-01T11:12:20Z","m":[
+{"cc":"bs","at":"2026-12-01T04:22:57Z","base":"2026-12-01T04:21:19Z","m":[
 ["n10305101427",26.53259,-78.67524,{"communication:mobile_phone":"yes","man_made":"mast","tower:type":"communication"}],
 ["n10311612517",24.70298,-77.7638,{"man_made":"tower","tower:type":"communication"}],
 ["n10605010243",25.02659,-77.36159,{"man_made":"mast","tower:construction":"freestanding","tower:type":"communication"}],
@@ -56,7 +56,8 @@
 ["n14142727648",25.00028,-77.36093,{"communication:mobile_phone":"yes","man_made":"mast","tower:type":"communication"}],
 ["n14152692746",26.54068,-78.66783,{"communication:mobile_phone":"yes","man_made":"mast","tower:type":"communication"}],
 ["n14330059969",24.05228,-74.53232,{"man_made":"mast","tower:construction":"lattice","tower:type":"communication"}],
-["n1889317222",26.5299,-78.69616,{"man_made":"tower","tower:type":"communication"}],
+["n14352931958",24.71584,-76.82246,{"communication:microwave":"yes","man_made":"mast","tower:construction":"lattice","tower:type":"communication"}],
+["n1889317222",26.5299,-78.69616,{"man_made":"tower","tower:construction":"lattice","tower:type":"communication"}],
 ["n1896639194",26.56812,-78.58011,{"man_made":"tower","tower:construction":"lattice","tower:type":"communication"}],
 ["n1899323272",26.55496,-78.5998,{"man_made":"tower","operator":"BTC","tower:type":"communication"}],
 ["n1920837436",26.61498,-78.32347,{"man_made":"tower","tower:type":"communication"}],

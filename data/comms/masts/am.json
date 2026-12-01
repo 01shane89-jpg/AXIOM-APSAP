@@ -1,4 +1,4 @@
-{"cc":"am","at":"2026-11-01T11:09:54Z","base":"2026-11-01T11:08:19Z","m":[
+{"cc":"am","at":"2026-12-01T04:13:03Z","base":"2026-12-01T04:11:02Z","m":[
 ["n10222880144",39.50166,46.12619,{"man_made":"mast","tower:type":"communication"}],
 ["n10232492542",40.34669,44.25642,{"man_made":"tower","tower:type":"communication"}],
 ["n10248301955",41.19813,44.32375,{"man_made":"tower","tower:type":"communication"}],
@@ -117,7 +117,7 @@
 ["n13518594219",40.12046,44.06439,{"communication:mobile_phone":"yes","man_made":"mast","tower:type":"communication"}],
 ["n13750335132",40.75539,44.80467,{"height":"10","man_made":"mast","tower:construction":"freestanding","tower:type":"communication"}],
 ["n13887162555",40.18292,44.5039,{"man_made":"mast","tower:construction":"guyed_tube","tower:type":"communication"}],
-["n13937562446",40.69942,44.85036,{"communication:mobile_phone":"yes","man_made":"mast","tower:construction":"lattice","tower:type":"communication"}],
+["n13937562446",40.69943,44.85037,{"communication:mobile_phone":"yes","man_made":"mast","operator":"Viva MTS","tower:construction":"lattice","tower:type":"communication"}],
 ["n13989577303",40.55691,44.98827,{"man_made":"mast","tower:type":"communication"}],
 ["n14072369287",40.7636,44.92712,{"communication:mobile_phone":"yes","man_made":"mast","tower:construction":"guyed_lattice","tower:type":"communication"}],
 ["n14084131263",40.74276,44.88423,{"communication:mobile_phone":"yes","height":"4","man_made":"mast","tower:construction":"guyed_lattice","tower:type":"communication"}],
