@@ -142,7 +142,7 @@
     if (!map || !W.L || !mount()) { if (n < 160) setTimeout(function () { start(n + 1); }, 250); return; }
     var css = D.createElement("style");
     css.textContent = "#ml-choke .cklist{display:flex;flex-direction:column;gap:2px;margin:2px 0 4px 22px}" +
-      "#ml-choke .cklist button{font:inherit;font-size:12px;text-align:left;padding:6px 8px;min-height:36px;border:1px solid var(--line,#ddd);border-radius:6px;background:var(--panel,#fff);color:inherit;cursor:pointer}" +
+      "#ml-choke .cklist button{font:inherit;font-size:12px;text-align:left;padding:6px 8px;min-height:36px;border:1px solid var(--line,#ddd);border-radius:6px;background:var(--surface,#fff);color:var(--ink,inherit);cursor:pointer}" +
       "#ml-choke .cksw{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px}" +
       ".cktab{border-collapse:collapse;font-size:12px;margin:4px 0;width:100%}.cktab td,.cktab th{padding:2px 4px;border-bottom:1px solid var(--line,#eee);text-align:left;vertical-align:top}" +
       ".cktab td:not(:first-child),.cktab th:not(:first-child){text-align:right;white-space:nowrap}.ckprices i{color:#777;font-style:normal;font-size:10px}" +

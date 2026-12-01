@@ -647,7 +647,7 @@
       "@media (max-width:420px){#ml-sea .trkinds{grid-template-columns:1fr}}" +
       "#ml-trair .tremlist{list-style:none;margin:2px 0 6px;padding:0}#ml-trair .tremlist button{font:inherit;font-size:12px;background:none;border:0;padding:4px 0;min-height:32px;color:#d50000;text-decoration:underline;cursor:pointer;text-align:left}" +
       "@media (pointer:coarse){#ml-trair .tremlist button{min-height:44px}}" +
-      ".trnow{font:inherit;font-size:11px;padding:1px 8px;margin-left:4px;border:1px solid var(--line,#bbb);border-radius:10px;background:var(--panel,#fff);color:inherit;cursor:pointer}";
+      ".trnow{font:inherit;font-size:11px;padding:1px 8px;margin-left:4px;border:1px solid var(--line,#bbb);border-radius:10px;background:var(--surface,#fff);color:var(--ink,inherit);cursor:pointer}";
     D.head.appendChild(css);
     ["trafseapane", "trafairpane", "trafselpane"].forEach(function (p, i) { if (!map.getPane(p)) { map.createPane(p); map.getPane(p).style.zIndex = 660 + i; } });
     map.getPane("trafselpane").style.pointerEvents = "none"; // the selected path (pathDraw) is never tapped: taps go through to the markers

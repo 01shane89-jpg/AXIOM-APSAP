@@ -143,7 +143,7 @@
     map = W.__asapMap;
     if (!map || !W.L || !mount()) { if (n < 120) setTimeout(function () { start(n + 1); }, 250); return; }
     var css = D.createElement("style");
-    css.textContent = "#ml-gnss .gnssctl{margin:2px 0 4px 22px}#ml-gnss select{font:inherit;font-size:16px;min-height:40px;max-width:100%;padding:4px 6px;border:1px solid var(--line,#ccc);border-radius:6px;background:var(--bg,#fff);color:inherit}" +
+    css.textContent = "#ml-gnss .gnssctl{margin:2px 0 4px 22px}#ml-gnss select{font:inherit;font-size:16px;min-height:40px;max-width:100%;padding:4px 6px;border:1px solid var(--line,#ccc);border-radius:6px;background:var(--surface,#fff);color:var(--ink,inherit)}" +
       "#ml-gnss .gnsskey{display:flex;flex-wrap:wrap;gap:2px 8px;align-items:center;margin:2px 0 4px 22px;font-size:12px}#ml-gnss .gnk{white-space:nowrap}#ml-gnss .gnsw{display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:3px;vertical-align:-2px}" +
       "@media (min-width:700px) and (pointer:fine){#ml-gnss select{font-size:13px;min-height:30px}}";
     D.head.appendChild(css);
