@@ -37,13 +37,16 @@
   }
   function pop(e) {
     var last = e.last_t * 1000, b = e.back, quietMin = Math.round(((b ? b.t : Date.now() / 1000) - e.last_t) / 60);
-    return '<div class="pop adpop"><b style="color:' + (b ? COL.back : COL.quiet) + '">' + (b ? "Reappeared after going quiet: " : "Gone quiet mid-flight: ") + name(e) + "</b>" +
-      '<p class="obs" style="margin:4px 0">Last heard ' + esc(zt(last)) + " (" + esc(ago(last)) + ") at " + ll(e.lat, e.lon) + "<br>" +
-      "Then " + esc(num(e.alt) ? e.alt.toLocaleString("en-US") : e.alt) + " ft, " + esc(e.gs) + " kt, track " + esc(Math.round(e.trk)) + "°" + (e.sqk ? ", squawk " + esc(e.sqk) : "") + ", " + esc(e.field_nm) + " nm from the nearest airfield<br>" +
-      (b ? "<b>Heard again after " + esc(b.gap_min) + " min</b>, " + esc(b.nm) + " nm away at " + ll(b.lat, b.lon) + " (" + esc(ago(b.t * 1000)) + ")<br>" :
-        "<b>Not heard for " + esc(quietMin) + " min</b> by " + esc(e.misses) + " sweeps that asked the receivers there<br>" +
-        (Array.isArray(e.dr) ? "At its last course and speed it would be near " + ll(e.dr[0], e.dr[1]) + " (dead reckoning, a guess, dashed line)<br>" : "")) +
-      "In " + esc(boxName(e.box)) + ". Receivers were hearing other aircraft at its last position and along that line.</p>" +
+    // Title in the text colour with a ring that matches the map marker: the marker colours read at under 3:1 as text
+    // (orange on light, purple on dark). The gap comes first, then where it was last heard, then the guess.
+    return '<div class="pop adpop"><b class="adh"><span class="adsw" style="border-color:' + (b ? COL.back : COL.quiet) + '"></span>' + (b ? "Reappeared after going quiet: " : "Gone quiet mid-flight: ") + name(e) + "</b>" +
+      '<p class="obs adgap">' + (b ? "<b>Heard again after " + esc(b.gap_min) + " min</b>, " + esc(b.nm) + " nm away (" + esc(ago(b.t * 1000)) + ")" :
+        "<b>Not heard for " + esc(quietMin) + " min</b> by " + esc(e.misses) + " sweeps that asked the receivers there") + "</p>" +
+      '<p class="obs" style="margin:4px 0"><span class="adk">Last heard</span> ' + esc(zt(last)) + " (" + esc(ago(last)) + ") at " + ll(e.lat, e.lon) + "<br>" +
+      '<span class="adk">Then</span> ' + esc(num(e.alt) ? e.alt.toLocaleString("en-US") : e.alt) + " ft, " + esc(e.gs) + " kt, track " + esc(Math.round(e.trk)) + "°" + (e.sqk ? ", squawk " + esc(e.sqk) : "") + ", " + esc(e.field_nm) + " nm from the nearest airfield<br>" +
+      (b ? '<span class="adk">Heard again at</span> ' + ll(b.lat, b.lon) + "<br>" :
+        (Array.isArray(e.dr) ? '<span class="adk">Guess</span> at its last course and speed it would be near ' + ll(e.dr[0], e.dr[1]) + " (dead reckoning, a guess, dashed line)<br>" : "")) +
+      '<span class="adk">Area</span> ' + esc(boxName(e.box)) + ". Receivers were hearing other aircraft at its last position and along that line.</p>" +
       '<p class="obs" style="margin:4px 0;font-size:11px">Possible reasons, not ranked: ' + esc((DATA && DATA.reasons || []).join("; ")) + ". None of them is proof of anything.</p>" +
       '<p class="obs" style="margin:4px 0;font-size:11px">' + trackLink(e) + (trackLink(e) ? " · " : "") + credit() + " Rules " + esc(DATA && DATA.rules) + ".</p></div>";
   }
@@ -75,7 +78,7 @@
     if (!DATA) return "Loading…";
     var b = Date.parse(DATA.built), old = Date.now() - b > STALE, ev = DATA.events || [];
     var q = ev.filter(function (e) { return !e.back; }).length;
-    return (old ? '<b style="color:#c62828">Stale: the sweep has not run since.</b> ' : "") + "Swept " + esc(zt(b)) + " (" + esc(ago(b)) + "). In the last 24 h: <b>" + q + "</b> gone quiet, " + (ev.length - q) + " heard again. " +
+    return (old ? '<b style="color:var(--bad,#b3261e)">Stale: the sweep has not run since.</b> ' : "") + "Swept " + esc(zt(b)) + " (" + esc(ago(b)) + "). In the last 24 h: <b>" + q + "</b> gone quiet, " + (ev.length - q) + " heard again. " +
       esc(DATA.watching || 0) + " being watched now." + (ERR ? " Last update failed (" + esc(ERR) + "); showing the previous one." : "");
   }
   function list() {
@@ -141,8 +144,10 @@
     if (!map || !W.L || !mount()) { if (n < 160) setTimeout(function () { start(n + 1); }, 250); return; }
     var css = D.createElement("style");
     css.textContent = "#ml-airdark .adlist{display:flex;flex-direction:column;gap:2px;margin:2px 0 4px 22px}" +
-      "#ml-airdark .adlist button{font:inherit;font-size:12px;text-align:left;padding:6px 8px;min-height:36px;border:1px solid var(--line,#ddd);border-radius:6px;background:var(--panel,#fff);color:inherit;cursor:pointer}" +
-      "#ml-airdark .adsw{display:inline-block;width:9px;height:9px;border:2px solid;border-radius:50%;margin-right:5px;vertical-align:-1px}" +
+      "#ml-airdark .adlist button{font:inherit;font-size:12px;text-align:left;padding:6px 8px;min-height:36px;border:1px solid var(--line,#ddd);border-radius:6px;background:var(--surface,#fff);color:var(--ink,inherit);cursor:pointer}" +
+      "#ml-airdark .adlist button:hover{border-color:var(--accent,#1d5a86)}#ml-airdark .adlist button:focus-visible{outline:2px solid var(--accent,#1d5a86);outline-offset:1px}" +
+      "#ml-airdark .adsw,.adpop .adsw{display:inline-block;width:9px;height:9px;border:2px solid;border-radius:50%;margin-right:5px;vertical-align:-1px;background:#fff}" +
+      ".adpop .adh{color:var(--ink,inherit)}.adpop .adgap{margin:4px 0;font-size:14px}.adpop .adk{color:var(--muted,#56626f);font-weight:600}" +
       "@media (pointer:coarse){#ml-airdark .adlist button{min-height:44px}}";
     D.head.appendChild(css);
     if (!map.getPane("airdarkpane")) { map.createPane("airdarkpane"); map.getPane("airdarkpane").style.zIndex = 666; }

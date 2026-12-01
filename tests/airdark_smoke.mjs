@@ -35,12 +35,12 @@ const DARK = { schema: "osap-airdark/1", rules: "airdark-v1", built: new Date((n
       back: { t: nowS - 5400, lat: 56.4, lon: 21.6, alt: 33000, gap_min: 30, nm: 85 } },
   ] };
 let fetched = 0;
-async function open(opts, on) {
+async function open(opts, on, theme) {
   const ctx = await browser.newContext({ serviceWorkers: "block", ...opts });
   const errors = [];
   await ctx.route(/live-air\/dark\.json/, (r) => { fetched++; r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(DARK) }); });
   await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)(?!raw\.githubusercontent\.com\/.*\/live-air\/dark\.json)/, (r) => r.abort());
-  await ctx.addInitScript((on) => { try { localStorage.setItem("osap-home", "map"); if (on) localStorage.setItem("osap-airdark", JSON.stringify({ on: true })); } catch (e) {} }, on);
+  await ctx.addInitScript(([on, theme]) => { try { localStorage.setItem("osap-home", "map"); if (theme) localStorage.setItem("tfw-theme", theme); if (on) localStorage.setItem("osap-airdark", JSON.stringify({ on: true })); } catch (e) {} }, [on, theme || ""]);
   const p = await ctx.newPage(); p.on("pageerror", (e) => errors.push(e.message));
   await p.goto(base + "#th/timeline", { waitUntil: "domcontentloaded" });
   await p.waitForFunction(() => window.TSAP && window.OSAP_ATAK && window.OSAP_AIRDARK && document.getElementById("ml-airdark"), null, { timeout: 60000 });
@@ -84,6 +84,24 @@ for (const [name, opts] of [["desktop", { viewport: { width: 1360, height: 860 }
   await p.evaluate(() => window.OSAP_AIRDARK.set(false)); await p.waitForTimeout(300);
   ok(Object.keys(await layers(p)).length === 0, name + ": switching off clears the map");
   ok(errors.length === 0, name + ": no page errors " + errors.join(" | "));
+  await ctx.close();
+}
+// readable in every theme: list rows and the pop-up title are text-on-surface, not marker colours on white (dark mode had
+// near-white text on a #fff row, and the purple title read at about 2:1 on the dark panel)
+for (const theme of ["light", "grey", "dark"]) {
+  const { ctx, p, errors } = await open({ viewport: { width: 1360, height: 860 } }, true, theme);
+  await p.evaluate(() => window.OSAP_ATAK.overlays("overlays")); await p.waitForTimeout(1000);
+  await p.evaluate(() => document.querySelector('#ad-list [data-adhex="48c0de"]').click()); await p.waitForTimeout(700);
+  const r = await p.evaluate(() => {
+    const rgb = (s) => (s.match(/[\d.]+/g) || []).slice(0, 4).map(Number);
+    const lum = (c) => { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }; return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]); };
+    const bgOf = (el) => { for (let e = el; e; e = e.parentElement) { const c = rgb(getComputedStyle(e).backgroundColor); if (c.length === 3 || (c.length === 4 && c[3] > 0.9)) return c; } return [255, 255, 255]; };
+    const ratio = (el) => { const a = lum(rgb(getComputedStyle(el).color)), b = lum(bgOf(el)); return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05); };
+    const row = document.querySelector("#ad-list [data-adgo]"), h = document.querySelector(".leaflet-popup .adpop .adh, #rv-pkg .adpop .adh");
+    return { row: row ? +ratio(row).toFixed(2) : 0, title: h ? +ratio(h).toFixed(2) : 0 };
+  });
+  ok(r.row >= 4.5 && r.title >= 4.5, theme + ": list rows and pop-up title read at 4.5:1 or better " + JSON.stringify(r));
+  ok(errors.length === 0, theme + ": no page errors " + errors.join(" | "));
   await ctx.close();
 }
 await browser.close(); server.close();
