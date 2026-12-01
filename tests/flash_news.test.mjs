@@ -2,7 +2,7 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { fastFeeds, wideFeeds, burstFeeds, PER_ROUND, toItem, finish, layNews, linksIn, nextGap, FastNews, UA, HOST_GAP, BURST_EVERY } from "../tools/flash_news.mjs";
+import { fastFeeds, wideFeeds, burstFeeds, PER_ROUND, HOT_S, HOT_H, WIDE_S, toItem, finish, layNews, linksIn, nextGap, FastNews, UA, HOST_GAP, BURST_EVERY } from "../tools/flash_news.mjs";
 import { loadRelevance } from "../tools/topics_lib.mjs";
 
 let fails = 0;
@@ -113,6 +113,28 @@ const X = new FastNews({ feeds: [], wide: wideFeeds(many, []).slice(0, 1), liste
 const xs = [...X.st.values()][0];
 await X.round(now); await X.round(xs.next);
 ok(xs.next === Infinity && X.refused === 1, "a wide feed that refuses OSAP's own name twice is left to the lane for the rest of the run");
+
+// ---------- seconds and hot wide feeds ----------
+{
+  const r0 = { title: "Gunmen attack police post in Bannu, two officers killed", summary: "", date: new Date(now - 125e3).toUTCString(), link: "https://s.test/a" };
+  const ti = toItem(r0, f, now);
+  ok(ti && ti._t === now - 125e3 && ti.date === "2026-11-23T11:57", "the item keeps minutes; _t keeps the outlet's own seconds to measure OSAP's delay");
+  ok(toItem({ ...r0, date: "Mon, 23 Nov 2026 11:57 GMT" }, f, now)._t === Date.UTC(2026, 10, 23, 11, 57), "a stamp without seconds measures from its minute");
+
+  let hb = body([raw("Gunmen attack police post in Bannu, two officers killed", 2, "https://hot.test/a")]), ma = "";
+  const fh = async (u) => ({ status: 200, ok: true, headers: new Map(ma ? [["cache-control", ma]] : []), text: async () => (u.includes("hot") ? hb : body([])) });
+  const H = new FastNews({ feeds: [], wide: [{ cc: "pk", outlet: "Hot", url: "https://hot.test/rss", lang: "en" }, { cc: "pk", outlet: "Cold", url: "https://cold.test/rss", lang: "en" }], listed: two, R, gz: null, fetchFn: fh, now });
+  const hot = H.st.get("https://hot.test/rss"), cold = H.st.get("https://cold.test/rss");
+  hot.next = cold.next = now;
+  await H.round(now);
+  ok(hot.next - now === HOT_S * 1e3 && cold.next - now === WIDE_S * 1e3, `a wide feed with a fresh item is asked again in ${HOT_S} s; a quiet one stays at ${WIDE_S} s`);
+  hb = body([]); ma = "max-age=200";
+  await H.round(hot.next);
+  ok(hot.next - (now + HOT_S * 1e3) === 200e3, "a hot feed's own max-age is still kept");
+  const late = now + HOT_H * 36e5 + 1;
+  ma = ""; hot.next = late; await H.round(late);
+  ok(hot.next - late === WIDE_S * 1e3, `after ${HOT_H} h with nothing fresh it goes back to ${WIDE_S} s`);
+}
 
 fs.rmSync(dir, { recursive: true, force: true });
 console.log(fails ? `\n${fails} FAILED` : "\nall passed");

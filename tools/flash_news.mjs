@@ -28,8 +28,10 @@ import { serious } from "./flash_lib.mjs";
 export const UA = "AXIOM-OSAP/1.0 (open-source situational awareness; +https://01shane89-jpg.github.io/AXIOM-APSAP/)";
 export const FRESH_H = 3, BURST_FRESH_H = 1, MIN_S = 60, MAX_S = 300, HOST_GAP = 20e3, BURST_EVERY = 10 * 60e3, BURST_MAX = 12;
 // the wide tier: every other plain English RSS feed news_feeds.json lists, about every WIDE_S; a round asks at most PER_ROUND feeds,
-// LANES at a time (never two at once to one host), so the loop's quake and push steps never wait long behind it
-export const WIDE_S = 300, PER_ROUND = 24, LANES = 8;
+// LANES at a time (never two at once to one host), so the loop's quake and push steps never wait long behind it.
+// A wide feed that gave a fresh item in the last HOT_H hours is asked about every HOT_S instead (still no sooner than its own
+// max-age allows): on 29-30 Nov most wide items came from about 100 busy feeds, and a 5-minute ask alone cost them 2.5 min median.
+export const WIDE_S = 300, HOT_S = 90, HOT_H = 3, PER_ROUND = 32, LANES = 8;
 const en = (f) => /^en\b/i.test(f.lang || "");
 const plainRss = (f) => !f.search && !f.html && !f.covers && !f.st && !f.detail && en(f);
 
@@ -55,11 +57,14 @@ export function toItem(raw, f, now = Date.now()) {
   if (!raw || !raw.title || !/^https?:\/\//.test(raw.link || "")) return null;
   const { date, seen } = itemDate(raw.date, f, undefined, now);
   if (seen || !date) return null;            // undated: the lane dates it by when it first saw it; the loop leaves it
+  // the item keeps minutes only; _t keeps the outlet's own seconds (when its stamp is the same minute) to measure OSAP's delay
+  const full = Date.parse(raw.date), t = Date.parse(date + "Z");
   const o = { title: raw.title, summary: String(raw.summary || "").slice(0, 280), date, link: raw.link, outlet: f.outlet, lang: f.lang, via: "RSS", state: !!f.state };
   if (raw.image) o.img = raw.image;
   if (f.nc) o.nc = true;
   if (f.relevance === "exempt") o.exempt = true;
   if (f.tier) o.tier = f.tier;
+  o._t = full >= t && full < t + 60e3 ? full : t;
   if (f.region) o.region = f.region;
   o.title_en = o.title; o.mt = null; o.summary_en = o.summary;
   return o;
@@ -118,6 +123,8 @@ export class FastNews {
     wide.forEach((f, k) => { if (!this.st.has(f.url)) this.st.set(f.url, { f, next: now + Math.round((k * wideBase * 1000) / Math.max(1, wide.length)), fails: 0, etag: "", lm: "", polls: 0, base: wideBase, wide: true }); });
     this.requests = 0; this.notModified = 0; this.failures = 0;
   }
+  /* a feed's own base gap: a wide feed that gave a fresh item lately is asked as often as HOT_S */
+  baseOf(s, now) { return s.wide && (s.hotUntil || 0) > now ? Math.min(s.base, HOT_S) : s.base || this.base; }
   hostOf(u) { try { return new URL(u).hostname; } catch (e) { return u; } }
   /* one round: due fast feeds first, then queued burst feeds, then due wide feeds, at most PER_ROUND, LANES at a time, one per host;
      returns { cc: [items] } of new finished items */
@@ -146,7 +153,7 @@ export class FastNews {
     try {
       const r = await this.fetch(s.f.url, { headers: h, signal: AbortSignal.timeout(15000) });
       maxAge = maxAgeOf(r.headers.get("cache-control"));
-      if (r.status === 304) { this.notModified++; s.fails = 0; s.lastOk = now; if (!s.burst) s.next = now + nextGap(s.base || this.base, maxAge, 0); return []; }
+      if (r.status === 304) { this.notModified++; s.fails = 0; s.lastOk = now; if (!s.burst) s.next = now + nextGap(this.baseOf(s, now), maxAge, 0); return []; }
       if (!r.ok) throw new Error("HTTP " + r.status);
       body = await r.text();
       s.etag = r.headers.get("etag") || ""; s.lm = r.headers.get("last-modified") || "";
@@ -155,10 +162,10 @@ export class FastNews {
       this.failures++; s.fails++;
       // a site that refuses OSAP's own name is left to the news lane for the rest of the run (no other client is tried)
       if (s.wide && /HTTP (401|403|410)\b/.test(String(e.message)) && s.fails >= 2) { s.next = Infinity; this.refused = (this.refused || 0) + 1; return []; }
-      if (!s.burst) { s.next = now + nextGap(s.base || this.base, maxAge, s.fails); if (!s.wide && (s.fails === 1 || s.fails % 10 === 0)) this.log(`fast news ${s.f.cc} ${this.hostOf(s.f.url)} failed (${String(e.message || e).slice(0, 60)}), ${s.fails} in a row`); }
+      if (!s.burst) { s.next = now + nextGap(this.baseOf(s, now), maxAge, s.fails); if (!s.wide && (s.fails === 1 || s.fails % 10 === 0)) this.log(`fast news ${s.f.cc} ${this.hostOf(s.f.url)} failed (${String(e.message || e).slice(0, 60)}), ${s.fails} in a row`); }
       return [];
     }
-    if (!s.burst) s.next = now + nextGap(s.base || this.base, maxAge, 0);
+    if (!s.burst) s.next = now + nextGap(this.baseOf(s, now), maxAge, 0);
     const first = !s.burst && s.polls++ === 0;
     // late: the outlet's own time is before this feed's previous answer (a minute's slack for minute-precision dates), so the item
     // was not in the feed when OSAP last asked: the outlet posted it after the time it gives. Its delay is the outlet's, not OSAP's.
@@ -172,6 +179,8 @@ export class FastNews {
       const o = finish(this.R, this.gz, toItem(raw, s.f, now), s.f.cc, now, s.burst ? BURST_FRESH_H : FRESH_H);
       if (o) { o._first = first; o._burst = !!s.burst; o._wide = !!s.wide; o._late = !first && prev > 0 && Date.parse(o.date + "Z") < prev - 60e3; items.push(o); }
     }
+    // a fresh item makes a wide feed hot for HOT_H hours (its next ask follows the shorter gap at once)
+    if (s.wide && !s.burst && items.length) { s.hotUntil = now + HOT_H * 36e5; s.next = now + nextGap(this.baseOf(s, now), maxAge, 0); }
     return items;
   }
   /* a serious new item in cc: ask the country's other English feeds once, at most once per BURST_EVERY; returns how many queued */

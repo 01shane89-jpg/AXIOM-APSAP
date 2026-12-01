@@ -166,7 +166,7 @@ async function fastNews() {
     changed = true;
     const byLink = new Map(fresh.map((i) => [i.link, i]));
     for (const a of add) {
-      const i = byLink.get(a.link) || {}, out = Math.round((now - Date.parse(a.date + "Z")) / 1000);
+      const i = byLink.get(a.link) || {}, out = Math.round((now - (i._t || Date.parse(a.date + "Z"))) / 1000);
       pending.set(storyLink(a.link), { cc, item: a, seen: now, first: !!i._first });
       if (i._burst) burstAdded++; else newsAdded++;
       // the first answer of a feed holds items from before the loop started: not a measure of it
@@ -179,7 +179,7 @@ async function fastNews() {
   for (const [k, p] of pending) if (now - p.seen > 3 * 36e5) pending.delete(k);
   return changed;
 }
-const clean = (i) => { const o = { ...i }; delete o._first; delete o._burst; delete o._wide; delete o._late; return o; };
+const clean = (i) => { const o = { ...i }; delete o._first; delete o._burst; delete o._wide; delete o._late; delete o._t; return o; };
 /* main moved: time each pending item main now carries (how much earlier the loop had it), re-lay the rest. read(cc) gives the text
    of main's file for cc without checking it out (a branch test); null means main's data was checked out */
 function onMain(read) {
