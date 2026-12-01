@@ -322,3 +322,5 @@ tests/brief_report_smoke.mjs
 tests/health_ops_smoke.mjs
 # Seen it before? (assets/osap-seenit.js): a photo checked against a made-up news picture archive, on Today, Photo check and a phone
 tests/seenit_smoke.mjs
+# Home vs abroad (assets/osap-homeabroad.js): Today card, an outlet's home edition against its English edition
+tests/homeabroad_smoke.mjs
