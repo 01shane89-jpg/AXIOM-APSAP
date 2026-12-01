@@ -3,21 +3,23 @@
 // compact record per scene for WINDOW_D days and writes the page's file.
 // Run by .github/workflows/refresh-rfi.yml, or by hand with Node 20+ from the repo root:
 //   node tools/refresh_rfi.mjs OUT_DIR [PREV_DIR]          (env BBOX="w,s,e,n" limits the run to one area, for tests)
-// PREV_DIR holds the last published files: state.json.gz { rules, bf (oldest day listed so far), scenes: [record], skip: {id: n} }
+// PREV_DIR holds the last published files: state.json.gz { rules, bf (oldest day listed so far), scenes: [record with n (listen-only
+// packets) and b (burst reports; scenes read before fix-v1 get them by the burst backfill)], skip: {id: n} }
 // and rfi.json. OUT_DIR gets both:
 //   rfi.json { schema, rules, built, src, window, counts, sites: [{ id, la, lo, r (km), st (recurring|new|quiet), hits, looks, days,
-//              geo, recent [hits, looks], base [hits, looks], psd, first, last, passes: [{ t, id, sat, dir, rel, sw, psd }] (newest 4) }] }
+//              geo, recent [hits, looks], base [hits, looks], psd, first, last, passes: [{ t, id, sat, dir, rel, sw, psd }] (newest 4),
+//              fix?: { la, lo, a, b (95 % semi-axes, km), az, n, g, lines } (fix-v1, where at least 3 passes' burst lines cross) }] }
 // rfi-new.json { schema, rules, built, credit, sites: [{ id, la, lo, r, geo, hits, looks, days, first, last, since: { t, id } }] }: new sites only.
 // Rebuildable: delete state.json.gz and the next runs list the window again (BF_DAYS a run). Logs carry counts only.
 import fs from "node:fs";
 import path from "node:path";
 import zlib from "node:zlib";
-import { RULES, SCHEMA, SOURCE, WINDOW_D, RECENT_D, parseRfi, sceneRecord, findSites, prune, newSites } from "./rfi_lib.mjs";
+import { RULES, SCHEMA, SOURCE, WINDOW_D, RECENT_D, FIX, parseRfi, sceneRecord, findSites, fixSites, prune, newSites } from "./rfi_lib.mjs";
 
 const [OUT, PREV] = process.argv.slice(2);
 if (!OUT) { console.error("usage: node tools/refresh_rfi.mjs OUT_DIR [PREV_DIR]"); process.exit(2); }
 const num = (v, d) => (v != null && v !== "" && isFinite(+v) ? +v : d);
-const MAX_FETCH = num(process.env.MAX_FETCH, 8000), CONC = 24, BF_DAYS = num(process.env.BF_DAYS, 12), NEW_DAYS = 6, BUDGET_MS = num(process.env.BUDGET_MIN, 22) * 60e3;
+const MAX_FETCH = num(process.env.MAX_FETCH, 8000), BURST_BF = num(process.env.BURST_BF, 20000), CONC = 24, BF_DAYS = num(process.env.BF_DAYS, 12), NEW_DAYS = 6, BUDGET_MS = num(process.env.BUDGET_MIN, 22) * 60e3;
 const BBOX = process.env.BBOX ? process.env.BBOX.split(",").map(Number) : null;
 const UA = { "user-agent": "AXIOM-OSAP/1.0 (situational awareness; Sentinel-1 RFI annotation)" };
 const t0 = Date.now(), now = t0, DAY = 864e5;
@@ -107,20 +109,56 @@ async function worker() {
 }
 try { await sas(); await Promise.all(Array.from({ length: CONC }, worker)); } catch (e) { listErr = listErr || "access token: " + String(e.message || e).slice(0, 80); }
 
+// burst backfill (fix-v1): scenes read before the burst reports were kept are read again, newest first, BURST_BF a run, until every
+// scene in the window has them. Their links come from the catalogue by id (100 a request). A scene whose file is gone keeps b: [].
+let bGot = 0, bFail = 0;
+const noB = state.scenes.filter((s) => !Array.isArray(s.b) && Date.parse(s.t) >= winFrom).sort((x, y) => (x.t < y.t ? 1 : -1)).slice(0, BURST_BF);
+if (noB.length && Date.now() - t0 < BUDGET_MS) {
+  const href = new Map(), batches = [];
+  for (let k = 0; k < noB.length; k += 100) batches.push(noB.slice(k, k + 100));
+  let bi = 0;
+  await Promise.all(Array.from({ length: 3 }, async () => {
+    while (bi < batches.length && Date.now() - t0 < BUDGET_MS) {
+      const ids = batches[bi++].map((s) => s.id);
+      try {
+        const j = await getJson(SOURCE.stac + "/search", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ collections: ["sentinel-1-grd"], ids, limit: 100, fields: { include: ["id", "assets.schema-product-vv.href", "assets.schema-product-hh.href"], exclude: ["links", "geometry"] } }) });
+        for (const f of (j && j.features) || []) { const a = f.assets || {}; href.set(f.id, (a["schema-product-vv"] || a["schema-product-hh"] || {}).href); }
+      } catch (e) { bFail += ids.length; }
+    }
+  }));
+  let qi = 0;
+  await Promise.all(Array.from({ length: CONC }, async () => {
+    while (qi < noB.length && Date.now() - t0 < BUDGET_MS) {
+      const s = noB[qi++], h = href.get(s.id);
+      if (!h || !/^https:\/\/sentinel1euwest\.blob\.core\.windows\.net\/s1-grd\//.test(h)) continue;
+      try {
+        const r = await fetch(h + "?" + (await sas()), { headers: UA, signal: AbortSignal.timeout(45000) });
+        if (r.status === 404) { s.b = []; continue; }
+        if (!r.ok) throw new Error("HTTP " + r.status);
+        const p = parseRfi(await r.text());
+        s.b = p ? p.b.map((x) => [x[0], Math.round(x[1] / 100), Math.round(x[2] * 10)]) : [];
+        bGot++;
+      } catch (e) { bFail++; }
+    }
+  }));
+}
+
 state.scenes = prune(state.scenes, now);
 const keep = new Set(listed.map((f) => f.id));
 for (const k of Object.keys(state.skip)) if (!keep.has(k) && state.skip[k] < 9) delete state.skip[k];
 if (Object.keys(state.skip).length > 200000) state.skip = {};
 const sites = findSites(state.scenes, now);
+const fx = fixSites(sites, state.scenes.filter((s) => Date.parse(s.t) >= winFrom));
 const oldest = state.scenes.length ? state.scenes[state.scenes.length - 1].t : null, newest = state.scenes.length ? state.scenes[0].t : null;
 const counts = {
   scenes: state.scenes.length, flagged: state.scenes.filter((s) => s.n.some((x) => x[2])).length,
   packets: state.scenes.reduce((a, s) => a + s.n.length, 0), hits: state.scenes.reduce((a, s) => a + s.n.filter((x) => x[2]).length, 0),
   sites: sites.length, new: sites.filter((s) => s.st === "new").length, quiet: sites.filter((s) => s.st === "quiet").length,
-  run: { listed: listed.length, listFails, queued: queue.length, read: got, flagged, failed: bad, noAnnotation: miss, err: listErr || undefined },
+  fixed: sites.filter((s) => s.fix).length, merged: fx.merged, bursts: state.scenes.filter((s) => Array.isArray(s.b)).length, lines: fx.lines,
+  run: { listed: listed.length, listFails, queued: queue.length, read: got, flagged, failed: bad, noAnnotation: miss, burstsRead: bGot, burstsFailed: bFail, err: listErr || undefined },
 };
 const body = {
-  schema: SCHEMA, rules: RULES, built: new Date(now).toISOString(),
+  schema: SCHEMA, rules: RULES, fix: FIX, built: new Date(now).toISOString(),
   src: { name: SOURCE.name, host: SOURCE.host, lic: SOURCE.lic, credit: SOURCE.credit, nc: SOURCE.nc },
   window: { days: WINDOW_D, recent: RECENT_D, oldest, newest, complete: !!(state.bf && Date.parse(state.bf) <= winFrom + DAY) },
   bbox: BBOX || undefined, counts, sites,
@@ -134,5 +172,5 @@ const st = { ...state, scenes: state.scenes.map((s) => { const c = { ...s }; del
 fs.writeFileSync(path.join(OUT, "state.json.gz"), zlib.gzipSync(JSON.stringify(st)));
 console.log(`rfi ${RULES}: listed ${listed.length}, read ${got} new scenes (${flagged} with a flagged listen-only packet), ${miss} without annotation, ${bad} failed; ` +
   `${counts.scenes} scenes ${oldest || "-"}..${newest || "-"} in the window (${counts.hits}/${counts.packets} packets flagged); ${sites.length} possible emitters ` +
-  `(${counts.new} new, ${counts.quiet} quiet); ${Math.round((Date.now() - t0) / 1000)} s` + (listErr ? "; ERROR " + listErr : ""));
+  `(${counts.new} new, ${counts.quiet} quiet), ${counts.fixed} placed by crossing passes (bursts on ${counts.bursts} scenes, ${bGot} read this run); ${Math.round((Date.now() - t0) / 1000)} s` + (listErr ? "; ERROR " + listErr : ""));
 if (listFails && !listed.length && !got) process.exit(1);

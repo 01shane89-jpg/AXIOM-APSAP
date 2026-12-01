@@ -19,7 +19,8 @@ function km(a, b, c, d) {
   const r = Math.PI / 180, x = Math.sin(((c - a) * r) / 2) ** 2 + Math.cos(a * r) * Math.cos(c * r) * Math.sin(((d - b) * r) / 2) ** 2;
   return 12742 * Math.asin(Math.sqrt(Math.min(1, x)));
 }
-const sites = rfi.sites.filter((s) => isFinite(s.la) && isFinite(s.lo));
+// a triangulated site (fix-v1) is scored at its fix
+const sites = rfi.sites.map((s) => (s.fix && isFinite(s.fix.la) ? { ...s, la: s.fix.la, lo: s.fix.lo } : s)).filter((s) => isFinite(s.la) && isFinite(s.lo));
 const near = (la, lo) => sites.reduce((b, s) => Math.min(b, km(la, lo, s.la, s.lo)), Infinity);
 const shift = (la, lo, dkm) => [la, lo + dkm / (111.32 * Math.cos((la * Math.PI) / 180))];
 const radars = ref.filter((r) => r && r.band === "C" && String(r.status) === "1" && isFinite(+r.latitude) && isFinite(+r.longitude) && +r.frequency > 0)

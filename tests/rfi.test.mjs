@@ -1,7 +1,7 @@
 // Possible radar emitters from Sentinel-1 RFI flags (tools/rfi_lib.mjs, rules rfi-v1). Run from the repo root: node tests/rfi.test.mjs
 // Fixtures: a real RFI annotation (S1C pass over Cambodia, 27 Nov 2026) and its STAC item with tie points from the GeoTIFF.
 import fs from "node:fs";
-import { RULES, SOURCE, SWATH, AZ_KM, parseRfi, sceneRecord, mapper, sampleQuad, eachCell, findSites, prune, km, hull, cellOf, cellKey, newSites } from "../tools/rfi_lib.mjs";
+import { RULES, FIX, SOURCE, SWATH, AZ_KM, BURST_MS, parseRfi, sceneRecord, mapper, sampleQuad, eachCell, findSites, prune, km, hull, cellOf, cellKey, newSites, burstLines, fixSite, fixSites } from "../tools/rfi_lib.mjs";
 
 let fails = 0;
 function ok(c, m) { console.log((c ? "PASS " : "FAIL ") + m); if (!c) fails++; }
@@ -14,11 +14,14 @@ const p = parseRfi(xml);
 ok(p && p.n.length === 20 && p.mit === "TimeFrequency", "real annotation: 20 listen-only packets, mitigation TimeFrequency");
 ok(p.n.filter((x) => x[2]).length === 2 && p.n.filter((x) => x[2]).every((x) => x[0] === 0), "2 flagged packets, both in IW1 (as the Ream check found)");
 ok(Math.round(p.stop - p.start) === 29272 && p.n[0][1] === 572, "times are relative to the scene start (ms)");
+ok(p.b.length === 33 && p.b.every((x) => x[0] >= 0 && x[0] < 3 && x[2] >= 0 && x[2] <= 100) && p.b[0][2] === 13.7, "33 burst reports kept: sub-swath, time, affected lines %");
+ok(parseRfi(xml.replace(/<timeDomainRfiReport>\s*<percentageAffectedLines>[^<]*/, "<timeDomainRfiReport><percentageAffectedLines>x")).b.length === 32, "a burst with an unreadable share is skipped");
 ok(parseRfi("<html>nope</html>") === null && parseRfi(null) === null && parseRfi("<rfi>" + " ".repeat(2e6 + 1)) === null, "not an annotation, or too large: null");
 ok(parseRfi(xml.replace(/<rfiDetected>true<\/rfiDetected>/, "<rfiDetected>maybe</rfiDetected>")).n.length === 19, "a packet with an unreadable flag is skipped, not counted as clean");
 // scene record and geometry
 const rec = sceneRecord(item, p);
 ok(rec && rec.sat === "S1C" && rec.dir === "A" && rec.rel === 99 && rec.d === 29272 && rec.path.endsWith("_007A") && rec.n.length === 20 && rec.n[0][2] > 0, "compact record: " + JSON.stringify({ ...rec, n: rec.n.length, c: 4 }));
+ok(rec.b.length === 33 && rec.b[0][2] === 137 && Number.isInteger(rec.b[0][1]), "record keeps bursts as [sw, deciseconds, 0.1 %]");
 ok(sceneRecord({ ...item, geometry: { type: "MultiPolygon", coordinates: [] } }, p) === null, "a split footprint is skipped");
 const M = mapper(rec.c);
 let worst = 0;
@@ -95,5 +98,54 @@ const am = { id: "am", path: "", t: new Date(NOW - DAY).toISOString().slice(0, 1
 let keys = []; eachCell(sampleQuad(am, am.n[0]), (k) => keys.push(k));
 const [ax] = cellOf(-179.5, 0), [bx] = cellOf(179.95, 0);
 ok(keys.length >= 8 && keys.some((k) => k.startsWith(ax + ":")) && keys.some((k) => k.startsWith(bx + ":")) && keys.every((k) => +k.split(":")[0] >= 0 && +k.split(":")[0] < 3600), "a quad across 180 degrees lands on cells on both sides");
+
+// fix-v1: synthetic passes on tracks tilted as Sentinel-1's are (about 12 degrees off north at this latitude, rising passes
+// heading north-north-west and looking east, falling ones south-south-west and looking west), whose burst reports stand out
+// where the emitter is: the burst over it 25 % of lines affected, its neighbours 8 %, the rest 3 %
+function bscene(t, dir, rel, v, u, peak) {
+  const h = ((dir === "A" ? -12 : 192) * Math.PI) / 180, kx = 111.32 * Math.cos((E[1] * Math.PI) / 180), W = 250, Lk = 220;
+  const at = (al, cr) => [E[0] + (al * Math.sin(h) + cr * Math.cos(h)) / kx, E[1] + (al * Math.cos(h) - cr * Math.sin(h)) / 110.57];
+  const first = -u * Lk, last = (1 - u) * Lk, near = -v * W, far = (1 - v) * W;
+  const c = [at(last, near), at(first, near), at(first, far), at(last, far)].map((p) => [Math.round(p[0] * 1e4) / 1e4, Math.round(p[1] * 1e4) / 1e4]);
+  const sw = v < 0.335 ? 0 : v < 0.69 ? 1 : 2, step = BURST_MS / 100, b0 = u * 300 - step / 2, n = [], b = [];
+  for (let k = 0; k < 3; k++) for (let ds = 5; ds < 300; ds += 55) n.push([k, ds, 0]);
+  n.push([sw, Math.round(u * 300), 50]);
+  for (let k = 0; k < 3; k++) for (let ds = b0 - 20 * step; ds < 330; ds += step) {
+    if (ds < -10) continue;
+    const off = Math.round((ds - b0) / step);
+    b.push([k, Math.round(ds), peak && k === sw ? (off === 0 ? 250 : Math.abs(off) === 1 ? 80 : 30) : 30]);
+  }
+  return { id: "B" + t + dir + rel, path: "", t: new Date(t).toISOString().slice(0, 19) + "Z", d: 30000, sat: "S1C", dir, rel, c, n, b };
+}
+const bs = [];
+for (let i = 0; i < 6; i++) bs.push(bscene(NOW - (5 + i * 12) * DAY, "A", 99, 0.48, 0.55, true)); // emitter in IW2
+for (let i = 0; i < 5; i++) bs.push(bscene(NOW - (8 + i * 12) * DAY, "D", 91, 0.2, 0.4, true)); // IW1
+for (let i = 0; i < 4; i++) bs.push(bscene(NOW - (3 + i * 12) * DAY, "A", 12, 0.8, 0.3, true)); // IW3
+const lines = burstLines(bs);
+ok(FIX === "fix-v1" && lines.length === 15 && lines.every((l) => km(l.la, l.lo, E[1], E[0]) < 60), "one standout burst per pass (15 passes): " + lines.length + " lines");
+const fsite = findSites(bs, NOW)[0], fx = fixSite(fsite, lines);
+ok(fx && km(fx.la, fx.lo, E[1], E[0]) < 6 && fx.n === 15 && fx.g === 3, "lines from 3 orbits cross " + (fx && km(fx.la, fx.lo, E[1], E[0]).toFixed(1)) + " km from the emitter (strip crossing: " + km(fsite.la, fsite.lo, E[1], E[0]).toFixed(1) + " km)");
+ok(fx && fx.a >= km(fx.la, fx.lo, E[1], E[0]) && fx.a <= 40, "its ellipse (" + (fx && fx.a + " x " + fx.b) + " km) reaches the emitter");
+ok(fx && fx.a >= 4 && fx.b >= 4 && fx.a >= fx.b && fx.az >= 0 && fx.az < 180 && fx.lines.length === 3 && fx.lines.every((q) => q.length === 4 && q.every(isFinite)), "95 % ellipse (" + (fx && fx.a + " x " + fx.b + " km") + ") and one line per look direction for the map");
+ok(JSON.stringify(fixSite(fsite, lines)) === JSON.stringify(fx), "same input, same fix and ellipse (fixed bootstrap seed)");
+ok(fixSite(fsite, lines.slice(0, 4)) === null, "fewer than 5 passes: no fix, the strip crossing stays");
+ok(fixSite({ ...fsite, la: fsite.la + 1, area: fsite.area.map((q) => [q[0], q[1] + 1]) }, lines) === null, "lines that cross outside the site's flagged area (another transmitter): no fix");
+const flat = bs.map((x) => ({ ...x, b: x.b.map((y) => [y[0], y[1], 30]) }));
+ok(burstLines(flat).length === 0, "bursts that never stand out give no lines");
+const weak = bs.map((x) => ({ ...x, b: x.b.map((y) => [y[0], y[1], y[2] === 250 ? 70 : y[2] === 80 ? 40 : y[2]]) }));
+ok(burstLines(weak).length === 0, "a burst only 4 points above its pass is not a line (needs 5)");
+const stray = lines.concat([{ ...lines[0], la: E[1] + 0.3, pk: "stray1" }, { ...lines[1], la: E[1] - 0.3, pk: "stray2" }]);
+const fx2 = fixSite(fsite, stray);
+ok(fx2 && km(fx2.la, fx2.lo, E[1], E[0]) < 6, "two stray lines 33 km off are outvoted (" + (fx2 && km(fx2.la, fx2.lo, E[1], E[0]).toFixed(1)) + " km)");
+ok(fixSite(fsite, lines.filter((l) => l.geo === "A99")) === null, "one look direction only: no fix (nothing crosses its lines)");
+const two = fixSite(fsite, lines.filter((l) => l.geo !== "A12"));
+ok(!two || two.a >= fx.a, "fewer look directions never give a smaller ellipse (" + (two ? two.a : "none") + " km vs " + fx.a + ")");
+const sites2 = findSites(bs, NOW), nl = fixSites(sites2, bs.concat(scenes));
+ok(nl.lines === 15 && nl.merged === 0 && sites2[0].fix && sites2[0].fix.la === fx.la, "fixSites adds the fix; scenes without bursts are skipped");
+const twin = { ...sites2[0], fix: undefined, id: "twin", hits: sites2[0].hits - 2, la: sites2[0].la + 0.15 }, pair = [sites2[0], twin].map((x) => ({ ...x, fix: undefined }));
+const r2 = fixSites(pair, bs);
+ok(r2.merged === 1 && pair.length === 1 && pair[0].id === sites2[0].id && pair[0].fix.same === 1, "two sites whose fixes land on the same place become one, the more often flagged");
+const nf2 = newSites({ rules: RULES, built: "x", src: SOURCE, sites: [{ ...nw, fix: { la: 10.51, lo: 103.61, a: 7, b: 4 } }] });
+ok(nf2.sites[0].la === 10.51 && nf2.sites[0].lo === 103.61 && nf2.sites[0].r === 7, "rfi-new.json: a triangulated site gives its fix and ellipse size");
 console.log(fails ? fails + " FAILED" : "all passed");
 process.exit(fails ? 1 : 0);
