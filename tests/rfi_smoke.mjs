@@ -3,7 +3,8 @@
 // (fixture, as on the live-rfi branch) draws a marker per site by status and a dashed outline for where it can be; the pop-up
 // gives passes flagged of passes that listened, the grid, each pass with links to its scene and record, and the credit; a
 // missing file is reported; works on a phone. Watch alerts: rfi-new.json is read only with the overlay on or a watch in the area,
-// and a new site becomes an Infrastructure observation that an area watch round it matches.
+// and a new site becomes an Infrastructure observation that an area watch round it matches. A triangulated site (fix-v1) sits at
+// its fix with its error ellipse, and its crossing lines show while its report is open.
 // Run from the repo root: node tests/rfi_smoke.mjs   (needs the playwright package and Chromium; OUT=dir saves screenshots)
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
@@ -30,12 +31,16 @@ const pass = (d, dir, rel, sw) => ({ t: iso(NOW - d * DAY), id: "S1C_IW_GRDH_1SD
 const FIX = { schema: "osap-rfi/1", rules: "rfi-v1", built: new Date(NOW - 40 * 60e3).toISOString(),
   src: { name: "Copernicus Sentinel-1 RFI annotation (ESA)", host: "Microsoft Planetary Computer", lic: "Copernicus Sentinel data, free and open (credit required)", credit: "Contains modified Copernicus Sentinel data", nc: false },
   window: { days: 90, recent: 30, oldest: iso(NOW - 89 * DAY), newest: iso(NOW - DAY), complete: true },
-  counts: { scenes: 84211, flagged: 20000, packets: 1500000, hits: 40000, sites: 2, new: 1, quiet: 0 },
+  counts: { scenes: 84211, flagged: 20000, packets: 1500000, hits: 40000, sites: 3, new: 1, quiet: 1, fixed: 1 },
   sites: [
     { id: "rfi-2836-1005", la: 10.52, lo: 103.62, r: 9, cells: 3, area: [[103.55, 10.45], [103.7, 10.45], [103.7, 10.6], [103.55, 10.6]], st: "recurring", hits: 6, looks: 9, days: 6, geo: 2,
       recent: [2, 3], base: [4, 6], psd: 104.4, first: iso(NOW - 80 * DAY), last: iso(NOW - 3 * DAY), passes: [pass(3, "A", 99, "IW1"), pass(8, "D", 91, "IW2"), pass(15, "A", 99, "IW1")] },
     { id: "rfi-1001-1300", la: 40.1, lo: -79.9, r: 44, cells: 30, area: [[-80.3, 39.7], [-79.5, 39.8], [-79.4, 40.4], [-80.2, 40.4]], st: "new", hits: 3, looks: 8, days: 3, geo: 1,
-      recent: [3, 3], base: [0, 5], psd: 12, first: iso(NOW - 25 * DAY), last: iso(NOW - 2 * DAY), passes: [pass(2, "D", 33, "IW3"), pass(14, "D", 33, "IW3"), pass(25, "D", 33, "IW3")] }] };
+      recent: [3, 3], base: [0, 5], psd: 12, first: iso(NOW - 25 * DAY), last: iso(NOW - 2 * DAY), passes: [pass(2, "D", 33, "IW3"), pass(14, "D", 33, "IW3"), pass(25, "D", 33, "IW3")] },
+    // triangulated (fix-v1): the marker moves to the fix, an ellipse replaces the outline, the crossing lines show with the pop-up
+    { id: "rfi-2843-1009", la: 10.95, lo: 104.3, r: 30, cells: 4, area: [[104.2, 10.85], [104.4, 10.85], [104.4, 11.05], [104.2, 11.05]], st: "quiet", hits: 8, looks: 10, days: 8, geo: 3,
+      recent: [0, 4], base: [8, 6], psd: 300, first: iso(NOW - 85 * DAY), last: iso(NOW - 40 * DAY), passes: [pass(40, "A", 99, "IW2")],
+      fix: { la: 10.9, lo: 104.1, a: 14, b: 5, az: 80, n: 12, g: 3, lines: [[103.7, 10.91, 104.5, 10.89], [104.5, 10.95, 103.7, 10.86], [103.8, 10.88, 104.4, 10.92]] } }] };
 
 // rfi-new.json (tools/rfi_lib.mjs newSites): one new site at Phnom Penh, made a site 2 days ago
 const NEWFIX = { schema: "osap-rfi-new/1", rules: "rfi-v1", built: new Date(NOW - 40 * 60e3).toISOString(), credit: "Contains modified Copernicus Sentinel data",
@@ -74,7 +79,7 @@ const txt = (h) => h.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
   const k = await kinds(p);
   ok(got.includes("rfi.json") && k.filter((x) => x === "area").length === 2 && k.includes("site:recurring") && k.includes("site:new"), "desktop: two markers by status and two outlines: " + k.join(","));
   const st = await p.evaluate(() => document.getElementById("rfi-st").textContent);
-  ok(/from 84,211 passes/.test(st) && /2 possible emitters, 1 new/.test(st) && !/Still filling/.test(st), "desktop: status: " + st);
+  ok(/from 84,211 passes/.test(st) && /3 possible emitters, 1 new, 1 quiet lately\. 1 triangulated from crossing passes/.test(st) && !/Still filling/.test(st), "desktop: status: " + st);
   let pop = await popOf(p, "site:recurring"), t = txt(pop);
   ok(/Possible emitter/.test(t) && /C band, about 5\.4 GHz/.test(t) && /Flagged again and again/.test(t) && /Flagged on 6 of 9 Sentinel-1 passes that listened here, on 6 days/.test(t), "desktop: pop-up counts (" + t.slice(0, 220) + ")");
   ok(/Last 30 days: 2 of 3 passes\. Before that: 4 of 6/.test(t) && /Grid 48P US \d\d \d\d ?\./.test(t) && /strips from 2 different orbits cross: within about 9 km/.test(t), "desktop: recent vs before, grid, position from crossing orbits");
@@ -82,9 +87,19 @@ const txt = (h) => h.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
   ok(/not an identification/.test(t) && /near 5\.4 GHz/.test(t) && /Contains modified Copernicus Sentinel data \d{4}/.test(t) && /rfi-v1/.test(t), "desktop: caveat, limit, Copernicus credit, rules");
   t = txt(await popOf(p, "site:new"));
   ok(/New: flagged lately, never in earlier looks/.test(t) && /one orbit only/.test(t) && /up to about 44 km/.test(t), "desktop: a one-orbit site says it lies along the strip");
+  ok(k.filter((x) => x === "ellipse").length === 1, "desktop: the triangulated site draws its error ellipse, not an outline: " + k.join(","));
+  const mp = await p.evaluate(() => { const l = window.OSAP_RFI.layer().getLayers().find((x) => x.rfi === "site:quiet"); return l && l.getLatLng(); });
+  ok(mp && mp.lat === 10.9 && mp.lng === 104.1, "desktop: its marker sits at the fix, not the strip crossing");
+  t = txt(await popOf(p, "site:quiet"));
+  ok(/Triangulated where 12 passes from 3 look directions cross \(the lines on the map\): within about 14 km along the long axis of the ellipse and 5 km across it \(95 %\)/.test(t) && /Grid 48P [A-Z]{2} \d\d \d\d/.test(t) && /triangulation placed them 3 and 6 km/.test(t), "desktop: pop-up says how it was placed and how well (" + (t.match(/Triangulated[^.]*\./) || [""])[0] + ")");
+  const nLines = () => p.evaluate(() => { let n = 0; window.__asapMap.eachLayer((x) => { if (x.rfi === "line") n++; }); return n; });
+  await p.evaluate(() => { window.OSAP_RFI.layer().getLayers().find((x) => x.rfi === "site:quiet").openPopup(); }); await p.waitForTimeout(500);
+  ok((await nLines()) === 3, "desktop: opening it draws the 3 crossing lines, and they stay while its report shows");
+  await p.evaluate(() => { const x = document.querySelector("#rv-pkg .pkghead .x"); if (x) x.click(); else window.__asapMap.closePopup(); }); await p.waitForTimeout(400);
+  ok((await nLines()) === 0, "desktop: closing its report removes them");
   await p.selectOption("#rfi-show", "change"); await p.waitForTimeout(300);
   let k2 = await kinds(p);
-  ok(k2.includes("site:new") && !k2.includes("site:recurring") && /Showing 1 of them/.test(await p.evaluate(() => document.getElementById("rfi-st").textContent)), "desktop: Show only new and quiet lately: " + k2.join(","));
+  ok(k2.includes("site:new") && k2.includes("site:quiet") && !k2.includes("site:recurring") && /Showing 2 of them/.test(await p.evaluate(() => document.getElementById("rfi-st").textContent)), "desktop: Show only new and quiet lately: " + k2.join(","));
   await p.selectOption("#rfi-show", "half"); await p.waitForTimeout(300);
   k2 = await kinds(p);
   ok(k2.includes("site:recurring") && !k2.includes("site:new"), "desktop: Show flagged on half or more (6 of 9 yes, 3 of 8 no): " + k2.join(","));
@@ -110,7 +125,7 @@ const txt = (h) => h.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
   if (OUT) await p.screenshot({ path: OUT + "/rfi-phone-panel.png" });
   await p.check('#ml-rfi input[data-rfi="on"]'); await p.waitForTimeout(1500);
   await p.evaluate(() => { window.__asapMap.setView([10.5, 103.6], 7, { animate: false }); }); await p.waitForTimeout(600);
-  ok((await kinds(p)).length === 4, "phone: drawn");
+  ok((await kinds(p)).length === 6, "phone: drawn (3 markers, 2 outlines, 1 ellipse)");
   await p.evaluate(() => { const ov = document.querySelector(".atk-sheet .atk-x, [data-atk-close]"); if (ov) ov.click(); });
   await p.evaluate(() => { const l = window.OSAP_RFI.layer().getLayers().find((x) => x.rfi === "site:recurring"); window.__asapMap.setView(l.getLatLng(), 9, { animate: false }); l.openPopup(); }); await p.waitForTimeout(800);
   if (OUT) await p.screenshot({ path: OUT + "/rfi-phone.png" });

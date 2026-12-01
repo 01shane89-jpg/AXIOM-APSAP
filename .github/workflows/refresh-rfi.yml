@@ -4,6 +4,8 @@ name: Refresh possible radar emitters (Sentinel-1)
 # are listed on the Microsoft Planetary Computer (free, anonymous token, no key) and each scene's small RFI annotation file is
 # read (no imagery). rfi.json (the page's file) and state.json.gz (one compact record per scene for 90 days) are written to the
 # live-rfi branch, one commit replaced each time so the branch never grows. The first runs fill the 90 days, 12 days a run.
+# Each scene's burst reports place the sites that several passes crossed (fix-v1); scenes read before that are read again,
+# 20,000 a run (BURST_BF), until the 90 days have them.
 # The page reads rfi.json from raw.githubusercontent.com. Nothing is committed to main.
 on:
   schedule:

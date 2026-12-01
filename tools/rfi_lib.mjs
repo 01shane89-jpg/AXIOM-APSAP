@@ -60,7 +60,17 @@ export function parseRfi(xml) {
     const psd = +tag(m[1], "maxRfiPsd");
     n.push([sw, Math.round(t - start), det === "true" ? 1 : 0, isFinite(psd) ? Math.round(psd * 10) / 10 : 0]);
   }
-  return { mit: (tag(xml, "rfiMitigationApplied") || "").slice(0, 30), start, stop, n };
+  // the per-burst reports (one per burst of about 2.75 s in each sub-swath, end to end): only the time-domain share of affected
+  // echo lines is kept. It is not used to find sites (over the sea, clutter raises it too) but to place them along track: where a
+  // site's flags come from, the burst that saw the transmitter best stands out from the rest of its pass (fixSites)
+  const b = [], rb = /<rfiBurstReport>([\s\S]{0,2500}?)<\/rfiBurstReport>/g;
+  while ((m = rb.exec(xml)) && b.length < 300) {
+    const sw = SW_NAMES.indexOf(tag(m[1], "swath")), t = ms(tag(m[1], "azimuthTime")), td = /<timeDomainRfiReport>\s*<percentageAffectedLines>([^<]{0,30})</.exec(m[1]);
+    const v = td ? +td[1] : NaN;
+    if (sw < 0 || !isFinite(t) || !isFinite(v)) continue;
+    b.push([sw, Math.round(t - start), Math.round(Math.max(0, Math.min(100, v)) * 10) / 10]);
+  }
+  return { mit: (tag(xml, "rfiMitigationApplied") || "").slice(0, 30), start, stop, n, b };
 }
 
 /** a STAC item (as listed by refresh_rfi) and its parsed annotation to the compact scene record kept in state.json */
@@ -68,7 +78,7 @@ export function sceneRecord(f, p) {
   const g = f && f.geometry, q = g && g.type === "Polygon" && g.coordinates && g.coordinates[0];
   if (!p || !Array.isArray(q) || q.length !== 5 || !q.every((c) => Array.isArray(c) && isFinite(c[0]) && isFinite(c[1]))) return null;
   const pr = f.properties || {}, href = String(((f.assets || {})["schema-product-vv"] || (f.assets || {})["schema-product-hh"] || {}).href || "");
-  const path = (/\/GRD\/(\d{4}\/\d\d\/\d\d\/IW\/[A-Z]{2}\/S1[A-Z]_IW_GRD[A-Z]_[0-9A-Z_]+)\/annotation\//.exec(href) || [])[1] || "";
+  const path = (/\/GRD\/(\d{4}\/\d\d?\/\d\d?\/IW\/[A-Z]{2}\/S1[A-Z]_IW_GRD[A-Z]_[0-9A-Z_]+)\/annotation\//.exec(href) || [])[1] || "";
   return {
     id: String(f.id).replace(/[^\w]/g, "").slice(0, 80), path,
     t: new Date(p.start).toISOString().slice(0, 19) + "Z", d: Math.round(p.stop - p.start),
@@ -76,6 +86,7 @@ export function sceneRecord(f, p) {
     rel: +pr["sat:relative_orbit"] || 0,
     c: q.slice(0, 4).map((c) => [Math.round(c[0] * 1e4) / 1e4, Math.round(c[1] * 1e4) / 1e4]),
     n: p.n.map((x) => [x[0], Math.round(x[1] / 100), x[2] ? Math.max(0.1, x[3]) : 0]), // [sw, deciseconds, psd if flagged else 0]
+    b: (p.b || []).map((x) => [x[0], Math.round(x[1] / 100), Math.round(x[2] * 10)]), // bursts [sw, deciseconds from start, affected lines in 0.1 %]
   };
 }
 
@@ -248,10 +259,180 @@ export function findSites(scenes, now = Date.now()) {
   return sites;
 }
 
+// ---------- fix-v1: placing a site from the burst reports of the passes that crossed it ----------
+// Sentinel-1 cannot take a bearing. What it can say, pass by pass, is which burst (about 2.75 s, some 19 km along track, end to
+// end) heard the transmitter best: the burst whose share of affected echo lines stands highest above the rest of its pass in
+// that sub-swath. Checked by hand on 30 passes over the two in-band C-band radars in the OPERA list (La Dole, Weissfluhgipfel), that
+// burst's centre was 2 to 8 km along track from the radar every time. One pass so gives a line across its track (the along-track
+// position) on a band (the sub-swath, about 85 km wide). Lines from rising and falling passes and from other orbits cross; the
+// fix is where most of them agree (a few lines from other transmitters are outvoted), and its error ellipse comes from
+// re-fitting with the passes drawn again at random (bootstrap), so it shows what the passes really pin down: a small ellipse
+// where many crossed, a long one where only one orbit heard it. Nothing in this says what the transmitter is.
+// Kept only when it holds up (checked 1 Dec 2026 on 210 sites with every pass read, fitting odd and even days apart): at least
+// FIX_MIN passes from two or more look directions; inside the flagged area of the site or within the r it states (FIX_TOL km
+// slack), since a burst line can come from another transmitter nearby; and an ellipse, widened FIX_K times so that the two halves of the passes agreed
+// within it for 93 % of sites, no longer than FIX_MAX_A km. Otherwise the site keeps the strip crossing.
+export const FIX = "fix-v1";
+export const BURST_MS = 2750, FIX_E_MIN = 50, FIX_AL = 60, FIX_SA = 6, FIX_SC = 15, FIX_EPS = 0.05, FIX_HALF = 80, FIX_BOOT = 24, FIX_MIN = 5, FIX_LINES = 8;
+export const FIX_K = 1.5, FIX_MAX_A = 40, FIX_TOL = 10, FIX_SAME = 10;
+
+/** every pass's standout bursts, as lines: [{ la, lo, hd (track heading, deg), half (sub-swath half width, km), e (excess, 0.1 %),
+ *  pk, geo, t, id, sw }]. A burst stands out when its affected-lines share is FIX_E_MIN (5 points) above its sub-swath's median in
+ *  that pass, at least twice that median, and above both neighbours; the line sits at the burst's centre moved toward the
+ *  stronger neighbour (a parabola through the three). */
+export function burstLines(scenes) {
+  const byPass = new Map();
+  for (const s of scenes) {
+    if (!Array.isArray(s.b) || !s.b.length) continue;
+    const k = s.sat + s.dir + s.rel + s.t.slice(0, 10);
+    (byPass.get(k) || byPass.set(k, []).get(k)).push(s);
+  }
+  const out = [];
+  for (const [pk, ss] of byPass) {
+    for (let sw = 0; sw < 3; sw++) {
+      const bs = [];
+      for (const s of ss) { const t0 = Date.parse(s.t); for (const x of s.b) if (x[0] === sw) bs.push({ s, at: t0 + x[1] * 100, v: x[2] }); }
+      if (bs.length < 3) continue;
+      bs.sort((a, b) => a.at - b.at);
+      const uniq = bs.filter((x, i) => !i || x.at - bs[i - 1].at > 500); // overlapping slices repeat a burst
+      const vs = uniq.map((x) => x.v).sort((a, b) => a - b), med = vs[vs.length >> 1];
+      for (let i = 0; i < uniq.length; i++) {
+        const x = uniq[i], e = x.v - med;
+        if (e < FIX_E_MIN || x.v < 2 * med) continue;
+        const pr = i > 0 && x.at - uniq[i - 1].at < 1.5 * BURST_MS ? uniq[i - 1].v - med : null, nx = i + 1 < uniq.length && uniq[i + 1].at - x.at < 1.5 * BURST_MS ? uniq[i + 1].v - med : null;
+        if ((pr != null && pr > e) || (nx != null && nx >= e)) continue;
+        const a = pr == null ? 0 : pr, c = nx == null ? 0 : nx, den = a - 2 * e + c, d = den < 0 ? Math.max(-0.5, Math.min(0.5, (0.5 * (a - c)) / den)) : 0;
+        const s = x.s, M = s._m || (s._m = mapper(s.c)), u = (x.at - Date.parse(s.t) + BURST_MS / 2 + d * BURST_MS) / s.d, r = SWATH[SW_NAMES[sw]], vm = (r[0] + r[1]) / 2;
+        if (!(u > -0.2 && u < 1.2)) continue;
+        const p = M.at(u, vm), q = M.at(u + 0.01, vm), n0 = M.at(u, r[0]), n1 = M.at(u, r[1]);
+        const kx = Math.cos((p[1] * Math.PI) / 180), hd = (Math.atan2((q[0] - p[0]) * kx, q[1] - p[1]) * 180) / Math.PI;
+        out.push({ la: p[1], lo: wrap(p[0]), hd, half: km(n0[1], n0[0], n1[1], n1[0]) / 2, e, pk, geo: s.dir + s.rel, t: s.t, id: s.id, sw });
+      }
+    }
+  }
+  return out;
+}
+
+/** the fix of one site from the lines near it (lines from burstLines), or null when fewer than FIX_MIN passes give one.
+ *  { la, lo, a, b (95 % semi-axes, km), az (deg, of a, from north), n (passes), g (look geometries), lines: [[lo1, la1, lo2, la2]] } */
+export function fixSite(site, lines, opt = {}) {
+  const la0 = site.la, lo0 = site.lo, kx = 111.32 * Math.cos((la0 * Math.PI) / 180), ky = 110.57;
+  const best = new Map();
+  for (const l of lines) {
+    const X = wrap(l.lo - lo0) * kx, Y = (l.la - la0) * ky, h = (l.hd * Math.PI) / 180, eu = [Math.sin(h), Math.cos(h)], ev = [Math.cos(h), -Math.sin(h)];
+    const al = -(X * eu[0] + Y * eu[1]), cr = Math.abs(X * ev[0] + Y * ev[1]) - l.half;
+    if (Math.abs(al) > FIX_AL || cr > 2 * FIX_SC) continue;
+    const o = best.get(l.pk);
+    if (!o || l.e > o.l.e) best.set(l.pk, { l, X, Y, eu, ev });
+  }
+  const L = [...best.values()];
+  if (L.length < FIX_MIN || new Set(L.map((o) => o.l.geo)).size < 2) return null;
+  const score = (sel, x, y) => {
+    let s = 0;
+    for (const o of sel) {
+      const dx = x - o.X, dy = y - o.Y, al = dx * o.eu[0] + dy * o.eu[1], cr = Math.abs(dx * o.ev[0] + dy * o.ev[1]) - o.l.half;
+      const w = Math.exp(-0.5 * (al / FIX_SA) ** 2) * (cr <= 0 ? 1 : Math.exp(-0.5 * (cr / FIX_SC) ** 2));
+      s += Math.log(FIX_EPS + w);
+    }
+    return s;
+  };
+  // the best point; where lines agree equally over a stretch (inside the band where sub-swaths overlap), its middle, not an edge
+  const peak = (sel, cx, cy, half, step) => {
+    const g = [];
+    let m = -Infinity;
+    for (let y = cy - half; y <= cy + half + 1e-9; y += step) for (let x = cx - half; x <= cx + half + 1e-9; x += step) { const v = score(sel, x, y); g.push([x, y, v]); if (v > m) m = v; }
+    let n = 0, sx = 0, sy = 0;
+    for (const [x, y, v] of g) if (v >= m - 0.5) { n++; sx += x; sy += y; }
+    const r = [sx / n, sy / n];
+    r.flat = g.filter((q) => q[2] >= m - 1);
+    return r;
+  };
+  const first = peak(L, 0, 0, FIX_HALF, 2), flat = first.flat;
+  let [x, y] = first;
+  [x, y] = peak(L, x, y, 2, 0.5);
+  // bootstrap: the passes drawn again with replacement (a fixed seed, so a rebuild gives the same ellipse)
+  let seed = 12345 + Math.round(la0 * 1e3) * 7 + Math.round(lo0 * 1e3);
+  const rnd = () => ((seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648);
+  const pts = [];
+  for (let k = 0; k < (opt.boot || FIX_BOOT); k++) {
+    const sel = L.map(() => L[Math.floor(rnd() * L.length)]);
+    let [bx, by] = peak(sel, x, y, 40, 2);
+    [bx, by] = peak(sel, bx, by, 1.5, 0.5);
+    pts.push([bx, by]);
+  }
+  const mx = pts.reduce((a, p) => a + p[0], 0) / pts.length, my = pts.reduce((a, p) => a + p[1], 0) / pts.length;
+  let cxx = 0, cyy = 0, cxy = 0;
+  for (const [px, py] of pts) { cxx += (px - mx) ** 2; cyy += (py - my) ** 2; cxy += (px - mx) * (py - my); }
+  cxx /= pts.length; cyy /= pts.length; cxy /= pts.length;
+  // plus the spread of the stretch where the lines agree about as well (a band that no other look narrows): passes that all
+  // say the same thing do not scatter when re-drawn, but they still leave that whole stretch possible
+  if (flat.length > 1) {
+    const fx = flat.reduce((a, q) => a + q[0], 0) / flat.length, fy = flat.reduce((a, q) => a + q[1], 0) / flat.length;
+    let a = 0, b = 0, c = 0;
+    for (const q of flat) { a += (q[0] - fx) ** 2; b += (q[1] - fy) ** 2; c += (q[0] - fx) * (q[1] - fy); }
+    cxx += a / flat.length; cyy += b / flat.length; cxy += c / flat.length;
+  }
+  const tr = cxx + cyy, dt = Math.sqrt(Math.max(0, (tr * tr) / 4 - (cxx * cyy - cxy * cxy))), l1 = tr / 2 + dt, l2 = Math.max(0, tr / 2 - dt);
+  // 95 % (2.45 sigma), widened FIX_K; never under 4 km: the two radars it was checked on were 2 to 8 km from the burst centres
+  const A = Math.max(4, FIX_K * 2.45 * Math.sqrt(l1)), B = Math.max(4, FIX_K * 2.45 * Math.sqrt(l2));
+  if (A > FIX_MAX_A) return null;
+  const az = ((Math.atan2(l1 - cyy, cxy) * 180) / Math.PI + 360) % 180; // direction of the long axis, x east y north -> from north
+  const geo = new Set(L.map((o) => o.l.geo)), la = la0 + y / ky, lo = wrap(lo0 + x / kx);
+  if (!opt.anywhere && !nearArea(site, la, lo, FIX_TOL)) return null;
+  // one line per look geometry for the map (the pass whose standout burst was strongest), across its sub-swath
+  const per = new Map(); for (const o of L) { const g = per.get(o.l.geo); if (!g || o.l.e > g.l.e) per.set(o.l.geo, o); }
+  const r3 = (v) => Math.round(v * 1e3) / 1e3;
+  const drawn = [...per.values()].sort((a, b) => b.l.e - a.l.e).slice(0, FIX_LINES).map((o) => {
+    const e0 = [o.X - o.ev[0] * o.l.half, o.Y - o.ev[1] * o.l.half], e1 = [o.X + o.ev[0] * o.l.half, o.Y + o.ev[1] * o.l.half];
+    return [r3(wrap(lo0 + e0[0] / kx)), r3(la0 + e0[1] / ky), r3(wrap(lo0 + e1[0] / kx)), r3(la0 + e1[1] / ky)];
+  });
+  return { la: r3(la), lo: r3(lo), a: Math.round(A), b: Math.round(B), az: Math.round(isFinite(az) ? az : 0), n: L.length, g: geo.size, lines: drawn };
+}
+
+/** is the point inside the site's flagged area (its outline, or r around it), or within tol km of it */
+function nearArea(s, la, lo, tol) {
+  const A = s.area;
+  if (km(s.la, s.lo, la, lo) <= (s.r || R_MIN) + tol) return true;
+  if (!Array.isArray(A) || A.length < 3) return false;
+  let ins = false;
+  for (let i = 0, j = A.length - 1; i < A.length; j = i++) {
+    const xi = A[i][0], yi = A[i][1], xj = A[j][0], yj = A[j][1], x = s.lo + wrap(lo - s.lo), xi2 = s.lo + wrap(xi - s.lo), xj2 = s.lo + wrap(xj - s.lo);
+    if ((yi > la) !== (yj > la) && x < ((xj2 - xi2) * (la - yi)) / (yj - yi) + xi2) ins = !ins;
+  }
+  if (ins) return true;
+  for (let i = 0, j = A.length - 1; i < A.length; j = i++) {
+    // distance to each edge, sampled (edges are a few 0.1-degree cells long)
+    for (let t = 0; t <= 1; t += 0.1) if (km(la, lo, A[j][1] + t * (A[i][1] - A[j][1]), A[j][0] + t * wrap(A[i][0] - A[j][0])) <= tol) return true;
+  }
+  return false;
+}
+
+/** adds .fix (or nothing) to each site and drops sites whose fix repeats a stronger one's; lines indexed by 1-degree cell so each
+ *  site reads only the lines near it. Returns { lines, merged } */
+export function fixSites(sites, scenes) {
+  const lines = burstLines(scenes), idx = new Map();
+  for (const l of lines) { const k = Math.floor(l.la) + ":" + Math.floor(wrap(l.lo)); (idx.get(k) || idx.set(k, []).get(k)).push(l); }
+  for (const s of sites) {
+    const near = [];
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -2; dx <= 2; dx++) { const a = idx.get(Math.floor(s.la) + dy + ":" + Math.floor(wrap(s.lo + dx))); if (a) near.push(...a); }
+    const f = fixSite(s, near);
+    if (f) s.fix = f;
+  }
+  // a transmitter heard in two neighbouring strips can be two sites; when their fixes land within FIX_SAME km of each other they
+  // are the same place, and only the one flagged on most passes stays (the other's passes are the same transmitter)
+  const fixed = sites.filter((s) => s.fix).sort((a, b) => b.hits - a.hits || b.hits / b.looks - a.hits / a.looks || (a.id < b.id ? -1 : 1)), drop = new Set();
+  for (let i = 0; i < fixed.length; i++) {
+    if (drop.has(fixed[i])) continue;
+    for (let j = i + 1; j < fixed.length; j++) if (!drop.has(fixed[j]) && km(fixed[i].fix.la, fixed[i].fix.lo, fixed[j].fix.la, fixed[j].fix.lo) <= FIX_SAME) { drop.add(fixed[j]); fixed[i].fix.same = (fixed[i].fix.same || 0) + 1; }
+  }
+  for (let i = sites.length - 1; i >= 0; i--) if (drop.has(sites[i])) sites.splice(i, 1);
+  return { lines: lines.length, merged: drop.size };
+}
+
 /** the small file of new sites only (refresh_rfi.mjs writes it as rfi-new.json): what the page needs for Watch alerts */
 export function newSites(body) {
   const sites = ((body && body.sites) || []).filter((s) => s.st === "new" && s.since && isFinite(s.la) && isFinite(s.lo))
-    .map((s) => ({ id: s.id, la: s.la, lo: s.lo, r: s.r, geo: s.geo, hits: s.hits, looks: s.looks, days: s.days, first: s.first, last: s.last, since: s.since }));
+    .map((s) => ({ id: s.id, la: s.fix ? s.fix.la : s.la, lo: s.fix ? s.fix.lo : s.lo, r: s.fix ? s.fix.a : s.r, geo: s.geo, hits: s.hits, looks: s.looks, days: s.days, first: s.first, last: s.last, since: s.since }));
   return { schema: "osap-rfi-new/1", rules: body.rules, built: body.built, credit: body.src && body.src.credit, sites };
 }
 
