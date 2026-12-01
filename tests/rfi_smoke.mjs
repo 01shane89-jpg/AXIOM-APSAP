@@ -37,6 +37,11 @@ const FIX = { schema: "osap-rfi/1", rules: "rfi-v1", built: new Date(NOW - 40 * 
   acc: { key: "WMO Radar Database (WRD)", fetched: "2026-11-30", km: 30, shift: 250, hear: [5373, 5437], groups: {
     in: { n: 3, hit: 2, chance: 0, radars: [["Weissfluhgipfel", "CH", 5433, 6], ["La Dôle", "CH", 5430, 3], ["Asunción", "PY", 5430, 169]] },
     edge: { n: 3, hit: 0, chance: 1, radars: [] }, out: { n: 754, hit: 50, chance: 26.5 }, unknown: { n: 301, hit: 32, chance: 16.5 } } },
+  // sea-v1: one flag over open water 2 days ago, AIS-checked: no ship in the strip though ships report round it
+  seaRules: "sea-v1", aisSrc: { name: "Open Waters AIS", url: "https://openwaters.io/ais/", credit: "Vessel positions: Open Waters AIS (openwaters.io/ais/)", nc: true },
+  sea: [{ t: iso(NOW - 2 * DAY), id: "S1C_IW_GRDH_1SDV_SEA", sat: "S1C", dir: "A", rel: 99, sw: "IW2", psd: 40, la: 9.6, lo: 102.9, q: [[102.6, 9.5], [103.3, 9.6], [103.27, 9.75], [102.57, 9.65]],
+    ais: { at: iso(NOW - 2 * DAY + 3e6), cov: "ok", near: 41, cand: 3, govCand: 0, checked: 3, fixAt: 2, n: 0, mil: 0, le: 0, src: ["aishub"] } },
+    { t: iso(NOW - 20 * DAY), id: "S1C_IW_GRDH_1SDV_OLDSEA", sat: "S1C", dir: "D", rel: 91, sw: "IW1", psd: 40, la: 9.2, lo: 103.2, q: [[102.9, 9.1], [103.6, 9.2], [103.57, 9.35], [102.87, 9.25]] }],
   sites: [
     { id: "rfi-2836-1005", la: 10.52, lo: 103.62, r: 9, cells: 3, area: [[103.55, 10.45], [103.7, 10.45], [103.7, 10.6], [103.55, 10.6]], st: "recurring", hits: 6, looks: 9, days: 6, geo: 2,
       recent: [2, 3], base: [4, 6], psd: 104.4, first: iso(NOW - 80 * DAY), last: iso(NOW - 3 * DAY), passes: [pass(3, "A", 99, "IW1"), pass(8, "D", 91, "IW2"), pass(15, "A", 99, "IW1")],
@@ -123,6 +128,18 @@ const txt = (h) => h.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
   ok(/Known nearby , context only, not an identification: Weather radar Test Radar &lt;b&gt; \(KH\) · 12 km · 5\.430 GHz: inside the band Sentinel-1 hears: a possible source Weather radar Far Radar \(KH\) · 41 km · 5\.625 GHz: outside the band Sentinel-1 hears: unlikely to be this signal Large airport Phnom Penh International Airport \(VDPP\) · 20 km/.test(t) &&
     /Radars: WMO Radar Database \(WRD\), World Meteorological Organization \(WMO\), CC BY-SA 4\.0\. Airfields: OurAirports\./.test(t), "desktop: known radars and the nearest big airfield are listed as context, with whether Sentinel-1 could hear each, names escaped: " + (t.match(/Known nearby.{0,420}/) || [""])[0]);
   ok(!/Known nearby/.test(txt(await popOf(p, "site:new"))), "desktop: a site with nothing known near shows no Known nearby block");
+  // sea-v1
+  const ks = await kinds(p);
+  ok(ks.filter((x) => x === "sea").length === 1 && ks.filter((x) => x === "seastrip").length === 1, "desktop: radar heard at sea in the last 7 days: one diamond and its strip (the 20-day-old one is not shown): " + ks.filter((x) => /sea/.test(x)).join(","));
+  const sp = txt(await popOf(p, "sea"));
+  ok(/Radar heard at sea one pass, C band, about 5\.4 GHz/.test(sp) && /S1C ascending, orbit 99, IW2\) flagged a transmitter in its band/.test(sp) && /over open water at least 25 km from land/.test(sp) && /about 17 km along the pass and 78 km across it/.test(sp) && /may have been moving/.test(sp),
+    "desktop: sea pop-up says when, which pass, the strip and that it may move: " + sp.slice(0, 260));
+  ok(/AIS: no ship position put a ship inside the strip at the time \(2 of the 3 ships that could have been there had a position then, none in it\)\. If a ship carried the transmitter, its AIS was off or not heard there; an aircraft or a platform is also possible\./.test(sp) &&
+    /Vessel positions: Open Waters AIS \(openwaters\.io\/ais\/\)/.test(sp) && /not an identification/.test(sp), "desktop: the AIS line is hedged and the Open Waters credit shows");
+  ok(/1 heard at sea in the last 7 days \(single passes\)/.test(await p.evaluate(() => document.getElementById("rfi-st").textContent)), "desktop: status counts the sea flags");
+  await p.evaluate(() => { const c = document.querySelector('#ml-rfi [data-rfi="sea"]'); c.click(); }); await p.waitForTimeout(300);
+  ok(!(await kinds(p)).some((x) => /sea/.test(x)) && JSON.parse(await p.evaluate(() => localStorage.getItem("osap-rfi"))).sea === false, "desktop: the at-sea switch hides them and is remembered");
+  await p.evaluate(() => { const c = document.querySelector('#ml-rfi [data-rfi="sea"]'); c.click(); }); await p.waitForTimeout(300);
   const nLines = () => p.evaluate(() => { let n = 0; window.__asapMap.eachLayer((x) => { if (x.rfi === "line") n++; }); return n; });
   await p.evaluate(() => { window.OSAP_RFI.layer().getLayers().find((x) => x.rfi === "site:quiet").openPopup(); }); await p.waitForTimeout(500);
   ok((await nLines()) === 3, "desktop: opening it draws the 3 crossing lines, and they stay while its report shows");
@@ -171,7 +188,7 @@ const txt = (h) => h.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
   if (OUT) await p.screenshot({ path: OUT + "/rfi-phone-panel.png" });
   await p.check('#ml-rfi input[data-rfi="on"]'); await p.waitForTimeout(1500);
   await p.evaluate(() => { window.__asapMap.setView([10.5, 103.6], 7, { animate: false }); }); await p.waitForTimeout(600);
-  ok((await kinds(p)).length === 6, "phone: drawn (3 markers, 2 outlines, 1 ellipse)");
+  ok((await kinds(p)).length === 8, "phone: drawn (3 markers, 2 outlines, 1 ellipse, 1 sea flag and its strip)");
   await p.evaluate(() => { const ov = document.querySelector(".atk-sheet .atk-x, [data-atk-close]"); if (ov) ov.click(); });
   await p.evaluate(() => { const l = window.OSAP_RFI.layer().getLayers().find((x) => x.rfi === "site:back"); window.__asapMap.setView(l.getLatLng(), 9, { animate: false }); l.openPopup(); }); await p.waitForTimeout(800);
   if (OUT) await p.screenshot({ path: OUT + "/rfi-phone.png" });
