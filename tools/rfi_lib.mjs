@@ -30,6 +30,8 @@
 export const RULES = "rfi-v1", SCHEMA = "osap-rfi/1";
 export const WINDOW_D = 90, RECENT_D = 30, CELL = 0.1, AZ_KM = 10;
 export const MIN_HITS = 3, MIN_DAYS = 3, MIN_RATIO = 0.35, CONTRAST = 2.5, MIN_OBS = 4, BASE_MIN_OBS = 4, MAX_CELLS = 400, MAX_SITES = 6000, MAX_PASSES = 4, MERGE_KM = 35, R_MIN = 30;
+// act-v1: each site's on/off history over the window, and "active again" after a quiet spell (see activity())
+export const ACT = "act-v1", BACK_HITS = 2, BACK_RECENT_D = 14, BACK_GAP_LOOKS = 4, BACK_GAP_D = 21, BACK_QUIET_D = 14, HOLE_SHARE = 0.4;
 export const SWATH = { IW1: [0, 0.34], IW2: [0.335, 0.69], IW3: [0.685, 1] };
 export const SW_NAMES = ["IW1", "IW2", "IW3"];
 export const SOURCE = {
@@ -147,6 +149,7 @@ export function findSites(scenes, now = Date.now()) {
   const live = scenes.filter((s) => Date.parse(s.t) >= from);
   // one pass = one satellite on one relative orbit on one UTC day (its consecutive scene slices count once)
   const pk = live.map((s) => s.sat + s.dir + s.rel + s.t.slice(0, 10));
+  const gaps = new Set(holes(live, now)); // days Sentinel-1 data is missing: never counted as quiet (activity())
   // pass 1: cells touched by a flagged packet
   const cells = new Map();
   live.forEach((s, si) => {
@@ -248,15 +251,70 @@ export function findSites(scenes, now = Date.now()) {
       const dd = new Set(), up = ev.slice().reverse();
       for (let i = 0; i < up.length; i++) { dd.add(up[i].s.t.slice(0, 10)); if (i + 1 >= MIN_HITS && dd.size >= MIN_DAYS) { since = { t: up[i].s.t, id: up[i].s.id }; break; } }
     }
+    const ac = activity(c, ev, now, gaps);
     sites.push({
       id: "rfi-" + p.k.replace(":", "-"), la: Math.round(la * 1e3) / 1e3, lo: Math.round(lo * 1e3) / 1e3, r: Math.round(r), cells: blob.length,
       area: hull(pts).map((q) => [Math.round(q[0] * 1e3) / 1e3, Math.round(q[1] * 1e3) / 1e3]),
       st, hits: c.h, looks: c.o, ring: Math.round(ring * 100) / 100, days: c.days.size, geo: c.geo.size, recent: [c.rh, c.ro], base: [c.bh, c.bo], psd: c.psd,
-      first: ev[ev.length - 1].s.t, last: ev[0].s.t, since,
+      first: ev[ev.length - 1].s.t, last: ev[0].s.t, since, act: ac.act, back: st === "new" ? undefined : ac.back,
       passes: ev.slice(0, MAX_PASSES).map((e) => ({ t: e.s.t, id: e.s.id, sat: e.s.sat, dir: e.s.dir, rel: e.s.rel, sw: SW_NAMES[e.sw], psd: e.psd })),
     });
   }
   return sites;
+}
+
+/** act-v1. A site's strongest cell, pass by pass: c.op holds every pass that listened there and c.hp the ones that flagged it
+ *  (keys end with the UTC day). Returns
+ *  act: WINDOW_D characters, oldest day first, the last one today: "." no pass listened, "o" listened and heard nothing, "x" flagged,
+ *  "-" Sentinel-1 data missing that day;
+ *  back?: { t, id, gap (days), quiet (passes) } when it was flagged again lately after a quiet spell: at least BACK_HITS flagged
+ *  passes in the last BACK_RECENT_D days, the run they belong to (no BACK_GAP_LOOKS clean passes in a row inside it) started after
+ *  at least BACK_GAP_LOOKS clean passes (the first and last of them BACK_QUIET_D days or more apart; days without Sentinel-1 data
+ *  are not quiet) with BACK_GAP_D days or more between the flags either side, inside the last RECENT_D days, and it had been
+ *  flagged before that. A transmitter that
+ *  switches on again (an exercise, a deployment, a repair) shows this way; so does one Sentinel-1 simply missed for a while, which is
+ *  why the quiet spell must be several passes long, and why no day with Sentinel-1 data missing (gaps, see holes()) may fall
+ *  inside it. In act such days are "-". ev: the flagged events, newest first ({ s: scene }). */
+export function activity(c, ev, now = Date.now(), gaps = new Set()) {
+  const DAY = 864e5, d0 = Math.floor(now / DAY) - (WINDOW_D - 1), act = new Array(WINDOW_D).fill(".");
+  const looks = [...c.op].map((k) => ({ d: k.slice(-10), h: c.hp.has(k) })).sort((a, b) => (a.d < b.d ? -1 : a.d > b.d ? 1 : a.h - b.h));
+  for (const l of looks) {
+    const i = Math.floor(Date.parse(l.d + "T00:00:00Z") / DAY) - d0;
+    if (i >= 0 && i < WINDOW_D && act[i] !== "x") act[i] = l.h ? "x" : "o";
+  }
+  for (const g of gaps) { const i = Math.floor(Date.parse(g + "T00:00:00Z") / DAY) - d0; if (i >= 0 && i < WINDOW_D && act[i] === ".") act[i] = "-"; }
+  let back;
+  const recentFrom = new Date(now - BACK_RECENT_D * DAY).toISOString().slice(0, 10);
+  if (looks.filter((l) => l.h && l.d >= recentFrom).length >= BACK_HITS) {
+    // walk back from the newest pass to the start of the current run of flags
+    let j = -1, clean = 0;
+    for (let i = looks.length - 1; i >= 0; i--) {
+      if (looks[i].h) { j = i; clean = 0; } else if (++clean >= BACK_GAP_LOOKS) break;
+    }
+    let q = 0, i = j - 1;
+    while (i >= 0 && !looks[i].h) { q++; i--; }
+    const runFrom = new Date(now - RECENT_D * DAY).toISOString().slice(0, 10);
+    if (j > 0 && q >= BACK_GAP_LOOKS && i >= 0 && looks[j].d >= runFrom) {
+      const gap = Math.round((Date.parse(looks[j].d) - Date.parse(looks[i].d)) / DAY), span = Math.round((Date.parse(looks[j - 1].d) - Date.parse(looks[i + 1].d)) / DAY);
+      const e = ev.slice().reverse().find((x) => x.s.t.slice(0, 10) === looks[j].d);
+      const hole = [...gaps].some((g) => g > looks[i].d && g < looks[j].d);
+      if (gap >= BACK_GAP_D && span >= BACK_QUIET_D && !hole && e) back = { t: e.s.t, id: e.s.id, gap, quiet: q };
+    }
+  }
+  return { act: act.join(""), back };
+}
+
+/** days in the window (before the last `skipD` days) on which far fewer scenes were read than usual (under HOLE_SHARE of the
+ *  median day): Sentinel-1 data missing there, not quiet transmitters. Oldest first, "YYYY-MM-DD". */
+export function holes(scenes, now = Date.now(), skipD = 1) {
+  const DAY = 864e5, c = new Map(), d0 = Math.floor(now / DAY) - (WINDOW_D - 1), out = [];
+  for (const s of scenes) { const k = s.t.slice(0, 10); c.set(k, (c.get(k) || 0) + 1); }
+  const days = [];
+  for (let i = 0; i < WINDOW_D - skipD; i++) days.push(new Date((d0 + i) * DAY).toISOString().slice(0, 10));
+  const n = days.map((d) => c.get(d) || 0), med = n.slice().sort((a, b) => a - b)[Math.floor(n.length / 2)];
+  if (!med) return out;
+  days.forEach((d, i) => { if (n[i] < HOLE_SHARE * med) out.push(d); });
+  return out;
 }
 
 // ---------- fix-v1: placing a site from the burst reports of the passes that crossed it ----------
@@ -431,8 +489,12 @@ export function fixSites(sites, scenes) {
 
 /** the small file of new sites only (refresh_rfi.mjs writes it as rfi-new.json): what the page needs for Watch alerts */
 export function newSites(body) {
-  const sites = ((body && body.sites) || []).filter((s) => s.st === "new" && s.since && isFinite(s.la) && isFinite(s.lo))
-    .map((s) => ({ id: s.id, la: s.fix ? s.fix.la : s.la, lo: s.fix ? s.fix.lo : s.lo, r: s.fix ? s.fix.a : s.r, geo: s.geo, hits: s.hits, looks: s.looks, days: s.days, first: s.first, last: s.last, since: s.since }));
+  // new sites, and (act-v1) sites flagged again after a quiet spell: kind "back", since = the first flagged pass after it, gap/quiet
+  const sites = ((body && body.sites) || []).filter((s) => ((s.st === "new" && s.since) || s.back) && isFinite(s.la) && isFinite(s.lo))
+    .map((s) => {
+      const o = { id: s.id, la: s.fix ? s.fix.la : s.la, lo: s.fix ? s.fix.lo : s.lo, r: s.fix ? s.fix.a : s.r, geo: s.geo, hits: s.hits, looks: s.looks, days: s.days, first: s.first, last: s.last };
+      return s.st === "new" && s.since ? { ...o, since: s.since } : { ...o, kind: "back", since: { t: s.back.t, id: s.back.id }, gap: s.back.gap, quiet: s.back.quiet };
+    });
   return { schema: "osap-rfi-new/1", rules: body.rules, built: body.built, credit: body.src && body.src.credit, sites };
 }
 

@@ -30,8 +30,8 @@ const NOW = Date.now(), iso = (t) => new Date(t).toISOString().slice(0, 19) + "Z
 const pass = (d, dir, rel, sw) => ({ t: iso(NOW - d * DAY), id: "S1C_IW_GRDH_1SDV_X" + d, path: "", sat: "S1C", dir, rel, sw, psd: 40 });
 const FIX = { schema: "osap-rfi/1", rules: "rfi-v1", built: new Date(NOW - 40 * 60e3).toISOString(),
   src: { name: "Copernicus Sentinel-1 RFI annotation (ESA)", host: "Microsoft Planetary Computer", lic: "Copernicus Sentinel data, free and open (credit required)", credit: "Contains modified Copernicus Sentinel data", nc: false },
-  window: { days: 90, recent: 30, oldest: iso(NOW - 89 * DAY), newest: iso(NOW - DAY), complete: true },
-  counts: { scenes: 84211, flagged: 20000, packets: 1500000, hits: 40000, sites: 3, new: 1, quiet: 1, fixed: 1, known: 1 },
+  window: { days: 90, recent: 30, oldest: iso(NOW - 89 * DAY), newest: iso(NOW - DAY), complete: true, holes: ["2026-11-13", "2026-11-14"] },
+  counts: { scenes: 84211, flagged: 20000, packets: 1500000, hits: 40000, sites: 3, new: 1, quiet: 1, fixed: 1, known: 1, back: 1 },
   // answer key (tools/rfi_refs.mjs): the scorecard drives the pop-up's accuracy line
   refs: { name: "WMO Radar Database (WRD)", host: "wrd.mgm.gov.tr", lic: "CC BY-SA 4.0", credit: "World Meteorological Organization (WMO)", fetched: "2026-11-30", af: "OurAirports (public domain)" },
   acc: { key: "WMO Radar Database (WRD)", fetched: "2026-11-30", km: 30, shift: 250, hear: [5373, 5437], groups: {
@@ -39,13 +39,15 @@ const FIX = { schema: "osap-rfi/1", rules: "rfi-v1", built: new Date(NOW - 40 * 
     edge: { n: 3, hit: 0, chance: 1, radars: [] }, out: { n: 754, hit: 50, chance: 26.5 }, unknown: { n: 301, hit: 32, chance: 16.5 } } },
   sites: [
     { id: "rfi-2836-1005", la: 10.52, lo: 103.62, r: 9, cells: 3, area: [[103.55, 10.45], [103.7, 10.45], [103.7, 10.6], [103.55, 10.6]], st: "recurring", hits: 6, looks: 9, days: 6, geo: 2,
-      recent: [2, 3], base: [4, 6], psd: 104.4, first: iso(NOW - 80 * DAY), last: iso(NOW - 3 * DAY), passes: [pass(3, "A", 99, "IW1"), pass(8, "D", 91, "IW2"), pass(15, "A", 99, "IW1")] },
+      recent: [2, 3], base: [4, 6], psd: 104.4, first: iso(NOW - 80 * DAY), last: iso(NOW - 3 * DAY), passes: [pass(3, "A", 99, "IW1"), pass(8, "D", 91, "IW2"), pass(15, "A", 99, "IW1")],
+      // act-v1: flagged early, 5 quiet passes, flagged again lately
+      act: "..........x.....x.....x.....x.....o.....o.....o.....o.....o-----...........x....x....x....", back: { t: iso(NOW - 15 * DAY), id: "S1C_IW_GRDH_1SDV_X15", gap: 50, quiet: 5 } },
     { id: "rfi-1001-1300", la: 40.1, lo: -79.9, r: 44, cells: 30, area: [[-80.3, 39.7], [-79.5, 39.8], [-79.4, 40.4], [-80.2, 40.4]], st: "new", hits: 3, looks: 8, days: 3, geo: 1,
       recent: [3, 3], base: [0, 5], psd: 12, first: iso(NOW - 25 * DAY), last: iso(NOW - 2 * DAY), passes: [pass(2, "D", 33, "IW3"), pass(14, "D", 33, "IW3"), pass(25, "D", 33, "IW3")] },
     // triangulated (fix-v1): the marker moves to the fix, an ellipse replaces the outline, the crossing lines show with the pop-up
     { id: "rfi-2843-1009", la: 10.95, lo: 104.3, r: 30, cells: 4, area: [[104.2, 10.85], [104.4, 10.85], [104.4, 11.05], [104.2, 11.05]], st: "quiet", hits: 8, looks: 10, days: 8, geo: 3,
       recent: [0, 4], base: [8, 6], psd: 300, first: iso(NOW - 85 * DAY), last: iso(NOW - 40 * DAY), passes: [pass(40, "A", 99, "IW2")],
-      fix: { la: 10.9, lo: 104.1, a: 14, b: 5, az: 80, n: 12, g: 3, lines: [[103.7, 10.91, 104.5, 10.89], [104.5, 10.95, 103.7, 10.86], [103.8, 10.88, 104.4, 10.92]] },
+      act: "x.....x.....x..x...x....x...x...x.....o.....o.....o.....o...........................o.....", fix: { la: 10.9, lo: 104.1, a: 14, b: 5, az: 80, n: 12, g: 3, lines: [[103.7, 10.91, 104.5, 10.89], [104.5, 10.95, 103.7, 10.86], [103.8, 10.88, 104.4, 10.92]] },
       kr: [["Test Radar <b>", "KH", 12, 5430, "in"], ["Far Radar", "KH", 41, 5625, "out"]], ka: ["Phnom Penh International Airport", "VDPP", 20, "L", 0] }] };
 
 const OSM = { elements: [
@@ -55,7 +57,9 @@ const OSM = { elements: [
 
 // rfi-new.json (tools/rfi_lib.mjs newSites): one new site at Phnom Penh, made a site 2 days ago
 const NEWFIX = { schema: "osap-rfi-new/1", rules: "rfi-v1", built: new Date(NOW - 40 * 60e3).toISOString(), credit: "Contains modified Copernicus Sentinel data",
-  sites: [{ id: "rfi-2806-1037", la: 11.56, lo: 104.92, r: 31, geo: 2, hits: 4, looks: 6, days: 4, first: iso(NOW - 20 * DAY), last: iso(NOW - DAY), since: { t: iso(NOW - 2 * DAY), id: "S1C_IW_GRDH_1SDV_NEW" } }] };
+  sites: [{ id: "rfi-2806-1037", la: 11.56, lo: 104.92, r: 31, geo: 2, hits: 4, looks: 6, days: 4, first: iso(NOW - 20 * DAY), last: iso(NOW - DAY), since: { t: iso(NOW - 2 * DAY), id: "S1C_IW_GRDH_1SDV_NEW" } },
+    // act-v1: a site flagged again after a quiet spell
+    { id: "rfi-2806-1036", la: 11.5, lo: 104.85, r: 30, geo: 1, hits: 7, looks: 12, days: 7, first: iso(NOW - 80 * DAY), last: iso(NOW - DAY), kind: "back", since: { t: iso(NOW - 5 * DAY), id: "S1C_IW_GRDH_1SDV_BACK" }, gap: 40, quiet: 5 }] };
 async function open(opts, mode = {}) {
   const ctx = await browser.newContext({ serviceWorkers: "block", ...opts });
   const errors = [], got = [];
@@ -91,11 +95,19 @@ const txt = (h) => h.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
   ok((await kinds(p)).filter((x) => x === "area").length === 0, "desktop: zoomed out, markers only (no outlines)");
   await p.evaluate(() => { window.__asapMap.setView([10.5, 103.6], 7, { animate: false }); }); await p.waitForTimeout(600);
   const k = await kinds(p);
-  ok(got.includes("rfi.json") && k.filter((x) => x === "area").length === 2 && k.includes("site:recurring") && k.includes("site:new"), "desktop: two markers by status and two outlines: " + k.join(","));
+  ok(got.includes("rfi.json") && k.filter((x) => x === "area").length === 2 && k.includes("site:back") && k.includes("site:new"), "desktop: two markers by status and two outlines: " + k.join(","));
   const st = await p.evaluate(() => document.getElementById("rfi-st").textContent);
-  ok(/from 84,211 passes/.test(st) && /3 possible emitters, 1 new, 1 quiet lately\. 1 triangulated from crossing passes/.test(st) && !/Still filling/.test(st), "desktop: status: " + st);
-  let pop = await popOf(p, "site:recurring"), t = txt(pop);
-  ok(/Possible emitter/.test(t) && /C band, about 5\.4 GHz/.test(t) && /Flagged again and again/.test(t) && /Flagged on 6 of 9 Sentinel-1 passes that listened here, on 6 days/.test(t), "desktop: pop-up counts (" + t.slice(0, 220) + ")");
+  ok(/from 84,211 passes/.test(st) && /3 possible emitters, 1 new, 1 active again, 1 quiet lately\. Sentinel-1 data still missing on 2 days \(being read again\)\. 1 triangulated from crossing passes/.test(st) && !/Still filling/.test(st), "desktop: status: " + st);
+  let pop = await popOf(p, "site:back"), t = txt(pop);
+  ok(/Possible emitter/.test(t) && /C band, about 5\.4 GHz/.test(t) && /Active again: flagged lately after a quiet spell/.test(t) && /Flagged on 6 of 9 Sentinel-1 passes that listened here, on 6 days/.test(t), "desktop: pop-up counts (" + t.slice(0, 220) + ")");
+  ok(/Activity , last 90 days \(one bar a day\): \d+ \w+ \d+ \w+ Active again since \d+ \w+, after 50 days in which 5 passes listened and heard nothing\. A transmitter switched back on, or one Sentinel-1 missed for a while\. Tall bar: flagged\. Short: listened, heard nothing\. Blank: no pass\. Hatched: Sentinel-1 data missing that day\./.test(t) &&
+    (pop.match(/<rect [^>]*height="16" fill="#2e7d32"/g) || []).length === 7 && (pop.match(/<rect [^>]*y="10"/g) || []).length === 5 && (pop.match(/url\(#rfihatch\)"\/>/g) || []).length === 5 && /role="img" aria-label="Flagged on 7 of 12 days/.test(pop),
+    "desktop: activity strip, one bar a day (7 flagged, 5 quiet, 5 days missing), and what the pattern says: " + (t.match(/Activity.{0,160}/) || [""])[0]);
+  const q2 = txt(await popOf(p, "site:quiet"));
+  ok(/Not heard lately: switched off, moved, or pointing away\./.test(q2) && !/Hatched/.test(q2), "desktop: a quiet site's pattern line; no hatch note without missing days");
+  ok(!/Activity/.test(txt(await popOf(p, "site:new"))), "desktop: a site without a history string shows no strip");
+  const tip = await p.evaluate(() => { const l = window.OSAP_RFI.layer().getLayers().find((x) => x.rfi === "site:back"); return l && l.getTooltip().getContent(); });
+  ok(/^Active again · Possible emitter/.test(tip || ""), "desktop: an active-again marker says so on hover: " + tip);
   ok(/Last 30 days: 2 of 3 passes\. Before that: 4 of 6/.test(t) && /Grid 48P US \d\d \d\d ?\./.test(t) && /strips from 2 different orbits cross: within about 9 km/.test(t), "desktop: recent vs before, grid, position from crossing orbits");
   ok((pop.match(/browser\.dataspace\.copernicus\.eu\/\?zoom=9&amp;lat=10\.52&amp;lng=103\.62&amp;datasetId=S1_CDAS_IW_VVVH/g) || []).length === 3 && (pop.match(/sentinel-1-grd\/items\/S1C_IW_GRDH_1SDV_X/g) || []).length === 3 && /descending, orbit 91, IW2/.test(t), "desktop: each pass links its scene and record");
   ok(/not an identification/.test(t) && /near 5\.4 GHz/.test(t) && /Contains modified Copernicus Sentinel data \d{4}/.test(t) && /rfi-v1/.test(t), "desktop: caveat, limit, Copernicus credit, rules");
@@ -133,10 +145,10 @@ const txt = (h) => h.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
   await p.evaluate(() => { window.OSAP_BASEMAP.set("grey"); const x = document.querySelector("#rv-pkg .pkghead .x"); if (x) x.click(); window.__asapMap.setView([10.5, 103.6], 7, { animate: false }); }); await p.waitForTimeout(500);
   await p.selectOption("#rfi-show", "change"); await p.waitForTimeout(300);
   let k2 = await kinds(p);
-  ok(k2.includes("site:new") && k2.includes("site:quiet") && !k2.includes("site:recurring") && /Showing 2 of them/.test(await p.evaluate(() => document.getElementById("rfi-st").textContent)), "desktop: Show only new and quiet lately: " + k2.join(","));
+  ok(k2.includes("site:new") && k2.includes("site:quiet") && k2.includes("site:back") && /Showing 3 of them/.test(await p.evaluate(() => document.getElementById("rfi-st").textContent)), "desktop: Show only changes (new, active again, quiet lately): " + k2.join(","));
   await p.selectOption("#rfi-show", "half"); await p.waitForTimeout(300);
   k2 = await kinds(p);
-  ok(k2.includes("site:recurring") && !k2.includes("site:new"), "desktop: Show flagged on half or more (6 of 9 yes, 3 of 8 no): " + k2.join(","));
+  ok(k2.includes("site:back") && !k2.includes("site:new"), "desktop: Show flagged on half or more (6 of 9 yes, 3 of 8 no): " + k2.join(","));
   await p.selectOption("#rfi-show", "all"); await p.waitForTimeout(300);
   await p.uncheck('#ml-rfi input[data-rfi="on"]'); await p.waitForTimeout(300);
   ok(!(await p.evaluate(() => window.__asapMap.hasLayer(window.OSAP_RFI.layer()))), "desktop: switching off removes the layer");
@@ -161,7 +173,7 @@ const txt = (h) => h.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
   await p.evaluate(() => { window.__asapMap.setView([10.5, 103.6], 7, { animate: false }); }); await p.waitForTimeout(600);
   ok((await kinds(p)).length === 6, "phone: drawn (3 markers, 2 outlines, 1 ellipse)");
   await p.evaluate(() => { const ov = document.querySelector(".atk-sheet .atk-x, [data-atk-close]"); if (ov) ov.click(); });
-  await p.evaluate(() => { const l = window.OSAP_RFI.layer().getLayers().find((x) => x.rfi === "site:recurring"); window.__asapMap.setView(l.getLatLng(), 9, { animate: false }); l.openPopup(); }); await p.waitForTimeout(800);
+  await p.evaluate(() => { const l = window.OSAP_RFI.layer().getLayers().find((x) => x.rfi === "site:back"); window.__asapMap.setView(l.getLatLng(), 9, { animate: false }); l.openPopup(); }); await p.waitForTimeout(800);
   if (OUT) await p.screenshot({ path: OUT + "/rfi-phone.png" });
   ok(await p.evaluate(() => { const tb = document.querySelector(".rfipop .rfil"); if (!tb) return false; const r = tb.getBoundingClientRect(); return r.right <= innerWidth + 1 && r.width > 200; }), "phone: the passes list fits the screen");
   ok(errors.length === 0, "phone: no page errors " + errors.join(" | "));
@@ -170,7 +182,7 @@ const txt = (h) => h.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
 {
   const { ctx, p } = await open({ viewport: { width: 1360, height: 860 } });
   await p.evaluate(() => window.OSAP_RFI.set(true)); await p.waitForTimeout(1500);
-  await p.evaluate(() => { const l = window.OSAP_RFI.layer().getLayers().find((x) => x.rfi === "site:recurring"); window.__asapMap.setView(l.getLatLng(), 9, { animate: false }); l.openPopup(); }); await p.waitForTimeout(800);
+  await p.evaluate(() => { const l = window.OSAP_RFI.layer().getLayers().find((x) => x.rfi === "site:back"); window.__asapMap.setView(l.getLatLng(), 9, { animate: false }); l.openPopup(); }); await p.waitForTimeout(800);
   if (OUT) await p.screenshot({ path: OUT + "/rfi-desktop.png" });
   await ctx.close();
 }
@@ -186,14 +198,17 @@ const txt = (h) => h.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
   const init = new Function("try { localStorage.setItem('asap-watches', JSON.stringify([{ id: 'w-rfi', cc: " + JSON.stringify(cc) + ", name: 'Phnom Penh', on: true, area: " + JSON.stringify(sq(11.56, 104.92, 0.3)) + " }])); } catch (e) {}");
   const w = await open({ viewport: { width: 1360, height: 860 } }, { init, hash: "#kh/timeline" });
   await w.p.waitForFunction(() => window.TSAP.records.some((r) => r.rfi), null, { timeout: 30000 }).catch(() => {});
-  const rec = await w.p.evaluate(() => { const r = window.TSAP.records.find((x) => x.rfi); return r && { layer: r.layer, type: r.type, title: r.title, detail: r.detail, ts: r.ts, url: r.url, src: r.src && r.src.name, lat: r.lat, sev: r.sev }; });
+  const rec = await w.p.evaluate(() => { const r = window.TSAP.records.find((x) => x.rfi && /^New/.test(x.title)); return r && { layer: r.layer, type: r.type, title: r.title, detail: r.detail, ts: r.ts, url: r.url, src: r.src && r.src.name, lat: r.lat, sev: r.sev }; });
   ok(w.got.includes("rfi-new.json") && rec && rec.layer === "infra" && rec.type === "observation" && rec.sev === 1, "alerts: with a watch here, the new site is an Infrastructure observation " + JSON.stringify(rec && { layer: rec.layer, type: rec.type, title: rec.title }));
   ok(rec && /^New possible radar emitter near grid \S/.test(rec.title) && /not an identification/.test(rec.detail) && /5\.38 to 5\.43 GHz/.test(rec.detail) && /4 of 6 passes/.test(rec.detail), "alerts: hedged title and text, the band limit, passes flagged of passes that listened");
   ok(rec && rec.ts === new Date(NOW - 2 * DAY).toISOString().slice(0, 16) && /sentinel-1-grd\/items\/S1C_IW_GRDH_1SDV_NEW$/.test(rec.url) && /Sentinel-1/.test(rec.src), "alerts: dated at since, linked to that pass's record, Sentinel-1 source");
   const hit = await w.p.evaluate((a) => window.OSAP_WATCH.matches({ area: a }).filter((m) => m.layer === "infra" && /radar emitter/.test(m.t)).length, sq(11.56, 104.92, 0.3));
   const miss = await w.p.evaluate((a) => window.OSAP_WATCH.matches({ area: a }).filter((m) => /radar emitter/.test(m.t)).length, sq(13.36, 103.86, 0.3));
   const lay = await w.p.evaluate(() => window.OSAP_WATCH.matches({ layers: ["infra"] }).filter((m) => /radar emitter/.test(m.t)).length);
-  ok(hit === 1 && miss === 0 && lay === 1, "alerts: an area watch round it matches once, one elsewhere does not, an Infrastructure watch does " + JSON.stringify({ hit, miss, lay }));
+  const bk = await w.p.evaluate(() => { const r = window.TSAP.records.find((x) => x.rfi && /active again/.test(x.title)); return r && { title: r.title, detail: r.detail, ts: r.ts, url: r.url }; });
+  ok(bk && /^Possible radar emitter active again near grid \S/.test(bk.title) && /again from \d{4}-\d\d-\d\d, after 40 days in which 5 passes listened and heard nothing/.test(bk.detail) && /missed for a while/.test(bk.detail) && /not an identification/.test(bk.detail) &&
+    bk.ts === new Date(NOW - 5 * DAY).toISOString().slice(0, 16) && /S1C_IW_GRDH_1SDV_BACK$/.test(bk.url), "alerts: a site active again is its own alert, dated at the switch-on, hedged " + JSON.stringify(bk && bk.title));
+  ok(hit === 2 && miss === 0 && lay === 2, "alerts: an area watch round them matches both, one elsewhere does not, an Infrastructure watch does " + JSON.stringify({ hit, miss, lay }));
   ok(w.errors.length === 0, "alerts: no page errors " + w.errors.join(" | "));
   await w.ctx.close();
 }

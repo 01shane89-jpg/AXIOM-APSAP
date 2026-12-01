@@ -9,19 +9,22 @@
 //   rfi.json { schema, rules, built, src, window, counts, sites: [{ id, la, lo, r (km), st (recurring|new|quiet), hits, looks, days,
 //              geo, recent [hits, looks], base [hits, looks], psd, first, last, passes: [{ t, id, sat, dir, rel, sw, psd }] (newest 4),
 //              fix?: { la, lo, a, b (95 % semi-axes, km), az, n, g, lines } (fix-v1, where at least 3 passes' burst lines cross),
-//              kr?: known public radars near (tools/rfi_refs.mjs), ka?: nearest big airfield }], refs, acc (answer-key scorecard) }
-// rfi-new.json { schema, rules, built, credit, sites: [{ id, la, lo, r, geo, hits, looks, days, first, last, since: { t, id } }] }: new sites only.
+//              kr?: known public radars near (tools/rfi_refs.mjs), ka?: nearest big airfield, act (act-v1: one character a day, see
+//              rfi_lib activity()), back?: { t, id, gap, quiet } (flagged again after a quiet spell) }], refs, acc (answer-key
+//              scorecard); window.holes: days Sentinel-1 data is missing (re-listed REPAIR_DAYS a run) }
+// rfi-new.json { schema, rules, built, credit, sites: [{ id, la, lo, r, geo, hits, looks, days, first, last, since: { t, id }, kind?: "back",
+//   gap?, quiet? }] }: new sites, and sites flagged again after a quiet spell.
 // Rebuildable: delete state.json.gz and the next runs list the window again (BF_DAYS a run). Logs carry counts only.
 import fs from "node:fs";
 import path from "node:path";
 import zlib from "node:zlib";
-import { RULES, SCHEMA, SOURCE, WINDOW_D, RECENT_D, FIX, parseRfi, sceneRecord, findSites, fixSites, prune, newSites } from "./rfi_lib.mjs";
+import { RULES, SCHEMA, SOURCE, WINDOW_D, RECENT_D, FIX, ACT, parseRfi, sceneRecord, findSites, fixSites, prune, newSites, holes } from "./rfi_lib.mjs";
 import { loadRefs, loadAirfields, knownNear, scoreRefs } from "./rfi_refs.mjs";
 
 const [OUT, PREV] = process.argv.slice(2);
 if (!OUT) { console.error("usage: node tools/refresh_rfi.mjs OUT_DIR [PREV_DIR]"); process.exit(2); }
 const num = (v, d) => (v != null && v !== "" && isFinite(+v) ? +v : d);
-const MAX_FETCH = num(process.env.MAX_FETCH, 8000), BURST_BF = num(process.env.BURST_BF, 20000), CONC = 24, BF_DAYS = num(process.env.BF_DAYS, 12), NEW_DAYS = 6, BUDGET_MS = num(process.env.BUDGET_MIN, 22) * 60e3;
+const REPAIR_DAYS = num(process.env.REPAIR_DAYS, 4), MAX_FETCH = num(process.env.MAX_FETCH, 8000), BURST_BF = num(process.env.BURST_BF, 20000), CONC = 24, BF_DAYS = num(process.env.BF_DAYS, 12), NEW_DAYS = 6, BUDGET_MS = num(process.env.BUDGET_MIN, 22) * 60e3;
 const BBOX = process.env.BBOX ? process.env.BBOX.split(",").map(Number) : null;
 const UA = { "user-agent": "AXIOM-OSAP/1.0 (situational awareness; Sentinel-1 RFI annotation)" };
 const t0 = Date.now(), now = t0, DAY = 864e5;
@@ -85,6 +88,14 @@ if (bfTo > winFrom && BF_DAYS > 0) {
   const bfFrom = Math.max(winFrom, bfTo - BF_DAYS * DAY), r = await listDays(bfFrom, bfTo);
   listed.push(...r.out);
   if (!r.failed) state.bf = new Date(bfFrom).toISOString();
+}
+// repair: days already behind the backfill that were read only in part (a run that hit its fetch cap or time budget, a listing that
+// failed) are listed again, REPAIR_DAYS a run, newest first, so the activity history has no false quiet spells
+let repaired = [];
+if (!BBOX && REPAIR_DAYS > 0 && state.bf) {
+  const bfDay = state.bf.slice(0, 10);
+  repaired = holes(state.scenes, now, NEW_DAYS).filter((d) => d >= bfDay).slice(-REPAIR_DAYS);
+  for (const d of repaired) { const a = Date.parse(d + "T00:00:00Z"); listed.push(...(await listDays(a, a + DAY)).out); }
 }
 if (listFails) console.error(`listing: ${listFails} six-hour windows failed (${listErr})`);
 const seenIds = new Set();
@@ -165,13 +176,13 @@ const counts = {
   scenes: state.scenes.length, flagged: state.scenes.filter((s) => s.n.some((x) => x[2])).length,
   packets: state.scenes.reduce((a, s) => a + s.n.length, 0), hits: state.scenes.reduce((a, s) => a + s.n.filter((x) => x[2]).length, 0),
   sites: sites.length, new: sites.filter((s) => s.st === "new").length, quiet: sites.filter((s) => s.st === "quiet").length,
-  fixed: sites.filter((s) => s.fix).length, merged: fx.merged, known: nearN, bursts: state.scenes.filter((s) => Array.isArray(s.b)).length, lines: fx.lines,
-  run: { listed: listed.length, listFails, queued: queue.length, read: got, flagged, failed: bad, noAnnotation: miss, burstsRead: bGot, burstsFailed: bFail, err: listErr || undefined },
+  fixed: sites.filter((s) => s.fix).length, merged: fx.merged, known: nearN, back: sites.filter((s) => s.back).length, bursts: state.scenes.filter((s) => Array.isArray(s.b)).length, lines: fx.lines,
+  run: { listed: listed.length, listFails, queued: queue.length, read: got, flagged, failed: bad, noAnnotation: miss, burstsRead: bGot, burstsFailed: bFail, repaired, err: listErr || undefined },
 };
 const body = {
-  schema: SCHEMA, rules: RULES, fix: FIX, built: new Date(now).toISOString(),
+  schema: SCHEMA, rules: RULES, fix: FIX, act: ACT, built: new Date(now).toISOString(),
   src: { name: SOURCE.name, host: SOURCE.host, lic: SOURCE.lic, credit: SOURCE.credit, nc: SOURCE.nc },
-  window: { days: WINDOW_D, recent: RECENT_D, oldest, newest, complete: !!(state.bf && Date.parse(state.bf) <= winFrom + DAY) },
+  window: { days: WINDOW_D, recent: RECENT_D, oldest, newest, complete: !!(state.bf && Date.parse(state.bf) <= winFrom + DAY), holes: holes(state.scenes, now, NEW_DAYS) },
   refs: refsSrc, acc, bbox: BBOX || undefined, counts, sites,
 };
 fs.mkdirSync(OUT, { recursive: true });
