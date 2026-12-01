@@ -82,6 +82,9 @@ const c = b.data ? check(b.data, known, {}, ucdp) : { why: "no block" };
 ok(/^https:\/\/github\.com\/01shane89-jpg\/AXIOM-APSAP\/issues\/new/.test(url) && /^OSAP incident decision: Same event as UCDP 91/.test(q.searchParams.get("title") || ""), "Same event opens a decision issue: " + (q.searchParams.get("title") || "").slice(0, 80));
 ok(c.action === "link_coded" && c.coded && c.coded.id === "91" && c.reports.includes(A.fp) && c.reports.includes(A2.fp), "The issue's block is one the job accepts (" + (c.why || "ok") + ")");
 ok(await p.evaluate((k) => /Decision sent/.test(document.querySelector('#cf-list li[data-k="' + k + '"]').textContent), a.k), "The proposal shows Decision sent");
+// B is days older than A, so on a busy day its incident can sit past the first 60 the list shows (1 Dec 2026: incident 66 of 380
+// on live data, and this check went red): press "Show more" until it is listed.
+for (let i = 0; i < 10 && !(await li(B.fp)) && await p.$("#cf-list [data-cfmore]"); i++) { await p.click("#cf-list [data-cfmore]"); await p.waitForTimeout(300); }
 const bb = await li(B.fp);
 ok(bb && /Same event as UCDP event 92/.test(bb.text) && /\(analyst\)/.test(bb.text) && /data-cflk="unlink_coded"/.test(bb.html), "A recorded link shows on its incident with Take back");
 ok(bb && !/Possibly the same event/.test(bb.text), "A linked event is not proposed again");
