@@ -5733,6 +5733,45 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
     R.sort(function (a, b) { return a.ts < b.ts ? 1 : (a.ts > b.ts ? -1 : 0); });
     if (window.TSAP) window.TSAP.records = R;
   }
+  /* ---------- new possible radar emitters (Sentinel-1 RFI flags, assets/osap-rfi.js, rules in tools/rfi_lib.mjs) ----------
+     A site that turned "new" (flagged on at least 3 passes on 3 days in the last 30 days, never in the earlier looks) becomes an
+     Infrastructure observation here, so a Watch on an area, a place or the Infrastructure data set raises an alert, and Push to
+     phone works through OSAP_WATCH.matches like any other record. Dated at "since", the pass that first made it a site, which
+     never moves: one alert per site. Only the small rfi-new.json is read, and only when the radar emitters overlay is on or this
+     area has a watch, so a page that uses neither makes no request for it. A possible emitter, never an identification. */
+  var RFI_NEW = "https://raw.githubusercontent.com/01shane89-jpg/AXIOM-APSAP/live-rfi/rfi-new.json";
+  src("rfi", "Copernicus Sentinel-1 RFI annotation (ESA), via Microsoft Planetary Computer", "Satellite instrument reading", "B",
+      "Radio interference flagged by Sentinel-1's own listen-only packets, placed by OSAP (rules rfi-v1). Hears only about 5.38 to 5.43 GHz. Contains modified Copernicus Sentinel data.", "https://sentinels.copernicus.eu/web/sentinel/technical-guides/sentinel-1-sar");
+  function rfiWanted() {
+    try { var v = JSON.parse(localStorage.getItem("osap-rfi") || "null"); if (v && v.on === true) return true; } catch (e) {}
+    try { var w = JSON.parse(localStorage.getItem("asap-watches") || "[]"); return Array.isArray(w) && w.some(function (x) { return x && x.cc === CC && x.on !== false; }); } catch (e) { return false; }
+  }
+  function pullRfiNew() {
+    if (!rfiWanted()) return Promise.resolve();
+    return hzFetch(RFI_NEW).then(function (j) {
+      HZ.rfi = j && j.schema === "osap-rfi-new/1" && Array.isArray(j.sites) ? j.sites.slice(0, 2000) : null; HZ.rfiFrom = j && j.built ? String(j.built).slice(0, 16) : ""; HZ.rfiErr = "";
+    }, function (e) { HZ.rfiErr = e.message; });
+  }
+  function rfiRec(sv) {
+    var t = sv && sv.since && Date.parse(sv.since.t);
+    if (!isFinite(t) || !isFinite(sv.la) || !isFinite(sv.lo)) return null;
+    var iso = new Date(t).toISOString(), grid = window.MGRS_OF ? window.MGRS_OF(sv.la, sv.lo, 2) : "", sid = String(sv.since.id || "").replace(/[^\w]/g, "");
+    return { layer: "infra", type: "observation", cat: "Possible radar emitter (Sentinel-1)", kind: "rfi", rfi: true, live: true,
+      title: "New possible radar emitter" + (grid ? " near grid " + grid : ""),
+      detail: "Sentinel-1 flagged radio interference here on " + (+sv.hits || 0) + " of " + (+sv.looks || 0) + " passes that listened, on " + (+sv.days || 0) +
+        " days, and never in the looks before " + String(sv.first || "").slice(0, 10) + ". " + ((+sv.geo || 0) > 1 ? "Strips from " + sv.geo + " orbits cross within about " + (+sv.r || 0) + " km." :
+        "Seen from one orbit only: anywhere along the flagged strip, up to about " + (+sv.r || 0) + " km away.") +
+        " A possible emitter, not an identification: nothing here says what the transmitter is or who runs it. Sentinel-1 hears only about 5.38 to 5.43 GHz. Open Map overlays, Infrastructure, Possible radar emitters for the passes.",
+      ts: iso.slice(0, 16), tsLabel: new Date(t).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }) + " " + iso.slice(11, 16) + "Z",
+      place: grid, prov: "", lat: sv.la, lon: sv.lo, prec: "approx", sev: 1, src: SOURCES.rfi, rfiId: String(sv.id || ""),
+      url: sid ? "https://planetarycomputer.microsoft.com/api/stac/v1/collections/sentinel-1-grd/items/" + sid : "", issued: iso.slice(0, 16), recorded: HZ.rfiFrom || "" };
+  }
+  function addRfiRecords() {
+    R = R.filter(function (r) { if (r.rfi) { delete byId[r.id]; r.src.n--; return false; } return true; });
+    if (LBY.infra && HZ.rfi) HZ.rfi.forEach(function (sv) { var r = rfiRec(sv); if (r && (C.global || inArea(r.lat, r.lon))) add(r); });
+    R.sort(function (a, b) { return a.ts < b.ts ? 1 : (a.ts > b.ts ? -1 : 0); });
+    if (window.TSAP) window.TSAP.records = R;
+  }
   function aqPoints() {
     var S0 = (window.ASAP_SOF || {})[CC], pts = S0 ? (S0.posts || []).filter(function (p) { return p.lat != null; }).slice(0, 6).map(function (p) { return { name: p.city || p.name, lat: p.lat, lon: p.lon }; }) : [];
     if (!pts.length) pts = [{ name: C.name + " (center)", lat: (C.bounds[0][0] + C.bounds[1][0]) / 2, lon: (C.bounds[0][1] + C.bounds[1][1]) / 2 }];
@@ -5756,9 +5795,9 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
         HZ.aq = pts.map(function (p, i) { var c = (arr[i] || {}).current || {}; return { name: p.name, lat: p.lat, lon: p.lon, time: c.time || "", us_aqi: c.us_aqi, pm2_5: c.pm2_5, pm10: c.pm10 }; });
         HZ.aqFrom = "live " + window.OSAP_TIME.dualT(Date.now(), { date: true }); HZ.aqErr = "";
       }, function (e) { HZ.aqErr = e.message; useSnapshotAQ(); })
-      , pullGdacs()
+      , pullGdacs(), pullRfiNew()
     ]).then(function () {
-      HZ.busy = false; addQuakeRecords(); addGdacsRecords(); render(); renderAlerts();
+      HZ.busy = false; addQuakeRecords(); addGdacsRecords(); addRfiRecords(); render(); renderAlerts();
       /* after Refresh now, show which feeds came live and which from the snapshot */
       var fb = document.getElementById("rv-feeds"), rf = 0; try { rf = +sessionStorage.getItem("osap-refreshed") || 0; sessionStorage.removeItem("osap-refreshed"); } catch (e) {}
       /* only where its "Data … ago" toggle is on screen: the tidy layout hides that toggle and lists the feeds in the Data
