@@ -45,7 +45,7 @@ import { MONTHS } from "./mt_months.mjs";
 import { WEEKDAYS } from "./mt_weekdays.mjs";
 import { extraCount, extraHarm, numberWordValues } from "./mt_facts.mjs";
 import { missingThaiPlace } from "./th_places.mjs";
-import { thaiDeathAdded, thaiCurrencyAdded, thaiCountryAdded } from "./mt_thai.mjs";
+import { thaiDeathAdded, thaiCurrencyAdded, thaiCountryAdded, thaiVictimWrong } from "./mt_thai.mjs";
 import { zhCombinedCountLost, zhCarrierAdded } from "./mt_zh.mjs";
 import { cjkAmountWrong, koNameWrong, cjkMonthAdded } from "./mt_ko.mjs";
 import { termMissing, countryAdded, hedgeLost, verdictAdded } from "./mt_glossary.mjs";
@@ -118,6 +118,8 @@ export function mtSuspect(orig, en, now = Date.now(), lang = "") {
   // Thai: a death, a foreign currency or a country the Thai does not have (tools/mt_thai.mjs)
   const td = thaiDeathAdded(orig, en);
   if (td) return "\"" + td + "\" not in the original";
+  const tv = thaiVictimWrong(orig, en);
+  if (tv) return "\"" + tv + "\": the Thai does not say who died";
   const tc = thaiCurrencyAdded(orig, en);
   if (tc) return "currency " + tc + " not in the original";
   const tk = thaiCountryAdded(orig, en);
