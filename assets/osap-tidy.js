@@ -330,11 +330,15 @@
     /* no flood line under the header; the list header loses its own read time and refresh */
     "html.tidy #hdr-live{display:none!important}html.tidy .rvhead .rvfresh{display:none!important}" +
     /* one country picker on the desktop too */
-    "html.tidy:not(.phone) #phone-nav{display:flex;order:9;flex:0 1 auto;gap:6px}html.tidy:not(.phone) #phone-nav #ph-more{display:none}" +
-    "html.tidy:not(.phone) #ph-country{font:inherit;font-size:14px;font-weight:600;min-height:34px;min-width:16em;max-width:24em;padding:3px 8px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--ink)}" +
+    /* it starts small (14em) so it and the Pin sit on the header's one row on a laptop, then grows into the space left over */
+    "html.tidy:not(.phone) #phone-nav{display:flex;order:9;flex:1 1 14em;max-width:24em;min-width:0;gap:6px}html.tidy:not(.phone) #phone-nav #ph-more{display:none}" +
+    "html.tidy:not(.phone) #ph-country{font:inherit;font-size:14px;font-weight:600;min-height:34px;width:100%;min-width:11em;max-width:24em;padding:3px 8px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--ink)}" +
     "html.tidy header .xabar:not(.xa-open) select{display:none!important}html.tidy header .xabar.xaempty:not(.xa-open){display:none!important}" +
     "html.tidy header .xabar.xa-open{display:flex!important}html.tidy header .xabar.xa-open select{display:inline-block!important}" +
     "html.tidy:not(.phone) header .xabar{flex:0 1 auto}" +
+    /* under 1600 px the Light/Gray/Dark buttons pushed the country picker and Pin onto a second header row (about 40 px less
+       map on every laptop); they are in Settings > Display too, so the header copy shows only on wide screens */
+    "@media (max-width:1599px){html.tidy:not(.phone) header>#theme-seg{display:none}}" +
     /* Reports and Settings */
     "html.phone.tidy #ph-more,html.phone.tidy #tidy-rep{display:none!important}html:not(.phone) #tidy-per,html:not(.phone) #tidy-reptool{display:none!important}" +
     "html.phone.tidy #phone-nav #tidy-per{flex:0 0 auto;min-height:40px;min-width:48px;padding:4px 8px;font:inherit;font-size:14px;font-weight:600;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);white-space:nowrap}" +
