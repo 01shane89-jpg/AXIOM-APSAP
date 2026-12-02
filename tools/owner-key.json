@@ -1,4 +1,4 @@
 {
- "about": "Public half of the owner-only key (tools/locked.mjs, tools/seal_owner.mjs). Locked features are sealed for it. The private half is OSAP_OWNER_KEY in Netlify and in GitHub Actions secrets, never in the repository. Empty until node tools/make_owner_key.mjs is run on the owner's computer.",
- "pub": ""
+ "about": "Public half of the owner-only key (tools/locked.mjs, tools/seal_owner.mjs). Locked features are sealed for it. The private half is OSAP_OWNER_KEY in Netlify and in GitHub Actions secrets, never in the repository.",
+ "pub": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEWrzOJrMwYgo4LCzVSPhvkV9Do9HoShwEHMs0Tqh57O77pYusIXAkYL5eXx2iQhLjsF-GV97XZyoF4QP5Eg6ekg"
 }
