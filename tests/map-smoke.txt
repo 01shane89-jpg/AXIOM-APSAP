@@ -322,5 +322,7 @@ tests/brief_report_smoke.mjs
 tests/health_ops_smoke.mjs
 # Seen it before? (assets/osap-seenit.js): a photo checked against a made-up news picture archive, on Today, Photo check and a phone
 tests/seenit_smoke.mjs
+# Sharpest aerial base map (index.html AERIAL): government aerial photos over the satellite base, fill cleared, NAIP only without Esri
+tests/aerial_smoke.mjs
 # Nobody's reporting this (assets/osap-quiet.js, rules quiet-v1): Today card, Show on map, escaped headlines, file missing, phone
 tests/quiet_smoke.mjs

@@ -1,4 +1,4 @@
-window.OSAP_BILLS_IX={"asof":"2026-12-01 13:27Z","congress":119,"rows":[
+window.OSAP_BILLS_IX={"asof":"2026-12-01 18:28Z","congress":119,"rows":[
 ["hr1","H.R. 1","An act to provide for reconciliation pursuant to title II of H. Con. Res. 14.","One Big Beautiful Bill Act","law","2025-07-04","Became Public Law No: 119-21."],
 ["hr2","H.R. 2","Reserved for the Speaker.","","intro","2025-01-03",""],
 ["hr3","H.R. 3","Reserved for the Speaker.","","intro","2025-01-03",""],
@@ -11052,7 +11052,7 @@ window.OSAP_BILLS_IX={"asof":"2026-12-01 13:27Z","congress":119,"rows":[
 ["hr11057","H.R. 11057","Student Food Security Act of 2026","","committee","2026-11-18","Referred to the Committee on Education and Workforce, and in addition to the Committee on Agriculture, for a period to be subsequently determined by the Speake…"],
 ["hr11058","H.R. 11058","FOCUS Act","","committee","2026-11-18","Referred to the House Committee on Energy and Commerce."],
 ["hr11059","H.R. 11059","To amend the John D. Dingell, Jr. Conservation, Management, and Recreation Act to update the local coordinating entity for the Southern Maryland National Heritage Area.","","committee","2026-11-18","Referred to the House Committee on Natural Resources."],
-["hr11060","H.R. 11060","Pardon Accountability and Victim Protection Act","","committee","2026-11-18","Referred to the House Committee on the Judiciary."],
+["hr11060","H.R. 11060","Pardon Accountability and Victim Protection Act","","committee","2026-11-30","Sponsor introductory remarks on measure. (CR H6339-6340)"],
 ["hr11061","H.R. 11061","CALM Modernization Act of 2026","","committee","2026-11-18","Referred to the House Committee on Energy and Commerce."],
 ["hr11062","H.R. 11062","Fighting Post-Traumatic Stress Disorder Act of 2026","","committee","2026-11-18","Referred to the House Committee on the Judiciary."],
 ["hr11063","H.R. 11063","100 Year Canister Life Act","","committee","2026-11-18","Referred to the House Committee on Energy and Commerce."],
@@ -20235,7 +20235,7 @@ window.OSAP_BILLS_IX={"asof":"2026-12-01 13:27Z","congress":119,"rows":[
 ["sres969","S.Res. 969","A resolution recognizing National Native American Heritage Month and celebrating the heritages and cultures of Native Americans and the contributions of Native Americans to the United States.","","agreed","2026-11-20","Submitted in the Senate, considered, and agreed to without amendment and with a preamble by Unanimous Consent. (consideration: CR S5847; text: CR S5844)"],
 ["sres970","S.Res. 970","A resolution commending and congratulating Texas Southmost College for 100 years of service to the State of Texas and the United States.","","agreed","2026-11-20","Submitted in the Senate, considered, and agreed to without amendment and with a preamble by Unanimous Consent. (consideration: CR S5847; text: CR S5844-5845)"],
 ["sres971","S.Res. 971","A resolution expressing support for the designation of November 8, 2026, as \"National First-Generation College Celebration Day\".","","agreed","2026-11-20","Submitted in the Senate, considered, and agreed to without amendment and with a preamble by Unanimous Consent. (consideration: CR S5847; text: CR S5845)"],
-["sres972","S.Res. 972","A resolution designating November 2026 as \"American Diabetes Month\".","","agreed","2026-11-30","Resolution agreed to in Senate without amendment and with a preamble by Unanimous Consent."],
+["sres972","S.Res. 972","A resolution designating November 2026 as \"American Diabetes Month\".","","agreed","2026-11-30","Resolution agreed to in Senate without amendment and with a preamble by Unanimous Consent. (consideration: CR S5859)"],
 ["sres973","S.Res. 973","A resolution designating November 2026 as \"National Hospice and Palliative Care Month\".","","committee","2026-11-20","Referred to the Committee on the Judiciary. (text: CR S5846)"],
-["sres974","S.Res. 974","A resolution designating November 29, 2026, as \"Drive Safer Sunday\".","","agreed","2026-11-30","Resolution agreed to in Senate without amendment and with a preamble by Unanimous Consent."]
+["sres974","S.Res. 974","A resolution designating November 29, 2026, as \"Drive Safer Sunday\".","","agreed","2026-11-30","Resolution agreed to in Senate without amendment and with a preamble by Unanimous Consent. (consideration: CR S5859)"]
 ]};
