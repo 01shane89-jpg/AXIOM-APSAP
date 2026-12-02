@@ -38,6 +38,7 @@ const direct = [];
 for (const f of scan) for (const L of LOCKED) for (const [b, files] of Object.entries(L.live || {})) for (const x of files) if (read(f).includes("AXIOM-APSAP/" + b + "/" + x)) direct.push(f + " -> " + b + "/" + x);
 ok(direct.length === 0, "no page code reads a locked file from raw.githubusercontent.com" + (direct.length ? ": " + direct.join(", ") : ""));
 ok(!/LIVE \+ "live-ais\/darkships\.json"/.test(read("tools/refresh_sensors.mjs")) && /delete p0\.g; delete p0\.a;/.test(read("tools/refresh_sensors.mjs")), "the public Sensor picture no longer pairs GPS interference or ships gone quiet");
+ok(/delete r\.pat;/.test(read("tools/refresh_drones.mjs")) && /PATS\[r\.hex\] = pat/.test(read("tools/refresh_drones.mjs")) && !/r\.pat = pat/.test(read("tools/refresh_drones.mjs")), "the orbit finder's results stay out of the public drones.json");
 ok(!read("tools/refresh_dense.mjs").includes('feed("gnss-own"'), "the open-data layer no longer carries OSAP's own GPS interference map");
 ok(/^[A-Za-z0-9_-]{100,}$/.test(OWNER_PUB), "tools/owner-key.json holds a public key");
 
