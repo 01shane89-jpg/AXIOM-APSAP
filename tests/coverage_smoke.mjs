@@ -86,6 +86,25 @@ async function open(opts) {
       const a = L(s.color), g = L(s.backgroundColor); return (Math.max(a, g) + 0.05) / (Math.min(a, g) + 0.05); }, theme);
     ok(cr >= 4.5, `phone ${theme}: the selected coverage toggle reads at ${cr.toFixed(1)}:1`);
   }
+  // a phone opens with the 4 most covered stories (10 made the card ~2,500 px and pushed Top stories six screens down);
+  // "Show more" adds the next 10, and switching views starts again at 4
+  const ph = () => p.evaluate(() => [document.querySelectorAll("#td-cover .cvlist > li").length, (document.querySelector("#td-cover [data-cvmore]") || {}).textContent || ""]);
+  const [n0, more0] = await ph();
+  ok(n0 > 0 && n0 <= 4, `phone: Story coverage opens with at most 4 stories (${n0})`);
+  if (more0) {
+    const m = more0.match(/Show (\d+) more of (\d+)/);
+    ok(m && +m[1] === Math.min(10, +m[2] - n0), `phone: the button names what it adds ("${more0}")`);
+    await p.click("#td-cover [data-cvmore]");
+    const [n1] = await ph();
+    ok(n1 === Math.min(n0 + 10, +m[2]), `phone: Show more adds up to 10 (${n0} -> ${n1})`);
+    await p.click('#td-cover [data-cvview="blind"]'); await p.click('#td-cover [data-cvview="top"]');
+    ok((await ph())[0] === n0, "phone: switching views starts again at 4");
+  }
+  // Seen it before? keeps its title and button on one row on a phone (assets/osap-seenit.js), the note full width below them
+  // (no pixel height here: the note wraps to 2 or 3 lines depending on the fonts installed)
+  const sn = await p.evaluate(() => { const c = document.getElementById("td-seen"); if (!c || c.hidden) return null; const h = c.querySelector("h2").getBoundingClientRect(), b = c.querySelector("[data-snbq]").getBoundingClientRect(), n = c.querySelector(".snbq-row p").getBoundingClientRect(), r = c.getBoundingClientRect();
+    return { row: Math.abs((h.top + h.bottom) / 2 - (b.top + b.bottom) / 2) < 8, inside: b.right <= r.right + 0.5, noteBelow: n.top >= b.bottom - 0.5 && n.width > r.width * 0.7 }; });
+  ok(!sn || (sn.row && sn.inside && sn.noteBelow), `phone: Seen it before? title and button share one row, the note below (${JSON.stringify(sn)})`);
   await p.locator("#td-cover").scrollIntoViewIfNeeded();
   if (SHOTS) await p.screenshot({ path: SHOTS + "/coverage-phone.png" });
   ok(!errors.length, "phone: no page errors" + (errors.length ? ": " + errors.join(" | ") : ""));
