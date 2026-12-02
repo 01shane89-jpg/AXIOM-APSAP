@@ -86,6 +86,24 @@ async function open(opts) {
       const a = L(s.color), g = L(s.backgroundColor); return (Math.max(a, g) + 0.05) / (Math.min(a, g) + 0.05); }, theme);
     ok(cr >= 4.5, `phone ${theme}: the selected coverage toggle reads at ${cr.toFixed(1)}:1`);
   }
+  // a phone opens with the 4 most covered stories (10 made the card ~2,500 px and pushed Top stories six screens down);
+  // "Show more" adds the next 10, and switching views starts again at 4
+  const ph = () => p.evaluate(() => [document.querySelectorAll("#td-cover .cvlist > li").length, (document.querySelector("#td-cover [data-cvmore]") || {}).textContent || ""]);
+  const [n0, more0] = await ph();
+  ok(n0 > 0 && n0 <= 4, `phone: Story coverage opens with at most 4 stories (${n0})`);
+  if (more0) {
+    const m = more0.match(/Show (\d+) more of (\d+)/);
+    ok(m && +m[1] === Math.min(10, +m[2] - n0), `phone: the button names what it adds ("${more0}")`);
+    await p.click("#td-cover [data-cvmore]");
+    const [n1] = await ph();
+    ok(n1 === Math.min(n0 + 10, +m[2]), `phone: Show more adds up to 10 (${n0} -> ${n1})`);
+    await p.click('#td-cover [data-cvview="blind"]'); await p.click('#td-cover [data-cvview="top"]');
+    ok((await ph())[0] === n0, "phone: switching views starts again at 4");
+  }
+  // Seen it before? keeps its title and button on one row on a phone (assets/osap-seenit.js), so it costs ~100 px, not 150
+  const sn = await p.evaluate(() => { const c = document.getElementById("td-seen"); if (!c || c.hidden) return null; const h = c.querySelector("h2").getBoundingClientRect(), b = c.querySelector("[data-snbq]").getBoundingClientRect(), r = c.getBoundingClientRect();
+    return { row: Math.abs((h.top + h.bottom) / 2 - (b.top + b.bottom) / 2) < 8, inside: b.right <= r.right + 0.5, tall: Math.round(r.height) }; });
+  ok(!sn || (sn.row && sn.inside && sn.tall <= 120), `phone: Seen it before? title and button share one row (${JSON.stringify(sn)})`);
   await p.locator("#td-cover").scrollIntoViewIfNeeded();
   if (SHOTS) await p.screenshot({ path: SHOTS + "/coverage-phone.png" });
   ok(!errors.length, "phone: no page errors" + (errors.length ? ": " + errors.join(" | ") : ""));
