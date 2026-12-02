@@ -1,7 +1,9 @@
 // Live drones layer: reads the free, keyless community ADS-B aggregators and writes one small JSON snapshot of the drones
 // and other military aircraft that are broadcasting a position right now.
 //
-//   node tools/refresh_drones.mjs <out.json> [previous.json]
+//   node tools/refresh_drones.mjs <out.json> [previous.json] [orbits.json]
+// The orbit and racetrack finder (rules milpat-v1) is OWNER-ONLY (tools/locked.mjs, Shane 2026-12-02): its results never go in
+// the public out.json; they are written to orbits.json (third argument), which the workflow seals for the owner key.
 //
 // Sources (no key, no account; both allow about one request a second):
 //   adsb.lol     https://api.adsb.lol/docs            data under ODbL 1.0 (attribution, any use)   primary
@@ -20,6 +22,7 @@ import { orbitOf, roleOf } from "./milpat_lib.mjs";
 
 const OUT = process.argv[2] || "drones.json";
 const PREV = process.argv[3] || OUT;
+const ORBITS = process.argv[4] || null;
 const UA = "AXIOM-OSAP/1.0 (+https://01shane89-jpg.github.io/AXIOM-APSAP/; live drones layer)";
 const SRC = {
   lol: { name: "adsb.lol", site: "https://adsb.lol/", api: "https://api.adsb.lol/v2", licence: "ODbL 1.0", nc: false, track: (h) => "https://globe.adsb.lol/?icao=" + h },
@@ -112,14 +115,16 @@ async function main() {
   try { prev = JSON.parse(fs.readFileSync(PREV, "utf8")); } catch (e) { prev = null; }
   const oldTrail = {};
   if (prev && Array.isArray(prev.ac)) for (const p of prev.ac) if (p.hex && Array.isArray(p.tr)) oldTrail[p.hex] = p.tr;
-  const ac = [];
+  const ac = [], PATS = {};
   for (const r of seen.values()) {
     const tr = (oldTrail[r.hex] || []).filter((p) => now - p[2] < 60 * 60e3);
     const last = tr[tr.length - 1];
     if (!last || last[0] !== r.lat || last[1] !== r.lon) tr.push([r.lat, r.lon, r.pos_ms]);
     r.tr = tr.slice(-40);
     // flying an orbit or racetrack over one area (rules milpat-v1): the shape only, never a mission
-    const pat = orbitOf(r.tr, r); if (pat) { const role = roleOf(r.t); if (role) pat.role = role; r.pat = pat; } else delete r.pat;
+    // owner-only: kept apart in PATS, never on the public record
+    delete r.pat;
+    const pat = orbitOf(r.tr, r); if (pat) { const role = roleOf(r.t); if (role) pat.role = role; PATS[r.hex] = pat; }
     if (!r.why) delete r.why;
     if (!r.why && ROTOR.test((r.t || "").toUpperCase())) r.rotor = true; else delete r.rotor;
     ac.push(r);
@@ -135,6 +140,7 @@ async function main() {
   };
   if (!status.some((s) => s.ok)) { console.error("every source failed", JSON.stringify(status)); process.exit(2); }
   fs.writeFileSync(OUT, JSON.stringify(out));
+  if (ORBITS) fs.writeFileSync(ORBITS, JSON.stringify({ schema: "osap-orbits/1", rules: "milpat-v1", built: out.built, pat: PATS }));
   console.log(new Date(now).toISOString().slice(11, 16) + "Z drones " + drones + ", other military " + (ac.length - drones) + ", heard without position " + out.nopos.length +
     " | " + status.map((s) => s.src + " " + s.q + (s.ok ? " " + s.n : " FAILED " + s.err)).join("; "));
   if (!primary) console.log("adsb.lol military list failed; adsb.fi used");

@@ -46,6 +46,12 @@ export const LOCKED = [
     jobs: [".github/workflows/refresh-air.yml"],
   },
   {
+    id: "orbits", name: "Aircraft orbit and racetrack finder (milpat-v1)",
+    kind: "SIGINT / MASINT", assets: [],
+    live: { "live-drones": ["orbits.json"] },
+    jobs: [".github/workflows/refresh-drones.yml"],
+  },
+  {
     id: "satplanes", name: "Planes found in Sentinel-2 passes",
     kind: "MASINT / IMINT", assets: ["assets/osap-satplanes.js", "assets/osap-planes-lib.js", "assets/osap-planes-worker.js"],
     live: {}, jobs: [],
