@@ -1,4 +1,4 @@
-window.OSAP_BILLS_IX={"asof":"2026-12-02 16:22Z","congress":119,"rows":[
+window.OSAP_BILLS_IX={"asof":"2026-12-02 20:35Z","congress":119,"rows":[
 ["hr1","H.R. 1","An act to provide for reconciliation pursuant to title II of H. Con. Res. 14.","One Big Beautiful Bill Act","law","2025-07-04","Became Public Law No: 119-21."],
 ["hr2","H.R. 2","Reserved for the Speaker.","","intro","2025-01-03",""],
 ["hr3","H.R. 3","Reserved for the Speaker.","","intro","2025-01-03",""],
@@ -13966,7 +13966,7 @@ window.OSAP_BILLS_IX={"asof":"2026-12-02 16:22Z","congress":119,"rows":[
 ["s2804","S. 2804","Strengthen Wood Products Supply Chain Act of 2025","","intro","2025-09-15","Read twice and referred to the Committee on Environment and Public Works."],
 ["s2805","S. 2805","Designating the Russian Federation as a State Sponsor of Terrorism Act","","reported","2025-09-15","Read the second time. Placed on Senate Legislative Calendar under General Orders. Calendar No. 160."],
 ["s2806","S. 2806","Eliminate Shutdowns Act","","reported","2025-09-15","Motion by Senator Thune to reconsider the vote by which cloture on the motion to proceed to S. 2806 was not invoked (Record Vote No. 533) made in Senate."],
-["s2807","S. 2807","RESPECT Act of 2025","","reported","2026-12-01","Placed on Senate Legislative Calendar under General Orders. Calendar No. 741."],
+["s2807","S. 2807","RESPECT Act of 2026","","reported","2026-12-01","Placed on Senate Legislative Calendar under General Orders. Calendar No. 741."],
 ["s2808","S. 2808","Fertilizer Research Act of 2025","","intro","2025-09-16","Read twice and referred to the Committee on Agriculture, Nutrition, and Forestry."],
 ["s2809","S. 2809","Transparency in Contracting Act of 2025","","intro","2025-09-16","Read twice and referred to the Committee on Armed Services."],
 ["s2810","S. 2810","Retirement Freedom Act","","intro","2025-09-16","Read twice and referred to the Committee on Finance."],
