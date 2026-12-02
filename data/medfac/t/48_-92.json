@@ -9,7 +9,7 @@
 ["w1258660312",49.40759,-91.63443,"ca",{"name":"Ignace Heliport","aeroway":"helipad"}],
 ["w1258660447",48.75477,-91.59671,"ca",{"aeroway":"helipad"}],
 ["w1283203600",48.11963,-90.84012,"us",{"aeroway":"helipad"}],
-["w1449599795",49.42845,-91.71881,"ca",{"name":"Ignace Municipal Airport","aeroway":"aerodrome","icao":"CZUC","iata":"ZUC","wikidata":"Q3084623"}],
-["w268298885",49.40674,-91.63509,"ca",{"name":"Mary Berglund Community Health Centre","amenity":"clinic"}],
+["w1449599795",49.42745,-91.72187,"ca",{"name":"Ignace Municipal Airport","aeroway":"aerodrome","icao":"CZUC","iata":"ZUC","wikidata":"Q3084623"}],
+["w268298885",49.40679,-91.63512,"ca",{"name":"Mary Berglund Community Health Centre","amenity":"clinic"}],
 ["w564426216",48.77368,-91.63782,"ca",{"name":"Atikokan Municipal Airport","aeroway":"aerodrome","icao":"CYIB","iata":"YIB","wikidata":"Q2902979"}],
-["w785369049",48.7544,-91.59773,"ca",{"name":"Atikokan General Hospital","amenity":"hospital","healthcare":"hospital","emergency":"yes","operator":"Atikokan General Hospital","addr:housenumber":"120","addr:street":"Dorothy Street","addr:city":"Atikokan","addr:postcode":"P0T 1C0"}]]
+["w785369049",48.75447,-91.59767,"ca",{"name":"Atikokan General Hospital","amenity":"hospital","healthcare":"hospital","emergency":"yes","operator":"Atikokan General Hospital","addr:housenumber":"120","addr:street":"Dorothy Street","addr:city":"Atikokan","addr:postcode":"P0T 1C0"}]]

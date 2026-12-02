@@ -20,7 +20,7 @@
 ["w513117962",3.61983,-54.14173,"sr",{"name":"Lawa Antino Airstrip","operator":"Luchtvaartdienst Suriname","aeroway":"aerodrome","icao":"SMTA"}],
 ["w594665423",3.38291,-54.04936,"fr",{"amenity":"clinic","healthcare":"clinic"}],
 ["w737858932",3.34591,-55.4414,"sr",{"name":"Palumeu","amenity":"hospital","healthcare":"hospital","operator":"Medical Mission"}],
-["w757876614",2.22456,-55.94454,"br",{"name":"Tiriós","aeroway":"aerodrome","icao":"SBTS","aerodrome:type":"airfield","wikidata":"Q20461946"}],
+["w757876614",2.22443,-55.9453,"br",{"name":"Tiriós","aeroway":"aerodrome","icao":"SBTS","aerodrome:type":"airfield","wikidata":"Q20461946"}],
 ["w842492661",3.67993,-54.08539,"sr",{"amenity":"clinic","healthcare":"clinic"}],
 ["w862982454",3.89848,-55.57829,"sr",{"aeroway":"aerodrome"}],
 ["w962344263",3.34613,-55.44394,"sr",{"name":"Vincent Fayks Airport","aeroway":"aerodrome","icao":"SMPA","iata":"OEM","wikidata":"Q649213"}]]

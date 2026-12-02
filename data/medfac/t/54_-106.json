@@ -12,7 +12,7 @@
 ["w1222168550",55.11681,-105.29705,"ca",{"aeroway":"helipad"}],
 ["w1265839587",55.11457,-105.30026,"ca",{"aeroway":"helipad"}],
 ["w1265839588",55.11448,-105.29993,"ca",{"aeroway":"helipad"}],
-["w315691106",55.10499,-105.28916,"ca",{"amenity":"hospital"}],
-["w315691121",55.10485,-105.28988,"ca",{"name":"La Ronge Health Centre","amenity":"clinic","healthcare":"clinic","emergency":"yes","addr:city":"La Ronge","addr:postcode":"S0J 1L0"}],
-["w534332329",55.14827,-105.26801,"ca",{"name":"La Ronge Airport","phone":"+1-306-425-4530","website":"https://www.cyvc.ca/","aeroway":"aerodrome","icao":"CYVC","iata":"YVC","aerodrome:type":"public","wikidata":"Q3912799"}],
-["w976250987",55.58152,-104.7849,"ca",{"name":"Otter Lake Airport","aeroway":"aerodrome","wikidata":"Q3913716"}]]
+["w315691106",55.10494,-105.28907,"ca",{"amenity":"hospital"}],
+["w315691121",55.10485,-105.28971,"ca",{"name":"La Ronge Health Centre","amenity":"clinic","healthcare":"clinic","emergency":"yes","addr:city":"La Ronge","addr:postcode":"S0J 1L0"}],
+["w534332329",55.1498,-105.26867,"ca",{"name":"La Ronge Airport","phone":"+1-306-425-4530","website":"https://www.cyvc.ca/","aeroway":"aerodrome","icao":"CYVC","iata":"YVC","aerodrome:type":"public","wikidata":"Q3912799"}],
+["w976250987",55.58164,-104.78497,"ca",{"name":"Otter Lake Airport","aeroway":"aerodrome","wikidata":"Q3913716"}]]

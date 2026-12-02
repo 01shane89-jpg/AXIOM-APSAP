@@ -26,8 +26,8 @@
 ["n1042088162",-13.06333,-46.25722,"br",{"name":"Aeródromo Fazenda São Sebastião","aeroway":"aerodrome"}],
 ["n2602414588",-13.79253,-47.45528,"br",{"name":"Hospital Municipal de Cavalcante","amenity":"hospital","healthcare":"hospital","phone":"+55 62 3644 1322","addr:street":"Avenida Elias Jorge Cheim","addr:postcode":"73790-000"}],
 ["n9992439599",-12.19398,-46.99116,"br",{"name":"Posto Divino","amenity":"hospital","healthcare":"hospital"}],
-["w289429799",-13.03602,-46.77673,"br",{"name":"Hospital Regional do SUS","amenity":"hospital"}],
-["w325225416",-12.70947,-46.40399,"br",{"amenity":"hospital"}],
-["w468320036",-13.0069,-46.71119,"br",{"name":"Aeroporto de Campos Belos","addr:city":"Campos Belos","aeroway":"aerodrome","icao":"SWCB"}],
-["w682174169",-12.91392,-46.57767,"br",{"amenity":"hospital","healthcare":"hospital"}],
-["w960663994",-13.02566,-46.88363,"br",{"name":"Aeródromo Arraias","aeroway":"aerodrome","iata":"AAI","wikidata":"Q2875762"}]]
+["w289429799",-13.03607,-46.77685,"br",{"name":"Hospital Regional do SUS","amenity":"hospital"}],
+["w325225416",-12.70941,-46.404,"br",{"amenity":"hospital"}],
+["w468320036",-13.00596,-46.71143,"br",{"name":"Aeroporto de Campos Belos","addr:city":"Campos Belos","aeroway":"aerodrome","icao":"SWCB"}],
+["w682174169",-12.91377,-46.57774,"br",{"amenity":"hospital","healthcare":"hospital"}],
+["w960663994",-13.02576,-46.8835,"br",{"name":"Aeródromo Arraias","aeroway":"aerodrome","iata":"AAI","wikidata":"Q2875762"}]]
