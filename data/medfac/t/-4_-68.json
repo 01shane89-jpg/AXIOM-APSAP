@@ -4,5 +4,5 @@
 ["n7193224707",-2.8601,-67.7724,"br",{"name":"Hospital Frei Francisco","amenity":"hospital","healthcare":"hospital"}],
 ["n7207150797",-2.87245,-67.80179,"br",{"amenity":"clinic","healthcare":"clinic"}],
 ["w1549124641",-3.47148,-66.05756,"br",{"name":"UBS EDSON JACIGUARA","amenity":"clinic","healthcare":"clinic","operator":"PREFEITURA DE JURUÁ","operator:type":"public","addr:street":"Rua Dulcilio Rocha","addr:city":"Juruá","addr:postcode":"69520000"}],
-["w1550954687",-3.47319,-66.0654,"br",{"name":"Unidade Hospitalar de Juruá","amenity":"hospital","healthcare":"hospital","emergency":"yes","operator":"Prefeitura de Juruá","operator:type":"public","addr:street":"Rua Samuel Amaral","addr:city":"Juruá","addr:postcode":"69520000"}],
-["w959707482",-2.53243,-66.08309,"br",{"name":"Aeroporto de Fonte Boa","name:en":"Fonte Boa Airport","aeroway":"aerodrome","icao":"SWOB","iata":"FBA","wikidata":"Q5465163"}]]
+["w1550954687",-3.4732,-66.0654,"br",{"name":"Unidade Hospitalar de Juruá","amenity":"hospital","healthcare":"hospital","emergency":"yes","operator":"Prefeitura de Juruá","operator:type":"public","addr:street":"Rua Samuel Amaral","addr:city":"Juruá","addr:postcode":"69520000"}],
+["w959707482",-2.53239,-66.08397,"br",{"name":"Aeroporto de Fonte Boa","name:en":"Fonte Boa Airport","aeroway":"aerodrome","icao":"SWOB","iata":"FBA","wikidata":"Q5465163"}]]

@@ -11,8 +11,8 @@
 ["n5006120423",-11.00188,-66.05944,"bo",{"name":"Centro de Salud Riberalta","amenity":"clinic","healthcare":"clinic","healthcare:speciality":"general","emergency":"yes","operator":"Gobierno Autónomo Municipal de Riberalta","operator:type":"government","addr:city":"Riberalta"}],
 ["n6724901886",-11.01843,-66.04876,"bo",{"amenity":"clinic","healthcare":"clinic","healthcare:speciality":"general","addr:city":"Riberalta","osap:withheld":"1"}],
 ["n6724901986",-11.00422,-66.06566,"bo",{"name":"Clinica para Diabéticos","amenity":"clinic","healthcare":"clinic","healthcare:speciality":"diabetology","addr:street":"Avenida Juan Carlos Menini","addr:city":"Riberalta"}],
-["w1454797962",-10.02554,-67.7523,"br",{"name":"UPA","amenity":"hospital","healthcare":"hospital"}],
+["w1454797962",-10.02556,-67.7523,"br",{"name":"UPA","amenity":"hospital","healthcare":"hospital"}],
 ["w1491424752",-11.7248,-66.92949,"bo",{"name":"Centro de Salud Blanca Flor","amenity":"hospital","healthcare":"hospital","healthcare:speciality":"general","emergency":"yes","addr:city":"Blanca Flor"}],
 ["w194803372",-11.00981,-66.07336,"bo",{"name":"Aeropuerto Capitán de Aviación Selin Zeitun López","aeroway":"aerodrome","icao":"SLRI","iata":"RIB","wikidata":"Q2875905"}],
 ["w533511298",-11.00023,-66.05957,"bo",{"name":"Hospital General de Riberalta","amenity":"hospital","healthcare":"hospital"}],
-["w607509034",-10.01258,-67.80484,"br",{"name":"Unidade de Pronto Atendimento do Segundo Distrito","amenity":"hospital","healthcare":"hospital","addr:street":"Via Verde"}]]
+["w607509034",-10.01258,-67.80464,"br",{"name":"Unidade de Pronto Atendimento do Segundo Distrito","amenity":"hospital","healthcare":"hospital","addr:street":"Via Verde"}]]
