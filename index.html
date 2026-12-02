@@ -1355,6 +1355,49 @@ if (window.OSAP_SYM) Array.prototype.forEach.call(document.querySelectorAll("[da
     }
   });
 
+  /* Government aerial photos (the Sharpest aerial base map, AERIAL below). Outside its coverage each country's service answers
+     with a flat fill (white, or a sea colour) or a 404 instead of nothing. Every tile is drawn into a canvas and read (all
+     these hosts send CORS "*", checked 2026-12-02): fill-coloured pixels joined to the tile's edge become see-through, so the
+     satellite picture underneath shows instead of a white or blue block. Only a fill of at least 2% of the tile is cleared,
+     so a white roof on a tile edge stays. A 404 is a see-through tile. If the pixels cannot be read the photo is shown as is.
+     Display only: nothing is kept. */
+  function clearFill(px, w, h, fills) {
+    var n = w * h, seen = new Uint8Array(n), stack = new Int32Array(n), sp = 0, hit = 0, T = 9;
+    function isFill(i) {
+      var o = i * 4; if (px[o + 3] < 8) return false;
+      for (var f = 0; f < fills.length; f++) { var c = fills[f]; if (Math.abs(px[o] - c[0]) < T && Math.abs(px[o + 1] - c[1]) < T && Math.abs(px[o + 2] - c[2]) < T) return true; }
+      return false;
+    }
+    function push(i) { if (!seen[i] && isFill(i)) { seen[i] = 2; stack[sp++] = i; } else seen[i] = seen[i] || 1; }
+    for (var x = 0; x < w; x++) { push(x); push((h - 1) * w + x); }
+    for (var y = 1; y < h - 1; y++) { push(y * w); push(y * w + w - 1); }
+    while (sp) {
+      var i = stack[--sp], ix = i % w; hit++;
+      if (ix > 0) push(i - 1); if (ix < w - 1) push(i + 1); if (i >= w) push(i - w); if (i < n - w) push(i + w);
+    }
+    if (hit < n * 0.02) return 0;
+    for (var k = 0; k < n; k++) if (seen[k] === 2) px[k * 4 + 3] = 0;
+    return hit;
+  }
+  function photoTile(c, done) {
+    var sz = this.getTileSize(), cv = document.createElement("canvas"), img = new Image(), fills = this.options.fills || [];
+    cv.width = sz.x; cv.height = sz.y; cv.setAttribute("role", "presentation");
+    img.crossOrigin = "anonymous";
+    img.onload = function () {
+      var g = cv.getContext("2d", { willReadFrequently: true });
+      g.drawImage(img, 0, 0, sz.x, sz.y);
+      try { var d = g.getImageData(0, 0, sz.x, sz.y); if (fills.length && clearFill(d.data, sz.x, sz.y, fills)) g.putImageData(d, 0, 0); } catch (e) { /* not readable: shown as is */ }
+      done(null, cv);
+    };
+    img.onerror = function () { done(null, cv); };
+    img.src = this.getTileUrl(c);
+    return cv;
+  }
+  var PhotoTiles = L.TileLayer.extend({ createTile: photoTile });
+  /* fills is declared as an option so the WMS layer does not send it to the server as a request parameter */
+  var PhotoWMS = L.TileLayer.WMS.extend({ options: { fills: null }, createTile: photoTile });
+  window.OSAP_CLEARFILL = clearFill;
+
   /* ---------- map ---------- */
   /* on touch screens every canvas marker answers a tap up to 14 px beyond its edge (Leaflet's hit tolerance), so a
      finger does not have to land exactly on a small dot: a 5 px dot becomes a target about 38 px across */
@@ -1530,6 +1573,13 @@ if (window.OSAP_SYM) Array.prototype.forEach.call(document.querySelectorAll("[da
     clarity: { name: "Satellite, second look", note: "Esri World Imagery (Clarity): often a different or newer picture of the same place, less color-processed. Can look hazier",
       url: window.OSAP_SOLD ? "" : "https://clarity.maptiles.arcgis.com/arcgis/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}?blankTile=false", max: 20, zmax: 20, deep: 1, lic: "restricted",
       attr: 'Imagery &copy; Esri, Maxar, Earthstar Geographics and the GIS user community (World Imagery Clarity)' },
+    /* Sharpest aerial (Shane 2026-12-02, "let's get the crisp ones available in OSAP"): the government aerial photos below
+       where a country publishes them openly, laid over the satellite picture (AERIAL, aerialSync). Every source in AERIAL is
+       licensed for a paid product, so the sold version keeps this map; underneath it uses whatever satellite base the build
+       has (Esri with the key, else Sentinel-2, else gray). Google imagery is not used: its terms forbid it. */
+    aerial: { name: "Sharpest aerial", note: "Government aerial photos where a country publishes them openly, 8 to 50 cm: Netherlands, Switzerland, France, Spain, Austria, Japan and Taiwan" + (ESRI_IMG ? "" : ", and the United States (NAIP)") + ". Often sharper and newer than Satellite. Zoom in to street level to see them; the satellite picture fills in everywhere else",
+      url: ESRI_IMG || window.OSAP_HOST("sat"), max: ESRI_IMG ? 20 : 14, zmax: 21, deep: ESRI_IMG ? 1 : 0, aerial: 1, lic: "open government licences (see Sources)",
+      attr: ESRI_IMG ? 'Imagery &copy; Esri, Maxar, Earthstar Geographics and the GIS user community' : '<a href="https://s2maps.eu" target="_blank" rel="noopener noreferrer">Sentinel-2 cloudless</a> by EOX (Contains modified Copernicus Sentinel data 2016), CC BY 4.0' },
     daily: { name: "Daily satellite", note: "NASA MODIS true color from yesterday, worldwide (about 250 m): smoke, storms, flood water and cloud as they were",
       url: "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/MODIS_Terra_CorrectedReflectance_TrueColor/default/{date}/GoogleMapsCompatible_Level9/{z}/{y}/{x}.jpg", max: 9, lic: "public domain",
       attr: "NASA Worldview / GIBS, MODIS Terra corrected reflectance" },
@@ -1757,11 +1807,75 @@ if (window.OSAP_SYM) Array.prototype.forEach.call(document.querySelectorAll("[da
   map.createPane("hybpane"); map.getPane("hybpane").style.zIndex = 450; map.getPane("hybpane").style.pointerEvents = "none";
   if (!(ML.op > 0)) ML.op = 0.6;
   var altBase = null;
+  /* ---------- Sharpest aerial: the open government orthophoto services (checked 2026-12-02 from a runner; licences read the
+     same day). Each answers keyless in Web Mercator tiles with CORS "*". box = where it has pictures (south, west, north,
+     east); max = its closest real zoom (closer in, the tile is enlarged); fills = the flat colours it paints outside its
+     coverage. A source is only added while the map shows part of its box at zoom 12 or closer, so the credit line names
+     only what is on screen and nothing is asked for elsewhere.
+     - Netherlands: PDOK Luchtfoto Actueel HR, about 8 cm, Beeldmateriaal Nederland, CC BY 4.0.
+     - Switzerland: swisstopo SWISSIMAGE, 10 cm, free geodata (OGD) since 2021: free for any use with "(c) swisstopo"; web
+       apps up to about 20,000 users a day are fair use (geo.admin.ch terms of use).
+     - France: IGN BD ORTHO via the Geoplateforme, 20 cm, Licence Ouverte Etalab 2.0.
+     - Spain: IGN PNOA maxima actualidad, 15 to 25 cm, CC BY 4.0 (scne.es); a TMS, so rows count from the bottom ({-y}).
+     - Austria: basemap.at Orthofoto, about 30 cm (15 cm in places), CC BY 4.0.
+     - Japan (incl. Okinawa): GSI seamless aerial photos, GSI content terms (PDL 1.0, CC BY 4.0 compatible) with credit.
+     - Taiwan: NLSC Taiwan general orthophoto (latest; the year is printed on the picture), Open Government Data License 1.0.
+     - United States: USDA NAIP through USGS The National Map (60 cm, 30 cm in newer states), public domain. Only when the
+       base underneath is not Esri: Esri's US imagery is usually sharper than NAIP, and laying NAIP over it would blur it.
+     Left out for now: Hong Kong Lands Department (needs its logo on the map face), Maxar/Vantor Open Data (CC BY-NC 4.0, not
+     for a paid product), Denmark, Finland, New Zealand and Korea (need a key), Norway (not open for commercial use). */
+  var AERIAL = [
+    { id: "nl", box: [50.7, 3.2, 53.7, 7.3], max: 20, fills: [[255, 255, 255]],
+      url: "https://service.pdok.nl/hwh/luchtfotorgb/wmts/v1_0/Actueel_orthoHR/EPSG:3857/{z}/{x}/{y}.jpeg",
+      attr: 'Netherlands: Luchtfoto <a href="https://www.pdok.nl/" target="_blank" rel="noopener noreferrer">PDOK</a> / Beeldmateriaal Nederland, CC BY 4.0' },
+    { id: "ch", box: [45.8, 5.9, 47.9, 10.5], max: 20, fills: [],
+      url: "https://wmts.geo.admin.ch/1.0.0/ch.swisstopo.swissimage/default/current/3857/{z}/{x}/{y}.jpeg",
+      attr: '&copy; Data: <a href="https://www.swisstopo.admin.ch/" target="_blank" rel="noopener noreferrer">swisstopo</a> (SWISSIMAGE)' },
+    { id: "fr", box: [41.3, -5.2, 51.1, 9.6], max: 19, fills: [[255, 255, 255]],
+      url: "https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=ORTHOIMAGERY.ORTHOPHOTOS&STYLE=normal&TILEMATRIXSET=PM&FORMAT=image/jpeg&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}",
+      attr: 'France: orthophotos <a href="https://geoservices.ign.fr/" target="_blank" rel="noopener noreferrer">IGN</a>, Licence Ouverte Etalab 2.0' },
+    { id: "es", box: [35.9, -9.4, 43.8, 4.4], max: 19, fills: [[255, 255, 255]],
+      url: "https://tms-pnoa-ma.idee.es/1.0.0/pnoa-ma/{z}/{x}/{-y}.jpeg",
+      attr: 'Spain: PNOA cedido por &copy; <a href="https://www.ign.es/" target="_blank" rel="noopener noreferrer">Instituto Geogr&aacute;fico Nacional</a>, CC BY 4.0 scne.es' },
+    { id: "es-ic", box: [27.6, -18.2, 29.5, -13.4], max: 19, fills: [[255, 255, 255]],
+      url: "https://tms-pnoa-ma.idee.es/1.0.0/pnoa-ma/{z}/{x}/{-y}.jpeg",
+      attr: 'Spain: PNOA cedido por &copy; <a href="https://www.ign.es/" target="_blank" rel="noopener noreferrer">Instituto Geogr&aacute;fico Nacional</a>, CC BY 4.0 scne.es' },
+    { id: "at", box: [46.3, 9.5, 49.1, 17.2], max: 20, fills: [],
+      url: "https://mapsneu.wien.gv.at/basemap/bmaporthofoto30cm/normal/google3857/{z}/{y}/{x}.jpeg",
+      attr: 'Austria: Orthofoto <a href="https://basemap.at/" target="_blank" rel="noopener noreferrer">basemap.at</a>, CC BY 4.0' },
+    { id: "jp", box: [24.0, 122.9, 45.6, 146.0], max: 18, fills: [[255, 255, 255]],
+      url: "https://cyberjapandata.gsi.go.jp/xyz/seamlessphoto/{z}/{x}/{y}.jpg",
+      attr: 'Japan: <a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener noreferrer">GSI seamless aerial photos</a> (&#22269;&#22303;&#22320;&#29702;&#38498;)' },
+    { id: "tw", box: [21.8, 118.1, 25.4, 122.1], max: 20, fills: [[24, 60, 74], [255, 255, 255]],
+      url: "https://wmts.nlsc.gov.tw/wmts/PHOTO2/default/GoogleMapsCompatible/{z}/{y}/{x}",
+      attr: 'Taiwan: orthophoto <a href="https://maps.nlsc.gov.tw/" target="_blank" rel="noopener noreferrer">NLSC</a>, Open Government Data License 1.0' },
+    { id: "us", box: [24.4, -125.0, 49.4, -66.9], max: 20, fills: [[255, 255, 255]], naip: 1,
+      url: "https://imagery.nationalmap.gov/arcgis/services/USGSNAIPPlus/ImageServer/WMSServer",
+      wms: { layers: "USGSNAIPPlus", format: "image/jpeg", version: "1.1.1", transparent: false },
+      attr: 'United States: <a href="https://www.fsa.usda.gov/programs-and-services/aerial-photography/imagery-programs/naip-imagery/" target="_blank" rel="noopener noreferrer">NAIP</a> (USDA) via USGS The National Map, public domain' }
+  ].filter(function (s) { return !s.naip || !ESRI_IMG; });
+  var aerialOn = false, aerialLayers = {};
+  function aerialSync() {
+    var vb = map.getBounds(), z = map.getZoom();
+    AERIAL.forEach(function (s) {
+      var want = aerialOn && z >= 12 && vb.intersects([[s.box[0], s.box[1]], [s.box[2], s.box[3]]]), l = aerialLayers[s.id];
+      if (want && !l) {
+        var o = { maxNativeZoom: s.max, maxZoom: 21, minZoom: 12, bounds: [[s.box[0], s.box[1]], [s.box[2], s.box[3]]], attribution: s.attr, fills: s.fills, zIndex: 3 };
+        l = aerialLayers[s.id] = s.wms ? new PhotoWMS(s.url, Object.assign(o, s.wms)) : new PhotoTiles(s.url, o);
+      }
+      if (want && !map.hasLayer(l)) l.addTo(map);
+      else if (!want && l && map.hasLayer(l)) map.removeLayer(l);
+    });
+  }
+  map.on("moveend", aerialSync);
+  window.OSAP_AERIAL = { sources: function () { return AERIAL.map(function (s) { return s.id; }); },
+    shown: function () { return Object.keys(aerialLayers).filter(function (k) { return map.hasLayer(aerialLayers[k]); }); } };
   function setBase(k) {
     ML.base = k; mlSet();
     if (altBase) { map.removeLayer(altBase); altBase = null; }
     if (hybLabels) { map.removeLayer(hybLabels); hybLabels = null; }
     var b = BASES[k];
+    aerialOn = !!b.aerial; aerialSync();
     /* imagery can be zoomed closer than the other maps */
     var zmax = b.zmax || 13; map.setMaxZoom(zmax); if (map.getZoom() > zmax) map.setZoom(zmax);
     if (!b.url && !b.vector) { if (!map.hasLayer(baseLayer)) baseLayer.addTo(map); }
@@ -5638,6 +5752,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
       ['Topographic base map: map style &copy; <a href="https://opentopomap.org/">OpenTopoMap</a> (CC-BY-SA); map data &copy; OpenStreetMap contributors; elevation SRTM.'],
       ['Offline map (and Satellite in the sold version): <a href="https://s2maps.eu">Sentinel-2 cloudless - https://s2maps.eu</a> by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2016). License: <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.'],
       ['Satellite, Hybrid and Satellite, second look base maps and Esri hillshade: <a href="https://www.arcgis.com/home/item.html?id=10df2279f9684e4a9f6a7f08febac2a9">Esri World Imagery</a> (and Clarity), Esri reference labels and World Hillshade, &copy; Esri, Maxar, Earthstar Geographics, HERE, Garmin, USGS and the GIS user community. License: Esri terms of use, <b>restricted</b> (not cleared for commercial use); the sold version uses them only under its own ArcGIS Location Platform license.'],
+      ['Sharpest aerial base map (government aerial photos, cleared for a paid product with credit): Netherlands <a href="https://www.pdok.nl/">PDOK Luchtfoto</a> (Beeldmateriaal Nederland, CC BY 4.0); Switzerland &copy; Data: <a href="https://www.swisstopo.admin.ch/">swisstopo</a> SWISSIMAGE (free geodata OGD); France <a href="https://geoservices.ign.fr/">IGN</a> BD ORTHO (Licence Ouverte Etalab 2.0); Spain PNOA cedido por &copy; <a href="https://www.ign.es/">Instituto Geogr&aacute;fico Nacional</a> (CC BY 4.0 scne.es); Austria <a href="https://basemap.at/">basemap.at</a> Orthofoto (CC BY 4.0); Japan <a href="https://maps.gsi.go.jp/development/ichiran.html">GSI</a> seamless aerial photos (GSI content terms, PDL 1.0); Taiwan <a href="https://maps.nlsc.gov.tw/">NLSC</a> orthophoto (Open Government Data License 1.0); United States <a href="https://www.fsa.usda.gov/programs-and-services/aerial-photography/imagery-programs/naip-imagery/">NAIP</a> (USDA, via USGS The National Map, public domain; only where the base underneath is not Esri).'],
       ['Esri maps (Navigation, Esri Streets, Esri Topographic, Outdoor, Terrain, Oceans, gray canvases, human geography, the OpenStreetMap-based Open Basemaps and the other Esri looks): <a href="https://developers.arcgis.com/rest/basemap-styles/">ArcGIS Basemap Styles service</a> and Static Basemap Tiles service, &copy; Esri and its data providers (Open Basemaps: &copy; OpenStreetMap contributors, ODbL). License: ArcGIS Location Platform, through the site\'s own API key (cleared for a paid product).'],
       ['Streets hill shading: <a href="https://registry.opendata.aws/terrain-tiles/">Terrain Tiles on AWS</a> (Mapzen; SRTM, GMTED, ETOPO1 and national elevation data).'],
       ['Daily satellite base map: NASA MODIS Terra corrected reflectance via <a href="https://www.earthdata.nasa.gov/gibs">NASA GIBS</a> (public domain).'],
