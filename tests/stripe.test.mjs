@@ -48,6 +48,10 @@ ok(body.includes(encodeURIComponent("automatic_tax[enabled]") + "=true"), "Strip
 ok(!form(sessionBody({ price: "p", uid: "u", origin: "https://x", tax: false })).includes("automatic_tax"), "and off when not");
 ok(body.includes("success_url=" + encodeURIComponent("https://osap.example/?checkout=done#settings")), "checkout comes back to the site");
 
+const mp = form(sessionBody({ price: "p", uid: "u", origin: "https://x", tax: true, managed: true }));
+ok(mp.includes(encodeURIComponent("managed_payments[enabled]") + "=true") && !mp.includes("automatic_tax"), "Managed Payments on: Stripe is the seller and automatic_tax is left out");
+ok(mp.includes("billing_address_collection=required"), "Managed Payments asks for the billing address it needs for tax");
+
 /* ---------- which keys switch it on ---------- */
 const envOf = (o) => stripeEnv((k) => o[k]);
 ok(!envOf({}).ok, "nothing set: no Stripe");
@@ -56,6 +60,7 @@ ok(!envOf({ STRIPE_SECRET_KEY: "pk_live_x", STRIPE_PRICE_MID: "p" }).ok, "a publ
 let e = envOf({ STRIPE_SECRET_KEY: "sk_test_x", STRIPE_PRICE_MID: "price_a, price_b", STRIPE_TAX: "on" });
 ok(e.ok && e.test && e.prices.mid === "price_a" && e.prices.full === null && e.tax, "test key, the first Mid price opens checkout, tax on");
 ok(envOf({ STRIPE_SECRET_KEY: "sk_live_x", STRIPE_PRICE_FULL: "p" }).test === false, "a live key is not a test");
+ok(envOf({ STRIPE_SECRET_KEY: "sk_live_x", STRIPE_PRICE_FULL: "p", STRIPE_MANAGED: "on" }).managed === true, "STRIPE_MANAGED=on switches Managed Payments on");
 
 if (fails) { console.error(fails + " failed"); process.exit(1); }
 console.log("all passed");

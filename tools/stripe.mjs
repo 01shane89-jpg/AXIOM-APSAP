@@ -1,6 +1,8 @@
 // Stripe, the backup way to pay for the personal plans (Mid, Full) while Paddle's seller check is open (Shane 2026-12-02:
 // "keep a backup checkout plan ready"). Paddle stays first: the page uses Stripe only when Paddle has no client token.
-// Stripe is not a merchant of record, so sales tax is ours: Stripe Tax collects it when STRIPE_TAX=on.
+// Shane chose Managed Payments (2026-12-03): Stripe is then the merchant of record and handles sales tax and VAT
+// (STRIPE_MANAGED=on, products need an eligible digital tax code such as txcd_10103000). Without it, STRIPE_TAX=on uses
+// Stripe Tax and the LLC stays liable for the tax it collects.
 // Netlify environment: STRIPE_SECRET_KEY (sk_test_… or sk_live_…), STRIPE_WEBHOOK_SECRET (whsec_…),
 // STRIPE_PRICE_MID / STRIPE_PRICE_FULL ("monthly_id,yearly_id": the first opens checkout, the webhook knows them all).
 // Web Crypto and fetch only, so tests run it in Node. Team, Organisation and pilot checkouts stay Paddle-only.
@@ -64,7 +66,8 @@ export function form(obj, pre = "", out = []) {
 }
 
 /** The Checkout Session for one personal plan: a subscription, the user's id on it, Stripe Tax when switched on. */
-export function sessionBody({ price, uid, email, origin, tax }) {
+export function sessionBody({ price, uid, email, origin, tax, managed }) {
+  if (managed) tax = false; // Managed Payments works out the tax itself and refuses automatic_tax
   return {
     mode: "subscription",
     "line_items": [{ price, quantity: 1 }],
@@ -73,18 +76,22 @@ export function sessionBody({ price, uid, email, origin, tax }) {
     "subscription_data": { metadata: { osap_uid: uid } },
     metadata: { osap_uid: uid },
     "automatic_tax": tax ? { enabled: "true" } : undefined,
-    "billing_address_collection": tax ? "required" : undefined,
+    "managed_payments": managed ? { enabled: "true" } : undefined,
+    "billing_address_collection": tax || managed ? "required" : undefined,
     "allow_promotion_codes": "true",
     "success_url": origin + "/?checkout=done#settings",
     "cancel_url": origin + "/?checkout=cancel#settings",
   };
 }
 
+/** Managed Payments needs this API version or later (docs.stripe.com/payments/managed-payments/set-up) */
+export const MANAGED_API_VERSION = "2025-03-31.basil";
 /** Which Stripe the server talks to: test keys charge nobody. Missing pieces return { ok: false }. */
 export function stripeEnv(get) {
   const key = String(get("STRIPE_SECRET_KEY") || "").trim();
   const first = (k) => String(get(k) || "").split(",")[0].trim() || null;
   const prices = { mid: first("STRIPE_PRICE_MID"), full: first("STRIPE_PRICE_FULL") };
   if (!/^sk_(test|live)_/.test(key) || !(prices.mid || prices.full)) return { ok: false };
-  return { ok: true, key, test: /^sk_test_/.test(key), prices, tax: /^(1|true|yes|on)$/i.test(String(get("STRIPE_TAX") || "")) };
+  const on = (k) => /^(1|true|yes|on)$/i.test(String(get(k) || ""));
+  return { ok: true, key, test: /^sk_test_/.test(key), prices, tax: on("STRIPE_TAX"), managed: on("STRIPE_MANAGED") };
 }

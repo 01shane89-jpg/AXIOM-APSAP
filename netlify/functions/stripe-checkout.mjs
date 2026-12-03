@@ -1,7 +1,7 @@
 // Opens a Stripe Checkout page for one personal plan (Mid or Full), the backup to Paddle's overlay checkout
 // (assets/osap-tier.js uses it only when Paddle is not set up). The signed-in user's Identity id rides on the subscription, so
 // the webhook (netlify/functions/stripe-webhook.mjs) knows whose plan to switch on. Card details never reach OSAP.
-import { stripeEnv, sessionBody, form } from "../../tools/stripe.mjs";
+import { stripeEnv, sessionBody, form, MANAGED_API_VERSION } from "../../tools/stripe.mjs";
 
 export default async (req) => {
   if (req.method !== "POST") return new Response("method not allowed", { status: 405 });
@@ -18,8 +18,8 @@ export default async (req) => {
   const origin = new URL(req.url).origin;
   const res = await fetch("https://api.stripe.com/v1/checkout/sessions", {
     method: "POST",
-    headers: { authorization: "Bearer " + env.key, "content-type": "application/x-www-form-urlencoded" },
-    body: form(sessionBody({ price: env.prices[t], uid: u.id, email: u.email, origin, tax: env.tax })),
+    headers: { authorization: "Bearer " + env.key, "content-type": "application/x-www-form-urlencoded", ...(env.managed ? { "stripe-version": MANAGED_API_VERSION } : {}) },
+    body: form(sessionBody({ price: env.prices[t], uid: u.id, email: u.email, origin, tax: env.tax, managed: env.managed })),
   }).catch(() => null);
   const j = res ? await res.json().catch(() => ({})) : {};
   if (!res || !res.ok || !j.url) {
