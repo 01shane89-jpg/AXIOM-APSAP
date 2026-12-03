@@ -17,5 +17,5 @@
 ["n14205965511",-14.60868,-61.19266,"bo",{"name":"Puesto de Salud Florida","healthcare":"hospital","healthcare:speciality":"general","operator":"MinSalud Bolivia","addr:city":"Florida"}],
 ["n14219101588",-15.50775,-61.24381,"bo",{"name":"P.S. Tierra Firme","amenity":"hospital","healthcare":"hospital","operator":"Ministerio de Salud y Deportes","operator:type":"government","addr:city":"Tierra Firme"}],
 ["n6754513957",-15.17748,-61.01844,"bo",{"name":"C.S. Campamento","amenity":"hospital","healthcare":"hospital","healthcare:speciality":"general","operator":"Ministerio de Salud y Deportes","operator:type":"government","addr:city":"Comunidad Campamento","addr:postcode":"SCZ"}],
-["w1339487880",-15.86156,-60.04048,"br",{"name":"Aeródromo Fazenda Sto Antônio do Guaporé - Baia do Padre","aeroway":"aerodrome"}],
-["w1339511434",-15.91475,-60.14829,"br",{"name":"Aeródromo São Simão","aeroway":"aerodrome","icao":"SWSY"}]]
+["w1339487880",-15.86291,-60.03973,"br",{"name":"Aeródromo Fazenda Sto Antônio do Guaporé - Baia do Padre","aeroway":"aerodrome"}],
+["w1339511434",-15.9151,-60.1474,"br",{"name":"Aeródromo São Simão","aeroway":"aerodrome","icao":"SWSY"}]]

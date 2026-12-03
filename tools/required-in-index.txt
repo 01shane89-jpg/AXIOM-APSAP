@@ -87,7 +87,7 @@ window.OSAP_WATCH
 # phone fixes (claude/phone-glitches): no reload under a finger after a deploy; reports from a list keep the phone on its tab
 # (the release check: one found in the first 8 s, often while the page loads, still reloads when the switch comes later)
 reg.addEventListener("updatefound", function () { if (Date.now() - t0 < 8000) early = true; });
-if (!used && (early || Date.now() - t0 < 8000)) reload();
+if (!used && (early || Date.now() - t0 < 8000)) reload(true);
 function openRec(id) { if (!(window.ASAP_PHONE && window.ASAP_PHONE.on())) setView("timeline"); select(id, true); }
 
 # drawn-area summary (assets/osap-areasum.js reads it)
@@ -244,3 +244,9 @@ transformConstrain: function (c, z) { return { center: c, zoom: z }; } });
 # official briefing transcripts (tools/refresh_transcripts.mjs)
   src.push("data/live/transcripts.js");
 if (layer === "social" && window.ASAP_TRANSCRIPTS && window.ASAP_TRANSCRIPTS.items) cur = cur.concat(window.ASAP_TRANSCRIPTS.items[CC] || []);
+
+# a new release taking over during a fresh open reloads at the address the app opened at, so its own start-up picks the country
+# (Shane 2026-12-03, a user opening on Thailand until they killed the app; tests/home_country_smoke.mjs section 13)
+if (sessionStorage.getItem("osap-today") == null) window.OSAP_OPENED_AT = location.hash;
+sessionStorage.removeItem("osap-today"); sessionStorage.removeItem("osap-loc-go"); history.replaceState(null, "", location.pathname + location.search + at);
+if (had && window.OSAP_SW0 && navigator.serviceWorker.controller !== window.OSAP_SW0) changed();

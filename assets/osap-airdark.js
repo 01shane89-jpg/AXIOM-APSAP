@@ -15,7 +15,7 @@
 (function () {
   "use strict";
   var W = window, D = document;
-  var URL_ = "https://raw.githubusercontent.com/01shane89-jpg/AXIOM-APSAP/live-air/dark.json", LSK = "osap-airdark", EVERY = 5 * 60e3, STALE = 45 * 60e3;
+  var URL_ = "locked/live-air/dark.json", LSK = "osap-airdark", EVERY = 5 * 60e3, STALE = 45 * 60e3;
   var COL = { quiet: "#ef6c00", back: "#6a1b9a", box: "#00838f", trail: "#1565c0" };
   var st = { on: false }, DATA = null, ERR = "", map = null, grp = null, timer = null, busy = false;
   try { var v = JSON.parse(localStorage.getItem(LSK) || "null"); if (v) st.on = v.on === true; } catch (e) {}

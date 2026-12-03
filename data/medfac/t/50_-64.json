@@ -4,5 +4,5 @@
 ["n2718002010",50.28327,-63.60252,"ca",{"aeroway":"helipad"}],
 ["n2718002043",50.28442,-63.59943,"ca",{"aeroway":"helipad"}],
 ["n4656286983",50.28393,-62.81033,"ca",{"name":"Hydrobase Baie-Johan-Beetz","name:en":"Baie-Johan-Beetz Seaplane Base","aeroway":"aerodrome","iata":"YBJ"}],
-["w266231657",50.28301,-63.60834,"ca",{"name":"Aéroport de Havre-Saint-Pierre","name:en":"Havre St Pierre Airport","aeroway":"aerodrome","icao":"CYGV","iata":"YGV","wikidata":"Q3885280"}],
-["w571335956",50.23766,-63.60489,"ca",{"name":"Centre de Santé et de Services Sociaux de la Minganie","amenity":"hospital","healthcare":"hospital"}]]
+["w266231657",50.28349,-63.60388,"ca",{"name":"Aéroport de Havre-Saint-Pierre","name:en":"Havre St Pierre Airport","aeroway":"aerodrome","icao":"CYGV","iata":"YGV","wikidata":"Q3885280"}],
+["w571335956",50.23758,-63.60505,"ca",{"name":"Centre de Santé et de Services Sociaux de la Minganie","amenity":"hospital","healthcare":"hospital"}]]

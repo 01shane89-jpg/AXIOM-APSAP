@@ -7,8 +7,7 @@
 ["n11869256189",-7.04223,-55.40752,"br",{"name":"POSTO DE SAÚDE JD EUROPA","amenity":"hospital","healthcare":"hospital","addr:street":"Avenida Fernandes Piva","addr:city":"Novo Progresso","addr:postcode":"68.193-000"}],
 ["n6114325190",-6.63974,-55.50525,"br",{"name":"Posto de Salud","amenity":"clinic"}],
 ["n6114325491",-6.3977,-55.56599,"br",{"name":"Unidad de Mecicina Familiar","amenity":"clinic"}],
-["w1185364500",-6.42306,-55.44719,"br",{"name":"Sítio Primavera","addr:city":"Itaituba","aeroway":"aerodrome","icao":"SWSJ"}],
-["w1332873760",-7.03676,-55.41849,"br",{"name":"HOSPITAL MUNICIPAL","amenity":"hospital","healthcare":"hospital","healthcare:speciality":"general","addr:street":"Rua Juscelino Kubitschek","addr:city":"Novo Progresso","addr:postcode":"68193-000"}],
-["w1501837021",-7.42028,-54.32725,"br",{"aeroway":"aerodrome"}],
-["w1501837022",-7.41881,-54.3275,"br",{"aeroway":"aerodrome","surface":"unpaved"}],
-["w955189078",-7.12755,-55.40055,"br",{"name":"Aeroporto de Novo Progresso","name:en":"Novo Progresso Airport","aeroway":"aerodrome","icao":"SJNP","iata":"NPR","wikidata":"Q7064964"}]]
+["w1185364500",-6.42302,-55.44252,"br",{"name":"Sítio Primavera","addr:city":"Itaituba","aeroway":"aerodrome","icao":"SWSJ"}],
+["w1332873760",-7.03676,-55.4185,"br",{"name":"HOSPITAL MUNICIPAL","amenity":"hospital","healthcare":"hospital","healthcare:speciality":"general","addr:street":"Rua Juscelino Kubitschek","addr:city":"Novo Progresso","addr:postcode":"68193-000"}],
+["w1501837021",-7.42019,-54.32727,"br",{"aeroway":"aerodrome"}],
+["w955189078",-7.12766,-55.39992,"br",{"name":"Aeroporto de Novo Progresso","name:en":"Novo Progresso Airport","aeroway":"aerodrome","icao":"SJNP","iata":"NPR","wikidata":"Q7064964"}]]

@@ -87,7 +87,7 @@
 ["w577545882",-5.05646,31.79461,"tz",{"name":"Kaliua Health Centre","amenity":"clinic"}],
 ["w577547887",-5.06778,31.92623,"tz",{"name":"Vumilia Dispensary","amenity":"clinic"}],
 ["w590130473",-4.5699,30.10423,"tz",{"name":"Kiganamo hospital","amenity":"hospital","healthcare":"hospital","healthcare:speciality":"general","operator:type":"government"}],
-["w648433952",-4.03425,30.13176,"bi",{"name":"Aérodrome de Gihohi","aeroway":"aerodrome","icao":"HBBK"}],
+["w648433952",-4.03425,30.13176,"bi",{"name":"Aérodrome de Gihohi","aeroway":"aerodrome","icao":"HBBK","wikidata":"Q11824490"}],
 ["w785153006",-4.1175,30.05546,"bi",{"name":"CDS MUGENI","amenity":"hospital","healthcare":"hospital","opening_hours":"Mo-Su 07:30-15:30"}],
 ["w785798233",-4.25179,30.00901,"bi",{"name":"CDS MAYANGE","amenity":"hospital","healthcare":"hospital"}],
 ["w785814321",-4.08766,30.11009,"bi",{"name":"CDS GATABO","amenity":"hospital","healthcare":"hospital"}],

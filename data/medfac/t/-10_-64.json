@@ -19,11 +19,11 @@
 ["n8938964617",-8.74808,-63.906,"br",{"name":"Policlínica Ana Adelaide","amenity":"clinic","healthcare":"clinic","phone":"+55 69 3224 2834","addr:housenumber":"1060","addr:street":"Rua Padre Chiquinho","addr:postcode":"76801-492"}],
 ["n9951606114",-8.58424,-63.73059,"br",{"name":"POSTO DE SAÚDE CUJUBIM GRANDE","amenity":"hospital","healthcare":"hospital"}],
 ["n9951631534",-8.58395,-63.73073,"br",{"name":"Unidade de Saúde da Família José Gomes Ferreira","amenity":"hospital","healthcare":"hospital","healthcare:speciality":"general;family_medicine","addr:street":"ESTRADA DA PENAL","addr:city":"PORTO VELHO","addr:postcode":"76824-052"}],
-["r11834059",-8.7099,-63.90079,"br",{"name":"Aeroporto Internacional de Porto Velho - Governador Jorge Teixeira de Oliveira","name:en":"Governador Jorge Teixeira de Oliveira Airport","official_name":"Aeroporto Internacional Governador Jorge Teixeira de Oliveira","operator":"Infraero","aeroway":"aerodrome","icao":"SBPV","iata":"PVH","aerodrome:type":"regional","wikidata":"Q1153219"}],
-["w1458071705",-9.85493,-62.17812,"br",{"name":"Hospital De Pequeno Porte Vale Do Anari","amenity":"hospital","healthcare":"hospital","operator":"Sistema Único de Saúde","operator:type":"public"}],
+["r11834059",-8.70984,-63.90097,"br",{"name":"Aeroporto Internacional de Porto Velho - Governador Jorge Teixeira de Oliveira","name:en":"Governador Jorge Teixeira de Oliveira Airport","official_name":"Aeroporto Internacional Governador Jorge Teixeira de Oliveira","operator":"Infraero","aeroway":"aerodrome","icao":"SBPV","iata":"PVH","aerodrome:type":"regional","wikidata":"Q1153219"}],
+["w1458071705",-9.85493,-62.17813,"br",{"name":"Hospital De Pequeno Porte Vale Do Anari","amenity":"hospital","healthcare":"hospital","operator":"Sistema Único de Saúde","operator:type":"public"}],
 ["w335880761",-9.3675,-62.58329,"br",{"name":"Unidade saúde da Família","amenity":"hospital"}],
-["w446858608",-9.18624,-63.18753,"br",{"amenity":"clinic"}],
+["w446858608",-9.18625,-63.18753,"br",{"amenity":"clinic"}],
 ["w563180225",-8.74947,-63.91035,"br",{"name":"Palácio Rio Madeira","aeroway":"helipad","icao":"SJPA","surface":"concrete"}],
-["w915862133",-9.87954,-63.04624,"br",{"name":"Aeroporto Regional de Ariquemes","aeroway":"aerodrome","icao":"SJOG","wikidata":"Q21019827"}],
+["w915862133",-9.87974,-63.04617,"br",{"name":"Aeroporto Regional de Ariquemes","aeroway":"aerodrome","icao":"SJOG","wikidata":"Q21019827"}],
 ["w984363502",-8.75396,-63.83806,"br",{"aeroway":"helipad"}],
-["w986171558",-8.73625,-63.8891,"br",{"name":"Hospital de Base Ary Pinheiro","amenity":"hospital"}]]
+["w986171558",-8.73628,-63.8891,"br",{"name":"Hospital de Base Ary Pinheiro","amenity":"hospital"}]]

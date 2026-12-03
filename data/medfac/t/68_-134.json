@@ -6,7 +6,7 @@
 ["w1062223665",69.40639,-132.98353,"ca",{"aeroway":"helipad"}],
 ["w1243157636",68.32531,-133.63836,"ca",{"aeroway":"helipad"}],
 ["w1243157637",68.32539,-133.63919,"ca",{"aeroway":"helipad"}],
-["w1528226150",68.30602,-133.48433,"ca",{"name":"Inuvik Airport","operator":"Government of the Northwest Territories","operator:type":"public","aeroway":"aerodrome","icao":"CYEV","iata":"YEV","wikidata":"Q3016543"}],
-["w1530209717",68.37378,-133.77062,"ca",{"aeroway":"helipad"}],
-["w513330776",69.43308,-133.02567,"ca",{"name":"Tuktoyaktuk/James Gruben Airport","operator":"Government of the Northwest Territories","operator:type":"public","aeroway":"aerodrome","icao":"CYUB","iata":"YUB","wikidata":"Q2567064"}],
-["w737463364",68.35384,-133.70314,"ca",{"name":"Inuvik Regional Hospital","amenity":"hospital","healthcare":"hospital"}]]
+["w1528226150",68.30606,-133.48226,"ca",{"name":"Inuvik Airport","operator":"Government of the Northwest Territories","operator:type":"public","aeroway":"aerodrome","icao":"CYEV","iata":"YEV","wikidata":"Q3016543"}],
+["w1530209717",68.37379,-133.77061,"ca",{"aeroway":"helipad"}],
+["w513330776",69.43099,-133.01773,"ca",{"name":"Tuktoyaktuk/James Gruben Airport","operator":"Government of the Northwest Territories","operator:type":"public","aeroway":"aerodrome","icao":"CYUB","iata":"YUB","wikidata":"Q2567064"}],
+["w737463364",68.35377,-133.70305,"ca",{"name":"Inuvik Regional Hospital","amenity":"hospital","healthcare":"hospital"}]]

@@ -116,14 +116,11 @@ for (const [id, list] of Object.entries(items)) {
 // repository; dark ships and radiation from their live branches (raw.githubusercontent.com). A source that cannot be read is
 // named in pic_src and the pairings an earlier run made are kept.
 const LIVE = "https://raw.githubusercontent.com/01shane89-jpg/AXIOM-APSAP/";
+// The GPS interference map and ships gone quiet are owner-only (tools/locked.mjs, Shane 2026-12-01), so this public picture no
+// longer pairs them with reports: psrc.gnss stays empty and "ais" is not read.
 const picSrc = [], psrc = { gnss: {} };
-for (const f of (() => { try { return fs.readdirSync("data/live/gnss"); } catch (e) { return []; } })()) {
-  if (!/^\d{4}-\d\d-\d\d\.json$/.test(f)) continue;
-  try { psrc.gnss[f.slice(0, 10)] = JSON.parse(fs.readFileSync("data/live/gnss/" + f, "utf8")); } catch (e) {}
-}
-picSrc.push({ id: "gnss", ok: Object.keys(psrc.gnss).length > 0, days: Object.keys(psrc.gnss).length });
 psrc.ioda = readJs("data/live/outages.js"); picSrc.push({ id: "ioda", ok: !!(psrc.ioda && psrc.ioda.items), asof: psrc.ioda && psrc.ioda.asof || "" });
-for (const s of usable([{ id: "ais", url: LIVE + "live-ais/darkships.json", nc: true }, { id: "rad", url: LIVE + "live-rad/rad.json", nc: false }])) {
+for (const s of usable([{ id: "rad", url: LIVE + "live-rad/rad.json", nc: false }])) {
   try {
     const r = await fetch(s.url, { headers: { "user-agent": "AXIOM-OSAP/1.0 (situational awareness; sensor picture)" }, signal: AbortSignal.timeout(30000) });
     if (!r.ok) throw new Error("HTTP " + r.status);
@@ -135,7 +132,10 @@ let pPaired = 0;
 for (const [id, list] of Object.entries(items)) {
   for (const i of list) {
     if (!pic.wanted(i)) continue;
-    const p = pic.mergePrev(pic.pictureFor(i, psrc, now), prevPic[id] && prevPic[id][i.fp]);
+    // g (GPS interference) and a (ships) are owner-only now: dropped, including what earlier runs had paired
+    const p0 = pic.mergePrev(pic.pictureFor(i, psrc, now), prevPic[id] && prevPic[id][i.fp]);
+    if (p0) { delete p0.g; delete p0.a; }
+    const p = p0 && Object.keys(p0).length ? p0 : null;
     if (p) { (picBy[id] = picBy[id] || {})[i.fp] = p; pPaired++; }
   }
 }

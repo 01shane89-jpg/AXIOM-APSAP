@@ -351,7 +351,8 @@ export function fixSite(site, lines, opt = {}) {
   let [x, y] = first;
   [x, y] = peak(L, x, y, 2, 0.5);
   // bootstrap: the passes drawn again with replacement (a fixed seed, so a rebuild gives the same ellipse)
-  let seed = 12345 + Math.round(la0 * 1e3) * 7 + Math.round(lo0 * 1e3);
+  // never negative: a site south of the equator or west of Greenwich gave a negative seed, a negative index and a crash (1 Dec)
+  let seed = (((12345 + Math.round(la0 * 1e3) * 7 + Math.round(lo0 * 1e3)) % 2147483648) + 2147483648) % 2147483648;
   const rnd = () => ((seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648);
   const pts = [];
   for (let k = 0; k < (opt.boot || FIX_BOOT); k++) {
