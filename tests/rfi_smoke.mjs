@@ -76,6 +76,8 @@ async function open(opts, mode = {}) {
   await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)(?!raw\.githubusercontent\.com\/01shane89-jpg\/AXIOM-APSAP\/live-rfi\/)/, (r) => r.abort());
   // (registered after the catch-all, so they win) the area check's OpenStreetMap query (Overpass): a radome and a radar tower near the triangulated site, the first server busy
   await ctx.route(/overpass-api\.de\/api\/interpreter/, (r) => { got.push("overpass-1"); return r.fulfill({ status: 429, body: "" }); });
+  // the second of the pair answers 200 with an HTML "runtime error" page (as two mirrors did on 3 Dec 2026): that is a failure too
+  await ctx.route(/maps\.mail\.ru\/osm\/tools\/overpass\/api\/interpreter/, (r) => { got.push("overpass-mailru"); return r.fulfill({ status: 200, contentType: "text/html", headers: { "access-control-allow-origin": "*" }, body: "<html><body><p><strong>Error</strong>: runtime error: open64: 2 No such file or directory</p></body></html>" }); });
   await ctx.route(/overpass\.private\.coffee\/api\/interpreter/, (r) => { got.push("overpass-2"); got.q = r.request().postData(); return r.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify(OSM) }); });
   await ctx.addInitScript(() => { try { localStorage.setItem("osap-home", "map"); } catch (e) {} });
   const p = await ctx.newPage(); p.on("pageerror", (e) => errors.push(e.message));
@@ -157,10 +159,12 @@ const txt = (h) => h.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
   await p.click("#rv-pkg [data-rfiscan]"); await p.waitForTimeout(1500);
   const out = await p.evaluate(() => (document.querySelector("#rv-pkg .rfiscanout") || {}).textContent || "");
   ok(/2 mapped within 14 km, nearest first/.test(out) && /Radome · Dome A · 4 km/.test(out) && /Radar tower · 16 km/.test(out) && /never an identification/.test(out) && /OpenStreetMap contributors/.test(out), "desktop: two mapped structures, nearest first, the dome counted once, hedged and credited (" + out.slice(0, 160) + ")");
-  ok(got.includes("overpass-1") && got.includes("overpass-2") && /around%3A14000%2C10\.9000%2C104\.1000/.test(got.q || ""), "desktop: a busy server falls through to the next; the query is round the fix, 14 km");
+  ok(got.includes("overpass-1") && got.includes("overpass-mailru") && got.includes("overpass-2") && got.indexOf("overpass-2") > got.indexOf("overpass-mailru") && /around%3A14000%2C10\.9000%2C104\.1000/.test(got.q || "") && /timeout%3A40/.test(got.q || ""),
+    "desktop: the first two servers are asked together; busy (429) and an HTML error page both fall through to the next mirror; the query is round the fix, 14 km, 40 s server limit");
   ok((await p.evaluate(() => { let n = 0; window.__asapMap.eachLayer((x) => { if (x.rfi === "scan") n++; }); return n; })) === 2, "desktop: both drawn on the map");
   await p.click("#rv-pkg [data-rfisat]"); await p.waitForTimeout(800);
-  ok(await p.evaluate(() => window.OSAP_BASEMAP.get() === "sat" && window.__asapMap.getZoom() >= 12), "desktop: Aerial photos here switches to the Satellite map, zoomed in on the fix");
+  ok(await p.evaluate(() => { let ring = 0; window.__asapMap.eachLayer((x) => { if (x instanceof L.Circle && x.options.dashArray === "6 6") ring = Math.round(x.getRadius()); }); const c = window.__asapMap.getCenter();
+    return window.OSAP_BASEMAP.get() === "sat" && window.__asapMap.getZoom() >= 12 && ring === 14000 && Math.abs(c.lat - 10.9) < 0.01 && Math.abs(c.lng - 104.1) < 0.01; }), "desktop: Aerial photos here switches to the Satellite map, centred on the fix, with the 14 km search ring");
   await p.evaluate(() => { window.OSAP_BASEMAP.set("grey"); const x = document.querySelector("#rv-pkg .pkghead .x"); if (x) x.click(); window.__asapMap.setView([10.5, 103.6], 7, { animate: false }); }); await p.waitForTimeout(500);
   await p.selectOption("#rfi-show", "change"); await p.waitForTimeout(300);
   let k2 = await kinds(p);
@@ -191,10 +195,16 @@ const txt = (h) => h.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
   await p.check('#ml-rfi input[data-rfi="on"]'); await p.waitForTimeout(1500);
   await p.evaluate(() => { window.__asapMap.setView([10.5, 103.6], 7, { animate: false }); }); await p.waitForTimeout(600);
   ok((await kinds(p)).length === 8, "phone: drawn (3 markers, 2 outlines, 1 ellipse, 1 sea flag and its strip)");
-  await p.evaluate(() => { const ov = document.querySelector(".atk-sheet .atk-x, [data-atk-close]"); if (ov) ov.click(); });
+  await p.evaluate(() => { const ov = document.querySelector(".atk-sheet .atk-x, [data-atk-close], [data-om=x]"); if (ov) ov.click(); });
   await p.evaluate(() => { const l = window.OSAP_RFI.layer().getLayers().find((x) => x.rfi === "site:back"); window.__asapMap.setView(l.getLatLng(), 9, { animate: false }); l.openPopup(); }); await p.waitForTimeout(800);
   if (OUT) await p.screenshot({ path: OUT + "/rfi-phone.png" });
   ok(await p.evaluate(() => { const tb = document.querySelector(".rfipop .rfil"); if (!tb) return false; const r = tb.getBoundingClientRect(); return r.right <= innerWidth + 1 && r.width > 200; }), "phone: the passes list fits the screen");
+  // Aerial photos here on a phone: the report sheet covered the map, so the switch happened unseen (Shane, 3 Dec 2026)
+  await p.evaluate(() => { window.__asapMap.setView([10.5, 103.6], 7, { animate: false }); document.querySelector(".rfipop [data-rfisat]").click(); }); await p.waitForTimeout(900);
+  const aer = await p.evaluate(() => { const sheet = [...document.querySelectorAll(".pkgsheet")].some((x) => { const r = x.getBoundingClientRect(), cs = getComputedStyle(x); return !x.hidden && cs.display !== "none" && cs.visibility !== "hidden" && r.height > 200 && r.top < innerHeight * 0.6; });
+    const m = window.__asapMap.getContainer().getBoundingClientRect(); return { sat: window.OSAP_BASEMAP.get() === "sat", z: window.__asapMap.getZoom(), sheet, mapH: Math.round(m.height) }; });
+  if (OUT) await p.screenshot({ path: OUT + "/rfi-phone-aerial.png" });
+  ok(aer.sat && aer.z >= 12 && !aer.sheet && aer.mapH > 300, "phone: Aerial photos here closes the report and shows the Satellite map zoomed in " + JSON.stringify(aer));
   ok(errors.length === 0, "phone: no page errors " + errors.join(" | "));
   await ctx.close();
 }
