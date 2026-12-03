@@ -171,7 +171,7 @@
       session().then(account).then(function (j) {
         if (rank(j.tier) > rank(tier())) { CFG = j; if (W.OSAP_DATA) W.OSAP_DATA.save(j); say("Your " + name(j.tier) + " plan is on. Reloading…"); setTimeout(function () { location.reload(); }, 800); }
         else if (++n < 20) setTimeout(poll, 3000);
-        else say("Payment done, but the plan has not switched on yet. Reload in a minute; if it still has not, reply to your Paddle receipt.");
+        else say("Payment done, but the plan has not switched on yet. Reload in a minute; if it still has not, reply to your payment receipt.");
       }, function () { if (++n < 20) setTimeout(poll, 3000); });
     })();
   }
@@ -180,6 +180,7 @@
     if (!payOn(t)) { say(SOON); return; }
     UI.busy = true; say("Opening checkout…");
     onPaid = null;
+    if (!(CFG.paddle && CFG.paddle.prices && CFG.paddle.prices[t])) { stripeBuy(t); return; }
     paddle().then(function (P) {
       UI.busy = false; say("");
       P.Checkout.open({ items: [{ priceId: CFG.paddle.prices[t], quantity: 1 }], customer: CFG.email ? { email: CFG.email } : undefined, customData: { osap_uid: CFG.uid } });
@@ -190,7 +191,16 @@
      but each buy button says it opens soon, and the page says so plainly instead of offering a trial it cannot start. */
   var SOON = "Paid plans open soon. No payment can be taken yet, so nobody is charged. Everything on the Free plan works now.";
   var ASK = "support@axiom-intelligence-systems.com";
-  function payOn(t) { return !!(CFG.paddle && CFG.paddle.prices && CFG.paddle.prices[t]); }
+  function payOn(t) { return !!(CFG.paddle && CFG.paddle.prices && CFG.paddle.prices[t]) || !!(CFG.stripe && CFG.stripe.prices && CFG.stripe.prices[t]); }
+  /* the backup way to pay (netlify/functions/stripe-checkout.mjs), used only while Paddle is not set up: Stripe's own checkout
+     page opens, and coming back with ?checkout=done waits for the webhook like the Paddle overlay does */
+  function stripeBuy(t) {
+    session().then(function (a) {
+      if (!a) throw new Error("Sign in again, then choose the plan.");
+      return fetch("api/stripe-checkout", { method: "POST", headers: { authorization: "Bearer " + a.access_token, "content-type": "application/json" }, body: JSON.stringify({ tier: t }), cache: "no-store" });
+    }).then(function (r) { return r.json().then(function (j) { if (!r.ok || !j.url) throw new Error(j.error || "Checkout could not be opened."); return j; }); })
+      .then(function (j) { location.assign(j.url); }, function (err) { UI.busy = false; say(String(err && err.message || err)); });
+  }
   function soonHtml(what) {
     return '<p class="trsoon" role="note"><b>' + esc(what) + " open soon.</b> No payment can be taken yet, so nobody is charged. " +
       'To hear when they open, email <a href="mailto:' + ASK + '?subject=' + encodeURIComponent("OSAP paid plans") + '">' + ASK + "</a>.</p>";
@@ -724,6 +734,13 @@
       D.addEventListener("visibilitychange", function () { if (!D.hidden) session(); });
       fromEmail().then(function (done) {
         if (done) return;
+        /* back from Stripe's checkout page (stripeBuy): wait for the webhook to switch the plan on, as after Paddle's overlay */
+        var back = /[?&]checkout=(done|cancel)(&|$)/.exec(location.search);
+        if (back) {
+          try { var q1 = new URLSearchParams(location.search); q1.delete("checkout"); history.replaceState(null, "", location.pathname + (String(q1) ? "?" + q1 : "") + location.hash); } catch (e) { /* keep the address */ }
+          if (back[1] === "done" && CFG.signedIn) { open("plans"); paid(); } else open("plans", "Checkout closed. Nobody was charged.");
+          return;
+        }
         /* a reset link opened in this tab, and the page reloaded before the new password was saved */
         if (sGet(K_NEWPW) && CFG.signedIn) { UI.recover = true; open("newpw"); return; }
         sSet(K_NEWPW, null);
