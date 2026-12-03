@@ -4,6 +4,7 @@ import { admin } from "@netlify/identity";
 import { rulesForPage, tierOfRoles } from "../../tools/tiers.mjs";
 import { earlyAccess, isOwner, planOf } from "../../tools/owner.mjs";
 import { betaActive } from "../../tools/codes.mjs";
+import { stripeEnv } from "../../tools/stripe.mjs";
 
 const ids = (k) => String(Netlify.env.get(k) || "").split(",").map((s) => s.trim()).filter(Boolean);
 
@@ -27,9 +28,12 @@ export default async (req) => {
     }
   }
   const token = Netlify.env.get("PADDLE_CLIENT_TOKEN") || null;
+  // the backup way to pay (tools/stripe.mjs): offered only while Paddle is not set up; which plans it sells, never a key
+  const st = token ? { ok: false } : stripeEnv((k) => Netlify.env.get(k));
   return Response.json({
     gate: true, signedIn, uid, email, tier, owner, beta, early, rules: rulesForPage(),
     paddle: token ? { token, sandbox: /^test_/.test(token), prices: { mid: ids("PADDLE_PRICE_MID")[0] || null, full: ids("PADDLE_PRICE_FULL")[0] || null } } : null,
+    stripe: st.ok ? { test: st.test, prices: { mid: !!st.prices.mid, full: !!st.prices.full } } : null,
   }, { headers: { "cache-control": "no-store" } });
 };
 
