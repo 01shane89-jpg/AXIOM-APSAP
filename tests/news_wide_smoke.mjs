@@ -139,6 +139,13 @@ const PD = await open({ width: 390, height: 844 }, "dark");
 await search(PD.p, "ferry");
 const tap = await PD.p.evaluate(() => [...document.querySelectorAll(".nqcc")].map((c) => [c.getBoundingClientRect().height, c.querySelector("button").getBoundingClientRect().height]));
 ok(tap.length === 3 && tap.every((x) => x[0] >= 44 && x[1] >= 40), "phone dark: country rows 44 px, buttons 40 px or more " + JSON.stringify(tap));
+/* + Add is a secondary action: outlined, never a solid fill louder than Search or the headlines; its text stays readable */
+const addLook = await PD.p.evaluate(() => {
+  const lum = (c) => { const v = c.match(/[\d.]+/g).slice(0, 3).map((x) => { x = +x / 255; return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; }); return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2]; };
+  const b = document.querySelector(".nqccb.add"), s = getComputedStyle(b), bg = getComputedStyle(document.querySelector(".nqwide")).backgroundColor;
+  const a = lum(s.color), z = lum(bg); return { bg: s.backgroundColor, ratio: Math.round(((Math.max(a, z) + 0.05) / (Math.min(a, z) + 0.05)) * 10) / 10 };
+});
+ok(/rgba\(0, 0, 0, 0\)|transparent/.test(addLook.bg) && addLook.ratio >= 4.5, "phone dark: + Add is outlined, text contrast 4.5:1 or more " + JSON.stringify(addLook));
 if (OUT) await PD.p.screenshot({ path: OUT + "/news-wide-phone-dark.png", fullPage: false });
 await PD.ctx.close();
 const D = await open({ width: 1400, height: 900 }, "dark");
