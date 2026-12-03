@@ -128,6 +128,13 @@ ok(fx && km(fx.la, fx.lo, E[1], E[0]) < 6 && fx.n === 15 && fx.g === 3, "lines f
 ok(fx && fx.a >= km(fx.la, fx.lo, E[1], E[0]) && fx.a <= 40, "its ellipse (" + (fx && fx.a + " x " + fx.b) + " km) reaches the emitter");
 ok(fx && fx.a >= 4 && fx.b >= 4 && fx.a >= fx.b && fx.az >= 0 && fx.az < 180 && fx.lines.length === 3 && fx.lines.every((q) => q.length === 4 && q.every(isFinite)), "95 % ellipse (" + (fx && fx.a + " x " + fx.b + " km") + ") and one line per look direction for the map");
 ok(JSON.stringify(fixSite(fsite, lines)) === JSON.stringify(fx), "same input, same fix and ellipse (fixed bootstrap seed)");
+// the same emitter moved south of the equator and west of Greenwich (a negative bootstrap seed crashed the 1 Dec 15:35Z run)
+const mv = (la, lo) => [la - 2 * E[1], lo - E[0] - 70];
+const sw_ = { ...fsite, la: mv(fsite.la, fsite.lo)[0], lo: mv(fsite.la, fsite.lo)[1], area: fsite.area.map((q) => [mv(q[1], q[0])[1], mv(q[1], q[0])[0]]) };
+const swl = lines.map((l) => ({ ...l, la: mv(l.la, l.lo)[0], lo: mv(l.la, l.lo)[1] }));
+let swx = null, swErr = "";
+try { swx = fixSite(sw_, swl); } catch (e) { swErr = e.message; }
+ok(!swErr && swx && km(swx.la, swx.lo, ...mv(E[1], E[0])) < 8, "south-west of 0,0: a fix, no crash " + (swErr || (swx && km(swx.la, swx.lo, ...mv(E[1], E[0])).toFixed(1) + " km")));
 ok(fixSite(fsite, lines.slice(0, 4)) === null, "fewer than 5 passes: no fix, the strip crossing stays");
 ok(fixSite({ ...fsite, la: fsite.la + 1, area: fsite.area.map((q) => [q[0], q[1] + 1]) }, lines) === null, "lines that cross outside the site's flagged area (another transmitter): no fix");
 const flat = bs.map((x) => ({ ...x, b: x.b.map((y) => [y[0], y[1], 30]) }));

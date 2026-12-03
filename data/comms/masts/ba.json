@@ -1,4 +1,4 @@
-{"cc":"ba","at":"2026-11-02T11:57:42Z","base":"2026-11-02T11:56:06Z","m":[
+{"cc":"ba","at":"2026-12-03T03:57:26Z","base":"2026-12-03T03:55:56Z","m":[
 ["n10009449222",43.72114,17.09857,{"man_made":"tower","tower:type":"communication"}],
 ["n10108853466",43.73229,18.56304,{"man_made":"tower","tower:construction":"lattice","tower:type":"communication"}],
 ["n10594226187",44.99976,17.24303,{"communication:mobile_phone":"yes","man_made":"mast","tower:construction":"general","tower:type":"communication"}],
@@ -77,6 +77,9 @@
 ["n13699253533",45.07523,16.40993,{"man_made":"mast","tower:type":"communication"}],
 ["n13743291701",44.77479,17.23115,{"man_made":"communications_tower","operator":"mtel"}],
 ["n13904183367",44.70494,18.87982,{"man_made":"mast","tower:construction":"freestanding","tower:type":"communication"}],
+["n14344361833",43.35282,17.83142,{"man_made":"tower","tower:type":"communication"}],
+["n14344361834",43.3529,17.83156,{"man_made":"tower","tower:type":"communication"}],
+["n14344361835",43.35319,17.83064,{"man_made":"tower","tower:type":"communication"}],
 ["n1596277201",44.52497,18.67492,{"man_made":"tower","tower:type":"communication"}],
 ["n1681284318",43.88924,16.92203,{"man_made":"communications_tower"}],
 ["n1684674932",43.3469,17.80737,{"communication:mobile_phone":"yes","height":"45","man_made":"mast","name":"HT Eronet","tower:type":"communication"}],

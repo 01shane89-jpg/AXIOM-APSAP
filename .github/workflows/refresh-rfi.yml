@@ -9,7 +9,9 @@ name: Refresh possible radar emitters (Sentinel-1)
 # The answer key (tools/rfi_refs.mjs: data/radars/wrd.json, WMO radar list, and the repo's airfields) adds known radars and big
 # airfields near each site and an accuracy scorecard to rfi.json. Flags heard over open sea (sea-v1, tools/rfi_sea.mjs) are kept
 # 30 days as single-pass events; fresh ones get an AIS check against Open Waters ship tracks.
-# The page reads rfi.json from raw.githubusercontent.com. Nothing is committed to main.
+# OWNER-ONLY (tools/locked.mjs): every file is sealed for the owner key (tools/seal_owner.mjs) before it is pushed, so the public
+# branch holds only ciphertext; the job opens its earlier state with the OSAP_OWNER_KEY secret. The owner's page reads rfi.json
+# through netlify/edge-functions/osap-locked.js (/locked/live-rfi/rfi.json). Nothing is committed to main.
 on:
   schedule:
     - cron: "23 */3 * * *"
@@ -37,12 +39,16 @@ jobs:
           OPENWATERS_TOKEN: ${{ secrets.OPENWATERS_TOKEN }}
           # main publishes to live-rfi, the page's source; a test run on any other branch publishes to live-rfi-test
           TARGET: ${{ github.ref == 'refs/heads/main' && 'live-rfi' || 'live-rfi-test' }}
+          OSAP_OWNER_KEY: ${{ secrets.OSAP_OWNER_KEY }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           mkdir -p /tmp/rfi/prev
           git fetch -q --depth=1 origin "$TARGET" 2>/dev/null && git archive FETCH_HEAD | tar -x -C /tmp/rfi/prev 2>/dev/null || true
+          node tools/seal_owner.mjs --open --drop /tmp/rfi/prev
           node tools/refresh_rfi.mjs /tmp/rfi/out /tmp/rfi/prev
+          node tools/seal_owner.mjs /tmp/rfi/out/rfi.json /tmp/rfi/out/rfi-new.json /tmp/rfi/out/state.json.gz
+          node tools/seal_owner.mjs --check /tmp/rfi/out/rfi.json /tmp/rfi/out/rfi-new.json /tmp/rfi/out/state.json.gz
           git worktree add -q --detach /tmp/rfiwt
           cd /tmp/rfiwt && git checkout -q --orphan rfi && git rm -rfq . 2>/dev/null; cp /tmp/rfi/out/rfi.json /tmp/rfi/out/rfi-new.json /tmp/rfi/out/state.json.gz . && git add rfi.json rfi-new.json state.json.gz &&
             git commit -qm "Possible radar emitters $(date -u +%FT%H:%MZ)" && git push -q -f origin "HEAD:refs/heads/$TARGET"

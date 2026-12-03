@@ -29,17 +29,24 @@ const DR = { schema: "osap-live-air/1", built: new Date(NOW - 60e3).toISOString(
   sources: { lol: { name: "adsb.lol", site: "https://adsb.lol/", licence: "ODbL 1.0", nc: false, track: "https://globe.adsb.lol/?icao={hex}" } },
   status: [{ src: "adsb.lol", q: "military", ok: true, n: 2 }], drones: 0, military: 2, nopos: [],
   ac: [{ hex: "ae01ce", cs: "SHINR40", reg: "64-14845", t: "R135", desc: "Boeing RC-135V Rivet Joint", lat: ring[27][0], lon: ring[27][1], alt: 29000, gs: 320, trk: 90, pos_ms: NOW - 60e3, src: "lol", tr: ring,
-    pat: { k: "orbit", rules: "milpat-v1", turn: 718, min: 54, km: 22, c: [34.2, -95.4], role: "reconnaissance or surveillance type" } },
+  },
     { hex: "ae1234", cs: "RCH123", t: "C17", lat: 13.5, lon: 100.9, alt: 28000, gs: 420, trk: 300, pos_ms: NOW - 60e3, src: "lol", tr: [[13.4, 100.8, NOW - 180e3], [13.5, 100.9, NOW - 60e3]] }] };
+// the orbit finder is owner-only (tools/locked.mjs): its result comes from /locked/live-drones/orbits.json, never drones.json
+const ORBITS = { schema: "osap-orbits/1", rules: "milpat-v1", built: DR.built,
+  pat: { ae01ce: { k: "orbit", rules: "milpat-v1", turn: 718, min: 54, km: 22, c: [34.2, -95.4], role: "reconnaissance or surveillance type" } } };
 const F = ["hex", "cs", "reg", "t", "desc", "lat", "lon", "alt", "gs", "trk", "pos", "src", "sqk", "cat", "fl"];
 const INDEX = { schema: "osap-air-traffic/1", built: new Date(NOW - 60e3).toISOString(), sweep: 7, took_s: 290, cell: 10, f: F,
   sources: [{ id: "lol", name: "adsb.lol", site: "https://adsb.lol/", licence: "ODbL 1.0", nc: false, track: "https://globe.adsb.lol/?icao={hex}" }],
   status: [], asked: 400, unasked: 0, total: 9123, cells: {}, circ: [], emerg_rules: "milpat-v1",
   emerg: [["880999", "THA1", "HS-TKA", "B77W", null, 13.8, 100.4, 9000, 250, 10, nowS - 30, 0, "7700", "A5", 0], ["4ca123", "RYR1", null, "B738", null, 50.1, 8.6, 12000, 300, 10, nowS - 60, 0, "7600", "A3", 0]] };
 
-async function open(opts) {
+let orbitAsks = 0;
+async function open(opts, owner = true) {
   const ctx = await browser.newContext({ serviceWorkers: "block", ...opts });
   const errors = [];
+  // the edge function answers only the owner; here the page is told it is (or is not) the owner's account
+  await ctx.route(/\/locked\/live-drones\/orbits\.json/, (r) => { orbitAsks++; return owner ? r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(ORBITS) }) : r.fulfill({ status: 404, body: "not found" }); });
+  if (owner) await ctx.addInitScript(() => { let t; Object.defineProperty(window, "OSAP_TIER", { configurable: true, get: () => t, set: (v) => { if (v) v.owner = () => true; t = v; } }); });
   await ctx.route(/live-drones\/drones\.json/, (r) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(DR) }));
   await ctx.route(/live-air\//, (r) => /index\.json$/.test(r.request().url()) ? r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(INDEX) }) : r.fulfill({ status: 404, body: "" }));
   await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)(?!raw\.githubusercontent\.com\/.*\/live-(air|drones)\/)/, (r) => r.abort());
@@ -72,6 +79,18 @@ for (const [name, opts] of [["desktop", { viewport: { width: 1360, height: 860 }
   ok(await p.evaluate(() => { const c = window.__asapMap.getCenter(); return Math.abs(c.lat - 13.8) < 0.3 && Math.abs(c.lng - 100.4) < 0.3; }), name + ": an emergency row takes the map there");
   if (OUT) await p.screenshot({ path: OUT + "/milpat-" + name + ".png" });
   ok(errors.length === 0, name + ": no page errors " + errors.join(" | "));
+  await ctx.close();
+}
+/* not the owner: no orbit ring, row or count, and the locked file is never even asked for */
+{
+  orbitAsks = 0;
+  const { ctx, p, errors } = await open({ viewport: { width: 1360, height: 860 } }, false);
+  await om(p); await p.waitForTimeout(800);
+  const st = await p.evaluate(() => document.getElementById("air-st").textContent);
+  ok(!/orbit/i.test(st) && !(await p.evaluate(() => /Flying an orbit or racetrack now/.test(document.getElementById("air-list").textContent))), "not the owner: no orbit count or list (" + st.slice(0, 120) + ")");
+  ok(orbitAsks === 0, "not the owner: orbits.json is never requested");
+  ok(!JSON.stringify(DR).includes('"pat"'), "the public drones.json fixture carries no orbit result");
+  ok(!errors.length, "not the owner: no page errors " + errors.slice(0, 2).join(" | "));
   await ctx.close();
 }
 await browser.close(); server.close();

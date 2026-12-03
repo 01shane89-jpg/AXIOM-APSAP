@@ -264,6 +264,7 @@
 ["n1394026580",-2.48089,29.52832,"rw",{"amenity":"hospital"}],
 ["n1396656394",-2.44195,29.93499,"rw",{"name":"Gakoma","amenity":"hospital"}],
 ["n1403167994",-2.18141,29.29111,"rw",{"amenity":"hospital"}],
+["n14368564986",-3.26246,29.20559,"cd",{"name":"Luberizi","amenity":"hospital"}],
 ["n1752260157",-3.94872,29.62274,"bi",{"amenity":"hospital","healthcare":"hospital"}],
 ["n1815573573",-3.41793,29.91352,"bi",{"aeroway":"helipad"}],
 ["n2030089160",-3.37922,29.37062,"bi",{"name":"Cabinet de Pathologie Digestive et Nutrition - CAPADIN","amenity":"hospital","operator":"Jean Baptiste NGOMIRAKIZA","operator:type":"private","addr:street":"Avenue Kirimiro"}],

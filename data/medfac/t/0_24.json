@@ -8,7 +8,7 @@
 ["n8483516961",0.54472,25.16601,"cd",{"amenity":"clinic","healthcare":"clinic"}],
 ["r11103728",0.51123,25.17245,"cd",{"amenity":"hospital","healthcare":"hospital"}],
 ["w1541005383",0.78318,24.27273,"cd",{"name":"Hôpital Général de Référence d'Isangi","amenity":"hospital"}],
-["w176979981",0.51705,25.15609,"cd",{"name":"Kisangani Simisini Airport","aeroway":"aerodrome","icao":"FZIA"}],
+["w176979981",0.51705,25.15609,"cd",{"name":"Kisangani Simisini Airport","addr:city":"Kisangani","aeroway":"aerodrome","icao":"FZIA","wikidata":"Q7517735"}],
 ["w196168016",0.51251,25.19333,"cd",{"name":"Du Canon","amenity":"hospital","healthcare":"hospital"}],
 ["w196168023",0.51013,25.19902,"cd",{"name":"Rheoboth","amenity":"hospital","healthcare":"hospital","emergency":"yes"}],
 ["w196222606",0.48233,25.33703,"cd",{"name":"Aéroport International de Kisangani Bangoka","name:en":"Bangoka International Airport","aeroway":"aerodrome","icao":"FZIC","iata":"FKI","aerodrome:type":"international;public","wikidata":"Q27596"}],

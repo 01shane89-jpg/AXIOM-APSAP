@@ -1,4 +1,4 @@
-{"cc":"bg","at":"2026-11-02T12:00:30Z","base":"2026-11-02T11:59:08Z","m":[
+{"cc":"bg","at":"2026-12-02T04:22:38Z","base":"2026-12-02T04:21:12Z","m":[
 ["n10015620838",42.36335,25.76069,{"man_made":"mast","tower:type":"communication"}],
 ["n10017417297",42.586,23.28001,{"man_made":"tower","tower:type":"communication"}],
 ["n10048923986",43.09108,25.63266,{"height":"12","man_made":"tower","tower:construction":"guyed_lattice","tower:type":"radio"}],
@@ -209,7 +209,11 @@
 ["n14300958005",41.60609,24.36878,{"man_made":"tower","tower:type":"communication"}],
 ["n14307654117",43.41884,28.14558,{"communication:radio":"yes","man_made":"mast","tower:type":"communication"}],
 ["n14316682325",43.24138,23.61213,{"communication:radio":"yes","communication:television":"yes","man_made":"mast","name":"РРС Веслец","tower:type":"communication"}],
+["n14351665448",42.43242,23.85354,{"communication:mobile_phone":"yes","man_made":"tower","tower:type":"communication"}],
+["n14351665449",42.33317,23.98913,{"communication:mobile_phone":"yes","man_made":"tower","tower:type":"communication"}],
+["n14354214064",42.67548,23.29322,{"communication:mobile_phone":"yes","man_made":"mast","tower:type":"communication"}],
 ["n1436684126",42.24184,25.4144,{"man_made":"tower","tower:type":"communication"}],
+["n14386338339",42.24591,23.9382,{"communication:mobile_phone":"yes","man_made":"tower","tower:type":"communication"}],
 ["n1570900980",41.99558,24.72218,{"man_made":"tower","tower:type":"communication"}],
 ["n1585531161",42.95874,27.76853,{"communication:mobile_phone":"yes","man_made":"mast","tower:construction":"lattice","tower:type":"communication"}],
 ["n1599668282",43.0951,24.22065,{"man_made":"tower","name":"VOR_DME GOL","ref":"GOL","tower:type":"communication"}],
@@ -504,7 +508,6 @@
 ["w231077698",43.82417,25.95765,{"ele":"40","height":"120","man_made":"tower","name":"Russe TV Tower","tower:type":"communication"}],
 ["w231077699",43.82417,25.95765,{"height":"204","man_made":"tower","tower:type":"communication"}],
 ["w231319598",44.02534,22.959,{"man_made":"tower","tower:type":"communication"}],
-["w231618669",44.03129,22.96949,{"man_made":"tower","tower:type":"communication"}],
 ["w243195941",42.44077,25.4705,{"man_made":"tower","name":"Радио-релейна кула","tower:type":"communication"}],
 ["w293510247",42.78725,23.13227,{"communication:mobile_phone":"yes","man_made":"mast"}],
 ["w339705325",41.71566,26.02893,{"height":"70","man_made":"tower","name":"РРТС \"Шейновец\"","tower:type":"communication"}],

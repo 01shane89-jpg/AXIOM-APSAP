@@ -50,11 +50,11 @@
 ["w1394241141",-15.24019,-59.33236,"br",{"name":"Vigilância Epidemiológica Municipal - Elaine Aparecida Lopes da Silva","amenity":"clinic","healthcare":"clinic","phone":"+55 65 3266 3602","website":"https://ponteselacerda.servicos.pentagono.info/index/servico/t//c/367/d/saude/s/940/vigilancia-epidemiologica-muni","addr:housenumber":"SN","addr:street":"Avenida São Paulo - Anexo a Secretaria Municipal de Saúde","addr:city":"Pontes e Lacerda","addr:postcode":"78250-000"}],
 ["w1394241992",-15.24065,-59.33248,"br",{"name":"Estratégia Saúde da Família Dauri Alves Mariano (ESF - Parque São Cristovão)","amenity":"clinic","healthcare":"clinic","healthcare:speciality":"general","phone":"+55 65 3266 2303","website":"https://cnes.datasus.gov.br/pages/estabelecimentos/consulta.jsp?search=3752615","addr:housenumber":"SN","addr:street":"Rua Pedro Milão Sanches","addr:city":"Pontes e Lacerda","addr:postcode":"78250-000"}],
 ["w1515281727",-15.34789,-58.79472,"br",{"name":"Fazenda Nossa Senhora do Pillar Airport","aeroway":"aerodrome","icao":"SWYR"}],
-["w251068243",-15.69288,-58.10814,"br",{"name":"Jair Feliciano de Deus Airport","aeroway":"aerodrome"}],
+["w251068243",-15.69324,-58.1078,"br",{"name":"Jair Feliciano de Deus Airport","aeroway":"aerodrome"}],
 ["w473193561",-15.23257,-59.32319,"br",{"name":"PSF São José","amenity":"clinic","healthcare":"clinic","addr:street":"Rua Terezinha Coura Garbim"}],
-["w473230042",-15.2336,-59.33909,"br",{"name":"Santa Casa - Hospital Vale do Guaporé","amenity":"hospital","healthcare":"hospital","emergency":"yes","addr:street":"Rua Antonio Bento Neto","addr:city":"Pontes e Lacerda","addr:postcode":"78250000"}],
-["w822486017",-15.23514,-59.33141,"br",{"name":"Hospital São Lucas","amenity":"hospital","healthcare":"hospital"}],
-["w955673018",-15.19326,-59.38422,"br",{"name":"Aeródromo União do Vale","name:en":"Pontes e Lacerda Airport","aeroway":"aerodrome","icao":"SWBG","iata":"LCB","wikidata":"Q9586338"}],
-["w959078326",-14.99424,-59.94603,"br",{"name":"Vila Bela da Santíssima Trindade","aeroway":"aerodrome","icao":"SWVB","iata":"MTG","wikidata":"Q18473730"}],
-["w967226157",-15.77373,-58.31245,"br",{"amenity":"clinic","healthcare":"clinic"}],
-["w967386861",-15.76905,-58.30976,"br",{"amenity":"hospital","healthcare":"hospital","emergency":"yes"}]]
+["w473230042",-15.23361,-59.33909,"br",{"name":"Santa Casa - Hospital Vale do Guaporé","amenity":"hospital","healthcare":"hospital","emergency":"yes","addr:street":"Rua Antonio Bento Neto","addr:city":"Pontes e Lacerda","addr:postcode":"78250000"}],
+["w822486017",-15.23512,-59.33131,"br",{"name":"Hospital São Lucas","amenity":"hospital","healthcare":"hospital"}],
+["w955673018",-15.19336,-59.38423,"br",{"name":"Aeródromo União do Vale","name:en":"Pontes e Lacerda Airport","aeroway":"aerodrome","icao":"SWBG","iata":"LCB","wikidata":"Q9586338"}],
+["w959078326",-14.99573,-59.94566,"br",{"name":"Vila Bela da Santíssima Trindade","aeroway":"aerodrome","icao":"SWVB","iata":"MTG","wikidata":"Q18473730"}],
+["w967226157",-15.77372,-58.31245,"br",{"amenity":"clinic","healthcare":"clinic"}],
+["w967386861",-15.76908,-58.30971,"br",{"amenity":"hospital","healthcare":"hospital","emergency":"yes"}]]

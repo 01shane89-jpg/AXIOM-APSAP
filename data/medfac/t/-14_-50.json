@@ -21,9 +21,9 @@
 ["n9517214983",-12.479,-49.1258,"br",{"name":"Hospital de Pequeno Porte de Alvorada","amenity":"hospital","healthcare":"hospital","phone":"+55 63 3353 1839","addr:housenumber":"715","addr:street":"Avenida JK","addr:postcode":"77480-000"}],
 ["n9520293019",-12.14497,-49.1653,"br",{"amenity":"clinic","healthcare":"clinic"}],
 ["w221151180",-13.7294,-49.27398,"br",{"name":"Hospital Municipal Sérgio Fernandes Braga","amenity":"hospital","emergency":"yes"}],
-["w257252205",-13.54771,-48.19442,"br",{"name":"Minaçu Airport","aeroway":"aerodrome","icao":"SWIQ","iata":"MQH","aerodrome:type":"regional","wikidata":"Q3566383"}],
-["w286702743",-13.99498,-49.75667,"br",{"name":"Fazenda Santa Rosa Airport","aeroway":"aerodrome"}],
-["w443458838",-13.73347,-49.0399,"br",{"name":"Aeroporto Fazenda KiBoi Saborelle","aeroway":"aerodrome"}],
-["w547512233",-13.53531,-48.22876,"br",{"amenity":"hospital"}],
-["w548643786",-13.40416,-49.15995,"br",{"name":"Aeródromo de Porangatu","aeroway":"aerodrome","icao":"SWWA"}],
-["w682013211",-12.03284,-48.53853,"br",{"amenity":"hospital","healthcare":"hospital","healthcare:speciality":"general"}]]
+["w257252205",-13.54847,-48.195,"br",{"name":"Minaçu Airport","aeroway":"aerodrome","icao":"SWIQ","iata":"MQH","aerodrome:type":"regional","wikidata":"Q3566383"}],
+["w286702743",-13.99427,-49.75728,"br",{"name":"Fazenda Santa Rosa Airport","aeroway":"aerodrome"}],
+["w443458838",-13.73347,-49.03994,"br",{"name":"Aeroporto Fazenda KiBoi Saborelle","aeroway":"aerodrome"}],
+["w547512233",-13.53533,-48.22889,"br",{"amenity":"hospital"}],
+["w548643786",-13.40267,-49.16099,"br",{"name":"Aeródromo de Porangatu","aeroway":"aerodrome","icao":"SWWA"}],
+["w682013211",-12.03286,-48.53853,"br",{"amenity":"hospital","healthcare":"hospital","healthcare:speciality":"general"}]]

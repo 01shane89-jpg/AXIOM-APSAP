@@ -34,7 +34,7 @@
 ["n1042088166",-13.2742,-56.8923,"br",{"name":"Fazenda Rio Alegre Airport","aeroway":"aerodrome"}],
 ["n12528027913",-13.7325,-57.89382,"br",{"name":"Aeroporto de Campo Novo do Parecis","name:en":"Gelindo Stefanuto Airport","official_name":"Aeroporto Gelindo Stefanuto","website":"https://aisweb.decea.mil.br/?i=aerodromos&codigo=SI68","addr:city":"Ca","aeroway":"aerodrome","icao":"SI68"}],
 ["n8590062050",-13.00167,-56.08778,"br",{"name":"Fazenda Cortezia","aeroway":"aerodrome","icao":"SIDW","aerodrome:type":"private"}],
-["w1362114216",-13.64668,-57.90019,"br",{"name":"USF Olenka","amenity":"clinic","healthcare":"clinic","operator":"Sistema Único de Saúde","operator:type":"public"}],
-["w1369709823",-13.4503,-56.72267,"br",{"amenity":"hospital","healthcare":"hospital"}],
-["w1502819767",-13.69119,-56.2853,"br",{"name":"Aeródromo Fazenda Jacamin","aeroway":"aerodrome"}],
-["w955220685",-13.82054,-56.0387,"br",{"name":"Aeroporto Brigadeiro Eduardo Gomes","aeroway":"aerodrome","icao":"SDNM","wikidata":"Q9586240"}]]
+["w1362114216",-13.64667,-57.9002,"br",{"name":"USF Olenka","amenity":"clinic","healthcare":"clinic","operator":"Sistema Único de Saúde","operator:type":"public"}],
+["w1369709823",-13.45037,-56.72257,"br",{"amenity":"hospital","healthcare":"hospital"}],
+["w1502819767",-13.69113,-56.28521,"br",{"name":"Aeródromo Fazenda Jacamin","aeroway":"aerodrome"}],
+["w955220685",-13.81988,-56.03775,"br",{"name":"Aeroporto Brigadeiro Eduardo Gomes","aeroway":"aerodrome","icao":"SDNM","wikidata":"Q9586240"}]]

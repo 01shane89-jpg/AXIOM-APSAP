@@ -7,6 +7,6 @@
 ["n1196084412",54.88287,-100.03328,"ca",{"aeroway":"aerodrome"}],
 ["n1752774549",54.76512,-101.87775,"ca",{"name":"Flin Flon General Hospital","amenity":"hospital","healthcare":"hospital","contact:phone":"+1 204 6877591","contact:website":"https://northernhealthregion.com/"}],
 ["n631317465",55.74768,-101.31976,"ca",{"name":"Pukatawagan Nursing Station","amenity":"hospital","healthcare":"hospital"}],
-["w1106974271",54.76812,-101.86199,"ca",{"name":"Flin Flon EMS","emergency":"ambulance_station","addr:city":"Flin Flon","addr:province":"MB"}],
+["w1106974271",54.76808,-101.86196,"ca",{"name":"Flin Flon EMS","emergency":"ambulance_station","addr:city":"Flin Flon","addr:province":"MB"}],
 ["w1181518928",54.22579,-100.60226,"ca",{"name":"107 - Nursing Station","amenity":"clinic","healthcare":"clinic","addr:housenumber":"107","addr:street":"Clark Street","addr:city":"Cormorant","addr:province":"MB"}],
-["w631153964",55.74885,-101.26607,"ca",{"name":"Pukatawagan Airport","aeroway":"aerodrome","icao":"CZFG","iata":"XPK","wikidata":"Q3913567"}]]
+["w631153964",55.74925,-101.26402,"ca",{"name":"Pukatawagan Airport","aeroway":"aerodrome","icao":"CZFG","iata":"XPK","wikidata":"Q3913567"}]]
