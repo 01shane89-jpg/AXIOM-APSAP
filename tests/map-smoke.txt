@@ -327,3 +327,5 @@ tests/health_ops_smoke.mjs
 tests/seenit_smoke.mjs
 # Sharpest aerial base map (index.html AERIAL): government aerial photos over the satellite base, fill cleared, NAIP only without Esri
 tests/aerial_smoke.mjs
+# What the news is missing (assets/osap-attention.js): Today card ranks UN-plan countries by headlines per million people in need
+tests/attention_smoke.mjs
