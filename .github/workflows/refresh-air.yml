@@ -49,12 +49,17 @@ jobs:
           OSAP_COMMERCIAL: ${{ vars.OSAP_COMMERCIAL }}
           GNSS_FLUSH: ${{ inputs.gnss_flush || '0' }}
           AIRFIELDS: /tmp/la/airports.csv
+          # OWNER-ONLY (tools/locked.mjs): aircraft gone quiet (dark.json, dark-state.json) and the GPS interference map
+          # (gnss-state.json, data/live/gnss) are sealed for the owner key; this opens the earlier ones
+          OSAP_OWNER_KEY: ${{ secrets.OSAP_OWNER_KEY }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           mkdir -p /tmp/la/prev
           # carry on from the last published files (which circles had aircraft, aircraft not asked about again yet)
           git fetch -q --depth=1 origin "$TARGET" 2>/dev/null && git archive FETCH_HEAD | tar -x -C /tmp/la/prev 2>/dev/null || true
+          node tools/seal_owner.mjs --open --drop /tmp/la/prev/dark.json /tmp/la/prev/dark-state.json /tmp/la/prev/gnss-state.json
+          node tools/seal_owner.mjs --open data/live/gnss
           git worktree add -q --detach /tmp/lawt
           # airfields for where each flight left from (tools/air_tracks.mjs): OurAirports, public domain; without it paths still work
           curl -sfL --max-time 90 -o /tmp/la/airports.csv https://davidmegginson.github.io/ourairports-data/airports.csv || echo "airfield list not loaded"
@@ -62,7 +67,8 @@ jobs:
             rm -rf /tmp/la/out
             if node tools/refresh_air.mjs /tmp/la/out /tmp/la/prev 290; then
               rm -rf /tmp/la/prev && cp -r /tmp/la/out /tmp/la/prev
-              ( cd /tmp/lawt && git checkout -q --orphan "la-$i" && git rm -rfq . && cp -r /tmp/la/out/. . && git add -A &&
+              ( cd /tmp/lawt && git checkout -q --orphan "la-$i" && git rm -rfq . && cp -r /tmp/la/out/. . &&
+                node "$GITHUB_WORKSPACE/tools/seal_owner.mjs" $(ls dark.json dark-state.json gnss-state.json 2>/dev/null) && git add -A &&
                 git commit -qm "Live air traffic $(date -u +%FT%H:%MZ)" && git push -q -f origin "HEAD:refs/heads/$TARGET" ) || echo "publish failed"
             fi
           done
@@ -82,6 +88,7 @@ jobs:
         run: |
           [ -d data/live/gnss ] || exit 0
           node tools/seal_hidden.mjs  # hidden areas (tools/hidden-areas.json) are sealed before anything is committed
+          node tools/seal_owner.mjs data/live/gnss && node tools/seal_owner.mjs --check data/live/gnss  # owner-only (tools/locked.mjs)
           git add -N data/live/gnss
           if git diff --quiet -- data/live/gnss; then echo "no change"; exit 0; fi
           git config user.name "github-actions[bot]"

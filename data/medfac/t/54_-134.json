@@ -27,9 +27,9 @@
 ["w1239954281",54.02112,-132.11682,"ca",{"aeroway":"helipad"}],
 ["w1239954282",54.02135,-132.11708,"ca",{"aeroway":"helipad"}],
 ["w1239954594",54.19163,-133.00108,"ca",{"aeroway":"helipad"}],
-["w1339182422",54.25541,-133.0561,"ca",{"name":"Langara Point Lighthouse - CWJU","aeroway":"aerodrome","icao":"CWJU","iata":"CWJU"}],
+["w1339182422",54.25542,-133.0561,"ca",{"name":"Langara Point Lighthouse - CWJU","aeroway":"aerodrome","icao":"CWJU","iata":"CWJU"}],
 ["w374651007",54.2554,-133.0561,"ca",{"aeroway":"helipad"}],
 ["w405916460",55.57909,-133.07407,"us",{"name":"Klawock Airport","aeroway":"aerodrome","icao":"PAKW","iata":"KLW","wikidata":"Q6420011"}],
-["w541992000",54.03422,-132.17424,"ca",{"name":"Niislaa Naay","amenity":"clinic","healthcare":"clinic","addr:housenumber":"347","addr:street":"Eagle Avenue","addr:postcode":"V0T 1M0"}],
-["w753368577",54.02534,-132.12451,"ca",{"name":"Masset Airport","aeroway":"aerodrome","icao":"CZMT","iata":"ZMT","wikidata":"Q652572"}],
+["w541992000",54.03422,-132.17418,"ca",{"name":"Niislaa Naay","amenity":"clinic","healthcare":"clinic","addr:housenumber":"347","addr:street":"Eagle Avenue","addr:postcode":"V0T 1M0"}],
+["w753368577",54.02587,-132.1239,"ca",{"name":"Masset Airport","aeroway":"aerodrome","icao":"CZMT","iata":"ZMT","wikidata":"Q652572"}],
 ["w826469954",55.47073,-133.14152,"us",{"name":"Craig Coast Guard Heliport","operator":"U.S. Coast Guard","addr:city":"Craig","aeroway":"helipad","surface":"concrete","wikidata":"Q61670888"}]]

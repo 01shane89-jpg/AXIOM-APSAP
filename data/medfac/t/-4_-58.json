@@ -8,11 +8,11 @@
 ["n3580970250",-2.62637,-56.72866,"br",{"name":"Centro de Saúde Doutor Todda","amenity":"hospital"}],
 ["n5654863449",-2.62097,-56.72649,"br",{"name":"CAPS Parintins","amenity":"clinic","healthcare":"clinic"}],
 ["w1187046989",-2.63767,-56.73307,"br",{"name":"Centro de Saúde Dom Arcângelo Cerqua","amenity":"clinic","healthcare":"clinic"}],
-["w168383509",-3.37067,-57.72455,"br",{"name":"Aeroporto Regional de Maués","name:en":"Maués Airport","aeroway":"aerodrome","icao":"SWMW","iata":"MBZ","wikidata":"Q6794105"}],
-["w248087493",-2.0728,-56.489,"br",{"name":"Terra Santa","aeroway":"aerodrome","icao":"SJTS"}],
-["w312776188",-2.1868,-56.09037,"br",{"name":"Aeródromo de Juruti","aeroway":"aerodrome","icao":"SJOH","wikidata":"Q31202851"}],
+["w168383509",-3.36992,-57.72496,"br",{"name":"Aeroporto Regional de Maués","name:en":"Maués Airport","aeroway":"aerodrome","icao":"SWMW","iata":"MBZ","wikidata":"Q6794105"}],
+["w248087493",-2.07269,-56.48955,"br",{"name":"Terra Santa","aeroway":"aerodrome","icao":"SJTS"}],
+["w312776188",-2.1868,-56.09051,"br",{"name":"Aeródromo de Juruti","aeroway":"aerodrome","icao":"SJOH","wikidata":"Q31202851"}],
 ["w352334454",-2.63407,-56.74519,"br",{"name":"Hospital Padre Colombo","amenity":"hospital"}],
-["w358398281",-2.62138,-56.72695,"br",{"name":"Hospital Regional Jofre Cohen","amenity":"hospital","healthcare":"hospital"}],
-["w682061173",-3.38879,-57.70884,"br",{"amenity":"hospital","healthcare":"hospital"}],
-["w955571873",-2.67297,-56.77699,"br",{"name":"Aeroporto Júlio Belém","name:en":"Parintins Airport","aeroway":"aerodrome","icao":"SWPI","iata":"PIN","wikidata":"Q3318051"}],
-["w959731714",-2.79172,-57.05795,"br",{"name":"Aeroporto de Barreirinha","aeroway":"aerodrome","icao":"SWBI"}]]
+["w358398281",-2.62147,-56.72693,"br",{"name":"Hospital Regional Jofre Cohen","amenity":"hospital","healthcare":"hospital"}],
+["w682061173",-3.38877,-57.70884,"br",{"amenity":"hospital","healthcare":"hospital"}],
+["w955571873",-2.67318,-56.77727,"br",{"name":"Aeroporto Júlio Belém","name:en":"Parintins Airport","aeroway":"aerodrome","icao":"SWPI","iata":"PIN","wikidata":"Q3318051"}],
+["w959731714",-2.79188,-57.05824,"br",{"name":"Aeroporto de Barreirinha","aeroway":"aerodrome","icao":"SWBI"}]]

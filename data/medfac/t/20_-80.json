@@ -63,7 +63,7 @@
 ["w361354511",20.93967,-78.2203,"cu",{"name":"Aeródromo Agrícola Fundo de Buenaventura","aeroway":"aerodrome","aerodrome:type":"airfield"}],
 ["w368083075",21.9471,-79.1661,"cu",{"name":"Policlínico","amenity":"clinic","healthcare":"clinic","operator":"Ministerio de Salud Pública","operator:type":"public"}],
 ["w376763127",21.66413,-79.2138,"cu",{"name":"Aeródromo Agrícola María Rayes","aeroway":"aerodrome","aerodrome:type":"airfield"}],
-["w377151863",21.92819,-79.43113,"cu",{"name":"Centro de Atención Integral al Diabético","amenity":"clinic","healthcare":"clinic","healthcare:speciality":"diabetology","operator":"Ministerio de Salud Pública","operator:type":"public","contact:phone":"(5341) 322548"}],
+["w377151863",21.92819,-79.43113,"cu",{"name":"Centro de Atención Integral al Diabético","amenity":"clinic","healthcare":"clinic","healthcare:speciality":"diabetology","operator":"Ministerio de Salud Pública","operator:type":"public","phone":"+53 41 322548"}],
 ["w380084330",21.8385,-78.75903,"cu",{"name":"Policlínico Centro","amenity":"clinic","healthcare":"clinic","operator":"Ministerio de Salud Pública","operator:type":"public"}],
 ["w380821219",21.84318,-78.7714,"cu",{"name":"Policlínico Belkis Sotomayor","amenity":"clinic","healthcare":"clinic","operator":"Ministerio de Salud Pública","operator:type":"public"}],
 ["w404666600",21.73852,-78.54634,"cu",{"name":"Hospital Mario Páez","amenity":"hospital","healthcare":"hospital","operator":"Ministerio de Salud Pública","operator:type":"public"}],

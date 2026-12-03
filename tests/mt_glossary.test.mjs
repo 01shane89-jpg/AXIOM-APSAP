@@ -195,4 +195,11 @@ t("九合一 and 海巡 are kept (蕃新聞, 2026-11-26)", () => {
   assert.match(termMissing("中國海警船2度侵擾金門水域 海巡驅離", "Chinese ships enter Kinmen waters twice; the Navy drives them off"), /Coast Guard/);
   assert.equal(termMissing("中國海警船2度侵擾金門水域 海巡驅離", "Chinese coast guard ships enter Kinmen waters twice; Taiwan's Coast Guard drives them off"), "");
 });
+t("อส. stays defence volunteers, not police (Matichon, 2026-12-02)", () => {
+  const o = "คนร้ายที่ถูกวิสามัญเหตุปะทะบันนังสตา พบประวัติ สมาชิกกลุ่มรุนแรงปัตตานี มีหมายจับคดีเอี่ยวยิง 4 อส.ดับ";
+  assert.match(termMissing(o, "The man who killed four policemen in Bannang Sata has a history of belonging to the Pattani extremist group."), /defence volunteers/);
+  assert.equal(termMissing(o, "Suspect killed in Bannang Sata clash was a Pattani militant wanted over the shooting deaths of 4 defence volunteers"), "");
+  assert.equal(protectTerms("ยิง 4 อส.ดับ"), "ยิง 4 defence volunteers ดับ");
+  assert.equal(termMissing("ธอส.มอบสินเชื่อบ้าน", "GHB gives home loans"), "", "ธอส. is a bank");
+});
 console.log(ok + " passed");

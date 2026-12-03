@@ -23,7 +23,7 @@ function ok(c, m) { console.log((c ? "PASS " : "FAIL ") + m); if (!c) fails++; }
 const known = knownReports();
 const reps = [...(known.get(ID) || new Map()).values()].filter((i) => i.geo && i.geo.la != null && i.geo.p !== "province" && !["legal", "talks", "humanitarian", "statement"].includes(i.kind)).sort((a, b) => (a.date < b.date ? 1 : -1));
 // two placed reports far enough apart (and days apart) that the page keeps them as separate incidents
-const A = reps[0], B = reps.find((r) => Math.abs(r.geo.la - A.geo.la) + Math.abs(r.geo.lo - A.geo.lo) > 1 && Math.abs(Date.parse(r.date) - Date.parse(A.date)) > 4 * 864e5);
+const A = reps[0], Bs = reps.filter((r) => Math.abs(r.geo.la - A.geo.la) + Math.abs(r.geo.lo - A.geo.lo) > 1 && Math.abs(Date.parse(r.date) - Date.parse(A.date)) > 4 * 864e5), B = Bs[0];
 if (!A || !B) { console.log("SKIP: need two placed " + ID + " reports apart in place and time"); server.close(); process.exit(0); }
 const FIX = { schema: "osap-cf-sensors/1", rules: "sensor-v1", asof: "2026-11-18 00:00Z", src: [], skipped: {},
   by: { [ID]: { [A.fp]: [{ km: 3.4, h: -5.2, t: "2026-11-17T19:30", sat: "NOAA-21", frp: 14.2, conf: "h" }] } },
@@ -50,7 +50,15 @@ await p.evaluate(() => { const s = document.querySelector('#cf-rail select[data-
 await p.waitForTimeout(800);
 const li = (fp) => p.evaluate((fp) => { const gs = document.getElementById("cf-list")._groups || []; const k = gs.findIndex((g) => g.all.some((x) => x.fp === fp));
   const e = document.querySelector('#cf-list li[data-k="' + k + '"]'); return k < 0 || !e ? null : { k, html: e.innerHTML, text: e.textContent }; }, fp);
-const a = await li(A.fp), b = await li(B.fp);
+// the list draws its first 60 incidents and a "Show more" button (data-cfmore): with live data report B can sit further down.
+// The unpaired report is the first candidate the page actually lists (the refreshed live data can drop or merge any one of them,
+// which turned this red on main on 2 Dec 2026 when the first candidate was no longer listed).
+const pickB = async (a) => { for (const r of Bs.slice(0, 40)) { const b = await li(r.fp); if (b && (!a || b.k !== a.k)) return b; } return null; };
+let a = await li(A.fp), b = await pickB(a);
+for (let i = 0; i < 10 && !(a && b) && await p.$("#cf-list [data-cfmore]"); i++) {
+  await p.click("#cf-list [data-cfmore]"); await p.waitForTimeout(300);
+  a = await li(A.fp); b = await pickB(a);
+}
 ok(a && /Satellite heat nearby, may relate \(1\)/.test(a.text), "the paired report's incident shows the sensor check" + (a ? "" : " (report not listed)"));
 ok(a && /NOAA-21/.test(a.text) && /3 km from the report's pin/.test(a.text) && /5 h before the report/.test(a.text) && /high confidence/.test(a.text), "it gives the satellite, distance, hours apart and confidence");
 ok(a && /not a confirmation/.test(a.html) && /sensor-v1/.test(a.html), "it says it is not a confirmation and names its rules");

@@ -58,7 +58,8 @@ ok(row(/Life expectancy/) && row(/Life expectancy/)[1] === "76.4", "WHO value sh
 ok(row(/Under-5/) && row(/Under-5/)[1] === "8.1" && row(/Under-5/)[2] === "2024", "World Bank value shown where WHO has none (" + JSON.stringify(row(/Under-5/)) + ")");
 ok(row(/^Aircraft airborne over the country \(7 military\)/) && row(/^Aircraft airborne over the country \(7/)[1] === "412", "aircraft count from OSAP's own sweep, with military count (" + JSON.stringify(row(/7 military/)) + ")");
 ok(!!row(/\(OpenSky\)/), "OpenSky kept as a second row");
-ok(row(/GPS interference, last 24 h/) && row(/GPS interference, last 24 h/)[1] === "3", "GPS interference cells from OSAP's own map");
+// OSAP's own GPS interference map is owner-only (tools/locked.mjs): an old feeds file that still has it shows no row
+ok(!row(/GPS interference, last 24 h/), "OSAP's own GPS interference map is not shown in the public figures");
 ok(row(/UN Security Council/) && /5 \(4 people, 1 entity\)/.test(row(/UN Security Council/)[1]), "UN sanctions counts (" + JSON.stringify(row(/UN Security/)) + ")");
 await p.evaluate(() => { const c = document.getElementById("x-radar"); if (c && !c.checked) c.click(); });
 await p.waitForTimeout(2500);

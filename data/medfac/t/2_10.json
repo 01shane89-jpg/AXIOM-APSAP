@@ -129,6 +129,7 @@
 ["n4231971491",3.78827,10.13002,"cm",{"name":"Mpouma","amenity":"clinic"}],
 ["n4362565208",3.85971,11.49357,"cm",{"name":"CABINET DES SOINS LES DELICES","amenity":"clinic","healthcare":"clinic","contact:phone":"677639572/6707021255"}],
 ["n4883735221",3.81213,11.50229,"cm",{"name":"Fondation médico-chirurgicale Maria Rosa Nsisim","amenity":"hospital","healthcare":"hospital","phone":"222319428","addr:street":"BP. 35227 Yaoundé"}],
+["n4956850721",3.89905,11.55118,"cm",{"name":"Saint-luc","name:en":"Iris ophthalmic care and training centre","amenity":"hospital","healthcare":"doctor","phone":"699712792","addr:street":"Rue 5.500","opening_hours":"Tu-Fr 15:00-18:00; Sa 08:00-12:00"}],
 ["n5161969332",3.82119,11.52182,"cm",{"name":"Centre de Santé Intégré Moïse & Elisabeth","amenity":"clinic"}],
 ["n5161979851",3.81786,11.52388,"cm",{"name":"Centre de Santé Intégré Sainte Marie","amenity":"clinic","healthcare":"clinic"}],
 ["n5348083228",3.87885,11.54777,"cm",{"name":"Hope Clinic","amenity":"clinic","healthcare":"clinic"}],

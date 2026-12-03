@@ -7,6 +7,9 @@
 // link, or the sign-in bookkeeping keys that the sign-in screen saves before the first real open all put people on Thailand
 // even after they had picked their countries.
 // Fixes: #916 (pins and stale last country), #934 (Map start screen), #942 (old default Thailand becomes World once).
+// 2026-12-03 (Shane: a user "still opening on thailand but switching to their countries after they kill the app and open
+// again"): the first open after a new release runs the start-up from the older release the phone had saved; when the new
+// release took over, the page reloaded keeping the older start-up's country for the rest of that open. Section 13.
 // 2026-11-29: nothing chosen is World on every device and start screen; the Map start screen saves the last country; a plain
 // address reopened in the same tab is not Thailand; devices the old fallback left on Thailand become World once more.
 // Run from the repo root: node tests/home_country_smoke.mjs   (needs the playwright package and Chromium)
@@ -17,9 +20,11 @@ import { chromium } from "playwright";
 
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".json": "application/json", ".png": "image/png", ".svg": "image/svg+xml", ".webp": "image/webp", ".webmanifest": "application/manifest+json" };
 const root = process.cwd();
+// files served in place of the repo's own (section 13: an older release still saved on the phone)
+let OVER = {};
 const server = createServer(async (req, res) => {
   const path = normalize(decodeURIComponent(new URL(req.url, "http://x").pathname)).replace(/^([/\\])+/, "") || "index.html";
-  try { const body = await readFile(join(root, path)); res.writeHead(200, { "Content-Type": TYPES[extname(path)] || "application/octet-stream" }); res.end(body); }
+  try { const body = path in OVER ? OVER[path] : await readFile(join(root, path)); res.writeHead(200, { "Content-Type": TYPES[extname(path)] || "application/octet-stream", "Cache-Control": "no-cache" }); res.end(body); }
   catch { res.writeHead(404); res.end(); }
 }).listen(0, "127.0.0.1");
 await new Promise((r) => server.once("listening", r));
@@ -189,6 +194,61 @@ const pins = (p) => J({ pins: p, role: "analyst" });
   const { ctx, s } = await open("", { "osap-theme": J("dark"), "osap-last-cc": J("th"), "osap-start-mig1": "1" });
   ok(s.cc === "ww" && s.last === "ww", "a device stuck on Thailand by the old fallback opens World (" + s.cc + ", last " + s.last + ")");
   await ctx.close();
+}
+// 13. a new release taking over during a fresh open: the phone first runs the start-up saved from its older release. Here the
+//     older release is one that still put people on Thailand. Once the new release takes over, the page loads once more and
+//     the new start-up chooses: My countries Japan, in the same open, not only after the app is closed and opened again.
+{
+  const OLD_START = (await readFile(join(root, "assets/osap-start.js"), "utf8")).replace(/return mine \|\| \(last [^\n]*/, 'return last || "th";');
+  const OLD_SW = (await readFile(join(root, "sw.js"), "utf8")).replace(/const VERSION = "[^"]*"/, 'const VERSION = "older0release"');
+  ok(OLD_START.includes('return last || "th";'), "the stand-in older release's start-up is built");
+  const settle = async (p, until) => { await p.waitForFunction(until || (() => window.TSAP && window.TSAP.country && window.OSAP_TODAY), null, { timeout: 45000 }).catch(() => {}); await p.waitForTimeout(800); return p.evaluate(() => ({ cc: window.TSAP && window.TSAP.country, hash: location.hash })); };
+  // a phone with the older release installed and My countries Japan (an older open had saved Thailand as the last country)
+  async function olderPhone() {
+    OVER = { "sw.js": OLD_SW, "assets/osap-start.js": OLD_START };
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+    await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.abort());
+    const p = await ctx.newPage();
+    await p.goto(base + "#th/timeline");
+    await p.evaluate(() => { localStorage.setItem("osap-setup", '"done"'); localStorage.setItem("osap-mycc", JSON.stringify({ pins: ["jp"], role: "analyst" })); localStorage.setItem("osap-last-cc", '"th"'); localStorage.setItem("osap-start-mig2", "1"); });
+    await p.waitForFunction(() => navigator.serviceWorker.controller, null, { timeout: 30000 }).catch(() => {});
+    await p.close();
+    return ctx;
+  }
+  // the new release is published; the phone opens the app at hash
+  async function newRelease(ctx, hash, until) {
+    OVER = {};
+    const p = await ctx.newPage(); let loads = 0; p.on("load", () => loads++);
+    await p.goto(base + hash);
+    await p.waitForFunction(() => window.TSAP && window.TSAP.country, null, { timeout: 45000 }).catch(() => {});
+    for (let i = 0; i < 40 && loads < 2; i++) await p.waitForTimeout(500);
+    const s = await settle(p, until);
+    await p.waitForTimeout(2000);
+    return { p, s, loads };
+  }
+  {
+    const ctx = await olderPhone();
+    let p = await ctx.newPage(); await p.goto(base);
+    const old = await settle(p);
+    ok(old.cc === "th", "stand-in: the older release saved on the phone opens Thailand (" + old.cc + ")");
+    await p.close();
+    const r = await newRelease(ctx, "", () => window.TSAP && window.TSAP.country === "jp" && window.OSAP_TODAY);
+    ok(r.s.cc === "jp" && r.s.hash === "#jp/timeline", "the first open after a new release ends on My countries Japan in the same open (" + r.s.cc + ", " + r.s.hash + ")");
+    ok(r.loads === 2, "it loads once more when the new release takes over, and only once (" + r.loads + " loads)");
+    ok(await r.p.evaluate(() => window.OSAP_TODAY.isOpen()), "Today is open on Japan after that load");
+    await r.p.close();
+    p = await ctx.newPage(); await p.goto(base);
+    const again = await settle(p);
+    ok(again.cc === "jp", "and the next open is Japan too (" + again.cc + ")");
+    await ctx.close();
+  }
+  // a link that names a country is kept through that load
+  {
+    const ctx = await olderPhone();
+    const r = await newRelease(ctx, "#kh/timeline");
+    ok(r.s.cc === "kh" && r.s.hash === "#kh/timeline" && r.loads === 2, "a link to Cambodia opened as a new release takes over stays on Cambodia (" + r.s.cc + ", " + r.loads + " loads)");
+    await ctx.close();
+  }
 }
 await browser.close(); server.close();
 if (failed) { console.log(failed + " failed"); process.exit(1); }

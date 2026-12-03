@@ -39,6 +39,8 @@ jobs:
       # the paywall (tools/tiers.mjs, netlify/): what each plan opens, the edge gate, Paddle webhooks
       - run: npm ci --prefix netlify --no-audit --no-fund
       - run: node tests/tier.test.mjs
+      # owner-only features (tools/locked.mjs, docs/LOCKED_FEATURES.md): deny by default, sealed data, edge functions
+      - run: node tests/locked.test.mjs
       # reviews (tools/reviews.mjs, netlify/functions/osap-reviews.mjs) and when the app asks for one (assets/osap-reviews.js)
       - run: node tests/reviews.test.mjs
       # sensor check beside strike reports (tools/sensor_lib.mjs, rules sensor-v1)
@@ -307,6 +309,10 @@ jobs:
       - run: node tests/axiom_bundle.test.mjs
       # every app file index.html loads is saved by the service worker for offline use
       - run: node tests/sw_precache.test.mjs
+      # Attention gap: UN plan people-in-need (regional and multi-country plans left out, larger of two plans) and headlines per million in need (assets/osap-attention.js, tools/attention_lib.mjs)
+      - run: node tests/attention.test.mjs
+      # Home vs abroad: an outlet's home edition against its English one, shares not counts, chance and untranslated guards, pairs = feeds (tools/homeabroad_lib.mjs, tools/home_abroad.mjs)
+      - run: node tests/homeabroad.test.mjs
   map-smoke-shard:
     # Opens the app headless and fails when a tab draws nothing or the page throws (tools/smoke_map.mjs and the tests listed in
     # tests/map-smoke.txt). Run one after another the suite took 75 to 90 minutes (2026-11-12, 175 tests), so a fix waited
