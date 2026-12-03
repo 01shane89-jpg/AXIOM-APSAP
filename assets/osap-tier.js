@@ -262,7 +262,7 @@
       h += '<div class="trbtns">' + (CFG.signedIn ? '<button type="button" class="refresh" data-tr="newpw"' + dis + ">Change password</button>" +
           '<button type="button" class="refresh" data-tr="signout"' + dis + ">Sign out</button>"
         : '<button type="button" class="refresh primary" data-tr="signin">Sign in</button><button type="button" class="refresh" data-tr="signup">Create an account</button>') + "</div>";
-      if (CFG.signedIn && me !== "free" && !CFG.owner && !CFG.beta && !CFG.early) h += '<p class="obs">To change or cancel your plan, use the link in your Paddle receipt email.</p>';
+      if (CFG.signedIn && me !== "free" && !CFG.owner && !CFG.beta && !CFG.early) h += '<p class="obs">To change or cancel your plan, use the link in your receipt email.</p>';
       h += teamPlansHtml();
       /* a beta tester code from the owner (tools/codes.mjs) */
       if (CFG.signedIn && me !== "full") h += '<form data-tr-form="code" class="trcode"><label>Beta tester code<input name="code" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="OSAP-XXXX-XXXX-XXXX" required></label>' +
