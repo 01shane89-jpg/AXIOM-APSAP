@@ -216,7 +216,7 @@
     if (!BOX || BOX.hidden) return;
     var dis = UI.busy ? " disabled" : "", me = tier();
     var wall = isWall(), stay = wall || UI.recover;
-    var title = UI.mode === "newpw" ? (UI.recover ? "Choose a new password" : "Change password") : wall ? "Sign in to OSAP" : UI.mode === "users" ? "Users" : UI.mode === "team" ? "Team and organization" : "Plan and sign-in";
+    var title = UI.mode === "newpw" ? (UI.recover ? "Choose a new password" : "Change password") : wall ? "Sign in to OSAP" : UI.mode === "users" ? "Users" : UI.mode === "support" ? "Support" : UI.mode === "team" ? "Team and organization" : "Plan and sign-in";
     /* the sign-in screen is the first thing people see: the logo and name above the form, as on the loading screen */
     var h = '<div class="cbox">' + (wall ? '<div class="trbrand"><img src="assets/logo-cover.webp" alt=""><span>AXIOM OSAP</span></div>' : "") + '<div class="chead"><h2 id="tr-h">' + title + "</h2>" + (stay ? "" : '<button type="button" class="x" aria-label="Close">&times;</button>') + "</div>" +
       '<p class="trmsg" role="status"' + (UI.msg ? "" : " hidden") + ">" + esc(UI.msg) + "</p>";
@@ -226,6 +226,8 @@
       (UI.mode === "signin" ? "<p>Sign in, or create a free account with your email.</p>" : "");
     if (UI.mode === "users") {
       h += usersHtml();
+    } else if (UI.mode === "support") {
+      h += supportHtml();
     } else if (UI.mode === "team") {
       h += teamHtml();
     } else if (UI.mode === "signin" || UI.mode === "signup") {
@@ -303,6 +305,90 @@
         return "<tr><td>" + esc(r.note || "") + "</td><td>…" + esc(r.last4) + "</td><td>" + fmt(r.made) + "</td><td>" + (r.until ? esc(String(r.until).slice(0, 10)) : "no end") + "</td><td>" + esc(r.usedBy || "") +
           "</td><td>" + esc(r.state) + "</td><td>" + (r.state === "off" ? "" : '<button type="button" class="refresh" data-tr-off="' + esc(r.id) + '">Turn off</button>') + "</td></tr>";
       }).join("") + "</tbody></table></div>";
+  }
+  /* ---------- Support (owner and support staff; tools/support.mjs decides, netlify/functions/osap-admin.mjs acts) ---------- */
+  function adminApi(body) {
+    return session().then(function (a) {
+      if (!a) throw new Error("Sign in again first.");
+      return fetch("api/osap-admin", { method: "POST", headers: { authorization: "Bearer " + a.access_token, "content-type": "application/json" }, body: JSON.stringify(body), cache: "no-store" });
+    }).then(function (r) {
+      return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok) throw new Error(j.error || "Support did not answer (" + r.status + ")."); return j; });
+    });
+  }
+  function opId() {
+    var b = new Uint8Array(12); (W.crypto || {}).getRandomValues ? W.crypto.getRandomValues(b) : b.forEach(function (_, i) { b[i] = Math.random() * 256; });
+    return "op-" + Array.prototype.map.call(b, function (x) { return ("0" + x.toString(16)).slice(-2); }).join("");
+  }
+  var STAFF = { owner: "Owner", support: "Support" };
+  function supportHtml() {
+    var S = UI.sup || (UI.sup = {}), dis = UI.busy ? " disabled" : "", own = CFG.staff === "owner";
+    var h = "<p>Look up one account by its exact email. Every lookup and action goes in the audit log" + (own ? "" : ", with your name") + ". You see only what you need to help: no cases, workspaces, places or Ask history.</p>" +
+      '<form data-tr-form="suplook"><label>Email<input type="email" name="email" autocomplete="off" autocapitalize="none" spellcheck="false" required value="' + esc(S.email || "") + '"></label>' +
+      '<div class="trbtns"><button type="submit" class="refresh primary"' + dis + '>Look up</button><button type="button" class="refresh" data-tr="suplog"' + dis + ">" + (own ? "Audit log" : "My audit log") + "</button></div></form>";
+    if (S.notFound) h += '<p class="obs">No account has that email.</p>';
+    var a = S.acct;
+    if (a) {
+      var row = function (k, v) { return "<tr><th>" + k + "</th><td>" + v + "</td></tr>"; };
+      var sub = a.subscription ? esc(name(a.subscription.tier || "free")) + ", " + esc(String(a.subscription.status || "unknown").replace(/_/g, " ")) + " (changed " + fmt(a.subscription.changed) + ")" : "none";
+      var comp = a.comp ? esc(name(a.comp.tier)) + (a.comp.until ? " until " + fmt(a.comp.until) : ", no end") + " (by " + esc(a.comp.byRole || "?") + ")" : "none";
+      h += '<div class="trusers"><table><tbody>' + row("Email", esc(a.email) + (a.staff ? " <i>" + esc(STAFF[a.staff] || a.staff) + "</i>" : "")) +
+        row("Plan", esc(name(a.plan)) + " <span class=\"obs\">from: " + esc(a.planFrom) + "</span>") + row("Paid subscription", sub) + row("Comp", comp) +
+        row("Email confirmed", a.confirmed ? "yes, " + fmt(a.confirmedAt) : "<b>no</b>" + (a.confirmationSent ? " (confirmation sent " + fmt(a.confirmationSent) + ")" : "")) +
+        row("Signs in with", esc(a.signIn)) + row("Last sign-in", fmt(a.lastSignIn)) + row("Last used", fmt(a.lastSeen)) +
+        row("Reset email last sent", fmt(a.recoverySent)) + row("Joined", fmt(a.joined)) + "</tbody></table></div>";
+      var staffT = !!a.staff && !(own && a.staff === "support");
+      if (a.staff === "owner") h += '<p class="obs">This is the owner\'s account. Nothing can be changed here.</p>';
+      else if (staffT && !own) h += '<p class="obs">This is a staff account. Ask the owner for changes.</p>';
+      else {
+        h += '<form data-tr-form="supact"><label>Why (goes in the audit log)<input name="reason" maxlength="300" autocomplete="off" required placeholder="e.g. user emailed support: no confirmation email"></label>' +
+          '<div class="trbtns">' + (a.confirmed ? "" : '<button type="submit" class="refresh" data-sup="confirm"' + dis + ">Confirm email by hand</button>") +
+          '<button type="submit" class="refresh" data-sup="reset"' + dis + ">Send password reset email</button>" +
+          (a.comp && (own || a.comp.byRole !== "owner") ? '<button type="submit" class="refresh" data-sup="uncomp"' + dis + ">End comp</button>" : "") +
+          (own ? '<button type="submit" class="refresh" data-sup="staff"' + dis + ">" + (a.staff === "support" ? "Take support access" : "Give support access") + "</button>" : "") + "</div>" +
+          '<fieldset class="trcomp"><legend>Comp a plan</legend><label>Plan<select name="tier"><option value="full">Full</option><option value="mid">Mid</option></select></label>' +
+          '<label>Days (' + (own ? "1 to 731" : "1 to 30") + ')<input type="number" name="days" min="1" max="' + (own ? 731 : 30) + '" value="7"></label>' +
+          (own ? '<label class="tpchk"><input type="checkbox" name="noend"> No end date</label>' : "") +
+          '<div class="trbtns"><button type="submit" class="refresh primary" data-sup="comp"' + dis + ">Give comp</button></div></fieldset></form>";
+      }
+    }
+    if (S.log) {
+      /* each action has a "started" record and a "done" record: show one line, unless it never got to "done" */
+      var doneOps = {}; S.log.forEach(function (r) { if (r.op && r.result === "done") doneOps[r.op] = 1; });
+      var shown = S.log.filter(function (r) { return !(r.result === "started" && r.op && doneOps[r.op]); });
+      h += "<h3>" + (own ? "Audit log" : "My audit log") + "</h3>";
+      if (!shown.length) h += '<p class="obs">Nothing yet.</p>';
+      else h += '<div class="trusers"><table><thead><tr><th>When (Z)</th><th>Who</th><th>What</th><th>Account</th><th>Why</th><th>Result</th></tr></thead><tbody>' +
+        shown.map(function (r) {
+          return "<tr><td>" + fmt(r.at) + "</td><td>" + esc((r.actor && r.actor.email) || "") + " <i>" + esc((r.actor && r.actor.role) || "") + "</i></td><td>" + esc(r.cmd) + (r.detail ? " (" + esc(r.detail) + ")" : "") +
+            "</td><td>" + esc((r.target && r.target.email) || "") + "</td><td>" + esc(r.reason || "") + "</td><td>" + esc(r.result || "") + "</td></tr>";
+        }).join("") + "</tbody></table></div>";
+    }
+    return h;
+  }
+  function supLookup(email) {
+    var S = UI.sup || (UI.sup = {}); S.email = email; S.notFound = false; UI.busy = true; say("Looking up…");
+    adminApi({ cmd: "lookup", email: email }).then(function (j) { UI.busy = false; S.acct = j.account; S.notFound = !j.account; say(""); }).catch(fail);
+  }
+  function supAction(f, cmd) {
+    var S = UI.sup || {}, a = S.acct; if (!a) return;
+    var body = { cmd: cmd, uid: a.uid, reason: f.reason.value, op: opId() };
+    if (cmd === "comp") { body.tier = f.tier.value; body.days = f.noend && f.noend.checked ? null : Number(f.days.value); }
+    if (cmd === "staff") body.on = a.staff !== "support";
+    var ask = { confirm: "Confirm " + a.email + " by hand?", reset: "Send a password reset email to " + a.email + "?", uncomp: "End the comp on " + a.email + "?",
+      staff: (body.on ? "Give support access to " : "Take support access from ") + a.email + "?",
+      comp: "Comp " + a.email + " " + name(body.tier || "full") + (body.days == null ? " with no end date" : " for " + body.days + " days") + "?" }[cmd];
+    if (ask && !W.confirm(ask)) return;
+    UI.busy = true; say("Working…");
+    adminApi(body).then(function (j) {
+      UI.busy = false; S.acct = j.account; if (S.log) loadSupLog(true);
+      say({ confirm: "Email confirmed.", reset: "Reset email sent. Tell them to open it on the device they use OSAP on.", comp: "Comp given.", uncomp: "Comp ended.", staff: body.on ? "Support access given." : "Support access taken away." }[cmd] || "Done.");
+    }).catch(fail);
+  }
+  /* quiet: refresh an open log after an action without replacing the action's message */
+  function loadSupLog(quiet) {
+    var S = UI.sup || (UI.sup = {});
+    if (!quiet) { UI.busy = true; say("Loading the audit log…"); }
+    adminApi({ cmd: "log" }).then(function (j) { S.log = j.records || []; if (quiet) render(); else { UI.busy = false; say(""); } }, quiet ? function () {} : fail);
   }
   function codesApi(body) {
     return session().then(function (a) {
@@ -528,6 +614,8 @@
     e.preventDefault();
     var f = e.target, k = f.getAttribute("data-tr-form");
     if (/^tm/.test(k)) { teamSubmit(f, k); return; }
+    if (k === "suplook") { if (!UI.busy) supLookup(f.email.value.trim()); return; }
+    if (k === "supact") { var sb = e.submitter || D.activeElement; if (!UI.busy && sb && sb.getAttribute("data-sup")) supAction(f, sb.getAttribute("data-sup")); return; }
     var em = f.email ? f.email.value.trim() : "", pw = f.password ? f.password.value : "";
     if (em) UI.email = em;
     if (k === "code") {
@@ -635,6 +723,7 @@
       UI.mode = k; say(""); return;
     }
     if (k === "users") { UI.msg = ""; UI.newCode = null; loadUsers(); return; }
+    if (k === "suplog") { loadSupLog(false); return; }
     if (k === "team") { UI.mode = "team"; UI.msg = ""; TM.data = null; TM.cases = null; render(); if (CFG.signedIn) loadTeam(); return; }
     if (k === "copy") {
       var done = function () { say("Code copied."); };
@@ -777,6 +866,9 @@
     ready: READY,
     open: function () { open("plans"); },
     users: function () { if (CFG && CFG.owner) open("users"); },
+    /* staff: "owner", "support" or null (netlify/functions/osap-account.mjs); only shows the Support button, the server checks every call */
+    staff: function () { return (CFG && CFG.staff) || null; },
+    support: function () { if (CFG && CFG.staff) open("support"); },
     allows: function (need) { return !locked(need); },
     /* the plan a feature inside a tool needs (tools/tiers.mjs FEATURES), or null when the rules do not name it */
     need: function (f) { return (CFG && CFG.rules && CFG.rules.features && CFG.rules.features[f]) || null; },
