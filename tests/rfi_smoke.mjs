@@ -42,6 +42,11 @@ const FIX = { schema: "osap-rfi/1", rules: "rfi-v1", built: new Date(NOW - 40 * 
       recent: [0, 4], base: [8, 6], psd: 300, first: iso(NOW - 85 * DAY), last: iso(NOW - 40 * DAY), passes: [pass(40, "A", 99, "IW2")],
       fix: { la: 10.9, lo: 104.1, a: 14, b: 5, az: 80, n: 12, g: 3, lines: [[103.7, 10.91, 104.5, 10.89], [104.5, 10.95, 103.7, 10.86], [103.8, 10.88, 104.4, 10.92]] } }] };
 
+const OSM = { elements: [
+  { type: "way", id: 101, center: { lat: 10.93, lon: 104.12 }, tags: { man_made: "radome", name: "Dome A" } },
+  { type: "node", id: 102, lat: 10.8, lon: 104.0, tags: { man_made: "tower", "tower:type": "radar" } },
+  { type: "node", id: 103, lat: 10.9301, lon: 104.1201, tags: { man_made: "tower", "tower:construction": "dome" } }] }; // same place as Dome A: listed once
+
 // rfi-new.json (tools/rfi_lib.mjs newSites): one new site at Phnom Penh, made a site 2 days ago
 const NEWFIX = { schema: "osap-rfi-new/1", rules: "rfi-v1", built: new Date(NOW - 40 * 60e3).toISOString(), credit: "Contains modified Copernicus Sentinel data",
   sites: [{ id: "rfi-2806-1037", la: 11.56, lo: 104.92, r: 31, geo: 2, hits: 4, looks: 6, days: 4, first: iso(NOW - 20 * DAY), last: iso(NOW - DAY), since: { t: iso(NOW - 2 * DAY), id: "S1C_IW_GRDH_1SDV_NEW" } }] };
@@ -52,6 +57,9 @@ async function open(opts, mode = {}) {
   if (mode.init) await ctx.addInitScript(mode.init);
   await ctx.route(/live-rfi\/rfi\.json/, (r) => { got.push("rfi.json"); return mode.down ? r.fulfill({ status: 404, body: "" }) : r.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify(FIX) }); });
   await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)(?!raw\.githubusercontent\.com\/01shane89-jpg\/AXIOM-APSAP\/live-rfi\/)/, (r) => r.abort());
+  // (registered after the catch-all, so they win) the area check's OpenStreetMap query (Overpass): a radome and a radar tower near the triangulated site, the first server busy
+  await ctx.route(/overpass-api\.de\/api\/interpreter/, (r) => { got.push("overpass-1"); return r.fulfill({ status: 429, body: "" }); });
+  await ctx.route(/overpass\.private\.coffee\/api\/interpreter/, (r) => { got.push("overpass-2"); got.q = r.request().postData(); return r.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify(OSM) }); });
   await ctx.addInitScript(() => { try { localStorage.setItem("osap-home", "map"); } catch (e) {} });
   const p = await ctx.newPage(); p.on("pageerror", (e) => errors.push(e.message));
   await p.goto(base + (mode.hash || ""), { waitUntil: "domcontentloaded" });
@@ -97,6 +105,21 @@ const txt = (h) => h.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
   ok((await nLines()) === 3, "desktop: opening it draws the 3 crossing lines, and they stay while its report shows");
   await p.evaluate(() => { const x = document.querySelector("#rv-pkg .pkghead .x"); if (x) x.click(); else window.__asapMap.closePopup(); }); await p.waitForTimeout(400);
   ok((await nLines()) === 0, "desktop: closing its report removes them");
+  // the area check: nothing asked of OpenStreetMap before a tap; then radar structures within the ellipse, listed and drawn
+  ok(!got.some((x) => /overpass/.test(x)), "desktop: the area check fetches nothing before a tap");
+  t = txt(await popOf(p, "site:quiet"));
+  ok(/Check the area within about 14 km/.test(t) && /before the first flag/.test(t) && /radar vehicle is a pixel or two/.test(t), "desktop: pop-up offers the area check with its radius and the 10 m limit");
+  const s2 = (await popOf(p, "site:quiet")).match(/datasetId=S2_L2A_CDAS&amp;fromTime=(\d{4}-\d\d-\d\d)/g) || [];
+  ok(s2.length === 2, "desktop: two Sentinel-2 links (before the first flag, last 30 days)");
+  await p.evaluate(() => { window.OSAP_RFI.layer().getLayers().find((x) => x.rfi === "site:quiet").openPopup(); }); await p.waitForTimeout(500);
+  await p.click("#rv-pkg [data-rfiscan]"); await p.waitForTimeout(1500);
+  const out = await p.evaluate(() => (document.querySelector("#rv-pkg .rfiscanout") || {}).textContent || "");
+  ok(/2 mapped within 14 km, nearest first/.test(out) && /Radome · Dome A · 4 km/.test(out) && /Radar tower · 16 km/.test(out) && /never an identification/.test(out) && /OpenStreetMap contributors/.test(out), "desktop: two mapped structures, nearest first, the dome counted once, hedged and credited (" + out.slice(0, 160) + ")");
+  ok(got.includes("overpass-1") && got.includes("overpass-2") && /around%3A14000%2C10\.9000%2C104\.1000/.test(got.q || ""), "desktop: a busy server falls through to the next; the query is round the fix, 14 km");
+  ok((await p.evaluate(() => { let n = 0; window.__asapMap.eachLayer((x) => { if (x.rfi === "scan") n++; }); return n; })) === 2, "desktop: both drawn on the map");
+  await p.click("#rv-pkg [data-rfisat]"); await p.waitForTimeout(800);
+  ok(await p.evaluate(() => window.OSAP_BASEMAP.get() === "sat" && window.__asapMap.getZoom() >= 12), "desktop: Aerial photos here switches to the Satellite map, zoomed in on the fix");
+  await p.evaluate(() => { window.OSAP_BASEMAP.set("grey"); const x = document.querySelector("#rv-pkg .pkghead .x"); if (x) x.click(); window.__asapMap.setView([10.5, 103.6], 7, { animate: false }); }); await p.waitForTimeout(500);
   await p.selectOption("#rfi-show", "change"); await p.waitForTimeout(300);
   let k2 = await kinds(p);
   ok(k2.includes("site:new") && k2.includes("site:quiet") && !k2.includes("site:recurring") && /Showing 2 of them/.test(await p.evaluate(() => document.getElementById("rfi-st").textContent)), "desktop: Show only new and quiet lately: " + k2.join(","));

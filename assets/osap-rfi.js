@@ -20,6 +20,12 @@
    - Choice kept in this browser only (localStorage "osap-rfi"). Nothing is fetched until switched on.
    - Each pop-up has "Radar coverage from here" (assets/osap-radarcov.js): the terrain-masked coverage and blind spots of a radar
      at the marker, computed, with the position caveat.
+   - "Check the area" in each pop-up (on demand, nothing fetched before a tap): radar structures mapped in OpenStreetMap within
+     the ellipse or r (Overpass: radar towers, radomes, objects named radar), drawn on the map and listed with their distance;
+     "Aerial photos here" (the Satellite base map, Esri World Imagery, 30 to 60 cm in most places) to look for domes, arrays,
+     cleared pads; and Sentinel-2 (10 m) pictures from before the first flag and from the last 30 days, to see whether something
+     was built or cleared. All possible matches, never an identification: most radars run outside 5.4 GHz, and many structures
+     are not mapped. At 10 m a radar vehicle is a pixel or two; only the aerial photos can show one.
    API: window.OSAP_RFI { on(), set(bool), data(), layer(), load() } */
 (function () {
   "use strict";
@@ -57,6 +63,23 @@
     return s.geo > 1 ? "Where flagged strips from " + s.geo + " different orbits cross: within about " + s.r + " km" :
       "Seen from one orbit only, so it lies somewhere along the flagged strip (dashed outline), up to about " + s.r + " km from the marker";
   }
+  /* the area check: how far to look (the ellipse's long axis, else r), 10 to 40 km */
+  function scanR(s) { return Math.max(10, Math.min(40, s.fix ? s.fix.a : s.r || 30)); }
+  function s2Url(s, from, to) {
+    var P = pos(s);
+    return "https://browser.dataspace.copernicus.eu/?zoom=13&lat=" + encodeURIComponent(P.la) + "&lng=" + encodeURIComponent(P.lo) +
+      "&datasetId=S2_L2A_CDAS&fromTime=" + from + "T00%3A00%3A00.000Z&toTime=" + to + "T23%3A59%3A59.999Z";
+  }
+  function dayOff(iso, d) { return new Date(Date.parse(iso) + d * 864e5).toISOString().slice(0, 10); }
+  function scanBlock(s) {
+    var R = scanR(s), first = s.first || s.last, last = s.last || s.first;
+    return '<div class="rfiscan"><p class="obs" style="margin:6px 0 2px"><b>Check the area</b> within about ' + esc(R) + " km:</p>" +
+      '<p style="margin:2px 0"><button type="button" class="rfibtn" data-rfiscan="' + esc(s.id) + '">Mapped radar structures</button> ' +
+      '<button type="button" class="rfibtn" data-rfisat="' + esc(s.id) + '">Aerial photos here</button></p>' +
+      '<p class="obs" style="margin:2px 0;font-size:12px">Sentinel-2 (10 m): <a href="' + esc(s2Url(s, dayOff(first, -90), dayOff(first, -1))) + '" target="_blank" rel="noopener noreferrer">before the first flag</a> · ' +
+      '<a href="' + esc(s2Url(s, dayOff(last, -30), day(last))) + '" target="_blank" rel="noopener noreferrer">last 30 days</a>, to see whether something was built or cleared. At 10 m a radar vehicle is a pixel or two.</p>' +
+      '<div class="rfiscanout" aria-live="polite"></div></div>';
+  }
   function pop(s) {
     var rows = (s.passes || []).map(function (p) {
       return "<li><b>" + esc(zt(Date.parse(p.t))) + "</b> · " + esc(p.sat) + " " + (p.dir === "D" ? "descending" : "ascending") + ", orbit " + esc(p.rel) + ", " + esc(p.sw) +
@@ -68,6 +91,7 @@
       "Last 30 days: " + esc(s.recent[0]) + " of " + esc(s.recent[1]) + " passes. Before that: " + esc(s.base[0]) + " of " + esc(s.base[1]) + ".</p>" +
       '<p class="obs" style="margin:4px 0">Grid <b>' + esc(grid(pos(s).la, pos(s).lo)) + "</b>. " + esc(where(s)) + ".</p>" +
       (W.OSAP_RADARCOV ? '<p style="margin:6px 0"><button type="button" class="rfirc" data-radarcov="' + esc([pos(s).la, pos(s).lo, s.fix ? Math.max(5, s.fix.a) : s.r].join(",")) + '">Radar coverage from here</button> <span style="font-size:11px">what a radar at the marker could see, and its blind spots (computed)</span></p>' : "") +
+      scanBlock(s) +
       (rows ? '<p class="obs" style="margin:6px 0 2px"><b>Flagged passes</b>, newest first' + (s.hits > (s.passes || []).length ? " (latest " + (s.passes || []).length + " of " + esc(s.hits) + ")" : "") + ':</p><ul class="rfil">' + rows + "</ul>" : "") +
       '<p class="obs" style="margin:4px 0;font-size:11px">' + esc(LIMIT) + " " + esc(CAVEAT) + "</p>" +
       '<p class="obs" style="margin:4px 0;font-size:11px">' + credit() + "</p></div>";
@@ -131,6 +155,68 @@
     });
     if (!map.hasLayer(lineGrp)) lineGrp.addTo(map);
   }
+  /* ---------- the area check: OpenStreetMap radar structures (Overpass), on a tap only ---------- */
+  var OVERPASS = ["https://overpass-api.de/api/interpreter", "https://overpass.private.coffee/api/interpreter", "https://maps.mail.ru/osm/tools/overpass/api/interpreter", "https://overpass.kumi.systems/api/interpreter"];
+  var scanGrp = null, scanCache = {};
+  function siteById(id) { return ((DATA && DATA.sites) || []).filter(function (x) { return x.id === id; })[0] || null; }
+  function overpass(q, i) {
+    i = i || 0;
+    if (i >= OVERPASS.length) return Promise.reject(new Error("no OpenStreetMap server answered"));
+    var ac = W.AbortController ? new AbortController() : null, t = setTimeout(function () { if (ac) ac.abort(); }, 25000);
+    return fetch(OVERPASS[i], { method: "POST", body: "data=" + encodeURIComponent(q), headers: { "Content-Type": "application/x-www-form-urlencoded" }, signal: ac ? ac.signal : undefined })
+      .then(function (r) { clearTimeout(t); if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+      .catch(function () { clearTimeout(t); return overpass(q, i + 1); });
+  }
+  function kmTo(a, b, c, d) { var r = Math.PI / 180, x = Math.sin(((c - a) * r) / 2), y = Math.sin(((d - b) * r) / 2); return 12742 * Math.asin(Math.sqrt(x * x + Math.cos(a * r) * Math.cos(c * r) * y * y)); }
+  function what(t) {
+    t = t || {};
+    return t["tower:type"] === "radar" ? "Radar tower" : t.man_made === "radome" || t.building === "radome" || t["tower:construction"] === "dome" ? "Radome" :
+      t.man_made === "radar" ? "Radar" : /radar/i.test(t.name || "") ? "Named radar" : "Radar structure";
+  }
+  function scan(s, out) {
+    var P = pos(s), R = scanR(s);
+    out.innerHTML = '<p class="obs" style="margin:4px 0">Looking in OpenStreetMap…</p>';
+    var a = "(around:" + Math.round(R * 1000) + "," + (+P.la).toFixed(4) + "," + (+P.lo).toFixed(4) + ")";
+    var q = '[out:json][timeout:25];(nwr["tower:type"="radar"]' + a + ';nwr["man_made"="radar"]' + a + ';nwr["man_made"="radome"]' + a + ';nwr["building"="radome"]' + a +
+      ';nwr["tower:construction"="dome"]' + a + ';nwr["name"~"[Rr]adar"]' + a + ";);out center tags 80;";
+    var p = scanCache[s.id] ? Promise.resolve(scanCache[s.id]) : overpass(q).then(function (j) { scanCache[s.id] = j; return j; });
+    p.then(function (j) {
+      var seen = {}, items = ((j && j.elements) || []).map(function (e) {
+        var la = e.lat != null ? e.lat : e.center && e.center.lat, lo = e.lon != null ? e.lon : e.center && e.center.lon;
+        if (!isFinite(la) || !isFinite(lo)) return null;
+        var k = Math.round(la * 200) + ":" + Math.round(lo * 200); if (seen[k]) return null; seen[k] = 1; /* one per ~500 m: a dome and its tower */
+        return { la: la, lo: lo, d: kmTo(P.la, P.lo, la, lo), w: what(e.tags), n: String((e.tags && e.tags.name) || "").slice(0, 80), u: "https://www.openstreetmap.org/" + e.type + "/" + e.id };
+      }).filter(Boolean).sort(function (x, y) { return x.d - y.d; }).slice(0, 12);
+      showScan(items);
+      out.innerHTML = (items.length ? '<p class="obs" style="margin:4px 0"><b>' + items.length + "</b> mapped within " + esc(R) + " km, nearest first (orange squares on the map):</p><ul class=\"rfil\">" +
+        items.map(function (x) { return "<li>" + esc(x.w) + (x.n ? " · " + esc(x.n) : "") + " · " + esc(Math.round(x.d)) + " km · grid " + esc(grid(x.la, x.lo)) + ' · <a href="' + esc(x.u) + '" target="_blank" rel="noopener noreferrer">OpenStreetMap</a></li>'; }).join("") + "</ul>" :
+        '<p class="obs" style="margin:4px 0">No radar structure is mapped within ' + esc(R) + " km. Many are not mapped: look at the aerial photos.</p>") +
+        '<p class="obs" style="margin:2px 0;font-size:11px">Possible matches only, never an identification: a mapped radar may not be this transmitter (most radars use other bands). Map data © OpenStreetMap contributors (ODbL).</p>';
+    }).catch(function (e) { out.innerHTML = '<p class="obs" style="margin:4px 0">Could not reach OpenStreetMap (' + esc(e.message) + "). Try again later.</p>"; });
+  }
+  function showScan(items) {
+    if (!map) return;
+    if (!scanGrp) scanGrp = L.layerGroup();
+    scanGrp.clearLayers();
+    (items || []).forEach(function (x) {
+      var m = L.marker([x.la, x.lo], { icon: L.divIcon({ className: "rfisq", iconSize: [12, 12] }), keyboard: false });
+      m.rfi = "scan"; m.bindTooltip(esc(x.w) + (x.n ? " · " + esc(x.n) : "") + " (OpenStreetMap)", { direction: "top" }); scanGrp.addLayer(m);
+    });
+    if (items && items.length && !map.hasLayer(scanGrp)) scanGrp.addTo(map);
+    if (!items || !items.length) { if (map.hasLayer(scanGrp)) map.removeLayer(scanGrp); }
+  }
+  D.addEventListener("click", function (e) {
+    var b = e.target.closest && e.target.closest("[data-rfiscan],[data-rfisat]"); if (!b) return;
+    var s = siteById(b.getAttribute("data-rfiscan") || b.getAttribute("data-rfisat")); if (!s || !map) return;
+    if (b.hasAttribute("data-rfisat")) {
+      var P = pos(s);
+      if (W.OSAP_BASEMAP) W.OSAP_BASEMAP.set("sat");
+      map.setView([P.la, P.lo], Math.max(map.getZoom(), 12));
+      return;
+    }
+    var box = b.closest(".rfipop"), out = box && box.querySelector(".rfiscanout");
+    if (out) scan(s, out);
+  });
   function status() {
     if (!st.on) return "Off. Switch on to load.";
     if (ERR && !DATA) return "Could not load the file (" + esc(ERR) + ").";
@@ -170,6 +256,7 @@
       if (!timer) timer = setInterval(function () { if (!D.hidden) load(); }, EVERY);
     } else {
       if (map.hasLayer(grp)) map.removeLayer(grp);
+      showScan(null); showLines(null);
       if (timer) { clearInterval(timer); timer = null; }
     }
     draw(); panel();
@@ -201,7 +288,9 @@
     if (!map || !W.L || !mount()) { if (n < 160) setTimeout(function () { start(n + 1); }, 250); return; }
     var css = D.createElement("style");
     css.textContent = "#ml-rfi .rfictl{margin:2px 0 4px 22px}#ml-rfi select{font:inherit;font-size:16px;min-height:40px;max-width:100%;padding:4px 6px;border:1px solid var(--line,#ccc);border-radius:6px;background:var(--surface,#fff);color:var(--ink,inherit);margin-left:6px}" +
-      "@media (min-width:700px) and (pointer:fine){#ml-rfi select{font-size:13px;min-height:30px}}.rfipop .rfitag{font-size:11px;opacity:.8;white-space:nowrap}.rfipop .rfil{margin:2px 0 6px;padding-left:18px;font-size:12px}.rfipop .rfil li{margin:2px 0;overflow-wrap:anywhere}.rfipop .rfirc{font:inherit;font-size:12.5px;min-height:32px;padding:3px 10px;border:1px solid #0b7285;border-radius:5px;background:#0b7285;color:#fff;cursor:pointer}";
+      "@media (min-width:700px) and (pointer:fine){#ml-rfi select{font-size:13px;min-height:30px}}.rfipop .rfitag{font-size:11px;opacity:.8;white-space:nowrap}.rfipop .rfil{margin:2px 0 6px;padding-left:18px;font-size:12px}.rfipop .rfil li{margin:2px 0;overflow-wrap:anywhere}.rfipop .rfirc{font:inherit;font-size:12.5px;min-height:32px;padding:3px 10px;border:1px solid #0b7285;border-radius:5px;background:#0b7285;color:#fff;cursor:pointer}" +
+      ".rfipop .rfibtn{font:inherit;font-size:12.5px;min-height:32px;padding:3px 10px;margin:2px 4px 2px 0;border:1px solid #0b7285;border-radius:5px;background:var(--surface,#fff);color:#0b7285;cursor:pointer}" +
+      ".rfisq{background:#ef6c00;border:2px solid #fff;box-shadow:0 0 0 1px #5d4037;box-sizing:border-box}";
     D.head.appendChild(css);
     if (!map.getPane("rfipane")) { map.createPane("rfipane"); map.getPane("rfipane").style.zIndex = 654; }
     grp = L.layerGroup();
