@@ -34,8 +34,8 @@
   var URL_ = "locked/live-rfi/rfi.json", LSK = "osap-rfi", EVERY = 30 * 60e3, STALE = 8 * 36e5;
   var COL = { recurring: "#7b1fa2", new: "#d84315", quiet: "#546e7a" };
   var NAME = { recurring: "Flagged again and again", new: "New: flagged lately, never in earlier looks", quiet: "Quiet lately: flagged before, not in recent looks" };
-  var st = { on: false, show: "all" }, DATA = null, ERR = "", map = null, grp = null, rend = null, timer = null, busy = false, AREA_Z = 6;
-  try { var v = JSON.parse(localStorage.getItem(LSK) || "null"); if (v) { st.on = v.on === true; st.show = /^(all|half|change)$/.test(v.show || "") ? v.show : "all"; } } catch (e) {}
+  var st = { on: false, show: "all", sea: true }, DATA = null, ERR = "", map = null, grp = null, rend = null, timer = null, busy = false, AREA_Z = 6;
+  try { var v = JSON.parse(localStorage.getItem(LSK) || "null"); if (v) { st.on = v.on === true; st.show = /^(all|half|change)$/.test(v.show || "") ? v.show : "all"; st.sea = v.sea !== false; } } catch (e) {}
   function save() { try { localStorage.setItem(LSK, JSON.stringify(st)); } catch (e) {} }
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function zt(ms) { return W.OSAP_TIME && W.OSAP_TIME.dualT ? W.OSAP_TIME.dualT(ms, { date: true }) : new Date(ms).toISOString().slice(0, 16).replace("T", " ") + "Z"; }
@@ -133,6 +133,44 @@
       '<p class="obs rfiaxis"><span>' + esc(fmtDay(from)) + "</span><span>" + esc(fmtDay(end)) + "</span></p>" +
       '<p class="obs" style="margin:2px 0;font-size:12px">' + said + " Tall bar: flagged. Short: listened, heard nothing. Blank: no pass." + (gaps ? " Hatched: Sentinel-1 data missing that day." : "") + "</p>";
   }
+  /* sea-v1: single passes that heard something over open water (tools/rfi_sea.mjs), the last SEA_D days */
+  var SEA_D = 7, SEACOL = "#00838f";
+  function seaShown() { if (!st.sea || !DATA || !Array.isArray(DATA.sea)) return []; var from = Date.parse(DATA.built) - SEA_D * 864e5; return DATA.sea.filter(function (e) { return Date.parse(e.t) >= from && isFinite(e.la) && isFinite(e.lo) && Array.isArray(e.q) && e.q.length === 4; }); }
+  function kmq(a, b) { var kx = 111.32 * Math.cos((a[1] * Math.PI) / 180); return Math.round(Math.hypot((b[0] - a[0]) * kx, (b[1] - a[1]) * 110.57)); }
+  function aisLine(a) {
+    if (!a) return "Not checked against ship positions: only passes from the last 36 hours are.";
+    if (a.err) return "Ship positions could not be checked (" + a.err + ").";
+    if (a.cov === "thin") return "Too few ships report AIS positions around here (" + (a.near || 0) + " in reach) to say whether one was in the strip. AIS receivers are sparse in much of this region.";
+    var gov = (a.mil ? a.mil + " military" : "") + (a.mil && a.le ? ", " : "") + (a.le ? a.le + " law enforcement" : "");
+    if (!a.fixAt) return "None of the " + a.checked + " ships that could have been there had a position near the time of the pass, so AIS cannot say either way.";
+    if (a.n) return "AIS: " + a.n + " of the " + a.fixAt + " ships with a position at the time " + (a.n === 1 ? "was" : "were") + " inside the strip" + (gov ? " (" + gov + ")" : "") + ". Merchant ship radars work at 3 and 9 GHz, which Sentinel-1 does not hear, so a cargo ship or tanker is an unlikely source." +
+      (a.partial ? " " + (a.cand - a.checked) + " more could have been there and were not checked." : "");
+    return "AIS: no ship position put a ship inside the strip at the time (" + a.fixAt + " of the " + a.checked + " ships that could have been there had a position then, none in it" +
+      (a.partial ? "; " + (a.cand - a.checked) + " more were not checked" : "") + "). If a ship carried the transmitter, its AIS was off or not heard there; an aircraft or a platform is also possible.";
+  }
+  function seaPop(e) {
+    var q = e.q, p = { id: e.id, t: e.t };
+    return '<div class="pop rfipop"><b>Radar heard at sea</b> <span class="rfitag">one pass, C band, about 5.4 GHz</span>' +
+      '<p class="obs" style="margin:4px 0">Sentinel-1 (' + esc(e.sat) + " " + (e.dir === "D" ? "descending" : "ascending") + ", orbit " + esc(e.rel) + ", " + esc(e.sw) + ") flagged a transmitter in its band at <b>" + esc(zt(Date.parse(e.t))) +
+      "</b>, over open water at least 25 km from land. It was somewhere in the strip (dashed, about " + esc(kmq(q[1], q[2])) + " km along the pass and " + esc(kmq(q[0], q[1])) + " km across it). One pass only, so it may have been moving.</p>" +
+      '<p class="obs" style="margin:4px 0">' + esc(aisLine(e.ais)) + "</p>" +
+      '<p class="obs" style="margin:4px 0">Grid <b>' + esc(grid(e.la, e.lo)) + '</b> · <a href="' + esc(sceneUrl(p, e)) + '" target="_blank" rel="noopener noreferrer">Scene</a> · <a href="' + esc(recUrl(p)) + '" target="_blank" rel="noopener noreferrer">Record</a></p>' +
+      '<p class="obs" style="margin:4px 0;font-size:11px">' + esc(LIMIT) + " " + esc(CAVEAT0) + "</p>" +
+      '<p class="obs" style="margin:4px 0;font-size:11px">' + credit() + (e.ais && e.ais.cov ? " " + esc((DATA.aisSrc && DATA.aisSrc.credit) || "Vessel positions: Open Waters AIS (openwaters.io/ais/)") + "." : "") + "</p></div>";
+  }
+  function drawSea() {
+    seaShown().forEach(function (e) {
+      if (map.getZoom() >= AREA_Z) {
+        var a = L.polygon(e.q.map(function (x) { return [x[1], x[0]]; }), { pane: "rfipane", renderer: rend, color: SEACOL, weight: 1.5, dashArray: "3 5", fillColor: SEACOL, fillOpacity: 0.05, interactive: false });
+        a.rfi = "seastrip"; grp.addLayer(a);
+      }
+      var sz = map.getZoom() < 5 ? 9 : 12;
+      var m = L.marker([e.la, e.lo], { pane: "rfipane", icon: L.divIcon({ className: "rfisea", html: '<span style="width:' + sz + "px;height:" + sz + 'px"></span>', iconSize: [sz + 4, sz + 4] }), keyboard: true, title: "Radar heard at sea" });
+      m.rfi = "sea"; m.bindPopup(function () { return seaPop(e); }, { maxWidth: 380 });
+      m.bindTooltip("Heard at sea · one pass · " + esc(zt(Date.parse(e.t))) + (e.ais && e.ais.cov === "ok" && e.ais.fixAt && !e.ais.n ? " · no AIS ship in the strip" : ""), { direction: "top" });
+      grp.addLayer(m);
+    });
+  }
   function pop(s) {
     var rows = (s.passes || []).map(function (p) {
       return "<li><b>" + esc(zt(Date.parse(p.t))) + "</b> · " + esc(p.sat) + " " + (p.dir === "D" ? "descending" : "ascending") + ", orbit " + esc(p.rel) + ", " + esc(p.sw) +
@@ -180,6 +218,7 @@
       m.bindTooltip((s.back ? "Active again · " : s.st === "new" ? "New · " : s.st === "quiet" ? "Quiet lately · " : "") + "Possible emitter · " + esc(s.hits) + " of " + esc(s.looks) + " passes · last " + esc(day(s.last)), { direction: "top" });
       grp.addLayer(m);
     });
+    drawSea();
   }
   /* the 95 % ellipse as a polygon: a, b in km, az = long axis from north */
   function ellipse(f) {
@@ -283,7 +322,8 @@
       esc((k.scenes || 0).toLocaleString("en-US")) + " passes, " + esc(day(w.oldest)) + " to " + esc(day(w.newest)) + ". " +
       "<b>" + esc(k.sites || 0) + "</b> possible emitters" + (k.new ? ", " + esc(k.new) + " new" : "") + (k.back ? ", " + esc(k.back) + " active again" : "") + (k.quiet ? ", " + esc(k.quiet) + " quiet lately" : "") + "." +
       (w.holes && w.holes.length ? " Sentinel-1 data still missing on " + esc(w.holes.length) + (w.holes.length === 1 ? " day" : " days") + " (being read again)." : "") +
-      (k.fixed ? " " + esc(k.fixed) + " triangulated from crossing passes." : "") + fill +
+      (k.fixed ? " " + esc(k.fixed) + " triangulated from crossing passes." : "") +
+      (st.sea && Array.isArray(DATA.sea) ? " " + esc(seaShown().length) + " heard at sea in the last " + SEA_D + " days (single passes)." : "") + fill +
       (st.show !== "all" ? " Showing " + esc((DATA.sites || []).filter(shown).length) + " of them." : "") +
       (ERR ? " Last update failed (" + esc(ERR) + "); showing the previous one." : "");
   }
@@ -296,6 +336,7 @@
         return '<p class="mlkey" style="margin:2px 0"><span style="' + sh + '"></span>' + esc(NAME[k]) + "</p>";
       }).join("") +
       '<p class="mlkey" style="margin:2px 0"><span style="background:' + COL.recurring + ';border:3px solid #2e7d32;border-radius:50%;box-sizing:border-box"></span>Active again: flagged lately after a quiet spell</p>' +
+      (st.sea ? '<p class="mlkey" style="margin:2px 0"><span class="rfisea" style="display:inline-block;width:16px;height:16px;position:relative;vertical-align:middle;margin-right:6px"><span style="width:10px;height:10px"></span></span>Heard at sea: one pass over open water, last ' + SEA_D + " days</p>" : "") +
       '<p class="mlkey" style="margin:2px 0">Zoom in for where it can be: a solid ellipse where passes crossed (tap the marker for their lines), a dashed outline where they did not. About 5.38 to 5.43 GHz only.</p>' : "");
   }
   function load(force) {
@@ -327,6 +368,7 @@
     d.style.cssText = "border-top:1px solid var(--line,#ddd);margin-top:6px;padding-top:4px";
     d.innerHTML = '<label class="mlrow"><input type="checkbox" data-rfi="on"' + (st.on ? " checked" : "") + '><span><b>Possible radar emitters (Sentinel-1)</b><i>Places where the Sentinel-1 radar satellites keep hearing a ground transmitter in their own band, pass after pass, over the last 90 days. Rebuilt every 3 hours from free Copernicus data</i></span></label>' +
       '<div class="rfictl"><label>Show <select id="rfi-show" aria-label="Which possible emitters to show"><option value="all">All possible emitters</option><option value="half">Flagged on half the passes or more</option><option value="change">Only changes: new, active again, quiet lately</option></select></label></div>' +
+      '<label class="mlrow rfictl" style="margin-left:22px"><input type="checkbox" data-rfi="sea"' + (st.sea ? " checked" : "") + '><span>Also show radar heard at sea<i>Single passes over open water, last ' + SEA_D + ' days, with a check against ship positions (AIS)</i></span></label>' +
       '<p class="mlkey" id="rfi-st"></p>' +
       '<p class="mlkey">A single flag is common and never shown: a marker needs flags on at least 3 passes on 3 days, and on at least 35% of the passes that listened.</p>' +
       '<p class="mlkey">' + esc(LIMIT) + " A possible emitter, not an identification.</p>";
@@ -337,6 +379,7 @@
       var t = e.target;
       if (t.dataset && t.dataset.rfi === "on") { st.on = t.checked; save(); run(); }
       else if (t.id === "rfi-show") { st.show = t.value; save(); draw(); panel(); }
+      else if (t.dataset && t.dataset.rfi === "sea") { st.sea = t.checked; save(); draw(); panel(); }
     });
     panel();
     return true;
@@ -347,6 +390,7 @@
     var css = D.createElement("style");
     css.textContent = "#ml-rfi .rfictl{margin:2px 0 4px 22px}#ml-rfi select{font:inherit;font-size:16px;min-height:40px;max-width:100%;padding:4px 6px;border:1px solid var(--line,#ccc);border-radius:6px;background:var(--surface,#fff);color:var(--ink,inherit);margin-left:6px}" +
       "@media (min-width:700px) and (pointer:fine){#ml-rfi select{font-size:13px;min-height:30px}}.rfipop .rfitag{font-size:11px;opacity:.8;white-space:nowrap}.rfipop .rfiact{display:block;width:100%;height:22px;margin:2px 0 0}.rfipop .rfiaxis{display:flex;justify-content:space-between;margin:0;font-size:11px;opacity:.75}.rfipop .rfil{margin:2px 0 6px;padding-left:18px;font-size:12px}.rfipop .rfil li{margin:2px 0;overflow-wrap:anywhere}.rfipop .rfirc{font:inherit;font-size:12.5px;min-height:32px;padding:3px 10px;border:1px solid #0b7285;border-radius:5px;background:#0b7285;color:#fff;cursor:pointer}" +
+      ".rfisea{background:none;border:0}.rfisea span{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) rotate(45deg);background:#00838f;border:2px solid #fff;box-shadow:0 0 0 1px #004d55;box-sizing:border-box}" +
       ".rfipop .rfibtn{font:inherit;font-size:12.5px;min-height:32px;padding:3px 10px;margin:2px 4px 2px 0;border:1px solid #0b7285;border-radius:5px;background:var(--surface,#fff);color:#0b7285;cursor:pointer}" +
       ".rfisq{background:#ef6c00;border:2px solid #fff;box-shadow:0 0 0 1px #5d4037;box-sizing:border-box}";
     D.head.appendChild(css);

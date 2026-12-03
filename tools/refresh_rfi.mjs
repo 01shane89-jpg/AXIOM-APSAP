@@ -20,6 +20,10 @@ import path from "node:path";
 import zlib from "node:zlib";
 import { RULES, SCHEMA, SOURCE, WINDOW_D, RECENT_D, FIX, ACT, parseRfi, sceneRecord, findSites, fixSites, prune, newSites, holes } from "./rfi_lib.mjs";
 import { loadRefs, loadAirfields, knownNear, scoreRefs } from "./rfi_refs.mjs";
+import { SEA, SEA_KEEP_D, COAST_DEG, seaFlags, keepSea, markSites, aisCheck } from "./rfi_sea.mjs";
+import { ccsAt } from "./geo_cc.mjs";
+import { SOURCE as AIS_SOURCE } from "./darkships_lib.mjs";
+import { usable } from "./nc_strip.mjs";
 
 const [OUT, PREV] = process.argv.slice(2);
 if (!OUT) { console.error("usage: node tools/refresh_rfi.mjs OUT_DIR [PREV_DIR]"); process.exit(2); }
@@ -103,6 +107,7 @@ const queue = listed.filter((f) => f && f.id && !known.has(f.id) && (state.skip[
   .sort((x, y) => (String(x.properties && x.properties.start_datetime) < String(y.properties && y.properties.start_datetime) ? 1 : -1)).slice(0, MAX_FETCH);
 
 let got = 0, bad = 0, miss = 0, flagged = 0, i = 0;
+const fresh = []; // scenes read this run (sea-v1 looks at these)
 async function worker() {
   while (i < queue.length && Date.now() - t0 < BUDGET_MS) {
     const f = queue[i++], a = f.assets || {}, href = (a["schema-product-vv"] || a["schema-product-hh"] || {}).href;
@@ -115,7 +120,7 @@ async function worker() {
       if (len > 2e6) { state.skip[f.id] = 9; bad++; continue; }
       const rec = sceneRecord(f, parseRfi(await r.text()));
       if (!rec) { state.skip[f.id] = 9; bad++; continue; }
-      state.scenes.push(rec); got++;
+      state.scenes.push(rec); got++; fresh.push(rec);
       if (rec.n.some((x) => x[2])) flagged++;
     } catch (e) { state.skip[f.id] = (state.skip[f.id] || 0) + 1; bad++; }
   }
@@ -162,6 +167,36 @@ for (const k of Object.keys(state.skip)) if (!keep.has(k) && state.skip[k] < 9) 
 if (Object.keys(state.skip).length > 200000) state.skip = {};
 const sites = findSites(state.scenes, now);
 const fx = fixSites(sites, state.scenes.filter((s) => Date.parse(s.t) >= winFrom));
+// sea-v1 (tools/rfi_sea.mjs): flags at sea from the scenes read this run (every scene in the window on the first run), kept
+// SEA_KEEP_D days in the state; the freshest events not inside a site get an AIS check (Open Waters, token from OPENWATERS_TOKEN
+// when set, never logged), AIS_EVENTS events and AIS_TRACKS ship tracks a run at most.
+const landC = new Map();
+const isLand = (la, lo) => { const k = Math.round(la * 20) + ":" + Math.round(lo * 20); if (!landC.has(k)) landC.set(k, ccsAt(la, lo, COAST_DEG).length > 0); return landC.get(k); };
+const firstSea = !Array.isArray(state.sea);
+state.sea = keepSea(state.sea, seaFlags(firstSea ? state.scenes.filter((x) => Date.parse(x.t) >= now - SEA_KEEP_D * DAY) : fresh, isLand), now);
+const seaInSites = markSites(state.sea, sites);
+const OW_TOKEN = (process.env.OPENWATERS_TOKEN || "").trim(), AIS_EVENTS = num(process.env.AIS_EVENTS, 6), aisBudget = { tracks: num(process.env.AIS_TRACKS, 40) };
+let aisDone = 0, aisErr = "", aisTok = OW_TOKEN ? "used" : "none";
+const aisOk = usable([AIS_SOURCE]).length > 0;
+async function owGet(p) {
+  for (let k = 0; k < 2; k++) {
+    const r = await fetch("https://ais.openwaters.io" + p, { headers: { "user-agent": "AXIOM-OSAP/1.0 (situational awareness; radar heard at sea; https://osap.axiom-intelligence-systems.com)", accept: "application/json",
+      ...(aisTok === "used" ? { authorization: "Bearer " + OW_TOKEN } : {}) }, signal: AbortSignal.timeout(30000) });
+    if ((r.status === 401 || r.status === 403) && aisTok === "used") { aisTok = "refused"; continue; } // a bad secret: ask anonymously
+    if (!r.ok) throw new Error("AIS HTTP " + r.status);
+    await new Promise((res) => setTimeout(res, 250)); // polite pace
+    return r.json();
+  }
+  throw new Error("AIS refused");
+}
+if (aisOk && AIS_EVENTS > 0) {
+  for (const e of state.sea.filter((x) => !x.site && !x.ais && now - Date.parse(x.t) <= 36 * 36e5).slice(0, AIS_EVENTS)) {
+    if (Date.now() - t0 > BUDGET_MS + 3 * 60e3) break;
+    const r = await aisCheck(e, owGet, aisBudget, Date.now(), aisTok === "used" ? 400 : 100);
+    if (r) { e.ais = r; aisDone++; if (r.err) aisErr = r.err; }
+  }
+}
+
 // Answer key (tools/rfi_refs.mjs): known public radars and big airfields near each site (s.kr, s.ka), and the scorecard (body.acc).
 // Context only; a missing key file leaves both out and the run goes on.
 let acc, refsSrc, nearN = 0, refsErr;
@@ -176,14 +211,17 @@ const counts = {
   scenes: state.scenes.length, flagged: state.scenes.filter((s) => s.n.some((x) => x[2])).length,
   packets: state.scenes.reduce((a, s) => a + s.n.length, 0), hits: state.scenes.reduce((a, s) => a + s.n.filter((x) => x[2]).length, 0),
   sites: sites.length, new: sites.filter((s) => s.st === "new").length, quiet: sites.filter((s) => s.st === "quiet").length,
-  fixed: sites.filter((s) => s.fix).length, merged: fx.merged, known: nearN, back: sites.filter((s) => s.back).length, bursts: state.scenes.filter((s) => Array.isArray(s.b)).length, lines: fx.lines,
-  run: { listed: listed.length, listFails, queued: queue.length, read: got, flagged, failed: bad, noAnnotation: miss, burstsRead: bGot, burstsFailed: bFail, repaired, err: listErr || undefined },
+  fixed: sites.filter((s) => s.fix).length, merged: fx.merged, known: nearN, back: sites.filter((s) => s.back).length, sea: state.sea.length - seaInSites, bursts: state.scenes.filter((s) => Array.isArray(s.b)).length, lines: fx.lines,
+  run: { listed: listed.length, listFails, queued: queue.length, read: got, flagged, failed: bad, noAnnotation: miss, burstsRead: bGot, burstsFailed: bFail, repaired, seaFresh: fresh.length, aisChecked: aisDone, aisTracks: num(process.env.AIS_TRACKS, 40) - aisBudget.tracks, aisToken: aisTok, aisErr: aisErr || undefined, err: listErr || undefined },
 };
 const body = {
   schema: SCHEMA, rules: RULES, fix: FIX, act: ACT, built: new Date(now).toISOString(),
   src: { name: SOURCE.name, host: SOURCE.host, lic: SOURCE.lic, credit: SOURCE.credit, nc: SOURCE.nc },
   window: { days: WINDOW_D, recent: RECENT_D, oldest, newest, complete: !!(state.bf && Date.parse(state.bf) <= winFrom + DAY), holes: holes(state.scenes, now, NEW_DAYS) },
   refs: refsSrc, acc, bbox: BBOX || undefined, counts, sites,
+  // sea-v1: single-pass flags at sea, newest first; those inside a site are left out (the site has them)
+  seaRules: SEA, sea: state.sea.filter((e) => !e.site),
+  aisSrc: state.sea.some((e) => e.ais && e.ais.cov) ? { name: AIS_SOURCE.name, url: AIS_SOURCE.url, credit: AIS_SOURCE.credit, nc: AIS_SOURCE.nc } : undefined,
 };
 fs.mkdirSync(OUT, { recursive: true });
 fs.writeFileSync(path.join(OUT, "rfi.json"), JSON.stringify(body) + "\n");
@@ -195,5 +233,5 @@ fs.writeFileSync(path.join(OUT, "state.json.gz"), zlib.gzipSync(JSON.stringify(s
 console.log(`rfi ${RULES}: listed ${listed.length}, read ${got} new scenes (${flagged} with a flagged listen-only packet), ${miss} without annotation, ${bad} failed; ` +
   `${counts.scenes} scenes ${oldest || "-"}..${newest || "-"} in the window (${counts.hits}/${counts.packets} packets flagged); ${sites.length} possible emitters ` +
   `(${counts.new} new, ${counts.quiet} quiet), ${counts.fixed} placed by crossing passes (bursts on ${counts.bursts} scenes, ${bGot} read this run); ${Math.round((Date.now() - t0) / 1000)} s` + (acc ? `; answer key: ${acc.groups.in.hit}/${acc.groups.in.n} in-band radars within ${acc.km} km, ${nearN} sites with a known radar or airfield near` : "; answer key not read (" + refsErr + ")") +
-  (listErr ? "; ERROR " + listErr : ""));
+  `; at sea ${counts.sea} single-pass flags (${aisDone} AIS-checked, token ${aisTok})` + (listErr ? "; ERROR " + listErr : ""));
 if (listFails && !listed.length && !got) process.exit(1);
