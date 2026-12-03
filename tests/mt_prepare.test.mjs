@@ -21,6 +21,8 @@ const { prepareForModel, translateAll } = await import(path.join(repo, "tools/tr
 let ok = 0; const t = async (name, f) => { await f(); ok++; console.log("ok -", name); };
 
 await t("Thai abbreviated months and years are written out", () => {
+  // Korean country abbreviations written out (2026-12-03: 방중, a visit to China, came out as a visit to the United States)
+  assert.equal(prepareForModel("김정은, 첫 국빈방중 마무리", "ko"), "김정은, 첫 중국 국빈 방문 마무리");
   assert.equal(prepareForModel("ข่าวดึก | 5 พ.ย. 69", "th"), "ข่าวดึก | 5 พฤศจิกายน 2026");
   assert.equal(prepareForModel("ฝนสะสม 8-13 พ.ย.นี้", "th"), "ฝนสะสม 8-13 พฤศจิกายน นี้");
   assert.equal(prepareForModel("ดัชนี ต.ค.69 หดตัว", "th"), "ดัชนี ตุลาคม 2026 หดตัว");

@@ -114,3 +114,103 @@ export function cjkMonthAdded(orig, en) {
   const m = en.match(EN_DATE);
   return m ? m[0] : "";
 }
+
+// 2026-12-03, Kim Jong Un's state visit to China (Yonhap's North Korea desk, found while counting Home vs abroad): Korean
+// headlines name countries by one syllable. 방중 (a visit to China), 방러 (to Russia), 방미 (to the US), 북중 (North Korea and
+// China), 북러, 북미, 한미, 미·중·러 (the US, China and Russia). MADLAD-400 reads them as other countries or as the two Koreas:
+// 김정은, 첫 국빈방중 마무리 came out as "Kim Jong Un completes first visit to the United States", 대표단 방러 as "Visits the
+// United States", 북러 균열 (a North Korea-Russia rift) as "close ties between North and South", 북중회담 as "North-South talks"
+// (11 of 64 stored 북중 lines), 미·러·우 (the US, Russia and Ukraine) as "North Korea and South Korea". It also adds countries
+// to plain Korean words: 청와대 (the presidential office) as "the Chinese government", 청해부대 (Korea's Cheonghae anti-piracy
+// unit) as "China's Navy", 동해 (the East Sea) as "the East China Sea", 국내 (in Korea) as "in Japan", 러트닉 (Lutnick) as
+// "Russian". Each changes who acts or where.
+//   expandKoCountries(text): what the model is given: each abbreviation written out (방중 -> 중국 방문, 북러 -> 북한·러시아).
+//   koCountryLost(orig, en): the original names the US, China, Russia or Japan by such an abbreviation and the English does
+//     not name that country ("North-South" for 북중). Returns what was lost, or "".
+//   koCountryAdded(orig, en): the English names the US, China, Russia or Japan and the Korean names it in no form (full name,
+//     hanja 美中露日, one-syllable abbreviation, capital, leader, or a place or company of that country). Returns the country, or "".
+// Korea itself is not checked: "South Korea" or "North Korea" for a Korean paper's own context is the reader's, not an invention.
+const H = "\\uac00-\\ud7af";
+const KO_COUNTRY = { 미: "United States", 중: "China", 러: "Russia", 일: "Japan" };
+// how the English may name each one; "North America" does not count for 북미 when it is about talks (북미회담 is North
+// Korea-US, not "North American talks")
+const EN_COUNTRY = {
+  "United States": /\bU\.\s?S\.?|\bUS\b|\bUSA\b|United States|\b[Aa]merica|\bWashington\b|\bTrump\b|White House|Pentagon/,
+  China: /\bChin(?:a|ese)\b|\bBeijing\b|\bSino|\bPRC\b|\bXi\b|Xi Jinping/i,
+  Russia: /\bRussia|\bMoscow\b|\bKremlin\b|\bPutin\b/i,
+  Japan: /\bJapan|\bTokyo\b|\bTakaichi\b/i,
+};
+// what makes two syllables a pair of countries rather than a word: what follows them
+const REL = "회담|정상|관계|밀월|밀착|협력|교역|무역|군사|동맹|연합|훈련|공조|국경|우호|외교|국방|대화|협상|접촉|균열|갈등|조약|합의|경제|간|사이|친선|결속|협의|합동|전략|공동|연대|대결|경쟁|패권|신냉전|정찰|해상|공급망|관세|무역|분쟁|진영";
+const PART = "은|는|이|가|을|를|과|와|에|의|도|로|서";
+// 방X: a visit (not 지방중소 "local small businesses": nothing in Hangul before it, or 국빈 "state")
+const VISIT = new RegExp(`(?<=^|[^${H}]|국빈)방(중|러|미|일)(?=[^${H}]|$|길|설|했|한|하|해|때|을|를|은|는|이|가|에|과|와|의|도|중|후|전|단|기간|계획|일정|결과|성과|직전|직후|이후|앞|당시|동행|수행)`, "g");
+// two or more countries joined by · or - (미·중·러, 북-러), or one of the usual pairs written together (북중, 한미)
+const DOTTED = new RegExp(`(?<![${H}])[미중러일북한우](?:\\s?[·ㆍ\\-]\\s?[미중러일북한우])+(?![${H}·ㆍ]|${PART}|엔)|(?<![${H}])[미중러일북한우](?:\\s?[·ㆍ\\-]\\s?[미중러일북한우])+(?=${PART}|엔|${REL})`, "g");
+const PAIRS = "북중|북러|북미|북일|미중|중러|미러|미일|중일|러일|한미|한중|한일|한러|러우|미북|중북|러북|일북|미한|중한";
+const PAIR = new RegExp(`(?<![${H}])(${PAIRS})(?=[^${H}]|$|${REL}|${PART}|정상회담)`, "g");
+// 북미 is also North America (북미 시장, 북미 투어): a North Korea-US pair only next to a word for talks or ties, or in a
+// headline about North Korea
+const NK = /北|북한|북측|김정은|김여정|평양|조선|노동당/;
+const NA_REL = new RegExp(`^\\s?(?:${REL}|정상회담)`);
+const nkUs = (orig, m) => NA_REL.test(orig.slice(m.index + m[0].length)) || NK.test(orig);
+// 한미 is also Hanmi (한미약품, 한미반도체), a company
+const HANMI = /한미(?:약품|반도체|사이언스|그룹|정밀|글로벌|헬스케어|에프앤씨|IT|미술관|홀딩스)/;
+function abbrCountries(orig) {
+  const out = new Map();   // country -> the abbreviation that names it
+  const add = (abbr, sy) => { if (KO_COUNTRY[sy] && !out.has(KO_COUNTRY[sy])) out.set(KO_COUNTRY[sy], abbr); };
+  const o = orig.replace(HANMI, " ");
+  for (const m of o.matchAll(VISIT)) add(m[0], m[1]);
+  for (const m of o.matchAll(DOTTED)) for (const sy of m[0].replace(/[\s·ㆍ\-]/g, "")) add(m[0].trim(), sy);
+  for (const m of o.matchAll(PAIR)) if (m[1] !== "북미" || nkUs(o, m)) for (const sy of m[1]) add(m[1], sy);
+  return out;
+}
+export function koCountryLost(orig, en) {
+  orig = String(orig || ""); en = String(en || "");
+  if (!/[가-힯]/.test(orig)) return "";
+  for (const [country, abbr] of abbrCountries(orig)) {
+    let e = en;
+    if (country === "United States" && /북미/.test(abbr)) e = e.replace(/North[- ]America(?:n|s)?/gi, " ");
+    if (!EN_COUNTRY[country].test(e)) return country + " (" + abbr + ")";
+  }
+  return "";
+}
+
+// how the Korean may name each country (full name, hanja, abbreviation next to another country or a particle, its people,
+// places, leaders and companies the news names); generous on purpose, since a miss here rejects a faithful line
+const SOLO = (sy) => `(?<![${H}])${sy}(?=[\\s·ㆍ\\-,'"”’…)\\]]|$|${PART}|${REL}|측|군|정부|당국|대사|외교|국방|외무|총리|대통령|국무|매체|관영|해경|해군|공군|육군|본토|의회|증시|기업|산|제|행|과의|과|와|에선|발|계|인)`;
+const KO_NAMES = {
+  "United States": new RegExp(`미국|美|${SOLO("미")}|북미|한미|대미|방미|미중|미일|미러|미북|미한|주한미군|주일미군|트럼프|백악관|워싱턴|바이든|오바마|루비오|밴스|헤그세스|펜타곤|국무부|연준|뉴욕|월가|나스닥|다우|캘리포니아|텍사스|하와이|괌|알래스카|플로리다|시카고|애틀랜타|애틀란타|머스크|엔비디아|애플|테슬라|구글|아마존|보잉|록히드|마이크로소프트|오픈AI|달러|아메리카|미주|재미|미군|CIA|FBI|NASA|USFK|미국산|미 `),
+  China: new RegExp(`중국|中|${SOLO("중")}|방중|북중|한중|미중|중러|중일|중북|중한|대중국|시진핑|習|베이징|상하이|선전|홍콩|대만|타이완|臺|台|왕이|리창|화웨이|알리바바|BYD|샤오미|텐센트|틱톡|센카쿠|댜오위다오|동중국해|남중국해|서해 구조물|티베트|신장|위구르|광저우|단둥|훈춘|창춘|선양|칭다오|톈진|충칭|우한|다롄|하얼빈|푸젠|산둥|랴오닝|지린|헤이룽장|인민|위안화|차이나|중화|한족|조선족|친중|반중|중공|공산당`),
+  Russia: new RegExp(`러시아|露|${SOLO("러")}|방러|북러|한러|중러|미러|대러|러북|러우|러시안|푸틴|크렘린|모스크바|라브로프|쇼이구|블라디보스토크|쿠르스크|시베리아|루블|돈바스|크림|우크라|친러|반러|소련`),
+  Japan: new RegExp(`일본|日|${SOLO("일")}|한일|북일|미일|중일|러일|방일|대일|일한|주일|다카이치|이시바|기시다|아베|도쿄|오사카|후쿠시마|오키나와|홋카이도|규슈|교토|나고야|요코스카|사세보|미야자키|센카쿠|독도|다케시마|자위대|엔화|엔저|닛케이|소니|도요타|혼다|닛산|파나소닉|일왕|천황|NHK|교도|요미우리|아사히|마이니치|니혼|재일|조총련|저팬|재팬|일제|항일|친일|반일|왜|日本|동해`),
+};
+export function koCountryAdded(orig, en) {
+  orig = String(orig || ""); en = String(en || "");
+  if (!/[가-힯]/.test(orig)) return "";
+  const abbr = abbrCountries(orig);
+  for (const country of Object.keys(EN_COUNTRY)) {
+    if (abbr.has(country)) continue;
+    let e = en;
+    // "Sea of Japan" for 동해 is the sea's other name, and "the East Sea" is never China's
+    if (country === "Japan") e = e.replace(/Sea of Japan/gi, " ");
+    // the Americas are not the US (중남미, Latin America)
+    if (country === "United States") e = e.replace(/\b(?:Latin|Central|South|North|Central and South|South and Central)\s+America(?:n|s)?\b|\bthe Americas\b/gi, " ");
+    if (!EN_COUNTRY[country].test(e) || KO_NAMES[country].test(orig) || EN_COUNTRY[country].test(orig)) continue;
+    return country;
+  }
+  return "";
+}
+
+// What the model is given for Korean: each country abbreviation written out (the original stays the cache key and what is shown)
+const FULL = { 미: "미국", 중: "중국", 러: "러시아", 일: "일본", 북: "북한", 한: "한국", 우: "우크라이나", 남: "남한" };
+export function expandKoCountries(text) {
+  let s = String(text || "");
+  if (!/[가-힯]/.test(s) || HANMI.test(s)) return text;
+  const before = s;
+  s = s.replace(/국빈\s?방(중|러|미|일)(?![\uac00-\ud7af])/g, (m, a) => FULL[a] + " 국빈 방문");
+  s = s.replace(VISIT, (m, a, at, all) => FULL[a] + " 방문" + (/^[^했한하해]/.test(all[at + m.length] || "") && /[\uac00-\ud7af]/.test(all[at + m.length] || "") ? " " : ""));
+  s = s.replace(DOTTED, (m) => m.replace(/\s/g, "").split(/[·ㆍ\-]/).map((sy) => FULL[sy] || sy).join("·"));
+  s = s.replace(PAIR, (m, p, at, all) => p === "북미" && !nkUs(all, { index: at, 0: m }) ? m : [...p].map((sy) => FULL[sy]).join("·") + (/[\uac00-\ud7af]/.test(all[at + m.length] || "") ? " " : ""));
+  return s === before ? text : s;
+}
