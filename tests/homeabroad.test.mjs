@@ -1,21 +1,22 @@
-// Home vs abroad (rules hva-v1, tools/homeabroad_lib.mjs) on made-up index rows, then the build (tools/home_abroad.mjs) on a
+// Home vs abroad (rules hva-v2, tools/homeabroad_lib.mjs) on made-up index rows, then the build (tools/home_abroad.mjs) on a
 // made-up index in a temporary folder. Shares are compared, never counts; a big gap that is chance on small editions is not
 // shown; an empty side is not an infinite ratio; home headlines are read only through their translation and untranslated ones
 // are counted apart; a mostly untranslated home edition is not compared; subjects come from the same English text on both sides;
 // search results from the outlet's site are not its edition; and every pair's outlets are real feeds in tools/news_feeds.json,
-// marked with the pair. Run from the repo root: node tests/homeabroad.test.mjs
+// marked with the pair; both editions are counted over the same days only (hva-v2: a feed that just started is not weighed
+// against a week of the other edition), and a pair needs 5 such days. Run from the repo root: node tests/homeabroad.test.mjs
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
-import { PAIRS, RULES, judge, zScore, editionOf, readable, featuresOf, expand, build } from "../tools/homeabroad_lib.mjs";
+import { PAIRS, RULES, MIN_DAYS, sharedDays, judge, zScore, editionOf, readable, featuresOf, expand, build } from "../tools/homeabroad_lib.mjs";
 
 let fails = 0;
 function ok(c, m) { console.log((c ? "PASS " : "FAIL ") + m); if (!c) fails++; }
 const named = (t) => ["Ukraine", "China", "North Korea", "Russia"].filter((n) => t.includes(n)).map((n) => ({ Ukraine: "ua", China: "cn", "North Korea": "kp", Russia: "ru" })[n]);
 const subj = (t) => (/sanction/i.test(t) ? ["sanctions"] : []).concat(/flood/i.test(t) ? ["flood"] : []);
 
-ok(RULES === "hva-v1", "rules hva-v1");
+ok(RULES === "hva-v2" && MIN_DAYS === 5, "rules hva-v2, 5 shared days");
 ok(judge(30, 100, 5, 100) === "home" && judge(5, 100, 30, 100) === "abroad", "30% at home against 5% in English is bigger at home, and the reverse");
 ok(judge(60, 600, 10, 100) === null, "the same share in both editions is no difference, however many more headlines the home edition files");
 ok(judge(9, 45, 0, 45) === "home" && judge(5, 45, 0, 45) === null, "an empty side counts as half a headline: 9 vs 0 shows, 5 vs 0 is too few");
@@ -34,7 +35,8 @@ ok(expand("N. Korea fires; S.Korean troops; DPRK says") === "North Korea fires; 
 // whole build on made-up rows: TASS home leans to Ukraine, English to China; a translated-but-sparse pair is not ready
 const R = [];
 let k = 0;
-const row = (outlet, en, orig, d = "2026-11-28T10:00") => R.push(["ru", d, en, orig, outlet, "https://example.org/" + k++, "", "g", "", "security"]);
+const DAY = (i) => "2026-11-" + (24 + (i % 7)) + "T10:00";   // spread over 24 to 30 Nov
+const row = (outlet, en, orig, d = DAY(k)) => R.push(["ru", d, en, orig, outlet, "https://example.org/" + k++, "", "g", "", "security"]);
 for (let i = 0; i < 100; i++) row("TASS (Russian)", i < 40 ? "Strike in Ukraine " + i : "Moscow news " + i, "orig " + i);
 for (let i = 0; i < 100; i++) row("TASS", i < 10 ? "Ukraine talks " + i : i < 40 ? "China ties " + i : "Moscow item " + i, "");
 for (let i = 0; i < 20; i++) row("TASS (Russian)", "untranslated " + i, "");
@@ -48,6 +50,23 @@ ok(t.more_home.map((x) => x.f).join() === "c:ua" && t.more_abroad.map((x) => x.f
 ok(t.more_home[0].hs === 0.4 && t.more_home[0].as === 0.1 && t.more_home[0].eh.length === 3 && t.more_home[0].eh[0][3], "shares, three examples a side, the original kept beside a translated home headline");
 ok(!t.more_home.concat(t.more_abroad).some((x) => x.f === "v:security"), "the index's own subject column is not used");
 ok(kz.home.unread === 40 && !kz.ready && !kz.more_home.length, "a home edition mostly untranslated (20 of 60) is not compared");
+// hva-v2, 3 Dec 2026: a home feed that started today against a week of English (TASS "Health" 8/125 vs 3/781) is not compared
+{
+  const S = [];
+  let j = 0;
+  const r2 = (outlet, en, orig, d) => S.push(["ru", d, en, orig, outlet, "https://example.org/s" + j++, "", "g", "", ""]);
+  for (let i = 0; i < 125; i++) r2("TASS (Russian)", i < 8 ? "Russia health briefing " + i : "Moscow " + i, "o" + i, "2026-12-03T0" + (i % 9) + ":00");
+  for (let i = 0; i < 781; i++) r2("TASS", i < 3 ? "Russia health " + i : "item " + i, "", "2026-11-" + (26 + (i % 5)) + "T10:00");
+  for (let i = 0; i < 60; i++) r2("TASS", "today " + i, "", "2026-12-03T10:00");
+  const health = (t) => (/health/i.test(t) ? ["health"] : []);
+  const s = build(S, named, health).pairs.find((p) => p.id === "tass");
+  ok(sharedDays(S).get("tass").size === 1 && s.span.days === 1 && s.span.from === "2026-12-03", "only 3 Dec is covered by both editions");
+  ok(s.abroad.n === 60 && s.home.n === 125, "the English edition is counted on that day only (60), not over the week (841)");
+  ok(!s.ready && !s.more_home.length && !s.more_abroad.length, "one shared day is not enough: no difference is shown");
+  // four shared days: still collecting; five: compared
+  const mk = (n) => { const X = []; let q = 0; for (let d = 0; d < 7; d++) for (let i = 0; i < 20; i++) { X.push(["ru", "2026-11-2" + d + "T10:00", "a" + q, "o", "TASS", "https://e.org/a" + q++, "", "", "", ""]); if (d < n) X.push(["ru", "2026-11-2" + d + "T10:00", "h" + q, "o", "TASS (Russian)", "https://e.org/h" + q++, "", "", "", ""]); } return build(X, named, subj).pairs.find((p) => p.id === "tass"); };
+  ok(!mk(4).ready && mk(4).span.days === 4 && mk(5).ready && mk(5).span.days === 5 && mk(5).abroad.n === 100, "4 shared days: still collecting; 5: compared, over those 5 days only");
+}
 // every pair's outlets are feeds OSAP reads, each marked with its pair
 {
   const feeds = JSON.parse(fs.readFileSync("tools/news_feeds.json", "utf8")).feeds;

@@ -1,6 +1,6 @@
-/* AXIOM OSAP · Home vs abroad (Today card), rules hva-v1 (tools/homeabroad_lib.mjs, built by tools/home_abroad.mjs into
+/* AXIOM OSAP · Home vs abroad (Today card), rules hva-v2 (tools/homeabroad_lib.mjs, built by tools/home_abroad.mjs into
    data/live/homeabroad.js, window.OSAP_HOMEABROAD). For each outlet OSAP reads in its home language and in English, the countries
-   and subjects that take a clearly bigger share of one edition than the other over 7 days, with each side's newest headlines
+   and subjects that take a clearly bigger share of one edition than the other over the days both editions cover (up to 7), with each side's newest headlines
    linked to the outlet. Home headlines are read through OSAP's machine translation; the original is shown beside each one.
    A difference is a prompt to read both editions, never a finding that an outlet hid or misled anyone.
    API: window.OSAP_HVAQ { mount(el, cc, name) }. */
@@ -45,14 +45,23 @@
       pick = (mine.filter(function (p) { return p.ready; })[0] || mine[0] || ready[0] || P[0]).id;
     }
     var p = P.filter(function (x) { return x.id === pick; })[0], L = H.limits || {};
+    /* hva-v2: counts cover only the days both editions have headlines (a feed that just started is not weighed against a week) */
+    function spanTxt(p, H) {
+      var s = p.span;
+      if (!s) return "last " + esc(H.days) + " days";
+      if (!s.days) return "no day both editions cover yet";
+      var MO = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+      var d = function (x) { var m = /^\d{4}-(\d{2})-(\d{2})$/.exec(String(x || "")); return m ? +m[2] + " " + MO[+m[1] - 1] : ""; };
+      return esc(s.days) + (s.days === 1 ? " day" : " days") + " both editions cover" + (d(s.from) ? " (" + esc(s.from === s.to ? d(s.from) : d(s.from) + " to " + d(s.to)) + ")" : "");
+    }
     var h = head() + '<div class="hvpick" role="group" aria-label="Outlet">' + P.map(function (x) {
       return '<button type="button" data-hvpick="' + esc(x.id) + '" aria-pressed="' + (x.id === pick) + '" class="' + (x.ready ? "" : "wait") + '">' + esc(x.name) + "</button>";
     }).join("") + "</div>";
     var who = p.kind === "state" ? "a state outlet: what it says is its government's claim" : "a public outlet with its own editorial charter";
-    h += '<p class="hvlead"><b>' + esc(p.name) + "</b> (" + esc(who) + "), last " + esc(H.days) + " days: <b>" + esc(num(p.home.n)) + "</b> home headlines in " + esc(p.lang) + " read" +
+    h += '<p class="hvlead"><b>' + esc(p.name) + "</b> (" + esc(who) + "), " + spanTxt(p, H) + ": <b>" + esc(num(p.home.n)) + "</b> home headlines in " + esc(p.lang) + " read" +
       (p.home.unread ? " (" + esc(num(p.home.unread)) + " more not translated yet)" : "") + ", <b>" + esc(num(p.abroad.n)) + "</b> in English.</p>";
     if (!p.ready) {
-      h += '<p class="hvn">Still collecting. Each edition needs ' + esc(L.min_n || 40) + " readable headlines, and most of the home edition must be translated, before the editions are compared.</p>";
+      h += '<p class="hvn">Still collecting. The editions are only compared over days both of them cover: that takes ' + esc(L.min_days || 5) + " such days, " + esc(L.min_n || 40) + " readable headlines in each edition, and most of the home edition translated.</p>";
     } else if (!p.more_home.length && !p.more_abroad.length) {
       h += '<p class="hvn">No country or subject takes a clearly bigger share of one edition than the other in these days.</p>';
     } else {
@@ -60,7 +69,7 @@
       if (p.more_abroad.length) h += "<h3>Bigger in English</h3>" + rowsHtml(p, H, p.more_abroad, "abroad");
     }
     h += '<p class="hvfoot">Shares of each edition\'s own headlines, never counts, since a home edition often files far more. A difference shows only when one share is at least ' + esc(L.ratio || 2) +
-      " times the other and unlikely to be chance (z ≥ " + esc(L.z || 3) + "). Countries named and OSAP's report subjects are read from the English edition's headlines and from OSAP's machine translation of the home ones, so a translation's wording can move a headline. Editions serve different readers and carry different local news: a difference is a prompt to read both, never a finding that an outlet hid or misled anyone. Rules " + esc(H.rules || "hva-v1") + ", built " + esc(H.asof || "") + ".</p>";
+      " times the other and unlikely to be chance (z ≥ " + esc(L.z || 3) + "). Both editions are counted only on the days both of them cover. Countries named and OSAP's report subjects are read from the English edition's headlines and from OSAP's machine translation of the home ones, so a translation's wording can move a headline. Editions serve different readers and carry different local news: a difference is a prompt to read both, never a finding that an outlet hid or misled anyone. Rules " + esc(H.rules || "hva-v2") + ", built " + esc(H.asof || "") + ".</p>";
     el.innerHTML = h; el.hidden = false;
   }
   function load() {

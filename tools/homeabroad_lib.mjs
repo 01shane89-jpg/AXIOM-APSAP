@@ -1,4 +1,4 @@
-// Home vs abroad (rules hva-v1): what a state or public outlet tells its own country in its own language, against what its
+// Home vs abroad (rules hva-v2): what a state or public outlet tells its own country in its own language, against what its
 // English edition tells the world, over the same days. Pure functions only (no files, no network), for tools/home_abroad.mjs
 // and tests/homeabroad.test.mjs.
 //
@@ -16,7 +16,7 @@
 // home headlines are local news; a difference is a prompt to read both, with every example headline linked to the outlet.
 // Home headlines are read through OSAP's machine translation (the original is kept and shown beside it); home headlines with no
 // translation yet are counted apart as unread and are never guessed at.
-export const RULES = "hva-v1", DAYS = 7, MIN_N = 40, MIN_HITS = 8, RATIO = 2, Z = 3, MIN_READ = 0.6, PER_SIDE = 4, EXAMPLES = 3;
+export const RULES = "hva-v2", DAYS = 7, MIN_DAYS = 5, MIN_N = 40, MIN_HITS = 8, RATIO = 2, Z = 3, MIN_READ = 0.6, PER_SIDE = 4, EXAMPLES = 3;
 
 // The pairs: one outlet's home-language edition and its English edition, the same sections where the outlet splits them.
 // kind: state (owned or controlled by the government: what it says is that government's claim) or public (public broadcaster
@@ -88,12 +88,29 @@ const ex = (r, side) => {
 };
 // rows: index rows already limited to the window; named(text) -> country ids; subjectsOf(text, cc) -> report subject ids.
 // Returns { pairs: [...] } for the page.
+// hva-v2: the two editions are compared over the SAME days only. A day counts when both editions have headlines on it (a feed
+// that started today must not be weighed against a week of the other edition: 3 Dec 2026, TASS "Health" was 8 rows of one
+// briefing in a few hours of Russian against 7 days of English). A pair is ready only with MIN_DAYS such shared days.
+const dayOf = (r) => String(r[1] || "").slice(0, 10);
+export function sharedDays(rows, pairs = PAIRS) {
+  const d = new Map();
+  for (const r of rows || []) {
+    if (!Array.isArray(r) || !/^https?:\/\//.test(r[5] || "") || !/^\d{4}-\d{2}-\d{2}$/.test(dayOf(r))) continue;
+    const e = editionOf(pairs, r[4]); if (!e) continue;
+    const x = d.get(e[0].id) || { home: new Set(), abroad: new Set() }; d.set(e[0].id, x);
+    x[e[1]].add(dayOf(r));
+  }
+  const out = new Map();
+  for (const [id, x] of d) out.set(id, new Set([...x.home].filter((y) => x.abroad.has(y))));
+  return out;
+}
 export function build(rows, named, subjectsOf, o = {}) {
-  const pairs = o.pairs || PAIRS, acc = new Map();
+  const pairs = o.pairs || PAIRS, acc = new Map(), shared = sharedDays(rows, pairs);
   for (const r of rows || []) {
     if (!Array.isArray(r) || !/^https?:\/\//.test(r[5] || "")) continue;
     const e = editionOf(pairs, r[4]); if (!e) continue;
     const [p, side] = e;
+    if (!(shared.get(p.id) || new Set()).has(dayOf(r))) continue;   // only the days both editions cover
     const a = acc.get(p.id) || { p, home: { n: 0, unread: 0, f: new Map() }, abroad: { n: 0, unread: 0, f: new Map() }, seen: new Set() };
     acc.set(p.id, a);
     if (a.seen.has(r[5])) continue; a.seen.add(r[5]);   // one row per article (an item filed under two countries)
@@ -104,10 +121,11 @@ export function build(rows, named, subjectsOf, o = {}) {
   }
   const out = [];
   for (const p of pairs) {
-    const a = acc.get(p.id); if (!a) continue;
-    const H = a.home, A = a.abroad, rowsOut = [];
-    const readOk = H.n >= (o.minRead || MIN_READ) * (H.n + H.unread);
-    if (readOk) for (const f of new Set([...H.f.keys(), ...A.f.keys()])) {
+    if (!shared.has(p.id)) continue;   // neither edition has any headline yet
+    const z = () => ({ n: 0, unread: 0, f: new Map() }), a = acc.get(p.id) || { home: z(), abroad: z() };
+    const H = a.home, A = a.abroad, rowsOut = [], days = [...(shared.get(p.id) || [])].sort();
+    const ready = days.length >= (o.minDays || MIN_DAYS) && H.n >= (o.minN || MIN_N) && A.n >= (o.minN || MIN_N) && H.n >= (o.minRead || MIN_READ) * (H.n + H.unread);
+    if (ready) for (const f of new Set([...H.f.keys(), ...A.f.keys()])) {
       const h = (H.f.get(f) || []), b = (A.f.get(f) || []), side = judge(h.length, H.n, b.length, A.n, o);
       if (!side) continue;
       const newest = (l) => l.slice().sort((x, y) => (y[1] > x[1] ? 1 : y[1] < x[1] ? -1 : 0));
@@ -116,7 +134,7 @@ export function build(rows, named, subjectsOf, o = {}) {
     }
     const pick = (side) => rowsOut.filter((x) => x.side === side).sort((x, y) => Math.abs(y.z) - Math.abs(x.z)).slice(0, PER_SIDE);
     out.push({ id: p.id, name: p.name, cc: p.cc, kind: p.kind, lang: p.lang, home: { n: H.n, unread: H.unread }, abroad: { n: A.n, unread: A.unread },
-      ready: H.n >= (o.minN || MIN_N) && A.n >= (o.minN || MIN_N) && H.n >= (o.minRead || MIN_READ) * (H.n + H.unread), more_home: pick("home"), more_abroad: pick("abroad") });
+      span: { days: days.length, from: days[0] || null, to: days[days.length - 1] || null }, ready, more_home: pick("home"), more_abroad: pick("abroad") });
   }
   return { pairs: out };
 }

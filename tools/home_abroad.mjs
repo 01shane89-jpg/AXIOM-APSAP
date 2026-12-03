@@ -1,4 +1,4 @@
-// Home vs abroad (rules hva-v1, method in tools/homeabroad_lib.mjs): for each outlet OSAP reads in both its home language and
+// Home vs abroad (rules hva-v2, method in tools/homeabroad_lib.mjs): for each outlet OSAP reads in both its home language and
 // English, which countries and subjects take a clearly bigger share of one edition than the other over the last 7 days.
 // Run by .github/workflows/refresh-flood.yml after tools/news_index.mjs, from the index day files. A projection only: it holds
 // nothing of its own and is rebuilt from the index every run. No network and no AI: the home headlines are read through the
@@ -9,7 +9,7 @@ import fs from "node:fs";
 import { COUNTRIES } from "./geo_cc.mjs";
 import { countriesNamed, compileTopics, topicsOf } from "./topics_lib.mjs";
 import { compileViews, viewsOf } from "./view_reports_lib.mjs";
-import { RULES, DAYS, MIN_N, MIN_HITS, RATIO, Z, SUBJECTS, build } from "./homeabroad_lib.mjs";
+import { RULES, DAYS, MIN_DAYS, MIN_N, MIN_HITS, RATIO, Z, SUBJECTS, build } from "./homeabroad_lib.mjs";
 
 const DIR = process.env.HVA_IX || "data/live/news-index", OUT = process.env.HVA_OUT || "data/live/homeabroad.js";
 const now = process.env.HVA_NOW ? Date.parse(process.env.HVA_NOW) : Date.now(), from = now - DAYS * 864e5;
@@ -36,7 +36,7 @@ const names = Object.fromEntries(COUNTRIES.filter((c) => c && c.id && c.name).ma
 const used = new Set(pairs.flatMap((p) => [...p.more_home, ...p.more_abroad]).map((x) => x.f));
 const out = {
   schema: "osap-homeabroad/1", rules: RULES, asof: new Date(now).toISOString().slice(0, 16) + "Z", days: DAYS,
-  limits: { min_n: MIN_N, min_hits: MIN_HITS, ratio: RATIO, z: Z },
+  limits: { min_days: MIN_DAYS, min_n: MIN_N, min_hits: MIN_HITS, ratio: RATIO, z: Z },
   labels: Object.fromEntries([...used].map((f) => [f, f.startsWith("c:") ? names[f.slice(2)] || f.slice(2).toUpperCase() : SUBJECTS[f.slice(2)] || f.slice(2)])),
   pairs
 };
