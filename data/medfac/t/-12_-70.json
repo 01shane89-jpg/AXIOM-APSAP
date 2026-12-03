@@ -16,7 +16,7 @@
 ["n7670914444",-10.63361,-68.55056,"br",{"name":"Xapuri","aeroway":"aerodrome"}],
 ["n8593597919",-11.02282,-68.75595,"bo",{"name":"Centro de Salud COSSMIL","amenity":"clinic","healthcare":"clinic"}],
 ["n9721116396",-10.94931,-69.55995,"bo",{"name":"P.S. Bopebra","amenity":"hospital","healthcare":"hospital","healthcare:speciality":"general","emergency":"yes","operator":"Misnalud","operator:type":"public","addr:city":"San Pedro de Bopebra"}],
-["r12140373",-11.00301,-68.75588,"br",{"amenity":"clinic","healthcare":"clinic"}],
+["r12140373",-11.003,-68.75588,"br",{"amenity":"clinic","healthcare":"clinic"}],
 ["w1057613945",-11.41463,-69.39368,"pe",{"amenity":"clinic","healthcare":"clinic"}],
 ["w1057716219",-11.8671,-69.1377,"pe",{"name":"La Novia","amenity":"clinic","healthcare":"clinic","operator":"Gobierno Regional","phone":"+51 978903063","addr:street":"Carretera Iberia"}],
 ["w1057893772",-11.45532,-69.32173,"pe",{"amenity":"clinic","healthcare":"clinic"}],
@@ -27,7 +27,7 @@
 ["w1487260971",-11.02869,-68.75831,"bo",{"name":"Caja de Salud Cordes","amenity":"hospital","healthcare":"hospital"}],
 ["w1572252152",-11.02134,-68.768,"bo",{"name":"Centro de Salud 27 de Mayo","amenity":"hospital","healthcare":"hospital"}],
 ["w1577489487",-11.05269,-68.77528,"bo",{"name":"Hospital Obrero N° 9","amenity":"hospital","healthcare":"hospital","healthcare:speciality":"general","emergency":"yes","operator":"Caja Nacional de Salud Regional Pando","operator:type":"public","website":"https://pando.cns.gob.bo/","addr:city":"Cobija"}],
-["w198235823",-10.66355,-68.48586,"br",{"name":"Aeroporto de Xapuri","aeroway":"aerodrome","wikidata":"Q9586687"}],
+["w198235823",-10.66227,-68.48649,"br",{"name":"Aeroporto de Xapuri","aeroway":"aerodrome","wikidata":"Q9586687"}],
 ["w205500175",-11.03933,-68.78245,"bo",{"name":"Aeropuerto Internacional Capitán Aníbal Arab Fadul","name:en":"Aníbal Arab Fadul International Airport","operator":"Navegación Aérea y Aeropuertos Bolivianos","operator:type":"public","website":"https://naabol.gob.bo/aeropuerto-capitan-anibal-arab/","addr:street":"Avenida Óscar Escalante","addr:city":"Cobija","aeroway":"aerodrome","icao":"SLCO","iata":"CIJ","aerodrome:type":"military/public","wikidata":"Q2875717"}],
 ["w307661007",-11.41106,-69.48841,"pe",{"name":"Iberia Airport","aeroway":"aerodrome","icao":"SPBR","iata":"IBP","wikidata":"Q3084546"}],
 ["w356118113",-11.03263,-68.76741,"bo",{"name":"Hospital Roberto Galindo Terán","amenity":"hospital","healthcare":"hospital","addr:city":"Cobija"}],
@@ -44,4 +44,4 @@
 ["w776805293",-11.41285,-69.48761,"pe",{"name":"San Martin de Porres de Iberia","amenity":"hospital","operator":"Gobierno Regional","phone":"+51 949809297","addr:street":"Calle Mocopata"}],
 ["w888455837",-11.01115,-68.75169,"bo",{"amenity":"clinic","healthcare":"clinic"}],
 ["w889068059",-11.03733,-68.77354,"bo",{"name":"Copacabana","amenity":"clinic","healthcare":"clinic"}],
-["w892515890",-10.99144,-68.76035,"br",{"name":"Hospital Regional do Alto Acre - Wildy Viana","amenity":"hospital","healthcare":"hospital","emergency":"yes","addr:street":"Avenida Doutor Manoel Marinho Monte","addr:city":"Brasiléia"}]]
+["w892515890",-10.99188,-68.76009,"br",{"name":"Hospital Regional do Alto Acre - Wildy Viana","amenity":"hospital","healthcare":"hospital","emergency":"yes","addr:street":"Avenida Doutor Manoel Marinho Monte","addr:city":"Brasiléia"}]]

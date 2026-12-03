@@ -11,9 +11,9 @@
 ["w367536549",51.44794,-90.22102,"ca",{"aeroway":"helipad"}],
 ["w367536550",51.44822,-90.22073,"ca",{"aeroway":"helipad"}],
 ["w367536551",51.44852,-90.22059,"ca",{"aeroway":"helipad"}],
-["w374906850",51.4483,-90.21371,"ca",{"name":"Pickle Lake Airport","aeroway":"aerodrome","icao":"CYPL","iata":"YPL","wikidata":"Q3913892"}],
-["w518312063",51.23124,-90.23273,"ca",{"name":"Mishkeegogamang Nursing Station","amenity":"clinic","healthcare":"clinic"}],
-["w563505800",51.13007,-91.66485,"ca",{"name":"Slate Falls Airport","aeroway":"aerodrome","wikidata":"Q3912731"}],
-["w563647960",51.72723,-91.82611,"ca",{"name":"Cat Lake Airport","aeroway":"aerodrome","icao":"CYAC","iata":"YAC"}],
+["w374906850",51.44818,-90.21229,"ca",{"name":"Pickle Lake Airport","aeroway":"aerodrome","icao":"CYPL","iata":"YPL","wikidata":"Q3913892"}],
+["w518312063",51.23123,-90.23273,"ca",{"name":"Mishkeegogamang Nursing Station","amenity":"clinic","healthcare":"clinic"}],
+["w563505800",51.12905,-91.66111,"ca",{"name":"Slate Falls Airport","aeroway":"aerodrome","wikidata":"Q3912731"}],
+["w563647960",51.72729,-91.8264,"ca",{"name":"Cat Lake Airport","aeroway":"aerodrome","icao":"CYAC","iata":"YAC"}],
 ["w569645508",50.7183,-90.68269,"ca",{"name":"De Lesseps Lake Airport","aeroway":"aerodrome","wikidata":"Q1708947"}],
-["w785369048",50.10565,-91.92789,"ca",{"name":"Sioux Lookout Meno Ya Win Health Centre","amenity":"hospital","healthcare":"hospital","emergency":"yes","operator":"Sioux Lookout Meno Ya Win Health Centre","addr:housenumber":"1","addr:street":"Meno Ya Win Way","addr:city":"Sioux Lookout","addr:postcode":"P8T 1B4"}]]
+["w785369048",50.10564,-91.92789,"ca",{"name":"Sioux Lookout Meno Ya Win Health Centre","amenity":"hospital","healthcare":"hospital","emergency":"yes","operator":"Sioux Lookout Meno Ya Win Health Centre","addr:housenumber":"1","addr:street":"Meno Ya Win Way","addr:city":"Sioux Lookout","addr:postcode":"P8T 1B4"}]]
