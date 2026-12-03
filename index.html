@@ -9587,6 +9587,17 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
      in-app Watch follow the same rules; assets/osap-push.js adds Push to phone to the Watch dialog */
   window.OSAP_WATCH = { country: CC, matches: function (w) { return wMatches({ area: w.area || null, layers: w.layers || [], kw: w.kw || [], q: w.q || null, minSev: w.minSev || 1, conf: w.conf || null }); }, words: wKwList,
     open: function () { wOpen(); }, list: function () { return wLoad(); }, countryName: cName,
+    /* a new watch for words searched elsewhere (Search the news on Today, assets/osap-news.js, when it finds little or nothing):
+       the whole country, any category, the words already in the Words box for the analyst to check and save. Nothing is saved
+       until Save watch is pressed. */
+    openWords: function (words, name) {
+      wPre = ""; wOpen();
+      var k = wEl.querySelector("#w-kw"), n = wEl.querySelector("#w-name"), all = wEl.querySelector('[name="w-area"][value="country"]');
+      if (all) all.checked = true;
+      if (k) { k.value = String(words || "").slice(0, 600); k.dispatchEvent(new Event("input", { bubbles: true })); }
+      if (n && name) n.value = (C.name + " " + String(name)).slice(0, 60);
+      if (k) try { k.focus(); } catch (e) {}
+    },
     /* a new watch round a place picked elsewhere (Search's "Alert me here"): { name, lat, lon, src }, distance in km */
     openNear: function (pl, km) {
       if (!pl || !isFinite(pl.lat) || !isFinite(pl.lon)) return;
