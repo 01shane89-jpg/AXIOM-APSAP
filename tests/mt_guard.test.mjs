@@ -176,4 +176,18 @@ t("a year followed by a comma is still a year (NHK, 2026-11-24: 年内 'within t
   assert.equal(mtSuspect("Asesinatos de periodistas aumentaron 20% durante 2024 y 2025", "Murders of journalists rose 20% in 2024 and 2025, warns UNESCO", nov), "");
   assert.equal(mtSuspect("Il a reçu 2 015 lettres", "He received 2,015 letters", nov), "", "a thousands comma is not a year");
 });
+t("a month on its own the original does not give (June, July, 'in May'; 2026-12-03)", () => {
+  assert.equal(extraMonth("여야, 북중회담 평가분분…與 \"북미회담 가능성\"·野 \"北각설이\"", "North Korea and the United States are expected to hold a summit in June."), "June");
+  assert.equal(extraMonth("ม็อบกำนันมะโนปรับแผนบุกกรุงฯ 8 พ.ย. ประกาศปักหลักชุมนุม 30 วัน", "The 8th of July, the protesters will be in Seoul for a 30-day strike."), "July", "พ.ย. is November");
+  assert.equal(extraMonth("与党、月内衆院通過にまい進 定数削減", "The ruling party is making progress towards passage in May"), "May", "月内 is 'within the month'");
+  assert.equal(extraMonth("¿Dónde estará el papa León XIV en Chiclayo? Revisa su agenda de HOY, viernes 13", "Pope Leo XIV to visit Chiclayo on Friday, 13th of July"), "July");
+  // given in the original: kept
+  assert.equal(extraMonth("Παύλος Μαρινάκης: Εκλογές μετά τον Μάιο", "Pavlos Marinakis: Elections after May"), "", "Greek with accents");
+  assert.equal(extraMonth("Μαύρη Θάλασσα: 18 επιθέσεις σε εμπορικά πλοία από τον Ιούλιο", "Black Sea: 18 attacks on merchant ships since July"), "");
+  assert.equal(extraMonth("Ministerstvo chce novelu předložit do června", "Ministry wants to submit the amendment by June"), "", "Czech června");
+  assert.equal(extraMonth("Inflation verharrte im Oktober bei 3,6 Prozent", "Inflation remained at 3.6 percent in October"), "");
+  assert.equal(extraMonth("Protesters march on parliament", "Protesters march on parliament again"), "", "march the verb");
+  assert.equal(extraMonth("Ministro: pode ser que haja chuva", "Minister: it may rain"), "", "may the verb");
+  assert.equal(extraMonth("Anwohner protestieren", "Residents March to City Hall"), "", "a title-case verb is not a month");
+});
 console.log(ok + " passed");

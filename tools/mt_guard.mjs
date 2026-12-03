@@ -48,6 +48,7 @@ import { missingThaiPlace } from "./th_places.mjs";
 import { thaiDeathAdded, thaiCurrencyAdded, thaiCountryAdded, thaiVictimWrong } from "./mt_thai.mjs";
 import { zhCombinedCountLost, zhCarrierAdded } from "./mt_zh.mjs";
 import { cjkAmountWrong, koNameWrong, cjkMonthAdded, koCountryLost, koCountryAdded } from "./mt_ko.mjs";
+import { zjCountryLost, zjCountryAdded } from "./mt_cjk_country.mjs";
 import { termMissing, countryAdded, hedgeLost, verdictAdded } from "./mt_glossary.mjs";
 
 // any script's decimal digits as ASCII ("২০০১" -> "2001"), so a year written in Bengali or Thai digits is recognised
@@ -139,6 +140,11 @@ export function mtSuspect(orig, en, now = Date.now(), lang = "") {
   if (kl) return "country " + kl + " left out";
   const ka = koCountryAdded(orig, en);
   if (ka) return "country " + ka + " not in the original";
+  // Chinese and Japanese: the same for 訪中, 米中ロ, 中日 and for countries the original does not name (tools/mt_cjk_country.mjs)
+  const zl = zjCountryLost(orig, en);
+  if (zl) return "country " + zl + " left out";
+  const za = zjCountryAdded(orig, en);
+  if (za) return "country " + za + " not in the original";
   // a month for a day-only date (6日 as "June 6"): extraMonth below accepts any number in the original that equals the month
   const cm = cjkMonthAdded(orig, en);
   if (cm) return "date " + cm + " not in the original (no month given)";
@@ -251,25 +257,36 @@ const EN_MONTHS = ["jan(?:uary)?", "feb(?:ruary)?", "mar(?:ch)?", "apr(?:il)?", 
   "oct(?:ober)?", "nov(?:ember)?", "dec(?:ember)?"];
 const EN_MONTH_RE = new RegExp("(?<!\\p{L})(" + EN_MONTHS.join("|") + ")(?!\\p{L})\\.?", "giu");
 const EN_MONTH_ONE = EN_MONTHS.map((e) => new RegExp("^(?:" + e + ")$", "i"));
+const MONTH_LEAD = /\b(?:in|since|until|till|by|from|of|early|late|mid|end of|last|next|this|during|through|before|after)\s+$/i;
 const LGC = /[\p{Script=Latin}\p{Script=Cyrillic}\p{Script=Greek}]/u;
 const MONTH_STEMS = MONTHS.map((l) => l.map((st) => st.replace(/ı/g, "i")));
+const MONTH_STEMS_BARE = MONTH_STEMS.map((l) => l.map((st) => st.normalize("NFD").replace(/\p{M}/gu, "")));
 export function extraMonth(orig, en) {
   orig = String(orig || ""); en = String(en || "");
   if (!orig.trim() || orig.trim() === en.trim()) return "";
   // lowercase, Turkish dotted and dotless i folded, a zero typed for an O ("0CTOBRE") read as the letter
   const o = orig.normalize("NFKC").toLowerCase().replace(/\u0307/g, "").replace(/ı/g, "i").replace(/(?<!\d)0(?=[a-z]{3})/g, "o");
+  const oBare = o.normalize("NFD").replace(/\p{M}/gu, "");
   const { tokens } = originalNumbers(orig);
   for (const m of en.matchAll(EN_MONTH_RE)) {
     const w = m[1], k = EN_MONTH_ONE.findIndex((r) => r.test(w)) + 1;
     if (!k) continue;
-    const full = w.length > 4 && !/^(?:march|may)$/i.test(w);
-    if (!full && !/\d/.test(en.slice(Math.max(0, m.index - 4), m.index + m[0].length + 4))) continue;
+    // June and July are full names, not short forms (2026-12-03: Yonhap's 여야, 북중회담 평가분분, with no date at all, came
+    // out as "... a summit in June" and passed). May and March count after a word that makes them a time ("in May", "by March").
+    const short = /^(?:jan|feb|mar|apr|jun|jul|aug|sept?|oct|nov|dec)$/i.test(w), verb = /^(?:march|may)$/i.test(w);
+    const timed = verb && /^[MD]/.test(w) && MONTH_LEAD.test(en.slice(Math.max(0, m.index - 12), m.index));
+    if ((short || verb) && !timed && !/\d/.test(en.slice(Math.max(0, m.index - 4), m.index + m[0].length + 4))) continue;
     if (tokens.has(k)) continue;                                  // "06.11.2026", "11月", "tháng 11"
-    const named = MONTH_STEMS[k - 1].some((st) => {
+    // with and without accents: Greek writes Μάρτιο, Ιούλιο, Μάιο (stems μαρτ, ιουλ, μαι)
+    const named = [o, oBare].some((t) => MONTH_STEMS[k - 1].some((st) => {
       const word = LGC.test(st[0]);
-      for (let i = o.indexOf(st); i >= 0; i = o.indexOf(st, i + 1)) if (!word || !LGC.test(o[i - 1] || "")) return true;
+      for (let i = t.indexOf(st); i >= 0; i = t.indexOf(st, i + 1)) if (!word || !LGC.test(t[i - 1] || "")) return true;
       return false;
-    });
+    }) || MONTH_STEMS_BARE[k - 1].some((st) => {
+      const word = LGC.test(st[0]);
+      for (let i = t.indexOf(st); i >= 0; i = t.indexOf(st, i + 1)) if (!word || !LGC.test(t[i - 1] || "")) return true;
+      return false;
+    }));
     if (!named) return w;
   }
   return "";
