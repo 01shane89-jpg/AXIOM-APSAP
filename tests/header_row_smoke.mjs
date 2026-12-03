@@ -49,7 +49,8 @@ for (const w of [1280, 1366, 1440]) {
   ok(spread < 12, `${w} px: every header item on one row (${g.items.map((i) => i.id).join(", ")}; centres within ${Math.round(spread)} px)`);
   ok(g.hh < 70, `${w} px: header is one row tall (${Math.round(g.hh)} px)`);
   const s = [...g.items].sort((a, b) => a.l - b.l); let lap = "";
-  for (let i = 1; i < s.length; i++) if (s[i].l < s[i - 1].r - 1) lap += s[i - 1].id + "/" + s[i].id + " ";
+  for (let i = 1; i < s.length; i++) for (let j = 0; j < i; j++)
+    if (s[i].l < s[j].r - 1 && s[i].t < s[j].b - 1 && s[j].t < s[i].b - 1) lap += s[j].id + "/" + s[i].id + " ";
   ok(!lap, `${w} px: no header items overlap` + (lap ? ": " + lap : ""));
   ok(["phone-nav", "mycc-hdr", "tidy-set"].every((id) => g.items.some((i) => i.id === id || String(i.id).startsWith(id))), `${w} px: country picker, Pin and Settings are shown`);
   ok(g.sx <= 0, `${w} px: nothing scrolls sideways`);
