@@ -64,7 +64,9 @@ const OSM = { elements: [
 const NEWFIX = { schema: "osap-rfi-new/1", rules: "rfi-v1", built: new Date(NOW - 40 * 60e3).toISOString(), credit: "Contains modified Copernicus Sentinel data",
   sites: [{ id: "rfi-2806-1037", la: 11.56, lo: 104.92, r: 31, geo: 2, hits: 4, looks: 6, days: 4, first: iso(NOW - 20 * DAY), last: iso(NOW - DAY), since: { t: iso(NOW - 2 * DAY), id: "S1C_IW_GRDH_1SDV_NEW" } },
     // act-v1: a site flagged again after a quiet spell
-    { id: "rfi-2806-1036", la: 11.5, lo: 104.85, r: 30, geo: 1, hits: 7, looks: 12, days: 7, first: iso(NOW - 80 * DAY), last: iso(NOW - DAY), kind: "back", since: { t: iso(NOW - 5 * DAY), id: "S1C_IW_GRDH_1SDV_BACK" }, gap: 40, quiet: 5 }] };
+    { id: "rfi-2806-1036", la: 11.5, lo: 104.85, r: 30, geo: 1, hits: 7, looks: 12, days: 7, first: iso(NOW - 80 * DAY), last: iso(NOW - DAY), kind: "back", since: { t: iso(NOW - 5 * DAY), id: "S1C_IW_GRDH_1SDV_BACK" }, gap: 40, quiet: 5 },
+    // a standing-watch alert (tools/rfi_watch.mjs watchAlerts): a spot flagged on 3 days
+    { id: "watch:border:11.45,104.80:repeat", kind: "watch", wk: "repeat", area: "Thailand-Cambodia border", la: 11.45, lo: 104.8, r: 25, geo: 2, hits: 3, looks: 9, days: 3, since: { t: iso(NOW - 3 * DAY), id: "S1C_IW_GRDH_1SDV_WATCH" } }] };
 async function open(opts, mode = {}) {
   const ctx = await browser.newContext({ serviceWorkers: "block", ...opts });
   const errors = [], got = [];
@@ -225,7 +227,10 @@ const txt = (h) => h.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
   const bk = await w.p.evaluate(() => { const r = window.TSAP.records.find((x) => x.rfi && /active again/.test(x.title)); return r && { title: r.title, detail: r.detail, ts: r.ts, url: r.url }; });
   ok(bk && /^Possible radar emitter active again near grid \S/.test(bk.title) && /again from \d{4}-\d\d-\d\d, after 40 days in which 5 passes listened and heard nothing/.test(bk.detail) && /missed for a while/.test(bk.detail) && /not an identification/.test(bk.detail) &&
     bk.ts === new Date(NOW - 5 * DAY).toISOString().slice(0, 16) && /S1C_IW_GRDH_1SDV_BACK$/.test(bk.url), "alerts: a site active again is its own alert, dated at the switch-on, hedged " + JSON.stringify(bk && bk.title));
-  ok(hit === 2 && miss === 0 && lay === 2, "alerts: an area watch round them matches both, one elsewhere does not, an Infrastructure watch does " + JSON.stringify({ hit, miss, lay }));
+  const wa = await w.p.evaluate(() => { const r = window.TSAP.records.find((x) => x.rfi && /^Watch:/.test(x.title)); return r && { title: r.title, detail: r.detail, ts: r.ts, url: r.url }; });
+  ok(wa && /^Watch: possible radar emitter flagged again \(Thailand-Cambodia border\) near grid \S/.test(wa.title) && /on 3 different days, on 3 of 9 passes that listened/.test(wa.detail) && /not an identification/.test(wa.detail) &&
+    wa.ts === new Date(NOW - 3 * DAY).toISOString().slice(0, 16) && /S1C_IW_GRDH_1SDV_WATCH$/.test(wa.url), "alerts: a standing-watch alert, hedged, dated at the latest flagged pass " + JSON.stringify(wa && wa.title));
+  ok(hit === 3 && miss === 0 && lay === 3, "alerts: an area watch round them matches all three, one elsewhere does not, an Infrastructure watch does " + JSON.stringify({ hit, miss, lay }));
   ok(w.errors.length === 0, "alerts: no page errors " + w.errors.join(" | "));
   await w.ctx.close();
 }
