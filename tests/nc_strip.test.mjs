@@ -4,7 +4,8 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
-import { stripText, parseData, sweep } from "../tools/nc_strip.mjs";
+import { pathToFileURL } from "node:url";
+import { stripText, stripValue, parseData, sweep } from "../tools/nc_strip.mjs";
 
 let n = 0;
 const ok = (name, fn) => { fn(); n++; console.log("ok " + name); };
@@ -77,6 +78,44 @@ ok("switch off by default: the jobs ask every source", () => {
   assert.equal(out, "2");
   const sold = execFileSync("node", ["-e", 'import("./tools/gnss.mjs").then(m=>console.log(m.SOURCES.map(s=>s.name).join()))'], { env: { ...process.env, OSAP_COMMERCIAL: "true" } }).toString().trim();
   assert.equal(sold, "adsb.lol");
+});
+
+ok("a removed feed's headlines and figures filed under its id go too", () => {
+  const xf = { feeds: { "tt-rand": { id: "tt-rand", nc: true }, cves: { id: "cves", nc: false } }, globals: { "tt-rand": [{ title: "a" }], cves: [{ title: "b" }] } };
+  stripValue(xf);
+  assert.deepEqual(Object.keys(xf.feeds), ["cves"]);
+  assert.deepEqual(Object.keys(xf.globals), ["cves"], "no headlines left under a removed feed");
+  const ids = new Set(["who-gho"]);
+  const cc = { items: [{ f: "who-gho", t: "x" }, { f: "cves", t: "y" }], figures: { "who-gho": { u5: 2.5 }, cves: { n: 3 } }, asof: "who-gho" };
+  stripValue(cc, ids);
+  assert.deepEqual(cc.items, [{ f: "cves", t: "y" }]);
+  assert.deepEqual(Object.keys(cc.figures), ["cves"], "country figures of a removed feed go");
+  assert.equal(cc.asof, "who-gho", "a plain value that happens to equal an id stays");
+});
+
+ok("sold version: the dense writer leaves non-commercial feeds out whole, even ones kept from an earlier run", () => {
+  const d = fs.mkdtempSync(path.join(os.tmpdir(), "ncdense-"));
+  fs.mkdirSync(path.join(d, "data/live/x"), { recursive: true });
+  // an earlier run's file: the nc feed's status already swept, its headlines and country items left behind
+  fs.writeFileSync(path.join(d, "data/live/x/feeds.js"), "window.OSAP_XF=" + JSON.stringify({ asof: "x", feeds: { ok1: { id: "ok1", nc: false, ok: true, asof: "2026-12-03 00:00Z", n: 1 },
+    dyn: { id: "dyn", nc: false, ncDyn: true, ok: true, asof: "2026-12-03 00:00Z", n: 1 } }, globals: { nc1: [{ title: "old nc" }], ok1: [{ title: "ok" }], dyn: [{ title: "dyn" }] } }) + ";\n");
+  fs.writeFileSync(path.join(d, "data/live/x/om.js"), 'window.OSAP_XC=window.OSAP_XC||{};window.OSAP_XC["om"]=' + JSON.stringify({ asof: "x",
+    items: [{ f: "nc1", t: "old nc" }, { f: "ok1", t: "ok" }, { f: "dyn", t: "dyn" }], figures: { nc1: { v: 1 }, ok1: { v: 2 }, dyn: { v: 3 } } }) + ";\n");
+  const lib = pathToFileURL(path.resolve("tools/dense_lib.mjs")).href;
+  const js = `import { feed, run, runAll, writeAll } from ${JSON.stringify(lib)};
+    feed("nc1", { nc: true }); feed("ok1", { nc: false }); feed("dyn", { nc: true, ncDyn: true });
+    run("nc1", async () => ({ items: [], globals: [{ title: "new nc" }] }));
+    run("ok1", async () => { throw new Error("down"); });
+    run("dyn", async () => { throw new Error("down"); });
+    await runAll(1); writeAll(["om"]);`;
+  execFileSync("node", ["--input-type=module", "-e", js], { cwd: d, env: { ...process.env, OSAP_COMMERCIAL: "true", ONLY: "" }, stdio: "pipe" });
+  const xf = parseData(fs.readFileSync(path.join(d, "data/live/x/feeds.js"), "utf8").trim()).value;
+  const om = parseData(fs.readFileSync(path.join(d, "data/live/x/om.js"), "utf8").trim()).value;
+  assert.deepEqual(Object.keys(xf.feeds).sort(), ["dyn", "ok1"]);
+  assert.deepEqual(Object.keys(xf.globals).sort(), ["dyn", "ok1"], "no nc headlines, old or new");
+  assert.deepEqual(om.items.map((x) => x.f).sort(), ["dyn", "ok1"]);
+  assert.deepEqual(Object.keys(om.figures).sort(), ["dyn", "ok1"], "a self-tagging feed that was commercial-OK last time stays");
+  fs.rmSync(d, { recursive: true, force: true });
 });
 
 console.log(n + " nc_strip tests passed");
