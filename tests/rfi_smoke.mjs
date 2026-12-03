@@ -53,11 +53,6 @@ const OSM = { elements: [
   { type: "node", id: 102, lat: 10.8, lon: 104.0, tags: { man_made: "tower", "tower:type": "radar" } },
   { type: "node", id: 103, lat: 10.9301, lon: 104.1201, tags: { man_made: "tower", "tower:construction": "dome" } }] }; // same place as Dome A: listed once
 
-const OSM = { elements: [
-  { type: "way", id: 101, center: { lat: 10.93, lon: 104.12 }, tags: { man_made: "radome", name: "Dome A" } },
-  { type: "node", id: 102, lat: 10.8, lon: 104.0, tags: { man_made: "tower", "tower:type": "radar" } },
-  { type: "node", id: 103, lat: 10.9301, lon: 104.1201, tags: { man_made: "tower", "tower:construction": "dome" } }] }; // same place as Dome A: listed once
-
 // rfi-new.json (tools/rfi_lib.mjs newSites): one new site at Phnom Penh, made a site 2 days ago
 const NEWFIX = { schema: "osap-rfi-new/1", rules: "rfi-v1", built: new Date(NOW - 40 * 60e3).toISOString(), credit: "Contains modified Copernicus Sentinel data",
   sites: [{ id: "rfi-2806-1037", la: 11.56, lo: 104.92, r: 31, geo: 2, hits: 4, looks: 6, days: 4, first: iso(NOW - 20 * DAY), last: iso(NOW - DAY), since: { t: iso(NOW - 2 * DAY), id: "S1C_IW_GRDH_1SDV_NEW" } }] };
