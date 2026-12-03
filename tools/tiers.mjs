@@ -43,8 +43,10 @@ export const TIER_SEALED = [];
 
 // Toolbar tools (data-atk in assets/osap-atak.js). A tool not listed is free.
 export const TOOLS = {
-  overlays: "mid", route: "mid", area: "mid", medplan: "mid", evac: "mid", comms: "mid", point: "mid", watch: "mid", "3d": "mid",
-  mine: "full",
+  // Shane 2026-12-03 ("we need to adjust what is available in mid"): Mid is seeing everything, Full is planning and acting, so
+  // Med plan, Evac and Comms are Full, and push alerts (PUSH below) too
+  overlays: "mid", route: "mid", area: "mid", point: "mid", watch: "mid", "3d": "mid",
+  medplan: "full", evac: "full", comms: "full", mine: "full",
 };
 // Data sets (the ids in Data sets). A data set not listed needs SETS_DEFAULT.
 export const SETS = { news: "free", alerts: "free", flood: "free", hazards: "free", weather: "free", timeline: "free", presence: "full", rupresence: "full", irpresence: "full" };
@@ -55,9 +57,9 @@ export const SETS_DEFAULT = "mid";
 // summary's sources, a Full data file.
 export const FEATURES = { team: "full", ask: "full" };
 // Push alerts (netlify/functions/osap-push.mjs, assets/osap-push.js): how many push watches each plan may keep on OSAP's server.
-// Free has none, as the Watch tool itself needs Mid. The refresh job (tools/push_watches.mjs) checks each watch with only the
+// Free and Mid have none (Shane 2026-12-03: push alerts are Full); Mid keeps the Watch tool inside the app. The refresh job (tools/push_watches.mjs) checks each watch with only the
 // data its plan opens, so a push never carries what the plan cannot see in the app.
-export const PUSH = { free: 0, mid: 5, full: 25 };
+export const PUSH = { free: 0, mid: 0, full: 25 };
 // all accounts' push watches together, the most one refresh job checks (oldest kept first)
 export const PUSH_TOTAL = 3000;
 

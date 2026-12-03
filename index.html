@@ -9337,7 +9337,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
             "<li>Draft Boolean builds a search from your description with OSAP's word rules, not an AI model. Check it before saving.</li></ul></details></fieldset>" +
         '<label>Severity <select id="w-sev" class="mini"><option value="1">Any severity</option><option value="2">Medium or high</option><option value="3">High only</option></select></label>' +
         '<p class="obs">Counts reports dated in the last ' + W_RECENT_DAYS + " days. What is already there when you save is noted, not announced; only later arrivals are hits.</p>" +
-        (window.OSAP_PUSH ? '<label class="wpushnext"><input type="checkbox" id="w-pushnext"' + (lsGet("osap-w-pushnext", true) === false ? "" : " checked") + '> <span>Then set up alerts to this phone <span class="obs">(push alerts reach a closed app or a locked phone; Mid and Full plans)</span></span></label>' : "") +
+        (window.OSAP_PUSH ? '<label class="wpushnext"><input type="checkbox" id="w-pushnext"' + (lsGet("osap-w-pushnext", true) === false ? "" : " checked") + '> <span>Then set up alerts to this phone <span class="obs">(push alerts reach a closed app or a locked phone; Full plan)</span></span></label>' : "") +
         '<button type="submit" class="refresh primary">Save watch</button></form>' +
       "<h3>Your watches</h3>" + (WATCHES.length ? '<div class="wlist">' + WATCHES.map(function (w) {
         var cn = (CBY[w.cc] || {}).name || w.cc, nNew = hitsLoad().filter(function (h) { return h.w === w.id && !h.read; }).length;

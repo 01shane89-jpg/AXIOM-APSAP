@@ -177,7 +177,7 @@ async function type(p, text) { await openBox(p); await p.fill("#srch-q", ""); aw
   const { ctx, p, errors } = await open({ viewport: { width: 1400, height: 900 } }, { gated: true });
   ok(await p.evaluate(() => window.OSAP_TIER.on() && window.OSAP_TIER.tier() === "free"), "plan: the stand-in plan API gives a Free account");
   await type(p, "hospital"); let R = await rows(p);
-  ok(R[0] && R[0].t === "Med plan" && /Needs the Mid plan/.test(R[0].s), "plan: a locked tool says which plan it needs " + JSON.stringify(R[0]));
+  ok(R[0] && R[0].t === "Med plan" && /Needs the Full plan/.test(R[0].s), "plan: a locked tool says which plan it needs " + JSON.stringify(R[0]));
   await p.keyboard.press("Enter"); await p.waitForTimeout(600);
   ok(await shown(p, "#tierdlg") && !(await shown(p, "#medplan")), "plan: picking a locked tool opens Plan and sign-in, not the tool");
   await p.evaluate(() => { const b = document.querySelector('#tierdlg [data-tr="close"],#tierdlg .trx,#tierdlg button[aria-label="Close"]'); if (b) b.click(); else document.getElementById("tierdlg").hidden = true; }); await p.waitForTimeout(200);
