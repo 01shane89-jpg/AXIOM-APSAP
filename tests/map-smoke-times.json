@@ -173,6 +173,7 @@
 "tests/illum_smoke.mjs": 16,
 "tests/watch_links_smoke.mjs": 11,
 "tests/today_width_smoke.mjs": 6,
+"tests/header_row_smoke.mjs": 12,
 "tests/press_smoke.mjs": 11,
 "tests/phone_sheet_sideways_smoke.mjs": 23,
 "tests/mycountries_smoke.mjs": 48,
