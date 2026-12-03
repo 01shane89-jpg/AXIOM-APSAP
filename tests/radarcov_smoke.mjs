@@ -63,6 +63,8 @@ async function open(opts) {
     if (/live-rfi\/rfi\.json/.test(u)) return r.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify(RFI) });
     return r.abort();
   });
+  // owner-only data now comes from the site itself (/locked/live-rfi/rfi.json, netlify/edge-functions/osap-locked.js)
+  await ctx.route(/\/locked\/live-rfi\/rfi\.json/, (r) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(RFI) }));
   await ctx.addInitScript(() => { try { localStorage.setItem("osap-home", "map"); } catch (e) {} });
   const p = await ctx.newPage(); p.on("pageerror", (e) => errors.push(e.message));
   await p.goto(base + "#th/timeline", { waitUntil: "domcontentloaded" });

@@ -1,6 +1,6 @@
 /* AXIOM OSAP · Nobody's reporting this (Today card + Map overlays > Infrastructure > "Nobody's reporting this").
    - Data: quiet.json on the repository's live-quiet branch, written every 3 hours by tools/refresh_quiet.mjs
-     (.github/workflows/refresh-quiet.yml), read from raw.githubusercontent.com. Rules "quiet-v1" in tools/quiet_lib.mjs.
+     (.github/workflows/refresh-quiet.yml), sealed for the owner and read through /locked/live-quiet/quiet.json. Rules "quiet-v1" in tools/quiet_lib.mjs.
    - What a listing is: a place where two or more DIFFERENT kinds of OSAP instrument flagged something unusual in the same two
      days (new satellite heat, GPS interference that began, a new possible radar emitter, a ship position jump, an aircraft that
      went quiet mid-flight, a seismic event typed as an explosion, a regional internet outage), and no headline in OSAP's news pool
@@ -10,12 +10,14 @@
      another name, or reporting OSAP does not read can all explain a listing. OSAP does not rule on what happened.
    - The Today card reads the file once each time Today opens (about 5 KB). The map layer is off until switched on (localStorage
      "osap-quiet"). Nothing about the viewer is sent anywhere.
+   - OWNER-ONLY (tools/locked.mjs, docs/LOCKED_FEATURES.md): this file and its data are sent to the owner's account only; for
+     everyone else neither the Today card nor the layer exists. Never used in share pictures, reels or other public outputs.
    API: window.OSAP_QUIETQ { mount(el, cc, name) } (Today card); window.OSAP_QUIET { on(), set(bool), data(), load(), show(id) } */
 (function () {
   "use strict";
   if (/[?&](watchscan|wopen)=/.test(location.search)) return;
   var W = window, D = document;
-  var URL_ = W.OSAP_QUIET_URL || "https://raw.githubusercontent.com/01shane89-jpg/AXIOM-APSAP/live-quiet/quiet.json", LSK = "osap-quiet", EVERY = 30 * 60e3, STALE = 8 * 36e5;
+  var URL_ = W.OSAP_QUIET_URL || "locked/live-quiet/quiet.json", LSK = "osap-quiet", EVERY = 30 * 60e3, STALE = 8 * 36e5;
   var SHORT = { heat: "New heat", gps: "GPS jamming began", emitter: "New radar emitter", ship: "Ship position jump", plane: "Plane went quiet", blast: "Blast on seismometers", outage: "Internet outage" };
   var COV = { none: "No headline names this area", named: "Named in the news, but not about an event like this", reported: "Headlines name it with an event word: check if they are about this" };
   var COL = { none: "#c2410c", named: "#b45309", reported: "#64748b" };

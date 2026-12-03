@@ -5,8 +5,10 @@ name: Refresh Nobody's reporting this
 # quiet, USGS explosions, IODA regional outages) are put side by side, and places where two different kinds meet are checked
 # against the news pool's headlines (data/live/news-index on main). quiet.json (the page's file) and heat-days.json.gz (the job's
 # own 30-day record of which cells had heat, so standing heat is left out) are written to the live-quiet branch, one commit
-# replaced each time so the branch never grows. The page reads quiet.json from raw.githubusercontent.com. Nothing is committed
-# to main.
+# replaced each time so the branch never grows. Nothing is committed to main.
+# OWNER-ONLY (tools/locked.mjs): it is built on locked sensors, so its inputs are opened and every file it writes is sealed for
+# the owner key (tools/seal_owner.mjs) before it is pushed; the public branch holds only ciphertext. The owner's page reads
+# quiet.json through netlify/edge-functions/osap-locked.js (/locked/live-quiet/quiet.json).
 on:
   schedule:
     - cron: "47 */3 * * *"
@@ -32,12 +34,16 @@ jobs:
         env:
           # main publishes to live-quiet, the page's source; a test run on any other branch publishes to live-quiet-test
           TARGET: ${{ github.ref == 'refs/heads/main' && 'live-quiet' || 'live-quiet-test' }}
+          OSAP_OWNER_KEY: ${{ secrets.OSAP_OWNER_KEY }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           mkdir -p /tmp/quiet/prev
           git fetch -q --depth=1 origin "$TARGET" 2>/dev/null && git archive FETCH_HEAD | tar -x -C /tmp/quiet/prev 2>/dev/null || true
+          node tools/seal_owner.mjs --open --drop /tmp/quiet/prev
           node tools/refresh_quiet.mjs /tmp/quiet/out /tmp/quiet/prev
+          node tools/seal_owner.mjs /tmp/quiet/out/quiet.json /tmp/quiet/out/heat-days.json.gz
+          node tools/seal_owner.mjs --check /tmp/quiet/out/quiet.json /tmp/quiet/out/heat-days.json.gz
           git worktree add -q --detach /tmp/quietwt
           cd /tmp/quietwt && git checkout -q --orphan quiet && git rm -rfq . 2>/dev/null; cp /tmp/quiet/out/quiet.json /tmp/quiet/out/heat-days.json.gz . && git add quiet.json heat-days.json.gz &&
             git commit -qm "Nobody's reporting this $(date -u +%FT%H:%MZ)" && git push -q -f origin "HEAD:refs/heads/$TARGET"

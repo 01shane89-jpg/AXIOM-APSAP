@@ -6,6 +6,7 @@
 //   - "Show on map" closes Today, switches the layer on, centres the place and opens its pop-up with the signals and the caveat.
 //   - Markup in a headline is shown as text and a javascript: link is never a link.
 //   - File missing: the card says it could not load, and the page has no errors. A 390 px phone: nothing scrolls sideways.
+//   - Not the owner (the app file is a 404, tools/locked.mjs): no card, no layer, no errors.
 // Run from the repo root: node tests/quiet_smoke.mjs   (playwright and Chromium). OUT=dir saves screenshots.
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
@@ -32,15 +33,17 @@ async function page(opts, serve) {
   await ctx.addInitScript(() => { try { localStorage.setItem("asap-today-open", "1"); } catch (e) {} });
   await ctx.route("**/*", (r) => {
     const u = r.request().url();
+    if (u.startsWith(base + "locked/live-quiet/quiet.json")) return serve ? r.fulfill({ status: 200, contentType: "application/json", body: FIX }) : r.fulfill({ status: 404, body: "" });
+    // owner-only (tools/locked.mjs): for anyone else the app file itself is a 404 from netlify/edge-functions/osap-locked.js
+    if (serve === "notowner" && /\/assets\/osap-quiet\.js/.test(u)) return r.fulfill({ status: 404, body: "" });
     if (u.startsWith(base)) return r.continue();
-    if (/raw\.githubusercontent\.com\/.+\/live-quiet\/quiet\.json/.test(u)) return serve ? r.fulfill({ status: 200, contentType: "application/json", body: FIX }) : r.fulfill({ status: 404, body: "" });
     return r.abort();
   });
   const p = await ctx.newPage(), errs = [];
   p.on("pageerror", (e) => errs.push(String(e.message || e)));
   p.on("dialog", (d) => { errs.push("dialog: " + d.message()); d.dismiss().catch(() => {}); });
   await p.goto(base + "index.html#th", { waitUntil: "domcontentloaded" });
-  await p.waitForFunction(() => window.OSAP_TODAY && window.OSAP_QUIETQ, null, { timeout: 60000 });
+  await p.waitForFunction((no) => window.OSAP_TODAY && (no || window.OSAP_QUIETQ), serve === "notowner", { timeout: 60000 });
   await p.evaluate(() => { if (!window.OSAP_TODAY.isOpen()) window.OSAP_TODAY.show && window.OSAP_TODAY.show(); });
   return { ctx, p, errs };
 }
@@ -76,6 +79,16 @@ async function page(opts, serve) {
   ok(true, "file missing: the card says it could not load");
   const wide = await p.evaluate(() => { const t = document.querySelector("#td-quiet"); return t.scrollWidth > t.clientWidth + 1 || document.documentElement.scrollWidth > document.documentElement.clientWidth + 1; });
   ok(!wide, "390 px phone: nothing scrolls sideways");
+  ok(!errs.length, "no page errors: " + errs.join(" | "));
+  await ctx.close();
+}
+{
+  // not the owner: the app file is a 404, so Today has no "Nobody's reporting this" card, no layer, and no errors
+  const { ctx, p, errs } = await page({ viewport: { width: 1280, height: 900 } }, "notowner");
+  await p.waitForSelector("#td-attn", { state: "attached", timeout: 60000 });
+  await p.waitForTimeout(1500);
+  const st = await p.evaluate(() => ({ q: !!window.OSAP_QUIETQ || !!window.OSAP_QUIET, hidden: (document.querySelector("#td-quiet") || { hidden: true }).hidden }));
+  ok(!st.q && st.hidden, "not the owner: no card and no layer");
   ok(!errs.length, "no page errors: " + errs.join(" | "));
   await ctx.close();
 }

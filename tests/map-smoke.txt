@@ -329,5 +329,7 @@ tests/seenit_smoke.mjs
 tests/aerial_smoke.mjs
 # What the news is missing (assets/osap-attention.js): Today card ranks UN-plan countries by headlines per million people in need
 tests/attention_smoke.mjs
+# Home vs abroad (assets/osap-homeabroad.js): Today card, an outlet's home edition against its English edition
+tests/homeabroad_smoke.mjs
 # Nobody's reporting this (assets/osap-quiet.js, rules quiet-v1): Today card, Show on map, escaped headlines, file missing, phone
 tests/quiet_smoke.mjs

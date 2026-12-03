@@ -42,19 +42,22 @@ jobs:
           OSAP_COMMERCIAL: ${{ vars.OSAP_COMMERCIAL }}
           # Open Waters AIS personal token (openwaters.io/ais/token), granted for OSAP while it is free; unset = anonymous
           OPENWATERS_TOKEN: ${{ secrets.OPENWATERS_TOKEN }}
+          # OWNER-ONLY (tools/locked.mjs): published files are sealed for the owner key; this opens the earlier ones
+          OSAP_OWNER_KEY: ${{ secrets.OSAP_OWNER_KEY }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           mkdir -p /tmp/ds/prev
           # carry on from the last published files (the held ships and coverage)
           git fetch -q --depth=1 origin "$TARGET" 2>/dev/null && git archive FETCH_HEAD | tar -x -C /tmp/ds/prev 2>/dev/null || true
+          node tools/seal_owner.mjs --open --drop /tmp/ds/prev
           git worktree add -q --detach /tmp/dswt
           for i in $(seq 1 "$SWEEPS"); do
             start=$(date +%s)
             rm -rf /tmp/ds/out
             if node tools/refresh_darkships.mjs /tmp/ds/out /tmp/ds/prev; then
               rm -rf /tmp/ds/prev && cp -r /tmp/ds/out /tmp/ds/prev
-              ( cd /tmp/dswt && git checkout -q --orphan "ds-$i" && git rm -rfq . 2>/dev/null; cp /tmp/ds/out/darkships.json /tmp/ds/out/state.json . && { cp /tmp/ds/out/sanctions.json . 2>/dev/null || true; } && git add darkships.json state.json $(ls sanctions.json 2>/dev/null) &&
+              ( cd /tmp/dswt && git checkout -q --orphan "ds-$i" && git rm -rfq . 2>/dev/null; cp /tmp/ds/out/darkships.json /tmp/ds/out/state.json . && { cp /tmp/ds/out/sanctions.json . 2>/dev/null || true; } && node "$GITHUB_WORKSPACE/tools/seal_owner.mjs" darkships.json state.json $(ls sanctions.json 2>/dev/null) && node "$GITHUB_WORKSPACE/tools/seal_owner.mjs" --check darkships.json state.json && git add darkships.json state.json $(ls sanctions.json 2>/dev/null) &&
                 git commit -qm "Ships gone quiet $(date -u +%FT%H:%MZ)" && git push -q -f origin "HEAD:refs/heads/$TARGET" ) || echo "publish failed"
             fi
             [ "$i" -lt "$SWEEPS" ] || break

@@ -23,6 +23,8 @@ import { parseFirms } from "./sensor_lib.mjs";
 import { level } from "./gnss.mjs";
 import { ccsAt, ccFromA2, COUNTRIES } from "./geo_cc.mjs";
 import * as Q from "./quiet_lib.mjs";
+import { isSealed, open as openSealed } from "./seal_lib.mjs";
+import { loadOwnerPriv, OWNER_PUB } from "./seal_owner.mjs";
 
 const OUT = process.argv[2] || "/tmp/quiet";
 const RAW = process.env.QUIET_RAW || "https://raw.githubusercontent.com/01shane89-jpg/axiom-apsap";
@@ -38,9 +40,17 @@ async function get(url, ms = 120000) {
   if (!r.ok) throw new Error("HTTP " + r.status);
   return Buffer.from(await r.arrayBuffer());
 }
+// The inputs are owner-only (tools/locked.mjs): their jobs seal them, so a sealed file is opened with the OSAP_OWNER_KEY secret.
+// Without the key a sealed input counts as missing (never read as ciphertext). The key is never printed.
+const PRIV = await loadOwnerPriv(process.env.OSAP_OWNER_KEY).catch(() => null);
+async function plain(buf) {
+  if (!buf || !isSealed(buf.subarray(0, 32).toString("latin1"))) return buf;
+  if (!PRIV) throw new Error("sealed for the owner; OSAP_OWNER_KEY not set");
+  return Buffer.from(await openSealed(buf.toString("utf8"), PRIV, OWNER_PUB));
+}
 async function src(name, fn, fx) {
   try {
-    const v = FX && fx ? fs.readFileSync(path.join(FX, fx)) : await fn();
+    const v = await plain(FX && fx ? fs.readFileSync(path.join(FX, fx)) : await fn());
     sources.push({ name, ok: true }); return v;
   } catch (e) { sources.push({ name, ok: false, error: String(e.message || e).slice(0, 120) }); return null; }
 }
@@ -64,10 +74,12 @@ if (Object.keys(hist).length < 3) {
   if (b) older = parseFirms(b.toString("utf8"), "NOAA-20");
 }
 Q.addHeatHistory(hist, older.concat(fresh), NOW);
-const gdir = "data/live/gnss", glatest = readJs(path.join(gdir, "latest.json")) || (() => { try { return JSON.parse(fs.readFileSync(path.join(gdir, "latest.json"), "utf8")); } catch (e) { return null; } })();
-const gdays = fs.existsSync(gdir) ? fs.readdirSync(gdir).filter((f) => /^\d{4}-\d{2}-\d{2}\.json$/.test(f)).sort().reverse()
-  .filter((f) => !glatest || f.slice(0, 10) < String(glatest.from || "").slice(0, 10)).slice(0, 7)
-  .map((f) => { try { return JSON.parse(fs.readFileSync(path.join(gdir, f), "utf8")); } catch (e) { return null; } }).filter(Boolean) : [];
+const gdir = "data/live/gnss";
+const gread = async (f) => { try { return JSON.parse((await plain(fs.readFileSync(path.join(gdir, f)))).toString("utf8")); } catch (e) { return null; } };
+const glatest = await gread("latest.json");
+const gdays = [];
+if (fs.existsSync(gdir)) for (const f of fs.readdirSync(gdir).filter((f) => /^\d{4}-\d{2}-\d{2}\.json$/.test(f)).sort().reverse()
+  .filter((f) => !glatest || f.slice(0, 10) < String(glatest.from || "").slice(0, 10)).slice(0, 7)) { const g = await gread(f); if (g) gdays.push(g); }
 sources.push({ name: "GPS interference (OSAP gnss)", ok: !!glatest, days: gdays.length });
 const rfi = json(await src("Possible radar emitters (OSAP rfi-v1)", () => get(RAW + "/live-rfi/rfi.json"), "rfi.json"));
 const ships = json(await src("Dark ships (OSAP dark-v1, Open Waters AIS)", () => get(RAW + "/live-ais/darkships.json"), "darkships.json"));

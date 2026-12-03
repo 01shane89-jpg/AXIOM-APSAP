@@ -9,7 +9,7 @@
 (function () {
   "use strict";
   var W = window, D = document;
-  var URL_ = "https://raw.githubusercontent.com/01shane89-jpg/AXIOM-APSAP/live-drones/drones.json";
+  var URL_ = "https://raw.githubusercontent.com/01shane89-jpg/AXIOM-APSAP/live-drones/drones.json", ORBITS_URL = "locked/live-drones/orbits.json";
   var EVERY = 60e3, STALE = 20 * 60e3, LSK = "osap-air";
   var ON = lsGet() || { uav: false, mil: false }, DATA = null, ERR = "", FP = {}, map = null, grp = null, timer = null, busy = false, M = {};
 
@@ -39,7 +39,15 @@
     }).then(function (j) {
       clearTimeout(t);
       if (!j || j.schema !== "osap-live-air/1" || !Array.isArray(j.ac)) throw new Error("unexpected file");
-      return Promise.all(j.ac.map(function (a) { return sha256(canon(a)).then(function (h) { FP[a.hex] = h; }); })).then(function () { DATA = j; ERR = ""; });
+      return Promise.all(j.ac.map(function (a) { return sha256(canon(a)).then(function (h) { FP[a.hex] = h; }); })).then(orbits).then(function () { DATA = j; ERR = ""; });
+      /* the orbit and racetrack finder is owner-only (tools/locked.mjs): served by netlify/edge-functions/osap-locked.js to the
+         owner's account alone (404 for everyone else), and only asked for when the page knows it is the owner */
+      function orbits() {
+        if (!(W.OSAP_TIER && W.OSAP_TIER.owner && W.OSAP_TIER.owner())) return null;
+        return fetch(ORBITS_URL, { cache: "no-store", credentials: "same-origin" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (o) {
+          if (o && o.schema === "osap-orbits/1" && o.pat) j.ac.forEach(function (a) { if (o.pat[a.hex]) a.pat = o.pat[a.hex]; });
+        }, function () {});
+      }
     }).catch(function (e) {
       clearTimeout(t); ERR = e && e.name === "AbortError" ? "no answer in 20 s" : String(e && e.message || e);
     }).then(function () { busy = false; draw(); panel(); });
