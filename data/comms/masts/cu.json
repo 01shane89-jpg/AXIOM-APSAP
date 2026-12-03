@@ -1,4 +1,4 @@
-{"cc":"cu","at":"2026-11-03T11:40:11Z","base":"2026-11-03T11:39:05Z","m":[
+{"cc":"cu","at":"2026-12-03T04:26:35Z","base":"2026-12-03T04:24:35Z","m":[
 ["n10062550497",20.26156,-76.54944,{"communication:television":"yes","man_made":"mast","name":"Torre de Santa Rosa","tower:construction":"lattice","tower:type":"communication"}],
 ["n10092559607",20.27401,-76.94777,{"communication:gsm":"yes","communication:gsm900":"yes","communication:lte+":"yes","communication:lte1800":"yes","communication:umts":"yes","communication:umts900":"yes","height":"42","man_made":"tower","tower:construction":"guyed_lattice","tower:type":"communication"}],
 ["n10565970392",22.97931,-82.37978,{"man_made":"mast","tower:type":"communication"}],
