@@ -8,11 +8,13 @@
 //   data/live/maritime.js    ASAP_MAR    NGA anti-shipping activity messages, MARAD advisories, ReCAAP ISC documents (reports)
 //   data/live/sanctions.js   ASAP_SANC   OFAC SDN entries with an address in the covered areas (names only; no identifiers or remarks)
 //   data/live/displacement.js ASAP_UNHCR UNHCR refugee statistics per area (UNHCR figures, often from governments)
-//   plus national-quakes.js, eonet.js, ifrc.js, cdc.js, navwarnings.js, ucdp.js (batch 2, see below).
+//   plus national-quakes.js, eonet.js, ifrc.js, cdc.js, navwarnings.js, ucdp.js (batch 2, see below),
+//   and needs.js (ASAP_NEEDS: people in need per country from the UN's humanitarian plans, for the Attention gap card).
 // Set ONLY=adv,tsu,... to run some of them.
 import fs from "node:fs";
 import { parseFeed } from "./feedparse.mjs";
-import { COUNTRIES, ccsAt as geoAt, ccsInText as geoInText } from "./geo_cc.mjs";
+import { COUNTRIES, ccsAt as geoAt, ccsInText as geoInText, ccFromA3 } from "./geo_cc.mjs";
+import * as ATTN from "./attention_lib.mjs";
 import { memFiles, parseDailyMem, MEM_BASE, skipNga, redactPhones, coordsIn } from "./warngeo_lib.mjs";
 import { COMMERCIAL } from "./nc_strip.mjs";
 import { NAVW_SRC } from "./navw_sources.mjs";
@@ -569,6 +571,20 @@ await job("ucdp", "ucdp.js", "ASAP_UCDP", async () => {
   const kb = Math.round(writeSplit("ucdp", "ASAP_UCDP_CC", items) / 1024);
   const slim = items.map((e) => ({ id: e.id, date: e.date, lat: +e.lat.toFixed(3), lon: +e.lon.toFixed(3), where: String(e.where || "").slice(0, 60), type: e.type, best: e.best, ccs: e.ccs }));
   return { src: url, items: slim, split: "data/live/ucdp/<cc>.js", note: items.length + " events; per-country files " + kb + " KB" };
+});
+
+// 15. People in need of humanitarian aid, per country, from the year's UN humanitarian plans (tools/attention_lib.mjs, attn-v1).
+// Plans change a few times a year: once a day is plenty (ONLY=needs always runs).
+await job("needs", "needs.js", "ASAP_NEEDS", async () => {
+  if (!ONLY.includes("needs") && freshFile("needs.js", 20)) return null;
+  const y = new Date().getUTCFullYear();
+  let j = await get(ATTN.HPC_URL + y), year = y;
+  let by = ATTN.needsFromPlans(j && j.data && j.data.planData, ccFromA3);
+  // early in a year the new plans are not out yet: fall back to last year's, and say so
+  if (Object.keys(by).length < 10) { j = await get(ATTN.HPC_URL + (y - 1)); by = ATTN.needsFromPlans(j && j.data && j.data.planData, ccFromA3); year = y - 1; }
+  if (Object.keys(by).length < 10) throw new Error("too few country plans (" + Object.keys(by).length + ")");
+  return { src: ATTN.SOURCE.url, api: ATTN.HPC_URL + year, rules: ATTN.RULES, year, source: ATTN.SOURCE, by,
+    note: Object.keys(by).length + " countries, " + Math.round(Object.values(by).reduce((a, r) => a + r.pin, 0) / 1e6) + "M people in need (" + year + " plans)" };
 });
 
 process.exit(okAny ? 0 : 1);

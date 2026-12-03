@@ -68,7 +68,6 @@
 ["w1357929322",19.97949,-75.83614,"cu",{"aeroway":"helipad","surface":"paved"}],
 ["w168354856",19.93956,-75.12734,"cu",{"amenity":"hospital","healthcare":"hospital"}],
 ["w168354857",19.93881,-75.12779,"cu",{"aeroway":"helipad"}],
-["w38843022",19.90258,-75.09915,"cu",{"amenity":"hospital","healthcare":"hospital"}],
 ["w445311305",18.25477,-74.09926,"ht",{"name":"Centre de Santé Port-à-Piment","amenity":"hospital","healthcare":"hospital","healthcare:speciality":"general;maternity;emergency;gynaecology","emergency":"yes","operator":"MSPP + MSF"}],
 ["w452268724",18.66331,-74.1708,"ht",{"name":"Aéroport de Jérémie","name:en":"Jérémie Airport","operator":"Autorité Aeroportuaire Nationale","aeroway":"aerodrome","icao":"MTJE","iata":"JEE","aerodrome:type":"public","wikidata":"Q2875847"}],
 ["w461597573",18.48999,-74.45389,"ht",{"name":"Centre de Santé Saint-Jean-Baptiste","amenity":"hospital","healthcare":"hospital","operator":"MSPP"}],

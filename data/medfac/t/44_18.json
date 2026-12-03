@@ -236,6 +236,7 @@
 ["w1561832878",45.2483,19.81801,"rs",{"name":"Институт за јавно здравље Војводине","amenity":"clinic","healthcare":"clinic","emergency":"no","operator":"Skupština Vojvodine","operator:type":"public","phone":"+381214897800","website":"http://www.izjzv.org.rs/","addr:housenumber":"121","addr:street":"Футошка","addr:postcode":"21000","opening_hours":"Mo-Fr 06:30-20:00"}],
 ["w1576231420",45.11569,19.40792,"rs",{"amenity":"hospital","healthcare":"hospital"}],
 ["w1578792145",44.6362,18.8413,"ba",{"amenity":"hospital","healthcare":"hospital"}],
+["w1585054759",45.15476,18.026,"hr",{"operator":"Opća bolnica Dr. Josip Benčević Slavonski Brod","aeroway":"helipad","surface":"concrete"}],
 ["w16134212",45.54254,18.63379,"hr",{"name":"Osječki sportski aerodrom","operator":"Aeroklub Osijek","aeroway":"aerodrome","icao":"LDOC","wikidata":"Q1432242"}],
 ["w161850702",45.55438,18.719,"hr",{"name":"Dom zdravlja Donji grad","amenity":"clinic","healthcare":"clinic","addr:housenumber":"1","addr:street":"Prolaz kod Snježne Gospe","addr:city":"Osijek","addr:postcode":"31000"}],
 ["w165060333",44.87761,18.79513,"ba",{"name":"Zdravstveni Centar Brčko","amenity":"hospital","healthcare":"hospital","contact:phone":"+387 49 217422","contact:website":"http://jzubrcko.com","addr:housenumber":"1","addr:street":"Reisa Džemaludina Čauševića","addr:city":"Brčko","addr:postcode":"76100"}],

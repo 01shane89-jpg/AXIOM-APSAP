@@ -594,7 +594,7 @@
 ["w778800219",49.96044,18.69805,"pl",{"name":"Pogotowie Ratunkowe Pawłowice","emergency":"ambulance_station","addr:housenumber":"26a","addr:street":"Górnicza","addr:city":"Pawłowice","addr:postcode":"43-250"}],
 ["w778892487",49.82888,19.94602,"pl",{"name":"Samodzielny Publiczny Zakład Opieki Zdrowotnej w Myślenicach","amenity":"hospital","healthcare":"hospital"}],
 ["w780497631",49.83413,18.64591,"pl",{"amenity":"clinic","healthcare":"clinic","healthcare:speciality":"general;paediatrics","phone":"+48338514185","addr:housenumber":"16","addr:street":"Księdza Kukli","addr:city":"Kończyce Wielkie","addr:postcode":"43-416"}],
-["w78232386",49.82837,18.1577,"cz",{"name":"Fakultní nemocnice Ostrava","amenity":"hospital","healthcare":"hospital","website":"https://www.fno.cz/","wikidata":"Q11989351"}],
+["w78232386",49.82837,18.1577,"cz",{"name":"Fakultní nemocnice Ostrava","official_name":"Fakultní nemocnice Ostrava","amenity":"hospital","healthcare":"hospital","website":"https://www.fno.cz/","wikidata":"Q11989351"}],
 ["w782340073",49.29745,19.9439,"pl",{"name":"Szpital Specjalistyczny Chorób Płuc \"Odrodzenie\" im. Klary Jelskiej","amenity":"hospital","healthcare":"hospital","healthcare:speciality":"pulmonology"}],
 ["w784771028",48.63426,18.40421,"sk",{"name":"Nemocnica Partizánske","official_name":"Nemocnica na okraji mesta","amenity":"hospital","healthcare":"hospital","operator":"Nemocnica na okraji mesta, n.o.","contact:website":"https://www.procare.sk/nemocnica/nemocnica-na-okraji-mesta-partizanske/"}],
 ["w788310352",48.07927,19.31399,"hu",{"aeroway":"helipad"}],
