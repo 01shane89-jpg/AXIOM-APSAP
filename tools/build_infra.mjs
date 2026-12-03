@@ -28,6 +28,8 @@
 //     constitutional courts, prisons and border crossings; police and fire stations. Facility names only.
 //   - TeleGeography Submarine Cable Map (CC BY-NC-SA 3.0, non-commercial; tagged nc so it can be stripped): cables and their
 //     landing points. A cable goes in the file of every country it lands in.
+//   - OpenStreetMap (ODbL): submarine telecom cables and the places they come ashore, so the sold version (which strips
+//     TeleGeography) still has a cable layer. A TeleGeography landing point leads where both list the same place.
 // Several sources are merged per layer: the first source to list a site leads, and another source's record of the same site
 // (within a set distance) is folded into it as "also listed by" with its own link, so a popup shows every source that has it.
 // Output: data/infra/<cc>.json { v, cc, at, items: [{ k, id, nm, la, lo, s, u, t?, x?, fp }], lines: [{ k, id, nm, c, g, s, u, fp }] }
@@ -602,6 +604,51 @@ async function cables() {
   return { items: pts, lines };
 }
 
+/* ---------- OpenStreetMap submarine cables (ODbL) ---------- */
+/* one Postpass query for the whole world: telecom lines mapped as underwater or submarine, simplified to about 1 km. Each end
+   of a cable that lies in a country is a landing point (ends within 2 km of each other are one place), and the cable goes in
+   the file of every country it lands in, as TeleGeography's do. */
+async function osmCables() {
+  const sql = `SELECT osm_type, osm_id, tags, ST_Simplify(geom, 0.01) AS geom FROM postpass_line WHERE` +
+    ` (tags->>'communication' = 'line' OR tags->>'telecom' = 'line' OR tags->>'seamark:type' = 'cable_submarine')` +
+    ` AND (tags->>'location' IN ('underwater','submarine','underground;underwater') OR tags->>'submarine' = 'yes' OR tags->>'seamark:type' = 'cable_submarine')` +
+    ` AND ST_Length(geom::geography) > 5000`;
+  const feats = await postpass(sql);
+  log("  osm cables", feats.length);
+  const pts = [], near = (la, lo) => pts.find((q) => dist(la, lo, q.la, q.lo) < 2000) || null;
+  const lines = [];
+  for (const f of feats) {
+    const t = (f.properties && (f.properties.tags || f.properties)) || {}, g = f.geometry || {};
+    if (Object.keys(t).some((k) => DEAD.test(k))) continue;
+    const parts = g.type === "MultiLineString" ? g.coordinates : g.type === "LineString" ? [g.coordinates] : [];
+    if (!parts.length) continue;
+    const id = (f.properties.osm_type || "W") + (f.properties.osm_id || ""), nm = clip(t["name:en"] || t.name || t.operator || "");
+    const ccs = new Set();
+    const gg = parts.map((ln) => {
+      const o = [];
+      ln.forEach(([lo, la], i) => {
+        if (i === 0 || i === ln.length - 1) {
+          const cc = ccOf(la, lo);
+          if (cc && IDS.has(cc)) {
+            ccs.add(cc);
+            let q = near(la, lo);
+            if (!q) { q = { k: "lp", t: "C", cc, id: "osc:lp:" + r3(la) + "," + r3(lo), nm: "", la: r4(la), lo: r4(lo), s: "osc", u: "https://www.openstreetmap.org/#map=12/" + r4(la) + "/" + r4(lo), x: {}, cables: new Set() }; pts.push(q); }
+            if (nm) q.cables.add(nm);
+          }
+        }
+        const v = [r3(la), r3(lo)], last = o[o.length - 1];
+        if (!last || Math.abs(last[0] - v[0]) + Math.abs(last[1] - v[1]) > 0.02 || i === ln.length - 1) o.push(v);
+      });
+      return o;
+    }).filter((l) => l.length > 1);
+    if (!ccs.size || !gg.length) continue;
+    const u = "https://www.openstreetmap.org/" + ({ W: "way", R: "relation", N: "node" }[String(id)[0]] || "way") + "/" + String(id).slice(1);
+    for (const cc of ccs) lines.push({ k: "cable", cc, id: "osc:" + id, nm, c: "#0b7285", g: gg, s: "osc", u });
+  }
+  for (const q of pts) { const c = [...q.cables]; delete q.cables; if (c.length) { q.x.cables = c.slice(0, 30).join("; "); q.nm = clip(c.length === 1 ? c[0] + " landing" : c.length + " cables"); } else q.nm = "Cable landing"; }
+  return { items: pts, lines };
+}
+
 /* ---------- run ---------- */
 const now = new Date().toISOString().slice(0, 16) + "Z";
 mkdirSync(OUT, { recursive: true });
@@ -636,6 +683,7 @@ const SRC = {
   wdt: { name: "Wikidata (telephone exchanges)", lic: "CC0", link: "https://www.wikidata.org/" },
   wdg: { name: "Wikidata (government, prisons, border crossings, police and fire)", lic: "CC0", link: "https://www.wikidata.org/" },
   tg: { name: "TeleGeography Submarine Cable Map", lic: "CC BY-NC-SA 3.0", nc: true, link: "https://www.submarinecablemap.com/" },
+  osc: { name: "OpenStreetMap (submarine cables)", lic: "ODbL", link: "https://www.openstreetmap.org/copyright" },
 };
 const got = {}, status = {};
 async function run(s, f) {
@@ -663,6 +711,7 @@ await run("wdw", wikiwater);
 await run("wdt", wikitelex);
 await run("wdg", wikigov);
 await run("tg", cables);
+await run("osc", osmCables);
 
 /* one site, several sources: the first list to have it leads; a later source's record within reach is folded in as "also listed
    by" (its link kept, its extra details added where the lead has none); anything new is added */
@@ -721,14 +770,17 @@ for (const i of kept) if (i.x) delete i.x.private;
 
 const by = {};
 const slot = (cc) => (by[cc] = by[cc] || { items: [], lines: [] });
-for (const i of [...kept, ...got.tg.items]) {
+/* an OpenStreetMap landing point is kept only where TeleGeography (which leads while it is in the map) has none within 5 km */
+const tgNear = grid(got.tg.items);
+const oscItems = got.osc.items.filter((i) => !tgNear(i.la, i.lo, 5000));
+for (const i of [...kept, ...got.tg.items, ...oscItems]) {
   if (!i.cc || !IDS.has(i.cc)) continue;
   const { cc, ...rest } = i;
   const it = { ...rest, fp: fp(rest.s, rest.id, rest.la, rest.lo, rest.nm, JSON.stringify(rest.x || {}), JSON.stringify(rest.also || [])) };
   slot(cc).items.push(it);
   if (cc === "jp" && inOki(rest.la, rest.lo)) slot("oki").items.push(it);
 }
-for (const l of [...got.tg.lines, ...got.osm.lines]) {
+for (const l of [...got.tg.lines, ...got.osc.lines, ...got.osm.lines]) {
   if (!l.cc || !IDS.has(l.cc)) continue;
   const { cc, ...rest } = l;
   const it = { ...rest, fp: rest.fp || fp(rest.s, rest.id, rest.nm, JSON.stringify(rest.g), JSON.stringify(rest.x || {})) };
