@@ -61,6 +61,6 @@ export default async (req, context) => {
 // Netlify reads this list as written; tests/locked.test.mjs checks it equals LOCKED_ASSETS plus /locked/*.
 export const config = {
   path: ["/locked/*", "/assets/osap-rfi.js", "/assets/osap-radarcov.js", "/assets/osap-gnss.js", "/assets/osap-darkships.js",
-    "/assets/osap-airdark.js", "/assets/osap-satplanes.js", "/assets/osap-planes-lib.js", "/assets/osap-planes-worker.js"],
+    "/assets/osap-airdark.js", "/assets/osap-satplanes.js", "/assets/osap-planes-lib.js", "/assets/osap-planes-worker.js", "/assets/osap-quiet.js"],
   onError: "fail",
 };

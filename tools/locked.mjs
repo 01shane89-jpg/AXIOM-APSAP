@@ -18,7 +18,7 @@
 
 export const LOCKED = [
   {
-    id: "rfi", name: "Possible radar emitters (Sentinel-1 RFI), triangulation, new-emitter Watch alerts, radar heard at sea + AIS check",
+    id: "rfi", name: "Possible radar emitters (Sentinel-1 RFI), triangulation, new-emitter Watch alerts, radar heard at sea + AIS check, standing border and Ream watch",
     kind: "SIGINT", assets: ["assets/osap-rfi.js"],
     live: { "live-rfi": ["rfi.json", "rfi-new.json", "state.json.gz"] },
     jobs: [".github/workflows/refresh-rfi.yml"],
@@ -55,6 +55,12 @@ export const LOCKED = [
     id: "satplanes", name: "Planes found in Sentinel-2 passes",
     kind: "MASINT / IMINT", assets: ["assets/osap-satplanes.js", "assets/osap-planes-lib.js", "assets/osap-planes-worker.js"],
     live: {}, jobs: [],
+  },
+  {
+    id: "quiet", name: "Nobody's reporting this (places two of the locked sensors above flagged while no headline names them)",
+    kind: "SIGINT / MASINT", assets: ["assets/osap-quiet.js"],
+    live: { "live-quiet": ["quiet.json", "heat-days.json.gz"] },
+    jobs: [".github/workflows/refresh-quiet.yml"],
   },
 ];
 
