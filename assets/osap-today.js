@@ -462,7 +462,7 @@
     /* the news search keeps its own box: re-drawing the rest (every few seconds as records arrive) never wipes what is typed */
     if (!box.querySelector("#td-body")) {
       box.innerHTML = '<div class="tdwrap"><div id="td-head"></div><section id="td-news" class="tdcard tdq" aria-label="Search the news"></section><section id="td-seen" class="tdcard" aria-label="Seen it before?" hidden></section>' +
-        '<section id="td-daily" class="tdcard" aria-label="Daily summary" hidden></section><section id="td-ask" class="tdcard" aria-label="Ask about this country" hidden></section><section id="td-asia" class="tdcard" aria-label="Asia security" hidden></section><section id="td-spike" class="tdcard" aria-label="Reporting level" hidden></section><section id="td-cover" class="tdcard" aria-label="Story coverage" hidden></section><section id="td-attn" class="tdcard" aria-label="What the news is missing" hidden></section><section id="td-sky" class="tdcard" aria-label="Your sky" hidden></section>' +
+        '<section id="td-daily" class="tdcard" aria-label="Daily summary" hidden></section><section id="td-ask" class="tdcard" aria-label="Ask about this country" hidden></section><section id="td-asia" class="tdcard" aria-label="Asia security" hidden></section><section id="td-spike" class="tdcard" aria-label="Reporting level" hidden></section><section id="td-cover" class="tdcard" aria-label="Story coverage" hidden></section><section id="td-attn" class="tdcard" aria-label="What the news is missing" hidden></section><section id="td-hva" class="tdcard" aria-label="Home vs abroad" hidden></section><section id="td-sky" class="tdcard" aria-label="Your sky" hidden></section>' +
         '<div id="td-body"></div></div>';
       if (window.OSAP_NEWSQ) window.OSAP_NEWSQ.mount(box.querySelector("#td-news"), CC, countryName()); else box.querySelector("#td-news").hidden = true;
       /* Seen it before? (assets/osap-seenit.js): check a photo from your feed against every news picture OSAP has read */
@@ -480,6 +480,7 @@
       if (window.OSAP_COVERAGEQ) window.OSAP_COVERAGEQ.mount(box.querySelector("#td-cover"), CC, countryName());
       /* What the news is missing (assets/osap-attention.js): people in need of aid against their country's headlines */
       if (window.OSAP_ATTNQ) window.OSAP_ATTNQ.mount(box.querySelector("#td-attn"), CC, countryName());
+      if (window.OSAP_HVAQ) window.OSAP_HVAQ.mount(box.querySelector("#td-hva"), CC, countryName());
       /* Your sky (assets/osap-yoursky.js): the newest Sentinel-2 picture around you and the next passes; asks nothing until tapped */
       if (window.OSAP_SKYQ) window.OSAP_SKYQ.mount(box.querySelector("#td-sky"), CC, countryName());
     }

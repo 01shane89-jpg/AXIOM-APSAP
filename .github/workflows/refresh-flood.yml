@@ -163,7 +163,8 @@ jobs:
         continue-on-error: true
       # Data sets (tools/topics.json): each one's news searches, then the one search index over every country's news and those
       # results (data/live/news-index.js and data/live/news-index/<day>.js), which the app's news search reads, and from that index
-      # the reporting levels (tools/news_spikes.mjs -> data/live/spikes.js: places with more headlines than normal, on Today).
+      # the reporting levels (tools/news_spikes.mjs -> data/live/spikes.js: places with more headlines than normal, on Today)
+      # and Home vs abroad (tools/home_abroad.mjs -> data/live/homeabroad.js: an outlet's home edition against its English one).
       - name: Pull data-set searches and build the news search index
         if: ${{ (!inputs.only && inputs.lane != 'fast') || inputs.only == 'news' || inputs.only == 'topics' || inputs.only == 'et' }}
         # 12 minutes: the index build went from about 2 to over 5 minutes on 2026-11-20 (1.1 million headlines, 331 MB), so a
@@ -171,7 +172,7 @@ jobs:
         # from 09:07Z; each script prints how long it took, so the next slowdown names its cause
         timeout-minutes: 12
         run: |
-          for s in refresh_topics news_index news_spikes refresh_layerfeed news_stories world_pictures; do
+          for s in refresh_topics news_index news_spikes home_abroad refresh_layerfeed news_stories world_pictures; do
             t=$SECONDS; node "tools/$s.mjs" || echo "::warning::$s exited with an error"; echo "step time: $s $((SECONDS - t)) s"
           done
         continue-on-error: true
@@ -475,7 +476,7 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git checkout -q --orphan dense-preview-data
           git rm -rqf --cached .
-          for p in data/live/x data/live/news.js data/live/news data/live/news-pics.json data/live/news-dates.json data/live/topics.js data/live/news-index.js data/live/news-index data/live/layerfeed data/live/stories.js data/live/stories data/live/threads data/live/ledger data/live/ledger-state.json data/live/ledger-x data/live/ledger-x-usage.json data/live/spikes.js data/live/et.js data/live/social.js data/live/social data/live/replies data/live/warnings.js data/live/deepsouth.js data/live/ds-incidents.json data/captures data/claims data/decisions data/live/translation-cache.json data/live/translation-cache-fast.json data/live/translation-cache-news.json data/live/warnings-geo.json probe-out; do git add -f "$p" 2>/dev/null || true; done
+          for p in data/live/x data/live/news.js data/live/news data/live/news-pics.json data/live/news-dates.json data/live/topics.js data/live/news-index.js data/live/news-index data/live/layerfeed data/live/stories.js data/live/stories data/live/threads data/live/ledger data/live/ledger-state.json data/live/ledger-x data/live/ledger-x-usage.json data/live/spikes.js data/live/homeabroad.js data/live/et.js data/live/social.js data/live/social data/live/replies data/live/warnings.js data/live/deepsouth.js data/live/ds-incidents.json data/captures data/claims data/decisions data/live/translation-cache.json data/live/translation-cache-fast.json data/live/translation-cache-news.json data/live/warnings-geo.json probe-out; do git add -f "$p" 2>/dev/null || true; done
           git commit -qm "Test output ($ONLY) $(date -u +'%Y-%m-%d %H:%MZ')"
           git push -qf origin "HEAD:refs/heads/claude/dense-preview-data$([ "$ONLY" = dense ] || echo "-$ONLY")"
         continue-on-error: true
