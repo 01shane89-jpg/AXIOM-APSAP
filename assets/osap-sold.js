@@ -60,3 +60,18 @@ window.OSAP_ESRI = function (svc) {
     return "https://static-map-tiles-api.arcgis.com/arcgis/rest/services/static-basemap-tiles-service/v1/" + path + "/static/tile/{z}/{y}/{x}?language=en&token=" + encodeURIComponent(k);
   };
 })();
+
+/* Open-Meteo in the sold version (tools/om.mjs): the free API is for non-commercial use, so every request the app makes to it
+   goes to OSAP's relay instead (/api/om/<host>/v1/...), which uses the site's commercial key or its own Open-Meteo server.
+   The free version is left alone. */
+(function () {
+  if (!window.OSAP_SOLD || !window.fetch) return;
+  var HOSTS = /^https:\/\/(api|marine-api|air-quality-api|geocoding-api|archive-api|ensemble-api|flood-api|climate-api)\.open-meteo\.com(\/v1\/[A-Za-z0-9_\-\/]*)(\?[^#]*)?$/;
+  var real = window.fetch;
+  window.fetch = function (input, init) {
+    var u = typeof input === "string" ? input : input && input.url;
+    var m = typeof u === "string" && HOSTS.exec(u);
+    if (m) input = "/api/om/" + m[1] + m[2] + (m[3] || "");
+    return real.call(this, input, init);
+  };
+})();
