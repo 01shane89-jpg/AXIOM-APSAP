@@ -113,6 +113,7 @@ async function readFeed(f) {
       if (f.relevance === "exempt") o.exempt = true;   // every item kept by the relevance check
       if (f.tier) o.tier = f.tier;          // official, national, regional, local-language or specialist (tools/news_feeds.json)
       if (f.region) o.region = f.region;    // the province or island group a regional outlet covers
+      if (f.pair) o._pair = true;           // one edition of a home vs abroad pair (tools/homeabroad_lib.mjs): translated first, so both editions are read
       if (f.local) o._local = true;         // a feed that mixes in other places' stories (station group, world service): kept only when it names its state or country, or a place in it
       return o;
     });
@@ -257,7 +258,8 @@ const all = [...new Set(Object.values(items).flat())];
 // is never stored (tools/outlet_text.mjs), and an English summary is still read below for relevance and places.
 const FIRST = new Set([...Object.keys(FIPS), "oki"]), areaOf = new Map();
 for (const [cc, list] of Object.entries(items)) for (const i of list) if (!areaOf.has(i) || FIRST.has(cc)) areaOf.set(i, cc);
-const ord = [...all].sort((a, b) => (FIRST.has(areaOf.get(b)) - FIRST.has(areaOf.get(a))) || (b.date > a.date ? 1 : b.date < a.date ? -1 : 0));
+const first = (i) => FIRST.has(areaOf.get(i)) || !!i._pair;   // home vs abroad editions too: a few dozen headlines a run
+const ord = [...all].sort((a, b) => (first(b) - first(a)) || (b.date > a.date ? 1 : b.date < a.date ? -1 : 0));
 // English already stored with the history is reused (tools/history.mjs), so a story keeps its translation after the cache drops it
 console.log("translations reused from the history:", seed(storedTranslations("news", Object.keys(items).filter((k) => !k.includes(":")))));
 const t2 = Date.now();
@@ -306,7 +308,7 @@ try {
   }
   let dropped = 0;
   for (const k of Object.keys(items)) { const n = items[k].length; items[k] = items[k].filter((i) => !i._drop); dropped += n - items[k].length; }
-  for (const l of Object.values(items)) for (const i of l) delete i._local;
+  for (const l of Object.values(items)) for (const i of l) { delete i._local; delete i._pair; }
   console.log("placed", placed, "of", all.length, "items by name;", dropped, "items from mixed feeds (local TV, world services) naming no place in their state or country left out");
   function namesCountry(cc, text) {
     // the page's name, and the demonyms and short forms a name does not start (Thai, Afghan, Korea, Burma)

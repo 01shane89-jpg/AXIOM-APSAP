@@ -1,4 +1,4 @@
-[["n1042060828",-20.42507,-69.62882,"cl",{"name":"Aeródromo Canchones West","operator":"FACH - Fuerzas Aereas de Chile","operator:type":"government","aeroway":"aerodrome","icao":"SCIA"}],
+[["n1042060828",-20.42507,-69.62882,"cl",{"name":"Aeródromo Canchones West","operator":"FACH - Fuerzas Aereas de Chile","operator:type":"government","aeroway":"aerodrome","icao":"SCIA","wikidata":"Q12692112"}],
 ["n10688802744",-20.33436,-69.65991,"cl",{"name":"Posta de Salud Rural La Tirana","amenity":"doctors","healthcare":"hospital","healthcare:speciality":"general"}],
 ["n11011611092",-20.11695,-68.30169,"bo",{"name":"P.S. Sejcihua","amenity":"hospital","healthcare":"hospital","healthcare:speciality":"general","emergency":"yes","operator":"Ministerio de Salud y Deportes","operator:type":"government","addr:city":"Secsigua"}],
 ["n12690293217",-20.74725,-68.05065,"bo",{"name":"C.S. San Pedro de Quemes","amenity":"hospital","healthcare":"hospital","healthcare:speciality":"general","emergency":"yes","operator":"Ministerio de Salud y Deportes","operator:type":"government","addr:city":"San Pedro de Quemes"}],

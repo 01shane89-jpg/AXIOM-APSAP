@@ -11,7 +11,7 @@
 ["n571358597",2.72996,23.79428,"cd",{"name":"Aketi Airport","aeroway":"aerodrome","icao":"FZKN","wikidata":"Q3206633"}],
 ["w1245444839",3.9435,22.50392,"cd",{"name":"Hôpital Wasolo","amenity":"hospital","healthcare":"hospital","operator":"CEUM","operator:type":"religious"}],
 ["w139381239",2.18424,22.47786,"cd",{"name":"Bumba Airport","aeroway":"aerodrome","icao":"FZFU","iata":"BMB","wikidata":"Q15054039"}],
-["w240921254",3.69591,22.15015,"cd",{"name":"Abumumbazi Airport","aeroway":"aerodrome","icao":"FZFE"}],
+["w240921254",3.69591,22.15015,"cd",{"name":"Abumumbazi Airport","aeroway":"aerodrome","icao":"FZFE","wikidata":"Q130946"}],
 ["w590601761",2.82436,22.22398,"cd",{"name":"Lopitalo Yambuku","amenity":"hospital","healthcare":"hospital","addr:city":"Yambuku"}],
 ["w791822966",2.01451,23.25116,"cd",{"name":"Hôpital Général de Référence Yalimbongo","amenity":"hospital","healthcare":"hospital"}],
 ["w826624573",2.25799,22.95302,"cd",{"amenity":"hospital","healthcare":"hospital"}]]

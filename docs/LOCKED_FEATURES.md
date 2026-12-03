@@ -1,0 +1,56 @@
+# Locked features (owner only)
+
+Standing rule (Shane, 1 Dec 2026): **if a capability can be used for more than awareness, it is locked to the owner's account and listed here.** This covers every SIGINT and MASINT-type capability, radar included.
+
+The code's copy of this list is `tools/locked.mjs`, and `tests/locked.test.mjs` checks that the two agree.
+
+## How the lock works
+
+- **Deny by default.** Every other account gets `404 not found`: signed in or not, on any plan, during early access, team seats and beta codes included. The only exception is the owner's account, which `tools/owner.mjs` `isOwner()` decides on the server. That's an Identity account with the `owner` role, or a confirmed email listed in `OSAP_OWNERS`.
+- **Data is sealed before it leaves the job.** Each locked job encrypts its outputs and state with the owner key (`tools/seal_owner.mjs`, format `tools/seal_lib.mjs`). The repository, its `live-*` branches and GitHub Pages are public, so they only ever hold ciphertext. The public half of the key is `tools/owner-key.json`. The private half exists only as `OSAP_OWNER_KEY`, in the Netlify environment and in the GitHub Actions secrets.
+- **Serving.** `netlify/edge-functions/osap-locked.js` serves `/locked/<branch>/<file>` and the locked app files, and `netlify/edge-functions/osap-data.js` serves the locked `data/` paths. Both open files for the owner only.
+- **The page.** A locked app file is never sent to anyone else, so its layer, tools, Watch alerts and pop-ups never appear for them. The service worker never saves locked files (`OWNER_ONLY` in `sw.js`).
+- **Not used in public outputs.** The public Sensor picture beside strike reports no longer pairs GPS interference or ships gone quiet with reports. The open-data layer no longer carries OSAP's own GPS interference map. Today cards, share pictures and reels must not use locked features.
+
+## The list
+
+| Feature | Kind | App files | Data | Job |
+|---|---|---|---|---|
+| Possible radar emitters (Sentinel-1 RFI), triangulation, new-emitter Watch alerts | SIGINT | `assets/osap-rfi.js` | `live-rfi`: rfi.json, rfi-new.json, state.json.gz | refresh-rfi.yml |
+| Radar coverage and blind spots | SIGINT / planning | `assets/osap-radarcov.js` | none (worked out on the device) | none |
+| GPS interference (jamming) map | SIGINT (EW detection) | `assets/osap-gnss.js` | `data/live/gnss/`, `live-air`: gnss-state.json | refresh-air.yml |
+| Ships gone quiet near chokepoints, AIS position jumps (possible spoofing) | SIGINT / MASINT | `assets/osap-darkships.js` | `live-ais`: darkships.json, state.json, sanctions.json | refresh-darkships.yml |
+| Aircraft gone quiet mid-flight near hot spots | SIGINT / MASINT | `assets/osap-airdark.js` | `live-air`: dark.json, dark-state.json | refresh-air.yml |
+| Aircraft orbit and racetrack finder (Shane, 2 Dec) | SIGINT / MASINT | none (the orbit part of `assets/osap-drones.js` gets no data for anyone else) | `live-drones`: orbits.json (taken out of the public drones.json) | refresh-drones.yml |
+| Planes found in Sentinel-2 passes | MASINT / IMINT | `assets/osap-satplanes.js`, `osap-planes-lib.js`, `osap-planes-worker.js` | none (worked out on the device) | none |
+
+These open pull requests add locked work and must follow the lock before they merge:
+
+- #1006 area check, #1010 answer key, #1011 activity, #1013 radar heard at sea (radar emitters)
+- #1012 "Nobody's reporting this", which is built on GPS interference, AIS jumps, aircraft gone quiet and radar emitters
+
+## Waiting for Shane's ruling (planning tools)
+
+These are under the "more than awareness" rule. Shane will rule on each one before anything is locked:
+
+- Skyline match
+- The recon-satellite count in Your sky
+- Comms link planner
+- DZ and jumpmaster tools
+- Route planning
+- Medical plan
+- Evacuation
+
+## Known limits
+
+- Anything that was public before 1 Dec 2026 may already have been copied. That includes old commits of the `live-*` branches, the `data/live/gnss` history on `main`, and the method code itself.
+- The method code is still readable in the public repository until it is sealed (the follow-up step). Locking the app files on the Netlify site keeps the screens away from other accounts. It does not hide the source on GitHub.
+- The third-party gpsjam.org cells in the open-data layer are another site's public map. They are left as they are.
+
+## Adding a locked feature
+
+1. Add an entry to `LOCKED` in `tools/locked.mjs` and a row to the table above.
+2. Add its app files to `config.path` in `netlify/edge-functions/osap-locked.js` and to `OWNER_ONLY` in `sw.js`. Leave them out of `PRECACHE`.
+3. Have its job seal every file it publishes. Run `node tools/seal_owner.mjs <files>` and `--check` before the push, and `--open --drop` on its earlier output.
+4. Have the page fetch its data from `locked/<branch>/<file>`, never from raw.githubusercontent.com.
+5. Run `node tests/locked.test.mjs`.

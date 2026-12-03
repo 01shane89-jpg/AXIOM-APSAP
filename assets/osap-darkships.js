@@ -20,7 +20,7 @@
 (function () {
   "use strict";
   var W = window, D = document;
-  var URL_ = "https://raw.githubusercontent.com/01shane89-jpg/AXIOM-APSAP/live-ais/darkships.json", LSK = "osap-dark", EVERY = 5 * 60e3, STALE = 45 * 60e3;
+  var URL_ = "locked/live-ais/darkships.json", LSK = "osap-dark", EVERY = 5 * 60e3, STALE = 45 * 60e3;
   var COL = { quiet: "#ef6c00", jump: "#c62828", reappeared: "#6a1b9a", box: "#00838f", none: "#9e9e9e", before: "#1565c0", after: "#2e7d32", sanc: "#212121" };
   var st = { on: false }, DATA = null, ERR = "", map = null, grp = null, sel = null, timer = null, busy = false;
   try { var v = JSON.parse(localStorage.getItem(LSK) || "null"); if (v) st.on = v.on === true; } catch (e) {}

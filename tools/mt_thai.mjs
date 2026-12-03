@@ -26,6 +26,25 @@ export function thaiDeathAdded(orig, en) {
   return m[1].toLowerCase();
 }
 
+// thaiVictimWrong: the English counts dead officers, soldiers, police or volunteers ("One officer killed") where the Thai
+// does not put such a role next to its death word. 2026-12-02, Amarin TV: ปะทะบันนังสตา ยะลา ดับ 1 จนท.ยังปฏิบัติการต่อ
+// (a clash in Bannang Sata, 1 dead [an attacker], officials carry on) came out as "One officer killed": ดับ 1 and จนท. are two
+// clauses. The Thai must have the role just before the death word (ทหารพรานดับ 2, ยิง อส.ดับ) or the death word just before
+// the role (สังเวย 2 ทหาร, คร่า ตร.). ดับ does not take an object, so ดับ 1 จนท. is not a dead official. Returns the English phrase, or "".
+const ROLE_EN = "(?:security |police |army |defen[cs]e |border |village |paramilitary |Thai |ranger )?(?:officers?|officials?|soldiers?|policem[ae]n|police|troops?|rangers?|volunteers?|guards?|personnel)";
+const COUNT_EN = "(?:one|two|three|four|five|six|seven|eight|nine|ten|\\d+|an?)";
+const VICTIM_EN = new RegExp(`\\b${COUNT_EN}\\s+${ROLE_EN}\\b[^.;]{0,20}?\\b(?:killed|dead|died|slain)\\b|\\b(?:kill(?:s|ed|ing)?|shot dead)\\s+${COUNT_EN}\\s+${ROLE_EN}\\b`, "i");
+const ROLE_TH = "จนท\\.|เจ้าหน้าที่|ทหาร|ตชด|ตำรวจ|ตร\\.|ทพ\\.|อส\\.|อรบ\\.|ชรบ\\.|ปลัด|ผู้ใหญ่บ้าน|กำนัน|ด\\.ต\\.|ส\\.ต\\.|พลทหาร|นาวิก|ทหารพราน";
+const DEATH_WORD_TH = "ดับ|เสียชีวิต|ตาย|สังเวย|เซ่น|พลีชีพ|สิ้นใจ|ศพ|สังหาร|ฆ่า|คร่า";
+const VICTIM_TH = new RegExp(`(?:${ROLE_TH})[^\\s]{0,14}\\s?[^\\s]{0,8}(?:${DEATH_WORD_TH})|(?:สังเวย|เซ่น|คร่า|สังหาร|ฆ่า)\\s?(?:\\d+\\s?)?(?:${ROLE_TH})`);
+export function thaiVictimWrong(orig, en) {
+  orig = String(orig || ""); en = String(en || "");
+  if (!THAI.test(orig)) return "";
+  const m = en.match(VICTIM_EN);
+  if (!m || VICTIM_TH.test(orig)) return "";
+  return m[0];
+}
+
 // [name, how the English names it next to an amount, what in the Thai allows it]
 const NUM = "\\d[\\d.,]*\\s*(?:thousand|million|billion|trillion)?\\s*";
 const CURRENCIES = [

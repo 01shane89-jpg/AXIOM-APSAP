@@ -4,7 +4,7 @@
 ["n6294500942",-52.65106,-71.46351,"cl",{"name":"Posta de Salud Rural Río Verde","amenity":"doctors","healthcare":"hospital"}],
 ["n7312559853",-53.05759,-70.85784,"cl",{"name":"CECOSF Río Seco","official_name":"CECOSF Río Seco","amenity":"doctors","healthcare":"clinic"}],
 ["n8406010607",-53.13695,-70.88469,"cl",{"name":"IST","amenity":"clinic","addr:housenumber":"01643","addr:street":"Avenida Presidente Manuel Bulnes","addr:city":"Punta Arenas"}],
-["r8971642",-53.00384,-70.85277,"cl",{"name":"Aeropuerto Internacional Carlos Ibáñez del Campo","name:en":"Presidente Carlos Ibañez del Campo Airport","website":"http://www.aeropuertodepuntarenas.cl","aeroway":"aerodrome","icao":"SCCI","iata":"PUQ","wikidata":"Q919952"}],
+["r8971642",-53.00384,-70.85277,"cl",{"name":"Aeropuerto Internacional Carlos Ibáñez del Campo","name:en":"Presidente Carlos Ibañez del Campo Airport","website":"https://www.aeropuertodepuntarenas.cl/","aeroway":"aerodrome","icao":"SCCI","iata":"PUQ","wikidata":"Q919952"}],
 ["w1218851431",-53.8353,-70.451,"cl",{"aeroway":"helipad","surface":"concrete"}],
 ["w122274744",-53.12212,-70.89633,"cl",{"name":"Hospital Clinico de Magallanes Doctor Lautaro Navarro","amenity":"hospital","healthcare":"hospital","emergency":"yes","addr:housenumber":"01364","addr:street":"Los Flamencos","addr:city":"Punta Arenas"}],
 ["w1301953009",-53.00496,-70.82865,"cl",{"aeroway":"helipad"}],

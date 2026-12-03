@@ -17,10 +17,10 @@
 ["n8842913643",-13.39977,-65.60161,"bo",{"name":"P.S. Carmen del Iruyañez (1er Nivel)","amenity":"hospital","healthcare":"hospital","healthcare:speciality":"general","emergency":"yes","operator":"Ministerio de Salud y Deportes","addr:city":"El Carmen del Iruyañez"}],
 ["n8847603812",-13.22452,-65.67925,"bo",{"name":"P.S. San Carlos (1er Nivel)","amenity":"hospital","healthcare":"hospital","healthcare:speciality":"general","emergency":"yes","operator":"MinSalud","operator:type":"public"}],
 ["n8902078469",-13.74852,-65.42849,"bo",{"name":"Posta de salud","amenity":"hospital","healthcare":"hospital","addr:street":"Avenida Hugo Suárez Gómez"}],
-["r19949435",-12.4429,-64.22989,"br",{"name":"Hospital Municipal Costa Marques","amenity":"hospital","healthcare":"hospital","operator":"Sistema Único de Saúde","operator:type":"public"}],
+["r19949435",-12.44297,-64.22988,"br",{"name":"Hospital Municipal Costa Marques","amenity":"hospital","healthcare":"hospital","operator":"Sistema Único de Saúde","operator:type":"public"}],
 ["r19949436",-12.4425,-64.22959,"br",{"name":"UBS limoeiro","amenity":"clinic","healthcare":"clinic","operator":"Sistema Único de Saúde","operator:type":"public"}],
 ["r20352819",-13.76343,-65.43419,"bo",{"name":"Aeropuerto Profesor José Chávez Suárez","operator":"Navegación Aérea y Aeropuertos Bolivianos","operator:type":"public","website":"https://naabol.gob.bo/aeropuerto-prof-jose-chavez-suarez/","addr:street":"Avenida Aeropuerto","addr:city":"Santa Ana de Yacuma","aeroway":"aerodrome","icao":"SLSA","iata":"SBL","aerodrome:type":"public","wikidata":"Q2234516"}],
-["w313693479",-12.42007,-64.41889,"br",{"name":"Forte Príncipe da Beira Airport","operator":"Militar","aeroway":"aerodrome","icao":"SWPB","wikidata":"Q20459391"}],
+["w313693479",-12.41812,-64.41965,"br",{"name":"Forte Príncipe da Beira Airport","operator":"Militar","aeroway":"aerodrome","icao":"SWPB","wikidata":"Q20459391"}],
 ["w322487435",-13.26399,-64.60408,"bo",{"name":"San Ramón Airport","aeroway":"aerodrome","icao":"SLRA","iata":"SRD","wikidata":"Q16899701"}],
 ["w535092705",-13.3193,-65.25869,"bo",{"name":"Aerodromo de Exaltación","aeroway":"aerodrome"}],
-["w958736465",-12.4214,-64.25145,"br",{"name:en":"Costa Marques Airport","operator":"Governo do Estado de Rondônia","aeroway":"aerodrome","icao":"SWCQ","iata":"CQS","wikidata":"Q20450577"}]]
+["w958736465",-12.42492,-64.25192,"br",{"name:en":"Costa Marques Airport","operator":"Governo do Estado de Rondônia","aeroway":"aerodrome","icao":"SWCQ","iata":"CQS","wikidata":"Q20450577"}]]

@@ -17,7 +17,7 @@ function lum(hex) {
   return 0.2126 * f(0) + 0.7152 * f(2) + 0.0722 * f(4);
 }
 // Known, owned elsewhere: remove an entry once its file is fixed.
-const PENDING = { "assets/osap-rfi.js": ["--bg"], "assets/osap-airdark.js": ["--panel"] }; // rfi: radar emitters thread; airdark: PR #998
+const PENDING = {}; // file -> [var] to skip while a fix is in flight; keep empty otherwise
 let fails = 0, uses = 0;
 for (const f of files) {
   const s = readFileSync(f, "utf8"), local = defsIn(s), sp = setProp(s);

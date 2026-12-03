@@ -54,7 +54,7 @@
 ["w417931939",10.60382,14.34685,"cm",{"name":"Clinique du Bon Secours","amenity":"clinic"}],
 ["w417931940",10.61287,14.35539,"cm",{"name":"Clinique du Djamaré Centre de Cadiologie","amenity":"clinic"}],
 ["w461734054",10.10753,15.4789,"cm",{"name":"Centre de Santé Integre de Massa Koudweita","amenity":"clinic"}],
-["w461861991",10.28483,14.93486,"cm",{"name":"Hôpital de Kalfou","amenity":"hospital"}],
+["w461861991",10.28483,14.93486,"cm",{"name":"Hôpital de Kalfou","amenity":"hospital","healthcare":"hospital"}],
 ["w462084982",10.19237,15.09639,"cm",{"name":"Centre de Santé de Guinane","amenity":"clinic"}],
 ["w462084997",10.25646,15.10855,"cm",{"name":"Centre de Santé de Bougay","amenity":"clinic"}],
 ["w462284288",10.24056,15.29013,"cm",{"name":"Centre de Santé Integre de Dana","amenity":"clinic"}],

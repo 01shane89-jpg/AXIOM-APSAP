@@ -4,7 +4,7 @@
 ["n5664273118",48.90936,-72.20818,"ca",{"name":"Hydrobase","aeroway":"aerodrome"}],
 ["n5667173833",48.83885,-72.53106,"ca",{"name":"CLSC des Chutes de Normandin","amenity":"clinic","healthcare":"clinic"}],
 ["n9642142417",48.97806,-72.28656,"ca",{"name":"CLSC des Chûtes","amenity":"clinic","healthcare":"clinic"}],
-["w1352468714",48.52099,-72.26713,"ca",{"name":"Aéroport de Roberval","aeroway":"aerodrome","icao":"CYRJ","iata":"YRJ"}],
-["w143642726",48.50751,-72.21944,"ca",{"amenity":"hospital","healthcare":"hospital"}],
-["w593167432",48.88599,-72.23976,"ca",{"name":"Hôpital de Dolbeau-Mistassini","amenity":"hospital","healthcare":"hospital"}],
-["w593530591",48.50747,-72.21956,"ca",{"name":"Hôpital Hôtel-Dieu de Roberval","amenity":"hospital","healthcare":"hospital"}]]
+["w1352468714",48.51808,-72.264,"ca",{"name":"Aéroport de Roberval","aeroway":"aerodrome","icao":"CYRJ","iata":"YRJ"}],
+["w143642726",48.50754,-72.2189,"ca",{"amenity":"hospital","healthcare":"hospital"}],
+["w593167432",48.88594,-72.23981,"ca",{"name":"Hôpital de Dolbeau-Mistassini","amenity":"hospital","healthcare":"hospital"}],
+["w593530591",48.50749,-72.2194,"ca",{"name":"Hôpital Hôtel-Dieu de Roberval","amenity":"hospital","healthcare":"hospital"}]]
