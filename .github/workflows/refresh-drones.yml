@@ -39,6 +39,9 @@ jobs:
           TARGET: ${{ github.ref == 'refs/heads/main' && 'live-drones' || 'live-drones-test' }}
           # sold version: adsb.fi (non-commercial terms) is not asked (tools/nc_strip.mjs)
           OSAP_COMMERCIAL: ${{ vars.OSAP_COMMERCIAL }}
+          # OWNER-ONLY (tools/locked.mjs): the orbit and racetrack finder writes orbits.json, sealed for the owner key before
+          # it is pushed; the public drones.json never carries it. Nothing here needs the private key (no state is read back).
+          OSAP_OWNER_KEY: ${{ secrets.OSAP_OWNER_KEY }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -48,9 +51,10 @@ jobs:
           git worktree add -q --detach /tmp/ldwt
           for i in $(seq 1 "$ROUNDS"); do
             start=$(date +%s)
-            if node tools/refresh_drones.mjs /tmp/ld/new.json /tmp/ld/drones.json; then
+            if node tools/refresh_drones.mjs /tmp/ld/new.json /tmp/ld/drones.json /tmp/ld/orbits.json; then
               mv /tmp/ld/new.json /tmp/ld/drones.json
-              ( cd /tmp/ldwt && git checkout -q --orphan "ld-$i" && git rm -rfq . && cp /tmp/ld/drones.json . && git add drones.json &&
+              ( cd /tmp/ldwt && git checkout -q --orphan "ld-$i" && git rm -rfq . && cp /tmp/ld/drones.json /tmp/ld/orbits.json . &&
+                node "$GITHUB_WORKSPACE/tools/seal_owner.mjs" orbits.json && node "$GITHUB_WORKSPACE/tools/seal_owner.mjs" --check orbits.json && git add drones.json orbits.json &&
                 git commit -qm "Live drones $(date -u +%FT%H:%MZ)" && git push -q -f origin "HEAD:refs/heads/$TARGET" ) || echo "publish failed"
             fi
             [ "$i" -lt "$ROUNDS" ] || break
