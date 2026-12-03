@@ -41,12 +41,19 @@ async function start(opts, home) {
   const ctx = await browser.newContext({ serviceWorkers: "block", ...opts });
   await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.abort());
   await ctx.route(new RegExp("/data/live/ledger/" + CC + "\\.js(\\?|$)"), (r) => r.fulfill({ contentType: "text/javascript", body: BODY }));
+  await ctx.addInitScript(OWN_TEXT);
   await ctx.addInitScript((h) => { try { localStorage.setItem("osap-home", h); } catch (e) {} }, home);
   const p = await ctx.newPage(); const errors = []; p.on("pageerror", (e) => errors.push(e.message));
   await p.goto(base + "#" + CC + "/timeline", { waitUntil: "domcontentloaded" });
   await p.waitForFunction(() => window.OSAP_THREADSQ && window.OSAP_LEDGERQ && window.OSAP_COVERAGEQ && window.TSAP, null, { timeout: 60000 });
   return { ctx, p, errors };
 }
+// words that would rule a claim; checked against OSAP's own text only
+const VERDICT = /\b(is true|is false|confirmed true|debunked by OSAP|verdict)\b/i;
+// OSAP's own text in the ledger: the dialog without what it quotes from reports (the story title, headline links and rows,
+// outlet and date lines, figure steps named by outlet, the official line in the Gap meter)
+const OWN_TEXT = () => { window.__ldOwnText = (el) => { const c = el.cloneNode(true);
+  c.querySelectorAll("h2, a[href], .ldt, .lds, .ldstep, .gapl, .gaps").forEach((n) => n.remove()); return c.textContent; }; };
 const shot = async (p, name) => { if (OUT) { fs.mkdirSync(OUT, { recursive: true }); await p.screenshot({ path: join(OUT, name) }); } };
 {
   const { ctx, p, errors } = await start({ viewport: { width: 1300, height: 900 } }, "map");
@@ -64,7 +71,7 @@ const shot = async (p, name) => { if (OUT) { fs.mkdirSync(OUT, { recursive: true
     h3: [...document.querySelectorAll("#ldv h3")].map((h) => h.firstChild.textContent.trim()),
     warn: (document.querySelector("#ldv .ldwarn") || {}).textContent || "", days: document.querySelectorAll("#ldv .lddays tbody tr").length,
     first: (document.querySelector("#ldv li.ldf .ldt") || {}).textContent || "", foot: (document.querySelector("#ldv .ldfoot") || {}).textContent || "",
-    text: document.querySelector("#ldv").textContent, links: [...document.querySelectorAll("#ldv a[href]")].map((a) => a.getAttribute("href")),
+    own: window.__ldOwnText(document.querySelector("#ldv")), links: [...document.querySelectorAll("#ldv a[href]")].map((a) => a.getAttribute("href")),
   }));
   ok(["First report OSAP holds", "Day by day", "Who repeated it", "The official line", "Deny or dispute", "Figures that differ", "Sensor and satellite checks"].every((h) => v.h3.includes(h)), "the ledger's sections are all there " + JSON.stringify(v.h3));
   ok(/Claims as reported, not verified\. OSAP does not rate claims true or false/.test(v.warn) && /government figures are their claims/i.test(v.warn), "the claims banner is shown");
@@ -73,7 +80,16 @@ const shot = async (p, name) => { if (OUT) { fs.mkdirSync(OUT, { recursive: true
   ok(fr && v.first.trim() === fr[5].replace(/\s+/g, " ").trim(), "the first report is the earliest one held");
   ok(v.foot.includes(LG.fp) && /No AI wrote any of this/.test(v.foot) && /ledger-v1/.test(v.foot), "the record fingerprint, rules and no-AI line are in the footer");
   ok(v.links.every((u) => /^https?:\/\//.test(u)), "every link is http(s)");
-  ok(!/\b(is true|is false|confirmed true|debunked by OSAP|verdict)\b/i.test(v.text.replace(/does not rate claims true or false/g, "")), "no verdict wording");
+  // OSAP's own wording never rules a claim true or false. Quoted report text (headlines, outlet names, the story title, the
+  // official line in the Gap meter) is the outlets' words, not OSAP's: a court story's headline can say "verdict".
+  const vm = v.own.replace(/does not rate claims true or false/g, "").match(VERDICT);
+  ok(!vm, "no verdict wording in OSAP's own text" + (vm ? " (found " + JSON.stringify(vm[0]) + ")" : ""));
+  const self = await p.evaluate(() => { const box = document.querySelector("#ldv"), q = box.querySelector(".ldt"), o = box.querySelector(".ldo");
+    const qt = q && q.textContent, ot = o && o.textContent;
+    const a = q ? (q.textContent = qt + " jury verdict. ", window.__ldOwnText(box)) : "", b = o ? (o.textContent = ot + " The verdict. ", window.__ldOwnText(box)) : "";
+    if (q) q.textContent = qt; if (o) o.textContent = ot;
+    return { q: !!q, o: !!o, a, b }; });
+  ok(self.q && self.o && !VERDICT.test(self.a) && VERDICT.test(self.b), "the verdict check skips quoted headlines but still catches OSAP's own wording");
   if (LG.sensor.length) {
     await p.waitForFunction(() => !!window.OSAP_CF_SENSORS || /No open sensor/.test(document.querySelector("#ldv").textContent), null, { timeout: 15000 }).catch(() => {});
     ok(await p.evaluate(() => document.querySelectorAll("#ldv details.ospx").length > 0), "a strike report gets Check it from space");

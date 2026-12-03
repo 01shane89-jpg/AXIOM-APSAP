@@ -23,6 +23,8 @@
   "use strict";
   var D = document, W = window, CC = "", NAME = "", el = null, state = 0, view = "top", bsel = "", shown = 10, open = {}, spOpen = {}, sensP = null, linksP = null;
   var PAGE = 10;
+  /* Phones open with the 4 most covered stories, so Top stories and the weather below are not 2,500 px down; "Show more" adds 10 */
+  function first() { return W.matchMedia && W.matchMedia("(max-width: 700px)").matches ? 4 : PAGE; }
   var KIND = { state: "State media", public: "Public broadcaster", other: "Private or independent" };
   var BLIND = {
     "state-only": ["Only state media", "Only state-owned or state-controlled outlets carried this. No other outlet OSAP reads had a matching headline, so it is an official line no one else matched."],
@@ -251,12 +253,12 @@
     D.head.appendChild(s);
   }
   function mount(box, cc, name) {
-    el = box; CC = cc; NAME = name || cc; el.classList.add("tdcover");
+    el = box; CC = cc; NAME = name || cc; shown = first(); el.classList.add("tdcover");
     if (!D.getElementById("cv-css")) { var st = D.createElement("style"); st.id = "cv-css"; st.textContent = CSS; D.head.appendChild(st); }
     el.addEventListener("click", function (e) {
       var t = e.target.closest && e.target.closest("button"); if (!t) return;
-      if (t.hasAttribute("data-cvview")) { view = t.getAttribute("data-cvview"); shown = PAGE; render(); }
-      else if (t.hasAttribute("data-cvb")) { bsel = t.getAttribute("data-cvb"); shown = PAGE; render(); }
+      if (t.hasAttribute("data-cvview")) { view = t.getAttribute("data-cvview"); shown = first(); render(); }
+      else if (t.hasAttribute("data-cvb")) { bsel = t.getAttribute("data-cvb"); shown = first(); render(); }
       else if (t.hasAttribute("data-cvmore")) { shown += PAGE; render(); }
       else if (t.hasAttribute("data-cvplans") && W.OSAP_TIER) W.OSAP_TIER.open();
       else if (t.hasAttribute("data-cvsp")) {

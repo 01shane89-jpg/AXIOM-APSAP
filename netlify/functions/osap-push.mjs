@@ -94,7 +94,7 @@ export default async (req) => {
     return answer();
   }
   if (req.method === "POST") {
-    if (!max) return out({ error: "Push alerts come with the Mid and Full plans.", plan, max }, 402);
+    if (!max) return out({ error: "Push alerts come with the Full plan.", plan, max }, 402);
     const text = await req.text();
     if (text.length > MAX_BYTES) return out({ error: "too large" }, 413);
     let w; try { w = JSON.parse(text); } catch { return out({ error: "not a watch" }, 400); }

@@ -8,6 +8,6 @@
 ["n13616277879",58.83826,-122.57873,"ca",{"operator":"Qwest Helicopters","aeroway":"helipad","surface":"asphalt"}],
 ["n13616277880",58.83822,-122.57932,"ca",{"operator":"Qwest Helicopters","aeroway":"helipad","surface":"asphalt"}],
 ["n1517190381",58.83933,-122.57421,"ca",{"aeroway":"helipad"}],
-["w1472772876",58.8089,-122.70462,"ca",{"name":"Fort Nelson General Hospital","amenity":"hospital","healthcare":"hospital","emergency":"yes","operator":"Northern Health","operator:type":"public","phone":"+1- 250-774-8100","website":"https://www.northernhealth.ca/find-a-facility/hospitals/fort-nelson-general-hospital","addr:housenumber":"5315","addr:street":"Liard Street","addr:city":"Fort Nelson"}],
-["w161779721",58.80883,-122.70363,"ca",{"emergency":"ambulance_station","operator":"BC Ambulance Service","addr:housenumber":"5300","addr:street":"Liard Street"}],
-["w532565033",58.83629,-122.59514,"ca",{"name":"Fort Nelson Airport","website":"https://www.flynorthernrockies.ca/","aeroway":"aerodrome","icao":"CYYE","iata":"YYE","wikidata":"Q428081"}]]
+["w1472772876",58.80895,-122.70476,"ca",{"name":"Fort Nelson General Hospital","amenity":"hospital","healthcare":"hospital","emergency":"yes","operator":"Northern Health","operator:type":"public","phone":"+1- 250-774-8100","website":"https://www.northernhealth.ca/find-a-facility/hospitals/fort-nelson-general-hospital","addr:housenumber":"5315","addr:street":"Liard Street","addr:city":"Fort Nelson"}],
+["w161779721",58.80881,-122.70363,"ca",{"emergency":"ambulance_station","operator":"BC Ambulance Service","addr:housenumber":"5300","addr:street":"Liard Street"}],
+["w532565033",58.83663,-122.5914,"ca",{"name":"Fort Nelson Airport","website":"https://www.flynorthernrockies.ca/","aeroway":"aerodrome","icao":"CYYE","iata":"YYE","wikidata":"Q428081"}]]

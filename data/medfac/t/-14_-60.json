@@ -29,9 +29,10 @@
 ["n1345989030",-12.12337,-58.00508,"br",{"name":"Hospital Municipal de Brasnorte","amenity":"hospital","healthcare":"hospital","phone":"+55 66 3592 1990","addr:housenumber":"930","addr:street":"Rua Cascavel","addr:city":"Brasnorte","addr:postcode":"78350-000"}],
 ["n13929994864",-13.72067,-59.25575,"br",{"name":"Unidade de Saúde Familiar Senador Jonas Pinheiro","amenity":"clinic"}],
 ["n6389414826",-13.54875,-58.81833,"br",{"name":"Hospital Santa Marcelina","amenity":"hospital","healthcare":"hospital"}],
-["w1418484525",-13.54971,-58.81939,"br",{"name":"SAMU","emergency":"ambulance_station","operator":"SAMU 192","phone":"192"}],
-["w1419002126",-13.549,-58.82251,"br",{"name":"Centro Especialidades medicas","amenity":"clinic","healthcare":"clinic"}],
-["w1480957062",-13.80822,-59.65633,"br",{"name":"Aeroddromo Fazenda Oeste","addr:street":"BR-364","aeroway":"aerodrome"}],
+["w1418484525",-13.54974,-58.81939,"br",{"name":"SAMU","emergency":"ambulance_station","operator":"SAMU 192","phone":"192"}],
+["w1419002126",-13.54909,-58.82251,"br",{"name":"Centro Especialidades medicas","amenity":"clinic","healthcare":"clinic"}],
+["w1480957062",-13.80824,-59.65537,"br",{"name":"Aeroddromo Fazenda Oeste","addr:street":"BR-364","aeroway":"aerodrome"}],
+["w1577048220",-13.64791,-59.78783,"br",{"name":"Hospoital Municipal de Comodoro (Em Construção)","amenity":"hospital","healthcare":"hospital"}],
 ["w307810986",-12.17726,-58.40056,"br",{"name":"Posto de saúde indígena","amenity":"hospital"}],
-["w332594352",-13.65481,-59.77831,"br",{"name":"Hospital de Comodoro","amenity":"hospital","healthcare":"hospital","healthcare:speciality":"general","emergency":"yes","operator":"Município de Comodoro","operator:type":"public","addr:housenumber":"178","addr:street":"Rua Rio de Janeiro","addr:city":"Comodoro","addr:postcode":"78310-000"}],
-["w685023274",-13.54872,-58.81832,"br",{"amenity":"hospital","healthcare":"hospital"}]]
+["w332594352",-13.65479,-59.77818,"br",{"name":"Hospital das Clínicas de Comodoro","amenity":"hospital","healthcare":"hospital","healthcare:speciality":"general","emergency":"yes","operator":"Município de Comodoro","operator:type":"public","addr:housenumber":"178","addr:street":"Rua Rio de Janeiro","addr:city":"Comodoro","addr:postcode":"78310-000"}],
+["w685023274",-13.54872,-58.81833,"br",{"amenity":"hospital","healthcare":"hospital"}]]

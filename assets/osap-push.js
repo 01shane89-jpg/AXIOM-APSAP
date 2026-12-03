@@ -55,7 +55,7 @@
       return r.json().catch(function () { return {}; }).then(function (o) {
         if (r.ok) return o;
         if (o && o.max != null) LIM = { plan: o.plan, max: o.max };
-        var e = new Error(r.status === 402 ? "Push alerts come with the Mid and Full plans (Settings > Plan)." : r.status === 401 ? "Sign in to use push alerts." : (o && o.error) || "OSAP's server answered " + r.status + ".");
+        var e = new Error(r.status === 402 ? "Push alerts come with the Full plan (Settings > Plan)." : r.status === 401 ? "Sign in to use push alerts." : (o && o.error) || "OSAP's server answered " + r.status + ".");
         e.code = r.status; throw e;
       });
     });
@@ -64,7 +64,7 @@
   /* "2 of 5 push watches used on your Mid plan", once the server has said the plan */
   function used() {
     if (!LIM) return "";
-    if (!LIM.max) return "Push alerts come with the Mid and Full plans (Settings > Plan).";
+    if (!LIM.max) return "Push alerts come with the Full plan (Settings > Plan).";
     var n = (LIST || []).length, nm = { mid: "Mid", full: "Full" }[LIM.plan] || LIM.plan;
     return n + " of " + LIM.max + " push watch" + (LIM.max === 1 ? "" : "es") + " used on your " + nm + " plan.";
   }

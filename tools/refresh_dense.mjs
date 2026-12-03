@@ -491,28 +491,8 @@ run("gpsjam", async (g) => {
   return { items: items.sort((a, b) => b.value - a.value), figures };
 });
 
-// GPS interference from OSAP's own map (tools/gnss.mjs, data/live/gnss/latest.json, rolling 24 hours, written by the air-traffic
-// sweep): the same idea as gpsjam.org, but from the sources OSAP itself reads, so the sold version keeps it (adsb.lol, ODbL) and
-// it is a second, more recent source next to gpsjam.org's "yesterday". Tagged nc only while adsb.fi data are in the map.
-feed("gnss-own", { name: "GNSS interference seen by aircraft (OSAP's own map, last 24 hours)", org: "OSAP, from adsb.lol / adsb.fi aircraft reports", cat: "Aviation", lic: "ODbL 1.0 (adsb.lol); tagged nc while adsb.fi data are in the map", nc: true, ncDyn: true, url: "https://axiom-osap.netlify.app/" });
-run("gnss-own", async () => {
-  const j = JSON.parse(fs.readFileSync("data/live/gnss/latest.json", "utf8"));
-  if (j.schema !== "osap-gnss/1" || !Array.isArray(j.cells)) throw new Error("not an OSAP GNSS map");
-  if (Date.now() - Date.parse(j.built) > 6 * 3600e3) throw new Error("GNSS map over 6 hours old (built " + j.built + ")");
-  const srcs = j.sources || [];
-  FEEDS["gnss-own"].nc = srcs.some((x) => x && x.nc);
-  FEEDS["gnss-own"].lic = srcs.map((x) => x.name + " (" + x.licence + ")").join("; ");
-  const F = j.f, iLa = F.indexOf("lat"), iLo = F.indexOf("lon"), iN = F.indexOf("n"), iB = F.indexOf("bad"), iL = F.indexOf("lost");
-  const items = [], figures = {}, from = (j.from || "").slice(0, 13).replace("T", " "), to = (j.to || "").slice(0, 13).replace("T", " ");
-  for (const c of j.cells) {
-    const n = c[iN], b = c[iB], r = n ? b / n : 0; if (n < (j.min || 10) || r <= (j.bad_share || 0.1)) continue;
-    const la = c[iLa] + j.deg / 2, lo = c[iLo] + j.deg / 2, ccs = withOki(ccsAt(la, lo, 1));
-    for (const cc of ccs) figures[cc] = { cells: ((figures[cc] || {}).cells || 0) + 1, from: j.from, to: j.to };
-    items.push({ title: Math.round(r * 100) + "% of aircraft reported degraded GPS", detail: b + " of " + n + " aircraft-hours in this 1° cell (" + from + "Z to " + to + "Z) reported low navigation accuracy" + (c[iL] ? ", " + c[iL] + " lost GPS" : "") + ". Inferred from the aircraft's own reports; does not tell jamming from spoofing.",
-      date: j.to, lat: la, lon: lo, url: "https://axiom-osap.netlify.app/", sev: r >= 0.5 ? 3 : 2, kind: "GNSS interference", value: Math.round(r * 100), ccs });
-  }
-  return { items: items.sort((a, b) => b.value - a.value), figures, note: items.length + " cells with interference, " + j.hours + " hours" };
-});
+// OSAP's own GPS interference map (tools/gnss.mjs) is owner-only (tools/locked.mjs, Shane 2026-12-01), so it is no longer a
+// feed in this public layer.
 
 // ---------------------------------------------------------------- maritime and infrastructure (slow-changing reference layers)
 feed("ports", { name: "World Port Index", org: "US National Geospatial-Intelligence Agency", cat: "Infrastructure", lic: "US Government public domain", url: "https://msi.nga.mil/Publications/WPI", everyHours: 168, cap: 120 });

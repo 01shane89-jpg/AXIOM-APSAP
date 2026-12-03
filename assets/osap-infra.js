@@ -50,10 +50,10 @@
   var RAIL = { M: ["Railway, main line", "#343a40", 2.6], B: ["Railway, branch line", "#6c757d", 1.9], X: ["Railway, military", "#c92a2a", 2], O: ["Railway", "#868e96", 1.6] };
   var PIPE = { gas: ["Gas pipeline", "#f08c00"], oil: ["Oil pipeline", "#6f4518"], fuel: ["Fuel pipeline", "#d9480f"] };
   var S = { on: {}, data: null, got: {}, busy: false, err: "", ix: null, cc: "", n: {}, off: {} };
-  var SRC = { oa: "OurAirports", wpi: "NGA World Port Index", locode: "UN/LOCODE", osm: "OpenStreetMap", wd: "Wikidata", tg: "TeleGeography Submarine Cable Map",
+  var SRC = { oa: "OurAirports", wpi: "NGA World Port Index", locode: "UN/LOCODE", osm: "OpenStreetMap", wd: "Wikidata", tg: "TeleGeography Submarine Cable Map", osc: "OpenStreetMap",
     wri: "WRI Global Power Plant Database", wdp: "Wikidata", wdf: "Wikidata", wdr: "Wikidata", wdb: "Wikidata", wdw: "Wikidata", wdt: "Wikidata", wdg: "Wikidata" };
   var LIC = { oa: "OurAirports (public domain)", wpi: "NGA World Port Index, Pub. 150 (public domain, U.S. Government)", osm: "&copy; OpenStreetMap contributors (ODbL)",
-    locode: "UN/LOCODE, UNECE (free reuse)", wd: "Wikidata (CC0)", wdp: "Wikidata (CC0)", wdf: "Wikidata (CC0)", wdr: "Wikidata (CC0)", wdb: "Wikidata (CC0)", wdw: "Wikidata (CC0)", wdt: "Wikidata (CC0)", wdg: "Wikidata (CC0)", tg: "TeleGeography (CC BY-NC-SA 3.0, non-commercial use only)",
+    locode: "UN/LOCODE, UNECE (free reuse)", wd: "Wikidata (CC0)", wdp: "Wikidata (CC0)", wdf: "Wikidata (CC0)", wdr: "Wikidata (CC0)", wdb: "Wikidata (CC0)", wdw: "Wikidata (CC0)", wdt: "Wikidata (CC0)", wdg: "Wikidata (CC0)", tg: "TeleGeography (CC BY-NC-SA 3.0, non-commercial use only)", osc: "&copy; OpenStreetMap contributors (ODbL)",
     wri: "WRI Global Power Plant Database (CC BY 4.0; last updated 2021)" };
   /* what each point is, its colour and whether it is big enough to draw at every zoom */
   var TYPE = {

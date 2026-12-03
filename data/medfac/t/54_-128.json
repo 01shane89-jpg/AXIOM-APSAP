@@ -10,8 +10,8 @@
 ["n13556275898",55.26046,-127.65039,"ca",{"emergency":"ambulance_station","operator":"BC Ambulance Service","addr:housenumber":"2510","addr:street":"Highway 62"}],
 ["n631341165",54.78504,-127.16318,"ca",{"name":"Bulkley Valley District Hospital","amenity":"hospital","healthcare":"hospital"}],
 ["n9344468773",54.78012,-127.17146,"ca",{"name":"Counselling and Couples Therapy in Smithers","amenity":"clinic","healthcare":"clinic","phone":"+1 778 764 0526","website":"https://www.wenzel.ca/contact.html","addr:housenumber":"1175","addr:street":"Main Street"}],
-["w28712418",54.82417,-127.18309,"ca",{"name":"Smithers Airport","website":"http://www.smithersairport.com/","aeroway":"aerodrome","icao":"CYYD","iata":"YYD","wikidata":"Q1432893"}],
-["w423423786",54.39306,-126.67199,"ca",{"aeroway":"helipad"}],
-["w606031382",54.78489,-127.16306,"ca",{"name":"Bulkley Valley District Hospital","amenity":"hospital","healthcare":"hospital"}],
+["w28712418",54.82451,-127.18543,"ca",{"name":"Smithers Airport","website":"http://www.smithersairport.com/","aeroway":"aerodrome","icao":"CYYD","iata":"YYD","wikidata":"Q1432893"}],
+["w423423786",54.39307,-126.67203,"ca",{"aeroway":"helipad"}],
+["w606031382",54.78504,-127.16306,"ca",{"name":"Bulkley Valley District Hospital","amenity":"hospital","healthcare":"hospital"}],
 ["w702129777",55.02034,-127.33058,"ca",{"name":"Witset Health Centre","amenity":"clinic","healthcare":"clinic","addr:street":"Beaver Road","addr:city":"Witset","addr:postcode":"V0J 2N0"}],
-["w992113143",55.25966,-127.65118,"ca",{"name":"Wrinch Memorial Hospital","amenity":"hospital","healthcare":"hospital","operator":"Northern Health","operator:type":"public","phone":"+1-250-842-5211","website":"https://www.northernhealth.ca/find-a-facility/hospitals/wrinch-memorial-hospital","addr:housenumber":"2510","addr:street":"Highway 62","addr:postcode":"V0J 1Y0"}]]
+["w992113143",55.2597,-127.65118,"ca",{"name":"Wrinch Memorial Hospital","amenity":"hospital","healthcare":"hospital","operator":"Northern Health","operator:type":"public","phone":"+1-250-842-5211","website":"https://www.northernhealth.ca/find-a-facility/hospitals/wrinch-memorial-hospital","addr:housenumber":"2510","addr:street":"Highway 62","addr:postcode":"V0J 1Y0"}]]

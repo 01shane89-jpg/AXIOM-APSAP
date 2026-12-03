@@ -24,6 +24,7 @@
 ["n13565485042",50.0495,14.34635,"cz",{"name":"Amber Plasma","healthcare":"blood_donation","phone":"+420800606806","website":"https://www.amberplasma.com","opening_hours":"Mo-Fr 07:00-18:00; Sa 07:00-13:00; Su,PH off"}],
 ["n13695865521",49.74838,13.37533,"cz",{"name":"Plasma place","healthcare":"blood_donation","operator":"PLASMA PLACE CZ a.s.","phone":"+420 226 289 070","website":"https://www.plasmaplace.cz","contact:website":"https://www.plasmaplace.cz/plzen/","addr:housenumber":"261/18","addr:street":"Solní","addr:city":"Plzeň","addr:postcode":"30100","opening_hours":"Mo-Sa 07:00-19:00; Su 07:00-16:00"}],
 ["n13789371455",49.41287,14.66501,"cz",{"name":"unica","healthcare":"blood_donation","opening_hours":"Mo-Fr 07:00-18:00; Sa 08:00-13:00; Su off"}],
+["n14427342694",50.2306,12.87044,"cz",{"name":"Amber Plasma","healthcare":"blood_donation","addr:housenumber":"1706/3","addr:street":"Jugoslávská","addr:city":"Karlovy Vary","addr:postcode":"36001"}],
 ["n4233351438",50.2107,15.82957,"cz",{"name":"Plasma Place","healthcare":"blood_donation","opening_hours":"Mo-Su 07:00-19:00"}],
 ["n6572587359",49.21263,15.89211,"cz",{"healthcare":"blood_donation"}],
 ["n6967509957",48.82098,14.31187,"cz",{"name":"Český Červený kříž","healthcare":"blood_donation","healthcare:speciality":"first_aid_training","addr:housenumber":"48","addr:street":"Sídliště Vyšný","addr:city":"Český Krumlov","addr:postcode":"38101"}],

@@ -1,7 +1,7 @@
 // Possible radar emitters from Sentinel-1 RFI flags (tools/rfi_lib.mjs, rules rfi-v1). Run from the repo root: node tests/rfi.test.mjs
 // Fixtures: a real RFI annotation (S1C pass over Cambodia, 27 Nov 2026) and its STAC item with tie points from the GeoTIFF.
 import fs from "node:fs";
-import { RULES, FIX, SOURCE, SWATH, AZ_KM, BURST_MS, parseRfi, sceneRecord, mapper, sampleQuad, eachCell, findSites, prune, km, hull, cellOf, cellKey, newSites, burstLines, fixSite, fixSites } from "../tools/rfi_lib.mjs";
+import { ACT, BACK_GAP_LOOKS, holes, activity, RULES, FIX, SOURCE, SWATH, AZ_KM, BURST_MS, parseRfi, sceneRecord, mapper, sampleQuad, eachCell, findSites, prune, km, hull, cellOf, cellKey, newSites, burstLines, fixSite, fixSites } from "../tools/rfi_lib.mjs";
 
 let fails = 0;
 function ok(c, m) { console.log((c ? "PASS " : "FAIL ") + m); if (!c) fails++; }
@@ -128,6 +128,13 @@ ok(fx && km(fx.la, fx.lo, E[1], E[0]) < 6 && fx.n === 15 && fx.g === 3, "lines f
 ok(fx && fx.a >= km(fx.la, fx.lo, E[1], E[0]) && fx.a <= 40, "its ellipse (" + (fx && fx.a + " x " + fx.b) + " km) reaches the emitter");
 ok(fx && fx.a >= 4 && fx.b >= 4 && fx.a >= fx.b && fx.az >= 0 && fx.az < 180 && fx.lines.length === 3 && fx.lines.every((q) => q.length === 4 && q.every(isFinite)), "95 % ellipse (" + (fx && fx.a + " x " + fx.b + " km") + ") and one line per look direction for the map");
 ok(JSON.stringify(fixSite(fsite, lines)) === JSON.stringify(fx), "same input, same fix and ellipse (fixed bootstrap seed)");
+// the same emitter moved south of the equator and west of Greenwich (a negative bootstrap seed crashed the 1 Dec 15:35Z run)
+const mv = (la, lo) => [la - 2 * E[1], lo - E[0] - 70];
+const sw_ = { ...fsite, la: mv(fsite.la, fsite.lo)[0], lo: mv(fsite.la, fsite.lo)[1], area: fsite.area.map((q) => [mv(q[1], q[0])[1], mv(q[1], q[0])[0]]) };
+const swl = lines.map((l) => ({ ...l, la: mv(l.la, l.lo)[0], lo: mv(l.la, l.lo)[1] }));
+let swx = null, swErr = "";
+try { swx = fixSite(sw_, swl); } catch (e) { swErr = e.message; }
+ok(!swErr && swx && km(swx.la, swx.lo, ...mv(E[1], E[0])) < 8, "south-west of 0,0: a fix, no crash " + (swErr || (swx && km(swx.la, swx.lo, ...mv(E[1], E[0])).toFixed(1) + " km")));
 ok(fixSite(fsite, lines.slice(0, 4)) === null, "fewer than 5 passes: no fix, the strip crossing stays");
 ok(fixSite({ ...fsite, la: fsite.la + 1, area: fsite.area.map((q) => [q[0], q[1] + 1]) }, lines) === null, "lines that cross outside the site's flagged area (another transmitter): no fix");
 const flat = bs.map((x) => ({ ...x, b: x.b.map((y) => [y[0], y[1], 30]) }));
@@ -147,5 +154,34 @@ const r2 = fixSites(pair, bs);
 ok(r2.merged === 1 && pair.length === 1 && pair[0].id === sites2[0].id && pair[0].fix.same === 1, "two sites whose fixes land on the same place become one, the more often flagged");
 const nf2 = newSites({ rules: RULES, built: "x", src: SOURCE, sites: [{ ...nw, fix: { la: 10.51, lo: 103.61, a: 7, b: 4 } }] });
 ok(nf2.sites[0].la === 10.51 && nf2.sites[0].lo === 103.61 && nf2.sites[0].r === 7, "rfi-new.json: a triangulated site gives its fix and ellipse size");
+
+// act-v1: activity history and "active again"
+const dayOf = (d) => new Date(NOW - d * DAY).toISOString().slice(0, 10), DI = (d) => 89 - (Math.floor(NOW / DAY) - Math.floor((NOW - d * DAY) / DAY));
+const bk = [];
+for (const d of [80, 74, 68, 62]) bk.push(scene(NOW - d * DAY, "A", 99, 102.5, true)); // on
+for (const d of [56, 50, 44, 38, 32]) bk.push(scene(NOW - d * DAY, "A", 99, 102.5, false)); // quiet, 5 passes over 24 days
+for (const d of [12, 6, 1]) bk.push(scene(NOW - d * DAY, "A", 99, 102.5, true)); // on again
+const bs1 = findSites(bk, NOW)[0];
+ok(ACT === "act-v1" && bs1 && bs1.act.length === 90 && bs1.act[DI(80)] === "x" && bs1.act[DI(44)] === "o" && bs1.act[DI(1)] === "x" && bs1.act[DI(20)] === "." && (bs1.act.match(/x/g) || []).length === 7 && (bs1.act.match(/o/g) || []).length === 5,
+  "act: one character a day, x flagged, o listened and heard nothing, . no pass");
+ok(bs1.back && bs1.back.t === new Date(NOW - 12 * DAY).toISOString().slice(0, 19) + "Z" && bs1.back.quiet === 5 && bs1.back.gap === 50 && bs1.st === "recurring", "active again: since the first flagged pass after 5 quiet passes, 50 days after the last flag before " + JSON.stringify(bs1.back));
+const bk3 = bk.filter((x) => !/S\d+A99/.test(x.id) || ![56, 50].some((d) => x.id === "S" + (NOW - d * DAY) + "A99"));
+ok(bk3.length === bk.length - 2 && !findSites(bk3, NOW)[0].back, "only 3 quiet passes (fewer than " + BACK_GAP_LOOKS + "): not active again, Sentinel-1 may just have missed it");
+const bk4 = bk.filter((x) => x.id !== "S" + (NOW - 1 * DAY) + "A99" && x.id !== "S" + (NOW - 6 * DAY) + "A99");
+ok(!findSites(bk4, NOW)[0].back, "only one flag in the last 14 days: not active again yet");
+const nb = newSites({ rules: RULES, built: "x", src: SOURCE, sites: [bs1] });
+ok(nb.sites.length === 1 && nb.sites[0].kind === "back" && nb.sites[0].since.t === bs1.back.t && nb.sites[0].gap === 50 && nb.sites[0].quiet === 5, "rfi-new.json carries active-again sites, kind back, dated at the switch-on");
+// days Sentinel-1 data is missing
+const dense = [];
+for (let d = 0; d < 90; d++) for (let k = 0; k < (d >= 20 && d < 25 ? 2 : 10); k++) dense.push({ t: new Date(NOW - d * DAY - k * 6e4).toISOString().slice(0, 19) + "Z" });
+const hs = holes(dense, NOW);
+ok(hs.length === 5 && hs[0] === dayOf(24) && hs[4] === dayOf(20), "holes: the 5 days read at a fifth of the usual count " + hs.join(","));
+ok(holes([], NOW).length === 0 && holes(dense, NOW, 30).every((d) => d <= dayOf(30)), "holes: none without data; the newest skipD days are not judged");
+// a quiet spell that runs over missing data is not a quiet spell
+const gapSet = new Set([dayOf(45), dayOf(46)]);
+const cc = { op: new Set(), hp: new Set() };
+for (const x of bk) { const k = "S1CA99" + x.t.slice(0, 10); cc.op.add(k); if (x.n.some((q) => q[2])) cc.hp.add(k); }
+const evs = bk.filter((x) => x.n.some((q) => q[2])).map((x) => ({ s: x })).sort((a, b) => (a.s.t < b.s.t ? 1 : -1));
+ok(activity(cc, evs, NOW).back && !activity(cc, evs, NOW, gapSet).back && activity(cc, evs, NOW, gapSet).act[DI(45)] === "-", "missing data inside the quiet spell: no active-again, and the day shows -");
 console.log(fails ? fails + " FAILED" : "all passed");
 process.exit(fails ? 1 : 0);

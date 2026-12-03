@@ -2,7 +2,7 @@
 // tools/mt_guard.mjs mtSuspect). The rejected lines are real MADLAD-400 output from the Deep South feed, 2026-11-20.
 // Run: node tests/mt_thai.test.mjs
 import assert from "node:assert/strict";
-import { thaiDeathAdded, thaiCurrencyAdded, thaiCountryAdded } from "../tools/mt_thai.mjs";
+import { thaiDeathAdded, thaiCurrencyAdded, thaiCountryAdded, thaiVictimWrong } from "../tools/mt_thai.mjs";
 import { mtSuspect } from "../tools/mt_guard.mjs";
 import { missingThaiPlace, protectThaiPlaces } from "../tools/th_places.mjs";
 
@@ -71,4 +71,13 @@ t("Bana is a place the translation must keep", () => {
   assert.match(protectThaiPlaces(MGR), /Bana/);
 });
 
+t("a death is not given to officers the Thai does not name as the dead (Amarin TV, 2026-12-02)", () => {
+  const o = "กอ.รมน.ภาค 4 สน. เผยปะทะบันนังสตา ยะลา ดับ 1 จนท.ยังปฏิบัติการต่อ";
+  assert.equal(thaiVictimWrong(o, "4th Division, Police Department reports on the clashes in Bannang Sata Yala. One officer killed and one is still under investigation."), "One officer killed");
+  assert.equal(thaiVictimWrong(o, "ISOC Region 4 says Bannang Sata clash in Yala leaves 1 dead; officials continue the operation"), "");
+  assert.equal(thaiVictimWrong("ลอบบึ้ม ทหารพรานดับ 2 นาย ที่นราธิวาส", "Bomb kills two rangers in Narathiwat"), "");
+  assert.equal(thaiVictimWrong("คนร้ายยิง ตร.ดับ 1 นาย", "Gunmen shoot one police officer dead"), "");
+  assert.equal(thaiVictimWrong("ระเบิดสังเวย 2 ทหาร", "Bomb kills two soldiers"), "");
+  assert.equal(thaiVictimWrong("Bomb kills two soldiers", "Bomb kills two soldiers"), "", "not Thai");
+});
 console.log(ok + " passed");

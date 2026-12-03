@@ -12,11 +12,12 @@
    - Live feeds (ThaiWater, GISTDA) are never cached here; the page handles their failure itself.
    - Map tiles from other hosts: cached as they are viewed, capped at MAX_TILES entries. Tiles a person saved for offline use
      (assets/osap-offline.js) live in their own cache, OFFLINE, which is read first and never trimmed. */
-const VERSION = "244d465fbd6f";
+const VERSION = "cf47df139a2b";
 const SHELL = "asap-shell-" + VERSION, TILES = "asap-tiles", MAX_TILES = 1500, OFFLINE = "osap-offline";
 // A phone on a slow connection opens from its saved copies rather than waiting: feed files wait at most DATA_WAIT ms and the
 // page itself PAGE_WAIT ms for the network; the network copy keeps downloading and is used on the next open.
 const DATA_WAIT = 1200, PAGE_WAIT = 2500;
+const OWNER_ONLY = [/^\/locked\//, /^\/data\/live\/gnss\//, /^\/assets\/osap-(rfi|radarcov|gnss|darkships|airdark|satplanes|planes-lib|planes-worker)\.js$/];
 const PRECACHE = [
 "./",
 "index.html",
@@ -37,6 +38,8 @@ const PRECACHE = [
 "assets/osap-mobility.js",
 "assets/osap-panels.js",
 "assets/osap-spikes.js",
+"assets/osap-attention.js",
+"assets/osap-homeabroad.js",
 "data/thailand/power.js",
 "data/thailand/flood-live-snapshot.js",
 "data/thailand/flood-exposure.js",
@@ -504,9 +507,6 @@ const PRECACHE = [
 "assets/osap-borders.js",
 "assets/osap-pop.js",
 "assets/osap-sat.js",
-"assets/osap-planes-lib.js",
-"assets/osap-planes-worker.js",
-"assets/osap-satplanes.js",
 "assets/osap-reflayers.js",
 "assets/osap-newimg.js",
 "assets/osap-plumes.js",
@@ -515,7 +515,6 @@ const PRECACHE = [
 "assets/osap-evac.js",
 "assets/osap-dc.js",
 "assets/osap-radiation.js",
-"assets/osap-rfi.js",
 "assets/osap-infra.js",
 "assets/osap-bridges.js",
 "assets/osap-route.js",
@@ -547,7 +546,6 @@ const PRECACHE = [
 "assets/osap-survey.js",
 "assets/osap-dive.js",
 "assets/osap-terrain.js",
-"assets/osap-radarcov.js",
 "assets/terrain/terrain-provider.js",
 "assets/terrain/providers/remote-dem.js",
 "assets/terrain/providers/packaged-dem.js",
@@ -575,8 +573,6 @@ const PRECACHE = [
 "assets/osap-team.js",
 "assets/osap-case-crypto.js",
 "assets/osap-cases.js",
-"assets/osap-gnss.js",
-"assets/osap-darkships.js",
 "assets/osap-choke.js",
 "assets/osap-econ.js",
 "assets/osap-risk.js",
@@ -619,7 +615,6 @@ const PRECACHE = [
 "assets/osap-locate.js",
 "assets/osap-drones.js",
 "assets/osap-traffic.js",
-"assets/osap-airdark.js",
 "assets/osap-keydates.js",
 "assets/osap-yoursky.js",
 "assets/osap-warngeo.js",
@@ -819,6 +814,9 @@ self.addEventListener("fetch", (e) => {
   if (NEVER.some((r) => r.test(url.href))) return;
   // the paywall's sign-in and plan (Netlify site only, assets/osap-tier.js): always the network, never saved
   if (url.origin === location.origin && /^\/(api|\.netlify)\//.test(url.pathname)) return;
+  // owner-only features (tools/locked.mjs): always the network, never saved, so nothing locked stays on a device after
+  // signing out (tests/locked.test.mjs keeps this list equal to LOCKED)
+  if (url.origin === location.origin && OWNER_ONLY.some((r) => r.test(url.pathname))) return;
   // Protected mode's relay (assets/osap-protect.js): map tiles come as /px?u=<tile address>. Tiles saved by Offline maps and
   // data are found under their own address, and relayed tiles are kept in TILES like any other; anything else relayed
   // (weather, search, routes, live feeds) is never saved.
