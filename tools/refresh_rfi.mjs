@@ -8,13 +8,15 @@
 // and rfi.json. OUT_DIR gets both:
 //   rfi.json { schema, rules, built, src, window, counts, sites: [{ id, la, lo, r (km), st (recurring|new|quiet), hits, looks, days,
 //              geo, recent [hits, looks], base [hits, looks], psd, first, last, passes: [{ t, id, sat, dir, rel, sw, psd }] (newest 4),
-//              fix?: { la, lo, a, b (95 % semi-axes, km), az, n, g, lines } (fix-v1, where at least 3 passes' burst lines cross) }] }
+//              fix?: { la, lo, a, b (95 % semi-axes, km), az, n, g, lines } (fix-v1, where at least 3 passes' burst lines cross),
+//              kr?: known public radars near (tools/rfi_refs.mjs), ka?: nearest big airfield }], refs, acc (answer-key scorecard) }
 // rfi-new.json { schema, rules, built, credit, sites: [{ id, la, lo, r, geo, hits, looks, days, first, last, since: { t, id } }] }: new sites only.
 // Rebuildable: delete state.json.gz and the next runs list the window again (BF_DAYS a run). Logs carry counts only.
 import fs from "node:fs";
 import path from "node:path";
 import zlib from "node:zlib";
 import { RULES, SCHEMA, SOURCE, WINDOW_D, RECENT_D, FIX, parseRfi, sceneRecord, findSites, fixSites, prune, newSites } from "./rfi_lib.mjs";
+import { loadRefs, loadAirfields, knownNear, scoreRefs } from "./rfi_refs.mjs";
 
 const [OUT, PREV] = process.argv.slice(2);
 if (!OUT) { console.error("usage: node tools/refresh_rfi.mjs OUT_DIR [PREV_DIR]"); process.exit(2); }
@@ -149,19 +151,28 @@ for (const k of Object.keys(state.skip)) if (!keep.has(k) && state.skip[k] < 9) 
 if (Object.keys(state.skip).length > 200000) state.skip = {};
 const sites = findSites(state.scenes, now);
 const fx = fixSites(sites, state.scenes.filter((s) => Date.parse(s.t) >= winFrom));
+// Answer key (tools/rfi_refs.mjs): known public radars and big airfields near each site (s.kr, s.ka), and the scorecard (body.acc).
+// Context only; a missing key file leaves both out and the run goes on.
+let acc, refsSrc, nearN = 0, refsErr;
+try {
+  const refs = loadRefs(), af = loadAirfields();
+  nearN = knownNear(sites, refs, af);
+  acc = scoreRefs(sites, refs, af);
+  refsSrc = { name: refs.src.name, host: refs.src.host, lic: refs.src.lic, credit: refs.src.credit, fetched: refs.fetched, af: af.length ? "OurAirports (public domain)" : undefined };
+} catch (e) { refsErr = String(e.message || e).slice(0, 120); }
 const oldest = state.scenes.length ? state.scenes[state.scenes.length - 1].t : null, newest = state.scenes.length ? state.scenes[0].t : null;
 const counts = {
   scenes: state.scenes.length, flagged: state.scenes.filter((s) => s.n.some((x) => x[2])).length,
   packets: state.scenes.reduce((a, s) => a + s.n.length, 0), hits: state.scenes.reduce((a, s) => a + s.n.filter((x) => x[2]).length, 0),
   sites: sites.length, new: sites.filter((s) => s.st === "new").length, quiet: sites.filter((s) => s.st === "quiet").length,
-  fixed: sites.filter((s) => s.fix).length, merged: fx.merged, bursts: state.scenes.filter((s) => Array.isArray(s.b)).length, lines: fx.lines,
+  fixed: sites.filter((s) => s.fix).length, merged: fx.merged, known: nearN, bursts: state.scenes.filter((s) => Array.isArray(s.b)).length, lines: fx.lines,
   run: { listed: listed.length, listFails, queued: queue.length, read: got, flagged, failed: bad, noAnnotation: miss, burstsRead: bGot, burstsFailed: bFail, err: listErr || undefined },
 };
 const body = {
   schema: SCHEMA, rules: RULES, fix: FIX, built: new Date(now).toISOString(),
   src: { name: SOURCE.name, host: SOURCE.host, lic: SOURCE.lic, credit: SOURCE.credit, nc: SOURCE.nc },
   window: { days: WINDOW_D, recent: RECENT_D, oldest, newest, complete: !!(state.bf && Date.parse(state.bf) <= winFrom + DAY) },
-  bbox: BBOX || undefined, counts, sites,
+  refs: refsSrc, acc, bbox: BBOX || undefined, counts, sites,
 };
 fs.mkdirSync(OUT, { recursive: true });
 fs.writeFileSync(path.join(OUT, "rfi.json"), JSON.stringify(body) + "\n");
@@ -172,5 +183,6 @@ const st = { ...state, scenes: state.scenes.map((s) => { const c = { ...s }; del
 fs.writeFileSync(path.join(OUT, "state.json.gz"), zlib.gzipSync(JSON.stringify(st)));
 console.log(`rfi ${RULES}: listed ${listed.length}, read ${got} new scenes (${flagged} with a flagged listen-only packet), ${miss} without annotation, ${bad} failed; ` +
   `${counts.scenes} scenes ${oldest || "-"}..${newest || "-"} in the window (${counts.hits}/${counts.packets} packets flagged); ${sites.length} possible emitters ` +
-  `(${counts.new} new, ${counts.quiet} quiet), ${counts.fixed} placed by crossing passes (bursts on ${counts.bursts} scenes, ${bGot} read this run); ${Math.round((Date.now() - t0) / 1000)} s` + (listErr ? "; ERROR " + listErr : ""));
+  `(${counts.new} new, ${counts.quiet} quiet), ${counts.fixed} placed by crossing passes (bursts on ${counts.bursts} scenes, ${bGot} read this run); ${Math.round((Date.now() - t0) / 1000)} s` + (acc ? `; answer key: ${acc.groups.in.hit}/${acc.groups.in.n} in-band radars within ${acc.km} km, ${nearN} sites with a known radar or airfield near` : "; answer key not read (" + refsErr + ")") +
+  (listErr ? "; ERROR " + listErr : ""));
 if (listFails && !listed.length && !got) process.exit(1);

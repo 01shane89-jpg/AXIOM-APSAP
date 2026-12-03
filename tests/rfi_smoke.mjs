@@ -31,7 +31,12 @@ const pass = (d, dir, rel, sw) => ({ t: iso(NOW - d * DAY), id: "S1C_IW_GRDH_1SD
 const FIX = { schema: "osap-rfi/1", rules: "rfi-v1", built: new Date(NOW - 40 * 60e3).toISOString(),
   src: { name: "Copernicus Sentinel-1 RFI annotation (ESA)", host: "Microsoft Planetary Computer", lic: "Copernicus Sentinel data, free and open (credit required)", credit: "Contains modified Copernicus Sentinel data", nc: false },
   window: { days: 90, recent: 30, oldest: iso(NOW - 89 * DAY), newest: iso(NOW - DAY), complete: true },
-  counts: { scenes: 84211, flagged: 20000, packets: 1500000, hits: 40000, sites: 3, new: 1, quiet: 1, fixed: 1 },
+  counts: { scenes: 84211, flagged: 20000, packets: 1500000, hits: 40000, sites: 3, new: 1, quiet: 1, fixed: 1, known: 1 },
+  // answer key (tools/rfi_refs.mjs): the scorecard drives the pop-up's accuracy line
+  refs: { name: "WMO Radar Database (WRD)", host: "wrd.mgm.gov.tr", lic: "CC BY-SA 4.0", credit: "World Meteorological Organization (WMO)", fetched: "2026-11-30", af: "OurAirports (public domain)" },
+  acc: { key: "WMO Radar Database (WRD)", fetched: "2026-11-30", km: 30, shift: 250, hear: [5373, 5437], groups: {
+    in: { n: 3, hit: 2, chance: 0, radars: [["Weissfluhgipfel", "CH", 5433, 6], ["La Dôle", "CH", 5430, 3], ["Asunción", "PY", 5430, 169]] },
+    edge: { n: 3, hit: 0, chance: 1, radars: [] }, out: { n: 754, hit: 50, chance: 26.5 }, unknown: { n: 301, hit: 32, chance: 16.5 } } },
   sites: [
     { id: "rfi-2836-1005", la: 10.52, lo: 103.62, r: 9, cells: 3, area: [[103.55, 10.45], [103.7, 10.45], [103.7, 10.6], [103.55, 10.6]], st: "recurring", hits: 6, looks: 9, days: 6, geo: 2,
       recent: [2, 3], base: [4, 6], psd: 104.4, first: iso(NOW - 80 * DAY), last: iso(NOW - 3 * DAY), passes: [pass(3, "A", 99, "IW1"), pass(8, "D", 91, "IW2"), pass(15, "A", 99, "IW1")] },
@@ -40,7 +45,8 @@ const FIX = { schema: "osap-rfi/1", rules: "rfi-v1", built: new Date(NOW - 40 * 
     // triangulated (fix-v1): the marker moves to the fix, an ellipse replaces the outline, the crossing lines show with the pop-up
     { id: "rfi-2843-1009", la: 10.95, lo: 104.3, r: 30, cells: 4, area: [[104.2, 10.85], [104.4, 10.85], [104.4, 11.05], [104.2, 11.05]], st: "quiet", hits: 8, looks: 10, days: 8, geo: 3,
       recent: [0, 4], base: [8, 6], psd: 300, first: iso(NOW - 85 * DAY), last: iso(NOW - 40 * DAY), passes: [pass(40, "A", 99, "IW2")],
-      fix: { la: 10.9, lo: 104.1, a: 14, b: 5, az: 80, n: 12, g: 3, lines: [[103.7, 10.91, 104.5, 10.89], [104.5, 10.95, 103.7, 10.86], [103.8, 10.88, 104.4, 10.92]] } }] };
+      fix: { la: 10.9, lo: 104.1, a: 14, b: 5, az: 80, n: 12, g: 3, lines: [[103.7, 10.91, 104.5, 10.89], [104.5, 10.95, 103.7, 10.86], [103.8, 10.88, 104.4, 10.92]] },
+      kr: [["Test Radar <b>", "KH", 12, 5430, "in"], ["Far Radar", "KH", 41, 5625, "out"]], ka: ["Phnom Penh International Airport", "VDPP", 20, "L", 0] }] };
 
 const OSM = { elements: [
   { type: "way", id: 101, center: { lat: 10.93, lon: 104.12 }, tags: { man_made: "radome", name: "Dome A" } },
@@ -99,7 +105,12 @@ const txt = (h) => h.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
   const mp = await p.evaluate(() => { const l = window.OSAP_RFI.layer().getLayers().find((x) => x.rfi === "site:quiet"); return l && l.getLatLng(); });
   ok(mp && mp.lat === 10.9 && mp.lng === 104.1, "desktop: its marker sits at the fix, not the strip crossing");
   t = txt(await popOf(p, "site:quiet"));
-  ok(/Triangulated where 12 passes from 3 look directions cross \(the lines on the map\): within about 14 km along the long axis of the ellipse and 5 km across it \(95 %\)/.test(t) && /Grid 48P [A-Z]{2} \d\d \d\d/.test(t) && /triangulation placed them 3 and 6 km/.test(t), "desktop: pop-up says how it was placed and how well (" + (t.match(/Triangulated[^.]*\./) || [""])[0] + ")");
+  ok(/Triangulated where 12 passes from 3 look directions cross \(the lines on the map\): within about 14 km along the long axis of the ellipse and 5 km across it \(95 %\)/.test(t) && /Grid 48P [A-Z]{2} \d\d \d\d/.test(t), "desktop: pop-up says how it was placed and how well (" + (t.match(/Triangulated[^.]*\./) || [""])[0] + ")");
+  ok(/Checked against 1061 working weather radars in the WMO list \(2026-11-30\): Sentinel-1 can hear only 3 of them, and 2 have a marker within 30 km \(0 by chance\)\. Nearest marker: Weissfluhgipfel 6 km, La Dôle 3 km, Asunción 169 km\./.test(t) &&
+    /markers turn up 1\.9 times as often as chance/.test(t), "desktop: the accuracy line comes from the answer-key scorecard (" + (t.match(/Checked against[^.]*\./) || [""])[0] + ")");
+  ok(/Known nearby , context only, not an identification: Weather radar Test Radar &lt;b&gt; \(KH\) · 12 km · 5\.430 GHz: inside the band Sentinel-1 hears: a possible source Weather radar Far Radar \(KH\) · 41 km · 5\.625 GHz: outside the band Sentinel-1 hears: unlikely to be this signal Large airport Phnom Penh International Airport \(VDPP\) · 20 km/.test(t) &&
+    /Radars: WMO Radar Database \(WRD\), World Meteorological Organization \(WMO\), CC BY-SA 4\.0\. Airfields: OurAirports\./.test(t), "desktop: known radars and the nearest big airfield are listed as context, with whether Sentinel-1 could hear each, names escaped: " + (t.match(/Known nearby.{0,420}/) || [""])[0]);
+  ok(!/Known nearby/.test(txt(await popOf(p, "site:new"))), "desktop: a site with nothing known near shows no Known nearby block");
   const nLines = () => p.evaluate(() => { let n = 0; window.__asapMap.eachLayer((x) => { if (x.rfi === "line") n++; }); return n; });
   await p.evaluate(() => { window.OSAP_RFI.layer().getLayers().find((x) => x.rfi === "site:quiet").openPopup(); }); await p.waitForTimeout(500);
   ok((await nLines()) === 3, "desktop: opening it draws the 3 crossing lines, and they stay while its report shows");
