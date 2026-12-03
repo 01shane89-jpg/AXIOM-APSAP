@@ -5883,8 +5883,13 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
     var iso = new Date(t).toISOString(), grid = window.MGRS_OF ? window.MGRS_OF(sv.la, sv.lo, 2) : "", sid = String(sv.since.id || "").replace(/[^\w]/g, "");
     return { layer: "infra", type: "observation", cat: "Possible radar emitter (Sentinel-1)", kind: "rfi", rfi: true, live: true,
       /* kind "back" (act-v1): a site flagged again after a quiet spell, since = the first flagged pass after it */
-      title: (sv.kind === "back" ? "Possible radar emitter active again" : "New possible radar emitter") + (grid ? " near grid " + grid : ""),
-      detail: (sv.kind === "back" ? "Sentinel-1 flagged radio interference here again from " + iso.slice(0, 10) + ", after " + (+sv.gap || 0) + " days in which " + (+sv.quiet || 0) +
+      /* kind "watch" (watch-v1, tools/rfi_watch.mjs): the standing border and Ream watch; wk "repeat" = flagged on 3 or more days,
+         "fix" = placed by crossing passes; since = the latest flagged pass */
+      title: (sv.kind === "watch" ? (sv.wk === "fix" ? "Watch: possible radar emitter placed by crossing passes" : "Watch: possible radar emitter flagged again") + " (" + String(sv.area || "watch area") + ")" :
+        sv.kind === "back" ? "Possible radar emitter active again" : "New possible radar emitter") + (grid ? " near grid " + grid : ""),
+      detail: (sv.kind === "watch" ? "Standing watch, " + String(sv.area || "") + ": Sentinel-1 flagged radio interference at this spot on " + (+sv.days || 0) + " different days, on " + (+sv.hits || 0) +
+        " of " + (+sv.looks || 0) + " passes that listened, latest " + iso.slice(0, 10) + ". " + (sv.wk === "fix" && sv.fix ? "Burst lines from " + (+sv.fix.n || 0) + " passes cross here, within about " + (+sv.r || 0) + " km (95 %). " : "") :
+        sv.kind === "back" ? "Sentinel-1 flagged radio interference here again from " + iso.slice(0, 10) + ", after " + (+sv.gap || 0) + " days in which " + (+sv.quiet || 0) +
         " passes listened and heard nothing. A transmitter switched back on, or one the satellites missed for a while. In all, flagged on " + (+sv.hits || 0) + " of " + (+sv.looks || 0) + " passes that listened. " :
         "Sentinel-1 flagged radio interference here on " + (+sv.hits || 0) + " of " + (+sv.looks || 0) + " passes that listened, on " + (+sv.days || 0) +
         " days, and never in the looks before " + String(sv.first || "").slice(0, 10) + ". ") + ((+sv.geo || 0) > 1 ? "Strips from " + sv.geo + " orbits cross within about " + (+sv.r || 0) + " km." :

@@ -13,7 +13,8 @@
 //              rfi_lib activity()), back?: { t, id, gap, quiet } (flagged again after a quiet spell) }], refs, acc (answer-key
 //              scorecard); window.holes: days Sentinel-1 data is missing (re-listed REPAIR_DAYS a run) }
 // rfi-new.json { schema, rules, built, credit, sites: [{ id, la, lo, r, geo, hits, looks, days, first, last, since: { t, id }, kind?: "back",
-//   gap?, quiet? }] }: new sites, and sites flagged again after a quiet spell.
+//   gap?, quiet? }] }: new sites, and sites flagged again after a quiet spell; plus kind "watch" alerts from the standing border and
+//   Ream watch (tools/rfi_watch.mjs: wk "repeat" | "fix", area, fix?), kept WATCH_KEEP_D days. state.watch { scenes, alerted, recent }.
 // Rebuildable: delete state.json.gz and the next runs list the window again (BF_DAYS a run). Logs carry counts only.
 import fs from "node:fs";
 import path from "node:path";
@@ -21,6 +22,7 @@ import zlib from "node:zlib";
 import { RULES, SCHEMA, SOURCE, WINDOW_D, RECENT_D, FIX, ACT, parseRfi, sceneRecord, findSites, fixSites, prune, newSites, holes } from "./rfi_lib.mjs";
 import { loadRefs, loadAirfields, knownNear, scoreRefs } from "./rfi_refs.mjs";
 import { SEA, SEA_KEEP_D, COAST_DEG, seaFlags, keepSea, markSites, aisCheck } from "./rfi_sea.mjs";
+import { WATCH, WATCH_KEEP_D, keepWatch, watchReport, watchAlerts } from "./rfi_watch.mjs";
 import { ccsAt } from "./geo_cc.mjs";
 import { SOURCE as AIS_SOURCE } from "./darkships_lib.mjs";
 import { usable } from "./nc_strip.mjs";
@@ -161,6 +163,11 @@ if (noB.length && Date.now() - t0 < BUDGET_MS) {
   }));
 }
 
+// watch-v1 (tools/rfi_watch.mjs): every scene over the border and Ream watch areas is kept past the window, before prune drops it.
+// The first run raises no alert: spots already past the rule then are the baseline and are marked as told.
+const firstWatch = !state.watch || typeof state.watch !== "object";
+if (firstWatch) state.watch = { scenes: {}, alerted: {}, recent: [] };
+if (!BBOX) state.watch.scenes = keepWatch(state.watch.scenes, state.scenes);
 state.scenes = prune(state.scenes, now);
 const keep = new Set(listed.map((f) => f.id));
 for (const k of Object.keys(state.skip)) if (!keep.has(k) && state.skip[k] < 9) delete state.skip[k];
@@ -206,13 +213,15 @@ try {
   acc = scoreRefs(sites, refs, af);
   refsSrc = { name: refs.src.name, host: refs.src.host, lic: refs.src.lic, credit: refs.src.credit, fetched: refs.fetched, af: af.length ? "OurAirports (public domain)" : undefined };
 } catch (e) { refsErr = String(e.message || e).slice(0, 120); }
+const wr = watchReport(state.watch.scenes, state.watch.alerted);
+state.watch.recent = watchAlerts(state.watch.recent, firstWatch ? [] : wr.alerts, now);
 const oldest = state.scenes.length ? state.scenes[state.scenes.length - 1].t : null, newest = state.scenes.length ? state.scenes[0].t : null;
 const counts = {
   scenes: state.scenes.length, flagged: state.scenes.filter((s) => s.n.some((x) => x[2])).length,
   packets: state.scenes.reduce((a, s) => a + s.n.length, 0), hits: state.scenes.reduce((a, s) => a + s.n.filter((x) => x[2]).length, 0),
   sites: sites.length, new: sites.filter((s) => s.st === "new").length, quiet: sites.filter((s) => s.st === "quiet").length,
   fixed: sites.filter((s) => s.fix).length, merged: fx.merged, known: nearN, back: sites.filter((s) => s.back).length, sea: state.sea.length - seaInSites, bursts: state.scenes.filter((s) => Array.isArray(s.b)).length, lines: fx.lines,
-  run: { listed: listed.length, listFails, queued: queue.length, read: got, flagged, failed: bad, noAnnotation: miss, burstsRead: bGot, burstsFailed: bFail, repaired, seaFresh: fresh.length, aisChecked: aisDone, aisTracks: num(process.env.AIS_TRACKS, 40) - aisBudget.tracks, aisToken: aisTok, aisErr: aisErr || undefined, err: listErr || undefined },
+  run: { listed: listed.length, listFails, queued: queue.length, read: got, flagged, failed: bad, noAnnotation: miss, burstsRead: bGot, burstsFailed: bFail, repaired, watchScenes: Object.keys(state.watch.scenes).length, watchAlerts: firstWatch ? 0 : wr.alerts.length, seaFresh: fresh.length, aisChecked: aisDone, aisTracks: num(process.env.AIS_TRACKS, 40) - aisBudget.tracks, aisToken: aisTok, aisErr: aisErr || undefined, err: listErr || undefined },
 };
 const body = {
   schema: SCHEMA, rules: RULES, fix: FIX, act: ACT, built: new Date(now).toISOString(),
@@ -221,17 +230,23 @@ const body = {
   refs: refsSrc, acc, bbox: BBOX || undefined, counts, sites,
   // sea-v1: single-pass flags at sea, newest first; those inside a site are left out (the site has them)
   seaRules: SEA, sea: state.sea.filter((e) => !e.site),
+  // watch-v1: the standing border and Ream watch, every pass kept since the watch began
+  watchRules: WATCH, watchKeep: WATCH_KEEP_D, watch: wr.areas,
   aisSrc: state.sea.some((e) => e.ais && e.ais.cov) ? { name: AIS_SOURCE.name, url: AIS_SOURCE.url, credit: AIS_SOURCE.credit, nc: AIS_SOURCE.nc } : undefined,
 };
 fs.mkdirSync(OUT, { recursive: true });
 fs.writeFileSync(path.join(OUT, "rfi.json"), JSON.stringify(body) + "\n");
 // rfi-new.json: only the sites that are new (flagged repeatedly in the last RECENT_D days, never in the earlier looks), a few KB.
 // The page reads it for Watch alerts (index.html addRfiRecords) without the full file
-fs.writeFileSync(path.join(OUT, "rfi-new.json"), JSON.stringify(newSites(body)) + "\n");
-const st = { ...state, scenes: state.scenes.map((s) => { const c = { ...s }; delete c._m; return c; }) };
+// Watch alerts (kind "watch") ride along for WATCH_KEEP_D days, so a page that was closed when one was raised still gets it.
+const nw = newSites(body);
+nw.sites = nw.sites.concat(state.watch.recent);
+fs.writeFileSync(path.join(OUT, "rfi-new.json"), JSON.stringify(nw) + "\n");
+const noM = (s) => { const c = { ...s }; delete c._m; return c; };
+const st = { ...state, scenes: state.scenes.map(noM), watch: { ...state.watch, scenes: Object.fromEntries(Object.entries(state.watch.scenes).map(([k, v]) => [k, noM(v)])) } };
 fs.writeFileSync(path.join(OUT, "state.json.gz"), zlib.gzipSync(JSON.stringify(st)));
 console.log(`rfi ${RULES}: listed ${listed.length}, read ${got} new scenes (${flagged} with a flagged listen-only packet), ${miss} without annotation, ${bad} failed; ` +
   `${counts.scenes} scenes ${oldest || "-"}..${newest || "-"} in the window (${counts.hits}/${counts.packets} packets flagged); ${sites.length} possible emitters ` +
   `(${counts.new} new, ${counts.quiet} quiet), ${counts.fixed} placed by crossing passes (bursts on ${counts.bursts} scenes, ${bGot} read this run); ${Math.round((Date.now() - t0) / 1000)} s` + (acc ? `; answer key: ${acc.groups.in.hit}/${acc.groups.in.n} in-band radars within ${acc.km} km, ${nearN} sites with a known radar or airfield near` : "; answer key not read (" + refsErr + ")") +
-  `; at sea ${counts.sea} single-pass flags (${aisDone} AIS-checked, token ${aisTok})` + (listErr ? "; ERROR " + listErr : ""));
+  `; at sea ${counts.sea} single-pass flags (${aisDone} AIS-checked, token ${aisTok}); watch ${counts.run.watchScenes} scenes kept, ${counts.run.watchAlerts} new alerts` + (firstWatch ? " (baseline run)" : "") + (listErr ? "; ERROR " + listErr : ""));
 if (listFails && !listed.length && !got) process.exit(1);
