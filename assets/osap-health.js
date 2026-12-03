@@ -19,7 +19,7 @@
     ".ohp strong{font:inherit;font-weight:600;color:inherit}.ohp ul{margin:6px 0;padding-left:18px}.ohp li{margin:2px 0}" +
     ".ohp .hk,.ohp .ohl.down{color:var(--bad,#C0392B)}.ohp .ha,.ohp .ohl.amber{color:var(--warn,#B7800F)}" +
     ".ohb .ohx{text-transform:none;letter-spacing:0;font-weight:500;max-width:46vw;overflow:hidden;text-overflow:ellipsis}" +
-    "@media (max-width:700px){#osap-health .ohx{display:none}}.ohp p{margin:6px 0}.ohp a{color:inherit}.ohp .obs{color:var(--muted);font-size:11.5px}" +
+    "@media (max-width:1599px){#osap-health .ohx{display:none}}.ohp p{margin:6px 0}.ohp a{color:inherit}.ohp .obs{color:var(--muted);font-size:11.5px}" +
     ".ohp{max-height:calc(100vh - 120px);overflow-y:auto;overscroll-behavior:contain}.ohq{margin:6px 0}" +
     ".ohq summary{cursor:pointer;padding:6px 0;min-height:24px}.ohq summary .obs{font-weight:400}";
   document.head.appendChild(css);
@@ -117,7 +117,8 @@
       lab = EV.stall ? "Data " + ago(now - EV.at) + " old" : "Data " + ago(now - EV.at);
       title = EV.line + " Tap for details.";
     }
-    /* the late feed is named on the badge itself (the header copy drops it on a narrow screen; the Today copy keeps it) */
+    /* the late feed is named on the badge itself (the header copy drops it under 1600 px, where it wrapped the header to two
+       rows on laptops; the dot stays amber and the pop-up names it; the Today copy keeps it) */
     var extra = EV && EV.state === "amber" && EV.short && EV.short !== "late" ? EV.short : "";
     badges().forEach(function (b) {
       b.className = "ohb" + (EV ? " " + EV.state : ""); b.title = title;
