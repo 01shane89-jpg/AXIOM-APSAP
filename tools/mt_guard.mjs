@@ -47,7 +47,7 @@ import { extraCount, extraHarm, numberWordValues } from "./mt_facts.mjs";
 import { missingThaiPlace } from "./th_places.mjs";
 import { thaiDeathAdded, thaiCurrencyAdded, thaiCountryAdded, thaiVictimWrong } from "./mt_thai.mjs";
 import { zhCombinedCountLost, zhCarrierAdded } from "./mt_zh.mjs";
-import { cjkAmountWrong, koNameWrong, cjkMonthAdded } from "./mt_ko.mjs";
+import { cjkAmountWrong, koNameWrong, cjkMonthAdded, koCountryLost, koCountryAdded } from "./mt_ko.mjs";
 import { termMissing, countryAdded, hedgeLost, verdictAdded } from "./mt_glossary.mjs";
 
 // any script's decimal digits as ASCII ("২০০১" -> "2001"), so a year written in Bengali or Thai digits is recognised
@@ -134,6 +134,11 @@ export function mtSuspect(orig, en, now = Date.now(), lang = "") {
   if (am) return "amount " + am + " not in the original";
   const kn = koNameWrong(orig, en);
   if (kn) return "name " + kn + " not in the original";
+  // Korean: a country the headline names by abbreviation (방중, 북러, 미·중) left out or swapped, or a country the Korean does not name
+  const kl = koCountryLost(orig, en);
+  if (kl) return "country " + kl + " left out";
+  const ka = koCountryAdded(orig, en);
+  if (ka) return "country " + ka + " not in the original";
   // a month for a day-only date (6日 as "June 6"): extraMonth below accepts any number in the original that equals the month
   const cm = cjkMonthAdded(orig, en);
   if (cm) return "date " + cm + " not in the original (no month given)";
