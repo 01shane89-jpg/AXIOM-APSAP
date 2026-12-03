@@ -80,6 +80,10 @@ const KEEP = [
   // "Sea, Land and Air Forces", "the Australian Navy" or "the Chinese Navy" (96 of 150). Each changes the event or who acts.
   [/九合一/g, "nine-in-one local", /nine[- ]in[- ]one|9[- ]in[- ]1|local elections?|municipal elections?/i, "nine-in-one local elections (九合一)"],
   [/海巡(?:署)?/g, "Coast Guard", /^(?![\s\S]*\b(?:Navy|naval)\b)[\s\S]*(?:coast ?guard|\bCGA\b|\b(?:marine|maritime|sea|coastal) (?:patrol|guard|police)\b)/i, "Taiwan's Coast Guard (海巡)"],
+  // 2026-12-02, Matichon (Deep South): ยิง 4 อส.ดับ (4 defence volunteers shot dead) came out as "four policemen"; every stored
+  // อส. line had lost it ("Sgt.", "sub-inspectors", "a police officer"). อส. (อาสารักษาดินแดน) is the Interior Ministry's
+  // Volunteer Defence Corps, not the police or the army. ธอส. (a bank) is not อส.
+  [/(?<![\u0E00-\u0E7F])อส\./g, "defence volunteers", /volunteer/i, "defence volunteers (อส.)"],
 ];
 // Iraq and Syria named in the English when the original names neither (Newtalk's 伊, Iran, read as "Iraqi forces" and
 // "Syria"; Korean 이란 as "Iraq"; a Croatian "Russians fired on a school" as "a Syrian attack"). Measured on the stored

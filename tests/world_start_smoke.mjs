@@ -51,7 +51,8 @@ async function open(hash, opt = {}) {
   ok(s.today && s.sel === "ww" && s.first === "ww", "Today opens on World, listed first in the picker");
   ok(s.news >= 10 && s.ccs >= 5, "World headlines come from many countries (" + s.news + " records, " + s.ccs + " countries)");
   ok(s.quakes > 0, "global earthquakes are on World (" + s.quakes + ")");
-  ok(s.cover >= 5 && !s.blindTab, "Story coverage lists the world's most-covered stories, no blindspot tab (" + s.cover + ")");
+  // a phone opens with the first 4 (assets/osap-coverage.js first()); "Show more" adds the rest (tests/coverage_smoke.mjs)
+  ok(s.cover >= 4 && !s.blindTab, "Story coverage lists the world's most-covered stories, no blindspot tab (" + s.cover + ")");
   ok(s.daily && s.daily.h === "Daily summary" && s.daily.ev >= 3 && s.daily.bluf >= 1 && s.daily.where, "World has a daily summary like a country's: top lines and key events, each naming its country (" + JSON.stringify(s.daily) + ")");
   ok(s.sideways <= 0, "no sideways scroll on a phone (" + s.sideways + " px)");
   await page.click(".tdmap");

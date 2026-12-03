@@ -1,4 +1,4 @@
-{"cc":"bf","at":"2026-11-02T12:07:03Z","base":"2026-11-02T12:02:11Z","m":[
+{"cc":"bf","at":"2026-12-02T04:28:27Z","base":"2026-12-02T04:24:18Z","m":[
 ["n10055332300",12.30452,-1.5165,{"man_made":"tower","tower:type":"communication"}],
 ["n10972067865",12.03538,-1.50585,{"man_made":"tower","tower:type":"communication"}],
 ["n10981064446",11.9903,-1.46748,{"man_made":"tower","tower:type":"communication"}],
@@ -103,6 +103,11 @@
 ["n13893581131",12.07666,-1.48527,{"man_made":"tower","tower:type":"communication"}],
 ["n1402180201",12.64232,0.47619,{"man_made":"tower","name":"Radio Gayeri","tower:type":"communication"}],
 ["n14220615746",10.63439,-3.05246,{"man_made":"tower","tower:type":"communication"}],
+["n14370646718",10.55868,-2.91769,{"man_made":"tower","tower:type":"communication"}],
+["n14411845850",10.32089,-3.17842,{"man_made":"tower","tower:type":"communication"}],
+["n14413317303",12.98116,-1.53767,{"man_made":"tower","tower:type":"communication"}],
+["n14420774952",13.03242,-1.42238,{"man_made":"tower","tower:type":"communication"}],
+["n14424828327",13.09598,-1.37879,{"man_made":"tower","tower:type":"communication"}],
 ["n1897444230",14.36073,0.18444,{"man_made":"tower","tower:type":"communication"}],
 ["n2158339629",14.11795,-2.11368,{"man_made":"tower","tower:type":"communication"}],
 ["n2158339679",14.12163,-2.11699,{"man_made":"tower","tower:type":"communication"}],
@@ -355,8 +360,8 @@
 ["n5934630320",11.00127,-4.90878,{"man_made":"tower","tower:type":"communication"}],
 ["n5939512802",12.83504,-3.49085,{"man_made":"tower","tower:type":"communication"}],
 ["n5986100584",10.62941,-4.55691,{"man_made":"tower","tower:type":"communication"}],
-["n6033631577",12.36401,-3.30797,{"man_made":"tower","tower:type":"communication"}],
-["n6033631578",12.36418,-3.30877,{"man_made":"tower","tower:type":"communication"}],
+["n6033631577",12.36398,-3.30798,{"man_made":"tower","tower:type":"communication"}],
+["n6033631578",12.36414,-3.30878,{"man_made":"tower","tower:type":"communication"}],
 ["n6110080351",10.22562,-4.41858,{"man_made":"tower","tower:type":"communication"}],
 ["n6115593358",10.04865,-3.82037,{"man_made":"tower","tower:type":"communication"}],
 ["n612027284",12.43396,-1.55231,{"height":"140","man_made":"tower","name":"centre émetteur","tower:type":"communication"}],

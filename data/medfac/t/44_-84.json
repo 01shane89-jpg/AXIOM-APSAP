@@ -28,7 +28,7 @@
 ["n8197666845",44.73879,-83.70919,"us",{"name":"Raymond Field","operator":"Tecumseh Hunt Club","operator:type":"association","aeroway":"aerodrome"}],
 ["n8197676923",45.16127,-83.74177,"us",{"name":"Cub Landing Center Airport","aeroway":"aerodrome"}],
 ["n8197676963",44.28965,-83.7627,"us",{"name":"The Farm Airport","addr:housenumber":"420","addr:street":"North Britt Road","addr:city":"Whittemore","addr:postcode":"48770","aeroway":"aerodrome"}],
-["w1092766837",45.95868,-83.3744,"ca",{"name":"Cockburn Island Airport","aeroway":"aerodrome"}],
+["w1092766837",45.95861,-83.37444,"ca",{"name":"Cockburn Island Airport","aeroway":"aerodrome"}],
 ["w1181239502",45.42278,-83.83456,"us",{"name":"McLaren Northern Michigan - Rogers City Family Medicine","amenity":"clinic","healthcare":"clinic","phone":"+1-989-734-2171","website":"https://www.mclaren.org/main/locations/mclaren-northern-michigan-rogers-city-family-medic-302","addr:housenumber":"573","addr:street":"North Bradley Highway","addr:city":"Rogers City","addr:postcode":"49779"}],
 ["w1208020103",45.07006,-83.90172,"us",{"name":"Thunder Bay Community Health Service, Incorporated","amenity":"clinic","healthcare":"clinic","phone":"+1-989-742-4583","addr:housenumber":"15774","addr:street":"State Street","addr:city":"Hillman","addr:postcode":"49746"}],
 ["w1235224672",45.09129,-83.45845,"us",{"name":"Alcona Health Care","amenity":"clinic","healthcare":"clinic","website":"https://www.alconahealthcenters.org/location/alpena-clinic","addr:housenumber":"1185","addr:street":"US 23 North","addr:city":"Alpena","addr:postcode":"49707","opening_hours":"Mo-Fr 07:30-17:30; PH off"}],
@@ -49,6 +49,6 @@
 ["w455364679",45.07879,-83.56,"us",{"name":"Alpena County Regional Airport","name:en":"Alpena County Regional Airport","operator:type":"public","website":"https://alpenaairport.com/","aeroway":"aerodrome","icao":"KAPN","iata":"APN","wikidata":"Q4734800"}],
 ["w455366688",45.40642,-83.81523,"us",{"name":"Presque Isle County Airport","website":"https://presqueislecounty.org/airport/","addr:housenumber":"658","addr:street":"South Bradley Highway","addr:city":"Rogers City","addr:postcode":"49779","aeroway":"aerodrome","icao":"KPZQ","wikidata":"Q35290813"}],
 ["w500192205",45.07709,-83.44806,"us",{"operator":"MyMichigan Medical Center Alpena","aeroway":"helipad","surface":"concrete"}],
-["w781430736",45.73813,-82.16637,"ca",{"name":"Mindemoya Hospital","amenity":"hospital","healthcare":"hospital","emergency":"yes","operator":"Manitoulin Health Centre","addr:housenumber":"2120","addr:street":"Highway 551","addr:city":"Mindemoya","addr:postcode":"P0P 1S0"}],
+["w781430736",45.73816,-82.16637,"ca",{"name":"Mindemoya Hospital","amenity":"hospital","healthcare":"hospital","emergency":"yes","operator":"Manitoulin Health Centre","addr:housenumber":"2120","addr:street":"Highway 551","addr:city":"Mindemoya","addr:postcode":"P0P 1S0"}],
 ["w799411759",44.27587,-83.51162,"us",{"aeroway":"helipad"}],
 ["w936387155",44.45703,-83.37513,"us",{"name":"Oscoda-Wurtsmith Airport","name:en":"Oscoda-Wurtsmith Airport","operator:type":"public","aeroway":"aerodrome","icao":"KOSC","iata":"OSC","wikidata":"Q7106435"}]]

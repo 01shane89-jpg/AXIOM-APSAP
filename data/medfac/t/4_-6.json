@@ -16,6 +16,7 @@
 ["n13720337377",5.33443,-4.0054,"ci",{"name":"ICG Institut Cœur de Grâce","amenity":"hospital","healthcare":"hospital"}],
 ["n13745778097",5.38887,-5.44357,"ci",{"name":"Centre de santé rural de Zeriberi","amenity":"hospital"}],
 ["n14308435672",5.93785,-4.22586,"ci",{"name":"Centre de Santé urbaine","amenity":"clinic","healthcare":"clinic"}],
+["n14377582658",5.65779,-5.46973,"ci",{"name":"Centre de santé de Dairo Didizo","amenity":"hospital"}],
 ["n2382090539",5.36722,-4.02327,"ci",{"name":"Maternité Urbaine de Williamsville","amenity":"clinic","healthcare":"clinic","emergency":"no"}],
 ["n2899056622",5.41093,-4.00687,"ci",{"name":"Clinique centrale d'Abobo","amenity":"clinic","healthcare":"clinic"}],
 ["n3015620991",5.30556,-4.01165,"ci",{"name":"Clinique Harmonie","amenity":"clinic","healthcare":"clinic","addr:street":"Rue 12","addr:city":"Treichville"}],

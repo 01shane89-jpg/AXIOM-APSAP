@@ -16,5 +16,5 @@
 ["n5744660325",-16.36172,-58.39552,"bo",{"name":"C.S.I. San Matias (1er Nivel)","amenity":"hospital","healthcare":"hospital","healthcare:speciality":"general","addr:city":"San Matias"}],
 ["n6246944131",-16.42018,-58.64174,"bo",{"name":"C.S.A. Santa Isabel (1er Nivel)","amenity":"hospital","healthcare":"hospital","healthcare:speciality":"general","emergency":"yes","addr:city":"Santa Isabel"}],
 ["n9717267885",-17.77923,-59.93274,"bo",{"name":"P.S. San Juan de Chiquitos","amenity":"hospital","healthcare":"hospital","healthcare:speciality":"general","addr:city":"San Juan"}],
-["w1338924534",-16.71057,-58.11598,"br",{"name:en":"Fazenda Carandazal Airfield","aeroway":"aerodrome","icao":"SSZN","wikidata":"Q31203832"}],
+["w1338924534",-16.71079,-58.1165,"br",{"name:en":"Fazenda Carandazal Airfield","aeroway":"aerodrome","icao":"SSZN","wikidata":"Q31203832"}],
 ["w667375582",-16.36172,-58.39533,"bo",{"amenity":"hospital","healthcare":"hospital","addr:city":"San Matias"}]]

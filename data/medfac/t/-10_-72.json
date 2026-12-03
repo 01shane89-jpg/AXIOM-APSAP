@@ -9,5 +9,5 @@
 ["n9156556418",-8.16844,-70.35774,"br",{"name":"Clinica Climed","name:en":"Climed Clinic","amenity":"clinic","phone":"+55 68 99998-7898","addr:street":"Avenida Marechal Deodoro","addr:postcode":"69960"}],
 ["n9168180517",-8.16761,-70.35456,"br",{"name":"Clínica São Bernardo","amenity":"clinic","healthcare":"clinic","phone":"+55 68 99212 9946","addr:housenumber":"234","addr:street":"Rua Barao do Rio Branco","addr:city":"Feijó","addr:postcode":"69960-000"}],
 ["w1019439331",-9.76804,-70.7064,"pe",{"name":"Aeropuerto Miguel Grau","name:en":"Miguel Grau airport","aeroway":"aerodrome","icao":"SPEP"}],
-["w839954616",-8.14101,-70.34082,"br",{"name":"Aeródromo de Feijó","operator":"DERACRE","operator:type":"government","aeroway":"aerodrome","icao":"SNOU","wikidata":"Q1994833"}],
-["w878686673",-8.15506,-70.78355,"br",{"name":"Aeroporto Municipal de Tarauacá José Galera dos Santos","name:en":"Tarauacá Airport","aeroway":"aerodrome","icao":"SBTK","iata":"TRQ","aerodrome:type":"regional","wikidata":"Q7685578"}]]
+["w839954616",-8.13986,-70.34026,"br",{"name":"Aeródromo de Feijó","operator":"DERACRE","operator:type":"government","aeroway":"aerodrome","icao":"SNOU","wikidata":"Q1994833"}],
+["w878686673",-8.15507,-70.7834,"br",{"name":"Aeroporto Municipal de Tarauacá José Galera dos Santos","name:en":"Tarauacá Airport","aeroway":"aerodrome","icao":"SBTK","iata":"TRQ","aerodrome:type":"regional","wikidata":"Q7685578"}]]
