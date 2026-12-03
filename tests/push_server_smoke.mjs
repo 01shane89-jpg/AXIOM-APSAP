@@ -100,8 +100,8 @@ ok((await req("POST", "OWNER", JSON.stringify({ ...W, name: "x".repeat(30000) })
 const act = await token();
 r = await req("GET", act, undefined, "", { "x-osap-caller": "actions" }); j = await r.json();
 ok(r.status === 200 && j.watches.length === 27 && j.watches.some((w) => w.id === "wtest123" && w.plan === "full"), "the refresh job's GitHub token reads every account's watches");
-const fullIds = j.watches.filter((w) => /-fuld{3}$/.test(w.id));
-ok(fullIds.length === 26 && new Set(fullIds.map((w) => w.id)).size === 26 && fullIds.every((w) => w.plan === "full" && /^w[0-9a-f]{8}-fuld{3}$/.test(w.id)), "Full watches are tagged full, and two accounts' same id stay apart");
+const fullIds = j.watches.filter((w) => /-ful\d{3}$/.test(w.id));
+ok(fullIds.length === 26 && new Set(fullIds.map((w) => w.id)).size === 26 && fullIds.every((w) => w.plan === "full" && /^w[0-9a-f]{8}-ful\d{3}$/.test(w.id)), "Full watches are tagged full, and two accounts' same id stay apart");
 ok(!JSON.stringify(j).includes("@test") && !JSON.stringify(j).includes("u3-full"), "no email or account id leaves the server");
 USERS.FULL.app_metadata.roles = [];
 j = await (await req("GET", act, undefined, "", { "x-osap-caller": "actions" })).json();
