@@ -330,9 +330,11 @@
     /* no flood line under the header; the list header loses its own read time and refresh */
     "html.tidy #hdr-live{display:none!important}html.tidy .rvhead .rvfresh{display:none!important}" +
     /* one country picker on the desktop too */
-    /* it starts small (14em) so it and the Pin sit on the header's one row on a laptop, then grows into the space left over */
-    "html.tidy:not(.phone) #phone-nav{display:flex;order:9;flex:1 1 14em;max-width:24em;min-width:0;gap:6px}html.tidy:not(.phone) #phone-nav #ph-more{display:none}" +
-    "html.tidy:not(.phone) #ph-country{font:inherit;font-size:14px;font-weight:600;min-height:34px;width:100%;min-width:11em;max-width:24em;padding:3px 8px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--ink)}" +
+    /* it starts small (9em) so it and the Pin sit on the header's one row on a laptop, then grows into the space left over.
+       The header's widths depend on the font each computer falls back to (14em fitted 1280 px with Inter but not on the CI
+       runner's font), so the start size leaves room to spare */
+    "html.tidy:not(.phone) #phone-nav{display:flex;order:9;flex:1 1 9em;max-width:24em;min-width:0;gap:6px}html.tidy:not(.phone) #phone-nav #ph-more{display:none}" +
+    "html.tidy:not(.phone) #ph-country{font:inherit;font-size:14px;font-weight:600;min-height:34px;width:100%;min-width:8em;max-width:24em;padding:3px 8px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--ink)}" +
     "html.tidy header .xabar:not(.xa-open) select{display:none!important}html.tidy header .xabar.xaempty:not(.xa-open){display:none!important}" +
     "html.tidy header .xabar.xa-open{display:flex!important}html.tidy header .xabar.xa-open select{display:inline-block!important}" +
     "html.tidy:not(.phone) header .xabar{flex:0 1 auto}" +

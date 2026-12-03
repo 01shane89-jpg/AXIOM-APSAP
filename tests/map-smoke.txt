@@ -159,6 +159,7 @@ tests/search_all_smoke.mjs
 tests/bills_smoke.mjs
 # news search on Today skips misdated days after tomorrow and still covers today and the two days before (2026-11-18)
 tests/news_search_smoke.mjs
+tests/news_wide_smoke.mjs
 tests/news_speed_smoke.mjs
 tests/neighbour_redraw_smoke.mjs
 tests/grid_smoke.mjs
@@ -326,3 +327,5 @@ tests/health_ops_smoke.mjs
 tests/seenit_smoke.mjs
 # Sharpest aerial base map (index.html AERIAL): government aerial photos over the satellite base, fill cleared, NAIP only without Esri
 tests/aerial_smoke.mjs
+# What the news is missing (assets/osap-attention.js): Today card ranks UN-plan countries by headlines per million people in need
+tests/attention_smoke.mjs

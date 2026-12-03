@@ -49,10 +49,20 @@ for (const w of [1280, 1366, 1440]) {
   ok(spread < 12, `${w} px: every header item on one row (${g.items.map((i) => i.id).join(", ")}; centres within ${Math.round(spread)} px)`);
   ok(g.hh < 70, `${w} px: header is one row tall (${Math.round(g.hh)} px)`);
   const s = [...g.items].sort((a, b) => a.l - b.l); let lap = "";
-  for (let i = 1; i < s.length; i++) if (s[i].l < s[i - 1].r - 1) lap += s[i - 1].id + "/" + s[i].id + " ";
+  for (let i = 1; i < s.length; i++) for (let j = 0; j < i; j++)
+    if (s[i].l < s[j].r - 1 && s[i].t < s[j].b - 1 && s[j].t < s[i].b - 1) lap += s[j].id + "/" + s[i].id + " ";
   ok(!lap, `${w} px: no header items overlap` + (lap ? ": " + lap : ""));
   ok(["phone-nav", "mycc-hdr", "tidy-set"].every((id) => g.items.some((i) => i.id === id || String(i.id).startsWith(id))), `${w} px: country picker, Pin and Settings are shown`);
   ok(g.sx <= 0, `${w} px: nothing scrolls sideways`);
+  // a late feed puts its name on the data badge ("· Conflict tabs late", assets/osap-health.js .ohx). On a laptop that name
+  // wrapped the header to two rows (main 3 Dec, 1280 px); the header copy now leaves it to the badge's pop-up below 1600 px
+  const late = await p.evaluate((fn) => { const b = document.querySelector("#osap-health .ohb"); if (!b) return null;
+    const x = document.createElement("span"); x.className = "ohx"; x.textContent = "· Fresh News (Cambodia) and 2 key feeds late"; b.appendChild(x);
+    const g = (new Function("return " + fn))()(); x.remove(); return g; }, geom.toString());
+  if (late) {
+    const lm = late.items.map((i) => i.mid);
+    ok(Math.max(...lm) - Math.min(...lm) < 12 && late.hh < 70, `${w} px: a late feed's name on the data badge keeps the header on one row (${Math.round(late.hh)} px)`);
+  }
   if (w === 1440) {
     ok(!g.theme, "1440 px: the map color buttons are not in the header");
     await p.click("#tidy-set");

@@ -308,6 +308,8 @@ jobs:
       - run: node tests/axiom_bundle.test.mjs
       # every app file index.html loads is saved by the service worker for offline use
       - run: node tests/sw_precache.test.mjs
+      # Attention gap: UN plan people-in-need (regional and multi-country plans left out, larger of two plans) and headlines per million in need (assets/osap-attention.js, tools/attention_lib.mjs)
+      - run: node tests/attention.test.mjs
   map-smoke-shard:
     # Opens the app headless and fails when a tab draws nothing or the page throws (tools/smoke_map.mjs and the tests listed in
     # tests/map-smoke.txt). Run one after another the suite took 75 to 90 minutes (2026-11-12, 175 tests), so a fix waited
