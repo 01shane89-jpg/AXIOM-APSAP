@@ -149,6 +149,8 @@ jobs:
       - run: node tests/air_tracks.test.mjs
       # aircraft gone quiet mid-flight near hot spots (tools/airdark_lib.mjs, rules airdark-v1)
       - run: node tests/airdark.test.mjs
+      # Nobody's reporting this: sensor flags of two kinds with no headline naming the place (tools/quiet_lib.mjs, rules quiet-v1)
+      - run: node tests/quiet.test.mjs
       # theme surfaces: no light background fallback on an undefined variable (white rows under dark-theme text)
       - run: node tests/theme_vars.test.mjs
       - run: node tests/osm_sources.test.mjs

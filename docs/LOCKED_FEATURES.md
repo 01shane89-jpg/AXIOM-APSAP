@@ -23,10 +23,7 @@ The code's copy of this list is `tools/locked.mjs`, and `tests/locked.test.mjs` 
 | Aircraft gone quiet mid-flight near hot spots | SIGINT / MASINT | `assets/osap-airdark.js` | `live-air`: dark.json, dark-state.json | refresh-air.yml |
 | Aircraft orbit and racetrack finder (Shane, 2 Dec) | SIGINT / MASINT | none (the orbit part of `assets/osap-drones.js` gets no data for anyone else) | `live-drones`: orbits.json (taken out of the public drones.json) | refresh-drones.yml |
 | Planes found in Sentinel-2 passes | MASINT / IMINT | `assets/osap-satplanes.js`, `osap-planes-lib.js`, `osap-planes-worker.js` | none (worked out on the device) | none |
-
-These open pull requests add locked work and must follow the lock before they merge:
-
-- #1012 "Nobody's reporting this", which is built on GPS interference, AIS jumps, aircraft gone quiet and radar emitters
+| Nobody's reporting this: places two of the sensors above flagged while no headline names them (Today card and map layer) | SIGINT / MASINT | `assets/osap-quiet.js` | `live-quiet`: quiet.json, heat-days.json.gz | refresh-quiet.yml |
 
 ## Waiting for Shane's ruling (planning tools)
 

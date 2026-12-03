@@ -56,6 +56,12 @@ export const LOCKED = [
     kind: "MASINT / IMINT", assets: ["assets/osap-satplanes.js", "assets/osap-planes-lib.js", "assets/osap-planes-worker.js"],
     live: {}, jobs: [],
   },
+  {
+    id: "quiet", name: "Nobody's reporting this (places two of the locked sensors above flagged while no headline names them)",
+    kind: "SIGINT / MASINT", assets: ["assets/osap-quiet.js"],
+    live: { "live-quiet": ["quiet.json", "heat-days.json.gz"] },
+    jobs: [".github/workflows/refresh-quiet.yml"],
+  },
 ];
 
 export const LOCKED_ASSETS = LOCKED.flatMap((f) => f.assets || []);
