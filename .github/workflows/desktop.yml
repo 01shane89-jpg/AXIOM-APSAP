@@ -85,7 +85,8 @@ jobs:
           for i in $(seq 1 120); do [ -s "$OSAP_SMOKE_OUT" ] && break; sleep 1; done
           r="$(cat "$OSAP_SMOKE_OUT" 2>/dev/null || echo 'OSAP smoke: no result')"
           echo "::notice title=Built program on $RUNNER_OS::$r"
-          grep -q 'title="AXIOM OSAP" serviceWorker=true' <<<"$r"
+          # The page title now carries the open place ("AXIOM OSAP · World"), so match the prefix.
+          grep -q 'title="AXIOM OSAP[^"]*" serviceWorker=true' <<<"$r"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: installers-${{ runner.os }}
