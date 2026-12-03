@@ -189,9 +189,9 @@
 ["w464570895",13.32617,43.25301,"ye",{"name":"الوحدة الصحية الميناء","name:en":"Port Health Unit","amenity":"hospital","healthcare":"hospital"}],
 ["w792747843",13.04961,43.90284,"ye",{"name":"مستشفى الحيمة","name:en":"Al Hima HU","amenity":"clinic","healthcare":"clinic"}],
 ["w793344588",13.06745,43.81155,"ye",{"amenity":"clinic","healthcare":"clinic"}],
-["w815747658",12.18849,42.63772,"dj",{"name":"Aérodrome d'Assa-Gueyla مطار أسا غويلا","name:en":"Assa Gueyla Airport","aeroway":"aerodrome","icao":"HDAG","wikidata":"Q4808298"}],
+["w815747658",12.18813,42.63793,"dj",{"name":"Aérodrome d'Assa-Gueyla مطار أسا غويلا","name:en":"Assa Gueyla Airport","aeroway":"aerodrome","icao":"HDAG","wikidata":"Q4808298"}],
 ["w840956007",13.30858,43.23163,"ye",{"aeroway":"helipad"}],
 ["w870451421",12.83966,43.02589,"er",{"name":"Haleb Airfield مطار هالب","name:en":"Haleb Airfield","aeroway":"aerodrome","icao":"HHHB"}],
 ["w885173793",13.26413,42.37517,"er",{"name":"Beilul airfield በይሉል بيلول","name:en":"Beilul airfield","aeroway":"aerodrome","icao":"HHBL","wikidata":"Q11824257"}],
-["w936882537",12.16931,42.46453,"dj",{"aeroway":"aerodrome"}],
+["w936882537",12.16919,42.46444,"dj",{"aeroway":"aerodrome"}],
 ["w991049555",13.97852,43.86097,"ye",{"amenity":"hospital","healthcare":"hospital"}]]

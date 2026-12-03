@@ -17,6 +17,8 @@
 ["n14188654439",6.89456,-2.77278,"gh",{"name":"WAM Community-based Health Planning and Services","amenity":"clinic"}],
 ["n14188682841",6.94366,-2.76321,"gh",{"name":"Ampenkro Health Centre","amenity":"hospital"}],
 ["n14253217194",7.34907,-2.34312,"gh",{"name":"UENR Clinic","amenity":"clinic"}],
+["n14355482288",7.81997,-3.52671,"ci",{"name":"Hôpital de kouassi datekro","amenity":"hospital"}],
+["n14368493925",6.09695,-3.86099,"ci",{"name":"Centre médical La Colombie","amenity":"clinic","healthcare":"clinic"}],
 ["n5126056121",6.27281,-2.31929,"gh",{"name":"Chirano health center","name:en":"Chirano health center","amenity":"clinic"}],
 ["n5308402796",7.34383,-2.32865,"gh",{"name":"Opoku Clinic","amenity":"clinic","healthcare":"clinic"}],
 ["n5308402797",7.34315,-2.32747,"gh",{"name":"Healthlane Clinic","amenity":"clinic","healthcare":"clinic","operator":"Doctor Asare"}],
