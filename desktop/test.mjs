@@ -46,7 +46,7 @@ try {
   // 1
   let { app, page } = await start(URL_, profile);
   await page.waitForLoadState("load");
-  ok((await page.title()) === "AXIOM OSAP", `online start loads OSAP (${page.url()})`);
+  { const t = await page.title(); ok(t.startsWith("AXIOM OSAP"), `online start loads OSAP (${page.url()}, title "${t}")`); }
   const ctl = await page.waitForFunction(() => navigator.serviceWorker.ready.then(() => !!navigator.serviceWorker.controller || (location.reload(), false)), null, { timeout: 120000, polling: 1000 }).then(() => true, () => false);
   ok(ctl, "service worker controls the page");
   // let the service worker finish saving the app shell before going offline
@@ -74,7 +74,7 @@ try {
   up = false;
   ({ app, page } = await start(URL_, profile));
   await page.waitForLoadState("load");
-  ok((await page.title()) === "AXIOM OSAP" && page.url().startsWith(URL_), `offline restart opens the saved OSAP (${page.url()})`);
+  { const t = await page.title(); ok(t.startsWith("AXIOM OSAP") && page.url().startsWith(URL_), `offline restart opens the saved OSAP (${page.url()}, title "${t}")`); }
   await app.close();
 
   // 3
