@@ -24,14 +24,14 @@ let fails = 0;
 function ok(c, m) { console.log((c ? "PASS " : "FAIL ") + m); if (!c) fails++; }
 
 const ex = (t, n, orig) => Array.from({ length: n }, (_, i) => [t + " " + i, "https://example.org/" + encodeURIComponent(t) + i, "2026-11-30T1" + i + ":00"].concat(orig ? [orig + " " + i] : []));
-const FIX = { schema: "osap-homeabroad/1", rules: "hva-v1", asof: "2026-12-01T22:00Z", days: 7, limits: { min_n: 40, min_hits: 8, ratio: 2, z: 3 },
+const FIX = { schema: "osap-homeabroad/1", rules: "hva-v2", asof: "2026-12-01T22:00Z", days: 7, limits: { min_days: 5, min_n: 40, min_hits: 8, ratio: 2, z: 3 },
   labels: { "c:ua": "Ukraine", "c:cn": "China<img src=x onerror=window.__xss=1>", "v:sanctions": "Sanctions" },
   pairs: [
-    { id: "tass", name: "TASS", cc: "ru", kind: "state", lang: "Russian", home: { n: 1240, unread: 60 }, abroad: { n: 807, unread: 0 }, ready: true,
+    { id: "tass", name: "TASS", cc: "ru", kind: "state", lang: "Russian", home: { n: 1240, unread: 60 }, abroad: { n: 807, unread: 0 }, span: { days: 7, from: "2026-11-25", to: "2026-12-01" }, ready: true,
       more_home: [{ f: "c:ua", side: "home", h: 372, a: 81, hs: 0.3, as: 0.1004, z: 11.2, eh: ex("Strike on Kyiv", 3, "Удар по Киеву"), ea: ex("Ukraine talks", 2) }],
       more_abroad: [{ f: "c:cn", side: "abroad", h: 25, a: 97, hs: 0.0202, as: 0.1202, z: -9.1, eh: ex("Moscow and Beijing", 1, "Москва и Пекин"), ea: ex("China ties <b>x</b>", 3) },
         { f: "v:sanctions", side: "abroad", h: 12, a: 40, hs: 0.0097, as: 0.0496, z: -5.4, eh: [], ea: ex("Sanctions", 2) }] },
-    { id: "antara", name: "ANTARA", cc: "id", kind: "state", lang: "Indonesian", home: { n: 12, unread: 30 }, abroad: { n: 304, unread: 0 }, ready: false, more_home: [], more_abroad: [] },
+    { id: "antara", name: "ANTARA", cc: "id", kind: "state", lang: "Indonesian", home: { n: 12, unread: 30 }, abroad: { n: 304, unread: 0 }, span: { days: 1, from: "2026-12-01", to: "2026-12-01" }, ready: false, more_home: [], more_abroad: [] },
     { id: "yonhap-nk", name: "Yonhap, North Korea desk", cc: "kr", kind: "public", lang: "Korean", home: { n: 114, unread: 7 }, abroad: { n: 48, unread: 0 }, ready: true, more_home: [], more_abroad: [] }
   ] };
 const FIXJS = "window.OSAP_HOMEABROAD=" + JSON.stringify(FIX) + ";\n";
@@ -55,11 +55,11 @@ async function open(cc, opts, fixture = true) {
       h3: [...e.querySelectorAll("h3")].map((x) => x.textContent), rows: [...e.querySelectorAll("li.hvrow")].map((x) => x.querySelector(".hvl").textContent + " | " + x.querySelector(".hvn").textContent),
       foot: e.querySelector(".hvfoot").textContent, xss: !!window.__xss, img: !!e.querySelector("img, b b, li b") }; });
   ok(c.pressed === "tass", `Russia's Today picks TASS (${c.pressed})`);
-  ok(/TASS \(a state outlet: what it says is its government's claim\), last 7 days: 1,240 home headlines in Russian read \(60 more not translated yet\), 807 in English\./.test(c.lead), `the lead gives both editions and the untranslated count (${c.lead})`);
+  ok(/TASS \(a state outlet: what it says is its government's claim\), 7 days both editions cover \(25 Nov to 1 Dec\): 1,240 home headlines in Russian read \(60 more not translated yet\), 807 in English\./.test(c.lead), `the lead gives both editions and the untranslated count (${c.lead})`);
   ok(c.h3.join() === "Bigger at home,Bigger in English", "both lists are shown");
   ok(/^Ukraine \| 30% of home headlines \(372\), 10% in English \(81\)$/.test(c.rows[0]) && /^Sanctions \| <1% of home headlines \(12\), 5% in English \(40\)$/.test(c.rows[2]), `shares of each edition, never bare counts (${c.rows})`);
   ok(!c.xss && !c.img, "labels and headlines from the data are shown as text, never run");
-  ok(/never a finding that an outlet hid or misled anyone/.test(c.foot) && /machine translation/.test(c.foot) && /hva-v1/.test(c.foot), "the caution, the translation caveat and the rules are on the card");
+  ok(/never a finding that an outlet hid or misled anyone/.test(c.foot) && /machine translation/.test(c.foot) && /hva-v2/.test(c.foot) && /only on the days both of them cover/.test(c.foot), "the caution, the translation caveat and the rules are on the card");
   await p.click("#td-hva li.hvrow summary");
   const e = await p.evaluate(() => { const d = document.querySelector("#td-hva li.hvrow details"); const cols = d.querySelectorAll(".hvex > div");
     return { home: [...cols[0].querySelectorAll("li")].map((li) => [li.querySelector("a").href, li.querySelector("a").target, li.querySelector("a").rel, !!li.querySelector(".hvmt"), (li.querySelector(".hvo") || {}).textContent]),
@@ -69,7 +69,7 @@ async function open(cc, opts, fixture = true) {
   if (SHOTS) { await p.locator("#td-hva").scrollIntoViewIfNeeded(); await p.locator("#td-hva").screenshot({ path: SHOTS + "/hva-ru.png" }); }
   await p.click('#td-hva [data-hvpick="antara"]');
   let t = await p.evaluate(() => document.getElementById("td-hva").textContent);
-  ok(/ANTARA/.test(t) && /Still collecting/.test(t) && /30 more not translated yet/.test(t), "an outlet still collecting says so instead of comparing");
+  ok(/ANTARA/.test(t) && /Still collecting/.test(t) && /30 more not translated yet/.test(t) && /1 day both editions cover \(1 Dec\)/.test(t) && /only compared over days both of them cover: that takes 5 such days/.test(t), "an outlet still collecting says so, with the one day both editions cover, instead of comparing");
   await p.click('#td-hva [data-hvpick="yonhap-nk"]');
   t = await p.evaluate(() => document.getElementById("td-hva").textContent);
   ok(/a public outlet with its own editorial charter/.test(t) && /No country or subject takes a clearly bigger share/.test(t), "a public outlet with no difference says so");
