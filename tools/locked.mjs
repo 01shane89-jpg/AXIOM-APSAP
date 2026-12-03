@@ -18,7 +18,7 @@
 
 export const LOCKED = [
   {
-    id: "rfi", name: "Possible radar emitters (Sentinel-1 RFI), triangulation, new-emitter Watch alerts",
+    id: "rfi", name: "Possible radar emitters (Sentinel-1 RFI), triangulation, new-emitter Watch alerts, radar heard at sea + AIS check",
     kind: "SIGINT", assets: ["assets/osap-rfi.js"],
     live: { "live-rfi": ["rfi.json", "rfi-new.json", "state.json.gz"] },
     jobs: [".github/workflows/refresh-rfi.yml"],

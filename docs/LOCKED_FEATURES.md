@@ -16,7 +16,7 @@ The code's copy of this list is `tools/locked.mjs`, and `tests/locked.test.mjs` 
 
 | Feature | Kind | App files | Data | Job |
 |---|---|---|---|---|
-| Possible radar emitters (Sentinel-1 RFI), triangulation, new-emitter Watch alerts | SIGINT | `assets/osap-rfi.js` | `live-rfi`: rfi.json, rfi-new.json, state.json.gz | refresh-rfi.yml |
+| Possible radar emitters (Sentinel-1 RFI), triangulation, new-emitter and active-again Watch alerts, area check, answer key, activity timeline, radar heard at sea with the AIS ship check (#1006, #1010, #1011, #1013) | SIGINT | `assets/osap-rfi.js` | `live-rfi`: rfi.json, rfi-new.json, state.json.gz | refresh-rfi.yml |
 | Radar coverage and blind spots | SIGINT / planning | `assets/osap-radarcov.js` | none (worked out on the device) | none |
 | GPS interference (jamming) map | SIGINT (EW detection) | `assets/osap-gnss.js` | `data/live/gnss/`, `live-air`: gnss-state.json | refresh-air.yml |
 | Ships gone quiet near chokepoints, AIS position jumps (possible spoofing) | SIGINT / MASINT | `assets/osap-darkships.js` | `live-ais`: darkships.json, state.json, sanctions.json | refresh-darkships.yml |
@@ -24,10 +24,6 @@ The code's copy of this list is `tools/locked.mjs`, and `tests/locked.test.mjs` 
 | Aircraft orbit and racetrack finder (Shane, 2 Dec) | SIGINT / MASINT | none (the orbit part of `assets/osap-drones.js` gets no data for anyone else) | `live-drones`: orbits.json (taken out of the public drones.json) | refresh-drones.yml |
 | Planes found in Sentinel-2 passes | MASINT / IMINT | `assets/osap-satplanes.js`, `osap-planes-lib.js`, `osap-planes-worker.js` | none (worked out on the device) | none |
 | Nobody's reporting this: places two of the sensors above flagged while no headline names them (Today card and map layer) | SIGINT / MASINT | `assets/osap-quiet.js` | `live-quiet`: quiet.json, heat-days.json.gz | refresh-quiet.yml |
-
-These open pull requests add locked work and must follow the lock before they merge:
-
-- #1006 area check, #1010 answer key, #1011 activity, #1013 radar heard at sea (radar emitters)
 
 ## Waiting for Shane's ruling (planning tools)
 

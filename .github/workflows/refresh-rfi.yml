@@ -6,6 +6,9 @@ name: Refresh possible radar emitters (Sentinel-1)
 # live-rfi branch, one commit replaced each time so the branch never grows. The first runs fill the 90 days, 12 days a run.
 # Each scene's burst reports place the sites that several passes crossed (fix-v1); scenes read before that are read again,
 # 20,000 a run (BURST_BF), until the 90 days have them.
+# The answer key (tools/rfi_refs.mjs: data/radars/wrd.json, WMO radar list, and the repo's airfields) adds known radars and big
+# airfields near each site and an accuracy scorecard to rfi.json. Flags heard over open sea (sea-v1, tools/rfi_sea.mjs) are kept
+# 30 days as single-pass events; fresh ones get an AIS check against Open Waters ship tracks.
 # OWNER-ONLY (tools/locked.mjs): every file is sealed for the owner key (tools/seal_owner.mjs) before it is pushed, so the public
 # branch holds only ciphertext; the job opens its earlier state with the OSAP_OWNER_KEY secret. The owner's page reads rfi.json
 # through netlify/edge-functions/osap-locked.js (/locked/live-rfi/rfi.json). Nothing is committed to main.
@@ -32,6 +35,8 @@ jobs:
           node-version: 20
       - name: Read and publish
         env:
+          # Open Waters AIS personal token (sea-v1 AIS check); sent only to ais.openwaters.io, never logged. Unset = anonymous
+          OPENWATERS_TOKEN: ${{ secrets.OPENWATERS_TOKEN }}
           # main publishes to live-rfi, the page's source; a test run on any other branch publishes to live-rfi-test
           TARGET: ${{ github.ref == 'refs/heads/main' && 'live-rfi' || 'live-rfi-test' }}
           OSAP_OWNER_KEY: ${{ secrets.OSAP_OWNER_KEY }}

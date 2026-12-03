@@ -5882,9 +5882,12 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
     if (!isFinite(t) || !isFinite(sv.la) || !isFinite(sv.lo)) return null;
     var iso = new Date(t).toISOString(), grid = window.MGRS_OF ? window.MGRS_OF(sv.la, sv.lo, 2) : "", sid = String(sv.since.id || "").replace(/[^\w]/g, "");
     return { layer: "infra", type: "observation", cat: "Possible radar emitter (Sentinel-1)", kind: "rfi", rfi: true, live: true,
-      title: "New possible radar emitter" + (grid ? " near grid " + grid : ""),
-      detail: "Sentinel-1 flagged radio interference here on " + (+sv.hits || 0) + " of " + (+sv.looks || 0) + " passes that listened, on " + (+sv.days || 0) +
-        " days, and never in the looks before " + String(sv.first || "").slice(0, 10) + ". " + ((+sv.geo || 0) > 1 ? "Strips from " + sv.geo + " orbits cross within about " + (+sv.r || 0) + " km." :
+      /* kind "back" (act-v1): a site flagged again after a quiet spell, since = the first flagged pass after it */
+      title: (sv.kind === "back" ? "Possible radar emitter active again" : "New possible radar emitter") + (grid ? " near grid " + grid : ""),
+      detail: (sv.kind === "back" ? "Sentinel-1 flagged radio interference here again from " + iso.slice(0, 10) + ", after " + (+sv.gap || 0) + " days in which " + (+sv.quiet || 0) +
+        " passes listened and heard nothing. A transmitter switched back on, or one the satellites missed for a while. In all, flagged on " + (+sv.hits || 0) + " of " + (+sv.looks || 0) + " passes that listened. " :
+        "Sentinel-1 flagged radio interference here on " + (+sv.hits || 0) + " of " + (+sv.looks || 0) + " passes that listened, on " + (+sv.days || 0) +
+        " days, and never in the looks before " + String(sv.first || "").slice(0, 10) + ". ") + ((+sv.geo || 0) > 1 ? "Strips from " + sv.geo + " orbits cross within about " + (+sv.r || 0) + " km." :
         "Seen from one orbit only: anywhere along the flagged strip, up to about " + (+sv.r || 0) + " km away.") +
         " A possible emitter, not an identification: nothing here says what the transmitter is or who runs it. Sentinel-1 hears only about 5.38 to 5.43 GHz. Open Map overlays, Infrastructure, Possible radar emitters for the passes.",
       ts: iso.slice(0, 16), tsLabel: new Date(t).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }) + " " + iso.slice(11, 16) + "Z",
