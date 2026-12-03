@@ -2,7 +2,7 @@
 // tools/push_lib.mjs fetchList, assets/osap-push.js).
 // 1. GitHub Actions OIDC tokens: only a correctly signed, unexpired token for audience "osap-push" from this repository's
 //    main branch is accepted.
-// 2. The function: every account lists, adds and stops its own watches only, up to its plan's limit (Free none, Mid 5); no
+// 2. The function: every account lists, adds and stops its own watches only, up to its plan's limit (Free and Mid none, Full 25); no
 //    sign-in gets nothing; the refresh job's GitHub token can only read, and reads every account's watches tagged with the
 //    account's plan now, ids made unique, a deleted or downgraded account's left out; bad or oversized watches are refused.
 // 3. fetchList (the refresh job) asks GitHub for its token, reads the list with it, and drops a watch that does not check.
@@ -54,7 +54,8 @@ ok(await rejects(verifyActionsToken(b64u(JSON.stringify({ alg: "none", kid: "k1"
 const env = { OSAP_OWNERS: "", OSAP_EARLY_ACCESS: "off" }; // early access (tools/owner.mjs) off: these checks are about the paid plans
 globalThis.Netlify = { env: { get: (k) => env[k] } };
 const USERS = { OWNER: { id: "u1-owner-0001", email: "boss@test", app_metadata: { roles: ["owner"] } }, OTHER: { id: "u2-free-00002", email: "x@test", app_metadata: { roles: [] } },
-  MID: { id: "u3-mid-000003", email: "m@test", app_metadata: { roles: ["mid"] } }, MID2: { id: "u4-mid-000004", email: "n@test", app_metadata: { roles: ["mid"] } } };
+  FULL: { id: "u3-full-00003", email: "m@test", app_metadata: { roles: ["full"] } }, FULL2: { id: "u4-full-00004", email: "n@test", app_metadata: { roles: ["full"] } },
+  MID: { id: "u5-mid-000005", email: "p@test", app_metadata: { roles: ["mid"] } } };
 let usersDown = false;
 const listUsers = async ({ page }) => { if (usersDown) throw new Error("identity down"); return page === 1 ? Object.values(USERS) : []; };
 const realFetch = globalThis.fetch;
@@ -78,38 +79,42 @@ r = await req("POST", "OWNER", JSON.stringify(W));
 ok(r.status === 200 && (await r.json()).watches.length === 1, "the owner adds a watch");
 ok((await req("POST", "OTHER", JSON.stringify({ ...W, id: "wother1" }))).status === 402, "a Free account cannot add one");
 r = await req("GET", "MID"); j = await r.json();
-ok(r.status === 200 && j.watches.length === 0 && j.max === 5 && j.plan === "mid", "a Mid account does not see the owner's watches; its limit is 5");
-for (let i = 1; i <= 5; i++) await req("POST", "MID", JSON.stringify({ ...W, id: "wmid00" + i, plan: "full" }));
-r = await req("POST", "MID", JSON.stringify({ ...W, id: "wmid006" }));
-ok(r.status === 409, "a Mid account's sixth watch is refused");
-r = await req("POST", "MID", JSON.stringify({ ...W, id: "wmid001", name: "Changed" }));
-ok(r.status === 200 && (await r.json()).watches.length === 5, "a Mid account can still replace one of its five");
-ok(!(await store.get("u/" + USERS.MID.id)).watches.some((w) => "plan" in w), "the page cannot set a watch's plan");
-await req("POST", "MID2", JSON.stringify({ ...W, id: "wmid001" }));
+ok(r.status === 200 && j.watches.length === 0 && j.max === 0 && j.plan === "mid", "a Mid account reads an empty list, limit 0: push alerts are Full (Shane 2026-12-03)");
+ok((await req("POST", "MID", JSON.stringify({ ...W, id: "wmid001" }))).status === 402, "a Mid account cannot add one");
+r = await req("GET", "FULL"); j = await r.json();
+ok(r.status === 200 && j.watches.length === 0 && j.max === 25 && j.plan === "full", "a Full account does not see the owner's watches; its limit is 25");
+const fid = (i) => "wful" + String(i).padStart(3, "0");
+for (let i = 1; i <= 25; i++) await req("POST", "FULL", JSON.stringify({ ...W, id: fid(i), plan: "mid" }));
+r = await req("POST", "FULL", JSON.stringify({ ...W, id: fid(26) }));
+ok(r.status === 409, "a Full account's 26th watch is refused");
+r = await req("POST", "FULL", JSON.stringify({ ...W, id: fid(1), name: "Changed" }));
+ok(r.status === 200 && (await r.json()).watches.length === 25, "a Full account can still replace one of its 25");
+ok(!(await store.get("u/" + USERS.FULL.id)).watches.some((w) => "plan" in w), "the page cannot set a watch's plan");
+await req("POST", "FULL2", JSON.stringify({ ...W, id: fid(1) }));
 ok((await (await req("GET", "OWNER")).json()).watches.length === 1, "other accounts' watches stay out of the owner's list");
-r = await req("DELETE", "MID2", undefined, "?id=wmid002");
-ok((await store.get("u/" + USERS.MID.id)).watches.length === 5, "an account cannot stop another account's watch");
+r = await req("DELETE", "FULL2", undefined, "?id=" + fid(2));
+ok((await store.get("u/" + USERS.FULL.id)).watches.length === 25, "an account cannot stop another account's watch");
 ok((await req("POST", "OWNER", JSON.stringify({ ...W, topic: "not-ours" }))).status === 400, "a watch with a channel the app does not make is refused");
 ok((await req("POST", "OWNER", "not json")).status === 400, "text that is not a watch is refused");
 ok((await req("POST", "OWNER", JSON.stringify({ ...W, name: "x".repeat(30000) }))).status === 413, "an oversized watch is refused");
 const act = await token();
 r = await req("GET", act, undefined, "", { "x-osap-caller": "actions" }); j = await r.json();
-ok(r.status === 200 && j.watches.length === 7 && j.watches.some((w) => w.id === "wtest123" && w.plan === "full"), "the refresh job's GitHub token reads every account's watches");
-const midIds = j.watches.filter((w) => w.plan === "mid").map((w) => w.id);
-ok(midIds.length === 6 && new Set(midIds).size === 6 && midIds.every((x) => /^w[0-9a-f]{8}-mid00\d$/.test(x)), "Mid watches are tagged mid, and two accounts' same id stay apart");
-ok(!JSON.stringify(j).includes("@test") && !JSON.stringify(j).includes("u3-mid"), "no email or account id leaves the server");
-USERS.MID.app_metadata.roles = [];
+ok(r.status === 200 && j.watches.length === 27 && j.watches.some((w) => w.id === "wtest123" && w.plan === "full"), "the refresh job's GitHub token reads every account's watches");
+const fullIds = j.watches.filter((w) => /-fuld{3}$/.test(w.id));
+ok(fullIds.length === 26 && new Set(fullIds.map((w) => w.id)).size === 26 && fullIds.every((w) => w.plan === "full" && /^w[0-9a-f]{8}-fuld{3}$/.test(w.id)), "Full watches are tagged full, and two accounts' same id stay apart");
+ok(!JSON.stringify(j).includes("@test") && !JSON.stringify(j).includes("u3-full"), "no email or account id leaves the server");
+USERS.FULL.app_metadata.roles = [];
 j = await (await req("GET", act, undefined, "", { "x-osap-caller": "actions" })).json();
 ok(j.watches.length === 2, "an account that drops to Free has its push watches left out");
-USERS.MID.app_metadata.roles = ["mid"];
-delete USERS.MID2;
+USERS.FULL.app_metadata.roles = ["full"];
+delete USERS.FULL2;
 j = await (await req("GET", act, undefined, "", { "x-osap-caller": "actions" })).json();
-ok(j.watches.length === 6, "a deleted account's push watches are left out");
+ok(j.watches.length === 26, "a deleted account's push watches are left out");
 usersDown = true;
 ok((await req("GET", act, undefined, "", { "x-osap-caller": "actions" })).status === 503, "when the accounts cannot be read the job gets 503, not a short list");
 usersDown = false;
-for (let i = 1; i <= 5; i++) await req("DELETE", "MID", undefined, "?id=wmid00" + i);
-ok(!(await store.get("u/" + USERS.MID.id)), "stopping an account's last watch removes its list");
+for (let i = 1; i <= 25; i++) await req("DELETE", "FULL", undefined, "?id=" + fid(i));
+ok(!(await store.get("u/" + USERS.FULL.id)), "stopping an account's last watch removes its list");
 ok((await req("POST", act, JSON.stringify({ ...W, id: "wjob1" }), "", { "x-osap-caller": "actions" })).status === 405, "the refresh job's token cannot write");
 ok((await req("GET", await token({ repository: "fork/AXIOM-APSAP" }), undefined, "", { "x-osap-caller": "actions" })).status === 403, "a fork's job token is refused");
 ok((await req("GET", act)).status === 401, "a GitHub token without the job header is treated as a sign-in, and refused");
