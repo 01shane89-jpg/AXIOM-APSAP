@@ -14,6 +14,13 @@
      the countries found are listed with one-tap "Add" to My countries (assets/osap-mycountries.js). When nothing matches
      anywhere in the days searched, it says so with the number of days and offers older days, a watch on the words for this
      country (OSAP_WATCH.openWords, saved only when the analyst presses Save) and the web link. Never a bare empty list.
+   - Sort and filter (Shane 2026-12-04, "Need a way to filter the data. Ie relevance, date, type etc"): a Sort menu (newest,
+     most relevant, oldest) and a Filter sheet (when, source type, state media, machine translation, country, data set).
+     Identical headlines (same words, or the same link filed twice) are folded into one line that names the other outlets;
+     the sheet can turn that off. Counts beside each choice are what that choice would show with the other filters kept.
+     Relevance is a ranking of the source headlines only (words in the English headline, the whole phrase, data set words,
+     the outlet's own feed over a search result, how many outlets carry it, how new it is), never a judgment that it is true.
+     The sort is remembered on this device; filters last for the session.
    - More: a link to the same words in Bing News, for reporting the pool does not hold. It leaves the app.
    Only news that matters to an analyst or a security team is in the pool (tools/relevance.json).
    Every line is a source's headline with its outlet, time and link, not a verified report. */
@@ -143,6 +150,72 @@
     out.sort(function (a, b) { return a.r[1] < b.r[1] ? 1 : a.r[1] > b.r[1] ? -1 : 0; });
     return out;
   }
+  /* ---------- sort and filters: the analyst's view of the results only, never a change to a record ---------- */
+  var SORTS = [["new", "Newest first"], ["rel", "Most relevant"], ["old", "Oldest first"]];
+  var F = { sort: "new", when: "", src: {}, state: "", mt: "", cc: {}, tp: {}, fold: true, open: false };
+  try { var sv = localStorage.getItem("osap-nq-sort"); if (/^(new|rel|old)$/.test(sv || "")) F.sort = sv; } catch (e) {}
+  function nOn(o) { var c = 0; for (var k in o) if (o[k]) c++; return c; }
+  function nFilt() { return (F.when ? 1 : 0) + (nOn(F.src) ? 1 : 0) + (F.state ? 1 : 0) + (F.mt ? 1 : 0) + (nOn(F.cc) ? 1 : 0) + (nOn(F.tp) ? 1 : 0); }
+  function clearF() { F.when = ""; F.src = {}; F.state = ""; F.mt = ""; F.cc = {}; F.tp = {}; }
+  function dms(x) { if (x.ms == null) { var d = String(x.r[1] || ""); x.ms = Date.parse(d + (/Z$|[+-]\d\d:?\d\d$/.test(d) ? "" : "Z")); } return x.ms; }
+  var KEYRE; try { KEYRE = new RegExp("[^\\p{L}\\p{N}]+", "gu"); } catch (e) { KEYRE = /[\s.,:;!?"'()\[\]{}|\/\\_\-\u2010-\u2015\u2018-\u201f]+/g; }
+  function hkey(x) {
+    if (x.k == null) { var k = fold(txt(x.r[2])).replace(KEYRE, " ").trim(); x.k = k.length >= 12 ? k : "l:" + (x.r[5] || k) + "|" + (x.r[4] || ""); }
+    return x.k;
+  }
+  /* identical headlines (the same words, or the same link filed twice) become one line; the newest copy is kept, the outlets of
+     the others are named on it, and its countries and data sets are the union of all copies. The list arrives newest first and
+     already filtered, so a hidden copy (say, the state-media one) never hides another outlet's copy of the same words. */
+  function folded(list) {
+    if (!F.fold) return list;
+    var by = {}, links = {}, out = [];
+    list.forEach(function (x) {
+      var l = x.r[5] || "", k = hkey(x), g = by[k] || (l && links[l]);
+      if (g) {
+        g.n++; if (x.r[4] && g.outs.indexOf(x.r[4]) < 0) g.outs.push(x.r[4]);
+        x.ccs.forEach(function (c) { if (g.ccs.indexOf(c) < 0) g.ccs.push(c); });
+        x.tp.forEach(function (t) { if (t && g.tp.indexOf(t) < 0) g.tp.push(t); });
+        if (l) links[l] = g; by[k] = g; return;
+      }
+      g = { r: x.r, ccs: x.ccs.slice(), f: x.f, tp: x.tp.slice(), n: 1, outs: [x.r[4]], ms: dms(x), k: k };
+      by[k] = g; if (l) links[l] = g; out.push(g);
+    });
+    return out;
+  }
+  function isSearch(x) { return String(x.r[7] || "").indexOf("s") >= 0; }
+  function passes(x, skip) {
+    var fl = String(x.r[7] || "");
+    if (skip !== "when" && F.when) { var a = Date.now() - dms(x); if (!isFinite(a) || a > +F.when * 864e5) return false; }
+    if (skip !== "src" && nOn(F.src) && !F.src[isSearch(x) ? "search" : "feed"]) return false;
+    if (skip !== "state" && F.state) { var g = fl.indexOf("g") >= 0; if (F.state === "only" ? !g : g) return false; }
+    if (skip !== "mt" && F.mt) { var m = fl.indexOf("m") >= 0; if (F.mt === "only" ? !m : m) return false; }
+    if (skip !== "cc" && nOn(F.cc) && !x.ccs.some(function (c) { return F.cc[c]; })) return false;
+    if (skip !== "tp" && nOn(F.tp) && !x.tp.some(function (t) { return F.tp[t]; })) return false;
+    return true;
+  }
+  /* relevance: a ranking of source headlines, not of their truth */
+  function relScore(x, terms, phrase, tws) {
+    var t = fold(txt(x.r[2])), s = 0, hit = 0;
+    for (var i = 0; i < terms.length; i++) if (!terms[i].not) s += terms[i].re.test(t) ? 3 : 1;
+    if (phrase && t.indexOf(phrase) >= 0) s += 3;
+    for (var j = 0; j < tws.length && hit < 3; j++) if (tws[j].test(t)) hit++;
+    s += hit;
+    if (!isSearch(x)) s += 1;
+    if (x.outs && x.outs.length > 1) s += Math.min(2, (x.outs.length - 1) * 0.5);
+    var age = (Date.now() - dms(x)) / 864e5;
+    s -= isFinite(age) ? Math.max(0, Math.min(age, 30)) * 0.4 : 12;
+    return s;
+  }
+  function ordered(list) {
+    if (F.sort === "old") return list.slice().sort(function (a, b) { return a.r[1] < b.r[1] ? -1 : a.r[1] > b.r[1] ? 1 : 0; });
+    if (F.sort !== "rel") return list;
+    var terms = parse(S.q), t = topicOf(), tws = t && t.words ? t.words.slice(0, 40).map(termRe).filter(Boolean) : [];
+    var ph = fold(S.q.replace(/-"[^"]*"|(^|\s)-\S+/g, " ").replace(/"/g, " ")).trim().replace(/\s+/g, " ");
+    if (ph.indexOf(" ") < 0) ph = "";
+    var sc = list.map(function (x, i) { return { x: x, s: relScore(x, terms, ph, tws), i: i }; });
+    sc.sort(function (a, b) { return b.s - a.s || a.i - b.i; });
+    return sc.map(function (o) { return o.x; });
+  }
   function webUrl() {
     var q = S.q.trim();
     if (!q && S.topic && S.man) { var t = S.man.topics.filter(function (x) { return x.id === S.topic; })[0]; if (t) q = (t.words || []).slice(0, 3).map(function (w) { return '"' + w + '"'; }).join(" OR "); }
@@ -173,10 +246,17 @@
     return '<article class="nqrow"><a class="nqh" href="' + esc(url) + '" target="_blank" rel="noopener noreferrer">' + esc(txt(r[2])) + "</a>" +
       (r[3] ? '<span class="nqorig" lang="">' + esc(txt(r[3])) + "</span>" : "") +
       /* every country: its countries are tags (the first thing to read when the list mixes countries), not in the outlet line */
-      '<span class="nqsub">' + esc(r[4]) + (where.length && !all ? " · " + esc(where.join(", ")) : "") + " · " + esc(w.txt) + "</span>" +
+      '<span class="nqsub">' + esc(r[4]) + also(x) + (where.length && !all ? " · " + esc(where.join(", ")) : "") + " · " + esc(w.txt) + "</span>" +
       '<span class="nqtags">' + (all ? where.map(function (c) { return '<span class="tdtag nqcctag">' + esc(c) + "</span>"; }).join("") : "") +
       '<span class="tdtag unv">' + (fl.indexOf("s") >= 0 ? "News search result" : "Unverified report") + "</span>" +
       (fl.indexOf("g") >= 0 ? '<span class="tdtag claim">State media</span>' : "") + (fl.indexOf("m") >= 0 ? '<span class="tdtag mt">Machine translated</span>' : "") + "</span></article>";
+  }
+  /* a folded line names the other outlets that carry the same headline (or says how often one outlet filed it) */
+  function also(x) {
+    if (!x.n || x.n < 2) return "";
+    var o = (x.outs || []).slice(1).filter(Boolean);
+    if (!o.length) return ' <span class="nqalso">(filed ' + x.n + " times)</span>";
+    return ' <span class="nqalso" title="' + esc("Same headline also from " + o.join(", ")) + '">· also ' + esc(o.slice(0, 2).join(", ")) + (o.length > 2 ? " +" + (o.length - 2) : "") + "</span>";
   }
   /* the other countries the headlines are filed under, most headlines first, each with Add to My countries */
   function ccList(list) {
@@ -202,21 +282,87 @@
     c.innerHTML = T.length ? '<span class="nqlbl">Data sets</span>' + T.map(function (t) {
       return '<button type="button" data-nqt="' + esc(t.id) + '" aria-pressed="' + (S.topic === t.id) + '" title="' + esc((t.words || []).join(", ")) + '">' + esc(t.name) + "</button>"; }).join("") : "";
   }
-  function draw() {
+  function optB(g, v, label, n, on) {
+    return '<button type="button" data-nqf="' + g + '" data-v="' + esc(v) + '" data-fk="f:' + g + ":" + esc(v) + '" aria-pressed="' + !!on + '"' +
+      (!on && n === 0 ? " disabled" : "") + ">" + esc(label) + (n == null ? "" : ' <span class="nqn">' + n.toLocaleString() + "</span>") + "</button>";
+  }
+  function grp(title, inner) { return inner ? '<div class="nqg" role="group" aria-label="' + esc(title) + '"><p class="nqgt">' + esc(title) + '</p><div class="nqopts">' + inner + "</div></div>" : ""; }
+  /* the Sort menu and the Filter sheet over every headline found (here and, in the fallback, elsewhere) */
+  function drawBar(all, shown) {
+    var w = S.el && S.el.querySelector(".nqbarw"); if (!w) return;
+    if (!all || !all.length) { w.innerHTML = ""; return; }
+    var nf = nFilt();
+    /* what a choice would show with the other filters kept, counted as lines (repeats folded) */
+    var cnt = function (skip, test) { return folded(all.filter(function (x) { return test(x) && passes(x, skip); })).length; };
+    var h = '<div class="nqbar"><label class="nqsortl"><span>Sort</span><select id="nq-sort" data-fk="sort">' +
+      SORTS.map(function (o) { return '<option value="' + o[0] + '"' + (F.sort === o[0] ? " selected" : "") + ">" + o[1] + "</option>"; }).join("") + "</select></label>" +
+      '<button type="button" class="nqfbtn" data-nq="sheet" data-fk="sheet" aria-expanded="' + F.open + '" aria-controls="nq-sheet">Filter' +
+      (nf ? ' <span class="nqbadge" aria-label="' + nf + (nf === 1 ? " filter" : " filters") + ' on">' + nf + "</span>" : "") + "</button>" +
+      (nf ? '<button type="button" class="tdlink nqclr" data-nq="clearf" data-fk="clearf">Clear filters</button>' : "") + "</div>";
+    if (F.open) {
+      var now = Date.now();
+      var whenO = [["", "Any time"], ["1", "24 h"], ["3", "3 days"], ["7", "7 days"]].map(function (o) {
+        return optB("when", o[0], o[1], o[0] ? cnt("when", function (x) { var a = now - dms(x); return isFinite(a) && a <= +o[0] * 864e5; }) : null, F.when === o[0]); }).join("");
+      var srcO = optB("src", "feed", "Outlet feeds", cnt("src", function (x) { return !isSearch(x); }), F.src.feed) +
+        optB("src", "search", "Search results", cnt("src", isSearch), F.src.search);
+      var fl = function (c) { return function (x) { return String(x.r[7] || "").indexOf(c) >= 0; }; }, nfl = function (c) { var f = fl(c); return function (x) { return !f(x); }; };
+      var stO = optB("state", "", "Include", null, !F.state) + optB("state", "only", "Only", cnt("state", fl("g")), F.state === "only") +
+        optB("state", "hide", "Hide", cnt("state", nfl("g")), F.state === "hide");
+      var mtO = optB("mt", "", "Any", null, !F.mt) + optB("mt", "only", "Translated", cnt("mt", fl("m")), F.mt === "only") +
+        optB("mt", "hide", "Original", cnt("mt", nfl("m")), F.mt === "hide");
+      var cc = {}, tp = {};
+      folded(all.filter(function (x) { return passes(x, "cc"); })).forEach(function (x) { x.ccs.forEach(function (c) { if (c && c !== "ww") cc[c] = (cc[c] || 0) + 1; }); });
+      folded(all.filter(function (x) { return passes(x, "tp"); })).forEach(function (x) { x.tp.forEach(function (t) { if (t) tp[t] = (tp[t] || 0) + 1; }); });
+      Object.keys(F.cc).forEach(function (c) { if (F.cc[c] && !cc[c]) cc[c] = 0; });
+      Object.keys(F.tp).forEach(function (t) { if (F.tp[t] && !tp[t]) tp[t] = 0; });
+      var ccO = Object.keys(cc).sort(function (a, b) { return (F.cc[b] ? 1 : 0) - (F.cc[a] ? 1 : 0) || cc[b] - cc[a] || cName(a).localeCompare(cName(b)); }).slice(0, 14)
+        .map(function (c) { return optB("cc", c, cName(c), cc[c], F.cc[c]); }).join("");
+      var TN = {}; ((S.man && S.man.topics) || []).forEach(function (t) { TN[t.id] = t.name; });
+      var tpO = Object.keys(tp).filter(function (t) { return TN[t]; }).sort(function (a, b) { return tp[b] - tp[a] || TN[a].localeCompare(TN[b]); }).slice(0, 14)
+        .map(function (t) { return optB("tp", t, TN[t], tp[t], F.tp[t]); }).join("");
+      h += '<div id="nq-sheet" class="nqsheet" role="region" aria-label="Filter headlines">' +
+        grp("When", whenO) + grp("Source type", srcO) + grp("State media", stO) + grp("Machine translation", mtO) +
+        grp("Country", ccO) + grp("Data set", tpO) +
+        grp("Repeats", '<button type="button" data-nq="fold" data-fk="fold" aria-pressed="' + F.fold + '">Fold identical headlines</button>') +
+        '<div class="nqsfoot">' + (nf ? '<button type="button" class="tdlink" data-nq="clearf" data-fk="clearf2">Clear all</button>' : "") +
+        '<button type="button" class="tdmap" data-nq="sheet" data-fk="done">Show ' + shown.toLocaleString() + " " + (shown === 1 ? "headline" : "headlines") + "</button></div></div>";
+    }
+    w.innerHTML = h;
+  }
+  /* redrawing keeps the keyboard where it was (the list redraws as each day of the index arrives) */
+  function keepFocus(fn) {
+    var a = document.activeElement, fk = a && S.el && S.el.contains(a) && a.getAttribute("data-fk");
+    fn();
+    if (!fk) return;
+    var sel = '[data-fk="' + (window.CSS && CSS.escape ? CSS.escape(fk) : fk.replace(/["\\]/g, "")) + '"]', b = S.el.querySelector(sel);
+    if (b && b !== document.activeElement) try { b.focus({ preventScroll: true }); } catch (e) {}
+  }
+  function draw() { keepFocus(draw0); }
+  function draw0() {
     if (!S.el) return;
     var box = S.el.querySelector(".nqres"); if (!box) return;
-    var R = results(), h = "", total = S.man ? counted(S.days.length) : 0, done = S.man ? counted(S.loaded) : 0;
-    if (R === null) {
+    var R0 = results(), h = "", total = S.man ? counted(S.days.length) : 0, done = S.man ? counted(S.loaded) : 0;
+    if (R0 === null) {
+      drawBar(null, 0);
       box.innerHTML = S.err ? '<p class="nqnote">' + esc(S.err) + "</p>" : "";
       return;
     }
+    /* fold repeats, then the analyst's filters and sort; the fallback and "nothing found" still go by what the pool holds */
+    var Rd = folded(R0), E0 = W() === "here" && Rd.length < THIN ? results("else") : null, wide0 = E0 ? folded(E0) : null;
+    var ok = function (x) { return passes(x); };
+    var R = ordered(folded(R0.filter(ok))), wide = E0 ? ordered(folded(E0.filter(ok))) : null;
+    var nf = nFilt(), reps = R0.length - Rd.length + (E0 ? E0.length - wide0.length : 0);
+    drawBar(R0.concat(E0 || []), R.length + (wide ? wide.length : 0));
     var status = S.busy && !S.man ? "Opening the news index…" :
       (S.man ? "Searched " + done + " of " + total + " days" + (S.busy ? " (reading the next day…)" : "") + " · " + S.rows.length.toLocaleString() + " headlines" : "");
     /* little or nothing filed under this country: the same search in every other country, shown below it */
-    var wide = W() === "here" && R.length < THIN ? results("else") : null;
-    var none = !R.length && !(wide && wide.length), allDone = S.man && done >= total && !S.busy;
-    h += '<div class="nqstat"><span><b>' + R.length.toLocaleString() + "</b> " + (R.length === 1 ? "headline" : "headlines") +
-      (W() === "here" ? " filed under " + esc(S.name) : " from every country") + "</span><span class=\"nqobs\">" + esc(status) + "</span></div>";
+    var none = !Rd.length && !(wide0 && wide0.length), allDone = S.man && done >= total && !S.busy;
+    var gone = !none && !R.length && !(wide && wide.length);
+    h += '<div class="nqstat"><span><b>' + R.length.toLocaleString() + "</b> " + (nf ? "of " + Rd.length.toLocaleString() + " " : "") + (R.length === 1 && !nf ? "headline" : "headlines") +
+      (W() === "here" ? " filed under " + esc(S.name) : " from every country") + "</span><span class=\"nqobs\">" + esc(status) +
+      (reps > 0 ? " · " + reps.toLocaleString() + (reps === 1 ? " repeat" : " repeats") + " folded" : "") + "</span></div>";
+    if (gone) h += '<div class="nqnone" role="status"><p><b>No headlines match these filters.</b> ' + (Rd.length + (wide0 ? wide0.length : 0)).toLocaleString() +
+      ' found before filtering.</p><p><button type="button" class="tdmap" data-nq="clearf">Clear filters</button></p></div>';
     if (S.err) h += '<p class="nqnote">' + esc(S.err) + "</p>";
     if (S.man && S.man.relevance && S.man.relevance.left_out) h += '<p class="nqnote">Only security, politics, crime, disaster, health and economic news is searched: ' +
       S.man.relevance.left_out.toLocaleString() + " sport, celebrity and lifestyle headlines of the last " + total + " days are left out (they stay in Local news).</p>";
@@ -225,9 +371,9 @@
     left -= Math.min(left, R.length);
     if (wide && wide.length) {
       var dd = done + (done === 1 ? " day" : " days");
-      h += '<section class="nqwide" aria-label="From other countries"><p class="nqwh"><b>' + (R.length ? "Only " + R.length + " filed under " + esc(S.name) + "." :
+      h += '<section class="nqwide" aria-label="From other countries"><p class="nqwh"><b>' + (Rd.length ? "Only " + Rd.length + " filed under " + esc(S.name) + "." :
         "Nothing filed under " + esc(S.name) + " in the last " + dd + " searched.") + "</b> Here is what OSAP holds from other countries: " +
-        wide.length.toLocaleString() + " " + (wide.length === 1 ? "headline" : "headlines") + ".</p>" + ccList(wide) + "</section>";
+        wide.length.toLocaleString() + " " + (wide.length === 1 ? "headline" : "headlines") + (nf ? " with these filters" : "") + ".</p>" + ccList(wide) + "</section>";
       wide.slice(0, left).forEach(function (x) { h += row(x, true); });
     }
     var shownAll = R.length + (wide ? wide.length : 0);
@@ -242,8 +388,8 @@
     if (S.man && done < total && !S.busy) more.push('<button type="button" class="tdlink" data-nq="older">Search older days (' + (total - done) + " more)</button>");
     /* nothing here or anywhere: every country was already searched, so no toggle */
     if (S.cc !== "ww" && !(none && W() === "here")) more.push(W() === "here" ? '<button type="button" class="tdlink" data-nq="all">Search every country</button>' : '<button type="button" class="tdlink" data-nq="here">Only ' + esc(S.name) + "</button>");
-    if (!none && R.length < THIN && canWatch()) more.push('<button type="button" class="tdlink" data-nq="watch">Watch for this in ' + esc(S.name) + "</button>");
-    more.push('<a class="tdlink nqweb" href="' + esc(webUrl()) + '" target="_blank" rel="noopener noreferrer">' + (R.length < 5 ? "Find more on the web ↗" : "More on the web ↗") + "</a>");
+    if (!none && Rd.length < THIN && canWatch()) more.push('<button type="button" class="tdlink" data-nq="watch">Watch for this in ' + esc(S.name) + "</button>");
+    more.push('<a class="tdlink nqweb" href="' + esc(webUrl()) + '" target="_blank" rel="noopener noreferrer">' + (Rd.length < 5 ? "Find more on the web ↗" : "More on the web ↗") + "</a>");
     h += '<div class="tdlinks">' + more.join("") + "</div>";
     box.innerHTML = h;
   }
@@ -255,19 +401,33 @@
     S.el = el;
     el.innerHTML = '<form class="nqform" role="search"><label class="tdvh" for="nq-q">Search news</label>' +
       '<input id="nq-q" type="search" autocomplete="off" enterkeyhint="search" maxlength="200" placeholder="Search the news" title="Any words; &quot;a phrase&quot; stays together; -word leaves it out" value="' + esc(S.q) + '">' +
-      '<button type="submit" class="tdmap">Search</button></form><div class="nqchips"></div><div class="nqres" aria-live="polite"></div><p class="nqlive tdvh" role="status"></p>';
+      '<button type="submit" class="tdmap">Search</button></form><div class="nqchips"></div><div class="nqbarw"></div><div class="nqres" aria-live="polite"></div><p class="nqlive tdvh" role="status"></p>';
     drawChips();
     if (!S.man) { var c = el.querySelector(".nqchips"); c.innerHTML = '<button type="button" class="nqload" data-nq="load">Show data sets (earthquakes, storms, floods…)</button>'; }
     el.addEventListener("submit", function (e) { e.preventDefault(); clearTimeout(deb); S.q = el.querySelector("#nq-q").value; S.shown = PAGE; ensure(); draw(); });
+    el.addEventListener("change", function (e) {
+      if (e.target.id !== "nq-sort") return;
+      F.sort = e.target.value; S.shown = PAGE; try { localStorage.setItem("osap-nq-sort", F.sort); } catch (x) {}
+      draw();
+    });
     el.addEventListener("input", function (e) {
       if (e.target.id !== "nq-q") return;
       clearTimeout(deb); deb = setTimeout(function () { S.q = e.target.value; S.shown = PAGE; if (S.q.trim()) ensure(); draw(); }, 250);
     });
     el.addEventListener("click", function (e) {
-      var b = e.target.closest && e.target.closest("[data-nqt],[data-nq],[data-nqpin],[data-nqgo]"); if (!b) return;
+      var b = e.target.closest && e.target.closest("[data-nqt],[data-nq],[data-nqpin],[data-nqgo],[data-nqf]"); if (!b) return;
+      var fg = b.getAttribute("data-nqf");
+      if (fg) {
+        var v = b.getAttribute("data-v") || "";
+        if (fg === "src" || fg === "cc" || fg === "tp") F[fg][v] = !F[fg][v]; else F[fg] = F[fg] === v ? "" : v;
+        S.shown = PAGE; draw(); return;
+      }
       var t = b.getAttribute("data-nqt"), a = b.getAttribute("data-nq");
       if (t != null) { S.topic = S.topic === t ? "" : t; S.shown = PAGE; drawChips(); ensure(); draw(); return; }
       if (a === "load") { ensure(); return; }
+      if (a === "sheet") { F.open = !F.open; draw(); if (!F.open) { var fb = S.el.querySelector(".nqfbtn"); if (fb) try { fb.focus(); } catch (x) {} } return; }
+      if (a === "clearf") { clearF(); S.shown = PAGE; draw(); var fb2 = S.el.querySelector(".nqfbtn"); if (fb2 && b.closest(".nqres")) try { fb2.focus({ preventScroll: true }); } catch (x) {} return; }
+      if (a === "fold") { F.fold = !F.fold; S.shown = PAGE; draw(); return; }
       if (a === "more") { S.shown += PAGE; draw(); return; }
       if (a === "older") { S.want = Math.min(S.want + MORE_DAYS, counted(S.days.length)); ensure(); return; }
       if (a === "all" || a === "here") { S.where = a; S.shown = PAGE; drawChips(); draw(); return; }
@@ -300,7 +460,17 @@
     ".nqres{columns:2 420px;column-gap:18px}.nqstat,.nqres .tdlinks,.nqnote{column-span:all}" +
     ".nqrow{break-inside:avoid;display:flex;flex-direction:column;gap:2px;padding:7px 0;border-top:1px solid var(--line-soft,var(--line))}" +
     ".nqh{font-weight:600;font-size:14.5px;color:var(--ink);text-decoration:none;overflow-wrap:anywhere}.nqh:hover{text-decoration:underline}.nqorig{overflow-wrap:anywhere}" +
-    ".nqtags{display:flex;flex-wrap:wrap;gap:4px}.nqweb{text-decoration:none;display:inline-flex;align-items:center}";
+    ".nqtags{display:flex;flex-wrap:wrap;gap:4px}.nqweb{text-decoration:none;display:inline-flex;align-items:center}" +
+    ".nqbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:8px 0 0}.nqsortl{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--muted)}" +
+    "#nq-sort{font:inherit;font-size:14px;min-height:40px;padding:4px 8px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink)}" +
+    ".nqfbtn{font:inherit;font-size:14px;min-height:40px;padding:4px 14px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;gap:6px}" +
+    ".nqfbtn[aria-expanded=true]{border-color:var(--ink)}.nqbadge{display:inline-block;min-width:20px;line-height:20px;border-radius:10px;background:var(--ink);color:var(--surface);font-size:12px;font-weight:700;text-align:center;padding:0 5px}" +
+    ".nqclr{min-height:40px}.nqsheet{margin:8px 0 2px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface)}" +
+    ".nqg{margin:0 0 10px}.nqgt{margin:0 0 5px;font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}" +
+    ".nqopts{display:flex;flex-wrap:wrap;gap:6px}.nqsheet .nqopts button{font:inherit;font-size:13px;min-height:40px;padding:3px 12px;border:1px solid var(--line);border-radius:20px;background:transparent;color:var(--ink);cursor:pointer}" +
+    ".nqsheet .nqopts button[aria-pressed=true]{background:var(--ink);color:var(--surface);border-color:var(--ink)}.nqsheet .nqopts button:disabled{opacity:.45;cursor:not-allowed}" +
+    ".nqn{font-size:11.5px;opacity:.75;margin-left:2px}.nqsfoot{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;border-top:1px solid var(--line-soft,var(--line));padding-top:10px}" +
+    ".nqsfoot .tdmap{min-height:44px}.nqalso{color:var(--muted)}";
   var st = document.createElement("style"); st.textContent = CSS; document.head.appendChild(st);
   /* open a data set's headlines from elsewhere on Today (assets/osap-asiasec.js): where "all" searches every country */
   function pick(topic, where) {
