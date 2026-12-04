@@ -246,9 +246,9 @@ def main():
         queue.sort(key=lambda g: g["t"], reverse=True); queue = queue[:MAX_FRAMES]
         DEADLINE = t0 + BUDGET
         res = []
-        # workers are replaced every 40 frames (h5py + aiohttp memory grows with each file opened); a counts-only progress line
+        # workers are replaced every 10 frames (h5py + aiohttp memory grows with each file opened); a counts-only progress line
         # every 250 frames with the runner's free memory, so a stopped run still shows how far it got
-        with mp.get_context("fork").Pool(CONC, maxtasksperchild=40) as pool:
+        with mp.get_context("fork").Pool(CONC, maxtasksperchild=10) as pool:
             for r in pool.imap_unordered(worker, queue, chunksize=4):
                 res.append(r)
                 if len(res) % 250 == 0:
