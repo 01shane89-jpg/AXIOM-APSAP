@@ -66,6 +66,16 @@ def frame(url, day):
         return looks, hits
 
 t_start = time.time()
+if os.environ.get("MODE") == "chunks":
+    for url, d in cmr("C3622236985-ASF", "2026-11-20T00:00:00Z", "2026-12-04T00:00:00Z")[:2]:
+        t = time.time()
+        with fs.open(url, "rb", cache_type="blockcache") as fo, h5py.File(fo, "r") as f:
+            g = f["science/LSAR/RSLC/metadata/geolocationGrid"]
+            for k in ["coordinateX", "zeroDopplerTime", "slantRange"]:
+                print(k, g[k].shape, "chunks", g[k].chunks, "compression", g[k].compression)
+            print("open", round(time.time() - t, 1), "s"); t = time.time(); x = g["coordinateX"][10]; print("one height slice", round(time.time() - t, 1), "s")
+            t = time.time(); x = g["coordinateX"][10, ::40, ::40]; print("strided", round(time.time() - t, 1), "s")
+    sys.exit(0)
 now = time.gmtime(); t1 = time.strftime("%Y-%m-%dT%H:%M:%SZ", now); t0 = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(time.time() - DAYS * 86400))
 gs = cmr("C3622236985-ASF", t0, t1)
 print(f"listed {len(gs)} NISAR RSLC frames over {DAYS} days")
