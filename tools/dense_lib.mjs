@@ -112,7 +112,15 @@ export function writeAll(countryIds, perFeedCap = 80) {
   fs.mkdirSync(DIR, { recursive: true });
   const oldF = OLD || { feeds: {}, globals: {} };
   const status = {}, globals = {};
-  for (const id of Object.keys(FEEDS)) {
+  // sold version: a non-commercial feed is left out whole (no status, no headlines kept from an earlier run, no country items or
+  // figures), so nothing of it is written for the nc sweep to miss
+  // (a feed that sets nc from what it read, ncDyn, and did not read this run keeps what its last written status said)
+  const ncOf = (id) => {
+    const r = RESULTS[id], ran = r && r.ok && !r.reuse;
+    return FEEDS[id].ncDyn && !ran && oldF.feeds[id] ? !!oldF.feeds[id].nc : !!FEEDS[id].nc;
+  };
+  const kept = (id) => !(COMMERCIAL && FEEDS[id] && ncOf(id));
+  for (const id of Object.keys(FEEDS).filter(kept)) {
     const r = RESULTS[id], o = oldF.feeds[id];
     if (r && r.reuse) { status[id] = { ...o, ...FEEDS[id], asof: o.asof, ok: true, n: o.n, note: o.note }; globals[id] = (oldF.globals || {})[id] || []; }
     else if (r && r.ok) { status[id] = { ...FEEDS[id], asof: stamp, ok: true, n: r.items.length, note: r.note }; globals[id] = r.globals.slice(0, 150); }
@@ -123,7 +131,7 @@ export function writeAll(countryIds, perFeedCap = 80) {
   for (const cc of countryIds) {
     const old = (readOld(cc + ".js", "OSAP_XC") || {})[cc] || { items: [], figures: {} };
     const items = [], figures = {};
-    for (const id of Object.keys(FEEDS)) {
+    for (const id of Object.keys(FEEDS).filter(kept)) {
       const r = RESULTS[id];
       if (r && r.ok && !r.reuse) {
         const mine = r.items.filter((x) => x.ccs.includes(cc)).sort((a, b) => String(b.date || "").localeCompare(String(a.date || "")) || (b.sev || 0) - (a.sev || 0));

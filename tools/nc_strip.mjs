@@ -9,6 +9,8 @@
 //   - any object with nc:true (an item, a feed in a list or map, a source note), wherever it sits;
 //   - any item that names a removed feed or source by id in f, feed, src or s (dense feed items name their feed in f, cable
 //     points their source in s);
+//   - any list or object filed under a removed id as its map key (a dense feed's headlines in feeds.js globals["tt-rand"], its
+//     figures in a country file's figures["tt-rand"]), which hold that source's records without naming it;
 //   - a whole file that is itself nc, or whose own source note is (source.nc, e.g. one SIPRI or UNROCA country file): the file
 //     is deleted, and when that file is a layer's index.json (e.g. data/comms/cov, the Ookla coverage tiles) its whole folder.
 // A file it cannot read is left alone and reported; --check fails if any file still holds an nc record.
@@ -38,6 +40,7 @@ export function collectIds(v, ids = new Set()) {
 export function stripValue(v, ids = new Set()) {
   let removed = 0;
   const named = (o) => REF_KEYS.some((k) => typeof o[k] === "string" && ids.has(o[k]));
+  const filed = (k, y) => ids.has(k) && !!y && typeof y === "object";   // a list or object kept under a removed id
   collectIds(v, ids);   // an item listed before its own feed in the same file still goes
   (function walk(x) {
     if (Array.isArray(x)) {
@@ -49,7 +52,7 @@ export function stripValue(v, ids = new Set()) {
     }
     if (!x || typeof x !== "object") return;
     for (const [k, y] of Object.entries(x)) {
-      if (isNc(y) || (y && typeof y === "object" && !Array.isArray(y) && named(y))) { delete x[k]; removed++; } else walk(y);
+      if (isNc(y) || filed(k, y) || (y && typeof y === "object" && !Array.isArray(y) && named(y))) { delete x[k]; removed++; } else walk(y);
     }
   })(v);
   return removed;
