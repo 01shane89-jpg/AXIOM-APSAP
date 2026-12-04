@@ -143,8 +143,9 @@ const waitPic = (p, fn) => p.waitForFunction(fn, null, { timeout: 20000 }).catch
       ok(st.view === want && st.rep.view === want, "band view picked from the report's words: " + want);
       await p.waitForFunction(() => document.querySelector("#satba .rep"), null, { timeout: 5000 }).catch(() => {});
       ok(/From a report/.test(await p.textContent("#satba .rep")) && /Report day \d{4}-\d\d-\d\d/.test(await p.textContent("#satba .rep")), "the window says it came from a report and names the report day");
+      // a report dated by local day can sit a few hours past now (UTC); the app then asks up to now
       const q = log.stac[log.stac.length - 1] || "", end = Date.parse((/datetime=[^/]+\/([^&]+)/.exec(q) || [])[1]), rep = st.rep.when;
-      ok(isFinite(end) && isFinite(rep) && end >= rep && end <= Math.max(rep + 30 * 864e5 + 6e4, Date.now() + 6e4) && end - rep <= 30 * 864e5 + 6e4, "Earth Search asked for passes up to 30 days after the report day: " + q.replace(/^.*datetime=/, ""));
+      ok(isFinite(end) && isFinite(rep) && end >= Math.min(rep, Date.now() - 6e4) && end <= Math.max(rep + 30 * 864e5 + 6e4, Date.now() + 6e4) && end - rep <= 30 * 864e5 + 6e4, "Earth Search asked for passes up to 30 days after the report day: " + q.replace(/^.*datetime=/, ""));
       ok(await p.evaluate(() => !!window.__asapMap.getBounds().contains([window.OSAP_SAT.state().rep.lat, window.OSAP_SAT.state().rep.lon])), "the map goes to the report's place");
       if (OUT) await p.screenshot({ path: OUT + "/satbands-report.png" });
       // Use map view leaves the report
