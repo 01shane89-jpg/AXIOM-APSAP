@@ -39,6 +39,8 @@ jobs:
       # the paywall (tools/tiers.mjs, netlify/): what each plan opens, the edge gate, the plan role a payment sets
       - run: npm ci --prefix netlify --no-audit --no-fund
       - run: node tests/tier.test.mjs
+      # CEO analytics snapshots (tools/ceo_metrics.mjs, netlify/functions/ceo-snapshot.mjs, ceo-metrics.mjs): server token, read-only Stripe
+      - run: node tests/ceo_metrics.test.mjs
       # owner-only features (tools/locked.mjs, docs/LOCKED_FEATURES.md): deny by default, sealed data, edge functions
       - run: node tests/locked.test.mjs
       # reviews (tools/reviews.mjs, netlify/functions/osap-reviews.mjs) and when the app asks for one (assets/osap-reviews.js)
@@ -86,6 +88,9 @@ jobs:
       - run: node tests/case_vault.test.mjs
       # Team, Organisation and paid pilot (tools/teams.mjs, netlify/functions/osap-teams.mjs): seats, roles, billing events, team checkout refused while closed
       - run: node tests/teams.test.mjs
+      # user support for the owner and support staff (tools/support.mjs, netlify/functions/osap-admin.mjs): roles, privacy,
+      # audit log, ops done once, comps, and support never reaching the owner-only locked features
+      - run: node tests/support.test.mjs
       # Netlify production deploys come in batches (tools/netlify_ignore.mjs): 15 credits each
       - run: node tests/netlify_ignore.test.mjs
       # a depth-1 run whose origin/main was moved by a fetch must not roll main back (24 Nov 2026 12:07Z)

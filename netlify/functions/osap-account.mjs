@@ -5,9 +5,10 @@ import { rulesForPage, tierOfRoles } from "../../tools/tiers.mjs";
 import { earlyAccess, isOwner, planOf } from "../../tools/owner.mjs";
 import { betaActive } from "../../tools/codes.mjs";
 import { stripeEnv } from "../../tools/stripe.mjs";
+import { staffRole } from "../../tools/support.mjs";
 
 export default async (req) => {
-  let tier = "free", email = null, uid = null, signedIn = false, owner = false, beta = null;
+  let tier = "free", email = null, uid = null, signedIn = false, owner = false, beta = null, staff = null;
   const early = earlyAccess((k) => Netlify.env.get(k));
   const auth = req.headers.get("authorization");
   if (auth && /^Bearer\s+\S+$/.test(auth)) {
@@ -16,6 +17,7 @@ export default async (req) => {
     if (u) {
       signedIn = true; uid = u.id || null; email = u.email || null; tier = planOf(u, Netlify.env.get("OSAP_OWNERS"), tierOfRoles, early);
       owner = isOwner(u, Netlify.env.get("OSAP_OWNERS"));
+      staff = staffRole(u, Netlify.env.get("OSAP_OWNERS")); // shows the Support button only; every support call is checked again
       if (betaActive(u.app_metadata)) beta = { until: u.app_metadata.osap_beta.until || null };
       // "last seen" for the owner's Users list: written at most once an hour per account, and only the time
       // (read afresh just before writing, so a plan the Stripe webhook set a moment ago is not written back over)
@@ -28,7 +30,7 @@ export default async (req) => {
   // the way to pay (tools/stripe.mjs): which plans it sells, never a key
   const st = stripeEnv((k) => Netlify.env.get(k));
   return Response.json({
-    gate: true, signedIn, uid, email, tier, owner, beta, early, rules: rulesForPage(),
+    gate: true, signedIn, uid, email, tier, owner, staff, beta, early, rules: rulesForPage(),
     stripe: st.ok ? { test: st.test, prices: { mid: !!st.prices.mid, full: !!st.prices.full } } : null,
   }, { headers: { "cache-control": "no-store" } });
 };
