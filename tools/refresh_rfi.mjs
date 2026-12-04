@@ -25,6 +25,7 @@ import { RULES, SCHEMA, SOURCE, WINDOW_D, RECENT_D, FIX, ACT, CONF, LINE_KEEP_D,
 import { loadRefs, loadAirfields, knownNear, scoreRefs } from "./rfi_refs.mjs";
 import { SEA, SEA_KEEP_D, COAST_DEG, seaFlags, keepSea, markSites, aisCheck } from "./rfi_sea.mjs";
 import { WATCH, WATCH_KEEP_D, keepWatch, watchReport, watchAlerts } from "./rfi_watch.mjs";
+import { SCORE, SCORE_KEEP, scorecard, scoreDue, scoreLine } from "./rfi_score.mjs";
 import { ccsAt } from "./geo_cc.mjs";
 import { SOURCE as AIS_SOURCE } from "./darkships_lib.mjs";
 import { usable } from "./nc_strip.mjs";
@@ -257,13 +258,23 @@ if (aisOk && AIS_EVENTS > 0) {
 
 // Answer key (tools/rfi_refs.mjs): known public radars and big airfields near each site (s.kr, s.ka), and the scorecard (body.acc).
 // Context only; a missing key file leaves both out and the run goes on.
-let acc, refsSrc, nearN = 0, refsErr;
+let acc, refsSrc, nearN = 0, refsErr, refsK = null, afK = [];
 try {
   const refs = loadRefs(), af = loadAirfields();
+  refsK = refs; afK = af;
   nearN = knownNear(sites, refs, af);
   acc = scoreRefs(sites, refs, af);
   refsSrc = { name: refs.src.name, host: refs.src.host, lic: refs.src.lic, credit: refs.src.credit, fetched: refs.fetched, af: af.length ? "OurAirports (public domain)" : undefined };
 } catch (e) { refsErr = String(e.message || e).slice(0, 120); }
+// score-v1 (tools/rfi_score.mjs): once a day, the scorecard that tells whether a change made detection better or worse. Kept in
+// state.score (SCORE_KEEP days) and written sealed as score.json; the log gets its numbers only.
+let card = null, cardErr;
+if (!BBOX && process.env.SCORE !== "off" && (process.env.SCORE === "now" || scoreDue(state.score, now)) && Date.now() - t0 < BUDGET_MS + 5 * 60e3) {
+  try {
+    card = scorecard({ sites, scenes: state.scenes.filter((s) => Date.parse(s.t) >= winFrom), kept, refs: refsK, af: afK, now });
+    state.score = (Array.isArray(state.score) ? state.score : []).concat([card]).slice(-SCORE_KEEP);
+  } catch (e) { cardErr = String(e.message || e).slice(0, 120); }
+}
 const wr = watchReport(state.watch.scenes, state.watch.alerted);
 state.watch.recent = watchAlerts(state.watch.recent, firstWatch ? [] : wr.alerts, now);
 const oldest = state.scenes.length ? state.scenes[state.scenes.length - 1].t : null, newest = state.scenes.length ? state.scenes[0].t : null;
@@ -293,6 +304,10 @@ fs.writeFileSync(path.join(OUT, "rfi.json"), JSON.stringify(body) + "\n");
 const nw = newSites(body);
 nw.sites = nw.sites.concat(state.watch.recent);
 fs.writeFileSync(path.join(OUT, "rfi-new.json"), JSON.stringify(nw) + "\n");
+// score.json: the scorecard history (score-v1), newest last; carried over unchanged on the runs that do not score
+fs.writeFileSync(path.join(OUT, "score.json"), JSON.stringify({ schema: "osap-rfi-score/1", v: SCORE, rules: RULES, fix: FIX, conf: CONF, built: body.built, hist: Array.isArray(state.score) ? state.score : [] }) + "\n");
+if (card) console.log(scoreLine(card));
+if (cardErr) console.error("scorecard failed: " + cardErr);
 const noM = (s) => { const c = { ...s }; delete c._m; return c; };
 const st = { ...state, scenes: state.scenes.map(noM), watch: { ...state.watch, scenes: Object.fromEntries(Object.entries(state.watch.scenes).map(([k, v]) => [k, noM(v)])) } };
 fs.writeFileSync(path.join(OUT, "state.json.gz"), zlib.gzipSync(JSON.stringify(st)));
