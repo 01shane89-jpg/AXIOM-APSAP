@@ -18,3 +18,8 @@ Make one long random value (for example a password manager's 48-character passwo
 Stripe's key and the price ids are the ones checkout already uses.
 
 Tests: `node tests/ceo_metrics.test.mjs` (after `npm ci --prefix netlify`).
+
+## Status
+
+4 Dec 2026: `CEO_METRICS_TOKEN` set on both sites (secret, Production, Functions scope). To rotate it, set one new value on
+both sites; the company site's Analytics tab says "the token on the two sites does not match" until both agree.
