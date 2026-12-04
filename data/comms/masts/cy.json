@@ -1,4 +1,4 @@
-{"cc":"cy","at":"2026-11-04T11:34:12Z","base":"2026-11-04T11:31:51Z","m":[
+{"cc":"cy","at":"2026-12-04T03:56:26Z","base":"2026-12-04T03:54:36Z","m":[
 ["n1000125846",34.68378,32.6989,{"man_made":"tower","tower:type":"communication"}],
 ["n1001481987",34.68368,32.76112,{"man_made":"tower","tower:type":"communication"}],
 ["n1001481991",34.68332,32.76127,{"man_made":"tower","tower:type":"communication"}],
@@ -65,6 +65,7 @@
 ["n13973177037",34.85961,33.38374,{"man_made":"tower","tower:construction":"dish","tower:type":"communication"}],
 ["n13976836295",34.91312,32.88675,{"man_made":"tower","tower:type":"communication"}],
 ["n14183562190",34.71864,33.19115,{"man_made":"tower","tower:type":"communication"}],
+["n14368065022",35.30552,33.3834,{"man_made":"tower","tower:type":"communication"}],
 ["n1537549320",35.67732,34.56754,{"man_made":"mast","material":"steel","tower:construction":"lattice","tower:type":"communication"}],
 ["n1761257226",35.0535,33.97289,{"man_made":"tower","operator":"CYTA","tower:type":"communication"}],
 ["n2018130864",35.17818,33.75833,{"man_made":"tower","tower:type":"communication"}],

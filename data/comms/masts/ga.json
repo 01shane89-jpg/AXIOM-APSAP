@@ -1,11 +1,11 @@
-{"cc":"ga","at":"2026-11-05T12:14:53Z","base":"2026-11-05T12:12:38Z","m":[
+{"cc":"ga","at":"2026-12-04T04:23:56Z","base":"2026-12-04T04:22:07Z","m":[
 ["n10599813716",-1.56162,10.68625,{"man_made":"tower","tower:type":"communication"}],
 ["n11072766389",-1.03358,13.8359,{"man_made":"tower","tower:type":"communication"}],
 ["n11076555584",-0.83182,13.97596,{"man_made":"tower","tower:type":"communication"}],
 ["n11157997025",0.42779,9.4772,{"communication:mobile_phone":"yes","man_made":"mast","material":"metal","name":"Nzeng Ayong","operator":"Airtel Gabon","tower:construction":"lattice","tower:type":"communication"}],
 ["n11182626759",0.42256,9.48307,{"communication:4g+":"yes","communication:mobile_phone":"yes","man_made":"tower","material":"metal","tower:construction":"lattice","tower:type":"communication"}],
 ["n11421868404",0.41698,9.44844,{"communication:mobile_phone":"yes","man_made":"mast","material":"metal","technology":"LTE","tower:construction":"lattice","tower:type":"communication"}],
-["n11597429806",0.4207,9.42528,{"communication:mobile_phone":"yes","man_made":"tower","material":"steel","technology":"LTE","tower:construction":"lattice","tower:type":"communication"}],
+["n11597429806",0.4207,9.42528,{"communication:mobile_phone":"yes","man_made":"tower","material":"steel","name":"Relais hertzien","technology":"LTE","tower:construction":"lattice","tower:type":"communication"}],
 ["n11775118356",0.40923,9.89501,{"communication:mobile":"yes","communication:mobile_phone":"yes","man_made":"tower","material":"steel","name":"Relais hertzien","technology":"LTE","tower:construction":"lattice","tower:type":"communication"}],
 ["n11804874019",-1.76552,10.02328,{"communication:4g+":"yes","communication:lte":"yes","communication:mobile":"yes","man_made":"tower","material":"metal","tower:construction":"lattice","tower:type":"communication"}],
 ["n11809069092",-0.62482,8.71026,{"communication:4g+":"yes","communication:mobile_phone":"yes","man_made":"tower","tower:construction":"lattice","tower:type":"communication"}],

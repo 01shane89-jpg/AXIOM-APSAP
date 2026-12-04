@@ -1,4 +1,4 @@
-{"cc":"cm","at":"2026-11-02T12:15:44Z","base":"2026-11-02T12:12:22Z","m":[
+{"cc":"cm","at":"2026-12-04T03:47:19Z","base":"2026-12-04T03:45:28Z","m":[
 ["n10056031638",11.15528,13.99991,{"man_made":"mast","tower:type":"communication"}],
 ["n10056031769",11.15955,14.0137,{"man_made":"mast","tower:type":"communication"}],
 ["n10245458028",6.47918,12.60714,{"man_made":"tower","tower:type":"communication"}],
@@ -78,6 +78,9 @@
 ["n13859281070",12.058,15.03598,{"man_made":"mast","tower:construction":"guyed_lattice","tower:type":"communication"}],
 ["n13861118231",12.08622,15.02585,{"man_made":"mast","tower:construction":"lattice","tower:type":"communication"}],
 ["n14210661546",5.80992,8.85725,{"man_made":"tower","tower:construction":"lattice","tower:type":"communication"}],
+["n14345007717",12.5699,14.45563,{"man_made":"tower","tower:type":"communication"}],
+["n14361804352",9.97313,13.60896,{"communication:mobile_phone":"yes","man_made":"mast","tower:type":"communication"}],
+["n14361804353",9.97314,13.60989,{"communication:mobile_phone":"yes","man_made":"mast","tower:type":"communication"}],
 ["n2015877297",10.95899,13.90693,{"man_made":"tower","tower:type":"communication"}],
 ["n2090500019",5.95273,10.16482,{"man_made":"tower","name":"Bamenda CRTV","tower:type":"communication"}],
 ["n2107495718",12.17577,14.82136,{"man_made":"tower","tower:type":"communication"}],
