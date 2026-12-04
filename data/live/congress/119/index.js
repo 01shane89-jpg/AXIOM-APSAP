@@ -1,4 +1,4 @@
-window.OSAP_BILLS_IX={"asof":"2026-12-04 19:56Z","congress":119,"rows":[
+window.OSAP_BILLS_IX={"asof":"2026-12-04 21:57Z","congress":119,"rows":[
 ["hr1","H.R. 1","An act to provide for reconciliation pursuant to title II of H. Con. Res. 14.","One Big Beautiful Bill Act","law","2025-07-04","Became Public Law No: 119-21."],
 ["hr2","H.R. 2","Reserved for the Speaker.","","intro","2025-01-03",""],
 ["hr3","H.R. 3","Reserved for the Speaker.","","intro","2025-01-03",""],
@@ -2339,7 +2339,7 @@ window.OSAP_BILLS_IX={"asof":"2026-12-04 19:56Z","congress":119,"rows":[
 ["hr2344","H.R. 2344","Water ISAC Threat Protection Act","","committee","2025-03-25","Referred to the Subcommittee on Water Resources and Environment."],
 ["hr2345","H.R. 2345","Ocmulgee Mounds National Park and Preserve Establishment Act","","committee","2025-03-25","Referred to the House Committee on Natural Resources."],
 ["hr2346","H.R. 2346","Accountability for Terrorist Perpetrators of October 7th Act","","committee","2025-03-25","Referred to the Committee on Foreign Affairs, and in addition to the Committee on the Judiciary, for a period to be subsequently determined by the Speaker, in …"],
-["hr2347","H.R. 2347","Bipartisan American Affordability and Jobs Act of 2026","BAAJA","law","2026-12-03","Signed by President."],
+["hr2347","H.R. 2347","Bipartisan American Affordability and Jobs Act of 2026","BAAJA","law","2026-12-03","Became Public Law No: 119-155."],
 ["hr2348","H.R. 2348","Brake for Kids Act of 2025","","committee","2025-03-25","Referred to the Subcommittee on Highways and Transit."],
 ["hr2349","H.R. 2349","Uyghur Human Rights Protection Act","","committee","2025-03-25","Referred to the Committee on the Judiciary, and in addition to the Committee on Foreign Affairs, for a period to be subsequently determined by the Speaker, in …"],
 ["hr2350","H.R. 2350","Cellphone Jamming Reform Act of 2025","","committee","2025-03-26","Referred to the House Committee on Energy and Commerce."],
@@ -3483,7 +3483,7 @@ window.OSAP_BILLS_IX={"asof":"2026-12-04 19:56Z","congress":119,"rows":[
 ["hr3488","H.R. 3488","Valve Safety Fairness Act of 2025","","committee","2025-05-19","Referred to the Subcommittee on Railroads, Pipelines, and Hazardous Materials."],
 ["hr3489","H.R. 3489","Department of Veterans Affairs Medical Physicist Pay Cap Relief Act","","committee","2025-05-19","Referred to the Subcommittee on Health."],
 ["hr3490","H.R. 3490","Gerald E. Connolly Esophageal Cancer Awareness Act of 2025","","law","2026-06-09","Became Public Law No: 119-96."],
-["hr3491","H.R. 3491","DeOndra Dixon INCLUDE Project Act of 2025","","passed-both","2026-12-03","Passed Senate without amendment by Unanimous Consent."],
+["hr3491","H.R. 3491","DeOndra Dixon INCLUDE Project Act of 2025","","passed-both","2026-12-03","Passed Senate without amendment by Unanimous Consent. (consideration: CR S6004)"],
 ["hr3492","H.R. 3492","Protect Children’s Innocence Act","","passed-h","2025-12-17","Received in the Senate and Read twice and referred to the Committee on the Judiciary."],
 ["hr3493","H.R. 3493","Global Fairness in Drug Pricing Act","","committee","2025-05-19","Referred to the Committee on Energy and Commerce, and in addition to the Committees on Ways and Means, and the Judiciary, for a period to be subsequently deter…"],
 ["hr3494","H.R. 3494","VA Hospital Inventory Management System Authorization Act","","passed-h","2025-09-15","Received in the Senate and Read twice and referred to the Committee on Veterans' Affairs."],
