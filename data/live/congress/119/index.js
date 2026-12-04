@@ -1,4 +1,4 @@
-window.OSAP_BILLS_IX={"asof":"2026-12-04 17:30Z","congress":119,"rows":[
+window.OSAP_BILLS_IX={"asof":"2026-12-04 19:37Z","congress":119,"rows":[
 ["hr1","H.R. 1","An act to provide for reconciliation pursuant to title II of H. Con. Res. 14.","One Big Beautiful Bill Act","law","2025-07-04","Became Public Law No: 119-21."],
 ["hr2","H.R. 2","Reserved for the Speaker.","","intro","2025-01-03",""],
 ["hr3","H.R. 3","Reserved for the Speaker.","","intro","2025-01-03",""],
@@ -2339,7 +2339,7 @@ window.OSAP_BILLS_IX={"asof":"2026-12-04 17:30Z","congress":119,"rows":[
 ["hr2344","H.R. 2344","Water ISAC Threat Protection Act","","committee","2025-03-25","Referred to the Subcommittee on Water Resources and Environment."],
 ["hr2345","H.R. 2345","Ocmulgee Mounds National Park and Preserve Establishment Act","","committee","2025-03-25","Referred to the House Committee on Natural Resources."],
 ["hr2346","H.R. 2346","Accountability for Terrorist Perpetrators of October 7th Act","","committee","2025-03-25","Referred to the Committee on Foreign Affairs, and in addition to the Committee on the Judiciary, for a period to be subsequently determined by the Speaker, in …"],
-["hr2347","H.R. 2347","Bipartisan American Affordability and Jobs Act of 2026","BAAJA","president","2026-12-03","Presented to President."],
+["hr2347","H.R. 2347","Bipartisan American Affordability and Jobs Act of 2026","BAAJA","law","2026-12-03","Signed by President."],
 ["hr2348","H.R. 2348","Brake for Kids Act of 2025","","committee","2025-03-25","Referred to the Subcommittee on Highways and Transit."],
 ["hr2349","H.R. 2349","Uyghur Human Rights Protection Act","","committee","2025-03-25","Referred to the Committee on the Judiciary, and in addition to the Committee on Foreign Affairs, for a period to be subsequently determined by the Speaker, in …"],
 ["hr2350","H.R. 2350","Cellphone Jamming Reform Act of 2025","","committee","2025-03-26","Referred to the House Committee on Energy and Commerce."],
