@@ -135,9 +135,11 @@ def near_af(S, shift=0):
         q = (p[0], p[1] + shift / (111.32 * max(0.05, math.cos(math.radians(p[0])))))
         if any(abs(a[0] - q[0]) < 0.5 and km(q, a) <= 30 for a in AF): n += 1
     return n
-for imin, k in [(0.1, 8), (0.3, 10), (1, 10), (1, 20), (3, 20), (10, 50)]:
+for imin, k in [(1, 10), (3, 20), (10, 50), (30, 100), (100, 300)]:
     R2 = [(d, (L, {c: v for c, v in h.items() if v[0] > imin and v[1] > k})) for d, (L, h) in recs]
     nh = sum(len(h) for _, (L, h) in R2)
     S = sites(R2); A = sites([r for r in R2 if dn(r[0]) % 2 == 0]); B = sites([r for r in R2 if dn(r[0]) % 2 == 1])
     rf = ref(A, B) + ref(B, A)
-    print(f"isr>{imin} and >{k}x median: hot {100 * nh / max(1, nl):.2f} % of {nl} cells; sites {len(S)} (hits {sorted([p[2] for p in S], reverse=True)[:12]}); halves {len(A)}/{len(B)}, refound {rf} of {len(A) + len(B)} ({100 * rf / max(1, len(A) + len(B)):.0f} %); sites within 30 km of a large airport {near_af(S)} vs {(near_af(S, 250) + near_af(S, -250)) / 2} by chance")
+    sh = lambda X, d: [(p[0], p[1] + d / (111.32 * max(0.05, math.cos(math.radians(p[0])))), p[2]) for p in X]
+    ch = (ref(sh(A, 250), B) + ref(sh(A, -250), B) + ref(sh(B, 250), A) + ref(sh(B, -250), A)) / 2
+    print(f"isr>{imin} and >{k}x median: hot {100 * nh / max(1, nl):.2f} % of {nl} cells; sites {len(S)} (hits {sorted([p[2] for p in S], reverse=True)[:12]}); halves {len(A)}/{len(B)}, refound {rf} of {len(A) + len(B)} ({100 * rf / max(1, len(A) + len(B)):.0f} %, chance {100 * ch / max(1, len(A) + len(B)):.0f} %); sites within 30 km of a large airport {near_af(S)} vs {(near_af(S, 250) + near_af(S, -250)) / 2} by chance")
