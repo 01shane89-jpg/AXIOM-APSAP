@@ -62,6 +62,7 @@ jobs:
       - run: node tests/rfi_refs.test.mjs
       - run: node tests/rfi_sea.test.mjs
       - run: node tests/rfi_watch.test.mjs
+      - run: node tests/rfi_score.test.mjs
       # radar coverage and blind spots: lowest height seen from the terrain engine, radar horizon (assets/osap-radarcov.js)
       - run: node tests/radarcov.test.mjs
       # sensor picture beside strike and outage reports (tools/picture_lib.mjs, rules picture-v1)
