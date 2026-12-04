@@ -66,6 +66,14 @@ def frame(url, day):
         return looks, hits
 
 t_start = time.time()
+if os.environ.get("MODE") == "time":
+    gs = cmr("C3622236985-ASF", "2026-11-20T00:00:00Z", "2026-12-04T00:00:00Z")[::400][:6]
+    for url, d in gs:
+        t = time.time(); r = frame(url, d); print(f"frame {round(time.time() - t, 1)} s, looks {len(r[0]) if r else '-'}, hot {len(r[1]) if r else '-'}")
+    t = time.time()
+    with cf.ThreadPoolExecutor(6) as ex: list(ex.map(lambda x: frame(*x), gs))
+    print(f"same 6 in parallel: {round(time.time() - t, 1)} s")
+    sys.exit(0)
 if os.environ.get("MODE") == "chunks":
     for url, d in cmr("C3622236985-ASF", "2026-11-20T00:00:00Z", "2026-12-04T00:00:00Z")[:2]:
         t = time.time()
