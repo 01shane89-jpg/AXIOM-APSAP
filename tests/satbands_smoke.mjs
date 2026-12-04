@@ -123,11 +123,13 @@ const waitPic = (p, fn) => p.waitForFunction(fn, null, { timeout: 20000 }).catch
   await ctx.close();
 }
 // ---------- from a report ----------
+// Skip reports dated after now (4 Dec: a live record stamped 15:32Z at 15:25Z; times without a zone are UTC): no pass can follow them,
+// so the search rightly ends at now and the 30-day check would fail on live data, not on the code.
 {
   log = { stac: [], cog: [] };
   const ctx = await context({ viewport: { width: 1440, height: 900 } });
   const { p, errors } = await open(ctx);
-  const rec = await p.evaluate(() => { const r = window.TSAP.records.find((x) => x.lat != null && isFinite(x.lat) && isFinite(x.lon) && x.prec !== "province" && x.prec !== "none" && /^\d{4}-\d\d-\d\d/.test(String(x.ts || "")));
+  const rec = await p.evaluate(() => { const r = window.TSAP.records.find((x) => x.lat != null && isFinite(x.lat) && isFinite(x.lon) && x.prec !== "province" && x.prec !== "none" && /^\d{4}-\d\d-\d\d/.test(String(x.ts || "")) && !(Date.parse(/(Z|[+-]\d\d:?\d\d)$/.test(String(x.ts)) ? String(x.ts) : String(x.ts) + "Z") > Date.now()));
     return r ? { id: r.id, lat: r.lat, lon: r.lon, ts: String(r.ts), text: [r.title, r.cat, r.detail].join(" ") } : null; });
   ok(!!rec, "a located report to open " + (rec && rec.id));
   if (rec) {
