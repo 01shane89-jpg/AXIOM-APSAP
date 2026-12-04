@@ -334,7 +334,12 @@ export function holes(scenes, now = Date.now(), skipD = 1) {
 // FIX_MIN passes from two or more look directions; inside the flagged area of the site or within the r it states (FIX_TOL km
 // slack), since a burst line can come from another transmitter nearby; and an ellipse, widened FIX_K times so that the two halves of the passes agreed
 // within it for 93 % of sites, no longer than FIX_MAX_A km. Otherwise the site keeps the strip crossing.
-export const FIX = "fix-v1";
+// fix-v2 (4 Dec 2026): the lines of passes older than the 90-day window are kept for LINE_KEEP_D days (lines-v1, refresh_rfi.mjs
+// state.lines) and vote too. Checked on a private rebuild: 270 days of lines placed 221 sites against 120 from 90 days, the median
+// ellipse fell from 29 to 24 km, La Dole and Weissfluhgipfel stayed 3.5 and 5.8 km from their fixes, and for the 71 sites that
+// recent lines alone and older lines alone both placed, the two fixes were a median 5.3 km apart (69 inside the recent ellipse):
+// the transmitters Sentinel-1 hears mostly stay put. A site that moved is outvoted by its recent lines or gets no fix.
+export const FIX = "fix-v2", LINE_KEEP_D = 365;
 export const BURST_MS = 2750, FIX_E_MIN = 50, FIX_AL = 60, FIX_SA = 6, FIX_SC = 15, FIX_EPS = 0.05, FIX_HALF = 80, FIX_BOOT = 24, FIX_MIN = 5, FIX_LINES = 8;
 export const FIX_K = 1.5, FIX_MAX_A = 40, FIX_TOL = 10, FIX_SAME = 10;
 
@@ -471,9 +476,9 @@ function nearArea(s, la, lo, tol) {
 }
 
 /** adds .fix (or nothing) to each site and drops sites whose fix repeats a stronger one's; lines indexed by 1-degree cell so each
- *  site reads only the lines near it. Returns { lines, merged } */
-export function fixSites(sites, scenes) {
-  const lines = burstLines(scenes), idx = new Map();
+ *  site reads only the lines near it. extra: kept lines of older passes (expandLines). Returns { lines, merged } */
+export function fixSites(sites, scenes, extra = []) {
+  const lines = burstLines(scenes).concat(extra), idx = new Map();
   for (const l of lines) { const k = Math.floor(l.la) + ":" + Math.floor(wrap(l.lo)); (idx.get(k) || idx.set(k, []).get(k)).push(l); }
   for (const s of sites) {
     const near = [];
@@ -519,6 +524,24 @@ export function confidence(s) {
   const pts = why.reduce((a, w) => a + w[0], 0);
   const loc = s.fix && isFinite(s.fix.a) && s.fix.a <= CONF_FIX_KM ? "placed" : s.fix || s.geo > 1 ? "narrowed" : "strip";
   return { g: pts >= CONF_HIGH ? "high" : pts >= CONF_MOD ? "moderate" : "low", pts, why, loc };
+}
+
+/** lines-v1: burst lines (burstLines) to the compact rows kept in state.lines past the window, and back.
+ *  Row: [la, lo, hd, half, e, pk, geo, t] (only what fixSite reads, plus the pass time) */
+export function compactLines(lines) {
+  const r = (v, k) => Math.round(v * k) / k;
+  return lines.map((l) => [r(l.la, 1e4), r(l.lo, 1e4), r(l.hd, 10), r(l.half, 10), l.e, l.pk, l.geo, l.t]);
+}
+export function expandLines(rows) {
+  const out = [];
+  for (const x of rows || []) if (Array.isArray(x) && x.length >= 8 && isFinite(x[0]) && isFinite(x[1]) && isFinite(x[2]) && isFinite(x[3])) out.push({ la: x[0], lo: x[1], hd: x[2], half: x[3], e: x[4], pk: x[5], geo: x[6], t: x[7] });
+  return out;
+}
+/** drops kept lines older than LINE_KEEP_D days and the days they came from; lines = { days: { "YYYY-MM-DD": n }, l: [rows] } */
+export function pruneLines(lines, now = Date.now()) {
+  const cut = new Date(now - LINE_KEEP_D * 864e5).toISOString().slice(0, 10), days = {};
+  for (const [d, n] of Object.entries((lines && lines.days) || {})) if (d >= cut) days[d] = n;
+  return { days, l: ((lines && lines.l) || []).filter((x) => Array.isArray(x) && String(x[7]).slice(0, 10) >= cut) };
 }
 
 /** the small file of new sites only (refresh_rfi.mjs writes it as rfi-new.json): what the page needs for Watch alerts */
