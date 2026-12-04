@@ -7,7 +7,7 @@ let fails = 0;
 function ok(c, m) { console.log((c ? "PASS " : "FAIL ") + m); if (!c) fails++; }
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
-ok(same(T.SRC.map((s) => s.id), ["s1", "nisar", "dist", "dswx-s1", "dswx-hls", "nl", "nl-raw"]), "sources: Sentinel-1 radar, NISAR radar, change alerts, water from radar and optical, night lights (Black Marble, as seen)");
+ok(same(T.SRC.map((s) => s.id), ["s1", "nisar", "dist", "dswx-s1", "dswx-hls", "nl", "nl-raw", "hls"]), "sources: Sentinel-1 radar, NISAR radar, change alerts, water from radar and optical, night lights (Black Marble, as seen), Landsat + Sentinel-2 (HLS)");
 ok(T.cmrUrl("dswx-s1", [1, 2, 3, 4], 0, 864e5).includes("short_name=OPERA_L3_DSWX-S1_V1") && T.tileUrl("dswx-hls", "2026-12-01", 1, 2, 3).includes("/OPERA_L3_Dynamic_Surface_Water_Extent-HLS/default/2026-12-01/GoogleMapsCompatible_Level12/1/2/3.png"), "water maps: CMR collection and GIBS layer");
 ok(T.SRC.filter((s) => s.legend).length === 3 && T.srcOf("dswx-s1").legend.some((l) => l[1] === "Open water"), "change alerts and both water maps carry a legend");
 ok(T.SRC.every((s) => /^https:\/\//.test(s.link) && s.layer && (s.daily ? !s.short && s.nz === 8 : s.short && s.nz >= 12)), "every source has a GIBS layer, an https info link, and a CMR collection (granule products) or a daily GIBS time domain (night lights, zoom 8)");
@@ -87,6 +87,24 @@ const np = T.pickPair(dr, Date.parse("2026-11-29T15:00:00Z"), false);
 ok(np.after.day === "2026-11-30" && np.before.day === "2026-11-28", "outage on 29 Nov (no picture that night): After 30 Nov, Before 28 Nov");
 ok(T.suggestSrc("Blackout hits 5 provinces") === "nl" && T.suggestSrc("Typhoon floods city, 2 million without power") === "nl" && T.suggestSrc("Drone strike: substation hit, load shedding") === "nl", "power-cut words: night lights (before flood words)");
 ok(T.tileUrl("nl", "2026-11-30", 8, 120, 200) === "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/VIIRS_NOAA20_GapFilled_BRDF_Corrected_DayNightBand_Radiance/default/2026-11-30/GoogleMapsCompatible_Level8/8/120/200.png", "Black Marble tile address (Level8)");
+
+// HLS
+const hu = T.cmrUrl("hls", [100.46, 13.71, 100.54, 13.79], Date.UTC(2026, 10, 1), Date.UTC(2026, 11, 4));
+ok(hu.includes("?short_name=HLSL30&short_name=HLSS30&bounding_box="), "HLS asks CMR for both Landsat and Sentinel-2 granules in one search");
+ok(T.kindOf("HLS.L30.T47PPR.2026330T033753.v2.0") === "L" && T.kindOf("HLS.S30.T47PPR.2026330T034101.v2.0") === "S" && T.kindOf("OPERA_x") === "", "HLS satellite from the granule name");
+ok(T.tileUrl("hls", "2026-11-26", 12, 1, 2, "S").includes("/HLS_S30_Nadir_BRDF_Adjusted_Reflectance/default/2026-11-26/") && T.tileUrl("hls", "2026-11-26", 12, 1, 2, "L").includes("/HLS_L30_") && T.ddUrl("hls", 0, 864e5, "S").includes("/HLS_S30_"), "HLS tiles and dates from the satellite's own GIBS layer");
+const HE = [["HLS.S30.T47PPR.2026335T034119.v2.0", "2026-12-01T03:54:28Z", 53], ["HLS.S30.T47PPR.2026332T034151.v2.0", "2026-11-28T03:54:30Z", 25],
+  ["HLS.S30.T47PPR.2026330T034101.v2.0", "2026-11-26T03:54:25Z", 9], ["HLS.L30.T47PPR.2026330T033753.v2.0", "2026-11-26T03:37:53Z", 5],
+  ["HLS.L30.T47PPR.2026322T033757.v2.0", "2026-11-18T03:37:57Z", 45], ["HLS.S30.T47PPR.2026320T034021.v2.0", "2026-11-16T03:54:23Z", 31], ["HLS.L30.T47PPR.2026314T033754.v2.0", "2026-11-10T03:37:54Z", 2]]
+  .map(([title, time_start, cloud_cover]) => ({ title, time_start, cloud_cover }));
+const HR = T.daysOf("hls", HE);
+ok(same(HR.map((r) => r.day + r.k + r.cloud), ["2026-12-01S53", "2026-11-28S25", "2026-11-26L5", "2026-11-18L45", "2026-11-16S31", "2026-11-10L2"]), "one row a day, the satellite with less cloud (26 Nov: Landsat 5% over Sentinel-2 9%)");
+let hp = T.pickPair(HR, NaN, false, true);
+ok(hp.after.day === "2026-11-28" && hp.before.day === "2026-11-26", "no report: newest clear day (28 Nov, 25%) over the cloudy newest (1 Dec, 53%), Before the clear day ahead of it");
+hp = T.pickPair(HR, Date.parse("2026-11-17T06:00:00Z"), false, true);
+ok(hp.after.day === "2026-11-26" && hp.before.day === "2026-11-10", "report 17 Nov: After the first clear day from then (26 Nov, skipping 18 Nov at 45%), Before the last clear day ahead (10 Nov, skipping 16 Nov at 31%)");
+hp = T.pickPair([{ day: "2026-12-01", cloud: 80, tracks: [] }, { day: "2026-11-20", cloud: 70, tracks: [] }], NaN, false, true);
+ok(hp.after.day === "2026-12-01" && hp.before.day === "2026-11-20", "only cloudy days: still picks the nearest");
 
 console.log(fails ? fails + " FAILED" : "all passed");
 process.exit(fails ? 1 : 0);

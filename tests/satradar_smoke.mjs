@@ -37,6 +37,8 @@ const CMR = {
   "OPERA_L3_DIST-ALERT-HLS_V1": [["OPERA_L3_DIST-ALERT-HLS_T47PPR_a", "2026-12-01"], ["OPERA_L3_DIST-ALERT-HLS_T47PPR_b", "2026-11-20"]],
   "OPERA_L3_DSWX-S1_V1": [["OPERA_L3_DSWx-S1_T47PPR_a", "2026-11-30"], ["OPERA_L3_DSWx-S1_T47PPR_b", "2026-11-24"]],
   "OPERA_L3_DSWX-HLS_V1": [["OPERA_L3_DSWx-HLS_T47PPR_a", "2026-12-01"]],
+  "HLSL30": [["HLS.L30.T47PPR.2026330T033753.v2.0", "2026-11-26", 5], ["HLS.L30.T47PPR.2026314T033754.v2.0", "2026-11-14", 2]],
+  "HLSS30": [["HLS.S30.T47PPR.2026335T034119.v2.0", "2026-12-01", 80], ["HLS.S30.T47PPR.2026332T034151.v2.0", "2026-11-30", 10]],
 };
 const DOMAIN = "<Domains><DimensionDomain><ows:Identifier>time</ows:Identifier><Domain>2026-09-01/2026-11-28/P1D,2026-11-30/2026-12-02/P1D</Domain></DimensionDomain></Domains>";
 const browser = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {});
@@ -51,8 +53,8 @@ async function context(opts) {
     if (u.startsWith("https://cmr.earthdata.nasa.gov/search/granules.json?")) {
       log.cmr.push(u);
       if (cmrFail) return r.fulfill({ status: 500, headers: cors, body: "" });
-      const sn = new URL(u).searchParams.get("short_name");
-      return r.fulfill({ status: 200, contentType: "application/json", headers: cors, body: JSON.stringify({ feed: { entry: (CMR[sn] || []).map(([t, d]) => ({ title: t, time_start: iso(d) })) } }) });
+      const sns = new URL(u).searchParams.getAll("short_name");
+      return r.fulfill({ status: 200, contentType: "application/json", headers: cors, body: JSON.stringify({ feed: { entry: sns.flatMap((sn) => (CMR[sn] || []).map(([t, d, c]) => ({ title: t, time_start: iso(d), cloud_cover: c }))) } }) });
     }
     if (/^https:\/\/gibs\.earthdata\.nasa\.gov\/wmts\/epsg3857\/best\/1\.0\.0\/.*\/all\//.test(u)) return r.fulfill({ status: 200, contentType: "text/xml", headers: cors, body: DOMAIN });
     const m = /^https:\/\/gibs\.earthdata\.nasa\.gov\/wmts\/epsg3857\/best\/([^/]+)\/default\/(\d{4}-\d\d-\d\d)\//.exec(u);
@@ -82,7 +84,7 @@ const two = (p) => p.waitForFunction(() => document.querySelectorAll("#satrad fi
   await p.evaluate(() => { localStorage.removeItem("osap-satradar"); window.TSAP.areaApi.setArea([[13.71, 100.46], [13.79, 100.46], [13.79, 100.54], [13.71, 100.54]]); window.__asapMap.setView([13.75, 100.5], 12, { animate: false }); window.OSAP_SAT.mode("side"); window.OSAP_SAT.open(); });
   await p.waitForFunction(() => window.OSAP_SATRADAR.state().rows.length > 0, null, { timeout: 20000 }).catch(() => {});
   let st = await p.evaluate(() => window.OSAP_SATRADAR.state());
-  ok(/Radar, water, change and night lights/.test(await p.textContent("#satrad")) && st.src === "s1", "the section sits in Satellite before/after, Sentinel-1 radar first");
+  ok(/More from NASA/.test(await p.textContent("#satrad")) && st.src === "s1", "the section sits in Satellite before/after, Sentinel-1 radar first");
   ok(JSON.stringify(st.rows) === JSON.stringify(["2026-11-30", "2026-11-26", "2026-11-24", "2026-11-14"]) && st.hidden === 1, "days from CMR; 29 Nov (not in GIBS yet) left out and said so: " + st.rows.join(","));
   ok(/not drawn yet/.test(await p.textContent("#satrad")), "the window says a listed day is not drawn yet");
   ok(st.after === "2026-11-30" && st.before === "2026-11-24", "After newest, Before on the same track (T062): " + st.before + " / " + st.after);
@@ -116,6 +118,15 @@ const two = (p) => p.waitForFunction(() => document.querySelectorAll("#satrad fi
   ok(/Confirmed, half or more lost/.test(leg) && /No change/.test(leg), "change alert legend in plain words");
   ok(await p.evaluate(() => JSON.parse(localStorage.getItem("osap-satradar")).src) === "dist", "the source is kept in this browser");
   if (OUT) await p.screenshot({ path: OUT + "/satradar-dist.png" });
+  // Landsat + Sentinel-2 (HLS): both collections in one search, each day drawn from its own satellite's layer, clear days first
+  log.tiles = [];
+  await p.selectOption("#satrad select[data-satr=src]", "hls");
+  await p.waitForFunction(() => window.OSAP_SATRADAR.state().src === "hls" && window.OSAP_SATRADAR.state().pics.length === 2, null, { timeout: 15000 }).catch(() => {});
+  const hs2 = await p.evaluate(() => window.OSAP_SATRADAR.state());
+  ok(hs2.after === "2026-11-30" && hs2.before === "2026-11-26", "HLS: newest clear day (30 Nov Sentinel-2 10%) over the cloudy 1 Dec (80%), Before 26 Nov Landsat: " + hs2.before + " / " + hs2.after);
+  ok(log.tiles.includes("HLS_S30_Nadir_BRDF_Adjusted_Reflectance 2026-11-30") && log.tiles.includes("HLS_L30_Nadir_BRDF_Adjusted_Reflectance 2026-11-26"), "HLS: After from the Sentinel-2 layer, Before from the Landsat layer");
+  ok(/Landsat · 5% cloud/.test(await p.textContent("#satrad")) && /Copernicus Sentinel data/.test(await p.textContent("#satrad")) && /USGS\/NASA/.test(await p.textContent("#satrad")), "HLS: satellite and cloud on each picture, Landsat and Copernicus credited");
+  await p.selectOption("#satrad select[data-satr=src]", "dist"); await p.waitForTimeout(500);
   await p.click('#satrad [data-satr-map="before"]'); await p.waitForTimeout(800);
   await p.evaluate(() => window.OSAP_SAT.close()); await p.waitForTimeout(300);
   ok(await p.evaluate(() => !document.querySelector(".leaflet-satrpane-pane .osap-satr") && window.OSAP_SATRADAR.state().onMap === ""), "closing the window takes the layer off the map");

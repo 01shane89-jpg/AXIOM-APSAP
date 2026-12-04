@@ -12,6 +12,8 @@
      * Night lights, about 500 m: NASA Black Marble (VIIRS NOAA-20 gap-filled, moonlight corrected) and the same night as seen
        (at-sensor radiance, cloud shows). Third PR: power-cut words in a report open it, and Power grid > Outage reports has a
        "Night lights" button per headline (the area the map shows, round the headline's day). Boxes widen to 60 km, up to 20 degrees.
+     * Landsat + Sentinel-2, 30 m: NASA HLS (L30 and S30 on one scale and grid), true color, one row a day (the satellite with less
+       cloud), clear days first. Fourth PR.
    - Dates: NASA CMR granule search over the box (keyless, CORS "*"), one row per UTC day, then kept only where the GIBS layer
      has that day (GIBS DescribeDomains; a CMR day GIBS has not drawn yet is left out, not shown blank).
    - Pictures: NASA GIBS WMTS tiles (keyless, CORS "*") for that day, stitched in this browser onto a canvas cut to the box, or
@@ -70,7 +72,14 @@
     { id: "nl-raw", name: "Night lights as seen (VIIRS, about 500 m)", tagTxt: "Night lights", layer: "VIIRS_NOAA20_DayNightBand_At_Sensor_Radiance",
       tms: "GoogleMapsCompatible_Level8", nz: 8, res: "about 500 m", radar: false, daily: true, minKm: 60, maxDeg: 20, lic: "nasa",
       good: "The night exactly as VIIRS on NOAA-20 saw it, nothing filled in: cloud shows as grey or hides the lights, and moonlight brightens the ground. Use it to check whether a dark area was really dark or only under cloud.",
-      link: "https://www.earthdata.nasa.gov/data/instruments/viirs" }
+      link: "https://www.earthdata.nasa.gov/data/instruments/viirs" },
+    /* HLS: Landsat 8/9 and Sentinel-2 put on one scale and one 30 m grid by NASA, so a Landsat Before and a Sentinel-2 After compare
+       directly and clear days come every two or three days. One row a day: the satellite with less cloud that day. */
+    { id: "hls", name: "Landsat + Sentinel-2 (NASA HLS, 30 m)", tagTxt: "Optical", short: ["HLSL30", "HLSS30"], layer: "HLS_L30_Nadir_BRDF_Adjusted_Reflectance",
+      kinds: { L: "HLS_L30_Nadir_BRDF_Adjusted_Reflectance", S: "HLS_S30_Nadir_BRDF_Adjusted_Reflectance" },
+      tms: "GoogleMapsCompatible_Level12", nz: 12, res: "30 m", radar: false, cloudy: true, lic: "hls",
+      good: "True color from Landsat 8 and 9 and Sentinel-2, corrected by NASA to one scale and one 30 m grid, so a Landsat day and a Sentinel-2 day compare directly. Two satellite families mean a clear day every two or three days, more than Sentinel-2 alone. Cloud % is for the whole tile; clear days (30% or less) are picked first.",
+      link: "https://www.earthdata.nasa.gov/data/projects/hls" }
   ];
   var MAXDEG = 2.5;
   function maxDeg(s) { return (s && s.maxDeg) || MAXDEG; }
@@ -94,16 +103,20 @@
   function r5(v) { return Math.round(v * 1e5) / 1e5; }
   function isoT(ms) { return new Date(ms).toISOString().slice(0, 19) + "Z"; }
   function cmrUrl(src, bb, fromMs, toMs) {
-    var s = srcOf(src); if (!s || !bb) return "";
-    return CMR + "?short_name=" + s.short + "&bounding_box=" + [r5(bb[0]), r5(bb[1]), r5(bb[2]), r5(bb[3])].join(",") +
+    var s = srcOf(src); if (!s || !bb || !s.short) return "";
+    return CMR + "?" + [].concat(s.short).map(function (n) { return "short_name=" + n; }).join("&") + "&bounding_box=" + [r5(bb[0]), r5(bb[1]), r5(bb[2]), r5(bb[3])].join(",") +
       "&temporal=" + isoT(fromMs) + "," + isoT(toMs) + "&sort_key=-start_date&page_size=200";
   }
-  function ddUrl(src, fromMs, toMs) {
+  /* the GIBS layer of a source, or of one satellite kind of it (HLS: "L" Landsat, "S" Sentinel-2) */
+  function layerOf(s, k) { return (s && s.kinds && s.kinds[k]) || (s && s.layer) || ""; }
+  function ddUrl(src, fromMs, toMs, k) {
     var s = srcOf(src); if (!s) return "";
-    return GIBS + "1.0.0/" + s.layer + "/default/" + s.tms + "/all/" + isoDay(fromMs) + "--" + isoDay(toMs) + ".xml";
+    return GIBS + "1.0.0/" + layerOf(s, k) + "/default/" + s.tms + "/all/" + isoDay(fromMs) + "--" + isoDay(toMs) + ".xml";
   }
-  function tileUrl(src, day, z, y, x) { var s = srcOf(src); return s ? GIBS + s.layer + "/default/" + day + "/" + s.tms + "/" + z + "/" + y + "/" + x + ".png" : ""; }
-  function tileTpl(src, day) { var s = srcOf(src); return s ? GIBS + s.layer + "/default/" + day + "/" + s.tms + "/{z}/{y}/{x}.png" : ""; }
+  function tileUrl(src, day, z, y, x, k) { var s = srcOf(src); return s ? GIBS + layerOf(s, k) + "/default/" + day + "/" + s.tms + "/" + z + "/" + y + "/" + x + ".png" : ""; }
+  function tileTpl(src, day, k) { var s = srcOf(src); return s ? GIBS + layerOf(s, k) + "/default/" + day + "/" + s.tms + "/{z}/{y}/{x}.png" : ""; }
+  /* HLS granule name -> "L" (Landsat, HLS.L30.…) or "S" (Sentinel-2, HLS.S30.…) */
+  function kindOf(title) { var m = /^HLS\.([LS])30\./.exec(String(title || "")); return m ? m[1] : ""; }
   /* the viewing geometry of a granule, from its name: Sentinel-1 RTC "T062-132018-IW2" -> "T062" (relative orbit); NISAR GCOV
      "_037_004_D_082_" -> "004D" (track and direction; the first number is the cycle). Same key = same look angle. */
   function trackOf(src, title) {
@@ -112,12 +125,16 @@
     if (src === "nisar") { m = /_GCOV_\d{3}_(\d{3})_([AD])_\d{3}_/.exec(t); return m ? m[1] + m[2] : ""; }
     return "";
   }
-  /* CMR granules -> one row per UTC day, newest first: { day, t, tracks[], n, ids[] } */
+  /* CMR granules -> one row per UTC day, newest first: { day, t, tracks[], n, ids[], cloud, k }. HLS: per day the satellite with the
+     least cloud (k "L" or "S"), and its cloud % (CMR cloud_cover, for the whole tile). */
   function daysOf(src, entries) {
-    var R = {};
+    var R = {}, hk = !!(srcOf(src) || {}).kinds;
     (entries || []).forEach(function (e) {
       var t = Date.parse(e && e.time_start); if (!isFinite(t)) return;
-      var day = isoDay(t), r = R[day] || (R[day] = { day: day, t: t, tracks: [], n: 0, ids: [] }), k = trackOf(src, e.title);
+      var kd = hk ? kindOf(e.title) : ""; if (hk && !kd) return;
+      var c = e.cloud_cover != null && e.cloud_cover !== "" && isFinite(+e.cloud_cover) ? +e.cloud_cover : null;
+      var day = isoDay(t), r = R[day] || (R[day] = { day: day, t: t, tracks: [], n: 0, ids: [], cloud: c, k: kd }), k = trackOf(src, e.title);
+      if (hk && c != null && (r.cloud == null || c < r.cloud)) { r.cloud = c; r.k = kd; }
       r.n++; if (t > r.t) r.t = t; if (k && r.tracks.indexOf(k) < 0) r.tracks.push(k);
       if (r.ids.length < 4 && e.title) r.ids.push(String(e.title).slice(0, 120));
     });
@@ -137,14 +154,16 @@
   function shares(a, b) { return !!(a && b && a.tracks.some(function (k) { return b.tracks.indexOf(k) >= 0; })); }
   /* After = the first day at or after the report day (within 30 days), else the newest; Before = the newest day ahead of it (and
      ahead of the report day), on the same track as After when one exists. Rows newest first. */
-  function pickPair(rows, whenMs, radar) {
+  /* optical (clear set): clear days (cloud 30% or less) first, the nearest cloudy day only when no clear one is in reach */
+  function pickPair(rows, whenMs, radar, clear) {
     rows = rows || []; if (!rows.length) return { before: null, after: null };
     var day0 = isFinite(whenMs) ? isoDay(whenMs) : "", lim = isFinite(whenMs) ? isoDay(whenMs + 30 * DAY) : "";
+    var ok = function (r) { return !clear || (r.cloud != null && r.cloud <= 30); };
     var after = null;
-    if (day0) after = rows.filter(function (r) { return r.day >= day0 && r.day <= lim; }).slice(-1)[0] || null;
-    if (!after) after = rows[0];
+    if (day0) { var later = rows.filter(function (r) { return r.day >= day0 && r.day <= lim; }); after = later.filter(ok).slice(-1)[0] || later.slice(-1)[0] || null; }
+    if (!after) after = rows.filter(ok)[0] || rows[0];
     var older = rows.filter(function (r) { return r.day < after.day && (!day0 || after.day < day0 || r.day < day0); });
-    var before = (radar ? older.filter(function (r) { return shares(r, after); })[0] : null) || older[0] || null;
+    var before = (radar ? older.filter(function (r) { return shares(r, after); })[0] : null) || older.filter(ok)[0] || older[0] || null;
     return { before: before, after: after };
   }
   /* which source fits a report, from its words (plain keyword rules, not AI): plant-cover loss words -> change alerts; anything
@@ -171,7 +190,7 @@
       z--;
     }
   }
-  var T = { SRC: SRC, srcOf: srcOf, boxFor: boxFor, tooBigFor: tooBigFor, dailyRows: dailyRows, cmrUrl: cmrUrl, ddUrl: ddUrl, tileUrl: tileUrl, trackOf: trackOf, daysOf: daysOf, parseDomain: parseDomain, inDomain: inDomain, pickPair: pickPair, suggestSrc: suggestSrc, plan: plan, isoDay: isoDay };
+  var T = { SRC: SRC, srcOf: srcOf, kindOf: kindOf, layerOf: layerOf, boxFor: boxFor, tooBigFor: tooBigFor, dailyRows: dailyRows, cmrUrl: cmrUrl, ddUrl: ddUrl, tileUrl: tileUrl, trackOf: trackOf, daysOf: daysOf, parseDomain: parseDomain, inDomain: inDomain, pickPair: pickPair, suggestSrc: suggestSrc, plan: plan, isoDay: isoDay };
   if (typeof module === "object" && module.exports) module.exports = T;
   if (typeof window === "undefined") return;
 
@@ -211,19 +230,22 @@
       return;
     }
     var cm = fetch(cmrUrl(src, S.area, sp[0], sp[1])).then(function (r) { if (!r.ok) throw new Error("NASA CMR answered " + r.status); return r.json(); });
-    var dd = fetch(ddUrl(src, sp[0] - DAY, sp[1] + DAY)).then(function (r) { return r.ok ? r.text() : ""; }).catch(function () { return ""; });
+    var ks = s.kinds ? Object.keys(s.kinds) : [""];
+    var dd = Promise.all(ks.map(function (k) { return fetch(ddUrl(src, sp[0] - DAY, sp[1] + DAY, k)).then(function (r) { return r.ok ? r.text() : ""; }).catch(function () { return ""; }); }));
     Promise.all([cm, dd]).then(function (a) {
       if (run !== S.run) return;
-      var all = daysOf(src, ((a[0] && a[0].feed) || {}).entry), dom = parseDomain(a[1]);
-      d.dom = dom; d.hidden = all.filter(function (r) { return !inDomain(r.day, dom); }).length;
-      d.rows = all.filter(function (r) { return inDomain(r.day, dom); });
-      var pk = pickPair(d.rows, S.rep ? S.rep.when : NaN, s.radar);
+      var all = daysOf(src, ((a[0] && a[0].feed) || {}).entry), doms = {};
+      ks.forEach(function (k, i) { doms[k] = parseDomain(a[1][i]); });
+      var inD = function (r) { return inDomain(r.day, doms[s.kinds ? r.k : ""]); };
+      d.hidden = all.filter(function (r) { return !inD(r); }).length;
+      d.rows = all.filter(inD);
+      var pk = pickPair(d.rows, S.rep ? S.rep.when : NaN, s.radar, s.cloudy);
       d.after = pk.after ? pk.after.day : ""; d.before = pk.before ? pk.before.day : ""; d.busy = "";
       draw(); paint();
     }).catch(function (e) { if (run !== S.run) return; d.busy = ""; d.err = "Could not list days: " + (e && e.message || e) + ". The Sentinel-2 pictures above still work."; draw(); });
   }
   /* one day's tiles stitched onto a canvas cut to the box */
-  function picture(src, day) {
+  function picture(src, day, kd) {
     var s = srcOf(src), pl = plan(boxFor(src, S.area), s.nz, 640);
     if (!pl) return Promise.reject(new Error("no area"));
     /* past the layer's own zoom the tiles are drawn larger, pixel for pixel (no smoothing), so a small box is not a postage stamp */
@@ -236,7 +258,7 @@
         var im = new Image(); im.crossOrigin = "anonymous"; im.decoding = "async";
         im.onload = function () { try { g.drawImage(im, t.dx * k, t.dy * k, 256 * k, 256 * k); } catch (e) { bad++; } res(); };
         im.onerror = function () { bad++; res(); };
-        im.src = tileUrl(src, day, pl.z, t.y, t.x);
+        im.src = tileUrl(src, day, pl.z, t.y, t.x, kd);
       });
     })).then(function () {
       if (bad === pl.tiles.length) throw new Error("NASA GIBS had no picture for " + day + " here");
@@ -250,7 +272,7 @@
       var day = d[w]; if (!day) return;
       var id = src + ":" + day;
       if (d.pics[id] || d.perr[id]) { attach(); return; }
-      d.pics[id] = picture(src, day).then(function (p) { if (S.k === k) { d.pics[id] = p; attach(); } return p; })
+      d.pics[id] = picture(src, day, (row(d, day) || {}).k).then(function (p) { if (S.k === k) { d.pics[id] = p; attach(); } return p; })
         .catch(function (e) { if (S.k !== k) return; delete d.pics[id]; d.perr[id] = e && e.message || String(e); draw(); });
     });
   }
@@ -272,13 +294,13 @@
   }
   function capLine(s, r, which) {
     if (!r) return "<i>none picked</i>";
-    return "<b>" + which + "</b> " + esc(r.day) + ' <span class="mut">(UTC day)</span>' + (s.radar && r.tracks.length ? ' · <span title="Orbit track: the same track means the same look angle">track ' + esc(r.tracks.join(", ")) + "</span>" : "") +
-      ' · <a href="https://worldview.earthdata.nasa.gov/?l=' + esc(s.layer) + "&t=" + esc(r.day) + '" target="_blank" rel="noopener noreferrer">NASA Worldview</a>';
+    return "<b>" + which + "</b> " + esc(r.day) + ' <span class="mut">(UTC day)</span>' + (s.kinds ? " · " + (r.k === "L" ? "Landsat" : "Sentinel-2") + " · " + esc(r.cloud == null ? "cloud ?" : Math.round(r.cloud) + "% cloud") + ' <span class="mut">(whole tile)</span>' : "") + (s.radar && r.tracks.length ? ' · <span title="Orbit track: the same track means the same look angle">track ' + esc(r.tracks.join(", ")) + "</span>" : "") +
+      ' · <a href="https://worldview.earthdata.nasa.gov/?l=' + esc(layerOf(s, r.k)) + "&t=" + esc(r.day) + '" target="_blank" rel="noopener noreferrer">NASA Worldview</a>';
   }
   function html() {
     if (!S.area) return "";
     var s = srcOf(S.src), d = cur(), b = row(d, d.before), a = row(d, d.after);
-    var h = '<div class="row" style="border-top:1px solid var(--line,#ddd);padding-top:8px;margin-top:10px"><b>Radar, water, change and night lights</b>' +
+    var h = '<div class="row" style="border-top:1px solid var(--line,#ddd);padding-top:8px;margin-top:10px"><b>More from NASA</b>' +
       '<span class="tag" title="NASA pictures as published, not interpreted. Not AI.">NASA</span>' +
       '<label class="mut" for="satr-src">Source</label><select id="satr-src" data-satr="src">' + SRC.map(function (x) { return '<option value="' + x.id + '"' + (x.id === s.id ? " selected" : "") + ">" + esc(x.name) + "</option>"; }).join("") + "</select></div>" +
       '<p class="mut" style="font-size:12px;margin:0 0 4px">' + esc(s.good) + "</p>" + legend(s);
@@ -300,8 +322,8 @@
         if (s.radar && b && a) h += '<p class="mut" style="font-size:12px;margin:0 0 4px">' + (shared ? "Both days are on the same orbit track, so a change in brightness is a change on the ground or in the water." : "These two days are on different orbit tracks: the satellite looked from another angle, so brightness can differ when nothing changed. Pick a day with the same track to compare.") + "</p>";
         h += '<div class="row"><span class="mut">On the map</span><span class="seg" role="group" aria-label="Lay a picture on the map">' +
           [["before", "Before"], ["after", "After"], ["", "Off"]].map(function (x) { return '<button type="button" data-satr-map="' + x[0] + '" aria-pressed="' + (S.onMap === x[0]) + '"' + (x[0] && !d[x[0]] ? " disabled" : "") + ">" + x[1] + "</button>"; }).join("") + "</span></div>";
-        h += '<div class="lst"><table><thead><tr><th>' + (s.daily ? "Night (UTC day)" : "Day (UTC)") + "</th>" + (s.radar ? '<th title="The same track means the same look angle">Orbit track</th>' : s.daily ? "" : "<th>Passes</th>") + "<th></th></tr></thead><tbody>" + d.rows.slice(0, 60).map(function (r) {
-          return "<tr><td>" + esc(r.day) + "</td>" + (s.daily ? "" : "<td>" + esc(s.radar ? r.tracks.join(", ") || "?" : String(r.n)) + "</td>") +
+        h += '<div class="lst"><table><thead><tr><th>' + (s.daily ? "Night (UTC day)" : "Day (UTC)") + "</th>" + (s.radar ? '<th title="The same track means the same look angle">Orbit track</th>' : s.daily ? "" : s.kinds ? "<th>Satellite · cloud</th>" : "<th>Passes</th>") + "<th></th></tr></thead><tbody>" + d.rows.slice(0, 60).map(function (r) {
+          return "<tr><td>" + esc(r.day) + "</td>" + (s.daily ? "" : "<td>" + esc(s.radar ? r.tracks.join(", ") || "?" : s.kinds ? (r.k === "L" ? "Landsat" : "Sentinel-2") + " · " + (r.cloud == null ? "?" : Math.round(r.cloud) + "%") : String(r.n)) + "</td>") +
             '<td style="white-space:nowrap"><button type="button" data-satr-pick="before" data-day="' + esc(r.day) + '" aria-pressed="' + (r.day === d.before) + '">Before</button> <button type="button" data-satr-pick="after" data-day="' + esc(r.day) + '" aria-pressed="' + (r.day === d.after) + '">After</button></td></tr>';
         }).join("") + "</tbody></table></div>";
         if (d.hidden) h += '<p class="mut" style="font-size:12px;margin:2px 0">' + d.hidden + " newer day" + (d.hidden > 1 ? "s are" : " is") + " listed by NASA but not drawn yet, so " + (d.hidden > 1 ? "they are" : "it is") + " left out.</p>";
@@ -309,7 +331,8 @@
     }
     var y = new Date().getUTCFullYear();
     h += '<p class="mut" style="font-size:11.5px;margin:4px 0 0">' + s.res + " pixels. " + (s.daily ? "" : 'Days from NASA <a href="https://cmr.earthdata.nasa.gov/search" target="_blank" rel="noopener noreferrer">CMR</a>, ') + (s.daily ? "Pictures" : "pictures") + ' from NASA <a href="https://www.earthdata.nasa.gov/engage/open-data-services-software/earthdata-developer-portal/gibs-api" target="_blank" rel="noopener noreferrer">GIBS</a>. ' +
-      (s.lic === "nasa" ? 'NASA <a href="' + s.link + '" target="_blank" rel="noopener noreferrer">' + (s.id === "nl" ? "Black Marble" : "VIIRS") + "</a> (NOAA-20), public domain. Nights listed from the GIBS dates." :
+      (s.lic === "hls" ? 'NASA <a href="' + s.link + '" target="_blank" rel="noopener noreferrer">HLS</a>, free and open: Landsat data (USGS/NASA) and modified Copernicus Sentinel data ' + y + "." :
+       s.lic === "nasa" ? 'NASA <a href="' + s.link + '" target="_blank" rel="noopener noreferrer">' + (s.id === "nl" ? "Black Marble" : "VIIRS") + "</a> (NOAA-20), public domain. Nights listed from the GIBS dates." :
        s.lic === "opera" ? 'NASA/JPL <a href="' + s.link + '" target="_blank" rel="noopener noreferrer">OPERA</a>, no restriction on use; contains modified Copernicus Sentinel data ' + y + (s.id === "dist" || s.id === "dswx-hls" ? " and Landsat data (USGS/NASA)" : "") + "." :
         'NASA-ISRO <a href="' + s.link + '" target="_blank" rel="noopener noreferrer">NISAR</a> L-band data from NASA, free and open.') + "</p>";
     return h;
@@ -326,8 +349,8 @@
     if (S.lay) { map.removeLayer(S.lay); S.lay = null; }
     var d = cur(), s = srcOf(S.src), day = S.onMap && d[S.onMap];
     if (!day) { S.onMap = ""; return; }
-    S.lay = Lf.tileLayer(tileTpl(S.src, day), { pane: "satrpane", maxNativeZoom: s.nz, maxZoom: 20, opacity: 0.9, crossOrigin: "anonymous", className: "osap-satr",
-      attribution: esc(s.name.replace(/ \(.*$/, "")) + " " + esc(day) + ': NASA <a href="https://www.earthdata.nasa.gov/engage/open-data-services-software/earthdata-developer-portal/gibs-api" target="_blank" rel="noopener noreferrer">GIBS</a>' + (s.lic === "opera" ? ", OPERA (Copernicus Sentinel data)" : s.lic === "nasa" ? ", VIIRS NOAA-20" : ", NISAR") }).addTo(map);
+    S.lay = Lf.tileLayer(tileTpl(S.src, day, (row(d, day) || {}).k), { pane: "satrpane", maxNativeZoom: s.nz, maxZoom: 20, opacity: 0.9, crossOrigin: "anonymous", className: "osap-satr",
+      attribution: esc(s.name.replace(/ \(.*$/, "")) + " " + esc(day) + ': NASA <a href="https://www.earthdata.nasa.gov/engage/open-data-services-software/earthdata-developer-portal/gibs-api" target="_blank" rel="noopener noreferrer">GIBS</a>' + (s.lic === "opera" ? ", OPERA (Copernicus Sentinel data)" : s.lic === "nasa" ? ", VIIRS NOAA-20" : s.lic === "hls" ? ", HLS (Landsat USGS/NASA, Copernicus Sentinel data)" : ", NISAR") }).addTo(map);
   }
   function into(el, ctx) {
     host = el; ctx = ctx || {};

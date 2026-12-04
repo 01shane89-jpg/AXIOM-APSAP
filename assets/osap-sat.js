@@ -478,7 +478,7 @@
       "<br>" + (isFinite(S.rep.when) ? "Report day " + esc(isoDay(S.rep.when)) + ": After is the first clear pass from that day, Before the last clear pass ahead of it. " : "No usable report date, so the newest passes are picked. ") +
       (S.rep.auto && S.rep.view !== "natural" ? esc(viewOf(S.rep.view).name) + " picked from the report's words. " : "") +
       "8 km box round the report's point, which may be approximate." +
-      (W.OSAP_SATRADAR ? ' <button type="button" data-sat="radar" style="margin-top:4px">Radar, water, change and night lights (NASA)</button>' : "") + "</p>";
+      (W.OSAP_SATRADAR ? ' <button type="button" data-sat="radar" style="margin-top:4px">More from NASA: radar, floods, night lights, Landsat</button>' : "") + "</p>";
     if (S.err) h += '<p class="err" role="alert">' + esc(S.err) + "</p>";
     if (S.busy) h += '<p class="mut" role="status">' + esc(S.busy) + "</p>";
     var b = find(S.before), a = find(S.after);
