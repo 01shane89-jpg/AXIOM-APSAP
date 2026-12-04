@@ -1,4 +1,4 @@
-window.OSAP_BILLS_IX={"asof":"2026-12-04 10:15Z","congress":119,"rows":[
+window.OSAP_BILLS_IX={"asof":"2026-12-04 12:19Z","congress":119,"rows":[
 ["hr1","H.R. 1","An act to provide for reconciliation pursuant to title II of H. Con. Res. 14.","One Big Beautiful Bill Act","law","2025-07-04","Became Public Law No: 119-21."],
 ["hr2","H.R. 2","Reserved for the Speaker.","","intro","2025-01-03",""],
 ["hr3","H.R. 3","Reserved for the Speaker.","","intro","2025-01-03",""],
@@ -11184,7 +11184,7 @@ window.OSAP_BILLS_IX={"asof":"2026-12-04 10:15Z","congress":119,"rows":[
 ["hr11189","H.R. 11189","Making Chronic Care Medications Affordable Act","","committee","2026-12-02","Referred to the House Committee on Ways and Means."],
 ["hr11190","H.R. 11190","Incentivizing Drug Innovation Act","","committee","2026-12-02","Referred to the Committee on Energy and Commerce, and in addition to the Committee on Ways and Means, for a period to be subsequently determined by the Speaker…"],
 ["hr11191","H.R. 11191","To reauthorize the Justice and Mental Health Collaboration Program, and for other purposes.","","committee","2026-12-02","Referred to the House Committee on the Judiciary."],
-["hr11192","H.R. 11192","To amend title XVIII of the Social Security Act to require complete and accurate data set submissions from Medicare Advantage organizations offering Medicare Advantage plans under part C of the Medic…","","committee","2026-12-02","Referred to the Committee on Ways and Means, and in addition to the Committee on Energy and Commerce, for a period to be subsequently determined by the Speaker…"],
+["hr11192","H.R. 11192","Medicare Advantage Consumer Protection and Transparency Act","","committee","2026-12-02","Referred to the Committee on Ways and Means, and in addition to the Committee on Energy and Commerce, for a period to be subsequently determined by the Speaker…"],
 ["hr11193","H.R. 11193","Patients Before Algorithms Act of 2026","","committee","2026-12-02","Referred to the Committee on Energy and Commerce, and in addition to the Committees on Ways and Means, and Education and Workforce, for a period to be subseque…"],
 ["hr11194","H.R. 11194","KEEP Medicaid Coverage Act of 2026","","committee","2026-12-02","Referred to the House Committee on Energy and Commerce."],
 ["hr11195","H.R. 11195","To amend the Department of Agriculture Reorganization Act of 1994 to provide for increased interagency coordination with Under Secretary of Agriculture for Research, Education, and Economics, and for…","","committee","2026-12-02","Referred to the Committee on Science, Space, and Technology, and in addition to the Committees on Agriculture, Armed Services, and Energy and Commerce, for a p…"],
