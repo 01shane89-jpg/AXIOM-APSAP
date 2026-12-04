@@ -1,30 +1,35 @@
 // Owner-only features (tools/locked.mjs, docs/LOCKED_FEATURES.md). Deny by default: anyone who is not the owner, signed in
-// or not, on any plan, gets 404 as if nothing were there, so nothing tells a visitor these features exist.
+// or not, on any plan, gets 404 as if nothing were there, so nothing tells a visitor these features exist. The one exception
+// is named access: an account the owner granted a feature (grantsOf in tools/locked.mjs) gets that feature's files only.
 //   /locked/<branch>/<file>   a locked job's output on a live-* branch, fetched from GitHub and opened with the owner key
 //   the locked app files      (LOCKED_ASSETS) passed through for the owner only; a sealed app file is opened the same way
 // Identity itself checks the token (signature and expiry); only what it returns is trusted, never the token's own claims.
 import { isOwner } from "../../tools/owner.mjs";
-import { lockedLive, lockedAsset } from "../../tools/locked.mjs";
+import { lockedLive, lockedAsset, featureOf, grantsOf } from "../../tools/locked.mjs";
 import { loadTierKey, openForTier, isSealed } from "../../tools/tier_open.mjs";
 
 const RAW = "https://raw.githubusercontent.com/01shane89-jpg/AXIOM-APSAP/";
 let keyP = null;
 const ownerKey = () => (keyP = keyP || loadTierKey(Netlify.env.get("OSAP_OWNER_KEY")).catch(() => null));
 const seen = new Map();
-export async function ownerOf(req) {
+/** Who is asking: { owner, grants (feature ids granted by name), id (the Identity account id, for the access log) }. */
+export async function accessOf(req) {
+  const none = { owner: false, grants: new Set(), id: null };
   const m = /(?:^|;\s*)nf_jwt=([^;]+)/.exec(req.headers.get("cookie") || "");
   const bearer = /^Bearer\s+(\S+)$/.exec(req.headers.get("authorization") || "");
   const tok = bearer ? bearer[1] : m ? decodeURIComponent(m[1]) : null;
-  if (!tok) return false;
+  if (!tok) return none;
   const hit = seen.get(tok);
   if (hit && hit.until > Date.now()) return hit.v;
   const r = await fetch(new URL("/.netlify/identity/user", req.url), { headers: { authorization: "Bearer " + tok } }).catch(() => null);
   const u = r && r.ok ? await r.json().catch(() => null) : null;
-  const v = isOwner(u, Netlify.env.get("OSAP_OWNERS"));
+  const owner = isOwner(u, Netlify.env.get("OSAP_OWNERS"));
+  const v = u ? { owner, grants: owner ? new Set() : grantsOf(u, Netlify.env.get("OSAP_LOCKED_GRANTS")), id: u.id || null } : none;
   if (seen.size > 200) seen.clear();
   seen.set(tok, { until: Date.now() + 60000, v });
   return v;
 }
+export async function ownerOf(req) { return (await accessOf(req)).owner; }
 const NO = () => new Response("not found", { status: 404, headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" } });
 const TYPES = { js: "text/javascript; charset=utf-8", json: "application/json; charset=utf-8", gz: "application/gzip" };
 const PRIV = { "cache-control": "private, no-store", "x-robots-tag": "noindex" };
@@ -40,7 +45,12 @@ export default async (req, context) => {
   if (rel.split("/").includes("..")) return NO();
   const isLive = rel.startsWith("locked/"), isAsset = lockedAsset(rel);
   if (!isLive && !isAsset) return NO();
-  if (!(await ownerOf(req))) return NO();
+  const who = await accessOf(req), feature = featureOf(rel);
+  if (!who.owner) {
+    if (!feature || !who.grants.has(feature)) return NO();
+    // the access log for named access (Netlify edge function logs): account id and feature, never the email or the content
+    console.log(JSON.stringify({ event: "locked.granted_open", feature, account: who.id, path: rel.startsWith("locked/") ? rel : "app file" }));
+  }
   if (isAsset) {
     const res = await context.next();
     if (!res.ok) return res;

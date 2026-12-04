@@ -6,7 +6,8 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
-import { LOCKED, LOCKED_ASSETS, lockedLive, lockedData, lockedAsset } from "../tools/locked.mjs";
+import { LOCKED, LOCKED_ASSETS, GRANTABLE, lockedLive, lockedData, lockedAsset, featureOf, grantsOf } from "../tools/locked.mjs";
+import { isOwner as isOwnerFn } from "../tools/owner.mjs";
 import { seal, b64u, isSealed } from "../tools/seal_lib.mjs";
 import { sealFiles, openFiles, loadOwnerPriv, OWNER_PUB } from "../tools/seal_owner.mjs";
 
@@ -81,13 +82,19 @@ const USERS = {
   byemail: { email: "listed@example.com", confirmed_at: "2026-01-01", app_metadata: { roles: [] } },
   unconfirmed: { email: "listed2@example.com", app_metadata: { roles: [] } },
   full: { email: "paid@example.com", confirmed_at: "2026-01-01", app_metadata: { roles: ["full"] } },
+  granted: { id: "acct-g", email: "Granted@Example.com", confirmed_at: "2026-01-01", app_metadata: { roles: [] } },
+  byrole: { id: "acct-r", email: "role@example.com", confirmed_at: "2026-01-01", app_metadata: { roles: ["locked:airdark", "locked:gnss", "locked:*"] } },
+  grantunconfirmed: { id: "acct-u", email: "pending@example.com", app_metadata: { roles: [] } },
 };
-const env = { OSAP_OWNER_KEY: PRIV, OSAP_OWNERS: "listed@example.com, listed2@example.com" };
+const env = { OSAP_OWNER_KEY: PRIV, OSAP_OWNERS: "listed@example.com, listed2@example.com",
+  OSAP_LOCKED_GRANTS: "granted@example.com: rfi radarcov airdark gnss darkships; pending@example.com: rfi" };
 globalThis.Netlify = { env: { get: (k) => env[k] } };
 const RFI = '{"schema":"osap-rfi/1","sites":[{"la":1,"lo":2}]}';
 const sealedRfi = await seal(RFI, [PUB], "rfi.json");
 const GNSS = '{"schema":"osap-gnss/1","cells":[]}';
 const sealedGnss = await seal(GNSS, [PUB], "latest.json");
+const DARK = '{"schema":"osap-airdark/1","dark":[]}';
+const sealedDark = await seal(DARK, [PUB], "dark.json");
 const upstream = [];
 globalThis.fetch = async (u, o = {}) => {
   u = String(u);
@@ -97,10 +104,14 @@ globalThis.fetch = async (u, o = {}) => {
   }
   upstream.push(u);
   if (u.endsWith("/live-rfi/rfi.json")) return new Response(sealedRfi);
+  if (u.endsWith("/live-air/dark.json")) return new Response(sealedDark);
+  if (u.endsWith("/live-air/gnss-state.json") || u.endsWith("/live-ais/darkships.json")) return new Response(sealedRfi);
   if (u.endsWith("/data/live/gnss/latest.json")) return new Response(sealedGnss);
   return new Response("nf", { status: 404 });
 };
 const LOCK = (await import("../netlify/edge-functions/osap-locked.js")).default;
+const dataGateP = import("../netlify/edge-functions/osap-data.js").then((m) => m.default);
+dataGateP.catch(() => {});
 const req = (p, tok) => new Request("https://osap.example" + p, { headers: tok ? { cookie: "nf_jwt=" + tok } : {} });
 let nextCalls = 0;
 const ctx = { next: async () => { nextCalls++; return new Response("/* the rfi layer */", { headers: { "content-type": "text/javascript" } }); } };
@@ -127,6 +138,38 @@ ok(asset.status === 200 && nextCalls === 1 && (await asset.text()) === "/* the r
 const sealedJs = await seal("/* sealed layer */", [PUB], "osap-rfi.js");
 const asset2 = await LOCK(req("/assets/osap-rfi.js", "owner"), { next: async () => new Response(sealedJs) });
 ok((await asset2.text()) === "/* sealed layer */", "a sealed app file is opened for the owner");
+
+/* ---------- named access (Shane 2026-12-03: radar tools + aircraft gone quiet for two named accounts) ---------- */
+ok(JSON.stringify(GRANTABLE) === JSON.stringify(["rfi", "radarcov", "airdark"]), "only the radar tools and aircraft gone quiet can be granted by name");
+const logs = [], log0 = console.log;
+const quiet = async (f) => { console.log = (x) => logs.push(String(x)); try { return await f(); } finally { console.log = log0; } };
+upstream.length = 0; logs.length = 0;
+const g1 = await quiet(() => LOCK(req("/locked/live-rfi/rfi.json", "granted"), ctx));
+ok(g1.status === 200 && (await g1.text()) === RFI && /no-store/.test(g1.headers.get("cache-control")), "a granted account (email in OSAP_LOCKED_GRANTS, any case) gets the radar emitters, opened and never cached");
+const g2 = await quiet(() => LOCK(req("/locked/live-air/dark.json", "granted"), ctx));
+ok(g2.status === 200 && (await g2.text()) === DARK, "and the aircraft gone quiet data");
+nextCalls = 0;
+const g3 = await quiet(() => LOCK(req("/assets/osap-radarcov.js", "granted"), ctx));
+ok(g3.status === 200 && nextCalls === 1, "and the radar coverage app file");
+ok(logs.length === 3 && logs.every((l) => /"event":"locked.granted_open"/.test(l) && /"account":"acct-g"/.test(l) && !/example\.com/i.test(l) && !/sites/.test(l)), "each granted open is logged with the account id and feature, never the email or the content");
+upstream.length = 0; nextCalls = 0;
+const deny = [];
+for (const p of ["/locked/live-air/gnss-state.json", "/locked/live-ais/darkships.json", "/assets/osap-gnss.js", "/assets/osap-darkships.js", "/assets/osap-satplanes.js", "/locked/live-drones/orbits.json", "/locked/live-quiet/quiet.json"])
+  deny.push((await quiet(() => LOCK(req(p, "granted"), ctx))).status);
+ok(deny.every((x) => x === 404) && upstream.length === 0 && nextCalls === 0, "a granted account still gets 404 for every feature it was not granted, even ones written into the variable (gnss, darkships), and nothing is fetched");
+let gd = "skip";
+try { gd = await (await dataGateP)(req("/data/live/gnss/latest.json", "granted"), {}); } catch (e) { /* osap-data.js needs npm ci --prefix netlify */ }
+if (gd !== "skip") ok(gd && gd.status === 404, "nor the GPS interference data");
+const r1g = await quiet(() => LOCK(req("/locked/live-air/dark.json", "byrole"), ctx));
+const r2g = await quiet(() => LOCK(req("/locked/live-rfi/rfi.json", "byrole"), ctx));
+const r3g = await quiet(() => LOCK(req("/assets/osap-gnss.js", "byrole"), ctx));
+ok(r1g.status === 200 && r2g.status === 404 && r3g.status === 404, "an Identity role locked:airdark grants that feature only; locked:gnss and locked:* grant nothing");
+ok((await quiet(() => LOCK(req("/locked/live-rfi/rfi.json", "grantunconfirmed"), ctx))).status === 404, "an unconfirmed email in OSAP_LOCKED_GRANTS gets nothing");
+ok((await quiet(() => LOCK(req("/locked/live-rfi/rfi.json", "full"), ctx))).status === 404, "an account not named gets nothing, whatever its plan");
+const gl = grantsOf(USERS.granted, env.OSAP_LOCKED_GRANTS);
+ok(!isOwnerFn(USERS.granted, env.OSAP_OWNERS) && gl.size === 3, "named access never makes the account the owner");
+ok(grantsOf(USERS.granted, "").size === 0 && grantsOf(null, env.OSAP_LOCKED_GRANTS).size === 0, "removing the line (or signing out) ends the access");
+ok(featureOf("/assets/osap-rfi.js") === "rfi" && featureOf("locked/live-air/dark.json") === "airdark" && featureOf("locked/live-air/gnss-state.json") === "gnss" && featureOf("locked/live-air/index.json") === null, "each locked file belongs to exactly its own feature (live-air holds both a granted and an owner-only file)");
 env.OSAP_OWNER_KEY = OTHER_PRIV;
 const LOCK2 = (await import("../netlify/edge-functions/osap-locked.js?k=2")).default;
 const wrong = await LOCK2(req("/locked/live-rfi/rfi.json", "owner"), ctx);
@@ -134,7 +177,7 @@ ok(wrong.status === 500 && !(await wrong.text()).includes("sites"), "with the wr
 env.OSAP_OWNER_KEY = PRIV;
 
 let dataGate = null;
-try { dataGate = (await import("../netlify/edge-functions/osap-data.js")).default; } catch (e) { console.log("SKIP osap-data.js (run npm ci --prefix netlify): " + e.message); }
+try { dataGate = await dataGateP; } catch (e) { console.log("SKIP osap-data.js (run npm ci --prefix netlify): " + e.message); }
 if (dataGate) {
   for (const [who, tok] of [["signed out", null], ["a Full paying account during early access", "full"]]) {
     upstream.length = 0;

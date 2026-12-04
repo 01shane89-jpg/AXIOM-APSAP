@@ -6,7 +6,7 @@ The code's copy of this list is `tools/locked.mjs`, and `tests/locked.test.mjs` 
 
 ## How the lock works
 
-- **Deny by default.** Every other account gets `404 not found`: signed in or not, on any plan, during early access, team seats and beta codes included. The only exception is the owner's account, which `tools/owner.mjs` `isOwner()` decides on the server. That's an Identity account with the `owner` role, or a confirmed email listed in `OSAP_OWNERS`.
+- **Deny by default.** Every other account gets `404 not found`: signed in or not, on any plan, during early access, team seats and beta codes included. The exceptions are named access (below) and the owner's account, which `tools/owner.mjs` `isOwner()` decides on the server. That's an Identity account with the `owner` role, or a confirmed email listed in `OSAP_OWNERS`.
 - **Staff are not the owner.** The support role (`tools/support.mjs`, Settings > Support) is a separate Identity role that `isOwner()` never reads, so support staff get the same `404` as everyone else. `tests/support.test.mjs` checks this.
 - **Data is sealed before it leaves the job.** Each locked job encrypts its outputs and state with the owner key (`tools/seal_owner.mjs`, format `tools/seal_lib.mjs`). The repository, its `live-*` branches and GitHub Pages are public, so they only ever hold ciphertext. The public half of the key is `tools/owner-key.json`. The private half exists only as `OSAP_OWNER_KEY`, in the Netlify environment and in the GitHub Actions secrets.
 - **Serving.** `netlify/edge-functions/osap-locked.js` serves `/locked/<branch>/<file>` and the locked app files, and `netlify/edge-functions/osap-data.js` serves the locked `data/` paths. Both open files for the owner only.
@@ -25,6 +25,18 @@ The code's copy of this list is `tools/locked.mjs`, and `tests/locked.test.mjs` 
 | Aircraft orbit and racetrack finder (Shane, 2 Dec) | SIGINT / MASINT | none (the orbit part of `assets/osap-drones.js` gets no data for anyone else) | `live-drones`: orbits.json (taken out of the public drones.json) | refresh-drones.yml |
 | Planes found in Sentinel-2 passes | MASINT / IMINT | `assets/osap-satplanes.js`, `osap-planes-lib.js`, `osap-planes-worker.js` | none (worked out on the device) | none |
 | Nobody's reporting this: places two of the sensors above flagged while no headline names them (Today card and map layer) | SIGINT / MASINT | `assets/osap-quiet.js` | `live-quiet`: quiet.json, heat-days.json.gz | refresh-quiet.yml |
+
+## Named access
+
+Shane can let a named account open some locked features (Shane, 3 Dec 2026: the radar tools and aircraft gone quiet for two people he named). It is still deny by default:
+
+- **Only these features can be granted:** possible radar emitters (with triangulation, Watch alerts, radar heard at sea and the standing watches), radar coverage, and aircraft gone quiet. That list is `GRANTABLE` in `tools/locked.mjs`. Everything else in the table above stays owner-only, whatever a role or setting says.
+- **By exact account, on the server.** `netlify/edge-functions/osap-locked.js` gives a granted account only the files of the features it holds. Every other locked file still returns `404`. Named access never makes anyone the owner.
+- **Two ways to grant, both revocable:**
+  - an Identity role `locked:<feature>` on the account (`locked:rfi`, `locked:radarcov`, `locked:airdark`). Removing the role ends access at once.
+  - a line in the Netlify environment variable `OSAP_LOCKED_GRANTS`, `email: rfi radarcov airdark; email: …` (confirmed emails only). A change takes effect on the next deploy.
+- **Logged.** Each time a granted account opens a locked file, the edge function logs `locked.granted_open` with the account id and the feature, never the email or the content.
+- **Who has access** is kept in Netlify (the roles or the variable), not in this public repository. As of 3 Dec 2026 that is two accounts Shane named, for `rfi`, `radarcov` and `airdark`.
 
 ## Waiting for Shane's ruling (planning tools)
 

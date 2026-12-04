@@ -13,6 +13,12 @@
 //     in or not, any plan, early access or not, gets 404 as if nothing were there.
 //   - The page: a locked app file is never sent to anyone else, so its layer, tool, Watch alerts and pop-ups never appear.
 //     The service worker does not precache them (tests/locked.test.mjs checks).
+// Named access (Shane 2026-12-03: "Give Cenia and Hank the radar feature ... And the dark aircraft tracking"): the owner can
+// let a named account open chosen locked features, and nothing else. It is decided on the server, per feature, by exact
+// account, and never makes anyone the owner:
+//   - an Identity role "locked:<id>" on that account (Netlify > Identity > the user > Roles; removing it ends access at once), or
+//   - the Netlify environment variable OSAP_LOCKED_GRANTS, "email: id id; email: id" (a confirmed email only; read at deploy).
+// GRANTABLE limits what can be handed out this way; everything else stays owner-only whatever a role or the variable says.
 // Adding a feature: add it here, to docs/LOCKED_FEATURES.md, to the edge function's path list when it has app files, and seal
 // its job outputs with tools/seal_owner.mjs. tests/locked.test.mjs checks the pieces agree.
 
@@ -64,6 +70,9 @@ export const LOCKED = [
   },
 ];
 
+/** Features the owner may hand to a named account (Shane 2026-12-03: all radar tools and aircraft gone quiet). */
+export const GRANTABLE = ["rfi", "radarcov", "airdark"];
+
 export const LOCKED_ASSETS = LOCKED.flatMap((f) => f.assets || []);
 const LIVE_FILES = {};
 for (const f of LOCKED) for (const [b, files] of Object.entries(f.live || {})) (LIVE_FILES[b] = LIVE_FILES[b] || new Set()) && files.forEach((x) => LIVE_FILES[b].add(x));
@@ -77,3 +86,29 @@ export function lockedData(p) {
 }
 /** Is this site path ("assets/…" or "/assets/…") a locked app file? */
 export function lockedAsset(p) { return LOCKED_ASSETS.includes(String(p).replace(/^\/+/, "").replace(/[?#].*$/, "")); }
+
+/** The locked feature a request path belongs to ("assets/…" or "locked/<branch>/<file>"), or null. */
+export function featureOf(p) {
+  const rel = String(p).replace(/^\/+/, "").replace(/[?#].*$/, "");
+  const m = /^locked\/([^/]+)\/(.+)$/.exec(rel);
+  for (const f of LOCKED) {
+    if ((f.assets || []).includes(rel)) return f.id;
+    if (m && ((f.live || {})[m[1]] || []).includes(m[2])) return f.id;
+  }
+  return null;
+}
+/** The features a signed-in Identity user (as /.netlify/identity/user returns it) has been granted by name: roles
+    "locked:<id>", or their confirmed email in OSAP_LOCKED_GRANTS. Only GRANTABLE ids count. */
+export function grantsOf(u, grantsVar) {
+  const out = new Set();
+  if (!u) return out;
+  const roles = [].concat((u.app_metadata || u.appMetadata || {}).roles || []);
+  for (const r of roles) { const m = /^locked:([a-z0-9-]+)$/.exec(String(r)); if (m && GRANTABLE.includes(m[1])) out.add(m[1]); }
+  const email = u.email && (u.confirmed_at || u.confirmedAt) ? String(u.email).trim().toLowerCase() : "";
+  if (email) for (const part of String(grantsVar || "").split(";")) {
+    const i = part.indexOf(":");
+    if (i < 0 || part.slice(0, i).trim().toLowerCase() !== email) continue;
+    for (const id of part.slice(i + 1).split(/[\s,+]+/)) if (GRANTABLE.includes(id.trim())) out.add(id.trim());
+  }
+  return out;
+}
