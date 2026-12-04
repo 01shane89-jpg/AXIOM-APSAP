@@ -32,8 +32,12 @@ export const WINDOW_D = 90, RECENT_D = 30, CELL = 0.1, AZ_KM = 10;
 export const MIN_HITS = 3, MIN_DAYS = 3, MIN_RATIO = 0.35, CONTRAST = 2.5, MIN_OBS = 4, BASE_MIN_OBS = 4, MAX_CELLS = 400, MAX_SITES = 6000, MAX_PASSES = 4, MERGE_KM = 35, R_MIN = 30;
 // act-v1: each site's on/off history over the window, and "active again" after a quiet spell (see activity())
 export const ACT = "act-v1", BACK_HITS = 2, BACK_RECENT_D = 14, BACK_GAP_LOOKS = 4, BACK_GAP_D = 21, BACK_QUIET_D = 14, HOLE_SHARE = 0.4;
-export const SWATH = { IW1: [0, 0.34], IW2: [0.335, 0.69], IW3: [0.685, 1] };
-export const SW_NAMES = ["IW1", "IW2", "IW3"];
+// ew-v1: Extra Wide swath scenes (about 400 km, five sub-swaths), flown over seas, sea ice and the Arctic where IW is not, carry the
+// same listen-only reports. EW sub-swath shares of the ground range from the noise annotation's first/last range samples (Dec 2026).
+// A scene's sub-swaths are kept as an index into SW_NAMES: 0-2 IW, 3-7 EW, so older records read the same.
+export const SWATH = { IW1: [0, 0.34], IW2: [0.335, 0.69], IW3: [0.685, 1], EW1: [0, 0.285], EW2: [0.275, 0.465], EW3: [0.455, 0.66], EW4: [0.65, 0.835], EW5: [0.825, 1] };
+export const SW_NAMES = ["IW1", "IW2", "IW3", "EW1", "EW2", "EW3", "EW4", "EW5"];
+export const MODES = ["IW", "EW"], EW = "ew-v1";
 export const SOURCE = {
   id: "s1-rfi", name: "Copernicus Sentinel-1 RFI annotation (ESA)", host: "Microsoft Planetary Computer", lic: "Copernicus Sentinel data, free and open (credit required)",
   credit: "Contains modified Copernicus Sentinel data", nc: false,
@@ -80,7 +84,7 @@ export function sceneRecord(f, p) {
   const g = f && f.geometry, q = g && g.type === "Polygon" && g.coordinates && g.coordinates[0];
   if (!p || !Array.isArray(q) || q.length !== 5 || !q.every((c) => Array.isArray(c) && isFinite(c[0]) && isFinite(c[1]))) return null;
   const pr = f.properties || {}, href = String(((f.assets || {})["schema-product-vv"] || (f.assets || {})["schema-product-hh"] || {}).href || "");
-  const path = (/\/GRD\/(\d{4}\/\d\d?\/\d\d?\/IW\/[A-Z]{2}\/S1[A-Z]_IW_GRD[A-Z]_[0-9A-Z_]+)\/annotation\//.exec(href) || [])[1] || "";
+  const path = (/\/GRD\/(\d{4}\/\d\d?\/\d\d?\/(?:IW|EW)\/[A-Z]{2}\/S1[A-Z]_(?:IW|EW)_GRD[A-Z]_[0-9A-Z_]+)\/annotation\//.exec(href) || [])[1] || "";
   return {
     id: String(f.id).replace(/[^\w]/g, "").slice(0, 80), path,
     t: new Date(p.start).toISOString().slice(0, 19) + "Z", d: Math.round(p.stop - p.start),
@@ -356,7 +360,7 @@ export function burstLines(scenes) {
   }
   const out = [];
   for (const [pk, ss] of byPass) {
-    for (let sw = 0; sw < 3; sw++) {
+    for (let sw = 0; sw < SW_NAMES.length; sw++) {
       const bs = [];
       for (const s of ss) { const t0 = Date.parse(s.t); for (const x of s.b) if (x[0] === sw) bs.push({ s, at: t0 + x[1] * 100, v: x[2] }); }
       if (bs.length < 3) continue;

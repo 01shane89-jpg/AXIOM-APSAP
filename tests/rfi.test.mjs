@@ -1,7 +1,7 @@
 // Possible radar emitters from Sentinel-1 RFI flags (tools/rfi_lib.mjs, rules rfi-v1). Run from the repo root: node tests/rfi.test.mjs
 // Fixtures: a real RFI annotation (S1C pass over Cambodia, 27 Nov 2026) and its STAC item with tie points from the GeoTIFF.
 import fs from "node:fs";
-import { CONF, CONF_HIGH, confidence, ACT, BACK_GAP_LOOKS, holes, activity, RULES, FIX, SOURCE, SWATH, AZ_KM, BURST_MS, parseRfi, sceneRecord, mapper, sampleQuad, eachCell, findSites, prune, km, hull, cellOf, cellKey, newSites, burstLines, fixSite, fixSites, LINE_KEEP_D, compactLines, expandLines, pruneLines } from "../tools/rfi_lib.mjs";
+import { EW, MODES, CONF, CONF_HIGH, confidence, ACT, BACK_GAP_LOOKS, holes, activity, RULES, FIX, SOURCE, SWATH, AZ_KM, BURST_MS, parseRfi, sceneRecord, mapper, sampleQuad, eachCell, findSites, prune, km, hull, cellOf, cellKey, newSites, burstLines, fixSite, fixSites, LINE_KEEP_D, compactLines, expandLines, pruneLines } from "../tools/rfi_lib.mjs";
 
 let fails = 0;
 function ok(c, m) { console.log((c ? "PASS " : "FAIL ") + m); if (!c) fails++; }
@@ -31,11 +31,29 @@ for (const [l, s, lo, la] of item.tiepoints_line_sample_lon_lat) {
 }
 ok(worst < 1.5, "footprint corners place points within 1.5 km of the product's own tie points (worst " + worst.toFixed(2) + " km)");
 ok(M.azKm > 150 && M.azKm < 260, "scene length along track " + Math.round(M.azKm) + " km");
+// ew-v1: an Extra Wide swath scene (S1D, 4 Dec 2026) reads the same way, its five sub-swaths kept as 3-7
+{
+  const ex = fs.readFileSync("tests/fixtures/rfi/rfi-ew-hh-S1D-20261204T105224.xml", "utf8"), ei = JSON.parse(fs.readFileSync("tests/fixtures/rfi/item-S1D-EW-20261204T105224.json", "utf8"));
+  const ep = parseRfi(ex), er = sceneRecord(ei, ep), sws = new Set(ep.n.map((x) => x[0]));
+  ok(EW === "ew-v1" && MODES.join() === "IW,EW", "ew-v1: IW and EW scenes are read");
+  ok(ep && ep.n.length === 59 && [3, 4, 5, 6, 7].every((k) => sws.has(k)) && ep.n.every((x) => x[0] >= 3), "EW annotation: 59 listen-only packets on EW1-EW5 (kept as 3-7)");
+  ok(ep.mit === "None" && ep.b.length === 0, "this EW product ran no mitigation, so its burst reports carry no affected-lines share: it adds flags, not crossing lines");
+  ok(er && er.path.includes("/EW/") && /_EW_GRDM_/.test(er.path) && er.sat === "S1D", "EW record keeps its product path");
+  const eq = sampleQuad(er, [5, 50, 1, 1]), em = mapper(er.c), wide = km(em.at(0.5, 0)[1], em.at(0.5, 0)[0], em.at(0.5, 1)[1], em.at(0.5, 1)[0]);
+  const ac = km(eq[0][1], eq[0][0], eq[1][1], eq[1][0]);
+  ok(wide > 350 && wide < 450 && ac > 60 && ac < 100, "EW scene about " + Math.round(wide) + " km wide; EW3 quad about " + Math.round(ac) + " km across");
+  ok(Object.keys(SWATH).length === 8 && ["EW1", "EW2", "EW3", "EW4", "EW5"].every((k, i, A) => SWATH[k][1] > SWATH[k][0] && (!i || SWATH[k][0] < SWATH[A[i - 1]][1])), "EW sub-swaths cover the range, each overlapping the one before");
+  // a standout EW burst gives a line on its own sub-swath
+  const bs = [];
+  for (let k = 0; k < 9; k++) bs.push([5, k * 28, k === 4 ? 400 : 20]);
+  const L = burstLines([{ ...er, id: "ewL", b: bs }]);
+  ok(L.length === 1 && L[0].sw === 5 && L[0].half > 30 && L[0].half < 55, "a standout EW3 burst gives one line, half width " + (L[0] ? Math.round(L[0].half) : "-") + " km");
+}
 const q = sampleQuad(rec, rec.n[0]);
 ok(q && q.length === 4, "a packet gives a ground quad");
 const side = km(q[0][1], q[0][0], q[3][1], q[3][0]), across = km(q[0][1], q[0][0], q[1][1], q[1][0]);
 ok(Math.abs(side - Math.min(2 * AZ_KM, AZ_KM + (rec.n[0][1] * 100 / rec.d + 0.05) * M.azKm)) < 3 && across > 70 && across < 100, "quad: about " + Math.round(side) + " km along track, " + Math.round(across) + " km across (IW1)");
-ok(sampleQuad(rec, [1, 99999, 1, 1]) === null && sampleQuad(rec, [7, 10, 1, 1]) === null, "a packet outside the scene or on an unknown sub-swath is dropped");
+ok(sampleQuad(rec, [1, 99999, 1, 1]) === null && sampleQuad(rec, [8, 10, 1, 1]) === null, "a packet outside the scene or on an unknown sub-swath is dropped");
 let nc = 0; eachCell(q, () => nc++);
 ok(nc >= 8 && nc <= 40, "quad covers " + nc + " 0.1-degree cells");
 ok(SWATH.IW1[1] > SWATH.IW2[0] && SWATH.IW2[1] > SWATH.IW3[0], "sub-swaths overlap a little, no gap");
