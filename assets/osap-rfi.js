@@ -13,6 +13,7 @@
      from rising and falling passes and other orbits cross, with a 95 % error ellipse from re-drawing the passes at random.
      Checked 1 Dec 2026 on the two in-slice OPERA radars: 3 km (La Dole) and 6 km (Weissfluhgipfel) from the fix, against 23 and
      17 km for the strip crossing. The lines show on the map while a marker's pop-up is open.
+     fix-v2 (4 Dec 2026): the lines of passes up to a year old vote too (kept in the job's state), so more sites are placed.
    - What it is not: an identification or a military radar. Sentinel-1 listens only near 5.405 GHz (about 5.38 to 5.43 GHz,
      its IW bandwidth). Checked 1 Dec 2026 (tools/rfi_check_known.mjs) against the 169 active C-band weather radars in the
      EUMETNET OPERA list: the two inside that slice (5.430, 5.433 GHz) had a site 17 and 23 km away; the radars at 5.6 GHz were found

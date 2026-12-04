@@ -4,7 +4,8 @@
 // Run by .github/workflows/refresh-rfi.yml, or by hand with Node 20+ from the repo root:
 //   node tools/refresh_rfi.mjs OUT_DIR [PREV_DIR]          (env BBOX="w,s,e,n" limits the run to one area, for tests)
 // PREV_DIR holds the last published files: state.json.gz { rules, bf (oldest day listed so far), scenes: [record with n (listen-only
-// packets) and b (burst reports; scenes read before fix-v1 get them by the burst backfill)], skip: {id: n} }
+// packets) and b (burst reports; scenes read before fix-v1 get them by the burst backfill)], skip: {id: n}, lines: { days, l }
+// (fix-v2: burst lines of passes up to LINE_KEEP_D days old, see rfi_lib compactLines) }
 // and rfi.json. OUT_DIR gets both:
 //   rfi.json { schema, rules, built, src, window, counts, sites: [{ id, la, lo, r (km), st (recurring|new|quiet), hits, looks, days,
 //              geo, recent [hits, looks], base [hits, looks], psd, first, last, passes: [{ t, id, sat, dir, rel, sw, psd }] (newest 4),
@@ -20,7 +21,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import zlib from "node:zlib";
-import { RULES, SCHEMA, SOURCE, WINDOW_D, RECENT_D, FIX, ACT, CONF, confidence, parseRfi, sceneRecord, findSites, fixSites, prune, newSites, holes } from "./rfi_lib.mjs";
+import { RULES, SCHEMA, SOURCE, WINDOW_D, RECENT_D, FIX, ACT, CONF, LINE_KEEP_D, confidence, parseRfi, sceneRecord, findSites, fixSites, prune, newSites, holes, burstLines, compactLines, expandLines, pruneLines } from "./rfi_lib.mjs";
 import { loadRefs, loadAirfields, knownNear, scoreRefs } from "./rfi_refs.mjs";
 import { SEA, SEA_KEEP_D, COAST_DEG, seaFlags, keepSea, markSites, aisCheck } from "./rfi_sea.mjs";
 import { WATCH, WATCH_KEEP_D, keepWatch, watchReport, watchAlerts } from "./rfi_watch.mjs";
@@ -31,7 +32,7 @@ import { usable } from "./nc_strip.mjs";
 const [OUT, PREV] = process.argv.slice(2);
 if (!OUT) { console.error("usage: node tools/refresh_rfi.mjs OUT_DIR [PREV_DIR]"); process.exit(2); }
 const num = (v, d) => (v != null && v !== "" && isFinite(+v) ? +v : d);
-const REPAIR_DAYS = num(process.env.REPAIR_DAYS, 4), MAX_FETCH = num(process.env.MAX_FETCH, 8000), BURST_BF = num(process.env.BURST_BF, 20000), CONC = 24, BF_DAYS = num(process.env.BF_DAYS, 12), NEW_DAYS = 6, BUDGET_MS = num(process.env.BUDGET_MIN, 22) * 60e3;
+const LINE_BF_DAYS = num(process.env.LINE_BF_DAYS, 30), REPAIR_DAYS = num(process.env.REPAIR_DAYS, 4), MAX_FETCH = num(process.env.MAX_FETCH, 8000), BURST_BF = num(process.env.BURST_BF, 20000), CONC = 24, BF_DAYS = num(process.env.BF_DAYS, 12), NEW_DAYS = 6, BUDGET_MS = num(process.env.BUDGET_MIN, 22) * 60e3;
 const BBOX = process.env.BBOX ? process.env.BBOX.split(",").map(Number) : null;
 const UA = { "user-agent": "AXIOM-OSAP/1.0 (situational awareness; Sentinel-1 RFI annotation)" };
 const t0 = Date.now(), now = t0, DAY = 864e5;
@@ -164,6 +165,53 @@ if (noB.length && Date.now() - t0 < BUDGET_MS) {
   }));
 }
 
+// lines-v1 (fix-v2): the burst lines of older passes are kept LINE_KEEP_D days in state.lines { days: { day: lines }, l: rows } and vote
+// in the fixes. (1) Each whole day once it is 88 days old, from the scenes already read (while they are still in the window, so no
+// pass is lost to the prune; a pass counted twice is harmless, fixSite keeps one line per pass). (2) Backfill: the days before the
+// window are listed and their annotation files read again, LINE_BF_DAYS a run, newest first, until LINE_KEEP_D days are covered.
+// Only the lines are kept, never the scenes. A day whose listing failed or whose files failed to read (over 3 %) is tried again.
+state.lines = pruneLines(state.lines, now);
+let lRoll = 0, lBf = 0, lBfFail = 0;
+if (!BBOX) {
+  const rollTo = new Date(now - 88 * DAY).toISOString().slice(0, 10), byDay = new Map();
+  for (const s of state.scenes) { const d = s.t.slice(0, 10); if (d <= rollTo && !(d in state.lines.days)) (byDay.get(d) || byDay.set(d, []).get(d)).push(s); }
+  for (const [d, ss] of byDay) {
+    if (ss.some((x) => !Array.isArray(x.b))) continue; // the burst backfill has not reached this day yet
+    const rows = compactLines(burstLines(ss)).filter((r) => String(r[7]).slice(0, 10) === d);
+    state.lines.l.push(...rows); state.lines.days[d] = rows.length; lRoll++;
+  }
+  const keepFrom = new Date(now - LINE_KEEP_D * DAY).toISOString().slice(0, 10), todo = [];
+  for (let t = Date.parse(new Date(winFrom).toISOString().slice(0, 10) + "T00:00:00Z") - DAY; todo.length < LINE_BF_DAYS; t -= DAY) {
+    const d = new Date(t).toISOString().slice(0, 10);
+    if (d < keepFrom) break;
+    if (!(d in state.lines.days)) todo.push(d);
+  }
+  for (const d of todo) {
+    if (Date.now() - t0 > BUDGET_MS) break;
+    const a = Date.parse(d + "T00:00:00Z"), r = await listDays(a, a + DAY);
+    if (r.failed) { lBfFail++; continue; }
+    const items = r.out.filter((f) => f && f.id), recs = [];
+    let k = 0, fail = 0;
+    await Promise.all(Array.from({ length: CONC }, async () => {
+      while (k < items.length && Date.now() - t0 < BUDGET_MS) {
+        const f = items[k++], as = f.assets || {}, href = (as["schema-product-vv"] || as["schema-product-hh"] || {}).href;
+        if (!href || !/^https:\/\/sentinel1euwest\.blob\.core\.windows\.net\/s1-grd\//.test(href)) continue;
+        try {
+          const res = await fetch(href + "?" + (await sas()), { headers: UA, signal: AbortSignal.timeout(45000) });
+          if (res.status === 404) continue; // older products without the annotation
+          if (!res.ok) throw new Error("HTTP " + res.status);
+          const rec = sceneRecord(f, parseRfi(await res.text()));
+          if (rec) recs.push(rec);
+        } catch (e) { fail++; }
+      }
+    }));
+    if (k < items.length || fail > 0.03 * items.length) { lBfFail++; continue; } // out of time or too many failed: next run
+    const rows = compactLines(burstLines(recs)).filter((x) => String(x[7]).slice(0, 10) === d);
+    state.lines.l.push(...rows); state.lines.days[d] = rows.length; lBf++;
+  }
+}
+const kept = expandLines(state.lines.l);
+
 // watch-v1 (tools/rfi_watch.mjs): every scene over the border and Ream watch areas is kept past the window, before prune drops it.
 // The first run raises no alert: spots already past the rule then are the baseline and are marked as told.
 const firstWatch = !state.watch || typeof state.watch !== "object";
@@ -174,7 +222,7 @@ const keep = new Set(listed.map((f) => f.id));
 for (const k of Object.keys(state.skip)) if (!keep.has(k) && state.skip[k] < 9) delete state.skip[k];
 if (Object.keys(state.skip).length > 200000) state.skip = {};
 const sites = findSites(state.scenes, now);
-const fx = fixSites(sites, state.scenes.filter((s) => Date.parse(s.t) >= winFrom));
+const fx = fixSites(sites, state.scenes.filter((s) => Date.parse(s.t) >= winFrom), kept);
 // conf-v1: a grade and its reasons on every site, after the fixes (placement is part of it)
 for (const s of sites) s.cf = confidence(s);
 // sea-v1 (tools/rfi_sea.mjs): flags at sea from the scenes read this run (every scene in the window on the first run), kept
@@ -223,8 +271,8 @@ const counts = {
   scenes: state.scenes.length, flagged: state.scenes.filter((s) => s.n.some((x) => x[2])).length,
   packets: state.scenes.reduce((a, s) => a + s.n.length, 0), hits: state.scenes.reduce((a, s) => a + s.n.filter((x) => x[2]).length, 0),
   sites: sites.length, new: sites.filter((s) => s.st === "new").length, quiet: sites.filter((s) => s.st === "quiet").length,
-  fixed: sites.filter((s) => s.fix).length, conf: { high: sites.filter((s) => s.cf.g === "high").length, moderate: sites.filter((s) => s.cf.g === "moderate").length, low: sites.filter((s) => s.cf.g === "low").length }, merged: fx.merged, known: nearN, back: sites.filter((s) => s.back).length, sea: state.sea.length - seaInSites, bursts: state.scenes.filter((s) => Array.isArray(s.b)).length, lines: fx.lines,
-  run: { listed: listed.length, listFails, queued: queue.length, read: got, flagged, failed: bad, noAnnotation: miss, burstsRead: bGot, burstsFailed: bFail, repaired, watchScenes: Object.keys(state.watch.scenes).length, watchAlerts: firstWatch ? 0 : wr.alerts.length, seaFresh: fresh.length, aisChecked: aisDone, aisTracks: num(process.env.AIS_TRACKS, 40) - aisBudget.tracks, aisToken: aisTok, aisErr: aisErr || undefined, err: listErr || undefined },
+  fixed: sites.filter((s) => s.fix).length, conf: { high: sites.filter((s) => s.cf.g === "high").length, moderate: sites.filter((s) => s.cf.g === "moderate").length, low: sites.filter((s) => s.cf.g === "low").length }, merged: fx.merged, known: nearN, back: sites.filter((s) => s.back).length, sea: state.sea.length - seaInSites, bursts: state.scenes.filter((s) => Array.isArray(s.b)).length, lines: fx.lines, keptLines: state.lines.l.length, keptDays: Object.keys(state.lines.days).length,
+  run: { listed: listed.length, listFails, queued: queue.length, read: got, flagged, failed: bad, noAnnotation: miss, burstsRead: bGot, burstsFailed: bFail, repaired, linesRolled: lRoll, linesBackfilled: lBf, linesBfFailed: lBfFail, watchScenes: Object.keys(state.watch.scenes).length, watchAlerts: firstWatch ? 0 : wr.alerts.length, seaFresh: fresh.length, aisChecked: aisDone, aisTracks: num(process.env.AIS_TRACKS, 40) - aisBudget.tracks, aisToken: aisTok, aisErr: aisErr || undefined, err: listErr || undefined },
 };
 const body = {
   schema: SCHEMA, rules: RULES, fix: FIX, act: ACT, conf: CONF, built: new Date(now).toISOString(),
@@ -250,6 +298,6 @@ const st = { ...state, scenes: state.scenes.map(noM), watch: { ...state.watch, s
 fs.writeFileSync(path.join(OUT, "state.json.gz"), zlib.gzipSync(JSON.stringify(st)));
 console.log(`rfi ${RULES}: listed ${listed.length}, read ${got} new scenes (${flagged} with a flagged listen-only packet), ${miss} without annotation, ${bad} failed; ` +
   `${counts.scenes} scenes ${oldest || "-"}..${newest || "-"} in the window (${counts.hits}/${counts.packets} packets flagged); ${sites.length} possible emitters ` +
-  `(${counts.new} new, ${counts.quiet} quiet), ${counts.fixed} placed by crossing passes (bursts on ${counts.bursts} scenes, ${bGot} read this run); ${Math.round((Date.now() - t0) / 1000)} s` + (acc ? `; answer key: ${acc.groups.in.hit}/${acc.groups.in.n} in-band radars within ${acc.km} km, ${nearN} sites with a known radar or airfield near` : "; answer key not read (" + refsErr + ")") +
+  `(${counts.new} new, ${counts.quiet} quiet), ${counts.fixed} placed by crossing passes (bursts on ${counts.bursts} scenes, ${bGot} read this run; ${counts.keptLines} older lines kept from ${counts.keptDays} days, ${lBf} days backfilled); ${Math.round((Date.now() - t0) / 1000)} s` + (acc ? `; answer key: ${acc.groups.in.hit}/${acc.groups.in.n} in-band radars within ${acc.km} km, ${nearN} sites with a known radar or airfield near` : "; answer key not read (" + refsErr + ")") +
   `; at sea ${counts.sea} single-pass flags (${aisDone} AIS-checked, token ${aisTok}); watch ${counts.run.watchScenes} scenes kept, ${counts.run.watchAlerts} new alerts` + (firstWatch ? " (baseline run)" : "") + (listErr ? "; ERROR " + listErr : ""));
 if (listFails && !listed.length && !got) process.exit(1);
