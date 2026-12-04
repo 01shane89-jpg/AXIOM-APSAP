@@ -90,6 +90,8 @@ tests/pop_smoke.mjs
 tests/warngeo_smoke.mjs
 tests/airspace_smoke.mjs
 tests/sat_smoke.mjs
+# Sentinel-2 band views (color infrared, SWIR, NDVI ...) and See this place from space on a report (assets/osap-sat.js)
+tests/satbands_smoke.mjs
 # planes in the air in a Sentinel-2 pass (assets/osap-satplanes.js)
 tests/satplanes_smoke.mjs
 tests/newimg_smoke.mjs

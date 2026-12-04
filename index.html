@@ -848,6 +848,7 @@ html.phone #rv.rv-empty>.rvhead,html.phone #rv.rv-empty>.rvlist{display:none}
 #cf-asum{position:fixed;right:calc(var(--railw,372px) + 16px);width:min(420px,calc(100vw - var(--railw,372px) - 80px));overflow-y:auto;z-index:1500;background:var(--surface);border:1px solid var(--line);border-radius:10px;box-shadow:0 6px 24px rgba(0,0,0,.3);padding:0 14px 14px}#cf-asum[hidden],html:not([data-cf]) #cf-asum{display:none}#cf-asum .pkghead{position:sticky;top:0;background:var(--surface);padding-top:10px;display:flex;align-items:center}
 .pkghead .pkgsee{margin-left:auto;display:inline-flex;align-items:center;gap:4px;font:inherit;font-size:12px;font-weight:600;color:var(--accent);background:none;border:1px solid var(--line);border-radius:14px;padding:2px 9px;cursor:pointer;white-space:nowrap}.pkghead .pkgsee:hover{background:var(--accent-soft,#d6e3ee)}.pkghead .pkgsee ~ .osh{margin-left:6px}.pkghead .pkgsee + .x{margin-left:6px}
 html.phone .pkghead .pkgsee{min-height:36px;padding:4px 12px;font-size:13px}
+.pkgdl .pkgsat{display:inline-flex;align-items:center;margin-top:4px;min-height:32px;font:inherit;font-size:12px;font-weight:600;color:var(--accent);background:none;border:1px solid var(--line);border-radius:14px;padding:2px 10px;cursor:pointer}.pkgdl .pkgsat:hover{background:var(--accent-soft,#d6e3ee)}html.phone .pkgdl .pkgsat{min-height:40px;font-size:13px}
 .pkghead .x{margin-left:auto;font:inherit;font-size:18px;line-height:1;background:none;border:none;color:var(--muted);cursor:pointer;padding:0 4px}
 .pkgt{font-size:16px;font-weight:700;margin:6px 0 6px}
 .pkgchips{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:8px}
@@ -4647,7 +4648,10 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
           (r.victims ? '<span class="sub">' + esc(r.victims) + "</span>" : "") + '<span class="sub">As reported by the source</span></dd>' : "") +
         "<dt>Where</dt><dd>" + esc([r.place, r.prov].filter(Boolean).join(", ") || "Not stated") +
           '<span class="sub">' + esc(PREC[r.prec] || r.prec) + "</span>" +
-          (r.lat != null && isFinite(r.lat) ? '<span class="sub">' + esc(r.lat.toFixed(4) + ", " + r.lon.toFixed(4)) + ' · MGRS <b class="mgrs">' + esc(mgrsFor(r)) + "</b></span>" : "") + "</dd>" +
+          (r.lat != null && isFinite(r.lat) ? '<span class="sub">' + esc(r.lat.toFixed(4) + ", " + r.lon.toFixed(4)) + ' · MGRS <b class="mgrs">' + esc(mgrsFor(r)) + "</b></span>" : "") +
+          /* band views at the report's place and day (assets/osap-sat.js): a picture to check the report against, not a finding */
+          (r.lat != null && isFinite(r.lat) && isFinite(r.lon) && r.prec !== "province" && r.prec !== "none" && window.OSAP_SAT && window.OSAP_SAT.openAt ?
+            '<span class="sub"><button type="button" class="pkgsat" data-satband="1" title="Sentinel-2 passes before and after the report day at this place, in the band view that fits the report">See this place from space</button></span>' : "") + "</dd>" +
         (r.arrested != null || r.people != null || r.amount_thb != null || measures(r).length ? "<dt>Figures</dt><dd>" + esc([r.arrested != null ? r.arrested + " arrested" : "",
           r.people != null ? r.people.toLocaleString() + " people" : "", r.amount_thb != null ? fmtBaht(r.amount_thb) : ""].concat(measures(r)).filter(Boolean).join(", ")) +
           '<span class="sub">As reported by the source</span></dd>' : "") +
@@ -4698,6 +4702,11 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
     if (ftb) ftb.addEventListener("click", function () { window.OSAP_READER.open(ftb.getAttribute("data-ftread"), { title: r.title, src: s.name }); });
     var smb = box.querySelector("[data-seemap]");
     if (smb) smb.addEventListener("click", function () { seeOnMap(r, boxId); });
+    var sbb = box.querySelector("[data-satband]");
+    if (sbb) sbb.addEventListener("click", function () {
+      var T = window.OSAP_TIME, t = String(r.ts || ""), ms = r.tsLabel && T && T.parseT(r.tsLabel) || (/^\d{4}-\d\d-\d\dT\d\d:\d\d/.test(t) && T ? T.parseT(t) : Date.parse(t.slice(0, 10) + "T00:00:00Z"));
+      window.OSAP_SAT.openAt(r.lat, r.lon, { when: ms, title: r.title, text: [r.title, r.cat, r.detail].join(" ") });
+    });
     document.querySelector(".rail").scrollTop = 0;
     /* on a phone the package opens as a sheet over the page; on a tablet the rail sits below the map, so it is scrolled into view */
     if (!(window.ASAP_PHONE && window.ASAP_PHONE.sheet(box))) {
