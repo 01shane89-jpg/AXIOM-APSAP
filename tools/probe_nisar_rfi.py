@@ -10,6 +10,7 @@ import fsspec, h5py, numpy as np
 TOK = os.environ.get("EARTHDATA_TOKEN", "").strip()
 if not TOK: print("EARTHDATA_TOKEN: not set"); sys.exit(1)
 DAYS = int(os.environ.get("DAYS", "14")); MAXG = int(os.environ.get("MAXG", "3000")); BUDGET = float(os.environ.get("BUDGET_MIN", "40")) * 60
+POLS = [p for p in os.environ.get("POLS", "HH,VV").split(",") if p]
 K_MED, ISR_MIN, CELL = float(os.environ.get("K_MED", "8")), float(os.environ.get("ISR_MIN", "0.1")), 0.1
 UA = {"user-agent": "AXIOM-OSAP/1.0 probe"}
 fs = fsspec.filesystem("https", client_kwargs={"headers": {"Authorization": "Bearer " + TOK}}, block_size=2**20)
@@ -45,6 +46,7 @@ def frame(url, day):
         looks, hits = set(), {}
         for fq in rfi:
             for pol in rfi[fq]:
+                if POLS and pol not in POLS: continue
                 for raw in rfi[fq][pol]:
                     q = rfi[fq][pol][raw]
                     isr = np.array(q["interferenceSignalRatio"]).astype(float); t = np.array(q["nativeDopplerTime"]); r = np.array(q["slantRange"])
@@ -57,11 +59,10 @@ def frame(url, day):
                     for a, b in zip(cx.ravel(), cy.ravel()): looks.add((a, b))
                     hot = (isr > max(ISR_MIN, K_MED * med)) & np.isfinite(isr)
                     if hot.any():
-                        fr = np.array(q["frequency"]) / 1e6; hc = q["hitCount"]
+                        fr = np.array(q["frequency"]) / 1e6; mid = float((fr.min() + fr.max()) / 2)  # band centre (hitCount per block is too slow to read)
                         for ia, ir in zip(*np.nonzero(hot)):
                             c = (int(cx[ia, ir]), int(cy[ia, ir]))
-                            pk = float(fr[int(np.argmax(np.array(hc[ia, ir])))])
-                            if c not in hits or isr[ia, ir] > hits[c][0]: hits[c] = [float(isr[ia, ir]), pk]
+                            if c not in hits or isr[ia, ir] > hits[c][0]: hits[c] = [float(isr[ia, ir]), mid]
         return looks, hits
 
 t_start = time.time()
@@ -73,11 +74,11 @@ def job(x):
     if time.time() - t_start > BUDGET: return None
     try: return (x[1], frame(*x))
     except Exception: return "fail"
-with cf.ThreadPoolExecutor(8) as ex:
+with cf.ThreadPoolExecutor(int(os.environ.get("CONC", "16"))) as ex:
     for r in ex.map(job, gs):
         if r == "fail": fails += 1
         elif r and r[1]: recs.append(r)
-print(f"read {len(recs)} frames, failed {fails}, skipped for time {len(gs) - len(recs) - fails}, {time.time() - t_start:.0f} s")
+print(f"read {len(recs)} frames ({len(set(r[0] for r in recs))} days), failed {fails}, skipped for time {len(gs) - len(recs) - fails}, {time.time() - t_start:.0f} s")
 
 def sites(rs):
     look, hit, days = defaultdict(int), defaultdict(int), defaultdict(set)
