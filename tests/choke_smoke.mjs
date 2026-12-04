@@ -25,11 +25,22 @@ const shown = (p, s) => p.evaluate((s) => { const e = document.querySelector(s);
 
 
 import fs from "node:fs";
-const FILE = JSON.parse(fs.readFileSync("data/live/choke/index.json", "utf8"));
+// The committed file depends on the build: the sold version (OSAP_COMMERCIAL) carries no PortWatch ship counts. So the drawing
+// checks use a made-up file (fixture numbers, not PortWatch's) with the committed World Bank prices.
+const LIVE = JSON.parse(fs.readFileSync("data/live/choke/index.json", "utf8"));
+const wk = (a, b) => Array.from({ length: 48 }, (_, i) => +(i < 40 ? a + (i % 5) : b + (i % 3)).toFixed(1));
+const row = (id, name, lat, lon, avg7, v, chgBase, tanker7) => ({ id, name, lat, lon, last: "2026-11-29", avg7, prev28: avg7 + 1, yago28: v, base: { label: "2025 average", year: 2025, v }, chg28: -10, chgYago: chgBase, chgBase, tanker7, tankerBase: Math.round(v / 2), weeks: wk(v, avg7), weekEnd: "2026-11-29", s: "portwatch" });
+const PW = { ok: true, read: "2026-12-03T04:52Z", latest: "2026-11-29", rows: 12000, name: "IMF PortWatch, daily transit calls", url: "https://portwatch.imf.org/pages/port-monitor",
+  lic: "IMF PortWatch (IMF copyright and usage terms, imf.org/external/terms.htm); attribution, not yet cleared for commercial reuse", nc: true };
+const FILE = { schema: "osap-choke/1", asof: new Date().toISOString().slice(0, 19) + "Z", rules: "choke-v1", built: new Date().toISOString().slice(0, 16) + "Z",
+  sources: { portwatch: PW, pinksheet: LIVE.sources.pinksheet }, prices: LIVE.prices,
+  choke: [row("chokepoint6", "Strait of Hormuz", 26.29685349, 56.85984844, 1.7, 85.5, -98, 0.4), row("chokepoint28", "Kerch Strait", 45.267, 36.544, 0.4, 13.8, -97, 0.4),
+    row("chokepoint4", "Bab el-Mandeb Strait", 12.788, 43.349, 26, 36, -28, 8), row("chokepoint1", "Suez Canal", 30.59, 32.44, 45, 41, 10, 12),
+    Object.assign(row("chokepoint20", "Torres Strait", -10.6, 142.2, 7.3, 9, null, 1.1), { base: null, chgBase: null, tankerBase: null })] };
 async function open(opts, mode = {}) {
   const ctx = await browser.newContext({ serviceWorkers: "block", ...opts });
   const errors = [], got = [];
-  await ctx.route(/data\/live\/choke\/index\.json/, (r) => { got.push("choke"); return mode.down ? r.fulfill({ status: 404, body: "" }) : r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(FILE) }); });
+  await ctx.route(/data\/live\/choke\/index\.json/, (r) => { got.push("choke"); return mode.down ? r.fulfill({ status: 404, body: "" }) : r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(mode.file || FILE) }); });
   await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.abort());
   await ctx.addInitScript(() => { try { localStorage.setItem("osap-home", "map"); } catch (e) {} });
   const p = await ctx.newPage(); p.on("pageerror", (e) => errors.push(e.message));

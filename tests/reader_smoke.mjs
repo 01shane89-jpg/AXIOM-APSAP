@@ -37,6 +37,16 @@ X.items.unshift(
   { f: "tt-conv-au", t: "Test: an article OSAP has not read", d: now, u: A2, s: 1, k: "The Conversation (Australia) assessment" },
   { f: "tt-lowy", t: "Test: a copyright outlet's analysis", d: now, u: "https://www.lowyinstitute.org/the-interpreter/test-333", s: 1, k: "Lowy" });
 const xBody = 'window.OSAP_XC=window.OSAP_XC||{};window.OSAP_XC["au"]=' + JSON.stringify(X) + ";\n";
+// the feed list names both test feeds, whatever the build: the sold version (OSAP_COMMERCIAL) leaves non-commercial feeds such
+// as Lowy out of the committed feeds.js, and the page shows no item whose feed is not listed
+const fsrc = await readFile(join(root, "data/live/x/feeds.js"), "utf8");
+const fw = {}; new Function("window", fsrc)(fw);
+const XF = fw.OSAP_XF;
+XF.feeds["tt-conv-au"] = XF.feeds["tt-conv-au"] || { id: "tt-conv-au", name: "The Conversation (Australia) analysis", org: "The Conversation (Australia)", cat: "Analysis",
+  lic: "CC BY-ND 4.0 (theconversation.com/global/republishing-guidelines); headline and link only", nc: false, url: "https://theconversation.com/au", ok: true, asof: now.replace("T", " ") + "Z", n: 2 };
+XF.feeds["tt-lowy"] = { id: "tt-lowy", name: "Lowy Institute analysis", org: "Lowy Institute", cat: "Analysis", lic: "Publisher copyright; headline and link only", nc: true,
+  url: "https://www.lowyinstitute.org/", ok: true, asof: now.replace("T", " ") + "Z", n: 1 };
+const fBody = "window.OSAP_XF=" + JSON.stringify(XF) + ";\n";
 const SHA = "ab".repeat(32);
 const entry = { r: "conversation", at: "2026-11-17T10:00Z", sha: SHA, read: A1, bytes: 12345, x: EXTRACTOR, title: "Why Pacific security matters", pub: "2026-11-16T22:00:00Z",
   by: [{ n: "Jane Example", r: "Senior Lecturer, Example University" }, { n: "Sam Sample", r: "Professor, Sample Institute" }],
@@ -55,6 +65,7 @@ const ix = "window.OSAP_FTIX=" + JSON.stringify({ asof: "2026-11-17T10:00Z", ext
 const ctx = await browser.newContext({ serviceWorkers: "block", viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
 await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.abort());
 await ctx.route(/\/data\/live\/x\/au\.js(\?|$)/, (r) => r.fulfill({ status: 200, contentType: "text/javascript", body: xBody }));
+await ctx.route(/\/data\/live\/x\/feeds\.js(\?|$)/, (r) => r.fulfill({ status: 200, contentType: "text/javascript", body: fBody }));
 await ctx.route(/\/data\/live\/fulltext\/index\.js(\?|$)/, (r) => r.fulfill({ status: 200, contentType: "text/javascript", body: ix }));
 await ctx.route(/\/data\/live\/fulltext\/([0-9a-f]{2})\.js(\?|$)/, (r) => { const k = r.request().url().match(/fulltext\/([0-9a-f]{2})\.js/)[1]; return r.fulfill({ status: 200, contentType: "text/javascript", body: shardJs(k, store[k] || {}) }); });
 await ctx.addInitScript(() => { try { localStorage.setItem("osap-home", "map"); localStorage.setItem("osap-x-off", "{}"); } catch (e) {} });
