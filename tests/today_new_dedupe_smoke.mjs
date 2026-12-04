@@ -91,7 +91,10 @@ const r = await p.evaluate((cc) => {
   return { rows, cnt, n: F.length, dupUrls: urls.length - new Set(urls).size, dupTitles: dupTitles.length - new Set(dupTitles).size, wn: wn ? +wn.textContent.replace(/\D/g, "") : 0, after, variant,
     title: { n: T.length, first: T[0] && T[0].id, also, seenTitle, short, untr }, swap };
 }, setup.cc);
-ok(r.rows.length > 0 && new Set(r.rows).size === r.rows.length, `the card's rows are all different stories (${r.rows.length} rows)`);
+// untranslated posts share a stand-in line ("Thai post from @X, not translated yet"), so two different posts can read alike; their
+// own wording is checked by the link and title checks below (dupUrls, dupTitles use the original for untranslated items)
+const named = r.rows.filter((t) => !/, not translated yet$/.test(t));
+ok(r.rows.length > 0 && new Set(named).size === named.length, `the card's rows are all different stories (${r.rows.length} rows, ${r.rows.length - named.length} untranslated)`);
 ok(r.dupUrls === 0, `the new list holds each link once (${r.dupUrls} repeats)`);
 ok(r.cnt === r.n, `the card counts the deduped list (${r.cnt} = ${r.n})`);
 ok(r.n < setup.raw, `the deduped list is shorter than the raw live records (${r.n} < ${setup.raw})`);
