@@ -7,10 +7,10 @@ let fails = 0;
 function ok(c, m) { console.log((c ? "PASS " : "FAIL ") + m); if (!c) fails++; }
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
-ok(same(T.SRC.map((s) => s.id), ["s1", "nisar", "dist", "dswx-s1", "dswx-hls"]), "sources: Sentinel-1 radar, NISAR radar, change alerts, water from radar, water from optical");
+ok(same(T.SRC.map((s) => s.id), ["s1", "nisar", "dist", "dswx-s1", "dswx-hls", "nl", "nl-raw"]), "sources: Sentinel-1 radar, NISAR radar, change alerts, water from radar and optical, night lights (Black Marble, as seen)");
 ok(T.cmrUrl("dswx-s1", [1, 2, 3, 4], 0, 864e5).includes("short_name=OPERA_L3_DSWX-S1_V1") && T.tileUrl("dswx-hls", "2026-12-01", 1, 2, 3).includes("/OPERA_L3_Dynamic_Surface_Water_Extent-HLS/default/2026-12-01/GoogleMapsCompatible_Level12/1/2/3.png"), "water maps: CMR collection and GIBS layer");
 ok(T.SRC.filter((s) => s.legend).length === 3 && T.srcOf("dswx-s1").legend.some((l) => l[1] === "Open water"), "change alerts and both water maps carry a legend");
-ok(T.SRC.every((s) => /^https:\/\//.test(s.link) && s.layer && s.short && s.nz >= 12), "every source has a GIBS layer, CMR collection, zoom and an https info link");
+ok(T.SRC.every((s) => /^https:\/\//.test(s.link) && s.layer && (s.daily ? !s.short && s.nz === 8 : s.short && s.nz >= 12)), "every source has a GIBS layer, an https info link, and a CMR collection (granule products) or a daily GIBS time domain (night lights, zoom 8)");
 const bb = [100.46, 13.71, 100.54, 13.79];
 const u = T.cmrUrl("s1", bb, Date.UTC(2026, 9, 1), Date.UTC(2026, 11, 4));
 ok(u.startsWith("https://cmr.earthdata.nasa.gov/search/granules.json?short_name=OPERA_L2_RTC-S1_V1&bounding_box=100.46,13.71,100.54,13.79&temporal=2026-10-01T00:00:00Z,2026-12-04T00:00:00Z"), "CMR address: collection, box, period");
@@ -74,6 +74,19 @@ const n13 = T.plan([100.48, 13.73, 100.52, 13.77], 13, 640);
 ok(n13.z === 13, "NISAR goes to zoom 13 on a small box");
 const wrap = T.plan([179.9, 0, 180, 0.1], 12, 640);
 ok(wrap.tiles.every((t) => t.x >= 0 && t.x < 4096), "tile x stays inside the world at the antimeridian");
+
+// night lights
+const nb = T.boxFor("nl", [100.46, 13.71, 100.54, 13.79]);
+ok(nb[2] - nb[0] > 0.5 && nb[3] - nb[1] > 0.5 && Math.abs((nb[0] + nb[2]) / 2 - 100.5) < 1e-9, "night lights widen an 8 km box to 60 km round the same middle");
+ok(same(T.boxFor("s1", [1, 2, 3, 4]), [1, 2, 3, 4]) && same(T.boxFor("nl", [90, 5, 110, 20]), [90, 5, 110, 20]), "radar boxes and boxes already wide are left alone");
+ok(T.tooBigFor("s1", [97, 5, 106, 21]) && !T.tooBigFor("nl", [97, 5, 106, 21]) && T.tooBigFor("nl", [60, 0, 100, 30]), "Thailand's whole map view: too big for 30 m radar, fine for night lights; a 40 degree box too big for both");
+const dr = T.dailyRows([["2026-09-01", "2026-11-28"], ["2026-11-30", "2026-12-02"]], Date.UTC(2026, 10, 25), Date.UTC(2026, 11, 3));
+ok(same(dr.map((r) => r.day), ["2026-12-02", "2026-12-01", "2026-11-30", "2026-11-28", "2026-11-27", "2026-11-26", "2026-11-25"]), "nightly rows: every night GIBS has in the period, newest first, the gap left out");
+ok(same(T.dailyRows(null, 0, 864e5 * 3), []), "no time domain: no nights listed (nothing to guess)");
+const np = T.pickPair(dr, Date.parse("2026-11-29T15:00:00Z"), false);
+ok(np.after.day === "2026-11-30" && np.before.day === "2026-11-28", "outage on 29 Nov (no picture that night): After 30 Nov, Before 28 Nov");
+ok(T.suggestSrc("Blackout hits 5 provinces") === "nl" && T.suggestSrc("Typhoon floods city, 2 million without power") === "nl" && T.suggestSrc("Drone strike: substation hit, load shedding") === "nl", "power-cut words: night lights (before flood words)");
+ok(T.tileUrl("nl", "2026-11-30", 8, 120, 200) === "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/VIIRS_NOAA20_GapFilled_BRDF_Corrected_DayNightBand_Radiance/default/2026-11-30/GoogleMapsCompatible_Level8/8/120/200.png", "Black Marble tile address (Level8)");
 
 console.log(fails ? fails + " FAILED" : "all passed");
 process.exit(fails ? 1 : 0);
