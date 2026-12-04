@@ -4,6 +4,7 @@
 "tests/state_history_smoke.mjs": 14,
 "tests/lock_smoke.mjs": 38,
 "tests/tier_smoke.mjs": 312,
+"tests/paid_path_smoke.mjs": 60,
 "tests/push_server_smoke.mjs": 13,
 "tests/webpush.test.mjs": 0,
 "tests/locked_requests_smoke.mjs": 122,
