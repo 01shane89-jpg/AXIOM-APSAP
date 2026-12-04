@@ -86,6 +86,9 @@ jobs:
       - run: node tests/case_vault.test.mjs
       # Team, Organisation and paid pilot (tools/teams.mjs, netlify/functions/osap-teams.mjs): seats, roles, Paddle sandbox, webhooks
       - run: node tests/teams.test.mjs
+      # user support for the owner and support staff (tools/support.mjs, netlify/functions/osap-admin.mjs): roles, privacy,
+      # audit log, ops done once, comps, and support never reaching the owner-only locked features
+      - run: node tests/support.test.mjs
       # Netlify production deploys come in batches (tools/netlify_ignore.mjs): 15 credits each
       - run: node tests/netlify_ignore.test.mjs
       # a depth-1 run whose origin/main was moved by a fetch must not roll main back (24 Nov 2026 12:07Z)

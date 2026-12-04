@@ -13,7 +13,7 @@
 ["n13639615880",-0.2405,-76.9438,"ec",{"amenity":"hospital","healthcare":"hospital"}],
 ["n13665962303",-0.42472,-77.84523,"ec",{"name":"subcentro","amenity":"hospital","healthcare":"hospital"}],
 ["n13676631141",-0.34204,-77.8135,"ec",{"name":"C.S El Chaco","amenity":"hospital","healthcare":"hospital"}],
-["n14135087803",-0.90652,-77.80633,"ec",{"name":"Hospital Standler Ritcher","amenity":"hospital","healthcare":"hospital","healthcare:speciality":"body;chiropractic;emergency","emergency":"yes","phone":"2889-129","addr:street":"Rocafuerte (C-5)","addr:city":"Archidona","opening_hours":"24 HORAS"}],
+["n14135087803",-0.90652,-77.80633,"ec",{"name":"Hospital Standler Ritcher","amenity":"hospital","healthcare":"hospital","healthcare:speciality":"body;chiropractic;emergency","emergency":"yes","phone":"2889-129","addr:street":"Rocafuerte (C-5)","addr:city":"Archidona","opening_hours":"24/7"}],
 ["n14136141539",-0.71904,-77.57627,"ec",{"amenity":"hospital","healthcare":"hospital"}],
 ["n14136141540",-0.72339,-77.57573,"ec",{"name":"Subcentro wawa sumaco","amenity":"hospital","healthcare":"hospital","healthcare:speciality":"anthroposophical","emergency":"yes","operator":"Ecu 911","addr:housenumber":"45","addr:street":"via hollin loreto-coca , comunidad wawa sumaco barrio central","addr:city":"Archidona","addr:postcode":"150350"}],
 ["n14137758327",-0.43619,-76.99937,"ec",{"name":"COCA 3","amenity":"hospital","healthcare":"hospital"}],

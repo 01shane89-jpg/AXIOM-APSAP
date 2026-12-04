@@ -16,7 +16,7 @@
 ["n4226592589",58.29051,26.76805,"ee",{"name":"Lennundusmuuseum","aeroway":"aerodrome","icao":"EELM"}],
 ["n429556431",58.1401,26.247,"ee",{"name":"Rõngu hooldushaigla","amenity":"hospital"}],
 ["n4568579951",59.3588,26.96745,"ee",{"name":"Karell Kiirabi AS, Kiviõli tugipunkt","emergency":"ambulance_station","addr:housenumber":"16","addr:street":"Vabaduse pst","addr:city":"Kiviõli"}],
-["n4642325522",59.36428,26.35499,"ee",{"name":"Rakvere lennuväli","aeroway":"aerodrome","icao":"EERE"}],
+["n4642325522",59.36428,26.35499,"ee",{"name":"Rakvere lennuväli","aeroway":"aerodrome","icao":"EERE","wikidata":"Q15088339"}],
 ["n4922191685",59.33033,27.41915,"ee",{"amenity":"clinic","healthcare":"clinic"}],
 ["n5649915302",58.74354,27.81827,"ru",{"name":"Объединенная психотерапевтическая служба","amenity":"clinic","healthcare":"clinic"}],
 ["n580999346",59.38994,27.74529,"ee",{"name":"Sillamäe Haigla","amenity":"hospital","healthcare":"hospital"}],

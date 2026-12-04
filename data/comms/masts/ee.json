@@ -1,4 +1,4 @@
-{"cc":"ee","at":"2026-11-04T12:03:50Z","base":"2026-11-04T12:02:20Z","m":[
+{"cc":"ee","at":"2026-12-04T04:20:29Z","base":"2026-12-04T04:19:03Z","m":[
 ["n10049755271",59.06849,25.159,{"communication:mobile_phone":"yes","height":"81","man_made":"mast","tower:construction":"guyed_lattice","tower:type":"communication"}],
 ["n10057904137",58.57797,24.15849,{"communication:mobile_phone":"yes","height":"80","man_made":"mast","tower:construction":"guyed_lattice","tower:type":"communication"}],
 ["n10059730041",59.1095,25.17265,{"communication:mobile_phone":"yes","man_made":"mast","tower:type":"communication"}],
@@ -262,6 +262,7 @@
 ["n14281467640",59.2479,25.32036,{"communication:mobile_phone":"yes","man_made":"mast","tower:type":"communication"}],
 ["n1430852821",58.99756,24.05601,{"man_made":"tower","tower:type":"communication"}],
 ["n1433659450",58.97589,23.89697,{"communication:mobile_phone":"yes","man_made":"mast","tower:type":"communication"}],
+["n14356762313",59.34605,24.70697,{"man_made":"tower","tower:construction":"lattice","tower:type":"communication"}],
 ["n1450285444",59.2344,24.28154,{"communication:mobile_phone":"yes","height":"80","man_made":"mast","tower:construction":"guyed_lattice","tower:type":"communication"}],
 ["n1547883283",59.13993,27.81703,{"height":"63","man_made":"mast","tower:construction":"guyed_lattice","tower:type":"communication"}],
 ["n1580852926",59.46714,24.46182,{"man_made":"tower","operator":"emt","tower:type":"communication"}],
@@ -395,7 +396,7 @@
 ["n1943270381",58.93852,23.58582,{"man_made":"tower","tower:type":"communication"}],
 ["n1943270393",58.94515,23.59119,{"man_made":"tower","tower:type":"communication"}],
 ["n1943270396",58.94553,23.58799,{"man_made":"tower","tower:type":"communication"}],
-["n1943270398",58.96948,23.8352,{"man_made":"tower","tower:type":"communication"}],
+["n1943270398",58.96948,23.8352,{"communication:mobile_phone":"yes","man_made":"tower","tower:type":"communication"}],
 ["n1943270505",58.99784,24.07301,{"man_made":"tower","tower:type":"communication"}],
 ["n1943270577",59.20901,23.71933,{"man_made":"tower","tower:type":"communication"}],
 ["n1943328439",59.20712,23.50576,{"communication:mobile_phone":"yes","height":"100","man_made":"mast","tower:construction":"guyed_lattice","tower:type":"communication"}],
