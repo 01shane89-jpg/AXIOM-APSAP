@@ -4651,7 +4651,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
           (r.lat != null && isFinite(r.lat) ? '<span class="sub">' + esc(r.lat.toFixed(4) + ", " + r.lon.toFixed(4)) + ' · MGRS <b class="mgrs">' + esc(mgrsFor(r)) + "</b></span>" : "") +
           /* band views at the report's place and day (assets/osap-sat.js): a picture to check the report against, not a finding */
           (r.lat != null && isFinite(r.lat) && isFinite(r.lon) && r.prec !== "province" && r.prec !== "none" && window.OSAP_SAT && window.OSAP_SAT.openAt ?
-            '<span class="sub"><button type="button" class="pkgsat" data-satband="1" title="Sentinel-2 passes before and after the report day at this place, in the band view that fits the report">See this place from space</button></span>' : "") + "</dd>" +
+            '<span class="sub"><button type="button" class="pkgsat" data-satband="1" title="Sentinel-2 passes before and after the report day at this place, in the band view that fits the report, with cloud-proof radar and land change alerts">See this place from space</button></span>' : "") + "</dd>" +
         (r.arrested != null || r.people != null || r.amount_thb != null || measures(r).length ? "<dt>Figures</dt><dd>" + esc([r.arrested != null ? r.arrested + " arrested" : "",
           r.people != null ? r.people.toLocaleString() + " people" : "", r.amount_thb != null ? fmtBaht(r.amount_thb) : ""].concat(measures(r)).filter(Boolean).join(", ")) +
           '<span class="sub">As reported by the source</span></dd>' : "") +
@@ -10402,6 +10402,8 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
 <!-- Planes in the air in a Sentinel-2 pass (Satellite before/after > Planes in the air): the colour bands are taken up to a second apart -->
 <script src="assets/osap-planes-lib.js"></script>
 <script src="assets/osap-satplanes.js"></script>
+<!-- Radar (Sentinel-1, NISAR) and land change alerts (OPERA DIST-ALERT) in Satellite before/after: NASA CMR dates + GIBS pictures -->
+<script src="assets/osap-satradar.js"></script>
 <script src="assets/osap-newimg.js"></script>
 <!-- Land, sea and night lights (Map overlays): NASA night lights by date, 10 m land cover by year, nautical seamarks -->
 <script src="assets/osap-reflayers.js"></script>

@@ -63,6 +63,7 @@
 "tests/warngeo_smoke.mjs": 24,
 "tests/sat_smoke.mjs": 20,
 "tests/satbands_smoke.mjs": 45,
+"tests/satradar_smoke.mjs": 60,
 "tests/newimg_smoke.mjs": 27,
 "tests/keydates_smoke.mjs": 8,
 "tests/coverage_smoke.mjs": 5,

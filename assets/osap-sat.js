@@ -431,12 +431,12 @@
     lat = +lat; lon = +lon; o = o || {}; if (!isFinite(lat) || !isFinite(lon) || Math.abs(lat) > 85 || Math.abs(lon) > 180) return false;
     var v = viewOf(o.view || suggestView(o.text)).id; P.view = v; save();
     var w = o.when != null ? (typeof o.when === "number" ? o.when : Date.parse(o.when)) : NaN;
-    open({ lat: lat, lon: lon, when: isFinite(w) && w <= Date.now() + DAY ? w : NaN, title: String(o.title || "").slice(0, 160), view: v, auto: !o.view });
+    open({ lat: lat, lon: lon, when: isFinite(w) && w <= Date.now() + DAY ? w : NaN, title: String(o.title || "").slice(0, 160), text: String(o.text || "").slice(0, 600), view: v, auto: !o.view });
     if (S.area) map.fitBounds([[S.area[1], S.area[0]], [S.area[3], S.area[2]]], { padding: [20, 20] });
     return true;
   }
   function setView(id) { var v = viewOf(id); if (v.id !== id) return; P.view = v.id; save(); S.picErr = {}; draw(); paint(); }
-  function close() { if (!el) return; S.run++; if (S.ac) S.ac.abort(); el.hidden = true; swipeOff(); }
+  function close() { if (!el) return; S.run++; if (S.ac) S.ac.abort(); el.hidden = true; swipeOff(); if (W.OSAP_SATRADAR) W.OSAP_SATRADAR.clear(); }
   function scLine(p, which) {
     if (!p) return "<i>none picked</i>";
     return "<b>" + which + "</b> " + esc(dual(p.t)) + " · " + esc(p.sat) + " · " + esc(cloudTxt(p.cloud)) + " <span class=\"mut\">(whole tile)</span><br>" +
@@ -477,7 +477,8 @@
     if (S.rep) h += '<p class="rep" style="font-size:12px;margin:4px 0;padding:6px 8px;border-left:3px solid var(--accent,#0b7285);background:var(--surface2,#f4f4f4)"><b>From a report</b>' + (S.rep.title ? ": " + esc(S.rep.title) : "") +
       "<br>" + (isFinite(S.rep.when) ? "Report day " + esc(isoDay(S.rep.when)) + ": After is the first clear pass from that day, Before the last clear pass ahead of it. " : "No usable report date, so the newest passes are picked. ") +
       (S.rep.auto && S.rep.view !== "natural" ? esc(viewOf(S.rep.view).name) + " picked from the report's words. " : "") +
-      "8 km box round the report's point, which may be approximate.</p>";
+      "8 km box round the report's point, which may be approximate." +
+      (W.OSAP_SATRADAR ? ' <button type="button" data-sat="radar" style="margin-top:4px">Radar and change alerts (see through cloud)</button>' : "") + "</p>";
     if (S.err) h += '<p class="err" role="alert">' + esc(S.err) + "</p>";
     if (S.busy) h += '<p class="mut" role="status">' + esc(S.busy) + "</p>";
     var b = find(S.before), a = find(S.after);
@@ -497,6 +498,8 @@
     if (W.OSAP_SATPLANES) h += '<div class="row" style="border-top:1px solid var(--line,#ddd);padding-top:8px;margin-top:8px"><b>Planes in the air</b>' +
       (a ? '<button type="button" data-sat="planes" title="Look for aircraft in flight in the After pass: Sentinel-2 takes its color bands a split second apart, so a moving plane shows up as a little rainbow">Find planes in the After pass</button>' : '<span class="mut">Pick an After pass first.</span>') +
       '</div><div id="satpl"></div>';
+    /* radar and land-change alerts for the same box and report day (assets/osap-satradar.js fills #satrad) */
+    if (W.OSAP_SATRADAR && bb && !tooBig(bb)) h += '<div id="satrad"></div>';
     /* the passes */
     var L = S.passes.filter(function (p) { return P.maxc >= 100 || (p.cloud != null && p.cloud <= P.maxc) || p.key === S.before || p.key === S.after; });
     h += '<div class="row"><b>Passes over the area</b><label class="mut">Cloud <select data-sat="maxc" aria-label="Show passes with cloud">' + CLOUDS.map(function (o) { return '<option value="' + o[0] + '"' + (o[0] === P.maxc ? " selected" : "") + ">" + o[1] + "</option>"; }).join("") + "</select></label>" +
@@ -516,6 +519,7 @@
     h += '<div class="attr">' + attrHtml() + "</div>";
     c.innerHTML = h;
     if (W.OSAP_SATPLANES) W.OSAP_SATPLANES.into(c.querySelector("#satpl"));
+    if (W.OSAP_SATRADAR) W.OSAP_SATRADAR.into(c.querySelector("#satrad"), { area: bb && !tooBig(bb) ? bb : null, rep: S.rep });
   }
   function aspect() {
     var bb = S.area; if (!bb) return "1/1";
@@ -693,6 +697,7 @@
     if (k === "area") { open(); return; }
     if (k === "zoom") { if (S.area) map.fitBounds([[S.area[1], S.area[0]], [S.area[3], S.area[2]]], { padding: [20, 20] }); return; }
     if (k === "older") { load(true); return; }
+    if (k === "radar") { var rd = el.querySelector("#satrad"); if (rd) { rd.scrollIntoView({ block: "start", behavior: "smooth" }); var f = rd.querySelector("select"); if (f) f.focus({ preventScroll: true }); } return; }
     if (k === "planes") { var pa = find(S.after); if (pa && W.OSAP_SATPLANES) W.OSAP_SATPLANES.run(pa, S.area, S.src); return; }
     if (k === "gafter") { var a = find(S.after); if (a) { P.gon = true; setGibsDate(isoDay(a.t)); } return; }
     var m = t.getAttribute("data-sat-mode"); if (m) { mode(m); return; }
