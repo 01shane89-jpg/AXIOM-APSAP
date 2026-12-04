@@ -9,7 +9,8 @@ export const NAMES = { free: "Free", mid: "Mid", full: "Full" };
 // Shane 2026-10-18: "start at 100$/year for full access and tier the rest off that with a 14 day free trial". The prices
 // charged are set in Paddle, which also lowers them by the buyer's billing country; these are the US-dollar prices shown.
 export const PRICES = { free: "US$0, free account", mid: "US$50 a year or US$5 a month", full: "US$100 a year or US$10 a month" };
-export const TRIAL_DAYS = 14;
+// Shane 2026-12-04: "remove the free trial". 0 = no trial: buy buttons say "Choose Mid/Full" and no trial line is shown.
+export const TRIAL_DAYS = 0;
 export const DATA_DEFAULT = "mid";
 
 // Data and source files, by path from the site root.
