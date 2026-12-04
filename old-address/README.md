@@ -35,8 +35,6 @@ Steps 3 to 5 should run back to back (a few minutes).
 
 ## Outside the repository (Shane)
 
-- Paddle: approve the domain `osap.axiom-intelligence-systems.com`; change the webhook URL to
-  `https://osap.axiom-intelligence-systems.com/api/paddle-webhook` (the stand-in passes the old URL on meanwhile).
 - Esri (ArcGIS Location Platform): add `https://osap.axiom-intelligence-systems.com` to the key's allowed referrers, or the
   Esri base maps stop on the new address.
 - Users sign in once more on the new address: the sign-in is per address and is never carried.

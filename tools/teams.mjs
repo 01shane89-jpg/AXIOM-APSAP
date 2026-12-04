@@ -14,8 +14,9 @@
 // its own case decision record. A team admin never gets into a case they do not lead: the case rules decide, not this file.
 //
 // Every change is a command that writes one decision record: who, in which role, to what, why, the team version before and
-// after, and when. Paddle's webhook is the only thing that changes what was paid (status, seats, paid-through date); it acts
-// as actor "paddle", and an event Paddle sends twice, or later than a newer one, changes nothing.
+// after, and when. applyBilling is the only thing that changes what was paid (status, seats, paid-through date); it acts as
+// actor "billing", and an event delivered twice, or later than a newer one, changes nothing. Team checkout is not open yet
+// (Paddle was removed 2026-12-04; Stripe sells the personal plans only): nothing calls applyBilling until it is.
 //
 // Records in the Netlify Blobs store "osap-teams":
 //   t/<team id>               the team, with "last", the decision record that made this version, in the same write
@@ -23,7 +24,7 @@
 //   o/<hash of account + op>  an op already done: { team, version }
 //   u/<hash of account id>    { team } the team an account is in      } lookups only; who may do what is always read from
 //   i/<hash of email>         { teams } the teams an email is invited to } t/<team id>
-//   p/<Paddle id>             { team } a Paddle subscription or transaction, so a webhook finds its team
+//   p/<billing id>            { team } a subscription or transaction, so a billing event finds its team
 //   launch                    { teams } the teams that took the launch offer (LAUNCH.customers at most)
 // Logs carry the command, a short team id and the status only: never emails, names or reasons.
 import { BUSINESS, LAUNCH, SEAT_GRACE_DAYS, quote } from "./tiers.mjs";
@@ -224,11 +225,11 @@ export async function run(store, actor, body, opts = {}) {
       }
       case "plan": {
         // before paying, any plan; after a pilot, Organisation (the pilot's credit then comes off the first year). Seats on a
-        // paid Team or Organisation change through Paddle ("seats" in the function), never here.
+        // paid Team or Organisation change only through billing (applyBilling), never here.
         if (!admin) throw no("Only an admin can choose the plan.");
         const plan = String(b.plan || ""), interval = String(b.interval || (plan === "pilot" ? "once" : "year"));
         const fromPilot = t.plan === "pilot" && t.pilot && plan === "org";
-        if (t.status !== "unpaid" && !fromPilot) throw bad("This team has paid already. Change seats from the team page; change the plan by writing to us.");
+        if (t.status !== "unpaid" && !fromPilot) throw bad("This team has paid already. To change seats or the plan, write to us.");
         if (plan === "pilot" && t.pilot) throw bad("A team has one pilot.");
         const q = checkPlan(plan, interval, plan === "pilot" ? BUSINESS.pilot.seats : b.seats);
         if (q.seats < used(t)) throw bad("The team has " + used(t) + " people and invites. Remove some first, or choose more seats.");
@@ -354,63 +355,9 @@ async function flush(store, d) { await store.setJSON(logKey(d.team, d.version), 
 
 /* ---------- paying ---------- */
 /**
- * What the function asks Paddle for when an admin pays: { quote, items: [{ price_id, quantity }], discount, custom_data,
- * currency_code }. discount is null or the one-use Paddle discount to create first. prices: tools/paddle.mjs priceIds().
- * Throws when the team has paid already or a price is not set up.
- */
-export async function checkoutFor(store, actor, id, prices, now = Date.now()) {
-  if (!actor) throw new TeamError(401, "Sign in first.");
-  const r = await readTeam(store, id);
-  if (!r || !roleIn(r.t, actor)) throw deny();
-  const t = r.t;
-  if (roleIn(t, actor) !== "admin") throw no("Only an admin can pay for the team.");
-  const fromPilot = t.plan === "org" && t.pilot && t.billing && !t.billing.subscription;
-  if (t.status !== "unpaid" && !fromPilot && !(t.status === "ended")) throw bad("This team has paid already.");
-  if (t.plan === "pilot" && t.pilot) throw bad("A team has one pilot.");
-  const taken = await store.get("launch", { type: "json" });
-  const launch = launchOpen(t, taken), credit = creditOpen(t, now);
-  const q = quote(t.plan, t.interval, t.seats, { launch, credit });
-  if (!q) throw bad("The team's plan is not valid. Choose it again.");
-  const items = q.lines.map((l) => {
-    const p = prices[l.key];
-    if (!p) throw new TeamError(503, "Payments for teams are not switched on yet.");
-    return { price_id: p, quantity: l.qty };
-  });
-  let discount = null;
-  if (q.discount) {
-    const percent = q.discount.percent;
-    discount = {
-      description: "OSAP " + q.discount.parts.map((p) => (p.kind === "launch" ? "launch offer " + LAUNCH.percent + "% off year one" : "pilot credit")).join(" + ") + " (" + t.id.slice(5, 13) + ")",
-      type: percent ? "percentage" : "flat", amount: String(percent || q.discount.cents), currency_code: percent ? undefined : "USD",
-      recur: q.discount.recurIntervals > 1, maximum_recurring_intervals: q.discount.recurIntervals > 1 ? q.discount.recurIntervals : null,
-      usage_limit: 1, enabled_for_checkout: false, restrict_to: items.map((i) => i.price_id),
-    };
-  }
-  const custom_data = { osap_team: t.id, osap_plan: t.plan, ...(launch ? { osap_launch: "1" } : {}), ...(credit ? { osap_credit: "1" } : {}) };
-  return { quote: q, items, discount, custom_data, currency_code: "USD" };
-}
-
-/**
- * A seat change on a paid Team or Organisation: the subscription items Paddle should hold. The webhook then sets the team's
- * seats from what Paddle says was agreed, so nothing changes here until it has been paid for.
- */
-export async function seatsFor(store, actor, id, seats, prices) {
-  if (!actor) throw new TeamError(401, "Sign in first.");
-  const r = await readTeam(store, id);
-  if (!r || !roleIn(r.t, actor)) throw deny();
-  const t = r.t;
-  if (roleIn(t, actor) !== "admin") throw no("Only an admin can change seats.");
-  if (!(t.status === "active" || t.status === "past_due") || !t.billing || !t.billing.subscription) throw bad("Seats change once the team has paid.");
-  if (t.plan === "pilot") throw bad("A pilot has " + BUSINESS.pilot.seats + " seats.");
-  const q = checkPlan(t.plan, t.interval, seats);
-  if (q.seats < used(t)) throw bad("The team has " + used(t) + " people and invites. Remove some first.");
-  const items = q.lines.map((l) => { const p = prices[l.key]; if (!p) throw new TeamError(503, "Payments for teams are not switched on yet."); return { price_id: p, quantity: l.qty }; });
-  return { subscription: t.billing.subscription, items, quote: q };
-}
-
-/**
- * A Paddle event for a team (tools/paddle.mjs teamEvent). Updates status, seats and the paid-through date, records the
- * decision as actor "paddle", and returns { team, seats: [{ uid, seat }] } for every member, or null when nothing changes
+ * A billing event for a team: { kind: "pilot"|"link"|"subscription", event, at, team?, subscription?, transaction?, status,
+ * plan, interval, seats, periodEnds, launch, credit }, already verified and read by the processor's webhook. Updates status,
+ * seats and the paid-through date, records the decision as actor "billing", and returns { team, seats: [{ uid, seat }] } for every member, or null when nothing changes
  * (another team's event, an older event, or the same event again).
  */
 export async function applyBilling(store, e, now = Date.now()) {
@@ -458,7 +405,7 @@ export async function applyBilling(store, e, now = Date.now()) {
     } else return null;
     t.billing = { ...b, event: e.event || null, at: e.at || b.at || null, status: e.status || b.status || null,
       subscription: e.subscription || b.subscription || null, transaction: e.transaction || b.transaction || null };
-    const out = await commit(store, { uid: "paddle" }, r, t, { action: "billing", authority: "billing", target: { kind: "team", id: t.id }, detail: { ...detail, before }, now,
+    const out = await commit(store, { uid: "billing" }, r, t, { action: "billing", authority: "billing", target: { kind: "team", id: t.id }, detail: { ...detail, before }, now,
       after: [
         async () => { if (e.subscription) await store.setJSON("p/" + e.subscription, { team: t.id }); },
         async () => { if (e.transaction) await store.setJSON("p/" + e.transaction, { team: t.id }); },

@@ -1,13 +1,20 @@
-// Stripe, the backup way to pay for the personal plans (Mid, Full) while Paddle's seller check is open (Shane 2026-12-02:
-// "keep a backup checkout plan ready"). Paddle stays first: the page uses Stripe only when Paddle has no client token.
+// Stripe, OSAP's checkout for the personal plans (Mid, Full). Live since 2026-12-03; Paddle was removed 2026-12-04 (Shane:
+// "remove paddle from everything. we went with stripe").
 // Shane chose Managed Payments (2026-12-03): Stripe is then the merchant of record and handles sales tax and VAT
 // (STRIPE_MANAGED=on, products need an eligible digital tax code such as txcd_10103000). Without it, STRIPE_TAX=on uses
 // Stripe Tax and the LLC stays liable for the tax it collects.
 // Netlify environment: STRIPE_SECRET_KEY (sk_test_… or sk_live_…), STRIPE_WEBHOOK_SECRET (whsec_…),
 // STRIPE_PRICE_MID / STRIPE_PRICE_FULL ("monthly_id,yearly_id": the first opens checkout, the webhook knows them all).
-// Web Crypto and fetch only, so tests run it in Node. Team, Organisation and pilot checkouts stay Paddle-only.
-import { applyPlan } from "./paddle.mjs";
-export { applyPlan };
+// Web Crypto and fetch only, so tests run it in Node. Team, Organisation and pilot checkout is not open yet.
+
+/** The user's new app_metadata: other roles kept, the plan role replaced. An event older than the last one applied is ignored. */
+export function applyPlan(appMeta, plan) {
+  const m = appMeta || {}, last = m.osap_plan && m.osap_plan.at;
+  if (last && plan.at && plan.at < last) return null;
+  const roles = [].concat(m.roles || []).filter((r) => r !== "mid" && r !== "full");
+  if (plan.tier !== "free") roles.push(plan.tier);
+  return { ...m, roles, osap_plan: { tier: plan.tier, subscription: plan.subscription, status: plan.status, at: plan.at } };
+}
 
 const enc = new TextEncoder();
 const hex = (b) => Array.from(new Uint8Array(b), (x) => x.toString(16).padStart(2, "0")).join("");

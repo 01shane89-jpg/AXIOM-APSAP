@@ -2,7 +2,7 @@
 // Settings > Users; a signed-in account that enters it gets Full until the code's end date or until the owner turns it off.
 // Each code works once. Only a hash of the code is stored (netlify/functions/osap-codes.mjs keeps the records in Netlify
 // Blobs), so the store never holds a usable code, and nothing about codes is in the public repo. The grant is
-// app_metadata.osap_beta on the account, which tools/owner.mjs planOf() reads; the Paddle webhook keeps it (tools/paddle.mjs).
+// app_metadata.osap_beta on the account, which tools/owner.mjs planOf() reads; the Stripe webhook keeps it (tools/stripe.mjs applyPlan).
 const ALPHA = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // 32 letters and digits, without 0/O and 1/I, so a code reads out loud
 export const MAX_CODES = 500;
 const rnd = (n) => globalThis.crypto.getRandomValues(new Uint8Array(n));
