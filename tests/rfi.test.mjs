@@ -1,7 +1,7 @@
 // Possible radar emitters from Sentinel-1 RFI flags (tools/rfi_lib.mjs, rules rfi-v1). Run from the repo root: node tests/rfi.test.mjs
 // Fixtures: a real RFI annotation (S1C pass over Cambodia, 27 Nov 2026) and its STAC item with tie points from the GeoTIFF.
 import fs from "node:fs";
-import { ACT, BACK_GAP_LOOKS, holes, activity, RULES, FIX, SOURCE, SWATH, AZ_KM, BURST_MS, parseRfi, sceneRecord, mapper, sampleQuad, eachCell, findSites, prune, km, hull, cellOf, cellKey, newSites, burstLines, fixSite, fixSites } from "../tools/rfi_lib.mjs";
+import { CONF, CONF_HIGH, confidence, ACT, BACK_GAP_LOOKS, holes, activity, RULES, FIX, SOURCE, SWATH, AZ_KM, BURST_MS, parseRfi, sceneRecord, mapper, sampleQuad, eachCell, findSites, prune, km, hull, cellOf, cellKey, newSites, burstLines, fixSite, fixSites } from "../tools/rfi_lib.mjs";
 
 let fails = 0;
 function ok(c, m) { console.log((c ? "PASS " : "FAIL ") + m); if (!c) fails++; }
@@ -183,5 +183,21 @@ const cc = { op: new Set(), hp: new Set() };
 for (const x of bk) { const k = "S1CA99" + x.t.slice(0, 10); cc.op.add(k); if (x.n.some((q) => q[2])) cc.hp.add(k); }
 const evs = bk.filter((x) => x.n.some((q) => q[2])).map((x) => ({ s: x })).sort((a, b) => (a.s.t < b.s.t ? 1 : -1));
 ok(activity(cc, evs, NOW).back && !activity(cc, evs, NOW, gapSet).back && activity(cc, evs, NOW, gapSet).act[DI(45)] === "-", "missing data inside the quiet spell: no active-again, and the day shows -");
+// conf-v1: the grade and its reasons
+ok(CONF === "conf-v1" && Array.isArray(s.sats) && s.sats.length === 1 && s.sats[0][0] === "S1C" && s.sats[0][1] === 11 && s.sats[0][2] === 11, "each site keeps each satellite's own count at its strongest cell " + JSON.stringify(s.sats));
+const twoSat = scenes.map((x, i) => (i % 2 ? { ...x, sat: "S1D", id: x.id + "D" } : x)), s2 = findSites(twoSat, NOW)[0];
+ok(s2.sats.length === 2 && s2.sats.every((a) => a[1] > 0) && s2.sats[0][1] + s2.sats[1][1] === s2.hits, "two satellites: counts split between them and add up to the site's hits " + JSON.stringify(s2.sats));
+const cf2 = confidence(s2);
+ok(cf2.why.some((w) => w[1] === "sats" && w[0] > 0) && cf2.why.some((w) => w[1] === "geo2") && cf2.why.some((w) => w[1] === "many"), "both satellites heard it, 2 orbits, 11 passes: reasons " + JSON.stringify(cf2.why));
+const cBase = { hits: 10, looks: 12, ring: 0.05, geo: 3, sats: [["S1C", 5, 6], ["S1D", 5, 6]] };
+ok(confidence(cBase).g === "high" && confidence(cBase).pts >= CONF_HIGH && confidence(cBase).loc === "narrowed", "both satellites, 3 orbits, well above background, 10 passes: high, narrowed");
+const cWeak = { hits: 3, looks: 8, ring: 0.15, geo: 1, sats: [["S1C", 3, 4], ["S1D", 0, 4]] };
+const cw = confidence(cWeak);
+ok(cw.g === "low" && cw.why.some((w) => w[1] === "onesat" && w[0] < 0) && cw.why.some((w) => w[1] === "strip" && w[0] < 0) && cw.loc === "strip", "one satellite deaf on 4 looks, one orbit, barely above background: low, strip " + JSON.stringify(cw));
+ok(!confidence({ ...cWeak, sats: [["S1C", 3, 4], ["S1D", 0, 2]] }).why.some((w) => w[1] === "onesat"), "a satellite that listened only twice is not counted against it");
+ok(!confidence({ ...cWeak, sats: [["S1C", 3, 4]] }).why.some((w) => w[1] === "onesat" || w[1] === "sats"), "only one satellite listened: neither for nor against");
+ok(confidence({ ...cBase, fix: { a: 8, b: 4 } }).loc === "placed" && confidence({ ...cBase, fix: { a: 30, b: 10 } }).loc === "narrowed" && confidence({ ...cBase, geo: 1 }).loc === "strip", "placement: triangulated tight, a wide fix or crossing orbits narrowed, one orbit a strip");
+ok(confidence({ hits: 0, looks: 0, geo: 0 }).g === "low" && confidence({}).g === "low", "missing numbers grade low, never throw");
+ok(newSites({ rules: RULES, built: "x", src: SOURCE, sites: [{ ...bs1, cf: { g: "moderate" } }] }).sites[0].g === "moderate", "rfi-new.json carries the grade for Watch alerts");
 console.log(fails ? fails + " FAILED" : "all passed");
 process.exit(fails ? 1 : 0);
