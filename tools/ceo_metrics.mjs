@@ -150,6 +150,8 @@ export function dailyRow(snap) {
     users: u ? u.total : null, active_1d: u ? u.active_1d : null, active_7d: u ? u.active_7d : null,
     ask: snap.ask && snap.ask.connected ? snap.ask.today : null,
     claude_usd: snap.claude && snap.claude.connected ? snap.claude.spent_usd : null,
+    ig_followers: snap.instagram && snap.instagram.connected ? snap.instagram.followers : null,
+    ig_reach: snap.instagram && snap.instagram.connected ? snap.instagram.day.reach ?? null : null,
   };
 }
 export function upsertHistory(hist, row, max = HISTORY_MAX) {
@@ -157,3 +159,29 @@ export function upsertHistory(hist, row, max = HISTORY_MAX) {
   rows.push(row); rows.sort((a, b) => a.d.localeCompare(b.d));
   return rows.slice(-max);
 }
+
+/** Meta's insights answer as { metric: number } (total_value for account totals, last value for per-post); refused = null. */
+export function readInsights(j) {
+  const out = {};
+  for (const m of (j && j.data) || []) {
+    const v = m.total_value ? m.total_value.value : m.values && m.values.length ? m.values[m.values.length - 1].value : null;
+    out[m.name] = typeof v === "number" ? v : null;
+  }
+  return out;
+}
+export const IG_ACCOUNT_METRICS = ["reach", "views", "accounts_engaged", "total_interactions", "profile_links_taps"];
+export const IG_MEDIA_METRICS = ["reach", "views", "likes", "comments", "saved", "shares", "total_interactions"];
+export const IG_REFRESH_DAYS = 7; // Meta's long-lived token lasts 60 days; refresh well before (needs to be 24 h old)
+/** Which Instagram token to use: the newer of the stored (refreshed) one and the env one. Env wins when it changed. */
+export function pickIgToken(envToken, stored) {
+  const env = String(envToken || "").trim();
+  if (stored && stored.token && stored.from_env === env) return { token: stored.token, refreshed_at: stored.refreshed_at, from_env: env };
+  return env ? { token: env, refreshed_at: null, from_env: env } : null;
+}
+export function needsRefresh(t, now = Date.now()) {
+  if (!t) return false;
+  const at = Date.parse(t.refreshed_at || 0) || 0;
+  return !at || now - at > IG_REFRESH_DAYS * DAY;
+}
+/** Strips anything token-shaped from an error message before it is stored. */
+export const redactIg = (s) => String(s || "").replace(/access_token=[^&\s"]+/g, "access_token=***").replace(/IG[A-Za-z0-9_-]{20,}/g, "***").slice(0, 160);
