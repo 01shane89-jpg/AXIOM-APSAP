@@ -28,4 +28,4 @@
 ["w781329842",58.99874,22.75503,"ee",{"name":"Hiiumaa Haigla","amenity":"hospital","healthcare":"hospital","emergency":"yes","operator":"Regionaalhaigla Grupp","website":"https://haigla.hiiumaa.ee/","addr:housenumber":"2","addr:street":"Rahu","addr:city":"Kärdla","addr:postcode":"92414"}],
 ["w807769361",59.89517,22.53225,"fi",{"aeroway":"helipad"}],
 ["w975262594",58.94549,23.54205,"ee",{"name":"Läänemaa haigla","amenity":"hospital","healthcare":"hospital"}],
-["w982208997",58.14738,23.99905,"ee",{"name":"Kihnu lennuväli","operator":"Pärnu Airport","phone":"+372 446 9946","website":"http://www.parnu-airport.ee/eng/associates/aviation/kihnu","aeroway":"aerodrome","icao":"EEKU","aerodrome:type":"regional"}]]
+["w982208997",58.14738,23.99905,"ee",{"name":"Kihnu lennuväli","operator":"Pärnu Airport","phone":"+372 446 9946","website":"http://www.parnu-airport.ee/eng/associates/aviation/kihnu","aeroway":"aerodrome","icao":"EEKU","aerodrome:type":"regional","wikidata":"Q973091"}]]

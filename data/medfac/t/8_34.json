@@ -22,7 +22,7 @@
 ["w1009832291",8.55194,34.85901,"et",{"name":"Dembidollo Airport","aeroway":"aerodrome","icao":"HADD","iata":"DEM"}],
 ["w1490494486",9.342,34.52638,"et",{"name":"Begi Primary Hospital","amenity":"hospital","healthcare":"hospital"}],
 ["w1494590304",9.34311,34.52724,"et",{"name":"Begi Health Center","healthcare":"clinic"}],
-["w189031348",8.12894,34.56512,"et",{"name":"Gambela Airport","name:en":"Gambela Airport","aeroway":"aerodrome","icao":"HAGM","iata":"GMB","aerodrome:type":"military/public"}],
+["w189031348",8.12894,34.56512,"et",{"name":"Gambela Airport","name:en":"Gambela Airport","aeroway":"aerodrome","icao":"HAGM","iata":"GMB","aerodrome:type":"military/public","wikidata":"Q2875829"}],
 ["w256121911",9.94829,34.19477,"sd",{"name":"Yabus","aeroway":"aerodrome"}],
 ["w320589598",9.29376,34.59116,"et",{"name":"Gunfi Health Center","healthcare":"clinic"}],
 ["w539473038",8.85368,35.65185,"et",{"name":"Health center","amenity":"hospital"}],

@@ -65,6 +65,7 @@
 ["n11777754173",12.45455,38.09866,"et",{"name:en":"Achekan HP","amenity":"clinic"}],
 ["n11777754269",12.52955,38.16736,"et",{"name:en":"Hamusit Health Post","amenity":"clinic"}],
 ["n11777754369",12.39425,38.02728,"et",{"name:en":"Dengora HP","amenity":"clinic"}],
+["n14379016582",12.52852,38.17419,"et",{"name":"Hamusit HC Clinic","amenity":"clinic","healthcare":"hospital"}],
 ["n4453844991",12.73389,39.50422,"et",{"name":"Health Clinic","amenity":"clinic"}],
 ["n4740325325",13.48743,39.47185,"et",{"name":"17 kebele Health Center ቀበሌ 17 ጥዕና ጣብያ","amenity":"clinic"}],
 ["n5356977321",12.16271,39.64972,"et",{"name":"ቆቦ ሆስፒታል","name:en":"Kobo Hospital","amenity":"hospital"}],
