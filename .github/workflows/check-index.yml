@@ -36,7 +36,7 @@ jobs:
       - run: node tests/seal_tier.test.mjs
       # local time and military zone letter at the map readout's grid (assets/osap-zonetime.js, data/basemap/tz-zones.json)
       - run: node tests/zonetime.test.mjs
-      # the paywall (tools/tiers.mjs, netlify/): what each plan opens, the edge gate, Paddle webhooks
+      # the paywall (tools/tiers.mjs, netlify/): what each plan opens, the edge gate, the plan role a payment sets
       - run: npm ci --prefix netlify --no-audit --no-fund
       - run: node tests/tier.test.mjs
       # owner-only features (tools/locked.mjs, docs/LOCKED_FEATURES.md): deny by default, sealed data, edge functions
@@ -84,7 +84,7 @@ jobs:
       # team shared cases (tools/cases.mjs, netlify/functions/osap-cases.mjs): roles, case isolation, decision records
       - run: node tests/cases.test.mjs
       - run: node tests/case_vault.test.mjs
-      # Team, Organisation and paid pilot (tools/teams.mjs, netlify/functions/osap-teams.mjs): seats, roles, Paddle sandbox, webhooks
+      # Team, Organisation and paid pilot (tools/teams.mjs, netlify/functions/osap-teams.mjs): seats, roles, billing events, team checkout refused while closed
       - run: node tests/teams.test.mjs
       # Netlify production deploys come in batches (tools/netlify_ignore.mjs): 15 credits each
       - run: node tests/netlify_ignore.test.mjs

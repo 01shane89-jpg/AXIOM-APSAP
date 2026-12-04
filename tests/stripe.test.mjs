@@ -35,7 +35,7 @@ ok(planFromStripeEvent(ev("customer.subscription.created", "active", "price_some
 ok(planFromStripeEvent(ev("customer.subscription.created", "active", "price_full_m", null), prices) === null, "a subscription without our user id is ignored");
 ok(planFromStripeEvent({ type: "invoice.paid", data: { object: {} } }, prices) === null, "other events are ignored");
 
-/* ---------- the plan lands in Identity the same way as Paddle's ---------- */
+/* ---------- the plan lands in Identity ---------- */
 const meta = applyPlan({ roles: ["mid", "owner"] }, planFromStripeEvent(ev("customer.subscription.created", "active", "price_full_m"), prices));
 ok(meta.roles.includes("full") && !meta.roles.includes("mid") && meta.roles.includes("owner"), "Full replaces Mid and other roles stay");
 ok(applyPlan(meta, planFromStripeEvent(ev("customer.subscription.updated", "unpaid", "price_full_m", "user-1", now - 60), prices)) === null, "an event older than the last one applied is ignored");

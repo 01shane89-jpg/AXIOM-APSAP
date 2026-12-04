@@ -1,14 +1,13 @@
-// Team, Organisation and paid pilot (tools/tiers.mjs quote, tools/teams.mjs, tools/paddle.mjs, netlify/functions/osap-teams.mjs,
-// netlify/functions/paddle-webhook.mjs): prices and seats, roles, team isolation, decision records, the launch offer, the pilot
-// credit, Paddle events (twice, late, forged from a Mid checkout), seats on Identity accounts, the tie to team cases, and the
-// checkout the server builds against Paddle's sandbox. Paddle, Netlify Identity and Netlify Blobs are stand-ins.
+// Team, Organisation and paid pilot (tools/tiers.mjs quote, tools/teams.mjs, netlify/functions/osap-teams.mjs): prices and
+// seats, roles, team isolation, decision records, the launch offer, the pilot credit, billing events (twice, late), seats on
+// Identity accounts, the tie to team cases, and team checkout refused while it is not open (Paddle removed 2026-12-04).
+// Netlify Identity and Netlify Blobs are stand-ins.
 // Run from the repo root: node tests/teams.test.mjs
 import { memoryStore } from "./codes_store.mjs";
 import { quote, BUSINESS, LAUNCH } from "../tools/tiers.mjs";
 import { planOf, seatActive } from "../tools/owner.mjs";
 import { tierOfRoles } from "../tools/tiers.mjs";
-import { run, mine, readLog, actorOf, checkoutFor, seatsFor, applyBilling, seatOf, writeSeats } from "../tools/teams.mjs";
-import { teamEvent, planFromEvent, paddleEnv, priceIds } from "../tools/paddle.mjs";
+import { run, mine, readLog, actorOf, applyBilling, seatOf, writeSeats } from "../tools/teams.mjs";
 import { run as caseRun, getCase, listMine, actorOf as caseActor } from "../tools/cases.mjs";
 
 let fails = 0, n = 0;
@@ -19,7 +18,9 @@ async function refused(p, status, m) {
 const op = () => "op-team-" + String(++n).padStart(4, "0");
 const acct = (id, email, confirmed = true) => actorOf({ id, email, confirmed_at: confirmed ? "2026-10-01T00:00:00Z" : null });
 const NOW = Date.parse("2026-10-25T01:00:00Z"), DAY = 86400e3;
-const PRICES = { team_month: "pri_tm", team_year: "pri_ty", org_base: "pri_ob", org_seat: "pri_os", pilot: "pri_pi" };
+// a billing event as applyBilling takes it (the processor's webhook reads and verifies its own events first)
+const bev = (team, id, status, at, seats, extra = {}) => ({ kind: "subscription", event: "evt_" + id, at, team, subscription: "sub_1", status,
+  plan: "team", interval: "year", seats, periodEnds: "2027-10-25T01:00:00Z", launch: true, credit: false, ...extra });
 
 /* ---------- prices ---------- */
 ok(quote("team", "year", 3).total === 117000 && quote("team", "month", 3).total === 11700, "Team: US$390 a seat a year, US$39 a month, 3 seats = US$1,170 / US$117");
@@ -64,7 +65,7 @@ await refused(readLog(S, MEM, T), 404, "a stranger cannot read the team's record
 await refused(run(S, OUT, { cmd: "invite", op: op(), team: T, email: "out@test.org" }), 404, "admin of team B cannot invite into team A");
 await refused(run(S, OUT, { cmd: "accept", op: op(), team: T }), 404, "an account that was not invited cannot join");
 await refused(run(S, ADM, { cmd: "rename", op: op(), team: "../t/" + T2, name: "x" }), 404, "a path in the team id is refused");
-await refused(checkoutFor(S, OUT, T, PRICES), 404, "a stranger cannot pay for (or learn about) team A");
+await refused(run(S, OUT, { cmd: "plan", op: op(), team: T, plan: "team", seats: 10 }), 404, "a stranger cannot change (or learn about) team A");
 ok((await mine(S, OUT)).team.id === T2 && (await mine(S, ADM)).team.id === T, "each account sees only its own team");
 
 /* ---------- invites and seats ---------- */
@@ -78,42 +79,29 @@ const acc = await run(S, MEM, { cmd: "accept", op: op(), team: T, call: "Mem" },
 ok(acc.view.role === "member" && acc.seats.length === 1 && acc.seats[0].seat === null, "joining an unpaid team: a member, but no seat yet");
 await refused(run(S, MEM, { cmd: "invite", op: op(), team: T, email: "x@test.org" }), 403, "a member cannot invite");
 await refused(run(S, MEM, { cmd: "remove", op: op(), team: T, member: "u-adm" }), 403, "a member cannot remove the admin");
-await refused(checkoutFor(S, MEM, T, PRICES), 403, "a member cannot pay or change the plan");
 await refused(run(S, MEM, { cmd: "plan", op: op(), team: T, plan: "team", seats: 10 }), 403, "a member cannot change the plan");
 ok(!(await mine(S, MEM)).team.members.some((m) => m.email), "members see call signs, not emails");
 ok((await mine(S, ADM)).team.members.some((m) => m.email === "mem@test.org"), "the admin sees emails");
 await refused(run(S, ADM, { cmd: "leave", op: op(), team: T }), 400, "the only admin cannot leave a team with members");
 
-/* ---------- checkout: what the server asks Paddle for ---------- */
-const spec = await checkoutFor(S, ADM, T, PRICES, NOW);
-ok(spec.items.length === 1 && spec.items[0].price_id === "pri_ty" && spec.items[0].quantity === 3, "checkout: 3 yearly Team seats");
-ok(spec.custom_data.osap_team === T && spec.custom_data.osap_launch === "1" && !spec.custom_data.osap_uid, "checkout carries the team and the launch offer, not a personal plan");
-ok(spec.discount && spec.discount.type === "percentage" && spec.discount.amount === "30" && spec.discount.usage_limit === 1 && spec.discount.restrict_to.includes("pri_ty") && !spec.discount.recur, "launch offer: a one-use 30% discount on the first year");
-await refused(checkoutFor(S, ADM, T, { team_month: "pri_tm" }, NOW), 503, "a price not set up: payments are not on yet");
+/* ---------- what the admin is shown to pay (checkout itself is not open) ---------- */
+const vq = (await mine(S, ADM, NOW)).team.quote;
+ok(vq && vq.lines.length === 1 && vq.lines[0].key === "team_year" && vq.lines[0].qty === 3 && vq.discount && vq.discount.percent === 30 && vq.discount.recurIntervals === 1, "the admin sees 3 yearly Team seats with the launch offer");
+ok((await mine(S, MEM, NOW)).team.quote === undefined, "a member is not shown the price");
 
-/* ---------- Paddle events ---------- */
-const subEv = (id, status, at, items, cd = { osap_team: T, osap_plan: "team", osap_launch: "1" }, ends = "2027-10-25T01:00:00Z") =>
-  ({ event_id: "evt_" + id, event_type: "subscription." + (status === "canceled" ? "canceled" : "updated"), occurred_at: at,
-    data: { id: "sub_1", status, custom_data: cd, items: items.map(([p, q]) => ({ price: { id: p }, quantity: q })), current_billing_period: { ends_at: ends } } });
-ok(teamEvent(subEv("x", "active", "2026-10-25T01:00:00Z", [["pri_mid", 1]]), PRICES) === null, "a Mid checkout opened with a team id in it changes no team");
-ok(planFromEvent(subEv("x", "active", "2026-10-25T01:00:00Z", [["pri_mid", 1]], { osap_uid: "u-out", osap_team: T }), { mid: ["pri_mid"], full: [] }) === null, "...and gives no personal plan either");
-const e1 = teamEvent(subEv(1, "active", "2026-10-25T01:05:00Z", [["pri_ty", 3]]), PRICES);
-ok(e1.kind === "subscription" && e1.seats === 3 && e1.plan === "team" && e1.interval === "year" && e1.launch, "a team subscription event is read: plan, seats, launch offer");
+/* ---------- billing events ---------- */
+const e1 = bev(T, 1, "active", "2026-10-25T01:05:00Z", 3);
 const a1 = await applyBilling(S, e1, NOW);
 const t1 = await S.get("t/" + T);
 ok(a1 && t1.status === "active" && t1.until === "2027-10-28T01:00:00.000Z" && a1.seats.length === 2 && a1.seats.every((s) => s.seat && s.seat.team === T), "paid: active until the period ends plus 3 days' grace; every member gets a seat");
-ok(t1.last.actor === "paddle" && t1.last.authority === "billing" && t1.last.detail.before.status === "unpaid", "the payment is a decision record by Paddle, with the state before");
+ok(t1.last.actor === "billing" && t1.last.authority === "billing" && t1.last.detail.before.status === "unpaid", "the payment is a decision record by billing, with the state before");
 ok(((await S.get("launch")) || {}).teams.includes(T), "the team took one of the launch places");
 ok((await applyBilling(S, e1, NOW)) === null, "the same event delivered twice changes nothing");
-ok((await applyBilling(S, teamEvent(subEv(0, "canceled", "2026-10-25T01:00:00Z", [["pri_ty", 3]]), PRICES), NOW)) === null, "an event older than the last one applied changes nothing");
-await refused(checkoutFor(S, ADM, T, PRICES, NOW), 400, "a paid team cannot pay again");
-// seats change through Paddle
-await refused(seatsFor(S, ADM, T, 2, PRICES), 400, "seats below 3 are refused");
-await refused(seatsFor(S, MEM, T, 5, PRICES), 403, "a member cannot change seats");
-const sf = await seatsFor(S, ADM, T, 5, PRICES);
-ok(sf.subscription === "sub_1" && sf.items[0].quantity === 5 && (await S.get("t/" + T)).seats === 3, "a seat change goes to the team's subscription; seats stay 3 until Paddle confirms");
-await applyBilling(S, teamEvent(subEv(2, "active", "2026-10-25T02:00:00Z", [["pri_ty", 5]]), PRICES), NOW);
-ok((await S.get("t/" + T)).seats === 5, "Paddle's word sets the seats: 5 after the change was paid");
+ok((await applyBilling(S, bev(T, 0, "canceled", "2026-10-25T01:00:00Z", 3), NOW)) === null, "an event older than the last one applied changes nothing");
+ok((await applyBilling(S, { ...e1, event: "evt_x", team: null, subscription: "sub_unknown" }, NOW)) === null, "an event for no known team changes nothing");
+await refused(run(S, ADM, { cmd: "plan", op: op(), team: T, plan: "team", seats: 5 }), 400, "seats on a paid team are not changed by a team command");
+await applyBilling(S, bev(T, 2, "active", "2026-10-25T02:00:00Z", 5), NOW);
+ok((await S.get("t/" + T)).seats === 5, "billing's word sets the seats: 5 after the change was paid");
 // the identity side: writing seats
 const meta = { "u-adm": { roles: [] }, "u-mem": { roles: ["mid"], osap_beta: null } };
 const ID = { getUser: async (id) => { if (!meta[id]) throw new Error("gone"); return { id, appMetadata: meta[id] }; }, updateUser: async (id, b) => { meta[id] = b.app_metadata; } };
@@ -147,28 +135,28 @@ const log = await readLog(S, ADM, T);
 ok(log.length >= 8 && log[0].action === "remove" && log.every((d, i) => i === 0 || d.version === log[i - 1].version - 1), "the team's decision records are complete and in order");
 
 /* ---------- ended ---------- */
-const end = await applyBilling(S, teamEvent(subEv(3, "canceled", "2026-11-25T00:00:00Z", [["pri_ty", 5]]), PRICES), NOW);
+const end = await applyBilling(S, bev(T, 3, "canceled", "2026-11-25T00:00:00Z", 5), NOW);
 ok((await S.get("t/" + T)).status === "ended" && end.seats.every((s) => s.seat === null), "a cancelled subscription ends the team and closes every seat");
 
 /* ---------- pilot, then Organisation with the credit ---------- */
 const PIL = acct("u-pil", "pil@test.org");
 const P = (await run(S, PIL, { cmd: "create", op: op(), name: "Ministry pilot", plan: "pilot" }, { now: NOW })).view.id;
-const ps = await checkoutFor(S, PIL, P, PRICES, NOW);
-ok(ps.items[0].price_id === "pri_pi" && ps.items[0].quantity === 1 && !ps.discount && !ps.custom_data.osap_launch, "pilot checkout: one US$2,500 charge, no launch offer");
-const pe = { event_id: "evt_p1", event_type: "transaction.completed", occurred_at: "2026-10-25T01:10:00Z", data: { id: "txn_p", custom_data: ps.custom_data, items: [{ price: { id: "pri_pi" }, quantity: 1 }] } };
-await applyBilling(S, teamEvent(pe, PRICES), NOW);
+const ps = (await mine(S, PIL, NOW)).team.quote;
+ok(ps.lines[0].key === "pilot" && ps.lines[0].qty === 1 && ps.total === 250000 && !ps.discount, "pilot: one US$2,500 charge, no launch offer");
+const pe = { kind: "pilot", event: "evt_p1", at: "2026-10-25T01:10:00Z", team: P, transaction: "txn_p" };
+await applyBilling(S, pe, NOW);
 let tp = await S.get("t/" + P);
 ok(tp.status === "active" && tp.seats === 25 && tp.pilot.ends === "2026-12-24T01:10:00.000Z" && tp.until === tp.pilot.ends, "a paid pilot: 25 seats for 60 days");
-ok((await applyBilling(S, teamEvent({ ...pe, event_id: "evt_p2" }, PRICES), NOW)) === null, "the pilot's transaction again does not start a second pilot");
+ok((await applyBilling(S, { ...pe, event: "evt_p2" }, NOW)) === null, "the pilot's transaction again does not start a second pilot");
 await refused(run(S, PIL, { cmd: "plan", op: op(), team: P, plan: "pilot" }), 400, "a team has one pilot");
 await run(S, PIL, { cmd: "plan", op: op(), team: P, plan: "org", seats: 30, launch: true });
-const os = await checkoutFor(S, PIL, P, PRICES, NOW + DAY);
-ok(os.items.length === 2 && os.items[1].price_id === "pri_os" && os.items[1].quantity === 5 && os.custom_data.osap_credit === "1", "Organisation after the pilot: 25 seats plus 5, with the pilot credit");
-ok(os.discount.type === "flat" && os.discount.currency_code === "USD" && Number(os.discount.amount) === Math.round(1400000 * 0.3) + 250000, "the credit and the launch offer come off as one flat US$ amount");
-const late = await checkoutFor(S, PIL, P, PRICES, Date.parse(tp.pilot.ends) + 31 * DAY);
-ok(!late.custom_data.osap_credit, "more than 30 days after the pilot ended, the credit has lapsed");
-await applyBilling(S, teamEvent({ event_id: "evt_o1", event_type: "subscription.created", occurred_at: "2026-10-26T00:00:00Z",
-  data: { id: "sub_o", status: "active", custom_data: os.custom_data, items: [{ price: { id: "pri_ob" }, quantity: 1 }, { price: { id: "pri_os" }, quantity: 5 }], current_billing_period: { ends_at: "2027-10-26T00:00:00Z" } } }, PRICES), NOW);
+const os = (await mine(S, PIL, NOW + DAY)).team.quote;
+ok(os.lines.length === 2 && os.lines[1].key === "org_seat" && os.lines[1].qty === 5 && os.discount.parts.some((x) => x.kind === "pilot"), "Organisation after the pilot: 25 seats plus 5, with the pilot credit");
+ok(os.discount.percent === null && os.discount.cents === Math.round(1400000 * 0.3) + 250000, "the credit and the launch offer come off as one flat US$ amount");
+const late = (await mine(S, PIL, Date.parse(tp.pilot.ends) + 31 * DAY)).team.quote;
+ok(!(late.discount && late.discount.parts.some((x) => x.kind === "pilot")), "more than 30 days after the pilot ended, the credit has lapsed");
+await applyBilling(S, { kind: "subscription", event: "evt_o1", at: "2026-10-26T00:00:00Z", team: P, subscription: "sub_o", status: "active", plan: "org", interval: "year", seats: 30,
+  periodEnds: "2027-10-26T00:00:00Z", launch: true, credit: true }, NOW);
 tp = await S.get("t/" + P);
 ok(tp.plan === "org" && tp.seats === 30 && tp.pilot.used && tp.status === "active", "the Organisation year is on: 30 seats, the credit used");
 
@@ -176,25 +164,15 @@ ok(tp.plan === "org" && tp.seats === 30 && tp.pilot.used && tp.status === "activ
 const L = memoryStore();
 await L.setJSON("launch", { teams: Array.from({ length: 10 }, (_, i) => "team-" + String(i).padStart(32, "0")) });
 const late11 = (await run(L, acct("u-11", "e11@test.org"), { cmd: "create", op: op(), name: "Eleventh", plan: "team", seats: 3, launch: true })).view.id;
-const s11 = await checkoutFor(L, acct("u-11", "e11@test.org"), late11, PRICES);
-ok(!s11.discount && !s11.custom_data.osap_launch && (await mine(L, acct("u-11", "e11@test.org"))).launchLeft === 0, "the 11th customer pays the full price");
-
-/* ---------- Paddle environment: sandbox unless told otherwise ---------- */
-const envOf = (o) => (k) => o[k];
-ok(paddleEnv(envOf({ PADDLE_CLIENT_TOKEN: "test_abc", PADDLE_API_KEY: "pdl_sdbx_apikey_x" })).base === "https://sandbox-api.paddle.com", "no PADDLE_ENV: sandbox");
-ok(!paddleEnv(envOf({ PADDLE_ENV: "live", PADDLE_CLIENT_TOKEN: "test_abc", PADDLE_API_KEY: "k" })).ok, "live with a sandbox client token is refused");
-ok(!paddleEnv(envOf({ PADDLE_CLIENT_TOKEN: "live_abc", PADDLE_API_KEY: "k" })).ok, "a live client token without PADDLE_ENV=live is refused");
-ok(!paddleEnv(envOf({ PADDLE_CLIENT_TOKEN: "test_abc", PADDLE_API_KEY: "pdl_live_apikey_x" })).ok, "a live API key in sandbox mode is refused");
-ok(!paddleEnv(envOf({ PADDLE_CLIENT_TOKEN: "test_abc" })).ok, "no API key: team payments are off");
-ok(JSON.stringify(priceIds(envOf({ PADDLE_PRICE_TEAM_YEAR: " pri_ty ", PADDLE_PRICE_PILOT: "pri_pi" }))) === JSON.stringify({ team_year: "pri_ty", pilot: "pri_pi" }), "price ids come from the environment");
+const m11 = await mine(L, acct("u-11", "e11@test.org"));
+ok(!m11.team.quote.discount && m11.launchLeft === 0, "the 11th customer pays the full price");
 
 /* ---------- the functions, end to end ---------- */
-const env = { PADDLE_CLIENT_TOKEN: "test_tok", PADDLE_API_KEY: "pdl_sdbx_apikey_secret", PADDLE_WEBHOOK_SECRET: "whsec", OSAP_OWNERS: "",
-  PADDLE_PRICE_TEAM_MONTH: "pri_tm", PADDLE_PRICE_TEAM_YEAR: "pri_ty", PADDLE_PRICE_ORG_BASE: "pri_ob", PADDLE_PRICE_ORG_SEAT: "pri_os", PADDLE_PRICE_PILOT: "pri_pi" };
+const env = { OSAP_OWNERS: "" };
 globalThis.Netlify = { env: { get: (k) => env[k] } };
 const users = { "tok-a": { id: "f-adm", email: "fa@test.org" }, "tok-b": { id: "f-mem", email: "fb@test.org" }, "tok-c": { id: "f-out", email: "fc@test.org" } };
 const fmeta = { "f-adm": {}, "f-mem": {}, "f-out": {} };
-const realFetch = globalThis.fetch, paddleCalls = [];
+const realFetch = globalThis.fetch;
 globalThis.fetch = async (u, o = {}) => {
   const url = String(u);
   if (url.endsWith("/.netlify/identity/user")) {
@@ -208,12 +186,6 @@ const FS = memoryStore(), FC = memoryStore();
 fn.useStores(() => ({ teams: FS, cases: FC }));
 const FID = { getUser: async (id) => ({ id, appMetadata: fmeta[id] }), updateUser: async (id, b) => { fmeta[id] = b.app_metadata; } };
 fn.useIdentity(() => FID);
-fn.useFetch(async (u, o) => {
-  paddleCalls.push({ url: String(u), method: o.method, auth: o.headers.authorization, body: o.body ? JSON.parse(o.body) : null });
-  if (String(u).endsWith("/discounts")) return Response.json({ data: { id: "dsc_1" } }, { status: 201 });
-  if (String(u).endsWith("/transactions")) return Response.json({ data: { id: "txn_1" } }, { status: 201 });
-  return Response.json({ error: { code: "not_found", detail: "no" } }, { status: 404 });
-});
 const call = async (tok, body) => {
   const r = await fn.default(new Request("https://osap.test/api/osap-teams", body ? { method: "POST", headers: { authorization: "Bearer " + tok, "content-type": "application/json" }, body: JSON.stringify(body) } : { headers: tok ? { authorization: "Bearer " + tok } : {} }));
   return { status: r.status, j: await r.json() };
@@ -222,32 +194,15 @@ ok((await call(null)).status === 401, "function: signed out is refused");
 const fc = await call("tok-a", { cmd: "create", op: op(), name: "Function team", plan: "team", interval: "month", seats: 4, launch: true });
 const FT = fc.j.team.id;
 ok(fc.status === 200 && fc.j.decision.action === "create", "function: an admin creates a team");
-const co = await call("tok-a", { cmd: "checkout", team: FT, items: [{ price_id: "pri_cheap", quantity: 1 }], discount: { amount: "100" } });
-ok(co.status === 200 && co.j.transaction === "txn_1" && co.j.sandbox === true && co.j.token === "test_tok", "function: checkout gives a sandbox transaction for the page to open");
-ok(paddleCalls.every((c) => c.url.startsWith("https://sandbox-api.paddle.com/") && c.auth === "Bearer pdl_sdbx_apikey_secret"), "function: only Paddle's sandbox is called, with the server's key");
-const tx = paddleCalls.find((c) => c.url.endsWith("/transactions")).body, dc = paddleCalls.find((c) => c.url.endsWith("/discounts")).body;
-ok(tx.items.length === 1 && tx.items[0].price_id === "pri_tm" && tx.items[0].quantity === 4 && tx.discount_id === "dsc_1" && tx.custom_data.osap_team === FT, "function: prices and seats come from the server, not the page's request");
-ok(dc.type === "percentage" && dc.amount === "30" && dc.recur === true && dc.maximum_recurring_intervals === 12 && dc.usage_limit === 1, "function: the launch discount is 30% for 12 months, one use");
-ok(!JSON.stringify(co.j).includes("apikey"), "function: the API key never reaches the page");
-ok((await call("tok-c", { cmd: "checkout", team: FT })).status === 404, "function: a stranger cannot start a checkout for the team");
-env.PADDLE_ENV = "live";
-const lv = await call("tok-a", { cmd: "checkout", team: FT });
-ok(lv.status === 503 && paddleCalls.length === 2, "function: PADDLE_ENV=live with sandbox keys is refused before calling Paddle");
-delete env.PADDLE_ENV;
-// webhook: signed team event, then the member joins and holds a seat
-const wh = await import("../netlify/functions/paddle-webhook.mjs");
-wh.useStore(() => FS); wh.useIdentity(() => FID);
-const sign = async (raw) => {
-  const ts = Math.floor(Date.now() / 1000), k = await crypto.subtle.importKey("raw", new TextEncoder().encode("whsec"), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
-  const h = Array.from(new Uint8Array(await crypto.subtle.sign("HMAC", k, new TextEncoder().encode(ts + ":" + raw))), (x) => x.toString(16).padStart(2, "0")).join("");
-  return "ts=" + ts + ";h1=" + h;
-};
-const hook = async (ev, sig) => { const raw = JSON.stringify(ev); return (await wh.default(new Request("https://osap.test/api/paddle-webhook", { method: "POST", headers: { "paddle-signature": sig || (await sign(raw)) }, body: raw }))).status; };
-const subOk = { event_id: "evt_f1", event_type: "subscription.activated", occurred_at: new Date().toISOString(),
-  data: { id: "sub_f", status: "active", custom_data: tx.custom_data, items: [{ price: { id: "pri_tm" }, quantity: 4 }], current_billing_period: { ends_at: new Date(Date.now() + 30 * DAY).toISOString() } } };
-ok((await hook(subOk, "ts=1;h1=00")) === 401 && (await FS.get("t/" + FT)).status === "unpaid", "webhook: an unsigned event changes nothing");
-ok((await hook(subOk)) === 200 && (await FS.get("t/" + FT)).status === "active" && fmeta["f-adm"].osap_seat.team === FT, "webhook: a signed payment opens the team and the admin's seat");
-ok((await hook(subOk)) === 200 && (await FS.get("t/" + FT)).version === 2, "webhook: the same delivery twice is one change");
+const before = await FS.get("t/" + FT);
+const co = await call("tok-a", { cmd: "checkout", team: FT });
+ok(co.status === 503 && /not switched on/.test(co.j.error) && (await FS.get("t/" + FT)).version === before.version, "function: team checkout is refused while it is not open, and nothing changes");
+ok((await call("tok-a", { cmd: "seats", team: FT, seats: 9 })).status === 503, "function: a seat change is refused the same way");
+ok((await call("tok-a")).j.payments === null, "function: the team page is told payments are not open");
+// a paid team (as billing would record it), then the member joins and holds a seat
+const paidF = await applyBilling(FS, bev(FT, "f1", "active", new Date().toISOString(), 4, { interval: "month", periodEnds: new Date(Date.now() + 30 * DAY).toISOString() }));
+await writeSeats(FID, paidF.seats);
+ok((await FS.get("t/" + FT)).status === "active" && fmeta["f-adm"].osap_seat.team === FT, "billing opens the team and the admin's seat");
 await call("tok-a", { cmd: "invite", op: op(), team: FT, email: "fb@test.org" });
 const jn = await call("tok-b", { cmd: "accept", op: op(), team: FT });
 ok(jn.status === 200 && fmeta["f-mem"].osap_seat && fmeta["f-mem"].osap_seat.team === FT, "function: a member who joins a paid team gets a seat at once");

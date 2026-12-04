@@ -1,5 +1,5 @@
-// Opens a Stripe Checkout page for one personal plan (Mid or Full), the backup to Paddle's overlay checkout
-// (assets/osap-tier.js uses it only when Paddle is not set up). The signed-in user's Identity id rides on the subscription, so
+// Opens a Stripe Checkout page for one personal plan (Mid or Full), OSAP's only checkout (assets/osap-tier.js buy()).
+// The signed-in user's Identity id rides on the subscription, so
 // the webhook (netlify/functions/stripe-webhook.mjs) knows whose plan to switch on. Card details never reach OSAP.
 import { stripeEnv, sessionBody, form, MANAGED_API_VERSION } from "../../tools/stripe.mjs";
 

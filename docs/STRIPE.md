@@ -1,8 +1,11 @@
 # Stripe checkout (Mid and Full)
 
-OSAP takes payment for the personal plans through Stripe while Paddle has no client token (`tools/stripe.mjs`,
-`netlify/functions/stripe-checkout.mjs`, `netlify/functions/stripe-webhook.mjs`). The account uses **Stripe Managed Payments**:
-Stripe is the merchant of record and handles sales tax and VAT. Team, Organisation and pilot checkouts stay Paddle-only.
+OSAP takes payment for the personal plans through Stripe, its only payment processor (`tools/stripe.mjs`,
+`netlify/functions/stripe-checkout.mjs`, `netlify/functions/stripe-webhook.mjs`). Live since 2026-12-03; Paddle was removed
+2026-12-04. The account uses **Stripe Managed Payments**: Stripe is the merchant of record and handles sales tax and VAT.
+Team, Organisation and pilot checkout is not open yet: the team page shows the prices and says payment opens soon.
+
+Early access (every signed-in account on Full) ends with `OSAP_EARLY_ACCESS=off`, set on Production.
 
 ## Netlify environment variables
 

@@ -1,4 +1,4 @@
-// The paywall (tools/tiers.mjs, tools/tier_open.mjs, tools/paddle.mjs, netlify/edge-functions/osap-data.js).
+// The paywall (tools/tiers.mjs, tools/tier_open.mjs, tools/stripe.mjs applyPlan, netlify/edge-functions/osap-data.js).
 // Run from the repo root: node tests/tier.test.mjs
 // The edge gate runs here in Node against a stand-in for GitHub Pages and for Netlify Identity, so what it lets through and
 // what it refuses is checked without a Netlify account. Keys and the webhook secret are made here for the test.
@@ -8,7 +8,7 @@ import vm from "node:vm";
 import { tierOfPath, tierOfRoles, allows, TOOLS, PUSH, SETS, SETS_DEFAULT, PRICES, TIERS, rulesForPage } from "../tools/tiers.mjs";
 import { seal, b64u } from "../tools/seal_lib.mjs";
 import { loadTierKey, openForTier } from "../tools/tier_open.mjs";
-import { verifySignature, planFromEvent, applyPlan } from "../tools/paddle.mjs";
+import { applyPlan } from "../tools/stripe.mjs";
 import { isOwner, userRow, planOf, earlyAccess } from "../tools/owner.mjs";
 
 let fails = 0;
@@ -91,28 +91,8 @@ ok((await openForTier(await seal(plain, [OTHER], "x"), key)) === null, "a file s
 ok((await openForTier(plain, key)) === null, "a plain file is left as it is");
 ok((await loadTierKey("", PUB)) === null, "no key set: nothing is opened");
 
-/* ---------- Paddle webhooks ---------- */
-const SECRET = "pdl_ntfset_test_" + Math.random().toString(36).slice(2);
-const sign = async (raw, ts) => {
-  const k = await subtle.importKey("raw", new TextEncoder().encode(SECRET), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
-  const h = Buffer.from(await subtle.sign("HMAC", k, new TextEncoder().encode(ts + ":" + raw))).toString("hex");
-  return "ts=" + ts + ";h1=" + h;
-};
-const now = Math.floor(Date.now() / 1000);
-const ev = (type, status, price, at) => JSON.stringify({ event_id: "evt_1", event_type: type, occurred_at: at, data: { id: "sub_1", status, items: [{ price: { id: price } }], custom_data: { osap_uid: "user-1" } } });
-const raw = ev("subscription.created", "active", "pri_mid", "2026-10-17T03:00:00Z");
-ok(await verifySignature(raw, await sign(raw, now), SECRET), "a signed delivery is accepted");
-ok(!(await verifySignature(raw + " ", await sign(raw, now), SECRET)), "a changed body is refused");
-ok(!(await verifySignature(raw, await sign(raw, now - 3600), SECRET)), "an old (replayed) delivery is refused");
-ok(!(await verifySignature(raw, await sign(raw, now), "wrong")), "the wrong secret is refused");
-ok(!(await verifySignature(raw, null, SECRET)), "an unsigned delivery is refused");
-const prices = { mid: ["pri_mid"], full: ["pri_full"] };
-const p1 = planFromEvent(JSON.parse(raw), prices);
-ok(p1 && p1.uid === "user-1" && p1.tier === "mid", "an active Mid subscription gives Mid");
-ok(planFromEvent(JSON.parse(ev("subscription.updated", "active", "pri_full", "2026-10-17T04:00:00Z")), prices).tier === "full", "an upgrade gives Full");
-ok(planFromEvent(JSON.parse(ev("subscription.canceled", "canceled", "pri_full", "2026-10-17T05:00:00Z")), prices).tier === "free", "a cancelled subscription drops to Free");
-ok(planFromEvent(JSON.parse(ev("subscription.updated", "active", "pri_unknown", "x")), prices).tier === "free", "an unknown price gives no paid plan");
-ok(planFromEvent({ event_type: "transaction.completed", data: {} }, prices) === null, "other events change nothing");
+/* ---------- the plan role a payment sets (Stripe's webhook reads the event: tests/stripe.test.mjs) ---------- */
+const p1 = { uid: "user-1", tier: "mid", subscription: "sub_1", status: "active", at: "2026-10-17T03:00:00Z" };
 const m1 = applyPlan({ roles: ["editor"], provider: "email" }, p1);
 ok(m1.roles.join() === "editor,mid" && m1.provider === "email", "the plan role is added and other roles and metadata are kept");
 const m2 = applyPlan(m1, { ...p1, tier: "full", at: "2026-10-17T04:00:00Z" });
@@ -176,8 +156,8 @@ ok(!isOwner({ email: "b@x", confirmed_at: "x", app_metadata: { roles: ["full"] }
 ok(planOf({ email: "Shane@X", confirmed_at: "2026-10-18T00:00:00Z", app_metadata: { roles: [] } }, "shane@x", tierOfRoles) === "full", "the owner set by OSAP_OWNERS has Full, with no paid role");
 {
   const E = (o) => (k) => o[k];
-  ok(earlyAccess(E({})) && earlyAccess(E({ PADDLE_ENV: "sandbox" })), "early access: on while payments are not live");
-  ok(!earlyAccess(E({ PADDLE_ENV: "live" })) && !earlyAccess(E({ PADDLE_ENV: " LIVE " })), "early access: ends once payments are live");
+  ok(earlyAccess(E({})) && earlyAccess(E({ OSAP_EARLY_ACCESS: "on" })), "early access: on until OSAP_EARLY_ACCESS=off");
+  ok(earlyAccess(E({ PADDLE_ENV: "live" })), "early access: the old PADDLE_ENV switch no longer ends it (Paddle removed)");
   ok(!earlyAccess(E({ OSAP_EARLY_ACCESS: "off" })) && !earlyAccess(E({ OSAP_EARLY_ACCESS: "OFF" })) && !earlyAccess(undefined), "early access: OSAP_EARLY_ACCESS=off (or no environment) turns it off");
   const free = { email: "f@x", app_metadata: { roles: [] } };
   ok(planOf(free, "", tierOfRoles, true) === "full" && planOf(free, "", tierOfRoles, false) === "free" && planOf(free, "", tierOfRoles) === "free", "early access: a Free account has Full only while it is on");

@@ -2,7 +2,7 @@
 // Every file needs a signed-in account (Shane 2026-10-18: a login is required to use the app); signed out gets 401.
 // A free file goes on to the plain proxy in netlify.toml (GitHub Pages holds the data, refreshed by the Actions jobs every few
 // minutes, so a data refresh never needs a Netlify deploy). A Mid or Full file is fetched here only for a signed-in user
-// whose Identity roles allow it (the Paddle webhook sets them), and opened when it is sealed for the server's tier key.
+// whose Identity roles allow it (the Stripe webhook sets them), and opened when it is sealed for the server's tier key.
 // Anyone else gets 402 with a body that runs nothing when loaded as a script.
 import { tierOfPath, tierOfRoles, allows } from "../../tools/tiers.mjs";
 import { loadTierKey, openForTier } from "../../tools/tier_open.mjs";

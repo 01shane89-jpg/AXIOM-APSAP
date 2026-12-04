@@ -4,27 +4,22 @@
 //   GET ?team=<id>&log=1                  an admin: the team's decision records, newest first
 //   POST {cmd, op, team?, ...}            a command (create, rename, plan, invite, uninvite, accept, decline, remove, leave,
 //                                         admin, call, link, unlink)
-//   POST {cmd:"checkout", team}           an admin: a Paddle checkout for the team's plan (the page opens it by transaction id)
-//   POST {cmd:"seats", team, seats}       an admin: more or fewer seats on a paid Team or Organisation (Paddle prorates)
-// Paddle is sandbox unless PADDLE_ENV=live (tools/paddle.mjs paddleEnv). Prices, seats and discounts are worked out here,
-// never taken from the page: the page sends a team id, and the server builds the transaction. Records are in the Netlify Blobs
-// store "osap-teams"; seats are written to each member's Identity app_metadata.osap_seat. Logs carry the command, a short team
-// id and the status only: never emails, names, reasons, keys or Paddle's answers.
+// Team checkout is not open yet (Paddle was removed 2026-12-04; Stripe sells the personal plans only), so GET reports
+// payments: null and the page says payment opens soon. Records are in the Netlify Blobs store "osap-teams"; seats are written
+// to each member's Identity app_metadata.osap_seat. Logs carry the command, a short team id and the status only: never
+// emails, names or reasons.
 import { admin } from "@netlify/identity";
 import { getStore } from "@netlify/blobs";
-import { actorOf, mine, readLog, run, checkoutFor, seatsFor, writeSeats, TeamError } from "../../tools/teams.mjs";
+import { actorOf, mine, readLog, run, writeSeats, TeamError } from "../../tools/teams.mjs";
 import { getCase, run as caseRun, actorOf as caseActor } from "../../tools/cases.mjs";
-import { paddleEnv, paddleCall, priceIds } from "../../tools/paddle.mjs";
 
 const MAX_BODY = 4096;
 const json = (o, status = 200) => Response.json(o, { status, headers: { "cache-control": "no-store" } });
 let stores = () => ({ teams: getStore({ name: "osap-teams", consistency: "strong" }), cases: getStore({ name: "osap-cases", consistency: "strong" }) });
-let identity = () => admin, fetchFn = (...a) => fetch(...a);
-/** tests only: stand-ins for Netlify Blobs, the Identity admin API and Paddle's API */
+let identity = () => admin;
+/** tests only: stand-ins for Netlify Blobs and the Identity admin API */
 export function useStores(f) { stores = f; }
 export function useIdentity(f) { identity = f; }
-export function useFetch(f) { fetchFn = f; }
-const env = (k) => Netlify.env.get(k);
 
 async function who(req) {
   const auth = req.headers.get("authorization");
@@ -45,8 +40,7 @@ export default async (req) => {
       const { seat, ...out } = await mine(S.teams, actor);
       const had = ((me.app_metadata || {}).osap_seat) || null;
       if (JSON.stringify(had) !== JSON.stringify(seat)) await writeSeats(identity(), [{ uid: actor.uid, seat }]);
-      const pe = paddleEnv(env);
-      return json({ ...out, seatChanged: JSON.stringify(had) !== JSON.stringify(seat), payments: pe.ok ? { sandbox: !pe.live } : null });
+      return json({ ...out, seatChanged: JSON.stringify(had) !== JSON.stringify(seat), payments: null });
     }
     if (req.method !== "POST") return json({ error: "method not allowed" }, 405);
     const raw = await req.text();
@@ -55,27 +49,7 @@ export default async (req) => {
     try { b = JSON.parse(raw) || {}; } catch (e) { return json({ error: "bad json" }, 400); }
     cmd = String(b.cmd || "").slice(0, 16);
 
-    if (cmd === "checkout" || cmd === "seats") {
-      const pe = paddleEnv(env);
-      if (!pe.ok) return json({ error: pe.why }, 503);
-      const prices = priceIds(env);
-      if (cmd === "seats") {
-        const s = await seatsFor(S.teams, actor, b.team, b.seats, prices);
-        await paddleCall(pe, "PATCH", "/subscriptions/" + encodeURIComponent(s.subscription), { items: s.items, proration_billing_mode: "prorated_immediately" }, fetchFn);
-        console.log("osap team seats", String(b.team).slice(5, 13), "ok");
-        return json({ ok: true, quote: s.quote });
-      }
-      const spec = await checkoutFor(S.teams, actor, b.team, prices);
-      let discount_id;
-      if (spec.discount) {
-        const d = { ...spec.discount };
-        for (const k of Object.keys(d)) if (d[k] == null) delete d[k];
-        discount_id = (await paddleCall(pe, "POST", "/discounts", d, fetchFn)).id;
-      }
-      const txn = await paddleCall(pe, "POST", "/transactions", { items: spec.items, custom_data: spec.custom_data, currency_code: spec.currency_code, collection_mode: "automatic", ...(discount_id ? { discount_id } : {}) }, fetchFn);
-      console.log("osap team checkout", String(b.team).slice(5, 13), pe.live ? "live" : "sandbox", "ok");
-      return json({ transaction: txn.id, token: pe.token, sandbox: !pe.live, quote: spec.quote, email: actor.email });
-    }
+    if (cmd === "checkout" || cmd === "seats") return json({ error: "Payments for teams are not switched on yet. Nothing was charged." }, 503);
 
     // a team admin may link, invite into and remove from only the cases they lead (tools/cases.mjs decides)
     const cActor = caseActor(me);
@@ -91,9 +65,9 @@ export default async (req) => {
     console.log("osap team", cmd, out.decision ? out.decision.team.slice(5, 13) + ":" + out.decision.version : "-", out.repeat ? "repeat" : "ok", "seats " + seatsWritten, "cases " + cases.filter((c) => c.ok).length + "/" + cases.length);
     return json({ team: out.view, decision: out.decision, repeat: !!out.repeat, cases });
   } catch (e) {
-    const status = e instanceof TeamError ? e.status : e && e.status === 502 ? 502 : 500;
+    const status = e instanceof TeamError ? e.status : 500;
     console.log("osap team", cmd, "refused", status);
-    return json({ error: e instanceof TeamError || status === 502 ? e.message : "Something went wrong. Try again." }, status);
+    return json({ error: e instanceof TeamError ? e.message : "Something went wrong. Try again." }, status);
   }
 };
 

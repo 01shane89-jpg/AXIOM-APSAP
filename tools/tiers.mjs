@@ -5,9 +5,9 @@
 // Order matters: the first rule that matches a path wins. A data path no rule names needs DATA_DEFAULT.
 export const TIERS = ["free", "mid", "full"];
 export const NAMES = { free: "Free", mid: "Mid", full: "Full" };
-// Shown on the plans sheet. Proposed 2026-10-17; the charge itself is whatever the Paddle price says, so change both together.
+// Shown on the plans sheet. Proposed 2026-10-17; the charge itself is whatever the Stripe price says, so change both together.
 // Shane 2026-10-18: "start at 100$/year for full access and tier the rest off that with a 14 day free trial". The prices
-// charged are set in Paddle, which also lowers them by the buyer's billing country; these are the US-dollar prices shown.
+// charged are set in Stripe (docs/STRIPE.md); these are the US-dollar prices shown.
 export const PRICES = { free: "US$0, free account", mid: "US$50 a year or US$5 a month", full: "US$100 a year or US$10 a month" };
 export const TRIAL_DAYS = 14;
 export const DATA_DEFAULT = "mid";
@@ -65,7 +65,7 @@ export const PUSH_TOTAL = 3000;
 
 // Team, Organisation and the paid pilot (Shane 2026-10-25, the approved 90-day launch plan). These are ways to pay, not more
 // tiers: every seat holder gets Full, for as long as the team has paid (tools/teams.mjs, netlify/functions/osap-teams.mjs).
-// US dollars, before the launch offer. As with PRICES, the charge is the Paddle price, so change both together.
+// US dollars, before the launch offer. Team checkout is not open yet: when it is, the charge is the processor's price, so change both together.
 //   team   US$39 a seat a month or US$390 a seat a year, 3 seats at least
 //   org    US$12,000 a year for 25 seats, US$400 a year for each seat over 25
 //   pilot  US$2,500 once for 60 days and up to 25 seats; the US$2,500 comes off the first Organisation year
@@ -82,7 +82,7 @@ const cents = (usd) => Math.round(usd * 100);
 /**
  * What a Team, Organisation or pilot costs, in US cents: { plan, interval, seats, lines: [{ key, qty, unit }], subtotal,
  * discount: { cents, percent, recurIntervals, parts }, total }, or null when the plan, interval or seats are not allowed.
- * lines[].key names the Paddle price (tools/paddle.mjs priceIds). launch: the launch offer applies; credit: the pilot's
+ * lines[].key names the price each line is charged at. launch: the launch offer applies; credit: the pilot's
  * US$2,500 is still unused (Organisation only). "First year" is 12 monthly charges or one yearly one.
  */
 export function quote(plan, interval, seats, { launch = false, credit = false } = {}) {
@@ -113,7 +113,7 @@ export function tierOfPath(p) {
   for (const [re, t] of DATA) if (re.test(rel)) return t;
   return DATA_DEFAULT;
 }
-/** A signed-in user's tier from their Identity roles (set by the Paddle webhook): the highest tier role they hold.
+/** A signed-in user's tier from their Identity roles (set by the Stripe webhook): the highest tier role they hold.
  *  The owner role (tools/owner.mjs) has everything. */
 export function tierOfRoles(roles) {
   const rs = new Set([].concat(roles || []));

@@ -1,6 +1,6 @@
 // Stripe tells the site about personal-plan subscriptions here (Stripe > Developers > Webhooks, endpoint
-// https://<site>/api/stripe-webhook, events customer.subscription.created/updated/deleted). The backup to the Paddle webhook
-// (netlify/functions/paddle-webhook.mjs): a verified event sets the same plan role in Netlify Identity that the edge gate reads.
+// https://<site>/api/stripe-webhook, events customer.subscription.created/updated/deleted). A verified event sets the plan role in Netlify
+// Identity that the edge gate (netlify/edge-functions/osap-data.js) reads.
 import { admin } from "@netlify/identity";
 import { verifyStripeSignature, planFromStripeEvent, applyPlan } from "../../tools/stripe.mjs";
 

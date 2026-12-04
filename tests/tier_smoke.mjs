@@ -198,7 +198,7 @@ gate = true;
   const btns = await p.evaluate(() => [...document.querySelectorAll("#tierdlg .trplan button")].map((b) => b.textContent + (b.disabled ? ":off" : "") + (b.hasAttribute("data-tr-buy") ? ":buy" : "")));
   ok(btns.length === 2 && btns.every((b) => b === "Opens soon:off"), "Free, no payments set up: Mid and Full show a turned-off Opens soon button, not a buy button " + JSON.stringify(btns));
   ok(await p.evaluate(() => !!document.querySelector('#tierdlg .trsoon a[href^="mailto:support@axiom-intelligence-systems.com"]')), "Free, no payments set up: an email link to hear when paid plans open");
-  ok(!(await p.evaluate(() => !!document.querySelector("script[src*='cdn.paddle.com']"))), "Free, no payments set up: Paddle's checkout script is never loaded");
+  ok(!(await p.evaluate(() => !!document.querySelector("script[src*='paddle']"))), "Free, no payments set up: no outside checkout script is loaded");
   const om = await p.evaluate(() => { const o = document.getElementById("atk-om"); return !!(o && !o.hidden && o.offsetParent); });
   ok(!om, "the locked Overlays panel did not open");
   await p.screenshot({ path: process.env.SHOT_DIR ? process.env.SHOT_DIR + "/tier-plans.png" : "/dev/null" }).catch(() => {});
@@ -494,7 +494,7 @@ for (const [label, viewport] of [["phone", { width: 390, height: 700 }]]) {
   await ctx.close();
 }
 // early access on (no live payments): a Free account has Full in the page and at the gate, with the early access note;
-// signed out, nothing more opens; with PADDLE_ENV=live it ends by itself
+// signed out, nothing more opens; OSAP_EARLY_ACCESS=off ends it
 delete env.OSAP_EARLY_ACCESS;
 {
   const { ctx, p, errors } = await open("tok-early");
@@ -503,7 +503,7 @@ delete env.OSAP_EARLY_ACCESS;
   ok((await get(p, "data/live/ucdp.js")) === 200 && (await get(p, "data/live/evsum.js")) === 200, "early access: Mid and Full data open at the gate");
   await p.evaluate(() => window.OSAP_TIER.open && window.OSAP_TIER.open()); await p.waitForTimeout(600);
   const ed = await wall(p);
-  ok(ed && /Early access: Full is free for every account until paid plans open/.test(ed.text) && /\(early access\)/.test(ed.text) && !/Paddle receipt/.test(ed.text), "early access: Plan and sign-in says so, with no Paddle receipt line");
+  ok(ed && /Early access: Full is free for every account until paid plans open/.test(ed.text) && /\(early access\)/.test(ed.text) && !/Paddle/.test(ed.text), "early access: Plan and sign-in says so, and names no Paddle");
   await p.screenshot({ path: process.env.SHOT_DIR ? process.env.SHOT_DIR + "/tier-early.png" : "/dev/null" }).catch(() => {});
   const acct = await p.evaluate(() => fetch("api/osap-account", { headers: { authorization: "Bearer tok-early" } }).then((r) => r.json()));
   ok(acct.tier === "full" && acct.early === true && acct.owner === false, "early access: the account answer says Full, early, not owner " + JSON.stringify({ t: acct.tier, e: acct.early }));
@@ -517,12 +517,11 @@ delete env.OSAP_EARLY_ACCESS;
   await p.screenshot({ path: process.env.SHOT_DIR ? process.env.SHOT_DIR + "/tier-wall-early.png" : "/dev/null" }).catch(() => {});
   await ctx.close();
 }
-env.PADDLE_ENV = "live";
+env.OSAP_EARLY_ACCESS = "off";
 {
   const r = await (await ACCOUNT(new Request(base + "api/osap-account", { headers: { authorization: "Bearer tok-early" } }))).json();
-  ok(r.tier === "free" && r.early === false, "early access ends by itself once payments are live (PADDLE_ENV=live) " + JSON.stringify({ t: r.tier, e: r.early }));
+  ok(r.tier === "free" && r.early === false && !("paddle" in r), "early access ends with OSAP_EARLY_ACCESS=off, and the account answer has no Paddle settings " + JSON.stringify({ t: r.tier, e: r.early }));
 }
-delete env.PADDLE_ENV; env.OSAP_EARLY_ACCESS = "off";
 await browser.close(); server.close();
 console.log(fails ? fails + " FAILED" : "all passed");
 process.exit(fails ? 1 : 0);

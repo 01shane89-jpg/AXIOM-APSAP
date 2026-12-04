@@ -27,7 +27,7 @@ const shown = (p, s) => p.evaluate((s) => { const e = document.querySelector(s);
 const rows = (p) => p.evaluate(() => [...document.querySelectorAll("#srch-list [data-i]")].map((li) => ({ g: li.getAttribute("data-g") || "place", t: li.querySelector("b").textContent, s: (li.querySelector("span") || {}).textContent || "", sel: li.getAttribute("aria-selected") === "true" })));
 const heads = (p) => p.evaluate(() => [...document.querySelectorAll("#srch-list .srch-h")].map((h) => h.textContent));
 const PHOTON = { type: "FeatureCollection", features: [{ type: "Feature", geometry: { type: "Point", coordinates: [100.5018, 13.7563] }, properties: { name: "Bangkok", osm_value: "city", type: "city", country: "Thailand" } }] };
-const ACCOUNT = { gate: true, signedIn: true, uid: "u1", email: "free@test", tier: "free", owner: false, beta: null, rules: rulesForPage(), paddle: null };
+const ACCOUNT = { gate: true, signedIn: true, uid: "u1", email: "free@test", tier: "free", owner: false, beta: null, rules: rulesForPage(), stripe: null };
 
 async function open(opts, { gated = false, home = "map" } = {}) {
   const ctx = await browser.newContext({ serviceWorkers: "block", ...opts });

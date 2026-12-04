@@ -14,17 +14,11 @@
 [build.environment]
   OSAP_OLD_TO = "https://osap.axiom-intelligence-systems.com/"
 
-# Server callers that still use the old address (push alerts from the Actions jobs, Paddle's webhook):
+# Server callers that still use the old address (push alerts from the Actions jobs):
 # sign-in): passed straight to the app on the new address, unchanged
 [[redirects]]
   from = "/api/osap-push"
   to = "https://osap.axiom-intelligence-systems.com/api/osap-push"
-  status = 200
-  force = true
-
-[[redirects]]
-  from = "/api/paddle-webhook"
-  to = "https://osap.axiom-intelligence-systems.com/api/paddle-webhook"
   status = 200
   force = true
 
