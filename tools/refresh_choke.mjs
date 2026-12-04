@@ -5,8 +5,12 @@
 //  - World Bank Pink Sheet monthly commodity prices (CMO-Historical-Data-Monthly.xlsx), CC BY 4.0.
 // Writes data/live/choke/index.json, read by assets/osap-choke.js. A source that fails keeps the previous run's block.
 // Exit code 0 unless neither source could be read.
+// Sold version (OSAP_COMMERCIAL, tools/nc_strip.mjs): PortWatch is not asked and no ship counts are written or kept, so the
+// file holds only the World Bank prices. Every chokepoint row names its source (s: "portwatch"), so the nc sweep that other
+// jobs run over data/live takes the rows out together with the PortWatch note, never the note alone.
 import fs from "node:fs";
 import { RULES, chokeLong, readXlsxSheet, pinkSeries, priceSummary, PINK } from "./choke_lib.mjs";
+import { COMMERCIAL } from "./nc_strip.mjs";
 
 const OUT = process.env.CHOKE_OUT || "data/live/choke";
 const UA = "AXIOM-OSAP chokepoints refresh (+https://github.com/01shane89-jpg/AXIOM-APSAP)";
@@ -32,10 +36,17 @@ async function get(url, { type = "json", timeout = 90000, tries = 3 } = {}) {
 let prev = {};
 try { prev = JSON.parse(fs.readFileSync(OUT + "/index.json", "utf8")); } catch (e) {}
 const now = new Date().toISOString().slice(0, 16) + "Z";
-const out = { schema: "osap-choke/1", asof: new Date().toISOString().slice(0, 19) + "Z", rules: RULES, built: now, sources: {}, choke: prev.choke || [], prices: prev.prices || [] };
+// the previous run's ship counts are kept (a failed read shows the last good one) only while their PortWatch note is there:
+// rows whose note was swept out are PortWatch numbers without their credit, and the sold version keeps none
+function keptRows() {
+  if (COMMERCIAL || !(prev.sources || {}).portwatch) return [];
+  return (prev.choke || []).map((c) => Object.assign({}, c, { s: "portwatch" }));
+}
+const out = { schema: "osap-choke/1", asof: new Date().toISOString().slice(0, 19) + "Z", rules: RULES, built: now, sources: {}, choke: keptRows(), prices: prev.prices || [] };
 
-// ---------- 1. PortWatch
-try {
+// ---------- 1. PortWatch (not in the sold version: IMF terms, not yet cleared for commercial reuse)
+if (COMMERCIAL) log("PortWatch: not asked (OSAP_COMMERCIAL, non-commercial terms)");
+else try {
   const cj = await get(PW + "PortWatch_chokepoints_database/FeatureServer/0/query?where=1%3D1&outFields=portid,portname,lat,lon&returnGeometry=false&f=json");
   if (cj.error) throw new Error("chokepoint list: " + (cj.error.message || "error"));
   const meta = {};
@@ -52,6 +63,7 @@ try {
   }
   const choke = chokeLong(rows, meta);
   if (choke.length < 10) throw new Error("only " + choke.length + " chokepoints with days");
+  for (const c of choke) c.s = "portwatch";   // the rows go with the nc source note in the sold-version sweep
   out.choke = choke;
   out.sources.portwatch = { ok: true, read: now, latest: choke.reduce((m, c) => (c.last > m ? c.last : m), ""), rows: rows.length,
     name: "IMF PortWatch, daily transit calls", url: "https://portwatch.imf.org/pages/port-monitor",
@@ -84,7 +96,7 @@ try {
   log("Pink Sheet failed:", e.message);
 }
 
-if (!out.sources.portwatch.ok && !out.sources.pinksheet.ok && !out.choke.length && !out.prices.length) { log("nothing read"); process.exit(1); }
+if (!(out.sources.portwatch || {}).ok && !out.sources.pinksheet.ok && !out.choke.length && !out.prices.length) { log("nothing read"); process.exit(1); }
 fs.mkdirSync(OUT, { recursive: true });
 fs.writeFileSync(OUT + "/index.json", JSON.stringify(out));
 log("wrote", OUT + "/index.json");

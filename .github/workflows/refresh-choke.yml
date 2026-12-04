@@ -31,6 +31,9 @@ jobs:
           node-version: 20
       - name: Read chokepoint transits and world prices
         timeout-minutes: 10
+        # sold version (tools/nc_strip.mjs): PortWatch (non-commercial terms) is not asked and no ship counts are kept
+        env:
+          OSAP_COMMERCIAL: ${{ vars.OSAP_COMMERCIAL }}
         run: node tools/refresh_choke.mjs
       - name: Park test output on a preview-data branch
         if: ${{ github.ref != 'refs/heads/main' }}

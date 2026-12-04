@@ -118,4 +118,13 @@ ok("sold version: the dense writer leaves non-commercial feeds out whole, even o
   fs.rmSync(d, { recursive: true, force: true });
 });
 
+ok("chokepoints: PortWatch rows go with their nc note, the World Bank prices stay", () => {
+  const v = { schema: "osap-choke/1", sources: { portwatch: { ok: true, nc: true }, pinksheet: { ok: true, nc: false } },
+    choke: [{ id: "chokepoint6", name: "Strait of Hormuz", avg7: 1.7, s: "portwatch" }, { id: "chokepoint1", avg7: 45, s: "portwatch" }], prices: [{ id: "brent" }] };
+  stripValue(v);
+  assert.deepEqual(Object.keys(v.sources), ["pinksheet"]);
+  assert.deepEqual(v.choke, [], "no PortWatch numbers left without their credit");
+  assert.deepEqual(v.prices, [{ id: "brent" }]);
+});
+
 console.log(n + " nc_strip tests passed");
