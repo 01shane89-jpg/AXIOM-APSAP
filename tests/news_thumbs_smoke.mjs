@@ -32,7 +32,8 @@ data.items.us.unshift(
   { title: "Gunman opens fire at Texas mall, police say", date: now, link: "https://example.org/a2", outlet: "Test Outlet B", lang: "en", via: "RSS", state: false, title_en: "Gunman opens fire at Texas mall, police say" },
   { title: "Nationwide ground stop for flights in the United States due to storms", date: now, link: "https://example.org/a3", outlet: "Test Outlet C", lang: "en", via: "RSS", state: false, title_en: "Nationwide ground stop for flights in the United States due to storms" });
 let k = 0;
-for (const i of data.items.us) { k++; i.img = k === 5 ? "http://pics.test/insecure.jpg" : k % 7 === 0 ? "https://broken.test/" + k + ".jpg" : "https://pics.test/" + k + ".svg"; }
+// a real headline that matches the violent check below always gets a picture that loads, so live data never decides the result
+for (const i of data.items.us) { k++; i.img = /Death toll|Gunman/.test(i.title || "") ? "https://pics.test/" + k + ".svg" : k === 5 ? "http://pics.test/insecure.jpg" : k % 7 === 0 ? "https://broken.test/" + k + ".jpg" : "https://pics.test/" + k + ".svg"; }
 const body = "window.ASAP_NEWS=" + JSON.stringify(data) + ";\n";
 const svg = (n) => `<svg xmlns="http://www.w3.org/2000/svg" width="240" height="160"><defs><linearGradient id="g" x2="1" y2="1"><stop offset="0" stop-color="hsl(${(n * 47) % 360},45%,42%)"/><stop offset="1" stop-color="hsl(${(n * 47 + 60) % 360},40%,22%)"/></linearGradient></defs><rect width="240" height="160" fill="url(#g)"/><circle cx="170" cy="55" r="22" fill="rgba(255,255,255,.35)"/><path d="M0 160 L70 80 L120 125 L160 95 L240 160Z" fill="rgba(0,0,0,.3)"/></svg>`;
 
