@@ -15,20 +15,22 @@ import { chromium } from "playwright";
 const OUT = process.env.OUT || "";
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".json": "application/json", ".png": "image/png", ".svg": "image/svg+xml" };
 const root = process.cwd();
-const day = (n) => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
-const at = (n, hh) => day(n) + "T" + hh;
 const row = (cc, d, title, outlet, link, flags, topics) => [cc, d, title, "", outlet, "https://e.x/" + link, "", flags || "", topics || "", ""];
-const DAYS = {
-  [day(0)]: [row("tw", at(0, "06:00"), "Taiwan MND: 33 PLA aircraft detected around Taiwan", "Ministry of National Defense", "mnd", "g"),
-             row("tw", at(0, "06:00"), "Taiwan MND: 33 PLA aircraft detected around Taiwan", "Ministry of National Defense", "mnd", "g"),
-             row("tw", at(0, "05:00"), "Taiwan MND: 33 PLA aircraft detected around Taiwan", "Focus Taiwan", "ft"),
-             row("us", at(0, "04:00"), "Strike group drone drill ends off California", "Navy Times", "drill", "s")],
-  [day(-1)]: [row("lv", at(-1, "05:00"), "Drone breaches Latvian airspace, NATO jets scrambled", "UA.NEWS", "lv1", "s", "attacks"),
-              row("lv", at(-1, "04:00"), "Latvia says drone came from Belarus", "LSM", "lv2", "", "attacks")],
-  [day(-2)]: [row("ua", at(-2, "08:00"), "Drone strike on Kyiv power plant cuts heat", "Ukrinform", "ua1", "m", "attacks")],
-  [day(-3)]: [row("th", at(-3, "09:00"), "Filler", "Nation", "old")],
-  [day(-4)]: [row("us", at(-4, "09:00"), "Filler two", "AP", "fill")],
-};
+// times are hours before now (not fixed clock hours), so "last 24 h" and the three days searched first hold at any time of day
+const ago = (h) => new Date(Date.now() - h * 3600e3).toISOString().slice(0, 16);
+const ROWS = [
+  row("tw", ago(2), "Taiwan MND: 33 PLA aircraft detected around Taiwan", "Ministry of National Defense", "mnd", "g"),
+  row("tw", ago(2), "Taiwan MND: 33 PLA aircraft detected around Taiwan", "Ministry of National Defense", "mnd", "g"),
+  row("tw", ago(3), "Taiwan MND: 33 PLA aircraft detected around Taiwan", "Focus Taiwan", "ft"),
+  row("us", ago(4), "Strike group drone drill ends off California", "Navy Times", "drill", "s"),
+  row("lv", ago(30), "Drone breaches Latvian airspace, NATO jets scrambled", "UA.NEWS", "lv1", "s", "attacks"),
+  row("lv", ago(31), "Latvia says drone came from Belarus", "LSM", "lv2", "", "attacks"),
+  row("ua", ago(40), "Drone strike on Kyiv power plant cuts heat", "Ukrinform", "ua1", "m", "attacks"),
+  row("th", ago(80), "Filler", "Nation", "old"),
+  row("us", ago(100), "Filler two", "AP", "fill"),
+];
+const DAYS = {};
+for (const r of ROWS) (DAYS[r[1].slice(0, 10)] ||= []).push(r);
 const MAN = { asof: new Date().toISOString().slice(0, 16).replace("T", " ") + "Z",
   days: Object.keys(DAYS).sort().reverse().map((d) => ({ d, n: DAYS[d].length })),
   fields: ["cc", "date", "title", "orig", "outlet", "link", "summary", "flags", "topics", "views"], flags: {},
