@@ -60,6 +60,9 @@ ok(!envOf({ STRIPE_SECRET_KEY: "pk_live_x", STRIPE_PRICE_MID: "p" }).ok, "a publ
 let e = envOf({ STRIPE_SECRET_KEY: "sk_test_x", STRIPE_PRICE_MID: "price_a, price_b", STRIPE_TAX: "on" });
 ok(e.ok && e.test && e.prices.mid === "price_a" && e.prices.full === null && e.tax, "test key, the first Mid price opens checkout, tax on");
 ok(envOf({ STRIPE_SECRET_KEY: "sk_live_x", STRIPE_PRICE_FULL: "p" }).test === false, "a live key is not a test");
+e = envOf({ STRIPE_SECRET_KEY: "rk_live_x", STRIPE_PRICE_MID: "p" });
+ok(e.ok && e.test === false, "a restricted live key (rk_live_, Full access except sensitive operations) works");
+ok(envOf({ STRIPE_SECRET_KEY: "rk_test_x", STRIPE_PRICE_MID: "p" }).test === true, "a restricted test key is a test");
 ok(envOf({ STRIPE_SECRET_KEY: "sk_live_x", STRIPE_PRICE_FULL: "p", STRIPE_MANAGED: "on" }).managed === true, "STRIPE_MANAGED=on switches Managed Payments on");
 
 if (fails) { console.error(fails + " failed"); process.exit(1); }

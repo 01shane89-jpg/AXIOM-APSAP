@@ -3,7 +3,7 @@
 // Shane chose Managed Payments (2026-12-03): Stripe is then the merchant of record and handles sales tax and VAT
 // (STRIPE_MANAGED=on, products need an eligible digital tax code such as txcd_10103000). Without it, STRIPE_TAX=on uses
 // Stripe Tax and the LLC stays liable for the tax it collects.
-// Netlify environment: STRIPE_SECRET_KEY (sk_test_… or sk_live_…), STRIPE_WEBHOOK_SECRET (whsec_…),
+// Netlify environment: STRIPE_SECRET_KEY (sk_test_…, sk_live_…, or a restricted rk_test_…/rk_live_… key, e.g. Stripe's "Full access except sensitive operations"), STRIPE_WEBHOOK_SECRET (whsec_…),
 // STRIPE_PRICE_MID / STRIPE_PRICE_FULL ("monthly_id,yearly_id": the first opens checkout, the webhook knows them all).
 // Web Crypto and fetch only, so tests run it in Node. Team, Organisation and pilot checkouts stay Paddle-only.
 import { applyPlan } from "./paddle.mjs";
@@ -91,7 +91,7 @@ export function stripeEnv(get) {
   const key = String(get("STRIPE_SECRET_KEY") || "").trim();
   const first = (k) => String(get(k) || "").split(",")[0].trim() || null;
   const prices = { mid: first("STRIPE_PRICE_MID"), full: first("STRIPE_PRICE_FULL") };
-  if (!/^sk_(test|live)_/.test(key) || !(prices.mid || prices.full)) return { ok: false };
+  if (!/^[sr]k_(test|live)_/.test(key) || !(prices.mid || prices.full)) return { ok: false };
   const on = (k) => /^(1|true|yes|on)$/i.test(String(get(k) || ""));
-  return { ok: true, key, test: /^sk_test_/.test(key), prices, tax: on("STRIPE_TAX"), managed: on("STRIPE_MANAGED") };
+  return { ok: true, key, test: /^[sr]k_test_/.test(key), prices, tax: on("STRIPE_TAX"), managed: on("STRIPE_MANAGED") };
 }
