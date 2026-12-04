@@ -8,6 +8,12 @@ export function seatActive(m, now = Date.now()) {
   const s = m && m.osap_seat;
   return !!(s && typeof s.team === "string" && s.until && Date.parse(s.until) > now);
 }
+/** A comp from the owner or support (tools/support.mjs writes app_metadata.osap_comp = { tier, until, by, at }): on until its
+    end date, or with no end date until someone ends it. */
+export function compActive(m, now = Date.now()) {
+  const c = m && m.osap_comp;
+  return !!(c && (c.tier === "mid" || c.tier === "full") && (!c.until || Date.parse(c.until) > now));
+}
 export function isOwner(u, ownersCsv) {
   if (!u) return false;
   const roles = [].concat((u.app_metadata || u.appMetadata || {}).roles || []);
@@ -35,7 +41,10 @@ export function planOf(u, ownersCsv, tierOfRoles, early = false) {
   const m = u.app_metadata || u.appMetadata || {};
   if (betaActive(m)) return "full"; // a beta tester code (tools/codes.mjs)
   if (seatActive(m)) return "full"; // a seat on a paid Team, Organisation or pilot (tools/teams.mjs)
-  return tierOfRoles(m.roles);
+  const own = tierOfRoles(m.roles);
+  // a comp (tools/support.mjs) lifts the plan, never lowers a paid one; the "support" role itself gives no plan
+  if (compActive(m) && (m.osap_comp.tier === "full" || own === "free")) return m.osap_comp.tier;
+  return own;
 }
 /** The row the owner sees for one account: no password, no tokens, nothing but email, times and plan. */
 export function userRow(u, tierOfRoles, ownersCsv) {
