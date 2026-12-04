@@ -26,6 +26,10 @@
      cleared pads; and Sentinel-2 (10 m) pictures from before the first flag and from the last 30 days, to see whether something
      was built or cleared. All possible matches, never an identification: most radars run outside 5.4 GHz, and many structures
      are not mapped. At 10 m a radar vehicle is a pixel or two; only the aerial photos can show one.
+   - Confidence (conf-v1, tools/rfi_lib.mjs confidence()): each marker is graded High, Moderate or Low on whether a transmitter
+     is really there again and again, with its reasons: both satellites (Sentinel-1C, Sentinel-1D) heard it on their own, how
+     many look directions, how many flagged passes, whether the passes' crossing lines agree. Placement is told apart:
+     triangulated, narrowed by crossing orbits, or one strip only. "Show" can hide the low ones. A grade is never an identification.
    API: window.OSAP_RFI { on(), set(bool), data(), layer(), load() } */
 (function () {
   "use strict";
@@ -35,7 +39,7 @@
   var COL = { recurring: "#7b1fa2", new: "#d84315", quiet: "#546e7a" };
   var NAME = { recurring: "Flagged again and again", new: "New: flagged lately, never in earlier looks", quiet: "Quiet lately: flagged before, not in recent looks" };
   var st = { on: false, show: "all", sea: true }, DATA = null, ERR = "", map = null, grp = null, rend = null, timer = null, busy = false, AREA_Z = 6;
-  try { var v = JSON.parse(localStorage.getItem(LSK) || "null"); if (v) { st.on = v.on === true; st.show = /^(all|half|change)$/.test(v.show || "") ? v.show : "all"; st.sea = v.sea !== false; } } catch (e) {}
+  try { var v = JSON.parse(localStorage.getItem(LSK) || "null"); if (v) { st.on = v.on === true; st.show = /^(all|half|change|mod|high)$/.test(v.show || "") ? v.show : "all"; st.sea = v.sea !== false; } } catch (e) {}
   function save() { try { localStorage.setItem(LSK, JSON.stringify(st)); } catch (e) {} }
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function zt(ms) { return W.OSAP_TIME && W.OSAP_TIME.dualT ? W.OSAP_TIME.dualT(ms, { date: true }) : new Date(ms).toISOString().slice(0, 16).replace("T", " ") + "Z"; }
@@ -78,6 +82,31 @@
   function credit() {
     return 'Source: <a href="https://sentinels.copernicus.eu/web/sentinel/technical-guides/sentinel-1-sar" target="_blank" rel="noopener noreferrer">Sentinel-1</a> RFI annotation (ESA), via Microsoft Planetary Computer. Contains modified Copernicus Sentinel data ' +
       esc(new Date(DATA && DATA.built ? Date.parse(DATA.built) : Date.now()).getUTCFullYear()) + ". Rules " + esc((DATA && DATA.rules) || "rfi-v1") + (DATA && DATA.fix ? ", " + esc(DATA.fix) : "") + ".";
+  }
+  /* conf-v1: the grade and its reasons, in plain words (tools/rfi_lib.mjs confidence()) */
+  var GRADE = { high: "High", moderate: "Moderate", low: "Low" }, GCOL = { high: "#2e7d32", moderate: "#ef6c00", low: "#757575" };
+  var LOCW = { placed: "triangulated by crossing passes", narrowed: "narrowed where crossing orbits agree", strip: "one flagged strip only, so it could be anywhere along it" };
+  function satName(c) { return "Sentinel-" + String(c || "").slice(1).toUpperCase(); }
+  function why(s, w) {
+    var sats = s.sats || [], heard = sats.filter(function (a) { return a[1] > 0; }), deaf = sats.filter(function (a) { return a[1] === 0; })[0];
+    switch (w[1]) {
+      case "sats": return "Both satellites heard it on their own: " + heard.map(function (a) { return satName(a[0]) + " on " + a[1] + " of " + a[2] + " passes"; }).join(", ");
+      case "onesat": return deaf ? satName(deaf[0]) + " listened here " + deaf[2] + " times and never heard it" : "Only one satellite heard it";
+      case "geo3": return "Heard from " + s.geo + " different orbits and look directions";
+      case "geo2": return "Heard from 2 different orbits";
+      case "strip": return "Heard from one orbit only";
+      case "fixed": return "The crossing lines of " + (s.fix && s.fix.n ? s.fix.n + " passes" : "its passes") + " agree on one spot";
+      case "many": return "Flagged on " + s.hits + " passes";
+    }
+    return "";
+  }
+  function confBlock(s) {
+    var c = s.cf;
+    if (!c || !GRADE[c.g]) return "";
+    var li = (c.why || []).map(function (w) { var t = why(s, w); return t ? '<li><span aria-hidden="true">' + (w[0] > 0 ? "+" : "−") + "</span> " + esc(t) + "</li>" : ""; }).join("");
+    return '<p class="obs" style="margin:6px 0 2px"><b>Confidence a transmitter is really here: <span style="color:' + GCOL[c.g] + '">' + GRADE[c.g] + "</span></b>. Placement: " + esc(LOCW[c.loc] || LOCW.strip) + ".</p>" +
+      (li ? '<ul class="rfil rficf">' + li + "</ul>" : "") +
+      '<p class="obs" style="margin:2px 0;font-size:11px">The grade says how often it repeats and how independent the looks are, never what it is or who runs it.</p>';
   }
   function pos(s) { return s.fix && isFinite(s.fix.la) && isFinite(s.fix.lo) ? s.fix : s; }
   function where(s) {
@@ -180,6 +209,7 @@
       '<p class="obs" style="margin:4px 0"><b style="color:' + (s.back ? "#2e7d32" : COL[s.st]) + '">' + esc(s.back ? "Active again: flagged lately after a quiet spell" : NAME[s.st]) + "</b><br>" +
       "Flagged on <b>" + esc(s.hits) + " of " + esc(s.looks) + "</b> Sentinel-1 passes that listened here, on " + esc(s.days) + " days, " + esc(day(s.first)) + " to " + esc(day(s.last)) + ".<br>" +
       "Last 30 days: " + esc(s.recent[0]) + " of " + esc(s.recent[1]) + " passes. Before that: " + esc(s.base[0]) + " of " + esc(s.base[1]) + ".</p>" +
+      confBlock(s) +
       actBlock(s) +
       '<p class="obs" style="margin:4px 0">Grid <b>' + esc(grid(pos(s).la, pos(s).lo)) + "</b>. " + esc(where(s)) + ".</p>" +
       (W.OSAP_RADARCOV ? '<p style="margin:6px 0"><button type="button" class="rfirc" data-radarcov="' + esc([pos(s).la, pos(s).lo, s.fix ? Math.max(5, s.fix.a) : s.r].join(",")) + '">Radar coverage from here</button> <span style="font-size:11px">what a radar at the marker could see, and its blind spots (computed)</span></p>' : "") +
@@ -190,7 +220,11 @@
       '<p class="obs" style="margin:4px 0;font-size:11px">' + credit() + "</p></div>";
   }
   /* the Show choice: all sites, those flagged on half the passes that listened or more, or only the changes: new, active again, quiet lately */
-  function shown(s) { return st.show === "half" ? s.looks > 0 && s.hits / s.looks >= 0.5 : st.show === "change" ? s.st !== "recurring" || !!s.back : true; }
+  function shown(s) {
+    var g = s.cf && s.cf.g;
+    return st.show === "half" ? s.looks > 0 && s.hits / s.looks >= 0.5 : st.show === "change" ? s.st !== "recurring" || !!s.back :
+      st.show === "mod" ? g === "high" || g === "moderate" : st.show === "high" ? g === "high" : true;
+  }
   function draw() {
     if (!grp) return;
     grp.clearLayers();
@@ -211,11 +245,12 @@
       var m = L.circleMarker([P.la, P.lo], s.st === "quiet" ? { pane: "rfipane", renderer: rend, radius: 7 * sm, color: col, weight: 3 * sm, fillColor: "#fff", fillOpacity: 0.7 } :
         s.st === "new" ? { pane: "rfipane", renderer: rend, radius: 9 * sm, color: "#263238", weight: 3 * sm, fillColor: col, fillOpacity: 0.95 } :
         s.back ? { pane: "rfipane", renderer: rend, radius: 9 * sm, color: "#2e7d32", weight: 3 * sm, fillColor: col, fillOpacity: 0.95 } : { pane: "rfipane", renderer: rend, radius: 7 * sm, color: "#fff", weight: 2 * sm, fillColor: col, fillOpacity: 0.95 });
+      if (s.cf && s.cf.g === "low" && s.st !== "quiet") m.setStyle({ fillOpacity: 0.45 }); /* low confidence: paler, same shape */
       m.rfi = "site:" + (s.back ? "back" : s.st); m.site = s.id;
       m.bindPopup(function () { return pop(s); }, { maxWidth: 380 });
       m.on("popupopen", function () { showLines(s.fix ? s : null); });
       if (s.fix) m.on("popupclose", function () { setTimeout(keepLines, 80); });
-      m.bindTooltip((s.back ? "Active again · " : s.st === "new" ? "New · " : s.st === "quiet" ? "Quiet lately · " : "") + "Possible emitter · " + esc(s.hits) + " of " + esc(s.looks) + " passes · last " + esc(day(s.last)), { direction: "top" });
+      m.bindTooltip((s.back ? "Active again · " : s.st === "new" ? "New · " : s.st === "quiet" ? "Quiet lately · " : "") + "Possible emitter · " + esc(s.hits) + " of " + esc(s.looks) + " passes" + (s.cf && GRADE[s.cf.g] ? " · " + GRADE[s.cf.g].toLowerCase() + " confidence" : "") + " · last " + esc(day(s.last)), { direction: "top" });
       grp.addLayer(m);
     });
     drawSea();
@@ -358,6 +393,7 @@
       "<b>" + esc(k.sites || 0) + "</b> possible emitters" + (k.new ? ", " + esc(k.new) + " new" : "") + (k.back ? ", " + esc(k.back) + " active again" : "") + (k.quiet ? ", " + esc(k.quiet) + " quiet lately" : "") + "." +
       (w.holes && w.holes.length ? " Sentinel-1 data still missing on " + esc(w.holes.length) + (w.holes.length === 1 ? " day" : " days") + " (being read again)." : "") +
       (k.fixed ? " " + esc(k.fixed) + " triangulated from crossing passes." : "") +
+      (k.conf ? " Confidence: " + esc(k.conf.high || 0) + " high, " + esc(k.conf.moderate || 0) + " moderate, " + esc(k.conf.low || 0) + " low." : "") +
       (st.sea && Array.isArray(DATA.sea) ? " " + esc(seaShown().length) + " heard at sea in the last " + SEA_D + " days (single passes)." : "") + fill +
       (st.show !== "all" ? " Showing " + esc((DATA.sites || []).filter(shown).length) + " of them." : "") +
       (ERR ? " Last update failed (" + esc(ERR) + "); showing the previous one." : "");
@@ -372,7 +408,7 @@
       }).join("") +
       '<p class="mlkey" style="margin:2px 0"><span style="background:' + COL.recurring + ';border:3px solid #2e7d32;border-radius:50%;box-sizing:border-box"></span>Active again: flagged lately after a quiet spell</p>' +
       (st.sea ? '<p class="mlkey" style="margin:2px 0"><span class="rfisea" style="display:inline-block;width:16px;height:16px;position:relative;vertical-align:middle;margin-right:6px"><span style="width:10px;height:10px"></span></span>Heard at sea: one pass over open water, last ' + SEA_D + " days</p>" : "") +
-      '<p class="mlkey" style="margin:2px 0">Zoom in for where it can be: a solid ellipse where passes crossed (tap the marker for their lines), a dashed outline where they did not. About 5.38 to 5.43 GHz only.</p>' : "");
+      '<p class="mlkey" style="margin:2px 0">Paler dot: low confidence (tap for why). Zoom in for where it can be: a solid ellipse where passes crossed (tap the marker for their lines), a dashed outline where they did not. About 5.38 to 5.43 GHz only.</p>' : "");
   }
   function load(force) {
     if (busy || !st.on) return; busy = true;
@@ -402,7 +438,7 @@
     var d = D.createElement("div"); d.id = "ml-rfi";
     d.style.cssText = "border-top:1px solid var(--line,#ddd);margin-top:6px;padding-top:4px";
     d.innerHTML = '<label class="mlrow"><input type="checkbox" data-rfi="on"' + (st.on ? " checked" : "") + '><span><b>Possible radar emitters (Sentinel-1)</b><i>Places where the Sentinel-1 radar satellites keep hearing a ground transmitter in their own band, pass after pass, over the last 90 days. Rebuilt every 3 hours from free Copernicus data</i></span></label>' +
-      '<div class="rfictl"><label>Show <select id="rfi-show" aria-label="Which possible emitters to show"><option value="all">All possible emitters</option><option value="half">Flagged on half the passes or more</option><option value="change">Only changes: new, active again, quiet lately</option></select></label></div>' +
+      '<div class="rfictl"><label>Show <select id="rfi-show" aria-label="Which possible emitters to show"><option value="all">All possible emitters</option><option value="mod">Moderate or high confidence</option><option value="high">High confidence only</option><option value="half">Flagged on half the passes or more</option><option value="change">Only changes: new, active again, quiet lately</option></select></label></div>' +
       '<label class="mlrow rfictl" style="margin-left:22px"><input type="checkbox" data-rfi="sea"' + (st.sea ? " checked" : "") + '><span>Also show radar heard at sea<i>Single passes over open water, last ' + SEA_D + ' days, with a check against ship positions (AIS)</i></span></label>' +
       '<p class="mlkey" id="rfi-st"></p>' +
       '<p class="mlkey">A single flag is common and never shown: a marker needs flags on at least 3 passes on 3 days, and on at least 35% of the passes that listened.</p>' +
@@ -424,7 +460,7 @@
     if (!map || !W.L || !mount()) { if (n < 160) setTimeout(function () { start(n + 1); }, 250); return; }
     var css = D.createElement("style");
     css.textContent = "#ml-rfi .rfictl{margin:2px 0 4px 22px}#ml-rfi select{font:inherit;font-size:16px;min-height:40px;max-width:100%;padding:4px 6px;border:1px solid var(--line,#ccc);border-radius:6px;background:var(--surface,#fff);color:var(--ink,inherit);margin-left:6px}" +
-      "@media (min-width:700px) and (pointer:fine){#ml-rfi select{font-size:13px;min-height:30px}}.rfipop .rfitag{font-size:11px;opacity:.8;white-space:nowrap}.rfipop .rfiact{display:block;width:100%;height:22px;margin:2px 0 0}.rfipop .rfiaxis{display:flex;justify-content:space-between;margin:0;font-size:11px;opacity:.75}.rfipop .rfil{margin:2px 0 6px;padding-left:18px;font-size:12px}.rfipop .rfil li{margin:2px 0;overflow-wrap:anywhere}.rfipop .rfirc{font:inherit;font-size:12.5px;min-height:32px;padding:3px 10px;border:1px solid #0b7285;border-radius:5px;background:#0b7285;color:#fff;cursor:pointer}" +
+      "@media (min-width:700px) and (pointer:fine){#ml-rfi select{font-size:13px;min-height:30px}}.rfipop .rfitag{font-size:11px;opacity:.8;white-space:nowrap}.rfipop .rfiact{display:block;width:100%;height:22px;margin:2px 0 0}.rfipop .rfiaxis{display:flex;justify-content:space-between;margin:0;font-size:11px;opacity:.75}.rfipop .rfil{margin:2px 0 6px;padding-left:18px;font-size:12px}.rfipop .rfil li{margin:2px 0;overflow-wrap:anywhere}.rfipop .rficf{list-style:none;padding-left:4px}.rfipop .rficf li>span{display:inline-block;width:12px;font-weight:700}.rfipop .rfirc{font:inherit;font-size:12.5px;min-height:32px;padding:3px 10px;border:1px solid #0b7285;border-radius:5px;background:#0b7285;color:#fff;cursor:pointer}" +
       ".rfisea{background:none;border:0}.rfisea span{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) rotate(45deg);background:#00838f;border:2px solid #fff;box-shadow:0 0 0 1px #004d55;box-sizing:border-box}" +
       ".rfipop .rfibtn{font:inherit;font-size:12.5px;min-height:32px;padding:3px 10px;margin:2px 4px 2px 0;border:1px solid #0b7285;border-radius:5px;background:var(--surface,#fff);color:#0b7285;cursor:pointer}" +
       ".rfisq{background:#ef6c00;border:2px solid #fff;box-shadow:0 0 0 1px #5d4037;box-sizing:border-box}";

@@ -252,10 +252,14 @@ export function findSites(scenes, now = Date.now()) {
       for (let i = 0; i < up.length; i++) { dd.add(up[i].s.t.slice(0, 10)); if (i + 1 >= MIN_HITS && dd.size >= MIN_DAYS) { since = { t: up[i].s.t, id: up[i].s.id }; break; } }
     }
     const ac = activity(c, ev, now, gaps);
+    // conf-v1: each satellite's own count at the strongest cell (pass keys start with the satellite), [sat, hits, looks]
+    const bySat = new Map();
+    for (const k of c.op) { const a = bySat.get(k.slice(0, 3)) || [k.slice(0, 3), 0, 0]; a[2]++; if (c.hp.has(k)) a[1]++; bySat.set(a[0], a); }
     sites.push({
       id: "rfi-" + p.k.replace(":", "-"), la: Math.round(la * 1e3) / 1e3, lo: Math.round(lo * 1e3) / 1e3, r: Math.round(r), cells: blob.length,
       area: hull(pts).map((q) => [Math.round(q[0] * 1e3) / 1e3, Math.round(q[1] * 1e3) / 1e3]),
       st, hits: c.h, looks: c.o, ring: Math.round(ring * 100) / 100, days: c.days.size, geo: c.geo.size, recent: [c.rh, c.ro], base: [c.bh, c.bo], psd: c.psd,
+      sats: [...bySat.values()].sort((a, b) => (a[0] < b[0] ? -1 : 1)),
       first: ev[ev.length - 1].s.t, last: ev[0].s.t, since, act: ac.act, back: st === "new" ? undefined : ac.back,
       passes: ev.slice(0, MAX_PASSES).map((e) => ({ t: e.s.t, id: e.s.id, sat: e.s.sat, dir: e.s.dir, rel: e.s.rel, sw: SW_NAMES[e.sw], psd: e.psd })),
     });
@@ -488,12 +492,41 @@ export function fixSites(sites, scenes) {
   return { lines: lines.length, merged: drop.size };
 }
 
+// ---------- conf-v1: how far each marker can be trusted, in words ----------
+// Two questions, answered apart, because they fail in different ways:
+//  heard: is a transmitter in Sentinel-1's band really there, again and again? The strongest test is independence: Sentinel-1C and
+//    Sentinel-1D are two satellites with their own receivers, so a site both heard on their own (each on CONF_SAT_HITS passes or
+//    more and on at least MIN_RATIO of its own passes there) is not one receiver's fault or one unlucky day. Where one satellite
+//    listened CONF_SAT_LOOKS times or more and never heard it while the other did, that counts against it. More look directions,
+//    many flagged passes and a fix from crossing burst lines add to it. (Standing above the background is already a rule of every
+//    site; tested as an extra point it did not make a site more likely to repeat, so it is not one.)
+//  where: how tightly it is placed: triangulated (a fix with its 95 % ellipse), narrowed by crossing strips, or one strip only.
+// The grade says nothing about what the transmitter is or who runs it. Checked on a private 90-day rebuild (see the PR): sites
+// graded on odd days were found again on the even days far more often the higher the grade.
+export const CONF = "conf-v1", CONF_SAT_HITS = 2, CONF_SAT_LOOKS = 3, CONF_HITS = 8, CONF_HIGH = 4, CONF_MOD = 2, CONF_FIX_KM = 15;
+
+/** { g: "high" | "moderate" | "low", pts, why: [[+1|-1, code]], loc: "placed" | "narrowed" | "strip" } for one site. Codes:
+ *  sats (both satellites heard it on their own), onesat (one satellite listened and never heard it), geo2 / geo3 (look directions),
+ *  strip (one look direction only), many (CONF_HITS flagged passes or more), fixed (the burst lines of its passes cross: fix-v1) */
+export function confidence(s) {
+  const why = [], sats = Array.isArray(s.sats) ? s.sats : [];
+  const heard = sats.filter((a) => a[1] >= CONF_SAT_HITS && a[2] > 0 && a[1] / a[2] >= MIN_RATIO), deaf = sats.filter((a) => a[1] === 0 && a[2] >= CONF_SAT_LOOKS);
+  if (heard.length >= 2) why.push([2, "sats"]);
+  else if (heard.length && deaf.length) why.push([-1, "onesat"]);
+  if (s.geo >= 3) why.push([2, "geo3"]); else if (s.geo === 2) why.push([1, "geo2"]); else why.push([-1, "strip"]);
+  if (s.hits >= CONF_HITS) why.push([1, "many"]);
+  if (s.fix && isFinite(s.fix.a)) why.push([1, "fixed"]);
+  const pts = why.reduce((a, w) => a + w[0], 0);
+  const loc = s.fix && isFinite(s.fix.a) && s.fix.a <= CONF_FIX_KM ? "placed" : s.fix || s.geo > 1 ? "narrowed" : "strip";
+  return { g: pts >= CONF_HIGH ? "high" : pts >= CONF_MOD ? "moderate" : "low", pts, why, loc };
+}
+
 /** the small file of new sites only (refresh_rfi.mjs writes it as rfi-new.json): what the page needs for Watch alerts */
 export function newSites(body) {
   // new sites, and (act-v1) sites flagged again after a quiet spell: kind "back", since = the first flagged pass after it, gap/quiet
   const sites = ((body && body.sites) || []).filter((s) => ((s.st === "new" && s.since) || s.back) && isFinite(s.la) && isFinite(s.lo))
     .map((s) => {
-      const o = { id: s.id, la: s.fix ? s.fix.la : s.la, lo: s.fix ? s.fix.lo : s.lo, r: s.fix ? s.fix.a : s.r, geo: s.geo, hits: s.hits, looks: s.looks, days: s.days, first: s.first, last: s.last };
+      const o = { id: s.id, la: s.fix ? s.fix.la : s.la, lo: s.fix ? s.fix.lo : s.lo, r: s.fix ? s.fix.a : s.r, geo: s.geo, g: s.cf ? s.cf.g : undefined, hits: s.hits, looks: s.looks, days: s.days, first: s.first, last: s.last };
       return s.st === "new" && s.since ? { ...o, since: s.since } : { ...o, kind: "back", since: { t: s.back.t, id: s.back.id }, gap: s.back.gap, quiet: s.back.quiet };
     });
   return { schema: "osap-rfi-new/1", rules: body.rules, built: body.built, credit: body.src && body.src.credit, sites };

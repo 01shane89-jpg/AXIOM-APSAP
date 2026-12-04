@@ -10,7 +10,8 @@
 //              geo, recent [hits, looks], base [hits, looks], psd, first, last, passes: [{ t, id, sat, dir, rel, sw, psd }] (newest 4),
 //              fix?: { la, lo, a, b (95 % semi-axes, km), az, n, g, lines } (fix-v1, where at least 3 passes' burst lines cross),
 //              kr?: known public radars near (tools/rfi_refs.mjs), ka?: nearest big airfield, act (act-v1: one character a day, see
-//              rfi_lib activity()), back?: { t, id, gap, quiet } (flagged again after a quiet spell) }], refs, acc (answer-key
+//              rfi_lib activity()), back?: { t, id, gap, quiet } (flagged again after a quiet spell), sats: [[sat, hits, looks]] and
+//              cf: { g, pts, why, loc } (conf-v1, rfi_lib confidence()) }], refs, acc (answer-key
 //              scorecard); window.holes: days Sentinel-1 data is missing (re-listed REPAIR_DAYS a run) }
 // rfi-new.json { schema, rules, built, credit, sites: [{ id, la, lo, r, geo, hits, looks, days, first, last, since: { t, id }, kind?: "back",
 //   gap?, quiet? }] }: new sites, and sites flagged again after a quiet spell; plus kind "watch" alerts from the standing border and
@@ -19,7 +20,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import zlib from "node:zlib";
-import { RULES, SCHEMA, SOURCE, WINDOW_D, RECENT_D, FIX, ACT, parseRfi, sceneRecord, findSites, fixSites, prune, newSites, holes } from "./rfi_lib.mjs";
+import { RULES, SCHEMA, SOURCE, WINDOW_D, RECENT_D, FIX, ACT, CONF, confidence, parseRfi, sceneRecord, findSites, fixSites, prune, newSites, holes } from "./rfi_lib.mjs";
 import { loadRefs, loadAirfields, knownNear, scoreRefs } from "./rfi_refs.mjs";
 import { SEA, SEA_KEEP_D, COAST_DEG, seaFlags, keepSea, markSites, aisCheck } from "./rfi_sea.mjs";
 import { WATCH, WATCH_KEEP_D, keepWatch, watchReport, watchAlerts } from "./rfi_watch.mjs";
@@ -174,6 +175,8 @@ for (const k of Object.keys(state.skip)) if (!keep.has(k) && state.skip[k] < 9) 
 if (Object.keys(state.skip).length > 200000) state.skip = {};
 const sites = findSites(state.scenes, now);
 const fx = fixSites(sites, state.scenes.filter((s) => Date.parse(s.t) >= winFrom));
+// conf-v1: a grade and its reasons on every site, after the fixes (placement is part of it)
+for (const s of sites) s.cf = confidence(s);
 // sea-v1 (tools/rfi_sea.mjs): flags at sea from the scenes read this run (every scene in the window on the first run), kept
 // SEA_KEEP_D days in the state; the freshest events not inside a site get an AIS check (Open Waters, token from OPENWATERS_TOKEN
 // when set, never logged), AIS_EVENTS events and AIS_TRACKS ship tracks a run at most.
@@ -220,11 +223,11 @@ const counts = {
   scenes: state.scenes.length, flagged: state.scenes.filter((s) => s.n.some((x) => x[2])).length,
   packets: state.scenes.reduce((a, s) => a + s.n.length, 0), hits: state.scenes.reduce((a, s) => a + s.n.filter((x) => x[2]).length, 0),
   sites: sites.length, new: sites.filter((s) => s.st === "new").length, quiet: sites.filter((s) => s.st === "quiet").length,
-  fixed: sites.filter((s) => s.fix).length, merged: fx.merged, known: nearN, back: sites.filter((s) => s.back).length, sea: state.sea.length - seaInSites, bursts: state.scenes.filter((s) => Array.isArray(s.b)).length, lines: fx.lines,
+  fixed: sites.filter((s) => s.fix).length, conf: { high: sites.filter((s) => s.cf.g === "high").length, moderate: sites.filter((s) => s.cf.g === "moderate").length, low: sites.filter((s) => s.cf.g === "low").length }, merged: fx.merged, known: nearN, back: sites.filter((s) => s.back).length, sea: state.sea.length - seaInSites, bursts: state.scenes.filter((s) => Array.isArray(s.b)).length, lines: fx.lines,
   run: { listed: listed.length, listFails, queued: queue.length, read: got, flagged, failed: bad, noAnnotation: miss, burstsRead: bGot, burstsFailed: bFail, repaired, watchScenes: Object.keys(state.watch.scenes).length, watchAlerts: firstWatch ? 0 : wr.alerts.length, seaFresh: fresh.length, aisChecked: aisDone, aisTracks: num(process.env.AIS_TRACKS, 40) - aisBudget.tracks, aisToken: aisTok, aisErr: aisErr || undefined, err: listErr || undefined },
 };
 const body = {
-  schema: SCHEMA, rules: RULES, fix: FIX, act: ACT, built: new Date(now).toISOString(),
+  schema: SCHEMA, rules: RULES, fix: FIX, act: ACT, conf: CONF, built: new Date(now).toISOString(),
   src: { name: SOURCE.name, host: SOURCE.host, lic: SOURCE.lic, credit: SOURCE.credit, nc: SOURCE.nc },
   window: { days: WINDOW_D, recent: RECENT_D, oldest, newest, complete: !!(state.bf && Date.parse(state.bf) <= winFrom + DAY), holes: holes(state.scenes, now, NEW_DAYS) },
   refs: refsSrc, acc, bbox: BBOX || undefined, counts, sites,
