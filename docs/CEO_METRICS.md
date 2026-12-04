@@ -1,0 +1,20 @@
+# CEO analytics snapshots
+
+The company site's owner-only `/team/analytics` page shows revenue and usage that OSAP collects itself, so no key leaves
+this site and no browser ever calls Stripe.
+
+- `netlify/functions/ceo-snapshot.mjs` runs at minute 17 every hour (Netlify scheduled function, production deploys only).
+  It reads, never writes: Stripe subscriptions and balance transactions (GET with `STRIPE_SECRET_KEY`), Netlify Identity
+  accounts (counts only, no emails), today's Ask count (Blobs `osap-ask`) and today's Claude spend as OSAP counts it
+  (`data/live/daily.js`). It keeps `latest` and one row a UTC day (`history`, two years) in the private Blobs store
+  `ceo-metrics`. A source that is not set up or fails is stored as `{ connected: false, why }`, never as zero.
+- `netlify/functions/ceo-metrics.mjs` (`GET /api/ceo-metrics`) returns `{ latest, history }` only with
+  `Authorization: Bearer <CEO_METRICS_TOKEN>`. Unset or under 32 characters: 503 for everyone. Wrong: 401.
+
+## Setup (Shane)
+
+Make one long random value (for example a password manager's 48-character password) and set it as `CEO_METRICS_TOKEN`
+(Functions scope, Production) on **both** Netlify projects: `axiom-osap` and the company site. Nothing else is needed:
+Stripe's key and the price ids are the ones checkout already uses.
+
+Tests: `node tests/ceo_metrics.test.mjs` (after `npm ci --prefix netlify`).
