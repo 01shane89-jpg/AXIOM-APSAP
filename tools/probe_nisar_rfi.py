@@ -1,0 +1,106 @@
+# Test only (locked radar work, never published): NISAR L-band RFI as a possible-emitter detector, measured the way the Sentinel-1
+# scorecard measures (tools/rfi_score.mjs): blocks that stand out in each frame's RFI report (metadata/RFI: interference to signal
+# ratio per azimuth block and range bin) are placed on the ground with the frame's geolocation grid, collected in 0.1-degree cells,
+# and kept as sites under the rfi-v1 rules (3 hits, 3 days, 35 % of looks). Re-found: sites built from odd UTC days looked for in
+# even days within 35 km, and the reverse. Prints counts, rates and frequencies only; never a position, granule name or the token.
+import json, math, os, sys, time, urllib.request, concurrent.futures as cf
+from collections import defaultdict
+import fsspec, h5py, numpy as np
+
+TOK = os.environ.get("EARTHDATA_TOKEN", "").strip()
+if not TOK: print("EARTHDATA_TOKEN: not set"); sys.exit(1)
+DAYS = int(os.environ.get("DAYS", "14")); MAXG = int(os.environ.get("MAXG", "3000")); BUDGET = float(os.environ.get("BUDGET_MIN", "40")) * 60
+K_MED, ISR_MIN, CELL = float(os.environ.get("K_MED", "8")), float(os.environ.get("ISR_MIN", "0.1")), 0.1
+UA = {"user-agent": "AXIOM-OSAP/1.0 probe"}
+fs = fsspec.filesystem("https", client_kwargs={"headers": {"Authorization": "Bearer " + TOK}}, block_size=2**20)
+
+def cmr(cid, t0, t1):
+    out, page = [], 1
+    while len(out) < MAXG:
+        u = f"https://cmr.earthdata.nasa.gov/search/granules.json?collection_concept_id={cid}&temporal={t0},{t1}&page_size=500&page_num={page}"
+        with urllib.request.urlopen(urllib.request.Request(u, headers=UA), timeout=90) as r: j = json.load(r)
+        e = j["feed"]["entry"]
+        if not e: break
+        for x in e:
+            h = [l["href"] for l in x.get("links", []) if l["href"].startswith("https://") and l["href"].endswith(".h5")]
+            if h: out.append((h[0], x["time_start"][:10]))
+        page += 1
+    return out[:MAXG]
+
+def bilin(tq, rq, T, R, Z):
+    i = np.clip(np.searchsorted(T, tq) - 1, 0, len(T) - 2); j = np.clip(np.searchsorted(R, rq) - 1, 0, len(R) - 2)
+    ft = np.clip((tq - T[i]) / (T[i + 1] - T[i]), -0.2, 1.2); fr = np.clip((rq - R[j]) / (R[j + 1] - R[j]), -0.2, 1.2)
+    return (Z[i, j] * (1 - ft) * (1 - fr) + Z[i + 1, j] * ft * (1 - fr) + Z[i, j + 1] * (1 - ft) * fr + Z[i + 1, j + 1] * ft * fr)
+
+def frame(url, day):
+    """-> (looks: set of cells, hits: {cell: [isr, peak MHz]}) or None"""
+    base = "science/LSAR/RSLC/metadata"
+    with fs.open(url, "rb", cache_type="blockcache") as fo, h5py.File(fo, "r") as f:
+        g = f.get(base + "/geolocationGrid"); rfi = f.get(base + "/RFI")
+        if g is None or rfi is None: return None
+        if int(np.array(g["epsg"])) != 4326: return None
+        H = np.array(g["heightAboveEllipsoid"]); k = int(np.argmin(np.abs(H)))
+        T, R = np.array(g["zeroDopplerTime"]), np.array(g["slantRange"])
+        X, Y = np.array(g["coordinateX"][k]), np.array(g["coordinateY"][k])
+        looks, hits = set(), {}
+        for fq in rfi:
+            for pol in rfi[fq]:
+                for raw in rfi[fq][pol]:
+                    q = rfi[fq][pol][raw]
+                    isr = np.array(q["interferenceSignalRatio"]).astype(float); t = np.array(q["nativeDopplerTime"]); r = np.array(q["slantRange"])
+                    if isr.ndim != 2 or isr.shape != (t.size, r.size): continue
+                    med = np.nanmedian(isr)
+                    if not np.isfinite(med): continue
+                    tt, rr = np.meshgrid(t, r, indexing="ij")
+                    lo, la = bilin(tt, rr, T, R, X), bilin(tt, rr, T, R, Y)
+                    cx = np.floor((lo + 180) / CELL).astype(int); cy = np.floor((la + 90) / CELL).astype(int)
+                    for a, b in zip(cx.ravel(), cy.ravel()): looks.add((a, b))
+                    hot = (isr > max(ISR_MIN, K_MED * med)) & np.isfinite(isr)
+                    if hot.any():
+                        fr = np.array(q["frequency"]) / 1e6; hc = q["hitCount"]
+                        for ia, ir in zip(*np.nonzero(hot)):
+                            c = (int(cx[ia, ir]), int(cy[ia, ir]))
+                            pk = float(fr[int(np.argmax(np.array(hc[ia, ir])))])
+                            if c not in hits or isr[ia, ir] > hits[c][0]: hits[c] = [float(isr[ia, ir]), pk]
+        return looks, hits
+
+t_start = time.time()
+now = time.gmtime(); t1 = time.strftime("%Y-%m-%dT%H:%M:%SZ", now); t0 = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(time.time() - DAYS * 86400))
+gs = cmr("C3622236985-ASF", t0, t1)
+print(f"listed {len(gs)} NISAR RSLC frames over {DAYS} days")
+recs, fails, done = [], 0, 0
+def job(x):
+    if time.time() - t_start > BUDGET: return None
+    try: return (x[1], frame(*x))
+    except Exception: return "fail"
+with cf.ThreadPoolExecutor(8) as ex:
+    for r in ex.map(job, gs):
+        if r == "fail": fails += 1
+        elif r and r[1]: recs.append(r)
+print(f"read {len(recs)} frames, failed {fails}, skipped for time {len(gs) - len(recs) - fails}, {time.time() - t_start:.0f} s")
+
+def sites(rs):
+    look, hit, days = defaultdict(int), defaultdict(int), defaultdict(set)
+    for d, (L, Hh) in rs:
+        for c in L: look[c] += 1
+        for c in Hh: hit[c] += 1; days[c].add(d)
+    keep = [c for c in hit if hit[c] >= 3 and len(days[c]) >= 3 and hit[c] / max(1, look[c]) >= 0.35]
+    pts = [(-90 + (c[1] + 0.5) * CELL, -180 + (c[0] + 0.5) * CELL, hit[c]) for c in keep]
+    pts.sort(key=lambda p: -p[2]); out = []
+    for p in pts:
+        if all(km(p, q) > 35 for q in out): out.append(p)
+    return out
+def km(p, q):
+    r = math.pi / 180; x = math.sin((q[0] - p[0]) * r / 2) ** 2 + math.cos(p[0] * r) * math.cos(q[0] * r) * math.sin((q[1] - p[1]) * r / 2) ** 2
+    return 12742 * math.asin(math.sqrt(min(1, x)))
+
+dn = lambda d: int(time.mktime(time.strptime(d, "%Y-%m-%d")) // 86400)
+S = sites(recs); A = sites([r for r in recs if dn(r[0]) % 2 == 0]); B = sites([r for r in recs if dn(r[0]) % 2 == 1])
+ref = lambda X, Y: sum(1 for p in X if any(km(p, q) <= 35 for q in Y))
+nh = sum(len(h) for _, (L, h) in recs); nl = sum(len(L) for _, (L, h) in recs)
+print(f"hot cells {nh} of {nl} looked at ({100 * nh / max(1, nl):.2f} %); sites {len(S)}; halves {len(A)}/{len(B)}; refound {ref(A, B) + ref(B, A)} of {len(A) + len(B)} ({100 * (ref(A, B) + ref(B, A)) / max(1, len(A) + len(B)):.0f} %)")
+fq = defaultdict(int)
+for _, (L, h) in recs:
+    for c, (v, pk) in h.items(): fq[int(pk // 5 * 5)] += 1
+print("peak frequency of hot cells, MHz (5 MHz bins):", dict(sorted(fq.items())))
+print("sites by hits:", sorted([p[2] for p in S], reverse=True)[:30])
