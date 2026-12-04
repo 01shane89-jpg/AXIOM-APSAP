@@ -30,4 +30,12 @@ one(/<meta property="og:url" content="([^"]+)"/, "og:url");
 one(/<meta name="description" content="([^"]+)"/, "description");
 assert.equal(one(/<meta name="twitter:card" content="([^"]+)"/, "twitter:card"), "summary_large_image");
 one(/<meta name="twitter:image" content="([^"]+)"/, "twitter:image");
-console.log("head_meta: title and link-preview tags are inside <head>");
+// Tab icon (3 Dec 2026): the only rel="icon" sat far down in <body>, so Chrome showed its plain globe and /favicon.ico was a
+// 404. The OSAP badge favicons must be in <head>, point at files that exist, and no icon may be left outside <head>.
+import { existsSync } from "node:fs";
+const icons = [...head.matchAll(/<link rel="icon"[^>]*href="([^"]+)"/g)].map((m) => m[1]);
+for (const want of ["favicon.ico", "assets/icons/favicon-32.png", "assets/icons/favicon-16.png"]) assert.ok(icons.includes(want), want + " is a tab icon in <head>");
+for (const f of icons) assert.ok(existsSync(f), "tab icon file exists: " + f);
+assert.equal((html.match(/<link rel="(?:shortcut )?icon"/g) || []).length, icons.length, "no tab icon outside <head>");
+one(/<link rel="apple-touch-icon" href="([^"]+)"/, "apple-touch-icon");
+console.log("head_meta: title and link-preview tags and tab icons are inside <head>");

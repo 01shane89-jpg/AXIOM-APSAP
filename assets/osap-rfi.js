@@ -251,16 +251,38 @@
     if (!map.hasLayer(lineGrp)) lineGrp.addTo(map);
   }
   /* ---------- the area check: OpenStreetMap radar structures (Overpass), on a tap only ---------- */
-  var OVERPASS = ["https://overpass-api.de/api/interpreter", "https://overpass.private.coffee/api/interpreter", "https://maps.mail.ru/osm/tools/overpass/api/interpreter", "https://overpass.kumi.systems/api/interpreter"];
+  /* overpass-api.de and maps.mail.ru are asked together first (whichever answers first wins): on 3 Dec 2026 the two mirrors
+     answered 200 with an HTML "runtime error" page, and a radius query took up to about 30 s on the others, past the old 25 s
+     cut-off. Then the mirrors, one at a time. An answer counts only when it is JSON with an elements list. */
+  var OVERPASS = ["https://overpass-api.de/api/interpreter", "https://maps.mail.ru/osm/tools/overpass/api/interpreter", "https://overpass.private.coffee/api/interpreter", "https://overpass.kumi.systems/api/interpreter"];
+  var OP_FIRST = 2, OP_WAIT = 45000;
   var scanGrp = null, scanCache = {};
   function siteById(id) { return ((DATA && DATA.sites) || []).filter(function (x) { return x.id === id; })[0] || null; }
-  function overpass(q, i) {
-    i = i || 0;
-    if (i >= OVERPASS.length) return Promise.reject(new Error("no OpenStreetMap server answered"));
-    var ac = W.AbortController ? new AbortController() : null, t = setTimeout(function () { if (ac) ac.abort(); }, 25000);
-    return fetch(OVERPASS[i], { method: "POST", body: "data=" + encodeURIComponent(q), headers: { "Content-Type": "application/x-www-form-urlencoded" }, signal: ac ? ac.signal : undefined })
-      .then(function (r) { clearTimeout(t); if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
-      .catch(function () { clearTimeout(t); return overpass(q, i + 1); });
+  function opAsk(u, q) {
+    var ac = W.AbortController ? new AbortController() : null, t = setTimeout(function () { if (ac) ac.abort(); }, OP_WAIT);
+    return fetch(u, { method: "POST", body: "data=" + encodeURIComponent(q), headers: { "Content-Type": "application/x-www-form-urlencoded" }, signal: ac ? ac.signal : undefined })
+      .then(function (r) { if (!r.ok) throw new Error(r.status === 429 || r.status === 504 ? "busy" : "HTTP " + r.status); return r.text(); })
+      .then(function (txt) {
+        clearTimeout(t);
+        var j; try { j = JSON.parse(txt); } catch (e) { throw new Error("not working"); }
+        if (!j || !Array.isArray(j.elements) || (!j.elements.length && /error|timed out/i.test(String(j.remark || "")))) throw new Error("not working");
+        return j;
+      }, function (e) { clearTimeout(t); throw e && e.name === "AbortError" ? new Error("too slow") : e; });
+  }
+  function opAny(ps) { /* the first to answer, or every reason when all fail (Promise.any is missing on older phones) */
+    return new Promise(function (ok, no) {
+      var left = ps.length, why = [];
+      ps.forEach(function (p, i) { p.then(ok, function (e) { why[i] = (e && e.message) || "failed"; if (--left === 0) no(why); }); });
+    });
+  }
+  function overpass(q) {
+    var why = [];
+    function next(i) {
+      if (i >= OVERPASS.length) return Promise.reject(new Error("no OpenStreetMap server answered: " + why.join(", ")));
+      return opAsk(OVERPASS[i], q).catch(function (e) { why.push((e && e.message) || "failed"); return next(i + 1); });
+    }
+    return opAny(OVERPASS.slice(0, OP_FIRST).map(function (u) { return opAsk(u, q); }))
+      .catch(function (w) { why = why.concat(w); return next(OP_FIRST); });
   }
   function kmTo(a, b, c, d) { var r = Math.PI / 180, x = Math.sin(((c - a) * r) / 2), y = Math.sin(((d - b) * r) / 2); return 12742 * Math.asin(Math.sqrt(x * x + Math.cos(a * r) * Math.cos(c * r) * y * y)); }
   function what(t) {
@@ -272,7 +294,7 @@
     var P = pos(s), R = scanR(s);
     out.innerHTML = '<p class="obs" style="margin:4px 0">Looking in OpenStreetMap…</p>';
     var a = "(around:" + Math.round(R * 1000) + "," + (+P.la).toFixed(4) + "," + (+P.lo).toFixed(4) + ")";
-    var q = '[out:json][timeout:25];(nwr["tower:type"="radar"]' + a + ';nwr["man_made"="radar"]' + a + ';nwr["man_made"="radome"]' + a + ';nwr["building"="radome"]' + a +
+    var q = '[out:json][timeout:40];(nwr["tower:type"="radar"]' + a + ';nwr["man_made"="radar"]' + a + ';nwr["man_made"="radome"]' + a + ';nwr["building"="radome"]' + a +
       ';nwr["tower:construction"="dome"]' + a + ';nwr["name"~"[Rr]adar"]' + a + ";);out center tags 80;";
     var p = scanCache[s.id] ? Promise.resolve(scanCache[s.id]) : overpass(q).then(function (j) { scanCache[s.id] = j; return j; });
     p.then(function (j) {
@@ -289,6 +311,11 @@
         '<p class="obs" style="margin:2px 0;font-size:11px">Possible matches only, never an identification: a mapped radar may not be this transmitter (most radars use other bands). Map data © OpenStreetMap contributors (ODbL).</p>';
     }).catch(function (e) { out.innerHTML = '<p class="obs" style="margin:4px 0">Could not reach OpenStreetMap (' + esc(e.message) + "). Try again later.</p>"; });
   }
+  var areaRing = null;
+  function showArea(P, R) { /* the dashed ring the area check looks inside, so the aerial view shows where to look */
+    if (areaRing) map.removeLayer(areaRing);
+    areaRing = L.circle([P.la, P.lo], { radius: R * 1000, color: "#ff9800", weight: 2, dashArray: "6 6", fill: false, interactive: false }).addTo(map);
+  }
   function showScan(items) {
     if (!map) return;
     if (!scanGrp) scanGrp = L.layerGroup();
@@ -304,9 +331,17 @@
     var b = e.target.closest && e.target.closest("[data-rfiscan],[data-rfisat]"); if (!b) return;
     var s = siteById(b.getAttribute("data-rfiscan") || b.getAttribute("data-rfisat")); if (!s || !map) return;
     if (b.hasAttribute("data-rfisat")) {
-      var P = pos(s);
+      /* on a phone the report sheet covers the map: close it first (as See on map does), or the switch happens unseen */
+      var P = pos(s), R = scanR(s), ph = W.ASAP_PHONE && W.ASAP_PHONE.on && W.ASAP_PHONE.on();
+      if (ph) { W.ASAP_PHONE.close(); W.ASAP_PHONE.setSheet("bar"); }
+      map.closePopup();
       if (W.OSAP_BASEMAP) W.OSAP_BASEMAP.set("sat");
-      map.setView([P.la, P.lo], Math.max(map.getZoom(), 12));
+      setTimeout(function () {
+        map.invalidateSize();
+        showArea(P, R);
+        /* close enough for the imagery to show buildings, with the search ring in view where it is small */
+        map.setView([P.la, P.lo], Math.max(map.getZoom(), R <= 8 ? 13 : 12), { animate: false });
+      }, ph ? 80 : 0);
       return;
     }
     var box = b.closest(".rfipop"), out = box && box.querySelector(".rfiscanout");
@@ -355,7 +390,7 @@
       if (!timer) timer = setInterval(function () { if (!D.hidden) load(); }, EVERY);
     } else {
       if (map.hasLayer(grp)) map.removeLayer(grp);
-      showScan(null); showLines(null);
+      showScan(null); showLines(null); if (areaRing) { map.removeLayer(areaRing); areaRing = null; }
       if (timer) { clearInterval(timer); timer = null; }
     }
     draw(); panel();
