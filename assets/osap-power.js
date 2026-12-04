@@ -199,10 +199,14 @@
     if (S.newsErr) return '<p class="pwr-m">' + esc(S.newsErr) + "</p>";
     if (!S.news) return "";
     if (!S.news.length) return '<p class="pwr-m">No outage headlines for this country in the last ' + DAYS + " days.</p>";
-    return '<ul class="pwr-news">' + S.news.slice(0, 25).map(function (r) {
+    /* night lights before/after round the headline's day (assets/osap-satradar.js), over the area the map shows: the headline
+       names no exact place, so the window says so and the analyst pans or draws an area */
+    var nl = !!(W.OSAP_SATRADAR && W.OSAP_SATRADAR.prefer && W.OSAP_SAT && W.OSAP_SAT.open);
+    return '<ul class="pwr-news">' + S.news.slice(0, 25).map(function (r, i) {
       var u = safeUrl(r[5]), when = String(r[1] || "").replace("T", " ").slice(5, 16);
       return "<li>" + (u ? '<a href="' + esc(u) + '" target="_blank" rel="noopener noreferrer">' + esc(r[2] || r[3]) + "</a>" : esc(r[2] || r[3])) +
-        '<span class="pwr-m">' + esc(r[4] || "") + " · " + esc(when) + "Z</span></li>";
+        '<span class="pwr-m">' + esc(r[4] || "") + " · " + esc(when) + "Z</span>" +
+        (nl ? '<button type="button" class="pwr-nl" data-pwrnl="' + i + '" title="NASA night lights the night before and after this headline, over the area the map shows">Night lights before/after</button>' : "") + "</li>";
     }).join("") + "</ul>" + (S.news.length > 25 ? '<p class="pwr-m">' + (S.news.length - 25) + " more in the news search.</p>" : "") +
       '<p class="pwr-m">Headlines from the news pool, not verified reports.</p>';
   }
@@ -256,6 +260,7 @@
     "#pwr-sec .pwr-out{margin:6px 0 2px}#pwr-sec .pwr-out summary{cursor:pointer;font-size:13px;font-weight:600;padding:4px 0}" +
     ".pwr-news{list-style:none;margin:0;padding:0}.pwr-news li{padding:5px 0;border-bottom:1px solid var(--line-soft,rgba(128,128,128,.2));font-size:12.5px}.pwr-news .pwr-m{display:block;margin:1px 0 0;color:var(--muted);font-size:11.5px}" +
     ".pwr-m{font-size:11.5px;color:var(--muted);margin:4px 0 0}" +
+    ".pwr-news .pwr-nl{margin-top:4px;min-height:40px;font:inherit;font-size:12px;border:1px solid var(--line,#bbb);border-radius:6px;background:var(--surface,#fff);color:inherit;padding:2px 10px;cursor:pointer}" +
     ".pwr-pl span{display:flex;align-items:center;justify-content:center;border-radius:50%;background:#6B3FA0;color:#fff;border:1.5px solid #fff;box-shadow:0 0 2px rgba(0,0,0,.5);box-sizing:border-box}" +
     ".pwr-sub>span{display:block;width:11px;height:11px;border:1.5px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.55);box-sizing:border-box}";
   D.head.appendChild(css);
@@ -268,6 +273,13 @@
     if (!sec) {
       sec = D.createElement("div"); sec.id = "pwr-sec"; sec.innerHTML = secHtml();
       sec.addEventListener("change", onChange);
+      sec.addEventListener("click", function (e) {
+        var b = e.target.closest && e.target.closest("[data-pwrnl]"), r = b && S.news && S.news[+b.getAttribute("data-pwrnl")]; if (!r) return;
+        /* index times are UTC minutes with no zone ("2026-12-04T14:10") */
+        var t = String(r[1] || ""); if (/^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(t)) t += ":00Z";
+        W.OSAP_SATRADAR.prefer("nl", Date.parse(t), String(r[2] || r[3] || ""));
+        W.OSAP_SAT.open();
+      });
       sec.querySelector(".pwr-out").addEventListener("toggle", function (e) { if (e.target.open) loadNews(); });
     }
     if (home.id === "ml-extra" && !sec.querySelector(".mlh")) sec.insertAdjacentHTML("afterbegin", '<div class="mlh">Infrastructure</div>');

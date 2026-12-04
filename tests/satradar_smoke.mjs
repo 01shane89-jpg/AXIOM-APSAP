@@ -29,7 +29,7 @@ function png(rgb) {
   return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk("IHDR", ih), chunk("IDAT", deflateSync(raw)), chunk("IEND", Buffer.alloc(0))]);
 }
 // one color per day so the pictures show which day was drawn
-const COL = { "2026-11-30": [200, 40, 40], "2026-11-24": [40, 200, 40], "2026-11-26": [40, 40, 200], "2026-11-14": [200, 200, 40], "2026-11-17": [90, 90, 220], "2026-12-01": [224, 27, 7], "2026-11-20": [222, 224, 67] };
+const COL = { "2026-11-28": [30, 30, 30], "2026-11-29": [255, 210, 120], "2026-11-30": [200, 40, 40], "2026-11-24": [40, 200, 40], "2026-11-26": [40, 40, 200], "2026-11-14": [200, 200, 40], "2026-11-17": [90, 90, 220], "2026-12-01": [224, 27, 7], "2026-11-20": [222, 224, 67] };
 const iso = (s) => s + "T23:08:52.000Z";
 const CMR = {
   "OPERA_L2_RTC-S1_V1": [["OPERA_L2_RTC-S1_T062-132018-IW2_x", "2026-11-30"], ["OPERA_L2_RTC-S1_T062-132019-IW2_x", "2026-11-29"], ["OPERA_L2_RTC-S1_T172-367372-IW2_x", "2026-11-26"], ["OPERA_L2_RTC-S1_T062-132018-IW2_y", "2026-11-24"], ["OPERA_L2_RTC-S1_T172-367372-IW2_y", "2026-11-14"]],
@@ -82,7 +82,7 @@ const two = (p) => p.waitForFunction(() => document.querySelectorAll("#satrad fi
   await p.evaluate(() => { localStorage.removeItem("osap-satradar"); window.TSAP.areaApi.setArea([[13.71, 100.46], [13.79, 100.46], [13.79, 100.54], [13.71, 100.54]]); window.__asapMap.setView([13.75, 100.5], 12, { animate: false }); window.OSAP_SAT.mode("side"); window.OSAP_SAT.open(); });
   await p.waitForFunction(() => window.OSAP_SATRADAR.state().rows.length > 0, null, { timeout: 20000 }).catch(() => {});
   let st = await p.evaluate(() => window.OSAP_SATRADAR.state());
-  ok(/Radar and change alerts/.test(await p.textContent("#satrad")) && st.src === "s1", "the section sits in Satellite before/after, Sentinel-1 radar first");
+  ok(/Radar, water, change and night lights/.test(await p.textContent("#satrad")) && st.src === "s1", "the section sits in Satellite before/after, Sentinel-1 radar first");
   ok(JSON.stringify(st.rows) === JSON.stringify(["2026-11-30", "2026-11-26", "2026-11-24", "2026-11-14"]) && st.hidden === 1, "days from CMR; 29 Nov (not in GIBS yet) left out and said so: " + st.rows.join(","));
   ok(/not drawn yet/.test(await p.textContent("#satrad")), "the window says a listed day is not drawn yet");
   ok(st.after === "2026-11-30" && st.before === "2026-11-24", "After newest, Before on the same track (T062): " + st.before + " / " + st.after);
@@ -153,6 +153,55 @@ const two = (p) => p.waitForFunction(() => document.querySelectorAll("#satrad fi
   await p.waitForFunction(() => window.OSAP_SATRADAR.state().src === "dswx-hls" && window.OSAP_SATRADAR.state().rows.length === 1, null, { timeout: 10000 }).catch(() => {});
   const hs = await p.evaluate(() => window.OSAP_SATRADAR.state());
   ok(hs.after === "2026-12-01" && hs.before === "" && /Cloud/.test(await p.textContent("#satrad .satrleg")) && /Landsat/.test(await p.textContent("#satrad")), "optical water map: one day, cloud in the legend, Landsat credited");
+  ok(errors.length === 0, "no page errors " + errors.join(" | "));
+  await ctx.close();
+}
+// ---------- night lights: a blackout report, a whole-country map view, Power grid > Outage reports ----------
+{
+  log = { cmr: [], tiles: [], all: [] };
+  const ctx = await context({ viewport: { width: 1440, height: 900 } });
+  const { p, errors } = await open(ctx);
+  await p.evaluate(() => localStorage.removeItem("osap-satradar"));
+  await p.evaluate(() => window.OSAP_SAT.openAt(13.75, 100.5, { when: "2026-11-29T15:00:00Z", title: "Blackout hits Bangkok", text: "Blackout hits Bangkok after substation fire" }));
+  await p.waitForFunction(() => window.OSAP_SATRADAR.state().src === "nl" && window.OSAP_SATRADAR.state().rows.length > 0, null, { timeout: 20000 }).catch(() => {});
+  await two(p);
+  let st = await p.evaluate(() => window.OSAP_SATRADAR.state());
+  ok(st.src === "nl" && st.after === "2026-11-30" && st.before === "2026-11-28", "blackout report on 29 Nov (no picture that night): night lights, After 30 Nov, Before 28 Nov: " + st.before + " / " + st.after);
+  ok(!log.cmr.some((u) => /VIIRS|Black/i.test(u)) && log.tiles.some((t) => t === "VIIRS_NOAA20_GapFilled_BRDF_Corrected_DayNightBand_Radiance 2026-11-30"), "nights from the GIBS dates only (no CMR), Black Marble tiles of the After night");
+  ok(/at least 60 km/.test(await p.textContent("#satrad")) && /an outage under cloud will not show/.test(await p.textContent("#satrad")), "says the box is widened to 60 km and that cloud nights repeat the last clear night");
+  const cw = await p.evaluate(() => { const c = document.querySelector('#satrad [data-satrpic="after"] canvas'); return c ? c.width : 0; });
+  ok(cw >= 200, "a 500 m picture is drawn large enough to read (" + cw + " px wide)");
+  await p.selectOption("#satrad select[data-satr=src]", "nl-raw");
+  await p.waitForFunction(() => window.OSAP_SATRADAR.state().src === "nl-raw" && window.OSAP_SATRADAR.state().pics.length === 2, null, { timeout: 15000 }).catch(() => {});
+  ok(log.tiles.some((t) => t === "VIIRS_NOAA20_DayNightBand_At_Sensor_Radiance 2026-11-30"), "Night lights as seen: at-sensor tiles");
+  await p.evaluate(() => window.OSAP_SAT.close());
+  // whole-country map view: too big for Sentinel-2 and radar, night lights still answer
+  await p.evaluate(() => { window.TSAP.areaApi.clear && window.TSAP.areaApi.clear(); window.__asapMap.setView([13, 101], 7, { animate: false }); window.OSAP_SATRADAR.src("s1"); });
+  await p.waitForTimeout(400);
+  await p.evaluate(() => window.OSAP_SAT.open());
+  await p.waitForFunction(() => window.OSAP_SATRADAR.state().rows.length > 0 || window.OSAP_SATRADAR.state().err, null, { timeout: 20000 }).catch(() => {});
+  st = await p.evaluate(() => window.OSAP_SATRADAR.state());
+  ok(/too large for Sentinel-2/.test(await p.textContent("#satba")) && st.src === "nl" && st.rows.length > 0, "a whole-country view: Sentinel-2 says too large, the section switches to night lights");
+  await p.selectOption("#satrad select[data-satr=src]", "s1");
+  await p.waitForTimeout(400);
+  ok(/too large for 30 m pictures/.test(await p.textContent("#satrad")) && !log.cmr.some((u) => /OPERA_L2_RTC/.test(u) && /bounding_box=9\d/.test(u)), "radar on a whole-country view: a plain too-large note, no CMR question");
+  await p.evaluate(() => window.OSAP_SAT.close());
+  // Power grid > Outage reports: a headline opens night lights round its day over the map view
+  await p.evaluate(() => { const d = new Date().toISOString().slice(0, 10); window.OSAP_NEWSIX = { days: [{ d }] }; window.OSAP_NEWSIX_DAY = window.OSAP_NEWSIX_DAY || {}; window.OSAP_NEWSIX_DAY[d] = [["th", "2026-11-29T14:10", "Blackout hits 5 provinces", "", "Test outlet", "https://example.org/x"]]; window.__asapMap.setView([13.75, 100.5], 9, { animate: false }); });
+  await p.evaluate(() => window.OSAP_ATAK.overlays("overlays")); await p.waitForTimeout(400);
+  await p.evaluate(() => { const d = document.querySelector("#pwr-sec .pwr-out"); if (d) d.open = true; }); await p.waitForTimeout(800);
+  const btn = await p.$("#pwr-sec [data-pwrnl]");
+  ok(!!btn, "Outage reports: a Night lights before/after button on the headline");
+  if (btn) {
+    await btn.click();
+    await p.waitForFunction(() => window.OSAP_SAT.isOpen() && window.OSAP_SATRADAR.state().src === "nl" && window.OSAP_SATRADAR.state().rows.length > 0, null, { timeout: 20000 }).catch(() => {});
+    st = await p.evaluate(() => window.OSAP_SATRADAR.state());
+    ok(st.src === "nl" && st.after === "2026-11-30" && st.before === "2026-11-28" && /From an outage report/.test(await p.textContent("#satrad")) && /names no exact place/.test(await p.textContent("#satrad")), "the headline opens night lights round 29 Nov over the map view, and says the place is the map's");
+    await p.waitForTimeout(400);
+    ok(await p.evaluate(() => { const r = document.getElementById("satrad").getBoundingClientRect(); return r.top >= -2 && r.top < window.innerHeight * 0.6; }), "the window scrolls to the night lights section");
+    ok(!/Days from NASA CMR/.test(await p.textContent("#satrad")), "night lights credit GIBS, not CMR");
+    if (OUT) await p.screenshot({ path: OUT + "/satradar-outage.png" });
+  }
   ok(errors.length === 0, "no page errors " + errors.join(" | "));
   await ctx.close();
 }

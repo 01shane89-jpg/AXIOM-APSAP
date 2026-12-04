@@ -478,7 +478,7 @@
       "<br>" + (isFinite(S.rep.when) ? "Report day " + esc(isoDay(S.rep.when)) + ": After is the first clear pass from that day, Before the last clear pass ahead of it. " : "No usable report date, so the newest passes are picked. ") +
       (S.rep.auto && S.rep.view !== "natural" ? esc(viewOf(S.rep.view).name) + " picked from the report's words. " : "") +
       "8 km box round the report's point, which may be approximate." +
-      (W.OSAP_SATRADAR ? ' <button type="button" data-sat="radar" style="margin-top:4px">Radar and change alerts (see through cloud)</button>' : "") + "</p>";
+      (W.OSAP_SATRADAR ? ' <button type="button" data-sat="radar" style="margin-top:4px">Radar, water, change and night lights (NASA)</button>' : "") + "</p>";
     if (S.err) h += '<p class="err" role="alert">' + esc(S.err) + "</p>";
     if (S.busy) h += '<p class="mut" role="status">' + esc(S.busy) + "</p>";
     var b = find(S.before), a = find(S.after);
@@ -498,8 +498,9 @@
     if (W.OSAP_SATPLANES) h += '<div class="row" style="border-top:1px solid var(--line,#ddd);padding-top:8px;margin-top:8px"><b>Planes in the air</b>' +
       (a ? '<button type="button" data-sat="planes" title="Look for aircraft in flight in the After pass: Sentinel-2 takes its color bands a split second apart, so a moving plane shows up as a little rainbow">Find planes in the After pass</button>' : '<span class="mut">Pick an After pass first.</span>') +
       '</div><div id="satpl"></div>';
-    /* radar and land-change alerts for the same box and report day (assets/osap-satradar.js fills #satrad) */
-    if (W.OSAP_SATRADAR && bb && !tooBig(bb)) h += '<div id="satrad"></div>';
+    /* radar, water, land-change alerts and night lights for the same box and report day (assets/osap-satradar.js fills #satrad;
+       it also answers for areas too large for Sentinel-2, where night lights still work) */
+    if (W.OSAP_SATRADAR && bb) h += '<div id="satrad"></div>';
     /* the passes */
     var L = S.passes.filter(function (p) { return P.maxc >= 100 || (p.cloud != null && p.cloud <= P.maxc) || p.key === S.before || p.key === S.after; });
     h += '<div class="row"><b>Passes over the area</b><label class="mut">Cloud <select data-sat="maxc" aria-label="Show passes with cloud">' + CLOUDS.map(function (o) { return '<option value="' + o[0] + '"' + (o[0] === P.maxc ? " selected" : "") + ">" + o[1] + "</option>"; }).join("") + "</select></label>" +
@@ -519,7 +520,7 @@
     h += '<div class="attr">' + attrHtml() + "</div>";
     c.innerHTML = h;
     if (W.OSAP_SATPLANES) W.OSAP_SATPLANES.into(c.querySelector("#satpl"));
-    if (W.OSAP_SATRADAR) W.OSAP_SATRADAR.into(c.querySelector("#satrad"), { area: bb && !tooBig(bb) ? bb : null, rep: S.rep });
+    if (W.OSAP_SATRADAR) W.OSAP_SATRADAR.into(c.querySelector("#satrad"), { area: bb || null, rep: S.rep });
   }
   function aspect() {
     var bb = S.area; if (!bb) return "1/1";
