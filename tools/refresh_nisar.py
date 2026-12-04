@@ -195,6 +195,15 @@ def read_frame(g):
         return {"id": g["id"], "d": g["t"][:10], "q": q, "h": list(hot.values())}
 
 
+def mem_free():
+    try:
+        with open("/proc/meminfo") as fh:
+            for line in fh:
+                if line.startswith("MemAvailable:"): return int(line.split()[1]) // 1024
+    except Exception: pass
+    return -1
+
+
 def worker(g):
     if time.time() > DEADLINE: return ("time", g["id"])
     try:
@@ -237,8 +246,14 @@ def main():
         queue.sort(key=lambda g: g["t"], reverse=True); queue = queue[:MAX_FRAMES]
         DEADLINE = t0 + BUDGET
         res = []
-        with cf.ProcessPoolExecutor(CONC, mp_context=mp.get_context("fork")) as ex:
-            for r in ex.map(worker, queue, chunksize=4): res.append(r)
+        # workers are replaced every 40 frames (h5py + aiohttp memory grows with each file opened); a counts-only progress line
+        # every 250 frames with the runner's free memory, so a stopped run still shows how far it got
+        with mp.get_context("fork").Pool(CONC, maxtasksperchild=40) as pool:
+            for r in pool.imap_unordered(worker, queue, chunksize=4):
+                res.append(r)
+                if len(res) % 250 == 0:
+                    print(f"nisar progress: {len(res)} of {len(queue)} done, {sum(1 for x in res if x[0] == 'ok')} read, "
+                          f"{sum(1 for x in res if x[0] == 'fail')} failed, {time.time() - t0:.0f} s, free memory {mem_free()} MB", flush=True)
         got = [r[1] for r in res if r[0] == "ok"]
         state["frames"] += got
         for r in res:

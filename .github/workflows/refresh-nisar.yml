@@ -45,7 +45,7 @@ jobs:
           mkdir -p /tmp/nisar/prev
           git fetch -q --depth=1 origin "$TARGET" 2>/dev/null && git archive FETCH_HEAD | tar -x -C /tmp/nisar/prev 2>/dev/null || true
           node tools/seal_owner.mjs --open --drop /tmp/nisar/prev
-          python3 tools/refresh_nisar.py /tmp/nisar/out /tmp/nisar/prev
+          python3 -u tools/refresh_nisar.py /tmp/nisar/out /tmp/nisar/prev
           node tools/seal_owner.mjs /tmp/nisar/out/nisar.json /tmp/nisar/out/nisar-state.json.gz
           node tools/seal_owner.mjs --check /tmp/nisar/out/nisar.json /tmp/nisar/out/nisar-state.json.gz
           git worktree add -q --detach /tmp/nisarwt
