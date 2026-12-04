@@ -17,5 +17,4 @@ jobs:
       - run: pip install --quiet h5py fsspec aiohttp numpy
       - run: python3 tools/probe_nisar_rfi.py
         env:
-          MODE: time
           EARTHDATA_TOKEN: ${{ secrets.EARTHDATA_TOKEN }}

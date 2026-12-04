@@ -13,7 +13,11 @@ DAYS = int(os.environ.get("DAYS", "14")); MAXG = int(os.environ.get("MAXG", "300
 POLS = [p for p in os.environ.get("POLS", "HH,VV").split(",") if p]
 K_MED, ISR_MIN, CELL = float(os.environ.get("K_MED", "8")), float(os.environ.get("ISR_MIN", "0.1")), 0.1
 UA = {"user-agent": "AXIOM-OSAP/1.0 probe"}
-fs = fsspec.filesystem("https", client_kwargs={"headers": {"Authorization": "Bearer " + TOK}}, block_size=2**20)
+_fs = {}
+def FS():  # one filesystem (and event loop) per process
+    p = os.getpid()
+    if p not in _fs: _fs[p] = fsspec.filesystem("https", client_kwargs={"headers": {"Authorization": "Bearer " + TOK}}, block_size=2**20, skip_instance_cache=True)
+    return _fs[p]
 
 def cmr(cid, t0, t1):
     out, page = [], 1
@@ -36,7 +40,7 @@ def bilin(tq, rq, T, R, Z):
 def frame(url, day):
     """-> (looks: set of cells, hits: {cell: [isr, peak MHz]}) or None"""
     base = "science/LSAR/RSLC/metadata"
-    with fs.open(url, "rb", cache_type="blockcache") as fo, h5py.File(fo, "r") as f:
+    with FS().open(url, "rb", cache_type="blockcache") as fo, h5py.File(fo, "r") as f:
         g = f.get(base + "/geolocationGrid"); rfi = f.get(base + "/RFI")
         if g is None or rfi is None: return None
         if int(np.array(g["epsg"])) != 4326: return None
@@ -57,12 +61,11 @@ def frame(url, day):
                     lo, la = bilin(tt, rr, T, R, X), bilin(tt, rr, T, R, Y)
                     cx = np.floor((lo + 180) / CELL).astype(int); cy = np.floor((la + 90) / CELL).astype(int)
                     for a, b in zip(cx.ravel(), cy.ravel()): looks.add((a, b))
-                    hot = (isr > max(ISR_MIN, K_MED * med)) & np.isfinite(isr)
-                    if hot.any():
-                        fr = np.array(q["frequency"]) / 1e6; mid = float((fr.min() + fr.max()) / 2)  # band centre (hitCount per block is too slow to read)
-                        for ia, ir in zip(*np.nonzero(hot)):
-                            c = (int(cx[ia, ir]), int(cy[ia, ir]))
-                            if c not in hits or isr[ia, ir] > hits[c][0]: hits[c] = [float(isr[ia, ir]), mid]
+                    rel = isr / max(med, 1e-6)
+                    hot = (isr > 0.1) & (rel > 4) & np.isfinite(isr)
+                    for ia, ir in zip(*np.nonzero(hot)):
+                        c = (int(cx[ia, ir]), int(cy[ia, ir]))
+                        if c not in hits or isr[ia, ir] > hits[c][0]: hits[c] = [float(isr[ia, ir]), float(rel[ia, ir])]
         return looks, hits
 
 t_start = time.time()
@@ -77,7 +80,7 @@ if os.environ.get("MODE") == "time":
 if os.environ.get("MODE") == "chunks":
     for url, d in cmr("C3622236985-ASF", "2026-11-20T00:00:00Z", "2026-12-04T00:00:00Z")[:2]:
         t = time.time()
-        with fs.open(url, "rb", cache_type="blockcache") as fo, h5py.File(fo, "r") as f:
+        with FS().open(url, "rb", cache_type="blockcache") as fo, h5py.File(fo, "r") as f:
             g = f["science/LSAR/RSLC/metadata/geolocationGrid"]
             for k in ["coordinateX", "zeroDopplerTime", "slantRange"]:
                 print(k, g[k].shape, "chunks", g[k].chunks, "compression", g[k].compression)
@@ -92,8 +95,10 @@ def job(x):
     if time.time() - t_start > BUDGET: return None
     try: return (x[1], frame(*x))
     except Exception: return "fail"
-with cf.ThreadPoolExecutor(int(os.environ.get("CONC", "16"))) as ex:
-    for r in ex.map(job, gs):
+import random
+random.seed(1); random.shuffle(gs)
+with cf.ProcessPoolExecutor(int(os.environ.get("CONC", "8")), mp_context=__import__("multiprocessing").get_context("fork")) as ex:
+    for r in ex.map(job, gs, chunksize=4):
         if r == "fail": fails += 1
         elif r and r[1]: recs.append(r)
 print(f"read {len(recs)} frames ({len(set(r[0] for r in recs))} days), failed {fails}, skipped for time {len(gs) - len(recs) - fails}, {time.time() - t_start:.0f} s")
@@ -114,12 +119,11 @@ def km(p, q):
     return 12742 * math.asin(math.sqrt(min(1, x)))
 
 dn = lambda d: int(time.mktime(time.strptime(d, "%Y-%m-%d")) // 86400)
-S = sites(recs); A = sites([r for r in recs if dn(r[0]) % 2 == 0]); B = sites([r for r in recs if dn(r[0]) % 2 == 1])
 ref = lambda X, Y: sum(1 for p in X if any(km(p, q) <= 35 for q in Y))
-nh = sum(len(h) for _, (L, h) in recs); nl = sum(len(L) for _, (L, h) in recs)
-print(f"hot cells {nh} of {nl} looked at ({100 * nh / max(1, nl):.2f} %); sites {len(S)}; halves {len(A)}/{len(B)}; refound {ref(A, B) + ref(B, A)} of {len(A) + len(B)} ({100 * (ref(A, B) + ref(B, A)) / max(1, len(A) + len(B)):.0f} %)")
-fq = defaultdict(int)
-for _, (L, h) in recs:
-    for c, (v, pk) in h.items(): fq[int(pk // 5 * 5)] += 1
-print("peak frequency of hot cells, MHz (5 MHz bins):", dict(sorted(fq.items())))
-print("sites by hits:", sorted([p[2] for p in S], reverse=True)[:30])
+nl = sum(len(L) for _, (L, h) in recs)
+for imin, k in [(0.1, 8), (0.3, 10), (1, 10), (1, 20), (3, 20), (10, 50)]:
+    R2 = [(d, (L, {c: v for c, v in h.items() if v[0] > imin and v[1] > k})) for d, (L, h) in recs]
+    nh = sum(len(h) for _, (L, h) in R2)
+    S = sites(R2); A = sites([r for r in R2 if dn(r[0]) % 2 == 0]); B = sites([r for r in R2 if dn(r[0]) % 2 == 1])
+    rf = ref(A, B) + ref(B, A)
+    print(f"isr>{imin} and >{k}x median: hot {100 * nh / max(1, nl):.2f} % of {nl} cells; sites {len(S)} (hits {sorted([p[2] for p in S], reverse=True)[:12]}); halves {len(A)}/{len(B)}, refound {rf} of {len(A) + len(B)} ({100 * rf / max(1, len(A) + len(B)):.0f} %)")
