@@ -1,7 +1,7 @@
 // Possible radar emitters from Sentinel-1 RFI flags (tools/rfi_lib.mjs, rules rfi-v1). Run from the repo root: node tests/rfi.test.mjs
 // Fixtures: a real RFI annotation (S1C pass over Cambodia, 27 Nov 2026) and its STAC item with tie points from the GeoTIFF.
 import fs from "node:fs";
-import { CONF, CONF_HIGH, confidence, ACT, BACK_GAP_LOOKS, holes, activity, RULES, FIX, SOURCE, SWATH, AZ_KM, BURST_MS, parseRfi, sceneRecord, mapper, sampleQuad, eachCell, findSites, prune, km, hull, cellOf, cellKey, newSites, burstLines, fixSite, fixSites } from "../tools/rfi_lib.mjs";
+import { CONF, CONF_HIGH, confidence, ACT, BACK_GAP_LOOKS, holes, activity, RULES, FIX, SOURCE, SWATH, AZ_KM, BURST_MS, parseRfi, sceneRecord, mapper, sampleQuad, eachCell, findSites, prune, km, hull, cellOf, cellKey, newSites, burstLines, fixSite, fixSites, LINE_KEEP_D, compactLines, expandLines, pruneLines } from "../tools/rfi_lib.mjs";
 
 let fails = 0;
 function ok(c, m) { console.log((c ? "PASS " : "FAIL ") + m); if (!c) fails++; }
@@ -122,7 +122,7 @@ for (let i = 0; i < 6; i++) bs.push(bscene(NOW - (5 + i * 12) * DAY, "A", 99, 0.
 for (let i = 0; i < 5; i++) bs.push(bscene(NOW - (8 + i * 12) * DAY, "D", 91, 0.2, 0.4, true)); // IW1
 for (let i = 0; i < 4; i++) bs.push(bscene(NOW - (3 + i * 12) * DAY, "A", 12, 0.8, 0.3, true)); // IW3
 const lines = burstLines(bs);
-ok(FIX === "fix-v1" && lines.length === 15 && lines.every((l) => km(l.la, l.lo, E[1], E[0]) < 60), "one standout burst per pass (15 passes): " + lines.length + " lines");
+ok(FIX === "fix-v2" && lines.length === 15 && lines.every((l) => km(l.la, l.lo, E[1], E[0]) < 60), "one standout burst per pass (15 passes): " + lines.length + " lines");
 const fsite = findSites(bs, NOW)[0], fx = fixSite(fsite, lines);
 ok(fx && km(fx.la, fx.lo, E[1], E[0]) < 6 && fx.n === 15 && fx.g === 3, "lines from 3 orbits cross " + (fx && km(fx.la, fx.lo, E[1], E[0]).toFixed(1)) + " km from the emitter (strip crossing: " + km(fsite.la, fsite.lo, E[1], E[0]).toFixed(1) + " km)");
 ok(fx && fx.a >= km(fx.la, fx.lo, E[1], E[0]) && fx.a <= 40, "its ellipse (" + (fx && fx.a + " x " + fx.b) + " km) reaches the emitter");
@@ -152,6 +152,22 @@ ok(nl.lines === 15 && nl.merged === 0 && sites2[0].fix && sites2[0].fix.la === f
 const twin = { ...sites2[0], fix: undefined, id: "twin", hits: sites2[0].hits - 2, la: sites2[0].la + 0.15 }, pair = [sites2[0], twin].map((x) => ({ ...x, fix: undefined }));
 const r2 = fixSites(pair, bs);
 ok(r2.merged === 1 && pair.length === 1 && pair[0].id === sites2[0].id && pair[0].fix.same === 1, "two sites whose fixes land on the same place become one, the more often flagged");
+// fix-v2: lines of older passes kept past the window (lines-v1) vote in the fixes
+const rows = compactLines(lines), back = expandLines(rows);
+ok(rows.length === 15 && rows.every((r) => r.length === 8) && back.length === 15 && back.every((l, i) => Math.abs(l.la - lines[i].la) < 1e-4 && l.pk === lines[i].pk && l.geo === lines[i].geo), "kept lines round-trip: 8 numbers a row, enough to place");
+ok(expandLines([[1, 2], ["x", 1, 2, 3, 4, "p", "g", "t"], null]).length === 0 && expandLines(undefined).length === 0, "broken kept rows are skipped");
+const fxK = fixSite(fsite, expandLines(rows));
+ok(fxK && km(fxK.la, fxK.lo, fx.la, fx.lo) < 0.5, "a fix from kept lines alone matches the fix from the scenes (" + (fxK && km(fxK.la, fxK.lo, fx.la, fx.lo).toFixed(2)) + " km)");
+const s4 = findSites(bs, NOW), only4 = bs.filter((x) => x.dir === "A" && x.rel === 99).slice(0, 4);
+const s4a = findSites(bs, NOW), r4a = fixSites(s4a, only4), r4b = fixSites(s4, only4, expandLines(rows.filter((r) => r[6] !== "A99")));
+ok(r4a.lines === 4 && !s4a[0].fix && r4b.lines === 13 && s4[0].fix && km(s4[0].fix.la, s4[0].fix.lo, E[1], E[0]) < 8,
+  "4 recent passes alone cannot place it; with the kept lines of 9 older passes from other orbits it is placed");
+const kDup = findSites(bs, NOW); fixSites(kDup, bs, expandLines(rows));
+ok(kDup[0].fix && kDup[0].fix.n === 15 && km(kDup[0].fix.la, kDup[0].fix.lo, fx.la, fx.lo) < 0.5, "a pass both in the window and kept counts once (one line per pass)");
+const dayK = (d) => new Date(NOW - d * DAY).toISOString().slice(0, 10);
+const PL = { days: { [dayK(10)]: 2, [dayK(LINE_KEEP_D + 2)]: 1 }, l: [[1, 2, 3, 4, 5, "a", "g", dayK(10) + "T01:00:00Z"], [1, 2, 3, 4, 5, "b", "g", dayK(LINE_KEEP_D + 2) + "T01:00:00Z"]] };
+const pl = pruneLines(PL, NOW);
+ok(LINE_KEEP_D === 365 && Object.keys(pl.days).join() === dayK(10) && pl.l.length === 1 && pl.l[0][5] === "a" && pruneLines(undefined, NOW).l.length === 0, "kept lines older than a year are dropped with their days");
 const nf2 = newSites({ rules: RULES, built: "x", src: SOURCE, sites: [{ ...nw, fix: { la: 10.51, lo: 103.61, a: 7, b: 4 } }] });
 ok(nf2.sites[0].la === 10.51 && nf2.sites[0].lo === 103.61 && nf2.sites[0].r === 7, "rfi-new.json: a triangulated site gives its fix and ellipse size");
 
