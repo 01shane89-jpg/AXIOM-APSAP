@@ -31,7 +31,7 @@ const pass = (d, dir, rel, sw) => ({ t: iso(NOW - d * DAY), id: "S1C_IW_GRDH_1SD
 const FIX = { schema: "osap-rfi/1", rules: "rfi-v1", built: new Date(NOW - 40 * 60e3).toISOString(),
   src: { name: "Copernicus Sentinel-1 RFI annotation (ESA)", host: "Microsoft Planetary Computer", lic: "Copernicus Sentinel data, free and open (credit required)", credit: "Contains modified Copernicus Sentinel data", nc: false },
   window: { days: 90, recent: 30, oldest: iso(NOW - 89 * DAY), newest: iso(NOW - DAY), complete: true, holes: ["2026-11-13", "2026-11-14"] },
-  counts: { scenes: 84211, flagged: 20000, packets: 1500000, hits: 40000, sites: 3, new: 1, quiet: 1, fixed: 1, known: 1, back: 1 },
+  counts: { scenes: 84211, flagged: 20000, packets: 1500000, hits: 40000, sites: 3, new: 1, quiet: 1, fixed: 1, known: 1, back: 1, conf: { high: 1, moderate: 1, low: 1 } },
   // answer key (tools/rfi_refs.mjs): the scorecard drives the pop-up's accuracy line
   refs: { name: "WMO Radar Database (WRD)", host: "wrd.mgm.gov.tr", lic: "CC BY-SA 4.0", credit: "World Meteorological Organization (WMO)", fetched: "2026-11-30", af: "OurAirports (public domain)" },
   acc: { key: "WMO Radar Database (WRD)", fetched: "2026-11-30", km: 30, shift: 250, hear: [5373, 5437], groups: {
@@ -46,14 +46,18 @@ const FIX = { schema: "osap-rfi/1", rules: "rfi-v1", built: new Date(NOW - 40 * 
     { id: "rfi-2836-1005", la: 10.52, lo: 103.62, r: 9, cells: 3, area: [[103.55, 10.45], [103.7, 10.45], [103.7, 10.6], [103.55, 10.6]], st: "recurring", hits: 6, looks: 9, days: 6, geo: 2,
       recent: [2, 3], base: [4, 6], psd: 104.4, first: iso(NOW - 80 * DAY), last: iso(NOW - 3 * DAY), passes: [pass(3, "A", 99, "IW1"), pass(8, "D", 91, "IW2"), pass(15, "A", 99, "IW1")],
       // act-v1: flagged early, 5 quiet passes, flagged again lately
-      act: "..........x.....x.....x.....x.....o.....o.....o.....o.....o-----...........x....x....x....", back: { t: iso(NOW - 15 * DAY), id: "S1C_IW_GRDH_1SDV_X15", gap: 50, quiet: 5 } },
+      act: "..........x.....x.....x.....x.....o.....o.....o.....o.....o-----...........x....x....x....", back: { t: iso(NOW - 15 * DAY), id: "S1C_IW_GRDH_1SDV_X15", gap: 50, quiet: 5 },
+      // conf-v1: both satellites heard it, two orbits, well above the background
+      sats: [["S1C", 3, 5], ["S1D", 3, 4]], cf: { g: "high", pts: 4, why: [[2, "sats"], [1, "geo2"], [1, "many"]], loc: "narrowed" } },
     { id: "rfi-1001-1300", la: 40.1, lo: -79.9, r: 44, cells: 30, area: [[-80.3, 39.7], [-79.5, 39.8], [-79.4, 40.4], [-80.2, 40.4]], st: "new", hits: 3, looks: 8, days: 3, geo: 1,
-      recent: [3, 3], base: [0, 5], psd: 12, first: iso(NOW - 25 * DAY), last: iso(NOW - 2 * DAY), passes: [pass(2, "D", 33, "IW3"), pass(14, "D", 33, "IW3"), pass(25, "D", 33, "IW3")] },
+      recent: [3, 3], base: [0, 5], psd: 12, first: iso(NOW - 25 * DAY), last: iso(NOW - 2 * DAY), passes: [pass(2, "D", 33, "IW3"), pass(14, "D", 33, "IW3"), pass(25, "D", 33, "IW3")],
+      sats: [["S1C", 3, 4], ["S1D", 0, 4]], cf: { g: "low", pts: -2, why: [[-1, "onesat"], [-1, "strip"]], loc: "strip" } },
     // triangulated (fix-v1): the marker moves to the fix, an ellipse replaces the outline, the crossing lines show with the pop-up
     { id: "rfi-2843-1009", la: 10.95, lo: 104.3, r: 30, cells: 4, area: [[104.2, 10.85], [104.4, 10.85], [104.4, 11.05], [104.2, 11.05]], st: "quiet", hits: 8, looks: 10, days: 8, geo: 3,
       recent: [0, 4], base: [8, 6], psd: 300, first: iso(NOW - 85 * DAY), last: iso(NOW - 40 * DAY), passes: [pass(40, "A", 99, "IW2")],
       act: "x.....x.....x..x...x....x...x...x.....o.....o.....o.....o...........................o.....", fix: { la: 10.9, lo: 104.1, a: 14, b: 5, az: 80, n: 12, g: 3, lines: [[103.7, 10.91, 104.5, 10.89], [104.5, 10.95, 103.7, 10.86], [103.8, 10.88, 104.4, 10.92]] },
-      kr: [["Test Radar <b>", "KH", 12, 5430, "in"], ["Far Radar", "KH", 41, 5625, "out"]], ka: ["Phnom Penh International Airport", "VDPP", 20, "L", 0] }] };
+      kr: [["Test Radar <b>", "KH", 12, 5430, "in"], ["Far Radar", "KH", 41, 5625, "out"]], ka: ["Phnom Penh International Airport", "VDPP", 20, "L", 0],
+      sats: [["S1C", 8, 10]], cf: { g: "moderate", pts: 3, why: [[2, "geo3"], [1, "fixed"]], loc: "placed" } }] };
 
 const OSM = { elements: [
   { type: "way", id: 101, center: { lat: 10.93, lon: 104.12 }, tags: { man_made: "radome", name: "Dome A" } },
@@ -106,17 +110,24 @@ const txt = (h) => h.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
   const k = await kinds(p);
   ok(got.includes("rfi.json") && k.filter((x) => x === "area").length === 2 && k.includes("site:back") && k.includes("site:new"), "desktop: two markers by status and two outlines: " + k.join(","));
   const st = await p.evaluate(() => document.getElementById("rfi-st").textContent);
-  ok(/from 84,211 passes/.test(st) && /3 possible emitters, 1 new, 1 active again, 1 quiet lately\. Sentinel-1 data still missing on 2 days \(being read again\)\. 1 triangulated from crossing passes/.test(st) && !/Still filling/.test(st), "desktop: status: " + st);
+  ok(/from 84,211 passes/.test(st) && /3 possible emitters, 1 new, 1 active again, 1 quiet lately\. Sentinel-1 data still missing on 2 days \(being read again\)\. 1 triangulated from crossing passes\. Confidence: 1 high, 1 moderate, 1 low\./.test(st) && !/Still filling/.test(st), "desktop: status: " + st);
   let pop = await popOf(p, "site:back"), t = txt(pop);
   ok(/Possible emitter/.test(t) && /C band, about 5\.4 GHz/.test(t) && /Active again: flagged lately after a quiet spell/.test(t) && /Flagged on 6 of 9 Sentinel-1 passes that listened here, on 6 days/.test(t), "desktop: pop-up counts (" + t.slice(0, 220) + ")");
   ok(/Activity , last 90 days \(one bar a day\): \d+ \w+ \d+ \w+ Active again since \d+ \w+, after 50 days in which 5 passes listened and heard nothing\. A transmitter switched back on, or one Sentinel-1 missed for a while\. Tall bar: flagged\. Short: listened, heard nothing\. Blank: no pass\. Hatched: Sentinel-1 data missing that day\./.test(t) &&
     (pop.match(/<rect [^>]*height="16" fill="#2e7d32"/g) || []).length === 7 && (pop.match(/<rect [^>]*y="10"/g) || []).length === 5 && (pop.match(/url\(#rfihatch\)"\/>/g) || []).length === 5 && /role="img" aria-label="Flagged on 7 of 12 days/.test(pop),
     "desktop: activity strip, one bar a day (7 flagged, 5 quiet, 5 days missing), and what the pattern says: " + (t.match(/Activity.{0,160}/) || [""])[0]);
+  // conf-v1: the grade, its reasons and the placement
+  ok(/Confidence a transmitter is really here: High \. Placement: narrowed where crossing orbits agree\. \+ Both satellites heard it on their own: Sentinel-1C on 3 of 5 passes, Sentinel-1D on 3 of 4 passes \+ Heard from 2 different orbits \+ Flagged on 6 passes The grade says how often it repeats/.test(t) &&
+    t.indexOf("Confidence a transmitter") < t.indexOf("Activity"), "desktop: pop-up grade with reasons, before the activity strip (" + (t.match(/Confidence a transmitter.{0,240}/) || [""])[0] + ")");
+  const lowT = txt(await popOf(p, "site:new"));
+  ok(/really here: Low \. Placement: one flagged strip only/.test(lowT) && /− Sentinel-1D listened here 4 times and never heard it − Heard from one orbit only/.test(lowT), "desktop: a low grade says what counts against it");
+  ok(/really here: Moderate \. Placement: triangulated by crossing passes\. \+ Heard from 3 different orbits and look directions/.test(txt(await popOf(p, "site:quiet"))), "desktop: moderate, triangulated");
+  ok(await p.evaluate(() => { const ls = window.OSAP_RFI.layer().getLayers(); const n = ls.find((x) => x.rfi === "site:new"), b = ls.find((x) => x.rfi === "site:back"); return n.options.fillOpacity === 0.45 && b.options.fillOpacity === 0.95; }), "desktop: a low-confidence marker is paler, same shape");
   const q2 = txt(await popOf(p, "site:quiet"));
   ok(/Not heard lately: switched off, moved, or pointing away\./.test(q2) && !/Hatched/.test(q2), "desktop: a quiet site's pattern line; no hatch note without missing days");
   ok(!/Activity/.test(txt(await popOf(p, "site:new"))), "desktop: a site without a history string shows no strip");
   const tip = await p.evaluate(() => { const l = window.OSAP_RFI.layer().getLayers().find((x) => x.rfi === "site:back"); return l && l.getTooltip().getContent(); });
-  ok(/^Active again · Possible emitter/.test(tip || ""), "desktop: an active-again marker says so on hover: " + tip);
+  ok(/^Active again · Possible emitter · 6 of 9 passes · high confidence · last/.test(tip || ""), "desktop: an active-again marker says so on hover, with its grade: " + tip);
   ok(/Last 30 days: 2 of 3 passes\. Before that: 4 of 6/.test(t) && /Grid 48P US \d\d \d\d ?\./.test(t) && /strips from 2 different orbits cross: within about 9 km/.test(t), "desktop: recent vs before, grid, position from crossing orbits");
   ok((pop.match(/browser\.dataspace\.copernicus\.eu\/\?zoom=9&amp;lat=10\.52&amp;lng=103\.62&amp;datasetId=S1_CDAS_IW_VVVH/g) || []).length === 3 && (pop.match(/sentinel-1-grd\/items\/S1C_IW_GRDH_1SDV_X/g) || []).length === 3 && /descending, orbit 91, IW2/.test(t), "desktop: each pass links its scene and record");
   ok(/not an identification/.test(t) && /near 5\.4 GHz/.test(t) && /Contains modified Copernicus Sentinel data \d{4}/.test(t) && /rfi-v1/.test(t), "desktop: caveat, limit, Copernicus credit, rules");
@@ -172,6 +183,12 @@ const txt = (h) => h.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
   await p.selectOption("#rfi-show", "half"); await p.waitForTimeout(300);
   k2 = await kinds(p);
   ok(k2.includes("site:back") && !k2.includes("site:new"), "desktop: Show flagged on half or more (6 of 9 yes, 3 of 8 no): " + k2.join(","));
+  await p.selectOption("#rfi-show", "mod"); await p.waitForTimeout(300);
+  k2 = await kinds(p);
+  ok(k2.includes("site:back") && k2.includes("site:quiet") && !k2.includes("site:new") && /Showing 2 of them/.test(await p.evaluate(() => document.getElementById("rfi-st").textContent)), "desktop: Show moderate or high confidence hides the low one: " + k2.join(","));
+  await p.selectOption("#rfi-show", "high"); await p.waitForTimeout(300);
+  k2 = await kinds(p);
+  ok(k2.filter((x) => /^site:/.test(x)).join() === "site:back" && JSON.parse(await p.evaluate(() => localStorage.getItem("osap-rfi"))).show === "high", "desktop: Show high confidence only, remembered: " + k2.join(","));
   await p.selectOption("#rfi-show", "all"); await p.waitForTimeout(300);
   await p.uncheck('#ml-rfi input[data-rfi="on"]'); await p.waitForTimeout(300);
   ok(!(await p.evaluate(() => window.__asapMap.hasLayer(window.OSAP_RFI.layer()))), "desktop: switching off removes the layer");

@@ -17,7 +17,7 @@ The code's copy of this list is `tools/locked.mjs`, and `tests/locked.test.mjs` 
 
 | Feature | Kind | App files | Data | Job |
 |---|---|---|---|---|
-| Possible radar emitters (Sentinel-1 RFI), triangulation, new-emitter and active-again Watch alerts, area check, answer key, activity timeline, radar heard at sea with the AIS ship check, the standing Thailand-Cambodia border and Ream watch (#1006, #1010, #1011, #1013, watch-v1) | SIGINT | `assets/osap-rfi.js` | `live-rfi`: rfi.json, rfi-new.json, state.json.gz | refresh-rfi.yml |
+| Possible radar emitters (Sentinel-1 RFI), triangulation, new-emitter and active-again Watch alerts, area check, answer key, activity timeline, radar heard at sea with the AIS ship check, the standing Thailand-Cambodia border and Ream watch, the confidence grade on each marker (#1006, #1010, #1011, #1013, watch-v1, conf-v1) | SIGINT | `assets/osap-rfi.js` | `live-rfi`: rfi.json, rfi-new.json, state.json.gz | refresh-rfi.yml |
 | Radar coverage and blind spots | SIGINT / planning | `assets/osap-radarcov.js` | none (worked out on the device) | none |
 | GPS interference (jamming) map | SIGINT (EW detection) | `assets/osap-gnss.js` | `data/live/gnss/`, `live-air`: gnss-state.json | refresh-air.yml |
 | Ships gone quiet near chokepoints, AIS position jumps (possible spoofing) | SIGINT / MASINT | `assets/osap-darkships.js` | `live-ais`: darkships.json, state.json, sanctions.json | refresh-darkships.yml |
