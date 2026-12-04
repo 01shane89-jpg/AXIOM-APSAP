@@ -55,7 +55,7 @@
   function draw() {
     if (!grp) return;
     grp.clearLayers();
-    if (!st.on || !DATA) return;
+    if (!st.on || !hasShips()) return;
     (DATA.choke || []).forEach(function (c) {
       if (!num(c.lat) || !num(c.lon)) return;
       var r = c.base && num(c.base.v) ? Math.max(6, Math.min(18, 4 + Math.sqrt(c.base.v) * 1.1)) : 6;
@@ -77,17 +77,22 @@
       }).join("") + "</table>" +
       '<p class="mlkey">Measured prices; this panel does not say what caused a change. Source: <a href="' + esc((s && s.url) || "https://www.worldbank.org/en/research/commodity-markets") + '" target="_blank" rel="noopener">World Bank Pink Sheet</a> (CC BY 4.0).</p>';
   }
+  // ship counts come only from IMF PortWatch (NC); the sold version's file has no PortWatch note and no rows
+  function hasShips() { return !!(DATA && DATA.sources && DATA.sources.portwatch && (DATA.choke || []).length); }
   function status() {
     if (ERR && !DATA) return "Could not load: " + esc(ERR) + ".";
     if (!DATA) return "Loading…";
     var s = DATA.sources || {}, pw = s.portwatch || {}, b = Date.parse(DATA.built), old = Date.now() - b > STALE;
+    if (!hasShips()) return (old ? '<b style="color:#c62828">Stale: not refreshed since ' + esc(DATA.built) + ".</b> " : "") +
+      "Ship counts are not part of this version of OSAP; world prices only." +
+      (s.pinksheet && s.pinksheet.ok === false ? " Latest price read failed; showing the previous one." : "");
     return (old ? '<b style="color:#c62828">Stale: not refreshed since ' + esc(DATA.built) + ".</b> " : "") +
       (pw.latest ? "Ship counts to " + esc(pw.latest) + " (PortWatch publishes a few days late)." : "") +
       (pw.ok === false ? " Latest ship-count read failed; showing the previous one." : "") +
       (s.pinksheet && s.pinksheet.ok === false ? " Latest price read failed; showing the previous one." : "");
   }
   function list() {
-    if (!st.on || !DATA) return "";
+    if (!st.on || !hasShips()) return "";
     var rows = (DATA.choke || []).filter(function (c) { return c.chgBase != null; }).slice(0, 6);
     if (!rows.length) return "";
     return '<div class="cklist">' + rows.map(function (c) {
@@ -95,11 +100,14 @@
     }).join("") + "</div>";
   }
   function panel() {
-    var s = D.getElementById("ck-st"), l = D.getElementById("ck-list"), p = D.getElementById("ck-prices");
+    var s = D.getElementById("ck-st"), l = D.getElementById("ck-list"), p = D.getElementById("ck-prices"), n = D.getElementById("ck-pwnote");
     if (s) s.innerHTML = st.on ? status() : "";
+    if (n) n.hidden = !!(DATA && !hasShips());
+    var d = D.getElementById("ck-desc");
+    if (d && DATA && !hasShips()) d.textContent = "World oil, gas, fertilizer and food prices. Updated daily";
     if (l) l.innerHTML = list();
     if (p) p.innerHTML = st.on ? prices() : "";
-    if (W.OSAP_LEGEND) W.OSAP_LEGEND.set("choke", st.on ? "<h3>Chokepoint traffic vs last year</h3>" +
+    if (W.OSAP_LEGEND) W.OSAP_LEGEND.set("choke", st.on && hasShips() ? "<h3>Chokepoint traffic vs last year</h3>" +
       [[COL.down3, "Down 50% or more"], [COL.down2, "Down 25-50%"], [COL.down1, "Down 10-25%"], [COL.flat, "Within 10%"], [COL.up, "Up 10% or more"], [COL.none, "No full base year"]]
         .map(function (r) { return '<p class="mlkey" style="margin:2px 0"><span style="background:' + r[0] + '"></span>' + esc(r[1]) + "</p>"; }).join("") +
       '<p class="mlkey">Tracked (AIS) ships a day, last 7 days against the previous year\'s average. IMF PortWatch, NC.</p>' : "");
@@ -124,9 +132,9 @@
     if (D.getElementById("ml-choke")) return true;
     var d = D.createElement("div"); d.id = "ml-choke";
     d.style.cssText = "border-top:1px solid var(--line,#ddd);margin-top:6px;padding-top:4px";
-    d.innerHTML = '<label class="mlrow"><input type="checkbox" data-choke="on"' + (st.on ? " checked" : "") + '><span><b>Shipping chokepoints: traffic against last year</b><i>Tracked ships a day at 28 straits and canals against last year\'s average, plus world oil, gas, fertilizer and food prices. Updated daily</i></span></label>' +
+    d.innerHTML = '<label class="mlrow"><input type="checkbox" data-choke="on"' + (st.on ? " checked" : "") + '><span><b>Shipping chokepoints: traffic against last year</b><i id="ck-desc">Tracked ships a day at 28 straits and canals against last year\'s average, plus world oil, gas, fertilizer and food prices. Updated daily</i></span></label>' +
       '<p class="mlkey" id="ck-st"></p><div id="ck-list"></div><div id="ck-prices"></div>' +
-      '<p class="mlkey">Ships are counted from AIS signals by the IMF. A ship with its transponder off is not counted, so a low number means few tracked ships, not that none passed. Source: IMF PortWatch (NC).</p>';
+      '<p class="mlkey" id="ck-pwnote">Ships are counted from AIS signals by the IMF. A ship with its transponder off is not counted, so a low number means few tracked ships, not that none passed. Source: IMF PortWatch (NC).</p>';
     sea.appendChild(d);
     d.addEventListener("change", function (e) { var t = e.target; if (t.dataset && t.dataset.choke === "on") { st.on = t.checked; save(); run(); } });
     d.addEventListener("click", function (e) {

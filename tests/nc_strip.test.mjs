@@ -4,7 +4,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
-import { stripText, parseData, sweep } from "../tools/nc_strip.mjs";
+import { stripText, stripValue, parseData, sweep } from "../tools/nc_strip.mjs";
 
 let n = 0;
 const ok = (name, fn) => { fn(); n++; console.log("ok " + name); };
@@ -77,6 +77,15 @@ ok("switch off by default: the jobs ask every source", () => {
   assert.equal(out, "2");
   const sold = execFileSync("node", ["-e", 'import("./tools/gnss.mjs").then(m=>console.log(m.SOURCES.map(s=>s.name).join()))'], { env: { ...process.env, OSAP_COMMERCIAL: "true" } }).toString().trim();
   assert.equal(sold, "adsb.lol");
+});
+
+ok("chokepoints: PortWatch rows go with their nc note, the World Bank prices stay", () => {
+  const v = { schema: "osap-choke/1", sources: { portwatch: { ok: true, nc: true }, pinksheet: { ok: true, nc: false } },
+    choke: [{ id: "chokepoint6", name: "Strait of Hormuz", avg7: 1.7, s: "portwatch" }, { id: "chokepoint1", avg7: 45, s: "portwatch" }], prices: [{ id: "brent" }] };
+  stripValue(v);
+  assert.deepEqual(Object.keys(v.sources), ["pinksheet"]);
+  assert.deepEqual(v.choke, [], "no PortWatch numbers left without their credit");
+  assert.deepEqual(v.prices, [{ id: "brent" }]);
 });
 
 console.log(n + " nc_strip tests passed");
