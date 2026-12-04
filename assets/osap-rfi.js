@@ -31,16 +31,18 @@
      is really there again and again, with its reasons: both satellites (Sentinel-1C, Sentinel-1D) heard it on their own, how
      many look directions, how many flagged passes, whether the passes' crossing lines agree. Placement is told apart:
      triangulated, narrowed by crossing orbits, or one strip only. "Show" can hide the low ones. A grade is never an identification.
-   API: window.OSAP_RFI { on(), set(bool), data(), layer(), load() } */
+   - L band (nisar-v1, tools/refresh_nisar.py): blue squares are possible emitters around 1.2 to 1.3 GHz from NISAR's own interference
+     reports (locked/live-nisar/nisar.json), a band Sentinel-1 cannot hear. Placed to about 10 km; a dotted circle from zoom 6.
+   API: window.OSAP_RFI { on(), set(bool), data(), lband(), layer(), load() } */
 (function () {
   "use strict";
   if (/[?&](watchscan|wopen)=/.test(location.search)) return;
   var W = window, D = document;
-  var URL_ = "locked/live-rfi/rfi.json", LSK = "osap-rfi", EVERY = 30 * 60e3, STALE = 8 * 36e5;
+  var URL_ = "locked/live-rfi/rfi.json", URL_N = "locked/live-nisar/nisar.json", LBCOL = "#1565c0", LSK = "osap-rfi", EVERY = 30 * 60e3, STALE = 8 * 36e5;
   var COL = { recurring: "#7b1fa2", new: "#d84315", quiet: "#546e7a" };
   var NAME = { recurring: "Flagged again and again", new: "New: flagged lately, never in earlier looks", quiet: "Quiet lately: flagged before, not in recent looks" };
-  var st = { on: false, show: "all", sea: true }, DATA = null, ERR = "", map = null, grp = null, rend = null, timer = null, busy = false, AREA_Z = 6;
-  try { var v = JSON.parse(localStorage.getItem(LSK) || "null"); if (v) { st.on = v.on === true; st.show = /^(all|half|change|mod|high)$/.test(v.show || "") ? v.show : "all"; st.sea = v.sea !== false; } } catch (e) {}
+  var st = { on: false, show: "all", sea: true, lb: true }, DATA = null, ERR = "", NDATA = null, NERR = "", map = null, grp = null, rend = null, timer = null, busy = false, AREA_Z = 6;
+  try { var v = JSON.parse(localStorage.getItem(LSK) || "null"); if (v) { st.on = v.on === true; st.show = /^(all|half|change|mod|high)$/.test(v.show || "") ? v.show : "all"; st.sea = v.sea !== false; st.lb = v.lb !== false; } } catch (e) {}
   function save() { try { localStorage.setItem(LSK, JSON.stringify(st)); } catch (e) {} }
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function zt(ms) { return W.OSAP_TIME && W.OSAP_TIME.dualT ? W.OSAP_TIME.dualT(ms, { date: true }) : new Date(ms).toISOString().slice(0, 16).replace("T", " ") + "Z"; }
@@ -255,6 +257,35 @@
       grp.addLayer(m);
     });
     drawSea();
+    drawLband();
+  }
+  /* nisar-v1 (tools/refresh_nisar.py): possible L-band emitters from NISAR's own interference reports, a separate square marker */
+  function lbShown() { return st.lb && NDATA && Array.isArray(NDATA.sites) ? NDATA.sites.filter(function (s) { return isFinite(s.la) && isFinite(s.lo); }) : []; }
+  function ghz(m) { return (m || []).length ? (m || []).map(function (x) { return (x / 1000).toFixed(2); }).join(" and ") + " GHz" : "1.2 to 1.3 GHz"; }
+  function lbPop(s) {
+    var rf = NDATA.refound || {};
+    return '<div class="pop rfipop"><b>Possible L-band emitter</b> <span class="rfitag">L band, about ' + esc(ghz(s.mhz)) + "</span>" +
+      '<p class="obs" style="margin:4px 0">NISAR heard interference standing out here on <b>' + esc(s.hits) + " of " + esc(s.looks) + "</b> passes that looked, on " + esc(s.days) + " days, " +
+      esc(s.first) + " to " + esc(s.last) + ". Strongest: " + esc(s.isr) + " times the signal.</p>" +
+      '<p class="obs" style="margin:4px 0">Grid <b>' + esc(grid(s.la, s.lo)) + "</b>. Placed to about " + esc(s.r) + " km: NISAR reports where in each pass the interference came in, not a bearing.</p>" +
+      '<p class="obs" style="margin:4px 0;font-size:11px">Only transmitters in NISAR\'s band (about 1.22 to 1.30 GHz: long-range air surveillance radars and others) are heard; a different band from the Sentinel-1 markers. ' +
+      (rf.n ? "Checked: sites from odd days were found again on even days " + esc(Math.round((100 * rf.hit) / rf.n)) + "% of the time, against " + esc(Math.round((100 * rf.chance) / rf.n)) + "% by chance. " : "") +
+      esc(CAVEAT0) + "</p>" +
+      '<p class="obs" style="margin:4px 0;font-size:11px">' + esc((NDATA.src && NDATA.src.credit) || "Contains NISAR data (NASA/ISRO)") + ".</p></div>";
+  }
+  function drawLband() {
+    var sm = map.getZoom() < 5 ? 9 : 12;
+    lbShown().forEach(function (s) {
+      if (map.getZoom() >= AREA_Z) {
+        var c = L.circle([s.la, s.lo], { pane: "rfipane", renderer: rend, radius: s.r * 1000, color: LBCOL, weight: 1.5, dashArray: "2 6", fillColor: LBCOL, fillOpacity: 0.05, interactive: false });
+        c.rfi = "lbarea"; grp.addLayer(c);
+      }
+      var m = L.marker([s.la, s.lo], { pane: "rfipane", icon: L.divIcon({ className: "rfilb", html: '<span style="width:' + sm + "px;height:" + sm + 'px"></span>', iconSize: [sm + 4, sm + 4] }), keyboard: true, title: "Possible L-band emitter" });
+      m.rfi = "lband"; m.site = s.id;
+      m.bindPopup(function () { return lbPop(s); }, { maxWidth: 380 });
+      m.bindTooltip("Possible L-band emitter (NISAR) · " + esc(s.hits) + " of " + esc(s.looks) + " passes", { direction: "top" });
+      grp.addLayer(m);
+    });
   }
   /* the 95 % ellipse as a polygon: a, b in km, az = long axis from north */
   function ellipse(f) {
@@ -396,6 +427,7 @@
       (k.fixed ? " " + esc(k.fixed) + " triangulated from crossing passes." : "") +
       (k.conf ? " Confidence: " + esc(k.conf.high || 0) + " high, " + esc(k.conf.moderate || 0) + " moderate, " + esc(k.conf.low || 0) + " low." : "") +
       (st.sea && Array.isArray(DATA.sea) ? " " + esc(seaShown().length) + " heard at sea in the last " + SEA_D + " days (single passes)." : "") + fill +
+      (st.lb && NDATA ? " L band (NISAR): <b>" + esc(lbShown().length) + "</b> possible " + (lbShown().length === 1 ? "emitter" : "emitters") + " from " + esc((NDATA.frames || 0).toLocaleString("en-US")) + " passes" + (NDATA.window && !NDATA.window.complete ? ", still filling " + esc(NDATA.window.days) + " days" : "") + "." : st.lb && NERR ? " L band (NISAR): " + esc(NERR) + "." : "") +
       (st.show !== "all" ? " Showing " + esc((DATA.sites || []).filter(shown).length) + " of them." : "") +
       (ERR ? " Last update failed (" + esc(ERR) + "); showing the previous one." : "");
   }
@@ -409,6 +441,7 @@
       }).join("") +
       '<p class="mlkey" style="margin:2px 0"><span style="background:' + COL.recurring + ';border:3px solid #2e7d32;border-radius:50%;box-sizing:border-box"></span>Active again: flagged lately after a quiet spell</p>' +
       (st.sea ? '<p class="mlkey" style="margin:2px 0"><span class="rfisea" style="display:inline-block;width:16px;height:16px;position:relative;vertical-align:middle;margin-right:6px"><span style="width:10px;height:10px"></span></span>Heard at sea: one pass over open water, last ' + SEA_D + " days</p>" : "") +
+      (st.lb ? '<p class="mlkey" style="margin:2px 0"><span class="rfilb" style="display:inline-block;width:16px;height:16px;position:relative;vertical-align:middle;margin-right:6px"><span style="width:11px;height:11px"></span></span>Possible L-band emitter (NISAR, about 1.2 to 1.3 GHz)</p>' : "") +
       '<p class="mlkey" style="margin:2px 0">Paler dot: low confidence (tap for why). Zoom in for where it can be: a solid ellipse where passes crossed (tap the marker for their lines), a dashed outline where they did not. About 5.38 to 5.43 GHz only.</p>' : "");
   }
   function load(force) {
@@ -418,7 +451,15 @@
     }).then(function (j) {
       if (!j || j.schema !== "osap-rfi/1" || !Array.isArray(j.sites)) throw new Error("unexpected file");
       DATA = j; ERR = "";
-    }).catch(function (e) { ERR = String((e && e.message) || e); }).then(function () { busy = false; draw(); panel(); });
+    }).catch(function (e) { ERR = String((e && e.message) || e); }).then(function () {
+      if (!st.lb) return;
+      return fetch(URL_N, { cache: force ? "no-store" : "no-cache" }).then(function (r) {
+        if (!r.ok) throw new Error(r.status === 404 ? "not published yet" : "HTTP " + r.status); return r.json();
+      }).then(function (j) {
+        if (!j || j.schema !== "osap-nisar/1" || !Array.isArray(j.sites)) throw new Error("unexpected file");
+        NDATA = j; NERR = "";
+      }).catch(function (e) { NERR = String((e && e.message) || e); });
+    }).then(function () { busy = false; draw(); panel(); });
   }
   function run() {
     if (st.on) {
@@ -441,6 +482,7 @@
     d.innerHTML = '<label class="mlrow"><input type="checkbox" data-rfi="on"' + (st.on ? " checked" : "") + '><span><b>Possible radar emitters (Sentinel-1)</b><i>Places where the Sentinel-1 radar satellites keep hearing a ground transmitter in their own band, pass after pass, over the last 90 days. Rebuilt every 3 hours from free Copernicus data</i></span></label>' +
       '<div class="rfictl"><label>Show <select id="rfi-show" aria-label="Which possible emitters to show"><option value="all">All possible emitters</option><option value="mod">Moderate or high confidence</option><option value="high">High confidence only</option><option value="half">Flagged on half the passes or more</option><option value="change">Only changes: new, active again, quiet lately</option></select></label></div>' +
       '<label class="mlrow rfictl" style="margin-left:22px"><input type="checkbox" data-rfi="sea"' + (st.sea ? " checked" : "") + '><span>Also show radar heard at sea<i>Single passes over open water, last ' + SEA_D + ' days, with a check against ship positions (AIS)</i></span></label>' +
+      '<label class="mlrow rfictl" style="margin-left:22px"><input type="checkbox" data-rfi="lb"' + (st.lb ? " checked" : "") + '><span>Also show L band (NISAR)<i>Possible emitters around 1.2 to 1.3 GHz from the NISAR satellite, last 48 days, placed to about 10 km</i></span></label>' +
       '<p class="mlkey" id="rfi-st"></p>' +
       '<p class="mlkey">A single flag is common and never shown: a marker needs flags on at least 3 passes on 3 days, and on at least 35% of the passes that listened.</p>' +
       '<p class="mlkey">' + esc(LIMIT) + " A possible emitter, not an identification.</p>";
@@ -452,6 +494,7 @@
       if (t.dataset && t.dataset.rfi === "on") { st.on = t.checked; save(); run(); }
       else if (t.id === "rfi-show") { st.show = t.value; save(); draw(); panel(); }
       else if (t.dataset && t.dataset.rfi === "sea") { st.sea = t.checked; save(); draw(); panel(); }
+      else if (t.dataset && t.dataset.rfi === "lb") { st.lb = t.checked; save(); if (st.lb && !NDATA) load(true); draw(); panel(); }
     });
     panel();
     return true;
@@ -464,6 +507,7 @@
       "@media (min-width:700px) and (pointer:fine){#ml-rfi select{font-size:13px;min-height:30px}}.rfipop .rfitag{font-size:11px;opacity:.8;white-space:nowrap}.rfipop .rfiact{display:block;width:100%;height:22px;margin:2px 0 0}.rfipop .rfiaxis{display:flex;justify-content:space-between;margin:0;font-size:11px;opacity:.75}.rfipop .rfil{margin:2px 0 6px;padding-left:18px;font-size:12px}.rfipop .rfil li{margin:2px 0;overflow-wrap:anywhere}.rfipop .rficf{list-style:none;padding-left:4px}.rfipop .rficf li>span{display:inline-block;width:12px;font-weight:700}.rfipop .rfirc{font:inherit;font-size:12.5px;min-height:32px;padding:3px 10px;border:1px solid #0b7285;border-radius:5px;background:#0b7285;color:#fff;cursor:pointer}" +
       ".rfisea{background:none;border:0}.rfisea span{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) rotate(45deg);background:#00838f;border:2px solid #fff;box-shadow:0 0 0 1px #004d55;box-sizing:border-box}" +
       ".rfipop .rfibtn{font:inherit;font-size:12.5px;min-height:32px;padding:3px 10px;margin:2px 4px 2px 0;border:1px solid #0b7285;border-radius:5px;background:var(--surface,#fff);color:#0b7285;cursor:pointer}" +
+      ".rfilb{background:none;border:0}.rfilb span{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:#1565c0;border:2px solid #fff;box-shadow:0 0 0 1px #0d47a1;box-sizing:border-box}" +
       ".rfisq{background:#ef6c00;border:2px solid #fff;box-shadow:0 0 0 1px #5d4037;box-sizing:border-box}";
     D.head.appendChild(css);
     if (!map.getPane("rfipane")) { map.createPane("rfipane"); map.getPane("rfipane").style.zIndex = 654; }
@@ -480,6 +524,7 @@
     on: function () { return st.on; },
     set: function (b) { st.on = !!b; save(); var c = D.querySelector('#ml-rfi [data-rfi="on"]'); if (c) c.checked = st.on; if (map) run(); },
     data: function () { return DATA; },
+    lband: function () { return NDATA; },
     layer: function () { return grp; },
     load: function () { load(true); },
   };

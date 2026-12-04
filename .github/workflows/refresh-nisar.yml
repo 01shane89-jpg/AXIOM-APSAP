@@ -1,0 +1,53 @@
+name: Refresh possible L-band emitters (NISAR)
+
+# Possible L-band radar emitters (tools/refresh_nisar.py, rules nisar-v1): every 6 hours, new NISAR RSLC frames are listed in
+# NASA's CMR and each frame's RFI report and geolocation grid are read by HTTP range requests through NASA Earthdata (the
+# EARTHDATA_TOKEN secret, never printed; the image itself is never downloaded). The first runs fill 48 days, BF_DAYS older days
+# a run. nisar.json (the page's file) and nisar-state.json.gz (one compact record per frame) go to the live-nisar branch, one
+# commit replaced each time. The Actions log gets counts and rates only, never a position.
+# OWNER-ONLY (tools/locked.mjs, entry "rfi"): every file is sealed for the owner key (tools/seal_owner.mjs) before it is pushed;
+# the job opens its earlier state with OSAP_OWNER_KEY. The owner's page reads /locked/live-nisar/nisar.json. Nothing goes to main.
+on:
+  schedule:
+    - cron: "41 */6 * * *"
+  workflow_dispatch:
+  push:
+    branches: [claude/radar-nisar]
+    paths: [tools/refresh_nisar.py, .github/workflows/refresh-nisar.yml]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: refresh-nisar-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  nisar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 20
+      - run: pip install --quiet h5py fsspec aiohttp numpy
+      - name: Read and publish
+        env:
+          EARTHDATA_TOKEN: ${{ secrets.EARTHDATA_TOKEN }}
+          OSAP_OWNER_KEY: ${{ secrets.OSAP_OWNER_KEY }}
+          # main publishes to live-nisar, the page's source; a test run on any other branch publishes to live-nisar-test
+          TARGET: ${{ github.ref == 'refs/heads/main' && 'live-nisar' || 'live-nisar-test' }}
+          BUDGET_MIN: "40"
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          mkdir -p /tmp/nisar/prev
+          git fetch -q --depth=1 origin "$TARGET" 2>/dev/null && git archive FETCH_HEAD | tar -x -C /tmp/nisar/prev 2>/dev/null || true
+          node tools/seal_owner.mjs --open --drop /tmp/nisar/prev
+          python3 tools/refresh_nisar.py /tmp/nisar/out /tmp/nisar/prev
+          node tools/seal_owner.mjs /tmp/nisar/out/nisar.json /tmp/nisar/out/nisar-state.json.gz
+          node tools/seal_owner.mjs --check /tmp/nisar/out/nisar.json /tmp/nisar/out/nisar-state.json.gz
+          git worktree add -q --detach /tmp/nisarwt
+          cd /tmp/nisarwt && git checkout -q --orphan nisar && git rm -rfq . 2>/dev/null; cp /tmp/nisar/out/nisar.json /tmp/nisar/out/nisar-state.json.gz . && git add nisar.json nisar-state.json.gz &&
+            git commit -qm "Possible L-band emitters $(date -u +%FT%H:%MZ)" && git push -q -f origin "HEAD:refs/heads/$TARGET"

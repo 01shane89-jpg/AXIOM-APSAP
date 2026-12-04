@@ -71,11 +71,16 @@ const NEWFIX = { schema: "osap-rfi-new/1", rules: "rfi-v1", built: new Date(NOW 
     { id: "rfi-2806-1036", la: 11.5, lo: 104.85, r: 30, geo: 1, hits: 7, looks: 12, days: 7, first: iso(NOW - 80 * DAY), last: iso(NOW - DAY), kind: "back", since: { t: iso(NOW - 5 * DAY), id: "S1C_IW_GRDH_1SDV_BACK" }, gap: 40, quiet: 5 },
     // a standing-watch alert (tools/rfi_watch.mjs watchAlerts): a spot flagged on 3 days
     { id: "watch:border:11.45,104.80:repeat", kind: "watch", wk: "repeat", area: "Thailand-Cambodia border", la: 11.45, lo: 104.8, r: 25, geo: 2, hits: 3, looks: 9, days: 3, since: { t: iso(NOW - 3 * DAY), id: "S1C_IW_GRDH_1SDV_WATCH" } }] };
+const NISARFIX = { schema: "osap-nisar/1", rules: "nisar-v1", built: new Date(NOW - 3 * 36e5).toISOString(), src: { credit: "Contains NISAR data (NASA/ISRO), distributed by the Alaska Satellite Facility DAAC" },
+  window: { days: 48, oldest: iso(NOW - 40 * DAY).slice(0, 10), newest: iso(NOW - DAY).slice(0, 10), complete: false }, frames: 1830, refound: { n: 760, hit: 280, chance: 90 },
+  sites: [{ id: "n1", la: 10.7, lo: 103.5, r: 12, hits: 5, looks: 7, days: 4, first: iso(NOW - 30 * DAY).slice(0, 10), last: iso(NOW - 2 * DAY).slice(0, 10), isr: 42.5, mhz: [1240, 1294], cells: 2 }] };
 async function open(opts, mode = {}) {
   const ctx = await browser.newContext({ serviceWorkers: "block", ...opts });
   const errors = [], got = [];
   await ctx.route(/live-rfi\/rfi-new\.json/, (r) => { got.push("rfi-new.json"); return r.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify(NEWFIX) }); });
   if (mode.init) await ctx.addInitScript(mode.init);
+  // nisar-v1 (tools/refresh_nisar.py): one possible L-band emitter, only when a test asks for it
+  if (mode.nisar) await ctx.route(/live-nisar\/nisar\.json/, (r) => { got.push("nisar.json"); return r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(NISARFIX) }); });
   await ctx.route(/live-rfi\/rfi\.json/, (r) => { got.push("rfi.json"); return mode.down ? r.fulfill({ status: 404, body: "" }) : r.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify(FIX) }); });
   await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)(?!raw\.githubusercontent\.com\/01shane89-jpg\/AXIOM-APSAP\/live-rfi\/)/, (r) => r.abort());
   // (registered after the catch-all, so they win) the area check's OpenStreetMap query (Overpass): a radome and a radar tower near the triangulated site, the first server busy
@@ -260,6 +265,24 @@ const txt = (h) => h.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
   ok(hit === 3 && miss === 0 && lay === 3, "alerts: an area watch round them matches all three, one elsewhere does not, an Infrastructure watch does " + JSON.stringify({ hit, miss, lay }));
   ok(w.errors.length === 0, "alerts: no page errors " + w.errors.join(" | "));
   await w.ctx.close();
+}
+{
+  // nisar-v1: L-band squares from NISAR, their pop-up, the status line, and the switch
+  const n = await open({ viewport: { width: 1360, height: 860 } }, { nisar: true });
+  await om(n.p); await n.p.waitForTimeout(300);
+  await n.p.evaluate(() => { window.__asapMap.setView([10.6, 103.6], 7, { animate: false }); }); await n.p.waitForTimeout(300);
+  await n.p.check('#ml-rfi input[data-rfi="on"]'); await n.p.waitForTimeout(1800);
+  const k = await kinds(n.p);
+  ok(n.got.includes("nisar.json") && k.filter((x) => x === "lband").length === 1 && k.filter((x) => x === "lbarea").length === 1, "L band: one square and its dotted circle at zoom 7 " + JSON.stringify(k));
+  const lp = txt(await popOf(n.p, "lband"));
+  ok(/Possible L-band emitter L band, about 1\.24 and 1\.29 GHz/.test(lp) && /on 5 of 7 passes that looked, on 4 days/.test(lp) && /Placed to about 12 km/.test(lp) && /not a bearing/.test(lp) &&
+    /found again on even days 37% of the time, against 12% by chance/.test(lp) && /not an identification/.test(lp) && /NISAR data \(NASA\/ISRO\)/.test(lp), "L band: pop-up gives band, passes, placement, the check and the caveat: " + lp.slice(0, 200));
+  const stt = await n.p.evaluate(() => document.getElementById("rfi-st").textContent);
+  ok(/L band \(NISAR\): 1 possible emitter from 1,830 passes, still filling 48 days\./.test(stt), "L band: status line counts them " + stt.slice(-120));
+  await n.p.evaluate(() => { document.querySelector('#ml-rfi [data-rfi="lb"]').click(); }); await n.p.waitForTimeout(300);
+  ok(!(await kinds(n.p)).some((x) => /lb/.test(x)) && JSON.parse(await n.p.evaluate(() => localStorage.getItem("osap-rfi"))).lb === false, "L band: the switch hides them and is remembered");
+  ok(n.errors.length === 0, "L band: no page errors " + n.errors.join(" | "));
+  await n.ctx.close();
 }
 await browser.close(); server.close();
 console.log(fails ? fails + " FAILED" : "all passed");
