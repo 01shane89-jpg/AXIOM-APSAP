@@ -1,7 +1,7 @@
 {
  "v": 1,
  "actor": "ru",
- "at": "2026-11-03T13:02Z",
+ "at": "2026-12-04T06:24Z",
  "sources": {
   "uslists": {
    "name": "Organisations on U.S. restricted-party lists (Consolidated Screening List)",
@@ -9,7 +9,7 @@
    "lic": "U.S. government work, public domain",
    "url": "https://www.trade.gov/consolidated-screening-list",
    "ok": true,
-   "at": "2026-11-03T13:02Z",
+   "at": "2026-12-04T06:24Z",
    "n": 6164
   },
   "wikidata": {
@@ -18,8 +18,8 @@
    "lic": "CC0",
    "url": "https://www.wikidata.org/",
    "ok": true,
-   "at": "2026-11-03T13:02Z",
-   "n": 100
+   "at": "2026-12-04T06:24Z",
+   "n": 77
   },
   "geonames": {
    "name": "City positions for listed addresses (GeoNames cities over 15,000 people)",
@@ -27,7 +27,7 @@
    "lic": "CC BY 4.0",
    "url": "https://www.geonames.org/",
    "ok": true,
-   "at": "2026-11-03T13:02Z"
+   "at": "2026-12-04T06:24Z"
   }
  },
  "countries": {
@@ -35,7 +35,7 @@
    "uslists": 4794
   },
   "tr": {
-   "wikidata": 3,
+   "wikidata": 2,
    "uslists": 107
   },
   "lu": {
@@ -61,7 +61,6 @@
    "uslists": 21
   },
   "ir": {
-   "wikidata": 1,
    "uslists": 26
   },
   "gb": {
@@ -89,7 +88,7 @@
    "uslists": 1
   },
   "fr": {
-   "wikidata": 6,
+   "wikidata": 4,
    "uslists": 11
   },
   "ao": {
@@ -106,7 +105,7 @@
    "uslists": 8
   },
   "cz": {
-   "wikidata": 7,
+   "wikidata": 6,
    "uslists": 8
   },
   "pe": {
@@ -125,14 +124,12 @@
    "uslists": 1
   },
   "es": {
-   "wikidata": 1,
    "uslists": 6
   },
   "it": {
    "uslists": 4
   },
   "jp": {
-   "wikidata": 4,
    "uslists": 1
   },
   "kp": {
@@ -140,7 +137,7 @@
    "uslists": 10
   },
   "pl": {
-   "wikidata": 4,
+   "wikidata": 2,
    "uslists": 5
   },
   "nl": {
@@ -176,7 +173,6 @@
    "uslists": 2
   },
   "cn": {
-   "wikidata": 3,
    "uslists": 296
   },
   "er": {
@@ -190,7 +186,6 @@
    "uslists": 5
   },
   "in": {
-   "wikidata": 1,
    "uslists": 33
   },
   "iq": {
@@ -233,7 +228,7 @@
    "uslists": 1
   },
   "us": {
-   "wikidata": 8,
+   "wikidata": 3,
    "uslists": 5
   },
   "lv": {
@@ -258,7 +253,6 @@
    "uslists": 1
   },
   "ch": {
-   "wikidata": 1,
    "uslists": 21
   },
   "at": {
@@ -276,7 +270,6 @@
    "uslists": 1
   },
   "gr": {
-   "wikidata": 1,
    "uslists": 2
   },
   "il": {
@@ -358,7 +351,6 @@
    "uslists": 1
   },
   "kr": {
-   "wikidata": 1,
    "uslists": 1
   },
   "ug": {
@@ -396,6 +388,9 @@
   },
   "zw": {
    "uslists": 1
+  },
+  "uy": {
+   "wikidata": 1
   },
   "ly": {
    "wikidata": 1
