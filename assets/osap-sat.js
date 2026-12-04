@@ -24,7 +24,12 @@
      settings, not work, so they are not in workspaces.
    - Planes in the air: a "Find planes in the After pass" button hands the pass to assets/osap-satplanes.js, which reads the
      four 10 m bands itself and lists what it finds under the button (#satpl).
-   API: window.OSAP_SAT { open(), close(), isOpen(), render(pass, bb, w, h, signal) (also used by assets/osap-newimg.js), state(), gibs(bool), setGibsDate(iso), setGibsLayer(id), pick(which, key),
+   - Band views (4 Dec 2026): a "Bands" choice redraws both passes from the 16-bit L2A band COGs (same bucket, same licence):
+     color infrared, short-wave infrared, urban false color, and the NDVI / NDWI / NBR indices on fixed color ramps with a legend.
+     See VIEWS. Standard multispectral views at 10-20 m for situational awareness (checked against the locked-features rule).
+   - From a report: index.html's report panel has "See this place from space" (OSAP_SAT.openAt): an 8 km box round the report's
+     point, passes picked round the report's day (pickAround) and the view its words suggest (suggestView, keyword rules, not AI).
+   API: window.OSAP_SAT { open(), openAt(lat, lon, { when, title, text, view }), view(id), suggest(text), close(), isOpen(), render(pass, bb, w, h, signal) (also used by assets/osap-newimg.js), state(), gibs(bool), setGibsDate(iso), setGibsLayer(id), pick(which, key),
         mode("side"|"swipe"), _t: pure helpers for tests, _io: { tif, utm, snap, dual, redraw } for assets/osap-satplanes.js }  */
 (function () {
   "use strict";
@@ -54,6 +59,91 @@
     });
     return out.every(Boolean) ? out : null;
   }
+  /* every band an item lists that the band views use, by band name: the item's own asset links (Earth Search keys), else the file
+     next to TCI.tif (the sentinel-cogs layout: B02.tif … B12.tif, B8A.tif). Bands not found are left out. */
+  var BANDK = { B02: "blue", B03: "green", B04: "red", B08: "nir", B8A: "nir08", B11: "swir16", B12: "swir22" };
+  function bandUrls(f, href) {
+    var a = (f && f.assets) || {}, out = {};
+    Object.keys(BANDK).forEach(function (b) {
+      var u = safeUrl(a[BANDK[b]] && a[BANDK[b]].href);
+      if (u && /\.tif{1,2}$/i.test(u.split("?")[0])) out[b] = u;
+      else if (/\/TCI\.tif$/i.test(href || "")) out[b] = href.replace(/TCI\.tif$/i, b + ".tif");
+    });
+    return out;
+  }
+  /* BAND VIEWS (Shane 4 Dec 2026, "the additional satellite bands"): standard Sentinel-2 band combinations and indices, drawn in this
+     browser from the 16-bit L2A bands on one fixed scale per view, so two dates compare. Every view is a picture of the bands as
+     measured, not a finding: a color is a reflectance, not a label. Composites: [R, G, B] bands with the reflectance that is drawn
+     full bright. Indices: (a - b) / (a + b) of two bands, drawn on a color ramp (stops [value, [r, g, b]]; two stops at one value
+     make a hard step). 20 m bands (B8A, B11, B12) are read on their own 20 m grid. */
+  var VIEWS = [
+    { id: "natural", name: "Natural color", good: "What the eye would see from above (the standard true-color picture)." },
+    { id: "cir", name: "Color infrared", bands: ["B08", "B04", "B03"], max: [0.5, 0.3, 0.3],
+      good: "Healthy plants show bright red; towns, bare ground and burnt land show blue-grey to brown; water is dark. Good for crops, forest and flood edges." },
+    { id: "swir", name: "Short-wave infrared", bands: ["B12", "B8A", "B04"], max: [0.5, 0.5, 0.3],
+      good: "Sees through thin smoke and haze. Fresh burn scars show dark red-brown, active fires glow orange, plants green and water black." },
+    { id: "urban", name: "Urban false color", bands: ["B12", "B11", "B04"], max: [0.5, 0.5, 0.3],
+      good: "Built-up areas and bare ground show purple, grey and tan, plants green and water black. Shows how far towns, camps and mines spread." },
+    { id: "ndvi", name: "Vegetation index (NDVI)", idx: ["B08", "B04"], lo: "Water, cloud", hi: "Dense plants",
+      ramp: [[-0.4, [62, 92, 140]], [0, [140, 155, 178]], [0, [140, 81, 10]], [0.15, [216, 179, 101]], [0.3, [246, 232, 195]], [0.5, [127, 188, 65]], [0.9, [27, 120, 55]]],
+      good: "How green the plants are: brown is bare or dead ground, then yellow, then green for dense plants. Water, cloud and snow fall below 0 and show blue-grey. Compare two dates to see crop failure, drought or cleared forest." },
+    { id: "ndwi", name: "Water index (NDWI)", idx: ["B03", "B08"], lo: "Land", hi: "Open water",
+      ramp: [[-0.6, [235, 226, 205]], [0, [190, 178, 150]], [0, [158, 202, 225]], [0.5, [8, 81, 156]]],
+      good: "Open water in blue (above 0), land in tan. Compare two dates to see floods, dam releases and shrinking lakes." },
+    { id: "nbr", name: "Burn ratio (NBR)", idx: ["B08", "B12"], lo: "Burnt, bare or built-up", hi: "Healthy plants",
+      ramp: [[-0.5, [45, 0, 0]], [-0.1, [178, 24, 43]], [0.1, [244, 165, 130]], [0.3, [217, 240, 211]], [0.8, [27, 120, 55]]],
+      good: "Healthy plants green; burnt ground dark red to black, but towns, bare soil and water are low too, so one date alone does not show a fire. Compare before and after: land that turned from green to dark red between the two dates is what burnt." }
+  ];
+  function viewOf(id) { return VIEWS.filter(function (v) { return v.id === id; })[0] || VIEWS[0]; }
+  function viewBands(v) { return v.bands || v.idx || []; }
+  /* the bands of a view for one item, in the view's order; null when any is missing */
+  function viewUrls(v, it) {
+    var b = viewBands(v), m = (it && it.b) || {}, u = b.map(function (k) { return m[k] || ""; });
+    return b.length && u.every(Boolean) ? u : null;
+  }
+  function rampAt(ramp, x) {
+    if (!(x > ramp[0][0])) return ramp[0][1].slice();
+    for (var i = 1; i < ramp.length; i++) {
+      var a = ramp[i - 1], b = ramp[i]; if (x > b[0]) continue;
+      var f = b[0] > a[0] ? (x - a[0]) / (b[0] - a[0]) : 1;
+      return [0, 1, 2].map(function (k) { return Math.round(a[1][k] + (b[1][k] - a[1][k]) * f); });
+    }
+    return ramp[ramp.length - 1][1].slice();
+  }
+  /* one pixel of a band view from its raw 16-bit values (in the view's band order) -> [r, g, b], or null for no data */
+  function viewPixel(v, vals, off) {
+    for (var i = 0; i < vals.length; i++) if (!vals[i]) return null;
+    var rf = vals.map(function (x) { return (x - (off || 0)) / 10000; });
+    if (v.bands) return rf.map(function (r, k) { var q = r / v.max[k]; return q <= 0 ? 1 : q >= 1 ? 255 : Math.max(1, Math.round(q * 255)); });
+    var s = rf[0] + rf[1]; if (!(Math.abs(s) > 1e-6)) return null;
+    var c = rampAt(v.ramp, (rf[0] - rf[1]) / s); return [Math.max(1, c[0]), c[1], c[2]];
+  }
+  /* which view fits a report, from its words (the button on a report opens that view; the user can switch). Plain keyword rules,
+     not AI: fire and strike words -> short-wave infrared, flood words -> water index, crop and forest words -> vegetation index,
+     building and mining words -> urban false color; anything else -> natural color. */
+  var SUGGEST = [
+    ["swir", /\b(wild ?fires?|forest fires?|bush ?fires?|brush ?fires?|blaze|burn(ed|t|ing)?|burn scars?|fires?|flames|arson|hot ?spots?|explosions?|blasts?|air ?strikes?|strikes?|shelling|refinery|depot|oil|fuel|smoke|volcan\w*|eruption|lava)\b/i],
+    ["ndwi", /\b(flood\w*|inundat\w*|dams?|reservoirs?|levees?|storm surge|typhoon|cyclone|hurricane|monsoon|tsunami|overflow\w*|waterlogged|lake|river (burst|rise)\w*)\b/i],
+    ["ndvi", /\b(drought|crops?|harvest\w*|deforest\w*|logging|locusts?|famine|farm\w*|rice|plantations?|forest loss|wheat|vegetation)\b/i],
+    ["urban", /\b(mining|mines?|quarr\w*|construction|reclamation|camps?|sprawl|settlements?|airstrips?|runways?|new base)\b/i]
+  ];
+  function suggestView(text) {
+    var t = String(text || ""); for (var i = 0; i < SUGGEST.length; i++) if (SUGGEST[i][1].test(t)) return SUGGEST[i][0];
+    return "natural";
+  }
+  /* a report's place and date: After = the first pass at or after the report day (clear if one is within 30 days), Before = the
+     last clear pass before it (else the nearest older pass). Passes newest first, as groupPasses gives them. */
+  function pickAround(passes, whenMs, maxCloud) {
+    if (!passes || !passes.length || !isFinite(whenMs)) return pickDefault(passes, maxCloud, 30);
+    var mc = maxCloud == null ? 20 : maxCloud, day0 = Date.parse(isoDay(whenMs) + "T00:00:00Z");
+    var clear = function (p) { return p.cloud != null && p.cloud <= mc; };
+    var later = passes.filter(function (p) { return p.t >= day0; }).sort(function (a, b) { return a.t - b.t; });
+    var after = later.filter(function (p) { return clear(p) && p.t - day0 <= 30 * DAY; })[0] || later[0] || null;
+    var older = passes.filter(function (p) { return p.t < day0; });
+    var before = older.filter(clear)[0] || older[0] || null;
+    if (!after && before) { after = before; before = older.filter(function (p) { return p.t < after.t - 0.5 * DAY && clear(p); })[0] || older.filter(function (p) { return p.t < after.t - 0.5 * DAY; })[0] || null; }
+    return { after: after, before: before };
+  }
   /* L2A reflectance = (DN - offset) / 10000. Processing baseline 04.00 and later (from 2022-01-25) adds 1000 to every value,
      unless Earth Search says it has already taken it off. */
   function boaOffset(p, t) {
@@ -76,7 +166,7 @@
       var self = ((f.links || []).filter(function (l) { return l && l.rel === "self"; })[0] || {}).href;
       var it = { id: id, tile: tile, href: href, stac: safeUrl(self) || STAC + "/collections/sentinel-2-l2a/items/" + encodeURIComponent(id), t: t,
         cloud: isFinite(+p["eo:cloud_cover"]) ? +p["eo:cloud_cover"] : null, run: +((id.match(/_(\d+)_L2A$/) || [, 0])[1]),
-        bands: bandsOf(f, href), off: boaOffset(p, t) };
+        bands: bandsOf(f, href), b: bandUrls(f, href), off: boaOffset(p, t) };
       /* the same tile processed twice (…_0_L2A, …_1_L2A): keep the newer processing */
       var dup = g.items.filter(function (x) { return x.tile && x.tile === it.tile; })[0];
       if (dup) { if (it.run > dup.run) g.items[g.items.indexOf(dup)] = it; }
@@ -135,7 +225,7 @@
     var mid = (bb[1] + bb[3]) / 2, kx = 111.32 * Math.cos(mid * Math.PI / 180);
     return [(bb[2] - bb[0]) * kx, (bb[3] - bb[1]) * 110.57];
   }
-  var T = { snap: snap, bandsOf: bandsOf, boaOffset: boaOffset, stretch: stretch, bboxOf: bboxOf, searchUrl: searchUrl, groupPasses: groupPasses, pickDefault: pickDefault, utm: utm, utmOf: utmOf, mercY: mercY, latOfY: latOfY, gridLL: gridLL, cloudTxt: cloudTxt, sizeKm: sizeKm, isoDay: isoDay };
+  var T = { snap: snap, bandsOf: bandsOf, bandUrls: bandUrls, VIEWS: VIEWS, viewOf: viewOf, viewUrls: viewUrls, viewPixel: viewPixel, rampAt: rampAt, suggestView: suggestView, pickAround: pickAround, boaOffset: boaOffset, stretch: stretch, bboxOf: bboxOf, searchUrl: searchUrl, groupPasses: groupPasses, pickDefault: pickDefault, utm: utm, utmOf: utmOf, mercY: mercY, latOfY: latOfY, gridLL: gridLL, cloudTxt: cloudTxt, sizeKm: sizeKm, isoDay: isoDay };
   if (typeof module === "object" && module.exports) module.exports = T;
   if (typeof window === "undefined") return;
 
@@ -151,9 +241,9 @@
   var GLAYERS = [["VIIRS_NOAA20_CorrectedReflectance_TrueColor", "VIIRS NOAA-20"], ["VIIRS_SNPP_CorrectedReflectance_TrueColor", "VIIRS Suomi NPP"],
     ["VIIRS_NOAA21_CorrectedReflectance_TrueColor", "VIIRS NOAA-21"], ["MODIS_Terra_CorrectedReflectance_TrueColor", "MODIS Terra"], ["MODIS_Aqua_CorrectedReflectance_TrueColor", "MODIS Aqua"]];
   var CLOUDS = [[10, "10% or less"], [20, "20% or less"], [50, "50% or less"], [100, "Any cloud"]];
-  var P = { mode: "side", maxc: 100, gl: GLAYERS[0][0], gd: "", gon: false };
+  var P = { mode: "side", maxc: 100, gl: GLAYERS[0][0], gd: "", gon: false, view: "natural" };
   try { var v0 = JSON.parse(localStorage.getItem(KEY) || "null"); if (v0) { if (v0.mode === "swipe" || v0.mode === "side") P.mode = v0.mode; if ([10, 20, 50, 100].indexOf(v0.maxc) >= 0) P.maxc = v0.maxc;
-    if (GLAYERS.some(function (g) { return g[0] === v0.gl; })) P.gl = v0.gl; if (/^\d{4}-\d{2}-\d{2}$/.test(v0.gd || "")) P.gd = v0.gd; P.gon = v0.gon === true; } } catch (e) {}
+    if (GLAYERS.some(function (g) { return g[0] === v0.gl; })) P.gl = v0.gl; if (/^\d{4}-\d{2}-\d{2}$/.test(v0.gd || "")) P.gd = v0.gd; P.gon = v0.gon === true; if (viewOf(v0.view).id === v0.view) P.view = v0.view; } } catch (e) {}
   function save() { try { localStorage.setItem(KEY, JSON.stringify(P)); } catch (e) {} }
 
   var map = W.__asapMap, Lf = W.L;
@@ -190,11 +280,13 @@
   }
   /* one pass drawn onto a Wd x Ht canvas covering bb ([w,s,e,n], web-map projection). Resolves { canvas, filled (0..1), clip (0..1,
      the share of drawn pixels clipped white in the 8-bit picture), bands (true when drawn from the 16-bit bands) }.
-     opts.bands: draw from the red, green and blue bands with one fixed stretch (bright ground, see stretch()) */
+     opts.bands: draw from the red, green and blue bands with one fixed stretch (bright ground, see stretch())
+     opts.view: a band view id (VIEWS); anything but "natural" draws that view from its 16-bit bands (bands: true in the result) */
   function render(pass, bb, Wd, Ht, signal, opts) {
     var cv = D.createElement("canvas"); cv.width = Wd; cv.height = Ht;
     var g = cv.getContext("2d"), img = g.createImageData(Wd, Ht), px = img.data, grid = gridLL(bb, Wd, Ht, 16), filled = 0, clip = 0, errs = [];
-    var bright = !!(opts && opts.bands);
+    var vw = viewOf(opts && opts.view), band = !!vw.bands || !!vw.idx;
+    var bright = !band && !!(opts && opts.bands);
     var items = pass.items.slice(0, MAX_TILES);
     return items.reduce(function (chain, it) {
       return chain.then(function () {
@@ -202,8 +294,11 @@
         /* every pixel already drawn from a clearer tile of the pass: the rest are not fetched */
         if (filled >= Wd * Ht) return;
         if (bright && !it.bands) { errs.push(it.id + ": no 16-bit bands listed"); return; }
-        return Promise.all((bright ? it.bands : [it.href]).map(tif)).then(function (os) {
-          var o = os[0];
+        var vu = band ? viewUrls(vw, it) : null;
+        if (band && !vu) { errs.push(it.id + ": the " + viewBands(vw).join(", ") + " bands are not all listed"); return; }
+        return Promise.all((band ? vu : bright ? it.bands : [it.href]).map(tif)).then(function (os) {
+          /* the coarsest band sets the grid (a 20 m band read on a 10 m grid would slide by half a pixel) */
+          var o = os.reduce(function (m, x) { return x.res > m.res ? x : m; }, os[0]);
           /* the tile's grid at each node, and the part of the tile the canvas covers */
           var E = new Float64Array(grid.ll.length), N = new Float64Array(grid.ll.length), ub = [Infinity, Infinity, -Infinity, -Infinity];
           grid.ll.forEach(function (q, k) { var m = utm(q[0], q[1], o.u.zone, o.u.south); E[k] = m[0]; N[k] = m[1]; if (m[0] < ub[0]) ub[0] = m[0]; if (m[1] < ub[1]) ub[1] = m[1]; if (m[0] > ub[2]) ub[2] = m[0]; if (m[1] > ub[3]) ub[3] = m[1]; });
@@ -218,6 +313,8 @@
           return Promise.all(os.map(function (b) { return b.t.readRasters({ bbox: r, width: rw, height: rh, interleave: true, signal: signal }); })).then(function (rs) {
             var ras = rs[0];
             if (bright) { ras = new Uint8Array(rw * rh * 3); for (var q = 0, off = it.off || 0; q < rw * rh; q++) { ras[q * 3] = stretch(rs[0][q], off); ras[q * 3 + 1] = stretch(rs[1][q], off); ras[q * 3 + 2] = stretch(rs[2][q], off); } }
+            if (band) { ras = new Uint8Array(rw * rh * 3); var nb = rs.length, vv = new Array(nb);
+              for (var q2 = 0; q2 < rw * rh; q2++) { for (var bi = 0; bi < nb; bi++) vv[bi] = rs[bi][q2]; var c3 = viewPixel(vw, vv, it.off || 0); if (c3) { ras[q2 * 3] = c3[0]; ras[q2 * 3 + 1] = c3[1]; ras[q2 * 3 + 2] = c3[2]; } } }
             var sx = rw / (r[2] - r[0]), sy = rh / (r[3] - r[1]), st = grid.step, nx = grid.nx;
             for (var y = 0; y < Ht; y++) {
               var gj = Math.min(grid.ny - 2, Math.floor(y / st)), fy = (y - gj * st) / Math.max(1e-9, Math.min(st, Ht - gj * st));
@@ -231,7 +328,7 @@
                 var s = (rr * rw + c) * 3, R = ras[s], G2 = ras[s + 1], B = ras[s + 2];
                 if (!R && !G2 && !B) continue;
                 px[o4] = R; px[o4 + 1] = G2; px[o4 + 2] = B; px[o4 + 3] = 255; filled++;
-                if (!bright && (R === 255 || G2 === 255 || B === 255)) clip++;
+                if (!bright && !band && (R === 255 || G2 === 255 || B === 255)) clip++;
               }
             }
           });
@@ -240,12 +337,12 @@
     }, Promise.resolve()).then(function () {
       g.putImageData(img, 0, 0);
       if (!filled && errs.length) throw new Error(errs.join("; "));
-      return { canvas: cv, filled: filled / (Wd * Ht), clip: filled ? clip / filled : 0, bands: bright, errs: errs };
+      return { canvas: cv, filled: filled / (Wd * Ht), clip: filled ? clip / filled : 0, bands: bright || band, view: vw.id, errs: errs };
     });
   }
 
   /* ---------- state ---------- */
-  var S = { area: null, src: "", bright: false, passes: [], from: 0, busy: "", err: "", before: null, after: null, more: true, run: 0, ac: null, pics: {}, picErr: {} };
+  var S = { area: null, src: "", rep: null, bright: false, passes: [], from: 0, busy: "", err: "", before: null, after: null, more: true, run: 0, ac: null, pics: {}, picErr: {} };
   function areaPoly() { var a = W.TSAP && W.TSAP.areaApi && W.TSAP.areaApi.area(); return a && a.length >= 3 ? a : null; }
   function viewBox() { var b = map.getBounds(); return [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()]; }
   function chooseArea() {
@@ -254,9 +351,9 @@
   }
   function tooBig(bb) { return bb[2] - bb[0] > MAX_DEG || bb[3] - bb[1] > MAX_DEG; }
   function find(key) { return S.passes.filter(function (p) { return p.key === key; })[0] || null; }
-  function load(older) {
+  function load(older, toMs) {
     var bb = S.area; if (!bb || tooBig(bb)) return;
-    var run = ++S.run, to = older ? S.from : Date.now(), from = to - 90 * DAY;
+    var run = ++S.run, to = older ? S.from : (toMs || Date.now()), from = to - 90 * DAY;
     S.busy = "Looking for Sentinel-2 passes…"; S.err = ""; draw();
     var feats = [], pages = 0;
     function page(url) {
@@ -273,7 +370,7 @@
       S.passes.forEach(function (p) { have[p.key] = 1; });
       S.passes = S.passes.concat(got.filter(function (p) { return !have[p.key]; })).sort(function (a, b) { return b.t - a.t; });
       S.from = from; S.busy = ""; S.more = true;
-      if (!S.after || !S.before) { var d = pickDefault(S.passes, P.maxc < 100 ? P.maxc : 20, 30); if (!S.after) S.after = d.after && d.after.key; if (!S.before) S.before = d.before && d.before.key; }
+      if (!S.after || !S.before) { var d = S.rep ? pickAround(S.passes, S.rep.when, P.maxc < 100 ? P.maxc : 20) : pickDefault(S.passes, P.maxc < 100 ? P.maxc : 20, 30); if (!S.after) S.after = d.after && d.after.key; if (!S.before) S.before = d.before && d.before.key; }
       draw(); paint();
     }).catch(function (e) { if (run !== S.run) return; S.busy = ""; S.err = "Could not list passes: " + (e && e.message || e) + ". Check the connection and try again."; draw(); });
   }
@@ -315,14 +412,30 @@
     return el;
   }
   function isOpen() { return !!(el && !el.hidden); }
-  function open() {
-    ensure(); chooseArea();
+  function open(rep) {
+    ensure();
+    S.rep = rep && isFinite(rep.lat) && isFinite(rep.lon) ? rep : null;
+    if (S.rep) { S.area = repBox(S.rep.lat, S.rep.lon); S.src = "Report place"; } else chooseArea();
     S.passes = []; S.before = S.after = null; S.pics = {}; S.picErr = {}; S.err = ""; S.from = Date.now(); S.bright = false;
     el.hidden = false; draw();
     if (tooBig(S.area)) { S.err = (S.src === "Map view" ? "The map view" : "The drawn area") + " is too large for Sentinel-2 pictures here (up to about " + Math.round(MAX_DEG * 100) + " km across). " + (S.src === "Map view" ? "Zoom in or draw a smaller area." : "Draw a smaller area."); draw(); return true; }
-    load(false);
+    /* a report: passes from 60 days before to 30 days after its day (or now, when sooner) */
+    load(false, S.rep && isFinite(S.rep.when) ? Math.min(Date.now(), S.rep.when + 30 * DAY) : 0);
     return true;
   }
+  /* a box about 8 km across round a report's point */
+  function repBox(lat, lon) { var dy = 0.036, dx = dy / Math.max(0.2, Math.cos(lat * Math.PI / 180)); return [lon - dx, lat - dy, lon + dx, lat + dy]; }
+  /* from a report (index.html, report panel "See this place from space"): the place, the report's day and the band view that fits
+     its words. Only the point, day and title are passed; nothing about the report is sent anywhere. */
+  function openAt(lat, lon, o) {
+    lat = +lat; lon = +lon; o = o || {}; if (!isFinite(lat) || !isFinite(lon) || Math.abs(lat) > 85 || Math.abs(lon) > 180) return false;
+    var v = viewOf(o.view || suggestView(o.text)).id; P.view = v; save();
+    var w = o.when != null ? (typeof o.when === "number" ? o.when : Date.parse(o.when)) : NaN;
+    open({ lat: lat, lon: lon, when: isFinite(w) && w <= Date.now() + DAY ? w : NaN, title: String(o.title || "").slice(0, 160), view: v, auto: !o.view });
+    if (S.area) map.fitBounds([[S.area[1], S.area[0]], [S.area[3], S.area[2]]], { padding: [20, 20] });
+    return true;
+  }
+  function setView(id) { var v = viewOf(id); if (v.id !== id) return; P.view = v.id; save(); S.picErr = {}; draw(); paint(); }
   function close() { if (!el) return; S.run++; if (S.ac) S.ac.abort(); el.hidden = true; swipeOff(); }
   function scLine(p, which) {
     if (!p) return "<i>none picked</i>";
@@ -335,8 +448,17 @@
     var k = Object.keys(y); return k.length ? k.join(", ") : String(new Date().getUTCFullYear());
   }
   function attrHtml() {
-    return "Contains modified Copernicus Sentinel data " + esc(years()) + '. Passes from <a href="https://earth-search.aws.element84.com/v1" target="_blank" rel="noopener noreferrer">Element 84 Earth Search</a> (STAC), pictures from the Sentinel-2 L2A true-color COGs on <a href="https://registry.opendata.aws/sentinel-2-l2a-cogs/" target="_blank" rel="noopener noreferrer">AWS Open Data</a>, read in this browser.' +
+    return "Contains modified Copernicus Sentinel data " + esc(years()) + '. Passes from <a href="https://earth-search.aws.element84.com/v1" target="_blank" rel="noopener noreferrer">Element 84 Earth Search</a> (STAC), pictures from the Sentinel-2 L2A ' + (P.view === "natural" ? "true-color" : "band") + ' COGs on <a href="https://registry.opendata.aws/sentinel-2-l2a-cogs/" target="_blank" rel="noopener noreferrer">AWS Open Data</a>, read in this browser.' +
       (P.gon ? ' Daily picture: NASA <a href="https://www.earthdata.nasa.gov/engage/open-data-services-software/earthdata-developer-portal/gibs-api" target="_blank" rel="noopener noreferrer">GIBS</a> / LANCE, public domain.' : "");
+  }
+  /* index views: the color ramp with its two ends named and the values under it */
+  function legendHtml(v) {
+    if (!v.ramp) return "";
+    var lo = v.ramp[0][0], hi = v.ramp[v.ramp.length - 1][0], pc = function (x) { return ((x - lo) / (hi - lo) * 100).toFixed(1) + "%"; };
+    var g = v.ramp.map(function (r) { return "rgb(" + r[1].join(",") + ") " + pc(r[0]); }).join(",");
+    return '<div class="leg" role="img" aria-label="' + esc(v.name + ": " + v.lo + " at " + lo + " to " + v.hi + " at " + hi) + '" style="margin:2px 0 6px;max-width:420px">' +
+      '<div style="height:10px;border-radius:3px;border:1px solid var(--line,#bbb);background:linear-gradient(to right,' + g + ')"></div>' +
+      '<div style="display:flex;justify-content:space-between;font-size:11.5px" class="mut"><span>' + esc(v.lo) + " (" + lo + ")</span><span>" + esc(v.hi) + " (" + hi + ")</span></div></div>";
   }
   function draw() {
     if (!el || el.hidden) return;
@@ -348,10 +470,18 @@
       '<button type="button" data-sat="zoom">Zoom to area</button></div>';
     h += '<div class="row"><span class="mut">Show</span><span class="seg" role="group" aria-label="How to show the two pictures">' +
       '<button type="button" data-sat-mode="side" aria-pressed="' + (P.mode === "side") + '">Side by side</button><button type="button" data-sat-mode="swipe" aria-pressed="' + (P.mode === "swipe") + '">Swipe on map</button></span></div>';
+    var vw = viewOf(P.view);
+    h += '<div class="row"><label class="mut" for="satba-view">Bands</label><select id="satba-view" data-sat="view">' + VIEWS.map(function (v) { return '<option value="' + v.id + '"' + (v.id === vw.id ? " selected" : "") + ">" + esc(v.name) + "</option>"; }).join("") + "</select>" +
+      (vw.bands || vw.idx ? '<span class="tag" title="Drawn in this browser from the Sentinel-2 bands ' + esc(viewBands(vw).join(", ")) + ' on one fixed scale, so the two dates compare. Not AI.">' + esc(viewBands(vw).join(" · ")) + "</span>" : "") + "</div>" +
+      '<p class="mut vgood" style="font-size:12px;margin:0 0 4px">' + esc(vw.good) + (vw.bands || vw.idx ? " Measured light, not labels: check against natural color." : "") + "</p>" + legendHtml(vw);
+    if (S.rep) h += '<p class="rep" style="font-size:12px;margin:4px 0;padding:6px 8px;border-left:3px solid var(--accent,#0b7285);background:var(--surface2,#f4f4f4)"><b>From a report</b>' + (S.rep.title ? ": " + esc(S.rep.title) : "") +
+      "<br>" + (isFinite(S.rep.when) ? "Report day " + esc(isoDay(S.rep.when)) + ": After is the first clear pass from that day, Before the last clear pass ahead of it. " : "No usable report date, so the newest passes are picked. ") +
+      (S.rep.auto && S.rep.view !== "natural" ? esc(viewOf(S.rep.view).name) + " picked from the report's words. " : "") +
+      "8 km box round the report's point, which may be approximate.</p>";
     if (S.err) h += '<p class="err" role="alert">' + esc(S.err) + "</p>";
     if (S.busy) h += '<p class="mut" role="status">' + esc(S.busy) + "</p>";
     var b = find(S.before), a = find(S.after);
-    if (S.bright) h += '<p class="mut" style="font-size:12px">Bright ground: the standard Sentinel-2 true-color picture is clipped white here, so both passes are drawn from the 16-bit red, green and blue bands on one fixed scale (0 to 50% reflectance). Colors compare between the two dates; they are not the usual true-color look.</p>';
+    if (S.bright && vw.id === "natural") h += '<p class="mut" style="font-size:12px">Bright ground: the standard Sentinel-2 true-color picture is clipped white here, so both passes are drawn from the 16-bit red, green and blue bands on one fixed scale (0 to 50% reflectance). Colors compare between the two dates; they are not the usual true-color look.</p>';
     if (P.mode === "side") {
       h += '<div class="pics">' + [["before", "Before", b], ["after", "After", a]].map(function (x) {
         var e = S.picErr[x[0]];
@@ -415,11 +545,11 @@
         var fig = el.querySelector('[data-pic="' + x[0] + '"] .ph'); if (!fig || !x[1]) return;
         var pw = Math.max(200, Math.min(900, Math.round((fig.clientWidth || 400) * Math.min(2, W.devicePixelRatio || 1))));
         var ar = aspect().split("/")[0], ph = Math.max(80, Math.min(1400, Math.round(pw / ar)));
-        render(x[1], S.area, pw, ph, sig, { bands: S.bright }).then(function (r) {
+        render(x[1], S.area, pw, ph, sig, { bands: S.bright, view: P.view }).then(function (r) {
           if (sig && sig.aborted) return;
           if (brighten([r])) return;
           var f2 = el.querySelector('[data-pic="' + x[0] + '"] .ph'); if (!f2) return;
-          f2.innerHTML = ""; r.canvas.setAttribute("role", "img"); r.canvas.setAttribute("aria-label", "Sentinel-2 true color, " + x[0] + ", " + isoDay(x[1].t));
+          f2.innerHTML = ""; r.canvas.setAttribute("role", "img"); r.canvas.setAttribute("aria-label", "Sentinel-2 " + viewOf(r.view).name.toLowerCase() + ", " + x[0] + ", " + isoDay(x[1].t));
           f2.appendChild(r.canvas);
           if (r.filled < 0.02) { var s = D.createElement("span"); s.className = "err"; s.style.cssText = "position:absolute;padding:8px"; s.textContent = "This pass does not cover the area (outside the swath)."; f2.appendChild(s); }
         }).catch(function (e) {
@@ -453,7 +583,7 @@
     var Wd = Math.max(16, Math.min(2048, Math.round((p1.x - p0.x) * dpr))), Ht = Math.max(16, Math.min(2048, Math.round((p1.y - p0.y) * dpr)));
     var bounds = Lf.latLngBounds([bb[1], bb[0]], [bb[3], bb[2]]), att = "Contains modified Copernicus Sentinel data " + esc(years());
     S.picErr.swipe = "";
-    var o = { bands: S.bright };
+    var o = { bands: S.bright, view: P.view };
     Promise.all([b ? render(b, bb, Wd, Ht, sig, o) : null, a ? render(a, bb, Wd, Ht, sig, o) : null]).then(function (r) {
       if (sig && sig.aborted) return;
       if (brighten(r)) return;
@@ -499,8 +629,10 @@
     var part = S.area[0] > v.getWest() || S.area[1] > v.getSouth() || S.area[2] < v.getEast() || S.area[3] < v.getNorth();
     var t = [];
     if (part) t.push("Sentinel-2 inside the dashed box only");
-    if (px10 >= 6) t.push("each square is one 10 m Sentinel-2 pixel");
-    if (S.bright) t.push("bright-ground scale");
+    var vw = viewOf(P.view), m20 = viewBands(vw).some(function (k) { return /^B(8A|11|12)$/.test(k); });
+    if (vw.id !== "natural") t.push(vw.name);
+    if (px10 * (m20 ? 2 : 1) >= 6) t.push("each square is one " + (m20 ? 20 : 10) + " m Sentinel-2 pixel");
+    if (S.bright && vw.id === "natural") t.push("bright-ground scale");
     n.textContent = t.length ? t.join(" · ").replace(/^./, function (x) { return x.toUpperCase(); }) : "";
     n.hidden = !t.length;
   }
@@ -569,6 +701,7 @@
   function onChange(e) {
     var t = e.target, k = t.getAttribute("data-sat");
     if (k === "maxc") { P.maxc = +t.value || 100; save(); draw(); paint(); return; }
+    if (k === "view") { setView(t.value); return; }
     gChange(e);
   }
   function gChange(e) {
@@ -590,7 +723,7 @@
     if (D.getElementById("ml-sat")) return true;
     var d = D.createElement("div"); d.id = "ml-sat";
     d.innerHTML = '<div class="mlh">Satellite imagery</div>' +
-      '<div class="mlrow" style="cursor:default"><span><b>Sentinel-2 before/after</b><i>Two 10 m true-color passes of the drawn area (or the map view) side by side or with a swipe on the map; pick the dates from the passes with their cloud %. Copernicus Sentinel data via Element 84 Earth Search.</i>' +
+      '<div class="mlrow" style="cursor:default"><span><b>Sentinel-2 before/after</b><i>Two 10 m passes of the drawn area (or the map view) side by side or with a swipe on the map, in natural color or band views: color infrared, short-wave infrared (fire, burn scars, through smoke), urban false color, vegetation, water and burn indices. Pick the dates from the passes with their cloud %. Copernicus Sentinel data via Element 84 Earth Search.</i>' +
       '<button type="button" data-sat-open="1" style="margin-top:4px;min-height:40px;font:inherit;font-size:13px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:inherit;padding:4px 10px;cursor:pointer">Open Satellite before/after</button></span></div>' +
       '<label class="mlrow"><input type="checkbox" data-satg="on"' + (P.gon ? " checked" : "") + '><span><b>NASA daily true color</b><i>Whole-world picture for one day from VIIRS or MODIS, about 250 m (NASA GIBS, public domain). Good for big smoke, floods, burn scars and cloud.</i></span></label>' +
       '<label class="mlop">Day <input type="date" data-satg="date" value="' + esc(gDate()) + '" max="' + isoDay(Date.now()) + '" min="2012-01-19" aria-label="Day of the NASA picture"></label>' +
@@ -606,8 +739,8 @@
 
   /* in the Area menu (assets/osap-atak.js asks for a shape first when none is drawn) */
   (W.OSAP_AREA_TOOLS = W.OSAP_AREA_TOOLS || []).push({ id: "satba", label: "Satellite before/after", run: function () { open(); } });
-  W.OSAP_SAT = { open: open, close: close, isOpen: isOpen, render: render, gibs: gibs, setGibsDate: setGibsDate, setGibsLayer: setGibsLayer, pick: pick, mode: mode,
-    state: function () { return { area: S.area, src: S.src, passes: S.passes.length, before: S.before, after: S.after, mode: P.mode, gibs: P.gon, gdate: gDate(), glayer: P.gl, err: S.err, busy: S.busy, bright: S.bright,
+  W.OSAP_SAT = { open: function () { return open(); }, openAt: openAt, view: setView, suggest: suggestView, close: close, isOpen: isOpen, render: render, gibs: gibs, setGibsDate: setGibsDate, setGibsLayer: setGibsLayer, pick: pick, mode: mode,
+    state: function () { return { area: S.area, src: S.src, passes: S.passes.length, before: S.before, after: S.after, mode: P.mode, view: P.view, rep: S.rep, gibs: P.gon, gdate: gDate(), glayer: P.gl, err: S.err, busy: S.busy, bright: S.bright,
       swipe: SW.bar ? { x: SW.x, box: !!SW.box, note: SW.bar.querySelector(".n").hidden ? "" : SW.bar.querySelector(".n").textContent } : null }; }, _t: T,
     /* the band reader, for assets/osap-satplanes.js */
     _io: { tif: tif, utm: utm, snap: snap, dual: dual, redraw: function () { draw(); } } };

@@ -250,3 +250,6 @@ if (layer === "social" && window.ASAP_TRANSCRIPTS && window.ASAP_TRANSCRIPTS.ite
 if (sessionStorage.getItem("osap-today") == null) window.OSAP_OPENED_AT = location.hash;
 sessionStorage.removeItem("osap-today"); sessionStorage.removeItem("osap-loc-go"); history.replaceState(null, "", location.pathname + location.search + at);
 if (had && window.OSAP_SW0 && navigator.serviceWorker.controller !== window.OSAP_SW0) changed();
+# Sentinel-2 band views from a report: See this place from space (assets/osap-sat.js openAt), 4 Dec 2026
+class="pkgsat" data-satband="1"
+var sbb = box.querySelector("[data-satband]");
