@@ -10,6 +10,7 @@ import fsspec, h5py, numpy as np
 TOK = os.environ.get("EARTHDATA_TOKEN", "").strip()
 if not TOK: print("EARTHDATA_TOKEN: not set"); sys.exit(1)
 DAYS = int(os.environ.get("DAYS", "14")); MAXG = int(os.environ.get("MAXG", "3000")); BUDGET = float(os.environ.get("BUDGET_MIN", "40")) * 60
+BBOX = os.environ.get("BBOX", ""); MIN_H, MIN_D = int(os.environ.get("MIN_H", "2")), int(os.environ.get("MIN_D", "2"))
 POLS = [p for p in os.environ.get("POLS", "HH,VV").split(",") if p]
 K_MED, ISR_MIN, CELL = float(os.environ.get("K_MED", "8")), float(os.environ.get("ISR_MIN", "0.1")), 0.1
 UA = {"user-agent": "AXIOM-OSAP/1.0 probe"}
@@ -22,7 +23,7 @@ def FS():  # one filesystem (and event loop) per process
 def cmr(cid, t0, t1):
     out, page = [], 1
     while len(out) < MAXG:
-        u = f"https://cmr.earthdata.nasa.gov/search/granules.json?collection_concept_id={cid}&temporal={t0},{t1}&page_size=500&page_num={page}"
+        u = f"https://cmr.earthdata.nasa.gov/search/granules.json?collection_concept_id={cid}&temporal={t0},{t1}&page_size=500&page_num={page}" + (f"&bounding_box={BBOX}" if BBOX else "")
         with urllib.request.urlopen(urllib.request.Request(u, headers=UA), timeout=90) as r: j = json.load(r)
         e = j["feed"]["entry"]
         if not e: break
@@ -89,7 +90,7 @@ if os.environ.get("MODE") == "chunks":
     sys.exit(0)
 now = time.gmtime(); t1 = time.strftime("%Y-%m-%dT%H:%M:%SZ", now); t0 = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(time.time() - DAYS * 86400))
 gs = cmr("C3622236985-ASF", t0, t1)
-print(f"listed {len(gs)} NISAR RSLC frames over {DAYS} days")
+print(f"listed {len(gs)} NISAR RSLC frames over {DAYS} days" + (" in a test box" if BBOX else ""))
 recs, fails, done = [], 0, 0
 def job(x):
     if time.time() - t_start > BUDGET: return None
@@ -108,7 +109,7 @@ def sites(rs):
     for d, (L, Hh) in rs:
         for c in L: look[c] += 1
         for c in Hh: hit[c] += 1; days[c].add(d)
-    keep = [c for c in hit if hit[c] >= 3 and len(days[c]) >= 3 and hit[c] / max(1, look[c]) >= 0.35]
+    keep = [c for c in hit if hit[c] >= MIN_H and len(days[c]) >= MIN_D and hit[c] / max(1, look[c]) >= 0.35]
     pts = [(-90 + (c[1] + 0.5) * CELL, -180 + (c[0] + 0.5) * CELL, hit[c]) for c in keep]
     pts.sort(key=lambda p: -p[2]); out = []
     for p in pts:
@@ -121,9 +122,22 @@ def km(p, q):
 dn = lambda d: int(time.mktime(time.strptime(d, "%Y-%m-%d")) // 86400)
 ref = lambda X, Y: sum(1 for p in X if any(km(p, q) <= 35 for q in Y))
 nl = sum(len(L) for _, (L, h) in recs)
+import glob
+AF = []
+for fn in glob.glob("data/infra/*/af.json"):
+    try:
+        for i in json.load(open(fn)).get("items", []):
+            if i.get("t") == "L" and isinstance(i.get("la"), (int, float)): AF.append((i["la"], i["lo"]))
+    except Exception: pass
+def near_af(S, shift=0):
+    n = 0
+    for p in S:
+        q = (p[0], p[1] + shift / (111.32 * max(0.05, math.cos(math.radians(p[0])))))
+        if any(abs(a[0] - q[0]) < 0.5 and km(q, a) <= 30 for a in AF): n += 1
+    return n
 for imin, k in [(0.1, 8), (0.3, 10), (1, 10), (1, 20), (3, 20), (10, 50)]:
     R2 = [(d, (L, {c: v for c, v in h.items() if v[0] > imin and v[1] > k})) for d, (L, h) in recs]
     nh = sum(len(h) for _, (L, h) in R2)
     S = sites(R2); A = sites([r for r in R2 if dn(r[0]) % 2 == 0]); B = sites([r for r in R2 if dn(r[0]) % 2 == 1])
     rf = ref(A, B) + ref(B, A)
-    print(f"isr>{imin} and >{k}x median: hot {100 * nh / max(1, nl):.2f} % of {nl} cells; sites {len(S)} (hits {sorted([p[2] for p in S], reverse=True)[:12]}); halves {len(A)}/{len(B)}, refound {rf} of {len(A) + len(B)} ({100 * rf / max(1, len(A) + len(B)):.0f} %)")
+    print(f"isr>{imin} and >{k}x median: hot {100 * nh / max(1, nl):.2f} % of {nl} cells; sites {len(S)} (hits {sorted([p[2] for p in S], reverse=True)[:12]}); halves {len(A)}/{len(B)}, refound {rf} of {len(A) + len(B)} ({100 * rf / max(1, len(A) + len(B)):.0f} %); sites within 30 km of a large airport {near_af(S)} vs {(near_af(S, 250) + near_af(S, -250)) / 2} by chance")
