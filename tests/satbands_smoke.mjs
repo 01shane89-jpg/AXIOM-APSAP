@@ -123,11 +123,13 @@ const waitPic = (p, fn) => p.waitForFunction(fn, null, { timeout: 20000 }).catch
   await ctx.close();
 }
 // ---------- from a report ----------
+// Skip reports dated after now (4 Dec: a live record stamped 15:32Z at 15:25Z; times without a zone are UTC): no pass can follow them,
+// so the search rightly ends at now and the 30-day check would fail on live data, not on the code.
 {
   log = { stac: [], cog: [] };
   const ctx = await context({ viewport: { width: 1440, height: 900 } });
   const { p, errors } = await open(ctx);
-  const rec = await p.evaluate(() => { const r = window.TSAP.records.find((x) => x.lat != null && isFinite(x.lat) && isFinite(x.lon) && x.prec !== "province" && x.prec !== "none" && /^\d{4}-\d\d-\d\d/.test(String(x.ts || "")));
+  const rec = await p.evaluate(() => { const r = window.TSAP.records.find((x) => x.lat != null && isFinite(x.lat) && isFinite(x.lon) && x.prec !== "province" && x.prec !== "none" && /^\d{4}-\d\d-\d\d/.test(String(x.ts || "")) && !(Date.parse(/(Z|[+-]\d\d:?\d\d)$/.test(String(x.ts)) ? String(x.ts) : String(x.ts) + "Z") > Date.now()));
     return r ? { id: r.id, lat: r.lat, lon: r.lon, ts: String(r.ts), text: [r.title, r.cat, r.detail].join(" ") } : null; });
   ok(!!rec, "a located report to open " + (rec && rec.id));
   if (rec) {
@@ -143,8 +145,9 @@ const waitPic = (p, fn) => p.waitForFunction(fn, null, { timeout: 20000 }).catch
       ok(st.view === want && st.rep.view === want, "band view picked from the report's words: " + want);
       await p.waitForFunction(() => document.querySelector("#satba .rep"), null, { timeout: 5000 }).catch(() => {});
       ok(/From a report/.test(await p.textContent("#satba .rep")) && /Report day \d{4}-\d\d-\d\d/.test(await p.textContent("#satba .rep")), "the window says it came from a report and names the report day");
+      // a report dated by local day can sit a few hours past now (UTC); the app then asks up to now
       const q = log.stac[log.stac.length - 1] || "", end = Date.parse((/datetime=[^/]+\/([^&]+)/.exec(q) || [])[1]), rep = st.rep.when;
-      ok(isFinite(end) && isFinite(rep) && end >= rep && end <= Math.max(rep + 30 * 864e5 + 6e4, Date.now() + 6e4) && end - rep <= 30 * 864e5 + 6e4, "Earth Search asked for passes up to 30 days after the report day: " + q.replace(/^.*datetime=/, ""));
+      ok(isFinite(end) && isFinite(rep) && end >= Math.min(rep, Date.now() - 6e4) && end <= Math.max(rep + 30 * 864e5 + 6e4, Date.now() + 6e4) && end - rep <= 30 * 864e5 + 6e4, "Earth Search asked for passes up to 30 days after the report day: " + q.replace(/^.*datetime=/, ""));
       ok(await p.evaluate(() => !!window.__asapMap.getBounds().contains([window.OSAP_SAT.state().rep.lat, window.OSAP_SAT.state().rep.lon])), "the map goes to the report's place");
       if (OUT) await p.screenshot({ path: OUT + "/satbands-report.png" });
       // Use map view leaves the report

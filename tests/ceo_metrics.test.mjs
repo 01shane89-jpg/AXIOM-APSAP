@@ -1,7 +1,8 @@
 // CEO analytics snapshots (tools/ceo_metrics.mjs, netlify/functions/ceo-snapshot.mjs, ceo-metrics.mjs).
 // Run from the repo root after `npm ci --prefix netlify`: node tests/ceo_metrics.test.mjs. Stripe, Identity and Blobs are fakes.
 import { tokenOk, monthlyCents, stripeSubsSummary, stripeMoneySummary, usersSummary, claudeSpendFromDaily, dailyRow, upsertHistory, HISTORY_MAX } from "../tools/ceo_metrics.mjs";
-import { snapshot, save } from "../netlify/functions/ceo-snapshot.mjs";
+import { snapshot, save, instagram } from "../netlify/functions/ceo-snapshot.mjs";
+import { pickIgToken, needsRefresh, readInsights } from "../tools/ceo_metrics.mjs";
 import { answer } from "../netlify/functions/ceo-metrics.mjs";
 
 let fails = 0;
@@ -110,6 +111,41 @@ r = await answer(R("Bearer " + TOKEN, "POST"), { token: TOKEN, store }); ok(r.st
 r = await answer(R("Bearer " + TOKEN), { token: TOKEN, store });
 const j = await r.json();
 ok(r.status === 200 && j.latest.stripe.subs.paying === 3 && j.history.length === 1 && /no-store/.test(r.headers.get("cache-control")), "the right token gets latest + history, not cached");
+
+/* ---------- Instagram ---------- */
+const IGT = "IGAA" + "x".repeat(40), igCalls = [];
+const igFetch = (mode = "ok") => async (url) => {
+  const u = new URL(String(url)); igCalls.push(u);
+  if (mode === "down") return Response.json({ error: { message: "Invalid OAuth access token " + u.searchParams.get("access_token") } }, { status: 400 });
+  if (u.pathname.endsWith("/refresh_access_token")) return Response.json({ access_token: "IGAA" + "y".repeat(40), expires_in: 5184000 });
+  if (/\/(me|1784)$/.test(u.pathname)) return Response.json({ id: "1784", user_id: "1784", username: "axiom", followers_count: 31, follows_count: 5, media_count: 40 });
+  if (/1784\/insights$/.test(u.pathname)) return Response.json({ data: [{ name: "reach", total_value: { value: 120 } }, { name: "views", total_value: { value: 300 } }] });
+  if (/1784\/media$/.test(u.pathname)) return Response.json({ data: [{ id: "m1", media_type: "VIDEO", media_product_type: "REELS", timestamp: "2026-12-03T10:00:00+0000", permalink: "https://www.instagram.com/reel/abc/", caption: "First line\nmore", like_count: 4, comments_count: 1 }, { id: "m2", media_type: "IMAGE", timestamp: "2026-12-01T10:00:00+0000", permalink: "javascript:alert(1)" }] });
+  if (/m1\/insights$/.test(u.pathname)) return Response.json({ data: [{ name: "reach", values: [{ value: 90 }] }, { name: "views", values: [{ value: 150 }] }] });
+  if (/m2\/insights$/.test(u.pathname)) return u.searchParams.get("metric").includes("views") ? Response.json({ error: { message: "metric not supported" } }, { status: 400 }) : Response.json({ data: [{ name: "reach", values: [{ value: 7 }] }] });
+  return new Response("", { status: 404 });
+};
+ok(readInsights({ data: [{ name: "a", total_value: { value: 3 } }, { name: "b", values: [{ value: 1 }, { value: 2 }] }, { name: "c", values: [] }] }).b === 2, "insights: total value or the last value; none = null");
+ok(pickIgToken("", null) === null, "no Instagram token: nothing to use");
+ok(pickIgToken("A", { token: "B", from_env: "A", refreshed_at: "x" }).token === "B", "a refreshed token is used while the env token is the same");
+ok(pickIgToken("C", { token: "B", from_env: "A" }).token === "C", "a new env token replaces the refreshed one");
+ok(needsRefresh({ refreshed_at: null }, now) && !needsRefresh({ refreshed_at: new Date(now - DAY).toISOString() }, now) && needsRefresh({ refreshed_at: new Date(now - 8 * DAY).toISOString() }, now), "refresh when never refreshed or over 7 days old");
+let ig = await instagram({ get: () => "", fetchImpl: igFetch(), secrets: mem(), now });
+ok(!ig.connected && /IG_TOKEN is not set/.test(ig.why), "no token: Instagram not connected");
+const igSec = mem(); igCalls.length = 0;
+ig = await instagram({ get: (k) => ({ IG_TOKEN: IGT }[k]), fetchImpl: igFetch(), secrets: igSec, now });
+ok(ig.connected && ig.followers === 31 && ig.day.reach === 120 && ig.media.length === 2, "Instagram Login token: followers, day reach and posts read");
+ok(ig.media[0].type === "Reel" && ig.media[0].reach === 90 && ig.media[0].caption === "First line", "a post's own numbers and first caption line");
+ok(ig.media[1].permalink === null && ig.media[1].reach === 7 && ig.media[1].views === null, "an unsafe link is dropped; a refused metric falls back and stays null");
+ok((await igSec.get("ig-token")).token.startsWith("IGAAy") && igCalls.some((u) => u.pathname === "/refresh_access_token"), "the 60-day token is refreshed and kept in the private store");
+ok(!igCalls.some((u) => u.searchParams.get("access_token") === IGT && u.pathname !== "/refresh_access_token"), "after a refresh the new token is used");
+igCalls.length = 0;
+ig = await instagram({ get: (k) => ({ IG_TOKEN: IGT, IG_USER_ID: "1784" }[k]), fetchImpl: igFetch(), secrets: mem(), now });
+ok(ig.connected && igCalls.every((u) => u.origin === "https://graph.facebook.com") && !igCalls.some((u) => /refresh/.test(u.pathname)), "Facebook Login token: graph.facebook.com with the account id, no refresh");
+ig = await instagram({ get: (k) => ({ IG_TOKEN: IGT, IG_USER_ID: "1784" }[k]), fetchImpl: igFetch("down"), secrets: mem(), now });
+ok(!ig.connected && !ig.why.includes(IGT) && !/IGAA/.test(ig.why), "an error is reported without the token in it");
+const snapIg = await snapshot({ get: (k) => ({ ...env, IG_TOKEN: IGT, IG_USER_ID: "1784" }[k]), fetchImpl: async (u, o) => (String(u).includes("graph.") ? igFetch()(u) : fakeFetch(u, o)), listUsers, askStore: ask, secrets: mem(), now });
+ok(dailyRow(snapIg).ig_followers === 31 && dailyRow(snapIg).ig_reach === 120 && !JSON.stringify(snapIg).includes(IGT), "Instagram lands in the snapshot and history; the token never does");
 
 if (fails) { console.log(fails + " failed"); process.exit(1); }
 console.log("all passed");

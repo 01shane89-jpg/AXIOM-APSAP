@@ -17,7 +17,7 @@ The code's copy of this list is `tools/locked.mjs`, and `tests/locked.test.mjs` 
 
 | Feature | Kind | App files | Data | Job |
 |---|---|---|---|---|
-| Possible radar emitters (Sentinel-1 RFI), triangulation, new-emitter and active-again Watch alerts, area check, answer key, activity timeline, radar heard at sea with the AIS ship check, the standing Thailand-Cambodia border and Ream watch, the confidence grade on each marker, a year of crossing lines for triangulation, the daily scorecard (#1006, #1010, #1011, #1013, watch-v1, conf-v1, fix-v2, score-v1) | SIGINT | `assets/osap-rfi.js` | `live-rfi`: rfi.json, rfi-new.json, state.json.gz, score.json | refresh-rfi.yml |
+| Possible radar emitters (Sentinel-1 RFI), triangulation, new-emitter and active-again Watch alerts, area check, answer key, activity timeline, radar heard at sea with the AIS ship check, the standing Thailand-Cambodia border and Ream watch, the confidence grade on each marker, a year of crossing lines for triangulation, the daily scorecard, possible L-band emitters from NISAR (#1006, #1010, #1011, #1013, watch-v1, conf-v1, fix-v2, score-v1, nisar-v1) | SIGINT | `assets/osap-rfi.js` | `live-rfi`: rfi.json, rfi-new.json, state.json.gz, score.json; `live-nisar`: nisar.json, nisar-state.json.gz | refresh-rfi.yml, refresh-nisar.yml |
 | Radar coverage and blind spots | SIGINT / planning | `assets/osap-radarcov.js` | none (worked out on the device) | none |
 | GPS interference (jamming) map | SIGINT (EW detection) | `assets/osap-gnss.js` | `data/live/gnss/`, `live-air`: gnss-state.json | refresh-air.yml |
 | Ships gone quiet near chokepoints, AIS position jumps (possible spoofing) | SIGINT / MASINT | `assets/osap-darkships.js` | `live-ais`: darkships.json, state.json, sanctions.json | refresh-darkships.yml |
@@ -28,15 +28,19 @@ The code's copy of this list is `tools/locked.mjs`, and `tests/locked.test.mjs` 
 
 ## Named access
 
-Shane can let a named account open some locked features (Shane, 3 Dec 2026: the radar tools and aircraft gone quiet for two people he named). It is still deny by default:
+Shane can let a named account open some locked features. He did this for two people on 3 Dec 2026 (the radar tools and aircraft gone quiet), and widened one of them on 4 Dec 2026 to "all radar work" and "anything GEOINT". It is still deny by default:
 
-- **Only these features can be granted:** possible radar emitters (with triangulation, Watch alerts, radar heard at sea and the standing watches), radar coverage, and aircraft gone quiet. That list is `GRANTABLE` in `tools/locked.mjs`. Everything else in the table above stays owner-only, whatever a role or setting says.
+- **Groups.** Each locked feature states its `groups` in `tools/locked.mjs`. A grant can name a whole group, and then it covers every locked feature in that group, including ones added later.
+  - `radar`: possible radar emitters (with triangulation, Watch alerts, radar heard at sea and the standing watches) and radar coverage.
+  - `geoint`: radar coverage and planes found in Sentinel-2 passes.
+- **Only these can be granted:** the `radar` and `geoint` groups (`GRANT_GROUPS`) and aircraft gone quiet on its own (`GRANT_SINGLE`). GPS interference, ships gone quiet, the orbit finder and "Nobody's reporting this" stay owner-only, whatever a role or setting says.
+- **A new locked feature** must state its groups. Put a new radar or GEOINT feature in that group and everyone granted the group gets it. `tests/locked.test.mjs` checks that every feature states its groups.
 - **By exact account, on the server.** `netlify/edge-functions/osap-locked.js` gives a granted account only the files of the features it holds. Every other locked file still returns `404`. Named access never makes anyone the owner.
 - **Two ways to grant, both revocable:**
-  - an Identity role `locked:<feature>` on the account (`locked:rfi`, `locked:radarcov`, `locked:airdark`). Removing the role ends access at once.
-  - a line in the Netlify environment variable `OSAP_LOCKED_GRANTS`, `email: rfi radarcov airdark; email: …` (confirmed emails only). A change takes effect on the next deploy.
+  - an Identity role `locked:<feature or group>` on the account (`locked:radar`, `locked:geoint`, `locked:airdark`). Removing the role ends access at once.
+  - a line in the Netlify environment variable `OSAP_LOCKED_GRANTS`, `email: radar geoint airdark; email: rfi radarcov airdark` (confirmed emails only). A change takes effect on the next deploy.
 - **Logged.** Each time a granted account opens a locked file, the edge function logs `locked.granted_open` with the account id and the feature, never the email or the content.
-- **Who has access** is kept in Netlify (the roles or the variable), not in this public repository. As of 3 Dec 2026 that is two accounts Shane named, for `rfi`, `radarcov` and `airdark`.
+- **Who has access** is kept in Netlify (the roles or the variable), not in this public repository.
 
 ## Waiting for Shane's ruling (planning tools)
 
