@@ -469,7 +469,7 @@
     ".nqg{margin:0 0 10px}.nqgt{margin:0 0 5px;font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}" +
     ".nqopts{display:flex;flex-wrap:wrap;gap:6px}.nqsheet .nqopts button{font:inherit;font-size:13px;min-height:40px;padding:3px 12px;border:1px solid var(--line);border-radius:20px;background:transparent;color:var(--ink);cursor:pointer}" +
     ".nqsheet .nqopts button[aria-pressed=true]{background:var(--ink);color:var(--surface);border-color:var(--ink)}.nqsheet .nqopts button:disabled{opacity:.45;cursor:not-allowed}" +
-    ".nqn{font-size:11.5px;opacity:.75;margin-left:2px}.nqsfoot{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;border-top:1px solid var(--line-soft,var(--line));padding-top:10px}" +
+    ".nqn{font-size:11.5px;opacity:.75;margin-left:2px}.nqsfoot{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;border-top:1px solid var(--line-soft,var(--line));padding-top:10px;position:sticky;bottom:0;z-index:2;background:var(--surface);margin:0 -12px -10px;padding:10px 12px calc(10px + env(safe-area-inset-bottom,0px));border-radius:0 0 10px 10px}" +
     ".nqsfoot .tdmap{min-height:44px}.nqalso{color:var(--muted)}";
   var st = document.createElement("style"); st.textContent = CSS; document.head.appendChild(st);
   /* open a data set's headlines from elsewhere on Today (assets/osap-asiasec.js): where "all" searches every country */
