@@ -897,7 +897,6 @@
 ["w205245837",49.08673,8.20201,"de",{"aeroway":"helipad","surface":"paved"}],
 ["w206125876",49.13728,9.23279,"de",{"name":"Klinik Am Lerchenberg","amenity":"clinic","healthcare":"clinic"}],
 ["w208214842",49.9706,9.79147,"de",{"name":"Karlstadt-Saupurzel","operator":"Luftsport-Club Karlstadt e. V.","operator:type":"association","website":"https://wpr.lsck.de","addr:housenumber":"62","addr:street":"Eußenheimer Str.","addr:city":"Karlstadt","addr:postcode":"97753","aeroway":"aerodrome","wikidata":"Q15847109"}],
-["w209081027",48.96003,8.19663,"fr",{"aeroway":"helipad"}],
 ["w209189456",49.40932,8.68431,"de",{"name":"Ethianum","amenity":"hospital","healthcare":"hospital","website":"https://ethianum-klinik-heidelberg.de","addr:housenumber":"6","addr:street":"Voßstraße","addr:city":"Heidelberg","addr:postcode":"69115","wikidata":"Q22674553"}],
 ["w209683216",49.63485,8.36849,"de",{"name":"DRK Tagesklinik Worms","amenity":"clinic","healthcare":"clinic","addr:housenumber":"10","addr:street":"Maximilianstraße","addr:city":"Worms","addr:postcode":"67547"}],
 ["w209892059",48.62966,8.07437,"de",{"name":"Gesundheitszentrum Am Stadtgarten","amenity":"clinic","healthcare":"centre","addr:housenumber":"28","addr:street":"Am Stadtgarten","addr:city":"Achern","addr:postcode":"77855"}],
