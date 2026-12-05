@@ -18,60 +18,73 @@
 // account, and never makes anyone the owner:
 //   - an Identity role "locked:<id>" on that account (Netlify > Identity > the user > Roles; removing it ends access at once), or
 //   - the Netlify environment variable OSAP_LOCKED_GRANTS, "email: id id; email: id" (a confirmed email only; read at deploy).
-// GRANTABLE limits what can be handed out this way; everything else stays owner-only whatever a role or the variable says.
+// A grant names a feature id or a whole group (each feature lists its `groups`): "radar" or "geoint" covers every locked
+// feature in that group, including ones added later (Shane 2026-12-04: "Cenia can have access to all radar work",
+// "Anything geoint she has access to"). GRANTABLE limits what can be handed out this way; everything else stays owner-only
+// whatever a role or the variable says. A new locked feature must state its groups (tests/locked.test.mjs checks).
 // Adding a feature: add it here, to docs/LOCKED_FEATURES.md, to the edge function's path list when it has app files, and seal
 // its job outputs with tools/seal_owner.mjs. tests/locked.test.mjs checks the pieces agree.
 
 export const LOCKED = [
   {
     id: "rfi", name: "Possible radar emitters (Sentinel-1 RFI), triangulation, new-emitter Watch alerts, radar heard at sea + AIS check, standing border and Ream watch, confidence grade",
-    kind: "SIGINT", assets: ["assets/osap-rfi.js"],
+    kind: "SIGINT", groups: ["radar"], assets: ["assets/osap-rfi.js"],
     live: { "live-rfi": ["rfi.json", "rfi-new.json", "state.json.gz", "score.json"] },
     jobs: [".github/workflows/refresh-rfi.yml"],
   },
   {
     id: "radarcov", name: "Radar coverage and blind spots",
-    kind: "SIGINT / planning", assets: ["assets/osap-radarcov.js"], live: {}, jobs: [],
+    kind: "SIGINT / planning", groups: ["radar", "geoint"], assets: ["assets/osap-radarcov.js"], live: {}, jobs: [],
   },
   {
     id: "gnss", name: "GPS interference (jamming) map",
-    kind: "SIGINT (EW detection)", assets: ["assets/osap-gnss.js"],
+    kind: "SIGINT (EW detection)", groups: [], assets: ["assets/osap-gnss.js"],
     live: { "live-air": ["gnss-state.json"] }, data: [/^data\/live\/gnss\//],
     jobs: [".github/workflows/refresh-air.yml"],
   },
   {
     id: "darkships", name: "Ships gone quiet near chokepoints, AIS position jumps (possible spoofing)",
-    kind: "SIGINT / MASINT", assets: ["assets/osap-darkships.js"],
+    kind: "SIGINT / MASINT", groups: [], assets: ["assets/osap-darkships.js"],
     live: { "live-ais": ["darkships.json", "state.json", "sanctions.json"] },
     jobs: [".github/workflows/refresh-darkships.yml"],
   },
   {
     id: "airdark", name: "Aircraft gone quiet mid-flight near hot spots",
-    kind: "SIGINT / MASINT", assets: ["assets/osap-airdark.js"],
+    kind: "SIGINT / MASINT", groups: [], assets: ["assets/osap-airdark.js"],
     live: { "live-air": ["dark.json", "dark-state.json"] },
     jobs: [".github/workflows/refresh-air.yml"],
   },
   {
     id: "orbits", name: "Aircraft orbit and racetrack finder (milpat-v1)",
-    kind: "SIGINT / MASINT", assets: [],
+    kind: "SIGINT / MASINT", groups: [], assets: [],
     live: { "live-drones": ["orbits.json"] },
     jobs: [".github/workflows/refresh-drones.yml"],
   },
   {
     id: "satplanes", name: "Planes found in Sentinel-2 passes",
-    kind: "MASINT / IMINT", assets: ["assets/osap-satplanes.js", "assets/osap-planes-lib.js", "assets/osap-planes-worker.js"],
+    kind: "MASINT / IMINT", groups: ["geoint"], assets: ["assets/osap-satplanes.js", "assets/osap-planes-lib.js", "assets/osap-planes-worker.js"],
     live: {}, jobs: [],
   },
   {
     id: "quiet", name: "Nobody's reporting this (places two of the locked sensors above flagged while no headline names them)",
-    kind: "SIGINT / MASINT", assets: ["assets/osap-quiet.js"],
+    kind: "SIGINT / MASINT", groups: [], assets: ["assets/osap-quiet.js"],
     live: { "live-quiet": ["quiet.json", "heat-days.json.gz"] },
     jobs: [".github/workflows/refresh-quiet.yml"],
   },
 ];
 
-/** Features the owner may hand to a named account (Shane 2026-12-03: all radar tools and aircraft gone quiet). */
-export const GRANTABLE = ["rfi", "radarcov", "airdark"];
+/** Groups the owner may grant as a whole, and single features grantable on their own (Shane 2026-12-03: all radar tools
+    and aircraft gone quiet; 2026-12-04: all radar work and anything GEOINT). */
+export const GRANT_GROUPS = ["radar", "geoint"];
+export const GRANT_SINGLE = ["airdark"];
+/** Every feature id that can be granted by name: the grantable groups' members plus the single ones. */
+export const GRANTABLE = [...new Set([...LOCKED.filter((f) => (f.groups || []).some((g) => GRANT_GROUPS.includes(g))).map((f) => f.id), ...GRANT_SINGLE])];
+/** The feature ids one grant word stands for ("rfi", "radar", "geoint"), limited to GRANTABLE. */
+export function grantIds(word) {
+  const w = String(word || "").trim().toLowerCase();
+  if (GRANT_GROUPS.includes(w)) return LOCKED.filter((f) => (f.groups || []).includes(w)).map((f) => f.id);
+  return GRANTABLE.includes(w) ? [w] : [];
+}
 
 export const LOCKED_ASSETS = LOCKED.flatMap((f) => f.assets || []);
 const LIVE_FILES = {};
@@ -98,17 +111,17 @@ export function featureOf(p) {
   return null;
 }
 /** The features a signed-in Identity user (as /.netlify/identity/user returns it) has been granted by name: roles
-    "locked:<id>", or their confirmed email in OSAP_LOCKED_GRANTS. Only GRANTABLE ids count. */
+    "locked:<id or group>", or their confirmed email in OSAP_LOCKED_GRANTS. Only GRANTABLE ids count. */
 export function grantsOf(u, grantsVar) {
   const out = new Set();
   if (!u) return out;
   const roles = [].concat((u.app_metadata || u.appMetadata || {}).roles || []);
-  for (const r of roles) { const m = /^locked:([a-z0-9-]+)$/.exec(String(r)); if (m && GRANTABLE.includes(m[1])) out.add(m[1]); }
+  for (const r of roles) { const m = /^locked:([a-z0-9-]+)$/.exec(String(r)); if (m) grantIds(m[1]).forEach((id) => out.add(id)); }
   const email = u.email && (u.confirmed_at || u.confirmedAt) ? String(u.email).trim().toLowerCase() : "";
   if (email) for (const part of String(grantsVar || "").split(";")) {
     const i = part.indexOf(":");
     if (i < 0 || part.slice(0, i).trim().toLowerCase() !== email) continue;
-    for (const id of part.slice(i + 1).split(/[\s,+]+/)) if (GRANTABLE.includes(id.trim())) out.add(id.trim());
+    for (const w of part.slice(i + 1).split(/[\s,+]+/)) grantIds(w).forEach((id) => out.add(id));
   }
   return out;
 }
