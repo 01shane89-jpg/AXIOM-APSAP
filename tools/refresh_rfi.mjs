@@ -21,7 +21,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import zlib from "node:zlib";
-import { RULES, SCHEMA, SOURCE, WINDOW_D, RECENT_D, FIX, ACT, CONF, LINE_KEEP_D, confidence, parseRfi, sceneRecord, findSites, fixSites, prune, newSites, holes, burstLines, compactLines, expandLines, pruneLines } from "./rfi_lib.mjs";
+import { RULES, SCHEMA, SOURCE, WINDOW_D, RECENT_D, FIX, ACT, CONF, LINE_KEEP_D, MODES, EW, confidence, parseRfi, sceneRecord, findSites, fixSites, prune, newSites, holes, burstLines, compactLines, expandLines, pruneLines } from "./rfi_lib.mjs";
 import { loadRefs, loadAirfields, knownNear, scoreRefs } from "./rfi_refs.mjs";
 import { SEA, SEA_KEEP_D, COAST_DEG, seaFlags, keepSea, markSites, aisCheck } from "./rfi_sea.mjs";
 import { WATCH, WATCH_KEEP_D, keepWatch, watchReport, watchAlerts } from "./rfi_watch.mjs";
@@ -33,7 +33,7 @@ import { usable } from "./nc_strip.mjs";
 const [OUT, PREV] = process.argv.slice(2);
 if (!OUT) { console.error("usage: node tools/refresh_rfi.mjs OUT_DIR [PREV_DIR]"); process.exit(2); }
 const num = (v, d) => (v != null && v !== "" && isFinite(+v) ? +v : d);
-const LINE_BF_DAYS = num(process.env.LINE_BF_DAYS, 30), REPAIR_DAYS = num(process.env.REPAIR_DAYS, 4), MAX_FETCH = num(process.env.MAX_FETCH, 8000), BURST_BF = num(process.env.BURST_BF, 20000), CONC = 24, BF_DAYS = num(process.env.BF_DAYS, 12), NEW_DAYS = 6, BUDGET_MS = num(process.env.BUDGET_MIN, 22) * 60e3;
+const LINE_BF_DAYS = num(process.env.LINE_BF_DAYS, 30), EW_BF_DAYS = num(process.env.EW_BF_DAYS, 30), REPAIR_DAYS = num(process.env.REPAIR_DAYS, 4), MAX_FETCH = num(process.env.MAX_FETCH, 8000), BURST_BF = num(process.env.BURST_BF, 20000), CONC = 24, BF_DAYS = num(process.env.BF_DAYS, 12), NEW_DAYS = 6, BUDGET_MS = num(process.env.BUDGET_MIN, 22) * 60e3;
 const BBOX = process.env.BBOX ? process.env.BBOX.split(",").map(Number) : null;
 const UA = { "user-agent": "AXIOM-OSAP/1.0 (situational awareness; Sentinel-1 RFI annotation)" };
 const t0 = Date.now(), now = t0, DAY = 864e5;
@@ -65,23 +65,26 @@ async function sas() {
   token = j.token; tokenAt = Date.now();
   return token;
 }
+// ew-v1: IW and EW scenes (RFI_MODES=IW for IW alone, as before Dec 2026)
+const LIST_MODES = String(process.env.RFI_MODES || MODES.join(",")).split(",").map((m) => m.trim().toUpperCase()).filter((m) => MODES.includes(m));
+if (!LIST_MODES.length) LIST_MODES.push("IW");
 const FIELDS = { include: ["id", "geometry", "properties.start_datetime", "properties.sat:relative_orbit", "properties.sat:orbit_state", "properties.platform", "assets.schema-product-vv.href", "assets.schema-product-hh.href"], exclude: ["links"] };
-async function list(a, b, depth = 0) {
-  const body = { collections: ["sentinel-1-grd"], datetime: new Date(a).toISOString() + "/" + new Date(b).toISOString(), limit: 1000, query: { "sar:instrument_mode": { eq: "IW" } }, fields: FIELDS };
+async function list(a, b, depth = 0, modes = LIST_MODES) {
+  const body = { collections: ["sentinel-1-grd"], datetime: new Date(a).toISOString() + "/" + new Date(b).toISOString(), limit: 1000, query: { "sar:instrument_mode": { in: modes } }, fields: FIELDS };
   if (BBOX) body.bbox = BBOX;
   const j = await getJson(SOURCE.stac + "/search", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
   const f = Array.isArray(j && j.features) ? j.features : [];
-  if (f.length >= 1000 && depth < 6) { const m = Math.round((a + b) / 2); return (await list(a, m, depth + 1)).concat(await list(m, b, depth + 1)); }
+  if (f.length >= 1000 && depth < 6) { const m = Math.round((a + b) / 2); return (await list(a, m, depth + 1, modes)).concat(await list(m, b, depth + 1, modes)); }
   return f;
 }
 // six-hour windows (about 250 scenes each), three at a time; a window that fails is counted, the others are kept
 let listFails = 0;
-async function listDays(fromMs, toMs) {
+async function listDays(fromMs, toMs, modes = LIST_MODES) {
   const wins = [], out = [];
   for (let a = fromMs; a < toMs; a += 6 * 36e5) wins.push([a, Math.min(toMs, a + 6 * 36e5)]);
   let k = 0, failed = 0;
   await Promise.all(Array.from({ length: 3 }, async () => {
-    while (k < wins.length) { const w = wins[k++]; try { out.push(...(await list(w[0], w[1]))); } catch (e) { failed++; listErr = String(e.message || e).slice(0, 120); } }
+    while (k < wins.length) { const w = wins[k++]; try { out.push(...(await list(w[0], w[1], 0, modes))); } catch (e) { failed++; listErr = String(e.message || e).slice(0, 120); } }
   }));
   listFails += failed;
   return { out, failed };
@@ -97,6 +100,18 @@ if (bfTo > winFrom && BF_DAYS > 0) {
   const bfFrom = Math.max(winFrom, bfTo - BF_DAYS * DAY), r = await listDays(bfFrom, bfTo);
   listed.push(...r.out);
   if (!r.failed) state.bf = new Date(bfFrom).toISOString();
+}
+// ew-v1 backfill: a window first read for IW alone gets its EW scenes EW_BF_DAYS older days a run, newest first, until covered
+// (state.ewBf: the oldest day EW has been listed for; not advanced past a window that failed)
+let ewBackfilled = 0;
+if (!BBOX && LIST_MODES.includes("EW") && EW_BF_DAYS > 0) {
+  // only the days the IW backfill already passed need it: older days are listed for both modes when the backfill reaches them
+  const lo = Math.max(winFrom, state.bf ? Date.parse(state.bf) : now), ewTo = state.ewBf ? Date.parse(state.ewBf) : now - NEW_DAYS * DAY;
+  if (ewTo > lo) {
+    const ewFrom = Math.max(lo, ewTo - EW_BF_DAYS * DAY), r = await listDays(ewFrom, ewTo, ["EW"]);
+    listed.push(...r.out); ewBackfilled = r.out.length;
+    if (!r.failed) state.ewBf = new Date(ewFrom).toISOString();
+  }
 }
 // repair: days already behind the backfill that were read only in part (a run that hit its fetch cap or time budget, a listing that
 // failed) are listed again, REPAIR_DAYS a run, newest first, so the activity history has no false quiet spells
@@ -283,10 +298,10 @@ const counts = {
   packets: state.scenes.reduce((a, s) => a + s.n.length, 0), hits: state.scenes.reduce((a, s) => a + s.n.filter((x) => x[2]).length, 0),
   sites: sites.length, new: sites.filter((s) => s.st === "new").length, quiet: sites.filter((s) => s.st === "quiet").length,
   fixed: sites.filter((s) => s.fix).length, conf: { high: sites.filter((s) => s.cf.g === "high").length, moderate: sites.filter((s) => s.cf.g === "moderate").length, low: sites.filter((s) => s.cf.g === "low").length }, merged: fx.merged, known: nearN, back: sites.filter((s) => s.back).length, sea: state.sea.length - seaInSites, bursts: state.scenes.filter((s) => Array.isArray(s.b)).length, lines: fx.lines, keptLines: state.lines.l.length, keptDays: Object.keys(state.lines.days).length,
-  run: { listed: listed.length, listFails, queued: queue.length, read: got, flagged, failed: bad, noAnnotation: miss, burstsRead: bGot, burstsFailed: bFail, repaired, linesRolled: lRoll, linesBackfilled: lBf, linesBfFailed: lBfFail, watchScenes: Object.keys(state.watch.scenes).length, watchAlerts: firstWatch ? 0 : wr.alerts.length, seaFresh: fresh.length, aisChecked: aisDone, aisTracks: num(process.env.AIS_TRACKS, 40) - aisBudget.tracks, aisToken: aisTok, aisErr: aisErr || undefined, err: listErr || undefined },
+  run: { listed: listed.length, listFails, queued: queue.length, read: got, flagged, failed: bad, noAnnotation: miss, burstsRead: bGot, burstsFailed: bFail, repaired, modes: LIST_MODES, ewBackfilled, ewFrom: state.ewBf || null, linesRolled: lRoll, linesBackfilled: lBf, linesBfFailed: lBfFail, watchScenes: Object.keys(state.watch.scenes).length, watchAlerts: firstWatch ? 0 : wr.alerts.length, seaFresh: fresh.length, aisChecked: aisDone, aisTracks: num(process.env.AIS_TRACKS, 40) - aisBudget.tracks, aisToken: aisTok, aisErr: aisErr || undefined, err: listErr || undefined },
 };
 const body = {
-  schema: SCHEMA, rules: RULES, fix: FIX, act: ACT, conf: CONF, built: new Date(now).toISOString(),
+  schema: SCHEMA, rules: RULES, fix: FIX, act: ACT, conf: CONF, ew: EW, built: new Date(now).toISOString(),
   src: { name: SOURCE.name, host: SOURCE.host, lic: SOURCE.lic, credit: SOURCE.credit, nc: SOURCE.nc },
   window: { days: WINDOW_D, recent: RECENT_D, oldest, newest, complete: !!(state.bf && Date.parse(state.bf) <= winFrom + DAY), holes: holes(state.scenes, now, NEW_DAYS) },
   refs: refsSrc, acc, bbox: BBOX || undefined, counts, sites,
