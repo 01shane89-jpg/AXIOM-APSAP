@@ -22,6 +22,7 @@ export function parseDailyJs(js) {
 
 const pct = (a, b) => (b ? Math.round((1000 * a) / b) / 10 : null);
 const n = (x) => (Number.isFinite(+x) ? +x : 0);
+const f = (x) => Number(x).toLocaleString("en-US");
 
 /**
  * The scorecard for the WINDOW_DAYS days ending `today` (UTC date, inclusive), from the daily documents.
@@ -61,13 +62,13 @@ export function sourceCheckScorecard(docs, { today, days = WINDOW_DAYS, at = nul
   const untraced = t.flagged + t.dropped;
   const embarrass = [
     { key: "untraced", label: "AI lines that were not fully in their sources", value: pct(untraced, t.lines), unit: "%",
-      of: `${untraced} of ${t.lines} lines`, why: "Each one either named something no cited source names (flagged, shown with the gap) or was dropped. A reader sees the flag, but the model still wrote it." },
+      of: `${f(untraced)} of ${f(t.lines)} lines`, why: "Each one either named something no cited source names (flagged, shown with the gap) or was dropped. A reader sees the flag, but the model still wrote it." },
     { key: "retry", label: "Dropped lines a second draft recovered", value: pct(t.retry_recovered, t.retry_tried), unit: "%",
-      of: `${t.retry_recovered} of ${t.retry_tried} retries`, why: "The redraft rarely finds a supported line, so a drop usually means a shorter summary, not a fixed one." },
+      of: `${f(t.retry_recovered)} of ${f(t.retry_tried)} retries`, why: "The redraft rarely finds a supported line, so a drop usually means a shorter summary, not a fixed one." },
     { key: "unjudged", label: "Country-days Claude's judge did not read", value: pct(t.country_days - t.judged_days, t.country_days), unit: "%",
-      of: `${t.country_days - t.judged_days} of ${t.country_days} country-days`, why: "Those days had the rule check only, which checks names, numbers and dates, not whether the meaning matches the source." },
+      of: `${f(t.country_days - t.judged_days)} of ${f(t.country_days)} country-days`, why: "Those days had the rule check only, which checks names, numbers and dates, not whether the meaning matches the source." },
     { key: "traced_on_nothing", label: "Lines marked traced with nothing in them to check", value: pct(t.traced_on_nothing, t.kept), unit: "%",
-      of: `${t.traced_on_nothing} of ${t.kept} kept lines`, why: "A line with no name, number or date passes the rule check by default; \"traced\" there means \"nothing to catch\"." },
+      of: `${f(t.traced_on_nothing)} of ${f(t.kept)} kept lines`, why: "A line with no name, number or date passes the rule check by default; \"traced\" there means \"nothing to catch\"." },
   ];
   return {
     v: SCORECARD_V, at: at || null, window: { from, to: today, days },
