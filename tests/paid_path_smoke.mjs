@@ -1,0 +1,243 @@
+// The paid path, end to end, the way a customer walks it (Stripe live since 2026-12-03): a signed-in Free account opens a
+// Full tool, sees the plans with a working buy button, chooses Full, goes through checkout, comes back, and the plan
+// switches on by itself: the page reloads with nothing locked and the gate opens Full data. Leaving checkout charges nobody
+// and changes nothing; a delivery not signed by Stripe changes nothing; a cancelled subscription drops back to Free.
+// The real page (assets/osap-tier.js), edge gate, account, checkout and webhook functions run here. Stripe's API and its
+// hosted checkout page, and Netlify Identity, are stand-ins; the webhook deliveries are signed as Stripe signs them.
+// Run from the repo root: node tests/paid_path_smoke.mjs   (needs the playwright package and Chromium, and npm ci --prefix netlify)
+import { createServer } from "node:http";
+import { readFile } from "node:fs/promises";
+import { extname, join, normalize } from "node:path";
+import { chromium } from "playwright";
+const TYPES = { ".html": "text/html", ".js": "text/javascript", ".json": "application/json", ".png": "image/png", ".svg": "image/svg+xml", ".webp": "image/webp", ".webmanifest": "application/manifest+json" };
+const root = process.cwd();
+const uid = (n) => "00000000-0000-4000-8000-00000000000" + n;
+const users = {
+  "tok-buyer": { id: uid(1), email: "buyer@test" }, // buys Full, later cancels
+  "tok-leaver": { id: uid(2), email: "leaver@test" }, // opens checkout for Mid, then leaves it
+};
+const meta = {}; // app_metadata as Identity's admin API holds it, by user id
+for (const t in users) meta[users[t].id] = { roles: [] };
+const asUser = (who) => ({ id: who.id, email: who.email, created_at: "2026-12-01T00:00:00Z", confirmed_at: "2026-12-01T00:05:00Z", app_metadata: meta[who.id] });
+
+/* ---------- Stripe stand-in: the API the checkout function calls, its hosted page, and its webhook deliveries ---------- */
+const WHSEC = "whsec_test_" + Math.random().toString(36).slice(2);
+const sessions = {}, deliveries = []; let nSession = 0;
+const enc = new TextEncoder();
+async function signed(ev, secret = WHSEC) {
+  const raw = JSON.stringify(ev), t = Math.floor(Date.now() / 1000);
+  const k = await crypto.subtle.importKey("raw", enc.encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const v1 = Array.from(new Uint8Array(await crypto.subtle.sign("HMAC", k, enc.encode(t + "." + raw))), (x) => x.toString(16).padStart(2, "0")).join("");
+  return { raw, sig: `t=${t},v1=${v1}` };
+}
+let evAt = Math.floor(Date.now() / 1000) - 120; // each event a second after the one before, as Stripe's are
+const subEvent = (type, status, price, who) => ({ id: "evt_" + (++evAt), type, created: evAt, data: { object: { id: "sub_" + who, status, metadata: { osap_uid: who }, items: { data: [{ price: { id: price } }] } } } });
+async function deliver(ev, secret) {
+  const { raw, sig } = await signed(ev, secret);
+  const r = await WEBHOOK(new Request(base + "api/stripe-webhook", { method: "POST", headers: { "stripe-signature": sig, "content-type": "application/json" }, body: raw }));
+  const out = { type: ev.type, status: r.status, text: await r.text() };
+  deliveries.push(out); return out;
+}
+const realFetch = globalThis.fetch;
+globalThis.fetch = async (url, init = {}) => {
+  const u = String(url instanceof Request ? url.url : url);
+  if (!u.startsWith("https://api.stripe.com/")) return realFetch(url, init);
+  if (u !== "https://api.stripe.com/v1/checkout/sessions" || init.method !== "POST") return new Response("{}", { status: 404 });
+  if ((init.headers || {}).authorization !== "Bearer sk_test_standin") return Response.json({ error: { code: "api_key_invalid" } }, { status: 401 });
+  const f = new URLSearchParams(String(init.body)), id = "cs_test_" + ++nSession;
+  sessions[id] = { price: f.get("line_items[0][price]"), uid: f.get("subscription_data[metadata][osap_uid]"), mode: f.get("mode"), managed: f.get("managed_payments[enabled]"), success: f.get("success_url"), cancel: f.get("cancel_url") };
+  return Response.json({ id, url: base + "pay.stripe.standin/" + id });
+};
+
+/* ---------- the site ---------- */
+async function file(res, p) {
+  try { const body = await readFile(join(root, p)); res.writeHead(200, { "Content-Type": TYPES[extname(p)] || "application/octet-stream" }); res.end(body); }
+  catch { res.writeHead(404); res.end(); }
+}
+async function send(res, r) {
+  const h = {}; r.headers.forEach((v, k) => { h[k] = v; });
+  res.writeHead(r.status, h); res.end(Buffer.from(await r.arrayBuffer()));
+}
+const body = (req) => new Promise((r) => { let s = ""; req.on("data", (c) => (s += c)); req.on("end", () => r(s)); });
+let base = "";
+const server = createServer(async (req, res) => {
+  const u = new URL(req.url, "http://x"), p = normalize(decodeURIComponent(u.pathname)).replace(/^([/\\])+/, "") || "index.html";
+  if (p.startsWith("AXIOM-APSAP/")) return file(res, p.slice("AXIOM-APSAP/".length)); // GitHub Pages, where the gate reads from
+  // Stripe's hosted checkout page: "pay" sends the subscription event (as Stripe does before the customer is sent back), "back" leaves
+  if (p.startsWith("pay.stripe.standin/")) {
+    const s = sessions[p.split("/")[1]];
+    if (!s) { res.writeHead(404); res.end(); return; }
+    if (u.searchParams.get("do") === "pay") {
+      await deliver(subEvent("customer.subscription.created", "active", s.price, s.uid));
+      res.writeHead(303, { location: s.success }); res.end(); return;
+    }
+    // the webhook often lands a moment after the customer is back on the site, which has already loaded as Free
+    if (u.searchParams.get("do") === "paylate") {
+      setTimeout(() => deliver(subEvent("customer.subscription.created", "active", s.price, s.uid)), 2500);
+      res.writeHead(303, { location: s.success }); res.end(); return;
+    }
+    if (u.searchParams.get("do") === "back") { res.writeHead(303, { location: s.cancel }); res.end(); return; }
+    res.writeHead(200, { "content-type": "text/html" });
+    res.end('<!doctype html><title>Checkout stand-in</title><a id="pay" href="?do=pay">Pay</a> <a id="paylate" href="?do=paylate">Pay (slow webhook)</a> <a id="back" href="?do=back">Back</a>'); return;
+  }
+  const R = new Request(base + req.url.slice(1), { method: req.method, headers: req.headers, body: /GET|HEAD/.test(req.method) ? undefined : await body(req) });
+  if (p.startsWith(".netlify/identity/")) {
+    const what = p.slice(".netlify/identity/".length);
+    if (what === "user") {
+      const who = users[(req.headers.authorization || "").replace(/^Bearer /, "")];
+      if (!who) { res.writeHead(401); res.end("{}"); return; }
+      res.writeHead(200, { "content-type": "application/json" }); res.end(JSON.stringify(asUser(who))); return;
+    }
+    if (what.startsWith("admin/users")) { // the operator token is Netlify's own, never the page's
+      if (req.headers.authorization !== "Bearer op-token") { res.writeHead(401); res.end("{}"); return; }
+      const id = what.split("/")[2], who = Object.values(users).find((x) => x.id === id);
+      if (!who) { res.writeHead(404, { "content-type": "application/json" }); res.end("{}"); return; }
+      if (req.method === "PUT") { const b = JSON.parse(await R.text()); if (b.app_metadata) meta[id] = b.app_metadata; }
+      res.writeHead(200, { "content-type": "application/json" }); res.end(JSON.stringify(asUser(who))); return;
+    }
+    if (what === "token") { // renewing keeps the same token here
+      const rt = new URLSearchParams(await R.text()).get("refresh_token");
+      if (!users[rt]) { res.writeHead(400, { "content-type": "application/json" }); res.end(JSON.stringify({ error: "invalid_grant" })); return; }
+      res.writeHead(200, { "content-type": "application/json" }); res.end(JSON.stringify({ access_token: rt, refresh_token: rt, expires_in: 3600 })); return;
+    }
+    res.writeHead(404); res.end("{}"); return;
+  }
+  if (p === "api/osap-account") return send(res, await ACCOUNT(R));
+  if (p === "api/stripe-checkout") return send(res, await CHECKOUT(R));
+  if (p === "api/stripe-webhook") return send(res, await WEBHOOK(R));
+  if (/^(data|source)\//.test(p)) {
+    const r = await GATE(R);
+    if (r) return send(res, r);
+    return file(res, p); // the free proxy in netlify.toml
+  }
+  return file(res, p);
+}).listen(0, "127.0.0.1");
+await new Promise((r) => server.once("listening", r));
+base = `http://127.0.0.1:${server.address().port}/`;
+// live payments on (sandbox key), early access off: what the live site runs since 2026-12-04
+const env = {
+  OSAP_DATA_ORIGIN: base + "AXIOM-APSAP", OSAP_OWNERS: "boss@test", OSAP_EARLY_ACCESS: "off", STRIPE_SECRET_KEY: "sk_test_standin",
+  STRIPE_PRICE_MID: "price_mid_m,price_mid_y", STRIPE_PRICE_FULL: "price_full_m,price_full_y", STRIPE_WEBHOOK_SECRET: WHSEC, STRIPE_MANAGED: "on",
+};
+globalThis.Netlify = { env: { get: (k) => env[k] } };
+globalThis.netlifyIdentityContext = { url: base + ".netlify/identity", token: "op-token" };
+const GATE = (await import("../netlify/edge-functions/osap-data.js")).default;
+const ACCOUNT = (await import("../netlify/functions/osap-account.mjs")).default;
+const CHECKOUT = (await import("../netlify/functions/stripe-checkout.mjs")).default;
+const WEBHOOK = (await import("../netlify/functions/stripe-webhook.mjs")).default;
+
+const browser = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {});
+let fails = 0;
+function ok(c, m) { console.log((c ? "PASS " : "FAIL ") + m); if (!c) fails++; }
+async function open(token, viewport = { width: 1400, height: 900 }) {
+  const ctx = await browser.newContext({ viewport, serviceWorkers: "block" });
+  await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.abort());
+  const errors = [];
+  await ctx.addInitScript({ content: "if(!sessionStorage.getItem('t-seeded'))try{sessionStorage.setItem('t-seeded','1');localStorage.setItem('osap-auth',JSON.stringify({access_token:'" + token + "',refresh_token:'" + token + "',until:Date.now()+3600e3}));document.cookie='nf_jwt=" + token + "; path=/'}catch(e){}" });
+  const p = await ctx.newPage();
+  p.on("pageerror", (e) => errors.push(String(e.stack || e.message).split("\n").slice(0, 2).join(" ")));
+  await p.goto(base); await p.waitForTimeout(6000);
+  return { ctx, p, errors };
+}
+const state = (p) => p.evaluate(() => ({
+  tier: document.documentElement.getAttribute("data-osap-tier"),
+  locked: Array.prototype.map.call(document.querySelectorAll("#atk-tools [data-tier-need]"), (b) => (b.hasAttribute("data-o3d") ? "3d" : b.getAttribute("data-atk"))),
+}));
+const dialog = (p) => p.evaluate(() => { const d = document.getElementById("tierdlg"); return d && !d.hidden ? d.textContent : null; });
+const get = (p, path) => p.evaluate((u) => fetch(u, { credentials: "same-origin" }).then((r) => r.status), path);
+const buyButtons = (p) => p.evaluate(() => [...document.querySelectorAll("#tierdlg [data-tr-buy]")].map((b) => b.getAttribute("data-tr-buy") + ":" + b.textContent + (b.disabled ? ":off" : "")));
+const shot = (p, n) => p.screenshot({ path: process.env.SHOT_DIR ? process.env.SHOT_DIR + "/" + n + ".png" : "/dev/null" }).catch(() => {});
+
+// 1. a Free account opens a Full tool: the plans show, each with a buy button that works (no "opens soon", no trial)
+{
+  const { ctx, p, errors } = await open("tok-buyer");
+  let s = await state(p);
+  ok(s.tier === "free" && s.locked.includes("comms") && s.locked.includes("overlays"), "Free: Mid and Full tools locked " + JSON.stringify(s));
+  ok((await get(p, "data/live/evsum.js")) === 402 && (await get(p, "data/live/ucdp.js")) === 402 && (await get(p, "data/live/news.js")) === 200, "Free: Full and Mid data refused at the gate, news opens");
+  await p.evaluate(() => document.querySelector('#atk-tools [data-atk="comms"]').click()); await p.waitForTimeout(500);
+  const text = await dialog(p), btns = await buyButtons(p);
+  ok(text && /needs the Full plan/.test(text) && /US\$100 a year or US\$10 a month/.test(text) && /US\$50 a year or US\$5 a month/.test(text), "Free: a locked Full tool opens the plans with both prices");
+  ok(JSON.stringify(btns) === JSON.stringify(["mid:Choose Mid", "full:Choose Full"]), "payments live: Mid and Full each have a working Choose button " + JSON.stringify(btns));
+  ok(text && !/open soon/i.test(text) && !/days free/.test(text), "payments live: no 'opens soon' note and no free trial offered (Stripe charges at checkout)");
+  await shot(p, "paid-plans");
+
+  // 2. choose Full: Stripe's checkout opens for this account and the Full monthly price
+  await Promise.all([p.waitForURL(/pay\.stripe\.standin/, { timeout: 15000 }), p.evaluate(() => document.querySelector('#tierdlg [data-tr-buy="full"]').click())]).catch(() => {});
+  const sid = Object.keys(sessions).pop(), ses = sessions[sid] || {};
+  ok(/pay\.stripe\.standin/.test(p.url()), "Choose Full: the browser goes to Stripe's checkout page " + p.url().slice(base.length));
+  ok(ses.price === "price_full_m" && ses.uid === users["tok-buyer"].id && ses.mode === "subscription" && ses.managed === "true", "the checkout is a Full subscription carrying this account's id, Managed Payments on " + JSON.stringify(ses));
+  ok(ses.success === base + "?checkout=done#settings" && ses.cancel === base + "?checkout=cancel#settings", "checkout comes back to this site");
+
+  // 3. pay: Stripe tells the webhook, sends the customer back, and the plan switches on without a manual reload
+  await p.click("#pay"); await p.waitForTimeout(1500);
+  const d = deliveries[deliveries.length - 1] || {};
+  ok(d.type === "customer.subscription.created" && d.status === 200 && d.text === "ok", "the signed subscription event is accepted " + JSON.stringify(d));
+  ok((meta[users["tok-buyer"].id].roles || []).includes("full") && meta[users["tok-buyer"].id].osap_plan.status === "active", "Identity now holds the Full role " + JSON.stringify(meta[users["tok-buyer"].id].roles));
+  await p.waitForFunction(() => document.documentElement.getAttribute("data-osap-tier") === "full", null, { timeout: 30000 }).catch(() => {});
+  await p.waitForTimeout(6000);
+  s = await state(p);
+  ok(s.tier === "full" && !s.locked.length, "back from checkout: Full, nothing locked " + JSON.stringify(s));
+  ok(!/checkout=/.test(p.url()), "back from checkout: the checkout mark is taken out of the address " + p.url().slice(base.length));
+  ok((await get(p, "data/live/evsum.js")) === 200 && (await get(p, "data/live/ucdp.js")) === 200, "back from checkout: Full and Mid data open at the gate");
+  const acct = await p.evaluate(() => fetch("api/osap-account", { headers: { authorization: "Bearer tok-buyer" } }).then((r) => r.json()));
+  ok(acct.tier === "full" && acct.early === false && acct.owner === false, "the account answer says Full, paid (not early access, not owner) " + JSON.stringify({ t: acct.tier, e: acct.early, o: acct.owner }));
+  await shot(p, "paid-full");
+  ok(errors.length === 0, "buyer: no page errors " + errors.join(" | "));
+  await ctx.close();
+}
+
+// 4. another Free account opens checkout for Mid and leaves it: nobody is charged, nothing changes
+{
+  const { ctx, p, errors } = await open("tok-leaver");
+  await p.evaluate(() => document.querySelector('#atk-tools [data-atk="overlays"]').click()); await p.waitForTimeout(500);
+  const before = deliveries.length;
+  await Promise.all([p.waitForURL(/pay\.stripe\.standin/, { timeout: 15000 }), p.evaluate(() => document.querySelector('#tierdlg [data-tr-buy="mid"]').click())]).catch(() => {});
+  ok(sessions[Object.keys(sessions).pop()].price === "price_mid_m", "Choose Mid: checkout opens for the Mid monthly price");
+  await p.click("#back"); await p.waitForTimeout(6000);
+  const text = await dialog(p), s = await state(p);
+  ok(text && /Checkout closed\. Nobody was charged\./.test(text), "leaving checkout: the plans say nobody was charged");
+  ok(s.tier === "free" && s.locked.includes("overlays") && deliveries.length === before && !(meta[users["tok-leaver"].id].roles || []).length, "leaving checkout: still Free, no event, no role " + JSON.stringify(s));
+  ok(!/checkout=/.test(p.url()), "leaving checkout: the checkout mark is taken out of the address");
+  ok(errors.length === 0, "leaver: no page errors " + errors.join(" | "));
+  await ctx.close();
+}
+
+// 5. deliveries Stripe did not sign change nothing
+{
+  const leaver = users["tok-leaver"].id;
+  const forged = await deliver(subEvent("customer.subscription.created", "active", "price_full_m", leaver), "whsec_someone_else");
+  const unsigned = await WEBHOOK(new Request(base + "api/stripe-webhook", { method: "POST", body: JSON.stringify(subEvent("customer.subscription.created", "active", "price_full_m", leaver)) }));
+  ok(forged.status === 401 && unsigned.status === 401 && !(meta[leaver].roles || []).includes("full"), "a delivery signed with another secret, or not signed, is refused and gives no plan");
+  ok((await CHECKOUT(new Request(base + "api/stripe-checkout", { method: "POST", body: '{"tier":"full"}' }))).status === 401, "checkout without a sign-in is refused");
+  ok((await CHECKOUT(new Request(base + "api/stripe-checkout", { method: "POST", headers: { authorization: "Bearer tok-leaver" }, body: '{"tier":"team"}' }))).status === 400, "checkout for a plan that is not sold here is refused");
+}
+
+// 6. the same account then buys Mid, and Stripe's event arrives after the site has loaded again as Free: Mid switches on
+{
+  const { ctx, p, errors } = await open("tok-leaver");
+  await p.evaluate(() => document.querySelector('#atk-tools [data-atk="overlays"]').click()); await p.waitForTimeout(500);
+  await Promise.all([p.waitForURL(/pay\.stripe\.standin/, { timeout: 15000 }), p.evaluate(() => document.querySelector('#tierdlg [data-tr-buy="mid"]').click())]).catch(() => {});
+  await p.click("#paylate");
+  await p.waitForFunction(() => document.documentElement.getAttribute("data-osap-tier") === "mid", null, { timeout: 40000 }).catch(() => {});
+  await p.waitForTimeout(6000);
+  const s = await state(p);
+  ok(s.tier === "mid" && !s.locked.includes("overlays") && s.locked.includes("comms"), "slow webhook: Mid switches on by itself, Full tools still locked " + JSON.stringify(s));
+  ok((await get(p, "data/live/ucdp.js")) === 200 && (await get(p, "data/live/evsum.js")) === 402, "slow webhook: Mid data opens at once, Full data still refused");
+  ok(errors.length === 0, "slow webhook: no page errors " + errors.join(" | "));
+  await ctx.close();
+}
+
+// 7. the buyer cancels (or is refunded): Stripe deletes the subscription and the account drops back to Free
+{
+  const d = await deliver(subEvent("customer.subscription.deleted", "canceled", "price_full_m", users["tok-buyer"].id));
+  ok(d.status === 200 && !(meta[users["tok-buyer"].id].roles || []).includes("full"), "subscription deleted: the Full role is taken off " + JSON.stringify(meta[users["tok-buyer"].id].roles));
+  const { ctx, p, errors } = await open("tok-buyer");
+  const s = await state(p);
+  ok(s.tier === "free" && s.locked.includes("comms") && (await get(p, "data/live/evsum.js")) === 402, "after cancelling: Free again, Full tools locked, Full data refused " + JSON.stringify(s));
+  ok(errors.length === 0, "after cancelling: no page errors " + errors.join(" | "));
+  await ctx.close();
+}
+
+await browser.close(); server.close();
+if (fails) { console.error(fails + " failed"); process.exit(1); }
+console.log("all passed");

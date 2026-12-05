@@ -15,19 +15,21 @@ const tierKey = () => (keyP = keyP || loadTierKey(Netlify.env.get("OSAP_TIER_KEY
 // owner-only data (tools/locked.mjs), sealed for the owner key, whose private half is OSAP_OWNER_KEY
 let ownerKeyP = null;
 const ownerKey = () => (ownerKeyP = ownerKeyP || loadTierKey(Netlify.env.get("OSAP_OWNER_KEY")).catch(() => null));
-// a verified sign-in is kept for a minute per token, so a page that loads fifty data files asks Identity once
+// a verified sign-in is kept for a minute per token, so a page that loads fifty data files asks Identity once. A plan that
+// the kept answer refuses is asked again (fresh): a customer back from checkout has the same token, and the plan the Stripe
+// webhook has just set must open their files at once, not a minute later (at most one fresh ask per token a second).
 const seen = new Map();
 // Identity itself checks the token (its signature and expiry); only what it returns is trusted, never the token's own claims
-async function tierOf(req) {
+async function tierOf(req, fresh) {
   const m = /(?:^|;\s*)nf_jwt=([^;]+)/.exec(req.headers.get("cookie") || "");
   if (!m) return { tier: "free", signedIn: false };
   const hit = seen.get(m[1]);
-  if (hit && hit.until > Date.now()) return hit.v;
+  if (!fresh && hit && hit.until > Date.now()) return { ...hit.v, recheck: Date.now() - hit.at > 1000 };
   const r = await fetch(new URL("/.netlify/identity/user", req.url), { headers: { authorization: "Bearer " + decodeURIComponent(m[1]) } }).catch(() => null);
   const u = r && r.ok ? await r.json().catch(() => null) : null;
   const v = { tier: planOf(u, Netlify.env.get("OSAP_OWNERS"), tierOfRoles, earlyAccess((k) => Netlify.env.get(k))), signedIn: !!u, owner: isOwner(u, Netlify.env.get("OSAP_OWNERS")) };
   if (seen.size > 500) seen.clear();
-  seen.set(m[1], { until: Date.now() + 60000, v });
+  seen.set(m[1], { until: Date.now() + 60000, at: Date.now(), v });
   return v;
 }
 const TYPES = { js: "text/javascript; charset=utf-8", json: "application/json; charset=utf-8", geojson: "application/geo+json", csv: "text/csv; charset=utf-8" };
@@ -37,7 +39,8 @@ export default async (req) => {
   if (rel.split("/").includes("..")) return new Response("bad path", { status: 400 });
   const need = tierOfPath(rel);
   if (!need) return;
-  const who = await tierOf(req);
+  let who = await tierOf(req);
+  if (who.recheck && who.signedIn && need !== "free" && !allows(who.tier, need)) who = await tierOf(req, true);
   // owner-only data (tools/locked.mjs): 404 for everyone else, whatever their plan, as if the file were not there
   const ownerOnly = lockedData(rel);
   if (ownerOnly && !who.owner) return new Response("not found", { status: 404, headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" } });
