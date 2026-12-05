@@ -1,4 +1,4 @@
-window.OSAP_BILLS_IX={"asof":"2026-12-05 10:04Z","congress":119,"rows":[
+window.OSAP_BILLS_IX={"asof":"2026-12-05 12:15Z","congress":119,"rows":[
 ["hr1","H.R. 1","An act to provide for reconciliation pursuant to title II of H. Con. Res. 14.","One Big Beautiful Bill Act","law","2025-07-04","Became Public Law No: 119-21."],
 ["hr2","H.R. 2","Reserved for the Speaker.","","intro","2025-01-03",""],
 ["hr3","H.R. 3","Reserved for the Speaker.","","intro","2025-01-03",""],
@@ -177,7 +177,7 @@ window.OSAP_BILLS_IX={"asof":"2026-12-05 10:04Z","congress":119,"rows":[
 ["hr182","H.R. 182","Default Prevention Act","","committee","2025-01-03","Referred to the House Committee on Ways and Means."],
 ["hr183","H.R. 183","Law Enforcement Officer and Firefighter Recreation Pass Act","","passed-h","2025-07-21","Committee on Energy and Natural Resources Subcommittee on National Parks. Hearings held."],
 ["hr184","H.R. 184","Action Versus No Action Act","","committee","2025-01-03","Ordered to be Reported in the Nature of a Substitute by the Yeas and Nays: 21 - 17."],
-["hr185","H.R. 185","Epstein Files Transparency Act II","","passed-both","2026-12-02","Message on Senate action sent to the House."],
+["hr185","H.R. 185","Epstein Files Transparency Act II","","president","2026-12-04","Presented to President."],
 ["hr186","H.R. 186","Hershel Woody Williams National Medal of Honor Monument Location Act","","passed-h","2025-01-21","Committee on Energy and Natural Resources Subcommittee on National Parks. Hearings held. With printed Hearing: S.Hrg. 119-238."],
 ["hr187","H.R. 187","MAPWaters Act of 2025","","law","2025-12-26","Became Public Law No: 119-62."],
 ["hr188","H.R. 188","Amtrak Transparency and Accountability for Passengers and Taxpayers Act","","reported","2025-06-06","Placed on the Union Calendar, Calendar No. 113."],
@@ -1147,7 +1147,7 @@ window.OSAP_BILLS_IX={"asof":"2026-12-05 10:04Z","congress":119,"rows":[
 ["hr1152","H.R. 1152","Electronic Filing and Payment Fairness Act","","passed-h","2025-03-31","Received in the Senate and Read twice and referred to the Committee on Finance."],
 ["hr1153","H.R. 1153","Rural Physician Workforce Production Act of 2025","","committee","2025-02-10","Referred to the Committee on Ways and Means, and in addition to the Committee on Energy and Commerce, for a period to be subsequently determined by the Speaker…"],
 ["hr1154","H.R. 1154","Space Infrastructure Act","","committee","2025-02-10","Referred to the House Committee on Science, Space, and Technology."],
-["hr1155","H.R. 1155","Recovery of Stolen Checks Act","","passed-both","2026-12-01","Message on Senate action sent to the House."],
+["hr1155","H.R. 1155","Recovery of Stolen Checks Act","","president","2026-12-04","Presented to President."],
 ["hr1156","H.R. 1156","Pandemic Unemployment Fraud Enforcement Act","","passed-h","2025-03-11","Read the second time. Placed on Senate Legislative Calendar under General Orders. Calendar No. 29."],
 ["hr1157","H.R. 1157","ACCESS Act","","committee","2025-02-10","Referred to the Committee on Ways and Means, and in addition to the Committee on Energy and Commerce, for a period to be subsequently determined by the Speaker…"],
 ["hr1158","H.R. 1158","Freedom First Lend Lease Act","","committee","2025-02-10","Referred to the House Committee on Foreign Affairs."],
