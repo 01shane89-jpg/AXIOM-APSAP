@@ -6,7 +6,7 @@
 // media, Translation, Country, Data set) narrows the list with counts beside each choice and a badge on the Filter button;
 // hiding state media keeps another outlet's copy of the same words; a filter that leaves nothing says so and Clear filters
 // brings the list back; "Fold identical headlines" off shows both copies; tap targets on a phone are at least 40 px; no page
-// errors; nothing is written but the sort choice.
+// errors; nothing is written but the sort choice; on a phone the sheet's Show headlines button stays in view.
 // Run from the repo root: node tests/news_filter_smoke.mjs   (needs the playwright package and Chromium; OUT=dir saves screenshots)
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
@@ -109,6 +109,12 @@ ok(["When", "Source type", "State media", "Machine translation", "Country", "Dat
 const feedN = await p.$eval(opt("src", "feed") + " .nqn", (e) => e.textContent);
 ok(feedN === "2", "sheet: Outlet feeds count 2 (LSM, Ukrinform): " + feedN);
 if (OUT) await p.screenshot({ path: OUT + "/news-filter-sheet-phone-dark.png", fullPage: false });
+// the sheet is taller than a phone screen: "Show N headlines" stays pinned in view while choices are made (4 Dec nightly review)
+{
+  await p.evaluate(() => { const t = document.getElementById("today"); if (t) t.scrollTop = 0; }); await p.waitForTimeout(200);
+  const g = await p.evaluate(() => { const s = document.querySelector("#nq-sheet").getBoundingClientRect(), d = document.querySelector('[data-fk="done"]').getBoundingClientRect(); return { sheetBottom: Math.round(s.bottom), doneTop: Math.round(d.top), doneBottom: Math.round(d.bottom), vh: innerHeight }; });
+  ok(g.sheetBottom > g.vh && g.doneBottom <= g.vh && g.doneTop >= 0, "phone: the sheet runs past the screen and Show headlines stays in view " + JSON.stringify(g));
+}
 await p.click(opt("src", "feed")); await p.waitForTimeout(200);
 R = await read(p);
 ok(R.heads.length === 2 && R.badge === "1" && /^2 of 4 headlines/.test(R.stat), "filter outlet feeds: " + JSON.stringify(R.heads) + " badge " + R.badge + " " + R.stat);

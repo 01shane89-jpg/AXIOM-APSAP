@@ -33,7 +33,7 @@ data.items.us.unshift(
   { title: "Nationwide ground stop for flights in the United States due to storms", date: now, link: "https://example.org/a3", outlet: "Test Outlet C", lang: "en", via: "RSS", state: false, title_en: "Nationwide ground stop for flights in the United States due to storms" });
 let k = 0;
 // a real headline that matches the violent check below always gets a picture that loads, so live data never decides the result
-for (const i of data.items.us) { k++; i.img = /Death toll|Gunman/.test(i.title || "") ? "https://pics.test/" + k + ".svg" : k === 5 ? "http://pics.test/insecure.jpg" : k % 7 === 0 ? "https://broken.test/" + k + ".jpg" : "https://pics.test/" + k + ".svg"; }
+for (const i of data.items.us) { k++; i.img = /^(Death toll rises after building collapse|Gunman opens fire at Texas mall)/.test(i.title || "") ? "https://pics.test/" + k + ".svg" : k === 5 ? "http://pics.test/insecure.jpg" : k % 7 === 0 ? "https://broken.test/" + k + ".jpg" : "https://pics.test/" + k + ".svg"; }
 const body = "window.ASAP_NEWS=" + JSON.stringify(data) + ";\n";
 const svg = (n) => `<svg xmlns="http://www.w3.org/2000/svg" width="240" height="160"><defs><linearGradient id="g" x2="1" y2="1"><stop offset="0" stop-color="hsl(${(n * 47) % 360},45%,42%)"/><stop offset="1" stop-color="hsl(${(n * 47 + 60) % 360},40%,22%)"/></linearGradient></defs><rect width="240" height="160" fill="url(#g)"/><circle cx="170" cy="55" r="22" fill="rgba(255,255,255,.35)"/><path d="M0 160 L70 80 L120 125 L160 95 L240 160Z" fill="rgba(0,0,0,.3)"/></svg>`;
 
@@ -77,7 +77,8 @@ console.log("  rows:", g.rows.map((r) => (r.pic ? "[pic] " : "[none] ") + r.t.sl
 ok(withPic.length >= 2, `Top stories show the outlet's picture (${withPic.length} of ${g.rows.length} rows)`);
 ok(withPic.every((r) => r.w === 96 && r.h === 72), "each picture sits in a fixed 96 x 72 box");
 ok(withPic.every((r) => r.lazy === "lazy" && r.ref === "no-referrer"), "pictures load lazily and send no referrer");
-const vio = g.rows.filter((r) => /Death toll|Gunman/.test(r.t));
+// Only the two test stories above: live headlines can also say "Gunman" (4 Dec: "Execution of Fort Hood Gunman" had no picture).
+const vio = g.rows.filter((r) => /^(Death toll rises after building collapse|Gunman opens fire at Texas mall)/.test(r.t));
 ok(vio.length >= 1 && vio.every((r) => r.pic), `violent stories show their picture too (${vio.length} on screen)`);
 await p.evaluate(() => { const t = document.getElementById("today"); t.scrollTop = t.scrollHeight; });
 await p.waitForTimeout(800);

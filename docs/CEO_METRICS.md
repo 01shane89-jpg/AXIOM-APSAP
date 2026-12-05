@@ -11,6 +11,20 @@ this site and no browser ever calls Stripe.
 - `netlify/functions/ceo-metrics.mjs` (`GET /api/ceo-metrics`) returns `{ latest, history }` only with
   `Authorization: Bearer <CEO_METRICS_TOKEN>`. Unset or under 32 characters: 503 for everyone. Wrong: 401.
 
+## Instagram (optional)
+
+With `IG_TOKEN` set (Functions scope, Production), the snapshot also reads the Instagram account: followers, follows,
+post count, the last day's account insights (reach, views, accounts engaged, interactions, link taps) and the latest 12
+posts with their own insights. It only reads (GET). Two kinds of token work:
+
+- An Instagram-login token (graph.instagram.com) with `IG_USER_ID` unset. It lasts 60 days, so the job refreshes it every
+  7 days and keeps the refreshed one in the private Blobs store `ceo-secrets`; a new `IG_TOKEN` in the env replaces it.
+- A Facebook-login token (graph.facebook.com) with `IG_USER_ID` set to the Instagram business account id. No refresh:
+  use a long-lived Page token.
+
+The token is never stored in `ceo-metrics`, never returned by the API, and is stripped from any error kept with the
+snapshot. If the token is missing or refused, Instagram shows as not connected, with the reason.
+
 ## Setup (Shane)
 
 Make one long random value (for example a password manager's 48-character password) and set it as `CEO_METRICS_TOKEN`

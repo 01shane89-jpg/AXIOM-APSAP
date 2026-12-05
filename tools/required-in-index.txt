@@ -181,6 +181,7 @@ data-ev-tlr="1"
 <script src="assets/osap-sat.js"></script>
 <script src="assets/osap-planes-lib.js"></script>
 <script src="assets/osap-satplanes.js"></script>
+<script src="assets/osap-satradar.js"></script>
 <script src="assets/osap-newimg.js"></script>
 <script src="assets/osap-plumes.js"></script>
 :not([data-pop])

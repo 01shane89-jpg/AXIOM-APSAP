@@ -8,6 +8,8 @@ tests/locate_smoke.mjs
 tests/state_history_smoke.mjs
 tests/lock_smoke.mjs
 tests/tier_smoke.mjs
+# the paid path end to end: a Free account buys through checkout (Stripe stand-in), the webhook switches the plan on, paid data opens at once; leaving checkout or cancelling
+tests/paid_path_smoke.mjs
 tests/push_server_smoke.mjs
 tests/webpush.test.mjs
 # the plan's locked data files are not asked for (Free and Mid get no 402); Thailand's files load only for Thailand
@@ -94,6 +96,8 @@ tests/sat_smoke.mjs
 tests/satbands_smoke.mjs
 # planes in the air in a Sentinel-2 pass (assets/osap-satplanes.js)
 tests/satplanes_smoke.mjs
+# radar (Sentinel-1 RTC, NISAR) and land change alerts (OPERA DIST-ALERT) in Satellite before/after (assets/osap-satradar.js)
+tests/satradar_smoke.mjs
 tests/newimg_smoke.mjs
 # What changed here: dated Wayback pictures compared at one point (assets/osap-newimg.js, rules chg-v1)
 tests/whatchanged_smoke.mjs
