@@ -1,0 +1,75 @@
+// Radar and land change alerts in Satellite before/after (assets/osap-satradar.js, 4 Dec 2026): CMR and GIBS addresses, orbit
+// tracks from granule names, one row per UTC day, GIBS time domains, the before/after pair round a report's day (same track
+// preferred for radar), the source a report's words suggest, and the tile plan for a box. Run: node tests/satradar.test.mjs
+import { createRequire } from "node:module";
+const T = createRequire(import.meta.url)("../assets/osap-satradar.js");
+let fails = 0;
+function ok(c, m) { console.log((c ? "PASS " : "FAIL ") + m); if (!c) fails++; }
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+
+ok(same(T.SRC.map((s) => s.id), ["s1", "nisar", "dist"]), "sources: Sentinel-1 radar, NISAR radar, change alerts");
+ok(T.SRC.every((s) => /^https:\/\//.test(s.link) && s.layer && s.short && s.nz >= 12), "every source has a GIBS layer, CMR collection, zoom and an https info link");
+const bb = [100.46, 13.71, 100.54, 13.79];
+const u = T.cmrUrl("s1", bb, Date.UTC(2026, 9, 1), Date.UTC(2026, 11, 4));
+ok(u.startsWith("https://cmr.earthdata.nasa.gov/search/granules.json?short_name=OPERA_L2_RTC-S1_V1&bounding_box=100.46,13.71,100.54,13.79&temporal=2026-10-01T00:00:00Z,2026-12-04T00:00:00Z"), "CMR address: collection, box, period");
+ok(!/token|authorization|bearer/i.test(u + T.ddUrl("nisar", 0, 864e5) + T.tileUrl("dist", "2026-12-01", 10, 472, 797)), "no Earthdata token or login in any address the page asks");
+ok(T.cmrUrl("nope", bb, 0, 1) === "" && T.cmrUrl("s1", null, 0, 1) === "", "unknown source or no box: no address");
+ok(T.ddUrl("nisar", Date.UTC(2026, 8, 1), Date.UTC(2026, 11, 4)) === "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/1.0.0/NISAR_L2_Geocoded_Polarimetric_Covariance/default/GoogleMapsCompatible_Level13/all/2026-09-01--2026-12-04.xml", "GIBS DescribeDomains address for NISAR (Level13)");
+ok(T.tileUrl("dist", "2026-12-01", 10, 472, 797) === "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/OPERA_L3_DIST-ALERT-HLS_Color_Index/default/2026-12-01/GoogleMapsCompatible_Level12/10/472/797.png", "GIBS tile address (z/y/x)");
+
+// tracks (real granule names from CMR, 4 Dec 2026, Bangkok)
+ok(T.trackOf("s1", "OPERA_L2_RTC-S1_T062-132018-IW2_20261130T230852Z_20261201T110537Z_S1D_30_v1.0") === "T062", "Sentinel-1 RTC track T062");
+ok(T.trackOf("nisar", "NISAR_L2_PR_GCOV_037_004_D_082_4005_DHDH_A_20261129T114747_20261129T114822_P05036_N_F_J_001") === "004D", "NISAR track 004 descending (cycle 037 ignored)");
+ok(T.trackOf("nisar", "NISAR_L2_PR_GCOV_036_004_D_082_4005_DHDH_A_20261117T114747") === "004D", "the same NISAR track one cycle earlier has the same key");
+ok(T.trackOf("dist", "OPERA_L3_DIST-ALERT-HLS_T47PPR_20261201T034119Z") === "" && T.trackOf("s1", "junk") === "", "no track for change alerts or names that do not match");
+
+// days
+const E = [
+  { title: "OPERA_L2_RTC-S1_T062-132018-IW2_a", time_start: "2026-11-30T23:08:52.000Z" },
+  { title: "OPERA_L2_RTC-S1_T062-132019-IW2_b", time_start: "2026-11-30T23:08:55.000Z" },
+  { title: "OPERA_L2_RTC-S1_T172-367372-IW2_c", time_start: "2026-11-26T11:28:23.000Z" },
+  { title: "OPERA_L2_RTC-S1_T062-132018-IW2_d", time_start: "2026-11-24T23:08:40.000Z" },
+  { title: "OPERA_L2_RTC-S1_T172-367372-IW2_e", time_start: "2026-11-14T11:28:23.000Z" },
+  { title: "bad", time_start: "not a date" }];
+const R = T.daysOf("s1", E);
+ok(same(R.map((r) => r.day), ["2026-11-30", "2026-11-26", "2026-11-24", "2026-11-14"]), "one row per UTC day, newest first, bad dates dropped");
+ok(R[0].n === 2 && same(R[0].tracks, ["T062"]), "two bursts on one day fold into one row with one track");
+ok(same(T.daysOf("s1", null), []), "no entries: no rows");
+
+// GIBS time domains
+const dom = T.parseDomain("<Domains><DimensionDomain><Domain>2026-09-01/2026-11-15/P1D,2026-11-17/2026-11-28/P1D,2026-11-30/2026-12-01/P1D</Domain></DimensionDomain></Domains>");
+ok(same(dom, [["2026-09-01", "2026-11-15"], ["2026-11-17", "2026-11-28"], ["2026-11-30", "2026-12-01"]]), "DescribeDomains ranges read");
+ok(!T.inDomain("2026-11-29", dom) && T.inDomain("2026-11-30", dom) && T.inDomain("2026-11-16", dom) === false, "a day CMR lists but GIBS has not drawn (11-29) is out");
+ok(T.parseDomain("<html>error</html>") === null && T.inDomain("2026-11-29", null), "no domain answer: every CMR day is kept");
+
+// before/after
+const day = (s) => Date.parse(s + "T12:00:00Z");
+let p = T.pickPair(R, NaN, true);
+ok(p.after.day === "2026-11-30" && p.before.day === "2026-11-24", "no report: After newest, Before the newest older day on the same track (T062), not the newer T172 day");
+p = T.pickPair(R, day("2026-11-25"), true);
+ok(p.after.day === "2026-11-26" && p.before.day === "2026-11-14", "report 25 Nov: After the first day from then (26 Nov, T172), Before the last T172 day ahead of it");
+p = T.pickPair(R, day("2026-11-25"), false);
+ok(p.after.day === "2026-11-26" && p.before.day === "2026-11-24", "change alerts: Before simply the last day ahead of the report day");
+p = T.pickPair(R, day("2026-12-03"), true);
+ok(p.after.day === "2026-11-30" && p.before.day === "2026-11-24", "report after the newest day: After newest, Before older on the same track");
+p = T.pickPair([{ day: "2026-11-30", tracks: ["T062"] }, { day: "2026-11-26", tracks: ["T172"] }], NaN, true);
+ok(p.before.day === "2026-11-26", "no same-track day: the newest older day still serves as Before");
+ok(same(T.pickPair([], NaN, true), { before: null, after: null }), "no rows: nothing picked");
+
+// words
+ok(T.suggestSrc("Wildfire burns 2,000 hectares") === "dist" && T.suggestSrc("Illegal logging and land clearing in the reserve") === "dist" && T.suggestSrc("Landslide buries village") === "dist", "plant-cover loss words: change alerts");
+ok(T.suggestSrc("Air strike on the port") === "s1" && T.suggestSrc("Floods cut the highway") === "s1" && T.suggestSrc("") === "s1", "anything else: Sentinel-1 radar");
+
+// tile plan
+const pl = T.plan([100.463, 13.714, 100.537, 13.786], 12, 640);
+ok(pl.z === 12 && pl.tiles.length >= 1 && pl.tiles.length <= 36 && pl.w > 150 && pl.h > 150, "8 km box: zoom 12 (the layer's own), " + pl.tiles.length + " tiles, " + pl.w + " x " + pl.h + " px");
+ok(pl.tiles.every((t) => t.dx > -256 && t.dy > -256 && t.dx < pl.w && t.dy < pl.h), "every tile overlaps the box");
+const big = T.plan([98, 12, 100.5, 14.5], 13, 640);
+ok(big.tiles.length <= 36 && big.w >= 300 && big.w <= 1300, "2.5 degree box: " + big.tiles.length + " tiles at zoom " + big.z + ", " + big.w + " px wide");
+const n13 = T.plan([100.48, 13.73, 100.52, 13.77], 13, 640);
+ok(n13.z === 13, "NISAR goes to zoom 13 on a small box");
+const wrap = T.plan([179.9, 0, 180, 0.1], 12, 640);
+ok(wrap.tiles.every((t) => t.x >= 0 && t.x < 4096), "tile x stays inside the world at the antimeridian");
+
+console.log(fails ? fails + " FAILED" : "all passed");
+process.exit(fails ? 1 : 0);

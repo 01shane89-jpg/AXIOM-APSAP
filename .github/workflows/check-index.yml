@@ -180,6 +180,8 @@ jobs:
       - run: node tests/satbands.test.mjs
       # planes in the air in a Sentinel-2 pass (assets/osap-planes-lib.js, rules s2planes-v1): real cut-outs and band geometry
       - run: node tests/satplanes.test.mjs
+      # radar and land change alerts (assets/osap-satradar.js): CMR/GIBS addresses, tracks, days, GIBS domains, before/after, tile plan
+      - run: node tests/satradar.test.mjs
       - run: node tests/ref_layers.test.mjs
       # daily summary rules (tools/daily_lib.mjs): grouping, AI output checks, citations dropped from inside sentences
       - run: node tests/daily.test.mjs
