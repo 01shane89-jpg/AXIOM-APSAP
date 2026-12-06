@@ -1,37 +1,39 @@
 {
- "asof": "2026-12-06 11:30Z",
+ "asof": "2026-12-06 13:41Z",
  "types": {
   "hr": {
    "n": 11236,
-   "asof": "2026-12-06 11:30Z"
+   "asof": "2026-12-06 13:41Z"
   },
   "s": {
    "n": 5851,
-   "asof": "2026-12-06 11:30Z"
+   "asof": "2026-12-06 11:30Z",
+   "error": "This operation was aborted"
   },
   "hjres": {
    "n": 229,
-   "asof": "2026-12-06 11:30Z"
+   "asof": "2026-12-06 11:30Z",
+   "error": "This operation was aborted"
   },
   "sjres": {
    "n": 222,
-   "asof": "2026-12-06 11:30Z"
+   "asof": "2026-12-06 13:41Z"
   },
   "hconres": {
    "n": 127,
-   "asof": "2026-12-06 11:30Z"
+   "asof": "2026-12-06 13:41Z"
   },
   "sconres": {
    "n": 42,
-   "asof": "2026-12-06 11:30Z"
+   "asof": "2026-12-06 13:41Z"
   },
   "hres": {
    "n": 1687,
-   "asof": "2026-12-06 11:30Z"
+   "asof": "2026-12-06 13:41Z"
   },
   "sres": {
    "n": 985,
-   "asof": "2026-12-06 11:30Z"
+   "asof": "2026-12-06 13:41Z"
   }
  },
  "congress": 119,
@@ -49,5 +51,5 @@
   "passed-s": 192,
   "agreed": 686
  },
- "note": "hr: 0 changed; s: 0 changed; hjres: 0 changed; sjres: 0 changed; hconres: 0 changed; sconres: 0 changed; hres: 0 changed; sres: 0 changed"
+ "note": "hr: 0 changed; s: failed (This operation was aborted); hjres: failed (This operation was aborted); sjres: 0 changed; hconres: 0 changed; sconres: 0 changed; hres: 0 changed; sres: 0 changed"
 }
