@@ -40,7 +40,7 @@
 ["w1476179356",8.48813,-0.18075,"gh",{"amenity":"clinic","healthcare":"clinic"}],
 ["w154371093",9.39973,-0.83188,"gh",{"name":"SDA Hospital","official_name":"Seventh Day Adventist Hospital","amenity":"hospital","healthcare":"hospital","emergency":"yes","operator":"Seventh Day Adventist"}],
 ["w1551702401",9.41547,-0.12165,"gh",{"name":"Sambu Health Center","amenity":"hospital","healthcare":"hospital","operator":"Goverment","operator:type":"public","addr:street":"Tama;e -Yendi Road, Sambu","addr:city":"Sambu"}],
-["w1560770249",8.29346,-0.09659,"gh",{"name":"Banda Health Centre","amenity":"clinic","healthcare":"clinic"}],
+["w1560770249",8.29343,-0.09658,"gh",{"name":"Banda Health Centre","amenity":"clinic","healthcare":"clinic"}],
 ["w1560832205",8.15689,-0.03468,"gh",{"name":"Borae Health Centre","amenity":"clinic"}],
 ["w201536004",9.16492,-1.50955,"gh",{"name":"Busunu Health Centre","amenity":"clinic","healthcare":"clinic","operator":"Ghana Health Service"}],
 ["w204590022",9.36919,-0.15749,"gh",{"name":"Ambulant Station Bachabordo","amenity":"hospital"}],
