@@ -140,9 +140,9 @@ const asset2 = await LOCK(req("/assets/osap-rfi.js", "owner"), { next: async () 
 ok((await asset2.text()) === "/* sealed layer */", "a sealed app file is opened for the owner");
 
 /* ---------- named access (Shane 2026-12-03: radar tools + aircraft gone quiet for two named accounts) ---------- */
-ok(JSON.stringify([...GRANTABLE].sort()) === JSON.stringify(["airdark", "radarcov", "rfi", "satplanes"]), "only the radar and GEOINT groups and aircraft gone quiet can be granted by name (" + GRANTABLE + ")");
+ok(JSON.stringify([...GRANTABLE].sort()) === JSON.stringify(["airdark", "radarcov", "rfi", "satplanes", "ugf"]), "only the radar and GEOINT groups and aircraft gone quiet can be granted by name (" + GRANTABLE + ")");
 ok(LOCKED.every((f) => Array.isArray(f.groups)), "every locked feature states its groups, so a new radar or GEOINT feature joins its group's grants on purpose");
-ok(JSON.stringify(grantIds("radar")) === JSON.stringify(["rfi", "radarcov"]) && JSON.stringify(grantIds("geoint")) === JSON.stringify(["radarcov", "satplanes"]), "radar = emitters + coverage; geoint = coverage + Sentinel-2 planes");
+ok(JSON.stringify(grantIds("radar")) === JSON.stringify(["rfi", "radarcov"]) && JSON.stringify(grantIds("geoint")) === JSON.stringify(["radarcov", "satplanes", "ugf"]), "radar = emitters + coverage; geoint = coverage + Sentinel-2 planes + North Korea UGFs");
 ok(grantIds("sigint").length === 0 && grantIds("gnss").length === 0 && grantIds("*").length === 0 && grantIds("orbits").length === 0, "other groups and owner-only features cannot be granted by name");
 const logs = [], log0 = console.log;
 const quiet = async (f) => { console.log = (x) => logs.push(String(x)); try { return await f(); } finally { console.log = log0; } };
@@ -173,7 +173,7 @@ const gl = grantsOf(USERS.granted, env.OSAP_LOCKED_GRANTS);
 ok(!isOwnerFn(USERS.granted, env.OSAP_OWNERS) && gl.size === 3, "named access never makes the account the owner");
 ok(grantsOf(USERS.granted, "").size === 0 && grantsOf(null, env.OSAP_LOCKED_GRANTS).size === 0, "removing the line (or signing out) ends the access");
 const gg = grantsOf({ email: "c@example.com", confirmed_at: "2026-01-01", app_metadata: { roles: [] } }, "c@example.com: radar geoint airdark gnss quiet");
-ok(JSON.stringify([...gg].sort()) === JSON.stringify(["airdark", "radarcov", "rfi", "satplanes"]), "a grant of 'radar geoint airdark' covers every radar and GEOINT feature and aircraft gone quiet, never gnss or quiet");
+ok(JSON.stringify([...gg].sort()) === JSON.stringify(["airdark", "radarcov", "rfi", "satplanes", "ugf"]), "a grant of 'radar geoint airdark' covers every radar and GEOINT feature and aircraft gone quiet, never gnss or quiet");
 ok(grantsOf({ email: "r@example.com", confirmed_at: "2026-01-01", app_metadata: { roles: ["locked:geoint"] } }, "").has("satplanes"), "the Identity role locked:geoint works the same way");
 LOCKED.push({ id: "radar-future", groups: ["radar"], assets: [], live: {} });
 const fut = grantIds("radar").includes("radar-future") && grantsOf({ email: "c@example.com", confirmed_at: "2026-01-01" }, "c@example.com: radar").has("radar-future");
