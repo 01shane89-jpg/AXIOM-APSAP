@@ -1,5 +1,5 @@
 {
-  "note": "Who owns or funds an outlet, for Story coverage (tools/news_stories.mjs). Outlets OSAP reads directly take their country and state flag from tools/news_feeds.json; this list adds well-known outlets that reach the pool through news searches, and sets where the foreign-language services of public broadcasters are based. state: owned or controlled by that country's government (its items are that government's statements, a claim). public: a public broadcaster or a government-funded international service with its own editorial charter. Patterns are matched against the outlet name in lower case, after ' (via ...)' and ' on MSN' are taken off. based: a private outlet's home country, for outlets that reach the pool only through searches. A name not listed is a private or independent outlet as far as OSAP records; it is not a judgement of its reporting.",
+  "note": "Who owns or funds an outlet, for Story coverage (tools/news_stories.mjs). Outlets OSAP reads directly take their country and state flag from tools/news_feeds.json; this list adds well-known outlets that reach the pool through news searches, and sets where the foreign-language services of public broadcasters are based. state: owned or controlled by that country's government (its items are that government's statements, a claim). public: a public broadcaster or a government-funded international service with its own editorial charter. Patterns are matched against the outlet name in lower case, after ' (via ...)' and ' on MSN' are taken off. based: a private outlet's home country, for outlets that reach the pool only through searches, and for regional outlets (a feed with covers), whose feed is filed under one of the countries they cover. A name not listed is a private or independent outlet as far as OSAP records; it is not a judgement of its reporting.",
   "state": [
     ["^xinhua", "cn"],
     ["^cgtn", "cn"],
@@ -131,6 +131,10 @@
     ["^jiji", "jp"],
     ["^nikkei", "jp"],
     ["^the japan times", "jp"],
-    ["^south china morning post", "cn"]
+    ["^south china morning post", "cn"],
+    ["^middle east eye\\b", "gb"],
+    ["^middle east monitor\\b", "gb"],
+    ["^al-monitor\\b", "us"],
+    ["^asharq al-awsat\\b", "gb"]
   ]
 }
