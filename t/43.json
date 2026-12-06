@@ -1,0 +1,1 @@
+{"schema":"osap-air-tracks/2","built":"2026-12-06T02:36:14.852Z","keep_s":72000,"f":["t","lat","lon","alt","gnd"],"df":["ident","name","nm","t"],"tr":{"43bf96":[[1796524500,54.849,-1.42,null,1]]},"dep":{"43bf96":["GB-0245","Peterlee Airfield",5.1,1796524500]}}
