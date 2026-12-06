@@ -26,7 +26,22 @@ window.OSAP_SOLD_HOSTS = {};
   window.OSAP_HOST = function (k) {
     if (!window.OSAP_SOLD) return FREE[k] || "";
     var v = (window.OSAP_SOLD_HOSTS || {})[k];
-    return typeof v === "string" && /^https:\/\/[^\s"'<>]+$/.test(v) ? v : "";
+    if (typeof v === "string" && /^https:\/\/[^\s"'<>]+$/.test(v)) return v;
+    /* road routing (2026-12-06, "Why no routes???"): with no OSRM server of its own, the sold version drives through OSAP's
+       relay (netlify/edge-functions/osap-route.js), which answers in OSRM form from Esri's licensed World routing and says
+       plainly when its key is not set up, so the plan never blames "this version" for a missing router */
+    return k === "osrm" ? RELAY : "";
+  };
+  var RELAY = "/api/route/";
+  /* window.OSAP_ROUTER_NAME(u): who answered a road route, from the address asked (the relay is Esri, not a host name) */
+  window.OSAP_ROUTER_NAME = function (u) {
+    u = String(u || "");
+    if (u.indexOf(RELAY) === 0) return "Esri World routing (via OSAP)";
+    return u.split("/")[2] || u;
+  };
+  /* why there is no road route when no router is set: the true reason, not "this version" */
+  window.OSAP_NOROAD = function () {
+    return window.OSAP_SOLD ? "the free public road routers do not allow paid use, and this app has no road router of its own set up" : "no road router is set up";
   };
 })();
 /* window.OSAP_ESRI(svc): the tile address of Esri basemap service svc (World_Imagery, Elevation/World_Hillshade,
