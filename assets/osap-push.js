@@ -264,6 +264,9 @@
     document.head.appendChild(st);
   }
   /* the Watch dialog's "Then set up alerts to this phone" (2026-11-13): straight on to this panel for the watch just saved */
-  window.OSAP_PUSH = { open: function (id) { if (!byId(id)) return; webSub(false).then(function () { loadList(function () { panel(id); }); }); } };
+  window.OSAP_PUSH = { open: function (id) { if (!byId(id)) return; webSub(false).then(function () { loadList(function () { panel(id); }); }); },
+    /* this device's alert channel for team alert areas (assets/osap-team-alerts.js): OSAP's own notifications when the browser
+       allows them (asked here, from the person's own tap), and the ntfy channel, which is used alone where they are not */
+    channel: function () { return webSub(true).then(function (wp) { return { topic: topic(), wp: wp || undefined, ntfy: wp && !ntfyToo() ? false : undefined, tz: myTz() }; }); } };
   if (!/[?&]watchscan=1(&|$)/.test(location.search)) { if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", hook); else hook(); }
 })();
