@@ -192,7 +192,7 @@
     if (!BOX || BOX.hidden) return;
     var dis = UI.busy ? " disabled" : "", me = tier();
     var wall = isWall(), stay = wall || UI.recover;
-    var title = UI.mode === "newpw" ? (UI.recover ? "Choose a new password" : "Change password") : wall ? "Sign in to OSAP" : UI.mode === "users" ? "Users" : UI.mode === "support" ? "Support" : UI.mode === "team" ? "Team and organization" : "Plan and sign-in";
+    var title = UI.mode === "newpw" ? (UI.recover ? "Choose a new password" : "Change password") : wall ? "Sign in to OSAP" : UI.mode === "users" ? "Users" : UI.mode === "support" ? "Support" : UI.mode === "qa" ? "QA note" : UI.mode === "team" ? "Team and organization" : "Plan and sign-in";
     /* the sign-in screen is the first thing people see: the logo and name above the form, as on the loading screen */
     var h = '<div class="cbox">' + (wall ? '<div class="trbrand"><img src="assets/logo-cover.webp" alt=""><span>AXIOM OSAP</span></div>' : "") + '<div class="chead"><h2 id="tr-h">' + title + "</h2>" + (stay ? "" : '<button type="button" class="x" aria-label="Close">&times;</button>') + "</div>" +
       '<p class="trmsg" role="status"' + (UI.msg ? "" : " hidden") + ">" + esc(UI.msg) + "</p>";
@@ -204,6 +204,8 @@
       h += usersHtml();
     } else if (UI.mode === "support") {
       h += supportHtml();
+    } else if (UI.mode === "qa") {
+      h += qaHtml();
     } else if (UI.mode === "team") {
       h += teamHtml();
     } else if (UI.mode === "signin" || UI.mode === "signup") {
@@ -296,6 +298,79 @@
     return "op-" + Array.prototype.map.call(b, function (x) { return ("0" + x.toString(16)).slice(-2); }).join("");
   }
   var STAFF = { owner: "Owner", support: "Support" };
+
+  /* ---------- QA note (staff testers; tools/qa_notes.mjs decides who, netlify/functions/osap-qa.mjs saves) ----------
+     Shane 2026-12-06: testers leave a note on any feature as they check it. The note keeps where the tester was (the screen,
+     the country and tab, the page path without its query or hash, the app version, the device size) and goes only to OSAP's
+     server, never to GitHub. The button shows only when the account answer says qa; the server checks every call again. */
+  function qaApi(body) {
+    return session().then(function (a) {
+      if (!a) throw new Error("Sign in again first.");
+      return fetch("api/osap-qa", { method: "POST", headers: { authorization: "Bearer " + a.access_token, "content-type": "application/json" }, body: JSON.stringify(body), cache: "no-store" });
+    }).then(function (r) {
+      return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok) throw new Error(j.error || "The QA log did not answer (" + r.status + ")."); return j; });
+    });
+  }
+  function txt(el) { return el ? String(el.textContent || "").replace(/\s+/g, " ").trim().slice(0, 60) : ""; }
+  function seen(el) { return !!(el && el.offsetParent !== null && !el.closest("#tierdlg")); }
+  /* where the tester is, read from the page before the note form covers it */
+  function qaContext() {
+    /* the open window's own title (Med plan, Route, Settings…), else Today when it is up, else the map */
+    var hs = Array.prototype.filter.call(D.querySelectorAll('[role="dialog"]:not(#tierdlg) h2'), seen);
+    var today = W.OSAP_TODAY && W.OSAP_TODAY.isOpen && W.OSAP_TODAY.isOpen();
+    var cc = D.querySelector('#country-seg [aria-current="true"]');
+    var tab = D.querySelector('#view-seg button[aria-selected="true"]');
+    var ctx = { screen: hs.length ? txt(hs[hs.length - 1]) : today ? "Today" : "Map", view: [txt(cc), txt(tab)].filter(Boolean).join(" > "),
+      path: location.pathname, device: (/iPhone|iPad|Android|Windows|Mac/.exec(navigator.userAgent || "") || ["other"])[0] + " " + W.innerWidth + "x" + W.innerHeight, version: "" };
+    if (!ctx.view) ctx.view = String(D.title || "").slice(0, 60);
+    return ctx;
+  }
+  function qaVersion() {
+    return (W.caches && caches.keys ? caches.keys() : Promise.resolve([])).then(function (ks) {
+      var k = ks.filter(function (x) { return /^asap-shell-/.test(x); }).sort().pop(); return k ? k.slice(11) : "";
+    }, function () { return ""; });
+  }
+  function qaOpen() {
+    if (!CFG || !CFG.qa) return;
+    var Q = UI.qa = { ctx: qaContext(), op: opId(), feats: UI.qaFeats || null };
+    qaVersion().then(function (v) { Q.ctx.version = v; });
+    open("qa");
+    if (!Q.feats) qaApi({ cmd: "features" }).then(function (j) { UI.qaFeats = Q.feats = j.features || []; render(); }, function () { Q.feats = []; render(); });
+  }
+  function qaHtml() {
+    var Q = UI.qa || {}, c = Q.ctx || {}, dis = UI.busy ? " disabled" : "";
+    var opts = '<option value="">Not sure / not on the list</option>', area = null;
+    (Q.feats || []).forEach(function (f) {
+      if (f.area !== area) { opts += (area ? "</optgroup>" : "") + '<optgroup label="' + esc(f.area) + '">'; area = f.area; }
+      opts += '<option value="' + esc(f.id) + '"' + (Q.feature === f.id ? " selected" : "") + ">" + esc(f.name) + " (" + esc(name(f.tier)) + ")</option>";
+    });
+    if (area) opts += "</optgroup>";
+    var h = '<p class="obs">Goes to the private QA log on the team site. Customers never see this.</p>' +
+      '<p class="trqa">Where: <b>' + esc(c.screen || "Map") + "</b>" + (c.view ? " &middot; " + esc(c.view) : "") + " &middot; " + esc(c.device || "") + "</p>" +
+      '<form data-tr-form="qanote"><label>Feature' + (Q.feats ? "" : " (loading the list…)") + '<select name="feature">' + opts + "</select></label>" +
+      '<label>Kind<select name="kind">' + [["bug", "Bug: something is wrong"], ["ux", "Hard to use or unclear"], ["question", "Question"], ["works", "Checked: works"]].map(function (k) {
+        return '<option value="' + k[0] + '"' + (Q.kind === k[0] ? " selected" : "") + ">" + k[1] + "</option>"; }).join("") + "</select></label>" +
+      '<label>What you found<textarea name="text" rows="5" maxlength="1000" required placeholder="What you did, what you expected, what happened"></textarea></label>' +
+      '<div class="trbtns"><button type="submit" class="refresh primary"' + dis + ">Save note</button></div></form>";
+    if (Q.saved) h += '<p class="obs">Saved ' + Q.saved + (Q.saved === 1 ? " note" : " notes") + " this time. Close to carry on testing.</p>";
+    return h;
+  }
+  function qaSend(f) {
+    var Q = UI.qa || (UI.qa = {}), c = Q.ctx || {};
+    Q.feature = f.feature.value; Q.kind = f.kind.value;
+    var body = { cmd: "add", op: Q.op, feature: f.feature.value, kind: f.kind.value, text: f.text.value, screen: c.screen, view: c.view, path: c.path, version: c.version, device: c.device };
+    UI.busy = true; say("Saving…");
+    qaApi(body).then(function () {
+      UI.busy = false; Q.saved = (Q.saved || 0) + 1; Q.op = opId(); /* a new note gets a new op; a retry of this one would have reused it */
+      say("Saved to the QA log.");
+    }).catch(fail);
+  }
+  /* a small floating button for testers, so a note is one tap from any screen */
+  function qaButton() {
+    if (!CFG || !CFG.qa || D.getElementById("osap-qa-fab")) return;
+    var b = D.createElement("button"); b.type = "button"; b.id = "osap-qa-fab"; b.textContent = "QA"; b.title = "QA note: tell the team what you found here";
+    b.setAttribute("aria-label", "QA note"); b.addEventListener("click", qaOpen); D.body.appendChild(b);
+  }
   function supportHtml() {
     var S = UI.sup || (UI.sup = {}), dis = UI.busy ? " disabled" : "", own = CFG.staff === "owner";
     var h = "<p>Look up one account by its exact email. Every lookup and action goes in the audit log" + (own ? "" : ", with your name") + ". You see only what you need to help: no cases, workspaces, places or Ask history.</p>" +
@@ -561,6 +636,7 @@
     e.preventDefault();
     var f = e.target, k = f.getAttribute("data-tr-form");
     if (/^tm/.test(k)) { teamSubmit(f, k); return; }
+    if (k === "qanote") { if (!UI.busy) qaSend(f); return; }
     if (k === "suplook") { if (!UI.busy) supLookup(f.email.value.trim()); return; }
     if (k === "supact") { var sb = e.submitter || D.activeElement; if (!UI.busy && sb && sb.getAttribute("data-sup")) supAction(f, sb.getAttribute("data-sup")); return; }
     var em = f.email ? f.email.value.trim() : "", pw = f.password ? f.password.value : "";
@@ -741,6 +817,8 @@
       "#tierdlg select{font:inherit;font-size:16px;padding:8px;min-height:44px}#tierdlg label.trcheck{flex-direction:row;align-items:flex-start;gap:8px;font-weight:400}#tierdlg label.trcheck input{width:auto;min-height:0;margin-top:3px}" +
       "#tierdlg .trsoon{border-left:4px solid #1c7ed6;background:var(--chip,rgba(28,126,214,.1));border-radius:4px;padding:6px 10px;margin:8px 0}#tierdlg .trsoon a{word-break:break-all}" +
       "#tierdlg .trtest{background:#fff3bf;color:#5c3c00;border-radius:4px;padding:4px 8px;font-weight:600}#tierdlg p.trprice{font-weight:700}#tierdlg .cbox:has([data-tr-form=tminvite]){max-width:760px}" +
+      "#osap-qa-fab{position:fixed;left:10px;bottom:84px;z-index:1200;min-width:44px;min-height:44px;border-radius:22px;border:2px solid #fff;background:#5f3dc4;color:#fff;font:700 14px/1 system-ui,sans-serif;box-shadow:0 2px 6px rgba(0,0,0,.35);cursor:pointer}" +
+      "#tierdlg textarea{font:inherit;font-size:16px;padding:8px;width:100%;box-sizing:border-box}#tierdlg .trqa{font-size:13px;color:var(--muted)}" +
       "#tierdlg form.trcode{margin-top:12px}#tierdlg .trlegal{margin:12px 0 0;font-size:12px;color:var(--muted)}";
     D.head.appendChild(s);
   }
@@ -752,7 +830,7 @@
       readyDone();
       if (W.OSAP_DATA && W.OSAP_DATA.site) W.OSAP_DATA.site(true);
       STARTED_OUT = !CFG.signedIn;
-      css(); draw();
+      css(); draw(); qaButton();
       D.addEventListener("click", guard, true);
       D.addEventListener("change", function (e) { var r = e.target.closest && e.target.closest(".dsrow[data-tier-need]"); if (r && e.target.type === "checkbox") e.target.checked = false; }, true);
       new MutationObserver(drawSoon).observe(D.body, { childList: true, subtree: true });
@@ -808,6 +886,9 @@
     /* staff: "owner", "support" or null (netlify/functions/osap-account.mjs); only shows the Support button, the server checks every call */
     staff: function () { return (CFG && CFG.staff) || null; },
     support: function () { if (CFG && CFG.staff) open("support"); },
+    /* qa: "owner", "support", "qa" or null (netlify/functions/osap-account.mjs); only shows the QA note button, the server checks every note */
+    qa: function () { return (CFG && CFG.qa) || null; },
+    qaNote: qaOpen,
     allows: function (need) { return !locked(need); },
     /* the plan a feature inside a tool needs (tools/tiers.mjs FEATURES), or null when the rules do not name it */
     need: function (f) { return (CFG && CFG.rules && CFG.rules.features && CFG.rules.features[f]) || null; },

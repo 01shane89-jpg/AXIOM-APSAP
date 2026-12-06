@@ -85,6 +85,7 @@ const server = createServer(async (req, res) => {
   if (p === "api/osap-users") return send(res, await USERS(R));
   if (p === "api/osap-codes") return send(res, await CODES(R));
   if (p === "api/osap-reviews") return send(res, await REVIEWS(R));
+  if (p === "api/osap-qa") return send(res, await QA(R));
   if (/^(data|source)\//.test(p)) {
     const r = await GATE(R);
     if (r) return send(res, r);
@@ -105,6 +106,8 @@ const codesFn = await import("../netlify/functions/osap-codes.mjs"), CODES = cod
 const codeStore = (await import("./codes_store.mjs")).memoryStore(); codesFn.useStore(() => codeStore);
 const reviewsFn = await import("../netlify/functions/osap-reviews.mjs"), REVIEWS = reviewsFn.default;
 const reviewStore = (await import("./codes_store.mjs")).memoryStore(); reviewsFn.useStore(() => reviewStore);
+const qaFn = await import("../netlify/functions/osap-qa.mjs"), QA = qaFn.default;
+const qaStore = (await import("./codes_store.mjs")).memoryStore(); qaFn.useStore(() => qaStore);
 
 const browser = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {});
 let fails = 0;
@@ -495,6 +498,40 @@ for (const [label, viewport] of [["phone", { width: 390, height: 700 }]]) {
 }
 // early access on (no live payments): a Free account has Full in the page and at the gate, with the early access note;
 // signed out, nothing more opens; OSAP_EARLY_ACCESS=off ends it
+// 14. QA notes (assets/osap-tier.js, netlify/functions/osap-qa.mjs): a customer never sees the QA button or menu item, and the
+// server refuses their notes; a staff tester (Identity role "qa") gets the button, picks a feature and saves a note, which
+// keeps the page path without its query or hash
+{
+  const { ctx, p } = await open("tok-full", "?x=1");
+  ok(!(await p.evaluate(() => !!document.getElementById("osap-qa-fab"))), "QA: a Full customer has no QA button");
+  ok(!(await p.evaluate(() => { const b = document.querySelector('[data-tidy="set"]'); if (b) b.click(); return !!document.querySelector('[data-tp="@qa"]'); })), "QA: a Full customer has no QA note in Settings");
+  ok((await p.evaluate(() => fetch("api/osap-qa", { method: "POST", headers: { authorization: "Bearer tok-full", "content-type": "application/json" }, body: JSON.stringify({ cmd: "add", op: "op-cust-123456", text: "customer note try" }) }).then((r) => r.status))) === 403, "QA: the server refuses a customer's note (403)");
+  await ctx.close();
+}
+users["tok-qa"] = { id: uid(7), email: "qa@test", roles: ["qa"] }; meta[uid(7)] = { roles: ["qa"] };
+{
+  const { ctx, p, errors } = await open("tok-qa", "?recovery_token=secret#access_token=secret", 3600e3, undefined, { width: 390, height: 844 });
+  ok(await p.evaluate(() => !!document.getElementById("osap-qa-fab")), "QA: a staff tester has the QA button");
+  ok(await p.evaluate(() => { const b = document.querySelector('[data-tidy="set"]'); if (b) b.click(); const q = !!document.querySelector('[data-tp="@qa"]'); if (b) b.click(); return q; }), "QA: a staff tester has QA note in Settings");
+  await p.evaluate(() => document.getElementById("osap-qa-fab").click()); await p.waitForTimeout(1500);
+  const f = await p.evaluate(() => { const d = document.getElementById("tierdlg"); const s = d && d.querySelector('select[name="feature"]'); return d && !d.hidden ? { h: d.querySelector("#tr-h").textContent, opts: s ? s.options.length : 0, groups: s ? s.querySelectorAll("optgroup").length : 0 } : null; });
+  ok(f && f.h === "QA note" && f.opts > 100 && f.groups >= 8, "QA: the note form lists the checklist by area " + JSON.stringify(f));
+  await p.selectOption('#tierdlg select[name="feature"]', "tool-route");
+  await p.selectOption('#tierdlg select[name="kind"]', "ux");
+  await p.fill('#tierdlg textarea[name="text"]', "Route button zooms the map all the way out");
+  await p.click('#tierdlg form[data-tr-form="qanote"] button[type="submit"]'); await p.waitForTimeout(1200);
+  const msg = await p.evaluate(() => document.querySelector("#tierdlg .trmsg").textContent);
+  const notes = [...qaStore.m.entries()].filter(([k]) => k.startsWith("n/")).map(([, v]) => JSON.parse(v.body));
+  ok(/Saved to the QA log/.test(msg) && notes.length === 1, "QA: the note saves " + JSON.stringify({ msg, n: notes.length }));
+  const n0 = notes[0] || {};
+  ok(n0.feature === "tool-route" && n0.kind === "ux" && n0.by && n0.by.email === "qa@test" && n0.path === "/" && /390x844/.test(n0.device) && !/secret/.test(JSON.stringify(n0)),
+    "QA: the note keeps the feature, kind, tester, device and a path with no query or hash " + JSON.stringify({ f: n0.feature, path: n0.path, dev: n0.device, screen: n0.screen, view: n0.view }));
+  await p.screenshot({ path: process.env.SHOT_DIR ? process.env.SHOT_DIR + "/tier-qa-note.png" : "/dev/null" }).catch(() => {});
+  ok(errors.length === 0, "QA: no page errors " + errors.join(" | "));
+  await ctx.close();
+}
+delete users["tok-qa"];
+
 delete env.OSAP_EARLY_ACCESS;
 {
   const { ctx, p, errors } = await open("tok-early");

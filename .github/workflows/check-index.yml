@@ -95,6 +95,9 @@ jobs:
       # user support for the owner and support staff (tools/support.mjs, netlify/functions/osap-admin.mjs): roles, privacy,
       # audit log, ops done once, comps, and support never reaching the owner-only locked features
       - run: node tests/support.test.mjs
+      # QA notes from staff testers and the QA feature checklist (tools/qa_notes.mjs, tools/qa_features.mjs, netlify/functions/osap-qa.mjs):
+      # who may write, notes saved once, the team site's token feed, and no owner-only locked feature on the checklist
+      - run: node tests/qa_notes.test.mjs
       # Netlify production deploys come in batches (tools/netlify_ignore.mjs): 15 credits each
       - run: node tests/netlify_ignore.test.mjs
       # a depth-1 run whose origin/main was moved by a fetch must not roll main back (24 Nov 2026 12:07Z)
