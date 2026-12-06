@@ -1,0 +1,600 @@
+{
+ "v": 1,
+ "at": "2026-12-06T06:52Z",
+ "sources": {
+  "aiddata": {
+   "name": "Chinese development finance projects (GCDF v3.0 and GeoGCDF v3)",
+   "org": "AidData, William & Mary",
+   "lic": "ODC-By 1.0 (project data); locations from OpenStreetMap, ODbL",
+   "url": "https://www.aiddata.org/data/aiddatas-global-chinese-development-finance-dataset-version-3-0",
+   "cite": "Custer et al. 2023; Goodman et al., Sci Data 11, 529 (2024)",
+   "ok": true,
+   "at": "2026-12-04T05:57Z",
+   "n": 4915,
+   "skipped": true
+  },
+  "uslists": {
+   "name": "PRC-linked organisations on U.S. restricted-party lists (Consolidated Screening List)",
+   "org": "U.S. International Trade Administration (Commerce, State, Treasury lists)",
+   "lic": "U.S. government work, public domain",
+   "url": "https://www.trade.gov/consolidated-screening-list",
+   "ok": true,
+   "at": "2026-12-06T06:52Z",
+   "n": 2805
+  },
+  "dod1260h": {
+   "name": "Chinese military companies (DoD Section 1260H list, read from the Federal Register)",
+   "org": "U.S. Department of Defense",
+   "lic": "U.S. government work, public domain",
+   "url": "https://www.federalregister.gov/documents/search?conditions%5Bagencies%5D%5B%5D=defense-department&conditions%5Bterm%5D=%22Chinese+military+companies%22",
+   "ok": true,
+   "at": "2026-12-06T06:52Z",
+   "n": 50,
+   "note": "List of 2026-06-10 (FR Doc 2026-11571); removed since: WuXi AppTec Co., Ltd. (2026-11-10)"
+  },
+  "geonames": {
+   "name": "City positions for listed addresses (GeoNames cities over 15,000 people)",
+   "org": "GeoNames",
+   "lic": "CC BY 4.0",
+   "url": "https://www.geonames.org/",
+   "ok": true,
+   "at": "2026-12-06T06:52Z"
+  },
+  "curated": {
+   "name": "Military and dual-use sites abroad, hand-checked (each record cites its public sources)",
+   "org": "OSAP research from official statements and named outlets",
+   "lic": "OSAP summary; each record links its sources",
+   "url": "https://github.com/01shane89-jpg/AXIOM-APSAP/blob/main/tools/presence-sites.json",
+   "ok": true,
+   "at": "2026-12-06T06:52Z",
+   "n": 3
+  },
+  "ports": {
+   "name": "Chinese-run ports and terminals (Wikidata operator and owner records)",
+   "org": "Wikidata",
+   "lic": "CC0",
+   "url": "https://www.wikidata.org/",
+   "ok": true,
+   "at": "2026-12-04T05:57Z",
+   "n": 5,
+   "skipped": true
+  }
+ },
+ "countries": {
+  "af": {
+   "aiddata": 22,
+   "uslists": 2
+  },
+  "ag": {
+   "aiddata": 23
+  },
+  "al": {
+   "aiddata": 10,
+   "uslists": 1
+  },
+  "am": {
+   "aiddata": 4
+  },
+  "ao": {
+   "aiddata": 239
+  },
+  "ar": {
+   "curated": 1,
+   "aiddata": 51
+  },
+  "az": {
+   "aiddata": 10,
+   "uslists": 3
+  },
+  "ba": {
+   "aiddata": 12,
+   "uslists": 2
+  },
+  "bb": {
+   "aiddata": 13
+  },
+  "bd": {
+   "aiddata": 52,
+   "uslists": 2
+  },
+  "bf": {
+   "aiddata": 8
+  },
+  "bg": {
+   "aiddata": 6
+  },
+  "bi": {
+   "aiddata": 25
+  },
+  "bj": {
+   "aiddata": 39
+  },
+  "bn": {
+   "aiddata": 7
+  },
+  "bo": {
+   "aiddata": 25
+  },
+  "br": {
+   "aiddata": 80,
+   "uslists": 1
+  },
+  "bs": {
+   "aiddata": 6
+  },
+  "bw": {
+   "aiddata": 20
+  },
+  "by": {
+   "aiddata": 66,
+   "uslists": 1
+  },
+  "cd": {
+   "aiddata": 107
+  },
+  "cf": {
+   "aiddata": 18
+  },
+  "cg": {
+   "aiddata": 80
+  },
+  "ci": {
+   "aiddata": 51
+  },
+  "cl": {
+   "aiddata": 20
+  },
+  "cm": {
+   "aiddata": 40
+  },
+  "co": {
+   "aiddata": 17
+  },
+  "cr": {
+   "aiddata": 16
+  },
+  "cu": {
+   "aiddata": 29
+  },
+  "cv": {
+   "aiddata": 42
+  },
+  "dj": {
+   "curated": 1,
+   "aiddata": 33
+  },
+  "dm": {
+   "aiddata": 21
+  },
+  "dz": {
+   "aiddata": 10
+  },
+  "ec": {
+   "aiddata": 43
+  },
+  "eg": {
+   "aiddata": 34,
+   "uslists": 1
+  },
+  "er": {
+   "aiddata": 24,
+   "uslists": 1
+  },
+  "et": {
+   "aiddata": 106,
+   "uslists": 1
+  },
+  "fj": {
+   "aiddata": 33
+  },
+  "fm": {
+   "aiddata": 29
+  },
+  "ga": {
+   "aiddata": 34
+  },
+  "gd": {
+   "aiddata": 28
+  },
+  "ge": {
+   "aiddata": 8,
+   "uslists": 3
+  },
+  "gh": {
+   "aiddata": 80
+  },
+  "gm": {
+   "aiddata": 6
+  },
+  "gn": {
+   "aiddata": 30
+  },
+  "gq": {
+   "aiddata": 51
+  },
+  "gw": {
+   "aiddata": 21
+  },
+  "gy": {
+   "aiddata": 21
+  },
+  "hn": {
+   "aiddata": 1
+  },
+  "ht": {
+   "aiddata": 2
+  },
+  "id": {
+   "aiddata": 118,
+   "ports": 1
+  },
+  "il": {
+   "aiddata": 12
+  },
+  "in": {
+   "aiddata": 20,
+   "uslists": 13
+  },
+  "iq": {
+   "aiddata": 14,
+   "uslists": 2
+  },
+  "ir": {
+   "aiddata": 61,
+   "uslists": 19
+  },
+  "jm": {
+   "aiddata": 32
+  },
+  "jo": {
+   "aiddata": 24,
+   "uslists": 1
+  },
+  "ke": {
+   "aiddata": 69,
+   "uslists": 1
+  },
+  "kg": {
+   "aiddata": 42
+  },
+  "kh": {
+   "curated": 1,
+   "aiddata": 147
+  },
+  "ki": {
+   "aiddata": 5
+  },
+  "km": {
+   "aiddata": 25
+  },
+  "kp": {
+   "aiddata": 15,
+   "uslists": 16
+  },
+  "kz": {
+   "aiddata": 74,
+   "uslists": 1
+  },
+  "la": {
+   "aiddata": 150,
+   "uslists": 3
+  },
+  "lb": {
+   "aiddata": 11,
+   "uslists": 2
+  },
+  "lc": {
+   "aiddata": 2
+  },
+  "lk": {
+   "aiddata": 96
+  },
+  "lr": {
+   "aiddata": 35,
+   "uslists": 1
+  },
+  "ls": {
+   "aiddata": 19
+  },
+  "ly": {
+   "aiddata": 1
+  },
+  "ma": {
+   "aiddata": 9
+  },
+  "md": {
+   "aiddata": 8
+  },
+  "me": {
+   "aiddata": 7
+  },
+  "mg": {
+   "aiddata": 27
+  },
+  "mh": {
+   "aiddata": 2,
+   "uslists": 10
+  },
+  "mk": {
+   "aiddata": 12
+  },
+  "ml": {
+   "aiddata": 35
+  },
+  "mm": {
+   "aiddata": 91,
+   "uslists": 2
+  },
+  "mn": {
+   "aiddata": 41,
+   "uslists": 1
+  },
+  "mr": {
+   "aiddata": 32
+  },
+  "mu": {
+   "aiddata": 36
+  },
+  "mv": {
+   "aiddata": 27
+  },
+  "mw": {
+   "aiddata": 37
+  },
+  "mx": {
+   "aiddata": 14
+  },
+  "my": {
+   "aiddata": 29,
+   "uslists": 12
+  },
+  "mz": {
+   "aiddata": 32
+  },
+  "na": {
+   "aiddata": 37
+  },
+  "ne": {
+   "aiddata": 27
+  },
+  "ng": {
+   "aiddata": 39
+  },
+  "np": {
+   "aiddata": 54
+  },
+  "nr": {
+   "aiddata": 3
+  },
+  "om": {
+   "aiddata": 7,
+   "uslists": 1
+  },
+  "pa": {
+   "aiddata": 7
+  },
+  "pe": {
+   "aiddata": 31,
+   "ports": 1,
+   "uslists": 1
+  },
+  "pg": {
+   "aiddata": 62
+  },
+  "ph": {
+   "aiddata": 56,
+   "uslists": 1
+  },
+  "pk": {
+   "aiddata": 145,
+   "uslists": 5
+  },
+  "ps": {
+   "aiddata": 8,
+   "uslists": 2
+  },
+  "py": {
+   "aiddata": 2
+  },
+  "ro": {
+   "aiddata": 4
+  },
+  "rs": {
+   "aiddata": 26,
+   "uslists": 1
+  },
+  "ru": {
+   "aiddata": 99,
+   "uslists": 19
+  },
+  "rw": {
+   "aiddata": 25
+  },
+  "sb": {
+   "aiddata": 7
+  },
+  "sc": {
+   "aiddata": 27,
+   "uslists": 1
+  },
+  "sd": {
+   "aiddata": 86,
+   "uslists": 1
+  },
+  "sl": {
+   "aiddata": 45,
+   "uslists": 1
+  },
+  "sn": {
+   "aiddata": 39
+  },
+  "so": {
+   "aiddata": 3,
+   "uslists": 1
+  },
+  "sr": {
+   "aiddata": 23
+  },
+  "ss": {
+   "aiddata": 27
+  },
+  "st": {
+   "aiddata": 6
+  },
+  "sv": {
+   "aiddata": 7
+  },
+  "sy": {
+   "aiddata": 17,
+   "uslists": 4
+  },
+  "td": {
+   "aiddata": 22
+  },
+  "tg": {
+   "aiddata": 28
+  },
+  "th": {
+   "aiddata": 18,
+   "uslists": 7
+  },
+  "tj": {
+   "aiddata": 70,
+   "uslists": 2
+  },
+  "tl": {
+   "aiddata": 21
+  },
+  "tm": {
+   "aiddata": 15
+  },
+  "tn": {
+   "aiddata": 15
+  },
+  "to": {
+   "aiddata": 30
+  },
+  "tr": {
+   "aiddata": 36,
+   "uslists": 5
+  },
+  "tt": {
+   "aiddata": 12
+  },
+  "tz": {
+   "aiddata": 87
+  },
+  "ua": {
+   "aiddata": 11,
+   "uslists": 1
+  },
+  "ug": {
+   "aiddata": 29
+  },
+  "uy": {
+   "aiddata": 9
+  },
+  "uz": {
+   "aiddata": 56
+  },
+  "ve": {
+   "aiddata": 56,
+   "uslists": 1
+  },
+  "vn": {
+   "aiddata": 106,
+   "uslists": 1
+  },
+  "vu": {
+   "aiddata": 17
+  },
+  "ws": {
+   "aiddata": 30
+  },
+  "ye": {
+   "aiddata": 17,
+   "uslists": 2
+  },
+  "za": {
+   "aiddata": 23,
+   "uslists": 2
+  },
+  "zm": {
+   "aiddata": 86
+  },
+  "zw": {
+   "aiddata": 38
+  },
+  "cn": {
+   "uslists": 2496,
+   "dod1260h": 50
+  },
+  "us": {
+   "uslists": 11
+  },
+  "gb": {
+   "ports": 1,
+   "uslists": 9
+  },
+  "sg": {
+   "uslists": 15
+  },
+  "ae": {
+   "uslists": 11
+  },
+  "tw": {
+   "uslists": 8
+  },
+  "nl": {
+   "uslists": 3
+  },
+  "fr": {
+   "uslists": 4
+  },
+  "lu": {
+   "uslists": 1
+  },
+  "fi": {
+   "uslists": 1
+  },
+  "be": {
+   "uslists": 1
+  },
+  "ca": {
+   "uslists": 3
+  },
+  "hr": {
+   "uslists": 1
+  },
+  "sa": {
+   "uslists": 1
+  },
+  "de": {
+   "uslists": 5
+  },
+  "lv": {
+   "uslists": 1
+  },
+  "kr": {
+   "uslists": 1
+  },
+  "nz": {
+   "uslists": 1
+  },
+  "kw": {
+   "uslists": 1
+  },
+  "pl": {
+   "uslists": 1
+  },
+  "at": {
+   "uslists": 1
+  },
+  "es": {
+   "ports": 1
+  },
+  "gr": {
+   "ports": 1
+  }
+ }
+}
