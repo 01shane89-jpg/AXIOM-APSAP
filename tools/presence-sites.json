@@ -1,0 +1,67 @@
+{
+ "_about": "Hand-checked military and dual-use sites abroad for the Chinese, Russian and Iranian presence data sets (tools/presence_curated.mjs). Each record is what its cited public sources report, as of the date given; it is a claim, not an OSAP finding. Add or change a record only with a public source (official statement, government document, or named outlet). 'overrides' correct a Wikidata record by its id (status, wording, sources) and keep its coordinates; 'past' marks a site that has closed or changed hands.",
+ "reviewed": "2026-12-06",
+ "sites": [
+  { "actor": "cn", "id": "djibouti-pla-support-base", "cc": "dj", "name": "PLA Support Base, Djibouti (Doraleh)", "kind": "military_site", "sym": "pr_site", "domain": "sea",
+    "lat": 11.5903, "lon": 43.0597, "prec": "site, approximate", "state": "current", "asof": "2025-12-24",
+    "why": "China's first acknowledged overseas military base, opened in 2017 next to the Doraleh port. The U.S. Defense Department's 2025 China military power report describes it as the PLA's only acknowledged overseas base and says China is seeking more.",
+    "sources": [
+      { "date": "2025-12-24", "t": "Pentagon annual report on Chinese military and security developments (text via USNI News)", "url": "https://news.usni.org/2025/12/24/pentagon-annual-report-on-chinese-military-and-security-developments", "srcname": "U.S. Department of Defense" } ] },
+  { "actor": "cn", "id": "ream-naval-base", "cc": "kh", "name": "Ream Naval Base (Cambodia; expansion funded by China)", "kind": "military_site", "sym": "pr_site", "domain": "sea",
+    "lat": 10.5046, "lon": 103.6093, "prec": "site, approximate", "state": "unclear", "asof": "2026-11-27",
+    "why": "Cambodian navy base. Cambodia says the China-funded expansion, finished in April 2025, gives no country exclusive use. Chinese warships were docked there from December 2023, a U.S. warship made its first call in January 2026, and a Chinese-made long-range air surveillance radar was seen there during the Golden Dragon 2026 drill with the PLA (25 Nov to 9 Dec 2026). Whether China has standing access is disputed.",
+    "sources": [
+      { "date": "2025-04-07", "t": "Cambodia finishes expansion of main naval base largely funded by China (AP)", "url": "https://www.apr.org/2025-04-07/cambodia-finishes-expansion-of-main-naval-base-largely-funded-by-china", "srcname": "Associated Press" },
+      { "date": "2026-01-24", "t": "US warship makes first call at Cambodia's Chinese-renovated naval base", "url": "https://www.dawn.com/news/1968909", "srcname": "AFP via Dawn" },
+      { "date": "2026-11-27", "t": "Cambodia's Ream naval base back in spotlight after Chinese radar features in joint drill", "url": "https://www.scmp.com/news/china/military/article/3376023/cambodias-ream-naval-base-back-spotlight-after-chinese-radar-features-joint-drill", "srcname": "South China Morning Post" } ] },
+  { "actor": "cn", "id": "espacio-lejano", "cc": "ar", "name": "Espacio Lejano deep-space station (Bajada del Agrio, Neuquén)", "kind": "telecom", "sym": "pr_telecom", "domain": "land",
+    "lat": -38.1914, "lon": -70.1494, "prec": "site", "state": "current", "asof": "2026-09-20",
+    "why": "Deep-space tracking station run by China Satellite Launch and Tracking Control General (CLTC) under a 2014 agreement with Argentina; Argentina's space agency CONAE has a share of antenna time. U.S. officials and a U.S. congressional report link CLTC to the PLA; China's embassy says the station is civilian. Argentine officials have inspected it.",
+    "sources": [
+      { "date": null, "t": "Visit to the CLTC-CONAE deep-space station, Neuquén", "url": "https://www.argentina.gob.ar/noticias/visita-la-estacion-de-espacio-profundo-cltc-conae-neuquen", "srcname": "Government of Argentina" },
+      { "date": null, "t": "What is known about the Chinese space station in Neuquén", "url": "https://chequeado.com/el-explicador/que-se-sabe-sobre-la-base-espacial-china-ubicada-en-neuquen/", "srcname": "Chequeado" },
+      { "date": null, "t": "Eyes on the Skies: China's ground stations for space", "url": "https://features.csis.org/hiddenreach/china-ground-stations-space", "srcname": "CSIS" } ] },
+  { "actor": "ru", "id": "201st-military-base", "cc": "tj", "name": "Russian 201st Military Base (Dushanbe and Bokhtar)", "kind": "military_site", "sym": "pr_site", "domain": "land",
+    "lat": 38.5598, "lon": 68.787, "prec": "city (Dushanbe); the base also has a site at Bokhtar", "state": "current", "asof": "2026-07-06",
+    "why": "Russia's largest ground force base abroad, under a basing deal running to 2042. Russian and Tajik officials and Russian media report it active in 2026 drills.",
+    "sources": [
+      { "date": "2012-10-05", "t": "Putin clinches 30-year military base deal in Tajikistan", "url": "https://themoscowtimes.com/news/putin-clinches-30-year-military-base-deal-in-tajikistan-18327", "srcname": "The Moscow Times" },
+      { "date": "2026-07-06", "t": "Russian intelligence officers have practiced their combat skills in the mountains of Tajikistan", "url": "https://iz.ru/en/2127768/2026-07-06/russian-intelligence-officers-have-practiced-their-combat-skills-mountains-tajikistan", "srcname": "Izvestia" } ] },
+  { "actor": "ru", "id": "africa-corps-mali", "cc": "ml", "name": "Russian Africa Corps in Mali (Bamako)", "kind": "military_site", "sym": "pr_site", "domain": "land",
+    "lat": 12.6392, "lon": -8.0029, "prec": "city (Bamako); forces operate at several sites", "state": "current", "asof": "2025-06-16",
+    "why": "Wagner announced its exit from Mali in June 2025; Russia's Defence Ministry-run Africa Corps took over the mission and stayed. Exact sites are not officially published.",
+    "sources": [
+      { "date": "2025-06-16", "t": "Wagner vs Africa Corps: the future of Russian paramilitaries in Mali", "url": "https://www.aljazeera.com/news/2025/6/16/wagner-vs-africa-corps-the-future-of-russian-paramilitaries-in-mali", "srcname": "Al Jazeera" },
+      { "date": "2025-07-10", "t": "What does the Wagner Group's exit from Mali mean for Russian activity in Africa", "url": "https://acleddata.com/2025/07/10/qa-what-does-the-wagner-groups-exit-from-mali-mean-for-russian-activity-in-africa", "srcname": "ACLED" } ] },
+  { "actor": "ir", "id": "venezuela-drone-assembly", "cc": "ve", "name": "Iranian drone assembly with EANSA (El Libertador Air Base, Maracay)", "kind": "military_site", "sym": "pr_site", "domain": "land",
+    "lat": 10.1833, "lon": -67.5572, "prec": "air base where the drones are reported to be assembled", "state": "unclear", "asof": "2025-12-30",
+    "why": "The U.S. Treasury sanctioned Venezuela's EANSA in December 2025 for assembling and maintaining Iranian-designed drones. The air base location is as reported by the press. After the U.S. operation in Venezuela in January 2026, whether the line still runs has not been confirmed.",
+    "sources": [
+      { "date": "2025-12-30", "t": "Treasury targets Iran-Venezuela weapons trade (press release sb0347)", "url": "https://home.treasury.gov/news/press-releases/sb0347", "srcname": "U.S. Department of the Treasury" },
+      { "date": "2025-12-30", "t": "US sanctions Venezuelan firm for assembling and maintaining Iranian drones", "url": "https://www.flightglobal.com/military-uavs/us-sanctions-venezuelan-firm-for-assembling-and-maintaining-iranian-drones/165821.article", "srcname": "FlightGlobal" },
+      { "date": null, "t": "While the US military grabbed Maduro, where was Venezuela's air force?", "url": "https://breakingdefense.com/2026/01/while-the-us-military-grabbed-maduro-where-was-venezuelas-air-force/", "srcname": "Breaking Defense" } ] },
+  { "actor": "ir", "id": "tajikistan-ababil-plant", "cc": "tj", "name": "Iranian Ababil-2 drone production line (Dushanbe)", "kind": "military_site", "sym": "pr_site", "domain": "land",
+    "lat": 38.5598, "lon": 68.7738, "prec": "city (Dushanbe); exact site not published", "state": "current", "asof": "2022-05-17",
+    "why": "Iran's armed forces chief opened a production line for Ababil-2 drones in Dushanbe in May 2022. Later reporting questions how much it has produced.",
+    "sources": [
+      { "date": "2022-05-17", "t": "Iran begins building drones in Tajikistan (IRNA)", "url": "https://www.globalsecurity.org/wmd/library/news/iran/2022/iran-220517-irna01.htm", "srcname": "IRNA" },
+      { "date": null, "t": "The mystery of Iran's drone factory in Tajikistan", "url": "https://www.rferl.org/a/iran-tajikistan-drone-factory-mystery-/33719984.html", "srcname": "RFE/RL" } ] }
+ ],
+ "overrides": [
+  { "actor": "ru", "wd": "Q574818", "state": "unclear", "asof": "2026-08-10",
+    "why": "Russian naval facility since 1977. After Assad's fall Syria and Russia agreed in August 2026 to turn the Russian bases into joint training centers with a reduced Russian presence; the terms are not fully public.",
+    "sources": [
+      { "date": "2026-08-10", "t": "'They need each other': what's behind the new Syria-Russia accord?", "url": "https://www.aljazeera.com/amp/news/2026/8/10/they-need-each-other-whats-behind-the-new-syria-russia-accord", "srcname": "Al Jazeera" },
+      { "date": "2026-08-10", "t": "Russia and Syria agree to turn Russian military bases into joint training centers", "url": "https://meduza.io/en/news/2026/08/10/russia-and-syria-agree-to-turn-russian-military-bases-into-joint-training-centers", "srcname": "Meduza" } ] },
+  { "actor": "ru", "wd": "Q21582584", "state": "unclear", "asof": "2026-08-10",
+    "why": "Russian air base since 2015. After Assad's fall Syria and Russia agreed in August 2026 to turn the Russian bases into joint training centers with a reduced Russian presence; the terms are not fully public.",
+    "sources": [
+      { "date": "2026-08-10", "t": "'They need each other': what's behind the new Syria-Russia accord?", "url": "https://www.aljazeera.com/amp/news/2026/8/10/they-need-each-other-whats-behind-the-new-syria-russia-accord", "srcname": "Al Jazeera" },
+      { "date": "2026-08-11", "t": "Russia says Syria base deal will boost ties; source says some Russian forces will stay", "url": "https://themoscowtimes.com/2026/08/11/russia-says-syria-base-deal-will-boost-ties-source-says-some-russian-forces-will-stay-a93444", "srcname": "The Moscow Times" } ] },
+  { "actor": "ir", "wd": "Q110706088", "state": "past", "asof": "1980-04-07",
+    "why": "Iran's consular posts in the United States closed when the two countries broke diplomatic relations in April 1980. Wikidata still lists this building as operated by Iran.",
+    "sources": [
+      { "date": "1980-04-07", "t": "Memorandum from the President: diplomatic relations with Iran", "url": "https://www.presidency.ucsb.edu/documents/memorandum-from-the-president-diplomatic-relations-with-iran", "srcname": "The American Presidency Project" },
+      { "date": null, "t": "U.S. recognition, diplomatic and consular relations: Iran", "url": "https://history.state.gov/countries/iran", "srcname": "U.S. Department of State, Office of the Historian" } ] }
+ ]
+}
