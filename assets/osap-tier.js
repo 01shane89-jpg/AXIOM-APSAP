@@ -115,11 +115,14 @@
   function name(t) { return (CFG && CFG.rules.names[t]) || t; }
 
   /* locks on the toolbar and the data sets list: drawn again whenever those are rebuilt */
-  var drawQ = 0;
+  var drawQ = 0, drawSig = "";
   function draw() {
     drawQ = 0;
     if (!CFG) return;
     D.documentElement.setAttribute("data-osap-tier", tier());
+    /* the account chip on Today (assets/osap-today.js) and the Settings panel show the name and plan: tell them it may have changed */
+    var sig = (CFG.signedIn ? CFG.email || "" : "") + "|" + tier();
+    if (sig !== drawSig) { drawSig = sig; try { W.dispatchEvent(new Event("osap-plan")); } catch (e) {} }
     Array.prototype.forEach.call(D.querySelectorAll("#atk-tools [data-atk],#atk-tools [data-o3d]"), function (b) {
       var need = needTool(b.hasAttribute("data-o3d") ? "3d" : b.getAttribute("data-atk"));
       if (locked(need)) b.setAttribute("data-tier-need", need); else b.removeAttribute("data-tier-need");
@@ -890,6 +893,15 @@
     qa: function () { return (CFG && CFG.qa) || null; },
     qaNote: qaOpen,
     allows: function (need) { return !locked(need); },
+    /* who is signed in and on which plan, for the account chip (Shane 2026-12-06: "a user name displayed at the top that says the
+       user name and the tier they are using. they click on this and they can recieve the option to upgrade"). The name is the
+       part of the email before the @ (accounts have no other name); top is true on the highest plan, so there is nothing to upgrade to.
+       null off the Netlify site (no paywall) or before the plan is known. */
+    account: function () {
+      if (!CFG) return null;
+      var t = tier(), em = CFG.signedIn ? String(CFG.email || "") : "";
+      return { signedIn: !!CFG.signedIn, email: em, user: em.split("@")[0] || (CFG.signedIn ? "Account" : ""), tier: t, tierName: name(t), top: rank(t) >= TIERS.length - 1 };
+    },
     /* the plan a feature inside a tool needs (tools/tiers.mjs FEATURES), or null when the rules do not name it */
     need: function (f) { return (CFG && CFG.rules && CFG.rules.features && CFG.rules.features[f]) || null; },
     /* the plan a toolbar tool ("tool", its data-atk) or a data set ("set", its id) needs when this plan lacks it, else "" (osap-findall.js) */
