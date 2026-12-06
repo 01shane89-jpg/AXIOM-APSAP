@@ -256,10 +256,20 @@
       lay.addLayer(m);
     });
   }
+  /* look at a spot (Shane 6 Dec: the five spots had no one-tap way to check them): the Satellite map here, Sentinel-2 over the
+     last 60 days, and Google Earth on the web, for checking by eye (only by eye: Google's terms do not allow automated analysis) */
+  function ymd(t) { return new Date(t).toISOString().slice(0, 10); }
+  function s2Link(la, lo) {
+    var to = Date.now(), from = to - 60 * 864e5;
+    return "https://browser.dataspace.copernicus.eu/?zoom=15&lat=" + la.toFixed(5) + "&lng=" + lo.toFixed(5) + "&datasetId=S2_L2A_CDAS&fromTime=" + ymd(from) + "T00%3A00%3A00.000Z&toTime=" + ymd(to) + "T23%3A59%3A59.999Z";
+  }
+  function geLink(la, lo) { return "https://earth.google.com/web/@" + la.toFixed(6) + "," + lo.toFixed(6) + ",0a,1500d,35y,0h,45t,0r"; }
   function popRow(s, ll, r) {
-    var z = r.E[s.j * r.n + s.i];
-    return "<br>" + esc(grid(ll[0], ll[1])) + (z === z ? " · ground " + Math.round(z) + " m" : "") +
-      '<br><button type="button" data-radarcov="' + esc([ll[0].toFixed(5), ll[1].toFixed(5), 1].join(",")) + '">Radar coverage from here</button>';
+    var z = r.E[s.j * r.n + s.i], la = +ll[0], lo = +ll[1];
+    return "<br>" + esc(grid(la, lo)) + (z === z ? " · ground " + Math.round(z) + " m" : "") +
+      '<br><button type="button" data-rsite-look="' + esc(la.toFixed(5) + "," + lo.toFixed(5)) + '">Aerial photos here</button> ' +
+      '<button type="button" data-radarcov="' + esc([la.toFixed(5), lo.toFixed(5), 1].join(",")) + '">Radar coverage from here</button>' +
+      '<br><a href="' + esc(s2Link(la, lo)) + '" target="_blank" rel="noopener noreferrer">Sentinel-2, last 60 days</a> · <a href="' + esc(geLink(la, lo)) + '" target="_blank" rel="noopener noreferrer">Google Earth</a>';
   }
 
   /* emitter: { la, lo, a, b, az } (placed: the 95 % ellipse in km) or { la, lo, r } (r km) */
@@ -323,8 +333,16 @@
   W.OSAP_TERRAIN_TOOLS.push({ id: "radarsite", label: "Best radar spots round here", run: function (ll) { best(ll.lat, ll.lng); } });
   /* the emitter pop-up's button (assets/osap-rfi.js): data-radarsite="lat,lon,a,b,az" (placed) or "lat,lon,r" */
   D.addEventListener("click", function (e) {
-    var t = e.target.closest && e.target.closest("[data-radarsite],[data-rsite]"); if (!t) return;
+    var t = e.target.closest && e.target.closest("[data-radarsite],[data-rsite],[data-rsite-look]"); if (!t) return;
     e.preventDefault();
+    if (t.hasAttribute("data-rsite-look")) {
+      var g = String(t.getAttribute("data-rsite-look")).split(",").map(Number); if (!(isFinite(g[0]) && isFinite(g[1]))) return;
+      var ph = W.ASAP_PHONE && W.ASAP_PHONE.on && W.ASAP_PHONE.on();
+      if (ph) { W.ASAP_PHONE.close(); W.ASAP_PHONE.setSheet("bar"); }
+      map.closePopup(); if (W.OSAP_BASEMAP) W.OSAP_BASEMAP.set("sat");
+      setTimeout(function () { map.invalidateSize(); map.setView([g[0], g[1]], Math.max(map.getZoom(), 16), { animate: false }); }, ph ? 80 : 0);
+      return;
+    }
     if (t.hasAttribute("data-rsite")) { if (t.getAttribute("data-rsite") === "clear") clear(); return; }
     var v = String(t.getAttribute("data-radarsite")).split(",").map(Number);
     if (!(isFinite(v[0]) && isFinite(v[1]))) return;
