@@ -30,6 +30,7 @@ import { execFileSync } from "node:child_process";
 import { join } from "node:path";
 import { ccsAt, ccFromA2, ccFromA3, COUNTRIES } from "./geo_cc.mjs";
 import { CURATED_SOURCE, curatedItems } from "./presence_curated.mjs";
+import { cleanFr, parse1260h, normName } from "./fr1260h.mjs";
 
 const OUT = process.env.CNP_OUT || "data/cnpresence", DEBUG = !!process.env.CNP_DEBUG;
 const ONLY = process.env.CNP_ONLY ? new Set(process.env.CNP_ONLY.split(",")) : null;
@@ -231,54 +232,14 @@ const LIST_SHORT = { "Entity List": "Commerce Entity List", "Military End User":
   "Sectoral Sanctions": "Treasury Sectoral Sanctions list", "Foreign Sanctions Evaders": "Treasury Foreign Sanctions Evaders list", "Nonproliferation Sanctions": "State nonproliferation sanctions",
   "ITAR Debarred": "State ITAR debarred list", "Menu-Based Sanctions": "Treasury menu-based sanctions list", "Capta": "Treasury CAPTA list" };
 const shortList = (s) => { for (const [k, v] of Object.entries(LIST_SHORT)) if (String(s).toLowerCase().includes(k.toLowerCase())) return v; return clip(s, 80); };
-const normName = (s) => String(s || "").toLowerCase().replace(/&/g, " and ").replace(/\b(co|company|corp|corporation|ltd|limited|inc|group|holdings?|the)\b/g, "").replace(/[^a-z0-9]/g, "");
 /* DoD Section 1260H list, read from the Federal Register itself (public domain): the newest full list ("Notice of Availability
    of Designation of Chinese Military Companies"), less every company a later removal notice names. A later single-company
    designation notice is reported in the index as not yet applied, for a person to check, rather than guessed at. The notices
    are read from govinfo.gov, as federalregister.gov's own full-text pages answer scripts with a challenge page. */
 const FR_API = "https://www.federalregister.gov/api/v1/documents.json?per_page=40&order=newest&conditions[agencies][]=defense-department" +
   "&conditions[term]=%22Chinese+military+companies%22&fields[]=title&fields[]=publication_date&fields[]=document_number&fields[]=html_url";
-const frText = async (d) => (await get("https://www.govinfo.gov/content/pkg/FR-" + d.publication_date + "/html/" + d.document_number + ".htm", {}, 120000))
-  .replace(/<bullet>/gi, "\u2022").replace(/<[^>]+>/g, "").replace(/&#160;|&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">")
-  .replace(/&#39;|&#x27;/g, "'").replace(/&quot;/g, '"').replace(/``|''/g, '"').replace(/\n\s*\[\[Page \d+\]\]\s*\n/g, "\n\n\u0001\n\n");
-/** Splits "A, B (C), and D" at commas outside parentheses. */
-function splitTop(s) {
-  const out = []; let d = 0, f = "";
-  for (const ch of s) { if (ch === "(") d++; if (ch === ")") d--; if (ch === "," && d === 0) { out.push(f); f = ""; } else f += ch; }
-  out.push(f); return out.map((x) => x.trim().replace(/^and\s+/i, "").trim()).filter(Boolean);
-}
-function parse1260h(text) {
-  const start = text.search(/in accordance with\s+section 1260H:/i);
-  if (start < 0) throw new Error("1260H notice: list start not found");
-  let end = text.search(/previously listed\s+entities should be removed|The list of entities designated as/i);
-  if (end < start) end = text.length;
-  const removedBefore = end < text.length && /previously listed/i.test(text.slice(end, end + 40))
-    ? text.slice(end, text.length).split(/\n\s*\n/)[1] || "" : "";
-  /* a page break (marked \u0001 by frText) splits a heading or a sentence in two: join the halves unless the first ended a
-     sentence and the second starts a new bullet or company; a half that opens with "(" or lower case always joins */
-  const chunks = text.slice(start, end).split(/\n\s*\n/).slice(1), paras = [];
-  let joinNext = false;
-  for (let c of chunks) {
-    const brk = c.includes("\u0001"); c = c.replace(/\u0001/g, " ").replace(/\s+/g, " ").trim();
-    if (!c) { if (brk) joinNext = true; continue; }
-    const prev = paras[paras.length - 1];
-    if ((joinNext || brk) && prev && !c.startsWith("\u2022") && (!/\.$/.test(prev) || /^[a-z(]/.test(c))) paras[paras.length - 1] = prev + " " + c;
-    else paras.push(c);
-    joinNext = false;
-  }
-  const rows = [];
-  for (const p of paras) {
-    if (p.startsWith("\u2022")) { const r = rows[rows.length - 1]; if (r) r.basis = clip((r.basis ? r.basis + " " : "") + p.slice(1).trim(), 600); continue; }
-    if (/^The Deputy Secretary/i.test(p)) break;
-    let head = p, subs = [];
-    const m = /\(and [^:]*?subsidiar(?:y|ies)[^:]*:\s*([\s\S]*)\)\s*$/i.exec(head);
-    if (m) { subs = splitTop(m[1]); head = head.slice(0, m.index).trim(); }
-    const ab = /\(([^()]+)\)\s*$/.exec(head), plain = ab ? head.slice(0, ab.index).trim() : head;
-    if (plain.length < 3 || plain.length > 200) continue;
-    rows.push({ id: normName(plain).slice(0, 40), name: head, plain, aliases: [ab && ab[1], ...subs.map((x) => x.replace(/\s*\([^()]*\)\s*$/, ""))].filter(Boolean).join(";"), subs, countries: "CN" });
-  }
-  return { rows, removedText: removedBefore };
-}
+const frText = async (d) => get("https://www.govinfo.gov/content/pkg/FR-" + d.publication_date + "/html/" + d.document_number + ".htm", {}, 120000)
+  .then(cleanFr);
 async function dod1260h() {
   const docs = JSON.parse(await get(FR_API, {}, 120000)).results || [];
   const base = docs.find((d) => /Availability of Designation of Chinese Military Companies/i.test(d.title));
