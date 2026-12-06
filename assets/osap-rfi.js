@@ -76,7 +76,7 @@
     var li = kr.map(function (r) {
       return "<li>Weather radar <b>" + esc(r[0]) + "</b> (" + esc(r[1]) + ") · " + esc(r[2]) + " km" + (r[3] ? " · " + esc((r[3] / 1000).toFixed(3)) + " GHz" : "") + ": " + esc(HEARD[r[4]] || HEARD.unknown) + "</li>";
     });
-    if (ka) li.push("<li>" + (ka[4] ? "Military airfield" : ka[3] === "L" ? "Large airport" : "Airfield") + " <b>" + esc(ka[0]) + "</b>" + (ka[1] ? " (" + esc(ka[1]) + ")" : "") + " · " + esc(ka[2]) + " km: big airfields carry several radars, most outside the band Sentinel-1 hears</li>");
+    if (ka) li.push("<li>" + (ka[4] ? "Military airfield" : ka[3] === "L" ? "Large airport" : "Airfield") + " <b>" + esc(ka[0]) + "</b>" + (ka[1] ? " (" + esc(ka[1]) + ")" : "") + " · " + esc(ka[2]) + " km: " + (ka[4] ? "military airfields carry radars of their own; " : "") + "aircraft radars and beacons use the band Sentinel-1 hears (5350-5470 MHz is set aside for airborne radars), so aircraft on the ground or close in are a likely source. Ground weather radars at airports mostly sit outside it</li>");
     var R = DATA && DATA.refs;
     return '<p class="obs" style="margin:6px 0 2px"><b>Known nearby</b>, context only, not an identification:</p><ul class="rfil">' + li.join("") + "</ul>" +
       '<p class="obs" style="margin:2px 0;font-size:11px">' + (kr.length ? "Radars: " + esc((R && R.name) || "WMO Radar Database") + ", " + esc((R && R.credit) || "World Meteorological Organization (WMO)") + ", " + esc((R && R.lic) || "CC BY-SA 4.0") + ". " : "") +
