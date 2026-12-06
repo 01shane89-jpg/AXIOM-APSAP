@@ -90,6 +90,28 @@ const shot = async (p, name) => { if (OUT) { fs.mkdirSync(OUT, { recursive: true
     if (q) q.textContent = qt; if (o) o.textContent = ot;
     return { q: !!q, o: !!o, a, b }; });
   ok(self.q && self.o && !VERDICT.test(self.a) && VERDICT.test(self.b), "the verdict check skips quoted headlines but still catches OSAP's own wording");
+  // Save this trail with a note (Team plan, 2026-12-06): one unreviewed item in the workspace open now, the analyst's note marked
+  // as theirs above the trail marked as sources' claims; a viewer in a team case is told they cannot add
+  {
+    const before = await p.evaluate(() => Object.keys(window.OSAP_WORK.items()).length);
+    await p.click("#ldv .ldsave summary");
+    ok(/Saves to My work on this device/.test(await p.evaluate(() => document.querySelector("#ldv .ldsave").textContent)), "Save this trail says where it goes (My work, no team case open)");
+    await p.fill("#ld-note", "Check the second toll against the ministry's own release.");
+    await p.click("#ldv [data-ldsave]");
+    const it = await p.evaluate(() => { const o = window.OSAP_WORK.items(), k = Object.keys(o); return { n: k.length, last: k.map((x) => o[x]).filter((x) => /^Claim trail: /.test(x.snap.title)).pop() || null }; });
+    ok(it.n === before + 1 && it.last && it.last.reviewed === false && /sources' claims, not verified/.test(it.last.snap.status), "the trail is saved once, unreviewed, marked as sources' claims");
+    ok(it.last && /^ANALYST NOTE \(the analyst's own words, not a finding\)\nCheck the second toll/.test(it.last.note) && /CLAIM TRAIL \(sources' claims as reported, not verified/.test(it.last.note) && it.last.note.includes(LG.fp) && it.last.note.length <= 4000, "the item holds the analyst's note, then the trail with its fingerprint, within the item size");
+    ok(/Saved to My work on this device/.test(await p.evaluate(() => document.querySelector("#ldv .ldsave").textContent)), "the page says it was saved");
+    await p.evaluate(() => { window.__ac = window.OSAP_CASES; window.OSAP_CASES = { activeCase: () => ({ id: "case-x", name: "Lop Buri desk", role: "viewer" }) }; });
+    await p.evaluate(([cc, id]) => window.OSAP_LEDGERQ.open(cc, id), [CC, LG.id]);
+    await p.click("#ldv .ldsave summary");
+    ok(await p.evaluate(() => /viewer in the team case Lop Buri desk/.test(document.querySelector("#ldv .ldsave").textContent) && !document.querySelector("#ldv [data-ldsave]")), "a viewer in a team case is told they cannot add to it");
+    await p.evaluate(() => { window.OSAP_CASES = { activeCase: () => ({ id: "case-x", name: "Lop Buri desk", role: "analyst" }), syncNow: () => {} }; });
+    await p.evaluate(([cc, id]) => window.OSAP_LEDGERQ.open(cc, id), [CC, LG.id]);
+    await p.click("#ldv .ldsave summary");
+    ok(await p.evaluate(() => /Saves to the team case Lop Buri desk: everyone in it sees/.test(document.querySelector("#ldv .ldsave").textContent)), "an analyst in a team case is told the team sees it");
+    await p.evaluate(() => { window.OSAP_CASES = window.__ac; });
+  }
   if (LG.sensor.length) {
     await p.waitForFunction(() => !!window.OSAP_CF_SENSORS || /No open sensor/.test(document.querySelector("#ldv").textContent), null, { timeout: 15000 }).catch(() => {});
     ok(await p.evaluate(() => document.querySelectorAll("#ldv details.ospx").length > 0), "a strike report gets Check it from space");
