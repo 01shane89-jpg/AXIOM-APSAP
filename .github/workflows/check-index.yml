@@ -68,6 +68,7 @@ jobs:
       - run: python3 tests/nisar.test.py
       # radar coverage and blind spots: lowest height seen from the terrain engine, radar horizon (assets/osap-radarcov.js)
       - run: node tests/radarcov.test.mjs
+      - run: node tests/radarsite.test.mjs
       # sensor picture beside strike and outage reports (tools/picture_lib.mjs, rules picture-v1)
       - run: node tests/picture.test.mjs
       # Claim ledger: disputed stories followed past 72 hours (tools/ledger_lib.mjs, tools/claim_ledger.mjs, rules ledger-v1)
