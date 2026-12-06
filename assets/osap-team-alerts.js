@@ -61,7 +61,7 @@
     }
     return h;
   }
-  function paint() { Array.prototype.forEach.call(D.querySelectorAll(".tmalerts"), function (el) { el.setAttribute("data-filled", "1"); el.innerHTML = html(); }); }
+  function paint() { Array.prototype.forEach.call(D.querySelectorAll("#tierdlg .tmalerts"), function (el) { el.setAttribute("data-filled", "1"); el.innerHTML = html(); }); }
   function load(team) {
     S.team = team; S.err = "";
     return api(null, "?team=" + encodeURIComponent(team)).then(function (j) { S.data = j; S.at = Date.now(); }, function (e) { S.err = e.message; }).then(paint);
@@ -110,14 +110,25 @@
       return cmd({ cmd: "alerts", on: on, channel: ch }, "Saving…", c.checked ? "This area's new reports will alert this device" + (ch.wp ? "." : " through ntfy (channel " + ch.topic + ").") : "Alerts off for that area.");
     }, function (er) { S.busy = false; S.msg = ""; S.err = er.message; paint(); });
   });
-  /* the team screen is redrawn often: fill each new empty block from what is already loaded, and load again when it is old */
-  new MutationObserver(function () {
-    var el = D.querySelector(".tmalerts:not([data-filled])");
+  /* the team screen is redrawn often: fill each new empty block from what is already loaded, and load again when it is old.
+     Only the plan dialog (#tierdlg, assets/osap-tier.js) is watched, never the whole page, so the map and drives pay nothing. */
+  function fill() {
+    var el = D.querySelector("#tierdlg .tmalerts:not([data-filled])");
     if (!el) return;
     var team = el.getAttribute("data-team");
     if (team !== S.team) { S.data = null; S.msg = ""; }
     paint();
     if (team !== S.team || Date.now() - S.at > 60000) load(team);
-  }).observe(D.documentElement, { childList: true, subtree: true });
+  }
+  var dlgSeen = null;
+  function watchDlg() {
+    var d = D.getElementById("tierdlg");
+    if (!d || d === dlgSeen) return;
+    dlgSeen = d;
+    new MutationObserver(fill).observe(d, { childList: true, subtree: true });
+    fill();
+  }
+  function startWatch() { watchDlg(); if (!dlgSeen) new MutationObserver(function (m, o) { watchDlg(); if (dlgSeen) o.disconnect(); }).observe(D.body, { childList: true }); }
+  if (D.body) startWatch(); else D.addEventListener("DOMContentLoaded", startWatch);
   W.OSAP_TEAM_ALERTS = { reload: function () { if (S.team) load(S.team); }, _s: S };
 })();
