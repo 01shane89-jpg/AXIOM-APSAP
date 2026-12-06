@@ -52,7 +52,7 @@ const add = await run(T, W, ADM, { cmd: "add", op: aop, team: A, watch: { name: 
 const WID = add.view.watches[0].id;
 ok(/^tw[0-9a-f]{12}$/.test(WID) && add.view.watches.length === 1 && add.view.watches[0].by === "Lead", "an admin adds a team watch area; it carries the admin's call sign");
 ok(add.decision.action === "watch.add" && add.decision.actor === "u-adm" && add.decision.authority === "admin" && add.decision.prev === 0 && add.decision.version === 1 && add.decision.reason === "base security", "adding writes a decision record");
-ok(!JSON.stringify(add.decision).includes("drone") && !JSON.stringify(add.decision).includes("100.6"), "the decision record holds counts, not the area or the words");
+ok(!JSON.stringify(add.decision).includes("drone") && !JSON.stringify(add.decision).includes("100.6") && add.decision.detail.name === "Lop Buri base", "the decision record holds the area's name and counts, not the area or the words");
 const rep = await run(T, W, ADM, { cmd: "add", op: aop, team: A, watch: { cc: "th", area: AREA } });
 ok(rep.repeat && (await list(T, W, ADM, A)).watches.length === 1, "the same op twice adds one area");
 const ml = await list(T, W, MEM, A);
