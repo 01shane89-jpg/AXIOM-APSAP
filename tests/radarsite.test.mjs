@@ -30,6 +30,21 @@ const h = M.hpd(P, [0.5, 0.9]);
 ok(h[0.5][1] < h[0.9][1] && h[0.5][0] >= h[0.9][0], "the 50 % area is smaller than the 90 % area (" + h[0.5][1] + " vs " + h[0.9][1] + " cells)");
 const sp = M.spots(P, m, 150, 5, 1500);
 ok(sp.length === 5 && sp.every((a, i) => sp.every((b, j) => i === j || Math.hypot(a.i - b.i, a.j - b.j) * 150 >= 1500)) && sp[0].p >= sp[1].p, "five spots, 1.5 km apart at least, likeliest first");
-ok(M.MODEL.w.length === 7 && M.MODEL.f.length === 7 && M.MODEL.n === 400, "model site-prior-v1: seven weights, learned from 400 radar sites");
+// profiles: one terrain model per kind of site; a profile from outside (a customer's) is checked before it is used
+const good = { id: "test-mil", name: "Test profile", f: M.MODEL.f, w: [0, 0, 0, -1, 0, 0, 0], b: 0, n: 80,
+  test: { learned: 40, held_out: 40, by_sigma: [{ sigma_km: 5, search_ratio_median: 0.5, in90_pct: 90, in50_pct: 60 }] } };
+ok(M.checkProfile(good) === "", "a well-formed profile with a held-out test card is accepted");
+const bad = [["no test card", { ...good, test: undefined }], ["six weights", { ...good, w: [1, 1, 1, 1, 1, 1] }], ["a weight that is not a number", { ...good, w: [0, 0, 0, 0, 0, NaN, 0] }],
+  ["a huge weight", { ...good, w: [0, 0, 0, 0, 0, 1e6, 0] }], ["other terrain measures", { ...good, f: ["a", "b", "c", "d", "e", "f", "g"] }], ["too few sites", { ...good, n: 10 }],
+  ["an id with markup", { ...good, id: "<b>x" }], ["no name", { ...good, name: "" }]];
+bad.forEach(([why, p]) => ok(M.checkProfile(p) !== "", "a profile with " + why + " is refused (" + M.checkProfile(p) + ")"));
+let threw = ""; try { M.addProfile({ ...good, id: M.PROFILES[0].id }); } catch (e) { threw = e.message; }
+ok(/cannot be replaced/.test(threw) && M.PROFILES[0].w[5] > 0, "the default profile cannot be replaced from outside");
+const n0 = M.PROFILES.length, q = M.addProfile(good);
+ok(M.PROFILES.length === n0 + 1 && M.profile("test-mil") === q && M.profile("no-such") === M.PROFILES[0], "a checked profile is added; an unknown id falls back to the default");
+const lgW = M.logit(M.features(H, m, 150)), lgQ = M.logit(M.features(H, m, 150), q);
+ok(lgQ[20 * m + 40] < lgQ[20 * m + 5] && lgW[20 * m + 40] > lgW[20 * m + 5], "each profile scores the ground with its own weights (one that shuns high ground puts the hill top below the plain)");
+ok(M.PROFILES[0].test && M.PROFILES[0].test.by_sigma.length === 3 && M.checkProfile(M.PROFILES[0]) === "", "the default profile carries its own held-out test card and passes the same check");
+ok(M.MODEL.w.length === 7 && M.MODEL.f.length === 7 && M.MODEL.n === 400, "weather profile: seven weights, learned from 400 radar sites");
 console.log(fails ? fails + " FAILED" : "all passed");
 process.exit(fails ? 1 : 0);

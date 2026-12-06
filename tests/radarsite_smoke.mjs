@@ -93,11 +93,24 @@ const legend = (p) => p.evaluate(() => (document.querySelector(".rsleg") || {}).
   ok(s.result.spots.length === 5 && dist([s.result.spots[0].lat, s.result.spots[0].lon], HILL) < 0.6, "desktop: five spots, spot 1 on the hill (" + dist([s.result.spots[0].lat, s.result.spots[0].lon], HILL).toFixed(2) + " km)");
   let t = await legend(p);
   ok(/Half the probability: [\d.,]+ km²/.test(t) && /90 %: [\d.,]+ km² \(position error alone: [\d.,]+ km²\)/.test(t), "desktop: legend gives the 50 % and 90 % areas and the ellipse alone (" + t.slice(0, 160) + ")");
-  ok(/Learned from 400 fixed weather radar sites/.test(t) && /not military or mobile/.test(t) && /not a finding/.test(t), "desktop: legend states what the model learned from and its limits");
+  ok(/Fixed weather radars: learned from \d+ known sites/.test(t) && /not military or mobile/.test(t) && /not a finding/.test(t), "desktop: legend states what the profile learned from and its limits");
+  ok(/Tested on \d+ sites it never saw/.test(t) && /the 90 % area held it \d+ % of the time/.test(t), "desktop: legend gives the profile's own held-out test");
+  ok(await p.evaluate(() => !document.querySelector('[data-rsite="profile"]')), "desktop: with one profile there is no profile picker");
   ok(await p.evaluate(() => document.querySelectorAll(".rsspot").length === 5), "desktop: five numbered spots on the map");
   await p.evaluate(() => document.querySelector(".rsspot").parentElement && document.querySelectorAll(".leaflet-marker-icon.rsspot")[0].click()); await p.waitForTimeout(300);
   ok(await p.evaluate(() => { const q = document.querySelector(".leaflet-popup .rspop"); return !!q && /Likely spot \d/.test(q.textContent) && /% of the probability within 1 km/.test(q.textContent) && /47P/.test(q.textContent) && !!q.querySelector("[data-radarcov]"); }), "desktop: a spot's pop-up: its share, grid, and Radar coverage from here");
   if (OUT) await p.screenshot({ path: OUT + "/radarsite-narrow.png" });
+  /* a second profile (a made-up one that shuns high ground): the picker appears and works the same place out again with it */
+  await p.evaluate(() => window.OSAP_RADARSITE.addProfile({ id: "smoke-low", name: "Smoke low ground", f: window.OSAP_RADARSITE.M.MODEL.f, w: [0, 0, 0, -2, 0, 0, 0], b: 0, n: 80,
+    test: { learned: 40, held_out: 40, by_sigma: [{ sigma_km: 5, search_ratio_median: 0.9, in90_pct: 90, in50_pct: 50 }] } }));
+  await p.evaluate(() => window.OSAP_RADARSITE.narrow({ la: 13.75, lo: 100.5, a: 8, b: 4, az: 45 })); await done(p); await p.waitForTimeout(300);
+  ok(await p.evaluate(() => document.querySelectorAll('[data-rsite="profile"] option').length === 2), "desktop: with two profiles the legend offers a Kind of site picker");
+  await p.evaluate(() => { const c = document.querySelector('[data-rsite="profile"]'); c.value = "smoke-low"; c.dispatchEvent(new Event("change", { bubbles: true })); });
+  await done(p); await p.waitForTimeout(300);
+  s = await state(p);
+  ok(s.profile === "smoke-low" && s.result && dist([s.result.spots[0].lat, s.result.spots[0].lon], HILL) > 1.5 && /Smoke low ground: learned from 80/.test(await legend(p)), "desktop: switching profile reruns it with that profile (spot 1 off the hill, legend names it)");
+  await p.evaluate(() => { const c = document.querySelector('[data-rsite="profile"]'); c.value = "weather"; c.dispatchEvent(new Event("change", { bubbles: true })); });
+  await done(p); await p.waitForTimeout(300);
   await p.evaluate(() => document.querySelector('[data-rsite="clear"]').click()); await p.waitForTimeout(300);
   s = await state(p);
   ok(!s.result && !s.img && await p.evaluate(() => !document.querySelector(".rsspot")), "desktop: Clear empties the map");

@@ -1,20 +1,47 @@
-# Rebuilds the terrain model of assets/osap-radarsite.js (site-prior-v1): where radars get built, learned from the weather radar
-# sites in the WMO Radar Database list (data/radars/wrd.json, CC BY-SA 4.0) on elevation tiles from Terrain Tiles on AWS
-# (terrarium, zoom 10, keyless). Not run by any job: run by hand, then copy the printed weights into MODEL in the asset and the
-# fixture into tests/fixtures/radarsite-fixture.json (tests/radarsite.test.mjs checks the asset's terrain measures against it).
-#   python3 tools/radar_site_prior.py WORKDIR [RADARS=400]
-# It prints counts and rates only. Steps: 1) an elevation grid of 401 x 401 cells round each of RADARS operating radars (random
-# order, seed 1); 2) seven terrain measures for every cell (features(), mirrored in the asset); 3) a logistic model, the radar's
-# own cell against 60 random cells within 15 km; 4) held-out test: learned on half the radars, each other radar gets a position
-# error (normal, sigma 3, 5 and 8 km, centre drawn from it), and the area searched before reaching the radar, likeliest cells
-# first, is compared with the error alone, plus how often the 50 % and 90 % areas hold it; 5) weights learned on all radars.
-import json, math, os, sys, io, random, urllib.request, concurrent.futures as cf
+# Builds a terrain profile for assets/osap-radarsite.js: where radars of one kind get put, learned from a list of known sites on
+# elevation tiles from Terrain Tiles on AWS (terrarium, zoom 10, keyless). Not run by any job: run by hand.
+#   python3 tools/radar_site_prior.py WORKDIR [--sites FILE] [--profile ID] [--name TEXT] [--source TEXT] [--limits TEXT]
+#                                             [--max 400] [--min-sites 60] [--score-with PROFILE.json]
+# Sites: default the operating weather radars of the WMO Radar Database (data/radars/wrd.json, CC BY-SA 4.0, profile "weather").
+# Any other list is a JSON file: [[lat, lon], ...] or [{"lat":..,"lon":..}, ...]. Keep such a list OUT of the repository and out
+# of logs (locked rule): the script prints counts and rates only, and the profile it writes holds weights and test numbers, never
+# a position. This is also how a customer builds its own profile inside its own environment from its own site list: same
+# script, its own file, then the profile JSON goes into PROFILES in the asset (or OSAP_RADARSITE.addProfile for a trial).
+# Steps: 1) an elevation grid of 401 x 401 cells round each site (random order, seed 1); 2) seven terrain measures for every
+# cell (features(), mirrored in the asset); 3) a logistic model, the site's own cell against 60 random cells within 15 km;
+# 4) held-out test: learned on half the sites, each other site gets a position error (normal, sigma 3, 5 and 8 km, centre drawn
+# from it), and the area searched before reaching the site, likeliest cells first, is compared with the error alone, plus how
+# often the 50 % and 90 % areas hold it; 5) weights learned on all sites. Writes WORKDIR/profile-ID.json (the asset's shape,
+# with its test card) and, for the weather profile, WORKDIR/fixture.json (tests/fixtures/radarsite-fixture.json).
+# --score-with: also score an existing profile (e.g. weather) on these held-out sites, to see whether it carries over.
+import json, math, os, sys, io, random, re, argparse, urllib.request, concurrent.futures as cf
 import numpy as np
 from PIL import Image
-WORK = sys.argv[1]; os.makedirs(WORK + "/tiles", exist_ok=True); Z = 10
-radars = json.load(open("data/radars/wrd.json"))["radars"]
-radars = [r for r in radars if r[6] in ("op", "sb") and abs(r[2]) < 70]
-random.seed(1); random.shuffle(radars); radars = radars[:int(sys.argv[2]) if len(sys.argv) > 2 else 400]
+ap = argparse.ArgumentParser(); ap.add_argument("work"); ap.add_argument("--sites"); ap.add_argument("--profile", default="weather")
+ap.add_argument("--name", default=None); ap.add_argument("--source", default=None); ap.add_argument("--limits", default=None)
+ap.add_argument("--max", type=int, default=400); ap.add_argument("--min-sites", type=int, default=60); ap.add_argument("--score-with")
+A = ap.parse_args()
+if not re.fullmatch(r"[a-z0-9-]{1,24}", A.profile): sys.exit("--profile: 1-24 of a-z 0-9 -")
+WORK = A.work; os.makedirs(WORK + "/tiles", exist_ok=True); Z = 10
+def load_sites(path):
+    raw = json.load(open(path)); out = []
+    for v in raw if isinstance(raw, list) else raw.get("sites", []):
+        la, lo = (v[0], v[1]) if isinstance(v, (list, tuple)) else (v.get("lat"), v.get("lon"))
+        try: la, lo = float(la), float(lo)
+        except (TypeError, ValueError): continue
+        if math.isfinite(la) and math.isfinite(lo) and abs(la) < 70 and abs(lo) <= 180: out.append((None, None, la, lo, None))
+    return out
+if A.sites:
+    radars = load_sites(A.sites)
+else:
+    radars = [r for r in json.load(open("data/radars/wrd.json"))["radars"] if r[6] in ("op", "sb") and abs(r[2]) < 70]
+# sites closer than 2 km to one already kept are dropped (one site, several antennas), so the test never sees a twin of a training site
+kept = []
+for r in radars:
+    if all(math.hypot((r[2] - k[2]) * 111.2, (r[3] - k[3]) * 111.2 * math.cos(math.radians(r[2]))) >= 2 for k in kept): kept.append(r)
+radars = kept
+random.seed(1); random.shuffle(radars); radars = radars[:A.max]
+if len(radars) < A.min_sites: sys.exit(f"only {len(radars)} usable sites (need {A.min_sites}): too few to learn and test a profile")
 def tile(z, x, y):
     p = f"{WORK}/tiles/{z}_{x}_{y}.png"
     if not os.path.exists(p):
@@ -47,14 +74,14 @@ res = []
 with cf.ThreadPoolExecutor(16) as ex:
     for v in ex.map(job, radars): 
         if v: res.append(v)
-np.savez_compressed(f"{WORK}/grids.npz", names=np.array([f"{a}|{b}" for a, b, *_ in res]), lat=np.array([v[2] for v in res]), lon=np.array([v[3] for v in res]),
+np.savez_compressed(f"{WORK}/grids-{A.profile}.npz",
                     E=np.stack([v[5] for v in res]), cell=np.array([v[6] for v in res]))
 print("grids", len(res))
 
 # ---------- model ----------
 import numpy as np, math, sys
-d = np.load(f"{WORK}/grids.npz")
-E_all, cell_all, names = d["E"], d["cell"], d["names"]
+d = np.load(f"{WORK}/grids-{A.profile}.npz")
+E_all, cell_all = d["E"], d["cell"]
 N = E_all.shape[1]; C = N // 2
 def box_mean(E, r):
     N = E.shape[0]
@@ -123,15 +150,16 @@ def fit(X, y, l2=1e-2, it=300):
         w -= np.linalg.solve(H, g)
     return w
 Xtr, ytr = sample(tr); w = fit(Xtr, ytr)
-print("radars", len(idx), "train", len(tr), "test", len(te), "weights", dict(zip(FN + ["b"], np.round(w, 2))))
+print("sites", len(idx), "learned on", len(tr), "held out", len(te))
 yy, xx = np.mgrid[0:N, 0:N]
-def evaluate(sig_km, trials=3):
-    out = {"area_to_truth_ratio": [], "a90_g": [], "a90_p": [], "in90_g": 0, "in90_p": 0, "in50_g": 0, "in50_p": 0, "n": 0}
+def evaluate(wv, sig_km, label, trials=3):
+    r_ = np.random.default_rng(100 + sig_km)  # the same position errors for every profile scored, so they compare fairly
+    out = {"ratio": [], "a90_g": [], "a90_p": [], "in90_g": 0, "in90_p": 0, "in50_g": 0, "in50_p": 0, "n": 0}
     for i in te:
         c = float(cell_all[i]); s = sig_km * 1000 / c
-        lp = np.tensordot(w[:-1], F[i], 1)
+        lp = np.tensordot(wv[:-1], F[i], 1)
         for _ in range(trials):
-            oy, ox = rng.normal(0, s, 2)
+            oy, ox = r_.normal(0, s, 2)
             if abs(oy) > C * 0.6 or abs(ox) > C * 0.6: continue
             g = -((yy - (C + oy)) ** 2 + (xx - (C + ox)) ** 2) / (2 * s * s)
             for name, L in (("g", g), ("p", g + lp)):
@@ -142,23 +170,33 @@ def evaluate(sig_km, trials=3):
                 out["in50_" + name] += pt >= t50; out["in90_" + name] += pt >= t90
                 out["a90_" + name].append((P >= t90).sum() * c * c / 1e6)
                 if name == "g": ag = (P >= pt).sum()
-                else: out["area_to_truth_ratio"].append((P >= pt).sum() / max(ag, 1))
+                else: out["ratio"].append((P >= pt).sum() / max(ag, 1))
             out["n"] += 1
-    n = out["n"]; r = np.array(out["area_to_truth_ratio"])
-    print(f"sigma {sig_km} km: n {n}; area searched before reaching the radar, terrain map vs ellipse alone: median {np.median(r):.2f}, mean {r.mean():.2f}, "
-          f"smaller in {100*(r<1).mean():.0f}% ; 90% area median {np.median(out['a90_g']):.0f} -> {np.median(out['a90_p']):.0f} km2; "
-          f"radar inside 90% area {100*out['in90_g']/n:.0f}% -> {100*out['in90_p']/n:.0f}%; inside 50% area {100*out['in50_g']/n:.0f}% -> {100*out['in50_p']/n:.0f}%")
-for s in (3, 5, 8):
-    evaluate(s)
+    n = out["n"]; r = np.array(out["ratio"])
+    card = {"sigma_km": sig_km, "n": n, "search_ratio_median": round(float(np.median(r)), 2), "smaller_pct": round(100 * float((r < 1).mean())),
+            "in50_pct": round(100 * out["in50_p"] / n), "in50_ellipse_pct": round(100 * out["in50_g"] / n),
+            "in90_pct": round(100 * out["in90_p"] / n), "in90_ellipse_pct": round(100 * out["in90_g"] / n),
+            "a90_km2_median": round(float(np.median(out["a90_p"]))), "a90_ellipse_km2_median": round(float(np.median(out["a90_g"])))}
+    print(f"[{label}] sigma {sig_km} km: n {n}; area searched before reaching the site, terrain map vs ellipse alone: median {card['search_ratio_median']:.2f}, "
+          f"mean {r.mean():.2f}, smaller in {card['smaller_pct']}% ; 90% area median {card['a90_ellipse_km2_median']} -> {card['a90_km2_median']} km2; "
+          f"site inside 90% area {card['in90_ellipse_pct']}% -> {card['in90_pct']}%; inside 50% area {card['in50_ellipse_pct']}% -> {card['in50_pct']}%")
+    return card
+test = [evaluate(w, s, A.profile) for s in (3, 5, 8)]
+if A.score_with:
+    o = json.load(open(A.score_with)); wo = np.array(list(o["w"]) + [o["b"]], dtype=float)
+    for s in (3, 5, 8): evaluate(wo, s, "profile " + o.get("id", "?") + " on these sites")
 
-import json
 wall = fit(*sample(idx))
-json.dump({"v": "site-prior-v1", "features": FN, "w": [round(float(x), 4) for x in wall[:-1]], "b": round(float(wall[-1]), 4), "dist_m": DIST_M,
-           "trained_on": int(len(idx))}, open(f"{WORK}/weights.json", "w"))
-# fixture for the JS port: a 41 x 41 crop and its features at three cells
-i0 = idx[0]; E0 = E_all[i0][C - 20:C + 21, C - 20:C + 21].astype(np.float64); c0 = float(cell_all[i0])
-F0 = features(E0, c0)
-json.dump({"cell": c0, "E": [round(float(x), 2) for x in E0.ravel()], "at": [[20, 20], [5, 30], [33, 12]],
-           "f": [[round(float(F0[k, a, b]), 5) for k in range(F0.shape[0])] for a, b in [[20, 20], [5, 30], [33, 12]]]}, open(f"{WORK}/fixture.json", "w"))
-print("weights", open(f"{WORK}/weights.json").read())
-
+DEF = {"weather": ("Fixed weather radars", "WMO Radar Database (CC BY-SA 4.0)", "Fixed weather radar sites only, not military or mobile ones.")}
+d0 = DEF.get(A.profile, (A.profile, "site list given by hand", ""))
+prof = {"id": A.profile, "v": "site-prior-v2", "name": A.name or d0[0], "src": A.source or d0[1], "lim": A.limits if A.limits is not None else d0[2],
+        "f": FN, "w": [round(float(x), 4) for x in wall[:-1]], "b": round(float(wall[-1]), 4), "n": int(len(idx)),
+        "test": {"learned": int(len(tr)), "held_out": int(len(te)), "by_sigma": test}}
+json.dump(prof, open(f"{WORK}/profile-{A.profile}.json", "w"))
+if A.profile == "weather":
+    # fixture for the JS port: a 41 x 41 crop and its features at three cells
+    i0 = idx[0]; E0 = E_all[i0][C - 20:C + 21, C - 20:C + 21].astype(np.float64); c0 = float(cell_all[i0])
+    F0 = features(E0, c0)
+    json.dump({"cell": c0, "E": [round(float(x), 2) for x in E0.ravel()], "at": [[20, 20], [5, 30], [33, 12]],
+               "f": [[round(float(F0[k, a, b]), 5) for k in range(F0.shape[0])] for a, b in [[20, 20], [5, 30], [33, 12]]]}, open(f"{WORK}/fixture.json", "w"))
+print("profile", json.dumps({k: prof[k] for k in ("id", "w", "b", "n")}))

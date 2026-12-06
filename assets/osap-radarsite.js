@@ -10,21 +10,55 @@
    - Best radar spots round here: long-press ring > Terrain. The same terrain model ranks the ground within 15 km of the point,
      then the five best spots each get a coverage sweep (the radar coverage engine, assets/osap-radarcov.js and
      OSAP_TERRAIN_ANALYSIS.viewshed) and are ranked by the ground they see.
-   The terrain model (site-prior-v1): a logistic model of seven terrain measures, learned from 400 weather radar sites in the WMO
+   Profiles (v2): the terrain model is one profile per kind of site (fixed weather radars first), each carrying its own held-out
+   test card, which the legend shows; a "Kind of site" picker appears once there is more than one. A profile is built by
+   tools/radar_site_prior.py from a list of known sites; the list never goes into the repository, the profile holds only
+   weights and test numbers. A customer can build one from its own list inside its own environment and add it: addProfile()
+   checks its shape and numbers first and never replaces the default.
+   The weather profile (site-prior-v2: v1 with sites closer than 2 km merged, so no test site has a twin in training): a logistic model of seven terrain measures, learned from 400 weather radar sites in the WMO
    Radar Database (CC BY-SA 4.0) against random ground within 15 km of each, on elevation tiles from Terrain Tiles on AWS
    (tools/radar_site_prior.py rebuilds it). Held-out test (200 radars learned, 200 not seen): with a position error of 3 to 8 km,
-   the area searched before reaching the radar, cells taken likeliest first, was median 0.33 to 0.41 of the area the ellipse alone
-   needs, smaller for 83 to 86 % of radars; the 90 % area still held the radar 92 to 93 % of the time.
+   the area searched before reaching the radar, cells taken likeliest first, was median 0.34 to 0.41 of the area the ellipse alone
+   needs, smaller for 85 to 87 % of radars; the 90 % area still held the radar 92 to 94 % of the time.
    Honest limits, said in the legend: learned from fixed weather radar sites, not military or mobile ones (no public list of
    those positions exists); terrain only (no roads, power, buildings, land use); the elevation model is partly a surface
    (forest, big buildings); a likely spot is ground worth checking first, never a finding. Nothing is sent anywhere: the
    elevation tiles are downloaded and the sums run on this device.
-   window.OSAP_RADARSITE = { narrow(site), best(lat, lon), clear, state, M (pure sums, also module.exports for the tests) } */
+   window.OSAP_RADARSITE = { narrow(site, profileId), best(lat, lon, profileId), clear, state, profiles, addProfile, M (pure sums, also module.exports for the tests) } */
 (function (root) {
   "use strict";
-  var MODEL = { v: "site-prior-v1", f: ["tpi1.5km", "tpi5km", "openness", "elev_rel", "peak500m", "peak2km", "tpi500m"],
-    w: [0.1319, 0.2455, 0.4692, 0.254, 0.3832, 1.0445, 0.054], b: -2.4744,
-    dist: [150, 300, 450, 750, 1200, 1800, 2700, 4000, 6000, 9000, 12000], n: 400 };
+  /* Profiles: one terrain model per kind of site, each with its own held-out test card. Built by tools/radar_site_prior.py
+     (profile-ID.json pasted here as is). A customer builds its own the same way, from its own site list inside its own
+     environment, and adds it here (or OSAP_RADARSITE.addProfile for a trial on one device). The first one is the default. */
+  var FN = ["tpi1.5km", "tpi5km", "openness", "elev_rel", "peak500m", "peak2km", "tpi500m"];
+  var DIST = [150, 300, 450, 750, 1200, 1800, 2700, 4000, 6000, 9000, 12000];
+  var PROFILES = [
+    /*@weather*/{id: "weather", v: "site-prior-v2", name: "Fixed weather radars", src: "WMO Radar Database (CC BY-SA 4.0)", lim: "Fixed weather radar sites only, not military or mobile ones.", w: [0.1179, 0.2577, 0.5333, 0.2374, 0.3672, 1.054, 0.0458], b: -2.4695, n: 400, test: {learned: 200, held_out: 200, by_sigma: [{sigma_km: 3, search_ratio_median: 0.39, smaller_pct: 85, in50_pct: 71, in50_ellipse_pct: 55, in90_pct: 94, in90_ellipse_pct: 93}, {sigma_km: 5, search_ratio_median: 0.41, smaller_pct: 86, in50_pct: 69, in50_ellipse_pct: 57, in90_pct: 92, in90_ellipse_pct: 93}, {sigma_km: 8, search_ratio_median: 0.34, smaller_pct: 87, in50_pct: 67, in50_ellipse_pct: 58, in90_pct: 93, in90_ellipse_pct: 96}]}, f: FN }/*@end*/
+  ];
+  var MODEL = PROFILES[0]; MODEL.dist = DIST;
+  /* a profile from outside (a customer's, a trial): the shape the training script writes, numbers in sane ranges, else refused */
+  function checkProfile(p) {
+    var num = function (x, lo, hi) { return typeof x === "number" && isFinite(x) && x >= lo && x <= hi; };
+    if (!p || typeof p !== "object") return "not a profile";
+    if (typeof p.id !== "string" || !/^[a-z0-9-]{1,24}$/.test(p.id)) return "id: 1 to 24 of a-z, 0-9 and -";
+    if (typeof p.name !== "string" || !p.name.trim() || p.name.length > 60) return "name: 1 to 60 characters";
+    if (!Array.isArray(p.f) || p.f.join() !== FN.join()) return "terrain measures differ from this version's seven";
+    if (!Array.isArray(p.w) || p.w.length !== 7 || !p.w.every(function (x) { return num(x, -20, 20); })) return "w: seven weights between -20 and 20";
+    if (!num(p.b, -50, 50)) return "b: a number between -50 and 50";
+    if (!num(p.n, 30, 1e6) || p.n % 1) return "n: learned from 30 sites at least";
+    var t = p.test && p.test.by_sigma;
+    if (!Array.isArray(t) || !t.length || !t.every(function (c) { return c && num(c.sigma_km, 0.1, 100) && num(c.search_ratio_median, 0, 100) && num(c.in90_pct, 0, 100) && num(c.in50_pct, 0, 100); }))
+      return "test: a held-out test card is required";
+    return "";
+  }
+  function profile(id) { for (var k = 0; k < PROFILES.length; k++) if (PROFILES[k].id === id) return PROFILES[k]; return PROFILES[0]; }
+  function addProfile(p) {
+    var why = checkProfile(p); if (why) throw new Error("Profile refused: " + why);
+    var q = { id: p.id, v: String(p.v || "").slice(0, 30), name: p.name.trim(), src: String(p.src || "").slice(0, 120), lim: String(p.lim || "").slice(0, 240), f: FN,
+      w: p.w.slice(), b: p.b, n: p.n, test: { learned: +p.test.learned || 0, held_out: +p.test.held_out || 0, by_sigma: p.test.by_sigma.map(function (c) { return { sigma_km: c.sigma_km, search_ratio_median: c.search_ratio_median, smaller_pct: +c.smaller_pct || 0, in50_pct: c.in50_pct, in50_ellipse_pct: +c.in50_ellipse_pct || 0, in90_pct: c.in90_pct, in90_ellipse_pct: +c.in90_ellipse_pct || 0 }; }) } };
+    for (var k = 0; k < PROFILES.length; k++) if (PROFILES[k].id === q.id) { if (k === 0) throw new Error("Profile refused: the default profile cannot be replaced"); PROFILES[k] = q; return q; }
+    PROFILES.push(q); return q;
+  }
   var K95 = 2.4477; /* a 95 % ellipse's semi-axis in standard deviations (chi-square, 2 degrees of freedom) */
   var RE43 = 6371000 * 4 / 3;
 
@@ -66,8 +100,8 @@
     var hz = new Float64Array(N2), half = Math.floor(n / 2);
     for (var a = 0; a < 16; a++) {
       var th = 2 * Math.PI * a / 16, best = new Float64Array(N2).fill(-Infinity);
-      for (var q = 0; q < MODEL.dist.length; q++) {
-        var k = MODEL.dist[q] / cell, dy = bround(k * Math.sin(th)), dx = bround(k * Math.cos(th));
+      for (var q = 0; q < DIST.length; q++) {
+        var k = DIST[q] / cell, dy = bround(k * Math.sin(th)), dx = bround(k * Math.cos(th));
         if (dy === 0 && dx === 0) continue;
         if (Math.max(Math.abs(dy), Math.abs(dx)) >= half) continue;
         var dist = cell * Math.hypot(dy, dx), drop = dist * dist / (2 * RE43);
@@ -85,7 +119,7 @@
     return F;
   }
   /* log-odds of "a radar would sit here" for every cell */
-  function logit(F) { var n2 = F[0].length, o = new Float32Array(n2).fill(MODEL.b); for (var f = 0; f < 7; f++) for (var p = 0; p < n2; p++) o[p] += MODEL.w[f] * F[f][p]; return o; }
+  function logit(F, pr) { pr = pr || MODEL; var n2 = F[0].length, o = new Float32Array(n2).fill(pr.b); for (var f = 0; f < 7; f++) for (var p = 0; p < n2; p++) o[p] += pr.w[f] * F[f][p]; return o; }
   /* the position error: log of a normal distribution from a 95 % ellipse (a, b km semi-axes, az degrees from north of the long
      axis) centred at cell (cx, cy); i runs east, j south */
   function ellLog(n, cell, cx, cy, e) {
@@ -126,14 +160,14 @@
     }
     return out;
   }
-  var M = { MODEL: MODEL, K95: K95, bround: bround, boxMean: boxMean, winMax: winMax, features: features, logit: logit, ellLog: ellLog, normalise: normalise, hpd: hpd, spots: spots };
+  var M = { MODEL: MODEL, PROFILES: PROFILES, profile: profile, checkProfile: checkProfile, addProfile: addProfile, K95: K95, bround: bround, boxMean: boxMean, winMax: winMax, features: features, logit: logit, ellLog: ellLog, normalise: normalise, hpd: hpd, spots: spots };
   if (typeof module !== "undefined" && module.exports) { module.exports = M; return; }
 
   /* ---------- on the map ---------- */
   var W = root, D = document, map = W.__asapMap, L = W.L;
   if (!map || !L || /[?&](watchscan|wopen)=/.test(location.search)) return;
-  var VERSION = "osap-radarsite/1";
-  var ST = { run: 0, busy: false, err: "", res: null, kind: "" };
+  var VERSION = "osap-radarsite/2";
+  var ST = { run: 0, busy: false, err: "", res: null, kind: "", pid: PROFILES[0].id, last: null };
   var lay = L.layerGroup(), img = null, imgUrl = null;
   if (!map.getPane("rspane")) { map.createPane("rspane"); map.getPane("rspane").style.zIndex = 415; map.getPane("rspane").style.pointerEvents = "none"; }
   if (!map.getPane("rsmark")) { map.createPane("rsmark"); map.getPane("rsmark").style.zIndex = 640; }
@@ -160,9 +194,19 @@
     } else if (r && ST.kind === "best") {
       h += "<p>Numbered by the ground a radar 10 m up would see (target 100 m up, within " + esc(r.km) + " km), 1 most. Spots picked by the terrain model within 15 km of the point.</p>";
     }
-    if (r || ST.err) h += '<p style="font-size:11px">Learned from ' + MODEL.n + " fixed weather radar sites (WMO Radar Database), not military or mobile ones. Terrain only: no roads, power or buildings. A likely spot is ground worth checking first, not a finding.</p>" +
+    var pr = profile(ST.pid);
+    if (PROFILES.length > 1 && (r || ST.err || ST.busy)) h += '<p><label>Kind of site <select data-rsite="profile">' + PROFILES.map(function (x) { return '<option value="' + esc(x.id) + '"' + (x.id === pr.id ? " selected" : "") + ">" + esc(x.name) + "</option>"; }).join("") + "</select></label></p>";
+    if (r || ST.err) h += '<p style="font-size:11px">' + esc(pr.name) + ": learned from " + esc(pr.n) + " known sites" + (pr.src ? " (" + esc(pr.src) + ")" : "") + ". " + esc(pr.lim || "") +
+      " Terrain only: no roads, power or buildings. A likely spot is ground worth checking first, not a finding.</p>" + testLine(pr) +
       '<p><button type="button" data-rsite="clear">Clear</button></p>';
     W.OSAP_LEGEND.set("radarsite", h + "</div>");
+  }
+  /* the profile's own held-out test, in words: what it is worth before anyone leans on it */
+  function testLine(pr) {
+    var t = pr.test, c = t && t.by_sigma && t.by_sigma.filter(function (x) { return x.sigma_km === 5; })[0] || (t && t.by_sigma && t.by_sigma[0]);
+    if (!c) return "";
+    return '<p style="font-size:11px">Tested on ' + esc(t.held_out || "?") + " sites it never saw (position error " + esc(c.sigma_km) + " km): searched " + esc(Math.round((1 - c.search_ratio_median) * 100)) +
+      " % less ground before reaching the site (median), the 90 % area held it " + esc(c.in90_pct) + " % of the time, the 50 % area " + esc(c.in50_pct) + " %.</p>";
   }
   function clear() {
     ST.run++; ST.busy = false; ST.err = ""; ST.res = null;
@@ -214,14 +258,15 @@
   }
 
   /* emitter: { la, lo, a, b, az } (placed: the 95 % ellipse in km) or { la, lo, r } (r km) */
-  function narrow(e) {
+  function narrow(e, pid) {
     clear(); if (!map.hasLayer(lay)) lay.addTo(map);
+    var pr = profile(pid || ST.pid); ST.pid = pr.id; ST.last = { kind: "narrow", e: e };
     var a = e.a != null ? +e.a : +e.r || 30, b = e.a != null ? (e.b != null ? +e.b : a) : a, az = e.a != null ? +e.az || 0 : 0;
     var R = Math.min(60000, 3 * a * 1000 / K95 + 12000), res = Math.max(120, Math.ceil(2 * R / 360));
     var run = ++ST.run; ST.busy = true; ST.kind = "narrow"; legend();
     return ground(+e.la, +e.lo, R, res).then(function (r) {
       if (run !== ST.run) return null;
-      var c = (r.n - 1) / 2, g = ellLog(r.n, r.cell, c, c, { a: a, b: b, az: az }), F = features(r.E, r.n, r.cell), lg = logit(F);
+      var c = (r.n - 1) / 2, g = ellLog(r.n, r.cell, c, c, { a: a, b: b, az: az }), F = features(r.E, r.n, r.cell), lg = logit(F, pr);
       var P = normalise(r.E, [g, lg]), G = normalise(r.E, [g]), h = hpd(P, [0.5, 0.9]), hg = hpd(G, [0.9]);
       r.h50 = h[0.5][1]; r.h90 = h[0.9][1]; r.g90 = hg[0.9][1];
       var list = spots(P, r.n, r.cell, 5, 1500);
@@ -232,15 +277,16 @@
     }).catch(function (x) { if (run !== ST.run) return null; ST.busy = false; ST.err = (x && x.message) || String(x); legend(); return null; });
   }
   /* the best spots for a radar within 15 km of a point, ranked by the ground they see */
-  function best(lat, lon) {
+  function best(lat, lon, pid) {
     clear(); if (!map.hasLayer(lay)) lay.addTo(map);
+    var pr = profile(pid || ST.pid); ST.pid = pr.id; ST.last = { kind: "best", lat: lat, lon: lon };
     var run = ++ST.run, KM = 50; ST.busy = true; ST.kind = "best"; legend();
     var T = W.OSAP_TERRAIN_ANALYSIS;
     return ground(lat, lon, 27000, 150).then(function (r) {
       if (run !== ST.run) return null;
       var c = (r.n - 1) / 2, rr = 15000 / r.cell, inside = new Float32Array(r.n * r.n);
       for (var j = 0; j < r.n; j++) for (var i = 0; i < r.n; i++) inside[j * r.n + i] = (i - c) * (i - c) + (j - c) * (j - c) <= rr * rr ? 0 : -1e9;
-      var P = normalise(r.E, [inside, logit(features(r.E, r.n, r.cell))]), list = spots(P, r.n, r.cell, 5, 2000);
+      var P = normalise(r.E, [inside, logit(features(r.E, r.n, r.cell), pr)]), list = spots(P, r.n, r.cell, 5, 2000);
       r.km = KM; ST.res = r;
       var cand = list.map(function (s) { var ll = r.toLL(s.i, s.j); return { s: s, lat: ll[0], lon: ll[1], seen: null }; });
       if (!T || !T.viewshed) throw new Error("Terrain analysis is still loading. Try again in a moment.");
@@ -274,12 +320,19 @@
   D.addEventListener("click", function (e) {
     var t = e.target.closest && e.target.closest("[data-radarsite],[data-rsite]"); if (!t) return;
     e.preventDefault();
-    if (t.hasAttribute("data-rsite")) { clear(); return; }
+    if (t.hasAttribute("data-rsite")) { if (t.getAttribute("data-rsite") === "clear") clear(); return; }
     var v = String(t.getAttribute("data-radarsite")).split(",").map(Number);
     if (!(isFinite(v[0]) && isFinite(v[1]))) return;
     map.closePopup();
     narrow(v.length >= 5 ? { la: v[0], lo: v[1], a: v[2], b: v[3], az: v[4] } : { la: v[0], lo: v[1], r: v[2] });
   });
-  W.OSAP_RADARSITE = { version: VERSION, narrow: narrow, best: best, clear: clear, M: M,
-    state: function () { var r = ST.res; return { busy: ST.busy, err: ST.err, kind: ST.kind, img: !!img, result: r ? { n: r.n, cell: r.cell, h50: r.h50, h90: r.h90, g90: r.g90, spots: r.spots || [] } : null }; } };
+  /* another kind of site: the same place worked out again with that profile */
+  D.addEventListener("change", function (e) {
+    var t = e.target; if (!t || t.getAttribute("data-rsite") !== "profile") return;
+    var L0 = ST.last; ST.pid = profile(t.value).id; if (!L0) return;
+    if (L0.kind === "narrow") narrow(L0.e, ST.pid); else best(L0.lat, L0.lon, ST.pid);
+  });
+  W.OSAP_RADARSITE = { version: VERSION, narrow: narrow, best: best, clear: clear, M: M, addProfile: addProfile,
+    profiles: function () { return PROFILES.map(function (x) { return { id: x.id, name: x.name, n: x.n }; }); },
+    state: function () { var r = ST.res; return { busy: ST.busy, err: ST.err, kind: ST.kind, profile: ST.pid, img: !!img, result: r ? { n: r.n, cell: r.cell, h50: r.h50, h90: r.h90, g90: r.g90, spots: r.spots || [] } : null }; } };
 })(typeof window !== "undefined" ? window : this);
