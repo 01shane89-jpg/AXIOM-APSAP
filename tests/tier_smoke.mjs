@@ -205,6 +205,41 @@ gate = true;
   ok(errors.length === 0, "Free: no page errors " + errors.join(" | "));
   await ctx.close();
 }
+// 3b. Today, signed in (Shane 2026-12-06): the name and plan at the top, a tap opens the plans; a Settings gear opens the
+// same Settings panel as the map's, over Today; Escape closes the panel, not Today. On a phone both fit the header.
+for (const [tok, vp, tag] of [["tok-free", { width: 1400, height: 900 }, "desktop"], ["tok-free", { width: 390, height: 844 }, "phone"], ["tok-full", { width: 1400, height: 900 }, "Full"]]) {
+  const { ctx, p, errors } = await open(tok, "", 3600e3, undefined, vp);
+  const top = await p.evaluate(() => {
+    const T = document.getElementById("today"), a = T && T.querySelector("[data-acct]"), g = T && T.querySelector("[data-tdset]");
+    const box = (el) => { if (!el) return null; const r = el.getBoundingClientRect(); return { l: Math.round(r.left), r: Math.round(r.right), t: Math.round(r.top), h: Math.round(r.height) }; };
+    return { today: !!(T && !T.hidden), acct: a ? a.textContent : null, up: !!(a && a.querySelector(".tdup")), a: box(a), g: box(g), gl: g ? g.getAttribute("aria-label") || g.textContent : null, sw: document.documentElement.scrollWidth, tw: T ? T.scrollWidth : 0, w: innerWidth };
+  });
+  const free = tok === "tok-free";
+  ok(top.today && top.acct === (free ? "freeFreeUpgrade" : "fullFull") && top.up === free, tag + " Today: the name and plan at the top" + (free ? ", with Upgrade" : ", no Upgrade on the top plan") + " " + JSON.stringify(top));
+  ok(top.a && top.g && top.a.t < 160 && top.g.t < 160 && top.a.r <= top.w && top.g.r <= top.w && top.a.h >= 40 && top.g.h >= 40 && top.tw <= top.w, tag + " Today: the chip and the Settings gear sit in the header, inside the screen, 40 px tall or more");
+  if (process.env.SHOT_DIR) await p.screenshot({ path: process.env.SHOT_DIR + "/today-acct-" + tag + ".png" });
+  await p.click("#today [data-acct]"); await p.waitForTimeout(300);
+  const dlg = await wall(p);
+  ok(dlg && /Plan and sign-in/.test(dlg.text) && (free ? /Mid/.test(dlg.text) && /Full/.test(dlg.text) : true), tag + " Today: tapping the chip opens Plan and sign-in with the plans");
+  await p.click("#tierdlg .x"); await p.waitForTimeout(200);
+  ok(!(await wall(p)) && (await p.evaluate(() => !document.getElementById("today").hidden)), tag + " Today: closing the plans leaves Today open");
+  await p.click("#today [data-tdset]"); await p.waitForTimeout(300);
+  const pop = await p.evaluate(() => {
+    const P = document.getElementById("tidy-pop"); if (!P || P.hidden) return null;
+    const r = P.getBoundingClientRect(), hit = document.elementFromPoint(r.left + r.width / 2, r.top + Math.min(r.height / 2, 60));
+    const plan = P.querySelector('[data-tp="@plan"]');
+    return { over: P.contains(hit), mycc: !!P.querySelector('[data-tp="@mycc"]'), plan: plan ? plan.textContent : null, exp: document.querySelector("#today [data-tdset]").getAttribute("aria-expanded"), r: Math.round(r.right), w: innerWidth };
+  });
+  ok(pop && pop.over && pop.mycc && pop.exp === "true" && pop.r <= pop.w, tag + " Today: the gear opens Settings over Today, with My countries and setup " + JSON.stringify(pop));
+  ok(pop && pop.plan === (free ? "Plan and sign-infree · Free plan. Upgrade" : "Plan and sign-infull · Full plan"), tag + " Settings: Plan and sign-in names the account and plan " + JSON.stringify(pop && pop.plan));
+  if (process.env.SHOT_DIR) await p.screenshot({ path: process.env.SHOT_DIR + "/today-settings-" + tag + ".png" });
+  await p.keyboard.press("Escape"); await p.waitForTimeout(300);
+  ok(await p.evaluate(() => document.getElementById("tidy-pop").hidden && !document.getElementById("today").hidden), tag + " Today: Escape closes Settings and stays on Today");
+  await p.click("#today [data-tdset]"); await p.waitForTimeout(200); await p.click("#today [data-tdset]"); await p.waitForTimeout(200);
+  ok(await p.evaluate(() => document.getElementById("tidy-pop").hidden), tag + " Today: a second tap on the gear closes Settings");
+  ok(errors.length === 0, tag + " Today account: no page errors " + errors.join(" | "));
+  await ctx.close();
+}
 // 4. Full plan
 {
   const { ctx, p, errors } = await open("tok-full");
