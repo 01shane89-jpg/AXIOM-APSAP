@@ -1,0 +1,1 @@
+{"schema":"osap-avwx/1","built":"2026-12-06T02:33:48.731Z","cell":"0_80","st":[{"id":"VCRI","n":"Mattala/Rajapaksa Intl","c":"LK","la":6.287,"lo":81.125,"el":50,"m":{"raw":"METAR VCRI 060210Z 04003KT 9999 FEW018 27/24 Q1010","t":1796523000000,"cat":"VFR","wd":40,"ws":3,"wg":null,"vis":6,"visp":true,"cig":null,"sky":"FEW018","tc":27,"dc":24,"alt":29.82,"wx":null},"f":null}]}
