@@ -58,6 +58,9 @@ const FIX = { schema: "osap-rfi/1", rules: "rfi-v1", built: new Date(NOW - 40 * 
     { id: "rfi-2843-1009", la: 10.95, lo: 104.3, r: 30, cells: 4, area: [[104.2, 10.85], [104.4, 10.85], [104.4, 11.05], [104.2, 11.05]], st: "quiet", hits: 8, looks: 10, days: 8, geo: 3,
       recent: [0, 4], base: [8, 6], psd: 300, first: iso(NOW - 85 * DAY), last: iso(NOW - 40 * DAY), passes: [pass(40, "A", 99, "IW2")],
       act: "x.....x.....x..x...x....x...x...x.....o.....o.....o.....o...........................o.....", fix: { la: 10.9, lo: 104.1, a: 14, b: 5, az: 80, n: 12, g: 3, lines: [[103.7, 10.91, 104.5, 10.89], [104.5, 10.95, 103.7, 10.86], [103.8, 10.88, 104.4, 10.92]] },
+        pl: [[103.7, 10.91, 104.5, 10.89, iso(NOW - 80 * DAY).slice(0, 16) + "Z", "S1C", "A99", 80], [104.5, 10.95, 103.7, 10.86, iso(NOW - 70 * DAY).slice(0, 16) + "Z", "S1C", "D91", 70],
+          [103.8, 10.88, 104.4, 10.92, iso(NOW - 60 * DAY).slice(0, 16) + "Z", "S1D", "A12", 90], [103.7, 10.92, 104.5, 10.88, iso(NOW - 50 * DAY).slice(0, 16) + "Z", "S1C", "A99", 60],
+          [104.5, 10.94, 103.7, 10.87, iso(NOW - 40 * DAY).slice(0, 16) + "Z", "S1D", "D91", 75]],
       kr: [["Test Radar <b>", "KH", 12, 5430, "in"], ["Far Radar", "KH", 41, 5625, "out"]], ka: ["Phnom Penh International Airport", "VDPP", 20, "L", 0],
       sats: [["S1C", 8, 10]], cf: { g: "moderate", pts: 3, why: [[2, "geo3"], [1, "fixed"]], loc: "placed" } }] };
 
@@ -181,6 +184,29 @@ const txt = (h) => h.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
   ok((await nLines()) === 3, "desktop: opening it draws the 3 crossing lines, and they stay while its report shows");
   await p.evaluate(() => { const x = document.querySelector("#rv-pkg .pkghead .x"); if (x) x.click(); else window.__asapMap.closePopup(); }); await p.waitForTimeout(400);
   ok((await nLines()) === 0, "desktop: closing its report removes them");
+  // pass by pass: Show the pass lines draws them one look colour each, stepped in time order, with controls on the map to step and play
+  await p.evaluate(() => { window.OSAP_RFI.layer().getLayers().find((x) => x.rfi === "site:quiet").openPopup(); }); await p.waitForTimeout(500);
+  ok(await p.evaluate(() => /Show the pass lines \(5\)/.test((document.querySelector("[data-rfipl]") || {}).textContent || "")), "desktop: a placed site's report offers Show the pass lines (5)");
+  await p.evaluate(() => document.querySelector("[data-rfipl]").click()); await p.waitForTimeout(500);
+  const plState = () => p.evaluate(() => window.OSAP_RFI.passLines());
+  const plLeg = () => p.evaluate(() => (document.querySelector(".rfiplbar") || {}).textContent || "");
+  let ps = await plState(), lg = await plLeg();
+  ok(ps && ps.n === 5 && ps.k === 1 && ps.drawn === 1 && /Pass 1 of 5/.test(lg) && /S1C ascending, orbit 99/.test(lg) && /descending, orbit 91 \(2\)/.test(lg) && /not a bearing to a known radar/.test(lg), "desktop: it starts at the first pass, with its time, satellite and look, a colour key per look (" + lg.slice(0, 140) + ")");
+  ok(await p.evaluate(() => { const b = window.__asapMap.getBounds(); return b.contains([10.9, 104.1]) && window.__asapMap.getZoom() >= 8; }), "desktop: the map goes to the lines");
+  await p.evaluate(() => document.querySelector('[data-rfipl-do="next"]').click()); await p.evaluate(() => document.querySelector('[data-rfipl-do="next"]').click()); await p.waitForTimeout(200);
+  ps = await plState();
+  ok(ps.k === 3 && ps.drawn === 3 && /Pass 3 of 5/.test(await plLeg()) && /S1D ascending, orbit 12/.test(await plLeg()), "desktop: Next adds the passes one by one (3 of 5 drawn)");
+  ok(await p.evaluate(() => { const w = []; window.__asapMap.eachLayer((x) => { if (x.rfi === "pl" && x.getLatLngs) w.push([x.options.weight, x.options.color]); }); return w.length === 3 && w.filter((q) => q[0] === 5).length === 1 && new Set(w.map((q) => q[1])).size === 3; }), "desktop: the newest pass shown is bold, one colour per look");
+  await p.evaluate(() => { const r = document.querySelector("[data-rfipl-k]"); r.value = "5"; r.dispatchEvent(new Event("input", { bubbles: true })); }); await p.waitForTimeout(200);
+  ok((await plState()).drawn === 5, "desktop: the slider shows every pass up to the one picked");
+  await p.evaluate(() => document.querySelector('[data-rfipl-do="play"]').click()); await p.waitForTimeout(150);
+  ps = await plState();
+  ok(ps.playing && ps.k === 1, "desktop: Play starts again from the first pass");
+  await p.waitForTimeout(5200);
+  ps = await plState();
+  ok(!ps.playing && ps.k === 5 && ps.drawn === 5, "desktop: Play steps through every pass and stops on the last");
+  await p.evaluate(() => document.querySelector('[data-rfipl-do="hide"]').click()); await p.waitForTimeout(200);
+  ok((await plState()) === null && (await plLeg()) === "" && !(await p.evaluate(() => { let n = 0; window.__asapMap.eachLayer((x) => { if (x.rfi === "pl") n++; }); return n; })), "desktop: Hide removes the lines and the controls");
   // the area check: nothing asked of OpenStreetMap before a tap; then radar structures within the ellipse, listed and drawn
   ok(!got.some((x) => /overpass/.test(x)), "desktop: the area check fetches nothing before a tap");
   t = txt(await popOf(p, "site:quiet"));

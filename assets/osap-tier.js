@@ -515,8 +515,8 @@
     return q.seats + " seats: " + usd(q.total) + per + (q.off ? " (" + usd(q.subtotal) + " less the launch offer" + (interval === "month" ? ", for the first 12 months" : " for the first year") + ")" : "") + ".";
   }
   var TMWHAT = {
-    team: "Full for every seat, a shared team with an admin, and team cases you invite seats into. 3 seats or more, monthly or yearly.",
-    org: "Full for 25 seats, more seats as you need them, yearly with one invoice for the organization.",
+    team: "Full for every seat, plus what only a team gets: alert areas an admin keeps for the whole team, each sent to the phone of every member who turns them on; a team activity log with CSV download; team cases where claim trails are saved with the team's notes; and an admin who adds and removes seats. 3 seats or more, monthly or yearly.",
+    org: "Everything in Team for 25 seats, more seats as you need them, yearly with one invoice for the organization.",
     pilot: "60 days of Full for up to 25 seats. The US$2,500 comes off your first Organization year if you stay.",
   };
   function teamPlansHtml() {
@@ -524,6 +524,7 @@
     if (!B) return "";
     return "<h3>Teams and organizations</h3><p>Team US$" + B.team.seat.month + " a seat a month or US$" + B.team.seat.year + " a seat a year (" + B.team.minSeats + " seats or more). Organization US$" +
       B.org.base.toLocaleString("en-US") + " a year for " + B.org.included + " seats, US$" + B.org.extraSeat + " a year for each seat more. Paid pilot US$" + B.pilot.price.toLocaleString("en-US") + " for " + B.pilot.days + " days.</p>" +
+      "<p>What a team seat adds to Full: team alert areas that reach every member who turns them on, a team activity log, and an admin who decides who is in. Someone removed from the team loses the seat, its cases and its alerts.</p>" +
       '<div class="trbtns"><button type="button" class="refresh" data-tr="team"' + (UI.busy ? " disabled" : "") + ">" + (CFG.signedIn ? "Team plans and my team" : "Team plans") + "</button></div>";
   }
   function teamHtml() {
@@ -587,6 +588,8 @@
     }
     /* team alert areas: filled by assets/osap-team-alerts.js from netlify/functions/osap-team-watches.mjs */
     h += '<div class="tmalerts" data-team="' + esc(t.id) + '"></div>';
+    /* the team's activity log, admins only: filled by assets/osap-team-activity.js from netlify/functions/osap-team-activity.mjs */
+    if (admin) h += '<div class="tmactivity" data-team="' + esc(t.id) + '"></div>';
     h += '<div class="trbtns"><button type="button" class="refresh" data-tm="leave"' + dis + '>Leave the team</button><button type="button" class="refresh" data-tr="plans">Back</button></div>';
     return h;
   }

@@ -1,7 +1,7 @@
 // Possible radar emitters from Sentinel-1 RFI flags (tools/rfi_lib.mjs, rules rfi-v1). Run from the repo root: node tests/rfi.test.mjs
 // Fixtures: a real RFI annotation (S1C pass over Cambodia, 27 Nov 2026) and its STAC item with tie points from the GeoTIFF.
 import fs from "node:fs";
-import { CONF, CONF_HIGH, confidence, ACT, BACK_GAP_LOOKS, holes, activity, RULES, FIX, SOURCE, SWATH, AZ_KM, BURST_MS, parseRfi, sceneRecord, mapper, sampleQuad, eachCell, findSites, prune, km, hull, cellOf, cellKey, newSites, burstLines, fixSite, fixSites, coverage, COV, LINE_KEEP_D, compactLines, expandLines, pruneLines } from "../tools/rfi_lib.mjs";
+import { CONF, CONF_HIGH, confidence, ACT, BACK_GAP_LOOKS, holes, activity, RULES, FIX, SOURCE, SWATH, AZ_KM, BURST_MS, parseRfi, sceneRecord, mapper, sampleQuad, eachCell, findSites, prune, km, hull, cellOf, cellKey, newSites, burstLines, fixSite, fixSites, passLines, coverage, COV, LINE_KEEP_D, compactLines, expandLines, pruneLines } from "../tools/rfi_lib.mjs";
 
 let fails = 0;
 function ok(c, m) { console.log((c ? "PASS " : "FAIL ") + m); if (!c) fails++; }
@@ -128,6 +128,14 @@ ok(fx && km(fx.la, fx.lo, E[1], E[0]) < 6 && fx.n === 15 && fx.g === 3, "lines f
 ok(fx && fx.a >= km(fx.la, fx.lo, E[1], E[0]) && fx.a <= 40, "its ellipse (" + (fx && fx.a + " x " + fx.b) + " km) reaches the emitter");
 ok(fx && fx.a >= 4 && fx.b >= 4 && fx.a >= fx.b && fx.az >= 0 && fx.az < 180 && fx.lines.length === 3 && fx.lines.every((q) => q.length === 4 && q.every(isFinite)), "95 % ellipse (" + (fx && fx.a + " x " + fx.b + " km") + ") and one line per look direction for the map");
 ok(JSON.stringify(fixSite(fsite, lines)) === JSON.stringify(fx), "same input, same fix and ellipse (fixed bootstrap seed)");
+const pls = passLines(fsite, lines);
+ok(pls.length === 15 && pls.every((q) => q.length === 8 && q.slice(0, 4).every(isFinite) && /^\d{4}-\d\d-\d\dT\d\d:\d\dZ$/.test(q[4]) && /^S1/.test(q[5]) && /^[AD]\d+$/.test(q[6]) && q[7] > 0)
+  && pls.every((q, i) => !i || pls[i - 1][4] <= q[4]) && new Set(pls.map((q) => q[6])).size === 3, "pass lines: every pass's line near the site, oldest first, with its time, satellite and look (15 passes, 3 looks)");
+const many = []; for (let i = 0; i < 60; i++) many.push({ ...lines[i % lines.length], pk: "S1C" + i, t: new Date(NOW - (90 - i) * DAY).toISOString() });
+const plm = passLines(fsite, many);
+ok(plm.length === 40 && plm[39][4] === new Date(NOW - 31 * DAY).toISOString().slice(0, 16) + "Z", "pass lines capped at the newest 40 of 60 passes, newest last");
+const onePl = passLines(fsite, lines.filter((l) => l.geo === "A99"));
+ok(fixSite(fsite, lines.filter((l) => l.geo === "A99")) === null && onePl.length === 6, "an unplaced site (one look only) still gets its pass lines (6), to show why they do not cross");
 // the same emitter moved south of the equator and west of Greenwich (a negative bootstrap seed crashed the 1 Dec 15:35Z run)
 const mv = (la, lo) => [la - 2 * E[1], lo - E[0] - 70];
 const sw_ = { ...fsite, la: mv(fsite.la, fsite.lo)[0], lo: mv(fsite.la, fsite.lo)[1], area: fsite.area.map((q) => [mv(q[1], q[0])[1], mv(q[1], q[0])[0]]) };
@@ -154,7 +162,7 @@ const cv1 = coverage(bs.slice(0, 1).concat(bs.slice(0, 1)), NOW);
 ok(cv1.g.split("").filter((c) => c !== "0").every((c) => c === "1") && cv1.g.includes("1"), "the same pass twice counts once (\"1\": under 3 passes)");
 ok(coverage(bs, NOW + 200 * DAY).g.indexOf("1") < 0 && !/[123]/.test(coverage(bs, NOW + 200 * DAY).g), "passes older than the window do not count");
 const sites2 = findSites(bs, NOW), nl = fixSites(sites2, bs.concat(scenes));
-ok(nl.lines === 15 && nl.merged === 0 && sites2[0].fix && sites2[0].fix.la === fx.la, "fixSites adds the fix; scenes without bursts are skipped");
+ok(nl.lines === 15 && nl.merged === 0 && sites2[0].fix && sites2[0].fix.la === fx.la && Array.isArray(sites2[0].pl) && sites2[0].pl.length === 15, "fixSites adds the fix and the pass lines; scenes without bursts are skipped");
 const twin = { ...sites2[0], fix: undefined, id: "twin", hits: sites2[0].hits - 2, la: sites2[0].la + 0.15 }, pair = [sites2[0], twin].map((x) => ({ ...x, fix: undefined }));
 const r2 = fixSites(pair, bs);
 ok(r2.merged === 1 && pair.length === 1 && pair[0].id === sites2[0].id && pair[0].fix.same === 1, "two sites whose fixes land on the same place become one, the more often flagged");

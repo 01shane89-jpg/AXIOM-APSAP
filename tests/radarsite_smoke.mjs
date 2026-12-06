@@ -99,6 +99,12 @@ const legend = (p) => p.evaluate(() => (document.querySelector(".rsleg") || {}).
   ok(await p.evaluate(() => document.querySelectorAll(".rsspot").length === 5), "desktop: five numbered spots on the map");
   await p.evaluate(() => document.querySelector(".rsspot").parentElement && document.querySelectorAll(".leaflet-marker-icon.rsspot")[0].click()); await p.waitForTimeout(300);
   ok(await p.evaluate(() => { const q = document.querySelector(".leaflet-popup .rspop"); return !!q && /Likely spot \d/.test(q.textContent) && /% of the probability within 1 km/.test(q.textContent) && /47P/.test(q.textContent) && !!q.querySelector("[data-radarcov]"); }), "desktop: a spot's pop-up: its share, grid, and Radar coverage from here");
+  ok(await p.evaluate(() => { const q = document.querySelector(".leaflet-popup .rspop"); if (!q) return false; const s2 = q.querySelector('a[href*="S2_L2A_CDAS"]'), ge = q.querySelector('a[href^="https://earth.google.com/web/@"]');
+    return !!q.querySelector("[data-rsite-look]") && !!s2 && /zoom=15/.test(s2.href) && !!ge && s2.target === "_blank" && /noopener/.test(ge.rel); }), "desktop: a spot's pop-up has Aerial photos here, Sentinel-2 (last 60 days) and Google Earth");
+  const spotLL = await p.evaluate(() => window.OSAP_RADARSITE.state().result.spots[0]);
+  await p.evaluate(() => document.querySelector(".leaflet-popup .rspop [data-rsite-look]").click()); await p.waitForTimeout(400);
+  ok(await p.evaluate((ll) => { const c = window.__asapMap.getCenter(); return window.OSAP_BASEMAP.get() === "sat" && window.__asapMap.getZoom() >= 16 && Math.abs(c.lat - ll.lat) < 0.002 && Math.abs(c.lng - ll.lon) < 0.002; }, spotLL), "desktop: Aerial photos here goes to the spot on the Satellite map, zoomed in");
+  await p.evaluate(() => { window.OSAP_BASEMAP.set("grey"); window.__asapMap.setView([13.75, 100.5], 10, { animate: false }); }); await p.waitForTimeout(1500);
   if (OUT) await p.screenshot({ path: OUT + "/radarsite-narrow.png" });
   /* a second profile (a made-up one that shuns high ground): the picker appears and works the same place out again with it */
   await p.evaluate(() => window.OSAP_RADARSITE.addProfile({ id: "smoke-low", name: "Smoke low ground", f: window.OSAP_RADARSITE.M.MODEL.f, w: [0, 0, 0, -2, 0, 0, 0], b: 0, n: 80,
@@ -128,7 +134,7 @@ const legend = (p) => p.evaluate(() => (document.querySelector(".rsleg") || {}).
   ok(on[0] && on[1] && !off[0] && !off[1], "desktop: it turns Elevation colors and Contour lines on and off (" + JSON.stringify([on, off]) + ")");
   /* best radar spots */
   await p.evaluate(() => { window.OSAP_RFI.set(false); window.__asapMap.closePopup(); });
-  await p.evaluate((c) => { window.__asapMap.setView(c, 10); window.OSAP_ATAK.ring(c[0], c[1]); }, C0); await p.waitForTimeout(200);
+  await p.evaluate((c) => { window.__asapMap.setView(c, 10, { animate: false }); window.OSAP_ATAK.ring(c[0], c[1]); }, C0); await p.waitForTimeout(200);
   await p.click('#atk-ring [data-rk="terrain"]'); await p.waitForTimeout(200);
   ok(await p.evaluate(() => /Best radar spots round here/.test((document.querySelector(".leaflet-popup .vsmenu") || {}).textContent || "")), "desktop: long-press Terrain lists Best radar spots round here");
   await p.evaluate(() => [...document.querySelectorAll(".vsmenu [data-vm]")].find((b) => /Best radar spots/.test(b.textContent)).click());
