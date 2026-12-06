@@ -43,6 +43,7 @@ jobs:
       - run: node tests/ceo_metrics.test.mjs
       # feature scorecards for /team (tools/scorecard_source_check.mjs, netlify/functions/ceo-scorecards.mjs): internal, token-only
       - run: node tests/scorecard_source_check.test.mjs
+      - run: node tests/scorecard_mt.test.mjs
       # owner-only features (tools/locked.mjs, docs/LOCKED_FEATURES.md): deny by default, sealed data, edge functions
       - run: node tests/locked.test.mjs
       # reviews (tools/reviews.mjs, netlify/functions/osap-reviews.mjs) and when the app asks for one (assets/osap-reviews.js)
