@@ -515,9 +515,9 @@
     return q.seats + " seats: " + usd(q.total) + per + (q.off ? " (" + usd(q.subtotal) + " less the launch offer" + (interval === "month" ? ", for the first 12 months" : " for the first year") + ")" : "") + ".";
   }
   var TMWHAT = {
-    team: "Full for every seat, plus what only a team gets: alert areas an admin keeps for the whole team, each sent to the phone of every member who turns them on; a team activity log with CSV download; team cases where claim trails are saved with the team's notes; and an admin who adds and removes seats. 3 seats or more, monthly or yearly.",
+    team: "Full for every seat, plus what only a team gets: alert areas an admin keeps for the whole team, each sent to the phone of every member who turns them on; a team activity log with CSV download; and an admin who adds and removes seats (someone removed also leaves the team's linked cases). 3 seats or more, monthly or yearly.",
     org: "Everything in Team for 25 seats, more seats as you need them, yearly with one invoice for the organization.",
-    pilot: "60 days of Full for up to 25 seats. The US$2,500 comes off your first Organization year if you stay.",
+    pilot: "60 days of Full for up to 25 seats. The US$2,500 comes off your first Organization year if you move to Organization within {days} days of the pilot's end.",
   };
   function teamPlansHtml() {
     var B = CFG.rules.business;
@@ -545,7 +545,7 @@
       h += "<p>Set up a team and pay for its seats. You become its admin and take the first seat.</p>" +
         '<form data-tr-form="tmnew"><label>Team name<input name="name" maxlength="60" required autocomplete="organization"></label>' +
         '<label>Plan<select name="plan">' + ["team", "org", "pilot"].map(function (k) { return '<option value="' + k + '"' + (p.plan === k ? " selected" : "") + ">" + esc(B[k].name) + "</option>"; }).join("") + "</select></label>" +
-        '<p class="obs">' + esc(TMWHAT[p.plan]) + "</p>" +
+        '<p class="obs">' + esc(String(TMWHAT[p.plan]).replace("{days}", (B.pilot && B.pilot.creditDays) || 30)) + "</p>" +
         (p.plan === "team" ? '<label>Paid<select name="interval"><option value="year"' + (p.interval === "year" ? " selected" : "") + '>Yearly</option><option value="month"' + (p.interval === "month" ? " selected" : "") + ">Monthly</option></select></label>" : "") +
         (p.plan === "pilot" ? "" : '<label>Seats<input type="number" name="seats" min="' + B[p.plan].minSeats + '" max="' + B[p.plan].maxSeats + '" value="' + esc(p.seats) + '" required></label>') +
         ((L.plans || []).indexOf(p.plan) >= 0 && d.launchLeft > 0 ? '<label class="trcheck"><input type="checkbox" name="launch"' + (p.launch ? " checked" : "") + "> Launch offer: " + L.percent + "% off the first year for one of the first " + L.customers + " customers (" + d.launchLeft + " left), in return for a short testimonial we may quote.</label>" : "") +
@@ -558,7 +558,7 @@
     var state = { unpaid: "not paid yet", active: "paid", past_due: "payment late, seats open for now", ended: "ended" }[t.status] || t.status;
     h += "<p><b>" + esc(t.name) + "</b>: " + esc(B2.name) + (t.interval && t.interval !== "once" ? ", " + (t.interval === "month" ? "monthly" : "yearly") : "") + ", " + t.used + " of " + t.seats + " seats used, " + esc(state) +
       (t.until && t.status !== "unpaid" ? ", seats open until " + esc(String(t.until).slice(0, 10)) : "") + ". You are " + (admin ? "an admin" : "a member") + (t.seat ? " and have Full through this team" : "") + ".</p>";
-    if (t.pilot) h += '<p class="obs">Pilot ends ' + esc(String(t.pilot.ends).slice(0, 10)) + "." + (t.pilot.credit ? " Its US$" + CFG.rules.business.pilot.credit.toLocaleString("en-US") + " comes off your first Organization year." : "") + "</p>";
+    if (t.pilot) h += '<p class="obs">Pilot ends ' + esc(String(t.pilot.ends).slice(0, 10)) + "." + (t.pilot.credit ? " Its US$" + CFG.rules.business.pilot.credit.toLocaleString("en-US") + " comes off your first Organization year" + (isFinite(Date.parse(t.pilot.ends)) ? " if it starts by " + esc(new Date(Date.parse(t.pilot.ends) + ((CFG.rules.business.pilot.creditDays || 30) * 864e5)).toISOString().slice(0, 10)) : "") + "." : "") + "</p>";
     if (admin) {
       if (t.quote && (t.status === "unpaid" || t.status === "ended" || (t.plan === "org" && t.pilot && t.pilot.credit))) {
         h += '<p class="trprice">To pay: ' + usd(t.quote.total) + (t.quote.discount ? " (" + usd(t.quote.subtotal) + " less " + usd(t.quote.discount.cents) + (t.quote.discount.recurIntervals > 1 ? " each month for 12 months" : "") + ")" : "") + "</p>" +
