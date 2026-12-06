@@ -137,6 +137,7 @@ tests/cases_smoke.mjs
 tests/cases_move_smoke.mjs
 # team plans: set up, sandbox checkout, seat gives Full, invite into team and team case, removal takes both away
 tests/teams_smoke.mjs
+tests/team_alerts_smoke.mjs
 tests/gnss_smoke.mjs
 # ships gone quiet near chokepoints, AIS gaps and position jumps (assets/osap-darkships.js)
 tests/darkships_smoke.mjs

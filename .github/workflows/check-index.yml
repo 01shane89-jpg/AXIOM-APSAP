@@ -93,6 +93,8 @@ jobs:
       - run: node tests/case_vault.test.mjs
       # Team, Organisation and paid pilot (tools/teams.mjs, netlify/functions/osap-teams.mjs): seats, roles, billing events, team checkout refused while closed
       - run: node tests/teams.test.mjs
+      # team alert areas (tools/team_watches.mjs): roles, team isolation, locked layers refused, alerts only while seats are open
+      - run: node tests/team_watches.test.mjs
       # user support for the owner and support staff (tools/support.mjs, netlify/functions/osap-admin.mjs): roles, privacy,
       # audit log, ops done once, comps, and support never reaching the owner-only locked features
       - run: node tests/support.test.mjs
