@@ -10,6 +10,7 @@ import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
 import { extname, join, normalize } from "node:path";
 import { chromium } from "playwright";
+import { lockedAsset } from "../tools/locked.mjs";
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".json": "application/json", ".png": "image/png", ".svg": "image/svg+xml", ".webmanifest": "application/manifest+json" };
 const root = process.cwd();
 const uid = (n) => "00000000-0000-4000-8000-00000000000" + n;
@@ -86,6 +87,11 @@ const server = createServer(async (req, res) => {
   if (p === "api/osap-codes") return send(res, await CODES(R));
   if (p === "api/osap-reviews") return send(res, await REVIEWS(R));
   if (p === "api/osap-qa") return send(res, await QA(R));
+  // the owner-only app files (netlify/edge-functions/osap-locked.js): 404 for every account but the owner's, as on the live site
+  if (lockedAsset(p)) {
+    const t = (/nf_jwt=([^;]+)/.exec(req.headers.cookie || "") || [])[1], who = users[t] || users[ALIAS[t]];
+    if (!who || !(who.roles.includes("owner") || who.email === "boss@test")) { res.writeHead(404); res.end(); return; }
+  }
   if (/^(data|source)\//.test(p)) {
     const r = await GATE(R);
     if (r) return send(res, r);
@@ -548,7 +554,11 @@ users["tok-qa"] = { id: uid(7), email: "qa@test", roles: ["qa"] }; meta[uid(7)] 
   const { ctx, p, errors } = await open("tok-qa", "?recovery_token=secret#access_token=secret", 3600e3, undefined, { width: 390, height: 844 });
   ok(await p.evaluate(() => !!document.getElementById("osap-qa-fab")), "QA: a staff tester has the QA button");
   ok(await p.evaluate(() => { const b = document.querySelector('[data-tidy="set"]'); if (b) b.click(); const q = !!document.querySelector('[data-tp="@qa"]'); if (b) b.click(); return q; }), "QA: a staff tester has QA note in Settings");
-  await p.evaluate(() => document.getElementById("osap-qa-fab").click()); await p.waitForTimeout(1500);
+  await p.evaluate(() => document.getElementById("osap-qa-fab").click());
+  await p.waitForFunction(() => { const d = document.getElementById("tierdlg"); return d && !d.hidden && !/Taking the screenshot/.test(d.textContent); }, null, { timeout: 15000 }).catch(() => {});
+  await p.waitForTimeout(800);
+  const shotUi = await p.evaluate(() => { const i = document.querySelector("#tierdlg .trshot img"); return i ? { jpeg: /^data:image\/jpeg;base64,/.test(i.src), len: i.src.length, w: i.naturalWidth, mapOut: /map is left out/.test(document.querySelector("#tierdlg .trshot").textContent) } : null; });
+  ok(shotUi && shotUi.jpeg && shotUi.w > 100 && shotUi.len < 1400000 && !shotUi.mapOut, "QA: tapping QA takes the screenshot by itself and shows it in the form " + JSON.stringify(shotUi && { len: shotUi.len, w: shotUi.w }));
   const f = await p.evaluate(() => { const d = document.getElementById("tierdlg"); const s = d && d.querySelector('select[name="feature"]'); return d && !d.hidden ? { h: d.querySelector("#tr-h").textContent, opts: s ? s.options.length : 0, groups: s ? s.querySelectorAll("optgroup").length : 0 } : null; });
   ok(f && f.h === "QA note" && f.opts > 100 && f.groups >= 8, "QA: the note form lists the checklist by area " + JSON.stringify(f));
   await p.selectOption('#tierdlg select[name="feature"]', "tool-route");
@@ -559,6 +569,8 @@ users["tok-qa"] = { id: uid(7), email: "qa@test", roles: ["qa"] }; meta[uid(7)] 
   const notes = [...qaStore.m.entries()].filter(([k]) => k.startsWith("n/")).map(([, v]) => JSON.parse(v.body));
   ok(/Saved to the QA log/.test(msg) && notes.length === 1, "QA: the note saves " + JSON.stringify({ msg, n: notes.length }));
   const n0 = notes[0] || {};
+  if (process.env.SHOT_DIR && qaStore.m.get("s/" + n0.id)) (await import("node:fs")).writeFileSync(process.env.SHOT_DIR + "/tier-qa-capture.jpg", qaStore.m.get("s/" + n0.id).raw);
+  ok(n0.shot && n0.shot.type === "image/jpeg" && n0.shot.bytes > 1000 && qaStore.m.has("s/" + n0.id) && n0.shot.mapLeftOut === false, "QA: the screenshot is saved with the note " + JSON.stringify(n0.shot || null));
   ok(n0.feature === "tool-route" && n0.kind === "ux" && n0.by && n0.by.email === "qa@test" && n0.path === "/" && /390x844/.test(n0.device) && !/secret/.test(JSON.stringify(n0)),
     "QA: the note keeps the feature, kind, tester, device and a path with no query or hash " + JSON.stringify({ f: n0.feature, path: n0.path, dev: n0.device, screen: n0.screen, view: n0.view }));
   await p.screenshot({ path: process.env.SHOT_DIR ? process.env.SHOT_DIR + "/tier-qa-note.png" : "/dev/null" }).catch(() => {});
@@ -566,6 +578,17 @@ users["tok-qa"] = { id: uid(7), email: "qa@test", roles: ["qa"] }; meta[uid(7)] 
   await ctx.close();
 }
 delete users["tok-qa"];
+{
+  // the owner's account can show owner-only locked layers: its screenshot leaves the map out
+  const { ctx, p, errors } = await open("tok-owner");
+  ok(await p.evaluate(() => !!document.getElementById("osap-qa-fab")), "QA: the owner has the QA button");
+  await p.evaluate(() => document.getElementById("osap-qa-fab").click());
+  await p.waitForFunction(() => { const d = document.getElementById("tierdlg"); return d && !d.hidden && !/Taking the screenshot/.test(d.textContent); }, null, { timeout: 15000 }).catch(() => {});
+  const cap = await p.evaluate(() => { const f = document.querySelector("#tierdlg .trshot"); return f ? f.textContent : ""; });
+  ok(/map is left out/.test(cap), "QA: the owner's screenshot leaves the map out (locked layers) " + JSON.stringify(cap.slice(0, 80)));
+  ok(errors.length === 0, "QA owner: no page errors " + errors.join(" | "));
+  await ctx.close();
+}
 
 delete env.OSAP_EARLY_ACCESS;
 {

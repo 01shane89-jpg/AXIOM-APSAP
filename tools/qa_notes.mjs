@@ -22,6 +22,11 @@ export const TEXT_MIN = 4, TEXT_MAX = 1000;
 export const NOTES_PER_DAY = 200; // per tester
 export const FEED_MAX = 500;      // the most notes one read returns
 export const KINDS = ["bug", "ux", "question", "works"];
+// One screenshot per note, taken automatically when the tester taps QA (Shane 2026-12-06: "I want the screen shot be
+// automatic"): the page draws the visible app into a JPEG (assets/osap-tier.js qaCapture) and sends it as a data: URL.
+export const SHOT_MAX = 2_500_000; // bytes after decoding
+export const SHOT_TYPES = { "image/jpeg": [0xff, 0xd8, 0xff], "image/png": [0x89, 0x50, 0x4e, 0x47], "image/webp": [0x52, 0x49, 0x46, 0x46] };
+export const BODY_MAX = Math.ceil(SHOT_MAX * 4 / 3) + 8000; // the request with a screenshot, as base64
 
 export class QaError extends Error {
   constructor(status, message) { super(message); this.status = status; }
@@ -87,6 +92,25 @@ export function makeNote(body, by, id, now = Date.now()) {
     text: cleanText(b.text),
   };
 }
+
+/**
+ * The screenshot sent with a note: a data: URL of a JPEG, PNG or WebP image no bigger than SHOT_MAX. The bytes must start
+ * the way that type does (a renamed file is refused). Returns { type, buf } or null when none was sent; throws QaError(400).
+ */
+export function cleanShot(s) {
+  if (s == null || s === "") return null;
+  const m = /^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/]+={0,2})$/.exec(String(s));
+  if (!m) throw bad("The screenshot must be a JPEG, PNG or WebP picture.");
+  const buf = Buffer.from(m[2], "base64");
+  if (buf.length > SHOT_MAX) throw bad("That screenshot is too big. Try a smaller one.");
+  const magic = SHOT_TYPES[m[1]];
+  if (buf.length < 16 || !magic.every((b, i) => buf[i] === b) || (m[1] === "image/webp" && buf.toString("latin1", 8, 12) !== "WEBP")) {
+    throw bad("That file is not the picture it says it is.");
+  }
+  return { type: m[1], buf };
+}
+/** A note's id as the feed and the screenshot link use it (noteKey without "n/"). */
+export const NOTE_ID = /^[0-9]{16}-[0-9a-f]{12}$/;
 
 /** Newest first in a store listing: the key counts down with time. */
 export function noteKey(now, rand) {
