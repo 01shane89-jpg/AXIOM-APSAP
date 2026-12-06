@@ -1,7 +1,7 @@
 // Possible radar emitters from Sentinel-1 RFI flags (tools/rfi_lib.mjs, rules rfi-v1). Run from the repo root: node tests/rfi.test.mjs
 // Fixtures: a real RFI annotation (S1C pass over Cambodia, 27 Nov 2026) and its STAC item with tie points from the GeoTIFF.
 import fs from "node:fs";
-import { CONF, CONF_HIGH, confidence, ACT, BACK_GAP_LOOKS, holes, activity, RULES, FIX, SOURCE, SWATH, AZ_KM, BURST_MS, parseRfi, sceneRecord, mapper, sampleQuad, eachCell, findSites, prune, km, hull, cellOf, cellKey, newSites, burstLines, fixSite, fixSites, passLines, LINE_KEEP_D, compactLines, expandLines, pruneLines } from "../tools/rfi_lib.mjs";
+import { CONF, CONF_HIGH, confidence, ACT, BACK_GAP_LOOKS, holes, activity, RULES, FIX, SOURCE, SWATH, AZ_KM, BURST_MS, parseRfi, sceneRecord, mapper, sampleQuad, eachCell, findSites, prune, km, hull, cellOf, cellKey, newSites, burstLines, fixSite, fixSites, passLines, coverage, COV, LINE_KEEP_D, compactLines, expandLines, pruneLines } from "../tools/rfi_lib.mjs";
 
 let fails = 0;
 function ok(c, m) { console.log((c ? "PASS " : "FAIL ") + m); if (!c) fails++; }
@@ -155,6 +155,12 @@ ok(fx2 && km(fx2.la, fx2.lo, E[1], E[0]) < 6, "two stray lines 33 km off are out
 ok(fixSite(fsite, lines.filter((l) => l.geo === "A99")) === null, "one look direction only: no fix (nothing crosses its lines)");
 const two = fixSite(fsite, lines.filter((l) => l.geo !== "A12"));
 ok(!two || two.a >= fx.a, "fewer look directions never give a smaller ellipse (" + (two ? two.a : "none") + " km vs " + fx.a + ")");
+// cov-v1: the cells any pass looked at, once per pass; outside every footprint "0"
+const cv = coverage(bs, NOW), cvAt = (la, lo) => cv.g[Math.floor((la + 90) / cv.res) * cv.w + Math.floor((lo + 180) / cv.res)];
+ok(cv.v === COV && cv.g.length === cv.w * cv.h && cv.w === 720 && cvAt(E[1], E[0]) === "3" && cvAt(E[1] + 40, E[0]) === "0" && cvAt(-60, -150) === "0", "coverage: the emitter's cell seen by 15 passes (\"3\"), far away none (\"0\")");
+const cv1 = coverage(bs.slice(0, 1).concat(bs.slice(0, 1)), NOW);
+ok(cv1.g.split("").filter((c) => c !== "0").every((c) => c === "1") && cv1.g.includes("1"), "the same pass twice counts once (\"1\": under 3 passes)");
+ok(coverage(bs, NOW + 200 * DAY).g.indexOf("1") < 0 && !/[123]/.test(coverage(bs, NOW + 200 * DAY).g), "passes older than the window do not count");
 const sites2 = findSites(bs, NOW), nl = fixSites(sites2, bs.concat(scenes));
 ok(nl.lines === 15 && nl.merged === 0 && sites2[0].fix && sites2[0].fix.la === fx.la && Array.isArray(sites2[0].pl) && sites2[0].pl.length === 15, "fixSites adds the fix and the pass lines; scenes without bursts are skipped");
 const twin = { ...sites2[0], fix: undefined, id: "twin", hits: sites2[0].hits - 2, la: sites2[0].la + 0.15 }, pair = [sites2[0], twin].map((x) => ({ ...x, fix: undefined }));
