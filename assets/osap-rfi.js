@@ -217,6 +217,7 @@
       '<p class="obs" style="margin:4px 0">Grid <b>' + esc(grid(pos(s).la, pos(s).lo)) + "</b>. " + esc(where(s)) + ".</p>" +
       (W.OSAP_RADARCOV ? '<p style="margin:6px 0"><button type="button" class="rfirc" data-radarcov="' + esc([pos(s).la, pos(s).lo, s.fix ? Math.max(5, s.fix.a) : s.r].join(",")) + '">Radar coverage from here</button> <span style="font-size:11px">what a radar at the marker could see, and its blind spots (computed)</span></p>' : "") +
       (W.OSAP_RADARSITE ? '<p style="margin:6px 0"><button type="button" class="rfirc" data-radarsite="' + esc((s.fix && isFinite(s.fix.a) ? [s.fix.la, s.fix.lo, s.fix.a, s.fix.b, s.fix.az || 0] : [s.la, s.lo, s.r || 30]).join(",")) + '">Narrow the search (terrain)</button> <span style="font-size:11px">the likeliest ground for the radar inside its position error, from where radars get built, and five spots to check first</span></p>' : "") +
+      plBlock(s) +
       knownBlock(s) +
       scanBlock(s) +
       (rows ? '<p class="obs" style="margin:6px 0 2px"><b>Flagged passes</b>, newest first' + (s.hits > (s.passes || []).length ? " (latest " + (s.passes || []).length + " of " + esc(s.hits) + ")" : "") + ':</p><ul class="rfil">' + rows + "</ul>" : "") +
@@ -320,6 +321,95 @@
     });
     if (!map.hasLayer(lineGrp)) lineGrp.addTo(map);
   }
+  /* ---------- pass by pass (Shane 6 Dec: "switch on the lines as the satellite is passing so I can see the actual overlap/
+     triangulation"): every pass whose line runs near the site (site.pl, oldest first, placed or not), one colour per look (satellite direction and
+     orbit), stepped or played in time order. The newest pass shown is drawn bold; the ones before it stay, thinner, so the
+     crossing builds up as the passes come in. Controls in the map legend ("rfipl"). ---------- */
+  var PLC = ["#0b7285", "#d9480f", "#5f3dc4", "#2b8a3e", "#c2255c", "#e67700", "#1864ab", "#5c940d"];
+  var PL = { s: null, k: 0, grp: null, timer: null };
+  function plBlock(s) {
+    var n = Array.isArray(s.pl) ? s.pl.length : 0;
+    if (!n) return "";
+    return '<p style="margin:6px 0"><button type="button" class="rfirc" data-rfipl="' + esc(s.id) + '">Show the pass lines (' + esc(n) + ")</button> " +
+      '<span style="font-size:11px">each pass\'s line on the map, one colour per look, stepped in time order, to see where they cross</span></p>';
+  }
+  function plLooks(s) { var g = []; s.pl.forEach(function (q) { if (g.indexOf(q[6]) < 0) g.push(q[6]); }); return g; }
+  function plLook(code) { return (/^D/.test(code) ? "descending" : "ascending") + ", orbit " + String(code).slice(1); }
+  function plStop() { if (PL.timer) { clearInterval(PL.timer); PL.timer = null; } }
+  function plDraw() {
+    if (!map || !PL.grp) return;
+    PL.grp.clearLayers();
+    var s = PL.s; if (!s) return;
+    var looks = plLooks(s), pl = s.pl;
+    for (var i = 0; i < PL.k; i++) {
+      var q = pl[i]; if (!q || q.length < 8 || !q.slice(0, 4).every(isFinite)) continue;
+      var c = PLC[looks.indexOf(q[6]) % PLC.length], now = i === PL.k - 1;
+      var l = L.polyline([[q[1], q[0]], [q[3], q[2]]], { pane: "rfipane", color: c, weight: now ? 5 : 2.5, opacity: now ? 1 : 0.7, interactive: true });
+      l.rfi = "pl"; l.bindTooltip("Pass " + (i + 1) + " of " + pl.length + " · " + esc(zt(Date.parse(q[4]))) + " · " + esc(q[5]) + " " + esc(plLook(q[6])), { sticky: true });
+      PL.grp.addLayer(l);
+    }
+    if (s.fix && isFinite(s.fix.la)) {
+      var m = L.circleMarker([s.fix.la, s.fix.lo], { pane: "rfipane", radius: 5, color: "#111", weight: 2, fillColor: "#fff", fillOpacity: 1, interactive: false });
+      m.rfi = "pl"; PL.grp.addLayer(m);
+    }
+    if (!map.hasLayer(PL.grp)) PL.grp.addTo(map);
+    plLegend();
+  }
+  /* the controls sit on the map itself (the legend starts folded), top centre, until Hide */
+  var plBar = null;
+  function plLegend() {
+    var s = PL.s;
+    if (!s) { if (plBar) { plBar.remove(); plBar = null; } return; }
+    if (!plBar) {
+      plBar = D.createElement("div"); plBar.className = "rfiplbar";
+      plBar.style.cssText = "position:absolute;top:10px;left:50%;transform:translateX(-50%);z-index:1000;background:#fff;color:#222;border-radius:8px;box-shadow:0 2px 8px rgba(0,0,0,.35);padding:6px 10px;width:min(360px,calc(100% - 24px));font:12.5px/1.4 system-ui,sans-serif;box-sizing:border-box";
+      map.getContainer().appendChild(plBar);
+      if (L.DomEvent) { L.DomEvent.disableClickPropagation(plBar); L.DomEvent.disableScrollPropagation(plBar); }
+    }
+    var pl = s.pl, q = pl[PL.k - 1] || pl[0], looks = plLooks(s);
+    plBar.innerHTML = ('<div class="rfipl"><b>Pass lines · possible emitter</b>' +
+      '<p style="margin:2px 0">Pass <b>' + esc(PL.k) + " of " + esc(pl.length) + "</b>: " + esc(zt(Date.parse(q[4]))) + " · " + esc(q[5]) + " " + esc(plLook(q[6])) + "</p>" +
+      '<input type="range" data-rfipl-k min="1" max="' + esc(pl.length) + '" value="' + esc(PL.k) + '" aria-label="Show the passes up to this one" style="width:100%">' +
+      '<p style="margin:2px 0"><button type="button" data-rfipl-do="prev" aria-label="Previous pass">◀</button> <button type="button" data-rfipl-do="play">' + (PL.timer ? "Pause" : "Play") + '</button> <button type="button" data-rfipl-do="next" aria-label="Next pass">▶</button> <button type="button" data-rfipl-do="all">All</button> <button type="button" data-rfipl-do="hide">Hide</button></p>' +
+      looks.map(function (g, i) { return '<p class="mlkey" style="margin:1px 0"><span style="background:' + PLC[i % PLC.length] + '"></span>' + esc(plLook(g)) + " (" + esc(pl.filter(function (x) { return x[6] === g; }).length) + ")</p>"; }).join("") +
+      '<p style="font-size:11px;margin:2px 0">Each line is where along that pass the interference was strongest, across the strip the antenna was looking at. Lines from different looks crossing near one spot place the transmitter' + (s.fix ? ": the white dot is the worked-out position. " : ". Not placed yet: its lines " + (looks.length < 2 ? "come from one look only, so nothing crosses them" : "do not agree on one spot well enough") + ". ") +
+      ((s.fix ? s.fix.n : s.hits) > pl.length ? "The newest " + esc(pl.length) + " passes. " : "") + "A line is a measurement, not a bearing to a known radar.</p></div>").replace(/<button /g, '<button style="font:inherit;min-height:30px;min-width:34px;border:1px solid #0b7285;background:#fff;color:#0b7285;border-radius:5px;padding:1px 8px;cursor:pointer" ').replace(/class="mlkey"/g, 'class="mlkey" ');
+  }
+  function plShow(s) {
+    plStop();
+    if (!s || !Array.isArray(s.pl) || !s.pl.length) { PL.s = null; if (PL.grp && map) { PL.grp.clearLayers(); if (map.hasLayer(PL.grp)) map.removeLayer(PL.grp); } plLegend(); return; }
+    if (!PL.grp) PL.grp = L.layerGroup();
+    PL.s = s; PL.k = s.pl.length; plDraw();
+  }
+  function plStep(d) { if (!PL.s) return; var n = PL.s.pl.length; PL.k = Math.max(1, Math.min(n, PL.k + d)); plDraw(); }
+  function plPlay() {
+    if (!PL.s) return;
+    if (PL.timer) { plStop(); plLegend(); return; }
+    if (PL.k >= PL.s.pl.length) PL.k = 0;
+    PL.timer = setInterval(function () { if (!PL.s || PL.k >= PL.s.pl.length) { plStop(); plLegend(); return; } plStep(1); }, 900);
+    plStep(1);
+  }
+  D.addEventListener("click", function (e) {
+    var b = e.target.closest && e.target.closest("[data-rfipl],[data-rfipl-do]"); if (!b) return;
+    if (b.hasAttribute("data-rfipl")) {
+      var s = siteById(b.getAttribute("data-rfipl")); if (!s || !map) return;
+      var ph = W.ASAP_PHONE && W.ASAP_PHONE.on && W.ASAP_PHONE.on();
+      if (ph) { W.ASAP_PHONE.close(); W.ASAP_PHONE.setSheet("bar"); }
+      map.closePopup(); plShow(s);
+      var bb = PL.grp && PL.grp.getLayers().length ? L.featureGroup(PL.grp.getLayers()).getBounds() : null;
+      if (bb && bb.isValid()) setTimeout(function () { map.invalidateSize(); map.fitBounds(bb.pad(0.15), { animate: false, maxZoom: 11 }); }, ph ? 80 : 0);
+      plStep(0); PL.k = 1; plDraw();
+      return;
+    }
+    var d = b.getAttribute("data-rfipl-do");
+    if (d === "prev") { plStop(); plStep(-1); } else if (d === "next") { plStop(); plStep(1); } else if (d === "play") plPlay();
+    else if (d === "all") { plStop(); if (PL.s) { PL.k = PL.s.pl.length; plDraw(); } } else if (d === "hide") plShow(null);
+  });
+  D.addEventListener("input", function (e) {
+    var t = e.target; if (!t || !t.hasAttribute || !t.hasAttribute("data-rfipl-k") || !PL.s) return;
+    plStop(); PL.k = Math.max(1, Math.min(PL.s.pl.length, +t.value || 1)); plDraw();
+  });
+
   /* ---------- the area check: OpenStreetMap radar structures (Overpass), on a tap only ---------- */
   /* overpass-api.de and maps.mail.ru are asked together first (whichever answers first wins): on 3 Dec 2026 the two mirrors
      answered 200 with an HTML "runtime error" page, and a radius query took up to about 30 s on the others, past the old 25 s
@@ -471,7 +561,7 @@
       if (!timer) timer = setInterval(function () { if (!D.hidden) load(); }, EVERY);
     } else {
       if (map.hasLayer(grp)) map.removeLayer(grp);
-      showScan(null); showLines(null); if (areaRing) { map.removeLayer(areaRing); areaRing = null; }
+      showScan(null); showLines(null); plShow(null); if (areaRing) { map.removeLayer(areaRing); areaRing = null; }
       if (timer) { clearInterval(timer); timer = null; }
     }
     draw(); panel();
@@ -529,6 +619,7 @@
     on: function () { return st.on; },
     set: function (b) { st.on = !!b; save(); var c = D.querySelector('#ml-rfi [data-rfi="on"]'); if (c) c.checked = st.on; if (map) run(); },
     data: function () { return DATA; },
+    passLines: function (id) { if (id === null) { plShow(null); return null; } if (id) plShow(siteById(id)); return PL.s ? { id: PL.s.id, k: PL.k, n: PL.s.pl.length, drawn: PL.grp ? PL.grp.getLayers().filter(function (l) { return l.getLatLngs; }).length : 0, playing: !!PL.timer } : null; },
     lband: function () { return NDATA; },
     layer: function () { return grp; },
     load: function () { load(true); },
