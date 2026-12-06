@@ -45,6 +45,8 @@ ok(M.PROFILES.length === n0 + 1 && M.profile("test-mil") === q && M.profile("no-
 const lgW = M.logit(M.features(H, m, 150)), lgQ = M.logit(M.features(H, m, 150), q);
 ok(lgQ[20 * m + 40] < lgQ[20 * m + 5] && lgW[20 * m + 40] > lgW[20 * m + 5], "each profile scores the ground with its own weights (one that shuns high ground puts the hill top below the plain)");
 ok(M.PROFILES[0].test && M.PROFILES[0].test.by_sigma.length === 3 && M.checkProfile(M.PROFILES[0]) === "", "the default profile carries its own held-out test card and passes the same check");
+const fm = M.profile("fixed-military");
+ok(fm.id === "fixed-military" && M.checkProfile(fm) === "" && fm.w.join() !== M.PROFILES[0].w.join() && M.PROFILES[0].id === "weather", "the fixed military profile is built in, passes the check, has its own weights; weather stays the default");
 ok(M.MODEL.w.length === 7 && M.MODEL.f.length === 7 && M.MODEL.n === 400, "weather profile: seven weights, learned from 400 radar sites");
 console.log(fails ? fails + " FAILED" : "all passed");
 process.exit(fails ? 1 : 0);
