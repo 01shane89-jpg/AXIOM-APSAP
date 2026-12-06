@@ -1,4 +1,4 @@
-{"cc":"gr","at":"2026-11-07T10:45:44Z","base":"2026-11-07T10:43:51Z","m":[
+{"cc":"gr","at":"2026-12-06T04:07:49Z","base":"2026-12-06T04:05:49Z","m":[
 ["n10074632762",40.99654,24.61608,{"man_made":"tower","tower:type":"communication"}],
 ["n10074632763",40.99674,24.61635,{"man_made":"tower","tower:type":"communication"}],
 ["n10090086024",37.76974,26.97666,{"man_made":"tower","tower:type":"communication"}],
@@ -294,6 +294,8 @@
 ["n14218803383",35.24028,25.14414,{"man_made":"tower","tower:type":"communication"}],
 ["n14254849301",37.68428,24.04277,{"man_made":"communications_tower"}],
 ["n1433451962",35.31973,24.48199,{"man_made":"tower","tower:type":"communication"}],
+["n14361759947",38.14245,23.84605,{"communication:mobile_phone":"yes","man_made":"mast","tower:type":"communication"}],
+["n14361763991",38.07566,23.77848,{"communication:mobile_phone":"yes","man_made":"mast","tower:type":"communication"}],
 ["n1816011454",38.02067,23.13492,{"man_made":"communications_tower","name":"anrenna gerania","operator":"Ο.Τ.Ε."}],
 ["n1864055122",40.64441,22.99631,{"man_made":"tower","tower:type":"communication"}],
 ["n1873046735",35.31556,25.3227,{"communication:microwave":"yes","communication:mobile_phone":"yes","man_made":"tower","material":"steel","tower:construction":"lattice","tower:type":"communication"}],

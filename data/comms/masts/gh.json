@@ -1,4 +1,4 @@
-{"cc":"gh","at":"2026-11-07T10:41:59Z","base":"2026-11-07T10:39:51Z","m":[
+{"cc":"gh","at":"2026-12-06T03:56:50Z","base":"2026-12-06T03:55:24Z","m":[
 ["n10000659174",5.8926,0.56109,{"communication:mobile_phone":"yes","man_made":"mast","tower:type":"communication"}],
 ["n10002586509",5.80658,0.61374,{"man_made":"mast","tower:type":"communication"}],
 ["n10002586510",5.80487,0.61548,{"man_made":"mast","tower:type":"communication"}],
@@ -144,6 +144,9 @@
 ["n14313203529",8.46654,-1.01744,{"communication:mobile_phone":"yes","man_made":"mast","tower:type":"communication"}],
 ["n14355252311",9.20782,-0.59051,{"man_made":"mast","tower:type":"communication"}],
 ["n14355252312",9.20796,-0.59125,{"man_made":"mast","tower:type":"communication"}],
+["n14371022929",8.8558,0.05902,{"man_made":"mast","tower:type":"communication"}],
+["n14371022930",8.85559,0.05899,{"man_made":"mast","tower:type":"communication"}],
+["n14402469177",5.35223,-1.55067,{"communication:mobile_phone":"yes","man_made":"mast","tower:type":"communication"}],
 ["n1666356839",9.40582,-0.84339,{"man_made":"mast","tower:type":"communication"}],
 ["n1880322431",9.40523,-0.84133,{"man_made":"tower","name":"Airtel Ghana","tower:type":"communication"}],
 ["n2026403690",5.52946,-0.26329,{"communication:microwave":"yes","communication:mobile_phone":"yes","man_made":"mast","operator":"Tigo Ghana","tower:type":"communication"}],
