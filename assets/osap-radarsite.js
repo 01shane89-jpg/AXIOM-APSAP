@@ -15,6 +15,9 @@
    tools/radar_site_prior.py from a list of known sites; the list never goes into the repository, the profile holds only
    weights and test numbers. A customer can build one from its own list inside its own environment and add it: addProfile()
    checks its shape and numbers first and never replaces the default.
+   Fixed military radars (second profile): 171 radar stations on Wikidata (CC0; weather ones and imprecise positions removed),
+   mostly Cold War US and UK air defence sites. On its own held-out sites it searched median 0.28 to 0.37 of the ellipse alone's
+   ground, against 0.37 to 0.45 for the weather profile on the same sites, better case by case at every error size tested.
    The weather profile (site-prior-v2: v1 with sites closer than 2 km merged, so no test site has a twin in training): a logistic model of seven terrain measures, learned from 400 weather radar sites in the WMO
    Radar Database (CC BY-SA 4.0) against random ground within 15 km of each, on elevation tiles from Terrain Tiles on AWS
    (tools/radar_site_prior.py rebuilds it). Held-out test (200 radars learned, 200 not seen): with a position error of 3 to 8 km,
@@ -33,7 +36,9 @@
   var FN = ["tpi1.5km", "tpi5km", "openness", "elev_rel", "peak500m", "peak2km", "tpi500m"];
   var DIST = [150, 300, 450, 750, 1200, 1800, 2700, 4000, 6000, 9000, 12000];
   var PROFILES = [
-    /*@weather*/{id: "weather", v: "site-prior-v2", name: "Fixed weather radars", src: "WMO Radar Database (CC BY-SA 4.0)", lim: "Fixed weather radar sites only, not military or mobile ones.", w: [0.1179, 0.2577, 0.5333, 0.2374, 0.3672, 1.054, 0.0458], b: -2.4695, n: 400, test: {learned: 200, held_out: 200, by_sigma: [{sigma_km: 3, search_ratio_median: 0.39, smaller_pct: 85, in50_pct: 71, in50_ellipse_pct: 55, in90_pct: 94, in90_ellipse_pct: 93}, {sigma_km: 5, search_ratio_median: 0.41, smaller_pct: 86, in50_pct: 69, in50_ellipse_pct: 57, in90_pct: 92, in90_ellipse_pct: 93}, {sigma_km: 8, search_ratio_median: 0.34, smaller_pct: 87, in50_pct: 67, in50_ellipse_pct: 58, in90_pct: 93, in90_ellipse_pct: 96}]}, f: FN }/*@end*/
+    /*@weather*/{id: "weather", v: "site-prior-v2", name: "Fixed weather radars", src: "WMO Radar Database (CC BY-SA 4.0)", lim: "Fixed weather radar sites only, not military or mobile ones.", w: [0.1179, 0.2577, 0.5333, 0.2374, 0.3672, 1.054, 0.0458], b: -2.4695, n: 400, test: {learned: 200, held_out: 200, by_sigma: [{sigma_km: 3, search_ratio_median: 0.39, smaller_pct: 85, in50_pct: 71, in50_ellipse_pct: 55, in90_pct: 94, in90_ellipse_pct: 93}, {sigma_km: 5, search_ratio_median: 0.41, smaller_pct: 86, in50_pct: 69, in50_ellipse_pct: 57, in90_pct: 92, in90_ellipse_pct: 93}, {sigma_km: 8, search_ratio_median: 0.34, smaller_pct: 87, in50_pct: 67, in50_ellipse_pct: 58, in90_pct: 93, in90_ellipse_pct: 96}]}, f: FN }/*@end*/,
+    /*@fixed-military: tools/radar_site_prior.py --sites (Wikidata radar stations, weather ones removed; list kept out of the repo) --profile fixed-military.
+      On its own held-out sites it beat the weather profile case by case (sign test z 2.2 / 3.7 / 8.3 at 3 / 5 / 8 km).*/{id: "fixed-military", v: "site-prior-v2", name: "Fixed military radars", src: "Wikidata radar stations (CC0)", lim: "Fixed military radar stations listed on Wikidata, mostly Cold War US and UK air defence sites; not mobile ones.", w: [0.2165, 0.3014, 0.3603, 0.2932, 0.3063, 0.9156, 0.1149], b: -2.6112, n: 171, test: {learned: 85, held_out: 86, by_sigma: [{sigma_km: 3, search_ratio_median: 0.37, smaller_pct: 82, in50_pct: 64, in50_ellipse_pct: 52, in90_pct: 90, in90_ellipse_pct: 95}, {sigma_km: 5, search_ratio_median: 0.28, smaller_pct: 81, in50_pct: 64, in50_ellipse_pct: 59, in90_pct: 90, in90_ellipse_pct: 92}, {sigma_km: 8, search_ratio_median: 0.34, smaller_pct: 83, in50_pct: 70, in50_ellipse_pct: 62, in90_pct: 94, in90_ellipse_pct: 98}]}, f: FN }/*@end*/
   ];
   var MODEL = PROFILES[0]; MODEL.dist = DIST;
   /* a profile from outside (a customer's, a trial): the shape the training script writes, numbers in sane ranges, else refused */

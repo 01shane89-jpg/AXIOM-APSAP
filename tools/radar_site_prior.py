@@ -180,11 +180,19 @@ def evaluate(wv, sig_km, label, trials=3):
     print(f"[{label}] sigma {sig_km} km: n {n}; area searched before reaching the site, terrain map vs ellipse alone: median {card['search_ratio_median']:.2f}, "
           f"mean {r.mean():.2f}, smaller in {card['smaller_pct']}% ; 90% area median {card['a90_ellipse_km2_median']} -> {card['a90_km2_median']} km2; "
           f"site inside 90% area {card['in90_ellipse_pct']}% -> {card['in90_pct']}%; inside 50% area {card['in50_ellipse_pct']}% -> {card['in50_pct']}%")
+    card["_r"] = r
     return card
 test = [evaluate(w, s, A.profile) for s in (3, 5, 8)]
 if A.score_with:
+    # the same held-out sites and position errors for both, so the pair can be compared case by case (sign test)
     o = json.load(open(A.score_with)); wo = np.array(list(o["w"]) + [o["b"]], dtype=float)
-    for s in (3, 5, 8): evaluate(wo, s, "profile " + o.get("id", "?") + " on these sites")
+    for s, mine in zip((3, 5, 8), test):
+        other = evaluate(wo, s, "profile " + o.get("id", "?") + " on these sites")
+        a_, b_ = mine["_r"], other["_r"]; k = min(len(a_), len(b_)); d = a_[:k] - b_[:k]; win, lose = int((d < 0).sum()), int((d > 0).sum())
+        z = (win - lose) / math.sqrt(max(win + lose, 1))
+        print(f"  sigma {s} km, {A.profile} vs {o.get('id', '?')}: less ground searched in {win} cases, more in {lose}, same in {k - win - lose}; sign test z {z:.2f} "
+              f"({'better' if z > 1.96 else 'worse' if z < -1.96 else 'no clear difference'}); note: 3 trials per site, so cases are not all independent")
+for c in test: c.pop("_r", None)
 
 wall = fit(*sample(idx))
 DEF = {"weather": ("Fixed weather radars", "WMO Radar Database (CC BY-SA 4.0)", "Fixed weather radar sites only, not military or mobile ones.")}
