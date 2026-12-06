@@ -96,6 +96,9 @@ const team = (await mk.json()).team.id;
 await writeSeats(ID, (await applyBilling(TS, { kind: "subscription", event: "evt_tw1", at: new Date().toISOString(), team, subscription: "sub_tw", status: "active", plan: "team", interval: "month", seats: 3,
   periodEnds: new Date(Date.now() + 30 * 86400e3).toISOString() })).seats);
 const A = await open("tok-adm");
+// the plans screen says what a team seat adds to Full (assets/osap-tier.js), and the Team choice lists it
+await A.p.evaluate(() => window.OSAP_TIER.open());
+ok(/What a team seat adds to Full: team alert areas that reach every member who turns them on, a team activity log, and an admin who decides who is in/.test(await dlg(A.p)), "the plans screen says what a team seat adds to Full");
 await A.p.evaluate((a) => localStorage.setItem("asap-watches", JSON.stringify([{ id: "wsmoke1", name: "Lop Buri base", cc: "th", area: a, layers: [], kw: ["drone"], minSev: 1, on: true, created: Date.now() }])), AREA);
 await teamPage(A.p);
 ok(await blockHas(A.p, /Team alert areas.*No team alert areas yet/), "the team screen has a Team alert areas block, empty at first");
