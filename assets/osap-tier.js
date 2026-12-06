@@ -380,8 +380,9 @@
     codesApi().then(function (j) { UI.codes = j; render(); }, function (err) { UI.codes = { codes: [] }; say(String(err && err.message || err)); });
   }
   /* ---------- Team, Organisation and paid pilot (netlify/functions/osap-teams.mjs, tools/teams.mjs) ----------
-     Each seat holder gets Full. Team checkout is not open yet (the server reports payments: null), so the page shows the
-     prices and the team, says payment opens soon, and sends only what the admin asks for. */
+     Each seat holder gets Full. The server works out every price, seat and discount and opens Stripe's checkout page; this page
+     only shows the team and sends what the admin asks for. Without Stripe set up the server reports payments: null and the page
+     says payment opens soon. */
   var TM = { data: null, cases: null, quoteFor: null };
   function teamsApi(body) {
     return session().then(function (a) {
@@ -455,6 +456,7 @@
     var h = "";
     var off = !d.payments;
     if (off) h += soonHtml("Team and organization plans");
+    if (d.payments && d.payments.test) h += '<p class="trtest">Test payments: checkout uses the Stripe sandbox. No real card is charged.</p>';
     (d.invites || []).forEach(function (v) {
       h += '<div class="trnewcode"><p>You are invited to the team <b>' + esc(v.name) + "</b>. Joining gives you a seat with Full while the team has paid.</p>" +
         '<div class="trbtns"><button type="button" class="refresh primary" data-tm="accept" data-team="' + esc(v.id) + '"' + dis + '>Join</button><button type="button" class="refresh" data-tm="decline" data-team="' + esc(v.id) + '"' + dis + ">Decline</button></div></div>";
@@ -483,8 +485,9 @@
     if (admin) {
       if (t.quote && (t.status === "unpaid" || t.status === "ended" || (t.plan === "org" && t.pilot && t.pilot.credit))) {
         h += '<p class="trprice">To pay: ' + usd(t.quote.total) + (t.quote.discount ? " (" + usd(t.quote.subtotal) + " less " + usd(t.quote.discount.cents) + (t.quote.discount.recurIntervals > 1 ? " each month for 12 months" : "") + ")" : "") + "</p>" +
-          '<div class="trbtns"><button type="button" class="refresh primary" disabled>Payment opens soon</button></div>';
+          '<div class="trbtns"><button type="button" class="refresh primary" data-tm="pay"' + (off ? " disabled" : dis) + ">" + (off ? "Payment opens soon" : "Pay for the team") + "</button></div>";
       }
+      if (!off && (t.status === "active" || t.status === "past_due") && t.plan !== "pilot") h += '<form data-tr-form="tmseats"><label>Seats (Stripe charges or credits the difference now)<input type="number" name="seats" min="' + Math.max(t.used, (CFG.rules.business[t.plan] || {}).minSeats || 1) + '" max="500" value="' + t.seats + '" required></label><div class="trbtns"><button type="submit" class="refresh"' + dis + ">Change seats</button></div></form>";
       if (t.plan === "pilot" && t.pilot) h += '<form data-tr-form="tmorg"><label>Move to Organization: seats<input type="number" name="seats" min="25" max="500" value="' + Math.max(25, t.used) + '" required></label><div class="trbtns"><button type="submit" class="refresh"' + dis + ">Choose Organization</button></div></form>";
       var linked = (t.cases || []).map(function (id) { var c = (TM.cases || []).filter(function (x) { return x.id === id; })[0]; return { id: id, name: c ? c.name : "a case you no longer lead" }; });
       h += '<h3>Invite</h3><form data-tr-form="tminvite"><label>Email<input type="email" name="email" required autocapitalize="none" spellcheck="false"></label>' +
@@ -508,7 +511,31 @@
       h += "<p>People: " + t.members.map(function (m) { return esc(m.call || "member") + (m.admin ? " (admin)" : ""); }).join(", ") + ".</p>";
     }
     h += '<div class="trbtns"><button type="button" class="refresh" data-tm="leave"' + dis + '>Leave the team</button><button type="button" class="refresh" data-tr="plans">Back</button></div>';
+    if (admin && t.status !== "unpaid") h += '<p class="obs">Receipts, card changes and canceling: <a href="https://billing.stripe.com/p/login/28E3cx5XPbBF5PF36V7Re00" target="_blank" rel="noopener">Manage the team billing</a>, signed in with the email that paid.</p>';
     return h;
+  }
+  /* the checkout the server built: Stripe's own page opens; coming back with ?checkout=team waits for the webhook */
+  function teamPay(id) {
+    UI.busy = true; say("Opening checkout…");
+    teamsApi({ cmd: "checkout", team: id }).then(function (j) {
+      if (!j.url) throw new Error("Checkout could not be opened. Nothing was charged.");
+      location.assign(j.url);
+    }).catch(fail);
+  }
+  function teamPaid() {
+    say("Payment done. Opening the team's seats…");
+    var n = 0;
+    (function poll() {
+      teamsApi().then(function (j) {
+        TM.data = j;
+        if (j.team && j.team.seat) {
+          var a = lGet(K_AUTH);
+          (a && a.refresh_token ? tokenGrant({ grant_type: "refresh_token", refresh_token: a.refresh_token }).catch(function () {}) : Promise.resolve())
+            .then(function () { return refreshPlan().catch(function () {}); }).then(function () { say("The team is paid and your seat has Full. Reloading…"); setTimeout(function () { location.reload(); }, 800); });
+        } else if (++n < 20) { render(); setTimeout(poll, 3000); }
+        else { render(); say("Payment done, but the team has not switched on yet. Reload in a minute; if it still has not, reply to your payment receipt."); }
+      }, function () { if (++n < 20) setTimeout(poll, 3000); });
+    })();
   }
   function loadUsers() {
     UI.users = null; render();
@@ -632,10 +659,18 @@
       var cs = Array.prototype.filter.call(f.querySelectorAll('input[name="case"]'), function (x) { return x.checked; }).map(function (x) { return { "case": x.value, role: f.crole ? f.crole.value : "analyst" }; });
       teamCmd({ cmd: "invite", team: t.id, email: f.email.value.trim(), cases: cs }, "Inviting…", "Invited. They join from Settings > Plan and sign-in > Team plans, signed in with that email.");
     } else if (k === "tmlink") teamCmd({ cmd: "link", team: t.id, "case": f["case"].value }, "Linking the case…", "Case linked.");
+    else if (k === "tmseats") {
+      UI.busy = true; say("Changing seats with Stripe…");
+      teamsApi({ cmd: "seats", team: t.id, seats: Number(f.seats.value) }).then(function () {
+        UI.busy = false; UI.msg = "Stripe is changing your seats. They show here once Stripe confirms, usually within a minute.";
+        setTimeout(function () { loadTeam(true); }, 5000); render();
+      }).catch(fail);
+    }
     else if (k === "tmorg") teamCmd({ cmd: "plan", team: t.id, plan: "org", seats: Number(f.seats.value) }, "Choosing Organization…", "Organization chosen. Pay for it below; the pilot's credit is taken off.");
   }
   function teamClick(b) {
     var k = b.getAttribute("data-tm"), t = TM.data && TM.data.team, id = b.getAttribute("data-team") || (t && t.id);
+    if (k === "pay") { teamPay(id); return; }
     if (k === "accept") { teamCmd({ cmd: "accept", team: id }, "Joining…", "You joined the team."); return; }
     if (k === "decline") { teamCmd({ cmd: "decline", team: id }, "Declining…", "Invite declined."); return; }
     if (k === "remove") { if (!W.confirm("Remove this person from the team? They lose the seat and are removed from the team's cases.")) return; teamCmd({ cmd: "remove", team: id, member: b.getAttribute("data-member") }, "Removing…", "Removed."); return; }
@@ -762,11 +797,13 @@
       D.addEventListener("visibilitychange", function () { if (!D.hidden) session(); });
       fromEmail().then(function (done) {
         if (done) return;
-        /* back from Stripe's checkout page (stripeBuy): wait for the webhook to switch the plan on */
-        var back = /[?&]checkout=(done|cancel)(&|$)/.exec(location.search);
+        /* back from Stripe's checkout page (stripeBuy, teamPay): wait for the webhook to switch the plan or the team on */
+        var back = /[?&]checkout=(done|team|cancel)(&|$)/.exec(location.search);
         if (back) {
           try { var q1 = new URLSearchParams(location.search); q1.delete("checkout"); history.replaceState(null, "", location.pathname + (String(q1) ? "?" + q1 : "") + location.hash); } catch (e) { /* keep the address */ }
-          if (back[1] === "done" && CFG.signedIn) { open("plans"); paid(); } else open("plans", "Checkout closed. Nobody was charged.");
+          if (back[1] === "done" && CFG.signedIn) { open("plans"); paid(); }
+          else if (back[1] === "team" && CFG.signedIn) { open("plans"); UI.mode = "team"; TM.data = null; render(); teamPaid(); }
+          else open("plans", "Checkout closed. Nobody was charged.");
           return;
         }
         /* a reset link opened in this tab, and the page reloaded before the new password was saved */

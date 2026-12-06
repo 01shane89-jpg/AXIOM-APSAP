@@ -1,5 +1,5 @@
 // Headless check of Team plans in Settings > Plan and sign-in (assets/osap-tier.js) against the real account, teams and cases
-// functions. Team checkout is not open (Paddle removed 2026-12-04): the page shows the prices and says payment opens soon. A
+// functions. Without Stripe set up (as here; tests/teams.test.mjs covers the Stripe calls) the page shows the prices and says payment opens soon. A
 // team set up through the function and marked paid by billing (tools/teams.mjs applyBilling) gives its admin Full; the admin
 // links a team case and invites a member into the team and the case; the member joins and gets Full; the admin removes them
 // and they lose the seat and the case. Also: the price shown while choosing, a phone-width team page without sideways
