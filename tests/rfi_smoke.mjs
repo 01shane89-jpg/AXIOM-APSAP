@@ -37,6 +37,8 @@ const FIX = { schema: "osap-rfi/1", rules: "rfi-v1", built: new Date(NOW - 40 * 
   acc: { key: "WMO Radar Database (WRD)", fetched: "2026-11-30", km: 30, shift: 250, hear: [5373, 5437], groups: {
     in: { n: 3, hit: 2, chance: 0, radars: [["Weissfluhgipfel", "CH", 5433, 6], ["La Dôle", "CH", 5430, 3], ["Asunción", "PY", 5430, 169]] },
     edge: { n: 3, hit: 0, chance: 1, radars: [] }, out: { n: 754, hit: 50, chance: 26.5 }, unknown: { n: 301, hit: 32, chance: 16.5 } } },
+  // cov-v1: passes looked at 5 to 15 N, 100 to 110 E only (10+ passes); everywhere else never
+  cov: { v: "cov-v1", res: 0.5, w: 720, h: 360, few: 3, g: Array.from({ length: 720 * 360 }, (_, k) => { const la = -90 + Math.floor(k / 720) * 0.5, lo = -180 + (k % 720) * 0.5; return la >= 5 && la < 15 && lo >= 100 && lo < 110 ? "3" : "0"; }).join("") },
   // sea-v1: one flag over open water 2 days ago, AIS-checked: no ship in the strip though ships report round it
   seaRules: "sea-v1", aisSrc: { name: "Open Waters AIS", url: "https://openwaters.io/ais/", credit: "Vessel positions: Open Waters AIS (openwaters.io/ais/)", nc: true },
   sea: [{ t: iso(NOW - 2 * DAY), id: "S1C_IW_GRDH_1SDV_SEA", sat: "S1C", dir: "A", rel: 99, sw: "IW2", psd: 40, la: 9.6, lo: 102.9, q: [[102.6, 9.5], [103.3, 9.6], [103.27, 9.75], [102.57, 9.65]],
@@ -160,6 +162,20 @@ const txt = (h) => h.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
   await p.evaluate(() => { const c = document.querySelector('#ml-rfi [data-rfi="sea"]'); c.click(); }); await p.waitForTimeout(300);
   ok(!(await kinds(p)).some((x) => /sea/.test(x)) && JSON.parse(await p.evaluate(() => localStorage.getItem("osap-rfi"))).sea === false, "desktop: the at-sea switch hides them and is remembered");
   await p.evaluate(() => { const c = document.querySelector('#ml-rfi [data-rfi="sea"]'); c.click(); }); await p.waitForTimeout(300);
+  // where Sentinel-1 never looked: off by default, then grey outside the looked-at box, clear inside it, remembered
+  const covOn = () => p.evaluate(() => { let on = false; window.__asapMap.eachLayer((x) => { if (x.rfi === "cov") on = true; }); return on; });
+  ok(!(await covOn()) && await p.evaluate(() => !!document.querySelector('#ml-rfi [data-rfi="cov"]')), "desktop: Shade where Sentinel-1 never looked is offered, off at first");
+  await p.evaluate(() => { const c = document.querySelector('#ml-rfi [data-rfi="cov"]'); c.click(); }); await p.waitForTimeout(800);
+  ok(await covOn() && JSON.parse(await p.evaluate(() => localStorage.getItem("osap-rfi"))).cov === true && /Not looked at: no Sentinel-1 pass in 90 days/.test(await p.evaluate(() => [...document.querySelectorAll('[data-lg="rfi"]')].map((x) => x.textContent).join(" "))), "desktop: switched on, the shading shows with its legend line and is remembered");
+  const px = await p.evaluate(async () => {
+    const m = window.__asapMap; m.setView([10, 105], 5, { animate: false }); await new Promise((r) => setTimeout(r, 700));
+    const tiles = [...document.querySelectorAll(".leaflet-pane canvas.leaflet-tile")].filter((c) => c.width === 256);
+    const at = (la, lo) => { const pt = m.latLngToContainerPoint([la, lo]); for (const c of tiles) { const r = c.getBoundingClientRect(), mr = m.getContainer().getBoundingClientRect(); const x = pt.x + mr.left - r.left, y = pt.y + mr.top - r.top; if (x >= 0 && y >= 0 && x < r.width && y < r.height) return c.getContext("2d").getImageData(Math.floor(x), Math.floor(y), 1, 1).data[3]; } return -1; };
+    return { inside: at(10, 105), outside: at(10, 113), n: tiles.length };
+  });
+  ok(px.inside === 0 && px.outside > 0, "desktop: grey where no pass looked (South China Sea side), clear where passes did " + JSON.stringify(px));
+  await p.evaluate(() => { const c = document.querySelector('#ml-rfi [data-rfi="cov"]'); c.click(); }); await p.waitForTimeout(300);
+  ok(!(await covOn()), "desktop: switched off, the shading goes");
   const nLines = () => p.evaluate(() => { let n = 0; window.__asapMap.eachLayer((x) => { if (x.rfi === "line") n++; }); return n; });
   await p.evaluate(() => { window.OSAP_RFI.layer().getLayers().find((x) => x.rfi === "site:quiet").openPopup(); }); await p.waitForTimeout(500);
   ok((await nLines()) === 3, "desktop: opening it draws the 3 crossing lines, and they stay while its report shows");

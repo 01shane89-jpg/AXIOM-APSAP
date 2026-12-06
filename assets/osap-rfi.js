@@ -41,8 +41,8 @@
   var URL_ = "locked/live-rfi/rfi.json", URL_N = "locked/live-nisar/nisar.json", LBCOL = "#1565c0", LSK = "osap-rfi", EVERY = 30 * 60e3, STALE = 8 * 36e5;
   var COL = { recurring: "#7b1fa2", new: "#d84315", quiet: "#546e7a" };
   var NAME = { recurring: "Flagged again and again", new: "New: flagged lately, never in earlier looks", quiet: "Quiet lately: flagged before, not in recent looks" };
-  var st = { on: false, show: "all", sea: true, lb: true }, DATA = null, ERR = "", NDATA = null, NERR = "", map = null, grp = null, rend = null, timer = null, busy = false, AREA_Z = 6;
-  try { var v = JSON.parse(localStorage.getItem(LSK) || "null"); if (v) { st.on = v.on === true; st.show = /^(all|half|change|mod|high)$/.test(v.show || "") ? v.show : "all"; st.sea = v.sea !== false; st.lb = v.lb !== false; } } catch (e) {}
+  var st = { on: false, show: "all", sea: true, lb: true, cov: false }, DATA = null, ERR = "", NDATA = null, NERR = "", map = null, grp = null, rend = null, timer = null, busy = false, AREA_Z = 6;
+  try { var v = JSON.parse(localStorage.getItem(LSK) || "null"); if (v) { st.on = v.on === true; st.show = /^(all|half|change|mod|high)$/.test(v.show || "") ? v.show : "all"; st.sea = v.sea !== false; st.lb = v.lb !== false; st.cov = v.cov === true; } } catch (e) {}
   function save() { try { localStorage.setItem(LSK, JSON.stringify(st)); } catch (e) {} }
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function zt(ms) { return W.OSAP_TIME && W.OSAP_TIME.dualT ? W.OSAP_TIME.dualT(ms, { date: true }) : new Date(ms).toISOString().slice(0, 16).replace("T", " ") + "Z"; }
@@ -229,7 +229,39 @@
     return st.show === "half" ? s.looks > 0 && s.hits / s.looks >= 0.5 : st.show === "change" ? s.st !== "recurring" || !!s.back :
       st.show === "mod" ? g === "high" || g === "moderate" : st.show === "high" ? g === "high" : true;
   }
+  /* cov-v1 (DATA.cov): where no Sentinel-1 pass of the window looked, shaded grey, and lighter where under `few` passes did, so
+     an empty sea or island reads as never looked at, not as no radar (Shane 6 Dec: the South China Sea islands) */
+  var covLayer = null, covG = null;
+  function covAt(c, la, lo) {
+    var iy = Math.floor((la + 90) / c.res), jx = Math.floor((((lo + 180) % 360) + 360) % 360 / c.res);
+    if (iy < 0 || iy >= c.h) return "0";
+    return c.g.charAt(iy * c.w + jx);
+  }
+  function covOk(c) { return c && c.v === "cov-v1" && typeof c.g === "string" && c.w > 0 && c.h > 0 && c.g.length === c.w * c.h && c.res > 0; }
+  function covDraw() {
+    if (!map || !L.GridLayer) return;
+    var c = DATA && DATA.cov, on = st.on && st.cov && covOk(c);
+    if (!on) { if (covLayer && map.hasLayer(covLayer)) map.removeLayer(covLayer); return; }
+    if (!covLayer || covG !== c.g) {
+      if (covLayer && map.hasLayer(covLayer)) map.removeLayer(covLayer);
+      covG = c.g;
+      var CL = L.GridLayer.extend({ createTile: function (xy) {
+        var t = D.createElement("canvas"), S = this.getTileSize(); t.width = S.x; t.height = S.y;
+        var cx = t.getContext("2d"), z = xy.z, step = 4;
+        for (var py = 0; py < S.y; py += step) for (var px = 0; px < S.x; px += step) {
+          var ll = map.unproject(L.point(xy.x * S.x + px + step / 2, xy.y * S.y + py + step / 2), z), v = covAt(c, ll.lat, ll.lng);
+          if (v === "0") { cx.fillStyle = ((px + py) / step) % 4 < 2 ? "rgba(60,60,60,.42)" : "rgba(60,60,60,.30)"; cx.fillRect(px, py, step, step); }
+          else if (v === "1") { cx.fillStyle = "rgba(90,90,90,.18)"; cx.fillRect(px, py, step, step); }
+        }
+        return t;
+      } });
+      covLayer = new CL({ pane: "rfipane", opacity: 1, zIndex: 1, attribution: "" });
+      covLayer.rfi = "cov";
+    }
+    if (!map.hasLayer(covLayer)) covLayer.addTo(map);
+  }
   function draw() {
+    covDraw();
     if (!grp) return;
     grp.clearLayers();
     if (!st.on || !DATA) return;
@@ -443,6 +475,7 @@
         return '<p class="mlkey" style="margin:2px 0"><span style="' + sh + '"></span>' + esc(NAME[k]) + "</p>";
       }).join("") +
       '<p class="mlkey" style="margin:2px 0"><span style="background:' + COL.recurring + ';border:3px solid #2e7d32;border-radius:50%;box-sizing:border-box"></span>Active again: flagged lately after a quiet spell</p>' +
+      (st.cov && DATA && covOk(DATA.cov) ? '<p class="mlkey" style="margin:2px 0"><span style="background:rgba(60,60,60,.42)"></span>Not looked at: no Sentinel-1 pass in 90 days, so nothing there can show</p>' : "") +
       (st.sea ? '<p class="mlkey" style="margin:2px 0"><span class="rfisea" style="display:inline-block;width:16px;height:16px;position:relative;vertical-align:middle;margin-right:6px"><span style="width:10px;height:10px"></span></span>Heard at sea: one pass over open water, last ' + SEA_D + " days</p>" : "") +
       (st.lb ? '<p class="mlkey" style="margin:2px 0"><span class="rfilb" style="display:inline-block;width:16px;height:16px;position:relative;vertical-align:middle;margin-right:6px"><span style="width:11px;height:11px"></span></span>Possible L-band emitter (NISAR, about 1.2 to 1.3 GHz)</p>' : "") +
       '<p class="mlkey" style="margin:2px 0">Paler dot: low confidence (tap for why). Zoom in for where it can be: a solid ellipse where passes crossed (tap the marker for their lines), a dashed outline where they did not. About 5.38 to 5.43 GHz only.</p>' : "");
@@ -471,7 +504,7 @@
       if (!timer) timer = setInterval(function () { if (!D.hidden) load(); }, EVERY);
     } else {
       if (map.hasLayer(grp)) map.removeLayer(grp);
-      showScan(null); showLines(null); if (areaRing) { map.removeLayer(areaRing); areaRing = null; }
+      showScan(null); showLines(null); covDraw(); if (areaRing) { map.removeLayer(areaRing); areaRing = null; }
       if (timer) { clearInterval(timer); timer = null; }
     }
     draw(); panel();
@@ -484,6 +517,7 @@
     d.style.cssText = "border-top:1px solid var(--line,#ddd);margin-top:6px;padding-top:4px";
     d.innerHTML = '<label class="mlrow"><input type="checkbox" data-rfi="on"' + (st.on ? " checked" : "") + '><span><b>Possible radar emitters (Sentinel-1)</b><i>Places where the Sentinel-1 radar satellites keep hearing a ground transmitter in their own band, pass after pass, over the last 90 days. Rebuilt every 3 hours from free Copernicus data</i></span></label>' +
       '<div class="rfictl"><label>Show <select id="rfi-show" aria-label="Which possible emitters to show"><option value="all">All possible emitters</option><option value="mod">Moderate or high confidence</option><option value="high">High confidence only</option><option value="half">Flagged on half the passes or more</option><option value="change">Only changes: new, active again, quiet lately</option></select></label></div>' +
+      '<label class="mlrow rfictl" style="margin-left:22px"><input type="checkbox" data-rfi="cov"' + (st.cov ? " checked" : "") + '><span>Shade where Sentinel-1 never looked<i>Grey: no pass in the last 90 days, so no radar there could be heard (open ocean, many islands). Lighter: fewer than 3 passes</i></span></label>' +
       '<label class="mlrow rfictl" style="margin-left:22px"><input type="checkbox" data-rfi="sea"' + (st.sea ? " checked" : "") + '><span>Also show radar heard at sea<i>Single passes over open water, last ' + SEA_D + ' days, with a check against ship positions (AIS)</i></span></label>' +
       '<label class="mlrow rfictl" style="margin-left:22px"><input type="checkbox" data-rfi="lb"' + (st.lb ? " checked" : "") + '><span>Also show L band (NISAR)<i>Possible emitters around 1.2 to 1.3 GHz from the NISAR satellite, last 48 days, placed to about 10 km</i></span></label>' +
       (W.OSAP_TERRAIN_LAYERS ? '<label class="mlrow rfictl" style="margin-left:22px"><input type="checkbox" data-rfi="terrain"' + (terrainOn() ? " checked" : "") + '><span>Terrain under the radar layer<i>Elevation colors and contour lines (the Terrain layers), so high ground, valleys and likely radar spots read at a glance. Blind spots: Radar coverage from here</i></span></label>' : "") +
@@ -498,6 +532,7 @@
       if (t.dataset && t.dataset.rfi === "on") { st.on = t.checked; save(); run(); }
       else if (t.id === "rfi-show") { st.show = t.value; save(); draw(); panel(); }
       else if (t.dataset && t.dataset.rfi === "sea") { st.sea = t.checked; save(); draw(); panel(); }
+      else if (t.dataset && t.dataset.rfi === "cov") { st.cov = t.checked; save(); draw(); panel(); }
       else if (t.dataset && t.dataset.rfi === "terrain") { var TL = W.OSAP_TERRAIN_LAYERS; if (TL) { TL.set("tint", t.checked); TL.set("contour", t.checked); } }
       else if (t.dataset && t.dataset.rfi === "lb") { st.lb = t.checked; save(); if (st.lb && !NDATA) load(true); draw(); panel(); }
     });

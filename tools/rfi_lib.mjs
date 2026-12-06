@@ -321,6 +321,37 @@ export function holes(scenes, now = Date.now(), skipD = 1) {
   return out;
 }
 
+// ---------- cov-v1: where Sentinel-1 looked at all (Shane 6 Dec: nothing in the South China Sea, where its imaging modes never go)
+// A blank map can mean "no transmitter" or "never looked". Every pass of the window marks the COV_RES-degree cells its footprint
+// covers (once per pass); the map shades cells no pass covered, and lighter those covered by fewer than COV_FEW passes, so an
+// empty sea reads as unwatched, not as quiet. One character a cell, rows from 90 S up, columns from 180 W east:
+// "0" no pass, "1" 1 to COV_FEW - 1 passes, "2" COV_FEW to 9, "3" 10 or more.
+export const COV = "cov-v1", COV_RES = 0.5, COV_FEW = 3;
+export function coverage(scenes, now = Date.now()) {
+  const from = now - WINDOW_D * 864e5, W = Math.round(360 / COV_RES), H = Math.round(180 / COV_RES), n = new Uint16Array(W * H), seen = new Map();
+  for (const s of scenes) {
+    if (!(Date.parse(s.t) >= from) || !Array.isArray(s.c) || s.c.length < 3) continue;
+    const pk = s.sat + s.dir + s.rel + s.t.slice(0, 10);
+    let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+    for (const p of s.c) { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); }
+    if (x1 - x0 > 20 || y1 - y0 > 20) continue; // across the date line or broken: skipped, like eachCell
+    for (let iy = Math.max(0, Math.floor((y0 + 90) / COV_RES)); iy <= Math.min(H - 1, Math.floor((y1 + 90) / COV_RES)); iy++) {
+      for (let jx = Math.floor((x0 + 180) / COV_RES); jx <= Math.floor((x1 + 180) / COV_RES); jx++) {
+        const j = ((jx % W) + W) % W, k = iy * W + j;
+        // the cell counts when its centre or any corner is inside the footprint (a strip narrower than a cell still counts)
+        const cy = -90 + iy * COV_RES, cx = -180 + jx * COV_RES, h = COV_RES;
+        if (!(inQuad(s.c, cx + h / 2, cy + h / 2) || inQuad(s.c, cx, cy) || inQuad(s.c, cx + h, cy) || inQuad(s.c, cx, cy + h) || inQuad(s.c, cx + h, cy + h))) continue;
+        let set = seen.get(k); if (!set) seen.set(k, (set = new Set()));
+        if (set.has(pk)) continue;
+        set.add(pk); n[k]++;
+      }
+    }
+  }
+  let g = "";
+  for (let k = 0; k < n.length; k++) g += n[k] === 0 ? "0" : n[k] < COV_FEW ? "1" : n[k] < 10 ? "2" : "3";
+  return { v: COV, res: COV_RES, w: W, h: H, few: COV_FEW, g };
+}
+
 // ---------- fix-v1: placing a site from the burst reports of the passes that crossed it ----------
 // Sentinel-1 cannot take a bearing. What it can say, pass by pass, is which burst (about 2.75 s, some 19 km along track, end to
 // end) heard the transmitter best: the burst whose share of affected echo lines stands highest above the rest of its pass in
