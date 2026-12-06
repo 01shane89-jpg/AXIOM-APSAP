@@ -373,7 +373,7 @@
     { id: "tips", t: "Tips and the tour", h:
       ul(["Now and then a small " + b("Tip") + " at the foot of the screen suggests a tool, chosen by what you are doing: after you draw an area it suggests " + b("Area summary") + "; on Today it points out " + b("Story coverage") + "; otherwise a tool you have not used yet.",
         b("Show me") + " rings the tool on screen and " + b("Open it") + " opens it. " + b("Next tip") + " shows another, " + b("More in the guide") + " opens this guide at the right place.",
-        "Tips never cover an open window, plan or menu, never come while you are tapping or typing, and come a few times a visit at most. They keep coming until you turn them off: press " + b("Turn off tips") + " on a tip, or untick " + b("Show tips") + " in Settings.",
+        "Tips never cover an open window, plan or menu, never come while you are tapping or typing, and come a few times a visit at most. They keep coming until you turn them off: close a tip with its " + b("×") + ", press " + b("Turn off tips") + ", or untick " + b("Show tips") + " in Settings. Once off they stay off on this device. To turn them back on, tick " + b("Show tips") + " in Settings or press " + b("Turn tips on") + " below.",
         b("Take the tour") + " in Settings rings each toolbar button in turn and says what it is for. Most sections of this guide have " + b("Show me in the app") + ", which does the same for that feature.",
         "What you have seen and used is kept on this device only, never sent anywhere.",
         b("Your tour") + ", below, ticks off each tour step you have seen. " + b("Resume") + " picks up at the first step you have not seen, and you can tap any step to start there. A " + b("Show me in the app") + " button you have used shows a tick."]) +
@@ -431,9 +431,10 @@
     /* a picture that has not been saved yet is left out rather than shown broken */
     Array.prototype.forEach.call(box.querySelectorAll(".gfig img"), function (im) { im.addEventListener("error", function () { var f = im.closest("figure"); if (f) f.hidden = true; }); });
     box.addEventListener("click", function (e) {
-      var t = e.target.closest && e.target.closest("[data-g],[data-gto],[data-gwalk],[data-gtgo]"); if (!t) return;
+      var t = e.target.closest && e.target.closest("[data-g],[data-gto],[data-gwalk],[data-gtgo],[data-gtips]"); if (!t) return;
       e.preventDefault();
       if (t.hasAttribute("data-gwalk")) { if (W.OSAP_TIPS) W.OSAP_TIPS.walk(t.getAttribute("data-gwalk")); return; }
+      if (t.hasAttribute("data-gtips")) { if (W.OSAP_TIPS && W.OSAP_TIPS.set) { W.OSAP_TIPS.set(t.getAttribute("data-gtips") === "on"); progress(); } return; }
       if (t.hasAttribute("data-gtgo")) { var gv = t.getAttribute("data-gtgo"); if (W.OSAP_TIPS) W.OSAP_TIPS.tour(gv === "resume" ? "resume" : +gv); return; }
       var g = t.getAttribute("data-g"), to = t.getAttribute("data-gto");
       if (g === "close") close();
@@ -456,7 +457,9 @@
       T.seen === T.total ? "You have seen all " + T.total + " steps of the tour." : "You have seen " + T.seen + " of " + T.total + " steps. The ones without a tick are still to see.") + "</p>";
     h += '<div class="gtbtns">' + (T.seen === 0 ? '<button type="button" class="gshow gtgo1" data-gtgo="1">Take the tour</button>' :
       resume ? '<button type="button" class="gshow gtgo1" data-gtgo="resume">Resume at step ' + resume.n + ": " + esc(resume.name) + "</button>" +
-        '<button type="button" class="gshow" data-gtgo="1">Start again</button>' : '<button type="button" class="gshow gtgo1" data-gtgo="1">Take it again</button>') + "</div>";
+        '<button type="button" class="gshow" data-gtgo="1">Start again</button>' : '<button type="button" class="gshow gtgo1" data-gtgo="1">Take it again</button>') +
+      (W.OSAP_TIPS.on ? '<button type="button" class="gshow" data-gtips="' + (W.OSAP_TIPS.on() ? "off" : "on") + '" aria-pressed="' + (W.OSAP_TIPS.on() ? "true" : "false") + '">' +
+        (W.OSAP_TIPS.on() ? "Turn tips off" : "Turn tips on") + "</button>" : "") + "</div>";
     h += '<ol class="gtlist" aria-label="Tour steps">' + T.steps.map(function (x) {
       return '<li class="' + (x.seen ? "seen" : "") + '"><button type="button" data-gtgo="' + x.n + '"><span class="gtk" aria-hidden="true">' + (x.seen ? "&#10003;" : "") + "</span>" +
         '<span class="gtn">' + x.n + ".</span> " + esc(x.name) + '<span class="gts">' + (x.seen ? "Seen" : "Not seen") + "</span></button></li>";
