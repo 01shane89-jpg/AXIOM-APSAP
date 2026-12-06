@@ -17,7 +17,7 @@ const SHELL = "asap-shell-" + VERSION, TILES = "asap-tiles", MAX_TILES = 1500, O
 // A phone on a slow connection opens from its saved copies rather than waiting: feed files wait at most DATA_WAIT ms and the
 // page itself PAGE_WAIT ms for the network; the network copy keeps downloading and is used on the next open.
 const DATA_WAIT = 1200, PAGE_WAIT = 2500;
-const OWNER_ONLY = [/^\/locked\//, /^\/data\/live\/gnss\//, /^\/assets\/osap-(rfi|radarcov|gnss|darkships|airdark|satplanes|planes-lib|planes-worker|quiet)\.js$/];
+const OWNER_ONLY = [/^\/locked\//, /^\/data\/live\/gnss\//, /^\/assets\/osap-(rfi|radarcov|radarsite|gnss|darkships|airdark|satplanes|planes-lib|planes-worker|quiet)\.js$/];
 const PRECACHE = [
 "./",
 "index.html",
