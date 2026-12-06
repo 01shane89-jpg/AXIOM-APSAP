@@ -152,6 +152,7 @@ tests/rad_smoke.mjs
 tests/rfi_smoke.mjs
 # radar coverage and blind spots: long-press Terrain and the emitter pop-up, lowest height seen (assets/osap-radarcov.js)
 tests/radarcov_smoke.mjs
+tests/radarsite_smoke.mjs
 tests/guide_smoke.mjs
 # tips, the tour and Show me in the app: Settings switch, follow-ups, never over a window, fits a phone (assets/osap-tips.js)
 tests/tips_smoke.mjs
@@ -268,6 +269,8 @@ tests/feeds_status_smoke.mjs
 tests/pdf_export_smoke.mjs  group=pdf needs=poppler
 # Export PDF prints inside the tap (iPhone Safari ignores a later print) and says so when no print dialog opens (Shane 2026-11-21)
 tests/pdf_print_open_smoke.mjs  group=pdf
+# an iPhone Home Screen app has no print sheet: the report is made into a PDF on the device (A4 pages, links kept, share sheet)
+tests/pdf_make_smoke.mjs  group=pdf
 # the medical plan as one landscape briefing slide: facilities, PACE, satellite maps, table, contacts; PDF and PowerPoint (assets/osap-medslide.js)
 tests/medslide_smoke.mjs  group=pdf needs=poppler
 # Drop zone edited on the map (move, resize, turn the run-in, phone touch), aircraft drop-down, hazards after a Refresh,

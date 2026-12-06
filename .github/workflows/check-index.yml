@@ -68,6 +68,7 @@ jobs:
       - run: python3 tests/nisar.test.py
       # radar coverage and blind spots: lowest height seen from the terrain engine, radar horizon (assets/osap-radarcov.js)
       - run: node tests/radarcov.test.mjs
+      - run: node tests/radarsite.test.mjs
       # sensor picture beside strike and outage reports (tools/picture_lib.mjs, rules picture-v1)
       - run: node tests/picture.test.mjs
       # Claim ledger: disputed stories followed past 72 hours (tools/ledger_lib.mjs, tools/claim_ledger.mjs, rules ledger-v1)
@@ -423,5 +424,7 @@ jobs:
       # 100svh is taller than the page (the iPhone cut-off fixed by PR #712), and the sheet never scrolls sideways
       - run: BROWSER=webkit node tests/phone_fit_smoke.mjs
       - run: BROWSER=webkit node tests/phone_sheet_sideways_smoke.mjs
+      # Export PDF in an iPhone Home Screen app makes the PDF on the device, in Safari's engine (assets/osap-pdf.js)
+      - run: BROWSER=webkit node tests/pdf_make_smoke.mjs
       # a finger tap on a live aircraft or ship opens its details, also on a US state page where the state outline lies under it
       - run: BROWSER=webkit node tests/traffic_tap_smoke.mjs

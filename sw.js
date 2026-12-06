@@ -12,12 +12,12 @@
    - Live feeds (ThaiWater, GISTDA) are never cached here; the page handles their failure itself.
    - Map tiles from other hosts: cached as they are viewed, capped at MAX_TILES entries. Tiles a person saved for offline use
      (assets/osap-offline.js) live in their own cache, OFFLINE, which is read first and never trimmed. */
-const VERSION = "0acf72d9ec71";
+const VERSION = "1c1d95eec570";
 const SHELL = "asap-shell-" + VERSION, TILES = "asap-tiles", MAX_TILES = 1500, OFFLINE = "osap-offline";
 // A phone on a slow connection opens from its saved copies rather than waiting: feed files wait at most DATA_WAIT ms and the
 // page itself PAGE_WAIT ms for the network; the network copy keeps downloading and is used on the next open.
 const DATA_WAIT = 1200, PAGE_WAIT = 2500;
-const OWNER_ONLY = [/^\/locked\//, /^\/data\/live\/gnss\//, /^\/assets\/osap-(rfi|radarcov|gnss|darkships|airdark|satplanes|planes-lib|planes-worker|quiet)\.js$/];
+const OWNER_ONLY = [/^\/locked\//, /^\/data\/live\/gnss\//, /^\/assets\/osap-(rfi|radarcov|radarsite|gnss|darkships|airdark|satplanes|planes-lib|planes-worker|quiet)\.js$/];
 const PRECACHE = [
 "./",
 "index.html",
@@ -565,6 +565,7 @@ const PRECACHE = [
 "assets/osap-intelbrief.js",
 "assets/osap-osir.js",
 "assets/osap-pdf.js",
+"assets/vendor/html2canvas-1.4.1.min.js",
 "assets/vendor/pptxgenjs-4.0.1.bundle.js",
 "assets/osap-offline.js",
 "assets/osap-move.js",
@@ -695,7 +696,7 @@ const NEVER = [/\/\/([^/]*\.)?huggingface\.co\//, /\/\/([^/]*\.)?hf\.co\//, /raw
 // Saved after install rather than during it (see the top of this file).
 // The font files (about 450 KB, the browser fetches only the subsets a page uses) are saved by the warm-up so text keeps its
 // face with no signal on a device whose first visit fetched them before this worker took over.
-const LATER = [/^data\//, /^assets\/fonts\/.*\.woff2$/, /^assets\/tiles-/, /^assets\/vendor\/milsymbol/, /^assets\/vendor\/pptxgenjs/, /^assets\/osap-milsym-cat/, /^assets\/osap-icons-cat/, /^assets\/logo\.png$/, /^assets\/world-watermark\.svg$/, /^assets\/guide\//];
+const LATER = [/^data\//, /^assets\/fonts\/.*\.woff2$/, /^assets\/tiles-/, /^assets\/vendor\/milsymbol/, /^assets\/vendor\/pptxgenjs/, /^assets\/vendor\/html2canvas/, /^assets\/osap-milsym-cat/, /^assets\/osap-icons-cat/, /^assets\/logo\.png$/, /^assets\/world-watermark\.svg$/, /^assets\/guide\//];
 const CORE = PRECACHE.filter((u) => !LATER.some((r) => r.test(u)));
 const DATA = "asap-data";
 const home = (u) => new URL(u, self.registration.scope).href;

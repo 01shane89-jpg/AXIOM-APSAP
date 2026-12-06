@@ -33,8 +33,8 @@ export const LOCKED = [
     jobs: [".github/workflows/refresh-rfi.yml", ".github/workflows/refresh-nisar.yml"],
   },
   {
-    id: "radarcov", name: "Radar coverage and blind spots",
-    kind: "SIGINT / planning", groups: ["radar", "geoint"], assets: ["assets/osap-radarcov.js"], live: {}, jobs: [],
+    id: "radarcov", name: "Radar coverage and blind spots, where a radar likely sits and the best radar spots (terrain model)",
+    kind: "SIGINT / planning", groups: ["radar", "geoint"], assets: ["assets/osap-radarcov.js", "assets/osap-radarsite.js"], live: {}, jobs: [],
   },
   {
     id: "gnss", name: "GPS interference (jamming) map",
