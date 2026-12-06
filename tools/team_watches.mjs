@@ -168,7 +168,7 @@ export async function run(teams, store, actor, body, opts = {}) {
         let id = newWatchId();
         while (w.watches[id]) id = newWatchId();
         w.watches[id] = { id, ...x, at: iso(now), by: actor.uid, byCall: call };
-        step = { action: "watch.add", target: { kind: "watch", id }, detail: { cc: x.cc, area: !!x.area, layers: x.layers.length, words: x.kw.length + (x.q ? 1 : 0) } };
+        step = { action: "watch.add", target: { kind: "watch", id }, detail: { name: x.name, cc: x.cc, area: !!x.area, layers: x.layers.length, words: x.kw.length + (x.q ? 1 : 0) } };
         break;
       }
       case "edit": {
@@ -178,16 +178,18 @@ export async function run(teams, store, actor, body, opts = {}) {
         const x = cleanWatch(b.watch);
         w.watches[id] = { ...w.watches[id], ...x, ...(x.q ? {} : { q: undefined }), ...(x.conf ? {} : { conf: undefined }), ...(x.flash ? {} : { flash: undefined }), at: iso(now), by: actor.uid, byCall: call };
         w.watches[id] = JSON.parse(JSON.stringify(w.watches[id]));
-        step = { action: "watch.edit", target: { kind: "watch", id }, detail: { cc: x.cc, area: !!x.area, layers: x.layers.length, words: x.kw.length + (x.q ? 1 : 0) } };
+        step = { action: "watch.edit", target: { kind: "watch", id }, detail: { name: x.name, cc: x.cc, area: !!x.area, layers: x.layers.length, words: x.kw.length + (x.q ? 1 : 0) } };
         break;
       }
       case "remove": {
         if (!admin) throw no("Only a team admin can remove a watch area.");
         const id = String(b.id || "");
         if (!WATCH_ID.test(id) || !w.watches[id]) throw bad("No such watch area in this team.");
+        const gone = w.watches[id].name;
         delete w.watches[id];
-        // members' alert lists drop it when next read or listed for the push job (alertsFor skips an area that is gone)
-        step = { action: "watch.remove", target: { kind: "watch", id }, detail: {} };
+        // members' alert lists drop it when next read or listed for the push job (alertsFor skips an area that is gone); the
+        // name stays in the record so the team's activity log can still say which area went
+        step = { action: "watch.remove", target: { kind: "watch", id }, detail: { name: gone } };
         break;
       }
       case "alerts": {

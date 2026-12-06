@@ -926,7 +926,7 @@
      stopping at "Gap". So the sourced hospitals beyond the search radius that a credible source documents (capabilities
      stated one by one, or an official trauma designation) are added, nearest first, up to FAR_KM away; they are marked as
      found by the wider search. OpenStreetMap is not searched farther: it never qualifies. */
-  var FAR_KM = 1500, MAX_FAR = 8;
+  var FAR_KM = 1500, MAX_FAR = 8, FAR_NEAR = 3;
   function documented(h) {
     return !!(h && ((h.caps && Object.keys(h.caps).some(function (k) { return h.caps[k] && h.caps[k].src && !/wiki|openstreetmap/i.test((h.caps[k].srcname || "") + " " + h.caps[k].src); })) ||
       (h.trauma_level && !/wiki|openstreetmap/i.test((h.trauma_srcname || h.srcname || "") + " " + (h.trauma_src || h.src || "")))));
@@ -938,11 +938,20 @@
       var m = distM(o, [h.lat, h.lon]); if (m <= rH || m > FAR_KM * 1000) return;
       L.push({ h: h, m: m });
     });
-    return L.sort(function (a, b) { return a.m - b.m; }).slice(0, MAX_FAR).map(function (x) {
+    /* nearest first, but not only the nearest (Shane 2026-12-06, from Lop Buri: "I don't see bumrungrad as an option"): the
+       eight nearest documented hospitals were all mid-size private hospitals on Bangkok's northern edge, crowding out the
+       referral centres 15 km further in. So the FAR_NEAR nearest are kept, and the rest of the MAX_FAR places go to the
+       most capable by documented level (byCap). */
+    var F = L.sort(function (a, b) { return a.m - b.m; }).map(function (x) {
       var h = x.h;
       return capability({ id: "sof:" + (h.id || h.name), kind: "hospital", name: clip(h.name, 90), lat: h.lat, lon: h.lon, m: x.m, brg: brg(o, [h.lat, h.lon]), far: true,
         osm: "", src: h.src, srcname: h.srcname, sofRec: h, er: "", addr: h.address ? clip(h.address, 160) : "", phone: "", web: "" }, sofList);
     });
+    /* the most capable are looked for no farther than twice the distance of the last of the nearest (at least 150 km), so
+       a referral centre across the country does not take the place of one an hour further down the road */
+    var keep = F.slice(0, FAR_NEAR), lim = keep.length ? Math.max(150000, 2 * keep[keep.length - 1].m) : Infinity;
+    var best = F.slice(FAR_NEAR).filter(function (f) { return f.m <= lim; }).sort(byCap).slice(0, MAX_FAR - keep.length);
+    return keep.concat(best).sort(function (a, b) { return a.m - b.m; });
   }
 
   /* ---------- routing ---------- */
@@ -1863,9 +1872,12 @@
           if (fit.ok) { pick = { f: L[i], fit: fit }; break; }
           by.push({ facility_id: L[i].id, f: L[i], reason: fit.missing.length ? "lacks_required_capability" : role === "primary" && fit.met.length === st.required.length ? "no_meaningful_stabilisation_benefit" : "receiving_capability_unconfirmed", fit: fit });
         }
+        var up = c.id === "cat.major_trauma" && role === "secondary" && pick ? bestInGolden(pick, L.slice(i + 1), st, c.stages.tertiary) : null;
+        if (up) pick = up;
         var row = { casualty_category: c.id, label: c.label, role: role, state: pick ? "filled" : "gap", bypassed: by.slice(0, 5), required: st.required, decision_note: DECISION_NOTE };
         if (role === "tertiary") row.specialty = c.specialty;
-        if (pick) { var b = bestWay(pick.f); row.choice = { facility_id: pick.f.id, f: pick.f, way: b[1], time_to_required_care: { s: Math.round(b[0]), basis: "estimate" }, met: pick.fit.met, missing: pick.fit.missing, unknown: pick.fit.unknown.concat(pick.fit.crowd), gain: pick.fit.gain }; }
+        if (pick) { var b = bestWay(pick.f); row.choice = { facility_id: pick.f.id, f: pick.f, way: b[1], time_to_required_care: { s: Math.round(b[0]), basis: "estimate" }, met: pick.fit.met, missing: pick.fit.missing, unknown: pick.fit.unknown.concat(pick.fit.crowd), gain: pick.fit.gain };
+          if (pick.over) row.near_tie = pick.over; }
         if (c.id === "cat.major_trauma") analystPick(row, st, H);
         rows.push(row);
       });
@@ -1875,6 +1887,33 @@
       var st0 = stabStop(c, R3, s); if (st0) rows.push(st0);
     });
     return rows;
+  }
+  /* Secondary for major trauma inside the golden hour (Shane 2026-12-06: "Ananda mahidol is actually probably a trauma 2
+     minus hospital. Why doesn't it show up as the primary?" and "we need to consider the golden hour and possible time wasted
+     going to a less capable hospital"): of the hospitals that qualify for Secondary and are reached inside the golden hour,
+     the one with the highest trauma level (official first, else the equivalent assessed from documented capabilities) is
+     planned, the quicker on equal levels. With none inside the golden hour the quickest that qualifies stays. Primary stays
+     the quickest hospital giving a meaningful increase in care; bypassTiming then compares stopping there and transferring
+     (time there, transfer activation, transfer drive) with going straight to Secondary, so the time a less capable stop
+     would waste is counted. A hospital that qualifies for Tertiary is left to that row. Only levels a credible source supports count, never a hospital's reputation. The quicker
+     hospital passed over is kept on the row (near_tie) and named in "Why this hospital". */
+  function tieLvl(f) { return f.trauma ? (f.lvl || 5.5) : (f.eq && f.eq.level) || 9; }
+  function bestInGolden(pick, rest, st, ter) {
+    var t0 = bestWay(pick.f)[0], gs = GOLDEN_MIN * 60, best = pick;
+    if (t0 > gs) return null;
+    rest.forEach(function (f) {
+      /* a hospital that qualifies for Tertiary is left to the Tertiary row, whose bypass check already goes straight there
+         when it is inside the golden hour */
+      if (bestWay(f)[0] > gs || tieLvl(f) >= tieLvl(best.f) || stageFit(f, ter).ok) return;
+      var fit = stageFit(f, st); if (fit.ok) best = { f: f, fit: fit };
+    });
+    if (best === pick) return null;
+    best.over = { facility_id: pick.f.id, f: pick.f, time_s: Math.round(t0), level: tieLvl(pick.f), chosen_level: tieLvl(best.f) };
+    return best;
+  }
+  function tieWhy(r) {
+    var o = r.near_tie; if (!o) return "";
+    return "; planned over " + o.f.name + " (" + mins(Math.max(0, r.choice.time_to_required_care.s - o.time_s)) + " quicker, " + tierLabel(o.f) + ") as the highest documented trauma level inside the golden hour";
   }
   /* an alternate MTF for each role (Shane 2026-10-04: "the map shows no alternate MTFs"): the next hospital that also qualifies
      on capabilities a credible source documents, leaving out hospitals already used in this casualty type's plan. Nothing
@@ -1974,7 +2013,7 @@
       var byp = r.bypass ? "; bypass: going direct reaches " + (r.role === "primary" ? "Secondary" : "Tertiary") + " care in " + mins(r.bypass.direct_time.s) + " (via here " + mins(r.bypass.via_time.s) + "), so this is the stabilization option" : "";
       if (r.analyst) { out.push({ f: f, role: nm, why: [nm], row: r, reason: nm + " for major trauma: " + selWhy(r) + byp }); return; }
       out.push({ f: f, role: nm, why: [nm], row: r, reason: nm + " for major trauma: " + (f.far ? "found by the wider search (nothing nearer has it documented), " : "") + tierLabel(f) + ", " + mins(r.choice.time_to_required_care.s) + " from injury by " + r.choice.way + " (" + golden(r.choice.time_to_required_care.s).t.toLowerCase() + ")" +
-        "; documented: " + andList(capNames(r.choice.met.concat(r.choice.gain.filter(function (k) { return r.choice.met.indexOf(k) < 0; })))) + byp });
+        "; documented: " + andList(capNames(r.choice.met.concat(r.choice.gain.filter(function (k) { return r.choice.met.indexOf(k) < 0; })))) + tieWhy(r) + byp });
     });
     return out;
   }
@@ -2219,7 +2258,7 @@
       var cap = (f.why || []).slice(); if (f.beds && cap.indexOf(f.beds + " beds") < 0) cap.push(f.beds + " beds"); if (f.pad && cap.indexOf("helipad on site") < 0) cap.push("helipad on site");
       /* a small role label, not a block (Shane 2026-10-04: "the big red primary button makes no sense") */
       var rw = p.row, lab = '<span class="mprole r-' + p.role.slice(0, 3).toLowerCase() + '">' + esc(p.why.join(" + ")) + "</span>" +
-        '<span class="mprl">major trauma · ' + esc(mins(rw.choice.time_to_required_care.s)) + " by " + esc(rw.choice.way) + (rw.role !== "stabilization" && !rw.stop ? " · bypassed" : "") + "</span>";
+        '<span class="mprl">major trauma · ' + esc(mins(rw.choice.time_to_required_care.s)) + " by " + esc(rw.choice.way) + (rw.role !== "stabilization" && !rw.stop && !rw.same_as ? " · bypassed" : "") + "</span>";
       return '<tr data-mp-role="' + esc(p.role) + '"><td><span class="mprow">' + lab + "</span><b>" + esc(facTag(s, f) || "H" + (H + 1)) + " " + esc(f.name) + "</b>" +
         (rw.analyst ? '<span class="mpmine">Your choice</span>' : "") + '<span class="sub">' + qLvl(f) + " · " + qTimes(f) + "</span>" +
         (rw.analyst && rw.analyst.not_documented.length ? '<span class="sub mpwarn">Not documented by a credible source for ' + esc(ROLE_NAME[rw.role]) + ": " + esc(andList(capNames(rw.analyst.not_documented))) + ". Confirm with the hospital.</span>" : "") + lowTag(f) + ctHtml(f) +

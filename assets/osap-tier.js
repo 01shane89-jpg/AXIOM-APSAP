@@ -588,6 +588,8 @@
     }
     /* team alert areas: filled by assets/osap-team-alerts.js from netlify/functions/osap-team-watches.mjs */
     h += '<div class="tmalerts" data-team="' + esc(t.id) + '"></div>';
+    /* the team's activity log, admins only: filled by assets/osap-team-activity.js from netlify/functions/osap-team-activity.mjs */
+    if (admin) h += '<div class="tmactivity" data-team="' + esc(t.id) + '"></div>';
     h += '<div class="trbtns"><button type="button" class="refresh" data-tm="leave"' + dis + '>Leave the team</button><button type="button" class="refresh" data-tr="plans">Back</button></div>';
     return h;
   }
