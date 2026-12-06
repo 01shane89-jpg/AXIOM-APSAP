@@ -139,6 +139,10 @@ jobs:
       - run: node tests/dense_statements.test.mjs
       # headline changes (tools/headline_edits.mjs, tools/dense_edits.mjs): same-headline rules, what changed, Wayback copy before the change
       - run: node tests/dense_edits.test.mjs
+      # hand-checked military and dual-use sites for the presence data sets (tools/presence-sites.json): every record cites a source
+      - run: node tests/presence_curated.test.mjs
+      # DoD 1260H list reader (tools/fr1260h.mjs): Federal Register layout quirks (no blank line before a company, page breaks)
+      - run: node tests/presence_1260h.test.mjs
       # OpenAIP airspace builder (tools/refresh_openaip.mjs): restricted kinds only, compact, nc-tagged, no contributor ids
       - run: node tests/openaip.test.mjs
       # U.S. Congress floor votes (tools/dense_congress.mjs, tools/congress_rows.mjs): final votes only, bill named as it is now, news-search rows

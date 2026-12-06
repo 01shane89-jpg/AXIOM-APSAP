@@ -7,6 +7,8 @@
 // source's own claim wording with no "AI generated" tag (on the map or in the Reports panel); the Philippines keeps its hand-researched sea and land sections (with
 // the AI tag on those pop-ups) and adds the generated records; a country with no file (Japan) says none recorded instead of
 // failing; no page errors.
+// Hand-checked military and dual-use sites (tools/presence-sites.json, src "curated") get their own section first, with the date
+// of their latest source; the 1260H list is credited to the Federal Register, not OpenSanctions.
 // The Russian presence data set (data/rupresence, tools/refresh_ruirpresence.mjs) uses the same pane: its sections, actor-labelled
 // pop-ups, and an Iranian presence data set offered beside it.
 // Run from the repo root: node tests/cnpresence_smoke.mjs   (needs the playwright package and Chromium)
@@ -28,6 +30,11 @@ const FILES = {
       prec: "city of the listed address (Ho Chi Minh City)", place: "Ho Chi Minh City", actor: "Alpha Test Electronics Co., Ltd.", list: "Commerce Entity List", why: "On the Commerce Entity List.", lic: "U.S. government work, public domain" }),
     rec({ id: "cnp:us:b", src: "uslists", domain: "land", name: "Beta Test Trading Ltd.", kind: "listed_company", sym: "pr_listed", lat: 10.82, lon: 106.63,
       prec: "city of the listed address (Ho Chi Minh City)", place: "Ho Chi Minh City", actor: "Beta Test Trading Ltd.", list: "Commerce Entity List", why: "On the Commerce Entity List.", lic: "U.S. government work, public domain" }),
+    rec({ id: "cnp:site:test-base", src: "curated", domain: "sea", name: "Test Naval Base", kind: "military_site", sym: "pr_site", lat: 20.9, lon: 106.9, prec: "site, approximate",
+      actor: "Test Naval Base", state: "unclear", why: "Test base reported by two outlets. Latest source 2026-11-27; checked 2026-12-06.", last_reported: "2026-11-27", checked: "2026-12-06",
+      claim_status: "Reported, not verified: as its cited sources report it", lic: "OSAP summary; each record links its sources" }),
+    rec({ id: "cnp:1260h:x", src: "dod1260h", domain: "land", name: "Epsilon Test Military Co., Ltd. (Epsilon)", kind: "listed_company", sym: "pr_listed", lat: null, lon: null,
+      prec: "no position: listed company", actor: "Epsilon Test Military Co., Ltd.", list: "DoD Section 1260H list", why: "Named on the DoD Section 1260H list.", lic: "U.S. government work, public domain" }),
     rec({ id: "cnp:us:c", src: "uslists", domain: "land", name: "Gamma Test Logistics", kind: "listed_company", sym: "pr_listed", lat: null, lon: null,
       prec: "no position: listed address only", actor: "Gamma Test Logistics", list: "Treasury SDN list", why: "On the Treasury SDN list.", lic: "U.S. government work, public domain" }),
   ] },
@@ -39,6 +46,8 @@ const FILES = {
 const RU = { vn: { v: 1, cc: "vn", actor: "ru", at: "2026-10-31T12:00Z", items: [
   rec({ id: "rip:ru:wd:Q1", src: "wikidata", domain: "land", name: "Test Embassy of Russia", kind: "diplomatic", sym: "pr_site", lat: 21.03, lon: 105.84, prec: "Wikidata coordinates",
     actor: "Ministry of Foreign Affairs of Russia", why: "Embassy. Recorded in Wikidata as operated or owned by Ministry of Foreign Affairs of Russia.", lic: "CC0" }),
+  rec({ id: "rip:ru:site:test", src: "curated", domain: "land", name: "Test Russian Training Site", kind: "military_site", sym: "pr_site", lat: 21.1, lon: 105.9, prec: "city",
+    actor: "Test Russian Training Site", why: "Reported by a test outlet. Latest source 2026-08-10; checked 2026-12-06.", last_reported: "2026-08-10", lic: "OSAP summary; each record links its sources" }),
   rec({ id: "rip:ru:us:a", src: "uslists", domain: "land", name: "Delta Test Shipping LLC", kind: "listed_company", sym: "pr_listed", lat: 10.82, lon: 106.63,
     prec: "city of the listed address (Ho Chi Minh City)", place: "Ho Chi Minh City", actor: "Delta Test Shipping LLC", list: "Treasury SDN list", why: "On the Treasury SDN list (programme RUSSIA-EO14024).", lic: "U.S. government work, public domain" }),
 ] } };
@@ -94,12 +103,18 @@ async function popupOf(p, name) {
   const r = await rail(p);
   ok(r.h2.some((h) => /Chinese-funded projects \(1\)/.test(h)), "projects section with one project: " + r.h2.join(" | "));
   ok(r.h2.some((h) => /Chinese-run ports and terminals \(1\)/.test(h)), "ports section with one port");
-  ok(r.h2.some((h) => /U\.S\. restricted lists \(3\)/.test(h)), "listed organisations section with three");
+  ok(r.h2.some((h) => /U\.S\. restricted lists \(4\)/.test(h)), "listed organisations section with four (one from the 1260H list)");
+  ok(r.h2.some((h) => /^Military and dual-use sites \(1\)/.test(h)) && r.h2.indexOf(r.h2.find((h) => /^Military/.test(h))) < r.h2.indexOf(r.h2.find((h) => /^Chinese-funded/.test(h))),
+    "hand-checked military sites section comes before projects");
+  ok(/latest source 2026-11-27/.test(r.text), "military site row shows the date of its latest source");
+  ok(/DoD Section 1260H list from the Federal Register \(public domain\)/.test(r.text) && !/OpenSanctions/.test(r.text), "sources line names the Federal Register, not OpenSanctions");
   ok(!r.h2.some((h) => /^At sea|^On land/.test(h)), "no hand-researched sections where there is no hand list");
   ok(/2012/.test(r.text) && /USD 300 m/.test(r.text), "project row shows year and amount");
-  ok(r.rows === 5 && r.pinned === 4, "five rows, four with a map position (" + r.rows + "/" + r.pinned + ")");
+  ok(r.rows === 7 && r.pinned === 5, "seven rows, five with a map position (" + r.rows + "/" + r.pinned + ")");
   ok(/no map position/.test(r.text), "the organisation without a city says so");
-  ok((await pins(p)) === 3, "three pins: project, port, one shared city pin (" + (await pins(p)) + ")");
+  ok((await pins(p)) === 4, "four pins: military site, project, port, one shared city pin (" + (await pins(p)) + ")");
+  const mp = await popupOf(p, "Test Naval Base");
+  ok(mp && /hand-checked, sources cited/.test(mp.text) && /Unclear/.test(mp.text) && /Test source/.test(mp.text) && !mp.ai, "military site pop-up: hand-checked label, unclear status, its source, no AI tag");
   const pr = await popupOf(p, "Test Hydropower Station");
   ok(pr && /Chinese-funded project \(AidData\)/.test(pr.text) && /ODC-By/.test(pr.text) && /Reported, not verified/.test(pr.text), "project pop-up names source, licence and claim status");
   ok(pr && !pr.ai, "generated record pop-up carries no AI generated tag");
@@ -125,6 +140,7 @@ async function popupOf(p, name) {
   const { ctx, p, errors, has } = await open("vn", "rupresence");
   ok(has, "Vietnam offers the Russian presence data set");
   const r = await rail(p);
+  ok(r.h2.some((h) => /^Military and dual-use sites \(1\)/.test(h)), "Russian hand-checked military site section");
   ok(r.h2.some((h) => /Russian state-run and state-owned sites \(1\)/.test(h)) && r.h2.some((h) => /Russia-linked organizations on U\.S\. restricted lists \(1\)/.test(h)), "Russian sections: " + r.h2.join(" | "));
   ok(!/Chinese/.test(r.text), "no Chinese records or wording in the Russian data set");
   const pr = await popupOf(p, "Test Embassy of Russia");
