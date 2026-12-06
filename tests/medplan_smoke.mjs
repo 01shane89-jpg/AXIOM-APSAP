@@ -23,7 +23,7 @@ await new Promise((r) => server.once("listening", r));
 const base = `http://127.0.0.1:${server.address().port}/`;
 const browser = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {});
 let fails = 0;
-const TILES = { mode: "", osm: 0, esri: 0, now: 0, max: 0 };
+const TILES = { mode: "", osm: 0, esri: 0, now: 0, max: 0, st: [] };
 const PNG1 = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64");
 function ok(c, m) { console.log((c ? "PASS " : "FAIL ") + m); if (!c) fails++; }
 
@@ -175,6 +175,8 @@ async function open(opts, o) {
         return osm && TILES.mode === "half" && x % 2 ? r.fulfill({ status: 503, body: "" }) : r.fulfill({ status: 200, contentType: "image/png", headers: { "access-control-allow-origin": "*" }, body: PNG1 });
       });
     }
+    /* the sold version's print map: Esri's static street map squares (512 pixels) with the site's key */
+    if (TILES.mode === "sold" && /static-map-tiles-api\.arcgis\.com\/.*\/arcgis\/streets\/static\/tile\//.test(u)) { TILES.st.push(u.split("/static/tile/")[1].split("?")[0]); return r.fulfill({ status: 200, contentType: "image/png", headers: { "access-control-allow-origin": "*" }, body: PNG1 }); }
     if (/api\.open-meteo\.com\/v1\/forecast/.test(u)) { if (/hourly=visibility,wind_gusts_10m,cloud_cover_low/.test(u)) calls.meteo++; return J(r, meteo()); }
     return r.abort();
   });
@@ -696,6 +698,17 @@ async function openPlan(p) {
   await p.waitForFunction(() => /^data:image\/png/.test((document.getElementById("mpd-map") || {}).src || "") && !/Drawing the map/.test(document.getElementById("mpd-cap").textContent), null, { timeout: 60000 });
   const tc2 = await p.textContent("#mpd-cap");
   ok(TILES.esri === 0 && !/Esri|could not be loaded/.test(tc2), "print map: with OpenStreetMap answering, every tile is its own and the caption says nothing about the basemap " + JSON.stringify(TILES) + " " + tc2.slice(0, 120));
+  /* Shane 2026-12-06 (iPhone, the live sold version): the printed plan was blank grey, because the sold version has no
+     OpenStreetMap tiles. It now takes Esri's static street map with the site's key: 512-pixel squares one zoom level up */
+  for (let n = -1; n !== TILES.osm + TILES.esri; ) { n = TILES.osm + TILES.esri; await p.waitForTimeout(1500); }
+  Object.assign(TILES, { mode: "sold", osm: 0, esri: 0, st: [] });
+  await p.evaluate(() => { window.__wasSold = window.OSAP_SOLD; window.__wasHosts = window.OSAP_SOLD_HOSTS; window.OSAP_SOLD = true; window.OSAP_SOLD_HOSTS = { esriKey: "TESTKEY_abcdefghijklmnopqrstuvwxyz" }; });
+  await p.click("#mpd-close"); await p.click('#medplan [data-mp="printc"]');
+  await p.waitForFunction(() => /^data:image\/png/.test((document.getElementById("mpd-map") || {}).src || "") && !/Drawing the map/.test(document.getElementById("mpd-cap").textContent), null, { timeout: 60000 });
+  const tc3 = await p.textContent("#mpd-cap"), z3 = +((/zoom (\d+)/.exec(tc3) || [])[1]);
+  ok(TILES.osm === 0 && TILES.st.some((t) => +t.split("/")[0] === z3 - 1) && !/could not be loaded/.test(tc3),
+    "print map, sold version: Esri's static street map fills the map, one zoom level up, and no OpenStreetMap tile is asked for " + JSON.stringify({ osm: TILES.osm, st: TILES.st.slice(0, 4), z: z3 }) + " " + tc3.slice(0, 100));
+  await p.evaluate(() => { window.OSAP_SOLD = window.__wasSold; window.OSAP_SOLD_HOSTS = window.__wasHosts; });
   TILES.mode = "";
   await p.click("#mpd-close"); await p.click('#medplan [data-mp="print"]');
   await p.waitForFunction(() => /^data:image\/png/.test((document.getElementById("mpd-map") || {}).src || ""), null, { timeout: 20000 });

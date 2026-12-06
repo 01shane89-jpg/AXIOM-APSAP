@@ -565,6 +565,7 @@ const PRECACHE = [
 "assets/osap-intelbrief.js",
 "assets/osap-osir.js",
 "assets/osap-pdf.js",
+"assets/vendor/html2canvas-1.4.1.min.js",
 "assets/vendor/pptxgenjs-4.0.1.bundle.js",
 "assets/osap-offline.js",
 "assets/osap-move.js",
@@ -695,7 +696,7 @@ const NEVER = [/\/\/([^/]*\.)?huggingface\.co\//, /\/\/([^/]*\.)?hf\.co\//, /raw
 // Saved after install rather than during it (see the top of this file).
 // The font files (about 450 KB, the browser fetches only the subsets a page uses) are saved by the warm-up so text keeps its
 // face with no signal on a device whose first visit fetched them before this worker took over.
-const LATER = [/^data\//, /^assets\/fonts\/.*\.woff2$/, /^assets\/tiles-/, /^assets\/vendor\/milsymbol/, /^assets\/vendor\/pptxgenjs/, /^assets\/osap-milsym-cat/, /^assets\/osap-icons-cat/, /^assets\/logo\.png$/, /^assets\/world-watermark\.svg$/, /^assets\/guide\//];
+const LATER = [/^data\//, /^assets\/fonts\/.*\.woff2$/, /^assets\/tiles-/, /^assets\/vendor\/milsymbol/, /^assets\/vendor\/pptxgenjs/, /^assets\/vendor\/html2canvas/, /^assets\/osap-milsym-cat/, /^assets\/osap-icons-cat/, /^assets\/logo\.png$/, /^assets\/world-watermark\.svg$/, /^assets\/guide\//];
 const CORE = PRECACHE.filter((u) => !LATER.some((r) => r.test(u)));
 const DATA = "asap-data";
 const home = (u) => new URL(u, self.registration.scope).href;

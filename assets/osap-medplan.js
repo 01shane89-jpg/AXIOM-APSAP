@@ -3086,6 +3086,17 @@
   /* ---------- the printed map: OpenStreetMap tiles and the plan drawn on a canvas, so it prints on every device ---------- */
   /* the sold version (assets/osap-sold.js) prints the plan on a plain map: tile.openstreetmap.org is not for paid products */
   var TILE_URL = W.OSAP_SOLD ? "" : "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
+  /* the printed plan's street map. The sold version (the live site since Stripe opened) has no OpenStreetMap tiles, so every
+     printed plan came out on blank grey (Shane 2026-12-06, iPhone: "The basemap could not be loaded"). It now takes Esri's
+     street map from the Static Basemap Tiles service with the site's ArcGIS Location Platform key (OSAP_ESRI_STATIC, licensed
+     for a paid product; 512-pixel squares, drawn one zoom level up so labels keep their size). A copy with no key and no
+     OpenStreetMap keeps the plain map and says so. */
+  var ESRI_STREETS_ATTR = "Powered by Esri | Esri, TomTom, Garmin, FAO, NOAA, USGS, \u00a9 OpenStreetMap contributors, GIS User Community";
+  function printBase() {
+    if (!W.OSAP_SOLD) return { url: "https://tile.openstreetmap.org/{z}/{x}/{y}.png", size: 256, attrib: "" };
+    var u = W.OSAP_ESRI_STATIC ? W.OSAP_ESRI_STATIC("arcgis/streets") : "";
+    return u ? { url: u, size: 512, attrib: ESRI_STREETS_ATTR, esri: true } : { url: "", size: 256, attrib: "" };
+  }
   function wpx(p, z) {
     var n = 256 * Math.pow(2, z), la = Math.max(-85, Math.min(85, p[0])) * Math.PI / 180;
     return [(p[1] + 180) / 360 * n, (1 - Math.log(Math.tan(la) + 1 / Math.cos(la)) / Math.PI) / 2 * n];
@@ -3185,10 +3196,13 @@
     var g = cv.getContext("2d"); g.scale(K, K);
     function xy(p) { var q = wpx(p, z); return [q[0] - c0[0], q[1] - c0[1]]; }
     var jobs = [], alt = false;
-    for (var tx = Math.floor(c0[0] / 256); tx <= Math.floor((c0[0] + Wd) / 256); tx++)
-      for (var ty = Math.floor(c0[1] / 256); ty <= Math.floor((c0[1] + Ht) / 256); ty++)
-        (function (tx, ty) { jobs.push(tileImg(z, tx, ty, focus && focus.tile).then(function (r) { return { im: r && r.im, alt: r && r.alt, x: tx * 256 - c0[0], y: ty * 256 - c0[1] }; })); })(tx, ty);
-    function attrTxt() { return (focus && focus.attrib) || (alt ? "Map data © OpenStreetMap contributors, Esri" : "Map data © OpenStreetMap contributors"); }
+    /* the basemap: the caller's own (satellite on the briefing slide), else the street map this version has (printBase) */
+    var B = focus && focus.tile ? { url: focus.tile, size: 256, attrib: focus.attrib } : printBase(), TS = B.size, tz = z - Math.round(Math.log(TS / 256) / Math.LN2);
+    if (tz < 0) { tz = z; TS = 256; }
+    if (B.url) for (var tx = Math.floor(c0[0] / TS); tx <= Math.floor((c0[0] + Wd) / TS); tx++)
+      for (var ty = Math.floor(c0[1] / TS); ty <= Math.floor((c0[1] + Ht) / TS); ty++)
+        (function (tx, ty) { jobs.push(tileImg(tz, tx, ty, B.url).then(function (r) { return { im: r && r.im, alt: r && r.alt, x: tx * TS - c0[0], y: ty * TS - c0[1] }; })); })(tx, ty);
+    function attrTxt() { return B.attrib || (alt ? "Map data © OpenStreetMap contributors, Esri" : "Map data © OpenStreetMap contributors"); }
     function overlays() {
       var mpp = 156543.03392 * Math.cos(s.o[0] * Math.PI / 180) / Math.pow(2, z);
       items.forEach(function (it) {
@@ -3221,10 +3235,10 @@
     return Promise.all(jobs).then(function (tiles) {
       g.fillStyle = "#eef0f2"; g.fillRect(0, 0, Wd, Ht);
       var got = tiles.filter(function (t) { return t.im; });
-      got.forEach(function (t) { g.drawImage(t.im, t.x, t.y, 256, 256); });
+      got.forEach(function (t) { g.drawImage(t.im, t.x, t.y, TS, TS); });
       alt = got.some(function (t) { return t.alt; });
       overlays();
-      try { return { url: cv.toDataURL("image/png"), base: got.length > 0, z: z, miss: tiles.length - got.length, alt: alt }; }
+      try { return { url: cv.toDataURL("image/png"), base: got.length > 0, z: z, miss: tiles.length - got.length, alt: alt, esri: !!B.esri && got.length > 0 }; }
       catch (e) {
         /* a tile without CORS taints the canvas: draw the plan without the basemap */
         g.setTransform(K, 0, 0, K, 0, 0); g.fillStyle = "#eef0f2"; g.fillRect(0, 0, Wd, Ht); overlays();
@@ -3558,7 +3572,7 @@
     var main = one(dim.mw, dim.mh, { items: its(near, true), pts: pts(near) });
     var inset = far.length ? one(dim.iw, dim.ih, { items: its(far, false), pts: pts(far) }) : one(dim.iw, dim.ih, { items: its(d.fac, false), pts: pts(d.fac), out: 3 });
     return Promise.all([main, inset]).then(function (r) {
-      function cap(m) { return (m.sat ? "Satellite imagery (Esri World Imagery)" : m.base ? "OpenStreetMap" : "No basemap could be loaded") + ", north up, zoom " + m.z + (m.miss ? ", " + m.miss + " squares missing" : ""); }
+      function cap(m) { return (m.sat ? "Satellite imagery (Esri World Imagery)" : m.esri ? "Esri street map" : m.base ? "OpenStreetMap" : "No basemap could be loaded") + ", north up, zoom " + m.z + (m.miss ? ", " + m.miss + " squares missing" : ""); }
       return { main: { url: r[0].url, cap: cap(r[0]) }, inset: { url: r[1].url, cap: cap(r[1]), kind: far.length ? "far" : "area", far: far.map(function (x) { return x.n; }) } };
     });
   }
