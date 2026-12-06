@@ -323,7 +323,9 @@
     var today = W.OSAP_TODAY && W.OSAP_TODAY.isOpen && W.OSAP_TODAY.isOpen();
     var cc = D.querySelector('#country-seg [aria-current="true"]');
     var tab = D.querySelector('#view-seg button[aria-selected="true"]');
-    var ctx = { screen: hs.length ? txt(hs[hs.length - 1]) : today ? "Today" : "Map", view: [txt(cc), txt(tab)].filter(Boolean).join(" > "),
+    var top = hs.length ? hs[hs.length - 1] : null;
+    /* an owner-only tool's own window is not named in the note (the QA log is read by the team) */
+    var ctx = { screen: top ? (top.closest(LOCKED_HIDE) ? "Owner-only tool" : txt(top)) : today ? "Today" : "Map", view: [txt(cc), txt(tab)].filter(Boolean).join(" > "),
       path: location.pathname, device: (/iPhone|iPad|Android|Windows|Mac/.exec(navigator.userAgent || "") || ["other"])[0] + " " + W.innerWidth + "x" + W.innerHeight, version: "" };
     if (!ctx.view) ctx.view = String(D.title || "").slice(0, 60);
     return ctx;
@@ -342,7 +344,7 @@
     /* the picture is taken before the form covers the screen */
     qaCapture().then(function (r) {
       UI.qaBusy = false; if (fab) fab.textContent = "QA";
-      Q.shooting = false; if (r) { Q.shot = r.url; Q.mapOut = r.mapOut; }
+      Q.shooting = false; if (r) { Q.shot = r.url; Q.lockedOut = r.lockedOut; }
       open("qa");
     });
     if (!Q.feats) qaApi({ cmd: "features" }).then(function (j) { UI.qaFeats = Q.feats = j.features || []; render(); }, function () { Q.feats = []; render(); });
@@ -370,7 +372,7 @@
     var Q = UI.qa || (UI.qa = {}), c = Q.ctx || {};
     Q.feature = f.feature.value; Q.kind = f.kind.value;
     var body = { cmd: "add", op: Q.op, feature: f.feature.value, kind: f.kind.value, text: f.text.value, screen: c.screen, view: c.view, path: c.path, version: c.version, device: c.device };
-    if (Q.shot && !(f.noshot && f.noshot.checked)) { body.shot = Q.shot; body.shotMapOut = !!Q.mapOut; }
+    if (Q.shot && !(f.noshot && f.noshot.checked)) { body.shot = Q.shot; body.shotLockedOut = !!Q.lockedOut; }
     UI.busy = true; say("Saving…");
     qaApi(body).then(function () {
       UI.busy = false; Q.saved = (Q.saved || 0) + 1; Q.op = opId(); /* a new note gets a new op; a retry of this one would have reused it */
@@ -382,11 +384,23 @@
      when QA is tapped, the visible app is drawn into a picture with html2canvas (assets/vendor, already used for PDFs, no
      permission prompt) before the note form opens, then shrunk to a JPEG of about 1 MB at most. Map tiles from servers that
      do not allow it come out blank; a 3D (WebGL) map may too. On an account that can show owner-only locked layers (the
-     owner, or a device where a locked script has loaded) the map is left out of the picture altogether, so a locked layer
-     never reaches the QA log. The form shows the picture and has "Leave out the screenshot". */
+     owner, or a device where a locked script has loaded) the map stays in the picture (Shane 2026-12-06: "Mine don't include
+     the map?") but every locked layer, panel, legend line and pop-up is left out of the copy html2canvas draws (LOCKED_HIDE),
+     so a locked layer never reaches the QA log; the page itself is not touched. Each locked script draws only into its own
+     map panes (tests/qa_notes.test.mjs checks every locked file against LOCKED_PANES). The form shows the picture and has
+     "Leave out the screenshot". */
   var H2C = "assets/vendor/html2canvas-1.4.1.min.js";
   var LOCKED_GLOBALS = ["OSAP_RFI", "OSAP_RADARCOV", "OSAP_GNSS", "OSAP_DARK", "OSAP_AIRDARK", "OSAP_SATPLANES", "OSAP_QUIET"];
   function lockedHere() { return !!(CFG && CFG.owner) || LOCKED_GLOBALS.some(function (g) { return !!W[g]; }); }
+  /* the map panes the locked scripts draw into (tools/locked.mjs assets; orbpane = the orbit finder in assets/osap-drones.js;
+     rvlockpane = the ring index.html draws round an owner-only item opened in the Report panel) */
+  var LOCKED_PANES = ["rfipane", "rclines", "rcpane", "rspane", "rsmark", "gnsspane", "darkpane", "airdarkpane", "satplpane", "quietpane", "orbpane", "rvlockpane"];
+  /* their panels, legend lines and on-map bars; pop-ups and tooltips are left out too (a locked one would name what it shows) */
+  var LOCKED_HIDE = LOCKED_PANES.map(function (p) { return ".leaflet-" + p + "-pane"; }).concat([".leaflet-popup-pane", ".leaflet-tooltip-pane",
+    "#ml-rfi", "#ml-gnss", "#ml-dark", "#ml-airdark", "#ml-quiet", "#radarcov", "#rc-onmap", "#td-quiet", "#satpl",
+    '[data-lg="rfi"]', '[data-lg="radarcov"]', '[data-lg="radarsite"]', '[data-lg="darkships"]', '[data-lg="airdark"]', '[data-lg="quiet"]',
+    ".osap-locked-orbit", "[data-osap-locked]", ".maplibregl-map"]).join(",");
+  function lockedPane(n) { return LOCKED_PANES.indexOf(String(n || "")) >= 0; }
   function loadH2c() {
     if (W.html2canvas) return Promise.resolve(W.html2canvas);
     return new Promise(function (res, rej) {
@@ -418,18 +432,18 @@
     }
   }
   function qaCapture() {
-    var mapOut = lockedHere(), k = Math.min(1, 1280 / Math.max(1, W.innerWidth));
+    var locked = lockedHere(), k = Math.min(1, 1280 / Math.max(1, W.innerWidth));
     var shot = loadH2c().then(function (h2c) {
       return h2c(D.body, { useCORS: true, logging: false, backgroundColor: "#ffffff", scale: k, imageTimeout: 3000, onclone: fixColors,
         x: W.scrollX || 0, y: W.scrollY || 0, width: W.innerWidth, height: W.innerHeight, windowWidth: W.innerWidth, windowHeight: W.innerHeight,
         ignoreElements: function (e) {
           if (e.id === "osap-qa-fab" || e.id === "tierdlg") return true;
-          return mapOut && !!(e.classList && (e.classList.contains("leaflet-container") || e.classList.contains("maplibregl-map")));
+          return locked && e.nodeType === 1 && !!e.matches && e.matches(LOCKED_HIDE);
         } });
     }).then(function (c) {
       var q = 0.72, out = c.toDataURL("image/jpeg", q);
       while (out.length > 1350000 && q > 0.3) { q -= 0.12; out = c.toDataURL("image/jpeg", q); }
-      return out.length > 1350000 ? null : { url: out, mapOut: mapOut };
+      return out.length > 1350000 ? null : { url: out, lockedOut: locked };
     });
     /* never hold the tester up: after 6 s the note opens without a picture */
     return Promise.race([shot, new Promise(function (r) { setTimeout(function () { r(null); }, 6000); })]).catch(function () { return null; });
@@ -438,7 +452,7 @@
     if (Q.shooting) return '<p class="trqa">Taking the screenshot…</p>';
     if (!Q.shot) return '<p class="trqa">' + (Q.saved ? "Close and tap QA again for a new screenshot." : "No screenshot this time (the screen could not be drawn).") + "</p>";
     return '<figure class="trshot"><img src="' + Q.shot + '" alt="Screenshot of the app when QA was tapped"><figcaption>Screenshot of the app when you tapped QA' +
-      (Q.mapOut ? ". The map is left out because this account can show owner-only layers." : ".") + "</figcaption></figure>" +
+      (Q.lockedOut ? ". Owner-only layers and panels are left out of it." : ".") + "</figcaption></figure>" +
       '<label class="trcheck"><input type="checkbox" name="noshot"> Leave out the screenshot</label>';
   }
   /* a small floating button for testers, so a note is one tap from any screen */
@@ -971,6 +985,7 @@
     /* qa: "owner", "support", "qa" or null (netlify/functions/osap-account.mjs); only shows the QA note button, the server checks every note */
     qa: function () { return (CFG && CFG.qa) || null; },
     qaNote: qaOpen,
+    lockedPane: lockedPane,
     allows: function (need) { return !locked(need); },
     /* who is signed in and on which plan, for the account chip (Shane 2026-12-06: "a user name displayed at the top that says the
        user name and the tier they are using. they click on this and they can recieve the option to upgrade"). The name is the

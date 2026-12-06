@@ -77,7 +77,7 @@ export default async (req) => {
     // the picture first, so a saved note never points at a picture that is not there
     if (shot) {
       await store.set("s/" + note.id, shot.buf, { metadata: { type: shot.type } });
-      note.shot = { type: shot.type, bytes: shot.buf.length, mapLeftOut: b.shotMapOut === true };
+      note.shot = { type: shot.type, bytes: shot.buf.length, lockedLeftOut: b.shotLockedOut === true };
     }
     const w = await store.setJSON(id, note, { onlyIfNew: true });
     if (w && w.modified === false) throw new QaError(503, "The note did not save. Try again.");

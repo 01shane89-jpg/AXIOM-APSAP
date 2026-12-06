@@ -9,7 +9,8 @@ import { QA_FEATURES } from "../tools/qa_features.mjs";
 import { staffRole } from "../tools/support.mjs";
 import { isOwner, planOf } from "../tools/owner.mjs";
 import { tierOfRoles, TIERS } from "../tools/tiers.mjs";
-import { LOCKED, grantsOf } from "../tools/locked.mjs";
+import { LOCKED, LOCKED_ASSETS, grantsOf } from "../tools/locked.mjs";
+import fs from "node:fs";
 
 let fails = 0;
 function ok(c, m) { console.log((c ? "PASS " : "FAIL ") + m); if (!c) fails++; }
@@ -150,9 +151,9 @@ ok(Date.parse(r.j.notes[0].at) >= Date.parse(r.j.notes[r.j.notes.length - 1].at)
 }
 
 /* a note with its automatic screenshot */
-r = await add("tok-qa", { text: "map tiles blank after zoom", shot: durl("image/jpeg", JPG), shotMapOut: true });
+r = await add("tok-qa", { text: "map tiles blank after zoom", shot: durl("image/jpeg", JPG), shotLockedOut: true });
 const withShot = [...store.m.entries()].filter(([k]) => k.startsWith("n/")).map(([, v]) => JSON.parse(v.body)).find((x) => x.id === r.j.id);
-ok(r.status === 200 && withShot && withShot.shot && withShot.shot.type === "image/jpeg" && withShot.shot.bytes === JPG.length && withShot.shot.mapLeftOut === true, "a note keeps its screenshot's type, size and whether the map was left out");
+ok(r.status === 200 && withShot && withShot.shot && withShot.shot.type === "image/jpeg" && withShot.shot.bytes === JPG.length && withShot.shot.lockedLeftOut === true, "a note keeps its screenshot's type, size and whether owner-only layers were left out");
 ok(store.m.has("s/" + r.j.id) && store.m.get("s/" + r.j.id).raw.equals(JPG), "the screenshot is stored beside the note, byte for byte");
 ok(!withShot.shot.data && !JSON.stringify(withShot).includes(JPG.toString("base64").slice(0, 40)), "the note record itself carries no picture data");
 const nBefore = noteCount();
@@ -188,6 +189,41 @@ ok(r.status === 200 && r.j.notes.length === noteCount() && r.j.features.length =
 r = await get("Bearer " + "t".repeat(40), "?since=" + encodeURIComponent(new Date(Date.now() + 60e3).toISOString()));
 ok(r.status === 200 && r.j.notes.length === 0, "since leaves out older notes");
 ok((await mod.default(new Request(BASE + "/api/osap-qa", { method: "PUT" }))).status === 405, "other methods: 405");
+
+/* the owner's QA screenshot keeps the map and leaves out only what LOCKED_HIDE in assets/osap-tier.js names, so every locked
+   script must draw only into the map panes listed there (a new locked layer in a shared pane would reach the picture) */
+{
+  const tier = fs.readFileSync(new URL("../assets/osap-tier.js", import.meta.url), "utf8");
+  const listed = JSON.parse((/var LOCKED_PANES = (\[[^\]]*\]);/.exec(tier) || [])[1] || "[]");
+  const LAYER = /\bL\.(marker|polyline|polygon|circle|circleMarker|rectangle|imageOverlay|svgOverlay|videoOverlay|geoJSON|geoJson|canvas|svg|tileLayer|gridLayer|popup|tooltip)\(/g;
+  const bad = [], panes = new Set();
+  for (const f of LOCKED_ASSETS.filter((a) => !/worker|lib\.js$/.test(a))) {
+    const src = fs.readFileSync(new URL("../" + f, import.meta.url), "utf8");
+    for (const m of src.matchAll(/createPane\("([A-Za-z0-9]+)"\)/g)) panes.add(m[1]);
+    for (const m of src.matchAll(LAYER)) {
+      if (m[1] === "popup" || m[1] === "tooltip") continue;   /* pop-ups and tooltips: their own panes are left out whole */
+      let i = m.index + m[0].length, d = 1, q = null;
+      for (; i < src.length && d; i++) { const c = src[i]; if (q) { if (c === "\\") i++; else if (c === q) q = null; } else if (c === '"' || c === "'" || c === "`") q = c; else if (c === "(") d++; else if (c === ")") d--; }
+      const args = src.slice(m.index, i), pm = /\bpane\s*:\s*"([A-Za-z0-9]+)"/.exec(args);
+      if (!pm || !listed.includes(pm[1])) bad.push(f + ":" + src.slice(0, m.index).split("\n").length);
+    }
+  }
+  const drones = fs.readFileSync(new URL("../assets/osap-drones.js", import.meta.url), "utf8");
+  ok(listed.length >= 10 && [...panes].every((p) => listed.includes(p)), "every map pane a locked script makes is left out of QA screenshots " + JSON.stringify([...panes].filter((p) => !listed.includes(p))));
+  ok(bad.length === 0, "every layer a locked script draws goes into a listed locked pane " + JSON.stringify(bad));
+  ok(/pane: orb \? "orbpane"/.test(drones) && /L\.circle\(a\.pat\.c, \{ pane: "orbpane"/.test(drones) && listed.includes("orbpane"), "orbit rings and tracks draw into the orbit pane the screenshot leaves out");
+  ok(/class="obs osap-locked-orbit"/.test(drones) && /class="airlist airorb osap-locked-orbit"/.test(drones), "the orbit lines in an aircraft's pop-up and list are marked to be left out");
+  const html = fs.readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  ok(/OSAP_TIER\.lockedPane\(src\.options\.pane\)/.test(html) && /box\.toggleAttribute\("data-osap-locked", !!lockedPop\)/.test(html), "a locked layer's pop-up moved into the Report panel marks it to be left out");
+  ok(/rvRingAt\(\{ lat: ll\.lat, lon: ll\.lng \}, lockedPop\)/.test(html) && /pane: lockedRing \? "rvlockpane" : "rvpane"/.test(html) && listed.includes("rvlockpane"), "the ring round an owner-only item is drawn in a pane the screenshot leaves out");
+  for (const sel of ["#ml-rfi", "#ml-gnss", "#ml-dark", "#ml-airdark", "#ml-quiet", "#radarcov", "#rc-onmap", "#td-quiet", "#satpl", ".leaflet-popup-pane", ".leaflet-tooltip-pane", ".osap-locked-orbit", "[data-osap-locked]"])
+    ok(tier.includes('"' + sel + '"') || tier.includes(sel.replace(/^\./, "")), "QA screenshots leave out " + sel);
+  for (const f of LOCKED) for (const a of f.assets || []) {
+    const src = fs.existsSync(new URL("../" + a, import.meta.url)) ? fs.readFileSync(new URL("../" + a, import.meta.url), "utf8") : "";
+    for (const m of src.matchAll(/OSAP_LEGEND\.set\("([a-z-]+)"/g)) ok(tier.includes('[data-lg="' + m[1] + '"]'), "QA screenshots leave out the " + m[1] + " legend line");
+    for (const m of src.matchAll(/\.id = "(ml-[a-z]+|radarcov|rc-onmap)"/g)) ok(tier.includes('"#' + m[1] + '"'), "QA screenshots leave out #" + m[1]);
+  }
+}
 
 console.log = log0;
 srv.close();
