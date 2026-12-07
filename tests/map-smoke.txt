@@ -352,3 +352,5 @@ tests/quiet_smoke.mjs
 # North Korea UGFs as published by CSIS and 38 North (assets/osap-ugf.js, locked geoint group): pop-up sources, differences, escaping, missing file, not granted
 tests/ugf_smoke.mjs
 tests/today_offer_smoke.mjs
+# every map info box has a set size and scrolls inside itself, title pinned, close button in view, map does not zoom (Shane 2026-12-07)
+tests/popup_size_smoke.mjs
