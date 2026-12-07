@@ -27,6 +27,8 @@ tests/milref_smoke.mjs
 tests/cnpresence_smoke.mjs
 tests/milmap_smoke.mjs
 tests/atak_smoke.mjs
+# Clear tool results: one button and a ring item take off everything the long-press tools drew (user question 2026-12-07)
+tests/clearmap_smoke.mjs
 # phones: the map and its toolbar end where the bottom sheet begins, even where 100svh is taller than the page (iPhone)
 tests/phone_fit_smoke.mjs
 tests/area_shapes_smoke.mjs
@@ -352,3 +354,5 @@ tests/quiet_smoke.mjs
 # North Korea UGFs as published by CSIS and 38 North (assets/osap-ugf.js, locked geoint group): pop-up sources, differences, escaping, missing file, not granted
 tests/ugf_smoke.mjs
 tests/today_offer_smoke.mjs
+# every map info box has a set size and scrolls inside itself, title pinned, close button in view, map does not zoom (Shane 2026-12-07)
+tests/popup_size_smoke.mjs

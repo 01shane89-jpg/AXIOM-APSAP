@@ -334,6 +334,10 @@ const txt = (h) => h.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
   ok(/Possible L-band emitter L band, about 1\.24 and 1\.29 GHz/.test(lp) && /on 5 of 7 passes that looked, on 4 days/.test(lp) && /Placed to about 12 km/.test(lp) && /not a bearing/.test(lp) &&
     /found again on even days 37% of the time, against 12% by chance/.test(lp) && /not an identification/.test(lp) && /NISAR data \(NASA\/ISRO\)/.test(lp), "L band: pop-up gives band, passes, placement, the check and the caveat: " + lp.slice(0, 200));
   ok(/Aviation beacon nearby : VOR-DME PNH, 6 km \(replies on 1168 MHz\)\. These beacons transmit just below NISAR's band and are a likely source: 96 L-band sites sit within 15 km of one, against 57\.5 by chance/.test(txt(lp)), "L band: a nearby DME/TACAN beacon is named as a likely source, with the count against chance");
+  // lb-tools-v1: the area tools a C-band site has, on the L-band circle, with why there is no fix
+  const lh = await popOf(n.p, "lband"), has = await n.p.evaluate(() => ({ rc: !!window.OSAP_RADARCOV, rs: !!window.OSAP_RADARSITE }));
+  ok(/Why no fix ?: NISAR does not give pass lines that cross/.test(lp) && /Check the area within about 12 km/.test(lp) && /data-rfiscan="n1"/.test(lh) && /data-rfisat="n1"/.test(lh) &&
+    (!has.rc || /data-radarcov="10\.7,103\.5,12"/.test(lh)) && (!has.rs || /data-radarsite="10\.7,103\.5,12"/.test(lh)), "L band: why no fix, Check the area, coverage and terrain search on its circle " + JSON.stringify(has));
   // lcov-v1: the shading switch also marks where NISAR looked too little, with its own legend line
   await n.p.evaluate(() => { document.querySelector('#ml-rfi [data-rfi="cov"]').click(); }); await n.p.waitForTimeout(600);
   const lg = await n.p.evaluate(() => [...document.querySelectorAll('[data-lg="rfi"]')].map((x) => x.textContent).join(" "));
