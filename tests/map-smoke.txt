@@ -347,3 +347,5 @@ tests/attention_smoke.mjs
 tests/homeabroad_smoke.mjs
 # Nobody's reporting this (assets/osap-quiet.js, rules quiet-v1): Today card, Show on map, escaped headlines, file missing, phone
 tests/quiet_smoke.mjs
+# North Korea UGFs as published by CSIS and 38 North (assets/osap-ugf.js, locked geoint group): pop-up sources, differences, escaping, missing file, not granted
+tests/ugf_smoke.mjs

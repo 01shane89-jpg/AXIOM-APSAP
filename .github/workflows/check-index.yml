@@ -46,6 +46,8 @@ jobs:
       - run: node tests/scorecard_mt.test.mjs
       # owner-only features (tools/locked.mjs, docs/LOCKED_FEATURES.md): deny by default, sealed data, edge functions
       - run: node tests/locked.test.mjs
+      # North Korea UGFs as published (tools/ugf_lib.mjs, tools/build_ugf.mjs): list checks, sealed data file, who is refused
+      - run: node tests/ugf.test.mjs
       # reviews (tools/reviews.mjs, netlify/functions/osap-reviews.mjs) and when the app asks for one (assets/osap-reviews.js)
       - run: node tests/reviews.test.mjs
       # sensor check beside strike reports (tools/sensor_lib.mjs, rules sensor-v1)
