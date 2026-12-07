@@ -27,6 +27,8 @@ tests/milref_smoke.mjs
 tests/cnpresence_smoke.mjs
 tests/milmap_smoke.mjs
 tests/atak_smoke.mjs
+# Clear tool results: one button and a ring item take off everything the long-press tools drew (user question 2026-12-07)
+tests/clearmap_smoke.mjs
 # phones: the map and its toolbar end where the bottom sheet begins, even where 100svh is taller than the page (iPhone)
 tests/phone_fit_smoke.mjs
 tests/area_shapes_smoke.mjs
