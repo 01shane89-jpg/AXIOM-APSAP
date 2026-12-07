@@ -56,5 +56,7 @@ export function userRow(u, tierOfRoles, ownersCsv) {
     lastSeen: m.osap_seen || null,
     tier: planOf(u, ownersCsv, tierOfRoles),
     owner: isOwner(u, ownersCsv),
+    // a paid team seat shows as Team, not Full (Shane 2026-12-07: "thats different")
+    team: seatActive(m),
   };
 }
