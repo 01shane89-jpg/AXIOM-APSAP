@@ -1,4 +1,4 @@
-{"cc":"mg","at":"2026-11-07T11:26:35Z","base":"2026-11-07T11:24:36Z","m":[
+{"cc":"mg","at":"2026-12-07T04:09:49Z","base":"2026-12-07T04:06:34Z","m":[
 ["n10106400293",-18.9531,46.90671,{"communication:radio":"yes","man_made":"mast","material":"steel","tower:construction":"guyed_lattice","tower:type":"communication"}],
 ["n10672132832",-25.31623,45.48617,{"man_made":"tower","tower:type":"communication"}],
 ["n10774769279",-24.69292,44.74468,{"communication:radio":"yes","man_made":"tower","tower:type":"communication"}],
@@ -333,7 +333,7 @@
 ["w1340992864",-22.86947,43.39743,{"man_made":"mast","tower:type":"communication"}],
 ["w1494635434",-18.81207,47.33838,{"man_made":"tower","tower:type":"communication"}],
 ["w1495478965",-18.81602,47.4362,{"man_made":"tower","tower:type":"communication"}],
-["w53260159",-18.9033,47.52115,{"communication:mobile_phone":"yes","man_made":"tower","name":"Orange Digital Center","operator":"Orange","tower:type":"communication"}],
+["w53260159",-18.90332,47.52113,{"communication:mobile_phone":"yes","man_made":"tower","name":"Orange Digital Center","operator":"Orange","tower:type":"communication"}],
 ["w543873581",-19.85244,45.49932,{"height":"15","man_made":"tower","tower:type":"communication"}],
 ["w572106559",-19.16984,48.89837,{"communication:mobile_phone":"yes","man_made":"mast","tower:type":"communication"}],
 ["w778636910",-18.9439,48.45554,{"man_made":"tower","tower:type":"communication"}],

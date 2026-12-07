@@ -1,4 +1,4 @@
-{"cc":"hn","at":"2026-11-07T10:45:14Z","base":"2026-11-07T10:43:51Z","m":[
+{"cc":"hn","at":"2026-12-07T03:52:22Z","base":"2026-12-07T03:50:01Z","m":[
 ["n10030442758",15.95283,-86.49861,{"man_made":"mast","tower:type":"communication"}],
 ["n10692030671",13.66048,-87.73531,{"man_made":"tower","tower:type":"communication"}],
 ["n10692030672",13.66013,-87.73502,{"man_made":"tower","tower:type":"communication"}],
@@ -146,6 +146,7 @@
 ["n9851994435",16.45478,-85.89405,{"communication:microwave":"yes","communication:mobile_phone":"yes","man_made":"mast","tower:type":"communication"}],
 ["n9998417106",14.53786,-89.11313,{"man_made":"tower","tower:type":"communication"}],
 ["w1433932430",14.09425,-86.5975,{"man_made":"tower","tower:type":"communication"}],
+["w1585020637",15.36665,-88.43319,{"man_made":"tower","tower:type":"communication"}],
 ["w467166701",16.33566,-86.52252,{"man_made":"tower","tower:type":"communication"}],
 ["w470767518",15.90674,-85.16744,{"man_made":"tower","tower:type":"communication"}],
 ["w841616855",14.04508,-87.21224,{"man_made":"tower","name":"Hondutel Loarque","tower:type":"communication"}],
