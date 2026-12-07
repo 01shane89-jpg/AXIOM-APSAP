@@ -99,7 +99,8 @@ const lf = await p.evaluate(() => {
   const r = window.TSAP.records.find((x) => x.type === "report" && x.lf && /^https:/.test(x.url || ""));
   if (!r) return null;
   let err = "";
-  try { window.TSAP.select(r.id, false); } catch (e) { err = e.message; }
+  /* fly true: on a phone, select(id, false) opens the small quick card when the record has a map marker, not the report */
+  try { window.TSAP.select(r.id, true); } catch (e) { err = e.message; }
   const box = document.getElementById("tl-pkg"), btn = box.querySelector("a.pkgreadbtn");
   return { id: r.id, err, open: !box.hidden && (box.querySelector(".pkgt") || {}).textContent === r.title, href: btn ? btn.href : "", url: r.url,
     text: btn ? btn.textContent : "", note: (box.querySelector(".pkgread .sub") || {}).textContent || "" };
