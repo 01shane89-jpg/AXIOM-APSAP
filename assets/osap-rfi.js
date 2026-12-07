@@ -117,8 +117,9 @@
     if (f && isFinite(f.a)) return "Triangulated where " + f.n + " passes from " + f.g + (f.g === 1 ? " look direction" : " look directions") + " cross (the lines on the map): " +
       (f.a - f.b < 3 ? "within about " + f.a + " km" : "within about " + f.a + " km along the long axis of the ellipse and " + f.b + " km across it") + " (95 %)" +
       (f.g === 1 ? ". From one look direction only, so the ellipse is long" : "");
-    return s.geo > 1 ? "Where flagged strips from " + s.geo + " different orbits cross: within about " + s.r + " km" :
-      "Seen from one orbit only, so it lies somewhere along the flagged strip (dashed outline), up to about " + s.r + " km from the marker";
+    return (s.geo > 1 ? "Where flagged strips from " + s.geo + " different orbits cross: within about " + s.r + " km" :
+      "Seen from one orbit only, so it lies somewhere along the flagged strip, up to about " + s.r + " km from the marker") +
+      ". Not triangulated, so there is no point to show: it can be anywhere in the dashed outline, and the dashed ring is only a handle to tap";
   }
   /* the area check: how far to look (the ellipse's long axis, else r), 10 to 40 km */
   function scanR(s) { return Math.max(10, Math.min(40, s.fix ? s.fix.a : s.r || 30)); }
@@ -298,7 +299,7 @@
         var zr = L.circle([s.la, s.lo], { pane: "rfipane", renderer: rend, radius: (s.r || 30) * 1000, color: col, weight: 1.5, dashArray: "2 6", fillColor: col, fillOpacity: 0.05, interactive: false });
         zr.rfi = "wzring"; grp.addLayer(zr);
       } else if (!s.fix && Array.isArray(s.area) && s.area.length >= 3 && map.getZoom() >= AREA_Z) {
-        var a = L.polygon(s.area.map(function (q) { return [q[1], q[0]]; }), { pane: "rfipane", renderer: rend, color: col, weight: 1.5, dashArray: "4 4", fillColor: col, fillOpacity: 0.06, interactive: false });
+        var a = L.polygon(s.area.map(function (q) { return [q[1], q[0]]; }), { pane: "rfipane", renderer: rend, color: col, weight: 2.5, dashArray: "6 4", fillColor: col, fillOpacity: s.st === "quiet" ? 0.05 : 0.13, interactive: false });
         a.rfi = "area"; grp.addLayer(a);
       }
       /* status is told by shape as well as colour: new = larger with a dark ring, quiet = hollow ring, recurring = filled dot */
@@ -306,6 +307,11 @@
         s.st === "new" ? { pane: "rfipane", renderer: rend, radius: 9 * sm, color: "#263238", weight: 3 * sm, fillColor: col, fillOpacity: 0.95 } :
         s.back ? { pane: "rfipane", renderer: rend, radius: 9 * sm, color: "#2e7d32", weight: 3 * sm, fillColor: col, fillOpacity: 0.95 } : { pane: "rfipane", renderer: rend, radius: 7 * sm, color: "#fff", weight: 2 * sm, fillColor: col, fillOpacity: 0.95 });
       if (s.cf && s.cf.g === "low" && s.st !== "quiet") m.setStyle({ fillOpacity: 0.45 }); /* low confidence: paler, same shape */
+      /* unfixed-v1 (Shane 7 Dec "the purple dot is misleading"): zoomed in, a site that was not triangulated has no point to show,
+         so its marker turns into a hollow dashed ring (a handle to tap, same colour and status ring) and the dashed outline carries
+         the weight. Only a triangulated site keeps a solid dot, inside its solid ellipse. Zoomed out the dot stays: at that scale
+         it marks a region, and outlines are not drawn */
+      if (!s.fix && map.getZoom() >= AREA_Z) { m.setStyle({ fillOpacity: 0, dashArray: "3 3", radius: 9 * sm, weight: 2.5 * sm, color: s.st === "new" ? "#263238" : s.back ? "#2e7d32" : col }); m.unfixed = true; }
       m.rfi = "site:" + (s.back ? "back" : s.st); m.site = s.id;
       m.bindPopup(function () { return pop(s); }, { maxWidth: 380 });
       m.on("popupopen", function () { showLines(s.fix ? s : null); });
@@ -591,7 +597,7 @@
       (st.cov && DATA && covOk(DATA.cov) ? '<p class="mlkey" style="margin:2px 0"><span style="background:rgba(60,60,60,.42)"></span>Not looked at: no Sentinel-1 pass in 90 days, so nothing there can show</p>' : "") +
       (st.sea ? '<p class="mlkey" style="margin:2px 0"><span class="rfisea" style="display:inline-block;width:16px;height:16px;position:relative;vertical-align:middle;margin-right:6px"><span style="width:10px;height:10px"></span></span>Heard at sea: one pass over open water, last ' + SEA_D + " days</p>" : "") +
       (st.lb ? '<p class="mlkey" style="margin:2px 0"><span class="rfilb" style="display:inline-block;width:16px;height:16px;position:relative;vertical-align:middle;margin-right:6px"><span style="width:11px;height:11px"></span></span>Possible L-band emitter (NISAR, about 1.2 to 1.3 GHz)</p>' : "") +
-      '<p class="mlkey" style="margin:2px 0">Paler dot: low confidence (tap for why). Zoom in for where it can be: a solid ellipse where passes crossed (tap the marker for their lines), a dashed outline where they did not. About 5.38 to 5.43 GHz only.</p>' : "");
+      '<p class="mlkey" style="margin:2px 0">Paler dot: low confidence (tap for why). Zoom in for where it can be: a solid dot in a solid ellipse where passes crossed (tap the dot for their lines). Where they did not, there is no point: a dashed outline shows where it can be, with a hollow dashed ring to tap. About 5.38 to 5.43 GHz only.</p>' : "");
   }
   function load(force) {
     if (busy || !st.on) return; busy = true;
