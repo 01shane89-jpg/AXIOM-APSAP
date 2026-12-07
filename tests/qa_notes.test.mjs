@@ -4,12 +4,13 @@
 // Run from the repo root after `npm ci --prefix netlify`: node tests/qa_notes.test.mjs
 import http from "node:http";
 import { memoryStore } from "./codes_store.mjs";
-import { qaRole, makeNote, cleanPath, cleanText, visibleNotes, since, opKey, TEXT_MAX, NOTES_PER_DAY } from "../tools/qa_notes.mjs";
+import { qaRole, makeNote, cleanPath, cleanText, cleanShot, visibleNotes, since, opKey, TEXT_MAX, NOTES_PER_DAY, SHOT_MAX } from "../tools/qa_notes.mjs";
 import { QA_FEATURES } from "../tools/qa_features.mjs";
 import { staffRole } from "../tools/support.mjs";
 import { isOwner, planOf } from "../tools/owner.mjs";
 import { tierOfRoles, TIERS } from "../tools/tiers.mjs";
-import { LOCKED, grantsOf } from "../tools/locked.mjs";
+import { LOCKED, LOCKED_ASSETS, grantsOf } from "../tools/locked.mjs";
+import fs from "node:fs";
 
 let fails = 0;
 function ok(c, m) { console.log((c ? "PASS " : "FAIL ") + m); if (!c) fails++; }
@@ -62,6 +63,18 @@ throws(() => opKey("u", "short"), 400, "a note without an op id is refused");
 ok(visibleNotes([{ by: { uid: "a" } }, { by: { uid: "b" } }], { uid: "a", role: "qa" }).length === 1, "a tester reads back only their own notes");
 ok(visibleNotes([{ by: { uid: "a" } }, { by: { uid: "b" } }], { uid: "o", role: "owner" }).length === 2, "the owner reads every note");
 ok(since([{ at: "2026-01-01T00:00:00Z" }, { at: "2026-02-01T00:00:00Z" }], "2026-01-15T00:00:00Z").length === 1 && since([{ at: C }], "garbage").length === 1, "since filters by time and ignores a bad time");
+
+/* ---------- screenshots ---------- */
+const JPG = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(200, 7)]);
+const PNG = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.alloc(200, 1)]);
+const durl = (type, buf) => "data:" + type + ";base64," + buf.toString("base64");
+ok(cleanShot(null) === null && cleanShot("") === null, "no screenshot is fine");
+ok(cleanShot(durl("image/jpeg", JPG)).buf.equals(JPG) && cleanShot(durl("image/png", PNG)).type === "image/png", "a JPEG or PNG screenshot is kept byte for byte");
+throws(() => cleanShot(durl("image/svg+xml", Buffer.from("<svg onload=alert(1)>"))), 400, "an SVG (which can carry script) is refused");
+throws(() => cleanShot(durl("text/html", Buffer.from("<html>"))), 400, "a non-picture is refused");
+throws(() => cleanShot(durl("image/jpeg", PNG)), 400, "a PNG labelled as JPEG is refused");
+throws(() => cleanShot(durl("image/png", Buffer.from("<html><script>x</script></html>........"))), 400, "HTML dressed as a PNG is refused");
+throws(() => cleanShot(durl("image/jpeg", Buffer.concat([JPG, Buffer.alloc(SHOT_MAX)]))), 400, "a screenshot over " + SHOT_MAX + " bytes is refused");
 
 /* ---------- the function, end to end ---------- */
 const users = new Map([
@@ -137,6 +150,20 @@ ok(Date.parse(r.j.notes[0].at) >= Date.parse(r.j.notes[r.j.notes.length - 1].at)
   ok((await add("tok-qa2", { text: "one too many" })).status === 429, "past " + NOTES_PER_DAY + " notes a day: 429");
 }
 
+/* a note with its automatic screenshot */
+r = await add("tok-qa", { text: "map tiles blank after zoom", shot: durl("image/jpeg", JPG), shotLockedOut: true });
+const withShot = [...store.m.entries()].filter(([k]) => k.startsWith("n/")).map(([, v]) => JSON.parse(v.body)).find((x) => x.id === r.j.id);
+ok(r.status === 200 && withShot && withShot.shot && withShot.shot.type === "image/jpeg" && withShot.shot.bytes === JPG.length && withShot.shot.lockedLeftOut === true, "a note keeps its screenshot's type, size and whether owner-only layers were left out");
+ok(store.m.has("s/" + r.j.id) && store.m.get("s/" + r.j.id).raw.equals(JPG), "the screenshot is stored beside the note, byte for byte");
+ok(!withShot.shot.data && !JSON.stringify(withShot).includes(JPG.toString("base64").slice(0, 40)), "the note record itself carries no picture data");
+const nBefore = noteCount();
+ok((await add("tok-qa", { text: "bad picture try", shot: durl("image/svg+xml", Buffer.from("<svg/>")) })).status === 400 && noteCount() === nBefore && ![...store.m.keys()].some((k) => k.startsWith("s/") && !store.m.has("n/" + k.slice(2))), "a bad screenshot refuses the whole note and stores nothing");
+{
+  const big = "data:image/jpeg;base64," + "A".repeat(Math.ceil(SHOT_MAX * 4 / 3) + 9000);
+  ok((await add("tok-qa", { text: "huge picture", shot: big })).status === 413, "a request too big for any screenshot: 413");
+}
+ok((await add("tok-paid", { text: "customer picture", shot: durl("image/jpeg", JPG) })).status === 403, "a customer cannot send a screenshot either (403)");
+
 /* the team site's server-to-server feed */
 const get = async (auth, q = "") => {
   const rr = await mod.default(new Request(BASE + "/api/osap-qa" + q, { method: "GET", headers: auth ? { authorization: auth } : {} }));
@@ -149,10 +176,54 @@ env.QA_NOTES_TOKEN = "t".repeat(40);
 ok((await get("Bearer wrong")).status === 401 && (await get(null)).status === 401, "a wrong or missing token: 401");
 ok((await get("Bearer tok-owner")).status === 401, "a signed-in owner session is not the server token: 401");
 r = await get("Bearer " + "t".repeat(40));
-ok(r.status === 200 && r.j.notes.length === 4 && r.j.features.length === F.length, "the right token gets the checklist and every note");
+ok(r.status === 200 && r.j.notes.length === noteCount() && r.j.features.length === F.length, "the right token gets the checklist and every note (" + noteCount() + ")");
+{
+  const sid = withShot.id;
+  const img = await mod.default(new Request(BASE + "/api/osap-qa?shot=" + sid, { method: "GET", headers: { authorization: "Bearer " + "t".repeat(40) } }));
+  const bytes = Buffer.from(await img.arrayBuffer());
+  ok(img.status === 200 && img.headers.get("content-type") === "image/jpeg" && img.headers.get("x-content-type-options") === "nosniff" && bytes.equals(JPG), "the team site fetches the screenshot with the token");
+  ok((await get("Bearer wrong", "?shot=" + sid)).status === 401 && (await get(null, "?shot=" + sid)).status === 401, "no screenshot without the token (401)");
+  ok((await get("Bearer " + "t".repeat(40), "?shot=../../a")).status === 400, "a screenshot id that is not a note id: 400");
+  ok((await get("Bearer " + "t".repeat(40), "?shot=" + "0".repeat(16) + "-" + "a".repeat(12))).status === 404, "a note with no screenshot: 404");
+}
 r = await get("Bearer " + "t".repeat(40), "?since=" + encodeURIComponent(new Date(Date.now() + 60e3).toISOString()));
 ok(r.status === 200 && r.j.notes.length === 0, "since leaves out older notes");
 ok((await mod.default(new Request(BASE + "/api/osap-qa", { method: "PUT" }))).status === 405, "other methods: 405");
+
+/* the owner's QA screenshot keeps the map and leaves out only what LOCKED_HIDE in assets/osap-tier.js names, so every locked
+   script must draw only into the map panes listed there (a new locked layer in a shared pane would reach the picture) */
+{
+  const tier = fs.readFileSync(new URL("../assets/osap-tier.js", import.meta.url), "utf8");
+  const listed = JSON.parse((/var LOCKED_PANES = (\[[^\]]*\]);/.exec(tier) || [])[1] || "[]");
+  const LAYER = /\bL\.(marker|polyline|polygon|circle|circleMarker|rectangle|imageOverlay|svgOverlay|videoOverlay|geoJSON|geoJson|canvas|svg|tileLayer|gridLayer|popup|tooltip)\(/g;
+  const bad = [], panes = new Set();
+  for (const f of LOCKED_ASSETS.filter((a) => !/worker|lib\.js$/.test(a))) {
+    const src = fs.readFileSync(new URL("../" + f, import.meta.url), "utf8");
+    for (const m of src.matchAll(/createPane\("([A-Za-z0-9]+)"\)/g)) panes.add(m[1]);
+    for (const m of src.matchAll(LAYER)) {
+      if (m[1] === "popup" || m[1] === "tooltip") continue;   /* pop-ups and tooltips: their own panes are left out whole */
+      let i = m.index + m[0].length, d = 1, q = null;
+      for (; i < src.length && d; i++) { const c = src[i]; if (q) { if (c === "\\") i++; else if (c === q) q = null; } else if (c === '"' || c === "'" || c === "`") q = c; else if (c === "(") d++; else if (c === ")") d--; }
+      const args = src.slice(m.index, i), pm = /\bpane\s*:\s*"([A-Za-z0-9]+)"/.exec(args);
+      if (!pm || !listed.includes(pm[1])) bad.push(f + ":" + src.slice(0, m.index).split("\n").length);
+    }
+  }
+  const drones = fs.readFileSync(new URL("../assets/osap-drones.js", import.meta.url), "utf8");
+  ok(listed.length >= 10 && [...panes].every((p) => listed.includes(p)), "every map pane a locked script makes is left out of QA screenshots " + JSON.stringify([...panes].filter((p) => !listed.includes(p))));
+  ok(bad.length === 0, "every layer a locked script draws goes into a listed locked pane " + JSON.stringify(bad));
+  ok(/pane: orb \? "orbpane"/.test(drones) && /L\.circle\(a\.pat\.c, \{ pane: "orbpane"/.test(drones) && listed.includes("orbpane"), "orbit rings and tracks draw into the orbit pane the screenshot leaves out");
+  ok(/class="obs osap-locked-orbit"/.test(drones) && /class="airlist airorb osap-locked-orbit"/.test(drones), "the orbit lines in an aircraft's pop-up and list are marked to be left out");
+  const html = fs.readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  ok(/OSAP_TIER\.lockedPane\(src\.options\.pane\)/.test(html) && /box\.toggleAttribute\("data-osap-locked", !!lockedPop\)/.test(html), "a locked layer's pop-up moved into the Report panel marks it to be left out");
+  ok(/rvRingAt\(\{ lat: ll\.lat, lon: ll\.lng \}, lockedPop\)/.test(html) && /pane: lockedRing \? "rvlockpane" : "rvpane"/.test(html) && listed.includes("rvlockpane"), "the ring round an owner-only item is drawn in a pane the screenshot leaves out");
+  for (const sel of ["#ml-rfi", "#ml-gnss", "#ml-dark", "#ml-airdark", "#ml-quiet", "#radarcov", "#rc-onmap", "#td-quiet", "#satpl", ".leaflet-popup-pane", ".leaflet-tooltip-pane", ".osap-locked-orbit", "[data-osap-locked]"])
+    ok(tier.includes('"' + sel + '"') || tier.includes(sel.replace(/^\./, "")), "QA screenshots leave out " + sel);
+  for (const f of LOCKED) for (const a of f.assets || []) {
+    const src = fs.existsSync(new URL("../" + a, import.meta.url)) ? fs.readFileSync(new URL("../" + a, import.meta.url), "utf8") : "";
+    for (const m of src.matchAll(/OSAP_LEGEND\.set\("([a-z-]+)"/g)) ok(tier.includes('[data-lg="' + m[1] + '"]'), "QA screenshots leave out the " + m[1] + " legend line");
+    for (const m of src.matchAll(/\.id = "(ml-[a-z]+|radarcov|rc-onmap)"/g)) ok(tier.includes('"#' + m[1] + '"'), "QA screenshots leave out #" + m[1]);
+  }
+}
 
 console.log = log0;
 srv.close();

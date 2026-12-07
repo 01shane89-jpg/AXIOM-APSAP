@@ -43,8 +43,11 @@ jobs:
       - run: node tests/ceo_metrics.test.mjs
       # feature scorecards for /team (tools/scorecard_source_check.mjs, netlify/functions/ceo-scorecards.mjs): internal, token-only
       - run: node tests/scorecard_source_check.test.mjs
+      - run: node tests/scorecard_mt.test.mjs
       # owner-only features (tools/locked.mjs, docs/LOCKED_FEATURES.md): deny by default, sealed data, edge functions
       - run: node tests/locked.test.mjs
+      # North Korea UGFs as published (tools/ugf_lib.mjs, tools/build_ugf.mjs): list checks, sealed data file, who is refused
+      - run: node tests/ugf.test.mjs
       # reviews (tools/reviews.mjs, netlify/functions/osap-reviews.mjs) and when the app asks for one (assets/osap-reviews.js)
       - run: node tests/reviews.test.mjs
       # sensor check beside strike reports (tools/sensor_lib.mjs, rules sensor-v1)
@@ -105,6 +108,9 @@ jobs:
       # QA notes from staff testers and the QA feature checklist (tools/qa_notes.mjs, tools/qa_features.mjs, netlify/functions/osap-qa.mjs):
       # who may write, notes saved once, the team site's token feed, and no owner-only locked feature on the checklist
       - run: node tests/qa_notes.test.mjs
+      # what happened to each QA note (tools/qa_fixes.mjs, netlify/functions/osap-qa-fixes.mjs): run token writes fixes, team
+      # token writes verdicts, live only from GitHub + the live build, Still broken reopens, no locked words reach the tester
+      - run: node tests/qa_fixes.test.mjs
       # Netlify production deploys come in batches (tools/netlify_ignore.mjs): 15 credits each
       - run: node tests/netlify_ignore.test.mjs
       # road routing in the paid app: OSAP's relay to Esri World routing, in OSRM form, and the true reason with no key

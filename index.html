@@ -7665,6 +7665,8 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
   try { var m0 = localStorage.getItem("asap-rv-mode"); if (RV_MODES.indexOf(m0) >= 0) rvMode = m0; } catch (e) {}
   var rvRing = null, rvT = 0, rvShown = [], rvAll = false, rvFor = null;
   if (!map.getPane("rvpane")) { map.createPane("rvpane"); map.getPane("rvpane").style.zIndex = 665; map.getPane("rvpane").style.pointerEvents = "none"; }
+  /* the same ring round an owner-only item, in a pane a QA screenshot leaves out (assets/osap-tier.js LOCKED_PANES) */
+  if (!map.getPane("rvlockpane")) { map.createPane("rvlockpane"); map.getPane("rvlockpane").style.zIndex = 665; map.getPane("rvlockpane").style.pointerEvents = "none"; }
   function rvPhone() { return rvMq.matches; }
   /* the records the open tab is showing, in the current period and filters */
   function rvRecords() {
@@ -7846,7 +7848,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
     [/GISTDA/, "GISTDA", "https://www.gistda.or.th/"], [/Air quality · model estimate/, "Open-Meteo air quality model (CAMS)", "https://open-meteo.com/en/docs/air-quality-api"],
     [/GDACS/, "GDACS", "https://www.gdacs.org/"], [/USGS/, "USGS", "https://earthquake.usgs.gov/"], [/NASA EONET/, "NASA EONET", "https://eonet.gsfc.nasa.gov/"]];
   function popHost(u) { try { return new URL(u).hostname.replace(/^www\./, ""); } catch (e) { return u; } }
-  function popPkg(body, ll) {
+  function popPkg(body, ll, lockedPop) {
     var phone = rvPhone(), box = document.getElementById("rv-pkg");
     /* only when the Details panel can be seen: a conflict tab (and the Map layout) hides it with CSS, and a pop-up moved into
        a hidden panel closed at once, so tapping a map item there looked like it did nothing. The pop-up stays open instead. */
@@ -7858,7 +7860,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
     });
     var tier = body.querySelector(".tier"), text = (body.textContent || "").replace(/\s+/g, " ").trim();
     var pub = null; if (!links.length) POPSRC.some(function (x) { if (x[0].test(text)) { pub = x; return true; } return false; });
-    box.hidden = false;
+    box.hidden = false; box.toggleAttribute("data-osap-locked", !!lockedPop);
     box.innerHTML = '<div class="pkghead"><h2>Report</h2><button type="button" class="x" aria-label="Close">×</button></div><div class="pkgpop"></div>' +
       '<dl class="pkgdl">' +
         (ll ? "<dt>Where</dt><dd>" + esc(ll.lat.toFixed(4) + ", " + ll.lng.toFixed(4)) + ' · MGRS <b class="mgrs">' + esc(window.MGRS_OF(ll.lat, ll.lng)) + '</b><span class="sub">Where the map item sits</span></dd>' : "") +
@@ -7875,7 +7877,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
     sha256(text + "\n" + links.map(function (l) { return l.u; }).join("\n")).then(function (h) { var f = box.querySelector(".popfp"); if (f) f.textContent = h; }).catch(function () {});
     box.querySelector(".pkghead .x").addEventListener("click", function () { box.hidden = true; rvRingAt(null); });
     Array.prototype.forEach.call(rvList.querySelectorAll(".rvcard.on"), function (x) { x.classList.remove("on"); });
-    if (!(window.ASAP_PHONE && window.ASAP_PHONE.sheet(box))) { box.scrollTop = 0; if (ll) rvRingAt({ lat: ll.lat, lon: ll.lng }); }
+    if (!(window.ASAP_PHONE && window.ASAP_PHONE.sheet(box))) { box.scrollTop = 0; if (ll) rvRingAt({ lat: ll.lat, lon: ll.lng }, lockedPop); }
     return true;
   }
   if (!/[?&]watchscan=1(&|$)/.test(location.search)) map.on("popupopen", function (e) {
@@ -7893,7 +7895,9 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
     /* a pin drawn for one of this page's own reports (road disruptions) opens that report itself */
     var orec = body.querySelector("[data-openrec]"), rid = orec && orec.getAttribute("data-openrec");
     if (rid && byId[rid]) { if (rvPhone() || !rvBox.hidden) { fullNext = true; select(rid, undefined, "rv-pkg"); setTimeout(function () { map.closePopup(e.popup); }, 0); } return; }
-    if (popPkg(body, e.popup.getLatLng())) setTimeout(function () { map.closePopup(e.popup); }, 0);
+    /* a pop-up from an owner-only layer is marked, so a QA screenshot leaves the Report panel out (assets/osap-tier.js) */
+    var lockedPop = !!(src && src.options && window.OSAP_TIER && window.OSAP_TIER.lockedPane && window.OSAP_TIER.lockedPane(src.options.pane));
+    if (popPkg(body, e.popup.getLatLng(), lockedPop)) setTimeout(function () { map.closePopup(e.popup); }, 0);
   });
   /* marker hover lights its card; hooks are added once per marker */
   function rvHook(list) {
@@ -7911,10 +7915,10 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
     c.classList.toggle("hot", on);
     if (on && rvMode !== "map") c.scrollIntoView({ block: "nearest", behavior: "smooth" });
   }
-  function rvRingAt(r) {
+  function rvRingAt(r, lockedRing) {
     if (rvRing) { map.removeLayer(rvRing); rvRing = null; }
     if (!r || r.lat == null || !isFinite(r.lat)) return;
-    rvRing = L.circleMarker([r.lat, r.lon], { pane: "rvpane", radius: 13, color: tok("--accent"), weight: 3, fill: false, interactive: false }).addTo(map);
+    rvRing = L.circleMarker([r.lat, r.lon], { pane: lockedRing ? "rvlockpane" : "rvpane", radius: 13, color: tok("--accent"), weight: 3, fill: false, interactive: false }).addTo(map);
   }
   function rvById(id) {
     for (var i = 0; i < rvShown.length; i++) {
@@ -10408,6 +10412,8 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
 <!-- Planes in the air in a Sentinel-2 pass (Satellite before/after > Planes in the air): the colour bands are taken up to a second apart -->
 <script src="assets/osap-planes-lib.js"></script>
 <script src="assets/osap-satplanes.js"></script>
+<!-- North Korea UGFs as published by CSIS and 38 North (assets/osap-ugf.js): locked, geoint group; 404 for everyone else -->
+<script src="assets/osap-ugf.js"></script>
 <!-- Radar (Sentinel-1, NISAR) and land change alerts (OPERA DIST-ALERT) in Satellite before/after: NASA CMR dates + GIBS pictures -->
 <script src="assets/osap-satradar.js"></script>
 <script src="assets/osap-newimg.js"></script>
