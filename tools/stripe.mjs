@@ -5,7 +5,11 @@
 // Stripe Tax and the LLC stays liable for the tax it collects.
 // Netlify environment: STRIPE_SECRET_KEY (sk_test_… or sk_live_…), STRIPE_WEBHOOK_SECRET (whsec_…),
 // STRIPE_PRICE_MID / STRIPE_PRICE_FULL ("monthly_id,yearly_id": the first opens checkout, the webhook knows them all).
-// Web Crypto and fetch only, so tests run it in Node. Team, Organisation and pilot checkout is not open yet.
+// Team, Organisation and the paid pilot (tools/teams.mjs) are sold here too, from 2026-12-06 (Shane: "i need the team plan
+// payment set up to be finished"): their prices are written into each Checkout Session from tools/tiers.mjs quote(), so no
+// Stripe price ids need setting up for them, and the subscription's metadata (osap_team, osap_plan, osap_seats) tells the
+// webhook which team paid. STRIPE_TEAMS=off closes team checkout again without touching the personal plans.
+// Web Crypto and fetch only, so tests run it in Node.
 
 /** The user's new app_metadata: other roles kept, the plan role replaced. An event older than the last one applied is ignored. */
 export function applyPlan(appMeta, plan) {
@@ -100,5 +104,109 @@ export function stripeEnv(get) {
   const prices = { mid: first("STRIPE_PRICE_MID"), full: first("STRIPE_PRICE_FULL") };
   if (!/^sk_(test|live)_/.test(key) || !(prices.mid || prices.full)) return { ok: false };
   const on = (k) => /^(1|true|yes|on)$/i.test(String(get(k) || ""));
-  return { ok: true, key, test: /^sk_test_/.test(key), prices, tax: on("STRIPE_TAX"), managed: on("STRIPE_MANAGED") };
+  const teams = !/^(0|false|no|off)$/i.test(String(get("STRIPE_TEAMS") || "").trim());
+  return { ok: true, key, test: /^sk_test_/.test(key), prices, tax: on("STRIPE_TAX"), managed: on("STRIPE_MANAGED"), teams };
+}
+
+/* ---------- Team, Organisation and paid pilot ---------- */
+// Software as a service; the same eligible Managed Payments tax code as the personal plans
+export const TEAM_TAX_CODE = "txcd_10103000";
+export const LINE_NAMES = {
+  team_month: "OSAP Team seat, monthly", team_year: "OSAP Team seat, yearly",
+  org_base: "OSAP Organization, 25 seats, yearly", org_seat: "OSAP Organization extra seat, yearly",
+  pilot: "OSAP paid pilot, 60 days, up to 25 seats",
+};
+/** The one-use coupon for a team's discount (tools/tiers.mjs quote().discount): the launch offer's percentage (12 months on a
+    monthly Team, the first charge otherwise) or a fixed amount (the pilot credit, with or without the launch offer). */
+export function couponBody(q, team) {
+  const d = q && q.discount;
+  if (!d) return null;
+  const what = d.parts.map((p) => (p.kind === "launch" ? "launch offer" : "pilot credit")).join(" + ");
+  const base = { name: ("OSAP " + what).slice(0, 40), max_redemptions: 1, metadata: { osap_team: team } };
+  if (d.percent) return { ...base, percent_off: d.percent, duration: d.recurIntervals > 1 ? "repeating" : "once", duration_in_months: d.recurIntervals > 1 ? d.recurIntervals : undefined };
+  return { ...base, amount_off: d.cents, currency: "usd", duration: "once" };
+}
+/** The Checkout Session for a team: every line of the quote at its own price, the team on the subscription (or, for the pilot,
+    on the one-off payment), and the coupon when there is a discount. */
+export function teamSessionBody({ team, plan, interval, q, email, origin, tax, managed, coupon, launch, credit }) {
+  if (managed) tax = false;
+  const once = plan === "pilot";
+  const meta = { osap_team: team, osap_plan: plan, osap_interval: interval, osap_seats: String(q.seats), osap_launch: launch ? "1" : undefined, osap_credit: credit ? "1" : undefined };
+  return {
+    mode: once ? "payment" : "subscription",
+    "line_items": q.lines.map((l) => ({ quantity: l.qty, price_data: { currency: "usd", unit_amount: l.unit,
+      product_data: { name: LINE_NAMES[l.key] || "OSAP", tax_code: TEAM_TAX_CODE, metadata: { osap_line: l.key } },
+      recurring: once ? undefined : { interval: interval === "month" ? "month" : "year" } } })),
+    "client_reference_id": team,
+    "customer_email": email || undefined,
+    "subscription_data": once ? undefined : { metadata: meta },
+    "payment_intent_data": once ? { metadata: meta } : undefined,
+    metadata: meta,
+    discounts: coupon ? [{ coupon }] : undefined,
+    "automatic_tax": tax ? { enabled: "true" } : undefined,
+    "managed_payments": managed ? { enabled: "true" } : undefined,
+    "billing_address_collection": tax || managed ? "required" : undefined,
+    "success_url": origin + "/?checkout=team#settings",
+    "cancel_url": origin + "/?checkout=cancel#settings",
+  };
+}
+/** A seat change on a paid Team or Organisation: the subscription update (prorated, invoiced now). sub: the subscription as
+    Stripe returns it; q: the new quote. Each line's existing item keeps its price and gets the new quantity; an Organisation's
+    first seat over 25 is a new item at the seat price, on products[key] (made first by the caller) or else the base item's product. */
+export function seatsUpdateBody(sub, q, products = {}) {
+  const items = (sub.items && sub.items.data) || [];
+  const keyOf = (it) => (it.metadata && it.metadata.osap_line) || (it.price && it.price.metadata && it.price.metadata.osap_line) || lineOf(it, q);
+  const out = [];
+  for (const l of q.lines) {
+    const it = items.find((i) => keyOf(i) === l.key);
+    if (it) out.push({ id: it.id, quantity: l.qty });
+    else out.push({ quantity: l.qty, metadata: { osap_line: l.key }, price_data: { currency: "usd", unit_amount: l.unit, product: products[l.key] || (items[0] && items[0].price && items[0].price.product) || undefined, recurring: { interval: q.interval === "month" ? "month" : "year" } } });
+  }
+  // an Organisation going back to 25 seats: the extra-seat item is dropped
+  for (const it of items) if (!q.lines.some((l) => l.key === keyOf(it))) out.push({ id: it.id, deleted: "true" });
+  return { items: out, proration_behavior: "always_invoice", metadata: { osap_seats: String(q.seats) } };
+}
+// an item made by an older checkout carries no osap_line: tell the lines apart by the amount each seat costs
+function lineOf(it, q) {
+  const amt = it.price && it.price.unit_amount;
+  const l = q.lines.find((x) => x.unit === amt);
+  return l ? l.key : null;
+}
+/**
+ * What a Stripe event means for a team (tools/teams.mjs applyBilling), or null:
+ *   pilot         checkout.session.completed for a paid pilot (mode payment, paid): { team, transaction }
+ *   subscription  customer.subscription.*: { team, subscription, status, plan, interval, seats, periodEnds, launch, credit }
+ * Only events that carry metadata.osap_team count, so a personal plan's events never touch a team.
+ */
+export function teamFromStripeEvent(ev) {
+  const o = (ev && ev.data && ev.data.object) || {}, m = o.metadata || {}, type = String((ev && ev.type) || "");
+  if (typeof m.osap_team !== "string" || !/^team-[0-9a-f]{32}$/.test(m.osap_team)) return null;
+  const base = { event: ev.id || null, at: ev.created ? new Date(ev.created * 1000).toISOString() : null, team: m.osap_team };
+  if (type === "checkout.session.completed") {
+    if (o.mode !== "payment" || m.osap_plan !== "pilot" || o.payment_status !== "paid") return null;
+    return { ...base, kind: "pilot", transaction: (typeof o.payment_intent === "string" ? o.payment_intent : null) || o.id || null };
+  }
+  if (!/^customer\.subscription\.(created|updated|deleted)$/.test(type)) return null;
+  const plan = m.osap_plan === "org" ? "org" : m.osap_plan === "team" ? "team" : null;
+  if (!plan) return null;
+  const items = (o.items && o.items.data) || [];
+  const qty = items.reduce((s, i) => s + (Number(i.quantity) || 0), 0);
+  const seats = Number(m.osap_seats) || (plan === "team" ? qty : null) || null;
+  // API 2025-03-31.basil moved the billing period onto each item
+  const endS = Math.max(0, ...items.map((i) => Number(i.current_period_end) || 0), Number(o.current_period_end) || 0);
+  const status = type === "customer.subscription.deleted" ? "canceled" : o.status || null;
+  return { ...base, kind: "subscription", subscription: o.id || null, status, plan, interval: m.osap_interval === "month" ? "month" : "year", seats,
+    periodEnds: endS ? new Date(endS * 1000).toISOString() : null, launch: m.osap_launch === "1", credit: m.osap_credit === "1" };
+}
+/** One Stripe API call (form-encoded); throws with Stripe's own error code (never the key) when it refuses. */
+export async function stripeCall(env, method, path, body, fetchFn = fetch) {
+  const r = await fetchFn("https://api.stripe.com/v1" + path, { method,
+    headers: { authorization: "Bearer " + env.key, "content-type": "application/x-www-form-urlencoded", ...(env.managed ? { "stripe-version": MANAGED_API_VERSION } : {}) },
+    body: body ? form(body) : undefined }).catch(() => null);
+  const j = r ? await r.json().catch(() => ({})) : {};
+  if (!r || !r.ok) {
+    const e = new Error("Stripe refused (" + ((j.error && (j.error.code || j.error.type)) || (r ? r.status : "no reply")) + "). Nothing was charged.");
+    e.status = 502; e.detail = j.error && j.error.message; throw e;
+  }
+  return j;
 }

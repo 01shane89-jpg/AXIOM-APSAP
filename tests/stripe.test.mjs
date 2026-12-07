@@ -1,6 +1,7 @@
 // The Stripe backup checkout (tools/stripe.mjs, netlify/functions/stripe-checkout.mjs and stripe-webhook.mjs).
 // Run from the repo root: node tests/stripe.test.mjs. The signing secret is made here for the test.
-import { verifyStripeSignature, planFromStripeEvent, applyPlan, form, sessionBody, stripeEnv } from "../tools/stripe.mjs";
+import { verifyStripeSignature, planFromStripeEvent, applyPlan, form, sessionBody, stripeEnv, teamFromStripeEvent, couponBody, teamSessionBody, seatsUpdateBody } from "../tools/stripe.mjs";
+import { quote } from "../tools/tiers.mjs";
 
 let fails = 0;
 function ok(c, m) { console.log((c ? "PASS " : "FAIL ") + m); if (!c) fails++; }
@@ -61,6 +62,39 @@ let e = envOf({ STRIPE_SECRET_KEY: "sk_test_x", STRIPE_PRICE_MID: "price_a, pric
 ok(e.ok && e.test && e.prices.mid === "price_a" && e.prices.full === null && e.tax, "test key, the first Mid price opens checkout, tax on");
 ok(envOf({ STRIPE_SECRET_KEY: "sk_live_x", STRIPE_PRICE_FULL: "p" }).test === false, "a live key is not a test");
 ok(envOf({ STRIPE_SECRET_KEY: "sk_live_x", STRIPE_PRICE_FULL: "p", STRIPE_MANAGED: "on" }).managed === true, "STRIPE_MANAGED=on switches Managed Payments on");
+
+ok(envOf({ STRIPE_SECRET_KEY: "sk_live_x", STRIPE_PRICE_FULL: "p" }).teams === true && envOf({ STRIPE_SECRET_KEY: "sk_live_x", STRIPE_PRICE_FULL: "p", STRIPE_TEAMS: "off" }).teams === false, "team checkout is on with Stripe, and STRIPE_TEAMS=off closes it");
+
+/* ---------- Team, Organisation and pilot ---------- */
+const TID = "team-" + "a".repeat(32);
+const sub = (type, status, meta, items, created = now) => ({ id: "evt_t", type, created, data: { object: { id: "sub_t", status, metadata: meta, items: { data: items } } } });
+let te = teamFromStripeEvent(sub("customer.subscription.created", "active", { osap_team: TID, osap_plan: "team", osap_interval: "year", osap_seats: "5", osap_launch: "1" }, [{ quantity: 5, current_period_end: now + 86400 }]));
+ok(te && te.kind === "subscription" && te.team === TID && te.seats === 5 && te.interval === "year" && te.launch && te.periodEnds === new Date((now + 86400) * 1000).toISOString(), "a team subscription event: team, seats, interval, launch offer, period end from the item");
+te = teamFromStripeEvent(sub("customer.subscription.updated", "active", { osap_team: TID, osap_plan: "org", osap_interval: "year", osap_seats: "30" }, [{ quantity: 1 }, { quantity: 5 }]));
+ok(te.plan === "org" && te.seats === 30, "an Organisation's seats come from the subscription's seat count");
+ok(teamFromStripeEvent(sub("customer.subscription.deleted", "active", { osap_team: TID, osap_plan: "team", osap_seats: "3" }, [])).status === "canceled", "a deleted team subscription is canceled");
+ok(teamFromStripeEvent(sub("customer.subscription.created", "active", { osap_uid: "user-1" }, [])) === null, "a personal plan's event is no team's");
+ok(teamFromStripeEvent(sub("customer.subscription.created", "active", { osap_team: "team-x" }, [])) === null, "a malformed team id is ignored");
+const pilotEv = (status) => ({ id: "evt_p", type: "checkout.session.completed", created: now, data: { object: { id: "cs_p", mode: "payment", payment_status: status, payment_intent: "pi_1", metadata: { osap_team: TID, osap_plan: "pilot" } } } });
+te = teamFromStripeEvent(pilotEv("paid"));
+ok(te && te.kind === "pilot" && te.transaction === "pi_1", "a paid pilot's checkout starts the pilot");
+ok(teamFromStripeEvent(pilotEv("unpaid")) === null, "an unpaid pilot checkout starts nothing");
+
+const qt = quote("team", "month", 4, { launch: true });
+ok(couponBody(qt, TID).percent_off === 30 && couponBody(qt, TID).duration === "repeating" && couponBody(qt, TID).duration_in_months === 12, "monthly Team launch offer: 30% for 12 months");
+ok(couponBody(quote("team", "year", 3, { launch: true }), TID).duration === "once", "yearly launch offer: off the first charge");
+const qc = quote("org", "year", 30, { credit: true });
+ok(couponBody(qc, TID).amount_off === 250000 && couponBody(qc, TID).currency === "usd", "the pilot credit is US$2,500 off the first Organisation year");
+ok(couponBody(quote("team", "year", 3), TID) === null, "no discount, no coupon");
+const ps = new URLSearchParams(form(teamSessionBody({ team: TID, plan: "pilot", interval: "once", q: quote("pilot", "once"), origin: "https://x", managed: true })));
+ok(ps.get("mode") === "payment" && ps.get("line_items[0][price_data][unit_amount]") === "250000" && !ps.has("line_items[0][price_data][recurring][interval]") && ps.get("payment_intent_data[metadata][osap_team]") === TID, "the pilot is a one-off US$2,500 payment with the team on it");
+const os = new URLSearchParams(form(teamSessionBody({ team: TID, plan: "org", interval: "year", q: qc, origin: "https://x", managed: true, coupon: "c1" })));
+ok(os.get("line_items[0][price_data][unit_amount]") === "1200000" && os.get("line_items[1][quantity]") === "5" && os.get("line_items[1][price_data][unit_amount]") === "40000" && os.get("success_url") === "https://x/?checkout=team#settings", "Organisation, 30 seats: the base and 5 extra seats, back to the team page");
+const oSub = { items: { data: [{ id: "si_b", quantity: 1, price: { unit_amount: 1200000, product: "prod_b" } }] } };
+let ub = new URLSearchParams(form(seatsUpdateBody(oSub, quote("org", "year", 27), { org_seat: "prod_s" })));
+ok(ub.get("items[0][id]") === "si_b" && ub.get("items[1][quantity]") === "2" && ub.get("items[1][price_data][product]") === "prod_s" && ub.get("items[1][price_data][unit_amount]") === "40000", "Organisation from 25 to 27 seats: a new seat item for 2");
+ub = new URLSearchParams(form(seatsUpdateBody({ items: { data: [...oSub.items.data, { id: "si_s", quantity: 2, price: { unit_amount: 40000 } }] } }, quote("org", "year", 25))));
+ok(ub.get("items[1][id]") === "si_s" && ub.get("items[1][deleted]") === "true", "back to 25 seats: the seat item is dropped");
 
 if (fails) { console.error(fails + " failed"); process.exit(1); }
 console.log("all passed");

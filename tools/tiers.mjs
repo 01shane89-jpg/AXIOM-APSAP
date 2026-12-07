@@ -66,7 +66,7 @@ export const PUSH_TOTAL = 3000;
 
 // Team, Organisation and the paid pilot (Shane 2026-10-25, the approved 90-day launch plan). These are ways to pay, not more
 // tiers: every seat holder gets Full, for as long as the team has paid (tools/teams.mjs, netlify/functions/osap-teams.mjs).
-// US dollars, before the launch offer. Team checkout is not open yet: when it is, the charge is the processor's price, so change both together.
+// US dollars, before the launch offer. Stripe charges exactly these (tools/stripe.mjs writes them into each checkout).
 //   team   US$39 a seat a month or US$390 a seat a year, 3 seats at least
 //   org    US$12,000 a year for 25 seats, US$400 a year for each seat over 25
 //   pilot  US$2,500 once for 60 days and up to 25 seats; the US$2,500 comes off the first Organisation year

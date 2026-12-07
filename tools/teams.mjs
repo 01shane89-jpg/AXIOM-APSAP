@@ -15,8 +15,9 @@
 //
 // Every change is a command that writes one decision record: who, in which role, to what, why, the team version before and
 // after, and when. applyBilling is the only thing that changes what was paid (status, seats, paid-through date); it acts as
-// actor "billing", and an event delivered twice, or later than a newer one, changes nothing. Team checkout is not open yet
-// (Paddle was removed 2026-12-04; Stripe sells the personal plans only): nothing calls applyBilling until it is.
+// actor "billing", and an event delivered twice, or later than a newer one, changes nothing. Stripe sells Team, Organisation
+// and the pilot (tools/stripe.mjs; netlify/functions/stripe-webhook.mjs calls applyBilling). checkoutFor and seatsFor say what
+// may be paid for; the processor's own calls live in the function, never here.
 //
 // Records in the Netlify Blobs store "osap-teams":
 //   t/<team id>               the team, with "last", the decision record that made this version, in the same write
@@ -225,11 +226,11 @@ export async function run(store, actor, body, opts = {}) {
       }
       case "plan": {
         // before paying, any plan; after a pilot, Organisation (the pilot's credit then comes off the first year). Seats on a
-        // paid Team or Organisation change only through billing (applyBilling), never here.
+        // paid Team or Organisation change through Stripe ("seats" in the function, then applyBilling), never here.
         if (!admin) throw no("Only an admin can choose the plan.");
         const plan = String(b.plan || ""), interval = String(b.interval || (plan === "pilot" ? "once" : "year"));
         const fromPilot = t.plan === "pilot" && t.pilot && plan === "org";
-        if (t.status !== "unpaid" && !fromPilot) throw bad("This team has paid already. To change seats or the plan, write to us.");
+        if (t.status !== "unpaid" && !fromPilot) throw bad("This team has paid already. Change seats from the team page; to change the plan, write to us.");
         if (plan === "pilot" && t.pilot) throw bad("A team has one pilot.");
         const q = checkPlan(plan, interval, plan === "pilot" ? BUSINESS.pilot.seats : b.seats);
         if (q.seats < used(t)) throw bad("The team has " + used(t) + " people and invites. Remove some first, or choose more seats.");
@@ -354,6 +355,44 @@ async function commit(store, actor, prev, t, s) {
 async function flush(store, d) { await store.setJSON(logKey(d.team, d.version), d, { onlyIfNew: true }); }
 
 /* ---------- paying ---------- */
+/**
+ * What an admin may pay for now: { team, plan, interval, quote, launch, credit }. Prices, seats and discounts come from the
+ * team record and tools/tiers.mjs, never from the page. Throws when the actor is not the team's admin or it has paid already.
+ */
+export async function checkoutFor(store, actor, id, now = Date.now()) {
+  if (!actor) throw new TeamError(401, "Sign in first.");
+  const r = await readTeam(store, id);
+  if (!r || !roleIn(r.t, actor)) throw deny();
+  const t = r.t;
+  if (roleIn(t, actor) !== "admin") throw no("Only an admin can pay for the team.");
+  const fromPilot = t.plan === "org" && t.pilot && !(t.billing && t.billing.subscription);
+  if (t.status !== "unpaid" && t.status !== "ended" && !fromPilot) throw bad("This team has paid already.");
+  if (t.plan === "pilot" && t.pilot) throw bad("A team has one pilot.");
+  const taken = await store.get("launch", { type: "json" });
+  const launch = launchOpen(t, taken), credit = creditOpen(t, now);
+  const q = quote(t.plan, t.interval, t.seats, { launch, credit });
+  if (!q) throw bad("The team's plan is not valid. Choose it again.");
+  return { team: t.id, plan: t.plan, interval: t.interval, quote: q, launch, credit, email: actor.email };
+}
+
+/**
+ * A seat change on a paid Team or Organisation: { subscription, quote } for the processor. The team's seats change only when
+ * the processor's event says the change went through (applyBilling), so nothing changes here.
+ */
+export async function seatsFor(store, actor, id, seats) {
+  if (!actor) throw new TeamError(401, "Sign in first.");
+  const r = await readTeam(store, id);
+  if (!r || !roleIn(r.t, actor)) throw deny();
+  const t = r.t;
+  if (roleIn(t, actor) !== "admin") throw no("Only an admin can change seats.");
+  if (t.plan === "pilot") throw bad("A pilot has " + BUSINESS.pilot.seats + " seats.");
+  if (!(t.status === "active" || t.status === "past_due") || !t.billing || !t.billing.subscription) throw bad("Seats change once the team has paid.");
+  const q = checkPlan(t.plan, t.interval, seats);
+  if (q.seats === t.seats) throw bad("The team has " + t.seats + " seats already.");
+  if (q.seats < used(t)) throw bad("The team has " + used(t) + " people and invites. Remove some first.");
+  return { subscription: t.billing.subscription, quote: q };
+}
+
 /**
  * A billing event for a team: { kind: "pilot"|"link"|"subscription", event, at, team?, subscription?, transaction?, status,
  * plan, interval, seats, periodEnds, launch, credit }, already verified and read by the processor's webhook. Updates status,
