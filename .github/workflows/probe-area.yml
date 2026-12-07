@@ -5,6 +5,10 @@ on:
     branches: [claude/radar-area-probe]
     paths: [tools/probe_area.py, .github/workflows/probe-area.yml]
   workflow_dispatch:
+    inputs:
+      area:
+        description: lon0,lat0,lon1,lat1
+        default: "126.6,26.0,128.4,27.0"
 permissions:
   contents: read
 jobs:
@@ -26,4 +30,4 @@ jobs:
           node tools/seal_owner.mjs --open --drop /tmp/nisar/prev
       - run: python3 -u tools/probe_area.py
         env:
-          AREA: "126.6,26.0,128.4,27.0"
+          AREA: ${{ inputs.area || '126.6,26.0,128.4,27.0' }}
