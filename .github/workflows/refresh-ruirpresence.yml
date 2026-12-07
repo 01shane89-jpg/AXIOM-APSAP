@@ -8,9 +8,10 @@ name: Refresh Russian and Iranian presence
 on:
   schedule:
     - cron: "47 5 3 * *"
+  # also on main when the builder or the hand-checked sites change (tools/presence-sites.json)
   push:
-    branches: [claude/ru-ir-presence*]
-    paths: [tools/refresh_ruirpresence.mjs, .github/workflows/refresh-ruirpresence.yml]
+    branches: [main, claude/ru-ir-presence*]
+    paths: [tools/refresh_ruirpresence.mjs, tools/presence_curated.mjs, tools/presence-sites.json, .github/workflows/refresh-ruirpresence.yml]
   workflow_dispatch:
 
 permissions:

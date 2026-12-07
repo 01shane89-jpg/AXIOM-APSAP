@@ -122,7 +122,8 @@ async function claudeCheck(items, out, vopts, runStart) {
   });
   const pairs = [...fresh, ...old];
   if (pairs.length) {
-    const res = await verifyPairs(pairs, { ...vopts, state: st });
+    const retryOn = vopts.retry !== false && process.env.MT_RETRY !== "0";
+    const res = await verifyPairs(pairs, { share: retryOn ? 0.75 : 1, ...vopts, state: st });
     for (const [j, v] of res) if (!v.ok) reject(pairs[j].i, pairs[j].key, (st.records[pairs[j].key].f || 0) >= 2);
   }
   // Retry, not repair (tools/mt_retry.mjs): a headline whose translation was rejected, by the rule checks or by Claude, gets one

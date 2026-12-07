@@ -10,6 +10,7 @@ import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
 import { extname, join, normalize } from "node:path";
 import { chromium } from "playwright";
+import { lockedAsset } from "../tools/locked.mjs";
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".json": "application/json", ".png": "image/png", ".svg": "image/svg+xml", ".webmanifest": "application/manifest+json" };
 const root = process.cwd();
 const uid = (n) => "00000000-0000-4000-8000-00000000000" + n;
@@ -85,6 +86,12 @@ const server = createServer(async (req, res) => {
   if (p === "api/osap-users") return send(res, await USERS(R));
   if (p === "api/osap-codes") return send(res, await CODES(R));
   if (p === "api/osap-reviews") return send(res, await REVIEWS(R));
+  if (p === "api/osap-qa") return send(res, await QA(R));
+  // the owner-only app files (netlify/edge-functions/osap-locked.js): 404 for every account but the owner's, as on the live site
+  if (lockedAsset(p)) {
+    const t = (/nf_jwt=([^;]+)/.exec(req.headers.cookie || "") || [])[1], who = users[t] || users[ALIAS[t]];
+    if (!who || !(who.roles.includes("owner") || who.email === "boss@test")) { res.writeHead(404); res.end(); return; }
+  }
   if (/^(data|source)\//.test(p)) {
     const r = await GATE(R);
     if (r) return send(res, r);
@@ -105,6 +112,8 @@ const codesFn = await import("../netlify/functions/osap-codes.mjs"), CODES = cod
 const codeStore = (await import("./codes_store.mjs")).memoryStore(); codesFn.useStore(() => codeStore);
 const reviewsFn = await import("../netlify/functions/osap-reviews.mjs"), REVIEWS = reviewsFn.default;
 const reviewStore = (await import("./codes_store.mjs")).memoryStore(); reviewsFn.useStore(() => reviewStore);
+const qaFn = await import("../netlify/functions/osap-qa.mjs"), QA = qaFn.default;
+const qaStore = (await import("./codes_store.mjs")).memoryStore(); qaFn.useStore(() => qaStore);
 
 const browser = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {});
 let fails = 0;
@@ -203,6 +212,41 @@ gate = true;
   ok(!om, "the locked Overlays panel did not open");
   await p.screenshot({ path: process.env.SHOT_DIR ? process.env.SHOT_DIR + "/tier-plans.png" : "/dev/null" }).catch(() => {});
   ok(errors.length === 0, "Free: no page errors " + errors.join(" | "));
+  await ctx.close();
+}
+// 3b. Today, signed in (Shane 2026-12-06): the name and plan at the top, a tap opens the plans; a Settings gear opens the
+// same Settings panel as the map's, over Today; Escape closes the panel, not Today. On a phone both fit the header.
+for (const [tok, vp, tag] of [["tok-free", { width: 1400, height: 900 }, "desktop"], ["tok-free", { width: 390, height: 844 }, "phone"], ["tok-full", { width: 1400, height: 900 }, "Full"]]) {
+  const { ctx, p, errors } = await open(tok, "", 3600e3, undefined, vp);
+  const top = await p.evaluate(() => {
+    const T = document.getElementById("today"), a = T && T.querySelector("[data-acct]"), g = T && T.querySelector("[data-tdset]");
+    const box = (el) => { if (!el) return null; const r = el.getBoundingClientRect(); return { l: Math.round(r.left), r: Math.round(r.right), t: Math.round(r.top), h: Math.round(r.height) }; };
+    return { today: !!(T && !T.hidden), acct: a ? a.textContent : null, up: !!(a && a.querySelector(".tdup")), a: box(a), g: box(g), gl: g ? g.getAttribute("aria-label") || g.textContent : null, sw: document.documentElement.scrollWidth, tw: T ? T.scrollWidth : 0, w: innerWidth };
+  });
+  const free = tok === "tok-free";
+  ok(top.today && top.acct === (free ? "freeFreeUpgrade" : "fullFull") && top.up === free, tag + " Today: the name and plan at the top" + (free ? ", with Upgrade" : ", no Upgrade on the top plan") + " " + JSON.stringify(top));
+  ok(top.a && top.g && top.a.t < 160 && top.g.t < 160 && top.a.r <= top.w && top.g.r <= top.w && top.a.h >= 40 && top.g.h >= 40 && top.tw <= top.w, tag + " Today: the chip and the Settings gear sit in the header, inside the screen, 40 px tall or more");
+  if (process.env.SHOT_DIR) await p.screenshot({ path: process.env.SHOT_DIR + "/today-acct-" + tag + ".png" });
+  await p.click("#today [data-acct]"); await p.waitForTimeout(300);
+  const dlg = await wall(p);
+  ok(dlg && /Plan and sign-in/.test(dlg.text) && (free ? /Mid/.test(dlg.text) && /Full/.test(dlg.text) : true), tag + " Today: tapping the chip opens Plan and sign-in with the plans");
+  await p.click("#tierdlg .x"); await p.waitForTimeout(200);
+  ok(!(await wall(p)) && (await p.evaluate(() => !document.getElementById("today").hidden)), tag + " Today: closing the plans leaves Today open");
+  await p.click("#today [data-tdset]"); await p.waitForTimeout(300);
+  const pop = await p.evaluate(() => {
+    const P = document.getElementById("tidy-pop"); if (!P || P.hidden) return null;
+    const r = P.getBoundingClientRect(), hit = document.elementFromPoint(r.left + r.width / 2, r.top + Math.min(r.height / 2, 60));
+    const plan = P.querySelector('[data-tp="@plan"]');
+    return { over: P.contains(hit), mycc: !!P.querySelector('[data-tp="@mycc"]'), plan: plan ? plan.textContent : null, exp: document.querySelector("#today [data-tdset]").getAttribute("aria-expanded"), r: Math.round(r.right), w: innerWidth };
+  });
+  ok(pop && pop.over && pop.mycc && pop.exp === "true" && pop.r <= pop.w, tag + " Today: the gear opens Settings over Today, with My countries and setup " + JSON.stringify(pop));
+  ok(pop && pop.plan === (free ? "Plan and sign-infree · Free plan. Upgrade" : "Plan and sign-infull · Full plan"), tag + " Settings: Plan and sign-in names the account and plan " + JSON.stringify(pop && pop.plan));
+  if (process.env.SHOT_DIR) await p.screenshot({ path: process.env.SHOT_DIR + "/today-settings-" + tag + ".png" });
+  await p.keyboard.press("Escape"); await p.waitForTimeout(300);
+  ok(await p.evaluate(() => document.getElementById("tidy-pop").hidden && !document.getElementById("today").hidden), tag + " Today: Escape closes Settings and stays on Today");
+  await p.click("#today [data-tdset]"); await p.waitForTimeout(200); await p.click("#today [data-tdset]"); await p.waitForTimeout(200);
+  ok(await p.evaluate(() => document.getElementById("tidy-pop").hidden), tag + " Today: a second tap on the gear closes Settings");
+  ok(errors.length === 0, tag + " Today account: no page errors " + errors.join(" | "));
   await ctx.close();
 }
 // 4. Full plan
@@ -495,6 +539,93 @@ for (const [label, viewport] of [["phone", { width: 390, height: 700 }]]) {
 }
 // early access on (no live payments): a Free account has Full in the page and at the gate, with the early access note;
 // signed out, nothing more opens; OSAP_EARLY_ACCESS=off ends it
+// 14. QA notes (assets/osap-tier.js, netlify/functions/osap-qa.mjs): a customer never sees the QA button or menu item, and the
+// server refuses their notes; a staff tester (Identity role "qa") gets the button, picks a feature and saves a note, which
+// keeps the page path without its query or hash
+{
+  const { ctx, p } = await open("tok-full", "?x=1");
+  ok(!(await p.evaluate(() => !!document.getElementById("osap-qa-fab"))), "QA: a Full customer has no QA button");
+  ok(!(await p.evaluate(() => { const b = document.querySelector('[data-tidy="set"]'); if (b) b.click(); return !!document.querySelector('[data-tp="@qa"]'); })), "QA: a Full customer has no QA note in Settings");
+  ok((await p.evaluate(() => fetch("api/osap-qa", { method: "POST", headers: { authorization: "Bearer tok-full", "content-type": "application/json" }, body: JSON.stringify({ cmd: "add", op: "op-cust-123456", text: "customer note try" }) }).then((r) => r.status))) === 403, "QA: the server refuses a customer's note (403)");
+  await ctx.close();
+}
+users["tok-qa"] = { id: uid(7), email: "qa@test", roles: ["qa"] }; meta[uid(7)] = { roles: ["qa"] };
+{
+  const { ctx, p, errors } = await open("tok-qa", "?recovery_token=secret#access_token=secret", 3600e3, undefined, { width: 390, height: 844 });
+  ok(await p.evaluate(() => !!document.getElementById("osap-qa-fab")), "QA: a staff tester has the QA button");
+  ok(await p.evaluate(() => { const b = document.querySelector('[data-tidy="set"]'); if (b) b.click(); const q = !!document.querySelector('[data-tp="@qa"]'); if (b) b.click(); return q; }), "QA: a staff tester has QA note in Settings");
+  await p.evaluate(() => document.getElementById("osap-qa-fab").click());
+  await p.waitForFunction(() => { const d = document.getElementById("tierdlg"); return d && !d.hidden && !/Taking the screenshot/.test(d.textContent); }, null, { timeout: 15000 }).catch(() => {});
+  await p.waitForTimeout(800);
+  const shotUi = await p.evaluate(() => { const i = document.querySelector("#tierdlg .trshot img"); return i ? { jpeg: /^data:image\/jpeg;base64,/.test(i.src), len: i.src.length, w: i.naturalWidth, lockedOut: /Owner-only layers/.test(document.querySelector("#tierdlg .trshot").textContent) } : null; });
+  ok(shotUi && shotUi.jpeg && shotUi.w > 100 && shotUi.len < 1400000 && !shotUi.lockedOut, "QA: tapping QA takes the screenshot by itself and shows it in the form " + JSON.stringify(shotUi && { len: shotUi.len, w: shotUi.w }));
+  const f = await p.evaluate(() => { const d = document.getElementById("tierdlg"); const s = d && d.querySelector('select[name="feature"]'); return d && !d.hidden ? { h: d.querySelector("#tr-h").textContent, opts: s ? s.options.length : 0, groups: s ? s.querySelectorAll("optgroup").length : 0 } : null; });
+  ok(f && f.h === "QA note" && f.opts > 100 && f.groups >= 8, "QA: the note form lists the checklist by area " + JSON.stringify(f));
+  await p.selectOption('#tierdlg select[name="feature"]', "tool-route");
+  await p.selectOption('#tierdlg select[name="kind"]', "ux");
+  await p.fill('#tierdlg textarea[name="text"]', "Route button zooms the map all the way out");
+  await p.click('#tierdlg form[data-tr-form="qanote"] button[type="submit"]'); await p.waitForTimeout(1200);
+  const msg = await p.evaluate(() => document.querySelector("#tierdlg .trmsg").textContent);
+  const notes = [...qaStore.m.entries()].filter(([k]) => k.startsWith("n/")).map(([, v]) => JSON.parse(v.body));
+  ok(/Saved to the QA log/.test(msg) && notes.length === 1, "QA: the note saves " + JSON.stringify({ msg, n: notes.length }));
+  const n0 = notes[0] || {};
+  if (process.env.SHOT_DIR && qaStore.m.get("s/" + n0.id)) (await import("node:fs")).writeFileSync(process.env.SHOT_DIR + "/tier-qa-capture.jpg", qaStore.m.get("s/" + n0.id).raw);
+  ok(n0.shot && n0.shot.type === "image/jpeg" && n0.shot.bytes > 1000 && qaStore.m.has("s/" + n0.id) && n0.shot.lockedLeftOut === false, "QA: the screenshot is saved with the note " + JSON.stringify(n0.shot || null));
+  ok(n0.feature === "tool-route" && n0.kind === "ux" && n0.by && n0.by.email === "qa@test" && n0.path === "/" && /390x844/.test(n0.device) && !/secret/.test(JSON.stringify(n0)),
+    "QA: the note keeps the feature, kind, tester, device and a path with no query or hash " + JSON.stringify({ f: n0.feature, path: n0.path, dev: n0.device, screen: n0.screen, view: n0.view }));
+  await p.screenshot({ path: process.env.SHOT_DIR ? process.env.SHOT_DIR + "/tier-qa-note.png" : "/dev/null" }).catch(() => {});
+  ok(errors.length === 0, "QA: no page errors " + errors.join(" | "));
+  await ctx.close();
+}
+delete users["tok-qa"];
+{
+  // the owner's account can show owner-only locked layers: the screenshot keeps the map but none of them (Shane 2026-12-06:
+  // "Mine don't include the map?"). Magenta stands in for every kind of locked drawing (a canvas layer and a marker in locked
+  // panes, the orbit pane, a locked panel, legend line, tagged rows and a pop-up); green is a public layer on the same map.
+  const { ctx, p, errors } = await open("tok-owner");
+  ok(await p.evaluate(() => !!document.getElementById("osap-qa-fab")), "QA: the owner has the QA button");
+  await p.evaluate(() => { if (window.OSAP_TODAY && window.OSAP_TODAY.isOpen()) window.OSAP_TODAY.hide(); });
+  await p.waitForTimeout(500);
+  await p.evaluate(() => {
+    const L = window.L, map = window.__asapMap, M = "#ff00ff"; map.invalidateSize(); const c = map.containerPointToLatLng([400, 450]);
+    const pane = (n) => { if (!map.getPane(n)) map.createPane(n); map.getPane(n).style.zIndex = 650; return n; };
+    /* a locked layer's pop-up: OSAP moves it into the Report panel (#rv-pkg), which is then left out of the picture too */
+    L.circleMarker(c, { pane: pane("rfipane"), radius: 26, stroke: false, fillColor: M, fillOpacity: 1 }).addTo(map)
+      .bindPopup('<div style="width:80px;height:40px;background:' + M + '">LOCKEDTEST layer pop-up</div>').openPopup();
+    L.marker(map.containerPointToLatLng([60, 200]), { pane: pane("darkpane"), icon: L.divIcon({ className: "", html: '<div style="width:30px;height:30px;background:' + M + '">LOCKEDTEST</div>', iconSize: [30, 30] }) }).addTo(map);
+    L.circle(map.containerPointToLatLng([300, 260]), { pane: pane("orbpane"), radius: 40000, color: M, weight: 8, fill: false }).addTo(map);
+    L.circleMarker(map.containerPointToLatLng([90, 420]), { pane: pane("pubqatest"), radius: 26, stroke: false, fillColor: "#00ff00", fillOpacity: 1 }).addTo(map);
+    const box = (id, attr, top) => { const d = document.createElement("div"); if (id) d.id = id; if (attr) d.setAttribute(attr[0], attr[1]);
+      d.textContent = "LOCKEDTEST"; d.setAttribute("data-qatest", ""); d.style.cssText = "position:fixed;left:10px;top:" + top + "px;width:120px;height:24px;background:" + M + ";z-index:2000"; document.body.appendChild(d); };
+    box("ml-rfi", null, 120); box(null, ["data-lg", "radarcov"], 160); box(null, ["data-osap-locked", ""], 200); box(null, ["class", "osap-locked-orbit"], 240);
+  });
+  await p.waitForTimeout(300);
+  /* count magenta and green pixels in a picture, drawn into a canvas in the page */
+  const count = (src) => p.evaluate((src) => new Promise((res) => { const im = new Image(); im.onload = () => {
+    const cv = document.createElement("canvas"); cv.width = im.naturalWidth; cv.height = im.naturalHeight; const x = cv.getContext("2d"); x.drawImage(im, 0, 0);
+    const d = x.getImageData(0, 0, cv.width, cv.height).data; let mag = 0, grn = 0;
+    for (let i = 0; i < d.length; i += 4) { if (d[i] > 190 && d[i + 1] < 90 && d[i + 2] > 190) mag++; if (d[i] < 90 && d[i + 1] > 190 && d[i + 2] < 90) grn++; }
+    res({ mag, grn, w: cv.width }); }; im.onerror = () => res(null); im.src = src; }), src);
+  const png0 = await p.screenshot(); if (process.env.SHOT_DIR) (await import("node:fs")).writeFileSync(process.env.SHOT_DIR + "/tier-qa-owner-before.png", png0);
+  const before = await count("data:image/png;base64," + png0.toString("base64"));
+  ok(before && before.mag > 2000 && before.grn > 500, "QA owner: the stand-in locked drawings and the public layer are on screen " + JSON.stringify(before));
+  await p.evaluate(() => document.getElementById("osap-qa-fab").click());
+  await p.waitForFunction(() => { const d = document.getElementById("tierdlg"); return d && !d.hidden && !/Taking the screenshot/.test(d.textContent); }, null, { timeout: 15000 }).catch(() => {});
+  const ui = await p.evaluate(() => { const f = document.querySelector("#tierdlg .trshot"), i = f && f.querySelector("img"); return { cap: f ? f.textContent : "", src: i ? i.src : "" }; });
+  ok(/Owner-only layers and panels are left out/.test(ui.cap) && !/map is left out/.test(ui.cap), "QA: the owner's screenshot says owner-only layers are left out " + JSON.stringify(ui.cap.slice(0, 100)));
+  const after = ui.src ? await count(ui.src) : null;
+  if (process.env.SHOT_DIR && ui.src) (await import("node:fs")).writeFileSync(process.env.SHOT_DIR + "/tier-qa-owner-capture.jpg", Buffer.from(ui.src.split(",")[1], "base64"));
+  ok(after && after.grn > 100, "QA: the owner's screenshot includes the map and its public layers " + JSON.stringify(after));
+  ok(await p.evaluate(() => !!document.querySelector(".leaflet-rvlockpane-pane canvas, .leaflet-rvlockpane-pane path")), "QA: the ring round the owner-only item is drawn in its own pane");
+  ok(after && after.mag === 0, "QA: no locked layer, panel, legend line or pop-up reaches the owner's screenshot " + JSON.stringify(after));
+  const kept = await p.evaluate(() => { const pk = document.getElementById("rv-pkg");
+    return { pane: !!document.querySelector(".leaflet-rfipane-pane canvas, .leaflet-rfipane-pane path"), panel: [...document.querySelectorAll("[data-qatest]")].filter((e) => e.getClientRects().length).length,
+      pop: !!(pk && !pk.hidden && pk.hasAttribute("data-osap-locked") && /LOCKEDTEST/.test(pk.textContent)) || !!document.querySelector(".leaflet-popup-pane .leaflet-popup") }; });
+  ok(kept.pane && kept.panel === 4 && kept.pop, "QA: the page itself is not changed by the capture (locked layers stay on the owner's screen) " + JSON.stringify(kept));
+  ok(errors.length === 0, "QA owner: no page errors " + errors.join(" | "));
+  await ctx.close();
+}
+
 delete env.OSAP_EARLY_ACCESS;
 {
   const { ctx, p, errors } = await open("tok-early");

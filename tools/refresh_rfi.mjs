@@ -21,7 +21,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import zlib from "node:zlib";
-import { RULES, SCHEMA, SOURCE, WINDOW_D, RECENT_D, FIX, ACT, CONF, LINE_KEEP_D, confidence, parseRfi, sceneRecord, findSites, fixSites, prune, newSites, holes, burstLines, compactLines, expandLines, pruneLines } from "./rfi_lib.mjs";
+import { RULES, SCHEMA, SOURCE, WINDOW_D, RECENT_D, FIX, ACT, CONF, LINE_KEEP_D, confidence, parseRfi, sceneRecord, findSites, fixSites, prune, newSites, holes, coverage, burstLines, compactLines, expandLines, pruneLines } from "./rfi_lib.mjs";
 import { loadRefs, loadAirfields, knownNear, scoreRefs } from "./rfi_refs.mjs";
 import { SEA, SEA_KEEP_D, COAST_DEG, seaFlags, keepSea, markSites, aisCheck } from "./rfi_sea.mjs";
 import { WATCH, WATCH_KEEP_D, keepWatch, watchReport, watchAlerts } from "./rfi_watch.mjs";
@@ -290,6 +290,8 @@ const body = {
   src: { name: SOURCE.name, host: SOURCE.host, lic: SOURCE.lic, credit: SOURCE.credit, nc: SOURCE.nc },
   window: { days: WINDOW_D, recent: RECENT_D, oldest, newest, complete: !!(state.bf && Date.parse(state.bf) <= winFrom + DAY), holes: holes(state.scenes, now, NEW_DAYS) },
   refs: refsSrc, acc, bbox: BBOX || undefined, counts, sites,
+  // cov-v1: where any pass of the window looked (the map shades where none did)
+  cov: coverage(state.scenes, now),
   // sea-v1: single-pass flags at sea, newest first; those inside a site are left out (the site has them)
   seaRules: SEA, sea: state.sea.filter((e) => !e.site),
   // watch-v1: the standing border and Ream watch, every pass kept since the watch began

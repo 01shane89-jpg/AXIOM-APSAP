@@ -137,6 +137,8 @@ tests/cases_smoke.mjs
 tests/cases_move_smoke.mjs
 # team plans: set up, sandbox checkout, seat gives Full, invite into team and team case, removal takes both away
 tests/teams_smoke.mjs
+tests/team_alerts_smoke.mjs
+tests/team_activity_smoke.mjs
 tests/gnss_smoke.mjs
 # ships gone quiet near chokepoints, AIS gaps and position jumps (assets/osap-darkships.js)
 tests/darkships_smoke.mjs
@@ -152,6 +154,7 @@ tests/rad_smoke.mjs
 tests/rfi_smoke.mjs
 # radar coverage and blind spots: long-press Terrain and the emitter pop-up, lowest height seen (assets/osap-radarcov.js)
 tests/radarcov_smoke.mjs
+tests/radarsite_smoke.mjs
 tests/guide_smoke.mjs
 # tips, the tour and Show me in the app: Settings switch, follow-ups, never over a window, fits a phone (assets/osap-tips.js)
 tests/tips_smoke.mjs
@@ -241,6 +244,7 @@ tests/medplan_hang_smoke.mjs
 tests/medplan_equiv.test.mjs
 tests/medplan_conflict_map_smoke.mjs
 tests/medplan_bkk_smoke.mjs
+tests/medplan_lopburi_smoke.mjs
 # Morocco data package: Ministry hospitals fill Primary and Secondary, capabilities INFERRED from Decree 2-14-562
 tests/medplan_ma_roles_smoke.mjs
 # Morocco: road routes from the POI when no hospital fills a plan role (nearest hospitals, capability not documented)
@@ -267,6 +271,8 @@ tests/feeds_status_smoke.mjs
 tests/pdf_export_smoke.mjs  group=pdf needs=poppler
 # Export PDF prints inside the tap (iPhone Safari ignores a later print) and says so when no print dialog opens (Shane 2026-11-21)
 tests/pdf_print_open_smoke.mjs  group=pdf
+# an iPhone Home Screen app has no print sheet: the report is made into a PDF on the device (A4 pages, links kept, share sheet)
+tests/pdf_make_smoke.mjs  group=pdf
 # the medical plan as one landscape briefing slide: facilities, PACE, satellite maps, table, contacts; PDF and PowerPoint (assets/osap-medslide.js)
 tests/medslide_smoke.mjs  group=pdf needs=poppler
 # Drop zone edited on the map (move, resize, turn the run-in, phone touch), aircraft drop-down, hazards after a Refresh,
@@ -341,3 +347,5 @@ tests/attention_smoke.mjs
 tests/homeabroad_smoke.mjs
 # Nobody's reporting this (assets/osap-quiet.js, rules quiet-v1): Today card, Show on map, escaped headlines, file missing, phone
 tests/quiet_smoke.mjs
+# North Korea UGFs as published by CSIS and 38 North (assets/osap-ugf.js, locked geoint group): pop-up sources, differences, escaping, missing file, not granted
+tests/ugf_smoke.mjs

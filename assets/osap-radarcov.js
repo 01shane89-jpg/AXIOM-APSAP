@@ -15,7 +15,11 @@
      clutter, ducting, or what is on the ground; the elevation model is partly a surface (trees, big buildings). A possible
      emitter's position is only good to kilometres, which the panel says. Nothing is sent anywhere: the elevation tiles are
      downloaded and the sums run on this device.
-   window.OSAP_RADARCOV = { open(lat, lon, opts), close, isOpen, state, M (the pure sums, also module.exports for the tests) } */
+   - On the map (Shane 2026-12-06, phone): closing the panel no longer wipes a worked-out coverage. It stays on the map with a
+     small bar ("Radar coverage on the map", Open, Turn off), like See on map on a report leaves its marker. "See on map" in the
+     result (and the sheet's Map stop on a phone) fits the coverage into the part of the map the panel leaves clear.
+   window.OSAP_RADARCOV = { open(lat, lon, opts), hide, close (hide and clear), off, isOpen, onMap, seeOnMap, state, M (the pure
+   sums, also module.exports for the tests) } */
 (function (root) {
   "use strict";
   var R_EARTH = 6371008.8;
@@ -110,7 +114,13 @@
     "#radarcov .big{font-size:15px;font-weight:700}" +
     "@media (max-width:700px){#radarcov{padding:6px}#radarcov .g{grid-template-columns:1fr;gap:2px 0}#radarcov .g>span{margin-top:6px;font-size:12px}#radarcov button,#radarcov select,#radarcov input{font-size:16px;min-height:40px}}" +
     ".rcsite{background:none;border:0}.rcsite span{display:inline-block;transform:translate(10px,-50%);white-space:nowrap;font:600 11px/1.2 ui-monospace,Menlo,Consolas,monospace;background:rgba(255,255,255,.92);color:#0b3d4a;border:1px solid #0b7285;border-radius:3px;padding:1px 4px}" +
-    ".rcpop{font-size:12.5px;line-height:1.4}.rcpop b{font-size:13px}";
+    ".rcpop{font-size:12.5px;line-height:1.4}.rcpop b{font-size:13px}" +
+    "#rc-onmap{position:absolute;left:10px;bottom:80px;z-index:1000;display:flex;align-items:center;gap:6px;max-width:calc(100% - 24px);box-sizing:border-box;" +
+    "background:var(--surface,#fff);color:var(--ink,#111);border:1px solid #0b7285;border-radius:8px;padding:4px 4px 4px 10px;box-shadow:0 2px 10px rgba(0,0,0,.3);font-size:13px;line-height:1.3}" +
+    "#rc-onmap[hidden]{display:none}#rc-onmap .t{min-width:0;overflow:hidden}#rc-onmap .t b,#rc-onmap .t .s{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#rc-onmap .t b{color:#0b3d4a}#rc-onmap .t .s{font-size:12px;color:var(--muted,#555)}" +
+    "#rc-onmap button{font:inherit;font-size:13px;min-height:32px;border:1px solid var(--line,#bbb);background:var(--surface,#fff);color:inherit;border-radius:5px;padding:3px 9px;cursor:pointer;flex:none}" +
+    "#rc-onmap button[data-rcm=off]{border-color:#b71c1c;color:#b71c1c}" +
+    "@media (max-width:700px){#rc-onmap button{font-size:15px;min-height:40px}}";
   /* colours: seen green, blind red, unknown hatched grey; "lowest height seen" from dark (seen low) to pale (only high) */
   var C_SEEN = [46, 160, 67, 115], C_BLIND = [198, 40, 40, 120];
   var C_BAND = [[0, 90, 50, 150], [35, 139, 69, 140], [116, 196, 118, 130], [254, 224, 139, 135], [253, 141, 60, 140], [215, 48, 31, 145], [103, 0, 13, 150]];
@@ -124,11 +134,24 @@
     D.body.appendChild(el);
     el.addEventListener("click", onClick); el.addEventListener("change", onChange);
     el.addEventListener("click", function (e) { if (e.target === el) close(); });
-    if (W.OSAP_SPLIT) W.OSAP_SPLIT.add(el, ".chead");
+    if (W.OSAP_SPLIT) {
+      W.OSAP_SPLIT.add(el, ".chead");
+      /* the sheet's own close (its handle's x) presses the panel's Close, which keeps a worked-out coverage on the map */
+      if (W.OSAP_SPLIT.sheet) W.OSAP_SPLIT.sheet(el, { close: '[data-rc="close"]', status: status });
+    }
     D.addEventListener("osap:split", function () { if (!el.hidden) render(); });
+    /* the sheet's Map stop (phone): show the whole coverage in the map left clear */
+    D.addEventListener("osap:sheet", function (e) { if (e.detail && e.detail.el === el && e.detail.stop === "min" && ST.res) setTimeout(fit, 60); });
     return el;
   }
   function isOpen() { return !!el && !el.hidden; }
+  function onMap() { return !!ST.res || ST.busy; }
+  /* the sheet handle's status line, so the Map stop still says what is drawn */
+  function status() {
+    var r = ST.res; if (ST.busy) return "Working it out…"; if (!r) return "";
+    if (S.view !== "one") return "Lowest height seen, " + kmTxt(r.inputs.radius_m);
+    return M.tally(r.cls, r.minH, S.h).seen_pct.toFixed(0) + "% seen at " + hm(S.h);
+  }
   function horizonFor(h) { var s = ST.site; return M.horizon((s && s.zg > 0 ? s.zg : 0) + S.ant, h, +S.k); }
 
   function render() {
@@ -146,12 +169,15 @@
     h += '<span>Work out to</span><div class="row"><input type="number" id="rc-km" min="5" max="400" step="5" value="' + S.km + '" aria-label="Range in kilometers"> km from the radar (5 to 400)</div>';
     h += '<span>Refraction</span><div><select id="rc-k" aria-label="Atmospheric refraction">' + Object.keys(KS).map(function (k) { return '<option value="' + k + '"' + (k === S.k ? " selected" : "") + ">" + esc(KS[k]) + "</option>"; }).join("") + "</select></div></div>";
     h += '<div class="row"><button type="button" class="go" data-rc="run"' + (s && !ST.busy ? "" : " disabled") + ">" + (ST.busy ? "Working it out…" : r ? "Work it out again" : "Work out coverage") + "</button>" +
-      (r ? '<button type="button" data-rc="clear">Clear from map</button>' : "") + "</div>";
+      (r ? '<button type="button" data-rc="see">See on map</button><button type="button" data-rc="clear">Clear from map</button>' : "") + "</div>";
+    if (r) h += '<p class="note">Close keeps the coverage on the map; turn it off from the bar on the map or with Clear from map.</p>';
     if (ST.busy) h += '<p class="note" aria-live="polite">Loading elevation tiles and sweeping ' + esc(kmTxt(S.km * 1000)) + " round the site. The map stays usable.</p>";
     if (ST.err) h += '<p class="err" role="alert">' + esc(ST.err) + "</p>";
     if (r && (r.inputs.ant !== S.ant || r.inputs.k !== +S.k || r.inputs.radius_m !== Math.round(S.km * 1000))) h += '<p class="note" style="color:#e65100"><b>Inputs changed since this was worked out.</b> The map still shows the earlier inputs listed below: work it out again to update it.</p>';
     if (r) h += result(r);
     el.firstChild.innerHTML = h;
+    if (W.OSAP_SPLIT && W.OSAP_SPLIT.sheet && el._osheet) W.OSAP_SPLIT.sheet(el);
+    bar();
   }
   function result(r) {
     var a = r.inputs, t = M.tally(r.cls, r.minH, S.h), hz = M.horizon((a.zg > 0 ? a.zg : 0) + a.ant, S.h, a.k), p = a.preset;
@@ -228,6 +254,51 @@
   }
   function clearMap() { if (img) { lay.removeLayer(img); img = null; } if (imgUrl) { URL.revokeObjectURL(imgUrl); imgUrl = null; } lay.eachLayer(function (l) { if (l.rc === "ring") lay.removeLayer(l); }); if (W.OSAP_LEGEND) W.OSAP_LEGEND.set("radarcov", ""); }
 
+  /* fit the worked-out circle into the part of the map the docked panel leaves clear */
+  function fit() {
+    var r = ST.res; if (!r) return;
+    var c = L.latLng(r.inputs.lat, r.inputs.lon), b = c.toBounds(2 * r.inputs.radius_m);
+    var pad = W.OSAP_SPLIT && W.OSAP_SPLIT.clear ? W.OSAP_SPLIT.clear() : { tl: [0, 0], br: [0, 0] };
+    pad.br[0] = Math.max(pad.br[0], toolsW());
+    try { map.invalidateSize(); map.fitBounds(b, { paddingTopLeft: [pad.tl[0] + 12, pad.tl[1] + 12], paddingBottomRight: [pad.br[0] + 12, pad.br[1] + 12], animate: false }); } catch (e) {}
+  }
+  /* the map tools rail on the right (assets/osap-atak.js): keep the coverage and the bar out from under it */
+  function toolsW() {
+    var t = D.getElementById("atk-tools"); if (!t || !t.getClientRects().length) return 0;
+    var mr = map.getContainer().getBoundingClientRect(), r = t.getBoundingClientRect();
+    return r.left > mr.left + mr.width / 2 ? Math.max(0, Math.round(mr.right - r.left)) : 0;
+  }
+  /* the bar on the map while the panel is closed and the coverage is still drawn */
+  var barEl = null;
+  function bar() {
+    var show = !isOpen() && onMap() && map.hasLayer(lay);
+    if (!show) { if (barEl) barEl.hidden = true; return; }
+    if (!barEl) {
+      barEl = D.createElement("div"); barEl.id = "rc-onmap"; barEl.setAttribute("role", "region"); barEl.setAttribute("aria-label", "Radar coverage on the map");
+      L.DomEvent.disableClickPropagation(barEl); L.DomEvent.disableScrollPropagation(barEl);
+      barEl.addEventListener("click", function (e) {
+        var b = e.target.closest("button"); if (!b) return;
+        var a = b.getAttribute("data-rcm");
+        if (a === "open") open();
+        else if (a === "off") off();
+      });
+      map.getContainer().appendChild(barEl);
+    }
+    var st = status(), s = ST.site;
+    barEl.style.maxWidth = "calc(100% - " + (toolsW() + 20) + "px)";
+    barEl.innerHTML = '<span class="t"' + (s ? ' title="Radar at ' + esc(grid(s.lat, s.lon, s.emitter ? 3 : 5)) + '"' : "") + "><b>Radar coverage</b>" + (st ? '<span class="s">' + esc(st) + "</span>" : "") + "</span>" +
+      '<button type="button" data-rcm="open" aria-label="Open radar coverage">Open</button><button type="button" data-rcm="off" aria-label="Turn off radar coverage">Turn off</button>';
+    barEl.hidden = false;
+  }
+  function seeOnMap() {
+    if (!ST.res) return;
+    var docked = el && el.classList.contains("osheet-on"), ph = W.innerWidth <= 700;
+    map.closePopup();
+    if (docked && ph && W.OSAP_SPLIT && W.OSAP_SPLIT.stop) W.OSAP_SPLIT.stop(el, "min");
+    else if (!docked) hide();
+    setTimeout(fit, ph ? 80 : 0);
+  }
+
   /* ---------- running it ---------- */
   function setSite(lat, lon, emitter) {
     ST.site = { lat: +lat, lon: +lon, zg: null, emitter: emitter || null };
@@ -248,10 +319,11 @@
       r.inputs = { lat: s.lat, lon: s.lon, zg: r.Zg, ant: S.ant, radius_m: r.assumptions ? r.assumptions.radius_m : R, k: k, emitter: s.emitter, preset: p.src ? p : null };
       if (r.Zg === r.Zg) s.zg = r.Zg;
       ST.res = r; render(); paint();
+      if (!isOpen() || (el && el.classList.contains("osheet-on"))) fit();
       var rb = el && el.querySelector(".box"); if (rb && rb.scrollIntoView) try { rb.scrollIntoView({ block: "start", behavior: "smooth" }); } catch (x) {}
     }).catch(function (e) {
       if (run !== ST.run) return;
-      ST.busy = false; ST.err = /No elevation at the observer/.test(String(e && e.message)) ? "There is no elevation data at the radar site, so nothing can be worked out from there." : "Could not work it out: " + ((e && e.message) || e) + ". Check the connection and try again.";
+      ST.busy = false; bar(); ST.err = /No elevation at the observer/.test(String(e && e.message)) ? "There is no elevation data at the radar site, so nothing can be worked out from there." : "Could not work it out: " + ((e && e.message) || e) + ". Check the connection and try again.";
       render();
     });
   }
@@ -269,7 +341,8 @@
   function onClick(e) {
     var b = e.target.closest("button"); if (!b) return;
     var a = b.getAttribute("data-rc");
-    if (a === "close") close();
+    if (a === "close") hide();
+    else if (a === "see") seeOnMap();
     else if (a === "pick") { ST.arm = !ST.arm; render(); }
     else if (a === "run") calc();
     else if (a === "clear") { ST.res = null; ST.tap = null; ST.run++; clearMap(); render(); }
@@ -296,11 +369,18 @@
     ensure();
     if (!map.hasLayer(lay)) lay.addTo(map);
     if (lat != null && lon != null && isFinite(lat) && isFinite(lon)) setSite(lat, lon, o.emitter || null);
-    el.hidden = false; render();
+    el.hidden = false; render(); bar();
     if (W.OSAP_SPLIT && W.OSAP_SPLIT.apply) try { W.OSAP_SPLIT.apply(el); } catch (e) {}
     if (o.run && ST.site) calc();
   }
-  function close() { if (el) el.hidden = true; ST.arm = false; ST.run++; ST.busy = false; ST.res = null; ST.tap = null; clearMap(); if (map.hasLayer(lay)) map.removeLayer(lay); lay.clearLayers(); }
+  /* Close: the panel goes, a worked-out (or still running) coverage stays on the map with its bar; nothing to keep, all clears */
+  function hide() {
+    if (!onMap()) { close(); return; }
+    if (el) el.hidden = true; ST.arm = false; ST.tap = null; map.closePopup(); bar();
+  }
+  /* clear everything: panel, picture, rings, site, legend and the bar */
+  function close() { if (el) el.hidden = true; ST.arm = false; ST.run++; ST.busy = false; ST.res = null; ST.tap = null; clearMap(); if (map.hasLayer(lay)) map.removeLayer(lay); lay.clearLayers(); bar(); }
+  function off() { close(); }
 
   /* long-press ring > Terrain */
   W.OSAP_TERRAIN_TOOLS = W.OSAP_TERRAIN_TOOLS || [];
@@ -316,9 +396,9 @@
   });
 
   W.OSAP_RADARCOV = {
-    version: VERSION, open: open, close: close, isOpen: isOpen, run: calc, M: M,
+    version: VERSION, open: open, close: close, hide: hide, off: off, isOpen: isOpen, onMap: onMap, seeOnMap: seeOnMap, run: calc, M: M,
     set: function (o) { o = o || {}; if (o.ant != null) S.ant = Math.min(500, Math.max(0, +o.ant)); if (o.km != null) S.km = Math.min(400, Math.max(5, +o.km)); if (o.k != null && KS[String(o.k)]) S.k = String(o.k); if (o.h != null && HEIGHTS.indexOf(+o.h) >= 0) S.h = +o.h; if (o.view) S.view = o.view === "low" ? "low" : "one"; if (o.pre) S.pre = o.pre; keep(); if (isOpen()) { render(); paint(); } },
     readout: readout,
-    state: function () { var r = ST.res; return { site: ST.site, busy: ST.busy, err: ST.err, tap: ST.tap, settings: Object.assign({}, S), result: r ? { n: r.n, res_m: r.res_m, radius_m: r.inputs.radius_m, Zg: r.Zg, tally: M.tally(r.cls, r.minH, S.h), horizon_m: M.horizon((r.inputs.zg > 0 ? r.inputs.zg : 0) + r.inputs.ant, S.h, r.inputs.k), img: !!img } : null, layers: lay.getLayers().map(function (l) { return l.rc || "img"; }) }; }
+    state: function () { var r = ST.res; return { site: ST.site, busy: ST.busy, err: ST.err, tap: ST.tap, settings: Object.assign({}, S), result: r ? { n: r.n, res_m: r.res_m, radius_m: r.inputs.radius_m, Zg: r.Zg, tally: M.tally(r.cls, r.minH, S.h), horizon_m: M.horizon((r.inputs.zg > 0 ? r.inputs.zg : 0) + r.inputs.ant, S.h, r.inputs.k), img: !!img } : null, layers: lay.getLayers().map(function (l) { return l.rc || "img"; }), open: isOpen(), bar: !!barEl && !barEl.hidden }; }
   };
 })(typeof window !== "undefined" ? window : this);

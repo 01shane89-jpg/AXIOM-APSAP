@@ -41,8 +41,8 @@
   var URL_ = "locked/live-rfi/rfi.json", URL_N = "locked/live-nisar/nisar.json", LBCOL = "#1565c0", LSK = "osap-rfi", EVERY = 30 * 60e3, STALE = 8 * 36e5;
   var COL = { recurring: "#7b1fa2", new: "#d84315", quiet: "#546e7a" };
   var NAME = { recurring: "Flagged again and again", new: "New: flagged lately, never in earlier looks", quiet: "Quiet lately: flagged before, not in recent looks" };
-  var st = { on: false, show: "all", sea: true, lb: true }, DATA = null, ERR = "", NDATA = null, NERR = "", map = null, grp = null, rend = null, timer = null, busy = false, AREA_Z = 6;
-  try { var v = JSON.parse(localStorage.getItem(LSK) || "null"); if (v) { st.on = v.on === true; st.show = /^(all|half|change|mod|high)$/.test(v.show || "") ? v.show : "all"; st.sea = v.sea !== false; st.lb = v.lb !== false; } } catch (e) {}
+  var st = { on: false, show: "all", sea: true, lb: true, cov: false }, DATA = null, ERR = "", NDATA = null, NERR = "", map = null, grp = null, rend = null, timer = null, busy = false, AREA_Z = 6;
+  try { var v = JSON.parse(localStorage.getItem(LSK) || "null"); if (v) { st.on = v.on === true; st.show = /^(all|half|change|mod|high)$/.test(v.show || "") ? v.show : "all"; st.sea = v.sea !== false; st.lb = v.lb !== false; st.cov = v.cov === true; } } catch (e) {}
   function save() { try { localStorage.setItem(LSK, JSON.stringify(st)); } catch (e) {} }
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function zt(ms) { return W.OSAP_TIME && W.OSAP_TIME.dualT ? W.OSAP_TIME.dualT(ms, { date: true }) : new Date(ms).toISOString().slice(0, 16).replace("T", " ") + "Z"; }
@@ -216,6 +216,8 @@
       actBlock(s) +
       '<p class="obs" style="margin:4px 0">Grid <b>' + esc(grid(pos(s).la, pos(s).lo)) + "</b>. " + esc(where(s)) + ".</p>" +
       (W.OSAP_RADARCOV ? '<p style="margin:6px 0"><button type="button" class="rfirc" data-radarcov="' + esc([pos(s).la, pos(s).lo, s.fix ? Math.max(5, s.fix.a) : s.r].join(",")) + '">Radar coverage from here</button> <span style="font-size:11px">what a radar at the marker could see, and its blind spots (computed)</span></p>' : "") +
+      (W.OSAP_RADARSITE ? '<p style="margin:6px 0"><button type="button" class="rfirc" data-radarsite="' + esc((s.fix && isFinite(s.fix.a) ? [s.fix.la, s.fix.lo, s.fix.a, s.fix.b, s.fix.az || 0] : [s.la, s.lo, s.r || 30]).join(",")) + '">Narrow the search (terrain)</button> <span style="font-size:11px">the likeliest ground for the radar inside its position error, from where radars get built, and five spots to check first</span></p>' : "") +
+      plBlock(s) +
       knownBlock(s) +
       scanBlock(s) +
       (rows ? '<p class="obs" style="margin:6px 0 2px"><b>Flagged passes</b>, newest first' + (s.hits > (s.passes || []).length ? " (latest " + (s.passes || []).length + " of " + esc(s.hits) + ")" : "") + ':</p><ul class="rfil">' + rows + "</ul>" : "") +
@@ -228,7 +230,39 @@
     return st.show === "half" ? s.looks > 0 && s.hits / s.looks >= 0.5 : st.show === "change" ? s.st !== "recurring" || !!s.back :
       st.show === "mod" ? g === "high" || g === "moderate" : st.show === "high" ? g === "high" : true;
   }
+  /* cov-v1 (DATA.cov): where no Sentinel-1 pass of the window looked, shaded grey, and lighter where under `few` passes did, so
+     an empty sea or island reads as never looked at, not as no radar (Shane 6 Dec: the South China Sea islands) */
+  var covLayer = null, covG = null;
+  function covAt(c, la, lo) {
+    var iy = Math.floor((la + 90) / c.res), jx = Math.floor((((lo + 180) % 360) + 360) % 360 / c.res);
+    if (iy < 0 || iy >= c.h) return "0";
+    return c.g.charAt(iy * c.w + jx);
+  }
+  function covOk(c) { return c && c.v === "cov-v1" && typeof c.g === "string" && c.w > 0 && c.h > 0 && c.g.length === c.w * c.h && c.res > 0; }
+  function covDraw() {
+    if (!map || !L.GridLayer) return;
+    var c = DATA && DATA.cov, on = st.on && st.cov && covOk(c);
+    if (!on) { if (covLayer && map.hasLayer(covLayer)) map.removeLayer(covLayer); return; }
+    if (!covLayer || covG !== c.g) {
+      if (covLayer && map.hasLayer(covLayer)) map.removeLayer(covLayer);
+      covG = c.g;
+      var CL = L.GridLayer.extend({ createTile: function (xy) {
+        var t = D.createElement("canvas"), S = this.getTileSize(); t.width = S.x; t.height = S.y;
+        var cx = t.getContext("2d"), z = xy.z, step = 4;
+        for (var py = 0; py < S.y; py += step) for (var px = 0; px < S.x; px += step) {
+          var ll = map.unproject(L.point(xy.x * S.x + px + step / 2, xy.y * S.y + py + step / 2), z), v = covAt(c, ll.lat, ll.lng);
+          if (v === "0") { cx.fillStyle = ((px + py) / step) % 4 < 2 ? "rgba(60,60,60,.42)" : "rgba(60,60,60,.30)"; cx.fillRect(px, py, step, step); }
+          else if (v === "1") { cx.fillStyle = "rgba(90,90,90,.18)"; cx.fillRect(px, py, step, step); }
+        }
+        return t;
+      } });
+      covLayer = new CL({ pane: "rfipane", opacity: 1, zIndex: 1, attribution: "" });
+      covLayer.rfi = "cov";
+    }
+    if (!map.hasLayer(covLayer)) covLayer.addTo(map);
+  }
   function draw() {
+    covDraw();
     if (!grp) return;
     grp.clearLayers();
     if (!st.on || !DATA) return;
@@ -287,6 +321,8 @@
       grp.addLayer(m);
     });
   }
+  /* the Terrain under the radar layer switch is on when both of its Terrain layers are */
+  function terrainOn() { var TL = W.OSAP_TERRAIN_LAYERS; return !!(TL && TL.on && TL.on("tint") && TL.on("contour")); }
   /* the 95 % ellipse as a polygon: a, b in km, az = long axis from north */
   function ellipse(f) {
     var out = [], kx = 111.32 * Math.cos((f.la * Math.PI) / 180), t = (f.az * Math.PI) / 180;
@@ -317,6 +353,95 @@
     });
     if (!map.hasLayer(lineGrp)) lineGrp.addTo(map);
   }
+  /* ---------- pass by pass (Shane 6 Dec: "switch on the lines as the satellite is passing so I can see the actual overlap/
+     triangulation"): every pass whose line runs near the site (site.pl, oldest first, placed or not), one colour per look (satellite direction and
+     orbit), stepped or played in time order. The newest pass shown is drawn bold; the ones before it stay, thinner, so the
+     crossing builds up as the passes come in. Controls in the map legend ("rfipl"). ---------- */
+  var PLC = ["#0b7285", "#d9480f", "#5f3dc4", "#2b8a3e", "#c2255c", "#e67700", "#1864ab", "#5c940d"];
+  var PL = { s: null, k: 0, grp: null, timer: null };
+  function plBlock(s) {
+    var n = Array.isArray(s.pl) ? s.pl.length : 0;
+    if (!n) return "";
+    return '<p style="margin:6px 0"><button type="button" class="rfirc" data-rfipl="' + esc(s.id) + '">Show the pass lines (' + esc(n) + ")</button> " +
+      '<span style="font-size:11px">each pass\'s line on the map, one colour per look, stepped in time order, to see where they cross</span></p>';
+  }
+  function plLooks(s) { var g = []; s.pl.forEach(function (q) { if (g.indexOf(q[6]) < 0) g.push(q[6]); }); return g; }
+  function plLook(code) { return (/^D/.test(code) ? "descending" : "ascending") + ", orbit " + String(code).slice(1); }
+  function plStop() { if (PL.timer) { clearInterval(PL.timer); PL.timer = null; } }
+  function plDraw() {
+    if (!map || !PL.grp) return;
+    PL.grp.clearLayers();
+    var s = PL.s; if (!s) return;
+    var looks = plLooks(s), pl = s.pl;
+    for (var i = 0; i < PL.k; i++) {
+      var q = pl[i]; if (!q || q.length < 8 || !q.slice(0, 4).every(isFinite)) continue;
+      var c = PLC[looks.indexOf(q[6]) % PLC.length], now = i === PL.k - 1;
+      var l = L.polyline([[q[1], q[0]], [q[3], q[2]]], { pane: "rfipane", color: c, weight: now ? 5 : 2.5, opacity: now ? 1 : 0.7, interactive: true });
+      l.rfi = "pl"; l.bindTooltip("Pass " + (i + 1) + " of " + pl.length + " · " + esc(zt(Date.parse(q[4]))) + " · " + esc(q[5]) + " " + esc(plLook(q[6])), { sticky: true });
+      PL.grp.addLayer(l);
+    }
+    if (s.fix && isFinite(s.fix.la)) {
+      var m = L.circleMarker([s.fix.la, s.fix.lo], { pane: "rfipane", radius: 5, color: "#111", weight: 2, fillColor: "#fff", fillOpacity: 1, interactive: false });
+      m.rfi = "pl"; PL.grp.addLayer(m);
+    }
+    if (!map.hasLayer(PL.grp)) PL.grp.addTo(map);
+    plLegend();
+  }
+  /* the controls sit on the map itself (the legend starts folded), top centre, until Hide */
+  var plBar = null;
+  function plLegend() {
+    var s = PL.s;
+    if (!s) { if (plBar) { plBar.remove(); plBar = null; } return; }
+    if (!plBar) {
+      plBar = D.createElement("div"); plBar.className = "rfiplbar";
+      plBar.style.cssText = "position:absolute;top:10px;left:50%;transform:translateX(-50%);z-index:1000;background:#fff;color:#222;border-radius:8px;box-shadow:0 2px 8px rgba(0,0,0,.35);padding:6px 10px;width:min(360px,calc(100% - 24px));font:12.5px/1.4 system-ui,sans-serif;box-sizing:border-box";
+      map.getContainer().appendChild(plBar);
+      if (L.DomEvent) { L.DomEvent.disableClickPropagation(plBar); L.DomEvent.disableScrollPropagation(plBar); }
+    }
+    var pl = s.pl, q = pl[PL.k - 1] || pl[0], looks = plLooks(s);
+    plBar.innerHTML = ('<div class="rfipl"><b>Pass lines · possible emitter</b>' +
+      '<p style="margin:2px 0">Pass <b>' + esc(PL.k) + " of " + esc(pl.length) + "</b>: " + esc(zt(Date.parse(q[4]))) + " · " + esc(q[5]) + " " + esc(plLook(q[6])) + "</p>" +
+      '<input type="range" data-rfipl-k min="1" max="' + esc(pl.length) + '" value="' + esc(PL.k) + '" aria-label="Show the passes up to this one" style="width:100%">' +
+      '<p style="margin:2px 0"><button type="button" data-rfipl-do="prev" aria-label="Previous pass">◀</button> <button type="button" data-rfipl-do="play">' + (PL.timer ? "Pause" : "Play") + '</button> <button type="button" data-rfipl-do="next" aria-label="Next pass">▶</button> <button type="button" data-rfipl-do="all">All</button> <button type="button" data-rfipl-do="hide">Hide</button></p>' +
+      looks.map(function (g, i) { return '<p class="mlkey" style="margin:1px 0"><span style="background:' + PLC[i % PLC.length] + '"></span>' + esc(plLook(g)) + " (" + esc(pl.filter(function (x) { return x[6] === g; }).length) + ")</p>"; }).join("") +
+      '<p style="font-size:11px;margin:2px 0">Each line is where along that pass the interference was strongest, across the strip the antenna was looking at. Lines from different looks crossing near one spot place the transmitter' + (s.fix ? ": the white dot is the worked-out position. " : ". Not placed yet: its lines " + (looks.length < 2 ? "come from one look only, so nothing crosses them" : "do not agree on one spot well enough") + ". ") +
+      ((s.fix ? s.fix.n : s.hits) > pl.length ? "The newest " + esc(pl.length) + " passes. " : "") + "A line is a measurement, not a bearing to a known radar.</p></div>").replace(/<button /g, '<button style="font:inherit;min-height:30px;min-width:34px;border:1px solid #0b7285;background:#fff;color:#0b7285;border-radius:5px;padding:1px 8px;cursor:pointer" ').replace(/class="mlkey"/g, 'class="mlkey" ');
+  }
+  function plShow(s) {
+    plStop();
+    if (!s || !Array.isArray(s.pl) || !s.pl.length) { PL.s = null; if (PL.grp && map) { PL.grp.clearLayers(); if (map.hasLayer(PL.grp)) map.removeLayer(PL.grp); } plLegend(); return; }
+    if (!PL.grp) PL.grp = L.layerGroup();
+    PL.s = s; PL.k = s.pl.length; plDraw();
+  }
+  function plStep(d) { if (!PL.s) return; var n = PL.s.pl.length; PL.k = Math.max(1, Math.min(n, PL.k + d)); plDraw(); }
+  function plPlay() {
+    if (!PL.s) return;
+    if (PL.timer) { plStop(); plLegend(); return; }
+    if (PL.k >= PL.s.pl.length) PL.k = 0;
+    PL.timer = setInterval(function () { if (!PL.s || PL.k >= PL.s.pl.length) { plStop(); plLegend(); return; } plStep(1); }, 900);
+    plStep(1);
+  }
+  D.addEventListener("click", function (e) {
+    var b = e.target.closest && e.target.closest("[data-rfipl],[data-rfipl-do]"); if (!b) return;
+    if (b.hasAttribute("data-rfipl")) {
+      var s = siteById(b.getAttribute("data-rfipl")); if (!s || !map) return;
+      var ph = W.ASAP_PHONE && W.ASAP_PHONE.on && W.ASAP_PHONE.on();
+      if (ph) { W.ASAP_PHONE.close(); W.ASAP_PHONE.setSheet("bar"); }
+      map.closePopup(); plShow(s);
+      var bb = PL.grp && PL.grp.getLayers().length ? L.featureGroup(PL.grp.getLayers()).getBounds() : null;
+      if (bb && bb.isValid()) setTimeout(function () { map.invalidateSize(); map.fitBounds(bb.pad(0.15), { animate: false, maxZoom: 11 }); }, ph ? 80 : 0);
+      plStep(0); PL.k = 1; plDraw();
+      return;
+    }
+    var d = b.getAttribute("data-rfipl-do");
+    if (d === "prev") { plStop(); plStep(-1); } else if (d === "next") { plStop(); plStep(1); } else if (d === "play") plPlay();
+    else if (d === "all") { plStop(); if (PL.s) { PL.k = PL.s.pl.length; plDraw(); } } else if (d === "hide") plShow(null);
+  });
+  D.addEventListener("input", function (e) {
+    var t = e.target; if (!t || !t.hasAttribute || !t.hasAttribute("data-rfipl-k") || !PL.s) return;
+    plStop(); PL.k = Math.max(1, Math.min(PL.s.pl.length, +t.value || 1)); plDraw();
+  });
+
   /* ---------- the area check: OpenStreetMap radar structures (Overpass), on a tap only ---------- */
   /* overpass-api.de and maps.mail.ru are asked together first (whichever answers first wins): on 3 Dec 2026 the two mirrors
      answered 200 with an HTML "runtime error" page, and a radius query took up to about 30 s on the others, past the old 25 s
@@ -381,14 +506,14 @@
   var areaRing = null;
   function showArea(P, R) { /* the dashed ring the area check looks inside, so the aerial view shows where to look */
     if (areaRing) map.removeLayer(areaRing);
-    areaRing = L.circle([P.la, P.lo], { radius: R * 1000, color: "#ff9800", weight: 2, dashArray: "6 6", fill: false, interactive: false }).addTo(map);
+    areaRing = L.circle([P.la, P.lo], { pane: "rfipane", radius: R * 1000, color: "#ff9800", weight: 2, dashArray: "6 6", fill: false, interactive: false }).addTo(map);
   }
   function showScan(items) {
     if (!map) return;
     if (!scanGrp) scanGrp = L.layerGroup();
     scanGrp.clearLayers();
     (items || []).forEach(function (x) {
-      var m = L.marker([x.la, x.lo], { icon: L.divIcon({ className: "rfisq", iconSize: [12, 12] }), keyboard: false });
+      var m = L.marker([x.la, x.lo], { pane: "rfipane", icon: L.divIcon({ className: "rfisq", iconSize: [12, 12] }), keyboard: false });
       m.rfi = "scan"; m.bindTooltip(esc(x.w) + (x.n ? " · " + esc(x.n) : "") + " (OpenStreetMap)", { direction: "top" }); scanGrp.addLayer(m);
     });
     if (items && items.length && !map.hasLayer(scanGrp)) scanGrp.addTo(map);
@@ -440,6 +565,7 @@
         return '<p class="mlkey" style="margin:2px 0"><span style="' + sh + '"></span>' + esc(NAME[k]) + "</p>";
       }).join("") +
       '<p class="mlkey" style="margin:2px 0"><span style="background:' + COL.recurring + ';border:3px solid #2e7d32;border-radius:50%;box-sizing:border-box"></span>Active again: flagged lately after a quiet spell</p>' +
+      (st.cov && DATA && covOk(DATA.cov) ? '<p class="mlkey" style="margin:2px 0"><span style="background:rgba(60,60,60,.42)"></span>Not looked at: no Sentinel-1 pass in 90 days, so nothing there can show</p>' : "") +
       (st.sea ? '<p class="mlkey" style="margin:2px 0"><span class="rfisea" style="display:inline-block;width:16px;height:16px;position:relative;vertical-align:middle;margin-right:6px"><span style="width:10px;height:10px"></span></span>Heard at sea: one pass over open water, last ' + SEA_D + " days</p>" : "") +
       (st.lb ? '<p class="mlkey" style="margin:2px 0"><span class="rfilb" style="display:inline-block;width:16px;height:16px;position:relative;vertical-align:middle;margin-right:6px"><span style="width:11px;height:11px"></span></span>Possible L-band emitter (NISAR, about 1.2 to 1.3 GHz)</p>' : "") +
       '<p class="mlkey" style="margin:2px 0">Paler dot: low confidence (tap for why). Zoom in for where it can be: a solid ellipse where passes crossed (tap the marker for their lines), a dashed outline where they did not. About 5.38 to 5.43 GHz only.</p>' : "");
@@ -468,7 +594,7 @@
       if (!timer) timer = setInterval(function () { if (!D.hidden) load(); }, EVERY);
     } else {
       if (map.hasLayer(grp)) map.removeLayer(grp);
-      showScan(null); showLines(null); if (areaRing) { map.removeLayer(areaRing); areaRing = null; }
+      showScan(null); showLines(null); plShow(null); covDraw(); if (areaRing) { map.removeLayer(areaRing); areaRing = null; }
       if (timer) { clearInterval(timer); timer = null; }
     }
     draw(); panel();
@@ -481,8 +607,10 @@
     d.style.cssText = "border-top:1px solid var(--line,#ddd);margin-top:6px;padding-top:4px";
     d.innerHTML = '<label class="mlrow"><input type="checkbox" data-rfi="on"' + (st.on ? " checked" : "") + '><span><b>Possible radar emitters (Sentinel-1)</b><i>Places where the Sentinel-1 radar satellites keep hearing a ground transmitter in their own band, pass after pass, over the last 90 days. Rebuilt every 3 hours from free Copernicus data</i></span></label>' +
       '<div class="rfictl"><label>Show <select id="rfi-show" aria-label="Which possible emitters to show"><option value="all">All possible emitters</option><option value="mod">Moderate or high confidence</option><option value="high">High confidence only</option><option value="half">Flagged on half the passes or more</option><option value="change">Only changes: new, active again, quiet lately</option></select></label></div>' +
+      '<label class="mlrow rfictl" style="margin-left:22px"><input type="checkbox" data-rfi="cov"' + (st.cov ? " checked" : "") + '><span>Shade where Sentinel-1 never looked<i>Grey: no pass in the last 90 days, so no radar there could be heard (open ocean, many islands). Lighter: fewer than 3 passes</i></span></label>' +
       '<label class="mlrow rfictl" style="margin-left:22px"><input type="checkbox" data-rfi="sea"' + (st.sea ? " checked" : "") + '><span>Also show radar heard at sea<i>Single passes over open water, last ' + SEA_D + ' days, with a check against ship positions (AIS)</i></span></label>' +
       '<label class="mlrow rfictl" style="margin-left:22px"><input type="checkbox" data-rfi="lb"' + (st.lb ? " checked" : "") + '><span>Also show L band (NISAR)<i>Possible emitters around 1.2 to 1.3 GHz from the NISAR satellite, last 48 days, placed to about 10 km</i></span></label>' +
+      (W.OSAP_TERRAIN_LAYERS ? '<label class="mlrow rfictl" style="margin-left:22px"><input type="checkbox" data-rfi="terrain"' + (terrainOn() ? " checked" : "") + '><span>Terrain under the radar layer<i>Elevation colors and contour lines (the Terrain layers), so high ground, valleys and likely radar spots read at a glance. Blind spots: Radar coverage from here</i></span></label>' : "") +
       '<p class="mlkey" id="rfi-st"></p>' +
       '<p class="mlkey">A single flag is common and never shown: a marker needs flags on at least 3 passes on 3 days, and on at least 35% of the passes that listened.</p>' +
       '<p class="mlkey">' + esc(LIMIT) + " A possible emitter, not an identification.</p>";
@@ -494,6 +622,8 @@
       if (t.dataset && t.dataset.rfi === "on") { st.on = t.checked; save(); run(); }
       else if (t.id === "rfi-show") { st.show = t.value; save(); draw(); panel(); }
       else if (t.dataset && t.dataset.rfi === "sea") { st.sea = t.checked; save(); draw(); panel(); }
+      else if (t.dataset && t.dataset.rfi === "cov") { st.cov = t.checked; save(); draw(); panel(); }
+      else if (t.dataset && t.dataset.rfi === "terrain") { var TL = W.OSAP_TERRAIN_LAYERS; if (TL) { TL.set("tint", t.checked); TL.set("contour", t.checked); } }
       else if (t.dataset && t.dataset.rfi === "lb") { st.lb = t.checked; save(); if (st.lb && !NDATA) load(true); draw(); panel(); }
     });
     panel();
@@ -524,6 +654,7 @@
     on: function () { return st.on; },
     set: function (b) { st.on = !!b; save(); var c = D.querySelector('#ml-rfi [data-rfi="on"]'); if (c) c.checked = st.on; if (map) run(); },
     data: function () { return DATA; },
+    passLines: function (id) { if (id === null) { plShow(null); return null; } if (id) plShow(siteById(id)); return PL.s ? { id: PL.s.id, k: PL.k, n: PL.s.pl.length, drawn: PL.grp ? PL.grp.getLayers().filter(function (l) { return l.getLatLngs; }).length : 0, playing: !!PL.timer } : null; },
     lband: function () { return NDATA; },
     layer: function () { return grp; },
     load: function () { load(true); },

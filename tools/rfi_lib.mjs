@@ -321,6 +321,37 @@ export function holes(scenes, now = Date.now(), skipD = 1) {
   return out;
 }
 
+// ---------- cov-v1: where Sentinel-1 looked at all (Shane 6 Dec: nothing in the South China Sea, where its imaging modes never go)
+// A blank map can mean "no transmitter" or "never looked". Every pass of the window marks the COV_RES-degree cells its footprint
+// covers (once per pass); the map shades cells no pass covered, and lighter those covered by fewer than COV_FEW passes, so an
+// empty sea reads as unwatched, not as quiet. One character a cell, rows from 90 S up, columns from 180 W east:
+// "0" no pass, "1" 1 to COV_FEW - 1 passes, "2" COV_FEW to 9, "3" 10 or more.
+export const COV = "cov-v1", COV_RES = 0.5, COV_FEW = 3;
+export function coverage(scenes, now = Date.now()) {
+  const from = now - WINDOW_D * 864e5, W = Math.round(360 / COV_RES), H = Math.round(180 / COV_RES), n = new Uint16Array(W * H), seen = new Map();
+  for (const s of scenes) {
+    if (!(Date.parse(s.t) >= from) || !Array.isArray(s.c) || s.c.length < 3) continue;
+    const pk = s.sat + s.dir + s.rel + s.t.slice(0, 10);
+    let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+    for (const p of s.c) { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); }
+    if (x1 - x0 > 20 || y1 - y0 > 20) continue; // across the date line or broken: skipped, like eachCell
+    for (let iy = Math.max(0, Math.floor((y0 + 90) / COV_RES)); iy <= Math.min(H - 1, Math.floor((y1 + 90) / COV_RES)); iy++) {
+      for (let jx = Math.floor((x0 + 180) / COV_RES); jx <= Math.floor((x1 + 180) / COV_RES); jx++) {
+        const j = ((jx % W) + W) % W, k = iy * W + j;
+        // the cell counts when its centre or any corner is inside the footprint (a strip narrower than a cell still counts)
+        const cy = -90 + iy * COV_RES, cx = -180 + jx * COV_RES, h = COV_RES;
+        if (!(inQuad(s.c, cx + h / 2, cy + h / 2) || inQuad(s.c, cx, cy) || inQuad(s.c, cx + h, cy) || inQuad(s.c, cx, cy + h) || inQuad(s.c, cx + h, cy + h))) continue;
+        let set = seen.get(k); if (!set) seen.set(k, (set = new Set()));
+        if (set.has(pk)) continue;
+        set.add(pk); n[k]++;
+      }
+    }
+  }
+  let g = "";
+  for (let k = 0; k < n.length; k++) g += n[k] === 0 ? "0" : n[k] < COV_FEW ? "1" : n[k] < 10 ? "2" : "3";
+  return { v: COV, res: COV_RES, w: W, h: H, few: COV_FEW, g };
+}
+
 // ---------- fix-v1: placing a site from the burst reports of the passes that crossed it ----------
 // Sentinel-1 cannot take a bearing. What it can say, pass by pass, is which burst (about 2.75 s, some 19 km along track, end to
 // end) heard the transmitter best: the burst whose share of affected echo lines stands highest above the rest of its pass in
@@ -340,7 +371,7 @@ export function holes(scenes, now = Date.now(), skipD = 1) {
 // recent lines alone and older lines alone both placed, the two fixes were a median 5.3 km apart (69 inside the recent ellipse):
 // the transmitters Sentinel-1 hears mostly stay put. A site that moved is outvoted by its recent lines or gets no fix.
 export const FIX = "fix-v2", LINE_KEEP_D = 365;
-export const BURST_MS = 2750, FIX_E_MIN = 50, FIX_AL = 60, FIX_SA = 6, FIX_SC = 15, FIX_EPS = 0.05, FIX_HALF = 80, FIX_BOOT = 24, FIX_MIN = 5, FIX_LINES = 8;
+export const BURST_MS = 2750, FIX_E_MIN = 50, FIX_AL = 60, FIX_SA = 6, FIX_SC = 15, FIX_EPS = 0.05, FIX_HALF = 80, FIX_BOOT = 24, FIX_MIN = 5, FIX_LINES = 8, FIX_PASS_LINES = 40;
 export const FIX_K = 1.5, FIX_MAX_A = 40, FIX_TOL = 10, FIX_SAME = 10;
 
 /** every pass's standout bursts, as lines: [{ la, lo, hd (track heading, deg), half (sub-swath half width, km), e (excess, 0.1 %),
@@ -450,10 +481,11 @@ export function fixSite(site, lines, opt = {}) {
   // one line per look geometry for the map (the pass whose standout burst was strongest), across its sub-swath
   const per = new Map(); for (const o of L) { const g = per.get(o.l.geo); if (!g || o.l.e > g.l.e) per.set(o.l.geo, o); }
   const r3 = (v) => Math.round(v * 1e3) / 1e3;
-  const drawn = [...per.values()].sort((a, b) => b.l.e - a.l.e).slice(0, FIX_LINES).map((o) => {
+  const seg = (o) => {
     const e0 = [o.X - o.ev[0] * o.l.half, o.Y - o.ev[1] * o.l.half], e1 = [o.X + o.ev[0] * o.l.half, o.Y + o.ev[1] * o.l.half];
     return [r3(wrap(lo0 + e0[0] / kx)), r3(la0 + e0[1] / ky), r3(wrap(lo0 + e1[0] / kx)), r3(la0 + e1[1] / ky)];
-  });
+  };
+  const drawn = [...per.values()].sort((a, b) => b.l.e - a.l.e).slice(0, FIX_LINES).map(seg);
   return { la: r3(la), lo: r3(lo), a: Math.round(A), b: Math.round(B), az: Math.round(isFinite(az) ? az : 0), n: L.length, g: geo.size, lines: drawn };
 }
 
@@ -475,7 +507,28 @@ function nearArea(s, la, lo, tol) {
   return false;
 }
 
-/** adds .fix (or nothing) to each site and drops sites whose fix repeats a stronger one's; lines indexed by 1-degree cell so each
+/** pass lines for the map (Shane 6 Dec: "switch on the lines as the satellite is passing so I can see the actual overlap"): every
+ *  pass whose standout burst line runs near the site (the same reach fixSite counts, the strongest line of each pass), oldest
+ *  first, the newest FIX_PASS_LINES, placed or not, so an unplaced site shows why its lines do not cross yet.
+ *  [[lo1, la1, lo2, la2, "YYYY-MM-DDTHH:MMZ", sat, look (dir + rel orbit), excess]] */
+export function passLines(site, lines) {
+  const la0 = site.la, lo0 = site.lo, kx = 111.32 * Math.cos((la0 * Math.PI) / 180), ky = 110.57, best = new Map();
+  for (const l of lines) {
+    if (!l.t) continue;
+    const X = wrap(l.lo - lo0) * kx, Y = (l.la - la0) * ky, h = (l.hd * Math.PI) / 180, eu = [Math.sin(h), Math.cos(h)], ev = [Math.cos(h), -Math.sin(h)];
+    const al = -(X * eu[0] + Y * eu[1]), cr = Math.abs(X * ev[0] + Y * ev[1]) - l.half;
+    if (Math.abs(al) > FIX_AL || cr > 2 * FIX_SC) continue;
+    const o = best.get(l.pk);
+    if (!o || l.e > o.l.e) best.set(l.pk, { l, X, Y, ev });
+  }
+  const r3 = (v) => Math.round(v * 1e3) / 1e3;
+  return [...best.values()].sort((a, b) => (a.l.t < b.l.t ? -1 : a.l.t > b.l.t ? 1 : 0)).slice(-FIX_PASS_LINES).map((o) => {
+    const e0 = [o.X - o.ev[0] * o.l.half, o.Y - o.ev[1] * o.l.half], e1 = [o.X + o.ev[0] * o.l.half, o.Y + o.ev[1] * o.l.half];
+    return [r3(wrap(lo0 + e0[0] / kx)), r3(la0 + e0[1] / ky), r3(wrap(lo0 + e1[0] / kx)), r3(la0 + e1[1] / ky), String(o.l.t).slice(0, 16) + "Z", String(o.l.pk || "").slice(0, 3), String(o.l.geo || ""), Math.round(o.l.e)];
+  });
+}
+
+/** adds .fix (or nothing) and .pl (pass lines, when any) to each site and drops sites whose fix repeats a stronger one's; lines indexed by 1-degree cell so each
  *  site reads only the lines near it. extra: kept lines of older passes (expandLines). Returns { lines, merged } */
 export function fixSites(sites, scenes, extra = []) {
   const lines = burstLines(scenes).concat(extra), idx = new Map();
@@ -485,6 +538,8 @@ export function fixSites(sites, scenes, extra = []) {
     for (let dy = -1; dy <= 1; dy++) for (let dx = -2; dx <= 2; dx++) { const a = idx.get(Math.floor(s.la) + dy + ":" + Math.floor(wrap(s.lo + dx))); if (a) near.push(...a); }
     const f = fixSite(s, near);
     if (f) s.fix = f;
+    const pl = passLines(s, near);
+    if (pl.length) s.pl = pl;
   }
   // a transmitter heard in two neighbouring strips can be two sites; when their fixes land within FIX_SAME km of each other they
   // are the same place, and only the one flagged on most passes stays (the other's passes are the same transmitter)

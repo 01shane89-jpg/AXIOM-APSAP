@@ -11,6 +11,7 @@ import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
 import { extname, join, normalize } from "node:path";
 import { chromium } from "playwright";
+import { parseOsrm, osrmRoute as esriToOsrmRoute, osrmTable as esriToOsrmTable, NOT_SET_UP } from "../tools/esri_route.mjs";
 const OUT = process.env.OUT || "";
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".json": "application/json", ".png": "image/png", ".svg": "image/svg+xml" };
 const root = process.cwd();
@@ -23,7 +24,7 @@ await new Promise((r) => server.once("listening", r));
 const base = `http://127.0.0.1:${server.address().port}/`;
 const browser = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {});
 let fails = 0;
-const TILES = { mode: "", osm: 0, esri: 0, now: 0, max: 0 };
+const TILES = { mode: "", osm: 0, esri: 0, now: 0, max: 0, st: [] };
 const PNG1 = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64");
 function ok(c, m) { console.log((c ? "PASS " : "FAIL ") + m); if (!c) fails++; }
 
@@ -175,9 +176,36 @@ async function open(opts, o) {
         return osm && TILES.mode === "half" && x % 2 ? r.fulfill({ status: 503, body: "" }) : r.fulfill({ status: 200, contentType: "image/png", headers: { "access-control-allow-origin": "*" }, body: PNG1 });
       });
     }
+    /* the sold version's print map: Esri's static street map squares (512 pixels) with the site's key */
+    if (TILES.mode === "sold" && /static-map-tiles-api\.arcgis\.com\/.*\/arcgis\/streets\/static\/tile\//.test(u)) { TILES.st.push(u.split("/static/tile/")[1].split("?")[0]); return r.fulfill({ status: 200, contentType: "image/png", headers: { "access-control-allow-origin": "*" }, body: PNG1 }); }
     if (/api\.open-meteo\.com\/v1\/forecast/.test(u)) { if (/hourly=visibility,wind_gusts_10m,cloud_cover_low/.test(u)) calls.meteo++; return J(r, meteo()); }
     return r.abort();
   });
+  /* o.sold: the paid build (assets/osap-sold.js switched on, no hosts of its own), so road routing goes to OSAP's relay
+     (/api/route/, netlify/edge-functions/osap-route.js). o.sold === "nokey" answers as the relay does with no routing key;
+     otherwise Esri's answers are made here from the same drive times and turned into OSRM form by tools/esri_route.mjs */
+  if (o.sold) {
+    const src = (await readFile(join(root, "assets/osap-sold.js"), "utf8")).replace("window.OSAP_SOLD = false;", "window.OSAP_SOLD = true;");
+    await ctx.route(/\/assets\/osap-sold\.js/, (r) => r.fulfill({ status: 200, contentType: "text/javascript", body: src }));
+    await ctx.route(/\/api\/om\//, (r) => J(r, meteo()));
+    await ctx.route(/\/api\/route\//, (r) => {
+      const u = new URL(r.request().url()), q = parseOsrm(u.pathname, u.search);
+      calls.relay = (calls.relay || 0) + 1;
+      if (q.err) return r.fulfill({ status: q.status, contentType: "application/json", body: JSON.stringify({ code: q.code || "InvalidUrl", message: q.err }) });
+      if (o.sold === "nokey") return r.fulfill({ status: 503, contentType: "application/json", body: JSON.stringify({ code: "NotSetUp", message: NOT_SET_UP }) });
+      if (q.op === "table") {
+        const row = { "1": {} }; q.pts.slice(1).forEach((p, i) => { row["1"][String(i + 1)] = [secsTo(p[0], p[1]) / 60, secsTo(p[0], p[1]) / 100]; });
+        return J(r, esriToOsrmTable({ odCostMatrix: Object.assign({ costAttributeNames: ["TravelTime", "Kilometers"] }, row) }, q.pts.length));
+      }
+      const d = secsTo(q.pts[1][0], q.pts[1][1]), a0 = q.pts[0], b0 = q.pts[q.pts.length - 1];
+      return J(r, esriToOsrmRoute({ routes: { features: [{ attributes: {}, geometry: { paths: [[a0, [(a0[0] + b0[0]) / 2, a0[1]], b0]] } }] },
+        directions: [{ summary: { totalLength: d * 10, totalTime: d / 60 }, features: [
+          { attributes: { length: 0, time: 0, text: "Start", maneuverType: "esriDMTDepart" } },
+          { attributes: { length: d * 6, time: d / 120, text: "Turn left on Rama IV Road", maneuverType: "esriDMTTurnLeft" }, strings: [{ string: "Rama IV Road", stringType: "esriDSTStreetName" }] },
+          { attributes: { length: d * 4, time: d / 120, text: "Turn right on Sukhumvit Road", maneuverType: "esriDMTTurnRight" }, strings: [{ string: "Sukhumvit Road", stringType: "esriDSTStreetName" }] },
+          { attributes: { length: 0, time: 0, text: "Finish", maneuverType: "esriDMTStop" } }] }] }));
+    });
+  }
   await ctx.route(/\/data\/medfac\//, (r) => {
     calls.medfac++;
     const u = r.request().url();
@@ -696,6 +724,17 @@ async function openPlan(p) {
   await p.waitForFunction(() => /^data:image\/png/.test((document.getElementById("mpd-map") || {}).src || "") && !/Drawing the map/.test(document.getElementById("mpd-cap").textContent), null, { timeout: 60000 });
   const tc2 = await p.textContent("#mpd-cap");
   ok(TILES.esri === 0 && !/Esri|could not be loaded/.test(tc2), "print map: with OpenStreetMap answering, every tile is its own and the caption says nothing about the basemap " + JSON.stringify(TILES) + " " + tc2.slice(0, 120));
+  /* Shane 2026-12-06 (iPhone, the live sold version): the printed plan was blank grey, because the sold version has no
+     OpenStreetMap tiles. It now takes Esri's static street map with the site's key: 512-pixel squares one zoom level up */
+  for (let n = -1; n !== TILES.osm + TILES.esri; ) { n = TILES.osm + TILES.esri; await p.waitForTimeout(1500); }
+  Object.assign(TILES, { mode: "sold", osm: 0, esri: 0, st: [] });
+  await p.evaluate(() => { window.__wasSold = window.OSAP_SOLD; window.__wasHosts = window.OSAP_SOLD_HOSTS; window.OSAP_SOLD = true; window.OSAP_SOLD_HOSTS = { esriKey: "TESTKEY_abcdefghijklmnopqrstuvwxyz" }; });
+  await p.click("#mpd-close"); await p.click('#medplan [data-mp="printc"]');
+  await p.waitForFunction(() => /^data:image\/png/.test((document.getElementById("mpd-map") || {}).src || "") && !/Drawing the map/.test(document.getElementById("mpd-cap").textContent), null, { timeout: 60000 });
+  const tc3 = await p.textContent("#mpd-cap"), z3 = +((/zoom (\d+)/.exec(tc3) || [])[1]);
+  ok(TILES.osm === 0 && TILES.st.some((t) => +t.split("/")[0] === z3 - 1) && !/could not be loaded/.test(tc3),
+    "print map, sold version: Esri's static street map fills the map, one zoom level up, and no OpenStreetMap tile is asked for " + JSON.stringify({ osm: TILES.osm, st: TILES.st.slice(0, 4), z: z3 }) + " " + tc3.slice(0, 100));
+  await p.evaluate(() => { window.OSAP_SOLD = window.__wasSold; window.OSAP_SOLD_HOSTS = window.__wasHosts; });
   TILES.mode = "";
   await p.click("#mpd-close"); await p.click('#medplan [data-mp="print"]');
   await p.waitForFunction(() => /^data:image\/png/.test((document.getElementById("mpd-map") || {}).src || ""), null, { timeout: 20000 });
@@ -1253,6 +1292,27 @@ for (const dev of [{ name: "desktop", opts: { viewport: { width: 1400, height: 9
   ok(r.p6.length === 2 && Math.abs(r.p6[0][0] - 38.5) < 1e-6 && Math.abs(r.p6[1][1] + 126.453) < 1e-6, "rules: Valhalla route shapes decode " + JSON.stringify(r.p6));
   ok(/withheld/.test(r.wh), "rules: a clinic withheld in the stored copy stays withheld");
   ok(r.hc.H.length === 0 && r.hc.nC === 2, "rules: health centres and health-promoting hospitals mapped as hospitals count as clinics");
+  await ctx.close();
+}
+// ---------- the paid build: road routes through OSAP's relay (Esri World routing), and the true reason when it has no key ----------
+for (const mode of ["esri", "nokey"]) {
+  const { ctx, p, errors, calls } = await open({ viewport: { width: 1400, height: 900 } }, { sold: mode === "nokey" ? "nokey" : true, medfac: MF_ALL });
+  await p.evaluate((P) => window.TSAP.areaApi.setArea(P), square(C0, 0.02));
+  await openPlan(p);
+  await p.waitForFunction(() => document.querySelectorAll("#mp-rt h4").length >= 1 && !/Working out the route/.test(document.getElementById("mp-rt").textContent), null, { timeout: 20000 }).catch(() => {});
+  const rt = await p.textContent("#mp-rt"), src = await p.textContent("#mp-src");
+  ok(!/this version/.test(rt) && !/this version/.test(await p.textContent("#mp-fac")), "paid (" + mode + "): no message blames 'this version'");
+  ok(calls.osrm === 0 && calls.route === 0 && calls.vhm === 0 && calls.vhr === 0 && calls.relay >= 1, "paid (" + mode + "): the free routers are never asked, OSAP's relay is " + JSON.stringify(calls));
+  if (mode === "esri") {
+    ok(/min/.test(rt) && /Main roads: Rama IV Road/.test(rt) && !/No road route/.test(rt), "paid: routes drawn from Esri through the relay, with their main roads");
+    ok(/Road routes from Esri's World routing service, through OSAP's relay/.test(rt) && !/FOSSGIS/.test(rt), "paid: the routes say Esri answered, not FOSSGIS");
+    ok(/Esri World routing, through OSAP's relay/.test(src) && /answered by Esri World routing \(via OSAP\)/.test(src), "paid: the sources list names Esri as the router that answered");
+    ok(/10 min/.test(await p.textContent("#mp-fac")) && !/\(estimate\)/.test(await p.textContent("#mp-fac")), "paid: drive times from the relay's table, not estimates");
+  } else {
+    ok(/not switched on yet: no routing key/.test(rt) && /free public routers do not allow paid use/.test(rt) && !/Valhalla:/.test(rt), "paid, no key: section 3 gives the true reason once: " + rt.slice(0, 200));
+    ok(!/Road routes on OpenStreetMap roads from the first router that answered/.test(rt) && !/Road routes from Esri/.test(rt), "paid, no key: no line claims a router answered");
+  }
+  ok(!errors.length, "paid (" + mode + "): no page errors " + errors.join(" | "));
   await ctx.close();
 }
 await browser.close(); server.close();

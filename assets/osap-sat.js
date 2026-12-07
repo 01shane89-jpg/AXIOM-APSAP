@@ -495,7 +495,7 @@
         '<p style="font-size:12px">' + scLine(b, "Before") + "</p><p style=\"font-size:12px\">" + scLine(a, "After") + "</p>" + (S.picErr.swipe ? '<p class="err">' + esc(S.picErr.swipe) + "</p>" : "");
     }
     /* planes in the air in the after pass (assets/osap-satplanes.js fills #satpl) */
-    if (W.OSAP_SATPLANES) h += '<div class="row" style="border-top:1px solid var(--line,#ddd);padding-top:8px;margin-top:8px"><b>Planes in the air</b>' +
+    if (W.OSAP_SATPLANES) h += '<div class="row" data-osap-locked style="border-top:1px solid var(--line,#ddd);padding-top:8px;margin-top:8px"><b>Planes in the air</b>' +
       (a ? '<button type="button" data-sat="planes" title="Look for aircraft in flight in the After pass: Sentinel-2 takes its color bands a split second apart, so a moving plane shows up as a little rainbow">Find planes in the After pass</button>' : '<span class="mut">Pick an After pass first.</span>') +
       '</div><div id="satpl"></div>';
     /* radar and land-change alerts for the same box and report day (assets/osap-satradar.js fills #satrad) */

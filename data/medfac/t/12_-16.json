@@ -8,6 +8,7 @@
 ["n11085308005",13.56471,-15.75029,"gm",{"name":"Illiassa Minor Health Clinic","amenity":"hospital"}],
 ["n12863623522",13.3159,-14.22512,"gm",{"amenity":"hospital","healthcare":"hospital"}],
 ["n12863623525",13.30407,-14.20995,"gm",{"name":"Basse District clinice","amenity":"hospital","healthcare":"hospital","emergency":"yes","operator":"Dr . Muhammed Danjo","operator:type":"private_non_profit","addr:street":"Basse"}],
+["n14365436690",12.29108,-14.23536,"gw",{"name":"Aeroporto de Gabu","aeroway":"aerodrome"}],
 ["n2142497453",12.81424,-15.56014,"sn",{"aeroway":"aerodrome"}],
 ["n2487593830",13.66036,-15.0574,"gm",{"amenity":"hospital","healthcare":"hospital"}],
 ["n3777442010",12.89861,-14.93817,"sn",{"name":"Centre de Santé de Kolda (Sikilo)","amenity":"hospital","healthcare":"yes"}],

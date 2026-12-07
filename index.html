@@ -2209,7 +2209,7 @@ if (window.OSAP_SYM) Array.prototype.forEach.call(document.querySelectorAll("[da
     }
     var PST = { current: "Current", past: "Past", cancelled: "Canceled", proposed: "Proposed, not built", unclear: "Unclear" };
     /* records from data/cnpresence/<cc>.json (tools/refresh_cnpresence.mjs) carry src: each is its source's own claim, not an AI draft */
-    var PRSRC = { aiddata: "Chinese-funded project (AidData)", ports: "Chinese-run port", uslists: "On a U.S. restricted list", dod1260h: "On a U.S. restricted list", wikidata: "State-run or state-owned site (Wikidata)" };
+    var PRSRC = { aiddata: "Chinese-funded project (AidData)", ports: "Chinese-run port", uslists: "On a U.S. restricted list", dod1260h: "On the DoD 1260H list", wikidata: "State-run or state-owned site (Wikidata)", curated: "Military or dual-use site (hand-checked, sources cited)" };
     /* the actor of a generated record (stamped when its file is read): Chinese unless it came from data/rupresence or data/irpresence */
     var PRACT = { cn: ["Chinese presence", "CN"], ru: ["Russian presence", "RU"], ir: ["Iranian presence", "IR"] };
     function prAct(p) { return PRACT[p.ak] || PRACT.cn; }
@@ -5380,6 +5380,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
         return '<button type="button" class="tlrow"' + (pin ? ' data-sof="pr:' + i + '"' : "") + '><span class="tln">' + esc(p.name) + "</span>" +
           '<span class="tlm">' + chip(p.state === "current" ? "k" : "", P.state(p)) + '<span class="tls">' + esc(p.src === "aiddata" ? p.kind.replace(/_/g, " ") + (p.year ? " · " + p.year : "") +
             (p.amt ? " · USD " + (p.amt >= 1e9 ? (p.amt / 1e9).toFixed(1) + " bn" : Math.round(p.amt / 1e6) + " m") : "") : p.src === "ports" ? p.actor :
+            p.src === "curated" ? p.kind.replace(/_/g, " ") + (p.last_reported ? " · latest source " + p.last_reported : "") :
             p.src ? (p.list || "") + (p.place ? " · " + p.place : "") + (pin ? "" : " · no map position") : p.kind.replace(/_/g, " ") + " · " + p.actor) + "</span></span></button>";
       }
       function sec(title, items, empty) {
@@ -5388,15 +5389,17 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
       }
       var hand = list.filter(function (p) { return !p.src; }), by = function (s) { return list.filter(function (p) { return p.src === s || (s === "uslists" && p.src === "dod1260h"); }); };
       var sea = hand.filter(function (p) { return p.domain === "sea"; }), land = hand.filter(function (p) { return p.domain !== "sea"; });
-      var aid = by("aiddata"), ports = by("ports"), us = by("uslists");
+      var aid = by("aiddata"), ports = by("ports"), us = by("uslists"), mil = by("curated");
       railO.innerHTML = '<div class="sec"><div class="banner" style="margin:0"><b>Reported, not verified.</b> Chinese state presence, finance and PRC-linked companies in ' + esc(C.name) +
         ", each as its source records it. A listing or a loan is a source's claim, not an OSAP finding. Faded pins are past, canceled or proposed.</div></div>" +
         (hand.length ? sec("At sea", sea, "None recorded.") + sec("On land", land, "None recorded.") : "") +
+        (mil.length ? sec("Military and dual-use sites", mil, "") : "") +
         sec("Chinese-funded projects", aid, CC === "cn" ? "Not applicable to China." : "None recorded. AidData covers 2000-2021 and low- and middle-income countries.") +
         sec("Chinese-run ports and terminals", ports, CC === "cn" ? "Not applicable to China." : "None recorded in Wikidata.") +
         sec("China-linked organizations on U.S. restricted lists", us, "None listed at an address here.") +
         '<div class="sec"><p class="obs">Sources: ' + (hand.length ? "public reporting (hand-researched list); " : "") + "AidData Global Chinese Development Finance Dataset v3.0 (ODC-By; locations from OpenStreetMap, ODbL); " +
-        "Wikidata operator and owner records (CC0); U.S. Consolidated Screening List (public domain); DoD Section 1260H list via OpenSanctions (CC BY-NC); city positions from GeoNames (CC BY).</p></div>";
+        (mil.length ? "military and dual-use sites hand-checked against the public sources each one cites; " : "") +
+        "Wikidata operator and owner records (CC0); U.S. Consolidated Screening List (public domain); DoD Section 1260H list from the Federal Register (public domain); city positions from GeoNames (CC BY).</p></div>";
     });
   }
   /* Russian and Iranian presence (Shane 2026-10-31): sites abroad that the actor's state bodies, forces or companies operate or
@@ -5425,19 +5428,20 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
       function row(p) {
         var i = list.indexOf(p), pin = p.lat != null && p.lon != null;
         return '<button type="button" class="tlrow"' + (pin ? ' data-sof="pr:' + i + '"' : "") + '><span class="tln">' + esc(p.name) + "</span>" +
-          '<span class="tlm">' + chip(p.state === "current" ? "k" : "", P.state(p)) + '<span class="tls">' + esc(p.src === "wikidata" ? p.kind.replace(/_/g, " ") + " · " + p.actor :
+          '<span class="tlm">' + chip(p.state === "current" ? "k" : "", P.state(p)) + '<span class="tls">' + esc(p.src === "wikidata" ? p.kind.replace(/_/g, " ") + " · " + p.actor : p.src === "curated" ? p.kind.replace(/_/g, " ") + (p.last_reported ? " · latest source " + p.last_reported : "") :
             (p.list || "") + (p.place ? " · " + p.place : "") + (pin ? "" : " · no map position")) + "</span></span></button>";
       }
       function sec(title, items, empty) {
         return '<div class="sec"><h2>' + esc(title) + " (" + items.length + ")</h2>" + (items.length ? '<div class="tllist">' + items.slice(0, CAP).map(row).join("") + "</div>" +
           (items.length > CAP ? '<p class="note">First ' + CAP + " shown here; the map shows every one with a position.</p>" : "") : '<p class="note">' + esc(empty) + "</p>") + "</div>";
       }
-      var sites = list.filter(function (p) { return p.src === "wikidata"; }), us = list.filter(function (p) { return p.src === "uslists"; });
+      var sites = list.filter(function (p) { return p.src === "wikidata"; }), us = list.filter(function (p) { return p.src === "uslists"; }), mil = list.filter(function (p) { return p.src === "curated"; });
       railO.innerHTML = '<div class="sec"><div class="banner" style="margin:0"><b>Reported, not verified.</b> ' + esc(nm) + " state sites and " + esc(home) + "-linked organizations in " + esc(C.name) +
         ", each as its source records it. A listing is a U.S. legal designation, not an OSAP finding. Faded pins are past or closed.</div></div>" +
+        (mil.length ? sec("Military and dual-use sites", mil, "") : "") +
         sec(nm + " state-run and state-owned sites", sites, CC === ak ? "Not applicable to " + home + "." : "None recorded in Wikidata.") +
         sec(home + "-linked organizations on U.S. restricted lists", us, "None listed at an address here.") +
-        '<div class="sec"><p class="obs">Sources: Wikidata operator and owner records (CC0); U.S. Consolidated Screening List (public domain); city positions from GeoNames (CC BY).</p></div>';
+        '<div class="sec"><p class="obs">Sources: ' + (mil.length ? "military and dual-use sites hand-checked against the public sources each one cites; " : "") + "Wikidata operator and owner records (CC0); U.S. Consolidated Screening List (public domain); city positions from GeoNames (CC BY).</p></div>";
     });
   }
   function exPop(x) {
@@ -7585,8 +7589,8 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
       b.setAttribute("aria-selected", b.getAttribute("data-view") === v ? "true" : "false");
     });
     h1.textContent = l.title || l.name;
-    srcline.textContent = (l.sof && { presence: "Public reporting · AidData · U.S. Consolidated Screening List · Wikidata · DoD 1260H via OpenSanctions; reported, not verified",
-      rupresence: "U.S. Consolidated Screening List · Wikidata · GeoNames; reported, not verified", irpresence: "U.S. Consolidated Screening List · Wikidata · GeoNames; reported, not verified", crisis: "U.S. Department of State · OurAirports · UN/LOCODE · public sources", partners: "Organizers' announcements and public reporting", hazards: "JMA · JTWC · GDACS · USGS · Open-Meteo · national weather agencies", news: "National outlets' RSS feeds", social: "Bluesky · Telegram · Mastodon · YouTube (official and established accounts)", security: "UCDP candidate events", maritime: "NGA · NAVAREA coordinators · ASAM · UKMTO · IMB · ReCAAP · MARAD", cyber: "IODA (Georgia Tech)", sanctions: "U.S. Treasury OFAC SDN list", opendata: "NASA · NOAA · EMSC · WHO · World Bank · IMF · UN · UK · Canada · Germany · Australia · OONI · abuse.ch · Wikidata and more", et: "News outlets · U.S. War Department · AARO · The Black Vault · notable past cases; reported claims, not verified", route: "OpenStreetMap routing (FOSSGIS) · Open-Meteo elevation and forecast · worked out in this browser; a planning aid", comms: "OpenStreetMap masts and towers · Speedtest by Ookla open data · AWS Terrain Tiles · IODA; coverage and link figures are estimates, not a promise of signal; your plans stay on this device" }[v]) ||
+    srcline.textContent = (l.sof && { presence: "Public reporting · AidData · U.S. Consolidated Screening List · Wikidata · DoD 1260H list (Federal Register); reported, not verified",
+      rupresence: "Public reporting · U.S. Consolidated Screening List · Wikidata · GeoNames; reported, not verified", irpresence: "Public reporting · U.S. Consolidated Screening List · Wikidata · GeoNames; reported, not verified", crisis: "U.S. Department of State · OurAirports · UN/LOCODE · public sources", partners: "Organizers' announcements and public reporting", hazards: "JMA · JTWC · GDACS · USGS · Open-Meteo · national weather agencies", news: "National outlets' RSS feeds", social: "Bluesky · Telegram · Mastodon · YouTube (official and established accounts)", security: "UCDP candidate events", maritime: "NGA · NAVAREA coordinators · ASAM · UKMTO · IMB · ReCAAP · MARAD", cyber: "IODA (Georgia Tech)", sanctions: "U.S. Treasury OFAC SDN list", opendata: "NASA · NOAA · EMSC · WHO · World Bank · IMF · UN · UK · Canada · Germany · Australia · OONI · abuse.ch · Wikidata and more", et: "News outlets · U.S. War Department · AARO · The Black Vault · notable past cases; reported claims, not verified", route: "OpenStreetMap routing (FOSSGIS) · Open-Meteo elevation and forecast · worked out in this browser; a planning aid", comms: "OpenStreetMap masts and towers · Speedtest by Ookla open data · AWS Terrain Tiles · IODA; coverage and link figures are estimates, not a promise of signal; your plans stay on this device" }[v]) ||
       ((TH || v === "timeline" || v === "alerts") && SRCLINE[v]) || (TD[v] && TD[v].srcline) || "Not collected yet";
     railF.hidden = !(v === "flood" && TH);
     railB.hidden = !(v === "border" && TH);
@@ -7661,6 +7665,8 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
   try { var m0 = localStorage.getItem("asap-rv-mode"); if (RV_MODES.indexOf(m0) >= 0) rvMode = m0; } catch (e) {}
   var rvRing = null, rvT = 0, rvShown = [], rvAll = false, rvFor = null;
   if (!map.getPane("rvpane")) { map.createPane("rvpane"); map.getPane("rvpane").style.zIndex = 665; map.getPane("rvpane").style.pointerEvents = "none"; }
+  /* the same ring round an owner-only item, in a pane a QA screenshot leaves out (assets/osap-tier.js LOCKED_PANES) */
+  if (!map.getPane("rvlockpane")) { map.createPane("rvlockpane"); map.getPane("rvlockpane").style.zIndex = 665; map.getPane("rvlockpane").style.pointerEvents = "none"; }
   function rvPhone() { return rvMq.matches; }
   /* the records the open tab is showing, in the current period and filters */
   function rvRecords() {
@@ -7842,7 +7848,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
     [/GISTDA/, "GISTDA", "https://www.gistda.or.th/"], [/Air quality · model estimate/, "Open-Meteo air quality model (CAMS)", "https://open-meteo.com/en/docs/air-quality-api"],
     [/GDACS/, "GDACS", "https://www.gdacs.org/"], [/USGS/, "USGS", "https://earthquake.usgs.gov/"], [/NASA EONET/, "NASA EONET", "https://eonet.gsfc.nasa.gov/"]];
   function popHost(u) { try { return new URL(u).hostname.replace(/^www\./, ""); } catch (e) { return u; } }
-  function popPkg(body, ll) {
+  function popPkg(body, ll, lockedPop) {
     var phone = rvPhone(), box = document.getElementById("rv-pkg");
     /* only when the Details panel can be seen: a conflict tab (and the Map layout) hides it with CSS, and a pop-up moved into
        a hidden panel closed at once, so tapping a map item there looked like it did nothing. The pop-up stays open instead. */
@@ -7854,7 +7860,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
     });
     var tier = body.querySelector(".tier"), text = (body.textContent || "").replace(/\s+/g, " ").trim();
     var pub = null; if (!links.length) POPSRC.some(function (x) { if (x[0].test(text)) { pub = x; return true; } return false; });
-    box.hidden = false;
+    box.hidden = false; box.toggleAttribute("data-osap-locked", !!lockedPop);
     box.innerHTML = '<div class="pkghead"><h2>Report</h2><button type="button" class="x" aria-label="Close">×</button></div><div class="pkgpop"></div>' +
       '<dl class="pkgdl">' +
         (ll ? "<dt>Where</dt><dd>" + esc(ll.lat.toFixed(4) + ", " + ll.lng.toFixed(4)) + ' · MGRS <b class="mgrs">' + esc(window.MGRS_OF(ll.lat, ll.lng)) + '</b><span class="sub">Where the map item sits</span></dd>' : "") +
@@ -7871,7 +7877,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
     sha256(text + "\n" + links.map(function (l) { return l.u; }).join("\n")).then(function (h) { var f = box.querySelector(".popfp"); if (f) f.textContent = h; }).catch(function () {});
     box.querySelector(".pkghead .x").addEventListener("click", function () { box.hidden = true; rvRingAt(null); });
     Array.prototype.forEach.call(rvList.querySelectorAll(".rvcard.on"), function (x) { x.classList.remove("on"); });
-    if (!(window.ASAP_PHONE && window.ASAP_PHONE.sheet(box))) { box.scrollTop = 0; if (ll) rvRingAt({ lat: ll.lat, lon: ll.lng }); }
+    if (!(window.ASAP_PHONE && window.ASAP_PHONE.sheet(box))) { box.scrollTop = 0; if (ll) rvRingAt({ lat: ll.lat, lon: ll.lng }, lockedPop); }
     return true;
   }
   if (!/[?&]watchscan=1(&|$)/.test(location.search)) map.on("popupopen", function (e) {
@@ -7889,7 +7895,9 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
     /* a pin drawn for one of this page's own reports (road disruptions) opens that report itself */
     var orec = body.querySelector("[data-openrec]"), rid = orec && orec.getAttribute("data-openrec");
     if (rid && byId[rid]) { if (rvPhone() || !rvBox.hidden) { fullNext = true; select(rid, undefined, "rv-pkg"); setTimeout(function () { map.closePopup(e.popup); }, 0); } return; }
-    if (popPkg(body, e.popup.getLatLng())) setTimeout(function () { map.closePopup(e.popup); }, 0);
+    /* a pop-up from an owner-only layer is marked, so a QA screenshot leaves the Report panel out (assets/osap-tier.js) */
+    var lockedPop = !!(src && src.options && window.OSAP_TIER && window.OSAP_TIER.lockedPane && window.OSAP_TIER.lockedPane(src.options.pane));
+    if (popPkg(body, e.popup.getLatLng(), lockedPop)) setTimeout(function () { map.closePopup(e.popup); }, 0);
   });
   /* marker hover lights its card; hooks are added once per marker */
   function rvHook(list) {
@@ -7907,10 +7915,10 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
     c.classList.toggle("hot", on);
     if (on && rvMode !== "map") c.scrollIntoView({ block: "nearest", behavior: "smooth" });
   }
-  function rvRingAt(r) {
+  function rvRingAt(r, lockedRing) {
     if (rvRing) { map.removeLayer(rvRing); rvRing = null; }
     if (!r || r.lat == null || !isFinite(r.lat)) return;
-    rvRing = L.circleMarker([r.lat, r.lon], { pane: "rvpane", radius: 13, color: tok("--accent"), weight: 3, fill: false, interactive: false }).addTo(map);
+    rvRing = L.circleMarker([r.lat, r.lon], { pane: lockedRing ? "rvlockpane" : "rvpane", radius: 13, color: tok("--accent"), weight: 3, fill: false, interactive: false }).addTo(map);
   }
   function rvById(id) {
     for (var i = 0; i < rvShown.length; i++) {
@@ -10294,6 +10302,8 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
 <script src="assets/osap-digest.js"></script>
 <script src="assets/osap-share.js"></script>
 <script src="assets/osap-push.js"></script>
+<script src="assets/osap-team-alerts.js"></script>
+<script src="assets/osap-team-activity.js"></script>
 <script src="assets/osap-health.js"></script>
 <script src="assets/osap-ds-review.js"></script>
 <script src="assets/osap-heat.js"></script>
@@ -10402,6 +10412,8 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
 <!-- Planes in the air in a Sentinel-2 pass (Satellite before/after > Planes in the air): the colour bands are taken up to a second apart -->
 <script src="assets/osap-planes-lib.js"></script>
 <script src="assets/osap-satplanes.js"></script>
+<!-- North Korea UGFs as published by CSIS and 38 North (assets/osap-ugf.js): locked, geoint group; 404 for everyone else -->
+<script src="assets/osap-ugf.js"></script>
 <!-- Radar (Sentinel-1, NISAR) and land change alerts (OPERA DIST-ALERT) in Satellite before/after: NASA CMR dates + GIBS pictures -->
 <script src="assets/osap-satradar.js"></script>
 <script src="assets/osap-newimg.js"></script>
@@ -10446,6 +10458,8 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
 <script src="assets/osap-terrain.js"></script>
 <!-- radar coverage and blind spots: long-press > Terrain > Radar coverage from here, and the possible radar emitter pop-up -->
 <script src="assets/osap-radarcov.js"></script>
+<!-- where a radar likely sits (emitter pop-up) and the best radar spots (long-press > Terrain), owner and named grants only -->
+<script src="assets/osap-radarsite.js"></script>
 <!-- a new deploy reloads the page at once only if it has not been touched yet; otherwise when it is next put away, never under a finger -->
 <script>if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) window.addEventListener("load", function () { var had = !!navigator.serviceWorker.controller, reloaded = false, used = false, t0 = Date.now(), early = false; ["pointerdown", "keydown"].forEach(function (k) { window.addEventListener(k, function () { used = true; }, { capture: true, once: true }); }); function reload(fresh) { if (!reloaded) { reloaded = true; /* a new release taking over during a fresh open: the start-up that chose this open's country ran from the old release's saved copy, and a plain reload keeps its choice (same tab, same address), so an old release that put the person on Thailand kept them there until the app was closed and opened again (Shane 2026-12-03). The reload goes back to the address the app was opened at and counts as a fresh open again, so the new release's start-up chooses (assets/osap-start.js, tests/home_country_smoke.mjs section 13). A link that carried anything else (a sign-in, team or route link, already taken off the address) or the Erase this device link (#panic) is left as it is. */ var at = window.OSAP_OPENED_AT; if (fresh && typeof at === "string" && /^#?([a-z][a-z0-9-]{0,30}(\/[a-z0-9-]{0,31})?)?$/.test(at) && !/panic/.test(at)) try { sessionStorage.removeItem("osap-today"); sessionStorage.removeItem("osap-loc-go"); history.replaceState(null, "", location.pathname + location.search + at); } catch (e) { /* plain reload */ } /* covered until the new copy replaces this one, so a tap meanwhile is not lost to it */ if (window.OSAP_BOOT && document.visibilityState !== "hidden") window.OSAP_BOOT.show(); location.reload(); } } function changed() { if (!had) return; if (!used && (early || Date.now() - t0 < 8000)) reload(true); else document.addEventListener("visibilitychange", function () { if (document.visibilityState === "hidden") reload(); }); } navigator.serviceWorker.addEventListener("controllerchange", changed); /* a new release that took over while the page was still loading, before this listener was here (its files were already saved, so it installed at once): the page still runs the older release's scripts, so it is the same case */ if (had && window.OSAP_SW0 && navigator.serviceWorker.controller !== window.OSAP_SW0) changed(); navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).then(function (reg) { /* a new release found by the first 8 seconds (often while the page was still loading, when the browser checks on opening) counts as part of this open even when the switch to it comes later: the old copy finishes what it is doing first, which has taken up to about 10 s after the load (tests/start_reload_smoke.mjs) */ if (reg.installing || reg.waiting) early = true; reg.addEventListener("updatefound", function () { if (Date.now() - t0 < 8000) early = true; }); /* the browser can leave such a release waiting until a page here loads another page (on a country, a hidden watch check happens to do that; World has none), so one still waiting a few seconds after it installed gets a tiny hidden frame load, which makes the browser hand over; the switch then reloads this page as above (tests/start_reload_smoke.mjs) */ var since = 0, polls = 0; (function stuck() { if (reloaded || polls++ > 15) return; var w = reg.waiting; since = w && w.state === "installed" ? since || Date.now() : 0; if (early && since && Date.now() - since >= 4000) { since = 0; var f = document.createElement("iframe"); f.setAttribute("aria-hidden", "true"); f.tabIndex = -1; f.title = "update check"; f.style.cssText = "position:fixed;left:-10000px;top:0;width:1px;height:1px;border:0;visibility:hidden"; f.src = "manifest.webmanifest?handover=1"; f.onload = function () { setTimeout(function () { if (f.parentNode) f.parentNode.removeChild(f); }, 1000); }; document.body.appendChild(f); } setTimeout(stuck, 2000); })(); reg.update().catch(function () {}); navigator.serviceWorker.ready.then(function (r) { /* the offline copy is saved once the first map has filled in and the phone is idle, so it never competes with the map's pictures */ setTimeout(function () { (window.requestIdleCallback || setTimeout)(function () { if (r.active) r.active.postMessage(window.OSAP_DATA && OSAP_DATA.plan() ? { warm: OSAP_DATA.plan() } : "warm"); }, { timeout: 10000 }); }, 10000); }); document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible") reg.update().catch(function () {}); }); }).catch(function () {}); });</script>
 </body></html>

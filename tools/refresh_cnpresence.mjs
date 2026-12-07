@@ -11,13 +11,15 @@
 //     Commerce Entity List, Military End-User list, Unverified List, Treasury's SDN and Non-SDN Chinese Military-Industrial
 //     Complex lists and the rest. An organisation goes on a country's page when it lists an address there and is PRC-linked:
 //     it also lists an address in mainland China, Hong Kong or Macau, it is on the Chinese Military-Industrial Complex list,
-//     or the Defense Department's Section 1260H list of Chinese military companies (read from OpenSanctions, CC BY-NC 4.0,
-//     non-commercial and tagged nc so the sold version drops it). Organisations only: no individuals are named.
+//     or the Defense Department's Section 1260H list of Chinese military companies (read from the Federal Register notices
+//     themselves, public domain, so the sold version keeps it). Organisations only: no individuals are named.
 //     Placed at the listed city (GeoNames cities, CC BY 4.0) when the city can be found, otherwise listed without a pin.
 //   - Ports and terminals run or owned by Chinese port groups (COSCO, China Merchants Port, SIPG and others, and Hong Kong's
 //     CK Hutchison) or their direct subsidiaries: Wikidata operator and owner records (CC0). OpenStreetMap was tried first: it
 //     tags only a handful of terminals with such an operator worldwide and a whole-world tag search times out at Postpass.
 //     Ports China financed are already among AidData's projects.
+//   - Military and dual-use sites abroad that open data misses (the Djibouti base, Ream, Espacio Lejano): hand-checked records
+//     in tools/presence-sites.json, each citing its public sources (tools/presence_curated.mjs).
 // Every record is a claim by its source ("Reported, not verified"), not an OSAP finding, and carries a SHA-256 fingerprint.
 // A source that fails keeps its records from the last good run (its ok flag false), so a busy server never empties the layer.
 // Output: data/cnpresence/<cc>.json { v, cc, at, items: [presence records] } and data/cnpresence/index.json
@@ -27,6 +29,8 @@ import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
 import { join } from "node:path";
 import { ccsAt, ccFromA2, ccFromA3, COUNTRIES } from "./geo_cc.mjs";
+import { CURATED_SOURCE, curatedItems } from "./presence_curated.mjs";
+import { cleanFr, parse1260h, normName } from "./fr1260h.mjs";
 
 const OUT = process.env.CNP_OUT || "data/cnpresence", DEBUG = !!process.env.CNP_DEBUG;
 const ONLY = process.env.CNP_ONLY ? new Set(process.env.CNP_ONLY.split(",")) : null;
@@ -78,9 +82,10 @@ const SOURCES = {
     cite: "Custer et al. 2023; Goodman et al., Sci Data 11, 529 (2024)" },
   uslists: { name: "PRC-linked organisations on U.S. restricted-party lists (Consolidated Screening List)", org: "U.S. International Trade Administration (Commerce, State, Treasury lists)",
     lic: "U.S. government work, public domain", url: "https://www.trade.gov/consolidated-screening-list" },
-  dod1260h: { name: "Chinese military companies (DoD Section 1260H list, via OpenSanctions)", org: "U.S. Department of Defense; compiled by OpenSanctions",
-    lic: "CC BY-NC 4.0 (non-commercial)", nc: true, url: "https://www.opensanctions.org/datasets/us_dod_chinese_milcorps/" },
+  dod1260h: { name: "Chinese military companies (DoD Section 1260H list, read from the Federal Register)", org: "U.S. Department of Defense",
+    lic: "U.S. government work, public domain", url: "https://www.federalregister.gov/documents/search?conditions%5Bagencies%5D%5B%5D=defense-department&conditions%5Bterm%5D=%22Chinese+military+companies%22" },
   geonames: { name: "City positions for listed addresses (GeoNames cities over 15,000 people)", org: "GeoNames", lic: "CC BY 4.0", url: "https://www.geonames.org/" },
+  curated: CURATED_SOURCE,
   ports: { name: "Chinese-run ports and terminals (Wikidata operator and owner records)", org: "Wikidata",
     lic: "CC0", url: "https://www.wikidata.org/" },
 };
@@ -227,13 +232,37 @@ const LIST_SHORT = { "Entity List": "Commerce Entity List", "Military End User":
   "Sectoral Sanctions": "Treasury Sectoral Sanctions list", "Foreign Sanctions Evaders": "Treasury Foreign Sanctions Evaders list", "Nonproliferation Sanctions": "State nonproliferation sanctions",
   "ITAR Debarred": "State ITAR debarred list", "Menu-Based Sanctions": "Treasury menu-based sanctions list", "Capta": "Treasury CAPTA list" };
 const shortList = (s) => { for (const [k, v] of Object.entries(LIST_SHORT)) if (String(s).toLowerCase().includes(k.toLowerCase())) return v; return clip(s, 80); };
-const normName = (s) => String(s || "").toLowerCase().replace(/&/g, " and ").replace(/\b(co|company|corp|corporation|ltd|limited|inc|group|holdings?|the)\b/g, "").replace(/[^a-z0-9]/g, "");
+/* DoD Section 1260H list, read from the Federal Register itself (public domain): the newest full list ("Notice of Availability
+   of Designation of Chinese Military Companies"), less every company a later removal notice names. A later single-company
+   designation notice is reported in the index as not yet applied, for a person to check, rather than guessed at. The notices
+   are read from govinfo.gov, as federalregister.gov's own full-text pages answer scripts with a challenge page. */
+const FR_API = "https://www.federalregister.gov/api/v1/documents.json?per_page=40&order=newest&conditions[agencies][]=defense-department" +
+  "&conditions[term]=%22Chinese+military+companies%22&fields[]=title&fields[]=publication_date&fields[]=document_number&fields[]=html_url";
+const frText = async (d) => get("https://www.govinfo.gov/content/pkg/FR-" + d.publication_date + "/html/" + d.document_number + ".htm", {}, 120000)
+  .then(cleanFr);
 async function dod1260h() {
-  const rows = csv(await get("https://data.opensanctions.org/datasets/latest/us_dod_chinese_milcorps/targets.simple.csv"));
+  const docs = JSON.parse(await get(FR_API, {}, 120000)).results || [];
+  const base = docs.find((d) => /Availability of Designation of Chinese Military Companies/i.test(d.title));
+  if (!base) throw new Error("no 1260H list notice found");
+  const { rows } = parse1260h(await frText(base));
+  if (rows.length < 40) throw new Error("1260H list parsed only " + rows.length + " companies");
+  const later = docs.filter((d) => d.publication_date > base.publication_date).sort((a, b) => a.publication_date.localeCompare(b.publication_date));
+  const removed = [], unapplied = [];
+  for (const d of later) {
+    if (/Removal/i.test(d.title)) {
+      const t = (await frText(d)).toLowerCase().replace(/\s+/g, " ");
+      for (const r of rows) if (!r.removed && t.includes(r.plain.toLowerCase().replace(/\s+/g, " "))) { r.removed = d; removed.push(r.plain + " (" + d.publication_date + ")"); }
+    }
+    if (/Designation of Chinese Military Compan/i.test(d.title) && !/Availability/i.test(d.title)) unapplied.push(d.document_number + " " + d.publication_date);
+  }
+  const live = rows.filter((r) => !r.removed);
+  for (const r of live) { r.first_seen = base.publication_date; r.doc = base; }
   const names = new Map();
-  for (const r of rows) for (const n of [r.name, ...String(r.aliases || "").split(";")]) { const k = normName(n); if (k.length >= 4) names.set(k, r.name); }
-  log("dod1260h:", rows.length, "companies");
-  return { rows, names };
+  for (const r of live) for (const n of [r.plain, ...String(r.aliases || "").split(";")]) { const k = normName(n); if (k.length >= 4) names.set(k, r.plain); }
+  log("dod1260h:", rows.length, "companies in FR", base.document_number, "(" + base.publication_date + "),", removed.length, "removed since:", removed.join(", ") || "none",
+    unapplied.length ? "; later designation notices to check by hand: " + unapplied.join(", ") : "");
+  return { rows: live, names, note: "List of " + base.publication_date + " (FR Doc " + base.document_number + ")" + (removed.length ? "; removed since: " + removed.join(", ") : "") +
+    (unapplied.length ? "; later designation notices not yet applied: " + unapplied.join(", ") : "") };
 }
 async function uslists(mil) {
   let list = null, via = "trade.gov";
@@ -293,14 +322,16 @@ async function uslists(mil) {
   if (mil) {
     const have = new Set(out.filter((o) => o.cc === "cn").map((o) => normName(o.it.name)));
     for (const r of mil.rows) {
-      if (have.has(normName(r.name))) continue;
+      if (have.has(normName(r.plain || r.name))) continue;
       const cc = ccA2(String(r.countries || "").split(";")[0]) || "cn"; if (!IDS.has(cc)) continue;
-      out.push({ cc, it: { id: "cnp:1260h:" + fp(r.id || r.name).slice(0, 16), src: "dod1260h", nc: true, type: "presence", domain: "land", name: clip(r.name, 160), kind: "listed_company", sym: "pr_listed",
-        lat: null, lon: null, prec: "no position: listed company", actor: clip(r.name, 160), state: "current",
-        why: "Named on the U.S. Defense Department's Section 1260H list of Chinese military companies operating in the United States.", list: "DoD Section 1260H list",
-        claim_status: "Listing by the U.S. government; a listing is a U.S. legal designation, not a finding of fact by OSAP", last_reported: (r.first_seen || "").slice(0, 10) || null, lic: SOURCES.dod1260h.lic,
-        evidence: [{ date: null, t: "DoD 1260H list: " + r.name, src: "https://www.opensanctions.org/entities/" + r.id + "/", srcname: "OpenSanctions (DoD 1260H)" }],
-        fp: fp("dod1260h", r.id || "", r.name) } });
+      out.push({ cc, it: { id: "cnp:1260h:" + fp(r.id || r.name).slice(0, 16), src: "dod1260h", type: "presence", domain: "land", name: clip(r.name, 160), kind: "listed_company", sym: "pr_listed",
+        lat: null, lon: null, prec: "no position: listed company", actor: clip(r.plain || r.name, 160), state: "current",
+        why: clip("Named on the U.S. Defense Department's Section 1260H list of Chinese military companies operating in the United States" + (r.first_seen ? " (list of " + r.first_seen + ")" : "") + "." +
+          (r.basis ? " The Department's stated basis: " + r.basis : "") + (r.subs && r.subs.length ? " Subsidiaries named: " + r.subs.join("; ") + "." : ""), 900),
+        list: "DoD Section 1260H list",
+        claim_status: "Listing by the U.S. government; a listing is a U.S. legal designation, not a finding of fact by OSAP", last_reported: r.first_seen || null, lic: SOURCES.dod1260h.lic,
+        evidence: [{ date: r.first_seen || null, t: "Federal Register " + (r.doc ? r.doc.document_number : "") + ": Notice of Availability of Designation of Chinese Military Companies", src: r.doc ? r.doc.html_url : SOURCES.dod1260h.url, srcname: "Federal Register (U.S. Department of Defense)" }],
+        fp: fp("dod1260h", r.id || "", r.name, r.first_seen || "") } });
     }
   }
   return out;
@@ -386,13 +417,15 @@ let mil = null;
 if (!ONLY || ONLY.has("uslists")) { try { mil = await dod1260h(); } catch (e) { log("dod1260h failed:", e.message); } }
 await run("uslists", () => uslists(mil), ["dod1260h"]);
 if (!mil && status.dod1260h && status.dod1260h.ok) status.dod1260h = { ok: false, at: (prevIndex.sources.dod1260h || {}).at || null, n: 0, err: "list not read" };
+if (mil && status.dod1260h) status.dod1260h.note = mil.note;
 await run("ports", wdports);
+await run("curated", async () => curatedItems("cn", "cnp:site:"));
 if (status.uslists && status.uslists.ok) status.geonames = { ok: !!CITIES, at: now };
 
 /* ---------- write ---------- */
 mkdirSync(OUT, { recursive: true });
 const countries = {};
-const order = { aiddata: 0, ports: 1, uslists: 2, dod1260h: 3 };
+const order = { curated: 0, aiddata: 1, ports: 2, uslists: 3, dod1260h: 4 };
 for (const [cc, list] of byCc) {
   const seen = new Set(), items = list.filter((i) => !seen.has(i.id) && seen.add(i.id))
     .sort((a, b) => order[a.src] - order[b.src] || (b.amt || 0) - (a.amt || 0) || String(a.name).localeCompare(b.name));

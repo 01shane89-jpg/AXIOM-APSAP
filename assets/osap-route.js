@@ -42,7 +42,10 @@ function main() {
   /* the sold version (assets/osap-sold.js) has no FOSSGIS routers, only its own (OSAP_OSRM_URL, OSAP_VALHALLA_URL); with
      neither, road modes say so and Straight line and the cross-country speeds still work */
   if (W.OSAP_SOLD) { HOST.osrm.name = "OSAP's OSRM router"; HOST.valhalla.name = "OSAP's Valhalla router"; }
-  var NOROAD = "road routing is not part of this version yet; use Straight line";
+  /* the sold version's relay (assets/osap-sold.js, netlify/edge-functions/osap-route.js): Esri's licensed World routing,
+     answered in OSRM form; driving only */
+  if (/^\/api\/route\//.test(HOST.osrm.url || "")) { HOST.osrm.name = "Esri World routing (via OSAP)"; HOST.osrm.data = "Esri and its data partners"; HOST.osrm.nc = false; HOST.osrm.relay = true; }
+  var NOROAD = (W.OSAP_NOROAD ? W.OSAP_NOROAD() : "no road router is set up") + "; use Straight line";
   var MODES = [
     { id: "car", name: "Drive", road: "car", icon: "🚗" }, { id: "truck", name: "Truck", road: "truck" },
     { id: "foot", name: "Walk", road: "foot" }, { id: "bike", name: "Cycle", road: "bike" }, { id: "line", name: "Straight line" }];
@@ -207,6 +210,7 @@ function main() {
     var o = { car: ["car", "auto"], truck: [null, "truck"], foot: ["foot", "pedestrian"], bike: ["bike", "bicycle"] }[mode];
     if (!HOST.osrm.url && !HOST.valhalla.url) return Promise.reject(new Error(NOROAD));
     if (!HOST.osrm.url) o = [null, o[1]];
+    if (!o[0] && !HOST.valhalla.url) return Promise.reject(new Error((mode === "truck" ? "truck" : mode) + " routes are not set up in this app; use Drive or Straight line"));
     var first = o[0] ? osrm(o[0], wps, hd) : valhalla(o[1], wps, null, hd);
     return first.catch(function (e1) {
       if (!o[0] || !HOST.valhalla.url) throw e1;
