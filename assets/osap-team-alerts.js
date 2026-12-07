@@ -7,6 +7,9 @@
    - "Add to my Watch" puts a copy in this device's Watch list (named "Team: ..."), so its matches show on the map and in Watch
      like any other watch; the team's copy on the server stays the one the team's alerts follow;
    - an admin shares one of their own saved watches with the team, or removes a team area.
+   - Team claim watch (2026-12-07): claims pinned from a claim ledger ("Follow this claim with my team", assets/osap-ledger.js
+     calls pin()). Every member sees them; "Alert me" tells this device when the record around the claim changes (new official
+     line, dispute, changed figure, quiet spell; tools/claim_watch_lib.mjs). The member who pinned one, or an admin, unpins it.
    Who may do what is decided by OSAP's server for every request (netlify/functions/osap-team-watches.mjs, tools/team_watches.mjs);
    these buttons only send the analyst's request. Nothing here is logged. */
 (function () {
@@ -59,7 +62,36 @@
           '<div class="trbtns"><button type="button" class="refresh" data-ta="share"' + dis + ">Share with the team</button></div></div>"
         : '<p class="obs">' + (d.watches.length >= d.max ? "The team has " + d.max + " areas, the most it keeps." : myWatches().length ? "All your saved watches are shared. Make another in Watch on the map to share it." : "Make a watch first (Watch on the map), then share it here.") + "</p>";
     }
-    return h;
+    return h + claimsHtml(d, mine, dis);
+  }
+  /* pinned claims: sources' claims the team follows, never findings */
+  function claimsHtml(d, mine, dis) {
+    var cl = d.claims || [];
+    var h = "<h3>Team claim watch</h3><p>Claims your team follows from a claim ledger. Switch on alerts to hear when a new official line, a dispute, a changed figure or a quiet spell shows up. Every alert is the sources' claims, never a verdict.</p>";
+    if (!cl.length) return h + '<p class="obs">No claims followed yet. Open a claim ledger (Go deeper > Claim ledger, or Today > Story coverage > Claim ledgers) and press "Follow this claim with my team".</p>';
+    return h + '<ul class="tmalist">' + cl.map(function (x) {
+      var on = mine.indexOf(x.id) >= 0;
+      return "<li><b>" + esc(x.title) + "</b> <span class=\"obs\">" + esc(cName(x.cc)) + (x.by ? ". Pinned by " + esc(x.by) : "") + (d.role === "admin" && x.on != null ? ". Alerts on for " + x.on + (x.on === 1 ? " person" : " people") : "") + ".</span><br>" +
+        '<label class="trcheck"><input type="checkbox" data-ta="alert" data-id="' + esc(x.id) + '"' + (on ? " checked" : "") + dis + "> Alert me</label> " +
+        '<button type="button" class="refresh" data-ta="ldopen" data-id="' + esc(x.id) + '"' + dis + ">Open ledger</button>" +
+        (d.role === "admin" || x.mine ? ' <button type="button" class="refresh" data-ta="unpin" data-id="' + esc(x.id) + '"' + dis + ">Unpin</button>" : "") + "</li>";
+    }).join("") + "</ul>" + (cl.length >= (d.maxClaims || 25) ? '<p class="obs">The team follows ' + cl.length + " claims, the most it keeps.</p>" : "");
+  }
+  /* the claim ledger's button: which team is this account on (OSAP's server says), then pin there */
+  function teamNow() {
+    return token().then(function (t) {
+      if (!t) throw new Error("Sign in to follow a claim with your team.");
+      return fetch("api/osap-teams", { headers: { authorization: "Bearer " + t }, cache: "no-store" });
+    }).then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok) throw new Error(j.error || "The team service did not answer (" + r.status + ")."); return j.team && j.team.id; }); });
+  }
+  function pin(cc, ledger, title) {
+    return teamNow().then(function (team) {
+      if (!team) throw new Error("Following a claim with your team comes with a Team seat (Settings > Plan and sign-in > Team plans).");
+      return api({ cmd: "pin", op: opId(), team: team, claim: { cc: cc, ledger: ledger, title: String(title || "").slice(0, 160) } }).then(function (j) {
+        if (S.team === team && j.view) { S.data = j.view; S.at = Date.now(); paint(); }
+        return "Your team now follows this claim. Switch on its alerts in Settings > Plan and sign-in > Team and organization, under Team claim watch.";
+      });
+    });
   }
   function paint() { Array.prototype.forEach.call(D.querySelectorAll("#tierdlg .tmalerts"), function (el) { el.setAttribute("data-filled", "1"); el.innerHTML = html(); }); }
   function load(team) {
@@ -88,6 +120,13 @@
     var b = e.target.closest && e.target.closest(".tmalerts [data-ta]");
     if (!b || S.busy || !S.data || b.tagName === "INPUT" || b.tagName === "SELECT") return;
     var k = b.getAttribute("data-ta"), id = b.getAttribute("data-id"), x = (S.data.watches || []).filter(function (y) { return y.id === id; })[0];
+    var c = (S.data.claims || []).filter(function (y) { return y.id === id; })[0];
+    if (k === "ldopen" && c && W.OSAP_LEDGERQ) {
+      /* the plan dialog closes first (its own close button), so the ledger is not opened underneath it */
+      var x0 = D.querySelector("#tierdlg .x"); if (x0) x0.click();
+      W.OSAP_LEDGERQ.open(c.cc, c.ledger); return;
+    }
+    if (k === "unpin" && c) { if (!W.confirm("Stop following \"" + c.title + "\" for the whole team? Everyone's alerts for it stop.")) return; cmd({ cmd: "unpin", id: id }, "Unpinning…", "The team no longer follows that claim."); return; }
     if (k === "local" && x) { S.err = ""; S.msg = toLocal(x) ? "In your Watch on this device as \"Team: " + x.name + "\"." : "This device's storage is full; the watch was not added."; paint(); return; }
     if (k === "remove" && x) { if (!W.confirm("Remove \"" + x.name + "\" for the whole team? Everyone's alerts for it stop.")) return; cmd({ cmd: "remove", id: id }, "Removing…", "Removed for the whole team."); return; }
     if (k === "share") {
@@ -107,7 +146,8 @@
     S.busy = true; S.msg = "Setting up alerts on this device…"; paint();
     channel().then(function (ch) {
       S.busy = false;
-      return cmd({ cmd: "alerts", on: on, channel: ch }, "Saving…", c.checked ? "This area's new reports will alert this device" + (ch.wp ? "." : " through ntfy (channel " + ch.topic + ").") : "Alerts off for that area.");
+      var claim = /^tc/.test(id);
+      return cmd({ cmd: "alerts", on: on, channel: ch }, "Saving…", c.checked ? (claim ? "Changes around this claim will alert this device" : "This area's new reports will alert this device") + (ch.wp ? "." : " through ntfy (channel " + ch.topic + ").") : claim ? "Alerts off for that claim." : "Alerts off for that area.");
     }, function (er) { S.busy = false; S.msg = ""; S.err = er.message; paint(); });
   });
   /* the team screen is redrawn often: fill each new empty block from what is already loaded, and load again when it is old.
@@ -130,5 +170,5 @@
   }
   function startWatch() { watchDlg(); if (!dlgSeen) new MutationObserver(function (m, o) { watchDlg(); if (dlgSeen) o.disconnect(); }).observe(D.body, { childList: true }); }
   if (D.body) startWatch(); else D.addEventListener("DOMContentLoaded", startWatch);
-  W.OSAP_TEAM_ALERTS = { reload: function () { if (S.team) load(S.team); }, _s: S };
+  W.OSAP_TEAM_ALERTS = { reload: function () { if (S.team) load(S.team); }, pin: pin, _s: S };
 })();
