@@ -99,7 +99,9 @@ const lf = await p.evaluate(() => {
   const r = window.TSAP.records.find((x) => x.type === "report" && x.lf && /^https:/.test(x.url || ""));
   if (!r) return null;
   let err = "";
-  /* fly true: on a phone, select(id, false) opens the small quick card when the record has a map marker, not the report */
+  // select(id, true) is the list path (Today, timeline): it always opens the panel. select(id, false) is the map-marker tap,
+  // which on a phone opens the small quick card for a record with a map position (7 Dec 2026: crime-530 had one, and the
+  // panel stayed on the previous report)
   try { window.TSAP.select(r.id, true); } catch (e) { err = e.message; }
   const box = document.getElementById("tl-pkg"), btn = box.querySelector("a.pkgreadbtn");
   return { id: r.id, err, open: !box.hidden && (box.querySelector(".pkgt") || {}).textContent === r.title, href: btn ? btn.href : "", url: r.url,
@@ -115,7 +117,7 @@ if (lf) {
 await p.waitForFunction(() => window.OSAP_FTIX, null, { timeout: 30000 });
 const ft = await p.evaluate(([id, tc]) => {
   const r = window.TSAP.records.find((x) => x.id === id), keep = r.url;
-  r.url = tc; window.TSAP.select(id, false);
+  r.url = tc; window.TSAP.select(id, true);
   const box = document.getElementById("tl-pkg"), b = box.querySelector("button[data-ftread]"), alt = box.querySelector("a.pkgreadalt");
   const out = { btn: !!b && b.getAttribute("data-ftread") === tc, alt: !!alt && alt.href === tc && alt.target === "_blank" };
   if (b) b.click();
@@ -129,7 +131,7 @@ await p.evaluate(() => window.OSAP_READER.close());
 // a record whose address is not a web address shows it as text, never as a link
 const js = await p.evaluate((id) => {
   const r = window.TSAP.records.find((x) => x.id === id), keep = r.url;
-  r.url = "javascript:alert(1)"; window.TSAP.select(id, false);
+  r.url = "javascript:alert(1)"; window.TSAP.select(id, true);
   const box = document.getElementById("tl-pkg"), links = [...box.querySelectorAll("a[href]")].map((a) => a.getAttribute("href"));
   const out = { js: links.some((h) => /^javascript:/i.test(h)), text: /javascript:alert/.test(box.textContent), read: !!box.querySelector("a.pkgreadbtn") };
   r.url = keep; return out;
