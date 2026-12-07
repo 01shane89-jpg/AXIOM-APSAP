@@ -222,8 +222,9 @@
         '<div class="trbtns"><button type="submit" class="refresh primary"' + dis + ">Save password</button>" +
         (UI.recover ? "" : '<button type="button" class="refresh" data-tr="plans">Back</button>') + "</div></form>";
     } else {
-      h += CFG.signedIn ? '<p>Signed in as <b>' + esc(CFG.email || "") + "</b>. Your plan: <b>" + esc(name(me)) + "</b>" +
-          (CFG.owner ? " (owner)" : CFG.early ? " (early access)" : CFG.beta ? " (beta tester code" + (CFG.beta.until ? ", until " + esc(String(CFG.beta.until).slice(0, 10)) : "") + ")" : "") + ".</p>"
+      h += CFG.signedIn ? '<p>Signed in as <b>' + esc(CFG.email || "") + "</b>. Your plan: <b>" + esc(CFG.seat ? "Team" : name(me)) + "</b>" +
+          (CFG.seat ? " (Full on a team seat" + (CFG.owner ? ", and you are the owner" : "") + ", paid through " + esc(String(CFG.seat.until).slice(0, 10)) + ")"
+            : CFG.owner ? " (owner)" : CFG.early ? " (early access)" : CFG.beta ? " (beta tester code" + (CFG.beta.until ? ", until " + esc(String(CFG.beta.until).slice(0, 10)) : "") + ")" : "") + ".</p>"
         : '<p class="obs">You are using the Free plan. Sign in to use a plan you have paid for.</p>';
       /* early access (tools/owner.mjs earlyAccess): every account has Full until paid plans open */
       if (CFG.signedIn && CFG.early && !CFG.owner) h += '<p class="trsoon" role="note"><b>Early access: Full is free for every account until paid plans open.</b> When they open, you can keep Full by choosing a plan, or carry on with Free.</p>';
@@ -233,14 +234,14 @@
         var cur = t === me, up = rank(t) > rank(me);
         if (up && !payOn(t)) return '<div class="trplan"><h3>' + esc(name(t)) + "</h3>" + (CFG.rules.prices && CFG.rules.prices[t] ? '<p class="trprice">' + esc(CFG.rules.prices[t]) + "</p>" : "") + "<p>" + esc(WHAT[t]) + "</p>" +
           '<button type="button" class="refresh" disabled>Opens soon</button></div>';
-        return '<div class="trplan' + (cur ? " cur" : "") + '"><h3>' + esc(name(t)) + (cur ? " <i>your plan</i>" : "") + "</h3>" + (CFG.rules.prices && CFG.rules.prices[t] ? '<p class="trprice">' + esc(CFG.rules.prices[t]) + "</p>" : "") + "<p>" + esc(WHAT[t]) + "</p>" +
+        return '<div class="trplan' + (cur ? " cur" : "") + '"><h3>' + esc(name(t)) + (cur ? " <i>" + (CFG.seat ? "your plan, through your team" : "your plan") + "</i>" : "") + "</h3>" + (CFG.rules.prices && CFG.rules.prices[t] ? '<p class="trprice">' + esc(CFG.rules.prices[t]) + "</p>" : "") + "<p>" + esc(WHAT[t]) + "</p>" +
           (up ? '<button type="button" class="refresh primary" data-tr-buy="' + t + '"' + dis + ">" + (trial ? "Try " + esc(name(t)) + " " + trial + " days free" : "Choose " + esc(name(t))) + "</button>" : "") + "</div>";
       }).join("") + "</div>";
       if (trial && me === "free" && !soon) h += '<p class="obs">Paid plans start with ' + trial + " days free. Cancel before then and you pay nothing. The price at checkout is set for the country of your billing address.</p>";
       h += '<div class="trbtns">' + (CFG.signedIn ? '<button type="button" class="refresh" data-tr="newpw"' + dis + ">Change password</button>" +
           '<button type="button" class="refresh" data-tr="signout"' + dis + ">Sign out</button>"
         : '<button type="button" class="refresh primary" data-tr="signin">Sign in</button><button type="button" class="refresh" data-tr="signup">Create an account</button>') + "</div>";
-      if (CFG.signedIn && me !== "free" && !CFG.owner && !CFG.beta && !CFG.early) h += '<p class="obs">To change your card, see invoices or cancel your plan: <a href="https://billing.stripe.com/p/login/28E3cx5XPbBF5PF36V7Re00" target="_blank" rel="noopener">Manage or cancel plan</a>. Sign in there with the email you paid with.</p>';
+      if (CFG.signedIn && me !== "free" && !CFG.owner && !CFG.beta && !CFG.early && !CFG.seat) h += '<p class="obs">To change your card, see invoices or cancel your plan: <a href="https://billing.stripe.com/p/login/28E3cx5XPbBF5PF36V7Re00" target="_blank" rel="noopener">Manage or cancel plan</a>. Sign in there with the email you paid with.</p>';
       h += teamPlansHtml();
       /* a beta tester code from the owner (tools/codes.mjs) */
       if (CFG.signedIn && me !== "full") h += '<form data-tr-form="code" class="trcode"><label>Beta tester code<input name="code" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="OSAP-XXXX-XXXX-XXXX" required></label>' +
