@@ -51,5 +51,16 @@ ok(any(not s.get("wz") and abs(s["la"] - 10.55) < 0.1 for s in out), "a site out
 ok(abs(((w[0]["la"] / 0.25) % 1) - 0.5) < 1e-6 and abs(((w[0]["lo"] / 0.25) % 1) - 0.5) < 1e-6, "zone ring centred on a 0.25-degree grid point")
 out2, h2, s2, _ = rn.war_zones(rn.find_sites(new, now), new, now)
 ok(h2 == 1 and s2 == 0 and out2 == [], "heard only in the last 30 days: nothing shows in the zone yet")
+
+# bcn-v1: DME/TACAN beacons label sites and count against chance
+ok(len(rn.BCN) > 3000 and all(len(b) == 7 for b in rn.BCN[:50]), "beacon list loaded (" + str(len(rn.BCN)) + ")")
+b0 = rn.BCN[0]
+ss = [{"la": b0[0] + 0.05, "lo": b0[1]}, {"la": -60.0, "lo": -120.0}]
+near, ch = rn.beacons(ss)
+ok(near == 1 and ss[0]["bn"][0] == b0[2] and ss[0]["bn"][2] <= 6 and "bn" not in ss[1], "a site 5 km from a beacon is labelled with it; one far from any is not " + str(ss[0].get("bn")))
+ok(ch >= 0 and ch <= 2, "chance count is the same sites moved 250 km east and west")
+import importlib.util as _u, os as _os
+_sp = _u.spec_from_file_location("bn", _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), "..", "tools", "build_navaids.py")); _bn = _u.module_from_spec(_sp); _sp.loader.exec_module(_bn)
+ok(_bn.reply_mhz("1X") == 962 and _bn.reply_mhz("63X") == 1024 and _bn.reply_mhz("64X") == 1151 and _bn.reply_mhz("126X") == 1213 and _bn.reply_mhz("1Y") == 1088 and _bn.reply_mhz("64Y") == 1025 and _bn.reply_mhz("") is None, "DME reply frequency from the channel (ICAO Annex 10)")
 print("all passed" if not fails else f"{fails} FAILED")
 sys.exit(1 if fails else 0)
