@@ -42,7 +42,9 @@ def find(f, ends):
             for e in ends:
                 if name.endswith(e) and e not in out: out[e] = name
     f.visititems(v); return out
-hits, looks, days = defaultdict(int), defaultdict(int), defaultdict(set)
+looks = defaultdict(int); lpar = [defaultdict(int), defaultdict(int)]
+TS = (1, 4, 8, 12, 16)
+H = {T: defaultdict(int) for T in TS}; D = {T: defaultdict(set) for T in TS}; HP = {T: [defaultdict(int), defaultdict(int)] for T in TS}
 WANT = ["tb_lat", "tb_lon", "subband_RFI_flag", "fullband_RFI_flag", "subband_footprint_flag", "fullband_MaxPD_flag"]
 done = fail = 0
 KNOWN = {"tb_lat": "Geolocation/tb_lat", "tb_lon": "Geolocation/tb_lon", "subband_footprint_flag": "Subband_Footprint/subband_footprint_flag"}
@@ -57,23 +59,17 @@ for i, (url, d, mb) in enumerate(gs):
                 print("  missing:", [w for w in WANT if w not in P])
             if "tb_lat" not in P or "tb_lon" not in P: fail += 1; continue
             la, lo = np.array(f[P["tb_lat"]]), np.array(f[P["tb_lon"]])
-            fl = None
-            for k in ("subband_RFI_flag", "fullband_RFI_flag", "subband_footprint_flag"):
-                if k in P and f[P[k]].shape[:la.ndim] == la.shape:
-                    a = np.array(f[P[k]]).astype(np.int64)
-                    if i < 2:
-                        v, n = np.unique(a, return_counts=True); print(f"  {k} values (top 8):", sorted(zip(n.tolist(), v.tolist()), reverse=True)[:8], f"read at {time.time() - T0:.0f} s")
-                    a = a.reshape(la.shape + (-1,)).any(axis=-1) if a.ndim > la.ndim else a != 0
-                    fl = a if fl is None else (fl | a)
-            if fl is None:
-                if i == 0: print("  no flag array with the geolocation's shape", {k: f[P[k]].shape for k in P})
-                fail += 1; continue
+            if "subband_footprint_flag" not in P: fail += 1; continue
+            a = np.array(f[P["subband_footprint_flag"]]).astype(np.int64)
+            cnt = (a != 0).sum(axis=-1)
             ok = np.isfinite(la) & np.isfinite(lo) & (np.abs(la) <= 90)
             ci = np.floor(la[ok] / CELL).astype(int) * 10000 + np.floor(((lo[ok] + 180) % 360) / CELL).astype(int)
-            u, c = np.unique(ci, return_counts=True)
-            for k in u: looks[int(k)] += 1
-            fu = np.unique(ci[fl[ok]])
-            for k in fu: hits[int(k)] += 1; days[int(k)].add(d)
+            par = int(d[-2:]) % 2
+            for k in np.unique(ci): looks[int(k)] += 1; lpar[par][int(k)] += 1
+            for T in TS:
+                fu = np.unique(ci[cnt[ok] >= T])
+                for k in fu: H[T][int(k)] += 1; D[T][int(k)].add(d); HP[T][par][int(k)] += 1
+            if i == 0: print("  footprints", int(ok.sum()), "share with >=T subbands flagged:", {T: round(float((cnt[ok] >= T).mean()), 3) for T in TS})
             done += 1
             if i == 0: print(f"  footprints {int(ok.sum())}, flagged share {float(fl[ok].mean()):.3f}")
     except (Exception, Slow) as e:
@@ -81,23 +77,37 @@ for i, (url, d, mb) in enumerate(gs):
         if fail <= 5: print(f"  granule {i + 1} failed: {type(e).__name__}: {str(e).replace(TOK, '***')[:120]}")
     finally:
         signal.alarm(0)
-print(f"read {done}, failed {fail}, cells looked {len(looks)}, cells flagged {len(hits)} in {time.time() - T0:.0f} s")
+print(f"read {done}, failed {fail}, cells looked {len(looks)} in {time.time() - T0:.0f} s")
 def cc(k): return ((k // 10000) + 0.5) * CELL, ((k % 10000) + 0.5) * CELL - 180
-zones = [k for k in hits if len(days[k]) >= 2 and hits[k] / max(1, looks[k]) >= 0.35]
-print(f"zones (flagged on 2+ days and 35%+ of looks): {len(zones)} of {len(looks)} cells looked")
-# answer key: DME/TACAN beacons (962-1213 MHz, just below SMAP's protected 1400-1427 MHz: a weak key) and chance = shift 250 km
-B = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data", "radars", "navaids-dme.json")))["rows"]
-bset = set()
-for b in B: bset.add(int(math.floor(b[0] / CELL)) * 10000 + int(math.floor(((b[1] + 180) % 360) / CELL)))
-def nb(la, lo):
-    return any((int(math.floor((la + dy * CELL) / CELL)) * 10000 + int(math.floor(((lo + dx * CELL + 180) % 360) / CELL))) in bset for dy in (-1, 0, 1) for dx in (-1, 0, 1))
-real = sum(nb(*cc(k)) for k in zones)
-ch = sum(sum(nb(cc(k)[0], ((cc(k)[1] + sh / (111.32 * max(0.05, math.cos(math.radians(cc(k)[0])))) + 180) % 360) - 180) for sh in (250, -250)) / 2 for k in zones)
-land = sum(nb(*cc(k)) for k in looks if hits.get(k, 0) == 0)
-print(f"zones within a cell of a DME/TACAN beacon: {real} vs {ch:.1f} by chance; unflagged cells near a beacon: {land} of {len(looks) - len(hits)}")
-# repeat check: zones from odd days found again on even days
-def zs(par):
-    h, l = defaultdict(int), looks
-    return {k for k in hits if sum(1 for d in days[k] if int(d[-2:]) % 2 == par) >= 1}
-odd, even = zs(1), zs(0)
-print(f"cells flagged on odd days {len(odd)}, on even days {len(even)}, both {len(odd & even)}; zone share flagged both {round(100 * len([k for k in zones if k in odd and k in even]) / max(1, len(zones)))}%")
+def km(a, b, c, d):
+    p = math.pi / 180
+    return 6371 * 2 * math.asin(min(1, math.sqrt(math.sin((c - a) * p / 2) ** 2 + math.cos(a * p) * math.cos(c * p) * math.sin((d - b) * p / 2) ** 2)))
+def shift(la, lo, sh): return la, ((lo + sh / (111.32 * max(0.05, math.cos(math.radians(la)))) + 180) % 360) - 180
+# answer key 1: NISAR L-band sites (sealed live-nisar, opened in the job; positions never printed). Key 2: DME/TACAN beacons (weak:
+# 962-1213 MHz, outside SMAP's 1400-1427 MHz). Chance = the same zones moved 250 km east and west.
+NS = []
+try:
+    NS = [(x["la"], x["lo"]) for x in json.load(open(os.environ.get("NISAR_JSON", "/tmp/nisar/prev/nisar.json")))["sites"] if not x.get("wz")]
+except Exception as e: print("  no NISAR sites:", type(e).__name__)
+B = [(b[0], b[1]) for b in json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data", "radars", "navaids-dme.json")))["rows"]]
+def grid(P):
+    g = defaultdict(list)
+    for la, lo in P: g[(int(la // 1), int(lo // 1))].append((la, lo))
+    return g
+GN, GB = grid(NS), grid(B)
+def near(g, la, lo, X):
+    return any(km(la, lo, a, b) <= X for dy in (-1, 0, 1) for dx in (-1, 0, 1) for a, b in g.get((int(la // 1) + dy, int(lo // 1) + dx), ()))
+print(f"NISAR sites outside war zones: {len(NS)}; beacons {len(B)}")
+for T in TS:
+    z = [k for k in H[T] if looks[k] >= 6 and len(D[T][k]) >= 2 and H[T][k] / looks[k] >= 0.5]
+    oz = {k for k in HP[T][1] if lpar[1][k] >= 3 and HP[T][1][k] / lpar[1][k] >= 0.5}
+    ez = {k for k in HP[T][0] if lpar[0][k] >= 3 and HP[T][0][k] / lpar[0][k] >= 0.5}
+    both = len(oz & ez)
+    # chance for the repeat: even-day zones moved 250 km (one 0.25-degree cell row is about 28 km, so move by whole cells)
+    sc = round(250 / 111.32 / CELL)
+    ch = sum(1 for k in oz if (k + sc) in ez or (k - sc) in ez) / 2
+    zp = [cc(k) for k in z]
+    rn = sum(near(GN, la, lo, 50) for la, lo in zp); cn = sum(near(GN, *shift(la, lo, sh), 50) for la, lo in zp for sh in (250, -250)) / 2
+    rb = sum(near(GB, la, lo, 30) for la, lo in zp); cb = sum(near(GB, *shift(la, lo, sh), 30) for la, lo in zp for sh in (250, -250)) / 2
+    print(f"T>={T:2d} subbands: zones {len(z)} of {len(looks)}; odd {len(oz)} even {len(ez)} both {both} vs {ch:.1f} shifted; "
+          f"near NISAR site (50 km) {rn} vs {cn:.1f}; near beacon (30 km) {rb} vs {cb:.1f}")
