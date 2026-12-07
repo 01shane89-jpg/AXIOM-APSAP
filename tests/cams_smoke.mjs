@@ -22,10 +22,24 @@ const FIX = {
     { id: "us-testroad", cc: "us", tz: "America/New_York", country: "Test roads", agency: "Test road agency", licence: "test", page: "https://example.org/", every: 5, n: 1, box: [34.5, -78.5, 35.5, -77.5] }] },
   "data/cams/us-testbuoy.json": { id: "us-testbuoy", cams: [["T0001", 31.5, -74.5, "Test buoy", "https://www.ndbc.noaa.gov/buoycam.php?station=T0001", null, "America/New_York"]] },
 };
+// The iTIC live-video list is non-commercial, so the sold version's camera refresh takes it out of data/cams (tools/nc_strip.mjs,
+// 7 Dec 2026). The live-video player is still checked: when the real list is gone, a one-camera iTIC list (its last real entry) is
+// served in its place and added to the served index.
+const ITIC = { id: "th-itic", cc: "th", tz: "Asia/Bangkok", country: "Thailand (live video)", agency: "iTIC Foundation road cameras (list published by Longdo)",
+  licence: "Public live streams of the iTIC Foundation (no licence stated; list from a private company, so treated as non-commercial)", page: "https://www.iticfoundation.org/",
+  every: 0, nc: true, kind: "hls", n: 1, box: [13.69257, 101.0709, 13.69257, 101.0709], checked: "2026-11-30T16:15Z" };
+const ITIC_LIST = { id: "th-itic", nc: true, cams: [["ITICM_BMAMI0184", 13.69257, 101.0709, "(Chachoengsao) Thetsaban junction, Maha Chakkraphat Road", "https://camerai1.iticfoundation.org/hls/ccs39.m3u8"]] };
 const server = createServer(async (req, res) => {
   const path = normalize(decodeURIComponent(new URL(req.url, "http://x").pathname)).replace(/^([/\\])+/, "") || "index.html";
   if (/^data\/cams\//.test(path)) reads.push(path);
   if (FIX[path]) { res.writeHead(200, { "Content-Type": "application/json" }); res.end(JSON.stringify(FIX[path])); return; }
+  if (path === "data/cams/index.json" || path === "data/cams/th-itic.json") {
+    const real = JSON.parse(await readFile(join(root, "data/cams/index.json"), "utf8"));
+    if (!real.sources.some((x) => x.id === "th-itic")) {
+      res.writeHead(200, { "Content-Type": "application/json" });
+      res.end(JSON.stringify(path === "data/cams/th-itic.json" ? ITIC_LIST : { ...real, sources: real.sources.concat([ITIC]) })); return;
+    }
+  }
   // no area is hidden in the real app now (the US is a normal country); the test hides the US so the hidden-area machinery stays checked
   if (path === "assets/osap-lock.js") { res.writeHead(200, { "Content-Type": "text/javascript" }); res.end((await readFile(join(root, path), "utf8")).replace("var HIDDEN = [];", 'var HIDDEN = ["us"];')); return; }
   try { const body = await readFile(join(root, path)); res.writeHead(200, { "Content-Type": TYPES[extname(path)] || "application/octet-stream" }); res.end(body); }
