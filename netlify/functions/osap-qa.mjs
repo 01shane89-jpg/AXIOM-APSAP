@@ -1,16 +1,18 @@
 // QA notes from staff testers (tools/qa_notes.mjs decides who and what; this file only carries it out).
 //   POST {cmd:"features"}                       the QA checklist, for the note form's feature list
-//   POST {cmd:"add", op, feature, kind, text, screen, view, path, version, device}   save one note
+//   POST {cmd:"add", op, feature, kind, text, screen, view, path, version, device, shot?}   save one note; shot is an
+//        optional screenshot as a data: URL (tools/qa_notes.mjs cleanShot), kept under "s/<note id>" beside the note
 //   POST {cmd:"mine"}                           the tester's own latest notes (the owner: everyone's)
 //   GET  (Authorization: Bearer <QA_NOTES_TOKEN>, optional ?since=<ISO>)  server to server, for the team site's QA page:
 //        { features, notes } newest first. Unset or short token = 503 for everyone (fails closed); wrong token = 401.
+//   GET  ?shot=<note id> with the same token: that note's screenshot, as the image itself
 // POST needs an Identity sign-in whose account is owner, support or qa (tools/qa_notes.mjs qaRole); everyone else 403.
 // Notes live in the Netlify Blobs store "osap-qa", append-only. Function logs carry the command, the role and the result
 // only: never a note's words, an email or a feature name.
 import { getStore } from "@netlify/blobs";
 import { tokenOk, TOKEN_MIN } from "../../tools/ceo_metrics.mjs";
 import { QA_FEATURES } from "../../tools/qa_features.mjs";
-import { QaError, NOTES_PER_DAY, FEED_MAX, qaRole, makeNote, noteKey, dayKey, opKey, visibleNotes, since } from "../../tools/qa_notes.mjs";
+import { QaError, NOTES_PER_DAY, FEED_MAX, BODY_MAX, NOTE_ID, qaRole, makeNote, cleanShot, noteKey, dayKey, opKey, visibleNotes, since } from "../../tools/qa_notes.mjs";
 
 const json = (o, status = 200) => Response.json(o, { status, headers: { "cache-control": "no-store" } });
 let storeFor = () => getStore({ name: "osap-qa", consistency: "strong" });
@@ -29,7 +31,17 @@ async function feed(req) {
   const token = env("QA_NOTES_TOKEN");
   if (String(token || "").trim().length < TOKEN_MIN) return json({ error: "not set up" }, 503);
   if (!tokenOk(req.headers.get("authorization"), token)) return json({ error: "not allowed" }, 401);
-  const notes = since(await readNotes(storeFor(), FEED_MAX), new URL(req.url).searchParams.get("since"));
+  const q = new URL(req.url).searchParams;
+  if (q.has("shot")) {
+    const id = q.get("shot");
+    if (!NOTE_ID.test(id || "")) return json({ error: "bad id" }, 400);
+    const r = await storeFor().getWithMetadata("s/" + id, { type: "arrayBuffer" });
+    if (!r || !r.data) return json({ error: "no screenshot" }, 404);
+    console.log("osap qa shot");
+    return new Response(r.data, { headers: { "content-type": (r.metadata && r.metadata.type) || "application/octet-stream", "cache-control": "no-store",
+      "x-content-type-options": "nosniff", "content-disposition": "inline" } });
+  }
+  const notes = since(await readNotes(storeFor(), FEED_MAX), q.get("since"));
   console.log("osap qa feed", notes.length);
   return json({ features: QA_FEATURES.features, notes });
 }
@@ -47,7 +59,7 @@ export default async (req) => {
   const who = { uid: me.id, email: me.email || "", role };
 
   const raw = await req.text();
-  if (raw.length > 6000) return json({ error: "too large" }, 413);
+  if (raw.length > BODY_MAX) return json({ error: "That screenshot is too big. Try a smaller one." }, 413);
   let b;
   try { b = JSON.parse(raw) || {}; } catch (e) { return json({ error: "bad json" }, 400); }
   const cmd = String(b.cmd || ""), store = storeFor(), now = Date.now();
@@ -61,13 +73,18 @@ export default async (req) => {
     if (done) return json(done.answer); // the same note sent twice: saved once, the first answer again
     const dk = dayKey(who.uid, now), n = ((await store.get(dk, { type: "json" })) || {}).n || 0;
     if (n >= NOTES_PER_DAY) throw new QaError(429, "That's " + NOTES_PER_DAY + " notes today. The limit resets at 00:00 Zulu.");
-    const id = noteKey(now, rand()), note = makeNote(b, who, id.slice(2), now);
+    const id = noteKey(now, rand()), note = makeNote(b, who, id.slice(2), now), shot = cleanShot(b.shot);
+    // the picture first, so a saved note never points at a picture that is not there
+    if (shot) {
+      await store.set("s/" + note.id, shot.buf, { metadata: { type: shot.type } });
+      note.shot = { type: shot.type, bytes: shot.buf.length, lockedLeftOut: b.shotLockedOut === true };
+    }
     const w = await store.setJSON(id, note, { onlyIfNew: true });
     if (w && w.modified === false) throw new QaError(503, "The note did not save. Try again.");
     await store.setJSON(dk, { n: n + 1 });
     const answer = { ok: true, id: note.id, at: note.at };
     await store.setJSON(ok, { at: note.at, answer });
-    console.log("osap qa add", role, note.kind);
+    console.log("osap qa add", role, note.kind, shot ? "with screenshot" : "");
     return json(answer);
   } catch (e) {
     const status = (e && e.status) || 500;

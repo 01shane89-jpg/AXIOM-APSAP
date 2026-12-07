@@ -24,6 +24,7 @@ The code's copy of this list is `tools/locked.mjs`, and `tests/locked.test.mjs` 
 | Aircraft gone quiet mid-flight near hot spots | SIGINT / MASINT | `assets/osap-airdark.js` | `live-air`: dark.json, dark-state.json | refresh-air.yml |
 | Aircraft orbit and racetrack finder (Shane, 2 Dec) | SIGINT / MASINT | none (the orbit part of `assets/osap-drones.js` gets no data for anyone else) | `live-drones`: orbits.json (taken out of the public drones.json) | refresh-drones.yml |
 | Planes found in Sentinel-2 passes | MASINT / IMINT | `assets/osap-satplanes.js`, `osap-planes-lib.js`, `osap-planes-worker.js` | none (worked out on the device) | none |
+| North Korea underground facilities as published by CSIS Beyond Parallel and 38 North (Shane, 6 Dec: "keep that one locked to me and my team"). Source claims only: each point carries its source, date, link and how it was placed; where publications differ both stay. The plain list lives outside this repository (`tools/build_ugf.mjs` seals it) | GEOINT | `assets/osap-ugf.js`, `assets/osap-ugf-data.js` (sealed) | none (the sealed data file is an app file) | none |
 | Nobody's reporting this: places two of the sensors above flagged while no headline names them (Today card and map layer) | SIGINT / MASINT | `assets/osap-quiet.js` | `live-quiet`: quiet.json, heat-days.json.gz | refresh-quiet.yml |
 
 ## Named access
@@ -32,7 +33,7 @@ Shane can let a named account open some locked features. He did this for two peo
 
 - **Groups.** Each locked feature states its `groups` in `tools/locked.mjs`. A grant can name a whole group, and then it covers every locked feature in that group, including ones added later.
   - `radar`: possible radar emitters (with triangulation, Watch alerts, radar heard at sea and the standing watches) and radar coverage.
-  - `geoint`: radar coverage and planes found in Sentinel-2 passes.
+  - `geoint`: radar coverage, planes found in Sentinel-2 passes, and North Korea underground facilities (added 6 Dec 2026; "my team" read as everyone already granted this group).
 - **Only these can be granted:** the `radar` and `geoint` groups (`GRANT_GROUPS`) and aircraft gone quiet on its own (`GRANT_SINGLE`). GPS interference, ships gone quiet, the orbit finder and "Nobody's reporting this" stay owner-only, whatever a role or setting says.
 - **A new locked feature** must state its groups. Put a new radar or GEOINT feature in that group and everyone granted the group gets it. `tests/locked.test.mjs` checks that every feature states its groups.
 - **By exact account, on the server.** `netlify/edge-functions/osap-locked.js` gives a granted account only the files of the features it holds. Every other locked file still returns `404`. Named access never makes anyone the owner.

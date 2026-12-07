@@ -66,6 +66,10 @@ export const LOCKED = [
     live: {}, jobs: [],
   },
   {
+    id: "ugf", name: "North Korea underground facilities as published by CSIS Beyond Parallel and 38 North (source claims, with source, date, link and how each point was placed)",
+    kind: "GEOINT", groups: ["geoint"], assets: ["assets/osap-ugf.js", "assets/osap-ugf-data.js"], live: {}, jobs: [],
+  },
+  {
     id: "quiet", name: "Nobody's reporting this (places two of the locked sensors above flagged while no headline names them)",
     kind: "SIGINT / MASINT", groups: [], assets: ["assets/osap-quiet.js"],
     live: { "live-quiet": ["quiet.json", "heat-days.json.gz"] },
