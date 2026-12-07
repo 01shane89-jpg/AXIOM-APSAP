@@ -62,5 +62,12 @@ ok(ch >= 0 and ch <= 2, "chance count is the same sites moved 250 km east and we
 import importlib.util as _u, os as _os
 _sp = _u.spec_from_file_location("bn", _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), "..", "tools", "build_navaids.py")); _bn = _u.module_from_spec(_sp); _sp.loader.exec_module(_bn)
 ok(_bn.reply_mhz("1X") == 962 and _bn.reply_mhz("63X") == 1024 and _bn.reply_mhz("64X") == 1151 and _bn.reply_mhz("126X") == 1213 and _bn.reply_mhz("1Y") == 1088 and _bn.reply_mhz("64Y") == 1025 and _bn.reply_mhz("") is None, "DME reply frequency from the channel (ICAO Annex 10)")
+
+# lcov-v1: where NISAR looked, in the same grid as Sentinel-1's cov-v1
+Q1 = [[100.2, 10.2], [101.8, 10.2], [101.8, 11.8], [100.2, 11.8]]
+cv = rn.coverage([{"q": Q1}] * 3 + [{"q": [[100.2, 10.2], [100.8, 10.2], [100.8, 10.8], [100.2, 10.8]]}] * 4)
+ix = lambda la, lo: int((la + 90) // 0.5) * cv["w"] + int((lo + 180) // 0.5)
+ok(cv["v"] == "lcov-v1" and cv["few"] == 6 and len(cv["g"]) == cv["w"] * cv["h"] == 720 * 360, "coverage grid: lcov-v1, 0.5 degree, few 6")
+ok(cv["g"][ix(11.2, 101.2)] == "1" and cv["g"][ix(10.4, 100.4)] == "2" and cv["g"][ix(40, 10)] == "0", "coverage: 3 frames = too few, 7 = enough, none = 0")
 print("all passed" if not fails else f"{fails} FAILED")
 sys.exit(1 if fails else 0)
