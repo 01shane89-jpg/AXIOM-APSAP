@@ -83,7 +83,7 @@ const NEWFIX = { schema: "osap-rfi-new/1", rules: "rfi-v1", built: new Date(NOW 
     { id: "watch:border:11.45,104.80:repeat", kind: "watch", wk: "repeat", area: "Thailand-Cambodia border", la: 11.45, lo: 104.8, r: 25, geo: 2, hits: 3, looks: 9, days: 3, since: { t: iso(NOW - 3 * DAY), id: "S1C_IW_GRDH_1SDV_WATCH" } }] };
 const NISARFIX = { schema: "osap-nisar/1", rules: "nisar-v1", built: new Date(NOW - 3 * 36e5).toISOString(), src: { credit: "Contains NISAR data (NASA/ISRO), distributed by the Alaska Satellite Facility DAAC" },
   window: { days: 48, oldest: iso(NOW - 40 * DAY).slice(0, 10), newest: iso(NOW - DAY).slice(0, 10), complete: false }, frames: 1830, refound: { n: 760, hit: 280, chance: 90 },
-  sites: [{ id: "n1", la: 10.7, lo: 103.5, r: 12, hits: 5, looks: 7, days: 4, first: iso(NOW - 30 * DAY).slice(0, 10), last: iso(NOW - 2 * DAY).slice(0, 10), isr: 42.5, mhz: [1240, 1294], cells: 2 }] };
+  sites: [{ id: "n1", la: 10.7, lo: 103.5, r: 12, hits: 5, looks: 7, days: 4, first: iso(NOW - 30 * DAY).slice(0, 10), last: iso(NOW - 2 * DAY).slice(0, 10), isr: 42.5, mhz: [1240, 1294], cells: 2, bn: ["PNH", "VOR-DME", 6, 1168] }], beacons: { v: "bcn-v1", km: 15, n: 4091, near: 96, chance: 57.5 } };
 async function open(opts, mode = {}) {
   const ctx = await browser.newContext({ serviceWorkers: "block", ...opts });
   const errors = [], got = [];
@@ -331,6 +331,7 @@ const txt = (h) => h.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
   const lp = txt(await popOf(n.p, "lband"));
   ok(/Possible L-band emitter L band, about 1\.24 and 1\.29 GHz/.test(lp) && /on 5 of 7 passes that looked, on 4 days/.test(lp) && /Placed to about 12 km/.test(lp) && /not a bearing/.test(lp) &&
     /found again on even days 37% of the time, against 12% by chance/.test(lp) && /not an identification/.test(lp) && /NISAR data \(NASA\/ISRO\)/.test(lp), "L band: pop-up gives band, passes, placement, the check and the caveat: " + lp.slice(0, 200));
+  ok(/Aviation beacon nearby : VOR-DME PNH, 6 km \(replies on 1168 MHz\)\. These beacons transmit just below NISAR's band and are a likely source: 96 L-band sites sit within 15 km of one, against 57\.5 by chance/.test(txt(lp)), "L band: a nearby DME/TACAN beacon is named as a likely source, with the count against chance");
   const stt = await n.p.evaluate(() => document.getElementById("rfi-st").textContent);
   ok(/L band \(NISAR\): 1 possible emitter from 1,830 passes, still filling 48 days\./.test(stt), "L band: status line counts them " + stt.slice(-120));
   await n.p.evaluate(() => { document.querySelector('#ml-rfi [data-rfi="lb"]').click(); }); await n.p.waitForTimeout(300);

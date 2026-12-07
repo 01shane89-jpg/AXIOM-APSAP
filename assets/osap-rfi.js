@@ -348,12 +348,19 @@
   /* nisar-v1 (tools/refresh_nisar.py): possible L-band emitters from NISAR's own interference reports, a separate square marker */
   function lbShown() { return st.lb && NDATA && Array.isArray(NDATA.sites) ? NDATA.sites.filter(function (s) { return isFinite(s.la) && isFinite(s.lo); }) : []; }
   function ghz(m) { return (m || []).length ? (m || []).map(function (x) { return (x / 1000).toFixed(2); }).join(" and ") + " GHz" : "1.2 to 1.3 GHz"; }
+  /* bcn-v1 (tools/refresh_nisar.py beacons()): the nearest DME/TACAN aviation beacon (OurAirports, public domain), a likely source */
+  function bnNote(s, D) {
+    var b = s.bn; if (!Array.isArray(b) || b.length < 3) return "";
+    var bc = (D && D.beacons) || {};
+    return '<p class="obs" style="margin:4px 0"><b>Aviation beacon nearby</b>: ' + esc(b[1]) + " " + esc(b[0]) + ", " + esc(b[2]) + " km" + (b[3] ? " (replies on " + esc(b[3]) + " MHz)" : "") +
+      ". These beacons transmit just below NISAR's band and are a likely source" + (bc.near ? ": " + esc(bc.near) + " L-band sites sit within " + esc(bc.km) + " km of one, against " + esc(bc.chance) + " by chance" : "") + ".</p>";
+  }
   function lbPop(s) {
     var rf = NDATA.refound || {};
     return '<div class="pop rfipop"><b>Possible L-band emitter</b> <span class="rfitag">L band, about ' + esc(ghz(s.mhz)) + "</span>" +
       '<p class="obs" style="margin:4px 0">NISAR heard interference standing out here on <b>' + esc(s.hits) + " of " + esc(s.looks) + "</b> passes that looked, on " + esc(s.days) + " days, " +
       esc(s.first) + " to " + esc(s.last) + ". Strongest: " + esc(s.isr) + " times the signal.</p>" +
-      '<p class="obs" style="margin:4px 0">Grid <b>' + esc(grid(s.la, s.lo)) + "</b>. Placed to about " + esc(s.r) + " km: NISAR reports where in each pass the interference came in, not a bearing.</p>" + wzNote(s, NDATA) +
+      '<p class="obs" style="margin:4px 0">Grid <b>' + esc(grid(s.la, s.lo)) + "</b>. Placed to about " + esc(s.r) + " km: NISAR reports where in each pass the interference came in, not a bearing.</p>" + wzNote(s, NDATA) + bnNote(s, NDATA) +
       '<p class="obs" style="margin:4px 0;font-size:11px">Only transmitters in NISAR\'s band (about 1.22 to 1.30 GHz: long-range air surveillance radars and others) are heard; a different band from the Sentinel-1 markers. ' +
       (rf.n ? "Checked: sites from odd days were found again on even days " + esc(Math.round((100 * rf.hit) / rf.n)) + "% of the time, against " + esc(Math.round((100 * rf.chance) / rf.n)) + "% by chance. " : "") +
       esc(CAVEAT0) + "</p>" +
