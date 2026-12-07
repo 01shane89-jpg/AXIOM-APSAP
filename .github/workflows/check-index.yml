@@ -68,6 +68,8 @@ jobs:
       - run: node tests/rfi_sea.test.mjs
       - run: node tests/rfi_watch.test.mjs
       - run: node tests/rfi_score.test.mjs
+      # inside an active war zone: 30 days late, coarse rings (tools/rfi_warzone.mjs, rules wz-v1)
+      - run: node tests/rfi_warzone.test.mjs
       - run: python3 tests/nisar.test.py
       # radar coverage and blind spots: lowest height seen from the terrain engine, radar horizon (assets/osap-radarcov.js)
       - run: node tests/radarcov.test.mjs
@@ -98,6 +100,8 @@ jobs:
       - run: node tests/teams.test.mjs
       # team alert areas (tools/team_watches.mjs): roles, team isolation, locked layers refused, alerts only while seats are open
       - run: node tests/team_watches.test.mjs
+      # team claim watch (tools/claim_watch_lib.mjs, rules cwatch-v1): first look noted only, each change told once, no verdict words
+      - run: node tests/claim_watch.test.mjs
       # team activity log (tools/team_activity.mjs): admins only, all three sources, call signs not emails, safe CSV
       - run: node tests/team_activity.test.mjs
       # user support for the owner and support staff (tools/support.mjs, netlify/functions/osap-admin.mjs): roles, privacy,

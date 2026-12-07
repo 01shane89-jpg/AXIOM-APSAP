@@ -138,6 +138,8 @@ tests/cases_move_smoke.mjs
 # team plans: set up, sandbox checkout, seat gives Full, invite into team and team case, removal takes both away
 tests/teams_smoke.mjs
 tests/team_alerts_smoke.mjs
+# team claim watch: follow a claim ledger with the team, Alert me, the alert link opens the ledger (tools/claim_watch_lib.mjs)
+tests/claim_watch_smoke.mjs
 tests/team_activity_smoke.mjs
 tests/gnss_smoke.mjs
 # ships gone quiet near chokepoints, AIS gaps and position jumps (assets/osap-darkships.js)
@@ -349,3 +351,4 @@ tests/homeabroad_smoke.mjs
 tests/quiet_smoke.mjs
 # North Korea UGFs as published by CSIS and 38 North (assets/osap-ugf.js, locked geoint group): pop-up sources, differences, escaping, missing file, not granted
 tests/ugf_smoke.mjs
+tests/today_offer_smoke.mjs

@@ -26,7 +26,7 @@
   var S = [
     { id: "start", t: "Getting started", h:
       "<p>OSAP shows public reporting, weather and reference data for one country at a time, on a map and in lists. It works on a phone, a tablet or a computer, and keeps working with no signal once you have saved what you need.</p>" +
-      fig("today", "Today: the start screen") +
+      fig("today", "Today: weather, alerts and top stories") +
       "<h3>Pick a country</h3>" +
       ul(["Use the country list at the top. Countries are grouped by region.",
         "A red or orange dot beside a country means high or raised recent activity. It is an automatic count from worldwide feeds, not a threat rating.",
@@ -36,7 +36,7 @@
         "On a phone it is the small chip beside the gear. It always names the period in force.",
         "When reports are hidden by the period, the list says how many and offers " + b("Show all") + "."]) +
       "<h3>Today</h3>" +
-      ul(["Today opens each time you start the app. It shows the weather, warnings and alerts, top stories, a daily summary and what is new since your last visit.",
+      ul(["OSAP opens on the map, with a small card offering Today for the country on screen (tick " + b("Don't show this again") + " to stop it). To start on Today every time, pick " + b("Today") + " under " + b("Each time the app opens, start on") + " at the foot of Today. Today shows the weather, warnings and alerts, top stories, a daily summary and what is new since your last visit.",
         b("Economy") + " shows the currency against the U.S. dollar (30 days and a year), staple food and fuel prices where WFP reports markets, and inflation, each with a small trend line and a link to its source. Inflation is the government's own figure, marked " + b("Official claim") + ". A " + b("Watch") + " flag means a figure moved fast (currency down more than 10% in 30 days or 30% in a year, a staple food or fuel price up more than 20% in a month); such moves often come before unrest, but a flag is a computed signal, not an assessment. " + b("Full detail in the country brief") + " opens the brief with a page of all the figures.",
         "Search the news from the box at the top. Use quotes to keep a phrase together and a minus sign to leave a word out.",
         "Tap " + b("Open map") + " to go to the map. To start on the map every time, pick " + b("Map") + " at the foot of Today.",
@@ -86,7 +86,7 @@
 
     { id: "toolbar", t: "The toolbar", h:
       "<p>Top to bottom, the toolbar holds:</p>" +
-      ul([b("Today") + ": back to the start screen.",
+      ul([b("Today") + ": weather, alerts and top stories for the country.",
         b("Search") + ": find a place, or type an MGRS, UTM or lat/long grid. Grids work with no signal. Tap a result for " + b("Save as point") + ", " + b("Route to here") + " or " + b("Copy grid") + ".",
         b("Search") + " finds more than places: a country by name or code (" + b("Estonia") + " or " + b("ee") + " opens it), a tool (" + b("Med plan") + ", " + b("Evac") + ", " + b("LZ finder") + ", " + b("Flight plan") + ", " + b("Terrain analysis") + "), a report (" + b("OSIR") + ", " + b("PowerPoint") + "), a data set (it goes on the map) or a setting (" + b("Dark map") + ", " + b("miles") + ", " + b("Offline maps") + "). Everyday words work too: " + b("hospital") + " finds Med plan, " + b("night") + " finds Dark map. The last row searches the news. On a computer press " + b("/") + " or " + b("Ctrl+K") + " (" + b("Cmd+K") + " on a Mac) to start typing, the arrow keys and Enter to pick, Esc to close.",
         b("Data sets") + ": the reporting topics, such as conflict, crime, natural disasters, public safety and news. Tick a set to show it on the map; tap its name to open its list. " + b("Clear map") + " takes everything off.",

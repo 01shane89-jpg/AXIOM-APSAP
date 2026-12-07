@@ -67,7 +67,7 @@
 ["w1058408138",1.12563,104.03122,"id",{"name":"RSIA Kasih Sayang Ibu","amenity":"hospital","healthcare":"hospital"}],
 ["w1058427681",1.12636,104.03286,"id",{"name":"ERHA Clinic","amenity":"clinic","healthcare":"clinic","healthcare:speciality":"dermatology"}],
 ["w1068539612",0.92615,104.44039,"id",{"name":"RUMKITAL","amenity":"hospital","healthcare":"hospital","addr:street":"Jl Sudirman","addr:city":"Tanjungpinang"}],
-["w1079986154",1.55229,104.23327,"my",{"name":"Klinik Kesihatan Bandar Penawar","amenity":"hospital","healthcare":"hospital"}],
+["w1079986154",1.55234,104.23336,"my",{"name":"Klinik Kesihatan Bandar Penawar","amenity":"hospital","healthcare":"hospital"}],
 ["w1110161053",1.1192,104.0514,"id",{"name":"PMI Kota Batam","amenity":"social_facility","healthcare":"hospital","healthcare:speciality":"general","emergency":"yes","operator":"Palang Merah Indonesia","operator:type":"public","phone":"+62 77-87431369","addr:housenumber":"(0778) 7431369","addr:street":"Jl. Cemp., Tlk. Tering, Kec. Batam Kota, Kota Batam, Kepulauan Riau","addr:subdistrict":"Batam Kota","addr:district":"Kota Batam","addr:city":"Batam","addr:province":"Kepulauan Riau","addr:postcode":"29461"}],
 ["w1212251049",0.92584,104.44237,"id",{"name":"Rumah Sakit Umum Daerah (RSUD) Tanjungpinang","amenity":"hospital","healthcare":"hospital"}],
 ["w1216157033",1.10713,104.08307,"id",{"name":"RS Hj. Bunda Halimah","official_name":"Rumah Sakit Hajjah Bunda Halimah","amenity":"hospital","healthcare":"hospital"}],
@@ -114,7 +114,7 @@
 ["w787325459",1.14767,104.01874,"id",{"name":"Rumah Sakit Budi Kemuliaan","amenity":"hospital","operator:type":"private","addr:full":"Jalan Budi Kemuliaan No.1, Kp. Seraya, Kec. Lubuk Baja, Kota Batam"}],
 ["w788155163",0.92415,104.50022,"id",{"name":"RSUP Raja Ahmad Tabib","amenity":"hospital","healthcare":"hospital","emergency":"yes","operator:type":"government","phone":"+62 77-17335202","website":"https://rsudtpi.kepriprov.go.id/","addr:housenumber":"100","addr:street":"Jl. Daeng Celak KM.8","addr:city":"Air Raja, Kec. Tanjungpinang Tim., Kota Tanjung Pinang, Kepulauan Riau","addr:postcode":"29125"}],
 ["w788662591",0.84574,104.25932,"id",{"name":"Puskesmas Galang","amenity":"clinic","healthcare":"clinic","operator":"Ministry of Health"}],
-["w848795383",1.37252,104.24757,"my",{"name":"Klinik Desa Teluk Ramunia","amenity":"clinic","healthcare":"clinic"}],
+["w848795383",1.37253,104.24756,"my",{"name":"Klinik Desa Teluk Ramunia","amenity":"clinic","healthcare":"clinic"}],
 ["w917523723",1.33987,104.01118,"sg",{"name":"Changi Air Base East","name:en":"Changi Air Base East","operator":"Republic of Singapore Air Force","aeroway":"aerodrome","icao":"WSAC","military":"airfield","wikidata":"Q1836723"}],
 ["w932811064",1.14773,104.01656,"id",{"name":"RS Harapan Bunda","amenity":"hospital","healthcare":"hospital"}],
 ["w969956442",0.74918,104.2051,"id",{"name":"Rumah Sakit COVID-19 Pulau Galang","amenity":"hospital","healthcare":"hospital"}]]

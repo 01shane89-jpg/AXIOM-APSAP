@@ -63,6 +63,8 @@ ok(e.ok && e.test && e.prices.mid === "price_a" && e.prices.full === null && e.t
 ok(envOf({ STRIPE_SECRET_KEY: "sk_live_x", STRIPE_PRICE_FULL: "p" }).test === false, "a live key is not a test");
 ok(envOf({ STRIPE_SECRET_KEY: "sk_live_x", STRIPE_PRICE_FULL: "p", STRIPE_MANAGED: "on" }).managed === true, "STRIPE_MANAGED=on switches Managed Payments on");
 
+ok(envOf({ STRIPE_SECRET_KEY: "sk_live_x", STRIPE_PRICE_FULL: "p" }).tos === false && envOf({ STRIPE_SECRET_KEY: "sk_live_x", STRIPE_PRICE_FULL: "p", STRIPE_TOS: "on" }).tos === true, "STRIPE_TOS=on switches on Stripe's own Terms box");
+ok(form(sessionBody({ price: "p", uid: "u", origin: "https://x", tos: true })).includes("consent_collection%5Bterms_of_service%5D=required") && !form(sessionBody({ price: "p", uid: "u", origin: "https://x" })).includes("consent_collection"), "the checkout asks for Stripe's Terms box only when switched on");
 ok(envOf({ STRIPE_SECRET_KEY: "sk_live_x", STRIPE_PRICE_FULL: "p" }).teams === true && envOf({ STRIPE_SECRET_KEY: "sk_live_x", STRIPE_PRICE_FULL: "p", STRIPE_TEAMS: "off" }).teams === false, "team checkout is on with Stripe, and STRIPE_TEAMS=off closes it");
 
 /* ---------- Team, Organisation and pilot ---------- */

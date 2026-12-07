@@ -9,6 +9,7 @@ import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
 import { extname, join, normalize } from "node:path";
 import { chromium } from "playwright";
+import { TERMS_VERSION } from "../tools/terms.mjs"; // every account here has agreed to the Terms, so OSAP opens without the Terms screen
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".json": "application/json", ".png": "image/png", ".svg": "image/svg+xml", ".webp": "image/webp", ".webmanifest": "application/manifest+json" };
 const root = process.cwd();
 const uid = (n) => "00000000-0000-4000-8000-00000000000" + n;
@@ -17,7 +18,7 @@ const users = {
   "tok-leaver": { id: uid(2), email: "leaver@test" }, // opens checkout for Mid, then leaves it
 };
 const meta = {}; // app_metadata as Identity's admin API holds it, by user id
-for (const t in users) meta[users[t].id] = { roles: [] };
+for (const t in users) meta[users[t].id] = { roles: [], osap_terms: { version: TERMS_VERSION, at: "2026-10-01T00:00:00Z" } };
 const asUser = (who) => ({ id: who.id, email: who.email, created_at: "2026-12-01T00:00:00Z", confirmed_at: "2026-12-01T00:05:00Z", app_metadata: meta[who.id] });
 
 /* ---------- Stripe stand-in: the API the checkout function calls, its hosted page, and its webhook deliveries ---------- */

@@ -2,6 +2,12 @@
 
 Standing rule (Shane, 1 Dec 2026): **if a capability can be used for more than awareness, it is locked to the owner's account and listed here.** This covers every SIGINT and MASINT-type capability, radar included.
 
+Second standing rule (Shane, 7 Dec 2026): **tools, not targets.** OSAP builds tools for understanding an area, not target lists, whether the feature is locked or not. Locking decides who sees a feature; this rule decides what a feature may produce at all. In practice:
+
+- **Active war zones are shown coarse and late** (rules `wz-v2`, `tools/warzones.json`, `tools/rfi_warzone.mjs`, `tools/refresh_nisar.py`). Inside a zone the radar jobs write only what they would have shown 30 days ago, as rings of 15 km or more centred on a 0.1-degree grid point (wz-v2, Shane 7 Dec 2026 "as close as possible on the rings"; 15 km is about the tools' typical accuracy and the floor never goes lower in an active war zone; wz-v1 was 30 km on a 0.25-degree grid): no fix, no pass lines, no outline, no pass list, no Watch alert for a new site, no single-pass flag at sea. This happens in the sealed job before anything is written, so nothing precise or recent from a zone reaches `rfi.json`, `rfi-new.json` or `nisar.json`. The page says why in the pop-up, and the terrain tools (Narrow the search, Best radar spots) refuse to run inside a zone (`assets/osap-radarsite.js`, copied zones kept in step by `tools/sync_warzones.mjs`). The first zone is Ukraine with the Russian border regions, Crimea and the Sea of Azov. Adding or removing a zone is Shane's decision.
+- **No profiles or models built from positions in an active war** (6 Dec 2026: the mobile air-defence site profile was declined on this basis). A customer can train its own profile on its own data, in its own environment.
+- **Identification stays with a person.** OSAP's tools point at ground worth checking; they do not name a specific structure as a military target.
+
 The code's copy of this list is `tools/locked.mjs`, and `tests/locked.test.mjs` checks that the two agree.
 
 ## How the lock works

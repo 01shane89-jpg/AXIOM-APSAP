@@ -25,6 +25,7 @@ function targetOf(d, map, names) {
   if (t.kind === "invite") return { kind: "invite", label: "someone by email" };
   if (t.kind === "item") return { kind: "item", label: "an item" };
   if (t.kind === "watch") return { kind: "watch", label: (names && names[t.id]) || (d.detail && d.detail.name) || "an alert area" };
+  if (t.kind === "claim") return { kind: "claim", label: (d.detail && d.detail.title) || "a claim" };
   // the team or the case itself: the line already says which
   if (t.kind === "team" || t.kind === "case") return { kind: t.kind, label: "" };
   return { kind: String(t.kind || ""), label: String(t.id || "").slice(0, 40) };
@@ -34,7 +35,7 @@ export const SAID = {
   create: "created it", rename: "renamed it", plan: "changed the plan", invite: "invited", uninvite: "canceled the invite for", accept: "joined", decline: "declined the invite",
   remove: "removed", leave: "left", admin: "made admin", unadmin: "took admin from", call: "changed call sign", link: "linked a case", unlink: "unlinked a case",
   billing: "payment update", role: "changed the role of", approve: "approved", reject: "rejected", "watch.add": "added the alert area", "watch.edit": "changed the alert area",
-  "watch.remove": "removed the alert area", alerts: "changed their own alerts",
+  "watch.remove": "removed the alert area", alerts: "changed their own alerts", "claim.pin": "started following the claim", "claim.unpin": "stopped following the claim",
 };
 function line(src, where, d, map, names) {
   return { at: d.at, source: src, where, action: d.action, said: SAID[d.action] || d.action, who: callOf(map, d.actor), role: d.authority || "", target: targetOf(d, map, names),

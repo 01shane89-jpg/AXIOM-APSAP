@@ -440,7 +440,7 @@
   var started = Date.now(), lastInput = Date.now(), lastShown = 0, shownThisVisit = 0;
   ["pointerdown", "keydown", "wheel", "touchstart"].forEach(function (k) { D.addEventListener(k, function () { lastInput = Date.now(); }, { capture: true, passive: true }); });
   /* the same list as the reviews ask, plus the first-run setup and the tips' own pieces: a tip never covers someone's work */
-  var BUSY = '[id$="dlg"],.osplit,#medplan,#epe,#lz-card,#meas-card,#atk-ring,#atk-pop,#tidy-pop,#ibpv,#guidedlg,#kd-sheet,#revdlg,#rvask,#mycc-setup,#tipcall,#atk-om:not([hidden])';
+  var BUSY = '[id$="dlg"],.osplit,#medplan,#epe,#lz-card,#meas-card,#atk-ring,#atk-pop,#tidy-pop,#ibpv,#guidedlg,#kd-sheet,#revdlg,#rvask,#mycc-setup,#tipcall,#tdoffer,#atk-om:not([hidden])';
   function busy() {
     if (D.visibilityState === "hidden") return true;
     /* the phone's list raised over the map: the user is reading it, and map tips would point under it */

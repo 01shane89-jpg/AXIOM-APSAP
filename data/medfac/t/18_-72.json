@@ -431,7 +431,7 @@
 ["w48821829",18.21318,-71.09668,"do",{"aeroway":"helipad"}],
 ["w489663713",19.72119,-70.92185,"do",{"name":"Hospital","amenity":"hospital"}],
 ["w49091941",19.66544,-71.84087,"ht",{"name":"Hôpital de Fort-Liberté","amenity":"hospital","operator":"Dr Jean Bernard Ferrier","operator:type":"public","addr:street":"Rue Dauphine, Rue Anacaona","opening_hours":"5:00-7:00;12:00-14:00;17:00-19:00"}],
-["w49093627",19.54922,-71.72042,"ht",{"name":"Centre Médico-social de Ouanaminthe","amenity":"hospital","healthcare":"hospital","operator":"MSPP/CDS","addr:street":"C/O of 16, Rue Freres Simmonds, Cité Militaire"}],
+["w49093627",19.54922,-71.72042,"ht",{"name":"Centre Médico-social d'Ouanaminthe","amenity":"hospital","healthcare":"hospital","operator":"MSPP/CDS","addr:street":"C/O of 16, Rue Freres Simmonds, Cité Militaire"}],
 ["w493584926",19.71527,-71.50112,"do",{"name":"Hospital Municipal Castañuelas","amenity":"hospital"}],
 ["w49364851",19.40544,-70.60488,"do",{"name":"Aeropuerto Internacional del Cibao","name:en":"Cibao International Airport","aeroway":"aerodrome","icao":"MDST","iata":"STI","aerodrome:type":"international","wikidata":"Q1431111"}],
 ["w500697405",19.85079,-71.64522,"do",{"name":"Hospital Provincial Padre Fantino","amenity":"hospital","healthcare":"hospital"}],

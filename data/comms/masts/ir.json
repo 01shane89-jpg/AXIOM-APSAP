@@ -1,4 +1,4 @@
-{"cc":"ir","at":"2026-11-07T11:17:06Z","base":"2026-11-07T11:15:28Z","m":[
+{"cc":"ir","at":"2026-12-07T03:53:13Z","base":"2026-12-07T03:51:04Z","m":[
 ["n10015725188",27.61692,62.4773,{"man_made":"tower","tower:type":"communication"}],
 ["n10026768999",33.62554,57.40941,{"communication:mobile_phone":"yes","man_made":"mast","tower:type":"communication"}],
 ["n10028681793",26.15087,61.42338,{"man_made":"tower","tower:type":"communication"}],
@@ -603,6 +603,8 @@
 ["n1419072839",35.17344,59.03245,{"man_made":"tower","tower:type":"communication"}],
 ["n14302757284",36.57289,59.19184,{"man_made":"communications_tower","tower:type":"communication"}],
 ["n14316878278",36.15385,52.52968,{"man_made":"mast","tower:type":"communication"}],
+["n14356633299",34.77296,47.59612,{"communication:mobile_phone":"yes","man_made":"mast","tower:type":"communication"}],
+["n14386550526",37.43929,54.62894,{"man_made":"tower","tower:type":"communication"}],
 ["n1471150174",38.24395,44.92183,{"man_made":"tower","tower:type":"communication"}],
 ["n1472205150",38.32968,44.8694,{"man_made":"tower","tower:type":"communication"}],
 ["n1476317312",30.26385,56.39256,{"man_made":"tower","tower:type":"communication"}],

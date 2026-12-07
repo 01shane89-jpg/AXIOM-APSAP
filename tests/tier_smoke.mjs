@@ -11,6 +11,7 @@ import { readFile } from "node:fs/promises";
 import { extname, join, normalize } from "node:path";
 import { chromium } from "playwright";
 import { lockedAsset } from "../tools/locked.mjs";
+import { TERMS_VERSION } from "../tools/terms.mjs"; // every account here has agreed to the Terms, so OSAP opens without the Terms screen
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".json": "application/json", ".png": "image/png", ".svg": "image/svg+xml", ".webmanifest": "application/manifest+json" };
 const root = process.cwd();
 const uid = (n) => "00000000-0000-4000-8000-00000000000" + n;
@@ -22,10 +23,10 @@ const users = {
 };
 const PASSWORDS = { "mid@test": "tok-mid", "full@test": "tok-full", "free@test": "tok-free" };
 const PW = { "mid@test": "password1", "full@test": "password1", "free@test": "password1" }; // each account's password
-const recovered = [], signups = [];
+const recovered = [], signups = [], signupTerms = [];
 const ALIAS = {}; let mint = 0; // a renewed token is a new string for the same account, as Identity's are
 const meta = {}; // app_metadata as the admin API holds it, by user id
-for (const t in users) meta[users[t].id] = { roles: users[t].roles };
+for (const t in users) meta[users[t].id] = { roles: users[t].roles, osap_terms: { version: TERMS_VERSION, at: "2026-10-01T00:00:00Z" } };
 const asAdmin = (who) => ({ id: who.id, email: who.email, created_at: "2026-10-01T00:00:00Z", confirmed_at: "2026-10-01T00:05:00Z", last_sign_in_at: "2026-10-18T00:00:00Z", app_metadata: meta[who.id] });
 let gate = true, base = "";
 async function file(res, p) {
@@ -68,7 +69,7 @@ const server = createServer(async (req, res) => {
     }
     if (what === "recover") { recovered.push(JSON.parse(await R.text()).email); res.writeHead(200, { "content-type": "application/json" }); res.end("{}"); return; }
     if (what === "signup") {
-      const b = JSON.parse(await R.text()); signups.push(b.email);
+      const b = JSON.parse(await R.text()); signups.push(b.email); signupTerms.push((b.data || {}).osap_terms || null);
       if (PW[b.email]) { res.writeHead(400, { "content-type": "application/json" }); res.end(JSON.stringify({ code: 400, msg: "A user with this email address has already been registered" })); return; }
       res.writeHead(200, { "content-type": "application/json" }); res.end(JSON.stringify({ id: uid(9), email: b.email })); return;
     }
@@ -218,6 +219,8 @@ gate = true;
 // same Settings panel as the map's, over Today; Escape closes the panel, not Today. On a phone both fit the header.
 for (const [tok, vp, tag] of [["tok-free", { width: 1400, height: 900 }, "desktop"], ["tok-free", { width: 390, height: 844 }, "phone"], ["tok-full", { width: 1400, height: 900 }, "Full"]]) {
   const { ctx, p, errors } = await open(tok, "", 3600e3, undefined, vp);
+  /* the app opens on the map since 2026-12-07 (with an offer of Today); open Today */
+  await p.evaluate(() => window.OSAP_TODAY && window.OSAP_TODAY.show()); await p.waitForTimeout(400);
   const top = await p.evaluate(() => {
     const T = document.getElementById("today"), a = T && T.querySelector("[data-acct]"), g = T && T.querySelector("[data-tdset]");
     const box = (el) => { if (!el) return null; const r = el.getBoundingClientRect(); return { l: Math.round(r.left), r: Math.round(r.right), t: Math.round(r.top), h: Math.round(r.height) }; };
@@ -247,6 +250,40 @@ for (const [tok, vp, tag] of [["tok-free", { width: 1400, height: 900 }, "deskto
   await p.click("#today [data-tdset]"); await p.waitForTimeout(200); await p.click("#today [data-tdset]"); await p.waitForTimeout(200);
   ok(await p.evaluate(() => document.getElementById("tidy-pop").hidden), tag + " Today: a second tap on the gear closes Settings");
   ok(errors.length === 0, tag + " Today account: no page errors " + errors.join(" | "));
+  await ctx.close();
+}
+// 3c. the map's top bar, signed in (Shane 2026-12-07: "i need the top bar to say the user signed in and what plan they are on"):
+// the name and plan beside the gear, Upgrade below the top plan, a tap opens the plans. On laptops the header stays one row
+// with nothing overlapping (under 1440 px the Upgrade pill folds into an orange plan pill); on a phone the chip sits in the
+// picker row beside the gear and nothing scrolls sideways.
+for (const [tok, vp, tag, mob] of [["tok-free", { width: 1280, height: 800 }, "1280", false], ["tok-free", { width: 1440, height: 900 }, "1440", false], ["tok-free", { width: 390, height: 844 }, "phone", true], ["tok-full", { width: 1280, height: 800 }, "Full 1280", false]]) {
+  const { ctx, p, errors } = await open(tok, "", 3600e3, undefined, vp);
+  await p.evaluate(() => { if (window.OSAP_TODAY && window.OSAP_TODAY.isOpen()) window.OSAP_TODAY.hide(); }); await p.waitForTimeout(400);
+  /* the widest common fallback font: the CI runner's own was wider than a laptop's and wrapped the header there (a layout must
+     fit with it; tests/header_row_smoke.mjs lesson, 3 Dec) */
+  await p.addStyleTag({ content: '*{font-family:"DejaVu Sans",sans-serif!important}' }); await p.waitForTimeout(300);
+  const g = await p.evaluate(() => {
+    const h = document.querySelector("header"), a = document.getElementById("tidy-acct"), items = [];
+    for (const c of h.children) { const r = c.getBoundingClientRect(); if (getComputedStyle(c).display === "none" || !r.width || !r.height) continue; items.push({ id: c.id || c.className, l: r.left, r: r.right, t: r.top, b: r.bottom, mid: (r.top + r.bottom) / 2 }); }
+    const ar = a && a.getBoundingClientRect(), gr = document.getElementById("tidy-set").getBoundingClientRect();
+    return { text: a && !a.hidden ? a.innerText.replace(/\s+/g, " ").trim() : null, inHdr: !!(a && h.contains(a)), a: ar && { l: ar.left, r: ar.right, mid: (ar.top + ar.bottom) / 2, h: ar.height }, gmid: (gr.top + gr.bottom) / 2,
+      hh: h.getBoundingClientRect().height, items, sx: document.documentElement.scrollWidth - document.documentElement.clientWidth, w: innerWidth };
+  });
+  const free = tok === "tok-free";
+  const want = free ? (vp.width < 1440 ? "free Free" : "free Free Upgrade") : "full Full";
+  ok(g.text === want && g.inHdr, tag + " top bar: the name and plan show (" + JSON.stringify(g.text) + ")");
+  ok(g.a && g.a.r <= g.w && g.a.h >= 36 && g.sx <= 0, tag + " top bar: the chip is inside the screen, 36 px tall or more, nothing scrolls sideways " + JSON.stringify(g.a));
+  if (mob) ok(g.a && Math.abs(g.a.mid - g.gmid) < 12 && g.hh < 140, tag + " top bar: on a phone the chip sits beside the gear and the header stays two rows (" + Math.round(g.hh) + " px)");
+  else {
+    const mids = g.items.map((i) => i.mid), s2 = [...g.items].sort((x, y) => x.l - y.l); let lap = "";
+    for (let i = 1; i < s2.length; i++) for (let j = 0; j < i; j++) if (s2[i].l < s2[j].r - 1 && s2[i].t < s2[j].b - 1 && s2[j].t < s2[i].b - 1) lap += s2[j].id + "/" + s2[i].id + " ";
+    ok(Math.max(...mids) - Math.min(...mids) < 12 && g.hh < 70 && !lap, tag + " top bar: still one row, nothing overlaps (" + Math.round(g.hh) + " px" + (lap ? "; " + lap : "") + ")");
+  }
+  if (process.env.SHOT_DIR) await p.screenshot({ path: process.env.SHOT_DIR + "/topbar-" + tag.replace(/ /g, "-") + ".png", clip: { x: 0, y: 0, width: vp.width, height: mob ? 160 : 70 } });
+  await p.click("#tidy-acct"); await p.waitForTimeout(300);
+  const dlg = await wall(p);
+  ok(dlg && /Plan and sign-in/.test(dlg.text), tag + " top bar: tapping the chip opens Plan and sign-in");
+  ok(errors.length === 0, tag + " top bar: no page errors " + errors.join(" | "));
   await ctx.close();
 }
 // 4. Full plan
@@ -295,9 +332,13 @@ const auth = (p) => p.evaluate(() => localStorage.getItem("osap-auth"));
   await p.click('#tierdlg [data-tr="signup"]');
   ok((await p.inputValue('#tierdlg input[name="email"]')) === "mid@test", "Create an account keeps the typed email");
   await p.fill('#tierdlg input[name="password"]', "password9"); await p.click('#tierdlg button[type="submit"]'); await p.waitForTimeout(600);
+  ok(!signups.includes("mid@test") && !!(await p.$('#tierdlg input[name="agree"]:invalid')), "sign-up waits for the Terms box to be ticked");
+  ok(await p.evaluate(() => ["terms.html", "privacy.html", "refunds.html"].every((h) => document.querySelector('#tierdlg label.trterms a[href="' + h + '"]'))), "the Terms box links the Terms, Privacy and Refund policies");
+  await p.check('#tierdlg input[name="agree"]'); await p.click('#tierdlg button[type="submit"]'); await p.waitForTimeout(600);
   ok(/already has an account/.test(await msg(p)), "sign-up with a used email: says to sign in instead: " + (await msg(p)));
   await p.fill('#tierdlg input[name="email"]', "new@test"); await p.fill('#tierdlg input[name="password"]', "password9");
-  await p.click('#tierdlg button[type="submit"]'); await p.waitForTimeout(600);
+  await p.check('#tierdlg input[name="agree"]'); await p.click('#tierdlg button[type="submit"]'); await p.waitForTimeout(600);
+  ok(signupTerms.length && signupTerms.every((t) => t && t.version === TERMS_VERSION && t.at), "sign-up sends the ticked Terms version and time with the new account");
   ok(signups.includes("new@test") && /confirmation email/.test(await msg(p)) && !!(await wall(p)), "new account: asks to open the confirmation email: " + (await msg(p)));
   ok(errors.length === 0, "sign-in screen messages: no page errors " + errors.join(" | "));
   await ctx.close();
@@ -456,7 +497,7 @@ const auth = (p) => p.evaluate(() => localStorage.getItem("osap-auth"));
 // bars, 390x600) and a short desktop window (an installed app on a laptop, 1500x760)
 for (const [label, viewport] of [["phone", { width: 390, height: 600 }], ["desktop", { width: 1500, height: 760 }]]) {
   const { ctx, p, errors } = await open("tok-boss", "", 3600e3, undefined, viewport);
-  await p.getByRole("button", { name: "Open map" }).first().click(); await p.waitForTimeout(1500);
+  await p.evaluate(() => { if (window.OSAP_TODAY && window.OSAP_TODAY.isOpen()) window.OSAP_TODAY.hide(); }); /* the map (the app opens there since 2026-12-07) */ await p.waitForTimeout(1500);
   await p.evaluate(() => document.querySelector('[data-tidy="set"]').click()); await p.waitForTimeout(500);
   const m = await p.evaluate(() => { const d = document.getElementById("tidy-pop"), r = d.getBoundingClientRect(); d.scrollTop = 1e5; const u = d.querySelector('[data-tp="@users"]').getBoundingClientRect(); return { l: r.left, r: r.right, b: r.bottom, h: innerHeight, w: innerWidth, uTop: u.top, uBot: u.bottom, top: r.top }; });
   ok(m.l >= 0 && m.r <= m.w && m.b <= m.h, label + ": Settings fits the screen " + JSON.stringify(m));
@@ -468,7 +509,7 @@ for (const [label, viewport] of [["phone", { width: 390, height: 600 }], ["deskt
 {
   const { ctx, p, errors } = await open("tok-mid");
   const rv = () => p.evaluate(() => { const d = document.getElementById("revdlg"); return d && !d.hidden ? d.textContent : ""; });
-  await p.getByRole("button", { name: "Open map" }).first().click(); await p.waitForTimeout(1200);
+  await p.evaluate(() => { if (window.OSAP_TODAY && window.OSAP_TODAY.isOpen()) window.OSAP_TODAY.hide(); }); /* the map (the app opens there since 2026-12-07) */ await p.waitForTimeout(1200);
   await p.evaluate(() => document.querySelector('[data-tidy="set"]').click()); await p.waitForTimeout(400);
   ok(!!(await p.$('#tidy-pop [data-tp="@reviews"]')), "Settings lists Reviews");
   await p.click('#tidy-pop [data-tp="@reviews"]'); await p.waitForTimeout(1200);
@@ -549,7 +590,7 @@ for (const [label, viewport] of [["phone", { width: 390, height: 700 }]]) {
   ok((await p.evaluate(() => fetch("api/osap-qa", { method: "POST", headers: { authorization: "Bearer tok-full", "content-type": "application/json" }, body: JSON.stringify({ cmd: "add", op: "op-cust-123456", text: "customer note try" }) }).then((r) => r.status))) === 403, "QA: the server refuses a customer's note (403)");
   await ctx.close();
 }
-users["tok-qa"] = { id: uid(7), email: "qa@test", roles: ["qa"] }; meta[uid(7)] = { roles: ["qa"] };
+users["tok-qa"] = { id: uid(7), email: "qa@test", roles: ["qa"] }; meta[uid(7)] = { roles: ["qa"], osap_terms: { version: TERMS_VERSION, at: "2026-10-01T00:00:00Z" } };
 {
   const { ctx, p, errors } = await open("tok-qa", "?recovery_token=secret#access_token=secret", 3600e3, undefined, { width: 390, height: 844 });
   ok(await p.evaluate(() => !!document.getElementById("osap-qa-fab")), "QA: a staff tester has the QA button");
@@ -652,6 +693,29 @@ env.OSAP_EARLY_ACCESS = "off";
 {
   const r = await (await ACCOUNT(new Request(base + "api/osap-account", { headers: { authorization: "Bearer tok-early" } }))).json();
   ok(r.tier === "free" && r.early === false && !("paddle" in r), "early access ends with OSAP_EARLY_ACCESS=off, and the account answer has no Paddle settings " + JSON.stringify({ t: r.tier, e: r.early }));
+}
+// the Terms (tools/terms.mjs): an account that has not agreed is held on the Terms screen until it ticks the box
+users["tok-terms"] = { id: uid(8), email: "terms@test", roles: ["mid"] }; meta[uid(8)] = { roles: ["mid"] };
+{
+  const ask = (m, b) => ACCOUNT(new Request(base + "api/osap-account", { method: m, headers: { authorization: "Bearer tok-terms", "content-type": "application/json" }, body: b ? JSON.stringify(b) : undefined }));
+  const r0 = await (await ask("GET")).json();
+  ok(r0.terms && r0.terms.version === TERMS_VERSION && r0.terms.accepted === false, "Terms: an account that has not agreed is told so");
+  ok((await ask("POST", { accept: "2000-01-01" })).status === 409 && !meta[uid(8)].osap_terms, "Terms: agreeing to an old version is refused, and nothing is written");
+  const { ctx, p, errors } = await open("tok-terms");
+  const tw = await wall(p);
+  ok(tw && !tw.x && /Terms of Service/.test(tw.text) && !!(await p.$('#tierdlg form[data-tr-form="terms"] input[name="agree"]')), "Terms: the account is held on the Terms screen, with no close button");
+  await p.evaluate(() => window.OSAP_TIER.open && window.OSAP_TIER.open("plans")); await p.waitForTimeout(300);
+  ok(/Terms of Service/.test(((await wall(p)) || {}).text || ""), "Terms: opening Plan and sign-in still shows the Terms first");
+  await p.click('#tierdlg form[data-tr-form="terms"] button[type="submit"]'); await p.waitForTimeout(600);
+  ok(!meta[uid(8)].osap_terms && !!(await wall(p)), "Terms: without the tick nothing is saved and the screen stays");
+  await p.check('#tierdlg input[name="agree"]'); await p.click('#tierdlg form[data-tr-form="terms"] button[type="submit"]'); await p.waitForTimeout(1500);
+  const t = meta[uid(8)].osap_terms;
+  ok(t && t.version === TERMS_VERSION && t.via === "prompt" && Date.parse(t.at) > Date.now() - 600e3 && meta[uid(8)].roles.join() === "mid", "Terms: ticking the box writes the version and time to the account, keeping its plan " + JSON.stringify(t));
+  ok(!(await wall(p)), "Terms: once agreed, the Terms screen closes");
+  ok(errors.length === 0, "Terms: no page errors " + errors.join(" | "));
+  await ctx.close();
+  const r1 = await (await ask("GET")).json();
+  ok(r1.terms.accepted === true && r1.terms.at === new Date(Date.parse(t.at)).toISOString(), "Terms: the account answer now says agreed, with the time");
 }
 await browser.close(); server.close();
 console.log(fails ? fails + " FAILED" : "all passed");

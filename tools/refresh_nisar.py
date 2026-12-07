@@ -120,6 +120,90 @@ def find_sites(frames, now):
     return out
 
 
+# bcn-v1 (roadmap S1, Shane 7 Dec 2026 "build them all"): DME and TACAN aviation beacons (data/radars/navaids-dme.json, OurAirports,
+# public domain) as labels and an answer key. Their ground transponders reply on 962-1213 MHz, just below NISAR's band, so a site
+# within BCN_KM of one names it as a possible source; the log counts sites near one against the same sites moved 250 km east and
+# west (chance). Counts only in the log.
+BCN_KM = 15
+try:
+    with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data", "radars", "navaids-dme.json")) as _fh: BCN = json.load(_fh)["rows"]
+except Exception: BCN = []
+_bidx = defaultdict(list)
+for _b in BCN: _bidx[(math.floor(_b[0]), math.floor(_b[1]))].append(_b)
+def beacon_near(la, lo, lim=BCN_KM):
+    best, bd = None, lim
+    for a in range(math.floor(la) - 1, math.floor(la) + 2):
+        for o in range(math.floor(lo) - 1, math.floor(lo) + 2):
+            for b in _bidx.get((a, ((o + 180) % 360) - 180), []):
+                d = km(la, lo, b[0], b[1])
+                if d <= bd: best, bd = b, d
+    return (best, bd) if best else (None, None)
+def beacons(sites):
+    """labels each site with its nearest DME/TACAN within BCN_KM (s["bn"] = [ident, type, km, reply MHz]); returns (near, chance)"""
+    near, ch = 0, 0.0
+    for s in sites:
+        b, d = beacon_near(s["la"], s["lo"])
+        if b: near += 1; s["bn"] = [b[2], b[3], round(d), b[6]]
+        kx = 111.32 * max(0.05, math.cos(math.radians(s["la"])))
+        ch += sum(1 for sh in (250, -250) if beacon_near(s["la"], ((s["lo"] + sh / kx + 180) % 360) - 180)[0]) / 2
+    return near, ch
+
+
+# wz-v1 (tools/warzones.json, as tools/rfi_warzone.mjs for Sentinel-1; Shane 7 Dec 2026 "tools, not targets"): inside an active
+# war zone only the sites of WZ["delayDays"] days ago leave the job, centred on a grid point as rings of WZ["ringKm"] or more. No
+# land mask here, so the sea clause of the Sentinel-1 rule is left out; the edge, outline and eastOf clauses are the same.
+with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "warzones.json")) as _fh: WZ = json.load(_fh)
+
+
+def _in_poly(r, la, lo):
+    c, j = False, len(r) - 1
+    for i in range(len(r)):
+        xi, yi = r[i]; xj, yj = r[j]
+        if (yi > la) != (yj > la) and lo < (xj - xi) * (la - yi) / (yj - yi) + xi: c = not c
+        j = i
+    return c
+
+
+def _dist_poly(r, la, lo):
+    if _in_poly(r, la, lo): return 0.0
+    kx, best = math.cos(math.radians(la)), float("inf")
+    for i in range(len(r)):
+        ax, ay = r[i - 1]; bx, by = r[i]
+        dx, dy, px, py = (bx - ax) * kx, by - ay, (lo - ax) * kx, la - ay
+        L = dx * dx + dy * dy
+        t = max(0.0, min(1.0, (px * dx + py * dy) / L)) if L else 0.0
+        best = min(best, km(la, lo, ay + t * dy, ax + t * dx / kx))
+    return best
+
+
+def zone_at(la, lo):
+    for z in WZ["zones"]:
+        b = z["box"]
+        if not (b[0] <= lo <= b[2] and b[1] <= la <= b[3]): continue
+        d = _dist_poly(z["outline"], la, lo)
+        if d <= WZ["edgeKm"] or (d <= WZ["nearKm"] and lo >= z["eastOf"]): return z["id"]
+    return None
+
+
+def war_zones(sites, frames, now):
+    """sites outside every zone unchanged; inside, replaced by those found from frames at least delayDays old, made coarse"""
+    cut = now - WZ["delayDays"] * DAY
+    as_of, g = time.strftime("%Y-%m-%d", time.gmtime(cut)), WZ["gridDeg"]
+    out = [s for s in sites if not zone_at(s["la"], s["lo"])]
+    held = len(sites) - len(out)
+    snap = lambda x: round((math.floor(x / g) + 0.5) * g, 4)
+    seen, shown = set(), 0
+    for s in find_sites([f for f in frames if f["d"] <= as_of], cut):
+        z = zone_at(s["la"], s["lo"])
+        if not z: continue
+        la, lo = snap(s["la"]), snap(s["lo"])
+        sid = f"nwz-{z}-{la:.3f}_{lo:.3f}"
+        if sid in seen: continue
+        seen.add(sid); shown += 1
+        out.append({"id": sid, "la": la, "lo": lo, "r": max(WZ["ringKm"], s["r"]), "hits": s["hits"], "looks": s["looks"], "days": s["days"],
+                    "first": s["first"], "last": s["last"], "isr": s["isr"], "mhz": s["mhz"], "wz": {"z": z, "asOf": as_of, "delay": WZ["delayDays"]}})
+    return out, held, shown, as_of
+
 def refound(frames, now):
     """odd/even UTC day split: share of each half's sites found again in the other within MERGE_KM, and the same with the other
     half moved 250 km east and west (chance)"""
@@ -268,19 +352,21 @@ def main():
     state["skip"] = {k: v for k, v in state["skip"].items() if k in {g["id"] for g in listed} or v >= 9}
     if len(state["skip"]) > 100000: state["skip"] = {}
     frames = state["frames"]
-    sites = find_sites(frames, now)
+    sites, wz_held, wz_shown, wz_as_of = war_zones(find_sites(frames, now), frames, now)
     days_have = sorted({f["d"] for f in frames})
     complete = bool(state.get("bf")) and state["bf"] <= win0
     rf = refound(frames, now) if frames else {"n": 0, "hit": 0, "chance": 0}
+    bn_near, bn_ch = beacons([x for x in sites if not x.get("wz")])
     body = {"schema": SCHEMA, "rules": RULES, "built": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(now)), "src": SOURCE,
             "params": {"isr": ISR_MIN, "k": K_MED, "hits": MIN_HITS, "days": MIN_DAYS, "ratio": MIN_RATIO, "cell": CELL, "merge": MERGE_KM},
             "window": {"days": WINDOW_D, "oldest": days_have[0] if days_have else None, "newest": days_have[-1] if days_have else None, "complete": complete},
-            "frames": len(frames), "refound": rf, "sites": sites}
+            "frames": len(frames), "refound": rf, "sites": sites, "beacons": {"v": "bcn-v1", "km": BCN_KM, "n": len(BCN), "near": bn_near, "chance": round(bn_ch, 1)},
+            "warzone": {"v": WZ["v"], "delay": WZ["delayDays"], "ring": WZ["ringKm"], "asOf": wz_as_of, "held": wz_held, "shown": wz_shown, "zones": WZ["zones"]}}
     with open(os.path.join(OUT, "nisar.json"), "w") as fh: json.dump(body, fh, separators=(",", ":"))
     with gzip.open(os.path.join(OUT, "nisar-state.json.gz"), "wt") as fh: json.dump(state, fh, separators=(",", ":"))
     pc = lambda x: f"{round(100 * x['hit'] / x['n'])}% of {x['n']}" if x["n"] else "-"
-    print(f"nisar {RULES}: {len(frames)} frames over {len(days_have)} days ({'complete' if complete else 'filling'}); sites {len(sites)}; "
-          f"refound {pc(rf)} vs {round(100 * rf['chance'] / rf['n']) if rf['n'] else '-'}% by chance")
+    print(f"nisar {RULES}: {len(frames)} frames over {len(days_have)} days ({'complete' if complete else 'filling'}); sites {len(sites)} (war zones {wz_held} held back, {wz_shown} shown coarse as of {wz_as_of}); "
+          f"refound {pc(rf)} vs {round(100 * rf['chance'] / rf['n']) if rf['n'] else '-'}% by chance; near a DME/TACAN beacon (within {BCN_KM} km) {bn_near} vs {bn_ch:.1f} by chance")
 
 
 DEADLINE = 0

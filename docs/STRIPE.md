@@ -17,6 +17,7 @@ Early access (every signed-in account on Full) ends with `OSAP_EARLY_ACCESS=off`
 | `STRIPE_PRICE_FULL` | `monthly_price_id,yearly_price_id` |
 | `STRIPE_MANAGED` | `on` |
 | `STRIPE_TEAMS` | leave unset; `off` closes team checkout without touching Mid and Full |
+| `STRIPE_TOS` | leave unset; `on` adds Stripe's own "I agree to the Terms of Service" box to every checkout, as a second record. First set the Terms URL in the Stripe Dashboard (Settings > Public details), or Stripe refuses the checkout |
 
 Sandbox keys go in the **Deploy Previews** context only, so the live site never offers a test checkout. Live keys go in
 **Production** when the live test purchase has passed.
@@ -54,3 +55,12 @@ team, card `4242 4242 4242 4242`. Back on OSAP the team turns paid and the admin
 
 On a deploy preview with the sandbox keys: sign in, choose Mid or Full, pay with card `4242 4242 4242 4242`, any future
 expiry, any CVC. Back on OSAP the plan switches on within a few seconds (the webhook sets the plan role in Netlify Identity).
+
+## Terms agreement
+
+Every account ticks "I have read and agree to the Terms of Service, Privacy Policy and Refund Policy" (tools/terms.mjs): at
+sign-up, or, for an account made before this, on the Terms screen the next time it opens OSAP. The server writes
+`app_metadata.osap_terms = { version, at, recorded, via }`; the owner's Users list shows the date. Both checkouts
+(`/api/stripe-checkout` and team checkout) refuse an account that has not agreed to the current version (403). When the
+Terms, Privacy or Refunds pages change what someone agrees to, change `TERMS_VERSION` in tools/terms.mjs: every account is
+asked again.

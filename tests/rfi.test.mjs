@@ -145,6 +145,16 @@ try { swx = fixSite(sw_, swl); } catch (e) { swErr = e.message; }
 ok(!swErr && swx && km(swx.la, swx.lo, ...mv(E[1], E[0])) < 8, "south-west of 0,0: a fix, no crash " + (swErr || (swx && km(swx.la, swx.lo, ...mv(E[1], E[0])).toFixed(1) + " km")));
 ok(fixSite(fsite, lines.slice(0, 4)) === null, "fewer than 5 passes: no fix, the strip crossing stays");
 ok(fixSite({ ...fsite, la: fsite.la + 1, area: fsite.area.map((q) => [q[0], q[1] + 1]) }, lines) === null, "lines that cross outside the site's flagged area (another transmitter): no fix");
+// fd-v1: why a site has or lacks a fix, counts and distances only (never a position)
+const dg = (site, ls) => { const d = {}; fixSite(site, ls, { diag: d }); return d; };
+const dOk = dg(fsite, lines), dOne = dg(fsite, lines.filter((l) => l.geo === "A99")), dFew = dg(fsite, lines.slice(0, 4)), dOff = dg({ ...fsite, la: fsite.la + 0.45, r: 10, area: fsite.area.map((q) => [q[0], q[1] + 0.45]) }, lines);
+ok(dOk.why === "ok" && dOk.n === 15 && Object.keys(dOk.per).length === 3 && Object.values(dOk.per).reduce((a, b) => a + b, 0) === 15 && dOk.ang >= 0 && dOk.ang <= 90 && dOk.spread >= 0 && dOk.a === fx.a, "diag: a fix says how it was made (" + JSON.stringify(dOk) + ")");
+ok(dOne.why === "onelook" && dOne.n === 6 && dOne.ang === null, "diag: one look only says so");
+ok(dFew.why === "few" && dFew.n === 4, "diag: fewer than 5 lines says so");
+ok(dOff.why === "off" && dOff.off > 25 && !("la" in dOff) && !("lo" in dOff), "diag: lines meeting outside the area give the distance, never the point (" + dOff.off + " km)");
+const wideL = lines.map((l, i) => ({ ...l, la: l.la + (i % 2 ? 0.25 : -0.25) }));
+const dW = dg(fsite, wideL);
+ok(dW.why === "wide" && dW.a > 40 || dW.why === "off", "diag: scattered lines that do not meet tightly say wide (" + JSON.stringify(dW) + ")");
 const flat = bs.map((x) => ({ ...x, b: x.b.map((y) => [y[0], y[1], 30]) }));
 ok(burstLines(flat).length === 0, "bursts that never stand out give no lines");
 const weak = bs.map((x) => ({ ...x, b: x.b.map((y) => [y[0], y[1], y[2] === 250 ? 70 : y[2] === 80 ? 40 : y[2]]) }));

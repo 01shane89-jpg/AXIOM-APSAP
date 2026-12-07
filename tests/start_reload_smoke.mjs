@@ -15,6 +15,7 @@ import { readFile, mkdtemp } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { extname, join, normalize } from "node:path";
 import { chromium, devices } from "playwright";
+import { TERMS_VERSION } from "../tools/terms.mjs"; // every account here has agreed to the Terms, so OSAP opens without the Terms screen
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".json": "application/json", ".png": "image/png", ".webp": "image/webp", ".svg": "image/svg+xml", ".webmanifest": "application/manifest+json" };
 const root = process.cwd();
 const users = { "tok-full": { id: "u3", email: "full@test", roles: ["full"] } };
@@ -33,7 +34,7 @@ const server = createServer(async (req, res) => {
   if (p === ".netlify/identity/user") {
     const who = users[(req.headers.authorization || "").replace(/^Bearer /, "")];
     if (!who) { res.writeHead(401); res.end("{}"); return; }
-    res.writeHead(200, { "content-type": "application/json" }); res.end(JSON.stringify({ id: who.id, email: who.email, app_metadata: { roles: who.roles, osap_seen: new Date().toISOString() } })); return;
+    res.writeHead(200, { "content-type": "application/json" }); res.end(JSON.stringify({ id: who.id, email: who.email, app_metadata: { roles: who.roles, osap_seen: new Date().toISOString(), osap_terms: { version: TERMS_VERSION, at: "2026-10-01T00:00:00Z" } } })); return;
   }
   if (p === ".netlify/identity/token") {
     const f = new URLSearchParams(await body(req));
@@ -79,7 +80,7 @@ async function signedIn(state) {
   const ctx = await browser.newContext({ ...devices["Pixel 7"], serviceWorkers: "block" });
   await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.abort());
   /* signed in, the sign-in ran out while the app was closed */
-  await ctx.addInitScript({ content: "if(!sessionStorage.getItem('t-seeded'))try{sessionStorage.setItem('t-seeded','1');localStorage.setItem('osap-auth',JSON.stringify({access_token:'tok-full',refresh_token:'tok-full',until:Date.now()-60e3}))}catch(e){}" });
+  await ctx.addInitScript({ content: "if(!sessionStorage.getItem('t-seeded'))try{sessionStorage.setItem('t-seeded','1');localStorage.setItem('osap-auth',JSON.stringify({access_token:'tok-full',refresh_token:'tok-full',until:Date.now()-60e3}));localStorage.setItem('osap-home','\"today\"')}catch(e){}" });
   await ctx.addInitScript({ content: WATCH });
   const p = await ctx.newPage(), errors = [];
   p.on("pageerror", (e) => errors.push(String(e.message)));
@@ -123,6 +124,8 @@ async function newRelease(what, holdMs) {
   await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.abort());
   await ctx.route(/\/slow-picture\.png/, async (r) => { await new Promise((ok) => setTimeout(ok, holdMs)); r.fulfill({ status: 404, body: "" }); });
   await ctx.addInitScript({ content: WATCH });
+  /* Today as the start screen (Today's footer): since 2026-12-07 a fresh open lands on the map unless the person chose Today */
+  await ctx.addInitScript(() => { try { if (!localStorage.getItem("osap-home")) localStorage.setItem("osap-home", JSON.stringify("today")); } catch (e) {} });
   swVer = "v1";
   let p = await ctx.newPage();
   await p.goto(base);

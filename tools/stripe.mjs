@@ -77,7 +77,7 @@ export function form(obj, pre = "", out = []) {
 }
 
 /** The Checkout Session for one personal plan: a subscription, the user's id on it, Stripe Tax when switched on. */
-export function sessionBody({ price, uid, email, origin, tax, managed }) {
+export function sessionBody({ price, uid, email, origin, tax, managed, tos }) {
   if (managed) tax = false; // Managed Payments works out the tax itself and refuses automatic_tax
   return {
     mode: "subscription",
@@ -90,6 +90,7 @@ export function sessionBody({ price, uid, email, origin, tax, managed }) {
     "managed_payments": managed ? { enabled: "true" } : undefined,
     "billing_address_collection": tax || managed ? "required" : undefined,
     "allow_promotion_codes": "true",
+    "consent_collection": tos ? { terms_of_service: "required" } : undefined,
     "success_url": origin + "/?checkout=done#settings",
     "cancel_url": origin + "/?checkout=cancel#settings",
   };
@@ -105,7 +106,9 @@ export function stripeEnv(get) {
   if (!/^sk_(test|live)_/.test(key) || !(prices.mid || prices.full)) return { ok: false };
   const on = (k) => /^(1|true|yes|on)$/i.test(String(get(k) || ""));
   const teams = !/^(0|false|no|off)$/i.test(String(get("STRIPE_TEAMS") || "").trim());
-  return { ok: true, key, test: /^sk_test_/.test(key), prices, tax: on("STRIPE_TAX"), managed: on("STRIPE_MANAGED"), teams };
+  // STRIPE_TOS=on: Stripe's own "I agree to the Terms of Service" box on its checkout page, a second record of the agreement
+  // (it needs the Terms URL set in the Stripe Dashboard, Settings > Public details, or Stripe refuses the checkout)
+  return { ok: true, key, test: /^sk_test_/.test(key), prices, tax: on("STRIPE_TAX"), managed: on("STRIPE_MANAGED"), teams, tos: on("STRIPE_TOS") };
 }
 
 /* ---------- Team, Organisation and paid pilot ---------- */
@@ -128,7 +131,7 @@ export function couponBody(q, team) {
 }
 /** The Checkout Session for a team: every line of the quote at its own price, the team on the subscription (or, for the pilot,
     on the one-off payment), and the coupon when there is a discount. */
-export function teamSessionBody({ team, plan, interval, q, email, origin, tax, managed, coupon, launch, credit }) {
+export function teamSessionBody({ team, plan, interval, q, email, origin, tax, managed, tos, coupon, launch, credit }) {
   if (managed) tax = false;
   const once = plan === "pilot";
   const meta = { osap_team: team, osap_plan: plan, osap_interval: interval, osap_seats: String(q.seats), osap_launch: launch ? "1" : undefined, osap_credit: credit ? "1" : undefined };
@@ -146,6 +149,7 @@ export function teamSessionBody({ team, plan, interval, q, email, origin, tax, m
     "automatic_tax": tax ? { enabled: "true" } : undefined,
     "managed_payments": managed ? { enabled: "true" } : undefined,
     "billing_address_collection": tax || managed ? "required" : undefined,
+    "consent_collection": tos ? { terms_of_service: "required" } : undefined,
     "success_url": origin + "/?checkout=team#settings",
     "cancel_url": origin + "/?checkout=cancel#settings",
   };

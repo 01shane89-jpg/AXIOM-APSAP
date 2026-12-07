@@ -53,7 +53,7 @@ const FIX = { schema: "osap-rfi/1", rules: "rfi-v1", built: new Date(NOW - 40 * 
       sats: [["S1C", 3, 5], ["S1D", 3, 4]], cf: { g: "high", pts: 4, why: [[2, "sats"], [1, "geo2"], [1, "many"]], loc: "narrowed" } },
     { id: "rfi-1001-1300", la: 40.1, lo: -79.9, r: 44, cells: 30, area: [[-80.3, 39.7], [-79.5, 39.8], [-79.4, 40.4], [-80.2, 40.4]], st: "new", hits: 3, looks: 8, days: 3, geo: 1,
       recent: [3, 3], base: [0, 5], psd: 12, first: iso(NOW - 25 * DAY), last: iso(NOW - 2 * DAY), passes: [pass(2, "D", 33, "IW3"), pass(14, "D", 33, "IW3"), pass(25, "D", 33, "IW3")],
-      sats: [["S1C", 3, 4], ["S1D", 0, 4]], cf: { g: "low", pts: -2, why: [[-1, "onesat"], [-1, "strip"]], loc: "strip" } },
+      sats: [["S1C", 3, 4], ["S1D", 0, 4]], cf: { g: "low", pts: -2, why: [[-1, "onesat"], [-1, "strip"]], loc: "strip" }, fd: { n: 0, per: {}, ang: null, spread: 0, why: "few" } },
     // triangulated (fix-v1): the marker moves to the fix, an ellipse replaces the outline, the crossing lines show with the pop-up
     { id: "rfi-2843-1009", la: 10.95, lo: 104.3, r: 30, cells: 4, area: [[104.2, 10.85], [104.4, 10.85], [104.4, 11.05], [104.2, 11.05]], st: "quiet", hits: 8, looks: 10, days: 8, geo: 3,
       recent: [0, 4], base: [8, 6], psd: 300, first: iso(NOW - 85 * DAY), last: iso(NOW - 40 * DAY), passes: [pass(40, "A", 99, "IW2")],
@@ -62,8 +62,13 @@ const FIX = { schema: "osap-rfi/1", rules: "rfi-v1", built: new Date(NOW - 40 * 
           [103.8, 10.88, 104.4, 10.92, iso(NOW - 60 * DAY).slice(0, 16) + "Z", "S1D", "A12", 90], [103.7, 10.92, 104.5, 10.88, iso(NOW - 50 * DAY).slice(0, 16) + "Z", "S1C", "A99", 60],
           [104.5, 10.94, 103.7, 10.87, iso(NOW - 40 * DAY).slice(0, 16) + "Z", "S1D", "D91", 75]],
       kr: [["Test Radar <b>", "KH", 12, 5430, "in"], ["Far Radar", "KH", 41, 5625, "out"]], ka: ["Phnom Penh International Airport", "VDPP", 20, "L", 0],
-      sats: [["S1C", 8, 10]], cf: { g: "moderate", pts: 3, why: [[2, "geo3"], [1, "fixed"]], loc: "placed" } }] };
+      sats: [["S1C", 8, 10]], cf: { g: "moderate", pts: 3, why: [[2, "geo3"], [1, "fixed"]], loc: "placed" }, fd: { n: 12, per: { A99: 5, D91: 4, A12: 3 }, ang: 18, spread: 9, why: "ok", a: 14 } }] };
 
+// wz-v2 (tools/rfi_warzone.mjs): one site inside the Ukraine war zone, as the job sends it: a coarse ring, 30 days late, nothing that pins it
+const WZFIX = { ...FIX, counts: { ...FIX.counts, sites: 4 }, warzone: { v: "wz-v2", delay: 30, ring: 15, asOf: iso(NOW - 30 * DAY).slice(0, 10), zones: [{ id: "ua", name: "Ukraine and the Russian border regions", since: "2022-02-24" }] },
+  sites: FIX.sites.concat([{ id: "rfi-wz-ua-49.875_36.625", la: 49.875, lo: 36.625, r: 31, st: "recurring", hits: 6, looks: 9, days: 6, geo: 2, sats: [["S1C", 6, 9]],
+    first: iso(NOW - 80 * DAY), last: iso(NOW - 35 * DAY), act: "x.....x.....x.....x.....x.....x.....o.....o....................................................",
+    cf: { g: "moderate", pts: 2, why: [[1, "geo2"], [1, "many"]], loc: "narrowed" }, wz: { z: "ua", asOf: iso(NOW - 30 * DAY).slice(0, 10), delay: 30 } }]) };
 const OSM = { elements: [
   { type: "way", id: 101, center: { lat: 10.93, lon: 104.12 }, tags: { man_made: "radome", name: "Dome A" } },
   { type: "node", id: 102, lat: 10.8, lon: 104.0, tags: { man_made: "tower", "tower:type": "radar" } },
@@ -78,7 +83,7 @@ const NEWFIX = { schema: "osap-rfi-new/1", rules: "rfi-v1", built: new Date(NOW 
     { id: "watch:border:11.45,104.80:repeat", kind: "watch", wk: "repeat", area: "Thailand-Cambodia border", la: 11.45, lo: 104.8, r: 25, geo: 2, hits: 3, looks: 9, days: 3, since: { t: iso(NOW - 3 * DAY), id: "S1C_IW_GRDH_1SDV_WATCH" } }] };
 const NISARFIX = { schema: "osap-nisar/1", rules: "nisar-v1", built: new Date(NOW - 3 * 36e5).toISOString(), src: { credit: "Contains NISAR data (NASA/ISRO), distributed by the Alaska Satellite Facility DAAC" },
   window: { days: 48, oldest: iso(NOW - 40 * DAY).slice(0, 10), newest: iso(NOW - DAY).slice(0, 10), complete: false }, frames: 1830, refound: { n: 760, hit: 280, chance: 90 },
-  sites: [{ id: "n1", la: 10.7, lo: 103.5, r: 12, hits: 5, looks: 7, days: 4, first: iso(NOW - 30 * DAY).slice(0, 10), last: iso(NOW - 2 * DAY).slice(0, 10), isr: 42.5, mhz: [1240, 1294], cells: 2 }] };
+  sites: [{ id: "n1", la: 10.7, lo: 103.5, r: 12, hits: 5, looks: 7, days: 4, first: iso(NOW - 30 * DAY).slice(0, 10), last: iso(NOW - 2 * DAY).slice(0, 10), isr: 42.5, mhz: [1240, 1294], cells: 2, bn: ["PNH", "VOR-DME", 6, 1168] }], beacons: { v: "bcn-v1", km: 15, n: 4091, near: 96, chance: 57.5 } };
 async function open(opts, mode = {}) {
   const ctx = await browser.newContext({ serviceWorkers: "block", ...opts });
   const errors = [], got = [];
@@ -86,7 +91,7 @@ async function open(opts, mode = {}) {
   if (mode.init) await ctx.addInitScript(mode.init);
   // nisar-v1 (tools/refresh_nisar.py): one possible L-band emitter, only when a test asks for it
   if (mode.nisar) await ctx.route(/live-nisar\/nisar\.json/, (r) => { got.push("nisar.json"); return r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(NISARFIX) }); });
-  await ctx.route(/live-rfi\/rfi\.json/, (r) => { got.push("rfi.json"); return mode.down ? r.fulfill({ status: 404, body: "" }) : r.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify(FIX) }); });
+  await ctx.route(/live-rfi\/rfi\.json/, (r) => { got.push("rfi.json"); return mode.down ? r.fulfill({ status: 404, body: "" }) : r.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify(mode.wz ? WZFIX : FIX) }); });
   await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)(?!raw\.githubusercontent\.com\/01shane89-jpg\/AXIOM-APSAP\/live-rfi\/)/, (r) => r.abort());
   // (registered after the catch-all, so they win) the area check's OpenStreetMap query (Overpass): a radome and a radar tower near the triangulated site, the first server busy
   await ctx.route(/overpass-api\.de\/api\/interpreter/, (r) => { got.push("overpass-1"); return r.fulfill({ status: 429, body: "" }); });
@@ -116,6 +121,7 @@ const txt = (h) => h.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
   await p.evaluate(() => { window.__asapMap.setView([25, 20], 3, { animate: false }); }); await p.waitForTimeout(300);
   await p.check('#ml-rfi input[data-rfi="on"]'); await p.waitForTimeout(1500);
   ok((await kinds(p)).filter((x) => x === "area").length === 0, "desktop: zoomed out, markers only (no outlines)");
+  ok(await p.evaluate(() => { const ls = window.OSAP_RFI.layer().getLayers(); const n = ls.find((x) => x.rfi === "site:new"), b = ls.find((x) => x.rfi === "site:back"); return n.options.fillOpacity === 0.45 && b.options.fillOpacity === 0.95 && !n.unfixed && !n.options.dashArray; }), "desktop: zoomed out, solid dots; a low-confidence one is paler, same shape");
   await p.evaluate(() => { window.__asapMap.setView([10.5, 103.6], 7, { animate: false }); }); await p.waitForTimeout(600);
   const k = await kinds(p);
   ok(got.includes("rfi.json") && k.filter((x) => x === "area").length === 2 && k.includes("site:back") && k.includes("site:new"), "desktop: two markers by status and two outlines: " + k.join(","));
@@ -132,7 +138,9 @@ const txt = (h) => h.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
   const lowT = txt(await popOf(p, "site:new"));
   ok(/really here: Low \. Placement: one flagged strip only/.test(lowT) && /− Sentinel-1D listened here 4 times and never heard it − Heard from one orbit only/.test(lowT), "desktop: a low grade says what counts against it");
   ok(/really here: Moderate \. Placement: triangulated by crossing passes\. \+ Heard from 3 different orbits and look directions/.test(txt(await popOf(p, "site:quiet"))), "desktop: moderate, triangulated");
-  ok(await p.evaluate(() => { const ls = window.OSAP_RFI.layer().getLayers(); const n = ls.find((x) => x.rfi === "site:new"), b = ls.find((x) => x.rfi === "site:back"); return n.options.fillOpacity === 0.45 && b.options.fillOpacity === 0.95; }), "desktop: a low-confidence marker is paler, same shape");
+  ok(await p.evaluate(() => { const ls = window.OSAP_RFI.layer().getLayers(); const n = ls.find((x) => x.rfi === "site:new"), b = ls.find((x) => x.rfi === "site:back"), q = ls.find((x) => x.rfi === "site:quiet"); return n.unfixed && b.unfixed && n.options.fillOpacity === 0 && b.options.fillOpacity === 0 && n.options.dashArray && b.options.dashArray && !q.unfixed && !q.options.dashArray; }), "desktop: zoomed in, untriangulated sites lose the solid dot (hollow dashed ring), the triangulated one keeps it");
+  ok(/Why no fix : no pass here reported where along the track the interference came in/.test(txt(await popOf(p, "site:new"))) && /How this fix was made : 12 pass lines from 3 looks \(5, 4, 3 per look\)\. .*95% ellipse came to 14 by 5 km .* cross at only about 18°/.test(txt(await popOf(p, "site:quiet"))), "desktop: pop-up says why a site has no fix, or how its fix was made");
+  ok(/no point to show: it can be anywhere in the dashed outline/.test(txt(await popOf(p, "site:new"))) && !/no point to show/.test(txt(await popOf(p, "site:quiet"))), "desktop: pop-up says an untriangulated site has no point");
   const q2 = txt(await popOf(p, "site:quiet"));
   ok(/Not heard lately: switched off, moved, or pointing away\./.test(q2) && !/Hatched/.test(q2), "desktop: a quiet site's pattern line; no hatch note without missing days");
   ok(!/Activity/.test(txt(await popOf(p, "site:new"))), "desktop: a site without a history string shows no strip");
@@ -196,9 +204,13 @@ const txt = (h) => h.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
   await p.evaluate(() => document.querySelector('[data-rfipl-do="next"]').click()); await p.evaluate(() => document.querySelector('[data-rfipl-do="next"]').click()); await p.waitForTimeout(200);
   ps = await plState();
   ok(ps.k === 3 && ps.drawn === 3 && /Pass 3 of 5/.test(await plLeg()) && /S1D ascending, orbit 12/.test(await plLeg()), "desktop: Next adds the passes one by one (3 of 5 drawn)");
-  ok(await p.evaluate(() => { const w = []; window.__asapMap.eachLayer((x) => { if (x.rfi === "pl" && x.getLatLngs) w.push([x.options.weight, x.options.color]); }); return w.length === 3 && w.filter((q) => q[0] === 5).length === 1 && new Set(w.map((q) => q[1])).size === 3; }), "desktop: the newest pass shown is bold, one colour per look");
+  ok(await p.evaluate(() => { const w = []; window.__asapMap.eachLayer((x) => { if (x.rfi === "pl" && x.getLatLngs) w.push([x.options.weight, x.options.color]); }); return w.length === 3 && w.filter((q) => q[0] === 3).length === 1 && w.filter((q) => q[0] === 1.5).length === 2 && new Set(w.map((q) => q[1])).size === 3; }), "desktop: thin lines, the newest pass shown a little bolder, one colour per look");
   await p.evaluate(() => { const r = document.querySelector("[data-rfipl-k]"); r.value = "5"; r.dispatchEvent(new Event("input", { bubbles: true })); }); await p.waitForTimeout(200);
   ok((await plState()).drawn === 5, "desktop: the slider shows every pass up to the one picked");
+  ps = await plState(); lg = await plLeg();
+  ok(ps.agree && ps.agree.looks === 3 && ps.agree.of === 3 && ps.agree.km2 > 0 && ps.agree.ang < 40 && /Best agreement \(yellow\): lines from 3 of 3 looks overlap over about \d+ km²/.test(lg) && /cross at only about \d+°/.test(lg) && /its faint band is its error, about 6 km either side/.test(lg), "desktop: best-agreement zone and plain agreement text (" + JSON.stringify(ps.agree) + ")");
+  if (OUT) await p.screenshot({ path: OUT + "/rfi-passlines.png" });
+  ok(await p.evaluate(() => { const k = {}; window.__asapMap.eachLayer((x) => { if (/^pl/.test(x.rfi || "")) k[x.rfi] = (k[x.rfi] || 0) + 1; }); const P = window.__asapMap; let far = 0; P.eachLayer((x) => { if (x.rfi === "pl" && x.getLatLngs) x.getLatLngs().forEach((q) => { if (P.distance(q, [10.9, 104.1]) > 25500) far++; }); }); return k.plzone === 1 && k.plring === 1 && k.plband === 5 && far === 0; }), "desktop: one zone, the cut circle, a faint band per line, and no line runs past the circle");
   await p.evaluate(() => document.querySelector('[data-rfipl-do="play"]').click()); await p.waitForTimeout(150);
   ps = await plState();
   ok(ps.playing && ps.k === 1, "desktop: Play starts again from the first pass");
@@ -319,12 +331,48 @@ const txt = (h) => h.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
   const lp = txt(await popOf(n.p, "lband"));
   ok(/Possible L-band emitter L band, about 1\.24 and 1\.29 GHz/.test(lp) && /on 5 of 7 passes that looked, on 4 days/.test(lp) && /Placed to about 12 km/.test(lp) && /not a bearing/.test(lp) &&
     /found again on even days 37% of the time, against 12% by chance/.test(lp) && /not an identification/.test(lp) && /NISAR data \(NASA\/ISRO\)/.test(lp), "L band: pop-up gives band, passes, placement, the check and the caveat: " + lp.slice(0, 200));
+  ok(/Aviation beacon nearby : VOR-DME PNH, 6 km \(replies on 1168 MHz\)\. These beacons transmit just below NISAR's band and are a likely source: 96 L-band sites sit within 15 km of one, against 57\.5 by chance/.test(txt(lp)), "L band: a nearby DME/TACAN beacon is named as a likely source, with the count against chance");
   const stt = await n.p.evaluate(() => document.getElementById("rfi-st").textContent);
   ok(/L band \(NISAR\): 1 possible emitter from 1,830 passes, still filling 48 days\./.test(stt), "L band: status line counts them " + stt.slice(-120));
   await n.p.evaluate(() => { document.querySelector('#ml-rfi [data-rfi="lb"]').click(); }); await n.p.waitForTimeout(300);
   ok(!(await kinds(n.p)).some((x) => /lb/.test(x)) && JSON.parse(await n.p.evaluate(() => localStorage.getItem("osap-rfi"))).lb === false, "L band: the switch hides them and is remembered");
   ok(n.errors.length === 0, "L band: no page errors " + n.errors.join(" | "));
   await n.ctx.close();
+}
+{
+  // wz-v1: inside the war zone a coarse ring, the pop-up says why, and none of the pinpointing tools (here or in the terrain tools)
+  const z = await open({ viewport: { width: 1360, height: 860 } }, { wz: true });
+  await om(z.p); await z.p.waitForTimeout(300);
+  await z.p.evaluate(() => { window.__asapMap.setView([49.9, 36.6], 7, { animate: false }); }); await z.p.waitForTimeout(300);
+  await z.p.check('#ml-rfi input[data-rfi="on"]'); await z.p.waitForTimeout(1800);
+  const k = await kinds(z.p);
+  ok(k.filter((x) => x === "wzring").length === 1 && k.includes("site:recurring"), "war zone: one coarse ring at zoom 7 " + JSON.stringify(k));
+  const zp = await z.p.evaluate(() => { const l = window.OSAP_RFI.layer().getLayers().find((x) => x.site === "rfi-wz-ua-49.875_36.625"); const c = l.getPopup().getContent(); return { pop: typeof c === "function" ? c(l) : c, tip: l.getTooltip().getContent() }; });
+  const zt = txt(zp.pop);
+  ok(/Inside an active war zone \(Ukraine and the Russian border regions\)\. Shown as it was on/.test(zt) && /30 days late, as a ring of 31 km round a grid point/.test(zt) && /not target lists/.test(zt) && /somewhere within about 31 km/.test(zt), "war zone: the pop-up says why: " + zt.slice(0, 260));
+  ok(!/data-radarsite|data-radarcov|data-rfipl|data-rfiscan|data-rfisat/.test(zp.pop) && !/Flagged passes/.test(zt) && /war zone, as of/.test(zp.tip), "war zone: no terrain search, coverage, pass lines, area check or pass list; tooltip says war zone");
+  const rs = await z.p.evaluate(async () => { if (!window.OSAP_RADARSITE) return null; const r = await window.OSAP_RADARSITE.best(49.9, 36.6); const st = window.OSAP_RADARSITE.state(); const n = await window.OSAP_RADARSITE.narrow({ la: 49.9, lo: 36.6, r: 31 }); return { r, n, err: st.err, out: !!window.OSAP_RADARSITE.warZoneAt(13.7, 100.5) }; });
+  ok(rs && rs.r === null && rs.n === null && /Not offered inside an active war zone/.test(rs.err) && rs.out === false, "war zone: best spots and narrow the search refuse inside it, not outside: " + JSON.stringify(rs));
+  ok(z.errors.length === 0, "war zone: no page errors " + z.errors.join(" | "));
+  await z.ctx.close();
+}
+// the switch lasts for this visit only (Shane 2026-12-07: a fresh open landed with the radar emitters already on): a reload in the
+// same tab (as a country change does) keeps it on; a fresh open (a new tab, no sessionStorage) starts with it off, settings kept
+{
+  const o = await open({ viewport: { width: 1360, height: 860 } });
+  await om(o.p); await o.p.waitForTimeout(400);
+  await o.p.check('#ml-rfi input[data-rfi="on"]'); await o.p.waitForTimeout(800);
+  await o.p.evaluate(() => { const v = JSON.parse(localStorage.getItem("osap-rfi")); v.show = "high"; localStorage.setItem("osap-rfi", JSON.stringify(v)); });
+  await o.p.reload({ waitUntil: "domcontentloaded" });
+  await o.p.waitForFunction(() => window.OSAP_RFI, null, { timeout: 90000 }); await o.p.waitForTimeout(800);
+  ok(await o.p.evaluate(() => window.OSAP_RFI.on()), "visit: a reload in the same tab keeps the layer on");
+  const p2 = await o.ctx.newPage(); p2.on("pageerror", (e) => o.errors.push(e.message));
+  await p2.goto(base, { waitUntil: "domcontentloaded" });
+  await p2.waitForFunction(() => window.OSAP_RFI, null, { timeout: 90000 }); await p2.waitForTimeout(800);
+  const s2 = await p2.evaluate(() => ({ on: window.OSAP_RFI.on(), show: JSON.parse(localStorage.getItem("osap-rfi")).show }));
+  ok(s2.on === false && s2.show === "high", "fresh open: the layer starts off, its settings are kept " + JSON.stringify(s2));
+  ok(o.errors.length === 0, "visit: no page errors " + o.errors.join(" | "));
+  await o.ctx.close();
 }
 await browser.close(); server.close();
 console.log(fails ? fails + " FAILED" : "all passed");

@@ -12,8 +12,8 @@ on:
     - cron: "41 */6 * * *"
   workflow_dispatch:
   push:
-    branches: [claude/radar-nisar]
-    paths: [tools/refresh_nisar.py, .github/workflows/refresh-nisar.yml]
+    branches: [claude/radar-nisar, claude/radar-beacons]
+    paths: [tools/refresh_nisar.py, tools/warzones.json, data/radars/navaids-dme.json, .github/workflows/refresh-nisar.yml]
 
 permissions:
   contents: write
@@ -38,12 +38,15 @@ jobs:
           OSAP_OWNER_KEY: ${{ secrets.OSAP_OWNER_KEY }}
           # main publishes to live-nisar, the page's source; a test run on any other branch publishes to live-nisar-test
           TARGET: ${{ github.ref == 'refs/heads/main' && 'live-nisar' || 'live-nisar-test' }}
-          BUDGET_MIN: "40"
+          # a test run starts from main's state (read only; it still publishes to live-nisar-test) and reads for 5 minutes, so a
+          # rules change is measured on the full window
+          PREV: live-nisar
+          BUDGET_MIN: ${{ github.ref == 'refs/heads/main' && '40' || '5' }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           mkdir -p /tmp/nisar/prev
-          git fetch -q --depth=1 origin "$TARGET" 2>/dev/null && git archive FETCH_HEAD | tar -x -C /tmp/nisar/prev 2>/dev/null || true
+          git fetch -q --depth=1 origin "$PREV" 2>/dev/null && git archive FETCH_HEAD | tar -x -C /tmp/nisar/prev 2>/dev/null || true
           node tools/seal_owner.mjs --open --drop /tmp/nisar/prev
           python3 -u tools/refresh_nisar.py /tmp/nisar/out /tmp/nisar/prev
           node tools/seal_owner.mjs /tmp/nisar/out/nisar.json /tmp/nisar/out/nisar-state.json.gz
