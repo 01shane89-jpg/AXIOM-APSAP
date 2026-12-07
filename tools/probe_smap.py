@@ -30,7 +30,11 @@ byd = defaultdict(list)
 for g in gs: byd[g[1]].append(g)
 gs = [g for grp in __import__("itertools").zip_longest(*byd.values()) for g in grp if g]
 print(f"granules in {DAYS} days: {len(gs)}, median MB {sorted(s for _, _, s in gs)[len(gs) // 2] if gs else 0:.0f}")
-fs = fsspec.filesystem("https", client_kwargs={"headers": {"Authorization": "Bearer " + TOK}}, block_size=2**20)
+import signal
+def newfs(): return fsspec.filesystem("https", client_kwargs={"headers": {"Authorization": "Bearer " + TOK}}, block_size=2**20, skip_instance_cache=True)
+class Slow(Exception): pass
+def _alarm(*a): raise Slow("granule over 90 s")
+signal.signal(signal.SIGALRM, _alarm)
 def find(f, ends):
     out = {}
     def v(name, obj):
@@ -45,6 +49,7 @@ KNOWN = {"tb_lat": "Geolocation/tb_lat", "tb_lon": "Geolocation/tb_lon", "subban
 for i, (url, d, mb) in enumerate(gs):
     if time.time() - T0 > BUDGET: break
     try:
+        signal.alarm(90); fs = newfs()
         with fs.open(url, "rb", cache_type="blockcache") as fo, h5py.File(fo, "r") as f:
             P = KNOWN if all(n in f for n in KNOWN.values()) else find(f, WANT)
             if i == 0:
@@ -71,8 +76,11 @@ for i, (url, d, mb) in enumerate(gs):
             for k in fu: hits[int(k)] += 1; days[int(k)].add(d)
             done += 1
             if i == 0: print(f"  footprints {int(ok.sum())}, flagged share {float(fl[ok].mean()):.3f}")
-    except Exception as e:
-        fail += 1; print(f"  granule {i + 1} failed: {type(e).__name__}: {str(e).replace(TOK, '***')[:120]}")
+    except (Exception, Slow) as e:
+        fail += 1
+        if fail <= 5: print(f"  granule {i + 1} failed: {type(e).__name__}: {str(e).replace(TOK, '***')[:120]}")
+    finally:
+        signal.alarm(0)
 print(f"read {done}, failed {fail}, cells looked {len(looks)}, cells flagged {len(hits)} in {time.time() - T0:.0f} s")
 def cc(k): return ((k // 10000) + 0.5) * CELL, ((k % 10000) + 0.5) * CELL - 180
 zones = [k for k in hits if len(days[k]) >= 2 and hits[k] / max(1, looks[k]) >= 0.35]
