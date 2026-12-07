@@ -121,7 +121,7 @@
     if (!CFG) return;
     D.documentElement.setAttribute("data-osap-tier", tier());
     /* the account chip on Today (assets/osap-today.js) and the Settings panel show the name and plan: tell them it may have changed */
-    var sig = (CFG.signedIn ? CFG.email || "" : "") + "|" + tier();
+    var sig = (CFG.signedIn ? CFG.email || "" : "") + "|" + tier() + "|" + (CFG.seat ? "team" : "");
     if (sig !== drawSig) { drawSig = sig; try { W.dispatchEvent(new Event("osap-plan")); } catch (e) {} }
     Array.prototype.forEach.call(D.querySelectorAll("#atk-tools [data-atk],#atk-tools [data-o3d]"), function (b) {
       var need = needTool(b.hasAttribute("data-o3d") ? "3d" : b.getAttribute("data-atk"));
@@ -994,7 +994,9 @@
     account: function () {
       if (!CFG) return null;
       var t = tier(), em = CFG.signedIn ? String(CFG.email || "") : "";
-      return { signedIn: !!CFG.signedIn, email: em, user: em.split("@")[0] || (CFG.signedIn ? "Account" : ""), tier: t, tierName: name(t), top: rank(t) >= TIERS.length - 1 };
+      /* a seat on a paid team reads Team, not the Full plan the seat gives (Shane 2026-12-07: "if its team it needs to say team";
+         CFG.seat comes from netlify/functions/osap-account.mjs, as on Plan and sign-in) */
+      return { signedIn: !!CFG.signedIn, email: em, user: em.split("@")[0] || (CFG.signedIn ? "Account" : ""), tier: t, tierName: CFG.seat ? "Team" : name(t), top: !!CFG.seat || rank(t) >= TIERS.length - 1 };
     },
     /* the plan a feature inside a tool needs (tools/tiers.mjs FEATURES), or null when the rules do not name it */
     need: function (f) { return (CFG && CFG.rules && CFG.rules.features && CFG.rules.features[f]) || null; },
