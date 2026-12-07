@@ -10,6 +10,7 @@ import { planOf, seatActive } from "../tools/owner.mjs";
 import { tierOfRoles } from "../tools/tiers.mjs";
 import { run, mine, readLog, actorOf, applyBilling, seatOf, writeSeats } from "../tools/teams.mjs";
 import { run as caseRun, getCase, listMine, actorOf as caseActor } from "../tools/cases.mjs";
+import { TERMS_VERSION, termsRecord } from "../tools/terms.mjs";
 
 let fails = 0, n = 0;
 function ok(c, m) { console.log((c ? "PASS " : "FAIL ") + m); if (!c) fails++; }
@@ -213,6 +214,9 @@ fn.useFetch(async (u, o = {}) => {
   return Response.json({ error: { code: "not_here" } }, { status: 404 });
 });
 ok((await call("tok-a")).j.payments && (await call("tok-a")).j.payments.test === true, "function: with Stripe set up the team page is told payments are open (test keys)");
+const noTerms = await call("tok-a", { cmd: "checkout", team: FT });
+ok(noTerms.status === 403 && /Terms/.test(noTerms.j.error) && !stripeCalls.length, "function: an admin who has not agreed to the Terms cannot open checkout, and Stripe is not asked");
+fmeta["f-adm"] = { ...fmeta["f-adm"], osap_terms: termsRecord("prompt") };
 ok((await call("tok-b", { cmd: "checkout", team: FT })).status === 404 && !stripeCalls.length, "function: someone outside the team cannot open its checkout, and Stripe is not asked");
 const co2 = await call("tok-a", { cmd: "checkout", team: FT, seats: 1, price: 1 });
 const cp = stripeCalls.find((c) => c.url.endsWith("/coupons")), cs = stripeCalls.find((c) => c.url.endsWith("/checkout/sessions"));
@@ -220,6 +224,7 @@ ok(co2.status === 200 && co2.j.url === "https://checkout.stripe.test/cs_1" && co
 ok(cp && cp.b.get("percent_off") === "30" && cp.b.get("duration") === "repeating" && cp.b.get("duration_in_months") === "12" && cp.b.get("max_redemptions") === "1", "the launch offer is a one-use coupon: 30% off for 12 monthly charges");
 ok(cs && cs.b.get("mode") === "subscription" && cs.b.get("line_items[0][quantity]") === "4" && cs.b.get("line_items[0][price_data][unit_amount]") === "3900" && cs.b.get("line_items[0][price_data][recurring][interval]") === "month",
   "the session charges the team's own 4 monthly seats at US$39, whatever the page sent");
+ok(!cs.b.has("consent_collection[terms_of_service]"), "Stripe's own Terms box is off unless STRIPE_TOS=on");
 ok(cs.b.get("subscription_data[metadata][osap_team]") === FT && cs.b.get("subscription_data[metadata][osap_seats]") === "4" && cs.b.get("discounts[0][coupon]") === "coupon_1", "the team rides on the subscription, with the coupon");
 ok(cs.b.get("line_items[0][price_data][product_data][tax_code]") === "txcd_10103000" && cs.b.get("managed_payments[enabled]") === "true" && !cs.b.has("automatic_tax[enabled]") && cs.version === "2025-03-31.basil", "Managed Payments: tax code, no automatic_tax, the API version it needs");
 ok(cs.auth === "Bearer sk_test_x" && !JSON.stringify(co2.j).includes("sk_test"), "the key is used to call Stripe and never sent to the page");

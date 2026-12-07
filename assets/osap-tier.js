@@ -194,8 +194,8 @@
   function render() {
     if (!BOX || BOX.hidden) return;
     var dis = UI.busy ? " disabled" : "", me = tier();
-    var wall = isWall(), stay = wall || UI.recover;
-    var title = UI.mode === "newpw" ? (UI.recover ? "Choose a new password" : "Change password") : wall ? "Sign in to OSAP" : UI.mode === "users" ? "Users" : UI.mode === "support" ? "Support" : UI.mode === "qa" ? "QA note" : UI.mode === "team" ? "Team and organization" : "Plan and sign-in";
+    var wall = isWall(), terms = UI.mode === "terms" && needTerms(), stay = wall || UI.recover || terms;
+    var title = terms ? "Terms of Service" : UI.mode === "newpw" ? (UI.recover ? "Choose a new password" : "Change password") : wall ? "Sign in to OSAP" : UI.mode === "users" ? "Users" : UI.mode === "support" ? "Support" : UI.mode === "qa" ? "QA note" : UI.mode === "team" ? "Team and organization" : "Plan and sign-in";
     /* the sign-in screen is the first thing people see: the logo and name above the form, as on the loading screen */
     var h = '<div class="cbox">' + (wall ? '<div class="trbrand"><img src="assets/logo-cover.webp" alt=""><span>AXIOM OSAP</span></div>' : "") + '<div class="chead"><h2 id="tr-h">' + title + "</h2>" + (stay ? "" : '<button type="button" class="x" aria-label="Close">&times;</button>') + "</div>" +
       '<p class="trmsg" role="status"' + (UI.msg ? "" : " hidden") + ">" + esc(UI.msg) + "</p>";
@@ -203,7 +203,11 @@
     if (wall && (UI.mode === "signin" || UI.mode === "signup")) h += '<p class="trpitch">See beyond the headlines. Every report in OSAP links back to its source, on one map of every country.</p>' +
       (CFG.early ? '<p class="trsoon" role="note"><b>Early access: Full is free for every account until paid plans open.</b> No card needed.</p>' : "") +
       (UI.mode === "signin" ? "<p>Sign in, or create a free account with your email.</p>" : "");
-    if (UI.mode === "users") {
+    if (terms) {
+      h += "<p>Signed in as <b>" + esc(CFG.email || "") + "</b>. Before you go on, please read our " + legalLinks(" and ") + ". You agree to them once, and again only when they change.</p>" +
+        '<form data-tr-form="terms">' + '<label class="trcheck trterms"><input type="checkbox" name="agree" required> I have read and agree to the ' + legalLinks(" and ") + "</label>" +
+        '<div class="trbtns"><button type="submit" class="refresh primary"' + dis + '>Agree and continue</button><button type="button" class="refresh" data-tr="signout"' + dis + ">Sign out</button></div></form>";
+    } else if (UI.mode === "users") {
       h += usersHtml();
     } else if (UI.mode === "support") {
       h += supportHtml();
@@ -215,6 +219,7 @@
       var up = UI.mode === "signup";
       h += '<form data-tr-form="' + UI.mode + '"><label>Email<input type="email" name="email" autocomplete="username" autocapitalize="none" spellcheck="false" required value="' + esc(UI.email || "") + '"></label>' +
         '<label>Password' + (up ? " (at least 8 characters)" : "") + '<input type="password" name="password" minlength="8" autocomplete="' + (up ? "new-password" : "current-password") + '" required></label>' +
+        (up ? '<label class="trcheck trterms"><input type="checkbox" name="agree" required> I have read and agree to the ' + legalLinks(" and ") + "</label>" : "") +
         '<div class="trbtns"><button type="submit" class="refresh primary"' + dis + ">" + (up ? "Create account" : "Sign in") + "</button>" +
         '<button type="button" class="refresh" data-tr="' + (up ? "signin" : "signup") + '"' + dis + ">" + (up ? "I have an account" : "Create an account") + "</button>" +
         (up ? "" : '<button type="button" class="refresh" data-tr="forgot"' + dis + ">Forgot password</button>") + (wall ? "" : '<button type="button" class="refresh" data-tr="plans">Back</button>') + "</div></form>";
@@ -267,15 +272,21 @@
   }
   /* the sign-in screen: the gate is on and nobody is signed in, so nothing on the page can load */
   function isWall() { return !!CFG && !CFG.signedIn; }
+  /* signed in but not yet agreed to this version of the Terms (tools/terms.mjs): OSAP waits on the Terms screen until then */
+  function needTerms() { return !!CFG && CFG.signedIn && !!CFG.terms && !CFG.terms.accepted; }
+  function legalLinks(and) {
+    var a = function (href, t) { return '<a href="' + href + '" target="_blank" rel="noopener noreferrer">' + t + "</a>"; };
+    return a("terms.html", "Terms of Service") + ", " + a("privacy.html", "Privacy Policy") + and + a("refunds.html", "Refund Policy");
+  }
   function fmt(t) { return t ? esc(String(t).replace("T", " ").replace(/:\d\d(\.\d+)?Z$/, "Z")) : "never"; }
   function usersHtml() {
     var u = UI.users;
     if (!u) return '<p class="obs">Loading the list of accounts…</p>';
     return "<p>" + u.count + (u.count === 1 ? " account" : " accounts") + ", most recently active first. Times are Zulu. Last used is updated at most once an hour.</p>" +
-      '<div class="trusers"><table><thead><tr><th>Email</th><th>Plan</th><th>Last used</th><th>Last sign-in</th><th>Joined</th><th>Confirmed</th></tr></thead><tbody>' +
+      '<div class="trusers"><table><thead><tr><th>Email</th><th>Plan</th><th>Last used</th><th>Last sign-in</th><th>Joined</th><th>Confirmed</th><th>Terms agreed</th></tr></thead><tbody>' +
       u.users.map(function (r) {
         return "<tr><td>" + esc(r.email) + (r.owner ? " <i>owner</i>" : "") + "</td><td>" + esc(r.team ? "Team" : name(r.tier)) + "</td><td>" + fmt(r.lastSeen) + "</td><td>" + fmt(r.lastSignIn) +
-          "</td><td>" + fmt(r.joined) + "</td><td>" + (r.confirmed ? "yes" : "no") + "</td></tr>";
+          "</td><td>" + fmt(r.joined) + "</td><td>" + (r.confirmed ? "yes" : "no") + "</td><td>" + (r.terms ? fmt(r.terms) : "not yet") + "</td></tr>";
       }).join("") + "</tbody></table></div>" +
       '<div class="trbtns"><button type="button" class="refresh" data-tr="users">Refresh</button></div>' + codesHtml();
   }
@@ -785,10 +796,11 @@
     UI.mode = mode || "plans"; UI.msg = msg || "";
     if (UI.recover) UI.mode = "newpw";
     else if (isWall() && UI.mode !== "signup") UI.mode = "signin";
+    else if (needTerms()) UI.mode = "terms";
     BOX.hidden = false; render();
     if (UI.mode === "users") loadUsers();
   }
-  function close() { if (BOX && !isWall() && !UI.recover) { BOX.hidden = true; BOX.innerHTML = ""; } }
+  function close() { if (BOX && !isWall() && !UI.recover && !needTerms()) { BOX.hidden = true; BOX.innerHTML = ""; } }
   function refreshPlan() {
     /* the plan's data rules are kept for the next start (assets/osap-datagate.js), which then skips what the plan cannot open */
     return session().then(account).then(function (j) { CFG = j; if (W.OSAP_DATA) W.OSAP_DATA.save(j); draw(); return j; });
@@ -830,6 +842,17 @@
         .then(function () { say("Code accepted: Full is on. Reloading…"); setTimeout(function () { location.reload(); }, 800); }).catch(fail);
       return;
     }
+    if (k === "terms") {
+      if (!f.agree || !f.agree.checked) { say("Tick the box to agree, or sign out."); return; }
+      UI.busy = true; say("Saving…");
+      session().then(function (a) {
+        if (!a) throw new Error("Sign in again, then agree to the Terms.");
+        return fetch("api/osap-account", { method: "POST", headers: { authorization: "Bearer " + a.access_token, "content-type": "application/json" }, body: JSON.stringify({ accept: CFG.terms.version }), cache: "no-store" });
+      }).then(function (r) { return r.json().then(function (j) { if (!r.ok || !j.ok) throw new Error(j.error || "Your agreement could not be saved."); }); })
+        .then(function () { return refreshPlan(); })
+        .then(function () { UI.busy = false; if (needTerms()) { say("Your agreement could not be saved. Try again."); return; } UI.mode = "plans"; UI.msg = ""; close(); }).catch(fail);
+      return;
+    }
     if (k === "mkcode") {
       UI.busy = true; UI.newCode = null; say("Making a code…");
       codesApi({ make: { note: f.note.value, until: f.until.value } }).then(function (j) { UI.busy = false; UI.newCode = j.code; UI.msg = ""; loadCodes(); }).catch(fail);
@@ -837,7 +860,7 @@
     }
     UI.busy = true; say(k === "signup" ? "Creating your account…" : k === "newpw" ? "Saving your password…" : "Signing in…");
     if (k === "signin") tokenGrant({ grant_type: "password", username: em, password: pw }).then(function () { return signedIn("Signed in."); }).catch(fail);
-    else if (k === "signup") jsonPost("/signup", { email: em, password: pw }).then(function (u) {
+    else if (k === "signup") jsonPost("/signup", { email: em, password: pw, data: { osap_terms: { version: CFG.terms && CFG.terms.version, at: new Date().toISOString() } } }).then(function (u) {
       UI.busy = false; UI.mode = isWall() ? "signin" : "plans";
       if (u && u.access_token) { keep(u); return signedIn("Account made."); }
       say("Account made. Open the confirmation email we sent to " + em + ", then sign in here.");
@@ -1041,6 +1064,7 @@
         /* a reset link opened in this tab, and the page reloaded before the new password was saved */
         if (sGet(K_NEWPW) && CFG.signedIn) { UI.recover = true; open("newpw"); return; }
         sSet(K_NEWPW, null);
+        if (needTerms()) { open("terms"); return; }
         if (isWall()) open("signin", MOVED ? MOVED_MSG : "");
         else if (MOVED) open("plans", MOVED_MSG);
       });
