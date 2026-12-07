@@ -218,6 +218,8 @@ gate = true;
 // same Settings panel as the map's, over Today; Escape closes the panel, not Today. On a phone both fit the header.
 for (const [tok, vp, tag] of [["tok-free", { width: 1400, height: 900 }, "desktop"], ["tok-free", { width: 390, height: 844 }, "phone"], ["tok-full", { width: 1400, height: 900 }, "Full"]]) {
   const { ctx, p, errors } = await open(tok, "", 3600e3, undefined, vp);
+  /* the app opens on the map since 2026-12-07 (with an offer of Today); open Today */
+  await p.evaluate(() => window.OSAP_TODAY && window.OSAP_TODAY.show()); await p.waitForTimeout(400);
   const top = await p.evaluate(() => {
     const T = document.getElementById("today"), a = T && T.querySelector("[data-acct]"), g = T && T.querySelector("[data-tdset]");
     const box = (el) => { if (!el) return null; const r = el.getBoundingClientRect(); return { l: Math.round(r.left), r: Math.round(r.right), t: Math.round(r.top), h: Math.round(r.height) }; };
@@ -490,7 +492,7 @@ const auth = (p) => p.evaluate(() => localStorage.getItem("osap-auth"));
 // bars, 390x600) and a short desktop window (an installed app on a laptop, 1500x760)
 for (const [label, viewport] of [["phone", { width: 390, height: 600 }], ["desktop", { width: 1500, height: 760 }]]) {
   const { ctx, p, errors } = await open("tok-boss", "", 3600e3, undefined, viewport);
-  await p.getByRole("button", { name: "Open map" }).first().click(); await p.waitForTimeout(1500);
+  await p.evaluate(() => { if (window.OSAP_TODAY && window.OSAP_TODAY.isOpen()) window.OSAP_TODAY.hide(); }); /* the map (the app opens there since 2026-12-07) */ await p.waitForTimeout(1500);
   await p.evaluate(() => document.querySelector('[data-tidy="set"]').click()); await p.waitForTimeout(500);
   const m = await p.evaluate(() => { const d = document.getElementById("tidy-pop"), r = d.getBoundingClientRect(); d.scrollTop = 1e5; const u = d.querySelector('[data-tp="@users"]').getBoundingClientRect(); return { l: r.left, r: r.right, b: r.bottom, h: innerHeight, w: innerWidth, uTop: u.top, uBot: u.bottom, top: r.top }; });
   ok(m.l >= 0 && m.r <= m.w && m.b <= m.h, label + ": Settings fits the screen " + JSON.stringify(m));
@@ -502,7 +504,7 @@ for (const [label, viewport] of [["phone", { width: 390, height: 600 }], ["deskt
 {
   const { ctx, p, errors } = await open("tok-mid");
   const rv = () => p.evaluate(() => { const d = document.getElementById("revdlg"); return d && !d.hidden ? d.textContent : ""; });
-  await p.getByRole("button", { name: "Open map" }).first().click(); await p.waitForTimeout(1200);
+  await p.evaluate(() => { if (window.OSAP_TODAY && window.OSAP_TODAY.isOpen()) window.OSAP_TODAY.hide(); }); /* the map (the app opens there since 2026-12-07) */ await p.waitForTimeout(1200);
   await p.evaluate(() => document.querySelector('[data-tidy="set"]').click()); await p.waitForTimeout(400);
   ok(!!(await p.$('#tidy-pop [data-tp="@reviews"]')), "Settings lists Reviews");
   await p.click('#tidy-pop [data-tp="@reviews"]'); await p.waitForTimeout(1200);

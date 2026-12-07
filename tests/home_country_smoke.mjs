@@ -228,6 +228,8 @@ const pins = (p) => J({ pins: p, role: "analyst" });
   }
   {
     const ctx = await olderPhone();
+    /* Today as the start screen (Today's footer): since 2026-12-07 a fresh open lands on the map unless the person chose Today */
+    await ctx.addInitScript(() => { try { if (!localStorage.getItem("osap-home")) localStorage.setItem("osap-home", JSON.stringify("today")); } catch (e) {} });
     let p = await ctx.newPage(); await p.goto(base);
     const old = await settle(p);
     ok(old.cc === "th", "stand-in: the older release saved on the phone opens Thailand (" + old.cc + ")");

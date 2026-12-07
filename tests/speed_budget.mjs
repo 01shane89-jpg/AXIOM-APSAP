@@ -65,6 +65,8 @@ for (const bm of ["grey", "sat"]) {
 /* Today: a fresh open with no start screen chosen lands on Today (assets/osap-start.js); no outside host answers */
 async function today(hash) {
   const ctx = await browser.newContext({ ...devices["Pixel 7"], serviceWorkers: "block" });
+  /* Today as the start screen (Today's footer): since 2026-12-07 a fresh open lands on the map unless the person chose Today */
+  await ctx.addInitScript(() => { try { if (!localStorage.getItem("osap-home")) localStorage.setItem("osap-home", JSON.stringify("today")); } catch (e) {} });
   await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.abort());
   const p = await ctx.newPage(), cdp = await ctx.newCDPSession(p);
   await cdp.send("Network.enable");
