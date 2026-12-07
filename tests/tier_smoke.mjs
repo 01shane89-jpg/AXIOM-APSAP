@@ -251,22 +251,26 @@ for (const [tok, vp, tag] of [["tok-free", { width: 1400, height: 900 }, "deskto
 }
 // 3c. the map's top bar, signed in (Shane 2026-12-07: "i need the top bar to say the user signed in and what plan they are on"):
 // the name and plan beside the gear, Upgrade below the top plan, a tap opens the plans. On laptops the header stays one row
-// with nothing overlapping; on a phone the chip ends the title row and nothing scrolls sideways.
+// with nothing overlapping (under 1440 px the Upgrade pill folds into an orange plan pill); on a phone the chip sits in the
+// picker row beside the gear and nothing scrolls sideways.
 for (const [tok, vp, tag, mob] of [["tok-free", { width: 1280, height: 800 }, "1280", false], ["tok-free", { width: 1440, height: 900 }, "1440", false], ["tok-free", { width: 390, height: 844 }, "phone", true], ["tok-full", { width: 1280, height: 800 }, "Full 1280", false]]) {
   const { ctx, p, errors } = await open(tok, "", 3600e3, undefined, vp);
   await p.evaluate(() => { if (window.OSAP_TODAY && window.OSAP_TODAY.isOpen()) window.OSAP_TODAY.hide(); }); await p.waitForTimeout(400);
+  /* the widest common fallback font: the CI runner's own was wider than a laptop's and wrapped the header there (a layout must
+     fit with it; tests/header_row_smoke.mjs lesson, 3 Dec) */
+  await p.addStyleTag({ content: '*{font-family:"DejaVu Sans",sans-serif!important}' }); await p.waitForTimeout(300);
   const g = await p.evaluate(() => {
     const h = document.querySelector("header"), a = document.getElementById("tidy-acct"), items = [];
     for (const c of h.children) { const r = c.getBoundingClientRect(); if (getComputedStyle(c).display === "none" || !r.width || !r.height) continue; items.push({ id: c.id || c.className, l: r.left, r: r.right, t: r.top, b: r.bottom, mid: (r.top + r.bottom) / 2 }); }
-    const ar = a && a.getBoundingClientRect(), tr = document.getElementById("hdr-title").getBoundingClientRect();
-    return { text: a && !a.hidden ? a.innerText.replace(/\s+/g, " ").trim() : null, inHdr: !!(a && a.parentNode === h), a: ar && { l: ar.left, r: ar.right, mid: (ar.top + ar.bottom) / 2, h: ar.height }, tmid: (tr.top + tr.bottom) / 2,
+    const ar = a && a.getBoundingClientRect(), gr = document.getElementById("tidy-set").getBoundingClientRect();
+    return { text: a && !a.hidden ? a.innerText.replace(/\s+/g, " ").trim() : null, inHdr: !!(a && h.contains(a)), a: ar && { l: ar.left, r: ar.right, mid: (ar.top + ar.bottom) / 2, h: ar.height }, gmid: (gr.top + gr.bottom) / 2,
       hh: h.getBoundingClientRect().height, items, sx: document.documentElement.scrollWidth - document.documentElement.clientWidth, w: innerWidth };
   });
   const free = tok === "tok-free";
-  const want = free ? (mob ? "free Free" : "free Free Upgrade") : "full Full";
+  const want = free ? (vp.width < 1440 ? "free Free" : "free Free Upgrade") : "full Full";
   ok(g.text === want && g.inHdr, tag + " top bar: the name and plan show (" + JSON.stringify(g.text) + ")");
   ok(g.a && g.a.r <= g.w && g.a.h >= 36 && g.sx <= 0, tag + " top bar: the chip is inside the screen, 36 px tall or more, nothing scrolls sideways " + JSON.stringify(g.a));
-  if (mob) ok(g.a && Math.abs(g.a.mid - g.tmid) < 12, tag + " top bar: on a phone the chip ends the title row");
+  if (mob) ok(g.a && Math.abs(g.a.mid - g.gmid) < 12 && g.hh < 140, tag + " top bar: on a phone the chip sits beside the gear and the header stays two rows (" + Math.round(g.hh) + " px)");
   else {
     const mids = g.items.map((i) => i.mid), s2 = [...g.items].sort((x, y) => x.l - y.l); let lap = "";
     for (let i = 1; i < s2.length; i++) for (let j = 0; j < i; j++) if (s2[i].l < s2[j].r - 1 && s2[i].t < s2[j].b - 1 && s2[j].t < s2[i].b - 1) lap += s2[j].id + "/" + s2[i].id + " ";

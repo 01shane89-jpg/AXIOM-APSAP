@@ -110,8 +110,9 @@
   var per = q("#period-seg"), perHome = D.createComment("period-seg"); if (per) per.parentNode.insertBefore(perHome, per);
   function place() {
     var nav = q("#phone-nav"), more = q("#ph-more");
-    if (phone() && nav) { if (set.parentNode !== nav) nav.insertBefore(set, more || null); if (per && perChip.parentNode !== nav) nav.insertBefore(perChip, set); }
+    if (phone() && nav) { if (set.parentNode !== nav) nav.insertBefore(set, more || null); if (per && perChip.parentNode !== nav) nav.insertBefore(perChip, set); if (acct.nextSibling !== set) nav.insertBefore(acct, set); }
     else if (set.parentNode !== setHome.parentNode) setHome.parentNode.insertBefore(set, setHome.nextSibling);
+    if (!(phone() && nav) && acct.previousSibling !== set) set.parentNode.insertBefore(acct, set.nextSibling);
     toolPlace();
   }
   function perBack() { if (per && per.parentNode !== perHome.parentNode) perHome.parentNode.insertBefore(per, perHome.nextSibling); }
@@ -385,7 +386,10 @@
     "#tidy-acct{font:inherit;font-size:13px;cursor:pointer;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:6px;min-height:36px;padding:3px 8px;display:inline-flex;align-items:center;gap:6px;flex:0 1 auto;min-width:0;max-width:240px;box-sizing:border-box;white-space:nowrap}#tidy-acct[hidden]{display:none!important}" +
     "#tidy-acct:hover,#tidy-acct:focus-visible{border-color:var(--accent)}#tidy-acct .tdau{font-weight:600;min-width:0;max-width:12ch;overflow:hidden;text-overflow:ellipsis}#tidy-acct.out .tdau{max-width:none}" +
     "#tidy-acct .tdat{flex:none;font-size:11px;color:var(--muted);border:1px solid var(--line);border-radius:9px;padding:0 6px;line-height:17px}#tidy-acct .tdup{flex:none;font-size:11px;font-weight:700;border-radius:9px;padding:0 7px;line-height:19px;background:#c2410c;color:#fff}" +
-    "html.phone.tidy #tidy-acct{margin-left:auto;min-height:40px;max-width:46vw}html.phone.tidy #tidy-acct .tdup{display:none}html.phone.tidy #tidy-acct.canup .tdat{background:#c2410c;border-color:#c2410c;color:#fff;font-weight:700}" +
+    /* narrower laptops and phones: the Upgrade pill folds into an orange plan pill so the header stays one row (with a wide fallback
+       font too); on a phone the chip sits in the picker row before the gear, as the title row has no room */
+    "@media (max-width:1439px){#tidy-acct .tdup{display:none}#tidy-acct.canup .tdat{background:#c2410c;border-color:#c2410c;color:#fff;font-weight:700}#tidy-acct .tdau{max-width:8ch}html.tidy:not(.phone) header>#period-seg .plbl{display:none}html.tidy:not(.phone) header>#period-seg button{padding:3px 6px}}" +
+    "html.phone.tidy #phone-nav #tidy-acct{flex:0 1 auto;min-height:40px;max-width:34vw;padding:3px 6px;border-radius:8px}html.phone.tidy #tidy-acct .tdup{display:none}html.phone.tidy #tidy-acct.canup .tdat{background:#c2410c;border-color:#c2410c;color:#fff;font-weight:700}" +
     "#tidy-pop #period-seg{display:flex!important;flex-wrap:wrap;gap:4px;margin:0 10px 6px}#tidy-pop #period-seg .plbl{display:none}" +
     /* border-box, so the panel is never wider than the screen; it scrolls inside its max-height (Settings on a phone is taller than the space below the button) */
     "#tidy-pop{position:fixed;z-index:4000;min-width:220px;max-width:calc(100vw - 16px);box-sizing:border-box;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:8px;box-shadow:0 6px 24px rgba(0,0,0,.28);padding:6px;display:flex;flex-direction:column;gap:2px}#tidy-pop>*{flex-shrink:0}#tidy-pop[hidden]{display:none}" +
