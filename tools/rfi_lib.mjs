@@ -424,6 +424,23 @@ export function fixSite(site, lines, opt = {}) {
     if (!o || l.e > o.l.e) best.set(l.pk, { l, X, Y, eu, ev });
   }
   const L = [...best.values()];
+  // fd-v1 (Shane 7 Dec "make this more comprehensive"): opt.diag, when given, is filled with why the site has or lacks a fix:
+  // lines per look, the smallest angle two looks' lines cross at, the widest pass-to-pass scatter of one look's lines, the
+  // ellipse it came to and how far the best point fell from the flagged area. Distances and counts only, never a position
+  const D = opt.diag;
+  if (D) {
+    const per = {}, hd = {};
+    for (const o of L) { per[o.l.geo] = (per[o.l.geo] || 0) + 1; (hd[o.l.geo] = hd[o.l.geo] || []).push(o); }
+    D.n = L.length; D.per = per;
+    const mean = Object.values(hd).map((os) => { let c = 0, sn = 0; for (const o of os) { const a = (2 * o.l.hd * Math.PI) / 180; c += Math.cos(a); sn += Math.sin(a); } return Math.atan2(sn, c) / 2; });
+    let ang = null;
+    for (let i = 0; i < mean.length; i++) for (let j = i + 1; j < mean.length; j++) { let d = Math.abs(mean[i] - mean[j]) % Math.PI; d = (Math.min(d, Math.PI - d) * 180) / Math.PI; if (ang === null || d < ang) ang = d; }
+    D.ang = ang === null ? null : Math.round(ang);
+    let sp = 0;
+    for (const os of Object.values(hd)) if (os.length > 1) { const v = os.map((o) => -(o.X * os[0].eu[0] + o.Y * os[0].eu[1])); sp = Math.max(sp, Math.max(...v) - Math.min(...v)); }
+    D.spread = Math.round(sp);
+    D.why = L.length < FIX_MIN ? "few" : Object.keys(per).length < 2 ? "onelook" : "";
+  }
   if (L.length < FIX_MIN || new Set(L.map((o) => o.l.geo)).size < 2) return null;
   const score = (sel, x, y) => {
     let s = 0;
@@ -474,10 +491,12 @@ export function fixSite(site, lines, opt = {}) {
   const tr = cxx + cyy, dt = Math.sqrt(Math.max(0, (tr * tr) / 4 - (cxx * cyy - cxy * cxy))), l1 = tr / 2 + dt, l2 = Math.max(0, tr / 2 - dt);
   // 95 % (2.45 sigma), widened FIX_K; never under 4 km: the two radars it was checked on were 2 to 8 km from the burst centres
   const A = Math.max(4, FIX_K * 2.45 * Math.sqrt(l1)), B = Math.max(4, FIX_K * 2.45 * Math.sqrt(l2));
-  if (A > FIX_MAX_A) return null;
+  if (D) D.a = Math.round(A);
+  if (A > FIX_MAX_A) { if (D) D.why = "wide"; return null; }
   const az = ((Math.atan2(l1 - cyy, cxy) * 180) / Math.PI + 360) % 180; // direction of the long axis, x east y north -> from north
   const geo = new Set(L.map((o) => o.l.geo)), la = la0 + y / ky, lo = wrap(lo0 + x / kx);
-  if (!opt.anywhere && !nearArea(site, la, lo, FIX_TOL)) return null;
+  if (!opt.anywhere && !nearArea(site, la, lo, FIX_TOL)) { if (D) { D.why = "off"; D.off = Math.round(km(site.la, site.lo, la, lo)); } return null; }
+  if (D) D.why = "ok";
   // one line per look geometry for the map (the pass whose standout burst was strongest), across its sub-swath
   const per = new Map(); for (const o of L) { const g = per.get(o.l.geo); if (!g || o.l.e > g.l.e) per.set(o.l.geo, o); }
   const r3 = (v) => Math.round(v * 1e3) / 1e3;
@@ -536,8 +555,9 @@ export function fixSites(sites, scenes, extra = []) {
   for (const s of sites) {
     const near = [];
     for (let dy = -1; dy <= 1; dy++) for (let dx = -2; dx <= 2; dx++) { const a = idx.get(Math.floor(s.la) + dy + ":" + Math.floor(wrap(s.lo + dx))); if (a) near.push(...a); }
-    const f = fixSite(s, near);
+    const fd = {}, f = fixSite(s, near, { diag: fd });
     if (f) s.fix = f;
+    if (fd.why) s.fd = fd; // fd-v1: why it has or lacks a fix (no fd: no pass line near it at all)
     const pl = passLines(s, near);
     if (pl.length) s.pl = pl;
   }
