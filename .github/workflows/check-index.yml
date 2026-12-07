@@ -39,6 +39,8 @@ jobs:
       # the paywall (tools/tiers.mjs, netlify/): what each plan opens, the edge gate, the plan role a payment sets
       - run: npm ci --prefix netlify --no-audit --no-fund
       - run: node tests/tier.test.mjs
+      # the OSAP course (tools/course.mjs, netlify/edge-functions/osap-course.js): which plan watches which lesson
+      - run: node tests/course.test.mjs
       # CEO analytics snapshots (tools/ceo_metrics.mjs, netlify/functions/ceo-snapshot.mjs, ceo-metrics.mjs): server token, read-only Stripe
       - run: node tests/ceo_metrics.test.mjs
       # feature scorecards for /team (tools/scorecard_source_check.mjs, netlify/functions/ceo-scorecards.mjs): internal, token-only
