@@ -468,13 +468,58 @@
     if (!window.OSAP_TIDY) return "";
     return '<button type="button" class="tdset" data-tdset aria-haspopup="menu" aria-expanded="false" title="Settings: your countries, map colors, units, location, offline maps, your plan, the user guide and more">' + GEAR + '<span>Settings</span></button>';
   }
+  /* Opening on the map, with an offer of Today (Shane 2026-12-07: "I think we open to the map and have a popup on opening that
+     will take them to the today page if they want"). Each fresh open of the app (assets/osap-start.js marks it, "osap-offer")
+     lands on the map unless the person chose Today as their start screen (Today's footer); a small card under the header offers
+     Today for the country on screen. "Don't show this again" keeps it away on this device (localStorage "osap-today-offer").
+     It waits while anything else is open (the first-run setup, a dialog, the plans, a menu, a tip or the tour offer; the tips
+     wait for it in turn, assets/osap-tips.js), gives up after a minute, and goes by itself after 20 seconds untouched.
+     Automated browsers get no offer unless a test sets window.OSAP_TODAY_OFFER_TEST, so the other headless checks open as before. */
+  var OFFER_KEY = "osap-offer", OFFER_OFF = "osap-today-offer", offerEl = null, offerT = 0;
+  var OFFER_BUSY = '[id$="dlg"],#mycc-setup,#tipcard,#tipcall,#tidy-pop,#guidedlg,#revdlg,#rvask,#kd-sheet,#atk-pop,#wk,#watchdlg';
+  function shown(el) { if (!el || el.hidden) return false; var r = el.getBoundingClientRect(); return r.width > 1 && r.height > 1 && getComputedStyle(el).visibility !== "hidden"; }
+  function offerBusy() { return Array.prototype.some.call(document.querySelectorAll(OFFER_BUSY), shown); }
+  function offerSoon() {
+    ssSet(OFFER_KEY, "0");
+    if ((navigator.webdriver && !window.OSAP_TODAY_OFFER_TEST) || lsGet(OFFER_OFF) === "off" || lsGet(HOME_KEY) === "today" || lsGet(HOME_KEY) === "map") return;
+    var t0 = Date.now();
+    (function wait() {
+      if (open) return;
+      if (Date.now() - t0 > 60e3) return;
+      if (Date.now() - t0 < 1200 || document.visibilityState === "hidden" || offerBusy()) { setTimeout(wait, 1000); return; }
+      offer();
+    })();
+  }
+  function offerClose() { clearTimeout(offerT); if (offerEl) { offerEl.remove(); offerEl = null; } }
+  function offer() {
+    offerClose();
+    var nm = countryName();
+    offerEl = document.createElement("div"); offerEl.id = "tdoffer"; offerEl.setAttribute("role", "dialog"); offerEl.setAttribute("aria-labelledby", "tdoffer-h");
+    offerEl.innerHTML = '<div class="tdoh"><p id="tdoffer-h"><b>Today' + (nm ? " for " + esc(nm) : "") + "</b>Weather, alerts and the top stories on one page.</p>" +
+      '<button type="button" class="tdox" data-of="no" aria-label="Close">&times;</button></div>' +
+      '<div class="tdob"><button type="button" class="tdmap" data-of="go">Open Today</button><button type="button" class="tdlink" data-of="no">Not now</button>' +
+      '<label class="tdoff"><input type="checkbox" data-of="off"> Don\'t show this again</label></div>';
+    offerEl.addEventListener("click", function (e) {
+      var t = e.target.closest && e.target.closest("button[data-of]"); if (!t) return;
+      var off = offerEl.querySelector('input[data-of="off"]');
+      if (off && off.checked) lsSet(OFFER_OFF, "off");
+      var go = t.getAttribute("data-of") === "go"; offerClose(); if (go) show();
+    });
+    offerEl.addEventListener("change", function (e) { if (e.target.getAttribute("data-of") === "off") lsSet(OFFER_OFF, e.target.checked ? "off" : null); });
+    var stay = function () { clearTimeout(offerT); };
+    offerEl.addEventListener("pointerenter", stay); offerEl.addEventListener("focusin", stay); offerEl.addEventListener("pointerdown", stay);
+    document.body.appendChild(offerEl);
+    var hd = document.querySelector("header"), hb = hd ? hd.getBoundingClientRect().bottom : 0;
+    offerEl.style.top = Math.round(Math.max(8, hb + 8)) + "px";
+    offerT = setTimeout(offerClose, 20e3);
+  }
   var box = null, open = false, tick = 0;
   var wxAsked = {}; /* one weather read per place each time Today opens */
   function render() {
     if (!box) return;
     var P = wxPlaces(), wp = P[wxSel];
     if (wp && !wxAsked[wxKey(wp)]) { wxAsked[wxKey(wp)] = 1; wxFetch(wp, function () { if (open) renderSoon(); }); }
-    var y = box.scrollTop, C = countries(), home = lsGet(HOME_KEY) === "map" ? "map" : "today";
+    var y = box.scrollTop, C = countries(), home = lsGet(HOME_KEY) === "today" ? "today" : "map";
     /* the news search keeps its own box: re-drawing the rest (every few seconds as records arrive) never wipes what is typed */
     if (!box.querySelector("#td-body")) {
       box.innerHTML = '<div class="tdwrap"><div id="td-head"></div><section id="td-news" class="tdcard tdq" aria-label="Search the news"></section><section id="td-seen" class="tdcard" aria-label="Seen it before?" hidden></section>' +
@@ -532,6 +577,7 @@
   function show() {
     if (!box) return;
     wxAsked = {};
+    offerClose();
     open = true; box.hidden = false; document.documentElement.classList.add("td-on"); ssSet(OPEN_KEY, "1");
     render(); box.scrollTop = 0;
     if (window.OSAP_UNBOOT) requestAnimationFrame(function () { setTimeout(window.OSAP_UNBOOT, 1500); });
@@ -612,6 +658,12 @@
     ".tdsth{background:none;border:0;padding:0;text-align:left;font:inherit;font-weight:600;font-size:15px;color:var(--ink);cursor:pointer;text-decoration:none;overflow-wrap:anywhere}" +
     ".tdtags{display:flex;flex-wrap:wrap;gap:4px;align-items:center}.tdsrcl{font-size:12px}" +
     ".tdfoot{margin-top:14px;font-size:12px;color:var(--muted)}.tdhome{display:flex;gap:6px;align-items:center;flex-wrap:wrap;color:var(--ink);font-size:13px}.tdhome button{min-height:34px;padding:3px 12px}" +
+    "#tdoffer{position:fixed;z-index:4500;left:50%;transform:translateX(-50%);width:min(420px,calc(100vw - 24px));box-sizing:border-box;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:10px;box-shadow:0 6px 24px rgba(0,0,0,.28);padding:10px 12px 12px;font-size:14px;line-height:1.4}" +
+    "#tdoffer .tdoh{display:flex;align-items:flex-start;gap:8px}#tdoffer .tdoh p{flex:1;margin:2px 0 0}#tdoffer .tdoh b{display:block;font-size:15px}" +
+    "#tdoffer .tdox{flex:none;min-width:40px;min-height:40px;margin:-6px -6px 0 0;font-size:22px;line-height:1;border:0;background:none;color:var(--muted);cursor:pointer}" +
+    "#tdoffer .tdob{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:10px}#tdoffer .tdob .tdmap,#tdoffer .tdob .tdlink{font:inherit;cursor:pointer;border:1px solid var(--line);border-radius:6px;min-height:40px;padding:6px 14px}" +
+    "#tdoffer .tdob .tdmap{background:var(--accent);border-color:var(--accent);color:var(--on-accent,var(--surface));font-weight:600}#tdoffer .tdob .tdlink{background:var(--surface);color:var(--ink)}" +
+    "#tdoffer .tdoff{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted);min-height:40px;margin-left:auto;cursor:pointer}#tdoffer .tdoff input{width:18px;height:18px;margin:0}" +
     ".tdctl button{background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:4px;padding:5px 9px;min-height:32px;font:600 13px/1.2 inherit;font-family:inherit;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.25)}";
 
   var ctl = null;
@@ -673,12 +725,13 @@
        address; a country change reloads with it still set. Coming back after 30 minutes or more away also counts as opening
        the app. Without the start script (an older cached page) a fresh tab still opens here unless Map was chosen. */
     var was = ssGet(OPEN_KEY);
-    if (was === "1" || (was == null && lsGet(HOME_KEY) !== "map")) show();
+    if (was === "1" || (was == null && lsGet(HOME_KEY) === "today")) show();
+    else if (ssGet(OFFER_KEY) === "1") offerSoon();
     lsSet("osap-last-cc", CC);
     var awayAt = 0;
     document.addEventListener("visibilitychange", function () {
       if (document.visibilityState === "hidden") { awayAt = Date.now(); return; }
-      if (awayAt && Date.now() - awayAt >= AWAY && !open && lsGet(HOME_KEY) !== "map" && !document.querySelector("#wk:not([hidden]),#watchdlg:not([hidden])")) show();
+      if (awayAt && Date.now() - awayAt >= AWAY && !open && lsGet(HOME_KEY) === "today" && !document.querySelector("#wk:not([hidden]),#watchdlg:not([hidden])")) show();
       awayAt = 0;
     });
   }

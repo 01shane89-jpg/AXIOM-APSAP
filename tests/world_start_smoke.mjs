@@ -27,6 +27,8 @@ async function open(hash, opt = {}) {
   page.on("pageerror", (e) => errors.push(e.message));
   await page.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.abort());
   if (opt.last) await page.addInitScript((cc) => { if (!sessionStorage.getItem("osap-today")) localStorage.setItem("osap-last-cc", JSON.stringify(cc)); }, opt.last);
+  /* Today as the start screen (Today's footer): since 2026-12-07 a fresh open lands on the map unless the person chose Today */
+  await page.addInitScript(() => { if (!sessionStorage.getItem("osap-today")) localStorage.setItem("osap-home", JSON.stringify("today")); });
   await page.goto(base + hash);
   await page.waitForFunction(() => window.TSAP && window.OSAP_TODAY, null, { timeout: 30000 }).catch(() => {});
   return { ctx, page, errors };

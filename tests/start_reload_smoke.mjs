@@ -79,7 +79,7 @@ async function signedIn(state) {
   const ctx = await browser.newContext({ ...devices["Pixel 7"], serviceWorkers: "block" });
   await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.abort());
   /* signed in, the sign-in ran out while the app was closed */
-  await ctx.addInitScript({ content: "if(!sessionStorage.getItem('t-seeded'))try{sessionStorage.setItem('t-seeded','1');localStorage.setItem('osap-auth',JSON.stringify({access_token:'tok-full',refresh_token:'tok-full',until:Date.now()-60e3}))}catch(e){}" });
+  await ctx.addInitScript({ content: "if(!sessionStorage.getItem('t-seeded'))try{sessionStorage.setItem('t-seeded','1');localStorage.setItem('osap-auth',JSON.stringify({access_token:'tok-full',refresh_token:'tok-full',until:Date.now()-60e3}));localStorage.setItem('osap-home','\"today\"')}catch(e){}" });
   await ctx.addInitScript({ content: WATCH });
   const p = await ctx.newPage(), errors = [];
   p.on("pageerror", (e) => errors.push(String(e.message)));
@@ -123,6 +123,8 @@ async function newRelease(what, holdMs) {
   await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.abort());
   await ctx.route(/\/slow-picture\.png/, async (r) => { await new Promise((ok) => setTimeout(ok, holdMs)); r.fulfill({ status: 404, body: "" }); });
   await ctx.addInitScript({ content: WATCH });
+  /* Today as the start screen (Today's footer): since 2026-12-07 a fresh open lands on the map unless the person chose Today */
+  await ctx.addInitScript(() => { try { if (!localStorage.getItem("osap-home")) localStorage.setItem("osap-home", JSON.stringify("today")); } catch (e) {} });
   swVer = "v1";
   let p = await ctx.newPage();
   await p.goto(base);
