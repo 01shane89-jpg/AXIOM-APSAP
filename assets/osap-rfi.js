@@ -42,8 +42,12 @@
   var COL = { recurring: "#7b1fa2", new: "#d84315", quiet: "#546e7a" };
   var NAME = { recurring: "Flagged again and again", new: "New: flagged lately, never in earlier looks", quiet: "Quiet lately: flagged before, not in recent looks" };
   var st = { on: false, show: "all", sea: true, lb: true, cov: false }, DATA = null, ERR = "", NDATA = null, NERR = "", map = null, grp = null, rend = null, timer = null, busy = false, AREA_Z = 6;
-  try { var v = JSON.parse(localStorage.getItem(LSK) || "null"); if (v) { st.on = v.on === true; st.show = /^(all|half|change|mod|high)$/.test(v.show || "") ? v.show : "all"; st.sea = v.sea !== false; st.lb = v.lb !== false; st.cov = v.cov === true; } } catch (e) {}
-  function save() { try { localStorage.setItem(LSK, JSON.stringify(st)); } catch (e) {} }
+  /* the switch itself lasts only for this visit (Shane 2026-12-07: a fresh open landed on the map with the radar emitters already
+     on): it is kept in this tab's sessionStorage ("osap-rfi-on") so a country change or reload keeps it, but a fresh open of the
+     app starts with the layer off. Its settings (show, at sea, L band, coverage) are still remembered on the device. */
+  var SSK = "osap-rfi-on", ssOn = null; try { ssOn = sessionStorage.getItem(SSK); } catch (e) {}
+  try { var v = JSON.parse(localStorage.getItem(LSK) || "null"); if (v) { st.on = v.on === true && ssOn === "1"; st.show = /^(all|half|change|mod|high)$/.test(v.show || "") ? v.show : "all"; st.sea = v.sea !== false; st.lb = v.lb !== false; st.cov = v.cov === true; } } catch (e) {}
+  function save() { try { localStorage.setItem(LSK, JSON.stringify(st)); sessionStorage.setItem(SSK, st.on ? "1" : "0"); } catch (e) {} }
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function zt(ms) { return W.OSAP_TIME && W.OSAP_TIME.dualT ? W.OSAP_TIME.dualT(ms, { date: true }) : new Date(ms).toISOString().slice(0, 16).replace("T", " ") + "Z"; }
   function day(iso) { return String(iso || "").slice(0, 10); }

@@ -355,6 +355,24 @@ const txt = (h) => h.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
   ok(z.errors.length === 0, "war zone: no page errors " + z.errors.join(" | "));
   await z.ctx.close();
 }
+// the switch lasts for this visit only (Shane 2026-12-07: a fresh open landed with the radar emitters already on): a reload in the
+// same tab (as a country change does) keeps it on; a fresh open (a new tab, no sessionStorage) starts with it off, settings kept
+{
+  const o = await open({ viewport: { width: 1360, height: 860 } });
+  await om(o.p); await o.p.waitForTimeout(400);
+  await o.p.check('#ml-rfi input[data-rfi="on"]'); await o.p.waitForTimeout(800);
+  await o.p.evaluate(() => { const v = JSON.parse(localStorage.getItem("osap-rfi")); v.show = "high"; localStorage.setItem("osap-rfi", JSON.stringify(v)); });
+  await o.p.reload({ waitUntil: "domcontentloaded" });
+  await o.p.waitForFunction(() => window.OSAP_RFI, null, { timeout: 90000 }); await o.p.waitForTimeout(800);
+  ok(await o.p.evaluate(() => window.OSAP_RFI.on()), "visit: a reload in the same tab keeps the layer on");
+  const p2 = await o.ctx.newPage(); p2.on("pageerror", (e) => o.errors.push(e.message));
+  await p2.goto(base, { waitUntil: "domcontentloaded" });
+  await p2.waitForFunction(() => window.OSAP_RFI, null, { timeout: 90000 }); await p2.waitForTimeout(800);
+  const s2 = await p2.evaluate(() => ({ on: window.OSAP_RFI.on(), show: JSON.parse(localStorage.getItem("osap-rfi")).show }));
+  ok(s2.on === false && s2.show === "high", "fresh open: the layer starts off, its settings are kept " + JSON.stringify(s2));
+  ok(o.errors.length === 0, "visit: no page errors " + o.errors.join(" | "));
+  await o.ctx.close();
+}
 await browser.close(); server.close();
 console.log(fails ? fails + " FAILED" : "all passed");
 process.exit(fails ? 1 : 0);
