@@ -506,6 +506,9 @@
       var go = t.getAttribute("data-of") === "go"; offerClose(); if (go) show();
     });
     offerEl.addEventListener("change", function (e) { if (e.target.getAttribute("data-of") === "off") lsSet(OFFER_OFF, e.target.checked ? "off" : null); });
+    /* Escape is Not now (without a click, Escape left the card up while the keyboard moved on) */
+    offerEl.addEventListener("keydown", function (e) { if (e.key === "Escape") { e.preventDefault(); offerClose(); } });
+    document.addEventListener("keydown", function esc(e) { if (!offerEl) { document.removeEventListener("keydown", esc); return; } if (e.key === "Escape" && !e.defaultPrevented) offerClose(); });
     var stay = function () { clearTimeout(offerT); };
     offerEl.addEventListener("pointerenter", stay); offerEl.addEventListener("focusin", stay); offerEl.addEventListener("pointerdown", stay);
     document.body.appendChild(offerEl);

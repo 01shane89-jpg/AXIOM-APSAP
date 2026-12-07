@@ -65,10 +65,16 @@ const waitOffer = (p) => p.waitForSelector("#tdoffer", { timeout: 15000 }).then(
   let s3 = await st(b.p);
   ok(!s3.offer && !s3.today, "Not now closes the card and stays on the map");
   await b.p.close();
-  const c = await launch(ctx);
-  await waitOffer(c.p); await c.p.click('#tdoffer .tdox'); await c.p.waitForTimeout(300);
-  s3 = await st(c.p);
+  const c1 = await launch(ctx);
+  await waitOffer(c1.p); await c1.p.click('#tdoffer .tdox'); await c1.p.waitForTimeout(300);
+  s3 = await st(c1.p);
   ok(!s3.offer && !s3.today, "the x closes the card and stays on the map");
+  await c1.p.close();
+  const c2 = await launch(ctx);
+  await waitOffer(c2.p); await c2.p.keyboard.press("Escape"); await c2.p.waitForTimeout(300);
+  s3 = await st(c2.p);
+  ok(!s3.offer && !s3.today, "Escape closes the card and stays on the map");
+  const c = c2;
   // the card is not shown again later in the same visit (a country change reloads in this tab)
   await c.p.evaluate(() => { location.hash = "jp/timeline"; location.reload(); });
   await c.p.waitForFunction(() => window.OSAP_TODAY && window.TSAP, null, { timeout: 60000 }); await c.p.waitForTimeout(3500);
