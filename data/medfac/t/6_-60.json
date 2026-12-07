@@ -9,6 +9,7 @@
 ["n12745054201",7.61833,-58.9929,"gy",{"amenity":"clinic"}],
 ["n14331768348",6.00362,-58.31458,"gy",{"name":"One Mile Heath Centre","amenity":"hospital","healthcare":"hospital"}],
 ["n1439442730",6.78661,-58.1425,"gy",{"name":"5G Dialysis Centre","amenity":"hospital"}],
+["n14424177502",6.81421,-58.1565,"gy",{"amenity":"hospital","healthcare":"hospital"}],
 ["n1992422522",6.40449,-58.62411,"gy",{"name":"Guyana Red Cross Bartica Branch Office","emergency":"ambulance_station","addr:city":"Bartica"}],
 ["n1992422591",6.35276,-58.70714,"gy",{"amenity":"clinic","healthcare":"clinic"}],
 ["n2526095816",6.0122,-58.30281,"gy",{"name":"Vivenne Parris Health Centre","amenity":"hospital"}],

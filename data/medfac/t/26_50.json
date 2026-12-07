@@ -256,7 +256,7 @@
 ["w881756721",26.02983,50.51169,"bh",{"aeroway":"helipad"}],
 ["w881756722",26.02961,50.51168,"bh",{"aeroway":"helipad"}],
 ["w881756723",26.02714,50.51133,"bh",{"aeroway":"helipad"}],
-["w882135481",27.87988,51.9542,"ir",{"name":"بیمارستان امام هادی","amenity":"hospital","healthcare":"hospital"}],
+["w882135481",27.88051,51.95395,"ir",{"name":"بیمارستان امام هادی","amenity":"hospital","healthcare":"hospital"}],
 ["w915353063",27.77866,50.17494,"sa",{"aeroway":"helipad"}],
 ["w915585345",26.25767,50.15021,"sa",{"name":"قاعدة الملك عبد العزيز الجوية","name:en":"King Abdulaziz Air Base","operator":"وزارة الدفاع","aeroway":"aerodrome","icao":"OEDR","iata":"DHA","military":"airfield","wikidata":"Q1658031"}],
 ["w931031738",26.20855,50.60071,"bh",{"name":"Kottakkal Ayurvedic Centre, Juffair Branch","amenity":"hospital","healthcare":"hospital","healthcare:speciality":"Alternative_Medicine;Ayurveda","emergency":"no","operator":"Authorized Dearler, Kottakkal Arya Vaidya Sala","operator:type":"private","phone":"+973 17813150","addr:housenumber":"No.783","addr:street":"Road No. 4215","addr:city":"Manama"}],
