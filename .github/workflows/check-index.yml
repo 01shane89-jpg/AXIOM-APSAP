@@ -68,6 +68,8 @@ jobs:
       - run: node tests/rfi_sea.test.mjs
       - run: node tests/rfi_watch.test.mjs
       - run: node tests/rfi_score.test.mjs
+      # inside an active war zone: 30 days late, coarse rings (tools/rfi_warzone.mjs, rules wz-v1)
+      - run: node tests/rfi_warzone.test.mjs
       - run: python3 tests/nisar.test.py
       # radar coverage and blind spots: lowest height seen from the terrain engine, radar horizon (assets/osap-radarcov.js)
       - run: node tests/radarcov.test.mjs

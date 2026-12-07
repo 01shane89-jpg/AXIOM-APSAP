@@ -64,6 +64,11 @@ const FIX = { schema: "osap-rfi/1", rules: "rfi-v1", built: new Date(NOW - 40 * 
       kr: [["Test Radar <b>", "KH", 12, 5430, "in"], ["Far Radar", "KH", 41, 5625, "out"]], ka: ["Phnom Penh International Airport", "VDPP", 20, "L", 0],
       sats: [["S1C", 8, 10]], cf: { g: "moderate", pts: 3, why: [[2, "geo3"], [1, "fixed"]], loc: "placed" } }] };
 
+// wz-v1 (tools/rfi_warzone.mjs): one site inside the Ukraine war zone, as the job sends it: a coarse ring, 30 days late, nothing that pins it
+const WZFIX = { ...FIX, counts: { ...FIX.counts, sites: 4 }, warzone: { v: "wz-v1", delay: 30, ring: 30, asOf: iso(NOW - 30 * DAY).slice(0, 10), zones: [{ id: "ua", name: "Ukraine and the Russian border regions", since: "2022-02-24" }] },
+  sites: FIX.sites.concat([{ id: "rfi-wz-ua-49.875_36.625", la: 49.875, lo: 36.625, r: 31, st: "recurring", hits: 6, looks: 9, days: 6, geo: 2, sats: [["S1C", 6, 9]],
+    first: iso(NOW - 80 * DAY), last: iso(NOW - 35 * DAY), act: "x.....x.....x.....x.....x.....x.....o.....o....................................................",
+    cf: { g: "moderate", pts: 2, why: [[1, "geo2"], [1, "many"]], loc: "narrowed" }, wz: { z: "ua", asOf: iso(NOW - 30 * DAY).slice(0, 10), delay: 30 } }]) };
 const OSM = { elements: [
   { type: "way", id: 101, center: { lat: 10.93, lon: 104.12 }, tags: { man_made: "radome", name: "Dome A" } },
   { type: "node", id: 102, lat: 10.8, lon: 104.0, tags: { man_made: "tower", "tower:type": "radar" } },
@@ -86,7 +91,7 @@ async function open(opts, mode = {}) {
   if (mode.init) await ctx.addInitScript(mode.init);
   // nisar-v1 (tools/refresh_nisar.py): one possible L-band emitter, only when a test asks for it
   if (mode.nisar) await ctx.route(/live-nisar\/nisar\.json/, (r) => { got.push("nisar.json"); return r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(NISARFIX) }); });
-  await ctx.route(/live-rfi\/rfi\.json/, (r) => { got.push("rfi.json"); return mode.down ? r.fulfill({ status: 404, body: "" }) : r.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify(FIX) }); });
+  await ctx.route(/live-rfi\/rfi\.json/, (r) => { got.push("rfi.json"); return mode.down ? r.fulfill({ status: 404, body: "" }) : r.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify(mode.wz ? WZFIX : FIX) }); });
   await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)(?!raw\.githubusercontent\.com\/01shane89-jpg\/AXIOM-APSAP\/live-rfi\/)/, (r) => r.abort());
   // (registered after the catch-all, so they win) the area check's OpenStreetMap query (Overpass): a radome and a radar tower near the triangulated site, the first server busy
   await ctx.route(/overpass-api\.de\/api\/interpreter/, (r) => { got.push("overpass-1"); return r.fulfill({ status: 429, body: "" }); });
@@ -325,6 +330,23 @@ const txt = (h) => h.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
   ok(!(await kinds(n.p)).some((x) => /lb/.test(x)) && JSON.parse(await n.p.evaluate(() => localStorage.getItem("osap-rfi"))).lb === false, "L band: the switch hides them and is remembered");
   ok(n.errors.length === 0, "L band: no page errors " + n.errors.join(" | "));
   await n.ctx.close();
+}
+{
+  // wz-v1: inside the war zone a coarse ring, the pop-up says why, and none of the pinpointing tools (here or in the terrain tools)
+  const z = await open({ viewport: { width: 1360, height: 860 } }, { wz: true });
+  await om(z.p); await z.p.waitForTimeout(300);
+  await z.p.evaluate(() => { window.__asapMap.setView([49.9, 36.6], 7, { animate: false }); }); await z.p.waitForTimeout(300);
+  await z.p.check('#ml-rfi input[data-rfi="on"]'); await z.p.waitForTimeout(1800);
+  const k = await kinds(z.p);
+  ok(k.filter((x) => x === "wzring").length === 1 && k.includes("site:recurring"), "war zone: one coarse ring at zoom 7 " + JSON.stringify(k));
+  const zp = await z.p.evaluate(() => { const l = window.OSAP_RFI.layer().getLayers().find((x) => x.site === "rfi-wz-ua-49.875_36.625"); const c = l.getPopup().getContent(); return { pop: typeof c === "function" ? c(l) : c, tip: l.getTooltip().getContent() }; });
+  const zt = txt(zp.pop);
+  ok(/Inside an active war zone \(Ukraine and the Russian border regions\)\. Shown as it was on/.test(zt) && /30 days late, as a ring of 31 km round a grid point/.test(zt) && /not target lists/.test(zt) && /somewhere within about 31 km/.test(zt), "war zone: the pop-up says why: " + zt.slice(0, 260));
+  ok(!/data-radarsite|data-radarcov|data-rfipl|data-rfiscan|data-rfisat/.test(zp.pop) && !/Flagged passes/.test(zt) && /war zone, as of/.test(zp.tip), "war zone: no terrain search, coverage, pass lines, area check or pass list; tooltip says war zone");
+  const rs = await z.p.evaluate(async () => { if (!window.OSAP_RADARSITE) return null; const r = await window.OSAP_RADARSITE.best(49.9, 36.6); const st = window.OSAP_RADARSITE.state(); const n = await window.OSAP_RADARSITE.narrow({ la: 49.9, lo: 36.6, r: 31 }); return { r, n, err: st.err, out: !!window.OSAP_RADARSITE.warZoneAt(13.7, 100.5) }; });
+  ok(rs && rs.r === null && rs.n === null && /Not offered inside an active war zone/.test(rs.err) && rs.out === false, "war zone: best spots and narrow the search refuse inside it, not outside: " + JSON.stringify(rs));
+  ok(z.errors.length === 0, "war zone: no page errors " + z.errors.join(" | "));
+  await z.ctx.close();
 }
 await browser.close(); server.close();
 console.log(fails ? fails + " FAILED" : "all passed");

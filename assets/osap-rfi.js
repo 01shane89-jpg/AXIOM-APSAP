@@ -151,7 +151,7 @@
       else if (c === "-") bars += '<rect x="' + x.toFixed(2) + '" y="0" width="' + w.toFixed(2) + '" height="16" fill="url(#rfihatch)"/>';
     }
     var on = (a.match(/x/g) || []).length, lis = on + (a.match(/o/g) || []).length, gaps = (a.match(/-/g) || []).length;
-    var end = DATA && DATA.built ? DATA.built : new Date().toISOString(), from = new Date(Date.parse(end) - (n - 1) * 864e5).toISOString();
+    var end = s.wz && s.wz.asOf ? s.wz.asOf + "T23:59:59Z" : DATA && DATA.built ? DATA.built : new Date().toISOString(), from = new Date(Date.parse(end) - (n - 1) * 864e5).toISOString();
     var b = s.back, r = lis ? on / lis : 0;
     var said = b ? "<b>Active again</b> since " + esc(fmtDay(b.t)) + ", after " + esc(b.gap) + " days in which " + esc(b.quiet) + " passes listened and heard nothing. A transmitter switched back on, or one Sentinel-1 missed for a while." :
       s.st === "new" ? "Heard only lately: nothing on the passes before." :
@@ -203,7 +203,27 @@
       grp.addLayer(m);
     });
   }
+  /* wz-v1 (tools/rfi_warzone.mjs, Shane 7 Dec 2026 "tools, not targets"): inside an active war zone the job sends only the
+     picture of 30 days ago, as a coarse ring; the pop-up says so and offers none of the pinpointing tools */
+  function wzNote(s, data) {
+    if (!s.wz) return "";
+    var z = ((data && data.warzone && data.warzone.zones) || []).filter(function (x) { return x.id === s.wz.z; })[0];
+    return '<p class="obs rfiwz" style="margin:6px 0;padding:6px 8px;border-left:3px solid #6d4c41;background:rgba(109,76,65,.08)"><b>Inside an active war zone' + (z ? " (" + esc(z.name) + ")" : "") + ".</b> " +
+      "Shown as it was on " + esc(day(s.wz.asOf)) + ", " + esc(s.wz.delay || 30) + " days late, as a ring of " + esc(s.r) + " km round a grid point: no fix, pass lines, terrain search or photo links here. " +
+      "OSAP builds tools for understanding an area, not target lists.</p>";
+  }
+  function wzPop(s) {
+    return '<div class="pop rfipop"><b>Possible emitter</b> <span class="rfitag">C band, about 5.4 GHz</span>' +
+      '<p class="obs" style="margin:4px 0"><b style="color:' + COL[s.st] + '">' + esc(NAME[s.st]) + "</b><br>" +
+      "Flagged on <b>" + esc(s.hits) + " of " + esc(s.looks) + "</b> Sentinel-1 passes that listened here, on " + esc(s.days) + " days, " + esc(day(s.first)) + " to " + esc(day(s.last)) + ".</p>" +
+      wzNote(s, DATA) + confBlock(s) + actBlock(s) +
+      '<p class="obs" style="margin:4px 0">Grid <b>' + esc(grid(s.la, s.lo)) + "</b> (the grid point, not the emitter): somewhere within about " + esc(s.r) + " km.</p>" +
+      knownBlock(s) +
+      '<p class="obs" style="margin:4px 0;font-size:11px">' + esc(LIMIT) + " " + esc(caveat()) + "</p>" +
+      '<p class="obs" style="margin:4px 0;font-size:11px">' + credit() + "</p></div>";
+  }
   function pop(s) {
+    if (s.wz) return wzPop(s);
     var rows = (s.passes || []).map(function (p) {
       return "<li><b>" + esc(zt(Date.parse(p.t))) + "</b> · " + esc(p.sat) + " " + (p.dir === "D" ? "descending" : "ascending") + ", orbit " + esc(p.rel) + ", " + esc(p.sw) +
         ' · <a href="' + esc(sceneUrl(p, s)) + '" target="_blank" rel="noopener noreferrer">Scene</a> · <a href="' + esc(recUrl(p)) + '" target="_blank" rel="noopener noreferrer">Record</a></li>';
@@ -274,6 +294,9 @@
       if (s.fix && isFinite(s.fix.a) && map.getZoom() >= AREA_Z) {
         var e = L.polygon(ellipse(s.fix), { pane: "rfipane", renderer: rend, color: col, weight: 1.5, fillColor: col, fillOpacity: 0.08, interactive: false });
         e.rfi = "ellipse"; grp.addLayer(e);
+      } else if (s.wz && map.getZoom() >= AREA_Z) {
+        var zr = L.circle([s.la, s.lo], { pane: "rfipane", renderer: rend, radius: (s.r || 30) * 1000, color: col, weight: 1.5, dashArray: "2 6", fillColor: col, fillOpacity: 0.05, interactive: false });
+        zr.rfi = "wzring"; grp.addLayer(zr);
       } else if (!s.fix && Array.isArray(s.area) && s.area.length >= 3 && map.getZoom() >= AREA_Z) {
         var a = L.polygon(s.area.map(function (q) { return [q[1], q[0]]; }), { pane: "rfipane", renderer: rend, color: col, weight: 1.5, dashArray: "4 4", fillColor: col, fillOpacity: 0.06, interactive: false });
         a.rfi = "area"; grp.addLayer(a);
@@ -287,7 +310,7 @@
       m.bindPopup(function () { return pop(s); }, { maxWidth: 380 });
       m.on("popupopen", function () { showLines(s.fix ? s : null); });
       if (s.fix) m.on("popupclose", function () { setTimeout(keepLines, 80); });
-      m.bindTooltip((s.back ? "Active again · " : s.st === "new" ? "New · " : s.st === "quiet" ? "Quiet lately · " : "") + "Possible emitter · " + esc(s.hits) + " of " + esc(s.looks) + " passes" + (s.cf && GRADE[s.cf.g] ? " · " + GRADE[s.cf.g].toLowerCase() + " confidence" : "") + " · last " + esc(day(s.last)), { direction: "top" });
+      m.bindTooltip((s.back ? "Active again · " : s.st === "new" ? "New · " : s.st === "quiet" ? "Quiet lately · " : "") + "Possible emitter · " + esc(s.hits) + " of " + esc(s.looks) + " passes" + (s.cf && GRADE[s.cf.g] ? " · " + GRADE[s.cf.g].toLowerCase() + " confidence" : "") + " · last " + esc(day(s.last)) + (s.wz ? " · war zone, as of " + esc(day(s.wz.asOf)) : ""), { direction: "top" });
       grp.addLayer(m);
     });
     drawSea();
@@ -301,7 +324,7 @@
     return '<div class="pop rfipop"><b>Possible L-band emitter</b> <span class="rfitag">L band, about ' + esc(ghz(s.mhz)) + "</span>" +
       '<p class="obs" style="margin:4px 0">NISAR heard interference standing out here on <b>' + esc(s.hits) + " of " + esc(s.looks) + "</b> passes that looked, on " + esc(s.days) + " days, " +
       esc(s.first) + " to " + esc(s.last) + ". Strongest: " + esc(s.isr) + " times the signal.</p>" +
-      '<p class="obs" style="margin:4px 0">Grid <b>' + esc(grid(s.la, s.lo)) + "</b>. Placed to about " + esc(s.r) + " km: NISAR reports where in each pass the interference came in, not a bearing.</p>" +
+      '<p class="obs" style="margin:4px 0">Grid <b>' + esc(grid(s.la, s.lo)) + "</b>. Placed to about " + esc(s.r) + " km: NISAR reports where in each pass the interference came in, not a bearing.</p>" + wzNote(s, NDATA) +
       '<p class="obs" style="margin:4px 0;font-size:11px">Only transmitters in NISAR\'s band (about 1.22 to 1.30 GHz: long-range air surveillance radars and others) are heard; a different band from the Sentinel-1 markers. ' +
       (rf.n ? "Checked: sites from odd days were found again on even days " + esc(Math.round((100 * rf.hit) / rf.n)) + "% of the time, against " + esc(Math.round((100 * rf.chance) / rf.n)) + "% by chance. " : "") +
       esc(CAVEAT0) + "</p>" +
@@ -656,6 +679,7 @@
     data: function () { return DATA; },
     passLines: function (id) { if (id === null) { plShow(null); return null; } if (id) plShow(siteById(id)); return PL.s ? { id: PL.s.id, k: PL.k, n: PL.s.pl.length, drawn: PL.grp ? PL.grp.getLayers().filter(function (l) { return l.getLatLngs; }).length : 0, playing: !!PL.timer } : null; },
     lband: function () { return NDATA; },
+    warZone: function () { return (DATA && DATA.warzone) || null; },
     layer: function () { return grp; },
     load: function () { load(true); },
   };
