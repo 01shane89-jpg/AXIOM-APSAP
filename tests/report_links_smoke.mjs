@@ -34,7 +34,8 @@ const ftIx = "window.OSAP_FTIX=" + JSON.stringify({ asof: "2026-11-17T10:00Z", e
 await ctx.route(/\/data\/live\/fulltext\/index\.js(\?|$)/, (r) => r.fulfill({ status: 200, contentType: "text/javascript", body: ftIx }));
 await ctx.route(/\/data\/live\/fulltext\/([0-9a-f]{2})\.js(\?|$)/, (r) => { const k = r.request().url().match(/fulltext\/([0-9a-f]{2})\.js/)[1];
   return r.fulfill({ status: 200, contentType: "text/javascript", body: shardJs(k, k === ftShard ? { [TC]: ftEntry } : {}) }); });
-await ctx.addInitScript(() => { try { localStorage.setItem("osap-home", "today"); } catch (e) {} });
+/* Today as the start screen (stored as JSON, as Today's footer writes it; since 2026-12-07 the app otherwise opens on the map) */
+await ctx.addInitScript(() => { try { localStorage.setItem("osap-home", JSON.stringify("today")); } catch (e) {} });
 const p = await ctx.newPage(), errors = [];
 p.on("pageerror", (e) => errors.push(e.message));
 await p.goto(base + "#us/timeline", { waitUntil: "domcontentloaded" });
