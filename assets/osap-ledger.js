@@ -16,6 +16,10 @@
    proposals from data/live/ledger-x/<cc>.js (window.OSAP_LEDGER_X), headlines in any language an embedding model placed close in
    meaning to the story's reports where the word rule did not join them. Shown in their own section, tagged "AI proposal", never
    counted in the ledger; "Not the same" only hides one on this device (localStorage osap-ldx-hide).
+   Follow this claim with my team (2026-12-07, Team plan, assets/osap-team-alerts.js OSAP_TEAM_ALERTS.pin): pins this ledger
+   for the whole team on OSAP's server; members who switch its alerts on are told when the record around it changes (a new
+   official line, a first dispute, a changed figure, the story going quiet or coming back; tools/claim_watch_lib.mjs). Shown
+   only when signed in; the server decides who is on a team. A link ?ldopen=<cc>:<ledger id> (the alert's tap) opens a ledger.
    API: window.OSAP_LEDGERQ { load(cc, done), get(cc), forThread(cc, threadId), list(cc), open(cc, id), close(), isOpen(), _t } */
 (function () {
   "use strict";
@@ -267,7 +271,7 @@
         '<p class="ldm">' + [k.state ? k.state + " state media" : "", k.public ? k.public + " public" : "", k.other ? k.other + " private or independent" : ""].filter(Boolean).join(", ").replace(/.$/, "$& · ") + esc(when(l.d0)) + " to " + esc(when(l.d)) + "</p>" +
         '<p class="ldwarn">Claims as reported, not verified. OSAP does not rate claims true or false. Officials\' lines and government figures are their claims.</p>' +
         (l.thread && W.OSAP_THREADSQ ? '<button type="button" class="ldbtn" data-ldgo="' + esc(l.thread) + '">Go deeper</button>' : '<p class="ldm">This story has left the 72-hour Story coverage window. OSAP keeps following it here.</p>') +
-        (cur.list ? '<button type="button" class="ldbtn" data-ldlist>All ledgers</button>' : "") + saveHtml();
+        (cur.list ? '<button type="button" class="ldbtn" data-ldlist>All ledgers</button>' : "") + saveHtml() + pinHtml();
       body = ledgerHtml(cur.cc, l, f);
     }
     p.innerHTML = '<div class="ldbar"><div class="ldkick">Claim ledger</div><button type="button" class="ldx" data-ldclose aria-label="Close">×</button></div><div class="ldtop">' + top + "</div>" +
@@ -290,6 +294,21 @@
         : '<p class="ldo">You are a viewer in the team case <b>' + esc(w.kase.name) + "</b>, so you cannot add to it. Ask a lead to make you an analyst.</p>") +
       (saved ? '<p class="ldo" role="status">' + esc(saved) + "</p>" : "") + "</details>";
   }
+  /* Follow this claim with my team: a request to OSAP's server, which checks the team and seat; nothing else is kept here */
+  var pinMsg = "";
+  function pinHtml() {
+    if (!W.OSAP_TEAM_ALERTS || !W.OSAP_TEAM_ALERTS.pin || !(W.OSAP_TIER && W.OSAP_TIER.signedIn && W.OSAP_TIER.signedIn())) return "";
+    return '<div class="ldpin"><button type="button" class="ldmore" data-ldpin>Follow this claim with my team</button>' +
+      '<p class="ldo">Team plan: everyone on your team sees it, and each person can switch on alerts when a new official line, a dispute, a changed figure or a quiet spell shows up. Alerts are sources\' claims, never a verdict.</p>' +
+      (pinMsg ? '<p class="ldo" role="status">' + esc(pinMsg) + "</p>" : "") + "</div>";
+  }
+  function pinClaim() {
+    var l = cur && find(cur.cc, cur.id); if (!l || !W.OSAP_TEAM_ALERTS) return;
+    var id = l.id;
+    pinMsg = "Pinning for your team…"; render();
+    W.OSAP_TEAM_ALERTS.pin(cur.cc, id, txt(l.t)).then(function (m) { pinMsg = m; }, function (e) { pinMsg = String(e && e.message || e); })
+      .then(function () { if (box && cur && cur.id === id) render(); });
+  }
   function saveTrail() {
     var l = cur && find(cur.cc, cur.id), w = where(); if (!l || !w.can || !W.OSAP_WORK) return;
     var ta = box.querySelector("#ld-note"), note = ta ? ta.value : "";
@@ -304,7 +323,7 @@
     return sensP;
   }
   function show(cc, id, fromList) {
-    cur = { cc: cc, id: id || "", list: !!fromList || !id }; allOpen = false; saved = "";
+    cur = { cc: cc, id: id || "", list: !!fromList || !id }; allOpen = false; saved = ""; pinMsg = "";
     render();
     var b = box.querySelector(".ldbody"), pp = box.querySelector(".ldp"); if (b) b.scrollTop = 0; if (pp) { pp.scrollTop = 0; pp.classList.remove("ldscr"); }
     var l = id && find(cc, id); if (l && l.sensor && l.sensor.length && !W.OSAP_CF_SENSORS) loadSensors().then(function () { if (box && cur && cur.id === l.id) render(); });
@@ -317,6 +336,7 @@
     else if (b.hasAttribute("data-ldlist")) show(cur.cc, "", true);
     else if (b.hasAttribute("data-ldxhide")) { hide(b.getAttribute("data-ldxhide")); render(); }
     else if (b.hasAttribute("data-ldsave")) saveTrail();
+    else if (b.hasAttribute("data-ldpin")) pinClaim();
     else if (b.hasAttribute("data-ldall")) { allOpen = b.getAttribute("data-ldall") || false; render(); }
     else if (b.hasAttribute("data-ldgo") && W.OSAP_THREADSQ) { var cc = cur.cc, tid = b.getAttribute("data-ldgo"); close(); W.OSAP_THREADSQ.open(cc, tid); }
     else if (b.hasAttribute("data-ldcf") && W.OSAP_CONFLICT_TABS) {
@@ -352,6 +372,19 @@
     var b = e.target.closest && e.target.closest("[data-thledger]"); if (!b) return;
     var m = String(b.getAttribute("data-thledger")).split(":"); if (m.length === 2) open(m[0], m[1]);
   });
+  /* a team claim alert's link: ?ldopen=<cc>:<ledger id> opens that ledger once the page is up; used once, then dropped */
+  function openFromLink() {
+    var q; try { q = new URLSearchParams(W.location.search); } catch (e) { return; }
+    var m = /^([a-z]{2,3}):(ldg-[0-9a-f]{12})$/.exec(q.get("ldopen") || ""); if (!m) return;
+    var tries = 0;
+    (function wait() {
+      if (!W.TSAP || !D.body) { if (++tries < 80) setTimeout(wait, 250); return; }
+      if (W.OSAP_TODAY && W.OSAP_TODAY.hide) try { W.OSAP_TODAY.hide(); } catch (e) {}
+      open(m[1], m[2]);
+      try { q.delete("ldopen"); history.replaceState(null, "", W.location.pathname + (String(q) ? "?" + q : "") + W.location.hash); } catch (e) {}
+    })();
+  }
+  if (D.readyState === "loading") D.addEventListener("DOMContentLoaded", openFromLink); else openFromLink();
   W.OSAP_LEDGERQ = { load: load, get: get, getX: getX, list: list, find: find, forThread: forThread, open: open, close: close, isOpen: function () { return !!box; },
     state: function () { return cur ? { cc: cur.cc, id: cur.id } : null; }, _t: T };
 })();

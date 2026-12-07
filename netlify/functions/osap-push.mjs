@@ -112,6 +112,7 @@ export default async (req) => {
     if (w.wp != null) { const s = subOk(w.wp); if (!s) return out({ error: "this device's notification subscription does not check" }, 400); w.wp = s; }
     if (w.ntfy !== false) delete w.ntfy;
     delete w.plan;   // the plan is the server's to say, never the page's
+    delete w.kind; delete w.ledger; delete w.title;   // a claim watch is a Team seat's, made only from the team's list
     const i = o.watches.findIndex((x) => x.id === w.id);
     if (i < 0 && o.watches.length >= max) return out({ error: `Your plan keeps up to ${max} push watch${max === 1 ? "" : "es"}; stop one first.`, plan, max }, 409);
     w.added = new Date().toISOString().slice(0, 16) + "Z";

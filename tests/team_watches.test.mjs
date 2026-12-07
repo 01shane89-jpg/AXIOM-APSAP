@@ -5,7 +5,7 @@
 // Run from the repo root: node tests/team_watches.test.mjs
 import { memoryStore } from "./codes_store.mjs";
 import { run as teamRun, actorOf, applyBilling } from "../tools/teams.mjs";
-import { run, list, readLog, alertsFor, cleanWatch, MAX_WATCHES } from "../tools/team_watches.mjs";
+import { run, list, readLog, alertsFor, cleanWatch, cleanClaim, MAX_WATCHES, MAX_CLAIMS } from "../tools/team_watches.mjs";
 import { validate } from "../tools/push_lib.mjs";
 import { LOCKED } from "../tools/locked.mjs";
 
@@ -119,6 +119,41 @@ const lg = await readLog(T, W, ADM, A);
 ok(lg.length >= 6 && lg[0].action === "watch.remove" && lg[0].reason === "op ended" && lg.every((d, i) => i === 0 || d.version === lg[i - 1].version - 1), "the admin reads every decision, newest first, versions unbroken");
 await refused(readLog(T, W, OUT, A), 404, "another team cannot read the log");
 
+/* ---------- team claim watch (2026-12-07): pin a claim ledger, unpin, alerts ---------- */
+const D1 = acct("u-d1", "d1@d.org"), D2 = acct("u-d2", "d2@d.org"), D3 = acct("u-d3", "d3@d.org");
+const TD = (await teamRun(T, D1, { cmd: "create", op: op(), name: "Desk D", plan: "team", interval: "month", seats: 3, call: "Dee" })).view.id;
+for (const [a, e, c] of [[D2, "d2@d.org", "Two"], [D3, "d3@d.org", "Three"]]) { await teamRun(T, D1, { cmd: "invite", op: op(), team: TD, email: e }); await teamRun(T, a, { cmd: "accept", op: op(), team: TD, call: c }); }
+const LG = "ldg-0123456789ab";
+for (const [c, m] of [[null, "no claim"], [{ cc: "Iran", ledger: LG }, "a bad country"], [{ cc: "ir", ledger: "ldg-xyz" }, "a ledger id the app does not make"], [{ cc: "ir", ledger: "../../x" }, "a path for a ledger id"]])
+  await refused(Promise.resolve().then(() => cleanClaim(c)), 400, "claim: " + m + " is refused");
+ok(!/[<>]/.test(cleanClaim({ cc: "ir", ledger: LG, title: "<script>x</script> Tankers hit" }).title), "claim: the title is cleaned");
+await refused(run(T, W, OUT, { cmd: "pin", op: op(), team: TD, claim: { cc: "ir", ledger: LG } }), 404, "claim: someone outside the team cannot pin to it (No such team)");
+const pin = await run(T, W, D2, { cmd: "pin", op: op(), team: TD, claim: { cc: "ir", ledger: LG, title: "Two oil tankers catch fire in Strait of Hormuz" }, reason: "shipping desk" });
+const CID = pin.view.claims[0].id;
+ok(/^tc[0-9a-f]{12}$/.test(CID) && pin.view.claims[0].by === "Two" && pin.view.claims[0].mine, "claim: a member pins a claim for the team; it carries their call sign");
+ok(pin.decision.action === "claim.pin" && pin.decision.authority === "member" && pin.decision.target.kind === "claim" && pin.decision.reason === "shipping desk", "claim: pinning writes a decision record");
+await refused(run(T, W, D3, { cmd: "pin", op: op(), team: TD, claim: { cc: "ir", ledger: LG } }), 400, "claim: the same ledger is pinned once");
+ok(!(await list(T, W, D3, TD)).claims[0].mine && (await list(T, W, D3, TD)).claims.length === 1, "claim: every member sees the team's pinned claims");
+await refused(list(T, W, OUT, TD), 404, "claim: another team cannot list them");
+await refused(run(T, W, D3, { cmd: "unpin", op: op(), team: TD, id: CID }), 403, "claim: another member cannot unpin someone else's claim");
+await refused(run(T, W, OUT, { cmd: "unpin", op: op(), team: TD, id: CID }), 404, "claim: someone outside the team cannot unpin it");
+await refused(run(T, W, OUT, { cmd: "alerts", op: op(), team: B, on: [CID], channel: CH }), 400, "claim: a claim id from another team is not that team's");
+await run(T, W, D3, { cmd: "alerts", op: op(), team: TD, on: [CID], channel: CH });
+ok((await alertsFor(T, W)).filter((w) => w.kind === "claim").length === 0, "claim: an unpaid team's claim alerts are not sent");
+await applyBilling(T, bev(TD, "d1", "active", 3));
+let cj = (await alertsFor(T, W)).filter((w) => w.kind === "claim");
+const cv = validate(cj[0] || {});
+ok(cj.length === 1 && /^wc[0-9a-f]{8}-[0-9a-f]{12}$/.test(cj[0].id) && cj[0].ledger === LG && cj[0].brief === false, "claim: a paid team: the member who switched it on gets a claim watch copy, left out of morning briefs");
+ok(cv.watch && cv.watch.kind === "claim" && cv.watch.ledger === LG && cv.watch.area === null && cv.watch.topic === CH.topic, "claim: the copy passes the push job's own check and stays a claim watch");
+ok(validate({ ...cj[0], ledger: "ldg-bad" }).error && validate({ ...cj[0], id: "wabc-123" }).error, "claim: a claim watch with a bad ledger or an id the server does not make is refused");
+ok((await list(T, W, D1, TD)).claims[0].on === 1, "claim: the admin sees how many members follow a claim's alerts");
+await teamRun(T, D1, { cmd: "remove", op: op(), team: TD, member: "u-d3" });
+ok((await alertsFor(T, W)).filter((w) => w.kind === "claim").length === 0, "claim: someone removed from the team gets no more claim alerts");
+const un = await run(T, W, D1, { cmd: "unpin", op: op(), team: TD, id: CID, reason: "story closed" });
+ok(un.decision.action === "claim.unpin" && un.decision.authority === "admin" && un.view.claims.length === 0, "claim: an admin unpins any claim, with a decision record");
+for (let i = 0; i < MAX_CLAIMS; i++) await run(T, W, D2, { cmd: "pin", op: op(), team: TD, claim: { cc: "ir", ledger: "ldg-" + String(i).padStart(12, "0") } });
+await refused(run(T, W, D2, { cmd: "pin", op: op(), team: TD, claim: { cc: "ir", ledger: "ldg-ffffffffffff" } }), 400, "claim: a team follows up to " + MAX_CLAIMS + " claims");
+
 /* ---------- the functions, end to end ---------- */
 globalThis.Netlify = { env: { get: () => "" } };
 const users = { "tok-a": { id: "u-adm", email: "adm@a.org" }, "tok-o": { id: "u-out", email: "out@b.org" } };
@@ -162,6 +197,16 @@ const pr = await push.default(new Request("https://osap.test/api/osap-push", { h
 const pj = await pr.json();
 const tw = (pj.watches || []).filter((w) => /^wt/.test(w.id));
 ok(pr.status === 200 && tw.length === 1 && tw[0].name === "Team: Function area" && tw[0].team === undefined && !!validate(tw[0]).watch, "the push job's list carries the member's team alert, in the push watch shape");
+// a personal watch can never make itself a team claim watch: the page's kind and ledger are dropped
+{
+  const realF = globalThis.fetch;
+  globalThis.fetch = async (u, o = {}) => String(u).endsWith("/.netlify/identity/user") ? Response.json({ id: "u-full-0001", email: "f@x.org", app_metadata: { roles: ["full"] } }) : realF(u, o);
+  const pp = await push.default(new Request("https://osap.test/api/osap-push", { method: "POST", headers: { authorization: "Bearer tok-f" },
+    body: JSON.stringify({ id: "wabc123", topic: CH.topic, cc: "ir", kind: "claim", ledger: LG, title: "x" }) }));
+  const pw = ((await pp.json()).watches || [])[0] || {};
+  ok(pp.status === 200 && pw.kind === undefined && pw.ledger === undefined, "a personal push watch cannot claim to be a team claim watch");
+  globalThis.fetch = realF;
+}
 push._testTeams(() => { throw new Error("store down"); });
 const pr2 = await push.default(new Request("https://osap.test/api/osap-push", { headers: { authorization: "Bearer " + head + "." + body + "." + sig, "x-osap-caller": "actions" } }));
 ok(pr2.status === 200, "a team store that cannot be read leaves team alerts out; personal watches still go");

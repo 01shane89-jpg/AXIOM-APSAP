@@ -16,12 +16,18 @@
 // A team watch area is a notice about public reports, the same as a personal one: never a finding. Locked features
 // (tools/locked.mjs) are never a team watch's layer.
 //
+// Team claim watch (2026-12-07, weekly firsts, Shane picked it): any member pins a claim ledger (tools/claim_ledger.mjs) for the
+// whole team; each member switches its alerts on or off like an area, and the push job (tools/claim_watch_lib.mjs, rules
+// cwatch-v1) tells them when the evidence around that claim changes: a new official line, a first dispute, a changed figure,
+// the story going quiet or coming back. Unpinning is for the member who pinned it or an admin. A pin is a pointer to a public
+// ledger, never a finding, and is kept in the same team record as the areas (same op ids, decision records and seat rule).
+//
 // Every change is a command with an op id that writes one decision record (who, in which role, what, why, the version before
 // and after, when). Sending the same op again changes nothing.
 //
 // Records in the Netlify Blobs store "osap-team-watches" (kept apart from "osap-teams" so a watch change never races a seat
 // or billing change on the team record):
-//   w/<team id>                  { schema, team, version, watches: { <watch id>: watch }, last } the team's watch areas
+//   w/<team id>                  { schema, team, version, watches: { <watch id>: watch }, claims: { <claim id>: pin }, last }
 //   l/<team id>/<version>        each decision record's own copy, append-only
 //   f/<team id>/<hash of uid>    { uid, ch: { topic, wp?, ntfy?, tz? }, on: [watch ids] } one member's alerts and channel
 //   o/<hash of account + op>     an op already done: { team, version }
@@ -32,6 +38,7 @@ import { LOCKED } from "./locked.mjs";
 
 export const SCHEMA = "osap-team-watches/1";
 export const DECISION = "osap-team-watch-decision/1";
+export const MAX_CLAIMS = 25, TITLE_MAX = 160;
 export const MAX_WATCHES = 25, MAX_AREA_POINTS = 150, MAX_WORDS = 20, MAX_LAYERS = 30, Q_MAX = 600, REASON_MAX = 300, LOG_MAX = 200;
 // at most this many team alert copies go to the push job in one list, across every team (each member's copy of each area)
 export const MAX_ALERTS = 2000;
@@ -39,7 +46,7 @@ export const MAX_ALERTS = 2000;
 const no = (m) => new TeamError(403, m);
 const bad = (m) => new TeamError(400, m);
 const LOCKED_IDS = new Set(LOCKED.map((f) => f.id));
-const TEAM_ID = /^team-[0-9a-f]{32}$/, OP_ID = /^[A-Za-z0-9_-]{8,64}$/, WATCH_ID = /^tw[0-9a-f]{12}$/;
+const TEAM_ID = /^team-[0-9a-f]{32}$/, OP_ID = /^[A-Za-z0-9_-]{8,64}$/, WATCH_ID = /^tw[0-9a-f]{12}$/, CLAIM_ID = /^tc[0-9a-f]{12}$/, LEDGER_ID = /^ldg-[0-9a-f]{12}$/;
 const JUNK = new RegExp("[" + [[0, 0x1f], [0x7f, 0x9f], [0x200b, 0x200f], [0x2028, 0x202e], [0x2066, 0x2069]].map(([a, z]) => String.fromCharCode(a) + "-" + String.fromCharCode(z)).join("") + "<>]+", "g");
 const clean = (s, n) => String(s == null ? "" : s).normalize("NFC").replace(JUNK, " ").replace(/\s+/g, " ").trim().slice(0, n);
 const iso = (t) => new Date(t).toISOString();
@@ -47,9 +54,9 @@ async function hash(s, n = 16) {
   const h = new Uint8Array(await globalThis.crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)));
   return Array.from(h.subarray(0, n), (b) => b.toString(16).padStart(2, "0")).join("");
 }
-function newWatchId() {
+function newWatchId(p = "tw") {
   const b = new Uint8Array(6); globalThis.crypto.getRandomValues(b);
-  return "tw" + Array.from(b, (x) => x.toString(16).padStart(2, "0")).join("");
+  return p + Array.from(b, (x) => x.toString(16).padStart(2, "0")).join("");
 }
 const wKey = (team) => { if (!TEAM_ID.test(String(team))) throw deny(); return "w/" + team; };
 const logKey = (team, v) => "l/" + team + "/" + String(v).padStart(8, "0");
@@ -80,6 +87,16 @@ export function cleanWatch(w) {
   const minSev = [1, 2, 3].includes(+w.minSev) ? +w.minSev : 1;
   return { name, cc, area, layers, kw, ...(q ? { q } : {}), minSev, ...(w.conf === "ied" ? { conf: "ied" } : {}), ...(w.flash === true ? { flash: true } : {}) };
 }
+/** A claim pin as the team keeps it: a country, a claim ledger id and the ledger's headline as the page showed it (display only:
+    the push job reads the ledger itself). Throws 400 saying what is wrong. */
+export function cleanClaim(c) {
+  if (!c || typeof c !== "object" || Array.isArray(c)) throw bad("No claim found.");
+  const cc = String(c.cc || "");
+  if (!/^[a-z]{2,3}$/.test(cc)) throw bad("The claim has no country.");
+  const ledger = String(c.ledger || "");
+  if (!LEDGER_ID.test(ledger)) throw bad("That is not a claim ledger the app makes.");
+  return { cc, ledger, title: clean(c.title, TITLE_MAX) || "A claim in " + cc.toUpperCase() };
+}
 /** A member's alert channel: this device's ntfy channel name, and its Web Push subscription when the page has one.
     okSub: tools/webpush.mjs subOk (passed in so this file has no network code). */
 export function cleanChannel(c, okSub) {
@@ -104,6 +121,7 @@ async function teamOf(teams, actor, team) {
   if (!role) throw deny();
   return { t: r.t, role };
 }
+const pubClaim = (x, uid) => ({ id: x.id, cc: x.cc, ledger: x.ledger, title: x.title, at: x.at, by: x.byCall || "", mine: x.by === uid });
 const pub = (x) => ({ id: x.id, name: x.name, cc: x.cc, area: x.area, layers: x.layers, kw: x.kw, q: x.q || "", minSev: x.minSev, conf: x.conf || null, flash: !!x.flash, at: x.at, by: x.byCall || "" });
 
 /** What a member sees: the team's watch areas, which of them send alerts to this account, whether the team's seats are open
@@ -112,7 +130,8 @@ export async function list(teams, store, actor, team, now = Date.now()) {
   const { t, role } = await teamOf(teams, actor, team);
   const r = await readW(store, team), w = r ? r.w : { version: 0, watches: {} };
   const me = await store.get(await fKey(team, actor.uid), { type: "json" });
-  const out = { team, role, version: w.version, open: !!seatOf(t, now), max: MAX_WATCHES, watches: Object.values(w.watches || {}).map(pub), mine: (me && me.on) || [] };
+  const out = { team, role, version: w.version, open: !!seatOf(t, now), max: MAX_WATCHES, watches: Object.values(w.watches || {}).map(pub), mine: (me && me.on) || [],
+    maxClaims: MAX_CLAIMS, claims: Object.values(w.claims || {}).map((x) => pubClaim(x, actor.uid)) };
   if (role === "admin") {
     const count = {};
     for (const b of (await store.list({ prefix: "f/" + team + "/" })).blobs || []) {
@@ -120,6 +139,7 @@ export async function list(teams, store, actor, team, now = Date.now()) {
       if (f && roleIn(t, { uid: f.uid })) for (const id of f.on || []) count[id] = (count[id] || 0) + 1;
     }
     out.watches.forEach((x) => { x.on = count[x.id] || 0; });
+    out.claims.forEach((x) => { x.on = count[x.id] || 0; });
   }
   return out;
 }
@@ -139,7 +159,7 @@ export async function readLog(teams, store, actor, team, limit = 100) {
 }
 
 /* ---------- commands ---------- */
-// body: { cmd: "add"|"edit"|"remove"|"alerts", op, team, watch?, id?, on?, channel?, reason?, version? }
+// body: { cmd: "add"|"edit"|"remove"|"pin"|"unpin"|"alerts", op, team, watch?, claim?, id?, on?, channel?, reason?, version? }
 // opts: { now, okSub }
 export async function run(teams, store, actor, body, opts = {}) {
   if (!actor) throw new TeamError(401, "Sign in first.");
@@ -157,6 +177,7 @@ export async function run(teams, store, actor, body, opts = {}) {
     const admin = role === "admin";
     const r = await readW(store, t.id);
     const w = r ? structuredClone(r.w) : { schema: SCHEMA, team: t.id, version: 0, watches: {}, created: iso(now) };
+    w.claims = w.claims || {};
     if (b.version != null && Number(b.version) !== w.version) throw new TeamError(409, "The team's watch areas changed since you opened them. Reload and try again.");
     const call = (t.members[actor.uid] && cleanCall(t.members[actor.uid].call)) || "";
     let step, after = null;
@@ -192,14 +213,34 @@ export async function run(teams, store, actor, body, opts = {}) {
         step = { action: "watch.remove", target: { kind: "watch", id }, detail: { name: gone } };
         break;
       }
+      case "pin": {
+        // any member: a claim ledger for the whole team to follow. The same ledger is pinned once.
+        if (Object.keys(w.claims).length >= MAX_CLAIMS) throw bad("A team follows up to " + MAX_CLAIMS + " claims. Unpin one first.");
+        const x = cleanClaim(b.claim);
+        if (Object.values(w.claims).some((y) => y.cc === x.cc && y.ledger === x.ledger)) throw bad("Your team already follows this claim.");
+        let id = newWatchId("tc");
+        while (w.claims[id]) id = newWatchId("tc");
+        w.claims[id] = { id, ...x, at: iso(now), by: actor.uid, byCall: call };
+        step = { action: "claim.pin", target: { kind: "claim", id }, detail: { title: x.title.slice(0, 80), cc: x.cc, ledger: x.ledger } };
+        break;
+      }
+      case "unpin": {
+        const id = String(b.id || "");
+        if (!CLAIM_ID.test(id) || !w.claims[id]) throw bad("No such claim in this team.");
+        if (!admin && w.claims[id].by !== actor.uid) throw no("Only the person who pinned this claim or a team admin can unpin it.");
+        const gone = w.claims[id];
+        delete w.claims[id];
+        step = { action: "claim.unpin", target: { kind: "claim", id }, detail: { title: String(gone.title || "").slice(0, 80), cc: gone.cc, ledger: gone.ledger } };
+        break;
+      }
       case "alerts": {
-        // a member's own alerts: which of the team's areas, and to which channel (this device's)
-        const ids = [...new Set([].concat(b.on || []).map(String))].filter((id) => WATCH_ID.test(id) && w.watches[id]);
-        if ([].concat(b.on || []).length && !ids.length) throw bad("No such watch area in this team.");
+        // a member's own alerts: which of the team's areas and pinned claims, and to which channel (this device's)
+        const ids = [...new Set([].concat(b.on || []).map(String))].filter((id) => (WATCH_ID.test(id) && w.watches[id]) || (CLAIM_ID.test(id) && w.claims[id]));
+        if ([].concat(b.on || []).length && !ids.length) throw bad("No such watch area or claim in this team.");
         const ch = ids.length ? cleanChannel(b.channel, opts.okSub) : null;
         const key = await fKey(t.id, actor.uid);
         after = async () => { if (ids.length) await store.setJSON(key, { uid: actor.uid, ch, on: ids, at: iso(now) }); else await store.delete(key); };
-        step = { action: "alerts", target: { kind: "member", id: actor.uid }, detail: { on: ids.length, push: !!(ch && ch.wp), ntfy: !!(ch && ch.ntfy !== false) } };
+        step = { action: "alerts", target: { kind: "member", id: actor.uid }, detail: { on: ids.length, claims: ids.filter((id) => CLAIM_ID.test(id)).length, push: !!(ch && ch.wp), ntfy: !!(ch && ch.ntfy !== false) } };
         break;
       }
       default:
@@ -236,15 +277,24 @@ export async function alertsFor(teams, store, now = Date.now()) {
     const r = await readTeam(teams, team).catch(() => null);
     if (!r || !seatOf(r.t, now)) continue;
     const w = await store.get(b.key, { type: "json" });
-    if (!w || !w.watches) continue;
+    if (!w || !(w.watches || w.claims)) continue;
     const fs = (await store.list({ prefix: "f/" + team + "/" })).blobs || [];
     for (const fb of fs) {
       const f = await store.get(fb.key, { type: "json" });
       if (!f || !f.ch || !roleIn(r.t, { uid: f.uid })) continue;
       const h = await hash("osap-tw-a:" + team + ":" + f.uid, 4);
       for (const id of f.on || []) {
-        const x = w.watches[id];
-        if (!x || out.length >= MAX_ALERTS) continue;
+        if (out.length >= MAX_ALERTS) break;
+        // a pinned claim: the push job compares the ledger itself (tools/claim_watch_lib.mjs); no area scan
+        const c = CLAIM_ID.test(id) && w.claims && w.claims[id];
+        if (c) {
+          out.push({ id: "wc" + h + "-" + id.slice(2), kind: "claim", ledger: c.ledger, title: c.title, name: ("Team claim: " + c.title).slice(0, 60), cc: c.cc,
+            area: null, layers: [], kw: [], minSev: 1, topic: f.ch.topic, ...(f.ch.wp ? { wp: f.ch.wp } : {}), ...(f.ch.ntfy === false ? { ntfy: false } : {}),
+            ...(f.ch.tz ? { tz: f.ch.tz } : {}), brief: false, plan: "full", team: true, added: c.at });
+          continue;
+        }
+        const x = (w.watches || {})[id];
+        if (!x) continue;
         out.push({ id: "wt" + h + "-" + id.slice(2), name: ("Team: " + x.name).slice(0, 60), cc: x.cc, area: x.area, layers: x.layers, kw: x.kw, ...(x.q ? { q: x.q } : {}),
           minSev: x.minSev, ...(x.conf ? { conf: x.conf } : {}), ...(x.flash ? { flash: true } : {}), topic: f.ch.topic, ...(f.ch.wp ? { wp: f.ch.wp } : {}),
           ...(f.ch.ntfy === false ? { ntfy: false } : {}), ...(f.ch.tz ? { tz: f.ch.tz } : {}), plan: "full", team: true, added: x.at });
