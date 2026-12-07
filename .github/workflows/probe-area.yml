@@ -1,0 +1,29 @@
+# Test only (locked radar work): counts of NISAR frames and flags over one area (tools/probe_area.py). Prints counts only.
+name: Probe area (NISAR)
+on:
+  push:
+    branches: [claude/radar-area-probe]
+    paths: [tools/probe_area.py, .github/workflows/probe-area.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 20
+      - run: pip install --quiet h5py fsspec aiohttp numpy
+      - name: Open NISAR state (sealed)
+        env:
+          OSAP_OWNER_KEY: ${{ secrets.OSAP_OWNER_KEY }}
+        run: |
+          mkdir -p /tmp/nisar/prev
+          git fetch -q --depth=1 origin live-nisar 2>/dev/null && git archive FETCH_HEAD | tar -x -C /tmp/nisar/prev 2>/dev/null || true
+          node tools/seal_owner.mjs --open --drop /tmp/nisar/prev
+      - run: python3 -u tools/probe_area.py
+        env:
+          AREA: "126.6,26.0,128.4,27.0"
