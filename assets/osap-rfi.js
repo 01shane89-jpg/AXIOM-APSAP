@@ -276,27 +276,34 @@
   }
   /* cov-v1 (DATA.cov): where no Sentinel-1 pass of the window looked, shaded grey, and lighter where under `few` passes did, so
      an empty sea or island reads as never looked at, not as no radar (Shane 6 Dec: the South China Sea islands) */
-  var covLayer = null, covG = null;
+  var covLayer = null, covG = null, covN = null, covLb = null;
   function covAt(c, la, lo) {
     var iy = Math.floor((la + 90) / c.res), jx = Math.floor((((lo + 180) % 360) + 360) % 360 / c.res);
     if (iy < 0 || iy >= c.h) return "0";
     return c.g.charAt(iy * c.w + jx);
   }
-  function covOk(c) { return c && c.v === "cov-v1" && typeof c.g === "string" && c.w > 0 && c.h > 0 && c.g.length === c.w * c.h && c.res > 0; }
+  function covOk(c, v) { return c && c.v === (v || "cov-v1") && typeof c.g === "string" && c.w > 0 && c.h > 0 && c.g.length === c.w * c.h && c.res > 0; }
+  /* lcov-v1 (NDATA.cov, tools/refresh_nisar.py): where NISAR took fewer than `few` frames, a blue hatch, so a blank there reads as
+     too few L-band looks to judge (Shane 7 Dec, Okinawa) */
+  function lcov() { return st.lb && NDATA && covOk(NDATA.cov, "lcov-v1") ? NDATA.cov : null; }
   function covDraw() {
     if (!map || !L.GridLayer) return;
-    var c = DATA && DATA.cov, on = st.on && st.cov && covOk(c);
+    var c = DATA && covOk(DATA.cov) ? DATA.cov : null, n = lcov(), on = st.on && st.cov && (c || n);
     if (!on) { if (covLayer && map.hasLayer(covLayer)) map.removeLayer(covLayer); return; }
-    if (!covLayer || covG !== c.g) {
+    if (!covLayer || covG !== (c && c.g) || covN !== (n && n.g) || covLb !== st.lb) {
       if (covLayer && map.hasLayer(covLayer)) map.removeLayer(covLayer);
-      covG = c.g;
+      covG = c && c.g; covN = n && n.g; covLb = st.lb;
       var CL = L.GridLayer.extend({ createTile: function (xy) {
         var t = D.createElement("canvas"), S = this.getTileSize(); t.width = S.x; t.height = S.y;
         var cx = t.getContext("2d"), z = xy.z, step = 4;
         for (var py = 0; py < S.y; py += step) for (var px = 0; px < S.x; px += step) {
-          var ll = map.unproject(L.point(xy.x * S.x + px + step / 2, xy.y * S.y + py + step / 2), z), v = covAt(c, ll.lat, ll.lng);
+          var ll = map.unproject(L.point(xy.x * S.x + px + step / 2, xy.y * S.y + py + step / 2), z), v = c ? covAt(c, ll.lat, ll.lng) : "";
           if (v === "0") { cx.fillStyle = ((px + py) / step) % 4 < 2 ? "rgba(60,60,60,.42)" : "rgba(60,60,60,.30)"; cx.fillRect(px, py, step, step); }
           else if (v === "1") { cx.fillStyle = "rgba(90,90,90,.18)"; cx.fillRect(px, py, step, step); }
+          if (n && ((px - py) / step) % 6 === 0) {
+            var w = covAt(n, ll.lat, ll.lng);
+            if (w === "0" || w === "1") { cx.fillStyle = w === "0" ? "rgba(21,101,192,.55)" : "rgba(21,101,192,.32)"; cx.fillRect(px, py, step, step); }
+          }
         }
         return t;
       } });
@@ -723,6 +730,7 @@
       }).join("") +
       '<p class="mlkey" style="margin:2px 0"><span style="background:' + COL.recurring + ';border:3px solid #2e7d32;border-radius:50%;box-sizing:border-box"></span>Active again: flagged lately after a quiet spell</p>' +
       (st.cov && DATA && covOk(DATA.cov) ? '<p class="mlkey" style="margin:2px 0"><span style="background:rgba(60,60,60,.42)"></span>Not looked at: no Sentinel-1 pass in 90 days, so nothing there can show</p>' : "") +
+      (st.cov && lcov() ? '<p class="mlkey" style="margin:2px 0"><span style="background:repeating-linear-gradient(45deg,rgba(21,101,192,.55) 0 2px,transparent 2px 6px)"></span>L band: fewer than ' + esc(lcov().few) + " NISAR passes so far, too few to judge; a blank there is not a quiet area</p>" : "") +
       (st.sea ? '<p class="mlkey" style="margin:2px 0"><span class="rfisea" style="display:inline-block;width:16px;height:16px;position:relative;vertical-align:middle;margin-right:6px"><span style="width:10px;height:10px"></span></span>Heard at sea: one pass over open water, last ' + SEA_D + " days</p>" : "") +
       (st.lb ? '<p class="mlkey" style="margin:2px 0"><span class="rfilb" style="display:inline-block;width:16px;height:16px;position:relative;vertical-align:middle;margin-right:6px"><span style="width:11px;height:11px"></span></span>Possible L-band emitter (NISAR, about 1.2 to 1.3 GHz)</p>' : "") +
       '<p class="mlkey" style="margin:2px 0">Paler dot: low confidence (tap for why). Zoom in for where it can be: a solid dot in a solid ellipse where passes crossed (tap the dot for their lines). Where they did not, there is no point: a dashed outline shows where it can be, with a hollow dashed ring to tap. About 5.38 to 5.43 GHz only.</p>' : "");
@@ -764,7 +772,7 @@
     d.style.cssText = "border-top:1px solid var(--line,#ddd);margin-top:6px;padding-top:4px";
     d.innerHTML = '<label class="mlrow"><input type="checkbox" data-rfi="on"' + (st.on ? " checked" : "") + '><span><b>Possible radar emitters (Sentinel-1)</b><i>Places where the Sentinel-1 radar satellites keep hearing a ground transmitter in their own band, pass after pass, over the last 90 days. Rebuilt every 3 hours from free Copernicus data</i></span></label>' +
       '<div class="rfictl"><label>Show <select id="rfi-show" aria-label="Which possible emitters to show"><option value="all">All possible emitters</option><option value="mod">Moderate or high confidence</option><option value="high">High confidence only</option><option value="half">Flagged on half the passes or more</option><option value="change">Only changes: new, active again, quiet lately</option></select></label></div>' +
-      '<label class="mlrow rfictl" style="margin-left:22px"><input type="checkbox" data-rfi="cov"' + (st.cov ? " checked" : "") + '><span>Shade where Sentinel-1 never looked<i>Grey: no pass in the last 90 days, so no radar there could be heard (open ocean, many islands). Lighter: fewer than 3 passes</i></span></label>' +
+      '<label class="mlrow rfictl" style="margin-left:22px"><input type="checkbox" data-rfi="cov"' + (st.cov ? " checked" : "") + '><span>Shade where Sentinel-1 never looked<i>Grey: no Sentinel-1 pass in the last 90 days, so no radar there could be heard (open ocean, many islands). Lighter: fewer than 3 passes. Blue hatch: too few NISAR L-band passes to judge</i></span></label>' +
       '<label class="mlrow rfictl" style="margin-left:22px"><input type="checkbox" data-rfi="sea"' + (st.sea ? " checked" : "") + '><span>Also show radar heard at sea<i>Single passes over open water, last ' + SEA_D + ' days, with a check against ship positions (AIS)</i></span></label>' +
       '<label class="mlrow rfictl" style="margin-left:22px"><input type="checkbox" data-rfi="lb"' + (st.lb ? " checked" : "") + '><span>Also show L band (NISAR)<i>Possible emitters around 1.2 to 1.3 GHz from the NISAR satellite, last 48 days, placed to about 10 km</i></span></label>' +
       (W.OSAP_TERRAIN_LAYERS ? '<label class="mlrow rfictl" style="margin-left:22px"><input type="checkbox" data-rfi="terrain"' + (terrainOn() ? " checked" : "") + '><span>Terrain under the radar layer<i>Elevation colors and contour lines (the Terrain layers), so high ground, valleys and likely radar spots read at a glance. Blind spots: Radar coverage from here</i></span></label>' : "") +

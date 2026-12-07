@@ -138,6 +138,29 @@ def beacon_near(la, lo, lim=BCN_KM):
                 d = km(la, lo, b[0], b[1])
                 if d <= bd: best, bd = b, d
     return (best, bd) if best else (None, None)
+# lcov-v1 (Shane 7 Dec, Okinawa: "no signals coming from Okinawa? yeah right"): where NISAR looked, and how often, in the same
+# grid as Sentinel-1's cov-v1 (tools/rfi_lib.mjs coverage): one character a COV_RES-degree cell, rows from 90 S up, columns from
+# 180 W east; "0" no frame, "1" 1 to COV_FEW - 1 frames, "2" COV_FEW to 9, "3" 10 or more. A site needs the same cell to stand
+# out on 2 days and in 35% of the frames that looked, so under COV_FEW frames a blank is "too few looks to judge", not quiet.
+COV_RES, COV_FEW = 0.5, 6
+def coverage(frames):
+    W, H = round(360 / COV_RES), round(180 / COV_RES)
+    n = [0] * (W * H)
+    for f in frames:
+        q = f.get("q")
+        if not q or len(q) < 4: continue
+        xs = [p[0] for p in q]; ys = [p[1] for p in q]
+        if max(xs) - min(xs) > 20 or max(ys) - min(ys) > 20: continue
+        h = COV_RES
+        for iy in range(max(0, math.floor((min(ys) + 90) / h)), min(H - 1, math.floor((max(ys) + 90) / h)) + 1):
+            for jx in range(math.floor((min(xs) + 180) / h), math.floor((max(xs) + 180) / h) + 1):
+                cy, cx = -90 + iy * h, -180 + jx * h
+                if not any(in_quad(q, x, y) for x, y in ((cx + h / 2, cy + h / 2), (cx, cy), (cx + h, cy), (cx, cy + h), (cx + h, cy + h))): continue
+                n[iy * W + (jx % W)] += 1
+    g = "".join("0" if v == 0 else "1" if v < COV_FEW else "2" if v < 10 else "3" for v in n)
+    return {"v": "lcov-v1", "res": COV_RES, "w": W, "h": H, "few": COV_FEW, "g": g}
+
+
 def beacons(sites):
     """labels each site with its nearest DME/TACAN within BCN_KM (s["bn"] = [ident, type, km, reply MHz]); returns (near, chance)"""
     near, ch = 0, 0.0
@@ -360,7 +383,7 @@ def main():
     body = {"schema": SCHEMA, "rules": RULES, "built": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(now)), "src": SOURCE,
             "params": {"isr": ISR_MIN, "k": K_MED, "hits": MIN_HITS, "days": MIN_DAYS, "ratio": MIN_RATIO, "cell": CELL, "merge": MERGE_KM},
             "window": {"days": WINDOW_D, "oldest": days_have[0] if days_have else None, "newest": days_have[-1] if days_have else None, "complete": complete},
-            "frames": len(frames), "refound": rf, "sites": sites, "beacons": {"v": "bcn-v1", "km": BCN_KM, "n": len(BCN), "near": bn_near, "chance": round(bn_ch, 1)},
+            "frames": len(frames), "refound": rf, "sites": sites, "cov": coverage(frames), "beacons": {"v": "bcn-v1", "km": BCN_KM, "n": len(BCN), "near": bn_near, "chance": round(bn_ch, 1)},
             "warzone": {"v": WZ["v"], "delay": WZ["delayDays"], "ring": WZ["ringKm"], "asOf": wz_as_of, "held": wz_held, "shown": wz_shown, "zones": WZ["zones"]}}
     with open(os.path.join(OUT, "nisar.json"), "w") as fh: json.dump(body, fh, separators=(",", ":"))
     with gzip.open(os.path.join(OUT, "nisar-state.json.gz"), "wt") as fh: json.dump(state, fh, separators=(",", ":"))
