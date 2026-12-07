@@ -65,6 +65,14 @@ export const QA_FEATURES = {
    "check": "Team prices and seat rules read correctly; checkout says payment opens soon."
   },
   {
+   "id": "acct-team-claimwatch",
+   "area": "Account and plans",
+   "name": "Team claim watch (follow a claim with my team)",
+   "tier": "full",
+   "where": "Claim ledger > Follow this claim with my team; Settings > Plan and sign-in > Team and organization > Team claim watch",
+   "check": "Without a team it says a Team seat is needed; on a team the claim appears for every member; Alert me, Open ledger and Unpin work."
+  },
+  {
    "id": "acct-reviews",
    "area": "Account and plans",
    "name": "Leave a review",

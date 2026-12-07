@@ -95,6 +95,8 @@ jobs:
       - run: node tests/teams.test.mjs
       # team alert areas (tools/team_watches.mjs): roles, team isolation, locked layers refused, alerts only while seats are open
       - run: node tests/team_watches.test.mjs
+      # team claim watch (tools/claim_watch_lib.mjs, rules cwatch-v1): first look noted only, each change told once, no verdict words
+      - run: node tests/claim_watch.test.mjs
       # team activity log (tools/team_activity.mjs): admins only, all three sources, call signs not emails, safe CSV
       - run: node tests/team_activity.test.mjs
       # user support for the owner and support staff (tools/support.mjs, netlify/functions/osap-admin.mjs): roles, privacy,

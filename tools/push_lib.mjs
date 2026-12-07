@@ -98,5 +98,10 @@ export function validate(w) {
   const wp = w.wp != null ? subOk(w.wp) : null;
   if (w.wp != null && !wp) return { error: "the device's notification subscription does not check" };
   const ntfy = wp && w.ntfy === false ? false : undefined;
-  return { watch: { id, name, cc: w.cc, area, layers, kw, ...(q ? { q } : {}), minSev, ...(conf ? { conf } : {}), topic, plan, ...(tz ? { tz } : {}), ...(brief === false ? { brief } : {}), ...(flash ? { flash: true } : {}), ...(wp ? { wp } : {}), ...(ntfy === false ? { ntfy } : {}) } };
+  // a team claim watch (tools/team_watches.mjs, tools/claim_watch_lib.mjs): the push job compares the ledger, no area scan.
+  // Only the server's team list makes these (osap-push.mjs strips kind from a personal watch).
+  const claim = w.kind === "claim" && /^ldg-[0-9a-f]{12}$/.test(String(w.ledger || "")) && /^wc[0-9a-f]{8}-[0-9a-f]{12}$/.test(id)
+    ? { kind: "claim", ledger: String(w.ledger), title: cleanText(w.title, 160) } : null;
+  if (w.kind === "claim" && !claim) return { error: "a claim watch the server does not make" };
+  return { watch: { id, ...(claim || {}), name, cc: w.cc, area, layers, kw, ...(q ? { q } : {}), minSev, ...(conf ? { conf } : {}), topic, plan, ...(tz ? { tz } : {}), ...(brief === false ? { brief } : {}), ...(flash ? { flash: true } : {}), ...(wp ? { wp } : {}), ...(ntfy === false ? { ntfy } : {}) } };
 }

@@ -26,6 +26,7 @@ import { fetchList, actionsToken, WEBPUSH_API } from "./push_lib.mjs";
 import { rulesForPage } from "./tiers.mjs";
 import * as BRIEF from "./push_brief.mjs";
 import { isFlash, upgradeOf, wanted, lagMin, median } from "./flash_lib.mjs";
+import { findLedger, changes, remember, compose, RULES as CWATCH } from "./claim_watch_lib.mjs";
 
 const STATE = process.env.PUSH_STATE || ".push-state/state.json";
 const NTFY = (process.env.PUSH_NTFY || "https://ntfy.sh").replace(/\/$/, "");
@@ -37,7 +38,10 @@ const SETTLE = Math.max(2, +(process.env.PUSH_SETTLE || 4)), SETTLE_MS = Math.ma
 
 let list;
 try { list = (await fetchList()).watches; } catch (e) { console.log("push: could not read the push list:", e.message); process.exit(0); }
-if (!list.length) { console.log("push: no push watches"); process.exit(0); }
+// team claim watches (tools/claim_watch_lib.mjs) compare a claim ledger, not a country page: kept apart from the area scan
+const claimList = list.filter((w) => w.kind === "claim");
+list = list.filter((w) => w.kind !== "claim");
+if (!list.length && !claimList.length) { console.log("push: no push watches"); process.exit(0); }
 
 function loadState() { try { return JSON.parse(fs.readFileSync(STATE, "utf8")); } catch (e) { return { watches: {} }; } }
 function saveState(s) { fs.mkdirSync(path.dirname(STATE), { recursive: true }); fs.writeFileSync(STATE, JSON.stringify(s)); }
@@ -194,7 +198,7 @@ function upgradeFor(w, m) {
   };
 }
 
-const { out: matches, meta } = await scan();
+const { out: matches, meta } = list.length ? await scan() : { out: {}, meta: { tz: {}, names: {} } };
 const state = TEST ? { watches: {} } : loadState();
 const next = { watches: {}, at: new Date(now).toISOString() };
 let sentTotal = 0, noted = 0, failedSends = 0, held = 0, flashSent = 0, upSent = 0;
@@ -271,6 +275,37 @@ for (const j of jobs) {
   next.watches[w.id] = { seen, sent, sm, checked: now };
   console.log(`push: ${w.id} (${w.cc}${w.plan === "mid" ? ", mid" : ""}${w.flash ? ", flash only" : ""}): ${j.ms.length} matching, ${j.first ? "first check, noted only" : fresh.length + " new, " + j.done + " sent" + (more > 0 ? ", +" + more + " more" : "") + (j.upDone ? ", " + j.upDone + " follow-up" + (j.upDone === 1 ? "" : "s") : "")}`);
 }
+// 2b. team claim watches: what changed around each pinned claim since the last look, one alert per claim, inside the same cap.
+//     The first look only notes the ledger. A country file that cannot be read keeps what was remembered (nothing is called gone).
+const ledgerFiles = {};
+function ledgerFile(cc) {
+  if (cc in ledgerFiles) return ledgerFiles[cc];
+  let f;
+  try { const t = fs.readFileSync(`data/live/ledger/${cc}.js`, "utf8"); f = JSON.parse(t.slice(t.indexOf("=") + 1).trim().replace(/;\s*$/, "")); } catch (e) { f = undefined; }
+  return (ledgerFiles[cc] = f && Array.isArray(f.ledgers) ? f : undefined);
+}
+function ledgerLink(cc, id) { return LIVE + "?ldopen=" + encodeURIComponent(cc + ":" + id) + "#" + (cc === "th" ? "" : cc + "/") + "timeline"; }
+next.claims = {};
+let claimSent = 0, claimNoted = 0, claimHeld = 0;
+for (const w of claimList) {
+  const prev = (state.claims || {})[w.id], file = ledgerFile(w.cc);
+  if (!file) { if (prev) next.claims[w.id] = prev; continue; }
+  const l = findLedger(file, w.ledger);
+  if (TEST) {
+    const ok = await send(w, { title: one("[test] Team claim watch: " + (w.title || w.name), 120), message: (l ? "This claim is followed: " + one(l.t, 160) : "OSAP no longer follows this story.") +
+      "\nYou will be told when a new official line, a dispute, a changed figure or a quiet spell shows up. Sources' claims, not verified.", click: ledgerLink(w.cc, w.ledger), tags: ["osap"], priority: 3 });
+    if (ok) sentTotal++; else failedSends++;
+    continue;
+  }
+  if (!prev) { next.claims[w.id] = remember(null, l, now); claimNoted++; console.log(`push: ${w.id} (claim, ${w.cc}): first check, noted only`); continue; }
+  const ch = changes(prev, l, now);
+  if (!ch.length) { next.claims[w.id] = remember(prev, l, now) || prev; continue; }
+  if (sentTotal >= PER_RUN) { next.claims[w.id] = prev; claimHeld++; continue; }      // told on the next run
+  if (await send(w, compose(w, ch, ledgerLink(w.cc, w.ledger)))) { sentTotal++; claimSent++; next.claims[w.id] = remember(prev, l, now); }
+  else { failedSends++; next.claims[w.id] = prev; }
+  console.log(`push: ${w.id} (claim, ${w.cc}): ${ch.length} change(s): ${ch.map((c) => c.kind).join(", ")}`);
+}
+if (claimList.length) console.log(`push: ${claimList.length} team claim watch(es) (${CWATCH}): ${claimSent} sent, ${claimNoted} noted, ${claimHeld} held for the next run`);
 // 3. morning briefs, one a local day per channel, after the alerts and inside the same cap. A channel one of whose countries did
 //    not load this run waits for the next check (still inside its morning), so a brief never says "nothing" for want of data.
 let briefs = 0, briefsHeld = 0;
