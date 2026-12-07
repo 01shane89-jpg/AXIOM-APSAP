@@ -595,6 +595,23 @@ users["tok-qa"] = { id: uid(7), email: "qa@test", roles: ["qa"] }; meta[uid(7)] 
   const { ctx, p, errors } = await open("tok-qa", "?recovery_token=secret#access_token=secret", 3600e3, undefined, { width: 390, height: 844 });
   ok(await p.evaluate(() => !!document.getElementById("osap-qa-fab")), "QA: a staff tester has the QA button");
   ok(await p.evaluate(() => { const b = document.querySelector('[data-tidy="set"]'); if (b) b.click(); const q = !!document.querySelector('[data-tp="@qa"]'); if (b) b.click(); return q; }), "QA: a staff tester has QA note in Settings");
+  {
+    /* the bubble can be dragged out of the way (Shane 2026-12-07): it snaps to the nearest side, a drag does not open the note */
+    await p.evaluate(() => { if (window.OSAP_TODAY && window.OSAP_TODAY.isOpen()) window.OSAP_TODAY.hide(); }); await p.waitForTimeout(300);
+    const r0 = await p.evaluate(() => { const r = document.getElementById("osap-qa-fab").getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2, e = document.elementFromPoint(x, y);
+      return { x, y, at: e ? (e.id || e.className || e.tagName).toString().slice(0, 60) : null }; });
+    await p.mouse.move(r0.x, r0.y); await p.mouse.down(); await p.mouse.move(r0.x + 120, 330, { steps: 6 }); await p.mouse.move(300, 300, { steps: 6 }); await p.mouse.up();
+    await p.waitForTimeout(700);
+    const d1 = await p.evaluate(() => { const b = document.getElementById("osap-qa-fab"), r = b.getBoundingClientRect(), d = document.getElementById("tierdlg");
+      return { left: Math.round(r.left), right: Math.round(innerWidth - r.right), top: Math.round(r.top), side: b.getAttribute("data-side"), open: !!(d && !d.hidden), saved: localStorage.getItem("osap.qa.fab"), ta: getComputedStyle(b).touchAction }; });
+    ok(d1.side === "right" && d1.right >= 8 && d1.right <= 12 && Math.abs(d1.top - 278) <= 6 && !d1.open && /"side":"right"/.test(d1.saved || "") && d1.ta === "none",
+      "QA: dragging the bubble moves it, snaps it to the nearest side, remembers it on this device and does not open the note " + JSON.stringify(d1));
+    await p.reload(); await p.waitForFunction(() => !!document.getElementById("osap-qa-fab"), null, { timeout: 20000 }).catch(() => {});
+    await p.waitForTimeout(500);
+    const d2 = await p.evaluate(() => { const b = document.getElementById("osap-qa-fab"); if (!b) return null; const r = b.getBoundingClientRect(); return { right: Math.round(innerWidth - r.right), top: Math.round(r.top) }; });
+    ok(d2 && d2.right <= 12 && Math.abs(d2.top - d1.top) <= 2, "QA: the bubble comes back where it was left after a reload " + JSON.stringify(d2));
+    await p.evaluate(() => { if (window.OSAP_TODAY && window.OSAP_TODAY.isOpen()) window.OSAP_TODAY.hide(); });
+  }
   await p.evaluate(() => document.getElementById("osap-qa-fab").click());
   await p.waitForFunction(() => { const d = document.getElementById("tierdlg"); return d && !d.hidden && !/Taking the screenshot/.test(d.textContent); }, null, { timeout: 15000 }).catch(() => {});
   await p.waitForTimeout(800);
@@ -615,6 +632,14 @@ users["tok-qa"] = { id: uid(7), email: "qa@test", roles: ["qa"] }; meta[uid(7)] 
   ok(n0.feature === "tool-route" && n0.kind === "ux" && n0.by && n0.by.email === "qa@test" && n0.path === "/" && /390x844/.test(n0.device) && !/secret/.test(JSON.stringify(n0)),
     "QA: the note keeps the feature, kind, tester, device and a path with no query or hash " + JSON.stringify({ f: n0.feature, path: n0.path, dev: n0.device, screen: n0.screen, view: n0.view }));
   await p.screenshot({ path: process.env.SHOT_DIR ? process.env.SHOT_DIR + "/tier-qa-note.png" : "/dev/null" }).catch(() => {});
+  {
+    await p.evaluate(() => { if (window.OSAP_TIER && window.OSAP_TIER.qaNote) window.OSAP_TIER.qaNote(); });
+    await p.waitForFunction(() => !!document.querySelector('#tierdlg [data-tr="qahide"]'), null, { timeout: 15000 }).catch(() => {});
+    await p.evaluate(() => { const b = document.querySelector('#tierdlg [data-tr="qahide"]'); if (b) b.click(); });
+    await p.waitForTimeout(400);
+    const h = await p.evaluate(() => ({ fab: !!document.getElementById("osap-qa-fab"), ss: sessionStorage.getItem("osap.qa.fab.hidden"), msg: !document.querySelector('#tierdlg [data-tr="qahide"]') && !!document.querySelector('#tierdlg [data-tr-form="qanote"]') }));
+    ok(!h.fab && h.ss === "1" && h.msg, "QA: the note form can hide the bubble until the app is opened again " + JSON.stringify(h));
+  }
   ok(errors.length === 0, "QA: no page errors " + errors.join(" | "));
   await ctx.close();
 }

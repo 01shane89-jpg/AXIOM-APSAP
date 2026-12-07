@@ -605,6 +605,14 @@ html:not(.phone) .shell.rv-split #tl-list,html:not(.phone) .shell.rv-list #tl-li
 .leaflet-popup-tip{background:var(--surface);border:1px solid var(--line)}
 .leaflet-popup-content{margin:11px 13px;font-size:13px;line-height:1.5;min-width:215px}
 .leaflet-popup-close-button{color:var(--muted)!important}
+/* every map info box has a set size and scrolls inside itself past it (Shane, 7 Dec 2026: the radar emitter box ran the full
+   screen height). The close button sits outside the scrolling part, so it never scrolls away; the title stays pinned at the top
+   (.pophead, set by the popupopen hook below); scrolling the box never pans or zooms the map (Leaflet stops the wheel on the
+   content, overscroll-behavior stops scroll chaining). Leaflet places the box from its capped height, so autopan still fits it. */
+.leaflet-popup-content{max-height:min(60vh,560px);max-width:min(440px,calc(100vw - 48px));overflow-y:auto;overflow-x:auto;overscroll-behavior:contain;touch-action:pan-x pan-y;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+.leaflet-popup-content .pophead{position:sticky;top:0;z-index:2;background:var(--surface);padding:0 18px 3px 0;margin-bottom:2px}
+.leaflet-popup-content.popscroll .pophead{box-shadow:0 1px 0 var(--line)}
+.leaflet-popup-content .pophead.unpin{position:static;box-shadow:none}
 .pop h3{font-size:15px;font-weight:700;margin-bottom:1px}
 .pop .tier{font-size:10.5px;text-transform:uppercase;letter-spacing:.08em;font-weight:600;margin-bottom:6px}
 .pop .why{color:var(--muted);font-size:12px;margin-bottom:8px}
@@ -1513,6 +1521,43 @@ if (window.OSAP_SYM) Array.prototype.forEach.call(document.querySelectorAll("[da
   }
   map.on("zoomend", symZoom); symZoom();
   window.__asapMap = map;
+  /* the title of a map info box stays in view while a long box scrolls (CSS .pophead above). The leading title run of the box
+     (a type line such as .tier, a heading, or a bold name and its tag) is wrapped in one pinned block; nothing else moves, and a
+     run taller than a third of the box is left unpinned so it never crowds out the text. Runs a frame after opening, so a pop-up
+     the Details panel takes over (popPkg) is already gone, and again when the pop-up's content is replaced. */
+  function pinPopHead(body) {
+    if (!body || body.querySelector(".pophead")) return;
+    var root = body.children.length === 1 && body.firstElementChild.tagName === "DIV" ? body.firstElementChild : body;
+    var lead = [], title = false, n = root.firstChild;
+    for (; n; n = n.nextSibling) {
+      if (n.nodeType === 8) continue;
+      if (n.nodeType === 3) { if (lead.length || n.textContent.trim()) lead.push(n); continue; }
+      if (n.nodeType !== 1 || n.querySelector("input,button,select,textarea,img,a")) break;
+      if (/^H[1-4]$/.test(n.tagName)) { lead.push(n); title = true; break; }
+      if (n.classList.contains("tier") && !title) { lead.push(n); continue; }
+      if (/^(B|STRONG)$/.test(n.tagName) && !title) { lead.push(n); title = true; continue; }
+      if (title && /^(SPAN|SMALL|EM|I)$/.test(n.tagName)) { lead.push(n); continue; }
+      break;
+    }
+    while (lead.length && lead[lead.length - 1].nodeType === 3 && !lead[lead.length - 1].textContent.trim()) lead.pop();
+    if (!title || !lead.length || (lead.length === 1 && lead[0].nodeType === 3)) return;
+    var head = document.createElement("div");
+    head.className = "pophead";
+    root.insertBefore(head, lead[0]);
+    lead.forEach(function (x) { head.appendChild(x); });
+    if (head.offsetHeight > body.clientHeight / 3) head.classList.add("unpin");
+  }
+  map.on("popupopen", function (e) {
+    var pp = e.popup;
+    function pin() {
+      var el = pp.getElement && pp.getElement(), body = el && el.isConnected && el.querySelector(".leaflet-popup-content");
+      if (!body) return;
+      pinPopHead(body);
+      if (!body.__popScroll) { body.__popScroll = 1; body.addEventListener("scroll", function () { body.classList.toggle("popscroll", body.scrollTop > 2); }, { passive: true }); }
+    }
+    requestAnimationFrame(pin);
+    if (!pp.__pinHook) { pp.__pinHook = 1; pp.on("contentupdate", function () { requestAnimationFrame(pin); }); }
+  });
   /* remember the last whole-area fit so the phone layout can redo it once the map has its phone size */
   var fitB = map.fitBounds; map.fitBounds = function (b, o) { map.__lastFit = [b, o]; return fitB.call(map, b, o); };
   map.attributionControl.setPrefix('<a href="https://leafletjs.com" target="_blank" rel="noopener noreferrer">Leaflet</a>');
@@ -10067,7 +10112,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
   html.phone #rail-handle .grab small{font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   html.phone #rail-handle .chev{font-size:20px;color:var(--muted);padding-left:8px;transition:transform .2s}
   html.phone[data-sheet="full"] #rail-handle .chev{transform:rotate(180deg)}
-  html.phone .leaflet-popup-content{max-width:calc(100vw - 90px)!important;font-size:14px}
+  html.phone .leaflet-popup-content{max-width:calc(100vw - 90px)!important;font-size:14px;max-height:min(48vh,calc(var(--app-h,100svh) * .48))}
   html.phone .leaflet-container a.leaflet-popup-close-button{width:36px;height:36px;font-size:22px;line-height:36px}
   html.phone .pkgsheet{position:fixed!important;left:0;right:0;bottom:0;max-height:calc(var(--app-h,100svh) * .82);overflow-y:auto;overscroll-behavior:contain;z-index:3001;background:var(--surface);
     border-radius:14px 14px 0 0;padding:0 16px calc(28px + var(--sab));box-shadow:0 -6px 24px rgba(0,0,0,.35);font-size:14px}

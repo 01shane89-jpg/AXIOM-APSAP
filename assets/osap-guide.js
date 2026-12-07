@@ -56,6 +56,10 @@
         "Installed, OSAP opens full screen, can send watch alerts, and the browser is less likely to clear your saved maps.",
         "To open quickly on a phone, OSAP downloads only what your plan includes and what the open country needs: Thailand's flood and border maps load only for Thailand, and the border map only when you open it."]) },
 
+    { id: "course", t: "Course: video lessons", h:
+      "<p>Short video lessons on using OSAP, one to two minutes each, in the order you meet the app. Lesson 1 is free for every account. The others come with the plan that has the feature they teach.</p>" +
+      '<div class="gcourse" data-gcourse><p class="gtip">The lessons play on the OSAP site when you are signed in.</p></div>' },
+
     { id: "news", t: "News and stories on Today", h:
       "<p>Under the daily summary, Today has cards that help you see what is being reported and by whom. Each line is an outlet's own headline and link; OSAP does not judge whether a story is true.</p>" +
       ul([b("Daily summary") + ": the key events of the last 24 hours, with every source. Pick " + b("World") + " in the country list for the most reported stories of every country.",
@@ -431,8 +435,9 @@
     /* a picture that has not been saved yet is left out rather than shown broken */
     Array.prototype.forEach.call(box.querySelectorAll(".gfig img"), function (im) { im.addEventListener("error", function () { var f = im.closest("figure"); if (f) f.hidden = true; }); });
     box.addEventListener("click", function (e) {
-      var t = e.target.closest && e.target.closest("[data-g],[data-gto],[data-gwalk],[data-gtgo],[data-gtips]"); if (!t) return;
+      var t = e.target.closest && e.target.closest("[data-g],[data-gto],[data-gwalk],[data-gtgo],[data-gtips],[data-gplans]"); if (!t) return;
       e.preventDefault();
+      if (t.hasAttribute("data-gplans")) { if (W.OSAP_TIER && W.OSAP_TIER.open) { close(); W.OSAP_TIER.open(); } return; }
       if (t.hasAttribute("data-gwalk")) { if (W.OSAP_TIPS) W.OSAP_TIPS.walk(t.getAttribute("data-gwalk")); return; }
       if (t.hasAttribute("data-gtips")) { if (W.OSAP_TIPS && W.OSAP_TIPS.set) { W.OSAP_TIPS.set(t.getAttribute("data-gtips") === "on"); progress(); } return; }
       if (t.hasAttribute("data-gtgo")) { var gv = t.getAttribute("data-gtgo"); if (W.OSAP_TIPS) W.OSAP_TIPS.tour(gv === "resume" ? "resume" : +gv); return; }
@@ -473,6 +478,22 @@
     h += '<p class="gtsum">' + b("Show me in the app") + ": used in " + nw + " of " + walks.length + " sections.</p>";
     el.innerHTML = h;
   }
+  /* the Course section: each lesson with its plan; a video only where the plan allows it and the lesson is out. The list comes
+     from the plan's rules (OSAP_TIER.course()); the gate (netlify/edge-functions/osap-course.js) checks every video itself. */
+  function course() {
+    var el = box && box.querySelector("[data-gcourse]"), T = W.OSAP_TIER, L = T && T.course ? T.course() : null;
+    if (!el || !L || !L.length) return;
+    var names = { free: "Free", mid: "Mid", full: "Full" }, signed = T.signedIn && T.signedIn(), owner = T.owner && T.owner();
+    el.innerHTML = L.map(function (l) {
+      var plan = l.team ? "Team" : names[l.tier] || l.tier, can = owner || (T.allows && T.allows(l.tier)), body;
+      if (!l.ready && !owner) body = '<p class="gcsoon">Coming soon.</p>';
+      else if (!signed) body = '<p class="gcsoon">Sign in to watch.</p>';
+      else if (!can) body = '<p class="gcsoon">Comes with the ' + esc(plan) + ' plan. <button type="button" class="gshow" data-gplans>See plans</button></p>';
+      else body = '<video class="gvid" controls playsinline preload="none" poster="api/course/' + esc(l.id) + '.jpg" src="api/course/' + esc(l.id) + '.mp4" aria-label="Lesson ' + esc(l.n) + ": " + esc(l.title) + '"></video>' +
+        (!l.ready ? '<p class="gcsoon">Not published yet: only you can see it.</p>' : "");
+      return '<div class="gles"><h3>Lesson ' + esc(l.n) + ": " + esc(l.title) + ' <span class="gcplan">' + esc(plan) + " &middot; " + esc(l.mins) + "</span></h3><p>" + esc(l.about) + "</p>" + body + "</div>";
+    }).join("");
+  }
   function go(id) {
     var body = box.querySelector(".gbody");
     if (id === "top") { body.scrollTop = 0; return; }
@@ -493,13 +514,14 @@
     if (!box) build();
     lastFocus = D.activeElement;
     box.hidden = false; D.documentElement.classList.add("guide-open");
-    progress();
+    progress(); course();
     var x = box.querySelector(".gx"); if (x) x.focus({ preventScroll: true });
     if (id) go(id); else box.querySelector(".gbody").scrollTop = 0;
   }
   function close() {
     if (!box || box.hidden) return;
     box.hidden = true; D.documentElement.classList.remove("guide-open");
+    Array.prototype.forEach.call(box.querySelectorAll("video"), function (v) { try { v.pause(); } catch (e) {} });
     if (lastFocus && lastFocus.focus) try { lastFocus.focus({ preventScroll: true }); } catch (e) {}
   }
   /* print the whole guide: every section shown (a find in progress is cleared), the app itself hidden by the print CSS */
@@ -513,6 +535,10 @@
     css.textContent =
       "#guidedlg{position:fixed;inset:0;z-index:100003;background:var(--surface,#F1F4F7);color:var(--ink,#1A2129);display:flex;flex-direction:column}" +
       "#guidedlg[hidden]{display:none}" +
+      "#guidedlg .gles{margin:12px 0 18px}#guidedlg .gles h3{margin:0 0 4px}#guidedlg .gcplan{font-weight:400;font-size:13px;color:var(--muted,#5A6672)}" +
+      "#guidedlg .gvid{display:block;width:100%;max-width:720px;aspect-ratio:16/9;background:#000;border-radius:8px}" +
+      "#guidedlg .gcsoon{color:var(--muted,#5A6672)}" +
+      "@media print{#guidedlg .gvid{display:none}}" +
       "#guidedlg .ghead{display:flex;align-items:center;gap:8px;padding:8px 8px 8px 16px;border-bottom:1px solid var(--line,#C9D1DA);background:var(--surface,#F1F4F7)}" +
       "#guidedlg .ghead h2{flex:1;margin:0;font-size:18px}" +
       "#guidedlg .gbtn{min-height:40px;padding:0 12px;border:1px solid var(--line,#C9D1DA);border-radius:8px;background:var(--surface2,#E7EBF0);color:inherit;font:inherit;font-size:14px;cursor:pointer}" +

@@ -377,6 +377,7 @@
       '<label>What you found<textarea name="text" rows="5" maxlength="1000" required placeholder="What you did, what you expected, what happened"></textarea></label>' +
       qaShotHtml(Q) +
       '<div class="trbtns"><button type="submit" class="refresh primary"' + dis + ">Save note</button></div></form>";
+    if (D.getElementById("osap-qa-fab")) h += '<p class="trqa">The QA button can be dragged to any side of the screen. <button type="button" class="refresh" data-tr="qahide">Hide it until I reopen the app</button></p>';
     if (Q.saved) h += '<p class="obs">Saved ' + Q.saved + (Q.saved === 1 ? " note" : " notes") + " this time. Close to carry on testing.</p>";
     return h;
   }
@@ -467,12 +468,62 @@
       (Q.lockedOut ? ". Owner-only layers and panels are left out of it." : ".") + "</figcaption></figure>" +
       '<label class="trcheck"><input type="checkbox" name="noshot"> Leave out the screenshot</label>';
   }
-  /* a small floating button for testers, so a note is one tap from any screen */
-  function qaButton() {
-    if (!CFG || !CFG.qa || D.getElementById("osap-qa-fab")) return;
-    var b = D.createElement("button"); b.type = "button"; b.id = "osap-qa-fab"; b.textContent = "QA"; b.title = "QA note: tell the team what you found here";
-    b.setAttribute("aria-label", "QA note"); b.addEventListener("click", qaOpen); D.body.appendChild(b);
+  /* a small floating button for testers, so a note is one tap from any screen. It can be dragged out of the way (Shane
+     2026-12-06: "i need to be able to move the QA bubble around. so it doesnt get in my way"): mouse or touch, it snaps to the
+     nearest side, stays inside the phone's safe areas and is remembered on this device. A tap opens the note; a drag does not.
+     The note form can hide it until the app is opened again (Settings > QA note still works). */
+  var K_FAB = "osap.qa.fab", K_FABHIDE = "osap.qa.fab.hidden";
+  function safeInsets() {
+    var p = D.createElement("div");
+    p.style.cssText = "position:fixed;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)";
+    D.body.appendChild(p); var cs = W.getComputedStyle(p);
+    var r = { t: parseFloat(cs.paddingTop) || 0, r: parseFloat(cs.paddingRight) || 0, b: parseFloat(cs.paddingBottom) || 0, l: parseFloat(cs.paddingLeft) || 0 };
+    p.remove(); return r;
   }
+  /* place the button on one side at a height kept as a share of the screen, inside the safe areas */
+  function fabPlace(b, pos) {
+    var ins = safeInsets(), m = 8, h = b.offsetHeight || 44, w = b.offsetWidth || 44;
+    var top = Math.max(ins.t + m, Math.min(W.innerHeight - ins.b - m - h, pos.y * W.innerHeight));
+    b.style.top = Math.round(top) + "px"; b.style.bottom = "auto";
+    if (pos.side === "right") { b.style.left = Math.round(W.innerWidth - ins.r - m - w) + "px"; } else { b.style.left = Math.round(ins.l + m) + "px"; }
+    b.setAttribute("data-side", pos.side === "right" ? "right" : "left");
+  }
+  function fabDrag(b) {
+    var st = null, moved = false;
+    b.addEventListener("pointerdown", function (e) {
+      if (e.button != null && e.button !== 0) return;
+      var r = b.getBoundingClientRect(); st = { x: e.clientX, y: e.clientY, dx: e.clientX - r.left, dy: e.clientY - r.top, id: e.pointerId }; moved = false;
+    });
+    /* moves and the release are followed on the whole window: a quick drag leaves the button before it can capture the pointer */
+    W.addEventListener("pointermove", function (e) {
+      if (!st || e.pointerId !== st.id) return;
+      if (!moved && Math.abs(e.clientX - st.x) + Math.abs(e.clientY - st.y) < 8) return;
+      if (!moved) { moved = true; b.classList.add("dragging"); try { b.setPointerCapture(e.pointerId); } catch (x) {} }
+      e.preventDefault();
+      b.style.left = Math.round(Math.max(0, Math.min(W.innerWidth - b.offsetWidth, e.clientX - st.dx))) + "px";
+      b.style.top = Math.round(Math.max(0, Math.min(W.innerHeight - b.offsetHeight, e.clientY - st.dy))) + "px"; b.style.bottom = "auto";
+    });
+    function end(e) {
+      if (!st || (e && e.pointerId !== st.id)) return;
+      st = null; b.classList.remove("dragging");
+      if (!moved) return;
+      var r = b.getBoundingClientRect(), pos = { side: r.left + r.width / 2 > W.innerWidth / 2 ? "right" : "left", y: r.top / Math.max(1, W.innerHeight) };
+      lSet(K_FAB, pos); fabPlace(b, pos);
+      b.__dragged = Date.now();   /* the click that follows a drag does not open the note */
+    }
+    W.addEventListener("pointerup", end); W.addEventListener("pointercancel", end);
+  }
+  function qaButton() {
+    if (!CFG || !CFG.qa || D.getElementById("osap-qa-fab") || sGet(K_FABHIDE) === "1") return;
+    var b = D.createElement("button"); b.type = "button"; b.id = "osap-qa-fab"; b.textContent = "QA"; b.title = "QA note: tell the team what you found here. Drag to move it.";
+    b.setAttribute("aria-label", "QA note");
+    b.addEventListener("click", function (e) { if (b.__dragged && Date.now() - b.__dragged < 600) { e.preventDefault(); return; } qaOpen(); });
+    D.body.appendChild(b);
+    var pos = lGet(K_FAB); if (pos && typeof pos.y === "number" && isFinite(pos.y)) fabPlace(b, pos);
+    fabDrag(b);
+    W.addEventListener("resize", function () { var p = lGet(K_FAB); if (p && typeof p.y === "number" && b.isConnected) fabPlace(b, p); });
+  }
+  function qaHideFab() { sSet(K_FABHIDE, "1"); var b = D.getElementById("osap-qa-fab"); if (b) b.remove(); }
   function supportHtml() {
     var S = UI.sup || (UI.sup = {}), dis = UI.busy ? " disabled" : "", own = CFG.staff === "owner";
     var h = "<p>Look up one account by its exact email. Every lookup and action goes in the audit log" + (own ? "" : ", with your name") + ". You see only what you need to help: no cases, workspaces, places or Ask history.</p>" +
@@ -899,6 +950,7 @@
       try { navigator.clipboard.writeText(UI.newCode).then(done, function () { say("Copy did not work: select the code and copy it."); }); } catch (e2) { say("Copy did not work: select the code and copy it."); }
       return;
     }
+    if (k === "qahide") { qaHideFab(); render(); return; }
     if (k === "forgot") {
       var em = (BOX.querySelector('input[name="email"]') || {}).value;
       if (!em || !/\S@\S/.test(em)) { say("Type your email first, then choose Forgot password."); return; }
@@ -971,7 +1023,7 @@
       "#tierdlg select{font:inherit;font-size:16px;padding:8px;min-height:44px}#tierdlg label.trcheck{flex-direction:row;align-items:flex-start;gap:8px;font-weight:400}#tierdlg label.trcheck input{width:auto;min-height:0;margin-top:3px}" +
       "#tierdlg .trsoon{border-left:4px solid #1c7ed6;background:var(--chip,rgba(28,126,214,.1));border-radius:4px;padding:6px 10px;margin:8px 0}#tierdlg .trsoon a{word-break:break-all}" +
       "#tierdlg .trtest{background:#fff3bf;color:#5c3c00;border-radius:4px;padding:4px 8px;font-weight:600}#tierdlg p.trprice{font-weight:700}#tierdlg .cbox:has([data-tr-form=tminvite]){max-width:760px}" +
-      "#osap-qa-fab{position:fixed;left:10px;bottom:84px;z-index:1200;min-width:44px;min-height:44px;border-radius:22px;border:2px solid #fff;background:#5f3dc4;color:#fff;font:700 14px/1 system-ui,sans-serif;box-shadow:0 2px 6px rgba(0,0,0,.35);cursor:pointer}" +
+      "#osap-qa-fab{position:fixed;left:10px;bottom:84px;z-index:1200;min-width:44px;min-height:44px;border-radius:22px;border:2px solid #fff;background:#5f3dc4;color:#fff;font:700 14px/1 system-ui,sans-serif;box-shadow:0 2px 6px rgba(0,0,0,.35);cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}#osap-qa-fab.dragging{cursor:grabbing;opacity:.85}" +
       "#tierdlg .trshot{margin:8px 0}#tierdlg .trshot img{display:block;max-width:100%;max-height:240px;border:1px solid var(--line,#ccc);border-radius:4px}#tierdlg .trshot figcaption{font-size:12px;color:var(--muted)}" +
       "#tierdlg textarea{font:inherit;font-size:16px;padding:8px;width:100%;box-sizing:border-box}#tierdlg .trqa{font-size:13px;color:var(--muted)}" +
       "#tierdlg form.trcode{margin-top:12px}#tierdlg .trlegal{margin:12px 0 0;font-size:12px;color:var(--muted)}";
@@ -1061,6 +1113,9 @@
       return { signedIn: !!CFG.signedIn, email: em, user: em.split("@")[0] || (CFG.signedIn ? "Account" : ""), tier: t, tierName: CFG.seat ? "Team" : name(t), top: !!CFG.seat || rank(t) >= TIERS.length - 1 };
     },
     /* the plan a feature inside a tool needs (tools/tiers.mjs FEATURES), or null when the rules do not name it */
+    /* the OSAP course's lessons and the plan each needs (tools/course.mjs courseForPage, via api/osap-account), or null off the
+       Netlify site or before the plan is known; the guide's Course section draws them, the gate (osap-course.js) checks each video */
+    course: function () { return (CFG && CFG.rules && CFG.rules.course) || null; },
     need: function (f) { return (CFG && CFG.rules && CFG.rules.features && CFG.rules.features[f]) || null; },
     /* the plan a toolbar tool ("tool", its data-atk) or a data set ("set", its id) needs when this plan lacks it, else "" (osap-findall.js) */
     needs: function (kind, id) { var n = kind === "set" ? needSet(id) : needTool(id); return locked(n) ? n : ""; },
