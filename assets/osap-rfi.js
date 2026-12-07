@@ -355,12 +355,22 @@
     return '<p class="obs" style="margin:4px 0"><b>Aviation beacon nearby</b>: ' + esc(b[1]) + " " + esc(b[0]) + ", " + esc(b[2]) + " km" + (b[3] ? " (replies on " + esc(b[3]) + " MHz)" : "") +
       ". These beacons transmit just below NISAR's band and are a likely source" + (bc.near ? ": " + esc(bc.near) + " L-band sites sit within " + esc(bc.km) + " km of one, against " + esc(bc.chance) + " by chance" : "") + ".</p>";
   }
+  /* lb-tools-v1 (Shane 7 Dec "why can't I investigate an L band fix?"): an L-band site has no fix, since NISAR reports where in
+     each pass the interference came in, not lines that cross, so its circle is the search area. The same area tools as a
+     C-band site work on that circle; none of them inside a war zone (s.wz), where the ring is coarse and late on purpose. */
+  function lbTools(s) {
+    if (s.wz) return "";
+    return '<p class="obs" style="margin:4px 0;font-size:12px"><b>Why no fix</b>: NISAR does not give pass lines that cross, only the cells of each pass where the interference stood out, so this site is the middle of those cells and its circle (about ' + esc(s.r) + " km) is the area to search.</p>" +
+      (W.OSAP_RADARCOV ? '<p style="margin:6px 0"><button type="button" class="rfirc" data-radarcov="' + esc([s.la, s.lo, s.r].join(",")) + '">Radar coverage from here</button> <span style="font-size:11px">what a radar at the marker could see, and its blind spots (computed)</span></p>' : "") +
+      (W.OSAP_RADARSITE ? '<p style="margin:6px 0"><button type="button" class="rfirc" data-radarsite="' + esc([s.la, s.lo, s.r || 30].join(",")) + '">Narrow the search (terrain)</button> <span style="font-size:11px">the likeliest ground for a radar inside the circle, from where radars get built, and five spots to check first</span></p>' : "") +
+      scanBlock(s);
+  }
   function lbPop(s) {
     var rf = NDATA.refound || {};
     return '<div class="pop rfipop"><b>Possible L-band emitter</b> <span class="rfitag">L band, about ' + esc(ghz(s.mhz)) + "</span>" +
       '<p class="obs" style="margin:4px 0">NISAR heard interference standing out here on <b>' + esc(s.hits) + " of " + esc(s.looks) + "</b> passes that looked, on " + esc(s.days) + " days, " +
       esc(s.first) + " to " + esc(s.last) + ". Strongest: " + esc(s.isr) + " times the signal.</p>" +
-      '<p class="obs" style="margin:4px 0">Grid <b>' + esc(grid(s.la, s.lo)) + "</b>. Placed to about " + esc(s.r) + " km: NISAR reports where in each pass the interference came in, not a bearing.</p>" + wzNote(s, NDATA) + bnNote(s, NDATA) +
+      '<p class="obs" style="margin:4px 0">Grid <b>' + esc(grid(s.la, s.lo)) + "</b>. Placed to about " + esc(s.r) + " km: NISAR reports where in each pass the interference came in, not a bearing.</p>" + wzNote(s, NDATA) + lbTools(s) + bnNote(s, NDATA) +
       '<p class="obs" style="margin:4px 0;font-size:11px">Only transmitters in NISAR\'s band (about 1.22 to 1.30 GHz: long-range air surveillance radars and others) are heard; a different band from the Sentinel-1 markers. ' +
       (rf.n ? "Checked: sites from odd days were found again on even days " + esc(Math.round((100 * rf.hit) / rf.n)) + "% of the time, against " + esc(Math.round((100 * rf.chance) / rf.n)) + "% by chance. " : "") +
       esc(CAVEAT0) + "</p>" +
@@ -596,7 +606,7 @@
   var OVERPASS = ["https://overpass-api.de/api/interpreter", "https://maps.mail.ru/osm/tools/overpass/api/interpreter", "https://overpass.private.coffee/api/interpreter", "https://overpass.kumi.systems/api/interpreter"];
   var OP_FIRST = 2, OP_WAIT = 45000;
   var scanGrp = null, scanCache = {};
-  function siteById(id) { return ((DATA && DATA.sites) || []).filter(function (x) { return x.id === id; })[0] || null; }
+  function siteById(id) { return ((DATA && DATA.sites) || []).concat((NDATA && NDATA.sites) || []).filter(function (x) { return x.id === id; })[0] || null; }
   function opAsk(u, q) {
     var ac = W.AbortController ? new AbortController() : null, t = setTimeout(function () { if (ac) ac.abort(); }, OP_WAIT);
     return fetch(u, { method: "POST", body: "data=" + encodeURIComponent(q), headers: { "Content-Type": "application/x-www-form-urlencoded" }, signal: ac ? ac.signal : undefined })
