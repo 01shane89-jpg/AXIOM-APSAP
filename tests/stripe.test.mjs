@@ -1,6 +1,6 @@
 // The Stripe backup checkout (tools/stripe.mjs, netlify/functions/stripe-checkout.mjs and stripe-webhook.mjs).
 // Run from the repo root: node tests/stripe.test.mjs. The signing secret is made here for the test.
-import { verifyStripeSignature, planFromStripeEvent, applyPlan, form, sessionBody, stripeEnv, teamFromStripeEvent, couponBody, teamSessionBody, seatsUpdateBody } from "../tools/stripe.mjs";
+import { verifyStripeSignature, planFromStripeEvent, applyPlan, form, sessionBody, stripeEnv, teamFromStripeEvent, couponBody, teamSessionBody, seatsUpdateBody, planOfSub, livePersonal, planChange, upgradeBody, searchQuery } from "../tools/stripe.mjs";
 import { quote } from "../tools/tiers.mjs";
 
 let fails = 0;
@@ -95,6 +95,89 @@ let ub = new URLSearchParams(form(seatsUpdateBody(oSub, quote("org", "year", 27)
 ok(ub.get("items[0][id]") === "si_b" && ub.get("items[1][quantity]") === "2" && ub.get("items[1][price_data][product]") === "prod_s" && ub.get("items[1][price_data][unit_amount]") === "40000", "Organisation from 25 to 27 seats: a new seat item for 2");
 ub = new URLSearchParams(form(seatsUpdateBody({ items: { data: [...oSub.items.data, { id: "si_s", quantity: 2, price: { unit_amount: 40000 } }] } }, quote("org", "year", 25))));
 ok(ub.get("items[1][id]") === "si_s" && ub.get("items[1][deleted]") === "true", "back to 25 seats: the seat item is dropped");
+
+/* ---------- changing a plan never opens a second subscription (2026-12-08) ---------- */
+const all = { mid: ["price_mid_m", "price_mid_y"], full: ["price_full_m", "price_full_y"] };
+const psub = (id, status, price, meta = { osap_uid: "user-1" }) => ({ id, status, metadata: meta, items: { data: [{ id: "si_" + id, price: { id: price } }] } });
+ok(JSON.stringify(planOfSub(psub("s", "active", "price_mid_y"), all)) === JSON.stringify({ tier: "mid", item: "si_s", slot: 1 }), "a yearly Mid subscription: Mid, its item, the yearly slot");
+let live = livePersonal([psub("a", "active", "price_mid_m"), psub("a", "active", "price_mid_m"), psub("b", "canceled", "price_full_m"), psub("c", "active", "price_x"), psub("d", "active", "price_full_m", { osap_team: "team-" + "a".repeat(32) })], all);
+ok(live.length === 1 && live[0].id === "a", "live personal subscriptions: duplicates, canceled ones, other prices and team subscriptions left out");
+ok(planChange([], "full", all).kind === "checkout", "no live subscription: checkout as before");
+let ch = planChange(livePersonal([psub("a", "active", "price_mid_m")], all), "full", all);
+ok(ch.kind === "upgrade" && ch.sub === "a" && ch.item === "si_a" && ch.price === "price_full_m" && ch.from === "mid", "monthly Mid to Full: the same subscription moves to the monthly Full price");
+ch = planChange(livePersonal([psub("a", "past_due", "price_mid_y")], all), "full", all);
+ok(ch.kind === "upgrade" && ch.price === "price_full_y", "yearly Mid to Full keeps yearly billing");
+ok(planChange(livePersonal([psub("a", "active", "price_full_m")], all), "mid", all).kind === "portal", "Full to Mid: no checkout, the customer portal changes the plan they have");
+ok(planChange(livePersonal([psub("a", "trialing", "price_full_y")], all), "full", all).kind === "have", "Full choosing Full: already has it");
+ok(planChange(livePersonal([psub("a", "active", "price_mid_m"), psub("b", "active", "price_full_m")], all), "full", all).kind === "support", "two live subscriptions already: nothing charged, support sorts it out");
+ok(planChange(livePersonal([psub("a", "active", "price_mid_y")], { mid: all.mid, full: [] }), "full", all).kind === "upgrade" && planChange(livePersonal([psub("a", "active", "price_mid_y")], all), "full", { mid: all.mid, full: ["price_full_m"] }).price === "price_full_m", "no yearly Full price set: the first Full price is used");
+const ubody = new URLSearchParams(form(upgradeBody("si_a", "price_full_m")));
+ok(ubody.get("items[0][id]") === "si_a" && ubody.get("items[0][price]") === "price_full_m" && ubody.get("proration_behavior") === "always_invoice" && ubody.get("payment_behavior") === "pending_if_incomplete", "the upgrade: same item, new price, difference invoiced now, kept only if paid");
+ok(searchQuery("1dd8c8ea-64b4-413f-b95d-46e6cabff055") === "metadata['osap_uid']:'1dd8c8ea-64b4-413f-b95d-46e6cabff055'" && searchQuery("x' OR status:'active") === null, "only a plain account id goes into a Stripe search query");
+ok(envOf({ STRIPE_SECRET_KEY: "sk_live_x", STRIPE_PRICE_MID: "a, b", STRIPE_PRICE_FULL: "c" }).all.mid[1] === "b", "the environment lists every price, monthly and yearly");
+
+/* ---------- the webhook: a second subscription ending does not take the plan away ---------- */
+let m2 = applyPlan({ roles: [] }, planFromStripeEvent(ev("customer.subscription.created", "active", "price_full_m"), prices));
+const other = { id: "evt", type: "customer.subscription.deleted", created: now + 10, data: { object: { id: "sub_2", status: "canceled", metadata: { osap_uid: "user-1" }, items: { data: [{ price: { id: "price_mid_m" } }] } } } };
+ok(applyPlan(m2, planFromStripeEvent(other, prices)) === null, "Full on sub_1, then a second subscription sub_2 is canceled: Full stays");
+const own = { ...ev("customer.subscription.deleted", "canceled", "price_full_m"), created: now + 20 };
+ok(applyPlan(m2, planFromStripeEvent(own, prices)).roles.includes("full") === false, "the recorded subscription itself canceled: back to Free");
+const upg = { ...ev("customer.subscription.updated", "active", "price_full_m"), created: now + 30 };
+const midMeta = applyPlan({ roles: [] }, planFromStripeEvent(ev("customer.subscription.created", "active", "price_mid_m"), prices));
+ok(applyPlan(midMeta, planFromStripeEvent(upg, prices)).roles.includes("full"), "Mid changed to Full on the same subscription: Full");
+
+/* ---------- the checkout function, against a Stripe stand-in ---------- */
+{
+  const envv = { STRIPE_SECRET_KEY: "sk_test_x", STRIPE_PRICE_MID: "price_mid_m,price_mid_y", STRIPE_PRICE_FULL: "price_full_m,price_full_y", STRIPE_MANAGED: "on" };
+  globalThis.Netlify = { env: { get: (k) => envv[k] } };
+  const CO = (await import("../netlify/functions/stripe-checkout.mjs")).default;
+  let stripeSubs = [], calls = [], user = { id: "1dd8c8ea-64b4-413f-b95d-46e6cabff055", email: "a@b.c", app_metadata: {} }, searchOk = true, payFails = false;
+  globalThis.fetch = async (url, init = {}) => {
+    const u = String(url), mth = init.method || "GET";
+    calls.push(mth + " " + u.replace("https://api.stripe.com/v1", ""));
+    if (u.endsWith("/.netlify/identity/user")) return Response.json(user);
+    if (u.includes("/v1/subscriptions/search")) return searchOk ? Response.json({ data: stripeSubs }) : Response.json({ error: { code: "feature_not_enabled" } }, { status: 400 });
+    const m = /\/v1\/subscriptions\/([^/?]+)$/.exec(u);
+    if (m && mth === "GET") { const s = stripeSubs.find((x) => x.id === m[1]); return s ? Response.json(s) : Response.json({ error: {} }, { status: 404 }); }
+    if (m && mth === "POST") {
+      const f = new URLSearchParams(init.body), s = stripeSubs.find((x) => x.id === m[1]);
+      if (payFails) return Response.json({ ...s, pending_update: { subscription_items: [] } });
+      s.items.data[0].price.id = f.get("items[0][price]"); return Response.json(s);
+    }
+    if (u.endsWith("/v1/checkout/sessions")) return Response.json({ id: "cs_1", url: "https://checkout.stripe.test/cs_1" });
+    return new Response("{}", { status: 404 });
+  };
+  const call = async (body) => { const r = await CO(new Request("https://osap.test/api/stripe-checkout", { method: "POST", headers: { authorization: "Bearer t" }, body: JSON.stringify(body) })); return { status: r.status, j: await r.json() }; };
+  let r = await call({ tier: "mid" });
+  ok(r.status === 200 && r.j.url && calls.includes("POST /checkout/sessions"), "function: a Free account gets Stripe's checkout");
+  stripeSubs = [psub("sub_m", "active", "price_mid_m", { osap_uid: user.id })]; user.app_metadata = { osap_plan: { subscription: "sub_m", status: "active", tier: "mid" } }; calls = [];
+  r = await call({ tier: "full" });
+  ok(r.status === 200 && r.j.confirm && r.j.confirm.from === "mid" && r.j.confirm.to === "full" && !calls.some((c) => c.startsWith("POST")), "function: Mid choosing Full is asked to confirm, nothing changed, no checkout");
+  r = await call({ tier: "full", confirm: true });
+  ok(r.status === 200 && r.j.changed && r.j.tier === "full" && stripeSubs.length === 1 && stripeSubs[0].items.data[0].price.id === "price_full_m" && !calls.includes("POST /checkout/sessions"), "function: confirmed, the one subscription moves to Full; no second subscription");
+  r = await call({ tier: "full" });
+  ok(r.status === 409 && /already have the Full/.test(r.j.error), "function: choosing Full again: already have it");
+  r = await call({ tier: "mid" });
+  ok(r.status === 409 && r.j.portal && !calls.includes("POST /checkout/sessions"), "function: Full choosing Mid goes to the customer portal, no checkout");
+  // the webhook has not recorded the plan yet (bought a moment ago): Stripe Search still finds it
+  stripeSubs = [psub("sub_m2", "active", "price_mid_y", { osap_uid: user.id })]; user.app_metadata = {}; calls = [];
+  r = await call({ tier: "full" });
+  ok(r.status === 200 && r.j.confirm && !calls.includes("POST /checkout/sessions"), "function: a subscription found only by search still blocks a second checkout");
+  payFails = true;
+  r = await call({ tier: "full", confirm: true });
+  ok(r.status === 402 && /still on Mid/.test(r.j.error), "function: the payment for the difference fails: still Mid, said plainly");
+  payFails = false;
+  stripeSubs.push(psub("sub_f2", "active", "price_full_m", { osap_uid: user.id }));
+  r = await call({ tier: "full" });
+  ok(r.status === 409 && /more than one/.test(r.j.error), "function: an account already double-billed is sent to support, nothing charged");
+  // Search refused on the account: the recorded subscription still guards, and a Free account can still buy
+  searchOk = false; stripeSubs = [psub("sub_m", "active", "price_mid_m", { osap_uid: user.id })]; user.app_metadata = { osap_plan: { subscription: "sub_m", status: "active", tier: "mid" } };
+  r = await call({ tier: "full" });
+  ok(r.status === 200 && r.j.confirm, "function: Search refused, the recorded subscription still stops a second checkout");
+  user.app_metadata = {}; stripeSubs = []; calls = [];
+  r = await call({ tier: "mid" });
+  ok(r.status === 200 && r.j.url, "function: Search refused, a Free account can still buy");
+}
 
 if (fails) { console.error(fails + " failed"); process.exit(1); }
 console.log("all passed");

@@ -22,7 +22,7 @@ const asUser = (who) => ({ id: who.id, email: who.email, created_at: "2026-12-01
 
 /* ---------- Stripe stand-in: the API the checkout function calls, its hosted page, and its webhook deliveries ---------- */
 const WHSEC = "whsec_test_" + Math.random().toString(36).slice(2);
-const sessions = {}, deliveries = []; let nSession = 0;
+const sessions = {}, deliveries = [], updates = []; let nSession = 0;
 const enc = new TextEncoder();
 async function signed(ev, secret = WHSEC) {
   const raw = JSON.stringify(ev), t = Math.floor(Date.now() / 1000);
@@ -31,8 +31,10 @@ async function signed(ev, secret = WHSEC) {
   return { raw, sig: `t=${t},v1=${v1}` };
 }
 let evAt = Math.floor(Date.now() / 1000) - 120; // each event a second after the one before, as Stripe's are
-const subEvent = (type, status, price, who) => ({ id: "evt_" + (++evAt), type, created: evAt, data: { object: { id: "sub_" + who, status, metadata: { osap_uid: who }, items: { data: [{ price: { id: price } }] } } } });
+const subEvent = (type, status, price, who) => ({ id: "evt_" + (++evAt), type, created: evAt, data: { object: { id: "sub_" + who, status, metadata: { osap_uid: who }, items: { data: [{ id: "si_" + who, price: { id: price } }] } } } });
+const stripeSubs = {}; // what Stripe holds: each subscription as its last event carried it
 async function deliver(ev, secret) {
+  if (!secret || secret === WHSEC) { const o = ev.data.object; stripeSubs[o.id] = JSON.parse(JSON.stringify({ ...o, status: ev.type.endsWith("deleted") ? "canceled" : o.status })); }
   const { raw, sig } = await signed(ev, secret);
   const r = await WEBHOOK(new Request(base + "api/stripe-webhook", { method: "POST", headers: { "stripe-signature": sig, "content-type": "application/json" }, body: raw }));
   const out = { type: ev.type, status: r.status, text: await r.text() };
@@ -42,8 +44,23 @@ const realFetch = globalThis.fetch;
 globalThis.fetch = async (url, init = {}) => {
   const u = String(url instanceof Request ? url.url : url);
   if (!u.startsWith("https://api.stripe.com/")) return realFetch(url, init);
-  if (u !== "https://api.stripe.com/v1/checkout/sessions" || init.method !== "POST") return new Response("{}", { status: 404 });
   if ((init.headers || {}).authorization !== "Bearer sk_test_standin") return Response.json({ error: { code: "api_key_invalid" } }, { status: 401 });
+  // the account's subscriptions: read one, search by account id, change one's price (Stripe then sends the updated event)
+  if (u.startsWith("https://api.stripe.com/v1/subscriptions/search")) {
+    const who = /osap_uid'\]:'([^']+)'/.exec(new URL(u).searchParams.get("query") || "");
+    return Response.json({ data: Object.values(stripeSubs).filter((x) => who && x.metadata.osap_uid === who[1]) });
+  }
+  const sm = /^https:\/\/api\.stripe\.com\/v1\/subscriptions\/([^/?]+)$/.exec(u);
+  if (sm && (init.method || "GET") === "GET") return stripeSubs[sm[1]] ? Response.json(stripeSubs[sm[1]]) : Response.json({ error: {} }, { status: 404 });
+  if (sm && init.method === "POST") {
+    const o = stripeSubs[sm[1]], f = new URLSearchParams(String(init.body));
+    if (!o || f.get("items[0][id]") !== o.items.data[0].id) return Response.json({ error: { code: "resource_missing" } }, { status: 400 });
+    updates.push({ sub: o.id, price: f.get("items[0][price]"), proration: f.get("proration_behavior"), behavior: f.get("payment_behavior") });
+    const ev = subEvent("customer.subscription.updated", "active", f.get("items[0][price]"), o.metadata.osap_uid);
+    await deliver(ev);
+    return Response.json(ev.data.object);
+  }
+  if (u !== "https://api.stripe.com/v1/checkout/sessions" || init.method !== "POST") return new Response("{}", { status: 404 });
   const f = new URLSearchParams(String(init.body)), id = "cs_test_" + ++nSession;
   sessions[id] = { price: f.get("line_items[0][price]"), uid: f.get("subscription_data[metadata][osap_uid]"), mode: f.get("mode"), managed: f.get("managed_payments[enabled]"), success: f.get("success_url"), cancel: f.get("cancel_url") };
   return Response.json({ id, url: base + "pay.stripe.standin/" + id });
@@ -224,6 +241,32 @@ const shot = (p, n) => p.screenshot({ path: process.env.SHOT_DIR ? process.env.S
   ok(s.tier === "mid" && !s.locked.includes("overlays") && s.locked.includes("comms"), "slow webhook: Mid switches on by itself, Full tools still locked " + JSON.stringify(s));
   ok((await get(p, "data/live/ucdp.js")) === 200 && (await get(p, "data/live/evsum.js")) === 402, "slow webhook: Mid data opens at once, Full data still refused");
   ok(errors.length === 0, "slow webhook: no page errors " + errors.join(" | "));
+  await ctx.close();
+}
+
+// 6b. the Mid account chooses Full: no second checkout or subscription; it is asked once, then its Mid subscription becomes Full
+//     (before 2026-12-08 this opened a second checkout, and Mid kept billing beside Full)
+{
+  const { ctx, p, errors } = await open("tok-leaver");
+  const id = users["tok-leaver"].id, nSessions = Object.keys(sessions).length;
+  await p.evaluate(() => document.querySelector('#atk-tools [data-atk="comms"]').click()); await p.waitForTimeout(500);
+  const btns = await buyButtons(p);
+  ok(JSON.stringify(btns) === JSON.stringify(["full:Switch to Full"]), "Mid: the plans offer Switch to Full " + JSON.stringify(btns));
+  await p.evaluate(() => document.querySelector('#tierdlg [data-tr-buy="full"]').click()); await p.waitForTimeout(1500);
+  let text = await dialog(p);
+  ok(/Switch from Mid to Full\?/.test(text || "") && /charged the difference/.test(text || "") && Object.keys(sessions).length === nSessions && !updates.length && !/pay\.stripe\.standin/.test(p.url()), "Switch to Full: asked first, no checkout opened, nothing changed yet");
+  await shot(p, "switch-confirm");
+  await p.evaluate(() => document.querySelector('#tierdlg [data-tr="swyes"]').click());
+  await p.waitForFunction(() => document.documentElement.getAttribute("data-osap-tier") === "full", null, { timeout: 30000 }).catch(() => {});
+  await p.waitForTimeout(6000);
+  const s = await state(p), mine = Object.values(stripeSubs).filter((x) => x.metadata.osap_uid === id && x.status === "active");
+  ok(updates.length === 1 && updates[0].sub === "sub_" + id && updates[0].price === "price_full_m" && updates[0].proration === "always_invoice" && updates[0].behavior === "pending_if_incomplete", "confirmed: the one Mid subscription moves to the Full price, difference charged now " + JSON.stringify(updates));
+  ok(mine.length === 1 && Object.keys(sessions).length === nSessions, "still one live subscription for the account, and no second checkout " + mine.length);
+  ok(s.tier === "full" && !s.locked.length && (meta[id].roles || []).includes("full") && !(meta[id].roles || []).includes("mid"), "after the switch: Full, nothing locked, the Mid role replaced " + JSON.stringify(meta[id].roles));
+  // a direct request for a second Mid checkout is refused too: a move down goes to the customer portal
+  const down = await CHECKOUT(new Request(base + "api/stripe-checkout", { method: "POST", headers: { authorization: "Bearer tok-leaver" }, body: '{"tier":"mid"}' }));
+  ok(down.status === 409 && (await down.json()).portal === true && Object.keys(sessions).length === nSessions, "Full asking for Mid: no checkout, sent to the customer portal");
+  ok(errors.length === 0, "switch: no page errors " + errors.join(" | "));
   await ctx.close();
 }
 
