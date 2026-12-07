@@ -7,7 +7,7 @@ import { spawnSync } from "node:child_process";
 let fails = 0;
 function ok(c, m) { console.log((c ? "PASS " : "FAIL ") + m); if (!c) fails++; }
 
-ok(WARZONE === "wz-v1" && WAR_DELAY_D === 30 && WAR_RING_KM === 30 && WAR_GRID === 0.25 && ZONES.length === 1 && ZONES[0].id === "ua" && ZONES[0].outline.length > 100, "rule wz-v1: 30 days late, 30 km rings, one zone (Ukraine) with its outline");
+ok(WARZONE === "wz-v2" && WAR_DELAY_D === 30 && WAR_RING_KM === 15 && WAR_GRID === 0.1 && ZONES.length === 1 && ZONES[0].id === "ua" && ZONES[0].outline.length > 100, "rule wz-v2: 30 days late, rings of 15 km or more (never tighter), one zone (Ukraine) with its outline");
 // the zone: Ukraine, Crimea and the Russian border regions; not its neighbours
 const IN = { Kyiv: [50.45, 30.52], Lviv: [49.84, 24.03], Kharkiv: [49.99, 36.23], Odesa: [46.48, 30.72], Simferopol: [44.95, 34.1], Belgorod: [50.6, 36.6], Kursk: [51.73, 36.19], Taganrog: [47.22, 38.9] };
 const OUT = { Chisinau: [47.01, 28.86], Minsk: [53.9, 27.56], Warsaw: [52.23, 21.01], Bucharest: [44.43, 26.1], Moscow: [55.75, 37.62], Krasnodar: [45.04, 38.98], Phnom_Penh: [11.56, 104.92] };
@@ -43,7 +43,7 @@ const w = z[0];
 ok(w.last <= r.asOf + "T23:59:59Z" && r.asOf === "2026-11-07" && w.hits === 6, "the zone's site is the picture of 30 days ago: last flag " + (w && w.last) + ", as of " + r.asOf + ", " + (w && w.hits) + " flagged passes");
 ok(!w.fix && !w.pl && !w.area && !w.passes && !w.cells && !w.since && !w.back && w.r >= WAR_RING_KM && w.st !== "new", "no fix, pass lines, outline, pass list, since or back; a ring of " + w.r + " km");
 const onGrid = (x) => Math.abs(((x / WAR_GRID) % 1 + 1) % 1 - 0.5) < 1e-6;
-ok(onGrid(w.la) && onGrid(w.lo) && km(w.la, w.lo, KH[1], KH[0]) < 60 && /^rfi-wz-ua-/.test(w.id) && w.wz.z === "ua" && w.wz.asOf === r.asOf, "centred on a 0.25-degree grid point (" + w.la + ", " + w.lo + "); id carries no cell key");
+ok(onGrid(w.la) && onGrid(w.lo) && km(w.la, w.lo, KH[1], KH[0]) < 60 && /^rfi-wz-ua-/.test(w.id) && w.wz.z === "ua" && w.wz.asOf === r.asOf, "centred on a 0.1-degree grid point (" + w.la + ", " + w.lo + "); id carries no cell key");
 // nothing about the zone leaves through the Watch alerts file either
 const nw = newSites({ sites: r.sites.map((s) => ({ ...s, st: s.wz ? s.st : "new", since: s.wz ? undefined : { t: s.last, id: "x" } })), src: {} });
 ok(nw.sites.length === 1 && !zoneAt(nw.sites[0].la, nw.sites[0].lo), "rfi-new.json: a war-zone ring never becomes a new-site alert");

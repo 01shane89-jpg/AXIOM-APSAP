@@ -36,7 +36,7 @@ ok(len(S2) == 2 and S2[0]["cells"] == 2 and S2[0]["mhz"] == [1240, 1295], "cells
 R = [fr("2026-11-%02d" % (d + 1), [H(40, 400)]) for d in range(8)]
 rf = rn.refound(R, 0)
 ok(rf["n"] == 2 and rf["hit"] == 2 and rf["chance"] == 0, "odd/even split: each half finds the other " + str(rf))
-# wz-v1 (tools/warzones.json): inside an active war zone only the sites of 30 days ago leave the job, coarse
+# wz-v2 (tools/warzones.json; 15 km floor, 0.1-degree grid): inside an active war zone only the sites of 30 days ago leave the job, coarse
 ok(rn.zone_at(49.99, 36.23) == "ua" and rn.zone_at(44.95, 34.1) == "ua" and rn.zone_at(47.01, 28.86) is None and rn.zone_at(10.5, 100.5) is None, "war zone: Kharkiv and Crimea in, Chisinau and Thailand out")
 QK = [[35.5, 49], [37.5, 49], [37.5, 51], [35.5, 51]]
 ck = rn.cell_of(36.62, 49.81)
@@ -46,9 +46,9 @@ old, new = [frk("2026-10-20"), frk("2026-10-28"), frk("2026-11-03")], [frk("2026
 live = rn.find_sites(old + new + F, now)
 out, held, shown, as_of = rn.war_zones(live, old + new + F, now)
 w = [s for s in out if s.get("wz")]
-ok(held == 1 and shown == 1 and len(w) == 1 and as_of == "2026-11-07" and w[0]["last"] <= as_of and w[0]["r"] >= 30 and w[0]["id"].startswith("nwz-ua-"), "zone site held back, shown as of 30 days ago as a ring: " + str(w and {k: w[0][k] for k in ("la", "lo", "r", "last")}))
+ok(held == 1 and shown == 1 and len(w) == 1 and as_of == "2026-11-07" and w[0]["last"] <= as_of and w[0]["r"] >= rn.WZ["ringKm"] == 15 and w[0]["id"].startswith("nwz-ua-"), "zone site held back, shown as of 30 days ago as a ring: " + str(w and {k: w[0][k] for k in ("la", "lo", "r", "last")}))
 ok(any(not s.get("wz") and abs(s["la"] - 10.55) < 0.1 for s in out), "a site outside the zone is untouched")
-ok(abs(((w[0]["la"] / 0.25) % 1) - 0.5) < 1e-6 and abs(((w[0]["lo"] / 0.25) % 1) - 0.5) < 1e-6, "zone ring centred on a 0.25-degree grid point")
+ok(abs(((w[0]["la"] / 0.1) % 1) - 0.5) < 1e-6 and abs(((w[0]["lo"] / 0.1) % 1) - 0.5) < 1e-6 and rn.WZ["gridDeg"] == 0.1, "zone ring centred on a 0.1-degree grid point")
 out2, h2, s2, _ = rn.war_zones(rn.find_sites(new, now), new, now)
 ok(h2 == 1 and s2 == 0 and out2 == [], "heard only in the last 30 days: nothing shows in the zone yet")
 

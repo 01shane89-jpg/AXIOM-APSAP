@@ -64,8 +64,8 @@ const FIX = { schema: "osap-rfi/1", rules: "rfi-v1", built: new Date(NOW - 40 * 
       kr: [["Test Radar <b>", "KH", 12, 5430, "in"], ["Far Radar", "KH", 41, 5625, "out"]], ka: ["Phnom Penh International Airport", "VDPP", 20, "L", 0],
       sats: [["S1C", 8, 10]], cf: { g: "moderate", pts: 3, why: [[2, "geo3"], [1, "fixed"]], loc: "placed" }, fd: { n: 12, per: { A99: 5, D91: 4, A12: 3 }, ang: 18, spread: 9, why: "ok", a: 14 } }] };
 
-// wz-v1 (tools/rfi_warzone.mjs): one site inside the Ukraine war zone, as the job sends it: a coarse ring, 30 days late, nothing that pins it
-const WZFIX = { ...FIX, counts: { ...FIX.counts, sites: 4 }, warzone: { v: "wz-v1", delay: 30, ring: 30, asOf: iso(NOW - 30 * DAY).slice(0, 10), zones: [{ id: "ua", name: "Ukraine and the Russian border regions", since: "2022-02-24" }] },
+// wz-v2 (tools/rfi_warzone.mjs): one site inside the Ukraine war zone, as the job sends it: a coarse ring, 30 days late, nothing that pins it
+const WZFIX = { ...FIX, counts: { ...FIX.counts, sites: 4 }, warzone: { v: "wz-v2", delay: 30, ring: 15, asOf: iso(NOW - 30 * DAY).slice(0, 10), zones: [{ id: "ua", name: "Ukraine and the Russian border regions", since: "2022-02-24" }] },
   sites: FIX.sites.concat([{ id: "rfi-wz-ua-49.875_36.625", la: 49.875, lo: 36.625, r: 31, st: "recurring", hits: 6, looks: 9, days: 6, geo: 2, sats: [["S1C", 6, 9]],
     first: iso(NOW - 80 * DAY), last: iso(NOW - 35 * DAY), act: "x.....x.....x.....x.....x.....x.....o.....o....................................................",
     cf: { g: "moderate", pts: 2, why: [[1, "geo2"], [1, "many"]], loc: "narrowed" }, wz: { z: "ua", asOf: iso(NOW - 30 * DAY).slice(0, 10), delay: 30 } }]) };

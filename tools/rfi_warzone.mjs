@@ -1,4 +1,5 @@
-// wz-v1: possible radar emitters inside an active war zone are shown coarse and late (Shane, 7 Dec 2026, "tools, not targets":
+// wz-v2 (was wz-v1): possible radar emitters inside an active war zone are shown coarse and late (Shane, 7 Dec 2026, "tools, not targets";
+// wz-v2 same day, "as close as possible on the rings": rings of 15 km or more on a 0.1-degree grid, never tighter;
 // OSAP builds tools for understanding an area, not target lists, locked or not). Inside a zone the radar job writes only what it
 // would have shown WAR_DELAY_D days ago, as a ring of at least WAR_RING_KM centred on a WAR_GRID-degree grid point: no fix (no
 // crossing passes, no error ellipse), no pass lines, no outline of cells, no Watch alert for a new site, no single-pass flag at sea.
