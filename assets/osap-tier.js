@@ -1037,6 +1037,9 @@
       return { signedIn: !!CFG.signedIn, email: em, user: em.split("@")[0] || (CFG.signedIn ? "Account" : ""), tier: t, tierName: CFG.seat ? "Team" : name(t), top: !!CFG.seat || rank(t) >= TIERS.length - 1 };
     },
     /* the plan a feature inside a tool needs (tools/tiers.mjs FEATURES), or null when the rules do not name it */
+    /* the OSAP course's lessons and the plan each needs (tools/course.mjs courseForPage, via api/osap-account), or null off the
+       Netlify site or before the plan is known; the guide's Course section draws them, the gate (osap-course.js) checks each video */
+    course: function () { return (CFG && CFG.rules && CFG.rules.course) || null; },
     need: function (f) { return (CFG && CFG.rules && CFG.rules.features && CFG.rules.features[f]) || null; },
     /* the plan a toolbar tool ("tool", its data-atk) or a data set ("set", its id) needs when this plan lacks it, else "" (osap-findall.js) */
     needs: function (kind, id) { var n = kind === "set" ? needSet(id) : needTool(id); return locked(n) ? n : ""; },

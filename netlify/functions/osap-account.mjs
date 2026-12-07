@@ -2,6 +2,7 @@
 // Stripe checkout sells. Nothing secret: never a key, only whether each plan has a price.
 import { admin } from "@netlify/identity";
 import { rulesForPage, tierOfRoles } from "../../tools/tiers.mjs";
+import { courseForPage } from "../../tools/course.mjs";
 import { earlyAccess, isOwner, planOf, seatActive } from "../../tools/owner.mjs";
 import { betaActive } from "../../tools/codes.mjs";
 import { stripeEnv } from "../../tools/stripe.mjs";
@@ -34,7 +35,7 @@ export default async (req) => {
   // the way to pay (tools/stripe.mjs): which plans it sells, never a key
   const st = stripeEnv((k) => Netlify.env.get(k));
   return Response.json({
-    gate: true, signedIn, uid, email, tier, owner, staff, qa, beta, early, seat, rules: rulesForPage(),
+    gate: true, signedIn, uid, email, tier, owner, staff, qa, beta, early, seat, rules: { ...rulesForPage(), course: courseForPage() },
     stripe: st.ok ? { test: st.test, prices: { mid: !!st.prices.mid, full: !!st.prices.full } } : null,
   }, { headers: { "cache-control": "no-store" } });
 };
