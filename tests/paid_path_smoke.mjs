@@ -159,6 +159,9 @@ const shot = (p, n) => p.screenshot({ path: process.env.SHOT_DIR ? process.env.S
   ok(text && /needs the Full plan/.test(text) && /US\$100 a year or US\$10 a month/.test(text) && /US\$50 a year or US\$5 a month/.test(text), "Free: a locked Full tool opens the plans with both prices");
   ok(JSON.stringify(btns) === JSON.stringify(["mid:Choose Mid", "full:Choose Full"]), "payments live: Mid and Full each have a working Choose button " + JSON.stringify(btns));
   ok(text && !/open soon/i.test(text) && !/days free/.test(text), "payments live: no 'opens soon' note and no free trial offered (Stripe charges at checkout)");
+  const renew = await p.evaluate(() => { const e = document.querySelector("#tierdlg .trrenew"); return e ? { t: e.textContent, links: [...e.querySelectorAll("a")].map((a) => a.getAttribute("href")).join() } : null; });
+  ok(renew && /renew automatically/.test(renew.t) && /until you cancel/.test(renew.t) && /Cancel online at any time/.test(renew.t) && /14 days/.test(renew.t) && renew.links === "terms.html,refunds.html",
+    "payments live: the auto-renewal terms and how to cancel sit beside the Choose buttons, with the Terms and Refund links " + JSON.stringify(renew));
   await shot(p, "paid-plans");
 
   // 2. choose Full: Stripe's checkout opens for this account and the Full monthly price
