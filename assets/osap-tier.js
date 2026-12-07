@@ -323,7 +323,9 @@
     var today = W.OSAP_TODAY && W.OSAP_TODAY.isOpen && W.OSAP_TODAY.isOpen();
     var cc = D.querySelector('#country-seg [aria-current="true"]');
     var tab = D.querySelector('#view-seg button[aria-selected="true"]');
-    var ctx = { screen: hs.length ? txt(hs[hs.length - 1]) : today ? "Today" : "Map", view: [txt(cc), txt(tab)].filter(Boolean).join(" > "),
+    var top = hs.length ? hs[hs.length - 1] : null;
+    /* an owner-only tool's own window is not named in the note (the QA log is read by the team) */
+    var ctx = { screen: top ? (top.closest(LOCKED_HIDE) ? "Owner-only tool" : txt(top)) : today ? "Today" : "Map", view: [txt(cc), txt(tab)].filter(Boolean).join(" > "),
       path: location.pathname, device: (/iPhone|iPad|Android|Windows|Mac/.exec(navigator.userAgent || "") || ["other"])[0] + " " + W.innerWidth + "x" + W.innerHeight, version: "" };
     if (!ctx.view) ctx.view = String(D.title || "").slice(0, 60);
     return ctx;
@@ -335,9 +337,16 @@
   }
   function qaOpen() {
     if (!CFG || !CFG.qa) return;
-    var Q = UI.qa = { ctx: qaContext(), op: opId(), feats: UI.qaFeats || null };
+    if (UI.qaBusy) return;
+    var Q = UI.qa = { ctx: qaContext(), op: opId(), feats: UI.qaFeats || null, shooting: true };
     qaVersion().then(function (v) { Q.ctx.version = v; });
-    open("qa");
+    var fab = D.getElementById("osap-qa-fab"); UI.qaBusy = true; if (fab) fab.textContent = "…";
+    /* the picture is taken before the form covers the screen */
+    qaCapture().then(function (r) {
+      UI.qaBusy = false; if (fab) fab.textContent = "QA";
+      Q.shooting = false; if (r) { Q.shot = r.url; Q.lockedOut = r.lockedOut; }
+      open("qa");
+    });
     if (!Q.feats) qaApi({ cmd: "features" }).then(function (j) { UI.qaFeats = Q.feats = j.features || []; render(); }, function () { Q.feats = []; render(); });
   }
   function qaHtml() {
@@ -354,6 +363,7 @@
       '<label>Kind<select name="kind">' + [["bug", "Bug: something is wrong"], ["ux", "Hard to use or unclear"], ["question", "Question"], ["works", "Checked: works"]].map(function (k) {
         return '<option value="' + k[0] + '"' + (Q.kind === k[0] ? " selected" : "") + ">" + k[1] + "</option>"; }).join("") + "</select></label>" +
       '<label>What you found<textarea name="text" rows="5" maxlength="1000" required placeholder="What you did, what you expected, what happened"></textarea></label>' +
+      qaShotHtml(Q) +
       '<div class="trbtns"><button type="submit" class="refresh primary"' + dis + ">Save note</button></div></form>";
     if (Q.saved) h += '<p class="obs">Saved ' + Q.saved + (Q.saved === 1 ? " note" : " notes") + " this time. Close to carry on testing.</p>";
     return h;
@@ -362,11 +372,88 @@
     var Q = UI.qa || (UI.qa = {}), c = Q.ctx || {};
     Q.feature = f.feature.value; Q.kind = f.kind.value;
     var body = { cmd: "add", op: Q.op, feature: f.feature.value, kind: f.kind.value, text: f.text.value, screen: c.screen, view: c.view, path: c.path, version: c.version, device: c.device };
+    if (Q.shot && !(f.noshot && f.noshot.checked)) { body.shot = Q.shot; body.shotLockedOut = !!Q.lockedOut; }
     UI.busy = true; say("Saving…");
     qaApi(body).then(function () {
       UI.busy = false; Q.saved = (Q.saved || 0) + 1; Q.op = opId(); /* a new note gets a new op; a retry of this one would have reused it */
+      Q.shot = null; /* the screenshot belongs to the first note; close and tap QA again for a fresh one */
       say("Saved to the QA log.");
     }).catch(fail);
+  }
+  /* The screenshot is automatic (Shane 2026-12-06: "I want the screen shot be automatic. User doesn't need to do anything"):
+     when QA is tapped, the visible app is drawn into a picture with html2canvas (assets/vendor, already used for PDFs, no
+     permission prompt) before the note form opens, then shrunk to a JPEG of about 1 MB at most. Map tiles from servers that
+     do not allow it come out blank; a 3D (WebGL) map may too. On an account that can show owner-only locked layers (the
+     owner, or a device where a locked script has loaded) the map stays in the picture (Shane 2026-12-06: "Mine don't include
+     the map?") but every locked layer, panel, legend line and pop-up is left out of the copy html2canvas draws (LOCKED_HIDE),
+     so a locked layer never reaches the QA log; the page itself is not touched. Each locked script draws only into its own
+     map panes (tests/qa_notes.test.mjs checks every locked file against LOCKED_PANES). The form shows the picture and has
+     "Leave out the screenshot". */
+  var H2C = "assets/vendor/html2canvas-1.4.1.min.js";
+  var LOCKED_GLOBALS = ["OSAP_RFI", "OSAP_RADARCOV", "OSAP_GNSS", "OSAP_DARK", "OSAP_AIRDARK", "OSAP_SATPLANES", "OSAP_QUIET"];
+  function lockedHere() { return !!(CFG && CFG.owner) || LOCKED_GLOBALS.some(function (g) { return !!W[g]; }); }
+  /* the map panes the locked scripts draw into (tools/locked.mjs assets; orbpane = the orbit finder in assets/osap-drones.js;
+     rvlockpane = the ring index.html draws round an owner-only item opened in the Report panel) */
+  var LOCKED_PANES = ["rfipane", "rclines", "rcpane", "rspane", "rsmark", "gnsspane", "darkpane", "airdarkpane", "satplpane", "quietpane", "orbpane", "rvlockpane"];
+  /* their panels, legend lines and on-map bars; pop-ups and tooltips are left out too (a locked one would name what it shows) */
+  var LOCKED_HIDE = LOCKED_PANES.map(function (p) { return ".leaflet-" + p + "-pane"; }).concat([".leaflet-popup-pane", ".leaflet-tooltip-pane",
+    "#ml-rfi", "#ml-gnss", "#ml-dark", "#ml-airdark", "#ml-quiet", "#radarcov", "#rc-onmap", "#td-quiet", "#satpl",
+    '[data-lg="rfi"]', '[data-lg="radarcov"]', '[data-lg="radarsite"]', '[data-lg="darkships"]', '[data-lg="airdark"]', '[data-lg="quiet"]',
+    ".osap-locked-orbit", "[data-osap-locked]", ".maplibregl-map"]).join(",");
+  function lockedPane(n) { return LOCKED_PANES.indexOf(String(n || "")) >= 0; }
+  function loadH2c() {
+    if (W.html2canvas) return Promise.resolve(W.html2canvas);
+    return new Promise(function (res, rej) {
+      var sc = D.createElement("script"); sc.src = new URL(H2C, D.baseURI).href;
+      sc.onload = function () { W.html2canvas ? res(W.html2canvas) : rej(new Error("no html2canvas")); };
+      sc.onerror = function () { rej(new Error("html2canvas did not load")); };
+      (D.head || D.documentElement).appendChild(sc);
+    });
+  }
+  /* html2canvas 1.4.1 cannot read the color(srgb …) values that the page's color-mix() colors compute to, and gives up on
+     the whole picture: in its own copy of the page those colors are written out again as plain rgba() */
+  var FIXPROPS = ["color", "background-color", "border-top-color", "border-right-color", "border-bottom-color", "border-left-color",
+    "outline-color", "text-decoration-color", "box-shadow", "background-image", "fill", "stroke", "caret-color", "column-rule-color"];
+  function srgb(v) {
+    return String(v).replace(/color\(srgb\s+([-\d.e]+)\s+([-\d.e]+)\s+([-\d.e]+)(?:\s*\/\s*([-\d.e]+%?))?\)/g, function (_, r, g, b, a) {
+      var c = function (x) { return Math.max(0, Math.min(255, Math.round(parseFloat(x) * 255))); };
+      var al = a == null ? 1 : /%$/.test(a) ? parseFloat(a) / 100 : parseFloat(a);
+      return "rgba(" + c(r) + ", " + c(g) + ", " + c(b) + ", " + (isFinite(al) ? al : 1) + ")";
+    });
+  }
+  function fixColors(cdoc) {
+    var win = cdoc.defaultView, all = cdoc.querySelectorAll("*");
+    for (var i = 0; i < all.length; i++) {
+      var el = all[i], cs = win.getComputedStyle(el);
+      for (var j = 0; j < FIXPROPS.length; j++) {
+        var v = cs.getPropertyValue(FIXPROPS[j]);
+        if (v && v.indexOf("color(") >= 0) el.style.setProperty(FIXPROPS[j], /color\(srgb/.test(v) ? srgb(v) : "transparent", "important");
+      }
+    }
+  }
+  function qaCapture() {
+    var locked = lockedHere(), k = Math.min(1, 1280 / Math.max(1, W.innerWidth));
+    var shot = loadH2c().then(function (h2c) {
+      return h2c(D.body, { useCORS: true, logging: false, backgroundColor: "#ffffff", scale: k, imageTimeout: 3000, onclone: fixColors,
+        x: W.scrollX || 0, y: W.scrollY || 0, width: W.innerWidth, height: W.innerHeight, windowWidth: W.innerWidth, windowHeight: W.innerHeight,
+        ignoreElements: function (e) {
+          if (e.id === "osap-qa-fab" || e.id === "tierdlg") return true;
+          return locked && e.nodeType === 1 && !!e.matches && e.matches(LOCKED_HIDE);
+        } });
+    }).then(function (c) {
+      var q = 0.72, out = c.toDataURL("image/jpeg", q);
+      while (out.length > 1350000 && q > 0.3) { q -= 0.12; out = c.toDataURL("image/jpeg", q); }
+      return out.length > 1350000 ? null : { url: out, lockedOut: locked };
+    });
+    /* never hold the tester up: after 6 s the note opens without a picture */
+    return Promise.race([shot, new Promise(function (r) { setTimeout(function () { r(null); }, 6000); })]).catch(function () { return null; });
+  }
+  function qaShotHtml(Q) {
+    if (Q.shooting) return '<p class="trqa">Taking the screenshot…</p>';
+    if (!Q.shot) return '<p class="trqa">' + (Q.saved ? "Close and tap QA again for a new screenshot." : "No screenshot this time (the screen could not be drawn).") + "</p>";
+    return '<figure class="trshot"><img src="' + Q.shot + '" alt="Screenshot of the app when QA was tapped"><figcaption>Screenshot of the app when you tapped QA' +
+      (Q.lockedOut ? ". Owner-only layers and panels are left out of it." : ".") + "</figcaption></figure>" +
+      '<label class="trcheck"><input type="checkbox" name="noshot"> Leave out the screenshot</label>';
   }
   /* a small floating button for testers, so a note is one tap from any screen */
   function qaButton() {
@@ -826,6 +913,7 @@
       "#tierdlg .trsoon{border-left:4px solid #1c7ed6;background:var(--chip,rgba(28,126,214,.1));border-radius:4px;padding:6px 10px;margin:8px 0}#tierdlg .trsoon a{word-break:break-all}" +
       "#tierdlg .trtest{background:#fff3bf;color:#5c3c00;border-radius:4px;padding:4px 8px;font-weight:600}#tierdlg p.trprice{font-weight:700}#tierdlg .cbox:has([data-tr-form=tminvite]){max-width:760px}" +
       "#osap-qa-fab{position:fixed;left:10px;bottom:84px;z-index:1200;min-width:44px;min-height:44px;border-radius:22px;border:2px solid #fff;background:#5f3dc4;color:#fff;font:700 14px/1 system-ui,sans-serif;box-shadow:0 2px 6px rgba(0,0,0,.35);cursor:pointer}" +
+      "#tierdlg .trshot{margin:8px 0}#tierdlg .trshot img{display:block;max-width:100%;max-height:240px;border:1px solid var(--line,#ccc);border-radius:4px}#tierdlg .trshot figcaption{font-size:12px;color:var(--muted)}" +
       "#tierdlg textarea{font:inherit;font-size:16px;padding:8px;width:100%;box-sizing:border-box}#tierdlg .trqa{font-size:13px;color:var(--muted)}" +
       "#tierdlg form.trcode{margin-top:12px}#tierdlg .trlegal{margin:12px 0 0;font-size:12px;color:var(--muted)}";
     D.head.appendChild(s);
@@ -897,6 +985,7 @@
     /* qa: "owner", "support", "qa" or null (netlify/functions/osap-account.mjs); only shows the QA note button, the server checks every note */
     qa: function () { return (CFG && CFG.qa) || null; },
     qaNote: qaOpen,
+    lockedPane: lockedPane,
     allows: function (need) { return !locked(need); },
     /* who is signed in and on which plan, for the account chip (Shane 2026-12-06: "a user name displayed at the top that says the
        user name and the tier they are using. they click on this and they can recieve the option to upgrade"). The name is the

@@ -506,14 +506,14 @@
   var areaRing = null;
   function showArea(P, R) { /* the dashed ring the area check looks inside, so the aerial view shows where to look */
     if (areaRing) map.removeLayer(areaRing);
-    areaRing = L.circle([P.la, P.lo], { radius: R * 1000, color: "#ff9800", weight: 2, dashArray: "6 6", fill: false, interactive: false }).addTo(map);
+    areaRing = L.circle([P.la, P.lo], { pane: "rfipane", radius: R * 1000, color: "#ff9800", weight: 2, dashArray: "6 6", fill: false, interactive: false }).addTo(map);
   }
   function showScan(items) {
     if (!map) return;
     if (!scanGrp) scanGrp = L.layerGroup();
     scanGrp.clearLayers();
     (items || []).forEach(function (x) {
-      var m = L.marker([x.la, x.lo], { icon: L.divIcon({ className: "rfisq", iconSize: [12, 12] }), keyboard: false });
+      var m = L.marker([x.la, x.lo], { pane: "rfipane", icon: L.divIcon({ className: "rfisq", iconSize: [12, 12] }), keyboard: false });
       m.rfi = "scan"; m.bindTooltip(esc(x.w) + (x.n ? " · " + esc(x.n) : "") + " (OpenStreetMap)", { direction: "top" }); scanGrp.addLayer(m);
     });
     if (items && items.length && !map.hasLayer(scanGrp)) scanGrp.addTo(map);
