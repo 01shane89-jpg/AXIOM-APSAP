@@ -21,7 +21,7 @@
 ["w465832837",45.85038,62.15519,"kz",{"name":"Болатжолы пол","amenity":"clinic","addr:housenumber":"23","addr:street":"улица Счастнова","addr:city":"Әйтеке би кенті"}],
 ["w465832870",45.84968,62.15691,"kz",{"name":"Железнодорожная больница","amenity":"clinic","addr:housenumber":"1","addr:street":"улица Айтеке би","addr:city":"Әйтеке би кенті"}],
 ["w465881862",45.83925,62.1491,"kz",{"name":"СВА Жетес би","amenity":"clinic","addr:housenumber":"2","addr:street":"улица Умбет би","addr:city":"Әйтеке би кенті"}],
-["w465882253",45.83901,62.14938,"kz",{"name":"Стоматология","amenity":"clinic","addr:city":"Әйтеке би кенті"}],
+["w465882253",45.83901,62.14938,"kz",{"name":"Ақкербез стоматология","amenity":"clinic","healthcare":"clinic","addr:city":"Әйтеке би кенті"}],
 ["w465882823",45.83516,62.14797,"kz",{"name":"КДП","amenity":"clinic","healthcare":"clinic","addr:housenumber":"5а","addr:street":"улица Примова","addr:city":"Әйтеке би кенті"}],
 ["w466089526",45.83956,62.17158,"kz",{"name":"Центральная районная больница","amenity":"clinic","addr:housenumber":"1","addr:street":"Біржан сал көшесі","addr:city":"Әйтеке би кенті"}],
 ["w466096706",45.8509,62.16928,"kz",{"name":"Противочумный","amenity":"clinic","addr:housenumber":"1","addr:street":"улица Михайлюк","addr:city":"Әйтеке би кенті"}],

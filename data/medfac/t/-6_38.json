@@ -161,7 +161,6 @@
 ["w532369312",-4.1734,39.60256,"ke",{"name":"Waa Dispensary","amenity":"hospital","healthcare":"hospital","operator:type":"other"}],
 ["w549557326",-4.05318,39.66138,"ke",{"name":"Mewa Hospital","amenity":"hospital","healthcare":"counselling","operator":"ngo","operator:type":"private","addr:street":"Sharif Alwikassim Lane","addr:city":"Mombasa","wikidata":"Q6715514"}],
 ["w549560459",-4.04829,39.67382,"ke",{"name":"Coast General Teaching & Refferal Hospital","amenity":"hospital","healthcare":"hospital","emergency":"yes","operator":"county government of mombasa","operator:type":"government","website":"https://cgtrh.go.ke/index.php/en/"}],
-["w559725838",-4.04377,39.66784,"ke",{"name":"Aga Khan University Hospital","amenity":"hospital","healthcare":"counselling","operator":"ngo","operator:type":"private","addr:street":"Ronald Ngala Road","addr:city":"Mombasa"}],
 ["w581341810",-4.47003,38.07576,"tz",{"name":"Kihurio Dispensary","amenity":"clinic"}],
 ["w593759847",-4.0363,39.59668,"ke",{"aeroway":"helipad","surface":"concrete"}],
 ["w593759848",-4.0358,39.59685,"ke",{"aeroway":"helipad","surface":"concrete"}],
