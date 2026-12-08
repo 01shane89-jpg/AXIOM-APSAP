@@ -69,6 +69,25 @@ for i in noise:
 rows.sort(key=lambda r: -r[1])
 med = np.median([r[1] for r in rows]) if rows else 0
 print("noise packets decoded", len(rows), "impulsive ratio median", round(med, 1), "top 5", [round(r[1], 1) for r in rows[:5]])
+# the most impulsive receive-only (noise) looks themselves: no scene, so a run of samples well over the look's median is an
+# outside signal. Width and spacing of those runs, in microseconds (sample rate from the look's own length and SWL)
+def runs(p, fs, k=20):
+    hot = p > k * np.median(p)
+    e = np.flatnonzero(np.diff(np.r_[0, hot.astype(int), 0])); st, en = e[0::2], e[1::2]
+    # merge runs split by a sample or two (a pulse that dips), then keep runs of 3+ samples
+    ms, me = [], []
+    for a, b in zip(st, en):
+        if ms and a - me[-1] <= 3: me[-1] = b
+        else: ms.append(a); me.append(b)
+    keep = [(a, b) for a, b in zip(ms, me) if b - a >= 3]
+    return [round((b - a) / fs, 2) for a, b in keep], [round((y[0] - x[0]) / fs, 1) for x, y in zip(keep, keep[1:])]
+for r in rows[:8]:
+    i = r[0]; x = dec(i); p = np.abs(x) ** 2; fs = p.size / (md[i][k_swl] / REF)
+    w, g = runs(p, fs)
+    print("noise look ratio", round(r[1], 1), "swath", int(sw[i]), "samples", p.size, "fs per us", round(fs, 1), "pulses", len(w), "widths us", w[:12], "gaps us", g[:12])
+for r in rows[len(rows) // 2: len(rows) // 2 + 3]:
+    i = r[0]; x = dec(i); p = np.abs(x) ** 2; fs = p.size / (md[i][k_swl] / REF); w, g = runs(p, fs)
+    print("typical look ratio", round(r[1], 1), "pulses", len(w), "widths us", w[:6])
 # echo lines at the start of the bursts around the most impulsive noise packet (same swath, within 1.5 s): the receive-only
 # rank echoes carry outside signals with little scene. Pulse = run of samples over 20x the line median
 FS = {1: None}
