@@ -37,7 +37,10 @@ export const SW_NAMES = ["IW1", "IW2", "IW3"];
 export const SOURCE = {
   id: "s1-rfi", name: "Copernicus Sentinel-1 RFI annotation (ESA)", host: "Microsoft Planetary Computer", lic: "Copernicus Sentinel data, free and open (credit required)",
   credit: "Contains modified Copernicus Sentinel data", nc: false,
-  stac: "https://planetarycomputer.microsoft.com/api/stac/v1", token: "https://planetarycomputer.microsoft.com/api/sas/v1/token/sentinel-1-grd",
+  stac: "https://planetarycomputer.microsoft.com/api/stac/v1", // token: the storage-account endpoint first. From 5 Dec 2026 the collection endpoint (tokens[1]) answered 502 "Backend returned
+  // 400" to GitHub Actions while the account one answered 200, and the job read no new scenes for three days (stuck data)
+  token: "https://planetarycomputer.microsoft.com/api/sas/v1/token/sentinel1euwest/s1-grd",
+  tokens: ["https://planetarycomputer.microsoft.com/api/sas/v1/token/sentinel1euwest/s1-grd", "https://planetarycomputer.microsoft.com/api/sas/v1/token/sentinel-1-grd"],
 };
 const MAX_XML = 2e6;
 

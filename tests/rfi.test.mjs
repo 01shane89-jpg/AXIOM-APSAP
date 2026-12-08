@@ -9,6 +9,7 @@ const xml = fs.readFileSync("tests/fixtures/rfi/rfi-iw-vv-S1C-20261127T111902.xm
 const item = JSON.parse(fs.readFileSync("tests/fixtures/rfi/item-S1C-20261127T111902.json", "utf8"));
 
 ok(RULES === "rfi-v1" && SOURCE.nc === false && /Copernicus/.test(SOURCE.credit) && !/key/i.test(SOURCE.token.replace(/token/g, "")), "rules rfi-v1; Copernicus credit; anonymous token endpoint");
+ok(Array.isArray(SOURCE.tokens) && SOURCE.tokens[0] === SOURCE.token && /sentinel1euwest\/s1-grd$/.test(SOURCE.tokens[0]) && SOURCE.tokens.length === 2 && SOURCE.tokens.every((u) => /^https:\/\/planetarycomputer\.microsoft\.com\/api\/sas\/v1\/token\//.test(u)), "token: storage-account endpoint first, collection endpoint as fallback (collection one failed from Actions 5-8 Dec)");
 // parsing
 const p = parseRfi(xml);
 ok(p && p.n.length === 20 && p.mit === "TimeFrequency", "real annotation: 20 listen-only packets, mitigation TimeFrequency");
