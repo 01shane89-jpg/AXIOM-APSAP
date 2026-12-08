@@ -151,6 +151,7 @@ async function open(token, viewport = { width: 1400, height: 900 }) {
   const ctx = await browser.newContext({ viewport, serviceWorkers: "block" });
   await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.abort());
   const errors = [];
+  await ctx.addInitScript({ content: "window.OSAP_JOIN_TEST=true" }); // the team join flow and its notes (assets/osap-tier.js joinFlow)
   await ctx.addInitScript({ content: "if(!sessionStorage.getItem('t-seeded'))try{sessionStorage.setItem('t-seeded','1');localStorage.setItem('osap-auth',JSON.stringify({access_token:'" + token + "',refresh_token:'" + token + "',until:Date.now()+3600e3}));document.cookie='nf_jwt=" + token + "; path=/'}catch(e){}" });
   const p = await ctx.newPage();
   p.on("pageerror", (e) => errors.push(String(e.stack || e.message).split("\n").slice(0, 2).join(" ")));
@@ -271,6 +272,21 @@ const shot = (p, n) => p.screenshot({ path: process.env.SHOT_DIR ? process.env.S
   const down = await CHECKOUT(new Request(base + "api/stripe-checkout", { method: "POST", headers: { authorization: "Bearer tok-leaver" }, body: '{"tier":"mid"}' }));
   ok(down.status === 409 && (await down.json()).portal === true && Object.keys(sessions).length === nSessions, "Full asking for Mid: no checkout, sent to the customer portal");
   ok(errors.length === 0, "switch: no page errors " + errors.join(" | "));
+  await ctx.close();
+}
+
+// 6c. a team seat replaced that account's own plan (tools/stripe.mjs seatReplacesPlan, unit-tested in tests/stripe.test.mjs):
+//     the page tells them once, plainly, what happened and what was refunded, and not again on the next start
+{
+  const id = users["tok-leaver"].id;
+  meta[id] = { ...meta[id], osap_notice: { kind: "seat_replaced_plan", tier: "full", refunded: 300, currency: "usd", team: "team-" + "c".repeat(32), at: new Date().toISOString() } };
+  const { ctx, p, errors } = await open("tok-leaver");
+  const text = await dialog(p);
+  ok(/You joined a team/.test(text || "") && /Your own Full plan has been canceled and will not bill again/.test(text || "") && /\$3\.00/.test(text || ""), "seat notice: shown once on start, names the old plan and the refund " + JSON.stringify((text || "").slice(0, 300)));
+  await shot(p, "seat-notice");
+  await p.reload(); await p.waitForTimeout(5000);
+  ok(!/You joined a team/.test((await dialog(p)) || ""), "seat notice: not shown again on the next start");
+  ok(errors.length === 0, "seat notice: no page errors " + errors.join(" | "));
   await ctx.close();
 }
 

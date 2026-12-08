@@ -104,6 +104,11 @@ ok((await applyBilling(S, { ...e1, event: "evt_x", team: null, subscription: "su
 await refused(run(S, ADM, { cmd: "plan", op: op(), team: T, plan: "team", seats: 5 }), 400, "seats on a paid team are not changed by a team command");
 await applyBilling(S, bev(T, 2, "active", "2026-10-25T02:00:00Z", 5), NOW);
 ok((await S.get("t/" + T)).seats === 5, "billing's word sets the seats: 5 after the change was paid");
+// the launch discount taken off in Stripe and the place handed back (metadata osap_launch "0"): the place is free again
+await applyBilling(S, bev(T, "lb", "active", "2026-10-25T03:00:00Z", 5, { launch: false, launchBack: true }), NOW);
+ok(!((await S.get("launch")) || { teams: [] }).teams.includes(T) && (await S.get("t/" + T)).status === "active", "a handed-back launch place is freed; the team stays paid");
+await applyBilling(S, bev(T, "lb2", "active", "2026-10-25T03:30:00Z", 5, { launch: false }), NOW);
+ok(!((await S.get("launch")) || { teams: [] }).teams.includes(T), "a later event without the offer does not take the place again");
 // the identity side: writing seats
 const meta = { "u-adm": { roles: [] }, "u-mem": { roles: ["mid"], osap_beta: null } };
 const ID = { getUser: async (id) => { if (!meta[id]) throw new Error("gone"); return { id, appMetadata: meta[id] }; }, updateUser: async (id, b) => { meta[id] = b.app_metadata; } };
@@ -111,6 +116,23 @@ const w = await writeSeats(ID, a1.seats);
 ok(w === 2 && meta["u-mem"].osap_seat.team === T && meta["u-mem"].roles[0] === "mid", "seats are written to Identity, other metadata kept");
 ok((await writeSeats(ID, a1.seats)) === 0, "writing the same seats again writes nothing");
 ok(planOf({ email: "mem@test.org", app_metadata: meta["u-mem"] }, "", tierOfRoles) === "full", "the member now has Full");
+// a seat that starts calls the hook once (it cancels the person's own plan, tools/stripe.mjs seatReplacesPlan)
+{
+  const m2 = { "u-x": { roles: [], osap_plan: { tier: "mid", status: "active", subscription: "sub_x" } }, "u-y": { osap_seat: { team: T, until: "2099-01-01T00:00:00Z" } } };
+  const ID2 = { getUser: async (id) => ({ id, appMetadata: m2[id] }), updateUser: async (id, b) => { m2[id] = b.app_metadata; } };
+  const hooked = [];
+  const hook = async (u, seat) => { hooked.push([u.id, seat.team, !!(u.appMetadata || {}).osap_plan]); };
+  const sx = { team: T, until: "2099-01-01T00:00:00.000Z" };
+  await writeSeats(ID2, [{ uid: "u-x", seat: sx }], hook);
+  ok(hooked.length === 1 && hooked[0][0] === "u-x" && hooked[0][1] === T && hooked[0][2], "a new seat calls the hook once, with the account as it was (its own plan visible)");
+  await writeSeats(ID2, [{ uid: "u-x", seat: sx }], hook);
+  await writeSeats(ID2, [{ uid: "u-x", seat: { ...sx, until: "2099-02-01T00:00:00.000Z" } }], hook);
+  ok(hooked.length === 1, "the same seat again, or a seat renewed, does not call it again");
+  await writeSeats(ID2, Object.assign([{ uid: "u-y", seat: null }], { team: T }), hook);
+  ok(hooked.length === 1, "a seat taken away never calls it");
+  await writeSeats(ID2, [{ uid: "u-y", seat: sx }], async () => { throw new Error("stripe down"); });
+  ok(m2["u-y"].osap_seat && m2["u-y"].osap_seat.team === T, "a failing hook never undoes the seat");
+}
 
 /* ---------- team cases ---------- */
 const cADM = caseActor({ id: "u-adm", email: "adm@test.org", confirmed_at: "x" }), cMEM = caseActor({ id: "u-mem", email: "mem@test.org", confirmed_at: "x" });
@@ -233,7 +255,23 @@ ok((await FS.get("t/" + FT)).status === "unpaid", "opening checkout changes noth
 const paidF = await applyBilling(FS, bev(FT, "f1", "active", new Date().toISOString(), 4, { interval: "month", periodEnds: new Date(Date.now() + 30 * DAY).toISOString() }));
 await writeSeats(FID, paidF.seats);
 ok((await FS.get("t/" + FT)).status === "active" && fmeta["f-adm"].osap_seat.team === FT, "billing opens the team and the admin's seat");
-await call("tok-a", { cmd: "invite", op: op(), team: FT, email: "fb@test.org" });
+// a new invite on a paid team emails the generic welcome from support@ once (tools/mail.mjs), never the admin's words
+const sent = [];
+fn.useMail(() => ({ sendMail: async (m) => { sent.push(m); return { messageId: "m1" }; } }));
+const noMail = await call("tok-a", { cmd: "invite", op: op(), team: FT, email: "fx@test.org" });
+ok(noMail.status === 200 && noMail.j.emailed === "off" && !sent.length, "function: with no mailbox set up the invite still works and says no email went out");
+await call("tok-a", { cmd: "uninvite", op: op(), team: FT, email: "fx@test.org" });
+const mailEnvOn = (k) => ({ ...env, STRIPE_SECRET_KEY: "sk_test_x", STRIPE_PRICE_FULL: "price_f", STRIPE_MANAGED: "on", OSAP_MAIL_USER: "support@test.org", OSAP_MAIL_PASS: "abcd efgh ijkl mnop" })[k];
+fn.useEnv(mailEnvOn);
+const invOp = op();
+const inv1 = await call("tok-a", { cmd: "invite", op: invOp, team: FT, email: "fb@test.org" });
+ok(inv1.status === 200 && inv1.j.emailed === "sent" && sent.length === 1 && sent[0].to === "fb@test.org" && sent[0].from === "Axiom Support <support@test.org>" && sent[0].subject === "Welcome to your OSAP Team plan",
+  "function: a new invite on a paid team emails the address from support@");
+ok(/https:\/\/osap\.test/.test(sent[0].text) && !sent[0].text.includes("Function team") && /Press Join team/.test(sent[0].text), "the email is the generic welcome with the app's address, without the team's name");
+ok((await call("tok-a", { cmd: "invite", op: invOp, team: FT, email: "fb@test.org" })).j.emailed === null && sent.length === 1, "the same invite sent twice (a retry) emails once");
+await call("tok-a", { cmd: "uninvite", op: op(), team: FT, email: "fb@test.org" });
+const inv2 = await call("tok-a", { cmd: "invite", op: op(), team: FT, email: "fb@test.org" });
+ok(inv2.j.emailed === "recent" && sent.length === 1, "inviting the same address again within hours sends no second email");
 const jn = await call("tok-b", { cmd: "accept", op: op(), team: FT });
 ok(jn.status === 200 && fmeta["f-mem"].osap_seat && fmeta["f-mem"].osap_seat.team === FT, "function: a member who joins a paid team gets a seat at once");
 fmeta["f-mem"].osap_seat = null; // a seat write that failed

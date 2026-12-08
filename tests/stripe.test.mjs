@@ -1,6 +1,6 @@
 // The Stripe backup checkout (tools/stripe.mjs, netlify/functions/stripe-checkout.mjs and stripe-webhook.mjs).
 // Run from the repo root: node tests/stripe.test.mjs. The signing secret is made here for the test.
-import { verifyStripeSignature, planFromStripeEvent, applyPlan, form, sessionBody, stripeEnv, teamFromStripeEvent, couponBody, teamSessionBody, seatsUpdateBody, planOfSub, livePersonal, planChange, upgradeBody, searchQuery } from "../tools/stripe.mjs";
+import { verifyStripeSignature, planFromStripeEvent, applyPlan, form, sessionBody, stripeEnv, teamFromStripeEvent, couponBody, teamSessionBody, seatsUpdateBody, planOfSub, livePersonal, planChange, upgradeBody, searchQuery, unusedRefund, paidIntentOf, retirePersonalPlan, seatReplacesPlan } from "../tools/stripe.mjs";
 import { quote } from "../tools/tiers.mjs";
 
 let fails = 0;
@@ -74,6 +74,9 @@ let te = teamFromStripeEvent(sub("customer.subscription.created", "active", { os
 ok(te && te.kind === "subscription" && te.team === TID && te.seats === 5 && te.interval === "year" && te.launch && te.periodEnds === new Date((now + 86400) * 1000).toISOString(), "a team subscription event: team, seats, interval, launch offer, period end from the item");
 te = teamFromStripeEvent(sub("customer.subscription.updated", "active", { osap_team: TID, osap_plan: "org", osap_interval: "year", osap_seats: "30" }, [{ quantity: 1 }, { quantity: 5 }]));
 ok(te.plan === "org" && te.seats === 30, "an Organisation's seats come from the subscription's seat count");
+te = teamFromStripeEvent(sub("customer.subscription.updated", "active", { osap_team: TID, osap_plan: "team", osap_interval: "month", osap_seats: "3", osap_launch: "0" }, [{ quantity: 3 }]));
+ok(te && !te.launch && te.launchBack, "metadata osap_launch \"0\" hands the launch place back; \"1\" or none does not");
+ok(!teamFromStripeEvent(sub("customer.subscription.updated", "active", { osap_team: TID, osap_plan: "team", osap_seats: "3", osap_launch: "1" }, [])).launchBack, "the launch offer in use is not handed back");
 ok(teamFromStripeEvent(sub("customer.subscription.deleted", "active", { osap_team: TID, osap_plan: "team", osap_seats: "3" }, [])).status === "canceled", "a deleted team subscription is canceled");
 ok(teamFromStripeEvent(sub("customer.subscription.created", "active", { osap_uid: "user-1" }, [])) === null, "a personal plan's event is no team's");
 ok(teamFromStripeEvent(sub("customer.subscription.created", "active", { osap_team: "team-x" }, [])) === null, "a malformed team id is ignored");
@@ -181,6 +184,64 @@ ok(applyPlan(midMeta, planFromStripeEvent(upg, prices)).roles.includes("full"), 
   user.app_metadata = { ...T, ...{} }; stripeSubs = []; calls = [];
   r = await call({ tier: "mid" });
   ok(r.status === 200 && r.j.url, "function: Search refused, a Free account can still buy");
+}
+
+/* ---------- a team seat replaces a personal plan ---------- */
+{
+  ok(unusedRefund(1000, 0, 100, 25) === 750, "refund: three quarters of the period left gives back three quarters");
+  ok(unusedRefund(999, 0, 100, 1) === 989, "refund: rounded down, never more than paid");
+  ok(unusedRefund(1000, 0, 100, 100) === 0 && unusedRefund(1000, 0, 100, 150) === 0, "refund: nothing once the period is over");
+  ok(unusedRefund(0, 0, 100, 10) === 0 && unusedRefund(1000, 100, 100, 50) === 0, "refund: nothing paid or a bad period gives nothing");
+  ok(unusedRefund(1000, 50, 100, 10) === 1000, "refund: a clock before the period start never refunds more than paid");
+  ok(paidIntentOf({ payments: { data: [{ status: "open", payment: { payment_intent: "pi_x" } }, { status: "paid", payment: { payment_intent: "pi_ok" } }] } }) === "pi_ok", "intent: the paid payment of a basil invoice");
+  ok(paidIntentOf({ payments: { data: [] }, payment_intent: "pi_old" }) === "pi_old", "intent: an older invoice shape still works");
+  ok(paidIntentOf(null) === null && paidIntentOf({ payments: { data: [{ status: "open", payment: { payment_intent: "pi_x" } }] } }) === null, "intent: nothing paid gives none");
+
+  const ENV = { ok: true, key: "sk_test_x", managed: true, all: { mid: ["price_mid_m", "price_mid_y"], full: ["price_full_m", "price_full_y"] } };
+  const NOW = 1_800_000_000_000, S = NOW / 1000;
+  const user = (plan) => ({ id: "user-1", app_metadata: { osap_plan: plan } });
+  const PLAN = { tier: "mid", status: "active", subscription: "sub_mid1" };
+  const subObj = (over = {}) => ({ id: "sub_mid1", status: "active", metadata: { osap_uid: "user-1" },
+    items: { data: [{ price: { id: "price_mid_y" }, current_period_start: S - 25 * 86400, current_period_end: S + 75 * 86400 }] },
+    latest_invoice: { amount_paid: 5000, currency: "usd", payments: { data: [{ status: "paid", payment: { payment_intent: "pi_mid1" } }] } }, ...over });
+  const fake = (sub) => { const calls = []; const f = async (url, o) => { calls.push({ url, method: o.method, body: o.body || "", idem: o.headers["idempotency-key"] || null });
+    if (o.method === "GET") return new Response(JSON.stringify(sub), { status: 200 });
+    if (o.method === "DELETE") return new Response(JSON.stringify({ id: sub.id, status: "canceled" }), { status: 200 });
+    return new Response(JSON.stringify({ id: "re_1", status: "succeeded" }), { status: 200 }); }; f.calls = calls; return f; };
+
+  let f = fake(subObj()), r = await retirePersonalPlan(ENV, user(PLAN), f, NOW);
+  ok(r && r.tier === "mid" && r.refunded === 3750 && r.currency === "usd" && r.subscription === "sub_mid1", "retire: a yearly Mid 25 days in is canceled and three quarters refunded");
+  const del = f.calls.find((c) => c.method === "DELETE"), ref = f.calls.find((c) => c.url.endsWith("/refunds"));
+  ok(del && del.url.endsWith("/subscriptions/sub_mid1") && del.idem === "osap-retire-sub_mid1", "retire: cancels that subscription at once, with an idempotency key");
+  ok(ref && ref.idem === "osap-retire-refund-sub_mid1" && /payment_intent=pi_mid1/.test(ref.body) && /amount=3750/.test(ref.body) && /osap_reason%5D=team_seat|osap_reason\]=team_seat/.test(decodeURIComponent(ref.body).replace(/%5D/g, "]")), "retire: refunds the paid intent by the unused amount, keyed and tagged");
+
+  f = fake(subObj({ metadata: { osap_uid: "someone-else" } }));
+  ok((await retirePersonalPlan(ENV, user(PLAN), f, NOW)) === null && !f.calls.some((c) => c.method !== "GET"), "retire: a subscription of another account is never touched");
+  f = fake(subObj({ metadata: { osap_uid: "user-1", osap_team: "team-" + "a".repeat(32) } }));
+  ok((await retirePersonalPlan(ENV, user(PLAN), f, NOW)) === null && !f.calls.some((c) => c.method !== "GET"), "retire: a team's subscription is never touched");
+  f = fake(subObj({ items: { data: [{ price: { id: "price_other" } }] } }));
+  ok((await retirePersonalPlan(ENV, user(PLAN), f, NOW)) === null && f.calls.length === 1, "retire: a price that is not Mid or Full is left alone");
+  f = fake(subObj({ status: "canceled" }));
+  ok((await retirePersonalPlan(ENV, user(PLAN), f, NOW)) === null && f.calls.length === 1, "retire: an already canceled subscription is left alone");
+  f = fake(subObj());
+  ok((await retirePersonalPlan(ENV, user({ ...PLAN, status: "canceled" }), f, NOW)) === null && f.calls.length === 0, "retire: no live personal plan recorded means no Stripe call at all");
+  ok((await retirePersonalPlan(ENV, user({ ...PLAN, subscription: "sub_x/../customers" }), f, NOW)) === null && f.calls.length === 0, "retire: a malformed subscription id is refused");
+  ok((await retirePersonalPlan({ ok: false }, user(PLAN), f, NOW)) === null && f.calls.length === 0, "retire: no Stripe set up does nothing");
+  f = fake(subObj({ latest_invoice: { amount_paid: 0, currency: "usd", payments: { data: [] } } }));
+  r = await retirePersonalPlan(ENV, user(PLAN), f, NOW);
+  ok(r && r.refunded === 0 && !f.calls.some((c) => c.url.endsWith("/refunds")), "retire: nothing paid (a trial) cancels with no refund");
+
+  // the writeSeats hook: cancels, then leaves the one-time notice; a Stripe failure never throws
+  const meta = { osap_plan: PLAN, osap_seat: { team: "team-" + "b".repeat(32), until: "2099-01-01T00:00:00.000Z" } };
+  const admin = { saved: null, getUser: async () => ({ id: "user-1", appMetadata: meta }), updateUser: async (id, b) => { admin.saved = b; } };
+  f = fake(subObj());
+  await seatReplacesPlan(admin, ENV, f)(user(PLAN), meta.osap_seat);
+  const n = admin.saved && admin.saved.app_metadata.osap_notice;
+  ok(n && n.kind === "seat_replaced_plan" && n.tier === "mid" && n.refunded > 0 && n.team === meta.osap_seat.team && admin.saved.app_metadata.osap_seat === meta.osap_seat, "hook: leaves the notice and keeps the seat");
+  admin.saved = null;
+  const broken = async () => new Response('{"error":{"code":"resource_missing"}}', { status: 404 });
+  await seatReplacesPlan(admin, ENV, broken)(user(PLAN), meta.osap_seat);
+  ok(admin.saved === null, "hook: Stripe refusing leaves the account as it is and does not throw");
 }
 
 if (fails) { console.error(fails + " failed"); process.exit(1); }

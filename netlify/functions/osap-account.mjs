@@ -13,7 +13,7 @@ import { TERMS_VERSION, termsAccepted, termsFromSignup, termsRecord } from "../.
 
 export default async (req) => {
   if (req.method === "POST") return accept(req);
-  let tier = "free", email = null, uid = null, signedIn = false, owner = false, beta = null, staff = null, qa = null, seat = null, terms = { version: TERMS_VERSION, accepted: false, at: null };
+  let tier = "free", email = null, uid = null, signedIn = false, owner = false, beta = null, staff = null, qa = null, seat = null, notice = null, terms = { version: TERMS_VERSION, accepted: false, at: null };
   const early = earlyAccess((k) => Netlify.env.get(k));
   const auth = req.headers.get("authorization");
   if (auth && /^Bearer\s+\S+$/.test(auth)) {
@@ -27,6 +27,9 @@ export default async (req) => {
       if (betaActive(u.app_metadata)) beta = { until: u.app_metadata.osap_beta.until || null };
       // a paid seat on a team (tools/teams.mjs), so the page can say Team rather than Full (Shane 2026-12-07)
       if (seatActive(u.app_metadata)) seat = { team: u.app_metadata.osap_seat.team, until: u.app_metadata.osap_seat.until };
+      // a one-time note for the page, e.g. a team seat replaced a personal plan (tools/stripe.mjs seatReplacesPlan); no ids or card data
+      const n = (u.app_metadata || {}).osap_notice;
+      if (n && n.kind === "seat_replaced_plan") notice = { kind: n.kind, tier: n.tier, refunded: Number(n.refunded) || 0, currency: n.currency || "usd", at: n.at };
       // the Terms: agreed already, or ticked at sign-up and copied to the server's record now
       const patch = {};
       let agreed = termsAccepted(u);
@@ -45,7 +48,7 @@ export default async (req) => {
   // the way to pay (tools/stripe.mjs): which plans it sells, never a key
   const st = stripeEnv((k) => Netlify.env.get(k));
   return Response.json({
-    gate: true, signedIn, uid, email, tier, owner, staff, qa, beta, early, seat, terms, rules: { ...rulesForPage(), course: courseForPage() },
+    gate: true, signedIn, uid, email, tier, owner, staff, qa, beta, early, seat, notice, terms, rules: { ...rulesForPage(), course: courseForPage() },
     stripe: st.ok ? { test: st.test, prices: { mid: !!st.prices.mid, full: !!st.prices.full } } : null,
   }, { headers: { "cache-control": "no-store" } });
 };

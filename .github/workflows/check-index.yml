@@ -41,6 +41,7 @@ jobs:
       - run: node tests/tier.test.mjs
       # Stripe: webhook signature and events, checkout bodies, and plan changes that never open a second subscription
       - run: node tests/stripe.test.mjs
+      - run: node tests/mail.test.mjs
       # the OSAP course (tools/course.mjs, netlify/edge-functions/osap-course.js): which plan watches which lesson
       - run: node tests/course.test.mjs
       # CEO analytics snapshots (tools/ceo_metrics.mjs, netlify/functions/ceo-snapshot.mjs, ceo-metrics.mjs): server token, read-only Stripe
