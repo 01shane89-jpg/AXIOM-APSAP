@@ -151,6 +151,7 @@ async function open(token, viewport = { width: 1400, height: 900 }) {
   const ctx = await browser.newContext({ viewport, serviceWorkers: "block" });
   await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.abort());
   const errors = [];
+  await ctx.addInitScript({ content: "window.OSAP_JOIN_TEST=true" }); // the team join flow and its notes (assets/osap-tier.js joinFlow)
   await ctx.addInitScript({ content: "if(!sessionStorage.getItem('t-seeded'))try{sessionStorage.setItem('t-seeded','1');localStorage.setItem('osap-auth',JSON.stringify({access_token:'" + token + "',refresh_token:'" + token + "',until:Date.now()+3600e3}));document.cookie='nf_jwt=" + token + "; path=/'}catch(e){}" });
   const p = await ctx.newPage();
   p.on("pageerror", (e) => errors.push(String(e.stack || e.message).split("\n").slice(0, 2).join(" ")));

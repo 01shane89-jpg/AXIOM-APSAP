@@ -837,6 +837,9 @@
     return n && n.kind === "seat_replaced_plan" && n.at && lGet(NOTICE_SEEN) !== n.at ? n : null;
   }
   function joinFlow() {
+    /* automated browsers (navigator.webdriver) get neither by themselves, as with the tips and tour (assets/osap-tips.js), so the
+       other headless checks open as before; tests/teams_smoke.mjs sets window.OSAP_JOIN_TEST first */
+    if (navigator.webdriver && !W.OSAP_JOIN_TEST) return;
     if (JF.busy || !CFG || !CFG.signedIn || isWall() || needTerms() || UI.recover || (BOX && !BOX.hidden)) return;
     var done = lGet(TOUR_DONE) || {};
     if (CFG.seat && !done[CFG.seat.team]) { JF.busy = true; teamsApi().then(startTour, function () { JF.busy = false; }); return; }
