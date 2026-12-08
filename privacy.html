@@ -24,7 +24,7 @@ nav{font-size:14px;color:var(--mut)}nav a{margin-right:12px}
 <ul>
 <li>To run your account we keep your email address, a hash of your password, your plan and a few sign-in times. If you pay, Stripe tells us your subscription status; we never see your card.</li>
 <li>Most of what you save in OSAP (points, areas, routes, photos, notes, plans) stays on your device and we never see it. A few features keep things on our server so they can work, such as team cases (encrypted so we cannot read them), team alert areas and push watches. They are listed below.</li>
-<li>We use no advertising, no third-party analytics and no tracking cookies, and we do not sell or share your data for advertising.</li>
+<li>We use no advertising, no third-party analytics and no tracking cookies, and we do not sell or share your data for advertising. To see which features are used, OSAP counts how often each one is opened or used per day and plan, without recording who: no account, device or IP address is kept with the counts.</li>
 <li>Some map, weather, routing and search features send the place you are looking at to the service that answers it. They are listed below.</li>
 </ul>
 
@@ -48,9 +48,10 @@ nav{font-size:14px;color:var(--mut)}nav a{margin-right:12px}
 <tr><td>Team cases: who belongs to a case and their role, invites, a log of case decisions, and the case's content</td><td>A team member creates or joins a case</td><td>To share a case among its members (contract). The content is encrypted on members' devices before it is sent, so we hold only data we cannot read; the membership and decision log are readable by us</td><td>Until the case is deleted</td></tr>
 <tr><td>Push watches and team alert areas: a watch's name, area, words, and the alert channel or browser push address</td><td>You turn on push alerts or a team admin adds an alert area</td><td>To send the alerts you asked for (contract)</td><td>Until you or the admin remove the watch, or the browser withdraws its permission</td></tr>
 <tr><td>Restricted feature access: a record that your account opened a restricted feature, with the account id and the feature</td><td>Only accounts given access to restricted features</td><td>To protect those features from misuse (legitimate interest)</td><td>For the period our host keeps logs</td></tr>
+<tr><td>Anonymous feature use counts: how many times each feature was opened or used each day, by plan (Free, Mid, Full, Team). No account id, email, device id or IP address is kept with them, and no cookie is used</td><td>You use OSAP while signed in (the sign-in is checked only to learn your plan)</td><td>To learn which features people use and improve OSAP (legitimate interest)</td><td>Each batch from your browser is added into the day's totals by plan the next day and then deleted; the daily totals are kept up to 400 days</td></tr>
 <tr><td>Emails you send us</td><td>You contact us</td><td>To answer you (legitimate interests)</td><td>As long as needed to resolve your request</td></tr>
 </table>
-<p>We do not receive your card or bank details. Stripe collects those when you pay. We also keep totals that count no one by name (accounts by plan, revenue, questions asked) to run the business.</p>
+<p>We do not receive your card or bank details. Stripe collects those when you pay. We also keep totals that count no one by name (accounts by plan, revenue, questions asked, feature use by plan) to run the business.</p>
 
 <h2>3. What stays on your device</h2>
 <p>OSAP keeps your work in your browser's own storage (local storage and IndexedDB): map points and photos, drawn areas, routes, imported shapes, keyword watches, workspaces, medical, evacuation and comms plans, analyst notes, and settings. None of this is sent to us. It leaves your device only if you export it, share a link, or turn on one of the optional features in section 5. Clearing your browser data deletes it, and so does Settings &gt; Erase this device (or opening OSAP with #panic on the end of the address), which erases it all at once after one confirm.</p>

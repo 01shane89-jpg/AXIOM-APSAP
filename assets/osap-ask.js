@@ -65,6 +65,7 @@
     q = String(q || "").trim(); st.q = q;
     if (q.length < 3) { st.err = "Ask a question of 3 to 300 characters."; render(); return; }
     st.busy = true; st.err = ""; render();
+    if (W.OSAP_USE) W.OSAP_USE("use.ask"); /* an anonymous count only (assets/osap-usage.js), never the question */
     call({ cc: CC, q: q }).then(function (r) {
       st.busy = false;
       if (r._status !== 200) { st.err = r.error || "No answer this time. Try again later."; st.res = null; }
