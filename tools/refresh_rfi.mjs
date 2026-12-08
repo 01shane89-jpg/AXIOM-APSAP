@@ -61,8 +61,9 @@ async function getJson(url, opt = {}, tries = 6) {
 let token = "", tokenAt = 0;
 async function sas() {
   if (token && Date.now() - tokenAt < 30 * 60e3) return token;
-  const j = await getJson(SOURCE.token);
-  if (!j || typeof j.token !== "string") throw new Error("no access token");
+  let j = null, err = null;
+  for (const u of SOURCE.tokens || [SOURCE.token]) { try { j = await getJson(u); if (j && typeof j.token === "string") break; } catch (e) { err = e; } j = null; }
+  if (!j) throw err || new Error("no access token");
   token = j.token; tokenAt = Date.now();
   return token;
 }
@@ -328,3 +329,6 @@ console.log(`rfi ${RULES}: listed ${listed.length}, read ${got} new scenes (${fl
   `(${counts.new} new, ${counts.quiet} quiet), ${counts.fixed} placed by crossing passes (bursts on ${counts.bursts} scenes, ${bGot} read this run; ${counts.keptLines} older lines kept from ${counts.keptDays} days, ${lBf} days backfilled); ${Math.round((Date.now() - t0) / 1000)} s` + (acc ? `; answer key: ${acc.groups.in.hit}/${acc.groups.in.n} in-band radars within ${acc.km} km, ${nearN} sites with a known radar or airfield near` : "; answer key not read (" + refsErr + ")") +
   `; war zones ${wz.dropped} held back, ${wz.delayed} shown coarse as of ${wz.asOf}; at sea ${counts.sea} single-pass flags (${aisDone} AIS-checked, token ${aisTok}); watch ${counts.run.watchScenes} scenes kept, ${counts.run.watchAlerts} new alerts` + (firstWatch ? " (baseline run)" : "") + (listErr ? "; ERROR " + listErr : ""));
 if (listFails && !listed.length && !got) process.exit(1);
+// stuck data (Shane 20 Nov: "we can't afford to have stuck data. Ever."): scenes were waiting and none could be read for want of
+// an access token. The files above are still published; the red run is the alarm
+if (/^access token/.test(listErr) && queue.length && !got) { console.error("stuck: " + queue.length + " scenes waiting, no access token"); process.exit(1); }
