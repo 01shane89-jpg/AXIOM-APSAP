@@ -18,10 +18,9 @@ jobs:
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
       - run: |
-          pip install -q numpy cython setuptools
-          pip install -q --no-binary s1isp s1isp || pip install -q s1isp
-          D=$(python -c "import s1isp,os;print(os.path.dirname(s1isp.__file__))")
-          python -c "import s1isp._huffman" 2>/dev/null || (cd $D && cythonize -i -3 _huffman.pyx >/dev/null && ls)
+          pip install -q numpy cython setuptools bpack bitstruct tqdm
+          git clone -q https://github.com/avalentino/s1isp /tmp/s1isp && git -C /tmp/s1isp checkout -q b40ba344c5871e90034cef62387417458f714e2b
+          pip install -q /tmp/s1isp
           python -c "import s1isp.udf; print('udf ok')"
       - run: python tools/probe_l0.py
         env:
