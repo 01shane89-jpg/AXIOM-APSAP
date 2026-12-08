@@ -1,7 +1,7 @@
 // Possible radar emitters from Sentinel-1 RFI flags (tools/rfi_lib.mjs, rules rfi-v1). Run from the repo root: node tests/rfi.test.mjs
 // Fixtures: a real RFI annotation (S1C pass over Cambodia, 27 Nov 2026) and its STAC item with tie points from the GeoTIFF.
 import fs from "node:fs";
-import { CONF, CONF_HIGH, confidence, ACT, BACK_GAP_LOOKS, holes, activity, RULES, FIX, SOURCE, SWATH, AZ_KM, BURST_MS, parseRfi, sceneRecord, mapper, sampleQuad, eachCell, findSites, prune, km, hull, cellOf, cellKey, newSites, burstLines, fixSite, fixSites, passLines, coverage, COV, LINE_KEEP_D, compactLines, expandLines, pruneLines } from "../tools/rfi_lib.mjs";
+import { CONF, CONF_HIGH, confidence, ACT, BACK_GAP_LOOKS, holes, activity, RULES, FIX, SOURCE, SWATH, AZ_KM, BURST_MS, parseRfi, sceneRecord, mapper, sampleQuad, eachCell, findSites, prune, km, hull, cellOf, cellKey, newSites, burstLines, fixSite, fixSites, passLines, coverage, COV, LINE_KEEP_D, compactLines, expandLines, pruneLines, FIX_K, FIX_MAX_A, FIX_CAL } from "../tools/rfi_lib.mjs";
 
 let fails = 0;
 function ok(c, m) { console.log((c ? "PASS " : "FAIL ") + m); if (!c) fails++; }
@@ -240,5 +240,6 @@ ok(!confidence({ ...cWeak, sats: [["S1C", 3, 4]] }).why.some((w) => w[1] === "on
 ok(confidence({ ...cBase, fix: { a: 8, b: 4 } }).loc === "placed" && confidence({ ...cBase, fix: { a: 30, b: 10 } }).loc === "narrowed" && confidence({ ...cBase, geo: 1 }).loc === "strip", "placement: triangulated tight, a wide fix or crossing orbits narrowed, one orbit a strip");
 ok(confidence({ hits: 0, looks: 0, geo: 0 }).g === "low" && confidence({}).g === "low", "missing numbers grade low, never throw");
 ok(newSites({ rules: RULES, built: "x", src: SOURCE, sites: [{ ...bs1, cf: { g: "moderate" } }] }).sites[0].g === "moderate", "rfi-new.json carries the grade for Watch alerts");
+ok(FIX_CAL === "cal-v1" && FIX_K === 2 && Math.abs(FIX_MAX_A / FIX_K - 40 / 1.5) < 0.2, "cal-v1: ellipses widened 2x, the same 40 km cut scaled (the same sites stay placed)");
 console.log(fails ? fails + " FAILED" : "all passed");
 process.exit(fails ? 1 : 0);
