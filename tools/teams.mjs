@@ -30,6 +30,7 @@
 // Logs carry the command, a short team id and the status only: never emails, names or reasons.
 import { BUSINESS, LAUNCH, SEAT_GRACE_DAYS, quote } from "./tiers.mjs";
 import { cleanName, cleanEmail, cleanCall } from "./cases.mjs";
+import { seatActive } from "./owner.mjs";
 
 export const SCHEMA = "osap-team/1";
 export const DECISION = "osap-team-decision/1";
@@ -449,6 +450,8 @@ export async function applyBilling(store, e, now = Date.now()) {
         async () => { if (e.subscription) await store.setJSON("p/" + e.subscription, { team: t.id }); },
         async () => { if (e.transaction) await store.setJSON("p/" + e.transaction, { team: t.id }); },
         async () => { if (e.launch && t.launch && t.status !== "ended") await editList(store, "launch", (d) => { const l = (d && d.teams) || []; return l.includes(t.id) ? undefined : { teams: [...l, t.id] }; }); },
+        // the discount was taken off in Stripe and the spot handed back (metadata osap_launch "0"): free it for another team
+        async () => { if (e.launchBack) await editList(store, "launch", (d) => { const l = (d && d.teams) || []; return l.includes(t.id) ? { teams: l.filter((x) => x !== t.id) } : undefined; }); },
       ] });
     if (out) {
       const seat = seatOf(t, now), seats = Object.keys(t.members).map((uid) => ({ uid, seat }));
@@ -461,7 +464,7 @@ export async function applyBilling(store, e, now = Date.now()) {
 
 /** Writes each account's seat into its Identity app_metadata.osap_seat (read afresh first, so a plan or code written a moment
     ago is kept). admin: @netlify/identity's admin API. Returns how many were written; a missing account is skipped. */
-export async function writeSeats(admin, list) {
+export async function writeSeats(admin, list, onSeat = null) {
   let n = 0;
   for (const { uid, seat } of list || []) {
     try {
@@ -472,6 +475,9 @@ export async function writeSeats(admin, list) {
       if (!seat && cur && list.team && cur.team !== list.team) continue;
       await admin.updateUser(uid, { app_metadata: { ...m, osap_seat: seat } });
       n++;
+      // a seat that starts now (none before, or one that had run out): the person's own plan is no longer needed
+      // (tools/stripe.mjs seatReplacesPlan). Its failure never undoes the seat.
+      if (seat && onSeat && !seatActive(m)) { try { await onSeat({ ...u, id: u.id || uid }, seat); } catch (e) { /* logged by onSeat */ } }
     } catch (e) { /* the account is gone */ }
   }
   return n;

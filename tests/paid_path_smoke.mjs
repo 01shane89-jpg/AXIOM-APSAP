@@ -274,6 +274,21 @@ const shot = (p, n) => p.screenshot({ path: process.env.SHOT_DIR ? process.env.S
   await ctx.close();
 }
 
+// 6c. a team seat replaced that account's own plan (tools/stripe.mjs seatReplacesPlan, unit-tested in tests/stripe.test.mjs):
+//     the page tells them once, plainly, what happened and what was refunded, and not again on the next start
+{
+  const id = users["tok-leaver"].id;
+  meta[id] = { ...meta[id], osap_notice: { kind: "seat_replaced_plan", tier: "full", refunded: 300, currency: "usd", team: "team-" + "c".repeat(32), at: new Date().toISOString() } };
+  const { ctx, p, errors } = await open("tok-leaver");
+  const text = await dialog(p);
+  ok(/You joined a team/.test(text || "") && /Your own Full plan has been canceled and will not bill again/.test(text || "") && /\$3\.00/.test(text || ""), "seat notice: shown once on start, names the old plan and the refund " + JSON.stringify((text || "").slice(0, 300)));
+  await shot(p, "seat-notice");
+  await p.reload(); await p.waitForTimeout(5000);
+  ok(!/You joined a team/.test((await dialog(p)) || ""), "seat notice: not shown again on the next start");
+  ok(errors.length === 0, "seat notice: no page errors " + errors.join(" | "));
+  await ctx.close();
+}
+
 // 7. the buyer cancels (or is refunded): Stripe deletes the subscription and the account drops back to Free
 {
   const d = await deliver(subEvent("customer.subscription.deleted", "canceled", "price_full_m", users["tok-buyer"].id));

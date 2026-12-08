@@ -238,7 +238,9 @@ function lineOf(it, q) {
 /**
  * What a Stripe event means for a team (tools/teams.mjs applyBilling), or null:
  *   pilot         checkout.session.completed for a paid pilot (mode payment, paid): { team, transaction }
- *   subscription  customer.subscription.*: { team, subscription, status, plan, interval, seats, periodEnds, launch, credit }
+ *   subscription  customer.subscription.*: { team, subscription, status, plan, interval, seats, periodEnds, launch, launchBack, credit }
+ *                 launchBack: the owner set the subscription's metadata osap_launch to "0" in Stripe after taking the launch
+ *                 discount off, which gives the team's launch-offer spot back (tools/teams.mjs applyBilling)
  * Only events that carry metadata.osap_team count, so a personal plan's events never touch a team.
  */
 export function teamFromStripeEvent(ev) {
@@ -259,12 +261,79 @@ export function teamFromStripeEvent(ev) {
   const endS = Math.max(0, ...items.map((i) => Number(i.current_period_end) || 0), Number(o.current_period_end) || 0);
   const status = type === "customer.subscription.deleted" ? "canceled" : o.status || null;
   return { ...base, kind: "subscription", subscription: o.id || null, status, plan, interval: m.osap_interval === "month" ? "month" : "year", seats,
-    periodEnds: endS ? new Date(endS * 1000).toISOString() : null, launch: m.osap_launch === "1", credit: m.osap_credit === "1" };
+    periodEnds: endS ? new Date(endS * 1000).toISOString() : null, launch: m.osap_launch === "1", launchBack: m.osap_launch === "0", credit: m.osap_credit === "1" };
+}
+/* ---------- a team seat replaces a personal plan (Shane 2026-12-08: "lets get it cancelled automatically ... this way the
+   users have less to do") ---------- */
+// When someone's seat on a paid Team, Organisation or pilot starts, their own Mid or Full is no longer needed: the seat gives
+// Full. OSAP cancels that personal subscription at once and refunds the unused part of what they last paid, in proportion
+// to the days left in the period (the days they already used are kept). Stripe (Link, under Managed Payments) emails its own
+// cancel and refund receipt; OSAP leaves a one-time notice on the account (app_metadata.osap_notice) for the page to show.
+
+/** The refund for the unused part of a period, in the smallest currency unit: paid x (end - now) / (end - start), rounded down. */
+export function unusedRefund(paid, start, end, nowS) {
+  const len = Number(end) - Number(start), left = Number(end) - Number(nowS);
+  if (!(paid > 0) || !(len > 0) || !(left > 0)) return 0;
+  return Math.floor(paid * Math.min(1, left / len));
+}
+/** The paid PaymentIntent of an invoice (API 2025-03-31.basil moved it into invoice.payments), or null. */
+export function paidIntentOf(inv) {
+  if (!inv || typeof inv !== "object") return null;
+  const pays = (inv.payments && inv.payments.data) || [];
+  for (const p of pays) {
+    const pi = p && p.payment && p.payment.payment_intent;
+    if (p && p.status === "paid" && pi) return typeof pi === "string" ? pi : pi.id || null;
+  }
+  return typeof inv.payment_intent === "string" ? inv.payment_intent : null;
+}
+/**
+ * Cancel a person's own Mid or Full because a team seat now covers them, refunding the unused days. u: the Identity user
+ * (app_metadata.osap_plan names the subscription). Returns null when there is nothing to do, else
+ * { subscription, tier, refunded, currency }. Only a live subscription carrying this user's id, on one of our personal
+ * prices, and not a team's, is ever touched. Idempotency keys make a repeat (two seat writes, a retry) do nothing twice.
+ */
+export async function retirePersonalPlan(env, u, fetchFn = fetch, now = Date.now()) {
+  const uid = u && u.id, m = (u && (u.app_metadata || u.appMetadata)) || {}, p = m.osap_plan;
+  if (!env || !env.ok || !uid || !p || typeof p.subscription !== "string" || !/^sub_[A-Za-z0-9]+$/.test(p.subscription)) return null;
+  if (!LIVE.has(p.status) || (p.tier !== "mid" && p.tier !== "full")) return null;
+  const sub = await stripeCall(env, "GET", "/subscriptions/" + p.subscription + "?expand[]=latest_invoice.payments", null, fetchFn);
+  const mine = sub && sub.metadata && sub.metadata.osap_uid === uid && !sub.metadata.osap_team;
+  const plan = planOfSub(sub, env.all || {});
+  if (!mine || !plan || !LIVE.has(sub.status)) return null;
+  const item = ((sub.items && sub.items.data) || [])[0] || {};
+  const start = item.current_period_start || sub.current_period_start, end = item.current_period_end || sub.current_period_end;
+  const inv = sub.latest_invoice && typeof sub.latest_invoice === "object" ? sub.latest_invoice : null;
+  const paid = inv ? Number(inv.amount_paid) || 0 : 0, pi = paidIntentOf(inv);
+  const refund = pi ? unusedRefund(paid, start, end, Math.floor(now / 1000)) : 0;
+  const idem = (k) => ({ "idempotency-key": k });
+  await stripeCall(env, "DELETE", "/subscriptions/" + p.subscription, null, fetchFn, idem("osap-retire-" + p.subscription));
+  let refunded = 0;
+  if (refund > 0) {
+    await stripeCall(env, "POST", "/refunds", { payment_intent: pi, amount: refund, reason: "requested_by_customer",
+      metadata: { osap_uid: uid, osap_reason: "team_seat", osap_subscription: p.subscription } }, fetchFn, idem("osap-retire-refund-" + p.subscription));
+    refunded = refund;
+  }
+  return { subscription: p.subscription, tier: plan.tier, refunded, currency: (inv && inv.currency) || "usd" };
+}
+/** writeSeats' onSeat for a new seat: cancel and refund the person's own plan, then leave a one-time notice on the account. */
+export function seatReplacesPlan(admin, env, fetchFn = fetch) {
+  return async (u, seat) => {
+    if (!env || !env.ok) return;
+    try {
+      const r = await retirePersonalPlan(env, u, fetchFn);
+      if (!r) return;
+      const fresh = await admin.getUser(u.id), m = (fresh && (fresh.appMetadata || fresh.app_metadata)) || {};
+      await admin.updateUser(u.id, { app_metadata: { ...m, osap_notice: { kind: "seat_replaced_plan", tier: r.tier, refunded: r.refunded, currency: r.currency, team: seat.team, at: new Date().toISOString() } } });
+      console.log("osap seat replaced personal plan", u.id, r.tier, r.subscription, "refunded", r.refunded);
+    } catch (e) {
+      console.log("osap seat: personal plan NOT canceled, check by hand", u.id, e.message || "");
+    }
+  };
 }
 /** One Stripe API call (form-encoded); throws with Stripe's own error code (never the key) when it refuses. */
-export async function stripeCall(env, method, path, body, fetchFn = fetch) {
+export async function stripeCall(env, method, path, body, fetchFn = fetch, extra = {}) {
   const r = await fetchFn("https://api.stripe.com/v1" + path, { method,
-    headers: { authorization: "Bearer " + env.key, "content-type": "application/x-www-form-urlencoded", ...(env.managed ? { "stripe-version": MANAGED_API_VERSION } : {}) },
+    headers: { authorization: "Bearer " + env.key, "content-type": "application/x-www-form-urlencoded", ...(env.managed ? { "stripe-version": MANAGED_API_VERSION } : {}), ...extra },
     body: body ? form(body) : undefined }).catch(() => null);
   const j = r ? await r.json().catch(() => ({})) : {};
   if (!r || !r.ok) {

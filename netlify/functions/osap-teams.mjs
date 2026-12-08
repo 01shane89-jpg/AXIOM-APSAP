@@ -14,7 +14,7 @@
 import { admin } from "@netlify/identity";
 import { getStore } from "@netlify/blobs";
 import { actorOf, mine, readLog, run, writeSeats, checkoutFor, seatsFor, TeamError } from "../../tools/teams.mjs";
-import { stripeEnv, stripeCall, couponBody, teamSessionBody, seatsUpdateBody, LINE_NAMES, TEAM_TAX_CODE } from "../../tools/stripe.mjs";
+import { stripeEnv, stripeCall, couponBody, teamSessionBody, seatsUpdateBody, seatReplacesPlan, LINE_NAMES, TEAM_TAX_CODE } from "../../tools/stripe.mjs";
 import { getCase, run as caseRun, actorOf as caseActor } from "../../tools/cases.mjs";
 import { termsAccepted } from "../../tools/terms.mjs";
 
@@ -28,6 +28,8 @@ export function useIdentity(f) { identity = f; }
 export function useFetch(f) { fetchFn = f; }
 export function useEnv(f) { getEnv = f; }
 const payEnv = () => { const e = stripeEnv(getEnv); return e.ok && e.teams ? e : null; };
+// a seat that starts cancels and refunds the person's own Mid or Full (tools/stripe.mjs seatReplacesPlan)
+const onSeat = () => seatReplacesPlan(identity(), stripeEnv(getEnv), fetchFn);
 
 async function who(req) {
   const auth = req.headers.get("authorization");
@@ -47,7 +49,7 @@ export default async (req) => {
       if (id && u.searchParams.get("log")) return json({ log: await readLog(S.teams, actor, id, Number(u.searchParams.get("limit")) || 100) });
       const { seat, ...out } = await mine(S.teams, actor);
       const had = ((me.app_metadata || {}).osap_seat) || null;
-      if (JSON.stringify(had) !== JSON.stringify(seat)) await writeSeats(identity(), [{ uid: actor.uid, seat }]);
+      if (JSON.stringify(had) !== JSON.stringify(seat)) await writeSeats(identity(), [{ uid: actor.uid, seat }], onSeat());
       return json({ ...out, seatChanged: JSON.stringify(had) !== JSON.stringify(seat), payments: payEnv() ? { test: payEnv().test } : null });
     }
     if (req.method !== "POST") return json({ error: "method not allowed" }, 405);
@@ -88,7 +90,7 @@ export default async (req) => {
     const cActor = caseActor(me);
     const leads = async (c) => (await getCase(S.cases, cActor, c).catch(() => null))?.role === "lead";
     const out = await run(S.teams, actor, b, { leads });
-    const seatsWritten = out.seats.length ? await writeSeats(identity(), out.seats) : 0;
+    const seatsWritten = out.seats.length ? await writeSeats(identity(), out.seats, onSeat()) : 0;
     const cases = [];
     for (const [i, c] of out.cases.entries()) {
       const op = String(b.op).slice(0, 56) + "-c" + i;

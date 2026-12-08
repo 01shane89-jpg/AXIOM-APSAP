@@ -63,6 +63,32 @@ the pilot credit are one-use coupons made at checkout. The subscription's metada
 tells the webhook which team paid; seat changes from the team page update the subscription (prorated, invoiced at once).
 Customers manage cards, receipts and canceling at the customer portal link in Settings > Plan.
 
+## A team seat replaces a personal plan
+
+When someone's seat on a paid Team, Organization or pilot starts (they accept an invite, or their team is paid), the seat gives
+them Full, so their own Mid or Full is not needed. `writeSeats` (tools/teams.mjs) calls `seatReplacesPlan` (tools/stripe.mjs)
+for each seat that starts, from both the team function and the Stripe webhook:
+
+- It reads the subscription named in the account's `app_metadata.osap_plan` and acts only if that subscription is live, carries
+  this account's `osap_uid`, has no `osap_team`, and is on a Mid or Full price.
+- It cancels it at once (`DELETE /v1/subscriptions/{id}`), then refunds the unused part of the last paid invoice, in proportion
+  to the days left in the period (`POST /v1/refunds`, `reason=requested_by_customer`, metadata `osap_reason=team_seat`). Both
+  calls carry idempotency keys (`osap-retire-<sub>`, `osap-retire-refund-<sub>`), so a repeat does nothing twice.
+- Stripe (Link) emails the cancel and refund receipts. OSAP writes `app_metadata.osap_notice` and the page shows it once.
+- If Stripe refuses, the seat still stands and the function log says `osap seat: personal plan NOT canceled, check by hand`.
+  Search the logs for that line and cancel and refund in the dashboard.
+
+Only the account that takes the seat is checked. A person who joins with a different login than the one that pays for Mid or
+Full keeps that plan: cancel it by hand. After a Mid to Full switch, the last invoice is only the difference, so the refund is
+the unused part of that difference. Handle a larger refund by hand if the customer asks (refunds.html: the 14-day guarantee
+still applies).
+
+### Handing back a launch-offer place
+
+The launch offer has a limited number of places (`LAUNCH.customers`). A team holds a place once its paid subscription carries
+`osap_launch=1`. To take the discount off and free the place, remove the discount from the subscription in the dashboard and
+set its metadata `osap_launch` to `0`. The next subscription event (the metadata edit sends one) frees the place.
+
 ## Test purchase (team)
 
 On a deploy preview with the sandbox keys: Settings > Plan and sign-in > Team plans, set up a Team (3 seats), Pay for the

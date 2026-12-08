@@ -123,6 +123,7 @@
     /* the account chip on Today (assets/osap-today.js) and the Settings panel show the name and plan: tell them it may have changed */
     var sig = (CFG.signedIn ? CFG.email || "" : "") + "|" + tier() + "|" + (CFG.seat ? "team" : "");
     if (sig !== drawSig) { drawSig = sig; try { W.dispatchEvent(new Event("osap-plan")); } catch (e) {} }
+    showNotice();
     Array.prototype.forEach.call(D.querySelectorAll("#atk-tools [data-atk],#atk-tools [data-o3d]"), function (b) {
       var need = needTool(b.hasAttribute("data-o3d") ? "3d" : b.getAttribute("data-atk"));
       if (locked(need)) b.setAttribute("data-tier-need", need); else b.removeAttribute("data-tier-need");
@@ -803,6 +804,22 @@
     }).then(function (j) { UI.users = j; render(); loadCodes(); }, function (err) { UI.users = { count: 0, users: [] }; say(String(err && err.message || err)); });
   }
   function say(t) { UI.msg = t; render(); }
+  /* a one-time note from the server (netlify/functions/osap-account.mjs notice): a team seat replaced a personal plan,
+     which was canceled with the unused part refunded. Shown once per notice on this device; Stripe's receipt is the record. */
+  function noticeText(n) {
+    var paid = n.refunded > 0 ? " The unused part, " + money(n.refunded, n.currency) + ", is being refunded to your card." : "";
+    return "You joined a team, so your seat now gives you the Team plan. Your own " + name(n.tier) + " plan has been canceled and will not bill again." + paid + " A receipt comes by email.";
+  }
+  function money(cents, cur) {
+    try { return new Intl.NumberFormat(undefined, { style: "currency", currency: String(cur || "usd").toUpperCase() }).format(cents / 100); }
+    catch (e) { return (cents / 100).toFixed(2) + " " + String(cur || "").toUpperCase(); }
+  }
+  function showNotice() {
+    var n = CFG && CFG.signedIn && CFG.notice;
+    if (!n || n.kind !== "seat_replaced_plan" || !n.at || lGet("osap-notice-seen") === n.at || isWall() || needTerms()) return;
+    lSet("osap-notice-seen", n.at);
+    setTimeout(function () { open("plans", noticeText(n)); }, 0);
+  }
   function open(mode, msg) {
     if (!CFG) return;
     if (!BOX) {

@@ -104,6 +104,11 @@ ok((await applyBilling(S, { ...e1, event: "evt_x", team: null, subscription: "su
 await refused(run(S, ADM, { cmd: "plan", op: op(), team: T, plan: "team", seats: 5 }), 400, "seats on a paid team are not changed by a team command");
 await applyBilling(S, bev(T, 2, "active", "2026-10-25T02:00:00Z", 5), NOW);
 ok((await S.get("t/" + T)).seats === 5, "billing's word sets the seats: 5 after the change was paid");
+// the launch discount taken off in Stripe and the place handed back (metadata osap_launch "0"): the place is free again
+await applyBilling(S, bev(T, "lb", "active", "2026-10-25T03:00:00Z", 5, { launch: false, launchBack: true }), NOW);
+ok(!((await S.get("launch")) || { teams: [] }).teams.includes(T) && (await S.get("t/" + T)).status === "active", "a handed-back launch place is freed; the team stays paid");
+await applyBilling(S, bev(T, "lb2", "active", "2026-10-25T03:30:00Z", 5, { launch: false }), NOW);
+ok(!((await S.get("launch")) || { teams: [] }).teams.includes(T), "a later event without the offer does not take the place again");
 // the identity side: writing seats
 const meta = { "u-adm": { roles: [] }, "u-mem": { roles: ["mid"], osap_beta: null } };
 const ID = { getUser: async (id) => { if (!meta[id]) throw new Error("gone"); return { id, appMetadata: meta[id] }; }, updateUser: async (id, b) => { meta[id] = b.app_metadata; } };
@@ -111,6 +116,23 @@ const w = await writeSeats(ID, a1.seats);
 ok(w === 2 && meta["u-mem"].osap_seat.team === T && meta["u-mem"].roles[0] === "mid", "seats are written to Identity, other metadata kept");
 ok((await writeSeats(ID, a1.seats)) === 0, "writing the same seats again writes nothing");
 ok(planOf({ email: "mem@test.org", app_metadata: meta["u-mem"] }, "", tierOfRoles) === "full", "the member now has Full");
+// a seat that starts calls the hook once (it cancels the person's own plan, tools/stripe.mjs seatReplacesPlan)
+{
+  const m2 = { "u-x": { roles: [], osap_plan: { tier: "mid", status: "active", subscription: "sub_x" } }, "u-y": { osap_seat: { team: T, until: "2099-01-01T00:00:00Z" } } };
+  const ID2 = { getUser: async (id) => ({ id, appMetadata: m2[id] }), updateUser: async (id, b) => { m2[id] = b.app_metadata; } };
+  const hooked = [];
+  const hook = async (u, seat) => { hooked.push([u.id, seat.team, !!(u.appMetadata || {}).osap_plan]); };
+  const sx = { team: T, until: "2099-01-01T00:00:00.000Z" };
+  await writeSeats(ID2, [{ uid: "u-x", seat: sx }], hook);
+  ok(hooked.length === 1 && hooked[0][0] === "u-x" && hooked[0][1] === T && hooked[0][2], "a new seat calls the hook once, with the account as it was (its own plan visible)");
+  await writeSeats(ID2, [{ uid: "u-x", seat: sx }], hook);
+  await writeSeats(ID2, [{ uid: "u-x", seat: { ...sx, until: "2099-02-01T00:00:00.000Z" } }], hook);
+  ok(hooked.length === 1, "the same seat again, or a seat renewed, does not call it again");
+  await writeSeats(ID2, Object.assign([{ uid: "u-y", seat: null }], { team: T }), hook);
+  ok(hooked.length === 1, "a seat taken away never calls it");
+  await writeSeats(ID2, [{ uid: "u-y", seat: sx }], async () => { throw new Error("stripe down"); });
+  ok(m2["u-y"].osap_seat && m2["u-y"].osap_seat.team === T, "a failing hook never undoes the seat");
+}
 
 /* ---------- team cases ---------- */
 const cADM = caseActor({ id: "u-adm", email: "adm@test.org", confirmed_at: "x" }), cMEM = caseActor({ id: "u-mem", email: "mem@test.org", confirmed_at: "x" });
