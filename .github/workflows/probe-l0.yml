@@ -1,0 +1,29 @@
+name: probe-l0
+on:
+  push:
+    branches: [claude/radar-l0-probe]
+permissions: { contents: read }
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        url:
+          - https://datapool.asf.alaska.edu/RAW/SC/S1C_IW_RAW__0SDV_20261205T055043_20261205T055115_010635_015447_916F.zip
+          - https://datapool.asf.alaska.edu/RAW/SC/S1C_IW_RAW__0SDV_20261201T173054_20261201T173127_010584_0152AE_D008.zip
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: |
+          pip install -q numpy cython setuptools
+          pip install -q --no-binary s1isp s1isp || pip install -q s1isp
+          D=$(python -c "import s1isp,os;print(os.path.dirname(s1isp.__file__))")
+          python -c "import s1isp._huffman" 2>/dev/null || (cd $D && cythonize -i -3 _huffman.pyx >/dev/null && ls)
+          python -c "import s1isp.udf; print('udf ok')"
+      - run: python tools/probe_l0.py
+        env:
+          L0_URL: ${{ matrix.url }}
+          EARTHDATA_TOKEN: ${{ secrets.EARTHDATA_TOKEN }}
