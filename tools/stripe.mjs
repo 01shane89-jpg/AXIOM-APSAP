@@ -13,8 +13,12 @@
 
 /** The user's new app_metadata: other roles kept, the plan role replaced. An event older than the last one applied is ignored. */
 export function applyPlan(appMeta, plan) {
-  const m = appMeta || {}, last = m.osap_plan && m.osap_plan.at;
+  const m = appMeta || {}, cur = m.osap_plan, last = cur && cur.at;
   if (last && plan.at && plan.at < last) return null;
+  // A second subscription ending (one bought before plan changes replaced the plan, 2026-12-08) must not take away the plan the
+  // account's own live subscription still pays for: an event for another subscription never lowers the plan.
+  const rank = (t) => (t === "full" ? 2 : t === "mid" ? 1 : 0);
+  if (cur && cur.subscription && plan.subscription && cur.subscription !== plan.subscription && LIVE.has(cur.status) && rank(plan.tier) < rank(cur.tier)) return null;
   const roles = [].concat(m.roles || []).filter((r) => r !== "mid" && r !== "full");
   if (plan.tier !== "free") roles.push(plan.tier);
   return { ...m, roles, osap_plan: { tier: plan.tier, subscription: plan.subscription, status: plan.status, at: plan.at } };
@@ -108,7 +112,62 @@ export function stripeEnv(get) {
   const teams = !/^(0|false|no|off)$/i.test(String(get("STRIPE_TEAMS") || "").trim());
   // STRIPE_TOS=on: Stripe's own "I agree to the Terms of Service" box on its checkout page, a second record of the agreement
   // (it needs the Terms URL set in the Stripe Dashboard, Settings > Public details, or Stripe refuses the checkout)
-  return { ok: true, key, test: /^sk_test_/.test(key), prices, tax: on("STRIPE_TAX"), managed: on("STRIPE_MANAGED"), teams, tos: on("STRIPE_TOS") };
+  const all = (k) => String(get(k) || "").split(",").map((x) => x.trim()).filter(Boolean);
+  return { ok: true, key, test: /^sk_test_/.test(key), prices, all: { mid: all("STRIPE_PRICE_MID"), full: all("STRIPE_PRICE_FULL") }, tax: on("STRIPE_TAX"), managed: on("STRIPE_MANAGED"), teams, tos: on("STRIPE_TOS") };
+}
+
+/* ---------- changing a personal plan (2026-12-08) ---------- */
+// Before this, a Mid subscriber who chose Full got a second checkout and a second subscription, and Mid kept billing. Now the
+// checkout function looks for the account's live personal subscription first. If there is one, an upgrade changes that
+// subscription's price (Managed Payments lets the seller update subscriptions with the API, docs.stripe.com/payments/
+// managed-payments/how-it-works "update subscriptions in the Dashboard or with the API"), charging the prorated difference at once,
+// and only if that payment goes through (payment_behavior pending_if_incomplete). A downgrade or a monthly/yearly switch is not
+// made here: it goes to the customer portal, which changes the same subscription. No path opens a second subscription.
+
+/** Which personal plan a subscription pays for: { tier, item, slot } (slot 0 monthly, 1 yearly, as listed in STRIPE_PRICE_*), or null. */
+export function planOfSub(sub, all) {
+  const items = (sub && sub.items && sub.items.data) || [];
+  for (const t of ["full", "mid"]) for (const it of items) {
+    const id = it && it.price && it.price.id, slot = id ? (all[t] || []).indexOf(id) : -1;
+    if (slot >= 0) return { tier: t, item: it.id || null, slot };
+  }
+  return null;
+}
+const RANK = { free: 0, mid: 1, full: 2 };
+/** The account's live personal subscriptions (a team's never count): [{ id, status, tier, item, slot }], highest plan first. */
+export function livePersonal(subs, all) {
+  const seen = new Set(), out = [];
+  for (const s of subs || []) {
+    if (!s || !s.id || seen.has(s.id) || !LIVE.has(s.status) || (s.metadata && s.metadata.osap_team)) continue;
+    const p = planOfSub(s, all);
+    if (!p) continue;
+    seen.add(s.id); out.push({ id: s.id, status: s.status, ...p });
+  }
+  return out.sort((a, b) => RANK[b.tier] - RANK[a.tier]);
+}
+/** Stripe Search query string for one account's subscriptions; null when the id is not a plain Identity id (never put into a query). */
+export function searchQuery(uid) {
+  return typeof uid === "string" && /^[A-Za-z0-9-]{8,64}$/.test(uid) ? "metadata['osap_uid']:'" + uid + "'" : null;
+}
+/**
+ * What choosing `want` means for an account that already pays: live = livePersonal(...).
+ *   { kind: "checkout" }                         no live personal subscription: open Stripe's checkout as before
+ *   { kind: "upgrade", sub, from, price }        one live subscription on a lower plan: change its price
+ *   { kind: "have" | "portal" | "support", from } nothing is charged: already on it, a downgrade (customer portal), or more than one
+ *                                                live subscription (support sorts it out by hand)
+ */
+export function planChange(live, want, all) {
+  if (!live.length) return { kind: "checkout" };
+  if (live.length > 1) return { kind: "support", from: live[0].tier };
+  const s = live[0];
+  if (s.tier === want) return { kind: "have", from: s.tier };
+  if (RANK[want] < RANK[s.tier]) return { kind: "portal", from: s.tier };
+  const list = all[want] || [], price = list[s.slot] || list[0];
+  return price ? { kind: "upgrade", sub: s.id, item: s.item, from: s.tier, price } : { kind: "support", from: s.tier };
+}
+/** The subscription update for an upgrade: the same item, the new price, the difference charged now and kept only if it is paid. */
+export function upgradeBody(item, price) {
+  return { items: [{ id: item, price }], proration_behavior: "always_invoice", payment_behavior: "pending_if_incomplete" };
 }
 
 /* ---------- Team, Organisation and paid pilot ---------- */

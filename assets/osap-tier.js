@@ -148,8 +148,8 @@
 
   /* ---------- Stripe checkout ---------- */
   /* the webhook sets the plan a few seconds after payment: ask until it shows, then reload so every list loads the paid data */
-  function paid() {
-    say("Payment done. Switching on your plan…");
+  function paid(msg) {
+    say(msg || "Payment done. Switching on your plan…");
     var n = 0;
     (function poll() {
       session().then(account).then(function (j) {
@@ -162,7 +162,7 @@
   function buy(t) {
     if (!CFG.signedIn) { UI.after = t; UI.mode = "signin"; say("Sign in or create an account first, so the plan is yours on every device."); return; }
     if (!payOn(t)) { say(SOON); return; }
-    UI.busy = true; say("Opening checkout…");
+    UI.busy = true; say(tier() === "free" ? "Opening checkout…" : "Checking your plan…");
     stripeBuy(t);
   }
 
@@ -173,12 +173,27 @@
   function payOn(t) { return !!(CFG.stripe && CFG.stripe.prices && CFG.stripe.prices[t]); }
   /* the way to pay (netlify/functions/stripe-checkout.mjs): Stripe's own checkout page opens, and coming back with
      ?checkout=done waits for the webhook to switch the plan on */
-  function stripeBuy(t) {
+  /* An account that already pays is never sent to a second checkout (2026-12-08): the server answers "confirm" for Mid to Full,
+     and the plan it has changes once the person agrees (yes = true); a move down points to Manage or cancel plan. */
+  function stripeBuy(t, yes) {
+    UI.sw = null;
     session().then(function (a) {
       if (!a) throw new Error("Sign in again, then choose the plan.");
-      return fetch("api/stripe-checkout", { method: "POST", headers: { authorization: "Bearer " + a.access_token, "content-type": "application/json" }, body: JSON.stringify({ tier: t }), cache: "no-store" });
-    }).then(function (r) { return r.json().then(function (j) { if (!r.ok || !j.url) throw new Error(j.error || "Checkout could not be opened."); return j; }); })
-      .then(function (j) { location.assign(j.url); }, function (err) { UI.busy = false; say(String(err && err.message || err)); });
+      return fetch("api/stripe-checkout", { method: "POST", headers: { authorization: "Bearer " + a.access_token, "content-type": "application/json" }, body: JSON.stringify(yes ? { tier: t, confirm: true } : { tier: t }), cache: "no-store" });
+    }).then(function (r) { return r.json().then(function (j) { if (!r.ok || !(j.url || j.confirm || j.changed)) throw new Error(j.error || "Checkout could not be opened."); return j; }); })
+      .then(function (j) {
+        if (j.url) { location.assign(j.url); return; }
+        UI.busy = false;
+        if (j.confirm) { UI.sw = { from: j.confirm.from, to: j.confirm.to }; say(""); return; }
+        paid("Plan changed to " + name(j.tier) + ". Switching it on…");
+      }, function (err) { UI.busy = false; say(String(err && err.message || err)); });
+  }
+  function switchHtml() {
+    var f = name(UI.sw.from), to = name(UI.sw.to);
+    return '<div class="trsoon trsw" role="note"><p><b>Switch from ' + esc(f) + " to " + esc(to) + "?</b> Your " + esc(f) + " plan becomes " + esc(to) +
+      " now. The card on your plan is charged the difference for the rest of this billing period, then the " + esc(to) +
+      " price at each renewal. You keep one plan and one bill.</p>" +
+      '<div class="trbtns"><button type="button" class="refresh primary" data-tr="swyes">Switch to ' + esc(to) + '</button><button type="button" class="refresh" data-tr="swno">Keep ' + esc(f) + "</button></div></div>";
   }
   function soonHtml(what) {
     return '<p class="trsoon" role="note"><b>' + esc(what) + " open soon.</b> No payment can be taken yet, so nobody is charged. " +
@@ -238,6 +253,7 @@
         : '<p class="obs">You are using the Free plan. Sign in to use a plan you have paid for.</p>';
       /* early access (tools/owner.mjs earlyAccess): every account has Full until paid plans open */
       if (CFG.signedIn && CFG.early && !CFG.owner) h += '<p class="trsoon" role="note"><b>Early access: Full is free for every account until paid plans open.</b> When they open, you can keep Full by choosing a plan, or carry on with Free.</p>';
+      if (UI.sw && CFG.signedIn) h += switchHtml();
       var trial = CFG.rules.trialDays || 0, soon = TIERS.some(function (t) { return rank(t) > rank(me) && !payOn(t); });
       if (soon) h += soonHtml("Paid plans");
       h += '<div class="trplans">' + TIERS.map(function (t) {
@@ -245,7 +261,7 @@
         if (up && !payOn(t)) return '<div class="trplan"><h3>' + esc(name(t)) + "</h3>" + (CFG.rules.prices && CFG.rules.prices[t] ? '<p class="trprice">' + esc(CFG.rules.prices[t]) + "</p>" : "") + "<p>" + esc(WHAT[t]) + "</p>" +
           '<button type="button" class="refresh" disabled>Opens soon</button></div>';
         return '<div class="trplan' + (cur ? " cur" : "") + '"><h3>' + esc(name(t)) + (cur ? " <i>" + (CFG.seat ? "your plan, through your team" : "your plan") + "</i>" : "") + "</h3>" + (CFG.rules.prices && CFG.rules.prices[t] ? '<p class="trprice">' + esc(CFG.rules.prices[t]) + "</p>" : "") + "<p>" + esc(WHAT[t]) + "</p>" +
-          (up ? '<button type="button" class="refresh primary" data-tr-buy="' + t + '"' + dis + ">" + (trial ? "Try " + esc(name(t)) + " " + trial + " days free" : "Choose " + esc(name(t))) + "</button>" : "") + "</div>";
+          (up ? '<button type="button" class="refresh primary" data-tr-buy="' + t + '"' + dis + ">" + (trial ? "Try " + esc(name(t)) + " " + trial + " days free" : (me === "free" ? "Choose " : "Switch to ") + esc(name(t))) + "</button>" : "") + "</div>";
       }).join("") + "</div>";
       if (trial && me === "free" && !soon) h += '<p class="obs">Paid plans start with ' + trial + " days free. Cancel before then and you pay nothing. The price at checkout is set for the country of your billing address.</p>";
       /* the auto-renewal terms beside the buy buttons, before any payment details are asked for (ROSCA; California's
@@ -943,6 +959,8 @@
     }
     if (b.hasAttribute("data-tr-buy")) { buy(b.getAttribute("data-tr-buy")); return; }
     var k = b.getAttribute("data-tr");
+    if (k === "swyes" && UI.sw) { var to = UI.sw.to; UI.busy = true; say("Changing your plan…"); stripeBuy(to, true); return; }
+    if (k === "swno") { UI.sw = null; say(""); return; }
     if (k === "signin" || k === "signup" || k === "plans" || k === "newpw") {
       var typed = BOX.querySelector('input[name="email"]'); if (typed && typed.value) UI.email = typed.value.trim();
       UI.mode = k; say(""); return;

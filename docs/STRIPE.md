@@ -31,6 +31,23 @@ Each product needs the tax code `txcd_10103000` (Software as a service, personal
 | OSAP Mid | $5 | $50 |
 | OSAP Full | $10 | $100 |
 
+## Changing plan (no second subscription)
+
+Since 2026-12-08 an account that already pays is never sent to a second checkout. Before that, a Mid subscriber who chose Full
+got a second subscription and Mid kept billing beside it. `/api/stripe-checkout` now reads the account's live personal
+subscription first (the one its plan records, plus a Stripe Search on `metadata['osap_uid']`):
+
+- **Mid to Full**: the page asks once, then the same subscription's item moves to the Full price (monthly stays monthly, yearly
+  stays yearly). `proration_behavior=always_invoice` charges the difference now; `payment_behavior=pending_if_incomplete` keeps
+  the change only if that payment goes through, otherwise the account stays on Mid and is told so.
+- **Full to Mid, or monthly to yearly**: not done here. The answer points to Manage or cancel plan (the customer portal) or support,
+  which change the existing subscription. For the portal to offer it, Stripe > Settings > Billing > Customer portal must allow
+  switching plans between the Mid and Full prices.
+- **Already on two live subscriptions** (bought before this fix): nothing is charged; the answer sends them to support.
+
+The webhook also ignores an event for another subscription that would lower the plan, so canceling the extra subscription
+of a double-billed account does not take away the plan the remaining one pays for.
+
 ## Webhook
 
 Endpoint `https://<site>/api/stripe-webhook`, events `customer.subscription.created`, `customer.subscription.updated`,
