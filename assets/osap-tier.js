@@ -123,7 +123,7 @@
     /* the account chip on Today (assets/osap-today.js) and the Settings panel show the name and plan: tell them it may have changed */
     var sig = (CFG.signedIn ? CFG.email || "" : "") + "|" + tier() + "|" + (CFG.seat ? "team" : "");
     if (sig !== drawSig) { drawSig = sig; try { W.dispatchEvent(new Event("osap-plan")); } catch (e) {} }
-    showNotice();
+    joinFlow();
     Array.prototype.forEach.call(D.querySelectorAll("#atk-tools [data-atk],#atk-tools [data-o3d]"), function (b) {
       var need = needTool(b.hasAttribute("data-o3d") ? "3d" : b.getAttribute("data-atk"));
       if (locked(need)) b.setAttribute("data-tier-need", need); else b.removeAttribute("data-tier-need");
@@ -211,7 +211,7 @@
     if (!BOX || BOX.hidden) return;
     var dis = UI.busy ? " disabled" : "", me = tier();
     var wall = isWall(), terms = UI.mode === "terms" && needTerms(), stay = wall || UI.recover || terms;
-    var title = terms ? "Terms of Service" : UI.mode === "newpw" ? (UI.recover ? "Choose a new password" : "Change password") : wall ? "Sign in to OSAP" : UI.mode === "users" ? "Users" : UI.mode === "support" ? "Support" : UI.mode === "qa" ? "QA note" : UI.mode === "team" ? "Team and organization" : "Plan and sign-in";
+    var title = terms ? "Terms of Service" : UI.mode === "newpw" ? (UI.recover ? "Choose a new password" : "Change password") : wall ? "Sign in to OSAP" : UI.mode === "users" ? "Users" : UI.mode === "support" ? "Support" : UI.mode === "qa" ? "QA note" : UI.mode === "team" ? "Team and organization" : UI.mode === "teaminvite" ? "You are invited to a team" : UI.mode === "teamtour" ? "Your team" : "Plan and sign-in";
     /* the sign-in screen is the first thing people see: the logo and name above the form, as on the loading screen */
     var h = '<div class="cbox">' + (wall ? '<div class="trbrand"><img src="assets/logo-cover.webp" alt=""><span>AXIOM OSAP</span></div>' : "") + '<div class="chead"><h2 id="tr-h">' + title + "</h2>" + (stay ? "" : '<button type="button" class="x" aria-label="Close">&times;</button>') + "</div>" +
       '<p class="trmsg" role="status"' + (UI.msg ? "" : " hidden") + ">" + esc(UI.msg) + "</p>";
@@ -231,6 +231,10 @@
       h += qaHtml();
     } else if (UI.mode === "team") {
       h += teamHtml();
+    } else if (UI.mode === "teaminvite") {
+      h += inviteHtml();
+    } else if (UI.mode === "teamtour") {
+      h += tourHtml();
     } else if (UI.mode === "signin" || UI.mode === "signup") {
       var up = UI.mode === "signup";
       h += '<form data-tr-form="' + UI.mode + '"><label>Email<input type="email" name="email" autocomplete="username" autocapitalize="none" spellcheck="false" required value="' + esc(UI.email || "") + '"></label>' +
@@ -649,9 +653,12 @@
     return teamsApi(body).then(function (j) {
       UI.busy = false;
       var bad = (j.cases || []).filter(function (c) { return !c.ok; });
+      /* an invite: whether OSAP emailed them the steps (netlify/functions/osap-teams.mjs, tools/mail.mjs) */
+      if (body.cmd === "invite") doneMsg += j.emailed === "sent" ? " We emailed them how to join." : j.emailed === "recent" ? " They were emailed how to join in the last few hours." :
+        j.emailed ? " No email went out: ask them to sign in to OSAP with this address, and OSAP will ask them to join." : "";
       UI.msg = doneMsg + (bad.length ? " " + bad.length + " team case change" + (bad.length === 1 ? "" : "s") + " did not go through (" + bad.map(function (c) { return c.error; }).join("; ") + ")." : "");
       /* joining a paid team, or leaving one, changes this account's plan: a new token, then start again with it */
-      if ((body.cmd === "accept" && j.team && j.team.seat && tier() !== "full") || (body.cmd === "leave" && !CFG.owner)) {
+      if ((body.cmd === "accept" && j.team && j.team.seat) || (body.cmd === "leave" && !CFG.owner)) {
         var a = lGet(K_AUTH);
         return (a && a.refresh_token ? tokenGrant({ grant_type: "refresh_token", refresh_token: a.refresh_token }).catch(function () {}) : Promise.resolve())
           .then(function () { return refreshPlan().catch(function () {}); }).then(function () { UI.busy = true; say(UI.msg + " Reloading…"); setTimeout(function () { location.reload(); }, 800); });
@@ -814,11 +821,78 @@
     try { return new Intl.NumberFormat(undefined, { style: "currency", currency: String(cur || "usd").toUpperCase() }).format(cents / 100); }
     catch (e) { return (cents / 100).toFixed(2) + " " + String(cur || "").toUpperCase(); }
   }
-  function showNotice() {
-    var n = CFG && CFG.signedIn && CFG.notice;
-    if (!n || n.kind !== "seat_replaced_plan" || !n.at || lGet("osap-notice-seen") === n.at || isWall() || needTerms()) return;
-    lSet("osap-notice-seen", n.at);
-    setTimeout(function () { open("plans", noticeText(n)); }, 0);
+  /* ---------- the team join flow (Shane 2026-12-08: "if they are invited to a team, the next time they sign into their account
+     they need to get a popup asking them to accept the invite. after that there needs to be a team tutorial"; "a seamless
+     experience with no questions from them") ----------
+     1. An invite waiting for this account's email opens by itself after sign-in: Join team, or Not now (asked again at the
+        next start). Joining needs nothing else: the server checks the invite, gives the seat, and cancels and refunds a
+        personal Mid or Full (tools/stripe.mjs seatReplacesPlan).
+     2. Once the seat is on, a four-card team tour: the new plan (and the personal plan that was replaced, with its refund),
+        team alert areas, team cases, and who runs the team. Once per team on this device; closing it counts as done.
+     3. A replaced-plan note with no tour to carry it (the tour already seen) shows on its own, once. */
+  var JF = { busy: false, invite: null, tour: null, step: 0, notice: null };
+  var TOUR_DONE = "osap-teamtour", NOTICE_SEEN = "osap-notice-seen";
+  function freshNotice() {
+    var n = CFG && CFG.notice;
+    return n && n.kind === "seat_replaced_plan" && n.at && lGet(NOTICE_SEEN) !== n.at ? n : null;
+  }
+  function joinFlow() {
+    if (JF.busy || !CFG || !CFG.signedIn || isWall() || needTerms() || UI.recover || (BOX && !BOX.hidden)) return;
+    var done = lGet(TOUR_DONE) || {};
+    if (CFG.seat && !done[CFG.seat.team]) { JF.busy = true; teamsApi().then(startTour, function () { JF.busy = false; }); return; }
+    var n = freshNotice();
+    if (n) { lSet(NOTICE_SEEN, n.at); setTimeout(function () { open("plans", noticeText(n)); }, 0); return; }
+    if (!CFG.seat && sGet("osap-invite-check") !== "1") {
+      sSet("osap-invite-check", "1"); JF.busy = true;
+      teamsApi().then(function (j) {
+        JF.busy = false;
+        var v = j && !j.team && (j.invites || [])[0];
+        if (!v || (BOX && !BOX.hidden)) return;
+        JF.invite = v; open("teaminvite");
+      }, function () { JF.busy = false; /* the team service did not answer: the invite is still under Team plans and my team */ });
+    }
+  }
+  function startTour(j) {
+    JF.busy = false;
+    var t = j && j.team;
+    if (!t || (BOX && !BOX.hidden)) return;
+    JF.tour = t; JF.step = 0; JF.notice = freshNotice();
+    if (JF.notice) lSet(NOTICE_SEEN, JF.notice.at);
+    open("teamtour");
+  }
+  function endTour() {
+    var done = lGet(TOUR_DONE) || {};
+    if (JF.tour) { done[JF.tour.id] = new Date().toISOString(); lSet(TOUR_DONE, done); }
+    JF.tour = null;
+  }
+  function inviteHtml() {
+    var v = JF.invite || {}, dis = UI.busy ? " disabled" : "", own = !CFG.owner && (tier() === "mid" || tier() === "full");
+    return "<p>Your team has added you to <b>" + esc(v.name) + "</b> on the OSAP Team plan. It gives you everything in Full, paid by your team. There is nothing for you to pay.</p>" +
+      (own ? "<p>If you pay for your own " + esc(name(tier())) + " plan, we cancel it as soon as you join and refund the unused part to your card. You do not need to do anything; a receipt comes by email.</p>" : "") +
+      '<div class="trbtns"><button type="button" class="refresh primary" data-tm="accept" data-team="' + esc(v.id) + '"' + dis + ">Join team</button>" +
+      '<button type="button" class="refresh" data-tr="notnow"' + dis + ">Not now</button></div>" +
+      '<p class="obs">Not now keeps the invite: we ask again the next time you open OSAP, and it stays under Settings, Plan and sign-in, Team plans and my team.</p>';
+  }
+  function tourCards() {
+    var t = JF.tour || {}, admin = t.role === "admin", n = JF.notice;
+    var admins = (t.members || []).filter(function (m) { return m.admin && !m.me; }).map(function (m) { return m.call || ""; }).filter(Boolean);
+    var plan = "<p>Your seat gives you the <b>Team plan</b>: everything in Full, paid by your team. Nothing locked, nothing for you to pay.</p>" +
+      (n ? '<p class="trsoon">' + esc("Your own " + name(n.tier) + " plan has been canceled and will not bill again." + (n.refunded > 0 ? " The unused part, " + money(n.refunded, n.currency) + ", is being refunded to your card." : "") + " A receipt comes by email.") + "</p>" : "");
+    return [
+      { h: "Welcome to " + (t.name || "your team"), b: plan },
+      { h: "Team alert areas", b: "<p>Your team shares areas to watch. When something new is reported in one, OSAP alerts you, for the areas you switch on. They do not count against your own alert limit.</p><p>Find them in Settings, Plan and sign-in, Team plans and my team, under <b>Team alert areas</b>.</p>" },
+      { h: "Team cases", b: "<p>Cases your team works on together, with the same evidence, notes and findings, are in <b>My work</b>. When an admin adds you to one, it waits there for you to open.</p>" },
+      admin
+        ? { h: "You run this team", b: "<p>As an admin you invite and remove people, choose the seats and pay for them. <b>Team activity</b> on the team page shows every change and who made it.</p>" }
+        : { h: "Who runs the team", b: "<p>" + (admins.length ? "Your team admin" + (admins.length > 1 ? "s are " : " is ") + "<b>" + esc(admins.join(", ")) + "</b>." : "Your team's admin added you to this team.") + " They add and remove people and pay for the seats. Questions about the team go to them.</p>" +
+            "<p>Questions about OSAP itself go to <a href=\"mailto:support@axiom-intelligence-systems.com\">support@axiom-intelligence-systems.com</a>. You can leave the team at any time from the team page; you would then go back to the Free plan.</p>" }
+    ];
+  }
+  function tourHtml() {
+    var cards = tourCards(), i = Math.max(0, Math.min(JF.step, cards.length - 1)), c = cards[i], last = i === cards.length - 1;
+    return '<p class="trstep">' + (i + 1) + " of " + cards.length + "</p><h3>" + esc(c.h) + "</h3>" + c.b +
+      '<div class="trbtns"><button type="button" class="refresh primary" data-tr="' + (last ? "tourdone" : "tournext") + '">' + (last ? "Start using OSAP" : "Next") + "</button>" +
+      (i ? '<button type="button" class="refresh" data-tr="tourback">Back</button>' : "") + "</div>";
   }
   function open(mode, msg) {
     if (!CFG) return;
@@ -833,7 +907,7 @@
     BOX.hidden = false; render();
     if (UI.mode === "users") loadUsers();
   }
-  function close() { if (BOX && !isWall() && !UI.recover && !needTerms()) { BOX.hidden = true; BOX.innerHTML = ""; } }
+  function close() { if (BOX && !isWall() && !UI.recover && !needTerms()) { if (UI.mode === "teamtour") endTour(); BOX.hidden = true; BOX.innerHTML = ""; } }
   function refreshPlan() {
     /* the plan's data rules are kept for the next start (assets/osap-datagate.js), which then skips what the plan cannot open */
     return session().then(account).then(function (j) { CFG = j; if (W.OSAP_DATA) W.OSAP_DATA.save(j); draw(); return j; });
@@ -978,6 +1052,9 @@
     var k = b.getAttribute("data-tr");
     if (k === "swyes" && UI.sw) { var to = UI.sw.to; UI.busy = true; say("Changing your plan…"); stripeBuy(to, true); return; }
     if (k === "swno") { UI.sw = null; say(""); return; }
+    if (k === "notnow") { JF.invite = null; close(); return; }
+    if (k === "tournext" || k === "tourback") { JF.step += k === "tournext" ? 1 : -1; render(); return; }
+    if (k === "tourdone") { close(); return; }
     if (k === "signin" || k === "signup" || k === "plans" || k === "newpw") {
       var typed = BOX.querySelector('input[name="email"]'); if (typed && typed.value) UI.email = typed.value.trim();
       UI.mode = k; say(""); return;
@@ -1059,7 +1136,7 @@
       "#tierdlg .trusers{overflow:auto;max-height:60vh}#tierdlg .cbox:has(.trusers){max-width:900px}" +
       "#tierdlg table{border-collapse:collapse;width:100%;font-size:12px}#tierdlg th,#tierdlg td{text-align:left;padding:4px 6px;border-bottom:1px solid var(--line,rgba(127,127,127,.35));white-space:nowrap}" +
       "#tierdlg td i{font-size:11px;color:var(--muted)}#tierdlg h3{margin:16px 0 4px;font-size:15px}#tierdlg td .refresh{min-height:32px;font-size:12px}" +
-      "#tierdlg .trnewcode{border:1px solid #1c7ed6;border-radius:6px;padding:4px 10px;margin:8px 0}#tierdlg .trnewcode code{font-size:16px;font-weight:700;user-select:all}" +
+      "#tierdlg .trstep{margin:0;font-size:12px;opacity:.75}#tierdlg .trstep+h3{margin-top:4px}" + "#tierdlg .trnewcode{border:1px solid #1c7ed6;border-radius:6px;padding:4px 10px;margin:8px 0}#tierdlg .trnewcode code{font-size:16px;font-weight:700;user-select:all}" +
       "#tierdlg select{font:inherit;font-size:16px;padding:8px;min-height:44px}#tierdlg label.trcheck{flex-direction:row;align-items:flex-start;gap:8px;font-weight:400}#tierdlg label.trcheck input{width:auto;min-height:0;margin-top:3px}" +
       "#tierdlg .trsoon{border-left:4px solid #1c7ed6;background:var(--chip,rgba(28,126,214,.1));border-radius:4px;padding:6px 10px;margin:8px 0}#tierdlg .trsoon a{word-break:break-all}" +
       "#tierdlg .trtest{background:#fff3bf;color:#5c3c00;border-radius:4px;padding:4px 8px;font-weight:600}#tierdlg p.trprice{font-weight:700}#tierdlg .cbox:has([data-tr-form=tminvite]){max-width:760px}" +

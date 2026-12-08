@@ -17,6 +17,8 @@ import { actorOf, mine, readLog, run, writeSeats, checkoutFor, seatsFor, TeamErr
 import { stripeEnv, stripeCall, couponBody, teamSessionBody, seatsUpdateBody, seatReplacesPlan, LINE_NAMES, TEAM_TAX_CODE } from "../../tools/stripe.mjs";
 import { getCase, run as caseRun, actorOf as caseActor } from "../../tools/cases.mjs";
 import { termsAccepted } from "../../tools/terms.mjs";
+import nodemailer from "nodemailer";
+import { mailEnv, sendInvite, smtpOptions } from "../../tools/mail.mjs";
 
 const MAX_BODY = 4096;
 const json = (o, status = 200) => Response.json(o, { status, headers: { "cache-control": "no-store" } });
@@ -27,6 +29,8 @@ export function useStores(f) { stores = f; }
 export function useIdentity(f) { identity = f; }
 export function useFetch(f) { fetchFn = f; }
 export function useEnv(f) { getEnv = f; }
+let mailTransport = (env) => nodemailer.createTransport(smtpOptions(env)); // Google Workspace SMTP as support@ (tools/mail.mjs); tests: a stand-in
+export function useMail(f) { mailTransport = f; }
 const payEnv = () => { const e = stripeEnv(getEnv); return e.ok && e.teams ? e : null; };
 // a seat that starts cancels and refunds the person's own Mid or Full (tools/stripe.mjs seatReplacesPlan)
 const onSeat = () => seatReplacesPlan(identity(), stripeEnv(getEnv), fetchFn);
@@ -97,8 +101,12 @@ export default async (req) => {
       try { await caseRun(S.cases, cActor, { ...c, op }); cases.push({ case: c.case, cmd: c.cmd, ok: true }); }
       catch (e) { cases.push({ case: c.case, cmd: c.cmd, ok: false, error: e.status ? e.message : "Something went wrong." }); }
     }
-    console.log("osap team", cmd, out.decision ? out.decision.team.slice(5, 13) + ":" + out.decision.version : "-", out.repeat ? "repeat" : "ok", "seats " + seatsWritten, "cases " + cases.filter((c) => c.ok).length + "/" + cases.length);
-    return json({ team: out.view, decision: out.decision, repeat: !!out.repeat, cases });
+    // a new invite on a paid team: the generic welcome and steps go to the address from support@ (tools/mail.mjs)
+    let emailed = null;
+    if (cmd === "invite" && !out.repeat && out.view && (out.view.status === "active" || out.view.status === "past_due"))
+      emailed = await sendInvite(mailEnv(getEnv), b.email, new URL(req.url).origin, S.teams, { transport: mailTransport });
+    console.log("osap team", cmd, out.decision ? out.decision.team.slice(5, 13) + ":" + out.decision.version : "-", out.repeat ? "repeat" : "ok", "seats " + seatsWritten, emailed ? "mail " + emailed : "", "cases " + cases.filter((c) => c.ok).length + "/" + cases.length);
+    return json({ team: out.view, decision: out.decision, repeat: !!out.repeat, cases, emailed });
   } catch (e) {
     const status = e instanceof TeamError ? e.status : e && e.status === 502 ? 502 : 500;
     console.log("osap team", cmd, "refused", status);

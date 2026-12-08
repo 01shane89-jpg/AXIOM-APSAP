@@ -77,6 +77,7 @@ async function open(token, viewport = { width: 1400, height: 900 }) {
   return { ctx, p, errors };
 }
 const dlg = (p) => p.evaluate(() => { const d = document.getElementById("tierdlg"); return d && !d.hidden ? d.textContent : ""; });
+const shot = (p, n) => p.screenshot({ path: process.env.SHOT_DIR ? process.env.SHOT_DIR + "/" + n + ".png" : "/dev/null" }).catch(() => {});
 async function teamPage(p) {
   await p.evaluate(() => window.OSAP_TIER.open());
   await p.click('#tierdlg [data-tr="team"]');
@@ -133,11 +134,35 @@ ok(!/did not go through/.test(await dlg(A.p)), "the case invite went through as 
 // 4. the member joins and gets Full; the case invite is waiting for them
 const M = await open("tok-mem");
 ok((await M.p.evaluate(() => window.OSAP_TIER.tier())) === "free", "the member starts on Free");
+// the waiting invite opens by itself on sign-in, as a popup with Join team (Shane 2026-12-08)
+ok(await until(M.p, /You are invited to a team.*Your team has added you to Bangkok desk.*nothing for you to pay/) && !!(await M.p.$('#tierdlg [data-tm="accept"]')), "on sign-in the waiting invite opens by itself, with Join team");
+await shot(M.p, "invite-popup");
+await M.p.setViewportSize({ width: 375, height: 760 }); await M.p.waitForTimeout(300); await shot(M.p, "invite-popup-phone");
+ok(await M.p.evaluate(() => { const r = document.querySelector("#tierdlg .cbox").getBoundingClientRect(), b = document.querySelector('#tierdlg [data-tm="accept"]').getBoundingClientRect();
+  return r.right <= innerWidth + 1 && b.bottom <= innerHeight && b.height >= 44; }), "phone width: the invite fits, Join team is on screen and at least 44 px tall");
+await M.p.setViewportSize({ width: 1400, height: 900 });
+await M.p.click('#tierdlg [data-tr="notnow"]');
+ok(await M.p.evaluate(() => document.getElementById("tierdlg").hidden), "Not now closes it");
 await teamPage(M.p);
 ok(/You are invited to the team Bangkok desk/.test(await dlg(M.p)), "the member sees the team invite");
 await Promise.all([M.p.waitForNavigation({ timeout: 30000 }).catch(() => null), M.p.click('#tierdlg [data-tm="accept"]')]);
 await M.p.waitForFunction(() => window.OSAP_TIER && window.OSAP_TIER.on(), null, { timeout: 30000 });
 ok((await M.p.evaluate(() => window.OSAP_TIER.tier())) === "full", "after joining, the member has Full");
+// then the team tour, once: the plan, team alert areas, team cases, who runs the team
+ok(await until(M.p, /Your team.*1 of 4.*Welcome to Bangkok desk.*Team plan/), "after joining, the team tour opens: the new plan");
+await shot(M.p, "tour-1");
+const seen = [];
+for (let i = 0; i < 3; i++) { await M.p.click('#tierdlg [data-tr="tournext"]'); seen.push(await dlg(M.p)); }
+ok(/Team alert areas/.test(seen[0]) && /Team cases.*My work/.test(seen[1]) && /Who runs the team.*admin.*support@axiom-intelligence-systems\.com.*Free plan/.test(seen[2]), "the tour: alert areas, team cases, the admin by call sign, support and leaving " + JSON.stringify(seen[2].slice(0, 300)));
+await shot(M.p, "tour-4");
+await M.p.setViewportSize({ width: 375, height: 760 }); await M.p.waitForTimeout(300); await shot(M.p, "tour-4-phone");
+ok(await M.p.evaluate(() => { const r = document.querySelector("#tierdlg .cbox").getBoundingClientRect(), b = document.querySelector('#tierdlg [data-tr="tourdone"]').getBoundingClientRect();
+  return r.right <= innerWidth + 1 && b.bottom <= innerHeight && document.documentElement.scrollWidth <= innerWidth + 1; }), "phone width: the tour card fits, its button on screen");
+await M.p.setViewportSize({ width: 1400, height: 900 });
+await M.p.click('#tierdlg [data-tr="tourdone"]');
+ok(await M.p.evaluate(() => document.getElementById("tierdlg").hidden), "Start using OSAP closes the tour");
+await M.p.reload(); await M.p.waitForFunction(() => window.OSAP_TIER && window.OSAP_TIER.on(), null, { timeout: 30000 }); await M.p.waitForTimeout(2500);
+ok(await M.p.evaluate(() => { const d = document.getElementById("tierdlg"); return !d || d.hidden; }), "the tour does not come back on the next start");
 const memActor = { uid: users["tok-mem"].id, email: "mem@test.org" };
 await caseRun(CS, memActor, { cmd: "accept", op: "op-smoke-acc-1", case: K });
 ok((await getCase(CS, memActor, K)).role === "analyst", "the member joined the team case as analyst");

@@ -255,7 +255,23 @@ ok((await FS.get("t/" + FT)).status === "unpaid", "opening checkout changes noth
 const paidF = await applyBilling(FS, bev(FT, "f1", "active", new Date().toISOString(), 4, { interval: "month", periodEnds: new Date(Date.now() + 30 * DAY).toISOString() }));
 await writeSeats(FID, paidF.seats);
 ok((await FS.get("t/" + FT)).status === "active" && fmeta["f-adm"].osap_seat.team === FT, "billing opens the team and the admin's seat");
-await call("tok-a", { cmd: "invite", op: op(), team: FT, email: "fb@test.org" });
+// a new invite on a paid team emails the generic welcome from support@ once (tools/mail.mjs), never the admin's words
+const sent = [];
+fn.useMail(() => ({ sendMail: async (m) => { sent.push(m); return { messageId: "m1" }; } }));
+const noMail = await call("tok-a", { cmd: "invite", op: op(), team: FT, email: "fx@test.org" });
+ok(noMail.status === 200 && noMail.j.emailed === "off" && !sent.length, "function: with no mailbox set up the invite still works and says no email went out");
+await call("tok-a", { cmd: "uninvite", op: op(), team: FT, email: "fx@test.org" });
+const mailEnvOn = (k) => ({ ...env, STRIPE_SECRET_KEY: "sk_test_x", STRIPE_PRICE_FULL: "price_f", STRIPE_MANAGED: "on", OSAP_MAIL_USER: "support@test.org", OSAP_MAIL_PASS: "abcd efgh ijkl mnop" })[k];
+fn.useEnv(mailEnvOn);
+const invOp = op();
+const inv1 = await call("tok-a", { cmd: "invite", op: invOp, team: FT, email: "fb@test.org" });
+ok(inv1.status === 200 && inv1.j.emailed === "sent" && sent.length === 1 && sent[0].to === "fb@test.org" && sent[0].from === "Axiom Support <support@test.org>" && sent[0].subject === "Welcome to your OSAP Team plan",
+  "function: a new invite on a paid team emails the address from support@");
+ok(/https:\/\/osap\.test/.test(sent[0].text) && !sent[0].text.includes("Function team") && /Press Join team/.test(sent[0].text), "the email is the generic welcome with the app's address, without the team's name");
+ok((await call("tok-a", { cmd: "invite", op: invOp, team: FT, email: "fb@test.org" })).j.emailed === null && sent.length === 1, "the same invite sent twice (a retry) emails once");
+await call("tok-a", { cmd: "uninvite", op: op(), team: FT, email: "fb@test.org" });
+const inv2 = await call("tok-a", { cmd: "invite", op: op(), team: FT, email: "fb@test.org" });
+ok(inv2.j.emailed === "recent" && sent.length === 1, "inviting the same address again within hours sends no second email");
 const jn = await call("tok-b", { cmd: "accept", op: op(), team: FT });
 ok(jn.status === 200 && fmeta["f-mem"].osap_seat && fmeta["f-mem"].osap_seat.team === FT, "function: a member who joins a paid team gets a seat at once");
 fmeta["f-mem"].osap_seat = null; // a seat write that failed
