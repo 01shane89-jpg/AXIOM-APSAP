@@ -1,0 +1,14 @@
+name: probe-sas
+on:
+  push:
+    branches: [claude/radar-sas-probe]
+permissions: { contents: read }
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: |
+          for u in https://planetarycomputer.microsoft.com/api/sas/v1/token/sentinel-1-grd https://planetarycomputer.microsoft.com/api/sas/v1/token/sentinel1euwest/s1-grd "https://planetarycomputer.microsoft.com/api/sas/v1/sign?href=https://sentinel1euwest.blob.core.windows.net/s1-grd/x"; do
+            for i in 1 2 3; do curl -s -o /tmp/o -w "%{http_code} $u\n" -A "AXIOM-OSAP/1.0 (situational awareness; Sentinel-1 RFI annotation)" "$u"; head -c 120 /tmp/o | sed 's/st=.*/[token]/'; echo; sleep 2; done
+          done
