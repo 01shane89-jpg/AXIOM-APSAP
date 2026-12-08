@@ -3,16 +3,29 @@
 //   POST {make:{note,until}}     owner: a new code, returned once
 //   POST {off:id}                owner: turns a code off, and takes Full away from the account that used it
 //   POST {use:code}              any signed-in account: Full until the code's end date
-// Records are in the Netlify Blobs store "osap-codes", keyed by the code's hash. Codes are never logged.
+// Records are in the Netlify Blobs store "osap-codes", keyed by the code's hash. Codes are never logged. The owner's make and
+// off are also written to the admin audit log (Blobs "osap-admin", tools/support.mjs auditRecord).
 import { admin } from "@netlify/identity";
 import { getStore } from "@netlify/blobs";
 import { isOwner } from "../../tools/owner.mjs";
-import { makeCode, listCodes, redeemCode, revokeCode, codeRow } from "../../tools/codes.mjs";
+import { makeCode, listCodes, redeemCode, turnOffCode, codeRow, codeDetail } from "../../tools/codes.mjs";
+import { auditRecord, auditKey } from "../../tools/support.mjs";
 
 const json = (o, status = 200) => Response.json(o, { status, headers: { "cache-control": "no-store" } });
 let storeFor = () => getStore({ name: "osap-codes", consistency: "strong" });
+let auditFor = () => getStore({ name: "osap-admin", consistency: "strong" });
 /** tests only: a stand-in for Netlify Blobs */
 export function useStore(f) { storeFor = f; }
+/** tests only: a stand-in for the admin audit store */
+export function useAuditStore(f) { auditFor = f; }
+const rand = () => Array.from(globalThis.crypto.getRandomValues(new Uint8Array(6)), (b) => b.toString(16).padStart(2, "0")).join("");
+/* The owner's code changes go into the same append-only audit log as Support and the team site's Users page
+   (Blobs store "osap-admin"). A failed audit write does not undo the change, but it is reported in the function log. */
+async function audit(o) {
+  const rec = auditRecord(o);
+  try { await auditFor().setJSON(auditKey(Date.parse(rec.at), rand()), rec, { onlyIfNew: true }); }
+  catch (e) { console.log("osap code audit failed"); }
+}
 
 export default async (req) => {
   const auth = req.headers.get("authorization");
@@ -21,6 +34,7 @@ export default async (req) => {
   const me = r && r.ok ? await r.json().catch(() => null) : null;
   if (!me) return json({ error: "Sign in first." }, 401);
   const owner = isOwner(me, Netlify.env.get("OSAP_OWNERS")), store = storeFor();
+  const actor = { uid: me.id, email: me.email || "", role: owner ? "owner" : "user" };
   if (req.method === "GET") {
     if (!owner) return json({ error: "owner only" }, 403);
     return json({ codes: (await listCodes(store)).map((c) => codeRow(c)) });
@@ -41,18 +55,13 @@ export default async (req) => {
     if (!owner) return json({ error: "owner only" }, 403);
     if (b.make) {
       const { code, rec } = await makeCode(store, b.make);
+      await audit({ actor, cmd: "code-make", target: null, detail: codeDetail(rec), result: "done" });
       console.log("osap code made", rec.id.slice(0, 8));
       return json({ code, row: codeRow(rec) });
     }
     if (b.off != null) {
-      const rec = await revokeCode(store, String(b.off));
-      if (rec.usedBy && rec.usedBy.uid) {
-        const u = await admin.getUser(rec.usedBy.uid).catch(() => null), m = (u && u.appMetadata) || {};
-        if (u && m.osap_beta && m.osap_beta.id === rec.id) {
-          const { osap_beta, ...rest } = m;
-          await admin.updateUser(rec.usedBy.uid, { app_metadata: { ...rest, osap_beta: null } });
-        }
-      }
+      const { rec, cleared } = await turnOffCode(store, admin, String(b.off));
+      await audit({ actor, cmd: "code-off", target: rec.usedBy, detail: codeDetail(rec) + (cleared ? ", Full taken away" : ""), result: "done" });
       console.log("osap code off", rec.id.slice(0, 8));
       return json({ row: codeRow(rec) });
     }

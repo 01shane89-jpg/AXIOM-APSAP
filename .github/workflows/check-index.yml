@@ -112,6 +112,9 @@ jobs:
       # user support for the owner and support staff (tools/support.mjs, netlify/functions/osap-admin.mjs): roles, privacy,
       # audit log, ops done once, comps, and support never reaching the owner-only locked features
       - run: node tests/support.test.mjs
+      # the Users list and beta codes for the team site (tools/staff_users.mjs, netlify/functions/osap-staff-users.mjs): token
+      # fails closed, owner and ops only, ops limits, no plan/role/owner changes, every view and change audited
+      - run: node tests/staff_users.test.mjs
       # QA notes from staff testers and the QA feature checklist (tools/qa_notes.mjs, tools/qa_features.mjs, netlify/functions/osap-qa.mjs):
       # who may write, notes saved once, the team site's token feed, and no owner-only locked feature on the checklist
       - run: node tests/qa_notes.test.mjs
