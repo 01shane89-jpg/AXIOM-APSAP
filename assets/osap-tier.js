@@ -295,12 +295,65 @@
     return a("terms.html", "Terms of Service") + ", " + a("privacy.html", "Privacy Policy") + and + a("refunds.html", "Refund Policy");
   }
   function fmt(t) { return t ? esc(String(t).replace("T", " ").replace(/:\d\d(\.\d+)?Z$/, "Z")) : "never"; }
+  /* Sort by any column (Shane 2026-12-08: "sort these according to the columns data as i see fit"): a header is a button,
+     the first click sorts one way, the next the other; empty values ("never", "not yet", no note) always go last. The choice
+     is kept on this device. */
+  var SORT_KEY = "osap.users.sort", PLAN_RANK = { full: 4, team: 3, mid: 2, free: 1 };
+  var COLS = {
+    users: [["email", "Email"], ["plan", "Plan"], ["lastSeen", "Last used"], ["lastSignIn", "Last sign-in"], ["joined", "Joined"], ["confirmed", "Confirmed"], ["terms", "Terms agreed"]],
+    codes: [["note", "For"], ["last4", "Code ends in"], ["made", "Made"], ["until", "Ends"], ["usedBy", "Used by"], ["state", "State"]]
+  };
+  var CODE_STATE = { "in use": 4, "not used yet": 3, ended: 2, off: 1 };
+  function sortVal(t, k, r) {
+    if (t === "users") {
+      if (k === "email") return String(r.email || "").toLowerCase() || null;
+      if (k === "plan") return (r.owner ? 10 : 0) + (PLAN_RANK[r.team ? "team" : r.tier] || 0);
+      if (k === "confirmed") return r.confirmed ? 1 : 0;
+      return r[k] || null; /* ISO times sort as text */
+    }
+    if (k === "note" || k === "usedBy" || k === "last4") return String(r[k] || "").toLowerCase() || null;
+    if (k === "until") return r.until || "9999"; /* no end sorts as the latest end */
+    if (k === "state") return CODE_STATE[r.state] || 0;
+    return r[k] || null;
+  }
+  function sortState(t) {
+    if (!UI.sort) { var kept = lGet(SORT_KEY); UI.sort = kept && typeof kept === "object" ? kept : {}; }
+    return UI.sort[t] || null;
+  }
+  function sorted(t, rows) {
+    var st = sortState(t); if (!st) return rows;
+    var d = st.d === "asc" ? 1 : -1;
+    return rows.map(function (r, i) { return { r: r, i: i, v: sortVal(t, st.k, r) }; }).sort(function (a, b) {
+      if (a.v == null && b.v == null) return a.i - b.i;
+      if (a.v == null) return 1; if (b.v == null) return -1;
+      return (a.v < b.v ? -d : a.v > b.v ? d : 0) || a.i - b.i;
+    }).map(function (x) { return x.r; });
+  }
+  function headRow(t, extra) {
+    var st = sortState(t);
+    return "<thead><tr>" + COLS[t].map(function (c) {
+      var on = st && st.k === c[0], dir = on ? (st.d === "asc" ? "ascending" : "descending") : "none";
+      return '<th aria-sort="' + dir + '"><button type="button" class="trsort" data-tr-sort="' + t + ":" + c[0] + '" title="Sort by ' + c[1] + '">' + c[1] +
+        '<span aria-hidden="true">' + (on ? (st.d === "asc" ? " \u25b2" : " \u25bc") : "") + "</span></button></th>";
+    }).join("") + (extra || "") + "</tr></thead>";
+  }
+  function setSort(spec) {
+    var p = String(spec).split(":"), t = p[0], k = p[1];
+    if (!COLS[t] || !COLS[t].some(function (c) { return c[0] === k; })) return;
+    var st = sortState(t);
+    /* text columns start A to Z; dates, plans and states start newest or highest first */
+    var first = (k === "email" || k === "note" || k === "usedBy" || k === "last4") ? "asc" : "desc";
+    UI.sort[t] = { k: k, d: st && st.k === k ? (st.d === "asc" ? "desc" : "asc") : first };
+    lSet(SORT_KEY, UI.sort);
+    render();
+  }
   function usersHtml() {
     var u = UI.users;
     if (!u) return '<p class="obs">Loading the list of accounts…</p>';
-    return "<p>" + u.count + (u.count === 1 ? " account" : " accounts") + ", most recently active first. Times are Zulu. Last used is updated at most once an hour.</p>" +
-      '<div class="trusers"><table><thead><tr><th>Email</th><th>Plan</th><th>Last used</th><th>Last sign-in</th><th>Joined</th><th>Confirmed</th><th>Terms agreed</th></tr></thead><tbody>' +
-      u.users.map(function (r) {
+    var st = sortState("users");
+    return "<p>" + u.count + (u.count === 1 ? " account" : " accounts") + (st ? "" : ", most recently active first") + ". Choose a column heading to sort by it. Times are Zulu. Last used is updated at most once an hour.</p>" +
+      '<div class="trusers"><table>' + headRow("users") + "<tbody>" +
+      sorted("users", u.users).map(function (r) {
         return "<tr><td>" + esc(r.email) + (r.owner ? " <i>owner</i>" : "") + "</td><td>" + esc(r.team ? "Team" : name(r.tier)) + "</td><td>" + fmt(r.lastSeen) + "</td><td>" + fmt(r.lastSignIn) +
           "</td><td>" + fmt(r.joined) + "</td><td>" + (r.confirmed ? "yes" : "no") + "</td><td>" + (r.terms ? fmt(r.terms) : "not yet") + "</td></tr>";
       }).join("") + "</tbody></table></div>" +
@@ -314,8 +367,8 @@
     if (UI.newCode) h += '<div class="trnewcode"><p>New code, shown only now. Copy it and send it to your tester:</p><p><code>' + esc(UI.newCode) + '</code> <button type="button" class="refresh" data-tr="copy">Copy</button></p></div>';
     if (!c) return h + '<p class="obs">Loading the codes…</p>';
     if (!c.codes.length) return h + '<p class="obs">No codes yet.</p>';
-    return h + '<div class="trusers"><table><thead><tr><th>For</th><th>Code ends in</th><th>Made</th><th>Ends</th><th>Used by</th><th>State</th><th></th></tr></thead><tbody>' +
-      c.codes.map(function (r) {
+    return h + '<div class="trusers"><table>' + headRow("codes", "<th></th>") + "<tbody>" +
+      sorted("codes", c.codes).map(function (r) {
         return "<tr><td>" + esc(r.note || "") + "</td><td>…" + esc(r.last4) + "</td><td>" + fmt(r.made) + "</td><td>" + (r.until ? esc(String(r.until).slice(0, 10)) : "no end") + "</td><td>" + esc(r.usedBy || "") +
           "</td><td>" + esc(r.state) + "</td><td>" + (r.state === "off" ? "" : '<button type="button" class="refresh" data-tr-off="' + esc(r.id) + '">Turn off</button>') + "</td></tr>";
       }).join("") + "</tbody></table></div>";
@@ -791,8 +844,8 @@
       }, function () { if (++n < 20) setTimeout(poll, 3000); });
     })();
   }
-  function loadUsers() {
-    UI.users = null; render();
+  function loadUsers(msg) {
+    UI.users = null; if (msg) UI.msg = msg; render();
     session().then(function (a) {
       if (!a) throw new Error("Sign in again to see the list.");
       return fetch("api/osap-users", { headers: { authorization: "Bearer " + a.access_token }, cache: "no-store" });
@@ -949,12 +1002,14 @@
   function onClick(e) {
     var t = e.target;
     if (t === BOX || (t.closest && t.closest(".x"))) { close(); return; }
-    var b = t.closest && t.closest("[data-tr],[data-tr-buy],[data-tr-off],[data-tm]"); if (!b || UI.busy) return;
+    var b = t.closest && t.closest("[data-tr],[data-tr-buy],[data-tr-off],[data-tr-sort],[data-tm]"); if (!b || UI.busy) return;
+    if (b.hasAttribute("data-tr-sort")) { setSort(b.getAttribute("data-tr-sort")); return; }
     if (b.hasAttribute("data-tm")) { teamClick(b); return; }
     if (b.hasAttribute("data-tr-off")) {
       if (!W.confirm("Turn this code off? If someone used it, their account goes back to its own plan.")) return;
       UI.busy = true; say("Turning the code off…");
-      codesApi({ off: b.getAttribute("data-tr-off") }).then(function () { UI.busy = false; UI.msg = "Code turned off."; loadCodes(); }).catch(fail);
+      /* the Users table above shows plans too: reload both, or the account that used the code still reads Full until Refresh */
+      codesApi({ off: b.getAttribute("data-tr-off") }).then(function () { UI.busy = false; UI.newCode = null; loadUsers("Code turned off."); }).catch(fail);
       return;
     }
     if (b.hasAttribute("data-tr-buy")) { buy(b.getAttribute("data-tr-buy")); return; }
@@ -1039,6 +1094,7 @@
       "#tierdlg .trpitch{font-size:15px;font-weight:600;line-height:1.4;margin:6px 0 8px}" +
       /* daily summaries are on Full: on a plan without them the Today page leaves out the box rather than saying none was built */
       "html[data-osap-tier=free] .tddaily,html[data-osap-tier=mid] .tddaily{display:none!important}" +
+      "#tierdlg th[aria-sort]{padding:0}#tierdlg .trsort{font:inherit;font-weight:inherit;text-transform:inherit;letter-spacing:inherit;color:inherit;background:none;border:0;padding:4px 6px;min-height:32px;width:100%;text-align:left;cursor:pointer;white-space:nowrap}#tierdlg .trsort:hover,#tierdlg .trsort:focus-visible{text-decoration:underline}#tierdlg th[aria-sort=ascending],#tierdlg th[aria-sort=descending]{background:var(--chip,rgba(28,126,214,.12))}" +
       "#tierdlg .trusers{overflow:auto;max-height:60vh}#tierdlg .cbox:has(.trusers){max-width:900px}" +
       "#tierdlg table{border-collapse:collapse;width:100%;font-size:12px}#tierdlg th,#tierdlg td{text-align:left;padding:4px 6px;border-bottom:1px solid var(--line,rgba(127,127,127,.35));white-space:nowrap}" +
       "#tierdlg td i{font-size:11px;color:var(--muted)}#tierdlg h3{margin:16px 0 4px;font-size:15px}#tierdlg td .refresh{min-height:32px;font-size:12px}" +

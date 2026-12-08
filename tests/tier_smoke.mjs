@@ -111,6 +111,7 @@ const ACCOUNT = (await import("../netlify/functions/osap-account.mjs")).default;
 const USERS = (await import("../netlify/functions/osap-users.mjs")).default;
 const codesFn = await import("../netlify/functions/osap-codes.mjs"), CODES = codesFn.default;
 const codeStore = (await import("./codes_store.mjs")).memoryStore(); codesFn.useStore(() => codeStore);
+const auditStore = (await import("./codes_store.mjs")).memoryStore(); codesFn.useAuditStore(() => auditStore); // the owner's code changes are audited (Blobs "osap-admin")
 const reviewsFn = await import("../netlify/functions/osap-reviews.mjs"), REVIEWS = reviewsFn.default;
 const reviewStore = (await import("./codes_store.mjs")).memoryStore(); reviewsFn.useStore(() => reviewStore);
 const qaFn = await import("../netlify/functions/osap-qa.mjs"), QA = qaFn.default;
@@ -310,6 +311,20 @@ for (const [tok, vp, tag, mob] of [["tok-free", { width: 1280, height: 800 }, "1
   const u = await p.evaluate(() => { const d = document.getElementById("tierdlg"); return d && !d.hidden ? { h: d.querySelector("h2").textContent, rows: d.querySelectorAll("tbody tr").length, text: d.textContent } : null; });
   ok(u && u.h === "Users" && u.rows === 6 && /6 accounts/.test(u.text) && /boss@test owner/.test(u.text) && /mid@test/.test(u.text) && /owner@test owner/.test(u.text), "owner: Users lists every account " + JSON.stringify(u && { h: u.h, rows: u.rows }));
   ok(u && !/0000-4000/.test(u.text) && !/tok-/.test(u.text), "owner: the list shows no ids or tokens");
+  // every column sorts by its heading: first click A to Z (text) or newest/highest first, second click the other way
+  const col = (i) => p.evaluate((i) => [...document.querySelectorAll("#tierdlg .trusers")[0].querySelectorAll("tbody tr")].map((tr) => tr.children[i].textContent), i);
+  await p.click('#tierdlg [data-tr-sort="users:email"]'); await p.waitForTimeout(150);
+  let em = await col(0);
+  const asc = [...em].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
+  ok(JSON.stringify(em) === JSON.stringify(asc) && (await p.getAttribute('#tierdlg th:has([data-tr-sort="users:email"])', "aria-sort")) === "ascending", "owner: Email heading sorts A to Z " + JSON.stringify(em));
+  await p.click('#tierdlg [data-tr-sort="users:email"]'); await p.waitForTimeout(150);
+  em = await col(0);
+  ok(JSON.stringify(em) === JSON.stringify([...asc].reverse()) && (await p.getAttribute('#tierdlg th:has([data-tr-sort="users:email"])', "aria-sort")) === "descending", "owner: a second click sorts Z to A");
+  await p.click('#tierdlg [data-tr-sort="users:plan"]'); await p.waitForTimeout(150);
+  const plans = await col(1);
+  ok(plans.indexOf("Free") > plans.lastIndexOf("Full") && /owner/.test((await col(0))[0]), "owner: Plan heading puts the owner and Full first " + JSON.stringify(plans));
+  ok(JSON.parse(await p.evaluate(() => localStorage.getItem("osap.users.sort"))).users.k === "plan", "owner: the sort is kept on this device");
+  ok((await p.$$('#tierdlg [data-tr-sort^="users:"]')).length === 7, "owner: all seven Users columns sort");
   await p.screenshot({ path: process.env.SHOT_DIR ? process.env.SHOT_DIR + "/tier-users.png" : "/dev/null" }).catch(() => {});
   ok(errors.length === 0, "owner: no page errors " + errors.join(" | "));
   await ctx.close();
@@ -488,7 +503,11 @@ const auth = (p) => p.evaluate(() => localStorage.getItem("osap-auth"));
   ok(/free@test/.test(await p.evaluate(() => document.getElementById("tierdlg").textContent)), "owner: the list shows who used the code");
   await p.click("#tierdlg [data-tr-off]"); await p.waitForTimeout(1000);
   const tierNow = await t.p.evaluate(() => fetch("api/osap-account", { headers: { authorization: "Bearer tok-free" } }).then((r) => r.json()).then((j) => j.tier));
+  await p.waitForTimeout(1200);
   ok(tierNow === "free" && /off/.test(await p.evaluate(() => document.getElementById("tierdlg").textContent)), "owner turns the code off: the tester is back on Free (" + tierNow + ")");
+  // the Users table reloads with the codes (Shane's 8 Dec screenshot still showed Full until Refresh)
+  const freeRow = await p.evaluate(() => { const tr = [...document.querySelectorAll("#tierdlg .trusers")[0].querySelectorAll("tbody tr")].find((r) => /^free@test/.test(r.children[0].textContent)); return tr && tr.children[1].textContent; });
+  ok(freeRow === "Free", "owner turns the code off: the Users table shows the tester on Free without Refresh (" + freeRow + ")");
   ok((await t.p.evaluate(() => fetch("api/osap-codes", { headers: { authorization: "Bearer tok-free" } }).then((r) => r.status))) === 403, "only the owner can list codes");
   ok(errors.length === 0 && t.errors.length === 0, "beta codes: no page errors " + errors.concat(t.errors).join(" | "));
   await t.ctx.close(); await ctx.close();
