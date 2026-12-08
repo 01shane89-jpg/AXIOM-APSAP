@@ -11,6 +11,7 @@ import { readFile } from "node:fs/promises";
 import { extname, join, normalize } from "node:path";
 import { chromium } from "playwright";
 import { lockedAsset } from "../tools/locked.mjs";
+import { TERMS_VERSION } from "../tools/terms.mjs"; // every account here has agreed to the Terms, so OSAP opens without the Terms screen
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".json": "application/json", ".png": "image/png", ".svg": "image/svg+xml", ".webmanifest": "application/manifest+json" };
 const root = process.cwd();
 const uid = (n) => "00000000-0000-4000-8000-00000000000" + n;
@@ -22,10 +23,10 @@ const users = {
 };
 const PASSWORDS = { "mid@test": "tok-mid", "full@test": "tok-full", "free@test": "tok-free" };
 const PW = { "mid@test": "password1", "full@test": "password1", "free@test": "password1" }; // each account's password
-const recovered = [], signups = [];
+const recovered = [], signups = [], signupTerms = [];
 const ALIAS = {}; let mint = 0; // a renewed token is a new string for the same account, as Identity's are
 const meta = {}; // app_metadata as the admin API holds it, by user id
-for (const t in users) meta[users[t].id] = { roles: users[t].roles };
+for (const t in users) meta[users[t].id] = { roles: users[t].roles, osap_terms: { version: TERMS_VERSION, at: "2026-10-01T00:00:00Z" } };
 const asAdmin = (who) => ({ id: who.id, email: who.email, created_at: "2026-10-01T00:00:00Z", confirmed_at: "2026-10-01T00:05:00Z", last_sign_in_at: "2026-10-18T00:00:00Z", app_metadata: meta[who.id] });
 let gate = true, base = "";
 async function file(res, p) {
@@ -68,7 +69,7 @@ const server = createServer(async (req, res) => {
     }
     if (what === "recover") { recovered.push(JSON.parse(await R.text()).email); res.writeHead(200, { "content-type": "application/json" }); res.end("{}"); return; }
     if (what === "signup") {
-      const b = JSON.parse(await R.text()); signups.push(b.email);
+      const b = JSON.parse(await R.text()); signups.push(b.email); signupTerms.push((b.data || {}).osap_terms || null);
       if (PW[b.email]) { res.writeHead(400, { "content-type": "application/json" }); res.end(JSON.stringify({ code: 400, msg: "A user with this email address has already been registered" })); return; }
       res.writeHead(200, { "content-type": "application/json" }); res.end(JSON.stringify({ id: uid(9), email: b.email })); return;
     }
@@ -331,9 +332,13 @@ const auth = (p) => p.evaluate(() => localStorage.getItem("osap-auth"));
   await p.click('#tierdlg [data-tr="signup"]');
   ok((await p.inputValue('#tierdlg input[name="email"]')) === "mid@test", "Create an account keeps the typed email");
   await p.fill('#tierdlg input[name="password"]', "password9"); await p.click('#tierdlg button[type="submit"]'); await p.waitForTimeout(600);
+  ok(!signups.includes("mid@test") && !!(await p.$('#tierdlg input[name="agree"]:invalid')), "sign-up waits for the Terms box to be ticked");
+  ok(await p.evaluate(() => ["terms.html", "privacy.html", "refunds.html"].every((h) => document.querySelector('#tierdlg label.trterms a[href="' + h + '"]'))), "the Terms box links the Terms, Privacy and Refund policies");
+  await p.check('#tierdlg input[name="agree"]'); await p.click('#tierdlg button[type="submit"]'); await p.waitForTimeout(600);
   ok(/already has an account/.test(await msg(p)), "sign-up with a used email: says to sign in instead: " + (await msg(p)));
   await p.fill('#tierdlg input[name="email"]', "new@test"); await p.fill('#tierdlg input[name="password"]', "password9");
-  await p.click('#tierdlg button[type="submit"]'); await p.waitForTimeout(600);
+  await p.check('#tierdlg input[name="agree"]'); await p.click('#tierdlg button[type="submit"]'); await p.waitForTimeout(600);
+  ok(signupTerms.length && signupTerms.every((t) => t && t.version === TERMS_VERSION && t.at), "sign-up sends the ticked Terms version and time with the new account");
   ok(signups.includes("new@test") && /confirmation email/.test(await msg(p)) && !!(await wall(p)), "new account: asks to open the confirmation email: " + (await msg(p)));
   ok(errors.length === 0, "sign-in screen messages: no page errors " + errors.join(" | "));
   await ctx.close();
@@ -585,7 +590,7 @@ for (const [label, viewport] of [["phone", { width: 390, height: 700 }]]) {
   ok((await p.evaluate(() => fetch("api/osap-qa", { method: "POST", headers: { authorization: "Bearer tok-full", "content-type": "application/json" }, body: JSON.stringify({ cmd: "add", op: "op-cust-123456", text: "customer note try" }) }).then((r) => r.status))) === 403, "QA: the server refuses a customer's note (403)");
   await ctx.close();
 }
-users["tok-qa"] = { id: uid(7), email: "qa@test", roles: ["qa"] }; meta[uid(7)] = { roles: ["qa"] };
+users["tok-qa"] = { id: uid(7), email: "qa@test", roles: ["qa"] }; meta[uid(7)] = { roles: ["qa"], osap_terms: { version: TERMS_VERSION, at: "2026-10-01T00:00:00Z" } };
 {
   const { ctx, p, errors } = await open("tok-qa", "?recovery_token=secret#access_token=secret", 3600e3, undefined, { width: 390, height: 844 });
   ok(await p.evaluate(() => !!document.getElementById("osap-qa-fab")), "QA: a staff tester has the QA button");
@@ -713,6 +718,29 @@ env.OSAP_EARLY_ACCESS = "off";
 {
   const r = await (await ACCOUNT(new Request(base + "api/osap-account", { headers: { authorization: "Bearer tok-early" } }))).json();
   ok(r.tier === "free" && r.early === false && !("paddle" in r), "early access ends with OSAP_EARLY_ACCESS=off, and the account answer has no Paddle settings " + JSON.stringify({ t: r.tier, e: r.early }));
+}
+// the Terms (tools/terms.mjs): an account that has not agreed is held on the Terms screen until it ticks the box
+users["tok-terms"] = { id: uid(8), email: "terms@test", roles: ["mid"] }; meta[uid(8)] = { roles: ["mid"] };
+{
+  const ask = (m, b) => ACCOUNT(new Request(base + "api/osap-account", { method: m, headers: { authorization: "Bearer tok-terms", "content-type": "application/json" }, body: b ? JSON.stringify(b) : undefined }));
+  const r0 = await (await ask("GET")).json();
+  ok(r0.terms && r0.terms.version === TERMS_VERSION && r0.terms.accepted === false, "Terms: an account that has not agreed is told so");
+  ok((await ask("POST", { accept: "2000-01-01" })).status === 409 && !meta[uid(8)].osap_terms, "Terms: agreeing to an old version is refused, and nothing is written");
+  const { ctx, p, errors } = await open("tok-terms");
+  const tw = await wall(p);
+  ok(tw && !tw.x && /Terms of Service/.test(tw.text) && !!(await p.$('#tierdlg form[data-tr-form="terms"] input[name="agree"]')), "Terms: the account is held on the Terms screen, with no close button");
+  await p.evaluate(() => window.OSAP_TIER.open && window.OSAP_TIER.open("plans")); await p.waitForTimeout(300);
+  ok(/Terms of Service/.test(((await wall(p)) || {}).text || ""), "Terms: opening Plan and sign-in still shows the Terms first");
+  await p.click('#tierdlg form[data-tr-form="terms"] button[type="submit"]'); await p.waitForTimeout(600);
+  ok(!meta[uid(8)].osap_terms && !!(await wall(p)), "Terms: without the tick nothing is saved and the screen stays");
+  await p.check('#tierdlg input[name="agree"]'); await p.click('#tierdlg form[data-tr-form="terms"] button[type="submit"]'); await p.waitForTimeout(1500);
+  const t = meta[uid(8)].osap_terms;
+  ok(t && t.version === TERMS_VERSION && t.via === "prompt" && Date.parse(t.at) > Date.now() - 600e3 && meta[uid(8)].roles.join() === "mid", "Terms: ticking the box writes the version and time to the account, keeping its plan " + JSON.stringify(t));
+  ok(!(await wall(p)), "Terms: once agreed, the Terms screen closes");
+  ok(errors.length === 0, "Terms: no page errors " + errors.join(" | "));
+  await ctx.close();
+  const r1 = await (await ask("GET")).json();
+  ok(r1.terms.accepted === true && r1.terms.at === new Date(Date.parse(t.at)).toISOString(), "Terms: the account answer now says agreed, with the time");
 }
 await browser.close(); server.close();
 console.log(fails ? fails + " FAILED" : "all passed");

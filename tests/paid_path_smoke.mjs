@@ -9,6 +9,7 @@ import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
 import { extname, join, normalize } from "node:path";
 import { chromium } from "playwright";
+import { TERMS_VERSION } from "../tools/terms.mjs"; // every account here has agreed to the Terms, so OSAP opens without the Terms screen
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".json": "application/json", ".png": "image/png", ".svg": "image/svg+xml", ".webp": "image/webp", ".webmanifest": "application/manifest+json" };
 const root = process.cwd();
 const uid = (n) => "00000000-0000-4000-8000-00000000000" + n;
@@ -17,7 +18,7 @@ const users = {
   "tok-leaver": { id: uid(2), email: "leaver@test" }, // opens checkout for Mid, then leaves it
 };
 const meta = {}; // app_metadata as Identity's admin API holds it, by user id
-for (const t in users) meta[users[t].id] = { roles: [] };
+for (const t in users) meta[users[t].id] = { roles: [], osap_terms: { version: TERMS_VERSION, at: "2026-10-01T00:00:00Z" } };
 const asUser = (who) => ({ id: who.id, email: who.email, created_at: "2026-12-01T00:00:00Z", confirmed_at: "2026-12-01T00:05:00Z", app_metadata: meta[who.id] });
 
 /* ---------- Stripe stand-in: the API the checkout function calls, its hosted page, and its webhook deliveries ---------- */
@@ -176,6 +177,9 @@ const shot = (p, n) => p.screenshot({ path: process.env.SHOT_DIR ? process.env.S
   ok(text && /needs the Full plan/.test(text) && /US\$100 a year or US\$10 a month/.test(text) && /US\$50 a year or US\$5 a month/.test(text), "Free: a locked Full tool opens the plans with both prices");
   ok(JSON.stringify(btns) === JSON.stringify(["mid:Choose Mid", "full:Choose Full"]), "payments live: Mid and Full each have a working Choose button " + JSON.stringify(btns));
   ok(text && !/open soon/i.test(text) && !/days free/.test(text), "payments live: no 'opens soon' note and no free trial offered (Stripe charges at checkout)");
+  const renew = await p.evaluate(() => { const e = document.querySelector("#tierdlg .trrenew"); return e ? { t: e.textContent, links: [...e.querySelectorAll("a")].map((a) => a.getAttribute("href")).join() } : null; });
+  ok(renew && /renew automatically/.test(renew.t) && /until you cancel/.test(renew.t) && /Cancel online at any time/.test(renew.t) && /14 days/.test(renew.t) && renew.links === "terms.html,refunds.html",
+    "payments live: the auto-renewal terms and how to cancel sit beside the Choose buttons, with the Terms and Refund links " + JSON.stringify(renew));
   await shot(p, "paid-plans");
 
   // 2. choose Full: Stripe's checkout opens for this account and the Full monthly price

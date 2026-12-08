@@ -63,6 +63,8 @@ ok(e.ok && e.test && e.prices.mid === "price_a" && e.prices.full === null && e.t
 ok(envOf({ STRIPE_SECRET_KEY: "sk_live_x", STRIPE_PRICE_FULL: "p" }).test === false, "a live key is not a test");
 ok(envOf({ STRIPE_SECRET_KEY: "sk_live_x", STRIPE_PRICE_FULL: "p", STRIPE_MANAGED: "on" }).managed === true, "STRIPE_MANAGED=on switches Managed Payments on");
 
+ok(envOf({ STRIPE_SECRET_KEY: "sk_live_x", STRIPE_PRICE_FULL: "p" }).tos === false && envOf({ STRIPE_SECRET_KEY: "sk_live_x", STRIPE_PRICE_FULL: "p", STRIPE_TOS: "on" }).tos === true, "STRIPE_TOS=on switches on Stripe's own Terms box");
+ok(form(sessionBody({ price: "p", uid: "u", origin: "https://x", tos: true })).includes("consent_collection%5Bterms_of_service%5D=required") && !form(sessionBody({ price: "p", uid: "u", origin: "https://x" })).includes("consent_collection"), "the checkout asks for Stripe's Terms box only when switched on");
 ok(envOf({ STRIPE_SECRET_KEY: "sk_live_x", STRIPE_PRICE_FULL: "p" }).teams === true && envOf({ STRIPE_SECRET_KEY: "sk_live_x", STRIPE_PRICE_FULL: "p", STRIPE_TEAMS: "off" }).teams === false, "team checkout is on with Stripe, and STRIPE_TEAMS=off closes it");
 
 /* ---------- Team, Organisation and pilot ---------- */
@@ -131,7 +133,9 @@ ok(applyPlan(midMeta, planFromStripeEvent(upg, prices)).roles.includes("full"), 
   const envv = { STRIPE_SECRET_KEY: "sk_test_x", STRIPE_PRICE_MID: "price_mid_m,price_mid_y", STRIPE_PRICE_FULL: "price_full_m,price_full_y", STRIPE_MANAGED: "on" };
   globalThis.Netlify = { env: { get: (k) => envv[k] } };
   const CO = (await import("../netlify/functions/stripe-checkout.mjs")).default;
-  let stripeSubs = [], calls = [], user = { id: "1dd8c8ea-64b4-413f-b95d-46e6cabff055", email: "a@b.c", app_metadata: {} }, searchOk = true, payFails = false;
+  const { TERMS_VERSION } = await import("../tools/terms.mjs");
+  const T = { osap_terms: { version: TERMS_VERSION, at: "2026-12-07T00:00:00.000Z" } }; // the Terms box ticked (tools/terms.mjs)
+  let stripeSubs = [], calls = [], user = { id: "1dd8c8ea-64b4-413f-b95d-46e6cabff055", email: "a@b.c", app_metadata: { ...T } }, searchOk = true, payFails = false;
   globalThis.fetch = async (url, init = {}) => {
     const u = String(url), mth = init.method || "GET";
     calls.push(mth + " " + u.replace("https://api.stripe.com/v1", ""));
@@ -150,7 +154,7 @@ ok(applyPlan(midMeta, planFromStripeEvent(upg, prices)).roles.includes("full"), 
   const call = async (body) => { const r = await CO(new Request("https://osap.test/api/stripe-checkout", { method: "POST", headers: { authorization: "Bearer t" }, body: JSON.stringify(body) })); return { status: r.status, j: await r.json() }; };
   let r = await call({ tier: "mid" });
   ok(r.status === 200 && r.j.url && calls.includes("POST /checkout/sessions"), "function: a Free account gets Stripe's checkout");
-  stripeSubs = [psub("sub_m", "active", "price_mid_m", { osap_uid: user.id })]; user.app_metadata = { osap_plan: { subscription: "sub_m", status: "active", tier: "mid" } }; calls = [];
+  stripeSubs = [psub("sub_m", "active", "price_mid_m", { osap_uid: user.id })]; user.app_metadata = { ...T, ...{ osap_plan: { subscription: "sub_m", status: "active", tier: "mid" } } }; calls = [];
   r = await call({ tier: "full" });
   ok(r.status === 200 && r.j.confirm && r.j.confirm.from === "mid" && r.j.confirm.to === "full" && !calls.some((c) => c.startsWith("POST")), "function: Mid choosing Full is asked to confirm, nothing changed, no checkout");
   r = await call({ tier: "full", confirm: true });
@@ -160,7 +164,7 @@ ok(applyPlan(midMeta, planFromStripeEvent(upg, prices)).roles.includes("full"), 
   r = await call({ tier: "mid" });
   ok(r.status === 409 && r.j.portal && !calls.includes("POST /checkout/sessions"), "function: Full choosing Mid goes to the customer portal, no checkout");
   // the webhook has not recorded the plan yet (bought a moment ago): Stripe Search still finds it
-  stripeSubs = [psub("sub_m2", "active", "price_mid_y", { osap_uid: user.id })]; user.app_metadata = {}; calls = [];
+  stripeSubs = [psub("sub_m2", "active", "price_mid_y", { osap_uid: user.id })]; user.app_metadata = { ...T, ...{} }; calls = [];
   r = await call({ tier: "full" });
   ok(r.status === 200 && r.j.confirm && !calls.includes("POST /checkout/sessions"), "function: a subscription found only by search still blocks a second checkout");
   payFails = true;
@@ -171,10 +175,10 @@ ok(applyPlan(midMeta, planFromStripeEvent(upg, prices)).roles.includes("full"), 
   r = await call({ tier: "full" });
   ok(r.status === 409 && /more than one/.test(r.j.error), "function: an account already double-billed is sent to support, nothing charged");
   // Search refused on the account: the recorded subscription still guards, and a Free account can still buy
-  searchOk = false; stripeSubs = [psub("sub_m", "active", "price_mid_m", { osap_uid: user.id })]; user.app_metadata = { osap_plan: { subscription: "sub_m", status: "active", tier: "mid" } };
+  searchOk = false; stripeSubs = [psub("sub_m", "active", "price_mid_m", { osap_uid: user.id })]; user.app_metadata = { ...T, ...{ osap_plan: { subscription: "sub_m", status: "active", tier: "mid" } } };
   r = await call({ tier: "full" });
   ok(r.status === 200 && r.j.confirm, "function: Search refused, the recorded subscription still stops a second checkout");
-  user.app_metadata = {}; stripeSubs = []; calls = [];
+  user.app_metadata = { ...T, ...{} }; stripeSubs = []; calls = [];
   r = await call({ tier: "mid" });
   ok(r.status === 200 && r.j.url, "function: Search refused, a Free account can still buy");
 }

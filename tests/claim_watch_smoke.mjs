@@ -11,12 +11,13 @@ import { chromium } from "playwright";
 import { memoryStore } from "./codes_store.mjs";
 import { readFileSync, readdirSync } from "node:fs";
 import { validate } from "../tools/push_lib.mjs";
+import { TERMS_VERSION } from "../tools/terms.mjs"; // every account here has agreed to the Terms, so OSAP opens without the Terms screen
 
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".json": "application/json", ".png": "image/png", ".svg": "image/svg+xml", ".webp": "image/webp", ".webmanifest": "application/manifest+json" };
 const root = process.cwd();
 const users = { "tok-adm": { id: "00000000-0000-4000-8000-0000000000b1", email: "adm@test.org" }, "tok-solo": { id: "00000000-0000-4000-8000-0000000000b2", email: "solo@test.org" } };
-const meta = {}; for (const t in users) meta[users[t].id] = { roles: [] };
-meta[users["tok-solo"].id] = { roles: ["full"] };   // a Full account with no team: the claim ledger opens, a team pin does not
+const meta = {}; for (const t in users) meta[users[t].id] = { roles: [], osap_terms: { version: TERMS_VERSION, at: "2026-10-01T00:00:00Z" } };
+meta[users["tok-solo"].id] = { roles: ["full"], osap_terms: { version: TERMS_VERSION, at: "2026-10-01T00:00:00Z" } };   // a Full account with no team: the claim ledger opens, a team pin does not
 const ALIAS = {}; let mint = 0;
 const asUser = (w) => ({ id: w.id, email: w.email, created_at: "2026-10-01T00:00:00Z", confirmed_at: "2026-10-01T00:05:00Z", app_metadata: meta[w.id] });
 let base = "";

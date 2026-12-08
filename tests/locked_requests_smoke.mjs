@@ -11,6 +11,7 @@ import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
 import { extname, join, normalize } from "node:path";
 import { chromium } from "playwright";
+import { TERMS_VERSION } from "../tools/terms.mjs"; // every account here has agreed to the Terms, so OSAP opens without the Terms screen
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".json": "application/json", ".png": "image/png", ".webp": "image/webp", ".svg": "image/svg+xml", ".webmanifest": "application/manifest+json" };
 const root = process.cwd();
 const users = { "tok-free": { id: "u1", email: "free@test", roles: [] }, "tok-mid": { id: "u2", email: "mid@test", roles: ["mid"] }, "tok-full": { id: "u3", email: "full@test", roles: ["full"] } };
@@ -30,7 +31,7 @@ const server = createServer(async (req, res) => {
   if (p === ".netlify/identity/user") {
     const who = users[(req.headers.authorization || "").replace(/^Bearer /, "")];
     if (!who) { res.writeHead(401); res.end("{}"); return; }
-    res.writeHead(200, { "content-type": "application/json" }); res.end(JSON.stringify({ id: who.id, email: who.email, app_metadata: { roles: who.roles, osap_seen: new Date().toISOString() } })); return;
+    res.writeHead(200, { "content-type": "application/json" }); res.end(JSON.stringify({ id: who.id, email: who.email, app_metadata: { roles: who.roles, osap_seen: new Date().toISOString(), osap_terms: { version: TERMS_VERSION, at: "2026-10-01T00:00:00Z" } } })); return;
   }
   if (p === ".netlify/identity/token") {
     const f = new URLSearchParams(await R.text()), t = f.get("grant_type") === "password" ? (f.get("password") === "password1" ? PW[f.get("username")] : null) : f.get("refresh_token");
