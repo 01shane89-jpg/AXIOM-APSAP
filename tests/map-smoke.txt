@@ -143,6 +143,8 @@ tests/team_alerts_smoke.mjs
 # team claim watch: follow a claim ledger with the team, Alert me, the alert link opens the ledger (tools/claim_watch_lib.mjs)
 tests/claim_watch_smoke.mjs
 tests/team_activity_smoke.mjs
+# anonymous feature use counts: a Free account's batch is stored as plan + counts only, the owner sends nothing (assets/osap-usage.js)
+tests/usage_smoke.mjs
 tests/gnss_smoke.mjs
 # ships gone quiet near chokepoints, AIS gaps and position jumps (assets/osap-darkships.js)
 tests/darkships_smoke.mjs
