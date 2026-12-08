@@ -1,4 +1,4 @@
-{"cc":"lt","at":"2026-11-07T11:24:47Z","base":"2026-11-07T11:23:36Z","m":[
+{"cc":"lt","at":"2026-12-08T03:58:49Z","base":"2026-12-08T03:53:14Z","m":[
 ["n10036599525",54.50319,24.81364,{"man_made":"mast","tower:type":"communication"}],
 ["n10056692698",54.40208,23.92233,{"communication:mobile_phone":"yes","man_made":"mast","tower:type":"communication"}],
 ["n10084008103",55.76831,22.62861,{"man_made":"mast","tower:type":"communication"}],
@@ -8,7 +8,7 @@
 ["n10134737756",54.60375,24.35114,{"communication:mobile_phone":"yes","man_made":"mast","tower:type":"communication"}],
 ["n10151521412",55.56765,22.02062,{"man_made":"communications_tower","tower:type":"communication"}],
 ["n10172534831",54.6123,25.11789,{"man_made":"mast","tower:type":"communication"}],
-["n10219714153",54.72476,25.18931,{"communication:mobile_phone":"yes","man_made":"mast","tower:type":"communication"}],
+["n10219714153",54.72476,25.18929,{"communication:mobile_phone":"yes","man_made":"mast","tower:type":"communication"}],
 ["n10236120543",55.86501,21.86357,{"man_made":"mast","tower:type":"communication"}],
 ["n10310550404",55.69892,26.46478,{"man_made":"mast","tower:construction":"lattice","tower:type":"communication"}],
 ["n10561711592",55.13413,23.97275,{"man_made":"mast","tower:type":"communication"}],
@@ -167,6 +167,7 @@
 ["n1422482700",55.33857,26.1643,{"communication:mobile_phone":"yes","man_made":"mast","tower:construction":"lattice","tower:type":"communication"}],
 ["n14270489693",54.56298,25.26146,{"man_made":"tower","tower:type":"communication"}],
 ["n14303260907",54.43064,25.61736,{"man_made":"tower","tower:type":"communication"}],
+["n14380934124",55.22866,24.63768,{"communication:4g":"yes","communication:mobile_phone":"yes","man_made":"mast","tower:construction":"guyed_lattice","tower:type":"communication"}],
 ["n1623982376",54.80177,23.79464,{"communication:radio":"yes","communication:television":"yes","ele":"90","height":"245","man_made":"mast","operator":"Telecentras","tower:construction":"guyed_lattice","tower:type":"communication"}],
 ["n1679596480",54.37461,23.60969,{"man_made":"mast","tower:type":"communication"}],
 ["n1679596738",54.37704,23.59175,{"man_made":"mast","tower:type":"communication"}],
