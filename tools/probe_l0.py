@@ -5,7 +5,23 @@ position used), decodes those lines' I/Q and reports, numbers only: how impulsiv
 between pulses (microseconds). Answer-key comparison happens later, outside this job. Logs carry no coordinates."""
 import os, sys, io, zipfile, time, math, json, urllib.request
 import numpy as np
+os.environ.setdefault("TQDM_DISABLE", "1")
 from s1isp.decoder import decode_stream, decoded_stream_to_dict, EUdfDecodingMode
+# s1isp b40ba34 get_baq_lut uses simple reconstruction for thidx < 2**(nbits-1); the spec table (S1-IF-ASD-PL-0007 5.2-1)
+# has 4/6/11 rows for BAQ3/4/5, so thidx 6..7 (BAQ4) and 11..15 (BAQ5) raised IndexError. Use the table length as the bound
+import s1isp.luts as _L, s1isp.udf as _U
+from functools import lru_cache
+@lru_cache
+def _baq_lut(baqmode, thidx, dtype="float32"):
+    baqmode = _L.EBaqMode(baqmode); nbits = baqmode.value; n = 2 ** (nbits - 1)
+    lut = np.empty(2 ** nbits, dtype=np.float64); a = _L.SRM_LUT_A[baqmode]
+    if thidx < len(a):
+        lut[: n - 1] = np.arange(n - 1, dtype=np.float64); lut[n - 1] = a[thidx]
+    else:
+        lut[:n] = np.asarray(_L.BAQ_NRL_LUT[baqmode]) * _L.SIGMA_FACTORS_LUT[thidx]
+    lut[n:] = -lut[:n]
+    return lut.astype(dtype)
+_L.get_baq_lut = _baq_lut; _U.get_baq_lut = _baq_lut
 
 URL = os.environ["L0_URL"]
 TOK = os.environ.get("EARTHDATA_TOKEN", "")
