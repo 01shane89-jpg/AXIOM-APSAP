@@ -51,6 +51,13 @@ const ringBtn = (p, k) => p.click(`#atk-ring [data-rk="${k}"]`);
   const tb = await p.evaluate(() => { const r = document.getElementById("atk-tools").getBoundingClientRect(), m = document.getElementById("map").getBoundingClientRect(); return { w: r.width, right: m.right - r.right, top: r.top - m.top, h: r.height, mh: m.height }; });
   ok(tb.w <= 56 && tb.right < 12, "phone: toolbar is slim and on the right edge " + JSON.stringify(tb));
   ok(tb.h <= tb.mh - 30, "phone: toolbar fits inside the map above the readout");
+  // 9 Dec 2026: the toolbar's foot covered the map credits ("i") button on phones, so the map's licence credits could not be opened
+  ok(await p.evaluate(() => { const a = document.querySelector("#map .leaflet-control-attribution"), t = document.getElementById("atk-tools").getBoundingClientRect();
+    if (!a) return true; const r = a.getBoundingClientRect(), e = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return t.bottom <= r.top && !!e && !!e.closest(".leaflet-control-attribution"); }), "phone: the map credits button is clear of the toolbar and can be tapped");
+  // and its pop-out menus were 94% opaque, so the data-set hint, legend and scale read through the menu text
+  await p.click('#atk-tools [data-atk="view"]'); await p.waitForTimeout(150);
+  ok(await shown(p, "#atk-pop") && await p.evaluate(() => /^rgb\(/.test(getComputedStyle(document.getElementById("atk-pop")).backgroundColor)), "phone: toolbar menus are solid, nothing reads through them");
+  await p.keyboard.press("Escape"); await p.waitForTimeout(100);
   const rd = await p.textContent("#atk-bar .atk-v");
   ok(/^\d{1,2}[C-X] [A-Z]{2} \d{5} \d{5}$/.test(rd), "phone: readout shows an MGRS grid: " + rd);
   // the local time and military zone letter at the grid, beside Zulu (assets/osap-zonetime.js): Thailand is G (UTC+7)
