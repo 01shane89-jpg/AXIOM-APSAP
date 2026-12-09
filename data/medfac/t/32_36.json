@@ -181,6 +181,7 @@
 ["n14364431086",33.46306,36.23283,"sy",{"name":"Syrian American Medical Association","amenity":"clinic","healthcare":"clinic"}],
 ["n14378915433",33.48713,36.29581,"sy",{"name":"عيادة الدكتور خلدون","amenity":"hospital","healthcare":"hospital","healthcare:speciality":"dentist","emergency":"no","operator":"الدكتور خلدون","operator:type":"private_individual","addr:city":"بلدية الميدان"}],
 ["n14385766201",33.42571,36.37873,"sy",{"name":"مشفى الشيخ محمد ابن زايد الميداني Mohammed Ben Zayed field hospital","amenity":"hospital"}],
+["n14442690412",33.8661,36.00966,"lb",{"name":"Centre LAVAL","amenity":"clinic"}],
 ["n1687221123",33.45874,36.35412,"sy",{"aeroway":"helipad"}],
 ["n1704977362",33.05924,36.00241,"sy",{"name":"مركز الرحمة الطبي","name:en":"Al Rahma ","amenity":"hospital"}],
 ["n1798984261",33.36203,36.23579,"sy",{"name":"مشفى الكسوة","amenity":"hospital"}],

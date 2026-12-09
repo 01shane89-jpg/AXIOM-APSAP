@@ -1,7 +1,7 @@
 [["n10153818617",-13.33359,33.57643,"mw",{"name:en":"Kasese Health Center","amenity":"clinic"}],
 ["n1023278824",-12.13805,33.47516,"mw",{"name":"Loudon Hospital","amenity":"hospital","healthcare":"hospital"}],
 ["n10267145109",-13.99206,33.79765,"mw",{"name":"Kawale","amenity":"clinic","healthcare":"clinic","healthcare:speciality":"maternity;dentist;internal;gynaecology","addr:city":"Lilongwe","opening_hours":"24/7"}],
-["n1042038791",-13.04875,33.14784,"mw",{"name":"Lifupa Airport","aeroway":"aerodrome","wikidata":"Q17110879"}],
+["n1042038791",-13.04875,33.14784,"mw",{"name":"Lifupa Airport","aeroway":"aerodrome","icao":"FWLP","wikidata":"Q17110879"}],
 ["n10900384874",-13.92358,33.22659,"mw",{"name":"Nkhwazi Health Centre","amenity":"clinic"}],
 ["n11694111528",-12.20121,33.22428,"zm",{"name":"Phikamalaza Rural Health Centre","amenity":"clinic"}],
 ["n12130920419",-13.84246,32.15477,"zm",{"name":"Matunga Health Post","amenity":"clinic"}],
