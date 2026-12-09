@@ -55,12 +55,12 @@
    "src": "https://travel.state.gov/content/travel/en/international-travel/International-Travel-Country-Information-Pages/PapuaNewGuinea.html",
    "srcname": "travel.state.gov Papua New Guinea country information",
    "coord_basis": "OpenStreetMap node/11532854247",
-   "fp": "eba147d857b1304d9bd324cf889d5eef5d0a6bf5ce63affafe4697356a1c31b9",
+   "fp": "be7178580a4a318b21a8507ed23ee473ddbd6ae977cac2a128e3e85cbd87f0b7",
    "phone": "+675-308-9100",
    "phone_after_hours": "+675-308-9100",
    "phone_src": "https://pg.usembassy.gov/",
    "phone_srcname": "the post's own website",
-   "phone_asof": "2026-11-26"
+   "phone_asof": "2026-12-09"
   }
  ],
  "airports": [
@@ -436,8 +436,8 @@
    "coord_basis": "OpenStreetMap",
    "src": "https://www.openstreetmap.org/node/1250672295",
    "srcname": "OpenStreetMap (ODbL), barrier=border_control",
-   "asof": "2026-11-26",
-   "fp": "fe895ab659414bf92fb16462f6bbc84b0cd27011e65b6305c4d0ba72a74c0aa9"
+   "asof": "2026-12-09",
+   "fp": "ad3a6ee2b28eca7b09a6442ca0b3979fdbac292a41b5f65e58ab18d38bb47da9"
   },
   {
    "id": "sof:pg:xing:node-5558126545",
@@ -453,8 +453,8 @@
    "coord_basis": "OpenStreetMap",
    "src": "https://www.openstreetmap.org/node/5558126545",
    "srcname": "OpenStreetMap (ODbL), barrier=border_control",
-   "asof": "2026-11-26",
-   "fp": "712997218537a4febb438388c820b648f14abd69f014999db639a2513940ea94"
+   "asof": "2026-12-09",
+   "fp": "b5d28ce2ede03cb172ffec5f3789a023a45f602053024fabfccd2a1518139d16"
   },
   {
    "id": "sof:pg:xing:way-806707961",
@@ -472,13 +472,13 @@
    "coord_basis": "OpenStreetMap",
    "src": "https://www.openstreetmap.org/way/806707961",
    "srcname": "OpenStreetMap (ODbL), barrier=border_control",
-   "asof": "2026-11-26",
-   "fp": "f5ff66e5a8eff71d308fd5dd6e2726b2ad9b2c945674d17f9e73de3d2d242e16"
+   "asof": "2026-12-09",
+   "fp": "bb411c5aea7f218a849be1b29eff4c58449e7fb69bbb18614faa57dd818cccbd"
   }
  ],
  "evac_sources": {
   "posts": "Researched list, filled from OpenStreetMap office=diplomatic country=US (ODbL); phone numbers as published on each post's own website, else as tagged in OpenStreetMap",
   "crossings": "OpenStreetMap barrier=border_control (ODbL), one point per crossing"
  },
- "evac_asof": "2026-11-26"
+ "evac_asof": "2026-12-09"
 }

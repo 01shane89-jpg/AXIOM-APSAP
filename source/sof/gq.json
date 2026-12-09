@@ -42,8 +42,8 @@
    "phone_after_hours": "(240) 555 516 008",
    "phone_src": "https://gq.usembassy.gov/",
    "phone_srcname": "the post's own website",
-   "phone_asof": "2026-11-26",
-   "fp": "f537365959bf0bb4392d70802052e5f7faf1ca1ef2517bce43a6824462114f36"
+   "phone_asof": "2026-12-09",
+   "fp": "31016201345b8c34d8253108d4d0c67d8f3bab9eb36bc01fa6d0dc3ec96143e2"
   }
  ],
  "airports": [
@@ -258,13 +258,13 @@
    "coord_basis": "OpenStreetMap",
    "src": "https://www.openstreetmap.org/way/1169397949",
    "srcname": "OpenStreetMap (ODbL), barrier=border_control",
-   "asof": "2026-11-26",
-   "fp": "eab856fe1e08eb4452409d4c2112524ee59217a6db25ac92266881b93a4ec32f"
+   "asof": "2026-12-09",
+   "fp": "1e4c05c682ac3c851cbf934f7b982ea1afac6bf3a77a5a79fd29033fe1ba4660"
   }
  ],
  "evac_sources": {
   "posts": "Researched list, filled from OpenStreetMap office=diplomatic country=US (ODbL); phone numbers as published on each post's own website, else as tagged in OpenStreetMap",
   "crossings": "OpenStreetMap barrier=border_control (ODbL), one point per crossing"
  },
- "evac_asof": "2026-11-26"
+ "evac_asof": "2026-12-09"
 }

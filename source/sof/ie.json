@@ -30,13 +30,13 @@
    "src": "https://www.wikidata.org/entity/Q5369955",
    "srcname": "Wikidata",
    "coord_basis": "OpenStreetMap way/30754771",
-   "fp": "eb973cc56632a952d6bdd212ae2c8018d97c5954adfc7839845264e86e368c4a",
+   "fp": "f111a2d340d39fd685272fbbfcc7960f99ec1c4c102b10db553f2cbc24aa914e",
    "web": "https://ie.usembassy.gov/",
    "phone": "353 1 668-8777",
    "phone_after_hours": "+353 1 668-8777",
    "phone_src": "https://ie.usembassy.gov/",
    "phone_srcname": "the post's own website",
-   "phone_asof": "2026-11-26"
+   "phone_asof": "2026-12-09"
   }
  ],
  "airports": [
@@ -757,8 +757,8 @@
    "coord_basis": "OpenStreetMap",
    "src": "https://www.openstreetmap.org/node/13082068549",
    "srcname": "OpenStreetMap (ODbL), barrier=border_control",
-   "asof": "2026-11-26",
-   "fp": "dbdd9f03c6d6aa377953295477d13a7692c7a166e6e65ee57fdc93bea329a5d6"
+   "asof": "2026-12-09",
+   "fp": "34f8ace0042832f1a9a455b0da683584777aae31beb03fd671716055c73b246a"
   },
   {
    "id": "sof:ie:xing:node-162936528",
@@ -779,8 +779,8 @@
    "coord_basis": "OpenStreetMap",
    "src": "https://www.openstreetmap.org/node/162936528",
    "srcname": "OpenStreetMap (ODbL), barrier=border_control",
-   "asof": "2026-11-26",
-   "fp": "6ccec18393367f4964517aa0cdccdfab2a83c4ca1f9f3e039fc83888fe5ced09"
+   "asof": "2026-12-09",
+   "fp": "4a32b26dfa9bfaaf2707334226505ddf562a73f256af856cdb17de39951478a3"
   },
   {
    "id": "sof:ie:xing:way-1457221090",
@@ -796,13 +796,13 @@
    "coord_basis": "OpenStreetMap",
    "src": "https://www.openstreetmap.org/way/1457221090",
    "srcname": "OpenStreetMap (ODbL), barrier=border_control",
-   "asof": "2026-11-26",
-   "fp": "c80bd35ae510d4c629005001cb7b23195b547cab0911173d652baf6a07ffb34d"
+   "asof": "2026-12-09",
+   "fp": "4d6a266841253059af23d2cb7b2c55ddc4b2dd011368061b64900f68827f110a"
   }
  ],
  "evac_sources": {
   "posts": "Researched list, filled from OpenStreetMap office=diplomatic country=US (ODbL); phone numbers as published on each post's own website, else as tagged in OpenStreetMap",
   "crossings": "OpenStreetMap barrier=border_control (ODbL), one point per crossing"
  },
- "evac_asof": "2026-11-26"
+ "evac_asof": "2026-12-09"
 }

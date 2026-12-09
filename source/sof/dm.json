@@ -115,13 +115,13 @@
    "coord_basis": "OpenStreetMap",
    "src": "https://www.openstreetmap.org/way/361451962",
    "srcname": "OpenStreetMap (ODbL), barrier=border_control",
-   "asof": "2026-11-26",
-   "fp": "fe43ab9881176ca3f9151c30956c83b615104bbf8cad0721907a6c492c26aed9"
+   "asof": "2026-12-09",
+   "fp": "5d383abb516fcf54214ab2774a5e4acb0a7410e34e9bb999c68a8eeb4b170b8e"
   }
  ],
  "evac_sources": {
   "posts": "Researched list, filled from OpenStreetMap office=diplomatic country=US (ODbL); phone numbers as published on each post's own website, else as tagged in OpenStreetMap",
   "crossings": "OpenStreetMap barrier=border_control (ODbL), one point per crossing"
  },
- "evac_asof": "2026-11-26"
+ "evac_asof": "2026-12-09"
 }

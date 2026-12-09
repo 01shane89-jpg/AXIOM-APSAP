@@ -30,13 +30,13 @@
    "src": "https://www.wikidata.org/entity/Q55610802",
    "srcname": "Wikidata",
    "coord_basis": "OpenStreetMap way/191731471",
-   "fp": "1520244088c8346461c7843c6ecb3910e34dcb1ff15b7dc439c105ef38c5ee61",
+   "fp": "9ab80ecb6bbaa497f0e9489ccd4e77a4da1936e82bec9be6ba99f116cc66d901",
    "web": "https://pt.usembassy.gov",
    "phone": "351-21-727-3300",
    "phone_after_hours": "(+351) 21-727-3300",
    "phone_src": "https://pt.usembassy.gov/",
    "phone_srcname": "the post's own website",
-   "phone_asof": "2026-11-26"
+   "phone_asof": "2026-12-09"
   },
   {
    "id": "sof:pt:post:consulate-of-the-united-states-ponta-delgada",
@@ -51,12 +51,12 @@
    "src": "https://www.wikidata.org/entity/Q136474154",
    "srcname": "Wikidata",
    "coord_basis": "OpenStreetMap way/784014157",
-   "fp": "b90a5284ac9d6beb65d80a3a42b9181415edb2ad600f1c9c0c3de53b4a4290f4",
+   "fp": "0daa7cd81a2d93f46190bf668edbb57d619d7570454c3b9ea2c7c7f59e7b5a1f",
    "web": "https://pt.usembassy.gov/embassy-consulates/ponta-delgada/",
    "phone": "+351 296 308330",
    "phone_src": "https://www.openstreetmap.org/way/784014157",
    "phone_srcname": "OpenStreetMap (ODbL), as tagged on the post",
-   "phone_asof": "2026-11-26"
+   "phone_asof": "2026-12-09"
   }
  ],
  "airports": [
@@ -777,8 +777,8 @@
    "coord_basis": "OpenStreetMap",
    "src": "https://www.openstreetmap.org/node/4522429960",
    "srcname": "OpenStreetMap (ODbL), barrier=border_control",
-   "asof": "2026-11-26",
-   "fp": "f7dddbeb7470835210ff5a606fb12226753116bb93f09752075a104fc4a34eeb"
+   "asof": "2026-12-09",
+   "fp": "a6e1707856f6d4dc84b6776fefb5033fe0a878624ae95681a0945c3416885e56"
   },
   {
    "id": "sof:pt:xing:node-600456565",
@@ -799,8 +799,8 @@
    "coord_basis": "OpenStreetMap",
    "src": "https://www.openstreetmap.org/node/600456565",
    "srcname": "OpenStreetMap (ODbL), barrier=border_control",
-   "asof": "2026-11-26",
-   "fp": "52cef1b154bdf304fd1c98271c7ab270fb42b2907f3f58fc21575d022b738904"
+   "asof": "2026-12-09",
+   "fp": "e0c5526fc124172bf902bc58e8ad5844f83e9dc97290379b7d9785883410f319"
   },
   {
    "id": "sof:pt:xing:node-7996999795",
@@ -816,13 +816,13 @@
    "coord_basis": "OpenStreetMap",
    "src": "https://www.openstreetmap.org/node/7996999795",
    "srcname": "OpenStreetMap (ODbL), barrier=border_control",
-   "asof": "2026-11-26",
-   "fp": "f862f02156b018eb513f8a6f1db367304b6eb05da856b40e278472a73b413e4e"
+   "asof": "2026-12-09",
+   "fp": "e5e34af39ac0bde9fe903172567cb5a5036210621c6149b8808aa85b7ba3a23c"
   }
  ],
  "evac_sources": {
   "posts": "Researched list, filled from OpenStreetMap office=diplomatic country=US (ODbL); phone numbers as published on each post's own website, else as tagged in OpenStreetMap",
   "crossings": "OpenStreetMap barrier=border_control (ODbL), one point per crossing"
  },
- "evac_asof": "2026-11-26"
+ "evac_asof": "2026-12-09"
 }

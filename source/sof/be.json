@@ -38,13 +38,13 @@
    "src": "https://www.wikidata.org/entity/Q23541051",
    "srcname": "Wikidata",
    "coord_basis": "OpenStreetMap way/601306905",
-   "fp": "d99e0c3e9c049e22fea6aa6b2753a29c0c7a38fc236916c14c2eb89620d58b97",
+   "fp": "54926e01019886bad57750a7a19d54cfe20d7b7894f43973c62083674ce6fcec",
    "web": "https://be.usembassy.gov/",
    "phone": "(32-2) 811-4000",
    "phone_after_hours": "(+32)(0)2-811-4000",
    "phone_src": "https://be.usembassy.gov/",
    "phone_srcname": "the post's own website",
-   "phone_asof": "2026-11-26"
+   "phone_asof": "2026-12-09"
   },
   {
    "id": "sof:be:post:embassy-of-the-united-states-brussels",
@@ -59,12 +59,12 @@
    "src": "https://www.wikidata.org/entity/Q18071136",
    "srcname": "Wikidata",
    "coord_basis": "city centre (GeoNames); the post's own position is not in Wikidata",
-   "fp": "ceb9a363c4e148ab43c78d3043c5de2be6e0e956f9ee3fdaba70e8ac632ae811",
+   "fp": "eaf96e2e760d0a63e29ea9e82819792b34ea6e258d34653b151f455be628d68d",
    "phone": "(32-2) 811-4000",
    "phone_after_hours": "(+32)(0)2-811-4000",
    "phone_src": "https://be.usembassy.gov/",
    "phone_srcname": "the post's own website",
-   "phone_asof": "2026-11-26"
+   "phone_asof": "2026-12-09"
   },
   {
    "id": "sof:be:post:united-states-mission-to-nato",
@@ -79,12 +79,12 @@
    "src": "https://www.wikidata.org/entity/Q118868620",
    "srcname": "Wikidata",
    "coord_basis": "OpenStreetMap way/240702015",
-   "fp": "652336224cdea2000d79c9bf84c42427e3877b3233643e7c89c6eb8c41442e7c",
+   "fp": "52a1eabc88105d8ca867e867bccdc895da020a93ebb1c487f50645461e8177e9",
    "phone": "(32-2) 811-4000",
    "phone_after_hours": "(+32)(0)2-811-4000",
    "phone_src": "https://be.usembassy.gov/",
    "phone_srcname": "the post's own website",
-   "phone_asof": "2026-11-26"
+   "phone_asof": "2026-12-09"
   }
  ],
  "airports": [
@@ -709,8 +709,8 @@
    "coord_basis": "OpenStreetMap",
    "src": "https://www.openstreetmap.org/node/11347095838",
    "srcname": "OpenStreetMap (ODbL), barrier=border_control",
-   "asof": "2026-11-26",
-   "fp": "38bfa5c986ec70c2b4abe7e8fbb2330b0eed9e7ddf4e6f14e5df5a9cfdaa1852"
+   "asof": "2026-12-09",
+   "fp": "94776841e1026a4c4eee618323ec6527b50ca0c5a10776850fb377606076a0a9"
   },
   {
    "id": "sof:be:xing:node-3070897591",
@@ -726,8 +726,8 @@
    "coord_basis": "OpenStreetMap",
    "src": "https://www.openstreetmap.org/node/3070897591",
    "srcname": "OpenStreetMap (ODbL), barrier=border_control",
-   "asof": "2026-11-26",
-   "fp": "7098812201407c1586f363e767913ce67ca77641728d6d761405493a4e97db6e"
+   "asof": "2026-12-09",
+   "fp": "b2f0c6b3d73f35a6a398a02a05a0c6196dff196ac78290342c4428f497f11f81"
   },
   {
    "id": "sof:be:xing:way-200951095",
@@ -743,8 +743,8 @@
    "coord_basis": "OpenStreetMap",
    "src": "https://www.openstreetmap.org/way/200951095",
    "srcname": "OpenStreetMap (ODbL), barrier=border_control",
-   "asof": "2026-11-26",
-   "fp": "1825891422c53bb23e268971c50479a930dc144486b57c94c9e94dd065b05820"
+   "asof": "2026-12-09",
+   "fp": "0f0e65941e32c6b06dbeb53fb53d86327f64fe8b74c855c60a4681daafe45a05"
   },
   {
    "id": "sof:be:xing:way-693707041",
@@ -760,13 +760,13 @@
    "coord_basis": "OpenStreetMap",
    "src": "https://www.openstreetmap.org/way/693707041",
    "srcname": "OpenStreetMap (ODbL), barrier=border_control",
-   "asof": "2026-11-26",
-   "fp": "1236c344e7a8e14115258f23f927e86a2f5fb66d6f162208b539840191def22d"
+   "asof": "2026-12-09",
+   "fp": "3391e43272d67a4c081ca3ebd226e5c52ab12a93e8e67894ee5e60a9f3228583"
   }
  ],
  "evac_sources": {
   "posts": "Researched list, filled from OpenStreetMap office=diplomatic country=US (ODbL); phone numbers as published on each post's own website, else as tagged in OpenStreetMap",
   "crossings": "OpenStreetMap barrier=border_control (ODbL), one point per crossing"
  },
- "evac_asof": "2026-11-26"
+ "evac_asof": "2026-12-09"
 }
