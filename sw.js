@@ -757,6 +757,14 @@ async function unseal(res) {
   } catch (err) { return res; }
 }
 const opened = (req) => (r) => (r && sealedPath(req.url) ? unseal(r) : r);
+// The saved copy answered for a Refresh-now request because the network failed is marked (X-OSAP-Saved-Copy), so the page can
+// say it is showing this device's last copy, not that OSAP stopped refreshing: on 9 Dec 2026 a laptop waking from sleep got the
+// copy saved 12 h 43 min earlier and the Today badge read "DATA 12 H 43 MIN OLD" in red while every feed was fresh.
+const savedCopy = (r) => {
+  if (!r) return r;
+  const h = new Headers(r.headers); h.set("X-OSAP-Saved-Copy", "1");
+  return new Response(r.body, { status: r.status, statusText: r.statusText, headers: h });
+};
 
 self.addEventListener("install", (e) => {
   // cache: "reload" skips the browser's HTTP cache (GitHub Pages lets it keep files for 10 minutes),
@@ -847,7 +855,7 @@ self.addEventListener("fetch", (e) => {
       e.respondWith(fetch(req.url, { cache: "no-store", credentials: "same-origin" }).then((res) => {
         if (res.ok) e.waitUntil(save(url.origin + url.pathname, res.clone()));
         return res;
-      }).catch(() => caches.match(req, { ignoreSearch: true })).then(opened(req)));
+      }).catch(() => caches.match(req, { ignoreSearch: true }).then(savedCopy)).then(opened(req)));
       return;
     }
     // "no-cache" asks the server every time (a cheap check when nothing changed), so a new deploy shows on the next load.

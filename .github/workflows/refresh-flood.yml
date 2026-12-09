@@ -155,6 +155,7 @@ jobs:
           OSAP_COMMERCIAL: ${{ vars.OSAP_COMMERCIAL }}
         continue-on-error: true
       - name: Pull local news (GDELT and national outlets) and translate headlines
+        id: news
         if: ${{ (!inputs.only && inputs.lane != 'fast') || inputs.only == 'news' }}
         timeout-minutes: 14
         run: node tools/refresh_news.mjs
@@ -166,13 +167,27 @@ jobs:
       # the reporting levels (tools/news_spikes.mjs -> data/live/spikes.js: places with more headlines than normal, on Today)
       # and Home vs abroad (tools/home_abroad.mjs -> data/live/homeabroad.js: an outlet's home edition against its English one).
       - name: Pull data-set searches and build the news search index
+        id: newsindex
         if: ${{ (!inputs.only && inputs.lane != 'fast') || inputs.only == 'news' || inputs.only == 'topics' || inputs.only == 'et' }}
         # 12 minutes: the index build went from about 2 to over 5 minutes on 2026-11-20 (1.1 million headlines, 331 MB), so a
         # 6-minute limit stopped it before it wrote anything and News search, Story coverage and Reporting spikes stayed frozen
         # from 09:07Z; each script prints how long it took, so the next slowdown names its cause
-        timeout-minutes: 12
+        # 8 Dec 2026: the index build ran 5 to 11+ minutes (1.2 million headlines, 365 MB) and from 21:19Z to 00:11Z every news
+        # run hit the 12-minute limit inside it, so Story coverage and Reporting spikes (built after it, in the same step) froze
+        # for 3 hours while the run still showed green. The index now has its own step and a longer limit, and the steps that
+        # read it follow in their own step, so a slow index never stops them: they use the newest index already written.
+        timeout-minutes: 16
         run: |
-          for s in refresh_topics news_index news_spikes home_abroad refresh_layerfeed news_stories world_pictures; do
+          for s in refresh_topics news_index; do
+            t=$SECONDS; node "tools/$s.mjs" || echo "::warning::$s exited with an error"; echo "step time: $s $((SECONDS - t)) s"
+          done
+        continue-on-error: true
+      - name: Build reporting spikes, home vs abroad, layer feed, story coverage and World pictures
+        id: newsbuilt
+        if: ${{ (!inputs.only && inputs.lane != 'fast') || inputs.only == 'news' || inputs.only == 'topics' || inputs.only == 'et' }}
+        timeout-minutes: 6
+        run: |
+          for s in news_spikes home_abroad refresh_layerfeed news_stories world_pictures; do
             t=$SECONDS; node "tools/$s.mjs" || echo "::warning::$s exited with an error"; echo "step time: $s $((SECONDS - t)) s"
           done
         continue-on-error: true
@@ -489,8 +504,11 @@ jobs:
       - name: Write the data health file
         if: ${{ github.ref == 'refs/heads/main' && !startsWith(inputs.only, 'probe') }}
         # GITHUB_TOKEN (actions: read): each scheduled workflow's last success on main, at most hourly (tools/health.mjs jobs)
+        # STEP_OUTCOMES: a pull step cut off at its time limit leaves the run green (continue-on-error), so its outcome is
+        # recorded in health.json "steps" (tools/health_lib.mjs stepOutcomes); empty when the step did not run in this lane
         env:
           GITHUB_TOKEN: ${{ github.token }}
+          STEP_OUTCOMES: "Local news=${{ steps.news.outcome }};News search index=${{ steps.newsindex.outcome }};Story coverage and spikes=${{ steps.newsbuilt.outcome }}"
         run: node tools/health.mjs build
         continue-on-error: true
       # sold version only (tools/nc_strip.mjs): with the repository variable OSAP_COMMERCIAL set to true, non-commercial
