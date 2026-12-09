@@ -15,7 +15,22 @@
 (function () {
   "use strict";
   var W = window, D = document, API = "api/osap-team-watches", MINE = "asap-watches";
-  var S = { team: null, data: null, busy: false, msg: "", err: "", at: 0 };
+  var S = { team: null, data: null, busy: false, msg: "", err: "", about: "", at: 0 };
+  /* each area or claim is its own row; its buttons are full touch size (44 px) and the whole-team Remove / Unpin sits apart, on the
+     right in a warning color, so it is not the button next to "Add to my Watch" (UI review 8 Dec 2026). A message about one row
+     (alerts on, added to Watch) shows in that row, where the tap was. */
+  function css() {
+    if (D.getElementById("tmacss")) return;
+    var st = D.createElement("style"); st.id = "tmacss";
+    st.textContent = "#tierdlg .tmalist{list-style:none;margin:6px 0 8px;padding:0}#tierdlg .tmalist>li{border:1px solid var(--line,#c5ced8);border-radius:6px;padding:8px 12px;margin:0 0 8px;overflow-wrap:anywhere}" +
+      "#tierdlg .tmarow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:6px}#tierdlg .tmarow .refresh{min-height:44px;font-size:14px;padding:8px 14px;border-radius:6px}" +
+      "#tierdlg .tmarow label.trcheck{min-height:44px;align-items:center;margin:0}#tierdlg .tmarow label.trcheck input{margin-top:0}#tierdlg .tmarow .tmadel{margin-left:auto;color:#b42318}" +
+      "#tierdlg .tmalist .tmamsg{margin:6px 0 0}:root[data-theme=dark] #tierdlg .tmarow .tmadel{color:#fda29b}@media (prefers-color-scheme:dark){:root:not([data-theme=light]) #tierdlg .tmarow .tmadel{color:#fda29b}}";
+    D.head.appendChild(st);
+  }
+  /* the status line: in the row it is about when that row is on screen, else under the block's heading */
+  function rowMsg(id) { return S.about && S.about === id ? (S.msg ? '<p class="obs tmamsg" role="status">' + esc(S.msg) + "</p>" : "") + (S.err ? '<p class="obs tmamsg" role="alert">' + esc(S.err) + "</p>" : "") : ""; }
+  function onScreen(d) { return !!S.about && !!d && ((d.watches || []).some(function (x) { return x.id === S.about; }) || (d.claims || []).some(function (x) { return x.id === S.about; })); }
 
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function lsGet(k, d) { try { var v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }
@@ -41,18 +56,20 @@
   function html() {
     var d = S.data, dis = S.busy ? " disabled" : "";
     var h = "<h3>Team alert areas</h3><p>Watch areas the whole team shares. Each person picks which ones alert their own phone; a team area does not use anyone's personal push limit, and anyone removed from the team stops getting its alerts at once.</p>";
-    if (S.msg) h += '<p class="obs" role="status">' + esc(S.msg) + "</p>";
-    if (S.err) h += '<p class="obs" role="alert">' + esc(S.err) + "</p>";
+    if (!onScreen(d)) {
+      if (S.msg) h += '<p class="obs" role="status">' + esc(S.msg) + "</p>";
+      if (S.err) h += '<p class="obs" role="alert">' + esc(S.err) + "</p>";
+    }
     if (!d) return h + (S.err ? "" : '<p class="obs">Loading the team\'s alert areas…</p>');
     if (!d.open) h += '<p class="obs">Alerts go out while the team\'s seats are paid. The areas are kept until then.</p>';
     var mine = d.mine || [];
     if (!d.watches.length) h += '<p class="obs">No team alert areas yet.' + (d.role === "admin" ? " Share one of your saved watches below." : " An admin can add them.") + "</p>";
     else h += "<ul class=\"tmalist\">" + d.watches.map(function (x) {
       var on = mine.indexOf(x.id) >= 0;
-      return "<li><b>" + esc(x.name) + "</b> <span class=\"obs\">" + esc(what(x)) + (x.by ? ". Added by " + esc(x.by) : "") + (d.role === "admin" && x.on != null ? ". Alerts on for " + x.on + (x.on === 1 ? " person" : " people") : "") + ".</span><br>" +
-        '<label class="trcheck"><input type="checkbox" data-ta="alert" data-id="' + esc(x.id) + '"' + (on ? " checked" : "") + dis + "> Alert me</label> " +
+      return "<li><b>" + esc(x.name) + "</b> <span class=\"obs\">" + esc(what(x)) + (x.by ? ". Added by " + esc(x.by) : "") + (d.role === "admin" && x.on != null ? ". Alerts on for " + x.on + (x.on === 1 ? " person" : " people") : "") + ".</span>" +
+        '<div class="tmarow"><label class="trcheck"><input type="checkbox" data-ta="alert" data-id="' + esc(x.id) + '"' + (on ? " checked" : "") + dis + "> Alert me</label>" +
         '<button type="button" class="refresh" data-ta="local" data-id="' + esc(x.id) + '"' + dis + ">" + (hasLocal(x) ? "Update in my Watch" : "Add to my Watch") + "</button>" +
-        (d.role === "admin" ? ' <button type="button" class="refresh" data-ta="remove" data-id="' + esc(x.id) + '"' + dis + ">Remove</button>" : "") + "</li>";
+        (d.role === "admin" ? '<button type="button" class="refresh tmadel" data-ta="remove" data-id="' + esc(x.id) + '"' + dis + ' title="Removes it for the whole team">Remove for the team</button>' : "") + "</div>" + rowMsg(x.id) + "</li>";
     }).join("") + "</ul>";
     if (d.role === "admin") {
       /* a watch already shared (same name and country) is not offered again */
@@ -71,10 +88,10 @@
     if (!cl.length) return h + '<p class="obs">No claims followed yet. Open a claim ledger (Go deeper > Claim ledger, or Today > Story coverage > Claim ledgers) and press "Follow this claim with my team".</p>';
     return h + '<ul class="tmalist">' + cl.map(function (x) {
       var on = mine.indexOf(x.id) >= 0;
-      return "<li><b>" + esc(x.title) + "</b> <span class=\"obs\">" + esc(cName(x.cc)) + (x.by ? ". Pinned by " + esc(x.by) : "") + (d.role === "admin" && x.on != null ? ". Alerts on for " + x.on + (x.on === 1 ? " person" : " people") : "") + ".</span><br>" +
-        '<label class="trcheck"><input type="checkbox" data-ta="alert" data-id="' + esc(x.id) + '"' + (on ? " checked" : "") + dis + "> Alert me</label> " +
+      return "<li><b>" + esc(x.title) + "</b> <span class=\"obs\">" + esc(cName(x.cc)) + (x.by ? ". Pinned by " + esc(x.by) : "") + (d.role === "admin" && x.on != null ? ". Alerts on for " + x.on + (x.on === 1 ? " person" : " people") : "") + ".</span>" +
+        '<div class="tmarow"><label class="trcheck"><input type="checkbox" data-ta="alert" data-id="' + esc(x.id) + '"' + (on ? " checked" : "") + dis + "> Alert me</label>" +
         '<button type="button" class="refresh" data-ta="ldopen" data-id="' + esc(x.id) + '"' + dis + ">Open ledger</button>" +
-        (d.role === "admin" || x.mine ? ' <button type="button" class="refresh" data-ta="unpin" data-id="' + esc(x.id) + '"' + dis + ">Unpin</button>" : "") + "</li>";
+        (d.role === "admin" || x.mine ? '<button type="button" class="refresh tmadel" data-ta="unpin" data-id="' + esc(x.id) + '"' + dis + ' title="Stops following it for the whole team">Unpin for the team</button>' : "") + "</div>" + rowMsg(x.id) + "</li>";
     }).join("") + "</ul>" + (cl.length >= (d.maxClaims || 25) ? '<p class="obs">The team follows ' + cl.length + " claims, the most it keeps.</p>" : "");
   }
   /* the claim ledger's button: which team is this account on (OSAP's server says), then pin there */
@@ -93,13 +110,13 @@
       });
     });
   }
-  function paint() { Array.prototype.forEach.call(D.querySelectorAll("#tierdlg .tmalerts"), function (el) { el.setAttribute("data-filled", "1"); el.innerHTML = html(); }); }
+  function paint() { css(); Array.prototype.forEach.call(D.querySelectorAll("#tierdlg .tmalerts"), function (el) { el.setAttribute("data-filled", "1"); el.innerHTML = html(); }); }
   function load(team) {
     S.team = team; S.err = "";
     return api(null, "?team=" + encodeURIComponent(team)).then(function (j) { S.data = j; S.at = Date.now(); }, function (e) { S.err = e.message; }).then(paint);
   }
-  function cmd(body, busy, done) {
-    body.op = opId(); body.team = S.team; S.busy = true; S.msg = busy; paint();
+  function cmd(body, busy, done, about) {
+    body.op = opId(); body.team = S.team; S.busy = true; S.msg = busy; S.err = ""; S.about = about || ""; paint();
     return api(body).then(function (j) { S.data = j.view || S.data; S.msg = done; }, function (e) { S.msg = ""; S.err = e.message; })
       .then(function () { S.busy = false; paint(); });
   }
@@ -126,14 +143,14 @@
       var x0 = D.querySelector("#tierdlg .x"); if (x0) x0.click();
       W.OSAP_LEDGERQ.open(c.cc, c.ledger); return;
     }
-    if (k === "unpin" && c) { if (!W.confirm("Stop following \"" + c.title + "\" for the whole team? Everyone's alerts for it stop.")) return; cmd({ cmd: "unpin", id: id }, "Unpinning…", "The team no longer follows that claim."); return; }
-    if (k === "local" && x) { S.err = ""; S.msg = toLocal(x) ? "In your Watch on this device as \"Team: " + x.name + "\"." : "This device's storage is full; the watch was not added."; paint(); return; }
-    if (k === "remove" && x) { if (!W.confirm("Remove \"" + x.name + "\" for the whole team? Everyone's alerts for it stop.")) return; cmd({ cmd: "remove", id: id }, "Removing…", "Removed for the whole team."); return; }
+    if (k === "unpin" && c) { if (!W.confirm("Stop following \"" + c.title + "\" for the whole team? Everyone's alerts for it stop.")) return; cmd({ cmd: "unpin", id: id }, "Unpinning…", "The team no longer follows that claim.", id); return; }
+    if (k === "local" && x) { S.err = ""; S.about = id; S.msg = toLocal(x) ? "In your Watch on this device as \"Team: " + x.name + "\"." : "This device's storage is full; the watch was not added."; paint(); return; }
+    if (k === "remove" && x) { if (!W.confirm("Remove \"" + x.name + "\" for the whole team? Everyone's alerts for it stop.")) return; cmd({ cmd: "remove", id: id }, "Removing…", "Removed for the whole team.", id); return; }
     if (k === "share") {
       var sel = D.querySelector('.tmalerts [data-ta="pick"]'), w = sel ? myWatches().filter(function (y) { return y.id === sel.value; })[0] : null;
       if (!w) return;
       cmd({ cmd: "add", watch: { name: w.name, cc: w.cc, area: w.area || null, layers: w.layers || [], kw: w.kw || [], q: w.q || undefined, minSev: w.minSev || 1, conf: w.conf || undefined } },
-        "Sharing with the team…", "Shared. Each person can now switch on its alerts.");
+        "Sharing with the team…", "Shared. Each person can now switch on its alerts.", "");
     }
   });
   D.addEventListener("change", function (e) {
@@ -142,12 +159,12 @@
     var id = c.getAttribute("data-id"), on = (S.data.mine || []).filter(function (x) { return x !== id; });
     if (c.checked) on.push(id);
     S.err = "";
-    if (!on.length) { cmd({ cmd: "alerts", on: [] }, "Switching off…", "Team alerts are off for you."); return; }
-    S.busy = true; S.msg = "Setting up alerts on this device…"; paint();
+    if (!on.length) { cmd({ cmd: "alerts", on: [] }, "Switching off…", "Team alerts are off for you.", id); return; }
+    S.busy = true; S.about = id; S.msg = "Setting up alerts on this device…"; paint();
     channel().then(function (ch) {
       S.busy = false;
       var claim = /^tc/.test(id);
-      return cmd({ cmd: "alerts", on: on, channel: ch }, "Saving…", c.checked ? (claim ? "Changes around this claim will alert this device" : "This area's new reports will alert this device") + (ch.wp ? "." : " through ntfy (channel " + ch.topic + ").") : claim ? "Alerts off for that claim." : "Alerts off for that area.");
+      return cmd({ cmd: "alerts", on: on, channel: ch }, "Saving…", c.checked ? (claim ? "Changes around this claim will alert this device" : "This area's new reports will alert this device") + (ch.wp ? "." : " through ntfy (channel " + ch.topic + ").") : claim ? "Alerts off for that claim." : "Alerts off for that area.", id);
     }, function (er) { S.busy = false; S.msg = ""; S.err = er.message; paint(); });
   });
   /* the team screen is redrawn often: fill each new empty block from what is already loaded, and load again when it is old.
