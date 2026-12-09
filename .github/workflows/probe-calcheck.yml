@@ -1,0 +1,20 @@
+name: probe-calcheck
+on:
+  push:
+    branches: [claude/radar-calcheck]
+permissions: { contents: read }
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with: { node-version: 20 }
+      - env:
+          OSAP_OWNER_KEY: ${{ secrets.OSAP_OWNER_KEY }}
+        run: |
+          mkdir -p /tmp/rfi/prev
+          git fetch -q --depth=1 origin live-rfi && git archive FETCH_HEAD | tar -x -C /tmp/rfi/prev
+          node tools/seal_owner.mjs --open --drop /tmp/rfi/prev
+          node tools/rfi_calcheck.mjs /tmp/rfi/prev/state.json.gz
