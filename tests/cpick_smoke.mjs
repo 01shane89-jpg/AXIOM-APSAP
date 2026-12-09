@@ -101,8 +101,11 @@ async function typeIn(p, text) { await p.fill("#cpk-q", ""); await p.type("#cpk-
   await p.waitForFunction(() => window.OSAP_CPICK && /Japan/.test(document.querySelector("#ph-cpick .cpk-l").textContent), null, { timeout: 90000 }).catch(() => {});
   ok(/Japan/.test(await p.textContent("#ph-cpick .cpk-l")), "after it opens, the button names Japan");
 
-  /* Enter opens the first match, here a US state */
-  await p.evaluate(() => { if (window.OSAP_TODAY && window.OSAP_TODAY.isOpen()) window.OSAP_TODAY.hide(); });
+  /* Enter opens the first match, here a US state. Opening a country reloads the page (and the start-up may load it once more),
+     so wait for the new page to settle; waitForFunction outlives a navigation where evaluate does not */
+  await p.waitForLoadState("load").catch(() => {}); await p.waitForTimeout(2500);
+  await p.waitForFunction(() => { if (!window.OSAP_CPICK || !document.getElementById("ph-cpick")) return false; if (window.OSAP_TODAY && window.OSAP_TODAY.isOpen()) window.OSAP_TODAY.hide(); return true; }, null, { timeout: 90000 });
+  await p.waitForTimeout(500);
   await p.tap("#ph-cpick"); await p.waitForTimeout(150);
   await typeIn(p, "colorad");
   await Promise.all([p.waitForURL(/#us(\/|$)/, { timeout: 30000 }).catch(() => {}), p.keyboard.press("Enter")]);
