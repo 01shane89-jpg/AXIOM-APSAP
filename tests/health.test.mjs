@@ -216,6 +216,19 @@ ev = evaluate({ asof: iso(10), feeds: [feed("gdacs", 5, { n: 0 })] }, cfg, NOW);
 assert.equal(ev.state, "ok", "no minItems: a count alone never raises a problem");
 // the app's copy of the rule (assets/osap-health.js) matches
 assert.match(fs.readFileSync(new URL("../assets/osap-health.js", import.meta.url), "utf8"), /f\.minItems > 0 && typeof f\.n === "number" && f\.n < f\.minItems\) why = f\.n \+ " items"/);
+// one file per country behind a fresh index (10 Dec 2026: a phone showed the US daily summary of 27 Nov)
+{
+  const { behindOf } = await import("../tools/health_lib.mjs");
+  const b = behindOf([{ cc: "us", stamp: iso(40 * 60) }, { cc: "th", stamp: iso(60) }, { cc: "jp", stamp: null }], 2160, NOW);
+  assert.deepEqual(b, { n: 2, of: 3, list: ["us", "jp"] }, "an old or missing country file is behind");
+  ev = evaluate({ asof: iso(10), feeds: [feed("daily", 30, { behind: b })] }, cfg, NOW);
+  assert.equal(ev.state, "down", "a stuck country summary alerts even when the index is fresh");
+  assert.deepEqual(ev.alerts, [ev.problems[0].name + ": 2 of 3 countries behind (us, jp)."]);
+  ev = evaluate({ asof: iso(10), feeds: [feed("daily", 30, { behind: { n: 0, of: 176, list: [] } })] }, cfg, NOW);
+  assert.equal(ev.state, "ok", "every country fresh: no problem");
+  assert.ok(C.feeds.find((f) => f.id === "daily").each, "daily summaries check each country file");
+  assert.match(fs.readFileSync(new URL("../assets/osap-health.js", import.meta.url), "utf8"), /f\.behind && f\.behind\.n > 0/);
+}
 // GDACS and the other always-full key feeds are counted
 for (const id of ["quakes", "gdacs", "warnings", "news", "social", "conflicts"]) assert.ok(C.feeds.find((f) => f.id === id).count, id + " has a count list");
 console.log("health tests passed");

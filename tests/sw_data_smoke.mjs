@@ -43,6 +43,16 @@ ok(keys.length === 1 && !/\?/.test(keys[0]), "one saved copy under the plain add
 slow = 4000;
 const got = await get(4);
 ok(got === "window.SWT=3;", "slow network: the newest saved copy is used (got " + got + ", want window.SWT=3;)");
+/* a saved copy 13 days old is not taken just because the network is slow (10 Dec 2026: a phone showed 27 Nov data on 10 Dec) */
+const ageCopy = () => p.evaluate(() => caches.open("asap-data").then((c) => c.put(location.origin + "/data/live/sw-test.js",
+  new Response("window.SWT=0;", { headers: { "content-type": "text/javascript", date: new Date(Date.now() - 13 * 864e5).toUTCString() } }))));
+await ageCopy(); slow = 3000;
+let t0 = Date.now(), got2 = await get(5);
+ok(/^window\.SWT=\d+;$/.test(got2) && got2 !== "window.SWT=0;", "an old saved copy waits for a slow network (got " + got2 + " in " + (Date.now() - t0) + " ms)");
+await p.waitForTimeout(3500); await ageCopy(); slow = 12000;
+t0 = Date.now(); const got3 = await get(6), took = Date.now() - t0;
+ok(got3 === "window.SWT=0;" && took >= 8000 && took < 11500, "no answer within the longer wait: the old copy is still shown (" + got3 + " in " + took + " ms)");
+slow = 0; await p.waitForTimeout(3000);
 /* the map shows a tile (no CORS, saved opaque), then the print map draws the same tile on a canvas (CORS) */
 const TILE = `http://tiles.osap.test:${server.address().port}/tile/10/811/473.png`;
 const img = (cors) => p.evaluate(([cors, TILE]) => new Promise((res) => { const im = new Image(); if (cors) im.crossOrigin = "anonymous";
