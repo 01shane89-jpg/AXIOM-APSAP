@@ -53,3 +53,14 @@ export function median(a) {
   const h = s.length >> 1;
   return s.length % 2 ? s[h] : Math.round((s[h - 1] + s[h]) / 2);
 }
+
+/* Why a child step (e.g. tools/refresh_feeds.mjs FEEDS=gdacs) failed, in one log line: how long it ran, then the killed-at-limit
+   note or its exit code, then its last stderr line (feed hosts and HTTP codes only; refresh_feeds.mjs never prints report text).
+   Added 9 Dec 2026: the GDACS fast-lane step failed about 1 run in 4 with stdio ignored, so the log said only "step failed". */
+export function stepReason(e, ms, capMs) {
+  const err = String((e && e.stderr) || "").split("\n").map((l) => l.trim()).filter(Boolean);
+  const killed = e && (e.signal === "SIGTERM" || e.signal === "SIGKILL" || e.code === "ETIMEDOUT");
+  const how = killed ? `stopped at the ${Math.round(capMs / 1000)} s limit` : `exit ${e && e.status != null ? e.status : "?"}`;
+  const last = err.length ? err[err.length - 1].replace(/\s+/g, " ").slice(0, 140) : "no error text";
+  return `after ${Math.round(ms / 100) / 10} s, ${how}: ${last}`;
+}
