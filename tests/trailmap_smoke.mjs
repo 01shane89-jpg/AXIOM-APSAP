@@ -55,7 +55,7 @@ async function start(opts, threadsFile) {
   ok(await p.evaluate(() => !window.OSAP_THREADSQ.isOpen() && !!document.querySelector("#trm") && !document.querySelector("#trm").hidden), "Go deeper closes and the player opens on the map");
   ok(s0.reports > 1 && s0.placed > 0 && FIRSTS >= 1 && s0.frame.reports === FIRSTS && s0.drawn === FIRSTS, "at the start only the report(s) of the first minute are out (" + FIRSTS + "; " + JSON.stringify(s0) + ")");
   const tips = await p.evaluate(() => [...document.querySelectorAll(".leaflet-tooltip")].map((t) => t.textContent));
-  ok(tips.length === 1 && (FIRSTS > 1 ? tips[0] === "First report OSAP holds: " + FIRSTS + " outlets, same minute" : tips[0] === "First report OSAP holds"), "the first report is labeled on the map, once, and a same-minute tie says so " + JSON.stringify(tips));
+  ok(tips.length === 1 && (FIRSTS > 1 ? tips[0] === "Earliest report OSAP holds: " + FIRSTS + " outlets, same minute" : tips[0] === "Earliest report OSAP holds"), "the first report is labeled on the map, once, and a same-minute tie says so " + JSON.stringify(tips));
   await p.evaluate(() => window.OSAP_TRAILMAP.seek(1)); await p.waitForTimeout(300);
   const s1 = await p.evaluate(() => window.OSAP_TRAILMAP.state());
   const dots = s1.dots;
@@ -105,7 +105,7 @@ async function start(opts, threadsFile) {
   const t0 = await p.evaluate(() => window.OSAP_TRAILMAP.state());
   ok(TIEFIRSTS >= 2 && t0.reports === s0reports + 1 && t0.frame.reports === TIEFIRSTS && t0.drawn === TIEFIRSTS, "tie: every report of the first minute is out at the start (" + TIEFIRSTS + "; " + JSON.stringify(t0) + ")");
   const tips = await p.evaluate(() => [...document.querySelectorAll(".leaflet-tooltip")].map((t) => t.textContent));
-  ok(tips.length === 1 && tips[0] === "First report OSAP holds: " + TIEFIRSTS + " outlets, same minute", "tie: one label, and it says the first minute has " + TIEFIRSTS + " outlets " + JSON.stringify(tips));
+  ok(tips.length === 1 && tips[0] === "Earliest report OSAP holds: " + TIEFIRSTS + " outlets, same minute", "tie: one label, and it says the first minute has " + TIEFIRSTS + " outlets " + JSON.stringify(tips));
   // expected gold dots: the page's own model for the tie file (first reports with a home country, not colored as a dispute)
   const gold = await p.evaluate((id) => { let n = 0; window.__asapMap.eachLayer((l) => { if (l instanceof window.L.CircleMarker && l.options.fillColor === "#f59e0b") n++; }); return n; });
   const want = await p.evaluate(([th, f]) => window.OSAP_TRAILMAP._t.playModel(th, window.OSAP_CAPITALS.caps, window.OSAP_TRAIL.DISPUTE, f).reports.filter((r) => r.role === "first" && r.ll && !r.dispute).length, [TIEFILE.threads.filter((t) => t.id === TH.id)[0], TIEFILE]);
