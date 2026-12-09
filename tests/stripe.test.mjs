@@ -1,6 +1,6 @@
 // The Stripe backup checkout (tools/stripe.mjs, netlify/functions/stripe-checkout.mjs and stripe-webhook.mjs).
 // Run from the repo root: node tests/stripe.test.mjs. The signing secret is made here for the test.
-import { verifyStripeSignature, planFromStripeEvent, applyPlan, form, sessionBody, stripeEnv, teamFromStripeEvent, couponBody, teamSessionBody, seatsUpdateBody, planOfSub, livePersonal, planChange, upgradeBody, searchQuery, unusedRefund, paidIntentOf, retirePersonalPlan, seatReplacesPlan } from "../tools/stripe.mjs";
+import { verifyStripeSignature, planFromStripeEvent, applyPlan, form, sessionBody, stripeEnv, teamFromStripeEvent, couponBody, teamSessionBody, seatsUpdateBody, planOfSub, livePersonal, planChange, upgradeBody, searchQuery, unusedRefund, paidIntentOf, retirePersonalPlan, seatReplacesPlan, otherPlansByEmail, retireOtherPlan } from "../tools/stripe.mjs";
 import { quote } from "../tools/tiers.mjs";
 
 let fails = 0;
@@ -242,6 +242,75 @@ ok(applyPlan(midMeta, planFromStripeEvent(upg, prices)).roles.includes("full"), 
   const broken = async () => new Response('{"error":{"code":"resource_missing"}}', { status: 404 });
   await seatReplacesPlan(admin, ENV, broken)(user(PLAN), meta.osap_seat);
   ok(admin.saved === null, "hook: Stripe refusing leaves the account as it is and does not throw");
+}
+
+/* ---------- a paid plan on another OSAP login: found by billing email, asked once, canceled only on a yes ---------- */
+{
+  const ENV = { ok: true, key: "sk_test_x", managed: true, all: { mid: ["price_mid_m", "price_mid_y"], full: ["price_full_m", "price_full_y"] } };
+  const NOW = 1_800_000_000_000, S = NOW / 1000;
+  const subOf = (id, uid, over = {}) => ({ id, status: "active", metadata: { osap_uid: uid }, customer: { id: "cus_old", email: "Me@Work.org" },
+    items: { data: [{ price: { id: "price_mid_m" }, current_period_start: S - 10 * 86400, current_period_end: S + 20 * 86400 }] },
+    latest_invoice: { amount_paid: 600, currency: "usd", payments: { data: [{ status: "paid", payment: { payment_intent: "pi_" + id } }] } }, ...over });
+  const world = { customers: [{ id: "cus_old", email: "me@work.org" }, { id: "cus_x", email: "someone@else.org" }],
+    subs: { cus_old: [subOf("sub_old", "old-login"), subOf("sub_mine", "new-login"), subOf("sub_team", "old-login", { metadata: { osap_uid: "old-login", osap_team: "team-" + "a".repeat(32) } }), subOf("sub_gone", "old-login", { status: "canceled" })], cus_x: [subOf("sub_x", "x", { customer: { id: "cus_x", email: "someone@else.org" } })] } };
+  const calls = [];
+  const fake = async (url, o) => {
+    calls.push({ url, method: o.method, idem: o.headers["idempotency-key"] || null, body: o.body || "" });
+    const u = new URL(url);
+    if (u.pathname === "/v1/customers/search") { const q = u.searchParams.get("query"); return Response.json({ data: world.customers.filter((c) => q === "email:'" + c.email + "'") }); }
+    if (u.pathname === "/v1/subscriptions" && o.method === "GET") return Response.json({ data: world.subs[u.searchParams.get("customer")] || [] });
+    const sm = /^\/v1\/subscriptions\/(sub_\w+)$/.exec(u.pathname);
+    if (sm && o.method === "GET") { const all = Object.values(world.subs).flat(); const x = all.find((y) => y.id === sm[1]); return x ? Response.json(x) : Response.json({ error: { code: "resource_missing" } }, { status: 404 }); }
+    if (sm && o.method === "DELETE") return Response.json({ id: sm[1], status: "canceled" });
+    if (u.pathname === "/v1/refunds") return Response.json({ id: "re_1" });
+    return Response.json({ error: {} }, { status: 404 });
+  };
+  const found = await otherPlansByEmail(ENV, " ME@work.org ", "new-login", fake);
+  ok(JSON.stringify(found) === JSON.stringify([{ subscription: "sub_old", tier: "mid" }]), "other login: finds the live Mid billed to this email on the old login, not this login's own, a team's or an ended one " + JSON.stringify(found));
+  ok(!calls.some((c) => c.method !== "GET"), "other login: looking changes nothing");
+  ok((await otherPlansByEmail(ENV, "x' OR email:'someone@else.org", "new-login", fake)).length === 0, "other login: an email that could change the search is refused");
+  ok((await otherPlansByEmail(ENV, "nobody@none.org", "new-login", fake)).length === 0 && (await otherPlansByEmail({ ok: false }, "me@work.org", "new-login", fake)).length === 0, "other login: no customer, or no Stripe, finds nothing");
+  const me = { id: "new-login", email: "me@work.org", confirmed_at: "2026-12-01T00:00:00Z" };
+  calls.length = 0;
+  let r = await retireOtherPlan(ENV, me, "sub_old", fake, NOW);
+  ok(r && r.tier === "mid" && r.refunded === 400 && r.subscription === "sub_old", "on a yes: the old login's Mid is canceled and the unused two thirds refunded");
+  ok(calls.some((c) => c.method === "DELETE" && c.idem === "osap-retire-sub_old") && calls.some((c) => c.url.endsWith("/refunds") && c.idem === "osap-retire-refund-sub_old" && /team_seat_other_login/.test(decodeURIComponent(c.body))), "on a yes: keyed cancel and refund, tagged as another login");
+  calls.length = 0;
+  ok((await retireOtherPlan(ENV, me, "sub_x", fake, NOW)) === null && !calls.some((c) => c.method !== "GET"), "never a subscription billed to someone else's email");
+  ok((await retireOtherPlan(ENV, me, "sub_mine", fake, NOW)) === null, "never this login's own (the seat path handles it)");
+  ok((await retireOtherPlan(ENV, me, "sub_team", fake, NOW)) === null && (await retireOtherPlan(ENV, me, "sub_gone", fake, NOW)) === null, "never a team's, never an ended one");
+  ok((await retireOtherPlan(ENV, { ...me, confirmed_at: null }, "sub_old", fake, NOW)) === null && (await retireOtherPlan(ENV, me, "sub_x/../y", fake, NOW)) === null, "an unconfirmed email or a malformed id does nothing");
+  ok(!calls.some((c) => c.method !== "GET"), "none of those changed anything");
+
+  // the hook asks (writes the offer) and never cancels the other login by itself
+  const meta = { osap_seat: { team: "team-" + "b".repeat(32), until: "2099-01-01T00:00:00.000Z" } };
+  const admin = { saved: null, getUser: async () => ({ id: "new-login", appMetadata: meta }), updateUser: async (id, b) => { admin.saved = b; } };
+  calls.length = 0;
+  await seatReplacesPlan(admin, ENV, fake)({ ...me, appMetadata: meta }, meta.osap_seat);
+  const off = admin.saved && admin.saved.app_metadata.osap_offer;
+  ok(off && off.kind === "other_plans" && off.plans.length === 1 && off.plans[0].subscription === "sub_old" && !admin.saved.app_metadata.osap_notice, "seat starts: the other login's plan is put to the person as a question");
+  ok(!calls.some((c) => c.method !== "GET"), "seat starts: nothing on the other login is canceled without a yes");
+
+  // the account function: the answer
+  globalThis.Netlify = { env: { get: () => "" } };
+  const fnA = await import("../netlify/functions/osap-account.mjs");
+  let store = { "new-login": { osap_offer: off } };
+  fnA.useIdentity(() => ({ getUser: async (id) => ({ id, appMetadata: store[id] }), updateUser: async (id, b) => { store[id] = b.app_metadata; } }));
+  fnA.useFetch(fake);
+  fnA.useEnv((k) => ({ STRIPE_SECRET_KEY: "sk_test_x", STRIPE_PRICE_MID: "price_mid_m", STRIPE_PRICE_MID_YEAR: "price_mid_y", STRIPE_PRICE_FULL: "price_full_m", STRIPE_PRICE_FULL_YEAR: "price_full_y", STRIPE_MANAGED: "on" })[k]);
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = async (u, o = {}) => String(u).endsWith("/.netlify/identity/user")
+    ? ((o.headers || {}).authorization === "Bearer tok-me" ? Response.json(me) : new Response("{}", { status: 401 })) : realFetch(u, o);
+  const post = (tok, body) => fnA.default(new Request("https://osap.test/api/osap-account", { method: "POST", headers: { authorization: "Bearer " + tok, "content-type": "application/json" }, body: JSON.stringify(body) }));
+  ok((await post("tok-nobody", { offer: "cancel" })).status === 401, "answer: signed out is refused");
+  ok((await post("tok-me", { offer: "maybe" })).status === 400, "answer: only cancel or keep");
+  calls.length = 0;
+  let res = await post("tok-me", { offer: "keep" });
+  ok(res.status === 200 && !store["new-login"].osap_offer && !calls.some((c) => c.method !== "GET"), "answer keep: nothing canceled, not asked again");
+  store["new-login"] = { osap_offer: off, roles: ["x"] };
+  res = await post("tok-me", { offer: "cancel" }); const j = await res.json();
+  ok(res.status === 200 && j.done.length === 1 && j.done[0].refunded > 0 && !store["new-login"].osap_offer && store["new-login"].roles[0] === "x", "answer cancel: the old login's plan is canceled and refunded, the question cleared, the rest kept " + JSON.stringify(j));
+  globalThis.fetch = realFetch;
 }
 
 if (fails) { console.error(fails + " failed"); process.exit(1); }

@@ -184,6 +184,15 @@ await applyBilling(S, { kind: "subscription", event: "evt_o1", at: "2026-10-26T0
 tp = await S.get("t/" + P);
 ok(tp.plan === "org" && tp.seats === 30 && tp.pilot.used && tp.status === "active", "the Organisation year is on: 30 seats, the credit used");
 
+/* ---------- the last person on a paid team cannot leave it billing with nobody on it ---------- */
+{
+  const LS = memoryStore(), solo = acct("u-solo", "solo@test.org");
+  const sid = (await run(LS, solo, { cmd: "create", op: op(), name: "Solo", plan: "team", seats: 3 })).view.id;
+  await applyBilling(LS, bev(sid, "solo1", "active", "2026-10-25T01:05:00Z", 3), NOW);
+  await refused(run(LS, solo, { cmd: "leave", op: op(), team: sid }, { now: NOW }), 400, "the last person on a paid team cannot leave it billing with nobody on it");
+  const other = acct("u-solo2", "solo2@test.org"), sid2 = (await run(LS, other, { cmd: "create", op: op(), name: "Unpaid", plan: "team", seats: 3 })).view.id;
+  ok(!!(await run(LS, other, { cmd: "leave", op: op(), team: sid2 }, { now: NOW })), "an unpaid team can still be left by its last person");
+}
 /* ---------- launch places run out ---------- */
 const L = memoryStore();
 await L.setJSON("launch", { teams: Array.from({ length: 10 }, (_, i) => "team-" + String(i).padStart(32, "0")) });

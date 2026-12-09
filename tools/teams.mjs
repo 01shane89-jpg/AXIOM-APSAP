@@ -287,6 +287,9 @@ export async function run(store, actor, body, opts = {}) {
         if (!Object.prototype.hasOwnProperty.call(t.members, uid)) throw bad("That person is not in the team.");
         const m = t.members[uid];
         if (m.admin && admins(t) === 1 && Object.keys(t.members).length > 1) throw bad("A team needs an admin. Make someone else admin first.");
+        // the last person on a paid team: leaving would leave its plan billing with nobody on it (leaving-a-team walk, 2026-12-09)
+        if (Object.keys(t.members).length === 1 && (t.status === "active" || t.status === "past_due"))
+          throw bad("You are the only person on this paid team, so leaving would leave its plan billing with nobody on it. Cancel the team's plan first under Manage or cancel plan (sign in there with the email the team paid with), or invite someone and make them admin.");
         delete t.members[uid];
         seats.push({ uid, seat: null });
         // out of the team's cases too, by the admin who removed them (a person leaving takes themselves out)
