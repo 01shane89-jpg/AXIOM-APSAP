@@ -83,6 +83,15 @@ Full keeps that plan: cancel it by hand. After a Mid to Full switch, the last in
 the unused part of that difference. Handle a larger refund by hand if the customer asks (refunds.html: the 14-day guarantee
 still applies).
 
+### A paid plan on another OSAP login
+
+When the seat starts, OSAP also looks in Stripe for customers whose billing email is the joining account's confirmed email
+and whose live Mid or Full belongs to a *different* OSAP account (`otherPlansByEmail`). It never cancels those by itself: it
+writes `app_metadata.osap_offer` and the page asks once ("Cancel it and refund" / "Keep it"). On a yes,
+`POST /api/osap-account { offer: "cancel" }` checks each subscription again (live, personal, another account, billed to
+this account's own confirmed email) and cancels and refunds it the same way (refund metadata `osap_reason=team_seat_other_login`).
+"Keep it" clears the question. A failed cancel stays in the offer and logs `check by hand`.
+
 ### Handing back a launch-offer place
 
 The launch offer has a limited number of places (`LAUNCH.customers`). A team holds a place once its paid subscription carries

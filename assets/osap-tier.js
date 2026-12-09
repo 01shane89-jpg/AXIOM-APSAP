@@ -211,7 +211,7 @@
     if (!BOX || BOX.hidden) return;
     var dis = UI.busy ? " disabled" : "", me = tier();
     var wall = isWall(), terms = UI.mode === "terms" && needTerms(), stay = wall || UI.recover || terms;
-    var title = terms ? "Terms of Service" : UI.mode === "newpw" ? (UI.recover ? "Choose a new password" : "Change password") : wall ? "Sign in to OSAP" : UI.mode === "users" ? "Users" : UI.mode === "support" ? "Support" : UI.mode === "qa" ? "QA note" : UI.mode === "team" ? "Team and organization" : UI.mode === "teaminvite" ? "You are invited to a team" : UI.mode === "teamtour" ? "Your team" : "Plan and sign-in";
+    var title = terms ? "Terms of Service" : UI.mode === "newpw" ? (UI.recover ? "Choose a new password" : "Change password") : wall ? "Sign in to OSAP" : UI.mode === "users" ? "Users" : UI.mode === "support" ? "Support" : UI.mode === "qa" ? "QA note" : UI.mode === "team" ? "Team and organization" : UI.mode === "teaminvite" ? "You are invited to a team" : UI.mode === "teamtour" ? "Your team" : UI.mode === "teamoffer" ? "Another OSAP plan of yours" : "Plan and sign-in";
     /* the sign-in screen is the first thing people see: the logo and name above the form, as on the loading screen */
     var h = '<div class="cbox">' + (wall ? '<div class="trbrand"><img src="assets/logo-cover.webp" alt=""><span>AXIOM OSAP</span></div>' : "") + '<div class="chead"><h2 id="tr-h">' + title + "</h2>" + (stay ? "" : '<button type="button" class="x" aria-label="Close">&times;</button>') + "</div>" +
       '<p class="trmsg" role="status"' + (UI.msg ? "" : " hidden") + ">" + esc(UI.msg) + "</p>";
@@ -235,6 +235,8 @@
       h += inviteHtml();
     } else if (UI.mode === "teamtour") {
       h += tourHtml();
+    } else if (UI.mode === "teamoffer") {
+      h += offerHtml();
     } else if (UI.mode === "signin" || UI.mode === "signup") {
       var up = UI.mode === "signup";
       h += '<form data-tr-form="' + UI.mode + '"><label>Email<input type="email" name="email" autocomplete="username" autocapitalize="none" spellcheck="false" required value="' + esc(UI.email || "") + '"></label>' +
@@ -883,7 +885,7 @@
      2. Once the seat is on, a four-card team tour: the new plan (and the personal plan that was replaced, with its refund),
         team alert areas, team cases, and who runs the team. Once per team on this device; closing it counts as done.
      3. A replaced-plan note with no tour to carry it (the tour already seen) shows on its own, once. */
-  var JF = { busy: false, invite: null, tour: null, step: 0, notice: null };
+  var JF = { busy: false, invite: null, tour: null, step: 0, notice: null, offer: null };
   var TOUR_DONE = "osap-teamtour", NOTICE_SEEN = "osap-notice-seen";
   function freshNotice() {
     var n = CFG && CFG.notice;
@@ -898,6 +900,9 @@
     if (CFG.seat && !done[CFG.seat.team]) { JF.busy = true; teamsApi().then(startTour, function () { JF.busy = false; }); return; }
     var n = freshNotice();
     if (n) { lSet(NOTICE_SEEN, n.at); setTimeout(function () { open("plans", noticeText(n)); }, 0); return; }
+    /* a paid plan billed to this email on another of their OSAP logins (tools/stripe.mjs otherPlansByEmail): asked once */
+    var o = CFG.offer;
+    if (CFG.seat && o && o.kind === "other_plans" && o.at && lGet("osap-offer-seen") !== o.at) { JF.offer = o; open("teamoffer"); return; }
     if (!CFG.seat && sGet("osap-invite-check") !== "1") {
       sSet("osap-invite-check", "1"); JF.busy = true;
       teamsApi().then(function (j) {
@@ -928,6 +933,28 @@
       '<div class="trbtns"><button type="button" class="refresh primary" data-tm="accept" data-team="' + esc(v.id) + '"' + dis + ">Join team</button>" +
       '<button type="button" class="refresh" data-tr="notnow"' + dis + ">Not now</button></div>" +
       '<p class="obs">Not now keeps the invite: we ask again the next time you open OSAP, and it stays under Settings, Plan and sign-in, Team plans and my team.</p>';
+  }
+  function offerHtml() {
+    var o = JF.offer || {}, tiers = (o.tiers || []).map(function (t) { return name(t); }), dis = UI.busy ? " disabled" : "";
+    var what = tiers.length > 1 ? "plans (" + esc(tiers.join(" and ")) + ")" : esc((tiers[0] || "paid") + " plan");
+    return "<p>We found an OSAP " + what + " billed to <b>" + esc(CFG.email || "this email") + "</b> on a different OSAP login of yours. Your team seat already covers everything it gives you.</p>" +
+      "<p>Cancel it now? We refund the unused part to the card it was paid with, and Stripe emails the receipt. If you keep it, it goes on billing as before.</p>" +
+      '<div class="trbtns"><button type="button" class="refresh primary" data-tr="offercancel"' + dis + ">Cancel it and refund</button>" +
+      '<button type="button" class="refresh" data-tr="offerkeep"' + dis + ">Keep it</button></div>" +
+      '<p class="obs">We ask this once. You can also cancel it later from that login, under Manage or cancel plan.</p>';
+  }
+  function answerOffer(a) {
+    if (JF.offer) lSet("osap-offer-seen", JF.offer.at);
+    UI.busy = true; say(a === "cancel" ? "Canceling…" : "Saving…");
+    return session().then(function (s) {
+      return fetch("api/osap-account", { method: "POST", headers: { authorization: "Bearer " + s.access_token, "content-type": "application/json" }, body: JSON.stringify({ offer: a }), cache: "no-store" });
+    }).then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { r: r, j: j }; }); }).then(function (x) {
+      UI.busy = false; JF.offer = null; if (CFG) CFG.offer = null;
+      var d = (x.j.done || []), paid = d.reduce(function (s, p) { return s + (p.refunded || 0); }, 0);
+      if (a === "keep") { close(); return; }
+      if (!x.r.ok || x.j.failed) { say("Not everything could be canceled just now. We will sort it out: write to support@axiom-intelligence-systems.com if it bills again."); return; }
+      say(d.length ? "Canceled. " + (paid > 0 ? money(paid, d[0].currency) + " is being refunded to your card. " : "") + "A receipt comes by email." : "That plan had already ended. Nothing more to do.");
+    }, function () { UI.busy = false; say("That did not go through. Check your connection and try again."); if (JF.offer) lSet("osap-offer-seen", null); });
   }
   function tourCards() {
     var t = JF.tour || {}, admin = t.role === "admin", n = JF.notice;
@@ -1087,11 +1114,11 @@
     if (k === "pay") { teamPay(id); return; }
     if (k === "accept") { teamCmd({ cmd: "accept", team: id }, "Joining…", "You joined the team."); return; }
     if (k === "decline") { teamCmd({ cmd: "decline", team: id }, "Declining…", "Invite declined."); return; }
-    if (k === "remove") { if (!W.confirm("Remove this person from the team? They lose the seat and are removed from the team's cases.")) return; teamCmd({ cmd: "remove", team: id, member: b.getAttribute("data-member") }, "Removing…", "Removed."); return; }
+    if (k === "remove") { if (!W.confirm("Remove this person from the team? They lose the seat and are removed from the team's cases.")) return; teamCmd({ cmd: "remove", team: id, member: b.getAttribute("data-member") }, "Removing…", "Removed. Their seat stays paid to the end of this period and is free for someone new. To pay for fewer seats, change the seats below."); return; }
     if (k === "admin" || k === "unadmin") { teamCmd({ cmd: "admin", team: id, member: b.getAttribute("data-member"), on: k === "admin" }, "Saving…", "Saved."); return; }
     if (k === "uninvite") { teamCmd({ cmd: "uninvite", team: id, email: b.getAttribute("data-email") }, "Canceling the invite…", "Invite canceled."); return; }
     if (k === "unlink") { teamCmd({ cmd: "unlink", team: id, "case": b.getAttribute("data-case") }, "Unlinking…", "Case unlinked."); return; }
-    if (k === "leave") { if (!W.confirm("Leave the team? You lose the seat and leave the team's cases.")) return; teamCmd({ cmd: "leave", team: id }, "Leaving…", "You left the team."); }
+    if (k === "leave") { if (!W.confirm("Leave the team? You lose the seat and the team's cases and alert areas, and go back to the Free plan. Your own saved work stays, and you can buy Mid or Full again at any time.")) return; teamCmd({ cmd: "leave", team: id }, "Leaving…", "You left the team."); }
   }
   function onClick(e) {
     var t = e.target;
@@ -1112,7 +1139,8 @@
     if (k === "swno") { UI.sw = null; say(""); return; }
     if (k === "notnow") { JF.invite = null; close(); return; }
     if (k === "tournext" || k === "tourback") { JF.step += k === "tournext" ? 1 : -1; render(); return; }
-    if (k === "tourdone") { close(); return; }
+    if (k === "tourdone") { close(); setTimeout(joinFlow, 300); return; }
+    if (k === "offercancel" || k === "offerkeep") { answerOffer(k === "offercancel" ? "cancel" : "keep"); return; }
     if (k === "signin" || k === "signup" || k === "plans" || k === "newpw") {
       var typed = BOX.querySelector('input[name="email"]'); if (typed && typed.value) UI.email = typed.value.trim();
       UI.mode = k; say(""); return;
