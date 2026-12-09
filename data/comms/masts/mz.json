@@ -1,4 +1,4 @@
-{"cc":"mz","at":"2026-11-09T12:30:32Z","base":"2026-11-09T12:29:03Z","m":[
+{"cc":"mz","at":"2026-12-09T03:59:14Z","base":"2026-12-09T03:57:46Z","m":[
 ["n10176195984",-25.84081,31.93069,{"height":"48","man_made":"communications_tower","material":"steel","tower:construction":"lattice","tower:type":"communication"}],
 ["n10754453528",-25.92559,32.48051,{"communication:mobile_phone":"yes","man_made":"communications_tower","material":"steel","operator":"vodacom","tower:type":"communication"}],
 ["n11070224973",-13.34966,39.63887,{"communication:mobile":"yes","man_made":"tower","operator":"Movitel","tower:construction":"lattice","tower:type":"communication"}],
