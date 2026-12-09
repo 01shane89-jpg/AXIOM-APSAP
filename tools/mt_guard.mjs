@@ -43,7 +43,7 @@
 
 import { MONTHS } from "./mt_months.mjs";
 import { WEEKDAYS } from "./mt_weekdays.mjs";
-import { extraCount, extraHarm, numberWordValues } from "./mt_facts.mjs";
+import { extraCount, extraHarm, extraQuake, numberWordValues } from "./mt_facts.mjs";
 import { missingThaiPlace } from "./th_places.mjs";
 import { thaiDeathAdded, thaiCurrencyAdded, thaiCountryAdded, thaiVictimWrong } from "./mt_thai.mjs";
 import { zhCombinedCountLost, zhCarrierAdded } from "./mt_zh.mjs";
@@ -116,6 +116,9 @@ export function mtSuspect(orig, en, now = Date.now(), lang = "") {
   if (c) return "casualty count " + c + " not in the original";
   const h = extraHarm(orig, en, lang);
   if (h) return "\"" + h + "\" not in the original";
+  // an earthquake the original does not name (a landslide given as "earthquake", 2026-12-06; tools/mt_facts.mjs extraQuake)
+  const qk = extraQuake(orig, en, lang);
+  if (qk) return "\"" + qk + "\" not in the original";
   // Thai: a death, a foreign currency or a country the Thai does not have (tools/mt_thai.mjs)
   const td = thaiDeathAdded(orig, en);
   if (td) return "\"" + td + "\" not in the original";
