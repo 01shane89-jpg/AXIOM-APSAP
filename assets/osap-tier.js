@@ -28,6 +28,32 @@
      scripts rewrite the address to the view they open (osap-start.js, the tab router), which would lose it */
   var EMAIL_LINK = /(?:^|[#&])(confirmation|recovery)_token=([^&]+)/.exec(location.hash || "");
   if (EMAIL_LINK) try { history.replaceState(null, "", location.pathname + location.search); } catch (e) { /* keep the address */ }
+  /* Preview pass (tools/preview_pass.mjs, Shane 2026-12-09: "For previews make it so I don't need to sign in"): a deploy
+     preview is its own address, so the owner's sign-in on the live site is carried to it rather than typed again there. */
+  var LIVE = "https://osap.axiom-intelligence-systems.com", K_PREQ = "osap-preview-req", K_PTRY = "osap-preview-try";
+  var PREVIEW = /^deploy-preview-([1-9][0-9]{0,5})--axiom-osap\.netlify\.app$/.exec(location.hostname), PASS_WHY = null;
+  function safeBack(b) { b = String(b == null ? "/" : b); return b.length < 2000 && /^\/(?![\/\\])[^#\s\\]*$/.test(b) ? b : "/"; }
+  if (PREVIEW && /(?:^|[#&])osap-pass=/.test(location.hash || "")) {
+    /* back from the live site: its token (or why not) after the #, taken off the address before anything else reads it */
+    var hp = new URLSearchParams(location.hash.slice(1)), ptok = hp.get("osap-pass") || "", pexp = Number(hp.get("osap-exp")) || 0;
+    try { history.replaceState(null, "", location.pathname + location.search); } catch (e) { /* keep the address */ }
+    if (/^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(ptok) && pexp > 60) {
+      var pa = keep({ access_token: ptok, expires_in: Math.min(pexp, 3600) });
+      if (pa) { pa.pass = 1; lSet(K_AUTH, pa); }
+      location.reload(); return; /* start again signed in, so every data file is asked for with the token */
+    }
+    PASS_WHY = hp.get("osap-why") || "error";
+  }
+  /* on the live site: a preview asking for the sign-in (?osap-preview=<PR>&osap-back=<path>), kept for this tab so it
+     survives signing in here first, and taken off the address */
+  if (!PREVIEW && location.origin === LIVE && /[?&]osap-preview=/.test(location.search)) {
+    try {
+      var q2 = new URLSearchParams(location.search), pn = Number(q2.get("osap-preview"));
+      if (Number.isInteger(pn) && pn > 0 && pn < 1e6) sSet(K_PREQ, JSON.stringify({ pr: pn, back: safeBack(q2.get("osap-back")) }));
+      q2.delete("osap-preview"); q2.delete("osap-back");
+      history.replaceState(null, "", location.pathname + (String(q2) ? "?" + q2 : "") + location.hash);
+    } catch (e) { /* no request kept */ }
+  }
   /* empty stand-ins for the paid files the page loads with plain script tags at start (index.html), so that on a plan without
      them the page opens with those parts empty instead of stopping. The real file, when the plan has it, replaces them. */
   if (!W.BORDER) W.BORDER = { border: [], bands: { "20": [], "50": [] }, tambons: [], assets: [] };
@@ -89,7 +115,7 @@
     var a = lGet(K_AUTH);
     if (!a) return Promise.resolve(null);
     if (a.until - Date.now() > 300000) { cookie(a.access_token, (a.until - Date.now()) / 1000); return Promise.resolve(a); }
-    if (!a.refresh_token) { forget(); return Promise.resolve(null); }
+    if (!a.refresh_token) { forget(); if (a.pass) passHop(); return Promise.resolve(null); }
     if (renewing) return renewing;
     renewing = tokenGrant({ grant_type: "refresh_token", refresh_token: a.refresh_token }).catch(function (err) {
       var b = lGet(K_AUTH);
@@ -98,6 +124,57 @@
       return a.until > Date.now() ? a : null;
     }).then(function (r) { renewing = null; return r; });
     return renewing;
+  }
+
+  /* ---------- preview pass (tools/preview_pass.mjs) ---------- */
+  /* on a preview: go to the live site for its sign-in, at most once in two minutes in this tab, so a refusal never loops */
+  function passHop() {
+    if (!PREVIEW || PASS_WHY) return false;
+    var t = Number(sGet(K_PTRY) || 0);
+    if (Date.now() - t < 120000) return false;
+    sSet(K_PTRY, String(Date.now()));
+    if (W.OSAP_BOOT) W.OSAP_BOOT.show();
+    location.replace(LIVE + "/?osap-preview=" + PREVIEW[1] + "&osap-back=" + encodeURIComponent(safeBack(location.pathname + location.search)));
+    return true;
+  }
+  var PASS_SAY = {
+    owner: "Previews open without a sign-in only for the owner's account. Sign in here to use this preview.",
+    pr: "This preview is not from a pull request on the OSAP repository, so your sign-in was not passed to it. Sign in here only if you trust it.",
+    check: "Could not check this preview with GitHub just now, so your sign-in was not passed to it. Reload in a minute, or sign in here.",
+    signin: "The live site was not signed in. Sign in here, or sign in on the live site first.",
+    error: "Your sign-in from the live site did not arrive. Sign in here, or reload to try again.",
+  };
+  /* on the live site, signed in, with a preview asking: hand this account's token to that preview once the server agrees */
+  function passGive(req) {
+    var origin = "https://deploy-preview-" + req.pr + "--axiom-osap.netlify.app", back = safeBack(req.back);
+    var go = function (frag) { location.replace(origin + back + "#" + frag); };
+    if (W.OSAP_BOOT) W.OSAP_BOOT.show();
+    return session().then(function (a) {
+      if (!a) throw { why: "signin" };
+      /* a fresh token, so the preview has close to an hour before it comes round again */
+      return a.refresh_token && a.until - Date.now() < 1800000 ? tokenGrant({ grant_type: "refresh_token", refresh_token: a.refresh_token }) : a;
+    }).then(function (a) {
+      return fetch("api/osap-preview-pass", { method: "POST", cache: "no-store", headers: { authorization: "Bearer " + a.access_token, "content-type": "application/json" }, body: JSON.stringify({ pr: req.pr }) })
+        .then(function (r) { return r.json().catch(function () { return {}; }); })
+        .then(function (j) {
+          if (!j || j.ok !== true) throw { why: (j && j.why) || "check" };
+          go("osap-pass=" + encodeURIComponent(a.access_token) + "&osap-exp=" + Math.floor((a.until - Date.now()) / 1000));
+        });
+    }).catch(function (e) { go("osap-pass=&osap-why=" + encodeURIComponent((e && e.why) || "check")); });
+  }
+  /* called once the plan is known: true when it has taken over the start (a hop away, or a note on the sign-in screen) */
+  function passStart() {
+    if (PREVIEW) {
+      if (!isWall()) return false;
+      if (PASS_WHY) { open("signin", PASS_SAY[PASS_WHY] || PASS_SAY.error); return true; }
+      return passHop();
+    }
+    var req = null; try { req = JSON.parse(sGet(K_PREQ) || "null"); } catch (e) { req = null; }
+    if (!req || !req.pr) return false;
+    if (!CFG.signedIn) { open("signin", "Sign in here once, and preview " + req.pr + " opens signed in as you."); return true; }
+    sSet(K_PREQ, null);
+    passGive(req);
+    return true;
   }
 
   /* ---------- the plan ---------- */
@@ -1263,6 +1340,7 @@
         /* a reset link opened in this tab, and the page reloaded before the new password was saved */
         if (sGet(K_NEWPW) && CFG.signedIn) { UI.recover = true; open("newpw"); return; }
         sSet(K_NEWPW, null);
+        if (passStart()) return;
         if (needTerms()) { open("terms"); return; }
         if (isWall()) open("signin", MOVED ? MOVED_MSG : "");
         else if (MOVED) open("plans", MOVED_MSG);
