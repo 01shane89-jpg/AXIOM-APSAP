@@ -1,6 +1,6 @@
 // Flash alerts (tools/flash_lib.mjs, tools/push_watches.mjs, tools/push_lib.mjs validate).
 // Run from the repo root: node tests/flash.test.mjs
-import { isFlash, serious, upgradeOf, wanted, lagMin, median } from "../tools/flash_lib.mjs";
+import { isFlash, serious, upgradeOf, wanted, lagMin, median, stepReason } from "../tools/flash_lib.mjs";
 import { validate } from "../tools/push_lib.mjs";
 
 let fails = 0;
@@ -51,6 +51,12 @@ const base = { id: "wtest01", topic: "osap-abcdefghijklmnop1234", cc: "th", name
 ok(validate({ ...base, flash: true }).watch.flash === true, "validate keeps flash: true");
 ok(!("flash" in validate({ ...base }).watch), "no flash field when it is not set");
 ok(!("flash" in validate({ ...base, flash: "yes" }).watch), "a flash value the app does not make is dropped");
+
+// stepReason: a failed child step names how long it ran, why it stopped and its last error line (9 Dec 2026, GDACS fast lane)
+ok(stepReason({ signal: "SIGTERM", stderr: "GDACS API failed for TC HTTP 503\n" }, 75012, 75000) === "after 75 s, stopped at the 75 s limit: GDACS API failed for TC HTTP 503", "a step killed at its limit says so, with its last error line");
+ok(stepReason({ status: 1, stderr: "GDACS API failed for every type, using RSS\nGDACS failed: HTTP 403 Request Rejected\n" }, 4200, 75000) === "after 4.2 s, exit 1: GDACS failed: HTTP 403 Request Rejected", "a step that exits 1 gives its exit code and the last line");
+ok(/no error text$/.test(stepReason({ status: 1, stderr: "" }, 10, 75000)), "no stderr: says so instead of a blank");
+ok(stepReason(null, 0, 1000).startsWith("after 0 s, exit ?"), "no error object does not throw");
 
 console.log(fails ? `${fails} failed` : "all passed");
 process.exit(fails ? 1 : 0);
