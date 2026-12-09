@@ -75,6 +75,14 @@ export function countOf(obj, key) {
 
 const mins = (ms) => Math.round(ms / 60000);
 
+// a feed written as one file per country (tools/health.json "each"): which countries' own newest stamp is older than the limit.
+// files: [{ cc, stamp: ISO or null }] -> { n, of, list: up to 8 codes } (a missing or unreadable file counts as behind)
+export function behindOf(files, maxMin, now = Date.now()) {
+  const late = (files || []).filter((x) => { const t = parseStamp(x.stamp); return !t || now - t > maxMin * 60000; });
+  return { n: late.length, of: (files || []).length, list: late.slice(0, 8).map((x) => x.cc) };
+}
+export function behindWhy(b) { return b.n + " of " + b.of + " countries behind (" + b.list.join(", ") + (b.n > b.list.length ? ", …" : "") + ")"; }
+
 // -> { state: "ok" | "amber" | "down", ageMin, problems: [{ id, name, why, key }], alerts: [lines], fp }
 // A key feed that is stale, empty or mostly failing, or no refresh at all for downMin, makes it "down" (and alerts the keeper).
 // Anything else wrong is "amber". What app readers see is ev.ui (userView below), which is milder.
@@ -98,6 +106,9 @@ export function evaluate(health, cfg, now = Date.now()) {
     else if (f.minItems > 0 && typeof f.n === "number" && f.n < f.minItems) why = f.n + " items";
     // runs, answers, holds items, but almost no source has anything new (freshSources above)
     else if (f.freshMin > 0 && typeof f.fresh === "number" && f.fresh < f.freshMin) why = "only " + f.fresh + " source" + (f.fresh === 1 ? "" : "s") + " with anything new in " + f.freshHours + " h";
+    // fresh index, stale parts: one file per country behind a fresh index (10 Dec 2026: the US daily summary on a phone read
+    // 27 Nov while the index was new; build() counts each country's own newest day, behindOf below)
+    else if (f.behind && f.behind.n > 0) why = behindWhy(f.behind);
     if (why) problems.push({ id: f.id, name: f.name || f.id, why, key: !!f.key });
   }
   // a scheduled data job past its limit (lateJobs below) is a stale data set the reader can't see from a feed stamp: it turns the

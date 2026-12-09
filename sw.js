@@ -17,6 +17,10 @@ const SHELL = "asap-shell-" + VERSION, TILES = "asap-tiles", MAX_TILES = 1500, O
 // A phone on a slow connection opens from its saved copies rather than waiting: feed files wait at most DATA_WAIT ms and the
 // page itself PAGE_WAIT ms for the network; the network copy keeps downloading and is used on the next open.
 const DATA_WAIT = 1200, PAGE_WAIT = 2500;
+// A saved data copy older than OLD_COPY_MS is not taken just because the network is slow: the page waits up to OLD_WAIT ms more
+// for the network copy (10 Dec 2026: a phone showed the daily summary saved on 27 Nov, 13 days old, while the site's was new).
+const OLD_COPY_MS = 6 * 3600e3, OLD_WAIT = 8000;
+const oldCopy = (r) => { const t = Date.parse((r && r.headers.get("date")) || ""); return isFinite(t) && Date.now() - t > OLD_COPY_MS; };
 const OWNER_ONLY = [/^\/locked\//, /^\/data\/live\/gnss\//, /^\/assets\/osap-(rfi|radarcov|radarsite|gnss|darkships|airdark|satplanes|planes-lib|planes-worker|quiet|ugf|ugf-data)\.js$/];
 const PRECACHE = [
 "./",
@@ -706,7 +710,10 @@ const DATA = "asap-data";
 const home = (u) => new URL(u, self.registration.scope).href;
 const isData = (u) => /\/data\//.test(new URL(u, self.registration.scope).pathname);
 const store = (u) => (isData(u) ? DATA : SHELL);
-const save = (req, res) => caches.open(store(typeof req === "string" ? req : req.url)).then((c) => c.put(req, res)).catch(() => {});
+// A data copy that cannot be kept (the device's storage for this site is full) is tried once more after the map tile cache is
+// halved: otherwise every newer copy was dropped without a word and the page kept the last one that fitted, days old.
+const save = (req, res) => { const back = res.clone(); return caches.open(store(typeof req === "string" ? req : req.url)).then((c) => c.put(req, res)
+  .catch(() => trim(TILES, MAX_TILES / 2).then(() => c.put(req, back)))).catch(() => {}); };
 // Hidden areas (assets/osap-lock.js, tools/seal_hidden.mjs): these files are sealed in the repository and on the site, readable only
 // with an owner device's private key. While that device is unlocked the page keeps the key in IndexedDB ("osap-lock", as a
 // CryptoKey that cannot be exported) with its end time, and this worker opens the sealed files on their way to the page. The
@@ -877,7 +884,11 @@ self.addEventListener("fetch", (e) => {
     // the network copy keeps downloading and is saved for the next open (or Refresh now, above).
     const wait = /\/data\//.test(url.pathname) ? DATA_WAIT : PAGE_WAIT;
     e.respondWith(Promise.race([net.catch(() => null), new Promise((r) => setTimeout(() => r(null), wait))])
-      .then((res) => res || caches.match(req, { ignoreSearch: true }).then((r) => r || net)).catch(fallback).then(opened(req)));
+      .then((res) => res || caches.match(req, { ignoreSearch: true }).then((r) => {
+        if (!r) return net;
+        if (wait !== DATA_WAIT || !oldCopy(r)) return r;
+        return Promise.race([net.then((n) => (n && n.ok ? n : r), () => r), new Promise((ok) => setTimeout(() => ok(r), OLD_WAIT))]);
+      })).catch(fallback).then(opened(req)));
     return;
   }
   if (url.origin === location.origin) {

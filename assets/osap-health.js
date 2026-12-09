@@ -78,6 +78,7 @@
       else if (ref - t > max * 60000) why = "last updated " + ago(now - t) + " ago";
       else if (f.src && f.src.ok + f.src.fail >= 4 && f.src.fail > f.src.ok) why = f.src.fail + " of " + (f.src.ok + f.src.fail) + " sources failing";
       else if (f.minItems > 0 && typeof f.n === "number" && f.n < f.minItems) why = f.n + " items";
+      else if (f.behind && f.behind.n > 0) why = f.behind.n + " of " + f.behind.of + " countries behind (" + f.behind.list.join(", ") + (f.behind.n > f.behind.list.length ? ", …" : "") + ")";
       if (why) probs.push({ name: f.name || f.id, why: why, key: !!f.key });
     });
     /* a scheduled data job past its limit (health_lib lateJobs) is named like a late minor feed: amber, never a phone alert */
