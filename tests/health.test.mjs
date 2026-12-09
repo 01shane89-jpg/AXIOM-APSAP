@@ -354,3 +354,27 @@ console.log("health tests passed");
   }
   console.log("late job restart checks passed");
 }
+
+// steps cut off inside a green run (stepOutcomes): 8 Dec 2026, the news index step hit its limit on every news run for 3 h
+{
+  const { stepOutcomes } = await import("../tools/health_lib.mjs");
+  const ENV = "Local news=success;News search index=failure;Story coverage and spikes=success";
+  let s = stepOutcomes(null, ENV, "2026-12-08T21:40:00Z", "r1");
+  assert.deepEqual(s.list.map((x) => [x.name, x.ok]), [["Local news", true], ["News search index", false], ["Story coverage and spikes", true]]);
+  assert.equal(s.list[1].failSince, "2026-12-08T21:40:00Z");
+  // the fast lane does not run them (empty outcome): the last real outcome is kept, not wiped
+  s = stepOutcomes(s, "Local news=;News search index=;Story coverage and spikes=", "2026-12-08T21:55:00Z", "r2");
+  assert.equal(s.list[1].ok, false); assert.equal(s.list[1].at, "2026-12-08T21:40:00Z");
+  // failing again keeps the first failure time; a success clears it
+  s = stepOutcomes(s, ENV, "2026-12-08T22:26:00Z", "r3");
+  assert.equal(s.list[1].failSince, "2026-12-08T21:40:00Z");
+  s = stepOutcomes(s, "News search index=success;Local news=skipped", "2026-12-09T00:11:00Z", "r4");
+  assert.equal(s.list[1].ok, true); assert.equal(s.list[1].failSince, undefined); assert.equal(s.list[0].at, "2026-12-08T22:26:00Z");
+  assert.deepEqual(stepOutcomes(null, undefined, "x").list, []);
+  // the workflow passes the outcomes of steps that exist, by id
+  const wf = fs.readFileSync(new URL("../.github/workflows/refresh-flood.yml", import.meta.url), "utf8");
+  const ids = [...wf.matchAll(/steps\.(\w+)\.outcome/g)].map((m) => m[1]);
+  assert.ok(ids.length >= 3);
+  for (const id of ids) assert.match(wf, new RegExp("\\n\\s+id: " + id + "\\n"), id);
+  console.log("step outcome checks passed");
+}

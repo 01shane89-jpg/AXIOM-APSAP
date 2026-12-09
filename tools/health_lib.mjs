@@ -308,3 +308,23 @@ export function lateJobs(jobs, now = Date.now(), at = null) {
     (j.last ? now - Date.parse(j.last) > j.maxMin * 60000 : !(j.since && now - Date.parse(j.since) <= j.maxMin * 60000)))
     .map((j) => ({ file: j.file, name: j.name || j.file, why: j.last ? "last succeeded " + ago(now - Date.parse(j.last)) + " ago (runs at least every " + ago((j.gapMin || (j.maxMin - 180) / 2) * 60000) + ")" : "no successful run on record", last: j.last || null }));
 }
+
+/* Steps cut off inside a green run (refresh-flood.yml): a pull step has continue-on-error, so a step that hits its time limit
+   leaves the run green and the Actions API reports the step as a success. On 8 Dec 2026 the news index step hit its limit on
+   every news run from 21:19Z to 00:11Z and nothing named it. The workflow passes each watched step's outcome to tools/health.mjs
+   (STEP_OUTCOMES, "name=outcome;..."; an empty outcome means the step did not run in this lane); the last real outcome of each
+   is kept, so the other lane's runs do not wipe it. Returns { list: [{ name, ok, at, run, failSince? }] }. */
+export function stepOutcomes(prev, env, at, run) {
+  const list = ((prev && prev.list) || []).filter((x) => x && x.name).map((x) => ({ ...x }));
+  for (const part of String(env || "").split(";")) {
+    const m = /^\s*([^=]+?)\s*=\s*(\w*)\s*$/.exec(part); if (!m || !m[2]) continue;
+    if (m[2] === "skipped") continue;
+    const ok = m[2] === "success";
+    let row = list.find((x) => x.name === m[1]);
+    if (!row) { row = { name: m[1] }; list.push(row); }
+    if (!ok && row.ok !== false) row.failSince = at;
+    if (ok) delete row.failSince;
+    row.ok = ok; row.at = at; if (run) row.run = run;
+  }
+  return { list };
+}
