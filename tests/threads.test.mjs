@@ -10,7 +10,7 @@ import os from "node:os";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
 import { buildCountry, outletBook } from "../tools/stories_lib.mjs";
-import { nameBook, partOf, stem, connect, MAX_LINKS } from "../tools/threads_lib.mjs";
+import { nameBook, partOf, stem, connect, MAX_LINKS, sharesEventWord, STOCK } from "../tools/threads_lib.mjs";
 
 const END = Date.parse("2026-11-14T05:00:00Z");
 const at = (h) => new Date(END - h * 36e5).toISOString().slice(0, 16);
@@ -24,6 +24,17 @@ assert.equal(partOf("Stranded passengers sleep in terminal"), "impact");
 assert.equal(partOf("Ground stop caused by telecom outage, minister says"), "why");
 assert.equal(partOf("Secretary Mullin says there is no threat"), "said");
 assert.equal(partOf("Ground stop ordered for all airports"), "what");
+
+// joining threads on distinctive words: a stock word alone is not one event (8 Dec 2026: Plateau State attacks "More than 70 dead"
+// joined "Two found dead in running car in Lagos" on "dead", then two more "found dead" stories; "Gunmen kill at least 72 in
+// Plateau State" joined "INEC sends election materials to states" on "state")
+const M = (o) => new Map(Object.entries(o));
+assert.ok(STOCK.has(stem("dead")) && STOCK.has(stem("states")) && STOCK.has(stem("killed")) && STOCK.has(stem("found")));
+assert.equal(sharesEventWord(M({ dead: 3, africa: 2, estimat: 1 }), M({ found: 2, dead: 2, runn: 2, car: 2, lago: 2 })), false, "only 'dead' in common: no join");
+assert.equal(sharesEventWord(M({ least: 2, state: 2, gunmen: 1 }), M({ inec: 2, material: 2, state: 2 })), false, "only 'state' in common: no join");
+assert.equal(sharesEventWord(M({ found: 2, dead: 2, stab: 2 }), M({ ethiopian: 2, found: 2, dead: 2 })), false, "'found dead' twice is two stories");
+assert.equal(sharesEventWord(M({ minority: 3, eisenkot: 2 }), M({ minority: 1, emergency: 2 })), true, "an event's own word still joins");
+assert.equal(sharesEventWord(M({ dead: 2, plateau: 3 }), M({ plateau: 1, dead: 1 })), true, "a stock word beside an event word still joins");
 
 // names
 const titles = [
