@@ -8,6 +8,8 @@ tests/locate_smoke.mjs
 tests/state_history_smoke.mjs
 tests/lock_smoke.mjs
 tests/tier_smoke.mjs
+# previews open signed in for the owner only, carried from the live site (tools/preview_pass.mjs); everyone else still signs in
+tests/preview_pass_smoke.mjs
 # the paid path end to end: a Free account buys through checkout (Stripe stand-in), the webhook switches the plan on, paid data opens at once; leaving checkout or cancelling
 tests/paid_path_smoke.mjs
 tests/push_server_smoke.mjs
