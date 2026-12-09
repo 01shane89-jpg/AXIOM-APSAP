@@ -2,7 +2,7 @@
 // Usage: node tests/health.test.mjs
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import { parseStamp, stampOf, sourcesOf, countOf, evaluate, decide, lastAnnounced, fpTag, ago } from "../tools/health_lib.mjs";
+import { parseStamp, stampOf, sourcesOf, countOf, freshSources, evaluate, decide, lastAnnounced, fpTag, ago } from "../tools/health_lib.mjs";
 
 const NOW = Date.parse("2026-09-28T12:00:00Z");
 const iso = (minAgo) => new Date(NOW - minAgo * 60000).toISOString();
@@ -198,6 +198,20 @@ ev = evaluate({ asof: iso(10), feeds: [feed("gdacs", 5, { n: 37, minItems: 1 })]
 assert.equal(ev.state, "ok", "a feed with items is fine");
 ev = evaluate({ asof: iso(10), feeds: [feed("volcano", 5, { key: false, n: 0, minItems: 1 })] }, cfg, NOW);
 assert.equal(ev.state, "amber", "an empty minor feed is amber only");
+// silent zero (9 Dec 2026): fresh stamp, items held, but almost no source has anything new
+{
+  const at = Date.parse("2026-12-09T14:19:00Z"), d = (h) => new Date(at - h * 3600000).toISOString().slice(0, 16);
+  const obj = { sources: [{ ok: true, newest: d(0.5) }, { ok: true, newest: d(1.9) }, { ok: true, newest: d(3) }, { ok: false, newest: d(0.1) },
+    { ok: true, newest: new Date(at + 3600000).toISOString().slice(0, 16) }, { ok: true }] };
+  assert.equal(freshSources(obj, at, 2), 2, "counts ok sources with an item in the window; failing, undated and future-dated ones are left out");
+  assert.equal(freshSources({ sources: [{ ok: true }] }, at, 2), null, "no dated source: nothing to judge");
+  assert.equal(freshSources({ items: [] }, at, 2), null, "no source list: nothing to judge");
+}
+ev = evaluate({ asof: iso(10), feeds: [feed("news", 10, { n: 7769, minItems: 1, fresh: 40, freshMin: 150, freshHours: 2 })] }, cfg, NOW);
+assert.equal(ev.state, "down", "a key feed whose sources stopped bringing anything new alerts though its stamp is fresh");
+assert.deepEqual(ev.alerts, ["NEWS: only 40 sources with anything new in 2 h."]);
+ev = evaluate({ asof: iso(10), feeds: [feed("news", 10, { n: 7769, minItems: 1, fresh: 386, freshMin: 150, freshHours: 2 })] }, cfg, NOW);
+assert.equal(ev.state, "ok", "the quietest normal hour (386 sources, 02:00Z) is fine");
 ev = evaluate({ asof: iso(10), feeds: [feed("gdacs", 5, { n: 0 })] }, cfg, NOW);
 assert.equal(ev.state, "ok", "no minItems: a count alone never raises a problem");
 // the app's copy of the rule (assets/osap-health.js) matches
