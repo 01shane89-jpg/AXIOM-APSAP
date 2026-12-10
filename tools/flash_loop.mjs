@@ -215,6 +215,11 @@ function onMain(read) {
 // ---------- the push check ----------
 let watches = -1;
 const scanS = [];
+// SILENT ZERO (10 Dec 2026): a push check that exits non-zero (tools/push_watches.mjs: list unreadable, no page checked, a watch
+// unchecked for hours) or a list that cannot be read is counted; RED_AFTER in a row turns this loop run red at its end (the
+// hand-over to a fresh loop still runs), so a broken alert path is never a green run with zero alerts
+const RED_AFTER = 3;
+let pushBad = 0, pushBadRun = 0, pushBadMax = 0, listBad = 0, listBadMax = 0;
 function pushCheck(why) {
   return new Promise((res) => {
     const t0 = Date.now();
@@ -227,6 +232,7 @@ function pushCheck(why) {
       const s = Math.round((Date.now() - t0) / 100) / 10; scanS.push(s);
       const lines = out.split("\n").filter((l) => /^push: /.test(l) && !/: \d+ matching, 0 new, 0 sent$/.test(l) && !/0 morning brief\(s\) sent, 0 held/.test(l));
       log(`push check (${why}) took ${s} s, exit ${code}` + (lines.length ? "\n  " + lines.join("\n  ") : ""));
+      if (code !== 0) { pushBad++; pushBadRun++; pushBadMax = Math.max(pushBadMax, pushBadRun); } else pushBadRun = 0;
       res();
     });
   });
@@ -243,7 +249,9 @@ while (Date.now() < END) {
     try { if (await fn()) why.push(k); } catch (e) { errors++; log(`${k} failed: ${String(e.message || e).split("\n")[0].slice(0, 160)}`); }
   };
   await step("list", async () => {
-    const n = (await fetchList()).watches.length;
+    let n;
+    try { n = (await fetchList()).watches.length; listBad = 0; }
+    catch (e) { listBad++; listBadMax = Math.max(listBadMax, listBad); throw e; }
     if (n !== watches) log(`${n} push watch(es)`);
     const was = watches; watches = n;
     return was === 0 && n > 0;          // a first watch: check it at once (its first check only notes what is there)
@@ -257,7 +265,11 @@ while (Date.now() < END) {
   await sleep(Math.max(1000, Math.min(...Object.values(due)) - Date.now()));
 }
 const f = (a) => (a.length ? `median ${median(a)}, fastest ${Math.min(...a)}, slowest ${Math.max(...a)}` : "none");
-log(`done: ${checks} push check(s), ${errors} error(s); push check seconds ${f(scanS.map(Math.round))}`);
+log(`done: ${checks} push check(s), ${errors} error(s); push check seconds ${f(scanS.map(Math.round))}; push checks failed ${pushBad}, most in a row ${pushBadMax}; push list reads failed most in a row ${listBadMax}`);
+if (pushBadMax >= RED_AFTER || listBadMax >= RED_AFTER) {
+  log(`SILENT ZERO: ${pushBadMax >= RED_AFTER ? pushBadMax + " push checks failed in a row" : listBadMax + " push list reads failed in a row"}; this run ends red`);
+  process.exitCode = 1;
+}
 log(`GDACS steps ${gTry}, failed ${gFail}`);
 log(`new quakes seen ${qLag.length}: seconds after they happened ${f(qLag)}; seconds after USGS published them ${f(pubLag)}`);
 if (news) {
