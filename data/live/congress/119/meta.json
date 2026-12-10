@@ -1,37 +1,45 @@
 {
- "asof": "2026-12-10 13:58Z",
+ "asof": "2026-12-10 15:59Z",
  "types": {
   "hr": {
    "n": 11236,
-   "asof": "2026-12-10 13:58Z"
+   "asof": "2026-12-10 13:58Z",
+   "error": "fetch failed"
   },
   "s": {
    "n": 5851,
-   "asof": "2026-12-10 13:58Z"
+   "asof": "2026-12-10 13:58Z",
+   "error": "fetch failed"
   },
   "hjres": {
    "n": 229,
-   "asof": "2026-12-10 13:58Z"
+   "asof": "2026-12-10 13:58Z",
+   "error": "fetch failed"
   },
   "sjres": {
    "n": 222,
-   "asof": "2026-12-10 13:58Z"
+   "asof": "2026-12-10 13:58Z",
+   "error": "fetch failed"
   },
   "hconres": {
    "n": 127,
-   "asof": "2026-12-10 13:58Z"
+   "asof": "2026-12-10 13:58Z",
+   "error": "fetch failed"
   },
   "sconres": {
    "n": 42,
-   "asof": "2026-12-10 13:58Z"
+   "asof": "2026-12-10 13:58Z",
+   "error": "fetch failed"
   },
   "hres": {
    "n": 1687,
-   "asof": "2026-12-10 13:58Z"
+   "asof": "2026-12-10 13:58Z",
+   "error": "fetch failed"
   },
   "sres": {
    "n": 985,
-   "asof": "2026-12-10 13:58Z"
+   "asof": "2026-12-10 13:58Z",
+   "error": "fetch failed"
   }
  },
  "congress": 119,
@@ -49,5 +57,5 @@
   "passed-s": 192,
   "agreed": 686
  },
- "note": "hr: 0 changed; s: 0 changed; hjres: 0 changed; sjres: 0 changed; hconres: 0 changed; sconres: 0 changed; hres: 0 changed; sres: 0 changed"
+ "note": "hr: failed (fetch failed); s: failed (fetch failed); hjres: failed (fetch failed); sjres: failed (fetch failed); hconres: failed (fetch failed); sconres: failed (fetch failed); hres: failed (fetch failed); sres: failed (fetch failed)"
 }
