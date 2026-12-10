@@ -2,7 +2,6 @@
 ["n11829340336",24.047,-104.63949,"mx",{"name":"Centro Integral de Enfermedades Crónicas","healthcare":"clinic","healthcare:speciality":"diabetology;cardiology;counselling","phone":"+52 618 192 9022","website":"https://www.centrocidec.com","addr:housenumber":"417","addr:street":"Calle Amapola","addr:postcode":"34200"}],
 ["n13580817643",24.01409,-104.67855,"mx",{"name":"Laboratorio Clinico Roma","amenity":"hospital","healthcare":"hospital","healthcare:speciality":"general;biochemistry","emergency":"no","phone":"+52 618 167 7474","website":"https://www.laboratorioclinicoroma.com/","addr:housenumber":"120","addr:street":"Boulevard Durango","addr:city":"Durango","addr:postcode":"34110","opening_hours":"Mo-Fr 09:00-17:00, Sa 07:00-14:00"}],
 ["n13587208009",25.51549,-105.24643,"mx",{"healthcare":"clinic"}],
-["n13738828424",24.80082,-104.4858,"mx",{"name":"hospital","amenity":"hospital","healthcare":"hospital","healthcare:speciality":"general","operator":"desconicido","operator:type":"public","addr:housenumber":"84","addr:street":"calle Allende"}],
 ["n1998151932",24.03204,-104.65601,"mx",{"name":"Hospital Rebren","amenity":"hospital","healthcare":"hospital","addr:street":"Paloma"}],
 ["n2031080866",24.10214,-104.58339,"mx",{"aeroway":"helipad"}],
 ["n2464833038",24.03121,-104.6572,"mx",{"amenity":"hospital","healthcare":"hospital"}],

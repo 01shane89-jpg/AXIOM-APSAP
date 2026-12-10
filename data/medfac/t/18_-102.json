@@ -13,6 +13,7 @@
 ["n13751471701",19.69243,-101.15581,"mx",{"name":"Centro Estatal de Transfusión Sanguínea","amenity":"hospital","healthcare":"hospital"}],
 ["n14058112821",19.51257,-101.61061,"mx",{"name":"Hospital General \"Dr. Gabriel García\"","amenity":"hospital","healthcare":"hospital","addr:housenumber":"10","addr:street":"Calle Romero","addr:city":"Pátzcuaro","addr:postcode":"61600"}],
 ["n1431533802",19.20423,-100.13351,"mx",{"name":"Red Cross","amenity":"hospital","healthcare":"hospital","emergency":"no"}],
+["n14458713664",19.70538,-101.19285,"mx",{"name":"Hospital de Nuestra Señora de la Salud","amenity":"hospital","healthcare":"hospital","addr:city":"Morelia"}],
 ["n2069080338",19.69873,-101.1763,"mx",{"name":"Camedic","amenity":"hospital","healthcare":"hospital","emergency":"yes"}],
 ["n2200895506",19.19105,-100.13062,"mx",{"name":"Maternidad del Lago","amenity":"hospital","healthcare":"hospital"}],
 ["n2200895575",19.19571,-100.13408,"mx",{"name":"IMSS","amenity":"hospital","healthcare":"hospital","operator":"Instituto Mexicano del Seguro Social","operator:type":"government"}],

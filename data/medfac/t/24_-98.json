@@ -10,7 +10,7 @@
 ["n4537269301",25.85218,-97.47171,"mx",{"name":"Unilab","amenity":"clinic","healthcare":"clinic"}],
 ["n4823607750",25.86087,-97.4746,"mx",{"name":"Entrada Principal IMSS Consultorio No. 36","amenity":"clinic","healthcare":"clinic"}],
 ["n4823607751",25.86022,-97.47428,"mx",{"name":"Guarderia infantil del IMSS Consultorio No. 36","amenity":"clinic","healthcare":"clinic"}],
-["n4823607752",25.86048,-97.47381,"mx",{"name":"Entrada de Emergencia IMSS/AMC","amenity":"clinic","healthcare":"clinic","opening_hours":"Toda la semana"}],
+["n4823607752",25.86048,-97.47381,"mx",{"name":"Entrada de Emergencia IMSS/AMC","amenity":"clinic","healthcare":"clinic","opening_hours":"Mo-Su"}],
 ["n4823648647",25.86307,-97.47816,"mx",{"name":"Similares","amenity":"clinic","healthcare":"clinic"}],
 ["n4836285417",25.86942,-97.49982,"mx",{"name":"Cruz Roja","amenity":"hospital","healthcare":"hospital","operator":"Cruz Roja","operator:type":"ngo"}],
 ["n4836286075",25.87187,-97.50383,"mx",{"name":"Entrada de Emergencias HGZ13","amenity":"hospital","healthcare":"hospital","opening_hours":"24/7"}],
