@@ -1,4 +1,4 @@
-window.OSAP_BILLS_IX={"asof":"2026-12-10 20:26Z","congress":119,"rows":[
+window.OSAP_BILLS_IX={"asof":"2026-12-10 20:39Z","congress":119,"rows":[
 ["hr1","H.R. 1","An act to provide for reconciliation pursuant to title II of H. Con. Res. 14.","One Big Beautiful Bill Act","law","2025-07-04","Became Public Law No: 119-21."],
 ["hr2","H.R. 2","Reserved for the Speaker.","","intro","2025-01-03",""],
 ["hr3","H.R. 3","Reserved for the Speaker.","","intro","2025-01-03",""],
@@ -17068,7 +17068,7 @@ window.OSAP_BILLS_IX={"asof":"2026-12-10 20:26Z","congress":119,"rows":[
 ["s5848","S. 5848","A bill to make technical changes to the Bipartisan American Affordability and Jobs Act of 2026 and the amendments made by that Act, and for other purposes.","","passed-s","2026-12-03","Introduced in the Senate, read twice, considered, read the third time, and passed without amendment by Unanimous Consent. (consideration: CR S5932-5934; text: …"],
 ["s5849","S. 5849","A bill to amend the Higher Education Act of 1965 to support college students to meet satisfactory academic progress.","","intro","2026-12-03","Read twice and referred to the Committee on Health, Education, Labor, and Pensions."],
 ["s5850","S. 5850","SUPPORT Rx Act","","intro","2026-12-03","Read twice and referred to the Committee on Health, Education, Labor, and Pensions."],
-["s5851","S. 5851","A bill to amend the Immigration and Nationality Act to require immigration judges to pretermit and deny certain applications for asylum, withholding of removal, and protection under the Convention ag…","","intro","2026-12-03","Read twice and referred to the Committee on the Judiciary."],
+["s5851","S. 5851","Safeguarding Asylum Act","","intro","2026-12-03","Read twice and referred to the Committee on the Judiciary."],
 ["s5852","S. 5852","A bill to reauthorize the National Flood Insurance Program, and for other purposes.","","intro","2026-12-03","Read twice and referred to the Committee on Banking, Housing, and Urban Affairs."],
 ["s5853","S. 5853","A bill to designate the facility of the United States Postal Service located at 1225 Kempsville Road in Virginia Beach, Virginia, as the \"Colonel Edward Shames Post Office Building\".","","intro","2026-12-03","Read twice and referred to the Committee on Homeland Security and Governmental Affairs."],
 ["s5854","S. 5854","A bill to authorize international partnerships for the joint development and demonstration of water security technologies that advance the foreign policy and national security interests of the United…","","intro","2026-12-03","Read twice and referred to the Committee on Foreign Relations."],
@@ -17082,7 +17082,7 @@ window.OSAP_BILLS_IX={"asof":"2026-12-10 20:26Z","congress":119,"rows":[
 ["s5862","S. 5862","A bill to protect the voting rights of Native American and Alaska Native voters.","","intro","2026-12-03","Read twice and referred to the Committee on the Judiciary."],
 ["s5863","S. 5863","Ounce of Prevention Act","","intro","2026-12-03","Read twice and referred to the Committee on Banking, Housing, and Urban Affairs."],
 ["s5864","S. 5864","A bill to establish a nonpartisan commission on natural disaster risk management, insurance, and other financial and economic protections, and for other purposes.","","intro","2026-12-03","Read twice and referred to the Committee on Banking, Housing, and Urban Affairs."],
-["s5865","S. 5865","A bill to extend the authorization of the EB-5 Immigrant Investor Program, and for other purposes.","","reported","2026-12-03","Introduced in the Senate. Read the first time. Placed on Senate Legislative Calendar under Read the First Time."],
+["s5865","S. 5865","EB–5 Recommitment to Integrity and Transparency Act","","reported","2026-12-03","Read the second time. Placed on Senate Legislative Calendar under General Orders. Calendar No. 770."],
 ["s5866","S. 5866","Common Sense 250 Act of 2026","","intro","2026-12-03","Read twice and referred to the Committee on Energy and Natural Resources."],
 ["hjres1","H.J.Res. 1","Proposing an amendment to the Constitution of the United States to require that the Supreme Court of the United States be composed of nine justices.","","failed","2026-09-02","On motion to suspend the rules and pass Failed by the Yeas and Nays: (2/3 required): 212 - 206 (Roll no. 293)."],
 ["hjres2","H.J.Res. 2","Proposing a balanced budget amendment to the Constitution of the United States.","","committee","2025-01-03","Referred to the House Committee on the Judiciary."],
