@@ -1,4 +1,4 @@
-{"cc":"rw","at":"2026-11-11T11:35:34Z","base":"2026-11-11T11:33:59Z","m":[
+{"cc":"rw","at":"2026-12-10T04:08:25Z","base":"2026-12-10T04:07:24Z","m":[
 ["n10210004107",-1.7257,29.26422,{"communication:radio":"yes","communication:television":"yes","height":"56","man_made":"tower","operator":"RBA","tower:construction":"lattice","tower:type":"communication"}],
 ["n10618439980",-2.14867,29.37529,{"man_made":"tower","name":"Karongi","tower:type":"communication"}],
 ["n10618439981",-2.14829,29.3751,{"man_made":"tower","name":"Karongi","tower:type":"communication"}],
@@ -26,9 +26,10 @@
 ["n1263454517",-1.88348,30.01552,{"man_made":"tower","name":"Jari","tower:type":"communication"}],
 ["n1263454656",-1.88301,30.01545,{"man_made":"tower","name":"Jari","tower:type":"communication"}],
 ["n1281312124",-2.14803,29.37486,{"man_made":"tower","name":"Karongi","tower:type":"communication"}],
-["n1281312128",-1.88568,30.01711,{"man_made":"tower","name":"Jari","tower:type":"communication"}],
+["n1281312128",-1.88568,30.01711,{"man_made":"tower","name":"Jali","tower:type":"communication"}],
 ["n12964867120",-1.97975,30.09841,{"man_made":"mast","tower:type":"communication"}],
 ["n13180447628",-2.59943,29.74187,{"man_made":"tower","tower:type":"communication"}],
+["n14436913402",-1.96303,30.34974,{"man_made":"mast","tower:type":"communication"}],
 ["n1642869537",-2.56472,29.68459,{"communication:microwave":"yes","communication:radio":"yes","communication:television":"yes","man_made":"tower","name":"Huye","tower:type":"communication"}],
 ["n1718019191",-1.5063,29.45039,{"man_made":"tower","name":"Mount Karasimbi","name:en":"Mount Karasimbi","tower:type":"communication"}],
 ["n2039158117",-1.72408,29.26519,{"man_made":"tower","tower:type":"communication"}],
