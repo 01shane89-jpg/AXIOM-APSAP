@@ -1,0 +1,26 @@
+name: Probe NISAR site rule (test branch only)
+# PROBE: opens the sealed live-nisar state and sweeps the site rule; counts and rates only in the log. Delete with the branch.
+on:
+  push:
+    branches: [claude/radar-nisar-rule]
+    paths: [tools/probe_nisar_rule.py, .github/workflows/probe-nisar-rule.yml]
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 20
+      - name: Sweep
+        env:
+          OSAP_OWNER_KEY: ${{ secrets.OSAP_OWNER_KEY }}
+          SWEEP: "MIN_HITS=3;MIN_DAYS=3;MIN_HITS=3,MIN_DAYS=3;MIN_RATIO=0.5;MIN_HITS=3,MIN_RATIO=0.5;ISR_MIN=30.0;K_MED=100.0;ISR_MIN=30.0,K_MED=100.0;MIN_HITS=4,MIN_DAYS=3"
+        run: |
+          mkdir -p /tmp/nisar/prev
+          git fetch -q --depth=1 origin live-nisar && git archive FETCH_HEAD | tar -x -C /tmp/nisar/prev
+          node tools/seal_owner.mjs --open --drop /tmp/nisar/prev
+          python3 -u tools/probe_nisar_rule.py /tmp/nisar/prev/nisar-state.json.gz
