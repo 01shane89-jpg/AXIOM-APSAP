@@ -710,6 +710,21 @@ const DATA = "asap-data";
 const home = (u) => new URL(u, self.registration.scope).href;
 const isData = (u) => /\/data\//.test(new URL(u, self.registration.scope).pathname);
 const store = (u) => (isData(u) ? DATA : SHELL);
+// The saved copy of a page, app file or data file: this release's own cache first, then the NEWEST older release still kept.
+// caches.match() alone looks through the caches oldest first, so with no signal a phone that had not yet dropped earlier
+// releases (their warm-up stopped before it finished, as iOS does) got the OLDEST saved page with this release's scripts: the
+// header came up untidied, with the raw Period, Credits, Country brief and Light/Gray/Dark buttons (Shane, 10 Dec 2026, airplane
+// mode). tests/sw_offline_shell_smoke.mjs
+async function saved(req) {
+  // ignoreVary: one copy is kept per address, so the request headers it was saved with (Vary: Accept-Encoding from the host)
+  // must not hide it from a request whose headers differ (a page script versus this worker's own install request)
+  const u = typeof req === "string" ? req : req.url, opt = { ignoreSearch: true, ignoreVary: true };
+  const own = await caches.open(store(u)).then((c) => c.match(req, opt)).catch(() => null);
+  if (own) return own;
+  const older = (await caches.keys()).filter((k) => k.startsWith("asap-shell-") && k !== SHELL).reverse();   // keys() lists oldest first
+  for (const k of older) { const r = await caches.open(k).then((c) => c.match(req, opt)).catch(() => null); if (r) return r; }
+  return undefined;
+}
 // A data copy that cannot be kept (the device's storage for this site is full) is tried once more after the map tile cache is
 // halved: otherwise every newer copy was dropped without a word and the page kept the last one that fitted, days old.
 const save = (req, res) => { const back = res.clone(); return caches.open(store(typeof req === "string" ? req : req.url)).then((c) => c.put(req, res)
@@ -777,7 +792,9 @@ const savedCopy = (r) => {
 self.addEventListener("install", (e) => {
   // cache: "reload" skips the browser's HTTP cache (GitHub Pages lets it keep files for 10 minutes),
   // so a new version never stores the previous deploy's files.
-  e.waitUntil(caches.open(SHELL).then((c) => c.addAll(CORE.map((u) => new Request(u, { cache: "reload" })))).then(() => self.skipWaiting()));
+  // Releases older than the one in use are dropped first: on a phone whose storage for this site was full of them, saving this
+  // release's files failed every time, so the phone never moved on from an old release.
+  e.waitUntil(dropOlder(1).catch(() => {}).then(() => caches.open(SHELL)).then((c) => c.addAll(CORE.map((u) => new Request(u, { cache: "reload" })))).then(() => self.skipWaiting()));
 });
 // Old version caches are dropped once this version has warmed; until then they are used only when offline.
 let warming = null;
@@ -795,20 +812,32 @@ function warm(plan) {
   warming = (async () => {
     const todo = [];
     for (const u of PRECACHE) if (u !== "./" && !locked(u, plan) && !(await caches.open(store(u)).then((c) => c.match(home(u), { ignoreSearch: true })))) todo.push(u);
-    let failed = 0;
-    for (let i = 0; i < todo.length; i += 4) {
-      await Promise.all(todo.slice(i, i + 4).map((u) => fetch(home(u), { cache: "no-cache", credentials: "same-origin" })
+    // the app's own files (fonts, pictures, the rest of the shell) before the data files, so a phone that stops the worker part
+    // way through still has the whole look of this release; older releases are dropped as soon as that part is saved
+    const shell = todo.filter((u) => !isData(u)), data = todo.filter((u) => isData(u));
+    let failed = 0, shellFailed = 0;
+    const get = async (list) => { for (let i = 0; i < list.length; i += 4) {
+      await Promise.all(list.slice(i, i + 4).map((u) => fetch(home(u), { cache: "no-cache", credentials: "same-origin" })
         .then((res) => { if (!res.ok) throw 0; return save(home(u), res); }).catch(() => { failed++; })));
-    }
-    const ks = await caches.keys();
-    await Promise.all(ks.filter((k) => k.startsWith("asap-shell-") && k !== SHELL).map((k) => caches.delete(k)));
+    } };
+    await get(shell); shellFailed = failed;
+    if (!shellFailed) await dropOlder(0);
+    await get(data);
+    await dropOlder(0);
     return { n: PRECACHE.length, fetched: todo.length - failed, failed };
   })().finally(() => { warming = null; });
   return warming;
 }
+// Older releases' app caches, oldest first, keeping the newest `keep` of them (used only when this release lacks a file).
+async function dropOlder(keep) {
+  const old = (await caches.keys()).filter((k) => k.startsWith("asap-shell-") && k !== SHELL);
+  await Promise.all(old.slice(0, Math.max(0, old.length - keep)).map((k) => caches.delete(k)));
+}
 self.addEventListener("activate", (e) => {
-  // drop data copies saved under an address with a query (?t=...) by earlier versions; the plain-address copy stays
-  e.waitUntil(Promise.all([self.clients.claim(),
+  // drop data copies saved under an address with a query (?t=...) by earlier versions; the plain-address copy stays.
+  // Only the newest earlier release is kept until this one's warm-up has saved the app's files (it still has the fonts and
+  // pictures this release saves after install); older ones went unused and piled up on phones whose warm-up never finished.
+  e.waitUntil(Promise.all([self.clients.claim(), dropOlder(1).catch(() => {}),
     caches.open(DATA).then((c) => c.keys().then((ks) => Promise.all(ks.filter((k) => new URL(k.url).search).map((k) => c.delete(k))))).catch(() => {})]));
 });
 // The page asks for the warm-up once it has loaded, so it never competes with the first paint.
@@ -863,7 +892,7 @@ self.addEventListener("fetch", (e) => {
       e.respondWith(fetch(req.url, { cache: "no-store", credentials: "same-origin" }).then((res) => {
         if (res.ok) e.waitUntil(save(url.origin + url.pathname, res.clone()));
         return res;
-      }).catch(() => caches.match(req, { ignoreSearch: true }).then(savedCopy)).then(opened(req)));
+      }).catch(() => saved(req).then(savedCopy)).then(opened(req)));
       return;
     }
     // "no-cache" asks the server every time (a cheap check when nothing changed), so a new deploy shows on the next load.
@@ -879,13 +908,13 @@ self.addEventListener("fetch", (e) => {
     e.waitUntil(net.catch(() => {}));
     // With no network and no saved copy, only a page load gets the saved page; a script or data file gets a plain network
     // error (handled by the page as a missing file) rather than the page's HTML, which threw "Unexpected token '<'" offline.
-    const fallback = () => caches.match(req, { ignoreSearch: true }).then((r) => r || (req.mode === "navigate" ? caches.match("./index.html") : Response.error()));
+    const fallback = () => saved(req).then((r) => r || (req.mode === "navigate" ? saved(home("index.html")) : null)).then((r) => r || Response.error());
     // Feed files wait at most DATA_WAIT ms and the page PAGE_WAIT ms, then use the last saved copy so the page still opens;
     // the network copy keeps downloading and is saved for the next open (or Refresh now, above).
     const wait = /\/data\//.test(url.pathname) ? DATA_WAIT : PAGE_WAIT;
     e.respondWith(Promise.race([net.catch(() => null), new Promise((r) => setTimeout(() => r(null), wait))])
-      .then((res) => res || caches.match(req, { ignoreSearch: true }).then((r) => {
-        if (!r) return net;
+      .then((res) => res || saved(req).then((r) => {
+        if (!r) return req.mode === "navigate" ? net.catch(() => saved(home("index.html")).then((x) => x || Promise.reject(new TypeError("offline")))) : net;
         if (wait !== DATA_WAIT || !oldCopy(r)) return r;
         return Promise.race([net.then((n) => (n && n.ok ? n : r), () => r), new Promise((ok) => setTimeout(() => ok(r), OLD_WAIT))]);
       })).catch(fallback).then(opened(req)));
@@ -893,10 +922,10 @@ self.addEventListener("fetch", (e) => {
   }
   if (url.origin === location.origin) {
     // App files: this version's copy first, then the network; an older version's copy only when the network fails.
-    e.respondWith(caches.open(isData(req.url) ? DATA : SHELL).then((c) => c.match(req, { ignoreSearch: true })).then((hit) => hit || fetch(req).then((res) => {
+    e.respondWith(caches.open(isData(req.url) ? DATA : SHELL).then((c) => c.match(req, { ignoreSearch: true, ignoreVary: true })).then((hit) => hit || fetch(req).then((res) => {
       if (res.ok) e.waitUntil(save(req, res.clone()));
       return res;
-    }).catch(() => caches.match(req, { ignoreSearch: true }).then((r) => r || Promise.reject(new TypeError("offline"))))));
+    }).catch(() => saved(req).then((r) => r || Promise.reject(new TypeError("offline"))))));
     return;
   }
   // Tiles saved by "Offline maps and data" (assets/osap-offline.js) are looked up first and never trimmed; they are saved

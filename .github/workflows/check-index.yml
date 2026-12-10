@@ -463,3 +463,6 @@ jobs:
       - run: BROWSER=webkit node tests/pdf_make_smoke.mjs
       # a finger tap on a live aircraft or ship opens its details, also on a US state page where the state outline lies under it
       - run: BROWSER=webkit node tests/traffic_tap_smoke.mjs
+      # opened with no signal (airplane mode), the app is this release's page, scripts and fonts, not an older saved one, and old
+      # releases do not pile up on the phone (sw.js, Shane 10 Dec 2026)
+      - run: BROWSER=webkit node tests/sw_offline_shell_smoke.mjs
