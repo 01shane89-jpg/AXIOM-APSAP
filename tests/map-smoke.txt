@@ -124,6 +124,7 @@ tests/spikes_smoke.mjs
 tests/maploading_smoke.mjs
 tests/streets_english_smoke.mjs
 tests/sw_data_smoke.mjs
+tests/sw_offline_shell_smoke.mjs
 tests/offline_smoke.mjs
 tests/workspaces_smoke.mjs
 tests/tak_smoke.mjs
