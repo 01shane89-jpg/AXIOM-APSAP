@@ -1,1 +1,1 @@
-window.ASAP_UCDP_CC={"cc":"kz","asof":"2026-12-10 21:36Z","items":[]};
+window.ASAP_UCDP_CC={"cc":"kz","asof":"2026-12-10 21:50Z","items":[]};
