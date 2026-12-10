@@ -1,1 +1,1 @@
-window.ASAP_GDACS={"asof":"2026-12-10 12:01Z","src":"https://www.gdacs.org/gdacsapi/api/events/geteventlist/MAP?eventtype=TC,FL,DR,VO,WF","events":[]};
+window.ASAP_GDACS={"asof":"2026-12-10 11:48Z","src":"https://www.gdacs.org/gdacsapi/api/events/geteventlist/MAP?eventtype=TC,FL,DR,VO,WF","events":[]};
