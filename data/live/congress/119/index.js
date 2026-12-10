@@ -1,4 +1,4 @@
-window.OSAP_BILLS_IX={"asof":"2026-12-10 22:39Z","congress":119,"rows":[
+window.OSAP_BILLS_IX={"asof":"2026-12-10 23:25Z","congress":119,"rows":[
 ["hr1","H.R. 1","An act to provide for reconciliation pursuant to title II of H. Con. Res. 14.","One Big Beautiful Bill Act","law","2025-07-04","Became Public Law No: 119-21."],
 ["hr2","H.R. 2","Reserved for the Speaker.","","intro","2025-01-03",""],
 ["hr3","H.R. 3","Reserved for the Speaker.","","intro","2025-01-03",""],
