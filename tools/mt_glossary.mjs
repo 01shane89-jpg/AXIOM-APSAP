@@ -31,6 +31,13 @@ const ZONES = [
 const MINE_EN = /\b(?:land|sea)?mine|\bde-?min/i;
 const ATTACHE_EN = /\battach[eé]/i;
 const NUKE_ARMED = /^(?![\s\S]*nuclear[- ]powered)[\s\S]*(?:nuclear[- ]?(?:armed|warheads?|weapons?|tipped|capable|payloads?|arms|missiles?|bombs?)|warheads?|carrying nuclear|nuclear-carrying)/i;
+// Ukraine's armed forces (ВСУ, ЗСУ) in the English: named as Ukraine's ("in Ukraine" is a place, not who acted), never as
+// the USSR's or the Soviet army's
+const UA_FORCES_EN = /^(?![\s\S]*\b(?:USSR|Soviet)\b)[\s\S]*(?:Ukrainian|Ukraine['’]s|of Ukraine\b|Ukraine(?:'s)? (?:armed|forces|army|military|troops|drones?|attacks?|strikes?)|\bAFU\b|\bKyiv['’]s|\bKiev['’]s)/i;
+// the United States in the English of a ВСУ line needs it in the original too (США, САЩ, ЗША, Washington, the Pentagon, Trump)
+const UA_FORCES = /(?<![\p{L}\p{N}])[ВЗ]СУ(?![\p{L}\p{N}])/u;
+const US_EN = /\bU\.\s?S\.?|\bUS(?:A)?\b|\bAmerica|\bUnited States\b/;
+const US_CYR = /США|САЩ|ЗША|Соедин[её]нн\p{L}*\s+Штат|Злучан\p{L}*\s+Штат|Сполучен\p{L}*\s+Штат|америк|Америк|Вашингтон|Пентагон|Трамп|Рубио|Рубіо|Уиткофф|Віткофф|Хегсет|Вэнс|Венс/u;
 const KEEP = [
   [/\branjau(?:\s+laut)?\b/gi, "mine", MINE_EN, "mine"],                   // Indonesian, Malay
   [/ทุ่นระเบิด/g, "mine", MINE_EN, "mine"],                                // Thai
@@ -84,6 +91,15 @@ const KEEP = [
   // อส. line had lost it ("Sgt.", "sub-inspectors", "a police officer"). อส. (อาสารักษาดินแดน) is the Interior Ministry's
   // Volunteer Defence Corps, not the police or the army. ธอส. (a bank) is not อส.
   [/(?<![\u0E00-\u0E7F])อส\./g, "defence volunteers", /volunteer/i, "defence volunteers (อส.)"],
+  // 2026-12-10, TASS, Interfax, Kommersant (Russian) and Sega, OFFNews (Bulgarian): ВСУ (Вооружённые силы Украины, Ukraine's
+  // armed forces) came out as "the U.S. Armed Forces", "U.S. Army" or "U.S. forces" (41 of 362 stored lines), "the USSR" or
+  // "the Russian Armed Forces" (TASS: Kherson "came under a massive attack of the U.S. Armed Forces", "espionage in favour of
+  // the U.S. Armed Forces"), or was dropped, leaving who struck unsaid ("three killed in a UAV strike"): 151 of 362 stored lines fail. ЗСУ is the Ukrainian and
+  // Belarusian form (Belsat: "the USSR attacked"). Each changes who acts. ВС РФ (Russia's armed forces, or its Supreme Court)
+  // is checked but not rewritten: the English must name Russia either way.
+  [/(?<![\p{L}\p{N}])ВСУ(?![\p{L}\p{N}])/gu, "Ukrainian Armed Forces", UA_FORCES_EN, "Ukrainian Armed Forces (ВСУ)"],
+  [/(?<![\p{L}\p{N}])ЗСУ(?![\p{L}\p{N}])/gu, "Ukrainian Armed Forces", UA_FORCES_EN, "Ukrainian Armed Forces (ЗСУ)"],
+  [/(?<![\p{L}\p{N}])ВС\s?(?:РФ|России)(?![\p{L}\p{N}])/gu, null, /\bRussia|\bRF\b/i, "Russian Armed Forces (ВС РФ)"],
 ];
 // Iraq and Syria named in the English when the original names neither (Newtalk's 伊, Iran, read as "Iraqi forces" and
 // "Syria"; Korean 이란 as "Iraq"; a Croatian "Russians fired on a school" as "a Syrian attack"). Measured on the stored
@@ -149,6 +165,7 @@ export function termMissing(orig, en) {
   orig = String(orig || ""); en = String(en || "");
   if (hasZone(orig) && !ZONE_EN(en)) return "air defense identification zone";
   for (const [re, , must, lost] of KEEP) if (applies(orig, re) && !must.test(en)) return lost;
+  if (UA_FORCES.test(orig) && US_EN.test(en) && !US_CYR.test(orig)) return "Ukrainian Armed Forces (ВСУ), not the United States";
   if (INTRUDE.test(orig) && /\battack/i.test(en) && !ZH_ATTACK.test(orig) && !/\battack/i.test(orig)) return "attack (the original says an intrusion)";
   if (/ស្ទាក់/.test(orig) && /\brescu/i.test(en) && !/សង្គ្រោះ/.test(orig)) return "rescue (ស្ទាក់ is an intercept)";
   if (SORTIE.test(orig) && /\battack/i.test(en) && !KO_ATTACK.test(orig) && !/\battack/i.test(orig)) return "attack (출격 is a scramble)";
