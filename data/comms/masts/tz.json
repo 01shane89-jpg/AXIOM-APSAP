@@ -1,4 +1,4 @@
-{"cc":"tz","at":"2026-11-12T12:15:02Z","base":"2026-11-12T12:13:36Z","m":[
+{"cc":"tz","at":"2026-12-11T04:32:46Z","base":"2026-12-11T04:30:59Z","m":[
 ["n10155513399",-10.73448,38.79904,{"man_made":"communications_tower","operator":"Airtel","tower:type":"communication"}],
 ["n10159450983",-3.33988,36.75943,{"height":"25","man_made":"tower","tower:type":"communication"}],
 ["n10207284215",-6.21229,35.74789,{"man_made":"tower","tower:type":"communication"}],
@@ -563,7 +563,7 @@
 ["n6121503917",-6.69556,39.19475,{"man_made":"tower","name":"Tanzania Broadcasting Corporation","operator":"TBC","tower:type":"communication"}],
 ["n6167229792",-4.35865,37.81476,{"communication:mobile_phone":"yes","man_made":"mast","tower:type":"communication"}],
 ["n6167229793",-4.36377,37.82331,{"communication:mobile_phone":"yes","man_made":"mast","tower:type":"communication"}],
-["n6171781465",-6.29765,39.54004,{"man_made":"tower","tower:type":"communication"}],
+["n6171781465",-6.29761,39.54008,{"man_made":"tower","tower:type":"communication"}],
 ["n6171781466",-6.29794,39.53916,{"man_made":"tower","tower:type":"communication"}],
 ["n6350977027",-4.46503,30.24001,{"communication:microwave":"yes","man_made":"mast","tower:construction":"freestanding","tower:type":"communication"}],
 ["n6353727160",-6.13798,39.21995,{"man_made":"tower","tower:type":"communication"}],
