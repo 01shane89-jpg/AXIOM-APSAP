@@ -26,7 +26,7 @@ import { fetchList, actionsToken, WEBPUSH_API, missedFor, silentZero } from "./p
 import { rulesForPage } from "./tiers.mjs";
 import * as BRIEF from "./push_brief.mjs";
 import { isFlash, upgradeOf, wanted, lagMin, median } from "./flash_lib.mjs";
-import { findLedger, changes, remember, compose, RULES as CWATCH } from "./claim_watch_lib.mjs";
+import { findLedger, changes, remember, compose, ledgerAgeH, claimSilent, LEDGER_STALE_H, RULES as CWATCH } from "./claim_watch_lib.mjs";
 
 const STATE = process.env.PUSH_STATE || ".push-state/state.json";
 const NTFY = (process.env.PUSH_NTFY || "https://ntfy.sh").replace(/\/$/, "");
@@ -299,10 +299,17 @@ function ledgerFile(cc) {
 }
 function ledgerLink(cc, id) { return LIVE + "?ldopen=" + encodeURIComponent(cc + ":" + id) + "#" + (cc === "th" ? "" : cc + "/") + "timeline"; }
 next.claims = {};
-let claimSent = 0, claimNoted = 0, claimHeld = 0;
+let claimSent = 0, claimNoted = 0, claimHeld = 0, claimUnread = 0, claimStale = 0;
+const claimChecked = {};
 for (const w of claimList) {
   const prev = (state.claims || {})[w.id], file = ledgerFile(w.cc);
-  if (!file) { if (prev) next.claims[w.id] = prev; continue; }
+  // unreadable, or older than LEDGER_STALE_H: not compared (a stopped ledger build must never read as "the story went quiet")
+  if (!file || ledgerAgeH(file, now) > LEDGER_STALE_H) {
+    if (file) claimStale++; else claimUnread++;
+    if (prev) next.claims[w.id] = prev;
+    continue;
+  }
+  claimChecked[w.id] = true;
   const l = findLedger(file, w.ledger);
   if (TEST) {
     const ok = await send(w, { title: one("[test] Team claim watch: " + (w.title || w.name), 120), message: (l ? "This claim is followed: " + one(l.t, 160) : "OSAP no longer follows this story.") +
@@ -318,7 +325,12 @@ for (const w of claimList) {
   else { failedSends++; next.claims[w.id] = prev; }
   console.log(`push: ${w.id} (claim, ${w.cc}): ${ch.length} change(s): ${ch.map((c) => c.kind).join(", ")}`);
 }
-if (claimList.length) console.log(`push: ${claimList.length} team claim watch(es) (${CWATCH}): ${claimSent} sent, ${claimNoted} noted, ${claimHeld} held for the next run`);
+// one line every run with claim watches, so a quiet claim path can be told from a broken one (counts only)
+next.claimMiss = TEST ? {} : missedFor(claimList, claimChecked, state.claimMiss, now);
+if (claimList.length) {
+  console.log(`push: claims: ${Object.keys(claimChecked).length} checked, ${claimUnread} unreadable, ${claimStale} stale`);
+  console.log(`push: ${claimList.length} team claim watch(es) (${CWATCH}): ${claimSent} sent, ${claimNoted} noted, ${claimHeld} held for the next run`);
+}
 // 3. morning briefs, one a local day per channel, after the alerts and inside the same cap. A channel one of whose countries did
 //    not load this run waits for the next check (still inside its morning), so a brief never says "nothing" for want of data.
 let briefs = 0, briefsHeld = 0;
@@ -341,8 +353,9 @@ next.gone = { ...(state.gone || {}) }; for (const k of goneNow) next.gone[k] = n
 { const live = new Set(list.map(subKey).filter(Boolean)); Object.keys(next.gone).forEach((k) => { if (!live.has(k)) delete next.gone[k]; }); }
 if (!TEST) saveState(next);
 // SILENT ZERO (9 Dec 2026 CEO brief): an alert job that runs green while checking nothing tells a customer their area was quiet.
-// Red (exit 1) when no page could be checked at all, or when any watch has gone unchecked for STALE_H hours or more.
-{ const why = silentZero(list, scanned, next.miss, now);
+// Red (exit 1) when no page could be checked at all, or when any watch has gone unchecked for STALE_H hours or more; the same for
+// team claim watches, whose ledger file must be readable and fresh (tools/claim_watch_lib.mjs claimSilent).
+{ const why = silentZero(list, scanned, next.miss, now).concat(TEST ? [] : claimSilent(claimList, Object.keys(claimChecked).length, claimUnread, claimStale, next.claimMiss, now));
   for (const w of why) console.log("push: SILENT ZERO: " + w);
   if (why.length) process.exitCode = 1; }
 console.log(`push: ${list.length} watch(es), ${sentTotal} alert(s) sent (${flashSent} flash, ${upSent} follow-up), ${failedSends} failed, ${held} held for the next run, ${noted} new watch(es) noted`);
