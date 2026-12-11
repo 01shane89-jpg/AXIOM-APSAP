@@ -1,4 +1,4 @@
-window.OSAP_BILLS_IX={"asof":"2026-12-11 16:22Z","congress":119,"rows":[
+window.OSAP_BILLS_IX={"asof":"2026-12-11 16:56Z","congress":119,"rows":[
 ["hr1","H.R. 1","An act to provide for reconciliation pursuant to title II of H. Con. Res. 14.","One Big Beautiful Bill Act","law","2025-07-04","Became Public Law No: 119-21."],
 ["hr2","H.R. 2","Reserved for the Speaker.","","intro","2025-01-03",""],
 ["hr3","H.R. 3","Reserved for the Speaker.","","intro","2025-01-03",""],
@@ -2905,7 +2905,7 @@ window.OSAP_BILLS_IX={"asof":"2026-12-11 16:22Z","congress":119,"rows":[
 ["hr2910","H.R. 2910","Youth Workforce Readiness Act of 2025","","committee","2025-04-14","Referred to the House Committee on Education and Workforce."],
 ["hr2911","H.R. 2911","Accounting STEM Pursuit Act of 2025","","committee","2025-04-14","Referred to the House Committee on Education and Workforce."],
 ["hr2912","H.R. 2912","Oligarch Act of 2025","","committee","2025-04-14","Referred to the House Committee on Ways and Means."],
-["hr2913","H.R. 2913","Ukraine Support Act","","passed-h","2026-06-04","Motion by Senator Thune to reconsider the vote by which cloture on the motion to proceed to the measure was not invoked (Record Vote No. 300) entered in Senate."],
+["hr2913","H.R. 2913","Ukraine Support Act","","passed-h","2026-06-04","Motion by Senator Thune to reconsider the vote by which cloture on the motion to proceed to the measure was not invoked (Record Vote No. 300) entered in Senate…"],
 ["hr2914","H.R. 2914","NO LIMITS Act of 2025","","committee","2025-04-14","Referred to the House Committee on Foreign Affairs."],
 ["hr2915","H.R. 2915","Why Does the IRS Need Guns Act","","committee","2025-04-14","Referred to the Committee on Ways and Means, and in addition to the Committee on the Judiciary, for a period to be subsequently determined by the Speaker, in e…"],
 ["hr2916","H.R. 2916","To authorize, ratify, and confirm the Agreement of Settlement and Compromise to Resolve the Akwesasne Mohawk Land Claim in the State of New York, and for other purposes.","","passed-h","2026-12-02","Placed on Senate Legislative Calendar under General Orders. Calendar No. 748."],
@@ -17902,7 +17902,7 @@ window.OSAP_BILLS_IX={"asof":"2026-12-11 16:22Z","congress":119,"rows":[
 ["sconres37","S.Con.Res. 37","A concurrent resolution authorizing the use of the rotunda of the Capitol for a ceremony to honor the late Senator Lindsey O. Graham.","","agreed","2026-07-22","Motion to reconsider laid on the table Agreed to without objection."],
 ["sconres38","S.Con.Res. 38","A concurrent resolution setting forth the congressional budget for the United States Government for fiscal year 2027 and setting forth the appropriate budgetary levels for fiscal years 2028 through 2…","","reported","2026-08-07","Placed on Senate Legislative Calendar under General Orders. Calendar No. 550. (text: CR S4571-4577)"],
 ["sconres39","S.Con.Res. 39","A concurrent resolution setting forth the congressional budget for the United States Government for fiscal year 2027 and setting forth the appropriate budgetary levels for fiscal years 2028 through 2…","","reported","2026-08-07","Placed on Senate Legislative Calendar under General Orders. Calendar No. 551. (text: CR S4577-4583)"],
-["sconres40","S.Con.Res. 40","A concurrent resolution setting forth the congressional budget for the United States Government for fiscal year 2027 and setting forth the appropriate budgetary levels for fiscal years 2028 through 2…","","reported","2026-09-22","Motion to proceed to consideration of measure rejected in Senate by Yea-Nay Vote. 40 - 58. Record Vote Number: 299."],
+["sconres40","S.Con.Res. 40","A concurrent resolution setting forth the congressional budget for the United States Government for fiscal year 2027 and setting forth the appropriate budgetary levels for fiscal years 2028 through 2…","","reported","2026-09-22","Motion to proceed to consideration of measure rejected in Senate by Yea-Nay Vote. 40 - 58. Record Vote Number: 299. (CR S6071)"],
 ["sconres41","S.Con.Res. 41","A concurrent resolution recognizing the significance of equal pay and the disparity in wages paid to Latinas in comparison to White, non-Hispanic men.","","committee","2026-11-09","Referred to the Committee on Health, Education, Labor, and Pensions. (text: CR S5359)"],
 ["hres1","H.Res. 1","Electing officers of the House of Representatives.","","agreed","2025-01-03","Motion to reconsider laid on the table Agreed to without objection."],
 ["hres2","H.Res. 2","To inform the Senate that a quorum of the House has assembled and of the election of the Speaker and the Clerk.","","agreed","2025-01-03","Motion to reconsider laid on the table Agreed to without objection."],
