@@ -1,0 +1,39 @@
+// Unit checks of the auto-merge decision (tools/auto_merge.mjs): only PRs that meet the ready bar merge on their own.
+// Run from the repo root: node tests/auto_merge.test.mjs
+import { decide, orderNotes } from "../tools/auto_merge.mjs";
+let fails = 0;
+function ok(c, m) { console.log((c ? "PASS " : "FAIL ") + m); if (!c) fails++; }
+const REPO = "o/r";
+const run = (name, conclusion = "success", status = "completed", started_at = "2026-12-11T08:00:00Z") => ({ name, conclusion, status, started_at });
+const green = [run("map-smoke"), run("required-lines"), run("carry-webkit"), run("map-smoke shard 1/6"), run("Pages changed - axiom-osap", "neutral")];
+const pr = (o = {}) => ({ number: 10, state: "open", draft: false, base: { ref: "main" }, head: { repo: { full_name: REPO } }, mergeable_state: "clean", labels: [], body: "Fixes the card gap.", ...o });
+const open = () => "open", closed = () => "closed";
+
+ok(decide(pr(), green, open, REPO).merge, "green, clean, on main, not draft: merges");
+ok(!decide(pr({ draft: true }), green, open, REPO).merge, "draft: waits");
+ok(!decide(pr({ base: { ref: "claude/x" } }), green, open, REPO).merge, "stacked on another branch: waits");
+ok(!decide(pr({ head: { repo: { full_name: "someone/fork" } } }), green, open, REPO).merge, "fork PR: never");
+ok(!decide(pr({ mergeable_state: "dirty" }), green, open, REPO).merge, "conflict: waits");
+ok(!decide(pr({ mergeable_state: "unknown" }), green, open, REPO).merge, "mergeability not computed yet: waits");
+ok(!decide(pr(), green.filter((r) => r.name !== "carry-webkit"), open, REPO).merge, "carry-webkit missing: waits");
+ok(!decide(pr(), [...green.filter((r) => r.name !== "map-smoke"), run("map-smoke", null, "in_progress")], open, REPO).merge, "map-smoke running: waits");
+ok(!decide(pr(), [...green.filter((r) => r.name !== "map-smoke"), run("map-smoke", "failure")], open, REPO).merge, "map-smoke red: waits");
+ok(!decide(pr(), [...green, run("probe-x", "failure")], open, REPO).merge, "any other red check: waits");
+ok(decide(pr(), [...green, run("probe-x", "skipped"), run("Header rules", "neutral")], open, REPO).merge, "skipped and neutral checks do not block");
+ok(decide(pr(), [...green.filter((r) => r.name !== "map-smoke"), run("map-smoke", "failure", "completed", "2026-12-11T07:00:00Z"), run("map-smoke", "success", "completed", "2026-12-11T09:00:00Z")], open, REPO).merge, "a re-run that passed counts, not the older red one");
+ok(!decide(pr({ labels: [{ name: "hold" }] }), green, open, REPO).merge, "hold label: waits");
+ok(!decide(pr({ body: "Never merge the lock before its key is in Netlify." }), green, open, REPO).merge, "\"never merge\" in the body: waits");
+ok(!decide(pr({ body: "Do not merge until Shane has checked the copy." }), green, closed, REPO).merge, "\"do not merge\" in the body: waits even when nothing is open");
+
+// merge-order notes (the real bodies of #1144 and #1146, 11 Dec 2026)
+const b1144 = "Approved in the 11 Dec CEO brief.\n\nWill be rebased onto main after #1141 merges (both touch the loop's end-of-run log lines).";
+const b1146 = "PR B of the 11 Dec brief actions. **Stacked on #1145** (it uses the names list); it moves to main once #1145 merges.";
+ok(orderNotes(b1144).waitsOn.includes(1141), "#1144's note waits on #1141");
+ok(orderNotes(b1146).waitsOn.includes(1145), "#1146's note waits on #1145");
+ok(!decide(pr({ number: 1144, body: b1144 }), green, (n) => (n === 1141 ? "open" : "closed"), REPO).merge, "#1144 waits while #1141 is open");
+ok(decide(pr({ number: 1144, body: b1144 }), green, (n) => (n === 1141 ? "closed" : "open"), REPO).merge, "#1144 merges once #1141 is merged");
+ok(orderNotes("Found while testing #1130's map; the fix for #1120 stays.").waitsOn.length === 0, "a #N mention that is not about merging is not a merge-order note");
+ok(!orderNotes("Spike plans on hold in the feature text.").hard, "\"on hold\" in feature text is not a hold");
+
+console.log(fails ? `${fails} FAILED` : "all passed");
+process.exit(fails ? 1 : 0);
