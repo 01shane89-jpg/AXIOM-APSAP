@@ -7,6 +7,8 @@ on:
   pull_request:
   push:
     branches: [main]
+  # tools/auto_merge.mjs starts it on main after a merge (a merge made with the workflow token starts no push run)
+  workflow_dispatch:
 permissions:
   contents: read
 # One run per PR (a newer push cancels the older run) and one at a time on main (a waiting run is replaced by the newest push,
@@ -36,6 +38,8 @@ jobs:
       - run: node tests/seal_tier.test.mjs
       # local time and military zone letter at the map readout's grid (assets/osap-zonetime.js, data/basemap/tz-zones.json)
       - run: node tests/zonetime.test.mjs
+      # auto-merge (tools/auto_merge.mjs, .github/workflows/auto-merge.yml): only green, clean, non-draft PRs on main with no open merge-order note
+      - run: node tests/auto_merge.test.mjs
       # the paywall (tools/tiers.mjs, netlify/): what each plan opens, the edge gate, the plan role a payment sets
       - run: npm ci --prefix netlify --no-audit --no-fund
       - run: node tests/tier.test.mjs
