@@ -183,6 +183,7 @@
 "tests/install_smoke.mjs": 47,
 "tests/empty_states_smoke.mjs": 8,
 "tests/report_english_smoke.mjs": 3,
+"tests/mt_original_smoke.mjs": 3,
 "tests/mt_held_smoke.mjs": 3,
 "tests/social_filter_smoke.mjs": 16,
 "tests/speed_budget.mjs": 27,

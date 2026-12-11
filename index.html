@@ -130,6 +130,7 @@
 })();
 </script>
 <!-- first-run setup and My countries: runs before any other script saves a setting, to tell a new device from an existing user -->
+<script src="assets/osap-orig.js"></script>
 <script src="assets/osap-mycountries.js"></script>
 <script>
 /* Times: every time on the page is shown in Zulu (UTC) and in local time, 24-hour, for example "27 Sept 2026 0340Z / 10:40 ICT".
@@ -4685,7 +4686,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
         chip("st", st[0]) + chip("sev" + r.sev, ["", "Low", "Medium", "High"][r.sev] + " severity") + "</div>" +
       '<p class="pkgd">' + esc(String(r.detail || "").trim()) + "</p>" + readHtml(r, s) +
       (r.th ? '<details><summary>Thai original</summary><span class="th">' + esc(r.th) + "</span></details>" : "") +
-      (r.orig ? '<details><summary>' + esc(r.origLang || "Original") + ' original</summary><span class="th">' + esc(r.orig) + "</span>" + heldHtml(r.held) + "</details>" : "") +
+      (r.orig ? '<details open data-orig="1"><summary>' + esc(r.origLang || "Original") + ' original</summary><span class="th">' + esc(r.orig) + "</span>" + heldHtml(r.held) + "</details>" : "") +
       '<dl class="pkgdl">' +
         "<dt>What</dt><dd>" + esc(r.cat) + (r.target ? '<span class="sub">Target: ' + esc(r.target) + "</span>" : "") + "</dd>" +
         (r.killed != null || r.injured != null ? "<dt>Casualties</dt><dd>" + (r.killed != null ? r.killed + " killed" : "Deaths not stated") +
@@ -9811,7 +9812,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
     box.hidden = false;
     box.innerHTML = '<div class="pkghead"><h2>Report</h2><button type="button" class="x" aria-label="Close">×</button></div>' +
       '<p class="xahd"><span class="xadot" style="background:' + xaCol(r.xcc) + '"></span>' + flagOf(r.xcc) + " " + esc(cName(r.xcc)) + ", added to this map</p>" +
-      '<h3 class="pkgt">' + esc(r.title) + "</h3>" +
+      '<h3 class="pkgt">' + esc(r.title) + "</h3>" + (r.orig && window.OSAP_ORIG ? window.OSAP_ORIG.html(r.orig, "", r.title) : "") +
       '<div class="pkgchips">' + chip("l-" + r.layer, (LBY[r.layer] || { name: r.layer }).name) + chip("t-" + r.type, r.type) + chip("st", st) + "</div>" +
       '<dl class="pkgdl"><dt>Where</dt><dd>' + esc(r.place || "Not stated") +
         (hasLL(r) ? '<span class="sub">' + esc(r.lat.toFixed(4) + ", " + r.lon.toFixed(4)) + ' · MGRS <b class="mgrs">' + esc(window.MGRS_OF(r.lat, r.lon)) + "</b></span>" : "") + "</dd>" +

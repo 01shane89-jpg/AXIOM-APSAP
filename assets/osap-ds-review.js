@@ -44,7 +44,8 @@
     var t = r.title_en || r.title || "", u = link(r.url);
     return "<b>" + esc(r.outlet || "Unknown outlet") + "</b> · " + esc(when(r.time)) + (r.time_basis === "first seen" ? " (first seen)" : "") +
       (r.copy_of ? ' <span class="dsr-st">copy of an earlier report</span>' : "") + (r.discovery ? ' <span class="dsr-st">unvetted source</span>' : "") +
-      "<br>" + (u ? '<a href="' + esc(u) + '" target="_blank" rel="noopener noreferrer">' + esc(t) + "</a>" : esc(t));
+      "<br>" + (u ? '<a href="' + esc(u) + '" target="_blank" rel="noopener noreferrer">' + esc(t) + "</a>" : esc(t)) +
+      (window.OSAP_ORIG ? window.OSAP_ORIG.ofItem(r) : "");
   }
   function claimsHtml(r) {
     var cs = (r.claims || []).filter(function (c) { return PRED[c.predicate]; });

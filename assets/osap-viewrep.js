@@ -157,7 +157,7 @@
     });
   }
   function recItem(a, r) {
-    return { rec: r, id: r.id, title: r.title, detail: r.detail || "", when: a.fmtTs(r), t: ms(r.issued || r.ts), src: r.src ? r.src.name : "", url: r.url || "",
+    return { rec: r, id: r.id, title: r.title, orig: r.orig || "", detail: r.detail || "", when: a.fmtTs(r), t: ms(r.issued || r.ts), src: r.src ? r.src.name : "", url: r.url || "",
       kind: r.social ? "social" : r.news ? "news" : "record", layer: a.layerName(r.layer), place: [r.place, r.prov].filter(Boolean).join(", "),
       sev: r.sev || 0, killed: r.killed, injured: r.injured, status: a.status(r) };
   }
@@ -182,7 +182,7 @@
     var items = [], events = [];
     G.forEach(function (g) {
       var mem = g.all.map(function (i, k) {
-        return { id: "c:" + (i.fp || i.link || k), fp: i.fp || "", title: i.title_en || i.title, detail: i.summary_en || i.summary || "", when: whenTxt(i.date), t: ms(i.date),
+        return { id: "c:" + (i.fp || i.link || k), fp: i.fp || "", title: i.title_en || i.title, orig: i.title_en && i.title_en !== i.title ? i.title : "", origLang: i.lang || "", detail: i.summary_en || i.summary || "", when: whenTxt(i.date), t: ms(i.date),
           src: (i.outlet || "") + (i.state ? " (a party's own statement)" : ""), url: i.link || "", kind: i.tab ? "record" : "news", layer: i.tab || "Reports",
           place: i.geo ? i.geo.n : "", sev: 0, killed: i.killed, injured: i.injured };
       });

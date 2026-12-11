@@ -417,7 +417,7 @@
     var r = hh.ref, t = r[5] || r[4], out = r[2] || host(r[3]), cn = ccName(r[1]);
     return (big ? "" : '<span class="snb-when">' + esc(when(r[0])) + "</span> ") + '<b>' + esc(out) + "</b>" + (r[6] ? ' <span class="snb-tag">state media</span>' : "") + (cn ? ' <span class="snb-cc">' + esc(cn) + "</span>" : "") +
       '<br><a href="' + esc(r[3]) + '" target="_blank" rel="noopener noreferrer">' + esc(t || r[3]) + " ↗</a>" +
-      (r[5] ? ' <span class="snb-tag" title="Headline translated by machine; the original is: ' + esc(r[4]) + '">machine translated</span>' : "") +
+      (r[5] ? ' <span class="snb-tag" title="Headline translated by machine; the original is: ' + esc(r[4]) + '">machine translated</span>' + (window.OSAP_ORIG ? window.OSAP_ORIG.html(r[4], "", r[5]) : "") : "") +
       (big ? "" : ' <span class="snb-m">' + esc(hh.s) + "</span>");
   }
   function okImg(u) { return typeof u === "string" && /^https:\/\/[^\s<>"']{8,600}$/i.test(u); }

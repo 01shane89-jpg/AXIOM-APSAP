@@ -38,6 +38,8 @@
   function groups(a) { var t = T(); return t.grouped ? t.grouped(a) : a.map(function (i) { return { lead: i, all: [i], date: i.date }; }); }
   function kname(k) { var t = T(); return t.kindName ? t.kindName(k) : k; }
   function attacks() { return items().filter(function (i) { return VIOLENT[fam(i)]; }); }
+  /* the original one tap away under a translated headline (assets/osap-orig.js) */
+  function origOf(i) { return window.OSAP_ORIG ? window.OSAP_ORIG.ofItem(i) : ""; }
   function text(i) { return [i.title, i.title_en, i.summary, i.summary_en].join(" "); }
   // a report's district: the one it names (geo.id TH-xxxx) or, failing that, the one its point falls in (the taken-over tab's
   // records carry only a point); province-level reports name no district
@@ -133,7 +135,7 @@
     else h += '<p class="cfm">Loading the tracker…</p>';
     var live = groups(items().filter(function (i) { return fam(i) === "talks" || i.kind === "peace_talks"; })).slice(0, 6);
     if (live.length) h += "<details><summary>Latest peace-talk reports on this tab (" + live.length + ")</summary><ol class=\"cfl\">" + live.map(function (g) { var i = g.lead;
-      return '<li><a href="' + url(i.link) + '" target="_blank" rel="noopener noreferrer">' + esc(i.title_en || i.title) + '</a><div class="cfm">' + esc(i.outlet || "") + " · " + day(i.date) + "</div></li>"; }).join("") + "</ol></details>";
+      return '<li><a href="' + url(i.link) + '" target="_blank" rel="noopener noreferrer">' + esc(i.title_en || i.title) + '</a><div class="cfm">' + esc(i.outlet || "") + " · " + day(i.date) + "</div>" + origOf(i) + "</li>"; }).join("") + "</ol></details>";
     return h;
   }
 
@@ -154,7 +156,7 @@
       '> <b>Show the railway and main roads on the map</b></label>';
     var gs = groups(attacks().filter(function (i) { return inP(i.date); })), rl = [], rd = [];
     gs.forEach(function (g) { var tx = g.all.map(text).join(" "); if (RAIL.test(tx)) rl.push(g); else if (ROAD.test(tx)) rd.push(g); });
-    function li(g) { var i = g.lead; return '<li><a href="' + url(i.link) + '" target="_blank" rel="noopener noreferrer">' + esc(i.title_en || i.title) + '</a><div class="cfm">' + esc(dname(i)) + " · " + day(i.date) + (g.all.length > 1 ? " · " + g.all.length + " reports" : "") + "</div></li>"; }
+    function li(g) { var i = g.lead; return '<li><a href="' + url(i.link) + '" target="_blank" rel="noopener noreferrer">' + esc(i.title_en || i.title) + '</a><div class="cfm">' + esc(dname(i)) + " · " + day(i.date) + (g.all.length > 1 ? " · " + g.all.length + " reports" : "") + "</div>" + origOf(i) + "</li>"; }
     h += "<details><summary>Attacks naming the railway or a train, this period (" + rl.length + ")</summary><ol class=\"cfl\">" + rl.slice(0, 20).map(li).join("") + "</ol></details>";
     h += "<details><summary>Attacks naming a highway, bridge or checkpoint, this period (" + rd.length + ")</summary><ol class=\"cfl\">" + rd.slice(0, 20).map(li).join("") + "</ol></details>";
     if (c) {
