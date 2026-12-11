@@ -4685,7 +4685,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
         chip("st", st[0]) + chip("sev" + r.sev, ["", "Low", "Medium", "High"][r.sev] + " severity") + "</div>" +
       '<p class="pkgd">' + esc(String(r.detail || "").trim()) + "</p>" + readHtml(r, s) +
       (r.th ? '<details><summary>Thai original</summary><span class="th">' + esc(r.th) + "</span></details>" : "") +
-      (r.orig ? '<details><summary>' + esc(r.origLang || "Original") + ' original</summary><span class="th">' + esc(r.orig) + "</span></details>" : "") +
+      (r.orig ? '<details><summary>' + esc(r.origLang || "Original") + ' original</summary><span class="th">' + esc(r.orig) + "</span>" + heldHtml(r.held) + "</details>" : "") +
       '<dl class="pkgdl">' +
         "<dt>What</dt><dd>" + esc(r.cat) + (r.target ? '<span class="sub">Target: ' + esc(r.target) + "</span>" : "") + "</dd>" +
         (r.killed != null || r.injured != null ? "<dt>Casualties</dt><dd>" + (r.killed != null ? r.killed + " killed" : "Deaths not stated") +
@@ -6268,6 +6268,13 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
   var LANGN = { ja: "Japanese", th: "Thai", vi: "Vietnamese", km: "Khmer", lo: "Lao", my: "Burmese", id: "Indonesian", ms: "Malay", zh: "Chinese", ko: "Korean",
     mn: "Mongolian", hi: "Hindi", ur: "Urdu", ne: "Nepali", dz: "Dzongkha", bn: "Bengali", si: "Sinhala", ta: "Tamil", dv: "Dhivehi", tl: "Filipino", tet: "Tetum",
     ru: "Russian", uk: "Ukrainian", he: "Hebrew", ar: "Arabic", fa: "Persian" };
+  /* under the original only: the translation the guard held, labelled as held and why; never a headline, a map label or a list line */
+  function heldHtml(h) {
+    if (!h || !h.en) return "";
+    return '<span class="obs held-mt" style="display:block;margin-top:6px">Held machine translation, not used: "' + esc(h.en) + '". It ' +
+      (h.why === "country" ? "named a country the original does not" : "changed who acted (an armed force, agency, party or person)") +
+      ", so OSAP shows the original until a clean translation comes in.</span>";
+  }
   function mtNote(i) {
     if (!i.mt) return "";
     var ln = LANGN[i.lang] || i.lang;
@@ -6293,8 +6300,12 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
     if (!t && sm) t = sm.split(/(?<=[.!?])\s/)[0].slice(0, 200);
     if (!t) t = (origLang(i) === "language" ? "Foreign-language" : origLang(i)) + " " + what + (from ? " from " + from : "") + ", not translated yet";
     var ln = origLang(i), cut = t !== unent(i.title_en || i.title || "") || (i.summary && sm !== unent(i.summary_en || i.summary || ""));
-    return { t: t, s: sm && sm !== t ? sm : "", untr: untr, lang: ln, orig: i.mt || untr || cut ? (i.title + (i.summary ? " — " + i.summary : "")) : "",
-      note: untr ? "Not translated yet; read it in the original " + ln + " below."
+    /* a translation held because it gave an actor to someone else (tools/mt_guard.mjs heldLine, 11 Dec 2026): shown only under the
+       original, labelled, never as the headline, on the map or in a list */
+    var held = !i.title_en && i.mt_held && i.mt_held.en ? { en: String(i.mt_held.en).slice(0, 300), why: i.mt_held.why === "country" ? "country" : "actor" } : null;
+    return { t: t, s: sm && sm !== t ? sm : "", untr: untr, lang: ln, orig: i.mt || untr || cut ? (i.title + (i.summary ? " — " + i.summary : "")) : "", held: held,
+      note: held ? "Translation held: it " + (held.why === "country" ? "named a country the original does not" : "changed who acted") + "; read it in the original " + ln + " below."
+      : untr ? "Not translated yet; read it in the original " + ln + " below."
       : sumLeft ? "The summary is not translated yet; it is kept in the original " + ln + " below." : "" };
   }
   /* the original's language: the feed's tag, or the script when a feed tagged English carries another language */
@@ -6324,7 +6335,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
       var ep = enParts(i, "warning", i.agency), en = ep.t, sen = ep.s;
       add({ layer: "weather", type: "claim", cat: "Official weather warning", kind: "other", warn: true, live: true,
         title: en + (sen && sen !== en && !ep.untr ? ": " + sen.slice(0, 140) : ""), detail: sen || "", untr: ep.untr || undefined,
-        orig: ep.orig, origLang: ep.lang, derived: [ep.note, ep.untr ? "" : mtNote(i)].filter(Boolean).join(" ") || undefined,
+        orig: ep.orig, origLang: ep.lang, held: ep.held || undefined, derived: [ep.note, ep.untr ? "" : mtNote(i)].filter(Boolean).join(" ") || undefined,
         ts: i.date || (w ? w.asof.slice(0, 10) : ""), tsLabel: i.date ? i.date.replace("T", " ") + "Z" : "", place: "", prov: "", lat: null, lon: null, prec: "none",
         sev: /extreme|severe|特別警報/i.test(i.title + " " + i.severity) ? 3 : 2, src: s, url: i.link || i.feed, issued: i.date, recorded: w ? w.asof : "" });
     });
@@ -6456,7 +6467,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
       var pl = g || placeFor(txt);
       var ep = enParts(i, layer === "news" ? "report" : i.ai ? "transcript" : "post", i.outlet || i.account);
       var rec = { layer: layer, type: layer === "social" || i.state ? "claim" : "event", cat: layer === "news" ? "News report" : "Social media post", kind: "other", live: true,
-        title: ep.t, detail: ep.s, untr: ep.untr || undefined, orig: ep.orig, origLang: ep.lang,
+        title: ep.t, detail: ep.s, untr: ep.untr || undefined, orig: ep.orig, origLang: ep.lang, held: ep.held || undefined,
         derived: [ep.note, ep.untr ? "" : mtNote(i), pl ? "Placed at " + pl.name + (pl.prec === "province" ? " (the rough center of that region)" : pl.gn ? " (the town center, from GeoNames)" : "") + " because the headline names it; the story may be about somewhere else there." : ""].filter(Boolean).join(" ") || undefined,
         ts: i.date || w.asof.slice(0, 10), tsLabel: i.date ? i.date.replace("T", " ") + "Z" : "", place: pl ? pl.name : "", prov: "",
         lat: pl ? pl.lat : null, lon: pl ? pl.lon : null, prec: pl ? pl.prec || "approx" : "none", sev: 1, src: s, url: i.link, issued: i.date, recorded: w.asof,

@@ -323,6 +323,7 @@ jobs:
       - run: node tests/mt_facts.test.mjs
       - run: node tests/th_places.test.mjs
       - run: node tests/mt_glossary.test.mjs
+      - run: node tests/mt_held.test.mjs
       - run: node tests/mt_actors.test.mjs
       - run: node tests/mt_actor_sample.test.mjs
       - run: node tests/mt_thai.test.mjs

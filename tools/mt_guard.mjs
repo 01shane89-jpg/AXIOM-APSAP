@@ -334,14 +334,31 @@ export function looksEnglish(s) {
   return new Set(hits).size >= 2 && hits.length / w.length >= 0.15;
 }
 
+// Held, not just dropped (Shane's 11 Dec 2026 brief rule: a wrong actor is the worst translation error; a line whose actor seems to
+// change country is held from the map and feed and shown beside the original until the guard clears it). The reasons that mean
+// "who acted" changed: an actor or name lost, a country added or lost, an armed force or agency term not kept. Anything else
+// (a number, a date, a hedge) is dropped as before. Returns "actor", "country" or "".
+const ACTOR_TERM = /Armed Forces|armed forces|Coast Guard|\bPLA\b|Council|volunteers|not the United States/;
+export function heldWhy(reason) {
+  const r = String(reason || "");
+  if (/^country /.test(r)) return "country";
+  if (/^(?:actor|name) /.test(r) || (/^term /.test(r) && ACTOR_TERM.test(r))) return "actor";
+  return "";
+}
+// the held line as kept on an item or in the translation cache: the rejected English (cut short) and why, never used as a headline
+export const heldLine = (en, reason) => { const why = heldWhy(reason); return why && en ? { en: String(en).slice(0, 300), why } : null; };
+
 // A stored news item whose English headline or summary is suspect loses it, so the page shows the original and the item is
-// checked in its own words; returns true when anything was removed.
+// checked in its own words; returns true when anything was removed. A headline lost for a changed actor or country is kept as
+// i.mt_held ({ en, why }) for the original's panel only; an item with a usable English headline has none.
 export function dropSuspectMt(i, now) {
   if (!i || !i.mt || /^en\b/i.test(i.lang || "")) return false;
   // already English: shown as written, not as the model's rewrite of it
-  if (i.title && looksEnglish(i.title)) { i.title_en = i.title; delete i.mt; return true; }
+  if (i.title && looksEnglish(i.title)) { i.title_en = i.title; delete i.mt; delete i.mt_held; return true; }
   let hit = false;
-  if (i.title_en && i.title && mtSuspect(i.title, i.title_en, now, i.lang)) { delete i.title_en; hit = true; }
+  const why = i.title_en && i.title ? mtSuspect(i.title, i.title_en, now, i.lang) : "";
+  if (why) { const h = heldLine(i.title_en, why); if (h) i.mt_held = h; delete i.title_en; hit = true; }
+  else if (i.title_en) delete i.mt_held;
   if (i.summary_en && i.summary && mtSuspect(i.summary, i.summary_en, now, i.lang)) { delete i.summary_en; hit = true; }
   if (hit && !i.title_en && !i.summary_en) i.mt = "untranslated";
   return hit;
