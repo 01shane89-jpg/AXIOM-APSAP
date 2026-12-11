@@ -335,3 +335,12 @@ export function actorLost(orig, en) {
   for (const [sc, list] of BY_LANG) if (sc.test(orig)) for (const [, re, must, name] of list) if (applies(orig, re) && !must.test(en)) return name;
   return "";
 }
+
+// Every listed actor the original names, with its language: [{ lang, name }]. Used by the nightly sample test
+// (tools/mt_actor_sample.mjs) to pick fresh headlines that name an actor.
+export function actorsIn(orig) {
+  orig = String(orig || ""); const out = [];
+  if (!orig) return out;
+  for (const [sc, list] of BY_LANG) if (sc.test(orig)) for (const [lang, re, , name] of list) if (applies(orig, re)) out.push({ lang, name });
+  return out;
+}

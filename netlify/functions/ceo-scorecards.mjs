@@ -75,12 +75,14 @@ export async function buildMtGuard({ fetchImpl = fetch, now = Date.now() } = {})
     } catch (e) { /* named below */ }
     failed.push(name + " (unreadable)"); return null;
   };
-  const lanes = await Promise.all(LANES.map(async ([lane, sfx]) => {
+  // the nightly actor sample (tools/mt_actor_sample.mjs) is the card's second line; read apart so it never counts as a lane file
+  let sample = null;
+  const [lanes] = await Promise.all([Promise.all(LANES.map(async ([lane, sfx]) => {
     const [cache, verify] = await Promise.all([get("translation-cache" + sfx + ".json"), get("mt-verify" + sfx + ".json")]);
     return cache && verify ? { lane, cache, verify } : { lane };
-  }));
+  })), (async () => { try { const r = await fetchImpl(BASE + "mt-actor-sample.json"); if (r.ok) sample = JSON.parse(await r.text()); else if (r.status === 404) sample = undefined; } catch { sample = null; } })()]);
   if (!lanes.some((l) => l.cache)) return { connected: false, why: "no lane could be read: " + failed.sort().join(", "), at };
-  const card = mtScorecard(lanes, { today, at });
+  const card = mtScorecard(lanes, { today, at, sample });
   card.connected = true; card.files = { failed: failed.sort() }; card.complete = failed.length === 0;
   return card;
 }
