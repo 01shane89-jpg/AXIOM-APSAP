@@ -140,7 +140,7 @@
     L.forEach(function (i) {
       if (!i || i.left_out || !(i.title_en || i.title)) return;
       var ms = itemMs(i); if (!isFinite(ms) || ms > now) return;
-      if (!top || ms > top.ms) top = { ms: ms, t: i.title_en || i.title, u: safeUrl(i.link), o: i.outlet || "" };
+      if (!top || ms > top.ms) top = { ms: ms, t: i.title_en || i.title, orig: window.OSAP_ORIG ? window.OSAP_ORIG.ofItem(i) : "", u: safeUrl(i.link), o: i.outlet || "" };
       if (base != null && ms > base) n++;
     });
     return { top: top, n: base == null ? null : n, failed: !!L.failed };
@@ -181,7 +181,7 @@
         (S && S.n ? ' <span class="tdtag mcnewtag">' + S.n + " new</span>" : "") + (here ? ' <span class="mcsub">open now</span>' : "") + "</button>" +
         (!S ? '<span class="mcsub">Loading headlines…</span>'
           : S.top ? (S.top.u ? '<a class="mchl" href="' + esc(S.top.u) + '" target="_blank" rel="noopener noreferrer">' + esc(S.top.t) + "</a>" : '<span class="mchl">' + esc(S.top.t) + "</span>") +
-            '<span class="mcsub">' + esc(S.top.o) + " · " + esc(ago(S.top.ms) || when(S.top.ms, true)) + (S.n == null ? " · not opened on this device yet" : "") + "</span>"
+            '<span class="mcsub">' + esc(S.top.o) + " · " + esc(ago(S.top.ms) || when(S.top.ms, true)) + (S.n == null ? " · not opened on this device yet" : "") + "</span>" + (S.top.orig || "")
           : '<span class="mcsub">' + (S.failed ? "Headlines could not be read just now." : "No headlines held for this country yet.") + "</span>") + "</div>";
     });
     return h + '<p class="tdsrc">Pin or unpin with the star beside the country picker. Up to 5.</p></section>';

@@ -319,6 +319,7 @@ tests/mycountries_smoke.mjs
 tests/install_smoke.mjs
 tests/empty_states_smoke.mjs
 tests/report_english_smoke.mjs
+tests/mt_original_smoke.mjs
 tests/social_filter_smoke.mjs
 tests/speed_budget.mjs
 tests/boolq_smoke.mjs
