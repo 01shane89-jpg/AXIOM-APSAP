@@ -56,6 +56,7 @@ jobs:
       - name: Commit the counts
         if: ${{ github.ref == 'refs/heads/main' }}
         run: |
+          node tools/seal_hidden.mjs  # hidden areas (tools/hidden-areas.json) are sealed before anything is committed
           if git diff --quiet -- data/live/mt-actor-sample.json && [ -z "$(git ls-files --others --exclude-standard data/live/mt-actor-sample.json)" ]; then echo "no change"; exit 0; fi
           git config user.name "asap-ai-refresh[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
