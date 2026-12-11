@@ -1,0 +1,65 @@
+name: Translation guard, nightly actor sample
+run-name: "Actor sample (${{ github.event_name == 'pull_request' && 'test' || 'nightly' }})"
+
+# Shane's 11 Dec 2026 brief rule: a wrong actor is the worst translation error, and every scorecard says what would make its
+# number lie. Each night this samples fresh translated headlines that name an actor on the names-that-matter list
+# (tools/mt_actors.mjs), up to 20 a language, and Claude Haiku says whether the English gives each actor to someone else
+# (tools/mt_actor_sample.mjs). Counts only go to data/live/mt-actor-sample.json, read by the MT guard scorecard as its second line.
+# About 200 short pairs a night. Without the ANTHROPIC_API_KEY secret it picks the sample, logs it, and writes nothing.
+# On a pull request that changes it: a small real sample (3 a language) to show it works, nothing committed.
+on:
+  schedule:
+    - cron: "41 16 * * *"   # 01:41 Tokyo
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - tools/mt_actor_sample.mjs
+      - tools/mt_actors.mjs
+      - .github/workflows/mt-actor-sample.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mt-actor-sample-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  sample:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: ${{ github.event_name == 'pull_request' && github.head_ref || (github.ref == 'refs/heads/main' && 'main' || github.ref) }}
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 20
+      - name: Install the Claude client (only with the ANTHROPIC_API_KEY secret)
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: |
+          if [ -z "$ANTHROPIC_API_KEY" ]; then echo "No ANTHROPIC_API_KEY secret: the sample is picked and logged only"; exit 0; fi
+          npm ci --prefix netlify --ignore-scripts --no-audit --no-fund --omit=dev
+        continue-on-error: true
+      - name: Sample and judge
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          MT_SAMPLE_PER_LANG: ${{ github.event_name == 'pull_request' && '3' || '' }}
+        run: node tools/mt_actor_sample.mjs
+      - name: Show the result (pull request or branch run; nothing committed)
+        if: ${{ github.ref != 'refs/heads/main' }}
+        run: |
+          [ -f data/live/mt-actor-sample.json ] && node -e 'const f=require("./data/live/mt-actor-sample.json");const r=f.runs[f.runs.length-1];console.log(JSON.stringify({d:r.d,model:r.model,total:r.total}))' || echo "no file written"
+      - name: Commit the counts
+        if: ${{ github.ref == 'refs/heads/main' }}
+        run: |
+          if git diff --quiet -- data/live/mt-actor-sample.json && [ -z "$(git ls-files --others --exclude-standard data/live/mt-actor-sample.json)" ]; then echo "no change"; exit 0; fi
+          git config user.name "asap-ai-refresh[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/live/mt-actor-sample.json
+          git commit -m "Translation guard actor sample $(date -u +'%Y-%m-%d %H:%MZ')"
+          bash tools/push_rebase.sh main theirs 3 && exit 0
+          exit 1
