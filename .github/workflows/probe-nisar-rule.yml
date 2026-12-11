@@ -3,7 +3,7 @@ name: Probe NISAR site rule (test branch only)
 on:
   push:
     branches: [claude/radar-nisar-rule]
-    paths: [tools/probe_nisar_rule.py, .github/workflows/probe-nisar-rule.yml]
+    paths: [tools/probe_nisar_rule.py, tools/probe_nisar_grade.py, .github/workflows/probe-nisar-rule.yml]
 permissions:
   contents: read
 jobs:
@@ -23,4 +23,4 @@ jobs:
           mkdir -p /tmp/nisar/prev
           git fetch -q --depth=1 origin live-nisar && git archive FETCH_HEAD | tar -x -C /tmp/nisar/prev
           node tools/seal_owner.mjs --open --drop /tmp/nisar/prev
-          python3 -u tools/probe_nisar_rule.py /tmp/nisar/prev/nisar-state.json.gz
+          python3 -u tools/probe_nisar_grade.py /tmp/nisar/prev/nisar-state.json.gz
