@@ -50,6 +50,7 @@ import { zhCombinedCountLost, zhCarrierAdded } from "./mt_zh.mjs";
 import { cjkAmountWrong, koNameWrong, cjkMonthAdded, koCountryLost, koCountryAdded } from "./mt_ko.mjs";
 import { zjCountryLost, zjCountryAdded } from "./mt_cjk_country.mjs";
 import { termMissing, countryAdded, hedgeLost, verdictAdded } from "./mt_glossary.mjs";
+import { actorLost } from "./mt_actors.mjs";
 
 // any script's decimal digits as ASCII ("২০০১" -> "2001"), so a year written in Bengali or Thai digits is recognised
 export function asciiDigits(s) {
@@ -157,6 +158,8 @@ export function mtSuspect(orig, en, now = Date.now(), lang = "") {
   if (tm) return "term " + tm + " not kept";
   const ca = countryAdded(orig, en);
   if (ca) return "country " + ca + " not in the original";
+  const al = actorLost(orig, en);
+  if (al) return "actor " + al + " not kept";
   const hl = hedgeLost(orig, en);
   if (hl) return "the original's " + hl + " not kept";
   const va = verdictAdded(orig, en);

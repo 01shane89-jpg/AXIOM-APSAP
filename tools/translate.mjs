@@ -21,6 +21,7 @@ import os from "node:os";
 import path from "node:path";
 import { protectThaiPlaces } from "./th_places.mjs";
 import { protectTerms } from "./mt_glossary.mjs";
+import { protectActors } from "./mt_actors.mjs";
 import { expandKoCountries } from "./mt_ko.mjs";
 import { mtSuspect, looksEnglish, lowConfidence, heldLine } from "./mt_guard.mjs";
 import { verifyPairs, loadState, saveState, enHash } from "./mt_verify.mjs";
@@ -183,10 +184,11 @@ const TH_ABBR = new RegExp("(" + Object.keys(TH_MONTHS).map((k) => k.replace(/\.
 // right with the names written in and 2 without; on 30 that had kept theirs, 28 still passed (probe 2026-11-16).
 // Terms whose meaning must survive (tools/mt_glossary.mjs: 카디즈 -> KADIZ, an air defense zone is not airspace) are written in
 // English for every language.
+// Names that matter (tools/mt_actors.mjs: 국힘 -> People Power Party, КСИР -> IRGC, 國台辦 -> Taiwan Affairs Office) likewise.
 // Korean country abbreviations (방중, 북러, 미·중·러) are written out (tools/mt_ko.mjs expandKoCountries), since the model read
 // 방중 (a visit to China) as a visit to the United States and 북러 as "North and South".
 export function prepareForModel(text, lang) {
-  text = protectTerms(text);
+  text = protectActors(protectTerms(text));
   if (/^ko\b/i.test(lang || "") || /[\uac00-\ud7af]/.test(text || "")) text = expandKoCountries(text);
   if (!/^th\b/i.test(lang || "") && !/[\u0E00-\u0E7F]/.test(text || "")) return text;
   return protectThaiPlaces(String(text)).replace(TH_ABBR, (m, mo, y, at, all) => TH_MONTHS[mo] + (y ? " " + (+(y.length === 2 ? "25" + y : y) - (y.length === 2 || /^2[45]/.test(y) ? 543 : 0)) : "") +
