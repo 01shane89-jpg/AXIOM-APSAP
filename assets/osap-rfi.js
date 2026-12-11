@@ -372,9 +372,18 @@
       (W.OSAP_RADARSITE ? '<p style="margin:6px 0"><button type="button" class="rfirc" data-radarsite="' + esc([s.la, s.lo, s.r || 30].join(",")) + '">Narrow the search (terrain)</button> <span style="font-size:11px">the likeliest ground for a radar inside the circle, from where radars get built, and five spots to check first</span></p>' : "") +
       scanBlock(s);
   }
+  /* lgr-v1 (tools/refresh_nisar.py GRADE): a site heard on 4 or more days is "stronger"; on held-out days those were found again
+     about 3 times as often as chance, while 2- and 3-day sites were near chance. Weaker squares are drawn pale. */
+  function lbGrade(s) {
+    if (s.g !== 0 && s.g !== 1) return "";
+    var gd = (NDATA.grade && NDATA.grade.days) || 4, g = (NDATA.refound || {}).g || {};
+    return s.g ? '<p class="obs" style="margin:4px 0"><b>Stronger</b>: heard on ' + esc(s.days) + " days (" + esc(gd) + " or more)." +
+        (g.n ? " Checked: stronger sites from odd days were found again on even days " + esc(Math.round((100 * g.hit) / g.n)) + "% of the time, against " + esc(Math.round((100 * g.chance) / g.n)) + "% by chance." : "") + "</p>"
+      : '<p class="obs" style="margin:4px 0"><b>Weaker</b>: heard on only ' + esc(s.days) + " days. Sites heard on fewer than " + esc(gd) + " days are found again on other days about as often as chance, so treat this one as unconfirmed until it repeats.</p>";
+  }
   function lbPop(s) {
     var rf = NDATA.refound || {};
-    return '<div class="pop rfipop"><b>Possible L-band emitter</b> <span class="rfitag">L band, about ' + esc(ghz(s.mhz)) + "</span>" +
+    return '<div class="pop rfipop"><b>Possible L-band emitter</b> <span class="rfitag">L band, about ' + esc(ghz(s.mhz)) + "</span>" + lbGrade(s) +
       '<p class="obs" style="margin:4px 0">NISAR heard interference standing out here on <b>' + esc(s.hits) + " of " + esc(s.looks) + "</b> passes that looked, on " + esc(s.days) + " days, " +
       esc(s.first) + " to " + esc(s.last) + ". Strongest: " + esc(s.isr) + " times the signal.</p>" +
       '<p class="obs" style="margin:4px 0">Grid <b>' + esc(grid(s.la, s.lo)) + "</b>. Placed to about " + esc(s.r) + " km: NISAR reports where in each pass the interference came in, not a bearing.</p>" + wzNote(s, NDATA) + lbTools(s) + bnNote(s, NDATA) +
@@ -390,10 +399,10 @@
         var c = L.circle([s.la, s.lo], { pane: "rfipane", renderer: rend, radius: s.r * 1000, color: LBCOL, weight: 1.5, dashArray: "2 6", fillColor: LBCOL, fillOpacity: 0.05, interactive: false });
         c.rfi = "lbarea"; grp.addLayer(c);
       }
-      var m = L.marker([s.la, s.lo], { pane: "rfipane", icon: L.divIcon({ className: "rfilb", html: '<span style="width:' + sm + "px;height:" + sm + 'px"></span>', iconSize: [sm + 4, sm + 4] }), keyboard: true, title: "Possible L-band emitter" });
+      var m = L.marker([s.la, s.lo], { pane: "rfipane", icon: L.divIcon({ className: "rfilb" + (s.g === 0 ? " rfilbw" : ""), html: '<span style="width:' + sm + "px;height:" + sm + 'px"></span>', iconSize: [sm + 4, sm + 4] }), keyboard: true, title: "Possible L-band emitter" });
       m.rfi = "lband"; m.site = s.id;
       m.bindPopup(function () { return lbPop(s); }, { maxWidth: 380 });
-      m.bindTooltip("Possible L-band emitter (NISAR) · " + esc(s.hits) + " of " + esc(s.looks) + " passes", { direction: "top" });
+      m.bindTooltip("Possible L-band emitter (NISAR) · " + esc(s.hits) + " of " + esc(s.looks) + " passes" + (s.g === 1 ? " · stronger" : s.g === 0 ? " · weaker" : ""), { direction: "top" });
       grp.addLayer(m);
     });
   }
@@ -732,7 +741,7 @@
       (st.cov && DATA && covOk(DATA.cov) ? '<p class="mlkey" style="margin:2px 0"><span style="background:rgba(60,60,60,.42)"></span>Not looked at: no Sentinel-1 pass in 90 days, so nothing there can show</p>' : "") +
       (st.cov && lcov() ? '<p class="mlkey" style="margin:2px 0"><span style="background:repeating-linear-gradient(45deg,rgba(21,101,192,.55) 0 2px,transparent 2px 6px)"></span>L band: fewer than ' + esc(lcov().few) + " NISAR passes so far, too few to judge; a blank there is not a quiet area</p>" : "") +
       (st.sea ? '<p class="mlkey" style="margin:2px 0"><span class="rfisea" style="display:inline-block;width:16px;height:16px;position:relative;vertical-align:middle;margin-right:6px"><span style="width:10px;height:10px"></span></span>Heard at sea: one pass over open water, last ' + SEA_D + " days</p>" : "") +
-      (st.lb ? '<p class="mlkey" style="margin:2px 0"><span class="rfilb" style="display:inline-block;width:16px;height:16px;position:relative;vertical-align:middle;margin-right:6px"><span style="width:11px;height:11px"></span></span>Possible L-band emitter (NISAR, about 1.2 to 1.3 GHz)</p>' : "") +
+      (st.lb ? '<p class="mlkey" style="margin:2px 0"><span class="rfilb" style="display:inline-block;width:16px;height:16px;position:relative;vertical-align:middle;margin-right:6px"><span style="width:11px;height:11px"></span></span>Possible L-band emitter (NISAR, about 1.2 to 1.3 GHz); pale: heard on fewer than 4 days, unconfirmed</p>' : "") +
       '<p class="mlkey" style="margin:2px 0">Paler dot: low confidence (tap for why). Zoom in for where it can be: a solid dot in a solid ellipse where passes crossed (tap the dot for their lines). Where they did not, there is no point: a dashed outline shows where it can be, with a hollow dashed ring to tap. About 5.38 to 5.43 GHz only.</p>' : "");
   }
   function load(force) {
@@ -802,7 +811,7 @@
       "@media (min-width:700px) and (pointer:fine){#ml-rfi select{font-size:13px;min-height:30px}}.rfipop .rfitag{font-size:11px;opacity:.8;white-space:nowrap}.rfipop .rfiact{display:block;width:100%;height:22px;margin:2px 0 0}.rfipop .rfiaxis{display:flex;justify-content:space-between;margin:0;font-size:11px;opacity:.75}.rfipop .rfil{margin:2px 0 6px;padding-left:18px;font-size:12px}.rfipop .rfil li{margin:2px 0;overflow-wrap:anywhere}.rfipop .rficf{list-style:none;padding-left:4px}.rfipop .rficf li>span{display:inline-block;width:12px;font-weight:700}.rfipop .rfirc{font:inherit;font-size:12.5px;min-height:32px;padding:3px 10px;border:1px solid #0b7285;border-radius:5px;background:#0b7285;color:#fff;cursor:pointer}" +
       ".rfisea{background:none;border:0}.rfisea span{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) rotate(45deg);background:#00838f;border:2px solid #fff;box-shadow:0 0 0 1px #004d55;box-sizing:border-box}" +
       ".rfipop .rfibtn{font:inherit;font-size:12.5px;min-height:32px;padding:3px 10px;margin:2px 4px 2px 0;border:1px solid #0b7285;border-radius:5px;background:var(--surface,#fff);color:#0b7285;cursor:pointer}" +
-      ".rfilb{background:none;border:0}.rfilb span{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:#1565c0;border:2px solid #fff;box-shadow:0 0 0 1px #0d47a1;box-sizing:border-box}" +
+      ".rfilb{background:none;border:0}.rfilbw span{opacity:.5}.rfilb span{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:#1565c0;border:2px solid #fff;box-shadow:0 0 0 1px #0d47a1;box-sizing:border-box}" +
       ".rfisq{background:#ef6c00;border:2px solid #fff;box-shadow:0 0 0 1px #5d4037;box-sizing:border-box}";
     D.head.appendChild(css);
     if (!map.getPane("rfipane")) { map.createPane("rfipane"); map.getPane("rfipane").style.zIndex = 654; }

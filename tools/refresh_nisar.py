@@ -22,6 +22,11 @@ RULES, SCHEMA = "nisar-v1", "osap-nisar/1"
 WINDOW_D, NEW_D, CELL, MERGE_KM = 48, 3, 0.1, 35
 ISR_MIN, K_MED, KEEP_ISR, KEEP_K = 10.0, 50.0, 3.0, 20.0  # rules; blocks above KEEP_* are stored so the rules can be re-tuned
 MIN_HITS, MIN_DAYS, MIN_RATIO = 2, 2, 0.35
+# lgr-v1 (Dec 2026): a site heard on GRADE_DAYS or more days is graded "stronger" (g 1), else g 0. Held out on the live window
+# (10 Dec 2026, 32 days, odd/even days and thirds and quarters of the days): sites from one part on 4+ days were found again in the
+# other parts 41-47 % of the time against 13-16 % by chance; 2- and 3-day sites 14-17 % against 13-14 %, about chance. A plain
+# day count held across 8 to 17 day windows; a share of the window's days did not. The job logs the same check every run.
+GRADE, GRADE_DAYS = "lgr-v1", 4
 COLLECTION = "C3622236985-ASF"  # NISAR_L1_RSLC_V1 at ASF DAAC
 SOURCE = {"id": "nisar-rfi", "name": "NISAR L-band RSLC RFI reports (NASA/ISRO)", "host": "ASF DAAC via NASA Earthdata",
           "lic": "NASA Earth science data, open, no restrictions on reuse", "credit": "Contains NISAR data (NASA/ISRO), distributed by the Alaska Satellite Facility DAAC"}
@@ -116,7 +121,8 @@ def find_sites(frames, now):
         ds = set().union(*[days[c] for c in cs])
         out.append({"id": "n" + hashlib.sha1(f"{top[0]}:{top[1]}".encode()).hexdigest()[:8], "la": round(la, 3), "lo": round(lo, 3), "r": round(r),
                     "hits": hits[top], "looks": max(look[top], hits[top]), "days": len(ds), "first": min(first[c] for c in cs), "last": max(last[c] for c in cs),
-                    "isr": round(max(isr[c] for c in cs), 1), "mhz": sorted(set().union(*[fq[c] for c in cs]))[:6], "cells": len(cs)})
+                    "isr": round(max(isr[c] for c in cs), 1), "mhz": sorted(set().union(*[fq[c] for c in cs]))[:6], "cells": len(cs),
+                    "g": 1 if len(ds) >= GRADE_DAYS else 0})
     return out
 
 
@@ -224,19 +230,25 @@ def war_zones(sites, frames, now):
         if sid in seen: continue
         seen.add(sid); shown += 1
         out.append({"id": sid, "la": la, "lo": lo, "r": max(WZ["ringKm"], s["r"]), "hits": s["hits"], "looks": s["looks"], "days": s["days"],
-                    "first": s["first"], "last": s["last"], "isr": s["isr"], "mhz": s["mhz"], "wz": {"z": z, "asOf": as_of, "delay": WZ["delayDays"]}})
+                    "first": s["first"], "last": s["last"], "isr": s["isr"], "mhz": s["mhz"], "g": s["g"], "wz": {"z": z, "asOf": as_of, "delay": WZ["delayDays"]}})
     return out, held, shown, as_of
 
 def refound(frames, now):
     """odd/even UTC day split: share of each half's sites found again in the other within MERGE_KM, and the same with the other
-    half moved 250 km east and west (chance)"""
+    half moved 250 km east and west (chance); "g" the same for the half's stronger sites (lgr-v1) only"""
     dn = lambda d: int(time.mktime(time.strptime(d, "%Y-%m-%d")) // DAY)
     A = find_sites([f for f in frames if dn(f["d"]) % 2 == 0], now); B = find_sites([f for f in frames if dn(f["d"]) % 2 == 1], now)
     def n(X, Y, sh=0):
         return sum(1 for p in X if any(km(p["la"], p["lo"] + sh / (111.32 * max(0.05, math.cos(math.radians(p["la"])))), q["la"], q["lo"]) <= MERGE_KM for q in Y))
-    tot = len(A) + len(B)
-    ch = (n(A, B, 250) + n(A, B, -250) + n(B, A, 250) + n(B, A, -250)) / 2
-    return {"n": tot, "hit": n(A, B) + n(B, A), "chance": round(ch, 1)}
+    def part(A, B):
+        ch = (n(A, B, 250) + n(A, B, -250) + n(B, A, 250) + n(B, A, -250)) / 2
+        return {"n": len(A) + len(B), "hit": n(A, B) + n(B, A), "chance": round(ch, 1)}
+    sA, sB = [p for p in A if p["g"]], [p for p in B if p["g"]]
+    out = part(A, B)
+    # the stronger sites of each half against ALL the other half's sites, as for the whole
+    ch = (n(sA, B, 250) + n(sA, B, -250) + n(sB, A, 250) + n(sB, A, -250)) / 2
+    out["g"] = {"n": len(sA) + len(sB), "hit": n(sA, B) + n(sB, A), "chance": round(ch, 1)}
+    return out
 
 
 # ---------- reading ----------
@@ -378,10 +390,11 @@ def main():
     sites, wz_held, wz_shown, wz_as_of = war_zones(find_sites(frames, now), frames, now)
     days_have = sorted({f["d"] for f in frames})
     complete = bool(state.get("bf")) and state["bf"] <= win0
-    rf = refound(frames, now) if frames else {"n": 0, "hit": 0, "chance": 0}
+    rf = refound(frames, now) if frames else {"n": 0, "hit": 0, "chance": 0, "g": {"n": 0, "hit": 0, "chance": 0}}
     bn_near, bn_ch = beacons([x for x in sites if not x.get("wz")])
     body = {"schema": SCHEMA, "rules": RULES, "built": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(now)), "src": SOURCE,
             "params": {"isr": ISR_MIN, "k": K_MED, "hits": MIN_HITS, "days": MIN_DAYS, "ratio": MIN_RATIO, "cell": CELL, "merge": MERGE_KM},
+            "grade": {"v": GRADE, "days": GRADE_DAYS, "n": sum(1 for x in sites if x.get("g"))},
             "window": {"days": WINDOW_D, "oldest": days_have[0] if days_have else None, "newest": days_have[-1] if days_have else None, "complete": complete},
             "frames": len(frames), "refound": rf, "sites": sites, "cov": coverage(frames), "beacons": {"v": "bcn-v1", "km": BCN_KM, "n": len(BCN), "near": bn_near, "chance": round(bn_ch, 1)},
             "warzone": {"v": WZ["v"], "delay": WZ["delayDays"], "ring": WZ["ringKm"], "asOf": wz_as_of, "held": wz_held, "shown": wz_shown, "zones": WZ["zones"]}}
@@ -390,6 +403,9 @@ def main():
     pc = lambda x: f"{round(100 * x['hit'] / x['n'])}% of {x['n']}" if x["n"] else "-"
     print(f"nisar {RULES}: {len(frames)} frames over {len(days_have)} days ({'complete' if complete else 'filling'}); sites {len(sites)} (war zones {wz_held} held back, {wz_shown} shown coarse as of {wz_as_of}); "
           f"refound {pc(rf)} vs {round(100 * rf['chance'] / rf['n']) if rf['n'] else '-'}% by chance; near a DME/TACAN beacon (within {BCN_KM} km) {bn_near} vs {bn_ch:.1f} by chance")
+    g = rf.get("g") or {"n": 0, "hit": 0, "chance": 0}
+    print(f"nisar grade {GRADE}: stronger (on {GRADE_DAYS}+ days) {sum(1 for x in sites if x.get('g'))} of {len(sites)} sites; held out, stronger refound {pc(g)} vs "
+          f"{round(100 * g['chance'] / g['n']) if g['n'] else '-'}% by chance")
 
 
 DEADLINE = 0
