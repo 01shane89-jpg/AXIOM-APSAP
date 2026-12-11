@@ -265,7 +265,7 @@ console.log("translations reused from the history:", seed(storedTranslations("ne
 const t2 = Date.now();
 const tr = await translateAll(ord.map((i) => ({ text: i.title, lang: i.lang })));
 console.log("timing: translation", took(t2));
-ord.forEach((i, n) => { i.title_en = tr[n].en; i._t = tr[n].tool; });
+ord.forEach((i, n) => { i.title_en = tr[n].en; i._t = tr[n].tool; if (tr[n].held && !tr[n].en) i.mt_held = tr[n].held; else delete i.mt_held; });
 all.forEach((i) => {
   i.mt = /^en\b/i.test(i.lang || "") ? null : (i._t || "untranslated");
   if (i.mt && i.title_en && i.title_en === i.title) i.mt = null;   // already English under another label: shown as written

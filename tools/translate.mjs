@@ -22,7 +22,7 @@ import path from "node:path";
 import { protectThaiPlaces } from "./th_places.mjs";
 import { protectTerms } from "./mt_glossary.mjs";
 import { expandKoCountries } from "./mt_ko.mjs";
-import { mtSuspect, looksEnglish, lowConfidence } from "./mt_guard.mjs";
+import { mtSuspect, looksEnglish, lowConfidence, heldLine } from "./mt_guard.mjs";
 import { verifyPairs, loadState, saveState, enHash } from "./mt_verify.mjs";
 import { retryRejected } from "./mt_retry.mjs";
 
@@ -89,7 +89,8 @@ export async function translateAll(items, opts = {}) {
     // no language given and nothing outside Latin script: taken as English (Telegram channels carry no language tag)
     if (!it.lang && !/[^\u0000-\u024F\u1E00-\u1EFF\u2000-\u206F\u20A0-\u20CF\u2100-\u214F\uFE00-\uFE0F\u{1F000}-\u{1FAFF}]/u.test(it.text)) return { en: orig[i].text, tool: null };
     const k = key(it.text, it.lang), c = cache[k];
-    if (c && c.en && mtSuspect(it.text, c.en, undefined, it.lang)) { if (c.tool === MT_TOOL) put(k, { en: null, rejected: MT_TOOL, at: c.at }); else delete cache[k]; return null; }
+    const why = c && c.en ? mtSuspect(it.text, c.en, undefined, it.lang) : "";
+    if (why) { if (c.tool === MT_TOOL) put(k, { en: null, rejected: MT_TOOL, held: heldLine(c.en, why) || undefined, at: c.at }); else delete cache[k]; return null; }
     return c && c.en ? { en: c.en, tool: c.tool } : null;
   });
   const todo = items.map((it, i) => (out[i] ? -1 : i)).filter((i) => i >= 0);
@@ -103,7 +104,8 @@ export async function translateAll(items, opts = {}) {
     if (retry.length) localModel(items, retry, out, { MT_BEAM: "4" });
   }
   if (opts.verify !== false && process.env.MT_VERIFY !== "0") await claudeCheck(items, out, opts.verify || {}, runStart);
-  return out.map((o) => o || { en: null, tool: null });
+  // held: { en, why } for a text whose only translation gave an actor to someone else (tools/mt_guard.mjs heldLine)
+  return out.map((o, i) => o || { en: null, tool: null, held: (items[i].text && (cache[key(items[i].text, items[i].lang)] || {}).held) || undefined });
 }
 // The Claude check over this call's translations (new ones first, then cached ones not yet checked). A translation Claude fails is
 // taken out of out[] and cached as rejected: it gets one more try with beam search on a later run (that new English is checked
@@ -155,7 +157,13 @@ function localModel(items, todo, out, beam) {
   pick.forEach((k, j) => {
     const en = tidy(res[j]); if (!en) return;
     const low = lowConfidence(scores[j]); if (low) unsure++;
-    if (low || mtSuspect(items[k].text, en, undefined, items[k].lang)) { put(key(items[k].text, items[k].lang), { en: null, rejected: MT_TOOL, beam: beam ? 4 : undefined, at: Date.now() }); bad.push(k); return; }
+    const why = mtSuspect(items[k].text, en, undefined, items[k].lang);
+    if (low || why) {
+      // a line held for a changed actor or country keeps that English beside the original (never as the headline); a later clean
+      // translation (beam search, Claude's retry) replaces the whole entry, which clears the hold
+      const prev = (cache[key(items[k].text, items[k].lang)] || {}).held, held = heldLine(en, why) || (beam && prev) || undefined;
+      put(key(items[k].text, items[k].lang), { en: null, rejected: MT_TOOL, beam: beam ? 4 : undefined, held, at: Date.now() }); bad.push(k); return;
+    }
     out[k] = { en, tool: MT_TOOL }; put(key(items[k].text, items[k].lang), { en, tool: MT_TOOL, at: Date.now() }); n++;
   });
   console.log("MADLAD-400" + (beam ? " (beam search, texts the quick pass got wrong)" : "") + ": translated " + n + " of " + pick.length + " texts in " +
