@@ -1,4 +1,4 @@
-window.OSAP_BILLS_IX={"asof":"2026-12-10 23:25Z","congress":119,"rows":[
+window.OSAP_BILLS_IX={"asof":"2026-12-11 01:34Z","congress":119,"rows":[
 ["hr1","H.R. 1","An act to provide for reconciliation pursuant to title II of H. Con. Res. 14.","One Big Beautiful Bill Act","law","2025-07-04","Became Public Law No: 119-21."],
 ["hr2","H.R. 2","Reserved for the Speaker.","","intro","2025-01-03",""],
 ["hr3","H.R. 3","Reserved for the Speaker.","","intro","2025-01-03",""],
@@ -19498,7 +19498,7 @@ window.OSAP_BILLS_IX={"asof":"2026-12-10 23:25Z","congress":119,"rows":[
 ["hres1686","H.Res. 1686","Expressing support for the observance of December 4th as \"Senior Scam Prevention Day\".","","committee","2026-12-04","Referred to the House Committee on Education and Workforce."],
 ["hres1687","H.Res. 1687","Electing Members to certain standing committees of the House of Representatives.","","agreed","2026-12-08","Motion to reconsider laid on the table Agreed to without objection."],
 ["hres1688","H.Res. 1688","Honoring the life and legacy of John Wayne, recognizing his enduring contributions to the cultural heritage of the United States, and expressing disappointment in the decision to remove his name from…","","committee","2026-12-08","Referred to the Committee on Transportation and Infrastructure, and in addition to the Committees on Financial Services, and Oversight and Government Reform, f…"],
-["hres1689","H.Res. 1689","Further Continuing Appropriations, Legislative Branch, Military Construction and Veterans Affairs, and Extensions Act, 2027","","agreed","2026-12-09","Motion to reconsider laid on the table Agreed to without objection."],
+["hres1689","H.Res. 1689","Providing for the concurrence by the House in the Senate amendment to H.R. 1520, with an amendment.","","agreed","2026-12-09","Motion to reconsider laid on the table Agreed to without objection."],
 ["hres1690","H.Res. 1690","Impeaching Donald John Trump for high crimes and misdemeanors in the House of Representatives.","","intro","2026-12-09","On motion to table Agreed to by the Yeas and Nays: 232 - 149, 44 Present (Roll no. 344)."],
 ["hres1691","H.Res. 1691","Providing for consideration of the bill (H.R. 11244) to authorize appropriations for fiscal year 2027 for military activities of the Department of Defense, for military construction, and for defense …","","reported","2026-12-09","Placed on the House Calendar, Calendar No. 101."],
 ["hres1692","H.Res. 1692","Providing for consideration of the bill (S. 4668) to protect the name, image, and likeness rights of, and provide protections for, student athletes and to promote fair competition among intercollegia…","","reported","2026-12-09","Placed on the House Calendar, Calendar No. 102."],
