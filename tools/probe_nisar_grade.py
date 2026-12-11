@@ -1,4 +1,4 @@
-# PROBE (branch claude/radar-nisar-rule, not for main): does a day-share grade (site days / days in its window) hold when the
+# PROBE (branch claude/radar-nisar-rule, not for main): does an absolute day-count grade (4+ days strong, 3 mid, 2 weak) hold when the
 # window length changes? Days are split by UTC day number mod K (K = 2, 3, 4); sites from each part (base rule) are graded by
 # their share of that part's days and checked against the sites of all other parts together (within MERGE_KM), against the same
 # sites moved 250 km east and west (chance). Counts only.
@@ -18,8 +18,7 @@ for K in (2, 3, 4):
     g = {}
     for k in range(K):
         for p in S[k]:
-            sh = p["days"] / W[k]
-            key = "strong" if sh >= 0.25 else "mid" if sh >= 0.18 else "weak"
+            key = "strong" if p["days"] >= 4 else "mid" if p["days"] == 3 else "weak"
             x = g.setdefault(key, [0, 0, 0.0]); x[0] += 1; x[1] += near(p, rest[k]); x[2] += (near(p, rest[k], 250) + near(p, rest[k], -250)) / 2
     for key in ("strong", "mid", "weak"):
         n, h, c = g.get(key, [0, 0, 0.0])
