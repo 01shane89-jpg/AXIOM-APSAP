@@ -13,6 +13,8 @@ const A0 = "(?<![\\u0600-\\u06FF])", A1 = "(?![\\u0600-\\u06FF])";
 // Thai: no spaces, so an abbreviation is matched only where no Thai letter comes before it
 const t = (src) => new RegExp("(?<![\\u0E00-\\u0E7F])(?:" + src + ")", "u");
 const a = (core) => new RegExp(A0 + "(?:[وف]?[بل]?(?:ال)?|[وف]?لل)(?:" + core + ")" + A1, "u");
+// the United States in an English line
+const US = /\bU\.?S\.?(?:A\b|\b)|\bUSA?\b|United States|America|Washington|White House|Pentagon|Trump/;
 export const ACTORS = [
   // МИД is not listed: "МИД Китая подтвердил" written as "China confirms" keeps who acted.
   // Russian, Ukrainian, Belarusian, Bulgarian, Macedonian, Serbian Cyrillic. ВСУ, ЗСУ and ВС РФ are in tools/mt_glossary.mjs.
@@ -177,6 +179,68 @@ export const ACTORS = [
   ["th", t("รทสช\\.|รวมไทยสร้างชาติ"), /United Thai Nation|\bUTN\b|\bRTSC\b/i, "United Thai Nation (รทสช.)"],
   ["th", t("พปชร\\.|พลังประชารัฐ"), /Palang Pracharath|\bPPRP\b/i, "Palang Pracharath (พปชร.)"],
   ["th", t("โดรน"), /drone|\bUAVs?\b|unmanned/i, "drone (โดรน)"],
+  // Bengali (Bangladesh): names take their case endings (বিএনপির, BNP's), so only the start of the word is fixed
+  ["bn", /(?<![\u0980-\u09FF])আওয়ামী লীগ|(?<![\u0980-\u09FF])আ\.? ?লীগ/u, /Awami|A\. ?League|\bAL\b/i, "Awami League (আওয়ামী লীগ)"],
+  ["bn", /(?<![\u0980-\u09FF])বিএনপি/u, /\bBNP\b|Bangladesh Nationalist/i, "BNP (বিএনপি)"],
+  ["bn", /(?<![\u0980-\u09FF])ছাত্রলীগ/u, /Chhatra ?League|Chatra ?League|BCL\b|student(?:s'?)? (?:league|wing)/i, "Chhatra League (ছাত্রলীগ)"],
+  ["bn", /(?<![\u0980-\u09FF])জামায়াত/u, /Jamaat|Jamat/i, "Jamaat (জামায়াত)"],
+  ["bn", /(?<![\u0980-\u09FF])এনসিপি/u, /\bNCP\b|National Citizen/i, "NCP (এনসিপি)"],
+  ["bn", /(?<![\u0980-\u09FF])বিজিবি/u, /\bBGB\b|Border Guard/i, "BGB (বিজিবি)"],
+  ["bn", /(?<![\u0980-\u09FF])র‍?্যাব/u, /\bRAB\b|Rapid Action/i, "RAB (র‍্যাব)"],
+  ["bn", /(?<![\u0980-\u09FF])দুদক/u, /\bACC\b|Anti-? ?Corruption/i, "ACC (দুদক)"],
+  ["bn", /(?<![\u0980-\u09FF])পুলিশ/u, /police|officer|\bcops?\b|\barrest|detain/i, "police (পুলিশ)"],
+  ["bn", /(?<![\u0980-\u09FF])সেনাবাহিনী|(?<![\u0980-\u09FF])সেনা(?:সদস্য|প্রধান)?(?![\u0980-\u09FF])/u, /army|military|soldier|troop|armed forces|Chief of (?:the )?(?:Army|Defen[cs]e)/i, "army (সেনাবাহিনী)"],
+  ["bn", /(?<![\u0980-\u09FF])মার্কিন/u, US, "the United States (মার্কিন)"],
+  // Greek. A country named as a place label ("ΗΠΑ:", "EE.UU.", "États-Unis :") is not listed: the English often drops the label
+  // and keeps the story, which is not a change of actor.
+  ["el", w("ΝΑΤΟ"), /\bNATO\b|North Atlantic|Alliance/i, "NATO (ΝΑΤΟ)"],
+  ["el", w("ΟΗΕ"), /\bUN[A-Z]{0,6}\b|United Nations|\bU\.N\./, "UN (ΟΗΕ)"],
+  ["el", w("ΕΕ"), /\bEU\b|European Union|Europe|Brussels/i, "EU (ΕΕ)"],
+  ["el", w("ΕΛ\\.ΑΣ\\.?|Ελληνική Αστυνομία|Ελληνικής Αστυνομίας"), /police|officer|\bcops?\b|\bELAS\b/i, "Hellenic Police (ΕΛ.ΑΣ.)"],
+  ["el", w("Λιμενικ\\p{L}*"), /Coast ?Guard|port police|coastguard/i, "Coast Guard (Λιμενικό)"],
+  ["el", w("ΓΕΕΘΑ"), /General Staff|\bHNDGS\b|\bGEETHA\b|armed forces/i, "General Staff (ΓΕΕΘΑ)"],
+  ["el", w("ΕΥΠ"), /\bEYP\b|National Intelligence|intelligence/i, "EYP (ΕΥΠ)"],
+  ["el", w("ΝΔ|Νέα Δημοκρατία|Νέας Δημοκρατίας"), /New Democracy|\bND\b/i, "New Democracy (ΝΔ)"],
+  ["el", w("ΠΑΣΟΚ"), /PASOK/i, "PASOK (ΠΑΣΟΚ)"],
+  ["el", w("ΣΥΡΙΖΑ"), /SYRIZA/i, "SYRIZA (ΣΥΡΙΖΑ)"],
+  ["el", w("ΚΚΕ"), /\bKKE\b|Communist/i, "KKE (ΚΚΕ)"],
+  // Spanish (es) and Portuguese (pt): only forms that are not ordinary words (PAN is also "bread", PT "points"); a bare PCC is
+  // also Cuba's Communist Party, so only Brazil's full name is listed
+  ["es", /\bFF\.\s?AA\.?/u, /armed forces|military|army|troops/i, "the armed forces (FF.AA.)"],
+  ["es", /\bOTAN\b/u, /\bNATO\b|North Atlantic|Alliance|\bOTAN\b/i, "NATO (OTAN, also French and Portuguese)"],
+  ["es", /\bONU\b/u, /\bUN[A-Z]{0,6}\b|United Nations|\bU\.N\./, "UN (ONU)"],
+  ["es", /\bOEA\b/u, /\bOAS\b|Organi[sz]ation of American States/i, "OAS (OEA)"],
+  ["es", /\bELN\b/u, /\bELN\b|National Liberation Army/i, "ELN"],
+  ["es", /\bFARC\b/u, /\bFARC\b|Revolutionary Armed Forces/i, "FARC"],
+  ["es", /\bCJNG\b|Cártel (?:de )?Jalisco/u, /\bCJNG\b|Jalisco/i, "CJNG (Jalisco cartel)"],
+  ["es", /Tren de Aragua/u, /Tren de Aragua/i, "Tren de Aragua"],
+  ["es", /Clan del Golfo/u, /Clan del Golfo|Gulf Clan/i, "Clan del Golfo"],
+  ["es", /Sendero Luminoso/u, /Shining Path|Sendero Luminoso/i, "Shining Path (Sendero Luminoso)"],
+  ["es", /\bSedena\b|\bSEDENA\b/u, /\bSedena\b|Defen[cs]e|army|military/i, "Sedena (Mexico's defense ministry)"],
+  ["es", /\bSemar\b|\bSEMAR\b/u, /\bSemar\b|Navy|naval|marine/i, "Semar (Mexico's navy)"],
+  ["es", /Guardia Nacional/u, /National Guard/i, "National Guard (Guardia Nacional)"],
+  ["es", /Guardia Civil/u, /Civil Guard|Guardia Civil/i, "Civil Guard (Guardia Civil)"],
+  ["es", /Carabineros/u, /Carabineros|police/i, "Carabineros"],
+  ["es", /\bPSOE\b/u, /\bPSOE\b|Socialist/i, "PSOE"],
+  ["es", /\bMorena\b/u, /Morena/i, "Morena"],
+  ["es", /\bDEA\b/u, /\bDEA\b|Drug Enforcement/i, "DEA"],
+  ["pt", /Primeiro Comando da Capital/u, /\bPCC\b|First Capital Command/i, "PCC"],
+  ["pt", /Comando Vermelho/u, /Comando Vermelho|Red Command|\bCV\b/i, "Comando Vermelho"],
+  ["pt", /Pol[ií]cia Federal/u, /Federal Police|\bPF\b/i, "Federal Police (Polícia Federal)"],
+  ["pt", /\bSTF\b|Supremo Tribunal Federal/u, /\bSTF\b|Supreme (?:Federal )?Court|Supreme/i, "Supreme Federal Court (STF)"],
+  // French
+  ["fr", /\bFARDC\b/u, /\bFARDC\b|Congo(?:lese)? (?:army|armed forces|military)|armed forces/i, "FARDC (Congo's army)"],
+  ["fr", /\bM23\b/u, /\bM23\b/i, "M23"],
+  ["fr", /\bJNIM\b/u, /\bJNIM\b|Jama'?at Nusrat/i, "JNIM"],
+  ["fr", /\bCédéao\b|\bCEDEAO\b/u, /\bECOWAS\b|\bCEDEAO\b|Economic Community of West African/i, "ECOWAS (Cédéao)"],
+  ["fr", /\bDGSE\b/u, /\bDGSE\b|intelligence/i, "DGSE"],
+  ["fr", /\bDGSI\b/u, /\bDGSI\b|intelligence|security service/i, "DGSI"],
+  ["fr", /\bgendarmerie\b|\bgendarmes?\b/iu, /gendarm|police/i, "gendarmerie"],
+  // Vietnamese
+  ["vi", /Bộ Công an/u, /Public Security|police|\bMPS\b/i, "Ministry of Public Security (Bộ Công an)"],
+  ["vi", /Bộ Quốc phòng/u, /Defen[cs]e|\bMoD\b|military/i, "Defense Ministry (Bộ Quốc phòng)"],
+  ["vi", /Cảnh sát biển/u, /Coast ?Guard|maritime police/i, "Coast Guard (Cảnh sát biển)"],
+  ["vi", /Quốc hội/u, /National Assembly|parliament|lawmaker|legislat|Congress|\bHouse\b|Knesset|Duma|Diet|Speaker/i, "National Assembly (Quốc hội)"],
   // Korean. Countries and their short forms (방중, 북러, 미·중) are checked in tools/mt_ko.mjs; these are the institutions.
   ["ko", /합참|합동참모본부/u, /Joint Chiefs|Joint Staff|\bJCS\b/i, "Joint Chiefs of Staff (합참)"],
   ["ko", /국정원|국가정보원/u, /\bNIS\b|National Intelligence Service|intelligence/i, "NIS (국정원)"],
@@ -261,7 +325,8 @@ export function protectActors(text) {
 
 const applies = (s, re) => { re.lastIndex = 0; return re.test(s); };
 // Each language's entries run only on an original written in its script, so a Latin headline costs one test per script.
-const SCRIPT = { ru: /[\u0400-\u04FF]/, ar: /[\u0600-\u06FF]/, ko: /[\uAC00-\uD7AF]/, zh: /[\u4E00-\u9FFF]/, th: /[\u0E00-\u0E7F]/ };
+const SCRIPT = { ru: /[\u0400-\u04FF]/, ar: /[\u0600-\u06FF]/, ko: /[\uAC00-\uD7AF]/, zh: /[\u4E00-\u9FFF]/, th: /[\u0E00-\u0E7F]/, bn: /[\u0980-\u09FF]/,
+  el: /[\u0370-\u03FF]/, es: /[A-Za-z]/, pt: /[A-Za-z]/, fr: /[A-Za-z]/, vi: /[ạảãấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹđĐ]/i };
 const BY_LANG = Object.entries(SCRIPT).map(([l, sc]) => [sc, ACTORS.filter((x) => x[0] === l)]);
 // "" when the English keeps every listed actor its original names, else the actor it lost
 export function actorLost(orig, en) {

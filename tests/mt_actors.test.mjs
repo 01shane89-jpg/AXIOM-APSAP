@@ -8,9 +8,9 @@ import { prepareForModel } from "../tools/translate.mjs";
 const now = Date.parse("2026-12-10T09:00:00Z");
 let ok = 0; const t = (name, f) => { f(); ok++; console.log("ok -", name); };
 
-t("the list is well formed: 5 languages, every entry a language, a pattern, an English test and a name", () => {
+t("the list is well formed: 11 languages, every entry a language, a pattern, an English test and a name", () => {
   const langs = new Set(ACTORS.map((a) => a[0]));
-  for (const l of ["ru", "ar", "ko", "zh", "th"]) assert.ok(langs.has(l), l);
+  for (const l of ["ru", "ar", "ko", "zh", "th", "bn", "el", "es", "pt", "fr", "vi"]) assert.ok(langs.has(l), l);
   for (const a of ACTORS) { assert.equal(a.length, 4); assert.ok(a[1] instanceof RegExp && a[2] instanceof RegExp && a[3]); }
   assert.equal(new Set(ACTORS.map((a) => a[3])).size, ACTORS.length, "names are unique");
 });
@@ -64,5 +64,18 @@ t("mtSuspect rejects a lost actor; the model is given the name in English", () =
   assert.equal(protectActors("บ้าน 50 ตร.ม."), "บ้าน 50 ตร.ม.", "police (ตร.) is guarded, not rewritten");
   assert.equal(prepareForModel("КСИР заявил", "ru"), "IRGC заявил");
   assert.equal(protectActors("حزب الله"), "حزب الله", "Arabic is guarded, not rewritten (its prefixes)");
+});
+t("Bengali, Greek, Spanish, Portuguese, Vietnamese (11 Dec additions)", () => {
+  assert.match(actorLost("ডিসেম্বর সামনে রেখে নেত্রকোনার সীমান্তে বিজিবির বাড়তি সতর্কতা", "BSF alerts Nethrakona border ahead of December"), /BGB/, "India's BSF for Bangladesh's BGB");
+  assert.equal(actorLost("ডিসেম্বর সামনে রেখে নেত্রকোনার সীমান্তে বিজিবির বাড়তি সতর্কতা", "BGB on extra alert at the Netrokona border ahead of December"), "");
+  assert.match(actorLost("বেনাপোলে নিষিদ্ধ আ.লীগ-ছাত্রলীগের ৪ নেতা গ্রেফতার", "Four leaders of banned A. League-Shutrali arrested in Benapol"), /Chhatra League/);
+  assert.equal(actorLost("পালিয়ে থাকা আ.লীগ নেতার রক্তাক্ত লাশ মিললো পুকুরে", "A. League leader found dead in a pond"), "");
+  assert.match(actorLost("Καρέ καρέ η έφοδος της ΕΛ.ΑΣ. σε 12 σπίτια", "The ELA raid on 12 houses"), /Hellenic Police/);
+  assert.match(actorLost("Paraguay incluye al Tren de Aragua, el ELN y la Mara Salvatrucha en lista de terroristas", "Paraguay Includes the Aragua Train, ELN and Mara Salvatrucha on Terrorist List"), /Tren de Aragua/);
+  assert.match(actorLost("PCC usou sistema clandestino de câmeras, diz MP; Primeiro Comando da Capital", "CCP used clandestine camera system"), /PCC/);
+  assert.equal(actorLost("Tres gobernadores en menos de una semana: PCC también cambia a dirigente en Guantánamo", "Three Governors: Cuba's Communist Party also changes leader in Guantánamo"), "", "a bare PCC is also Cuba's party");
+  assert.equal(actorLost("Phương Mỹ Chi và cuộc gặp gỡ", "Phuong My Chi and the meeting"), "", "Mỹ in a name is not the United States");
+  assert.equal(actorLost("Quốc hội Israel xúc tiến cuộc điều tra", "The Israeli Knesset pushes for an investigation"), "");
+  assert.equal(actorLost("ΗΠΑ: Καταιγίδα πλημμύρισε τους δρόμους του Λος Άντζελες", "Storm flooded streets of Los Angeles"), "", "a dropped place label is not a changed actor");
 });
 console.log(ok + " passed");
