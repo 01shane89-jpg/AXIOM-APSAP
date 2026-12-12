@@ -241,6 +241,8 @@ jobs:
       - run: node tests/trailmap.test.mjs
       # Share this trail (assets/osap-trail.js): the first report is the first outlet on the story to make the claim
       - run: node tests/trail.test.mjs
+      # a national outlet's world wire copy is left out of its country (tools/wire_elsewhere.mjs; Antigua.news)
+      - run: node tests/wire_elsewhere.test.mjs
       - run: node tests/feedparse_image.test.mjs
       - run: node tests/news_pics.test.mjs
       # news item dates: outlets that write local time as UTC, and no item dated in the future (tools/news_date.mjs)

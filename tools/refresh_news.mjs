@@ -15,6 +15,7 @@ import { loadRelevance, itemRelevance, kept, preTranslation } from "./topics_lib
 import { loadGazetteer, placeIn } from "./gazetteer.mjs";
 import { COUNTRIES, ccsInText } from "./geo_cc.mjs";
 import { splitByCountry } from "./split_country.mjs";
+import { wireElsewhere } from "./wire_elsewhere.mjs";
 import { stripOutletText } from "./outlet_text.mjs";
 import { dedupeStories } from "./news_dedupe.mjs";
 import { itemDate, bingDate, isBing } from "./news_date.mjs";
@@ -115,6 +116,7 @@ async function readFeed(f) {
       if (f.region) o.region = f.region;    // the province or island group a regional outlet covers
       if (f.pair) o._pair = true;           // one edition of a home vs abroad pair (tools/homeabroad_lib.mjs): translated first, so both editions are read
       if (f.local) o._local = true;         // a feed that mixes in other places' stories (station group, world service): kept only when it names its state or country, or a place in it
+      if (f.wire) o._wire = true;           // a national outlet that also runs world wire copy: an item about another country is left out (tools/wire_elsewhere.mjs)
       return o;
     });
     // a regional outlet counts for a country only on runs where it names it (no empty source line for each of its countries)
@@ -287,8 +289,10 @@ const NAME_ALIAS = { th: ["Thai"], af: ["Afghan"], so: ["Somali"], kg: ["Kyrgyz"
 // Pin each item to the first town or region its headline or summary names inside its own country (GeoNames, tools/gazetteer.mjs).
 // geo.p is the honest precision: "approx" = a town or city centre, "province" = the rough centre of a named region.
 // Items that name no place carry no geo and are not pinned.
+let gzWire = null;
 try {
   const gz = await loadGazetteer();
+  gzWire = gz;
   let placed = 0;
   for (const [cc, list] of Object.entries(items)) for (const i of list) {
     if (i.geo !== undefined) continue;
@@ -322,6 +326,18 @@ try {
     return p ? { name: p.name, lat: +p.lat.toFixed(3), lon: +p.lon.toFixed(3), prec: "province" } : null;
   }
 } catch (e) { console.error("gazetteer unavailable, items left unplaced:", e.message); }
+// A national outlet's world wire copy (Antigua.news on the Fed or Kyiv) is not that country's news: left out rather than
+// counted there. Runs with or without the gazetteer (without it, only country names, demonyms and short forms count).
+{
+  let wired = 0;
+  for (const k of Object.keys(items)) {
+    const n = items[k].length;
+    items[k] = items[k].filter((i) => !i._wire || !!(i.geo) || !wireElsewhere(gzWire, k, [i.title_en, i.summary_en, i.title].filter(Boolean).join(" \n ")));
+    wired += n - items[k].length;
+    for (const i of items[k]) delete i._wire;
+  }
+  console.log(wired, "items from national outlets' world wire copy about other countries left out");
+}
 if (!status.some((s) => s.ok)) { console.error("every news source failed"); process.exit(1); }
 // headline, link and what OSAP derived only: the outlet's summary is dropped before anything is written (tools/outlet_text.mjs)
 { const R = await loadRelevance(); for (const i of all) stripOutletText(i, R); }
