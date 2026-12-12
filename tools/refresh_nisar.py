@@ -400,7 +400,8 @@ def main():
             "warzone": {"v": WZ["v"], "delay": WZ["delayDays"], "ring": WZ["ringKm"], "asOf": wz_as_of, "held": wz_held, "shown": wz_shown, "zones": WZ["zones"]}}
     with open(os.path.join(OUT, "nisar.json"), "w") as fh: json.dump(body, fh, separators=(",", ":"))
     with gzip.open(os.path.join(OUT, "nisar-state.json.gz"), "wt") as fh: json.dump(state, fh, separators=(",", ":"))
-    pc = lambda x: f"{round(100 * x['hit'] / x['n'])}% of {x['n']}" if x["n"] else "-"
+    # ex-v1 (Shane 11 Dec 2026): the excess (found again minus chance) beside each rate, a count of real repeats that density cannot lift
+    pc = lambda x: f"{round(100 * x['hit'] / x['n'])}% of {x['n']} (excess {round(x['hit'] - x['chance'])})" if x["n"] else "-"
     print(f"nisar {RULES}: {len(frames)} frames over {len(days_have)} days ({'complete' if complete else 'filling'}); sites {len(sites)} (war zones {wz_held} held back, {wz_shown} shown coarse as of {wz_as_of}); "
           f"refound {pc(rf)} vs {round(100 * rf['chance'] / rf['n']) if rf['n'] else '-'}% by chance; near a DME/TACAN beacon (within {BCN_KM} km) {bn_near} vs {bn_ch:.1f} by chance")
     g = rf.get("g") or {"n": 0, "hit": 0, "chance": 0}
