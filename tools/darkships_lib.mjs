@@ -1,10 +1,11 @@
 // Ships gone quiet near chokepoints (AIS gaps) and AIS position jumps. Rules "dark-v1", fixed and versioned so every flag can
 // be explained. Run by tools/refresh_darkships.mjs (.github/workflows/refresh-darkships.yml).
 //
-// Source: Open Waters AIS (ais.openwaters.io/v1/vessels, no key), which re-serves AISHub, Kystverket, Fintraffic, aisstream.io
-// and volunteer receivers, each with its own licence. Open Waters is free for personal use only (commercial use is paid), so the
-// source is tagged nc:true and the sold version does not ask it (tools/nc_strip.mjs). Terrestrial receivers only: no satellite
-// AIS, so open sea and some straits (Bab al-Mandab on 18 Nov 2026) have no coverage at all, and the page says so.
+// Sources: tools/ais_sources.mjs (OSAP's own data path since 13 Dec 2026): Fintraffic Digitraffic (CC BY 4.0, commercial OK),
+// AISHub (members' terms, commercial OK with credit) once OSAP's own receiver earns a key, and Open Waters AIS (personal use only,
+// nc:true, never asked by the sold version). The sweep merges them per box (newest report of each ship wins). Terrestrial receivers
+// only: no satellite AIS, so open sea and straits with no receiver (Bab al-Mandab, Suez, Panama, Kerch and Odesa on 13 Dec
+// 2026) have no coverage at all, and the page says so. SOURCE below is the Open Waters entry, kept for older callers.
 //
 // What a flag is: a ship that was transmitting regularly, under way, in an area where receivers are still hearing other ships
 // now, and where it should still be in range if it kept its course and speed, yet has not been heard for QUIET_H hours or more.
@@ -47,7 +48,7 @@ export const SOURCE = { id: "openwaters", name: "Open Waters AIS", url: "https:/
   lic: "Free for personal use (commercial use is paid); Open Waters allowed OSAP's use while OSAP is free (20 Nov 2026), a paid plan once it charges; each position keeps its source's own licence and credit",
   credit: "Vessel positions: Open Waters AIS (openwaters.io/ais/)", nc: true };
 
-// [id, name, minLat, minLon, maxLat, maxLon]; each at most 100 square degrees (the anonymous tier's cap)
+// [id, name, minLat, minLon, maxLat, maxLon]; each at most 100 square degrees (Open Waters' anonymous cap, kept for all)
 export const BOXES = [
   ["hormuz", "Strait of Hormuz", 24.5, 54.5, 27.5, 58.5],
   ["bab", "Bab al-Mandab", 11.5, 42.0, 14.5, 45.5],
@@ -62,6 +63,8 @@ export const BOXES = [
   ["dover", "Dover Strait", 50.5, 0.8, 51.5, 2.2],
   ["danish", "Danish Straits", 54.8, 10.0, 56.2, 13.0],
   ["finland", "Gulf of Finland", 59.2, 22.5, 60.6, 30.3],
+  // 13 Dec 2026: the open northern Baltic (Gotland to the Aland Sea), crossed by undersea cables and Gulf of Finland tanker traffic; Fintraffic hears it
+  ["baltic", "Northern Baltic (Gotland to the Aland Sea)", 57.0, 17.5, 60.0, 22.5],
   ["panama", "Panama Canal approaches", 8.4, -80.2, 9.6, -79.2],
 ];
 export const boxArea = (b) => (b[4] - b[2]) * (b[5] - b[3]);
