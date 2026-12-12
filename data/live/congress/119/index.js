@@ -1,4 +1,4 @@
-window.OSAP_BILLS_IX={"asof":"2026-12-12 10:00Z","congress":119,"rows":[
+window.OSAP_BILLS_IX={"asof":"2026-12-12 12:36Z","congress":119,"rows":[
 ["hr1","H.R. 1","An act to provide for reconciliation pursuant to title II of H. Con. Res. 14.","One Big Beautiful Bill Act","law","2025-07-04","Became Public Law No: 119-21."],
 ["hr2","H.R. 2","Reserved for the Speaker.","","intro","2025-01-03",""],
 ["hr3","H.R. 3","Reserved for the Speaker.","","intro","2025-01-03",""],
@@ -7946,7 +7946,7 @@ window.OSAP_BILLS_IX={"asof":"2026-12-12 10:00Z","congress":119,"rows":[
 ["hr7951","H.R. 7951","Long-Term Good Neighbor Authority Act","","committee","2026-03-16","Referred to the Subcommittee on Forestry and Horticulture."],
 ["hr7952","H.R. 7952","Streamline Upgrades for Veterans Act","","committee","2026-03-16","Referred to the House Committee on Armed Services."],
 ["hr7953","H.R. 7953","FAIR ACT","","committee","2026-03-17","Referred to the House Committee on Energy and Commerce."],
-["hr7954","H.R. 7954","Don Young Doug LaMalfa Indian Buffalo Management Act","","passed-h","2026-11-17","Received in the Senate."],
+["hr7954","H.R. 7954","Don Young Doug LaMalfa Indian Buffalo Management Act","","passed-both","2026-12-11","Passed Senate without amendment by Unanimous Consent."],
 ["hr7955","H.R. 7955","BETS OFF Act","","committee","2026-03-17","Referred to the Subcommittee on Commodity Markets, Digital Assets, and Rural Development."],
 ["hr7956","H.R. 7956","State Offices of Rural Health Program Reauthorization Act of 2026","","committee","2026-03-17","Referred to the House Committee on Energy and Commerce."],
 ["hr7957","H.R. 7957","Preserve the Traditional Cultural Place Chí’chil Biłdagoteel Historic District Act","","committee","2026-03-17","Referred to the House Committee on Natural Resources."],
@@ -9408,7 +9408,7 @@ window.OSAP_BILLS_IX={"asof":"2026-12-12 10:00Z","congress":119,"rows":[
 ["hr9413","H.R. 9413","Military Family Limb Loss Support Act","","committee","2026-06-23","Referred to the House Committee on Armed Services."],
 ["hr9414","H.R. 9414","Pell Grant Preservation and Expansion Act of 2026","","committee","2026-06-23","Referred to the Committee on Education and Workforce, and in addition to the Committee on the Budget, for a period to be subsequently determined by the Speaker…"],
 ["hr9415","H.R. 9415","Safeguarding American Families and Expanding Social Security Act of 2026","","committee","2026-06-23","Referred to the Committee on Ways and Means, and in addition to the Committee on Education and Workforce, for a period to be subsequently determined by the Spe…"],
-["hr9416","H.R. 9416","Ocmulgee Mounds National Park Redesignation Act","","passed-h","2026-12-09","Received in the Senate."],
+["hr9416","H.R. 9416","Ocmulgee Mounds National Park Redesignation Act","","passed-both","2026-12-11","Passed Senate without amendment by Unanimous Consent."],
 ["hr9417","H.R. 9417","Artemis II Congressional Gold Medal Act","","committee","2026-06-24","Referred to the House Committee on Financial Services."],
 ["hr9418","H.R. 9418","Access to Innovative Treatments Act of 2026","","committee","2026-06-24","Referred to the Committee on Ways and Means, and in addition to the Committee on Energy and Commerce, for a period to be subsequently determined by the Speaker…"],
 ["hr9419","H.R. 9419","Power and Water for Families Act of 2026","","committee","2026-06-24","Referred to the Committee on Ways and Means, and in addition to the Committee on Energy and Commerce, for a period to be subsequently determined by the Speaker…"],
@@ -13312,7 +13312,7 @@ window.OSAP_BILLS_IX={"asof":"2026-12-12 10:00Z","congress":119,"rows":[
 ["s1951","S. 1951","RESCUE Act of 2025","","intro","2025-06-04","Read twice and referred to the Committee on Armed Services."],
 ["s1952","S. 1952","Protecting Law Enforcement from Doxxing Act","","intro","2025-06-04","Read twice and referred to the Committee on the Judiciary."],
 ["s1953","S. 1953","Complete Streets Act of 2025","","intro","2025-06-04","Read twice and referred to the Committee on Environment and Public Works."],
-["s1954","S. 1954","Biosimilar Red Tape Elimination Act","","reported","2026-07-27","Placed on Senate Legislative Calendar under General Orders. Calendar No. 521."],
+["s1954","S. 1954","Biosimilar Red Tape Elimination Act","","passed-s","2026-12-11","Message on Senate action sent to the House."],
 ["s1955","S. 1955","Equal Access to Justice for Victims of Gun Violence Act","","intro","2025-06-04","Read twice and referred to the Committee on the Judiciary."],
 ["s1956","S. 1956","Strengthening Agency Management and Oversight of Software Assets Act","","intro","2025-06-04","Read twice and referred to the Committee on Homeland Security and Governmental Affairs."],
 ["s1957","S. 1957","No Place for LGBTQ+ Hate Act","","intro","2025-06-04","Read twice and referred to the Committee on Homeland Security and Governmental Affairs."],

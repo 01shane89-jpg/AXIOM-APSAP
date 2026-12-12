@@ -1,37 +1,37 @@
 {
- "asof": "2026-12-12 12:08Z",
+ "asof": "2026-12-12 12:36Z",
  "types": {
   "hr": {
    "n": 11367,
-   "asof": "2026-12-12 12:08Z"
+   "asof": "2026-12-12 12:36Z"
   },
   "s": {
    "n": 5922,
-   "asof": "2026-12-12 12:08Z"
+   "asof": "2026-12-12 12:36Z"
   },
   "hjres": {
    "n": 229,
-   "asof": "2026-12-12 12:08Z"
+   "asof": "2026-12-12 12:36Z"
   },
   "sjres": {
    "n": 222,
-   "asof": "2026-12-12 12:08Z"
+   "asof": "2026-12-12 12:36Z"
   },
   "hconres": {
    "n": 129,
-   "asof": "2026-12-12 12:08Z"
+   "asof": "2026-12-12 12:36Z"
   },
   "sconres": {
    "n": 42,
-   "asof": "2026-12-12 12:08Z"
+   "asof": "2026-12-12 12:36Z"
   },
   "hres": {
    "n": 1696,
-   "asof": "2026-12-12 12:08Z"
+   "asof": "2026-12-12 12:36Z"
   },
   "sres": {
    "n": 1000,
-   "asof": "2026-12-12 12:08Z"
+   "asof": "2026-12-12 12:36Z"
   }
  },
  "congress": 119,
@@ -40,14 +40,14 @@
   "law": 165,
   "intro": 5395,
   "committee": 12558,
-  "passed-h": 675,
-  "reported": 802,
+  "passed-h": 673,
+  "reported": 801,
   "vetoed": 2,
   "president": 1,
-  "passed-both": 78,
+  "passed-both": 80,
   "failed": 19,
-  "passed-s": 207,
+  "passed-s": 208,
   "agreed": 697
  },
- "note": "hr: 0 changed; s: 0 changed; hjres: 0 changed; sjres: 0 changed; hconres: 0 changed; sconres: 0 changed; hres: 0 changed; sres: 0 changed"
+ "note": "hr: 63 changed; s: 5 changed; hjres: 0 changed; sjres: 1 changed; hconres: 5 changed; sconres: 0 changed; hres: 2 changed; sres: 0 changed"
 }
