@@ -41,6 +41,7 @@ for (const [name, opts] of [["desktop", { viewport: { width: 1360, height: 860 }
   // ATAK view: the toolbar button
   const b = '#atk-tools [data-rhb]';
   ok(await p.evaluate((b) => { const e = document.querySelector(b), o = document.querySelector('#atk-tools [data-atk="overlays"]'); return !!e && o.nextElementSibling === e; }, b), name + ": Radar button under Overlays in the toolbar");
+  ok(await p.evaluate((b) => document.querySelector(b).hasAttribute("data-osap-locked"), b), name + ": the button is marked locked (out of QA screenshots and the public guide)");
   await p.evaluate((b) => document.querySelector(b).scrollIntoView({ block: "center" }), b);
   await p.click(b); await p.waitForTimeout(700);
   ok(await p.evaluate(() => { const o = document.getElementById("atk-om"); return !o.hidden && o.getAttribute("data-mode") === "overlays"; }), name + ": it opens Map overlays");

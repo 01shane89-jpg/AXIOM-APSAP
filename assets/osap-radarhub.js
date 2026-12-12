@@ -79,14 +79,14 @@
     if (b) setTimeout(function () { b.scrollIntoView({ block: "start" }); }, 60);
   }
   /* the ATAK toolbar: a "Radar" button under Overlays, drawn like its neighbours (it carries no data-atk, so the toolbar's own
-     handler leaves it alone) */
+     handler leaves it alone). Marked data-osap-locked: left out of QA screenshots, and never named in the public guide */
   var ICON = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5" opacity=".6"/><path d="M12 12l6-6"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/></svg>';
   function addAtak() {
     var list = D.querySelector("#atk-tools .atk-list");
     if (!list) return false;
     if (list.querySelector("[data-rhb]")) return true;
     var b = D.createElement("button");
-    b.type = "button"; b.setAttribute("data-rhb", "1"); b.title = "Radar and GEOINT: every band, layer and tool you can open, in one place";
+    b.type = "button"; b.setAttribute("data-rhb", "1"); b.setAttribute("data-osap-locked", ""); b.title = "Radar and GEOINT: every band, layer and tool you can open, in one place";
     b.setAttribute("aria-label", "Radar"); b.innerHTML = ICON + '<span class="atk-l">Radar</span>';
     b.addEventListener("click", function (e) { e.stopPropagation(); open(); });
     var ov = list.querySelector('[data-atk="overlays"]');
