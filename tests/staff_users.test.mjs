@@ -63,7 +63,9 @@ const call = async (body, tok = TOKEN, method = "POST") => {
   return { status: r.status, j: await r.json() };
 };
 const auditN = () => [...audit.m.keys()].filter((k) => k.startsWith("a/")).length;
-const lastAudit = () => JSON.parse(audit.m.get([...audit.m.keys()].filter((k) => k.startsWith("a/")).sort()[0]).body);
+// Newest = last written. Audit keys sort newest-first by millisecond, but two records in the same millisecond
+// tie on time and then sort by their random suffix, so key order alone failed about half the time on fast CI runners.
+const lastAudit = () => JSON.parse(audit.m.get([...audit.m.keys()].filter((k) => k.startsWith("a/")).pop()).body);
 
 ok((await call({ cmd: "list", actor: OWNER })).status === 503, "no token set: 503 for everyone (fails closed)");
 env.OSAP_STAFF_TOKEN = "short";
