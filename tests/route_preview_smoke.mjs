@@ -199,6 +199,11 @@ let ctx, errors, p;
   let d = (await st(p)).drive;
   ok(d && d.mode === "3d" && d.gl && await p.evaluate(() => document.getElementById("rtdv").classList.contains("m3d")), "Drive opens as a 3D drive over satellite and terrain (" + JSON.stringify(d && { mode: d.mode, gl: d.gl, no3d: d.no3d }) + ")");
   ok((await p.evaluate(() => document.querySelector('#rtdv [data-dvs="spd"]').value)) === "5", "3D starts at 5×");
+  /* the first 3D frames can take a second or more on a loaded test runner (WebGL in software), so wait for the car to start,
+     then time it (12 Dec 2026: two red runs sampled before the start, steps 1, 75, 78-83 m; flaky-check rule, fixed not re-run) */
+  const dStart = (await st(p)).drive.m;
+  const started = await p.waitForFunction((m) => window.OSAP_PREVIEW.state().drive.m > m + 1, dStart, { timeout: 10000 }).then(() => true, () => false);
+  ok(started, "the 3D drive starts moving within 10 s of opening");
   const ms = [];
   for (let i = 0; i < 3; i++) { ms.push((await st(p)).drive.m); await p.waitForTimeout(800); }
   ms.push((await st(p)).drive.m);
