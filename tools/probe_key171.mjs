@@ -24,9 +24,9 @@ const C = (rfi.sites || []).map((s) => ({ ...pos(s), g: (s.cf && s.cf.g) || "?" 
 const L = (nis.sites || []).filter((s) => !s.wz).map((s) => ({ la: s.la, lo: s.lo, g: s.g ? "stronger" : "weaker" }));
 const sh = (s, d) => ({ la: s.la, lo: s.lo + d / (111.32 * Math.max(0.05, Math.cos((s.la * Math.PI) / 180))) });
 const near = (p, sites) => sites.some((q) => Math.abs(q.la - p.la) < 0.5 && km(p.la, p.lo, q.la, q.lo) <= HIT_KM);
-function line(name, sites) {
-  const hit = st.filter((s) => near(s, sites)).length, ch = st.reduce((a, s) => a + [CHANCE_KM, -CHANCE_KM].filter((d) => near(sh(s, d), sites)).length, 0) / 2;
-  console.log(`key171 ${name}: ${hit} of ${st.length} stations have a site within ${HIT_KM} km vs ${ch} by chance (excess ${(hit - ch).toFixed(1)}), from ${sites.length} sites`);
+function line(name, sites, set = st) {
+  const hit = set.filter((s) => near(s, sites)).length, ch = set.reduce((a, s) => a + [CHANCE_KM, -CHANCE_KM].filter((d) => near(sh(s, d), sites)).length, 0) / 2;
+  console.log(`key171 ${name}: ${hit} of ${st.length} stations have a site within ${HIT_KM} km vs ${ch} by chance (excess ${(hit - ch).toFixed(1)}), from ${sites.length} sites`.replace("of " + st.length, "of " + set.length));
 }
 line("C band all", C);
 for (const g of ["high", "moderate", "low"]) line("C band " + g, C.filter((p) => p.g === g));
@@ -35,3 +35,13 @@ line("L band all", L);
 line("L band stronger", L.filter((p) => p.g === "stronger"));
 line("L band weaker", L.filter((p) => p.g === "weaker"));
 line("either band", C.concat(L));
+
+// before-test (12 Dec): WMO weather radars that are operating vs closed/planned/standby (data/radars/wrd.json, st). If sites sit
+// near operating radars because the radar transmits, closed ones should fall to chance; if it is the place (hilltops, airports),
+// closed ones stay above chance. Out of war zones only.
+const wrd = JSON.parse(fs.readFileSync(new URL("../data/radars/wrd.json", import.meta.url), "utf8"));
+const W = (f) => wrd.radars.filter(f).map((x) => ({ la: x[2], lo: x[3] })).filter((s) => isFinite(s.la) && !zoneAt(s.la, s.lo, false));
+const OP = W((x) => x[6] === "op"), OFF = W((x) => x[6] === "cl"), OTHER = W((x) => x[6] !== "op" && x[6] !== "cl");
+for (const [n, set] of [["WMO operating", OP], ["WMO closed", OFF], ["WMO planned/standby", OTHER]]) {
+  line(n + " vs C band", C, set); line(n + " vs L band", L, set);
+}
