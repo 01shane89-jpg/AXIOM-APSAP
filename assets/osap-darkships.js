@@ -187,6 +187,8 @@
     if (!st.on) return "Off. Switch on to load.";
     if (ERR && !DATA) return "Could not load the file (" + esc(ERR) + ").";
     if (!DATA) return "Loading…";
+    // off in the sold version (tools/refresh_darkships.mjs): nothing is watched, so a 0 would read as "no ship went quiet"
+    if (DATA.off) return "<b>Off in the paid version.</b> " + esc(DATA.off.note || "The ship source is not used.") + " No chokepoint is being watched, so an empty list here does not mean no ship went quiet.";
     var b = Date.parse(DATA.built), old = Date.now() - b > STALE, k = DATA.counts || {}, boxes = DATA.boxes || [];
     var none = boxes.filter(function (x) { return x.ok && !(x.steady > 0); }).map(function (x) { return x.name; }), bad = boxes.filter(function (x) { return !x.ok; }).length;
     return (old ? '<b style="color:#c62828">Stale: the sweep has not run since.</b> ' : "") + "Swept " + esc(zt(b)) + " (" + esc(ago(b)) + "). " +
@@ -202,6 +204,7 @@
   }
   function list() {
     if (!st.on || !DATA) return "";
+    if (DATA.off) return '<p class="mlkey">Not watched while off.</p>';
     // sanctions matches first, then the longest gaps and newest events
     var qs = (DATA.quiet || []).slice().sort(function (a, b) { return (b.sanc ? 1 : 0) - (a.sanc ? 1 : 0); }).slice(0, 8);
     var es = (DATA.events || []).slice().sort(function (a, b) { return (b.sanc ? 1 : 0) - (a.sanc ? 1 : 0); }).slice(0, 8);

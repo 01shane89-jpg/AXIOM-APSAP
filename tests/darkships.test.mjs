@@ -156,5 +156,26 @@ const kept = keepEvents([e1, e2], [e1], T0);
 ok(kept.length === 1 && kept[0].mmsi === "1", "events: repeats dropped, older than 72 h dropped");
 ok(Number.isInteger(1 / CELL), "coverage cells divide a degree");
 
+// OFF in the sold version (locked-layers silent-zero audit, 12-13 Dec 2026): the sweep runs with OSAP_COMMERCIAL=true, asks
+// nobody (no network: a fresh sanctions list sits in PREV), and says "off" in the file, the log and a marker for the workflow,
+// instead of a green "0 gone quiet"
+{
+  const fs = await import("node:fs"), os = await import("node:os"), path = await import("node:path"), { spawnSync } = await import("node:child_process");
+  const { SANC_SCHEMA } = await import("../tools/vessel_sanctions.mjs");
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "darkships-off-")), prev = path.join(tmp, "prev"), out = path.join(tmp, "out");
+  fs.mkdirSync(prev);
+  fs.writeFileSync(path.join(prev, "sanctions.json"), JSON.stringify({ schema: SANC_SCHEMA, built: new Date().toISOString(), vessels: [] }));
+  const r = spawnSync(process.execPath, ["tools/refresh_darkships.mjs", out, prev], { encoding: "utf8", env: { ...process.env, OSAP_COMMERCIAL: "true", OPENWATERS_TOKEN: "" }, timeout: 60000 });
+  let j = null; try { j = JSON.parse(fs.readFileSync(path.join(out, "darkships.json"), "utf8")); } catch (e) {}
+  ok(r.status === 0 && j && j.off && j.off.why === "sold" && j.src === null && j.boxes.every((b) => !b.ok), "sold version: the file says off (why sold), no source, no box read: " + (r.stderr || "").slice(0, 200));
+  ok(fs.existsSync(path.join(out, "off")) && /::warning::Ships gone quiet is OFF/.test(r.stdout), "sold version: the workflow marker is written and the log carries a warning, not a quiet green 0");
+  fs.rmSync(tmp, { recursive: true, force: true });
+}
+// the page says off, never "0 gone quiet", when the file is off
+{
+  const src = (await import("node:fs")).readFileSync("assets/osap-darkships.js", "utf8");
+  ok(/if \(DATA\.off\) return "<b>Off in the paid version\.<\/b>/.test(src) && /if \(DATA\.off\) return '<p class="mlkey">Not watched while off\.<\/p>'/.test(src), "page: status and list say off before any count");
+}
+
 console.log(fails ? fails + " FAILED" : "all passed");
 process.exit(fails ? 1 : 0);

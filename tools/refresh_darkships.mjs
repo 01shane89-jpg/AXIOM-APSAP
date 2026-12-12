@@ -76,14 +76,20 @@ const sancNote = { src: { ...SANC_SOURCE, api: undefined }, built: sanc ? sanc.b
 if (sancErr) sancNote.error = sancErr;
 counts.sanc = quiet.filter((q) => q.sanc).length + state.events.filter((e) => e.sanc).length;
 const body = { schema: SCHEMA, rules: RULES, track: TRACK, built: new Date(now).toISOString(), src: src ? { ...SOURCE, api: undefined, attribution, token: owToken } : null, sanc: sancNote, boxes, quiet, events: state.events, counts };
+// OFF (locked-layers silent-zero audit, 12-13 Dec 2026): in the sold version Open Waters AIS is not asked until its paid plan is
+// in place (Open Waters' terms, our 29 Nov commitment), so every box "fails" and every count reads 0. Say so in the file, so the
+// page shows "off" rather than "0 gone quiet", and "Nobody's reporting this" does not count the ships as a working sensor.
+if (!src) body.off = { why: "sold", note: "Open Waters AIS is free for personal use only. The paid version of OSAP does not ask it until Open Waters' paid plan is in place." };
 
 fs.mkdirSync(OUT, { recursive: true });
 fs.writeFileSync(path.join(OUT, "darkships.json"), JSON.stringify(body) + "\n");
 fs.writeFileSync(path.join(OUT, "state.json"), JSON.stringify(state) + "\n");
 if (sanc) fs.writeFileSync(path.join(OUT, "sanctions.json"), JSON.stringify(sanc) + "\n");
+if (body.off) fs.writeFileSync(path.join(OUT, "off"), "sold\n"); // the workflow stops after one sweep (nothing to watch)
 const ok = boxes.filter((x) => x.ok).length;
 console.log(`Open Waters AIS asked ${owToken === "used" ? "with the personal token" : owToken === "refused" ? "anonymously: the personal token was REFUSED (check the OPENWATERS_TOKEN secret)" : "anonymously (no OPENWATERS_TOKEN)"}`);
 console.log(`darkships ${RULES}: ${ok}/${boxes.length} boxes answered; ${counts.quiet} gone quiet, ${fresh.length} new events ` +
   `(${counts.reappeared} reappeared, ${counts.jump} jumps kept); sanctions list ${sanc ? sanc.vessels.length + " vessels" : "missing"}` +
   `${sancErr ? " (refresh failed: " + sancErr + ")" : ""}, ${counts.sanc} matches; ` + boxes.map((x) => x.id + (x.ok ? ` ${x.fixes}/${x.steady}c/${x.quiet}q` : " failed: " + x.error)).join(", "));
+if (body.off) console.log("::warning::Ships gone quiet is OFF in the sold version: Open Waters AIS needs its paid plan first. Nothing is watched, so 0 means not checked.");
 if (!ok && src) process.exit(1);

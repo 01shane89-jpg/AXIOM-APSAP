@@ -60,6 +60,8 @@ jobs:
               ( cd /tmp/dswt && git checkout -q --orphan "ds-$i" && git rm -rfq . 2>/dev/null; cp /tmp/ds/out/darkships.json /tmp/ds/out/state.json . && { cp /tmp/ds/out/sanctions.json . 2>/dev/null || true; } && node "$GITHUB_WORKSPACE/tools/seal_owner.mjs" darkships.json state.json $(ls sanctions.json 2>/dev/null) && node "$GITHUB_WORKSPACE/tools/seal_owner.mjs" --check darkships.json state.json && git add darkships.json state.json $(ls sanctions.json 2>/dev/null) &&
                 git commit -qm "Ships gone quiet $(date -u +%FT%H:%MZ)" && git push -q -f origin "HEAD:refs/heads/$TARGET" ) || echo "publish failed"
             fi
+            # off in the sold version (tools/refresh_darkships.mjs writes "off"): one sweep publishes the "off" file, the rest would only repeat it
+            if [ -f /tmp/ds/out/off ]; then echo "off in the sold version: one sweep only"; break; fi
             [ "$i" -lt "$SWEEPS" ] || break
             left=$(( 300 - ($(date +%s) - start) )); [ "$left" -gt 0 ] && sleep "$left"
           done
