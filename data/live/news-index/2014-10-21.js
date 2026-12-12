@@ -1,1 +1,0 @@
-window.OSAP_NEWSIX_DAY=window.OSAP_NEWSIX_DAY||{};window.OSAP_NEWSIX_DAY["2014-10-21"]=[["hu","2014-10-21T14:06","új poszt érkezett, kattintson a megtekintéshez!","","Index (via Bing News search)","https://index.hu/mindekozben/","","snt","",""]];
