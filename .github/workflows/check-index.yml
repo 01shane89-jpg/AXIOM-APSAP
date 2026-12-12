@@ -196,6 +196,7 @@ jobs:
       # live air traffic relay for the area on screen (netlify/edge-functions/osap-air.js)
       - run: node tests/air_live.test.mjs
       - run: node tests/ships_relay.test.mjs
+      - run: node tests/craftpic.test.mjs
       # each aircraft's current flight and where it left from, kept by the air traffic sweep (tools/air_tracks.mjs)
       - run: node tests/air_tracks.test.mjs
       # aircraft gone quiet mid-flight near hot spots (tools/airdark_lib.mjs, rules airdark-v1)

@@ -50,6 +50,7 @@
       });
       chips(S);
       filter(S, q);
+      allBtn();
     }
   }
   /* ---------- the bar: find box and section chips ---------- */
@@ -60,13 +61,15 @@
       nav = D.createElement("div"); nav.className = "mlnav";
       nav.innerHTML = '<input type="search" class="mlfind" placeholder="Find a layer (ships, power, borders…)" aria-label="Find a layer in Map overlays">' +
         '<div class="mlchips" role="list" aria-label="Go to a section"></div>' +
-        '<button type="button" class="mlfoldall" data-mlall="shut">Fold all</button><button type="button" class="mlfoldall" data-mlall="open">Open all</button>';
+        '<button type="button" class="mlfoldall" data-mlall="shut">Fold all</button><button type="button" class="mlfoldall" data-mlall="open">Open all</button>' +
+        '<button type="button" class="mlfoldall mllayers" data-mllayers="on">Turn on all layers</button><span class="mlallnote" role="status" aria-live="polite"></span>';
       nav.addEventListener("input", function () { paint(); });
       nav.addEventListener("search", function () { paint(); });
       /* Esc in the find box clears it (and does not close the panel); a second Esc closes as usual */
       nav.addEventListener("keydown", function (e) { if (e.key === "Escape" && e.target.classList.contains("mlfind") && e.target.value) { e.preventDefault(); e.stopPropagation(); e.target.value = ""; paint(); } });
       nav.addEventListener("click", function (e) {
         var c = e.target.closest("[data-mlgo]"), a = e.target.closest("[data-mlall]"), p = panel(); if (!p) return;
+        var ly = e.target.closest("[data-mllayers]"); if (ly) { allLayers(p, ly.getAttribute("data-mllayers") === "on"); return; }
         if (c) {
           var sec = p.querySelector('.mlsec[data-mlsec="' + c.getAttribute("data-mlgo") + '"]'); if (!sec) return;
           if (sec.classList.contains("mlshut")) toggle(sec, false);
@@ -126,6 +129,80 @@
   });
   D.addEventListener("change", function (e) { if (e.target && e.target.closest && e.target.closest("#atk-om #ml-panel")) setTimeout(paint, 0); });
 
+  /* ---------- Turn on all layers (Shane, 12 Dec 2026: "an option to turn on all layers") ----------
+     Ticks, one at a time, every layer switch in Map overlays that is off, so each layer loads as it always does (its own switch
+     and listener), a few a second, and the map stays usable meanwhile. With words in the find box, only the rows it shows.
+     Left alone: owner-only layers (the locked radar, GPS interference, dark ship and aircraft, quiet, UGF and satellite planes
+     rows: never switched on by this, even for the owner; for anyone else they are not on the page at all, as the server sends
+     them only to the owner), anything the plan does not include (data-tier-need), Data sets (their own Show all), Weather
+     (below), Map display options, hidden or disabled switches. The button then turns off again exactly the ones it turned on, nothing else. */
+  var LOCKED_ROWS = "#ml-rfi,#ml-gnss,#ml-dark,#ml-airdark,#ml-quiet,#ml-ugf,#radarcov,#rc-onmap,#satpl,#td-quiet,[data-osap-locked],.osap-locked-orbit,[data-tier-need]";
+  /* Weather (#ml-extra) is left out too: its rain, cloud, temperature and air quality layers each cover the whole map in color, so
+     all of them at once hid the map, and with every other layer on they stalled a test browser (12 Dec 2026). The Weather
+     button turns them on. */
+  var NOT_LAYERS = { "ml-ds": 1, "ml-disp": 1, "atk-back": 1, "ml-extra": 1 };
+  var ALL = { busy: false, on: [], t: 0 };
+  function lockedSel() {
+    var t = W.OSAP_TIER && W.OSAP_TIER.lockedSel && W.OSAP_TIER.lockedSel();
+    return LOCKED_ROWS + (t ? "," + t : "");
+  }
+  function rowName(i) { var l = i.closest("label") || i.parentElement; return l ? (l.textContent || "").replace(/\s+/g, " ").trim().slice(0, 80) : ""; }
+  /* a switch this button may turn on: in a Map overlays section, shown (a folded section counts as shown), not locked */
+  function eligible(pan, i, q) {
+    if (i.type !== "checkbox" || i.disabled || i.closest("[hidden]")) return false;
+    var sec = null, el;
+    for (el = i; el && el !== pan; el = el.parentElement) if (el.parentElement === pan) sec = el;
+    if (!sec || NOT_LAYERS[sec.id] || sec.classList.contains("mlnav")) return false;
+    try { if (i.closest(lockedSel())) return false; } catch (e) { if (i.closest(LOCKED_ROWS)) return false; }
+    if (q && sec.classList.contains("mlfx-none")) return false;
+    for (el = i.parentElement; el && el !== sec; el = el.parentElement) {
+      if (el.classList.contains("mlfx-hide")) return false;
+      if (el.parentElement !== sec && getComputedStyle(el).display === "none") return false;
+    }
+    return true;
+  }
+  function allNote(t) { var n = nav && nav.querySelector(".mlallnote"); if (n && n.textContent !== (t || "")) n.textContent = t || ""; }
+  function allBtn() {
+    var b = nav && nav.querySelector("[data-mllayers]"); if (!b) return;
+    var q = nav.querySelector("input") && nav.querySelector("input").value.trim();
+    /* set only what changed: the panel's MutationObserver redraws on any text change, and rewriting the same label every
+       redraw kept it redrawing in a loop */
+    var off = ALL.on.length && !ALL.busy, mode = off ? "off" : "on";
+    var txt = off ? "Turn those " + ALL.on.length + " off again" : ALL.busy ? "Turning on…" : q ? "Turn on all shown" : "Turn on all layers";
+    if (b.disabled !== ALL.busy) b.disabled = ALL.busy;
+    if (b.getAttribute("data-mllayers") !== mode) b.setAttribute("data-mllayers", mode);
+    if (b.textContent !== txt) b.textContent = txt;
+  }
+  function allLayers(pan, on) {
+    if (ALL.busy) return;
+    var q = nav && nav.querySelector("input") ? nav.querySelector("input").value.trim().toLowerCase() : "";
+    if (!on) {
+      var off = 0;
+      ALL.on.slice().reverse().forEach(function (i) { if (i.isConnected && i.checked && !i.disabled) { i.click(); off++; } });
+      ALL.on = []; allNote(off ? off + " layers turned off again." : ""); allBtn(); return;
+    }
+    ALL.busy = true; ALL.on = []; allBtn();
+    var tried = {}, steps = 0, skipped = 0;
+    try { skipped = Array.prototype.filter.call(pan.querySelectorAll("input[type=checkbox]"), function (i) { return !i.checked && !i.closest("#ml-ds,#ml-disp") && i.closest(lockedSel()); }).length; } catch (e) {}
+    (function next() {
+      var p = panel() || pan, list = p.querySelectorAll("input[type=checkbox]"), pick = null;
+      for (var k = 0; k < list.length && !pick; k++) {
+        var i = list[k], key = (i.id || "") + "|" + rowName(i);
+        if (!i.checked && !tried[key] && eligible(p, i, q)) { pick = i; tried[key] = 1; }
+      }
+      if (!pick || ++steps > 200) {
+        ALL.busy = false; allBtn(); paint();
+        allNote(ALL.on.length ? ALL.on.length + " layers turned on." + (skipped ? " Owner-only layers were left as they were." : "") : "Every layer here is already on.");
+        return;
+      }
+      pick.click();
+      if (pick.checked) ALL.on.push(pick);
+      allNote("Turning on " + rowName(pick).replace(/^(.{40}).+$/, "$1…") + " (" + ALL.on.length + " so far)");
+      ALL.t = setTimeout(next, 160);
+    })();
+  }
+  W.OSAP_ALLLAYERS = { eligible: function (i) { var p = panel(); return !!p && eligible(p, i, ""); }, state: function () { return { busy: ALL.busy, on: ALL.on.map(rowName) }; } };
+
   /* ---------- when the Overlays panel is open ---------- */
   var mo = null, q0 = 0;
   function soon() { if (q0) return; q0 = setTimeout(function () { q0 = 0; var p = panel(); if (p) { ensureNav(p); paint(); } }, 30); }
@@ -144,7 +221,8 @@
     ".mlnav .mlchips{display:flex;flex-wrap:wrap;gap:4px;flex:1 1 100%}" +
     ".mlnav .mlchips button,.mlnav .mlfoldall{font:500 12px/1.2 system-ui,-apple-system,sans-serif;padding:4px 8px;border:1px solid var(--line,#c9d1d8);border-radius:12px;background:var(--surface2,transparent);color:var(--ink,#222);cursor:pointer}" +
     ".mlnav .mlchips button.on{border-color:var(--accent,#0b7285);color:var(--accent,#0b7285)}.mlnav .mlchips b{display:inline-block;min-width:14px;margin-left:2px;padding:0 4px;border-radius:7px;background:#0b7285;color:#fff;font-size:10.5px}" +
-    ".mlnav .mlfoldall{border-radius:6px;font-size:11.5px}.mlnav.mlfx-empty::after{content:'No layer matches';flex:1 1 100%;font-size:13px;color:var(--muted,#6b7780)}" +
+    ".mlnav .mlfoldall{border-radius:6px;font-size:11.5px}" +
+    ".mlnav .mllayers{border-color:var(--accent,#0b7285);color:var(--accent,#0b7285);font-weight:600}.mlnav .mllayers:disabled{opacity:.6;cursor:progress}.mlnav .mlallnote{flex:1 1 100%;font-size:12px;color:var(--muted,#6b7780)}.mlnav .mlallnote:empty{display:none}.mlnav.mlfx-empty::after{content:'No layer matches';flex:1 1 100%;font-size:13px;color:var(--muted,#6b7780)}" +
     "#atk-om .mlsec>.mlh{cursor:pointer;user-select:none;position:relative;padding-left:16px}" +
     "#atk-om .mlsec>.mlh::before{content:'';position:absolute;left:2px;top:50%;width:6px;height:6px;margin-top:-5px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg);transition:transform .12s}" +
     "#atk-om .mlsec.mlshut>.mlh::before{transform:rotate(-45deg);margin-top:-3px}" +
