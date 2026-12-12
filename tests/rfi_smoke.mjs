@@ -118,7 +118,7 @@ const txt = (h) => h.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
   await p.evaluate(() => document.getElementById("ml-rfi").scrollIntoView());
   ok(await shown(p, '#ml-rfi input[data-rfi="on"]'), "desktop: switch in Overlays > Infrastructure");
   const intro = await p.evaluate(() => document.getElementById("ml-rfi").textContent);
-  ok(/Possible radar emitters \(Sentinel-1\)/.test(intro) && /near 5\.4 GHz/.test(intro) && /not an identification/.test(intro) && /single flag is common and never shown/.test(intro), "desktop: row, 5.4 GHz limit, caveat, single-flag rule");
+  ok(/Possible radar emitters \(C band Sentinel-1 \+ L band NISAR\)/.test(intro) && /Bands ?C band and L band/.test(intro) && /near 5\.4 GHz/.test(intro) && /not an identification/.test(intro) && /single flag is common and never shown/.test(intro), "desktop: row, 5.4 GHz limit, caveat, single-flag rule");
   ok(got.length === 0, "desktop: nothing fetched while off");
   await p.evaluate(() => { window.__asapMap.setView([25, 20], 3, { animate: false }); }); await p.waitForTimeout(300);
   await p.check('#ml-rfi input[data-rfi="on"]'); await p.waitForTimeout(1500);
@@ -347,8 +347,12 @@ const txt = (h) => h.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
   await n.p.evaluate(() => { document.querySelector('#ml-rfi [data-rfi="cov"]').click(); }); await n.p.waitForTimeout(300);
   const stt = await n.p.evaluate(() => document.getElementById("rfi-st").textContent);
   ok(/L band \(NISAR\): 1 possible emitter from 1,830 passes, still filling 48 days\./.test(stt), "L band: status line counts them " + stt.slice(-120));
-  await n.p.evaluate(() => { document.querySelector('#ml-rfi [data-rfi="lb"]').click(); }); await n.p.waitForTimeout(300);
-  ok(!(await kinds(n.p)).some((x) => /lb/.test(x)) && JSON.parse(await n.p.evaluate(() => localStorage.getItem("osap-rfi"))).lb === false, "L band: the switch hides them and is remembered");
+  // bands-v1: the band picker; L only hides C-band sites and keeps the L squares, C only hides the L squares; remembered
+  await n.p.selectOption("#rfi-band", "l"); await n.p.waitForTimeout(300);
+  const kl = await kinds(n.p);
+  ok(kl.includes("lband") && !kl.some((x) => /^site:/.test(x)) && JSON.parse(await n.p.evaluate(() => localStorage.getItem("osap-rfi"))).band === "l", "bands: L only shows the L squares, no C-band sites " + JSON.stringify(kl));
+  await n.p.selectOption("#rfi-band", "c"); await n.p.waitForTimeout(300);
+  ok(!(await kinds(n.p)).some((x) => /lb/.test(x)) && JSON.parse(await n.p.evaluate(() => localStorage.getItem("osap-rfi"))).lb === false, "L band: C only hides them and is remembered");
   ok(n.errors.length === 0, "L band: no page errors " + n.errors.join(" | "));
   await n.ctx.close();
 }
