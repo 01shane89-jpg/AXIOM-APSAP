@@ -180,25 +180,61 @@
       draw(); paint();
     }).catch(function (e) { if (run !== S.run) return; d.busy = ""; d.err = "Could not list days: " + (e && e.message || e) + ". The Sentinel-2 pictures above still work."; draw(); });
   }
-  /* one day's tiles stitched onto a canvas cut to the box */
+  /* one day's tiles stitched onto a canvas cut to the box. GIBS sends a clear tile where it has no data, so clear parts are
+     hatched grey ("no NASA data here", never water), and a tile that failed to load is crossed and counted so it can be retried.
+     Tonle Sap, DSWx-S1 2026-12-09 and 2026-10-10: listed days whose passes miss the box drew as a dark square that read as "no water". */
+  function hatch(g, w, h) {
+    g.fillStyle = "#3a3a3a"; g.fillRect(0, 0, w, h);
+    g.strokeStyle = "#5c5c5c"; g.lineWidth = 2; g.beginPath();
+    for (var i = -h; i < w; i += 10) { g.moveTo(i, h); g.lineTo(i + h, 0); }
+    g.stroke();
+  }
+  /* share of the picture with data, leaving out tiles that failed (those are counted on their own) */
+  function coverOf(c, failed) {
+    try {
+      var w = c.width, px = c.getContext("2d").getImageData(0, 0, w, c.height).data, n = 0, on = 0;
+      for (var i = 0; i < px.length; i += 16) {
+        var x = (i >> 2) % w, y = Math.floor((i >> 2) / w);
+        if (failed.some(function (t) { return x >= t.dx && x < t.dx + 256 && y >= t.dy && y < t.dy + 256; })) continue;
+        n++; if (px[i + 3] > 0) on++;
+      }
+      return n ? on / n : 1;
+    } catch (e) { return 1; }
+  }
   function picture(src, day) {
     var s = srcOf(src), pl = plan(S.area, s.nz, 640);
     if (!pl) return Promise.reject(new Error("no area"));
-    var cv = D.createElement("canvas"); cv.width = pl.w; cv.height = pl.h;
-    var g = cv.getContext("2d"); g.fillStyle = "#202020"; g.fillRect(0, 0, pl.w, pl.h);
-    var bad = 0;
+    var tc = D.createElement("canvas"); tc.width = pl.w; tc.height = pl.h;
+    var tg = tc.getContext("2d"), failed = [];
     return Promise.all(pl.tiles.map(function (t) {
       return new Promise(function (res) {
         var im = new Image(); im.crossOrigin = "anonymous"; im.decoding = "async";
-        im.onload = function () { try { g.drawImage(im, t.dx, t.dy); } catch (e) { bad++; } res(); };
-        im.onerror = function () { bad++; res(); };
+        im.onload = function () { try { tg.drawImage(im, t.dx, t.dy); } catch (e) { failed.push(t); } res(); };
+        im.onerror = function () { failed.push(t); res(); };
         im.src = tileUrl(src, day, pl.z, t.y, t.x);
       });
     })).then(function () {
-      if (bad === pl.tiles.length) throw new Error("NASA GIBS had no picture for " + day + " here");
-      cv.setAttribute("role", "img"); cv.setAttribute("aria-label", s.name + ", " + day);
-      return { cv: cv, z: pl.z, bad: bad, n: pl.tiles.length };
+      if (failed.length === pl.tiles.length) throw new Error("The NASA map tiles for " + day + " did not load.");
+      var cover = coverOf(tc, failed);
+      var cv = D.createElement("canvas"); cv.width = pl.w; cv.height = pl.h;
+      var g = cv.getContext("2d"); hatch(g, pl.w, pl.h); g.drawImage(tc, 0, 0);
+      failed.forEach(function (t) {
+        g.strokeStyle = "#e8a33d"; g.lineWidth = 2; g.setLineDash([6, 4]); g.strokeRect(t.dx + 1, t.dy + 1, 254, 254); g.setLineDash([]);
+        g.beginPath(); g.moveTo(t.dx, t.dy); g.lineTo(t.dx + 256, t.dy + 256); g.moveTo(t.dx + 256, t.dy); g.lineTo(t.dx, t.dy + 256); g.stroke();
+      });
+      cv.setAttribute("role", "img"); cv.setAttribute("aria-label", s.name + ", " + day + (cover < 0.005 ? ", no NASA data in this box" : ""));
+      return { cv: cv, z: pl.z, bad: failed.length, n: pl.tiles.length, cover: cover };
     });
+  }
+  /* what the picture can't say on its own: an empty day, hatched no-data parts, tiles that did not load */
+  function picNote(p) {
+    if (!p || !p.cv) return "";
+    var t = [];
+    if (p.cover < 0.005) t.push("NASA has no data for this box on this day: the passes listed for it miss this area. Hatched grey means no picture, not water or land.");
+    else if (p.cover < 0.98) t.push("Hatched grey: no NASA data there (outside the passes), not water or land.");
+    if (p.bad) t.push(p.bad + " of " + p.n + " map tiles did not load (crossed in orange).");
+    if (!t.length) return "";
+    return '<p class="mut satrnote" style="font-size:12px;margin:4px 0 0">' + esc(t.join(" ")) + (p.bad ? ' <button type="button" data-satr-retry>Retry</button>' : "") + "</p>";
   }
   function paint() {
     var d = cur(), src = S.src, k = S.k;
@@ -206,7 +242,7 @@
       var day = d[w]; if (!day) return;
       var id = src + ":" + day;
       if (d.pics[id] || d.perr[id]) { attach(); return; }
-      d.pics[id] = picture(src, day).then(function (p) { if (S.k === k) { d.pics[id] = p; attach(); } return p; })
+      d.pics[id] = picture(src, day).then(function (p) { if (S.k === k) { d.pics[id] = p; if (p.bad || p.cover < 0.98) draw(); else attach(); } return p; })
         .catch(function (e) { if (S.k !== k) return; delete d.pics[id]; d.perr[id] = e && e.message || String(e); draw(); });
     });
   }
@@ -249,8 +285,8 @@
           [["before", "Before"], ["after", "After"], ["", "Off"]].map(function (x) { return '<button type="button" data-satr-map="' + x[0] + '" aria-pressed="' + (S.onMap === x[0]) + '"' + (x[0] && !d[x[0]] ? " disabled" : "") + ">" + x[1] + "</button>"; }).join("") + "</span></div>";
         h += '<div class="pics">' + [["before", "Before", b], ["after", "After", a]].map(function (x) {
           var e = x[2] && d.perr[s.id + ":" + x[2].day];
-          return '<figure data-satrpic="' + x[0] + '"><div class="ph" style="min-height:120px">' + (x[2] ? (e ? '<span class="err" style="padding:8px">' + esc(e) + "</span>" : "<span>Loading picture…</span>") : "<span>Pick a day below</span>") + "</div>" +
-            "<figcaption>" + capLine(s, x[2], x[1]) + "</figcaption></figure>";
+          return '<figure data-satrpic="' + x[0] + '"><div class="ph" style="min-height:120px">' + (x[2] ? (e ? '<span class="err" style="padding:8px">' + esc(e) + ' <button type="button" data-satr-retry>Retry</button></span>' : "<span>Loading picture…</span>") : "<span>Pick a day below</span>") + "</div>" +
+            "<figcaption>" + capLine(s, x[2], x[1]) + (x[2] ? picNote(d.pics[s.id + ":" + x[2].day]) : "") + "</figcaption></figure>";
         }).join("") + "</div>";
         if (s.radar && b && a) h += '<p class="mut" style="font-size:12px;margin:0 0 4px">' + (shared ? "Both days are on the same orbit track, so a change in brightness is a change on the ground or in the water." : "These two days are on different orbit tracks: the satellite looked from another angle, so brightness can differ when nothing changed. Pick a day with the same track to compare.") + "</p>";
         h += '<div class="lst"><table><thead><tr><th>Day (UTC)</th>' + (s.radar ? '<th title="The same track means the same look angle">Orbit track</th>' : "<th>Passes</th>") + "<th></th></tr></thead><tbody>" + d.rows.slice(0, 60).map(function (r) {
@@ -295,11 +331,12 @@
   function onMap(which) { S.onMap = which === "before" || which === "after" ? which : ""; mapLayer(); draw(); }
   function clear() { S.run++; S.onMap = ""; mapLayer(); S.k = ""; S.area = null; S.D = {}; host = null; }
   D.addEventListener("click", function (e) {
-    var t = e.target.closest && e.target.closest("[data-satr-pick],[data-satr-map]"); if (!t || !host || !host.contains(t)) return;
+    var t = e.target.closest && e.target.closest("[data-satr-pick],[data-satr-map],[data-satr-retry]"); if (!t || !host || !host.contains(t)) return;
+    if (t.hasAttribute("data-satr-retry")) { var d = cur(); ["before", "after"].forEach(function (w) { var id = S.src + ":" + d[w], p = d.pics[id]; if (p && p.bad) delete d.pics[id]; delete d.perr[id]; }); draw(); paint(); return; }
     if (t.hasAttribute("data-satr-pick")) pick(t.getAttribute("data-satr-pick"), t.getAttribute("data-day")); else onMap(t.getAttribute("data-satr-map"));
   });
   D.addEventListener("change", function (e) { var t = e.target; if (t && t.getAttribute && t.getAttribute("data-satr") === "src" && host && host.contains(t)) setSrc(t.value); });
   W.OSAP_SATRADAR = { into: into, src: setSrc, pick: pick, onMap: onMap, clear: clear, _t: T,
     state: function () { var d = cur(); return { src: S.src, area: S.area, rows: d.rows.map(function (r) { return r.day; }), before: d.before, after: d.after, busy: d.busy, err: d.err, hidden: d.hidden || 0, onMap: S.onMap,
-      pics: Object.keys(d.pics).filter(function (k) { return d.pics[k] && d.pics[k].cv; }), perr: Object.assign({}, d.perr) }; } };
+      pics: Object.keys(d.pics).filter(function (k) { return d.pics[k] && d.pics[k].cv; }), picInfo: Object.keys(d.pics).filter(function (k) { return d.pics[k] && d.pics[k].cv; }).reduce(function (o, k) { o[k] = { cover: Math.round(d.pics[k].cover * 100) / 100, bad: d.pics[k].bad }; return o; }, {}), perr: Object.assign({}, d.perr) }; } };
 })();
