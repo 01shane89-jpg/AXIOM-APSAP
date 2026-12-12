@@ -652,3 +652,13 @@ export function prune(scenes, now = Date.now()) {
   const from = now - (WINDOW_D + 1) * 864e5, seen = new Set();
   return scenes.filter((s) => Date.parse(s.t) >= from && !seen.has(s.id) && seen.add(s.id)).sort((a, b) => (a.t < b.t ? 1 : -1));
 }
+
+// SILENT ZERO (locked-layers audit, 12-13 Dec 2026): hours since the newest scene in the window when that is past maxH (the run
+// should go red), else null. Sentinel-1 scenes reach the window every few hours (4 to 8 h old at each run, 9-12 Dec 2026).
+export const NEWEST_MAX_H = 24;
+export function newestTooOld(newest, now, maxH = NEWEST_MAX_H) {
+  const t = newest ? Date.parse(newest) : NaN;
+  if (!Number.isFinite(t) || !(maxH > 0)) return null;
+  const h = (now - t) / 36e5;
+  return h > maxH ? h : null;
+}

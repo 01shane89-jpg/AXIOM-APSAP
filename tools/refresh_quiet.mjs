@@ -83,6 +83,9 @@ if (fs.existsSync(gdir)) for (const f of fs.readdirSync(gdir).filter((f) => /^\d
 sources.push({ name: "GPS interference (OSAP gnss)", ok: !!glatest, days: gdays.length });
 const rfi = json(await src("Possible radar emitters (OSAP rfi-v1)", () => get(RAW + "/live-rfi/rfi.json"), "rfi.json"));
 const ships = json(await src("Dark ships (OSAP dark-v1, Open Waters AIS)", () => get(RAW + "/live-ais/darkships.json"), "darkships.json"));
+// the ships layer is off in the sold version (darkships.json "off"): it answered, but it watched nothing, so it is not a working sensor
+const shipsOff = !!(ships && ships.off);
+if (shipsOff) { const s = sources.find((x) => /^Dark ships/.test(x.name)); if (s) Object.assign(s, { ok: false, off: ships.off.why || "off" }); }
 const planes = json(await src("Aircraft gone quiet (OSAP airdark-v1)", () => get(RAW + "/live-air/dark.json"), "dark.json"));
 const quakes = readJs("data/live/quakes.js"), ioda = readJs("data/live/outages.js");
 sources.push({ name: "USGS seismic events", ok: !!quakes }, { name: "IODA internet outages", ok: !!ioda });
@@ -138,7 +141,7 @@ for (let d = 0; d < DAYS; d++) {
 const countryNames = new Set(COUNTRIES.flatMap((c) => [c.name, c.ne]).filter(Boolean).map((n) => n.toLowerCase()));
 const body = Q.build({ sigs, towns, regions, headlines, countryNames, ccAt: (la, lo) => ccsAt(la, lo, 0.5), now: NOW,
   sources: sources.concat([{ name: "GeoNames towns (CC BY 4.0)", ok: towns.length > 1000, rows: towns.length }]) });
-body.credit = "Signals: NASA FIRMS (VIIRS), USGS, IODA, Open Waters AIS, adsb.fi / adsb.lol, Contains modified Copernicus Sentinel data. Places: GeoNames (CC BY 4.0).";
+body.credit = "Signals: NASA FIRMS (VIIRS), USGS, IODA, " + (shipsOff ? "" : "Open Waters AIS, ") + "adsb.fi / adsb.lol, Contains modified Copernicus Sentinel data. Places: GeoNames (CC BY 4.0).";
 fs.mkdirSync(OUT, { recursive: true });
 fs.writeFileSync(path.join(OUT, "quiet.json"), JSON.stringify(body));
 fs.writeFileSync(path.join(OUT, "heat-days.json.gz"), zlib.gzipSync(JSON.stringify({ schema: "osap-quiet-heat/1", days: hist })));

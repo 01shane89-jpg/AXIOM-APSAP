@@ -21,7 +21,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import zlib from "node:zlib";
-import { RULES, SCHEMA, SOURCE, WINDOW_D, RECENT_D, FIX, ACT, CONF, LINE_KEEP_D, confidence, parseRfi, sceneRecord, findSites, fixSites, prune, newSites, holes, coverage, burstLines, compactLines, expandLines, pruneLines } from "./rfi_lib.mjs";
+import { NEWEST_MAX_H, newestTooOld, RULES, SCHEMA, SOURCE, WINDOW_D, RECENT_D, FIX, ACT, CONF, LINE_KEEP_D, confidence, parseRfi, sceneRecord, findSites, fixSites, prune, newSites, holes, coverage, burstLines, compactLines, expandLines, pruneLines } from "./rfi_lib.mjs";
 import { loadRefs, loadAirfields, knownNear, scoreRefs } from "./rfi_refs.mjs";
 import { SEA, SEA_KEEP_D, COAST_DEG, seaFlags, keepSea, markSites, aisCheck } from "./rfi_sea.mjs";
 import { WARZONE, WAR_DELAY_D, WAR_RING_KM, ZONES, warZones, outsideZones } from "./rfi_warzone.mjs";
@@ -332,3 +332,11 @@ if (listFails && !listed.length && !got) process.exit(1);
 // stuck data (Shane 20 Nov: "we can't afford to have stuck data. Ever."): scenes were waiting and none could be read for want of
 // an access token. The files above are still published; the red run is the alarm
 if (/^access token/.test(listErr) && queue.length && !got) { console.error("stuck: " + queue.length + " scenes waiting, no access token"); process.exit(1); }
+// SILENT ZERO (locked-layers audit, 12-13 Dec 2026): the listing can answer and the run end green while nothing new is read for
+// days (only scenes already in the window come back), and the map then looks quiet when it is stale. A newest scene older than
+// NEWEST_MAX_H (tools/rfi_lib.mjs newestTooOld) is a red run. The files above are still published. Area test runs (BBOX) are left out.
+const staleH = BBOX ? null : newestTooOld(newest, now, num(process.env.NEWEST_MAX_H, NEWEST_MAX_H));
+if (staleH != null) {
+  console.error(`SILENT ZERO: the newest Sentinel-1 scene in the window is ${Math.round(staleH)} h old (limit ${num(process.env.NEWEST_MAX_H, NEWEST_MAX_H)} h); listed ${listed.length}, read ${got} new`);
+  process.exit(1);
+}

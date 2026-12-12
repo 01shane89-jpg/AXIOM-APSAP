@@ -40,10 +40,14 @@ const FIX = { schema: "osap-darkships/1", rules: "dark-v1", built: iso(NOW - 4 *
   sanc: { src: { id: "ofac-sdn", name: "US Treasury OFAC SDN list", nc: false }, built: iso(NOW - 3 * 36e5), n: 1566, ok: true },
   counts: { quiet: 1, reappeared: 1, jump: 1, sanc: 1 } };
 
+// the sold version (tools/refresh_darkships.mjs with OSAP_COMMERCIAL=true): every box unread, counts 0, and "off" saying why
+const OFF = { ...FIX, src: null, quiet: [], events: [], counts: { quiet: 0, reappeared: 0, jump: 0, sanc: 0 },
+  boxes: FIX.boxes.map((b) => ({ id: b.id, name: b.name, bbox: b.bbox, ok: false, error: "source not used in the sold version" })),
+  off: { why: "sold", note: "Open Waters AIS is free for personal use only. The paid version of OSAP does not ask it until Open Waters' paid plan is in place." } };
 async function open(opts, mode = {}) {
   const ctx = await browser.newContext({ serviceWorkers: "block", ...opts });
   const errors = [], got = [];
-  await ctx.route(/live-ais\/darkships\.json/, (r) => { got.push("darkships.json"); return mode.down ? r.fulfill({ status: 404, body: "" }) : r.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify(FIX) }); });
+  await ctx.route(/live-ais\/darkships\.json/, (r) => { got.push("darkships.json"); return mode.down ? r.fulfill({ status: 404, body: "" }) : r.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify(mode.off ? OFF : FIX) }); });
   await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)(?!raw\.githubusercontent\.com\/01shane89-jpg\/AXIOM-APSAP\/live-ais\/)/, (r) => r.abort());
   await ctx.addInitScript(() => { try { localStorage.setItem("osap-home", "map"); } catch (e) {} });
   const p = await ctx.newPage(); p.on("pageerror", (e) => errors.push(e.message));
@@ -127,6 +131,17 @@ const txt = (h) => h.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
   const st = await p.evaluate(() => document.getElementById("dk-st").textContent);
   ok(/Could not load the file \(not published yet\)/.test(st), "down: says it could not load: " + st);
   ok(errors.length === 0, "down: no page errors " + errors.join(" | "));
+  await ctx.close();
+}
+// ---------- off in the sold version (locked-layers silent-zero audit, 12-13 Dec 2026) ----------
+{
+  const { ctx, p, errors } = await open({ viewport: { width: 1360, height: 860 } }, { off: true });
+  await om(p); await p.check('#ml-dark input[data-dark="on"]'); await p.waitForTimeout(1200);
+  const st = await p.evaluate(() => document.getElementById("dk-st").textContent);
+  const li = await p.evaluate(() => (document.getElementById("dk-list") || {}).textContent || "");
+  ok(/Off in the paid version\./.test(st) && /paid plan/.test(st) && /does not mean no ship went quiet/.test(st) && !/0 gone quiet/.test(st), "off: status says off and why, never 0 gone quiet: " + st);
+  ok(/Not watched while off/.test(li) && !/Nothing flagged now/.test(li), "off: list says not watched, not nothing flagged: " + li);
+  ok(errors.length === 0, "off: no page errors " + errors.join(" | "));
   await ctx.close();
 }
 // ---------- phone ----------
