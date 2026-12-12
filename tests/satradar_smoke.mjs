@@ -28,6 +28,14 @@ function png(rgb) {
   const raw = Buffer.concat(Array(w).fill(row)), ih = Buffer.alloc(13); ih.writeUInt32BE(w, 0); ih.writeUInt32BE(w, 4); ih[8] = 8; ih[9] = 2;
   return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk("IHDR", ih), chunk("IDAT", deflateSync(raw)), chunk("IEND", Buffer.alloc(0))]);
 }
+// a clear 256 x 256 PNG: what GIBS sends where it has no data
+function pngClear() {
+  const w = 256, row = Buffer.alloc(1 + w * 4), raw = Buffer.concat(Array(w).fill(row)), ih = Buffer.alloc(13); ih.writeUInt32BE(w, 0); ih.writeUInt32BE(w, 4); ih[8] = 8; ih[9] = 6;
+  return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk("IHDR", ih), chunk("IDAT", deflateSync(raw)), chunk("IEND", Buffer.alloc(0))]);
+}
+// NISAR 5 Nov: a listed day whose passes miss the box (all tiles clear). Change alerts 20 Nov: the first tile fails once.
+const CLEAR = new Set(["NISAR_L2_Geocoded_Polarimetric_Covariance 2026-11-05"]);
+let failOnce = "OPERA_L3_DIST-ALERT-HLS_Color_Index 2026-11-20";
 // one color per day so the pictures show which day was drawn
 const COL = { "2026-11-30": [200, 40, 40], "2026-11-24": [40, 200, 40], "2026-11-26": [40, 40, 200], "2026-11-14": [200, 200, 40], "2026-11-17": [90, 90, 220], "2026-12-01": [224, 27, 7], "2026-11-20": [222, 224, 67] };
 const iso = (s) => s + "T23:08:52.000Z";
@@ -56,6 +64,8 @@ async function context(opts) {
     }
     if (/^https:\/\/gibs\.earthdata\.nasa\.gov\/wmts\/epsg3857\/best\/1\.0\.0\/.*\/all\//.test(u)) return r.fulfill({ status: 200, contentType: "text/xml", headers: cors, body: DOMAIN });
     const m = /^https:\/\/gibs\.earthdata\.nasa\.gov\/wmts\/epsg3857\/best\/([^/]+)\/default\/(\d{4}-\d\d-\d\d)\//.exec(u);
+    if (m && failOnce === m[1] + " " + m[2]) { failOnce = ""; log.tiles.push(m[1] + " " + m[2] + " failed"); return r.fulfill({ status: 503, headers: cors, body: "" }); }
+    if (m && CLEAR.has(m[1] + " " + m[2])) { log.tiles.push(m[1] + " " + m[2]); return r.fulfill({ status: 200, contentType: "image/png", headers: cors, body: pngClear() }); }
     if (m) { log.tiles.push(m[1] + " " + m[2]); return r.fulfill({ status: 200, contentType: "image/png", headers: cors, body: png(COL[m[2]] || [128, 128, 128]) }); }
     if (/^https:\/\/earth-search\.aws\.element84\.com\/v1\/search\?/.test(u)) return r.fulfill({ status: 200, contentType: "application/geo+json", headers: cors, body: JSON.stringify({ type: "FeatureCollection", features: [], links: [] }) });
     return r.abort();
@@ -111,10 +121,24 @@ const two = (p) => p.waitForFunction(() => document.querySelectorAll("#satrad fi
   st = await p.evaluate(() => window.OSAP_SATRADAR.state());
   ok(st.after === "2026-11-17" && st.before === "2026-11-05" && st.onMap === "", "NISAR: its own days; switching source takes the map layer off");
   ok(await p.evaluate(() => !document.querySelector(".leaflet-satrpane-pane .osap-satr")), "no radar layer left on the map after the switch");
+  await two(p);
+  await p.waitForFunction(() => /no data for this box/.test((document.querySelector('#satrad [data-satrpic="before"] figcaption') || {}).textContent || ""), null, { timeout: 10000 }).catch(() => {});
+  const nd = await p.evaluate(() => ({ info: window.OSAP_SATRADAR.state().picInfo, cap: document.querySelector('#satrad [data-satrpic="before"] figcaption').textContent, capA: document.querySelector('#satrad [data-satrpic="after"] figcaption').textContent }));
+  ok(nd.info["nisar:2026-11-05"] && nd.info["nisar:2026-11-05"].cover === 0 && /NASA has no data for this box on this day/.test(nd.cap) && /not water or land/.test(nd.cap), "a listed day with no data in the box says so, not a dark square that reads as no water: " + JSON.stringify(nd.info));
+  ok(!/no data|did not load/.test(nd.capA), "a full picture carries no note");
+  if (OUT) await (await p.$("#satrad .pics")).screenshot({ path: OUT + "/satradar-nodata.png" });
+  const hatchPx = await mid(p, "before");
+  ok(hatchPx && (near(hatchPx, [58, 58, 58]) || near(hatchPx, [92, 92, 92])), "the empty picture is hatched grey " + JSON.stringify(hatchPx));
   await p.selectOption("#satrad select[data-satr=src]", "dist");
   await p.waitForFunction(() => window.OSAP_SATRADAR.state().src === "dist" && window.OSAP_SATRADAR.state().rows.length === 2, null, { timeout: 10000 }).catch(() => {});
   await two(p);
   ok(near(await mid(p, "after"), COL["2026-12-01"]), "change alerts drawn from the DIST-ALERT tiles");
+  await p.waitForFunction(() => /did not load/.test((document.querySelector('#satrad [data-satrpic="before"] figcaption') || {}).textContent || ""), null, { timeout: 10000 }).catch(() => {});
+  ok(/1 of \d+ map tiles did not load/.test(await p.textContent('#satrad [data-satrpic="before"] figcaption')) && !/no NASA data/.test(await p.textContent('#satrad [data-satrpic="before"] figcaption')) && !!(await p.$('#satrad [data-satrpic="before"] [data-satr-retry]')), "a tile that failed is counted, with Retry, and not called no data");
+  if (OUT) await (await p.$("#satrad .pics")).screenshot({ path: OUT + "/satradar-tilefail.png" });
+  await p.click('#satrad [data-satrpic="before"] [data-satr-retry]');
+  await p.waitForFunction(() => { const i = window.OSAP_SATRADAR.state().picInfo["dist:2026-11-20"]; return i && i.bad === 0; }, null, { timeout: 10000 }).catch(() => {});
+  ok((await p.evaluate(() => window.OSAP_SATRADAR.state().picInfo["dist:2026-11-20"] || {})).bad === 0 && !/did not load/.test(await p.textContent('#satrad [data-satrpic="before"] figcaption')) && near(await mid(p, "before"), COL["2026-11-20"]), "Retry loads the missing tile and the note goes");
   const leg = await p.textContent("#satrad .satrleg");
   ok(/Confirmed, half or more lost/.test(leg) && /No change/.test(leg), "change alert legend in plain words");
   ok(await p.evaluate(() => JSON.parse(localStorage.getItem("osap-satradar")).src) === "dist", "the source is kept in this browser");
