@@ -255,6 +255,55 @@
     }).then(done);
   }
 
+  /* ---------- a picture of the craft (Shane, 12 Dec 2026: "I want a picture of the craft if it is available") ----------
+     Asked from OSAP's server (/api/craft-photo, netlify/edge-functions/osap-craftpic.js), which looks on Wikimedia Commons under
+     the craft's own identifier only: a ship's IMO number (check digit valid), an aircraft's registration. Never by name (names
+     repeat and change), never for small private craft. Only freely licensed files come back, and the box shows the author,
+     licence and file page with the picture. Nothing found, signed out, or no server (GitHub Pages, tests): no picture, no gap. */
+  var PIC = {}, PIC_OFF = false;
+  function imoOk(s) {
+    s = String(s == null ? "" : s); if (!/^\d{7}$/.test(s)) return false;
+    var t = 0; for (var i = 0; i < 6; i++) t += +s[i] * (7 - i);
+    return t % 10 === +s[6];
+  }
+  function regOk(r) { r = String(r || "").trim().toUpperCase(); return /^([A-Z0-9]{3,8}|[A-Z0-9]{1,3}-[A-Z0-9]{1,6})$/.test(r) && /[A-Z]/.test(r) ? r : ""; }
+  function picSlot(key) { return key ? '<div class="trpic" data-trpic="' + esc(key) + '"></div>' : ""; }
+  function picHtml(r) {
+    var what = r.basis === "imo" ? "IMO " + r.id : "registration " + r.id;
+    return '<figure class="trpicf"><a href="' + esc(r.page) + '" target="_blank" rel="noopener noreferrer"><img src="' + esc(r.thumb) + '" alt="' + esc("Picture of the craft with " + what + ", from Wikimedia Commons") + '" loading="lazy" decoding="async" referrerpolicy="no-referrer"></a>' +
+      '<figcaption>Filed on Wikimedia Commons under ' + esc(what) + (r.category && r.category.indexOf(r.id) < 0 ? " (" + esc(r.category) + ")" : "") + (r.date ? ", taken " + esc(r.date) : "") +
+      ". A picture of this " + (r.basis === "imo" ? "hull" : "airframe") + ", not of it now. Photo: " + esc(r.author) + ", " +
+      (r.licenceUrl ? '<a href="' + esc(r.licenceUrl) + '" target="_blank" rel="noopener noreferrer">' + esc(r.licence || "licence") + "</a>" : esc(r.licence || "free licence")) +
+      ' · <a href="' + esc(r.page) + '" target="_blank" rel="noopener noreferrer">file page</a></figcaption></figure>';
+  }
+  function picFill(key) {
+    var r = PIC[key];
+    Array.prototype.forEach.call(D.querySelectorAll('[data-trpic="' + key.replace(/["\\]/g, "") + '"]'), function (el) {
+      if (el.getAttribute("data-trpic-done")) return;
+      el.setAttribute("data-trpic-done", "1");
+      if (!r || !r.found || !/^https:\/\/upload\.wikimedia\.org\//.test(r.thumb) || !/^https:\/\/commons\.wikimedia\.org\//.test(r.page)) { el.remove(); return; }
+      el.innerHTML = picHtml(r);
+      var im = el.querySelector("img"); if (im) im.addEventListener("error", function () { el.remove(); });
+    });
+  }
+  function picWant(key) {
+    if (!key) return;
+    if (PIC_OFF || !/^https?:$/.test(location.protocol)) { PIC[key] = null; picFill(key); return; }
+    if (key in PIC) { if (PIC[key] !== "busy") picFill(key); return; }
+    PIC[key] = "busy";
+    getJson("/api/craft-photo?" + key, 15000).then(function (j) { PIC[key] = j && typeof j === "object" ? j : null; }, function (e) {
+      // no server here (404), signed out (401), or the request refused: none for this page; Commons down: try again on the next tap
+      if (/^HTTP (400|401|403|404|405)/.test(String(e && e.message))) { PIC_OFF = /^HTTP (401|403|404|405)/.test(String(e && e.message)); PIC[key] = null; }
+      else delete PIC[key];
+    }).then(function () { if (PIC[key] !== undefined) picFill(key); else Array.prototype.forEach.call(D.querySelectorAll('[data-trpic="' + key + '"]'), function (el) { el.remove(); }); });
+  }
+  if (!D.getElementById("trpic-css")) {
+    var pcs = D.createElement("style"); pcs.id = "trpic-css";
+    pcs.textContent = ".trpicf{margin:6px 0 4px}.trpicf img{display:block;width:100%;max-height:210px;object-fit:cover;border-radius:3px;background:var(--surface2,#eee)}" +
+      ".trpicf figcaption{font-size:10.5px;line-height:1.35;color:var(--muted,#666);margin-top:3px}";
+    (D.head || D.documentElement).appendChild(pcs);
+  }
+
   /* ---------- aircraft ---------- */
   var EMERG = { "7500": "7500 (unlawful interference)", "7600": "7600 (radio failure)", "7700": "7700 (emergency)" };
   function acObj(x, f) { var o = {}; for (var i = 0; i < f.length; i++) o[f[i]] = x[i]; return o; }
@@ -263,6 +312,7 @@
     var s = a.S || (A.idx && A.idx.sources[a.src]) || {}, track = safeUrl(String(s.track || "").replace("{hex}", encodeURIComponent(a.hex)));
     var alt = a.fl & 4 ? "on the ground" : a.alt != null ? a.alt.toLocaleString() + " ft (barometric)" : "not sent", pos = a.pos * 1000;
     return '<div class="pop trafpop"><b>' + esc(a.fl & 1 ? "Military aircraft" : "Aircraft") + (a.cs ? " · " + esc(a.cs) : "") + "</b>" +
+      picSlot(regOk(a.reg) ? "reg=" + encodeURIComponent(regOk(a.reg)) : "") +
       (EMERG[a.sqk] ? '<p class="obs" style="margin:4px 0;color:#d50000"><b>Squawking ' + esc(EMERG[a.sqk]) + "</b>, as broadcast. Not confirmed.</p>" : "") +
       '<p class="obs" style="margin:4px 0">' +
         (a.t ? "Type " + esc(a.t) + (a.desc ? " (" + esc(a.desc) + ")" : "") + "<br>" : "") +
@@ -428,6 +478,7 @@
     var attr = srcCredit(attrOf(V.attr, p.source)), link = "https://openwaters.io/ais/vessels/" + encodeURIComponent(p.mmsi);
     var size = p.length ? p.length + " m" + (p.beam ? " × " + p.beam + " m" : "") : "";
     return '<div class="pop trafpop"><b>' + esc(priv ? "Sailing or pleasure craft" : p.name || "Vessel") + (typeName(p.type) && !priv ? " · " + esc(typeName(p.type)) : "") + "</b>" +
+      picSlot(!priv && imoOk(p.imo) ? "imo=" + p.imo : "") +
       '<p class="obs" style="margin:4px 0">' +
         "MMSI " + esc(p.mmsi) + (!priv && p.imo ? " · IMO " + esc(p.imo) : "") + (!priv && p.callsign ? " · call sign " + esc(p.callsign) : "") + "<br>" +
         (p.flag ? "Flag " + esc(flagName(p.flag)) + " (from the MMSI)<br>" : "") +
@@ -677,6 +728,7 @@
     });
     // the pop-up may have been copied into the Details panel (phones) by now: fill every copy still waiting
     map.on("popupopen", function () {
+      Array.prototype.forEach.call(D.querySelectorAll("[data-trpic]:not([data-trpic-done])"), function (el) { picWant(el.getAttribute("data-trpic")); });
       Array.prototype.forEach.call(D.querySelectorAll(".trfp[data-fp]"), function (f) {
         var v = f.getAttribute("data-fp"); f.removeAttribute("data-fp");
         sha256(v).then(function (h) { f.textContent = h ? h.slice(0, 16) + "…" : "not available"; });

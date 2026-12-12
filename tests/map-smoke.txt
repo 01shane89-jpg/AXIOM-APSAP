@@ -367,3 +367,5 @@ tests/ugf_smoke.mjs
 tests/today_offer_smoke.mjs
 # every map info box has a set size and scrolls inside itself, title pinned, close button in view, map does not zoom (Shane 2026-12-07)
 tests/popup_size_smoke.mjs
+# map info box docked at the side (bottom sheet on a narrow map), craft picture from Commons, Turn on all layers (Shane 2026-12-12)
+tests/popdock_smoke.mjs

@@ -567,7 +567,7 @@
      rvlockpane = the ring index.html draws round an owner-only item opened in the Report panel) */
   var LOCKED_PANES = ["rfipane", "rclines", "rcpane", "rspane", "rsmark", "gnsspane", "darkpane", "airdarkpane", "satplpane", "quietpane", "ugfpane", "orbpane", "rvlockpane"];
   /* their panels, legend lines and on-map bars; pop-ups and tooltips are left out too (a locked one would name what it shows) */
-  var LOCKED_HIDE = LOCKED_PANES.map(function (p) { return ".leaflet-" + p + "-pane"; }).concat([".leaflet-popup-pane", ".leaflet-tooltip-pane",
+  var LOCKED_HIDE = LOCKED_PANES.map(function (p) { return ".leaflet-" + p + "-pane"; }).concat([".leaflet-popup-pane", "#popdock", ".leaflet-tooltip-pane",
     "#ml-rfi", "#ml-gnss", "#ml-dark", "#ml-airdark", "#ml-quiet", "#ml-ugf", "#radarcov", "#rc-onmap", "#td-quiet", "#satpl",
     '[data-lg="rfi"]', '[data-lg="radarcov"]', '[data-lg="radarsite"]', '[data-lg="darkships"]', '[data-lg="airdark"]', '[data-lg="quiet"]', '[data-lg="ugf"]',
     ".osap-locked-orbit", "[data-osap-locked]", ".maplibregl-map"]).join(",");
@@ -1384,6 +1384,8 @@
     qa: function () { return (CFG && CFG.qa) || null; },
     qaNote: qaOpen,
     lockedPane: lockedPane,
+    /* what is owner-only on the page (LOCKED_HIDE): Turn on all layers (assets/osap-mlfold.js) never switches anything inside it */
+    lockedSel: function () { return LOCKED_HIDE; },
     allows: function (need) { return !locked(need); },
     /* who is signed in and on which plan, for the account chip (Shane 2026-12-06: "a user name displayed at the top that says the
        user name and the tier they are using. they click on this and they can recieve the option to upgrade"). The name is the

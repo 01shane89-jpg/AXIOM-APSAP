@@ -614,6 +614,19 @@ html:not(.phone) .shell.rv-split #tl-list,html:not(.phone) .shell.rv-list #tl-li
 .leaflet-popup-content .pophead{position:sticky;top:0;z-index:2;background:var(--surface);padding:0 18px 3px 0;margin-bottom:2px}
 .leaflet-popup-content.popscroll .pophead{box-shadow:0 1px 0 var(--line)}
 .leaflet-popup-content .pophead.unpin{position:static;box-shadow:none}
+/* the info box of a tapped map item docks at the side of the map, so it no longer covers the map round the item (Shane, 12 Dec
+   2026: "I want the info box to be off to the side so that it doesnt block the map view"). Used when the Reports panel cannot
+   take it (popPkg): the Map layout, a hidden Reports panel, a conflict tab. On a narrow map it is a sheet along the bottom.
+   The box itself is the live Leaflet pop-up moved into #popdock, so its buttons keep working; a ring marks the item (popDock). */
+#popdock{position:absolute;z-index:1001;left:52px;top:10px;width:min(400px,calc(100% - 64px));pointer-events:auto}
+#popdock[hidden]{display:none}
+#popdock .leaflet-popup{position:relative!important;left:auto!important;bottom:auto!important;transform:none!important;margin:0!important;opacity:1!important;text-align:left}
+#popdock .leaflet-popup-tip-container{display:none}
+#popdock .leaflet-popup-content-wrapper{border-radius:6px;box-shadow:0 4px 18px rgba(0,0,0,.35)}
+#popdock .leaflet-popup-content{width:auto!important;max-width:none;max-height:min(calc(100svh - 190px),640px)}
+#popdock.sheet{left:0;right:0;top:auto;bottom:0;width:auto}
+#popdock.sheet .leaflet-popup-content-wrapper{border-radius:10px 10px 0 0}
+#popdock.sheet .leaflet-popup-content{max-height:42svh}
 .pop h3{font-size:15px;font-weight:700;margin-bottom:1px}
 .pop .tier{font-size:10.5px;text-transform:uppercase;letter-spacing:.08em;font-weight:600;margin-bottom:6px}
 .pop .why{color:var(--muted);font-size:12px;margin-bottom:8px}
@@ -7937,6 +7950,59 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
     if (!(window.ASAP_PHONE && window.ASAP_PHONE.sheet(box))) { box.scrollTop = 0; if (ll) rvRingAt({ lat: ll.lat, lon: ll.lng }, lockedPop); }
     return true;
   }
+  /* THE INFO BOX AT THE SIDE (Shane, 12 Dec 2026: "I want the info box to be off to the side so that it doesnt block the map view").
+     The pop-up of an item on a map layer (a ship, an aircraft, a radar pass, a camera) that the Reports panel does not take is
+     moved, as it is, into #popdock at the side of the map (on a narrow map, a sheet along the bottom), and a ring marks the item.
+     The live pop-up is moved, not copied, so its buttons (Show 7 days, Hide path, a camera's player) keep working, and it closes
+     as before (×, a tap on the map, another item). Not docked: a box with no layer behind it (a question box after a double tap,
+     the long-press menu, a tool's note), the user's own points and route waypoints, and forms. Leaflet's own placing (its
+     transform, left, bottom) is overridden by #popdock's CSS, and it does not pan the map for a box it is about to dock. */
+  var popDockEl = document.createElement("div"), popDockRing = null;
+  popDockEl.id = "popdock"; popDockEl.hidden = true;
+  L.DomEvent.disableClickPropagation(popDockEl); L.DomEvent.disableScrollPropagation(popDockEl);
+  map.getContainer().appendChild(popDockEl);
+  function popDockable(pp) {
+    var src = pp && pp._source, body = pp && pp._contentNode;
+    if (!src || pp.options.noDock || /[?&]watchscan=1(&|$)/.test(location.search)) return false;
+    if (src.options && (src.options.pane === "atakpane" || src.options.pane === "routewppane")) return false;
+    return !(body && body.querySelector("input:not([type=checkbox]):not([type=radio]), select, textarea, .atk-pb"));
+  }
+  var popAdjust = L.Popup.prototype._adjustPan;
+  L.Popup.prototype._adjustPan = function () { if (this.__dock || popDockable(this)) return; return popAdjust.apply(this, arguments); };
+  function popDockClear() {
+    if (popDockRing) { map.removeLayer(popDockRing); popDockRing = null; }
+    if (!popDockEl.querySelector(".leaflet-popup")) popDockEl.hidden = true;
+  }
+  function popDock(pp, lockedPop) {
+    var el = pp.getElement && pp.getElement(); if (!el || !popDockable(pp)) return false;
+    var mc = map.getContainer(), sheet = mc.clientWidth < 640;
+    popDockEl.classList.toggle("sheet", sheet);
+    popDockEl.toggleAttribute("data-osap-locked", !!lockedPop);
+    Array.prototype.forEach.call(popDockEl.children, function (c) { if (c !== el) c.remove(); });
+    popDockEl.appendChild(el); popDockEl.hidden = false; pp.__dock = true;
+    el.classList.add("popdocked");
+    if (popDockRing) map.removeLayer(popDockRing);
+    var ll = pp.getLatLng();
+    popDockRing = ll ? L.circleMarker(ll, { pane: lockedPop ? "rvlockpane" : "rvpane", radius: 15, color: tok("--accent"), weight: 3, fill: false, interactive: false }).addTo(map) : null;
+    /* the item out from under the box: after any centering on the tap has run, moved into the free part of the map if the box covers it */
+    setTimeout(function () {
+      if (!ll || !pp.isOpen() || popDockEl.hidden) return;
+      var pt = map.latLngToContainerPoint(ll), mr = mc.getBoundingClientRect(), dr = popDockEl.getBoundingClientRect();
+      var dx = 0, dy = 0, l = dr.left - mr.left, r = dr.right - mr.left, t = dr.top - mr.top, b = dr.bottom - mr.top;
+      if (pt.x < l - 20 || pt.x > r + 20 || pt.y < t - 20 || pt.y > b + 20) return;
+      if (sheet) dy = pt.y - t / 2; else dx = pt.x - (r + (mr.width - r) / 2);
+      map.panBy([dx, dy], { animate: true });
+    }, 450);
+    return true;
+  }
+  /* closed: out of the dock at once (Leaflet would fade it for 200 ms first, and later removes what is already gone without fuss) */
+  map.on("popupclose", function (e) {
+    var pp = e.popup; if (!pp || !pp.__dock) return;
+    pp.__dock = false;
+    if (pp._container) { pp._container.classList.remove("popdocked"); if (pp._container.parentNode === popDockEl) popDockEl.removeChild(pp._container); }
+    popDockClear();
+  });
+  window.OSAP_POPDOCK = { dockable: popDockable, el: popDockEl, ring: function () { return !!popDockRing; } };
   if (!/[?&]watchscan=1(&|$)/.test(location.search)) map.on("popupopen", function (e) {
     var el = e.popup.getElement && e.popup.getElement(), body = el && el.querySelector(".leaflet-popup-content");
     if (!body || !body.textContent.trim()) return;
@@ -7948,13 +8014,14 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
     /* only a pop-up the user opened by tapping the map: one a tool opens itself (a list row, a test) is placed by that tool */
     if (Date.now() - mapTapAt < 800 && ((src && src.getLatLng) || /\bqpop\b/.test(e.popup.options.className || "")) && !own && !body.querySelector(".atk-pb, input, select, textarea") &&
       map.getContainer().style.cursor !== "crosshair" && !/-picking\b/.test(D0.className) && !e.popup.options.noCenter) mapCenterOn(e.popup.getLatLng());
-    if (body.querySelector("[data-keep-pop]")) return;
+    var lockedSrc = !!(src && src.options && window.OSAP_TIER && window.OSAP_TIER.lockedPane && window.OSAP_TIER.lockedPane(src.options.pane));
+    if (body.querySelector("[data-keep-pop]")) { popDock(e.popup, lockedSrc); return; }
     /* a pin drawn for one of this page's own reports (road disruptions) opens that report itself */
     var orec = body.querySelector("[data-openrec]"), rid = orec && orec.getAttribute("data-openrec");
-    if (rid && byId[rid]) { if (rvPhone() || !rvBox.hidden) { fullNext = true; select(rid, undefined, "rv-pkg"); setTimeout(function () { map.closePopup(e.popup); }, 0); } return; }
+    if (rid && byId[rid]) { if (rvPhone() || !rvBox.hidden) { fullNext = true; select(rid, undefined, "rv-pkg"); setTimeout(function () { map.closePopup(e.popup); }, 0); } else popDock(e.popup, lockedSrc); return; }
     /* a pop-up from an owner-only layer is marked, so a QA screenshot leaves the Report panel out (assets/osap-tier.js) */
-    var lockedPop = !!(src && src.options && window.OSAP_TIER && window.OSAP_TIER.lockedPane && window.OSAP_TIER.lockedPane(src.options.pane));
-    if (popPkg(body, e.popup.getLatLng(), lockedPop)) setTimeout(function () { map.closePopup(e.popup); }, 0);
+    if (popPkg(body, e.popup.getLatLng(), lockedSrc)) setTimeout(function () { map.closePopup(e.popup); }, 0);
+    else popDock(e.popup, lockedSrc);
   });
   /* marker hover lights its card; hooks are added once per marker */
   function rvHook(list) {
