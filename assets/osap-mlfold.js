@@ -161,13 +161,17 @@
     }
     return true;
   }
-  function allNote(t) { var n = nav && nav.querySelector(".mlallnote"); if (n) n.textContent = t || ""; }
+  function allNote(t) { var n = nav && nav.querySelector(".mlallnote"); if (n && n.textContent !== (t || "")) n.textContent = t || ""; }
   function allBtn() {
     var b = nav && nav.querySelector("[data-mllayers]"); if (!b) return;
     var q = nav.querySelector("input") && nav.querySelector("input").value.trim();
-    b.disabled = ALL.busy;
-    if (ALL.on.length && !ALL.busy) { b.setAttribute("data-mllayers", "off"); b.textContent = "Turn those " + ALL.on.length + " off again"; }
-    else { b.setAttribute("data-mllayers", "on"); b.textContent = ALL.busy ? "Turning on…" : q ? "Turn on all shown" : "Turn on all layers"; }
+    /* set only what changed: the panel's MutationObserver redraws on any text change, and rewriting the same label every
+       redraw kept it redrawing in a loop */
+    var off = ALL.on.length && !ALL.busy, mode = off ? "off" : "on";
+    var txt = off ? "Turn those " + ALL.on.length + " off again" : ALL.busy ? "Turning on…" : q ? "Turn on all shown" : "Turn on all layers";
+    if (b.disabled !== ALL.busy) b.disabled = ALL.busy;
+    if (b.getAttribute("data-mllayers") !== mode) b.setAttribute("data-mllayers", mode);
+    if (b.textContent !== txt) b.textContent = txt;
   }
   function allLayers(pan, on) {
     if (ALL.busy) return;
