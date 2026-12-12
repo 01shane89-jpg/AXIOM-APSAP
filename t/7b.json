@@ -1,0 +1,1 @@
+{"schema":"osap-air-tracks/2","built":"2026-12-12T22:11:03.765Z","keep_s":72000,"f":["t","lat","lon","alt","gnd"],"df":["ident","name","nm","t"],"tr":{"7bb133":[[1797113365,34.435,135.227,null,1]],"7bb053":[[1797113415,22.574,113.539,4875,0]]},"dep":{"7bb133":["RJBB","Kansai International Airport",1,1797113365]}}
