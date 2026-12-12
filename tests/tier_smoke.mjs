@@ -225,11 +225,18 @@ for (const [tok, vp, tag] of [["tok-free", { width: 1400, height: 900 }, "deskto
   const top = await p.evaluate(() => {
     const T = document.getElementById("today"), a = T && T.querySelector("[data-acct]"), g = T && T.querySelector("[data-tdset]");
     const box = (el) => { if (!el) return null; const r = el.getBoundingClientRect(); return { l: Math.round(r.left), r: Math.round(r.right), t: Math.round(r.top), h: Math.round(r.height) }; };
-    return { today: !!(T && !T.hidden), acct: a ? a.textContent : null, up: !!(a && a.querySelector(".tdup")), a: box(a), g: box(g), gl: g ? g.getAttribute("aria-label") || g.textContent : null, sw: document.documentElement.scrollWidth, tw: T ? T.scrollWidth : 0, w: innerWidth };
+    const hd = T && T.querySelector("#td-head"), hb = hd ? hd.getBoundingClientRect() : null;
+    return { today: !!(T && !T.hidden), acct: a ? a.textContent : null, up: !!(a && a.querySelector(".tdup")), a: box(a), g: box(g), gl: g ? g.getAttribute("aria-label") || g.textContent : null, sw: document.documentElement.scrollWidth, tw: T ? T.scrollWidth : 0, w: innerWidth,
+      hd: hb ? { t: Math.round(hb.top), b: Math.round(hb.bottom) } : null, inHead: !!(hd && a && g && hd.contains(a) && hd.contains(g)), vh: innerHeight };
   });
   const free = tok === "tok-free";
   ok(top.today && top.acct === (free ? "freeFreeUpgrade" : "fullFull") && top.up === free, tag + " Today: the name and plan at the top" + (free ? ", with Upgrade" : ", no Upgrade on the top plan") + " " + JSON.stringify(top));
-  ok(top.a && top.g && top.a.t < 160 && top.g.t < 160 && top.a.r <= top.w && top.g.r <= top.w && top.a.h >= 40 && top.g.h >= 40 && top.tw <= top.w, tag + " Today: the chip and the Settings gear sit in the header, inside the screen, 40 px tall or more");
+  // measured against the header itself, not a fixed pixel line: the rows above the chip come out taller on some machines
+  // (CI on 12 Dec 2026 put both at 181 px on a 390 px phone, a cloud machine at 159 px, the old limit 160), so a fixed line failed
+  // while the chip was still in the header. In the header, side by side, inside the screen, in the top third, 40 px tall or more.
+  ok(top.a && top.g && top.inHead && top.hd && top.a.t >= top.hd.t && top.a.t + top.a.h <= top.hd.b + 1 && top.g.t + top.g.h <= top.hd.b + 1 && Math.abs(top.a.t - top.g.t) <= 4 &&
+    top.a.t < top.vh / 3 && top.a.r <= top.w && top.g.r <= top.w && top.a.h >= 40 && top.g.h >= 40 && top.tw <= top.w,
+    tag + " Today: the chip and the Settings gear sit in the header, inside the screen, 40 px tall or more " + JSON.stringify({ a: top.a, g: top.g, hd: top.hd }));
   if (process.env.SHOT_DIR) await p.screenshot({ path: process.env.SHOT_DIR + "/today-acct-" + tag + ".png" });
   await p.click("#today [data-acct]"); await p.waitForTimeout(300);
   const dlg = await wall(p);

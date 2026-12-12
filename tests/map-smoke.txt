@@ -164,6 +164,8 @@ tests/rfi_smoke.mjs
 # radar coverage and blind spots: long-press Terrain and the emitter pop-up, lowest height seen (assets/osap-radarcov.js)
 tests/radarcov_smoke.mjs
 tests/radarsite_smoke.mjs
+# the owner's Radar and GEOINT section (assets/osap-radarhub.js, locked): one place, a Radar button, phone and desktop
+tests/radarhub_smoke.mjs
 tests/guide_smoke.mjs
 # tips, the tour and Show me in the app: Settings switch, follow-ups, never over a window, fits a phone (assets/osap-tips.js)
 tests/tips_smoke.mjs

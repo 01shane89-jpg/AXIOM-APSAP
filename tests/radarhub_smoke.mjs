@@ -1,0 +1,70 @@
+// Headless check of the owner's Radar and GEOINT section (assets/osap-radarhub.js, hub-v1, locked: served only to the owner and
+// the radar/geoint groups by netlify/edge-functions/osap-locked.js; this static server sends every file, as for the owner).
+// Desktop and phone, ATAK view (the default) and classic: a "Radar" button opens Map overlays at the section; the locked layer
+// rows that loaded sit inside it (the possible-emitter row with its C and L band controls first); the place tools are listed and
+// start at the map centre. Run from the repo root: node tests/radarhub_smoke.mjs (OUT=dir saves screenshots)
+import { createServer } from "node:http";
+import { readFile } from "node:fs/promises";
+import { extname, join, normalize } from "node:path";
+import { chromium } from "playwright";
+const OUT = process.env.OUT || "";
+const TYPES = { ".html": "text/html", ".js": "text/javascript", ".json": "application/json", ".png": "image/png", ".svg": "image/svg+xml" };
+const root = process.cwd();
+const server = createServer(async (req, res) => {
+  const path = normalize(decodeURIComponent(new URL(req.url, "http://x").pathname)).replace(/^([/\\])+/, "") || "index.html";
+  try { const body = await readFile(join(root, path)); res.writeHead(200, { "Content-Type": TYPES[extname(path)] || "application/octet-stream" }); res.end(body); }
+  catch { res.writeHead(404); res.end(); }
+}).listen(0, "127.0.0.1");
+await new Promise((r) => server.once("listening", r));
+const base = `http://127.0.0.1:${server.address().port}/`;
+const browser = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {});
+let fails = 0;
+function ok(c, m) { console.log((c ? "PASS " : "FAIL ") + m); if (!c) fails++; }
+// shown and inside the window (not scrolled away below the fold)
+const inView = (p, s) => p.evaluate((s) => { const e = document.querySelector(s); if (!e || e.hidden || getComputedStyle(e).display === "none") return false; const r = e.getBoundingClientRect(); return r.height > 0 && r.top >= -1 && r.top < innerHeight - 40; }, s);
+async function open(opts) {
+  const ctx = await browser.newContext({ serviceWorkers: "block", ...opts });
+  await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.abort());
+  await ctx.addInitScript(() => { try { localStorage.setItem("osap-home", "map"); } catch (e) {} });
+  const p = await ctx.newPage(), errors = []; p.on("pageerror", (e) => errors.push(e.message));
+  await p.goto(base, { waitUntil: "domcontentloaded" });
+  await p.waitForFunction(() => window.OSAP_ATAK && window.OSAP_RADARHUB && document.getElementById("ml-rfi") && document.querySelector("#ml-locked-rows #ml-rfi"), null, { timeout: 90000 });
+  await p.waitForTimeout(1500);
+  await p.evaluate(() => { if (window.OSAP_TODAY && window.OSAP_TODAY.isOpen()) document.querySelector(".tdmap").click(); }); await p.waitForTimeout(400);
+  return { ctx, p, errors };
+}
+for (const [name, opts] of [["desktop", { viewport: { width: 1360, height: 860 } }], ["phone", { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 }]]) {
+  const { ctx, p, errors } = await open(opts);
+  const rows = await p.evaluate(() => window.OSAP_RADARHUB.rows());
+  ok(rows[0] === "ml-rfi" && rows.includes("ml-ugf") && rows.includes("ml-airdark"), name + ": locked rows sit in one section " + rows.join(","));
+  ok(await p.evaluate(() => document.getElementById("ml-panel").firstElementChild.id === "ml-locked"), name + ": the section is first in Map overlays");
+  // ATAK view: the toolbar button
+  const b = '#atk-tools [data-rhb]';
+  ok(await p.evaluate((b) => { const e = document.querySelector(b), o = document.querySelector('#atk-tools [data-atk="overlays"]'); return !!e && o.nextElementSibling === e; }, b), name + ": Radar button under Overlays in the toolbar");
+  ok(await p.evaluate((b) => document.querySelector(b).hasAttribute("data-osap-locked"), b), name + ": the button is marked locked (out of QA screenshots and the public guide)");
+  await p.evaluate((b) => document.querySelector(b).scrollIntoView({ block: "center" }), b);
+  await p.click(b); await p.waitForTimeout(700);
+  ok(await p.evaluate(() => { const o = document.getElementById("atk-om"); return !o.hidden && o.getAttribute("data-mode") === "overlays"; }), name + ": it opens Map overlays");
+  ok(await inView(p, "#ml-locked"), name + ": at the Radar and GEOINT section, on screen");
+  ok(await inView(p, '#ml-locked #ml-rfi input[data-rfi="on"]'), name + ": the emitter switch is on screen without scrolling");
+  if (OUT) await p.screenshot({ path: `${OUT}/radarhub-${name}.png` });
+  const tl = await p.evaluate(() => [...document.querySelectorAll("#ml-locked [data-rh], #ml-locked [data-rhi]")].map((e) => e.getAttribute("data-rh") || e.getAttribute("data-rhi")));
+  ok(["cov", "best", "planes", "orbit", "pop"].every((k) => tl.includes(k)), name + ": tools listed " + tl.join(","));
+  // a place tool starts at the map centre
+  const c = await p.evaluate(() => { const r = window.OSAP_RADARCOV, seen = []; const o = r.open; r.open = (a, b) => seen.push([a, b]); document.querySelector('#ml-locked [data-rh="cov"]').click(); r.open = o; const m = window.__asapMap.getCenter(); return seen.length === 1 && Math.abs(seen[0][0] - m.lat) < 1e-9 && Math.abs(seen[0][1] - m.lng) < 1e-9; });
+  ok(c, name + ": Radar coverage starts at the map centre");
+  // classic view: the button beside Layers
+  await p.evaluate(() => { const x = document.querySelector("#atk-om [data-om=x]"); if (x) x.click(); window.OSAP_ATAK.mode(false); }); await p.waitForTimeout(600);
+  // a phone keeps the map tools folded behind Tools, Layers among them: open them as a person would
+  if (await p.evaluate(() => window.OSAP_TOOLS && window.OSAP_TOOLS.folded())) { await p.click("#tools-btn"); await p.waitForTimeout(300); }
+  ok(await inView(p, ".rhctl button"), name + ": classic view, Radar button on the map");
+  await p.click(".rhctl button"); await p.waitForTimeout(700);
+  ok(await inView(p, "#ml-locked"), name + ": classic view, opens Layers at the section");
+  if (OUT) await p.screenshot({ path: `${OUT}/radarhub-${name}-classic.png` });
+  await p.evaluate(() => window.OSAP_ATAK.mode(true));
+  ok(errors.length === 0, name + ": no page errors " + errors.join(" | "));
+  await ctx.close();
+}
+await browser.close(); server.close();
+console.log(fails ? fails + " FAILED" : "all passed");
+process.exit(fails ? 1 : 0);
