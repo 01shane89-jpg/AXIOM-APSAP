@@ -1,4 +1,4 @@
-window.OSAP_BILLS_IX={"asof":"2026-12-11 21:29Z","congress":119,"rows":[
+window.OSAP_BILLS_IX={"asof":"2026-12-12 02:11Z","congress":119,"rows":[
 ["hr1","H.R. 1","An act to provide for reconciliation pursuant to title II of H. Con. Res. 14.","One Big Beautiful Bill Act","law","2025-07-04","Became Public Law No: 119-21."],
 ["hr2","H.R. 2","Reserved for the Speaker.","","intro","2025-01-03",""],
 ["hr3","H.R. 3","Reserved for the Speaker.","","intro","2025-01-03",""],
@@ -4616,7 +4616,7 @@ window.OSAP_BILLS_IX={"asof":"2026-12-11 21:29Z","congress":119,"rows":[
 ["hr4621","H.R. 4621","320th Barrage Balloon Battalion Gold Medal Act","","committee","2025-07-22","Referred to the Committee on Financial Services, and in addition to the Committee on House Administration, for a period to be subsequently determined by the Sp…"],
 ["hr4622","H.R. 4622","To provide for eligibility for veterans of Operation End Sweep for the Vietnam Service Medal.","","committee","2025-07-22","Referred to the House Committee on Armed Services."],
 ["hr4623","H.R. 4623","Plain Prescription Prices Act","","committee","2025-07-22","Referred to the Committee on Energy and Commerce, and in addition to the Committee on Ways and Means, for a period to be subsequently determined by the Speaker…"],
-["hr4624","H.R. 4624","Muhammad Ali American Boxing Revival Act of 2026","","law","2026-12-10","Signed by President."],
+["hr4624","H.R. 4624","Muhammad Ali American Boxing Revival Act of 2026","","law","2026-12-10","Became Public Law No: 119-162."],
 ["hr4625","H.R. 4625","NEPTUNE Act","","committee","2025-07-23","Referred to the House Committee on Armed Services."],
 ["hr4626","H.R. 4626","Home Appliance Protection and Affordability Act","","passed-h","2026-02-24","Received in the Senate and Read twice and referred to the Committee on Energy and Natural Resources."],
 ["hr4627","H.R. 4627","To amend the Foreign Assistance Act of 1961 to modify treatment activities for assistance to combat HIV/AIDS.","","committee","2025-07-23","Referred to the House Committee on Foreign Affairs."],
