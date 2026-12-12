@@ -35,6 +35,8 @@ const CMR = {
   "OPERA_L2_RTC-S1_V1": [["OPERA_L2_RTC-S1_T062-132018-IW2_x", "2026-11-30"], ["OPERA_L2_RTC-S1_T062-132019-IW2_x", "2026-11-29"], ["OPERA_L2_RTC-S1_T172-367372-IW2_x", "2026-11-26"], ["OPERA_L2_RTC-S1_T062-132018-IW2_y", "2026-11-24"], ["OPERA_L2_RTC-S1_T172-367372-IW2_y", "2026-11-14"]],
   "NISAR_L2_GCOV_V1": [["NISAR_L2_PR_GCOV_036_004_D_082_4005_DHDH_A_x", "2026-11-17"], ["NISAR_L2_PR_GCOV_035_004_D_082_4005_DHDH_A_x", "2026-11-05"]],
   "OPERA_L3_DIST-ALERT-HLS_V1": [["OPERA_L3_DIST-ALERT-HLS_T47PPR_a", "2026-12-01"], ["OPERA_L3_DIST-ALERT-HLS_T47PPR_b", "2026-11-20"]],
+  "OPERA_L3_DSWX-S1_V1": [["OPERA_L3_DSWx-S1_T47PPR_a", "2026-11-30"], ["OPERA_L3_DSWx-S1_T47PPR_b", "2026-11-24"]],
+  "OPERA_L3_DSWX-HLS_V1": [["OPERA_L3_DSWx-HLS_T47PPR_a", "2026-12-01"]],
 };
 const DOMAIN = "<Domains><DimensionDomain><ows:Identifier>time</ows:Identifier><Domain>2026-09-01/2026-11-28/P1D,2026-11-30/2026-12-02/P1D</Domain></DimensionDomain></Domains>";
 const browser = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {});
@@ -142,6 +144,18 @@ const two = (p) => p.waitForFunction(() => document.querySelectorAll("#satrad fi
   await p.evaluate(() => window.OSAP_SAT.openAt(13.75, 100.5, { when: "2026-11-25T08:00:00Z", title: "Logging clears forest", text: "Illegal logging clears forest reserve" }));
   await p.waitForFunction(() => window.OSAP_SATRADAR.state().src === "dist" && window.OSAP_SATRADAR.state().rows.length > 0, null, { timeout: 20000 }).catch(() => {});
   ok((await p.evaluate(() => window.OSAP_SATRADAR.state().src)) === "dist" && /picked from the report's words/.test(await p.textContent("#satrad")), "logging report: change alerts picked from its words");
+  await p.evaluate(() => window.OSAP_SAT.close());
+  log.tiles = [];
+  await p.evaluate(() => window.OSAP_SAT.openAt(13.75, 100.5, { when: "2026-11-25T08:00:00Z", title: "Flash floods", text: "Flash floods submerge villages after monsoon rain" }));
+  await p.waitForFunction(() => window.OSAP_SATRADAR.state().src === "dswx-s1" && window.OSAP_SATRADAR.state().rows.length > 0, null, { timeout: 20000 }).catch(() => {});
+  await two(p);
+  const w = await p.evaluate(() => window.OSAP_SATRADAR.state());
+  ok(w.src === "dswx-s1" && w.before === "2026-11-24" && w.after === "2026-11-30" && /Water and floods from radar picked from the report's words/.test(await p.textContent("#satrad")), "flood report: the radar water map, Before 24 Nov, After 30 Nov");
+  ok(/Water under plants/.test(await p.textContent("#satrad .satrleg")) && log.tiles.some((t) => t === "OPERA_L3_Dynamic_Surface_Water_Extent-Sentinel-1 2026-11-30"), "water legend shown; water tiles of the After day drawn");
+  await p.selectOption("#satrad select[data-satr=src]", "dswx-hls");
+  await p.waitForFunction(() => window.OSAP_SATRADAR.state().src === "dswx-hls" && window.OSAP_SATRADAR.state().rows.length === 1, null, { timeout: 10000 }).catch(() => {});
+  const hs = await p.evaluate(() => window.OSAP_SATRADAR.state());
+  ok(hs.after === "2026-12-01" && hs.before === "" && /Cloud/.test(await p.textContent("#satrad .satrleg")) && /Landsat/.test(await p.textContent("#satrad")), "optical water map: one day, cloud in the legend, Landsat credited");
   ok(errors.length === 0, "no page errors " + errors.join(" | "));
   await ctx.close();
 }
