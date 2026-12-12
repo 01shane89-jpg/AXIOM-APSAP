@@ -2,7 +2,8 @@
 // doesnt block the map view. also I want a picture of the craft if it is available. and an option to turn on all layers."):
 // 1. the info box of a tapped ship or aircraft docks at the side of the map (#popdock, index.html popDock) when the Reports panel
 //    is hidden, as in his screenshot; a ring marks the item; its buttons keep working; it closes with ×; on a narrow map it is a
-//    sheet along the bottom; a box with no layer behind it (a question box, a menu) stays where it was; with the Reports panel
+//    sheet along the bottom; a box with no layer behind it (a question box, a menu) or one a tool opens itself stays where it
+//    was; with the Reports panel
 //    showing, the box still opens there as before;
 // 2. a ship with a valid IMO number gets its picture from /api/craft-photo (answered here from a fixture) with author, licence
 //    and file page; an aircraft with no picture gets none and no empty gap; a ship with an invalid IMO is never asked about;
@@ -121,9 +122,12 @@ const state = (p, ll) => p.evaluate((ll) => {
   await p.waitForTimeout(500);
   s = await state(p, null);
   ok(!s.docked && s.inPane, "a question box with no layer behind it stays at its place on the map");
-  // the map pans for an undocked pop-up as before, and not for a docked one (checked through the patched autopan)
-  ok(await p.evaluate(() => { const m = window.__asapMap, mk = L.marker(m.getCenter()).addTo(m); mk.bindPopup("x"); const pp = mk.getPopup(); const a = window.OSAP_POPDOCK.dockable(pp); const b = window.OSAP_POPDOCK.dockable(L.popup()); m.removeLayer(mk); return a && !b; }),
-    "a layer's pop-up is dockable, a free-standing one is not");
+  // a layer's box a tool opens itself (a list row, the landing zone finder) is placed by that tool, not docked
+  const tool = await p.evaluate(async () => { const m = window.__asapMap; m.closePopup(); await new Promise((r) => setTimeout(r, 900));
+    const mk = L.marker(m.getCenter()).addTo(m); mk.bindPopup('<div class="pop" data-keep-pop="1"><b>Tool box</b></div>'); mk.openPopup(); await new Promise((r) => setTimeout(r, 400));
+    const res = { docked: !document.getElementById("popdock").hidden, inPane: !!document.querySelector(".leaflet-popup-pane .leaflet-popup"), free: window.OSAP_POPDOCK.dockable(L.popup()) };
+    m.closePopup(); m.removeLayer(mk); return res; });
+  ok(!tool.docked && tool.inPane && !tool.free, "a box a tool opens itself, or one with no layer behind it, is not docked " + JSON.stringify(tool));
 
   // narrow map: a sheet along the bottom
   await p.evaluate(() => { const c = window.__asapMap.getContainer(); c.style.width = "560px"; window.__asapMap.invalidateSize(); return 0; });

@@ -7955,7 +7955,8 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
      moved, as it is, into #popdock at the side of the map (on a narrow map, a sheet along the bottom), and a ring marks the item.
      The live pop-up is moved, not copied, so its buttons (Show 7 days, Hide path, a camera's player) keep working, and it closes
      as before (×, a tap on the map, another item). Not docked: a box with no layer behind it (a question box after a double tap,
-     the long-press menu, a tool's note), the user's own points and route waypoints, and forms. Leaflet's own placing (its
+     the long-press menu, a tool's note), a box a tool opened itself, anything on a phone (the Reports sheet takes it there),
+     the user's own points and route waypoints, and forms. Leaflet's own placing (its
      transform, left, bottom) is overridden by #popdock's CSS, and it does not pan the map for a box it is about to dock. */
   var popDockEl = document.createElement("div"), popDockRing = null;
   popDockEl.id = "popdock"; popDockEl.hidden = true;
@@ -7964,6 +7965,9 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
   function popDockable(pp) {
     var src = pp && pp._source, body = pp && pp._contentNode;
     if (!src || pp.options.noDock || /[?&]watchscan=1(&|$)/.test(location.search)) return false;
+    /* only a box the user opened by tapping the map: one a tool opens itself (a list row, the landing zone finder) is placed by
+       that tool, and on a phone the Reports sheet takes the box or the tool's own sheet is at the bottom, so it stays as it was */
+    if (rvPhone() || Date.now() - mapTapAt > 800) return false;
     if (src.options && (src.options.pane === "atakpane" || src.options.pane === "routewppane")) return false;
     return !(body && body.querySelector("input:not([type=checkbox]):not([type=radio]), select, textarea, .atk-pb"));
   }
