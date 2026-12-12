@@ -1,7 +1,7 @@
 /* AXIOM OSAP · Ships gone quiet near chokepoints (Map overlays > Ships > "Ships gone quiet near chokepoints (AIS gaps)").
    - Data: darkships.json on the repository's live-ais branch, written every five minutes by tools/refresh_darkships.mjs
      (.github/workflows/refresh-darkships.yml), read from raw.githubusercontent.com (served for up to five minutes).
-   - Rules "dark-v1" (tools/darkships_lib.mjs): at 14 chokepoint boxes, a ship that was transmitting regularly (3+ reports over
+   - Rules "dark-v1" (tools/darkships_lib.mjs): at the chokepoint boxes (tools/darkships_lib.mjs BOXES), a ship that was transmitting regularly (3+ reports over
      30+ minutes), under way (3 kn or more, not at anchor or moored), stops being heard for 3 to 48 hours while receivers still
      hear other ships where it was and along its dead-reckoned track. Also, for 72 hours: quiet ships heard again ("reappeared",
      with the gap and the distance), and two reports from one MMSI a ship could not sail between (over 60 kn, "position jump").
@@ -14,7 +14,9 @@
      panel; "Hide route", another map item or switching off clears it.
    - Sanctions: a ship whose IMO (or, weaker, MMSI) is on the US Treasury OFAC SDN list gets a dark ring and a line saying so;
      a listed number, never a finding about the voyage.
-   - Licence: Open Waters AIS is free for personal use only (tagged NC); each position keeps its own source's credit. OFAC: public domain.
+   - Sources (tools/ais_sources.mjs, OSAP's own data path, 13 Dec 2026): Fintraffic Digitraffic (CC BY 4.0), AISHub (members'
+     terms, commercial use with credit) once OSAP's receiver earns a key, Open Waters AIS in the free version only (personal use).
+     Each box says which sources heard it; a chokepoint no usable source covers says so (hatched grey), never a 0. OFAC: public domain.
    - Choice kept in this browser only (localStorage "osap-dark"). Nothing is fetched until switched on.
    API: window.OSAP_DARK { on(), set(bool), data(), layer(), route(), load() } */
 (function () {
@@ -38,7 +40,9 @@
     return T[t] || (g === 6 ? "Passenger" : g === 7 ? "Cargo" : g === 8 ? "Tanker" : g === 4 ? "High-speed craft" : "Type not stated");
   }
   function boxName(id) { var b = DATA && (DATA.boxes || []).filter(function (x) { return x.id === id; })[0]; return b ? b.name : id; }
-  function vesselLink(m) { return "https://openwaters.io/ais/vessels/" + encodeURIComponent(m); }
+  // Open Waters' vessel page only when Open Waters was asked (free version); the other sources have no public vessel page
+  function usedOw() { return !!(DATA && (DATA.srcs || []).some(function (r) { return r.id === "openwaters" && r.ok; })) || !!(DATA && !DATA.srcs && DATA.src && DATA.src.id === "openwaters"); }
+  function vesselLink(m) { return usedOw() ? '<a href="https://openwaters.io/ais/vessels/' + esc(encodeURIComponent(m)) + '" target="_blank" rel="noopener noreferrer">Open Waters AIS vessel page</a> · ' : ""; }
   function sha256(s) {
     if (!(W.crypto && crypto.subtle && W.TextEncoder)) return Promise.resolve("");
     return crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)).then(function (b) { return Array.prototype.map.call(new Uint8Array(b), function (x) { return ("0" + x.toString(16)).slice(-2); }).join(""); });
@@ -46,16 +50,26 @@
   var CAVEAT = "AIS alone cannot tell these apart, and none of them is proof of wrongdoing.";
   var REASONS = "Possible reasons, not ranked: AIS switched off (lawful in some cases; in war-risk areas ships are told to consider it), the set failed, a receiver dropped it, or it entered a port or anchorage out of range.";
   function credit() {
-    // Open Waters' terms for OSAP (20 Nov 2026): this line wherever their data shows, plus each answer's attribution field
-    // (the sweep keeps them in darkships.json src.attribution), so every source keeps its own credit
-    var at = DATA && DATA.src && DATA.src.attribution, seen = {}, cr = [];
-    for (var k in at || {}) {
+    // every source that answered keeps its own credit (Fintraffic CC BY 4.0: credit, licence link, note of changes; AISHub:
+    // "Data: AISHub contributors" with a link; Open Waters: its line plus each answer's attribution field)
+    var out = [], seen = {};
+    var link = function (u, t) { return '<a href="' + esc(u) + '" target="_blank" rel="noopener noreferrer">' + esc(t) + "</a>"; };
+    if (DATA && Array.isArray(DATA.srcs)) {
+      DATA.srcs.forEach(function (r) {
+        if (!r || !r.ok) return;
+        if (r.id === "digitraffic") out.push("Source: " + link("https://www.digitraffic.fi/en/marine-traffic/", "Fintraffic / digitraffic.fi") + ", license " + link("https://creativecommons.org/licenses/by/4.0/", "CC 4.0 BY") + " (OSAP derived the quiet-ship flags from it)");
+        else if (r.id === "aishub") out.push("Data: " + link("https://www.aishub.net", "AISHub contributors"));
+        else if (r.id === "openwaters") out.push("Vessel positions: " + link("https://openwaters.io/ais/", "Open Waters AIS (openwaters.io/ais/)"));
+        else if (r.credit) out.push(esc(r.credit));
+      });
+    } else if (DATA && DATA.src) out.push("Vessel positions: " + link("https://openwaters.io/ais/", "Open Waters AIS (openwaters.io/ais/)")); // files written before 13 Dec 2026
+    var at = DATA && DATA.src && DATA.src.attribution, cr = [];
+    if (usedOw()) for (var k in at || {}) {
+      if (k === "digitraffic" || k === "aishub") continue;
       var c = String(at[k] || "").replace(/^Open Waters AIS \(https?:\/\/openwaters\.io\/ais\/?\)\.?\s*/, "").trim();
       if (c && !seen[c]) { seen[c] = 1; cr.push(esc(c)); }
     }
-    return "Vessel positions: <a href=\"https://openwaters.io/ais/\" target=\"_blank\" rel=\"noopener noreferrer\">Open Waters AIS (openwaters.io/ais/)</a>" +
-      (cr.length ? ". Sources: " + cr.join("; ") : "; each position keeps its own source's credit (AISHub, aisstream.io, Kystverket, Fintraffic and volunteer receivers)") +
-      ". Rules " + esc((DATA && DATA.rules) || "dark-v1") + ".";
+    return (out.length ? out.join(". ") : "No ship source answered") + (cr.length ? ". Open Waters sources: " + cr.join("; ") : "") + ". Rules " + esc((DATA && DATA.rules) || "dark-v1") + ".";
   }
   function pts(a) { return (Array.isArray(a) ? a : []).filter(function (p) { return Array.isArray(p) && num(p[0]) && num(p[1]) && Date.parse(p[2]); }); }
   function span(a) { if (a.length < 2) return ""; var h = (Date.parse(a[a.length - 1][2]) - Date.parse(a[0][2])) / 36e5; return h < 1 ? Math.round(h * 60) + " min" : (Math.round(h * 10) / 10) + " h"; }
@@ -90,7 +104,7 @@
       (end ? "At that course and speed it would now be near " + ll(end[0], end[1]) + " (dead reckoning, a guess, dashed line)<br>" : "") +
       "Receivers are still hearing other ships where it was and along that line." + routeLine(q) + "</p>" + sancLine(q) +
       '<p class="obs" style="margin:4px 0;font-size:11px">' + esc(REASONS) + " " + esc(CAVEAT) + "</p>" +
-      '<p class="obs" style="margin:4px 0;font-size:11px"><a href="' + esc(vesselLink(q.mmsi)) + '" target="_blank" rel="noopener noreferrer">Open Waters AIS vessel page</a> · ' + credit() +
+      '<p class="obs" style="margin:4px 0;font-size:11px">' + vesselLink(q.mmsi) + credit() +
       " Record fingerprint " + fpLine([q.mmsi, q.la, q.lo, q.sog, q.cog, q.last, q.src, q.box, "quiet"]) + "</p></div>";
   }
   function eventPop(e) {
@@ -104,15 +118,18 @@
       '<p class="obs" style="margin:4px 0;font-size:11px">' + (j ?
         "Two reports from one MMSI a ship could not sail between. Possible reasons, not ranked: false positions (spoofing), two ships sharing one MMSI, or a bad position fix. " :
         "It was flagged quiet and has been heard again; the straight line is not its route. ") + esc(CAVEAT) + "</p>" +
-      '<p class="obs" style="margin:4px 0;font-size:11px"><a href="' + esc(vesselLink(e.mmsi)) + '" target="_blank" rel="noopener noreferrer">Open Waters AIS vessel page</a> · ' + credit() +
+      '<p class="obs" style="margin:4px 0;font-size:11px">' + vesselLink(e.mmsi) + credit() +
       " Record fingerprint " + fpLine([e.k, e.mmsi, e.from.join(","), e.to.join(","), e.box]) + "</p></div>";
   }
+  function srcName(id) { var r = DATA && (DATA.srcs || []).filter(function (x) { return x.id === id; })[0]; return r ? r.name : id; }
   function boxPop(b) {
     var cov = b.ok && b.steady > 0;
     return '<div class="pop dkpop"><b>' + esc(b.name) + "</b>" +
-      '<p class="obs" style="margin:4px 0">' + (!b.ok ? "Not read in the last sweep (" + esc(b.error || "failed") + ")." :
+      '<p class="obs" style="margin:4px 0">' + (b.nosrc ? "<b>Not watched: no ship source OSAP may use covers this chokepoint yet.</b> No data, not no ships." :
+        !b.ok ? "Not read in the last sweep (" + esc(b.error || "failed") + ")." :
         cov ? esc(b.fixes) + " ships listed in the last sweep; " + esc(b.steady) + " cells (0.25°) with steady receiver coverage; " + esc(b.quiet) + " gone quiet now." :
-        "<b>No receiver coverage here now.</b> The free feed has no satellite AIS and no receiver is hearing ships in this area, so a ship going quiet cannot be seen: no data, not no ships.") + "</p>" +
+        "<b>No receiver coverage here now.</b> No satellite AIS, and no receiver is hearing ships in this area, so a ship going quiet cannot be seen: no data, not no ships.") +
+        (b.ok && Array.isArray(b.srcs) && b.srcs.length ? "<br>Heard by: " + esc(b.srcs.map(srcName).join(", ")) + (b.partial ? " (also asked, failed: " + esc(b.partial) + ")" : "") + "." : "") + "</p>" +
       '<p class="obs" style="margin:4px 0;font-size:11px">' + credit() + "</p></div>";
   }
   // the pop-up may have been copied into the Details panel by now: fill every copy still waiting
@@ -156,8 +173,8 @@
     (DATA.boxes || []).forEach(function (b) {
       if (!Array.isArray(b.bbox) || b.bbox.length !== 4) return;
       var cov = b.ok && b.steady > 0;
-      var r = L.rectangle([[b.bbox[0], b.bbox[1]], [b.bbox[2], b.bbox[3]]], { pane: "darkpane", color: cov ? COL.box : COL.none, weight: 1.2, dashArray: "5 5", fill: true, fillOpacity: cov ? 0 : 0.08, fillColor: COL.none, opacity: 0.8 });
-      r.dark = "box"; r.bindTooltip(esc(b.name) + (cov ? "" : " · no receiver coverage now"), { sticky: true });
+      var r = L.rectangle([[b.bbox[0], b.bbox[1]], [b.bbox[2], b.bbox[3]]], { pane: "darkpane", color: cov ? COL.box : COL.none, weight: 1.2, dashArray: b.nosrc ? "1 6" : "5 5", fill: true, fillOpacity: cov ? 0 : b.nosrc ? 0.16 : 0.08, fillColor: COL.none, opacity: 0.8 });
+      r.dark = b.nosrc ? "box-nosrc" : "box"; r.bindTooltip(esc(b.name) + (b.nosrc ? " · not watched: no source yet" : cov ? "" : " · no receiver coverage now"), { sticky: true });
       add(r, function () { return boxPop(b); });
     });
     (DATA.events || []).forEach(function (e) {
@@ -188,13 +205,15 @@
     if (ERR && !DATA) return "Could not load the file (" + esc(ERR) + ").";
     if (!DATA) return "Loading…";
     // off in the sold version (tools/refresh_darkships.mjs): nothing is watched, so a 0 would read as "no ship went quiet"
-    if (DATA.off) return "<b>Off in the paid version.</b> " + esc(DATA.off.note || "The ship source is not used.") + " No chokepoint is being watched, so an empty list here does not mean no ship went quiet.";
+    if (DATA.off) return "<b>Off" + (DATA.off.why === "sold" ? " in the paid version" : "") + ".</b> " + esc(DATA.off.note || "The ship source is not used.") + " No chokepoint is being watched, so an empty list here does not mean no ship went quiet.";
     var b = Date.parse(DATA.built), old = Date.now() - b > STALE, k = DATA.counts || {}, boxes = DATA.boxes || [];
-    var none = boxes.filter(function (x) { return x.ok && !(x.steady > 0); }).map(function (x) { return x.name; }), bad = boxes.filter(function (x) { return !x.ok; }).length;
+    var none = boxes.filter(function (x) { return x.ok && !(x.steady > 0); }).map(function (x) { return x.name; });
+    var nosrc = boxes.filter(function (x) { return x.nosrc; }), bad = boxes.filter(function (x) { return !x.ok && !x.nosrc; }).length;
     return (old ? '<b style="color:#c62828">Stale: the sweep has not run since.</b> ' : "") + "Swept " + esc(zt(b)) + " (" + esc(ago(b)) + "). " +
       "<b>" + (k.quiet || 0) + "</b> gone quiet now; in the last 72 h " + (k.jump || 0) + " position jump" + (k.jump === 1 ? "" : "s") + " and " + (k.reappeared || 0) + " reappeared. " +
-      (boxes.length - none.length - bad) + " of " + boxes.length + " chokepoints with receiver coverage" + (none.length ? "; none now at " + esc(none.join(", ")) : "") + "." +
-      (bad ? " " + bad + " not read in the last sweep." : "") + sancStatus() + (ERR ? " Last update failed (" + esc(ERR) + "); showing the previous one." : "");
+      (boxes.length - none.length - bad - nosrc.length) + " of " + boxes.length + " chokepoints with receiver coverage" + (none.length ? "; none now at " + esc(none.join(", ")) : "") + "." +
+      (bad ? " " + bad + " not read in the last sweep." : "") +
+      (nosrc.length ? " <b>Not watched: " + nosrc.length + " of " + boxes.length + "</b> (" + esc(nosrc.map(function (x) { return x.name; }).join(", ")) + "), no ship source OSAP may use covers them yet." : "") + sancStatus() + (ERR ? " Last update failed (" + esc(ERR) + "); showing the previous one." : "");
   }
   function sancStatus() {
     var s = DATA && DATA.sanc; if (!s) return "";
@@ -221,7 +240,7 @@
     if (l) l.innerHTML = list();
     if (W.OSAP_LEGEND) W.OSAP_LEGEND.set("darkships", st.on ? "<h3>Ships gone quiet (AIS gaps)</h3>" +
       [[COL.quiet, "Gone quiet (last report; dashed: where it would be)"], [COL.jump, "Position jump"], [COL.reappeared, "Reappeared after going quiet"],
-        [COL.before, "Route heard before (when a ship is open)"], [COL.after, "Route heard after it reappeared"], [COL.sanc, "Ring: IMO or MMSI on the OFAC sanctions list"], [COL.none, "Chokepoint without receiver coverage"]]
+        [COL.before, "Route heard before (when a ship is open)"], [COL.after, "Route heard after it reappeared"], [COL.sanc, "Ring: IMO or MMSI on the OFAC sanctions list"], [COL.none, "Chokepoint without receiver coverage (dotted: no source yet)"]]
         .map(function (r) { return '<p class="mlkey" style="margin:2px 0"><span style="background:' + r[0] + '"></span>' + esc(r[1]) + "</p>"; }).join("") : "");
   }
   function load(force) {
@@ -251,10 +270,10 @@
     if (D.getElementById("ml-dark")) return true;
     var d = D.createElement("div"); d.id = "ml-dark";
     d.style.cssText = "border-top:1px solid var(--line,#ddd);margin-top:6px;padding-top:4px";
-    d.innerHTML = '<label class="mlrow"><input type="checkbox" data-dark="on"' + (st.on ? " checked" : "") + '><span><b>Ships gone quiet near chokepoints (AIS gaps)</b><i>Ships that stopped broadcasting where receivers still hear others, and positions no ship could sail between, at 14 straits and canals. Checked every five minutes</i></span></label>' +
+    d.innerHTML = '<label class="mlrow"><input type="checkbox" data-dark="on"' + (st.on ? " checked" : "") + '><span><b>Ships gone quiet near chokepoints (AIS gaps)</b><i>Ships that stopped broadcasting where receivers still hear others, and positions no ship could sail between, at the main straits and canals. Checked every five minutes</i></span></label>' +
       '<p class="mlkey" id="dk-st"></p><div id="dk-list"></div>' +
       '<p class="mlkey">Flagged when a ship that was reporting regularly, under way, falls silent for 3 hours or more while receivers still hear other ships where it was and along its course. A gap or a jump is not proof of anything: AIS can be switched off lawfully, a set can fail, positions can be false. No satellite AIS: grey chokepoints have no receivers, so no data, not no ships. Sailing and pleasure craft are never shown. Tap a flagged ship to see the route it was heard on before the gap and, once heard again, after it.</p>' +
-      '<p class="mlkey">Source: Open Waters AIS (free for personal use, NC), each position with its own source&#39;s credit. Sanctions check: US Treasury OFAC SDN list (public domain), by IMO number.</p>';
+      '<p class="mlkey">Sources: Fintraffic / digitraffic.fi (CC 4.0 BY) and AISHub contributors where OSAP has access; Open Waters AIS in the free version only. Each pop-up names the sources that answered. Sanctions check: US Treasury OFAC SDN list (public domain), by IMO number.</p>';
     sea.appendChild(d);
     d.addEventListener("change", function (e) { var t = e.target; if (t.dataset && t.dataset.dark === "on") { st.on = t.checked; save(); run(); } });
     d.addEventListener("click", function (e) {

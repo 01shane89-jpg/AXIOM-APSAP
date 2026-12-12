@@ -156,25 +156,36 @@ const kept = keepEvents([e1, e2], [e1], T0);
 ok(kept.length === 1 && kept[0].mmsi === "1", "events: repeats dropped, older than 72 h dropped");
 ok(Number.isInteger(1 / CELL), "coverage cells divide a degree");
 
-// OFF in the sold version (locked-layers silent-zero audit, 12-13 Dec 2026): the sweep runs with OSAP_COMMERCIAL=true, asks
-// nobody (no network: a fresh sanctions list sits in PREV), and says "off" in the file, the log and a marker for the workflow,
-// instead of a green "0 gone quiet"
-{
+// OFF when no source may be asked (locked-layers silent-zero audit, 12-13 Dec 2026): the sweep runs with OSAP_COMMERCIAL=true and
+// only Open Waters allowed (DARKSHIPS_SOURCES), asks nobody (no network: a fresh sanctions list sits in PREV), and says "off" in
+// the file, the log and a marker for the workflow, instead of a green "0 gone quiet"
+const sweep = async (envx) => {
   const fs = await import("node:fs"), os = await import("node:os"), path = await import("node:path"), { spawnSync } = await import("node:child_process");
   const { SANC_SCHEMA } = await import("../tools/vessel_sanctions.mjs");
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "darkships-off-")), prev = path.join(tmp, "prev"), out = path.join(tmp, "out");
   fs.mkdirSync(prev);
   fs.writeFileSync(path.join(prev, "sanctions.json"), JSON.stringify({ schema: SANC_SCHEMA, built: new Date().toISOString(), vessels: [] }));
-  const r = spawnSync(process.execPath, ["tools/refresh_darkships.mjs", out, prev], { encoding: "utf8", env: { ...process.env, OSAP_COMMERCIAL: "true", OPENWATERS_TOKEN: "" }, timeout: 60000 });
+  const r = spawnSync(process.execPath, ["tools/refresh_darkships.mjs", out, prev], { encoding: "utf8", env: { ...process.env, OPENWATERS_TOKEN: "", AISHUB_KEY: "", ...envx }, timeout: 60000 });
   let j = null; try { j = JSON.parse(fs.readFileSync(path.join(out, "darkships.json"), "utf8")); } catch (e) {}
-  ok(r.status === 0 && j && j.off && j.off.why === "sold" && j.src === null && j.boxes.every((b) => !b.ok), "sold version: the file says off (why sold), no source, no box read: " + (r.stderr || "").slice(0, 200));
-  ok(fs.existsSync(path.join(out, "off")) && /::warning::Ships gone quiet is OFF/.test(r.stdout), "sold version: the workflow marker is written and the log carries a warning, not a quiet green 0");
+  const marker = fs.existsSync(path.join(out, "off")) ? fs.readFileSync(path.join(out, "off"), "utf8").trim() : "";
   fs.rmSync(tmp, { recursive: true, force: true });
+  return { r, j, marker };
+};
+{
+  const { r, j, marker } = await sweep({ OSAP_COMMERCIAL: "true", DARKSHIPS_SOURCES: "openwaters" });
+  ok(r.status === 0 && j && j.off && j.off.why === "sold" && j.src === null && j.boxes.every((b) => !b.ok), "sold version, Open Waters only: the file says off (why sold), no source, no box read: " + (r.stderr || "").slice(0, 200));
+  ok(j && j.srcs.length === 1 && j.srcs[0].skipped === "sold" && j.srcs[0].ok === false, "sold version: Open Waters is listed as skipped (personal use only), never asked");
+  ok(marker === "sold" && /::warning::Ships gone quiet is OFF/.test(r.stdout), "sold version: the workflow marker is written and the log carries a warning, not a quiet green 0");
+}
+{ // AISHub without a key is skipped and said so; with nothing else allowed the layer is off, not a quiet 0
+  const { r, j } = await sweep({ OSAP_COMMERCIAL: "true", DARKSHIPS_SOURCES: "aishub" });
+  ok(r.status === 0 && j && j.off && j.srcs[0].id === "aishub" && j.srcs[0].skipped === "no key" && /aishub skipped \(no key\)/.test(r.stdout), "AISHub without AISHUB_KEY: skipped, listed, never asked");
 }
 // the page says off, never "0 gone quiet", when the file is off
 {
   const src = (await import("node:fs")).readFileSync("assets/osap-darkships.js", "utf8");
-  ok(/if \(DATA\.off\) return "<b>Off in the paid version\.<\/b>/.test(src) && /if \(DATA\.off\) return '<p class="mlkey">Not watched while off\.<\/p>'/.test(src), "page: status and list say off before any count");
+  ok(/if \(DATA\.off\) return "<b>Off" \+/.test(src) && /if \(DATA\.off\) return '<p class="mlkey">Not watched while off\.<\/p>'/.test(src), "page: status and list say off before any count");
+  ok(/b\.nosrc \? "<b>Not watched: no ship source OSAP may use covers this chokepoint yet/.test(src) && /Not watched: " \+ nosrc\.length/.test(src), "page: a chokepoint no usable source covers says not watched, never 0");
 }
 
 console.log(fails ? fails + " FAILED" : "all passed");
