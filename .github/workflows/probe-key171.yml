@@ -1,0 +1,23 @@
+name: Probe radar answer key 171 (test branch only)
+# PROBE: opens sealed live-rfi and live-nisar, scores the published sites against Wikidata fixed radar stations; counts only in the log.
+on:
+  push:
+    branches: [claude/radar-key171]
+    paths: [tools/probe_key171.mjs, .github/workflows/probe-key171.yml]
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 20
+      - name: Score
+        env:
+          OSAP_OWNER_KEY: ${{ secrets.OSAP_OWNER_KEY }}
+        run: |
+          for b in live-rfi live-nisar; do mkdir -p /tmp/$b; git fetch -q --depth=1 origin $b && git archive FETCH_HEAD | tar -x -C /tmp/$b; node tools/seal_owner.mjs --open --drop /tmp/$b; done
+          node tools/probe_key171.mjs /tmp/live-rfi/rfi.json /tmp/live-nisar/nisar.json
