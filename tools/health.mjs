@@ -11,7 +11,7 @@
 //   Env: HEALTH_DRY=1 prints instead of posting; HEALTH_SITE / HEALTH_TOPIC override tools/health.json (tests).
 import fs from "node:fs";
 import vm from "node:vm";
-import { stampOf, sourcesOf, countOf, evaluate, decide, lastAnnounced, fpTag, updateSeen, quietSources, cronsOf, jobLimitMin, jobLimitFor, cronGapMin, lateJobs, jobStarted, askRunning } from "./health_lib.mjs";
+import { stampOf, sourcesOf, countOf, freshSources, behindOf, evaluate, decide, lastAnnounced, fpTag, updateSeen, quietSources, cronsOf, jobLimitMin, jobLimitFor, cronGapMin, lateJobs, jobStarted, askRunning, stepOutcomes } from "./health_lib.mjs";
 
 const cfg = JSON.parse(fs.readFileSync(new URL("./health.json", import.meta.url), "utf8"));
 const SITE = (process.env.HEALTH_SITE || cfg.site).replace(/\/?$/, "/");
@@ -82,6 +82,24 @@ async function jobs(prev) {
   return { at: new Date().toISOString().slice(0, 19) + "Z", list };
 }
 
+// a feed with one file per country (tools/health.json "each"): every country the index lists must have its own file whose
+// newest entry (each.days[0], each.stamp) is within each.maxMin. The index alone can be fresh while a country's file is not.
+function eachBehind(f, codes) {
+  const E = f.each, files = [];
+  for (const cc of codes) {
+    if (!/^[a-z]{2,3}$/.test(cc)) continue;
+    let stamp = null;
+    try {
+      const box = { window: {} };
+      vm.runInNewContext(fs.readFileSync(`${E.dir}/${cc}.js`, "utf8"), box, { timeout: 5000 });
+      const o = Object.values(box.window)[0], x = o && o[cc], d = x && x[E.days] && x[E.days][0];
+      stamp = d ? String(E.stamp.split(".").reduce((v, k) => (v == null ? v : v[k]), d) || "") || null : null;
+    } catch (e) {}
+    files.push({ cc, stamp });
+  }
+  return behindOf(files, E.maxMin);
+}
+
 async function build() {
   const feeds = [], srcLists = [];
   for (const f of cfg.feeds) {
@@ -100,6 +118,8 @@ async function build() {
         if (src) row.src = src;
         for (const k of ["sources", "feeds"]) { let v = obj && obj[k]; if (v && !Array.isArray(v) && typeof v === "object") v = Object.values(v); if (Array.isArray(v)) { srcLists.push({ feed: f.id, sources: v }); break; } }
         if (f.count) { const n = countOf(obj, f.count); if (n != null) { row.n = n; row.minItems = f.minItems || 1; } }
+        if (f.fresh) { const c = freshSources(obj, Date.parse(row.asof), f.fresh.hours); if (c != null) { row.fresh = c; row.freshMin = f.fresh.min; row.freshHours = f.fresh.hours; } }
+        if (f.each && obj && obj[f.each.list]) row.behind = eachBehind(f, Object.keys(obj[f.each.list]));
         if (obj === null) row.asof = null;
       } catch (e) {}
     }
@@ -114,15 +134,18 @@ async function build() {
   const quiet = quietSources(up.seen, today);
   let prevHealth = null; try { prevHealth = JSON.parse(fs.readFileSync("data/live/health.json", "utf8")); } catch (e) {}
   const jb = await jobs(prevHealth && prevHealth.jobs);
-  const out = { v: 1, asof: new Date().toISOString().slice(0, 19) + "Z", run, topic: TOPIC, amberMin: cfg.amberMin, downMin: cfg.downMin, feeds,
+  const asof = new Date().toISOString().slice(0, 19) + "Z";
+  const steps = stepOutcomes(prevHealth && prevHealth.steps, process.env.STEP_OUTCOMES, asof, run);
+  const out = { v: 1, asof, run, topic: TOPIC, amberMin: cfg.amberMin, downMin: cfg.downMin, feeds,
     // over 60, keep the most recent silences (the panel lists those first; years-quiet pages are the least worth a look)
-    quiet: { n: quiet.length, list: quiet.length > 60 ? quiet.slice(-60) : quiet }, ...(jb ? { jobs: { ...jb, late: lateJobs(jb.list, Date.now(), jb.at) } } : {}) };
+    quiet: { n: quiet.length, list: quiet.length > 60 ? quiet.slice(-60) : quiet }, ...(jb ? { jobs: { ...jb, late: lateJobs(jb.list, Date.now(), jb.at) } } : {}), ...(steps.list.length ? { steps } : {}) };
   fs.mkdirSync("data/live", { recursive: true });
   fs.writeFileSync("data/live/health.json", JSON.stringify(out) + "\n");
   const ev = evaluate(out, cfg);
   console.log(`health: ${ev.state}; ${feeds.length} feeds; ${ev.problems.length} problem(s)`);
   for (const p of ev.problems) console.log(`  ${p.key ? "KEY " : ""}${p.name}: ${p.why}`);
   console.log(`health: ${quiet.length} quiet source(s)` + (quiet.length ? ": " + quiet.slice(0, 5).map((q) => q.name + " (" + q.why + ")").join("; ") : ""));
+  for (const st of steps.list.filter((x) => !x.ok)) console.log(`::warning::step cut off or failed in a green run: ${st.name} (since ${st.failSince || st.at})`);
   if (out.jobs) console.log(`health: ${out.jobs.late.length} of ${out.jobs.list.length} scheduled jobs late` + (out.jobs.late.length ? ": " + out.jobs.late.map((j) => j.name + " (" + j.why + ")").join("; ") : ""));
 }
 

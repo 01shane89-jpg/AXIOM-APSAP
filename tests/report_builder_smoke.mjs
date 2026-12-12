@@ -25,8 +25,12 @@ let fails = 0;
 function ok(c, m) { console.log((c ? "PASS " : "FAIL ") + m); if (!c) fails++; }
 const ctx = await browser.newContext({ serviceWorkers: "block", viewport: { width: 1500, height: 950 } });
 await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.abort());
-await ctx.addInitScript(() => { try { localStorage.setItem("osap-home", "map"); localStorage.setItem("osap-ui", "classic"); localStorage.removeItem("osap-rb"); } catch (e) {} });
+// the sandbox is emptied on this tab's first load only: the page can reload itself mid-test (likely the plan check that
+// finds this host is not the Netlify site, which reloads once, sometimes late); emptying it again made "Add figure" vanish (CI 8 Dec)
+await ctx.addInitScript(() => { try { localStorage.setItem("osap-home", "map"); localStorage.setItem("osap-ui", "classic");
+  if (!sessionStorage.getItem("rb-smoke-started")) { sessionStorage.setItem("rb-smoke-started", "1"); localStorage.removeItem("osap-rb"); } } catch (e) {} });
 const p = await ctx.newPage(); const errors = []; p.on("pageerror", (e) => errors.push(e.message));
+let navs = 0, loads = 0; p.on("framenavigated", (f) => { if (f === p.mainFrame()) navs++; }); p.on("load", () => { loads++; }); // hash changes count as navigations; loads counts real page loads
 await p.goto(base + "#th/timeline", { waitUntil: "domcontentloaded" });
 await p.waitForFunction(() => window.TSAP && window.TSAP.areaApi && window.OSAP_AREAREPORT && window.OSAP_RB, null, { timeout: 60000 });
 await p.waitForTimeout(9000);
@@ -67,6 +71,14 @@ await p.waitForSelector("#brief .rbqc");
 let qc = await p.evaluate(() => window.OSAP_RB.qc().filter((x) => x.sev === "block").map((x) => x.id));
 ok(qc.includes("H1") && qc.includes("A1") && qc.includes("A5"), "empty SITREP: QC blocks title, BLUF and the empty judgment (" + qc.join(",") + ")");
 ok(await p.evaluate(() => window.OSAP_RB.current().figs.length === 0), "the new product starts without figures");
+// say what the page shows when the button is missing (a flaky timeout here hid the cause)
+const addfig = await p.waitForSelector('#brief .rbclip [data-rba="addfig"]', { timeout: 15000 }).catch(() => null);
+if (!addfig) {
+  const st = await p.evaluate(() => ({ open: !!(window.OSAP_RB && window.OSAP_RB.isOpen()), clips: window.OSAP_RB ? window.OSAP_RB.store().clips.length : -1,
+    stored: !!localStorage.getItem("osap-rb"), rows: document.querySelectorAll("#brief .rbclip").length, hash: location.hash,
+    briefHidden: !!(document.getElementById("brief") || {}).hidden, briefHead: ((document.querySelector("#brief h2") || {}).textContent || "").slice(0, 60) })).catch((e) => ({ evalError: String(e) }));
+  console.log("DIAG addfig missing: " + JSON.stringify(st) + " mainFrameNavigations=" + navs + " pageLoads=" + loads + " (1 = no reload) pageErrors=" + JSON.stringify(errors.slice(-3)));
+}
 await p.click('#brief .rbclip [data-rba="addfig"]');
 await p.waitForSelector("#brief .rbfig .arpmap");
 const m = await p.evaluate(() => {

@@ -36,13 +36,13 @@
    "src": "https://www.wikidata.org/entity/Q105571877",
    "srcname": "Wikidata",
    "coord_basis": "OpenStreetMap way/709827928",
-   "fp": "099fd4b1dded78e6687459b310a231769113fcba020706a13a7827e2da1da712",
+   "fp": "ab479afe76288e06984f8b02ba658312ec54702259688db0dd0aa9297e58b3b6",
    "web": "https://bo.usembassy.gov/",
    "phone": "(591) 2-216-8000",
    "phone_after_hours": "216 8000",
    "phone_src": "https://bo.usembassy.gov/",
    "phone_srcname": "the post's own website",
-   "phone_asof": "2026-11-26"
+   "phone_asof": "2026-12-09"
   },
   {
    "id": "sof:bo:post:united-states-of-america-consulate",
@@ -563,8 +563,8 @@
    "coord_basis": "OpenStreetMap",
    "src": "https://www.openstreetmap.org/node/12323966797",
    "srcname": "OpenStreetMap (ODbL), barrier=border_control",
-   "asof": "2026-11-26",
-   "fp": "21b679f7e5c069e4d12263037ce641d07503c592d4da37d039c5912158107b49"
+   "asof": "2026-12-09",
+   "fp": "83dfadf658fd2ed0d90e2642db65deee5f2a9ff8f8f7f7ae31b9756d814c6ef7"
   },
   {
    "id": "sof:bo:xing:node-12323971451",
@@ -580,8 +580,8 @@
    "coord_basis": "OpenStreetMap",
    "src": "https://www.openstreetmap.org/node/12323971451",
    "srcname": "OpenStreetMap (ODbL), barrier=border_control",
-   "asof": "2026-11-26",
-   "fp": "187c4ec382953c748b1982c703ae15a295f78c1d6c8265d1d5856fd929a7a107"
+   "asof": "2026-12-09",
+   "fp": "938312566bd2f6cc5b4a53f6944af6f98e8d26461cf1bb6c6b8b57550d1c1929"
   },
   {
    "id": "sof:bo:xing:node-13586282107",
@@ -599,8 +599,8 @@
    "coord_basis": "OpenStreetMap",
    "src": "https://www.openstreetmap.org/node/13586282107",
    "srcname": "OpenStreetMap (ODbL), barrier=border_control",
-   "asof": "2026-11-26",
-   "fp": "e4faede8d2f482cce12ba7475997aa3c8a81e2cdbe06bb6075958566aa6150f0"
+   "asof": "2026-12-09",
+   "fp": "acee78b5d3f1b15d8d23b0b3c8c82a8e1cda3ee8e054c7f02f2e008358d85ef9"
   },
   {
    "id": "sof:bo:xing:node-13667613083",
@@ -618,8 +618,8 @@
    "coord_basis": "OpenStreetMap",
    "src": "https://www.openstreetmap.org/node/13667613083",
    "srcname": "OpenStreetMap (ODbL), barrier=border_control",
-   "asof": "2026-11-26",
-   "fp": "bdd9c5ae185345bf6ea27552604ff85caf01433349d8f6bc9dfce41fd7189870"
+   "asof": "2026-12-09",
+   "fp": "4f1f49df7648efc0455dbbe5065fd94d2ab2a8d98e7cab1a66abd96e4e821c4f"
   },
   {
    "id": "sof:bo:xing:node-1932267725",
@@ -635,8 +635,8 @@
    "coord_basis": "OpenStreetMap",
    "src": "https://www.openstreetmap.org/node/1932267725",
    "srcname": "OpenStreetMap (ODbL), barrier=border_control",
-   "asof": "2026-11-26",
-   "fp": "ffe2ca84824247d99f982da034275ec997e4da7e5a63c524c52939211a438045"
+   "asof": "2026-12-09",
+   "fp": "13a2f0b3116f1ebb6494805c9dc97a779394d21d32209e6fae2cb8de54f5522e"
   },
   {
    "id": "sof:bo:xing:node-1991141156",
@@ -652,8 +652,8 @@
    "coord_basis": "OpenStreetMap",
    "src": "https://www.openstreetmap.org/node/1991141156",
    "srcname": "OpenStreetMap (ODbL), barrier=border_control",
-   "asof": "2026-11-26",
-   "fp": "242bf5f811307a5a741aeee9a1d4786f7d4b34076f69e8d5e6c69e5d8b5c603b"
+   "asof": "2026-12-09",
+   "fp": "57935594e3457f988f0a7dc96dd1cb90b9638478351d80ebb62e8917b2f50a47"
   },
   {
    "id": "sof:bo:xing:node-311209799",
@@ -669,8 +669,8 @@
    "coord_basis": "OpenStreetMap",
    "src": "https://www.openstreetmap.org/node/311209799",
    "srcname": "OpenStreetMap (ODbL), barrier=border_control",
-   "asof": "2026-11-26",
-   "fp": "ff058fb747cd7a8ec09b6b1e222072acb4fc77fb99d789f614c266ff30bd2c3d"
+   "asof": "2026-12-09",
+   "fp": "9a520b0d82001ba48c5610823d3c77fd09000ebd41abdaef3433ddda988a3985"
   },
   {
    "id": "sof:bo:xing:node-4072668276",
@@ -686,8 +686,8 @@
    "coord_basis": "OpenStreetMap",
    "src": "https://www.openstreetmap.org/node/4072668276",
    "srcname": "OpenStreetMap (ODbL), barrier=border_control",
-   "asof": "2026-11-26",
-   "fp": "5ba68a1b643060782661c45ac8df1a83e35f2a9f888b1f11acf4dedb5595bdc0"
+   "asof": "2026-12-09",
+   "fp": "5be9fe6736123f94cc9b201ee155599d52b603b53113584217707b27e8aa0119"
   },
   {
    "id": "sof:bo:xing:node-4072670089",
@@ -703,8 +703,8 @@
    "coord_basis": "OpenStreetMap",
    "src": "https://www.openstreetmap.org/node/4072670089",
    "srcname": "OpenStreetMap (ODbL), barrier=border_control",
-   "asof": "2026-11-26",
-   "fp": "59086aa26a75f87a2442ef56e99238426f66d4099a21db34b4a0bab04503099c"
+   "asof": "2026-12-09",
+   "fp": "519e5a5e9e98368dd007972539d4d8d3d7e3777fb40fe5709c8fdbeec504005b"
   },
   {
    "id": "sof:bo:xing:node-5000528997",
@@ -720,8 +720,8 @@
    "coord_basis": "OpenStreetMap",
    "src": "https://www.openstreetmap.org/node/5000528997",
    "srcname": "OpenStreetMap (ODbL), barrier=border_control",
-   "asof": "2026-11-26",
-   "fp": "e77f209a24130da3637958280a0a3c26db0c29346931493ccab4fb2e14a0876b"
+   "asof": "2026-12-09",
+   "fp": "56e6b45de771e5c2822eda77d4524f483e76e2fc97adfdb91803d0cd53b43133"
   },
   {
    "id": "sof:bo:xing:node-5186816425",
@@ -737,8 +737,8 @@
    "coord_basis": "OpenStreetMap",
    "src": "https://www.openstreetmap.org/node/5186816425",
    "srcname": "OpenStreetMap (ODbL), barrier=border_control",
-   "asof": "2026-11-26",
-   "fp": "58d25a6a7efeab7eb8b4e7e519b0e9ddbcedb835bb4b1a5bab61b54beca04aed"
+   "asof": "2026-12-09",
+   "fp": "922a7d666fc58b647a51cc026f478157b2ca9721add138e76a2ef6fc9e2264bd"
   },
   {
    "id": "sof:bo:xing:node-7314241821",
@@ -757,8 +757,8 @@
    "coord_basis": "OpenStreetMap",
    "src": "https://www.openstreetmap.org/node/7314241821",
    "srcname": "OpenStreetMap (ODbL), barrier=border_control",
-   "asof": "2026-11-26",
-   "fp": "5e9bc888f8fd023dd022245b6c704ee4845fdea0c12b26f38ee9ed646c910a3f"
+   "asof": "2026-12-09",
+   "fp": "68b55312a5954abf040623ef85e59424e56f36332c0c39d360c0242ba92fdd8a"
   },
   {
    "id": "sof:bo:xing:node-7675782492",
@@ -778,13 +778,13 @@
    "coord_basis": "OpenStreetMap",
    "src": "https://www.openstreetmap.org/node/7675782492",
    "srcname": "OpenStreetMap (ODbL), barrier=border_control",
-   "asof": "2026-11-26",
-   "fp": "3c2cc8bc8f34496321080823477fda6d1e2bd7e1fa846c34615767e889004eaf"
+   "asof": "2026-12-09",
+   "fp": "e4338ed74b1c93d2ca3e82187a0a8595aff0397909fa4f8bbccd388f6b4fe035"
   }
  ],
  "evac_sources": {
   "posts": "Researched list, filled from OpenStreetMap office=diplomatic country=US (ODbL); phone numbers as published on each post's own website, else as tagged in OpenStreetMap",
   "crossings": "OpenStreetMap barrier=border_control (ODbL), one point per crossing"
  },
- "evac_asof": "2026-11-26"
+ "evac_asof": "2026-12-09"
 }

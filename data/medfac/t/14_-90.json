@@ -206,7 +206,7 @@
 ["w417970335",15.48748,-88.03568,"hn",{"name":"Hospital Cemesa","amenity":"hospital","addr:street":"22 Calle","addr:city":"San Pedro Sula"}],
 ["w417979764",15.5177,-88.02257,"hn",{"name":"Plaza Medica","amenity":"clinic","addr:street":"Avenida Juan Pablo II","addr:city":"San Pedro Sula"}],
 ["w418613997",15.50578,-88.02248,"hn",{"name":"Clínica Medica Ferrocarril Nacional","amenity":"clinic","healthcare":"clinic","addr:street":"1 Avenida Norte","addr:city":"San Pedro Sula"}],
-["w419334802",15.5103,-88.02076,"hn",{"amenity":"clinic","addr:city":"San Pedro Sula","osap:withheld":"1"}],
+["w419334802",15.5103,-88.02075,"hn",{"amenity":"clinic","addr:city":"San Pedro Sula","osap:withheld":"1"}],
 ["w419535204",15.50765,-88.04227,"hn",{"name":"Vista del Valle","amenity":"hospital","addr:street":"21 Avenida NO","addr:city":"San Pedro Sula"}],
 ["w420360707",15.48721,-88.02019,"hn",{"name":"Hospital Ochor","amenity":"hospital","emergency":"yes","phone":"+504-2554-1417;+504-2563-7376","addr:street":"8 Avenida SE","addr:city":"San Pedro Sula"}],
 ["w504955565",15.44878,-88.02332,"hn",{"aeroway":"helipad"}],

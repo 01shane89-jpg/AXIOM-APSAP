@@ -452,13 +452,77 @@
   }
 
   /* ---------- the screen ---------- */
+  /* who is signed in and the plan, at the top of Today; a tap opens Plan and sign-in, where the upgrade is (Shane 2026-12-06:
+     "a user name displayed at the top that says the user name and the tier they are using. they click on this and they can
+     recieve the option to upgrade"). Only on the Netlify site, where there are plans (assets/osap-tier.js). */
+  function acctHtml() {
+    var T = window.OSAP_TIER, a = T && T.account ? T.account() : null;
+    if (!a || !a.signedIn) return "";
+    return '<button type="button" class="tdacct" data-acct title="' + esc("Signed in as " + a.email + ". " + a.tierName + " plan. " + (a.top ? "Tap for your plan and account" : "Tap to see the plans and upgrade")) + '">' +
+      '<span class="tdau">' + esc(a.user) + '</span><span class="tdat">' + esc(a.tierName) + "</span>" + (a.top ? "" : '<span class="tdup">Upgrade</span>') + "</button>";
+  }
+  /* Settings on Today too (Shane 2026-12-06: "settings button needs to be in the today page also"): the same panel as the map's
+     gear (assets/osap-tidy.js), opened under this button */
+  var GEAR = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>';
+  function setHtml() {
+    if (!window.OSAP_TIDY) return "";
+    return '<button type="button" class="tdset" data-tdset aria-haspopup="menu" aria-expanded="false" title="Settings: your countries, map colors, units, location, offline maps, your plan, the user guide and more">' + GEAR + '<span>Settings</span></button>';
+  }
+  /* Opening on the map, with an offer of Today (Shane 2026-12-07: "I think we open to the map and have a popup on opening that
+     will take them to the today page if they want"). Each fresh open of the app (assets/osap-start.js marks it, "osap-offer")
+     lands on the map unless the person chose Today as their start screen (Today's footer); a small card under the header offers
+     Today for the country on screen. "Don't show this again" keeps it away on this device (localStorage "osap-today-offer").
+     It waits while anything else is open (the first-run setup, a dialog, the plans, a menu, a tip or the tour offer; the tips
+     wait for it in turn, assets/osap-tips.js), gives up after a minute, and goes by itself after 20 seconds untouched.
+     Automated browsers get no offer unless a test sets window.OSAP_TODAY_OFFER_TEST, so the other headless checks open as before. */
+  var OFFER_KEY = "osap-offer", OFFER_OFF = "osap-today-offer", offerEl = null, offerT = 0;
+  var OFFER_BUSY = '[id$="dlg"],#mycc-setup,#tipcard,#tipcall,#tidy-pop,#guidedlg,#revdlg,#rvask,#kd-sheet,#atk-pop,#wk,#watchdlg';
+  function shown(el) { if (!el || el.hidden) return false; var r = el.getBoundingClientRect(); return r.width > 1 && r.height > 1 && getComputedStyle(el).visibility !== "hidden"; }
+  function offerBusy() { return Array.prototype.some.call(document.querySelectorAll(OFFER_BUSY), shown); }
+  function offerSoon() {
+    ssSet(OFFER_KEY, "0");
+    if ((navigator.webdriver && !window.OSAP_TODAY_OFFER_TEST) || lsGet(OFFER_OFF) === "off" || lsGet(HOME_KEY) === "today" || lsGet(HOME_KEY) === "map") return;
+    var t0 = Date.now();
+    (function wait() {
+      if (open) return;
+      if (Date.now() - t0 > 60e3) return;
+      if (Date.now() - t0 < 1200 || document.visibilityState === "hidden" || offerBusy()) { setTimeout(wait, 1000); return; }
+      offer();
+    })();
+  }
+  function offerClose() { clearTimeout(offerT); if (offerEl) { offerEl.remove(); offerEl = null; } }
+  function offer() {
+    offerClose();
+    var nm = countryName();
+    offerEl = document.createElement("div"); offerEl.id = "tdoffer"; offerEl.setAttribute("role", "dialog"); offerEl.setAttribute("aria-labelledby", "tdoffer-h");
+    offerEl.innerHTML = '<div class="tdoh"><p id="tdoffer-h"><b>Today' + (nm ? " for " + esc(nm) : "") + "</b>Weather, alerts and the top stories on one page.</p>" +
+      '<button type="button" class="tdox" data-of="no" aria-label="Close">&times;</button></div>' +
+      '<div class="tdob"><button type="button" class="tdmap" data-of="go">Open Today</button><button type="button" class="tdlink" data-of="no">Not now</button>' +
+      '<label class="tdoff"><input type="checkbox" data-of="off"> Don\'t show this again</label></div>';
+    offerEl.addEventListener("click", function (e) {
+      var t = e.target.closest && e.target.closest("button[data-of]"); if (!t) return;
+      var off = offerEl.querySelector('input[data-of="off"]');
+      if (off && off.checked) lsSet(OFFER_OFF, "off");
+      var go = t.getAttribute("data-of") === "go"; offerClose(); if (go) show();
+    });
+    offerEl.addEventListener("change", function (e) { if (e.target.getAttribute("data-of") === "off") lsSet(OFFER_OFF, e.target.checked ? "off" : null); });
+    /* Escape is Not now (without a click, Escape left the card up while the keyboard moved on) */
+    offerEl.addEventListener("keydown", function (e) { if (e.key === "Escape") { e.preventDefault(); offerClose(); } });
+    document.addEventListener("keydown", function esc(e) { if (!offerEl) { document.removeEventListener("keydown", esc); return; } if (e.key === "Escape" && !e.defaultPrevented) offerClose(); });
+    var stay = function () { clearTimeout(offerT); };
+    offerEl.addEventListener("pointerenter", stay); offerEl.addEventListener("focusin", stay); offerEl.addEventListener("pointerdown", stay);
+    document.body.appendChild(offerEl);
+    var hd = document.querySelector("header"), hb = hd ? hd.getBoundingClientRect().bottom : 0;
+    offerEl.style.top = Math.round(Math.max(8, hb + 8)) + "px";
+    offerT = setTimeout(offerClose, 20e3);
+  }
   var box = null, open = false, tick = 0;
   var wxAsked = {}; /* one weather read per place each time Today opens */
   function render() {
     if (!box) return;
     var P = wxPlaces(), wp = P[wxSel];
     if (wp && !wxAsked[wxKey(wp)]) { wxAsked[wxKey(wp)] = 1; wxFetch(wp, function () { if (open) renderSoon(); }); }
-    var y = box.scrollTop, C = countries(), home = lsGet(HOME_KEY) === "map" ? "map" : "today";
+    var y = box.scrollTop, C = countries(), home = lsGet(HOME_KEY) === "today" ? "today" : "map";
     /* the news search keeps its own box: re-drawing the rest (every few seconds as records arrive) never wipes what is typed */
     if (!box.querySelector("#td-body")) {
       box.innerHTML = '<div class="tdwrap"><div id="td-head"></div><section id="td-news" class="tdcard tdq" aria-label="Search the news"></section><section id="td-seen" class="tdcard" aria-label="Seen it before?" hidden></section>' +
@@ -486,13 +550,15 @@
       /* Nobody's reporting this (assets/osap-quiet.js): places two different instruments flagged while no headline names them */
       if (window.OSAP_QUIETQ) window.OSAP_QUIETQ.mount(box.querySelector("#td-quiet"), CC, countryName());
     }
-    box.querySelector("#td-head").innerHTML = '<div class="tdtop"><img class="tdmark" src="assets/logo-cover.webp" alt="AXIOM OSAP" width="44" height="44"><div class="tdbrand"><b>Today</b><span class="tdsub">AXIOM OSAP · ' + esc(when(Date.now())) + "</span></div>" +
+    var head = box.querySelector("#td-head"), hh = '<div class="tdtop"><img class="tdmark" src="assets/logo-cover.webp" alt="AXIOM OSAP" width="44" height="44"><div class="tdbrand"><b>Today</b><span class="tdsub">AXIOM OSAP · ' + esc(when(Date.now())) + "</span></div>" +
       (C.length ? '<label class="tdcc"><span class="tdvh">Country</span><select id="td-cc" aria-label="Country">' + C.map(function (c) {
         return '<option value="' + esc(c.id) + '"' + (c.id === CC ? " selected" : "") + ">" + esc(c.name) + "</option>"; }).join("") + "</select></label>" + (MY() ? MY().pinHtml(CC) : "") : "") +
       (window.OSAP_LOC ? '<button type="button" class="tdloc" data-loc aria-pressed="' + window.OSAP_LOC.on() + '" title="' +
         (window.OSAP_LOC.on() ? "Using your location. Your position stays on this device." : "Start on your own country and see where you are on the map. Your position stays on this device.") + '">' +
         (window.OSAP_LOC.on() ? "My location" : "Use my location") + "</button>" : "") +
-      '<button type="button" class="tdmap" data-go="map">Open map</button></div>' + (MY() ? MY().headHtml(CC) : "");
+      '<button type="button" class="tdmap" data-go="map">Open map</button>' + acctHtml() + setHtml() + "</div>" + (MY() ? MY().headHtml(CC) : "");
+    /* drawn again only when it changed: the gear's Settings panel stays tied to its button, and an open country list stays open */
+    if (head.getAttribute("data-h") !== hh) { head.innerHTML = hh; head.setAttribute("data-h", hh); }
     box.querySelector("#td-body").innerHTML = '<div class="tdcols"><div class="tdcol tdc1">' + weatherHtml() + keyDatesHtml() + "</div><div class=\"tdcol tdc2\">" + alertsHtml() + (window.OSAP_ECON ? window.OSAP_ECON.cardHtml(CC) : "") + (window.OSAP_RISK ? window.OSAP_RISK.cardHtml(CC) : "") + "</div><div class=\"tdcol tdc3\">" + (MY() ? MY().cardHtml(CC) : "") + storiesHtml() + newHtml() + "</div></div>" +
       '<footer class="tdfoot"><div class="tdhome" role="group" aria-label="Open the app on"><span>Each time the app opens, start on</span><button type="button" data-home="today" aria-pressed="' + (home === "today") + '">Today</button>' +
       '<button type="button" data-home="map" aria-pressed="' + (home === "map") + '">Map</button></div>' +
@@ -514,6 +580,7 @@
   function show() {
     if (!box) return;
     wxAsked = {};
+    offerClose();
     open = true; box.hidden = false; document.documentElement.classList.add("td-on"); ssSet(OPEN_KEY, "1");
     render(); box.scrollTop = 0;
     if (window.OSAP_UNBOOT) requestAnimationFrame(function () { setTimeout(window.OSAP_UNBOOT, 1500); });
@@ -541,13 +608,19 @@
   var CSS = "#today{position:fixed;inset:0;z-index:5000;overflow:auto;background:var(--bg,var(--surface));color:var(--ink);-webkit-overflow-scrolling:touch;outline:none}" +
     "html.td-on body{overflow:hidden}" +
     "#today::before{content:'';position:fixed;left:50%;top:55%;width:min(80vw,560px);height:min(80vw,560px);transform:translate(-50%,-50%);background:url(assets/logo-cover.webp) center/contain no-repeat;border-radius:50%;opacity:.1;pointer-events:none;z-index:0}" +
-    ".tdwrap{position:relative;z-index:1}.tdmark{width:44px;height:44px;border-radius:50%;flex:none}" +
+    ".tdwrap{position:relative;z-index:1}.tdwrap>.tdcard{margin-bottom:12px}.tdmark{width:44px;height:44px;border-radius:50%;flex:none}" +
     ".tdwrap{max-width:2200px;margin:0 auto;padding:max(8px,env(safe-area-inset-top)) clamp(10px,1.6vw,24px) calc(20px + env(safe-area-inset-bottom));font-size:14px;line-height:1.45}" +
     ".tdtop{display:flex;align-items:center;gap:10px;flex-wrap:wrap;position:sticky;top:0;z-index:2;background:var(--bg,var(--surface));padding:8px 0;border-bottom:1px solid var(--line);margin-bottom:12px}" +
     ".tdbrand{display:flex;flex-direction:column;flex:1;min-width:150px}.tdbrand b{font-size:22px;line-height:1.1}" +
     ".tdcc select{font:inherit;font-size:15px;min-height:40px;max-width:60vw;padding:4px 8px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--ink)}" +
     ".tdvh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}" +
     ".tdloc[aria-pressed=true]{border-color:#1a73e8;color:#1a73e8}.tdmap,.tdloc,.tdlink,.tdhome button,.tdplaces button{font:inherit;cursor:pointer;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:6px;min-height:40px;padding:6px 12px}" +
+    /* the account chip and the Settings gear, at the end of the header row */
+    ".tdacct,.tdset{font:inherit;cursor:pointer;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:6px;min-height:40px;padding:4px 10px;display:inline-flex;align-items:center;gap:6px;max-width:100%;box-sizing:border-box}" +
+    ".tdau{font-weight:600;max-width:14ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tdat{font-size:12px;color:var(--muted);border:1px solid var(--line);border-radius:9px;padding:0 7px;line-height:18px}" +
+    /* white on #c2410c is 5.2:1 (the lock orange #e8590c is 3.6:1, too faint for small text) */
+    ".tdup{font-size:12px;font-weight:700;border-radius:9px;padding:0 8px;line-height:20px;background:#c2410c;color:#fff}" +
+    ".tdset svg{flex:none}.tdset[aria-expanded=true]{border-color:var(--accent)}.tdacct:hover,.tdset:hover{border-color:var(--accent)}" +
     ".tdmap{background:var(--accent);border-color:var(--accent);color:var(--on-accent,var(--surface));font-weight:600}" +
     /* phones: the header took ~195 px before the news search (about 30% of a 664 px screen; nightly review 22 Nov 2026), with the
        country and buttons in ragged rows. The data badge moves up beside "Today", the time goes under it, and the country and
@@ -555,7 +628,8 @@
     "@media (max-width:560px){.tdtop{gap:8px;padding:6px 0;margin-bottom:10px}.tdmark{width:36px;height:36px}" +
     ".tdbrand{flex:1 1 calc(100% - 44px);flex-direction:row;flex-wrap:wrap;align-items:center;column-gap:8px}.tdbrand b{font-size:20px}.tdbrand .tdsub{order:2;flex-basis:100%}" +
     ".tdbrand .ohw{margin-top:0!important;margin-left:auto;align-self:center!important}" +
-    ".tdcc{flex:1 1 55%;min-width:0}.tdcc select{width:100%;max-width:none}.tdtop .tdloc,.tdtop .tdmap{flex:1 1 120px}}" +
+    ".tdcc{flex:1 1 55%;min-width:0}.tdcc select{width:100%;max-width:none}.tdtop .tdloc,.tdtop .tdmap{flex:1 1 120px}" +
+    ".tdtop .tdacct{flex:1 1 auto;min-width:0;justify-content:flex-start}.tdtop .tdacct .tdau{max-width:none;flex:0 1 auto;min-width:0}.tdtop .tdup{margin-left:auto}.tdtop .tdset{flex:0 0 auto}}" +
     /* the screen fills the window, news first: three columns on a wide screen (stories | weather | warnings), two on a tablet or
        small laptop (stories beside weather and warnings), one on a phone (stories on top) */
     ".tdcols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:auto 1fr;grid-template-areas:'c a b' 'c a b';gap:12px;align-items:start}" +
@@ -588,6 +662,12 @@
     ".tdsth{background:none;border:0;padding:0;text-align:left;font:inherit;font-weight:600;font-size:15px;color:var(--ink);cursor:pointer;text-decoration:none;overflow-wrap:anywhere}" +
     ".tdtags{display:flex;flex-wrap:wrap;gap:4px;align-items:center}.tdsrcl{font-size:12px}" +
     ".tdfoot{margin-top:14px;font-size:12px;color:var(--muted)}.tdhome{display:flex;gap:6px;align-items:center;flex-wrap:wrap;color:var(--ink);font-size:13px}.tdhome button{min-height:34px;padding:3px 12px}" +
+    "#tdoffer{position:fixed;z-index:4500;left:50%;transform:translateX(-50%);width:min(420px,calc(100vw - 24px));box-sizing:border-box;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:10px;box-shadow:0 6px 24px rgba(0,0,0,.28);padding:10px 12px 12px;font-size:14px;line-height:1.4}" +
+    "#tdoffer .tdoh{display:flex;align-items:flex-start;gap:8px}#tdoffer .tdoh p{flex:1;margin:2px 0 0}#tdoffer .tdoh b{display:block;font-size:15px}" +
+    "#tdoffer .tdox{flex:none;min-width:40px;min-height:40px;margin:-6px -6px 0 0;font-size:22px;line-height:1;border:0;background:none;color:var(--muted);cursor:pointer}" +
+    "#tdoffer .tdob{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:10px}#tdoffer .tdob .tdmap,#tdoffer .tdob .tdlink{font:inherit;cursor:pointer;border:1px solid var(--line);border-radius:6px;min-height:40px;padding:6px 14px}" +
+    "#tdoffer .tdob .tdmap{background:var(--accent);border-color:var(--accent);color:var(--on-accent,var(--surface));font-weight:600}#tdoffer .tdob .tdlink{background:var(--surface);color:var(--ink)}" +
+    "#tdoffer .tdoff{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted);min-height:40px;margin-left:auto;cursor:pointer}#tdoffer .tdoff input{width:18px;height:18px;margin:0}" +
     ".tdctl button{background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:4px;padding:5px 9px;min-height:32px;font:600 13px/1.2 inherit;font-family:inherit;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.25)}";
 
   var ctl = null;
@@ -603,6 +683,8 @@
       if (b) { var id = b.getAttribute("data-rec"); hide(); if (window.TSAP) { window.TSAP.setView("timeline"); window.TSAP.select(id, true); } return; }
       b = t.closest("[data-kdall]"); if (b) { if (window.OSAP_KEYDATES) window.OSAP_KEYDATES.openAll(); return; }
       b = t.closest("[data-loc]"); if (b) { if (window.OSAP_LOC) window.OSAP_LOC.use(); return; }
+      b = t.closest("[data-acct]"); if (b) { if (window.OSAP_TIER) window.OSAP_TIER.open(); return; }
+      b = t.closest("[data-tdset]"); if (b) { e.stopPropagation(); if (window.OSAP_TIDY) window.OSAP_TIDY.settings(b); return; }
       b = t.closest("[data-go]"); if (b) { go(b.getAttribute("data-go")); return; }
       b = t.closest("[data-wx]"); if (b) { wxSel = +b.getAttribute("data-wx") || 0; render(); return; }
       b = t.closest("[data-home]"); if (b) { lsSet(HOME_KEY, b.getAttribute("data-home")); render(); }
@@ -615,7 +697,10 @@
       location.hash = (cc === "th" ? "" : cc + "/") + "timeline";
       location.reload();
     });
-    document.addEventListener("keydown", function (e) { if (open && e.key === "Escape" && !(e.target && e.target.id === "nq-q") && !document.querySelector("#wk:not([hidden]),#watchdlg:not([hidden])")) go("map"); });
+    /* Escape leaves Today, unless it is closing something open over Today (the Settings panel, Plan and sign-in) */
+    document.addEventListener("keydown", function (e) { if (open && e.key === "Escape" && !e.defaultPrevented && !(e.target && e.target.id === "nq-q") && !(window.OSAP_TIDY && window.OSAP_TIDY.isOpen()) && !document.querySelector("#wk:not([hidden]),#watchdlg:not([hidden]),#tierdlg:not([hidden])")) go("map"); });
+    /* the plan is known a moment after Today opens, and changes after an upgrade: the chip follows it */
+    window.addEventListener("osap-plan", function () { if (open) renderSoon(); });
     var map = window.__asapMap;
     if (map && window.L) {
       var Ctl = L.Control.extend({ options: { position: "topright" }, onAdd: function () {
@@ -644,12 +729,13 @@
        address; a country change reloads with it still set. Coming back after 30 minutes or more away also counts as opening
        the app. Without the start script (an older cached page) a fresh tab still opens here unless Map was chosen. */
     var was = ssGet(OPEN_KEY);
-    if (was === "1" || (was == null && lsGet(HOME_KEY) !== "map")) show();
+    if (was === "1" || (was == null && lsGet(HOME_KEY) === "today")) show();
+    else if (ssGet(OFFER_KEY) === "1") offerSoon();
     lsSet("osap-last-cc", CC);
     var awayAt = 0;
     document.addEventListener("visibilitychange", function () {
       if (document.visibilityState === "hidden") { awayAt = Date.now(); return; }
-      if (awayAt && Date.now() - awayAt >= AWAY && !open && lsGet(HOME_KEY) !== "map" && !document.querySelector("#wk:not([hidden]),#watchdlg:not([hidden])")) show();
+      if (awayAt && Date.now() - awayAt >= AWAY && !open && lsGet(HOME_KEY) === "today" && !document.querySelector("#wk:not([hidden]),#watchdlg:not([hidden])")) show();
       awayAt = 0;
     });
   }

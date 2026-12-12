@@ -102,6 +102,9 @@ const two = (p) => p.waitForFunction(() => document.querySelectorAll("#satrad fi
   await p.click('#satrad [data-satr-map="after"]'); await p.waitForTimeout(1500);
   ok((await p.evaluate(() => window.OSAP_SATRADAR.state().onMap)) === "after" && await p.evaluate(() => document.querySelectorAll(".leaflet-satrpane-pane img.osap-satr, .leaflet-satrpane-pane .osap-satr img").length > 0), "After laid on the map");
   ok(log.tiles.some((t) => t === "OPERA_L2_Radiometric_Terrain_Corrected_SAR_Sentinel-1 2026-11-30"), "map tiles are the After day's");
+  // drawn above the Sentinel-2 before/after pictures, not hidden under them (Shane 7 Dec: "the map didnt change")
+  ok(await p.evaluate(() => { const m = window.__asapMap, r = +m.getPane("satrpane").style.zIndex, s2 = m.getPane("satpane") ? +m.getPane("satpane").style.zIndex : 0; return r > s2; }), "the radar picture sits above the Sentinel-2 swipe");
+  ok(await p.evaluate(() => { const r = document.querySelector("#satrad .satrmap"), pics = document.querySelector("#satrad .pics"); return !!(r && pics && (r.compareDocumentPosition(pics) & Node.DOCUMENT_POSITION_FOLLOWING)); }), "Show on the map sits above the two pictures, near the source picker");
   // NISAR, change alerts
   await p.selectOption("#satrad select[data-satr=src]", "nisar");
   await p.waitForFunction(() => window.OSAP_SATRADAR.state().src === "nisar" && window.OSAP_SATRADAR.state().rows.length === 2, null, { timeout: 10000 }).catch(() => {});

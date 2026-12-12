@@ -12,6 +12,7 @@ import { extname, join, normalize } from "node:path";
 import { createRequire } from "node:module";
 import { chromium } from "playwright";
 import { memoryStore } from "./codes_store.mjs";
+import { TERMS_VERSION } from "../tools/terms.mjs"; // every account here has agreed to the Terms, so OSAP opens without the Terms screen
 const SC = createRequire(import.meta.url)("../assets/osap-sync.js");
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".json": "application/json", ".png": "image/png", ".svg": "image/svg+xml", ".webmanifest": "application/manifest+json" };
 const root = process.cwd();
@@ -19,7 +20,7 @@ const users = {
   "tok-own": { id: "u-own", email: "own@test.org", roles: ["full"] },
   "tok-ed": { id: "u-ed", email: "ed@test.org", roles: ["full"] },
 };
-const asUser = (w) => ({ id: w.id, email: w.email, created_at: "2026-10-01T00:00:00Z", confirmed_at: "2026-10-01T00:05:00Z", app_metadata: { roles: w.roles } });
+const asUser = (w) => ({ id: w.id, email: w.email, created_at: "2026-10-01T00:00:00Z", confirmed_at: "2026-10-01T00:05:00Z", app_metadata: { roles: w.roles, osap_terms: { version: TERMS_VERSION, at: "2026-10-01T00:00:00Z" } } });
 let base = "";
 async function file(res, p) {
   try { const body = await readFile(join(root, p)); res.writeHead(200, { "Content-Type": TYPES[extname(p)] || "application/octet-stream" }); res.end(body); }

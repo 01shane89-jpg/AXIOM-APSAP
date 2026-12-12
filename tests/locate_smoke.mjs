@@ -26,6 +26,8 @@ async function ctxWith(geo, perm = true) {
   await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => { urls.push(r.request().url()); r.abort(); });
   /* this test drives the classic map buttons; the ATAK-style toolbar (assets/osap-atak.js) has its own test */
   await ctx.addInitScript(() => { try { localStorage.setItem("osap-ui", "classic"); } catch (e) {} });
+  /* Today as the start screen (Today's footer): since 2026-12-07 a fresh open lands on the map unless the person chose Today */
+  await ctx.addInitScript(() => { try { if (!localStorage.getItem("osap-home")) localStorage.setItem("osap-home", JSON.stringify("today")); } catch (e) {} });
   ctx.on("page", (p) => p.on("pageerror", (e) => errors.push(e.message)));
   return { ctx, urls, errors };
 }

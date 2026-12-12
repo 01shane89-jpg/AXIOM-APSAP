@@ -15,6 +15,7 @@ import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
 import { join } from "node:path";
 import { ccsAt, ccFromA2, COUNTRIES } from "./geo_cc.mjs";
+import { CURATED_SOURCE, curatedItems, applyOverrides } from "./presence_curated.mjs";
 
 const OUT_ROOT = process.env.RIP_OUT || "data", DEBUG = !!process.env.RIP_DEBUG;
 const TMP = process.env.RUNNER_TEMP || "/tmp";
@@ -84,6 +85,7 @@ const SOURCES = {
   uslists: { name: "Organisations on U.S. restricted-party lists (Consolidated Screening List)", org: "U.S. International Trade Administration (Commerce, State, Treasury lists)",
     lic: "U.S. government work, public domain", url: "https://www.trade.gov/consolidated-screening-list" },
   wikidata: { name: "State-run and state-owned sites abroad (Wikidata operator and owner records)", org: "Wikidata", lic: "CC0", url: "https://www.wikidata.org/" },
+  curated: CURATED_SOURCE,
   geonames: { name: "City positions for listed addresses (GeoNames cities over 15,000 people)", org: "GeoNames", lic: "CC BY 4.0", url: "https://www.geonames.org/" },
 };
 const prevOf = (dir) => {
@@ -155,6 +157,8 @@ function siteKind(words) {
   if (/\b(military|air ?base|naval|navy|army|garrison|airfield|barracks|base)\b/i.test(words)) return ["military_site", "pr_site"];
   if (/\b(embassy|consulate|diplomatic|mission|cultural cent(er|re)|russian house)\b/i.test(words)) return ["diplomatic", "pr_site"];
   if (/\b(port|terminal|harbou?r|quay|wharf|pier|dock)\b/i.test(words)) return ["port_terminal", "pr_port"];
+  /* a railway station is not a power station: read the railway first (South Caucasus Railway's stations were filed as energy) */
+  if (/\b(railway|railroad)\b/i.test(words)) return ["transport_project", "pr_transport"];
   if (/\b(nuclear|power|plant|station|dam|hydro|refiner\w*|oil|gas|pipeline|field|mine|mining)\b/i.test(words)) return ["energy_project", "pr_power"];
   if (/\b(telecom\w*|satellite|radar|ground station|antenna)\b/i.test(words)) return ["telecom", "pr_telecom"];
   if (/\b(railway|road|bridge|airport)\b/i.test(words)) return ["transport_project", "pr_transport"];
@@ -233,9 +237,13 @@ for (const key of Object.keys(ACTORS)) {
   const keep = (src, err) => { const old = prev.filter((x) => x.it.src === src); add(old); status[src] = { ok: false, at: (prevIx.sources[src] || {}).at || null, n: old.length, err: clip(err.message, 200) }; bad++; };
   if (csl) { const l = uslists(csl, key); add(l); status.uslists = { ok: true, at: now, n: l.length }; } else keep("uslists", cslErr);
   try { const l = await wikidata(key); add(l); status.wikidata = { ok: true, at: now, n: l.length }; } catch (e) { log("wikidata", key, "FAILED:", e.message); keep("wikidata", e); }
+  /* hand-checked sites and corrections (tools/presence-sites.json): a bad edit there fails the run, so it cannot ship */
+  { const l = curatedItems(key, "rip:" + key + ":site:"); add(l); status.curated = { ok: true, at: now, n: l.length };
+    const all = [...byCc].flatMap(([cc, items]) => items.map((it) => ({ cc, it })));
+    log("curated", key + ":", l.length, "sites,", applyOverrides(key, all), "Wikidata records corrected"); }
   if (csl) status.geonames = { ok: !!CITIES, at: now };
   mkdirSync(D, { recursive: true });
-  const countries = {}, order = { wikidata: 0, uslists: 1 };
+  const countries = {}, order = { curated: 0, wikidata: 1, uslists: 2 };
   for (const [cc, list] of byCc) {
     const seen = new Set(), items = list.filter((i) => !seen.has(i.id) && seen.add(i.id)).sort((a, b) => order[a.src] - order[b.src] || String(a.name).localeCompare(b.name));
     const n = {}; for (const i of items) n[i.src] = (n[i.src] || 0) + 1;

@@ -1,4 +1,4 @@
-{"cc":"il","at":"2026-11-07T10:52:36Z","base":"2026-11-07T10:50:58Z","m":[
+{"cc":"il","at":"2026-12-06T04:15:12Z","base":"2026-12-06T04:13:47Z","m":[
 ["n1005992616",32.5647,35.39537,{"man_made":"tower","name":"אנטנה סלולרית","name:en":"Cellular Antenna","tower:type":"communication"}],
 ["n10127137701",32.79049,34.97049,{"communication:television":"yes","man_made":"mast","tower:construction":"dish","tower:type":"communication"}],
 ["n10127137702",32.79037,34.97077,{"communication:television":"yes","man_made":"mast","tower:construction":"dish","tower:type":"communication"}],
@@ -174,6 +174,7 @@
 ["n13775871028",32.6114,35.2052,{"communication:mobile_phone":"yes","man_made":"mast","tower:type":"communication"}],
 ["n13810286784",30.95308,35.21236,{"man_made":"mast","tower:type":"communication"}],
 ["n14247870921",32.2368,34.88646,{"communication:mobile_phone":"yes","man_made":"mast","tower:type":"communication"}],
+["n14392402356",32.76527,35.0149,{"man_made":"tower","tower:type":"communication"}],
 ["n1942792990",32.75421,35.07448,{"communication:mobile_phone":"yes","man_made":"mast","tower:type":"communication"}],
 ["n2031134800",31.23337,34.28554,{"man_made":"tower","tower:type":"communication"}],
 ["n2031134873",31.23187,34.28493,{"man_made":"tower","tower:type":"communication"}],

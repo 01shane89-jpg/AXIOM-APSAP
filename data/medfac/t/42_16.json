@@ -142,6 +142,7 @@
 ["w465852425",43.66125,17.75871,"ba",{"name":"Dom zdravlja Jablanica","amenity":"clinic","healthcare":"clinic","addr:housenumber":"15","addr:street":"Sulje Čilića","addr:city":"Jablanica"}],
 ["w47704462",43.54048,16.49291,"hr",{"name":"Dom zdravlja Solin","amenity":"clinic","healthcare":"clinic","addr:housenumber":"6","addr:street":"Ulica dr. Martina Žižića2","addr:city":"Solin","addr:postcode":"21210"}],
 ["w498081609",42.39307,16.25762,"hr",{"aeroway":"helipad"}],
+["w498081609",42.39307,16.25762,"it",{"aeroway":"helipad"}],
 ["w554704528",43.0692,16.19317,"hr",{"aeroway":"helipad"}],
 ["w570543841",43.30649,16.85055,"hr",{"aeroway":"helipad"}],
 ["w62917484",43.49246,16.33178,"hr",{"name":"Čiovo","aeroway":"helipad"}],

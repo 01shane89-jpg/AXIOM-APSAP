@@ -1,9 +1,9 @@
-# Stripe checkout (Mid and Full)
+# Stripe checkout (Mid, Full, Team, Organization, pilot)
 
 OSAP takes payment for the personal plans through Stripe, its only payment processor (`tools/stripe.mjs`,
 `netlify/functions/stripe-checkout.mjs`, `netlify/functions/stripe-webhook.mjs`). Live since 2026-12-03; Paddle was removed
 2026-12-04. The account uses **Stripe Managed Payments**: Stripe is the merchant of record and handles sales tax and VAT.
-Team, Organisation and pilot checkout is not open yet: the team page shows the prices and says payment opens soon.
+Team, Organization and the paid pilot are sold through Stripe too (from 2026-12-06): see "Teams" below.
 
 Early access (every signed-in account on Full) ends with `OSAP_EARLY_ACCESS=off`, set on Production.
 
@@ -16,6 +16,8 @@ Early access (every signed-in account on Full) ends with `OSAP_EARLY_ACCESS=off`
 | `STRIPE_PRICE_MID` | `monthly_price_id,yearly_price_id` (the first opens checkout) |
 | `STRIPE_PRICE_FULL` | `monthly_price_id,yearly_price_id` |
 | `STRIPE_MANAGED` | `on` |
+| `STRIPE_TEAMS` | leave unset; `off` closes team checkout without touching Mid and Full |
+| `STRIPE_TOS` | leave unset; `on` adds Stripe's own "I agree to the Terms of Service" box to every checkout, as a second record. First set the Terms URL in the Stripe Dashboard (Settings > Public details), or Stripe refuses the checkout |
 
 Sandbox keys go in the **Deploy Previews** context only, so the live site never offers a test checkout. Live keys go in
 **Production** when the live test purchase has passed.
@@ -29,12 +31,88 @@ Each product needs the tax code `txcd_10103000` (Software as a service, personal
 | OSAP Mid | $5 | $50 |
 | OSAP Full | $10 | $100 |
 
+## Changing plan (no second subscription)
+
+Since 2026-12-08 an account that already pays is never sent to a second checkout. Before that, a Mid subscriber who chose Full
+got a second subscription and Mid kept billing beside it. `/api/stripe-checkout` now reads the account's live personal
+subscription first (the one its plan records, plus a Stripe Search on `metadata['osap_uid']`):
+
+- **Mid to Full**: the page asks once, then the same subscription's item moves to the Full price (monthly stays monthly, yearly
+  stays yearly). `proration_behavior=always_invoice` charges the difference now; `payment_behavior=pending_if_incomplete` keeps
+  the change only if that payment goes through, otherwise the account stays on Mid and is told so.
+- **Full to Mid, or monthly to yearly**: not done here. The answer points to Manage or cancel plan (the customer portal) or support,
+  which change the existing subscription. For the portal to offer it, Stripe > Settings > Billing > Customer portal must allow
+  switching plans between the Mid and Full prices.
+- **Already on two live subscriptions** (bought before this fix): nothing is charged; the answer sends them to support.
+
+The webhook also ignores an event for another subscription that would lower the plan, so canceling the extra subscription
+of a double-billed account does not take away the plan the remaining one pays for.
+
 ## Webhook
 
 Endpoint `https://<site>/api/stripe-webhook`, events `customer.subscription.created`, `customer.subscription.updated`,
-`customer.subscription.deleted`. Its signing secret is `STRIPE_WEBHOOK_SECRET`.
+`customer.subscription.deleted` and `checkout.session.completed` (the paid pilot is a one-off payment, not a subscription).
+Its signing secret is `STRIPE_WEBHOOK_SECRET`.
+
+## Teams
+
+Nothing to set up in the Stripe catalog: the function (`netlify/functions/osap-teams.mjs`) writes each line's price into the
+Checkout Session from `tools/tiers.mjs` (Team US$39 a seat a month or US$390 a year, 3 seats at least; Organization
+US$12,000 a year for 25 seats plus US$400 a seat; pilot US$2,500 once), with tax code `txcd_10103000`. The launch offer and
+the pilot credit are one-use coupons made at checkout. The subscription's metadata (`osap_team`, `osap_plan`, `osap_seats`)
+tells the webhook which team paid; seat changes from the team page update the subscription (prorated, invoiced at once).
+Customers manage cards, receipts and canceling at the customer portal link in Settings > Plan.
+
+## A team seat replaces a personal plan
+
+When someone's seat on a paid Team, Organization or pilot starts (they accept an invite, or their team is paid), the seat gives
+them Full, so their own Mid or Full is not needed. `writeSeats` (tools/teams.mjs) calls `seatReplacesPlan` (tools/stripe.mjs)
+for each seat that starts, from both the team function and the Stripe webhook:
+
+- It reads the subscription named in the account's `app_metadata.osap_plan` and acts only if that subscription is live, carries
+  this account's `osap_uid`, has no `osap_team`, and is on a Mid or Full price.
+- It cancels it at once (`DELETE /v1/subscriptions/{id}`), then refunds the unused part of the last paid invoice, in proportion
+  to the days left in the period (`POST /v1/refunds`, `reason=requested_by_customer`, metadata `osap_reason=team_seat`). Both
+  calls carry idempotency keys (`osap-retire-<sub>`, `osap-retire-refund-<sub>`), so a repeat does nothing twice.
+- Stripe (Link) emails the cancel and refund receipts. OSAP writes `app_metadata.osap_notice` and the page shows it once.
+- If Stripe refuses, the seat still stands and the function log says `osap seat: personal plan NOT canceled, check by hand`.
+  Search the logs for that line and cancel and refund in the dashboard.
+
+Only the account that takes the seat is checked. A person who joins with a different login than the one that pays for Mid or
+Full keeps that plan: cancel it by hand. After a Mid to Full switch, the last invoice is only the difference, so the refund is
+the unused part of that difference. Handle a larger refund by hand if the customer asks (refunds.html: the 14-day guarantee
+still applies).
+
+### A paid plan on another OSAP login
+
+When the seat starts, OSAP also looks in Stripe for customers whose billing email is the joining account's confirmed email
+and whose live Mid or Full belongs to a *different* OSAP account (`otherPlansByEmail`). It never cancels those by itself: it
+writes `app_metadata.osap_offer` and the page asks once ("Cancel it and refund" / "Keep it"). On a yes,
+`POST /api/osap-account { offer: "cancel" }` checks each subscription again (live, personal, another account, billed to
+this account's own confirmed email) and cancels and refunds it the same way (refund metadata `osap_reason=team_seat_other_login`).
+"Keep it" clears the question. A failed cancel stays in the offer and logs `check by hand`.
+
+### Handing back a launch-offer place
+
+The launch offer has a limited number of places (`LAUNCH.customers`). A team holds a place once its paid subscription carries
+`osap_launch=1`. To take the discount off and free the place, remove the discount from the subscription in the dashboard and
+set its metadata `osap_launch` to `0`. The next subscription event (the metadata edit sends one) frees the place.
+
+## Test purchase (team)
+
+On a deploy preview with the sandbox keys: Settings > Plan and sign-in > Team plans, set up a Team (3 seats), Pay for the
+team, card `4242 4242 4242 4242`. Back on OSAP the team turns paid and the admin's seat gives Full within a few seconds.
 
 ## Test purchase
 
 On a deploy preview with the sandbox keys: sign in, choose Mid or Full, pay with card `4242 4242 4242 4242`, any future
 expiry, any CVC. Back on OSAP the plan switches on within a few seconds (the webhook sets the plan role in Netlify Identity).
+
+## Terms agreement
+
+Every account ticks "I have read and agree to the Terms of Service, Privacy Policy and Refund Policy" (tools/terms.mjs): at
+sign-up, or, for an account made before this, on the Terms screen the next time it opens OSAP. The server writes
+`app_metadata.osap_terms = { version, at, recorded, via }`; the owner's Users list shows the date. Both checkouts
+(`/api/stripe-checkout` and team checkout) refuse an account that has not agreed to the current version (403). When the
+Terms, Privacy or Refunds pages change what someone agrees to, change `TERMS_VERSION` in tools/terms.mjs: every account is
+asked again.

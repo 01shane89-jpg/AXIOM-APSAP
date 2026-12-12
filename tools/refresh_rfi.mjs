@@ -21,9 +21,10 @@
 import fs from "node:fs";
 import path from "node:path";
 import zlib from "node:zlib";
-import { RULES, SCHEMA, SOURCE, WINDOW_D, RECENT_D, FIX, ACT, CONF, LINE_KEEP_D, confidence, parseRfi, sceneRecord, findSites, fixSites, prune, newSites, holes, burstLines, compactLines, expandLines, pruneLines } from "./rfi_lib.mjs";
+import { RULES, SCHEMA, SOURCE, WINDOW_D, RECENT_D, FIX, ACT, CONF, LINE_KEEP_D, confidence, parseRfi, sceneRecord, findSites, fixSites, prune, newSites, holes, coverage, burstLines, compactLines, expandLines, pruneLines } from "./rfi_lib.mjs";
 import { loadRefs, loadAirfields, knownNear, scoreRefs } from "./rfi_refs.mjs";
 import { SEA, SEA_KEEP_D, COAST_DEG, seaFlags, keepSea, markSites, aisCheck } from "./rfi_sea.mjs";
+import { WARZONE, WAR_DELAY_D, WAR_RING_KM, ZONES, warZones, outsideZones } from "./rfi_warzone.mjs";
 import { WATCH, WATCH_KEEP_D, keepWatch, watchReport, watchAlerts } from "./rfi_watch.mjs";
 import { SCORE, SCORE_KEEP, scorecard, scoreDue, scoreLine } from "./rfi_score.mjs";
 import { ccsAt } from "./geo_cc.mjs";
@@ -60,8 +61,9 @@ async function getJson(url, opt = {}, tries = 6) {
 let token = "", tokenAt = 0;
 async function sas() {
   if (token && Date.now() - tokenAt < 30 * 60e3) return token;
-  const j = await getJson(SOURCE.token);
-  if (!j || typeof j.token !== "string") throw new Error("no access token");
+  let j = null, err = null;
+  for (const u of SOURCE.tokens || [SOURCE.token]) { try { j = await getJson(u); if (j && typeof j.token === "string") break; } catch (e) { err = e; } j = null; }
+  if (!j) throw err || new Error("no access token");
   token = j.token; tokenAt = Date.now();
   return token;
 }
@@ -275,13 +277,20 @@ if (!BBOX && process.env.SCORE !== "off" && (process.env.SCORE === "now" || scor
     state.score = (Array.isArray(state.score) ? state.score : []).concat([card]).slice(-SCORE_KEEP);
   } catch (e) { cardErr = String(e.message || e).slice(0, 120); }
 }
+// wz-v1 (tools/rfi_warzone.mjs, Shane 7 Dec 2026 "tools, not targets"): inside an active war zone only the picture of
+// WAR_DELAY_D days ago leaves the job, as coarse rings without fix, pass lines or outline. After the scorecard, so its numbers
+// stay comparable; before anything is written, so no precise or recent position inside a zone reaches rfi.json or rfi-new.json.
+const isSea = (la, lo) => !isLand(la, lo);
+const wz = warZones(sites, state.scenes, now, isSea);
+sites.splice(0, sites.length, ...wz.sites);
+if (refsK) { try { knownNear(sites.filter((s) => s.wz), refsK, afK); } catch (e) {} }
 const wr = watchReport(state.watch.scenes, state.watch.alerted);
 state.watch.recent = watchAlerts(state.watch.recent, firstWatch ? [] : wr.alerts, now);
 const oldest = state.scenes.length ? state.scenes[state.scenes.length - 1].t : null, newest = state.scenes.length ? state.scenes[0].t : null;
 const counts = {
   scenes: state.scenes.length, flagged: state.scenes.filter((s) => s.n.some((x) => x[2])).length,
   packets: state.scenes.reduce((a, s) => a + s.n.length, 0), hits: state.scenes.reduce((a, s) => a + s.n.filter((x) => x[2]).length, 0),
-  sites: sites.length, new: sites.filter((s) => s.st === "new").length, quiet: sites.filter((s) => s.st === "quiet").length,
+  wz: { v: WARZONE, dropped: wz.dropped, delayed: wz.delayed, asOf: wz.asOf }, sites: sites.length, new: sites.filter((s) => s.st === "new").length, quiet: sites.filter((s) => s.st === "quiet").length,
   fixed: sites.filter((s) => s.fix).length, conf: { high: sites.filter((s) => s.cf.g === "high").length, moderate: sites.filter((s) => s.cf.g === "moderate").length, low: sites.filter((s) => s.cf.g === "low").length }, merged: fx.merged, known: nearN, back: sites.filter((s) => s.back).length, sea: state.sea.length - seaInSites, bursts: state.scenes.filter((s) => Array.isArray(s.b)).length, lines: fx.lines, keptLines: state.lines.l.length, keptDays: Object.keys(state.lines.days).length,
   run: { listed: listed.length, listFails, queued: queue.length, read: got, flagged, failed: bad, noAnnotation: miss, burstsRead: bGot, burstsFailed: bFail, repaired, linesRolled: lRoll, linesBackfilled: lBf, linesBfFailed: lBfFail, watchScenes: Object.keys(state.watch.scenes).length, watchAlerts: firstWatch ? 0 : wr.alerts.length, seaFresh: fresh.length, aisChecked: aisDone, aisTracks: num(process.env.AIS_TRACKS, 40) - aisBudget.tracks, aisToken: aisTok, aisErr: aisErr || undefined, err: listErr || undefined },
 };
@@ -290,8 +299,12 @@ const body = {
   src: { name: SOURCE.name, host: SOURCE.host, lic: SOURCE.lic, credit: SOURCE.credit, nc: SOURCE.nc },
   window: { days: WINDOW_D, recent: RECENT_D, oldest, newest, complete: !!(state.bf && Date.parse(state.bf) <= winFrom + DAY), holes: holes(state.scenes, now, NEW_DAYS) },
   refs: refsSrc, acc, bbox: BBOX || undefined, counts, sites,
+  // cov-v1: where any pass of the window looked (the map shades where none did)
+  cov: coverage(state.scenes, now),
   // sea-v1: single-pass flags at sea, newest first; those inside a site are left out (the site has them)
-  seaRules: SEA, sea: state.sea.filter((e) => !e.site),
+  seaRules: SEA, sea: outsideZones(state.sea.filter((e) => !e.site), isSea),
+  // wz-v1: the zones and their rule, so the page can say why a ring there is coarse and keep its pinpointing tools off
+  warzone: { v: WARZONE, delay: WAR_DELAY_D, ring: WAR_RING_KM, asOf: wz.asOf, zones: ZONES },
   // watch-v1: the standing border and Ream watch, every pass kept since the watch began
   watchRules: WATCH, watchKeep: WATCH_KEEP_D, watch: wr.areas,
   aisSrc: state.sea.some((e) => e.ais && e.ais.cov) ? { name: AIS_SOURCE.name, url: AIS_SOURCE.url, credit: AIS_SOURCE.credit, nc: AIS_SOURCE.nc } : undefined,
@@ -302,7 +315,7 @@ fs.writeFileSync(path.join(OUT, "rfi.json"), JSON.stringify(body) + "\n");
 // The page reads it for Watch alerts (index.html addRfiRecords) without the full file
 // Watch alerts (kind "watch") ride along for WATCH_KEEP_D days, so a page that was closed when one was raised still gets it.
 const nw = newSites(body);
-nw.sites = nw.sites.concat(state.watch.recent);
+nw.sites = nw.sites.concat(outsideZones(state.watch.recent, isSea));
 fs.writeFileSync(path.join(OUT, "rfi-new.json"), JSON.stringify(nw) + "\n");
 // score.json: the scorecard history (score-v1), newest last; carried over unchanged on the runs that do not score
 fs.writeFileSync(path.join(OUT, "score.json"), JSON.stringify({ schema: "osap-rfi-score/1", v: SCORE, rules: RULES, fix: FIX, conf: CONF, built: body.built, hist: Array.isArray(state.score) ? state.score : [] }) + "\n");
@@ -314,5 +327,8 @@ fs.writeFileSync(path.join(OUT, "state.json.gz"), zlib.gzipSync(JSON.stringify(s
 console.log(`rfi ${RULES}: listed ${listed.length}, read ${got} new scenes (${flagged} with a flagged listen-only packet), ${miss} without annotation, ${bad} failed; ` +
   `${counts.scenes} scenes ${oldest || "-"}..${newest || "-"} in the window (${counts.hits}/${counts.packets} packets flagged); ${sites.length} possible emitters ` +
   `(${counts.new} new, ${counts.quiet} quiet), ${counts.fixed} placed by crossing passes (bursts on ${counts.bursts} scenes, ${bGot} read this run; ${counts.keptLines} older lines kept from ${counts.keptDays} days, ${lBf} days backfilled); ${Math.round((Date.now() - t0) / 1000)} s` + (acc ? `; answer key: ${acc.groups.in.hit}/${acc.groups.in.n} in-band radars within ${acc.km} km, ${nearN} sites with a known radar or airfield near` : "; answer key not read (" + refsErr + ")") +
-  `; at sea ${counts.sea} single-pass flags (${aisDone} AIS-checked, token ${aisTok}); watch ${counts.run.watchScenes} scenes kept, ${counts.run.watchAlerts} new alerts` + (firstWatch ? " (baseline run)" : "") + (listErr ? "; ERROR " + listErr : ""));
+  `; war zones ${wz.dropped} held back, ${wz.delayed} shown coarse as of ${wz.asOf}; at sea ${counts.sea} single-pass flags (${aisDone} AIS-checked, token ${aisTok}); watch ${counts.run.watchScenes} scenes kept, ${counts.run.watchAlerts} new alerts` + (firstWatch ? " (baseline run)" : "") + (listErr ? "; ERROR " + listErr : ""));
 if (listFails && !listed.length && !got) process.exit(1);
+// stuck data (Shane 20 Nov: "we can't afford to have stuck data. Ever."): scenes were waiting and none could be read for want of
+// an access token. The files above are still published; the red run is the alarm
+if (/^access token/.test(listErr) && queue.length && !got) { console.error("stuck: " + queue.length + " scenes waiting, no access token"); process.exit(1); }

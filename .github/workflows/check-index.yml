@@ -7,6 +7,8 @@ on:
   pull_request:
   push:
     branches: [main]
+  # tools/auto_merge.mjs starts it on main after a merge (a merge made with the workflow token starts no push run)
+  workflow_dispatch:
 permissions:
   contents: read
 # One run per PR (a newer push cancels the older run) and one at a time on main (a waiting run is replaced by the newest push,
@@ -36,13 +38,30 @@ jobs:
       - run: node tests/seal_tier.test.mjs
       # local time and military zone letter at the map readout's grid (assets/osap-zonetime.js, data/basemap/tz-zones.json)
       - run: node tests/zonetime.test.mjs
+      # auto-merge (tools/auto_merge.mjs, .github/workflows/auto-merge.yml): only green, clean, non-draft PRs on main with no open merge-order note
+      - run: node tests/auto_merge.test.mjs
       # the paywall (tools/tiers.mjs, netlify/): what each plan opens, the edge gate, the plan role a payment sets
       - run: npm ci --prefix netlify --no-audit --no-fund
       - run: node tests/tier.test.mjs
+      # Stripe: webhook signature and events, checkout bodies, and plan changes that never open a second subscription
+      - run: node tests/stripe.test.mjs
+      - run: node tests/mail.test.mjs
+      # the OSAP course (tools/course.mjs, netlify/edge-functions/osap-course.js): which plan watches which lesson
+      - run: node tests/course.test.mjs
       # CEO analytics snapshots (tools/ceo_metrics.mjs, netlify/functions/ceo-snapshot.mjs, ceo-metrics.mjs): server token, read-only Stripe
       - run: node tests/ceo_metrics.test.mjs
+      # anonymous feature use counts (tools/usage.mjs, netlify/functions/osap-usage.mjs): no ids, locked tools one bucket
+      - run: node tests/usage.test.mjs
+      # feature scorecards for /team (tools/scorecard_source_check.mjs, netlify/functions/ceo-scorecards.mjs): internal, token-only
+      - run: node tests/scorecard_source_check.test.mjs
+      - run: node tests/scorecard_mt.test.mjs
+      - run: node tests/scorecard_claim_trail.test.mjs
       # owner-only features (tools/locked.mjs, docs/LOCKED_FEATURES.md): deny by default, sealed data, edge functions
       - run: node tests/locked.test.mjs
+      # preview pass (tools/preview_pass.mjs, netlify/functions/osap-preview-pass.mjs): owner only, OSAP PRs only, never a refresh token
+      - run: node tests/preview_pass.test.mjs
+      # North Korea UGFs as published (tools/ugf_lib.mjs, tools/build_ugf.mjs): list checks, sealed data file, who is refused
+      - run: node tests/ugf.test.mjs
       # reviews (tools/reviews.mjs, netlify/functions/osap-reviews.mjs) and when the app asks for one (assets/osap-reviews.js)
       - run: node tests/reviews.test.mjs
       # sensor check beside strike reports (tools/sensor_lib.mjs, rules sensor-v1)
@@ -63,9 +82,12 @@ jobs:
       - run: node tests/rfi_sea.test.mjs
       - run: node tests/rfi_watch.test.mjs
       - run: node tests/rfi_score.test.mjs
+      # inside an active war zone: 30 days late, coarse rings (tools/rfi_warzone.mjs, rules wz-v1)
+      - run: node tests/rfi_warzone.test.mjs
       - run: python3 tests/nisar.test.py
       # radar coverage and blind spots: lowest height seen from the terrain engine, radar horizon (assets/osap-radarcov.js)
       - run: node tests/radarcov.test.mjs
+      - run: node tests/radarsite.test.mjs
       # sensor picture beside strike and outage reports (tools/picture_lib.mjs, rules picture-v1)
       - run: node tests/picture.test.mjs
       # Claim ledger: disputed stories followed past 72 hours (tools/ledger_lib.mjs, tools/claim_ledger.mjs, rules ledger-v1)
@@ -90,11 +112,28 @@ jobs:
       - run: node tests/case_vault.test.mjs
       # Team, Organisation and paid pilot (tools/teams.mjs, netlify/functions/osap-teams.mjs): seats, roles, billing events, team checkout refused while closed
       - run: node tests/teams.test.mjs
+      # team alert areas (tools/team_watches.mjs): roles, team isolation, locked layers refused, alerts only while seats are open
+      - run: node tests/team_watches.test.mjs
+      # team claim watch (tools/claim_watch_lib.mjs, rules cwatch-v1): first look noted only, each change told once, no verdict words
+      - run: node tests/claim_watch.test.mjs
+      # team activity log (tools/team_activity.mjs): admins only, all three sources, call signs not emails, safe CSV
+      - run: node tests/team_activity.test.mjs
       # user support for the owner and support staff (tools/support.mjs, netlify/functions/osap-admin.mjs): roles, privacy,
       # audit log, ops done once, comps, and support never reaching the owner-only locked features
       - run: node tests/support.test.mjs
+      # the Users list and beta codes for the team site (tools/staff_users.mjs, netlify/functions/osap-staff-users.mjs): token
+      # fails closed, owner and ops only, ops limits, no plan/role/owner changes, every view and change audited
+      - run: node tests/staff_users.test.mjs
+      # QA notes from staff testers and the QA feature checklist (tools/qa_notes.mjs, tools/qa_features.mjs, netlify/functions/osap-qa.mjs):
+      # who may write, notes saved once, the team site's token feed, and no owner-only locked feature on the checklist
+      - run: node tests/qa_notes.test.mjs
+      # what happened to each QA note (tools/qa_fixes.mjs, netlify/functions/osap-qa-fixes.mjs): run token writes fixes, team
+      # token writes verdicts, live only from GitHub + the live build, Still broken reopens, no locked words reach the tester
+      - run: node tests/qa_fixes.test.mjs
       # Netlify production deploys come in batches (tools/netlify_ignore.mjs): 15 credits each
       - run: node tests/netlify_ignore.test.mjs
+      # road routing in the paid app: OSAP's relay to Esri World routing, in OSRM form, and the true reason with no key
+      - run: node tests/esri_route.test.mjs
       # a depth-1 run whose origin/main was moved by a fetch must not roll main back (24 Nov 2026 12:07Z)
       - run: bash tests/push_rebase_shallow.test.sh
       # IMB PRC piracy map reader, the NGA ASAM backup (tools/imb_piracy.mjs)
@@ -131,6 +170,10 @@ jobs:
       - run: node tests/dense_statements.test.mjs
       # headline changes (tools/headline_edits.mjs, tools/dense_edits.mjs): same-headline rules, what changed, Wayback copy before the change
       - run: node tests/dense_edits.test.mjs
+      # hand-checked military and dual-use sites for the presence data sets (tools/presence-sites.json): every record cites a source
+      - run: node tests/presence_curated.test.mjs
+      # DoD 1260H list reader (tools/fr1260h.mjs): Federal Register layout quirks (no blank line before a company, page breaks)
+      - run: node tests/presence_1260h.test.mjs
       # OpenAIP airspace builder (tools/refresh_openaip.mjs): restricted kinds only, compact, nc-tagged, no contributor ids
       - run: node tests/openaip.test.mjs
       # U.S. Congress floor votes (tools/dense_congress.mjs, tools/congress_rows.mjs): final votes only, bill named as it is now, news-search rows
@@ -196,6 +239,8 @@ jobs:
       - run: node tests/whatchanged.test.mjs
       - run: node tests/skyline.test.mjs
       - run: node tests/trailmap.test.mjs
+      # Share this trail (assets/osap-trail.js): the first report is the first outlet on the story to make the claim
+      - run: node tests/trail.test.mjs
       - run: node tests/feedparse_image.test.mjs
       - run: node tests/news_pics.test.mjs
       # news item dates: outlets that write local time as UTC, and no item dated in the future (tools/news_date.mjs)
@@ -282,6 +327,10 @@ jobs:
       - run: node tests/mt_facts.test.mjs
       - run: node tests/th_places.test.mjs
       - run: node tests/mt_glossary.test.mjs
+      - run: node tests/mt_original_tap.test.mjs
+      - run: node tests/mt_held.test.mjs
+      - run: node tests/mt_actors.test.mjs
+      - run: node tests/mt_actor_sample.test.mjs
       - run: node tests/mt_thai.test.mjs
       - run: node tests/mt_zh.test.mjs
       - run: node tests/mt_ko.test.mjs
@@ -416,5 +465,12 @@ jobs:
       # 100svh is taller than the page (the iPhone cut-off fixed by PR #712), and the sheet never scrolls sideways
       - run: BROWSER=webkit node tests/phone_fit_smoke.mjs
       - run: BROWSER=webkit node tests/phone_sheet_sideways_smoke.mjs
+      # type to find a country on an iPhone: the search opens full screen with the cursor in the box (assets/osap-cpick.js)
+      - run: BROWSER=webkit node tests/cpick_smoke.mjs
+      # Export PDF in an iPhone Home Screen app makes the PDF on the device, in Safari's engine (assets/osap-pdf.js)
+      - run: BROWSER=webkit node tests/pdf_make_smoke.mjs
       # a finger tap on a live aircraft or ship opens its details, also on a US state page where the state outline lies under it
       - run: BROWSER=webkit node tests/traffic_tap_smoke.mjs
+      # opened with no signal (airplane mode), the app is this release's page, scripts and fonts, not an older saved one, and old
+      # releases do not pile up on the phone (sw.js, Shane 10 Dec 2026)
+      - run: BROWSER=webkit node tests/sw_offline_shell_smoke.mjs

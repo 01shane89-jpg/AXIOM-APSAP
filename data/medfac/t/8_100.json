@@ -1,4 +1,5 @@
 [["n12518185019",9.4665,100.04546,"th",{"name":"Lamai Medical Clinic","amenity":"clinic","healthcare":"clinic"}],
+["n14427674346",9.51628,100.05013,"th",{"amenity":"clinic","healthcare":"clinic","addr:subdistrict":"Bo Put","addr:district":"Ko Samui","addr:province":"Surat Thani","addr:postcode":"84320","opening_hours":"Mo-Su 09:00-19:00","osap:withheld":"1"}],
 ["n1669658716",9.5385,100.06998,"th",{"name":"โรงพยาบาลสมุยอินเตอร์","name:en":"Samui International Hospital","amenity":"hospital","healthcare":"hospital","website":"https://kohsamuihospitalclinic.com","addr:subdistrict":"บ่อผุด","addr:district":"Ko Samui","addr:province":"Surat Thani","addr:postcode":"84320"}],
 ["n3335601435",9.67576,100.06771,"th",{"name":"Southland","amenity":"clinic","healthcare":"clinic"}],
 ["n3632215320",9.70138,100.02195,"th",{"name":"โรงพยาบาลส่งเสริมสุขภาพตำบลบ้านใต้","name:en":"Ban Tai Health Center","amenity":"clinic","healthcare":"clinic","operator":"โรงพยาบาลส่งเสริมสุขภาพตำบล","operator:type":"private"}],

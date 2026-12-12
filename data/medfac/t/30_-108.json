@@ -100,7 +100,7 @@
 ["w252706068",31.74198,-106.44755,"mx",{"name":"IMSS UMF 46","amenity":"hospital","healthcare":"hospital","operator":"Instituto Mexicano del Seguro Social","operator:type":"government"}],
 ["w252838836",31.71385,-106.41939,"mx",{"name":"Poliplaza Médica","amenity":"hospital","healthcare":"hospital"}],
 ["w252838837",31.71325,-106.41953,"mx",{"name":"Poliplaza Médica","amenity":"hospital","healthcare":"hospital","emergency":"yes"}],
-["w253720555",31.70539,-106.43558,"mx",{"name":"IMSS Clínica 35 (Seguro Nuevo)","amenity":"hospital","healthcare":"hospital","emergency":"yes","operator":"Instituto Mexicano del Seguro Social"}],
+["w253720555",31.70539,-106.43558,"mx",{"name":"IMSS Clínica n.º 35 (Seguro Nuevo)","amenity":"hospital","healthcare":"hospital","emergency":"yes","operator":"Instituto Mexicano del Seguro Social","operator:type":"government"}],
 ["w264563357",31.77163,-106.43546,"us",{"name":"University Medical Center Heliport","aeroway":"helipad","wikidata":"Q61720196"}],
 ["w281564292",30.61426,-106.51361,"mx",{"amenity":"hospital"}],
 ["w281564321",30.61427,-106.51361,"mx",{"amenity":"hospital"}],

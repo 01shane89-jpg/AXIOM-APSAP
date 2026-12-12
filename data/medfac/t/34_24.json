@@ -31,6 +31,7 @@
 ["w1545324062",34.85999,24.08759,"gr",{"name":"Gavdos Helistrip","aeroway":"helipad","surface":"concrete"}],
 ["w1545487141",35.29482,25.72443,"gr",{"aeroway":"helipad","surface":"concrete"}],
 ["w1545502970",35.30569,25.4212,"gr",{"aeroway":"helipad","surface":"concrete"}],
+["w1575806855",35.50399,24.03027,"gr",{"name":"Παιδιατρείο Γιαννακάκη Νεκταρία Κουμπέ","amenity":"clinic","healthcare":"clinic","healthcare:speciality":"paediatrics","addr:housenumber":"46","addr:street":"Αλέκου Παναγούλη","addr:city":"Χανιά"}],
 ["w218725922",35.32316,25.38499,"gr",{"aeroway":"helipad"}],
 ["w24062933",35.30501,25.08279,"gr",{"aeroway":"helipad"}],
 ["w243482382",35.3039,25.08341,"gr",{"name":"Πανεπιστημιακό Γενικό Νοσοκομείο Ηρακλείου","name:en":"General University Hospital of Heraklion","amenity":"hospital","healthcare":"hospital","healthcare:speciality":"general;cardiology;surgery;oncology;emergency;dermatology","emergency":"yes","operator":"ΕΣΥ","operator:type":"government","phone":"+302813402111","website":"https://www.pagni.gr/","wikidata":"Q21626610"}],

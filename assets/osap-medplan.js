@@ -42,13 +42,25 @@
   "use strict";
   var W = window, D = document;
   var OVERPASS = ["https://overpass-api.de/api/interpreter", "https://overpass.private.coffee/api/interpreter", "https://maps.mail.ru/osm/tools/overpass/api/interpreter", "https://overpass.kumi.systems/api/interpreter"];
-  /* road routers (assets/osap-sold.js): FOSSGIS and the OSRM demo server in the free version; in the sold version only its own
-     routers, and with none every drive time is the labelled straight-line estimate below */
-  var NOROAD = "no road router in this version";
+  /* road routers (assets/osap-sold.js): FOSSGIS and the OSRM demo server in the free version; in the sold version its own
+     OSRM server, else OSAP's relay to Esri World routing (/api/route/, driving only, no Valhalla so no road-reach areas).
+     When none answers every drive time is the labelled straight-line estimate below, and the plan says why */
+  var NOROAD = W.OSAP_NOROAD ? W.OSAP_NOROAD() : "no road router is set up";
+  /* who answered a road request: the host, or "Esri World routing (via OSAP)" for the sold version's relay */
+  function rname(u) { return W.OSAP_ROUTER_NAME ? W.OSAP_ROUTER_NAME(u) : String(u || "").split("/")[2] || String(u || ""); }
   function host(k, free) { return W.OSAP_HOST ? W.OSAP_HOST(k) : free; }
   var OSRM = [host("osrm", "https://routing.openstreetmap.de/") && host("osrm", "https://routing.openstreetmap.de/") + "routed-car/", host("osrmDemo", "https://router.project-osrm.org/")].filter(Boolean);
   var METEO = "https://api.open-meteo.com/v1/forecast";
   var VH = host("valhalla", "https://valhalla1.openstreetmap.de/"), VALHALLA = VH + "isochrone", VHN = VH ? VH.split("/")[2] : "Valhalla";
+  /* the routers this build asks, in order, by name: what the plan says it routed with (never a router it did not ask) */
+  var RELAYED = OSRM.some(function (u) { return u.indexOf("/api/route/") === 0; });
+  function routerLabel(u) {
+    var h = String(u || "").split("/")[2] || "";
+    return u.indexOf("/api/route/") === 0 ? "Esri World routing (via OSAP)" : h === "routing.openstreetmap.de" ? "FOSSGIS OSRM" : h === "router.project-osrm.org" ? "the OSRM demo server"
+      : h === "valhalla1.openstreetmap.de" ? "FOSSGIS Valhalla" : h ? h + (u === VH ? " (Valhalla)" : " (OSRM)") : "";
+  }
+  var ROUTER_LIST = OSRM.concat(VH ? [VH] : []).map(routerLabel).filter(Boolean);
+  var ROUTERS = ROUTER_LIST.length > 1 ? ROUTER_LIST.slice(0, -1).join(", ") + " or " + ROUTER_LIST[ROUTER_LIST.length - 1] + " (first that answers)" : ROUTER_LIST[0] || "none set up";
   var WIKIDATA = "https://query.wikidata.org/sparql";
   var MAX_HOSP = 14, MAX_CLIN = 8, MAX_AIR = 12, MAX_ROUTE = 32, KEY = "osap-medplan-";
   /* planning assumptions, shown wherever they are used */
@@ -89,9 +101,10 @@
     sof: { name: "OSAP sourced facility list", url: "", note: "Hospitals, airports and U.S. posts researched from named public sources, each linked in the plan." },
     gov: { name: "Official hospital records (HA Thailand open data)", url: "https://data.ha.or.th/", note: "MOPH hospital codes, official type, MOPH service level, beds open, HA accreditation and the programs HA has certified (tools/build_th_registry.mjs, monthly). A certificate confirms only what the certified program cannot run without; no certificate does not mean no service." },
     web: { name: "Hospitals' own websites, read automatically", url: "", note: "Quoted sentences in which a hospital states a service (tools/read_hospital_sites.mjs on GitHub Actions). The hospital's own claim: reported, not confirmed. News, job and procurement pages are left out." },
-    osrm: { name: "Road routing: FOSSGIS OSRM, OSRM demo server, FOSSGIS Valhalla (first that answers)", url: "https://routing.openstreetmap.de/", note: "Road drive time without traffic, checkpoints or damage." },
+    osrm: RELAYED ? { name: "Road routing: Esri World routing, through OSAP's relay", url: "https://www.esri.com/en-us/arcgis/products/location-services/services/routing-directions", note: "Road drive time without live traffic, checkpoints or damage. Road data: Esri and its data partners." }
+      : { name: "Road routing: " + ROUTERS, url: OSRM[0] && /^https:/.test(OSRM[0]) ? OSRM[0].split("/").slice(0, 3).join("/") + "/" : "https://routing.openstreetmap.de/", note: "Road drive time without traffic, checkpoints or damage." },
     pac: { name: "Alternate routes and hazards along them: OSAP's Route tab (assets/osap-route.js)", url: "", note: "Up to three distinct road lines per hospital from the same routers (their own alternatives, else a detour round the incidents reported nearest the fastest line). Hazards are what OSAP already holds within " + 2 + " km of each line from the last 30 days: reports for the open country in the chosen period, UCDP conflict events, GDACS alerts, USGS and national earthquakes, NASA EONET storms, road agency notices once loaded, and your saved NAI/TAI areas. An empty list is not a clearance." },
-    vh: { name: "FOSSGIS Valhalla isochrones", url: "https://valhalla1.openstreetmap.de/", note: "Road reach in 30 and 50 minutes, no traffic." },
+    vh: { name: VH ? VHN + " Valhalla isochrones" : "Road reach (Valhalla isochrones): not set up in this app", url: VH || "", note: "Road reach in 30 and 50 minutes, no traffic." },
     ph: { name: "OSAP stored list of hospitals' published phone numbers", url: "", note: "Each number from an embassy's published hospital list, the hospital's own website (home or contact page) or Wikidata, read on GitHub Actions (tools/read_hospital_phones.mjs) and linked in the plan. Institutional numbers only: no mobile, fax or personal numbers. Used only where OpenStreetMap lists none." },
     wdh: { name: "Wikidata hospitals: phone (P1329), website (P856), beds (P6801)", url: "https://www.wikidata.org/wiki/Q16917", note: "Used only where OpenStreetMap has no value; matched by the OSM wikidata tag or within 300 m. Community data; confirm with the hospital." },
     wd: { name: "Wikidata emergency phone numbers (P2852)", url: "https://www.wikidata.org/wiki/Property:P2852", note: "Community data; confirm locally." },
@@ -350,7 +363,10 @@
     var ac = W.AbortController ? new AbortController() : null, t = setTimeout(function () { if (ac) ac.abort(); }, ms), o = ac ? { signal: ac.signal } : {};
     if (hdr) o.headers = hdr;
     return fetch(url, o).then(function (r) {
-      clearTimeout(t); if (!r.ok) throw new Error("HTTP " + r.status); return r.json();
+      clearTimeout(t);
+      /* a failed answer's own reason where it gives one (OSAP's relays answer {message}), else the HTTP status */
+      if (!r.ok) return r.json().catch(function () { return null; }).then(function (j) { throw new Error((j && typeof j.message === "string" && j.message.slice(0, 300)) || "HTTP " + r.status); });
+      return r.json();
     }, function (e) { clearTimeout(t); throw new Error(e && e.name === "AbortError" ? "no answer in " + Math.round(ms / 1000) + " s" : "network error"); });
   }
   /* Overpass: the first server, then the next one when it fails or has not answered in HEDGE_MS, the first good answer
@@ -910,7 +926,7 @@
      stopping at "Gap". So the sourced hospitals beyond the search radius that a credible source documents (capabilities
      stated one by one, or an official trauma designation) are added, nearest first, up to FAR_KM away; they are marked as
      found by the wider search. OpenStreetMap is not searched farther: it never qualifies. */
-  var FAR_KM = 1500, MAX_FAR = 8;
+  var FAR_KM = 1500, MAX_FAR = 8, FAR_NEAR = 3;
   function documented(h) {
     return !!(h && ((h.caps && Object.keys(h.caps).some(function (k) { return h.caps[k] && h.caps[k].src && !/wiki|openstreetmap/i.test((h.caps[k].srcname || "") + " " + h.caps[k].src); })) ||
       (h.trauma_level && !/wiki|openstreetmap/i.test((h.trauma_srcname || h.srcname || "") + " " + (h.trauma_src || h.src || "")))));
@@ -922,11 +938,20 @@
       var m = distM(o, [h.lat, h.lon]); if (m <= rH || m > FAR_KM * 1000) return;
       L.push({ h: h, m: m });
     });
-    return L.sort(function (a, b) { return a.m - b.m; }).slice(0, MAX_FAR).map(function (x) {
+    /* nearest first, but not only the nearest (Shane 2026-12-06, from Lop Buri: "I don't see bumrungrad as an option"): the
+       eight nearest documented hospitals were all mid-size private hospitals on Bangkok's northern edge, crowding out the
+       referral centres 15 km further in. So the FAR_NEAR nearest are kept, and the rest of the MAX_FAR places go to the
+       most capable by documented level (byCap). */
+    var F = L.sort(function (a, b) { return a.m - b.m; }).map(function (x) {
       var h = x.h;
       return capability({ id: "sof:" + (h.id || h.name), kind: "hospital", name: clip(h.name, 90), lat: h.lat, lon: h.lon, m: x.m, brg: brg(o, [h.lat, h.lon]), far: true,
         osm: "", src: h.src, srcname: h.srcname, sofRec: h, er: "", addr: h.address ? clip(h.address, 160) : "", phone: "", web: "" }, sofList);
     });
+    /* the most capable are looked for no farther than twice the distance of the last of the nearest (at least 150 km), so
+       a referral centre across the country does not take the place of one an hour further down the road */
+    var keep = F.slice(0, FAR_NEAR), lim = keep.length ? Math.max(150000, 2 * keep[keep.length - 1].m) : Infinity;
+    var best = F.slice(FAR_NEAR).filter(function (f) { return f.m <= lim; }).sort(byCap).slice(0, MAX_FAR - keep.length);
+    return keep.concat(best).sort(function (a, b) { return a.m - b.m; });
   }
 
   /* ---------- routing ---------- */
@@ -937,7 +962,7 @@
       return getJSON(OSRM[i] + path, ms).then(function (j) {
         if (!j || j.code !== "Ok") throw new Error((j && (j.message || j.code)) || "no answer");
         return { j: j, host: OSRM[i] };
-      }).catch(function (e) { errs.push(OSRM[i].split("/")[2] + ": " + e.message); return go(i + 1); });
+      }).catch(function (e) { errs.push(rname(OSRM[i]) + ": " + e.message); return go(i + 1); });
     }
     return go(0);
   }
@@ -954,7 +979,7 @@
       return vhMatrix(o, list).catch(function (e2) {
         /* no router answered: a labelled estimate so the golden hour can still be judged */
         list.forEach(function (f) { f.rm = f.m * 1.4; f.s = f.rm / (50000 / 3600); f.est = true; });
-        throw new Error(e1.message + "; " + VHN + ": " + e2.message);
+        throw new Error(VH ? e1.message + "; " + VHN + ": " + e2.message : e1.message);
       });
     });
   }
@@ -1003,7 +1028,7 @@
       }); });
       return { s: R.duration, m: R.distance, line: ((R.geometry && R.geometry.coordinates) || []).map(function (c) { return [c[1], c[0]]; }),
         roads: roads.filter(function (x) { return x.m >= 1000; }).slice(0, 8), host: r.host };
-    }).catch(function (e1) { return vhRoute(o, f).catch(function (e2) { throw new Error(e1.message + "; " + VHN + ": " + e2.message); }); });
+    }).catch(function (e1) { return vhRoute(o, f).catch(function (e2) { throw new Error(VH ? e1.message + "; " + VHN + ": " + e2.message : e1.message); }); });
   }
   function isochrone(o) {
     if (!VH) return Promise.reject(new Error(NOROAD));
@@ -1847,9 +1872,12 @@
           if (fit.ok) { pick = { f: L[i], fit: fit }; break; }
           by.push({ facility_id: L[i].id, f: L[i], reason: fit.missing.length ? "lacks_required_capability" : role === "primary" && fit.met.length === st.required.length ? "no_meaningful_stabilisation_benefit" : "receiving_capability_unconfirmed", fit: fit });
         }
+        var up = c.id === "cat.major_trauma" && role === "secondary" && pick ? bestInGolden(pick, L.slice(i + 1), st, c.stages.tertiary) : null;
+        if (up) pick = up;
         var row = { casualty_category: c.id, label: c.label, role: role, state: pick ? "filled" : "gap", bypassed: by.slice(0, 5), required: st.required, decision_note: DECISION_NOTE };
         if (role === "tertiary") row.specialty = c.specialty;
-        if (pick) { var b = bestWay(pick.f); row.choice = { facility_id: pick.f.id, f: pick.f, way: b[1], time_to_required_care: { s: Math.round(b[0]), basis: "estimate" }, met: pick.fit.met, missing: pick.fit.missing, unknown: pick.fit.unknown.concat(pick.fit.crowd), gain: pick.fit.gain }; }
+        if (pick) { var b = bestWay(pick.f); row.choice = { facility_id: pick.f.id, f: pick.f, way: b[1], time_to_required_care: { s: Math.round(b[0]), basis: "estimate" }, met: pick.fit.met, missing: pick.fit.missing, unknown: pick.fit.unknown.concat(pick.fit.crowd), gain: pick.fit.gain };
+          if (pick.over) row.near_tie = pick.over; }
         if (c.id === "cat.major_trauma") analystPick(row, st, H);
         rows.push(row);
       });
@@ -1859,6 +1887,33 @@
       var st0 = stabStop(c, R3, s); if (st0) rows.push(st0);
     });
     return rows;
+  }
+  /* Secondary for major trauma inside the golden hour (Shane 2026-12-06: "Ananda mahidol is actually probably a trauma 2
+     minus hospital. Why doesn't it show up as the primary?" and "we need to consider the golden hour and possible time wasted
+     going to a less capable hospital"): of the hospitals that qualify for Secondary and are reached inside the golden hour,
+     the one with the highest trauma level (official first, else the equivalent assessed from documented capabilities) is
+     planned, the quicker on equal levels. With none inside the golden hour the quickest that qualifies stays. Primary stays
+     the quickest hospital giving a meaningful increase in care; bypassTiming then compares stopping there and transferring
+     (time there, transfer activation, transfer drive) with going straight to Secondary, so the time a less capable stop
+     would waste is counted. A hospital that qualifies for Tertiary is left to that row. Only levels a credible source supports count, never a hospital's reputation. The quicker
+     hospital passed over is kept on the row (near_tie) and named in "Why this hospital". */
+  function tieLvl(f) { return f.trauma ? (f.lvl || 5.5) : (f.eq && f.eq.level) || 9; }
+  function bestInGolden(pick, rest, st, ter) {
+    var t0 = bestWay(pick.f)[0], gs = GOLDEN_MIN * 60, best = pick;
+    if (t0 > gs) return null;
+    rest.forEach(function (f) {
+      /* a hospital that qualifies for Tertiary is left to the Tertiary row, whose bypass check already goes straight there
+         when it is inside the golden hour */
+      if (bestWay(f)[0] > gs || tieLvl(f) >= tieLvl(best.f) || stageFit(f, ter).ok) return;
+      var fit = stageFit(f, st); if (fit.ok) best = { f: f, fit: fit };
+    });
+    if (best === pick) return null;
+    best.over = { facility_id: pick.f.id, f: pick.f, time_s: Math.round(t0), level: tieLvl(pick.f), chosen_level: tieLvl(best.f) };
+    return best;
+  }
+  function tieWhy(r) {
+    var o = r.near_tie; if (!o) return "";
+    return "; planned over " + o.f.name + " (" + mins(Math.max(0, r.choice.time_to_required_care.s - o.time_s)) + " quicker, " + tierLabel(o.f) + ") as the highest documented trauma level inside the golden hour";
   }
   /* an alternate MTF for each role (Shane 2026-10-04: "the map shows no alternate MTFs"): the next hospital that also qualifies
      on capabilities a credible source documents, leaving out hospitals already used in this casualty type's plan. Nothing
@@ -1958,7 +2013,7 @@
       var byp = r.bypass ? "; bypass: going direct reaches " + (r.role === "primary" ? "Secondary" : "Tertiary") + " care in " + mins(r.bypass.direct_time.s) + " (via here " + mins(r.bypass.via_time.s) + "), so this is the stabilization option" : "";
       if (r.analyst) { out.push({ f: f, role: nm, why: [nm], row: r, reason: nm + " for major trauma: " + selWhy(r) + byp }); return; }
       out.push({ f: f, role: nm, why: [nm], row: r, reason: nm + " for major trauma: " + (f.far ? "found by the wider search (nothing nearer has it documented), " : "") + tierLabel(f) + ", " + mins(r.choice.time_to_required_care.s) + " from injury by " + r.choice.way + " (" + golden(r.choice.time_to_required_care.s).t.toLowerCase() + ")" +
-        "; documented: " + andList(capNames(r.choice.met.concat(r.choice.gain.filter(function (k) { return r.choice.met.indexOf(k) < 0; })))) + byp });
+        "; documented: " + andList(capNames(r.choice.met.concat(r.choice.gain.filter(function (k) { return r.choice.met.indexOf(k) < 0; })))) + tieWhy(r) + byp });
     });
     return out;
   }
@@ -2203,7 +2258,7 @@
       var cap = (f.why || []).slice(); if (f.beds && cap.indexOf(f.beds + " beds") < 0) cap.push(f.beds + " beds"); if (f.pad && cap.indexOf("helipad on site") < 0) cap.push("helipad on site");
       /* a small role label, not a block (Shane 2026-10-04: "the big red primary button makes no sense") */
       var rw = p.row, lab = '<span class="mprole r-' + p.role.slice(0, 3).toLowerCase() + '">' + esc(p.why.join(" + ")) + "</span>" +
-        '<span class="mprl">major trauma · ' + esc(mins(rw.choice.time_to_required_care.s)) + " by " + esc(rw.choice.way) + (rw.role !== "stabilization" && !rw.stop ? " · bypassed" : "") + "</span>";
+        '<span class="mprl">major trauma · ' + esc(mins(rw.choice.time_to_required_care.s)) + " by " + esc(rw.choice.way) + (rw.role !== "stabilization" && !rw.stop && !rw.same_as ? " · bypassed" : "") + "</span>";
       return '<tr data-mp-role="' + esc(p.role) + '"><td><span class="mprow">' + lab + "</span><b>" + esc(facTag(s, f) || "H" + (H + 1)) + " " + esc(f.name) + "</b>" +
         (rw.analyst ? '<span class="mpmine">Your choice</span>' : "") + '<span class="sub">' + qLvl(f) + " · " + qTimes(f) + "</span>" +
         (rw.analyst && rw.analyst.not_documented.length ? '<span class="sub mpwarn">Not documented by a credible source for ' + esc(ROLE_NAME[rw.role]) + ": " + esc(andList(capNames(rw.analyst.not_documented))) + ". Confirm with the hospital.</span>" : "") + lowTag(f) + ctHtml(f) +
@@ -2320,7 +2375,7 @@
           (r.roads.length ? '<p class="obs">Main roads: ' + esc(r.roads.map(function (q) { return q.n + " (" + km(q.m) + ")"; }).join(" → ")) + "</p>" : "") +
           '<p class="obs noprint">Drawn on the map as a ' + ["red", "dark", "dark dashed"][i] + " line." + (W.OSAP_ROUTE_SEED ? ' <button type="button" class="refresh" data-mp-route="' + esc(f.id) + '">Open in Route</button>' : "") + "</p>"
           : x.err ? '<p class="obs mpwarn">No road route (' + esc(clip(x.err, 120)) + ").</p>" : '<p class="obs">Working out the route…</p>') + pacHtml(s, f);
-    }).join("") + (s.pac ? '<p class="obs">Lines P, A and C are an order (fastest first), not a judgment: the planner decides which to drive. Alternates are drawn on the map in blue, A dashed and C dotted. Hazards are what OSAP already holds near each line; an empty list is not a clearance.</p>' : "") + '<p class="obs">Road routes on OpenStreetMap roads from the first router that answered (FOSSGIS OSRM, the OSRM demo server or FOSSGIS Valhalla): no traffic, checkpoints, closures or damage. Drive each route or check it against current reporting.</p>';
+    }).join("") + (s.pac ? '<p class="obs">Lines P, A and C are an order (fastest first), not a judgment: the planner decides which to drive. Alternates are drawn on the map in blue, A dashed and C dotted. Hazards are what OSAP already holds near each line; an empty list is not a clearance.</p>' : "") + (s.rts.some(function (x) { return x.r; }) ? '<p class="obs">' + esc(RELAYED && ROUTER_LIST.length === 1 ? "Road routes from Esri's World routing service, through OSAP's relay (road data: Esri and its data partners)" : "Road routes on OpenStreetMap roads from the first router that answered (" + ROUTERS.replace(/ \(first that answers\)$/, "") + ")") + ": no traffic, checkpoints, closures or damage. Drive each route or check it against current reporting.</p>" : "");
   }
   /* air golden-hour rings round the POI: the flight that still arrives inside 50 and 60 minutes after the launch time and
      the time on the ground */
@@ -2810,7 +2865,7 @@
     if (s.gov) ["def", "sp", "kpi", "icu"].forEach(function (k) { li.push([MOPH_SRC[k], "read " + MOPH_SRC[k].at + "; what each MOPH service level has, used as inferred capability"]); });
     if (s.web || s.webErr) li.push([SRC.web, s.webErr ? "not read: " + s.webErr : "read " + String(s.web.read_at || "").slice(0, 10) + ", " + s.web.facilities.length + " hospitals"]);
     if (s.ph || s.phErr) li.push([SRC.ph, s.phErr ? "not read: " + s.phErr : "read " + String(s.ph.read_at || "").slice(0, 10) + ", numbers for " + Object.keys(s.ph.hospitals).length + " hospitals in the country, " + (s.phN || 0) + " used in this plan"]);
-    li.push([SRC.osrm, s.routeErr ? "not reached, drive times estimated: " + s.routeErr : s.route ? "answered by " + s.route.split("/")[2] : s.fac ? "reading…" : "waiting"]);
+    li.push([SRC.osrm, s.routeErr ? "not reached, drive times estimated: " + s.routeErr : s.route ? "answered by " + rname(s.route) : s.fac ? "reading…" : "waiting"]);
     if (s.pac) { var pk = Object.keys(s.pac).map(function (k) { return s.pac[k]; }); li.push([SRC.pac, pk.some(function (x) { return x.busy; }) ? "reading…" : pk.filter(function (x) { return x.L; }).length + " of " + pk.length + " hospitals routed" + (pk.some(function (x) { return x.err; }) ? "; not reached: " + clip(pk.filter(function (x) { return x.err; })[0].err, 100) : "")]); }
     li.push([SRC.vh, s.isoErr ? "not reached: " + s.isoErr : s.iso ? "read" : "reading…"]);
     if (s.fac) li.push([SRC.wdh, s.wdErr ? "not reached: " + s.wdErr : s.wdAt ? "read " + dual(s.wdAt, true) + "; filled gaps for " + s.wdN + " hospital" + (s.wdN === 1 ? "" : "s") : "reading…"]);
@@ -3086,6 +3141,17 @@
   /* ---------- the printed map: OpenStreetMap tiles and the plan drawn on a canvas, so it prints on every device ---------- */
   /* the sold version (assets/osap-sold.js) prints the plan on a plain map: tile.openstreetmap.org is not for paid products */
   var TILE_URL = W.OSAP_SOLD ? "" : "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
+  /* the printed plan's street map. The sold version (the live site since Stripe opened) has no OpenStreetMap tiles, so every
+     printed plan came out on blank grey (Shane 2026-12-06, iPhone: "The basemap could not be loaded"). It now takes Esri's
+     street map from the Static Basemap Tiles service with the site's ArcGIS Location Platform key (OSAP_ESRI_STATIC, licensed
+     for a paid product; 512-pixel squares, drawn one zoom level up so labels keep their size). A copy with no key and no
+     OpenStreetMap keeps the plain map and says so. */
+  var ESRI_STREETS_ATTR = "Powered by Esri | Esri, TomTom, Garmin, FAO, NOAA, USGS, \u00a9 OpenStreetMap contributors, GIS User Community";
+  function printBase() {
+    if (!W.OSAP_SOLD) return { url: "https://tile.openstreetmap.org/{z}/{x}/{y}.png", size: 256, attrib: "" };
+    var u = W.OSAP_ESRI_STATIC ? W.OSAP_ESRI_STATIC("arcgis/streets") : "";
+    return u ? { url: u, size: 512, attrib: ESRI_STREETS_ATTR, esri: true } : { url: "", size: 256, attrib: "" };
+  }
   function wpx(p, z) {
     var n = 256 * Math.pow(2, z), la = Math.max(-85, Math.min(85, p[0])) * Math.PI / 180;
     return [(p[1] + 180) / 360 * n, (1 - Math.log(Math.tan(la) + 1 / Math.cos(la)) / Math.PI) / 2 * n];
@@ -3185,10 +3251,13 @@
     var g = cv.getContext("2d"); g.scale(K, K);
     function xy(p) { var q = wpx(p, z); return [q[0] - c0[0], q[1] - c0[1]]; }
     var jobs = [], alt = false;
-    for (var tx = Math.floor(c0[0] / 256); tx <= Math.floor((c0[0] + Wd) / 256); tx++)
-      for (var ty = Math.floor(c0[1] / 256); ty <= Math.floor((c0[1] + Ht) / 256); ty++)
-        (function (tx, ty) { jobs.push(tileImg(z, tx, ty, focus && focus.tile).then(function (r) { return { im: r && r.im, alt: r && r.alt, x: tx * 256 - c0[0], y: ty * 256 - c0[1] }; })); })(tx, ty);
-    function attrTxt() { return (focus && focus.attrib) || (alt ? "Map data © OpenStreetMap contributors, Esri" : "Map data © OpenStreetMap contributors"); }
+    /* the basemap: the caller's own (satellite on the briefing slide), else the street map this version has (printBase) */
+    var B = focus && focus.tile ? { url: focus.tile, size: 256, attrib: focus.attrib } : printBase(), TS = B.size, tz = z - Math.round(Math.log(TS / 256) / Math.LN2);
+    if (tz < 0) { tz = z; TS = 256; }
+    if (B.url) for (var tx = Math.floor(c0[0] / TS); tx <= Math.floor((c0[0] + Wd) / TS); tx++)
+      for (var ty = Math.floor(c0[1] / TS); ty <= Math.floor((c0[1] + Ht) / TS); ty++)
+        (function (tx, ty) { jobs.push(tileImg(tz, tx, ty, B.url).then(function (r) { return { im: r && r.im, alt: r && r.alt, x: tx * TS - c0[0], y: ty * TS - c0[1] }; })); })(tx, ty);
+    function attrTxt() { return B.attrib || (alt ? "Map data © OpenStreetMap contributors, Esri" : "Map data © OpenStreetMap contributors"); }
     function overlays() {
       var mpp = 156543.03392 * Math.cos(s.o[0] * Math.PI / 180) / Math.pow(2, z);
       items.forEach(function (it) {
@@ -3221,10 +3290,10 @@
     return Promise.all(jobs).then(function (tiles) {
       g.fillStyle = "#eef0f2"; g.fillRect(0, 0, Wd, Ht);
       var got = tiles.filter(function (t) { return t.im; });
-      got.forEach(function (t) { g.drawImage(t.im, t.x, t.y, 256, 256); });
+      got.forEach(function (t) { g.drawImage(t.im, t.x, t.y, TS, TS); });
       alt = got.some(function (t) { return t.alt; });
       overlays();
-      try { return { url: cv.toDataURL("image/png"), base: got.length > 0, z: z, miss: tiles.length - got.length, alt: alt }; }
+      try { return { url: cv.toDataURL("image/png"), base: got.length > 0, z: z, miss: tiles.length - got.length, alt: alt, esri: !!B.esri && got.length > 0 }; }
       catch (e) {
         /* a tile without CORS taints the canvas: draw the plan without the basemap */
         g.setTransform(K, 0, 0, K, 0, 0); g.fillStyle = "#eef0f2"; g.fillRect(0, 0, Wd, Ht); overlays();
@@ -3342,7 +3411,7 @@
             decision: r.decision ? { rule: r.decision.rule, decision: r.decision.decision, reason: r.decision.reason, from: r.via.from, direct: r.decision.direct, via: r.decision.via, access: r.decision.access, golden_s: r.decision.golden_s, basis: "estimate" } : null };
         }) };
       }),
-      routes: (s.rts || []).map(function (x) { return { facility_id: x.f.id, s: x.r ? Math.round(x.r.s) : null, m: x.r ? Math.round(x.r.m) : null, src: s.route ? s.route.split("/")[2] : "" }; }),
+      routes: (s.rts || []).map(function (x) { return { facility_id: x.f.id, s: x.r ? Math.round(x.r.s) : null, m: x.r ? Math.round(x.r.m) : null, src: s.route ? rname(s.route) : "" }; }),
       pac: s.pac ? Object.keys(s.pac).map(function (id) {
         var x = s.pac[id];
         return { facility_id: id, state: x.busy ? "pending" : x.err ? "failed" : "done", err: x.err || "", hazard_km: HAZ_KM, hazard_days: HAZ_DAYS,
@@ -3463,7 +3532,7 @@
     var ready = mapImage(1000, 640, split ? { items: mi.filter(function (x) { return x[0] !== "ring"; }), pts: groundPts(s) } : { items: mi, pts: groundPts(s).concat(ringPts(s)) }).then(function (m) {
       var im = D.getElementById("mpd-map"), cap = D.getElementById("mpd-cap"); if (!im) return;
       im.src = m.url;
-      if (cap) cap.textContent = baseNote(m, "The basemap could not be loaded; the plan is drawn without it. ") + "Straight north up, Web Mercator, zoom " + m.z + ". Routes from the road router; rings and outlines as set in section 1." +
+      if (cap) cap.textContent = baseNote(m, "The basemap could not be loaded; the plan is drawn without it. ") + "Straight north up, Web Mercator, zoom " + m.z + ". " + (ST && ST.rts && ST.rts.some(function (x) { return x.r; }) ? "Road routes from " + (RELAYED && ROUTER_LIST.length === 1 ? "Esri World routing" : "the road router") : "No road routes" + (ST && ST.routeErr ? " (" + clip(ST.routeErr, 120) + ")" : "")) + "; rings and outlines as set in section 1." +
         (split ? " The air rings reach beyond this map, so they are on the air evacuation map with the golden hour." : "");
       return new Promise(function (r) { if (im.complete) r(); else { im.onload = r; im.onerror = r; } });
     }).catch(function () { var cap = D.getElementById("mpd-cap"); if (cap) cap.textContent = "The map could not be drawn on this device."; });
@@ -3558,7 +3627,7 @@
     var main = one(dim.mw, dim.mh, { items: its(near, true), pts: pts(near) });
     var inset = far.length ? one(dim.iw, dim.ih, { items: its(far, false), pts: pts(far) }) : one(dim.iw, dim.ih, { items: its(d.fac, false), pts: pts(d.fac), out: 3 });
     return Promise.all([main, inset]).then(function (r) {
-      function cap(m) { return (m.sat ? "Satellite imagery (Esri World Imagery)" : m.base ? "OpenStreetMap" : "No basemap could be loaded") + ", north up, zoom " + m.z + (m.miss ? ", " + m.miss + " squares missing" : ""); }
+      function cap(m) { return (m.sat ? "Satellite imagery (Esri World Imagery)" : m.esri ? "Esri street map" : m.base ? "OpenStreetMap" : "No basemap could be loaded") + ", north up, zoom " + m.z + (m.miss ? ", " + m.miss + " squares missing" : ""); }
       return { main: { url: r[0].url, cap: cap(r[0]) }, inset: { url: r[1].url, cap: cap(r[1]), kind: far.length ? "far" : "area", far: far.map(function (x) { return x.n; }) } };
     });
   }
@@ -3977,7 +4046,7 @@
     if (s.web) L.push([SRC.web, "read " + String(s.web.read_at || "").slice(0, 10)]);
     if (s.ph) L.push([SRC.ph, "read " + String(s.ph.read_at || "").slice(0, 10)]);
     L.push([SRC.wdh, s.wdErr ? "not reached: " + s.wdErr : s.wdAt ? "read " + dual(s.wdAt, true) : "reading…"]);
-    if (s.from) L.push([SRC.osrm, s.r && s.r.host ? "answered by " + String(s.r.host).split("/")[2] : s.r && s.r.err ? "not reached: " + s.r.err : "reading…"]);
+    if (s.from) L.push([SRC.osrm, s.r && s.r.host ? "answered by " + rname(s.r.host) : s.r && s.r.err ? "not reached: " + s.r.err : "reading…"]);
     L.push([SRC.tricare, "regional call centers as published"]);
     return "<h3>Sources and fingerprint</h3><ul>" + L.map(function (x) { return srcLi(x[0], x[1]); }).join("") + "</ul>" +
       '<p class="obs mpfp">Each line above says where it comes from; a source\'s statement is that source\'s claim. Assessment fingerprint (SHA-256 of the assessment record: the hospital, every stated capability with its status, confidence and source, the trauma designation and equivalent level, contacts, the chosen point and road time, and when it was built; rule ' + SOLO_RULE + '): <code id="mps-fp">computing…</code></p>';
@@ -4206,6 +4275,6 @@
   /* road: the plan's own road routing for other tools (the DZSO sheet's ground evacuation): times(o, places) fills each place's
      s (seconds), rm (metres) and est (true when no router answered and it is the labelled straight-line estimate) and gives the
      router used; route(o, place) gives { s, m, line, roads, host } */
-  W.OSAP_MEDPLAN = { road: { times: driveTimes, route: route }, open: open, close: close, _takKml: medKml, printView: printView, assessView: assessView, hospital: hospital, _solo: function () { return SOLO; }, _tcArea: tcArea, _picks: function () { return picks(ST); }, _tileKeys: tileKeys, _ccNear: ccNear, _poly6: poly6, _tierLabel: tierLabel, _rankOf: rankOf, _hosp: function () { return ST && ST.fac ? ST.fac.H : []; }, _capOk: capOk, _shown: function () { return ST ? shownItems().map(function (x) { return x.g; }) : []; }, _equiv: equivLevel, _eqText: eqText, _tClass: tClass, _tcText: tcText, _roles: function () { return planRoles(ST); }, _fields: function () { return fieldVals(); }, _sortOsm: sortOsm, _wxFlags: wxFlags, _parseGrid: parseGrid, _facName: facName, _centre: centre,
+  W.OSAP_MEDPLAN = { road: { times: driveTimes, route: route }, open: open, close: close, drawn: function () { return !!layer; }, _takKml: medKml, printView: printView, assessView: assessView, hospital: hospital, _solo: function () { return SOLO; }, _tcArea: tcArea, _picks: function () { return picks(ST); }, _tileKeys: tileKeys, _ccNear: ccNear, _poly6: poly6, _tierLabel: tierLabel, _rankOf: rankOf, _hosp: function () { return ST && ST.fac ? ST.fac.H : []; }, _capOk: capOk, _shown: function () { return ST ? shownItems().map(function (x) { return x.g; }) : []; }, _equiv: equivLevel, _eqText: eqText, _tClass: tClass, _tcText: tcText, _roles: function () { return planRoles(ST); }, _fields: function () { return fieldVals(); }, _sortOsm: sortOsm, _wxFlags: wxFlags, _parseGrid: parseGrid, _facName: facName, _centre: centre,
     _capability: capability, _golden: golden, _flightS: flightS, _phoneOf: phoneOf, _webOf: webOf, _boxDist: boxDist };
 })();

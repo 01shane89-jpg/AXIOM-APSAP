@@ -10,6 +10,8 @@ import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
 import { extname, join, normalize } from "node:path";
 import { chromium } from "playwright";
+import { lockedAsset } from "../tools/locked.mjs";
+import { TERMS_VERSION } from "../tools/terms.mjs"; // every account here has agreed to the Terms, so OSAP opens without the Terms screen
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".json": "application/json", ".png": "image/png", ".svg": "image/svg+xml", ".webmanifest": "application/manifest+json" };
 const root = process.cwd();
 const uid = (n) => "00000000-0000-4000-8000-00000000000" + n;
@@ -21,10 +23,10 @@ const users = {
 };
 const PASSWORDS = { "mid@test": "tok-mid", "full@test": "tok-full", "free@test": "tok-free" };
 const PW = { "mid@test": "password1", "full@test": "password1", "free@test": "password1" }; // each account's password
-const recovered = [], signups = [];
+const recovered = [], signups = [], signupTerms = [];
 const ALIAS = {}; let mint = 0; // a renewed token is a new string for the same account, as Identity's are
 const meta = {}; // app_metadata as the admin API holds it, by user id
-for (const t in users) meta[users[t].id] = { roles: users[t].roles };
+for (const t in users) meta[users[t].id] = { roles: users[t].roles, osap_terms: { version: TERMS_VERSION, at: "2026-10-01T00:00:00Z" } };
 const asAdmin = (who) => ({ id: who.id, email: who.email, created_at: "2026-10-01T00:00:00Z", confirmed_at: "2026-10-01T00:05:00Z", last_sign_in_at: "2026-10-18T00:00:00Z", app_metadata: meta[who.id] });
 let gate = true, base = "";
 async function file(res, p) {
@@ -67,7 +69,7 @@ const server = createServer(async (req, res) => {
     }
     if (what === "recover") { recovered.push(JSON.parse(await R.text()).email); res.writeHead(200, { "content-type": "application/json" }); res.end("{}"); return; }
     if (what === "signup") {
-      const b = JSON.parse(await R.text()); signups.push(b.email);
+      const b = JSON.parse(await R.text()); signups.push(b.email); signupTerms.push((b.data || {}).osap_terms || null);
       if (PW[b.email]) { res.writeHead(400, { "content-type": "application/json" }); res.end(JSON.stringify({ code: 400, msg: "A user with this email address has already been registered" })); return; }
       res.writeHead(200, { "content-type": "application/json" }); res.end(JSON.stringify({ id: uid(9), email: b.email })); return;
     }
@@ -85,6 +87,12 @@ const server = createServer(async (req, res) => {
   if (p === "api/osap-users") return send(res, await USERS(R));
   if (p === "api/osap-codes") return send(res, await CODES(R));
   if (p === "api/osap-reviews") return send(res, await REVIEWS(R));
+  if (p === "api/osap-qa") return send(res, await QA(R));
+  // the owner-only app files (netlify/edge-functions/osap-locked.js): 404 for every account but the owner's, as on the live site
+  if (lockedAsset(p)) {
+    const t = (/nf_jwt=([^;]+)/.exec(req.headers.cookie || "") || [])[1], who = users[t] || users[ALIAS[t]];
+    if (!who || !(who.roles.includes("owner") || who.email === "boss@test")) { res.writeHead(404); res.end(); return; }
+  }
   if (/^(data|source)\//.test(p)) {
     const r = await GATE(R);
     if (r) return send(res, r);
@@ -103,8 +111,11 @@ const ACCOUNT = (await import("../netlify/functions/osap-account.mjs")).default;
 const USERS = (await import("../netlify/functions/osap-users.mjs")).default;
 const codesFn = await import("../netlify/functions/osap-codes.mjs"), CODES = codesFn.default;
 const codeStore = (await import("./codes_store.mjs")).memoryStore(); codesFn.useStore(() => codeStore);
+const auditStore = (await import("./codes_store.mjs")).memoryStore(); codesFn.useAuditStore(() => auditStore); // the owner's code changes are audited (Blobs "osap-admin")
 const reviewsFn = await import("../netlify/functions/osap-reviews.mjs"), REVIEWS = reviewsFn.default;
 const reviewStore = (await import("./codes_store.mjs")).memoryStore(); reviewsFn.useStore(() => reviewStore);
+const qaFn = await import("../netlify/functions/osap-qa.mjs"), QA = qaFn.default;
+const qaStore = (await import("./codes_store.mjs")).memoryStore(); qaFn.useStore(() => qaStore);
 
 const browser = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {});
 let fails = 0;
@@ -205,6 +216,77 @@ gate = true;
   ok(errors.length === 0, "Free: no page errors " + errors.join(" | "));
   await ctx.close();
 }
+// 3b. Today, signed in (Shane 2026-12-06): the name and plan at the top, a tap opens the plans; a Settings gear opens the
+// same Settings panel as the map's, over Today; Escape closes the panel, not Today. On a phone both fit the header.
+for (const [tok, vp, tag] of [["tok-free", { width: 1400, height: 900 }, "desktop"], ["tok-free", { width: 390, height: 844 }, "phone"], ["tok-full", { width: 1400, height: 900 }, "Full"]]) {
+  const { ctx, p, errors } = await open(tok, "", 3600e3, undefined, vp);
+  /* the app opens on the map since 2026-12-07 (with an offer of Today); open Today */
+  await p.evaluate(() => window.OSAP_TODAY && window.OSAP_TODAY.show()); await p.waitForTimeout(400);
+  const top = await p.evaluate(() => {
+    const T = document.getElementById("today"), a = T && T.querySelector("[data-acct]"), g = T && T.querySelector("[data-tdset]");
+    const box = (el) => { if (!el) return null; const r = el.getBoundingClientRect(); return { l: Math.round(r.left), r: Math.round(r.right), t: Math.round(r.top), h: Math.round(r.height) }; };
+    return { today: !!(T && !T.hidden), acct: a ? a.textContent : null, up: !!(a && a.querySelector(".tdup")), a: box(a), g: box(g), gl: g ? g.getAttribute("aria-label") || g.textContent : null, sw: document.documentElement.scrollWidth, tw: T ? T.scrollWidth : 0, w: innerWidth };
+  });
+  const free = tok === "tok-free";
+  ok(top.today && top.acct === (free ? "freeFreeUpgrade" : "fullFull") && top.up === free, tag + " Today: the name and plan at the top" + (free ? ", with Upgrade" : ", no Upgrade on the top plan") + " " + JSON.stringify(top));
+  ok(top.a && top.g && top.a.t < 160 && top.g.t < 160 && top.a.r <= top.w && top.g.r <= top.w && top.a.h >= 40 && top.g.h >= 40 && top.tw <= top.w, tag + " Today: the chip and the Settings gear sit in the header, inside the screen, 40 px tall or more");
+  if (process.env.SHOT_DIR) await p.screenshot({ path: process.env.SHOT_DIR + "/today-acct-" + tag + ".png" });
+  await p.click("#today [data-acct]"); await p.waitForTimeout(300);
+  const dlg = await wall(p);
+  ok(dlg && /Plan and sign-in/.test(dlg.text) && (free ? /Mid/.test(dlg.text) && /Full/.test(dlg.text) : true), tag + " Today: tapping the chip opens Plan and sign-in with the plans");
+  await p.click("#tierdlg .x"); await p.waitForTimeout(200);
+  ok(!(await wall(p)) && (await p.evaluate(() => !document.getElementById("today").hidden)), tag + " Today: closing the plans leaves Today open");
+  await p.click("#today [data-tdset]"); await p.waitForTimeout(300);
+  const pop = await p.evaluate(() => {
+    const P = document.getElementById("tidy-pop"); if (!P || P.hidden) return null;
+    const r = P.getBoundingClientRect(), hit = document.elementFromPoint(r.left + r.width / 2, r.top + Math.min(r.height / 2, 60));
+    const plan = P.querySelector('[data-tp="@plan"]');
+    return { over: P.contains(hit), mycc: !!P.querySelector('[data-tp="@mycc"]'), plan: plan ? plan.textContent : null, exp: document.querySelector("#today [data-tdset]").getAttribute("aria-expanded"), r: Math.round(r.right), w: innerWidth };
+  });
+  ok(pop && pop.over && pop.mycc && pop.exp === "true" && pop.r <= pop.w, tag + " Today: the gear opens Settings over Today, with My countries and setup " + JSON.stringify(pop));
+  ok(pop && pop.plan === (free ? "Plan and sign-infree · Free plan. Upgrade" : "Plan and sign-infull · Full plan"), tag + " Settings: Plan and sign-in names the account and plan " + JSON.stringify(pop && pop.plan));
+  if (process.env.SHOT_DIR) await p.screenshot({ path: process.env.SHOT_DIR + "/today-settings-" + tag + ".png" });
+  await p.keyboard.press("Escape"); await p.waitForTimeout(300);
+  ok(await p.evaluate(() => document.getElementById("tidy-pop").hidden && !document.getElementById("today").hidden), tag + " Today: Escape closes Settings and stays on Today");
+  await p.click("#today [data-tdset]"); await p.waitForTimeout(200); await p.click("#today [data-tdset]"); await p.waitForTimeout(200);
+  ok(await p.evaluate(() => document.getElementById("tidy-pop").hidden), tag + " Today: a second tap on the gear closes Settings");
+  ok(errors.length === 0, tag + " Today account: no page errors " + errors.join(" | "));
+  await ctx.close();
+}
+// 3c. the map's top bar, signed in (Shane 2026-12-07: "i need the top bar to say the user signed in and what plan they are on"):
+// the name and plan beside the gear, Upgrade below the top plan, a tap opens the plans. On laptops the header stays one row
+// with nothing overlapping (under 1440 px the Upgrade pill folds into an orange plan pill); on a phone the chip sits in the
+// picker row beside the gear and nothing scrolls sideways.
+for (const [tok, vp, tag, mob] of [["tok-free", { width: 1280, height: 800 }, "1280", false], ["tok-free", { width: 1440, height: 900 }, "1440", false], ["tok-free", { width: 390, height: 844 }, "phone", true], ["tok-full", { width: 1280, height: 800 }, "Full 1280", false]]) {
+  const { ctx, p, errors } = await open(tok, "", 3600e3, undefined, vp);
+  await p.evaluate(() => { if (window.OSAP_TODAY && window.OSAP_TODAY.isOpen()) window.OSAP_TODAY.hide(); }); await p.waitForTimeout(400);
+  /* the widest common fallback font: the CI runner's own was wider than a laptop's and wrapped the header there (a layout must
+     fit with it; tests/header_row_smoke.mjs lesson, 3 Dec) */
+  await p.addStyleTag({ content: '*{font-family:"DejaVu Sans",sans-serif!important}' }); await p.waitForTimeout(300);
+  const g = await p.evaluate(() => {
+    const h = document.querySelector("header"), a = document.getElementById("tidy-acct"), items = [];
+    for (const c of h.children) { const r = c.getBoundingClientRect(); if (getComputedStyle(c).display === "none" || !r.width || !r.height) continue; items.push({ id: c.id || c.className, l: r.left, r: r.right, t: r.top, b: r.bottom, mid: (r.top + r.bottom) / 2 }); }
+    const ar = a && a.getBoundingClientRect(), gr = document.getElementById("tidy-set").getBoundingClientRect();
+    return { text: a && !a.hidden ? a.innerText.replace(/\s+/g, " ").trim() : null, inHdr: !!(a && h.contains(a)), a: ar && { l: ar.left, r: ar.right, mid: (ar.top + ar.bottom) / 2, h: ar.height }, gmid: (gr.top + gr.bottom) / 2,
+      hh: h.getBoundingClientRect().height, items, sx: document.documentElement.scrollWidth - document.documentElement.clientWidth, w: innerWidth };
+  });
+  const free = tok === "tok-free";
+  const want = free ? (vp.width < 1440 ? "free Free" : "free Free Upgrade") : "full Full";
+  ok(g.text === want && g.inHdr, tag + " top bar: the name and plan show (" + JSON.stringify(g.text) + ")");
+  ok(g.a && g.a.r <= g.w && g.a.h >= 36 && g.sx <= 0, tag + " top bar: the chip is inside the screen, 36 px tall or more, nothing scrolls sideways " + JSON.stringify(g.a));
+  if (mob) ok(g.a && Math.abs(g.a.mid - g.gmid) < 12 && g.hh < 140, tag + " top bar: on a phone the chip sits beside the gear and the header stays two rows (" + Math.round(g.hh) + " px)");
+  else {
+    const mids = g.items.map((i) => i.mid), s2 = [...g.items].sort((x, y) => x.l - y.l); let lap = "";
+    for (let i = 1; i < s2.length; i++) for (let j = 0; j < i; j++) if (s2[i].l < s2[j].r - 1 && s2[i].t < s2[j].b - 1 && s2[j].t < s2[i].b - 1) lap += s2[j].id + "/" + s2[i].id + " ";
+    ok(Math.max(...mids) - Math.min(...mids) < 12 && g.hh < 70 && !lap, tag + " top bar: still one row, nothing overlaps (" + Math.round(g.hh) + " px" + (lap ? "; " + lap : "") + ")");
+  }
+  if (process.env.SHOT_DIR) await p.screenshot({ path: process.env.SHOT_DIR + "/topbar-" + tag.replace(/ /g, "-") + ".png", clip: { x: 0, y: 0, width: vp.width, height: mob ? 160 : 70 } });
+  await p.click("#tidy-acct"); await p.waitForTimeout(300);
+  const dlg = await wall(p);
+  ok(dlg && /Plan and sign-in/.test(dlg.text), tag + " top bar: tapping the chip opens Plan and sign-in");
+  ok(errors.length === 0, tag + " top bar: no page errors " + errors.join(" | "));
+  await ctx.close();
+}
 // 4. Full plan
 {
   const { ctx, p, errors } = await open("tok-full");
@@ -229,6 +311,20 @@ gate = true;
   const u = await p.evaluate(() => { const d = document.getElementById("tierdlg"); return d && !d.hidden ? { h: d.querySelector("h2").textContent, rows: d.querySelectorAll("tbody tr").length, text: d.textContent } : null; });
   ok(u && u.h === "Users" && u.rows === 6 && /6 accounts/.test(u.text) && /boss@test owner/.test(u.text) && /mid@test/.test(u.text) && /owner@test owner/.test(u.text), "owner: Users lists every account " + JSON.stringify(u && { h: u.h, rows: u.rows }));
   ok(u && !/0000-4000/.test(u.text) && !/tok-/.test(u.text), "owner: the list shows no ids or tokens");
+  // every column sorts by its heading: first click A to Z (text) or newest/highest first, second click the other way
+  const col = (i) => p.evaluate((i) => [...document.querySelectorAll("#tierdlg .trusers")[0].querySelectorAll("tbody tr")].map((tr) => tr.children[i].textContent), i);
+  await p.click('#tierdlg [data-tr-sort="users:email"]'); await p.waitForTimeout(150);
+  let em = await col(0);
+  const asc = [...em].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
+  ok(JSON.stringify(em) === JSON.stringify(asc) && (await p.getAttribute('#tierdlg th:has([data-tr-sort="users:email"])', "aria-sort")) === "ascending", "owner: Email heading sorts A to Z " + JSON.stringify(em));
+  await p.click('#tierdlg [data-tr-sort="users:email"]'); await p.waitForTimeout(150);
+  em = await col(0);
+  ok(JSON.stringify(em) === JSON.stringify([...asc].reverse()) && (await p.getAttribute('#tierdlg th:has([data-tr-sort="users:email"])', "aria-sort")) === "descending", "owner: a second click sorts Z to A");
+  await p.click('#tierdlg [data-tr-sort="users:plan"]'); await p.waitForTimeout(150);
+  const plans = await col(1);
+  ok(plans.indexOf("Free") > plans.lastIndexOf("Full") && /owner/.test((await col(0))[0]), "owner: Plan heading puts the owner and Full first " + JSON.stringify(plans));
+  ok(JSON.parse(await p.evaluate(() => localStorage.getItem("osap.users.sort"))).users.k === "plan", "owner: the sort is kept on this device");
+  ok((await p.$$('#tierdlg [data-tr-sort^="users:"]')).length === 7, "owner: all seven Users columns sort");
   await p.screenshot({ path: process.env.SHOT_DIR ? process.env.SHOT_DIR + "/tier-users.png" : "/dev/null" }).catch(() => {});
   ok(errors.length === 0, "owner: no page errors " + errors.join(" | "));
   await ctx.close();
@@ -251,9 +347,13 @@ const auth = (p) => p.evaluate(() => localStorage.getItem("osap-auth"));
   await p.click('#tierdlg [data-tr="signup"]');
   ok((await p.inputValue('#tierdlg input[name="email"]')) === "mid@test", "Create an account keeps the typed email");
   await p.fill('#tierdlg input[name="password"]', "password9"); await p.click('#tierdlg button[type="submit"]'); await p.waitForTimeout(600);
+  ok(!signups.includes("mid@test") && !!(await p.$('#tierdlg input[name="agree"]:invalid')), "sign-up waits for the Terms box to be ticked");
+  ok(await p.evaluate(() => ["terms.html", "privacy.html", "refunds.html"].every((h) => document.querySelector('#tierdlg label.trterms a[href="' + h + '"]'))), "the Terms box links the Terms, Privacy and Refund policies");
+  await p.check('#tierdlg input[name="agree"]'); await p.click('#tierdlg button[type="submit"]'); await p.waitForTimeout(600);
   ok(/already has an account/.test(await msg(p)), "sign-up with a used email: says to sign in instead: " + (await msg(p)));
   await p.fill('#tierdlg input[name="email"]', "new@test"); await p.fill('#tierdlg input[name="password"]', "password9");
-  await p.click('#tierdlg button[type="submit"]'); await p.waitForTimeout(600);
+  await p.check('#tierdlg input[name="agree"]'); await p.click('#tierdlg button[type="submit"]'); await p.waitForTimeout(600);
+  ok(signupTerms.length && signupTerms.every((t) => t && t.version === TERMS_VERSION && t.at), "sign-up sends the ticked Terms version and time with the new account");
   ok(signups.includes("new@test") && /confirmation email/.test(await msg(p)) && !!(await wall(p)), "new account: asks to open the confirmation email: " + (await msg(p)));
   ok(errors.length === 0, "sign-in screen messages: no page errors " + errors.join(" | "));
   await ctx.close();
@@ -403,7 +503,11 @@ const auth = (p) => p.evaluate(() => localStorage.getItem("osap-auth"));
   ok(/free@test/.test(await p.evaluate(() => document.getElementById("tierdlg").textContent)), "owner: the list shows who used the code");
   await p.click("#tierdlg [data-tr-off]"); await p.waitForTimeout(1000);
   const tierNow = await t.p.evaluate(() => fetch("api/osap-account", { headers: { authorization: "Bearer tok-free" } }).then((r) => r.json()).then((j) => j.tier));
+  await p.waitForTimeout(1200);
   ok(tierNow === "free" && /off/.test(await p.evaluate(() => document.getElementById("tierdlg").textContent)), "owner turns the code off: the tester is back on Free (" + tierNow + ")");
+  // the Users table reloads with the codes (Shane's 8 Dec screenshot still showed Full until Refresh)
+  const freeRow = await p.evaluate(() => { const tr = [...document.querySelectorAll("#tierdlg .trusers")[0].querySelectorAll("tbody tr")].find((r) => /^free@test/.test(r.children[0].textContent)); return tr && tr.children[1].textContent; });
+  ok(freeRow === "Free", "owner turns the code off: the Users table shows the tester on Free without Refresh (" + freeRow + ")");
   ok((await t.p.evaluate(() => fetch("api/osap-codes", { headers: { authorization: "Bearer tok-free" } }).then((r) => r.status))) === 403, "only the owner can list codes");
   ok(errors.length === 0 && t.errors.length === 0, "beta codes: no page errors " + errors.concat(t.errors).join(" | "));
   await t.ctx.close(); await ctx.close();
@@ -412,7 +516,7 @@ const auth = (p) => p.evaluate(() => localStorage.getItem("osap-auth"));
 // bars, 390x600) and a short desktop window (an installed app on a laptop, 1500x760)
 for (const [label, viewport] of [["phone", { width: 390, height: 600 }], ["desktop", { width: 1500, height: 760 }]]) {
   const { ctx, p, errors } = await open("tok-boss", "", 3600e3, undefined, viewport);
-  await p.getByRole("button", { name: "Open map" }).first().click(); await p.waitForTimeout(1500);
+  await p.evaluate(() => { if (window.OSAP_TODAY && window.OSAP_TODAY.isOpen()) window.OSAP_TODAY.hide(); }); /* the map (the app opens there since 2026-12-07) */ await p.waitForTimeout(1500);
   await p.evaluate(() => document.querySelector('[data-tidy="set"]').click()); await p.waitForTimeout(500);
   const m = await p.evaluate(() => { const d = document.getElementById("tidy-pop"), r = d.getBoundingClientRect(); d.scrollTop = 1e5; const u = d.querySelector('[data-tp="@users"]').getBoundingClientRect(); return { l: r.left, r: r.right, b: r.bottom, h: innerHeight, w: innerWidth, uTop: u.top, uBot: u.bottom, top: r.top }; });
   ok(m.l >= 0 && m.r <= m.w && m.b <= m.h, label + ": Settings fits the screen " + JSON.stringify(m));
@@ -424,7 +528,7 @@ for (const [label, viewport] of [["phone", { width: 390, height: 600 }], ["deskt
 {
   const { ctx, p, errors } = await open("tok-mid");
   const rv = () => p.evaluate(() => { const d = document.getElementById("revdlg"); return d && !d.hidden ? d.textContent : ""; });
-  await p.getByRole("button", { name: "Open map" }).first().click(); await p.waitForTimeout(1200);
+  await p.evaluate(() => { if (window.OSAP_TODAY && window.OSAP_TODAY.isOpen()) window.OSAP_TODAY.hide(); }); /* the map (the app opens there since 2026-12-07) */ await p.waitForTimeout(1200);
   await p.evaluate(() => document.querySelector('[data-tidy="set"]').click()); await p.waitForTimeout(400);
   ok(!!(await p.$('#tidy-pop [data-tp="@reviews"]')), "Settings lists Reviews");
   await p.click('#tidy-pop [data-tp="@reviews"]'); await p.waitForTimeout(1200);
@@ -495,6 +599,123 @@ for (const [label, viewport] of [["phone", { width: 390, height: 700 }]]) {
 }
 // early access on (no live payments): a Free account has Full in the page and at the gate, with the early access note;
 // signed out, nothing more opens; OSAP_EARLY_ACCESS=off ends it
+// 14. QA notes (assets/osap-tier.js, netlify/functions/osap-qa.mjs): a customer never sees the QA button or menu item, and the
+// server refuses their notes; a staff tester (Identity role "qa") gets the button, picks a feature and saves a note, which
+// keeps the page path without its query or hash
+{
+  const { ctx, p } = await open("tok-full", "?x=1");
+  ok(!(await p.evaluate(() => !!document.getElementById("osap-qa-fab"))), "QA: a Full customer has no QA button");
+  ok(!(await p.evaluate(() => { const b = document.querySelector('[data-tidy="set"]'); if (b) b.click(); return !!document.querySelector('[data-tp="@qa"]'); })), "QA: a Full customer has no QA note in Settings");
+  ok((await p.evaluate(() => fetch("api/osap-qa", { method: "POST", headers: { authorization: "Bearer tok-full", "content-type": "application/json" }, body: JSON.stringify({ cmd: "add", op: "op-cust-123456", text: "customer note try" }) }).then((r) => r.status))) === 403, "QA: the server refuses a customer's note (403)");
+  await ctx.close();
+}
+users["tok-qa"] = { id: uid(7), email: "qa@test", roles: ["qa"] }; meta[uid(7)] = { roles: ["qa"], osap_terms: { version: TERMS_VERSION, at: "2026-10-01T00:00:00Z" } };
+{
+  const { ctx, p, errors } = await open("tok-qa", "?recovery_token=secret#access_token=secret", 3600e3, undefined, { width: 390, height: 844 });
+  ok(await p.evaluate(() => !!document.getElementById("osap-qa-fab")), "QA: a staff tester has the QA button");
+  ok(await p.evaluate(() => { const b = document.querySelector('[data-tidy="set"]'); if (b) b.click(); const q = !!document.querySelector('[data-tp="@qa"]'); if (b) b.click(); return q; }), "QA: a staff tester has QA note in Settings");
+  /* on Today too, not under it (Shane 2026-12-10: "the QA button isn't showing on the today screen"; it sat at z-index 1200
+     under Today's 5000) */
+  await p.evaluate(() => { if (window.OSAP_TODAY && !window.OSAP_TODAY.isOpen()) window.OSAP_TODAY.show(); }); await p.waitForTimeout(300);
+  ok(await p.evaluate(() => { const b = document.getElementById("osap-qa-fab"), r = b.getBoundingClientRect(), e = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+    return !!(window.OSAP_TODAY && window.OSAP_TODAY.isOpen()) && e === b; }), "QA: the QA button shows on top of Today");
+  {
+    /* the bubble can be dragged out of the way (Shane 2026-12-07): it snaps to the nearest side, a drag does not open the note */
+    await p.evaluate(() => { if (window.OSAP_TODAY && window.OSAP_TODAY.isOpen()) window.OSAP_TODAY.hide(); }); await p.waitForTimeout(300);
+    const r0 = await p.evaluate(() => { const r = document.getElementById("osap-qa-fab").getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2, e = document.elementFromPoint(x, y);
+      return { x, y, at: e ? (e.id || e.className || e.tagName).toString().slice(0, 60) : null }; });
+    await p.mouse.move(r0.x, r0.y); await p.mouse.down(); await p.mouse.move(r0.x + 120, 330, { steps: 6 }); await p.mouse.move(300, 300, { steps: 6 }); await p.mouse.up();
+    await p.waitForTimeout(700);
+    const d1 = await p.evaluate(() => { const b = document.getElementById("osap-qa-fab"), r = b.getBoundingClientRect(), d = document.getElementById("tierdlg");
+      return { left: Math.round(r.left), right: Math.round(innerWidth - r.right), top: Math.round(r.top), side: b.getAttribute("data-side"), open: !!(d && !d.hidden), saved: localStorage.getItem("osap.qa.fab"), ta: getComputedStyle(b).touchAction }; });
+    ok(d1.side === "right" && d1.right >= 8 && d1.right <= 12 && Math.abs(d1.top - 278) <= 6 && !d1.open && /"side":"right"/.test(d1.saved || "") && d1.ta === "none",
+      "QA: dragging the bubble moves it, snaps it to the nearest side, remembers it on this device and does not open the note " + JSON.stringify(d1));
+    await p.reload(); await p.waitForFunction(() => !!document.getElementById("osap-qa-fab"), null, { timeout: 20000 }).catch(() => {});
+    await p.waitForTimeout(500);
+    const d2 = await p.evaluate(() => { const b = document.getElementById("osap-qa-fab"); if (!b) return null; const r = b.getBoundingClientRect(); return { right: Math.round(innerWidth - r.right), top: Math.round(r.top) }; });
+    ok(d2 && d2.right <= 12 && Math.abs(d2.top - d1.top) <= 2, "QA: the bubble comes back where it was left after a reload " + JSON.stringify(d2));
+    await p.evaluate(() => { if (window.OSAP_TODAY && window.OSAP_TODAY.isOpen()) window.OSAP_TODAY.hide(); });
+  }
+  await p.evaluate(() => document.getElementById("osap-qa-fab").click());
+  await p.waitForFunction(() => { const d = document.getElementById("tierdlg"); return d && !d.hidden && !/Taking the screenshot/.test(d.textContent); }, null, { timeout: 15000 }).catch(() => {});
+  await p.waitForTimeout(800);
+  const shotUi = await p.evaluate(() => { const i = document.querySelector("#tierdlg .trshot img"); return i ? { jpeg: /^data:image\/jpeg;base64,/.test(i.src), len: i.src.length, w: i.naturalWidth, lockedOut: /Owner-only layers/.test(document.querySelector("#tierdlg .trshot").textContent) } : null; });
+  ok(shotUi && shotUi.jpeg && shotUi.w > 100 && shotUi.len < 1400000 && !shotUi.lockedOut, "QA: tapping QA takes the screenshot by itself and shows it in the form " + JSON.stringify(shotUi && { len: shotUi.len, w: shotUi.w }));
+  const f = await p.evaluate(() => { const d = document.getElementById("tierdlg"); const s = d && d.querySelector('select[name="feature"]'); return d && !d.hidden ? { h: d.querySelector("#tr-h").textContent, opts: s ? s.options.length : 0, groups: s ? s.querySelectorAll("optgroup").length : 0 } : null; });
+  ok(f && f.h === "QA note" && f.opts > 100 && f.groups >= 8, "QA: the note form lists the checklist by area " + JSON.stringify(f));
+  await p.selectOption('#tierdlg select[name="feature"]', "tool-route");
+  await p.selectOption('#tierdlg select[name="kind"]', "ux");
+  await p.fill('#tierdlg textarea[name="text"]', "Route button zooms the map all the way out");
+  await p.click('#tierdlg form[data-tr-form="qanote"] button[type="submit"]'); await p.waitForTimeout(1200);
+  const msg = await p.evaluate(() => document.querySelector("#tierdlg .trmsg").textContent);
+  const notes = [...qaStore.m.entries()].filter(([k]) => k.startsWith("n/")).map(([, v]) => JSON.parse(v.body));
+  ok(/Saved to the QA log/.test(msg) && notes.length === 1, "QA: the note saves " + JSON.stringify({ msg, n: notes.length }));
+  const n0 = notes[0] || {};
+  if (process.env.SHOT_DIR && qaStore.m.get("s/" + n0.id)) (await import("node:fs")).writeFileSync(process.env.SHOT_DIR + "/tier-qa-capture.jpg", qaStore.m.get("s/" + n0.id).raw);
+  ok(n0.shot && n0.shot.type === "image/jpeg" && n0.shot.bytes > 1000 && qaStore.m.has("s/" + n0.id) && n0.shot.lockedLeftOut === false, "QA: the screenshot is saved with the note " + JSON.stringify(n0.shot || null));
+  ok(n0.feature === "tool-route" && n0.kind === "ux" && n0.by && n0.by.email === "qa@test" && n0.path === "/" && /390x844/.test(n0.device) && !/secret/.test(JSON.stringify(n0)),
+    "QA: the note keeps the feature, kind, tester, device and a path with no query or hash " + JSON.stringify({ f: n0.feature, path: n0.path, dev: n0.device, screen: n0.screen, view: n0.view }));
+  await p.screenshot({ path: process.env.SHOT_DIR ? process.env.SHOT_DIR + "/tier-qa-note.png" : "/dev/null" }).catch(() => {});
+  {
+    await p.evaluate(() => { if (window.OSAP_TIER && window.OSAP_TIER.qaNote) window.OSAP_TIER.qaNote(); });
+    await p.waitForFunction(() => !!document.querySelector('#tierdlg [data-tr="qahide"]'), null, { timeout: 15000 }).catch(() => {});
+    await p.evaluate(() => { const b = document.querySelector('#tierdlg [data-tr="qahide"]'); if (b) b.click(); });
+    await p.waitForTimeout(400);
+    const h = await p.evaluate(() => ({ fab: !!document.getElementById("osap-qa-fab"), ss: sessionStorage.getItem("osap.qa.fab.hidden"), msg: !document.querySelector('#tierdlg [data-tr="qahide"]') && !!document.querySelector('#tierdlg [data-tr-form="qanote"]') }));
+    ok(!h.fab && h.ss === "1" && h.msg, "QA: the note form can hide the bubble until the app is opened again " + JSON.stringify(h));
+  }
+  ok(errors.length === 0, "QA: no page errors " + errors.join(" | "));
+  await ctx.close();
+}
+delete users["tok-qa"];
+{
+  // the owner's account can show owner-only locked layers: the screenshot keeps the map but none of them (Shane 2026-12-06:
+  // "Mine don't include the map?"). Magenta stands in for every kind of locked drawing (a canvas layer and a marker in locked
+  // panes, the orbit pane, a locked panel, legend line, tagged rows and a pop-up); green is a public layer on the same map.
+  const { ctx, p, errors } = await open("tok-owner");
+  ok(await p.evaluate(() => !!document.getElementById("osap-qa-fab")), "QA: the owner has the QA button");
+  await p.evaluate(() => { if (window.OSAP_TODAY && window.OSAP_TODAY.isOpen()) window.OSAP_TODAY.hide(); });
+  await p.waitForTimeout(500);
+  await p.evaluate(() => {
+    const L = window.L, map = window.__asapMap, M = "#ff00ff"; map.invalidateSize(); const c = map.containerPointToLatLng([400, 450]);
+    const pane = (n) => { if (!map.getPane(n)) map.createPane(n); map.getPane(n).style.zIndex = 650; return n; };
+    /* a locked layer's pop-up: OSAP moves it into the Report panel (#rv-pkg), which is then left out of the picture too */
+    L.circleMarker(c, { pane: pane("rfipane"), radius: 26, stroke: false, fillColor: M, fillOpacity: 1 }).addTo(map)
+      .bindPopup('<div style="width:80px;height:40px;background:' + M + '">LOCKEDTEST layer pop-up</div>').openPopup();
+    L.marker(map.containerPointToLatLng([60, 200]), { pane: pane("darkpane"), icon: L.divIcon({ className: "", html: '<div style="width:30px;height:30px;background:' + M + '">LOCKEDTEST</div>', iconSize: [30, 30] }) }).addTo(map);
+    L.circle(map.containerPointToLatLng([300, 260]), { pane: pane("orbpane"), radius: 40000, color: M, weight: 8, fill: false }).addTo(map);
+    L.circleMarker(map.containerPointToLatLng([90, 420]), { pane: pane("pubqatest"), radius: 26, stroke: false, fillColor: "#00ff00", fillOpacity: 1 }).addTo(map);
+    const box = (id, attr, top) => { const d = document.createElement("div"); if (id) d.id = id; if (attr) d.setAttribute(attr[0], attr[1]);
+      d.textContent = "LOCKEDTEST"; d.setAttribute("data-qatest", ""); d.style.cssText = "position:fixed;left:10px;top:" + top + "px;width:120px;height:24px;background:" + M + ";z-index:2000"; document.body.appendChild(d); };
+    box("ml-rfi", null, 120); box(null, ["data-lg", "radarcov"], 160); box(null, ["data-osap-locked", ""], 200); box(null, ["class", "osap-locked-orbit"], 240);
+  });
+  await p.waitForTimeout(300);
+  /* count magenta and green pixels in a picture, drawn into a canvas in the page */
+  const count = (src) => p.evaluate((src) => new Promise((res) => { const im = new Image(); im.onload = () => {
+    const cv = document.createElement("canvas"); cv.width = im.naturalWidth; cv.height = im.naturalHeight; const x = cv.getContext("2d"); x.drawImage(im, 0, 0);
+    const d = x.getImageData(0, 0, cv.width, cv.height).data; let mag = 0, grn = 0;
+    for (let i = 0; i < d.length; i += 4) { if (d[i] > 190 && d[i + 1] < 90 && d[i + 2] > 190) mag++; if (d[i] < 90 && d[i + 1] > 190 && d[i + 2] < 90) grn++; }
+    res({ mag, grn, w: cv.width }); }; im.onerror = () => res(null); im.src = src; }), src);
+  const png0 = await p.screenshot(); if (process.env.SHOT_DIR) (await import("node:fs")).writeFileSync(process.env.SHOT_DIR + "/tier-qa-owner-before.png", png0);
+  const before = await count("data:image/png;base64," + png0.toString("base64"));
+  ok(before && before.mag > 2000 && before.grn > 500, "QA owner: the stand-in locked drawings and the public layer are on screen " + JSON.stringify(before));
+  await p.evaluate(() => document.getElementById("osap-qa-fab").click());
+  await p.waitForFunction(() => { const d = document.getElementById("tierdlg"); return d && !d.hidden && !/Taking the screenshot/.test(d.textContent); }, null, { timeout: 15000 }).catch(() => {});
+  const ui = await p.evaluate(() => { const f = document.querySelector("#tierdlg .trshot"), i = f && f.querySelector("img"); return { cap: f ? f.textContent : "", src: i ? i.src : "" }; });
+  ok(/Owner-only layers and panels are left out/.test(ui.cap) && !/map is left out/.test(ui.cap), "QA: the owner's screenshot says owner-only layers are left out " + JSON.stringify(ui.cap.slice(0, 100)));
+  const after = ui.src ? await count(ui.src) : null;
+  if (process.env.SHOT_DIR && ui.src) (await import("node:fs")).writeFileSync(process.env.SHOT_DIR + "/tier-qa-owner-capture.jpg", Buffer.from(ui.src.split(",")[1], "base64"));
+  ok(after && after.grn > 100, "QA: the owner's screenshot includes the map and its public layers " + JSON.stringify(after));
+  ok(await p.evaluate(() => !!document.querySelector(".leaflet-rvlockpane-pane canvas, .leaflet-rvlockpane-pane path")), "QA: the ring round the owner-only item is drawn in its own pane");
+  ok(after && after.mag === 0, "QA: no locked layer, panel, legend line or pop-up reaches the owner's screenshot " + JSON.stringify(after));
+  const kept = await p.evaluate(() => { const pk = document.getElementById("rv-pkg");
+    return { pane: !!document.querySelector(".leaflet-rfipane-pane canvas, .leaflet-rfipane-pane path"), panel: [...document.querySelectorAll("[data-qatest]")].filter((e) => e.getClientRects().length).length,
+      pop: !!(pk && !pk.hidden && pk.hasAttribute("data-osap-locked") && /LOCKEDTEST/.test(pk.textContent)) || !!document.querySelector(".leaflet-popup-pane .leaflet-popup") }; });
+  ok(kept.pane && kept.panel === 4 && kept.pop, "QA: the page itself is not changed by the capture (locked layers stay on the owner's screen) " + JSON.stringify(kept));
+  ok(errors.length === 0, "QA owner: no page errors " + errors.join(" | "));
+  await ctx.close();
+}
+
 delete env.OSAP_EARLY_ACCESS;
 {
   const { ctx, p, errors } = await open("tok-early");
@@ -521,6 +742,29 @@ env.OSAP_EARLY_ACCESS = "off";
 {
   const r = await (await ACCOUNT(new Request(base + "api/osap-account", { headers: { authorization: "Bearer tok-early" } }))).json();
   ok(r.tier === "free" && r.early === false && !("paddle" in r), "early access ends with OSAP_EARLY_ACCESS=off, and the account answer has no Paddle settings " + JSON.stringify({ t: r.tier, e: r.early }));
+}
+// the Terms (tools/terms.mjs): an account that has not agreed is held on the Terms screen until it ticks the box
+users["tok-terms"] = { id: uid(8), email: "terms@test", roles: ["mid"] }; meta[uid(8)] = { roles: ["mid"] };
+{
+  const ask = (m, b) => ACCOUNT(new Request(base + "api/osap-account", { method: m, headers: { authorization: "Bearer tok-terms", "content-type": "application/json" }, body: b ? JSON.stringify(b) : undefined }));
+  const r0 = await (await ask("GET")).json();
+  ok(r0.terms && r0.terms.version === TERMS_VERSION && r0.terms.accepted === false, "Terms: an account that has not agreed is told so");
+  ok((await ask("POST", { accept: "2000-01-01" })).status === 409 && !meta[uid(8)].osap_terms, "Terms: agreeing to an old version is refused, and nothing is written");
+  const { ctx, p, errors } = await open("tok-terms");
+  const tw = await wall(p);
+  ok(tw && !tw.x && /Terms of Service/.test(tw.text) && !!(await p.$('#tierdlg form[data-tr-form="terms"] input[name="agree"]')), "Terms: the account is held on the Terms screen, with no close button");
+  await p.evaluate(() => window.OSAP_TIER.open && window.OSAP_TIER.open("plans")); await p.waitForTimeout(300);
+  ok(/Terms of Service/.test(((await wall(p)) || {}).text || ""), "Terms: opening Plan and sign-in still shows the Terms first");
+  await p.click('#tierdlg form[data-tr-form="terms"] button[type="submit"]'); await p.waitForTimeout(600);
+  ok(!meta[uid(8)].osap_terms && !!(await wall(p)), "Terms: without the tick nothing is saved and the screen stays");
+  await p.check('#tierdlg input[name="agree"]'); await p.click('#tierdlg form[data-tr-form="terms"] button[type="submit"]'); await p.waitForTimeout(1500);
+  const t = meta[uid(8)].osap_terms;
+  ok(t && t.version === TERMS_VERSION && t.via === "prompt" && Date.parse(t.at) > Date.now() - 600e3 && meta[uid(8)].roles.join() === "mid", "Terms: ticking the box writes the version and time to the account, keeping its plan " + JSON.stringify(t));
+  ok(!(await wall(p)), "Terms: once agreed, the Terms screen closes");
+  ok(errors.length === 0, "Terms: no page errors " + errors.join(" | "));
+  await ctx.close();
+  const r1 = await (await ask("GET")).json();
+  ok(r1.terms.accepted === true && r1.terms.at === new Date(Date.parse(t.at)).toISOString(), "Terms: the account answer now says agreed, with the time");
 }
 await browser.close(); server.close();
 console.log(fails ? fails + " FAILED" : "all passed");

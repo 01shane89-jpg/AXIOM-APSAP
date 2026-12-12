@@ -88,13 +88,31 @@
     list.insertBefore(repTool, list.querySelector('[data-atk="layout"]') || null);
   }
   toolPlace();
+  /* who is signed in and the plan, beside the gear (Shane 2026-12-07: "i need the top bar to say the user signed in and what plan
+     they are on"). A tap opens Plan and sign-in, where the upgrade is; signed out it reads Sign in. Only where there are plans
+     (the Netlify site, assets/osap-tier.js); the same chip is at the top of Today (assets/osap-today.js). */
+  var acct = D.createElement("button"); acct.type = "button"; acct.id = "tidy-acct"; acct.hidden = true;
+  set.parentNode.insertBefore(acct, set.nextSibling);
+  function acctDraw() {
+    var T = W.OSAP_TIER, a = T && T.on && T.on() && T.account ? T.account() : null;
+    if (!a) { acct.hidden = true; return; }
+    acct.hidden = false;
+    if (!a.signedIn) { acct.className = "tdacct out"; acct.innerHTML = '<span class="tdau">Sign in</span>'; acct.title = "Sign in or create an account"; acct.setAttribute("aria-label", "Sign in"); return; }
+    acct.className = "tdacct" + (a.top ? "" : " canup");
+    acct.innerHTML = '<span class="tdau">' + esc(a.user) + '</span><span class="tdat">' + esc(a.tierName) + "</span>" + (a.top ? "" : '<span class="tdup">Upgrade</span>');
+    acct.title = "Signed in as " + a.email + ". " + a.tierName + " plan. " + (a.top ? "Tap for your plan and account" : "Tap to see the plans and upgrade");
+    acct.setAttribute("aria-label", "Signed in as " + a.user + ", " + a.tierName + " plan" + (a.top ? "" : ". Upgrade"));
+  }
+  acct.addEventListener("click", function () { if (W.OSAP_TIER) W.OSAP_TIER.open(); });
+  W.addEventListener("osap-plan", acctDraw); acctDraw();
   /* phone: the period chip and the gear sit beside the country picker (the gear goes back beside Reports on a wider screen) */
   var setHome = D.createComment("tidy-set"); set.parentNode.insertBefore(setHome, set);
   var per = q("#period-seg"), perHome = D.createComment("period-seg"); if (per) per.parentNode.insertBefore(perHome, per);
   function place() {
     var nav = q("#phone-nav"), more = q("#ph-more");
-    if (phone() && nav) { if (set.parentNode !== nav) nav.insertBefore(set, more || null); if (per && perChip.parentNode !== nav) nav.insertBefore(perChip, set); }
+    if (phone() && nav) { if (set.parentNode !== nav) nav.insertBefore(set, more || null); if (per && perChip.parentNode !== nav) nav.insertBefore(perChip, set); if (acct.nextSibling !== set) nav.insertBefore(acct, set); }
     else if (set.parentNode !== setHome.parentNode) setHome.parentNode.insertBefore(set, setHome.nextSibling);
+    if (!(phone() && nav) && acct.previousSibling !== set) set.parentNode.insertBefore(acct, set.nextSibling);
     toolPlace();
   }
   function perBack() { if (per && per.parentNode !== perHome.parentNode) perHome.parentNode.insertBefore(per, perHome.nextSibling); }
@@ -152,11 +170,18 @@
     /* areas hidden from everyone but the owner, unlocked with Face ID (assets/osap-lock.js) */
     if (W.OSAP_LOCK) h += '<button type="button" role="menuitem" data-tp="@lock">Hidden areas</button>';
     /* the paywall's plans and sign-in, only on the Netlify site (assets/osap-tier.js) */
-    if (W.OSAP_TIER && W.OSAP_TIER.on()) h += '<button type="button" role="menuitem" data-tp="@plan">Plan and sign-in</button>';
+    if (W.OSAP_TIER && W.OSAP_TIER.on()) {
+      /* who is signed in and the plan, so the way to upgrade is plain here too (Shane 2026-12-06) */
+      var ac = W.OSAP_TIER.account ? W.OSAP_TIER.account() : null;
+      h += '<button type="button" role="menuitem" data-tp="@plan">Plan and sign-in' + (ac && ac.signedIn ? "<span>" + esc(ac.user) + " · " + esc(ac.tierName) + " plan" +
+        (ac.top ? "" : ". Upgrade") + "</span>" : "") + "</button>";
+    }
     /* the accounts that use OSAP, for the owner's account only (assets/osap-tier.js) */
     if (W.OSAP_TIER && W.OSAP_TIER.owner && W.OSAP_TIER.owner()) h += '<button type="button" role="menuitem" data-tp="@users">Users</button>';
     /* helping a user with their account, for the owner and support staff (assets/osap-tier.js, netlify/functions/osap-admin.mjs) */
     if (W.OSAP_TIER && W.OSAP_TIER.staff && W.OSAP_TIER.staff()) h += '<button type="button" role="menuitem" data-tp="@support">Support</button>';
+    /* a note to the private QA log, for staff testers (assets/osap-tier.js qaNote, netlify/functions/osap-qa.mjs) */
+    if (W.OSAP_TIER && W.OSAP_TIER.qa && W.OSAP_TIER.qa()) h += '<button type="button" role="menuitem" data-tp="@qa">QA note</button>';
     /* reviews of OSAP: read them, leave one (assets/osap-reviews.js, Netlify site only) */
     if (W.OSAP_REVIEWS && W.OSAP_REVIEWS.on()) h += '<button type="button" role="menuitem" data-tp="@reviews">Reviews</button>';
     /* how to stay hidden while using OSAP, and where OSAP's server sees this device connecting from (assets/osap-safety.js) */
@@ -249,6 +274,7 @@
     else if (sel === "@reviews") { if (W.OSAP_REVIEWS) W.OSAP_REVIEWS.open(); }
     else if (sel === "@users") { if (W.OSAP_TIER && W.OSAP_TIER.users) W.OSAP_TIER.users(); }
     else if (sel === "@support") { if (W.OSAP_TIER && W.OSAP_TIER.support) W.OSAP_TIER.support(); }
+    else if (sel === "@qa") { if (W.OSAP_TIER && W.OSAP_TIER.qaNote) W.OSAP_TIER.qaNote(); }
     else press(sel);
   });
   pop.addEventListener("change", function (e) {
@@ -264,7 +290,9 @@
     if (b && per.parentNode === pop && b.getAttribute("data-p") !== "custom") setTimeout(popClose, 0);
   });
   D.addEventListener("pointerdown", function (e) { if (popFor && !pop.contains(e.target) && !popFor.contains(e.target)) popClose(); }, true);
-  D.addEventListener("keydown", function (e) { if (e.key === "Escape" && popFor) { var b = popFor; popClose(); b.focus(); } });
+  D.addEventListener("keydown", function (e) { if (e.key === "Escape" && popFor) { var b = popFor; popClose(); e.preventDefault(); if (b.isConnected) b.focus(); } });
+  /* Settings from another screen (the gear on Today, assets/osap-today.js): the same panel, placed under that screen's button */
+  W.OSAP_TIDY = { settings: function (btn) { if (!btn) return; btn.setAttribute("data-tidy", "set"); if (popFor === btn) popClose(); else popOpen(btn); }, isOpen: function () { return !!popFor; } };
   W.addEventListener("resize", function () { if (popFor && popFor.getBoundingClientRect().width === 0) popClose(); });
 
   /* ---------- one freshness badge: the list's own read time and Refresh now live in its panel ---------- */
@@ -353,9 +381,22 @@
     ".tidygear{display:inline-flex;align-items:center;justify-content:center;padding:4px 8px;min-width:36px}.tidygear svg{display:block}" +
     "html.phone.tidy #phone-nav .tidygear{flex:0 0 auto;min-width:44px;min-height:40px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink)}" +
     "html.phone.tidy #phone-nav .tidygear[aria-expanded=true]{background:var(--ink);color:var(--surface)}" +
+    /* the account chip: name, plan, and an orange Upgrade below the top plan; on a phone it sits at the end of the title row,
+       name and plan only, the plan orange when there is one to upgrade to */
+    "#tidy-acct{font:inherit;font-size:13px;cursor:pointer;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:6px;min-height:36px;padding:3px 8px;display:inline-flex;align-items:center;gap:6px;flex:0 1 auto;min-width:0;max-width:240px;box-sizing:border-box;white-space:nowrap}#tidy-acct[hidden]{display:none!important}" +
+    "#tidy-acct:hover,#tidy-acct:focus-visible{border-color:var(--accent)}#tidy-acct .tdau{font-weight:600;min-width:0;max-width:12ch;overflow:hidden;text-overflow:ellipsis}#tidy-acct.out .tdau{max-width:none}" +
+    "#tidy-acct .tdat{flex:none;font-size:11px;color:var(--muted);border:1px solid var(--line);border-radius:9px;padding:0 6px;line-height:17px}#tidy-acct .tdup{flex:none;font-size:11px;font-weight:700;border-radius:9px;padding:0 7px;line-height:19px;background:#c2410c;color:#fff}" +
+    /* narrower laptops and phones: the Upgrade pill folds into an orange plan pill so the header stays one row (with a wide fallback
+       font too); on a phone the chip sits in the picker row before the gear, as the title row has no room */
+    "@media (max-width:1439px){#tidy-acct .tdup{display:none}#tidy-acct.canup .tdat{background:#c2410c;border-color:#c2410c;color:#fff;font-weight:700}#tidy-acct .tdau{max-width:8ch}html.tidy:not(.phone) header>#period-seg .plbl{display:none}html.tidy:not(.phone) header>#period-seg button{padding:3px 6px}}" +
+    "html.phone.tidy #phone-nav #tidy-acct{flex:0 1 auto;min-height:40px;max-width:34vw;padding:3px 6px;border-radius:8px}html.phone.tidy #tidy-acct .tdup{display:none}html.phone.tidy #tidy-acct.canup .tdat{background:#c2410c;border-color:#c2410c;color:#fff;font-weight:700}" +
     "#tidy-pop #period-seg{display:flex!important;flex-wrap:wrap;gap:4px;margin:0 10px 6px}#tidy-pop #period-seg .plbl{display:none}" +
     /* border-box, so the panel is never wider than the screen; it scrolls inside its max-height (Settings on a phone is taller than the space below the button) */
     "#tidy-pop{position:fixed;z-index:4000;min-width:220px;max-width:calc(100vw - 16px);box-sizing:border-box;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:8px;box-shadow:0 6px 24px rgba(0,0,0,.28);padding:6px;display:flex;flex-direction:column;gap:2px}#tidy-pop>*{flex-shrink:0}#tidy-pop[hidden]{display:none}" +
+    /* over Today (z-index 5000) when opened from its gear; the screens Settings opens sit higher still (6000 and up) */
+    "html.td-on #tidy-pop{z-index:5100}" +
+    /* the Settings panel keeps a readable width: its long notes (Protected mode) stretched it across most of a wide screen */
+    "#tidy-pop .tpset{max-width:380px}" +
     "#tidy-pop [data-tp]{display:flex;flex-direction:column;align-items:flex-start;gap:1px;text-align:left;font:inherit;font-size:14px;background:none;border:0;border-radius:6px;padding:8px 10px;color:var(--ink);cursor:pointer;min-height:40px}" +
     "#tidy-pop [data-tp]:hover,#tidy-pop [data-tp]:focus-visible{background:var(--accent-soft,rgba(0,0,0,.06))}#tidy-pop [data-tp] span{font-size:12px;color:var(--muted)}" +
     "#tidy-pop .tplbl{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);padding:4px 10px 4px}#tidy-pop .tpset{display:flex;flex-direction:column;gap:6px}#tidy-pop #theme-seg{display:flex!important;margin:0 10px 4px}#tidy-pop{min-width:250px}" +

@@ -119,7 +119,7 @@
 ["w158473903",37.39975,29.13913,"tr",{"name":"Sağlık Ocağı","amenity":"clinic","healthcare":"clinic","emergency":"yes"}],
 ["w217635679",36.3836,28.1092,"gr",{"name":"Αερολιμένας Μαριτσών","name:en":"Maritsa Air Base","aeroway":"aerodrome","icao":"LGRD","military":"airfield","wikidata":"Q841748"}],
 ["w223071267",37.8857,28.21453,"tr",{"name":"Atça Sağlık Ocağı","amenity":"clinic","healthcare":"clinic","emergency":"yes","addr:street":"Necip Tezcan Sokak","addr:city":"Atça, Aydın","addr:postcode":"09650"}],
-["w227770751",36.11026,29.63253,"gr",{"aeroway":"helipad"}],
+["w227770751",36.11031,29.63257,"gr",{"aeroway":"helipad","surface":"concrete"}],
 ["w231716340",36.71179,28.78686,"tr",{"name":"Dalaman Havalimanı","name:en":"Dalaman Airport","aeroway":"aerodrome","icao":"LTBS","iata":"DLM","aerodrome:type":"public/military","wikidata":"Q1431180"}],
 ["w232225854",36.22126,28.1245,"gr",{"name":"Archangelos Health Center","amenity":"clinic"}],
 ["w232390999",36.11772,28.06216,"gr",{"aeroway":"helipad"}],

@@ -1,4 +1,4 @@
-{"cc":"gt","at":"2026-11-06T12:12:03Z","base":"2026-11-06T12:09:56Z","m":[
+{"cc":"gt","at":"2026-12-05T04:10:29Z","base":"2026-12-05T04:09:06Z","m":[
 ["n10021303622",16.06684,-91.71125,{"man_made":"mast","tower:type":"communication"}],
 ["n10049608804",14.50234,-90.57714,{"communication:mobile_phone":"yes","height":"50","man_made":"tower","tower:construction":"lattice","tower:type":"communication"}],
 ["n10113617016",15.30536,-88.92203,{"man_made":"tower","tower:type":"communication"}],
@@ -109,7 +109,7 @@
 ["n13624046992",14.54557,-90.45518,{"communication:mobile_phone":"yes","man_made":"tower","tower:construction":"lattice","tower:type":"communication"}],
 ["n13626089667",14.62927,-90.51292,{"man_made":"mast","tower:type":"communication"}],
 ["n14040142883",14.63286,-90.07973,{"man_made":"tower","tower:type":"communication"}],
-["n14247018663",14.72565,-91.26067,{"man_made":"tower","tower:type":"communication"}],
+["n14247018663",14.72565,-91.26067,{"communication:5g":"yes","communication:mobile_phone":"yes","man_made":"tower","tower:type":"communication"}],
 ["n1666720754",14.45856,-90.53644,{"man_made":"tower","name":"Claro","tower:type":"communication"}],
 ["n2665224842",14.6098,-90.6417,{"man_made":"tower","tower:type":"communication"}],
 ["n3146519225",15.96811,-91.191,{"man_made":"tower","tower:type":"communication"}],

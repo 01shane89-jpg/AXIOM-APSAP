@@ -147,5 +147,25 @@ const L = build(seed, reps, { thread: "aaaaaaaaaaaa", sensorOf: (u) => strike[u]
   fs.rmSync(dir, { recursive: true, force: true });
 }
 
+// Save this trail with a note (assets/osap-ledger.js trailText): the analyst's note first and marked as theirs, then the trail
+// marked as sources' claims; state media and officials stay claims; tags, control characters and oversize input are cut
+{
+  const row = (o, k, d, u, h, roles) => [o, k, "th", d, u, h, 0, roles];
+  const L = { id: "lg-1", t: "Toll <b>rises</b> after blast", u: "https://a.test/1", dn: 3, n: 4, r: 6, fp: "f".repeat(64),
+    rows: [row("Outlet A", "other", "2026-12-01T01:00", "https://a.test/1", "Blast kills 4", "fn"), row("State TV", "state", "2026-12-01T03:00", "https://b.test/2", "Ministry says 2 dead", "ron"),
+      row("Outlet C", "other", "2026-12-02T03:00", "javascript:alert(1)", "Officials deny attack", "rd"), row("Outlet D", "public", "2026-12-03T03:00", "https://d.test/4", "Toll now 9", "rn")],
+    figs: [["k", "dead", [[4, 0], [2, 1], [9, 3]]]] };
+  const t = T.trailText(L, "My <i>own</i> read\u0007: check the ministry.");
+  ok(t.startsWith("ANALYST NOTE (the analyst's own words, not a finding)\nMy own read : check the ministry.\n\nCLAIM TRAIL (sources' claims as reported, not verified"), "the note comes first, marked as the analyst's, tags and control characters gone");
+  ok(t.includes("Earliest report OSAP holds:\n- Blast kills 4 (Outlet A, 2026-12-01 01:00Z) https://a.test/1"), "the earliest report OSAP holds, with its link");
+  ok(/The official line \(their claims\):\n- Ministry says 2 dead \(State TV, state media: a claim/.test(t), "the official line and state media stay claims");
+  ok(/Deny or dispute \(word match\):\n- Officials deny attack \(Outlet C, [^)]*\)\n/.test(t) && !t.includes("javascript:"), "a dispute is listed; a link that is not http(s) is left out");
+  ok(t.includes("- dead: 2 to 9 across 3 reports") && t.includes("fingerprint " + "f".repeat(64)) && !/<b>|<i>/.test(t), "figures, the fingerprint, no markup");
+  ok(!/\b(true|false|confirmed|verdict)\b/i.test(t.replace("does not rate claims true or false", "")), "no verdict wording of OSAP's own");
+  const big = T.trailText({ ...L, rows: Array.from({ length: 200 }, (_, i) => row("O" + i, "other", "2026-12-01T01:00", "https://x.test/" + "p".repeat(250) + i, "H".repeat(190), i ? "r" : "f")) }, "n".repeat(5000));
+  ok(big.length <= T.ITEM_MAX && big.split("\n")[1].length === T.NOTE_MAX && /and 191 more outlets|\u2026$/.test(big), "an oversized note or trail is cut to fit the item (" + big.length + " chars)");
+  ok(T.trailText(null, "").includes("ANALYST NOTE") && T.trailText(L, "").includes("\n(none)\n"), "no ledger or no note does not throw");
+}
+
 console.log(`${n - fails} of ${n} passed`);
 process.exit(fails ? 1 : 0);

@@ -198,6 +198,21 @@ const inside = (a, b, pad = 6) => a && b && a.left <= b.left + pad && a.top <= b
   await box.check();
   ok(await p.evaluate(() => window.OSAP_TIPS.on()), "ticking Show tips turns them back on");
   await p.keyboard.press("Escape");
+  // closing a tip with its x turns tips off and they stay off (Shane 6 Dec: "should turn off if the user closed out of it")
+  await p.evaluate(() => window.OSAP_TIPS.show("search"));
+  await p.click('#tipcard [data-tk="x"]');
+  ok(await p.evaluate(() => !window.OSAP_TIPS.on() && JSON.parse(localStorage.getItem("osap-tips")).off === true), "closing a tip with x turns tips off and remembers it");
+  ok(await p.evaluate(() => { const c = document.getElementById("tipcard"); return !c || /Settings, Show tips/.test(c.textContent); }), "the note says where to turn them back on");
+  await p.evaluate(() => { const c = document.getElementById("tipcard"); if (c) c.remove(); window.OSAP_TIPS.check(); });
+  ok(await card(p) === null, "no tips after closing one");
+  // the guide's Tips and the tour section turns them back on ("they can turn it on if they want later")
+  await p.evaluate(() => window.OSAP_GUIDE.open("tips"));
+  const gOn = p.locator('#guidedlg [data-gtips]');
+  ok(await gOn.getAttribute("data-gtips") === "on" && /Turn tips on/.test(await gOn.textContent()), "the guide offers Turn tips on");
+  await gOn.click();
+  ok(await p.evaluate(() => window.OSAP_TIPS.on()), "the guide's Turn tips on turns them back on");
+  ok(/Turn tips off/.test(await p.locator('#guidedlg [data-gtips]').textContent()), "and the button then offers Turn tips off");
+  await p.evaluate(() => window.OSAP_GUIDE.close());
   // Take the tour from Settings
   await p.evaluate(() => document.getElementById("tidy-set").click());
   await p.click('#tidy-pop [data-tp="@tour"]');

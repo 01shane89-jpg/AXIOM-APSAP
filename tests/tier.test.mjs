@@ -10,6 +10,7 @@ import { seal, b64u } from "../tools/seal_lib.mjs";
 import { loadTierKey, openForTier } from "../tools/tier_open.mjs";
 import { applyPlan } from "../tools/stripe.mjs";
 import { isOwner, userRow, planOf, earlyAccess } from "../tools/owner.mjs";
+import { TERMS_VERSION, termsAccepted, termsFromSignup, termsRecord } from "../tools/terms.mjs";
 
 let fails = 0;
 function ok(c, m) { console.log((c ? "PASS " : "FAIL ") + m); if (!c) fails++; }
@@ -166,10 +167,19 @@ ok(planOf({ email: "Shane@X", confirmed_at: "2026-10-18T00:00:00Z", app_metadata
 }
 ok(planOf({ email: "a@x", app_metadata: { roles: ["owner"] } }, "", tierOfRoles) === "full" && planOf({ email: "b@x", confirmed_at: "x", app_metadata: { roles: ["mid"] } }, "shane@x", tierOfRoles) === "mid" && planOf(null, "shane@x", tierOfRoles) === "free", "everyone else has what their roles give");
 ok(userRow({ email: "shane@x", confirmedAt: "x", appMetadata: { roles: [] } }, tierOfRoles, "shane@x").tier === "full" && userRow({ email: "shane@x", confirmedAt: "x", appMetadata: { roles: [] } }, tierOfRoles, "shane@x").owner, "the Users list shows the OSAP_OWNERS owner as owner on Full");
+ok(userRow({ email: "t@x", confirmedAt: "x", appMetadata: { roles: [], osap_seat: { team: "T1", until: "2999-01-01T00:00:00Z" } } }, tierOfRoles, "").team === true && userRow({ email: "t@x", confirmedAt: "x", appMetadata: { roles: [], osap_seat: { team: "T1", until: "2000-01-01T00:00:00Z" } } }, tierOfRoles, "").team === false, "the Users list marks an open team seat as Team, and a lapsed one not");
+/* ---------- the Terms (tools/terms.mjs): a ticked box, recorded by the server ---------- */
+ok(termsAccepted({ app_metadata: {} }) === null && termsAccepted(null) === null, "no record: not agreed");
+ok(termsAccepted({ app_metadata: { osap_terms: { version: TERMS_VERSION, at: "2026-12-07T01:00:00Z", via: "prompt" } } }).at === "2026-12-07T01:00:00.000Z", "a record for this version: agreed, with its time");
+ok(termsAccepted({ app_metadata: { osap_terms: { version: "2000-01-01", at: "2000-01-01T00:00:00Z" } } }) === null, "a record for older Terms: asked again");
+ok(termsAccepted({ user_metadata: { osap_terms: { version: TERMS_VERSION, at: "2026-12-07T01:00:00Z" } } }) === null && !!termsFromSignup({ user_metadata: { osap_terms: { version: TERMS_VERSION, at: "2026-12-07T01:00:00Z" } } }), "a sign-up's tick waits in user_metadata until the server copies it (the page alone cannot agree)");
+const rec = termsRecord("signup", Date.parse("2026-12-07T02:00:00Z"), "2026-12-07T01:00:00Z"), fut = termsRecord("signup", Date.parse("2026-12-07T02:00:00Z"), "2030-01-01T00:00:00Z");
+ok(rec.version === TERMS_VERSION && rec.at === "2026-12-07T01:00:00.000Z" && rec.recorded === "2026-12-07T02:00:00.000Z" && rec.via === "signup" && fut.at === fut.recorded, "the record keeps when the box was ticked (never in the future) and when the server wrote it");
+ok(userRow({ email: "t@x", confirmedAt: "x", appMetadata: { roles: [], osap_terms: rec } }, tierOfRoles, "").terms === rec.at, "the Users list shows when each account agreed");
 const row = userRow({ id: "u1", email: "b@x", createdAt: "2026-10-01T00:00:00Z", confirmedAt: "2026-10-01T00:05:00Z", lastSignInAt: "2026-10-18T01:00:00Z",
   appMetadata: { roles: ["mid"], osap_seen: "2026-10-18T02:00:00Z", osap_plan: { sub: "sub_1" } }, userMetadata: { full_name: "B" } }, tierOfRoles);
-ok(JSON.stringify(Object.keys(row).sort()) === '["confirmed","email","joined","lastSeen","lastSignIn","owner","tier"]' && row.tier === "mid" && row.lastSeen === "2026-10-18T02:00:00Z",
-  "a Users row holds only email, times, plan and the owner mark (no ids, names or payment details)");
+ok(JSON.stringify(Object.keys(row).sort()) === '["confirmed","email","joined","lastSeen","lastSignIn","owner","team","terms","tier"]' && row.tier === "mid" && row.team === false && row.terms === null && row.lastSeen === "2026-10-18T02:00:00Z",
+  "a Users row holds only email, times, plan, the team-seat mark, the Terms date and the owner mark (no ids, names or payment details)");
 const list = (await import("../netlify/functions/osap-users.mjs")).default;
 const askList = (tok) => list(new Request(BASE + "/api/osap-users", { headers: tok ? { authorization: "Bearer " + tok } : {} }));
 ok((await askList()).status === 401 && (await askList("forged")).status === 401, "Users list: signed out or a forged token gets 401");

@@ -46,7 +46,7 @@
 ["w460595807",-13.9897,34.51556,"mw",{"name":"Chipoka Health Centre","amenity":"hospital","operator":"Malawi Ministry of Health"}],
 ["w460598829",-13.59681,34.31117,"mw",{"name":"Khombedza Health Center","amenity":"hospital","operator":"Malawi Ministry of Health"}],
 ["w460602204",-13.67912,34.58861,"mw",{"name":"Lifuwu Health Center","amenity":"hospital","operator":"Malawi Ministry of Health"}],
-["w498250375",-13.7602,34.58557,"mw",{"name":"Salima Aerodrome","aeroway":"aerodrome","iata":"LMB","wikidata":"Q11824717"}],
+["w498250375",-13.7602,34.5852,"mw",{"name":"Salima Aerodrome","aeroway":"aerodrome","icao":"FWSM","iata":"LMB","wikidata":"Q11824717"}],
 ["w528779879",-13.93656,34.12392,"mw",{"amenity":"hospital","emergency":"yes"}],
 ["w690298637",-13.12788,35.17574,"mz",{"name":"Centro de Saude Licole","amenity":"clinic","addr:district":"Sanga","addr:province":"Niassa"}],
 ["w690299325",-13.61503,35.25648,"mz",{"name":"Centro de Saude Lione","amenity":"clinic","addr:district":"Lichinga","addr:province":"Niassa"}],

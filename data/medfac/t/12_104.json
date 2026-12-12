@@ -17,7 +17,7 @@
 ["n6559016185",12.0048,104.42554,"kh",{"name:en":"Health Center","amenity":"hospital"}],
 ["n7210910961",12.48714,105.12224,"kh",{"name":"មន្ទីរពេទ្យបង្អែកស្រុកបារាយណ៍","name:en":"Baray Referral Hospital","amenity":"hospital","healthcare":"hospital"}],
 ["w1078950069",12.0247,105.41533,"kh",{"amenity":"hospital","healthcare":"hospital"}],
-["w1175050075",13.94497,105.96812,"la",{"aeroway":"helipad","surface":"concrete"}],
+["w1175050075",13.94496,105.96812,"la",{"aeroway":"helipad","surface":"concrete"}],
 ["w1300793299",12.29421,105.61892,"kh",{"name":"Krouch Chhmar District Referral Hospital","amenity":"hospital","healthcare":"hospital"}],
 ["w1396132150",13.79631,104.98077,"kh",{"name":"16 Makara Provincial Referral Hospital","amenity":"hospital","healthcare":"hospital"}],
 ["w1450860216",12.61926,104.05942,"kh",{"name":"Kanh Chor Health Center","amenity":"hospital","healthcare":"hospital"}],

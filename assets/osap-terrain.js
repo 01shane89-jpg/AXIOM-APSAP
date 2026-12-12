@@ -28,7 +28,7 @@
    - Nothing is sent anywhere: the elevation tiles are downloaded and everything is worked out on this device. The result is
      the analyst's own working aid, not a report, a finding or evidence.
    window.OSAP_TERRAIN_ANALYSIS = { version, open, close, isOpen, menu, viewshedAt, reverseAt, losFrom, line, elevationAt, profile,
-     viewshed, corridor, routeExposure, slopeAt, losTo, state }
+     viewshed, corridor, routeExposure, slopeAt, losTo, state, clear }
    (the API other modules use, agreed with the Communications planning thread: per-call heights, any refraction k).
    Not to be confused with window.OSAP_TERRAIN and localStorage "osap-terrain": the per-country terrain and flashpoint data
    layer in index.html (data/terrain/<cc>.js). */
@@ -274,6 +274,9 @@
     if (!ring) { ring = L.circle(ll, { pane: "vslines", radius: S.km * 1000, fill: false, color: "#37474f", weight: 1.2, dashArray: "2 6", interactive: false }); lay.addLayer(ring); }
     ring.setLatLng(ll).setRadius(S.km * 1000);
   }
+  /* the panel's Clear, and the map's Clear tool results (assets/osap-atak.js): every unsaved result off the map; saved viewsheds
+     stay. From the map, a closed panel stays closed (render() would bring it back); open() paints it afresh next time */
+  function clearAll(ext) { RUN++; if (ac) ac.abort(); engineCancel(); if (ext) pickEnd(); ST.res = null; ST.grid = null; ST.obs = null; ST.busy = ""; ST.err = ""; ST.los = null; ST.slope = null; ST.slopeAt = null; ST.line = { pts: [], x: null, len: 0 }; clearMap(); if (ext ? isOpen() : el) render(); }
   function clearMap() {
     lay.clearLayers(); losLay.clearLayers(); if (typeof lnMarks !== "undefined") lnMarks.clearLayers(); if (typeof corLay !== "undefined") corClear(); img = null; hzLine = null; obsMark = null; ring = null;
     if (imgUrl) { URL.revokeObjectURL(imgUrl); imgUrl = null; }
@@ -585,7 +588,7 @@
     else if (a === "corclear") { RUN++; if (ac) ac.abort(); engineCancel(); ST.busy = ""; corClear(); render(); }
     else if (a === "save") { var nmI = el.querySelector("#ts-name"); saveVs("", nmI && nmI.value); }
     else if (a === "cancel") { RUN++; if (ac) ac.abort(); engineCancel(); ST.busy = ""; ST.err = "Stopped."; render(); }
-    else if (a === "clear") { RUN++; if (ac) ac.abort(); engineCancel(); ST.res = null; ST.grid = null; ST.obs = null; ST.busy = ""; ST.err = ""; ST.los = null; ST.slope = null; ST.slopeAt = null; ST.line = { pts: [], x: null, len: 0 }; clearMap(); render(); }
+    else if (a === "clear") clearAll();
   }
   function heightOf(p) { var x = PRESETS.filter(function (q) { return q[0] === p; })[0]; return x && x[2]; }
   function onChange(e) {
@@ -1268,7 +1271,7 @@
   D.addEventListener("osap:places", function () { drawSaved(); });
   W.OSAP_TERRAIN_TOOLS = W.OSAP_TERRAIN_TOOLS || [];
   W.OSAP_TERRAIN_ANALYSIS = {
-    version: VERSION, open: open, close: close, isOpen: isOpen, menu: menu, viewshedAt: viewshedAt, reverseAt: reverseAt, losFrom: losFrom, line: line,
+    version: VERSION, open: open, close: close, isOpen: isOpen, menu: menu, clear: function () { clearAll(true); }, viewshedAt: viewshedAt, reverseAt: reverseAt, losFrom: losFrom, line: line,
     saved: function () { return vsAll(); },
     /* My places' box for a saved viewshed: the same switch as here; setOn(null) only redraws after a bulk change */
     setOn: function (id, on) { if (id) vsSet(id, function (x) { x.on = !!on; }); drawSaved(); paintList(); if (isOpen()) render(); }, save: function (name) { return saveVs("", name); }, showSaved: function (id) { var v = vsGet(id); if (!v) return; if (v.on === false) { vsSet(id, function (x) { x.on = true; }); drawSaved(); paintList(); } map.fitBounds(vsBounds(v), { padding: [30, 30], maxZoom: 14 }); },

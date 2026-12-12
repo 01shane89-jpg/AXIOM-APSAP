@@ -39,9 +39,20 @@
 
   /* ---------- what the picture says (pure: a thread from data/live/threads/<cc>.js) ----------
      rows: [outlet, kind, home, outlet's country, date, link, headline, machine translated, country inferred] */
-  function words(s) { var o = {}; String(s || "").toLowerCase().split(/[^\p{L}\p{N}]+/u).forEach(function (w) { if (w.length >= 4) o[w] = 1; }); return o; }
+  // "20,000" and "20.000" are one word (20000), so a figure counts as a shared word between headlines
+  function words(s) { var o = {}; String(s || "").toLowerCase().replace(/(\d)[,.](?=\d{3}(?!\d))/g, "$1").split(/[^\p{L}\p{N}]+/u).forEach(function (w) { if (w.length >= 4) o[w] = 1; }); return o; }
   /* the claim the picture follows: the story (headlines in nearly the same words, thread.parts) that holds the story's own
-     headline link; failing that, the story sharing most words with the title (at least two); failing that, every row */
+     headline link; failing that, the story sharing most words with the title (at least two); failing that, every row.
+     Any other report of the story whose headline makes the same claim joins it, so the first report is the first outlet on the
+     story and not the first to use the exact headline (5 Dec 2026, Gaza tents: Jordan News at 09:28Z wrote "Nearly 20,000
+     Displacement Tents Flooded or Damaged by Storm", 18 minutes before Anadolu's headline the story is named by). The same claim:
+     the title's figure (two digits or more) and one more of its words, or three of its words, leaving out the words that
+     more than a quarter of the story's headlines share, and more than six (its name: "Board of Peace", "Gaza"), which say nothing about the claim */
+  function sameClaim(tw, head, common) {
+    var n = 0, fig = false;
+    Object.keys(words(head)).forEach(function (w) { if (tw[w] && !common[w]) { n++; if (/^\d{2,}$/.test(w)) fig = true; } });
+    return n >= 3 || (fig && n >= 2);
+  }
   function claimRows(t, rows) {
     var groups = []; (t.parts || []).forEach(function (p) { (p[1] || []).forEach(function (s) { if (Array.isArray(s[0]) && s[0].length) groups.push(s[0]); }); });
     var lead = -1; (t.rows || []).forEach(function (r, i) { if (lead < 0 && r[5] === t.u) lead = i; });
@@ -55,6 +66,10 @@
     }
     if (!g) return { rows: rows, whole: true };
     var ix = {}; g.forEach(function (i) { ix[i] = 1; });
+    var tw2 = words(txt(t.t)), df = {}, common = {}, cut = Math.max(6, rows.length * 0.25);
+    rows.forEach(function (r) { Object.keys(words(r.head)).forEach(function (w) { df[w] = (df[w] || 0) + 1; }); });
+    Object.keys(df).forEach(function (w) { if (df[w] > cut && !/^\d+$/.test(w)) common[w] = 1; });
+    rows.forEach(function (r) { if (!ix[r.i] && sameClaim(tw2, r.head, common)) ix[r.i] = 1; });
     return { rows: rows.filter(function (r) { return ix[r.i]; }), whole: false };
   }
   function model(t, cc, file, now) {
@@ -152,7 +167,7 @@
       function whoShort(r) { return r.outlet + (r.cc ? " · " + cName(r.cc) : "") + (r.kind === "state" ? " · state media, a claim" : r.kind === "public" ? " · public broadcaster" : ""); }
       // first report
       if (m.first) {
-        y = head(C.first, "FIRST REPORT OSAP HOLDS", y + 10);
+        y = head(C.first, "EARLIEST REPORT OSAP HOLDS", y + 10);
         y = line(zulu(m.first.t) + " · " + who(m.first), "600 30px " + FONT, C.ink, y, 2);
         y = line("“" + m.first.head + "”" + (m.first.mt ? " (machine translated)" : ""), "400 32px " + FONT, C.ink, y + 4, 4);
         y = line(host(m.first.link), "500 26px " + FONT, C.muted, y + 2, 1) + 22 + G;

@@ -1,7 +1,7 @@
 // Flash alerts (tools/flash_lib.mjs, tools/push_watches.mjs, tools/push_lib.mjs validate).
 // Run from the repo root: node tests/flash.test.mjs
-import { isFlash, serious, upgradeOf, wanted, lagMin, median } from "../tools/flash_lib.mjs";
-import { validate } from "../tools/push_lib.mjs";
+import { isFlash, serious, upgradeOf, wanted, lagMin, median, stepReason } from "../tools/flash_lib.mjs";
+import { validate, missedFor, silentZero, STALE_H } from "../tools/push_lib.mjs";
 
 let fails = 0;
 function ok(c, m) { console.log((c ? "PASS " : "FAIL ") + m); if (!c) fails++; }
@@ -51,6 +51,29 @@ const base = { id: "wtest01", topic: "osap-abcdefghijklmnop1234", cc: "th", name
 ok(validate({ ...base, flash: true }).watch.flash === true, "validate keeps flash: true");
 ok(!("flash" in validate({ ...base }).watch), "no flash field when it is not set");
 ok(!("flash" in validate({ ...base, flash: "yes" }).watch), "a flash value the app does not make is dropped");
+
+// stepReason: a failed child step names how long it ran, why it stopped and its last error line (9 Dec 2026, GDACS fast lane)
+ok(stepReason({ signal: "SIGTERM", stderr: "GDACS API failed for TC HTTP 503\n" }, 75012, 75000) === "after 75 s, stopped at the 75 s limit: GDACS API failed for TC HTTP 503", "a step killed at its limit says so, with its last error line");
+ok(stepReason({ status: 1, stderr: "GDACS API failed for every type, using RSS\nGDACS failed: HTTP 403 Request Rejected\n" }, 4200, 75000) === "after 4.2 s, exit 1: GDACS failed: HTTP 403 Request Rejected", "a step that exits 1 gives its exit code and the last line");
+ok(/no error text$/.test(stepReason({ status: 1, stderr: "" }, 10, 75000)), "no stderr: says so instead of a blank");
+ok(stepReason(null, 0, 1000).startsWith("after 0 s, exit ?"), "no error object does not throw");
+
+// SILENT ZERO for alerts (10 Dec 2026): a push check that checks nothing must not pass as a quiet day
+{
+  const H = 36e5, now = Date.parse("2026-12-10T16:00:00Z");
+  const L = [{ id: "wa" }, { id: "wb" }, { id: "wc" }];
+  const miss = missedFor(L, { wa: [], wb: [{ k: 1 }] }, { wc: now - 7 * H, wd: now - 9 * H }, now);
+  ok(!("wa" in miss) && !("wb" in miss), "a watch whose page was checked is not missed, even with zero matches (a quiet area)");
+  ok(miss.wc === now - 7 * H, "a watch that keeps going unchecked keeps its first miss time");
+  ok(!("wd" in miss), "a watch no longer on the list is forgotten");
+  ok(missedFor([{ id: "wn" }], {}, undefined, now).wn === now, "a first miss starts now (no earlier state)");
+  ok(silentZero(L, { pages: 3, failed: 0, empty: 0 }, {}, now).length === 0, "every page checked, nothing missed: not a silent zero, even with no alerts");
+  ok(silentZero([], { pages: 0, failed: 0, empty: 0 }, {}, now).length === 0, "no watches at all is quiet by design, not a fault");
+  ok(/no page could be checked \(2 failed, 1 held no reports\)/.test(silentZero(L, { pages: 0, failed: 2, empty: 1 }, {}, now).join()), "every page failed or held nothing: red");
+  ok(silentZero(L, { pages: 2, failed: 1, empty: 0 }, { wa: now - 1 * H }, now).length === 0, "one page failing once is not red yet");
+  const late = silentZero(L, { pages: 2, failed: 1, empty: 0 }, { wa: now - STALE_H * H }, now);
+  ok(late.length === 1 && /1 watch\(es\) unchecked for 6\+ h: wa/.test(late[0]), "a watch unchecked for STALE_H hours turns the run red, named by id only");
+}
 
 console.log(fails ? `${fails} failed` : "all passed");
 process.exit(fails ? 1 : 0);

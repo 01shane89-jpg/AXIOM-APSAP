@@ -12,7 +12,7 @@
 ["w1453504043",3.90631,115.69692,"id",{"name":"Puskesmas Long Bawan","amenity":"clinic","healthcare":"clinic","emergency":"yes","operator":"Ministry of Health","operator:type":"government"}],
 ["w1582333729",3.71492,115.8508,"id",{"name":"Lapangan Terbang Long Padi","aeroway":"aerodrome"}],
 ["w244041005",3.1039,115.81847,"id",{"name":"Puskesmas","amenity":"clinic","healthcare":"clinic","emergency":"yes","operator":"Ministry of Health","operator:type":"government"}],
-["w261334502",3.85876,114.59198,"my",{"name":"Klinik Kesihatan Long Bemang","amenity":"clinic","healthcare":"clinic"}],
+["w261334502",3.85876,114.59195,"my",{"name":"Klinik Kesihatan Long Bemang","amenity":"clinic","healthcare":"clinic"}],
 ["w407606392",2.34316,114.81011,"my",{"aeroway":"helipad"}],
 ["w676891731",3.61198,115.69903,"id",{"name":"Bandar Udara Long Layu","name:en":"Long Layu Airport","operator":"UPT Daerah / Pemda","operator:type":"public","aeroway":"aerodrome","aerodrome:type":"regional"}],
 ["w676923642",3.89961,115.68916,"id",{"name":"Bandar Udara Yuvai Semaring","name:en":"Yuvai Semaring Airport","operator":"Unit Penyelenggara Bandar Udara","phone":"+62 551 30244","aeroway":"aerodrome","icao":"WAQJ","iata":"LBW","aerodrome:type":"regional","wikidata":"Q4272460"}],
@@ -20,9 +20,8 @@
 ["w726088927",2.93073,115.85124,"id",{"name":"Lapangan Perintis Long Alango","aeroway":"aerodrome"}],
 ["w727206605",2.5907,115.79866,"id",{"name":"Lapangan Terbang Long Pujungan","name:en":"Long Pujungan Airstrip","aeroway":"aerodrome"}],
 ["w729837390",2.00756,115.15133,"id",{"name":"Lapangan Perintis Data Dian","aeroway":"aerodrome"}],
-["w910358395",3.97377,115.61712,"my",{"name":"Lapangan Terbang Bakelalan","name:en":"Ba'kelalan Airport","operator":"Malaysia Airports Holdings Berhad","operator:type":"government","aeroway":"aerodrome","icao":"WBGQ","iata":"BKM","wikidata":"Q1927116"}],
-["w913837696",3.73471,115.4784,"my",{"name":"Lapangan Terbang Bario","name:en":"Bario Airport","operator":"Malaysia Airports Holdings Berhad","aeroway":"aerodrome","icao":"WBGZ","iata":"BBN","wikidata":"Q1932958"}],
-["w915690416",3.42163,115.15376,"my",{"name":"Lapangan Terbang Long Lellang","name:en":"Long Lellang Airport","operator":"Malaysia Airports","operator:type":"government","aeroway":"aerodrome","icao":"WBGF","iata":"LGL","wikidata":"Q1927082"}],
-["w915700423",3.311,114.78565,"my",{"name":"Lapangan Terbang Long Akah","name:en":"Long Akah Airport","aeroway":"aerodrome","icao":"WBGA","iata":"LKH","wikidata":"Q3503058"}],
-["w918612605",3.97639,115.06748,"my",{"name":"Lapangan Terbang Long Seridan","name:en":"Long Seridan Airport","operator":"Malaysia Airports","operator:type":"government","aeroway":"aerodrome","icao":"WBGI","iata":"ODN","wikidata":"Q1936233"}],
-["w920725968",3.20179,115.4019,"my",{"name":"Lapangan Terbang Long Banga","name:en":"Long Banga Airport","aeroway":"aerodrome","iata":"LBP","wikidata":"Q3503051"}]]
+["w913837696",3.73459,115.47872,"my",{"name":"Lapangan Terbang Bario","name:en":"Bario Airport","operator":"Malaysia Airports Holdings Berhad","aeroway":"aerodrome","icao":"WBGZ","iata":"BBN","wikidata":"Q1932958"}],
+["w915690416",3.42166,115.15379,"my",{"name":"Lapangan Terbang Long Lellang","name:en":"Long Lellang Airport","operator":"Malaysia Airports","operator:type":"government","aeroway":"aerodrome","icao":"WBGF","iata":"LGL","wikidata":"Q1927082"}],
+["w915700423",3.31106,114.78568,"my",{"name":"Lapangan Terbang Long Akah","name:en":"Long Akah Airport","aeroway":"aerodrome","icao":"WBGA","iata":"LKH","wikidata":"Q3503058"}],
+["w918612605",3.97637,115.06744,"my",{"name":"Lapangan Terbang Long Seridan","name:en":"Long Seridan Airport","operator":"Malaysia Airports","operator:type":"government","aeroway":"aerodrome","icao":"WBGI","iata":"ODN","wikidata":"Q1936233"}],
+["w920725968",3.20169,115.40187,"my",{"name":"Lapangan Terbang Long Banga","name:en":"Long Banga Airport","aeroway":"aerodrome","iata":"LBP","wikidata":"Q3503051"}]]

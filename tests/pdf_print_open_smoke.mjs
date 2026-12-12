@@ -2,8 +2,9 @@
 // not responding"):
 //   - print() is called inside the tap itself, not from a timer afterwards (Safari on iPhone and iPad ignores a later one), for
 //     a bare page and for the weather brief's own Export PDF button (brief, easy read, detailed report, 5-day chart);
-//   - when the device opens no print dialog (print() does nothing: an app on the iPhone Home Screen, a browser inside another
-//     app) a message says so with the steps for that device, and its Try again button prints again from the tap;
+//   - when the device opens no print dialog (print() does nothing: a browser inside another app) a message says so with the
+//     steps for that device and offers to make the PDF on the device, and its Try again button prints again from the tap;
+//   - an app on the iPhone Home Screen (which never opens one) makes the PDF on the device straight away;
 //   - when a dialog does open (beforeprint/afterprint), no message shows and the export tidies up after afterprint.
 // External hosts are blocked; weather is answered with a flat made-up forecast. Run from the repo root:
 //   node tests/pdf_print_open_smoke.mjs
@@ -92,9 +93,14 @@ const note = (p) => p.evaluate(() => { const b = document.getElementById("pdfx-n
 /* 3. iPhone Home Screen app and iPhone Safari get their own steps */
 {
   const IOS = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1";
-  for (const [standalone, re, name] of [[true, /Home Screen.*Safari/s, "iPhone Home Screen app"], [false, /share button.*Print/s, "iPhone Safari"]]) {
+  /* the Home Screen app has no print sheet, so it makes the PDF on the device (tests/pdf_make_smoke.mjs checks the file) */
+  for (const [standalone, re, name] of [[true, /Your PDF is ready/, "iPhone Home Screen app"], [false, /share button.*Print.*Make the PDF here/s, "iPhone Safari"]]) {
     const { ctx, p } = await ctxFor({ mode: "none", ua: IOS, standalone, viewport: { width: 390, height: 844 }, touch: true });
     await p.goto(base + "bare.html"); await p.tap("#go"); await p.waitForTimeout(1800);
+    if (standalone) {
+      await p.waitForFunction(() => window.__pdfMade, null, { timeout: 60000 });
+      ok(await p.evaluate(() => window.__prints.length === 0), name + ": print() is not called (it does nothing there)");
+    }
     const t = await note(p);
     ok(re.test(t), name + ": the message gives that device's steps (" + t.slice(0, 120).replace(/\n/g, " ") + ")");
     const box = await p.evaluate(() => { const r = document.getElementById("pdfx-noprint").getBoundingClientRect(); return { l: r.left, r: r.right, b: r.bottom, w: innerWidth, h: innerHeight }; });

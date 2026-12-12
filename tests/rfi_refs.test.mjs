@@ -36,10 +36,12 @@ fs.writeFileSync(path.join(dir, "ch", "af.json"), JSON.stringify({ items: [
   { t: "L", nm: "Geneva International Airport", la: 46.2381, lo: 6.109, x: { icao: "LSGG" } },
   { t: "S", nm: "Small strip", la: 46.40, lo: 6.10, x: {} },
   { t: "S", nm: "Payerne Air Base", la: 46.84, lo: 6.91, x: { icao: "LSMP", military: true } },
-  { t: "H", nm: "Heliport", la: 46.42, lo: 6.10, x: { military: true } }] }));
+  { t: "H", nm: "Heliport", la: 46.42, lo: 6.10, x: { military: true } },
+  { t: "S", nm: "Hilltop Air Force Base", la: 46.60, lo: 6.50, x: {} }] }));
 fs.writeFileSync(path.join(dir, "xx", "af.json"), "not json");
 const AF = loadAirfields(dir);
-ok(AF.length === 2 && AF.find((a) => a.icao === "LSMP").mil && AF.find((a) => a.icao === "LSGG").t === "L", "airfields: large/medium and military kept, small strips and heliports dropped, a broken file skipped");
+ok(AF.length === 3 && AF.find((a) => a.icao === "LSMP").mil && AF.find((a) => a.icao === "LSGG").t === "L" && !AF.find((a) => a.icao === "LSGG").mil, "airfields: large/medium and military kept, small strips and heliports dropped, a broken file skipped");
+ok(AF.some((a) => a.n === "Hilltop Air Force Base" && a.mil), "an airfield named as military (Air Force Base) counts as military though OurAirports does not mark it");
 ok(loadAirfields(path.join(dir, "missing")).length === 0, "no airfield layer: empty, no throw");
 const refs = { src: R.src, fetched: R.fetched, radars: [
   { n: "La Dôle", cc: "CH", la: 46.4258, lo: 6.0997, f: 5430, st: "op", h: "in" },
@@ -58,7 +60,7 @@ ok(!s2.kr && !s2.ka && n === 2 && s3.kr[0][0] === "Far" && !s3.ka, "nothing near
 const sc = scoreRefs([s1, s2], refs, AF);
 ok(sc.km === 30 && sc.hear[0] === HEAR[0] && sc.groups.in.n === 1 && sc.groups.in.hit === 1 && sc.groups.in.radars[0][3] === 1, "in-band radar with a site 1 km away: a hit, distance reported");
 ok(sc.groups.out.n === 3 && sc.groups.out.hit === 2 && typeof sc.groups.out.chance === "number" && sc.groups.unknown.n === 1, "out-of-band radars counted with a chance baseline; closed ones not scored");
-ok(sc.airfields && sc.airfields.large.n === 1 && sc.airfields.large.hit === 1 && sc.airfields.military.n === 1, "airfield groups scored too");
+ok(sc.airfields && sc.airfields.large.n === 1 && sc.airfields.large.hit === 1 && sc.airfields.military.n === 2, "airfield groups scored too (the one marked military and the one named so)");
 ok(scoreRefs([], refs).groups.in.hit === 0 && scoreRefs([], refs).airfields === undefined, "no sites: no hits, no airfield block without airfields");
 fs.rmSync(dir, { recursive: true, force: true });
 ok(km(46.4258, 6.0997, 46.4258, 6.0997) === 0, "distance sanity");

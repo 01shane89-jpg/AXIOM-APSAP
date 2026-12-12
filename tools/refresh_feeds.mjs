@@ -12,7 +12,7 @@ const USGS = USGS_WEEK;
 // FEEDS=gdacs (or a comma list of quakes, aq, gdacs, reliefweb) runs only those feeds; tools/flash_loop.mjs asks GDACS every 2 minutes
 const ONLY = new Set(String(process.env.FEEDS || "").split(",").map((x) => x.trim()).filter(Boolean)), want = (k) => !ONLY.size || ONLY.has(k);
 const AQAPI = "https://air-quality-api.open-meteo.com/v1/air-quality";
-const TIMEOUT = 30000;
+const TIMEOUT = +process.env.FEEDS_TIMEOUT_MS > 0 ? +process.env.FEEDS_TIMEOUT_MS : 30000; // the flash loop asks for 20 s
 const stamp = new Date().toISOString().slice(0, 16).replace("T", " ") + "Z";
 
 async function getText(url) {
@@ -114,9 +114,11 @@ if (want("gdacs")) try {
   let g, via = GDACS;
   // one request per type; a type that fails is fetched again from the RSS feed below only if every type failed
   const got = [], bad = [];
-  for (const t of GDACS_TYPES) {
-    try { const j = await getJSON(GDACS_BASE + t); got.push(...((j && j.features) || []).filter((f) => (f.properties || {}).eventtype === t)); }
-    catch (e) { bad.push(t + " " + e.message.slice(0, 80)); }
+  // the five types are asked at once (one slow answer no longer holds up the rest), kept in GDACS_TYPES order
+  const each = await Promise.all(GDACS_TYPES.map((t) => getJSON(GDACS_BASE + t).then((j) => ({ t, j }), (e) => ({ t, e }))));
+  for (const { t, j, e } of each) {
+    if (e) { bad.push(t + " " + String(e.message || e).slice(0, 80)); continue; }
+    got.push(...((j && j.features) || []).filter((f) => (f.properties || {}).eventtype === t));
   }
   if (bad.length) console.error("GDACS API failed for " + bad.join("; "));
   if (bad.length < GDACS_TYPES.length) g = { features: got };
@@ -131,11 +133,14 @@ if (want("gdacs")) try {
       desc: p.description || p.htmldescription || "", alert: p.alertlevel || "", from: p.fromdate || "", to: p.todate || "", mod: p.datemodified || "",
       lat: c[1], lon: c[0], iso3: iso, severity: (p.severitydata || {}).severitytext || "",
       url: (p.url || {}).report || "https://www.gdacs.org/", current: p.iscurrent !== "false" && p.iscurrent !== false };
-    if (ev.type === "TC" && (p.url || {}).geometry) {
-      try { ev.track = lines(await getJSON(p.url.geometry)); } catch (e) { ev.track = []; }
-    }
+    if (ev.type === "TC" && (p.url || {}).geometry) ev._geo = p.url.geometry;
     events.push(ev);
   }
+  // cyclone tracks asked at once too: one per storm, each was a 30 s wait when GDACS was slow
+  await Promise.all(events.filter((ev) => ev._geo).map(async (ev) => {
+    try { ev.track = lines(await getJSON(ev._geo)); } catch (e) { ev.track = []; }
+    delete ev._geo;
+  }));
   write("data/live/gdacs.js", "ASAP_GDACS", { asof: stamp, src: via, events });
   console.log("gdacs events", events.length); ok++;
 } catch (e) { console.error("GDACS failed:", e.message); }

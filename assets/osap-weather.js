@@ -1204,7 +1204,7 @@
     });
     H.pdc.slice(0, lim.hz).forEach(function (i) { hz.push("<tr><td>PDC hazard</td><td class=\"w\">" + bl(i.u, esc(i.t)) + ' <span class="bm">' + esc(i.d ? i.d.replace("T", " ") + " (as published)" : "") + "</span></td></tr>"); });
     H.warn.slice(0, lim.warn).forEach(function (i) {
-      hz.push("<tr><td>" + esc(i.agency) + "</td><td class=\"w\">" + bl(i.link || i.feed, esc(i.title_en || i.title)) + ' <span class="bm">' + esc(i.date ? W.OSAP_TIME.asofT(i.date) : "") + (i.mt ? ", machine translated" : "") + "</span></td></tr>");
+      hz.push("<tr><td>" + esc(i.agency) + "</td><td class=\"w\">" + bl(i.link || i.feed, esc(i.title_en || i.title)) + ' <span class="bm">' + esc(i.date ? W.OSAP_TIME.asofT(i.date) : "") + (i.mt ? ", machine translated" : "") + "</span>" + (W.OSAP_ORIG ? W.OSAP_ORIG.ofItem(i) : "") + "</td></tr>");
     });
     var more = H.gdacs.length + H.pdc.length + H.warn.length - hz.length + H.storms.length;
     var haz = "<h3>Warnings, cyclones and floods</h3>" + (hz.length ? '<table class="btwo wxhz">' + hz.join("") + "</table>" + (more > 0 ? '<p class="bm">' + more + " more in the Weather view.</p>" : "") : '<p class="bm">None in the app&rsquo;s feeds for this region' +
@@ -1440,7 +1440,7 @@
     H.storms.forEach(function (s) { var b = s.best; hz.push("<tr><td>Tropical cyclone</td><td class=\"w\">" + bl(b.url, esc((b.cat ? b.cat + " " : "") + s.name)) + ' <span class="bm">' + esc(b.agency) + (b.km ? ", forecast track within about " + Math.round(b.km) + " km" : ", forecast track crosses the region") + "</span></td></tr>"); });
     H.gdacs.forEach(function (e) { hz.push("<tr><td>GDACS " + esc(e.alert || "") + "</td><td class=\"w\">" + bl(e.url, esc(e.name)) + ' <span class="bm">' + esc([e.from ? e.from.slice(0, 10) : "", e.to ? "to " + e.to.slice(0, 10) : ""].join(" ")) + "</span></td></tr>"); });
     H.pdc.forEach(function (i) { hz.push("<tr><td>PDC hazard</td><td class=\"w\">" + bl(i.u, esc(i.t)) + ' <span class="bm">' + esc(i.d ? i.d.replace("T", " ") + " (as published)" : "") + "</span></td></tr>"); });
-    H.warn.forEach(function (i) { hz.push("<tr><td>" + esc(i.agency) + "</td><td class=\"w\">" + bl(i.link || i.feed, esc(i.title_en || i.title)) + ' <span class="bm">' + esc(i.date && W.OSAP_TIME ? W.OSAP_TIME.asofT(i.date) : "") + (i.mt ? ", machine translated" : "") + "</span></td></tr>"); });
+    H.warn.forEach(function (i) { hz.push("<tr><td>" + esc(i.agency) + "</td><td class=\"w\">" + bl(i.link || i.feed, esc(i.title_en || i.title)) + ' <span class="bm">' + esc(i.date && W.OSAP_TIME ? W.OSAP_TIME.asofT(i.date) : "") + (i.mt ? ", machine translated" : "") + "</span>" + (W.OSAP_ORIG ? W.OSAP_ORIG.ofItem(i) : "") + "</td></tr>"); });
     var p1 = '<p class="bwarn">Model forecast (Open-Meteo), not an official forecast and not observed. Official warnings take precedence. Summary and confidence words are made by fixed rules from the numbers, not by a forecaster or AI. Impact colors use generic planning thresholds, not doctrine. Not analyst-approved.</p>' +
       "<h3>Next 72 hours</h3><p class=\"wxsum\">" + esc(synopsis(A72, D)) + "</p>" +
       "<h3>Next 7 days</h3><p class=\"wxsum\">" + esc(synopsis(A7, D).replace(/^At [^,]+, /, "")) + "</p>" +

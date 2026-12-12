@@ -1,12 +1,16 @@
-// Stripe tells the site about personal-plan subscriptions here (Stripe > Developers > Webhooks, endpoint
-// https://<site>/api/stripe-webhook, events customer.subscription.created/updated/deleted). A verified event sets the plan role in Netlify
-// Identity that the edge gate (netlify/edge-functions/osap-data.js) reads.
+// Stripe tells the site about subscriptions here (Stripe > Developers > Webhooks, endpoint https://<site>/api/stripe-webhook,
+// events customer.subscription.created/updated/deleted and checkout.session.completed). A verified personal-plan event sets the
+// plan role in Netlify Identity that the edge gate (netlify/edge-functions/osap-data.js) reads; a team's event (metadata
+// osap_team) updates the team (tools/teams.mjs applyBilling) and every member's seat.
 import { admin } from "@netlify/identity";
-import { verifyStripeSignature, planFromStripeEvent, applyPlan } from "../../tools/stripe.mjs";
+import { getStore } from "@netlify/blobs";
+import { verifyStripeSignature, planFromStripeEvent, teamFromStripeEvent, applyPlan, seatReplacesPlan, stripeEnv } from "../../tools/stripe.mjs";
+import { applyBilling, writeSeats } from "../../tools/teams.mjs";
 
-let identity = () => admin;
-/** tests only: a stand-in for the Identity admin API */
+let identity = () => admin, teamStore = () => getStore({ name: "osap-teams", consistency: "strong" });
+/** tests only: stand-ins for the Identity admin API and Netlify Blobs */
 export function useIdentity(f) { identity = f; }
+export function useStore(f) { teamStore = f; }
 const ids = (k) => String(Netlify.env.get(k) || "").split(",").map((s) => s.trim()).filter(Boolean);
 
 export default async (req) => {
@@ -18,6 +22,13 @@ export default async (req) => {
   }
   let ev;
   try { ev = JSON.parse(raw); } catch (e) { return new Response("bad json", { status: 400 }); }
+  const te = teamFromStripeEvent(ev);
+  if (te) {
+    const res = await applyBilling(teamStore(), te);
+    const n = res ? await writeSeats(identity(), res.seats, seatReplacesPlan(identity(), stripeEnv((k) => Netlify.env.get(k)))) : 0;
+    console.log("osap team billing (stripe)", te.kind, te.team.slice(5, 13), te.status || "", res ? "applied, seats " + n : "no change", ev.id || "");
+    return new Response("ok", { status: 200 });
+  }
   const plan = planFromStripeEvent(ev, { mid: ids("STRIPE_PRICE_MID"), full: ids("STRIPE_PRICE_FULL") });
   if (!plan) return new Response("ignored", { status: 200 });
   let user;

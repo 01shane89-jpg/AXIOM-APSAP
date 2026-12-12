@@ -182,12 +182,12 @@
       var mk = Lf.circleMarker(r.ll, { radius: r.role === "first" ? 10 : r.role === "again" ? 4 : 6, color: r.kind === "state" ? COL.state : "#fff", weight: r.kind === "state" ? 3 : 2,
         dashArray: r.kind === "state" ? "3 2" : null, fillColor: col, fillOpacity: 0.92, className: fresh ? "trm-new" : "" });
       mk.bindPopup("<b>" + esc(r.outlet) + "</b> · based in " + esc(cName(r.cc)) + (r.kind === "state" ? " · <b>state media</b>" : r.kind === "public" ? " · public broadcaster" : "") +
-        "<br>" + esc(zulu(r.t)) + (r.role === "first" ? (m.firsts > 1 ? " · <b>one of " + m.firsts + " first reports OSAP holds</b> (same minute, order not known)" : " · <b>first report OSAP holds</b>") : "") +
+        "<br>" + esc(zulu(r.t)) + (r.role === "first" ? (m.firsts > 1 ? " · <b>one of " + m.firsts + " earliest reports OSAP holds</b> (same minute, order not known)" : " · <b>earliest report OSAP holds</b>") : "") +
         "<br>" + (r.link ? '<a href="' + esc(r.link) + '" target="_blank" rel="noopener noreferrer">' + esc(r.head) + "</a>" : esc(r.head)) + (r.mt ? ' <span class="mut">(machine translated)</span>' : "") +
         (r.dispute ? '<br><span style="color:#b71c1c">Headline denies or disputes (word match)</span>' : "") +
         '<br><span style="font-size:11px;color:#666">Dot = where the outlet is based, not where the event happened. A source\'s claim.</span>', { maxWidth: 300 });
       mk.addTo(lay);
-      if (i === lab) mk.bindTooltip(m.firsts > 1 ? "First report OSAP holds: " + m.firsts + " outlets, same minute" : "First report OSAP holds", { permanent: true, direction: "top", offset: [0, -8] });
+      if (i === lab) mk.bindTooltip(m.firsts > 1 ? "Earliest report OSAP holds: " + m.firsts + " outlets, same minute" : "Earliest report OSAP holds", { permanent: true, direction: "top", offset: [0, -8] });
     }
     S.drawn = n;
     paintNow();
@@ -212,7 +212,7 @@
         '<input type="range" min="0" max="1000" step="1" value="0" data-trm="slide" aria-label="Time in the trail"><button type="button" data-trm="end" aria-label="Go to the last report">⏭</button>' +
         '<select data-trm="speed" aria-label="Speed"><option value="0.5">½×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option></select></div>' +
         '<div class="ctl"><span class="now" data-trm-now></span></div><div class="cnt" data-trm-cnt aria-live="polite"></div><ol data-trm-list></ol>' : '<p class="mut">This story has no dated reports to play.</p>') +
-      '<div class="leg"><span><i style="background:' + COL.first + '"></i>first report OSAP holds</span><span><i style="background:' + COL.repeat + '"></i>outlet that carried it</span>' +
+      '<div class="leg"><span><i style="background:' + COL.first + '"></i>earliest report OSAP holds</span><span><i style="background:' + COL.repeat + '"></i>outlet that carried it</span>' +
       '<span><i style="background:' + COL.dispute + '"></i>headline denies or disputes (word match)</span><span><i style="background:#fff;border:2px dashed ' + COL.state + ';box-sizing:border-box"></i>state media</span></div>' +
       '<p class="note"><b>Dots are where each outlet is based</b> (its home country), not where the event happened. The trail spans ' + esc(spanTxt(Math.max(0, m.t1 - m.t0))) + " across " + m.countries + " countr" + (m.countries === 1 ? "y" : "ies") + (m.total > m.reports.length ? " (the " + m.reports.length + " reports the story file lists, of " + m.total + " OSAP counted)" : "") +
       (m.unplaced ? "; " + m.unplaced + " report" + (m.unplaced === 1 ? " has" : "s have") + " no home country on file and " + (m.unplaced === 1 ? "is" : "are") + " counted but not drawn" : "") + ". " + esc(m.method) +

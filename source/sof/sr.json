@@ -30,13 +30,13 @@
    "src": "https://www.wikidata.org/entity/Q105623517",
    "srcname": "Wikidata",
    "coord_basis": "OpenStreetMap node/4351247157",
-   "fp": "fc33ae5116221ddeeffb0176be15ceb5cdbe000deb17a87a59b755080a1a5bbe",
+   "fp": "e54c30b28c0ec96497f6fd1df9910f3efc7224d92f4f0cf2203b058cf15c89ab",
    "web": "https://sr.usembassy.gov",
    "phone": "(597) 556-700",
    "phone_after_hours": "(597) 556-700",
    "phone_src": "https://sr.usembassy.gov/",
    "phone_srcname": "the post's own website",
-   "phone_asof": "2026-11-26"
+   "phone_asof": "2026-12-09"
   }
  ],
  "airports": [
@@ -310,8 +310,8 @@
    "coord_basis": "OpenStreetMap",
    "src": "https://www.openstreetmap.org/node/1203517110",
    "srcname": "OpenStreetMap (ODbL), barrier=border_control",
-   "asof": "2026-11-26",
-   "fp": "db5ea446c25faea27695418bf36a1a32b5b8e32e56a60a9945a8a6a5772d4e84"
+   "asof": "2026-12-09",
+   "fp": "37a9e33665a97d62973919a7310dd74b9017e7a4403fdd61bb45de8ebf38c295"
   },
   {
    "id": "sof:sr:xing:node-507609626",
@@ -332,13 +332,13 @@
    "coord_basis": "OpenStreetMap",
    "src": "https://www.openstreetmap.org/node/507609626",
    "srcname": "OpenStreetMap (ODbL), barrier=border_control",
-   "asof": "2026-11-26",
-   "fp": "036a8c29b4a059c7ae8eb2de39a52914bc3a7223fb44448ac3aba2785f7deab4"
+   "asof": "2026-12-09",
+   "fp": "e0495095253a6b91e81ac7f3866202aff50013161ad15ff29490c3d4362241a5"
   }
  ],
  "evac_sources": {
   "posts": "Researched list, filled from OpenStreetMap office=diplomatic country=US (ODbL); phone numbers as published on each post's own website, else as tagged in OpenStreetMap",
   "crossings": "OpenStreetMap barrier=border_control (ODbL), one point per crossing"
  },
- "evac_asof": "2026-11-26"
+ "evac_asof": "2026-12-09"
 }

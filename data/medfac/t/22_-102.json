@@ -65,6 +65,7 @@
 ["w744503965",22.12483,-100.98635,"mx",{"name":"Centro Universitario de la Salud de la Cruz","amenity":"hospital","healthcare":"hospital"}],
 ["w744503983",22.12654,-101.01394,"mx",{"aeroway":"helipad"}],
 ["w744503984",22.12644,-101.01363,"mx",{"aeroway":"helipad"}],
+["w745190621",22.14312,-101.01687,"mx",{"name":"Centro de Salud Universitario","amenity":"clinic","healthcare":"clinic"}],
 ["w745396739",22.1383,-100.9405,"mx",{"aeroway":"helipad"}],
 ["w745533214",22.14444,-101.0005,"mx",{"amenity":"clinic","healthcare":"clinic","osap:withheld":"1"}],
 ["w747399090",22.13841,-101.03029,"mx",{"aeroway":"helipad"}],

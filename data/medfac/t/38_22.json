@@ -17,7 +17,7 @@
 ["n13482030578",38.04416,23.54367,"gr",{"name":"Μαργαρίτα Παπακωνσταντίνου – Δερματολόγος","amenity":"clinic","healthcare":"clinic","healthcare:speciality":"dermatology"}],
 ["n13704764301",38.0202,23.79948,"gr",{"name":"BioMediGen Διαγνωστικό Κέντρο Χαλάνδρι","name:en":"BioMediGen Diagnostic Centre Chalandri","amenity":"clinic","healthcare":"clinic","phone":"+30 210 2203001;+30 6936697955","website":"https://biomedigen.gr/","addr:housenumber":"16","addr:street":"Σωκράτους","opening_hours":"Mo-Fr 07:00-21:00; Sa 08:00-14:00"}],
 ["n14105983645",38.02309,23.7914,"gr",{"name":"Πρότυπο Νευρολογικό Κέντρο","amenity":"hospital","healthcare":"hospital"}],
-["n14252151501",39.60631,22.38829,"gr",{"name":"Thessalia Γενική Κλινική","amenity":"clinic","phone":"2414409600","opening_hours":"24/7"}],
+["n14252151501",39.60631,22.38829,"gr",{"name":"Thessalia Γενική Κλινική","amenity":"clinic","phone":"+30 241 440 9600","opening_hours":"24/7"}],
 ["n14276978137",38.0241,23.79067,"gr",{"name":"Παιδοψυχιατρική Κλινική Ιατρικής Σχολής Πανεπιστημίου Αθηνών","amenity":"hospital","healthcare":"hospital","operator":"ΓΝΠ \"Η Αγία Σοφία\""}],
 ["n1438520293",39.17274,23.50375,"gr",{"name":"Greek Helicopters Landing Site","aeroway":"helipad"}],
 ["n1519762845",38.37602,23.25708,"gr",{"name":"Αεραθλητικό πάρκο Θήβας","name:en":"Thiva Aeropark","aeroway":"aerodrome","wikidata":"Q113000089"}],

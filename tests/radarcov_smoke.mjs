@@ -5,7 +5,9 @@
 // nothing is; "Lowest height seen" repaints in bands; a tap behind the ridge gives the lowest height seen there; the result
 // says computed geometry, not observed, with its inputs and what is not modelled; the KS-1C preset sets 70 km and cites its
 // source; a possible radar emitter's pop-up (assets/osap-rfi.js) has "Radar coverage from here", which opens the panel at the
-// marker with the position caveat; on a 390 px phone the panel fits; no page errors.
+// marker with the position caveat; Close keeps a worked-out coverage on the map with a bar (Open, Turn off) and Turn off
+// clears it; on a 390 px phone the panel fits, the coverage is fitted above the sheet, See on map drops the sheet to its Map
+// stop (or closes a full window) and the sheet's x leaves the coverage drawn; no page errors.
 // Run from the repo root: node tests/radarcov_smoke.mjs   (needs the playwright package and Chromium; OUT=dir saves screenshots)
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
@@ -137,7 +139,19 @@ const text = (p) => p.evaluate(() => document.getElementById("radarcov").textCon
   ok(await p.evaluate(() => [...document.querySelectorAll("#rc-pre option")].length >= 6), "desktop: at least five published presets");
   if (OUT) await p.screenshot({ path: OUT + "/radarcov-desktop.png" });
   await p.click('#radarcov [data-rc="close"]'); await p.waitForTimeout(200);
-  ok((await state(p)).layers.length === 0 && await p.evaluate(() => document.getElementById("radarcov").hidden), "desktop: Close clears the map");
+  let sc = await state(p);
+  ok(!sc.open && sc.result && sc.result.img && sc.layers.includes("site") && sc.bar && await p.evaluate(() => /Radar coverage/.test(document.getElementById("rc-onmap").textContent)), "desktop: Close keeps the coverage on the map with its bar " + JSON.stringify(sc.layers));
+  await p.click('#rc-onmap [data-rcm="open"]'); await p.waitForTimeout(200);
+  sc = await state(p);
+  ok(sc.open && !sc.bar && sc.result, "desktop: the bar's Open brings the panel back with the result");
+  await p.click('#radarcov [data-rc="close"]'); await p.waitForTimeout(200);
+  await p.click('#rc-onmap [data-rcm="off"]'); await p.waitForTimeout(200);
+  sc = await state(p);
+  ok(sc.layers.length === 0 && !sc.result && !sc.bar && await p.evaluate(() => document.getElementById("radarcov").hidden && !/Radar coverage \(computed\)/.test(document.body.innerHTML)), "desktop: the bar's Turn off clears the map, the bar and the legend");
+  await p.evaluate(() => window.OSAP_RADARCOV.open(13.75, 100.5)); await p.waitForTimeout(200);
+  await p.click('#radarcov [data-rc="close"]'); await p.waitForTimeout(200);
+  sc = await state(p);
+  ok(sc.layers.length === 0 && !sc.bar, "desktop: Close with nothing worked out clears the site too (no empty bar)");
 
   /* the possible radar emitter pop-up */
   await p.evaluate(() => window.OSAP_RFI.set(true));
@@ -165,6 +179,38 @@ const text = (p) => p.evaluate(() => document.getElementById("radarcov").textCon
   const small = await p.evaluate(() => [...document.querySelectorAll("#radarcov .cbox button, #radarcov .cbox select, #radarcov .cbox input")].filter((e) => !e.closest("[data-osheet-go]") && !e.hasAttribute("data-osheet-go") && e.getClientRects().length && e.getBoundingClientRect().height < 40).map((e) => e.outerHTML.slice(0, 60) + " " + Math.round(e.getBoundingClientRect().height)));
   ok(small.length === 0, "phone: controls at least 40 px high (" + small + " smaller)");
   if (OUT) await p.screenshot({ path: OUT + "/radarcov-phone.png" });
+  /* the whole coverage in the map the sheet leaves clear: the circle's box against the map minus the docked sheet */
+  const inView = () => p.evaluate(() => {
+    const m = window.__asapMap, r = window.OSAP_RADARCOV.state().result, s = window.OSAP_RADARCOV.state().site; if (!r) return null;
+    const c = L.latLng(s.lat, s.lon), b = c.toBounds(2 * r.radius_m), mr = m.getContainer().getBoundingClientRect();
+    const nw = m.latLngToContainerPoint(b.getNorthWest()), se = m.latLngToContainerPoint(b.getSouthEast());
+    const sh = document.getElementById("radarcov"), shTop = sh.hidden ? mr.bottom : sh.getBoundingClientRect().top;
+    const tl = document.getElementById("atk-tools").getBoundingClientRect().left - mr.left;
+    return { top: Math.round(nw.y), bottom: Math.round(se.y + mr.top), left: Math.round(nw.x), right: Math.round(se.x), w: Math.round(tl), clearBottom: Math.round(Math.min(mr.bottom, shTop)) };
+  });
+  let v = await inView();
+  ok(v && v.top >= 0 && v.bottom <= v.clearBottom && v.left >= 0 && v.right <= v.w, "phone: after the sweep the whole coverage sits in the map above the sheet " + JSON.stringify(v));
+  ok(await p.evaluate(() => /% seen at 100 m/.test(document.querySelector("#radarcov .osheet-h .osh-s").textContent)), "phone: the sheet's handle says what is drawn");
+  await p.click('#radarcov [data-rc="see"]'); await p.waitForTimeout(400);
+  v = await inView();
+  ok(await p.evaluate(() => document.getElementById("radarcov").getAttribute("data-osheet")) === "min" && v.bottom <= v.clearBottom && v.top >= 0, "phone: See on map drops the sheet to its Map stop and fits the coverage " + JSON.stringify(v));
+  if (OUT) await p.screenshot({ path: OUT + "/radarcov-phone-seeonmap.png" });
+  await p.click('#radarcov .osheet-h [data-osheet-go="close"]'); await p.waitForTimeout(300);
+  let sp = await state(p);
+  ok(!sp.open && sp.result && sp.result.img && sp.layers.includes("ring") && sp.bar, "phone: the sheet's x closes the panel and leaves the coverage on the map " + JSON.stringify(sp.layers));
+  const bb = await p.evaluate(() => { const b = document.getElementById("rc-onmap").getBoundingClientRect(); const t = document.getElementById("atk-tools").getBoundingClientRect(); return { l: Math.round(b.left), r: Math.round(b.right), w: Math.round(t.left), btn: Math.min(...[...document.querySelectorAll("#rc-onmap button")].map((x) => x.getBoundingClientRect().height)) }; });
+  ok(bb.l >= 0 && bb.r <= bb.w && bb.btn >= 40, "phone: the bar fits left of the map tools with 40 px buttons " + JSON.stringify(bb));
+  if (OUT) await p.screenshot({ path: OUT + "/radarcov-phone-closed.png" });
+  await p.click('#rc-onmap [data-rcm="off"]'); await p.waitForTimeout(200);
+  sp = await state(p);
+  ok(sp.layers.length === 0 && !sp.bar, "phone: Turn off clears it");
+  /* split view off (full window): Close is the only way out, and it keeps the coverage */
+  await p.evaluate(() => { window.OSAP_SPLIT.set(false); window.OSAP_RADARCOV.open(13.75, 100.5, { run: true }); });
+  await done(p); await p.waitForTimeout(300);
+  await p.click('#radarcov [data-rc="see"]'); await p.waitForTimeout(300);
+  sp = await state(p); v = await inView();
+  ok(!sp.open && sp.bar && sp.result && v.top >= 0 && v.bottom <= v.clearBottom, "phone, full window: See on map closes the window, keeps and fits the coverage " + JSON.stringify(v));
+  await p.evaluate(() => window.OSAP_SPLIT.set(true));
   ok(errors.length === 0, "phone: no page errors " + JSON.stringify(errors.slice(0, 3)));
   await ctx.close();
 }

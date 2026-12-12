@@ -9,8 +9,10 @@ export async function answer(req, { token, store }) {
   if (req.method !== "GET") return new Response('{"error":"GET only"}', { status: 405, headers: h });
   if (String(token || "").trim().length < TOKEN_MIN) return new Response('{"error":"not set up"}', { status: 503, headers: h });
   if (!tokenOk(req.headers.get("authorization"), token)) return new Response('{"error":"not allowed"}', { status: 401, headers: h });
-  const [latest, history] = await Promise.all([store.get("latest", { type: "json" }), store.get("history", { type: "json" })]);
-  return new Response(JSON.stringify({ latest: latest || null, history: history || [] }), { headers: h });
+  const [latest, history, scorecards] = await Promise.all([store.get("latest", { type: "json" }), store.get("history", { type: "json" }),
+    store.get("scorecards", { type: "json" })]);
+  // scorecards: the measured feature scorecards (netlify/functions/ceo-scorecards.mjs), internal only
+  return new Response(JSON.stringify({ latest: latest || null, history: history || [], scorecards: scorecards || null }), { headers: h });
 }
 
 export default (req) => answer(req, { token: Netlify.env.get("CEO_METRICS_TOKEN"), store: getStore({ name: "ceo-metrics", consistency: "strong" }) });

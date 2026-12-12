@@ -439,7 +439,7 @@
 ["w409394924",7.4335,1.15238,"tg",{"name":"Hôpital Saint-Joseph","amenity":"hospital","healthcare":"hospital"}],
 ["w412119031",6.14078,1.2464,"tg",{"name":"Hôpital de Bè","amenity":"hospital","healthcare":"hospital"}],
 ["w438160263",6.19818,1.41837,"tg",{"name":"Unité de Soins Périphérique de Gbodjomé","healthcare":"hospital"}],
-["w465805352",6.05604,0.99241,"gh",{"name":"International Mission Hospital","amenity":"hospital"}],
+["w465805352",6.05548,0.99222,"gh",{"name":"International Health and Development Network Mission Hospital","amenity":"hospital","operator":"International Health and Development Network","phone":"+233 24 489 5369","website":"https://ihdn.org"}],
 ["w480952907",6.20937,1.24146,"tg",{"name":"PHARMACIE KEGUE","amenity":"hospital","healthcare":"hospital"}],
 ["w495481663",7.34664,1.93292,"bj",{"name":"Centre de santé Djidja","amenity":"hospital","healthcare":"hospital"}],
 ["w507790630",6.6553,1.41082,"tg",{"name":"Ospedale Suore della Divina Misericordia","amenity":"hospital"}],

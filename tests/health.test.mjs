@@ -2,7 +2,7 @@
 // Usage: node tests/health.test.mjs
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import { parseStamp, stampOf, sourcesOf, countOf, evaluate, decide, lastAnnounced, fpTag, ago } from "../tools/health_lib.mjs";
+import { parseStamp, stampOf, sourcesOf, countOf, freshSources, evaluate, decide, lastAnnounced, fpTag, ago } from "../tools/health_lib.mjs";
 
 const NOW = Date.parse("2026-09-28T12:00:00Z");
 const iso = (minAgo) => new Date(NOW - minAgo * 60000).toISOString();
@@ -198,10 +198,37 @@ ev = evaluate({ asof: iso(10), feeds: [feed("gdacs", 5, { n: 37, minItems: 1 })]
 assert.equal(ev.state, "ok", "a feed with items is fine");
 ev = evaluate({ asof: iso(10), feeds: [feed("volcano", 5, { key: false, n: 0, minItems: 1 })] }, cfg, NOW);
 assert.equal(ev.state, "amber", "an empty minor feed is amber only");
+// silent zero (9 Dec 2026): fresh stamp, items held, but almost no source has anything new
+{
+  const at = Date.parse("2026-12-09T14:19:00Z"), d = (h) => new Date(at - h * 3600000).toISOString().slice(0, 16);
+  const obj = { sources: [{ ok: true, newest: d(0.5) }, { ok: true, newest: d(1.9) }, { ok: true, newest: d(3) }, { ok: false, newest: d(0.1) },
+    { ok: true, newest: new Date(at + 3600000).toISOString().slice(0, 16) }, { ok: true }] };
+  assert.equal(freshSources(obj, at, 2), 2, "counts ok sources with an item in the window; failing, undated and future-dated ones are left out");
+  assert.equal(freshSources({ sources: [{ ok: true }] }, at, 2), null, "no dated source: nothing to judge");
+  assert.equal(freshSources({ items: [] }, at, 2), null, "no source list: nothing to judge");
+}
+ev = evaluate({ asof: iso(10), feeds: [feed("news", 10, { n: 7769, minItems: 1, fresh: 40, freshMin: 150, freshHours: 2 })] }, cfg, NOW);
+assert.equal(ev.state, "down", "a key feed whose sources stopped bringing anything new alerts though its stamp is fresh");
+assert.deepEqual(ev.alerts, ["NEWS: only 40 sources with anything new in 2 h."]);
+ev = evaluate({ asof: iso(10), feeds: [feed("news", 10, { n: 7769, minItems: 1, fresh: 386, freshMin: 150, freshHours: 2 })] }, cfg, NOW);
+assert.equal(ev.state, "ok", "the quietest normal hour (386 sources, 02:00Z) is fine");
 ev = evaluate({ asof: iso(10), feeds: [feed("gdacs", 5, { n: 0 })] }, cfg, NOW);
 assert.equal(ev.state, "ok", "no minItems: a count alone never raises a problem");
 // the app's copy of the rule (assets/osap-health.js) matches
 assert.match(fs.readFileSync(new URL("../assets/osap-health.js", import.meta.url), "utf8"), /f\.minItems > 0 && typeof f\.n === "number" && f\.n < f\.minItems\) why = f\.n \+ " items"/);
+// one file per country behind a fresh index (10 Dec 2026: a phone showed the US daily summary of 27 Nov)
+{
+  const { behindOf } = await import("../tools/health_lib.mjs");
+  const b = behindOf([{ cc: "us", stamp: iso(40 * 60) }, { cc: "th", stamp: iso(60) }, { cc: "jp", stamp: null }], 2160, NOW);
+  assert.deepEqual(b, { n: 2, of: 3, list: ["us", "jp"] }, "an old or missing country file is behind");
+  ev = evaluate({ asof: iso(10), feeds: [feed("daily", 30, { behind: b })] }, cfg, NOW);
+  assert.equal(ev.state, "down", "a stuck country summary alerts even when the index is fresh");
+  assert.deepEqual(ev.alerts, [ev.problems[0].name + ": 2 of 3 countries behind (us, jp)."]);
+  ev = evaluate({ asof: iso(10), feeds: [feed("daily", 30, { behind: { n: 0, of: 176, list: [] } })] }, cfg, NOW);
+  assert.equal(ev.state, "ok", "every country fresh: no problem");
+  assert.ok(C.feeds.find((f) => f.id === "daily").each, "daily summaries check each country file");
+  assert.match(fs.readFileSync(new URL("../assets/osap-health.js", import.meta.url), "utf8"), /f\.behind && f\.behind\.n > 0/);
+}
 // GDACS and the other always-full key feeds are counted
 for (const id of ["quakes", "gdacs", "warnings", "news", "social", "conflicts"]) assert.ok(C.feeds.find((f) => f.id === id).count, id + " has a count list");
 console.log("health tests passed");
@@ -353,4 +380,28 @@ console.log("health tests passed");
     if (/^\s*-\s*cron:/m.test(t)) assert.ok(dispatchable(t), f + " has a schedule but cannot be started by hand");
   }
   console.log("late job restart checks passed");
+}
+
+// steps cut off inside a green run (stepOutcomes): 8 Dec 2026, the news index step hit its limit on every news run for 3 h
+{
+  const { stepOutcomes } = await import("../tools/health_lib.mjs");
+  const ENV = "Local news=success;News search index=failure;Story coverage and spikes=success";
+  let s = stepOutcomes(null, ENV, "2026-12-08T21:40:00Z", "r1");
+  assert.deepEqual(s.list.map((x) => [x.name, x.ok]), [["Local news", true], ["News search index", false], ["Story coverage and spikes", true]]);
+  assert.equal(s.list[1].failSince, "2026-12-08T21:40:00Z");
+  // the fast lane does not run them (empty outcome): the last real outcome is kept, not wiped
+  s = stepOutcomes(s, "Local news=;News search index=;Story coverage and spikes=", "2026-12-08T21:55:00Z", "r2");
+  assert.equal(s.list[1].ok, false); assert.equal(s.list[1].at, "2026-12-08T21:40:00Z");
+  // failing again keeps the first failure time; a success clears it
+  s = stepOutcomes(s, ENV, "2026-12-08T22:26:00Z", "r3");
+  assert.equal(s.list[1].failSince, "2026-12-08T21:40:00Z");
+  s = stepOutcomes(s, "News search index=success;Local news=skipped", "2026-12-09T00:11:00Z", "r4");
+  assert.equal(s.list[1].ok, true); assert.equal(s.list[1].failSince, undefined); assert.equal(s.list[0].at, "2026-12-08T22:26:00Z");
+  assert.deepEqual(stepOutcomes(null, undefined, "x").list, []);
+  // the workflow passes the outcomes of steps that exist, by id
+  const wf = fs.readFileSync(new URL("../.github/workflows/refresh-flood.yml", import.meta.url), "utf8");
+  const ids = [...wf.matchAll(/steps\.(\w+)\.outcome/g)].map((m) => m[1]);
+  assert.ok(ids.length >= 3);
+  for (const id of ids) assert.match(wf, new RegExp("\\n\\s+id: " + id + "\\n"), id);
+  console.log("step outcome checks passed");
 }

@@ -10,7 +10,7 @@
 //   - With no key, no SDK, past the cap or on a refused call, nothing changes: the original stays, as before.
 import { retryOnce } from "./retry_once.mjs";
 import { mtSuspect } from "./mt_guard.mjs";
-import { verifyPairs, sdkClient, leftToday, apiError, enHash, VERIFY_MODEL, DAILY_CAP } from "./mt_verify.mjs";
+import { verifyPairs, sdkClient, pacedLeft, apiError, enHash, VERIFY_MODEL, DAILY_CAP } from "./mt_verify.mjs";
 
 export const RETRY_PROMPT = "mt-retry/1", RETRY_RUN_CAP = 40, RETRY_CONCURRENCY = 3, MAX_TEXT = 600;
 export const RETRY_TOOL = "Claude Haiku 5.5 (retry from the original, checked)";
@@ -50,7 +50,7 @@ export async function retryRejected(items, opts = {}) {
   const dailyCap = numEnv(opts.dailyCap !== undefined ? opts.dailyCap : process.env.MT_VERIFY_DAILY_CAP, DAILY_CAP);
   const runCap = numEnv(opts.runCap !== undefined ? opts.runCap : process.env.MT_RETRY_RUN_CAP, RETRY_RUN_CAP);
   // each retry can cost two checks' worth (the translation, then the Claude check of it)
-  const pick = todo.slice(0, Math.min(runCap, Math.floor(leftToday(st, now, dailyCap) / 2)));
+  const pick = todo.slice(0, Math.min(runCap, Math.floor(pacedLeft(st, now, dailyCap, opts.pace !== undefined ? !!opts.pace : process.env.MT_VERIFY_PACE !== "0") / 2)));
   if (!pick.length) return out;
   const client = opts.client || (await sdkClient(key));
   if (!client) return out;

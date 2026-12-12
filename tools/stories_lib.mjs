@@ -26,10 +26,13 @@ export const outletName = (o) => String(o || "").replace(/\s*\(via [^)]*\)\s*$/i
 /** Who owns an outlet and where it is based.
  *  feeds: tools/news_feeds.json feeds; owners: tools/outlet_owners.json; seen: Map name -> Map cc -> rows (for inference). */
 export function outletBook(feeds, owners, seen) {
-  const home = new Map(), state = new Set();
+  const home = new Map(), state = new Set(), regional = new Set();
   for (const f of feeds || []) {
     if (f.search || !f.outlet) continue;
     const k = f.outlet.toLowerCase();
+    // a regional feed (covers) is filed under one of the countries it covers, which says nothing about where the outlet is based
+    // (5 Dec 2026: Middle East Eye and Middle East Monitor, both in London, showed as based in Bahrain)
+    if (f.covers) regional.add(k);
     if (!home.has(k)) home.set(k, new Set());
     home.get(k).add(f.cc === "oki" ? "jp" : f.cc);
     if (f.state) state.add(k);
@@ -44,6 +47,9 @@ export function outletBook(feeds, owners, seen) {
     const s = S.find(([r]) => r.test(k)), p = !s && P.find(([r]) => r.test(k));
     if (s) { kind = "state"; cc = s[1]; how = "list"; }
     else if (p) { kind = kind === "state" ? "state" : "public"; cc = p[1]; how = "list"; }
+    // a regional outlet's known base (owners.based) comes before the country its feed is filed under
+    const where = !cc && regional.has(k) && B.find(([r]) => r.test(k));
+    if (where) { cc = where[1]; how = "list"; }
     if (!cc && home.has(k) && home.get(k).size === 1) { cc = [...home.get(k)][0]; how = "feed"; }
     const based = !cc && B.find(([r]) => r.test(k));
     if (based) { cc = based[1]; how = "list"; }
@@ -169,13 +175,16 @@ function near(lead, side) {
 export function buildCountry(cc, reps, book, named, opt = {}) {
   const end = opt.end || Date.now(), from = end - (opt.hours || HOURS) * 36e5;
   const ms = (d) => Date.parse(String(d).slice(0, 16) + "Z");
-  const seenLink = new Set(), R = [];
+  const seenLink = new Set(), seenCopy = new Set(), R = [];
+  // one article an outlet files under two sections has two links but the same headline at the same minute: it is one report
+  // (5 Dec 2026: Anadolu's Gaza tents story at /en/middle-east/ and /en/world/ was listed twice under All reports)
+  const copyKey = (r) => outletName(r.outlet).toLowerCase() + "\n" + String(r.title).toLowerCase().replace(/\s+/g, " ").trim() + "\n" + String(r.date).slice(0, 16);
   for (const r of reps) {
-    if (!r.link || seenLink.has(r.link) || !r.title) continue;
+    if (!r.link || seenLink.has(r.link) || !r.title || seenCopy.has(copyKey(r))) continue;
     const t = ms(r.date);
     // some outlets stamp local time without a zone, so a report can look up to 14 hours ahead; it still counts
     if (!isFinite(t) || t < from || t > end + 14 * 36e5) continue;
-    seenLink.add(r.link);
+    seenLink.add(r.link); seenCopy.add(copyKey(r));
     const o = book.of(r.outlet), kind = /g/.test(r.flags) ? "state" : o.kind;
     const home = !o.cc ? "unk" : same(o.cc, cc) ? "dom" : "out";
     R.push({ ...r, ms: t, kind, occ: o.cc, how: o.how, home, about: !!named && named(r.title).some((c) => same(c, cc)) });

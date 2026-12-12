@@ -2,6 +2,7 @@
 // "owner" role (set in Netlify > Identity > the user > Roles), or whose confirmed email is listed in the Netlify environment
 // variable OSAP_OWNERS (comma-separated). Only the owner can list accounts (netlify/functions/osap-users.mjs).
 import { betaActive } from "./codes.mjs";
+import { termsAccepted } from "./terms.mjs";
 
 /** A seat on a team (tools/teams.mjs writes app_metadata.osap_seat = { team, until }): open until its paid-through date. */
 export function seatActive(m, now = Date.now()) {
@@ -56,5 +57,9 @@ export function userRow(u, tierOfRoles, ownersCsv) {
     lastSeen: m.osap_seen || null,
     tier: planOf(u, ownersCsv, tierOfRoles),
     owner: isOwner(u, ownersCsv),
+    // a paid team seat shows as Team, not Full (Shane 2026-12-07: "thats different")
+    team: seatActive(m),
+    // when this account agreed to the current Terms (tools/terms.mjs), or null: not yet
+    terms: (termsAccepted({ app_metadata: m }) || {}).at || null,
   };
 }

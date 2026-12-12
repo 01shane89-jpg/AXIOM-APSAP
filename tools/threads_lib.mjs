@@ -16,6 +16,13 @@ import crypto from "node:crypto";
 import { words, unent } from "./daily_lib.mjs";
 
 export const TSCHEMA = "osap-threads/1";
+// words every casualty or politics headline carries: two threads that share only these, and agree on nothing else, are not one
+// event (8 Dec 2026: Plateau State attacks "More than 70 dead" joined "Two found dead in running car in Lagos" on "dead", then
+// a South African footballer and an Ethiopian athlete "found dead"; "Gunmen kill at least 72 in Plateau State" joined "INEC
+// sends election materials to states" on "state"). Stems, as stem() makes them.
+export const STOCK = new Set(["dead", "death", "die", "found", "kill", "least", "people", "state", "man", "woman", "one", "two", "three", "year", "old", "new", "after", "say"]);
+/** do two threads' distinctive-word counts (Map word -> n) share a word that is more than a stock word? */
+export const sharesEventWord = (a, b) => [...a.keys()].some((x) => b.has(x) && !STOCK.has(x));
 export const MERGE = 0.3, MERGE_W = 0.4, MAX_THREADS = 12, MAX_ROWS = 100, MAX_NAMES = 10, MAX_LINKS = 5;
 const sha = (s) => crypto.createHash("sha256").update(s).digest("hex");
 
@@ -204,7 +211,10 @@ export function buildThreads(R, groups, names, opt = {}) {
   for (let a = 0; a < threads.length; a++) for (let b = a + 1; b < threads.length; b++) {
     const [a0, a1] = SP[a], [b0, b1] = SP[b];
     if (b0 > a1 + 24 * 36e5 || a0 > b1 + 24 * 36e5) continue;
-    if (cos(VR[a], VR[b]) < MERGE && cos(VW[a], VW[b]) < MERGE_W) continue;
+    const okW = cos(VW[a], VW[b]) >= MERGE_W;
+    if (!okW && cos(VR[a], VR[b]) < MERGE) continue;
+    // on the distinctive words alone, at least one shared word must be more than a stock word (STOCK above)
+    if (!okW && !sharesEventWord(VR[a], VR[b])) continue;
     const ra = root(a), rb = root(b); if (ra !== rb) up[Math.max(ra, rb)] = Math.min(ra, rb);
   }
   threads.forEach((B, b) => {

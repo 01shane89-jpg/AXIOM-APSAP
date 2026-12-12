@@ -27,6 +27,7 @@
 ["n7340317096",41.93306,25.55934,"bg",{"name":"ХИРОН","amenity":"clinic","healthcare":"clinic","operator":"МЕДИЦИНСКИ ЦЕНТЪР ХИРОН ХАСКОВО ООД","operator:type":"private"}],
 ["n7415820032",41.17469,24.72663,"gr",{"aeroway":"helipad"}],
 ["n7416690078",41.26492,24.83141,"gr",{"aeroway":"helipad"}],
+["n8112710744",40.97141,24.58641,"gr",{"name":"Εγνατία Οφθαλμοχειρουργική","name:en":"Egnatia Ophthalmic Surgery","amenity":"clinic","healthcare":"clinic","healthcare:speciality":"ophthalmology","operator":"ΕΓΝΑΤΙΑ ΟΦΘΑΛΜΟΧΕΙΡΟΥΡΓΙΚΗ Ι.Κ.Ε.","operator:type":"private","contact:phone":"+30 2510 233166","contact:website":"https://www.egnatiaophthalmology.gr/","addr:housenumber":"0","addr:city":"Καβάλα","addr:postcode":"64200"}],
 ["n8997942721",41.12743,24.01398,"gr",{"name":"Σιταγροί","name:en":"Sitagroi Airstrip","aeroway":"aerodrome"}],
 ["n9148262363",40.84908,25.87663,"gr",{"name":"ΕΚΑΒ","emergency":"ambulance_station"}],
 ["n9148262383",40.85274,25.86295,"gr",{"name":"216 ΚΙΧΝΕ","amenity":"hospital","healthcare":"hospital","wikidata":"Q21626646"}],

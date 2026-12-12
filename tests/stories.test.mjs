@@ -34,6 +34,23 @@ assert.equal(book.of("Twice").cc, null, "an outlet name filed under two countrie
 assert.deepEqual(book.of("Blog of X"), { kind: "other", cc: "xx", how: "inferred" });
 assert.equal(book.of("Mixed").cc, null, "a publisher split between countries is not placed");
 
+// a regional feed is filed under one of the countries it covers, not where the outlet is based (5 Dec 2026: Middle East Eye and
+// Middle East Monitor, both in London, showed as based in Bahrain); its known base (owners.based) wins, and without one the feed
+// still places it as before
+const regionalFeeds = [
+  { cc: "bh", outlet: "Middle East Eye (regional)", covers: ["bh", "ps"] }, { cc: "bh", outlet: "Middle East Monitor (regional)", covers: ["bh", "ps"] },
+  { cc: "bh", outlet: "Al-Monitor (regional)", covers: ["bh", "ps"] }, { cc: "bh", outlet: "Unlisted Gulf Wire (regional)", covers: ["bh", "ps"] },
+  { cc: "bh", outlet: "Gulf Daily" },
+];
+const realOwners = JSON.parse(fs.readFileSync(new URL("../tools/outlet_owners.json", import.meta.url), "utf8"));
+const rbook = outletBook(regionalFeeds, { ...realOwners, based: [...realOwners.based, ["^gulf daily", "gb"]] });
+assert.deepEqual(rbook.of("Middle East Eye (regional)"), { kind: "other", cc: "gb", how: "list" }, "Middle East Eye is based in London");
+assert.deepEqual(rbook.of("Middle East Monitor (regional)"), { kind: "other", cc: "gb", how: "list" }, "Middle East Monitor is based in London");
+assert.equal(rbook.of("Al-Monitor (regional)").cc, "us", "Al-Monitor is based in Washington");
+assert.deepEqual(rbook.of("Unlisted Gulf Wire (regional)"), { kind: "other", cc: "bh", how: "feed" }, "a regional outlet with no known base keeps its feed's country");
+assert.deepEqual(rbook.of("Gulf Daily"), { kind: "other", cc: "bh", how: "feed" }, "a national outlet's own feed still comes before the based list");
+assert.equal(outletBook(JSON.parse(fs.readFileSync(new URL("../tools/news_feeds.json", import.meta.url), "utf8")).feeds, realOwners).of("Middle East Monitor (regional)").cc, "gb", "the real feed list and owners list place it in London");
+
 // a pool row: entities decoded, no summary kept
 const r = fromRow(["xx", "2026-10-23T10:00", "Kim&apos;s visit", "", "Home Daily (via Bing News search)", "https://a/1", "a long outlet summary", "gm", "", ""]);
 assert.equal(r.title, "Kim's visit"); assert.equal(r.outlet, "Home Daily"); assert.equal(r.flags, "gm");
@@ -94,6 +111,20 @@ const reps = [
   // out of the 72-hour window: left out
   ...story("Old story about Xland drought relief effort", ["Home Daily", "Home Post"], { date: at(80) }),
 ];
+
+// one article an outlet files under two sections (two links, same headline, same minute) is one report (5 Dec 2026: Anadolu's
+// Gaza tents story at /en/middle-east/ and /en/world/ was listed twice under All reports); the same headline at another time is
+// a second report, and another outlet's identical headline is its own report
+{
+  const d = at(3), t2 = "Storm floods 20,000 tents in Xland";
+  const twice = [
+    rep("Home Daily", t2, { date: d, link: "https://hd.x/middle-east/storm/1" }), rep("Home Daily", t2, { date: d, link: "https://hd.x/world/storm/1" }),
+    rep("Home Daily", t2, { date: at(1), link: "https://hd.x/world/storm/2" }), rep("Home Post", t2, { date: d, link: "https://hp.x/storm" }),
+  ];
+  const kept = buildCountry("xx", twice, outletBook(feeds, owners), named, { end: END });
+  assert.equal(kept.reports, 3, "the second section's copy is dropped, nothing else (story threads are built from these reports)");
+  assert.ok(kept.stories.some((s) => s.src.some((x) => x[5] === "https://hd.x/middle-east/storm/1")), "the first link is the one kept");
+}
 const c = buildCountry("xx", reps, outletBook(feeds, owners), named, { end: END });
 const find = (w) => c.stories.find((s) => s.t.includes(w));
 const bridge = find("Bridge collapse");

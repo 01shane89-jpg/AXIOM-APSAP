@@ -8,12 +8,18 @@
    Opened from Go deeper ("Claim ledger", next to Share this trail and Play on the map) and from Story coverage on Today ("Claim
    ledgers", which also lists the stories that have left the 72-hour window).
    Doctrine, said on the page: every line is a source's claim and a government's figure is its claim; OSAP never rates a claim
-   true or false; which headlines join is machine word matching, not AI and not an analyst; no AI wrote any of it. Display only:
-   nothing is stored, approved or sent.
+   true or false; which headlines join is machine word matching, not AI and not an analyst; no AI wrote any of it. Nothing is
+   approved or sent. "Save this trail with a note" (2026-12-06, Team plan) is the one thing kept, and only when pressed: one item
+   in the workspace open now (My work, or a team case its members share), the analyst's note marked as theirs above the trail
+   marked as sources' claims (trailText), saved unreviewed like any My work note.
    Same story in other languages (tools/ledger_xlang.mjs, rules xmatch-v1, off until the VOYAGE_API_KEY secret exists): AI
    proposals from data/live/ledger-x/<cc>.js (window.OSAP_LEDGER_X), headlines in any language an embedding model placed close in
    meaning to the story's reports where the word rule did not join them. Shown in their own section, tagged "AI proposal", never
    counted in the ledger; "Not the same" only hides one on this device (localStorage osap-ldx-hide).
+   Follow this claim with my team (2026-12-07, Team plan, assets/osap-team-alerts.js OSAP_TEAM_ALERTS.pin): pins this ledger
+   for the whole team on OSAP's server; members who switch its alerts on are told when the record around it changes (a new
+   official line, a first dispute, a changed figure, the story going quiet or coming back; tools/claim_watch_lib.mjs). Shown
+   only when signed in; the server decides who is on a team. A link ?ldopen=<cc>:<ledger id> (the alert's tap) opens a ledger.
    API: window.OSAP_LEDGERQ { load(cc, done), get(cc), forThread(cc, threadId), list(cc), open(cc, id), close(), isOpen(), _t } */
 (function () {
   "use strict";
@@ -48,7 +54,31 @@
     (l && l.rows || []).forEach(function (r) { have[r[4]] = 1; });
     return (Array.isArray(x) ? x : []).filter(function (r) { return Array.isArray(r) && r.length >= 10 && /^https?:\/\//i.test(String(r[4] || "")) && !have[r[4]] && isFinite(+r[8]); }).slice(0, 5);
   }
-  var T = { rowsWith: rowsWith, figPath: figPath, sensorGroups: sensorGroups, xRows: xRows };
+  /* the trail as one saved item for My work or a team case (Shane 2026-12-06, Team plan: "a shared claim trail with team notes"):
+     the analyst's note first, marked as theirs, then the sources' claims, marked as claims, cut to fit the item (max chars). */
+  var NOTE_MAX = 1000, ITEM_MAX = 4000;
+  function plainTxt(s) { return String(s == null ? "" : s).replace(/<\/?[a-z][^>]*>/gi, " ").replace(/[\u0000-\u0009\u000b-\u001f\u007f]+/g, " ").replace(/[ \t]+/g, " ").trim(); }
+  function trailText(l, note, max) {
+    max = max || ITEM_MAX;
+    var rows = (l && l.rows) || [], out = [], one = function (r) { return "- " + plainTxt(r[5]).slice(0, 200) + " (" + plainTxt(r[0]).slice(0, 60) + (r[1] === "state" ? ", state media: a claim" : "") + ", " + String(r[3] || "").slice(0, 16).replace("T", " ") + "Z)" + (/^https?:\/\//i.test(String(r[4] || "")) ? " " + String(r[4]).slice(0, 300) : ""); };
+    var n = plainTxt(note).slice(0, NOTE_MAX);
+    out.push("ANALYST NOTE (the analyst's own words, not a finding)");
+    out.push(n || "(none)");
+    out.push("");
+    out.push("CLAIM TRAIL (sources' claims as reported, not verified; OSAP does not rate claims true or false)");
+    out.push(plainTxt(l && l.t).slice(0, 300) + (l && /^https?:\/\//i.test(String(l.u || "")) ? " " + String(l.u).slice(0, 300) : ""));
+    out.push("Followed " + ((l && l.dn) || 0) + " days, " + ((l && l.n) || 0) + " outlets, " + ((l && l.r) || 0) + " reports. Ledger " + plainTxt(l && l.id).slice(0, 40) + ", fingerprint " + plainTxt(l && l.fp).slice(0, 64) + ".");
+    var first = rowsWith(l, "f"), rep = rowsWith(l, "r").filter(function (i) { return first.indexOf(i) < 0; }), off = rowsWith(l, "o"), dis = rowsWith(l, "d");
+    if (first.length) { out.push("Earliest report OSAP holds:"); out.push(one(rows[first[0]])); }
+    if (off.length) { out.push("The official line (their claims):"); off.slice(0, 5).forEach(function (i) { out.push(one(rows[i])); }); }
+    if (dis.length) { out.push("Deny or dispute (word match):"); dis.slice(0, 5).forEach(function (i) { out.push(one(rows[i])); }); }
+    var figs = ((l && l.figs) || []).map(function (fg) { var p = figPath(fg); return p.steps.length ? "- " + plainTxt(fg[1]).slice(0, 60) + ": " + p.lo + (p.hi !== p.lo ? " to " + p.hi : "") + " across " + p.steps.length + " reports" : ""; }).filter(Boolean);
+    if (figs.length) { out.push("Figures that differ:"); out.push.apply(out, figs); }
+    if (rep.length) { out.push("Who repeated it:"); rep.slice(0, 8).forEach(function (i) { out.push(one(rows[i])); }); if (rep.length > 8) out.push("- and " + (rep.length - 8) + " more outlets"); }
+    var t = out.join("\n");
+    return t.length > max ? t.slice(0, max - 2) + " \u2026" : t;
+  }
+  var T = { rowsWith: rowsWith, figPath: figPath, sensorGroups: sensorGroups, xRows: xRows, trailText: trailText, NOTE_MAX: NOTE_MAX, ITEM_MAX: ITEM_MAX };
   if (typeof module === "object" && module.exports) module.exports = T;
   if (typeof window === "undefined") return;
 
@@ -130,6 +160,7 @@
     "#ldv .ldstep{display:inline-block;margin:4px 6px 0 0;padding:2px 8px;border:1px solid var(--line,#ccc);border-radius:12px;font-size:12px}#ldv .ldstep.ch{border-color:#a16207;font-weight:700}" +
     "#ldv .ldmore{display:inline-flex;align-items:center;min-height:36px;margin:6px 0 0;padding:3px 12px;font:inherit;font-size:12.5px;font-weight:600;border:1px solid var(--line,#ccc);border-radius:6px;background:var(--surface,#fff);color:var(--ink,#111);cursor:pointer}" +
     "#ldv .ldfoot{margin-top:18px;padding-top:10px;border-top:1px solid var(--line,#ccc);font-size:12px;color:var(--muted,#555)}#ldv .ldfoot code{overflow-wrap:anywhere}" +
+    "#ldv .ldsave{margin:10px 0 0}#ldv .ldsave summary{cursor:pointer;font-weight:600;font-size:13px;min-height:32px;display:flex;align-items:center}#ldv .ldsave textarea{display:block;width:100%;box-sizing:border-box;margin:4px 0;font:inherit;font-size:13px;padding:6px 8px;border:1px solid var(--line,#ccc);border-radius:6px;background:var(--surface,#fff);color:var(--ink,#111)}" +
     "#ldv .ldpick li{padding-left:0}#ldv .ldpick li::before{display:none}" +
     "@media (max-width:560px){#ldv .ldbarc{width:22%}#ldv .lddays .ldhide{display:none}#ldv .lddays th,#ldv .lddays td{padding:5px 4px}}" +
     /* phones and short windows: the story's facts and the claims note scroll away with the ledger; only the Claim ledger bar and
@@ -240,11 +271,51 @@
         '<p class="ldm">' + [k.state ? k.state + " state media" : "", k.public ? k.public + " public" : "", k.other ? k.other + " private or independent" : ""].filter(Boolean).join(", ").replace(/.$/, "$& · ") + esc(when(l.d0)) + " to " + esc(when(l.d)) + "</p>" +
         '<p class="ldwarn">Claims as reported, not verified. OSAP does not rate claims true or false. Officials\' lines and government figures are their claims.</p>' +
         (l.thread && W.OSAP_THREADSQ ? '<button type="button" class="ldbtn" data-ldgo="' + esc(l.thread) + '">Go deeper</button>' : '<p class="ldm">This story has left the 72-hour Story coverage window. OSAP keeps following it here.</p>') +
-        (cur.list ? '<button type="button" class="ldbtn" data-ldlist>All ledgers</button>' : "");
+        (cur.list ? '<button type="button" class="ldbtn" data-ldlist>All ledgers</button>' : "") + saveHtml() + pinHtml();
       body = ledgerHtml(cur.cc, l, f);
     }
     p.innerHTML = '<div class="ldbar"><div class="ldkick">Claim ledger</div><button type="button" class="ldx" data-ldclose aria-label="Close">×</button></div><div class="ldtop">' + top + "</div>" +
       '<div class="ldbody">' + body + "</div>";
+  }
+  /* Save the trail with a note: into the workspace open now. In a team case (assets/osap-cases.js) everyone in the case sees it,
+     stamped with the saver's call sign; otherwise it stays in My work on this device. Nothing is approved or shared by itself. */
+  var saved = "";
+  function where() {
+    var c = W.OSAP_CASES && W.OSAP_CASES.activeCase ? W.OSAP_CASES.activeCase() : null;
+    return c ? { kase: c, can: c.role !== "viewer" } : { kase: null, can: true };
+  }
+  function saveHtml() {
+    if (!W.OSAP_WORK || !W.OSAP_WORK.addNote) return "";
+    var w = where();
+    var to = w.kase ? "the team case <b>" + esc(w.kase.name) + "</b>: everyone in it sees the trail and your note, marked with your call sign" : "My work on this device. To share it with your team, open a team case in My work first";
+    return '<details class="ldsave"' + (saved ? " open" : "") + '><summary>Save this trail with a note</summary>' +
+      (w.can ? '<label class="ldo" for="ld-note">Your note (your own words; the trail below it stays the sources\' claims)</label><textarea id="ld-note" maxlength="' + T.NOTE_MAX + '" rows="3"></textarea>' +
+        '<p class="ldo">Saves to ' + to + ".</p>" + '<button type="button" class="ldmore" data-ldsave>Save the trail</button>'
+        : '<p class="ldo">You are a viewer in the team case <b>' + esc(w.kase.name) + "</b>, so you cannot add to it. Ask a lead to make you an analyst.</p>") +
+      (saved ? '<p class="ldo" role="status">' + esc(saved) + "</p>" : "") + "</details>";
+  }
+  /* Follow this claim with my team: a request to OSAP's server, which checks the team and seat; nothing else is kept here */
+  var pinMsg = "";
+  function pinHtml() {
+    if (!W.OSAP_TEAM_ALERTS || !W.OSAP_TEAM_ALERTS.pin || !(W.OSAP_TIER && W.OSAP_TIER.signedIn && W.OSAP_TIER.signedIn())) return "";
+    return '<div class="ldpin"><button type="button" class="ldmore" data-ldpin>Follow this claim with my team</button>' +
+      '<p class="ldo">Team plan: everyone on your team sees it, and each person can switch on alerts when a new official line, a dispute, a changed figure or a quiet spell shows up. Alerts are sources\' claims, never a verdict.</p>' +
+      (pinMsg ? '<p class="ldo" role="status">' + esc(pinMsg) + "</p>" : "") + "</div>";
+  }
+  function pinClaim() {
+    var l = cur && find(cur.cc, cur.id); if (!l || !W.OSAP_TEAM_ALERTS) return;
+    var id = l.id;
+    pinMsg = "Pinning for your team…"; render();
+    W.OSAP_TEAM_ALERTS.pin(cur.cc, id, txt(l.t)).then(function (m) { pinMsg = m; }, function (e) { pinMsg = String(e && e.message || e); })
+      .then(function () { if (box && cur && cur.id === id) render(); });
+  }
+  function saveTrail() {
+    var l = cur && find(cur.cc, cur.id), w = where(); if (!l || !w.can || !W.OSAP_WORK) return;
+    var ta = box.querySelector("#ld-note"), note = ta ? ta.value : "";
+    var ok = W.OSAP_WORK.addNote({ title: ("Claim trail: " + txt(l.t)).slice(0, 500), layer: "ledger", status: "Claim trail: sources' claims, not verified", source: "OSAP claim ledger " + l.id, note: trailText(l, note) });
+    saved = !ok ? "Not saved: this device's storage is full." : w.kase ? "Saved to the team case " + w.kase.name + ". It reaches the others at the next sync." : "Saved to My work on this device.";
+    if (ok && w.kase && W.OSAP_CASES.syncNow) try { W.OSAP_CASES.syncNow(w.kase.id); } catch (e) {}
+    render();
   }
   function loadSensors() {
     if (sensP) return sensP;
@@ -252,7 +323,7 @@
     return sensP;
   }
   function show(cc, id, fromList) {
-    cur = { cc: cc, id: id || "", list: !!fromList || !id }; allOpen = false;
+    cur = { cc: cc, id: id || "", list: !!fromList || !id }; allOpen = false; saved = ""; pinMsg = "";
     render();
     var b = box.querySelector(".ldbody"), pp = box.querySelector(".ldp"); if (b) b.scrollTop = 0; if (pp) { pp.scrollTop = 0; pp.classList.remove("ldscr"); }
     var l = id && find(cc, id); if (l && l.sensor && l.sensor.length && !W.OSAP_CF_SENSORS) loadSensors().then(function () { if (box && cur && cur.id === l.id) render(); });
@@ -264,6 +335,8 @@
     else if (b.hasAttribute("data-ldopen")) show(cur.cc, b.getAttribute("data-ldopen"), true);
     else if (b.hasAttribute("data-ldlist")) show(cur.cc, "", true);
     else if (b.hasAttribute("data-ldxhide")) { hide(b.getAttribute("data-ldxhide")); render(); }
+    else if (b.hasAttribute("data-ldsave")) saveTrail();
+    else if (b.hasAttribute("data-ldpin")) pinClaim();
     else if (b.hasAttribute("data-ldall")) { allOpen = b.getAttribute("data-ldall") || false; render(); }
     else if (b.hasAttribute("data-ldgo") && W.OSAP_THREADSQ) { var cc = cur.cc, tid = b.getAttribute("data-ldgo"); close(); W.OSAP_THREADSQ.open(cc, tid); }
     else if (b.hasAttribute("data-ldcf") && W.OSAP_CONFLICT_TABS) {
@@ -299,6 +372,19 @@
     var b = e.target.closest && e.target.closest("[data-thledger]"); if (!b) return;
     var m = String(b.getAttribute("data-thledger")).split(":"); if (m.length === 2) open(m[0], m[1]);
   });
+  /* a team claim alert's link: ?ldopen=<cc>:<ledger id> opens that ledger once the page is up; used once, then dropped */
+  function openFromLink() {
+    var q; try { q = new URLSearchParams(W.location.search); } catch (e) { return; }
+    var m = /^([a-z]{2,3}):(ldg-[0-9a-f]{12})$/.exec(q.get("ldopen") || ""); if (!m) return;
+    var tries = 0;
+    (function wait() {
+      if (!W.TSAP || !D.body) { if (++tries < 80) setTimeout(wait, 250); return; }
+      if (W.OSAP_TODAY && W.OSAP_TODAY.hide) try { W.OSAP_TODAY.hide(); } catch (e) {}
+      open(m[1], m[2]);
+      try { q.delete("ldopen"); history.replaceState(null, "", W.location.pathname + (String(q) ? "?" + q : "") + W.location.hash); } catch (e) {}
+    })();
+  }
+  if (D.readyState === "loading") D.addEventListener("DOMContentLoaded", openFromLink); else openFromLink();
   W.OSAP_LEDGERQ = { load: load, get: get, getX: getX, list: list, find: find, forThread: forThread, open: open, close: close, isOpen: function () { return !!box; },
     state: function () { return cur ? { cc: cur.cc, id: cur.id } : null; }, _t: T };
 })();

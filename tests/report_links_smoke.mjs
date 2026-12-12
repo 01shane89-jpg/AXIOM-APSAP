@@ -34,7 +34,8 @@ const ftIx = "window.OSAP_FTIX=" + JSON.stringify({ asof: "2026-11-17T10:00Z", e
 await ctx.route(/\/data\/live\/fulltext\/index\.js(\?|$)/, (r) => r.fulfill({ status: 200, contentType: "text/javascript", body: ftIx }));
 await ctx.route(/\/data\/live\/fulltext\/([0-9a-f]{2})\.js(\?|$)/, (r) => { const k = r.request().url().match(/fulltext\/([0-9a-f]{2})\.js/)[1];
   return r.fulfill({ status: 200, contentType: "text/javascript", body: shardJs(k, k === ftShard ? { [TC]: ftEntry } : {}) }); });
-await ctx.addInitScript(() => { try { localStorage.setItem("osap-home", "today"); } catch (e) {} });
+/* Today as the start screen (stored as JSON, as Today's footer writes it; since 2026-12-07 the app otherwise opens on the map) */
+await ctx.addInitScript(() => { try { localStorage.setItem("osap-home", JSON.stringify("today")); } catch (e) {} });
 const p = await ctx.newPage(), errors = [];
 p.on("pageerror", (e) => errors.push(e.message));
 await p.goto(base + "#us/timeline", { waitUntil: "domcontentloaded" });
@@ -98,7 +99,10 @@ const lf = await p.evaluate(() => {
   const r = window.TSAP.records.find((x) => x.type === "report" && x.lf && /^https:/.test(x.url || ""));
   if (!r) return null;
   let err = "";
-  try { window.TSAP.select(r.id, false); } catch (e) { err = e.message; }
+  // select(id, true) is the list path (Today, timeline): it always opens the panel. select(id, false) is the map-marker tap,
+  // which on a phone opens the small quick card for a record with a map position (7 Dec 2026: crime-530 had one, and the
+  // panel stayed on the previous report)
+  try { window.TSAP.select(r.id, true); } catch (e) { err = e.message; }
   const box = document.getElementById("tl-pkg"), btn = box.querySelector("a.pkgreadbtn");
   return { id: r.id, err, open: !box.hidden && (box.querySelector(".pkgt") || {}).textContent === r.title, href: btn ? btn.href : "", url: r.url,
     text: btn ? btn.textContent : "", note: (box.querySelector(".pkgread .sub") || {}).textContent || "" };
@@ -113,7 +117,7 @@ if (lf) {
 await p.waitForFunction(() => window.OSAP_FTIX, null, { timeout: 30000 });
 const ft = await p.evaluate(([id, tc]) => {
   const r = window.TSAP.records.find((x) => x.id === id), keep = r.url;
-  r.url = tc; window.TSAP.select(id, false);
+  r.url = tc; window.TSAP.select(id, true);
   const box = document.getElementById("tl-pkg"), b = box.querySelector("button[data-ftread]"), alt = box.querySelector("a.pkgreadalt");
   const out = { btn: !!b && b.getAttribute("data-ftread") === tc, alt: !!alt && alt.href === tc && alt.target === "_blank" };
   if (b) b.click();
@@ -127,7 +131,7 @@ await p.evaluate(() => window.OSAP_READER.close());
 // a record whose address is not a web address shows it as text, never as a link
 const js = await p.evaluate((id) => {
   const r = window.TSAP.records.find((x) => x.id === id), keep = r.url;
-  r.url = "javascript:alert(1)"; window.TSAP.select(id, false);
+  r.url = "javascript:alert(1)"; window.TSAP.select(id, true);
   const box = document.getElementById("tl-pkg"), links = [...box.querySelectorAll("a[href]")].map((a) => a.getAttribute("href"));
   const out = { js: links.some((h) => /^javascript:/i.test(h)), text: /javascript:alert/.test(box.textContent), read: !!box.querySelector("a.pkgreadbtn") };
   r.url = keep; return out;

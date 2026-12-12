@@ -1,4 +1,4 @@
-{"cc":"ng","at":"2026-11-09T12:49:03Z","base":"2026-11-09T12:47:21Z","m":[
+{"cc":"ng","at":"2026-12-09T04:06:20Z","base":"2026-12-09T04:03:47Z","m":[
 ["n10004539799",7.22274,7.05641,{"man_made":"mast","tower:type":"communication"}],
 ["n10004558016",7.74406,7.2898,{"man_made":"mast","tower:type":"communication"}],
 ["n10004568005",7.17669,7.04936,{"man_made":"mast","tower:type":"communication"}],
@@ -151,6 +151,9 @@
 ["n13826276887",7.41043,5.72218,{"man_made":"tower","tower:type":"communication"}],
 ["n14105092012",5.31743,8.57881,{"man_made":"communications_tower"}],
 ["n14340527096",9.90832,13.22589,{"man_made":"tower","tower:type":"communication"}],
+["n14377790757",6.70822,3.19662,{"man_made":"tower","tower:type":"communication"}],
+["n14388577258",13.54862,5.31797,{"man_made":"communications_tower"}],
+["n14388972667",11.74877,13.10264,{"man_made":"tower","tower:type":"communication"}],
 ["n1801632017",11.10177,7.72066,{"communication:mobile":"yes","height":"50","man_made":"mast","tower:type":"communication"}],
 ["n1808119065",10.36304,7.39662,{"height":"40","man_made":"tower","tower:type":"communication"}],
 ["n1846848733",7.53681,6.68273,{"man_made":"tower","tower:type":"communication"}],
@@ -548,7 +551,6 @@
 ["n5700589193",6.42621,3.41909,{"man_made":"tower","tower:construction":"lattice_steel","tower:type":"communication"}],
 ["n5700589194",6.4266,3.41908,{"man_made":"tower","tower:construction":"lattice_steel","tower:type":"communication"}],
 ["n5700589195",6.42721,3.42048,{"man_made":"tower","tower:construction":"lattice_steel","tower:type":"communication"}],
-["n5700589196",6.42721,3.4204,{"man_made":"mast","tower:construction":"dish","tower:type":"communication"}],
 ["n5700589197",6.42765,3.42059,{"man_made":"mast","tower:construction":"lattice_steel","tower:type":"communication"}],
 ["n5700589198",6.42767,3.42021,{"man_made":"tower","tower:type":"communication"}],
 ["n5700589213",6.42734,3.42147,{"man_made":"mast","tower:construction":"dish","tower:type":"communication"}],
@@ -586,6 +588,7 @@
 ["n6055532832",6.43379,3.48529,{"man_made":"tower","tower:construction":"lattice_steel","tower:type":"communication"}],
 ["n6055532837",6.43448,3.48556,{"man_made":"tower","tower:construction":"lattice_steel","tower:type":"communication"}],
 ["n6055533110",6.43344,3.50232,{"man_made":"tower","tower:construction":"lattice_steel","tower:type":"communication"}],
+["n6139632044",12.94923,7.63725,{"man_made":"communications_tower"}],
 ["n6139687231",7.63267,6.67824,{"man_made":"tower","tower:type":"communication"}],
 ["n6146218661",6.48838,3.39739,{"man_made":"mast","tower:construction":"artificial_palm","tower:type":"communication"}],
 ["n6146218662",6.48814,3.39737,{"man_made":"mast","tower:construction":"lattice","tower:type":"communication"}],

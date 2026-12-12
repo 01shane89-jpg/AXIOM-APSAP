@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { verifyPairs, verifyMessage, readVerdicts, apiError, leftToday, loadState, saveState, enHash, SCHEMA, SYSTEM, KINDS, BATCH, VERIFY_MODEL, VERIFY_PROMPT } from "../tools/mt_verify.mjs";
+import { verifyPairs, verifyMessage, readVerdicts, apiError, leftToday, pacedLeft, loadState, saveState, enHash, SCHEMA, SYSTEM, KINDS, BATCH, VERIFY_MODEL, VERIFY_PROMPT } from "../tools/mt_verify.mjs";
 import { translateAll, seed } from "../tools/translate.mjs";
 
 let n = 0; const t = async (name, f) => { await f(); n++; console.log("ok -", name); };
@@ -59,11 +59,35 @@ await t("no key: nothing is sent, every translation stands on the rule checks", 
 
 await t("the daily cap holds: past it nothing is sent; a new UTC day starts again", async () => {
   const st = fresh(), c = stub(allOk), pairs = Array.from({ length: 30 }, (_, i) => ({ key: "k" + i, text: "t" + i, lang: "ko", en: "e" + i }));
-  let r = await verifyPairs(pairs, { key: "test", client: c, state: st, now, dailyCap: 25, runCap: 300, log: quiet });
+  let r = await verifyPairs(pairs, { key: "test", client: c, state: st, now, dailyCap: 25, runCap: 300, pace: false, log: quiet });
   assert.equal(r.size, 25); assert.equal(st.usage.items, 25); assert.equal(c.sent.length, 2);   // 20 + 5
-  r = await verifyPairs(pairs.slice(25), { key: "test", client: c, state: st, now, dailyCap: 25, runCap: 300, log: quiet });
+  r = await verifyPairs(pairs.slice(25), { key: "test", client: c, state: st, now, dailyCap: 25, runCap: 300, pace: false, log: quiet });
   assert.equal(r.size, 0); assert.equal(c.sent.length, 2);
   assert.equal(leftToday(st, now + 864e5, 25), 25);
+});
+
+await t("the daily cap is spread over the UTC day; an unused hour carries forward; pace false is the old behavior", async () => {
+  const at = (h) => Date.parse("2026-11-23T" + String(h).padStart(2, "0") + ":10:00Z");
+  const st = fresh();
+  assert.equal(pacedLeft(st, at(0), 2400), 100);              // hour 0: 1/24 of the cap
+  assert.equal(pacedLeft(st, at(11), 2400), 1200);            // nothing used by 11:xx: 12 hours' share
+  assert.equal(pacedLeft(st, at(23), 2400), 2400);
+  assert.equal(pacedLeft(st, at(0), 2400, false), 2400);
+  const c = stub(allOk), pairs = Array.from({ length: 300 }, (_, i) => ({ key: "p" + i, text: "t" + i, lang: "ko", en: "e" + i }));
+  let r = await verifyPairs(pairs, { key: "test", client: c, state: st, now: at(1), dailyCap: 2400, runCap: 300, log: quiet });
+  assert.equal(r.size, 200);                                  // by the end of hour 1: 2/24 of 2,400
+  const said = []; r = await verifyPairs(pairs.slice(200), { key: "test", client: c, state: st, now: at(1), dailyCap: 2400, runCap: 300, log: (m) => said.push(m) });
+  assert.equal(r.size, 0); assert.match(said.join(), /this hour's share/);
+  r = await verifyPairs(pairs.slice(200), { key: "test", client: c, state: st, now: at(2), dailyCap: 2400, runCap: 300, log: quiet });
+  assert.equal(r.size, 100);                                  // the next hour opens 100 more
+  assert.equal(st.usage.items, 300);
+});
+
+await t("share leaves part of this hour's allowance for retries", async () => {
+  const st = fresh(), c = stub(allOk), pairs = Array.from({ length: 300 }, (_, i) => ({ key: "s" + i, text: "t" + i, lang: "ko", en: "e" + i }));
+  const r = await verifyPairs(pairs, { key: "test", client: c, state: st, now: Date.parse("2026-11-23T01:10:00Z"), dailyCap: 2400, runCap: 300, share: 0.75, log: quiet });
+  assert.equal(r.size, 150);                                  // 3/4 of the 200 allowed now
+  assert.equal(pacedLeft(st, Date.parse("2026-11-23T01:20:00Z"), 2400), 50);
 });
 
 await t("the run cap holds", async () => {

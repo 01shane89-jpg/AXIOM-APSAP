@@ -45,6 +45,25 @@ export function sourcesOf(obj) {
   return null;
 }
 
+// SILENT ZERO (9 Dec 2026 CEO brief): a lane can run on time, answer from every source and still lay nothing new, while its stamp
+// stays fresh and its item count stays high (it keeps what it already had). "fresh" names how recent a source's newest item must be
+// ({ hours, min }): how many of the file's sources carry an item dated within `hours` of the file's own stamp (the "newest" date
+// tools/refresh_news.mjs keeps per source). Dates more than 15 minutes past the stamp are not counted (an outlet's clock error).
+// -> count, or null when the file's sources carry no dates at all (nothing to judge)
+export function freshSources(obj, stampMs, hours) {
+  if (!obj || !Number.isFinite(stampMs) || !(hours > 0)) return null;
+  let v = obj.sources || obj.feeds; if (v && !Array.isArray(v) && typeof v === "object") v = Object.values(v);
+  if (!Array.isArray(v)) return null;
+  let dated = 0, n = 0;
+  for (const s of v) {
+    const t = s && s.ok && typeof s.newest === "string" ? parseStamp(s.newest.length === 16 ? s.newest + "Z" : s.newest) : null;
+    if (t == null) continue;
+    dated++;
+    if (t <= stampMs + 15 * 60000 && stampMs - t <= hours * 3600000) n++;
+  }
+  return dated ? n : null;
+}
+
 // how many items a data file's list holds: "count" names the list (an array, or an object of arrays such as news by country)
 export function countOf(obj, key) {
   if (!obj || typeof obj !== "object" || !key) return null;
@@ -55,6 +74,14 @@ export function countOf(obj, key) {
 }
 
 const mins = (ms) => Math.round(ms / 60000);
+
+// a feed written as one file per country (tools/health.json "each"): which countries' own newest stamp is older than the limit.
+// files: [{ cc, stamp: ISO or null }] -> { n, of, list: up to 8 codes } (a missing or unreadable file counts as behind)
+export function behindOf(files, maxMin, now = Date.now()) {
+  const late = (files || []).filter((x) => { const t = parseStamp(x.stamp); return !t || now - t > maxMin * 60000; });
+  return { n: late.length, of: (files || []).length, list: late.slice(0, 8).map((x) => x.cc) };
+}
+export function behindWhy(b) { return b.n + " of " + b.of + " countries behind (" + b.list.join(", ") + (b.n > b.list.length ? ", …" : "") + ")"; }
 
 // -> { state: "ok" | "amber" | "down", ageMin, problems: [{ id, name, why, key }], alerts: [lines], fp }
 // A key feed that is stale, empty or mostly failing, or no refresh at all for downMin, makes it "down" (and alerts the keeper).
@@ -77,6 +104,11 @@ export function evaluate(health, cfg, now = Date.now()) {
     // fresh but empty: a feed that always carries something came back with nothing (16 Nov 2026: GDACS sat at 0 alerts for
     // days while its stamp stayed fresh, because a firewall page parsed as an empty feed)
     else if (f.minItems > 0 && typeof f.n === "number" && f.n < f.minItems) why = f.n + " items";
+    // runs, answers, holds items, but almost no source has anything new (freshSources above)
+    else if (f.freshMin > 0 && typeof f.fresh === "number" && f.fresh < f.freshMin) why = "only " + f.fresh + " source" + (f.fresh === 1 ? "" : "s") + " with anything new in " + f.freshHours + " h";
+    // fresh index, stale parts: one file per country behind a fresh index (10 Dec 2026: the US daily summary on a phone read
+    // 27 Nov while the index was new; build() counts each country's own newest day, behindOf below)
+    else if (f.behind && f.behind.n > 0) why = behindWhy(f.behind);
     if (why) problems.push({ id: f.id, name: f.name || f.id, why, key: !!f.key });
   }
   // a scheduled data job past its limit (lateJobs below) is a stale data set the reader can't see from a feed stamp: it turns the
@@ -307,4 +339,24 @@ export function lateJobs(jobs, now = Date.now(), at = null) {
   return (jobs || []).filter((j) => j && j.maxMin && !(j.running && ref - Date.parse(j.running) < RUN_ALIVE_MIN * 60000) &&
     (j.last ? now - Date.parse(j.last) > j.maxMin * 60000 : !(j.since && now - Date.parse(j.since) <= j.maxMin * 60000)))
     .map((j) => ({ file: j.file, name: j.name || j.file, why: j.last ? "last succeeded " + ago(now - Date.parse(j.last)) + " ago (runs at least every " + ago((j.gapMin || (j.maxMin - 180) / 2) * 60000) + ")" : "no successful run on record", last: j.last || null }));
+}
+
+/* Steps cut off inside a green run (refresh-flood.yml): a pull step has continue-on-error, so a step that hits its time limit
+   leaves the run green and the Actions API reports the step as a success. On 8 Dec 2026 the news index step hit its limit on
+   every news run from 21:19Z to 00:11Z and nothing named it. The workflow passes each watched step's outcome to tools/health.mjs
+   (STEP_OUTCOMES, "name=outcome;..."; an empty outcome means the step did not run in this lane); the last real outcome of each
+   is kept, so the other lane's runs do not wipe it. Returns { list: [{ name, ok, at, run, failSince? }] }. */
+export function stepOutcomes(prev, env, at, run) {
+  const list = ((prev && prev.list) || []).filter((x) => x && x.name).map((x) => ({ ...x }));
+  for (const part of String(env || "").split(";")) {
+    const m = /^\s*([^=]+?)\s*=\s*(\w*)\s*$/.exec(part); if (!m || !m[2]) continue;
+    if (m[2] === "skipped") continue;
+    const ok = m[2] === "success";
+    let row = list.find((x) => x.name === m[1]);
+    if (!row) { row = { name: m[1] }; list.push(row); }
+    if (!ok && row.ok !== false) row.failSince = at;
+    if (ok) delete row.failSince;
+    row.ok = ok; row.at = at; if (run) row.run = run;
+  }
+  return { list };
 }

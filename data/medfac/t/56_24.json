@@ -143,7 +143,7 @@
 ["w166676542",57.07783,24.32496,"lv",{"name":"Ādažu slimnīca","amenity":"hospital","healthcare":"hospital","addr:housenumber":"13/15","addr:street":"Gaujas iela","addr:district":"Ādažu novads","addr:city":"Ādaži","addr:postcode":"LV-2164"}],
 ["w172447400",56.92829,24.37597,"lv",{"name":"Tuberkulozes un plaušu slimību klīnika","amenity":"hospital"}],
 ["w172917343",57.86313,24.35684,"lv",{"name":"Bērnu psihoneiroloģiskā slimnīca \"Ainaži\"","amenity":"hospital","healthcare":"hospital","addr:housenumber":"46","addr:street":"Valdemāra iela","addr:district":"Limbažu novads","addr:city":"Ainaži","addr:postcode":"LV-4035"}],
-["w176919588",56.81657,24.52539,"lv",{"name":"Ikšķiles lidlauks","aeroway":"aerodrome","icao":"EVPA"}],
+["w176919588",56.81657,24.52539,"lv",{"name":"Ikšķiles lidlauks","aeroway":"aerodrome","icao":"EVPA","wikidata":"Q11824433"}],
 ["w178411066",56.91091,24.06304,"lv",{"name":"Mārupes medicīnas centrs","amenity":"clinic","healthcare":"clinic","addr:housenumber":"79","addr:street":"Tēriņu iela","addr:city":"Rīga","addr:postcode":"LV-1058"}],
 ["w185429313",56.95307,24.14992,"lv",{"name":"Latvijas Amerikas acu centrs","amenity":"clinic","healthcare":"clinic","healthcare:speciality":"ophthalmology","phone":"+371 672 722 57","website":"https://www.laac.lv/","addr:housenumber":"12A","addr:street":"Augusta Deglava iela","addr:city":"Rīga","addr:postcode":"LV-1009","opening_hours":"Mo-Fr 08:00-18:00; Sa 09:00-14:00"}],
 ["w185968899",56.02638,24.16928,"lt",{"name":"Joniškėlio palaikomojo gydymo ir slaugos skyrius","amenity":"hospital","emergency":"yes","operator":"Pasvalio ligoninė","website":"https://pasvalioligonine.eu/","addr:housenumber":"3","addr:street":"Vytauto g.","addr:city":"Joniškėlis","addr:postcode":"39305"}],

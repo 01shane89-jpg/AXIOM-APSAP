@@ -99,7 +99,7 @@
 ["w355369196",37.1333,26.84793,"gr",{"name":"Κέντρο Υγείας Λέρου","name:en":"Leros Health Center","amenity":"hospital","healthcare":"hospital","wikidata":"Q112287117"}],
 ["w361613359",37.33962,27.259,"tr",{"name":"Doğuş Didim Marina İşl. Turizm Ticaret Anonim Şirketi Helipad","operator":"DOĞUŞ DİDİM MARİNA İŞL. TUR. TİC. A.Ş.","aeroway":"helipad","surface":"concrete"}],
 ["w369242322",37.37129,27.27608,"tr",{"name":"Didim İlçe Devlet Hastanesi","amenity":"hospital","healthcare":"hospital","emergency":"yes","operator":"Sağlık Bakanlığı","addr:city":"Didim/Aydın"}],
-["w377294797",36.86126,27.16418,"gr",{"aeroway":"helipad"}],
+["w377294797",36.86121,27.16421,"gr",{"aeroway":"helipad"}],
 ["w379012904",37.7575,26.95642,"gr",{"aeroway":"helipad"}],
 ["w422084784",36.2697,27.80674,"gr",{"aeroway":"helipad"}],
 ["w432329372",37.61235,26.29149,"gr",{"name":"Γενικό Νοσοκομείο Κ.Υ. Ικαρίας","amenity":"hospital","healthcare":"hospital","phone":"+302275350201","addr:city":"Άγιος Κήρυκος","addr:postcode":"83300"}],

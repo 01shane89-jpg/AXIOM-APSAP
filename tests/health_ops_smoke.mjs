@@ -22,6 +22,8 @@ const health = { v: 1, asof: iso(5), topic: "osap-health-952c35918047", amberMin
   quiet: { n: 1, list: [{ feed: "news", name: "NHK World (old feed)", cc: "jp", why: "answers, but its newest item is from 2026-08-08", days: 104 }] },
   jobs: { at: iso(20), list: [{ file: "refresh-econ.yml", name: "Refresh economic stress signals", maxMin: 3060, last: iso(4 * 1440) }, { file: "refresh-risk.yml", name: "Refresh risk", maxMin: 900, last: iso(100) }] } };
 const ctx = await br.newContext({ serviceWorkers: "block", viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+/* Today as the start screen (Today's footer): since 2026-12-07 a fresh open lands on the map unless the person chose Today */
+await ctx.addInitScript(() => { try { if (!localStorage.getItem("osap-home")) localStorage.setItem("osap-home", JSON.stringify("today")); } catch (e) {} });
 await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.abort());
 await ctx.route(/\/data\/live\/health\.json(\?|$)/, (r) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(health) }));
 const p = await ctx.newPage(), errs = []; p.on("pageerror", (e) => errs.push(e.message));

@@ -1,7 +1,7 @@
 // Possible radar emitters from Sentinel-1 RFI flags (tools/rfi_lib.mjs, rules rfi-v1). Run from the repo root: node tests/rfi.test.mjs
 // Fixtures: a real RFI annotation (S1C pass over Cambodia, 27 Nov 2026) and its STAC item with tie points from the GeoTIFF.
 import fs from "node:fs";
-import { CONF, CONF_HIGH, confidence, ACT, BACK_GAP_LOOKS, holes, activity, RULES, FIX, SOURCE, SWATH, AZ_KM, BURST_MS, parseRfi, sceneRecord, mapper, sampleQuad, eachCell, findSites, prune, km, hull, cellOf, cellKey, newSites, burstLines, fixSite, fixSites, LINE_KEEP_D, compactLines, expandLines, pruneLines } from "../tools/rfi_lib.mjs";
+import { CONF, CONF_HIGH, confidence, ACT, BACK_GAP_LOOKS, holes, activity, RULES, FIX, SOURCE, SWATH, AZ_KM, BURST_MS, parseRfi, sceneRecord, mapper, sampleQuad, eachCell, findSites, prune, km, hull, cellOf, cellKey, newSites, burstLines, fixSite, fixSites, passLines, coverage, COV, LINE_KEEP_D, compactLines, expandLines, pruneLines, FIX_K, FIX_MAX_A, FIX_CAL } from "../tools/rfi_lib.mjs";
 
 let fails = 0;
 function ok(c, m) { console.log((c ? "PASS " : "FAIL ") + m); if (!c) fails++; }
@@ -9,6 +9,7 @@ const xml = fs.readFileSync("tests/fixtures/rfi/rfi-iw-vv-S1C-20261127T111902.xm
 const item = JSON.parse(fs.readFileSync("tests/fixtures/rfi/item-S1C-20261127T111902.json", "utf8"));
 
 ok(RULES === "rfi-v1" && SOURCE.nc === false && /Copernicus/.test(SOURCE.credit) && !/key/i.test(SOURCE.token.replace(/token/g, "")), "rules rfi-v1; Copernicus credit; anonymous token endpoint");
+ok(Array.isArray(SOURCE.tokens) && SOURCE.tokens[0] === SOURCE.token && /sentinel1euwest\/s1-grd$/.test(SOURCE.tokens[0]) && SOURCE.tokens.length === 2 && SOURCE.tokens.every((u) => /^https:\/\/planetarycomputer\.microsoft\.com\/api\/sas\/v1\/token\//.test(u)), "token: storage-account endpoint first, collection endpoint as fallback (collection one failed from Actions 5-8 Dec)");
 // parsing
 const p = parseRfi(xml);
 ok(p && p.n.length === 20 && p.mit === "TimeFrequency", "real annotation: 20 listen-only packets, mitigation TimeFrequency");
@@ -128,6 +129,14 @@ ok(fx && km(fx.la, fx.lo, E[1], E[0]) < 6 && fx.n === 15 && fx.g === 3, "lines f
 ok(fx && fx.a >= km(fx.la, fx.lo, E[1], E[0]) && fx.a <= 40, "its ellipse (" + (fx && fx.a + " x " + fx.b) + " km) reaches the emitter");
 ok(fx && fx.a >= 4 && fx.b >= 4 && fx.a >= fx.b && fx.az >= 0 && fx.az < 180 && fx.lines.length === 3 && fx.lines.every((q) => q.length === 4 && q.every(isFinite)), "95 % ellipse (" + (fx && fx.a + " x " + fx.b + " km") + ") and one line per look direction for the map");
 ok(JSON.stringify(fixSite(fsite, lines)) === JSON.stringify(fx), "same input, same fix and ellipse (fixed bootstrap seed)");
+const pls = passLines(fsite, lines);
+ok(pls.length === 15 && pls.every((q) => q.length === 8 && q.slice(0, 4).every(isFinite) && /^\d{4}-\d\d-\d\dT\d\d:\d\dZ$/.test(q[4]) && /^S1/.test(q[5]) && /^[AD]\d+$/.test(q[6]) && q[7] > 0)
+  && pls.every((q, i) => !i || pls[i - 1][4] <= q[4]) && new Set(pls.map((q) => q[6])).size === 3, "pass lines: every pass's line near the site, oldest first, with its time, satellite and look (15 passes, 3 looks)");
+const many = []; for (let i = 0; i < 60; i++) many.push({ ...lines[i % lines.length], pk: "S1C" + i, t: new Date(NOW - (90 - i) * DAY).toISOString() });
+const plm = passLines(fsite, many);
+ok(plm.length === 40 && plm[39][4] === new Date(NOW - 31 * DAY).toISOString().slice(0, 16) + "Z", "pass lines capped at the newest 40 of 60 passes, newest last");
+const onePl = passLines(fsite, lines.filter((l) => l.geo === "A99"));
+ok(fixSite(fsite, lines.filter((l) => l.geo === "A99")) === null && onePl.length === 6, "an unplaced site (one look only) still gets its pass lines (6), to show why they do not cross");
 // the same emitter moved south of the equator and west of Greenwich (a negative bootstrap seed crashed the 1 Dec 15:35Z run)
 const mv = (la, lo) => [la - 2 * E[1], lo - E[0] - 70];
 const sw_ = { ...fsite, la: mv(fsite.la, fsite.lo)[0], lo: mv(fsite.la, fsite.lo)[1], area: fsite.area.map((q) => [mv(q[1], q[0])[1], mv(q[1], q[0])[0]]) };
@@ -137,6 +146,16 @@ try { swx = fixSite(sw_, swl); } catch (e) { swErr = e.message; }
 ok(!swErr && swx && km(swx.la, swx.lo, ...mv(E[1], E[0])) < 8, "south-west of 0,0: a fix, no crash " + (swErr || (swx && km(swx.la, swx.lo, ...mv(E[1], E[0])).toFixed(1) + " km")));
 ok(fixSite(fsite, lines.slice(0, 4)) === null, "fewer than 5 passes: no fix, the strip crossing stays");
 ok(fixSite({ ...fsite, la: fsite.la + 1, area: fsite.area.map((q) => [q[0], q[1] + 1]) }, lines) === null, "lines that cross outside the site's flagged area (another transmitter): no fix");
+// fd-v1: why a site has or lacks a fix, counts and distances only (never a position)
+const dg = (site, ls) => { const d = {}; fixSite(site, ls, { diag: d }); return d; };
+const dOk = dg(fsite, lines), dOne = dg(fsite, lines.filter((l) => l.geo === "A99")), dFew = dg(fsite, lines.slice(0, 4)), dOff = dg({ ...fsite, la: fsite.la + 0.45, r: 10, area: fsite.area.map((q) => [q[0], q[1] + 0.45]) }, lines);
+ok(dOk.why === "ok" && dOk.n === 15 && Object.keys(dOk.per).length === 3 && Object.values(dOk.per).reduce((a, b) => a + b, 0) === 15 && dOk.ang >= 0 && dOk.ang <= 90 && dOk.spread >= 0 && dOk.a === fx.a, "diag: a fix says how it was made (" + JSON.stringify(dOk) + ")");
+ok(dOne.why === "onelook" && dOne.n === 6 && dOne.ang === null, "diag: one look only says so");
+ok(dFew.why === "few" && dFew.n === 4, "diag: fewer than 5 lines says so");
+ok(dOff.why === "off" && dOff.off > 25 && !("la" in dOff) && !("lo" in dOff), "diag: lines meeting outside the area give the distance, never the point (" + dOff.off + " km)");
+const wideL = lines.map((l, i) => ({ ...l, la: l.la + (i % 2 ? 0.25 : -0.25) }));
+const dW = dg(fsite, wideL);
+ok(dW.why === "wide" && dW.a > 40 || dW.why === "off", "diag: scattered lines that do not meet tightly say wide (" + JSON.stringify(dW) + ")");
 const flat = bs.map((x) => ({ ...x, b: x.b.map((y) => [y[0], y[1], 30]) }));
 ok(burstLines(flat).length === 0, "bursts that never stand out give no lines");
 const weak = bs.map((x) => ({ ...x, b: x.b.map((y) => [y[0], y[1], y[2] === 250 ? 70 : y[2] === 80 ? 40 : y[2]]) }));
@@ -147,8 +166,14 @@ ok(fx2 && km(fx2.la, fx2.lo, E[1], E[0]) < 6, "two stray lines 33 km off are out
 ok(fixSite(fsite, lines.filter((l) => l.geo === "A99")) === null, "one look direction only: no fix (nothing crosses its lines)");
 const two = fixSite(fsite, lines.filter((l) => l.geo !== "A12"));
 ok(!two || two.a >= fx.a, "fewer look directions never give a smaller ellipse (" + (two ? two.a : "none") + " km vs " + fx.a + ")");
+// cov-v1: the cells any pass looked at, once per pass; outside every footprint "0"
+const cv = coverage(bs, NOW), cvAt = (la, lo) => cv.g[Math.floor((la + 90) / cv.res) * cv.w + Math.floor((lo + 180) / cv.res)];
+ok(cv.v === COV && cv.g.length === cv.w * cv.h && cv.w === 720 && cvAt(E[1], E[0]) === "3" && cvAt(E[1] + 40, E[0]) === "0" && cvAt(-60, -150) === "0", "coverage: the emitter's cell seen by 15 passes (\"3\"), far away none (\"0\")");
+const cv1 = coverage(bs.slice(0, 1).concat(bs.slice(0, 1)), NOW);
+ok(cv1.g.split("").filter((c) => c !== "0").every((c) => c === "1") && cv1.g.includes("1"), "the same pass twice counts once (\"1\": under 3 passes)");
+ok(coverage(bs, NOW + 200 * DAY).g.indexOf("1") < 0 && !/[123]/.test(coverage(bs, NOW + 200 * DAY).g), "passes older than the window do not count");
 const sites2 = findSites(bs, NOW), nl = fixSites(sites2, bs.concat(scenes));
-ok(nl.lines === 15 && nl.merged === 0 && sites2[0].fix && sites2[0].fix.la === fx.la, "fixSites adds the fix; scenes without bursts are skipped");
+ok(nl.lines === 15 && nl.merged === 0 && sites2[0].fix && sites2[0].fix.la === fx.la && Array.isArray(sites2[0].pl) && sites2[0].pl.length === 15, "fixSites adds the fix and the pass lines; scenes without bursts are skipped");
 const twin = { ...sites2[0], fix: undefined, id: "twin", hits: sites2[0].hits - 2, la: sites2[0].la + 0.15 }, pair = [sites2[0], twin].map((x) => ({ ...x, fix: undefined }));
 const r2 = fixSites(pair, bs);
 ok(r2.merged === 1 && pair.length === 1 && pair[0].id === sites2[0].id && pair[0].fix.same === 1, "two sites whose fixes land on the same place become one, the more often flagged");
@@ -215,5 +240,6 @@ ok(!confidence({ ...cWeak, sats: [["S1C", 3, 4]] }).why.some((w) => w[1] === "on
 ok(confidence({ ...cBase, fix: { a: 8, b: 4 } }).loc === "placed" && confidence({ ...cBase, fix: { a: 30, b: 10 } }).loc === "narrowed" && confidence({ ...cBase, geo: 1 }).loc === "strip", "placement: triangulated tight, a wide fix or crossing orbits narrowed, one orbit a strip");
 ok(confidence({ hits: 0, looks: 0, geo: 0 }).g === "low" && confidence({}).g === "low", "missing numbers grade low, never throw");
 ok(newSites({ rules: RULES, built: "x", src: SOURCE, sites: [{ ...bs1, cf: { g: "moderate" } }] }).sites[0].g === "moderate", "rfi-new.json carries the grade for Watch alerts");
+ok(FIX_CAL === "cal-v1" && FIX_K === 2 && Math.abs(FIX_MAX_A / FIX_K - 40 / 1.5) < 0.2, "cal-v1: ellipses widened 2x, the same 40 km cut scaled (the same sites stay placed)");
 console.log(fails ? fails + " FAILED" : "all passed");
 process.exit(fails ? 1 : 0);

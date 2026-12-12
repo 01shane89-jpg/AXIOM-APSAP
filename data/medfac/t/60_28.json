@@ -8,7 +8,7 @@
 ["n1918600328",60.10185,29.96931,"ru",{"name":"Скандинавия","amenity":"clinic","healthcare":"clinic","operator":"Скандинавия","contact:phone":"+7 812 4458776","contact:website":"https://www.avaclinic.ru/","opening_hours":"Mo-Sa 09:00-21:00"}],
 ["n2612089786",61.11332,28.8648,"ru",{"name":"Центр доказательной медицины","amenity":"hospital"}],
 ["n3004516194",61.06412,28.21115,"fi",{"name":"Etelä-Karjalan Keskussairaala","name:en":"South Karelia Central Hospital","amenity":"hospital","healthcare":"hospital","emergency":"yes","addr:housenumber":"1","addr:street":"Valto Käkelän Katu","addr:city":"Lappeenranta","addr:postcode":"53130","wikidata":"Q18658750"}],
-["n4280686149",61.05604,28.19021,"fi",{"name":"Mehiläinen","amenity":"clinic","healthcare":"clinic","operator":"Mehiläinen","operator:type":"private"}],
+["n4280686149",61.05604,28.19021,"fi",{"name":"Mehiläinen","amenity":"clinic","healthcare":"clinic","operator":"Mehiläinen","operator:type":"private","contact:phone":"+358 10 414 00","contact:website":"https://www.mehilainen.fi/toimipisteet/mehilainen-lappeenranta","addr:housenumber":"40C","addr:street":"Kauppakatu","addr:city":"Lappeenranta","addr:postcode":"53100"}],
 ["n5076636463",60.268,29.23405,"ru",{"name":"Озеро Красногвардейское","name:en":"Lake Krasnogvardeyskoye Seaplane Base","aeroway":"aerodrome","icao":"ULSZ","aerodrome:type":"seaplane"}],
 ["n5082152923",60.27292,29.27848,"ru",{"name":"Тарасово (недействующий)","name:en":"Tarasovo Airstrip","aeroway":"aerodrome"}],
 ["n5604129121",60.10224,29.97101,"ru",{"amenity":"clinic"}],

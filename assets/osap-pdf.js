@@ -159,16 +159,233 @@
       (doc.body || doc.documentElement).appendChild(box);
       box.addEventListener("click", function (e) {
         var b = e.target.closest && e.target.closest("[data-pdfx]"); if (!b) return;
+        var k = b.getAttribute("data-pdfx");
+        if (k === "open") return;   /* the link opens the PDF itself */
+        if (k === "share") {
+          /* the share sheet opens from this tap (Safari needs it inside one) */
+          var f = box.__file; if (!f) return;
+          W.__pdfShared = (W.__pdfShared || 0) + 1;
+          win.navigator.share({ files: [f], title: (box.__info && box.__info.title) || "OSAP report" }).catch(function () {});
+          return;
+        }
+        if (k === "make") { if (box.__o) makeCard(win, box.__o); return; }
+        if (box.__stop) box.__stop();
         box.hidden = true;
-        if (b.getAttribute("data-pdfx") === "again" && box.__o) print(box.__o);
+        if (k === "again" && box.__o) print(box.__o);
       });
     }
     box.__o = o;
-    box.innerHTML = "<b>No print dialog opened.</b><p style=\"margin:6px 0 10px\">" + esc(advice(win)) + "</p>" +
-      '<button type="button" class="refresh primary" data-pdfx="again" style="min-height:40px;margin-right:6px">Try again</button>' +
+    box.innerHTML = "<b>No print dialog opened.</b><p style=\"margin:6px 0 10px\">" + esc(advice(win)) + " Or let OSAP make the PDF right here.</p>" +
+      '<button type="button" class="refresh primary" data-pdfx="make" style="min-height:40px;margin-right:6px">Make the PDF here</button>' +
+      '<button type="button" class="refresh" data-pdfx="again" style="min-height:40px;margin-right:6px">Try again</button>' +
       '<button type="button" class="refresh" data-pdfx="close" style="min-height:40px">Close</button>';
     box.hidden = false;
     W.__pdfNoSheet = (W.__pdfNoSheet || 0) + 1;
+  }
+
+
+  /* ---------- the PDF made on the device itself ----------
+     An app opened from the iPhone or iPad Home Screen gets no print sheet at all (print() does nothing), so Export PDF there
+     sent people to Safari (Shane 2026-12-06: "clicking export does nothing"). The report is now drawn page by page on the
+     device (html2canvas, loaded only when needed) into a real PDF file: A4, the same running header and footer, page breaks
+     that keep table rows, figures, maps and headings whole, and every source link still a link you can tap in the PDF. The
+     file then goes to the share sheet (Save to Files, Mail, AirDrop, Print), or opens on its own. It is a picture of each page,
+     so its text cannot be selected; the print engine stays the first choice wherever a print dialog opens. */
+  var H2C = "assets/vendor/html2canvas-1.4.1.min.js";
+  var A4 = { w: 595.28, h: 841.89, l: 28, r: 28, t: 44, b: 38 }, CW = 760;
+  var KEEP = "tr,li,p,figure,img,canvas,svg,h1,h2,h3,h4,h5,h6,pre,blockquote,dt,dd,summary,.pdfx-keep,.tlrfig,.arpfig,.arpmap";
+  function loadH2c() {
+    if (W.html2canvas) return Promise.resolve(W.html2canvas);
+    return new Promise(function (res, rej) {
+      var sc = D.createElement("script"); sc.src = new URL(H2C, D.baseURI).href;
+      sc.onload = function () { W.html2canvas ? res(W.html2canvas) : rej(new Error("The PDF maker did not load.")); };
+      sc.onerror = function () { rej(new Error("The PDF maker could not be loaded. Check the connection and try again.")); };
+      (D.head || D.documentElement).appendChild(sc);
+    });
+  }
+  /* text for the PDF's own header and footer (Helvetica, WinAnsi): Latin-1 as is, a few marks swapped, the rest "?" */
+  function pdfTxt(sv) {
+    sv = String(sv == null ? "" : sv).replace(/[–—−]/g, "-").replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/…/g, "...").replace(/[→]/g, "->").replace(/\s+/g, " ");
+    var o = "";
+    for (var i = 0; i < sv.length; i++) { var c = sv.charCodeAt(i); o += c >= 32 && c < 127 || c >= 160 && c <= 255 ? sv[i] : "?"; }
+    return o.replace(/[\\()]/g, function (c) { return "\\" + c; });
+  }
+  function pdfUri(u) { try { u = new URL(u, D.baseURI).href; } catch (e) { return ""; } return /^https?:/.test(u) ? encodeURI(decodeURI(u)).replace(/[\\()]/g, function (c) { return "\\" + c; }) : ""; }
+  /* a small PDF writer: one JPEG per page, the header and footer as text, links as URI annotations */
+  function pdfFile(pages, o) {
+    var parts = [], len = 0, offs = [], n = 0;
+    function bytes(x) { if (typeof x === "string") { var b = new Uint8Array(x.length); for (var i = 0; i < x.length; i++) b[i] = x.charCodeAt(i) & 255; x = b; } parts.push(x); len += x.length; }
+    function obj(id, body, stream) {
+      offs[id] = len; bytes(id + " 0 obj\n" + body);
+      if (stream) { bytes("\nstream\n"); bytes(stream); bytes("\nendstream"); }
+      bytes("\nendobj\n");
+    }
+    var ids = [], next = 5;
+    pages.forEach(function (pg) { var a = { page: next++, cont: next++, img: next++, links: [] }; pg.links.forEach(function () { a.links.push(next++); }); ids.push(a); });
+    n = next - 1;
+    bytes("%PDF-1.4\n%âãÏÓ\n");
+    obj(1, "<< /Type /Catalog /Pages 2 0 R >>");
+    obj(2, "<< /Type /Pages /Count " + pages.length + " /Kids [" + ids.map(function (a) { return a.page + " 0 R"; }).join(" ") + "] >>");
+    obj(3, "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>");
+    obj(4, "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>");
+    pages.forEach(function (pg, i) {
+      var a = ids[i], f = function (v) { return (Math.round(v * 100) / 100).toString(); };
+      var pn = "Page " + (i + 1) + " of " + pages.length;
+      var cs = "q " + f(pg.dw) + " 0 0 " + f(pg.dh) + " " + f(A4.l) + " " + f(A4.h - A4.t - pg.dh) + " cm /Im0 Do Q\n" +
+        "0.33 0.38 0.42 rg BT /F2 7.5 Tf " + f(A4.l) + " " + f(A4.h - 22) + " Td (" + pdfTxt(clip(o.title, 110)) + ") Tj ET\n" +
+        "BT /F1 7 Tf " + f(A4.l) + " " + f(A4.h - 32) + " Td (" + pdfTxt(o.top) + ") Tj ET\n" +
+        "BT /F1 7 Tf " + f(A4.l) + " 20 Td (" + pdfTxt(clip(o.foot, 120)) + ") Tj ET\n" +
+        "BT /F1 7 Tf " + f(A4.w - A4.r - pn.length * 3.6) + " 20 Td (" + pn + ") Tj ET\n";
+      obj(a.page, "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 " + f(A4.w) + " " + f(A4.h) + "] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> /XObject << /Im0 " + a.img + " 0 R >> >> /Contents " + a.cont + " 0 R" +
+        (a.links.length ? " /Annots [" + a.links.map(function (id) { return id + " 0 R"; }).join(" ") + "]" : "") + " >>");
+      obj(a.cont, "<< /Length " + cs.length + " >>", cs);
+      obj(a.img, "<< /Type /XObject /Subtype /Image /Width " + pg.pw + " /Height " + pg.ph + " /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length " + pg.jpg.length + " >>", pg.jpg);
+      pg.links.forEach(function (k, j) {
+        obj(a.links[j], "<< /Type /Annot /Subtype /Link /Border [0 0 0] /Rect [" + [k[0], k[1], k[2], k[3]].map(f).join(" ") + "] /A << /S /URI /URI (" + k[4] + ") >> >>");
+      });
+    });
+    var x = len, t = "xref\n0 " + (n + 1) + "\n0000000000 65535 f \n";
+    for (var i = 1; i <= n; i++) t += ("000000000" + offs[i]).slice(-10) + " 00000 n \n";
+    bytes(t + "trailer\n<< /Size " + (n + 1) + " /Root 1 0 R >>\nstartxref\n" + x + "\n%%EOF\n");
+    return new Blob(parts, { type: "application/pdf" });
+  }
+  /* where pages break, in CSS pixels of the copy: the lowest line above the page's foot that cuts through no table row,
+     figure, map, paragraph or heading, and does not leave a heading alone at the foot */
+  function breaks(box, PH, top0) {
+    var H = Math.ceil(box.getBoundingClientRect().bottom - top0), iv = [], heads = [];
+    Array.prototype.forEach.call(box.querySelectorAll(KEEP), function (e) {
+      var r = e.getBoundingClientRect(); if (!r.height) return;
+      var a = r.top - top0, b = r.bottom - top0;
+      if (b - a < PH * 0.9) iv.push([a, b]);
+      if (/^H[1-6]$/.test(e.nodeName)) heads.push(b);
+    });
+    var cuts = [], st = 0;
+    while (st < H - 1) {
+      var lim = st + PH; if (lim >= H) { cuts.push([st, H]); break; }
+      var cand = [lim]; iv.forEach(function (q) { if (q[0] > st + PH * 0.35 && q[0] <= lim) cand.push(q[0]); if (q[1] > st + PH * 0.35 && q[1] <= lim) cand.push(q[1]); });
+      cand.sort(function (a, b) { return b - a; });
+      var y = lim;
+      for (var i = 0; i < cand.length; i++) {
+        var c = cand[i];
+        if (iv.some(function (q) { return q[0] < c - 1 && q[1] > c + 1; })) continue;
+        if (heads.some(function (h) { return Math.abs(h - c) < 14; })) continue;
+        y = c; break;
+      }
+      y = Math.max(Math.floor(y), st + 40);
+      cuts.push([st, y]); st = y;
+    }
+    return cuts;
+  }
+  function toJpeg(cv) {
+    return new Promise(function (res, rej) {
+      if (cv.toBlob) cv.toBlob(function (b) { b ? b.arrayBuffer().then(function (ab) { res(new Uint8Array(ab)); }, rej) : rej(new Error("The page picture could not be made.")); }, "image/jpeg", 0.86);
+      else { var u = cv.toDataURL("image/jpeg", 0.86), bin = atob(u.split(",")[1]), a = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i); res(a); }
+    });
+  }
+  /* make(o, ui): the report as a PDF Blob; ui.step(done, total) reports progress, ui.stop() true cancels */
+  function make(o, ui) {
+    ui = ui || {};
+    var win = o.win || W, doc = win.document, root = rootOf(o, doc), now = Date.now();
+    var title = o.title || (root.querySelector("h1,h2") || {}).textContent || doc.title || "Report";
+    linkify(root);
+    var ai = o.ai != null ? !!o.ai : hasAi(root), when = stamp(now);
+    var s = (A4.w - A4.l - A4.r) / CW, PH = Math.floor((A4.h - A4.t - A4.b) / s), SC = 2;
+    /* a copy of the report laid out at paper width beside the original (so the report's own styles still apply), out of sight
+       under the progress card; buttons and on-screen-only parts left out, folded sections open */
+    var wrap = doc.createElement("div"), inner = root.cloneNode(true);
+    wrap.setAttribute("aria-hidden", "true"); wrap.className = "pdfx-make";
+    wrap.style.cssText = "position:fixed;left:0;top:0;width:" + CW + "px;overflow:hidden;background:#fff;color:#111;z-index:-1;pointer-events:none;contain:layout paint;-webkit-text-size-adjust:100%;text-size-adjust:100%";
+    inner.style.cssText += ";position:relative;top:0;width:" + CW + "px;max-width:none;margin:0;box-sizing:border-box;padding:0;background:#fff";
+    inner.classList.add("pdfx-root");
+    Array.prototype.forEach.call(inner.querySelectorAll(".noprint,[data-pdf-hide],.pdfx-hide,.pdfx-head,#pdfx-noprint,button,.bbar"), function (x) { x.parentNode && x.parentNode.removeChild(x); });
+    Array.prototype.forEach.call(inner.querySelectorAll("details"), function (d) { d.open = true; });
+    /* canvases do not copy their pictures */
+    var cs0 = root.querySelectorAll("canvas"), cs1 = inner.querySelectorAll("canvas");
+    wrap.appendChild(inner); (root.parentNode || doc.body).insertBefore(wrap, root.nextSibling);
+    Array.prototype.forEach.call(cs1, function (c, i) { var a = cs0[i]; if (!a) return; try { c.width = a.width; c.height = a.height; c.getContext("2d").drawImage(a, 0, 0); } catch (e) {} });
+    function clean() { if (wrap.parentNode) wrap.parentNode.removeChild(wrap); }
+    var cuts = [], info = { title: title, file: (o.file || fileName(title, now)) + ".pdf", ai: ai, when: when };
+    return loadH2c().then(function (h2c) {
+      /* the page breaks and link boxes are measured in html2canvas's own copy of the page (onclone), so they match the
+         pictures exactly (a phone's text autosizing can lay out the on-screen copy a little differently) */
+      var pages = [], links = null, i = 0;
+      /* measured from the top of the frame (the report's first margin stays inside it) */
+      function measure(cw, cin) {
+        var t0 = cw.getBoundingClientRect(); cuts = breaks(cin, PH, t0.top);
+        links = Array.prototype.map.call(cin.querySelectorAll("a[href]"), function (a) {
+          var u = pdfUri(a.getAttribute("href")); if (!u) return null;
+          return { u: u, r: Array.prototype.map.call(a.getClientRects(), function (q) { return [q.left - t0.left, q.top - t0.top, q.width, q.height]; }) };
+        }).filter(Boolean);
+      }
+      function one() {
+        if (ui.stop && ui.stop()) throw new Error("cancelled");
+        if (links && i >= cuts.length) return pages;
+        if (ui.step && links) ui.step(i, cuts.length);
+        var c = null;
+        return h2c(wrap, { scale: SC, backgroundColor: "#ffffff", useCORS: true, logging: false, windowWidth: Math.max(CW, win.innerWidth || CW), scrollX: 0, scrollY: 0,
+          ignoreElements: function (e) { return e.id === "pdfx-noprint" || (e.nodeName === "CANVAS" && !wrap.contains(e)) || (e.classList && e.classList.contains("maplibregl-map")); },
+          onclone: function (cdoc) {
+            var cw = cdoc.querySelector(".pdfx-make"), cin = cw && cw.firstElementChild; if (!cin) return;
+            if (!links) measure(cw, cin);
+            c = cuts[i] || [0, 1];
+            cw.style.height = (c[1] - c[0]) + "px"; cin.style.top = -c[0] + "px";
+          } })
+          .then(function (cv) {
+            if (!c) throw new Error("The page could not be laid out.");
+            return toJpeg(cv).then(function (jpg) {
+              var lk = [], h = c[1] - c[0];
+              links.forEach(function (L) { L.r.forEach(function (q) {
+                if (q[1] + q[3] <= c[0] || q[1] >= c[1] || q[2] < 1) return;
+                var y0 = Math.max(q[1], c[0]) - c[0], y1 = Math.min(q[1] + q[3], c[1]) - c[0];
+                lk.push([A4.l + q[0] * s, A4.h - A4.t - y1 * s, A4.l + (q[0] + q[2]) * s, A4.h - A4.t - y0 * s, L.u]);
+              }); });
+              pages.push({ jpg: jpg, pw: cv.width, ph: cv.height, dw: CW * s, dh: h * s, links: lk });
+              cv.width = cv.height = 0; i++;
+              return one();
+            });
+          });
+      }
+      return one();
+    }).then(function (pages) {
+      clean();
+      info.pages = pages.length; info.cuts = cuts;
+      info.links = pages.reduce(function (n, p) { return n + p.links.length; }, 0);
+      info.blob = pdfFile(pages, { title: title, top: "Exported " + when + (ai ? " - Includes AI-generated parts, marked" : ""), foot: o.footer || "AXIOM OSAP - open-source situational awareness; sources are linked in the report" });
+      return info;
+    }, function (e) { clean(); throw e; });
+  }
+
+  /* the card that makes the PDF on the device and hands it over (share sheet, or open it) */
+  function makeCard(win, o) {
+    var doc = win.document, box = doc.getElementById("pdfx-noprint");
+    if (!box) { notOpened(win, o); box = doc.getElementById("pdfx-noprint"); }
+    box.__o = o; box.hidden = false;
+    var stop = false, url = "";
+    box.__stop = function () { stop = true; };
+    function set(h) { box.innerHTML = h; }
+    set("<b>Making the PDF on this device…</b><p class=\"pdfx-st\" style=\"margin:6px 0 10px\">Laying out the pages.</p>" +
+      '<button type="button" class="refresh" data-pdfx="close" style="min-height:40px">Cancel</button>');
+    W.__pdfMade = null;
+    return make(o, { stop: function () { return stop || box.hidden; }, step: function (i, n) { var st = box.querySelector(".pdfx-st"); if (st) st.textContent = "Page " + (i + 1) + " of " + n + "."; } }).then(function (info) {
+      var file = null; try { file = new File([info.blob], info.file, { type: "application/pdf" }); } catch (e) {}
+      var nav = win.navigator, share = !!(file && nav.share && nav.canShare && (function () { try { return nav.canShare({ files: [file] }); } catch (e) { return false; } })());
+      url = URL.createObjectURL(info.blob);
+      set("<b>Your PDF is ready.</b><p style=\"margin:6px 0 10px\">" + esc(info.pages + (info.pages === 1 ? " page" : " pages") + ", A4, source links kept. ") +
+        (share ? "Share it to save it to Files, mail it or print it." : "Open it, then save or share it from there.") + "</p>" +
+        (share ? '<button type="button" class="refresh primary" data-pdfx="share" style="min-height:40px;margin-right:6px">Share or save PDF</button>' : "") +
+        '<a class="refresh' + (share ? "" : " primary") + '" data-pdfx="open" href="' + url + '" download="' + esc(info.file) + '" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;min-height:40px;margin-right:6px;padding:0 12px;text-decoration:none">Open PDF</a>' +
+        '<button type="button" class="refresh" data-pdfx="close" style="min-height:40px">Close</button>');
+      box.__file = file; box.__info = info;
+      W.__pdfMade = { pages: info.pages, cuts: info.cuts, links: info.links, size: info.blob.size, file: info.file, share: share, blob: info.blob };
+      return info;
+    }, function (e) {
+      if (/cancelled/.test(e && e.message) || box.hidden) { box.hidden = true; return null; }
+      set("<b>The PDF could not be made.</b><p style=\"margin:6px 0 10px\">" + esc((e && e.message) || "Something went wrong.") + "</p>" +
+        '<button type="button" class="refresh primary" data-pdfx="make" style="min-height:40px;margin-right:6px">Try again</button>' +
+        '<button type="button" class="refresh" data-pdfx="close" style="min-height:40px">Close</button>');
+      W.__pdfMade = { error: String(e && e.message || e) };
+      return null;
+    });
   }
 
   /* o: { title, root (element or selector), file, ai (true/false; found from .aitag when left out), footer, landscape, margin,
@@ -177,6 +394,8 @@
   function run(o) {
     if (cur) cur.done();
     var win = o.win || W, doc = win.document, html = doc.documentElement, now = Date.now();
+    /* an iPhone or iPad Home Screen app has no print sheet: make the PDF on the device straight away */
+    if (typeof W.__pdfHold !== "function" && ios(win) && homeScreen(win)) return makeCard(win, o);
     var root = rootOf(o, doc), title = o.title || (root.querySelector("h1,h2") || {}).textContent || doc.title || "Report";
     sheet(doc);
     var links = linkify(root), ai = o.ai != null ? !!o.ai : hasAi(root), when = stamp(now);
@@ -263,5 +482,5 @@
     return print({ title: o.title, root: s, ai: o.ai }).then(function (r) { D.documentElement.classList.remove("pdfx-sheet"); s.innerHTML = ""; return r; });
   }
 
-  W.OSAP_PDF = { print: print, panel: panel, linkify: linkify, fileName: fileName, _pageCss: pageCss, _marginBoxes: marginBoxes };
+  W.OSAP_PDF = { print: print, panel: panel, make: make, linkify: linkify, fileName: fileName, _pageCss: pageCss, _marginBoxes: marginBoxes };
 })();

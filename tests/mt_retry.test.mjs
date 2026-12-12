@@ -72,7 +72,7 @@ await t("a refused call (identity check pending) is not an attempt: nothing reco
 await t("no key: nothing is sent; the caps hold (two units of the daily cap per retry, and the run cap)", async () => {
   const c = stub(() => "Fire in Busan"), items = Array.from({ length: 10 }, (_, i) => ({ key: "c" + i, text: "부산 화재 " + i, lang: "ko" }));
   assert.equal((await retryRejected(items, { key: "", client: c, state: fresh(), now, log: quiet })).size, 0); assert.equal(c.sent.tr.length, 0);
-  await retryRejected(items, { key: "test", client: c, state: fresh(), now, log: quiet, dailyCap: 6, runCap: 40 });
+  await retryRejected(items, { key: "test", client: c, state: fresh(), now, log: quiet, dailyCap: 6, runCap: 40, pace: false });
   assert.equal(c.sent.tr.length, 3, "6 left today = 3 retries");
   const c2 = stub(() => "Fire in Busan");
   await retryRejected(items, { key: "test", client: c2, state: fresh(), now, log: quiet, dailyCap: 2000, runCap: 4 });

@@ -1,5 +1,5 @@
 // Headless check of Team plans in Settings > Plan and sign-in (assets/osap-tier.js) against the real account, teams and cases
-// functions. Team checkout is not open (Paddle removed 2026-12-04): the page shows the prices and says payment opens soon. A
+// functions. Without Stripe set up (as here; tests/teams.test.mjs covers the Stripe calls) the page shows the prices and says payment opens soon. A
 // team set up through the function and marked paid by billing (tools/teams.mjs applyBilling) gives its admin Full; the admin
 // links a team case and invites a member into the team and the case; the member joins and gets Full; the admin removes them
 // and they lose the seat and the case. Also: the price shown while choosing, a phone-width team page without sideways
@@ -11,11 +11,12 @@ import { extname, join, normalize } from "node:path";
 import { chromium } from "playwright";
 import { memoryStore } from "./codes_store.mjs";
 import { run as caseRun, getCase } from "../tools/cases.mjs";
+import { TERMS_VERSION } from "../tools/terms.mjs"; // every account here has agreed to the Terms, so OSAP opens without the Terms screen
 
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".json": "application/json", ".png": "image/png", ".svg": "image/svg+xml", ".webp": "image/webp", ".webmanifest": "application/manifest+json" };
 const root = process.cwd();
 const users = { "tok-adm": { id: "00000000-0000-4000-8000-0000000000a1", email: "adm@test.org" }, "tok-mem": { id: "00000000-0000-4000-8000-0000000000a2", email: "mem@test.org" } };
-const meta = {}; for (const t in users) meta[users[t].id] = { roles: [] };
+const meta = {}; for (const t in users) meta[users[t].id] = { roles: [], osap_terms: { version: TERMS_VERSION, at: "2026-10-01T00:00:00Z" } };
 const ALIAS = {}; let mint = 0;
 const asUser = (w) => ({ id: w.id, email: w.email, created_at: "2026-10-01T00:00:00Z", confirmed_at: "2026-10-01T00:05:00Z", app_metadata: meta[w.id] });
 let base = "";
@@ -57,7 +58,7 @@ globalThis.Netlify = { env: { get: (k) => env[k] } };
 const ID = { getUser: async (id) => ({ id, appMetadata: meta[id] }), updateUser: async (id, b) => { meta[id] = b.app_metadata; } };
 const TS = memoryStore(), CS = memoryStore();
 const GATE = (await import("../netlify/edge-functions/osap-data.js")).default;
-const ACCOUNT = (await import("../netlify/functions/osap-account.mjs")).default;
+const accountFn = await import("../netlify/functions/osap-account.mjs"), ACCOUNT = accountFn.default; accountFn.useIdentity(() => ID);
 const teamsFn = await import("../netlify/functions/osap-teams.mjs"), TEAMS = teamsFn.default;
 teamsFn.useStores(() => ({ teams: TS, cases: CS })); teamsFn.useIdentity(() => ID);
 const casesFn = await import("../netlify/functions/osap-cases.mjs"), CASES = casesFn.default; casesFn.useStore(() => CS);
@@ -69,6 +70,7 @@ function ok(c, m) { console.log((c ? "PASS " : "FAIL ") + m); if (!c) fails++; }
 async function open(token, viewport = { width: 1400, height: 900 }) {
   const ctx = await browser.newContext({ viewport, serviceWorkers: "block" });
   await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.abort());
+  await ctx.addInitScript({ content: "window.OSAP_JOIN_TEST=true" });
   await ctx.addInitScript({ content: "if(!sessionStorage.getItem('t-seeded'))try{sessionStorage.setItem('t-seeded','1');localStorage.setItem('osap-auth',JSON.stringify({access_token:'" + token + "',refresh_token:'" + token + "',until:Date.now()+3600e3}));document.cookie='nf_jwt=" + token + "; path=/'}catch(e){}" });
   const p = await ctx.newPage(), errors = [];
   p.on("pageerror", (e) => errors.push(String(e.stack || e.message).split("\n").slice(0, 2).join(" ")));
@@ -76,6 +78,7 @@ async function open(token, viewport = { width: 1400, height: 900 }) {
   return { ctx, p, errors };
 }
 const dlg = (p) => p.evaluate(() => { const d = document.getElementById("tierdlg"); return d && !d.hidden ? d.textContent : ""; });
+const shot = (p, n) => p.screenshot({ path: process.env.SHOT_DIR ? process.env.SHOT_DIR + "/" + n + ".png" : "/dev/null" }).catch(() => {});
 async function teamPage(p) {
   await p.evaluate(() => window.OSAP_TIER.open());
   await p.click('#tierdlg [data-tr="team"]');
@@ -132,11 +135,45 @@ ok(!/did not go through/.test(await dlg(A.p)), "the case invite went through as 
 // 4. the member joins and gets Full; the case invite is waiting for them
 const M = await open("tok-mem");
 ok((await M.p.evaluate(() => window.OSAP_TIER.tier())) === "free", "the member starts on Free");
+// the waiting invite opens by itself on sign-in, as a popup with Join team (Shane 2026-12-08)
+ok(await until(M.p, /You are invited to a team.*Your team has added you to Bangkok desk.*nothing for you to pay/) && !!(await M.p.$('#tierdlg [data-tm="accept"]')), "on sign-in the waiting invite opens by itself, with Join team");
+await shot(M.p, "invite-popup");
+await M.p.setViewportSize({ width: 375, height: 760 }); await M.p.waitForTimeout(300); await shot(M.p, "invite-popup-phone");
+ok(await M.p.evaluate(() => { const r = document.querySelector("#tierdlg .cbox").getBoundingClientRect(), b = document.querySelector('#tierdlg [data-tm="accept"]').getBoundingClientRect();
+  return r.right <= innerWidth + 1 && b.bottom <= innerHeight && b.height >= 44; }), "phone width: the invite fits, Join team is on screen and at least 44 px tall");
+await M.p.setViewportSize({ width: 1400, height: 900 });
+await M.p.click('#tierdlg [data-tr="notnow"]');
+ok(await M.p.evaluate(() => document.getElementById("tierdlg").hidden), "Not now closes it");
 await teamPage(M.p);
 ok(/You are invited to the team Bangkok desk/.test(await dlg(M.p)), "the member sees the team invite");
 await Promise.all([M.p.waitForNavigation({ timeout: 30000 }).catch(() => null), M.p.click('#tierdlg [data-tm="accept"]')]);
 await M.p.waitForFunction(() => window.OSAP_TIER && window.OSAP_TIER.on(), null, { timeout: 30000 });
 ok((await M.p.evaluate(() => window.OSAP_TIER.tier())) === "full", "after joining, the member has Full");
+// then the team tour, once: the plan, team alert areas, team cases, who runs the team
+ok(await until(M.p, /Your team.*1 of 4.*Welcome to Bangkok desk.*Team plan/), "after joining, the team tour opens: the new plan");
+await shot(M.p, "tour-1");
+const seen = [];
+for (let i = 0; i < 3; i++) { await M.p.click('#tierdlg [data-tr="tournext"]'); seen.push(await dlg(M.p)); }
+ok(/Team alert areas/.test(seen[0]) && /Team cases.*My work/.test(seen[1]) && /Who runs the team.*admin.*support@axiom-intelligence-systems\.com.*Free plan/.test(seen[2]), "the tour: alert areas, team cases, the admin by call sign, support and leaving " + JSON.stringify(seen[2].slice(0, 300)));
+await shot(M.p, "tour-4");
+await M.p.setViewportSize({ width: 375, height: 760 }); await M.p.waitForTimeout(300); await shot(M.p, "tour-4-phone");
+ok(await M.p.evaluate(() => { const r = document.querySelector("#tierdlg .cbox").getBoundingClientRect(), b = document.querySelector('#tierdlg [data-tr="tourdone"]').getBoundingClientRect();
+  return r.right <= innerWidth + 1 && b.bottom <= innerHeight && document.documentElement.scrollWidth <= innerWidth + 1; }), "phone width: the tour card fits, its button on screen");
+await M.p.setViewportSize({ width: 1400, height: 900 });
+await M.p.click('#tierdlg [data-tr="tourdone"]');
+ok(await M.p.evaluate(() => document.getElementById("tierdlg").hidden), "Start using OSAP closes the tour");
+await M.p.reload(); await M.p.waitForFunction(() => window.OSAP_TIER && window.OSAP_TIER.on(), null, { timeout: 30000 }); await M.p.waitForTimeout(2500);
+ok(await M.p.evaluate(() => { const d = document.getElementById("tierdlg"); return !d || d.hidden; }), "the tour does not come back on the next start");
+// a paid plan billed to this email on another OSAP login (the seat found it): asked once, nothing canceled without a yes
+meta[users["tok-mem"].id] = { ...meta[users["tok-mem"].id], osap_offer: { kind: "other_plans", plans: [{ subscription: "sub_oldlogin", tier: "mid" }], at: new Date().toISOString() } };
+await M.p.reload(); await M.p.waitForFunction(() => window.OSAP_TIER && window.OSAP_TIER.on(), null, { timeout: 30000 });
+ok(await until(M.p, /Another OSAP plan of yours.*Mid plan billed to.*mem@test\.org.*different OSAP login.*Cancel it now\?/), "the other-login plan is asked about once, by plan name and billing email");
+await shot(M.p, "other-plan");
+await M.p.click('#tierdlg [data-tr="offerkeep"]');
+await M.p.waitForFunction(() => document.getElementById("tierdlg").hidden, null, { timeout: 10000 }).catch(() => {});
+ok(!meta[users["tok-mem"].id].osap_offer && (await M.p.evaluate(() => document.getElementById("tierdlg").hidden)), "Keep it: the question is cleared on the server and the popup closes");
+await M.p.reload(); await M.p.waitForFunction(() => window.OSAP_TIER && window.OSAP_TIER.on(), null, { timeout: 30000 }); await M.p.waitForTimeout(2500);
+ok(await M.p.evaluate(() => { const d = document.getElementById("tierdlg"); return !d || d.hidden; }), "it is not asked again");
 const memActor = { uid: users["tok-mem"].id, email: "mem@test.org" };
 await caseRun(CS, memActor, { cmd: "accept", op: "op-smoke-acc-1", case: K });
 ok((await getCase(CS, memActor, K)).role === "analyst", "the member joined the team case as analyst");

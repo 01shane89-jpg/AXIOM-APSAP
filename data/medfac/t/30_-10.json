@@ -11,6 +11,7 @@
 ["n13707234701",30.38674,-9.50854,"ma",{"name":"Clinique Adrar Dar Essalam","amenity":"clinic"}],
 ["n14055306009",30.32278,-9.48309,"ma",{"name":"Hôpital de proximité Lqliaa","amenity":"hospital","healthcare":"hospital"}],
 ["n14055349409",30.35766,-9.47067,"ma",{"name":"المركز الصحي الحضري ازرو ايت ملول","amenity":"hospital","healthcare":"hospital"}],
+["n14431498201",30.84317,-9.81813,"ma",{"amenity":"clinic","osap:withheld":"1"}],
 ["n2916440455",31.6317,-8.00558,"ma",{"amenity":"clinic","healthcare":"clinic"}],
 ["n3997629109",30.35844,-9.53377,"ma",{"amenity":"clinic","healthcare":"clinic"}],
 ["n4014963861",30.43736,-9.59187,"ma",{"name":"Centre Oncologie","amenity":"hospital","healthcare":"hospital","healthcare:speciality":"oncology"}],

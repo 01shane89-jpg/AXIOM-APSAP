@@ -1,0 +1,1092 @@
+// The QA feature checklist (Shane 2026-12-06: "we need a list of all the features so she can check them off as she goes").
+// Every OSAP feature a tester can check, grouped by area, with the plan tools/tiers.mjs says opens it. The owner-only locked
+// features (tools/locked.mjs, docs/LOCKED_FEATURES.md) are left out on purpose; tests/qa_notes.test.mjs checks none slip in.
+// Feature ids never change once published: the team site keys its ticks and triage on them, and QA notes carry them.
+// Served only to staff (netlify/functions/osap-qa.mjs): in the QA note form, and server to server to the team site.
+export const QA_FEATURES = {
+ "schema": "osap-qa-features/1",
+ "updated": "2026-12-06",
+ "about": "Every OSAP feature a tester can check, by area, with the plan it needs. The owner-only locked features (docs/LOCKED_FEATURES.md) are left out on purpose. tier = the plan tools/tiers.mjs says opens it (a data file it does not name needs Mid); a lower plan should see a lock that opens the plans sheet. Feature ids never change once published: the team site keys ticks and notes on them. Shown to staff in the QA note form (netlify/functions/osap-qa.mjs) and on the team site's QA page.",
+ "features": [
+  {
+   "id": "acct-signup",
+   "area": "Account and plans",
+   "name": "Create an account and confirm the email",
+   "tier": "free",
+   "where": "Settings > Plan and sign-in",
+   "check": "Sign-up email arrives, the link confirms, sign-in works on a second device."
+  },
+  {
+   "id": "acct-signin",
+   "area": "Account and plans",
+   "name": "Sign in, sign out, forgot password",
+   "tier": "free",
+   "where": "Settings > Plan and sign-in",
+   "check": "Wrong password message is clear; reset email arrives and the new password works."
+  },
+  {
+   "id": "acct-plans",
+   "area": "Account and plans",
+   "name": "Plans sheet (Free, Mid, Full) and prices",
+   "tier": "free",
+   "where": "Settings > Plan and sign-in, or tap any lock",
+   "check": "Prices match the website; no trial wording; a locked tool opens this sheet naming the plan it needs."
+  },
+  {
+   "id": "acct-buy",
+   "area": "Account and plans",
+   "name": "Buy Mid or Full (Stripe checkout)",
+   "tier": "free",
+   "where": "Plans sheet > Choose Mid / Choose Full",
+   "check": "Checkout opens, payment switches the plan on within a minute, locks disappear after reload, receipt email arrives."
+  },
+  {
+   "id": "acct-manage",
+   "area": "Account and plans",
+   "name": "Manage or cancel a subscription",
+   "tier": "mid",
+   "where": "Settings > Plan and sign-in > Manage",
+   "check": "Stripe portal opens; cancel and plan change take effect; app plan follows."
+  },
+  {
+   "id": "acct-locks",
+   "area": "Account and plans",
+   "name": "Locks for lower plans",
+   "tier": "free",
+   "where": "Toolbar and Data sets on a Free account",
+   "check": "Mid/Full tools and data sets show a lock and the plan name; tapping opens the plans sheet, never a broken tool."
+  },
+  {
+   "id": "acct-team-plan",
+   "area": "Account and plans",
+   "name": "Team and organization page",
+   "tier": "free",
+   "where": "Settings > Plan and sign-in > Team and organization",
+   "check": "Team prices and seat rules read correctly; checkout says payment opens soon."
+  },
+  {
+   "id": "acct-team-claimwatch",
+   "area": "Account and plans",
+   "name": "Team claim watch (follow a claim with my team)",
+   "tier": "full",
+   "where": "Claim ledger > Follow this claim with my team; Settings > Plan and sign-in > Team and organization > Team claim watch",
+   "check": "Without a team it says a Team seat is needed; on a team the claim appears for every member; Alert me, Open ledger and Unpin work."
+  },
+  {
+   "id": "acct-reviews",
+   "area": "Account and plans",
+   "name": "Leave a review",
+   "tier": "free",
+   "where": "Settings > Reviews",
+   "check": "Review saves and waits for approval; the ask appears only after three weeks of use."
+  },
+  {
+   "id": "start-load",
+   "area": "Getting started",
+   "name": "First load and loading screen",
+   "tier": "free",
+   "where": "Open the app",
+   "check": "Loads in a few seconds on phone and laptop; no blank screen; coin logo shows while loading."
+  },
+  {
+   "id": "start-setup",
+   "area": "Getting started",
+   "name": "First-time questions and My countries",
+   "tier": "free",
+   "where": "First open, or Settings > My countries and setup",
+   "check": "Answers are kept; pinned countries show first; base country can be changed and stays changed."
+  },
+  {
+   "id": "start-country",
+   "area": "Getting started",
+   "name": "Country picker (regions, US states, two countries on one map)",
+   "tier": "free",
+   "where": "Country list at the top",
+   "check": "Every region opens; activity dots show; '+ Add a country to this map' works; switching is quick."
+  },
+  {
+   "id": "start-period",
+   "area": "Getting started",
+   "name": "Reporting period (24 h to All, Custom)",
+   "tier": "free",
+   "where": "Period chip beside the gear",
+   "check": "Lists and map change with the period; the chip names the period in force; Custom dates work."
+  },
+  {
+   "id": "start-today",
+   "area": "Getting started",
+   "name": "Today start screen (weather, alerts, top stories)",
+   "tier": "free",
+   "where": "Toolbar > Today",
+   "check": "Cards load for the chosen country; tapping a story opens it; closing Today shows the map."
+  },
+  {
+   "id": "start-install",
+   "area": "Getting started",
+   "name": "Install OSAP as an app",
+   "tier": "free",
+   "where": "Settings > Install OSAP as an app",
+   "check": "One-tap install on Chrome/Edge/Android; iPhone steps are right; installed app opens full screen."
+  },
+  {
+   "id": "start-tour",
+   "area": "Getting started",
+   "name": "Tips and the tour",
+   "tier": "free",
+   "where": "Settings > Show tips, Take the tour",
+   "check": "Tour steps point at the right buttons; tips can be turned off and stay off."
+  },
+  {
+   "id": "start-guide",
+   "area": "Getting started",
+   "name": "User guide (find box, Export PDF)",
+   "tier": "free",
+   "where": "Settings > User guide",
+   "check": "Button names match the app; find box works; pictures load; Export PDF prints every section."
+  },
+  {
+   "id": "news-today",
+   "area": "News and reports",
+   "name": "News and stories on Today",
+   "tier": "free",
+   "where": "Today",
+   "check": "Only analyst-relevant news (no sport or celebrity); times in Zulu and local; source link opens."
+  },
+  {
+   "id": "news-coverage",
+   "area": "News and reports",
+   "name": "Story coverage card (Most covered, Blindspots)",
+   "tier": "free",
+   "where": "Today > Story coverage",
+   "check": "Toggle switches lists; counts look sensible; selected button is readable."
+  },
+  {
+   "id": "news-timeline",
+   "area": "News and reports",
+   "name": "Master timeline and Alerts tab",
+   "tier": "free",
+   "where": "Reports list > Timeline, Alerts",
+   "check": "Reports in time order for the period; alert count matches the list."
+  },
+  {
+   "id": "news-detail",
+   "area": "News and reports",
+   "name": "Report details (source, link, fingerprint, related reports)",
+   "tier": "free",
+   "where": "Tap any report",
+   "check": "Source link opens; SHA-256 fingerprint shows; related reports make sense; original language shown with translation."
+  },
+  {
+   "id": "news-fulltext",
+   "area": "News and reports",
+   "name": "Full article in the app or Read the full article",
+   "tier": "free",
+   "where": "Report details",
+   "check": "Full text only for free-to-reuse sources; others show 'Read the full article' and open the outlet."
+  },
+  {
+   "id": "news-translate",
+   "area": "News and reports",
+   "name": "Machine translation labels",
+   "tier": "free",
+   "where": "Any non-English report",
+   "check": "Translated text is marked; untranslated shows the original; no invented sentences."
+  },
+  {
+   "id": "news-search",
+   "area": "News and reports",
+   "name": "Search places, grids and reports",
+   "tier": "free",
+   "where": "Toolbar > Search",
+   "check": "Place names, MGRS, UTM and lat/long all jump to the right spot; Enter works."
+  },
+  {
+   "id": "news-social",
+   "area": "News and reports",
+   "name": "Social media view (Posts, By platform, Replies)",
+   "tier": "mid",
+   "where": "Social media tab",
+   "check": "Tabs switch; left-out posts sit behind 'Show left-out posts'; no personal names shown in Replies."
+  },
+  {
+   "id": "news-claimtrail",
+   "area": "News and reports",
+   "name": "Claim ledger and source traceability",
+   "tier": "full",
+   "where": "Report details > Source traceability",
+   "check": "Disputed stories show who said what first, who repeated it, and follow-ups; no true/false ruling."
+  },
+  {
+   "id": "news-daily",
+   "area": "News and reports",
+   "name": "Daily country summary (AI) with source check",
+   "tier": "full",
+   "where": "Today > Daily summary",
+   "check": "Summary is tagged AI generated; each line traces to a source; untraced lines are flagged or dropped."
+  },
+  {
+   "id": "news-ask",
+   "area": "News and reports",
+   "name": "Ask about this country",
+   "tier": "full",
+   "where": "Today > Ask",
+   "check": "Answers cite sources from the summary; refuses cleanly when it has no source; Free/Mid see a lock."
+  },
+  {
+   "id": "news-transcripts",
+   "area": "News and reports",
+   "name": "Official briefing video transcripts",
+   "tier": "mid",
+   "where": "Reports from official briefings",
+   "check": "Transcript opens and matches the video; marked as machine speech-to-text."
+  },
+  {
+   "id": "news-flash",
+   "area": "News and reports",
+   "name": "Flash alerts",
+   "tier": "free",
+   "where": "Today and Alerts",
+   "check": "Serious events appear as flash; no duplicates of the same event."
+  },
+  {
+   "id": "tabs-datasets",
+   "area": "Data sets and tabs",
+   "name": "Data sets list (reporting topics)",
+   "tier": "free",
+   "where": "Toolbar > Data sets",
+   "check": "Turning a set on adds its tab and map items; News, Alerts, Flood, Hazards, Weather, Timeline are free; others show Mid/Full locks."
+  },
+  {
+   "id": "tabs-topic",
+   "area": "Data sets and tabs",
+   "name": "Custom topic (your own words and Boolean search)",
+   "tier": "mid",
+   "where": "Data sets > custom topic",
+   "check": "AND/OR/NOT words filter as the help text says; topic stays after reload."
+  },
+  {
+   "id": "tabs-presence",
+   "area": "Data sets and tabs",
+   "name": "Chinese, Russian and Iranian presence",
+   "tier": "full",
+   "where": "Data sets > Presence",
+   "check": "Points load for the country; each has a source; Mid sees a Full lock."
+  },
+  {
+   "id": "tabs-conflict",
+   "area": "Data sets and tabs",
+   "name": "Conflict tabs (e.g. Thai-Cambodian border, Deep South, Ukraine)",
+   "tier": "mid",
+   "where": "Conflict tab in the reports list",
+   "check": "Front lines, incidents and jump buttons work; panel order is title, jump buttons, map layers."
+  },
+  {
+   "id": "tabs-incident",
+   "area": "Data sets and tabs",
+   "name": "Verified incident record and analyst confirm/reject",
+   "tier": "mid",
+   "where": "Conflict tab > incident",
+   "check": "Coded fields show; AI suggestions are marked; ticks save; CSV export opens."
+  },
+  {
+   "id": "tabs-history",
+   "area": "Data sets and tabs",
+   "name": "History of violence (UCDP coded events)",
+   "tier": "mid",
+   "where": "Conflict tab > History",
+   "check": "Events load with dataset names; dates and places look right."
+  },
+  {
+   "id": "tabs-deepsouth",
+   "area": "Data sets and tabs",
+   "name": "Deep South IED records, search, patterns and weekly brief",
+   "tier": "mid",
+   "where": "Thailand > Deep South tab",
+   "check": "IED search and print work; patterns chart loads; weekly brief opens."
+  },
+  {
+   "id": "tabs-et",
+   "area": "Data sets and tabs",
+   "name": "ET tab (UFO/UAP reports)",
+   "tier": "mid",
+   "where": "Data sets > ET",
+   "check": "Cases list loads and map pins match."
+  },
+  {
+   "id": "tabs-bills",
+   "area": "Data sets and tabs",
+   "name": "Bill tracker and beneficiaries trail (US)",
+   "tier": "mid",
+   "where": "United States > Bills",
+   "check": "Bills list loads; money and lobbying trail opens with sources; nonpartisan wording."
+  },
+  {
+   "id": "tabs-econ",
+   "area": "Data sets and tabs",
+   "name": "Economy and trade data",
+   "tier": "mid",
+   "where": "Data sets > Economy",
+   "check": "Figures load with source and date."
+  },
+  {
+   "id": "tabs-risk",
+   "area": "Data sets and tabs",
+   "name": "Risk rating equivalents (countries and cities)",
+   "tier": "mid",
+   "where": "Country and city pop-ups",
+   "check": "Rating shows with its source; not presented as OSAP's own judgment."
+  },
+  {
+   "id": "tabs-chokepoints",
+   "area": "Data sets and tabs",
+   "name": "Maritime chokepoints",
+   "tier": "mid",
+   "where": "Data sets or Overlays > Chokepoints",
+   "check": "Chokepoints show with traffic and reporting; no owner-only marks appear."
+  },
+  {
+   "id": "map-screen",
+   "area": "Map screen",
+   "name": "Map, grid strip and copy grid",
+   "tier": "free",
+   "where": "Bottom strip",
+   "check": "Grid switches MGRS/decimal/DMS; copy works; map pans round the globe."
+  },
+  {
+   "id": "map-location",
+   "area": "Map screen",
+   "name": "Use my location",
+   "tier": "free",
+   "where": "Settings > Use my location",
+   "check": "Off by default; asks permission; target button follows you until you move the map."
+  },
+  {
+   "id": "map-basemap",
+   "area": "Map screen",
+   "name": "Base maps (gray, streets in English, topo, satellite, Esri)",
+   "tier": "free",
+   "where": "Toolbar > Base map",
+   "check": "Each base map loads; labels in English; satellite is sharp; no blank tiles."
+  },
+  {
+   "id": "map-view",
+   "area": "Map screen",
+   "name": "View: grid lines, crosshair, compass, layout, full screen",
+   "tier": "free",
+   "where": "Toolbar > View, Layout, Full",
+   "check": "Each switch works and is remembered; Map only / Map and list / List all work on phone and PC."
+  },
+  {
+   "id": "map-3d",
+   "area": "Map screen",
+   "name": "3D terrain, scale bar and compass",
+   "tier": "mid",
+   "where": "View > 3D",
+   "check": "Terrain tilts smoothly; tools still work over 3D; compass resets north."
+  },
+  {
+   "id": "map-panels",
+   "area": "Map screen",
+   "name": "Resizable, dockable and floating side panels (computer)",
+   "tier": "free",
+   "where": "Grip on a side panel",
+   "check": "Dock left/right, float, reset; size kept on this device."
+  },
+  {
+   "id": "map-symbols",
+   "area": "Map screen",
+   "name": "NATO 2525D symbols and event pins",
+   "tier": "free",
+   "where": "Map markers",
+   "check": "Markers use the right symbols; pins sit at the right place; dateline is right."
+  },
+  {
+   "id": "map-heat",
+   "area": "Map screen",
+   "name": "Heat map and activity badges",
+   "tier": "mid",
+   "where": "View or Overlays",
+   "check": "Heat follows the reports in the period; badges count correctly."
+  },
+  {
+   "id": "map-longpress",
+   "area": "Map screen",
+   "name": "Long-press ring (What's here, Drop a point, Plans, Find LZ, Copy)",
+   "tier": "free",
+   "where": "Long-press the map",
+   "check": "Each ring button works; no text-select bubble on iPhone."
+  },
+  {
+   "id": "map-sides",
+   "area": "Map screen",
+   "name": "Country sides (friend, neutral, hostile tint)",
+   "tier": "mid",
+   "where": "Overlays > Country sides",
+   "check": "Tint follows what you set; military sites follow your sides."
+  },
+  {
+   "id": "map-health",
+   "area": "Map screen",
+   "name": "Data freshness badge",
+   "tier": "free",
+   "where": "Data badge on the map",
+   "check": "Green when fresh; amber names the late feed; tap explains."
+  },
+  {
+   "id": "wx-layers",
+   "area": "Weather and hazards",
+   "name": "Weather layers (radar, cloud, wind, warnings, cyclones)",
+   "tier": "free",
+   "where": "Toolbar > Weather",
+   "check": "Each layer draws; legend readable; time is shown."
+  },
+  {
+   "id": "wx-forecast",
+   "area": "Weather and hazards",
+   "name": "Forecast, 5-day chart and weather impacts",
+   "tier": "free",
+   "where": "Weather > Forecast",
+   "check": "Chart loads; impact ratings for a place make sense; pinch zoom works on iPhone."
+  },
+  {
+   "id": "wx-metar",
+   "area": "Weather and hazards",
+   "name": "Airport weather (METAR/TAF)",
+   "tier": "mid",
+   "where": "Weather > Airports",
+   "check": "Latest METAR/TAF show with time; decoded text matches."
+  },
+  {
+   "id": "wx-flood",
+   "area": "Weather and hazards",
+   "name": "Flood map and flood warnings",
+   "tier": "free",
+   "where": "Data sets > Flood",
+   "check": "Flood overlay readable (no gray swamp); legend clears when turned off."
+  },
+  {
+   "id": "wx-hazards",
+   "area": "Weather and hazards",
+   "name": "Earthquakes, tsunami, volcanoes, storms, GDACS",
+   "tier": "free",
+   "where": "Data sets > Hazards",
+   "check": "Events show with time and source; tapping opens details."
+  },
+  {
+   "id": "wx-illum",
+   "area": "Weather and hazards",
+   "name": "Night illumination",
+   "tier": "mid",
+   "where": "Reports > Night illumination",
+   "check": "Moon and sun times match the place; values make sense."
+  },
+  {
+   "id": "wx-radiation",
+   "area": "Weather and hazards",
+   "name": "Radiation and air quality monitors",
+   "tier": "mid",
+   "where": "Overlays",
+   "check": "Monitors load with readings and time."
+  },
+  {
+   "id": "ov-infra",
+   "area": "Overlays",
+   "name": "Infrastructure (power grid, data centers, sites, bridges)",
+   "tier": "mid",
+   "where": "Toolbar > Overlays > Infrastructure",
+   "check": "Each layer loads with official symbols; pop-ups show details and sources."
+  },
+  {
+   "id": "ov-comms",
+   "area": "Overlays",
+   "name": "Communications infrastructure (masts, towers, phone coverage)",
+   "tier": "mid",
+   "where": "Overlays > Infrastructure > Communications",
+   "check": "Masts load; coverage by network colors are clear."
+  },
+  {
+   "id": "ov-air",
+   "area": "Overlays",
+   "name": "All air traffic (ADS-B)",
+   "tier": "mid",
+   "where": "Overlays > Aircraft",
+   "check": "Planes move and are recent (minutes, not hours); pop-up shows flight details."
+  },
+  {
+   "id": "ov-ships",
+   "area": "Overlays",
+   "name": "Ships (AIS) with credit line",
+   "tier": "mid",
+   "where": "Overlays > Ships",
+   "check": "Ships load; credit line shows; no owner-only marks appear."
+  },
+  {
+   "id": "ov-drones",
+   "area": "Overlays",
+   "name": "Drones and drone reporting",
+   "tier": "mid",
+   "where": "Overlays > Drones",
+   "check": "Reports load with sources; no owner-only marks appear."
+  },
+  {
+   "id": "ov-transit",
+   "area": "Overlays",
+   "name": "Live public transport (buses, trains, ferries)",
+   "tier": "mid",
+   "where": "Overlays > Transport",
+   "check": "Vehicles move in cities that have feeds."
+  },
+  {
+   "id": "ov-cams",
+   "area": "Overlays",
+   "name": "Official traffic cameras and mapped surveillance cameras",
+   "tier": "mid",
+   "where": "Overlays > Cameras",
+   "check": "Only official agency feeds play; mapped cameras are positions only."
+  },
+  {
+   "id": "ov-pop",
+   "area": "Overlays",
+   "name": "Population density",
+   "tier": "mid",
+   "where": "Overlays > Population",
+   "check": "Layer draws; year picker works."
+  },
+  {
+   "id": "ov-borders",
+   "area": "Overlays",
+   "name": "Country borders and territorial sea line",
+   "tier": "free",
+   "where": "Overlays > Boundaries",
+   "check": "Fine outline and dashed 12 nm line for the open country."
+  },
+  {
+   "id": "ov-places",
+   "area": "Overlays",
+   "name": "Places (hospitals, police, fuel, embassies, hotels, stations)",
+   "tier": "mid",
+   "where": "Overlays > Places",
+   "check": "Each group loads; pop-up has name and details; no private phones."
+  },
+  {
+   "id": "ov-embassies",
+   "area": "Overlays",
+   "name": "Embassies and evacuation points",
+   "tier": "mid",
+   "where": "Overlays > Embassies",
+   "check": "Embassies load for the country with sources."
+  },
+  {
+   "id": "ov-milsites",
+   "area": "Overlays",
+   "name": "Military sites",
+   "tier": "mid",
+   "where": "Overlays > Military sites",
+   "check": "Bases group by type and follow country sides."
+  },
+  {
+   "id": "ov-mobility",
+   "area": "Overlays",
+   "name": "Ground mobility and roads",
+   "tier": "mid",
+   "where": "Overlays > Roads",
+   "check": "Road classes draw; legend matches."
+  },
+  {
+   "id": "ov-satimg",
+   "area": "Overlays",
+   "name": "Satellite imagery: Sentinel-2 band views, NASA daily true color",
+   "tier": "mid",
+   "where": "Overlays > Satellite imagery",
+   "check": "Band views load for the area; NASA day picker changes the image."
+  },
+  {
+   "id": "ov-nasa",
+   "area": "Overlays",
+   "name": "NASA imaging layers (radar imagery, land change alerts)",
+   "tier": "mid",
+   "where": "Overlays > Satellite imagery > NASA",
+   "check": "Layers load keyless; date shown; land change alerts list opens."
+  },
+  {
+   "id": "ov-lidar",
+   "area": "Overlays",
+   "name": "Terrain layers and lidar where available",
+   "tier": "mid",
+   "where": "Overlays > Terrain",
+   "check": "Hillshade and elevation draw; lidar shows where offered."
+  },
+  {
+   "id": "ov-space",
+   "area": "Overlays",
+   "name": "Your sky (satellites overhead)",
+   "tier": "mid",
+   "where": "Overlays > Space",
+   "check": "Passes list for the place and time; times in Zulu and local."
+  },
+  {
+   "id": "ov-clear",
+   "area": "Overlays",
+   "name": "Clear map and folded layer list",
+   "tier": "free",
+   "where": "Overlays > Clear map",
+   "check": "Clears every overlay at once; nothing stays stuck on the map."
+  },
+  {
+   "id": "tool-measure",
+   "area": "Map tools",
+   "name": "Measure distance, bearing and area",
+   "tier": "free",
+   "where": "Toolbar > Measure",
+   "check": "Distances match units setting; saved rulers stay."
+  },
+  {
+   "id": "tool-route",
+   "area": "Map tools",
+   "name": "Route on roads or straight line, waypoints",
+   "tier": "mid",
+   "where": "Toolbar > Route",
+   "check": "Route draws; add/delete waypoint works; map keeps its view; Zoom to route works."
+  },
+  {
+   "id": "tool-route-saved",
+   "area": "Map tools",
+   "name": "Route between saved points, MGRS on points",
+   "tier": "mid",
+   "where": "Route > From saved points",
+   "check": "Saved points list; route builds between them."
+  },
+  {
+   "id": "tool-drive",
+   "area": "Map tools",
+   "name": "Route preview, Drive and Drive 3D",
+   "tier": "mid",
+   "where": "Route > Preview / Drive",
+   "check": "Preview plays the route; Drive follows it; 3D works."
+  },
+  {
+   "id": "tool-nav",
+   "area": "Map tools",
+   "name": "Navigate / Go (turn by turn)",
+   "tier": "mid",
+   "where": "Route > Navigate",
+   "check": "Your dot sits on the route; heading line shows; turns announced."
+  },
+  {
+   "id": "tool-area",
+   "area": "Map tools",
+   "name": "Draw an area (circle, square, polygon), edit shape",
+   "tier": "mid",
+   "where": "Toolbar > Area",
+   "check": "Draw, resize, turn and move; size and area figures right."
+  },
+  {
+   "id": "tool-areasum",
+   "area": "Map tools",
+   "name": "Summarize area and related reports",
+   "tier": "mid",
+   "where": "Area > Summarize",
+   "check": "Summary appears after drawing; related reports are inside the area."
+  },
+  {
+   "id": "tool-nai",
+   "area": "Map tools",
+   "name": "Save as NAI/TAI",
+   "tier": "mid",
+   "where": "Area > Save as NAI/TAI",
+   "check": "Saved area shows in My work and on the map after reload."
+  },
+  {
+   "id": "tool-satba",
+   "area": "Map tools",
+   "name": "Satellite before/after (side by side, swipe)",
+   "tier": "mid",
+   "where": "Area > Satellite before/after",
+   "check": "Passes list with cloud %; swipe handle works; scene links open."
+  },
+  {
+   "id": "tool-draw",
+   "area": "Map tools",
+   "name": "Draw planning graphics (lines, phase lines, range rings, labels)",
+   "tier": "free",
+   "where": "Toolbar > Draw",
+   "check": "Each graphic draws; styles and colors apply; saved with the workspace."
+  },
+  {
+   "id": "tool-point",
+   "area": "Map tools",
+   "name": "Points with notes, photos and icons",
+   "tier": "mid",
+   "where": "Toolbar > Point",
+   "check": "Point saves with photo; icon picker works; survives reload."
+  },
+  {
+   "id": "tool-photocheck",
+   "area": "Map tools",
+   "name": "Photo and video check (metadata, sun and shadow, frames)",
+   "tier": "mid",
+   "where": "Point > Check a photo or video",
+   "check": "Metadata reads; shadow bearing gives times; video frame capture works; nothing uploads."
+  },
+  {
+   "id": "tool-watch",
+   "area": "Map tools",
+   "name": "Watch an area or keywords (in-app alerts)",
+   "tier": "mid",
+   "where": "Toolbar > Watch",
+   "check": "Only new reports alert; notification permission asked once."
+  },
+  {
+   "id": "tool-push",
+   "area": "Map tools",
+   "name": "Push alerts to phone and flash-only alerts",
+   "tier": "full",
+   "where": "Watch > Push to phone",
+   "check": "Alert arrives with OSAP closed (iPhone: from Home Screen app); Free/Mid see a lock."
+  },
+  {
+   "id": "tool-area-alerts",
+   "area": "Map tools",
+   "name": "Change alerts by area",
+   "tier": "mid",
+   "where": "Watch > around a city or drawn area",
+   "check": "Change alerts list for the area; no owner-only alerts appear."
+  },
+  {
+   "id": "work-mywork",
+   "area": "My work and teams",
+   "name": "My work: My places folders, saved reports and notes, what's new",
+   "tier": "full",
+   "where": "Toolbar > My work",
+   "check": "Folders open; items jump to the map; What's new since last visit is right."
+  },
+  {
+   "id": "work-workspaces",
+   "area": "My work and teams",
+   "name": "Workspaces and KML/KMZ import and export",
+   "tier": "full",
+   "where": "My work > Workspaces",
+   "check": "New workspace, switch, export KML, import KML/KMZ round trip."
+  },
+  {
+   "id": "work-tak",
+   "area": "My work and teams",
+   "name": "TAK data package export (ATAK/WinTAK)",
+   "tier": "full",
+   "where": "My work > Export > TAK",
+   "check": "Package opens in ATAK/WinTAK with the right items."
+  },
+  {
+   "id": "work-analyst",
+   "area": "My work and teams",
+   "name": "Analyst workspace (Add bar, link chart auto-populate)",
+   "tier": "full",
+   "where": "My work > Analyst",
+   "check": "+Entity/+Link/+Note/+Location add items; link chart fills from reports."
+  },
+  {
+   "id": "work-team",
+   "area": "My work and teams",
+   "name": "Team workspace (create, join by link, viewer link)",
+   "tier": "full",
+   "where": "My work > Workspaces > Share with a team",
+   "check": "Second account joins; items sync with call signs; viewer cannot change items."
+  },
+  {
+   "id": "work-cases",
+   "area": "My work and teams",
+   "name": "Team cases (lead, analyst, viewer roles)",
+   "tier": "full",
+   "where": "My work > Workspaces > Share as a case",
+   "check": "Invite by email; roles enforced; removed member loses access."
+  },
+  {
+   "id": "work-sync",
+   "area": "My work and teams",
+   "name": "Sync my devices",
+   "tier": "free",
+   "where": "Settings > Sync my devices",
+   "check": "Workspace appears on a second device; changes flow both ways."
+  },
+  {
+   "id": "work-move",
+   "area": "My work and teams",
+   "name": "Move to another device (passphrase backup)",
+   "tier": "free",
+   "where": "Settings > Move to another device",
+   "check": "Backup restores on another device with the passphrase."
+  },
+  {
+   "id": "plan-medplan",
+   "area": "Plans",
+   "name": "Medical plan (hospitals, evac times, routes, CONOP, print)",
+   "tier": "full",
+   "where": "Toolbar > Plans > Medical plan",
+   "check": "Receiving hospitals have documented capabilities; times and routes plausible; print has all pages."
+  },
+  {
+   "id": "plan-hospital",
+   "area": "Plans",
+   "name": "Hospital assessment",
+   "tier": "free",
+   "where": "Plans > Hospital assessment",
+   "check": "Capabilities quote their evidence; translations marked. Plan check: tools/tiers.mjs sets no lock on this one; note it if it should be Full like Med plan."
+  },
+  {
+   "id": "plan-medcountry",
+   "area": "Plans",
+   "name": "Country medical overview",
+   "tier": "full",
+   "where": "Reports > Country medical overview",
+   "check": "Opens for the country with sources."
+  },
+  {
+   "id": "plan-seatransit",
+   "area": "Plans",
+   "name": "Sea transit medevac assessment and RCC",
+   "tier": "free",
+   "where": "Plans > Sea transit medevac",
+   "check": "Assessment builds for a point at sea; rescue center listed. Plan check: tools/tiers.mjs sets no lock on this one; note it if it should be Full like Med plan."
+  },
+  {
+   "id": "plan-dive",
+   "area": "Plans",
+   "name": "Dive plan and dive medical plan (Navy tables)",
+   "tier": "free",
+   "where": "Plans > Dive plan",
+   "check": "Table values match the Navy tables; chamber listed. Plan check: tools/tiers.mjs sets no lock on this one; note it if it should be Full like Med plan."
+  },
+  {
+   "id": "plan-evac",
+   "area": "Plans",
+   "name": "Evacuation plan (P/A/C/E routes, checkpoints, phase lines)",
+   "tier": "full",
+   "where": "Plans > Evacuation plan",
+   "check": "Routes to embassy, airports and seaport; roles editable; map graphics right; print."
+  },
+  {
+   "id": "plan-flight",
+   "area": "Plans",
+   "name": "Flight plan (airborne)",
+   "tier": "free",
+   "where": "Plans > Flight plan",
+   "check": "Aircraft picker; legs and times compute. Plan check: tools/tiers.mjs sets no lock on this one; note it if it should be Full like Med plan."
+  },
+  {
+   "id": "plan-lz",
+   "area": "Plans",
+   "name": "Landing zone finder",
+   "tier": "free",
+   "where": "Plans > Landing zones",
+   "check": "LZs found near the point; size and slope figures; aircraft that fit. Plan check: tools/tiers.mjs sets no lock on this one; note it if it should be Full like Med plan."
+  },
+  {
+   "id": "plan-dzso",
+   "area": "Plans",
+   "name": "Drop zone (DZSO sheet, DZ edit on map)",
+   "tier": "free",
+   "where": "Plans > Drop zone (DZSO)",
+   "check": "DZ handles move; sheet fills; hazards listed. Plan check: tools/tiers.mjs sets no lock on this one; note it if it should be Full like Med plan."
+  },
+  {
+   "id": "plan-survey",
+   "area": "Plans",
+   "name": "Site survey (DZ, HLZ, airfield)",
+   "tier": "free",
+   "where": "Plans > Site survey",
+   "check": "Survey form fills from the map; print works. Plan check: tools/tiers.mjs sets no lock on this one; note it if it should be Full like Med plan."
+  },
+  {
+   "id": "plan-comms",
+   "area": "Plans",
+   "name": "Comms planning (PACE, coverage, links, networks, equipment)",
+   "tier": "full",
+   "where": "Toolbar > Comms",
+   "check": "Each tab works; radio coverage from a point draws."
+  },
+  {
+   "id": "plan-terrain",
+   "area": "Plans",
+   "name": "Terrain analysis (viewshed, line of sight)",
+   "tier": "free",
+   "where": "Plans > Terrain analysis",
+   "check": "Viewshed draws; line-of-sight profile right; works on conflict tabs. Plan check: tools/tiers.mjs sets no lock on this one; note it if it should be Full like Med plan."
+  },
+  {
+   "id": "plan-wxbrief",
+   "area": "Plans",
+   "name": "Weather brief",
+   "tier": "free",
+   "where": "Plans > Weather brief",
+   "check": "Brief fills for the place and time."
+  },
+  {
+   "id": "rep-menu",
+   "area": "Reports and exports",
+   "name": "Reports menu and grayed entries",
+   "tier": "free",
+   "where": "Reports",
+   "check": "Every report listed; grayed ones say what to do first."
+  },
+  {
+   "id": "rep-country",
+   "area": "Reports and exports",
+   "name": "Country brief and country report",
+   "tier": "mid",
+   "where": "Reports > Country",
+   "check": "Opens and exports PDF with title, time, page X of Y."
+  },
+  {
+   "id": "rep-osir",
+   "area": "Reports and exports",
+   "name": "OSIR report",
+   "tier": "full",
+   "where": "Reports > OSIR",
+   "check": "Sections in order; every source with SHA-256."
+  },
+  {
+   "id": "rep-pptx",
+   "area": "Reports and exports",
+   "name": "Intelligence brief (PowerPoint)",
+   "tier": "full",
+   "where": "Reports > Intelligence brief",
+   "check": "Deck downloads; NEEDS ANALYST REVIEW boxes present; no judgments written by OSAP."
+  },
+  {
+   "id": "rep-daily",
+   "area": "Reports and exports",
+   "name": "Daily summary and daily brief (PDF)",
+   "tier": "full",
+   "where": "Reports > Daily",
+   "check": "PDF matches the summary; AI note present."
+  },
+  {
+   "id": "rep-weather",
+   "area": "Reports and exports",
+   "name": "Weather reports (easy read, brief, 5-day chart, detailed)",
+   "tier": "free",
+   "where": "Reports > Weather",
+   "check": "Each opens and prints."
+  },
+  {
+   "id": "rep-onscreen",
+   "area": "Reports and exports",
+   "name": "Timeline report, summary of this tab, report list, event report",
+   "tier": "mid",
+   "where": "Reports > On screen now",
+   "check": "Each reflects what is on screen."
+  },
+  {
+   "id": "rep-share",
+   "area": "Reports and exports",
+   "name": "Report to share (PDF)",
+   "tier": "free",
+   "where": "Reports > Report to share",
+   "check": "Share picture/PDF has the right report and no locked data."
+  },
+  {
+   "id": "rep-area",
+   "area": "Reports and exports",
+   "name": "Area summary, area report with maps, area brief (PDF)",
+   "tier": "mid",
+   "where": "Reports > Drawn area",
+   "check": "Maps print; only reports inside the area."
+  },
+  {
+   "id": "rep-route",
+   "area": "Reports and exports",
+   "name": "Route plan (print) and route search brief",
+   "tier": "mid",
+   "where": "Reports > Route",
+   "check": "Prints with map and legs."
+  },
+  {
+   "id": "rep-builder",
+   "area": "Reports and exports",
+   "name": "Report builder (SITREP), snip to report, situation report",
+   "tier": "full",
+   "where": "Reports > Products, My work",
+   "check": "Snips land in the builder; export works."
+  },
+  {
+   "id": "set-display",
+   "area": "Settings and safety",
+   "name": "Map colors, grid format, distance units",
+   "tier": "free",
+   "where": "Settings",
+   "check": "Each choice applies everywhere and is remembered."
+  },
+  {
+   "id": "set-language",
+   "area": "Settings and safety",
+   "name": "App language (menus) with AI tag",
+   "tier": "free",
+   "where": "Settings > Language",
+   "check": "Menus switch; reports stay original; AI generated tag shown."
+  },
+  {
+   "id": "set-offline",
+   "area": "Settings and safety",
+   "name": "Offline maps and data",
+   "tier": "mid",
+   "where": "Settings > Offline maps and data",
+   "check": "Saved country opens in airplane mode."
+  },
+  {
+   "id": "set-ai",
+   "area": "Settings and safety",
+   "name": "On-device AI",
+   "tier": "free",
+   "where": "Settings > On-device AI",
+   "check": "Model downloads and summarizes on the device; clear message on unsupported phones."
+  },
+  {
+   "id": "set-protect",
+   "area": "Settings and safety",
+   "name": "Protected mode, Lock my saved work, Staying hidden online",
+   "tier": "free",
+   "where": "Settings > Staying secure",
+   "check": "Lock asks for the passcode; protected mode hides what it says."
+  },
+  {
+   "id": "set-erase",
+   "area": "Settings and safety",
+   "name": "Erase this device",
+   "tier": "free",
+   "where": "Settings > Erase this device",
+   "check": "Asks to confirm; everything local is gone after."
+  },
+  {
+   "id": "set-credits",
+   "area": "Settings and safety",
+   "name": "Credits and data sources",
+   "tier": "free",
+   "where": "Settings > Credits and data sources",
+   "check": "Every source listed with licence."
+  },
+  {
+   "id": "set-legal",
+   "area": "Settings and safety",
+   "name": "Privacy, terms and refunds pages",
+   "tier": "free",
+   "where": "Links in Settings and the plans sheet",
+   "check": "Pages open and match the website."
+  },
+  {
+   "id": "set-phone",
+   "area": "Settings and safety",
+   "name": "Phone layout (bottom sheet, toolbar scroll, no sideways drift)",
+   "tier": "free",
+   "where": "Any screen on a phone",
+   "check": "Sheet drags up; nothing cut off on the left; toolbar scrolls."
+  },
+  {
+   "id": "set-desktop",
+   "area": "Settings and safety",
+   "name": "Desktop program and Android app",
+   "tier": "free",
+   "where": "Website downloads, Play Store test build",
+   "check": "Opens the live app full screen; sign-in carries over."
+  }
+ ]
+};

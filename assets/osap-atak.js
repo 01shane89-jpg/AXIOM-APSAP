@@ -447,9 +447,10 @@
   map.on("movestart", function () { cross.classList.add("show"); });
   map.on("moveend", function () { clearTimeout(cross._t); cross._t = setTimeout(function () { cross.classList.remove("show"); }, 1200); });
   map.on("dragstart", function () { if (locked) { locked = false; paintStrip(); toast("Unlocked from your position"); } });
-  function toast(t) {
+  /* wrap: a longer note runs onto more lines instead of being cut short (Clear tool results names everything it took off) */
+  function toast(t, wrap) {
     var n = q("#atk-toast"); if (!n) { n = D.createElement("div"); n.id = "atk-toast"; n.setAttribute("role", "status"); mapEl.appendChild(n); }
-    n.textContent = t; n.classList.add("show"); clearTimeout(toastT); toastT = setTimeout(function () { n.classList.remove("show"); }, Math.max(1800, t.length * 60));
+    n.textContent = t; n.classList.toggle("wrap", !!wrap); n.classList.add("show"); clearTimeout(toastT); toastT = setTimeout(function () { n.classList.remove("show"); }, Math.max(1800, t.length * 60));
   }
   function copy(t) {
     var done = function () { toast("Copied " + t); };
@@ -655,7 +656,8 @@
   ];
   /* "Plans" opens a short list: Med plan from here and Hospital assessment here (once assets/osap-medplan.js has loaded; it
      loads after this file) and Evacuate from here (layout owner 2026-10-04: one ring entry for both, so the ring stays at 9 buttons) */
-  function radNow() { return RAD; }
+  /* a tenth button, Clear, only while a map tool has something on the map */
+  function radNow() { return clrDrawn().length ? RAD.concat([["clear", "Clear", I.x]]) : RAD; }
   function plansOpen(r, ll) {
     var items = (W.OSAP_MEDPLAN ? [["medplan", "Med plan from here"]] : []).concat(W.OSAP_MEDPLAN && W.OSAP_MEDPLAN.hospital ? [["hosp", "Hospital assessment here"]] : [], [["evac", "Evacuate from here"], ["dzso", "DZSO sheet here"], ["survey", "Site survey here"], ["dive", "Dive plan here"], ["dwrings", "Range rings here"]], W.OSAP_WX && W.OSAP_WX.briefAt ? [["wxbrief", "Weather brief here"]] : []);
     pop.innerHTML = items.map(function (it) { return '<button type="button" role="menuitem" data-pk="' + it[0] + '">' + esc(it[1]) + "</button>"; }).join("");
@@ -707,6 +709,7 @@
     /* Terrain analysis (assets/osap-terrain.js): a short list at the point, Viewshed from here, Elevation here, and tools other modules add */
     else if (k === "terrain") { if (W.OSAP_TERRAIN_ANALYSIS) W.OSAP_TERRAIN_ANALYSIS.menu(P); else toast("Terrain analysis is still loading. Try again in a moment."); }
     else if (k === "copy") copy(fmtPt(P[0], P[1]));
+    else if (k === "clear") clrAll();
     /* the medical plan from this point as the point of injury; no drawn area needed */
     else if (k === "medplan") { if (W.OSAP_MEDPLAN) W.OSAP_MEDPLAN.open({ at: P }); }
     /* one hospital's standalone assessment: the hospital here, else the hospitals round this point to pick from */
@@ -771,6 +774,56 @@
     if (e.pointerType === "touch" || busy() || swallow) return;
     var r = mapEl.getBoundingClientRect(); ringOpen(map.containerPointToLatLng([e.clientX - r.left, e.clientY - r.top]));
   });
+
+
+  /* ---------- Clear tool results: one way to take off everything the long-press tools drew ----------
+     A user asked (2026-12-07): "Is there a way to clear the map once I use the right-click overlay options?" Each tool only
+     cleared from inside its own panel, and a viewshed stayed on the map once its panel was closed. This takes off the
+     unsaved results of every map tool at once: terrain (viewshed, line of sight, slope, corridor), radar coverage and radar
+     spots, landing zones, the med plan, Evacuate from here, the DZSO, site survey and dive sheets, Measure, and the drawn
+     area. The base map, data sets, weather and other layers, and everything the analyst saved (points, drawings, saved
+     NAI/TAI, saved viewsheds and sheets) stay. Another tool joins by pushing { id, label, drawn(), clear() } onto
+     window.OSAP_MAP_CLEAR. */
+  function fnOk(o, k) { return !!o && typeof o[k] === "function"; }
+  function sheet(name, label) {
+    return { id: name, label: label, drawn: function () { var m = W["OSAP_" + name.toUpperCase()]; return fnOk(m, "isOpen") && m.isOpen(); },
+      clear: function () { var m = W["OSAP_" + name.toUpperCase()]; if (fnOk(m, "close")) m.close(); } };
+  }
+  var CLR = [
+    { id: "terrain", label: "Terrain", drawn: function () { var T = W.OSAP_TERRAIN_ANALYSIS, s = fnOk(T, "state") && fnOk(T, "clear") && T.state(); return !!s && (s.marks + (s.corMarks || 0) > 0 || !!s.busy); },
+      clear: function () { W.OSAP_TERRAIN_ANALYSIS.clear(); } },
+    { id: "radarcov", label: "Radar coverage", drawn: function () { var R = W.OSAP_RADARCOV; return fnOk(R, "onMap") && !!R.onMap(); }, clear: function () { W.OSAP_RADARCOV.close(); } },
+    { id: "radarsite", label: "Radar spots", drawn: function () { var R = W.OSAP_RADARSITE, s = fnOk(R, "state") && R.state(); return !!s && (!!s.result || s.img || !!s.busy); }, clear: function () { W.OSAP_RADARSITE.clear(); } },
+    { id: "lz", label: "Landing zones", drawn: function () { var Z = W.OSAP_LZ; return fnOk(Z, "isOpen") && (Z.isOpen() || (fnOk(Z, "state") && !!Z.state().res)); }, clear: function () { W.OSAP_LZ.close(); } },
+    { id: "medplan", label: "Med plan", drawn: function () { var M = W.OSAP_MEDPLAN; return fnOk(M, "drawn") && M.drawn(); }, clear: function () { W.OSAP_MEDPLAN.close(); } },
+    { id: "epe", label: "Evacuation plan", drawn: function () { var E = W.OSAP_EPE; return fnOk(E, "state") && E.state().drawn > 0; }, clear: function () { W.OSAP_EPE.close(); } },
+    sheet("dzso", "DZSO sheet"), sheet("survey", "Site survey"), sheet("dive", "Dive plan"),
+    { id: "measure", label: "Measure", drawn: function () { var M = W.OSAP_MEASURE; return fnOk(M, "state") && mapEl.classList.contains("measuring") && M.state().pts.length > 0; },
+      clear: function () { W.OSAP_MEASURE.set([], false); W.OSAP_MEASURE.on(false); } },
+    { id: "area", label: "Drawn area", drawn: function () { var A = W.TSAP && W.TSAP.areaApi; return !!A && fnOk(A, "area") && fnOk(A, "setArea") && !!A.area(); },
+      clear: function () { W.TSAP.areaApi.setArea(null); } }
+  ];
+  function clrList() { return CLR.concat((W.OSAP_MAP_CLEAR || []).filter(function (t) { return t && t.id && fnOk(t, "drawn") && fnOk(t, "clear"); })); }
+  function clrDrawn() { return clrList().filter(function (t) { try { return !!t.drawn(); } catch (e) { return false; } }); }
+  function clrAll() {
+    var done = [];
+    clrDrawn().forEach(function (t) { try { t.clear(); done.push(t.label); } catch (e) { /* one tool failing must not stop the rest */ } });
+    map.closePopup(); setTimeout(paintTools, 30); clrPaint();
+    toast(done.length ? "Cleared " + done.join(", ") + ". Saved points and drawings stay (My places)." : "Nothing from the map tools to clear.", true);
+    return done;
+  }
+  var clrBtn = D.createElement("button"); clrBtn.type = "button"; clrBtn.id = "atk-clr"; clrBtn.className = "leaflet-control"; clrBtn.hidden = true;
+  clrBtn.innerHTML = I.x + "<span>Clear tool results</span>";
+  clrBtn.title = "Take off what the map tools drew (viewshed, coverage, med plan, landing zones, sheets). Base map, data sets and saved points and drawings stay.";
+  L.DomEvent.disableClickPropagation(clrBtn);
+  clrBtn.addEventListener("click", function () { clrAll(); });
+  var clrT = 0;
+  function clrPaint() { clrT = 0; var n = clrDrawn().length; clrBtn.hidden = !n; clrBtn.setAttribute("aria-label", "Clear tool results (" + n + ")"); }
+  function clrSoon() { if (!clrT) clrT = setTimeout(clrPaint, 250); }
+  map.on("layeradd layerremove", clrSoon);
+  /* sheets and panels open and close without a map layer changing at that moment */
+  D.addEventListener("click", function () { setTimeout(clrSoon, 120); });
+  D.addEventListener("keyup", function (e) { if (e.key === "Escape") setTimeout(clrSoon, 120); });
 
   /* ---------- Overlay Manager ---------- */
   var om = D.createElement("aside"); om.id = "atk-om"; om.className = "leaflet-control"; om.hidden = true; om.setAttribute("aria-label", "Overlay Manager");
@@ -887,7 +940,7 @@
     "#atk-tools .atk-fold{min-height:28px;color:#9fb3c1;border-bottom:1px solid rgba(255,255,255,.12);border-radius:7px 7px 0 0;margin-bottom:2px}" +
     "#atk-tools.folded{padding:2px}#atk-tools.folded .atk-list{display:none}#atk-tools.folded .atk-fold{border:0;min-height:40px;width:36px;border-radius:8px;margin:0}" +
     "#atk-tools .atk-n{position:absolute;top:2px;right:3px;min-width:16px;padding:0 4px;border-radius:8px;background:#e8590c;color:#fff;font:700 9.5px/16px system-ui,sans-serif}#atk-tools .atk-n.n2{background:#495057}" +
-    "#atk-pop{position:absolute;z-index:1001;display:flex;flex-direction:column;min-width:170px;max-height:calc(100% - 42px);overflow-y:auto;padding:4px;background:rgba(20,24,28,.94);border-radius:9px;box-shadow:0 4px 14px rgba(0,0,0,.4)}" +
+    "#atk-pop{position:absolute;z-index:1001;display:flex;flex-direction:column;min-width:170px;max-height:calc(100% - 42px);overflow-y:auto;padding:4px;background:#14181c;border-radius:9px;box-shadow:0 4px 14px rgba(0,0,0,.4)}" +
     "#atk-pop button{text-align:left;padding:10px 12px;border:0;border-radius:6px;background:none;color:#e9eef2;font:500 14px/1.2 system-ui,-apple-system,sans-serif;cursor:pointer}#atk-pop button:hover,#atk-pop button.on{background:#0b7285;color:#fff}#atk-pop hr{border:0;border-top:1px solid rgba(255,255,255,.14);margin:3px 4px}" +
     "#atk-pop .atk-ph{padding:8px 12px 2px;color:#9fb0bd;font:600 11px/1.2 system-ui,-apple-system,sans-serif;text-transform:uppercase;letter-spacing:.05em}" +
     /* readout strip */
@@ -900,7 +953,12 @@
     "#atk-bar .atk-lock.on{background:#1a73e8;color:#fff}" +
     "html.atak #atk-cross{display:block;position:absolute;left:50%;top:50%;width:22px;height:22px;margin:-11px 0 0 -11px;z-index:640;pointer-events:none;opacity:0;transition:opacity .25s}#atk-cross.show{opacity:.85}" +
     "#atk-cross::before,#atk-cross::after{content:'';position:absolute;background:#0b7285;box-shadow:0 0 0 1px rgba(255,255,255,.8)}#atk-cross::before{left:10px;top:0;width:2px;height:22px}#atk-cross::after{top:10px;left:0;height:2px;width:22px}" +
-    "#atk-toast{position:absolute;left:50%;top:10px;transform:translateX(-50%);z-index:1002;max-width:calc(100% - 24px);padding:7px 12px;border-radius:6px;background:rgba(20,24,28,.92);color:#fff;font:13px/1.3 system-ui,-apple-system,sans-serif;opacity:0;pointer-events:none;transition:opacity .2s;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#atk-toast.show{opacity:1}" +
+    /* Clear tool results: a pill in the bottom-left corner above Legend (in thumb reach on a phone, and clear of the notes along
+       the top of the map), only while a map tool has drawn something */
+    "#atk-clr{display:flex;align-items:center;gap:6px;min-height:36px;padding:0 14px 0 10px;border:1px solid rgba(255,255,255,.28);border-radius:18px;background:rgba(20,24,28,.9);color:#fff;font:600 13px/1 system-ui,-apple-system,sans-serif;cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,.35);white-space:nowrap}" +
+    "#atk-clr[hidden]{display:none}@media (pointer:coarse){#atk-clr{min-height:44px;padding:0 16px 0 12px}}#atk-clr svg{width:16px;height:16px}#atk-clr:hover{background:#c92a2a}#atk-clr:focus-visible{outline:2px solid #4dabf7;outline-offset:2px}" +
+    "#atk-ring [data-rk=clear]{background:rgba(201,42,42,.94)}#atk-ring [data-rk=clear]:hover,#atk-ring [data-rk=clear]:focus-visible{background:#e03131}" +
+    "#atk-toast{position:absolute;left:50%;top:10px;transform:translateX(-50%);z-index:1002;max-width:calc(100% - 24px);padding:7px 12px;border-radius:6px;background:rgba(20,24,28,.92);color:#fff;font:13px/1.3 system-ui,-apple-system,sans-serif;opacity:0;pointer-events:none;transition:opacity .2s;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#atk-toast.show{opacity:1}#atk-toast.wrap{white-space:normal;width:max-content;text-align:center}" +
     /* radial menu */
     "#atk-ring{position:absolute;z-index:1003;width:0;height:0;margin:0!important}#atk-pop,#atk-om{margin:0!important}" +
     "#atk-ring [data-rk]{position:absolute;left:-26px;top:-26px;width:52px;height:52px;border-radius:50%;border:0;background:rgba(20,24,28,.92);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.4);font:600 9px/1 system-ui,-apple-system,sans-serif;animation:atkpop .14s ease-out both}" +
@@ -931,7 +989,7 @@
     ".atk-mk code{font:11.5px 'IBM Plex Mono',monospace;color:var(--muted)}.atk-dot{display:inline-block;width:9px;height:9px;background:#15aabf;transform:rotate(45deg);border:1.5px solid #fff;box-shadow:0 0 0 1px #15aabf}" +
     ".atk-sw{display:flex;gap:8px;align-items:flex-start;cursor:pointer}.atk-sw input{margin-top:2px}" +
     "@media (max-width:700px){#atk-om{left:0;right:0;top:auto;width:auto;max-height:55%;border-radius:12px 12px 0 0;box-shadow:0 -4px 18px rgba(0,0,0,.3)}" +
-    "#atk-tools{top:6px;right:6px}#atk-tools button{width:50px;min-height:44px}#atk-tools .atk-fold{min-height:26px}}" +
+    "#atk-tools{top:6px;right:6px;max-height:calc(100% - 76px)}#atk-tools button{width:50px;min-height:44px}#atk-tools .atk-fold{min-height:26px}}" +
     "#atk-tools.more::after{content:'';position:absolute;left:3px;right:3px;bottom:3px;height:26px;border-radius:0 0 8px 8px;pointer-events:none;background:linear-gradient(rgba(20,24,28,0),rgba(20,24,28,.95) 70%)}" +
     "#atk-tools.more::before{content:'';position:absolute;z-index:1;left:50%;bottom:9px;width:7px;height:7px;margin-left:-5px;border:solid #e9eef2;border-width:0 2px 2px 0;transform:rotate(45deg);pointer-events:none}" +
     "@media (max-width:700px) and (max-height:760px){#atk-tools button{min-height:40px}}";
@@ -941,7 +999,10 @@
   mapEl.appendChild(bar); mapEl.appendChild(pop); mapEl.appendChild(strip); mapEl.appendChild(cross); mapEl.appendChild(ring); mapEl.appendChild(om);
   root.classList.toggle("atak", on());
   if (lsGet(K_FOLD) === "1") fold(true);
-  ptDraw(); paintTools(); paintStrip(); addClassicSwitch(); syncBack();
+  /* a Leaflet control so the corner stacks it with Legend and the other bottom-left controls (bottom corners put a new control
+     above the ones already there) */
+  new (L.Control.extend({ options: { position: "bottomleft" }, onAdd: function () { return clrBtn; } }))().addTo(map);
+  ptDraw(); paintTools(); paintStrip(); addClassicSwitch(); syncBack(); clrPaint();
   /* the other scripts add their buttons and counts as they load; keep the toolbar's states in step */
   new MutationObserver(function (recs) {
     if (recs.every(function (r) { var t = r.target; return bar.contains(t) || (t.closest && t.closest("#atk-back")) || (r.addedNodes.length === 1 && r.addedNodes[0].id === "atk-back"); })) return;
@@ -969,5 +1030,7 @@
     posFmt: function (f) { if (f && FMTS.indexOf(f) >= 0) { fmt = f; lsSet(K_FMT, f); paintStrip(); } return fmt; },
     /* the grid beside saved points: read with no argument, switch with one (Map overlays > Map display) */
     ptGrid: function (v) { if (v !== undefined && !!v !== ptGrid()) setGrid(!!v); return ptGrid(); },
-    pts: { all: ptsAll, save: ptsSave, fail: SAVE_FAIL, draw: ptDraw, del: ptDel, paint: omPaint, add: ptAdd }, search: search };
+    pts: { all: ptsAll, save: ptsSave, fail: SAVE_FAIL, draw: ptDraw, del: ptDel, paint: omPaint, add: ptAdd }, search: search,
+    /* Clear tool results: drawn() names what is on the map now, clear() takes it all off and returns what it cleared */
+    clearTools: { drawn: function () { return clrDrawn().map(function (t) { return t.id; }); }, clear: function () { return clrAll(); } } };
 })();

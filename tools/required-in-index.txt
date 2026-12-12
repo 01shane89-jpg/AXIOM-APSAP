@@ -37,6 +37,9 @@
 <script src="assets/osap-digest.js"></script>
 <script src="assets/osap-share.js"></script>
 <script src="assets/osap-push.js"></script>
+<script src="assets/osap-team-alerts.js"></script>
+<script src="assets/osap-team-activity.js"></script>
+<script src="assets/osap-usage.js"></script>
 <script src="assets/osap-health.js"></script>
 <script src="assets/osap-ds-review.js"></script>
 <script src="assets/osap-heat.js"></script>
@@ -100,6 +103,7 @@ window.TSAP.areaApi
 
 # tidy screen: one view chooser (Overlays), one country picker, Reports/Settings menus (claude/ui-cleanup)
 <script src="assets/osap-tidy.js"></script>
+<script src="assets/osap-cpick.js"></script>
 <script src="assets/osap-install.js"></script>
 <script src="assets/osap-findall.js"></script>
 <script src="assets/osap-reviews.js"></script>

@@ -44,11 +44,11 @@
    "src": "https://so.usembassy.gov/",
    "srcname": "U.S. mission website (not opened: usembassy.gov refuses research tools)",
    "coord_basis": "city centre (GeoNames); address not retrieved",
-   "fp": "a86008641dcce94d73c96662ef9066e5fcfbe2da5fb6996bfc7297704439bf31",
+   "fp": "a6cca5ada06623bf10a5014cfdf055c0a69b6c4ada59bd1ca81228885a1da56f",
    "phone_after_hours": "254 20 363 6000",
    "phone_src": "https://so.usembassy.gov/",
    "phone_srcname": "the post's own website",
-   "phone_asof": "2026-11-26"
+   "phone_asof": "2026-12-09"
   }
  ],
  "airports": [
@@ -259,13 +259,13 @@
    "coord_basis": "OpenStreetMap",
    "src": "https://www.openstreetmap.org/way/312793636",
    "srcname": "OpenStreetMap (ODbL), barrier=border_control",
-   "asof": "2026-11-26",
-   "fp": "bb87784e098c11351bc4d914129ee4d8a7cd6a58e7de6175da6816050f32a853"
+   "asof": "2026-12-09",
+   "fp": "ac6258bcff55b239d394f6c802f45cf590d092feae73d82528f0f5432a4ae8c5"
   }
  ],
  "evac_sources": {
   "posts": "Researched list, filled from OpenStreetMap office=diplomatic country=US (ODbL); phone numbers as published on each post's own website, else as tagged in OpenStreetMap",
   "crossings": "OpenStreetMap barrier=border_control (ODbL), one point per crossing"
  },
- "evac_asof": "2026-11-26"
+ "evac_asof": "2026-12-09"
 }

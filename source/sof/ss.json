@@ -42,12 +42,12 @@
    "src": "https://ss.usembassy.gov/",
    "srcname": "U.S. mission website (not opened: usembassy.gov refuses research tools)",
    "coord_basis": "OpenStreetMap node/807897803",
-   "fp": "f5477e2b418890884b5702f81312688a1c0c35c47fe7cea726731dfb06e3b7ab",
+   "fp": "01acbb9a04ad2cfa689e8c05838ca7a0f140c8f7801a6a1575fe8e60aa8f3a0d",
    "web": "https://ss.usembassy.gov/",
    "phone_after_hours": "+211 9121 05188",
    "phone_src": "https://www.openstreetmap.org/node/807897803",
    "phone_srcname": "OpenStreetMap (ODbL), as tagged on the post",
-   "phone_asof": "2026-11-26",
+   "phone_asof": "2026-12-09",
    "phone": "+870-77-233-0202"
   }
  ],
@@ -209,8 +209,8 @@
    "coord_basis": "OpenStreetMap",
    "src": "https://www.openstreetmap.org/node/2566150102",
    "srcname": "OpenStreetMap (ODbL), barrier=border_control",
-   "asof": "2026-11-26",
-   "fp": "edeaed1f48c4c81f676b81597b01c624f67392ee2c8d3861332899e7ecd97067"
+   "asof": "2026-12-09",
+   "fp": "757b623a05f3df0b48f1c498bc2e82723c47728e716d01bc7455cf798ede9a83"
   },
   {
    "id": "sof:ss:xing:way-1050428886",
@@ -228,13 +228,13 @@
    "coord_basis": "OpenStreetMap",
    "src": "https://www.openstreetmap.org/way/1050428886",
    "srcname": "OpenStreetMap (ODbL), barrier=border_control",
-   "asof": "2026-11-26",
-   "fp": "6349cc37fe342fc385c4fb2811bdf408dbf2c75749a06e1e34d1ba1d9a15dcdb"
+   "asof": "2026-12-09",
+   "fp": "255553feab67448aa5882b827306c72bca5f9c2ee01ee4267875095085b6ef17"
   }
  ],
  "evac_sources": {
   "posts": "Researched list, filled from OpenStreetMap office=diplomatic country=US (ODbL); phone numbers as published on each post's own website, else as tagged in OpenStreetMap",
   "crossings": "OpenStreetMap barrier=border_control (ODbL), one point per crossing"
  },
- "evac_asof": "2026-11-26"
+ "evac_asof": "2026-12-09"
 }

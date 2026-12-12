@@ -33,8 +33,8 @@ export const LOCKED = [
     jobs: [".github/workflows/refresh-rfi.yml", ".github/workflows/refresh-nisar.yml"],
   },
   {
-    id: "radarcov", name: "Radar coverage and blind spots",
-    kind: "SIGINT / planning", groups: ["radar", "geoint"], assets: ["assets/osap-radarcov.js"], live: {}, jobs: [],
+    id: "radarcov", name: "Radar coverage and blind spots, where a radar likely sits and the best radar spots (terrain model)",
+    kind: "SIGINT / planning", groups: ["radar", "geoint"], assets: ["assets/osap-radarcov.js", "assets/osap-radarsite.js"], live: {}, jobs: [],
   },
   {
     id: "gnss", name: "GPS interference (jamming) map",
@@ -64,6 +64,10 @@ export const LOCKED = [
     id: "satplanes", name: "Planes found in Sentinel-2 passes",
     kind: "MASINT / IMINT", groups: ["geoint"], assets: ["assets/osap-satplanes.js", "assets/osap-planes-lib.js", "assets/osap-planes-worker.js"],
     live: {}, jobs: [],
+  },
+  {
+    id: "ugf", name: "North Korea underground facilities as published by CSIS Beyond Parallel and 38 North (source claims, with source, date, link and how each point was placed)",
+    kind: "GEOINT", groups: ["geoint"], assets: ["assets/osap-ugf.js", "assets/osap-ugf-data.js"], live: {}, jobs: [],
   },
   {
     id: "quiet", name: "Nobody's reporting this (places two of the locked sensors above flagged while no headline names them)",

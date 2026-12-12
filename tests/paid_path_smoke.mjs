@@ -9,6 +9,7 @@ import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
 import { extname, join, normalize } from "node:path";
 import { chromium } from "playwright";
+import { TERMS_VERSION } from "../tools/terms.mjs"; // every account here has agreed to the Terms, so OSAP opens without the Terms screen
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".json": "application/json", ".png": "image/png", ".svg": "image/svg+xml", ".webp": "image/webp", ".webmanifest": "application/manifest+json" };
 const root = process.cwd();
 const uid = (n) => "00000000-0000-4000-8000-00000000000" + n;
@@ -17,12 +18,12 @@ const users = {
   "tok-leaver": { id: uid(2), email: "leaver@test" }, // opens checkout for Mid, then leaves it
 };
 const meta = {}; // app_metadata as Identity's admin API holds it, by user id
-for (const t in users) meta[users[t].id] = { roles: [] };
+for (const t in users) meta[users[t].id] = { roles: [], osap_terms: { version: TERMS_VERSION, at: "2026-10-01T00:00:00Z" } };
 const asUser = (who) => ({ id: who.id, email: who.email, created_at: "2026-12-01T00:00:00Z", confirmed_at: "2026-12-01T00:05:00Z", app_metadata: meta[who.id] });
 
 /* ---------- Stripe stand-in: the API the checkout function calls, its hosted page, and its webhook deliveries ---------- */
 const WHSEC = "whsec_test_" + Math.random().toString(36).slice(2);
-const sessions = {}, deliveries = []; let nSession = 0;
+const sessions = {}, deliveries = [], updates = []; let nSession = 0;
 const enc = new TextEncoder();
 async function signed(ev, secret = WHSEC) {
   const raw = JSON.stringify(ev), t = Math.floor(Date.now() / 1000);
@@ -31,8 +32,10 @@ async function signed(ev, secret = WHSEC) {
   return { raw, sig: `t=${t},v1=${v1}` };
 }
 let evAt = Math.floor(Date.now() / 1000) - 120; // each event a second after the one before, as Stripe's are
-const subEvent = (type, status, price, who) => ({ id: "evt_" + (++evAt), type, created: evAt, data: { object: { id: "sub_" + who, status, metadata: { osap_uid: who }, items: { data: [{ price: { id: price } }] } } } });
+const subEvent = (type, status, price, who) => ({ id: "evt_" + (++evAt), type, created: evAt, data: { object: { id: "sub_" + who, status, metadata: { osap_uid: who }, items: { data: [{ id: "si_" + who, price: { id: price } }] } } } });
+const stripeSubs = {}; // what Stripe holds: each subscription as its last event carried it
 async function deliver(ev, secret) {
+  if (!secret || secret === WHSEC) { const o = ev.data.object; stripeSubs[o.id] = JSON.parse(JSON.stringify({ ...o, status: ev.type.endsWith("deleted") ? "canceled" : o.status })); }
   const { raw, sig } = await signed(ev, secret);
   const r = await WEBHOOK(new Request(base + "api/stripe-webhook", { method: "POST", headers: { "stripe-signature": sig, "content-type": "application/json" }, body: raw }));
   const out = { type: ev.type, status: r.status, text: await r.text() };
@@ -42,8 +45,23 @@ const realFetch = globalThis.fetch;
 globalThis.fetch = async (url, init = {}) => {
   const u = String(url instanceof Request ? url.url : url);
   if (!u.startsWith("https://api.stripe.com/")) return realFetch(url, init);
-  if (u !== "https://api.stripe.com/v1/checkout/sessions" || init.method !== "POST") return new Response("{}", { status: 404 });
   if ((init.headers || {}).authorization !== "Bearer sk_test_standin") return Response.json({ error: { code: "api_key_invalid" } }, { status: 401 });
+  // the account's subscriptions: read one, search by account id, change one's price (Stripe then sends the updated event)
+  if (u.startsWith("https://api.stripe.com/v1/subscriptions/search")) {
+    const who = /osap_uid'\]:'([^']+)'/.exec(new URL(u).searchParams.get("query") || "");
+    return Response.json({ data: Object.values(stripeSubs).filter((x) => who && x.metadata.osap_uid === who[1]) });
+  }
+  const sm = /^https:\/\/api\.stripe\.com\/v1\/subscriptions\/([^/?]+)$/.exec(u);
+  if (sm && (init.method || "GET") === "GET") return stripeSubs[sm[1]] ? Response.json(stripeSubs[sm[1]]) : Response.json({ error: {} }, { status: 404 });
+  if (sm && init.method === "POST") {
+    const o = stripeSubs[sm[1]], f = new URLSearchParams(String(init.body));
+    if (!o || f.get("items[0][id]") !== o.items.data[0].id) return Response.json({ error: { code: "resource_missing" } }, { status: 400 });
+    updates.push({ sub: o.id, price: f.get("items[0][price]"), proration: f.get("proration_behavior"), behavior: f.get("payment_behavior") });
+    const ev = subEvent("customer.subscription.updated", "active", f.get("items[0][price]"), o.metadata.osap_uid);
+    await deliver(ev);
+    return Response.json(ev.data.object);
+  }
+  if (u !== "https://api.stripe.com/v1/checkout/sessions" || init.method !== "POST") return new Response("{}", { status: 404 });
   const f = new URLSearchParams(String(init.body)), id = "cs_test_" + ++nSession;
   sessions[id] = { price: f.get("line_items[0][price]"), uid: f.get("subscription_data[metadata][osap_uid]"), mode: f.get("mode"), managed: f.get("managed_payments[enabled]"), success: f.get("success_url"), cancel: f.get("cancel_url") };
   return Response.json({ id, url: base + "pay.stripe.standin/" + id });
@@ -133,6 +151,7 @@ async function open(token, viewport = { width: 1400, height: 900 }) {
   const ctx = await browser.newContext({ viewport, serviceWorkers: "block" });
   await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.abort());
   const errors = [];
+  await ctx.addInitScript({ content: "window.OSAP_JOIN_TEST=true" }); // the team join flow and its notes (assets/osap-tier.js joinFlow)
   await ctx.addInitScript({ content: "if(!sessionStorage.getItem('t-seeded'))try{sessionStorage.setItem('t-seeded','1');localStorage.setItem('osap-auth',JSON.stringify({access_token:'" + token + "',refresh_token:'" + token + "',until:Date.now()+3600e3}));document.cookie='nf_jwt=" + token + "; path=/'}catch(e){}" });
   const p = await ctx.newPage();
   p.on("pageerror", (e) => errors.push(String(e.stack || e.message).split("\n").slice(0, 2).join(" ")));
@@ -159,6 +178,9 @@ const shot = (p, n) => p.screenshot({ path: process.env.SHOT_DIR ? process.env.S
   ok(text && /needs the Full plan/.test(text) && /US\$100 a year or US\$10 a month/.test(text) && /US\$50 a year or US\$5 a month/.test(text), "Free: a locked Full tool opens the plans with both prices");
   ok(JSON.stringify(btns) === JSON.stringify(["mid:Choose Mid", "full:Choose Full"]), "payments live: Mid and Full each have a working Choose button " + JSON.stringify(btns));
   ok(text && !/open soon/i.test(text) && !/days free/.test(text), "payments live: no 'opens soon' note and no free trial offered (Stripe charges at checkout)");
+  const renew = await p.evaluate(() => { const e = document.querySelector("#tierdlg .trrenew"); return e ? { t: e.textContent, links: [...e.querySelectorAll("a")].map((a) => a.getAttribute("href")).join() } : null; });
+  ok(renew && /renew automatically/.test(renew.t) && /until you cancel/.test(renew.t) && /Cancel online at any time/.test(renew.t) && /14 days/.test(renew.t) && renew.links === "terms.html,refunds.html",
+    "payments live: the auto-renewal terms and how to cancel sit beside the Choose buttons, with the Terms and Refund links " + JSON.stringify(renew));
   await shot(p, "paid-plans");
 
   // 2. choose Full: Stripe's checkout opens for this account and the Full monthly price
@@ -224,6 +246,47 @@ const shot = (p, n) => p.screenshot({ path: process.env.SHOT_DIR ? process.env.S
   ok(s.tier === "mid" && !s.locked.includes("overlays") && s.locked.includes("comms"), "slow webhook: Mid switches on by itself, Full tools still locked " + JSON.stringify(s));
   ok((await get(p, "data/live/ucdp.js")) === 200 && (await get(p, "data/live/evsum.js")) === 402, "slow webhook: Mid data opens at once, Full data still refused");
   ok(errors.length === 0, "slow webhook: no page errors " + errors.join(" | "));
+  await ctx.close();
+}
+
+// 6b. the Mid account chooses Full: no second checkout or subscription; it is asked once, then its Mid subscription becomes Full
+//     (before 2026-12-08 this opened a second checkout, and Mid kept billing beside Full)
+{
+  const { ctx, p, errors } = await open("tok-leaver");
+  const id = users["tok-leaver"].id, nSessions = Object.keys(sessions).length;
+  await p.evaluate(() => document.querySelector('#atk-tools [data-atk="comms"]').click()); await p.waitForTimeout(500);
+  const btns = await buyButtons(p);
+  ok(JSON.stringify(btns) === JSON.stringify(["full:Switch to Full"]), "Mid: the plans offer Switch to Full " + JSON.stringify(btns));
+  await p.evaluate(() => document.querySelector('#tierdlg [data-tr-buy="full"]').click()); await p.waitForTimeout(1500);
+  let text = await dialog(p);
+  ok(/Switch from Mid to Full\?/.test(text || "") && /charged the difference/.test(text || "") && Object.keys(sessions).length === nSessions && !updates.length && !/pay\.stripe\.standin/.test(p.url()), "Switch to Full: asked first, no checkout opened, nothing changed yet");
+  await shot(p, "switch-confirm");
+  await p.evaluate(() => document.querySelector('#tierdlg [data-tr="swyes"]').click());
+  await p.waitForFunction(() => document.documentElement.getAttribute("data-osap-tier") === "full", null, { timeout: 30000 }).catch(() => {});
+  await p.waitForTimeout(6000);
+  const s = await state(p), mine = Object.values(stripeSubs).filter((x) => x.metadata.osap_uid === id && x.status === "active");
+  ok(updates.length === 1 && updates[0].sub === "sub_" + id && updates[0].price === "price_full_m" && updates[0].proration === "always_invoice" && updates[0].behavior === "pending_if_incomplete", "confirmed: the one Mid subscription moves to the Full price, difference charged now " + JSON.stringify(updates));
+  ok(mine.length === 1 && Object.keys(sessions).length === nSessions, "still one live subscription for the account, and no second checkout " + mine.length);
+  ok(s.tier === "full" && !s.locked.length && (meta[id].roles || []).includes("full") && !(meta[id].roles || []).includes("mid"), "after the switch: Full, nothing locked, the Mid role replaced " + JSON.stringify(meta[id].roles));
+  // a direct request for a second Mid checkout is refused too: a move down goes to the customer portal
+  const down = await CHECKOUT(new Request(base + "api/stripe-checkout", { method: "POST", headers: { authorization: "Bearer tok-leaver" }, body: '{"tier":"mid"}' }));
+  ok(down.status === 409 && (await down.json()).portal === true && Object.keys(sessions).length === nSessions, "Full asking for Mid: no checkout, sent to the customer portal");
+  ok(errors.length === 0, "switch: no page errors " + errors.join(" | "));
+  await ctx.close();
+}
+
+// 6c. a team seat replaced that account's own plan (tools/stripe.mjs seatReplacesPlan, unit-tested in tests/stripe.test.mjs):
+//     the page tells them once, plainly, what happened and what was refunded, and not again on the next start
+{
+  const id = users["tok-leaver"].id;
+  meta[id] = { ...meta[id], osap_notice: { kind: "seat_replaced_plan", tier: "full", refunded: 300, currency: "usd", team: "team-" + "c".repeat(32), at: new Date().toISOString() } };
+  const { ctx, p, errors } = await open("tok-leaver");
+  const text = await dialog(p);
+  ok(/You joined a team/.test(text || "") && /Your own Full plan has been canceled and will not bill again/.test(text || "") && /\$3\.00/.test(text || ""), "seat notice: shown once on start, names the old plan and the refund " + JSON.stringify((text || "").slice(0, 300)));
+  await shot(p, "seat-notice");
+  await p.reload(); await p.waitForTimeout(5000);
+  ok(!/You joined a team/.test((await dialog(p)) || ""), "seat notice: not shown again on the next start");
+  ok(errors.length === 0, "seat notice: no page errors " + errors.join(" | "));
   await ctx.close();
 }
 

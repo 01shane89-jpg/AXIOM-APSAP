@@ -1,0 +1,44 @@
+# Merges open PRs on their own once they meet the ready bar (Shane, 11 Dec 2026: "Merges need to be automatic";
+# scope "Every green PR"). The rules are in tools/auto_merge.mjs: open, on main, not a draft, not a fork, clean,
+# map-smoke + required-lines + carry-webkit green on the head, nothing red, no hold label, no open merge-order note.
+# Runs when "Check index.html" finishes and every 20 minutes as a backstop. It checks out main only (never PR code).
+# To stop one PR: add the label "hold", or write "do not merge" in its body. To stop all: disable this workflow.
+name: Auto-merge green PRs
+on:
+  workflow_run:
+    workflows: ["Check index.html"]
+    types: [completed]
+  schedule:
+    - cron: "7,27,47 * * * *"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Decide and print only, merge nothing"
+        type: boolean
+        default: false
+concurrency:
+  group: auto-merge
+  cancel-in-progress: false
+permissions:
+  contents: write
+  pull-requests: write
+  checks: read
+  actions: write
+  issues: read
+jobs:
+  merge:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.event == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: main
+          sparse-checkout: tools/auto_merge.mjs
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+      - run: node tools/auto_merge.mjs ${{ inputs.dry_run && '--dry-run' || '' }}
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

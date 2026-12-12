@@ -8,6 +8,8 @@ tests/locate_smoke.mjs
 tests/state_history_smoke.mjs
 tests/lock_smoke.mjs
 tests/tier_smoke.mjs
+# previews open signed in for the owner only, carried from the live site (tools/preview_pass.mjs); everyone else still signs in
+tests/preview_pass_smoke.mjs
 # the paid path end to end: a Free account buys through checkout (Stripe stand-in), the webhook switches the plan on, paid data opens at once; leaving checkout or cancelling
 tests/paid_path_smoke.mjs
 tests/push_server_smoke.mjs
@@ -27,6 +29,8 @@ tests/milref_smoke.mjs
 tests/cnpresence_smoke.mjs
 tests/milmap_smoke.mjs
 tests/atak_smoke.mjs
+# Clear tool results: one button and a ring item take off everything the long-press tools drew (user question 2026-12-07)
+tests/clearmap_smoke.mjs
 # phones: the map and its toolbar end where the bottom sheet begins, even where 100svh is taller than the page (iPhone)
 tests/phone_fit_smoke.mjs
 tests/area_shapes_smoke.mjs
@@ -120,6 +124,7 @@ tests/spikes_smoke.mjs
 tests/maploading_smoke.mjs
 tests/streets_english_smoke.mjs
 tests/sw_data_smoke.mjs
+tests/sw_offline_shell_smoke.mjs
 tests/offline_smoke.mjs
 tests/workspaces_smoke.mjs
 tests/tak_smoke.mjs
@@ -137,6 +142,12 @@ tests/cases_smoke.mjs
 tests/cases_move_smoke.mjs
 # team plans: set up, sandbox checkout, seat gives Full, invite into team and team case, removal takes both away
 tests/teams_smoke.mjs
+tests/team_alerts_smoke.mjs
+# team claim watch: follow a claim ledger with the team, Alert me, the alert link opens the ledger (tools/claim_watch_lib.mjs)
+tests/claim_watch_smoke.mjs
+tests/team_activity_smoke.mjs
+# anonymous feature use counts: a Free account's batch is stored as plan + counts only, the owner sends nothing (assets/osap-usage.js)
+tests/usage_smoke.mjs
 tests/gnss_smoke.mjs
 # ships gone quiet near chokepoints, AIS gaps and position jumps (assets/osap-darkships.js)
 tests/darkships_smoke.mjs
@@ -152,6 +163,7 @@ tests/rad_smoke.mjs
 tests/rfi_smoke.mjs
 # radar coverage and blind spots: long-press Terrain and the emitter pop-up, lowest height seen (assets/osap-radarcov.js)
 tests/radarcov_smoke.mjs
+tests/radarsite_smoke.mjs
 tests/guide_smoke.mjs
 # tips, the tour and Show me in the app: Settings switch, follow-ups, never over a window, fits a phone (assets/osap-tips.js)
 tests/tips_smoke.mjs
@@ -241,6 +253,7 @@ tests/medplan_hang_smoke.mjs
 tests/medplan_equiv.test.mjs
 tests/medplan_conflict_map_smoke.mjs
 tests/medplan_bkk_smoke.mjs
+tests/medplan_lopburi_smoke.mjs
 # Morocco data package: Ministry hospitals fill Primary and Secondary, capabilities INFERRED from Decree 2-14-562
 tests/medplan_ma_roles_smoke.mjs
 # Morocco: road routes from the POI when no hospital fills a plan role (nearest hospitals, capability not documented)
@@ -267,6 +280,8 @@ tests/feeds_status_smoke.mjs
 tests/pdf_export_smoke.mjs  group=pdf needs=poppler
 # Export PDF prints inside the tap (iPhone Safari ignores a later print) and says so when no print dialog opens (Shane 2026-11-21)
 tests/pdf_print_open_smoke.mjs  group=pdf
+# an iPhone Home Screen app has no print sheet: the report is made into a PDF on the device (A4 pages, links kept, share sheet)
+tests/pdf_make_smoke.mjs  group=pdf
 # the medical plan as one landscape briefing slide: facilities, PACE, satellite maps, table, contacts; PDF and PowerPoint (assets/osap-medslide.js)
 tests/medslide_smoke.mjs  group=pdf needs=poppler
 # Drop zone edited on the map (move, resize, turn the run-in, phone touch), aircraft drop-down, hazards after a Refresh,
@@ -294,6 +309,8 @@ tests/area_alert_smoke.mjs
 tests/today_width_smoke.mjs
 # the desktop map header fits one row on 1280-1440 px laptops; map colors move to Settings below 1600 px
 tests/header_row_smoke.mjs
+# type to find a country in the header's country picker (assets/osap-cpick.js; Shane 2026-12-09)
+tests/cpick_smoke.mjs
 tests/today_new_dedupe_smoke.mjs
 tests/press_smoke.mjs
 # the phone bottom sheet scrolls up and down only, never sideways (index.html phone layout)
@@ -302,6 +319,8 @@ tests/mycountries_smoke.mjs
 tests/install_smoke.mjs
 tests/empty_states_smoke.mjs
 tests/report_english_smoke.mjs
+tests/mt_original_smoke.mjs
+tests/mt_held_smoke.mjs
 tests/social_filter_smoke.mjs
 tests/speed_budget.mjs
 tests/boolq_smoke.mjs
@@ -326,11 +345,13 @@ tests/daily_cites_smoke.mjs
 tests/empty_map_hint_smoke.mjs
 # daily summary: an AI line calling a report confirmed or verified when no cited headline says so is hidden; all-overclaim drafts show the rules top lines
 tests/daily_confirm_smoke.mjs
+tests/daily_stale_smoke.mjs
 # daily summary: each AI line shows its source check (Traced, or what is not in its sources), the trace opens on a tap, and the check's counts show
 tests/daily_ground_smoke.mjs
 tests/split_map_full_smoke.mjs
 tests/brief_report_smoke.mjs
 tests/health_ops_smoke.mjs
+tests/health_saved_copy_smoke.mjs
 # Seen it before? (assets/osap-seenit.js): a photo checked against a made-up news picture archive, on Today, Photo check and a phone
 tests/seenit_smoke.mjs
 # Sharpest aerial base map (index.html AERIAL): government aerial photos over the satellite base, fill cleared, NAIP only without Esri
@@ -341,3 +362,8 @@ tests/attention_smoke.mjs
 tests/homeabroad_smoke.mjs
 # Nobody's reporting this (assets/osap-quiet.js, rules quiet-v1): Today card, Show on map, escaped headlines, file missing, phone
 tests/quiet_smoke.mjs
+# North Korea UGFs as published by CSIS and 38 North (assets/osap-ugf.js, locked geoint group): pop-up sources, differences, escaping, missing file, not granted
+tests/ugf_smoke.mjs
+tests/today_offer_smoke.mjs
+# every map info box has a set size and scrolls inside itself, title pinned, close button in view, map does not zoom (Shane 2026-12-07)
+tests/popup_size_smoke.mjs

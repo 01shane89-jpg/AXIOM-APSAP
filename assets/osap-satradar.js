@@ -149,7 +149,9 @@
   if (/[?&]watchscan=1(&|$)/.test(location.search)) return;
   var map = W.__asapMap, Lf = W.L;
   if (!map || !Lf) return;
-  map.createPane("satrpane"); map.getPane("satrpane").style.zIndex = 257; map.getPane("satrpane").style.pointerEvents = "none";
+  /* above the Sentinel-2 before/after pictures (satpane 260, assets/osap-sat.js), or a radar picture laid on the map is hidden under
+     the photo swipe (Shane 7 Dec: "the map didnt change") */
+  map.createPane("satrpane"); map.getPane("satrpane").style.zIndex = 262; map.getPane("satrpane").style.pointerEvents = "none";
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   var KEY = "osap-satradar", P = { src: "s1" };
   try { var v0 = JSON.parse(localStorage.getItem(KEY) || "null"); if (v0 && srcOf(v0.src)) P.src = v0.src; } catch (e) {}
@@ -243,14 +245,14 @@
       if (!d.rows.length) h += '<p class="mut">No ' + esc(s.name.replace(/ \(.*$/, "")) + " days over this area in this period" + (s.id === "nisar" ? " (NISAR coverage is still filling in)" : "") + ".</p>";
       else {
         var shared = s.radar && b && a && shares(b, a);
+        h += '<div class="row satrmap"><b>Show on the map</b><span class="seg" role="group" aria-label="Lay a picture on the map">' +
+          [["before", "Before"], ["after", "After"], ["", "Off"]].map(function (x) { return '<button type="button" data-satr-map="' + x[0] + '" aria-pressed="' + (S.onMap === x[0]) + '"' + (x[0] && !d[x[0]] ? " disabled" : "") + ">" + x[1] + "</button>"; }).join("") + "</span></div>";
         h += '<div class="pics">' + [["before", "Before", b], ["after", "After", a]].map(function (x) {
           var e = x[2] && d.perr[s.id + ":" + x[2].day];
           return '<figure data-satrpic="' + x[0] + '"><div class="ph" style="min-height:120px">' + (x[2] ? (e ? '<span class="err" style="padding:8px">' + esc(e) + "</span>" : "<span>Loading picture…</span>") : "<span>Pick a day below</span>") + "</div>" +
             "<figcaption>" + capLine(s, x[2], x[1]) + "</figcaption></figure>";
         }).join("") + "</div>";
         if (s.radar && b && a) h += '<p class="mut" style="font-size:12px;margin:0 0 4px">' + (shared ? "Both days are on the same orbit track, so a change in brightness is a change on the ground or in the water." : "These two days are on different orbit tracks: the satellite looked from another angle, so brightness can differ when nothing changed. Pick a day with the same track to compare.") + "</p>";
-        h += '<div class="row"><span class="mut">On the map</span><span class="seg" role="group" aria-label="Lay a picture on the map">' +
-          [["before", "Before"], ["after", "After"], ["", "Off"]].map(function (x) { return '<button type="button" data-satr-map="' + x[0] + '" aria-pressed="' + (S.onMap === x[0]) + '"' + (x[0] && !d[x[0]] ? " disabled" : "") + ">" + x[1] + "</button>"; }).join("") + "</span></div>";
         h += '<div class="lst"><table><thead><tr><th>Day (UTC)</th>' + (s.radar ? '<th title="The same track means the same look angle">Orbit track</th>' : "<th>Passes</th>") + "<th></th></tr></thead><tbody>" + d.rows.slice(0, 60).map(function (r) {
           return "<tr><td>" + esc(r.day) + "</td><td>" + esc(s.radar ? r.tracks.join(", ") || "?" : String(r.n)) + "</td>" +
             '<td style="white-space:nowrap"><button type="button" data-satr-pick="before" data-day="' + esc(r.day) + '" aria-pressed="' + (r.day === d.before) + '">Before</button> <button type="button" data-satr-pick="after" data-day="' + esc(r.day) + '" aria-pressed="' + (r.day === d.after) + '">After</button></td></tr>';

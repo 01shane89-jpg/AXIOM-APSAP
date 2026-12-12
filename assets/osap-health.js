@@ -26,7 +26,7 @@
 
   /* one badge in the map header (after the OSAP name) and one on the Today screen (after its date line); Today is drawn by
      assets/osap-today.js and can be redrawn, so mount() runs again on every redraw of the badge */
-  var panel = null, panelOf = "", H = null, EV = null, readAt = 0, qOpen = false;
+  var panel = null, panelOf = "", H = null, EV = null, readAt = 0, qOpen = false, saved = false, retryT = 0, retries = 0;
   function makeBadge(id) {
     var w = document.createElement("span"); w.className = "ohw"; w.id = id;
     w.innerHTML = '<button type="button" class="ohb" aria-expanded="false" aria-haspopup="dialog"><i aria-hidden="true"></i><span>Data …</span></button>';
@@ -78,6 +78,7 @@
       else if (ref - t > max * 60000) why = "last updated " + ago(now - t) + " ago";
       else if (f.src && f.src.ok + f.src.fail >= 4 && f.src.fail > f.src.ok) why = f.src.fail + " of " + (f.src.ok + f.src.fail) + " sources failing";
       else if (f.minItems > 0 && typeof f.n === "number" && f.n < f.minItems) why = f.n + " items";
+      else if (f.behind && f.behind.n > 0) why = f.behind.n + " of " + f.behind.of + " countries behind (" + f.behind.list.join(", ") + (f.behind.n > f.behind.list.length ? ", …" : "") + ")";
       if (why) probs.push({ name: f.name || f.id, why: why, key: !!f.key });
     });
     /* a scheduled data job past its limit (health_lib lateJobs) is named like a late minor feed: amber, never a phone alert */
@@ -116,6 +117,13 @@
     else {
       lab = EV.stall ? "Data " + ago(now - EV.at) + " old" : "Data " + ago(now - EV.at);
       title = EV.line + " Tap for details.";
+      /* the network failed and this device's saved copy answered (sw.js savedCopy): its age says when this device last
+         checked, not that OSAP stopped, so it is not shown red as a stall; load() tries the network again shortly */
+      if (saved && EV.stall) {
+        EV.state = "amber"; EV.short = "offline copy";
+        EV.line = "Could not reach OSAP. Showing the copy this device saved " + ago(now - EV.at) + " ago; checking again.";
+        lab = "Data " + ago(now - EV.at) + " old"; title = EV.line + " Tap for details.";
+      }
     }
     /* the late feed is named on the badge itself (the header copy drops it under 1600 px, where it wrapped the header to two
        rows on laptops; the dot stays amber and the pop-up names it; the Today copy keeps it) */
@@ -137,7 +145,8 @@
     if (!EV) h += '<p>The data health file could not be read' + (navigator.onLine === false ? " (offline)." : ".") + "</p>";
     else {
       h += "<p>Last refresh " + esc(when(EV.at)) + " (" + ago(now - EV.at) + " ago). Refreshes run about every 15 to 25 minutes.</p>";
-      if (EV.stall) h += '<p class="hk"><strong>No new data for ' + ago(now - EV.at) + ".</strong> Everything below is at least that old.</p>";
+      if (EV.stall && saved) h += '<p class="ha"><strong>' + esc(EV.line) + "</strong> Everything below is at least that old.</p>";
+      else if (EV.stall) h += '<p class="hk"><strong>No new data for ' + ago(now - EV.at) + ".</strong> Everything below is at least that old.</p>";
       else h += '<p class="ohl ' + EV.state + '"><strong>' + esc(EV.line) + "</strong></p>";
       var fp = EV.probs.filter(function (p) { return !p.job; });
       if (fp.length) {
@@ -157,6 +166,11 @@
           late.map(function (j) { return '<li class="ha"><strong>' + esc(j.name) + "</strong>: " + (j.last ? "last succeeded " + ago(now - Date.parse(j.last)) + " ago" : "no successful run on record") + "</li>"; }).join("") +
           (jerr ? "<li><strong>Scheduled job check</strong>: " + esc(jerr) + "</li>" : "") + "</ul>";
       } else if (jl.length) h += '<p class="obs">All ' + jl.length + " scheduled data jobs have run on time.</p>";
+      /* steps cut off inside a green run (tools/health_lib.mjs stepOutcomes): named here so a step that keeps hitting its time
+         limit is seen; the feeds it feeds already turn the badge amber once they are late */
+      var sf = ((H.steps && H.steps.list) || []).filter(function (x) { return x && x.ok === false; });
+      if (sf.length) h += '<p><strong>Cut off in the last run</strong></p><ul class="ohops">' + sf.map(function (x) {
+        return '<li class="ha"><strong>' + esc(x.name) + "</strong>: did not finish" + (x.failSince && parseStamp(x.failSince) ? " since " + ago(now - parseStamp(x.failSince)) + " ago" : "") + "</li>"; }).join("") + "</ul>";
       if (qn) {
         ql.sort(function (a, b) { return ((a && a.days) || 0) - ((b && b.days) || 0) || String(a && a.name).localeCompare(String(b && b.name)); });
         var more = qn - ql.length;
@@ -208,15 +222,24 @@
   }
   function load() {
     readAt = Date.now();
-    var done = function (j) {
-      if (j && typeof j === "object" && j.asof && !(H && parseStamp(H.asof) > parseStamp(j.asof))) H = j;
+    var done = function (j, fromSaved) {
+      if (j && typeof j === "object" && j.asof && !(H && parseStamp(H.asof) > parseStamp(j.asof))) { H = j; saved = !!fromSaved; }
+      else if (!fromSaved && j) saved = false;
+      clearTimeout(retryT);
+      /* a saved copy or a failed read is tried again soon (15 s, 30 s, then 60 s), not only at the 5-minute re-read */
+      if (fromSaved || !j) retryT = setTimeout(load, Math.min(60000, 15000 * Math.pow(2, retries++)));
+      else retries = 0;
       draw();
     };
     if (!window.fetch) return done(window.OSAP_HEALTH);
     var ac = window.AbortController ? new AbortController() : null, t = ac && setTimeout(function () { ac.abort(); }, 20000);
     fetch("data/live/health.json?fresh=1", { cache: "no-store", signal: ac ? ac.signal : undefined })
-      .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
-      .then(done, function () { done(H || window.OSAP_HEALTH); })
+      .then(function (r) {
+        if (!r.ok) throw new Error(r.status);
+        var sv = r.headers && r.headers.get("x-osap-saved-copy") === "1";
+        return r.json().then(function (j) { done(j, sv); });
+      })
+      .catch(function () { done(null, true); })
       .then(function () { if (t) clearTimeout(t); });
   }
   tidy();

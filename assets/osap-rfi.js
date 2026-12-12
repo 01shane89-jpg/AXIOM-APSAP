@@ -41,9 +41,13 @@
   var URL_ = "locked/live-rfi/rfi.json", URL_N = "locked/live-nisar/nisar.json", LBCOL = "#1565c0", LSK = "osap-rfi", EVERY = 30 * 60e3, STALE = 8 * 36e5;
   var COL = { recurring: "#7b1fa2", new: "#d84315", quiet: "#546e7a" };
   var NAME = { recurring: "Flagged again and again", new: "New: flagged lately, never in earlier looks", quiet: "Quiet lately: flagged before, not in recent looks" };
-  var st = { on: false, show: "all", sea: true, lb: true }, DATA = null, ERR = "", NDATA = null, NERR = "", map = null, grp = null, rend = null, timer = null, busy = false, AREA_Z = 6;
-  try { var v = JSON.parse(localStorage.getItem(LSK) || "null"); if (v) { st.on = v.on === true; st.show = /^(all|half|change|mod|high)$/.test(v.show || "") ? v.show : "all"; st.sea = v.sea !== false; st.lb = v.lb !== false; } } catch (e) {}
-  function save() { try { localStorage.setItem(LSK, JSON.stringify(st)); } catch (e) {} }
+  var st = { on: false, show: "all", sea: true, lb: true, cov: false }, DATA = null, ERR = "", NDATA = null, NERR = "", map = null, grp = null, rend = null, timer = null, busy = false, AREA_Z = 6;
+  /* the switch itself lasts only for this visit (Shane 2026-12-07: a fresh open landed on the map with the radar emitters already
+     on): it is kept in this tab's sessionStorage ("osap-rfi-on") so a country change or reload keeps it, but a fresh open of the
+     app starts with the layer off. Its settings (show, at sea, L band, coverage) are still remembered on the device. */
+  var SSK = "osap-rfi-on", ssOn = null; try { ssOn = sessionStorage.getItem(SSK); } catch (e) {}
+  try { var v = JSON.parse(localStorage.getItem(LSK) || "null"); if (v) { st.on = v.on === true && ssOn === "1"; st.show = /^(all|half|change|mod|high)$/.test(v.show || "") ? v.show : "all"; st.sea = v.sea !== false; st.lb = v.lb !== false; st.cov = v.cov === true; } } catch (e) {}
+  function save() { try { localStorage.setItem(LSK, JSON.stringify(st)); sessionStorage.setItem(SSK, st.on ? "1" : "0"); } catch (e) {} }
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function zt(ms) { return W.OSAP_TIME && W.OSAP_TIME.dualT ? W.OSAP_TIME.dualT(ms, { date: true }) : new Date(ms).toISOString().slice(0, 16).replace("T", " ") + "Z"; }
   function day(iso) { return String(iso || "").slice(0, 10); }
@@ -76,7 +80,7 @@
     var li = kr.map(function (r) {
       return "<li>Weather radar <b>" + esc(r[0]) + "</b> (" + esc(r[1]) + ") · " + esc(r[2]) + " km" + (r[3] ? " · " + esc((r[3] / 1000).toFixed(3)) + " GHz" : "") + ": " + esc(HEARD[r[4]] || HEARD.unknown) + "</li>";
     });
-    if (ka) li.push("<li>" + (ka[4] ? "Military airfield" : ka[3] === "L" ? "Large airport" : "Airfield") + " <b>" + esc(ka[0]) + "</b>" + (ka[1] ? " (" + esc(ka[1]) + ")" : "") + " · " + esc(ka[2]) + " km: big airfields carry several radars, most outside the band Sentinel-1 hears</li>");
+    if (ka) li.push("<li>" + (ka[4] ? "Military airfield" : ka[3] === "L" ? "Large airport" : "Airfield") + " <b>" + esc(ka[0]) + "</b>" + (ka[1] ? " (" + esc(ka[1]) + ")" : "") + " · " + esc(ka[2]) + " km: " + (ka[4] ? "military airfields carry radars of their own; " : "") + "aircraft radars and beacons use the band Sentinel-1 hears (5350-5470 MHz is set aside for airborne radars), so aircraft on the ground or close in are a likely source. Ground weather radars at airports mostly sit outside it</li>");
     var R = DATA && DATA.refs;
     return '<p class="obs" style="margin:6px 0 2px"><b>Known nearby</b>, context only, not an identification:</p><ul class="rfil">' + li.join("") + "</ul>" +
       '<p class="obs" style="margin:2px 0;font-size:11px">' + (kr.length ? "Radars: " + esc((R && R.name) || "WMO Radar Database") + ", " + esc((R && R.credit) || "World Meteorological Organization (WMO)") + ", " + esc((R && R.lic) || "CC BY-SA 4.0") + ". " : "") +
@@ -117,8 +121,27 @@
     if (f && isFinite(f.a)) return "Triangulated where " + f.n + " passes from " + f.g + (f.g === 1 ? " look direction" : " look directions") + " cross (the lines on the map): " +
       (f.a - f.b < 3 ? "within about " + f.a + " km" : "within about " + f.a + " km along the long axis of the ellipse and " + f.b + " km across it") + " (95 %)" +
       (f.g === 1 ? ". From one look direction only, so the ellipse is long" : "");
-    return s.geo > 1 ? "Where flagged strips from " + s.geo + " different orbits cross: within about " + s.r + " km" :
-      "Seen from one orbit only, so it lies somewhere along the flagged strip (dashed outline), up to about " + s.r + " km from the marker";
+    return (s.geo > 1 ? "Where flagged strips from " + s.geo + " different orbits cross: within about " + s.r + " km" :
+      "Seen from one orbit only, so it lies somewhere along the flagged strip, up to about " + s.r + " km from the marker") +
+      ". Not triangulated, so there is no point to show: it can be anywhere in the dashed outline, and the dashed ring is only a handle to tap";
+  }
+  /* fd-v1 (tools/rfi_lib.mjs fixSite diag): why a site has or lacks a fix, in plain words, from the job's own numbers */
+  function fdBlock(s) {
+    var d0 = s.fd; if (!d0 || !d0.why) return "";
+    var num = function (v) { v = Math.round(+v); return isFinite(v) ? v : 0; }, per = {};
+    Object.keys(d0.per || {}).forEach(function (g) { per[String(g).replace(/[^A-Za-z0-9]/g, "")] = num(d0.per[g]); });
+    var d = { why: String(d0.why), n: num(d0.n), a: num(d0.a), off: num(d0.off), spread: num(d0.spread), ang: d0.ang === null || d0.ang === undefined ? null : num(d0.ang) };
+    var fa = s.fix ? num(s.fix.a) : 0, fb = s.fix ? num(s.fix.b) : 0, nl = Object.keys(per).length, plk = Object.keys(per).map(function (g) { return per[g]; }).sort(function (a, b) { return b - a; }).join(", ");
+    var ctx = (d.ang !== null && d.ang !== undefined && nl > 1 && d.ang < 40 ? " The looks cross at only about " + d.ang + "° at the shallowest, so the lines pin it along one direction far better than the other." : "") +
+      (d.spread > 12 ? " One look's lines sit up to " + d.spread + " km apart from pass to pass." : "");
+    var t;
+    if (d.why === "ok") t = "<b>How this fix was made</b>: " + d.n + " pass lines from " + nl + (nl === 1 ? " look" : " looks") + " (" + plk + " per look). The best crossing was worked out again 24 times from passes drawn at random; the 95% ellipse came to " + (s.fix ? fa + " by " + fb : d.a) + " km (a fix must stay under 40 km)." + ctx;
+    else if (d.why === "few") t = "<b>Why no fix</b>: " + (d.n ? "only " + d.n + (d.n === 1 ? " pass" : " passes") + " reported where along the track the interference came in; a fix needs 5 from at least 2 looks." : "no pass here reported where along the track the interference came in (only some passes carry those reports), so there are no lines to cross.");
+    else if (d.why === "onelook") t = "<b>Why no fix</b>: all " + d.n + " pass lines come from one look (the same orbit and direction), so nothing crosses them. A pass from another orbit would.";
+    else if (d.why === "wide") t = "<b>Why no fix</b>: " + d.n + " pass lines from " + nl + " looks (" + plk + " per look), but they do not meet tightly enough: worked out again from the passes, the best spot wanders over about " + d.a + " km, and a fix must stay under 40." + ctx;
+    else if (d.why === "off") t = "<b>Why no fix</b>: the " + d.n + " pass lines meet about " + d.off + " km from the marker, outside the flagged area, so they are more likely another transmitter's." + ctx;
+    else return "";
+    return '<p class="obs" style="margin:4px 0;font-size:12px">' + t + "</p>";
   }
   /* the area check: how far to look (the ellipse's long axis, else r), 10 to 40 km */
   function scanR(s) { return Math.max(10, Math.min(40, s.fix ? s.fix.a : s.r || 30)); }
@@ -151,7 +174,7 @@
       else if (c === "-") bars += '<rect x="' + x.toFixed(2) + '" y="0" width="' + w.toFixed(2) + '" height="16" fill="url(#rfihatch)"/>';
     }
     var on = (a.match(/x/g) || []).length, lis = on + (a.match(/o/g) || []).length, gaps = (a.match(/-/g) || []).length;
-    var end = DATA && DATA.built ? DATA.built : new Date().toISOString(), from = new Date(Date.parse(end) - (n - 1) * 864e5).toISOString();
+    var end = s.wz && s.wz.asOf ? s.wz.asOf + "T23:59:59Z" : DATA && DATA.built ? DATA.built : new Date().toISOString(), from = new Date(Date.parse(end) - (n - 1) * 864e5).toISOString();
     var b = s.back, r = lis ? on / lis : 0;
     var said = b ? "<b>Active again</b> since " + esc(fmtDay(b.t)) + ", after " + esc(b.gap) + " days in which " + esc(b.quiet) + " passes listened and heard nothing. A transmitter switched back on, or one Sentinel-1 missed for a while." :
       s.st === "new" ? "Heard only lately: nothing on the passes before." :
@@ -203,7 +226,27 @@
       grp.addLayer(m);
     });
   }
+  /* wz-v1 (tools/rfi_warzone.mjs, Shane 7 Dec 2026 "tools, not targets"): inside an active war zone the job sends only the
+     picture of 30 days ago, as a coarse ring; the pop-up says so and offers none of the pinpointing tools */
+  function wzNote(s, data) {
+    if (!s.wz) return "";
+    var z = ((data && data.warzone && data.warzone.zones) || []).filter(function (x) { return x.id === s.wz.z; })[0];
+    return '<p class="obs rfiwz" style="margin:6px 0;padding:6px 8px;border-left:3px solid #6d4c41;background:rgba(109,76,65,.08)"><b>Inside an active war zone' + (z ? " (" + esc(z.name) + ")" : "") + ".</b> " +
+      "Shown as it was on " + esc(day(s.wz.asOf)) + ", " + esc(s.wz.delay || 30) + " days late, as a ring of " + esc(s.r) + " km round a grid point: no fix, pass lines, terrain search or photo links here. " +
+      "OSAP builds tools for understanding an area, not target lists.</p>";
+  }
+  function wzPop(s) {
+    return '<div class="pop rfipop"><b>Possible emitter</b> <span class="rfitag">C band, about 5.4 GHz</span>' +
+      '<p class="obs" style="margin:4px 0"><b style="color:' + COL[s.st] + '">' + esc(NAME[s.st]) + "</b><br>" +
+      "Flagged on <b>" + esc(s.hits) + " of " + esc(s.looks) + "</b> Sentinel-1 passes that listened here, on " + esc(s.days) + " days, " + esc(day(s.first)) + " to " + esc(day(s.last)) + ".</p>" +
+      wzNote(s, DATA) + confBlock(s) + actBlock(s) +
+      '<p class="obs" style="margin:4px 0">Grid <b>' + esc(grid(s.la, s.lo)) + "</b> (the grid point, not the emitter): somewhere within about " + esc(s.r) + " km.</p>" +
+      knownBlock(s) +
+      '<p class="obs" style="margin:4px 0;font-size:11px">' + esc(LIMIT) + " " + esc(caveat()) + "</p>" +
+      '<p class="obs" style="margin:4px 0;font-size:11px">' + credit() + "</p></div>";
+  }
   function pop(s) {
+    if (s.wz) return wzPop(s);
     var rows = (s.passes || []).map(function (p) {
       return "<li><b>" + esc(zt(Date.parse(p.t))) + "</b> · " + esc(p.sat) + " " + (p.dir === "D" ? "descending" : "ascending") + ", orbit " + esc(p.rel) + ", " + esc(p.sw) +
         ' · <a href="' + esc(sceneUrl(p, s)) + '" target="_blank" rel="noopener noreferrer">Scene</a> · <a href="' + esc(recUrl(p)) + '" target="_blank" rel="noopener noreferrer">Record</a></li>';
@@ -215,7 +258,10 @@
       confBlock(s) +
       actBlock(s) +
       '<p class="obs" style="margin:4px 0">Grid <b>' + esc(grid(pos(s).la, pos(s).lo)) + "</b>. " + esc(where(s)) + ".</p>" +
+      fdBlock(s) +
       (W.OSAP_RADARCOV ? '<p style="margin:6px 0"><button type="button" class="rfirc" data-radarcov="' + esc([pos(s).la, pos(s).lo, s.fix ? Math.max(5, s.fix.a) : s.r].join(",")) + '">Radar coverage from here</button> <span style="font-size:11px">what a radar at the marker could see, and its blind spots (computed)</span></p>' : "") +
+      (W.OSAP_RADARSITE ? '<p style="margin:6px 0"><button type="button" class="rfirc" data-radarsite="' + esc((s.fix && isFinite(s.fix.a) ? [s.fix.la, s.fix.lo, s.fix.a, s.fix.b, s.fix.az || 0] : [s.la, s.lo, s.r || 30]).join(",")) + '">Narrow the search (terrain)</button> <span style="font-size:11px">the likeliest ground for the radar inside its position error, from where radars get built, and five spots to check first</span></p>' : "") +
+      plBlock(s) +
       knownBlock(s) +
       scanBlock(s) +
       (rows ? '<p class="obs" style="margin:6px 0 2px"><b>Flagged passes</b>, newest first' + (s.hits > (s.passes || []).length ? " (latest " + (s.passes || []).length + " of " + esc(s.hits) + ")" : "") + ':</p><ul class="rfil">' + rows + "</ul>" : "") +
@@ -228,7 +274,46 @@
     return st.show === "half" ? s.looks > 0 && s.hits / s.looks >= 0.5 : st.show === "change" ? s.st !== "recurring" || !!s.back :
       st.show === "mod" ? g === "high" || g === "moderate" : st.show === "high" ? g === "high" : true;
   }
+  /* cov-v1 (DATA.cov): where no Sentinel-1 pass of the window looked, shaded grey, and lighter where under `few` passes did, so
+     an empty sea or island reads as never looked at, not as no radar (Shane 6 Dec: the South China Sea islands) */
+  var covLayer = null, covG = null, covN = null, covLb = null;
+  function covAt(c, la, lo) {
+    var iy = Math.floor((la + 90) / c.res), jx = Math.floor((((lo + 180) % 360) + 360) % 360 / c.res);
+    if (iy < 0 || iy >= c.h) return "0";
+    return c.g.charAt(iy * c.w + jx);
+  }
+  function covOk(c, v) { return c && c.v === (v || "cov-v1") && typeof c.g === "string" && c.w > 0 && c.h > 0 && c.g.length === c.w * c.h && c.res > 0; }
+  /* lcov-v1 (NDATA.cov, tools/refresh_nisar.py): where NISAR took fewer than `few` frames, a blue hatch, so a blank there reads as
+     too few L-band looks to judge (Shane 7 Dec, Okinawa) */
+  function lcov() { return st.lb && NDATA && covOk(NDATA.cov, "lcov-v1") ? NDATA.cov : null; }
+  function covDraw() {
+    if (!map || !L.GridLayer) return;
+    var c = DATA && covOk(DATA.cov) ? DATA.cov : null, n = lcov(), on = st.on && st.cov && (c || n);
+    if (!on) { if (covLayer && map.hasLayer(covLayer)) map.removeLayer(covLayer); return; }
+    if (!covLayer || covG !== (c && c.g) || covN !== (n && n.g) || covLb !== st.lb) {
+      if (covLayer && map.hasLayer(covLayer)) map.removeLayer(covLayer);
+      covG = c && c.g; covN = n && n.g; covLb = st.lb;
+      var CL = L.GridLayer.extend({ createTile: function (xy) {
+        var t = D.createElement("canvas"), S = this.getTileSize(); t.width = S.x; t.height = S.y;
+        var cx = t.getContext("2d"), z = xy.z, step = 4;
+        for (var py = 0; py < S.y; py += step) for (var px = 0; px < S.x; px += step) {
+          var ll = map.unproject(L.point(xy.x * S.x + px + step / 2, xy.y * S.y + py + step / 2), z), v = c ? covAt(c, ll.lat, ll.lng) : "";
+          if (v === "0") { cx.fillStyle = ((px + py) / step) % 4 < 2 ? "rgba(60,60,60,.42)" : "rgba(60,60,60,.30)"; cx.fillRect(px, py, step, step); }
+          else if (v === "1") { cx.fillStyle = "rgba(90,90,90,.18)"; cx.fillRect(px, py, step, step); }
+          if (n && ((px - py) / step) % 6 === 0) {
+            var w = covAt(n, ll.lat, ll.lng);
+            if (w === "0" || w === "1") { cx.fillStyle = w === "0" ? "rgba(21,101,192,.55)" : "rgba(21,101,192,.32)"; cx.fillRect(px, py, step, step); }
+          }
+        }
+        return t;
+      } });
+      covLayer = new CL({ pane: "rfipane", opacity: 1, zIndex: 1, attribution: "" });
+      covLayer.rfi = "cov";
+    }
+    if (!map.hasLayer(covLayer)) covLayer.addTo(map);
+  }
   function draw() {
+    covDraw();
     if (!grp) return;
     grp.clearLayers();
     if (!st.on || !DATA) return;
@@ -240,8 +325,11 @@
       if (s.fix && isFinite(s.fix.a) && map.getZoom() >= AREA_Z) {
         var e = L.polygon(ellipse(s.fix), { pane: "rfipane", renderer: rend, color: col, weight: 1.5, fillColor: col, fillOpacity: 0.08, interactive: false });
         e.rfi = "ellipse"; grp.addLayer(e);
+      } else if (s.wz && map.getZoom() >= AREA_Z) {
+        var zr = L.circle([s.la, s.lo], { pane: "rfipane", renderer: rend, radius: (s.r || 30) * 1000, color: col, weight: 1.5, dashArray: "2 6", fillColor: col, fillOpacity: 0.05, interactive: false });
+        zr.rfi = "wzring"; grp.addLayer(zr);
       } else if (!s.fix && Array.isArray(s.area) && s.area.length >= 3 && map.getZoom() >= AREA_Z) {
-        var a = L.polygon(s.area.map(function (q) { return [q[1], q[0]]; }), { pane: "rfipane", renderer: rend, color: col, weight: 1.5, dashArray: "4 4", fillColor: col, fillOpacity: 0.06, interactive: false });
+        var a = L.polygon(s.area.map(function (q) { return [q[1], q[0]]; }), { pane: "rfipane", renderer: rend, color: col, weight: 2.5, dashArray: "6 4", fillColor: col, fillOpacity: s.st === "quiet" ? 0.05 : 0.13, interactive: false });
         a.rfi = "area"; grp.addLayer(a);
       }
       /* status is told by shape as well as colour: new = larger with a dark ring, quiet = hollow ring, recurring = filled dot */
@@ -249,11 +337,16 @@
         s.st === "new" ? { pane: "rfipane", renderer: rend, radius: 9 * sm, color: "#263238", weight: 3 * sm, fillColor: col, fillOpacity: 0.95 } :
         s.back ? { pane: "rfipane", renderer: rend, radius: 9 * sm, color: "#2e7d32", weight: 3 * sm, fillColor: col, fillOpacity: 0.95 } : { pane: "rfipane", renderer: rend, radius: 7 * sm, color: "#fff", weight: 2 * sm, fillColor: col, fillOpacity: 0.95 });
       if (s.cf && s.cf.g === "low" && s.st !== "quiet") m.setStyle({ fillOpacity: 0.45 }); /* low confidence: paler, same shape */
+      /* unfixed-v1 (Shane 7 Dec "the purple dot is misleading"): zoomed in, a site that was not triangulated has no point to show,
+         so its marker turns into a hollow dashed ring (a handle to tap, same colour and status ring) and the dashed outline carries
+         the weight. Only a triangulated site keeps a solid dot, inside its solid ellipse. Zoomed out the dot stays: at that scale
+         it marks a region, and outlines are not drawn */
+      if (!s.fix && map.getZoom() >= AREA_Z) { m.setStyle({ fillOpacity: 0, dashArray: "3 3", radius: 9 * sm, weight: 2.5 * sm, color: s.st === "new" ? "#263238" : s.back ? "#2e7d32" : col }); m.unfixed = true; }
       m.rfi = "site:" + (s.back ? "back" : s.st); m.site = s.id;
       m.bindPopup(function () { return pop(s); }, { maxWidth: 380 });
       m.on("popupopen", function () { showLines(s.fix ? s : null); });
       if (s.fix) m.on("popupclose", function () { setTimeout(keepLines, 80); });
-      m.bindTooltip((s.back ? "Active again · " : s.st === "new" ? "New · " : s.st === "quiet" ? "Quiet lately · " : "") + "Possible emitter · " + esc(s.hits) + " of " + esc(s.looks) + " passes" + (s.cf && GRADE[s.cf.g] ? " · " + GRADE[s.cf.g].toLowerCase() + " confidence" : "") + " · last " + esc(day(s.last)), { direction: "top" });
+      m.bindTooltip((s.back ? "Active again · " : s.st === "new" ? "New · " : s.st === "quiet" ? "Quiet lately · " : "") + "Possible emitter · " + esc(s.hits) + " of " + esc(s.looks) + " passes" + (s.cf && GRADE[s.cf.g] ? " · " + GRADE[s.cf.g].toLowerCase() + " confidence" : "") + " · last " + esc(day(s.last)) + (s.wz ? " · war zone, as of " + esc(day(s.wz.asOf)) : ""), { direction: "top" });
       grp.addLayer(m);
     });
     drawSea();
@@ -262,12 +355,38 @@
   /* nisar-v1 (tools/refresh_nisar.py): possible L-band emitters from NISAR's own interference reports, a separate square marker */
   function lbShown() { return st.lb && NDATA && Array.isArray(NDATA.sites) ? NDATA.sites.filter(function (s) { return isFinite(s.la) && isFinite(s.lo); }) : []; }
   function ghz(m) { return (m || []).length ? (m || []).map(function (x) { return (x / 1000).toFixed(2); }).join(" and ") + " GHz" : "1.2 to 1.3 GHz"; }
+  /* bcn-v1 (tools/refresh_nisar.py beacons()): the nearest DME/TACAN aviation beacon (OurAirports, public domain), a likely source */
+  function bnNote(s, D) {
+    var b = s.bn; if (!Array.isArray(b) || b.length < 3) return "";
+    var bc = (D && D.beacons) || {};
+    return '<p class="obs" style="margin:4px 0"><b>Aviation beacon nearby</b>: ' + esc(b[1]) + " " + esc(b[0]) + ", " + esc(b[2]) + " km" + (b[3] ? " (replies on " + esc(b[3]) + " MHz)" : "") +
+      ". These beacons transmit just below NISAR's band and are a likely source" + (bc.near ? ": " + esc(bc.near) + " L-band sites sit within " + esc(bc.km) + " km of one, against " + esc(bc.chance) + " by chance" : "") + ".</p>";
+  }
+  /* lb-tools-v1 (Shane 7 Dec "why can't I investigate an L band fix?"): an L-band site has no fix, since NISAR reports where in
+     each pass the interference came in, not lines that cross, so its circle is the search area. The same area tools as a
+     C-band site work on that circle; none of them inside a war zone (s.wz), where the ring is coarse and late on purpose. */
+  function lbTools(s) {
+    if (s.wz) return "";
+    return '<p class="obs" style="margin:4px 0;font-size:12px"><b>Why no fix</b>: NISAR does not give pass lines that cross, only the cells of each pass where the interference stood out, so this site is the middle of those cells and its circle (about ' + esc(s.r) + " km) is the area to search.</p>" +
+      (W.OSAP_RADARCOV ? '<p style="margin:6px 0"><button type="button" class="rfirc" data-radarcov="' + esc([s.la, s.lo, s.r].join(",")) + '">Radar coverage from here</button> <span style="font-size:11px">what a radar at the marker could see, and its blind spots (computed)</span></p>' : "") +
+      (W.OSAP_RADARSITE ? '<p style="margin:6px 0"><button type="button" class="rfirc" data-radarsite="' + esc([s.la, s.lo, s.r || 30].join(",")) + '">Narrow the search (terrain)</button> <span style="font-size:11px">the likeliest ground for a radar inside the circle, from where radars get built, and five spots to check first</span></p>' : "") +
+      scanBlock(s);
+  }
+  /* lgr-v1 (tools/refresh_nisar.py GRADE): a site heard on 4 or more days is "stronger"; on held-out days those were found again
+     about 3 times as often as chance, while 2- and 3-day sites were near chance. Weaker squares are drawn pale. */
+  function lbGrade(s) {
+    if (s.g !== 0 && s.g !== 1) return "";
+    var gd = (NDATA.grade && NDATA.grade.days) || 4, g = (NDATA.refound || {}).g || {};
+    return s.g ? '<p class="obs" style="margin:4px 0"><b>Stronger</b>: heard on ' + esc(s.days) + " days (" + esc(gd) + " or more)." +
+        (g.n ? " Checked: stronger sites from odd days were found again on even days " + esc(Math.round((100 * g.hit) / g.n)) + "% of the time, against " + esc(Math.round((100 * g.chance) / g.n)) + "% by chance." : "") + "</p>"
+      : '<p class="obs" style="margin:4px 0"><b>Weaker</b>: heard on only ' + esc(s.days) + " days. Sites heard on fewer than " + esc(gd) + " days are found again on other days about as often as chance, so treat this one as unconfirmed until it repeats.</p>";
+  }
   function lbPop(s) {
     var rf = NDATA.refound || {};
-    return '<div class="pop rfipop"><b>Possible L-band emitter</b> <span class="rfitag">L band, about ' + esc(ghz(s.mhz)) + "</span>" +
+    return '<div class="pop rfipop"><b>Possible L-band emitter</b> <span class="rfitag">L band, about ' + esc(ghz(s.mhz)) + "</span>" + lbGrade(s) +
       '<p class="obs" style="margin:4px 0">NISAR heard interference standing out here on <b>' + esc(s.hits) + " of " + esc(s.looks) + "</b> passes that looked, on " + esc(s.days) + " days, " +
       esc(s.first) + " to " + esc(s.last) + ". Strongest: " + esc(s.isr) + " times the signal.</p>" +
-      '<p class="obs" style="margin:4px 0">Grid <b>' + esc(grid(s.la, s.lo)) + "</b>. Placed to about " + esc(s.r) + " km: NISAR reports where in each pass the interference came in, not a bearing.</p>" +
+      '<p class="obs" style="margin:4px 0">Grid <b>' + esc(grid(s.la, s.lo)) + "</b>. Placed to about " + esc(s.r) + " km: NISAR reports where in each pass the interference came in, not a bearing.</p>" + wzNote(s, NDATA) + lbTools(s) + bnNote(s, NDATA) +
       '<p class="obs" style="margin:4px 0;font-size:11px">Only transmitters in NISAR\'s band (about 1.22 to 1.30 GHz: long-range air surveillance radars and others) are heard; a different band from the Sentinel-1 markers. ' +
       (rf.n ? "Checked: sites from odd days were found again on even days " + esc(Math.round((100 * rf.hit) / rf.n)) + "% of the time, against " + esc(Math.round((100 * rf.chance) / rf.n)) + "% by chance. " : "") +
       esc(CAVEAT0) + "</p>" +
@@ -280,13 +399,15 @@
         var c = L.circle([s.la, s.lo], { pane: "rfipane", renderer: rend, radius: s.r * 1000, color: LBCOL, weight: 1.5, dashArray: "2 6", fillColor: LBCOL, fillOpacity: 0.05, interactive: false });
         c.rfi = "lbarea"; grp.addLayer(c);
       }
-      var m = L.marker([s.la, s.lo], { pane: "rfipane", icon: L.divIcon({ className: "rfilb", html: '<span style="width:' + sm + "px;height:" + sm + 'px"></span>', iconSize: [sm + 4, sm + 4] }), keyboard: true, title: "Possible L-band emitter" });
+      var m = L.marker([s.la, s.lo], { pane: "rfipane", icon: L.divIcon({ className: "rfilb" + (s.g === 0 ? " rfilbw" : ""), html: '<span style="width:' + sm + "px;height:" + sm + 'px"></span>', iconSize: [sm + 4, sm + 4] }), keyboard: true, title: "Possible L-band emitter" });
       m.rfi = "lband"; m.site = s.id;
       m.bindPopup(function () { return lbPop(s); }, { maxWidth: 380 });
-      m.bindTooltip("Possible L-band emitter (NISAR) · " + esc(s.hits) + " of " + esc(s.looks) + " passes", { direction: "top" });
+      m.bindTooltip("Possible L-band emitter (NISAR) · " + esc(s.hits) + " of " + esc(s.looks) + " passes" + (s.g === 1 ? " · stronger" : s.g === 0 ? " · weaker" : ""), { direction: "top" });
       grp.addLayer(m);
     });
   }
+  /* the Terrain under the radar layer switch is on when both of its Terrain layers are */
+  function terrainOn() { var TL = W.OSAP_TERRAIN_LAYERS; return !!(TL && TL.on && TL.on("tint") && TL.on("contour")); }
   /* the 95 % ellipse as a polygon: a, b in km, az = long axis from north */
   function ellipse(f) {
     var out = [], kx = 111.32 * Math.cos((f.la * Math.PI) / 180), t = (f.az * Math.PI) / 180;
@@ -317,6 +438,183 @@
     });
     if (!map.hasLayer(lineGrp)) lineGrp.addTo(map);
   }
+  /* ---------- pass by pass (Shane 6 Dec: "switch on the lines as the satellite is passing so I can see the actual overlap/
+     triangulation"): every pass whose line runs near the site (site.pl, oldest first, placed or not), one colour per look (satellite direction and
+     orbit), stepped or played in time order. The newest pass shown is drawn bold; the ones before it stay, thinner, so the
+     crossing builds up as the passes come in. Controls in the map legend ("rfipl"). ---------- */
+  var PLC = ["#0b7285", "#d9480f", "#5f3dc4", "#2b8a3e", "#c2255c", "#e67700", "#1864ab", "#5c940d"];
+  var PL = { s: null, k: 0, grp: null, timer: null };
+  function plBlock(s) {
+    var n = Array.isArray(s.pl) ? s.pl.length : 0;
+    if (!n) return "";
+    return '<p style="margin:6px 0"><button type="button" class="rfirc" data-rfipl="' + esc(s.id) + '">Show the pass lines (' + esc(n) + ")</button> " +
+      '<span style="font-size:11px">each pass\'s line on the map, one colour per look, stepped in time order, to see where they cross</span></p>';
+  }
+  function plLooks(s) { var g = []; s.pl.forEach(function (q) { if (g.indexOf(q[6]) < 0) g.push(q[6]); }); return g; }
+  function plLook(code) { return (/^D/.test(code) ? "descending" : "ascending") + ", orbit " + String(code).slice(1); }
+  function plStop() { if (PL.timer) { clearInterval(PL.timer); PL.timer = null; } }
+  /* pl-v2 (Shane 7 Dec "crisp lines that actually show the convergence"): thin lines, each with a faint band of its own error
+     (about +-6 km along the track, FIX_SA in tools/rfi_lib.mjs), cut to a circle round the site instead of running across the
+     map. Where lines from different looks overlap most is shaded (the best-agreement zone), and the controls say how well they
+     agree, or that they do not. Nothing is drawn that the lines do not show: no zone when no two looks overlap */
+  var PL_SA = 6, PL_STEP = 1;
+  function plFrame(s) {
+    var P = pos(s), kx = 111.32 * Math.cos((P.la * Math.PI) / 180), ky = 110.57;
+    return { la: P.la, lo: P.lo, kx: kx, ky: ky, R: Math.max(25, Math.min(60, (s.fix ? s.fix.a : s.r || 30) * 1.5)),
+      xy: function (la, lo) { return [(((lo - P.lo + 540) % 360) - 180) * kx, (la - P.la) * ky]; },
+      ll: function (x, y) { return [P.la + y / ky, P.lo + x / kx]; } };
+  }
+  function plSegs(s, k) {
+    var F = plFrame(s), looks = plLooks(s), out = [];
+    for (var i = 0; i < k; i++) {
+      var q = s.pl[i]; if (!q || q.length < 8 || !q.slice(0, 4).every(isFinite)) continue;
+      var a = F.xy(q[1], q[0]), b = F.xy(q[3], q[2]), dx = b[0] - a[0], dy = b[1] - a[1], L2 = dx * dx + dy * dy; if (!(L2 > 0)) continue;
+      /* cut to the circle: |a + t(b-a)| <= R */
+      var B = a[0] * dx + a[1] * dy, C = a[0] * a[0] + a[1] * a[1] - F.R * F.R, disc = B * B - L2 * C, t0 = null, t1 = null;
+      if (disc > 0) { var sq = Math.sqrt(disc); t0 = Math.max(0, (-B - sq) / L2); t1 = Math.min(1, (-B + sq) / L2); if (t1 <= t0) t0 = t1 = null; }
+      var Ln = Math.sqrt(L2);
+      out.push({ i: i, q: q, g: q[6], gi: looks.indexOf(q[6]), a: a, b: b, u: [dx / Ln, dy / Ln], L: Ln, t0: t0, t1: t1 });
+    }
+    return { F: F, segs: out, looks: looks };
+  }
+  /* the best-agreement zone: on a 1 km grid inside the circle, which looks have a line within PL_SA km (and alongside the line,
+     not past its end); the zone is the cells reached by the most looks (at least 2), and among them by most lines */
+  function plAgree(G) {
+    var F = G.F, R = F.R, best = 0, bestN = 0, cells = [];
+    for (var y = -R; y <= R; y += PL_STEP) for (var x = -R; x <= R; x += PL_STEP) {
+      if (x * x + y * y > R * R) continue;
+      var lk = {}, nl = 0, nk = 0;
+      for (var j = 0; j < G.segs.length; j++) {
+        var o = G.segs[j], rx = x - o.a[0], ry = y - o.a[1], t = rx * o.u[0] + ry * o.u[1];
+        if (t < 0 || t > o.L) continue;
+        if (Math.abs(rx * o.u[1] - ry * o.u[0]) > PL_SA) continue;
+        nl++; if (!lk[o.g]) { lk[o.g] = 1; nk++; }
+      }
+      if (nk < 2) continue;
+      cells.push([x, y, nk, nl]);
+      if (nk > best || (nk === best && nl > bestN)) { best = nk; bestN = nl; }
+    }
+    var zone = cells.filter(function (c) { return c[2] === best && c[3] >= Math.max(2, Math.ceil(0.8 * bestN)); });
+    /* the angle the looks cross at (the smallest between two looks' mean line directions) */
+    var dir = {}; G.segs.forEach(function (o) { var d = Math.atan2(o.u[1], o.u[0]); d = ((d % Math.PI) + Math.PI) % Math.PI; (dir[o.g] = dir[o.g] || []).push(d); });
+    var mean = Object.keys(dir).map(function (g) { var c = 0, sn = 0; dir[g].forEach(function (d) { c += Math.cos(2 * d); sn += Math.sin(2 * d); }); return Math.atan2(sn, c) / 2; });
+    var ang = null;
+    for (var a1 = 0; a1 < mean.length; a1++) for (var a2 = a1 + 1; a2 < mean.length; a2++) { var df = Math.abs(mean[a1] - mean[a2]) % Math.PI; df = Math.min(df, Math.PI - df) * 180 / Math.PI; if (ang === null || df < ang) ang = df; }
+    /* how far apart one look's lines sit (pass-to-pass scatter, across the lines), the widest look */
+    var spread = 0;
+    Object.keys(dir).forEach(function (g) {
+      var os = G.segs.filter(function (o) { return o.g === g; }); if (os.length < 2) return;
+      var n0 = [-os[0].u[1], os[0].u[0]], v = os.map(function (o) { var mx = (o.a[0] + o.b[0]) / 2, my = (o.a[1] + o.b[1]) / 2; return mx * n0[0] + my * n0[1]; });
+      spread = Math.max(spread, Math.max.apply(null, v) - Math.min.apply(null, v));
+    });
+    var zx = zone.map(function (c) { return c[0]; }), zy = zone.map(function (c) { return c[1]; });
+    return { looks: best, of: G.looks.length, lines: bestN, shown: G.segs.length, cells: zone, km2: zone.length * PL_STEP * PL_STEP,
+      w: zone.length ? Math.max.apply(null, zx) - Math.min.apply(null, zx) + PL_STEP : 0, h: zone.length ? Math.max.apply(null, zy) - Math.min.apply(null, zy) + PL_STEP : 0,
+      ang: ang === null ? null : Math.round(ang), spread: Math.round(spread), R: Math.round(R), outside: G.segs.filter(function (o) { return o.t0 === null; }).length };
+  }
+  function plHull(pts) {
+    pts = pts.slice().sort(function (a, b) { return a[0] - b[0] || a[1] - b[1]; });
+    if (pts.length < 3) return pts;
+    var cr = function (o, a, b) { return (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]); }, lo = [], up = [];
+    pts.forEach(function (p) { while (lo.length >= 2 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); });
+    pts.slice().reverse().forEach(function (p) { while (up.length >= 2 && cr(up[up.length - 2], up[up.length - 1], p) <= 0) up.pop(); up.push(p); });
+    return lo.slice(0, -1).concat(up.slice(0, -1));
+  }
+  function plDraw() {
+    if (!map || !PL.grp) return;
+    PL.grp.clearLayers();
+    var s = PL.s; if (!s) return;
+    var G = plSegs(s, PL.k), F = G.F, pl = s.pl, h = PL_STEP / 2;
+    PL.agree = plAgree(G);
+    var ring = L.circle([F.la, F.lo], { pane: "rfipane", radius: F.R * 1000, color: "#495057", weight: 1, dashArray: "2 4", fill: false, interactive: false });
+    ring.rfi = "plring"; PL.grp.addLayer(ring);
+    if (PL.agree.cells.length) {
+      var pts = []; PL.agree.cells.forEach(function (c) { pts.push([c[0] - h, c[1] - h], [c[0] + h, c[1] - h], [c[0] + h, c[1] + h], [c[0] - h, c[1] + h]); });
+      var z = L.polygon(plHull(pts).map(function (p) { return F.ll(p[0], p[1]); }), { pane: "rfipane", color: "#111", weight: 1.5, dashArray: "5 3", fillColor: "#ffd43b", fillOpacity: 0.45, interactive: false });
+      z.rfi = "plzone"; PL.grp.addLayer(z);
+    }
+    G.segs.forEach(function (o) {
+      if (o.t0 === null) return;
+      var c = PLC[o.gi % PLC.length], now = o.i === PL.k - 1, n = [-o.u[1] * PL_SA, o.u[0] * PL_SA];
+      var p0 = [o.a[0] + (o.b[0] - o.a[0]) * o.t0, o.a[1] + (o.b[1] - o.a[1]) * o.t0], p1 = [o.a[0] + (o.b[0] - o.a[0]) * o.t1, o.a[1] + (o.b[1] - o.a[1]) * o.t1];
+      var band = L.polygon([F.ll(p0[0] + n[0], p0[1] + n[1]), F.ll(p1[0] + n[0], p1[1] + n[1]), F.ll(p1[0] - n[0], p1[1] - n[1]), F.ll(p0[0] - n[0], p0[1] - n[1])], { pane: "rfipane", stroke: false, fillColor: c, fillOpacity: now ? 0.16 : 0.06, interactive: false });
+      band.rfi = "plband"; PL.grp.addLayer(band);
+      var l = L.polyline([F.ll(p0[0], p0[1]), F.ll(p1[0], p1[1])], { pane: "rfipane", color: c, weight: now ? 3 : 1.5, opacity: now ? 1 : 0.9, lineCap: "butt", interactive: true });
+      l.rfi = "pl"; l.bindTooltip("Pass " + (o.i + 1) + " of " + pl.length + " · " + esc(zt(Date.parse(o.q[4]))) + " · " + esc(o.q[5]) + " " + esc(plLook(o.g)), { sticky: true });
+      PL.grp.addLayer(l);
+    });
+    if (s.fix && isFinite(s.fix.la)) {
+      var m = L.circleMarker([s.fix.la, s.fix.lo], { pane: "rfipane", radius: 5, color: "#111", weight: 2, fillColor: "#fff", fillOpacity: 1, interactive: false });
+      m.rfi = "pl"; PL.grp.addLayer(m);
+    }
+    if (!map.hasLayer(PL.grp)) PL.grp.addTo(map);
+    plLegend();
+  }
+  function plAgreeText(s) {
+    var A = PL.agree; if (!A) return "";
+    var t = A.looks >= 2 ? "<b>Best agreement</b> (yellow): lines from " + A.looks + " of " + A.of + " looks overlap over about " + A.km2 + " km² (" + A.w + " by " + A.h + " km), " + A.lines + " of the " + A.shown + " lines shown pass through it. " :
+      A.of < 2 ? "<b>No crossing</b>: every line shown comes from one look, so nothing crosses them. " : "<b>No agreement</b>: lines from different looks do not overlap within " + A.R + " km of the marker. ";
+    if (A.ang !== null && A.ang < 40) t += "The looks cross at only about " + A.ang + "°, so they pin the position along one direction far better than the other. ";
+    if (A.spread > 2 * PL_SA) t += "Lines of the same look sit up to " + A.spread + " km apart from pass to pass. ";
+    if (A.outside) t += A.outside + (A.outside === 1 ? " line passes" : " lines pass") + " outside the dotted circle and " + (A.outside === 1 ? "is" : "are") + " not drawn. ";
+    return '<p style="font-size:11.5px;margin:3px 0">' + t + "</p>";
+  }
+  /* the controls sit on the map itself (the legend starts folded), top centre, until Hide */
+  var plBar = null;
+  function plLegend() {
+    var s = PL.s;
+    if (!s) { if (plBar) { plBar.remove(); plBar = null; } return; }
+    if (!plBar) {
+      plBar = D.createElement("div"); plBar.className = "rfiplbar";
+      plBar.style.cssText = "position:absolute;top:10px;left:50%;transform:translateX(-50%);z-index:1000;background:#fff;color:#222;border-radius:8px;box-shadow:0 2px 8px rgba(0,0,0,.35);padding:6px 10px;width:min(360px,calc(100% - 24px));font:12.5px/1.4 system-ui,sans-serif;box-sizing:border-box";
+      map.getContainer().appendChild(plBar);
+      if (L.DomEvent) { L.DomEvent.disableClickPropagation(plBar); L.DomEvent.disableScrollPropagation(plBar); }
+    }
+    var pl = s.pl, q = pl[PL.k - 1] || pl[0], looks = plLooks(s);
+    plBar.innerHTML = ('<div class="rfipl"><b>Pass lines · possible emitter</b>' +
+      '<p style="margin:2px 0">Pass <b>' + esc(PL.k) + " of " + esc(pl.length) + "</b>: " + esc(zt(Date.parse(q[4]))) + " · " + esc(q[5]) + " " + esc(plLook(q[6])) + "</p>" +
+      '<input type="range" data-rfipl-k min="1" max="' + esc(pl.length) + '" value="' + esc(PL.k) + '" aria-label="Show the passes up to this one" style="width:100%">' +
+      '<p style="margin:2px 0"><button type="button" data-rfipl-do="prev" aria-label="Previous pass">◀</button> <button type="button" data-rfipl-do="play">' + (PL.timer ? "Pause" : "Play") + '</button> <button type="button" data-rfipl-do="next" aria-label="Next pass">▶</button> <button type="button" data-rfipl-do="all">All</button> <button type="button" data-rfipl-do="hide">Hide</button></p>' +
+      looks.map(function (g, i) { return '<p class="mlkey" style="margin:1px 0"><span style="background:' + PLC[i % PLC.length] + '"></span>' + esc(plLook(g)) + " (" + esc(pl.filter(function (x) { return x[6] === g; }).length) + ")</p>"; }).join("") +
+      plAgreeText(s) +
+      '<p style="font-size:11px;margin:2px 0">Each line is where along that pass the interference was strongest, across the strip the antenna was looking at; its faint band is its error, about ' + PL_SA + ' km either side. Lines from different looks crossing near one spot place the transmitter' + (s.fix ? ": the white dot is the worked-out position. " : ". Not placed yet: its lines " + (looks.length < 2 ? "come from one look only, so nothing crosses them" : "do not agree on one spot well enough") + ". ") +
+      ((s.fix ? s.fix.n : s.hits) > pl.length ? "The newest " + esc(pl.length) + " passes. " : "") + "A line is a measurement, not a bearing to a known radar.</p></div>").replace(/<button /g, '<button style="font:inherit;min-height:30px;min-width:34px;border:1px solid #0b7285;background:#fff;color:#0b7285;border-radius:5px;padding:1px 8px;cursor:pointer" ').replace(/class="mlkey"/g, 'class="mlkey" ');
+  }
+  function plShow(s) {
+    plStop();
+    if (!s || !Array.isArray(s.pl) || !s.pl.length) { PL.s = null; if (PL.grp && map) { PL.grp.clearLayers(); if (map.hasLayer(PL.grp)) map.removeLayer(PL.grp); } plLegend(); return; }
+    if (!PL.grp) PL.grp = L.layerGroup();
+    PL.s = s; PL.k = s.pl.length; plDraw();
+  }
+  function plStep(d) { if (!PL.s) return; var n = PL.s.pl.length; PL.k = Math.max(1, Math.min(n, PL.k + d)); plDraw(); }
+  function plPlay() {
+    if (!PL.s) return;
+    if (PL.timer) { plStop(); plLegend(); return; }
+    if (PL.k >= PL.s.pl.length) PL.k = 0;
+    PL.timer = setInterval(function () { if (!PL.s || PL.k >= PL.s.pl.length) { plStop(); plLegend(); return; } plStep(1); }, 900);
+    plStep(1);
+  }
+  D.addEventListener("click", function (e) {
+    var b = e.target.closest && e.target.closest("[data-rfipl],[data-rfipl-do]"); if (!b) return;
+    if (b.hasAttribute("data-rfipl")) {
+      var s = siteById(b.getAttribute("data-rfipl")); if (!s || !map) return;
+      var ph = W.ASAP_PHONE && W.ASAP_PHONE.on && W.ASAP_PHONE.on();
+      if (ph) { W.ASAP_PHONE.close(); W.ASAP_PHONE.setSheet("bar"); }
+      map.closePopup(); plShow(s);
+      var bb = PL.grp && PL.grp.getLayers().length ? L.featureGroup(PL.grp.getLayers()).getBounds() : null;
+      if (bb && bb.isValid()) setTimeout(function () { map.invalidateSize(); map.fitBounds(bb.pad(0.15), { animate: false, maxZoom: 11 }); }, ph ? 80 : 0);
+      plStep(0); PL.k = 1; plDraw();
+      return;
+    }
+    var d = b.getAttribute("data-rfipl-do");
+    if (d === "prev") { plStop(); plStep(-1); } else if (d === "next") { plStop(); plStep(1); } else if (d === "play") plPlay();
+    else if (d === "all") { plStop(); if (PL.s) { PL.k = PL.s.pl.length; plDraw(); } } else if (d === "hide") plShow(null);
+  });
+  D.addEventListener("input", function (e) {
+    var t = e.target; if (!t || !t.hasAttribute || !t.hasAttribute("data-rfipl-k") || !PL.s) return;
+    plStop(); PL.k = Math.max(1, Math.min(PL.s.pl.length, +t.value || 1)); plDraw();
+  });
+
   /* ---------- the area check: OpenStreetMap radar structures (Overpass), on a tap only ---------- */
   /* overpass-api.de and maps.mail.ru are asked together first (whichever answers first wins): on 3 Dec 2026 the two mirrors
      answered 200 with an HTML "runtime error" page, and a radius query took up to about 30 s on the others, past the old 25 s
@@ -324,7 +622,7 @@
   var OVERPASS = ["https://overpass-api.de/api/interpreter", "https://maps.mail.ru/osm/tools/overpass/api/interpreter", "https://overpass.private.coffee/api/interpreter", "https://overpass.kumi.systems/api/interpreter"];
   var OP_FIRST = 2, OP_WAIT = 45000;
   var scanGrp = null, scanCache = {};
-  function siteById(id) { return ((DATA && DATA.sites) || []).filter(function (x) { return x.id === id; })[0] || null; }
+  function siteById(id) { return ((DATA && DATA.sites) || []).concat((NDATA && NDATA.sites) || []).filter(function (x) { return x.id === id; })[0] || null; }
   function opAsk(u, q) {
     var ac = W.AbortController ? new AbortController() : null, t = setTimeout(function () { if (ac) ac.abort(); }, OP_WAIT);
     return fetch(u, { method: "POST", body: "data=" + encodeURIComponent(q), headers: { "Content-Type": "application/x-www-form-urlencoded" }, signal: ac ? ac.signal : undefined })
@@ -381,14 +679,14 @@
   var areaRing = null;
   function showArea(P, R) { /* the dashed ring the area check looks inside, so the aerial view shows where to look */
     if (areaRing) map.removeLayer(areaRing);
-    areaRing = L.circle([P.la, P.lo], { radius: R * 1000, color: "#ff9800", weight: 2, dashArray: "6 6", fill: false, interactive: false }).addTo(map);
+    areaRing = L.circle([P.la, P.lo], { pane: "rfipane", radius: R * 1000, color: "#ff9800", weight: 2, dashArray: "6 6", fill: false, interactive: false }).addTo(map);
   }
   function showScan(items) {
     if (!map) return;
     if (!scanGrp) scanGrp = L.layerGroup();
     scanGrp.clearLayers();
     (items || []).forEach(function (x) {
-      var m = L.marker([x.la, x.lo], { icon: L.divIcon({ className: "rfisq", iconSize: [12, 12] }), keyboard: false });
+      var m = L.marker([x.la, x.lo], { pane: "rfipane", icon: L.divIcon({ className: "rfisq", iconSize: [12, 12] }), keyboard: false });
       m.rfi = "scan"; m.bindTooltip(esc(x.w) + (x.n ? " · " + esc(x.n) : "") + " (OpenStreetMap)", { direction: "top" }); scanGrp.addLayer(m);
     });
     if (items && items.length && !map.hasLayer(scanGrp)) scanGrp.addTo(map);
@@ -440,9 +738,11 @@
         return '<p class="mlkey" style="margin:2px 0"><span style="' + sh + '"></span>' + esc(NAME[k]) + "</p>";
       }).join("") +
       '<p class="mlkey" style="margin:2px 0"><span style="background:' + COL.recurring + ';border:3px solid #2e7d32;border-radius:50%;box-sizing:border-box"></span>Active again: flagged lately after a quiet spell</p>' +
+      (st.cov && DATA && covOk(DATA.cov) ? '<p class="mlkey" style="margin:2px 0"><span style="background:rgba(60,60,60,.42)"></span>Not looked at: no Sentinel-1 pass in 90 days, so nothing there can show</p>' : "") +
+      (st.cov && lcov() ? '<p class="mlkey" style="margin:2px 0"><span style="background:repeating-linear-gradient(45deg,rgba(21,101,192,.55) 0 2px,transparent 2px 6px)"></span>L band: fewer than ' + esc(lcov().few) + " NISAR passes so far, too few to judge; a blank there is not a quiet area</p>" : "") +
       (st.sea ? '<p class="mlkey" style="margin:2px 0"><span class="rfisea" style="display:inline-block;width:16px;height:16px;position:relative;vertical-align:middle;margin-right:6px"><span style="width:10px;height:10px"></span></span>Heard at sea: one pass over open water, last ' + SEA_D + " days</p>" : "") +
-      (st.lb ? '<p class="mlkey" style="margin:2px 0"><span class="rfilb" style="display:inline-block;width:16px;height:16px;position:relative;vertical-align:middle;margin-right:6px"><span style="width:11px;height:11px"></span></span>Possible L-band emitter (NISAR, about 1.2 to 1.3 GHz)</p>' : "") +
-      '<p class="mlkey" style="margin:2px 0">Paler dot: low confidence (tap for why). Zoom in for where it can be: a solid ellipse where passes crossed (tap the marker for their lines), a dashed outline where they did not. About 5.38 to 5.43 GHz only.</p>' : "");
+      (st.lb ? '<p class="mlkey" style="margin:2px 0"><span class="rfilb" style="display:inline-block;width:16px;height:16px;position:relative;vertical-align:middle;margin-right:6px"><span style="width:11px;height:11px"></span></span>Possible L-band emitter (NISAR, about 1.2 to 1.3 GHz); pale: heard on fewer than 4 days, unconfirmed</p>' : "") +
+      '<p class="mlkey" style="margin:2px 0">Paler dot: low confidence (tap for why). Zoom in for where it can be: a solid dot in a solid ellipse where passes crossed (tap the dot for their lines). Where they did not, there is no point: a dashed outline shows where it can be, with a hollow dashed ring to tap. About 5.38 to 5.43 GHz only.</p>' : "");
   }
   function load(force) {
     if (busy || !st.on) return; busy = true;
@@ -468,7 +768,7 @@
       if (!timer) timer = setInterval(function () { if (!D.hidden) load(); }, EVERY);
     } else {
       if (map.hasLayer(grp)) map.removeLayer(grp);
-      showScan(null); showLines(null); if (areaRing) { map.removeLayer(areaRing); areaRing = null; }
+      showScan(null); showLines(null); plShow(null); covDraw(); if (areaRing) { map.removeLayer(areaRing); areaRing = null; }
       if (timer) { clearInterval(timer); timer = null; }
     }
     draw(); panel();
@@ -481,8 +781,10 @@
     d.style.cssText = "border-top:1px solid var(--line,#ddd);margin-top:6px;padding-top:4px";
     d.innerHTML = '<label class="mlrow"><input type="checkbox" data-rfi="on"' + (st.on ? " checked" : "") + '><span><b>Possible radar emitters (Sentinel-1)</b><i>Places where the Sentinel-1 radar satellites keep hearing a ground transmitter in their own band, pass after pass, over the last 90 days. Rebuilt every 3 hours from free Copernicus data</i></span></label>' +
       '<div class="rfictl"><label>Show <select id="rfi-show" aria-label="Which possible emitters to show"><option value="all">All possible emitters</option><option value="mod">Moderate or high confidence</option><option value="high">High confidence only</option><option value="half">Flagged on half the passes or more</option><option value="change">Only changes: new, active again, quiet lately</option></select></label></div>' +
+      '<label class="mlrow rfictl" style="margin-left:22px"><input type="checkbox" data-rfi="cov"' + (st.cov ? " checked" : "") + '><span>Shade where Sentinel-1 never looked<i>Grey: no Sentinel-1 pass in the last 90 days, so no radar there could be heard (open ocean, many islands). Lighter: fewer than 3 passes. Blue hatch: too few NISAR L-band passes to judge</i></span></label>' +
       '<label class="mlrow rfictl" style="margin-left:22px"><input type="checkbox" data-rfi="sea"' + (st.sea ? " checked" : "") + '><span>Also show radar heard at sea<i>Single passes over open water, last ' + SEA_D + ' days, with a check against ship positions (AIS)</i></span></label>' +
       '<label class="mlrow rfictl" style="margin-left:22px"><input type="checkbox" data-rfi="lb"' + (st.lb ? " checked" : "") + '><span>Also show L band (NISAR)<i>Possible emitters around 1.2 to 1.3 GHz from the NISAR satellite, last 48 days, placed to about 10 km</i></span></label>' +
+      (W.OSAP_TERRAIN_LAYERS ? '<label class="mlrow rfictl" style="margin-left:22px"><input type="checkbox" data-rfi="terrain"' + (terrainOn() ? " checked" : "") + '><span>Terrain under the radar layer<i>Elevation colors and contour lines (the Terrain layers), so high ground, valleys and likely radar spots read at a glance. Blind spots: Radar coverage from here</i></span></label>' : "") +
       '<p class="mlkey" id="rfi-st"></p>' +
       '<p class="mlkey">A single flag is common and never shown: a marker needs flags on at least 3 passes on 3 days, and on at least 35% of the passes that listened.</p>' +
       '<p class="mlkey">' + esc(LIMIT) + " A possible emitter, not an identification.</p>";
@@ -494,6 +796,8 @@
       if (t.dataset && t.dataset.rfi === "on") { st.on = t.checked; save(); run(); }
       else if (t.id === "rfi-show") { st.show = t.value; save(); draw(); panel(); }
       else if (t.dataset && t.dataset.rfi === "sea") { st.sea = t.checked; save(); draw(); panel(); }
+      else if (t.dataset && t.dataset.rfi === "cov") { st.cov = t.checked; save(); draw(); panel(); }
+      else if (t.dataset && t.dataset.rfi === "terrain") { var TL = W.OSAP_TERRAIN_LAYERS; if (TL) { TL.set("tint", t.checked); TL.set("contour", t.checked); } }
       else if (t.dataset && t.dataset.rfi === "lb") { st.lb = t.checked; save(); if (st.lb && !NDATA) load(true); draw(); panel(); }
     });
     panel();
@@ -507,7 +811,7 @@
       "@media (min-width:700px) and (pointer:fine){#ml-rfi select{font-size:13px;min-height:30px}}.rfipop .rfitag{font-size:11px;opacity:.8;white-space:nowrap}.rfipop .rfiact{display:block;width:100%;height:22px;margin:2px 0 0}.rfipop .rfiaxis{display:flex;justify-content:space-between;margin:0;font-size:11px;opacity:.75}.rfipop .rfil{margin:2px 0 6px;padding-left:18px;font-size:12px}.rfipop .rfil li{margin:2px 0;overflow-wrap:anywhere}.rfipop .rficf{list-style:none;padding-left:4px}.rfipop .rficf li>span{display:inline-block;width:12px;font-weight:700}.rfipop .rfirc{font:inherit;font-size:12.5px;min-height:32px;padding:3px 10px;border:1px solid #0b7285;border-radius:5px;background:#0b7285;color:#fff;cursor:pointer}" +
       ".rfisea{background:none;border:0}.rfisea span{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) rotate(45deg);background:#00838f;border:2px solid #fff;box-shadow:0 0 0 1px #004d55;box-sizing:border-box}" +
       ".rfipop .rfibtn{font:inherit;font-size:12.5px;min-height:32px;padding:3px 10px;margin:2px 4px 2px 0;border:1px solid #0b7285;border-radius:5px;background:var(--surface,#fff);color:#0b7285;cursor:pointer}" +
-      ".rfilb{background:none;border:0}.rfilb span{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:#1565c0;border:2px solid #fff;box-shadow:0 0 0 1px #0d47a1;box-sizing:border-box}" +
+      ".rfilb{background:none;border:0}.rfilbw span{opacity:.5}.rfilb span{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:#1565c0;border:2px solid #fff;box-shadow:0 0 0 1px #0d47a1;box-sizing:border-box}" +
       ".rfisq{background:#ef6c00;border:2px solid #fff;box-shadow:0 0 0 1px #5d4037;box-sizing:border-box}";
     D.head.appendChild(css);
     if (!map.getPane("rfipane")) { map.createPane("rfipane"); map.getPane("rfipane").style.zIndex = 654; }
@@ -524,7 +828,9 @@
     on: function () { return st.on; },
     set: function (b) { st.on = !!b; save(); var c = D.querySelector('#ml-rfi [data-rfi="on"]'); if (c) c.checked = st.on; if (map) run(); },
     data: function () { return DATA; },
+    passLines: function (id) { if (id === null) { plShow(null); return null; } if (id) plShow(siteById(id)); return PL.s ? { id: PL.s.id, k: PL.k, n: PL.s.pl.length, drawn: PL.grp ? PL.grp.getLayers().filter(function (l) { return l.rfi === "pl" && l.getLatLngs; }).length : 0, playing: !!PL.timer, agree: PL.agree ? { looks: PL.agree.looks, of: PL.agree.of, km2: PL.agree.km2, ang: PL.agree.ang, spread: PL.agree.spread, outside: PL.agree.outside } : null } : null; },
     lband: function () { return NDATA; },
+    warZone: function () { return (DATA && DATA.warzone) || null; },
     layer: function () { return grp; },
     load: function () { load(true); },
   };

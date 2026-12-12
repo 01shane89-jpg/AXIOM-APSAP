@@ -32,7 +32,7 @@
   var box = D.createElement("div");
   box.id = "srch"; box.className = "leaflet-control"; box.hidden = true; box.setAttribute("role", "search");
   box.innerHTML = '<div class="srch-in"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg>' +
-    '<input type="search" id="srch-q" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" placeholder="Search places, tools, settings, MGRS…" aria-label="Search places, countries, tools, data sets and settings" aria-controls="srch-list" aria-autocomplete="list">' +
+    '<input type="search" id="srch-q" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" placeholder="Search places, tools, MGRS…" aria-label="Search places, countries, tools, data sets and settings" aria-controls="srch-list" aria-autocomplete="list">' +
     '<button type="button" class="srch-x" data-sx aria-label="Close search" title="Close">×</button></div>' +
     '<ul id="srch-list" role="listbox" aria-label="Results"></ul><p class="srch-st" aria-live="polite"></p>';
   L.DomEvent.disableClickPropagation(box); L.DomEvent.disableScrollPropagation(box);

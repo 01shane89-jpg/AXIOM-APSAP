@@ -1,3 +1,8 @@
 [["n10169213815",11.45321,114.35571,"ph",{"aeroway":"helipad"}],
 ["n9197294100",10.73323,115.80246,"ph",{"aeroway":"helipad"}],
-["r12651735",11.05151,114.28364,"ph",{"name":"Rancudo Airfield","name:en":"Rancudo Airfield","operator":"Philippine Air Force","addr:city":"Kalayaan","addr:province":"Palawan","addr:postcode":"5322","aeroway":"aerodrome","icao":"RPPN","aerodrome:type":"airfield","military":"airfield"}]]
+["r12651735",11.05151,114.28364,"ph",{"name":"Rancudo Airfield","name:en":"Rancudo Airfield","operator":"Philippine Air Force","addr:city":"Kalayaan","addr:province":"Palawan","addr:postcode":"5322","aeroway":"aerodrome","icao":"RPPN","aerodrome:type":"airfield","military":"airfield"}],
+["w1545458342",11.38437,114.29926,"vn",{"aeroway":"helipad"}],
+["w610144900",11.42966,114.33216,"vn",{"aeroway":"helipad"}],
+["w614046133",11.42844,114.331,"vn",{"name":"Bệnh xá Đảo Song Tử Tây","name:en":"Song Tu Tay Island Hospital","amenity":"hospital"}],
+["w614161301",10.37361,114.4812,"vn",{"aeroway":"helipad"}],
+["w943070039",10.17883,114.36901,"vn",{"name":"Sân bay Trực thăng Nam Yết","name:en":"Nam Yit Island Helipad","aeroway":"helipad"}]]

@@ -349,6 +349,7 @@
 ["w559504935",43.84484,18.34169,"ba",{"name":"Poliklinika Sunce-Agram","amenity":"clinic","contact:phone":"+387 33 755547","addr:street":"Trg međunarodnog prijateljstva","opening_hours":"Mo-Th 07:30-16:00; Fr 07:30-15:00"}],
 ["w564724128",42.45776,19.26903,"me",{"name":"Dom Zdravlja Zagorić","amenity":"clinic","healthcare":"clinic"}],
 ["w567541002",42.43853,19.24389,"me",{"name":"Stomatološka poliklinika","healthcare":"hospital","addr:street":"Ljubljanska","addr:city":"Podgorica","addr:postcode":"81000"}],
+["w568557312",42.45387,19.23718,"me",{"name":"Mićunovic medical","amenity":"clinic","healthcare":"clinic","healthcare:speciality":"dental_oral_maxillo_facial_surgery;gynaecology","website":"https://www.micunovicmedical.me/","addr:housenumber":"22","addr:street":"Slovačka","addr:city":"Podgorica","addr:postcode":"81000"}],
 ["w590402786",43.725,19.69911,"rs",{"name":"Амбуланта Златибор","amenity":"hospital","healthcare":"hospital","emergency":"ambulance_station"}],
 ["w595784745",43.86608,18.30676,"ba",{"aeroway":"helipad"}],
 ["w605052546",42.25864,18.89413,"me",{"aeroway":"helipad","surface":"concrete"}],

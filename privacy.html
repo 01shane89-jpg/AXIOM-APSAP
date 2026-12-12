@@ -10,7 +10,6 @@
 html{background:var(--bg)}body{margin:0 auto;max-width:760px;padding:24px 16px 64px;font:16px/1.6 "IBM Plex Sans",system-ui,sans-serif;color:var(--fg);background:var(--bg)}
 h1{font-size:28px;margin:8px 0 4px}h2{font-size:19px;margin:32px 0 8px;border-top:1px solid var(--line);padding-top:20px}
 p,li{margin:6px 0}a{color:var(--acc)}.meta{color:var(--mut);font-size:14px}
-.draft{background:var(--note);color:var(--notefg);border-radius:6px;padding:10px 14px;font-size:14px;margin:16px 0}
 .ph{background:var(--note);color:var(--notefg);padding:0 4px;border-radius:3px;font-weight:600}
 table{border-collapse:collapse;width:100%;font-size:14px}td,th{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
 nav{font-size:14px;color:var(--mut)}nav a{margin-right:12px}
@@ -19,34 +18,40 @@ nav{font-size:14px;color:var(--mut)}nav a{margin-right:12px}
 <body>
 <nav><a href="./">Back to OSAP</a><a href="terms.html">Terms</a><a href="privacy.html">Privacy</a><a href="refunds.html">Refunds</a></nav>
 <h1>Privacy Policy</h1>
-<p class="meta">AXIOM OSAP · Effective <span class="ph">[EFFECTIVE DATE]</span></p>
-<div class="draft">DRAFT, not legal advice. Highlighted items are placeholders or depend on how the paywall is finally built. Check each one before publishing.</div>
+<p class="meta">AXIOM OSAP · Version 2026-12-08 · Effective 8 December 2026</p>
 
 <h2>The short version</h2>
 <ul>
-<li>We collect only your email address and your subscription status, and only if you buy a paid plan.</li>
-<li>What you save in OSAP (points, areas, routes, photos, notes, plans) stays on your device. We never see it.</li>
-<li>We use no advertising, no analytics and no tracking cookies, and we do not sell your data.</li>
+<li>To run your account we keep your email address, a hash of your password, your plan and a few sign-in times. If you pay, Stripe tells us your subscription status; we never see your card.</li>
+<li>Most of what you save in OSAP (points, areas, routes, photos, notes, plans) stays on your device and we never see it. A few features keep things on our server so they can work, such as team cases (encrypted so we cannot read them), team alert areas and push watches. They are listed below.</li>
+<li>We use no advertising, no third-party analytics and no tracking cookies, and we do not sell or share your data for advertising. To see which features are used, OSAP counts how often each one is opened or used per day and plan, without recording who: no account, device or IP address is kept with the counts.</li>
 <li>Some map, weather, routing and search features send the place you are looking at to the service that answers it. They are listed below.</li>
 </ul>
 
 <h2>1. Who is responsible</h2>
-<p>Axiom Intelligence Systems L.L.C., a Washington limited liability company, <span class="ph">[SELLER ADDRESS]</span>, is the controller of the personal data described here. Contact: <span class="ph">[CONTACT EMAIL]</span>.</p>
+<p>Axiom Intelligence Systems L.L.C., a Washington limited liability company based in Yelm, Washington, United States <!-- ADDRESS: Shane 7 Dec 2026: "Yelm, WA is fine", no street address published (home address stays private; the registered agent address needs a paid add-on to publish). -->, is the controller of the personal data described here. Contact: <a href="mailto:support@axiom-intelligence-systems.com">support@axiom-intelligence-systems.com</a>. These are the same people for every OSAP plan, including Team and Organization plans. Where a team admin invites you, the admin decides who is on the team, and we act on the team's behalf for its team records.</p>
 
 <h2>2. What we collect, and why</h2>
 <table>
 <tr><th>Data</th><th>When</th><th>Why, and legal basis</th><th>Kept for</th></tr>
-<tr><td>Email address</td><td>You create an account or buy a paid plan</td><td>To sign you in, send the account confirmation and password reset emails, and service emails about your subscription (performing our contract with you)</td><td>While you subscribe, then <span class="ph">[e.g. 12 months]</span>, then deleted</td></tr>
+<tr><td>Email address</td><td>You create an account (every plan, Free included)</td><td>To sign you in, send the account confirmation and password reset emails, and service emails about your subscription (performing our contract with you)</td><td>While you have an account. When you ask us to delete it, within 30 days</td></tr>
 <tr><td>Subscription record: tier, status, renewal date, Stripe subscription ID</td><td>Stripe tells us after each payment, renewal or cancellation</td><td>To decide which tier you can use (contract)</td><td>As above; tax and payment records are kept by Stripe as the law requires</td></tr>
-<tr><td>Account record: email, a hash of your password, sign-up, last sign-in and last-seen times (the last-seen time is updated at most once an hour), plan. The site owner can see this list.</td><td>You create an account</td><td>To sign you in and decide which tier you can use (contract)</td><td>While you have an account</td></tr>
+<tr><td>Account record: email, a hash of your password, sign-up, last sign-in and last-seen times (the last-seen time is updated at most once an hour), plan. The site owner and Axiom's operations manager can see this list of accounts, in OSAP and on Axiom's private team site (company sign-in only). It is sent between OSAP and the team site only server to server, over an encrypted connection with a secret key, and each time one of them views the list or changes a beta tester code is logged with who and when.</td><td>You create an account</td><td>To sign you in and decide which tier you can use (contract)</td><td>While you have an account</td></tr>
+<tr><td>Agreement to the Terms: which version of the Terms, Privacy Policy and Refund Policy you agreed to, when you ticked the box, and when we recorded it. The site owner can see the date.</td><td>You create an account, or agree when the terms change</td><td>To show what you agreed to and when (contract, and our legitimate interest in keeping that record)</td><td>While you have an account</td></tr>
 <tr><td>Review: your stars and words, your account's email and when you wrote it. Only the stars, words and date are ever shown to others, and only after the owner approves the review. Whether this device has been asked for a review, and on which days it was used, stays on your device.</td><td>You leave a review in Settings &gt; Reviews</td><td>To show reviews of OSAP and let the owner check them first (legitimate interest)</td><td>Until you or the owner delete it</td></tr>
 <tr><td>Support record: when the owner or OSAP support staff help with your account, they look it up by its exact email and see only the account record above, how you sign in, your plan, where it comes from and your subscription's status (never your cases, workspaces, saved places, questions or location). Each lookup and each change (confirming your email, sending a reset email, a free plan period) is logged with who did it, why and when.</td><td>You ask for help, or staff need to fix a problem with your account</td><td>To help you and keep a record of what was done (legitimate interest)</td><td>While you have an account</td></tr>
-<tr><td>Beta tester code: if you use one, the code record notes your account's email and when you used it (the code itself is kept only as a hash)</td><td>You type a beta tester code</td><td>To give you the tester plan and let the owner turn it off (contract)</td><td>Until the owner deletes the code</td></tr>
+<tr><td>Beta tester code: if you use one, the code record notes your account's email and when you used it (the code itself is kept only as a hash)</td><td>You type a beta tester code</td><td>To give you the tester plan and let the owner or operations manager turn it off (contract)</td><td>Until the owner deletes the code</td></tr>
 <tr><td>Sign-in token, kept in your browser's storage and in a cookie (nf_jwt)</td><td>You sign in</td><td>Keeps you signed in. It is strictly necessary, so no cookie banner is needed for it</td><td>The cookie lasts one hour and is renewed while you use OSAP; it is removed when you sign out</td></tr>
-<tr><td>Server request logs: IP address, time, page or file requested, browser type</td><td>Every visit, kept by our host</td><td>Security, abuse prevention and keeping the site running (legitimate interests)</td><td>As set by our host, <span class="ph">[CHECK NETLIFY LOG RETENTION]</span></td></tr>
+<tr><td>Server request logs: IP address, time, page or file requested, browser type</td><td>Every visit, kept by our host</td><td>Security, abuse prevention and keeping the site running (legitimate interests). Our own server code never logs your email, your questions, your notes or what a feature returned</td><td>For the short period our host keeps logs (see Netlify's privacy policy)</td></tr>
+<tr><td>Questions you ask "Ask about this country", with the country</td><td>You ask a question (plans that include it)</td><td>To answer it from that country's cited sources. The question and the sources are sent to Anthropic, the AI provider, to write the answer (contract)</td><td>Not saved by us. A per-account count of questions a day is kept to enforce the daily limit. Anthropic handles API data under its own commercial terms</td></tr>
+<tr><td>Team record: team name, plan, seats, the admins' and members' emails, invites, and a log of team decisions (who did what, when, and the reason given)</td><td>You create, join or are invited to a Team, Organization or pilot</td><td>To run the team, its seats and billing, and give admins a record of team decisions (contract; for invitees, the team's legitimate interest)</td><td>While the team exists; a member's details go when they leave or are removed, except in the decision log</td></tr>
+<tr><td>Team cases: who belongs to a case and their role, invites, a log of case decisions, and the case's content</td><td>A team member creates or joins a case</td><td>To share a case among its members (contract). The content is encrypted on members' devices before it is sent, so we hold only data we cannot read; the membership and decision log are readable by us</td><td>Until the case is deleted</td></tr>
+<tr><td>Push watches and team alert areas: a watch's name, area, words, and the alert channel or browser push address</td><td>You turn on push alerts or a team admin adds an alert area</td><td>To send the alerts you asked for (contract)</td><td>Until you or the admin remove the watch, or the browser withdraws its permission</td></tr>
+<tr><td>Restricted feature access: a record that your account opened a restricted feature, with the account id and the feature</td><td>Only accounts given access to restricted features</td><td>To protect those features from misuse (legitimate interest)</td><td>For the period our host keeps logs</td></tr>
+<tr><td>Anonymous feature use counts: how many times each feature was opened or used each day, by plan (Free, Mid, Full, Team). No account id, email, device id or IP address is kept with them, and no cookie is used</td><td>You use OSAP while signed in (the sign-in is checked only to learn your plan)</td><td>To learn which features people use and improve OSAP (legitimate interest)</td><td>Each batch from your browser is added into the day's totals by plan the next day and then deleted; the daily totals are kept up to 400 days</td></tr>
 <tr><td>Emails you send us</td><td>You contact us</td><td>To answer you (legitimate interests)</td><td>As long as needed to resolve your request</td></tr>
 </table>
-<p>We do not receive your card or bank details. Stripe collects those when you pay.</p>
+<p>We do not receive your card or bank details. Stripe collects those when you pay. We also keep totals that count no one by name (accounts by plan, revenue, questions asked, feature use by plan) to run the business.</p>
 
 <h2>3. What stays on your device</h2>
 <p>OSAP keeps your work in your browser's own storage (local storage and IndexedDB): map points and photos, drawn areas, routes, imported shapes, keyword watches, workspaces, medical, evacuation and comms plans, analyst notes, and settings. None of this is sent to us. It leaves your device only if you export it, share a link, or turn on one of the optional features in section 5. Clearing your browser data deletes it, and so does Settings &gt; Erase this device (or opening OSAP with #panic on the end of the address), which erases it all at once after one confirm.</p>
@@ -57,7 +62,7 @@ nav{font-size:14px;color:var(--mut)}nav a{margin-right:12px}
 <p>To draw the map and answer some tools, your browser connects directly to these services. Each sees your IP address and what is requested, and handles it under its own privacy policy. We send them no name, email, notes or photos.</p>
 <table>
 <tr><th>Service</th><th>What it receives</th></tr>
-<tr><td>Map tile and imagery servers (OpenFreeMap, OpenStreetMap, OpenTopoMap, NASA GIBS, EOX and others in the layer list) <span class="ph">[UPDATE AFTER BASEMAP SWAP]</span></td><td>The map area on screen</td></tr>
+<tr><td>Map tile and imagery servers (OpenFreeMap, OpenStreetMap, OpenTopoMap, Esri ArcGIS, NASA GIBS, EOX and others in the layer list)</td><td>The map area on screen</td></tr>
 <tr><td>Open-Meteo</td><td>Rounded coordinates for weather, marine and air quality forecasts</td></tr>
 <tr><td>Photon (Komoot), Open-Meteo geocoding</td><td>Text you type into place search and the map center</td></tr>
 <tr><td>OSM routing servers (FOSSGIS, OSRM, Valhalla) and Overpass</td><td>Start, end and way points of a route, evacuation or medical plan, or an area being searched</td></tr>
@@ -69,7 +74,7 @@ nav{font-size:14px;color:var(--mut)}nav a{margin-right:12px}
 
 <h2>5. Optional features that send data elsewhere</h2>
 <ul>
-<li><strong>Sync my devices.</strong> If you pair devices, your saved work is encrypted on your device with a key made from your sync code and posted to public Nostr relays (<span class="ph">[CURRENT RELAY LIST, e.g. nos.lol, relay.primal.net]</span>). The relays and we cannot read it. They see an anonymous key, the encrypted data's size and timing, and your IP address. Photos are not synced.</li>
+<li><strong>Sync my devices.</strong> If you pair devices, your saved work is encrypted on your device with a key made from your sync code and posted to public Nostr relays (currently nos.lol, relay.primal.net, relay.snort.social, nostr.oxtr.dev and nostr-pub.wellorder.net). The relays and we cannot read it. They see an anonymous key, the encrypted data's size and timing, and your IP address. Photos are not synced.</li>
 <li><strong>Push to phone.</strong> Alerts go through ntfy.sh to a random channel name made on your device. Anyone who knows that name can read the alerts, and ntfy.sh sees them. The watch itself (its name, area, words and channel) is kept on our server, readable only by the owner's account and OSAP's own refresh job; it is not published.</li>
 <li><strong>On-device AI model.</strong> If you tap Download, the model files are fetched once from Hugging Face, which sees your IP address.</li>
 <li><strong>Export and share.</strong> Files and links you export or share go wherever you send them.</li>
@@ -77,8 +82,11 @@ nav{font-size:14px;color:var(--mut)}nav a{margin-right:12px}
 
 <h2>6. Who we share personal data with</h2>
 <ul>
-<li><strong>Stripe</strong> (Stripe, Inc. and its affiliates), our merchant of record through Stripe Managed Payments, which takes payment, handles tax, receipts and refunds, and sends us your subscription status. See <a href="https://stripe.com/privacy">Stripe's privacy policy</a>.</li>
-<li><strong>Netlify, Inc.</strong>, which hosts OSAP, stores your account record (Netlify Identity) and runs the tier check.</li>
+<li><strong>Stripe</strong> (Stripe, Inc. and its affiliates, including Link), which sells our plans through Stripe Managed Payments ("Sold through Link"), which takes payment, handles tax, receipts and refunds, and sends us your subscription status. See <a href="https://stripe.com/privacy">Stripe's privacy policy</a>.</li>
+<li><strong>Netlify, Inc.</strong>, which hosts OSAP, stores your account record (Netlify Identity) and the server records above, and runs the plan check.</li>
+<li><strong>Anthropic, PBC</strong>, which writes answers to "Ask about this country" questions. It receives the question and the cited sources, not your email or account details.</li>
+<li>Our staff and contractors who need it to support you or run OSAP, under confidentiality duties. Support staff see only what the support record row above describes. Our operations manager also sees the list of accounts and beta tester codes described above (never your cases, workspaces, saved places, questions, location or payment details) and cannot change your paid plan.</li>
+<li>A company that takes over OSAP, if that ever happens, under this policy.</li>
 <li>Authorities, where the law requires it, or to protect people from harm or OSAP from abuse.</li>
 </ul>
 <p>We do not sell or rent personal data, or share it for advertising.</p>
@@ -87,15 +95,18 @@ nav{font-size:14px;color:var(--mut)}nav a{margin-right:12px}
 <p>Our providers may process data in the United States and other countries. Where the law requires it, they rely on safeguards such as the EU Standard Contractual Clauses or the EU-US Data Privacy Framework.</p>
 
 <h2>8. Your rights</h2>
-<p>Depending on where you live (for example under the GDPR, UK GDPR or California law), you can ask to see, correct, delete or export your personal data, object to or restrict its use, and complain to your data protection authority. Email <span class="ph">[CONTACT EMAIL]</span> and we will answer within 30 days. Deleting your account cancels your subscription. We never sell or share personal data for cross-context advertising.</p>
+<p>Depending on where you live (for example under the GDPR, UK GDPR or California law), you can ask to see, correct, delete or export your personal data, object to or restrict its use, and complain to your data protection authority. Email <a href="mailto:support@axiom-intelligence-systems.com">support@axiom-intelligence-systems.com</a> and we will answer within one month, or tell you within that month if the law lets us take longer and we need to. We may need to confirm the request comes from you. We will not treat you differently for using these rights. If we turn down a request you can appeal by replying to our answer, and you can complain to your data protection authority or state attorney general. When we delete your account we also cancel any subscription on it. We never sell or share personal data for cross-context advertising.</p>
 
 <h2>9. Security</h2>
-<p>Connections use HTTPS. Passwords are stored only as a hash by Netlify Identity. Confirmation and password reset links are single-use and expire <span class="ph">[CHECK NETLIFY IDENTITY LINK EXPIRY]</span>. Access to account records is limited to what the tier check needs. No system is perfectly secure; if a breach affects your data we will tell you as the law requires.</p>
+<p>Connections use HTTPS. Passwords are stored only as a hash by Netlify Identity. Confirmation and password reset links are single-use and expire after a limited time. Access to account records is limited to what the tier check needs. No system is perfectly secure; if a breach affects your data we will tell you as the law requires.</p>
 
 <h2>10. Children</h2>
-<p>OSAP is not meant for children under 16 and we do not knowingly collect their data. Paid plans are for adults.</p>
+<p>OSAP is for adults. You must be 18 or older to create an account, and we do not knowingly collect personal data from anyone younger. If you think a child has made an account, tell us and we will delete it.</p>
 
 <h2>11. Changes</h2>
-<p>We will post changes here with a new effective date, and email paying subscribers about material ones.</p>
+<p>We will post changes here with a new version and effective date, and email account holders about material ones before they apply.</p>
+
+<h2>12. Contact</h2>
+<p>Axiom Intelligence Systems L.L.C., Yelm, Washington, United States · <a href="mailto:support@axiom-intelligence-systems.com">support@axiom-intelligence-systems.com</a></p>
 </body>
 </html>

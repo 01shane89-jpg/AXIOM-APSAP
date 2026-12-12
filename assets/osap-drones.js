@@ -69,7 +69,7 @@
         "Position " + esc(a.lat.toFixed(4) + ", " + a.lon.toFixed(4)) + (mgrs(a.lat, a.lon) ? " · MGRS " + esc(mgrs(a.lat, a.lon)) : "") + "<br>" +
         "Reported " + esc(zt(a.pos_ms)) + " (" + esc(ago(a.pos_ms)) + ")" + (a.mlat ? " · placed by receiver timing (MLAT)" : "") + "</p>" +
       (a.why ? '<p class="obs" style="margin:4px 0">Shown as a drone because of: ' + esc(a.why.join("; ")) + ".</p>" : "") +
-      (a.pat && a.pat.k === "orbit" ? '<p class="obs" style="margin:4px 0;color:' + ORB + '"><b>Flying an orbit or racetrack</b>: turned ' + esc(Math.abs(a.pat.turn)) + "° " + (a.pat.turn > 0 ? "clockwise" : "anticlockwise") +
+      (a.pat && a.pat.k === "orbit" ? '<p class="obs osap-locked-orbit" style="margin:4px 0;color:' + ORB + '"><b>Flying an orbit or racetrack</b>: turned ' + esc(Math.abs(a.pat.turn)) + "° " + (a.pat.turn > 0 ? "clockwise" : "anticlockwise") +
         " in " + esc(a.pat.min) + " min, staying within " + esc(a.pat.km) + " km of one point (dashed ring)." + (a.pat.role ? " " + esc(a.t) + " is a " + esc(a.pat.role) + "." : "") +
         '<br><span style="font-size:11px;color:inherit;opacity:.85">Common for surveillance, refuelling tracks, airborne early warning, training and holding. The shape only, from its own broadcast positions: not a mission. Rules ' + esc(a.pat.rules) + ".</span></p>" : "") +
       '<p class="obs" style="margin:4px 0">Source: ' + (track ? '<a href="' + esc(track) + '" target="_blank" rel="noopener noreferrer">' + esc(s.name || "") + " live track</a>" : esc(s.name || "")) +
@@ -89,8 +89,8 @@
       if (k === "uav" ? !ON.uav : !ON.mil) return;
       if (Date.now() - a.pos_ms > STALE) return;
       var orb = a.pat && a.pat.k === "orbit" && Array.isArray(a.pat.c);
-      if (a.tr && a.tr.length > 1) grp.addLayer(L.polyline(a.tr.map(function (p) { return [p[0], p[1]]; }), { pane: "airpane", color: orb ? ORB : k === "uav" ? "#b8860b" : "#607d8b", weight: orb ? 2.5 : 2, opacity: 0.8, dashArray: "4 4", interactive: false }));
-      if (orb) { var ring = L.circle(a.pat.c, { pane: "airpane", radius: Math.max(2, a.pat.km) * 1000, color: ORB, weight: 1.5, opacity: 0.7, dashArray: "6 6", fill: false, interactive: false }); ring.orbit = a.hex; grp.addLayer(ring); }
+      if (a.tr && a.tr.length > 1) grp.addLayer(L.polyline(a.tr.map(function (p) { return [p[0], p[1]]; }), { pane: orb ? "orbpane" : "airpane", color: orb ? ORB : k === "uav" ? "#b8860b" : "#607d8b", weight: orb ? 2.5 : 2, opacity: 0.8, dashArray: "4 4", interactive: false }));
+      if (orb) { var ring = L.circle(a.pat.c, { pane: "orbpane", radius: Math.max(2, a.pat.km) * 1000, color: ORB, weight: 1.5, opacity: 0.7, dashArray: "6 6", fill: false, interactive: false }); ring.orbit = a.hex; grp.addLayer(ring); }
       var ic = sym ? W.osapSym("air_" + k, { text: k === "uav" ? a.cs || a.t || "" : "" }) : null;
       var m = ic ? L.marker([a.lat, a.lon], { icon: ic, pane: "airpane", keyboard: false, title: (a.cs || a.hex) + (a.t ? " " + a.t : "") })
         : L.circleMarker([a.lat, a.lon], { pane: "airpane", radius: k === "uav" ? 7 : 5, color: "#fff", weight: 1.5, fillColor: k === "uav" ? "#b8860b" : "#607d8b", fillOpacity: 0.95,
@@ -109,7 +109,7 @@
       (DATA ? (function (b, old) {
         return '<p class="mlkey" style="margin:2px 0' + (old ? ";color:#c62828;font-weight:600" : "") + '">' + (old ? "Stale: " : "") + "data " + esc(ago(b).replace(" ago", "")) + " old (updated " + esc(zt(b)) + ").</p>";
       })(Date.parse(DATA.built), Date.now() - Date.parse(DATA.built) > STALE) : '<p class="mlkey" style="margin:2px 0">Loading…</p>') +
-      (orbiting().length ? '<p class="mlkey" style="margin:2px 0"><span style="background:none;border:2px dashed ' + ORB + ';border-radius:50%;width:9px;height:9px"></span>Flying an orbit or racetrack (shape only)</p>' : "") +
+      (orbiting().length ? '<p class="mlkey osap-locked-orbit" style="margin:2px 0"><span style="background:none;border:2px dashed ' + ORB + ';border-radius:50%;width:9px;height:9px"></span>Flying an orbit or racetrack (shape only)</p>' : "") +
       '<p class="mlkey" style="margin:2px 0">Only aircraft broadcasting ADS-B.</p>');
   }
 
@@ -122,7 +122,7 @@
     return (old ? '<b style="color:#c62828">Stale:</b> ' : "") + "Updated " + esc(zt(b)) + " (" + esc(ago(b)) + "). " +
       n + " drone" + (n === 1 ? "" : "s") + " and " + mil + " other military aircraft broadcasting worldwide" +
       (DATA.nopos && DATA.nopos.length ? "; " + DATA.nopos.length + " more drone" + (DATA.nopos.length === 1 ? "" : "s") + " heard without a position" : "") + "." +
-      (orbiting().length ? " <b>" + orbiting().length + "</b> flying an orbit or racetrack now." : "") +
+      (orbiting().length ? ' <b class="osap-locked-orbit">' + orbiting().length + ' flying an orbit or racetrack now.</b>' : "") +
       (failed.length ? " Not answering this time: " + esc(failed.join(", ")) + "." : "") + (ERR ? " Last update failed (" + esc(ERR) + "); showing the previous one." : "");
   }
   function listHtml() {
@@ -132,7 +132,7 @@
     var o = orbiting().sort(function (a, b) { var r = function (x) { return !x.pat.role ? 1 : /trainer/.test(x.pat.role) ? 2 : 0; }; return r(a) - r(b) || b.pat.min - a.pat.min; });
     var li = function (a, extra) { return '<li><button type="button" data-airgo="' + esc(a.hex) + '">' + esc(a.cs || a.hex.toUpperCase()) + (a.t ? " · " + esc(a.t) : "") + (extra || "") + " · " + esc(ago(a.pos_ms)) + "</button></li>"; };
     return (d.length ? '<ul class="airlist">' + d.map(function (a) { return li(a); }).join("") + "</ul>" : "") +
-      (o.length ? '<p class="mlkey" style="margin:4px 0 0"><b>Flying an orbit or racetrack now</b></p><ul class="airlist airorb">' + o.slice(0, 12).map(function (a) { return li(a, " · " + Math.abs(a.pat.turn) + "° in " + a.pat.min + " min"); }).join("") + "</ul>" : "");
+      (o.length ? '<p class="mlkey osap-locked-orbit" style="margin:4px 0 0"><b>Flying an orbit or racetrack now</b></p><ul class="airlist airorb osap-locked-orbit">' + o.slice(0, 12).map(function (a) { return li(a, " · " + Math.abs(a.pat.turn) + "° in " + a.pat.min + " min"); }).join("") + "</ul>" : "");
   }
   function panel() {
     var st = D.getElementById("air-st"), li = D.getElementById("air-list");
@@ -181,6 +181,8 @@
     css.textContent = "#ml-air .airlist{list-style:none;margin:2px 0 6px;padding:0}#ml-air .airlist button{font:inherit;font-size:12px;background:none;border:0;padding:2px 0;color:var(--accent,#1d5a86);text-decoration:underline;cursor:pointer;text-align:left}";
     D.head.appendChild(css);
     if (!map.getPane("airpane")) { map.createPane("airpane"); map.getPane("airpane").style.zIndex = 664; }
+    /* orbit rings and tracks (owner-only orbit finder) in their own pane, so a QA screenshot can leave them out (assets/osap-tier.js) */
+    if (!map.getPane("orbpane")) { map.createPane("orbpane"); map.getPane("orbpane").style.zIndex = 663; }
     grp = L.layerGroup();
     D.addEventListener("visibilitychange", function () { if (!D.hidden && (ON.uav || ON.mil)) load(); });
     if (ON.uav || ON.mil) run();

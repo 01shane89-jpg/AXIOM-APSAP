@@ -130,9 +130,36 @@
     "#thv .thfoot{margin-top:12px;font-size:12px;color:var(--muted,#555)}#thv code{font-size:11.5px;overflow-wrap:anywhere}" +
     "#thv .thck{border:1px solid var(--line,#ccc);border-radius:6px;margin:0 0 10px;padding:8px 12px}#thv .thck h3{margin:0 0 4px;font-size:14.5px}" +
     "#thv .thck ul{margin:4px 0 0;padding:0 0 0 18px}#thv .thck li{margin:3px 0;overflow-wrap:anywhere}#thv .thck ul.ths{padding:0;list-style:none}" +
-    "#thv .thsig-warn{font-weight:600;color:#9a3412}#thv .thtabs .thsh{display:none}#thv .thfig{font-size:15px;font-weight:700;margin:2px 0}" +
-    ":root[data-theme=dark] #thv .thsig-warn{color:#fdba74}@media (prefers-color-scheme:dark){:root:not([data-theme=light]) #thv .thsig-warn{color:#fdba74}}" +
+    "#thv .thoff{display:block;font-size:12px;font-weight:600;color:#9a3412;margin-top:2px}#thv .thsig-warn{font-weight:600;color:#9a3412}#thv .thtabs .thsh{display:none}#thv .thfig{font-size:15px;font-weight:700;margin:2px 0}" +
+    ":root[data-theme=dark] #thv .thsig-warn,:root[data-theme=dark] #thv .thoff{color:#fdba74}@media (prefers-color-scheme:dark){:root:not([data-theme=light]) #thv .thsig-warn,:root:not([data-theme=light]) #thv .thoff{color:#fdba74}}" +
     "@media (max-width:560px){#thv .thtop{padding:8px 12px 6px}#thv .thbody{padding:8px 12px 24px}#thv h2{font-size:16px}#thv .thtabs button{font-size:12.5px;padding:4px 3px}#thv .thtabs .thl{display:none}#thv .thtabs .thsh{display:inline}}";
+
+  /* A strand whose first headline shares fewer than two words with the story (its lead headline and its event words) was most
+     likely joined to it by mistake, so the reader is told before trusting it as part of this story's trail (7 Dec 2026: the US
+     Waltz story's timeline opened on "Trump's former advisor arrested"). The same word test as Go deeper's links to the same event
+     elsewhere (tools/threads_lib.mjs) and the claim trail scorecard (tools/scorecard_claim_trail.mjs); a machine match, never a
+     verdict, and the story's own headline always fits. */
+  var STOPW = {}; "the a an and or of to in on at for from with by as is are was were be been has have had it its this that these those after over into amid says said say will would could can new more than about up out not no but who what when where how why his her their our your".split(" ").forEach(function (w) { STOPW[w] = 1; });
+  function stem(w) {
+    if (/^(die[sd]|dying)$/.test(w)) return "die";
+    if (w.length > 6 && /ing$/.test(w)) return w.slice(0, -3);
+    if (w.length > 5 && /ied$/.test(w)) return w.slice(0, -3) + "y";
+    if (w.length > 5 && /ed$/.test(w)) return w.slice(0, -2);
+    if (w.length > 4 && /[^s]s$/.test(w)) return w.slice(0, -1);
+    return w;
+  }
+  function stemsOf(s) {
+    var o = {}; String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^\p{L}\p{N}\s]/gu, " ").split(/\s+/)
+      .forEach(function (w) { if (w.length > 2 && !STOPW[w]) o[stem(w)] = 1; });
+    return Object.keys(o);
+  }
+  function shared(A, B) { var n = 0; A.forEach(function (a) { if (B.some(function (b) { return a === b || (a.length >= 5 && b.length >= 5 && (a.indexOf(b) === 0 || b.indexOf(a) === 0)); })) n++; }); return n; }
+  function fewWords(t, r) {
+    if (!t || !r || (r[5] && r[5] === t.u)) return false;
+    var S = stemsOf(txt(r[6])); if (S.length < 2) return false;
+    return shared(S, stemsOf(txt(t.t))) < 2 && shared(S, (t.w || []).map(String)) < 2;
+  }
+  var OFFW = '<span class="thoff">Few words in common with this story: it may be a different one (machine word match)</span>';
 
   /* who owns and pays for the outlet (assets/osap-outletfacts.js, its Wikidata record), when that file is in */
   function about(link) { var Q = W.OSAP_OUTLETFACTSQ; return Q && Q.of(link) ? Q.html(link) : ""; }
@@ -141,14 +168,15 @@
     var u = safeUrl(r[5]), place = r[3] ? cName(r[3]) + (r[8] ? " (placed by where its stories are filed)" : "") : "country not known";
     return "<li>" + (u ? '<a href="' + esc(u) + '" target="_blank" rel="noopener noreferrer"><b>' + esc(r[0]) + "</b></a>" : "<b>" + esc(r[0]) + "</b>") +
       ' <span class="tho" style="display:inline">· ' + esc(KIND[r[1]] || "") + (r[1] === "state" ? " (a claim)" : "") + " · based in " + esc(place) + " · " + esc(when(r[4])) + "</span>" +
-      (r[6] && r[6] !== lead ? '<span class="tho">' + esc(txt(r[6])) + (r[7] ? " (machine translated)" : "") + "</span>" : r[7] ? '<span class="tho">Machine translated headline</span>' : "") + about(r[5]) + "</li>";
+      (r[6] && r[6] !== lead ? '<span class="tho">' + esc(txt(r[6])) + (r[7] ? " (machine translated)" : "") + "</span>" : r[7] ? '<span class="tho">Same headline as above (machine translated)</span>' : "") + about(r[5]) + "</li>";
   }
   function storyLine(t, s, key) {
     var ix = s[0], n = s[1], lead = t.rows[ix[0]], u = safeUrl(lead[5]), hl = txt(lead[6]);
     var state = ix.some(function (i) { return t.rows[i][1] === "state"; });
     return "<li>" + (u ? '<a class="tht" href="' + esc(u) + '" target="_blank" rel="noopener noreferrer">' + esc(hl) + "</a>" : '<span class="tht">' + esc(hl) + "</span>") +
-      (key === "said" ? '<span class="thclaim" title="What an official or agency says: their claim, not established fact">Claim</span>' : state ? '<span class="thclaim" title="Carried by state media: that government\'s line">State media</span>' : "") +
+      (key === "said" ? '<span class="thclaim" title="What an official or agency says: their claim, not established fact">Claim</span>' : state ? '<span class="thclaim" title="At least one of these reports is by state media: that government\'s line">Incl. state media</span>' : "") +
       '<span class="tho">' + esc(lead[0]) + (n > 1 ? " and " + plural(n - 1, "other outlet") : "") + " · " + esc(when(lead[4])) + "</span>" +
+      (fewWords(t, lead) ? OFFW : "") +
       '<details class="threp"><summary>' + (ix.length > 1 ? "All " + ix.length + " reports" : "Source") + "</summary><ul>" + ix.map(function (i) { return rowLine(t.rows[i], lead[6]); }).join("") + "</ul></details></li>";
   }
   function partsHtml(t) {
@@ -169,7 +197,7 @@
         var r = t.rows[i]; if (!r) return ""; var u = safeUrl(r[5]);
         return '<li><span class="thwhen">' + esc(when(r[4])) + (part[i] ? '<span class="thtag">' + esc(PART[part[i]][0]) + "</span>" : "") + "</span>" +
           (u ? '<a class="tht" href="' + esc(u) + '" target="_blank" rel="noopener noreferrer">' + esc(txt(r[6])) + "</a>" : '<span class="tht">' + esc(txt(r[6])) + "</span>") +
-          '<span class="tho">' + esc(r[0]) + " · " + esc(KIND[r[1]] || "") + (r[7] ? " · machine translated" : "") + "</span></li>";
+          '<span class="tho">' + esc(r[0]) + " · " + esc(KIND[r[1]] || "") + (r[7] ? " · machine translated" : "") + "</span>" + (fewWords(t, r) ? OFFW : "") + "</li>";
       }).join("") + "</ol>";
   }
   function connHtml(t, cc) {
@@ -269,11 +297,11 @@
         '<p class="thm">' + [k.state ? k.state + " state media" : "", k.public ? k.public + " public" : "", k.other ? k.other + " private or independent" : ""].filter(Boolean).join(", ") +
           " · " + [o.dom ? o.dom + " based in " + esc(cName(top.cc)) : "", o.out ? o.out + " elsewhere" : ""].filter(Boolean).join(", ") + "</p>" +
         // Share this trail (assets/osap-trail.js): the first report, repeats, denials and sources as one vertical picture
-        (W.OSAP_TRAIL ? '<button type="button" class="thshare" data-thshare title="A phone-sized picture of this story\'s reporting trail: the first report, who repeated it, headlines that deny or dispute it, and the sources. Claims, never a verdict.">Share this trail</button>' : "") +
+        (W.OSAP_TRAIL ? '<button type="button" class="thshare" data-thshare title="A phone-sized picture of this story\'s reporting trail: the earliest report OSAP holds, who repeated it, headlines that deny or dispute it, and the sources. Claims, never a verdict.">Share this trail</button>' : "") +
         // Play on the map (assets/osap-trailmap.js): the same trail played over time, outlets lighting up where they are based
         (W.OSAP_TRAILMAP ? ' <button type="button" class="thshare" data-thmap="' + esc(top.cc + ":" + top.id) + '" title="Play this story\'s reporting trail on the map: each outlet lights up when it published, where it is based. Claims, never a verdict.">Play on the map</button>' : "") +
         // Claim ledger (assets/osap-ledger.js): a disputed story followed past these 72 hours, for up to 30 days
-        (W.OSAP_LEDGERQ && W.OSAP_LEDGERQ.forThread(top.cc, top.id) ? ' <button type="button" class="thshare" data-thledger="' + esc(top.cc + ":" + W.OSAP_LEDGERQ.forThread(top.cc, top.id).id) + '" title="This story followed for up to 30 days: the first report, who repeated it, the official line, denials, figures that changed, and sensor checks. Claims, never a verdict.">Claim ledger</button>' : "") +
+        (W.OSAP_LEDGERQ && W.OSAP_LEDGERQ.forThread(top.cc, top.id) ? ' <button type="button" class="thshare" data-thledger="' + esc(top.cc + ":" + W.OSAP_LEDGERQ.forThread(top.cc, top.id).id) + '" title="This story followed for up to 30 days: the earliest report OSAP holds, who repeated it, the official line, denials, figures that changed, and sensor checks. Claims, never a verdict.">Claim ledger</button>' : "") +
         '<div class="thtabs" role="tablist">' + [["parts", "The story", "Story"], ["dev", "Timeline", "Timeline"], ["check", "Check it", "Check it"], ["conn", "Connections", "Links"], ["all", "All reports", "Reports"]].map(function (b) {
           return '<button type="button" role="tab" data-thtab="' + b[0] + '" aria-selected="' + (tab === b[0]) + '" aria-label="' + esc(b[1]) + '"><span class="thl">' + esc(b[1]) + '</span><span class="thsh">' + esc(b[2]) + "</span></button>"; }).join("") + "</div>" : "") +
       '</div><div class="thbody">' + body +
@@ -321,5 +349,5 @@
     box.remove(); box = null; D.removeEventListener("keydown", onKey); trail = [];
     if (back && back.focus) try { back.focus(); } catch (e) {}
   }
-  W.OSAP_THREADSQ = { load: load, get: get, find: find, ofLinks: ofLinks, open: open, close: close, isOpen: function () { return !!box; }, PART: PART, notes: notes };
+  W.OSAP_THREADSQ = { load: load, get: get, find: find, ofLinks: ofLinks, open: open, close: close, isOpen: function () { return !!box; }, PART: PART, notes: notes, _t: { fewWords: fewWords, stemsOf: stemsOf } };
 })();

@@ -4,6 +4,10 @@
      the tool just used (an area drawn: Area summary), what is on screen (Today: Story coverage), or a tool not used yet on this
      device. "Show me" points at the tool; "Next tip" shows another; "Turn off tips" (or Settings > Show tips) stops them.
      Tips keep coming, tools never used first, then the ones seen longest ago, until the user turns them off.
+   - Closing is turning off (Shane 6 Dec, from Kelsea's first run as a free user: "the user guide pop-up should turn off if the
+     user closed out of it. but they can turn it on if they want later"): the x on a tip, and the x or "No thanks" on the tour
+     offer, turn tips off on this device, and a short note says where to turn them back on (Settings > Show tips, or the
+     guide's "Tips and the tour" section). A card that goes by itself after LIFE does not count as closing.
    - Unobtrusive by rule: never in the first 40 s of a visit, never within 6 s of a tap or key, never over an open window, plan,
      menu or tool card, never over the phone's list sheet while it is raised (the tour offer waits for it too), at least 3 minutes apart (a follow-up 90 s), 3 a visit at most, gone by itself after 25 s.
    - Tour: the first visit after this ships offers a one-minute tour of the toolbar and Settings (Settings > Take the tour runs
@@ -355,7 +359,7 @@
     shownThisVisit++; lastShown = now; cardTip = tip;
     CARD = D.createElement("div"); CARD.id = "tipcard"; CARD.className = "leaflet-control"; CARD.setAttribute("role", "status"); CARD.setAttribute("data-tip", tip.id);
     var canShow = !!(tip.tool || tip.card || tip.sel);
-    CARD.innerHTML = '<div class="tiphd"><p><span class="tipk">Tip</span>' + tip.t + '</p><button type="button" class="tipx" data-tk="x" aria-label="Close this tip">&times;</button></div>' +
+    CARD.innerHTML = '<div class="tiphd"><p><span class="tipk">Tip</span>' + tip.t + '</p><button type="button" class="tipx" data-tk="x" aria-label="Close and turn off tips" title="Close and turn off tips">&times;</button></div>' +
       '<div class="tipb">' + (canShow ? '<button type="button" class="refresh primary" data-tk="show">Show me</button>' : "") +
       '<button type="button" class="refresh' + (canShow ? "" : " primary") + '" data-tk="next">Next tip</button>' +
       '<span class="tiplinks">' + (tip.guide && W.OSAP_GUIDE ? '<button type="button" class="tiplink" data-tk="guide">More in the guide</button>' : "") +
@@ -390,12 +394,12 @@
   function onCard(e) {
     var t = e.target.closest && e.target.closest("[data-tk]"); if (!t) return;
     var k = t.getAttribute("data-tk"), tip = cardTip;
-    if (k === "x") cardOff();
-    else if (k === "off") { set(false); cardOff(); toast("Tips are off. Settings, Show tips turns them back on."); }
+    if (k === "x" || k === "off") { set(false); cardOff(); toast(OFF_MSG); }
     else if (k === "next") { var n = pick(true, tip && tip.id); cardOff(); if (n) show(n.id, { keep: true }); }
     else if (k === "guide") { cardOff(); if (W.OSAP_GUIDE) W.OSAP_GUIDE.open(tip.guide); }
     else if (k === "show") { cardOff(); spot([{ tool: tip.tool, card: tip.card, sel: tip.sel, t: tip.t }], { single: true, title: "Tip" }); }
   }
+  var OFF_MSG = "Tips are off. To turn them back on: Settings, Show tips.";
   function toast(msg) {
     if (!todayOpen() && W.OSAP_ATAK && W.OSAP_ATAK.toast) { W.OSAP_ATAK.toast(msg); return; }
     css(); cardOff();
@@ -436,7 +440,7 @@
   var started = Date.now(), lastInput = Date.now(), lastShown = 0, shownThisVisit = 0;
   ["pointerdown", "keydown", "wheel", "touchstart"].forEach(function (k) { D.addEventListener(k, function () { lastInput = Date.now(); }, { capture: true, passive: true }); });
   /* the same list as the reviews ask, plus the first-run setup and the tips' own pieces: a tip never covers someone's work */
-  var BUSY = '[id$="dlg"],.osplit,#medplan,#epe,#lz-card,#meas-card,#atk-ring,#atk-pop,#tidy-pop,#ibpv,#guidedlg,#kd-sheet,#revdlg,#rvask,#mycc-setup,#tipcall,#atk-om:not([hidden])';
+  var BUSY = '[id$="dlg"],.osplit,#medplan,#epe,#lz-card,#meas-card,#atk-ring,#atk-pop,#tidy-pop,#ibpv,#guidedlg,#kd-sheet,#revdlg,#rvask,#mycc-setup,#tipcall,#tdoffer,#atk-om:not([hidden])';
   function busy() {
     if (D.visibilityState === "hidden") return true;
     /* the phone's list raised over the map: the user is reading it, and map tips would point under it */
@@ -464,14 +468,14 @@
     cardOff(); css(); lastShown = Date.now();
     CARD = D.createElement("div"); CARD.id = "tipcard"; CARD.className = "leaflet-control"; CARD.setAttribute("role", "status"); CARD.setAttribute("data-tip", "tour");
     CARD.innerHTML = '<div class="tiphd"><p><span class="tipk">New in OSAP</span>A one-minute tour of the toolbar, and tips that suggest a tool now and then.</p>' +
-      '<button type="button" class="tipx" data-to="x" aria-label="Close">&times;</button></div>' +
-      '<div class="tipb"><button type="button" class="refresh primary" data-to="go">Take the tour</button><button type="button" class="refresh" data-to="x">Not now</button>' +
+      '<button type="button" class="tipx" data-to="x" aria-label="Close and turn off tips" title="Close and turn off tips">&times;</button></div>' +
+      '<div class="tipb"><button type="button" class="refresh primary" data-to="go">Take the tour</button><button type="button" class="refresh" data-to="x">No thanks</button>' +
       '<span class="tiplinks"><button type="button" class="tiplink" data-to="off">Turn off tips</button></span></div>';
     CARD.addEventListener("click", function (e) {
       var t = e.target.closest && e.target.closest("[data-to]"); if (!t) return;
       var k = t.getAttribute("data-to"); cardOff();
       if (k === "go") tour();
-      else if (k === "off") { set(false); toast("Tips are off. Settings, Show tips turns them back on."); }
+      else if (k === "x" || k === "off") { set(false); toast(OFF_MSG); }
     });
     CARD.addEventListener("pointerenter", function () { clearTimeout(cardTimer); });
     CARD.addEventListener("focusin", function () { clearTimeout(cardTimer); });

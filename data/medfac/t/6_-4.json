@@ -19,6 +19,7 @@
 ["n14253217194",7.34907,-2.34312,"gh",{"name":"UENR Clinic","amenity":"clinic"}],
 ["n14355482288",7.81997,-3.52671,"ci",{"name":"Hôpital de kouassi datekro","amenity":"hospital"}],
 ["n14368493925",6.09695,-3.86099,"ci",{"name":"Centre médical La Colombie","amenity":"clinic","healthcare":"clinic"}],
+["n14421675158",7.03366,-2.09794,"gh",{"name":"Brosankro Health Center","healthcare":"clinic","healthcare:speciality":"fertility;blood_check","addr:housenumber":"2WM2+CVJ","addr:street":"Tepa - Goaso Road","addr:city":"New Brosankro"}],
 ["n5126056121",6.27281,-2.31929,"gh",{"name":"Chirano health center","name:en":"Chirano health center","amenity":"clinic"}],
 ["n5308402796",7.34383,-2.32865,"gh",{"name":"Opoku Clinic","amenity":"clinic","healthcare":"clinic"}],
 ["n5308402797",7.34315,-2.32747,"gh",{"name":"Healthlane Clinic","amenity":"clinic","healthcare":"clinic","operator":"Doctor Asare"}],

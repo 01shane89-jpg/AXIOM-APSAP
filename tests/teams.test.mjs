@@ -1,6 +1,7 @@
 // Team, Organisation and paid pilot (tools/tiers.mjs quote, tools/teams.mjs, netlify/functions/osap-teams.mjs): prices and
 // seats, roles, team isolation, decision records, the launch offer, the pilot credit, billing events (twice, late), seats on
-// Identity accounts, the tie to team cases, and team checkout refused while it is not open (Paddle removed 2026-12-04).
+// Identity accounts, the tie to team cases, team checkout refused while Stripe is not set up, and with it set up: the Stripe
+// checkout and seat change the function asks for, and Stripe's events through the webhook into the team and every seat.
 // Netlify Identity and Netlify Blobs are stand-ins.
 // Run from the repo root: node tests/teams.test.mjs
 import { memoryStore } from "./codes_store.mjs";
@@ -9,6 +10,7 @@ import { planOf, seatActive } from "../tools/owner.mjs";
 import { tierOfRoles } from "../tools/tiers.mjs";
 import { run, mine, readLog, actorOf, applyBilling, seatOf, writeSeats } from "../tools/teams.mjs";
 import { run as caseRun, getCase, listMine, actorOf as caseActor } from "../tools/cases.mjs";
+import { TERMS_VERSION, termsRecord } from "../tools/terms.mjs";
 
 let fails = 0, n = 0;
 function ok(c, m) { console.log((c ? "PASS " : "FAIL ") + m); if (!c) fails++; }
@@ -102,6 +104,11 @@ ok((await applyBilling(S, { ...e1, event: "evt_x", team: null, subscription: "su
 await refused(run(S, ADM, { cmd: "plan", op: op(), team: T, plan: "team", seats: 5 }), 400, "seats on a paid team are not changed by a team command");
 await applyBilling(S, bev(T, 2, "active", "2026-10-25T02:00:00Z", 5), NOW);
 ok((await S.get("t/" + T)).seats === 5, "billing's word sets the seats: 5 after the change was paid");
+// the launch discount taken off in Stripe and the place handed back (metadata osap_launch "0"): the place is free again
+await applyBilling(S, bev(T, "lb", "active", "2026-10-25T03:00:00Z", 5, { launch: false, launchBack: true }), NOW);
+ok(!((await S.get("launch")) || { teams: [] }).teams.includes(T) && (await S.get("t/" + T)).status === "active", "a handed-back launch place is freed; the team stays paid");
+await applyBilling(S, bev(T, "lb2", "active", "2026-10-25T03:30:00Z", 5, { launch: false }), NOW);
+ok(!((await S.get("launch")) || { teams: [] }).teams.includes(T), "a later event without the offer does not take the place again");
 // the identity side: writing seats
 const meta = { "u-adm": { roles: [] }, "u-mem": { roles: ["mid"], osap_beta: null } };
 const ID = { getUser: async (id) => { if (!meta[id]) throw new Error("gone"); return { id, appMetadata: meta[id] }; }, updateUser: async (id, b) => { meta[id] = b.app_metadata; } };
@@ -109,6 +116,23 @@ const w = await writeSeats(ID, a1.seats);
 ok(w === 2 && meta["u-mem"].osap_seat.team === T && meta["u-mem"].roles[0] === "mid", "seats are written to Identity, other metadata kept");
 ok((await writeSeats(ID, a1.seats)) === 0, "writing the same seats again writes nothing");
 ok(planOf({ email: "mem@test.org", app_metadata: meta["u-mem"] }, "", tierOfRoles) === "full", "the member now has Full");
+// a seat that starts calls the hook once (it cancels the person's own plan, tools/stripe.mjs seatReplacesPlan)
+{
+  const m2 = { "u-x": { roles: [], osap_plan: { tier: "mid", status: "active", subscription: "sub_x" } }, "u-y": { osap_seat: { team: T, until: "2099-01-01T00:00:00Z" } } };
+  const ID2 = { getUser: async (id) => ({ id, appMetadata: m2[id] }), updateUser: async (id, b) => { m2[id] = b.app_metadata; } };
+  const hooked = [];
+  const hook = async (u, seat) => { hooked.push([u.id, seat.team, !!(u.appMetadata || {}).osap_plan]); };
+  const sx = { team: T, until: "2099-01-01T00:00:00.000Z" };
+  await writeSeats(ID2, [{ uid: "u-x", seat: sx }], hook);
+  ok(hooked.length === 1 && hooked[0][0] === "u-x" && hooked[0][1] === T && hooked[0][2], "a new seat calls the hook once, with the account as it was (its own plan visible)");
+  await writeSeats(ID2, [{ uid: "u-x", seat: sx }], hook);
+  await writeSeats(ID2, [{ uid: "u-x", seat: { ...sx, until: "2099-02-01T00:00:00.000Z" } }], hook);
+  ok(hooked.length === 1, "the same seat again, or a seat renewed, does not call it again");
+  await writeSeats(ID2, Object.assign([{ uid: "u-y", seat: null }], { team: T }), hook);
+  ok(hooked.length === 1, "a seat taken away never calls it");
+  await writeSeats(ID2, [{ uid: "u-y", seat: sx }], async () => { throw new Error("stripe down"); });
+  ok(m2["u-y"].osap_seat && m2["u-y"].osap_seat.team === T, "a failing hook never undoes the seat");
+}
 
 /* ---------- team cases ---------- */
 const cADM = caseActor({ id: "u-adm", email: "adm@test.org", confirmed_at: "x" }), cMEM = caseActor({ id: "u-mem", email: "mem@test.org", confirmed_at: "x" });
@@ -160,6 +184,15 @@ await applyBilling(S, { kind: "subscription", event: "evt_o1", at: "2026-10-26T0
 tp = await S.get("t/" + P);
 ok(tp.plan === "org" && tp.seats === 30 && tp.pilot.used && tp.status === "active", "the Organisation year is on: 30 seats, the credit used");
 
+/* ---------- the last person on a paid team cannot leave it billing with nobody on it ---------- */
+{
+  const LS = memoryStore(), solo = acct("u-solo", "solo@test.org");
+  const sid = (await run(LS, solo, { cmd: "create", op: op(), name: "Solo", plan: "team", seats: 3 })).view.id;
+  await applyBilling(LS, bev(sid, "solo1", "active", "2026-10-25T01:05:00Z", 3), NOW);
+  await refused(run(LS, solo, { cmd: "leave", op: op(), team: sid }, { now: NOW }), 400, "the last person on a paid team cannot leave it billing with nobody on it");
+  const other = acct("u-solo2", "solo2@test.org"), sid2 = (await run(LS, other, { cmd: "create", op: op(), name: "Unpaid", plan: "team", seats: 3 })).view.id;
+  ok(!!(await run(LS, other, { cmd: "leave", op: op(), team: sid2 }, { now: NOW })), "an unpaid team can still be left by its last person");
+}
 /* ---------- launch places run out ---------- */
 const L = memoryStore();
 await L.setJSON("launch", { teams: Array.from({ length: 10 }, (_, i) => "team-" + String(i).padStart(32, "0")) });
@@ -199,11 +232,55 @@ const co = await call("tok-a", { cmd: "checkout", team: FT });
 ok(co.status === 503 && /not switched on/.test(co.j.error) && (await FS.get("t/" + FT)).version === before.version, "function: team checkout is refused while it is not open, and nothing changes");
 ok((await call("tok-a", { cmd: "seats", team: FT, seats: 9 })).status === 503, "function: a seat change is refused the same way");
 ok((await call("tok-a")).j.payments === null, "function: the team page is told payments are not open");
+// Stripe set up (sandbox key): the function builds the checkout from the team record, never from the page
+const stripeCalls = [];
+fn.useEnv((k) => ({ ...env, STRIPE_SECRET_KEY: "sk_test_x", STRIPE_PRICE_FULL: "price_f", STRIPE_MANAGED: "on" })[k]);
+fn.useFetch(async (u, o = {}) => {
+  const url = String(u), b = new URLSearchParams(o.body || "");
+  stripeCalls.push({ url, method: o.method, b, auth: (o.headers || {}).authorization, version: (o.headers || {})["stripe-version"] });
+  if (url.endsWith("/coupons")) return Response.json({ id: "coupon_1" });
+  if (url.endsWith("/checkout/sessions")) return Response.json({ id: "cs_1", url: "https://checkout.stripe.test/cs_1" });
+  if (url.endsWith("/subscriptions/sub_1") && o.method === "GET") return Response.json({ id: "sub_1", items: { data: [{ id: "si_1", quantity: 4, price: { unit_amount: 3900, product: "prod_1" } }] } });
+  if (url.endsWith("/subscriptions/sub_1")) return Response.json({ id: "sub_1" });
+  return Response.json({ error: { code: "not_here" } }, { status: 404 });
+});
+ok((await call("tok-a")).j.payments && (await call("tok-a")).j.payments.test === true, "function: with Stripe set up the team page is told payments are open (test keys)");
+const noTerms = await call("tok-a", { cmd: "checkout", team: FT });
+ok(noTerms.status === 403 && /Terms/.test(noTerms.j.error) && !stripeCalls.length, "function: an admin who has not agreed to the Terms cannot open checkout, and Stripe is not asked");
+fmeta["f-adm"] = { ...fmeta["f-adm"], osap_terms: termsRecord("prompt") };
+ok((await call("tok-b", { cmd: "checkout", team: FT })).status === 404 && !stripeCalls.length, "function: someone outside the team cannot open its checkout, and Stripe is not asked");
+const co2 = await call("tok-a", { cmd: "checkout", team: FT, seats: 1, price: 1 });
+const cp = stripeCalls.find((c) => c.url.endsWith("/coupons")), cs = stripeCalls.find((c) => c.url.endsWith("/checkout/sessions"));
+ok(co2.status === 200 && co2.j.url === "https://checkout.stripe.test/cs_1" && co2.j.test === true, "function: the admin gets Stripe's checkout page");
+ok(cp && cp.b.get("percent_off") === "30" && cp.b.get("duration") === "repeating" && cp.b.get("duration_in_months") === "12" && cp.b.get("max_redemptions") === "1", "the launch offer is a one-use coupon: 30% off for 12 monthly charges");
+ok(cs && cs.b.get("mode") === "subscription" && cs.b.get("line_items[0][quantity]") === "4" && cs.b.get("line_items[0][price_data][unit_amount]") === "3900" && cs.b.get("line_items[0][price_data][recurring][interval]") === "month",
+  "the session charges the team's own 4 monthly seats at US$39, whatever the page sent");
+ok(!cs.b.has("consent_collection[terms_of_service]"), "Stripe's own Terms box is off unless STRIPE_TOS=on");
+ok(cs.b.get("subscription_data[metadata][osap_team]") === FT && cs.b.get("subscription_data[metadata][osap_seats]") === "4" && cs.b.get("discounts[0][coupon]") === "coupon_1", "the team rides on the subscription, with the coupon");
+ok(cs.b.get("line_items[0][price_data][product_data][tax_code]") === "txcd_10103000" && cs.b.get("managed_payments[enabled]") === "true" && !cs.b.has("automatic_tax[enabled]") && cs.version === "2025-03-31.basil", "Managed Payments: tax code, no automatic_tax, the API version it needs");
+ok(cs.auth === "Bearer sk_test_x" && !JSON.stringify(co2.j).includes("sk_test"), "the key is used to call Stripe and never sent to the page");
+ok((await FS.get("t/" + FT)).status === "unpaid", "opening checkout changes nothing until Stripe says it was paid");
 // a paid team (as billing would record it), then the member joins and holds a seat
 const paidF = await applyBilling(FS, bev(FT, "f1", "active", new Date().toISOString(), 4, { interval: "month", periodEnds: new Date(Date.now() + 30 * DAY).toISOString() }));
 await writeSeats(FID, paidF.seats);
 ok((await FS.get("t/" + FT)).status === "active" && fmeta["f-adm"].osap_seat.team === FT, "billing opens the team and the admin's seat");
-await call("tok-a", { cmd: "invite", op: op(), team: FT, email: "fb@test.org" });
+// a new invite on a paid team emails the generic welcome from support@ once (tools/mail.mjs), never the admin's words
+const sent = [];
+fn.useMail(() => ({ sendMail: async (m) => { sent.push(m); return { messageId: "m1" }; } }));
+const noMail = await call("tok-a", { cmd: "invite", op: op(), team: FT, email: "fx@test.org" });
+ok(noMail.status === 200 && noMail.j.emailed === "off" && !sent.length, "function: with no mailbox set up the invite still works and says no email went out");
+await call("tok-a", { cmd: "uninvite", op: op(), team: FT, email: "fx@test.org" });
+const mailEnvOn = (k) => ({ ...env, STRIPE_SECRET_KEY: "sk_test_x", STRIPE_PRICE_FULL: "price_f", STRIPE_MANAGED: "on", OSAP_MAIL_USER: "support@test.org", OSAP_MAIL_PASS: "abcd efgh ijkl mnop" })[k];
+fn.useEnv(mailEnvOn);
+const invOp = op();
+const inv1 = await call("tok-a", { cmd: "invite", op: invOp, team: FT, email: "fb@test.org" });
+ok(inv1.status === 200 && inv1.j.emailed === "sent" && sent.length === 1 && sent[0].to === "fb@test.org" && sent[0].from === "Axiom Support <support@test.org>" && sent[0].subject === "Welcome to your OSAP Team plan",
+  "function: a new invite on a paid team emails the address from support@");
+ok(/https:\/\/osap\.test/.test(sent[0].text) && !sent[0].text.includes("Function team") && /Press Join team/.test(sent[0].text), "the email is the generic welcome with the app's address, without the team's name");
+ok((await call("tok-a", { cmd: "invite", op: invOp, team: FT, email: "fb@test.org" })).j.emailed === null && sent.length === 1, "the same invite sent twice (a retry) emails once");
+await call("tok-a", { cmd: "uninvite", op: op(), team: FT, email: "fb@test.org" });
+const inv2 = await call("tok-a", { cmd: "invite", op: op(), team: FT, email: "fb@test.org" });
+ok(inv2.j.emailed === "recent" && sent.length === 1, "inviting the same address again within hours sends no second email");
 const jn = await call("tok-b", { cmd: "accept", op: op(), team: FT });
 ok(jn.status === 200 && fmeta["f-mem"].osap_seat && fmeta["f-mem"].osap_seat.team === FT, "function: a member who joins a paid team gets a seat at once");
 fmeta["f-mem"].osap_seat = null; // a seat write that failed
@@ -214,6 +291,39 @@ await call("tok-c");
 ok(fmeta["f-out"].osap_seat === null, "function: a seat for a team the account is not in is taken away");
 const lg = await call("tok-b", null);
 ok(!JSON.stringify(lg.j).includes("fa@test.org"), "function: a member does not see the admin's email");
+// a seat change on the paid team: Stripe's item gets the new quantity, prorated now; the team changes only when Stripe says so
+stripeCalls.length = 0;
+const sc = await call("tok-a", { cmd: "seats", team: FT, seats: 6 });
+const up = stripeCalls.find((c) => c.method === "POST" && c.url.endsWith("/subscriptions/sub_1"));
+ok(sc.status === 200 && up && up.b.get("items[0][id]") === "si_1" && up.b.get("items[0][quantity]") === "6" && up.b.get("proration_behavior") === "always_invoice" && up.b.get("metadata[osap_seats]") === "6",
+  "function: 6 seats is the subscription item's new quantity, prorated and invoiced now");
+ok((await FS.get("t/" + FT)).seats === 4, "the team still has 4 seats until Stripe confirms");
+ok((await call("tok-b", { cmd: "seats", team: FT, seats: 9 })).status === 403, "function: a member cannot change seats");
+ok((await call("tok-a", { cmd: "seats", team: FT, seats: 1 })).status === 400, "function: fewer seats than people is refused");
+ok((await call("tok-a", { cmd: "checkout", team: FT })).status === 400, "function: a paid team is not sent to checkout again");
+// Stripe's events through the webhook: the subscription's metadata finds the team; the seat count and paid-through date follow
+const wh = await import("../netlify/functions/stripe-webhook.mjs");
+wh.useStore(() => FS); wh.useIdentity(() => FID);
+const whSecret = "whsec_test_teams";
+env.STRIPE_WEBHOOK_SECRET = whSecret; env.STRIPE_PRICE_FULL = "price_f";
+async function deliver(evObj) {
+  const raw = JSON.stringify(evObj), t = Math.floor(Date.now() / 1000);
+  const k = await crypto.subtle.importKey("raw", new TextEncoder().encode(whSecret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const v1 = Array.from(new Uint8Array(await crypto.subtle.sign("HMAC", k, new TextEncoder().encode(t + "." + raw))), (x) => x.toString(16).padStart(2, "0")).join("");
+  return (await wh.default(new Request("https://osap.test/api/stripe-webhook", { method: "POST", headers: { "stripe-signature": "t=" + t + ",v1=" + v1 }, body: raw }))).status;
+}
+const endS = Math.floor(Date.now() / 1000) + 40 * 86400;
+const subEv = (id, type, status, seats, created) => ({ id, type, created, data: { object: { id: "sub_1", status, metadata: { osap_team: FT, osap_plan: "team", osap_interval: "month", osap_seats: String(seats) },
+  items: { data: [{ id: "si_1", quantity: seats, current_period_end: endS, price: { id: "price_x", unit_amount: 3900 } }] } } } });
+const nowS = Math.floor(Date.now() / 1000);
+ok((await deliver(subEv("evt_w1", "customer.subscription.updated", "active", 6, nowS + 5))) === 200 && (await FS.get("t/" + FT)).seats === 6, "webhook: Stripe's update gives the team 6 seats");
+ok((await FS.get("t/" + FT)).until === new Date((endS + 3 * 86400) * 1000).toISOString(), "webhook: seats stay open to the item's period end plus the grace days");
+ok(!(fmeta["f-adm"].roles || []).includes("full") && fmeta["f-adm"].osap_seat && fmeta["f-adm"].osap_seat.team === FT, "webhook: a team's event writes seats, never a personal plan role");
+ok((await deliver(subEv("evt_w2", "customer.subscription.deleted", "canceled", 6, nowS + 10))) === 200 && (await FS.get("t/" + FT)).status === "ended" && fmeta["f-mem"].osap_seat === null,
+  "webhook: canceling ends the team and takes every seat away");
+const bad = { ...subEv("evt_w3", "customer.subscription.updated", "active", 6, nowS + 20) };
+const r401 = await wh.default(new Request("https://osap.test/api/stripe-webhook", { method: "POST", headers: { "stripe-signature": "t=1,v1=00" }, body: JSON.stringify(bad) }));
+ok(r401.status === 401 && (await FS.get("t/" + FT)).status === "ended", "webhook: an unsigned event changes nothing");
 globalThis.fetch = realFetch;
 
 console.log(fails ? fails + " FAILED" : "all passed");

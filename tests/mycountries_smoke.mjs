@@ -271,7 +271,7 @@ let pick = null;
   const { ctx, p, errors } = await ctxOf(PHONE, testFlag);
   await ctx.route(/\/api\/osap-account$/, (r) => {
     const signed = !!(r.request().headers().authorization || "");
-    r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ ...out, signedIn: signed, email: signed ? "a@test" : null }) });
+    r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ ...out, signedIn: signed, email: signed ? "a@test" : null, terms: { ...out.terms, accepted: signed, at: signed ? "2026-10-01T00:00:00Z" : null } }) });
   });
   await p.goto(base, { waitUntil: "domcontentloaded" });
   await ready(p);

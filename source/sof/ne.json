@@ -46,8 +46,8 @@
    "phone_after_hours": "+227 20 72 26 61",
    "phone_src": "https://ne.usembassy.gov/",
    "phone_srcname": "the post's own website",
-   "phone_asof": "2026-11-26",
-   "fp": "742b769c13325631413a194267879c430df373e64d10fead78bf07147489c1af"
+   "phone_asof": "2026-12-09",
+   "fp": "df707bcc61d28d75f7eae014026b2e974f9c67938c965eb0c2fb6a260ae73ca2"
   }
  ],
  "airports": [
@@ -346,8 +346,8 @@
    "coord_basis": "OpenStreetMap",
    "src": "https://www.openstreetmap.org/node/1711944234",
    "srcname": "OpenStreetMap (ODbL), barrier=border_control",
-   "asof": "2026-11-26",
-   "fp": "43f849e0f03d5e371131acae3c4eb5cd5c56f65064e72cddcd314a4b699f1349"
+   "asof": "2026-12-09",
+   "fp": "e46715eea03e58b20e59d783bc2cf2e8e230294cdfb4d3371b83bc3572e6fa64"
   },
   {
    "id": "sof:ne:xing:node-2833525680",
@@ -363,13 +363,13 @@
    "coord_basis": "OpenStreetMap",
    "src": "https://www.openstreetmap.org/node/2833525680",
    "srcname": "OpenStreetMap (ODbL), barrier=border_control",
-   "asof": "2026-11-26",
-   "fp": "b842ab892e17ed1468285bb39cbdbf2b1aa7d809e7b61939a6e19bbe82b39b73"
+   "asof": "2026-12-09",
+   "fp": "97aa02d4ace949d79c6a7f014333a6cce337a65adf0a429bbdcc3c50cbe571bd"
   }
  ],
  "evac_sources": {
   "posts": "Researched list, filled from OpenStreetMap office=diplomatic country=US (ODbL); phone numbers as published on each post's own website, else as tagged in OpenStreetMap",
   "crossings": "OpenStreetMap barrier=border_control (ODbL), one point per crossing"
  },
- "evac_asof": "2026-11-26"
+ "evac_asof": "2026-12-09"
 }

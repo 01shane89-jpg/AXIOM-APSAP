@@ -36,13 +36,13 @@
    "src": "https://www.wikidata.org/entity/Q105607157",
    "srcname": "Wikidata",
    "coord_basis": "OpenStreetMap way/362095345",
-   "fp": "82b34f0093d25a1307c5a3eae0085dc1395199bc9982050af3d19091d57c3059",
+   "fp": "602a7cd1b13a41407870633e398b4d21ced53e70a6cc90bf03201702b05e659a",
    "web": "https://jm.usembassy.gov",
    "phone": "876-702-6000",
    "phone_after_hours": "1 (876) 702-6000",
    "phone_src": "https://jm.usembassy.gov/",
    "phone_srcname": "the post's own website",
-   "phone_asof": "2026-11-26"
+   "phone_asof": "2026-12-09"
   },
   {
    "id": "sof:jm:post:u-s-consulate-montego-bay",
@@ -60,8 +60,8 @@
    "phone": "8769530620",
    "phone_src": "https://www.openstreetmap.org/node/3810123434",
    "phone_srcname": "OpenStreetMap (ODbL), as tagged on the post",
-   "phone_asof": "2026-11-26",
-   "fp": "69c44d3f04eaf3015e8a892e85f076e44266c00f942de7d8bd0ed42ae3c57b5b"
+   "phone_asof": "2026-12-09",
+   "fp": "08db0b5e0f7cae139e4f32969e2a6bb8f592aacfed84c63c64ba94373e4778f5"
   }
  ],
  "airports": [
@@ -618,13 +618,13 @@
    "coord_basis": "OpenStreetMap",
    "src": "https://www.openstreetmap.org/way/688035634",
    "srcname": "OpenStreetMap (ODbL), barrier=border_control",
-   "asof": "2026-11-26",
-   "fp": "15319cc43023a4265e34c15d749565fa8ee601198bcdd7e8352ac68a5a0ec382"
+   "asof": "2026-12-09",
+   "fp": "15dcf06b5e035a684f912e0c206dec470b17ddff717a799e630669af9857f448"
   }
  ],
  "evac_sources": {
   "posts": "Researched list, filled from OpenStreetMap office=diplomatic country=US (ODbL); phone numbers as published on each post's own website, else as tagged in OpenStreetMap",
   "crossings": "OpenStreetMap barrier=border_control (ODbL), one point per crossing"
  },
- "evac_asof": "2026-11-26"
+ "evac_asof": "2026-12-09"
 }

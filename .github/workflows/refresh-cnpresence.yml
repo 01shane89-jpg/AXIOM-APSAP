@@ -2,20 +2,23 @@ name: Refresh Chinese presence
 
 # Once a month (tools/refresh_cnpresence.mjs): the "Chinese presence" data set for every country. AidData's Chinese development
 # finance projects (ODC-By; locations from OpenStreetMap, ODbL), PRC-linked organisations on the U.S. Consolidated Screening List
-# (public domain; DoD 1260H names via OpenSanctions, CC BY-NC, tagged nc) placed by GeoNames cities (CC BY), and Chinese-run
+# (public domain; DoD 1260H names from the Federal Register, public domain) placed by GeoNames cities (CC BY), hand-checked
+# military and dual-use sites (tools/presence-sites.json, each with its public sources), and Chinese-run
 # ports from Wikidata operator and owner records (CC0), into data/cnpresence/<cc>.json and data/cnpresence/index.json. Every record is
 # a source claim with a fingerprint. Keyless, no account. A run on any branch other than main parks its output on
 # claude/cnpresence-preview-data instead of committing.
 on:
   schedule:
     - cron: "17 5 3 * *"
+  # also on main when the builder or the hand-checked sites change (tools/presence-sites.json), so a reviewed correction is
+  # live after the next deploy instead of waiting for the 3rd of the month
   push:
-    branches: [claude/cn-presence*]
-    paths: [tools/refresh_cnpresence.mjs, .github/workflows/refresh-cnpresence.yml]
+    branches: [main, claude/cn-presence*]
+    paths: [tools/refresh_cnpresence.mjs, tools/presence_curated.mjs, tools/presence-sites.json, .github/workflows/refresh-cnpresence.yml]
   workflow_dispatch:
     inputs:
       only:
-        description: "Comma-separated sources to read (aiddata,uslists,ports; empty = all)"
+        description: "Comma-separated sources to read (aiddata,uslists,ports,curated; empty = all)"
         required: false
         default: ""
 
@@ -76,7 +79,8 @@ jobs:
           git commit -qm "Test output (cnpresence) $(date -u +'%Y-%m-%d %H:%MZ')"
           git push -qf origin HEAD:refs/heads/claude/cnpresence-preview-data
       # sold version only (tools/nc_strip.mjs): with the repository variable OSAP_COMMERCIAL set to true, non-commercial
-      # sources (the DoD 1260H names from OpenSanctions) are taken out of the files before they are committed
+      # sources are taken out of the files before they are committed (none in this data set since the DoD 1260H list is read
+      # from the Federal Register itself, public domain; the step stays so a future nc source is handled)
       - name: Strip non-commercial sources (sold version only)
         if: ${{ vars.OSAP_COMMERCIAL == 'true' }}
         run: node tools/nc_strip.mjs data/cnpresence

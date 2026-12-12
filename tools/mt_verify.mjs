@@ -13,6 +13,9 @@
 //     rule checks alone, as before.
 //   - The daily cap (MT_VERIFY_DAILY_CAP translations a UTC day per refresh lane, default DAILY_CAP) and the per-run cap
 //     (MT_VERIFY_RUN_CAP, default RUN_CAP) count every translation in an answered call; a refused call is not billed and not counted.
+//   - The daily cap is spread over the UTC day (pacedLeft): by the end of hour h a lane may have used (h + 1) / 24 of it, and an
+//     hour left unused carries forward. Before this (nightly run, 6 Dec 2026, translation scorecard) the busy lanes spent the whole
+//     cap by about 01:30 UTC, so headlines from the other 22 hours were never checked. MT_VERIFY_PACE=0 turns pacing off.
 //   - Every verdict is kept in data/live/mt-verify[-<lane>].json with the model the API reports, the prompt version and the time,
 //     keyed by the translation cache key and a hash of the English, so a translation is checked once. Logs carry counts only:
 //     never a headline, a translation or the key.
@@ -105,6 +108,16 @@ export function leftToday(st, now, cap) {
   return Math.max(0, cap - st.usage.items);
 }
 
+/** checks still allowed now with the day's cap spread over the UTC day: by the end of hour h, (h + 1) / 24 of the cap.
+ *  pace false: the whole day's remainder, as before. */
+export function pacedLeft(st, now, cap, pace = true) {
+  const left = leftToday(st, now, cap);
+  if (!pace) return left;
+  const share = Math.ceil((cap * (new Date(now).getUTCHours() + 1)) / 24);
+  return Math.max(0, Math.min(left, share - st.usage.items));
+}
+const paceOn = (o) => (o !== undefined ? !!o : process.env.MT_VERIFY_PACE !== "0");
+
 // The SDK is a dependency of the Netlify functions (netlify/package.json); the refresh job installs it only when the key is set.
 export async function sdkClient(key) {
   try {
@@ -128,7 +141,7 @@ const numEnv = (v, d) => (Number.isFinite(+v) && +v >= 0 && String(v).trim() !==
 
 /**
  * Check pairs [{ key, text, lang, en }] (most important first). Returns Map(index -> { ok, kinds }) for the pairs Claude answered;
- * the rest are unchecked. opts: { key, client, now, dailyCap, runCap, state, log }. Records every verdict in opts.state.
+ * the rest are unchecked. opts: { key, client, now, dailyCap, runCap, pace, share, state, log }. Records every verdict in opts.state.
  */
 export async function verifyPairs(pairs, opts = {}) {
   const log = opts.log || console.log, now = opts.now || Date.now(), st = opts.state, out = new Map();
@@ -137,8 +150,17 @@ export async function verifyPairs(pairs, opts = {}) {
   if (!key) { once(log, "Claude check: off (no ANTHROPIC_API_KEY), rule checks only"); return out; }
   const dailyCap = numEnv(opts.dailyCap !== undefined ? opts.dailyCap : process.env.MT_VERIFY_DAILY_CAP, DAILY_CAP);
   const runCap = numEnv(opts.runCap !== undefined ? opts.runCap : process.env.MT_VERIFY_RUN_CAP, RUN_CAP);
-  const left = Math.min(leftToday(st, now, dailyCap), runCap);
-  if (!left) { once(log, "Claude check: daily cap of " + dailyCap + " reached (" + st.usage.items + " today), rule checks only"); return out; }
+  // share < 1 leaves part of what is allowed now for the retries that run after this check (tools/mt_retry.mjs); with pacing an
+  // unused part carries to the next hour, so nothing is lost
+  const share = Number.isFinite(+opts.share) && +opts.share > 0 && +opts.share < 1 ? +opts.share : 1;
+  const pace = paceOn(opts.pace), paced = pacedLeft(st, now, dailyCap, pace);
+  const left = Math.min(share < 1 ? Math.floor(paced * share) : paced, runCap);
+  if (!left) {
+    once(log, leftToday(st, now, dailyCap)
+      ? "Claude check: this hour's share of the daily cap is used (" + st.usage.items + " of " + dailyCap + " today), rule checks only until the next hour"
+      : "Claude check: daily cap of " + dailyCap + " reached (" + st.usage.items + " today), rule checks only");
+    return out;
+  }
   const client = opts.client || (await sdkClient(key));
   if (!client) { once(log, "Claude check: Anthropic SDK not installed (npm ci --prefix netlify), rule checks only"); return out; }
   const todo = pairs.slice(0, left), batches = [];

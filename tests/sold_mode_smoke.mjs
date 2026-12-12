@@ -73,7 +73,8 @@ check(sold.otm === 0 && sold.eox === 0, "sold app: no OpenTopoMap (" + sold.otm 
 check(sold.bases.indexOf("topo") >= 0 && sold.bases.indexOf("sat") < 0 && sold.bases.indexOf("offline") < 0,
   "sold app with no imagery host: Topographic offered (vector), Satellite and Offline map left out (" + sold.bases.join(",") + ")");
 check(normal.routers.every(Boolean), "normal app: the free routers are named (" + normal.routers.join(", ") + ")");
-check(sold.routers.every((x) => x === "") && sold.rtr === 0, "sold app: no free router named or asked (" + sold.rtr + " requests)");
+/* driving goes to OSAP's own relay (/api/route/, Esri World routing, 2026-12-06); never a free router */
+check(sold.routers[0] === "/api/route/" && sold.routers[1] === "" && sold.routers[2] === "" && sold.rtr === 0, "sold app: no free router named or asked, driving through OSAP's relay (" + sold.routers.join(", ") + "; " + sold.rtr + " free-router requests)");
 check(soldOwn.bases.indexOf("sat") >= 0 && soldOwn.bases.indexOf("offline") >= 0 && soldOwn.own > 0 && soldOwn.eox === 0,
   "sold app with its own imagery host: Satellite back on that host (" + soldOwn.own + " requests), still no EOX (" + soldOwn.eox + ")");
 check(soldOwn.esri === 0, "sold app with its own imagery host: no Esri request (" + soldOwn.esri + ")");

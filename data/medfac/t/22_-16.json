@@ -2,6 +2,7 @@
 ["w1134364748",23.51899,-14.20768,"ma",{"aeroway":"helipad"}],
 ["w1262133969",23.60704,-15.86843,"ma",{"aeroway":"helipad"}],
 ["w1447105062",23.88645,-14.53201,"ma",{"aeroway":"helipad"}],
+["w1583671269",23.80585,-15.89527,"ma",{"name":"Hôpital Universitaire International Mohammed VI de Dakhla","amenity":"hospital","healthcare":"hospital"}],
 ["w251734061",22.5636,-14.3146,"ma",{"aeroway":"helipad","surface":"concrete"}],
 ["w251776350",23.71409,-15.92269,"ma",{"name":"Hôpital Hassan II مستشفى الحسن الثاني","name:en":"General Hospitals of Dakhla","amenity":"hospital","healthcare":"hospital","emergency":"yes"}],
 ["w312045913",23.48367,-15.94555,"ma",{"aeroway":"helipad","surface":"concrete"}],

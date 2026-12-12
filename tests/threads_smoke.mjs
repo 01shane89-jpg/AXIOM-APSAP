@@ -69,6 +69,23 @@ async function open(opts) {
   ok(devMs.every((v, i) => !i || v >= devMs[i - 1]), "the timeline runs oldest first");
   ok(dev.every((x) => /Z/.test(x)), "every timeline time shows Zulu");
   if (SHOTS) await p.locator("#thv .thp").screenshot({ path: SHOTS + "/threads-timeline.png" });
+  // a strand whose first headline shares few words with the story says so, and only those (the scorecard's word test)
+  const { want: offWant, got: offGot } = await p.evaluate((t) => {
+    const Q = window.OSAP_THREADSQ;
+    return { want: t.dev.map((i) => Q._t.fewWords(t, t.rows[i])), got: [...document.querySelectorAll("#thv .thdev > li")].map((li) => !!li.querySelector(".thoff")) };
+  }, pick);
+  ok(JSON.stringify(offWant) === JSON.stringify(offGot), `the timeline marks exactly the strands with few shared words (${offGot.filter(Boolean).length} of ${offGot.length})`);
+  const fx = await p.evaluate(() => {
+    const F = window.OSAP_THREADSQ._t.fewWords, t = { t: "Bus driver killed by falling rock", u: "https://a.example/lead", w: ["rock", "bus", "driver", "fall"] };
+    return [F(t, ["X", "other", "dom", "au", "2026-12-06T01:00", "https://b.example/1", "Police suspect car in street race"]),
+      F(t, ["Y", "other", "dom", "au", "2026-12-06T02:00", "https://b.example/2", "Rock falls on bus, driver killed"]),
+      F(t, ["Z", "other", "dom", "au", "2026-12-06T03:00", "https://a.example/lead", "Totally other words"]),
+      F({ t: "Nidal Hasan appeal", w: ["execut", "hasan"] }, ["V", "other", "out", "af", "2026-12-05T10:17", "https://c.example/", "Court clears way for Hasan execution"])];
+  });
+  ok(JSON.stringify(fx) === "[true,false,false,false]", "few-words test: off-topic marked; same words, the lead itself and a shared word start are not " + JSON.stringify(fx));
+  const scWords = (await import("../tools/threads_lib.mjs")).stems;
+  const sameStems = await p.evaluate((hs) => hs.map((h) => window.OSAP_THREADSQ._t.stemsOf(h).sort().join(" ")), ["Flights suspended after the floods died down", "Bona afluència de públic a la fira de Nadal", "Наводнение в Бангкоке: 12 погибших"]);
+  ok(sameStems.every((x, i) => x === [...scWords(["Flights suspended after the floods died down", "Bona afluència de públic a la fira de Nadal", "Наводнение в Бангкоке: 12 погибших"][i])].sort().join(" ")), "the page's word test matches Go deeper's own (tools/threads_lib.mjs stems)");
 
   await p.click('#thv [data-thtab="conn"]');
   const names = await p.evaluate(() => [...document.querySelectorAll("#thv .thnames button")].map((b) => b.getAttribute("data-thname")));

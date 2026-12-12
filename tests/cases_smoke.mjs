@@ -11,6 +11,7 @@ import { readFile } from "node:fs/promises";
 import { extname, join, normalize } from "node:path";
 import { chromium } from "playwright";
 import { memoryStore } from "./codes_store.mjs";
+import { TERMS_VERSION } from "../tools/terms.mjs"; // every account here has agreed to the Terms, so OSAP opens without the Terms screen
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".json": "application/json", ".png": "image/png", ".svg": "image/svg+xml", ".webmanifest": "application/manifest+json" };
 const root = process.cwd();
 const users = {
@@ -18,7 +19,7 @@ const users = {
   "tok-ana": { id: "u-ana", email: "ana@test.org", roles: ["full"] },
   "tok-view": { id: "u-view", email: "view@test.org", roles: [] },
 };
-const asUser = (w) => ({ id: w.id, email: w.email, created_at: "2026-10-01T00:00:00Z", confirmed_at: "2026-10-01T00:05:00Z", app_metadata: { roles: w.roles } });
+const asUser = (w) => ({ id: w.id, email: w.email, created_at: "2026-10-01T00:00:00Z", confirmed_at: "2026-10-01T00:05:00Z", app_metadata: { roles: w.roles, osap_terms: { version: TERMS_VERSION, at: "2026-10-01T00:00:00Z" } } });
 let base = "";
 const calls = [];
 async function file(res, p) {

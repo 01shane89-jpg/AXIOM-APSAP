@@ -1,4 +1,4 @@
-{"cc":"ht","at":"2026-11-07T10:43:38Z","base":"2026-11-07T10:41:51Z","m":[
+{"cc":"ht","at":"2026-12-06T03:58:16Z","base":"2026-12-06T03:56:35Z","m":[
 ["n1021104715",18.29081,-72.7375,{"man_made":"tower","tower:type":"communication"}],
 ["n1029717044",18.66352,-72.18441,{"man_made":"tower","tower:type":"communication"}],
 ["n1060337177",18.40889,-73.23787,{"man_made":"tower","tower:type":"communication"}],
@@ -32,6 +32,7 @@
 ["n13344676091",18.56587,-72.29875,{"communication:mobile_phone":"yes","man_made":"mast","tower:type":"communication"}],
 ["n13344854169",18.574,-72.31274,{"man_made":"mast","tower:construction":"lattice","tower:type":"communication"}],
 ["n13369307623",18.54837,-72.4063,{"communication:mobile_phone":"yes","man_made":"tower","tower:type":"communication"}],
+["n14397886585",18.73095,-72.40187,{"height":"60","man_made":"mast","material":"steel","tower:construction":"lattice","tower:type":"communication"}],
 ["n1444587333",18.37751,-72.58948,{"man_made":"tower","tower:type":"communication"}],
 ["n1454613535",19.2661,-72.03221,{"man_made":"tower","tower:type":"communication"}],
 ["n1523043889",18.32809,-73.85845,{"communication:radio":"yes","man_made":"mast","name":"Feeling FM","operator":"Station de Radio","tower:type":"communication"}],
@@ -88,6 +89,7 @@
 ["n1831501024",18.25181,-74.09732,{"ims:frequency":"107.1","man_made":"tower","name":"Vwa de Port- à-Piment","tower:type":"communication"}],
 ["n1929222310",18.58782,-72.27454,{"man_made":"tower","tower:type":"communication"}],
 ["n2009706133",18.59435,-72.26759,{"communication:mobile_phone":"yes","man_made":"mast","operator":"Natcom"}],
+["n2030139752",18.53462,-72.39428,{"man_made":"tower","operator":"Police","tower:construction":"lattice","tower:type":"communication"}],
 ["n2059875163",18.6087,-72.31875,{"man_made":"tower","tower:type":"communication"}],
 ["n2072431265",18.45747,-72.63376,{"man_made":"mast","tower:type":"communication"}],
 ["n2145905278",18.56246,-72.27716,{"man_made":"tower","tower:type":"communication"}],

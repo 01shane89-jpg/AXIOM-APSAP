@@ -2,12 +2,18 @@
 
 Standing rule (Shane, 1 Dec 2026): **if a capability can be used for more than awareness, it is locked to the owner's account and listed here.** This covers every SIGINT and MASINT-type capability, radar included.
 
+Second standing rule (Shane, 7 Dec 2026): **tools, not targets.** OSAP builds tools for understanding an area, not target lists, whether the feature is locked or not. Locking decides who sees a feature; this rule decides what a feature may produce at all. In practice:
+
+- **Active war zones are shown coarse and late** (rules `wz-v2`, `tools/warzones.json`, `tools/rfi_warzone.mjs`, `tools/refresh_nisar.py`). Inside a zone the radar jobs write only what they would have shown 30 days ago, as rings of 15 km or more centred on a 0.1-degree grid point (wz-v2, Shane 7 Dec 2026 "as close as possible on the rings"; 15 km is about the tools' typical accuracy and the floor never goes lower in an active war zone; wz-v1 was 30 km on a 0.25-degree grid): no fix, no pass lines, no outline, no pass list, no Watch alert for a new site, no single-pass flag at sea. This happens in the sealed job before anything is written, so nothing precise or recent from a zone reaches `rfi.json`, `rfi-new.json` or `nisar.json`. The page says why in the pop-up, and the terrain tools (Narrow the search, Best radar spots) refuse to run inside a zone (`assets/osap-radarsite.js`, copied zones kept in step by `tools/sync_warzones.mjs`). The first zone is Ukraine with the Russian border regions, Crimea and the Sea of Azov. Adding or removing a zone is Shane's decision.
+- **No profiles or models built from positions in an active war** (6 Dec 2026: the mobile air-defence site profile was declined on this basis). A customer can train its own profile on its own data, in its own environment.
+- **Identification stays with a person.** OSAP's tools point at ground worth checking; they do not name a specific structure as a military target.
+
 The code's copy of this list is `tools/locked.mjs`, and `tests/locked.test.mjs` checks that the two agree.
 
 ## How the lock works
 
 - **Deny by default.** Every other account gets `404 not found`: signed in or not, on any plan, during early access, team seats and beta codes included. The exceptions are named access (below) and the owner's account, which `tools/owner.mjs` `isOwner()` decides on the server. That's an Identity account with the `owner` role, or a confirmed email listed in `OSAP_OWNERS`.
-- **Staff are not the owner.** The support role (`tools/support.mjs`, Settings > Support) is a separate Identity role that `isOwner()` never reads, so support staff get the same `404` as everyone else. `tests/support.test.mjs` checks this.
+- **Staff are not the owner.** The support role (`tools/support.mjs`, Settings > Support) is a separate Identity role that `isOwner()` never reads, so support staff get the same `404` as everyone else. `tests/support.test.mjs` checks this. The same goes for the `qa` role that staff testers hold for QA notes (`tools/qa_notes.mjs`); `tests/qa_notes.test.mjs` checks it.
 - **Data is sealed before it leaves the job.** Each locked job encrypts its outputs and state with the owner key (`tools/seal_owner.mjs`, format `tools/seal_lib.mjs`). The repository, its `live-*` branches and GitHub Pages are public, so they only ever hold ciphertext. The public half of the key is `tools/owner-key.json`. The private half exists only as `OSAP_OWNER_KEY`, in the Netlify environment and in the GitHub Actions secrets.
 - **Serving.** `netlify/edge-functions/osap-locked.js` serves `/locked/<branch>/<file>` and the locked app files, and `netlify/edge-functions/osap-data.js` serves the locked `data/` paths. Both open files for the owner only.
 - **The page.** A locked app file is never sent to anyone else, so its layer, tools, Watch alerts and pop-ups never appear for them. The service worker never saves locked files (`OWNER_ONLY` in `sw.js`).
@@ -17,13 +23,14 @@ The code's copy of this list is `tools/locked.mjs`, and `tests/locked.test.mjs` 
 
 | Feature | Kind | App files | Data | Job |
 |---|---|---|---|---|
-| Possible radar emitters (Sentinel-1 RFI), triangulation, new-emitter and active-again Watch alerts, area check, answer key, activity timeline, radar heard at sea with the AIS ship check, the standing Thailand-Cambodia border and Ream watch, the confidence grade on each marker, a year of crossing lines for triangulation, the daily scorecard, possible L-band emitters from NISAR (#1006, #1010, #1011, #1013, watch-v1, conf-v1, fix-v2, score-v1, nisar-v1) | SIGINT | `assets/osap-rfi.js` | `live-rfi`: rfi.json, rfi-new.json, state.json.gz, score.json; `live-nisar`: nisar.json, nisar-state.json.gz | refresh-rfi.yml, refresh-nisar.yml |
-| Radar coverage and blind spots | SIGINT / planning | `assets/osap-radarcov.js` | none (worked out on the device) | none |
+| Possible radar emitters (Sentinel-1 RFI), triangulation, new-emitter and active-again Watch alerts, area check, answer key, activity timeline, radar heard at sea with the AIS ship check, the standing Thailand-Cambodia border and Ream watch, the confidence grade on each marker, a year of crossing lines for triangulation, the daily scorecard, possible L-band emitters from NISAR and their grade (#1006, #1010, #1011, #1013, watch-v1, conf-v1, fix-v2, score-v1, nisar-v1, lgr-v1) | SIGINT | `assets/osap-rfi.js` | `live-rfi`: rfi.json, rfi-new.json, state.json.gz, score.json; `live-nisar`: nisar.json, nisar-state.json.gz | refresh-rfi.yml, refresh-nisar.yml |
+| Radar coverage and blind spots; where a radar likely sits (emitter pop-up "Narrow the search") and best radar spots (long-press > Terrain), terrain profiles, one per kind of site, each with its held-out test card (`tools/radar_site_prior.py`; site lists stay out of the repository) | SIGINT / planning | `assets/osap-radarcov.js`, `assets/osap-radarsite.js` | none (worked out on the device) | none |
 | GPS interference (jamming) map | SIGINT (EW detection) | `assets/osap-gnss.js` | `data/live/gnss/`, `live-air`: gnss-state.json | refresh-air.yml |
 | Ships gone quiet near chokepoints, AIS position jumps (possible spoofing) | SIGINT / MASINT | `assets/osap-darkships.js` | `live-ais`: darkships.json, state.json, sanctions.json | refresh-darkships.yml |
 | Aircraft gone quiet mid-flight near hot spots | SIGINT / MASINT | `assets/osap-airdark.js` | `live-air`: dark.json, dark-state.json | refresh-air.yml |
 | Aircraft orbit and racetrack finder (Shane, 2 Dec) | SIGINT / MASINT | none (the orbit part of `assets/osap-drones.js` gets no data for anyone else) | `live-drones`: orbits.json (taken out of the public drones.json) | refresh-drones.yml |
 | Planes found in Sentinel-2 passes | MASINT / IMINT | `assets/osap-satplanes.js`, `osap-planes-lib.js`, `osap-planes-worker.js` | none (worked out on the device) | none |
+| North Korea underground facilities as published by CSIS Beyond Parallel and 38 North (Shane, 6 Dec: "keep that one locked to me and my team"). Source claims only: each point carries its source, date, link and how it was placed; where publications differ both stay. The plain list lives outside this repository (`tools/build_ugf.mjs` seals it) | GEOINT | `assets/osap-ugf.js`, `assets/osap-ugf-data.js` (sealed) | none (the sealed data file is an app file) | none |
 | Nobody's reporting this: places two of the sensors above flagged while no headline names them (Today card and map layer) | SIGINT / MASINT | `assets/osap-quiet.js` | `live-quiet`: quiet.json, heat-days.json.gz | refresh-quiet.yml |
 
 ## Named access
@@ -32,7 +39,7 @@ Shane can let a named account open some locked features. He did this for two peo
 
 - **Groups.** Each locked feature states its `groups` in `tools/locked.mjs`. A grant can name a whole group, and then it covers every locked feature in that group, including ones added later.
   - `radar`: possible radar emitters (with triangulation, Watch alerts, radar heard at sea and the standing watches) and radar coverage.
-  - `geoint`: radar coverage and planes found in Sentinel-2 passes.
+  - `geoint`: radar coverage, planes found in Sentinel-2 passes, and North Korea underground facilities (added 6 Dec 2026; "my team" read as everyone already granted this group).
 - **Only these can be granted:** the `radar` and `geoint` groups (`GRANT_GROUPS`) and aircraft gone quiet on its own (`GRANT_SINGLE`). GPS interference, ships gone quiet, the orbit finder and "Nobody's reporting this" stay owner-only, whatever a role or setting says.
 - **A new locked feature** must state its groups. Put a new radar or GEOINT feature in that group and everyone granted the group gets it. `tests/locked.test.mjs` checks that every feature states its groups.
 - **By exact account, on the server.** `netlify/edge-functions/osap-locked.js` gives a granted account only the files of the features it holds. Every other locked file still returns `404`. Named access never makes anyone the owner.

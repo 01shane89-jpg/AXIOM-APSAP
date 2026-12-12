@@ -16,7 +16,7 @@
 ["w1186437742",-17.46555,49.20049,"mg",{"name":"Centre Hospitalier de Référence de District Niveau I Alphonse Levy Vavatenina","amenity":"hospital","healthcare":"hospital","operator:type":"public"}],
 ["w1448172316",-17.79537,48.44251,"mg",{"name":"Aérodrome Feramanga Ambatondrazaka","aeroway":"aerodrome","icao":"FMMZ","iata":"WAM","wikidata":"Q4741169"}],
 ["w367222648",-17.65489,48.21422,"mg",{"aeroway":"aerodrome"}],
-["w463869468",-17.09552,49.81628,"mg",{"name":"Aérodrome de Sainte-Marie","name:en":"Sainte Marie Airport","aeroway":"aerodrome","icao":"FMMS","iata":"SMS","aerodrome:type":"public"}],
+["w463869468",-17.09552,49.81628,"mg",{"name":"Aérodrome de Sainte-Marie","name:en":"Sainte Marie Airport","aeroway":"aerodrome","icao":"FMMS","iata":"SMS","aerodrome:type":"public","wikidata":"Q2058359"}],
 ["w650044558",-16.99535,49.85251,"mg",{"amenity":"hospital","healthcare":"hospital"}],
 ["w650044559",-16.99538,49.85235,"mg",{"amenity":"hospital","healthcare":"hospital"}],
 ["w650044561",-16.99479,49.85208,"mg",{"amenity":"hospital","healthcare":"hospital"}],

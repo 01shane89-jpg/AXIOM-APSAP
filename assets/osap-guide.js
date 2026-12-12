@@ -26,7 +26,7 @@
   var S = [
     { id: "start", t: "Getting started", h:
       "<p>OSAP shows public reporting, weather and reference data for one country at a time, on a map and in lists. It works on a phone, a tablet or a computer, and keeps working with no signal once you have saved what you need.</p>" +
-      fig("today", "Today: the start screen") +
+      fig("today", "Today: weather, alerts and top stories") +
       "<h3>Pick a country</h3>" +
       ul(["Use the country list at the top. Countries are grouped by region.",
         "A red or orange dot beside a country means high or raised recent activity. It is an automatic count from worldwide feeds, not a threat rating.",
@@ -36,7 +36,7 @@
         "On a phone it is the small chip beside the gear. It always names the period in force.",
         "When reports are hidden by the period, the list says how many and offers " + b("Show all") + "."]) +
       "<h3>Today</h3>" +
-      ul(["Today opens each time you start the app. It shows the weather, warnings and alerts, top stories, a daily summary and what is new since your last visit.",
+      ul(["OSAP opens on the map, with a small card offering Today for the country on screen (tick " + b("Don't show this again") + " to stop it). To start on Today every time, pick " + b("Today") + " under " + b("Each time the app opens, start on") + " at the foot of Today. Today shows the weather, warnings and alerts, top stories, a daily summary and what is new since your last visit.",
         b("Economy") + " shows the currency against the U.S. dollar (30 days and a year), staple food and fuel prices where WFP reports markets, and inflation, each with a small trend line and a link to its source. Inflation is the government's own figure, marked " + b("Official claim") + ". A " + b("Watch") + " flag means a figure moved fast (currency down more than 10% in 30 days or 30% in a year, a staple food or fuel price up more than 20% in a month); such moves often come before unrest, but a flag is a computed signal, not an assessment. " + b("Full detail in the country brief") + " opens the brief with a page of all the figures.",
         "Search the news from the box at the top. Use quotes to keep a phrase together and a minus sign to leave a word out.",
         "Tap " + b("Open map") + " to go to the map. To start on the map every time, pick " + b("Map") + " at the foot of Today.",
@@ -55,6 +55,10 @@
         "Android or a computer: use the browser's Install or Add to Home screen option.",
         "Installed, OSAP opens full screen, can send watch alerts, and the browser is less likely to clear your saved maps.",
         "To open quickly on a phone, OSAP downloads only what your plan includes and what the open country needs: Thailand's flood and border maps load only for Thailand, and the border map only when you open it."]) },
+
+    { id: "course", t: "Course: video lessons", h:
+      "<p>Short video lessons on using OSAP, one to two minutes each, in the order you meet the app. Lesson 1 is free for every account. The others come with the plan that has the feature they teach.</p>" +
+      '<div class="gcourse" data-gcourse><p class="gtip">The lessons play on the OSAP site when you are signed in.</p></div>' },
 
     { id: "news", t: "News and stories on Today", h:
       "<p>Under the daily summary, Today has cards that help you see what is being reported and by whom. Each line is an outlet's own headline and link; OSAP does not judge whether a story is true.</p>" +
@@ -86,7 +90,7 @@
 
     { id: "toolbar", t: "The toolbar", h:
       "<p>Top to bottom, the toolbar holds:</p>" +
-      ul([b("Today") + ": back to the start screen.",
+      ul([b("Today") + ": weather, alerts and top stories for the country.",
         b("Search") + ": find a place, or type an MGRS, UTM or lat/long grid. Grids work with no signal. Tap a result for " + b("Save as point") + ", " + b("Route to here") + " or " + b("Copy grid") + ".",
         b("Search") + " finds more than places: a country by name or code (" + b("Estonia") + " or " + b("ee") + " opens it), a tool (" + b("Med plan") + ", " + b("Evac") + ", " + b("LZ finder") + ", " + b("Flight plan") + ", " + b("Terrain analysis") + "), a report (" + b("OSIR") + ", " + b("PowerPoint") + "), a data set (it goes on the map) or a setting (" + b("Dark map") + ", " + b("miles") + ", " + b("Offline maps") + "). Everyday words work too: " + b("hospital") + " finds Med plan, " + b("night") + " finds Dark map. The last row searches the news. On a computer press " + b("/") + " or " + b("Ctrl+K") + " (" + b("Cmd+K") + " on a Mac) to start typing, the arrow keys and Enter to pick, Esc to close.",
         b("Data sets") + ": the reporting topics, such as conflict, crime, natural disasters, public safety and news. Tick a set to show it on the map; tap its name to open its list. " + b("Clear map") + " takes everything off.",
@@ -373,7 +377,7 @@
     { id: "tips", t: "Tips and the tour", h:
       ul(["Now and then a small " + b("Tip") + " at the foot of the screen suggests a tool, chosen by what you are doing: after you draw an area it suggests " + b("Area summary") + "; on Today it points out " + b("Story coverage") + "; otherwise a tool you have not used yet.",
         b("Show me") + " rings the tool on screen and " + b("Open it") + " opens it. " + b("Next tip") + " shows another, " + b("More in the guide") + " opens this guide at the right place.",
-        "Tips never cover an open window, plan or menu, never come while you are tapping or typing, and come a few times a visit at most. They keep coming until you turn them off: press " + b("Turn off tips") + " on a tip, or untick " + b("Show tips") + " in Settings.",
+        "Tips never cover an open window, plan or menu, never come while you are tapping or typing, and come a few times a visit at most. They keep coming until you turn them off: close a tip with its " + b("×") + ", press " + b("Turn off tips") + ", or untick " + b("Show tips") + " in Settings. Once off they stay off on this device. To turn them back on, tick " + b("Show tips") + " in Settings or press " + b("Turn tips on") + " below.",
         b("Take the tour") + " in Settings rings each toolbar button in turn and says what it is for. Most sections of this guide have " + b("Show me in the app") + ", which does the same for that feature.",
         "What you have seen and used is kept on this device only, never sent anywhere.",
         b("Your tour") + ", below, ticks off each tour step you have seen. " + b("Resume") + " picks up at the first step you have not seen, and you can tap any step to start there. A " + b("Show me in the app") + " button you have used shows a tick."]) +
@@ -431,9 +435,11 @@
     /* a picture that has not been saved yet is left out rather than shown broken */
     Array.prototype.forEach.call(box.querySelectorAll(".gfig img"), function (im) { im.addEventListener("error", function () { var f = im.closest("figure"); if (f) f.hidden = true; }); });
     box.addEventListener("click", function (e) {
-      var t = e.target.closest && e.target.closest("[data-g],[data-gto],[data-gwalk],[data-gtgo]"); if (!t) return;
+      var t = e.target.closest && e.target.closest("[data-g],[data-gto],[data-gwalk],[data-gtgo],[data-gtips],[data-gplans]"); if (!t) return;
       e.preventDefault();
+      if (t.hasAttribute("data-gplans")) { if (W.OSAP_TIER && W.OSAP_TIER.open) { close(); W.OSAP_TIER.open(); } return; }
       if (t.hasAttribute("data-gwalk")) { if (W.OSAP_TIPS) W.OSAP_TIPS.walk(t.getAttribute("data-gwalk")); return; }
+      if (t.hasAttribute("data-gtips")) { if (W.OSAP_TIPS && W.OSAP_TIPS.set) { W.OSAP_TIPS.set(t.getAttribute("data-gtips") === "on"); progress(); } return; }
       if (t.hasAttribute("data-gtgo")) { var gv = t.getAttribute("data-gtgo"); if (W.OSAP_TIPS) W.OSAP_TIPS.tour(gv === "resume" ? "resume" : +gv); return; }
       var g = t.getAttribute("data-g"), to = t.getAttribute("data-gto");
       if (g === "close") close();
@@ -456,7 +462,9 @@
       T.seen === T.total ? "You have seen all " + T.total + " steps of the tour." : "You have seen " + T.seen + " of " + T.total + " steps. The ones without a tick are still to see.") + "</p>";
     h += '<div class="gtbtns">' + (T.seen === 0 ? '<button type="button" class="gshow gtgo1" data-gtgo="1">Take the tour</button>' :
       resume ? '<button type="button" class="gshow gtgo1" data-gtgo="resume">Resume at step ' + resume.n + ": " + esc(resume.name) + "</button>" +
-        '<button type="button" class="gshow" data-gtgo="1">Start again</button>' : '<button type="button" class="gshow gtgo1" data-gtgo="1">Take it again</button>') + "</div>";
+        '<button type="button" class="gshow" data-gtgo="1">Start again</button>' : '<button type="button" class="gshow gtgo1" data-gtgo="1">Take it again</button>') +
+      (W.OSAP_TIPS.on ? '<button type="button" class="gshow" data-gtips="' + (W.OSAP_TIPS.on() ? "off" : "on") + '" aria-pressed="' + (W.OSAP_TIPS.on() ? "true" : "false") + '">' +
+        (W.OSAP_TIPS.on() ? "Turn tips off" : "Turn tips on") + "</button>" : "") + "</div>";
     h += '<ol class="gtlist" aria-label="Tour steps">' + T.steps.map(function (x) {
       return '<li class="' + (x.seen ? "seen" : "") + '"><button type="button" data-gtgo="' + x.n + '"><span class="gtk" aria-hidden="true">' + (x.seen ? "&#10003;" : "") + "</span>" +
         '<span class="gtn">' + x.n + ".</span> " + esc(x.name) + '<span class="gts">' + (x.seen ? "Seen" : "Not seen") + "</span></button></li>";
@@ -469,6 +477,22 @@
     });
     h += '<p class="gtsum">' + b("Show me in the app") + ": used in " + nw + " of " + walks.length + " sections.</p>";
     el.innerHTML = h;
+  }
+  /* the Course section: each lesson with its plan; a video only where the plan allows it and the lesson is out. The list comes
+     from the plan's rules (OSAP_TIER.course()); the gate (netlify/edge-functions/osap-course.js) checks every video itself. */
+  function course() {
+    var el = box && box.querySelector("[data-gcourse]"), T = W.OSAP_TIER, L = T && T.course ? T.course() : null;
+    if (!el || !L || !L.length) return;
+    var names = { free: "Free", mid: "Mid", full: "Full" }, signed = T.signedIn && T.signedIn(), owner = T.owner && T.owner();
+    el.innerHTML = L.map(function (l) {
+      var plan = l.team ? "Team" : names[l.tier] || l.tier, can = owner || (T.allows && T.allows(l.tier)), body;
+      if (!l.ready && !owner) body = '<p class="gcsoon">Coming soon.</p>';
+      else if (!signed) body = '<p class="gcsoon">Sign in to watch.</p>';
+      else if (!can) body = '<p class="gcsoon">Comes with the ' + esc(plan) + ' plan. <button type="button" class="gshow" data-gplans>See plans</button></p>';
+      else body = '<video class="gvid" controls playsinline preload="none" poster="api/course/' + esc(l.id) + '.jpg" src="api/course/' + esc(l.id) + '.mp4" aria-label="Lesson ' + esc(l.n) + ": " + esc(l.title) + '"></video>' +
+        (!l.ready ? '<p class="gcsoon">Not published yet: only you can see it.</p>' : "");
+      return '<div class="gles"><h3>Lesson ' + esc(l.n) + ": " + esc(l.title) + ' <span class="gcplan">' + esc(plan) + " &middot; " + esc(l.mins) + "</span></h3><p>" + esc(l.about) + "</p>" + body + "</div>";
+    }).join("");
   }
   function go(id) {
     var body = box.querySelector(".gbody");
@@ -490,13 +514,14 @@
     if (!box) build();
     lastFocus = D.activeElement;
     box.hidden = false; D.documentElement.classList.add("guide-open");
-    progress();
+    progress(); course();
     var x = box.querySelector(".gx"); if (x) x.focus({ preventScroll: true });
     if (id) go(id); else box.querySelector(".gbody").scrollTop = 0;
   }
   function close() {
     if (!box || box.hidden) return;
     box.hidden = true; D.documentElement.classList.remove("guide-open");
+    Array.prototype.forEach.call(box.querySelectorAll("video"), function (v) { try { v.pause(); } catch (e) {} });
     if (lastFocus && lastFocus.focus) try { lastFocus.focus({ preventScroll: true }); } catch (e) {}
   }
   /* print the whole guide: every section shown (a find in progress is cleared), the app itself hidden by the print CSS */
@@ -510,6 +535,10 @@
     css.textContent =
       "#guidedlg{position:fixed;inset:0;z-index:100003;background:var(--surface,#F1F4F7);color:var(--ink,#1A2129);display:flex;flex-direction:column}" +
       "#guidedlg[hidden]{display:none}" +
+      "#guidedlg .gles{margin:12px 0 18px}#guidedlg .gles h3{margin:0 0 4px}#guidedlg .gcplan{font-weight:400;font-size:13px;color:var(--muted,#5A6672)}" +
+      "#guidedlg .gvid{display:block;width:100%;max-width:720px;aspect-ratio:16/9;background:#000;border-radius:8px}" +
+      "#guidedlg .gcsoon{color:var(--muted,#5A6672)}" +
+      "@media print{#guidedlg .gvid{display:none}}" +
       "#guidedlg .ghead{display:flex;align-items:center;gap:8px;padding:8px 8px 8px 16px;border-bottom:1px solid var(--line,#C9D1DA);background:var(--surface,#F1F4F7)}" +
       "#guidedlg .ghead h2{flex:1;margin:0;font-size:18px}" +
       "#guidedlg .gbtn{min-height:40px;padding:0 12px;border:1px solid var(--line,#C9D1DA);border-radius:8px;background:var(--surface2,#E7EBF0);color:inherit;font:inherit;font-size:14px;cursor:pointer}" +

@@ -17,9 +17,14 @@ import { earlyAccess, isOwner, planOf } from "../../tools/owner.mjs";
 import { tierOfRoles, PUSH, PUSH_TOTAL } from "../../tools/tiers.mjs";
 import { verifyActionsToken } from "../../tools/gh_oidc.mjs";
 import { subOk } from "../../tools/webpush.mjs";
+import { alertsFor } from "../../tools/team_watches.mjs";
 
 const REPO = "01shane89-jpg/AXIOM-APSAP", AUD = "osap-push", OWNER_KEY = "watches", MAX_BYTES = 20000;
 let storeFor = () => getStore({ name: "osap-push", consistency: "strong" });
+// team alert areas (tools/team_watches.mjs): each member's copy of the team areas they switched alerts on for
+let teamStores = () => ({ teams: getStore({ name: "osap-teams", consistency: "strong" }), watches: getStore({ name: "osap-team-watches", consistency: "strong" }) });
+/** tests only: stand-ins for the team stores */
+export function _testTeams(f) { teamStores = f; }
 let jwksFor = undefined;
 let listUsers = (o) => admin.listUsers(o);
 /** tests only: swap the store, GitHub's keys and Identity's account list */
@@ -56,7 +61,11 @@ async function everyone(store) {
     for (const w of (await read(store, b.key)).watches.slice(0, limitOf(plan))) all.push({ ...w, id: "w" + h + "-" + String(w.id).slice(1, 32), plan });
   }
   all.sort((a, b) => String(a.added || "").localeCompare(String(b.added || "")));
-  return { v: 1, watches: all.slice(0, PUSH_TOTAL) };
+  // team alert areas come after every personal watch and have their own cap (they never use a member's personal limit); a
+  // team store that cannot be read only leaves team alerts out this round
+  let team = [];
+  try { const T = teamStores(); team = await alertsFor(T.teams, T.watches); } catch (e) { console.log("osap push: team alerts unreadable"); }
+  return { v: 1, watches: all.slice(0, PUSH_TOTAL).concat(team.map(({ team: _t, ...w }) => w)) };
 }
 
 export default async (req) => {
@@ -103,6 +112,7 @@ export default async (req) => {
     if (w.wp != null) { const s = subOk(w.wp); if (!s) return out({ error: "this device's notification subscription does not check" }, 400); w.wp = s; }
     if (w.ntfy !== false) delete w.ntfy;
     delete w.plan;   // the plan is the server's to say, never the page's
+    delete w.kind; delete w.ledger; delete w.title;   // a claim watch is a Team seat's, made only from the team's list
     const i = o.watches.findIndex((x) => x.id === w.id);
     if (i < 0 && o.watches.length >= max) return out({ error: `Your plan keeps up to ${max} push watch${max === 1 ? "" : "es"}; stop one first.`, plan, max }, 409);
     w.added = new Date().toISOString().slice(0, 16) + "Z";

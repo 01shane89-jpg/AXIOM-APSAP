@@ -1,4 +1,4 @@
-{"cc":"pe","at":"2026-11-10T12:04:30Z","base":"2026-11-10T12:03:19Z","m":[
+{"cc":"pe","at":"2026-12-10T03:50:46Z","base":"2026-12-10T03:49:05Z","m":[
 ["n10007633177",-11.98312,-77.00825,{"man_made":"tower","tower:type":"communication"}],
 ["n10030164760",-5.05794,-80.14385,{"communication:mobile_phone":"yes","man_made":"mast","tower:type":"communication"}],
 ["n10049855849",-11.52501,-75.9048,{"man_made":"mast","tower:type":"communication"}],
@@ -192,6 +192,7 @@
 ["n14114127958",-4.70698,-80.12097,{"man_made":"mast","tower:type":"communication"}],
 ["n14174102188",-4.87449,-80.73625,{"man_made":"mast","tower:type":"communication"}],
 ["n14174116924",-4.87171,-80.71817,{"man_made":"mast","tower:type":"communication"}],
+["n14442328694",-13.54137,-71.96871,{"man_made":"mast","tower:construction":"lattice","tower:type":"communication"}],
 ["n1834398418",-8.37267,-74.56046,{"height":"10","man_made":"tower","name":"Radio Maranata","operator":"Radio Maranata","tower:type":"communication"}],
 ["n1906017832",-11.74399,-75.51628,{"man_made":"tower","tower:type":"communication"}],
 ["n2110806807",-5.195,-80.63765,{"man_made":"tower","tower:type":"communication"}],

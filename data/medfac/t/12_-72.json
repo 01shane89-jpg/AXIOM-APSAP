@@ -33,5 +33,5 @@
 ["w454408600",12.5425,-70.0586,"nl",{"name":"Dr. Horacio Oduber Hospital","amenity":"hospital","healthcare":"hospital","emergency":"yes","phone":"+297 527 4000","website":"https://www.arubahospital.com/","addr:housenumber":"1","addr:street":"Dr Horacio Oduber Boulevard"}],
 ["w96349087",12.53474,-70.03611,"nl",{"name":"Clinica Quiropractico Van Putten","amenity":"clinic","healthcare":"clinic","addr:housenumber":"27","addr:street":"Paradijswijk","addr:city":"Oranjestad"}],
 ["w97239049",12.54054,-70.05856,"nl",{"name":"Praktijk Gynecologie Punta Brabo","amenity":"clinic","healthcare":"clinic","healthcare:speciality":"gynaecology","addr:housenumber":"7","addr:street":"Caya Punta Brabo"}],
-["w97834000",12.50206,-70.0155,"nl",{"name":"Aeropuerto Internacional Reina Beatrix","name:en":"Queen Beatrix International Airport","operator":"Aruba Airport Authority N.V.","operator:type":"public","aeroway":"aerodrome","icao":"TNCA","iata":"AUA","aerodrome:type":"international","wikidata":"Q1139661"}],
+["w97834000",12.50204,-70.01551,"nl",{"name":"Aeropuerto Internacional Reina Beatrix","name:en":"Queen Beatrix International Airport","operator":"Aruba Airport Authority N.V.","operator:type":"public","aeroway":"aerodrome","icao":"TNCA","iata":"AUA","aerodrome:type":"international","wikidata":"Q1139661"}],
 ["w98891309",12.22439,-71.98475,"co",{"aeroway":"helipad"}]]

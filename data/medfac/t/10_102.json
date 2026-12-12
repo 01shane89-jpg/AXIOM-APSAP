@@ -7,6 +7,7 @@
 ["n12617805394",10.22231,103.9624,"vn",{"name":"Vinmec Duong Dong International Clinic","healthcare":"clinic","website":"https://www.vinmec.com/vie"}],
 ["n13137302105",10.62249,103.57377,"kh",{"aeroway":"helipad"}],
 ["n13353488802",10.68486,103.28588,"kh",{"name":"24h clinic & pharmacy","amenity":"clinic"}],
+["n14429807676",10.915,103.22543,"kh",{"aeroway":"helipad"}],
 ["n2141656855",11.65789,102.53993,"th",{"name":"Koh Kood Hospital","amenity":"hospital"}],
 ["n2394002459",10.62719,103.52249,"kh",{"name":"CT clinic","amenity":"hospital","healthcare":"hospital"}],
 ["n3478004971",11.65067,102.90911,"th",{"aeroway":"helipad"}],
@@ -39,6 +40,6 @@
 ["w373163662",10.50709,103.61639,"kh",{"amenity":"hospital","healthcare":"hospital"}],
 ["w429487547",10.61001,103.5148,"kh",{"aeroway":"helipad"}],
 ["w486311356",10.17216,103.99264,"vn",{"name":"Sân bay quốc tế Phú Quốc","name:en":"Phu Quoc International Airport","official_name":"Cảng hàng không quốc tế Phú Quốc","operator":"Sun Airport JSC","website":"https://www.phuquocinternationalairport.com/","aeroway":"aerodrome","icao":"VVPQ","iata":"PQC","wikidata":"Q1423325"}],
-["w664066810",10.91635,103.22762,"kh",{"name":"ព្រលានយន្តហោះតារាសាគរ","name:en":"Dara Sakor International Airport","operator":"Tianjin Union Development Group","aeroway":"aerodrome","icao":"VDDS","iata":"DSY"}],
+["w664066810",10.9162,103.22727,"kh",{"name":"ព្រលានយន្តហោះតារាសាគរ","name:en":"Dara Sakor International Airport","operator":"Tianjin Union Development Group","aeroway":"aerodrome","icao":"VDDS","iata":"DSY"}],
 ["w705313002",11.59463,102.56406,"th",{"name":"โรงพยาบาลเกาะกูด","amenity":"hospital","healthcare":"hospital"}],
 ["w746371094",10.33652,103.85671,"vn",{"name":"Vinmec","amenity":"hospital","healthcare":"hospital"}]]

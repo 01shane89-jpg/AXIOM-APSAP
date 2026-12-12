@@ -22,10 +22,11 @@ import fs from "node:fs";
 import http from "node:http";
 import path from "node:path";
 import { createRequire } from "node:module";
-import { fetchList, actionsToken, WEBPUSH_API } from "./push_lib.mjs";
+import { fetchList, actionsToken, WEBPUSH_API, missedFor, silentZero } from "./push_lib.mjs";
 import { rulesForPage } from "./tiers.mjs";
 import * as BRIEF from "./push_brief.mjs";
 import { isFlash, upgradeOf, wanted, lagMin, median } from "./flash_lib.mjs";
+import { findLedger, changes, remember, compose, ledgerAgeH, claimSilent, LEDGER_STALE_H, RULES as CWATCH } from "./claim_watch_lib.mjs";
 
 const STATE = process.env.PUSH_STATE || ".push-state/state.json";
 const NTFY = (process.env.PUSH_NTFY || "https://ntfy.sh").replace(/\/$/, "");
@@ -36,8 +37,12 @@ const now = Date.now();
 const SETTLE = Math.max(2, +(process.env.PUSH_SETTLE || 4)), SETTLE_MS = Math.max(100, +(process.env.PUSH_SETTLE_MS || 400));
 
 let list;
-try { list = (await fetchList()).watches; } catch (e) { console.log("push: could not read the push list:", e.message); process.exit(0); }
-if (!list.length) { console.log("push: no push watches"); process.exit(0); }
+// an unreadable list is a fault, not "no watches": the job goes red (exit 1) so a broken list read is never a silent zero
+try { list = (await fetchList()).watches; } catch (e) { console.log("push: SILENT ZERO: could not read the push list:", e.message); process.exit(1); }
+// team claim watches (tools/claim_watch_lib.mjs) compare a claim ledger, not a country page: kept apart from the area scan
+const claimList = list.filter((w) => w.kind === "claim");
+list = list.filter((w) => w.kind !== "claim");
+if (!list.length && !claimList.length) { console.log("push: no push watches"); process.exit(0); }
 
 function loadState() { try { return JSON.parse(fs.readFileSync(STATE, "utf8")); } catch (e) { return { watches: {} }; } }
 function saveState(s) { fs.mkdirSync(path.dirname(STATE), { recursive: true }); fs.writeFileSync(STATE, JSON.stringify(s)); }
@@ -84,7 +89,8 @@ async function scan() {
   }
   const byCc = {};
   list.forEach((w) => { const k = w.cc + (w.plan === "mid" ? "|mid" : ""); (byCc[k] = byCc[k] || []).push(w); });
-  const out = {}, failed = [], timing = [], queue = Object.keys(byCc), meta = { tz: {}, names: {} };
+  const out = {}, failed = [], empty = [], timing = [], queue = Object.keys(byCc), meta = { tz: {}, names: {} };
+  let pages = 0;
   // pages side by side (PUSH_PAGES, default 6: a runner has 4 cores and a page spends most of its time waiting for files)
   await Promise.all(Array.from({ length: Math.max(1, Math.min(8, +(process.env.PUSH_PAGES || 6))) }, async () => {
     while (queue.length) {
@@ -95,10 +101,16 @@ async function scan() {
         const tReady = Date.now();
         // the live layers load after the page: wait until the report count has held still for SETTLE checks SETTLE_MS apart
         // (default 4 x 400 ms; it was 3 x 1 s, which cost 3 to 4 s a page for the same matches), at most 30 s
+        let held = 0;
         for (let last = -1, same = 0, t0 = Date.now(); same < SETTLE && Date.now() - t0 < 30000; ) {
           const n = await p.evaluate(() => (window.TSAP.records || []).length);
-          same = n === last ? same + 1 : 0; last = n; await p.waitForTimeout(SETTLE_MS);
+          same = n === last ? same + 1 : 0; last = n; held = n; await p.waitForTimeout(SETTLE_MS);
         }
+        // SILENT ZERO (9 Dec 2026 CEO brief): a page that loads but holds no reports at all would match nothing for every watch
+        // on it and look like a quiet day. Every country page carries reports (news, hazards, warnings), so none is a fault:
+        // the page's watches are not counted as checked and keep what was seen, exactly as when the page fails to load.
+        if (!held) { empty.push(key); continue; }
+        pages++;
         if (key.endsWith("|mid") && !(await p.evaluate(() => !!(window.OSAP_DATA && window.OSAP_DATA.plan() && window.OSAP_DATA.plan().tier === "mid")))) throw new Error("Mid's data rules did not take");
         // each country's main time zone and name, from the page (the morning brief's clock for watches sent without one)
         if (!meta.tz[cc]) Object.assign(meta.tz, await p.evaluate(() => window.OSAP_TZMAP || {}));
@@ -115,8 +127,11 @@ async function scan() {
   }));
   await browser.close(); srv.close();
   if (failed.length) console.log("push: failed countries: " + failed.join("; "));
+  if (empty.length) console.log("push: countries whose page held no reports: " + empty.join(", "));
+  // one line every run, read by the speed scorecard (tools/speed_scorecard.mjs): pages checked, failed, empty
+  console.log(`push: scan: ${pages} page(s) checked, ${failed.length} failed, ${empty.length} empty`);
   if (process.env.PUSH_TIMING) console.log("push: page load + settle per country: " + timing.join(", "));
-  return { out, meta };
+  return { out, meta, pages, failed: failed.length, empty: empty.length };
 }
 
 // ---------- 2. sending ----------
@@ -194,9 +209,11 @@ function upgradeFor(w, m) {
   };
 }
 
-const { out: matches, meta } = await scan();
+const scanned = list.length ? await scan() : { out: {}, meta: { tz: {}, names: {} }, pages: 0, failed: 0, empty: 0 };
+const { out: matches, meta } = scanned;
 const state = TEST ? { watches: {} } : loadState();
-const next = { watches: {}, at: new Date(now).toISOString() };
+// miss: since when each watch has gone unchecked (its page failed or held nothing), kept until a check works (missedFor below)
+const next = { watches: {}, at: new Date(now).toISOString(), miss: TEST ? {} : missedFor(list, matches, state.miss, now) };
 let sentTotal = 0, noted = 0, failedSends = 0, held = 0, flashSent = 0, upSent = 0;
 const lags = [], lagS = [];   // minutes (old log line) and seconds, first report to the moment ntfy took the alert
 // 1. what is new for each watch
@@ -271,6 +288,49 @@ for (const j of jobs) {
   next.watches[w.id] = { seen, sent, sm, checked: now };
   console.log(`push: ${w.id} (${w.cc}${w.plan === "mid" ? ", mid" : ""}${w.flash ? ", flash only" : ""}): ${j.ms.length} matching, ${j.first ? "first check, noted only" : fresh.length + " new, " + j.done + " sent" + (more > 0 ? ", +" + more + " more" : "") + (j.upDone ? ", " + j.upDone + " follow-up" + (j.upDone === 1 ? "" : "s") : "")}`);
 }
+// 2b. team claim watches: what changed around each pinned claim since the last look, one alert per claim, inside the same cap.
+//     The first look only notes the ledger. A country file that cannot be read keeps what was remembered (nothing is called gone).
+const ledgerFiles = {};
+function ledgerFile(cc) {
+  if (cc in ledgerFiles) return ledgerFiles[cc];
+  let f;
+  try { const t = fs.readFileSync(`data/live/ledger/${cc}.js`, "utf8"); f = JSON.parse(t.slice(t.indexOf("=") + 1).trim().replace(/;\s*$/, "")); } catch (e) { f = undefined; }
+  return (ledgerFiles[cc] = f && Array.isArray(f.ledgers) ? f : undefined);
+}
+function ledgerLink(cc, id) { return LIVE + "?ldopen=" + encodeURIComponent(cc + ":" + id) + "#" + (cc === "th" ? "" : cc + "/") + "timeline"; }
+next.claims = {};
+let claimSent = 0, claimNoted = 0, claimHeld = 0, claimUnread = 0, claimStale = 0;
+const claimChecked = {};
+for (const w of claimList) {
+  const prev = (state.claims || {})[w.id], file = ledgerFile(w.cc);
+  // unreadable, or older than LEDGER_STALE_H: not compared (a stopped ledger build must never read as "the story went quiet")
+  if (!file || ledgerAgeH(file, now) > LEDGER_STALE_H) {
+    if (file) claimStale++; else claimUnread++;
+    if (prev) next.claims[w.id] = prev;
+    continue;
+  }
+  claimChecked[w.id] = true;
+  const l = findLedger(file, w.ledger);
+  if (TEST) {
+    const ok = await send(w, { title: one("[test] Team claim watch: " + (w.title || w.name), 120), message: (l ? "This claim is followed: " + one(l.t, 160) : "OSAP no longer follows this story.") +
+      "\nYou will be told when a new official line, a dispute, a changed figure or a quiet spell shows up. Sources' claims, not verified.", click: ledgerLink(w.cc, w.ledger), tags: ["osap"], priority: 3 });
+    if (ok) sentTotal++; else failedSends++;
+    continue;
+  }
+  if (!prev) { next.claims[w.id] = remember(null, l, now); claimNoted++; console.log(`push: ${w.id} (claim, ${w.cc}): first check, noted only`); continue; }
+  const ch = changes(prev, l, now);
+  if (!ch.length) { next.claims[w.id] = remember(prev, l, now) || prev; continue; }
+  if (sentTotal >= PER_RUN) { next.claims[w.id] = prev; claimHeld++; continue; }      // told on the next run
+  if (await send(w, compose(w, ch, ledgerLink(w.cc, w.ledger)))) { sentTotal++; claimSent++; next.claims[w.id] = remember(prev, l, now); }
+  else { failedSends++; next.claims[w.id] = prev; }
+  console.log(`push: ${w.id} (claim, ${w.cc}): ${ch.length} change(s): ${ch.map((c) => c.kind).join(", ")}`);
+}
+// one line every run with claim watches, so a quiet claim path can be told from a broken one (counts only)
+next.claimMiss = TEST ? {} : missedFor(claimList, claimChecked, state.claimMiss, now);
+if (claimList.length) {
+  console.log(`push: claims: ${Object.keys(claimChecked).length} checked, ${claimUnread} unreadable, ${claimStale} stale`);
+  console.log(`push: ${claimList.length} team claim watch(es) (${CWATCH}): ${claimSent} sent, ${claimNoted} noted, ${claimHeld} held for the next run`);
+}
 // 3. morning briefs, one a local day per channel, after the alerts and inside the same cap. A channel one of whose countries did
 //    not load this run waits for the next check (still inside its morning), so a brief never says "nothing" for want of data.
 let briefs = 0, briefsHeld = 0;
@@ -292,6 +352,12 @@ console.log(`push: ${briefs} morning brief(s) sent, ${briefsHeld} held for the n
 next.gone = { ...(state.gone || {}) }; for (const k of goneNow) next.gone[k] = now;
 { const live = new Set(list.map(subKey).filter(Boolean)); Object.keys(next.gone).forEach((k) => { if (!live.has(k)) delete next.gone[k]; }); }
 if (!TEST) saveState(next);
+// SILENT ZERO (9 Dec 2026 CEO brief): an alert job that runs green while checking nothing tells a customer their area was quiet.
+// Red (exit 1) when no page could be checked at all, or when any watch has gone unchecked for STALE_H hours or more; the same for
+// team claim watches, whose ledger file must be readable and fresh (tools/claim_watch_lib.mjs claimSilent).
+{ const why = silentZero(list, scanned, next.miss, now).concat(TEST ? [] : claimSilent(claimList, Object.keys(claimChecked).length, claimUnread, claimStale, next.claimMiss, now));
+  for (const w of why) console.log("push: SILENT ZERO: " + w);
+  if (why.length) process.exitCode = 1; }
 console.log(`push: ${list.length} watch(es), ${sentTotal} alert(s) sent (${flashSent} flash, ${upSent} follow-up), ${failedSends} failed, ${held} held for the next run, ${noted} new watch(es) noted`);
 // how long after the first report an alert went out (minutes, counts only): the number to beat
 { const md = median(lags), ln = lags.filter((x) => x != null); if (ln.length) console.log(`push: first report to alert: median ${md} min, fastest ${Math.min(...ln)} min, over ${ln.length} alert(s)`); }
