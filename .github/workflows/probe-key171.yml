@@ -20,4 +20,7 @@ jobs:
           OSAP_OWNER_KEY: ${{ secrets.OSAP_OWNER_KEY }}
         run: |
           for b in live-rfi live-nisar; do mkdir -p /tmp/$b; git fetch -q --depth=1 origin $b && git archive FETCH_HEAD | tar -x -C /tmp/$b; node tools/seal_owner.mjs --open --drop /tmp/$b; done
-          node tools/probe_key171.mjs /tmp/live-rfi/rfi.json /tmp/live-nisar/nisar.json
+          # civil registries (counts only): ISED Canada TAFL aeronautical extract (Open Government Licence - Canada); ACMA links listed only
+          mkdir -p /tmp/reg && curl -sL --max-time 300 -o /tmp/reg/aero.zip https://www.ic.gc.ca/engineering/SMS_TAFL_Files/TAFL_LTAF_Aero.zip && unzip -o -q /tmp/reg/aero.zip -d /tmp/reg || echo "ISED download failed"
+          curl -sL --max-time 60 https://www.acma.gov.au/radiocomms-licence-data | grep -oiE 'href="[^"]*(zip|rrl|spectra)[^"]*"' | sort -u | head -20 || echo "ACMA page failed"
+          node tools/probe_key171.mjs /tmp/live-rfi/rfi.json /tmp/live-nisar/nisar.json /tmp/reg/TAFL_LTAF_Aero.csv

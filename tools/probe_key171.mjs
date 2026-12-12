@@ -5,7 +5,7 @@
 import fs from "node:fs";
 import { zoneAt } from "./rfi_warzone.mjs";
 import { HIT_KM, CHANCE_KM } from "./rfi_refs.mjs";
-const [, , RFI, NIS] = process.argv;
+const [, , RFI, NIS, TAFL] = process.argv;
 const rfi = JSON.parse(fs.readFileSync(RFI, "utf8")), nis = JSON.parse(fs.readFileSync(NIS, "utf8"));
 const km = (a, b, c, d) => { const r = Math.PI / 180, x = Math.sin((c - a) * r / 2) ** 2 + Math.cos(a * r) * Math.cos(c * r) * Math.sin((d - b) * r / 2) ** 2; return 12742 * Math.asin(Math.sqrt(Math.min(1, x))); };
 const Q = `SELECT ?item ?lab ?lat ?lon ?prec WHERE { ?item wdt:P31/wdt:P279* wd:Q89578131 ; p:P625 ?st . ?st psv:P625 ?v . ?v wikibase:geoLatitude ?lat ; wikibase:geoLongitude ?lon . OPTIONAL { ?v wikibase:geoPrecision ?prec } OPTIONAL { ?item rdfs:label ?lab FILTER(lang(?lab)="en") } }`;
@@ -50,4 +50,18 @@ const kmA = (a, b) => km(a.la, a.lo, b.la, b.lo);
 const ALONE = OFF.filter((c) => !OP.some((o) => kmA(c, o) <= 30)), BESIDE = OFF.filter((c) => OP.some((o) => kmA(c, o) <= 30));
 for (const [n, set] of [["WMO closed, no operating radar within 30 km", ALONE], ["WMO closed, operating radar within 30 km", BESIDE]]) {
   line(n + " vs C band", C, set); line(n + " vs L band", L, set);
+}
+// civil registry (12 Dec): ISED Canada TAFL aeronautical extract, NAV CANADA (civil air navigation) assignments at 1215-1300 MHz
+// (the NISAR L-band slice), one point per site. Military/government defence licensees would be dropped; none are in this extract.
+if (TAFL && fs.existsSync(TAFL)) {
+  const seenS = new Map();
+  for (const ln of fs.readFileSync(TAFL, "utf8").split(/\r?\n/)) {
+    const c = ln.match(/"([^"]*)"/g); if (!c) continue; const v = c.map((x) => x.slice(1, -1));
+    const f = +v[1], la = +v[40], lo = +v[41], who = v[54] || "";
+    if (!(f >= 1215 && f <= 1300) || !isFinite(la) || !isFinite(lo) || !la || !/^NAV CANADA/i.test(who) || /defen[cs]e|forces|military/i.test(who)) continue;
+    seenS.set(la.toFixed(2) + "," + lo.toFixed(2), { la, lo });
+  }
+  const NC = [...seenS.values()].filter((s) => !zoneAt(s.la, s.lo, false));
+  line("ISED NAV CANADA L-band radars vs L band", L, NC); line("ISED NAV CANADA L-band radars vs L band stronger", L.filter((p) => p.g === "stronger"), NC);
+  line("ISED NAV CANADA L-band radars vs C band", C, NC);
 }
