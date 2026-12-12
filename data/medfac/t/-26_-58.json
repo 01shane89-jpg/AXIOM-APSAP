@@ -24,6 +24,8 @@
 ["n14197997301",-25.25956,-57.57857,"py",{"name":"Centro de Especialidades en Psicoterapia CEP","amenity":"clinic"}],
 ["n14197997302",-25.2913,-57.61064,"py",{"name":"Neureka","amenity":"clinic"}],
 ["n14281252603",-25.29556,-56.81732,"py",{"name":"Unidad de Salud Familiar","amenity":"hospital","healthcare":"hospital"}],
+["n14384579801",-25.25905,-57.58263,"py",{"name":"Dermadue dermatologia clinica","amenity":"clinic","addr:housenumber":"2250","addr:street":"Doctor Felipe Molas López"}],
+["n14384579901",-25.31326,-57.57934,"py",{"name":"Radiodontica Asuncion 3D","amenity":"clinic","addr:housenumber":"5839","addr:street":"Serafina Dávalos","addr:postcode":"001420"}],
 ["n1849780454",-25.35106,-57.4165,"py",{"name":"Hospital del Cancer","amenity":"hospital","healthcare":"hospital"}],
 ["n1850525015",-25.30814,-57.59828,"py",{"name":"Hospital San Lucas","amenity":"hospital","healthcare":"hospital"}],
 ["n2615812080",-24.97432,-56.29996,"py",{"name":"Centro de Salud Mbutuy","amenity":"hospital","healthcare":"hospital","emergency":"no","addr:street":"Invernada","addr:city":"Mbutuy"}],
