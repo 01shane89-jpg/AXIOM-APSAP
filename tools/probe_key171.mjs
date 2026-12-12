@@ -45,3 +45,9 @@ const OP = W((x) => x[6] === "op"), OFF = W((x) => x[6] === "cl"), OTHER = W((x)
 for (const [n, set] of [["WMO operating", OP], ["WMO closed", OFF], ["WMO planned/standby", OTHER]]) {
   line(n + " vs C band", C, set); line(n + " vs L band", L, set);
 }
+// closed radars with no operating radar within 30 km (a replacement beside it would carry the old site's count)
+const kmA = (a, b) => km(a.la, a.lo, b.la, b.lo);
+const ALONE = OFF.filter((c) => !OP.some((o) => kmA(c, o) <= 30)), BESIDE = OFF.filter((c) => OP.some((o) => kmA(c, o) <= 30));
+for (const [n, set] of [["WMO closed, no operating radar within 30 km", ALONE], ["WMO closed, operating radar within 30 km", BESIDE]]) {
+  line(n + " vs C band", C, set); line(n + " vs L band", L, set);
+}
