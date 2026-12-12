@@ -7,6 +7,8 @@
        leaves to branches and ground.
      * Land change alerts, 30 m: NASA/JPL OPERA DIST-ALERT-HLS, the automatic vegetation-disturbance alert made from every
        Landsat and Sentinel-2 pass (HLS). It flags that plant cover dropped, not why.
+     * Water and floods, 30 m: NASA/JPL OPERA DSWx-S1 (from Sentinel-1 radar, through cloud) and DSWx-HLS (from Landsat and
+       Sentinel-2, which also catches partly flooded ground but not under cloud). Added 4 Dec 2026, second PR of this work.
    - Dates: NASA CMR granule search over the box (keyless, CORS "*"), one row per UTC day, then kept only where the GIBS layer
      has that day (GIBS DescribeDomains; a CMR day GIBS has not drawn yet is left out, not shown blank).
    - Pictures: NASA GIBS WMTS tiles (keyless, CORS "*") for that day, stitched in this browser onto a canvas cut to the box, or
@@ -43,7 +45,19 @@
       /* GIBS colormap OPERA_Vegetation_Disturbance_Status (v1.3), in plain words; "loss" = share of plant cover lost */
       legend: [[[18, 18, 18], "No change"], [[0, 85, 85], "First seen, under half lost"], [[137, 127, 78], "Seen again, under half lost"], [[222, 224, 67], "Confirmed, under half lost"],
         [[0, 136, 136], "First seen, half or more lost"], [[228, 135, 39], "Seen again, half or more lost"], [[224, 27, 7], "Confirmed, half or more lost"],
-        [[119, 119, 119], "Confirmed and over, under half"], [[221, 221, 221], "Confirmed and over, half or more"]] }
+        [[119, 119, 119], "Confirmed and over, under half"], [[221, 221, 221], "Confirmed and over, half or more"]] },
+    { id: "dswx-s1", name: "Water and floods from radar (OPERA DSWx-S1, 30 m)", tagTxt: "Water", short: "OPERA_L3_DSWX-S1_V1", layer: "OPERA_L3_Dynamic_Surface_Water_Extent-Sentinel-1",
+      tms: "GoogleMapsCompatible_Level12", nz: 12, res: "30 m", radar: false, lic: "opera",
+      good: "NASA's water map made from Sentinel-1 radar, so it works through cloud and at night, which is when floods happen. It marks open water and water standing under plants. High ground where water is unlikely, and slopes the radar cannot see, are greyed out. Compare Before with After to see where water spread.",
+      link: "https://www.jpl.nasa.gov/go/opera/products/dswx-product/",
+      /* GIBS colormap OPERA_Dynamic_Surface_Water_Extent_S1 (v1.3) */
+      legend: [[[255, 255, 255], "Not water"], [[0, 0, 255], "Open water"], [[0, 255, 0], "Water under plants"], [[200, 200, 200], "High ground, not mapped"], [[128, 128, 128], "Radar shadow, not mapped"]] },
+    { id: "dswx-hls", name: "Water from optical (OPERA DSWx-HLS, 30 m)", tagTxt: "Water", short: "OPERA_L3_DSWX-HLS_V1", layer: "OPERA_L3_Dynamic_Surface_Water_Extent-HLS",
+      tms: "GoogleMapsCompatible_Level12", nz: 12, res: "30 m", radar: false, lic: "opera",
+      good: "NASA's water map from every Landsat and Sentinel-2 pass. It also catches shallow and partly flooded ground, but cloud hides it (shown grey), so after heavy rain the radar water map above is usually the one to use.",
+      link: "https://www.jpl.nasa.gov/go/opera/products/dswx-product/",
+      /* GIBS colormap OPERA_Dynamic_Surface_Water_Extent (v1.3) */
+      legend: [[[255, 255, 255], "Not water"], [[0, 0, 255], "Open water"], [[180, 213, 244], "Partly water"], [[0, 255, 255], "Snow or ice"], [[175, 175, 175], "Cloud"]] }
   ];
   function srcOf(id) { return SRC.filter(function (s) { return s.id === id; })[0] || null; }
   function isoDay(ms) { return new Date(ms).toISOString().slice(0, 10); }
@@ -104,9 +118,10 @@
     return { before: before, after: after };
   }
   /* which source fits a report, from its words (plain keyword rules, not AI): plant-cover loss words -> change alerts; anything
-     else -> Sentinel-1 radar (cloud-proof, the widest coverage) */
+     else -> Sentinel-1 radar (cloud-proof, the widest coverage); flood words -> the radar water map (DSWx-S1) first */
   var DISTW = /\b(wild ?fires?|forest fires?|bush ?fires?|brush ?fires?|burn(ed|t)? (area|scars?)|deforest\w*|logging|clear(ed|ing) (land|forest)|land ?slides?|mudslides?|mining|quarr\w*|bulldoz\w*|plantations?|land grab\w*)\b/i;
-  function suggestSrc(text) { return DISTW.test(String(text || "")) ? "dist" : "s1"; }
+  var WATERW = /\b(flood\w*|inundat\w*|flash ?floods?|storm surge|dam (burst|break|breach|collapse)\w*|levees? (breach|broke)\w*|waterlogged|overflow\w*|submerged|under water)\b/i;
+  function suggestSrc(text) { var t = String(text || ""); return WATERW.test(t) ? "dswx-s1" : DISTW.test(t) ? "dist" : "s1"; }
   /* tiles for a box at a zoom that makes it about `target` pixels wide (up to the layer's own zoom, at most 36 tiles) */
   function mx(lon, z) { return (lon + 180) / 360 * 256 * Math.pow(2, z); }
   function my(lat, z) { var s = Math.sin(Math.max(-85.05, Math.min(85.05, lat)) * Math.PI / 180); return (0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)) * 256 * Math.pow(2, z); }
@@ -207,7 +222,7 @@
   }
   function legend(s) {
     if (!s.legend) return "";
-    return '<div class="satrleg" role="list" aria-label="Change alert colors" style="display:flex;flex-wrap:wrap;gap:2px 10px;font-size:11.5px;margin:2px 0 6px">' + s.legend.map(function (l) {
+    return '<div class="satrleg" role="list" aria-label="' + esc(s.tagTxt) + ' colors" style="display:flex;flex-wrap:wrap;gap:2px 10px;font-size:11.5px;margin:2px 0 6px">' + s.legend.map(function (l) {
       return '<span role="listitem" style="display:inline-flex;align-items:center;gap:4px"><i style="display:inline-block;width:12px;height:12px;border-radius:2px;border:1px solid var(--line,#999);background:rgb(' + l[0].join(",") + ')"></i>' + esc(l[1]) + "</span>";
     }).join("") + "</div>";
   }
@@ -223,7 +238,7 @@
       '<span class="tag" title="NASA pictures as published, not interpreted. Not AI.">NASA</span>' +
       '<label class="mut" for="satr-src">Source</label><select id="satr-src" data-satr="src">' + SRC.map(function (x) { return '<option value="' + x.id + '"' + (x.id === s.id ? " selected" : "") + ">" + esc(x.name) + "</option>"; }).join("") + "</select></div>" +
       '<p class="mut" style="font-size:12px;margin:0 0 4px">' + esc(s.good) + "</p>" + legend(s);
-    if (S.rep && S.rep.autoSrc && S.rep.srcPicked === s.id && s.id === "dist") h += '<p class="mut" style="font-size:12px;margin:0 0 4px">Change alerts picked from the report\'s words.</p>';
+    if (S.rep && S.rep.autoSrc && S.rep.srcPicked === s.id && s.id !== "s1") h += '<p class="mut" style="font-size:12px;margin:0 0 4px">' + esc(s.name.replace(/ \(.*$/, "")) + " picked from the report's words.</p>";
     if (d.err) h += '<p class="err" role="alert">' + esc(d.err) + "</p>";
     if (d.busy) h += '<p class="mut" role="status">' + esc(d.busy) + "</p>";
     if (!d.busy && !d.err && d.loaded) {
@@ -247,7 +262,7 @@
     }
     var y = new Date().getUTCFullYear();
     h += '<p class="mut" style="font-size:11.5px;margin:4px 0 0">' + s.res + ' pixels. Days from NASA <a href="https://cmr.earthdata.nasa.gov/search" target="_blank" rel="noopener noreferrer">CMR</a>, pictures from NASA <a href="https://www.earthdata.nasa.gov/engage/open-data-services-software/earthdata-developer-portal/gibs-api" target="_blank" rel="noopener noreferrer">GIBS</a>. ' +
-      (s.lic === "opera" ? 'NASA/JPL <a href="' + s.link + '" target="_blank" rel="noopener noreferrer">OPERA</a>, no restriction on use; contains modified Copernicus Sentinel data ' + y + (s.id === "dist" ? " and Landsat data (USGS/NASA)" : "") + "." :
+      (s.lic === "opera" ? 'NASA/JPL <a href="' + s.link + '" target="_blank" rel="noopener noreferrer">OPERA</a>, no restriction on use; contains modified Copernicus Sentinel data ' + y + (s.id === "dist" || s.id === "dswx-hls" ? " and Landsat data (USGS/NASA)" : "") + "." :
         'NASA-ISRO <a href="' + s.link + '" target="_blank" rel="noopener noreferrer">NISAR</a> L-band data from NASA, free and open.') + "</p>";
     return h;
   }
