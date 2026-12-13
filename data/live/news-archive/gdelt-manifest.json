@@ -1,4 +1,4 @@
-{"schema":"osap-news-archive/1/manifest","rules":"newsarc-v1","collection":"gdelt","asof":"2026-12-13T07:33:07Z","first":"2019-05-08","last":"2026-09-27","n":28781268,"days":[
+{"schema":"osap-news-archive/1/manifest","rules":"newsarc-v1","collection":"gdelt","asof":"2026-12-13T08:13:25Z","first":"2019-05-08","last":"2026-09-27","n":28781268,"days":[
 {"d":"2019-05-08","n":19014,"sha256":"b2e98fab829ee26d96916f830b86ec1ad83b028022b68d5bdca0b890e7ed84d6","bytes":1382575,"archived_at":"2026-12-13T07:33:07Z","source":{"kind":"gdelt"},"tag":"gdeltarc-2019-05-27"},
 {"d":"2019-05-09","n":18446,"sha256":"1fb30d549c66c96ea643b0e9ef998e57d9822b11d917ac203ea6a2c5d0e0724f","bytes":1347635,"archived_at":"2026-12-13T07:33:07Z","source":{"kind":"gdelt"},"tag":"gdeltarc-2019-05-27"},
 {"d":"2019-05-10","n":17520,"sha256":"89e0e768bd4e88ae9f4f23123e8a36e0bfbcbcb7e1d7c2a18f74b65874c83463","bytes":1265612,"archived_at":"2026-12-13T07:33:07Z","source":{"kind":"gdelt"},"tag":"gdeltarc-2019-05-27"},
