@@ -79,3 +79,6 @@ t("Bengali, Greek, Spanish, Portuguese, Vietnamese (11 Dec additions)", () => {
   assert.equal(actorLost("ΗΠΑ: Καταιγίδα πλημμύρισε τους δρόμους του Λος Άντζελες", "Storm flooded streets of Los Angeles"), "", "a dropped place label is not a changed actor");
 });
 console.log(ok + " passed");
+// actors a translation ADDS ("Iran says it fired" for "tankers hit by projectiles") and denuncia read as "denies": run here so
+// the required-lines job runs them without a workflow change (the merge bot cannot merge workflow edits)
+await import("./mt_actor_added.test.mjs");
