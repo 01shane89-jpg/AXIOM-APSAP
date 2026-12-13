@@ -203,7 +203,7 @@
 ["w488511021",26.22329,50.58519,"bh",{"name":"Al-Fadhil Clinic","name:en":"Al-Fadhil Clinic","amenity":"hospital","healthcare":"hospital","addr:city":"Manama"}],
 ["w489080848",26.27221,50.60529,"bh",{"name":"Baharain Medical Laboratory","name:en":"Baharain Medical Laboratory","amenity":"clinic","addr:street":"2651"}],
 ["w489136232",26.1321,50.49737,"bh",{"name":"Hamad Town Health Centre","name:en":"Hamad Town Health Centre","amenity":"clinic","healthcare":"clinic","addr:street":"504"}],
-["w533779472",26.13623,51.20383,"qa",{"aeroway":"helipad"}],
+["w533779472",26.13622,51.20383,"qa",{"aeroway":"helipad"}],
 ["w549894324",26.41075,50.01101,"sa",{"amenity":"hospital","healthcare":"hospital"}],
 ["w549931841",26.30582,50.00361,"sa",{"aeroway":"helipad"}],
 ["w589510403",26.29428,50.21778,"sa",{"name":"مستشفى المانع","name:en":"Al Mana Hospital","amenity":"hospital","healthcare":"hospital","emergency":"yes","addr:street":"18th Street","addr:city":"Khobar","addr:postcode":"31952"}],

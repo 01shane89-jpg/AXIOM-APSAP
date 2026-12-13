@@ -39,6 +39,7 @@
 ["n14073283339",41.976,-6.6692,"es",{"amenity":"clinic","healthcare":"clinic","operator":"SACYL","operator:type":"public","osap:withheld":"1"}],
 ["n14163002205",40.56523,-7.95506,"pt",{"amenity":"clinic","healthcare":"clinic"}],
 ["n14163002701",40.55885,-7.96353,"pt",{"amenity":"clinic","healthcare":"clinic"}],
+["n14472527494",41.48804,-7.96541,"pt",{"name":"UP Arco de Baúlhe","amenity":"clinic","healthcare":"clinic","operator":"USF","operator:type":"public","addr:street":"Rua das Tojeirinhas","addr:postcode":"4860-083"}],
 ["n1539638993",40.19205,-6.33774,"es",{"name":"Centro de Salud","amenity":"clinic"}],
 ["n1688057388",41.15564,-7.78271,"pt",{"aeroway":"helipad"}],
 ["n1725499297",41.93696,-7.4349,"es",{"name":"Ambulatorio de Verín","amenity":"clinic","healthcare":"clinic","emergency":"yes"}],

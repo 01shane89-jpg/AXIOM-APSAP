@@ -307,7 +307,6 @@
 ["w1245453311",10.51917,7.44961,"ng",{"name":"KASU Sick Bay","amenity":"clinic","healthcare":"clinic;doctor","healthcare:speciality":"general","emergency":"yes","operator":"Kaduna State University","operator:type":"government","addr:street":"Tafawa Balewa Way","addr:city":"Kaduna North","addr:postcode":"800211","opening_hours":"24/7"}],
 ["w1560754293",11.68326,7.02272,"ng",{"name":"Makera Health Clinic","amenity":"clinic","healthcare":"clinic","healthcare:speciality":"general;paediatrics;community;maternity;vaccination","opening_hours":"Mo-Fr 08:00-16:00"}],
 ["w169049177",11.13063,7.68793,"ng",{"name":"Nigerian College of Aviation Technology","amenity":"school","aeroway":"aerodrome","icao":"DNZA","iata":"ZAR","surface":"unpaved","wikidata":"Q8066777"}],
-["w247727599",10.19177,6.2581,"ng",{"name":"Kagara General Hospital","amenity":"hospital"}],
 ["w250862182",11.15478,7.65182,"ng",{"name":"ABU Zaria Sick Bay","amenity":"hospital"}],
 ["w284838950",11.08111,7.71429,"ng",{"name":"Ahmadu Bello Teaching Hospital","amenity":"hospital"}],
 ["w287507764",11.81522,7.8661,"ng",{"amenity":"hospital"}],

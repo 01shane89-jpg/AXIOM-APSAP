@@ -52,6 +52,7 @@
 ["w1314400039",12.05011,13.92078,"ng",{"aeroway":"helipad"}],
 ["w1558411684",13.09388,12.50542,"ng",{"name":"Damasak General Hospital","amenity":"hospital","opening_hours":"24/7"}],
 ["w1558411685",13.66463,13.3418,"ng",{"name":"Mallam Fatori Primary Health Center","amenity":"clinic","healthcare":"clinic","opening_hours":"24/7"}],
+["w1582013866",12.15652,13.17334,"ng",{"aeroway":"helipad"}],
 ["w226236422",13.31202,12.59457,"ne",{"name":"Centre mère et enfant","amenity":"hospital"}],
 ["w246189003",13.31335,12.60876,"ne",{"name":"Centre Hospitalier Régional (CHR)","amenity":"hospital"}],
 ["w315961915",13.66763,13.12401,"ne",{"amenity":"hospital","healthcare":"hospital"}],
