@@ -26,7 +26,11 @@ MIN_HITS, MIN_DAYS, MIN_RATIO = 2, 2, 0.35
 # (10 Dec 2026, 32 days, odd/even days and thirds and quarters of the days): sites from one part on 4+ days were found again in the
 # other parts 41-47 % of the time against 13-16 % by chance; 2- and 3-day sites 14-17 % against 13-14 %, about chance. A plain
 # day count held across 8 to 17 day windows; a share of the window's days did not. The job logs the same check every run.
-GRADE, GRADE_DAYS = "lgr-v1", 4
+# lgr-v2 (13 Dec 2026): 5+ days. As the window filled (42 days, more frames a day) 4+ days stopped meaning anything: 57 % of sites
+# were "stronger" and held out they were found again 23 % of the time against 15 % by chance (odd/even). 5+ days: 44 % against 16 %
+# (odd/even, 1,115 of 11,054 half-window sites, keeping 314 of the 336 excess) and 47 % against 15 % (thirds); the sites below 5
+# days fall to chance on odd/even (15 % against 15 %).
+GRADE, GRADE_DAYS = "lgr-v2", 5
 COLLECTION = "C3622236985-ASF"  # NISAR_L1_RSLC_V1 at ASF DAAC
 SOURCE = {"id": "nisar-rfi", "name": "NISAR L-band RSLC RFI reports (NASA/ISRO)", "host": "ASF DAAC via NASA Earthdata",
           "lic": "NASA Earth science data, open, no restrictions on reuse", "credit": "Contains NISAR data (NASA/ISRO), distributed by the Alaska Satellite Facility DAAC"}

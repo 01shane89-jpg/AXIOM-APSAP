@@ -33,12 +33,12 @@ G = [{"id": "g%d" % i, "d": "2026-11-%02d" % (i + 1), "q": Q, "h": [[c[0], c[1],
 S2 = rn.find_sites(G, 0)
 ok(len(S2) == 2 and S2[0]["cells"] == 2 and S2[0]["mhz"] == [1240, 1295], "cells within MERGE_KM merge (bands kept), farther ones stay apart")
 # refound: the same emitter on odd and even days is found again; chance is lower
-R = [fr("2026-11-%02d" % (d + 1), [H(40, 400)]) for d in range(8)]
+R = [fr("2026-11-%02d" % (d + 1), [H(40, 400)]) for d in range(10)]
 rf = rn.refound(R, 0)
 ok(rf["n"] == 2 and rf["hit"] == 2 and rf["chance"] == 0, "odd/even split: each half finds the other " + str(rf))
-# lgr-v1: heard on 4+ days = stronger (g 1); 3 days = g 0; the held-out check is kept for the stronger sites too
-ok(rn.GRADE == "lgr-v1" and rn.GRADE_DAYS == 4 and S[0]["g"] == 0 and rn.find_sites(R, 0)[0]["g"] == 1, "grade: 3 days g 0, 8 days g 1")
-ok(rf["g"] == {"n": 2, "hit": 2, "chance": 0}, "grade: each half's stronger site (4 days) is found again in the other " + str(rf["g"]))
+# lgr-v2: heard on 5+ days = stronger (g 1); 3 days = g 0; the held-out check is kept for the stronger sites too
+ok(rn.GRADE == "lgr-v2" and rn.GRADE_DAYS == 5 and S[0]["g"] == 0 and rn.find_sites(R, 0)[0]["g"] == 1, "grade: 3 days g 0, 10 days g 1")
+ok(rf["g"] == {"n": 2, "hit": 2, "chance": 0}, "grade: each half's stronger site (5 days) is found again in the other " + str(rf["g"]))
 rf3 = rn.refound(R[:6], 0)
 ok(rf3["n"] == 2 and rf3["g"]["n"] == 0, "grade: halves of 3 days have no stronger site " + str(rf3))
 # wz-v2 (tools/warzones.json; 15 km floor, 0.1-degree grid): inside an active war zone only the sites of 30 days ago leave the job, coarse
