@@ -93,7 +93,8 @@ export function factMatch(t, prepped, opt = {}) {
 const NUM = { sixty: 60, seventy: 70, eighty: 80, ninety: 90, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12, thirteen: 13,
   fourteen: 14, fifteen: 15, sixteen: 16, seventeen: 17, eighteen: 18, nineteen: 19, twenty: 20, thirty: 30, forty: 40, fifty: 50 };
 const TENS = "twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety", ONES = "one|two|three|four|five|six|seven|eight|nine";
-const N_ = "(\\d{1,3}(?:,\\d{3})+|\\d+|(?:" + TENS + ")[- ](?:" + ONES + ")|" + Object.keys(NUM).join("|") + ")";
+// thousands written with a comma (1,770), or with a point or a no-break space as most of Europe writes them (1.770, 1 770)
+const N_ = "(\\d{1,3}(?:,\\d{3})+|\\d{1,3}(?:[.\\u00a0\\u202f]\\d{3})+(?![.,]?\\d)|\\d+|(?:" + TENS + ")[- ](?:" + ONES + ")|" + Object.keys(NUM).join("|") + ")";
 const WHO = "(?:(?:more than|over|at least|nearly|almost|about|around|some|up to)\\s+)?";
 const NOUN = "(?:\\s+(?:people|persons|civilians|soldiers|troops|migrants|children|students|workers|passengers|miners|villagers|tourists|residents|fishermen|police(?:men)?|officers|militants|rebels|others))?";
 const BE = "(?:\\s+(?:are|were|have been|has been|feared|reported|confirmed|now))*";
@@ -104,7 +105,7 @@ export const FIG = [
   ["displaced", "displaced or evacuated", new RegExp("(?<![\\w-])" + WHO + N_ + NOUN + BE + "\\s+(?:displaced|evacuated|homeless|fled|flee)\\b", "i")],
   ["arrested", "arrested or detained", new RegExp("(?<![\\w-])" + WHO + N_ + NOUN + BE + "\\s+(?:arrested|detained|held|in custody)\\b", "i")],
 ];
-const val = (s) => { const k = String(s).toLowerCase(), c = k.split(/[- ]/); return c.length === 2 && NUM[c[0]] && NUM[c[1]] ? NUM[c[0]] + NUM[c[1]] : NUM[k] || Number(k.replace(/,/g, "")); };
+const val = (s) => { const k = String(s).toLowerCase(), c = k.split(/[- ]/); return c.length === 2 && NUM[c[0]] && NUM[c[1]] ? NUM[c[0]] + NUM[c[1]] : NUM[k] || Number(k.replace(/[,.\u00a0\u202f]/g, "")); };
 /** the number of a kind a headline gives, or 0 */
 export function figureIn(title, kind) {
   const f = FIG.find((x) => x[0] === kind); if (!f) return 0;
@@ -112,7 +113,7 @@ export function figureIn(title, kind) {
     const m = String(title).match(rx); if (!m) continue;
     const v = val(m[1]);
     // a year ("2025 deaths") or a phone-sized number is not a count
-    if (!isFinite(v) || v <= 0 || v > 5e6 || (/^(19|20)\d\d$/.test(m[1]) && !/,/.test(m[1]))) continue;
+    if (!isFinite(v) || v <= 0 || v > 5e6 || (/^(19|20)\d\d$/.test(m[1]) && !/[,.\u00a0\u202f]/.test(m[1]))) continue;
     return v;
   }
   return 0;
