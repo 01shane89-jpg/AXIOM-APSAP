@@ -55,6 +55,14 @@ ok(c.by_day.length === 1 && c.by_day[0].d === "2026-12-05" && c.by_day[0].fail_p
 ok(!JSON.stringify(c).includes("Pattani") && !JSON.stringify(c).includes("Hat Yai"), "the card holds counts only, never a headline");
 const empty = mtScorecard([], { today: "2026-12-05" });
 ok(empty.totals.shown === 0 && empty.totals.checked_pct === null && empty.embarrass.every((e) => e.value === null), "no data gives null, never 0% or 100%");
+// held lines by reason (Shane's 12 Dec rule): counted from the cache's held field, with the "floor, not a measure" line
+const heldCard = mtScorecard([{ lane: "main", verify: { records: {} }, cache: {
+  a: { en: null, rejected: "madlad", held: { en: "Iran says it fired missiles", why: "actor" } },
+  b: { en: null, rejected: "madlad", held: { en: "x", why: "country" } },
+  c: { en: null, rejected: "madlad" }, d: { en: "fine" }, e: { en: null, rejected: "madlad", held: { en: "y", why: "other" } } } }], { today: "2026-12-05" });
+const ha = heldCard.embarrass.find((e) => e.key === "held_actor");
+ok(ha && ha.value === 2 && heldCard.totals.held_actor.actor === 1 && heldCard.totals.held_actor.country === 1 && /floor, not a measure/i.test(ha.floor) &&
+  !JSON.stringify(heldCard).includes("Iran says") && mtScorecardRow(heldCard).held_actor === 2, "held lines are counted by reason, with no text, and marked a floor");
 const junk = mtScorecard([{ lane: "main", cache: { a: null, b: "x", c: [1] }, verify: { records: { a: null, b: 7 } } }], { today: "2026-12-05" });
 ok(junk.totals.shown === 0 && junk.totals.verdicts === 0, "malformed entries are skipped, nothing throws");
 const row = mtScorecardRow(c);
