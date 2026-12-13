@@ -235,13 +235,17 @@
     else if (!want && autoRv) { autoRv = false; if (sh.classList.contains("rv-col")) W.OSAP_COL("rv", false, true); }
   }
   /* a report, pop-up or area summary opening in the Reports list's package (#rv-pkg) needs the list open: while it is folded only
-     by this layout (not by the analyst), open it, and stop folding it for this visit */
+     by this layout (not by the analyst), open it in place of Details, and stop folding it for this visit */
   var rvKeep = false;
   (function () {
     var pk = D.getElementById("rv-pkg"); if (!pk) return;
     new MutationObserver(function () {
       var sh = shell(); if (!active || !autoRv || pk.hidden || !sh || !sh.classList.contains("rv-col") || !W.OSAP_COL) return;
-      autoRv = false; rvKeep = true; W.OSAP_COL("rv", false, true);
+      autoRv = false; rvKeep = true;
+      /* the report takes the right-hand side: Details folds to its strip (unless the analyst set it), so the map keeps its width */
+      var rl = null; try { rl = localStorage.getItem("asap-col-rail"); } catch (e) {}
+      if (rl == null && !sh.classList.contains("rail-col")) W.OSAP_COL("rail", true, true);
+      W.OSAP_COL("rv", false, true);
     }).observe(pk, { attributes: true, attributeFilter: ["hidden"], childList: true });
   })();
   function fire() { try { D.dispatchEvent(new CustomEvent("osap:desk", { detail: { on: active, fold: root.classList.contains("deskfold") } })); } catch (e) {} }

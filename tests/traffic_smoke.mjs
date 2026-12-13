@@ -50,6 +50,9 @@ const SHIPS = { type: "FeatureCollection", attribution: { aishub: "Open Waters A
 
 async function open(opts, mode = {}) {
   const ctx = await browser.newContext({ serviceWorkers: "block", ...opts });
+  /* the classic layout: the zoom-in thresholds here are measured on the map at full width; the desktop layout's left column
+     (assets/osap-desk.js) has its own test, tests/desk_layout_smoke.mjs */
+  await ctx.addInitScript(() => { try { localStorage.setItem("osap-desk", "off"); } catch (e) {} });
   const errors = [], air = [], sea = [], live = [];
   // live positions for the area on screen (netlify/edge-functions/osap-air.js); without mode.live the local server answers 404,
   // as GitHub Pages would, and the page keeps to the sweep
