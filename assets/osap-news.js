@@ -447,6 +447,8 @@
     if (S.cc !== "ww" && !(none && W() === "here")) more.push(W() === "here" ? '<button type="button" class="tdlink" data-nq="all">Search every country</button>' : '<button type="button" class="tdlink" data-nq="here">Only ' + esc(S.name) + "</button>");
     if (!none && Rd.length < THIN && canWatch()) more.push('<button type="button" class="tdlink" data-nq="watch">Watch for this in ' + esc(S.name) + "</button>");
     if (arcOn && A.q !== arcKey()) more.push('<button type="button" class="tdlink" data-nq="arc">Search older reports in the archive</button>');
+    /* the Archive section (assets/osap-archive.js): the same words over every year, with Boolean search */
+    if (arcOn && window.OSAP_ARCHIVE) more.push('<button type="button" class="tdlink" data-nq="arcopen">Search every year in the Archive</button>');
     more.push('<a class="tdlink nqweb" href="' + esc(webUrl()) + '" target="_blank" rel="noopener noreferrer">' + (Rd.length < 5 ? "Find more on the web ↗" : "More on the web ↗") + "</a>");
     h += '<div class="tdlinks">' + more.join("") + "</div>";
     box.innerHTML = h;
@@ -488,6 +490,7 @@
       if (a === "fold") { F.fold = !F.fold; S.shown = PAGE; draw(); return; }
       if (a === "more") { S.shown += PAGE; draw(); return; }
       if (a === "arc") { arcStart("newest"); return; }
+      if (a === "arcopen") { if (window.OSAP_ARCHIVE) window.OSAP_ARCHIVE.show(S.q.trim()); return; }
       if (a === "arcold") { arcStart(A.order === "oldest" ? "newest" : "oldest"); return; }
       if (a === "arcmore") { arcNext(); return; }
       if (a === "plans" && window.OSAP_TIER && window.OSAP_TIER.open) { window.OSAP_TIER.open(); return; }
