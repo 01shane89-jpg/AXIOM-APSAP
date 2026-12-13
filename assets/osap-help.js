@@ -27,15 +27,15 @@
     root.innerHTML =
       '<button type="button" class="hc-fab" aria-label="Open help" aria-expanded="false" aria-controls="hc-panel"><span class="hc-q" aria-hidden="true">?</span><span class="hc-fabt">Help</span></button>' +
       '<div class="hc-panel" id="hc-panel" role="dialog" aria-labelledby="hc-h">' +
-        '<div class="hc-head"><h2 id="hc-h">Help</h2><span class="hc-chip">Finds tools, changes nothing</span>' +
+        '<div class="hc-head"><h2 id="hc-h">Help</h2>' +
           '<button type="button" class="hc-min" aria-label="Minimize help" title="Minimize">&minus;</button></div>' +
         '<div class="hc-log" role="log" aria-live="polite" aria-relevant="additions">' +
-          '<div class="hc-a hc-intro"><p>Ask how to find or use something in OSAP. Answers come from the user guide and stay within your plan. Help can point you to a tool but never changes your data or settings.</p>' +
+          '<div class="hc-a hc-intro"><p>Ask how to find or use anything in OSAP.</p>' +
           '<div class="hc-sugg">' + ["How do I save a place?", "How do I get offline maps?", "Where are the weather warnings?"].map(function (s) {
             return '<button type="button" class="hc-s">' + esc(s) + "</button>"; }).join("") + "</div></div>" +
         "</div>" +
         '<form class="hc-form" autocomplete="off"><label class="hc-vh" for="hc-in">Your question</label>' +
-          '<input id="hc-in" class="hc-in" type="text" maxlength="' + MAXQ + '" placeholder="Ask how to find something…" enterkeyhint="send">' +
+          '<input id="hc-in" class="hc-in" type="text" maxlength="' + MAXQ + '" placeholder="Ask a question" enterkeyhint="send">' +
           '<button type="submit" class="hc-send">Ask</button></form>' +
       "</div>";
     log = root.querySelector(".hc-log"); input = root.querySelector(".hc-in"); sendBtn = root.querySelector(".hc-send");
@@ -106,7 +106,7 @@
     busy = true; sendBtn.disabled = true; input.value = "";
     var intro = log.querySelector(".hc-sugg"); if (intro) intro.remove();
     add("<p>" + esc(q) + "</p>", "hc-u");
-    var wait = add('<p class="hc-wait">Looking in the user guide<span class="hc-dots" aria-hidden="true"></span></p>', "hc-a hc-pending");
+    var wait = add('<p class="hc-wait" aria-label="Looking">Looking<span class="hc-dots" aria-hidden="true"></span></p>', "hc-a hc-pending");
     log.setAttribute("aria-busy", "true");
     var done = function (html) { log.removeAttribute("aria-busy"); wait.classList.remove("hc-pending"); wait.innerHTML = html; log.scrollTop = log.scrollHeight; busy = false; sendBtn.disabled = false; };
     if (W.navigator && navigator.onLine === false) { done(offline()); return; }
@@ -122,12 +122,22 @@
     }).catch(function () { done(offline()); });
   }
   function answer(o) {
-    var h = '<p class="hc-by"><b>OSAP help</b> <span>' + esc(o.label || (o.mode === "ai" ? "AI generated from the user guide" : "From the user guide")) + "</span></p>";
-    h += "<p>" + esc(o.text || "") + "</p>";
+    var h = '<p class="hc-by"><b>OSAP help</b> <span>' + esc(o.mode === "ai" ? "AI generated" : "From the user guide") + "</span></p>";
+    if (!(o.mode === "guide" && o.extracts && o.extracts.length)) h += "<p>" + esc(o.text || "") + "</p>";
     if (o.extracts && o.extracts.length) h += o.extracts.map(function (x) { return '<div class="hc-x"><b>' + esc(x.title) + "</b><p>" + esc(x.text) + "</p></div>"; }).join("");
-    var bs = (o.buttons || []).filter(function (b) { return b && /^(tool|walk|guide|plans)$/.test(b.k); });
+    var bs = (o.buttons || []).filter(function (b) { return b && works(b); });
     if (!o.answered && !bs.length) bs = [{ k: "guide", id: "", label: "Open the User guide" }];
     return h + buttons(bs);
+  }
+  /* a button is shown only when it can do its job on this screen (no button that does nothing) */
+  function works(b) {
+    var Tp = W.OSAP_TIPS;
+    if (b.k === "guide") return !!W.OSAP_GUIDE;
+    if (b.k === "plans") return !!(W.OSAP_TIER && W.OSAP_TIER.open && W.OSAP_TIER.on && W.OSAP_TIER.on());
+    if (b.k === "walk") return !!(Tp && Tp.hasWalk && Tp.hasWalk(b.id));
+    if (b.k === "tool") return !!(Tp && Tp.spot) && (b.id === "Settings" ? !!D.getElementById("tidy-set") :
+      [].some.call(D.querySelectorAll("#atk-tools button[aria-label]"), function (x) { return x.getAttribute("aria-label") === b.id; }));
+    return false;
   }
   function buttons(list) {
     if (!list.length) return "";
@@ -169,7 +179,6 @@
       "#helpchat.inslot .hc-panel{width:auto;height:100%;box-shadow:none}" +
       "#helpchat .hc-head{display:flex;align-items:center;gap:8px;padding:6px 6px 6px 14px;border-bottom:1px solid var(--line,#C9D1DA)}" +
       "#helpchat .hc-head h2{margin:0;font-size:16px}" +
-      "#helpchat .hc-chip{font-size:12px;padding:3px 10px;border-radius:999px;background:var(--accent-soft,#D6E3EE);color:var(--accent,#1D5A86);font-weight:600;white-space:nowrap}" +
       "#helpchat .hc-min{margin-left:auto;min-width:44px;min-height:44px;border:0;background:none;color:inherit;font-size:22px;line-height:1;cursor:pointer;border-radius:8px}" +
       "#helpchat .hc-min:hover,#helpchat .hc-min:focus-visible{background:var(--surface2,#E7EBF0)}" +
       "#helpchat .hc-log{flex:1;min-height:0;overflow:auto;-webkit-overflow-scrolling:touch;padding:10px 12px;display:flex;flex-direction:column;gap:8px}" +
@@ -198,7 +207,6 @@
       "#helpchat.onphone .hc-fab{width:48px;height:48px;padding:0;justify-content:center}#helpchat.onphone .hc-fabt{display:none}" +
       "#helpchat.onphone.open{left:0;right:0!important;bottom:0!important;z-index:100002}" +
       "#helpchat.onphone .hc-panel{width:100%;height:min(78vh,620px);border-radius:14px 14px 0 0;padding-bottom:env(safe-area-inset-bottom)}" +
-      "#helpchat.onphone .hc-chip{display:none}" +
       "html.guide-open #helpchat:not(.inslot){display:none}" +
       "@media print{#helpchat{display:none!important}}";
     D.head.appendChild(s);

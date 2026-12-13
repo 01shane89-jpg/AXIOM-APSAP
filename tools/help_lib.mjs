@@ -19,7 +19,7 @@ export const HELP_MODEL = "claude-haiku-5-5", PROMPT_V = "help/1", MAX_Q = 300, 
 export const HELP_PER_USER = 40, HELP_PER_ANON = 15, HELP_DAILY_USD = 1.0;
 // Claude Haiku 5.5, US dollars per million tokens (prompts under 100K tokens), for the daily cost cap
 export const PRICE = { in: 0.1, out: 0.5 };
-export const LABEL_AI = "AI generated from the user guide", LABEL_GUIDE = "From the user guide";
+export const LABEL_AI = "AI generated", LABEL_GUIDE = "From the user guide";
 const rank = (t) => Math.max(0, TIERS.indexOf(t));
 export const allowsTier = (plan, need) => rank(plan) >= rank(need || "free");
 const NAMES = { free: "Free", mid: "Mid", full: "Full" };

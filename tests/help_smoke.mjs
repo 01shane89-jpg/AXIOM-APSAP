@@ -24,9 +24,9 @@ const OUT = process.env.SHOT_DIR || "";
 let fails = 0;
 function ok(c, m) { console.log((c ? "PASS " : "FAIL ") + m); if (!c) fails++; }
 
-const ANSWER = { answered: true, mode: "ai", label: "AI generated from the user guide", plan: "mid",
+const ANSWER = { answered: true, mode: "ai", label: "AI generated", plan: "mid",
   text: "Tap Measure, then tap points on the map. <img src=x onerror=window.__pwned=1>",
-  buttons: [{ k: "tool", id: "Measure", label: "Take me to Measure" }, { k: "guide", id: "measure", label: "Guide: Measure" }, { k: "evil", id: "x", label: "Delete everything" }] };
+  buttons: [{ k: "tool", id: "Measure", label: "Take me to Measure" }, { k: "guide", id: "measure", label: "Guide: Measure" }, { k: "evil", id: "x", label: "Delete everything" }, { k: "tool", id: "No such tool", label: "Take me to No such tool" }, { k: "walk", id: "nowalk", label: "Show me how: nothing" }] };
 
 async function device(opts, api = true) {
   const ctx = await browser.newContext({ serviceWorkers: "block", viewport: { width: 1600, height: 900 }, ...opts });
@@ -55,16 +55,16 @@ const saved = (pg) => pg.evaluate(() => { const o = {}; for (let i = 0; i < loca
   const before = await saved(pg);
   await pg.click("#helpchat .hc-fab");
   ok(await pg.isVisible("#helpchat .hc-panel") && (await pg.evaluate(() => document.activeElement && document.activeElement.id)) === "hc-in", "desktop: opens the panel with the question box focused");
-  ok(await pg.isVisible("text=Finds tools, changes nothing"), "the panel says it changes nothing");
+  ok(!(await pg.$("#helpchat .hc-chip")) && (await pg.textContent("#helpchat .hc-intro p")).trim() === "Ask how to find or use anything in OSAP.", "clean: one short line, no extra words (Shane 13 Dec)");
   await pg.fill("#hc-in", "How do I measure a distance?");
   await pg.press("#hc-in", "Enter");
   await pg.waitForSelector("#helpchat .hc-b", { timeout: 5000 });
   ok(asked.length === 1 && asked[0].q === "How do I measure a distance?" && Object.keys(asked[0]).join() === "q", "only the question is sent");
   const ans = await pg.textContent("#helpchat .hc-a:last-child");
   ok(/Tap Measure/.test(ans) && /<img src=x/.test(ans) && !(await pg.evaluate(() => window.__pwned)) && !(await pg.$("#helpchat .hc-a img")), "the answer is shown as text, never as markup");
-  ok(/AI generated from the user guide/.test(ans), "the answer carries its AI label");
+  ok(/AI generated/.test(ans), "the answer carries its AI label");
   const labels = await pg.$$eval("#helpchat .hc-b", (b) => b.map((x) => x.textContent));
-  ok(labels.join("|") === "Take me to Measure|Guide: Measure", "only known kinds of button are shown (an unknown one is dropped)");
+  ok(labels.join("|") === "Take me to Measure|Guide: Measure", "only buttons that work here are shown (unknown kind, missing tool, missing walk dropped)");
   if (OUT) await pg.screenshot({ path: OUT + "/help-desk-answer.png" });
   const pressedBefore = await pg.evaluate(() => [...document.querySelectorAll('#atk-tools [aria-pressed="true"]')].map((b) => b.getAttribute("aria-label")).join());
   await pg.click("#helpchat .hc-b >> text=Take me to Measure");
