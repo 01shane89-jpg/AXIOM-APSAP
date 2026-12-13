@@ -1,14 +1,14 @@
 // GDELT article links into the long-term news archive (collection "gdelt", tools/gdelt_lib.mjs says what is kept and why).
 //   node tools/gdelt_archive.mjs [--last YYYY-MM-DD] [--max N] [--minutes M]
 // Fetches GDELT's event files day by day, newest first, from --last (default 2026-09-27, the day before OSAP's own index began)
-// back to 1 Apr 2013, skipping days already sealed, and seals each day into gdelt-<day>.json.gz on the gdelt-archive-<year>
-// release, then rewrites gdelt-manifest.json. Stops starting days after --minutes (default 40) or --max days (default 60), so an
+// back to 1 Apr 2013, skipping days already sealed, and seals each day into gdelt-<day>.json.gz on a draft release of its own
+// (gdeltarc-<first day>), published (and so locked) every 20 days, then rewrites data/live/news-archive/gdelt-manifest.json. Stops starting days after --minutes (default 40) or --max days (default 60), so an
 // hourly run (.github/workflows/gdelt-archive.yml) works through the 13 years a few dozen days at a time and picks up where the
 // last run stopped. A day with more than 5% of its files unreadable is not sealed and is tried again next run.
 // Needs GITHUB_TOKEN (contents: write). NEWSARC_DRY=1 writes to NEWSARC_OUT instead. Prints days, counts and timings only.
 import fs from "node:fs";
 import { pathToFileURL } from "node:url";
-import { github, folderStore, putDay, writeManifest } from "./news_archive.mjs";
+import { github, folderStore, putDay, publishBatch, writeManifest } from "./news_archive.mjs";
 import { manifestFrom, DAY_RE } from "./news_archive_lib.mjs";
 import { dayFiles, addEvents, rowsOf, daysTodo, a3Map, unzipFirst } from "./gdelt_lib.mjs";
 
@@ -47,7 +47,7 @@ export async function run(store, { last = "2026-09-27", max = 60, minutes = 40, 
   const t0 = Date.now(), rels = await store.releases(), a3 = a3Map(readWorld());
   const sealed = manifestFrom(rels, now, "gdelt").days.map((x) => x.d);
   const todo = daysTodo(sealed, last, max);
-  let n = 0;
+  let n = 0; const batch = {};
   for (const d of todo) {
     if (Date.now() - t0 > minutes * 60e3) { console.log(`gdelt: time limit reached after ${n} days`); break; }
     const t = Date.now();
@@ -57,10 +57,11 @@ export async function run(store, { last = "2026-09-27", max = 60, minutes = 40, 
       console.log(`gdelt: ${d}: ${r.files} files (${r.missing} missing, ${r.failed} unreadable), ${r.read} events, ${r.articles} links, ${r.rows.length} kept, ${Math.round((Date.now() - t) / 1000)} s`);
       if (r.files > 1 && lost > r.files * 0.05) { console.error(`::warning::gdelt: ${d} not sealed: ${lost} of ${r.files} files missing or unreadable; tried again next run`); continue; }
       if (r.files === 1 && lost) { console.error(`::warning::gdelt: ${d} not sealed: its file is missing or unreadable`); continue; }
-      if (await putDay(store, rels, d, r.rows, { kind: "gdelt" }, now, "gdelt")) n++;
-      if (n && n % 20 === 0) await writeManifest(store, rels, now, "gdelt");
+      if (await putDay(store, rels, d, r.rows, { kind: "gdelt" }, now, "gdelt", batch)) n++;
+      if (batch.rel && batch.rel.assets.length >= 20) await publishBatch(store, rels, batch);
     } catch (e) { console.error(`::warning::gdelt: ${d} failed: ${e.message}`); }
   }
+  await publishBatch(store, rels, batch);
   await writeManifest(store, rels, now, "gdelt");
   const left = daysTodo(manifestFrom(rels, now, "gdelt").days.map((x) => x.d), last, 100000).length;
   console.log(`gdelt: sealed ${n} days this run, ${left} days left to ${"2013-04-01"}, ${Math.round((Date.now() - t0) / 60000)} min`);

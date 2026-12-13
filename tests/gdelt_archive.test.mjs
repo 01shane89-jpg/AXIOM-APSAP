@@ -10,7 +10,7 @@ import path from "node:path";
 import zlib from "node:zlib";
 import * as G from "../tools/gdelt_lib.mjs";
 import * as L from "../tools/news_archive_lib.mjs";
-import { folderStore, putDay, writeManifest } from "../tools/news_archive.mjs";
+import { folderStore, putDay, publishBatch, writeManifest } from "../tools/news_archive.mjs";
 import { run } from "../tools/gdelt_archive.mjs";
 import fn, { useDeps } from "../netlify/functions/osap-news-archive.mjs";
 
@@ -79,17 +79,21 @@ const fakeFetch = async (u) => (served.has(u) ? new Response(served.get(u)) : ne
 const n = await quiet(() => run(store, { last: "2013-04-03", max: 5, minutes: 5, f: fakeFetch, now: new Date("2026-12-13T00:00:00Z") }));
 const rels = await store.releases(), gm = L.manifestFrom(rels, new Date(), "gdelt");
 ok(n === 1 && gm.days.map((x) => x.d).join() === "2013-04-02" && gm.days[0].source.kind === "gdelt", "job: the day GDELT has is sealed in the gdelt collection; a day whose file is missing is not");
-ok(fs.existsSync(path.join(out, "gdelt-archive-2013", "gdelt-2013-04-02.json.gz")) && fs.existsSync(path.join(out, "news-archive", "gdelt-manifest.json")), "job: gdelt-<day>.json.gz on gdelt-archive-<year>, gdelt-manifest.json beside OSAP's manifest");
+ok(fs.existsSync(path.join(out, "gdeltarc-2013-04-02", "gdelt-2013-04-02.json.gz")) && fs.existsSync(path.join(out, "manifests", "gdelt-manifest.json")), "job: gdelt-<day>.json.gz on the run's own release (gdeltarc-<first day>), gdelt-manifest.json beside OSAP's manifest");
+ok(rels.every((x) => !x.draft), "job: the run publishes its release, so GitHub locks the days");
 ok(L.manifestFrom(rels, new Date(), "osap").days.length === 0, "job: GDELT days never appear in OSAP's own collection");
 const n2 = await quiet(() => run(store, { last: "2013-04-03", max: 5, minutes: 5, f: fakeFetch }));
 ok(n2 === 0, "job: a sealed day is not fetched again");
 
 /* ---------- search across both collections ---------- */
 const osapRels = await store.releases();
-await quiet(() => putDay(store, osapRels, "2013-04-02", [["th", "2013-04-02T09:00", "Narathiwat clash, OSAP's own copy", "", "Thai PBS", "https://thaipbs.example/1", "", "", "", ""]], { kind: "news-index" }, new Date(), "osap"));
+const ob = {};
+await quiet(() => putDay(store, osapRels, "2013-04-02", [["th", "2013-04-02T09:00", "Narathiwat clash, OSAP's own copy", "", "Thai PBS", "https://thaipbs.example/1", "", "", "", ""]], { kind: "news-index" }, new Date(), "osap", ob));
+await quiet(() => publishBatch(store, osapRels, ob));
 await quiet(() => writeManifest(store, osapRels, new Date(), "osap"));
-process.env.OSAP_ARCHIVE_BASE = "https://archive.test"; process.env.OSAP_EARLY_ACCESS = "off";
-const fetchFile = async (url) => { const f = path.join(out, url.replace("https://archive.test/", "")); return fs.existsSync(f) ? new Response(fs.readFileSync(f)) : new Response("no", { status: 404 }); };
+process.env.OSAP_ARCHIVE_BASE = "https://archive.test"; process.env.OSAP_DATA_ORIGIN = "https://site.test"; process.env.OSAP_EARLY_ACCESS = "off";
+const MAN = "https://site.test/data/live/news-archive/";
+const fetchFile = async (url) => { const f = url.startsWith(MAN) ? path.join(out, "manifests", url.slice(MAN.length)) : path.join(out, url.replace("https://archive.test/", "")); return fs.existsSync(f) ? new Response(fs.readFileSync(f)) : new Response("no", { status: 404 }); };
 useDeps({ fetchFile, who: async () => ({ email: "u@example.com", app_metadata: { roles: ["full"] } }) });
 const info = await (await quiet(() => fn(new Request("https://osap.test/api/news-archive")))).json();
 ok(info.collections && info.collections.osap.days === 1 && info.collections.gdelt.days === 1 && info.days === 1, "what the archive holds names both collections");
@@ -101,7 +105,7 @@ ok(g.wayback === "https://web.archive.org/web/201304020000/" + g.link && own.way
 ok(/u/.test(g.flags) && /x/.test(g.flags), "the GDELT row says its headline is read from the link");
 ok(/GDELT/.test(res.note) && /Earliest report OSAP holds/.test(res.note), "the note names both sources and keeps the house wording");
 // a missing GDELT file: the day still answers from OSAP's own collection, and the failure is named with its collection
-fs.rmSync(path.join(out, "gdelt-archive-2013", "gdelt-2013-04-02.json.gz"));
+fs.rmSync(path.join(out, "gdeltarc-2013-04-02", "gdelt-2013-04-02.json.gz"));
 useDeps({ fetchFile, who: async () => ({ email: "u@example.com", app_metadata: { roles: ["full"] } }) });
 const res2 = await (await quiet(() => fn(new Request("https://osap.test/api/news-archive?q=narathiwat")))).json();
 ok(res2.results.length === 1 && res2.failed.length === 1 && res2.failed[0].collection === "gdelt" && res2.searched.join() === "2013-04-02", "one collection unreadable: the other still answers, the failure is named");

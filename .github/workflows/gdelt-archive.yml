@@ -17,7 +17,7 @@ on:
 permissions:
   contents: write
 
-# shares the queue with the OSAP backfill: both rewrite manifests on the news-archive release
+# shares the queue with the OSAP backfill: both commit manifests to data/live/news-archive
 concurrency:
   group: news-archive
   cancel-in-progress: false
@@ -33,6 +33,7 @@ jobs:
           sparse-checkout: |
             tools
             data/basemap/world-countries.js
+            data/live/news-archive
           sparse-checkout-cone-mode: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
@@ -42,3 +43,14 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
           MAX: ${{ inputs.max || '60' }}
         run: node tools/gdelt_archive.mjs --max "$MAX" --minutes 40
+      # the manifests are a rebuildable index of the published (locked) days, kept as site data; push_rebase replays this one
+      # commit onto main's newest commit, as the refresh jobs do
+      - name: Commit the archive manifests
+        if: ${{ always() }}
+        run: |
+          git add -N data/live/news-archive 2>/dev/null || true
+          if git diff --quiet -- data/live/news-archive; then echo "manifests unchanged"; exit 0; fi
+          git config user.name "github-actions[bot]"; git config user.email "41898729+github-actions[bot]@users.noreply.github.com"
+          git add data/live/news-archive
+          git commit -qm "News archive manifests $(date -u +'%Y-%m-%d %H:%MZ')"
+          bash tools/push_rebase.sh main theirs 5

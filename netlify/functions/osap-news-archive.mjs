@@ -8,17 +8,19 @@
 //                                              they come instead of waiting for years of days
 // Two collections (tools/news_archive_lib.mjs COLLECTIONS): what OSAP collected, and GDELT's article links back to 1 Apr 2013
 // (tools/gdelt_archive.mjs); a GDELT result names GDELT, as its terms ask. Every result carries a Wayback Machine link too, for a
-// page that is gone. Each day is read from its release file and checked against the manifest's SHA-256 before a row is used; a day that fails is
+// page that is gone. Each day is read from its (locked) release file and checked against the manifest's SHA-256 before a row is used; a day that fails is
 // skipped and named. Paid mode (OSAP_COMMERCIAL=true) never returns a row from a non-commercial source; a row filed only under a
 // hidden area (tools/hidden-areas.json) goes to the owner only. Nothing is logged but counts; the words searched are not logged.
 import { planOf, earlyAccess, isOwner } from "../../tools/owner.mjs";
 import { tierOfRoles, allows, FEATURES } from "../../tools/tiers.mjs";
-import { parseOpts, planDays, matches, shownTo, resultOf, openDay, assetName, MANIFEST_TAG, COLLECTIONS, GDELT_CITE } from "../../tools/news_archive_lib.mjs";
+import { parseOpts, planDays, matches, shownTo, resultOf, openDay, assetName, MANIFEST_DIR, COLLECTIONS, GDELT_CITE } from "../../tools/news_archive_lib.mjs";
 import hiddenAreas from "../../tools/hidden-areas.json" with { type: "json" };
 
 const env = (k) => (typeof Netlify !== "undefined" ? Netlify.env.get(k) : process.env[k]);
 const json = (o, status = 200) => Response.json(o, { status, headers: { "cache-control": "no-store" } });
 export const MAX_DAYS = 10, MAX_RESULTS = 100, BUDGET_MS = 6000, MANIFEST_TTL_MS = 10 * 60e3, CACHE_DAYS = 6;
+// the manifests are site data (data/live/news-archive/, committed by the sealing jobs); the day files are release files
+const ORIGIN = () => (env("OSAP_DATA_ORIGIN") || "https://01shane89-jpg.github.io/AXIOM-APSAP").replace(/\/+$/, "");
 const BASE = () => (env("OSAP_ARCHIVE_BASE") || "https://github.com/" + (env("OSAP_ARCHIVE_REPO") || "01shane89-jpg/AXIOM-APSAP") + "/releases/download").replace(/\/+$/, "");
 
 let deps = {
@@ -43,7 +45,7 @@ async function manifest() {
   const got = {};
   for (const col of Object.keys(COLLECTIONS)) {
     try {
-      const r = await deps.fetchFile(BASE() + "/" + MANIFEST_TAG + "/" + COLLECTIONS[col].manifest);
+      const r = await deps.fetchFile(ORIGIN() + "/" + MANIFEST_DIR + "/" + COLLECTIONS[col].manifest);
       if (r.ok) { const m = await r.json(); if (m && Array.isArray(m.days)) got[col] = m; }
     } catch (e) { /* that collection is left out of this answer */ }
   }

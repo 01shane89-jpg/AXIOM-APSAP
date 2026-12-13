@@ -7,8 +7,8 @@ Shane, 13 Dec 2026: "be able to pull reports from years ago". The news search in
 
 - **Sealing.** Each refresh run on main (news lane) runs `node tools/news_archive.mjs seal` just before the index
   step. The index day that is 29 days old becomes one gzip file,
-  `news-YYYY-MM-DD.json.gz`. That file is attached to the GitHub release `news-archive-YYYY`, so nothing is added
-  to the repository. A sealed day is never replaced. That day is sealed then because it is still whole: the index
+  `news-YYYY-MM-DD.json.gz`. That file is attached to a GitHub release, so the day itself is never added to the
+  repository. A sealed day is never replaced. That day is sealed then because it is still whole: the index
   starts dropping a day's rows 30 days after it began. A day missed by every run that day is recovered whole by
   the backfill below.
 - **What a day holds.** The index rows exactly as they were: country, date, headline, original headline, outlet,
@@ -16,8 +16,16 @@ Shane, 13 Dec 2026: "be able to pull reports from years ago". The news search in
   the commit). It never holds article text.
 - **Provenance.** The SHA-256 of each day's JSON is in the release file's label and in the manifest. The function
   refuses a day that does not match. Each search result carries its own SHA-256 of `JSON.stringify(row)`.
-- **Manifest.** `manifest.json` on the `news-archive` release is rebuilt from the release listing after each new
-  seal. If it goes missing, the next run writes it again.
+- **Locked releases.** The repository has GitHub's immutable releases switched on. Once a release is published,
+  none of its files can be added, changed or removed, by anyone. So each run seals its days into a draft release
+  of its own and then publishes it. The release is named after its first day, for example `newsarc-2026-11-14` or
+  `gdeltarc-2016-06-15`. A draft left behind by a run that stopped is never read, and a later run clears it.
+  (The first design used one release per year, `news-archive-2026`. Immutable releases ruled that out, and a
+  locked tag can never be reused, so the names changed.)
+- **Manifest.** `data/live/news-archive/manifest.json` and `gdelt-manifest.json` hold one day per line. They are
+  committed to the repository and served with the site's other data. Each one is an index that can be rebuilt,
+  not a record: every sealing job rewrites it from the release listing, and only published releases count. If it
+  goes missing or falls behind, the next run rewrites it.
 - **Recovery.** `.github/workflows/news-archive-backfill.yml` (run by hand) recovers each day not in the archive,
   back to when the index began on 28 Sep 2026. It reads each one through the GitHub API at the newest commit before
   the index began cutting it, and seals it with that commit.
@@ -39,8 +47,8 @@ Shane, 13 Dec 2026: "add links to the older files and go back as far as we can".
   The event files hold no headline, so the headline is read from the link's words and flagged `u` ("Headline from
   the link" in the app). No article text is kept.
 - **Job.** `.github/workflows/gdelt-archive.yml` runs hourly. Each run seals up to 60 days, newest first, from
-  27 Sep 2026 back to 1 Apr 2013. Each day goes to `gdelt-<day>.json.gz` on `gdelt-archive-<year>`, and the job
-  rewrites `gdelt-manifest.json`. A day with more than 5% of its files unreadable is tried again on the next run.
+  27 Sep 2026 back to 1 Apr 2013. Each day goes to `gdelt-<day>.json.gz` on the run's own release, which is
+  published every 20 days. The job then rewrites `gdelt-manifest.json`. A day with more than 5% of its files unreadable is tried again on the next run.
   Measured: a 2016 day is 96 files, about 240,000 events, 26,000 kept links and 1.7 MB, in about 2 s. A 2013 day is
   0.1 MB. All 13 years come to about 8 GB.
 - **Kept apart.** GDELT days never enter OSAP's own collection. A search reads both for each day, and each result
