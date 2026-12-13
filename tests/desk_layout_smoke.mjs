@@ -67,7 +67,9 @@ const lyOn = (p, k) => p.evaluate((k) => { const x = window.OSAP_PLACES.layers()
   // map layers vs data sets: each item in one panel
   ok(await p.evaluate(() => window.OSAP_PLACES.layers().filter((x) => /^ly:fx-/.test(x.key)).every((x) => x.section === "Satellite imagery")), "the satellite flood pictures are map layers (Satellite imagery)");
   ok(await p.evaluate(() => [...document.querySelectorAll("#desk-ds .dsx")].every((e) => e.getClientRects().length === 0)), "the satellite pictures are not shown in the column's data set list");
-  ok(await p.evaluate(() => !!document.querySelector("#desk-ds .dkhint") && /report pins/.test(document.querySelector("#desk-ds .dkhint").textContent)), "the Data sets card says ticking puts report pins on the map");
+  // a clean column (Shane 13 Dec 2026): with nothing saved, no controls that would do nothing
+  ok(await p.evaluate(() => /^No folders yet\.$/.test(document.querySelector("#deskl .pltree").textContent.trim()) && ["[data-pl=all1]", "[data-pl=all0]", "#plc-q", ".plio"].every((s) => { const e = document.querySelector("#deskl #plc " + s); return !e || e.getClientRects().length === 0; })),
+    "empty tree: one short line, no Show all / Hide all / find / export");
   // the toolbar's Data sets button opens the column, not the sheet
   await p.evaluate(() => window.OSAP_DESK.set(true));
   await p.evaluate(() => { localStorage.setItem("osap-desk-cards", JSON.stringify({ ds: 1 })); });

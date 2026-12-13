@@ -77,7 +77,9 @@
     "#deskh{display:none}html.desk #deskh{display:flex;position:absolute;left:0;top:50%;z-index:1001;width:14px;height:48px;margin-top:-24px;align-items:center;justify-content:center;padding:0;border:1px solid var(--line);border-left:0;border-radius:0 7px 7px 0;background:var(--surface);color:var(--muted);font:inherit;font-size:12px;line-height:1;cursor:pointer;box-shadow:1px 1px 4px rgba(0,0,0,.18)}" +
     "html.desk #deskh:hover{color:var(--ink);width:18px}html.mapfull #deskh{display:none!important}" +
     "#deskl .dkflash{animation:dkflash 1.2s ease-out 1}@keyframes dkflash{0%{box-shadow:inset 0 0 0 3px var(--accent)}100%{box-shadow:inset 0 0 0 3px transparent}}" +
-    "#deskl .dkhint{margin:0 0 6px;font-size:12.5px;line-height:1.35;color:var(--muted,#5b6470)}" +
+    /* Shane 13 Dec 2026: "a clean UI. no extra words or buttons that don't do anything" */
+    "#deskl #plc.plnone [data-pl=all1],#deskl #plc.plnone [data-pl=all0],#deskl #plc.plnone #plc-q,#deskl #plc.plnone .plio{display:none}" +
+    "#deskl #desk-ds .dsclear:disabled{display:none}" +
     /* the satellite pictures are listed with the map layers in this layout; their ticks and opacity in the data set list are hidden here */
     "#deskl #desk-ds .dsx,#deskl #desk-ds .dsxop{display:none}" +
     "#deskl .dkop{display:flex;align-items:center;gap:8px;margin:2px 0 4px 26px;font-size:12.5px}#deskl .dkop input{flex:1;min-width:0}" +
@@ -92,8 +94,8 @@
       '<section class="dksec dktree" aria-labelledby="deskl-h"><div class="dkhd"><button type="button" class="dkcol" data-dkcard="tree" aria-expanded="true" aria-controls="desk-tree" aria-label="Fold Saved data layers">▾</button><h2 id="deskl-h">Saved data layers</h2><button type="button" class="dkadd" data-dk="newf" title="Make a folder for layers, data sets, reports and places">+ Folder</button>' +
         '</div><div class="dkbody" id="desk-tree"></div></section>' +
       '<section class="dksec dkly" aria-labelledby="deskl-ly"><div class="dkhd"><button type="button" class="dkcol" data-dkcard="ly" aria-expanded="true" aria-controls="desk-ly" aria-label="Fold Map layers">▾</button><h2 id="deskl-ly">Map layers</h2><span class="dkn" id="deskl-lyn"></span></div>' +
-        '<div class="dkbody" id="desk-ly"><p class="dkhint">Pictures, lines and live tracks drawn on the map.</p><input type="search" class="dklyq" placeholder="Find a map layer" aria-label="Find a map layer"><div class="dklylist"></div><button type="button" class="dkall" data-dk="overlays">All in Overlays ›</button></div></section>' +
-      '<section class="dksec dkds" aria-labelledby="deskl-ds"><div class="dkhd"><button type="button" class="dkcol" data-dkcard="ds" aria-expanded="true" aria-controls="desk-ds" aria-label="Fold Data sets">▾</button><h2 id="deskl-ds">Data sets</h2><span class="dkn" id="deskl-dsn"></span></div><div class="dkbody" id="desk-ds"><p class="dkhint">Topics that filter the reports. Each one you tick puts its report pins on the map.</p></div></section>' +
+        '<div class="dkbody" id="desk-ly"><input type="search" class="dklyq" placeholder="Find a map layer" aria-label="Find a map layer"><div class="dklylist"></div><button type="button" class="dkall" data-dk="overlays">All in Overlays ›</button></div></section>' +
+      '<section class="dksec dkds" aria-labelledby="deskl-ds"><div class="dkhd"><button type="button" class="dkcol" data-dkcard="ds" aria-expanded="true" aria-controls="desk-ds" aria-label="Fold Data sets">▾</button><h2 id="deskl-ds">Data sets</h2><span class="dkn" id="deskl-dsn"></span></div><div class="dkbody" id="desk-ds"></div></section>' +
       '<button type="button" class="dkstrip" data-dk="unfold" aria-label="Open the Saved layers panel" title="Open Saved layers and Data sets"><b aria-hidden="true">›</b><span>Saved layers</span></button>';
     /* the flood picture ticks and their opacity slider in the data set list are switched by the Layers panel's own listener
        (index.html), which no longer hears them once the list is in this column: hand them to the same functions */

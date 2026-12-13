@@ -424,10 +424,12 @@
     function level(fid, on) {
       var sub = s.folders.filter(function (f) { return f.parent === fid; }).sort(byName).map(function (f) { return folderHtml(f, on); }).join("");
       var its = (inF[fid] || []).filter(match).sort(function (a, b) { return a.kind === b.kind ? byName(a, b) : ORDER.indexOf(a.kind) - ORDER.indexOf(b.kind); }).map(function (x) { return itemRow(x, on, fid); }).join("");
-      return sub + its || (fid && !q ? '<li class="obs plempty">Empty folder. <button type="button" data-pladd="' + esc(fid) + '">Add layers, data sets or reports</button></li>' : "");
+      return sub + its || (fid && !q ? (desk() ? '<li class="obs plempty"><button type="button" data-pladd="' + esc(fid) + '">Add layers</button></li>' : '<li class="obs plempty">Empty folder. <button type="button" data-pladd="' + esc(fid) + '">Add layers, data sets or reports</button></li>') : "");
     }
     var body = level("", true);
-    box.innerHTML = body ? "<ul>" + body + "</ul>" : '<p class="obs">' + (q ? "Nothing by that name." : docked() ? "Nothing here yet. Make a folder, then use Add layers to put map layers, data sets or saved reports in it. Points, routes, areas and other map items you save land here too." : "Nothing saved yet. Points (Point on the toolbar), routes (Route tab), shapes and NAI/TAI areas (Area), rulers (Save in Measure), imported KML shapes, viewsheds, drop zones, flight plans and site surveys you save are listed here.") + "</p>";
+    /* nothing saved and no folders: the desktop column hides the controls that would do nothing (Show all, Hide all, find, export) */
+    el.classList.toggle("plnone", !body && !q);
+    box.innerHTML = body ? "<ul>" + body + "</ul>" : '<p class="obs">' + (q ? "Nothing by that name." : desk() ? "No folders yet." : docked() ? "Nothing here yet. Make a folder, then use Add layers to put map layers, data sets or saved reports in it. Points, routes, areas and other map items you save land here too." : "Nothing saved yet. Points (Point on the toolbar), routes (Route tab), shapes and NAI/TAI areas (Area), rulers (Save in Measure), imported KML shapes, viewsheds, drop zones, flight plans and site surveys you save are listed here.") + "</p>";
     Array.prototype.forEach.call(box.querySelectorAll("[data-plmixed]"), function (i) { i.indeterminate = true; i.setAttribute("aria-checked", "mixed"); });
     if (ui.edit) { var inp = box.querySelector(".plnm"); if (inp) { inp.focus(); inp.select(); } }
   }
