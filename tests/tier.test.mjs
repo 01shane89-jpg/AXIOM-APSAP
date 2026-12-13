@@ -9,7 +9,7 @@ import { tierOfPath, tierOfRoles, allows, TOOLS, PUSH, SETS, SETS_DEFAULT, PRICE
 import { seal, b64u } from "../tools/seal_lib.mjs";
 import { loadTierKey, openForTier } from "../tools/tier_open.mjs";
 import { applyPlan } from "../tools/stripe.mjs";
-import { isOwner, userRow, planOf, earlyAccess } from "../tools/owner.mjs";
+import { isOwner, userRow, planOf, earlyAccess, lastSignInOf, signInPatch } from "../tools/owner.mjs";
 import { TERMS_VERSION, termsAccepted, termsFromSignup, termsRecord } from "../tools/terms.mjs";
 
 let fails = 0;
@@ -180,6 +180,16 @@ const row = userRow({ id: "u1", email: "b@x", createdAt: "2026-10-01T00:00:00Z",
   appMetadata: { roles: ["mid"], osap_seen: "2026-10-18T02:00:00Z", osap_plan: { sub: "sub_1" } }, userMetadata: { full_name: "B" } }, tierOfRoles);
 ok(JSON.stringify(Object.keys(row).sort()) === '["confirmed","email","joined","lastSeen","lastSignIn","owner","team","terms","tier"]' && row.tier === "mid" && row.team === false && row.terms === null && row.lastSeen === "2026-10-18T02:00:00Z",
   "a Users row holds only email, times, plan, the team-seat mark, the Terms date and the owner mark (no ids, names or payment details)");
+// last sign-in: Identity never saves last_sign_in_at, so OSAP's own osap_signin is used; empty stays null ("not recorded")
+ok(lastSignInOf({ appMetadata: { osap_signin: "2026-12-13T04:00:00.000Z" } }) === "2026-12-13T04:00:00.000Z" && lastSignInOf({ app_metadata: {} }) === null && lastSignInOf({}) === null,
+  "last sign-in comes from OSAP's own record, and is null when nothing was kept");
+ok(lastSignInOf({ lastSignInAt: "2026-12-01T00:00:00Z", appMetadata: { osap_signin: "2026-12-13T04:00:00.000Z" } }) === "2026-12-13T04:00:00.000Z" && lastSignInOf({ last_sign_in_at: "2026-12-14T00:00:00Z", app_metadata: { osap_signin: "2026-12-13T04:00:00.000Z" } }) === "2026-12-14T00:00:00Z" && lastSignInOf({ appMetadata: { osap_signin: "junk" } }) === null,
+  "the newer of Identity's time and OSAP's is shown; a value that is not a time is ignored");
+ok(userRow({ email: "s@x", appMetadata: { roles: [], osap_signin: "2026-12-13T04:00:00.000Z" } }, tierOfRoles, "").lastSignIn === "2026-12-13T04:00:00.000Z" && userRow({ email: "n@x", appMetadata: { roles: [] } }, tierOfRoles, "").lastSignIn === null,
+  "the Users row shows OSAP's recorded sign-in");
+const NOW = Date.parse("2026-12-13T04:00:00Z");
+ok(JSON.stringify(signInPatch({}, NOW)) === '{"osap_signin":"2026-12-13T04:00:00.000Z"}' && signInPatch({ osap_signin: "2026-12-13T03:59:30.000Z" }, NOW) === null && !!signInPatch({ osap_signin: "2026-12-13T03:58:00.000Z" }, NOW) && !!signInPatch(null, NOW),
+  "a reported sign-in writes only the time, at most once a minute");
 const list = (await import("../netlify/functions/osap-users.mjs")).default;
 const askList = (tok) => list(new Request(BASE + "/api/osap-users", { headers: tok ? { authorization: "Bearer " + tok } : {} }));
 ok((await askList()).status === 401 && (await askList("forged")).status === 401, "Users list: signed out or a forged token gets 401");
@@ -228,5 +238,11 @@ ok(html.includes("if(/\\.github\\.io$/.test(location.hostname)&&!(window.OSAP_CA
 ok(tierJs.includes('+ "from=pages" +'), "osap-tier.js marks the move too, so the Netlify site can say to add the home-screen icon again");
 ok(/const FRESH = \[[^\]]*osap-tier\\\.js/.test(sw), "sw.js asks the network first for the sign-in code, so an email link never runs an old copy");
 
+ok(/markSignIn\(\); return signedIn\("Signed in\."\)/.test(tierJs) && /keep\(u\); markSignIn\(\)/.test(tierJs) && /if \(!keep\(t\)\) throw new Error\("no token"\);\s*markSignIn\(\);/.test(tierJs),
+  "osap-tier.js marks a sign-in after a password, a new account and an email link");
+ok(!/grant_type: "refresh_token"[^\n]*markSignIn/.test(tierJs) && (tierJs.match(/markSignIn\(\)/g) || []).length === 4,
+  "a token renewal never marks a sign-in (one definition, three callers)");
+ok(/function fmtSignIn\(t\) \{ return t \? fmt\(t\) : "not recorded"; \}/.test(tierJs) && /fmtSignIn\(r\.lastSignIn\)/.test(tierJs) && /fmtSignIn\(a\.lastSignIn\)/.test(tierJs),
+  "Users and support lookup say \"not recorded\", not \"never\", for a sign-in OSAP has no record of");
 console.log(fails ? fails + " FAILED" : "all passed");
 process.exit(fails ? 1 : 0);
