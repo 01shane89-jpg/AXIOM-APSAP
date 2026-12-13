@@ -85,6 +85,14 @@ ok(r.last.quiet.length === 0, "a ship whose course takes it out of the box (or o
   sweepBox(st, BOX, [], T0 + 73 * H);
   ok(!st.boxes.test.v["636000004"], "a vessel not heard for over 72 hours is forgotten");
 }
+{ // after a long pause in the sweeps (off in the paid version 4-13 Dec 2026): an old held ship starts afresh
+  const r1 = run(), st = r1.st, t = r1.t + 8 * 24 * H;
+  const back = sweepBox(st, BOX, [...crowd(t), feat("636000001", 11.2, 52.7, t)], t);
+  ok(!back.events.length && st.boxes.test.v["636000001"].n === 1 && !st.boxes.test.v["636000001"].quiet, "a ship held from 8 days ago is forgotten first: no 'reappeared' after days, counted afresh");
+  const old = { k: "reappeared", mmsi: "9", gap_h: 190, to: [0, 0, iso(t)] }, fine = { k: "reappeared", mmsi: "8", gap_h: 6, to: [0, 0, iso(t)] };
+  const kept2 = keepEvents([old, fine], [], t);
+  ok(kept2.length === 1 && kept2[0].mmsi === "8", "a 'reappeared' left over from a pause (gap over 72 h) is dropped from the events");
+}
 // ---------- routes (track-v1) ----------
 ok(TRACK === "track-v1", "routes are versioned track-v1, separate from the flag rules (dark-v1 unchanged)");
 {

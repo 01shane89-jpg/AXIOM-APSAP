@@ -161,6 +161,10 @@ export function quietCheck(v, box, cover, now) {
  */
 export function sweepBox(state, box, features, now, sanc = null) {
   const id = box[0], B = boxState(state, id), events = [];
+  // forget vessels not heard for STATE_KEEP_H before reading this sweep: after a long pause in the sweeps (the layer was off
+  // in the paid version 4-13 Dec 2026) an old held ship must start afresh, never come back as "reappeared" after days or count
+  // as a regular transmitter from reports a week old
+  for (const [mmsi, v] of Object.entries(B.v)) if (now - v.last.t > STATE_KEEP_H * 36e5) delete B.v[mmsi];
   const held = new Map((state.events || []).map((e) => [evKey(e), e]));
   const hit = (x, p) => (sanc ? sanc(x.imo || (p && p.imo) || "", x.mmsi) : null);
   const fixes = [];
@@ -228,6 +232,7 @@ export function keepEvents(old, add, now) {
   for (const e of add.concat(old || [])) {
     const k = e.k + "|" + e.mmsi + "|" + e.to[2];
     if (seen.has(k)) continue; seen.add(k);
+    if (e.k === "reappeared" && e.gap_h > STATE_KEEP_H) continue; // left over from a pause in the sweeps (see sweepBox): not a gap anyone measured
     if (now - Date.parse(e.to[2]) > EVENT_KEEP_H * 36e5) continue;
     out.push(e);
   }
