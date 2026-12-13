@@ -57,6 +57,38 @@ Shane, 13 Dec 2026: "add links to the older files and go back as far as we can".
   (`https://web.archive.org/web/<time>/<link>`). It is a plain address and needs no lookup, so it opens the nearest
   saved copy when the original page is gone.
 
+## Word index (rules wix-v1): Boolean search over every year at once
+
+The Archive section searches all 13 years in one call, so it reads a word index instead of opening day files.
+The index is a projection, never a record. `tools/news_wix.mjs` rebuilds it from the sealed day files and checks
+each day file's SHA-256 first. Deleting every `wix-*` release and `data/live/news-archive/wix.json` loses nothing:
+the next runs rebuild it.
+
+- **Shards.** One file per collection and period: a year for GDELT, a month for OSAP's own collection. Each
+  goes on a locked release of its own, `wix-<collection>-<period>-<source hash>`. `wix.json` points at the
+  current ones. A shard that is replaced is deleted a day later, so a search that started on it can finish.
+- **Layout** (`tools/news_wix_lib.mjs`). A header with the days, row-block lengths and term-bucket lengths,
+  then row blocks (256 rows each, exactly as sealed), term buckets (row ids per word, outlet, link domain,
+  country and flag) and the vocabulary for `word*`. A search reads the header and the few buckets and row blocks
+  it needs with HTTP Range requests.
+- **Query language.** Words side by side mean AND. Also `OR`, `NOT` or `-word`, brackets, `"a phrase"`,
+  `word*` (3 or more letters), `cc:th` and `outlet:reuters`. At most 12 terms. A query of only words to leave
+  out is refused. No word positions are kept, so a phrase is first found as all its words and then checked on
+  each headline when the row is read. A count with a phrase in it is an upper bound and says so (`exact: false`).
+- **API.** `GET /api/news-archive?v=2&q=…[&from=][&to=][&col=osap|gdelt][&hide=g,m][&order=oldest|newest][&cursor=]`.
+  The same sign-in, Full plan, paid-mode and hidden-area rules apply. It returns the total, matches per month,
+  50 results a page (earliest first by default) and a cursor. Each result names its collection, day, the day
+  file's SHA-256 and its release. Days sealed after the index was built are listed in `not_indexed`; a shard
+  that can't be read is listed in `failed` and the others still answer. Paid mode drops non-commercial rows
+  before counting and reports how many it held back. The hidden-area check happens when rows are read, so the
+  total can include rows that are not shown.
+- **Build** (`.github/workflows/news-wix.yml`). Runs hourly at :17, up to 6 shards a run. The largest shard
+  (GDELT 2016, 7.6 M rows) builds in about 3 minutes, peaks near 3 GB of memory and makes a 641 MB file. The
+  whole index is about the size of the archive itself (about 6 GB).
+- **Known gap.** The sealed GDELT rows carry country codes only for the 170 countries in
+  `data/basemap/world-countries.js`, which leaves out the Asia-Pacific core. So `cc:th` misses GDELT rows about
+  Thailand, while the word `thailand` still finds them. A corrected re-seal is a separate decision.
+
 ## Wording
 
 Results say "earliest report OSAP holds", never "first report". The archive holds what OSAP collected. It is not

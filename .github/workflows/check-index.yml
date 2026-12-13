@@ -109,6 +109,9 @@ jobs:
       - run: node tests/news_archive.test.mjs
       # GDELT article links in the archive (tools/gdelt_lib.mjs, tools/gdelt_archive.mjs): formats, conflict events only, headline from the link, both collections searched, GDELT named, Wayback link
       - run: node tests/gdelt_archive.test.mjs
+      # the archive's word index (tools/news_wix_lib.mjs, tools/news_wix.mjs, ?v=2 in netlify/functions/osap-news-archive.mjs): Boolean
+      # queries, shards read by byte range, rebuild only what changed, used tags never reused, paid mode, paging, provenance
+      - run: node tests/news_wix.test.mjs
       # Official briefing transcripts (tools/transcribe_lib.mjs, tools/refresh_transcripts.mjs): official sources only, cost caps,
       # provenance, hallucination filter, off without the key (stand-in service, needs ffmpeg)
       - run: |
