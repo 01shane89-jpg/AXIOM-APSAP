@@ -173,6 +173,7 @@ async function searchIndex(me, p, m) {
         const dm = x.sh.dayOf(idx[j]), mi = dayInfo(x.s.col, dm.d) || {};
         const res = resultOf(r, { day: dm.d, archived_at: mi.archived_at || null, source: mi.source || { kind: x.s.col === "gdelt" ? "gdelt" : "news-index" } });
         res.collection = x.s.col; res.day_sha256 = dm.sha256; res.release = mi.tag || null;
+        if (mi.coverage) res.coverage = mi.coverage;   // a GDELT day with gaps: how many of its files GDELT published
         results.push(res);
         if (results.length >= PAGE) break;
       }
