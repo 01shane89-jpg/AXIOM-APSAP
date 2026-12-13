@@ -1,0 +1,44 @@
+name: GDELT archive backfill
+
+# GDELT article links into the long-term news archive (tools/gdelt_archive.mjs, collection "gdelt", rules newsarc-v1; Shane
+# 2026-12-13 "go back as far as we can"). Each run seals up to 60 days, newest first, from 27 Sep 2026 back to 1 Apr 2013 (the
+# first GDELT records with article links), skipping days already sealed, so hourly runs finish the 13 years in a few days and
+# then find nothing left to do. Terms: commercial use allowed with a citation and link to the GDELT Project (shown on its rows).
+on:
+  schedule:
+    - cron: "41 * * * *"
+  workflow_dispatch:
+    inputs:
+      max:
+        description: "Most days this run seals"
+        required: false
+        default: "60"
+
+permissions:
+  contents: write
+
+# shares the queue with the OSAP backfill: both rewrite manifests on the news-archive release
+concurrency:
+  group: news-archive
+  cancel-in-progress: false
+
+jobs:
+  gdelt:
+    if: ${{ github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          sparse-checkout: |
+            tools
+            data/basemap/world-countries.js
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+      - name: Seal the next GDELT days
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          MAX: ${{ inputs.max || '60' }}
+        run: node tools/gdelt_archive.mjs --max "$MAX" --minutes 40

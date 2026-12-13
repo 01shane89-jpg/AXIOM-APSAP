@@ -11,7 +11,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
-import { parseIndexDay, sealDay, labelOf, manifestFrom, daysToSeal, daysCut, wholeUntil, sealLimit, assetName, releaseTag, MANIFEST_TAG, MANIFEST_NAME, RELEASE_PREFIX, DAY_RE } from "./news_archive_lib.mjs";
+import { parseIndexDay, sealDay, labelOf, manifestFrom, daysToSeal, daysCut, wholeUntil, sealLimit, assetName, releaseTag, MANIFEST_TAG, MANIFEST_NAME, COLLECTIONS, DAY_RE } from "./news_archive_lib.mjs";
 
 const DIR = "data/live/news-index";
 const API = "https://api.github.com", UP = "https://uploads.github.com";
@@ -31,7 +31,7 @@ export function github(repo, token, f = fetch) {
       const out = [];
       for (let page = 1; page <= 20; page++) {
         const l = await call("GET", `${API}/repos/${repo}/releases?per_page=100&page=${page}`);
-        out.push(...l.filter((x) => x.tag_name === MANIFEST_TAG || x.tag_name.startsWith(RELEASE_PREFIX)));
+        out.push(...l.filter((x) => x.tag_name === MANIFEST_TAG || Object.values(COLLECTIONS).some((c) => x.tag_name.startsWith(c.prefix))));
         if (l.length < 100) break;
       }
       // a release lists at most its first 1,000 files inline; a year holds at most 366, so the inline list is whole
@@ -41,7 +41,7 @@ export function github(repo, token, f = fetch) {
       const r = have.find((x) => x.tag_name === tag);
       if (r) return r;
       // make_latest false: the desktop app's release stays the repository's latest
-      const made = await call("POST", `${API}/repos/${repo}/releases`, JSON.stringify({ tag_name: tag, target_commitish: "main", name: tag === MANIFEST_TAG ? "News archive index" : "News archive " + tag.slice(-4),
+      const made = await call("POST", `${API}/repos/${repo}/releases`, JSON.stringify({ tag_name: tag, target_commitish: "main", name: tag === MANIFEST_TAG ? "News archive index" : (tag.startsWith(COLLECTIONS.gdelt.prefix) ? "GDELT article links " : "News archive ") + tag.slice(-4),
         body: "OSAP's long-term news archive (tools/news_archive_lib.mjs, rules newsarc-v1): one gzip file per day of the news search index, headline metadata and links only. Machine-written; each file's label carries its SHA-256.",
         make_latest: "false", draft: false, prerelease: false }), { "content-type": "application/json" });
       made.assets = made.assets || []; have.push(made); return made;
@@ -75,8 +75,8 @@ export function folderStore(dir) {
 }
 
 /** Seals one day (never over an existing one). Returns the seal, or null when the day is already in the archive. */
-export async function putDay(store, rels, day, rows, source, now = new Date()) {
-  const tag = releaseTag(day), name = assetName(day);
+export async function putDay(store, rels, day, rows, source, now = new Date(), col = "osap") {
+  const tag = releaseTag(day, col), name = assetName(day, col);
   const rel = await store.ensureRelease(tag, rels);
   if ((rel.assets || []).some((a) => a.name === name)) return null;
   const { body, seal } = sealDay(day, rows, source, now);
@@ -86,13 +86,13 @@ export async function putDay(store, rels, day, rows, source, now = new Date()) {
   return seal;
 }
 /** Rewrites manifest.json from the listing (the only file the job ever replaces: it holds nothing the listing does not). */
-export async function writeManifest(store, rels, now = new Date()) {
-  const man = manifestFrom(rels, now), body = Buffer.from(JSON.stringify(man));
+export async function writeManifest(store, rels, now = new Date(), col = "osap") {
+  const man = manifestFrom(rels, now, col), body = Buffer.from(JSON.stringify(man)), mname = COLLECTIONS[col].manifest;
   const rel = await store.ensureRelease(MANIFEST_TAG, rels);
-  const old = (rel.assets || []).find((a) => a.name === MANIFEST_NAME);
+  const old = (rel.assets || []).find((a) => a.name === mname);
   if (old) await store.remove(rel, old);
-  await store.upload(rel, MANIFEST_NAME, "days " + (man.first || "-") + " to " + (man.last || "-") + ", " + man.days.length + " days", body, "application/json");
-  console.log(`archive: manifest ${man.days.length} days, ${man.first || "-"} to ${man.last || "-"}, ${man.n} headlines`);
+  await store.upload(rel, mname, "days " + (man.first || "-") + " to " + (man.last || "-") + ", " + man.days.length + " days", body, "application/json");
+  console.log(`archive: ${col} manifest ${man.days.length} days, ${man.first || "-"} to ${man.last || "-"}, ${man.n} headlines`);
   return man;
 }
 const sealedDays = (rels) => manifestFrom(rels).days.map((x) => x.d);

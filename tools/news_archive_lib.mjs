@@ -25,15 +25,23 @@ export const FIELDS = ["cc", "date", "title", "orig", "outlet", "link", "summary
 // day of refresh runs (every 15 minutes) to seal it before the first row goes
 export const SEAL_AGE_DAYS = 29;
 export const RELEASE_PREFIX = "news-archive-";      // one release per year: news-archive-2026 (a release holds at most 1,000 files)
-export const MANIFEST_TAG = "news-archive";          // the release holding manifest.json
+export const MANIFEST_TAG = "news-archive";          // the release holding manifest.json (and gdelt-manifest.json)
 export const MANIFEST_NAME = "manifest.json";
+// Two collections, never mixed in one file: "osap" (what OSAP itself collected: the news index) and "gdelt" (article links from
+// the GDELT Project's event files, tools/gdelt_archive.mjs; commercial use allowed with a citation and link to GDELT). Each has
+// its own releases, file names and manifest, so whose record a row is never depends on reading the row.
+export const COLLECTIONS = {
+  osap: { prefix: RELEASE_PREFIX, file: "news-", manifest: MANIFEST_NAME, kinds: ["news-index", "git-history"] },
+  gdelt: { prefix: "gdelt-archive-", file: "gdelt-", manifest: "gdelt-manifest.json", kinds: ["gdelt"] },
+};
+const C = (col) => COLLECTIONS[col] || COLLECTIONS.osap;
 export const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
 
 export const sha256 = (s) => crypto.createHash("sha256").update(s).digest("hex");
 export const rowSha = (row) => sha256(JSON.stringify(row));
-export const assetName = (day) => "news-" + day + ".json.gz";
-export const releaseTag = (day) => RELEASE_PREFIX + day.slice(0, 4);
-export const dayOfAsset = (name) => { const m = /^news-(\d{4}-\d{2}-\d{2})\.json\.gz$/.exec(String(name || "")); return m ? m[1] : null; };
+export const assetName = (day, col) => C(col).file + day + ".json.gz";
+export const releaseTag = (day, col) => C(col).prefix + day.slice(0, 4);
+export const dayOfAsset = (name, col) => { const n = String(name || ""), f = C(col).file, m = n.startsWith(f) ? /^(\d{4}-\d{2}-\d{2})\.json\.gz$/.exec(n.slice(f.length)) : null; return m ? m[1] : null; };
 
 // "window.OSAP_NEWSIX_DAY=window.OSAP_NEWSIX_DAY||{};window.OSAP_NEWSIX_DAY["2026-11-01"]=[...];" -> { day, rows }
 const JS_HEAD = /^window\.OSAP_NEWSIX_DAY=window\.OSAP_NEWSIX_DAY\|\|\{\};window\.OSAP_NEWSIX_DAY\["(\d{4}-\d{2}-\d{2})"\]=/;
@@ -62,7 +70,7 @@ export function sealDay(day, rows, source, now = new Date()) {
   return { body, text, seal };
 }
 function cleanSource(s) {
-  const o = { kind: s && s.kind === "git-history" ? "git-history" : "news-index" };
+  const o = { kind: s && (s.kind === "git-history" || s.kind === "gdelt") ? s.kind : "news-index" };
   if (s && /^[0-9a-f]{7,40}$/.test(String(s.commit || ""))) o.commit = String(s.commit);
   return o;
 }
@@ -71,23 +79,23 @@ export function labelOf(seal) {
   return "sha256:" + seal.sha256 + " n:" + seal.n + " src:" + seal.source.kind + (seal.source.commit ? "@" + seal.source.commit.slice(0, 12) : "") + " at:" + seal.archived_at;
 }
 export function parseLabel(label) {
-  const m = /^sha256:([0-9a-f]{64}) n:(\d+) src:(news-index|git-history)(?:@([0-9a-f]{7,40}))? at:(\S+)$/.exec(String(label || "").trim());
+  const m = /^sha256:([0-9a-f]{64}) n:(\d+) src:(news-index|git-history|gdelt)(?:@([0-9a-f]{7,40}))? at:(\S+)$/.exec(String(label || "").trim());
   if (!m) return null;
   return { sha256: m[1], n: Number(m[2]), source: m[4] ? { kind: m[3], commit: m[4] } : { kind: m[3] }, archived_at: m[5] };
 }
 /** The manifest from the archive releases' listing ([{ tag_name, assets:[{ name, label, size }] }]): the days, oldest first. */
-export function manifestFrom(releases, now = new Date()) {
-  const days = {};
+export function manifestFrom(releases, now = new Date(), col = "osap") {
+  const days = {}, c = C(col);
   for (const rel of releases || []) {
-    if (!rel || !String(rel.tag_name || "").startsWith(RELEASE_PREFIX)) continue;
+    if (!rel || !String(rel.tag_name || "").startsWith(c.prefix)) continue;
     for (const a of rel.assets || []) {
-      const day = dayOfAsset(a.name), lab = parseLabel(a.label);
-      if (!day || !lab || releaseTag(day) !== rel.tag_name) continue;
+      const day = dayOfAsset(a.name, col), lab = parseLabel(a.label);
+      if (!day || !lab || releaseTag(day, col) !== rel.tag_name || !c.kinds.includes(lab.source.kind)) continue;
       days[day] = { d: day, n: lab.n, sha256: lab.sha256, bytes: a.size || 0, archived_at: lab.archived_at, source: lab.source, tag: rel.tag_name };
     }
   }
   const list = Object.keys(days).sort().map((d) => days[d]);
-  return { schema: SCHEMA + "/manifest", rules: RULES, asof: now.toISOString().slice(0, 19) + "Z", first: list.length ? list[0].d : null,
+  return { schema: SCHEMA + "/manifest", rules: RULES, collection: col in COLLECTIONS ? col : "osap", asof: now.toISOString().slice(0, 19) + "Z", first: list.length ? list[0].d : null,
     last: list.length ? list[list.length - 1].d : null, n: list.reduce((s, x) => s + x.n, 0), days: list };
 }
 /** The day the refresh job seals today: the one 29 days old. Its rows are whole until the index starts cutting it at 30 days
@@ -155,9 +163,19 @@ export function shownTo(row, { commercial = false, hidden = [], owner = false } 
   if (!owner && hidden.length) { const cs = String(row[0] || "").split(",").filter(Boolean); if (cs.length && cs.every((c) => hidden.includes(c))) return false; }
   return true;
 }
-/** One result as the API sends it: the row's fields by name, where it is kept and its own SHA-256. */
+/** The Wayback Machine's copy of a link nearest to a time: a plain address (no lookup), which the Wayback Machine resolves to
+    its closest capture, so a report whose page is gone can still be opened. */
+export function waybackUrl(link, date) {
+  const ts = String(date || "").replace(/[^0-9]/g, "").slice(0, 14);
+  return "https://web.archive.org/web/" + (ts.length >= 8 ? ts : "2") + "/" + link;
+}
+export const GDELT_CITE = { name: "The GDELT Project", url: "https://www.gdeltproject.org/" };
+/** One result as the API sends it: the row's fields by name, where it is kept, a Wayback copy and its own SHA-256. A GDELT row
+    names GDELT (its terms ask for a citation and a link). */
 export function resultOf(row, doc) {
-  return { cc: String(row[0] || "").split(",").filter(Boolean), date: row[1], title: row[2], orig: row[3] || "", outlet: row[4], link: row[5],
-    flags: row[7] || "", topics: String(row[8] || "").split(",").filter(Boolean), day: doc.day, archived_at: doc.archived_at,
+  const out = { cc: String(row[0] || "").split(",").filter(Boolean), date: row[1], title: row[2], orig: row[3] || "", outlet: row[4], link: row[5],
+    wayback: waybackUrl(row[5], row[1]), flags: row[7] || "", topics: String(row[8] || "").split(",").filter(Boolean), day: doc.day, archived_at: doc.archived_at,
     source: doc.source.kind, sha256: rowSha(row) };
+  if (doc.source.kind === "gdelt") out.via = GDELT_CITE;
+  return out;
 }
