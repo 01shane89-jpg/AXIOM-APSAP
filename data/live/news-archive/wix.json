@@ -5,58 +5,58 @@
   {
    "col": "gdelt",
    "period": "2013",
-   "tag": "wix-gdelt-2013-b40cb8645e",
+   "tag": "wix-gdelt-2013-4a88196ac3",
    "asset": "wix-gdelt-2013.bin",
    "first": "2013-04-01",
    "last": "2013-12-31",
    "days": 275,
    "n": 2573768,
-   "terms": 435908,
-   "bytes": 180369164,
-   "src": "b40cb8645e90fd4704a488eff683a70d19d0dc4dbbbf8967b8f920e9f817bd6c",
-   "built_at": "2026-12-13T11:38:26Z"
+   "terms": 435934,
+   "bytes": 182225181,
+   "src": "4a88196ac32da48935dab94a7fde2ceb420de1b90c55ac15808717a7e5cd7706",
+   "built_at": "2026-12-13T16:24:18Z"
   },
   {
    "col": "gdelt",
    "period": "2014",
-   "tag": "wix-gdelt-2014-1243fea942",
+   "tag": "wix-gdelt-2014-4beb7c136e",
    "asset": "wix-gdelt-2014.bin",
    "first": "2014-01-01",
    "last": "2014-12-31",
    "days": 361,
    "n": 4729449,
-   "terms": 595727,
-   "bytes": 340053839,
-   "src": "1243fea942affef2161792ad5e519e1756cd478d0c62d7b771b6e442cbed008a",
-   "built_at": "2026-12-13T11:38:26Z"
+   "terms": 595753,
+   "bytes": 343471845,
+   "src": "4beb7c136ef4ac823be60e7d6dbfc0786fc9684b10fcd251ac2847437288ab91",
+   "built_at": "2026-12-13T16:24:18Z"
   },
   {
    "col": "gdelt",
    "period": "2015",
-   "tag": "wix-gdelt-2015-67db13c76d",
+   "tag": "wix-gdelt-2015-e68c9c088c",
    "asset": "wix-gdelt-2015.bin",
    "first": "2015-01-01",
    "last": "2015-12-31",
    "days": 365,
    "n": 6628991,
-   "terms": 652097,
-   "bytes": 550931555,
-   "src": "67db13c76d2f0f0698e9123fee7599c56d59f5256d2da9bad6bb2b263b573be2",
-   "built_at": "2026-12-13T11:38:26Z"
+   "terms": 652123,
+   "bytes": 556074113,
+   "src": "e68c9c088cc93941d6daefc11e861bd9d2e950ad56a8532a53dec85260f2f2f4",
+   "built_at": "2026-12-13T16:24:18Z"
   },
   {
    "col": "gdelt",
    "period": "2016",
-   "tag": "wix-gdelt-2016-31f6520042",
+   "tag": "wix-gdelt-2016-2c12535833",
    "asset": "wix-gdelt-2016.bin",
    "first": "2016-01-01",
    "last": "2016-12-31",
    "days": 366,
    "n": 7629952,
    "terms": 684202,
-   "bytes": 643269757,
-   "src": "31f652004240fd3388266f501955c0c944b1128aacacf941e5de57a40e5f5f13",
-   "built_at": "2026-12-13T15:22:45Z"
+   "bytes": 647166850,
+   "src": "2c125358332446d2d0f21a379bad07e9793b48008d2a4f535557328f300408cf",
+   "built_at": "2026-12-13T16:24:18Z"
   },
   {
    "col": "gdelt",
@@ -285,8 +285,24 @@
   {
    "tag": "wix-gdelt-2020-7787c6d775",
    "at": "2026-12-13T15:22:45Z"
+  },
+  {
+   "tag": "wix-gdelt-2013-b40cb8645e",
+   "at": "2026-12-13T16:24:18Z"
+  },
+  {
+   "tag": "wix-gdelt-2014-1243fea942",
+   "at": "2026-12-13T16:24:18Z"
+  },
+  {
+   "tag": "wix-gdelt-2015-67db13c76d",
+   "at": "2026-12-13T16:24:18Z"
+  },
+  {
+   "tag": "wix-gdelt-2016-31f6520042",
+   "at": "2026-12-13T16:24:18Z"
   }
  ],
- "asof": "2026-12-13T15:22:45Z",
+ "asof": "2026-12-13T16:24:18Z",
  "n": 66881822
 }
