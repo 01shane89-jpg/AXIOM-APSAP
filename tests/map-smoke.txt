@@ -369,3 +369,5 @@ tests/ugf_smoke.mjs
 tests/today_offer_smoke.mjs
 # every map info box has a set size and scrolls inside itself, title pinned, close button in view, map does not zoom (Shane 2026-12-07)
 tests/popup_size_smoke.mjs
+# the help chat: bottom right on a desktop, ? beside the toolbar on a phone, answers as text, buttons only point or open, no data changed (assets/osap-help.js)
+tests/help_smoke.mjs

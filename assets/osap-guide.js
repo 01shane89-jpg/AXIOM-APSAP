@@ -380,6 +380,7 @@
         "Tips never cover an open window, plan or menu, never come while you are tapping or typing, and come a few times a visit at most. They keep coming until you turn them off: close a tip with its " + b("×") + ", press " + b("Turn off tips") + ", or untick " + b("Show tips") + " in Settings. Once off they stay off on this device. To turn them back on, tick " + b("Show tips") + " in Settings or press " + b("Turn tips on") + " below.",
         b("Take the tour") + " in Settings rings each toolbar button in turn and says what it is for. Most sections of this guide have " + b("Show me in the app") + ", which does the same for that feature.",
         "What you have seen and used is kept on this device only, never sent anywhere.",
+        b("Help") + " (bottom right on a computer, the round " + b("?") + " beside the toolbar on a phone) answers how to find or use a part of OSAP, from this guide only and within your plan. Its buttons point you to a tool, open this guide or show the plans; it never changes your data or settings, and it does not answer about the news. Answers are AI generated where AI is switched on; otherwise it shows the matching parts of this guide. Your question is sent to OSAP's server to answer and is not saved. " + b("−") + " makes it small again.",
         b("Your tour") + ", below, ticks off each tour step you have seen. " + b("Resume") + " picks up at the first step you have not seen, and you can tap any step to start there. A " + b("Show me in the app") + " button you have used shows a tick."]) +
       '<div class="gtour" data-gtour></div>' },
 
@@ -584,5 +585,7 @@
     D.head.appendChild(css);
   }
 
-  W.OSAP_GUIDE = { open: open, close: close, isOpen: function () { return !!box && !box.hidden; }, sections: function () { return S.map(function (s) { return { id: s.id, title: s.t }; }); } };
+  W.OSAP_GUIDE = { open: open, close: close, isOpen: function () { return !!box && !box.hidden; }, sections: function () { return S.map(function (s) { return { id: s.id, title: s.t }; }); },
+    /* the sections with their text, read by tools/build_help_kb.mjs to build the help chat's guide extracts (tools/help_kb.json) */
+    content: function () { return S.map(function (s) { return { id: s.id, title: s.t, html: s.h }; }); } };
 })();

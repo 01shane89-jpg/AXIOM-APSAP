@@ -104,6 +104,9 @@ jobs:
       - run: node tests/yoursky.test.mjs
       # Ask about this country (tools/ask_lib.mjs, netlify/functions/osap-ask.mjs): cited answers only, plan, quota, off without the key
       - run: node tests/ask.test.mjs
+      # The help chat (tools/help_lib.mjs, netlify/functions/osap-help.mjs): guide-only answers, plan cut before retrieval, no locked
+      # feature, buttons only open or point, per-asker and daily cost caps, guide-only answer with no key (stand-in model)
+      - run: node tests/help.test.mjs
       # Official briefing transcripts (tools/transcribe_lib.mjs, tools/refresh_transcripts.mjs): official sources only, cost caps,
       # provenance, hallucination filter, off without the key (stand-in service, needs ffmpeg)
       - run: |

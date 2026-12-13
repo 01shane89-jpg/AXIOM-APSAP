@@ -216,6 +216,8 @@ data-ev-tlr="1"
 <script src="assets/osap-guide.js"></script>
 # tips, the tour and "Show me in the app": Settings > Show tips / Take the tour (claude/tips-and-tour)
 <script src="assets/osap-tips.js"></script>
+# help chat: answers from the user guide, buttons only open and point (assets/osap-help.js, netlify/functions/osap-help.mjs)
+<script src="assets/osap-help.js"></script>
 <script src="assets/osap-i18n.js"></script>
 offline: { name: "Offline map"
 
