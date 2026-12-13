@@ -106,8 +106,9 @@
     busy = true; sendBtn.disabled = true; input.value = "";
     var intro = log.querySelector(".hc-sugg"); if (intro) intro.remove();
     add("<p>" + esc(q) + "</p>", "hc-u");
-    var wait = add('<p class="hc-wait">Looking in the user guide…</p>', "hc-a hc-pending");
-    var done = function (html) { wait.classList.remove("hc-pending"); wait.innerHTML = html; log.scrollTop = log.scrollHeight; busy = false; sendBtn.disabled = false; };
+    var wait = add('<p class="hc-wait">Looking in the user guide<span class="hc-dots" aria-hidden="true"></span></p>', "hc-a hc-pending");
+    log.setAttribute("aria-busy", "true");
+    var done = function (html) { log.removeAttribute("aria-busy"); wait.classList.remove("hc-pending"); wait.innerHTML = html; log.scrollTop = log.scrollHeight; busy = false; sendBtn.disabled = false; };
     if (W.navigator && navigator.onLine === false) { done(offline()); return; }
     token().then(function (tok) {
       var h = { "content-type": "application/json" }; if (tok) h.authorization = "Bearer " + tok;
@@ -178,6 +179,8 @@
       "#helpchat .hc-intro{background:none;padding:2px 0;color:var(--muted,#56626F);max-width:100%}" +
       "#helpchat .hc-by{font-size:12px;margin-bottom:2px!important}#helpchat .hc-by b{color:var(--accent,#1D5A86)}#helpchat .hc-by span{color:var(--muted,#56626F)}" +
       "#helpchat .hc-wait{color:var(--muted,#56626F)}" +
+      "#helpchat .hc-dots::after{content:'';animation:hcdots 1.2s steps(4,end) infinite}@keyframes hcdots{0%{content:''}25%{content:'.'}50%{content:'..'}75%{content:'...'}}" +
+      "@media (prefers-reduced-motion:reduce){#helpchat .hc-dots::after{animation:none;content:'...'}}" +
       "#helpchat .hc-x{margin-top:6px;padding-left:8px;border-left:3px solid var(--accent,#1D5A86)}#helpchat .hc-x b{font-size:13px}#helpchat .hc-x p{font-size:13px}" +
       "#helpchat .hc-sugg,#helpchat .hc-btns{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}" +
       "#helpchat .hc-s,#helpchat .hc-b{min-height:36px;padding:0 12px;border:1px solid var(--accent,#1D5A86);border-radius:999px;background:var(--surface,#fff);" +
