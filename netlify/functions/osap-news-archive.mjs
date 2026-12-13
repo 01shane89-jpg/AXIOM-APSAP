@@ -9,7 +9,8 @@
 // Two collections (tools/news_archive_lib.mjs COLLECTIONS): what OSAP collected, and GDELT's article links back to 1 Apr 2013
 // (tools/gdelt_archive.mjs); a GDELT result names GDELT, as its terms ask. Every result carries a Wayback Machine link too, for a
 // page that is gone. Each day is read from its (locked) release file and checked against the manifest's SHA-256 before a row is used; a day that fails is
-// skipped and named. Paid mode (OSAP_COMMERCIAL=true) never returns a row from a non-commercial source; a row filed only under a
+// skipped and named. A GDELT day whose feed had gaps is named in "partial" with how many of its files GDELT never published.
+// Paid mode (OSAP_COMMERCIAL=true) never returns a row from a non-commercial source; a row filed only under a
 // hidden area (tools/hidden-areas.json) goes to the owner only. Nothing is logged but counts; the words searched are not logged.
 import { planOf, earlyAccess, isOwner } from "../../tools/owner.mjs";
 import { tierOfRoles, allows, FEATURES } from "../../tools/tiers.mjs";
@@ -87,7 +88,7 @@ export default async (req) => {
 
   const who = { commercial: String(env("OSAP_COMMERCIAL") || "").trim().toLowerCase() === "true", hidden: hiddenAreas.hidden || [], owner: isOwner(me, env("OSAP_OWNERS")) };
   const byDay = new Map(m.days.map((x) => [x.d, x])), plan_ = planDays(m, o), t0 = deps.now();
-  const results = [], searched = [], failed = [];
+  const results = [], searched = [], failed = [], partial = [];
   let i = 0, held = 0;
   for (; i < plan_.length && i < MAX_DAYS && results.length < MAX_RESULTS; i++) {
     if (i > 0 && deps.now() - t0 > BUDGET_MS) break;
@@ -96,6 +97,7 @@ export default async (req) => {
     for (const p of e.parts) {
       let doc; try { doc = await part(d, p); } catch (err) { failed.push({ day: d, collection: p.col, why: err.message }); continue; }
       readOne = true;
+      if (doc.coverage && doc.coverage.missing) partial.push({ day: d, collection: p.col, files: doc.coverage.files, missing: doc.coverage.missing });
       for (const r of doc.rows) {
         if (!matches(r, o)) continue;
         if (!shownTo(r, who)) { held++; continue; }
@@ -108,7 +110,7 @@ export default async (req) => {
   results.sort((a, b) => (o.order === "oldest" ? (a.date < b.date ? -1 : a.date > b.date ? 1 : 0) : (a.date > b.date ? -1 : a.date < b.date ? 1 : 0)));
   const next = i < plan_.length ? plan_[i] : null;
   console.log(`news-archive: ${searched.length} days read, ${failed.length} failed, ${results.length} matches, ${held} held back, ${deps.now() - t0} ms`);
-  return json({ rules: "newsarc-v1", order: o.order, results, searched, failed, held_back: held, next, archive: about,
+  return json({ rules: "newsarc-v1", order: o.order, results, searched, failed, partial, held_back: held, next, archive: about,
     note: "Earliest report OSAP holds, from what OSAP collected and GDELT's article lists. Not proof of when a story first appeared.",
     cite: GDELT_CITE });
 };

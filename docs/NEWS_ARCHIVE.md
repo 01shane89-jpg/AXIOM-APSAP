@@ -48,7 +48,7 @@ Shane, 13 Dec 2026: "add links to the older files and go back as far as we can".
   the link" in the app). No article text is kept.
 - **Job.** `.github/workflows/gdelt-archive.yml` runs hourly. Each run seals up to 60 days, newest first, from
   27 Sep 2026 back to 1 Apr 2013. Each day goes to `gdelt-<day>.json.gz` on the run's own release, which is
-  published every 20 days. The job then rewrites `gdelt-manifest.json`. A day with more than 5% of its files unreadable is tried again on the next run.
+  published every 20 days. The job then rewrites `gdelt-manifest.json`. A day where more than 5% of its files would not download (a network error, our side) is tried again on the next run. A file GDELT answers 404 for was never published: GDELT's feed has gaps (a few files a day in late 2020 and mid-2021, and nothing at all from 15 Jun to 1 Jul 2025). That day is sealed with what exists, and its coverage (for example `cov:87/96` in the label) says how much that is. A day with no files at all is sealed empty, as a record that GDELT holds nothing for it. Search names such days under `partial`.
   Measured: a 2016 day is 96 files, about 240,000 events, 26,000 kept links and 1.7 MB, in about 2 s. A 2013 day is
   0.1 MB. All 13 years come to about 8 GB.
 - **Kept apart.** GDELT days never enter OSAP's own collection. A search reads both for each day, and each result

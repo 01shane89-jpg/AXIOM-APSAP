@@ -4,7 +4,8 @@
 // back to 1 Apr 2013, skipping days already sealed, and seals each day into gdelt-<day>.json.gz on a draft release of its own
 // (gdeltarc-<first day>), published (and so locked) every 20 days, then rewrites data/live/news-archive/gdelt-manifest.json. Stops starting days after --minutes (default 40) or --max days (default 60), so an
 // hourly run (.github/workflows/gdelt-archive.yml) works through the 13 years a few dozen days at a time and picks up where the
-// last run stopped. A day with more than 5% of its files unreadable is not sealed and is tried again next run.
+// last run stopped. A day with more than 5% of its files failing to download is tried again next run; files GDELT never
+// published (404) are its own gaps: the day is sealed with what exists and records its coverage.
 // Needs GITHUB_TOKEN (contents: write). NEWSARC_DRY=1 writes to NEWSARC_OUT instead. Prints days, counts and timings only.
 import fs from "node:fs";
 import { pathToFileURL } from "node:url";
@@ -53,11 +54,14 @@ export async function run(store, { last = "2026-09-27", max = 60, minutes = 40, 
     const t = Date.now();
     try {
       const r = await fetchDay(d, a3, f);
-      const lost = r.missing + r.failed;
       console.log(`gdelt: ${d}: ${r.files} files (${r.missing} missing, ${r.failed} unreadable), ${r.read} events, ${r.articles} links, ${r.rows.length} kept, ${Math.round((Date.now() - t) / 1000)} s`);
-      if (r.files > 1 && lost > r.files * 0.05) { console.error(`::warning::gdelt: ${d} not sealed: ${lost} of ${r.files} files missing or unreadable; tried again next run`); continue; }
-      if (r.files === 1 && lost) { console.error(`::warning::gdelt: ${d} not sealed: its file is missing or unreadable`); continue; }
-      if (await putDay(store, rels, d, r.rows, { kind: "gdelt" }, now, "gdelt", batch)) n++;
+      // A file that would not download (network error, 5xx) is our fault to retry: the day waits for the next run if more
+      // than 5% of its files failed (or its one file, before 2015). A file GDELT answers 404 for was never published (its
+      // feed had outages, e.g. 15 Jun to 1 Jul 2025): that is GDELT's own gap, so the day is sealed with what exists and its
+      // coverage says how much; a day with no files at all is sealed empty, so no run asks for it again.
+      if (r.failed && (r.files === 1 || r.failed > r.files * 0.05)) { console.error(`::warning::gdelt: ${d} not sealed: ${r.failed} of ${r.files} files would not download; tried again next run`); continue; }
+      if (r.missing) console.log(`gdelt: ${d}: GDELT never published ${r.missing} of its ${r.files} files; sealed with coverage ${r.files - r.missing}/${r.files}`);
+      if (await putDay(store, rels, d, r.rows, { kind: "gdelt" }, now, "gdelt", batch, { files: r.files, missing: r.missing + r.failed })) n++;
       if (batch.rel && batch.rel.assets.length >= 20) await publishBatch(store, rels, batch);
     } catch (e) { console.error(`::warning::gdelt: ${d} failed: ${e.message}`); }
   }
