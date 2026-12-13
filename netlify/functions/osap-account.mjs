@@ -5,7 +5,7 @@
 import { admin } from "@netlify/identity";
 import { rulesForPage, tierOfRoles } from "../../tools/tiers.mjs";
 import { courseForPage } from "../../tools/course.mjs";
-import { earlyAccess, isOwner, planOf, seatActive } from "../../tools/owner.mjs";
+import { earlyAccess, isOwner, planOf, seatActive, signInPatch } from "../../tools/owner.mjs";
 import { betaActive } from "../../tools/codes.mjs";
 import { stripeEnv, retireOtherPlan } from "../../tools/stripe.mjs";
 import { staffRole } from "../../tools/support.mjs";
@@ -47,6 +47,9 @@ export default async (req) => {
       // (read afresh just before writing, so a plan the Stripe webhook set a moment ago is not written back over)
       const last = Date.parse((u.app_metadata || {}).osap_seen || 0) || 0;
       if (uid && Date.now() - last > 3600e3) patch.osap_seen = new Date().toISOString();
+      // "last sign-in": Identity never saves its own time, so the page says when a sign-in has just happened
+      // (header x-osap-signin: 1, sent once after a password, a new account or an email link; never on a token renewal)
+      if (uid && req.headers.get("x-osap-signin") === "1") Object.assign(patch, signInPatch(u.app_metadata));
       if (uid && Object.keys(patch).length) {
         await admin.getUser(uid).then((fresh) => admin.updateUser(uid, { app_metadata: { ...(fresh.appMetadata || {}), ...patch } })).catch(() => {});
       }
