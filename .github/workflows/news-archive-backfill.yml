@@ -39,6 +39,7 @@ jobs:
       - name: Commit the archive manifests
         if: ${{ always() }}
         run: |
+          node tools/seal_hidden.mjs  # hidden areas are sealed before anything is committed (tests/seal.test.mjs)
           git add -N data/live/news-archive 2>/dev/null || true
           if git diff --quiet -- data/live/news-archive; then echo "manifests unchanged"; exit 0; fi
           git config user.name "github-actions[bot]"; git config user.email "41898729+github-actions[bot]@users.noreply.github.com"
