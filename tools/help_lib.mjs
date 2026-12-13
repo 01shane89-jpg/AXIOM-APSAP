@@ -191,7 +191,10 @@ export function userMessage(q, r, actions, plan) {
 
 /** the model's JSON to the answer shown: markdown out, length capped, buttons only from the offered list, and no locked feature */
 export function checkReply(o, actions) {
-  let text = String((o && o.text) || "").replace(/[*_`#>]+/g, "").replace(/\s+/g, " ").trim().slice(0, MAX_ANSWER);
+  // plain sentences only: markdown, links and stray brackets out (help never needs a link; seen live 13 Dec: a trailing
+  // "](https://example.invalid)" and a stray "}")
+  let text = String((o && o.text) || "").replace(/\]\([^)]*\)?/g, "").replace(/\b(https?:\/\/|www\.)\S+/gi, "").replace(/[*_`#>\[\]{}<]+/g, "")
+    .replace(/\s+/g, " ").replace(/\s+([.,;:!?])/g, "$1").trim().slice(0, MAX_ANSWER);
   const locked = mentionsLocked(text);
   // help cannot do anything, so an answer that says it did (a sign the question talked the model round) is not shown
   const claims = /\b(I|I've|I have|we've|we have)\s+(now\s+)?(upgraded|changed|deleted|removed|saved|turned|switched|enabled|disabled|unlocked|granted|set|added|cancel+ed|refunded|opened)\b|\bdone[,.!]/i.test(text);

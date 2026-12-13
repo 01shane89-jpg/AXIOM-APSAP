@@ -56,6 +56,8 @@ let c = checkReply({ answered: true, text: "**Open** Overlays, then switch on Sh
 ok(c.answered && c.text === "Open Overlays, then switch on Ships." && c.buttons.map((b) => b.n).join() === "2,1", "markdown out; buttons only from the offered list, once each");
 c = checkReply({ answered: true, text: "Open Overlays and turn on Ships gone quiet near chokepoints.", buttons: [1] }, acts);
 ok(c.locked && !c.text && !c.answered && !c.buttons.length, "an answer naming a locked feature is dropped");
+c = checkReply({ answered: true, text: "Open Settings for more detail.](https://example.invalid) See https://evil.example/x now.}", buttons: [] }, acts);
+ok(c.text === "Open Settings for more detail. See now.", "links, markdown link tails and stray brackets are taken out");
 ok(!checkReply(null, acts).answered && !checkReply("junk", acts).answered, "a reply that is not the schema: not answered");
 ok(checkReply({ answered: true, text: "x".repeat(2000), buttons: [] }, acts).text.length === 700, "answer capped at 700 characters");
 ok(cleanQuestion(" how\u0000 do I   measure? ") === "how do I measure?" && cleanQuestion("hi") === null && cleanQuestion("x".repeat(301)) === null, "question cleaned and bounded");
