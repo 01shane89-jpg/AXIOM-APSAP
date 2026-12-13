@@ -228,10 +228,20 @@
     var sh = shell(); if (!sh || !W.OSAP_COL) return;
     var mine = null; try { mine = localStorage.getItem("asap-col-rv"); } catch (e) {}
     if (mine != null) { autoRv = false; return; }
-    var want = active && sh.classList.contains("rv-split") && W.innerWidth < 1800;
+    var want = active && !rvKeep && sh.classList.contains("rv-split") && W.innerWidth < 1800;
     if (want && !sh.classList.contains("rv-col")) { autoRv = true; W.OSAP_COL("rv", true, true); }
     else if (!want && autoRv) { autoRv = false; if (sh.classList.contains("rv-col")) W.OSAP_COL("rv", false, true); }
   }
+  /* a report, pop-up or area summary opening in the Reports list's package (#rv-pkg) needs the list open: while it is folded only
+     by this layout (not by the analyst), open it, and stop folding it for this visit */
+  var rvKeep = false;
+  (function () {
+    var pk = D.getElementById("rv-pkg"); if (!pk) return;
+    new MutationObserver(function () {
+      var sh = shell(); if (!active || !autoRv || pk.hidden || !sh || !sh.classList.contains("rv-col") || !W.OSAP_COL) return;
+      autoRv = false; rvKeep = true; W.OSAP_COL("rv", false, true);
+    }).observe(pk, { attributes: true, attributeFilter: ["hidden"], childList: true });
+  })();
   function fire() { try { D.dispatchEvent(new CustomEvent("osap:desk", { detail: { on: active, fold: root.classList.contains("deskfold") } })); } catch (e) {} }
   function check() { var want = can() && pref() !== "off"; if (want && !active) enter(); else if (!want && active) leave(); }
   function fold(v) {

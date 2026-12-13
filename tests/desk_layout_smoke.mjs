@@ -152,6 +152,10 @@ const lyOn = (p, k) => p.evaluate((k) => { const x = window.OSAP_PLACES.layers()
   ok(rail && mapB && rail.x >= mapB.r - 2, "1440: Details stays right of the map");
   ok(mapB && mapB.w >= 600, "1440: the map keeps the middle (" + (mapB && Math.round(mapB.w)) + " px)");
   if (OUT) await p.screenshot({ path: OUT + "/desk-1440.png" });
+  // the Reports list starts folded here; opening a report in it opens the list (report_builder/rfi found it hidden)
+  ok(await p.evaluate(() => document.querySelector(".shell").classList.contains("rv-col")), "1440: the Reports list starts folded to its strip");
+  await p.evaluate(() => { const r = window.TSAP.records.find((x) => x.title); if (r) window.TSAP.select(r.id, true, "rv-pkg"); }); await wait(p, 800);
+  ok(await p.evaluate(() => !document.querySelector(".shell").classList.contains("rv-col")) && await shown(p, "#rv-pkg"), "1440: a report opened in the list unfolds it");
   ok(errors.length === 0, "1440: no page errors " + errors.join(" | "));
   await ctx.close();
 }
