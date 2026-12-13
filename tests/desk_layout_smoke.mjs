@@ -159,6 +159,29 @@ const lyOn = (p, k) => p.evaluate((k) => { const x = window.OSAP_PLACES.layers()
   await p.evaluate(() => { const r = window.TSAP.records.find((x) => x.title); if (r) window.TSAP.select(r.id, true, "rv-pkg"); }); await wait(p, 800);
   ok(await p.evaluate(() => !document.querySelector(".shell").classList.contains("rv-col")) && await shown(p, "#rv-pkg"), "1440: a report opened in the list unfolds it");
   ok(await p.evaluate(() => document.querySelector(".shell").classList.contains("rail-col")) && (await box(p, "#map")).w >= 600, "1440: Details folds in its place, so the map keeps its width");
+  // Save to folder (Shane 13 Dec 2026: "how do we save a report to add it to the file tree on the left?")
+  await p.evaluate(() => { const s = { v: 1, folders: [{ id: "fbriefs1", name: "Briefs", parent: "" }, { id: "fwatch01", name: "Watch", parent: "" }], of: {}, off: {}, hide: {}, open: {} }; localStorage.setItem("osap-places", JSON.stringify(s)); window.OSAP_DESK.set(false); window.OSAP_DESK.set(true); });
+  await wait(p, 500);
+  const pick = await p.evaluate(() => { const sel = document.querySelector("#rv-pkg .wkpkg select.wkfold"); return sel ? [...sel.options].map((o) => o.textContent.trim()) : null; });
+  ok(!!pick && pick[0] === "Save to folder" && pick.includes("Briefs") && pick.includes("Watch") && pick.includes("New folder"), "the open report has Save to folder with the folders " + JSON.stringify(pick));
+  const rid = await p.evaluate(() => document.querySelector("#rv-pkg code[data-fp]").getAttribute("data-fp"));
+  await p.selectOption("#rv-pkg .wkpkg select.wkfold", "fbriefs1"); await wait(p, 600);
+  const filed1 = await p.evaluate((rid) => { const r = window.TSAP.records.find((x) => String(x.id) === rid), k = window.OSAP_WORK.keyOf(r); return { saved: !!(window.OSAP_WORK.items()[k] || {}).saved, in: window.OSAP_PLACES.foldersOf("rp:" + k), row: !!document.querySelector(`#deskl #plc li.plf[data-f="fbriefs1"] [data-plrp="${k}"]`) }; }, rid);
+  ok(filed1.saved && filed1.in.includes("fbriefs1") && filed1.row, "choosing a folder saves the report and lists it in that folder " + JSON.stringify(filed1));
+  ok(await p.evaluate(() => /^In Briefs$/.test(document.querySelector("#rv-pkg .wkpkg select.wkfold").options[0].textContent.trim())), "the picker then says which folder it is in");
+  // drag a report card from the list onto another folder
+  const card = await p.evaluate(() => { const c = document.querySelector("#rv-list .rvcard[data-rv][draggable=true]"); return c ? { id: c.getAttribute("data-rv"), drag: c.draggable } : null; });
+  ok(!!card && card.drag, "report cards can be dragged");
+  ok(await p.evaluate(() => [...document.querySelectorAll('#rv-list .rvcard[data-rv^="ev-"]')].every((c) => !c.draggable)), "grouped incident cards are not draggable (one report at a time)");
+  const dropped = await p.evaluate((id) => {
+    const c = document.querySelector(`#rv-list .rvcard[data-rv="${id}"]`), row = document.querySelector('#deskl #plc li.plf[data-f="fwatch01"] > .plr'), dt = new DataTransfer();
+    c.dispatchEvent(new DragEvent("dragstart", { bubbles: true, dataTransfer: dt }));
+    const over = new DragEvent("dragover", { bubbles: true, cancelable: true, dataTransfer: dt }); row.dispatchEvent(over);
+    row.dispatchEvent(new DragEvent("drop", { bubbles: true, cancelable: true, dataTransfer: dt }));
+    const r = window.TSAP.records.find((x) => String(x.id) === id), k = window.OSAP_WORK.keyOf(r);
+    return { accepted: over.defaultPrevented, in: window.OSAP_PLACES.foldersOf("rp:" + k), saved: !!(window.OSAP_WORK.items()[k] || {}).saved };
+  }, card.id);
+  ok(dropped.accepted && dropped.in.includes("fwatch01") && dropped.saved, "dropping a report card on a folder saves and files it " + JSON.stringify(dropped));
   ok(errors.length === 0, "1440: no page errors " + errors.join(" | "));
   await ctx.close();
 }

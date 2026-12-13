@@ -272,6 +272,7 @@
     "#plc button.pri{background:#0b7285;border-color:#0b7285;color:#fff;font-weight:700}#plc .obs{color:var(--muted,#555);font-size:12px}#plc p{margin:4px 0}" +
     "#plc .plbar{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:4px 0 8px}#plc .plbar input{flex:1;min-width:140px;font:inherit;padding:4px 8px;border:1px solid var(--line,#bbb);border-radius:5px;background:var(--surface,#fff);color:inherit}" +
     "#plc ul{list-style:none;margin:0;padding:0}#plc ul ul{margin-left:18px;border-left:1px dashed var(--line,#ccc);padding-left:6px}" +
+    "#plc .plr.pldrop{outline:2px dashed var(--accent,#1c7ed6);outline-offset:-2px;background:var(--accent-weak,rgba(28,126,214,.08))}" +
     "#plc .plr{display:flex;align-items:center;gap:6px;padding:3px 0;border-bottom:1px solid var(--line,#eee);flex-wrap:wrap}#plc .plr.dim>.pln{opacity:.55}" +
     "#plc .plr input[type=checkbox]{width:18px;height:18px;margin:0;flex:none}#plc .pln{flex:1;min-width:120px;overflow-wrap:anywhere}" +
     "#plc .plf>.plr .pln{font-weight:700}#plc .plf>.plr .plfold{border:0;background:none;min-height:28px;padding:0 4px;font-size:14px;width:24px}" +
@@ -308,6 +309,15 @@
     el.innerHTML = '<div class="cbox"></div>';
     D.body.appendChild(el);
     el.addEventListener("click", onClick); el.addEventListener("change", onChange);
+    /* a report card dragged from the Reports list onto a folder row: saved and filed there (assets/osap-work.js fileId) */
+    var dropRow = function (e) { var t = e.target.closest && e.target.closest("li.plf[data-f] > .plr"); return t && e.dataTransfer && Array.prototype.indexOf.call(e.dataTransfer.types || [], "text/x-osap-rec") >= 0 ? t : null; };
+    el.addEventListener("dragover", function (e) { var t = dropRow(e); if (!t) return; e.preventDefault(); e.dataTransfer.dropEffect = "copy"; t.classList.add("pldrop"); });
+    el.addEventListener("dragleave", function (e) { var t = e.target.closest && e.target.closest(".pldrop"); if (t && !t.contains(e.relatedTarget)) t.classList.remove("pldrop"); });
+    el.addEventListener("drop", function (e) {
+      var t = dropRow(e); if (!t) return; e.preventDefault(); t.classList.remove("pldrop");
+      var id = e.dataTransfer.getData("text/x-osap-rec"), fid = t.parentNode.getAttribute("data-f");
+      if (id && fid && W.OSAP_WORK && W.OSAP_WORK.fileId) W.OSAP_WORK.fileId(id, fid);
+    });
     el.addEventListener("input", function (e) { if (e.target.id === "plc-q") { ui.q = e.target.value.trim().toLowerCase().slice(0, 60); paintTree(); } });
     el.addEventListener("keydown", function (e) {
       if (e.target.classList && e.target.classList.contains("plnm")) {
