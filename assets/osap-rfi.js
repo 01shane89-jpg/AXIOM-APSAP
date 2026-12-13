@@ -373,11 +373,11 @@
       (W.OSAP_RADARSITE ? '<p style="margin:6px 0"><button type="button" class="rfirc" data-radarsite="' + esc([s.la, s.lo, s.r || 30].join(",")) + '">Narrow the search (terrain)</button> <span style="font-size:11px">the likeliest ground for a radar inside the circle, from where radars get built, and five spots to check first</span></p>' : "") +
       scanBlock(s);
   }
-  /* lgr-v1 (tools/refresh_nisar.py GRADE): a site heard on 4 or more days is "stronger"; on held-out days those were found again
+  /* lgr-v2 (tools/refresh_nisar.py GRADE): a site heard on 5 or more days (grade.days) is "stronger"; on held-out days those were found again
      about 3 times as often as chance, while 2- and 3-day sites were near chance. Weaker squares are drawn pale. */
   function lbGrade(s) {
     if (s.g !== 0 && s.g !== 1) return "";
-    var gd = (NDATA.grade && NDATA.grade.days) || 4, g = (NDATA.refound || {}).g || {};
+    var gd = (NDATA.grade && NDATA.grade.days) || 5, g = (NDATA.refound || {}).g || {};
     return s.g ? '<p class="obs" style="margin:4px 0"><b>Stronger</b>: heard on ' + esc(s.days) + " days (" + esc(gd) + " or more)." +
         (g.n ? " Checked: stronger sites from odd days were found again on even days " + esc(Math.round((100 * g.hit) / g.n)) + "% of the time, against " + esc(Math.round((100 * g.chance) / g.n)) + "% by chance." : "") + "</p>"
       : '<p class="obs" style="margin:4px 0"><b>Weaker</b>: heard on only ' + esc(s.days) + " days. Sites heard on fewer than " + esc(gd) + " days are found again on other days about as often as chance, so treat this one as unconfirmed until it repeats.</p>";
