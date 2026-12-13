@@ -337,6 +337,54 @@
     var sel = '[data-fk="' + (window.CSS && CSS.escape ? CSS.escape(fk) : fk.replace(/["\\]/g, "")) + '"]', b = S.el.querySelector(sel);
     if (b && b !== document.activeElement) try { b.focus({ preventScroll: true }); } catch (e) {}
   }
+  /* ---------- the archive: reports older than the index ---------- */
+  var A = { q: null, order: "newest", rows: [], next: null, busy: false, err: "", need: "", days: 0, about: null, held: 0 };
+  /* the words and the country they were searched in: a new search shows the archive button again */
+  function arcKey() { return S.q.trim() + "\u0001" + (W() === "here" && S.cc !== "ww" ? S.cc : ""); }
+  function arcStart(order) { A = { q: arcKey(), order: order, rows: [], next: null, busy: false, err: "", need: "", days: 0, about: null, held: 0 }; arcNext(true); }
+  function arcNext(first) {
+    if (A.busy || (!first && !A.next)) return;
+    var key = A.q, t = window.OSAP_TIER, tok = t && t.token ? t.token() : Promise.resolve(null);
+    var qs = "q=" + encodeURIComponent(S.q.trim()) + "&order=" + A.order + (W() === "here" && S.cc !== "ww" ? "&cc=" + encodeURIComponent(S.cc) : "") +
+      (A.next ? "&cursor=" + encodeURIComponent(A.next) : "");
+    A.busy = true; draw();
+    tok.then(function (a) { return fetch("api/news-archive?" + qs, { headers: a ? { authorization: "Bearer " + a } : {}, cache: "no-store" }); })
+      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { j._s = r.status; return j; }); })
+      .then(function (j) {
+        if (A.q !== key) return;   /* the words changed meanwhile */
+        A.busy = false;
+        if (j._s === 401 || j._s === 402) { A.need = j.need || "full"; A.err = j._s === 401 ? "Sign in with a Full plan to search the archive." : "Searching the archive needs the Full plan."; A.next = null; draw(); return; }
+        if (j._s !== 200) { A.err = j.error || (j._s === 404 ? "The archive is searched on the OSAP site." : "The archive could not be searched just now."); A.next = null; draw(); return; }
+        A.err = (j.failed && j.failed.length) ? j.failed.length + (j.failed.length === 1 ? " day" : " days") + " of the archive could not be read and were skipped." : "";
+        A.rows = A.rows.concat(j.results || []); A.next = j.next || null; A.days += (j.searched || []).length; A.about = j.archive || A.about; A.held += j.held_back || 0;
+        draw();
+      }).catch(function () { if (A.q !== key) return; A.busy = false; A.next = null; A.err = navigator.onLine === false ? "Offline: the archive needs a connection." : "The archive could not be searched just now."; draw(); });
+  }
+  function arcRow(x) {
+    var url = safeUrl(x.link), fl = x.flags || "", where = (x.cc || []).filter(function (c) { return c !== S.cc; }).slice(0, 3).map(cName);
+    return '<article class="nqrow"><a class="nqh" href="' + esc(url) + '" target="_blank" rel="noopener noreferrer">' + esc(txt(x.title)) + "</a>" +
+      (x.orig ? '<span class="nqorig" lang="">' + esc(txt(x.orig)) + "</span>" : "") +
+      '<span class="nqsub">' + esc(x.outlet) + (where.length ? " · " + esc(where.join(", ")) : "") + " · " + esc(String(x.date || "").replace("T", " ")) + " UTC</span>" +
+      '<span class="nqtags"><span class="tdtag unv">Archived report</span>' + (fl.indexOf("g") >= 0 ? '<span class="tdtag claim">State media</span>' : "") +
+      (fl.indexOf("m") >= 0 ? '<span class="tdtag mt">Machine translated</span>' : "") +
+      '<span class="tdtag" title="SHA-256 of this archived record (rules newsarc-v1), sealed ' + esc(x.archived_at || "") + '">#' + esc(String(x.sha256 || "").slice(0, 10)) + "</span></span></article>";
+  }
+  function arcHtml() {
+    var ab = A.about, span = ab && ab.first ? " (" + ab.first + " to " + ab.last + ")" : "", n = A.rows.length;
+    var h = '<section class="nqwide nqarc" aria-label="Older reports in the archive"><p class="nqwh"><b>Older reports in the archive' + esc(span) + ".</b> " +
+      (A.order === "oldest" ? "Earliest report OSAP holds first. " : "Newest first. ") +
+      (A.days ? n.toLocaleString() + (n === 1 ? " match" : " matches") + " in " + A.days + (A.days === 1 ? " day" : " days") + " searched" + (A.busy ? " (searching…)" : A.next ? "." : ", every day searched.") : (A.busy ? "Searching…" : "")) +
+      (A.held ? " " + A.held + " from sources the paid version cannot show were left out." : "") + "</p>";
+    if (A.err) h += '<p class="nqnote">' + esc(A.err) + (A.need && window.OSAP_TIER && window.OSAP_TIER.open ? ' <button type="button" class="tdlink" data-nq="plans">See plans</button>' : "") + "</p>";
+    if (A.days && !n && !A.next && !A.busy && !A.err) h += '<p class="nqnote">Nothing on this in the archive either.</p>';
+    h += "</section>";
+    A.rows.slice(0, 300).forEach(function (x) { h += arcRow(x); });
+    var b = [];
+    if (A.next && !A.busy) b.push('<button type="button" class="tdlink" data-nq="arcmore">' + (A.order === "oldest" ? "Search more days" : "Search further back") + "</button>");
+    if (A.days || n) b.push('<button type="button" class="tdlink" data-nq="arcold">' + (A.order === "oldest" ? "Show newest first" : "Show the earliest report OSAP holds first") + "</button>");
+    if (b.length) h += '<div class="tdlinks">' + b.join("") + "</div>";
+    return h;
+  }
   function draw() { keepFocus(draw0); }
   function draw0() {
     if (!S.el) return;
@@ -383,12 +431,17 @@
         (allDone ? "" : " Older days may have it.") + "</p>" +
         (canWatch() ? '<p><button type="button" class="tdmap" data-nq="watch">Watch for this in ' + esc(S.name) + '</button></p><p class="nqnote">Tells you when new reports in ' + esc(S.name) + " match. You check the words before saving.</p>" : "") + "</div>";
     }
+    /* the long-term archive (netlify/functions/osap-news-archive.mjs, rules newsarc-v1): reports older than the index's days,
+       Full plan (Shane 2026-12-13); offered once every day of the index has been searched for these words */
+    var arcOn = allDone && !!S.q.trim() && !S.topic;
+    if (arcOn && A.q === arcKey()) h += arcHtml();
     var more = [];
     if (shownAll > S.shown) more.push('<button type="button" class="tdlink" data-nq="more">Show ' + Math.min(PAGE, shownAll - S.shown) + " more</button>");
     if (S.man && done < total && !S.busy) more.push('<button type="button" class="tdlink" data-nq="older">Search older days (' + (total - done) + " more)</button>");
     /* nothing here or anywhere: every country was already searched, so no toggle */
     if (S.cc !== "ww" && !(none && W() === "here")) more.push(W() === "here" ? '<button type="button" class="tdlink" data-nq="all">Search every country</button>' : '<button type="button" class="tdlink" data-nq="here">Only ' + esc(S.name) + "</button>");
     if (!none && Rd.length < THIN && canWatch()) more.push('<button type="button" class="tdlink" data-nq="watch">Watch for this in ' + esc(S.name) + "</button>");
+    if (arcOn && A.q !== arcKey()) more.push('<button type="button" class="tdlink" data-nq="arc">Search older reports in the archive</button>');
     more.push('<a class="tdlink nqweb" href="' + esc(webUrl()) + '" target="_blank" rel="noopener noreferrer">' + (Rd.length < 5 ? "Find more on the web ↗" : "More on the web ↗") + "</a>");
     h += '<div class="tdlinks">' + more.join("") + "</div>";
     box.innerHTML = h;
@@ -429,6 +482,10 @@
       if (a === "clearf") { clearF(); S.shown = PAGE; draw(); var fb2 = S.el.querySelector(".nqfbtn"); if (fb2 && b.closest(".nqres")) try { fb2.focus({ preventScroll: true }); } catch (x) {} return; }
       if (a === "fold") { F.fold = !F.fold; S.shown = PAGE; draw(); return; }
       if (a === "more") { S.shown += PAGE; draw(); return; }
+      if (a === "arc") { arcStart("newest"); return; }
+      if (a === "arcold") { arcStart(A.order === "oldest" ? "newest" : "oldest"); return; }
+      if (a === "arcmore") { arcNext(); return; }
+      if (a === "plans" && window.OSAP_TIER && window.OSAP_TIER.open) { window.OSAP_TIER.open(); return; }
       if (a === "older") { S.want = Math.min(S.want + MORE_DAYS, counted(S.days.length)); ensure(); return; }
       if (a === "all" || a === "here") { S.where = a; S.shown = PAGE; drawChips(); draw(); return; }
       /* the watch window opens over the map (as Search opens tools), so Today steps aside first; its words stay in the box */
