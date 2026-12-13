@@ -174,6 +174,7 @@ gate = true;
   ok((await get(p, "data/live/news.js")) === 200 && (await get(p, "data/live/ucdp.js")) === 200 && (await get(p, "data/claims/th.json")) === 402, "Mid: news and conflict events 200, claims 402");
   ok(!(await p.evaluate(() => window.OSAP_TIER.owner())), "Mid: not the owner");
   ok(meta[uid(2)].osap_seen && meta[uid(2)].roles.join() === "mid", "Mid: last seen recorded, plan kept " + JSON.stringify(meta[uid(2)]));
+  ok(Date.now() - Date.parse(meta[uid(2)].osap_signin || 0) < 120e3, "Mid: the sign-in on the sign-in screen is recorded as the last sign-in " + JSON.stringify(meta[uid(2)].osap_signin));
   await p.evaluate(() => document.querySelector('#atk-tools [data-atk="mine"]').click()); await p.waitForTimeout(400);
   const dlg = await wall(p);
   ok(dlg && /Plan and sign-in/.test(dlg.text) && /needs the Full plan/.test(dlg.text) && dlg.x, "a locked tool opens Plan and sign-in, which can be closed: " + (dlg ? dlg.text.slice(0, 90) : ""));
@@ -744,6 +745,20 @@ delete env.OSAP_EARLY_ACCESS;
   ok(/Early access: Full is free for every account until paid plans open/.test((await wall(p) || {}).text || ""), "early access: the sign-in screen says new accounts get Full free");
   await p.screenshot({ path: process.env.SHOT_DIR ? process.env.SHOT_DIR + "/tier-wall-early.png" : "/dev/null" }).catch(() => {});
   await ctx.close();
+}
+// last sign-in (tools/owner.mjs signInPatch): only a page that has just signed in says so; a kept or renewed token never does
+{
+  ok(!meta[uid(6)].osap_signin, "a page opened with a kept token records no sign-in " + JSON.stringify(meta[uid(6)].osap_signin));
+  const ask = (tok, mark) => ACCOUNT(new Request(base + "api/osap-account", { headers: { authorization: "Bearer " + tok, ...(mark ? { "x-osap-signin": "1" } : {}) } }));
+  await ask("tok-early", false);
+  ok(!meta[uid(6)].osap_signin, "a plan check without the sign-in mark writes no sign-in time");
+  await ask("tok-early", true);
+  const t1 = meta[uid(6)].osap_signin;
+  ok(Date.now() - Date.parse(t1 || 0) < 10e3, "a plan check with the sign-in mark records the server's time " + t1);
+  await ask("tok-early", true);
+  ok(meta[uid(6)].osap_signin === t1 && meta[uid(6)].roles.join() === "", "asked again within a minute: nothing new is written, the rest of the account is kept");
+  const before = JSON.stringify(meta);
+  ok((await (await ask("forged", true)).json()).signedIn === false && JSON.stringify(meta) === before, "a forged token with the mark writes nothing to any account");
 }
 env.OSAP_EARLY_ACCESS = "off";
 {

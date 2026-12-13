@@ -57,6 +57,7 @@ for (const f of fs.existsSync(TH) ? fs.readdirSync(TH).filter((f) => /^[a-z]{2,3
 const byWord = new Map();
 seeds.forEach((s, si) => s.w.forEach((x) => { if (!byWord.has(x)) byWord.set(x, []); byWord.get(x).push(si); }));
 const df = new Map(), cand = new Map(); // word -> headlines carrying it; seed index -> [report]
+const searchDated = new Set(); // links whose time came from a news search result (index flag s): never the first report while a timed one exists
 const fromDay = new Date(END - DAYS * 864e5).toISOString().slice(0, 10);
 const days = fs.existsSync(IX) ? fs.readdirSync(IX).filter((f) => /^\d{4}-\d{2}-\d{2}\.js$/.test(f) && f.slice(0, 10) >= fromDay).sort() : [];
 let nRows = 0;
@@ -66,6 +67,7 @@ for (const f of days) {
     if (!Array.isArray(r) || !r[0] || !r[2] || !r[5]) continue;
     if (COMMERCIAL && /n/.test(String(r[7] || ""))) continue;
     nRows++;
+    if (/s/.test(String(r[7] || ""))) searchDated.add(r[5]);
     const st = stems(String(r[2]));
     for (const x of st) if (byWord.has(x)) df.set(x, (df.get(x) || 0) + 1);
     const hits = new Map();
@@ -104,9 +106,10 @@ seeds.forEach((s, si) => {
   // the thread's own reports always count (they were joined by the sharper 72-hour rule)
   if (L) for (const row of L.t.rows || []) reps.push({ outlet: row[0], link: row[5], title: row[6], date: row[4], ms: ms(row[4]), flags: row[7] ? "m" : "", fromThread: [row[1], row[3]] });
   const R2 = chain(reps.filter((r) => isFinite(r.ms)), s).map((r) => {
-    if (r.fromThread) return { outlet: r.outlet, kind: r.fromThread[0] || "other", occ: r.fromThread[1] || "", date: r.date, ms: r.ms, link: r.link, title: r.title, mt: /m/.test(r.flags) };
+    const approx = /s/.test(r.flags) || searchDated.has(r.link);
+    if (r.fromThread) return { outlet: r.outlet, kind: r.fromThread[0] || "other", occ: r.fromThread[1] || "", date: r.date, ms: r.ms, link: r.link, title: r.title, mt: /m/.test(r.flags), approx };
     const o = book.of(r.outlet);
-    return { outlet: r.outlet, kind: /g/.test(r.flags) ? "state" : o.kind, occ: o.cc || "", date: r.date, ms: r.ms, link: r.link, title: r.title, mt: /m/.test(r.flags) };
+    return { outlet: r.outlet, kind: /g/.test(r.flags) ? "state" : o.kind, occ: o.cc || "", date: r.date, ms: r.ms, link: r.link, title: r.title, mt: /m/.test(r.flags), approx };
   });
   const lg = R2.length ? build(s, R2, { thread: L ? L.t.id : "", sensorOf: (u) => strike.get(u) || null }) : null;
   if (!lg || lg.n < 2) { nEmpty++; s.empty = (s.empty || 0) + 1; return; }

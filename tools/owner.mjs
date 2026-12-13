@@ -46,6 +46,23 @@ export function planOf(u, ownersCsv, tierOfRoles, early = false) {
   if (compActive(m) && (m.osap_comp.tier === "full" || own === "free")) return m.osap_comp.tier;
   return own;
 }
+/** When an account last signed in. Netlify Identity sends last_sign_in_at back with a new sign-in but never saves it (its
+    GoTrue sets the time on the user in memory only), so every account's stored value is empty. OSAP keeps its own time in
+    app_metadata.osap_signin from 2026-12-13 (signInPatch, netlify/functions/osap-account.mjs): the page says when a sign-in
+    has just happened (a password, a new account, an email link), never on a token renewal. Before that date nothing was
+    kept, so null here means "not recorded", never "never signed in". */
+export function lastSignInOf(u) {
+  const m = (u && (u.appMetadata || u.app_metadata)) || {};
+  const times = [u && (u.lastSignInAt || u.last_sign_in_at), m.osap_signin].filter((t) => typeof t === "string" && Date.parse(t));
+  return times.sort((a, b) => Date.parse(b) - Date.parse(a))[0] || null;
+}
+/** The app_metadata patch for a sign-in the page has just reported, or null: only the time, and at most once a minute, so a
+    page asking again and again writes nothing new. The page can only stamp its own account, and only with the server's now. */
+export const SIGNIN_EVERY_MS = 60e3;
+export function signInPatch(m, now = Date.now()) {
+  const last = Date.parse((m || {}).osap_signin || 0) || 0;
+  return now - last >= SIGNIN_EVERY_MS ? { osap_signin: new Date(now).toISOString() } : null;
+}
 /** The row the owner sees for one account: no password, no tokens, nothing but email, times and plan. */
 export function userRow(u, tierOfRoles, ownersCsv) {
   const m = u.appMetadata || u.app_metadata || {};
@@ -53,7 +70,7 @@ export function userRow(u, tierOfRoles, ownersCsv) {
     email: u.email || "",
     joined: u.createdAt || u.created_at || null,
     confirmed: !!(u.confirmedAt || u.confirmed_at),
-    lastSignIn: u.lastSignInAt || u.last_sign_in_at || null,
+    lastSignIn: lastSignInOf(u),
     lastSeen: m.osap_seen || null,
     tier: planOf(u, ownersCsv, tierOfRoles),
     owner: isOwner(u, ownersCsv),

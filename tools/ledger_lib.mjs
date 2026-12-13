@@ -77,7 +77,10 @@ export function chain(reps, seed, gapH = GAP_H) {
   return R.slice(lo, hi + 1);
 }
 
-/** The ledger itself from the reports that joined it. reps: [{ outlet, kind, occ, date, ms, link, title, mt }]
+/** The ledger itself from the reports that joined it. reps: [{ outlet, kind, occ, date, ms, link, title, mt, approx }]
+ *  approx: the time came from a news search result (a date with no real time, often stamped 23:59, or a relative "7h ago" read
+ *  across time zones), so it can fall hours before the event. Such a report is never "the first report OSAP holds" while a report
+ *  with the outlet's own time exists; it still counts everywhere else (repeats, figures, days).
  *  sensorOf(link) -> [conflict, fp, la, lo, date, pin, kind] | null (a strike report on a conflict tab, tools/sensor_lib.mjs). */
 export function build(seed, reps, opt = {}) {
   const seen = new Set(), R = [];
@@ -88,8 +91,11 @@ export function build(seed, reps, opt = {}) {
   }
   if (!R.length) return null;
   const outlets = new Map(), role = R.map(() => "");
+  // the first report OSAP holds: the earliest report with a real time; only when every report is search-dated, the earliest one
+  const fi = Math.max(0, R.findIndex((r) => !r.approx));
   R.forEach((r, i) => {
-    if (!outlets.has(r.outlet)) { outlets.set(r.outlet, i); role[i] += i === 0 ? "f" : "r"; }
+    if (i === fi) { if (!outlets.has(r.outlet)) outlets.set(r.outlet, i); role[i] += "f"; }
+    else if (!outlets.has(r.outlet)) { outlets.set(r.outlet, i); role[i] += "r"; }
     if (DISPUTE.test(r.title)) role[i] += "d";
     else if (SAID.test(r.title)) role[i] += "o";
   });
@@ -102,12 +108,13 @@ export function build(seed, reps, opt = {}) {
   // the rows kept: every one with a role, then the first and newest reports, at most MAX_ROWS, in time order; counts say the whole
   const keep = new Set();
   role.forEach((x, i) => { if (x) keep.add(i); });
+  keep.add(fi);
   for (let i = 0; i < Math.min(10, R.length); i++) keep.add(i);
   for (let i = Math.max(0, R.length - 10); i < R.length; i++) keep.add(i);
   let kept = [...keep].sort((a, b) => a - b);
   if (kept.length > MAX_ROWS) {
     // too many: keep the first report, every denial, figure and sensor row, then first appearances and officials, earliest first
-    const rank = (i) => (i === 0 || /[dns]/.test(role[i]) ? 0 : /r/.test(role[i]) ? 1 : /o/.test(role[i]) ? 2 : 3);
+    const rank = (i) => (i === fi || /[dns]/.test(role[i]) ? 0 : /r/.test(role[i]) ? 1 : /o/.test(role[i]) ? 2 : 3);
     kept = kept.slice().sort((a, b) => rank(a) - rank(b) || a - b).slice(0, MAX_ROWS).sort((a, b) => a - b);
   }
   const at = new Map(kept.map((i, j) => [i, j]));
@@ -124,7 +131,7 @@ export function build(seed, reps, opt = {}) {
   const count = (c) => role.filter((x) => x.indexOf(c) >= 0).length;
   return {
     id: seed.id, t: seed.t, u: seed.u, w: seed.w, born: seed.born, thread: opt.thread || "",
-    d0: R[0].date, d: R[R.length - 1].date, n: outlets.size, r: R.length, k, countries: ctry.size,
+    d0: R[fi].date, d: R[R.length - 1].date, n: outlets.size, r: R.length, k, countries: ctry.size,
     nd: count("d"), no: count("o"), dn: days.size,
     // [outlet, kind, outlet's country, date, link, headline, machine translated 1/0, roles]  roles: f first report OSAP holds,
     // r an outlet's first headline, d denies or disputes (word match), o an official's line (a claim), n gives a figure, s a strike report

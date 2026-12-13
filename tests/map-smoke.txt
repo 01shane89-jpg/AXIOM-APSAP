@@ -180,6 +180,8 @@ tests/bills_smoke.mjs
 # news search on Today skips misdated days after tomorrow and still covers today and the two days before (2026-11-18)
 tests/news_search_smoke.mjs
 tests/news_wide_smoke.mjs
+# the archive in news search: older reports past the index, further back, earliest report OSAP holds first, Full plan only
+tests/news_archive_smoke.mjs
 # Sort (newest, most relevant, oldest) and the Filter sheet in news search, identical headlines folded (2026-12-04)
 tests/news_filter_smoke.mjs
 tests/news_speed_smoke.mjs
