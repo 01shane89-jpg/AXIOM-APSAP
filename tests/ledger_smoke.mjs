@@ -2,7 +2,7 @@
 // (tools/claim_ledger.mjs into a temporary folder), then served in place of data/live/ledger/<cc>.js:
 // Story coverage on Today has a Claim ledgers button that lists the country's ledgers; Go deeper has a Claim ledger button for a
 // story with one; the ledger shows the first report, day by day, who repeated it, the official line, deny or dispute, figures,
-// sensor checks, the claims banner and the record fingerprint; Go deeper goes back; Escape closes; on a phone nothing runs off
+// sensor checks, how many voices (an upper bound), the claims banner and the record fingerprint; Go deeper goes back; Escape closes; on a phone nothing runs off
 // the side. No page errors. OUT=dir saves screenshots.  Run from the repo root: node tests/ledger_smoke.mjs  (playwright, Chromium)
 import { createServer } from "node:http";
 import { readFile, mkdtemp, rm } from "node:fs/promises";
@@ -80,6 +80,12 @@ const shot = async (p, name) => { if (OUT) { fs.mkdirSync(OUT, { recursive: true
   ok(fr && v.first.trim() === fr[5].replace(/\s+/g, " ").trim(), "the first report is the earliest one held");
   ok(v.foot.includes(LG.fp) && /No AI wrote any of this/.test(v.foot) && /ledger-v1/.test(v.foot), "the record fingerprint, rules and no-AI line are in the footer");
   ok(v.links.every((u) => /^https?:\/\//.test(u)), "every link is http(s)");
+  // How many voices, really (tools/voices_lib.mjs, voices-v1): the line beside Who repeated it is the ledger's own count
+  const vt = await p.evaluate(() => { const h = [...document.querySelectorAll("#ldv h3")].find((x) => /How many voices, really/.test(x.textContent)); const sec = h && h.closest("section");
+    return sec ? { head: (sec.querySelector(".ldvh b") || {}).textContent || "", note: sec.textContent } : null; });
+  ok(LG.v && LG.v.rules === "voices-v1" && LG.v.n >= 1 && LG.v.n <= LG.v.o, "the ledger carries a voices count no higher than its outlets (" + JSON.stringify(LG.v && [LG.v.n, LG.v.o]) + ")");
+  ok(vt && (LG.v.n < LG.v.o ? vt.head === "At most " + LG.v.n + " separate voice" + (LG.v.n === 1 ? "" : "s") + " behind " + LG.v.o + " outlets." : /^No fold found/.test(vt.head)) && /upper bound/.test(vt.note) && /Not a rating/.test(vt.note),
+    "How many voices, really shows the count as an upper bound, never a rating " + JSON.stringify(vt && vt.head));
   // OSAP's own wording never rules a claim true or false. Quoted report text (headlines, outlet names, the story title, the
   // official line in the Gap meter) is the outlets' words, not OSAP's: a court story's headline can say "verdict".
   const vm = v.own.replace(/does not rate claims true or false/g, "").match(VERDICT);

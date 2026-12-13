@@ -75,10 +75,25 @@
     var figs = ((l && l.figs) || []).map(function (fg) { var p = figPath(fg); return p.steps.length ? "- " + plainTxt(fg[1]).slice(0, 60) + ": " + p.lo + (p.hi !== p.lo ? " to " + p.hi : "") + " across " + p.steps.length + " reports" : ""; }).filter(Boolean);
     if (figs.length) { out.push("Figures that differ:"); out.push.apply(out, figs); }
     if (rep.length) { out.push("Who repeated it:"); rep.slice(0, 8).forEach(function (i) { out.push(one(rows[i])); }); if (rep.length > 8) out.push("- and " + (rep.length - 8) + " more outlets"); }
+    var vt = voicesText(l && l.v); if (vt && vt.head) { out.push("How many voices (" + vt.head + (vt.why ? " " + vt.why : "") + (vt.state ? " " + vt.state : "") + " An upper bound, not a rating.)"); }
     var t = out.join("\n");
     return t.length > max ? t.slice(0, max - 2) + " \u2026" : t;
   }
-  var T = { rowsWith: rowsWith, figPath: figPath, sensorGroups: sensorGroups, xRows: xRows, trailText: trailText, NOTE_MAX: NOTE_MAX, ITEM_MAX: ITEM_MAX };
+  /* How many voices, really (tools/voices_lib.mjs, rules voices-v1): l.v = { n, o, st, cr, cp, sh, un, g: [[kind, label, names, count]] }.
+     An upper bound read from headlines and owner records; never a rating of the story or of any outlet. */
+  var VKIND = { copy: "Same wording as ", credit: "Headline credits ", owner: "Same owner: " };
+  function voicesText(v) {
+    if (!v || !(v.o > 0)) return null;
+    var pl = function (n, one, many) { return n + " " + (n === 1 ? one : many); };
+    var head = v.n < v.o ? "At most " + pl(v.n, "separate voice", "separate voices") + " behind " + pl(v.o, "outlet", "outlets") + "."
+      : "No fold found: each of the " + pl(v.o, "outlet", "outlets") + " has its own wording and owner, and none credits another in its headline.";
+    var why = [v.cp ? pl(v.cp, "outlet ran", "outlets ran") + " the same wording as an earlier one" : "", v.cr ? pl(v.cr, "headline credits", "headlines credit") + " a news agency or another outlet" : "",
+      v.sh ? pl(v.sh, "outlet shares", "outlets share") + " an owner or web address with an earlier one" : "", v.un ? pl(v.un, "headline credits", "headlines credit") + " unnamed reports" : ""].filter(Boolean);
+    var groups = (v.g || []).map(function (g) { var more = (g[3] || 0) - (g[2] || []).length; return (VKIND[g[0]] || "") + plainTxt(g[1]) + ": " + (g[2] || []).map(plainTxt).join(", ") + (more > 0 ? " and " + more + " more" : ""); });
+    return { head: head, why: why.length ? why.join("; ") + "." : "", state: v.st ? pl(v.st, "of these voices is", "of these voices are") + " state media: a government's claim." : "", groups: groups,
+      note: "An upper bound from headlines and owner records (rules " + plainTxt(v.rules || "") + "): outlets in their own words may still rest on one source, so the real number can be lower. One voice can be right and many can repeat a mistake. Not a rating of the story or of any outlet." };
+  }
+  var T = { rowsWith: rowsWith, figPath: figPath, sensorGroups: sensorGroups, xRows: xRows, trailText: trailText, voicesText: voicesText, NOTE_MAX: NOTE_MAX, ITEM_MAX: ITEM_MAX };
   if (typeof module === "object" && module.exports) module.exports = T;
   if (typeof window === "undefined") return;
 
@@ -156,6 +171,7 @@
     "#ldv table.lddays{width:100%;border-collapse:collapse;font-size:12.5px}#ldv .lddays th,#ldv .lddays td{padding:5px 6px;border-top:1px solid var(--line-soft,var(--line,#ddd));text-align:right;white-space:nowrap}" +
     "#ldv .lddays th:first-child,#ldv .lddays td:first-child{text-align:left}#ldv .lddays thead th{border-top:0;color:var(--muted,#555);font-weight:600;white-space:normal;vertical-align:bottom;line-height:1.2}" +
     "#ldv .ldbarc{width:38%}#ldv .ldbarc span{display:block;height:8px;border-radius:2px;background:var(--accent,#1D5A86);min-width:2px}" +
+    "#ldv .ldvh{margin:0 0 6px;font-size:13.5px}#ldv .ldvg{margin:0 0 6px;padding-left:18px;font-size:13px}#ldv .ldvg li{margin:2px 0;overflow-wrap:anywhere}" +
     "#ldv .ldfig{padding:8px 0;border-top:1px solid var(--line-soft,var(--line,#ddd))}#ldv .ldfig b{font-size:13.5px}" +
     "#ldv .ldstep{display:inline-block;margin:4px 6px 0 0;padding:2px 8px;border:1px solid var(--line,#ccc);border-radius:12px;font-size:12px}#ldv .ldstep.ch{border-color:#a16207;font-weight:700}" +
     "#ldv .ldmore{display:inline-flex;align-items:center;min-height:36px;margin:6px 0 0;padding:3px 12px;font:inherit;font-size:12.5px;font-weight:600;border:1px solid var(--line,#ccc);border-radius:6px;background:var(--surface,#fff);color:var(--ink,#111);cursor:pointer}" +
@@ -209,6 +225,7 @@
       '<table class="lddays"><thead><tr><th>Day</th><th>Reports</th><th class="ldbarc"></th><th>New outlets</th><th>Deny or dispute</th><th class="ldhide">Officials</th></tr></thead><tbody>' +
       (l.days || []).map(function (d) { return "<tr><td>" + esc(day(d[0])) + "</td><td>" + d[1] + '</td><td class="ldbarc"><span style="width:' + Math.round(d[1] / mx * 100) + '%"></span></td><td>' + d[2] + "</td><td>" + d[3] + '</td><td class="ldhide">' + d[4] + "</td></tr>"; }).join("") + "</tbody></table>");
     H += section("Who repeated it", plural(rep.length, "outlet"), "Each outlet's first headline on it, in time order.", rep.length ? capped(rep, l, "", "rep", 8) : "<p>No other outlet in the rows kept.</p>");
+    H += voicesHtml(l);
     H += section("The official line", plural(l.no, "headline"), "Headlines reporting what officials, agencies and governments say, matched by their words. <b>These are their claims, not established fact</b>, and a government's figure is its claim.",
       off.length ? capped(off, l, "ldof", "off", 6) : "<p>No headline in this story reports an official's statement in words OSAP matches.</p>");
     /* Gap meter (assets/osap-gap.js, rules gap-v1): an official line that names something an instrument measures, beside the reading */
@@ -229,6 +246,14 @@
     H += '<div class="ldfoot"><p>' + esc(f.method || "") + "</p><p>Rules " + esc(f.rules || "") + ". No AI wrote any of this. Record fingerprint (SHA-256 of every report link in this ledger): <code>" + esc(l.fp || "") + "</code></p>" +
       "<p>Built " + esc(when(String(f.asof || "").replace(" ", "T"))) + ". Followed since " + esc(when(String(l.born || "").replace(" ", "T"))) + ".</p></div>";
     return H;
+  }
+  function voicesHtml(l) {
+    var vt = voicesText(l && l.v); if (!vt) return "";
+    return section("How many voices, really", l.v.n < l.v.o ? "at most " + l.v.n + " of " + l.v.o : null,
+      "Outlets fold together when a headline credits another outlet, runs an earlier outlet's wording, or shares its owner. What is left is the most separate voices there can be, not a count of confirmations.",
+      '<p class="ldvh"><b>' + esc(vt.head) + "</b>" + (vt.why ? " " + esc(vt.why) : "") + (vt.state ? " " + esc(vt.state) : "") + "</p>" +
+      (vt.groups.length ? '<ul class="ldvg">' + vt.groups.map(function (g) { return "<li>" + esc(g) + "</li>"; }).join("") + "</ul>" : "") +
+      '<p class="ldo">' + esc(vt.note) + "</p>");
   }
   function xHtml(cc, l) {
     var xf = getX(cc), X = xRows(xf, l); if (!X.length) return "";
@@ -254,7 +279,7 @@
     if (!L.length) return "<p>No disputed story is being followed for " + esc(cName(cc)) + " yet.</p>";
     return '<p class="ldo">Stories whose reports give different figures, or that a headline denies or disputes, followed for up to ' + esc((get(cc) || {}).days || 30) + " days.</p>" +
       '<ul class="ldl ldpick">' + L.map(function (l) {
-        return '<li><span class="ldt">' + esc(txt(l.t)) + '</span><span class="lds">' + plural(l.dn, "day") + " · " + plural(l.n, "outlet") + ", " + plural(l.r, "report") + " · " + plural(l.nd, "denial or dispute", "denials or disputes") +
+        return '<li><span class="ldt">' + esc(txt(l.t)) + '</span><span class="lds">' + plural(l.dn, "day") + " · " + plural(l.n, "outlet") + (l.v && l.v.n < l.v.o ? " (at most " + plural(l.v.n, "voice") + ")" : "") + ", " + plural(l.r, "report") + " · " + plural(l.nd, "denial or dispute", "denials or disputes") +
           " · " + plural(l.no, "official line") + (l.figs && l.figs.length ? " · figures differ" : "") + (l.sensor && l.sensor.length ? " · strike report" : "") + (xRows(getX(cc), l).length ? " · " + plural(xRows(getX(cc), l).length, "AI proposal") + " by meaning" : "") + '</span><span class="lds">' +
           (l.thread ? "Still in Story coverage" : "Left Story coverage") + " · latest " + esc(when(l.d)) + '</span><button type="button" class="ldmore" data-ldopen="' + esc(l.id) + '">Open ledger</button></li>';
       }).join("") + "</ul>";
