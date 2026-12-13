@@ -43,7 +43,9 @@ jobs:
     # A full run takes about 25 minutes (news ~8, social ~6, warnings ~3). At 30 the job was cancelled before "Commit if a snapshot
     # changed", so nothing was saved. Each pull step has its own time limit (about 1.5x its slowest run on 2026-10-03), so one stuck
     # feed is cut off and the run still commits everything else: on 2026-10-03 the news step hung for 50 minutes and nothing was saved.
-    timeout-minutes: 55
+    # The news lane gets 62: its slowest jobs on 12-13 Dec took 45-50 minutes, and the news index step's limit went from 16 to 22
+    # minutes on 13 Dec, so 55 could now cancel a slow news job before its commit. Other runs keep 55.
+    timeout-minutes: ${{ inputs.lane == 'news' && 62 || 55 }}
     # each lane keeps its own translation cache file, so the two lanes' pushes no longer drop each other's translations
     env:
       MT_CACHE_LANE: ${{ inputs.lane }}
@@ -187,7 +189,10 @@ jobs:
         # run hit the 12-minute limit inside it, so Story coverage and Reporting spikes (built after it, in the same step) froze
         # for 3 hours while the run still showed green. The index now has its own step and a longer limit, and the steps that
         # read it follow in their own step, so a slow index never stops them: they use the newest index already written.
-        timeout-minutes: 16
+        # 13 Dec 2026: news_index alone took 606-699 s when it finished, and 9 of the 13 news runs from 07:17Z to 15:53Z hit the
+        # 16-minute limit inside it, so News search froze for up to 2.6 hours. 22 minutes gives the build 6 more minutes; the news
+        # job's own limit is 62 minutes for this (see timeout-minutes above).
+        timeout-minutes: 22
         run: |
           for s in refresh_topics news_index; do
             t=$SECONDS; node "tools/$s.mjs" || echo "::warning::$s exited with an error"; echo "step time: $s $((SECONDS - t)) s"
