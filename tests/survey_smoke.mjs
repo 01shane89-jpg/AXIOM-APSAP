@@ -69,6 +69,8 @@ const OSM = { type: "FeatureCollection", features: [
 
 async function open(opts, flags = {}) {
   const ctx = await browser.newContext({ serviceWorkers: "block", ...opts });
+  /* the classic layout, where My places shows each item's kind; the desktop layout's narrower column hides it (tests/desk_layout_smoke.mjs) */
+  await ctx.addInitScript(() => { try { localStorage.setItem("osap-desk", "off"); } catch (e) {} });
   const errors = [], hits = { postpass: 0, overpass: 0, tiles: 0 };
   await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => {
     const u = r.request().url(), m = u.match(/elevation-tiles-prod\/terrarium\/(\d+)\/(\d+)\/(\d+)\.png/);

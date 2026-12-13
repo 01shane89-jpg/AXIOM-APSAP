@@ -40,7 +40,7 @@ const cards = (p) => p.evaluate(() => [...document.querySelectorAll("#rv-list .r
 // what fills the screen below the header: the widest visible map, report list or conflict panel, and the width left uncovered
 const cover = (p) => p.evaluate(() => {
   const vis = (el) => { if (!el) return null; const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 && r.right > 0 && r.left < innerWidth ? r : null; };
-  const parts = ["#map", "#rv", "aside.rail"].map((s) => vis(document.querySelector(s))).filter(Boolean);
+  const parts = ["#map", "#rv", "aside.rail", "#deskl"].map((s) => vis(document.querySelector(s))).filter(Boolean);
   let covered = 0; for (let x = 5; x < innerWidth; x += 10) if (parts.some((r) => x >= r.left && x <= r.right)) covered += 10;
   const m = vis(document.querySelector("#map"));
   return { covered: Math.min(1, covered / innerWidth), mapW: m ? Math.round(m.width) : 0 };

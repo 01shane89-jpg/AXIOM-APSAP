@@ -798,8 +798,8 @@ html.phone .rvlist{overflow:visible;padding:8px 0 12px}
 .shell.rv-col .rv>:not(.pcol),.shell.rail-col .rail>:not(.pcol){display:none!important}
 .shell.rv-col .rv,.shell.rail-col .rail{overflow:hidden;padding-inline:0}
 .shell.rv-col .rv>.pcol,.shell.rail-col .rail>.pcol{flex-direction:column;height:100%;margin:0;width:100%;border:none;padding:10px 0;justify-content:flex-start}
-.shell.rv-col .pcol-x,.shell.rail-col .rail .pcol-x{transform:rotate(180deg)}
-.shell.rv-col .pcol-t,.shell.rail-col .rail .pcol-t{writing-mode:vertical-rl;letter-spacing:.04em}
+.shell.rv-col .rv .pcol-x,.shell.rail-col .rail .pcol-x{transform:rotate(180deg)}
+.shell.rv-col .rv .pcol-t,.shell.rail-col .rail .pcol-t{writing-mode:vertical-rl;letter-spacing:.04em}
 .shell.rv-list .rv>.pcol{display:none}
 /* narrower desktops keep both panels beside the map, a little narrower; Details starts folded to its strip in Split view */
 @media (max-width:1279px){.shell{--rvw:330px;--railw:330px}}
@@ -2165,7 +2165,9 @@ if (window.OSAP_SYM) Array.prototype.forEach.call(document.querySelectorAll("[da
   window.OSAP_DISASTERX = {
     list: function () { return Object.keys(FLOODX).map(function (k) { return { id: k, name: FLOODX[k].name, short: FLOODX[k].short, note: FLOODX[k].note, on: !!ML[k] }; }); },
     set: function (k, on) { if (FLOODX[k]) setFlood(k, on); },
-    opacity: function () { return ML.op; }
+    opacity: function () { return ML.op; },
+    /* the desktop layout's Data sets column (assets/osap-desk.js) holds the flood ticks and their opacity outside this panel */
+    setOpacity: function (v) { if (isFinite(v)) setOpacity(Math.max(0.1, Math.min(1, +v))); }
   };
   /* the base map choice for other controls (the toolbar's Base map button): list, current, set; setting also ticks the
      matching radio in Layers so both stay in step */
@@ -10422,6 +10424,8 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
 <script src="assets/osap-ptdeclutter.js"></script>
 <!-- My places: folders for saved points, routes, drop zones and flight plans, with show/hide per folder (assets/osap-places.js) -->
 <script src="assets/osap-places.js"></script>
+<!-- desktop layout: Saved layers (the My places folder tree, which can hold map layers, data sets and saved reports) over Data sets, in a column on the left of the map on wide screens (assets/osap-desk.js) -->
+<script src="assets/osap-desk.js"></script>
 <!-- Map display options in Map overlays: map scale, saved point names, grouping, points of interest (assets/osap-display.js) -->
 <script src="assets/osap-display.js"></script>
 <!-- Map overlays: a find box, section chips and folding headings (assets/osap-mlfold.js) -->
