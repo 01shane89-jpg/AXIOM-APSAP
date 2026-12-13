@@ -94,6 +94,8 @@ jobs:
       - run: node tests/picture.test.mjs
       # Claim ledger: disputed stories followed past 72 hours (tools/ledger_lib.mjs, tools/claim_ledger.mjs, rules ledger-v1)
       - run: node tests/ledger.test.mjs
+      # How many voices, really: at most N separate voices behind a ledger's outlets, an upper bound, never a rating (tools/voices_lib.mjs, rules voices-v1)
+      - run: node tests/voices.test.mjs
       # Gap meter: official line beside the instruments, five fixed pairs, never a verdict (assets/osap-gap.js, rules gap-v1)
       - run: node tests/gap.test.mjs
       # Same story in other languages: AI proposals beside the claim ledgers, off without VOYAGE_API_KEY (tools/xlang_lib.mjs, rules xmatch-v1)
