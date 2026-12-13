@@ -365,7 +365,12 @@
     return '<article class="nqrow"><a class="nqh" href="' + esc(url) + '" target="_blank" rel="noopener noreferrer">' + esc(txt(x.title)) + "</a>" +
       (x.orig ? '<span class="nqorig" lang="">' + esc(txt(x.orig)) + "</span>" : "") +
       '<span class="nqsub">' + esc(x.outlet) + (where.length ? " · " + esc(where.join(", ")) : "") + " · " + esc(String(x.date || "").replace("T", " ")) + " UTC</span>" +
-      '<span class="nqtags"><span class="tdtag unv">Archived report</span>' + (fl.indexOf("g") >= 0 ? '<span class="tdtag claim">State media</span>' : "") +
+      '<span class="nqtags"><span class="tdtag unv">Archived report</span>' +
+      /* a GDELT row (collection "gdelt"): GDELT named with a link, as its terms ask, and a headline read from the link's words */
+      (x.via && safeUrl(x.via.url) ? '<a class="tdtag" href="' + esc(safeUrl(x.via.url)) + '" target="_blank" rel="noopener noreferrer">Link list: ' + esc(x.via.name) + "</a>" : "") +
+      (fl.indexOf("u") >= 0 ? '<span class="tdtag" title="The source list gives no headline; these are the words in the link">Headline from the link</span>' : "") +
+      (safeUrl(x.wayback) ? '<a class="tdtag" href="' + esc(safeUrl(x.wayback)) + '" target="_blank" rel="noopener noreferrer" title="The Wayback Machine copy nearest this date, if one was saved">Archived copy</a>' : "") +
+      (fl.indexOf("g") >= 0 ? '<span class="tdtag claim">State media</span>' : "") +
       (fl.indexOf("m") >= 0 ? '<span class="tdtag mt">Machine translated</span>' : "") +
       '<span class="tdtag" title="SHA-256 of this archived record (rules newsarc-v1), sealed ' + esc(x.archived_at || "") + '">#' + esc(String(x.sha256 || "").slice(0, 10)) + "</span></span></article>";
   }
