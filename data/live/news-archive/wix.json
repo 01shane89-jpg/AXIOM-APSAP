@@ -145,33 +145,98 @@
   {
    "col": "gdelt",
    "period": "2023",
-   "tag": "wix-gdelt-2023-a3012fe739",
+   "tag": "wix-gdelt-2023-a88be8995b",
    "asset": "wix-gdelt-2023.bin",
    "first": "2023-01-01",
    "last": "2023-12-31",
    "days": 365,
    "n": 4235318,
-   "terms": 550515,
-   "bytes": 405656089,
-   "src": "a3012fe739f1ea522ace01f371db50000216477bbf0cb4ab5560c86b88831d83",
-   "built_at": "2026-12-13T12:29:57Z"
+   "terms": 550541,
+   "bytes": 407538339,
+   "src": "a88be8995b8a6c3af0822edddb040c6f12ab23c210118c07ad466ef9abf0789d",
+   "built_at": "2026-12-13T13:22:41Z"
   },
   {
    "col": "gdelt",
    "period": "2024",
-   "tag": "wix-gdelt-2024-1be8459636",
+   "tag": "wix-gdelt-2024-1e4692e59b",
    "asset": "wix-gdelt-2024.bin",
    "first": "2024-01-01",
    "last": "2024-12-31",
    "days": 366,
    "n": 4193852,
-   "terms": 545350,
-   "bytes": 399042560,
-   "src": "1be84596366c234435ff6379d267f3a0441047dbd09e1c8ff54e75ba62b5ae20",
-   "built_at": "2026-12-13T12:29:57Z"
+   "terms": 545376,
+   "bytes": 402217425,
+   "src": "1e4692e59b41bbb4a818eee6547275e2808a36131387deb1fb3bae085a7922c9",
+   "built_at": "2026-12-13T13:22:41Z"
+  },
+  {
+   "col": "gdelt",
+   "period": "2025",
+   "tag": "wix-gdelt-2025-769b5a5869",
+   "asset": "wix-gdelt-2025.bin",
+   "first": "2025-01-01",
+   "last": "2025-12-31",
+   "days": 348,
+   "n": 3708163,
+   "terms": 515798,
+   "bytes": 352890919,
+   "src": "769b5a5869c2311ac57d3e114039caeb06611b30c4542b1414b0b02a3d5fe88a",
+   "built_at": "2026-12-13T13:22:41Z"
+  },
+  {
+   "col": "gdelt",
+   "period": "2026",
+   "tag": "wix-gdelt-2026-5608bd1a6e",
+   "asset": "wix-gdelt-2026.bin",
+   "first": "2026-01-01",
+   "last": "2026-09-27",
+   "days": 270,
+   "n": 2528861,
+   "terms": 415567,
+   "bytes": 244485862,
+   "src": "5608bd1a6e2748e783abf0e5daf8f4b7f467ee20f22e62a152fcf6e7946ecafd",
+   "built_at": "2026-12-13T13:22:41Z"
+  },
+  {
+   "col": "osap",
+   "period": "2026-09",
+   "tag": "wix-osap-2026-09-8af13bc611",
+   "asset": "wix-osap-2026-09.bin",
+   "first": "2026-09-28",
+   "last": "2026-09-30",
+   "days": 3,
+   "n": 24122,
+   "terms": 63429,
+   "bytes": 4628654,
+   "src": "8af13bc6114ecca63397e281bb93569916c0a36d109642aa7fd0a84eb5d6fed7",
+   "built_at": "2026-12-13T13:22:41Z"
+  },
+  {
+   "col": "osap",
+   "period": "2026-10",
+   "tag": "wix-osap-2026-10-af7c6dfb27",
+   "asset": "wix-osap-2026-10.bin",
+   "first": "2026-10-01",
+   "last": "2026-10-31",
+   "days": 31,
+   "n": 566873,
+   "terms": 648689,
+   "bytes": 103043015,
+   "src": "af7c6dfb27f24869741efd595ab81cb911435d4409d29fb3f745bcd98bed918e",
+   "built_at": "2026-12-13T13:22:41Z"
   }
  ],
- "retired": [],
- "asof": "2026-12-13T12:29:57Z",
- "n": 59541391
+ "retired": [
+  {
+   "tag": "wix-gdelt-2023-a3012fe739",
+   "at": "2026-12-13T13:22:41Z"
+  },
+  {
+   "tag": "wix-gdelt-2024-1be8459636",
+   "at": "2026-12-13T13:22:41Z"
+  }
+ ],
+ "asof": "2026-12-13T13:22:41Z",
+ "n": 66369410
 }
