@@ -2437,7 +2437,7 @@
     var l = LBYK[k];
     ON[k] = !!on; LS[k] = !!on; lsave();
     if (l.mirror) {
-      var src = document.querySelector('#ml-panel input[data-fx="' + l.mirror + '"]'), DX = window.OSAP_DISASTERX;
+      var src = document.querySelector('#ml-ds input[data-fx="' + l.mirror + '"]'), DX = window.OSAP_DISASTERX;
       if (src && src.checked !== !!on) { src.checked = !!on; src.dispatchEvent(new Event("change", { bubbles: true })); }
       else if (!src && DX) DX.set(l.mirror, !!on);
     } else if (l.grid) {
@@ -2479,9 +2479,9 @@
       '<input type="range" id="wx-hour" min="0" max="' + GRID_H + '" step="1" value="' + HOUR + '" aria-label="Forecast hour, 0 to ' + GRID_H + ' hours ahead"><output id="wx-tlbl" class="wxl">' + (HOUR ? "+" + HOUR + " h" : "Now") + "</output></div>" +
       '<output id="wxn-grid" class="wxl"></output></div>' +
       /* the flood rows mirror the Flooding rows higher up the same panel: listed once, up there */
-      LAY.filter(function (l) { return !l.mirror || !document.querySelector('#ml-panel input[data-fx="' + l.mirror + '"]'); }).map(function (l) {
+      LAY.filter(function (l) { return !l.mirror || !document.querySelector('#ml-ds input[data-fx="' + l.mirror + '"]'); }).map(function (l) {
         var g = l.grp !== grp ? (grp = l.grp, "") : "";
-        var chk = l.mirror ? !!(document.querySelector('#ml-panel input[data-fx="' + l.mirror + '"]') || {}).checked : !!ON[l.k];
+        var chk = l.mirror ? !!(document.querySelector('#ml-ds input[data-fx="' + l.mirror + '"]') || {}).checked : !!ON[l.k];
         return g + '<div class="wxrow' + (chk ? " on" : "") + '" data-wxrow="' + l.k + '"><label class="mlrow"><input type="checkbox" data-wxl="' + l.k + '"' + (chk ? " checked" : "") + "><span><b>" + esc(l.name) + "</b><i>" + esc(l.note) + '</i><i class="wxlic">' + esc(l.lic) + "</i>" +
           '<i class="wxnote" id="wxn-' + l.k + '">' + esc(NOTE[l.k] || "") + "</i></span></label>" +
           '<div class="wxmore"><div class="wxleg">' + l.legend() + "</div>" + (l.extra ? l.extra() : "") +
@@ -2529,7 +2529,7 @@
   /* a satellite flood layer's real state (index.html's window.OSAP_DISASTERX), not a tick that may be stale */
   function floodOn(fx) {
     var DX = window.OSAP_DISASTERX, x = DX && DX.list().filter(function (y) { return y.id === fx; })[0];
-    return x ? !!x.on : !!(document.querySelector('#ml-panel input[data-fx="' + fx + '"]') || {}).checked;
+    return x ? !!x.on : !!(document.querySelector('#ml-ds input[data-fx="' + fx + '"]') || {}).checked;
   }
   /* the map legend: one small box listing the weather layers that are on */
   var legCtl = null;

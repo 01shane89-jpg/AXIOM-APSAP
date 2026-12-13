@@ -23,6 +23,9 @@ async function open(phone) {
   const ctx = await browser.newContext(phone ? { serviceWorkers: "block", viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 1 }
     : { serviceWorkers: "block", viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 });
   await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.abort());
+  /* the classic layout: this test measures the map at full width; the desktop layout's left column and folded Reports list
+     (assets/osap-desk.js) have their own test, tests/desk_layout_smoke.mjs */
+  await ctx.addInitScript(() => { try { localStorage.setItem("osap-desk", "off"); } catch (e) {} });
   /* the report data sets drawn on the map (a first open shows none) */
   await ctx.addInitScript(() => { try { localStorage.setItem("osap-mapsets-th", JSON.stringify(["insurgency", "crime", "scam", "safety", "transport", "infra", "protest", "politics", "health", "migration", "weather"])); } catch (e) {} });
   const p = await ctx.newPage(); const errors = []; p.on("pageerror", (e) => errors.push(e.message));

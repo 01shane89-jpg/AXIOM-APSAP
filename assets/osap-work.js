@@ -672,7 +672,13 @@
     if (dockSecOpen("mine") && !mb.contains(document.activeElement)) mb.innerHTML = tabMine();
   }
   function dockMountPlaces() {
-    var P = window.OSAP_PLACES, host = dock.querySelector("#mw-places");
+    var P = window.OSAP_PLACES, host = dock.querySelector("#mw-places"), DS = window.OSAP_DESK;
+    /* the desktop layout keeps the folder tree in its own column on the left of the page (assets/osap-desk.js) */
+    if (DS && DS.on && DS.on()) {
+      if (!host.querySelector("[data-mw-desk]")) host.innerHTML = '<p class="obs" data-mw-desk>Your folders are in the Saved layers panel on the left of the map. <button type="button" class="refresh" data-mw-desk-go>Show it</button></p>';
+      return;
+    }
+    if (host.querySelector("[data-mw-desk]")) host.innerHTML = "";
     if (P && P.mount) P.mount(host);
     else if (!host.firstChild) host.innerHTML = '<p class="obs">My places is still loading.</p>';
   }
@@ -713,6 +719,7 @@
     var t = e.target, b = t.closest && t.closest("button");
     if (t.closest && t.closest("#plc")) return;   /* My places handles its own clicks */
     if (b && b.getAttribute("data-mw") === "close") { dockClose(); return; }
+    if (b && b.hasAttribute("data-mw-desk-go")) { if (window.OSAP_DESK) window.OSAP_DESK.show("tree"); return; }
     var a;
     if (b && (a = b.getAttribute("data-mw-tog"))) {
       DK.sec[a] = !DK.sec[a]; lsSet(DOCK_KEY, DK.sec);
@@ -884,7 +891,7 @@
     new MutationObserver(function () { if (pend) return; pend = true; setTimeout(function () { pend = false; decorate(); }, 50); })
       .observe(document.body, { childList: true, subtree: true });
     decorate();
-    window.OSAP_WORK = { open: openWk, keyOf: keyOf, fresh: freshRecs, alsoOf: alsoOf, items: function () { return WORK.items; }, sourceDefaults: function () { return WORK.srcRel; }, addNote: addNote,
+    window.OSAP_WORK = { open: openWk, openKey: openRecordKey, keyOf: keyOf, fresh: freshRecs, alsoOf: alsoOf, items: function () { return WORK.items; }, sourceDefaults: function () { return WORK.srcRel; }, addNote: addNote,
       /* the My work side panel: dock(section) opens it ("places" or "mine" opens that section), undock() closes it */
       dock: dockOpen, undock: dockClose, toggle: dockToggle, docked: function () { return DK.open; }, covers: dockCovers, pad: dockPad, sectionOpen: function (k) { return DK.open && dockSecOpen(k); } };
   }

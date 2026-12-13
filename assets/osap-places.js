@@ -41,9 +41,14 @@
   var KEY = "osap-places", RKEY = "osap-routes", FKEY = "osap-flights", AKEY = "osap-aoi", SKEY = "osap-shapes", VKEY = "osap-viewsheds", UKEY = "osap-rulers", DWKEY = "osap-draw", SVKEY = "osap-surveys", MAX_FOLDERS = 200, MAX_DEPTH = 20, MAX_REFS = 12;
   var KCOL = ["#2b8a3e", "#ae3ec9", "#d6336c", "#0c8599", "#f08c00", "#5f3dc4", "#a61e4d", "#495057"];
   var KCNAME = ["Green", "Purple", "Pink", "Teal", "Orange", "Violet", "Wine", "Grey"];
-  var KIND = { pt: "Point", rt: "Route", ai: "Area", sh: "Shape", ru: "Ruler", dw: "Drawing", vs: "Viewshed", dz: "Drop zone", fl: "Flight plan", sv: "Site survey" };
+  var KIND = { pt: "Point", rt: "Route", ai: "Area", sh: "Shape", ru: "Ruler", dw: "Drawing", vs: "Viewshed", dz: "Drop zone", fl: "Flight plan", sv: "Site survey", ly: "Map layer", ds: "Data set", rp: "Report" };
   /* kinds whose on/off box lives here (the hide list); routes and viewsheds keep their own switch; drop zones and flight plans none */
-  var HIDE_RE = /^(pt|ai|sh|ru|dw):[\w-]{1,60}$/, KEY_RE = /^(pt|rt|dz|fl|ai|sh|ru|vs|sv|dw):[\w-]{1,60}$/, ORDER = "ptaishrudwrtvsdzflsv";
+  var HIDE_RE = /^(pt|ai|sh|ru|dw):[\w-]{1,60}$/, KEY_RE = /^(pt|rt|dz|fl|ai|sh|ru|vs|sv|dw|ly|ds|rp):[\w-]{1,60}$/, ORDER = "lydsrpptaishrudwrtvsdzflsv";
+  /* references to things that are not the analyst's own map items (Shane 13 Dec 2026, desktop layout sketch: "the user makes their
+     own tree and adds the data layers and information/saved places as they see fit"): a map layer switch (ly:), a data set (ds:)
+     or a saved report from My work (rp:). They exist here only while filed in a folder, and are never copied: the layer, the data
+     set and the saved report each stay in their own module, which keeps drawing and switching them as before. */
+  var REF_RE = /^(ly|ds|rp):/;
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function jget(k, d) { try { var v = JSON.parse(localStorage.getItem(k) || "null"); return v == null ? d : v; } catch (e) { return d; } }
   function jset(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } }
@@ -112,8 +117,112 @@
     /* site surveys (assets/osap-survey.js, "osap-surveys"), read from storage since that file loads only when a survey is opened */
     arrOf(SVKEY).forEach(function (x) { if (x && typeof x.id === "string" && x.g && Array.isArray(x.g.c)) out.push({ key: "sv:" + x.id, kind: "sv", id: x.id, name: x.name || "Site survey", cc: x.cc, at: x.g.c, svKind: x.kind }); });
     (Array.isArray(fl) ? fl : []).forEach(function (p) { if (p && typeof p.id === "string") out.push({ key: "fl:" + p.id, kind: "fl", id: p.id, name: p.name || "Flight plan", plan: p, at: p.pts && p.pts[0] ? [p.pts[0].lat, p.pts[0].lon] : null }); });
-    return out.filter(function (x) { return /^[\w-]{1,60}$/.test(x.id); });
+    return out.concat(refItems()).filter(function (x) { return /^[\w-]{1,60}$/.test(x.id); });
   }
+
+  /* ---------- map layers, data sets and saved reports a folder can hold ---------- */
+  /* Map layer switches are the rows the layer modules already put in Map overlays and Weather (#ml-panel). Nothing is copied: a
+     filed layer is the same switch, found again by its own data-* attribute. A row the server did not send (an owner-only layer
+     for an account without access, assets/osap-tier.js and netlify/edge-functions/osap-locked.js) has no switch on this page, so
+     the reference is kept but nothing is listed: the lock stays server-side and the tree never names it. */
+  var LY_SKIP = "#ml-ds,#ml-disp,.mlnav";
+  var LY_LOCKED = "#ml-locked,#ml-rfi,#ml-gnss,#ml-dark,#ml-airdark,#ml-quiet,#ml-ugf,[data-rhb],#satpl,#radarcov,[data-osap-locked]";
+  var LY_LOCKED_ATTR = /^data-(rfi|gnss|dark|airdark|quieton|ugfon)$/;
+  /* the keys those switches get (layerRows): a filed one is known locked even on a page where the owner-only rows never loaded */
+  var LY_LOCKED_KEY = /^ly:(rfi|gnss|dark|airdark|quieton|ugfon)-/;
+  function slug(t) { return String(t || "").toLowerCase().replace(/[^a-z0-9_-]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 48); }
+  function rowOf(i) { return i.closest("label") || i.parentNode; }
+  function rowName(i) {
+    var r = rowOf(i), b = r && r.querySelector("b,strong"), t = "";
+    if (b) t = b.textContent;
+    else if (r) { var c = r.cloneNode(true); Array.prototype.forEach.call(c.querySelectorAll("i,small,.mlkey"), function (x) { x.remove(); }); t = c.textContent; }
+    return String(t).replace(/\s+/g, " ").trim().slice(0, 80) || "Layer";
+  }
+  /* the section a row sits in: the nearest heading (.mlh) above it */
+  function rowSection(i) {
+    for (var n = i.parentNode, k = 0; n && n.id !== "ml-panel" && k < 12; n = n.parentNode, k++) {
+      var h = n.firstElementChild;
+      if (h && h.classList && h.classList.contains("mlh")) {
+        var t = ""; Array.prototype.forEach.call(h.childNodes, function (c) { if (c.nodeType === 3 || (c.nodeType === 1 && !c.matches("button,input,select,.rhtag"))) t += c.textContent; });
+        t = t.replace(/\s+/g, " ").replace(/\s*\d+ on$/, "").trim(); if (t) return t.slice(0, 60);
+      }
+    }
+    return "Map overlays";
+  }
+  function layerRows() {
+    var seen = {}, out = [];
+    Array.prototype.forEach.call(D.querySelectorAll("#ml-panel input[type=checkbox], #ml-extra input[type=checkbox], #ml-wx input[type=checkbox]"), function (i) {
+      /* a layer's own switch is a Map overlays row (label.mlrow); filters inside a layer (ship kinds, Fit to view) are not layers */
+      if (i.closest(LY_SKIP) || !i.closest("label.mlrow") || out.some(function (o) { return o.el === i; })) return;
+      var a = Array.prototype.filter.call(i.attributes, function (x) { return /^data-/.test(x.name); })[0];
+      var base = a ? slug(a.name.slice(5) + "-" + a.value) : "t-" + slug(rowName(i));
+      if (!base || base === "t-") return;
+      seen[base] = (seen[base] || 0) + 1;
+      var id = seen[base] > 1 ? base + "-" + seen[base] : base;
+      out.push({ key: "ly:" + id, id: id, el: i, name: rowName(i), section: rowSection(i), locked: !!i.closest(LY_LOCKED) || !!(a && LY_LOCKED_ATTR.test(a.name)) });
+    });
+    /* the satellite flood and fire pictures (index.html dxRows) are drawn pictures, not reports: although their ticks sit in the
+       data set list, they are map layers here (Shane 13 Dec 2026: each item lives in one panel, map layers vs data sets) */
+    Array.prototype.forEach.call(D.querySelectorAll("#ml-ds input[type=checkbox][data-fx]"), function (i) {
+      var id = slug("fx-" + i.getAttribute("data-fx")); if (!id || seen[id]) return; seen[id] = 1;
+      out.push({ key: "ly:" + id, id: id, el: i, name: rowName(i), section: "Satellite imagery", locked: false });
+    });
+    return out;
+  }
+  function dataSets() {
+    var D2 = W.OSAP_DATASETS; if (!D2 || !D2.list) return [];
+    try { return D2.list().filter(function (x) { return x && /^[\w-]{1,60}$/.test(x.id) && x.id !== "timeline"; }); } catch (e) { return []; }
+  }
+  /* saved reports, notes and review marks of the open country (assets/osap-work.js) */
+  function savedReports() {
+    var Wk = W.OSAP_WORK, all = Wk && Wk.items ? Wk.items() : {}, here = cc(), out = [];
+    Object.keys(all || {}).forEach(function (k) {
+      var it = all[k]; if (!it || !/^[0-9a-f]{16}$/.test(k) || (it.cc && here && it.cc !== here)) return;
+      if (!it.saved && !it.note && !it.reviewed && !it.grade) return;
+      out.push({ key: "rp:" + k, id: k, name: String((it.snap && it.snap.title) || "(untitled report)").slice(0, 120), it: it });
+    });
+    return out;
+  }
+  /* the filed references, as tree items; one whose layer, data set or report is not on this page is left out of the list */
+  function refItems() {
+    var s = read(), keys = Object.keys(s.of).filter(function (k) { return REF_RE.test(k); }), out = [];
+    if (!keys.length) return out;
+    var ly = {}, ds = {}, rp = {};
+    layerRows().forEach(function (x) { ly[x.key] = x; });
+    dataSets().forEach(function (x) { ds["ds:" + x.id] = x; });
+    savedReports().forEach(function (x) { rp[x.key] = x; });
+    keys.forEach(function (k) {
+      var id = k.slice(3);
+      if (ly[k]) out.push({ key: k, kind: "ly", id: id, name: ly[k].name, section: ly[k].section, on: !!ly[k].el.checked, off: !!ly[k].el.disabled, locked: ly[k].locked, el: ly[k].el });
+      else if (ds[k]) out.push({ key: k, kind: "ds", id: id, name: ds[k].name, on: !!ds[k].on });
+      else if (rp[k]) out.push({ key: k, kind: "rp", id: id, name: rp[k].name });
+    });
+    return out;
+  }
+  /* switch a filed layer or data set on or off with its own control (the module's own listener does the rest) */
+  function setRef(x, on) {
+    if (x.kind === "ly") { if (x.el && x.el.isConnected && !x.el.disabled && x.el.checked !== !!on) x.el.click(); }
+    else if (x.kind === "ds" && W.OSAP_DATASETS) W.OSAP_DATASETS.set(x.id, !!on);
+  }
+  /* a folder's box sets every layer and data set filed in it and in its sub-folders, one at a time so the map stays usable */
+  var applyT = 0;
+  function applyFolder(fid) {
+    var s = read(), want = [];
+    (function walk(id) {
+      Object.keys(s.of).forEach(function (k) { if (/^(ly|ds):/.test(k) && s.of[k].indexOf(id) >= 0) want.push(k); });
+      s.folders.forEach(function (f) { if (f.parent === id) walk(f.id); });
+    })(fid);
+    if (!want.length) return;
+    var on = folderOn(s, fid), list = refItems().filter(function (x) { return want.indexOf(x.key) >= 0 && x.on !== on; });
+    clearTimeout(applyT);
+    (function next(i) {
+      if (i >= list.length) { paintSoon(); return; }
+      setRef(list[i], on);
+      applyT = setTimeout(function () { next(i + 1); }, 120);
+    })(0);
+  }
+  var paintQ = 0;
+  function paintSoon() { if (paintQ) return; paintQ = setTimeout(function () { paintQ = 0; if (el && !ui.edit && (isOpen() || docked())) paintTree(); }, 60); }
 
   /* ---------- saved routes on the other tabs (the Route tab draws its own) ---------- */
   if (!map.getPane("plcpane")) { map.createPane("plcpane"); map.getPane("plcpane").style.zIndex = 455; }
@@ -171,6 +280,14 @@
     "#plc .plr input.plnm{font:inherit;font-weight:700;flex:1;min-width:120px;padding:3px 6px;border:1px solid var(--accent,#0b7285);border-radius:4px}" +
     "#plc .plio{border-top:1px solid var(--line,#ddd);padding-top:8px;margin-top:8px}#plc .plimp{font-size:12.5px;border:1px solid var(--line,#bbb);border-radius:5px;padding:3px 9px;min-height:30px;display:inline-flex;align-items:center;cursor:pointer;box-sizing:border-box}#plc .plalso{border-style:dashed}#plc .plmsg:empty{display:none}" +
     "#plc .plsw{display:inline-block;width:12px;height:12px;border-radius:2px;flex:none}#plc .plempty{padding:4px 0 4px 30px}" +
+    "#plcadd{position:fixed;inset:0;z-index:100002;background:rgba(0,0,0,.45);overflow:auto;padding:16px}#plcadd[hidden]{display:none}" +
+    "#plcadd .cbox{max-width:560px;margin:0 auto;background:var(--surface,#fff);color:var(--ink,#111);border-radius:8px;padding:10px 16px 16px;font-size:13px;line-height:1.45}" +
+    "#plcadd .chead{display:flex;align-items:center;gap:8px;padding:6px 0}#plcadd .chead h2{margin:0;font-size:16px;flex:1}#plcadd .obs{color:var(--muted,#555);font-size:12px;margin:4px 0}" +
+    "#plcadd button{font:inherit;font-size:12.5px;border:1px solid var(--line,#bbb);background:var(--surface,#fff);color:inherit;border-radius:5px;padding:3px 9px;min-height:32px;cursor:pointer}#plcadd button.pri{background:#0b7285;border-color:#0b7285;color:#fff;font-weight:700}" +
+    "#plcadd .plabar{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:6px 0}#plcadd select,#plcadd input[type=search]{flex:1;min-width:160px;font:inherit;min-height:32px;padding:3px 6px;border:1px solid var(--line,#bbb);border-radius:5px;background:var(--surface,#fff);color:inherit}" +
+    "#plcadd .plalist{max-height:56vh;overflow:auto;border:1px solid var(--line,#ddd);border-radius:5px;margin-top:6px}#plcadd .plag{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted,#555);padding:8px 10px 2px;position:sticky;top:0;background:var(--surface,#fff)}" +
+    "#plcadd label.plar{display:flex;align-items:center;gap:8px;padding:5px 10px;border-top:1px solid var(--line,#eee);cursor:pointer}#plcadd label.plar input{width:18px;height:18px;margin:0;flex:none}#plcadd label.plar span{flex:1;min-width:0}" +
+    "#plcadd .plon{font-size:10.5px;color:#2b8a3e;border:1px solid #2b8a3e;border-radius:3px;padding:0 4px;white-space:nowrap}#plcadd [hidden]{display:none!important}" +
     "#plcsv{position:fixed;inset:0;z-index:100002;background:rgba(0,0,0,.45);overflow:auto;padding:16px}#plcsv[hidden]{display:none}" +
     "#plcsv .cbox{max-width:520px;margin:0 auto;background:var(--surface,#fff);color:var(--ink,#111);border-radius:8px;padding:10px 16px 16px;font-size:13px;line-height:1.45}" +
     "#plcsv .chead{display:flex;align-items:center;gap:8px;padding:6px 0}#plcsv .chead h2{margin:0;font-size:16px;flex:1}#plcsv .obs{color:var(--muted,#555);font-size:12px}" +
@@ -214,12 +331,18 @@
     el.classList.add("pldock"); el.removeAttribute("role"); el.removeAttribute("aria-modal"); el.hidden = false;
     ui.edit = ""; paint();
   }
+  /* back out of a side panel (the desktop column was turned off): a closed window again, until something mounts it */
+  function unmount() {
+    if (!el || !docked()) return;
+    el.classList.remove("pldock"); el.setAttribute("role", "dialog"); el.hidden = true; ui.edit = "";
+    D.body.appendChild(el); paint();
+  }
   function paint() {
     var box = el.querySelector(".cbox"), dk = docked();
     box.innerHTML = (dk ? "" : '<div class="chead"><h2 id="plc-h">My places</h2><button type="button" class="x" data-pl="close">Close</button></div>') +
-      (dk ? '<p class="obs">Your own map items in folders. Tick a folder or an item to show or hide it on the map; the menu on each row files it in a folder.</p>'
+      (dk ? '<p class="obs">Your folders of map layers, data sets, saved reports and map items. A folder\'s box turns everything in it on or off.</p>'
         : '<p class="obs">Everything you have saved to the map, in folders: points, routes, saved shapes and NAI/TAI areas, rulers, imported shapes, viewsheds, drop zones and flight plans. Tick a folder or an item to show or hide it on the map; use Move to file an item. Kept in this browser only, with the open workspace.</p>') +
-      '<div class="plbar"><button type="button" class="pri" data-pl="newf" data-fid="">New folder</button><button type="button" data-pl="all1" title="Tick every folder and item: everything you saved shows on the map">Show all</button><button type="button" data-pl="all0" title="Untick every item: nothing you saved shows on the map (nothing is deleted)">Hide all</button><input type="search" id="plc-q" placeholder="Find by name" aria-label="Find a place by name" value="' + esc(ui.q) + '"></div>' +
+      '<div class="plbar"><button type="button" class="pri" data-pl="newf" data-fid="">New folder</button><button type="button" data-pladd="" title="Put map layers, data sets or saved reports in one of your folders">Add layers</button><button type="button" data-pl="all1" title="Tick every folder and item: everything you saved shows on the map">Show all</button><button type="button" data-pl="all0" title="Untick every item: nothing you saved shows on the map (nothing is deleted)">Hide all</button><input type="search" id="plc-q" placeholder="Find by name" aria-label="Find a place by name" value="' + esc(ui.q) + '"></div>' +
       '<div class="pltree"></div>' +
       '<div class="plbar plio"><span class="obs">The whole tree:</span><button type="button" data-pl="xkml" title="Every folder and item as KML (Google Earth, ATAK, ArcGIS): nested folders, folder colours and what is shown">Export KML</button>' +
       '<button type="button" data-pl="xjson" title="The folders and which items sit where, as JSON. References only: no map data is copied">Export JSON</button>' +
@@ -241,7 +364,7 @@
   function byName(a, b) { return a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: "base" }); }
   function paintTree() {
     if (!el) return;
-    var s = read(), all = items(), box = el.querySelector(".pltree"), here = cc(), q = ui.q;
+    var s = read(), all = items(), box = el.querySelector(".pltree"), here = cc(), q = ui.q, inDesk = !!el.closest("#deskl");
     /* an item filed in several folders is listed in each of them: the same record, one row per folder */
     var inF = {}; all.forEach(function (x) { var l = refs(s, x.key); (l.length ? l : [""]).forEach(function (f) { (inF[f] = inF[f] || []).push(x); }); });
     /* how many items a folder holds, its sub-folders included */
@@ -250,8 +373,9 @@
     function anyMatch(fid) { return (inF[fid] || []).some(match) || s.folders.some(function (f) { return f.parent === fid && (f.name.toLowerCase().indexOf(q) >= 0 || anyMatch(f.id)); }); }
     function itemRow(x, on, fid) {
       var l = refs(s, x.key), fc = fid ? folderCol(s, fid) : "", others = l.filter(function (f) { return f !== fid; });
-      var vis = HIDE_RE.test(x.key) ? !s.hide[x.key] : x.kind === "rt" ? x.show : x.kind === "vs" ? x.on : null, away = x.cc && here && x.cc !== here;
-      var box2 = vis === null ? '<span style="width:18px;flex:none"></span>' : '<input type="checkbox" data-pli="' + esc(x.key) + '"' + (vis ? " checked" : "") + ' aria-label="Show ' + esc(x.name) + ' on the map">';
+      var vis = HIDE_RE.test(x.key) ? !s.hide[x.key] : x.kind === "rt" ? x.show : x.kind === "vs" || x.kind === "ly" || x.kind === "ds" ? x.on : null, away = x.cc && here && x.cc !== here;
+      var box2 = vis === null ? '<span style="width:18px;flex:none"></span>' : '<input type="checkbox" data-pli="' + esc(x.key) + '"' + (vis ? " checked" : "") + (x.off ? " disabled" : "") + ' aria-label="Show ' + esc(x.name) + ' on the map">';
+      if (REF_RE.test(x.key)) return refRow(x, vis, on, fid, box2, l);
       return '<li class="pli"><div class="plr' + (on && vis !== false ? "" : " dim") + '">' + box2 +
         (fc && /^(rt|ai|sh|ru)$/.test(x.kind) ? '<span class="plsw" style="background:' + fc + '" title="Colour from the folder"></span>' : x.kind === "rt" || ((x.kind === "ru" || x.kind === "dw") && /^#[0-9a-f]{6}$/i.test(x.color || "")) ? '<span class="plsw" style="background:' + x.color + '"></span>' : "") +
         '<span class="pln">' + esc(x.name) + (others.length ? ' <span class="plk plalso" title="The same item, also filed in: ' + esc(others.map(function (f) { return (byId(s)[f] || {}).name || ""; }).join(", ")) + '">also in ' + others.length + " more</span>" : "") + ' <span class="plk">' + (x.kind === "sh" && x.line ? "Line" : x.kind === "sv" ? ({ dz: "DZ", hlz: "HLZ", lz: "LZ / airfield" }[x.svKind] || "Site") + " survey" : x.kind === "dw" && x.dwType ? esc(x.dwType) : KIND[x.kind]) + (away ? " · " + esc(String(x.cc).toUpperCase()) : "") + "</span></span>" +
@@ -259,19 +383,37 @@
         '<select data-plmv="' + esc(x.key) + '" data-plfrom="' + esc(fid || "") + '" aria-label="Move ' + esc(x.name) + ' to a folder" title="Move to a folder, or also put it in another">' + folderOpts(s, fid || "") +
         refOpts(s, l, fid) + "</select></div></li>";
     }
+    /* a filed map layer, data set or saved report: its own switch (or Open for a report), and a menu that files it elsewhere or
+       takes it out of this folder; it has no "top" spot, since it is only in the tree while a folder holds it */
+    function refRow(x, vis, on, fid, box2, l) {
+      var tag = x.kind === "ly" ? x.section : KIND[x.kind];
+      return '<li class="pli plref"' + (x.locked ? " data-osap-locked" : "") + '><div class="plr' + (on && vis !== false ? "" : " dim") + '">' + box2 +
+        '<span class="pln">' + esc(x.name) + ' <span class="plk">' + esc(tag) + "</span></span>" +
+        (x.kind === "rp" ? '<button type="button" data-plrp="' + esc(x.id) + '">Open</button>' : "") +
+        '<select data-plmv="' + esc(x.key) + '" data-plfrom="' + esc(fid || "") + '" aria-label="Move ' + esc(x.name) + ' to another folder or take it out" title="Move to another folder, also put it in one, or take it out of this folder">' +
+        folderOpts(s, fid || "").replace(/<option value=""[^>]*>[^<]*<\/option>/, "") + refOpts(s, l, fid, true) + "</select></div></li>";
+    }
     /* "Also put in" (a second reference, never a copy) and "Take out of this folder" while it is in another one too */
-    function refOpts(s, l, fid) {
+    function refOpts(s, l, fid, any) {
       var add = s.folders.filter(function (g) { return l.indexOf(g.id) < 0 && g.id !== fid; });
       return (add.length && l.length < MAX_REFS ? '<optgroup label="Also put in (same item, not a copy)">' + folderOpts({ folders: add }, null, "add:").replace(/<option value="add:"[^>]*>[^<]*<\/option>/, "") + "</optgroup>" : "") +
-        (fid && l.length > 1 ? '<optgroup label="This folder"><option value="rm:">Take out of this folder</option></optgroup>' : "");
+        (fid && (l.length > 1 || any) ? '<optgroup label="This folder"><option value="rm:">Take out of this folder</option></optgroup>' : "");
+    }
+    /* some of what a folder holds is showing and some is not: its box shows a dash (the folder is on, not everything in it) */
+    function visOf(x) { return HIDE_RE.test(x.key) ? !s.hide[x.key] : x.kind === "rt" ? !!x.show : x.kind === "vs" || x.kind === "ly" || x.kind === "ds" ? !!x.on : null; }
+    function mixed(fid) {
+      var seen = { t: 0, f: 0 };
+      (function walk(id) { (inF[id] || []).forEach(function (x) { var v = visOf(x); if (v === true) seen.t++; else if (v === false) seen.f++; }); s.folders.forEach(function (g) { if (g.parent === id) walk(g.id); }); })(fid);
+      return seen.t > 0 && seen.f > 0;
     }
     function folderHtml(f, upOn) {
       if (q && f.name.toLowerCase().indexOf(q) < 0 && !anyMatch(f.id)) return "";
       var on = upOn && !s.off[f.id], open = !!s.open[f.id] || !!q, n = count(f.id), nm;
       if (ui.edit === f.id) nm = '<input class="plnm" data-fid="' + esc(f.id) + '" maxlength="60" value="' + esc(f.name) + '" aria-label="Folder name">';
-      else nm = (f.col ? '<span class="plsw" style="background:' + f.col + '" title="Items in this folder take this colour on the map"></span>' : "") + '<span class="pln">' + esc(f.name) + ' <span class="obs">(' + n + ")</span></span>";
-      return '<li class="plf" data-f="' + esc(f.id) + '"><div class="plr' + (on ? "" : " dim") + '"><button type="button" class="plfold" data-plfold="' + esc(f.id) + '" aria-expanded="' + open + '" aria-label="' + (open ? "Close " : "Open ") + esc(f.name) + '">' + (open ? "▾" : "▸") + "</button>" +
-        '<input type="checkbox" data-plf="' + esc(f.id) + '"' + (s.off[f.id] ? "" : " checked") + ' aria-label="Show everything in ' + esc(f.name) + ' on the map">' + nm +
+      else nm = (inDesk ? '<span class="plfsw" style="background:' + (folderCol(s, f.id) || "#B7791F") + '" aria-hidden="true"></span>' : f.col ? '<span class="plsw" style="background:' + f.col + '" title="Items in this folder take this colour on the map"></span>' : "") + '<span class="pln">' + esc(f.name) + ' <span class="obs">(' + n + ")</span></span>";
+      return '<li class="plf' + (open ? " plopen" : "") + '" data-f="' + esc(f.id) + '"><div class="plr' + (on ? "" : " dim") + '"><button type="button" class="plfold" data-plfold="' + esc(f.id) + '" aria-expanded="' + open + '" aria-label="' + (open ? "Close " : "Open ") + esc(f.name) + '">' + (open ? "▾" : "▸") + "</button>" +
+        '<input type="checkbox" data-plf="' + esc(f.id) + '"' + (s.off[f.id] ? "" : " checked") + (!s.off[f.id] && mixed(f.id) ? " data-plmixed" : "") + ' aria-label="Show everything in ' + esc(f.name) + ' on the map">' + nm +
+        '<button type="button" data-pladd="' + esc(f.id) + '" title="Add map layers, data sets or saved reports to ' + esc(f.name) + '">+ Add</button>' +
         (depth(s, f.id) < MAX_DEPTH ? '<button type="button" data-pl="newf" data-fid="' + esc(f.id) + '" title="New folder inside ' + esc(f.name) + '">+ Folder</button>' : "") +
         /* one compact menu for the rest, so a folder stays one line on a phone */
         '<select class="plact" data-plact="' + esc(f.id) + '" aria-label="More for the folder ' + esc(f.name) + '" title="Rename, move or delete this folder"><option value="" selected>More…</option><option value="ren">Rename</option><option value="del">Delete folder</option>' +
@@ -282,10 +424,13 @@
     function level(fid, on) {
       var sub = s.folders.filter(function (f) { return f.parent === fid; }).sort(byName).map(function (f) { return folderHtml(f, on); }).join("");
       var its = (inF[fid] || []).filter(match).sort(function (a, b) { return a.kind === b.kind ? byName(a, b) : ORDER.indexOf(a.kind) - ORDER.indexOf(b.kind); }).map(function (x) { return itemRow(x, on, fid); }).join("");
-      return sub + its || (fid && !q ? '<li class="obs plempty">Empty folder</li>' : "");
+      return sub + its || (fid && !q ? (desk() ? '<li class="obs plempty"><button type="button" data-pladd="' + esc(fid) + '">Add layers</button></li>' : '<li class="obs plempty">Empty folder. <button type="button" data-pladd="' + esc(fid) + '">Add layers, data sets or reports</button></li>') : "");
     }
     var body = level("", true);
-    box.innerHTML = body ? "<ul>" + body + "</ul>" : '<p class="obs">' + (q ? "Nothing by that name." : "Nothing saved yet. Points (Point on the toolbar), routes (Route tab), shapes and NAI/TAI areas (Area), rulers (Save in Measure), imported KML shapes, viewsheds, drop zones, flight plans and site surveys you save are listed here.") + "</p>";
+    /* nothing saved and no folders: the desktop column hides the controls that would do nothing (Show all, Hide all, find, export) */
+    el.classList.toggle("plnone", !body && !q);
+    box.innerHTML = body ? "<ul>" + body + "</ul>" : '<p class="obs">' + (q ? "Nothing by that name." : desk() ? "No folders yet." : docked() ? "Nothing here yet. Make a folder, then use Add layers to put map layers, data sets or saved reports in it. Points, routes, areas and other map items you save land here too." : "Nothing saved yet. Points (Point on the toolbar), routes (Route tab), shapes and NAI/TAI areas (Area), rulers (Save in Measure), imported KML shapes, viewsheds, drop zones, flight plans and site surveys you save are listed here.") + "</p>";
+    Array.prototype.forEach.call(box.querySelectorAll("[data-plmixed]"), function (i) { i.indeterminate = true; i.setAttribute("aria-checked", "mixed"); });
     if (ui.edit) { var inp = box.querySelector(".plnm"); if (inp) { inp.focus(); inp.select(); } }
   }
   /* is folder id inside folder top (at any depth)? */
@@ -423,13 +568,16 @@
     else if (k === "xkml" || k === "xjson") { exportTree(k === "xjson" ? "json" : "kml"); say((k === "xjson" ? "JSON" : "KML") + " saved to your downloads."); }
     else if ((k = b.getAttribute("data-plfold")) != null) { var s = read(); if (s.open[k]) delete s.open[k]; else s.open[k] = 1; jset(KEY, pack(s)); paintTree(); }
     else if ((k = b.getAttribute("data-plgo")) != null) goTo(k);
+    else if ((k = b.getAttribute("data-pladd")) != null) addOpen(k);
+    else if ((k = b.getAttribute("data-plrp")) != null) { if (W.OSAP_WORK && W.OSAP_WORK.openKey) W.OSAP_WORK.openKey(k); }
   }
   function say(m) { var p = el && el.querySelector(".plmsg"); if (p) p.textContent = m || ""; if (m) toast(m); }
   function onChange(e) {
     var t = e.target, k, s;
     if (t.hasAttribute && t.hasAttribute("data-plimp")) { var fl = t.files && t.files[0]; t.value = ""; importTree(fl).then(function (m) { paintTree(); say(m); }); return; }
-    if ((k = t.getAttribute("data-plf")) != null) { s = read(); if (t.checked) delete s.off[k]; else s.off[k] = 1; write(s); paintTree(); }
+    if ((k = t.getAttribute("data-plf")) != null) { s = read(); if (t.checked) delete s.off[k]; else s.off[k] = 1; write(s); paintTree(); applyFolder(k); }
     else if ((k = t.getAttribute("data-pli")) != null) {
+      if (REF_RE.test(k)) { var rx = refItems().filter(function (x) { return x.key === k; })[0]; if (rx) setRef(rx, t.checked); paintSoon(); return; }
       if (/^rt:/.test(k)) { setRouteShow(k.slice(3), t.checked); paintTree(); return; }
       if (/^vs:/.test(k)) { setVsOn(k.slice(3), t.checked); paintTree(); return; }
       s = read(); if (t.checked) delete s.hide[k]; else s.hide[k] = 1; write(s); paintTree();
@@ -448,17 +596,23 @@
   }
   /* My places opens in the My work side panel when it is there (Point menu, Route > Saved routes, Overlays > Your marks,
      Save to folder's "Open My places") */
+  /* the desktop layout (assets/osap-desk.js) holds the tree in its own column on the left of the page */
+  function desk() { return !!(W.OSAP_DESK && W.OSAP_DESK.on && W.OSAP_DESK.on() && el && el.closest && el.closest("#deskl")); }
   function open() {
+    if (W.OSAP_DESK && W.OSAP_DESK.on && W.OSAP_DESK.on()) { W.OSAP_DESK.show("tree"); if (el) { ui.edit = ""; paint(); } return; }
     if (W.OSAP_WORK && W.OSAP_WORK.dock) { W.OSAP_WORK.dock("places"); return; }
     ensure(); ui.edit = ""; el.hidden = false; paint(); var x = el.querySelector("[data-pl=close]"); if (x) x.focus({ preventScroll: true });
   }
-  function close() { ui.edit = ""; if (docked()) { if (W.OSAP_WORK && W.OSAP_WORK.undock) W.OSAP_WORK.undock(); return; } if (el) el.hidden = true; }
-  function isOpen() { return docked() ? !!(W.OSAP_WORK && W.OSAP_WORK.sectionOpen && W.OSAP_WORK.sectionOpen("places")) : !!el && !el.hidden; }
+  function close() { ui.edit = ""; if (desk()) return; if (docked()) { if (W.OSAP_WORK && W.OSAP_WORK.undock) W.OSAP_WORK.undock(); return; } if (el) el.hidden = true; }
+  function isOpen() { if (desk()) return W.OSAP_DESK.shown("tree"); return docked() ? !!(W.OSAP_WORK && W.OSAP_WORK.sectionOpen && W.OSAP_WORK.sectionOpen("places")) : !!el && !el.hidden; }
   /* how many things are saved here (this country and others), for the My work panel's section title */
   function count() { try { return items().length; } catch (e) { return null; } }
   /* the other tools changed what is saved: list it again */
   ["osap:points", "osap:routes", "osap:rulers", "osap:draw"].forEach(function (ev) { D.addEventListener(ev, function () { if (ev === "osap:routes") drawRoutes(); if (isOpen() && !ui.edit) paintTree(); }); });
   if (W.OSAP_DZ && W.OSAP_DZ.on) W.OSAP_DZ.on(function () { if (isOpen() && !ui.edit) paintTree(); });
+  /* a filed layer or data set switched anywhere else (Map overlays, Weather, the Data sets list): its box here follows */
+  D.addEventListener("change", function (e) { var t = e.target; if (t && t.closest && t.type === "checkbox" && !t.closest("#plc") && t.closest("#ml-panel,#ml-extra,#ml-wx,#ml-ds")) paintSoon(); });
+  (function dsHook(n) { if (W.OSAP_DATASETS && W.OSAP_DATASETS.onChange) W.OSAP_DATASETS.onChange(paintSoon); else if (n < 100) setTimeout(function () { dsHook(n + 1); }, 300); })(0);
   W.addEventListener("storage", function (e) { if (e.key === KEY || e.key === RKEY || e.key === AKEY || e.key === SKEY || e.key === VKEY || e.key === UKEY || e.key === DWKEY) { changed(); if (isOpen() && !ui.edit) paintTree(); } });
 
 
@@ -520,8 +674,14 @@
     return { schema: TREE_SCHEMA, exported_utc: new Date().toISOString(), workspace: W.OSAP_WS && W.OSAP_WS.active ? (W.OSAP_WS.active() || {}).name || "" : "",
       note: "References only: each item stays one record in its own OSAP store. Import on a device with the same workspace to restore the folders.",
       folders: s.folders.map(function (f) { var o = { id: f.id, name: f.name, parent: f.parent }; if (f.col) o.col = f.col; if (s.off[f.id]) o.off = true; if (s.open[f.id]) o.open = true; return o; }),
-      refs: pack(s).of, hide: Object.keys(s.hide),
-      items: all.map(function (x) { return { key: x.key, kind: x.kind, name: x.name }; }) };
+      refs: noLocked(pack(s).of, all), hide: Object.keys(s.hide),
+      items: all.filter(function (x) { return !x.locked; }).map(function (x) { return { key: x.key, kind: x.kind, name: x.name }; }) };
+  }
+  /* an owner-only layer is never written to a file: the export leaves its reference out */
+  function noLocked(of, all) {
+    var lk = {}; all.forEach(function (x) { if (x.locked) lk[x.key] = 1; });
+    layerRows().forEach(function (x) { if (x.locked) lk[x.key] = 1; });
+    var o = {}; Object.keys(of).forEach(function (k) { if (!lk[k] && !LY_LOCKED_KEY.test(k)) o[k] = of[k]; }); return o;
   }
   function wsName() { var n = W.OSAP_WS && W.OSAP_WS.active ? (W.OSAP_WS.active() || {}).name : ""; return n || "My places"; }
   function fname(n) { return String(n || "places").replace(/[^A-Za-z0-9 _-]+/g, "").trim().replace(/\s+/g, "-").slice(0, 40) || "places"; }
@@ -567,7 +727,8 @@
     var R = obj(o.refs);
     Object.keys(R).forEach(function (k) {
       if (!KEY_RE.test(k)) return;
-      if (!have[k]) { miss++; return; }
+      /* a map layer, data set or report reference is filed as it comes: it lists once that layer, set or report is on this page */
+      if (!have[k] && !REF_RE.test(k)) { miss++; return; }
       (Array.isArray(R[k]) ? R[k] : [R[k]]).forEach(function (f) { if (typeof f === "string" && by[f] && refs(s, k).indexOf(f) < 0) { fileRef(s, k, f); nr++; } });
     });
     (Array.isArray(o.hide) ? o.hide : []).forEach(function (k) { if (HIDE_RE.test(k) && have[k]) s.hide[k] = 1; });
@@ -681,6 +842,72 @@
     if (nR) D.dispatchEvent(new Event("osap:routes"));
     return { folder: fid, pts: nP, rts: nR, left: left };
   }
+  /* ---------- Add layers: put map layers, data sets and saved reports in a folder ---------- */
+  var addEl = null, addUi = { fid: "", q: "" };
+  function addChoices() {
+    var out = [];
+    dataSets().forEach(function (x) { out.push({ key: "ds:" + x.id, name: x.name, group: "Data sets", on: !!x.on }); });
+    layerRows().forEach(function (x) { if (!x.el.disabled) out.push({ key: x.key, name: x.name, group: x.section, on: !!x.el.checked, locked: x.locked }); });
+    savedReports().forEach(function (x) { out.push({ key: x.key, name: x.name, group: "Saved reports and notes" }); });
+    return out;
+  }
+  function addOpen(fid) {
+    var s = read();
+    if (!s.folders.length) {
+      var f = { id: newId(), name: "My layers", parent: "" }; s.folders.push(f); s.open[f.id] = 1; write(s); fid = f.id;
+    }
+    if (!fid || !byId(s)[fid]) fid = (byId(s)[addUi.fid] ? addUi.fid : s.folders.slice().sort(byName)[0].id);
+    addUi.fid = fid; addUi.q = "";
+    if (!addEl) {
+      addEl = D.createElement("div"); addEl.id = "plcadd"; addEl.setAttribute("role", "dialog"); addEl.setAttribute("aria-modal", "true"); addEl.setAttribute("aria-labelledby", "plcadd-h");
+      addEl.innerHTML = '<div class="cbox"><div class="chead"><h2 id="plcadd-h">Add to a folder</h2><button type="button" data-pla-x>Done</button></div>' +
+        '<p class="obs">Tick what this folder should hold. The folder\'s box then turns all of them on or off together. Nothing is copied: each layer, data set and report stays where it is and keeps its own switch.</p>' +
+        '<div class="plabar"><select data-pla-f aria-label="Folder"></select></div>' +
+        '<div class="plabar"><input type="search" data-pla-q placeholder="Find a layer, data set or report" aria-label="Find a layer, data set or report"><button type="button" class="pri" data-pla-now title="Put every layer and data set that is on the map now in this folder">Add what is on now</button></div>' +
+        '<p class="obs plamsg" role="status" aria-live="polite"></p><div class="plalist"></div></div>';
+      D.body.appendChild(addEl);
+      addEl.addEventListener("click", function (e) {
+        if (e.target === addEl || (e.target.closest && e.target.closest("[data-pla-x]"))) { addClose(); return; }
+        if (e.target.closest && e.target.closest("[data-pla-now]")) {
+          var n = 0; addChoices().forEach(function (x) { if (x.on && refs(read(), x.key).indexOf(addUi.fid) < 0 && addRef(x.key, addUi.fid)) n++; });
+          addMsg(n ? n + " added." : "Everything on the map is already in this folder."); addPaint();
+        }
+      });
+      addEl.addEventListener("change", function (e) {
+        var t = e.target, k;
+        if (t.hasAttribute("data-pla-f")) { addUi.fid = t.value; addPaint(); return; }
+        if ((k = t.getAttribute("data-pla")) != null) { if (t.checked) addRef(k, addUi.fid); else removeRef(k, addUi.fid); addMsg(""); }
+      });
+      addEl.addEventListener("input", function (e) { if (e.target.hasAttribute("data-pla-q")) { addUi.q = e.target.value.trim().toLowerCase().slice(0, 60); addFilter(); } });
+      addEl.addEventListener("keydown", function (e) { if (e.key === "Escape") { e.stopPropagation(); addClose(); } });
+    }
+    addEl.querySelector("[data-pla-q]").value = "";
+    addEl.hidden = false; addMsg(""); addPaint();
+    addEl.querySelector("[data-pla-q]").focus({ preventScroll: true });
+  }
+  function addMsg(m) { var p = addEl && addEl.querySelector(".plamsg"); if (p) p.textContent = m || ""; }
+  function addClose() { if (addEl) addEl.hidden = true; paintSoon(); }
+  function addPaint() {
+    var s = read(), sel = addEl.querySelector("[data-pla-f]"), groups = [], by = {};
+    sel.innerHTML = folderOpts(s, addUi.fid).replace(/<option value=""[^>]*>[^<]*<\/option>/, "");
+    addChoices().forEach(function (x) { if (!by[x.group]) { by[x.group] = []; groups.push(x.group); } by[x.group].push(x); });
+    addEl.querySelector(".plalist").innerHTML = groups.length ? groups.map(function (g) {
+      return '<div class="plagrp"><div class="plag">' + esc(g) + "</div>" + by[g].map(function (x) {
+        return '<label class="plar"' + (x.locked ? " data-osap-locked" : "") + ' data-plan="' + esc((x.name + " " + g).toLowerCase()) + '"><input type="checkbox" data-pla="' + esc(x.key) + '"' + (refs(s, x.key).indexOf(addUi.fid) >= 0 ? " checked" : "") + ">" +
+          "<span>" + esc(x.name) + "</span>" + (x.on ? '<span class="plon">on now</span>' : "") + "</label>";
+      }).join("") + "</div>";
+    }).join("") : '<p class="obs" style="padding:8px 10px">The map layers are still loading.</p>';
+    addFilter();
+  }
+  function addFilter() {
+    var q = addUi.q;
+    Array.prototype.forEach.call(addEl.querySelectorAll(".plagrp"), function (g) {
+      var any = false;
+      Array.prototype.forEach.call(g.querySelectorAll("label.plar"), function (r) { var hit = !q || r.getAttribute("data-plan").indexOf(q) >= 0; r.hidden = !hit; if (hit) any = true; });
+      g.hidden = !any;
+    });
+  }
+
   /* the small window: which folder (a new one named after the set, or one already made) and which items */
   function saveTo(set) {
     svSet = cleanSet(set);
@@ -719,12 +946,15 @@
     var inp = sv.querySelector("#plcsv-n"); if (inp) { inp.focus(); inp.select(); }
   }
 
-  W.OSAP_PLACES = { open: open, close: close, isOpen: isOpen, shown: shown, KEY: KEY, mount: mount, count: count,
+  W.OSAP_PLACES = { open: open, close: close, isOpen: isOpen, shown: shown, KEY: KEY, mount: mount, unmount: unmount, count: count,
     /* folderOf: the first folder an item is in (v1 callers); foldersOf: all of them */
     folderOf: function (key) { return refs(read(), key)[0] || ""; }, foldersOf: function (key) { return refs(read(), key).slice(); },
     /* of: as stored (one folder = its id, several = a list) */
     state: function () { var s = read(), p = pack(s); return { folders: s.folders.slice(), of: p.of, off: s.off, hide: s.hide, routesDrawn: rLayer.getLayers().length }; },
-    newFolder: newFolder, move: function (key, fid, from) { moveItem(key, fid, from); }, addRef: addRef, removeRef: removeRef, setColor: setColor, colorOf: colorOf, MAX_DEPTH: MAX_DEPTH,
+    newFolder: newFolder, addOpen: addOpen,
+    /* switch a map layer by its tree key with its own switch (the desktop column's Map layers list) */
+    setLayer: function (key, on) { var x = layerRows().filter(function (r) { return r.key === key; })[0]; if (x && !x.el.disabled && x.el.checked !== !!on) x.el.click(); return !!x; }, layers: function () { return layerRows().map(function (x) { return { key: x.key, name: x.name, section: x.section, on: !!x.el.checked, off: !!x.el.disabled, locked: x.locked }; }); },
+    move: function (key, fid, from) { moveItem(key, fid, from); }, addRef: addRef, removeRef: removeRef, setColor: setColor, colorOf: colorOf, MAX_DEPTH: MAX_DEPTH,
     remove: function (id) { delFolder(id, false); },
     /* Save to folder for map items other tools made: saveTo(set) asks which folder; saveSet(set, folder) saves without asking */
     saveTo: saveTo, saveSet: saveSet,
