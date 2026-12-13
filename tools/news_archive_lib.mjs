@@ -69,15 +69,23 @@ export function validRow(r, day) {
 }
 
 /** The sealed day: { body (gzip Buffer), text (its JSON), seal } from a parsed index day. source: { kind, commit?, asof? }. */
-export function sealDay(day, rows, source, now = new Date()) {
+/** coverage (GDELT only): { files, missing }: how many of the source's files for the day exist. A file GDELT never published
+    (HTTP 404 on its archive) is a gap in GDELT's own record, not a fault to retry, so the day is sealed with what exists and
+    says how much that is; a day with no files at all is sealed empty, a record that GDELT holds nothing for it. */
+export function sealDay(day, rows, source, now = new Date(), coverage = null) {
   if (!DAY_RE.test(day)) throw new Error("bad day " + day);
   const keep = rows.filter((r) => validRow(r, day)).map((r) => r.slice(0, 10));
   const archivedAt = now.toISOString().slice(0, 19) + "Z";
-  const doc = { schema: SCHEMA, rules: RULES, day, fields: FIELDS, archived_at: archivedAt, source: cleanSource(source), rows: keep };
+  const cov = cleanCoverage(coverage);
+  const doc = { schema: SCHEMA, rules: RULES, day, fields: FIELDS, archived_at: archivedAt, source: cleanSource(source), ...(cov ? { coverage: cov } : {}), rows: keep };
   const text = JSON.stringify(doc);
   const body = zlib.gzipSync(Buffer.from(text, "utf8"), { level: 9 });
-  const seal = { day, n: keep.length, left_out: rows.length - keep.length, sha256: sha256(text), bytes: body.length, archived_at: archivedAt, source: doc.source };
+  const seal = { day, n: keep.length, left_out: rows.length - keep.length, sha256: sha256(text), bytes: body.length, archived_at: archivedAt, source: doc.source, ...(cov ? { coverage: cov } : {}) };
   return { body, text, seal };
+}
+function cleanCoverage(c) {
+  const f = Math.floor(Number(c && c.files)), m = Math.floor(Number(c && c.missing));
+  return f > 0 && m >= 0 && m <= f ? { files: f, missing: m } : null;
 }
 function cleanSource(s) {
   const o = { kind: s && (s.kind === "git-history" || s.kind === "gdelt") ? s.kind : "news-index" };
@@ -86,12 +94,15 @@ function cleanSource(s) {
 }
 /** The release file's label, and back. GitHub keeps a label to 255 characters or so; this one is about 130. */
 export function labelOf(seal) {
-  return "sha256:" + seal.sha256 + " n:" + seal.n + " src:" + seal.source.kind + (seal.source.commit ? "@" + seal.source.commit.slice(0, 12) : "") + " at:" + seal.archived_at;
+  return "sha256:" + seal.sha256 + " n:" + seal.n + " src:" + seal.source.kind + (seal.source.commit ? "@" + seal.source.commit.slice(0, 12) : "") + " at:" + seal.archived_at +
+    (seal.coverage ? " cov:" + (seal.coverage.files - seal.coverage.missing) + "/" + seal.coverage.files : "");
 }
 export function parseLabel(label) {
-  const m = /^sha256:([0-9a-f]{64}) n:(\d+) src:(news-index|git-history|gdelt)(?:@([0-9a-f]{7,40}))? at:(\S+)$/.exec(String(label || "").trim());
+  const m = /^sha256:([0-9a-f]{64}) n:(\d+) src:(news-index|git-history|gdelt)(?:@([0-9a-f]{7,40}))? at:(\S+?)(?: cov:(\d+)\/(\d+))?$/.exec(String(label || "").trim());
   if (!m) return null;
-  return { sha256: m[1], n: Number(m[2]), source: m[4] ? { kind: m[3], commit: m[4] } : { kind: m[3] }, archived_at: m[5] };
+  const out = { sha256: m[1], n: Number(m[2]), source: m[4] ? { kind: m[3], commit: m[4] } : { kind: m[3] }, archived_at: m[5] };
+  if (m[7] && Number(m[6]) <= Number(m[7])) out.coverage = { files: Number(m[7]), missing: Number(m[7]) - Number(m[6]) };
+  return out;
 }
 /** The manifest from the release listing ([{ tag_name, draft, assets:[{ name, label, size }] }]): the days, oldest first. A
     draft is left out (its files are not public and it may be half written). Should a day ever sit in two releases, the one
@@ -103,7 +114,7 @@ export function manifestFrom(releases, now = new Date(), col = "osap") {
     for (const a of rel.assets || []) {
       const day = dayOfAsset(a.name, col), lab = parseLabel(a.label);
       if (!day || !lab || !c.kinds.includes(lab.source.kind)) continue;
-      const e = { d: day, n: lab.n, sha256: lab.sha256, bytes: a.size || 0, archived_at: lab.archived_at, source: lab.source, tag: rel.tag_name };
+      const e = { d: day, n: lab.n, sha256: lab.sha256, bytes: a.size || 0, archived_at: lab.archived_at, source: lab.source, tag: rel.tag_name, ...(lab.coverage ? { coverage: lab.coverage } : {}) };
       const o = days[day];
       if (!o || e.archived_at < o.archived_at || (e.archived_at === o.archived_at && e.tag < o.tag)) days[day] = e;
     }
