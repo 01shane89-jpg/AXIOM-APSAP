@@ -13,7 +13,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
-import { parseIndexDay, sealDay, labelOf, manifestFrom, manifestText, sameManifest, daysToSeal, daysCut, wholeUntil, sealLimit, assetName, releaseTag, MANIFEST_DIR, COLLECTIONS, DAY_RE } from "./news_archive_lib.mjs";
+import { parseIndexDay, sealDay, labelOf, manifestFrom, manifestText, sameManifest, daysToSeal, daysCut, wholeUntil, sealLimit, assetName, releaseTag, revOf, MANIFEST_DIR, COLLECTIONS, DAY_RE } from "./news_archive_lib.mjs";
 
 const DIR = "data/live/news-index";
 const API = "https://api.github.com", UP = "https://uploads.github.com";
@@ -94,10 +94,12 @@ export function folderStore(dir) {
     seal, or null when the day is already in the archive or has nothing to keep. */
 export async function putDay(store, rels, day, rows, source, now = new Date(), col = "osap", batch = {}, coverage = null) {
   const name = assetName(day, col);
-  if (manifestFrom(rels, now, col).days.some((x) => x.d === day) || (batch.rel && batch.rel.assets.some((a) => a.name === name))) return null;
+  // a day already sealed is left alone, unless this seal is a newer revision of it (re-derived with corrected rules)
+  const rev = (source && source.rev) || 1;
+  if (manifestFrom(rels, now, col).days.some((x) => x.d === day && revOf(x) >= rev) || (batch.rel && batch.rel.assets.some((a) => a.name === name))) return null;
   const { body, seal } = sealDay(day, rows, source, now, coverage);
   if (!seal.n && !seal.coverage) { console.log(`archive: ${day} has no rows to keep, not sealed`); return null; }
-  if (!batch.rel) batch.rel = await store.draft(releaseTag(day, col), rels, now.getTime());
+  if (!batch.rel) batch.rel = await store.draft(releaseTag(day, col, rev), rels, now.getTime());
   await store.upload(batch.rel, name, labelOf(seal), body, "application/gzip");
   console.log(`archive: sealed ${day}: ${seal.n} headlines${seal.left_out ? ` (${seal.left_out} malformed rows left out)` : ""}, ${(seal.bytes / 1e6).toFixed(1)} MB, sha256 ${seal.sha256.slice(0, 16)}…, from ${seal.source.kind}${seal.source.commit ? " " + seal.source.commit.slice(0, 12) : ""}${seal.coverage && seal.coverage.missing ? `, ${seal.coverage.missing} of ${seal.coverage.files} source files never published` : ""}`);
   return seal;

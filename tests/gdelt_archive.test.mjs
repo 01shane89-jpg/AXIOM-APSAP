@@ -82,11 +82,32 @@ ok(n === 2 && gm.days.map((x) => x.d).join() === "2013-04-02,2013-04-03" && gm.d
 const g3 = gm.days.find((x) => x.d === "2013-04-03"), g2 = gm.days.find((x) => x.d === "2013-04-02");
 ok(g3.n === 0 && g3.coverage && g3.coverage.files === 1 && g3.coverage.missing === 1, "job: a day GDELT never published is sealed empty, its coverage 0 of 1, so no run asks for it again");
 ok(g2.coverage && g2.coverage.missing === 0, "job: a whole day records full coverage");
-ok(fs.existsSync(path.join(out, "gdeltarc-2013-04-03", "gdelt-2013-04-02.json.gz")) && fs.existsSync(path.join(out, "manifests", "gdelt-manifest.json")), "job: gdelt-<day>.json.gz on the run's own release (gdeltarc-<first day>), gdelt-manifest.json beside OSAP's manifest");
+ok(fs.existsSync(path.join(out, "gdeltarc-r2-2013-04-03", "gdelt-2013-04-02.json.gz")) && fs.existsSync(path.join(out, "manifests", "gdelt-manifest.json")), "job: gdelt-<day>.json.gz on the run's own release (gdeltarc-r2-<first day>), gdelt-manifest.json beside OSAP's manifest");
 ok(rels.every((x) => !x.draft), "job: the run publishes its release, so GitHub locks the days");
 ok(L.manifestFrom(rels, new Date(), "osap").days.length === 0, "job: GDELT days never appear in OSAP's own collection");
 const n2 = await quiet(() => run(store, { last: "2013-04-03", max: 5, minutes: 5, f: fakeFetch }));
 ok(n2 === 0, "job: a sealed day is not fetched again; the failed day is tried again (and fails again here)");
+
+/* ---------- revision 2: every country's code; rev 1 days are sealed again, rev 1 files stay locked ---------- */
+ok(gm.days.every((x) => x.source.rev === 2) && g2.n === 1, "job: days are sealed at revision 2");
+const tmpR = fs.mkdtempSync(path.join(os.tmpdir(), "gdelt-rev-")), storeR = folderStore(path.join(tmpR, "store"));
+const r1rels = await storeR.releases(), b1 = {};
+await quiet(() => putDay(storeR, r1rels, "2013-04-02", [["", "2013-04-02T00:00", "Clash in narathiwat leaves two dead", "", "bangkokpost.com", "http://www.bangkokpost.com/news/local/1/clash-in-narathiwat-leaves-two-dead", "GDELT event codes 19", "xu", "", ""]], { kind: "gdelt" }, new Date("2026-12-13T01:00:00Z"), "gdelt", b1, { files: 1, missing: 0 }));
+await quiet(() => publishBatch(storeR, r1rels, b1));
+const before = L.manifestFrom(await storeR.releases(), new Date(), "gdelt").days[0];
+ok(L.revOf(before) === 1 && before.tag === "gdeltarc-2013-04-02", "a rev 1 day (no country code) as sealed before");
+await quiet(() => run(storeR, { last: "2013-04-02", max: 1, minutes: 5, f: fakeFetch, now: new Date("2026-12-13T12:00:00Z") }));
+const relsR = await storeR.releases(), after = L.manifestFrom(relsR, new Date(), "gdelt").days[0];
+ok(L.revOf(after) === 2 && after.tag === "gdeltarc-r2-2013-04-02" && after.replaces && after.replaces.sha256 === before.sha256 && after.replaces.tag === "gdeltarc-2013-04-02", "the day is sealed again at rev 2 under its own tag and names the file it replaces");
+ok(fs.existsSync(path.join(tmpR, "store", "gdeltarc-2013-04-02", "gdelt-2013-04-02.json.gz")), "the rev 1 file stays where it was (locked)");
+const docR = L.openDay(fs.readFileSync(path.join(tmpR, "store", "gdeltarc-r2-2013-04-02", "gdelt-2013-04-02.json.gz")), after.sha256);
+ok(docR.rows[0][0] === "th" && docR.source.rev === 2, "rev 2 carries the Asia-Pacific country code (THA -> th)");
+const nR = await quiet(() => run(storeR, { last: "2013-04-02", max: 1, minutes: 5, f: fakeFetch, now: new Date("2026-12-13T13:00:00Z") }));
+ok(nR === 0, "a rev 2 day is not sealed again");
+const lab2 = L.labelOf({ sha256: "a".repeat(64), n: 3, source: { kind: "gdelt", rev: 2 }, archived_at: "2026-12-13T12:00:00Z", coverage: { files: 96, missing: 2 } });
+ok(/ rev:2 cov:94\/96$/.test(lab2) && L.parseLabel(lab2).source.rev === 2 && L.parseLabel(lab2).coverage.missing === 2, "the label carries the revision and reads back");
+ok(!L.parseLabel(L.labelOf({ sha256: "a".repeat(64), n: 3, source: { kind: "gdelt" }, archived_at: "2026-12-13T12:00:00Z" })).source.rev, "a rev 1 label has no revision");
+fs.rmSync(tmpR, { recursive: true, force: true });
 
 /* ---------- search across both collections ---------- */
 const osapRels = await store.releases();
@@ -109,7 +130,7 @@ ok(g.wayback === "https://web.archive.org/web/201304020000/" + g.link && own.way
 ok(/u/.test(g.flags) && /x/.test(g.flags), "the GDELT row says its headline is read from the link");
 ok(/GDELT/.test(res.note) && /Earliest report OSAP holds/.test(res.note), "the note names both sources and keeps the house wording");
 // a missing GDELT file: the day still answers from OSAP's own collection, and the failure is named with its collection
-fs.rmSync(path.join(out, "gdeltarc-2013-04-03", "gdelt-2013-04-02.json.gz"));
+fs.rmSync(path.join(out, "gdeltarc-r2-2013-04-03", "gdelt-2013-04-02.json.gz"));
 useDeps({ fetchFile, who: async () => ({ email: "u@example.com", app_metadata: { roles: ["full"] } }) });
 const res2 = await (await quiet(() => fn(new Request("https://osap.test/api/news-archive?q=narathiwat")))).json();
 ok(res2.results.length === 1 && res2.failed.length === 1 && res2.failed[0].collection === "gdelt" && res2.searched.join() === "2013-04-03,2013-04-02", "one collection unreadable: the other still answers, the failure is named");

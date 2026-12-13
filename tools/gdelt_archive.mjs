@@ -7,14 +7,20 @@
 // last run stopped. A day with more than 5% of its files failing to download is tried again next run; files GDELT never
 // published (404) are its own gaps: the day is sealed with what exists and records its coverage.
 // Needs GITHUB_TOKEN (contents: write). NEWSARC_DRY=1 writes to NEWSARC_OUT instead. Prints days, counts and timings only.
-import fs from "node:fs";
 import { pathToFileURL } from "node:url";
 import { github, folderStore, putDay, publishBatch, writeManifest } from "./news_archive.mjs";
-import { manifestFrom, DAY_RE } from "./news_archive_lib.mjs";
+import { manifestFrom, revOf, DAY_RE } from "./news_archive_lib.mjs";
 import { dayFiles, addEvents, rowsOf, daysTodo, a3Map, unzipFirst } from "./gdelt_lib.mjs";
 
 const UA = { "user-agent": "osap-news-archive (+https://osap.axiom-intelligence-systems.com)" };
-const readWorld = () => { const t = fs.readFileSync("data/basemap/world-countries.js", "utf8"); return JSON.parse(t.slice(t.indexOf("=") + 1).trim().replace(/;\s*$/, "")); };
+// Revision 2 (13 Dec 2026, Shane: "Yes, re-seal with full country tags"): rev 1 took actor countries from
+// data/basemap/world-countries.js alone, 170 countries without the 28 Asia-Pacific areas the app researches (Thailand, Cambodia,
+// China, Japan...), so those rows carried no country code. Rev 2 uses every country the app offers (tools/geo_cc.mjs) and
+// re-seals each day under its own releases (gdeltarc-r2-<first day>); the rev 1 files stay locked where they are, and the
+// manifest names the one each day replaces.
+export const GDELT_REV = 2;
+/** Every country the app offers, by ISO alpha-3 (Okinawa is left out: JPN is Japan). */
+export async function countryA3() { const { COUNTRIES } = await import("./geo_cc.mjs"); return a3Map(COUNTRIES.filter((c) => c.id !== "oki")); }
 
 async function getFile(url, f) {
   for (let k = 0; k < 3; k++) {
@@ -44,9 +50,10 @@ export async function fetchDay(day, a3, f = fetch, conc = 8) {
   return { rows: rowsOf(arts), files: urls.length, missing, failed, read, bad, articles: arts.size };
 }
 
-export async function run(store, { last = "2026-09-27", max = 60, minutes = 40, f = fetch, now = new Date() } = {}) {
-  const t0 = Date.now(), rels = await store.releases(), a3 = a3Map(readWorld());
-  const sealed = manifestFrom(rels, now, "gdelt").days.map((x) => x.d);
+export async function run(store, { last = "2026-09-27", max = 60, minutes = 40, f = fetch, now = new Date(), a3: given = null } = {}) {
+  const t0 = Date.now(), rels = await store.releases(), a3 = given || await countryA3();
+  // a day counts as done only at this revision; rev 1 days are sealed again
+  const sealed = manifestFrom(rels, now, "gdelt").days.filter((x) => revOf(x) >= GDELT_REV).map((x) => x.d);
   const todo = daysTodo(sealed, last, max);
   let n = 0; const batch = {};
   for (const d of todo) {
@@ -61,13 +68,13 @@ export async function run(store, { last = "2026-09-27", max = 60, minutes = 40, 
       // coverage says how much; a day with no files at all is sealed empty, so no run asks for it again.
       if (r.failed && (r.files === 1 || r.failed > r.files * 0.05)) { console.error(`::warning::gdelt: ${d} not sealed: ${r.failed} of ${r.files} files would not download; tried again next run`); continue; }
       if (r.missing) console.log(`gdelt: ${d}: GDELT never published ${r.missing} of its ${r.files} files; sealed with coverage ${r.files - r.missing}/${r.files}`);
-      if (await putDay(store, rels, d, r.rows, { kind: "gdelt" }, now, "gdelt", batch, { files: r.files, missing: r.missing + r.failed })) n++;
+      if (await putDay(store, rels, d, r.rows, { kind: "gdelt", rev: GDELT_REV }, now, "gdelt", batch, { files: r.files, missing: r.missing + r.failed })) n++;
       if (batch.rel && batch.rel.assets.length >= 20) await publishBatch(store, rels, batch);
     } catch (e) { console.error(`::warning::gdelt: ${d} failed: ${e.message}`); }
   }
   await publishBatch(store, rels, batch);
   await writeManifest(store, rels, now, "gdelt");
-  const left = daysTodo(manifestFrom(rels, now, "gdelt").days.map((x) => x.d), last, 100000).length;
+  const left = daysTodo(manifestFrom(rels, now, "gdelt").days.filter((x) => revOf(x) >= GDELT_REV).map((x) => x.d), last, 100000).length;
   console.log(`gdelt: sealed ${n} days this run, ${left} days left to ${"2013-04-01"}, ${Math.round((Date.now() - t0) / 60000)} min`);
   return n;
 }

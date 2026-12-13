@@ -85,9 +85,13 @@ the next runs rebuild it.
 - **Build** (`.github/workflows/news-wix.yml`). Runs hourly at :17, up to 6 shards a run. The largest shard
   (GDELT 2016, 7.6 M rows) builds in about 3 minutes, peaks near 3 GB of memory and makes a 641 MB file. The
   whole index is about the size of the archive itself (about 6 GB).
-- **Known gap.** The sealed GDELT rows carry country codes only for the 170 countries in
-  `data/basemap/world-countries.js`, which leaves out the Asia-Pacific core. So `cc:th` misses GDELT rows about
-  Thailand, while the word `thailand` still finds them. A corrected re-seal is a separate decision.
+- **Country codes (GDELT revision 2).** The first GDELT seal (rev 1) took actor countries from
+  `data/basemap/world-countries.js` alone: 170 countries, none of the 28 Asia-Pacific areas the app researches, so
+  `cc:th` missed GDELT rows about Thailand. Shane chose on 13 Dec 2026 to re-seal. Rev 2 uses every country the app
+  offers (`tools/geo_cc.mjs`) and seals each day again under its own releases (`gdeltarc-r2-<first day>`), with
+  ` rev:2` in the file label. The manifest takes the higher revision and names the rev 1 file it replaces
+  (`replaces`: SHA-256, sealed time, release); that file stays locked where it is. The word index rebuilds each year
+  as its days change.
 
 ## Wording
 
