@@ -373,3 +373,5 @@ tests/today_offer_smoke.mjs
 tests/popup_size_smoke.mjs
 # the desktop layout: folder tree, Map layers and Data sets in a left column; folder boxes; locked layers never listed (Shane 2026-12-13)
 tests/desk_layout_smoke.mjs
+# imagery date in the readout strip: Esri capture date, NASA day, 2016 mosaic, plainly unknown (Shane 2026-12-13)
+tests/imgdate_smoke.mjs
