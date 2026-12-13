@@ -1,6 +1,6 @@
 {
  "schema": "osap-keydates-state/1",
- "checked": "2026-12-12 02:35Z",
+ "checked": "2026-12-13 02:36Z",
  "years": [
   2026,
   2027
@@ -29,8 +29,8 @@
    ]
   },
   "ucdp": {
-   "ok": true,
-   "release": "ged261-csv.zip"
+   "ok": false,
+   "error": "no GED release available"
   }
  },
  "ucdp": {
