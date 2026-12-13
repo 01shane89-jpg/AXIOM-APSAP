@@ -110,6 +110,8 @@ jobs:
       # long-term news archive (tools/news_archive_lib.mjs, tools/news_archive.mjs, netlify/functions/osap-news-archive.mjs): sealed days
       # never replaced, SHA-256 checked, Full plan only, paid mode and hidden areas, paging, earliest report OSAP holds
       - run: node tests/news_archive.test.mjs
+      # GDELT article links in the archive (tools/gdelt_lib.mjs, tools/gdelt_archive.mjs): formats, conflict events only, headline from the link, both collections searched, GDELT named, Wayback link
+      - run: node tests/gdelt_archive.test.mjs
       # Official briefing transcripts (tools/transcribe_lib.mjs, tools/refresh_transcripts.mjs): official sources only, cost caps,
       # provenance, hallucination filter, off without the key (stand-in service, needs ffmpeg)
       - run: |

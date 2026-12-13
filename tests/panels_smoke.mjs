@@ -28,6 +28,8 @@ async function ready(p) {
 }
 async function open(w, h, hash) {
   const ctx = await browser.newContext({ serviceWorkers: "block", viewport: { width: w, height: h } });
+  /* the classic desktop layout: the desktop layout's left column (assets/osap-desk.js) has its own test, tests/desk_layout_smoke.mjs */
+  await ctx.addInitScript(() => { try { localStorage.setItem("osap-desk", "off"); } catch (e) {} });
   await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.abort());
   await ctx.addInitScript(() => { try { localStorage.setItem("osap-home", "map"); localStorage.setItem("asap-rv-mode", "split"); } catch (e) {} });
   const p = await ctx.newPage(); const errors = []; p.on("pageerror", (e) => errors.push(e.message));
@@ -124,6 +126,8 @@ async function openEvac(p) {
 // ---------- a conflict tab (Thailand-Cambodia): its own two-column rule used to win, so the grip seemed to do nothing ----------
 {
   const ctx = await browser.newContext({ serviceWorkers: "block", viewport: { width: 1366, height: 768 } });
+  /* the classic desktop layout: the desktop layout's left column (assets/osap-desk.js) has its own test, tests/desk_layout_smoke.mjs */
+  await ctx.addInitScript(() => { try { localStorage.setItem("osap-desk", "off"); } catch (e) {} });
   await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.abort());
   await ctx.addInitScript(() => { try { localStorage.setItem("osap-home", "map"); localStorage.setItem("asap-rv-mode", "split"); } catch (e) {} });
   const p = await ctx.newPage(); const errors = []; p.on("pageerror", (e) => errors.push(e.message));
@@ -164,6 +168,8 @@ async function openEvac(p) {
 // ---------- a phone and a narrow window: untouched, even with choices stored ----------
 for (const [w, h, name] of [[390, 844, "phone"], [860, 900, "narrow window"]]) {
   const ctx = await browser.newContext({ serviceWorkers: "block", viewport: { width: w, height: h }, isMobile: w < 700, hasTouch: w < 700 });
+  /* the classic desktop layout: the desktop layout's left column (assets/osap-desk.js) has its own test, tests/desk_layout_smoke.mjs */
+  await ctx.addInitScript(() => { try { localStorage.setItem("osap-desk", "off"); } catch (e) {} });
   await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.abort());
   await ctx.addInitScript(() => { try { localStorage.setItem("osap-home", "map"); localStorage.setItem("osap-panels", JSON.stringify({ rail: { dock: "left", w: 500 }, rv: { dock: "float", f: { x: 10, y: 100, w: 300, h: 300 } }, win: { dock: "float", w: 600 } })); } catch (e) {} });
   const p = await ctx.newPage(); const errors = []; p.on("pageerror", (e) => errors.push(e.message));

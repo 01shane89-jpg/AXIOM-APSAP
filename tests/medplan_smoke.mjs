@@ -139,6 +139,9 @@ async function open(opts, o) {
   o = typeof o === "object" ? o : { overpassFails: !!o };
   const overpassFails = o.overpassFails;
   const ctx = await browser.newContext({ serviceWorkers: "block", ...opts });
+  /* the classic layout: these counts and the side panel's geometry assume the map's full width; the desktop layout's left column
+     (assets/osap-desk.js) has its own test, tests/desk_layout_smoke.mjs */
+  await ctx.addInitScript(() => { try { localStorage.setItem("osap-desk", "off"); } catch (e) {} });
   const errors = [], calls = { overpass: 0, overpassX: 0, osrm: 0, route: 0, meteo: 0, wd: 0, iso: 0, vhm: 0, vhr: 0, medfac: 0 };
   const J = (r, b) => r.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify(b) });
   await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => {

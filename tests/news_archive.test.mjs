@@ -8,7 +8,7 @@ import os from "node:os";
 import path from "node:path";
 import zlib from "node:zlib";
 import * as L from "../tools/news_archive_lib.mjs";
-import { folderStore, sealIndex, putDay, writeManifest, backfill, apiHistory } from "../tools/news_archive.mjs";
+import { github, folderStore, sealIndex, putDay, publishBatch, writeManifest, backfill, apiHistory } from "../tools/news_archive.mjs";
 import fn, { useDeps } from "../netlify/functions/osap-news-archive.mjs";
 
 let fails = 0;
@@ -48,13 +48,22 @@ ok(L.daysToSeal(["2026-11-14"], ["2026-11-14"], now).length === 0, "a day alread
 ok(L.daysCut(["2026-11-12", "2026-11-13", "2026-11-14", "2026-11-15"], ["2026-11-12"], now).join() === "2026-11-13", "an older unsealed index day is already being cut: left for the backfill");
 ok(L.wholeUntil("2026-10-02") === "2026-11-01T00:00:00Z", "a day's file is whole in the history until 30 days after the day began");
 
-const listing = [{ tag_name: "news-archive-2026", assets: [
+const lab2 = L.labelOf({ ...s.seal, archived_at: "2026-12-31T00:00:00Z" });
+const listing = [{ tag_name: "newsarc-2026-10-02", assets: [
   { name: "news-2026-10-02.json.gz", label: lab, size: 100 },
-  { name: "news-2025-10-02.json.gz", label: lab, size: 100 },   // in the wrong year's release
   { name: "news-2026-10-03.json.gz", label: "hand-made", size: 5 },
-  { name: "notes.txt", label: lab, size: 5 }] }, { tag_name: "desktop-v0.1.1", assets: [{ name: "news-2026-10-04.json.gz", label: lab }] }];
+  { name: "notes.txt", label: lab, size: 5 }] }, { tag_name: "desktop-v0.1.1", assets: [{ name: "news-2026-10-04.json.gz", label: lab }] },
+  { tag_name: "newsarc-2026-10-05", draft: true, assets: [{ name: "news-2026-10-05.json.gz", label: lab, size: 100 }] },
+  { tag_name: "newsarc-2026-09-30", assets: [{ name: "news-2026-10-02.json.gz", label: lab2, size: 100 }] },
+  { tag_name: "news-archive-2026", assets: [{ name: "news-2026-10-06.json.gz", label: lab, size: 100 }] }];
 const mf = L.manifestFrom(listing, now);
-ok(mf.days.length === 1 && mf.first === "2026-10-02" && mf.last === "2026-10-02" && mf.n === 3, "the manifest lists only sealed days in their own year's archive release");
+ok(mf.days.length === 1 && mf.first === "2026-10-02" && mf.last === "2026-10-02" && mf.n === 3, "the manifest lists only sealed days on published archive releases (no draft, no other release, no hand-made label)");
+ok(mf.days[0].tag === "newsarc-2026-10-02", "a day in two releases: the one sealed first counts, whatever the listing order");
+ok(L.manifestFrom([...listing].reverse(), now).days[0].tag === "newsarc-2026-10-02", "same answer with the listing reversed");
+const mt = L.manifestText(mf);
+ok(JSON.parse(mt).days.length === 1 && mt.split("\n").length === 4 && JSON.parse(L.manifestText({ ...mf, days: [] })).days.length === 0, "the manifest file keeps one day per line and reads back");
+ok(L.sameManifest(mf, { ...mf, asof: "later" }) && !L.sameManifest(mf, { ...mf, n: 4 }), "a rewrite that changes only the time is skipped");
+ok(L.releaseTag("2026-11-14") === "newsarc-2026-11-14" && L.releaseTag("2016-06-15", "gdelt") === "gdeltarc-2016-06-15", "a run's release is named after its first day");
 
 /* ---------- search rules ---------- */
 ok(L.parseQuery("a") === null && L.parseQuery("-pattani") === null && L.parseQuery("") === null, "nothing to find: no search");
@@ -85,18 +94,31 @@ const n1 = await quiet(() => sealIndex(store, idx, now));
 let rels = await store.releases();
 const m1 = L.manifestFrom(rels, now);
 ok(n1 === 1 && m1.days.map((x) => x.d).join() === "2026-11-14", "seal: the day 29 days old is sealed; older (already cut) and recent days wait");
-ok(fs.existsSync(path.join(out, "news-archive", "manifest.json")) && JSON.parse(fs.readFileSync(path.join(out, "news-archive", "manifest.json"))).days.length === 1, "seal: manifest.json written");
-const before = fs.readFileSync(path.join(out, "news-archive-2026", "news-2026-11-14.json.gz"));
+const manFile = path.join(out, "manifests", "manifest.json");
+ok(fs.existsSync(manFile) && JSON.parse(fs.readFileSync(manFile)).days.length === 1, "seal: manifest.json written");
+ok(rels.length === 1 && rels[0].tag_name === "newsarc-2026-11-14" && rels[0].draft === false, "seal: the run's draft release is published (locked) once its day is in");
+let locked = false; try { await store.upload(rels[0], "news-2026-11-20.json.gz", lab, Buffer.from("x")); } catch (e) { locked = /immutable/.test(e.message); }
+ok(locked, "a published release takes no more files (the store behaves like GitHub's immutable releases)");
+const before = fs.readFileSync(path.join(out, "newsarc-2026-11-14", "news-2026-11-14.json.gz"));
 fs.writeFileSync(path.join(idx, "2026-11-14.js"), dayFile("2026-11-14", [row("th", "2026-11-14T00:00", "changed later", "https://z.example")]));
 const n2 = await quiet(() => sealIndex(store, idx, new Date("2026-12-14T05:00:00Z")));
-ok(n2 === 1 && before.equals(fs.readFileSync(path.join(out, "news-archive-2026", "news-2026-11-14.json.gz"))), "seal: a sealed day is never replaced; the next day is sealed the next day");
+ok(n2 === 1 && before.equals(fs.readFileSync(path.join(out, "newsarc-2026-11-14", "news-2026-11-14.json.gz"))), "seal: a sealed day is never replaced; the next day is sealed the next day");
 rels = await store.releases();
 ok((await quiet(() => putDay(store, rels, "2026-11-14", [row("th", "2026-11-14T00:00", "again", "https://y.example")], { kind: "news-index" }, now))) === null, "putDay refuses a day already in the archive");
-// a manifest rewrite cut off between delete and upload: the next seal run writes it again
-const mrel = rels.find((r) => r.tag_name === "news-archive");
-await store.remove(mrel, mrel.assets.find((a) => a.name === "manifest.json"));
+// a lost manifest file is rebuilt from the listing on the next run, even with nothing new to seal
+fs.rmSync(manFile);
 await quiet(() => sealIndex(store, idx, new Date("2026-12-14T05:00:00Z")));
-ok((await store.releases()).find((r) => r.tag_name === "news-archive").assets.some((a) => a.name === "manifest.json"), "seal: a missing manifest is written again even with nothing new to seal");
+ok(JSON.parse(fs.readFileSync(manFile)).days.length === 2, "seal: a missing manifest is written again from the listing");
+// a run that stopped before publishing leaves a draft: never in the manifest, and a later run with the same first day clears it
+rels = await store.releases();
+const half = {}; await quiet(() => putDay(store, rels, "2026-11-16", [row("th", "2026-11-16T00:00", "half done", "https://h.example")], { kind: "news-index" }, now, "osap", half));
+ok(half.rel && half.rel.draft && !L.manifestFrom(await store.releases()).days.some((x) => x.d === "2026-11-16"), "a draft (run cut off before publishing) is never in the manifest");
+const again = {}; await quiet(() => putDay(store, rels, "2026-11-16", [row("th", "2026-11-16T00:00", "whole", "https://h.example")], { kind: "news-index" }, now, "osap", again));
+await quiet(() => publishBatch(store, rels, again));
+const r16 = (await store.releases()).filter((x) => x.tag_name === "newsarc-2026-11-16");
+ok(r16.length === 1 && !r16[0].draft && L.manifestFrom(await store.releases()).days.some((x) => x.d === "2026-11-16"), "the next run clears the stale draft and publishes the day");
+const empty = { rel: await store.draft("newsarc-2026-11-17", rels) }; await publishBatch(store, rels, empty);
+ok(!(await store.releases()).some((x) => x.tag_name === "newsarc-2026-11-17"), "a draft that got no day is deleted, not published");
 
 /* ---------- backfill from the repository's history ---------- */
 const hist = { "2026-10-30": { commit: "1111111111111111111111111111111111111111", text: dayFile("2026-10-30", [row("th", "2026-10-30T10:00", "Pattani old report", "https://o.example/1")]) },
@@ -117,13 +139,36 @@ const hgot = await apiHistory("o/r", "tok", fake)("2026-10-30");
 ok(hgot.commit === "ab".repeat(20) && seen[0][0].includes("until=2026-11-29T00:00:00Z") && seen[1][0].includes("ref=" + "ab".repeat(20)) && seen[1][1] === "application/vnd.github.raw", "apiHistory reads the day file at the newest commit before the index began cutting it");
 ok((await apiHistory("o/r", "tok", async () => Response.json([]))("2026-10-30")) === null, "apiHistory: a path never committed gives null");
 
+/* ---------- the GitHub client: draft, upload, publish (immutable releases) ---------- */
+const calls = [];
+const gfake = async (url, o) => {
+  calls.push(o.method + " " + url.replace(/\?.*$/, "") + (o.body && typeof o.body === "string" ? " " + o.body : ""));
+  if (o.method === "GET") return Response.json([{ id: 7, tag_name: "newsarc-2026-11-16", draft: true, created_at: "2026-12-13T04:00:00Z", assets: [] },
+    { id: 8, tag_name: "gdeltarc-2016-01-01", draft: true, created_at: "2026-12-12T00:00:00Z", assets: [] }, { id: 9, tag_name: "desktop-v0.1.1", assets: [] }]);
+  if (o.method === "DELETE") return new Response(null, { status: 204 });
+  if (o.method === "POST" && /uploads/.test(url)) return Response.json({ id: 50, name: "news-2026-11-16.json.gz" }, { status: 201 });
+  if (o.method === "POST") return Response.json({ id: 60, tag_name: JSON.parse(o.body).tag_name, draft: true, assets: [] }, { status: 201 });
+  if (o.method === "PATCH") return Response.json({ id: 60, tag_name: "newsarc-2026-11-16", draft: false });
+};
+const gh = github("o/r", "tok", gfake), grels = await gh.releases();
+ok(grels.length === 2 && grels.every((x) => x.tag_name !== "desktop-v0.1.1"), "client: only archive releases are listed (drafts included)");
+const gb = {}; await quiet(() => putDay(gh, grels, "2026-11-16", [row("th", "2026-11-16T00:00", "Pattani", "https://g.example")], { kind: "news-index" }, now, "osap", gb));
+await quiet(() => publishBatch(gh, grels, gb));
+ok(calls.some((c) => c === "DELETE https://api.github.com/repos/o/r/releases/7") && calls.some((c) => c === "DELETE https://api.github.com/repos/o/r/releases/8"), "client: a stale draft with the same tag, and any archive draft over 3 hours old, is cleared first");
+const made = calls.find((c) => c.startsWith("POST https://api.github.com/repos/o/r/releases "));
+ok(made && /"draft":true/.test(made) && /"make_latest":"false"/.test(made) && /"tag_name":"newsarc-2026-11-16"/.test(made), "client: the run's release is made as a draft (files can only be added before publishing), never the latest");
+const order = calls.map((c) => c.split(" ")[0] + (/uploads/.test(c) ? "-up" : ""));
+ok(order.indexOf("POST-up") > order.lastIndexOf("DELETE") && order.indexOf("PATCH") > order.indexOf("POST-up") && /"draft":false/.test(calls.find((c) => c.startsWith("PATCH"))), "client: files go up first, then the release is published");
+
 /* ---------- the server function ---------- */
+const fileOf = (dir, url) => url.startsWith("https://site.test/data/live/news-archive/") ? path.join(dir, "manifests", url.slice("https://site.test/data/live/news-archive/".length)) : path.join(dir, url.replace("https://archive.test/", ""));
 const fetchFile = async (url) => {
-  const rel = url.replace("https://archive.test/", ""), f = path.join(out, rel);
+  const f = fileOf(out, url);
   if (!fs.existsSync(f)) return new Response("no", { status: 404 });
   return new Response(fs.readFileSync(f), { status: 200 });
 };
 process.env.OSAP_ARCHIVE_BASE = "https://archive.test";
+process.env.OSAP_DATA_ORIGIN = "https://site.test";
 process.env.OSAP_EARLY_ACCESS = "off";
 process.env.OSAP_OWNERS = "owner@example.com";
 const users = { free: { email: "f@example.com", app_metadata: { roles: [] } }, mid: { email: "m@example.com", app_metadata: { roles: ["mid"] } },
@@ -131,13 +176,13 @@ const users = { free: { email: "f@example.com", app_metadata: { roles: [] } }, m
 const call = async (qs, user) => { useDeps({ fetchFile, who: async () => (user ? users[user] : null) }); const r = await quiet(() => fn(new Request("https://osap.test/api/news-archive" + qs))); return { s: r.status, j: await r.json() }; };
 
 let r = await call("", null);
-ok(r.s === 200 && r.j.on && r.j.need === "full" && r.j.first === "2026-10-30" && r.j.days === 4, "GET with no words: what the archive holds and the plan it needs, for anyone");
+ok(r.s === 200 && r.j.on && r.j.need === "full" && r.j.first === "2026-10-30" && r.j.days === 5, "GET with no words: what the archive holds and the plan it needs, for anyone");
 r = await call("?q=pattani", null); ok(r.s === 401, "signed out: refused");
 r = await call("?q=pattani", "free"); ok(r.s === 402 && r.j.need === "full", "Free: refused, names Full");
 r = await call("?q=pattani", "mid"); ok(r.s === 402, "Mid: refused (Shane 2026-12-13: Full only)");
 r = await call("?q=a", "full"); ok(r.s === 400, "no word of 2+ letters: refused");
 r = await call("?q=pattani", "full");
-ok(r.s === 200 && r.j.searched.join() === "2026-11-15,2026-11-14,2026-11-12,2026-10-30" && r.j.results.length === 6 && r.j.next === null, "Full: every day searched newest first, all matches");
+ok(r.s === 200 && r.j.searched.join() === "2026-11-16,2026-11-15,2026-11-14,2026-11-12,2026-10-30" && r.j.results.length === 6 && r.j.next === null, "Full: every day searched newest first, all matches");
 const top = r.j.results[0];
 ok(top.date >= r.j.results[5].date && /^https:/.test(top.link) && top.sha256.length === 64 && top.archived_at && top.source === "news-index", "each result carries its link, date, archive time and its own SHA-256");
 ok(/Earliest report OSAP holds/.test(r.j.note) && !/first report/i.test(r.j.note), "the wording is 'earliest report OSAP holds'");
@@ -151,16 +196,18 @@ ok(r.j.results.length === 4 && r.j.held_back === 2 && r.j.results.every((x) => !
 delete process.env.OSAP_COMMERCIAL;
 // paging: 15 one-row days, MAX_DAYS a call
 const out2 = path.join(tmp, "store2"), st2 = folderStore(out2), rels2 = await st2.releases();
-for (let k = 1; k <= 15; k++) { const d = "2025-01-" + String(k).padStart(2, "0"); await quiet(() => putDay(st2, rels2, d, [row("ua", d + "T12:00", "Kharkiv strike " + d, "https://k.example/" + k)], { kind: "git-history", commit: "abcdef1234567" }, now)); }
+const b2 = {};
+for (let k = 1; k <= 15; k++) { const d = "2025-01-" + String(k).padStart(2, "0"); await quiet(() => putDay(st2, rels2, d, [row("ua", d + "T12:00", "Kharkiv strike " + d, "https://k.example/" + k)], { kind: "git-history", commit: "abcdef1234567" }, now, "osap", b2)); }
+await quiet(() => publishBatch(st2, rels2, b2));
 await quiet(() => writeManifest(st2, rels2, now));
-const fetch2 = async (url) => { const f = path.join(out2, url.replace("https://archive.test/", "")); return fs.existsSync(f) ? new Response(fs.readFileSync(f)) : new Response("no", { status: 404 }); };
+const fetch2 = async (url) => { const f = fileOf(out2, url); return fs.existsSync(f) ? new Response(fs.readFileSync(f)) : new Response("no", { status: 404 }); };
 useDeps({ fetchFile: fetch2, who: async () => users.full });
 let page = await (await quiet(() => fn(new Request("https://osap.test/api/news-archive?q=kharkiv&order=oldest")))).json();
 ok(page.searched.length === 10 && page.next === "2025-01-11" && page.results[0].source === "git-history", "a call reads at most 10 days and returns the cursor of the next");
 page = await (await quiet(() => fn(new Request("https://osap.test/api/news-archive?q=kharkiv&order=oldest&cursor=" + page.next)))).json();
 ok(page.searched.length === 5 && page.searched[0] === "2025-01-11" && page.next === null && page.results.length === 5, "the next call picks up at the cursor and ends with no cursor");
 // a day whose file was tampered with is skipped and named, the rest still answer
-const victim = path.join(out2, "news-archive-2025", "news-2025-01-15.json.gz");
+const victim = path.join(out2, "newsarc-2025-01-01", "news-2025-01-15.json.gz");
 fs.writeFileSync(victim, zlib.gzipSync(Buffer.from(JSON.stringify({ schema: L.SCHEMA, day: "2025-01-15", rows: [row("ua", "2025-01-15T12:00", "Kharkiv forged", "https://evil.example")] }))));
 useDeps({ fetchFile: fetch2, who: async () => users.full });
 page = await (await quiet(() => fn(new Request("https://osap.test/api/news-archive?q=kharkiv")))).json();

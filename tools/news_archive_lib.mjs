@@ -1,18 +1,25 @@
 // The long-term news archive (rules newsarc-v1; Shane 2026-12-13, "be able to pull reports from years ago").
 // The news search index (tools/news_index.mjs) keeps 30 days and deletes each older day file. Before a day is deleted, the refresh
 // job seals it into the archive (tools/news_archive.mjs seal): one gzip file per day, kept as a file on a GitHub release of this
-// repository (news-archive-<year>), never in the repository itself, so the code repository stays the same size. Days that rolled
-// off before the archive existed (28 Sep to mid-Nov 2026) are recovered once from the repository's own history
-// (tools/news_archive.mjs backfill). netlify/functions/osap-news-archive.mjs searches it.
+// repository, never in the repository itself, so the code repository stays the same size. Days that rolled off before the
+// archive existed (28 Sep to mid-Nov 2026) are recovered once from the repository's own history (tools/news_archive.mjs
+// backfill). netlify/functions/osap-news-archive.mjs searches it.
+//
+// Releases are locked once published (the repository has GitHub's immutable releases on: a published release's files can never
+// be added, changed or removed, 13 Dec 2026). So each run seals its days into a draft release of its own, then publishes it:
+// a batch named after its first day (newsarc-2026-11-14, gdeltarc-2016-06-15). Once published, nobody, this job included, can
+// alter a sealed day, which is the archive's own rule. A draft left by a run that stopped is never read and is cleared later.
 //
 // What a day file holds: exactly the rows the index held for that day (the same 10 fields, the same flags: n = non-commercial
 // terms, g = state media, m = machine translated, s = news search result) plus where they came from. Nothing is added or
-// rewritten: headline, outlet, date and link, never an article's text. A sealed day is never replaced (the archive is a record);
-// the seal records the SHA-256 of the day's JSON text, the rows, the time it was sealed and its source (the live index, or the
-// commit it was recovered from). Each search result carries its own SHA-256: of JSON.stringify(row), so anyone can check it.
+// rewritten: headline, outlet, date and link, never an article's text. The seal records the SHA-256 of the day's JSON text, the
+// rows, the time it was sealed and its source (the live index, or the commit it was recovered from). Each search result
+// carries its own SHA-256: of JSON.stringify(row), so anyone can check it.
 //
-// The release file's label carries the seal ("sha256:<hex> n:<rows> src:<kind>[@<commit>] at:<iso>"), so the archive's manifest
-// can always be rebuilt from the release listing alone (manifestFrom), whichever job wrote last.
+// The release file's label carries the seal ("sha256:<hex> n:<rows> src:<kind>[@<commit>] at:<iso>"), so the manifest can
+// always be rebuilt from the release listing alone (manifestFrom). The manifest is a rebuildable index, not a record: it is
+// kept in the repository (data/live/news-archive/, one day per line), served with the site's other data, and rewritten from
+// the listing by every job that seals.
 //
 // Pure functions only (no network, no files): the job, the server function and tests/news_archive.test.mjs share them.
 import crypto from "node:crypto";
@@ -24,16 +31,27 @@ export const FIELDS = ["cc", "date", "title", "orig", "outlet", "link", "summary
 // a day is sealed once it is this many whole days old (UTC): the index starts cutting a day's rows at 30 days, so 29 leaves a
 // day of refresh runs (every 15 minutes) to seal it before the first row goes
 export const SEAL_AGE_DAYS = 29;
-export const RELEASE_PREFIX = "news-archive-";      // one release per year: news-archive-2026 (a release holds at most 1,000 files)
-export const MANIFEST_TAG = "news-archive";          // the release holding manifest.json
+// one release per sealing run, named after its first day. (The first prefixes, news-archive- and gdelt-archive-, were one
+// release a year; immutable releases ruled that out, and a locked tag can never be used again, so the names changed.)
+export const RELEASE_PREFIX = "newsarc-";
+export const MANIFEST_DIR = "data/live/news-archive";   // in the repository, served as site data
 export const MANIFEST_NAME = "manifest.json";
+// Two collections, never mixed in one file: "osap" (what OSAP itself collected: the news index) and "gdelt" (article links from
+// the GDELT Project's event files, tools/gdelt_archive.mjs; commercial use allowed with a citation and link to GDELT). Each has
+// its own releases, file names and manifest, so whose record a row is never depends on reading the row.
+export const COLLECTIONS = {
+  osap: { prefix: RELEASE_PREFIX, file: "news-", manifest: MANIFEST_NAME, kinds: ["news-index", "git-history"] },
+  gdelt: { prefix: "gdeltarc-", file: "gdelt-", manifest: "gdelt-manifest.json", kinds: ["gdelt"] },
+};
+const C = (col) => COLLECTIONS[col] || COLLECTIONS.osap;
 export const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
 
 export const sha256 = (s) => crypto.createHash("sha256").update(s).digest("hex");
 export const rowSha = (row) => sha256(JSON.stringify(row));
-export const assetName = (day) => "news-" + day + ".json.gz";
-export const releaseTag = (day) => RELEASE_PREFIX + day.slice(0, 4);
-export const dayOfAsset = (name) => { const m = /^news-(\d{4}-\d{2}-\d{2})\.json\.gz$/.exec(String(name || "")); return m ? m[1] : null; };
+export const assetName = (day, col) => C(col).file + day + ".json.gz";
+/** The tag of the batch release whose first day is `day`. */
+export const releaseTag = (day, col) => C(col).prefix + day;
+export const dayOfAsset = (name, col) => { const n = String(name || ""), f = C(col).file, m = n.startsWith(f) ? /^(\d{4}-\d{2}-\d{2})\.json\.gz$/.exec(n.slice(f.length)) : null; return m ? m[1] : null; };
 
 // "window.OSAP_NEWSIX_DAY=window.OSAP_NEWSIX_DAY||{};window.OSAP_NEWSIX_DAY["2026-11-01"]=[...];" -> { day, rows }
 const JS_HEAD = /^window\.OSAP_NEWSIX_DAY=window\.OSAP_NEWSIX_DAY\|\|\{\};window\.OSAP_NEWSIX_DAY\["(\d{4}-\d{2}-\d{2})"\]=/;
@@ -62,7 +80,7 @@ export function sealDay(day, rows, source, now = new Date()) {
   return { body, text, seal };
 }
 function cleanSource(s) {
-  const o = { kind: s && s.kind === "git-history" ? "git-history" : "news-index" };
+  const o = { kind: s && (s.kind === "git-history" || s.kind === "gdelt") ? s.kind : "news-index" };
   if (s && /^[0-9a-f]{7,40}$/.test(String(s.commit || ""))) o.commit = String(s.commit);
   return o;
 }
@@ -71,25 +89,36 @@ export function labelOf(seal) {
   return "sha256:" + seal.sha256 + " n:" + seal.n + " src:" + seal.source.kind + (seal.source.commit ? "@" + seal.source.commit.slice(0, 12) : "") + " at:" + seal.archived_at;
 }
 export function parseLabel(label) {
-  const m = /^sha256:([0-9a-f]{64}) n:(\d+) src:(news-index|git-history)(?:@([0-9a-f]{7,40}))? at:(\S+)$/.exec(String(label || "").trim());
+  const m = /^sha256:([0-9a-f]{64}) n:(\d+) src:(news-index|git-history|gdelt)(?:@([0-9a-f]{7,40}))? at:(\S+)$/.exec(String(label || "").trim());
   if (!m) return null;
   return { sha256: m[1], n: Number(m[2]), source: m[4] ? { kind: m[3], commit: m[4] } : { kind: m[3] }, archived_at: m[5] };
 }
-/** The manifest from the archive releases' listing ([{ tag_name, assets:[{ name, label, size }] }]): the days, oldest first. */
-export function manifestFrom(releases, now = new Date()) {
-  const days = {};
+/** The manifest from the release listing ([{ tag_name, draft, assets:[{ name, label, size }] }]): the days, oldest first. A
+    draft is left out (its files are not public and it may be half written). Should a day ever sit in two releases, the one
+    sealed first counts, so the answer never depends on the listing's order. */
+export function manifestFrom(releases, now = new Date(), col = "osap") {
+  const days = {}, c = C(col);
   for (const rel of releases || []) {
-    if (!rel || !String(rel.tag_name || "").startsWith(RELEASE_PREFIX)) continue;
+    if (!rel || rel.draft || !String(rel.tag_name || "").startsWith(c.prefix)) continue;
     for (const a of rel.assets || []) {
-      const day = dayOfAsset(a.name), lab = parseLabel(a.label);
-      if (!day || !lab || releaseTag(day) !== rel.tag_name) continue;
-      days[day] = { d: day, n: lab.n, sha256: lab.sha256, bytes: a.size || 0, archived_at: lab.archived_at, source: lab.source, tag: rel.tag_name };
+      const day = dayOfAsset(a.name, col), lab = parseLabel(a.label);
+      if (!day || !lab || !c.kinds.includes(lab.source.kind)) continue;
+      const e = { d: day, n: lab.n, sha256: lab.sha256, bytes: a.size || 0, archived_at: lab.archived_at, source: lab.source, tag: rel.tag_name };
+      const o = days[day];
+      if (!o || e.archived_at < o.archived_at || (e.archived_at === o.archived_at && e.tag < o.tag)) days[day] = e;
     }
   }
   const list = Object.keys(days).sort().map((d) => days[d]);
-  return { schema: SCHEMA + "/manifest", rules: RULES, asof: now.toISOString().slice(0, 19) + "Z", first: list.length ? list[0].d : null,
+  return { schema: SCHEMA + "/manifest", rules: RULES, collection: col in COLLECTIONS ? col : "osap", asof: now.toISOString().slice(0, 19) + "Z", first: list.length ? list[0].d : null,
     last: list.length ? list[list.length - 1].d : null, n: list.reduce((s, x) => s + x.n, 0), days: list };
 }
+/** The manifest as the repository keeps it: one day per line, so each run's commit shows only the days it added. */
+export function manifestText(man) {
+  const { days: list, ...head } = man;
+  return JSON.stringify(head).replace(/}$/, ',"days":[') + (list.length ? "\n" + list.map((x) => JSON.stringify(x)).join(",\n") + "\n" : "") + "]}\n";
+}
+/** Same days, same counts: a rewrite that would change only asof is skipped. */
+export const sameManifest = (a, b) => !!a && !!b && JSON.stringify({ ...a, asof: 0 }) === JSON.stringify({ ...b, asof: 0 });
 /** The day the refresh job seals today: the one 29 days old. Its rows are whole until the index starts cutting it at 30 days
     (news_index.mjs drops rows older than now minus 30 days, so a day shrinks through its 30th day). An older unsealed day is
     already cut, so it is not sealed from the index: the backfill recovers it whole from the repository's history (dayWhole). */
@@ -155,9 +184,19 @@ export function shownTo(row, { commercial = false, hidden = [], owner = false } 
   if (!owner && hidden.length) { const cs = String(row[0] || "").split(",").filter(Boolean); if (cs.length && cs.every((c) => hidden.includes(c))) return false; }
   return true;
 }
-/** One result as the API sends it: the row's fields by name, where it is kept and its own SHA-256. */
+/** The Wayback Machine's copy of a link nearest to a time: a plain address (no lookup), which the Wayback Machine resolves to
+    its closest capture, so a report whose page is gone can still be opened. */
+export function waybackUrl(link, date) {
+  const ts = String(date || "").replace(/[^0-9]/g, "").slice(0, 14);
+  return "https://web.archive.org/web/" + (ts.length >= 8 ? ts : "2") + "/" + link;
+}
+export const GDELT_CITE = { name: "The GDELT Project", url: "https://www.gdeltproject.org/" };
+/** One result as the API sends it: the row's fields by name, where it is kept, a Wayback copy and its own SHA-256. A GDELT row
+    names GDELT (its terms ask for a citation and a link). */
 export function resultOf(row, doc) {
-  return { cc: String(row[0] || "").split(",").filter(Boolean), date: row[1], title: row[2], orig: row[3] || "", outlet: row[4], link: row[5],
-    flags: row[7] || "", topics: String(row[8] || "").split(",").filter(Boolean), day: doc.day, archived_at: doc.archived_at,
+  const out = { cc: String(row[0] || "").split(",").filter(Boolean), date: row[1], title: row[2], orig: row[3] || "", outlet: row[4], link: row[5],
+    wayback: waybackUrl(row[5], row[1]), flags: row[7] || "", topics: String(row[8] || "").split(",").filter(Boolean), day: doc.day, archived_at: doc.archived_at,
     source: doc.source.kind, sha256: rowSha(row) };
+  if (doc.source.kind === "gdelt") out.via = GDELT_CITE;
+  return out;
 }

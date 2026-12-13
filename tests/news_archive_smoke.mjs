@@ -29,7 +29,7 @@ const server = createServer(async (req, res) => {
     if (mode !== "full") return res.end(JSON.stringify({ error: "Searching the archive needs the full plan.", need: "full" }));
     const p = u.searchParams, old = p.get("order") === "oldest";
     const body = !p.get("cursor")
-      ? { results: old ? [res1(1, "Earliest qqarc report")] : [res1(5, "Newest qqarc report"), res1(4, 'qqarc <img src=x onerror="window.__x=1">')], searched: ["d1", "d2"], failed: [], held_back: 0, next: "2026-10-03", archive: { first: "2026-09-28", last: "2026-11-14", days: 48, n: 9 } }
+      ? { results: old ? [res1(1, "Earliest qqarc report")] : [res1(5, "Newest qqarc report"), res1(4, 'qqarc <img src=x onerror="window.__x=1">', { source: "gdelt", flags: "xu", via: { name: "The GDELT Project", url: "https://www.gdeltproject.org/" }, wayback: "https://web.archive.org/web/202610040915/https://old.example/4" })], searched: ["d1", "d2"], failed: [], held_back: 0, next: "2026-10-03", archive: { first: "2026-09-28", last: "2026-11-14", days: 48, n: 9 } }
       : { results: [res1(2, "Older qqarc report")], searched: ["d3"], failed: [], held_back: 1, next: null, archive: { first: "2026-09-28", last: "2026-11-14", days: 48, n: 9 } };
     return res.end(JSON.stringify(body));
   }
@@ -81,6 +81,8 @@ ok(/Older reports in the archive \(2026-09-28 to 2026-11-14\)/.test(R.sec) && /2
 ok(R.heads[0] === "Newest qqarc report" && R.links[0] === "https://old.example/5", "archived headlines link to the original report");
 ok(/Archive Outlet 5/.test(R.subs[0]) && /2026-10-05 09:15 UTC/.test(R.subs[0]) && /Archived report/.test(R.tags[0]) && /#5555555555/.test(R.tags[0]), "each shows outlet, date, 'Archived report' and its SHA-256: " + R.subs[0] + " | " + R.tags[0]);
 ok(await p.evaluate(() => !window.__x && !document.querySelector(".nqres img")), "markup in an archived headline stays text");
+ok(/Link list: The GDELT Project/.test(R.tags[1]) && /Headline from the link/.test(R.tags[1]) && !/GDELT/.test(R.tags[0]), "a GDELT row names GDELT and says its headline is from the link; OSAP's own row does not: " + R.tags[1]);
+ok(await p.evaluate(() => [...document.querySelectorAll(".nqarc ~ .nqrow .nqtags a")].some((a) => a.textContent === "Archived copy" && a.href === "https://web.archive.org/web/202610040915/https://old.example/4")), "each archived report links an archived copy in the Wayback Machine");
 ok(R.more === "Search further back" && /earliest report OSAP holds first/.test(R.flip), "it offers to search further back and the earliest report first");
 if (OUT) await p.screenshot({ path: OUT + "/news-archive-phone.png", fullPage: true });
 await p.click('[data-nq="arcmore"]'); await p.waitForTimeout(400); await wait(); R = await read();
