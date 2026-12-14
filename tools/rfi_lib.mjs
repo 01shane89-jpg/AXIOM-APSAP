@@ -317,17 +317,18 @@ export function activity(c, ev, now = Date.now(), gaps = new Set()) {
 /** hist-v1 (Shane 14 Dec 2026, "review historics and look for patterns regarding a detected signal"): every pass that listened
  *  at a site's strongest cell in the window, flagged or not, so the owner's history panel (assets/osap-rfihist.js) can lay them
  *  out by date, weekday, orbit and on/off spell. Written to the sealed rfi-hist.json, not rfi.json, so the map's file stays small.
- *  Returns { d: first day of the window "YYYY-MM-DD", g: [[sat, dir, rel, "HH:MM" UTC]] one per orbit that looked, in the order
+ *  Returns { d: the day the window starts in "YYYY-MM-DD" (WINDOW_D + 1 days to today), g: [[sat, dir, rel, "HH:MM" UTC]] one per orbit that looked, in the order
  *  first seen, l: one 3-character entry per pass, oldest first: the day (base 36, 2 characters, days after d) and the orbit
  *  ("a" for g[0], "b" for g[1]...; capital = flagged) }. Sentinel-1 is sun-synchronous: an orbit crosses a place at the same
  *  time every time, so "time of day" is the orbit's time (dawn or dusk local), never a measured switch-on time. Orbits past 26
  *  at one cell are left out (none seen; a cell is crossed by a handful). c: the cell (op, hp, gt). */
 export const HIST = "hist-v1";
 export function history(c, now = Date.now()) {
-  const DAY = 864e5, d0 = Math.floor(now / DAY) - (WINDOW_D - 1), gi = new Map(), g = [], rows = [];
+  // from the day the window starts in (part of it is in the window), so every pass that counts in looks is here: WINDOW_D + 1 days
+  const DAY = 864e5, d0 = Math.floor((now - WINDOW_D * DAY) / DAY), gi = new Map(), g = [], rows = [];
   for (const k of c.op) {
     const key = k.slice(0, -10), day = k.slice(-10), i = Math.floor(Date.parse(day + "T00:00:00Z") / DAY) - d0;
-    if (!(i >= 0 && i < WINDOW_D)) continue;
+    if (!(i >= 0 && i <= WINDOW_D)) continue;
     if (!gi.has(key)) {
       if (g.length >= 26) continue;
       const m = /T(\d\d:\d\d)/.exec((c.gt && c.gt.get(key)) || "");

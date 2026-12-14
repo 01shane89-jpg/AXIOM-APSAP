@@ -12,6 +12,7 @@
    - Sentinel-1 is sun-synchronous: each orbit crosses a place at the same clock time every pass (about dawn going one way, dusk the
      other), so "time of day" can only mean which of those passes heard it, never when a transmitter switched on.
    - War zones (tools/rfi_warzone.mjs): those sites carry the history of their 30-days-late picture only, and say so.
+   - The window is the 90 days the site was found in, from the day it starts in (91 days at most, one bar per day).
    The panel marks itself data-osap-locked, so QA screenshots leave it out (assets/osap-tier.js) and the public guide never names it. */
 (function () {
   "use strict";
@@ -161,17 +162,17 @@
   function orbName(o) { return o.sat + " " + (o.dir === "D" ? "falling" : "rising") + ", orbit " + o.rel; }
   /* one row per orbit, one column per day of the window: filled = flagged, ring = listened and heard nothing */
   function matrix(s, h) {
-    var days = 90, rows = h.g.length, rowH = 14, padL = 0, w = 100, H = rows * rowH + 14, cells = "";
-    var cw = w / days, end = h.d0 + (days - 1) * 864e5;
-    for (var i = 0; i < days; i += 7) cells += '<rect x="' + (i * cw).toFixed(2) + '" y="0" width="' + (cw * 7).toFixed(2) + '" height="' + (rows * rowH) + '" fill="' + ((i / 7) % 2 ? "#f3f5f7" : "#fff") + '"/>';
+    var days = Math.max(90, h.looks.reduce(function (a, l) { return Math.max(a, l.i + 1); }, 0)), rows = h.g.length, rowH = 16, end = h.d0 + (days - 1) * 864e5, cells = "";
+    for (var i = 0; i < days; i += 7) cells += '<rect x="' + i + '" y="0" width="7" height="' + rows * rowH + '" fill="' + ((i / 7) % 2 ? "#eef1f4" : "#fff") + '"/>';
+    for (var r = 1; r < rows; r++) cells += '<rect x="0" y="' + (r * rowH - 0.5) + '" width="' + days + '" height="1" fill="#dfe4e8"/>';
     h.looks.forEach(function (l) {
-      var x = (l.i + 0.5) * cw, y = l.g * rowH + rowH / 2;
-      cells += l.h ? '<circle cx="' + x.toFixed(2) + '" cy="' + y + '" r="0.75" fill="#7b1fa2"><title>' + esc(fmt(l.t) + ": flagged") + "</title></circle>" :
-        '<circle cx="' + x.toFixed(2) + '" cy="' + y + '" r="0.55" fill="none" stroke="#78909c" stroke-width="0.25"><title>' + esc(fmt(l.t) + ": heard nothing") + "</title></circle>";
+      var y = l.g * rowH;
+      cells += l.h ? '<rect x="' + (l.i + 0.1) + '" y="' + (y + 2) + '" width="0.8" height="' + (rowH - 4) + '" fill="#7b1fa2"><title>' + esc(fmt(l.t) + ": flagged") + "</title></rect>" :
+        '<rect x="' + (l.i + 0.1) + '" y="' + (y + rowH - 6) + '" width="0.8" height="4" fill="#78909c"><title>' + esc(fmt(l.t) + ": heard nothing") + "</title></rect>";
     });
-    var labels = h.g.map(function (g, i) { var o = { sat: g.sat, dir: g.dir, rel: g.rel }; return '<div class="rhh-lab" style="top:' + (i * rowH) + 'px">' + esc(orbName(o)) + "</div>"; }).join("");
+    var labels = h.g.map(function (g, i) { return '<div class="rhh-lab" style="top:' + i * rowH + 'px">' + esc(orbName({ sat: g.sat, dir: g.dir, rel: g.rel })) + "</div>"; }).join("");
     return '<div class="rhh-mx"><div class="rhh-labs" style="height:' + rows * rowH + 'px">' + labels + "</div>" +
-      '<svg viewBox="0 0 ' + w + " " + (rows * rowH) + '" preserveAspectRatio="none" style="height:' + rows * rowH + 'px" role="img" aria-label="' + esc("Every pass by orbit and day, " + fmt(h.d0) + " to " + fmt(end)) + '">' + cells + "</svg></div>" +
+      '<svg viewBox="0 0 ' + days + " " + rows * rowH + '" preserveAspectRatio="none" style="height:' + rows * rowH + 'px" role="img" aria-label="' + esc("Every pass by orbit and day, " + fmt(h.d0) + " to " + fmt(end)) + '">' + cells + "</svg></div>" +
       '<p class="rhh-axis"><span>' + esc(fmt(h.d0)) + "</span><span>weeks shaded</span><span>" + esc(fmt(end)) + "</span></p>";
   }
   function bars(rows, label) {
@@ -180,23 +181,23 @@
       return "<tr><th>" + esc(label(r)) + '</th><td class="rhh-n">' + esc(r.hits) + " of " + esc(r.looks) + '</td><td class="rhh-b"><span style="width:' + Math.round(share * 100) + '%"></span></td><td class="rhh-n">' + esc(pct(r.hits, r.looks)) + "</td></tr>";
     }).join("") + "</tbody></table>";
   }
-  function spellText(r) { return (r.h ? "On" : "Off") + ", " + fmt(r.from) + (r.to !== r.from ? " to " + fmt(r.to) : "") + ": " + r.n + (r.n === 1 ? " pass " : " passes in a row ") + (r.h ? "flagged" : "heard nothing"); }
+  function spellText(r, bare) { return (bare ? "" : (r.h ? "On" : "Off") + ", ") + fmt(r.from) + (r.to !== r.from ? " to " + fmt(r.to) : "") + ": " + r.n + (r.n === 1 ? " pass " : " passes in a row ") + (r.h ? "flagged" : "heard nothing"); }
   function body(s, h) {
     var m = measure(s, h), nb = nearby(s, h), wz = s.wz;
     var nowTxt = m.now ? (m.now.h ? "<b>On</b> at the latest passes: " : "<b>Off</b> at the latest passes: ") + esc(m.now.n) + (m.now.n === 1 ? " pass" : " in a row") + " since " + esc(fmt(m.now.from)) + "." : "";
     var html = '<p class="rhh-p">' + (wz ? "<b>Inside an active war zone</b>: this is the history of the picture of " + esc(String(wz.asOf || "").slice(0, 10)) + ", " + esc(wz.delay || 30) + " days late, as everywhere in a zone. " : "") +
       "<b>" + esc(m.hits) + " of " + esc(m.looks) + "</b> passes that listened here were flagged" + (m.from ? ", " + esc(fmt(m.from)) + " to " + esc(fmt(m.to)) : "") + ". " + nowTxt + "</p>" +
       "<h3>Every pass, by orbit and day</h3>" + matrix(s, h) +
-      '<p class="rhh-s">Filled dot: flagged. Ring: the pass listened and heard nothing. Blank: that orbit did not pass that day (each comes back every 12 days).</p>' +
+      '<p class="rhh-s">Tall bar: flagged. Short grey bar: the pass listened and heard nothing. Blank: that orbit did not pass that day (each comes back every 12 days).</p>' +
       "<h3>On and off spells</h3>" +
-      '<p class="rhh-p">' + (m.longestOn ? "Longest on: " + esc(spellText(m.longestOn)) + ". " : "") + (m.longestOff ? "Longest off: " + esc(spellText(m.longestOff)) + "." : "") + "</p>" +
+      '<p class="rhh-p">' + (m.longestOn ? "Longest on: " + esc(spellText(m.longestOn, 1)) + ". " : "") + (m.longestOff ? "Longest off: " + esc(spellText(m.longestOff, 1)) + "." : "") + "</p>" +
       '<ul class="rhh-l">' + m.spells.slice(0, 8).map(function (r) { return '<li class="' + (r.h ? "on" : "off") + '">' + esc(spellText(r)) + "</li>"; }).join("") + "</ul>" +
       (m.spells.length > 8 ? '<p class="rhh-s">Newest 8 of ' + esc(m.spells.length) + " spells. A spell counts passes, not days: on a day two orbits pass, both count.</p>" : "") +
       "<h3>By weekday</h3>" + bars(m.weekday, function (r) { return r.name; }) +
       '<p class="rhh-s">' + esc(pWords(m.pWeekday, m.weekdayMin)) + " Shuffled inside each orbit, so an orbit that hears this place better cannot pass for a weekday habit. Days are UTC.</p>" +
       "<h3>By orbit and time of day</h3>" +
       '<table class="rhh-t"><tbody>' + m.orbits.map(function (o) {
-        return "<tr><th>" + esc(orbName(o)) + '<br><span class="rhh-s">' + (o.utc ? esc(o.utc) + " UTC, about " + esc(o.sun) + " local sun time (" + esc(o.part) + ")" : "time not kept") + '</span></th><td class="rhh-n">' + esc(o.hits) + " of " + esc(o.looks) + '</td><td class="rhh-b"><span style="width:' + Math.round((o.looks ? o.hits / o.looks : 0) * 100) + '%"></span></td><td class="rhh-n">' + esc(pct(o.hits, o.looks)) + "</td></tr>";
+        return "<tr><th>" + esc(orbName(o)) + '<span class="rhh-s">' + (o.utc ? esc(o.utc) + " UTC, about " + esc(o.sun) + " local sun time (" + esc(o.part) + ")" : "time not kept") + '</span></th><td class="rhh-n">' + esc(o.hits) + " of " + esc(o.looks) + '</td><td class="rhh-b"><span style="width:' + Math.round((o.looks ? o.hits / o.looks : 0) * 100) + '%"></span></td><td class="rhh-n">' + esc(pct(o.hits, o.looks)) + "</td></tr>";
       }).join("") + "</tbody></table>" +
       '<p class="rhh-s">' + esc(m.orbits.length > 1 ? pWords(m.pOrbit, m.orbitMin) : "One orbit only: nothing to compare.") + " Sentinel-1 crosses a place at the same clock time on every pass of an orbit (about dawn one way, dusk the other), so time of day here means which passes heard it, not when a transmitter switched on. An orbit can hear a place better or worse because of the look angle, not only because the transmitter was off.</p>" +
       (m.parts.length > 1 ? bars(m.parts, function (r) { return r.part === "unknown" ? "time not kept" : r.part.charAt(0).toUpperCase() + r.part.slice(1) + "es"; }) : "") +
@@ -215,17 +216,17 @@
     if (D.getElementById("rhh-css")) return;
     var st = D.createElement("style");
     st.id = "rhh-css";
-    st.textContent = "#rfihist{position:fixed;z-index:1250;inset:0;background:#fff;color:#1b1f23;display:flex;flex-direction:column;font:14px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;box-shadow:0 0 18px rgba(0,0,0,.25)}" +
+    st.textContent = "#rfihist{position:fixed;z-index:3050;box-sizing:border-box;inset:0;background:#fff;color:#1b1f23;display:flex;flex-direction:column;font:14px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;box-shadow:0 0 18px rgba(0,0,0,.25)}" +
       "@media (min-width:760px){#rfihist{left:auto;width:440px;border-left:1px solid #cfd8dc}}" +
       "#rfihist header{display:flex;align-items:center;gap:8px;padding:calc(8px + env(safe-area-inset-top,0px)) 12px 8px;border-bottom:1px solid #e0e0e0}" +
       "#rfihist header h2{flex:1;margin:0;font-size:16px}#rfihist header .rhh-tag{font-size:11px;opacity:.75;font-weight:400}" +
       "#rfihist header button{font:inherit;min-width:44px;min-height:44px;border:1px solid #b0bec5;border-radius:6px;background:#fff;cursor:pointer}" +
-      "#rfihist .rhh-body{flex:1;overflow:auto;padding:4px 14px calc(16px + env(safe-area-inset-bottom,0px));-webkit-overflow-scrolling:touch}" +
+      "#rfihist .rhh-body{flex:1;overflow:auto;padding:4px 14px calc(84px + env(safe-area-inset-bottom,0px));-webkit-overflow-scrolling:touch}" +
       "#rfihist h3{font-size:14px;margin:14px 0 4px}#rfihist .rhh-p{margin:6px 0}#rfihist .rhh-s{font-size:12px;opacity:.8;margin:4px 0}" +
-      "#rfihist .rhh-mx{display:flex;gap:6px}#rfihist .rhh-labs{position:relative;flex:0 0 132px;font-size:10.5px}#rfihist .rhh-lab{position:absolute;left:0;right:0;height:14px;line-height:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}" +
+      "#rfihist .rhh-mx{display:flex;gap:6px}#rfihist .rhh-labs{position:relative;flex:0 0 132px;font-size:11px}#rfihist .rhh-lab{position:absolute;left:0;right:0;height:16px;line-height:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}" +
       "#rfihist .rhh-mx svg{flex:1;min-width:0;display:block}#rfihist .rhh-axis{display:flex;justify-content:space-between;margin:2px 0 0 138px;font-size:11px;opacity:.75}" +
-      "#rfihist .rhh-t{width:100%;border-collapse:collapse;font-size:12.5px}#rfihist .rhh-t th{text-align:left;font-weight:500;padding:3px 6px 3px 0;vertical-align:top}#rfihist .rhh-t td{padding:3px 4px;vertical-align:top}" +
-      "#rfihist .rhh-n{white-space:nowrap;text-align:right}#rfihist .rhh-b{width:30%}#rfihist .rhh-b span{display:block;height:10px;margin-top:3px;background:#7b1fa2;border-radius:2px;min-width:1px}" +
+      "#rfihist .rhh-t{width:100%;border-collapse:collapse;font-size:12.5px;table-layout:fixed}#rfihist .rhh-t th{text-align:left;font-weight:500;padding:3px 6px 3px 0;vertical-align:top;text-transform:none;letter-spacing:normal;font-size:12.5px;color:inherit;overflow-wrap:anywhere}#rfihist .rhh-t th .rhh-s{display:block;font-weight:400}#rfihist .rhh-t th,#rfihist .rhh-t td{border:0;border-bottom:1px solid #e3e7eb;background:none}#rfihist .rhh-t td{padding:3px 4px;vertical-align:top}" +
+      "#rfihist .rhh-n{white-space:nowrap;text-align:right;width:58px}#rfihist .rhh-t td.rhh-n:last-child{width:40px}#rfihist .rhh-b{width:24%}#rfihist .rhh-nb td{width:auto}#rfihist .rhh-nb td.rhh-n{width:58px}#rfihist .rhh-b span{display:block;height:10px;margin-top:3px;background:#7b1fa2;border-radius:2px;min-width:1px}" +
       "#rfihist .rhh-l{margin:4px 0;padding-left:18px;font-size:12.5px}#rfihist .rhh-l li.on{color:#6a1b9a}#rfihist .rhh-l li.off{color:#455a64}" +
       "#rfihist .rhh-nb button{font:inherit;font-size:12.5px;min-height:32px;padding:2px 8px;border:1px solid #0b7285;border-radius:5px;background:#fff;color:#0b7285;cursor:pointer}" +
       "#rfihist .rhh-wait{padding:20px 14px}";
