@@ -5,7 +5,7 @@
 // different strike; a report can be placed at the wrong town. The page says "may relate" and shows distance and hours apart.
 // Rules "sensor-v1":
 //   - reports: violent kinds only (KINDS), never a reaction headline (NOT_EVENT: condemns, hearings, talks...), with a pin at a named site (within 10 km) or a town (within 25 km); never a province
-//     or country pin;
+//     or country pin, and never an unlocated report (p "area": only a sea area or strait is named, so there is no point to pair);
 //   - detections: VIIRS nominal or high confidence (low is dropped), from 36 hours before the report to 12 hours after it;
 //   - persistent heat is left out: a 2 km cell (0.02 degrees) seen on 3 or more different UTC days in the last 10 is a standing
 //     source (gas flare, industry, a long fire), not news, and is never paired;

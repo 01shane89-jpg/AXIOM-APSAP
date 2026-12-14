@@ -48,7 +48,7 @@
     return polys.some(function (p) { return ring(p[0]) && !p.slice(1).some(ring); });
   }
   function dist(i) {
-    var g = i.geo; if (!g || g.p === "province") return null;
+    var g = i.geo; if (!g || g.p === "province" || g.p === "area") return null;
     if (/^TH-\d{4}$/.test(g.id || "")) return g.id;
     if (!areas || g.la == null) return null;
     if (placed && placed.has(i)) return placed.get(i);
