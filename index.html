@@ -4737,6 +4737,8 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
       '<div class="pkgpane" data-pane="rep">' +
       (pic ? '<figure class="pkgpic"><a href="' + esc(ru || webUrl(pic)) + '" target="_blank" rel="noopener noreferrer"><img src="' + esc(pic) + '" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.closest(\'figure\').remove()"></a>' +
         "<figcaption>Picture: " + esc(s.name) + ", linked from its " + (r.thumb ? "video" : "news feed") + ", not stored by OSAP. It may not show this exact event.</figcaption></figure>" : "") +
+      /* where this picture ran before, and the date its web address carries (assets/osap-picorigin.js); filled after opening */
+      (r.img && r.layer === "news" && window.OSAP_PICORIGIN ? '<div class="pkgpo" data-picorigin="1" hidden></div>' : "") +
       '<h3 class="pkgt">' + esc(r.title) + "</h3>" +
       '<div class="pkgchips">' + chip("l-" + r.layer, (LBY[r.layer] || { name: r.layer }).name) + chip("t-" + r.type, r.type) +
         chip("st", st[0]) + chip("sev" + r.sev, ["", "Low", "Medium", "High"][r.sev] + " severity") + "</div>" +
@@ -4804,6 +4806,8 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
     if (ftb) ftb.addEventListener("click", function () { window.OSAP_READER.open(ftb.getAttribute("data-ftread"), { title: r.title, src: s.name }); });
     var smb = box.querySelector("[data-seemap]");
     if (smb) smb.addEventListener("click", function () { seeOnMap(r, boxId); });
+    var pob = box.querySelector("[data-picorigin]");
+    if (pob) window.OSAP_PICORIGIN.fill(pob, { link: r.url, img: r.img, date: r.ts });
     var sbb = box.querySelector("[data-satband]");
     if (sbb) sbb.addEventListener("click", function () {
       var T = window.OSAP_TIME, t = String(r.ts || ""), ms = r.tsLabel && T && T.parseT(r.tsLabel) || (/^\d{4}-\d\d-\d\dT\d\d:\d\d/.test(t) && T ? T.parseT(t) : Date.parse(t.slice(0, 10) + "T00:00:00Z"));
@@ -10410,6 +10414,8 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
 <script src="assets/osap-empty.js"></script>
 <!-- Seen it before? (assets/osap-seenit.js): before Today, which mounts its card -->
 <script src="assets/osap-seenit.js"></script>
+<!-- Where this picture ran before (assets/osap-picorigin.js): under a news report's picture, earlier uses OSAP holds and the file's date -->
+<script src="assets/osap-picorigin.js"></script>
 <script src="assets/osap-today.js"></script>
 <!-- Archive: the long-term news archive as its own section, Boolean search over every sealed day since Apr 2013 (assets/osap-archive.js, ?v=2 of /api/news-archive) -->
 <script src="assets/osap-archive.js"></script>
