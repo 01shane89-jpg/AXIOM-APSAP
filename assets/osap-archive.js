@@ -178,6 +178,8 @@
     if (!gone(x)) return link(x.link, label, cls);
     return /^https?:\/\//.test(x.link || "") ? '<a class="' + (cls || "arcln") + ' arcdead" href="' + esc(x.link) + '" target="_blank" rel="noopener noreferrer" title="' + esc(LH[x.link].why || "The original page is gone.") + '">Original gone ↗</a>' : "";
   }
+  /* a second archive for when the Wayback Machine will not connect: archive.today's list of its captures of the link */
+  function atoday(x) { return /^https?:\/\//.test(x && x.link || "") ? "https://archive.ph/" + x.link : ""; }
   function link(href, label, cls) { return /^https?:\/\//.test(href || "") ? '<a class="' + (cls || "arcln") + '" href="' + esc(href) + '" target="_blank" rel="noopener noreferrer">' + esc(label) + " ↗</a>" : ""; }
 
   function headHtml() {
@@ -251,7 +253,7 @@
     return '<section class="arccard arcfirst" aria-label="Earliest report OSAP holds"><h3>Earliest report OSAP holds</h3>' +
       '<button type="button" class="arcft" data-arc-early>' + mark(x.title) + "</button>" +
       '<p class="arcmeta">' + esc(dayShort(x.day)) + " " + esc(zt(x.date)) + " · " + esc(x.outlet || "") + " " + colTag(x) + flagTags(x) +
-      '<span class="arclinks">' + orig(x, "Original") + link(x.wayback, "Archived copy") + "</span></p></section>";
+      '<span class="arclinks">' + orig(x, "Original") + link(x.wayback, "Wayback") + link(atoday(x), "archive.today") + "</span></p></section>";
   }
   function resultsHtml() {
     var h = '<section class="arccard arcres" aria-label="Reports">', lastDay = "", n = {};
@@ -259,7 +261,7 @@
     R.rows.forEach(function (x, i) {
       if (x.day !== lastDay) { lastDay = x.day; h += '<h3 class="arcday">' + esc(dayLong(x.day)) + " · " + n[x.day] + (n[x.day] === 1 ? " REPORT" : " REPORTS") + "</h3>"; }
       h += '<article class="arcrow' + (R.sel && x.sha256 === R.sel.sha256 ? " sel" : "") + '"><button type="button" class="arcpick" data-arc-sel="' + i + '"><span class="arct">' + esc(zt(x.date)) + '</span><span class="arco">' + esc(x.outlet || "") + '</span><span class="arch3">' + mark(x.title) + "</span></button>" +
-        '<span class="arcrt">' + colTag(x) + orig(x, "Original", "arcln arcorig") + link(x.wayback, "Wayback") + "</span></article>";
+        '<span class="arcrt">' + colTag(x) + orig(x, "Original", "arcln arcorig") + link(x.wayback, "Wayback") + link(atoday(x), "archive.today") + "</span></article>";
     });
     if (R.next != null) h += '<p class="arcmore"><button type="button" class="arcbtn" data-arc="more"' + (R.busy ? " disabled" : "") + ">" + (R.busy ? "Loading…" : "Load more (" + fmtN(Math.max(0, R.total - R.next)) + ")") + "</button></p>";
     return h + "</section>";
@@ -302,7 +304,7 @@
   function sideHtml() {
     var x = R.sel; if (!x) return "";
     return trailHtml(x) + provHtml(x) + afterHtml() +
-      '<section class="arccard arcacts" aria-label="Open">' + (gone(x) ? link(x.wayback, "Archived copy", "arcbtn arcpri") + orig(x, "", "arcbtn") : link(x.wayback, "Archived copy", "arcbtn") + link(x.link, "Open original", "arcbtn arcpri")) + "</section>";
+      '<section class="arccard arcacts" aria-label="Open">' + (gone(x) ? link(x.wayback, "Wayback", "arcbtn arcpri") + link(atoday(x), "archive.today", "arcbtn") + orig(x, "", "arcbtn") : link(x.wayback, "Wayback", "arcbtn") + link(atoday(x), "archive.today", "arcbtn") + link(x.link, "Open original", "arcbtn arcpri")) + "</section>";
   }
   function gateHtml() {
     var h = '<section class="arccard arcgate"><p>' + esc(R.err) + "</p>";
@@ -504,7 +506,7 @@
     ".arcdot2{width:10px;height:10px;border-radius:50%;background:var(--accent);flex:none}.arcdot2.first{background:#C2792B}.arcsoft{font-size:12.5px;color:var(--muted)}" +
     ".arcprov dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 14px;margin:6px 0 0;font-size:13px}.arcprov dt{color:var(--muted)}.arcprov dd{margin:0;overflow-wrap:anywhere}.arcode{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12.5px}" +
     ".arcaf{margin:6px 0;font-size:13.5px}.arcafl{color:var(--ink);text-decoration:none}.arcafl:hover{text-decoration:underline}" +
-    ".arcacts{display:grid;grid-template-columns:1fr 1fr;gap:10px}" +
+    ".arcacts{display:grid;grid-template-columns:repeat(auto-fit,minmax(112px,1fr));gap:8px}.arcacts .arcbtn{padding:6px 8px;white-space:nowrap}" +
     ".arcgate p{margin:0 0 10px}.arcintro p{margin:0;color:var(--muted)}" +
     /* tablets and phones: one column; the filters and a report open as sheets from the bottom */
     "@media (max-width:899px){.arcgrid,.arcgrid.has-side{grid-template-columns:minmax(0,1fr)}.arcnav button:nth-child(1),.arcnav button:nth-child(3){display:none}" +

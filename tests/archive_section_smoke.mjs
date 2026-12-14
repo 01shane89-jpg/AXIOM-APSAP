@@ -81,8 +81,9 @@ const prov = await p.textContent(".arcprov");
 ok(/gdeltarc-2016-09-29/.test(prov) && /94 of 96 source files/.test(prov) && /dddddddd/.test(prov) && /13 Dec 2026 0643Z/.test(prov), "provenance: release, day file coverage, SHA-256s and sealed time");
 await p.waitForFunction(() => /Original gone/.test((document.querySelector(".arcacts") || {}).textContent || ""), null, { timeout: 10000 }).catch(() => {});
 ok(calls.some((c) => c.check === "https://outlet1.example/story-1"), "opening a report checks whether its original page is still there");
-ok(await p.$eval(".arcacts", (s) => { const a = s.querySelectorAll("a"); return a.length === 2 && a[0].classList.contains("arcpri") && /Archived copy/.test(a[0].textContent) && /Original gone/.test(a[1].textContent) && !a[1].classList.contains("arcpri"); }),
-  "a dead original: the archived copy becomes the main button and the original is marked gone");
+ok(await p.$eval(".arcacts", (s) => { const a = s.querySelectorAll("a"); return a.length === 3 && a[0].classList.contains("arcpri") && /Wayback/.test(a[0].textContent) && a[1].href === "https://archive.ph/https://outlet1.example/story-1" && /Original gone/.test(a[2].textContent) && !a[2].classList.contains("arcpri"); }),
+  "a dead original: the Wayback copy becomes the main button, archive.today is offered too, and the original is marked gone");
+ok(await p.$eval(".arcrow", (r) => !!r.querySelector('a[href="https://archive.ph/https://outlet1.example/story-1"]')), "each report also links its archive.today captures, for when the Wayback Machine will not connect");
 ok(await p.$eval(".arcrow", (r) => /Original gone/.test(r.textContent)) && /Original gone/.test(await p.textContent(".arcfirst")), "the dead original is marked on its row and on the earliest report");
 ok(await p.evaluate(() => { const m = document.querySelector("#archive mark"); if (!m) return false;
   const rgb = (c) => (c.match(/[\d.]+/g) || []).slice(0, 3).map(Number), L = (c) => { const v = rgb(c).map((x) => { x /= 255; return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; }); return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2]; };
