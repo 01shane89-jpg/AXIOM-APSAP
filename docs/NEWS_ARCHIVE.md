@@ -93,6 +93,16 @@ the next runs rebuild it.
   (`replaces`: SHA-256, sealed time, release); that file stays locked where it is. The word index rebuilds each year
   as its days change.
 
+## Dead original links (rules linkhealth-v1)
+
+Old pages rot. When a report is opened in the Archive (and for the earliest report OSAP holds), the page asks
+`/api/news-archive?check=<url>` (same sign-in and Full plan as a search) whether the original page is still there
+(`tools/link_health.mjs`). "gone" means 404 or 410, a site that no longer resolves, a redirect to the site's front page, or a page
+whose title says it was not found; the original is then shown as "Original gone" and the Wayback copy becomes the main button.
+A blocked, slow or failing site is "unknown" and changes nothing. The check visits public addresses only (http/https, ports 80
+and 443, no IP literals, every resolved address public, checked again on each redirect, at most 4 hops, 6 s, 64 KB read). Only the
+status and a reason go back; the address is not logged. A projection of the moment, never stored with the sealed record.
+
 ## Wording
 
 Results say "earliest report OSAP holds", never "first report". The archive holds what OSAP collected. It is not
