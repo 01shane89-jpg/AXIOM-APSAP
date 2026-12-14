@@ -15,10 +15,10 @@
   var W = window, D = document, REPO = "https://github.com/01shane89-jpg/AXIOM-APSAP", TITLE = "OSAP claim link decision:", SENTK = "osap-cil-sent";
   var state = 0, cbs = [], SHIPWORD = /\b(ships?|tankers?|supertankers?|vessels?|carriers?|freighters?|boats?|mines?|naval|maritime|strait|hormuz|shipping|cargo|lpg|lng|dhows?)\b/i;
   var WORD = { link_incident: "Same incident", reject_incident_link: "Not the same", unlink_incident: "Take back" };
-  var CSS = ".cil-c{margin:.35rem 0 .7rem;padding:.4rem .55rem;border-left:3px solid var(--line,#c9d2dc);background:var(--panel2,rgba(127,127,127,.06));border-radius:4px}" +
+  var CSS = ".cil-c{margin:.35rem 0 .7rem;padding:.4rem .55rem;border-left:3px solid var(--line,#c9d2dc);background:var(--surface2,rgba(127,127,127,.06));border-radius:4px}" +
     ".cil-c .cil-h{font-weight:600}.cil-p{margin:.3rem 0 0;font-size:.92em}.cil-p button{margin:.2rem .35rem 0 0}.cil-tag{display:inline-block;font-size:.78em;padding:0 .4em;border-radius:3px;margin-right:.35em;" +
     "background:#E8EEF5;color:#1D3E5E}.cil-tag.ok{background:#E3F1E8;color:#1F6B3A}.cil-tag.no{background:#F3E6E4;color:#7A2B21}.cil-tag.ml{background:#FFF3DA;color:#6B4A00}.cil-s{display:block;color:var(--muted,#5b6773);font-size:.9em}" +
-    ".cil-b{font:inherit;font-size:.9em;padding:.15rem .6rem;border:1px solid var(--line,#c9d2dc);border-radius:4px;background:var(--panel,#fff);color:inherit;cursor:pointer}" +
+    ".cil-b{font:inherit;font-size:.9em;padding:.15rem .6rem;border:1px solid var(--line,#c9d2dc);border-radius:4px;background:var(--surface,#fff);color:inherit;cursor:pointer}" +
     ".cil-rec summary{cursor:pointer}.cil-rec p{margin:.25rem 0;font-size:.9em}.cil-inc{list-style:none;padding:0;margin:0}.cil-inc>li{padding:.45rem 0;border-bottom:1px solid var(--line,#e2e6ea)}";
 
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
