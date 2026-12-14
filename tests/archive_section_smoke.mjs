@@ -4,7 +4,8 @@
 // come day by day with the earliest report OSAP holds, GDELT named on its rows, Original and Wayback links; picking a report
 // shows its trail (asked for as a phrase) and provenance (release, day file and record SHA-256); Load more sends the cursor;
 // the original page is checked when a report is opened, and a dead one is marked with the archived copy as the main button; a
-// highlighted search word keeps 7:1 contrast; a Mid account is told it needs the Full plan and offered the plans; a headline holding markup stays text; on a phone the
+// highlighted search word keeps 7:1 contrast; Add to folder files a report in the folder tree with its provenance and the tree's Open
+// reopens it; a Mid account is told it needs the Full plan and offered the plans; a headline holding markup stays text; on a phone the
 // filters and a report open as sheets. No page errors.
 // Run from the repo root: node tests/archive_section_smoke.mjs   (needs the playwright package and Chromium; OUT=dir saves screenshots)
 import { createServer } from "node:http";
@@ -89,6 +90,25 @@ ok(await p.evaluate(() => { const m = document.querySelector("#archive mark"); i
   const rgb = (c) => (c.match(/[\d.]+/g) || []).slice(0, 3).map(Number), L = (c) => { const v = rgb(c).map((x) => { x /= 255; return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; }); return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2]; };
   const keep = m.parentNode.style.color; m.parentNode.style.color = "#fff";   // dark theme: the text around it is white
   const cs = getComputedStyle(m), a = L(cs.color), b = L(cs.backgroundColor); m.parentNode.style.color = keep; return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05) >= 7; }), "a highlighted search word reads clearly (contrast 7:1 or more)");
+/* Add to folder: the report goes into the analyst's folder tree with its sealed provenance, and the tree's Open brings it back */
+const fid = await p.evaluate(() => window.OSAP_PLACES && window.OSAP_PLACES.newFolder ? window.OSAP_PLACES.newFolder("") : "");
+ok(!!fid, "the folder tree is there to file into");
+if (fid) {
+  await p.evaluate(() => window.OSAP_ARCHIVE.show()); await p.waitForTimeout(200);
+  await p.waitForSelector(".arcacts select[data-arc-fold]", { timeout: 5000 }).catch(() => {});
+  await p.selectOption(".arcacts select[data-arc-fold]", fid).catch(() => {});
+  await p.waitForTimeout(300);
+  const id = "1".repeat(32);
+  const got = await p.evaluate(([id, fid]) => ({ in: window.OSAP_PLACES.foldersOf("ar:" + id), rec: JSON.parse(localStorage.getItem("osap-arc-filed") || "{}")[id] }), [id, fid]);
+  ok(got.in.indexOf(fid) >= 0 && got.rec && got.rec.release === "gdeltarc-2016-09-29" && got.rec.sha256 === "1".repeat(64) && got.rec.day_sha256 === "d".repeat(64) && /^https:\/\/web\.archive\.org\//.test(got.rec.wayback),
+    "Add to folder files the report in the tree with its release, day file and record SHA-256 and its links");
+  ok(/^In /.test(await p.$eval(".arcacts select[data-arc-fold] option", (o) => o.textContent)), "the picker then says which folder it is in");
+  await p.evaluate(() => window.OSAP_ARCHIVE.hide()); await p.waitForTimeout(400);
+  const btn = await p.$('#deskl [data-plar="' + id + '"]');
+  ok(!!btn && /School guard.*Archive report/.test(await p.evaluate((b) => b.closest(".plr").textContent, btn)), "the desktop folder column lists it as an Archive report with Open");
+  if (btn) { await btn.evaluate((b) => b.click()); await p.waitForTimeout(300); ok(await p.evaluate(() => window.OSAP_ARCHIVE.isOpen()), "its Open goes back to the Archive"); await p.evaluate(() => window.OSAP_ARCHIVE.hide()); }
+  ok(await p.evaluate((id) => window.OSAP_ARCHIVE.openFiled(id) && window.OSAP_ARCHIVE.isOpen(), id) && /School guard/.test(await p.textContent(".arctrail")), "the tree's Open reopens the filed report in the Archive");
+}
 ok(calls.some((c) => /^"School guard gunned down in Narathiwat"$/.test(c.q) && c.from === "2016-09-26"), "the trail asks for the headline as a phrase, from three days before");
 await p.waitForFunction(() => /2 outlets/.test((document.querySelector(".arctrail") || {}).textContent || ""), null, { timeout: 10000 }).catch(() => {});
 ok(/2 outlets/.test(await p.textContent(".arctrail")), "the trail lists who carried it");

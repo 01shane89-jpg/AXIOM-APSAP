@@ -30,6 +30,49 @@
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+
+  /* ---------- Add to folder (Shane 14 Dec 2026: "when i find a report in the archive, can i add it to my folder tree?") ----------
+     A report filed in one of the analyst's folders (assets/osap-places.js, key "ar:<first 32 hex of its SHA-256>"). The folder tree
+     keeps only the reference; the record as the archive answered it (headline, outlet, time, links, sealed day, release, day file
+     and record SHA-256) is kept here, in this browser only, so the tree can show and reopen it. A copy of the sealed record's
+     fields, never the evidence itself: the sealed day file named by release and day_sha256 stays the thing to check. */
+  var FILED_KEY = "osap-arc-filed", FILED_MAX = 2000;
+  var FILED_FIELDS = ["title", "outlet", "date", "day", "link", "wayback", "collection", "source", "flags", "release", "day_sha256", "sha256", "archived_at", "coverage", "via", "cc"];
+  function arcId(x) { return x && /^[0-9a-f]{64}$/.test(x.sha256 || "") ? x.sha256.slice(0, 32) : ""; }
+  function filed() { try { var v = JSON.parse(lsGet(FILED_KEY) || "{}"); return v && typeof v === "object" && !Array.isArray(v) ? v : {}; } catch (e) { return {}; } }
+  function places() { var P = window.OSAP_PLACES; return P && P.addRef && P.state ? P : null; }
+  function fileTo(x, fid) {
+    var P = places(), id = arcId(x); if (!P || !id || !fid) return false;
+    if (fid === "+") { fid = P.newFolder ? P.newFolder("") : ""; if (!fid) return false; }
+    var all = filed(), rec = {};
+    FILED_FIELDS.forEach(function (k) { if (x[k] != null) rec[k] = x[k]; });
+    rec.filed_at = new Date().toISOString();
+    all[id] = rec;
+    /* keep what is still filed somewhere, newest first, up to FILED_MAX */
+    var keep = {};
+    Object.keys(all).filter(function (k) { return k === id || (P.foldersOf && P.foldersOf("ar:" + k).length); })
+      .sort(function (a, b) { return String(all[b].filed_at || "").localeCompare(String(all[a].filed_at || "")); }).slice(0, FILED_MAX)
+      .forEach(function (k) { keep[k] = all[k]; });
+    lsSet(FILED_KEY, JSON.stringify(keep));
+    return P.addRef("ar:" + id, fid);
+  }
+  function foldPick(x) {
+    var P = places(), id = arcId(x); if (!P || !id) return "";
+    var F_ = P.state().folders || [], by = {}, inF = P.foldersOf ? P.foldersOf("ar:" + id) : [];
+    F_.forEach(function (f) { by[f.id] = f; });
+    var depth = function (f) { var n = 0; while (f && f.parent && by[f.parent] && n < 20) { f = by[f.parent]; n++; } return n; };
+    var order = [], walk = function (pid) { F_.filter(function (f) { return (f.parent || "") === pid; }).forEach(function (f) { order.push(f); walk(f.id); }); };
+    walk("");
+    var cur = inF.map(function (f) { return by[f] ? by[f].name : ""; }).filter(Boolean);
+    return '<select class="arcfold" data-arc-fold aria-label="Add to folder"><option value="">' + esc(cur.length ? "In " + cur.join(", ") : "Add to folder") + "</option>" +
+      order.map(function (f) { return '<option value="' + esc(f.id) + '"' + (inF.indexOf(f.id) >= 0 ? " disabled" : "") + ">" + "\u00a0\u00a0".repeat(depth(f)) + esc(f.name) + "</option>"; }).join("") +
+      '<option value="+">New folder</option></select>';
+  }
+  /* the folder tree's Open: the filed report in the Archive's report panel */
+  function openFiled(id) {
+    var x = filed()[id]; if (!x) return false;
+    show(); R.sel = x; if (matchMedia("(max-width:899px)").matches) sheet = "report"; draw(); trailSoon(); return true;
+  }
   function ssGet(k) { try { return sessionStorage.getItem(k); } catch (e) { return null; } }
   function ssSet(k, v) { try { sessionStorage.setItem(k, v); } catch (e) {} }
   function fmtN(n) { return Number(n || 0).toLocaleString("en-US"); }
@@ -304,7 +347,7 @@
   function sideHtml() {
     var x = R.sel; if (!x) return "";
     return trailHtml(x) + provHtml(x) + afterHtml() +
-      '<section class="arccard arcacts" aria-label="Open">' + (gone(x) ? link(x.wayback, "Wayback", "arcbtn arcpri") + link(atoday(x), "archive.today", "arcbtn") + orig(x, "", "arcbtn") : link(x.wayback, "Wayback", "arcbtn") + link(atoday(x), "archive.today", "arcbtn") + link(x.link, "Open original", "arcbtn arcpri")) + "</section>";
+      '<section class="arccard arcacts" aria-label="Open">' + foldPick(x) + (gone(x) ? link(x.wayback, "Wayback", "arcbtn arcpri") + link(atoday(x), "archive.today", "arcbtn") + orig(x, "", "arcbtn") : link(x.wayback, "Wayback", "arcbtn") + link(atoday(x), "archive.today", "arcbtn") + link(x.link, "Open original", "arcbtn arcpri")) + "</section>";
   }
   function gateHtml() {
     var h = '<section class="arccard arcgate"><p>' + esc(R.err) + "</p>";
@@ -432,6 +475,7 @@
       else if (t.id === "arc-cc") addCountry(t.value);
       else if (t.id === "arc-out") addOutlet(t.value);
       else if (t.hasAttribute("data-arc-col")) { F[t.getAttribute("data-arc-col")] = t.checked; }
+      else if (t.hasAttribute("data-arc-fold")) { var fv = t.value; t.value = ""; if (fv && R.sel) fileTo(R.sel, fv); draw(); return; }
       else if (t.hasAttribute("data-arc-hide")) { if (t.getAttribute("data-arc-hide") === "g") F.hideG = t.checked; else F.hideM = t.checked; }
     });
     box.addEventListener("pointerdown", function (e) {
@@ -506,7 +550,7 @@
     ".arcdot2{width:10px;height:10px;border-radius:50%;background:var(--accent);flex:none}.arcdot2.first{background:#C2792B}.arcsoft{font-size:12.5px;color:var(--muted)}" +
     ".arcprov dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 14px;margin:6px 0 0;font-size:13px}.arcprov dt{color:var(--muted)}.arcprov dd{margin:0;overflow-wrap:anywhere}.arcode{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12.5px}" +
     ".arcaf{margin:6px 0;font-size:13.5px}.arcafl{color:var(--ink);text-decoration:none}.arcafl:hover{text-decoration:underline}" +
-    ".arcacts{display:grid;grid-template-columns:repeat(auto-fit,minmax(112px,1fr));gap:8px}.arcacts .arcbtn{padding:6px 8px;white-space:nowrap}" +
+    ".arcacts{display:grid;grid-template-columns:repeat(auto-fit,minmax(112px,1fr));gap:8px}.arcfold{grid-column:1/-1;min-height:40px;font:inherit;font-size:14px;padding:4px 8px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:inherit;max-width:100%}.arcacts .arcbtn{padding:6px 8px;white-space:nowrap}" +
     ".arcgate p{margin:0 0 10px}.arcintro p{margin:0;color:var(--muted)}" +
     /* tablets and phones: one column; the filters and a report open as sheets from the bottom */
     "@media (max-width:899px){.arcgrid,.arcgrid.has-side{grid-template-columns:minmax(0,1fr)}.arcnav button:nth-child(1),.arcnav button:nth-child(3){display:none}" +
@@ -541,7 +585,9 @@
     box.setAttribute("role", "region"); box.setAttribute("aria-label", "Archive");
     document.body.appendChild(box);
     loadState(); bind();
-    window.OSAP_ARCHIVE = { show: show, hide: hide, isOpen: function () { return open; } };
+    window.OSAP_ARCHIVE = { show: show, hide: hide, isOpen: function () { return open; },
+      /* the folder tree (assets/osap-places.js "ar:" items): what is filed here, and Open */
+      filed: filed, openFiled: openFiled };
     var map = window.__asapMap;
     if (map && window.L) {
       var Ctl = L.Control.extend({ options: { position: "topright" }, onAdd: function () {
