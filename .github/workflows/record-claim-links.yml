@@ -1,0 +1,64 @@
+name: Record claim link decisions
+
+# The repository owner's claim-to-incident link decisions (tools/claim_link_lib.mjs). A claim ledger's "Same incident" or "Not the same"
+# opens a prefilled issue titled "OSAP claim link decision: ..."; this records it as soon as it is opened, rebuilds
+# data/live/incidents/links.js, then answers and closes the issue. Anyone else's issues are ignored (not answered, not closed).
+# The schedule catches any issue a missed run left open. The issue text is never pasted into a shell: tools/claim_links.mjs reads
+# it from the API and checks it field by field.
+on:
+  issues:
+    types: [opened]
+  schedule:
+    - cron: "41 */6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  issues: write
+
+concurrency:
+  group: record-claim-links
+  cancel-in-progress: false
+
+jobs:
+  record:
+    # an opened issue starts this job only when it is the owner's and carries the decision title
+    if: ${{ github.event_name != 'issues' || (github.event.issue.user.login == github.repository_owner && startsWith(github.event.issue.title, 'OSAP claim link decision:')) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: main
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 20
+      # The job's own token reads the owner's decision issues; it is never logged.
+      - name: Record decisions and rebuild the projection
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node tools/claim_links.mjs
+        timeout-minutes: 3
+      - name: Commit the decisions
+        id: commit
+        run: |
+          node tools/seal_hidden.mjs  # hidden areas (tools/hidden-areas.json) are sealed before anything is committed
+          git add -N data/decisions/claim-links data/live/incidents/links.js 2>/dev/null || true
+          if git diff --quiet -- data/decisions/claim-links data/live/incidents/links.js; then echo "no change"; exit 0; fi
+          git config user.name "asap-flood-refresh[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/decisions/claim-links data/live/incidents/links.js
+          git commit -m "Record claim link decisions $(date -u +'%Y-%m-%d %H:%MZ')"
+          # the refresh jobs commit to main all the time: rebase onto it and retry. Only this job writes these paths.
+          bash tools/push_rebase.sh main "" 5 && exit 0
+          exit 1
+      # Recorded decisions are answered and closed only once the commit is pushed; refused ones (with the reason) either way.
+      - name: Answer and close the decision issues
+        if: ${{ always() }}
+        timeout-minutes: 3
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          COMMITTED: ${{ steps.commit.outcome }}
+          REPLIES: osap-claim-link-replies.json
+        run: node tools/decisions_close.mjs
+        continue-on-error: true

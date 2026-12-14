@@ -319,6 +319,15 @@ jobs:
           npm install --no-save --no-audit --no-fund pdfjs-dist@4.10.38 >/dev/null 2>&1 || echo "pdfjs-dist not installed"
           node tools/refresh_more.mjs
         continue-on-error: true
+      # Incident registry (tools/incident_registry.mjs, rules incidents-v1): one record per shipping incident in the lists just read
+      # (UKMTO, NGA ASAM, IMB, ReCAAP), kept past each source's own window with every change the source made, into
+      # data/live/incidents/maritime.js. Claim ledgers propose matches against it for an analyst to decide
+      # (assets/osap-incident-match.js); nothing is linked by this step. No network, a second or two.
+      - name: Update the incident registry
+        if: ${{ (!inputs.only && inputs.lane != 'news') || inputs.only == 'more' }}
+        timeout-minutes: 2
+        run: node tools/incident_registry.mjs
+        continue-on-error: true
       # Official briefing transcripts (tools/refresh_transcripts.mjs): new briefing videos where official bodies publish them
       # (tools/briefing_sources.json: DVIDS and official government Telegram channels), the exact file hashed, its sound turned
       # into text by the open Whisper weights on this runner (tools/stt_local.py, faster-whisper, MIT; no key, no bill, no audio
