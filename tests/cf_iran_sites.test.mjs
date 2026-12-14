@@ -100,4 +100,17 @@ ok(["Military Times", "Defense News"].every((src) => T.atPlace(all0, P("Muwaffaq
 ok(X.places.filter((p) => p.side === "us" && p.prec === "site").every((p) => p.basis), "a US site placed on the site itself says where its position comes from");
 ok(X.records.filter((r) => r.prec === "site" && !r.site).every((r) => { const p = X.places.find((q) => q.name === r.place); return !p || (p.lat === r.lat && p.lon === r.lon); }), "imported reports on a named site sit on its current position");
 ok(X.records.filter((r) => /militarytimes\.com\/news\/pentagon-congress\/2026\/09\/15|iran-destroyed-hundreds/.test(r.url)).every((r) => r.lat == null && r.prec === "none"), "the Pentagon IG and Washington Post tallies name countries, not one base, so they are listed but not mapped");
+// unlocated: a strait or sea area (a weak place) is a whole area, and reports that name only it are never points (Claim Trail issue 1)
+const strait = X.places.find((p) => p.name === "Strait of Hormuz"), bab = X.places.find((p) => p.name === "Bab el-Mandeb");
+ok(strait && strait.prec === "area" && strait.r === 100 && bab && bab.prec === "area" && bab.r === 60, "the Strait of Hormuz and Bab el-Mandeb are areas (100 km, 60 km), not sites");
+ok(!X.records.some((r) => (r.place === "Strait of Hormuz" || r.place === "Bab el-Mandeb") && r.prec !== "area"), "no record names only the strait as a site or point");
+ok(X.records.filter((r) => r.prec === "area").length > 300, "the imported strait reports (over 300) are unlocated");
+const liveA = { items: [{ title: "IRGC seizes tanker in the Strait of Hormuz", date: "2026-11-16T09:00", link: "https://example.org/h", outlet: "Outlet H", fp: "d".repeat(64),
+  geo: { n: "Strait of Hormuz", la: 26.57, lo: 56.25, p: "area", r: 100 } }] };
+const recsA = T.allRecords(liveA, X), hA = T.placeHtml(strait, recsA);
+ok(T.atPlace(recsA, strait).some((r) => r.url === "https://example.org/h"), "a live unlocated report is listed with its area");
+ok(/Unlocated reports naming only this area/.test(hA) && /not paired with satellite heat|none is drawn as a point/.test(hA) && !/Reporting on this site/.test(hA), "the area popup says the reports are unlocated, not on a site");
+// the earlier-reports layer and the places layer: an area is a shaded circle, its reports are not points
+const panel = fs.readFileSync("assets/osap-cf-iran.js", "utf8");
+ok(/r\.prec !== "area" && inP\(r\.t\)/.test(panel) && /if \(p\.prec === "area"\) return L\.circle\(/.test(panel), "the map draws an area as a shaded circle and never puts its reports on a point");
 process.exit(bad ? 1 : 0);

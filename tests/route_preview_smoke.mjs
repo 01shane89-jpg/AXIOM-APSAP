@@ -204,11 +204,15 @@ let ctx, errors, p;
   const dStart = (await st(p)).drive.m;
   const started = await p.waitForFunction((m) => window.OSAP_PREVIEW.state().drive.m > m + 1, dStart, { timeout: 10000 }).then(() => true, () => false);
   ok(started, "the 3D drive starts moving within 10 s of opening");
+  /* waiting for pictures shows as a window with no movement at all; a busy runner instead drops frames for most of a window
+     (the drive credits at most 0.5 s per frame), which showed as one short step between normal ones on 14 Dec 2026 (#1186
+     "3, 112, 56" and #1189 "3, 112, 82" m per 0.8 s, diffs that touch no route code; flaky-check rule, fixed not re-run).
+     So: it moves in every window, and at the chosen speed in most of them. */
   const ms = [];
-  for (let i = 0; i < 3; i++) { ms.push((await st(p)).drive.m); await p.waitForTimeout(800); }
+  for (let i = 0; i < 4; i++) { ms.push((await st(p)).drive.m); await p.waitForTimeout(800); }
   ms.push((await st(p)).drive.m);
   const steps3 = ms.slice(1).map((m, i) => m - ms[i]);
-  ok(steps3.every((x) => x > 10), "the 3D drive moves on steadily without waiting for pictures (" + steps3.map(Math.round).join(", ") + " m per 0.8 s)");
+  ok(steps3.every((x) => x > 0) && steps3.filter((x) => x > 10).length >= 3, "the 3D drive moves on steadily without waiting for pictures (" + steps3.map(Math.round).join(", ") + " m per 0.8 s)");
   await p.waitForFunction(() => window.OSAP_PREVIEW.state().drive.ins === "kartaview" && document.querySelector("#rtdv .rtdv-ins.on .rtdv-iimg"), null, { timeout: 12000 }).catch(() => {});
   v = await p.evaluate(() => ({ ins: document.querySelector("#rtdv .rtdv-ins").textContent, tag: document.querySelector("#rtdv .rtdv-tag").textContent, img: (document.querySelector("#rtdv .rtdv-iimg") || {}).style?.backgroundImage || "" }));
   ok(/KartaView · 12 JUN 2026/.test(v.ins) && /url\(/.test(v.img), "a street picture near the car appears in the corner with its source and date (" + v.ins.slice(0, 80) + ")");

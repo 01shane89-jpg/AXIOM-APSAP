@@ -4222,14 +4222,67 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
   var provs = {}; R.forEach(function (r) { if (r.prov) provs[r.prov] = 1; });
   var srcIds = Object.keys(SOURCES).filter(function (k) { return SOURCES[k].n; })
     .sort(function (a, b) { return SOURCES[b].n - SOURCES[a].n; });
-
-  document.getElementById("tl-layer").innerHTML = '<option value="">All working layers</option>' +
-    LAYERS.filter(function (l) { return l.live; }).map(function (l) { return '<option value="' + l.id + '">' + esc(l.name) + "</option>"; }).join("");
   document.getElementById("tl-prov-list").innerHTML = Object.keys(provs).sort()
     .map(function (p) { return '<option value="' + esc(p) + '">'; }).join("");
-  document.getElementById("tl-src").innerHTML = '<option value="">All sources</option>' + srcIds.map(function (k) {
-    return '<option value="' + k + '">' + esc(SOURCES[k].name) + " (" + SOURCES[k].n + ")</option>";
-  }).join("");
+  /* Layer, Record and Source lists: built from the records themselves and rebuilt whenever records arrive or leave (news, posts and
+     the live feeds load after the page is up, so a list built once at start-up missed them: the Source list showed only "All
+     sources"). Sources are grouped by source type, read from the source's kind; "t:<type>" filters a whole group. */
+  var SRC_TYPES = [["official", "Official"], ["state", "State media"], ["intl", "International bodies"], ["news", "News outlets"],
+    ["social", "Social media accounts"], ["research", "Research and NGOs"], ["sensor", "Sensors and instruments"], ["other", "Other"]];
+  function srcType(s) {
+    var k = String((s && s.kind) || "");
+    if (/^State media/i.test(k)) return "state";
+    if (/\baccount\b/i.test(k)) return "social";
+    if (/^News\b/i.test(k)) return "news";
+    if (/satellite|instrument|sensor|gauge|telemetry/i.test(k)) return "sensor";
+    if (/\bUN\b|intergovernmental|international|\bICC\b/i.test(k)) return "intl";
+    if (/research|think tank|university|compilation|\bNGO\b|non-?profit/i.test(k)) return "research";
+    if (/government|agency|ministry|military|navy|official|meteorolog|warning|weather|disaster|\bbody\b|cent(er|re)/i.test(k)) return "official";
+    return "other";
+  }
+  var TYPE_LBL = { event: "Events (sourced reports)", claim: "Claims (official statements)", report: "Reports (sorted headlines and notices)",
+    observation: "Observations (instrument readings)" };
+  var filtSig = "";
+  function fillFilters() {
+    var nl = {}, nt = {}, ns = {}, sb = {}, ng = {};
+    R.forEach(function (r) {
+      nl[r.layer] = (nl[r.layer] || 0) + 1; nt[r.type] = (nt[r.type] || 0) + 1;
+      var s = r.src; if (!s || !s.id) return;
+      ns[s.id] = (ns[s.id] || 0) + 1; sb[s.id] = s;
+      var g = srcType(s); ng[g] = (ng[g] || 0) + 1;
+    });
+    var sig = JSON.stringify([nl, nt, ns, F.layer, F.type, F.src]);
+    if (sig === filtSig) return;
+    filtSig = sig;
+    function opt(v, label, n) { return '<option value="' + esc(v) + '">' + esc(label) + " (" + n + ")</option>"; }
+    var el = document.getElementById("tl-layer");
+    el.innerHTML = '<option value="">All working layers</option>' + LAYERS.filter(function (l) { return nl[l.id] || l.id === F.layer; })
+      .map(function (l) { return opt(l.id, l.name, nl[l.id] || 0); }).join("");
+    el.value = F.layer;
+    el = document.getElementById("tl-type");
+    el.innerHTML = '<option value="">All kinds</option>' + ["event", "claim", "report", "observation"].concat(Object.keys(nt).filter(function (t) { return !TYPE_LBL[t]; }))
+      .filter(function (t) { return nt[t] || t === F.type; }).map(function (t) { return opt(t, TYPE_LBL[t] || t, nt[t] || 0); }).join("");
+    el.value = F.type;
+    var ids = Object.keys(sb).sort(function (a, b) { return ns[b] - ns[a] || String(sb[a].name).localeCompare(String(sb[b].name)); });
+    el = document.getElementById("tl-src");
+    el.innerHTML = '<option value="">All sources</option>' + SRC_TYPES.filter(function (t) { return ng[t[0]]; }).map(function (t) {
+      return '<optgroup label="' + esc(t[1]) + '">' + opt("t:" + t[0], "All " + t[1].toLowerCase(), ng[t[0]]) +
+        ids.filter(function (k) { return srcType(sb[k]) === t[0]; }).map(function (k) { return opt(k, sb[k].name, ns[k]); }).join("") + "</optgroup>";
+    }).join("");
+    el.value = F.src;
+    if (el.value !== F.src) F.src = "";
+  }
+  function srcMatch(r) {
+    if (!F.src) return true;
+    if (F.src.slice(0, 2) === "t:") return srcType(r.src) === F.src.slice(2);
+    return !!r.src && r.src.id === F.src;
+  }
+  function srcLabel() {
+    if (!F.src) return "";
+    if (F.src.slice(0, 2) === "t:") { for (var i = 0; i < SRC_TYPES.length; i++) if (SRC_TYPES[i][0] === F.src.slice(2)) return SRC_TYPES[i][1]; return ""; }
+    return SOURCES[F.src] ? SOURCES[F.src].name : "";
+  }
+  fillFilters();
 
   /* ---------- historical playback (valid time) ---------- */
   var DAY = 86400000;
@@ -4253,7 +4306,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
     if (sc && (r.xcc || sc.layers.indexOf(r.layer) < 0)) return false;
     if (F.layer && r.layer !== F.layer) return false;
     if (F.type && r.type !== F.type) return false;
-    if (F.src && r.src.id !== F.src) return false;
+    if (!srcMatch(r)) return false;
     if (F.prov && (r.prov + " " + r.place).toLowerCase().indexOf(F.prov.toLowerCase()) < 0) return false;
     if (!inPeriod(r)) return false;
     var d = String(r.ts).slice(0, 10);
@@ -4363,6 +4416,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
   function render() {
     if (SCAN_COPY) return;
     if (RENDER_HOLD) { RENDER_HELD = true; return; }
+    fillFilters();
     var dsRecOn = Object.keys(DS).some(function (k) { return LBY[k] && !LBY[k].sof && k !== "alerts"; });
     /* a topic scope shows the topic's records on the map and in the list whatever the data set ticks */
     /* ...except under an open conflict tab, whose own panel switches its records on and off (Placed reports) */
@@ -6463,7 +6517,8 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
         "F", layer === "news" ? "Read every 15 minutes from " + (i.via || "a feed") + ". Not assessed." : "Official or established account, read every 15 minutes. Posts are that account's claims.", i.link);
       var en = unent(i.title_en || i.title), sen = unent(i.summary_en || i.summary),
         /* i.geo: placed by the refresh job from GeoNames (p "approx" = a town centre, "province" = a region's rough centre); otherwise matched here against places already on the map */
-        g = i.geo && isFinite(i.geo.la) && isFinite(i.geo.lo) ? { name: i.geo.n, lat: i.geo.la, lon: i.geo.lo, prec: i.geo.p === "province" ? "province" : "approx", gn: 1 } : null,
+        /* p "area" (only a sea area or strait is named) is unlocated: never a pin here */
+        g = i.geo && i.geo.p !== "area" && isFinite(i.geo.la) && isFinite(i.geo.lo) ? { name: i.geo.n, lat: i.geo.la, lon: i.geo.lo, prec: i.geo.p === "province" ? "province" : "approx", gn: 1 } : null,
         txt = en + " \n " + (sen || "");
       /* a job placement read from a dateline alone (items placed before the job left datelines out) is dropped and read again here */
       if (g && namesPlace(txt, g.name) && !namesPlace(stripDatelines(txt), g.name)) g = null;
@@ -10002,7 +10057,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
     timeline: function () {
       var sc = scoped(), f = [];
       if (F.layer) f.push((LBY[F.layer] || { name: F.layer }).name); if (F.type) f.push(F.type + "s");
-      if (F.src && SOURCES[F.src]) f.push(SOURCES[F.src].name); if (F.prov) f.push("“" + F.prov + "”"); if (F.q) f.push("“" + F.q + "”");
+      if (srcLabel()) f.push(srcLabel()); if (F.prov) f.push("“" + F.prov + "”"); if (F.q) f.push("“" + F.q + "”");
       if (F.from || F.to) f.push((F.from || "…") + " to " + (F.to || "…"));
       return { view: current, cf: document.documentElement.getAttribute("data-cf") || "", topic: TOPIC, scope: sc, filters: f,
         ids: shown.filter(function (r) { return !r.xcc; }).map(function (r) { return r.id; }) };

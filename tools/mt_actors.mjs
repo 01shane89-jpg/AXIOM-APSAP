@@ -116,6 +116,10 @@ export const ACTORS = [
   ["zh", /民眾黨|民众党/u, /Taiwan People'?s Party|\bTPP\b|People'?s Party/i, "TPP (民眾黨)"],
   ["zh", /中共(?!機|机|艦|舰)/u, /\bCCP\b|\bCPC\b|Communist|Beijing|China|Chinese/i, "CCP (中共)"],
   ["zh", /解放軍|解放军/u, /\bPLA\b|People'?s Liberation Army|Chinese (?:military|army|forces|troops)|China'?s (?:military|army)/i, "PLA (解放軍)"],
+  // 共軍, Taiwan's everyday word for the PLA (not 中共軍演, the CCP's exercises): 30 index lines 14 Nov-14 Dec 2026, 17 lost it, all
+  // wrong ("Joint Forces laboratory", "100 Korean Navy ships", "the Communist Party continues to fight corruption", "used by
+  // the Communist Party of Taiwan"); the 13 kept read PLA, Chinese army, Communist Army or CCP
+  ["zh", /(?<!中)(?:共軍|共军)/u, /\bPLA\b|People'?s Liberation Army|Chinese (?:military|army|forces|troops)|China'?s (?:military|army)|Communist (?:Party(?:'s)? )?(?:army|military|forces|troops)|\bCCP\b|Chinese Communist/i, "PLA (共軍)"],
   ["zh", /東部戰區|东部战区/u, /Eastern Theat(?:er|re)|\bPLA\b/i, "PLA Eastern Theater Command (東部戰區)"],
   ["zh", /中國海警|中国海警/u, /China Coast Guard|Chinese Coast ?Guard|\bCCG\b|China'?s coast ?guard|Chin\w* (?:marine|maritime|sea) police/i, "China Coast Guard (中國海警)"],
   ["zh", /國台辦|国台办/u, /Taiwan Affairs Office|\bTAO\b/i, "Taiwan Affairs Office (國台辦)"],
@@ -300,7 +304,7 @@ const GIVE = {
   "People Power Party (국민의힘)": "People Power Party", "Rebuilding Korea Party (조국혁신당)": "Rebuilding Korea Party", "Reform Party (개혁신당)": "Reform Party",
   "Cheong Wa Dae (청와대)": "Cheong Wa Dae", "Unification Ministry (통일부)": "Unification Ministry", "DAPA (방사청)": "DAPA", "IRGC (혁명수비대)": "IRGC",
   "Houthis (후티)": "Houthis",
-  "DPP (民進黨)": "DPP", "KMT (國民黨)": "KMT", "TPP (民眾黨)": "TPP", "PLA (解放軍)": "PLA", "China Coast Guard (中國海警)": "China Coast Guard",
+  "DPP (民進黨)": "DPP", "KMT (國民黨)": "KMT", "TPP (民眾黨)": "TPP", "PLA (解放軍)": "PLA", "PLA (共軍)": "PLA", "China Coast Guard (中國海警)": "China Coast Guard",
   "Taiwan Affairs Office (國台辦)": "Taiwan Affairs Office", "United Front Work Department (統戰部)": "United Front Work Department",
   "National Security Bureau (國安局)": "National Security Bureau", "Executive Yuan (行政院)": "Executive Yuan", "Legislative Yuan (立法院)": "Legislative Yuan",
   "Central Election Commission (中選會)": "Central Election Commission", "Straits Exchange Foundation (海基會)": "Straits Exchange Foundation", "ARATS (海協會)": "ARATS",

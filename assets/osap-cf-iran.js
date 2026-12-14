@@ -92,7 +92,8 @@
   /* the reports about one place: earlier reports that name it as their site, and live reports the refresh job pinned on it
      (by its names, tools/gazetteer.mjs siteMatcher), in the chosen period, newest first */
   /* a report that names several sites (a survey of damage across bases) is listed on each of them ("also") */
-  function onSite(r, p) { return (r.site ? r.site === p.id : r.place === p.name && r.prec === "site") || (!!r.also && r.also.indexOf(p.id) >= 0); }
+  /* a place with prec "area" (a strait, a sea area) is a whole area: reports that name only it are unlocated ("area"), listed with it */
+  function onSite(r, p) { return (r.site ? r.site === p.id : r.place === p.name && (r.prec === "site" || r.prec === "area")) || (!!r.also && r.also.indexOf(p.id) >= 0); }
   function atPlace(recs, p) {
     return recs.filter(function (r) { return onSite(r, p) && inP(r.t); });
   }
@@ -100,9 +101,9 @@
     var at = atPlace(recs, p), all = recs.filter(function (r) { return onSite(r, p); });
     var h = "<b>" + esc(p.name) + "</b><br><small>" + esc(KIND_LBL[p.kind] || p.kind) + " · " + esc((SIDE[p.side] || SIDE.neutral).name) + "</small><br>" + esc(p.why) +
       ' <span class="aitag" title="' + esc(p.why_status) + '">AI generated</span><br><small>' + link(p.src, p.srcname) + " · " +
-      (p.prec === "site" ? (p.basis ? esc(p.basis) : "position of the site itself") : "position approximate") + fpShort(p.fp) + "</small>";
+      (p.prec === "site" ? (p.basis ? esc(p.basis) : "position of the site itself") : p.prec === "area" ? "a whole area, shaded; it has no single position" : "position approximate") + fpShort(p.fp) + "</small>";
     if (all.length) {
-      h += '<div class="cfi-at"><b>Reporting on this site</b> <span class="cfi-claim">Reported, not verified</span>' + (at.length < all.length ? " <small>(" + at.length + " of " + all.length + " in the chosen period)</small>" : "") +
+      h += '<div class="cfi-at"><b>' + (p.prec === "area" ? "Unlocated reports naming only this area" : "Reporting on this site") + "</b>" + (p.prec === "area" ? ' <small>OSAP does not know where in the area each happened, so none is drawn as a point or paired with satellite heat by position.</small>' : "") + ' <span class="cfi-claim">Reported, not verified</span>' + (at.length < all.length ? " <small>(" + at.length + " of " + all.length + " in the chosen period)</small>" : "") +
         '<ul class="cfi-ev">' + at.slice(0, 8).map(function (r) {
           return "<li><small>" + day(r.t) + (r.about && r.site === p.id ? " · about " + day(r.about) : "") + (r.also && r.also.length ? " · covers " + (r.also.length + 1) + " sites" : "") + (r.actor ? " · " + esc(r.actor) : "") + "</small><br>" + link(r.url, r.title) + " <small>(" + esc(r.source) + ")</small>" +
             (r.claim ? ' <span class="cfi-claim">claim</span>' : "") + (r.live ? "" : ' <span class="cfi-claim">earlier report</span>') + fpShort(r.fp) + "</li>";
@@ -224,6 +225,9 @@
         places: function () {
           return L.layerGroup(X.places.map(function (p) {
             var c = (SIDE[p.side] || SIDE.neutral).col, po = { pane: "cfpane", radius: 6, color: "#fff", weight: 1.5, fillColor: c, fillOpacity: 0.95 };
+            /* a strait or sea area (prec "area"): the whole area, shaded and dashed, never a point; its unlocated reports are in its popup */
+            if (p.prec === "area") return L.circle([p.lat, p.lon], { pane: "cfarea", radius: (+p.r > 0 ? +p.r : 100) * 1000, color: "#1D5A86", weight: 1.5, dashArray: "6 5", fillColor: "#1D5A86", fillOpacity: 0.08 })
+              .bindTooltip(esc(p.name) + " (area)", { sticky: true }).bindPopup(function () { return placeHtml(p, recs); }, { maxWidth: 340, maxHeight: 420 });
             /* NATO symbol of the kind of site (unknown frame: the source's report); the side the source gives is the dot */
             return (sym() ? W.OSAP_SYM.mark([p.lat, p.lon], SYMK[p.kind] || "milbase", L.extend(po, { badge: c, scale: 0.75 })) : L.circleMarker([p.lat, p.lon], po))
               .bindPopup(function () { return placeHtml(p, recs); }, { maxWidth: 340, maxHeight: 420 });
@@ -242,7 +246,8 @@
           return g;
         },
         hist: function () {
-          return L.layerGroup(recs.filter(function (r) { return !r.live && inP(r.t) && isFinite(r.lat) && isFinite(r.lon); }).map(function (r) {
+          /* an unlocated report (prec "area": names only a strait or sea area) is not a point: it is listed with that area's place */
+          return L.layerGroup(recs.filter(function (r) { return !r.live && r.prec !== "area" && inP(r.t) && isFinite(r.lat) && isFinite(r.lon); }).map(function (r) {
             var ho = { pane: "cfpane", radius: 5, color: "#fff", weight: 1, fillColor: (SIDE[r.side] || SIDE.neutral).col, fillOpacity: 0.8 };
             return (sym() ? W.OSAP_SYM.mark([r.lat, r.lon], W.OSAP_SYM.classify(r.title), L.extend(ho, { badge: ho.fillColor, scale: 0.6 })) : L.circleMarker([r.lat, r.lon], ho))
               .bindPopup("<small>" + day(r.t) + " · " + esc(r.place) + (r.prec === "country" ? " (only the country is named)" : "") + "</small><br>" + link(r.url, r.title) + " <small>(" + esc(r.source) + ") · reported, not verified" + fpShort(r.fp) + "</small>", { maxWidth: 320 });

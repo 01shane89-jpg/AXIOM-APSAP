@@ -123,7 +123,7 @@ jobs:
       # Official briefing transcripts (tools/transcribe_lib.mjs, tools/refresh_transcripts.mjs): official sources only, cost caps,
       # provenance, hallucination filter, off without the key (stand-in service, needs ffmpeg)
       - run: |
-          command -v ffmpeg >/dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null; }
+          bash tools/ci_install_ffmpeg.sh
           node tests/transcribe.test.mjs
       # team shared cases (tools/cases.mjs, netlify/functions/osap-cases.mjs): roles, case isolation, decision records
       - run: node tests/cases.test.mjs
@@ -284,6 +284,8 @@ jobs:
       - run: node tests/commsplan.test.mjs
       - run: node tests/gazetteer.test.mjs
       - run: node tests/cf_iran_sites.test.mjs
+      # unlocated reports (only a sea area or strait named): shaded areas, never points, never paired by position
+      - run: node tests/unlocated_area.test.mjs
       - run: node tests/history_pins.test.mjs
       - run: node tests/country_bounds.test.mjs
       - run: node tests/illum.test.mjs

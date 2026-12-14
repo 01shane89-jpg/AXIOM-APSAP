@@ -185,7 +185,8 @@ for (const [t, cc, want, prec] of [
   const conf2 = { countries: ["ir", "us", "bh"], place_countries: ["ir", "bh"], parties: ["Iran", "United States", "Israel"] };
   for (const [title, want, prec] of [
     ["US strikes boats off Bandar Abbas in the Strait of Hormuz", "Bandar Abbas", "approx"],
-    ["IRGC seizes tanker in the Strait of Hormuz", "Strait of Hormuz", "site"],
+    // only the strait is named: unlocated (p "area", a whole area), never a site pin (Claim Trail issue 1, 2026-12-14)
+    ["IRGC seizes tanker in the Strait of Hormuz", "Strait of Hormuz", "area"],
     ["Explosions heard on Keshm island", "Qeshm Island", "site"],
     // place_countries: a town in a party's own country (Lincoln, Tucker, Surprise in the US) is not read out of a headline
     ["USS Lincoln heads back to the Gulf as Tucker Carlson warns of a surprise attack", null],
@@ -193,6 +194,20 @@ for (const [t, cc, want, prec] of [
     const i = { title }; placeConflictReport(gz, i, conf2, site2);
     const ok = (i.geo ? i.geo.n : null) === want && (!want || i.geo.p === prec); if (!ok) bad++;
     console.log(ok ? "ok  " : "FAIL", "report:", JSON.stringify(title), "->", i.geo ? i.geo.n + " " + i.geo.p : null);
+  }
+  // the unlocated placement carries the area's radius and says so; a report pinned on the strait under v4 is re-placed as an area
+  {
+    const i = { title: "IRGC seizes tanker in the Strait of Hormuz" }; placeConflictReport(gz, i, conf2, site2);
+    const ok = i.geo && i.geo.p === "area" && i.geo.b === "area" && i.geo.r === 100 && i.geo.la === 26.57; if (!ok) bad++;
+    console.log(ok ? "ok  " : "FAIL", "an area placement has b area and the default 100 km radius", JSON.stringify(i.geo));
+    const s3 = siteMatcher([{ name: "Bab el-Mandeb", lat: 12.6, lon: 43.33, aliases: ["Bab el-Mandeb"], weak: true, area_km: 60 }]);
+    const r3 = s3.weak("Houthis claim attack on ship in Bab el-Mandeb");
+    const ok3 = !s3("Houthis claim attack on ship in Bab el-Mandeb") && r3 && r3.prec === "area" && r3.r === 60 && /unlocated/.test(r3.basis); if (!ok3) bad++;
+    console.log(ok3 ? "ok  " : "FAIL", "a weak site is never a strong match; its area keeps its own radius (60 km)");
+    const old4 = { title: "IRGC seizes tanker in the Strait of Hormuz", geo: { n: "Strait of Hormuz", la: 26.57, lo: 56.25, p: "site", b: "site" }, geo_c: 4 };
+    placeConflictReport(gz, old4, conf2, site2);
+    const ok4 = old4.geo.p === "area" && old4.geo_c === PLACE_V && PLACE_V >= 5; if (!ok4) bad++;
+    console.log(ok4 ? "ok  " : "FAIL", "a v4 strait site pin is re-placed as unlocated under v" + PLACE_V);
   }
   // already placed under the current rules: left alone (placement runs once per rule version)
   const done = { title: "Iran claims strike on US radar on Jebel Dukhan", geo: { n: "Elsewhere", la: 0, lo: 0 }, geo_c: PLACE_V };
