@@ -49,8 +49,15 @@ async function start(vp) {
 }
 // two news reports from the page's own data. The page rebuilds its records after loading (new ids), so a report is found by its
 // link each time it is opened, and its picture and date are set then, so the check does not depend on live data.
+async function settled(p) {
+  // the page rebuilds its records as its data files arrive: wait until the list has stayed the same for 3 seconds
+  await p.evaluate(() => new Promise((done) => {
+    let last = window.TSAP.records, same = 0, n = 0;
+    const t = setInterval(() => { n++; if (window.TSAP.records === last) same++; else { same = 0; last = window.TSAP.records; } if (same >= 6 || n > 80) { clearInterval(t); done(); } }, 500);
+  }));
+}
 async function pick(p) {
-  await p.waitForTimeout(3000);
+  await settled(p);
   return p.evaluate(() => {
     const L = window.TSAP.records.filter((r) => r.layer === "news" && /^https:\/\//.test(r.url || ""));
     return L.length < 2 ? null : [L[0].url, L[1].url];
@@ -58,10 +65,12 @@ async function pick(p) {
 }
 async function open(p, url, img, ts) {
   await p.evaluate(([u, i, t]) => {
-    const r = window.TSAP.records.find((x) => x.url === u); r.img = i; r.ts = t;
+    const r = window.TSAP.records.find((x) => x.url === u && x.layer === "news"); r.img = i; r.ts = t;
     window.TSAP.setView("timeline"); window.TSAP.select(r.id, true);
   }, [url, img, ts]);
-  await p.waitForTimeout(900);
+  // the check fills in after two small file reads: wait for it (or for the box to stay empty when nothing is expected)
+  await p.waitForFunction(() => { const b = document.querySelector("[data-picorigin]"); return b && (!b.hidden || window.__poWaited); }, null, { timeout: 8000 }).catch(() => {});
+  await p.waitForTimeout(600);
 }
 const boxText = (p) => p.evaluate(() => { const b = document.querySelector("[data-picorigin]"); return b && !b.hidden ? b.innerText : ""; });
 
