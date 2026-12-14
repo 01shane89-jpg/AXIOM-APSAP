@@ -834,6 +834,32 @@
     warZone: function () { return (DATA && DATA.warzone) || null; },
     layer: function () { return grp; },
     load: function () { load(true); },
+    /* for the Details panel (assets/osap-radarhub.js): the status line, the sites drawn now inside a map box, and a site opened by id */
+    summary: function () { return status(); },
+    list: function (bb) {
+      if (!st.on) return [];
+      var out = [], inB = function (la, lo) { return !bb || bb.contains([la, lo]); };
+      if (DATA && st.band !== "l") (DATA.sites || []).forEach(function (s) {
+        if (!isFinite(s.la) || !isFinite(s.lo) || !COL[s.st] || !shown(s)) return;
+        var P = pos(s); if (!inB(P.la, P.lo)) return;
+        out.push({ id: s.id, band: "C", la: P.la, lo: P.lo, g: (s.cf && s.cf.g) || "", st: s.back ? "back" : s.st, hits: s.hits, looks: s.looks, last: s.last, fix: !!s.fix,
+          label: (s.back ? "Active again" : s.st === "new" ? "New" : s.st === "quiet" ? "Quiet lately" : "Recurring") + (s.cf && GRADE[s.cf.g] ? ", " + GRADE[s.cf.g].toLowerCase() + " confidence" : "") + (s.fix ? ", triangulated" : "") });
+      });
+      lbShown().forEach(function (s) {
+        if (!inB(s.la, s.lo)) return;
+        out.push({ id: s.id, band: "L", la: s.la, lo: s.lo, g: s.g === 1 ? "stronger" : s.g === 0 ? "weaker" : "", st: "", hits: s.hits, looks: s.looks, last: s.last, fix: false,
+          label: "L band, about " + ghz(s.mhz) + (s.g === 1 ? ", stronger" : s.g === 0 ? ", weaker" : "") });
+      });
+      return out;
+    },
+    openSite: function (id) {
+      var s = siteById(id); if (!s || !map || !grp) return false;
+      var P = pos(s);
+      map.setView([P.la, P.lo], Math.max(map.getZoom(), AREA_Z));
+      /* the markers are drawn again when the zoom band changes, so the pop-up is opened on the marker drawn after the move */
+      setTimeout(function () { grp.eachLayer(function (l) { if (l.site === id && l.openPopup && l.getPopup && l.getPopup()) l.openPopup(); }); }, 350);
+      return true;
+    },
   };
   start(0);
 })();

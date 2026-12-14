@@ -169,6 +169,8 @@ tests/radarcov_smoke.mjs
 tests/radarsite_smoke.mjs
 # the owner's Radar and GEOINT section (assets/osap-radarhub.js, locked): one place, a Radar button, phone and desktop
 tests/radarhub_smoke.mjs
+# the Details panel follows the feature in use: the owner's radar section first (Shane 2026-12-14)
+tests/railfeat_smoke.mjs
 tests/guide_smoke.mjs
 # tips, the tour and Show me in the app: Settings switch, follow-ups, never over a window, fits a phone (assets/osap-tips.js)
 tests/tips_smoke.mjs
