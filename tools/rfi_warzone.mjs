@@ -62,7 +62,7 @@ export function coarse(s, zone, asOf) {
   return {
     id: "rfi-wz-" + zone + "-" + la.toFixed(3) + "_" + lo.toFixed(3), la, lo, r: Math.max(WAR_RING_KM, Math.round(s.r || 0)),
     st: s.st === "new" ? "recurring" : s.st, hits: s.hits, looks: s.looks, days: s.days, geo: s.geo, sats: s.sats,
-    first: s.first, last: s.last, act: s.act, cf: s.cf, wz: { z: zone, asOf, delay: WAR_DELAY_D },
+    first: s.first, last: s.last, act: s.act, hist: s.hist, cf: s.cf, wz: { z: zone, asOf, delay: WAR_DELAY_D },
   };
 }
 

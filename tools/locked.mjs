@@ -28,8 +28,8 @@
 export const LOCKED = [
   {
     id: "rfi", name: "Possible radar emitters (Sentinel-1 RFI), triangulation, new-emitter Watch alerts, radar heard at sea + AIS check, standing border and Ream watch, confidence grade, L-band emitters from NISAR",
-    kind: "SIGINT", groups: ["radar"], assets: ["assets/osap-rfi.js"],
-    live: { "live-rfi": ["rfi.json", "rfi-new.json", "state.json.gz", "score.json"], "live-nisar": ["nisar.json", "nisar-state.json.gz"] },
+    kind: "SIGINT", groups: ["radar"], assets: ["assets/osap-rfi.js", "assets/osap-rfihist.js"],
+    live: { "live-rfi": ["rfi.json", "rfi-new.json", "state.json.gz", "score.json", "rfi-hist.json"], "live-nisar": ["nisar.json", "nisar-state.json.gz"] },
     jobs: [".github/workflows/refresh-rfi.yml", ".github/workflows/refresh-nisar.yml"],
   },
   {

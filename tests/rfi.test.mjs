@@ -1,7 +1,7 @@
 // Possible radar emitters from Sentinel-1 RFI flags (tools/rfi_lib.mjs, rules rfi-v1). Run from the repo root: node tests/rfi.test.mjs
 // Fixtures: a real RFI annotation (S1C pass over Cambodia, 27 Nov 2026) and its STAC item with tie points from the GeoTIFF.
 import fs from "node:fs";
-import { NEWEST_MAX_H, newestTooOld, CONF, CONF_HIGH, confidence, ACT, BACK_GAP_LOOKS, holes, activity, RULES, FIX, SOURCE, SWATH, AZ_KM, BURST_MS, parseRfi, sceneRecord, mapper, sampleQuad, eachCell, findSites, prune, km, hull, cellOf, cellKey, newSites, burstLines, fixSite, fixSites, passLines, coverage, COV, LINE_KEEP_D, compactLines, expandLines, pruneLines, FIX_K, FIX_MAX_A, FIX_CAL } from "../tools/rfi_lib.mjs";
+import { NEWEST_MAX_H, newestTooOld, CONF, CONF_HIGH, confidence, ACT, BACK_GAP_LOOKS, holes, activity, RULES, FIX, SOURCE, SWATH, AZ_KM, BURST_MS, parseRfi, sceneRecord, mapper, sampleQuad, eachCell, findSites, prune, km, hull, cellOf, cellKey, newSites, burstLines, fixSite, fixSites, passLines, coverage, COV, LINE_KEEP_D, compactLines, expandLines, pruneLines, FIX_K, FIX_MAX_A, FIX_CAL, HIST, history } from "../tools/rfi_lib.mjs";
 
 let fails = 0;
 function ok(c, m) { console.log((c ? "PASS " : "FAIL ") + m); if (!c) fails++; }
@@ -206,6 +206,20 @@ const bs1 = findSites(bk, NOW)[0];
 ok(ACT === "act-v1" && bs1 && bs1.act.length === 90 && bs1.act[DI(80)] === "x" && bs1.act[DI(44)] === "o" && bs1.act[DI(1)] === "x" && bs1.act[DI(20)] === "." && (bs1.act.match(/x/g) || []).length === 7 && (bs1.act.match(/o/g) || []).length === 5,
   "act: one character a day, x flagged, o listened and heard nothing, . no pass");
 ok(bs1.back && bs1.back.t === new Date(NOW - 12 * DAY).toISOString().slice(0, 19) + "Z" && bs1.back.quiet === 5 && bs1.back.gap === 50 && bs1.st === "recurring", "active again: since the first flagged pass after 5 quiet passes, 50 days after the last flag before " + JSON.stringify(bs1.back));
+// hist-v1: every pass that listened, flagged or not, by day and orbit, with the orbit's clock time
+{
+const hs = bs1.hist, hd = (x) => x.match(/.../g).map((e) => ({ i: parseInt(e.slice(0, 2), 36), g: e.charCodeAt(2) - (e[2] < "a" ? 65 : 97), h: e[2] < "a" }));
+ok(HIST === "hist-v1" && hs && hs.d === new Date((Math.floor(NOW / DAY) - 89) * DAY).toISOString().slice(0, 10) && hs.g.length === 1 && hs.g[0][0] === "S1C" && hs.g[0][1] === "A" && hs.g[0][2] === 99 && hs.g[0][3] === "12:00",
+  "hist: window start, one orbit with satellite, direction, orbit number and UTC time " + JSON.stringify(hs && hs.g));
+const hl = hs ? hd(hs.l) : [];
+ok(hl.length === 12 && hl.filter((x) => x.h).length === 7 && hl.every((x, i) => i === 0 || x.i >= hl[i - 1].i) && hl[0].i === DI(80) && hl[0].h && hl[4].i === DI(56) && !hl[4].h,
+  "hist: all 12 passes oldest first, 7 flagged, the quiet ones kept " + (hs && hs.l));
+ok(hl.map((x) => (x.h ? "x" : "o")).join("") === bs1.act.replace(/[.-]/g, ""), "hist agrees with act day by day");
+const two2 = findSites(scenes, NOW)[0].hist;
+ok(two2.g.length === 2 && new Set(two2.g.map((x) => x[1])).size === 2 && hd(two2.l).length === 11 && hd(two2.l).every((x) => x.h), "two2 orbits: two2 rows, every pass flagged " + JSON.stringify(two2.g));
+const cc0 = { op: new Set(["S1CA99" + dayOf(200), "S1CA99" + dayOf(3)]), hp: new Set(["S1CA99" + dayOf(3)]) };
+ok(history(cc0, NOW).l.length === 3 && history(cc0, NOW).g[0][3] === "", "a pass older than the window is left out; no time kept means an empty time");
+}
 const bk3 = bk.filter((x) => !/S\d+A99/.test(x.id) || ![56, 50].some((d) => x.id === "S" + (NOW - d * DAY) + "A99"));
 ok(bk3.length === bk.length - 2 && !findSites(bk3, NOW)[0].back, "only 3 quiet passes (fewer than " + BACK_GAP_LOOKS + "): not active again, Sentinel-1 may just have missed it");
 const bk4 = bk.filter((x) => x.id !== "S" + (NOW - 1 * DAY) + "A99" && x.id !== "S" + (NOW - 6 * DAY) + "A99");

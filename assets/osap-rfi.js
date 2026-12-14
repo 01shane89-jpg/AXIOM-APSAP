@@ -235,11 +235,13 @@
       "Shown as it was on " + esc(day(s.wz.asOf)) + ", " + esc(s.wz.delay || 30) + " days late, as a ring of " + esc(s.r) + " km round a grid point: no fix, pass lines, terrain search or photo links here. " +
       "OSAP builds tools for understanding an area, not target lists.</p>";
   }
+  /* hist-v1: the site's every pass by date, weekday and orbit (assets/osap-rfihist.js, owner and radar grants only) */
+  function histBtn(s) { return W.OSAP_RFIHIST ? '<p style="margin:6px 0"><button type="button" class="rfirc" data-rfihist="' + esc(s.id) + '">History and patterns</button> <span style="font-size:11px">every pass here by date, weekday and orbit, on and off spells, and activity nearby</span></p>' : ""; }
   function wzPop(s) {
     return '<div class="pop rfipop"><b>Possible emitter</b> <span class="rfitag">C band, about 5.4 GHz</span>' +
       '<p class="obs" style="margin:4px 0"><b style="color:' + COL[s.st] + '">' + esc(NAME[s.st]) + "</b><br>" +
       "Flagged on <b>" + esc(s.hits) + " of " + esc(s.looks) + "</b> Sentinel-1 passes that listened here, on " + esc(s.days) + " days, " + esc(day(s.first)) + " to " + esc(day(s.last)) + ".</p>" +
-      wzNote(s, DATA) + confBlock(s) + actBlock(s) +
+      wzNote(s, DATA) + confBlock(s) + actBlock(s) + histBtn(s) +
       '<p class="obs" style="margin:4px 0">Grid <b>' + esc(grid(s.la, s.lo)) + "</b> (the grid point, not the emitter): somewhere within about " + esc(s.r) + " km.</p>" +
       knownBlock(s) +
       '<p class="obs" style="margin:4px 0;font-size:11px">' + esc(LIMIT) + " " + esc(caveat()) + "</p>" +
@@ -257,6 +259,7 @@
       "Last 30 days: " + esc(s.recent[0]) + " of " + esc(s.recent[1]) + " passes. Before that: " + esc(s.base[0]) + " of " + esc(s.base[1]) + ".</p>" +
       confBlock(s) +
       actBlock(s) +
+      histBtn(s) +
       '<p class="obs" style="margin:4px 0">Grid <b>' + esc(grid(pos(s).la, pos(s).lo)) + "</b>. " + esc(where(s)) + ".</p>" +
       fdBlock(s) +
       (W.OSAP_RADARCOV ? '<p style="margin:6px 0"><button type="button" class="rfirc" data-radarcov="' + esc([pos(s).la, pos(s).lo, s.fix ? Math.max(5, s.fix.a) : s.r].join(",")) + '">Radar coverage from here</button> <span style="font-size:11px">what a radar at the marker could see, and its blind spots (computed)</span></p>' : "") +
