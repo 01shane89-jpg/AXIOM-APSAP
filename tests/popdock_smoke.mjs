@@ -1,9 +1,11 @@
 // Headless check of three map changes Shane asked for on 12 Dec 2026 ("I want the info box to be off to the side so that it
-// doesnt block the map view. also I want a picture of the craft if it is available. and an option to turn on all layers."):
-// 1. the info box of a tapped ship or aircraft docks at the side of the map (#popdock, index.html popDock) when the Reports panel
-//    is hidden, as in his screenshot; a ring marks the item; its buttons keep working; it closes with ×; on a narrow map it is a
-//    sheet along the bottom; a box with no layer behind it (a question box, a menu) or one a tool opens itself stays where it
-//    was; with the Reports panel
+// doesnt block the map view. also I want a picture of the craft if it is available. and an option to turn on all layers."),
+// with the box moved to the bottom on 14 Dec 2026 ("this info box should pop up as a bottom of the map info pannel not in the
+// middle. lets make that the normal pop up area for info boxes when clicked on the map"):
+// 1. the info box of a tapped ship or aircraft docks in a panel along the bottom of the map (#popdock, index.html popDock) when
+//    the Reports panel is hidden, as in his screenshot; it stops short of the map toolbar; the item is moved up out from under it;
+//    a ring marks the item; its buttons keep working; it closes with ×; on a narrow map it is still the bottom panel; a box
+//    with no layer behind it (a question box, a menu) or one a tool opens itself stays where it was; with the Reports panel
 //    showing, the box still opens there as before;
 // 2. a ship with a valid IMO number gets its picture from /api/craft-photo (answered here from a fixture) with author, licence
 //    and file page; an aircraft with no picture gets none and no empty gap; a ship with an invalid IMO is never asked about;
@@ -88,10 +90,12 @@ const state = (p, ll) => p.evaluate((ll) => {
   await p.evaluate(() => { document.getElementById("rv").hidden = true; window.__asapMap.invalidateSize(); return 0; });
   await tapAt(p, SHIP_LL);
   let s = await state(p, SHIP_LL);
-  ok(s.docked && !s.inPane && !s.sheet, "desktop: the ship's info box is docked at the side, not over the map " + JSON.stringify({ docked: s.docked, inPane: s.inPane }));
+  ok(s.docked && !s.inPane, "desktop: the ship's info box is docked in the bottom panel, not over the map " + JSON.stringify({ docked: s.docked, inPane: s.inPane }));
   ok(/PIC CARGO/.test(s.text) && /MMSI 563000009/.test(s.text), "desktop: the docked box is the ship's: " + JSON.stringify(s.text.slice(0, 60)));
-  ok(s.box.l < s.box.w / 3 && s.box.r - s.box.l <= 402, "desktop: the box sits on the left edge of the map at its set width " + JSON.stringify(s.box));
-  ok(s.pt.x > s.box.r || s.pt.y > s.box.b, "desktop: the ship is not under the box " + JSON.stringify({ pt: s.pt, box: s.box }));
+  ok(s.box.b >= s.box.h - 2 && s.box.l <= 12 && s.box.r - s.box.l >= s.box.w * 0.6 && s.box.t > s.box.h * 0.45, "desktop: the box is a panel along the bottom of the map, the top half left clear " + JSON.stringify(s.box));
+  ok(s.pt.y < s.box.t, "desktop: the ship is moved up out from under the box " + JSON.stringify({ pt: s.pt, top: s.box.t }));
+  const tb = await p.evaluate(() => { const t = document.getElementById("atk-tools"), m = window.__asapMap.getContainer(); if (!t || !m.contains(t) || !t.offsetWidth) return null; return t.getBoundingClientRect().left - m.getBoundingClientRect().left; });
+  ok(tb === null || s.box.r <= tb, "desktop: the box stops short of the map toolbar " + JSON.stringify({ right: s.box.r, toolbar: tb }));
   ok(s.ring, "desktop: a ring marks the ship on the map");
   ok(!!s.img && s.img.w > 0 && /upload\.wikimedia\.org/.test(s.img.src), "photo: the ship's picture shows " + JSON.stringify(s.img));
   ok(/IMO 9321483/.test(s.cap) && /Test Photographer/.test(s.cap) && /CC BY-SA 2\.0/.test(s.cap) && /file page/.test(s.cap) && /not of it now/.test(s.cap), "photo: credit, licence, file page and 'not of it now' are shown: " + JSON.stringify(s.cap));
@@ -129,12 +133,12 @@ const state = (p, ll) => p.evaluate((ll) => {
     m.closePopup(); m.removeLayer(mk); return res; });
   ok(!tool.docked && tool.inPane && !tool.free, "a box a tool opens itself, or one with no layer behind it, is not docked " + JSON.stringify(tool));
 
-  // narrow map: a sheet along the bottom
+  // narrow map: the same bottom panel
   await p.evaluate(() => { const c = window.__asapMap.getContainer(); c.style.width = "560px"; window.__asapMap.invalidateSize(); return 0; });
   await tapAt(p, SHIP_LL);
   s = await state(p, SHIP_LL);
-  ok(s.docked && s.sheet && s.box.b >= s.box.h - 2 && s.box.l <= 1 && s.box.r >= s.box.w - 1, "narrow map: the box is a sheet along the bottom " + JSON.stringify(s.box));
-  ok(s.pt.y < s.box.t, "narrow map: the ship is above the sheet " + JSON.stringify({ pt: s.pt, top: s.box.t }));
+  ok(s.docked && s.box.b >= s.box.h - 2 && s.box.l <= 12, "narrow map: the box is the panel along the bottom " + JSON.stringify(s.box));
+  ok(s.pt.y < s.box.t, "narrow map: the ship is above the panel " + JSON.stringify({ pt: s.pt, top: s.box.t }));
   if (OUT) await p.screenshot({ path: OUT + "/popdock-sheet.png" });
   await p.evaluate(() => { const c = window.__asapMap.getContainer(); c.style.width = ""; window.__asapMap.closePopup(); window.__asapMap.invalidateSize(); return 0; });
 

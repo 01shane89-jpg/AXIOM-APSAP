@@ -614,19 +614,22 @@ html:not(.phone) .shell.rv-split #tl-list,html:not(.phone) .shell.rv-list #tl-li
 .leaflet-popup-content .pophead{position:sticky;top:0;z-index:2;background:var(--surface);padding:0 18px 3px 0;margin-bottom:2px}
 .leaflet-popup-content.popscroll .pophead{box-shadow:0 1px 0 var(--line)}
 .leaflet-popup-content .pophead.unpin{position:static;box-shadow:none}
-/* the info box of a tapped map item docks at the side of the map, so it no longer covers the map round the item (Shane, 12 Dec
-   2026: "I want the info box to be off to the side so that it doesnt block the map view"). Used when the Reports panel cannot
-   take it (popPkg): the Map layout, a hidden Reports panel, a conflict tab. On a narrow map it is a sheet along the bottom.
-   The box itself is the live Leaflet pop-up moved into #popdock, so its buttons keep working; a ring marks the item (popDock). */
-#popdock{position:absolute;z-index:1001;left:52px;top:10px;width:min(400px,calc(100% - 64px));pointer-events:auto}
+/* the info box of a tapped map item docks in a panel along the bottom of the map, so it no longer covers the map round the
+   item (Shane, 12 Dec 2026: "off to the side so that it doesnt block the map view"; 14 Dec 2026: "this info box should pop up
+   as a bottom of the map info pannel not in the middle. lets make that the normal pop up area for info boxes when clicked on
+   the map"). Used when the Reports panel cannot take it (popPkg): the Map layout, a hidden Reports panel, a conflict tab.
+   The box itself is the live Leaflet pop-up moved into #popdock, so its buttons keep working; a ring marks the item (popDock).
+   Its right edge stops short of the map toolbar (set in popDock); its height is capped and the box scrolls inside. */
+#popdock{position:absolute;z-index:1001;left:8px;right:8px;bottom:0;pointer-events:auto}
 #popdock[hidden]{display:none}
 #popdock .leaflet-popup{position:relative!important;left:auto!important;bottom:auto!important;transform:none!important;margin:0!important;opacity:1!important;text-align:left}
 #popdock .leaflet-popup-tip-container{display:none}
-#popdock .leaflet-popup-content-wrapper{border-radius:6px;box-shadow:0 4px 18px rgba(0,0,0,.35)}
-#popdock .leaflet-popup-content{width:auto!important;max-width:none;max-height:min(calc(100svh - 190px),640px)}
-#popdock.sheet{left:0;right:0;top:auto;bottom:0;width:auto}
-#popdock.sheet .leaflet-popup-content-wrapper{border-radius:10px 10px 0 0}
-#popdock.sheet .leaflet-popup-content{max-height:42svh}
+#popdock .leaflet-popup-content-wrapper{border-radius:10px 10px 0 0;box-shadow:0 -4px 18px rgba(0,0,0,.35)}
+#popdock .leaflet-popup-content{width:auto!important;max-width:none;max-height:min(40svh,360px)}
+/* in the wide bottom panel a craft picture sits at the left at a set size, with the details beside it */
+#popdock .trpicf{float:left;width:min(300px,42%);margin:2px 14px 6px 0}
+#popdock .trpicf img{max-height:170px}
+#popdock .leaflet-popup-content::after{content:"";display:block;clear:both}
 .pop h3{font-size:15px;font-weight:700;margin-bottom:1px}
 .pop .tier{font-size:10.5px;text-transform:uppercase;letter-spacing:.08em;font-weight:600;margin-bottom:6px}
 .pop .why{color:var(--muted);font-size:12px;margin-bottom:8px}
@@ -8011,14 +8014,15 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
     if (!(window.ASAP_PHONE && window.ASAP_PHONE.sheet(box))) { box.scrollTop = 0; if (ll) rvRingAt({ lat: ll.lat, lon: ll.lng }, lockedPop); }
     return true;
   }
-  /* THE INFO BOX AT THE SIDE (Shane, 12 Dec 2026: "I want the info box to be off to the side so that it doesnt block the map view").
-     The pop-up of an item on a map layer (a ship, an aircraft, a radar pass, a camera) that the Reports panel does not take is
-     moved, as it is, into #popdock at the side of the map (on a narrow map, a sheet along the bottom), and a ring marks the item.
-     The live pop-up is moved, not copied, so its buttons (Show 7 days, Hide path, a camera's player) keep working, and it closes
-     as before (×, a tap on the map, another item). Not docked: a box with no layer behind it (a question box after a double tap,
-     the long-press menu, a tool's note), a box a tool opened itself, anything on a phone (the Reports sheet takes it there),
-     the user's own points and route waypoints, and forms. Leaflet's own placing (its
-     transform, left, bottom) is overridden by #popdock's CSS, and it does not pan the map for a box it is about to dock. */
+  /* THE INFO BOX AT THE BOTTOM OF THE MAP (Shane, 12 Dec 2026: "off to the side so that it doesnt block the map view"; 14 Dec
+     2026: "this info box should pop up as a bottom of the map info pannel not in the middle. lets make that the normal pop up
+     area for info boxes when clicked on the map"). The pop-up of an item on a map layer (a ship, an aircraft, a radar emitter,
+     a camera) that the Reports panel does not take is moved, as it is, into #popdock, a panel along the bottom of the map, and
+     a ring marks the item. The live pop-up is moved, not copied, so its buttons (Show 7 days, Hide path, a camera's player)
+     keep working, and it closes as before (×, a tap on the map, another item). Not docked: a box with no layer behind it (a
+     question box after a double tap, the long-press menu, a tool's note), a box a tool opened itself, anything on a phone
+     (the Reports sheet at the bottom takes it there), the user's own points and route waypoints, and forms. Leaflet's own
+     placing (its transform, left, bottom) is overridden by #popdock's CSS, and it does not pan the map for a box it docks. */
   var popDockEl = document.createElement("div"), popDockRing = null;
   popDockEl.id = "popdock"; popDockEl.hidden = true;
   L.DomEvent.disableClickPropagation(popDockEl); L.DomEvent.disableScrollPropagation(popDockEl);
@@ -8040,8 +8044,11 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
   }
   function popDock(pp, lockedPop) {
     var el = pp.getElement && pp.getElement(); if (!el || !popDockable(pp)) return false;
-    var mc = map.getContainer(), sheet = mc.clientWidth < 640;
-    popDockEl.classList.toggle("sheet", sheet);
+    var mc = map.getContainer(), tb = document.getElementById("atk-tools"), right = 8;
+    /* stop short of the map toolbar on the right (ATAK view), so its buttons stay usable while a box is open */
+    if (tb && mc.contains(tb) && tb.offsetParent && tb.offsetWidth) right = Math.max(8, Math.round(mc.getBoundingClientRect().right - tb.getBoundingClientRect().left) + 8);
+    if (right > mc.clientWidth * 0.5) right = 8;
+    popDockEl.style.right = right + "px";
     popDockEl.toggleAttribute("data-osap-locked", !!lockedPop);
     Array.prototype.forEach.call(popDockEl.children, function (c) { if (c !== el) c.remove(); });
     popDockEl.appendChild(el); popDockEl.hidden = false; pp.__dock = true;
@@ -8055,7 +8062,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
       var pt = map.latLngToContainerPoint(ll), mr = mc.getBoundingClientRect(), dr = popDockEl.getBoundingClientRect();
       var dx = 0, dy = 0, l = dr.left - mr.left, r = dr.right - mr.left, t = dr.top - mr.top, b = dr.bottom - mr.top;
       if (pt.x < l - 20 || pt.x > r + 20 || pt.y < t - 20 || pt.y > b + 20) return;
-      if (sheet) dy = pt.y - t / 2; else dx = pt.x - (r + (mr.width - r) / 2);
+      dy = pt.y - t / 2;
       map.panBy([dx, dy], { animate: true });
     }, 450);
     return true;
