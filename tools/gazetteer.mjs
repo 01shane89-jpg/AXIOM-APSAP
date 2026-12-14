@@ -131,17 +131,26 @@ export function metonymOnly(text, name) {
 // Named sites of one conflict (tools/conflict_extras/<id>-places.json entries that list aliases): a text that names one is placed
 // on that site, before any town. sites: [{ name, lat, lon, aliases: [..] }]. Returns { name, lat, lon, prec: "site", kind, basis } or null.
 // A site marked weak (a strait, a sea area) is used only when the text names no town or region ("tanker hit off Fujairah in the
-// Strait of Hormuz" stays at Fujairah): the matcher's .weak(text) gives those.
+// Strait of Hormuz" stays at Fujairah): the matcher's .weak(text) gives those. A weak site is a whole area, not a position: a text
+// placed only by one is UNLOCATED (prec "area", with the area's centre and radius r in km so it can be drawn as a shaded area and
+// listed beside the map). It is never drawn as a point and never used by point pairing (satellite heat, strike zones, image
+// checks): every "Strait of Hormuz" claim on one pin read as forty reports at one spot (Claim Trail issue 1, 2026-12-14).
+export const AREA_KM = 100;   // radius of a weak site's area when its places file gives none
 export function siteMatcher(sites) {
   const all = (sites || []).filter((x) => x && isFinite(x.lat) && isFinite(x.lon) && (x.aliases || []).length).map((x) => ({ ...x,
     re: new RegExp("(?<![\\p{L}\\p{N}])(?:" + x.aliases.map((a) => String(a).replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/[\s-]+/g, "[\\s-]+")).join("|") + ")(?![\\p{L}\\p{N}])", "iu") }));
   const find = (list) => (text) => {
     const t = stripDatelines(text || ""); let best = null, at = Infinity;
     for (const x of list) { const m = x.re.exec(t); if (m && m.index < at) { at = m.index; best = x; } }
-    return best ? { name: best.name, lat: +(+best.lat).toFixed(5), lon: +(+best.lon).toFixed(5), prec: "site", kind: "site", basis: "A named site of this conflict (curated list), named in the text" } : null;
+    if (!best) return null;
+    if (best.weak) return { name: best.name, lat: +(+best.lat).toFixed(5), lon: +(+best.lon).toFixed(5), prec: "area", kind: "area", r: +best.area_km > 0 ? +best.area_km : AREA_KM,
+      basis: "Only a sea area or strait is named, with no position in it: unlocated, shown as the whole area" };
+    return { name: best.name, lat: +(+best.lat).toFixed(5), lon: +(+best.lon).toFixed(5), prec: "site", kind: "site", basis: "A named site of this conflict (curated list), named in the text" };
   };
   const strong = find(all.filter((x) => !x.weak)), weak = find(all.filter((x) => x.weak));
   strong.weak = weak;
+  // the area a weak site's own name gives (for a pin an older rule put on it: tools/gazetteer.mjs placeConflictReport)
+  strong.areaOf = (name) => { const x = all.find((y) => y.weak && y.name === name); return x ? weak(x.aliases[0]) : null; };
   return strong;
 }
 // Last resort for a conflict tab: a text that names exactly one of the given countries (and no town or region placed it) is shown
@@ -159,9 +168,11 @@ export function placeCountry(gz, text, ccs, skip = []) {
 export const partyCcs = (parties) => (parties || []).map((p) => ccFromName(p)).filter(Boolean);
 // Placement of one conflict report (tools/refresh_conflicts.mjs). PLACE_V is the rule version kept on each report as geo_c:
 // 1 towns and regions, 2 with villages, 3 (2026-11-16) with named sites first, government stand-ins skipped and the
-// one-country fallback, 4 (2026-11-16) with place_countries and more stop words. A report placed under an older version is placed once more under the new one; a pin the new rules no
+// one-country fallback, 4 (2026-11-16) with place_countries and more stop words, 5 (2026-12-14) a weak site (a strait, a sea
+// area) gives an unlocated area (p "area"), not a site pin, 6 (2026-12-14) a kept older pin on a weak site becomes that area too
+// ("Hormuz" alone is not one of the strait's names, so v5 kept 37 such strait pins as points). A report placed under an older version is placed once more under the new one; a pin the new rules no
 // longer give is kept unless its name was only a government stand-in ("Tehran says").
-export const PLACE_V = 4;
+export const PLACE_V = 6;
 export function placeConflictReport(gz, item, conf, site) {
   const small = !!(gz && gz.__small), v = small ? PLACE_V : 1, i = item;
   if (!gz || (i.geo_c || 0) >= v) return { changed: false };
@@ -172,7 +183,12 @@ export function placeConflictReport(gz, item, conf, site) {
   const pc = conf.place_countries || conf.countries;
   let p = (site && site(text)) || placeIn(gz, text, pc) || (site && site.weak && site.weak(text));
   if (!p) p = placeCountry(gz, text, pc, partyCcs(conf.parties));
-  if (p) i.geo = { n: p.name, la: p.lat, lo: p.lon, p: p.prec, b: p.kind === "small" ? "gazetteer-small" : p.kind === "site" ? "site" : p.kind === "country" ? "country" : "gazetteer" };
+  if (p) i.geo = { n: p.name, la: p.lat, lo: p.lon, p: p.prec, b: p.kind === "small" ? "gazetteer-small" : p.kind === "site" ? "site" : p.kind === "area" ? "area" : p.kind === "country" ? "country" : "gazetteer",
+    ...(p.kind === "area" ? { r: p.r } : {}) };
+  else if (i.geo && i.geo.p === "site" && site && site.areaOf && site.areaOf(i.geo.n)) {
+    // a pin an older rule put on a site that is now a whole area (a strait): unlocated, never kept as a point
+    const a = site.areaOf(i.geo.n); i.geo = { n: a.name, la: a.lat, lo: a.lon, p: "area", b: "area", r: a.r };
+  }
   else if (i.geo && metonymOnly(text, i.geo.n)) delete i.geo;
   i.geo_c = v;
   const after = i.geo ? i.geo.n + "@" + i.geo.la + "," + i.geo.lo : "";

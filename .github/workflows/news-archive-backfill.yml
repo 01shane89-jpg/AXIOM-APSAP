@@ -1,0 +1,48 @@
+name: News archive backfill
+
+# One-time (and safe to repeat) recovery of news index days that rolled off before the long-term archive existed
+# (tools/news_archive.mjs backfill, rules newsarc-v1): each day file is read through the GitHub API as it was just before the
+# refresh job deleted it, and sealed with the commit it came from, into draft releases this run publishes (locked from then on).
+# Days already in the archive, and days still whole in the index, are left alone. Run by hand from the Actions tab, on main.
+on:
+  workflow_dispatch:
+    inputs:
+      from:
+        description: "First day to recover (YYYY-MM-DD); the index began on 2026-09-28"
+        required: false
+        default: "2026-09-28"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: news-archive
+  cancel-in-progress: false
+
+jobs:
+  backfill:
+    if: ${{ github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+      - name: Recover rolled-off days from the repository's history
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          FROM: ${{ inputs.from }}
+        run: node tools/news_archive.mjs backfill --from "$FROM"
+      # the manifests are a rebuildable index of the published (locked) days, kept as site data; push_rebase replays this one
+      # commit onto main's newest commit, as the refresh jobs do
+      - name: Commit the archive manifests
+        if: ${{ always() }}
+        run: |
+          node tools/seal_hidden.mjs  # hidden areas are sealed before anything is committed (tests/seal.test.mjs)
+          git add -N data/live/news-archive 2>/dev/null || true
+          if git diff --quiet -- data/live/news-archive; then echo "manifests unchanged"; exit 0; fi
+          git config user.name "github-actions[bot]"; git config user.email "41898729+github-actions[bot]@users.noreply.github.com"
+          git add data/live/news-archive
+          git commit -qm "News archive manifests $(date -u +'%Y-%m-%d %H:%MZ')"
+          bash tools/push_rebase.sh main theirs 5

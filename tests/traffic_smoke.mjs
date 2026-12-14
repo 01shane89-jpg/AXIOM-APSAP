@@ -8,6 +8,8 @@ import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
 import { extname, join, normalize } from "node:path";
 import { chromium } from "playwright";
+import { readFileSync } from "node:fs";
+const SOLD_JS = readFileSync("assets/osap-sold.js", "utf8");
 const OUT = process.env.OUT || "";
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".json": "application/json", ".png": "image/png", ".svg": "image/svg+xml" };
 const root = process.cwd();
@@ -50,6 +52,9 @@ const SHIPS = { type: "FeatureCollection", attribution: { aishub: "Open Waters A
 
 async function open(opts, mode = {}) {
   const ctx = await browser.newContext({ serviceWorkers: "block", ...opts });
+  /* the classic layout: the zoom-in thresholds here are measured on the map at full width; the desktop layout's left column
+     (assets/osap-desk.js) has its own test, tests/desk_layout_smoke.mjs */
+  await ctx.addInitScript(() => { try { localStorage.setItem("osap-desk", "off"); } catch (e) {} });
   const errors = [], air = [], sea = [], live = [];
   // live positions for the area on screen (netlify/edge-functions/osap-air.js); without mode.live the local server answers 404,
   // as GitHub Pages would, and the page keeps to the sweep
@@ -81,6 +86,7 @@ async function open(opts, mode = {}) {
   // otherwise it is not there (404, as on a preview), and the page asks Open Waters itself
   await ctx.route(/\/api\/ships\?/, (r) => {
     const u = r.request().url(); (mode.relayed || (mode.relayed = [])).push(u);
+    if (mode.relay === "sold") return r.fulfill({ status: 503, contentType: "text/plain", body: "not in the sold version" });
     if (mode.relay !== "ok") return r.fulfill({ status: 404, body: "" });
     return r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(SHIPS) });
   });
@@ -99,6 +105,8 @@ async function open(opts, mode = {}) {
     return r.fulfill({ status: 200, contentType: "application/geo+json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify(SHIPS) });
   });
   await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)(?!raw\.githubusercontent\.com\/.*\/live-air\/)(?!ais\.openwaters\.io)/, (r) => r.abort());
+  // the sold version (assets/osap-sold.js with OSAP_SOLD true, as the Netlify build writes it when OSAP_COMMERCIAL is on)
+  if (mode.sold) await ctx.route(/\/assets\/osap-sold\.js/, (r) => r.fulfill({ contentType: "text/javascript", body: SOLD_JS.replace("window.OSAP_SOLD = false;", "window.OSAP_SOLD = true;") }));
   await ctx.addInitScript(() => { try { localStorage.setItem("osap-home", "map"); } catch (e) {} });
   const p = await ctx.newPage(); p.on("pageerror", (e) => errors.push(e.message));
   await p.goto(base + "#th/timeline", { waitUntil: "domcontentloaded" });
@@ -212,6 +220,32 @@ const popWhere = (p, grp, test) => p.evaluate(([g, t]) => {
   ok((mode.relayed || []).length >= 1 && sea.length === 0 && c.sea === 5, "relay: ships come from /api/ships, Open Waters not asked from the browser (" + (mode.relayed || []).length + " relayed, " + sea.length + " direct, " + c.sea + " ships)");
   ok(await p.evaluate(() => window.OSAP_TRAFFIC.sea().via === "token"), "relay: the layer knows it used the token");
   ok(errors.length === 0, "relay: no page errors " + errors.join(" | "));
+  await ctx.close();
+}
+// ---------- sold version: Open Waters is never asked from the browser; the relay refuses until the commercial plan ----------
+{
+  const mode = { relay: "sold", sold: true };
+  const { ctx, p, errors, sea } = await open({ viewport: { width: 1360, height: 860 } }, mode);
+  ok(await p.evaluate(() => window.OSAP_SOLD === true), "sold: the page runs as the sold version");
+  await p.evaluate(() => { window.__asapMap.setView([13.4, 100.6], 10, { animate: false }); }); await om(p);
+  await p.check('#ml-sea input[data-trf="sea"]'); await p.waitForTimeout(1500);
+  await p.evaluate(() => { window.__asapMap.setView([13.6, 100.8], 10, { animate: false }); }); await p.waitForTimeout(1500);
+  const s = await p.evaluate(() => document.getElementById("trs-st").textContent), c = await count(p);
+  ok(sea.length === 0, "sold: Open Waters is not asked from the browser (" + sea.length + " direct requests)");
+  ok((mode.relayed || []).length === 1, "sold: the relay is asked once, then not again on this page (" + (mode.relayed || []).length + ")");
+  ok(/^Off in the paid version for now\./.test(s) && /free for personal use only/.test(s) && c.sea === 0, "sold: ships say they are off in the paid version, no ships drawn: " + s);
+  ok(errors.length === 0, "sold: no page errors " + errors.join(" | "));
+  await ctx.close();
+}
+// ---------- sold version once the commercial plan is in: ships come through the relay ----------
+{
+  const mode = { relay: "ok", sold: true };
+  const { ctx, p, errors, sea } = await open({ viewport: { width: 1360, height: 860 } }, mode);
+  await p.evaluate(() => { window.__asapMap.setView([13.4, 100.6], 10, { animate: false }); }); await om(p);
+  await p.check('#ml-sea input[data-trf="sea"]'); await p.waitForTimeout(1500);
+  const c = await count(p);
+  ok(sea.length === 0 && c.sea === 5 && await p.evaluate(() => window.OSAP_TRAFFIC.sea().via === "token"), "sold + plan: ships come through /api/ships only (" + sea.length + " direct, " + c.sea + " ships)");
+  ok(errors.length === 0, "sold + plan: no page errors " + errors.join(" | "));
   await ctx.close();
 }
 // ---------- sweep stopped: the map says the positions are old ----------

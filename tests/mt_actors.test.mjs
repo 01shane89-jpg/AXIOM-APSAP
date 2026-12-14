@@ -48,6 +48,15 @@ t("Chinese: the Taiwan Affairs Office as a Taiwan bureau, the China Coast Guard 
   assert.match(actorLost("獨家》澎湖艦驅離中國海警船", "Penghu ship driven from Chinese police boat"), /China Coast Guard/);
   assert.equal(actorLost("中國海警越界巡查", "China Coast Guard crosses the line to patrol"), "");
   assert.equal(actorLost("美國安局最高機密網路突故障", "Top Secret Network Failure at the US agency"), "", "美 + 國安局 is not Taiwan's NSB");
+  // 共軍 (the PLA, as Taiwan's press writes it), real lines from 20 Nov-14 Dec 2026
+  assert.match(actorLost("年給500美元誘民眾裝中國北斗衛星定位站恐助共軍犯台！ 全台已布建47站", "The Chinese government has given people $500 a year to install China's Beidou satellite positioning station, which is used by the Communist Party of Taiwan."), /共軍/);
+  assert.match(actorLost("國安官員：共軍百艦部署第一島鏈", "National Security Officer: 100 Korean Navy Ships Deployed in First Island Chain"), /共軍/);
+  assert.match(actorLost("共軍反腐持續 選人用人要求對黨忠誠", "The Communist Party continues to fight corruption"), /共軍/);
+  assert.equal(actorLost("共軍又「聯合戰備警巡」", "PLA conducts another joint combat readiness patrol"), "");
+  assert.equal(actorLost("共軍反腐持續", "Chinese military keeps up its anti-corruption drive"), "");
+  assert.equal(actorLost("國防部：未見中共軍演徵候", "Ministry of Defence: no signs of a CCP exercise"), "", "中共軍演 is the CCP's exercise, not 共軍");
+  assert.equal(protectActors("恐助共軍犯台"), "恐助 PLA 犯台");
+  assert.equal(protectActors("未見中共軍演徵候"), "未見中共軍演徵候");
 });
 t("Thai: party and agency names lost; ตร.ม. (square meters) is not the police", () => {
   assert.match(actorLost("ประชาธิปัตย์ เรียกร้อง นายกฯ สั่งการเอง", "Democracy calls for prime minister to take command"), /Democrat Party/);
@@ -79,3 +88,6 @@ t("Bengali, Greek, Spanish, Portuguese, Vietnamese (11 Dec additions)", () => {
   assert.equal(actorLost("ΗΠΑ: Καταιγίδα πλημμύρισε τους δρόμους του Λος Άντζελες", "Storm flooded streets of Los Angeles"), "", "a dropped place label is not a changed actor");
 });
 console.log(ok + " passed");
+// actors a translation ADDS ("Iran says it fired" for "tankers hit by projectiles") and denuncia read as "denies": run here so
+// the required-lines job runs them without a workflow change (the merge bot cannot merge workflow edits)
+await import("./mt_actor_added.test.mjs");

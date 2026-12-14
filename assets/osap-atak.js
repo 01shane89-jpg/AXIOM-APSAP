@@ -277,6 +277,8 @@
       var cur = q("#rv-seg [aria-pressed=true]") || q("#rv-seg .on"), mode = cur ? cur.getAttribute("data-rv-mode") : "";
       it.push(null, [null, "Layout"], ["map", "Map only", mode === "map"], ["split", "Map and list", mode === "split"], ["list", "List", mode === "list"]);
     }
+    /* the desktop layout's left column (assets/osap-desk.js): Saved layers over Data sets, wide screens only */
+    if (W.OSAP_DESK && W.OSAP_DESK.can && W.OSAP_DESK.can()) it.push(null, [null, "Desktop"], ["desk", "Saved layers panel on the left", W.OSAP_DESK.on()]);
     it.push(null, ["full", "Full screen", root.classList.contains("mapfull")]);
     return it;
   }
@@ -286,6 +288,7 @@
     else if (k === "compass") { if (W.OSAP_COMPASS.isOpen && W.OSAP_COMPASS.isOpen()) W.OSAP_COMPASS.close(); else W.OSAP_COMPASS.open(); }
     else if (k === "map" || k === "split" || k === "list") press('#rv-seg [data-rv-mode="' + k + '"]');
     else if (k === "full") press('#atk-tools [data-atk="full"]');
+    else if (k === "desk" && W.OSAP_DESK) W.OSAP_DESK.set(!W.OSAP_DESK.on());
     setTimeout(paintTools, 60);
   }
   /* the Plans list: [id, label, shown?, on?]; the old doors (ring > Plans, Route, Area, Reports) stay as they were */

@@ -109,6 +109,7 @@
 ["n14361793603",44.84082,20.40388,"rs",{"name":"DC Zemun","amenity":"clinic","healthcare":"clinic","healthcare:speciality":"neurology","opening_hours":"Mo-Fr 08:00-20:00; Sa 08:00-14:00"}],
 ["n14361793611",44.83955,20.40777,"rs",{"name":"Park Medica","amenity":"clinic","healthcare":"clinic","phone":"+381 11 3162010","website":"https://www.dzpark.rs","addr:housenumber":"5","addr:street":"Вртларска","opening_hours":"Mo-Fr 07:30-20:00; Sa 08:00-14:00"}],
 ["n14362292303",44.57189,20.42698,"rs",{"name":"Амбуланта Насеље Гај","emergency":"ambulance_station","addr:housenumber":"1а","addr:street":"Јединства"}],
+["n14391757818",45.75045,21.21612,"ro",{"name":"Ziva - Medical & Aesthetic Clinic","amenity":"clinic","healthcare":"clinic","healthcare:speciality":"plastic_surgery","phone":"+40 779 365 728","opening_hours":"Mo-Fr 11:00-19:00; Sa 10:00-15:00"}],
 ["n1472354298",45.77366,21.23832,"ro",{"name":"Centrul Medical DALMED","amenity":"clinic","healthcare":"clinic","emergency":"no"}],
 ["n2088656539",44.87364,20.08998,"rs",{"name":"Дом здравља Драган Фундук","amenity":"hospital","emergency":"yes"}],
 ["n2562955773",45.6831,21.9006,"ro",{"name":"Cabinet Stomatologic TRIDENT","amenity":"hospital","healthcare":"hospital","addr:housenumber":"3","addr:street":"Strada Bucegi","addr:city":"Lugoj","addr:postcode":"305500"}],

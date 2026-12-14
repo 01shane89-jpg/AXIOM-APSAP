@@ -1,7 +1,7 @@
 // Possible radar emitters from Sentinel-1 RFI flags (tools/rfi_lib.mjs, rules rfi-v1). Run from the repo root: node tests/rfi.test.mjs
 // Fixtures: a real RFI annotation (S1C pass over Cambodia, 27 Nov 2026) and its STAC item with tie points from the GeoTIFF.
 import fs from "node:fs";
-import { CONF, CONF_HIGH, confidence, ACT, BACK_GAP_LOOKS, holes, activity, RULES, FIX, SOURCE, SWATH, AZ_KM, BURST_MS, parseRfi, sceneRecord, mapper, sampleQuad, eachCell, findSites, prune, km, hull, cellOf, cellKey, newSites, burstLines, fixSite, fixSites, passLines, coverage, COV, LINE_KEEP_D, compactLines, expandLines, pruneLines, FIX_K, FIX_MAX_A, FIX_CAL } from "../tools/rfi_lib.mjs";
+import { NEWEST_MAX_H, newestTooOld, CONF, CONF_HIGH, confidence, ACT, BACK_GAP_LOOKS, holes, activity, RULES, FIX, SOURCE, SWATH, AZ_KM, BURST_MS, parseRfi, sceneRecord, mapper, sampleQuad, eachCell, findSites, prune, km, hull, cellOf, cellKey, newSites, burstLines, fixSite, fixSites, passLines, coverage, COV, LINE_KEEP_D, compactLines, expandLines, pruneLines, FIX_K, FIX_MAX_A, FIX_CAL } from "../tools/rfi_lib.mjs";
 
 let fails = 0;
 function ok(c, m) { console.log((c ? "PASS " : "FAIL ") + m); if (!c) fails++; }
@@ -241,5 +241,11 @@ ok(confidence({ ...cBase, fix: { a: 8, b: 4 } }).loc === "placed" && confidence(
 ok(confidence({ hits: 0, looks: 0, geo: 0 }).g === "low" && confidence({}).g === "low", "missing numbers grade low, never throw");
 ok(newSites({ rules: RULES, built: "x", src: SOURCE, sites: [{ ...bs1, cf: { g: "moderate" } }] }).sites[0].g === "moderate", "rfi-new.json carries the grade for Watch alerts");
 ok(FIX_CAL === "cal-v1" && FIX_K === 2 && Math.abs(FIX_MAX_A / FIX_K - 40 / 1.5) < 0.2, "cal-v1: ellipses widened 2x, the same 40 km cut scaled (the same sites stay placed)");
+{ // silent zero: a newest scene older than the limit turns the run red; fresh, missing or bad stamps do not
+  const N = Date.parse("2026-12-12T12:36:00Z");
+  ok(NEWEST_MAX_H === 24 && newestTooOld("2026-12-12T05:49:13Z", N) === null, "silent zero: a 7 h old newest scene is normal");
+  ok(Math.round(newestTooOld("2026-12-11T05:49:13Z", N)) === 31, "silent zero: a 31 h old newest scene goes red");
+  ok(newestTooOld(null, N) === null && newestTooOld("not a date", N) === null && newestTooOld("2026-12-10T00:00:00Z", N, 0) === null, "silent zero: no scenes yet, a bad stamp or no limit never fail the run");
+}
 console.log(fails ? fails + " FAILED" : "all passed");
 process.exit(fails ? 1 : 0);

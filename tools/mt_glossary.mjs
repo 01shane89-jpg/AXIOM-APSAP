@@ -105,12 +105,12 @@ const KEEP = [
 // "Syria"; Korean 이란 as "Iraq"; a Croatian "Russians fired on a school" as "a Syrian attack"). Measured on the stored
 // index, 2026-11-17: 43 of 1,278 English lines naming Iraq or Syria, nearly all wrong. Iran is not checked: the model writes
 // it for the Revolutionary Guard and the like, which is the reader's context, not an invention.
-const fold = (s) => String(s || "").normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+export const fold = (s) => String(s || "").normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 // The country's name in 68 languages (Intl.DisplayNames; a Latin, Cyrillic or Greek name without its last letter, for its
 // inflected forms: Iračana, Ιρακινή, Сирії), its capital, and the short forms the news uses (叙, 敘; Arabic سوري "Syrian").
 const LOCALES = ("af am ar az be bg bn bs ca cs cy da de el es et eu fa fi fil fr ga gl gu he hi hr hu hy id is it ja ka kk km kn " +
   "ko ky lo lt lv mk ml mn mr ms my ne nl no pa pl ps pt ro ru si sk sl so sq sr sv sw ta te th tk tr uk ur uz vi zh-Hans zh-Hant zu").split(" ");
-const named = (cc, extra) => {
+export const named = (cc, extra) => {
   const f = new Set(extra.split(" "));
   for (const l of LOCALES) {
     let n = ""; try { n = new Intl.DisplayNames([l], { type: "region" }).of(cc); } catch { continue; }

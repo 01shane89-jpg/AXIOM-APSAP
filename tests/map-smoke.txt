@@ -79,6 +79,7 @@ tests/ds_review_smoke.mjs
 tests/cf_verify_smoke.mjs
 tests/cf_match_smoke.mjs
 tests/cf_sensor_smoke.mjs
+tests/unlocated_smoke.mjs
 # Check it from space and the Sensor picture button on Story coverage cards (assets/osap-space.js, rules space-v1)
 tests/space_smoke.mjs
 tests/yoursky_smoke.mjs
@@ -120,6 +121,8 @@ tests/ledger_smoke.mjs
 tests/gap_smoke.mjs
 # Same story in other languages: AI proposals beside a claim ledger, never counted in it (assets/osap-ledger.js, data/live/ledger-x)
 tests/xlang_smoke.mjs
+# Claims and incident records: proposals and analyst links in a claim ledger, and the Iran tab's shipping incident records (assets/osap-incident-links.js)
+tests/incident_links_smoke.mjs
 tests/spikes_smoke.mjs
 tests/maploading_smoke.mjs
 tests/streets_english_smoke.mjs
@@ -164,6 +167,8 @@ tests/rfi_smoke.mjs
 # radar coverage and blind spots: long-press Terrain and the emitter pop-up, lowest height seen (assets/osap-radarcov.js)
 tests/radarcov_smoke.mjs
 tests/radarsite_smoke.mjs
+# the owner's Radar and GEOINT section (assets/osap-radarhub.js, locked): one place, a Radar button, phone and desktop
+tests/radarhub_smoke.mjs
 tests/guide_smoke.mjs
 # tips, the tour and Show me in the app: Settings switch, follow-ups, never over a window, fits a phone (assets/osap-tips.js)
 tests/tips_smoke.mjs
@@ -178,6 +183,9 @@ tests/bills_smoke.mjs
 # news search on Today skips misdated days after tomorrow and still covers today and the two days before (2026-11-18)
 tests/news_search_smoke.mjs
 tests/news_wide_smoke.mjs
+# the archive in news search: older reports past the index, further back, earliest report OSAP holds first, Full plan only
+tests/news_archive_smoke.mjs
+tests/archive_section_smoke.mjs
 # Sort (newest, most relevant, oldest) and the Filter sheet in news search, identical headlines folded (2026-12-04)
 tests/news_filter_smoke.mjs
 tests/news_speed_smoke.mjs
@@ -352,8 +360,11 @@ tests/split_map_full_smoke.mjs
 tests/brief_report_smoke.mjs
 tests/health_ops_smoke.mjs
 tests/health_saved_copy_smoke.mjs
+tests/health_on_top_smoke.mjs
 # Seen it before? (assets/osap-seenit.js): a photo checked against a made-up news picture archive, on Today, Photo check and a phone
 tests/seenit_smoke.mjs
+# Where this picture ran before (assets/osap-picorigin.js): a news report's earlier picture uses and old file date, from a made-up reuse archive
+tests/picorigin_smoke.mjs
 # Sharpest aerial base map (index.html AERIAL): government aerial photos over the satellite base, fill cleared, NAIP only without Esri
 tests/aerial_smoke.mjs
 # What the news is missing (assets/osap-attention.js): Today card ranks UN-plan countries by headlines per million people in need
@@ -367,5 +378,13 @@ tests/ugf_smoke.mjs
 tests/today_offer_smoke.mjs
 # every map info box has a set size and scrolls inside itself, title pinned, close button in view, map does not zoom (Shane 2026-12-07)
 tests/popup_size_smoke.mjs
+# the help chat: bottom right on a desktop, ? beside the toolbar on a phone, answers as text, buttons only point or open, no data changed (assets/osap-help.js)
+tests/help_smoke.mjs
+# the desktop layout: folder tree, Map layers and Data sets in a left column; folder boxes; locked layers never listed (Shane 2026-12-13)
+tests/desk_layout_smoke.mjs
+# imagery date in the readout strip: Esri capture date, NASA day, 2016 mosaic, plainly unknown (Shane 2026-12-13)
+tests/imgdate_smoke.mjs
+# Master timeline Layer, Record and Source lists built from the records, sources grouped by source type (Shane 2026-12-14)
+tests/tl_filter_lists_smoke.mjs
 # map info box docked at the side (bottom sheet on a narrow map), craft picture from Commons, Turn on all layers (Shane 2026-12-12)
 tests/popdock_smoke.mjs

@@ -174,6 +174,7 @@ gate = true;
   ok((await get(p, "data/live/news.js")) === 200 && (await get(p, "data/live/ucdp.js")) === 200 && (await get(p, "data/claims/th.json")) === 402, "Mid: news and conflict events 200, claims 402");
   ok(!(await p.evaluate(() => window.OSAP_TIER.owner())), "Mid: not the owner");
   ok(meta[uid(2)].osap_seen && meta[uid(2)].roles.join() === "mid", "Mid: last seen recorded, plan kept " + JSON.stringify(meta[uid(2)]));
+  ok(Date.now() - Date.parse(meta[uid(2)].osap_signin || 0) < 120e3, "Mid: the sign-in on the sign-in screen is recorded as the last sign-in " + JSON.stringify(meta[uid(2)].osap_signin));
   await p.evaluate(() => document.querySelector('#atk-tools [data-atk="mine"]').click()); await p.waitForTimeout(400);
   const dlg = await wall(p);
   ok(dlg && /Plan and sign-in/.test(dlg.text) && /needs the Full plan/.test(dlg.text) && dlg.x, "a locked tool opens Plan and sign-in, which can be closed: " + (dlg ? dlg.text.slice(0, 90) : ""));
@@ -225,11 +226,18 @@ for (const [tok, vp, tag] of [["tok-free", { width: 1400, height: 900 }, "deskto
   const top = await p.evaluate(() => {
     const T = document.getElementById("today"), a = T && T.querySelector("[data-acct]"), g = T && T.querySelector("[data-tdset]");
     const box = (el) => { if (!el) return null; const r = el.getBoundingClientRect(); return { l: Math.round(r.left), r: Math.round(r.right), t: Math.round(r.top), h: Math.round(r.height) }; };
-    return { today: !!(T && !T.hidden), acct: a ? a.textContent : null, up: !!(a && a.querySelector(".tdup")), a: box(a), g: box(g), gl: g ? g.getAttribute("aria-label") || g.textContent : null, sw: document.documentElement.scrollWidth, tw: T ? T.scrollWidth : 0, w: innerWidth };
+    const hd = T && T.querySelector("#td-head"), hb = hd ? hd.getBoundingClientRect() : null;
+    return { today: !!(T && !T.hidden), acct: a ? a.textContent : null, up: !!(a && a.querySelector(".tdup")), a: box(a), g: box(g), gl: g ? g.getAttribute("aria-label") || g.textContent : null, sw: document.documentElement.scrollWidth, tw: T ? T.scrollWidth : 0, w: innerWidth,
+      hd: hb ? { t: Math.round(hb.top), b: Math.round(hb.bottom) } : null, inHead: !!(hd && a && g && hd.contains(a) && hd.contains(g)), vh: innerHeight };
   });
   const free = tok === "tok-free";
   ok(top.today && top.acct === (free ? "freeFreeUpgrade" : "fullFull") && top.up === free, tag + " Today: the name and plan at the top" + (free ? ", with Upgrade" : ", no Upgrade on the top plan") + " " + JSON.stringify(top));
-  ok(top.a && top.g && top.a.t < 160 && top.g.t < 160 && top.a.r <= top.w && top.g.r <= top.w && top.a.h >= 40 && top.g.h >= 40 && top.tw <= top.w, tag + " Today: the chip and the Settings gear sit in the header, inside the screen, 40 px tall or more");
+  // measured against the header itself, not a fixed pixel line: the rows above the chip come out taller on some machines
+  // (CI on 12 Dec 2026 put both at 181 px on a 390 px phone, a cloud machine at 159 px, the old limit 160), so a fixed line failed
+  // while the chip was still in the header. In the header, side by side, inside the screen, in the top third, 40 px tall or more.
+  ok(top.a && top.g && top.inHead && top.hd && top.a.t >= top.hd.t && top.a.t + top.a.h <= top.hd.b + 1 && top.g.t + top.g.h <= top.hd.b + 1 && Math.abs(top.a.t - top.g.t) <= 4 &&
+    top.a.t < top.vh / 3 && top.a.r <= top.w && top.g.r <= top.w && top.a.h >= 40 && top.g.h >= 40 && top.tw <= top.w,
+    tag + " Today: the chip and the Settings gear sit in the header, inside the screen, 40 px tall or more " + JSON.stringify({ a: top.a, g: top.g, hd: top.hd }));
   if (process.env.SHOT_DIR) await p.screenshot({ path: process.env.SHOT_DIR + "/today-acct-" + tag + ".png" });
   await p.click("#today [data-acct]"); await p.waitForTimeout(300);
   const dlg = await wall(p);
@@ -737,6 +745,20 @@ delete env.OSAP_EARLY_ACCESS;
   ok(/Early access: Full is free for every account until paid plans open/.test((await wall(p) || {}).text || ""), "early access: the sign-in screen says new accounts get Full free");
   await p.screenshot({ path: process.env.SHOT_DIR ? process.env.SHOT_DIR + "/tier-wall-early.png" : "/dev/null" }).catch(() => {});
   await ctx.close();
+}
+// last sign-in (tools/owner.mjs signInPatch): only a page that has just signed in says so; a kept or renewed token never does
+{
+  ok(!meta[uid(6)].osap_signin, "a page opened with a kept token records no sign-in " + JSON.stringify(meta[uid(6)].osap_signin));
+  const ask = (tok, mark) => ACCOUNT(new Request(base + "api/osap-account", { headers: { authorization: "Bearer " + tok, ...(mark ? { "x-osap-signin": "1" } : {}) } }));
+  await ask("tok-early", false);
+  ok(!meta[uid(6)].osap_signin, "a plan check without the sign-in mark writes no sign-in time");
+  await ask("tok-early", true);
+  const t1 = meta[uid(6)].osap_signin;
+  ok(Date.now() - Date.parse(t1 || 0) < 10e3, "a plan check with the sign-in mark records the server's time " + t1);
+  await ask("tok-early", true);
+  ok(meta[uid(6)].osap_signin === t1 && meta[uid(6)].roles.join() === "", "asked again within a minute: nothing new is written, the rest of the account is kept");
+  const before = JSON.stringify(meta);
+  ok((await (await ask("forged", true)).json()).signedIn === false && JSON.stringify(meta) === before, "a forged token with the mark writes nothing to any account");
 }
 env.OSAP_EARLY_ACCESS = "off";
 {

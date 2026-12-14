@@ -7,6 +7,8 @@
        leaves to branches and ground.
      * Land change alerts, 30 m: NASA/JPL OPERA DIST-ALERT-HLS, the automatic vegetation-disturbance alert made from every
        Landsat and Sentinel-2 pass (HLS). It flags that plant cover dropped, not why.
+     * Water and floods, 30 m: NASA/JPL OPERA DSWx-S1 (from Sentinel-1 radar, through cloud) and DSWx-HLS (from Landsat and
+       Sentinel-2, which also catches partly flooded ground but not under cloud). Added 4 Dec 2026, second PR of this work.
    - Dates: NASA CMR granule search over the box (keyless, CORS "*"), one row per UTC day, then kept only where the GIBS layer
      has that day (GIBS DescribeDomains; a CMR day GIBS has not drawn yet is left out, not shown blank).
    - Pictures: NASA GIBS WMTS tiles (keyless, CORS "*") for that day, stitched in this browser onto a canvas cut to the box, or
@@ -43,7 +45,19 @@
       /* GIBS colormap OPERA_Vegetation_Disturbance_Status (v1.3), in plain words; "loss" = share of plant cover lost */
       legend: [[[18, 18, 18], "No change"], [[0, 85, 85], "First seen, under half lost"], [[137, 127, 78], "Seen again, under half lost"], [[222, 224, 67], "Confirmed, under half lost"],
         [[0, 136, 136], "First seen, half or more lost"], [[228, 135, 39], "Seen again, half or more lost"], [[224, 27, 7], "Confirmed, half or more lost"],
-        [[119, 119, 119], "Confirmed and over, under half"], [[221, 221, 221], "Confirmed and over, half or more"]] }
+        [[119, 119, 119], "Confirmed and over, under half"], [[221, 221, 221], "Confirmed and over, half or more"]] },
+    { id: "dswx-s1", name: "Water and floods from radar (OPERA DSWx-S1, 30 m)", tagTxt: "Water", short: "OPERA_L3_DSWX-S1_V1", layer: "OPERA_L3_Dynamic_Surface_Water_Extent-Sentinel-1",
+      tms: "GoogleMapsCompatible_Level12", nz: 12, res: "30 m", radar: false, lic: "opera",
+      good: "NASA's water map made from Sentinel-1 radar, so it works through cloud and at night, which is when floods happen. It marks open water and water standing under plants. High ground where water is unlikely, and slopes the radar cannot see, are greyed out. Compare Before with After to see where water spread.",
+      link: "https://www.jpl.nasa.gov/go/opera/products/dswx-product/",
+      /* GIBS colormap OPERA_Dynamic_Surface_Water_Extent_S1 (v1.3) */
+      legend: [[[255, 255, 255], "Not water"], [[0, 0, 255], "Open water"], [[0, 255, 0], "Water under plants"], [[200, 200, 200], "High ground, not mapped"], [[128, 128, 128], "Radar shadow, not mapped"]] },
+    { id: "dswx-hls", name: "Water from optical (OPERA DSWx-HLS, 30 m)", tagTxt: "Water", short: "OPERA_L3_DSWX-HLS_V1", layer: "OPERA_L3_Dynamic_Surface_Water_Extent-HLS",
+      tms: "GoogleMapsCompatible_Level12", nz: 12, res: "30 m", radar: false, lic: "opera",
+      good: "NASA's water map from every Landsat and Sentinel-2 pass. It also catches shallow and partly flooded ground, but cloud hides it (shown grey), so after heavy rain the radar water map above is usually the one to use.",
+      link: "https://www.jpl.nasa.gov/go/opera/products/dswx-product/",
+      /* GIBS colormap OPERA_Dynamic_Surface_Water_Extent (v1.3) */
+      legend: [[[255, 255, 255], "Not water"], [[0, 0, 255], "Open water"], [[180, 213, 244], "Partly water"], [[0, 255, 255], "Snow or ice"], [[175, 175, 175], "Cloud"]] }
   ];
   function srcOf(id) { return SRC.filter(function (s) { return s.id === id; })[0] || null; }
   function isoDay(ms) { return new Date(ms).toISOString().slice(0, 10); }
@@ -104,9 +118,10 @@
     return { before: before, after: after };
   }
   /* which source fits a report, from its words (plain keyword rules, not AI): plant-cover loss words -> change alerts; anything
-     else -> Sentinel-1 radar (cloud-proof, the widest coverage) */
+     else -> Sentinel-1 radar (cloud-proof, the widest coverage); flood words -> the radar water map (DSWx-S1) first */
   var DISTW = /\b(wild ?fires?|forest fires?|bush ?fires?|brush ?fires?|burn(ed|t)? (area|scars?)|deforest\w*|logging|clear(ed|ing) (land|forest)|land ?slides?|mudslides?|mining|quarr\w*|bulldoz\w*|plantations?|land grab\w*)\b/i;
-  function suggestSrc(text) { return DISTW.test(String(text || "")) ? "dist" : "s1"; }
+  var WATERW = /\b(flood\w*|inundat\w*|flash ?floods?|storm surge|dam (burst|break|breach|collapse)\w*|levees? (breach|broke)\w*|waterlogged|overflow\w*|submerged|under water)\b/i;
+  function suggestSrc(text) { var t = String(text || ""); return WATERW.test(t) ? "dswx-s1" : DISTW.test(t) ? "dist" : "s1"; }
   /* tiles for a box at a zoom that makes it about `target` pixels wide (up to the layer's own zoom, at most 36 tiles) */
   function mx(lon, z) { return (lon + 180) / 360 * 256 * Math.pow(2, z); }
   function my(lat, z) { var s = Math.sin(Math.max(-85.05, Math.min(85.05, lat)) * Math.PI / 180); return (0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)) * 256 * Math.pow(2, z); }
@@ -165,25 +180,61 @@
       draw(); paint();
     }).catch(function (e) { if (run !== S.run) return; d.busy = ""; d.err = "Could not list days: " + (e && e.message || e) + ". The Sentinel-2 pictures above still work."; draw(); });
   }
-  /* one day's tiles stitched onto a canvas cut to the box */
+  /* one day's tiles stitched onto a canvas cut to the box. GIBS sends a clear tile where it has no data, so clear parts are
+     hatched grey ("no NASA data here", never water), and a tile that failed to load is crossed and counted so it can be retried.
+     Tonle Sap, DSWx-S1 2026-12-09 and 2026-10-10: listed days whose passes miss the box drew as a dark square that read as "no water". */
+  function hatch(g, w, h) {
+    g.fillStyle = "#3a3a3a"; g.fillRect(0, 0, w, h);
+    g.strokeStyle = "#5c5c5c"; g.lineWidth = 2; g.beginPath();
+    for (var i = -h; i < w; i += 10) { g.moveTo(i, h); g.lineTo(i + h, 0); }
+    g.stroke();
+  }
+  /* share of the picture with data, leaving out tiles that failed (those are counted on their own) */
+  function coverOf(c, failed) {
+    try {
+      var w = c.width, px = c.getContext("2d").getImageData(0, 0, w, c.height).data, n = 0, on = 0;
+      for (var i = 0; i < px.length; i += 16) {
+        var x = (i >> 2) % w, y = Math.floor((i >> 2) / w);
+        if (failed.some(function (t) { return x >= t.dx && x < t.dx + 256 && y >= t.dy && y < t.dy + 256; })) continue;
+        n++; if (px[i + 3] > 0) on++;
+      }
+      return n ? on / n : 1;
+    } catch (e) { return 1; }
+  }
   function picture(src, day) {
     var s = srcOf(src), pl = plan(S.area, s.nz, 640);
     if (!pl) return Promise.reject(new Error("no area"));
-    var cv = D.createElement("canvas"); cv.width = pl.w; cv.height = pl.h;
-    var g = cv.getContext("2d"); g.fillStyle = "#202020"; g.fillRect(0, 0, pl.w, pl.h);
-    var bad = 0;
+    var tc = D.createElement("canvas"); tc.width = pl.w; tc.height = pl.h;
+    var tg = tc.getContext("2d"), failed = [];
     return Promise.all(pl.tiles.map(function (t) {
       return new Promise(function (res) {
         var im = new Image(); im.crossOrigin = "anonymous"; im.decoding = "async";
-        im.onload = function () { try { g.drawImage(im, t.dx, t.dy); } catch (e) { bad++; } res(); };
-        im.onerror = function () { bad++; res(); };
+        im.onload = function () { try { tg.drawImage(im, t.dx, t.dy); } catch (e) { failed.push(t); } res(); };
+        im.onerror = function () { failed.push(t); res(); };
         im.src = tileUrl(src, day, pl.z, t.y, t.x);
       });
     })).then(function () {
-      if (bad === pl.tiles.length) throw new Error("NASA GIBS had no picture for " + day + " here");
-      cv.setAttribute("role", "img"); cv.setAttribute("aria-label", s.name + ", " + day);
-      return { cv: cv, z: pl.z, bad: bad, n: pl.tiles.length };
+      if (failed.length === pl.tiles.length) throw new Error("The NASA map tiles for " + day + " did not load.");
+      var cover = coverOf(tc, failed);
+      var cv = D.createElement("canvas"); cv.width = pl.w; cv.height = pl.h;
+      var g = cv.getContext("2d"); hatch(g, pl.w, pl.h); g.drawImage(tc, 0, 0);
+      failed.forEach(function (t) {
+        g.strokeStyle = "#e8a33d"; g.lineWidth = 2; g.setLineDash([6, 4]); g.strokeRect(t.dx + 1, t.dy + 1, 254, 254); g.setLineDash([]);
+        g.beginPath(); g.moveTo(t.dx, t.dy); g.lineTo(t.dx + 256, t.dy + 256); g.moveTo(t.dx + 256, t.dy); g.lineTo(t.dx, t.dy + 256); g.stroke();
+      });
+      cv.setAttribute("role", "img"); cv.setAttribute("aria-label", s.name + ", " + day + (cover < 0.005 ? ", no NASA data in this box" : ""));
+      return { cv: cv, z: pl.z, bad: failed.length, n: pl.tiles.length, cover: cover };
     });
+  }
+  /* what the picture can't say on its own: an empty day, hatched no-data parts, tiles that did not load */
+  function picNote(p) {
+    if (!p || !p.cv) return "";
+    var t = [];
+    if (p.cover < 0.005) t.push("NASA has no data for this box on this day: the passes listed for it miss this area. Hatched grey means no picture, not water or land.");
+    else if (p.cover < 0.98) t.push("Hatched grey: no NASA data there (outside the passes), not water or land.");
+    if (p.bad) t.push(p.bad + " of " + p.n + " map tiles did not load (crossed in orange).");
+    if (!t.length) return "";
+    return '<p class="mut satrnote" style="font-size:12px;margin:4px 0 0">' + esc(t.join(" ")) + (p.bad ? ' <button type="button" data-satr-retry>Retry</button>' : "") + "</p>";
   }
   function paint() {
     var d = cur(), src = S.src, k = S.k;
@@ -191,7 +242,7 @@
       var day = d[w]; if (!day) return;
       var id = src + ":" + day;
       if (d.pics[id] || d.perr[id]) { attach(); return; }
-      d.pics[id] = picture(src, day).then(function (p) { if (S.k === k) { d.pics[id] = p; attach(); } return p; })
+      d.pics[id] = picture(src, day).then(function (p) { if (S.k === k) { d.pics[id] = p; if (p.bad || p.cover < 0.98) draw(); else attach(); } return p; })
         .catch(function (e) { if (S.k !== k) return; delete d.pics[id]; d.perr[id] = e && e.message || String(e); draw(); });
     });
   }
@@ -207,7 +258,7 @@
   }
   function legend(s) {
     if (!s.legend) return "";
-    return '<div class="satrleg" role="list" aria-label="Change alert colors" style="display:flex;flex-wrap:wrap;gap:2px 10px;font-size:11.5px;margin:2px 0 6px">' + s.legend.map(function (l) {
+    return '<div class="satrleg" role="list" aria-label="' + esc(s.tagTxt) + ' colors" style="display:flex;flex-wrap:wrap;gap:2px 10px;font-size:11.5px;margin:2px 0 6px">' + s.legend.map(function (l) {
       return '<span role="listitem" style="display:inline-flex;align-items:center;gap:4px"><i style="display:inline-block;width:12px;height:12px;border-radius:2px;border:1px solid var(--line,#999);background:rgb(' + l[0].join(",") + ')"></i>' + esc(l[1]) + "</span>";
     }).join("") + "</div>";
   }
@@ -223,7 +274,7 @@
       '<span class="tag" title="NASA pictures as published, not interpreted. Not AI.">NASA</span>' +
       '<label class="mut" for="satr-src">Source</label><select id="satr-src" data-satr="src">' + SRC.map(function (x) { return '<option value="' + x.id + '"' + (x.id === s.id ? " selected" : "") + ">" + esc(x.name) + "</option>"; }).join("") + "</select></div>" +
       '<p class="mut" style="font-size:12px;margin:0 0 4px">' + esc(s.good) + "</p>" + legend(s);
-    if (S.rep && S.rep.autoSrc && S.rep.srcPicked === s.id && s.id === "dist") h += '<p class="mut" style="font-size:12px;margin:0 0 4px">Change alerts picked from the report\'s words.</p>';
+    if (S.rep && S.rep.autoSrc && S.rep.srcPicked === s.id && s.id !== "s1") h += '<p class="mut" style="font-size:12px;margin:0 0 4px">' + esc(s.name.replace(/ \(.*$/, "")) + " picked from the report's words.</p>";
     if (d.err) h += '<p class="err" role="alert">' + esc(d.err) + "</p>";
     if (d.busy) h += '<p class="mut" role="status">' + esc(d.busy) + "</p>";
     if (!d.busy && !d.err && d.loaded) {
@@ -234,8 +285,8 @@
           [["before", "Before"], ["after", "After"], ["", "Off"]].map(function (x) { return '<button type="button" data-satr-map="' + x[0] + '" aria-pressed="' + (S.onMap === x[0]) + '"' + (x[0] && !d[x[0]] ? " disabled" : "") + ">" + x[1] + "</button>"; }).join("") + "</span></div>";
         h += '<div class="pics">' + [["before", "Before", b], ["after", "After", a]].map(function (x) {
           var e = x[2] && d.perr[s.id + ":" + x[2].day];
-          return '<figure data-satrpic="' + x[0] + '"><div class="ph" style="min-height:120px">' + (x[2] ? (e ? '<span class="err" style="padding:8px">' + esc(e) + "</span>" : "<span>Loading picture…</span>") : "<span>Pick a day below</span>") + "</div>" +
-            "<figcaption>" + capLine(s, x[2], x[1]) + "</figcaption></figure>";
+          return '<figure data-satrpic="' + x[0] + '"><div class="ph" style="min-height:120px">' + (x[2] ? (e ? '<span class="err" style="padding:8px">' + esc(e) + ' <button type="button" data-satr-retry>Retry</button></span>' : "<span>Loading picture…</span>") : "<span>Pick a day below</span>") + "</div>" +
+            "<figcaption>" + capLine(s, x[2], x[1]) + (x[2] ? picNote(d.pics[s.id + ":" + x[2].day]) : "") + "</figcaption></figure>";
         }).join("") + "</div>";
         if (s.radar && b && a) h += '<p class="mut" style="font-size:12px;margin:0 0 4px">' + (shared ? "Both days are on the same orbit track, so a change in brightness is a change on the ground or in the water." : "These two days are on different orbit tracks: the satellite looked from another angle, so brightness can differ when nothing changed. Pick a day with the same track to compare.") + "</p>";
         h += '<div class="lst"><table><thead><tr><th>Day (UTC)</th>' + (s.radar ? '<th title="The same track means the same look angle">Orbit track</th>' : "<th>Passes</th>") + "<th></th></tr></thead><tbody>" + d.rows.slice(0, 60).map(function (r) {
@@ -247,7 +298,7 @@
     }
     var y = new Date().getUTCFullYear();
     h += '<p class="mut" style="font-size:11.5px;margin:4px 0 0">' + s.res + ' pixels. Days from NASA <a href="https://cmr.earthdata.nasa.gov/search" target="_blank" rel="noopener noreferrer">CMR</a>, pictures from NASA <a href="https://www.earthdata.nasa.gov/engage/open-data-services-software/earthdata-developer-portal/gibs-api" target="_blank" rel="noopener noreferrer">GIBS</a>. ' +
-      (s.lic === "opera" ? 'NASA/JPL <a href="' + s.link + '" target="_blank" rel="noopener noreferrer">OPERA</a>, no restriction on use; contains modified Copernicus Sentinel data ' + y + (s.id === "dist" ? " and Landsat data (USGS/NASA)" : "") + "." :
+      (s.lic === "opera" ? 'NASA/JPL <a href="' + s.link + '" target="_blank" rel="noopener noreferrer">OPERA</a>, no restriction on use; contains modified Copernicus Sentinel data ' + y + (s.id === "dist" || s.id === "dswx-hls" ? " and Landsat data (USGS/NASA)" : "") + "." :
         'NASA-ISRO <a href="' + s.link + '" target="_blank" rel="noopener noreferrer">NISAR</a> L-band data from NASA, free and open.') + "</p>";
     return h;
   }
@@ -280,11 +331,12 @@
   function onMap(which) { S.onMap = which === "before" || which === "after" ? which : ""; mapLayer(); draw(); }
   function clear() { S.run++; S.onMap = ""; mapLayer(); S.k = ""; S.area = null; S.D = {}; host = null; }
   D.addEventListener("click", function (e) {
-    var t = e.target.closest && e.target.closest("[data-satr-pick],[data-satr-map]"); if (!t || !host || !host.contains(t)) return;
+    var t = e.target.closest && e.target.closest("[data-satr-pick],[data-satr-map],[data-satr-retry]"); if (!t || !host || !host.contains(t)) return;
+    if (t.hasAttribute("data-satr-retry")) { var d = cur(); ["before", "after"].forEach(function (w) { var id = S.src + ":" + d[w], p = d.pics[id]; if (p && p.bad) delete d.pics[id]; delete d.perr[id]; }); draw(); paint(); return; }
     if (t.hasAttribute("data-satr-pick")) pick(t.getAttribute("data-satr-pick"), t.getAttribute("data-day")); else onMap(t.getAttribute("data-satr-map"));
   });
   D.addEventListener("change", function (e) { var t = e.target; if (t && t.getAttribute && t.getAttribute("data-satr") === "src" && host && host.contains(t)) setSrc(t.value); });
   W.OSAP_SATRADAR = { into: into, src: setSrc, pick: pick, onMap: onMap, clear: clear, _t: T,
     state: function () { var d = cur(); return { src: S.src, area: S.area, rows: d.rows.map(function (r) { return r.day; }), before: d.before, after: d.after, busy: d.busy, err: d.err, hidden: d.hidden || 0, onMap: S.onMap,
-      pics: Object.keys(d.pics).filter(function (k) { return d.pics[k] && d.pics[k].cv; }), perr: Object.assign({}, d.perr) }; } };
+      pics: Object.keys(d.pics).filter(function (k) { return d.pics[k] && d.pics[k].cv; }), picInfo: Object.keys(d.pics).filter(function (k) { return d.pics[k] && d.pics[k].cv; }).reduce(function (o, k) { o[k] = { cover: Math.round(d.pics[k].cover * 100) / 100, bad: d.pics[k].bad }; return o; }, {}), perr: Object.assign({}, d.perr) }; } };
 })();

@@ -1,4 +1,4 @@
-{"cc":"ug","at":"2026-11-14T10:58:46Z","base":"2026-11-14T10:56:36Z","m":[
+{"cc":"ug","at":"2026-12-13T04:03:28Z","base":"2026-12-13T04:02:20Z","m":[
 ["n10013084873",1.09045,34.17842,{"communication:mobile_phone":"yes","man_made":"mast","tower:type":"communication"}],
 ["n10020254376",1.10355,34.18213,{"man_made":"mast","tower:type":"communication"}],
 ["n10033769914",1.05948,34.22316,{"man_made":"mast","tower:type":"communication"}],
@@ -58,8 +58,8 @@
 ["n13026973653",0.33321,32.47236,{"man_made":"tower","tower:construction":"lattice","tower:type":"communication"}],
 ["n13026973941",0.32087,32.49123,{"man_made":"tower","tower:construction":"lattice","tower:type":"communication"}],
 ["n13026974824",0.32659,32.49792,{"man_made":"tower","tower:construction":"lattice","tower:type":"communication"}],
-["n13026975333",0.33617,32.4975,{"man_made":"tower","tower:construction":"lattice","tower:type":"communication"}],
-["n13026975334",0.33618,32.49781,{"man_made":"tower","tower:construction":"lattice","tower:type":"communication"}],
+["n13026975333",0.33617,32.49746,{"man_made":"tower","tower:construction":"lattice","tower:type":"communication"}],
+["n13026975334",0.33618,32.49777,{"man_made":"tower","tower:construction":"lattice","tower:type":"communication"}],
 ["n13031920650",0.39737,32.64802,{"man_made":"tower","tower:construction":"lattice","tower:type":"communication"}],
 ["n1313846371",0.36515,32.60299,{"man_made":"tower","tower:construction":"freestanding","tower:type":"communication"}],
 ["n13169241071",0.28899,32.45226,{"man_made":"tower","tower:construction":"lattice","tower:type":"communication"}],
@@ -75,9 +75,6 @@
 ["n14252478665",0.34279,32.44973,{"man_made":"tower","tower:construction":"lattice","tower:type":"communication"}],
 ["n14252597777",2.44907,32.37843,{"man_made":"tower","tower:type":"communication"}],
 ["n14352185684",0.25757,32.50821,{"man_made":"mast","tower:type":"communication"}],
-["n14365238577",0.36302,32.51023,{"man_made":"tower","tower:construction":"lattice","tower:type":"communication"}],
-["n14365238835",0.34312,32.48636,{"man_made":"tower","tower:construction":"lattice","tower:type":"communication"}],
-["n14365239206",0.34202,32.50308,{"man_made":"tower","tower:construction":"lattice","tower:type":"communication"}],
 ["n1735425362",0.28357,32.58223,{"man_made":"tower","tower:type":"communication"}],
 ["n1816765629",3.61016,33.709,{"man_made":"tower","name":"MTN GSM Tower","tower:type":"communication"}],
 ["n1842091958",2.22498,34.245,{"man_made":"tower","tower:type":"communication"}],

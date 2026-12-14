@@ -131,6 +131,7 @@
 ["n7072523456",-13.07702,-74.2619,"pe",{"name":"Simpapata","amenity":"clinic","operator":"Gobierno Regional"}],
 ["n7072548379",-12.0856,-75.53676,"pe",{"name":"San Jose de Quero","amenity":"clinic","operator":"Gobierno Regional","addr:street":"Jirón Hipolito Hunanue"}],
 ["n7072594306",-12.12738,-75.43458,"pe",{"name":"San Juan de Jarpa","amenity":"clinic","operator":"Gobierno Regional","addr:full":"Jirón Cuzco - Barrio Union"}],
+["n7073030002",-13.21216,-75.78547,"pe",{"name":"San Juan de Yánac","amenity":"clinic","healthcare":"clinic","operator":"Gobierno Regional","operator:type":"government","phone":"+51 56 261421","addr:full":"Centro Poblado San Carlos, Lote 67"}],
 ["n7073033085",-12.09884,-75.29358,"pe",{"name":"San Juan de Iscos","amenity":"clinic","healthcare":"clinic","operator":"Gobierno Regional","operator:type":"government","addr:full":"Barrio Chaupimarca"}],
 ["n7073033086",-12.11329,-75.29727,"pe",{"name":"Tinyari Grande","amenity":"clinic","healthcare":"clinic","operator":"Gobierno Regional","operator:type":"government","addr:full":"Barrio la Florida"}],
 ["n7073033541",-12.08182,-74.86929,"pe",{"name":"San Isidro de Acobamba","amenity":"clinic","operator":"Gobierno Regional","phone":"+51 993466091"}],

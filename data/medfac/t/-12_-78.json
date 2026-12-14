@@ -124,6 +124,7 @@
 ["n7073289189",-10.14033,-76.62248,"pe",{"name":"San Miguel de Cauri","amenity":"clinic","healthcare":"clinic","healthcare:speciality":"general","operator":"Gobierno Regional","operator:type":"public","addr:street":"Jirón Chacracocha","addr:city":"San Miguel de Cauri","opening_hours":"Mo-Su 07:00-22:00"}],
 ["n7073503392",-10.05811,-76.48521,"pe",{"name":"Chaulan","amenity":"clinic","operator":"Gobierno Regional","phone":"+51 947005328"}],
 ["n7073535187",-10.33875,-76.18318,"pe",{"name":"San Rafael","amenity":"clinic","operator":"Gobierno Regional","phone":"+51 951061045","addr:street":"Jirón Progreso"}],
+["n7073544331",-10.40398,-76.57298,"pe",{"name":"Andahuayla","amenity":"clinic","healthcare":"clinic","operator":"Gobierno Regional","operator:type":"government"}],
 ["n7073770933",-10.47041,-76.3548,"pe",{"name":"Sta. Ana de Tusi","amenity":"clinic","operator":"Gobierno Regional","phone":"+51 966907771"}],
 ["n7080096096",-11.91507,-76.67316,"pe",{"name":"Buenos Aires","amenity":"clinic","operator":"Gobierno Regional","phone":"+511 3539672","addr:full":"Calle Mariano Melgar Mz. Bo Lte. 6 - Asociación Pueblo Nuevo"}],
 ["n7080096097",-11.92365,-76.65203,"pe",{"name":"Huayaringa Alta","amenity":"clinic","healthcare":"clinic","operator":"Gobierno Regional","operator:type":"government","phone":"+511 3559720"}],

@@ -37,6 +37,10 @@ export const LOCKED = [
     kind: "SIGINT / planning", groups: ["radar", "geoint"], assets: ["assets/osap-radarcov.js", "assets/osap-radarsite.js"], live: {}, jobs: [],
   },
   {
+    id: "hub", name: "Radar and GEOINT in one place: the locked layers and tools an account can open, gathered at the top of Map overlays, with a Radar button on the map (Shane 12 Dec 2026)",
+    kind: "SIGINT / GEOINT", groups: ["radar", "geoint"], assets: ["assets/osap-radarhub.js"], live: {}, jobs: [],
+  },
+  {
     id: "gnss", name: "GPS interference (jamming) map",
     kind: "SIGINT (EW detection)", groups: [], assets: ["assets/osap-gnss.js"],
     live: { "live-air": ["gnss-state.json"] }, data: [/^data\/live\/gnss\//],

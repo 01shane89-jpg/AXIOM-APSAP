@@ -68,6 +68,8 @@ jobs:
       - run: node tests/sensors.test.mjs
       # ships gone quiet near chokepoints and AIS position jumps (tools/darkships_lib.mjs, rules dark-v1)
       - run: node tests/darkships.test.mjs
+      # OSAP's own ship sources for it (tools/ais_sources.mjs): licences, sold-version filter, parsers, merging
+      - run: node tests/ais_sources.test.mjs
       # shipping chokepoints against last year and World Bank Pink Sheet prices (tools/choke_lib.mjs, rules choke-v1)
       - run: node tests/choke.test.mjs
       # military aircraft flying an orbit and emergency squawks (tools/milpat_lib.mjs, rules milpat-v1)
@@ -92,6 +94,11 @@ jobs:
       - run: node tests/picture.test.mjs
       # Claim ledger: disputed stories followed past 72 hours (tools/ledger_lib.mjs, tools/claim_ledger.mjs, rules ledger-v1)
       - run: node tests/ledger.test.mjs
+      # How many voices, really: at most N separate voices behind a ledger's outlets, an upper bound, never a rating (tools/voices_lib.mjs, rules voices-v1)
+      - run: node tests/voices.test.mjs
+      # Claims and incident records: the incident registry (tools/incident_registry_lib.mjs, incidents-v1), machine proposals between claims and
+      # records (assets/osap-incident-match.js, imatch-v1) and the analyst's owner-only link decisions (tools/claim_link_lib.mjs)
+      - run: node tests/incident_registry.test.mjs
       # Gap meter: official line beside the instruments, five fixed pairs, never a verdict (assets/osap-gap.js, rules gap-v1)
       - run: node tests/gap.test.mjs
       # Same story in other languages: AI proposals beside the claim ledgers, off without VOYAGE_API_KEY (tools/xlang_lib.mjs, rules xmatch-v1)
@@ -102,10 +109,24 @@ jobs:
       - run: node tests/yoursky.test.mjs
       # Ask about this country (tools/ask_lib.mjs, netlify/functions/osap-ask.mjs): cited answers only, plan, quota, off without the key
       - run: node tests/ask.test.mjs
+      # The help chat (tools/help_lib.mjs, netlify/functions/osap-help.mjs): guide-only answers, plan cut before retrieval, no locked
+      # feature, buttons only open or point, per-asker and daily cost caps, guide-only answer with no key (stand-in model)
+      - run: node tests/help.test.mjs
+      # long-term news archive (tools/news_archive_lib.mjs, tools/news_archive.mjs, netlify/functions/osap-news-archive.mjs): sealed days
+      # never replaced, SHA-256 checked, Full plan only, paid mode and hidden areas, paging, earliest report OSAP holds
+      - run: node tests/news_archive.test.mjs
+      # GDELT article links in the archive (tools/gdelt_lib.mjs, tools/gdelt_archive.mjs): formats, conflict events only, headline from the link, both collections searched, GDELT named, Wayback link
+      - run: node tests/gdelt_archive.test.mjs
+      # the archive's word index (tools/news_wix_lib.mjs, tools/news_wix.mjs, ?v=2 in netlify/functions/osap-news-archive.mjs): Boolean
+      # queries, shards read by byte range, rebuild only what changed, used tags never reused, paid mode, paging, provenance
+      - run: node tests/news_wix.test.mjs
+      # dead original links in the Archive (tools/link_health.mjs, ?check= in netlify/functions/osap-news-archive.mjs): gone vs unknown,
+      # soft 404s, redirects to the front page, no private addresses (also after a redirect), Full plan only, address never logged
+      - run: node tests/link_health.test.mjs
       # Official briefing transcripts (tools/transcribe_lib.mjs, tools/refresh_transcripts.mjs): official sources only, cost caps,
       # provenance, hallucination filter, off without the key (stand-in service, needs ffmpeg)
       - run: |
-          command -v ffmpeg >/dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null; }
+          bash tools/ci_install_ffmpeg.sh
           node tests/transcribe.test.mjs
       # team shared cases (tools/cases.mjs, netlify/functions/osap-cases.mjs): roles, case isolation, decision records
       - run: node tests/cases.test.mjs
@@ -242,6 +263,8 @@ jobs:
       - run: node tests/trailmap.test.mjs
       # Share this trail (assets/osap-trail.js): the first report is the first outlet on the story to make the claim
       - run: node tests/trail.test.mjs
+      # a national outlet's world wire copy is left out of its country (tools/wire_elsewhere.mjs; Antigua.news)
+      - run: node tests/wire_elsewhere.test.mjs
       - run: node tests/feedparse_image.test.mjs
       - run: node tests/news_pics.test.mjs
       # news item dates: outlets that write local time as UTC, and no item dated in the future (tools/news_date.mjs)
@@ -265,6 +288,8 @@ jobs:
       - run: node tests/commsplan.test.mjs
       - run: node tests/gazetteer.test.mjs
       - run: node tests/cf_iran_sites.test.mjs
+      # unlocated reports (only a sea area or strait named): shaded areas, never points, never paired by position
+      - run: node tests/unlocated_area.test.mjs
       - run: node tests/history_pins.test.mjs
       - run: node tests/country_bounds.test.mjs
       - run: node tests/illum.test.mjs
@@ -297,6 +322,8 @@ jobs:
       - run: node tests/boolq.test.mjs
       # flash alerts: which push alerts are flash first reports, flash-only watches, one corroboration follow-up (tools/flash_lib.mjs)
       - run: node tests/flash.test.mjs
+      # GDACS types that time out keep their last alerts for up to 24 h (tools/gdacs_keep.mjs, 14 Dec 2026)
+      - run: node tests/gdacs_keep.test.mjs
       - run: node tests/flash_loop.test.mjs
       # alert speed scorecard: what it reads from the flash loop's log, targets (tools/speed_scorecard.mjs)
       - run: node tests/speed_scorecard.test.mjs
@@ -371,6 +398,8 @@ jobs:
       - run: node tests/photocheck.test.mjs
       # Seen it before?: picture prints, match rules, border trim, file labels, the print job's archive (assets/osap-seenit.js, tools/refresh_prints.mjs)
       - run: node tests/seenit.test.mjs
+      # Where this picture ran before: picture groups from the prints, the file date in a picture's address (assets/osap-picorigin.js, tools/prints_reuse.mjs)
+      - run: node tests/picorigin.test.mjs
       # the bundle AXIOM imports: framing and digest, non-commercial sources left out, curated records unchanged (tools/axiom_bundle_lib.mjs)
       - run: node tests/axiom_bundle.test.mjs
       # every app file index.html loads is saved by the service worker for offline use

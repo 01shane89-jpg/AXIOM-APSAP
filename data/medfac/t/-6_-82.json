@@ -6,6 +6,8 @@
 ["n13818196901",-5.18535,-80.66486,"pe",{"name":"Laboratorio Labonorte","amenity":"clinic"}],
 ["n14087567508",-5.17975,-80.61339,"pe",{"amenity":"clinic","healthcare":"clinic","healthcare:speciality":"occupational","operator":"Privado","operator:type":"private","addr:city":"Castilla","osap:withheld":"1"}],
 ["n14140303034",-4.17205,-80.06544,"ec",{"name":"huaca","amenity":"hospital","healthcare":"hospital","operator":"turismo","operator:type":"private"}],
+["n14388377901",-5.19785,-80.6204,"pe",{"name":"Liga Contra El Cáncer","amenity":"clinic"}],
+["n14388378901",-5.19795,-80.61987,"pe",{"name":"Hospital de la Solidaridad","amenity":"hospital"}],
 ["n3283309057",-4.15641,-80.00507,"ec",{"name":"Puesto de Salud Cruzpamba","amenity":"hospital","healthcare":"hospital","operator":"Ministerio de Salud Pública"}],
 ["n3284215675",-4.19955,-80.12418,"ec",{"name":"Subcentro de Salud Sabanilla","amenity":"hospital","operator":"MSP"}],
 ["n4002617838",-5.19643,-80.62776,"pe",{"name":"Oncosalud","amenity":"clinic"}],

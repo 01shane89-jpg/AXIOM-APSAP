@@ -25,7 +25,7 @@
 //
 // Comps are app_metadata.osap_comp = { tier, until (ISO or null = no end), by: { uid, role }, at }. tools/owner.mjs planOf()
 // reads them (compActive), so every gate (data, Ask, push, cases) sees the comp. A paid plan the account also has is kept.
-import { isOwner, compActive } from "./owner.mjs";
+import { isOwner, compActive, lastSignInOf } from "./owner.mjs";
 export { compActive };
 
 export const AUDIT = "osap-admin-audit/1";
@@ -91,7 +91,7 @@ export function lookupRow(u, plan, ownersCsv, now = Date.now()) {
     confirmedAt: u.confirmed_at || u.confirmedAt || null,
     confirmationSent: u.confirmation_sent_at || u.confirmationSentAt || null,
     recoverySent: u.recovery_sent_at || u.recoverySentAt || null,
-    lastSignIn: u.last_sign_in_at || u.lastSignInAt || null,
+    lastSignIn: lastSignInOf(u),
     lastSeen: m.osap_seen || null,
     signIn: m.provider || u.provider || "email",
     plan,

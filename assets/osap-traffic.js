@@ -23,6 +23,7 @@
   var W = window, D = document;
   var AIR = "https://raw.githubusercontent.com/01shane89-jpg/AXIOM-APSAP/live-air/";
   var SEA = "https://ais.openwaters.io/v1/vessels", SEA_RELAY = "/api/ships";
+  var SOLD_OFF = "off in the paid version";
   var OW_CREDIT = "Vessel positions: Open Waters AIS (openwaters.io/ais/)";
   var OW_HTML = 'Vessel positions: <a href="https://openwaters.io/ais/" target="_blank" rel="noopener noreferrer">Open Waters AIS (openwaters.io/ais/)</a>';
   // live positions for the area on screen, asked through OSAP's own server (netlify/edge-functions/osap-air.js) every 15 s
@@ -38,7 +39,7 @@
   KINDS.forEach(function (k) { if (S.k[k[0]] == null) S.k[k[0]] = true; });
   var map = null, renAir = null, renSea = null, renSel = null, gAir = null, gSea = null, timer = null, mvT = null, tick = 0;
   var A = { idx: null, cells: {}, err: "", busy: false, note: "", shown: 0, live: null, lerr: "", lbusy: false, loff: false, lnote: "" };
-  var V = { list: {}, err: "", busy: false, note: "", shown: 0, trunc: false, attr: {}, at: 0, roff: false, via: "" };
+  var V = { list: {}, err: "", busy: false, note: "", shown: 0, trunc: false, attr: {}, at: 0, roff: false, soff: false, via: "" };
   var gSel = null, gAirT = null, gSeaT = null, SEL = null;
 
   function lsGet() { try { return JSON.parse(localStorage.getItem(LSK) || "null"); } catch (e) { return null; } }
@@ -59,6 +60,19 @@
      from Open Waters anonymously. A relay that says it is not there (no token, signed out, preview without /api) is not asked
      again on this page; one that failed once is skipped for this request only. */
   function seaGet(relayQs, direct, ms) {
+    /* the sold version (assets/osap-sold.js) never asks Open Waters from the browser: their free tier is personal use only, and
+       OSAP promised them (29 Nov 2026) that the paid app uses their data only through OSAP's server once a commercial plan is
+       in place. The relay refuses in the sold version until then ("not in the sold version", 503), so the layer says it is off
+       in the paid version instead of quietly falling back to anonymous requests (licence ledger, 13 Dec 2026). */
+    if (W.OSAP_SOLD) {
+      if (V.soff || !/^https?:$/.test(location.protocol)) { V.soff = true; return Promise.reject(new Error(SOLD_OFF)); }
+      return getJson(SEA_RELAY + "?" + relayQs, ms).then(function (j) { V.via = "token"; return j; }, function (e) {
+        var m = String(e && e.message);
+        if (/^HTTP 401/.test(m)) throw new Error("sign in to see ships");
+        if (/^HTTP (400|403|404|405|503)/.test(m)) { V.soff = true; throw new Error(SOLD_OFF); }
+        throw e;
+      });
+    }
     if (V.roff || !/^https?:$/.test(location.protocol)) return getJson(direct, ms).then(function (j) { V.via = "direct"; return j; });
     return getJson(SEA_RELAY + "?" + relayQs, ms).then(function (j) { V.via = "token"; return j; }, function (e) {
       if (/^HTTP (400|401|403|404|405|503)/.test(String(e && e.message))) V.roff = true;
@@ -614,6 +628,7 @@
   function seaStatus() {
     if (!S.sea) return "Off. Switch on to load.";
     if (V.note === "zoom") return "<b>Zoom in to see ships.</b> The free ship feed answers for about 10° × 10° at a time, so OSAP asks for up to " + MAX_BOXES + " such boxes.";
+    if (V.soff && !V.at) return "<b>Off in the paid version for now.</b> OSAP's ship positions come from Open Waters AIS, which is free for personal use only, and OSAP's commercial plan with them is not in place yet. Aircraft and the other layers are not affected.";
     if (V.err && !V.at) return "Could not load ships (" + esc(V.err) + ").";
     if (!V.at) return "Loading…";
     return "Updated " + esc(zt(V.at)) + ". " + V.shown.toLocaleString() + " ships on screen" + (V.busy ? ", refreshing…" : "") + "." +

@@ -12,7 +12,7 @@
    - Live feeds (ThaiWater, GISTDA) are never cached here; the page handles their failure itself.
    - Map tiles from other hosts: cached as they are viewed, capped at MAX_TILES entries. Tiles a person saved for offline use
      (assets/osap-offline.js) live in their own cache, OFFLINE, which is read first and never trimmed. */
-const VERSION = "5484d227854a";
+const VERSION = "d6fb2bd8dbb9";
 const SHELL = "asap-shell-" + VERSION, TILES = "asap-tiles", MAX_TILES = 1500, OFFLINE = "osap-offline";
 // A phone on a slow connection opens from its saved copies rather than waiting: feed files wait at most DATA_WAIT ms and the
 // page itself PAGE_WAIT ms for the network; the network copy keeps downloading and is used on the next open.
@@ -21,7 +21,7 @@ const DATA_WAIT = 1200, PAGE_WAIT = 2500;
 // for the network copy (10 Dec 2026: a phone showed the daily summary saved on 27 Nov, 13 days old, while the site's was new).
 const OLD_COPY_MS = 6 * 3600e3, OLD_WAIT = 8000;
 const oldCopy = (r) => { const t = Date.parse((r && r.headers.get("date")) || ""); return isFinite(t) && Date.now() - t > OLD_COPY_MS; };
-const OWNER_ONLY = [/^\/locked\//, /^\/data\/live\/gnss\//, /^\/assets\/osap-(rfi|radarcov|radarsite|gnss|darkships|airdark|satplanes|planes-lib|planes-worker|quiet|ugf|ugf-data)\.js$/];
+const OWNER_ONLY = [/^\/locked\//, /^\/data\/live\/gnss\//, /^\/assets\/osap-(rfi|radarcov|radarsite|radarhub|gnss|darkships|airdark|satplanes|planes-lib|planes-worker|quiet|ugf|ugf-data)\.js$/];
 const PRECACHE = [
 "./",
 "index.html",
@@ -444,6 +444,8 @@ const PRECACHE = [
 "assets/osap-space.js",
 "assets/osap-cf-code.js",
 "assets/osap-cf-match.js",
+"assets/osap-incident-match.js",
+"assets/osap-incident-links.js",
 "assets/osap-cf-russia-ukraine.js",
 "assets/osap-cf-thailand.js",
 "assets/osap-cf-history.js",
@@ -489,6 +491,7 @@ const PRECACHE = [
 "assets/osap-tools.js",
 "assets/osap-zonetime.js",
 "assets/osap-atak.js",
+"assets/osap-imgdate.js",
 "assets/osap-tidy.js",
 "assets/osap-cpick.js",
 "assets/osap-install.js",
@@ -496,6 +499,7 @@ const PRECACHE = [
 "assets/osap-points.js",
 "assets/osap-ptdeclutter.js",
 "assets/osap-places.js",
+"assets/osap-desk.js",
 "assets/osap-display.js",
 "assets/osap-mlfold.js",
 "assets/osap-3d.js",
@@ -592,9 +596,11 @@ const PRECACHE = [
 "assets/osap-milref.js", "assets/osap-milmap.js",
 "assets/osap-photocheck.js",
 "assets/osap-seenit.js",
+"assets/osap-picorigin.js",
 "assets/osap-skyline.js",
 "assets/osap-guide.js",
 "assets/osap-tips.js",
+"assets/osap-help.js",
 "assets/osap-i18n.js",
 "assets/i18n/th.js",
 "assets/i18n/vi.js",
@@ -633,6 +639,7 @@ const PRECACHE = [
 "assets/osap-warngeo.js",
 "assets/osap-airspace.js",
 "assets/osap-today.js",
+"assets/osap-archive.js",
 "assets/osap-orig.js",
 "assets/osap-mycountries.js",
 "assets/osap-empty.js",

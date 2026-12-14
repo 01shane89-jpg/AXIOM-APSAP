@@ -22,6 +22,9 @@ let fails = 0;
 function ok(c, m) { console.log((c ? "PASS " : "FAIL ") + m); if (!c) fails++; }
 async function open(opts, hash) {
   const ctx = await browser.newContext({ serviceWorkers: "block", ...opts });
+  /* the classic layout: this test measures the map at full width; the desktop layout's left column and folded Reports list
+     (assets/osap-desk.js) have their own test, tests/desk_layout_smoke.mjs */
+  await ctx.addInitScript(() => { try { localStorage.setItem("osap-desk", "off"); } catch (e) {} });
   await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.abort());
   await ctx.addInitScript(() => { try { localStorage.setItem("osap-home", "map"); } catch (e) {} });
   const p = await ctx.newPage(), errors = [];

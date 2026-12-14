@@ -44,7 +44,8 @@ for (const id of ["start", "toolbar", "terrain", "comms", "medplan", "lz", "mywo
 // every toolbar button and ring action the app shows is named in the guide
 const named = await p.evaluate(() => {
   const g = document.querySelector("#guidedlg .gbody").textContent;
-  const tools = [...document.querySelectorAll("#atk-tools .atk-list button")].map((b) => b.getAttribute("aria-label")).filter(Boolean);
+  // a locked button (data-osap-locked, e.g. the owner's Radar button, assets/osap-radarhub.js) is never named in the guide everyone reads
+  const tools = [...document.querySelectorAll("#atk-tools .atk-list button:not([data-osap-locked])")].map((b) => b.getAttribute("aria-label")).filter(Boolean);
   return { tools, missing: tools.filter((t) => g.indexOf(t) < 0) };
 });
 ok(named.tools.length >= 15, "toolbar read", named.tools.length);

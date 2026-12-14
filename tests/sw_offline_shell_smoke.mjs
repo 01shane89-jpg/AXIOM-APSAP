@@ -58,8 +58,15 @@ ok((await rel()).page === "A", "release A open", await rel());
 // page once, as on a phone, so the page is opened again until the new release shows)
 async function moveTo(r) {
   release = r;
-  await p.evaluate(() => navigator.serviceWorker.getRegistration().then((g) => g && g.update()));
-  await p.waitForFunction(async (r) => (await caches.keys()).includes("asap-shell-rel" + r), r, { timeout: 60000 });
+  // the update check is asked again until the new release is saved: with a slow answer (CI runners, 5 failures 10-13 Dec) the
+  // page's own check, started by its last load, is still asking for the old sw.js, and WebKit then either folds this check into
+  // it (no new release found) or drops it as "Script sw.js load failed" when the page reloads under it. A phone does the same and
+  // finds the release on its next open; what this test checks is what the phone shows offline after that.
+  for (let i = 0; ; i++) {
+    await p.evaluate(() => navigator.serviceWorker.getRegistration().then((g) => g && g.update())).catch((e) => console.log("update check cut short, asking again: " + String(e.message || e).split("\n")[0]));
+    try { await p.waitForFunction(async (r) => (await caches.keys()).includes("asap-shell-rel" + r), r, { timeout: 15000 }); break; }
+    catch (e) { if (i >= 5) throw e; }
+  }
   await p.waitForFunction(() => navigator.serviceWorker.controller && navigator.serviceWorker.controller.state === "activated", null, { timeout: 30000 });
   let on;
   for (let i = 0; i < 5; i++) { await p.goto(base + "#ww/map").catch(() => {});   // the take-over can reload the page under this navigation

@@ -216,7 +216,7 @@ ok((await mod.default(new Request(BASE + "/api/osap-qa", { method: "PUT" }))).st
   const html = fs.readFileSync(new URL("../index.html", import.meta.url), "utf8");
   ok(/OSAP_TIER\.lockedPane\(src\.options\.pane\)/.test(html) && /box\.toggleAttribute\("data-osap-locked", !!lockedPop\)/.test(html), "a locked layer's pop-up moved into the Report panel marks it to be left out");
   ok(/rvRingAt\(\{ lat: ll\.lat, lon: ll\.lng \}, lockedPop\)/.test(html) && /pane: lockedRing \? "rvlockpane" : "rvpane"/.test(html) && listed.includes("rvlockpane"), "the ring round an owner-only item is drawn in a pane the screenshot leaves out");
-  for (const sel of ["#ml-rfi", "#ml-gnss", "#ml-dark", "#ml-airdark", "#ml-quiet", "#radarcov", "#rc-onmap", "#td-quiet", "#satpl", ".leaflet-popup-pane", ".leaflet-tooltip-pane", ".osap-locked-orbit", "[data-osap-locked]"])
+  for (const sel of ["#ml-locked", "[data-rhb]", ".rhctl", "#ml-rfi", "#ml-gnss", "#ml-dark", "#ml-airdark", "#ml-quiet", "#radarcov", "#rc-onmap", "#td-quiet", "#satpl", ".leaflet-popup-pane", ".leaflet-tooltip-pane", ".osap-locked-orbit", "[data-osap-locked]"])
     ok(tier.includes('"' + sel + '"') || tier.includes(sel.replace(/^\./, "")), "QA screenshots leave out " + sel);
   for (const f of LOCKED) for (const a of f.assets || []) {
     const src = fs.existsSync(new URL("../" + a, import.meta.url)) ? fs.readFileSync(new URL("../" + a, import.meta.url), "utf8") : "";

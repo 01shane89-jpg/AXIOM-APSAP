@@ -61,7 +61,7 @@ const popAt = (p, la, lo) => p.evaluate(([la, lo]) => {
 {
   const { ctx, p, errors, got } = await open({ viewport: { width: 1360, height: 860 } });
   await om(p); await p.waitForTimeout(400);
-  ok(await shown(p, '#atk-om #ml-air #ml-gnss input[data-gnss="on"]'), "desktop: GPS interference switch in Overlays > Live aircraft");
+  ok(await shown(p, '#atk-om #ml-locked #ml-gnss input[data-gnss="on"]'), "desktop: GPS interference switch in Overlays > Radar and GEOINT (yours only)");
   ok(await p.evaluate(() => /GPS interference \(last 24 h\)/.test(document.getElementById("ml-gnss").textContent)), "desktop: row named GPS interference (last 24 h)");
   ok(await p.evaluate(() => { const t = document.querySelector("#ml-gnss .gnsskey").textContent; return /High 50%\+/.test(t) && /Medium/.test(t) && /Low/.test(t) && /Normal/.test(t); }), "desktop: legend with high / medium / low / normal");
   ok(await p.evaluate(() => { const t = document.getElementById("ml-gnss").textContent; return /no data, not no jamming/.test(t) && /adsb\.fi/.test(t) && /NC/.test(t) && /adsb\.lol/.test(t) && /ODbL/.test(t); }), "desktop: caveat and credits naming adsb.fi (NC) and adsb.lol (ODbL)");

@@ -28,6 +28,14 @@ function png(rgb) {
   const raw = Buffer.concat(Array(w).fill(row)), ih = Buffer.alloc(13); ih.writeUInt32BE(w, 0); ih.writeUInt32BE(w, 4); ih[8] = 8; ih[9] = 2;
   return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk("IHDR", ih), chunk("IDAT", deflateSync(raw)), chunk("IEND", Buffer.alloc(0))]);
 }
+// a clear 256 x 256 PNG: what GIBS sends where it has no data
+function pngClear() {
+  const w = 256, row = Buffer.alloc(1 + w * 4), raw = Buffer.concat(Array(w).fill(row)), ih = Buffer.alloc(13); ih.writeUInt32BE(w, 0); ih.writeUInt32BE(w, 4); ih[8] = 8; ih[9] = 6;
+  return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk("IHDR", ih), chunk("IDAT", deflateSync(raw)), chunk("IEND", Buffer.alloc(0))]);
+}
+// NISAR 5 Nov: a listed day whose passes miss the box (all tiles clear). Change alerts 20 Nov: the first tile fails once.
+const CLEAR = new Set(["NISAR_L2_Geocoded_Polarimetric_Covariance 2026-11-05"]);
+let failOnce = "OPERA_L3_DIST-ALERT-HLS_Color_Index 2026-11-20";
 // one color per day so the pictures show which day was drawn
 const COL = { "2026-11-30": [200, 40, 40], "2026-11-24": [40, 200, 40], "2026-11-26": [40, 40, 200], "2026-11-14": [200, 200, 40], "2026-11-17": [90, 90, 220], "2026-12-01": [224, 27, 7], "2026-11-20": [222, 224, 67] };
 const iso = (s) => s + "T23:08:52.000Z";
@@ -35,6 +43,8 @@ const CMR = {
   "OPERA_L2_RTC-S1_V1": [["OPERA_L2_RTC-S1_T062-132018-IW2_x", "2026-11-30"], ["OPERA_L2_RTC-S1_T062-132019-IW2_x", "2026-11-29"], ["OPERA_L2_RTC-S1_T172-367372-IW2_x", "2026-11-26"], ["OPERA_L2_RTC-S1_T062-132018-IW2_y", "2026-11-24"], ["OPERA_L2_RTC-S1_T172-367372-IW2_y", "2026-11-14"]],
   "NISAR_L2_GCOV_V1": [["NISAR_L2_PR_GCOV_036_004_D_082_4005_DHDH_A_x", "2026-11-17"], ["NISAR_L2_PR_GCOV_035_004_D_082_4005_DHDH_A_x", "2026-11-05"]],
   "OPERA_L3_DIST-ALERT-HLS_V1": [["OPERA_L3_DIST-ALERT-HLS_T47PPR_a", "2026-12-01"], ["OPERA_L3_DIST-ALERT-HLS_T47PPR_b", "2026-11-20"]],
+  "OPERA_L3_DSWX-S1_V1": [["OPERA_L3_DSWx-S1_T47PPR_a", "2026-11-30"], ["OPERA_L3_DSWx-S1_T47PPR_b", "2026-11-24"]],
+  "OPERA_L3_DSWX-HLS_V1": [["OPERA_L3_DSWx-HLS_T47PPR_a", "2026-12-01"]],
 };
 const DOMAIN = "<Domains><DimensionDomain><ows:Identifier>time</ows:Identifier><Domain>2026-09-01/2026-11-28/P1D,2026-11-30/2026-12-02/P1D</Domain></DimensionDomain></Domains>";
 const browser = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {});
@@ -54,6 +64,8 @@ async function context(opts) {
     }
     if (/^https:\/\/gibs\.earthdata\.nasa\.gov\/wmts\/epsg3857\/best\/1\.0\.0\/.*\/all\//.test(u)) return r.fulfill({ status: 200, contentType: "text/xml", headers: cors, body: DOMAIN });
     const m = /^https:\/\/gibs\.earthdata\.nasa\.gov\/wmts\/epsg3857\/best\/([^/]+)\/default\/(\d{4}-\d\d-\d\d)\//.exec(u);
+    if (m && failOnce === m[1] + " " + m[2]) { failOnce = ""; log.tiles.push(m[1] + " " + m[2] + " failed"); return r.fulfill({ status: 503, headers: cors, body: "" }); }
+    if (m && CLEAR.has(m[1] + " " + m[2])) { log.tiles.push(m[1] + " " + m[2]); return r.fulfill({ status: 200, contentType: "image/png", headers: cors, body: pngClear() }); }
     if (m) { log.tiles.push(m[1] + " " + m[2]); return r.fulfill({ status: 200, contentType: "image/png", headers: cors, body: png(COL[m[2]] || [128, 128, 128]) }); }
     if (/^https:\/\/earth-search\.aws\.element84\.com\/v1\/search\?/.test(u)) return r.fulfill({ status: 200, contentType: "application/geo+json", headers: cors, body: JSON.stringify({ type: "FeatureCollection", features: [], links: [] }) });
     return r.abort();
@@ -109,10 +121,24 @@ const two = (p) => p.waitForFunction(() => document.querySelectorAll("#satrad fi
   st = await p.evaluate(() => window.OSAP_SATRADAR.state());
   ok(st.after === "2026-11-17" && st.before === "2026-11-05" && st.onMap === "", "NISAR: its own days; switching source takes the map layer off");
   ok(await p.evaluate(() => !document.querySelector(".leaflet-satrpane-pane .osap-satr")), "no radar layer left on the map after the switch");
+  await two(p);
+  await p.waitForFunction(() => /no data for this box/.test((document.querySelector('#satrad [data-satrpic="before"] figcaption') || {}).textContent || ""), null, { timeout: 10000 }).catch(() => {});
+  const nd = await p.evaluate(() => ({ info: window.OSAP_SATRADAR.state().picInfo, cap: document.querySelector('#satrad [data-satrpic="before"] figcaption').textContent, capA: document.querySelector('#satrad [data-satrpic="after"] figcaption').textContent }));
+  ok(nd.info["nisar:2026-11-05"] && nd.info["nisar:2026-11-05"].cover === 0 && /NASA has no data for this box on this day/.test(nd.cap) && /not water or land/.test(nd.cap), "a listed day with no data in the box says so, not a dark square that reads as no water: " + JSON.stringify(nd.info));
+  ok(!/no data|did not load/.test(nd.capA), "a full picture carries no note");
+  if (OUT) await (await p.$("#satrad .pics")).screenshot({ path: OUT + "/satradar-nodata.png" });
+  const hatchPx = await mid(p, "before");
+  ok(hatchPx && (near(hatchPx, [58, 58, 58]) || near(hatchPx, [92, 92, 92])), "the empty picture is hatched grey " + JSON.stringify(hatchPx));
   await p.selectOption("#satrad select[data-satr=src]", "dist");
   await p.waitForFunction(() => window.OSAP_SATRADAR.state().src === "dist" && window.OSAP_SATRADAR.state().rows.length === 2, null, { timeout: 10000 }).catch(() => {});
   await two(p);
   ok(near(await mid(p, "after"), COL["2026-12-01"]), "change alerts drawn from the DIST-ALERT tiles");
+  await p.waitForFunction(() => /did not load/.test((document.querySelector('#satrad [data-satrpic="before"] figcaption') || {}).textContent || ""), null, { timeout: 10000 }).catch(() => {});
+  ok(/1 of \d+ map tiles did not load/.test(await p.textContent('#satrad [data-satrpic="before"] figcaption')) && !/no NASA data/.test(await p.textContent('#satrad [data-satrpic="before"] figcaption')) && !!(await p.$('#satrad [data-satrpic="before"] [data-satr-retry]')), "a tile that failed is counted, with Retry, and not called no data");
+  if (OUT) await (await p.$("#satrad .pics")).screenshot({ path: OUT + "/satradar-tilefail.png" });
+  await p.click('#satrad [data-satrpic="before"] [data-satr-retry]');
+  await p.waitForFunction(() => { const i = window.OSAP_SATRADAR.state().picInfo["dist:2026-11-20"]; return i && i.bad === 0; }, null, { timeout: 10000 }).catch(() => {});
+  ok((await p.evaluate(() => window.OSAP_SATRADAR.state().picInfo["dist:2026-11-20"] || {})).bad === 0 && !/did not load/.test(await p.textContent('#satrad [data-satrpic="before"] figcaption')) && near(await mid(p, "before"), COL["2026-11-20"]), "Retry loads the missing tile and the note goes");
   const leg = await p.textContent("#satrad .satrleg");
   ok(/Confirmed, half or more lost/.test(leg) && /No change/.test(leg), "change alert legend in plain words");
   ok(await p.evaluate(() => JSON.parse(localStorage.getItem("osap-satradar")).src) === "dist", "the source is kept in this browser");
@@ -142,6 +168,18 @@ const two = (p) => p.waitForFunction(() => document.querySelectorAll("#satrad fi
   await p.evaluate(() => window.OSAP_SAT.openAt(13.75, 100.5, { when: "2026-11-25T08:00:00Z", title: "Logging clears forest", text: "Illegal logging clears forest reserve" }));
   await p.waitForFunction(() => window.OSAP_SATRADAR.state().src === "dist" && window.OSAP_SATRADAR.state().rows.length > 0, null, { timeout: 20000 }).catch(() => {});
   ok((await p.evaluate(() => window.OSAP_SATRADAR.state().src)) === "dist" && /picked from the report's words/.test(await p.textContent("#satrad")), "logging report: change alerts picked from its words");
+  await p.evaluate(() => window.OSAP_SAT.close());
+  log.tiles = [];
+  await p.evaluate(() => window.OSAP_SAT.openAt(13.75, 100.5, { when: "2026-11-25T08:00:00Z", title: "Flash floods", text: "Flash floods submerge villages after monsoon rain" }));
+  await p.waitForFunction(() => window.OSAP_SATRADAR.state().src === "dswx-s1" && window.OSAP_SATRADAR.state().rows.length > 0, null, { timeout: 20000 }).catch(() => {});
+  await two(p);
+  const w = await p.evaluate(() => window.OSAP_SATRADAR.state());
+  ok(w.src === "dswx-s1" && w.before === "2026-11-24" && w.after === "2026-11-30" && /Water and floods from radar picked from the report's words/.test(await p.textContent("#satrad")), "flood report: the radar water map, Before 24 Nov, After 30 Nov");
+  ok(/Water under plants/.test(await p.textContent("#satrad .satrleg")) && log.tiles.some((t) => t === "OPERA_L3_Dynamic_Surface_Water_Extent-Sentinel-1 2026-11-30"), "water legend shown; water tiles of the After day drawn");
+  await p.selectOption("#satrad select[data-satr=src]", "dswx-hls");
+  await p.waitForFunction(() => window.OSAP_SATRADAR.state().src === "dswx-hls" && window.OSAP_SATRADAR.state().rows.length === 1, null, { timeout: 10000 }).catch(() => {});
+  const hs = await p.evaluate(() => window.OSAP_SATRADAR.state());
+  ok(hs.after === "2026-12-01" && hs.before === "" && /Cloud/.test(await p.textContent("#satrad .satrleg")) && /Landsat/.test(await p.textContent("#satrad")), "optical water map: one day, cloud in the legend, Landsat credited");
   ok(errors.length === 0, "no page errors " + errors.join(" | "));
   await ctx.close();
 }

@@ -178,9 +178,17 @@
   }
 
   /* ---------- the plan ---------- */
+  /* a sign-in has just happened (a password, a new account, an email link; never a token renewal): the next plan check tells
+     the server, which keeps the time for the owner's Users list (tools/owner.mjs signInPatch). Kept for this tab, so it
+     survives the reload that follows a sign-in. */
+  var K_SIGNIN = "osap-signin-mark";
+  function markSignIn() { sSet(K_SIGNIN, "1"); }
   function account(a) {
-    return fetch("api/osap-account", { cache: "no-store", headers: a ? { authorization: "Bearer " + a.access_token } : {} })
-      .then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (j) { if (!j || !j.gate) throw 0; return j; });
+    var h = {}, mark = !!(a && sGet(K_SIGNIN));
+    if (a) h.authorization = "Bearer " + a.access_token;
+    if (mark) h["x-osap-signin"] = "1";
+    return fetch("api/osap-account", { cache: "no-store", headers: h })
+      .then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (j) { if (!j || !j.gate) throw 0; if (mark && j.signedIn) sSet(K_SIGNIN, null); return j; });
   }
   function tier() { return (CFG && CFG.tier) || "free"; }
   function needTool(k) { return (CFG && CFG.rules.tools[k]) || "free"; }
@@ -379,6 +387,8 @@
     return a("terms.html", "Terms of Service") + ", " + a("privacy.html", "Privacy Policy") + and + a("refunds.html", "Refund Policy");
   }
   function fmt(t) { return t ? esc(String(t).replace("T", " ").replace(/:\d\d(\.\d+)?Z$/, "Z")) : "never"; }
+  /* last sign-in: empty means OSAP has no record (it keeps one only from 2026-12-13, tools/owner.mjs lastSignInOf) */
+  function fmtSignIn(t) { return t ? fmt(t) : "not recorded"; }
   /* Sort by any column (Shane 2026-12-08: "sort these according to the columns data as i see fit"): a header is a button,
      the first click sorts one way, the next the other; empty values ("never", "not yet", no note) always go last. The choice
      is kept on this device. */
@@ -438,7 +448,7 @@
     return "<p>" + u.count + (u.count === 1 ? " account" : " accounts") + (st ? "" : ", most recently active first") + ". Choose a column heading to sort by it. Times are Zulu. Last used is updated at most once an hour.</p>" +
       '<div class="trusers"><table>' + headRow("users") + "<tbody>" +
       sorted("users", u.users).map(function (r) {
-        return "<tr><td>" + esc(r.email) + (r.owner ? " <i>owner</i>" : "") + "</td><td>" + esc(r.team ? "Team" : name(r.tier)) + "</td><td>" + fmt(r.lastSeen) + "</td><td>" + fmt(r.lastSignIn) +
+        return "<tr><td>" + esc(r.email) + (r.owner ? " <i>owner</i>" : "") + "</td><td>" + esc(r.team ? "Team" : name(r.tier)) + "</td><td>" + fmt(r.lastSeen) + "</td><td>" + fmtSignIn(r.lastSignIn) +
           "</td><td>" + fmt(r.joined) + "</td><td>" + (r.confirmed ? "yes" : "no") + "</td><td>" + (r.terms ? fmt(r.terms) : "not yet") + "</td></tr>";
       }).join("") + "</tbody></table></div>" +
       '<div class="trbtns"><button type="button" class="refresh" data-tr="users">Refresh</button></div>' + codesHtml();
@@ -561,14 +571,14 @@
      map panes (tests/qa_notes.test.mjs checks every locked file against LOCKED_PANES). The form shows the picture and has
      "Leave out the screenshot". */
   var H2C = "assets/vendor/html2canvas-1.4.1.min.js";
-  var LOCKED_GLOBALS = ["OSAP_RFI", "OSAP_RADARCOV", "OSAP_GNSS", "OSAP_DARK", "OSAP_AIRDARK", "OSAP_SATPLANES", "OSAP_QUIET"];
+  var LOCKED_GLOBALS = ["OSAP_RFI", "OSAP_RADARCOV", "OSAP_GNSS", "OSAP_DARK", "OSAP_AIRDARK", "OSAP_SATPLANES", "OSAP_QUIET", "OSAP_RADARHUB"];
   function lockedHere() { return !!(CFG && CFG.owner) || LOCKED_GLOBALS.some(function (g) { return !!W[g]; }); }
   /* the map panes the locked scripts draw into (tools/locked.mjs assets; orbpane = the orbit finder in assets/osap-drones.js;
      rvlockpane = the ring index.html draws round an owner-only item opened in the Report panel) */
   var LOCKED_PANES = ["rfipane", "rclines", "rcpane", "rspane", "rsmark", "gnsspane", "darkpane", "airdarkpane", "satplpane", "quietpane", "ugfpane", "orbpane", "rvlockpane"];
   /* their panels, legend lines and on-map bars; pop-ups and tooltips are left out too (a locked one would name what it shows) */
   var LOCKED_HIDE = LOCKED_PANES.map(function (p) { return ".leaflet-" + p + "-pane"; }).concat([".leaflet-popup-pane", "#popdock", ".leaflet-tooltip-pane",
-    "#ml-rfi", "#ml-gnss", "#ml-dark", "#ml-airdark", "#ml-quiet", "#ml-ugf", "#radarcov", "#rc-onmap", "#td-quiet", "#satpl",
+    "#ml-rfi", "#ml-gnss", "#ml-dark", "#ml-airdark", "#ml-quiet", "#ml-ugf", "#ml-locked", "[data-rhb]", ".rhctl", "#radarcov", "#rc-onmap", "#td-quiet", "#satpl",
     '[data-lg="rfi"]', '[data-lg="radarcov"]', '[data-lg="radarsite"]', '[data-lg="darkships"]', '[data-lg="airdark"]', '[data-lg="quiet"]', '[data-lg="ugf"]',
     ".osap-locked-orbit", "[data-osap-locked]", ".maplibregl-map"]).join(",");
   function lockedPane(n) { return LOCKED_PANES.indexOf(String(n || "")) >= 0; }
@@ -696,7 +706,7 @@
       h += '<div class="trusers"><table><tbody>' + row("Email", esc(a.email) + (a.staff ? " <i>" + esc(STAFF[a.staff] || a.staff) + "</i>" : "")) +
         row("Plan", esc(name(a.plan)) + " <span class=\"obs\">from: " + esc(a.planFrom) + "</span>") + row("Paid subscription", sub) + row("Comp", comp) +
         row("Email confirmed", a.confirmed ? "yes, " + fmt(a.confirmedAt) : "<b>no</b>" + (a.confirmationSent ? " (confirmation sent " + fmt(a.confirmationSent) + ")" : "")) +
-        row("Signs in with", esc(a.signIn)) + row("Last sign-in", fmt(a.lastSignIn)) + row("Last used", fmt(a.lastSeen)) +
+        row("Signs in with", esc(a.signIn)) + row("Last sign-in", fmtSignIn(a.lastSignIn)) + row("Last used", fmt(a.lastSeen)) +
         row("Reset email last sent", fmt(a.recoverySent)) + row("Joined", fmt(a.joined)) + "</tbody></table></div>";
       var staffT = !!a.staff && !(own && a.staff === "support");
       if (a.staff === "owner") h += '<p class="obs">This is the owner\'s account. Nothing can be changed here.</p>';
@@ -1126,10 +1136,10 @@
       return;
     }
     UI.busy = true; say(k === "signup" ? "Creating your account…" : k === "newpw" ? "Saving your password…" : "Signing in…");
-    if (k === "signin") tokenGrant({ grant_type: "password", username: em, password: pw }).then(function () { return signedIn("Signed in."); }).catch(fail);
+    if (k === "signin") tokenGrant({ grant_type: "password", username: em, password: pw }).then(function () { markSignIn(); return signedIn("Signed in."); }).catch(fail);
     else if (k === "signup") jsonPost("/signup", { email: em, password: pw, data: { osap_terms: { version: CFG.terms && CFG.terms.version, at: new Date().toISOString() } } }).then(function (u) {
       UI.busy = false; UI.mode = isWall() ? "signin" : "plans";
-      if (u && u.access_token) { keep(u); return signedIn("Account made."); }
+      if (u && u.access_token) { keep(u); markSignIn(); return signedIn("Account made."); }
       say("Account made. Open the confirmation email we sent to " + em + ", then sign in here.");
     }).catch(fail);
     else if (k === "newpw") {
@@ -1253,6 +1263,7 @@
     var rec = m[1] === "recovery";
     return jsonPost("/verify", { token: decodeURIComponent(m[2]), type: rec ? "recovery" : "signup" }).then(function (t) {
       if (!keep(t)) throw new Error("no token");
+      markSignIn();
       if (!rec && isWall()) { location.reload(); return true; }
       /* a reset link signs in for one purpose: the new password. Kept for this tab, so a reload asks again. */
       if (rec) { UI.recover = true; sSet(K_NEWPW, "1"); }
