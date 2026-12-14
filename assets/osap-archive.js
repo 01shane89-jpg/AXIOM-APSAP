@@ -24,11 +24,55 @@
   var F = { q: "", from: "", to: "", ccs: [], outlets: [], osap: true, gdelt: true, hideG: false, hideM: false, order: "oldest" };
   var R = { key: "", busy: false, err: "", need: "", total: 0, exact: true, months: {}, rows: [], next: null, held: 0, notIdx: [], failed: [], earliest: null, sel: null };
   var D = { trail: null, after: null, trailKey: "", afterKey: "" };
+  var LH = {};   // original link -> { busy } or the server's answer { link: ok|gone|unknown, why }: old pages rot, so a dead one is marked
   var sheet = "";   /* phones: "", "filters" or "report" */
 
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+
+  /* ---------- Add to folder (Shane 14 Dec 2026: "when i find a report in the archive, can i add it to my folder tree?") ----------
+     A report filed in one of the analyst's folders (assets/osap-places.js, key "ar:<first 32 hex of its SHA-256>"). The folder tree
+     keeps only the reference; the record as the archive answered it (headline, outlet, time, links, sealed day, release, day file
+     and record SHA-256) is kept here, in this browser only, so the tree can show and reopen it. A copy of the sealed record's
+     fields, never the evidence itself: the sealed day file named by release and day_sha256 stays the thing to check. */
+  var FILED_KEY = "osap-arc-filed", FILED_MAX = 2000;
+  var FILED_FIELDS = ["title", "outlet", "date", "day", "link", "wayback", "collection", "source", "flags", "release", "day_sha256", "sha256", "archived_at", "coverage", "via", "cc"];
+  function arcId(x) { return x && /^[0-9a-f]{64}$/.test(x.sha256 || "") ? x.sha256.slice(0, 32) : ""; }
+  function filed() { try { var v = JSON.parse(lsGet(FILED_KEY) || "{}"); return v && typeof v === "object" && !Array.isArray(v) ? v : {}; } catch (e) { return {}; } }
+  function places() { var P = window.OSAP_PLACES; return P && P.addRef && P.state ? P : null; }
+  function fileTo(x, fid) {
+    var P = places(), id = arcId(x); if (!P || !id || !fid) return false;
+    if (fid === "+") { fid = P.newFolder ? P.newFolder("") : ""; if (!fid) return false; }
+    var all = filed(), rec = {};
+    FILED_FIELDS.forEach(function (k) { if (x[k] != null) rec[k] = x[k]; });
+    rec.filed_at = new Date().toISOString();
+    all[id] = rec;
+    /* keep what is still filed somewhere, newest first, up to FILED_MAX */
+    var keep = {};
+    Object.keys(all).filter(function (k) { return k === id || (P.foldersOf && P.foldersOf("ar:" + k).length); })
+      .sort(function (a, b) { return String(all[b].filed_at || "").localeCompare(String(all[a].filed_at || "")); }).slice(0, FILED_MAX)
+      .forEach(function (k) { keep[k] = all[k]; });
+    lsSet(FILED_KEY, JSON.stringify(keep));
+    return P.addRef("ar:" + id, fid);
+  }
+  function foldPick(x) {
+    var P = places(), id = arcId(x); if (!P || !id) return "";
+    var F_ = P.state().folders || [], by = {}, inF = P.foldersOf ? P.foldersOf("ar:" + id) : [];
+    F_.forEach(function (f) { by[f.id] = f; });
+    var depth = function (f) { var n = 0; while (f && f.parent && by[f.parent] && n < 20) { f = by[f.parent]; n++; } return n; };
+    var order = [], walk = function (pid) { F_.filter(function (f) { return (f.parent || "") === pid; }).forEach(function (f) { order.push(f); walk(f.id); }); };
+    walk("");
+    var cur = inF.map(function (f) { return by[f] ? by[f].name : ""; }).filter(Boolean);
+    return '<select class="arcfold" data-arc-fold aria-label="Add to folder"><option value="">' + esc(cur.length ? "In " + cur.join(", ") : "Add to folder") + "</option>" +
+      order.map(function (f) { return '<option value="' + esc(f.id) + '"' + (inF.indexOf(f.id) >= 0 ? " disabled" : "") + ">" + "\u00a0\u00a0".repeat(depth(f)) + esc(f.name) + "</option>"; }).join("") +
+      '<option value="+">New folder</option></select>';
+  }
+  /* the folder tree's Open: the filed report in the Archive's report panel */
+  function openFiled(id) {
+    var x = filed()[id]; if (!x) return false;
+    show(); R.sel = x; if (matchMedia("(max-width:899px)").matches) sheet = "report"; draw(); trailSoon(); return true;
+  }
   function ssGet(k) { try { return sessionStorage.getItem(k); } catch (e) { return null; } }
   function ssSet(k, v) { try { sessionStorage.setItem(k, v); } catch (e) {} }
   function fmtN(n) { return Number(n || 0).toLocaleString("en-US"); }
@@ -99,7 +143,7 @@
       if (R.rows.length) R.sel = R.rows[0];
       draw(); trailSoon();
     }).catch(function () { if (R.key !== key) return; R.busy = false; R.err = netErr(); draw(); });
-    early.then(function (j) { if (R.key !== key || j._s !== 200) return; R.earliest = (j.results || [])[0] || null; draw(); }).catch(function () {});
+    early.then(function (j) { if (R.key !== key || j._s !== 200) return; R.earliest = (j.results || [])[0] || null; if (R.earliest) health(R.earliest.link); draw(); }).catch(function () {});
   }
   function blank() { return { key: "", busy: false, err: "", need: "", total: 0, exact: true, months: {}, rows: [], next: null, held: 0, notIdx: [], failed: [], earliest: null, sel: null }; }
   function take(j) {
@@ -120,8 +164,16 @@
   function titleWords(t) { return String(t || "").replace(/["()*:]/g, " ").split(/\s+/).filter(function (w) { return /[\p{L}\p{N}]{2,}/u.test(w); }).slice(0, 10); }
   var trT = 0;
   function trailSoon() { clearTimeout(trT); trT = setTimeout(trail, 120); }
+  function health(u) {
+    if (!/^https?:\/\//.test(u || "") || LH[u]) return;
+    LH[u] = { busy: true };
+    call("check=" + encodeURIComponent(u)).then(function (j) { LH[u] = j._s === 200 && j.link ? { link: j.link, why: j.why || "" } : { link: "unknown" }; if (j._s !== 200 && j._s !== 401 && j._s !== 402) delete LH[u]; draw(); })
+      .catch(function () { delete LH[u]; });
+  }
+  function gone(x) { var h = x && LH[x.link]; return !!(h && h.link === "gone"); }
   function trail() {
     var x = R.sel; if (!x) return;
+    health(x.link);
     var ws = titleWords(x.title), tk = x.sha256;
     if (D.trailKey !== tk && ws.length >= 2) {
       D.trailKey = tk; D.trail = { busy: true, rows: [] };
@@ -164,6 +216,13 @@
     if (/m/.test(f)) h += '<span class="arctag arcq">Machine translated</span>';
     return h;
   }
+  /* the original link, or, once the check finds the page gone, a muted "Original gone" (still openable) */
+  function orig(x, label, cls) {
+    if (!gone(x)) return link(x.link, label, cls);
+    return /^https?:\/\//.test(x.link || "") ? '<a class="' + (cls || "arcln") + ' arcdead" href="' + esc(x.link) + '" target="_blank" rel="noopener noreferrer" title="' + esc(LH[x.link].why || "The original page is gone.") + '">Original gone ↗</a>' : "";
+  }
+  /* a second archive for when the Wayback Machine will not connect: archive.today's list of its captures of the link */
+  function atoday(x) { return /^https?:\/\//.test(x && x.link || "") ? "https://archive.ph/" + x.link : ""; }
   function link(href, label, cls) { return /^https?:\/\//.test(href || "") ? '<a class="' + (cls || "arcln") + '" href="' + esc(href) + '" target="_blank" rel="noopener noreferrer">' + esc(label) + " ↗</a>" : ""; }
 
   function headHtml() {
@@ -237,7 +296,7 @@
     return '<section class="arccard arcfirst" aria-label="Earliest report OSAP holds"><h3>Earliest report OSAP holds</h3>' +
       '<button type="button" class="arcft" data-arc-early>' + mark(x.title) + "</button>" +
       '<p class="arcmeta">' + esc(dayShort(x.day)) + " " + esc(zt(x.date)) + " · " + esc(x.outlet || "") + " " + colTag(x) + flagTags(x) +
-      '<span class="arclinks">' + link(x.link, "Original") + link(x.wayback, "Archived copy") + "</span></p></section>";
+      '<span class="arclinks">' + orig(x, "Original") + link(x.wayback, "Wayback") + link(atoday(x), "archive.today") + "</span></p></section>";
   }
   function resultsHtml() {
     var h = '<section class="arccard arcres" aria-label="Reports">', lastDay = "", n = {};
@@ -245,7 +304,7 @@
     R.rows.forEach(function (x, i) {
       if (x.day !== lastDay) { lastDay = x.day; h += '<h3 class="arcday">' + esc(dayLong(x.day)) + " · " + n[x.day] + (n[x.day] === 1 ? " REPORT" : " REPORTS") + "</h3>"; }
       h += '<article class="arcrow' + (R.sel && x.sha256 === R.sel.sha256 ? " sel" : "") + '"><button type="button" class="arcpick" data-arc-sel="' + i + '"><span class="arct">' + esc(zt(x.date)) + '</span><span class="arco">' + esc(x.outlet || "") + '</span><span class="arch3">' + mark(x.title) + "</span></button>" +
-        '<span class="arcrt">' + colTag(x) + link(x.link, "Original", "arcln arcorig") + link(x.wayback, "Wayback") + "</span></article>";
+        '<span class="arcrt">' + colTag(x) + orig(x, "Original", "arcln arcorig") + link(x.wayback, "Wayback") + link(atoday(x), "archive.today") + "</span></article>";
     });
     if (R.next != null) h += '<p class="arcmore"><button type="button" class="arcbtn" data-arc="more"' + (R.busy ? " disabled" : "") + ">" + (R.busy ? "Loading…" : "Load more (" + fmtN(Math.max(0, R.total - R.next)) + ")") + "</button></p>";
     return h + "</section>";
@@ -288,7 +347,7 @@
   function sideHtml() {
     var x = R.sel; if (!x) return "";
     return trailHtml(x) + provHtml(x) + afterHtml() +
-      '<section class="arccard arcacts" aria-label="Open">' + link(x.wayback, "Archived copy", "arcbtn") + link(x.link, "Open original", "arcbtn arcpri") + "</section>";
+      '<section class="arccard arcacts" aria-label="Open">' + foldPick(x) + (gone(x) ? link(x.wayback, "Wayback", "arcbtn arcpri") + link(atoday(x), "archive.today", "arcbtn") + orig(x, "", "arcbtn") : link(x.wayback, "Wayback", "arcbtn") + link(atoday(x), "archive.today", "arcbtn") + link(x.link, "Open original", "arcbtn arcpri")) + "</section>";
   }
   function gateHtml() {
     var h = '<section class="arccard arcgate"><p>' + esc(R.err) + "</p>";
@@ -416,6 +475,7 @@
       else if (t.id === "arc-cc") addCountry(t.value);
       else if (t.id === "arc-out") addOutlet(t.value);
       else if (t.hasAttribute("data-arc-col")) { F[t.getAttribute("data-arc-col")] = t.checked; }
+      else if (t.hasAttribute("data-arc-fold")) { var fv = t.value; t.value = ""; if (fv && R.sel) fileTo(R.sel, fv); draw(); return; }
       else if (t.hasAttribute("data-arc-hide")) { if (t.getAttribute("data-arc-hide") === "g") F.hideG = t.checked; else F.hideM = t.checked; }
     });
     box.addEventListener("pointerdown", function (e) {
@@ -441,7 +501,7 @@
   }
 
   var CSS = "#archive{position:fixed;inset:0;z-index:5001;overflow:auto;background:var(--paper,var(--surface));color:var(--ink);-webkit-overflow-scrolling:touch;outline:none}" +
-    "html.arc-on body{overflow:hidden}#archive mark{background:#FDEBA8;color:inherit;border-radius:2px;padding:0 1px}" +
+    "html.arc-on body{overflow:hidden}#archive mark{background:#FDEBA8;color:#1B1B1F;border-radius:2px;padding:0 1px}" +
     ".arcwrap{max-width:2200px;margin:0 auto;padding:0 clamp(10px,1.4vw,22px) calc(20px + env(safe-area-inset-bottom));font-size:14px;line-height:1.45}" +
     ".arctop{display:flex;align-items:center;gap:12px;flex-wrap:wrap;position:sticky;top:0;z-index:3;background:#16202B;color:#F1F4F7;margin:0 calc(-1 * clamp(10px,1.4vw,22px)) 14px;padding:max(8px,env(safe-area-inset-top)) clamp(10px,1.4vw,22px) 8px}" +
     ".arcmark{width:44px;height:44px;border-radius:50%;flex:none}.arcbrand{display:flex;flex-direction:column;flex:1;min-width:160px}.arcbrand b{font-size:24px;line-height:1.1}" +
@@ -478,6 +538,7 @@
     ".arcmeta{margin:6px 0 0;font-size:13px;color:var(--muted);display:flex;flex-wrap:wrap;gap:6px;align-items:center}.arclinks{margin-left:auto;display:inline-flex;gap:12px}" +
     ".arctag{display:inline-block;font-size:11px;font-weight:600;border:1px solid var(--line);border-radius:9px;padding:0 7px;line-height:18px;color:var(--accent);text-decoration:none;background:var(--surface)}.arctag.arcq{color:var(--muted)}" +
     ".arcln{color:var(--accent);font-weight:600;text-decoration:none;white-space:nowrap}.arcln:hover{text-decoration:underline}" +
+    ".arcln.arcdead{color:var(--muted);font-weight:500}.arcbtn.arcdead{border-color:var(--line,#3a4150);color:var(--muted)}" +
     ".arcday{font-size:12px!important;color:var(--muted)!important;margin:14px 0 4px!important}.arcday:first-child{margin-top:0!important}" +
     ".arcrow{display:flex;align-items:center;gap:10px;border-top:1px solid var(--line-soft,var(--line));padding:4px 6px;border-left:3px solid transparent}.arcrow.sel{background:color-mix(in srgb,var(--accent-soft,#D6E3EE) 50%,transparent);border-left-color:var(--accent)}" +
     ".arcrow .arcpick{all:unset;flex:1;min-width:0;display:grid;grid-template-columns:62px minmax(110px,180px) minmax(0,1fr);gap:12px;align-items:baseline;padding:8px 0;cursor:pointer}" +
@@ -489,7 +550,7 @@
     ".arcdot2{width:10px;height:10px;border-radius:50%;background:var(--accent);flex:none}.arcdot2.first{background:#C2792B}.arcsoft{font-size:12.5px;color:var(--muted)}" +
     ".arcprov dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 14px;margin:6px 0 0;font-size:13px}.arcprov dt{color:var(--muted)}.arcprov dd{margin:0;overflow-wrap:anywhere}.arcode{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12.5px}" +
     ".arcaf{margin:6px 0;font-size:13.5px}.arcafl{color:var(--ink);text-decoration:none}.arcafl:hover{text-decoration:underline}" +
-    ".arcacts{display:grid;grid-template-columns:1fr 1fr;gap:10px}" +
+    ".arcacts{display:grid;grid-template-columns:repeat(auto-fit,minmax(112px,1fr));gap:8px}.arcfold{grid-column:1/-1;min-height:40px;font:inherit;font-size:14px;padding:4px 8px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:inherit;max-width:100%}.arcacts .arcbtn{padding:6px 8px;white-space:nowrap}" +
     ".arcgate p{margin:0 0 10px}.arcintro p{margin:0;color:var(--muted)}" +
     /* tablets and phones: one column; the filters and a report open as sheets from the bottom */
     "@media (max-width:899px){.arcgrid,.arcgrid.has-side{grid-template-columns:minmax(0,1fr)}.arcnav button:nth-child(1),.arcnav button:nth-child(3){display:none}" +
@@ -524,7 +585,9 @@
     box.setAttribute("role", "region"); box.setAttribute("aria-label", "Archive");
     document.body.appendChild(box);
     loadState(); bind();
-    window.OSAP_ARCHIVE = { show: show, hide: hide, isOpen: function () { return open; } };
+    window.OSAP_ARCHIVE = { show: show, hide: hide, isOpen: function () { return open; },
+      /* the folder tree (assets/osap-places.js "ar:" items): what is filed here, and Open */
+      filed: filed, openFiled: openFiled };
     var map = window.__asapMap;
     if (map && window.L) {
       var Ctl = L.Control.extend({ options: { position: "topright" }, onAdd: function () {

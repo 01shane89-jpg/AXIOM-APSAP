@@ -379,3 +379,5 @@ tests/popup_size_smoke.mjs
 tests/desk_layout_smoke.mjs
 # imagery date in the readout strip: Esri capture date, NASA day, 2016 mosaic, plainly unknown (Shane 2026-12-13)
 tests/imgdate_smoke.mjs
+# Master timeline Layer, Record and Source lists built from the records, sources grouped by source type (Shane 2026-12-14)
+tests/tl_filter_lists_smoke.mjs

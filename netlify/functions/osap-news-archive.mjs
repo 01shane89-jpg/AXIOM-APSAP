@@ -22,10 +22,14 @@
 //                                              SHA-256 and release, so the day file stays the thing to check. Same plan, sign-in,
 //                                              paid-mode and hidden-area rules as above. Days sealed after the index was last
 //                                              built are named in "not_indexed".
+//
+//   GET /api/news-archive?check=<url>          same sign-in and plan: is a report's original page still there? { link: ok|gone|unknown,
+//                                              why, code } (tools/link_health.mjs; public addresses only, the address is not logged)
 import { planOf, earlyAccess, isOwner } from "../../tools/owner.mjs";
 import { tierOfRoles, allows, FEATURES } from "../../tools/tiers.mjs";
 import { parseOpts, planDays, matches, shownTo, resultOf, openDay, assetName, MANIFEST_DIR, COLLECTIONS, GDELT_CITE } from "../../tools/news_archive_lib.mjs";
 import { parseQuery as wixQuery, openShard, needs, evaluate, not2, clip, monthCounts, hasPhrase, phrasesHold, RULES as WIX_RULES } from "../../tools/news_wix_lib.mjs";
+import { linkHealth, RULES as LINK_RULES } from "../../tools/link_health.mjs";
 import hiddenAreas from "../../tools/hidden-areas.json" with { type: "json" };
 
 const env = (k) => (typeof Netlify !== "undefined" ? Netlify.env.get(k) : process.env[k]);
@@ -47,6 +51,7 @@ let deps = {
   // a byte range of a release file; GitHub answers a download with a redirect to a signed address, kept a few minutes
   fetchRange: (url, start, end) => fetch(url, { headers: { range: `bytes=${start}-${end}` }, signal: AbortSignal.timeout(15000), redirect: "follow" }),
   now: () => Date.now(),
+  linkHealth: (u) => linkHealth(u),
 };
 let man = null, manAt = 0, wix = null, wixAt = 0;
 const shards = new Map();   // tag -> opened shard (its header and the pieces read lately), the last SHARD_CACHE used
@@ -202,6 +207,15 @@ export default async (req) => {
   if (req.method !== "GET") return json({ error: "method not allowed" }, 405);
   const p = new URL(req.url).searchParams, m = await manifest();
   const about = m ? { first: m.first, last: m.last, days: m.days.length, n: m.n, collections: m.cols } : null;
+  if (p.has("check")) {
+    // is a report's original page still there? (tools/link_health.mjs) Same sign-in and plan as a search; the address is not logged
+    const me = await deps.who(req);
+    if (!me) return json({ error: "Sign in to search the archive.", need: FEATURES.archive }, 401);
+    if (!allows(planOf(me, env("OSAP_OWNERS"), tierOfRoles, earlyAccess(env)), FEATURES.archive)) return json({ error: "Searching the archive needs the " + FEATURES.archive + " plan.", need: FEATURES.archive }, 402);
+    const h = await deps.linkHealth(p.get("check"));
+    console.log(`news-archive link check: ${h.link}${h.code ? " " + h.code : ""}`);
+    return Response.json({ rules: LINK_RULES, ...h, checked_at: new Date(deps.now()).toISOString() }, { headers: { "cache-control": "private, max-age=3600" } });
+  }
   if (!p.get("q")) return json({ on: !!(m && m.days.length), need: FEATURES.archive, ...(about || {}) });
   const me = await deps.who(req);
   if (!me) return json({ error: "Sign in to search the archive.", need: FEATURES.archive }, 401);

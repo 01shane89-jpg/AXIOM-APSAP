@@ -41,14 +41,15 @@
   var KEY = "osap-places", RKEY = "osap-routes", FKEY = "osap-flights", AKEY = "osap-aoi", SKEY = "osap-shapes", VKEY = "osap-viewsheds", UKEY = "osap-rulers", DWKEY = "osap-draw", SVKEY = "osap-surveys", MAX_FOLDERS = 200, MAX_DEPTH = 20, MAX_REFS = 12;
   var KCOL = ["#2b8a3e", "#ae3ec9", "#d6336c", "#0c8599", "#f08c00", "#5f3dc4", "#a61e4d", "#495057"];
   var KCNAME = ["Green", "Purple", "Pink", "Teal", "Orange", "Violet", "Wine", "Grey"];
-  var KIND = { pt: "Point", rt: "Route", ai: "Area", sh: "Shape", ru: "Ruler", dw: "Drawing", vs: "Viewshed", dz: "Drop zone", fl: "Flight plan", sv: "Site survey", ly: "Map layer", ds: "Data set", rp: "Report" };
+  var KIND = { pt: "Point", rt: "Route", ai: "Area", sh: "Shape", ru: "Ruler", dw: "Drawing", vs: "Viewshed", dz: "Drop zone", fl: "Flight plan", sv: "Site survey", ly: "Map layer", ds: "Data set", rp: "Report", ar: "Archive report" };
   /* kinds whose on/off box lives here (the hide list); routes and viewsheds keep their own switch; drop zones and flight plans none */
-  var HIDE_RE = /^(pt|ai|sh|ru|dw):[\w-]{1,60}$/, KEY_RE = /^(pt|rt|dz|fl|ai|sh|ru|vs|sv|dw|ly|ds|rp):[\w-]{1,60}$/, ORDER = "lydsrpptaishrudwrtvsdzflsv";
+  var HIDE_RE = /^(pt|ai|sh|ru|dw):[\w-]{1,60}$/, KEY_RE = /^(pt|rt|dz|fl|ai|sh|ru|vs|sv|dw|ly|ds|rp|ar):[\w-]{1,60}$/, ORDER = "lydsrparptaishrudwrtvsdzflsv";
   /* references to things that are not the analyst's own map items (Shane 13 Dec 2026, desktop layout sketch: "the user makes their
      own tree and adds the data layers and information/saved places as they see fit"): a map layer switch (ly:), a data set (ds:)
-     or a saved report from My work (rp:). They exist here only while filed in a folder, and are never copied: the layer, the data
-     set and the saved report each stay in their own module, which keeps drawing and switching them as before. */
-  var REF_RE = /^(ly|ds|rp):/;
+     or a saved report from My work (rp:), or a report filed from the Archive (ar:, Shane 14 Dec 2026; assets/osap-archive.js keeps
+     its record). They exist here only while filed in a folder, and are never copied: the layer, the data set and the saved report
+     each stay in their own module, which keeps drawing and switching them as before. */
+  var REF_RE = /^(ly|ds|rp|ar):/;
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function jget(k, d) { try { var v = JSON.parse(localStorage.getItem(k) || "null"); return v == null ? d : v; } catch (e) { return d; } }
   function jset(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } }
@@ -191,11 +192,14 @@
     layerRows().forEach(function (x) { ly[x.key] = x; });
     dataSets().forEach(function (x) { ds["ds:" + x.id] = x; });
     savedReports().forEach(function (x) { rp[x.key] = x; });
+    /* reports filed from the Archive (assets/osap-archive.js keeps their records, this browser only) */
+    var A = W.OSAP_ARCHIVE, ar = A && A.filed ? A.filed() : {};
     keys.forEach(function (k) {
       var id = k.slice(3);
       if (ly[k]) out.push({ key: k, kind: "ly", id: id, name: ly[k].name, section: ly[k].section, on: !!ly[k].el.checked, off: !!ly[k].el.disabled, locked: ly[k].locked, el: ly[k].el });
       else if (ds[k]) out.push({ key: k, kind: "ds", id: id, name: ds[k].name, on: !!ds[k].on });
       else if (rp[k]) out.push({ key: k, kind: "rp", id: id, name: rp[k].name });
+      else if (k.slice(0, 3) === "ar:" && ar[id]) out.push({ key: k, kind: "ar", id: id, name: String(ar[id].title || "(untitled report)").slice(0, 120) + (ar[id].day ? " · " + ar[id].day.slice(0, 4) : "") });
     });
     return out;
   }
@@ -399,7 +403,7 @@
       var tag = x.kind === "ly" ? x.section : KIND[x.kind];
       return '<li class="pli plref"' + (x.locked ? " data-osap-locked" : "") + '><div class="plr' + (on && vis !== false ? "" : " dim") + '">' + box2 +
         '<span class="pln">' + esc(x.name) + ' <span class="plk">' + esc(tag) + "</span></span>" +
-        (x.kind === "rp" ? '<button type="button" data-plrp="' + esc(x.id) + '">Open</button>' : "") +
+        (x.kind === "rp" ? '<button type="button" data-plrp="' + esc(x.id) + '">Open</button>' : x.kind === "ar" ? '<button type="button" data-plar="' + esc(x.id) + '">Open</button>' : "") +
         '<select data-plmv="' + esc(x.key) + '" data-plfrom="' + esc(fid || "") + '" aria-label="Move ' + esc(x.name) + ' to another folder or take it out" title="Move to another folder, also put it in one, or take it out of this folder">' +
         folderOpts(s, fid || "").replace(/<option value=""[^>]*>[^<]*<\/option>/, "") + refOpts(s, l, fid, true) + "</select></div></li>";
     }
@@ -580,6 +584,7 @@
     else if ((k = b.getAttribute("data-plgo")) != null) goTo(k);
     else if ((k = b.getAttribute("data-pladd")) != null) addOpen(k);
     else if ((k = b.getAttribute("data-plrp")) != null) { if (W.OSAP_WORK && W.OSAP_WORK.openKey) W.OSAP_WORK.openKey(k); }
+    else if ((k = b.getAttribute("data-plar")) != null) { if (W.OSAP_ARCHIVE && W.OSAP_ARCHIVE.openFiled) W.OSAP_ARCHIVE.openFiled(k); }
   }
   function say(m) { var p = el && el.querySelector(".plmsg"); if (p) p.textContent = m || ""; if (m) toast(m); }
   function onChange(e) {
