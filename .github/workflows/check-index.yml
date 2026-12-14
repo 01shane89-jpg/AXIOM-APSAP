@@ -233,6 +233,8 @@ jobs:
       - run: node tests/cf_decisions.test.mjs
       - run: node tests/cf_match.test.mjs
       - run: node tests/cf_code.test.mjs
+      # conflict tabs and switched-on layers stack: every map pane is shown on a conflict tab or hidden on purpose (assets/osap-conflicts.js CF_SHOW_PANES)
+      - run: node tests/cf_panes.test.mjs
       - run: node tests/coded_protests.test.mjs
       - run: node tests/coded_polecat.test.mjs
       - run: node tests/captures.test.mjs
