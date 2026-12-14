@@ -134,7 +134,7 @@
       head = '<p class="poh-note">This is the earliest use of this picture OSAP holds. The same picture ran in ' + s.others.length + " other " + (s.others.length === 1 ? "story" : "stories") + " since.</p>";
     } else {
       head = '<p class="poh-note">The same picture ran in ' + s.others.length + " other " + (s.others.length === 1 ? "story" : "stories") +
-        (s.dated ? " within a day of this one (agency pictures are shared this way)." : ".") + "</p>";
+        (s.dated ? " within a day of this one (often an agency or sister-outlet picture)." : ".") + "</p>";
     }
     return head +
       "<details><summary>Every use OSAP holds (" + s.n + " " + (s.n === 1 ? "story" : "stories") + ", " + s.o + " " + (s.o === 1 ? "outlet" : "outlets") + ")</summary>" +
@@ -144,7 +144,7 @@
   function fileHtml(a) {
     var f = a.file, when = fmtDay(f.date) + (f.time ? " " + f.time + "Z" : "");
     if (a.old) return '<p class="poh-flag"><b>The picture\'s file is dated ' + esc(when) + "</b> in its web address, " + esc(span(a.days)) + " before this report. That is when the outlet filed it, not when it was taken; an older file can be an archive picture.</p>";
-    return '<p class="poh-note">The picture\'s web address is dated ' + esc(when) + " (when the outlet filed it, not when it was taken).</p>";
+    return '<p class="poh-note">The picture\'s file name carries ' + esc(when) + " (when the outlet or agency filed it, not when it was taken).</p>";
   }
   var CAVEAT = '<p class="poh-small">Matched by OSAP\'s picture prints against the news pictures it has read since 27 Nov 2026. The same picture in two stories is a lead to check, not a finding that either story is wrong.</p>';
   function fill(el, o) {
@@ -152,7 +152,9 @@
     style();
     var link = String(o.link || ""), a = fileAge(o.img, o.date), token = String(Math.random());
     el.setAttribute("data-po", token);
-    var fileBit = a ? fileHtml(a) : "";
+    /* a file date is shown when it is well before the story, or when it is an exact time (Reuters names); a same-week folder
+       date alone says nothing new, so it is left out to keep the panel quiet */
+    var fileBit = a && (a.old || a.file.time) ? fileHtml(a) : "";
     function paint(reuse) {
       if (el.getAttribute("data-po") !== token) return; /* another report opened meanwhile */
       var body = (reuse ? reuse + CAVEAT : "") + fileBit;

@@ -98,6 +98,15 @@ const boxText = (p) => p.evaluate(() => { const b = document.querySelector("[dat
     ok(/This picture ran before this report/.test(t), "both checks show together");
     if (OUT) await p.screenshot({ path: OUT + "/picorigin-old-file.png", fullPage: false });
 
+    // a report with no group and a same-week dated address: nothing at all (a recent folder date says nothing new)
+    await open(p, R[1], "https://pics.example.org/wp-content/uploads/2026/12/b.jpg", "2026-12-03T08:00");
+    await p.waitForTimeout(500);
+    ok(await p.evaluate(() => { const b = document.querySelector("[data-picorigin]"); return !!b && b.hidden; }), "no group and a same-month folder date: nothing shown");
+    // a Reuters-style file name gives the exact filing time, shown even when recent
+    await open(p, R[1], "https://pics.example.org/reuters/2026-12-02T070925Z_1_LYNX_RTRMADP_3_X.JPG", "2026-12-03T08:00");
+    await p.waitForTimeout(500);
+    t = await boxText(p);
+    ok(/file name carries 2 Dec 2026 07:09Z/.test(t), "an exact filing time in the file name is shown (" + t.replace(/\s+/g, " ").slice(0, 120) + ")");
     // a report with no group and no dated address: nothing at all
     await open(p, R[1], "https://pics.example.org/news/b.jpg", "2026-12-03T08:00");
     await p.waitForTimeout(500);
