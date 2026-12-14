@@ -79,6 +79,12 @@ export const LOCKED = [
     live: { "live-quiet": ["quiet.json", "heat-days.json.gz"] },
     jobs: [".github/workflows/refresh-quiet.yml"],
   },
+  {
+    id: "seis", name: "Possible explosions on seismometers: USGS and EMSC events typed as blasts, or daytime, weekday and very shallow (rules seis-v1, MASINT section, Shane 15 Dec 2026)",
+    kind: "MASINT", groups: [], assets: ["assets/osap-seis.js"],
+    live: { "live-seis": ["seis.json"] },
+    jobs: [".github/workflows/refresh-seis.yml"],
+  },
 ];
 
 /** Groups the owner may grant as a whole, and single features grantable on their own (Shane 2026-12-03: all radar tools

@@ -33,6 +33,7 @@ The code's copy of this list is `tools/locked.mjs`, and `tests/locked.test.mjs` 
 | Planes found in Sentinel-2 passes | MASINT / IMINT | `assets/osap-satplanes.js`, `osap-planes-lib.js`, `osap-planes-worker.js` | none (worked out on the device) | none |
 | North Korea underground facilities as published by CSIS Beyond Parallel and 38 North (Shane, 6 Dec: "keep that one locked to me and my team"). Source claims only: each point carries its source, date, link and how it was placed; where publications differ both stay. The plain list lives outside this repository (`tools/build_ugf.mjs` seals it) | GEOINT | `assets/osap-ugf.js`, `assets/osap-ugf-data.js` (sealed) | none (the sealed data file is an app file) | none |
 | Nobody's reporting this: places two of the sensors above flagged while no headline names them (Today card and map layer) | SIGINT / MASINT | `assets/osap-quiet.js` | `live-quiet`: quiet.json, heat-days.json.gz | refresh-quiet.yml |
+| Possible explosions on seismometers: USGS ComCat and EMSC events of the last 7 days that the network typed as a blast, or that happened in working hours, on a weekday and very shallow (rules seis-v1, MASINT section, Shane 15 Dec 2026; scorecard in `docs/SEIS_SCORECARD.md`). Owner only, no group | MASINT | `assets/osap-seis.js` | `live-seis`: seis.json | refresh-seis.yml |
 
 ## Named access
 
