@@ -3,7 +3,8 @@
 // types into the query; a search sends v=2 with the query, the countries picked (as cc: terms) and the flags to hide; results
 // come day by day with the earliest report OSAP holds, GDELT named on its rows, Original and Wayback links; picking a report
 // shows its trail (asked for as a phrase) and provenance (release, day file and record SHA-256); Load more sends the cursor;
-// a Mid account is told it needs the Full plan and offered the plans; a headline holding markup stays text; on a phone the
+// the original page is checked when a report is opened, and a dead one is marked with the archived copy as the main button; a
+// highlighted search word keeps 7:1 contrast; a Mid account is told it needs the Full plan and offered the plans; a headline holding markup stays text; on a phone the
 // filters and a report open as sheets. No page errors.
 // Run from the repo root: node tests/archive_section_smoke.mjs   (needs the playwright package and Chromium; OUT=dir saves screenshots)
 import { createServer } from "node:http";
@@ -23,7 +24,10 @@ const calls = [];
 const server = createServer(async (req, rs) => {
   const u = new URL(req.url, "http://x"), path = normalize(decodeURIComponent(u.pathname)).replace(/^([/\\])+/, "") || "index.html";
   if (path === "api/news-archive") {
-    const p = u.searchParams; rs.writeHead(!p.get("q") || mode === "full" ? 200 : 402, { "Content-Type": "application/json" });
+    const p = u.searchParams;
+    if (p.has("check")) { calls.push({ check: p.get("check") }); rs.writeHead(200, { "Content-Type": "application/json" });
+      return rs.end(JSON.stringify(/outlet1\.example/.test(p.get("check")) ? { link: "gone", why: "The site says the page is not found.", code: 404 } : { link: "ok", code: 200 })); }
+    rs.writeHead(!p.get("q") || mode === "full" ? 200 : 402, { "Content-Type": "application/json" });
     if (!p.get("q")) return rs.end(JSON.stringify({ on: true, need: "full", first: "2013-04-01", last: "2026-11-14", days: 4976, n: 66881822,
       collections: { osap: { n: 1103407 }, gdelt: { n: 65778415 } } }));
     calls.push(Object.fromEntries(p));
@@ -75,6 +79,16 @@ ok(await p.evaluate(() => !window.__x && /<img/.test(document.querySelectorAll("
 await p.waitForSelector(".arcprov", { timeout: 10000 }); await p.waitForTimeout(800);
 const prov = await p.textContent(".arcprov");
 ok(/gdeltarc-2016-09-29/.test(prov) && /94 of 96 source files/.test(prov) && /dddddddd/.test(prov) && /13 Dec 2026 0643Z/.test(prov), "provenance: release, day file coverage, SHA-256s and sealed time");
+await p.waitForFunction(() => /Original gone/.test((document.querySelector(".arcacts") || {}).textContent || ""), null, { timeout: 10000 }).catch(() => {});
+ok(calls.some((c) => c.check === "https://outlet1.example/story-1"), "opening a report checks whether its original page is still there");
+ok(await p.$eval(".arcacts", (s) => { const a = s.querySelectorAll("a"); return a.length === 3 && a[0].classList.contains("arcpri") && /Wayback/.test(a[0].textContent) && a[1].href === "https://archive.ph/https://outlet1.example/story-1" && /Original gone/.test(a[2].textContent) && !a[2].classList.contains("arcpri"); }),
+  "a dead original: the Wayback copy becomes the main button, archive.today is offered too, and the original is marked gone");
+ok(await p.$eval(".arcrow", (r) => !!r.querySelector('a[href="https://archive.ph/https://outlet1.example/story-1"]')), "each report also links its archive.today captures, for when the Wayback Machine will not connect");
+ok(await p.$eval(".arcrow", (r) => /Original gone/.test(r.textContent)) && /Original gone/.test(await p.textContent(".arcfirst")), "the dead original is marked on its row and on the earliest report");
+ok(await p.evaluate(() => { const m = document.querySelector("#archive mark"); if (!m) return false;
+  const rgb = (c) => (c.match(/[\d.]+/g) || []).slice(0, 3).map(Number), L = (c) => { const v = rgb(c).map((x) => { x /= 255; return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; }); return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2]; };
+  const keep = m.parentNode.style.color; m.parentNode.style.color = "#fff";   // dark theme: the text around it is white
+  const cs = getComputedStyle(m), a = L(cs.color), b = L(cs.backgroundColor); m.parentNode.style.color = keep; return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05) >= 7; }), "a highlighted search word reads clearly (contrast 7:1 or more)");
 ok(calls.some((c) => /^"School guard gunned down in Narathiwat"$/.test(c.q) && c.from === "2016-09-26"), "the trail asks for the headline as a phrase, from three days before");
 await p.waitForFunction(() => /2 outlets/.test((document.querySelector(".arctrail") || {}).textContent || ""), null, { timeout: 10000 }).catch(() => {});
 ok(/2 outlets/.test(await p.textContent(".arctrail")), "the trail lists who carried it");

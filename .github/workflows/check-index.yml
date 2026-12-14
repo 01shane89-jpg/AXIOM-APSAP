@@ -114,6 +114,9 @@ jobs:
       # the archive's word index (tools/news_wix_lib.mjs, tools/news_wix.mjs, ?v=2 in netlify/functions/osap-news-archive.mjs): Boolean
       # queries, shards read by byte range, rebuild only what changed, used tags never reused, paid mode, paging, provenance
       - run: node tests/news_wix.test.mjs
+      # dead original links in the Archive (tools/link_health.mjs, ?check= in netlify/functions/osap-news-archive.mjs): gone vs unknown,
+      # soft 404s, redirects to the front page, no private addresses (also after a redirect), Full plan only, address never logged
+      - run: node tests/link_health.test.mjs
       # Official briefing transcripts (tools/transcribe_lib.mjs, tools/refresh_transcripts.mjs): official sources only, cost caps,
       # provenance, hallucination filter, off without the key (stand-in service, needs ffmpeg)
       - run: |
