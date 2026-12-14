@@ -14,7 +14,7 @@
 (function () {
   "use strict";
   var W = window, D = document;
-  var ROWS = ["ml-rfi", "ml-ugf", "ml-quiet", "ml-gnss", "ml-dark", "ml-airdark"];
+  var ROWS = ["ml-rfi", "ml-ugf", "ml-quiet", "ml-gnss", "ml-dark", "ml-airdark", "ml-seis"];
   var esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
   function map() { return W.__asapMap || null; }
   function centre() { var m = map(); if (!m) return null; var c = m.getCenter(); return [c.lat, c.lng]; }
@@ -110,7 +110,7 @@
   var css = D.createElement("style");
   css.textContent = "#ml-locked{border:1px solid var(--accent,#1565c0);border-radius:8px;padding:4px 8px 6px;margin:4px 0 8px}" +
     "#ml-locked .rhtag{font-size:11px;font-weight:600;color:#b26a00;border:1px solid #b26a00;border-radius:4px;padding:0 4px;margin-left:4px;vertical-align:middle}" +
-    "#ml-locked #ml-rfi,#ml-locked #ml-ugf,#ml-locked #ml-quiet,#ml-locked #ml-gnss,#ml-locked #ml-dark,#ml-locked #ml-airdark{border-top:1px solid var(--line,#ddd);margin-top:6px;padding-top:4px}";
+    "#ml-locked #ml-rfi,#ml-locked #ml-ugf,#ml-locked #ml-quiet,#ml-locked #ml-gnss,#ml-locked #ml-dark,#ml-locked #ml-airdark,#ml-locked #ml-seis{border-top:1px solid var(--line,#ddd);margin-top:6px;padding-top:4px}";
   D.head.appendChild(css);
   /* modules add their rows when Map overlays is built and when their data arrives: follow the panel, and settle at start */
   var n = 0;
