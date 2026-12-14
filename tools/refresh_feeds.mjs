@@ -7,6 +7,7 @@
 // Exit codes: 0 = at least one feed refreshed, 1 = every feed failed (old files are left untouched).
 import fs from "node:fs";
 import { USGS_WEEK, quakeRow } from "./quake_rows.mjs";
+import { readPrevGdacs, keepFailedTypes } from "./gdacs_keep.mjs";
 
 const USGS = USGS_WEEK;
 // FEEDS=gdacs (or a comma list of quakes, aq, gdacs, reliefweb) runs only those feeds; tools/flash_loop.mjs asks GDACS every 2 minutes
@@ -113,11 +114,11 @@ async function gdacsFromRss() {
 if (want("gdacs")) try {
   let g, via = GDACS;
   // one request per type; a type that fails is fetched again from the RSS feed below only if every type failed
-  const got = [], bad = [];
+  const got = [], bad = [], badTypes = [];
   // the five types are asked at once (one slow answer no longer holds up the rest), kept in GDACS_TYPES order
   const each = await Promise.all(GDACS_TYPES.map((t) => getJSON(GDACS_BASE + t).then((j) => ({ t, j }), (e) => ({ t, e }))));
   for (const { t, j, e } of each) {
-    if (e) { bad.push(t + " " + String(e.message || e).slice(0, 80)); continue; }
+    if (e) { bad.push(t + " " + String(e.message || e).slice(0, 80)); badTypes.push(t); continue; }
     got.push(...((j && j.features) || []).filter((f) => (f.properties || {}).eventtype === t));
   }
   if (bad.length) console.error("GDACS API failed for " + bad.join("; "));
@@ -141,8 +142,11 @@ if (want("gdacs")) try {
     try { ev.track = lines(await getJSON(ev._geo)); } catch (e) { ev.track = []; }
     delete ev._geo;
   }));
-  write("data/live/gdacs.js", "ASAP_GDACS", { asof: stamp, src: via, events });
-  console.log("gdacs events", events.length); ok++;
+  // A type whose request failed keeps its events from the last file instead of vanishing: on 2026-12-14 20:28Z TC, DR and WF
+  // timed out, FL and VO answered with nothing current, and the file was written with no alerts at all (a key feed at 0).
+  const kept = keepFailedTypes(events, badTypes, via === GDACS ? readPrevGdacs() : null);
+  write("data/live/gdacs.js", "ASAP_GDACS", { asof: stamp, src: via, events, ...(kept.length ? { kept } : {}) });
+  console.log("gdacs events", events.length + (kept.length ? " (kept from the last file for " + kept.join(", ") + ")" : "")); ok++;
 } catch (e) { console.error("GDACS failed:", e.message); }
 
 // ReliefWeb: newest humanitarian reports per country (situation reports, flash updates, maps). Documents, not events.

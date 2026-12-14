@@ -315,6 +315,8 @@ jobs:
       - run: node tests/boolq.test.mjs
       # flash alerts: which push alerts are flash first reports, flash-only watches, one corroboration follow-up (tools/flash_lib.mjs)
       - run: node tests/flash.test.mjs
+      # GDACS types that time out keep their last alerts for up to 24 h (tools/gdacs_keep.mjs, 14 Dec 2026)
+      - run: node tests/gdacs_keep.test.mjs
       - run: node tests/flash_loop.test.mjs
       # alert speed scorecard: what it reads from the flash loop's log, targets (tools/speed_scorecard.mjs)
       - run: node tests/speed_scorecard.test.mjs
