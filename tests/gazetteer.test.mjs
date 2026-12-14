@@ -208,6 +208,15 @@ for (const [t, cc, want, prec] of [
     placeConflictReport(gz, old4, conf2, site2);
     const ok4 = old4.geo.p === "area" && old4.geo_c === PLACE_V && PLACE_V >= 5; if (!ok4) bad++;
     console.log(ok4 ? "ok  " : "FAIL", "a v4 strait site pin is re-placed as unlocated under v" + PLACE_V);
+    // "Hormuz" alone is not one of the strait's names: the new rules give nothing, and the old strait pin must not stay a point
+    const old5 = { title: "CENTCOM says 4,500 ships have transited Hormuz", geo: { n: "Strait of Hormuz", la: 26.57, lo: 56.25, p: "site", b: "site" }, geo_c: 5 };
+    placeConflictReport(gz, old5, conf2, site2);
+    const ok5 = old5.geo && old5.geo.p === "area" && old5.geo.r === 100 && old5.geo_c === PLACE_V; if (!ok5) bad++;
+    console.log(ok5 ? "ok  " : "FAIL", "a kept older pin on the strait (text says only \"Hormuz\") becomes the unlocated area", JSON.stringify(old5.geo));
+    const keep = { title: "Explosion reported", geo: { n: "Qeshm Island", la: 26.85, lo: 55.9, p: "site", b: "site" }, geo_c: 5 };
+    placeConflictReport(gz, keep, conf2, site2);
+    const ok6 = keep.geo.p === "site" && keep.geo.n === "Qeshm Island"; if (!ok6) bad++;
+    console.log(ok6 ? "ok  " : "FAIL", "a kept pin on a real site (Qeshm Island) stays a site");
   }
   // already placed under the current rules: left alone (placement runs once per rule version)
   const done = { title: "Iran claims strike on US radar on Jebel Dukhan", geo: { n: "Elsewhere", la: 0, lo: 0 }, geo_c: PLACE_V };
