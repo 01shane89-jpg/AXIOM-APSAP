@@ -1,11 +1,12 @@
-/* AXIOM OSAP · Radar and GEOINT, all in one place (hub-v1; Shane 12 Dec 2026: "I want all our radar features available to me on
+/* AXIOM OSAP · MASINT, all in one place (hub-v2, renamed from "Radar and GEOINT" on Shane 15 Dec 2026: "lets change the radar
+   button to MASINT and include all these in the MASINT section. with the ability to turn them on and off"; hub-v1 Shane 12 Dec 2026: "I want all our radar features available to me on
    my OSAP app", "All bands ... everything", "Put them all in one place", "And on desktop").
    LOCKED (tools/locked.mjs, entry "hub", groups radar + geoint): netlify/edge-functions/osap-locked.js serves this file only to
    the owner and to accounts granted those groups; everyone else gets 404, so the section and its button never exist for them.
-   - One section at the top of Map overlays, "Radar and GEOINT". The locked layer rows this account can open (each module still
+   - One section at the top of Map overlays, "MASINT". The locked layer rows this account can open (each module still
      draws its own row; this file only moves the row here, nothing is copied or changed) and, under them, the locked tools that
      act on a place, each with a button that starts it at the map centre, or a line saying where it opens.
-   - A "Radar" button opens Map overlays at this section, on a phone and on a desktop: in the ATAK view (the default) it sits
+   - A "MASINT" button opens Map overlays at this section, on a phone and on a desktop: in the ATAK view (the default) it sits
      in the map toolbar under Overlays; in the classic view it sits beside Layers.
    - It holds only what loaded: a module the server did not send has no row and no line here. The orbit finder has no file of
      its own, so its line shows only to the owner (taken as: the owner-only GPS interference module loaded).
@@ -32,8 +33,8 @@
     var b = D.getElementById("ml-locked");
     if (!b) {
       b = D.createElement("div"); b.id = "ml-locked";
-      b.innerHTML = '<div class="mlh">Radar and GEOINT <span class="rhtag">yours only</span></div>' +
-        '<p class="mlkey" style="margin:2px 0 4px">Every radar band, sensor layer and tool you can open, in one place. A possible emitter is never an identification.</p>' +
+      b.innerHTML = '<div class="mlh">MASINT <span class="rhtag">yours only</span></div>' +
+        '<p class="mlkey" style="margin:2px 0 4px">Every sensor layer and tool you can open, each with its own switch. A possible emitter or signal is never an identification.</p>' +
         '<div id="ml-locked-rows"></div><div id="ml-locked-tools"></div>';
       pan.insertBefore(b, pan.firstChild);
       b.addEventListener("click", function (e) {
@@ -78,7 +79,7 @@
     var b = D.getElementById("ml-locked");
     if (b) setTimeout(function () { b.scrollIntoView({ block: "start" }); }, 60);
   }
-  /* the ATAK toolbar: a "Radar" button under Overlays, drawn like its neighbours (it carries no data-atk, so the toolbar's own
+  /* the ATAK toolbar: a "MASINT" button under Overlays, drawn like its neighbours (it carries no data-atk, so the toolbar's own
      handler leaves it alone). Marked data-osap-locked: left out of QA screenshots, and never named in the public guide */
   var ICON = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5" opacity=".6"/><path d="M12 12l6-6"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/></svg>';
   function addAtak() {
@@ -86,8 +87,8 @@
     if (!list) return false;
     if (list.querySelector("[data-rhb]")) return true;
     var b = D.createElement("button");
-    b.type = "button"; b.setAttribute("data-rhb", "1"); b.setAttribute("data-osap-locked", ""); b.title = "Radar and GEOINT: every band, layer and tool you can open, in one place";
-    b.setAttribute("aria-label", "Radar"); b.innerHTML = ICON + '<span class="atk-l">Radar</span>';
+    b.type = "button"; b.setAttribute("data-rhb", "1"); b.setAttribute("data-osap-locked", ""); b.title = "MASINT: every sensor layer and tool you can open, in one place";
+    b.setAttribute("aria-label", "MASINT"); b.innerHTML = ICON + '<span class="atk-l">MASINT</span>';
     b.addEventListener("click", function (e) { e.stopPropagation(); open(); });
     var ov = list.querySelector('[data-atk="overlays"]');
     list.insertBefore(b, ov ? ov.nextSibling : null);
@@ -98,7 +99,7 @@
     if (!m || !W.L || D.querySelector(".rhctl")) return !!D.querySelector(".rhctl");
     var C = W.L.Control.extend({ options: { position: "topright" }, onAdd: function () {
       var d = W.L.DomUtil.create("div", "leaflet-bar mlctl rhctl");
-      d.innerHTML = '<button type="button" class="mlbtn" aria-expanded="false" title="Radar and GEOINT: every band and tool">&#9678; Radar</button>';
+      d.innerHTML = '<button type="button" class="mlbtn" aria-expanded="false" title="MASINT: every sensor layer and tool">&#9678; MASINT</button>';
       W.L.DomEvent.disableClickPropagation(d);
       d.querySelector("button").addEventListener("click", open);
       return d;
