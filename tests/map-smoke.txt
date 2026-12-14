@@ -169,7 +169,7 @@ tests/rfihist_smoke.mjs
 # radar coverage and blind spots: long-press Terrain and the emitter pop-up, lowest height seen (assets/osap-radarcov.js)
 tests/radarcov_smoke.mjs
 tests/radarsite_smoke.mjs
-# the owner's Radar and GEOINT section (assets/osap-radarhub.js, locked): one place, a Radar button, phone and desktop
+# the owner's MASINT section (assets/osap-radarhub.js, locked): one place, a MASINT button, a switch per layer, phone and desktop
 tests/radarhub_smoke.mjs
 tests/guide_smoke.mjs
 # tips, the tour and Show me in the app: Settings switch, follow-ups, never over a window, fits a phone (assets/osap-tips.js)
@@ -375,6 +375,8 @@ tests/attention_smoke.mjs
 tests/homeabroad_smoke.mjs
 # Nobody's reporting this (assets/osap-quiet.js, rules quiet-v1): Today card, Show on map, escaped headlines, file missing, phone
 tests/quiet_smoke.mjs
+# possible explosions on seismometers (assets/osap-seis.js, rules seis-v1, owner only): row in MASINT, own switch, escaped pop-up, file missing, not the owner
+tests/seis_smoke.mjs
 # North Korea UGFs as published by CSIS and 38 North (assets/osap-ugf.js, locked geoint group): pop-up sources, differences, escaping, missing file, not granted
 tests/ugf_smoke.mjs
 tests/today_offer_smoke.mjs
