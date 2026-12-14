@@ -18,6 +18,7 @@ import fs from "node:fs";
 import path from "node:path";
 import crypto from "node:crypto";
 import { C, indexPrints, MAX_BYTES } from "./prints_lib.mjs";
+import * as RU from "./prints_reuse.mjs";
 
 export const STATE_SCHEMA = "osap-prints-state/1", CHUNK = 1000, MAX_STORIES = 40, FAIL_KEEP_D = 30, FAIL_RETRY_H = 20, MAX_TRIES = 2;
 const UA = "AXIOM-OSAP/1.0 (picture prints for 'Seen it before?'; https://osap.axiom-intelligence-systems.com)";
@@ -114,6 +115,8 @@ export function writeArchive(arch, out, meta) {
   const firstAdded = arch.state.first || meta.built;
   arch.state.first = firstAdded;
   const index = { schema: C.SCHEMA, rules: C.RULES, built: meta.built, since: firstAdded, views: C.VIEWS, n, pictures: Object.values(arch.state.pics).filter(Array.isArray).length, shards, run: meta.run };
+  // picture reuse between stories (tools/prints_reuse.mjs): compared up to reuse.done of n stories, files under u/
+  if (meta.reuse) index.reuse = meta.reuse;
   fs.writeFileSync(path.join(out, "index.json"), JSON.stringify(index));
   fs.writeFileSync(path.join(out, "state.json"), JSON.stringify(arch.state));
   return index;
@@ -173,7 +176,14 @@ async function main() {
   }
   await Promise.all(Array.from({ length: CONC }, worker));
   c.left_for_next_run = Math.max(0, c.todo - c.printed - c.flat - c.failed);
-  const index = writeArchive(arch, OUT, { built, run: c });
+  // which stories carry the same picture as an earlier story (tools/prints_reuse.mjs): at most PRINTS_REUSE_MINUTES of comparing
+  // a run (less when the downloads ran long, so the 30-minute job still publishes), carried on next run, so the first runs on
+  // an existing archive work through it in turns
+  if (!st.reuse || st.reuse.rules !== RU.RULES) st.reuse = RU.emptyReuse();
+  const flat = RU.flatten(arch, C.VIEWS.length), sc = RU.scan(st.reuse, flat, Math.max(3e4, Math.min((+process.env.PRINTS_REUSE_MINUTES || 6) * 6e4, 24 * 6e4 - (Date.now() - now))));
+  c.reuse_compared = sc.compared; c.reuse_matches = sc.matched; c.reuse_left = sc.n - sc.done;
+  const reuse = RU.write(st.reuse, flat, OUT);
+  const index = writeArchive(arch, OUT, { built, run: c, reuse });
   console.log("prints:", JSON.stringify(c), "archive rows", index.n, "pictures", index.pictures, "shards", index.shards.length);
 }
 if (import.meta.url === "file://" + path.resolve(process.argv[1] || "")) await main();
