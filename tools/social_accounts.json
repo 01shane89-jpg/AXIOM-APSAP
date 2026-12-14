@@ -1070,6 +1070,30 @@
   },
   {
    "cc": "ir",
+   "channel": "sepah_ir",
+   "kind": "government (military)",
+   "lang": "fa"
+  },
+  {
+   "cc": "ir",
+   "channel": "iribnews",
+   "kind": "state media",
+   "lang": "fa"
+  },
+  {
+   "cc": "ir",
+   "channel": "defapress_ir",
+   "kind": "state media",
+   "lang": "fa"
+  },
+  {
+   "cc": "ir",
+   "channel": "nournews_ir",
+   "kind": "state media",
+   "lang": "fa"
+  },
+  {
+   "cc": "ir",
    "channel": "presstv",
    "kind": "state media",
    "lang": "en"
