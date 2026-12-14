@@ -120,6 +120,8 @@ tests/ledger_smoke.mjs
 tests/gap_smoke.mjs
 # Same story in other languages: AI proposals beside a claim ledger, never counted in it (assets/osap-ledger.js, data/live/ledger-x)
 tests/xlang_smoke.mjs
+# Claims and incident records: proposals and analyst links in a claim ledger, and the Iran tab's shipping incident records (assets/osap-incident-links.js)
+tests/incident_links_smoke.mjs
 tests/spikes_smoke.mjs
 tests/maploading_smoke.mjs
 tests/streets_english_smoke.mjs

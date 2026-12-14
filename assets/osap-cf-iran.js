@@ -167,6 +167,10 @@
         h += "</ul>";
       }
 
+      /* Shipping incident records (assets/osap-incident-links.js): UKMTO's and the other lists' own accounts, with the claims an
+         analyst linked to each and how many the fixed rules propose; filled once its files are in */
+      h += '<h3>Shipping incident records <span class="cfi-claim">each source\'s own account</span></h3><div id="cfi-inc"><p>Loading incident records…</p></div>';
+
       h += '<h3>More on the map</h3><div class="cfi-tog">' +
         tog("places", "Bases, facilities and chokepoints (" + X.places.length + ")", "#2F6FB5", true) +
         tog("navw", "Navigational warnings in the area (live, NGA)", "#1D5A86", false) +
@@ -194,6 +198,7 @@
         '</div><ul class="cfi-ev" id="cfi-list"></ul><button type="button" class="cfi-more refresh more" hidden>Show more</button>' +
         "<p><small>" + recs.length + " reports: the live ones plus " + X.records.length + " earlier reports" + histNote(X) + " " + esc(X.note) + "</small></p></div>";
       box.innerHTML = h;
+      incRecords(box);
 
       var kind = "", shown = 40, list = box.querySelector("#cfi-list"), more = box.querySelector(".cfi-more");
       function fill() {
@@ -279,6 +284,28 @@
       return '<label><input type="checkbox" data-cfi="' + k + '"' + (on ? " checked" : "") + '><span class="cfi-sw" style="background:' + col + '"></span>' + esc(label) + "</label>";
     }
   }
+
+  /* the incident records list: the links script, then Iran's claim ledgers for the proposals (both fetched once) */
+  var incP = null;
+  function incRecords(box) {
+    var el = box.querySelector("#cfi-inc"); if (!el) return;
+    if (!incP) incP = new Promise(function (ok) {
+      if (W.OSAP_INCLINKS) return ok();
+      var s = D.createElement("script"); s.src = "assets/osap-incident-links.js"; s.async = true; s.onload = s.onerror = function () { s.remove(); ok(); }; D.head.appendChild(s);
+    });
+    incP.then(function () {
+      var L = W.OSAP_INCLINKS; if (!L) { el.innerHTML = "<p>Incident records could not be loaded.</p>"; return; }
+      L.load(function () {
+        var fill = function (f) {
+          if (!D.contains(el)) return;
+          var by = f && f.ledgers ? L.forIncidents("ir", f.ledgers) : {};
+          el.innerHTML = L.incidentsHtml(["ir", "om", "ae", "qa", "bh", "kw", "sa", "ye", "iq"], { days: 30, inP: inP, byInc: by, max: 25 });
+        };
+        if (W.OSAP_LEDGERQ) W.OSAP_LEDGERQ.load("ir", fill); else fill(null);
+      });
+    });
+  }
+  if (D.addEventListener) D.addEventListener("osap-inclinks", function () { var b = D.getElementById("cfi-inc"); if (b && b.parentNode) incRecords(b.parentNode); });
 
   W.OSAP_CF_PANELS = W.OSAP_CF_PANELS || {};
   W.OSAP_CF_PANELS[ID] = panel;

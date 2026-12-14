@@ -241,6 +241,9 @@
       figs || "<p>The reports give no figure, or all give the same one.</p>");
     H += xHtml(cc, l);
     H += sensorHtml(l);
+    /* Incident records it may describe (assets/osap-incident-links.js): machine proposals between this ledger's shipping claims and
+       the incident registry, and the analyst's links; loaded only for a ledger with a shipping word in its headlines */
+    if (W.OSAP_INCLINKS) H += W.OSAP_INCLINKS.html(cc, l, allOpen);
     H += '<section><details class="ldallr"' + (allOpen === "all" ? " open" : "") + '><summary><b>All reports kept</b> (' + l.rows.length + (l.r > l.rows.length ? " of " + l.r : "") + ")</summary>" +
       '<ul class="ldl">' + l.rows.map(function (r) { return rowHtml(r, /d/.test(r[7]) ? "ldd" : /o/.test(r[7]) ? "ldof" : /f/.test(r[7]) ? "ldf" : ""); }).join("") + "</ul></details></section>";
     H += '<div class="ldfoot"><p>' + esc(f.method || "") + "</p><p>Rules " + esc(f.rules || "") + ". No AI wrote any of this. Record fingerprint (SHA-256 of every report link in this ledger): <code>" + esc(l.fp || "") + "</code></p>" +
@@ -352,7 +355,18 @@
     render();
     var b = box.querySelector(".ldbody"), pp = box.querySelector(".ldp"); if (b) b.scrollTop = 0; if (pp) { pp.scrollTop = 0; pp.classList.remove("ldscr"); }
     var l = id && find(cc, id); if (l && l.sensor && l.sensor.length && !W.OSAP_CF_SENSORS) loadSensors().then(function () { if (box && cur && cur.id === l.id) render(); });
+    if (l && (l.rows || []).some(function (r) { return INCW.test(String(r[5] || "")); })) loadIncLinks(function () { if (box && cur && cur.id === l.id) render(); });
   }
+  /* the claims-to-incident-records section's script (assets/osap-incident-links.js), fetched once, then its own files */
+  var INCW = /\b(ships?|tankers?|supertankers?|vessels?|carriers?|freighters?|boats?|mines?|naval|maritime|strait|hormuz|shipping|cargo|lpg|lng|dhows?)\b/i, incP = null;
+  function loadIncLinks(done) {
+    if (!incP) incP = new Promise(function (ok) {
+      if (W.OSAP_INCLINKS) return ok();
+      var s = D.createElement("script"); s.src = "assets/osap-incident-links.js"; s.async = true; s.onload = s.onerror = function () { s.remove(); ok(); }; D.head.appendChild(s);
+    });
+    incP.then(function () { if (W.OSAP_INCLINKS) W.OSAP_INCLINKS.load(done); });
+  }
+  D.addEventListener("osap-inclinks", function () { if (box && cur) render(); });
   function onClick(e) {
     var b = e.target.closest && e.target.closest("button");
     if (!b) { if (e.target === box) close(); return; }
