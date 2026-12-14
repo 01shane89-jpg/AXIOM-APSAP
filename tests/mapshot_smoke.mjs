@@ -136,8 +136,10 @@ const lockedDot = (p) => p.evaluate(() => {
     ok(await p.evaluate(() => { const c = document.querySelector('#msh [data-msh="noloc"]'); return !!c && c.checked; }), "owner: the box stays ticked on the new picture");
     await p.keyboard.press("Escape");
   } else ok(true, "owner: locked scripts not loaded in this run (checked below for everyone else)");
-  // anyone else: the locked scripts are not there (the server never sends them), so the pane is left out whatever is in it
-  await p.evaluate(() => { ["OSAP_RFI", "OSAP_RADARCOV", "OSAP_GNSS", "OSAP_DARK", "OSAP_AIRDARK", "OSAP_SATPLANES", "OSAP_QUIET", "OSAP_RADARHUB"].forEach((g) => { try { delete window[g]; } catch (e) { window[g] = undefined; } }); });
+  // anyone else: the server never sends them the locked scripts (tests/lock_smoke.mjs, tests/locked_requests_smoke.mjs), so
+  // OSAP_TIER.shot.lockedHere() is false for them; that answer is set here (this local copy serves the locked scripts to all,
+  // and some load again on their own), and the pane is left out whatever is in it
+  await p.evaluate(() => { window.OSAP_TIER.shot.lockedHere = () => false; });
   ok(!(await p.evaluate(() => window.OSAP_TIER.shot.lockedHere())), "everyone else: this page cannot show owner-only layers now");
   s = await take(p);
   ok(s && !s.locked && !s.left && !magenta(await pixel(p, ctr[0], ctr[1])), "everyone else: an owner-only pane never reaches the picture, and no warning or box is offered");
