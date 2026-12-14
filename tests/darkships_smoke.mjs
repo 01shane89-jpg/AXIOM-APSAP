@@ -70,7 +70,7 @@ const txt = (h) => h.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
 {
   const { ctx, p, errors, got } = await open({ viewport: { width: 1360, height: 860 } });
   await om(p); await p.waitForTimeout(400);
-  ok(await shown(p, '#atk-om #ml-locked #ml-dark input[data-dark="on"]'), "desktop: switch in Overlays > Radar and GEOINT (yours only)");
+  ok(await shown(p, '#atk-om #ml-locked #ml-dark input[data-dark="on"]'), "desktop: switch in Overlays > MASINT (yours only)");
   const intro = await p.evaluate(() => document.getElementById("ml-dark").textContent);
   ok(/Ships gone quiet near chokepoints \(AIS gaps\)/.test(intro) && /not proof/.test(intro) && /no data, not no ships/.test(intro) && /Fintraffic/.test(intro) && /AISHub contributors/.test(intro) && /free version only/.test(intro) && /pleasure craft are never shown/.test(intro), "desktop: row, caveats, coverage note and the sources' credits");
   ok(got.length === 0, "desktop: nothing fetched while off");

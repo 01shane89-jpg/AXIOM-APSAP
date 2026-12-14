@@ -165,7 +165,7 @@
   function lyPaint() {
     var box = col && col.querySelector(".dklylist"); if (!box || !active || !W.OSAP_PLACES || !W.OSAP_PLACES.layers) return;
     var L = W.OSAP_PLACES.layers(), groups = [], by = {}, op = lyOpen(), on = 0;
-    /* owner-only layers stay in Map overlays (their own Radar and GEOINT section), never in this list (the design: "Don't put locked layers here") */
+    /* owner-only layers stay in Map overlays (their own MASINT section), never in this list (the design: "Don't put locked layers here") */
     L = L.filter(function (x) { return !x.locked; });
     L.forEach(function (x) { if (!by[x.section]) { by[x.section] = []; groups.push(x.section); } by[x.section].push(x); if (x.on) on++; });
     var n = D.getElementById("deskl-lyn"); if (n) n.textContent = on ? on + " on" : "None on";
