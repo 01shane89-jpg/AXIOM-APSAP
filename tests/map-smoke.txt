@@ -182,6 +182,7 @@ tests/news_search_smoke.mjs
 tests/news_wide_smoke.mjs
 # the archive in news search: older reports past the index, further back, earliest report OSAP holds first, Full plan only
 tests/news_archive_smoke.mjs
+tests/archive_section_smoke.mjs
 # Sort (newest, most relevant, oldest) and the Filter sheet in news search, identical headlines folded (2026-12-04)
 tests/news_filter_smoke.mjs
 tests/news_speed_smoke.mjs
@@ -356,6 +357,7 @@ tests/split_map_full_smoke.mjs
 tests/brief_report_smoke.mjs
 tests/health_ops_smoke.mjs
 tests/health_saved_copy_smoke.mjs
+tests/health_on_top_smoke.mjs
 # Seen it before? (assets/osap-seenit.js): a photo checked against a made-up news picture archive, on Today, Photo check and a phone
 tests/seenit_smoke.mjs
 # Sharpest aerial base map (index.html AERIAL): government aerial photos over the satellite base, fill cleared, NAIP only without Esri
@@ -377,3 +379,5 @@ tests/help_smoke.mjs
 tests/desk_layout_smoke.mjs
 # imagery date in the readout strip: Esri capture date, NASA day, 2016 mosaic, plainly unknown (Shane 2026-12-13)
 tests/imgdate_smoke.mjs
+# Master timeline Layer, Record and Source lists built from the records, sources grouped by source type (Shane 2026-12-14)
+tests/tl_filter_lists_smoke.mjs

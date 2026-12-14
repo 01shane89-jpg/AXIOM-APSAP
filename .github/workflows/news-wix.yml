@@ -1,0 +1,57 @@
+name: News archive word index
+
+# The archive's word index (tools/news_wix.mjs, rules wix-v1; Shane 2026-12-13: the archive gets its own section with Boolean
+# search, "index first, then the section"). A projection of the sealed days, never a record: each run rebuilds the shards whose
+# days changed (GDELT a year each, OSAP's own a month each), puts each on a locked release of its own (wix-*) and commits
+# data/live/news-archive/wix.json pointing at them. The first runs fill the 13 years (up to 6 shards a run); after that a run
+# rebuilds only the month that took new days. Deleting every wix-* release and wix.json loses nothing; the next runs rebuild it.
+on:
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+    inputs:
+      max:
+        description: "Most shards this run builds"
+        required: false
+        default: "6"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: news-wix
+  cancel-in-progress: false
+
+jobs:
+  wix:
+    if: ${{ github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          sparse-checkout: |
+            tools
+            data/live/news-archive
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+      - name: Build the stale index shards
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          MAX: ${{ inputs.max || '6' }}
+          # the largest shard (a GDELT year, ~7.6 M rows) peaks near 3 GB while its word lists are built
+          NODE_OPTIONS: --max-old-space-size=6144
+        run: node tools/news_wix.mjs --max "$MAX" --minutes 40
+      # wix.json is rebuildable site data; push_rebase replays this one commit onto main's newest commit, as the refresh jobs do
+      - name: Commit the index pointer
+        if: ${{ always() }}
+        run: |
+          node tools/seal_hidden.mjs  # hidden areas are sealed before anything is committed (tests/seal.test.mjs)
+          git add -N data/live/news-archive 2>/dev/null || true
+          if git diff --quiet -- data/live/news-archive/wix.json; then echo "index unchanged"; exit 0; fi
+          git config user.name "github-actions[bot]"; git config user.email "41898729+github-actions[bot]@users.noreply.github.com"
+          git add data/live/news-archive/wix.json
+          git commit -qm "News archive word index $(date -u +'%Y-%m-%d %H:%MZ')"
+          bash tools/push_rebase.sh main theirs 5

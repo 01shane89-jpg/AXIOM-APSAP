@@ -50,7 +50,7 @@ export const sha256 = (s) => crypto.createHash("sha256").update(s).digest("hex")
 export const rowSha = (row) => sha256(JSON.stringify(row));
 export const assetName = (day, col) => C(col).file + day + ".json.gz";
 /** The tag of the batch release whose first day is `day`. */
-export const releaseTag = (day, col) => C(col).prefix + day;
+export const releaseTag = (day, col, rev = 1) => C(col).prefix + (rev > 1 ? "r" + rev + "-" : "") + day;   // a used tag can never be reused, so a re-derivation names its own
 export const dayOfAsset = (name, col) => { const n = String(name || ""), f = C(col).file, m = n.startsWith(f) ? /^(\d{4}-\d{2}-\d{2})\.json\.gz$/.exec(n.slice(f.length)) : null; return m ? m[1] : null; };
 
 // "window.OSAP_NEWSIX_DAY=window.OSAP_NEWSIX_DAY||{};window.OSAP_NEWSIX_DAY["2026-11-01"]=[...];" -> { day, rows }
@@ -69,44 +69,66 @@ export function validRow(r, day) {
 }
 
 /** The sealed day: { body (gzip Buffer), text (its JSON), seal } from a parsed index day. source: { kind, commit?, asof? }. */
-export function sealDay(day, rows, source, now = new Date()) {
+/** coverage (GDELT only): { files, missing }: how many of the source's files for the day exist. A file GDELT never published
+    (HTTP 404 on its archive) is a gap in GDELT's own record, not a fault to retry, so the day is sealed with what exists and
+    says how much that is; a day with no files at all is sealed empty, a record that GDELT holds nothing for it. */
+export function sealDay(day, rows, source, now = new Date(), coverage = null) {
   if (!DAY_RE.test(day)) throw new Error("bad day " + day);
   const keep = rows.filter((r) => validRow(r, day)).map((r) => r.slice(0, 10));
   const archivedAt = now.toISOString().slice(0, 19) + "Z";
-  const doc = { schema: SCHEMA, rules: RULES, day, fields: FIELDS, archived_at: archivedAt, source: cleanSource(source), rows: keep };
+  const cov = cleanCoverage(coverage);
+  const doc = { schema: SCHEMA, rules: RULES, day, fields: FIELDS, archived_at: archivedAt, source: cleanSource(source), ...(cov ? { coverage: cov } : {}), rows: keep };
   const text = JSON.stringify(doc);
   const body = zlib.gzipSync(Buffer.from(text, "utf8"), { level: 9 });
-  const seal = { day, n: keep.length, left_out: rows.length - keep.length, sha256: sha256(text), bytes: body.length, archived_at: archivedAt, source: doc.source };
+  const seal = { day, n: keep.length, left_out: rows.length - keep.length, sha256: sha256(text), bytes: body.length, archived_at: archivedAt, source: doc.source, ...(cov ? { coverage: cov } : {}) };
   return { body, text, seal };
+}
+function cleanCoverage(c) {
+  const f = Math.floor(Number(c && c.files)), m = Math.floor(Number(c && c.missing));
+  return f > 0 && m >= 0 && m <= f ? { files: f, missing: m } : null;
 }
 function cleanSource(s) {
   const o = { kind: s && (s.kind === "git-history" || s.kind === "gdelt") ? s.kind : "news-index" };
   if (s && /^[0-9a-f]{7,40}$/.test(String(s.commit || ""))) o.commit = String(s.commit);
+  if (s && Number.isInteger(s.rev) && s.rev >= 2 && s.rev <= 99) o.rev = s.rev;
   return o;
 }
+/** A day's derivation revision: 1 for the first seal; a later re-derivation from the same source with corrected rules (GDELT
+    rev 2, 13 Dec 2026: every country's code, where rev 1 knew only 170) carries a higher one. */
+export const revOf = (x) => (x && x.source && x.source.rev) || 1;
 /** The release file's label, and back. GitHub keeps a label to 255 characters or so; this one is about 130. */
 export function labelOf(seal) {
-  return "sha256:" + seal.sha256 + " n:" + seal.n + " src:" + seal.source.kind + (seal.source.commit ? "@" + seal.source.commit.slice(0, 12) : "") + " at:" + seal.archived_at;
+  return "sha256:" + seal.sha256 + " n:" + seal.n + " src:" + seal.source.kind + (seal.source.commit ? "@" + seal.source.commit.slice(0, 12) : "") + " at:" + seal.archived_at +
+    (seal.source.rev ? " rev:" + seal.source.rev : "") + (seal.coverage ? " cov:" + (seal.coverage.files - seal.coverage.missing) + "/" + seal.coverage.files : "");
 }
 export function parseLabel(label) {
-  const m = /^sha256:([0-9a-f]{64}) n:(\d+) src:(news-index|git-history|gdelt)(?:@([0-9a-f]{7,40}))? at:(\S+)$/.exec(String(label || "").trim());
+  const m = /^sha256:([0-9a-f]{64}) n:(\d+) src:(news-index|git-history|gdelt)(?:@([0-9a-f]{7,40}))? at:(\S+?)(?: rev:(\d{1,2}))?(?: cov:(\d+)\/(\d+))?$/.exec(String(label || "").trim());
   if (!m) return null;
-  return { sha256: m[1], n: Number(m[2]), source: m[4] ? { kind: m[3], commit: m[4] } : { kind: m[3] }, archived_at: m[5] };
+  const out = { sha256: m[1], n: Number(m[2]), source: m[4] ? { kind: m[3], commit: m[4] } : { kind: m[3] }, archived_at: m[5] };
+  if (m[6] && Number(m[6]) >= 2) out.source.rev = Number(m[6]);
+  if (m[8] && Number(m[7]) <= Number(m[8])) out.coverage = { files: Number(m[8]), missing: Number(m[8]) - Number(m[7]) };
+  return out;
 }
 /** The manifest from the release listing ([{ tag_name, draft, assets:[{ name, label, size }] }]): the days, oldest first. A
-    draft is left out (its files are not public and it may be half written). Should a day ever sit in two releases, the one
-    sealed first counts, so the answer never depends on the listing's order. */
+    draft is left out (its files are not public and it may be half written). Should a day sit in two releases, the higher
+    revision counts (a re-derivation with corrected rules), then the one sealed first, so the answer never depends on the
+    listing's order. The file it replaces stays locked where it is and is named in the entry's "replaces". */
 export function manifestFrom(releases, now = new Date(), col = "osap") {
-  const days = {}, c = C(col);
+  const days = {}, all = {}, c = C(col);
   for (const rel of releases || []) {
     if (!rel || rel.draft || !String(rel.tag_name || "").startsWith(c.prefix)) continue;
     for (const a of rel.assets || []) {
       const day = dayOfAsset(a.name, col), lab = parseLabel(a.label);
       if (!day || !lab || !c.kinds.includes(lab.source.kind)) continue;
-      const e = { d: day, n: lab.n, sha256: lab.sha256, bytes: a.size || 0, archived_at: lab.archived_at, source: lab.source, tag: rel.tag_name };
-      const o = days[day];
-      if (!o || e.archived_at < o.archived_at || (e.archived_at === o.archived_at && e.tag < o.tag)) days[day] = e;
+      const e = { d: day, n: lab.n, sha256: lab.sha256, bytes: a.size || 0, archived_at: lab.archived_at, source: lab.source, tag: rel.tag_name, ...(lab.coverage ? { coverage: lab.coverage } : {}) };
+      (all[day] = all[day] || []).push(e);
     }
+  }
+  const before = (a, b) => revOf(a) !== revOf(b) ? revOf(a) > revOf(b) : a.archived_at !== b.archived_at ? a.archived_at < b.archived_at : a.tag < b.tag;
+  for (const [day, l] of Object.entries(all)) {
+    l.sort((a, b) => (before(a, b) ? -1 : before(b, a) ? 1 : 0));
+    const win = l[0], old = l.find((x) => revOf(x) < revOf(win));
+    days[day] = old ? { ...win, replaces: { sha256: old.sha256, archived_at: old.archived_at, tag: old.tag, rev: revOf(old) } } : win;
   }
   const list = Object.keys(days).sort().map((d) => days[d]);
   return { schema: SCHEMA + "/manifest", rules: RULES, collection: col in COLLECTIONS ? col : "osap", asof: now.toISOString().slice(0, 19) + "Z", first: list.length ? list[0].d : null,

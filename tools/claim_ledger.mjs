@@ -16,6 +16,7 @@ import { ccsInText } from "./geo_cc.mjs";
 import { compileRelevance, relevance } from "./topics_lib.mjs";
 import { eligible } from "./sensor_lib.mjs";
 import { COMMERCIAL } from "./nc_strip.mjs";
+import { voices } from "./voices_lib.mjs";
 
 const IX = process.env.LEDGER_IX || "data/live/news-index", TH = process.env.LEDGER_THREADS || "data/live/threads";
 const OUT = process.env.LEDGER_OUT || "data/live/ledger", STATE = OUT.replace(/\/?$/, "") + "-state.json";
@@ -98,6 +99,10 @@ try {
 const feeds = JSON.parse(fs.readFileSync("tools/news_feeds.json", "utf8")).feeds;
 const owners = JSON.parse(fs.readFileSync("tools/outlet_owners.json", "utf8"));
 const book = outletBook(feeds, owners, null);
+// owners and parents from Wikidata (tools/refresh_outlet_facts.mjs), for Separate voices (tools/voices_lib.mjs); without the
+// file, outlets fold by web domain only
+let facts = null;
+try { facts = readJs("data/outlet-facts.js").hosts || null; } catch (e) { console.error("ledger: no outlet facts:", e.message); }
 const byCc = new Map(), sharpCut = Math.max(SHARP_MIN, nRows * SHARP);
 let nEmpty = 0;
 seeds.forEach((s, si) => {
@@ -113,6 +118,8 @@ seeds.forEach((s, si) => {
   });
   const lg = R2.length ? build(s, R2, { thread: L ? L.t.id : "", sensorOf: (u) => strike.get(u) || null }) : null;
   if (!lg || lg.n < 2) { nEmpty++; s.empty = (s.empty || 0) + 1; return; }
+  // how many separate voices can sit behind these outlets, at most (an upper bound from headlines and owners, voices-v1)
+  lg.v = voices(R2, facts);
   s.empty = 0; if (String(lg.d) > String(s.last)) s.last = lg.d;
   if (!byCc.has(s.cc)) byCc.set(s.cc, []);
   byCc.get(s.cc).push(lg);

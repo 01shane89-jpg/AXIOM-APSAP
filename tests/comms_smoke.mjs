@@ -1,5 +1,5 @@
 // Headless check of the Comms tab (assets/osap-comms.js): the tab loads on demand, masts from a stand-in Overpass answer are
-// sorted and drawn, measured coverage from data/comms/cov draws, a place check answers from tests and terrain line of sight
+// sorted and drawn, measured coverage (a stand-in for data/comms/cov) draws, a place check answers from tests and terrain line of sight
 // (stand-in flat terrain tiles), a line check colours the line, leaving the tab clears its layers, and it works on a phone.
 // Run from the repo root: node tests/comms_smoke.mjs   (needs the playwright package and Chromium; OUT=dir saves screenshots)
 import { createServer } from "node:http";
@@ -7,6 +7,7 @@ import { readFile } from "node:fs/promises";
 import { extname, join, normalize } from "node:path";
 import { deflateSync, crc32 } from "node:zlib";
 import { chromium } from "playwright";
+import { readFileSync } from "node:fs";
 const OUT = process.env.OUT || "";
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".json": "application/json", ".png": "image/png", ".svg": "image/svg+xml" };
 const root = process.cwd();
@@ -50,8 +51,36 @@ const STORED = { cc: "th", at: "2026-10-03T02:00:00Z", base: "2026-10-03T01:58:0
   ["n106", 12.57, 99.96, { man_made: "mast", "tower:type": "communication" }]
 ] };
 
-async function open(opts, stored) {
+/* stand-in measured coverage (data/comms/cov, the tools/build_comms_coverage.py layout): the real Ookla tiles are CC BY-NC-SA
+   and the sold version takes them off main (tools/nc_strip.mjs), so the test makes its own: every zoom-14 cell in a box round
+   Bangkok (13.3-14.2 N, 100.2-101.0 E) measured, band 3 (over 50 Mbps); nothing at sea */
+const CZ = 14, SZ = 7, N14 = 1 << CZ, SS = 1 << (CZ - SZ);
+const covCell = (lat, lon) => { const s = Math.sin(lat * Math.PI / 180); return [Math.floor((lon + 180) / 360 * N14), Math.floor((0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)) * N14)]; };
+const quadkey = (x, y, z) => { let q = ""; for (let i = z; i > 0; i--) { const m = 1 << (i - 1); q += ((x & m) ? 1 : 0) + ((y & m) ? 2 : 0); } return q; };
+const COV = (() => {
+  const [x0, y0] = covCell(14.2, 100.2), [x1, y1] = covCell(13.3, 101.0), shards = {};
+  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+    const q = quadkey(x >> (CZ - SZ), y >> (CZ - SZ), SZ), idx = (y % SS) * SS + (x % SS);
+    (shards[q] || (shards[q] = [])).push(idx * 4 + 3);
+  }
+  const files = {}, n = {};
+  for (const [q, codes] of Object.entries(shards)) { codes.sort((a, b) => a - b); n[q] = codes.length; files[q] = { q, d: codes.map((c, i) => (i ? c - codes[i - 1] : c)) }; }
+  return { index: { v: 1, source: "test stand-in", licence: "CC BY-NC-SA 4.0", nc: true, periods: ["2026-Q2", "2026-Q3"], built: "2026-11-03", z: 14, shard: 7,
+    bands: ["under 2 Mbps", "2 to 10 Mbps", "10 to 50 Mbps", "over 50 Mbps"], n }, files };
+})();
+
+const SOLD_JS = readFileSync("assets/osap-sold.js", "utf8");
+let covAsked = 0;
+async function open(opts, stored, sold) {
   const ctx = await browser.newContext({ serviceWorkers: "block", ...opts });
+  if (sold) await ctx.route(/\/assets\/osap-sold\.js/, (r) => r.fulfill({ contentType: "text/javascript", body: SOLD_JS.replace("window.OSAP_SOLD = false;", "window.OSAP_SOLD = true;") }));
+  await ctx.route(/\/data\/comms\/cov\//, (r) => {
+    covAsked++;
+    const m = /\/cov\/(index|[0-3]{7})\.json/.exec(r.request().url());
+    if (m && m[1] === "index") return r.fulfill({ contentType: "application/json", body: JSON.stringify(COV.index) });
+    if (m && COV.files[m[1]]) return r.fulfill({ contentType: "application/json", body: JSON.stringify(COV.files[m[1]]) });
+    return r.fulfill({ status: 404, body: "" });
+  });
   await ctx.route(/\/data\/comms\/masts\//, (r) => {
     if (!stored) return r.fulfill({ status: 404, body: "" });
     if (/index\.json/.test(r.request().url())) return r.fulfill({ contentType: "application/json", body: JSON.stringify({ v: 1, countries: { th: { at: STORED.at, base: STORED.base, n: { cell: 4, bcast: 1, comm: 1 } } } }) });
@@ -138,7 +167,7 @@ const st = (p) => p.evaluate(() => window.OSAP_COMMSTAB.state());
   ok(/cell\(2 in view\)/.test(counts) && /bcast\(1 in view\)/.test(counts) && /comm\(1 in view\)/.test(counts), "counts by kind: " + counts);
   const provs = await p.evaluate(() => [...document.querySelectorAll("#com-ops [data-comprov]")].map((i) => i.getAttribute("data-comprov") + ":" + i.checked));
   ok(provs[0] === "ais:true" && provs.includes("true:true") && provs.includes("dtac:true") && provs[provs.length - 1] === "?:true", "the country's mobile networks listed with switches, AIS first, unmapped last: " + provs);
-  ok(s.cov > 0 && await p.evaluate(() => document.querySelectorAll(".leaflet-comcov-pane .leaflet-layer:not(.compcov) canvas").length > 0), "measured coverage drawn from data/comms/cov (" + s.cov + " cells)");
+  ok(s.cov > 0 && await p.evaluate(() => document.querySelectorAll(".leaflet-comcov-pane .leaflet-layer:not(.compcov) canvas").length > 0), "measured coverage drawn from the data/comms/cov files (" + s.cov + " cells)");
   const before = overpassCalls;
   await p.evaluate(() => window.__asapMap.panBy([30, 20], { animate: false })); await p.waitForTimeout(1200);
   ok(overpassCalls === before, "a small pan inside loaded boxes asks Overpass nothing new");
@@ -359,6 +388,20 @@ const st = (p) => p.evaluate(() => window.OSAP_COMMSTAB.state());
   ok(took < 32000 && /mast server is slow/.test(await p.textContent("#com-res")), "slow masts: finishes in " + Math.round(took / 1000) + " s and says the mast server is slow");
   overpassDelay = 0;
   ok(!errors.length, "slow: no page errors" + (errors.length ? ": " + errors.join(" | ") : ""));
+  await ctx.close();
+}
+// ---------- sold version: Ookla's non-commercial tiles are not asked for, and the tab says why ----------
+{
+  const { ctx, p, errors } = await open({ viewport: { width: 1360, height: 860 } }, true, true);
+  covAsked = 0;
+  await view(p, "comms");
+  await p.waitForFunction(() => window.OSAP_COMMSTAB && document.querySelector("#com-tg input"), null, { timeout: 20000 });
+  await p.evaluate(() => window.__asapMap.setView([13.755, 100.51], 12, { animate: false })); await p.waitForTimeout(2500);
+  const stx = await p.textContent("#com-st"), src = await p.textContent("#com-src");
+  ok(covAsked === 0 && (await st(p)).cov === 0, "sold: no measured-coverage file asked for (" + covAsked + "), no cells");
+  ok(/Measured coverage is off in the paid version: Ookla's open speed-test data is for non-commercial use only\./.test(stx), "sold: the status line says why: " + stx);
+  ok(/non-commercial, so not in the paid version/.test(src), "sold: the sources line says it is not in the paid version");
+  ok(errors.length === 0, "sold: no page errors " + errors.join(" | "));
   await ctx.close();
 }
 await browser.close(); server.close();

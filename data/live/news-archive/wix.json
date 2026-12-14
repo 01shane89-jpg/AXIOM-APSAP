@@ -1,0 +1,312 @@
+{
+ "schema": "osap-news-wix/index",
+ "rules": "wix-v1",
+ "shards": [
+  {
+   "col": "gdelt",
+   "period": "2013",
+   "tag": "wix-gdelt-2013-4a88196ac3",
+   "asset": "wix-gdelt-2013.bin",
+   "first": "2013-04-01",
+   "last": "2013-12-31",
+   "days": 275,
+   "n": 2573768,
+   "terms": 435934,
+   "bytes": 182225181,
+   "src": "4a88196ac32da48935dab94a7fde2ceb420de1b90c55ac15808717a7e5cd7706",
+   "built_at": "2026-12-13T16:24:18Z"
+  },
+  {
+   "col": "gdelt",
+   "period": "2014",
+   "tag": "wix-gdelt-2014-4beb7c136e",
+   "asset": "wix-gdelt-2014.bin",
+   "first": "2014-01-01",
+   "last": "2014-12-31",
+   "days": 361,
+   "n": 4729449,
+   "terms": 595753,
+   "bytes": 343471845,
+   "src": "4beb7c136ef4ac823be60e7d6dbfc0786fc9684b10fcd251ac2847437288ab91",
+   "built_at": "2026-12-13T16:24:18Z"
+  },
+  {
+   "col": "gdelt",
+   "period": "2015",
+   "tag": "wix-gdelt-2015-e68c9c088c",
+   "asset": "wix-gdelt-2015.bin",
+   "first": "2015-01-01",
+   "last": "2015-12-31",
+   "days": 365,
+   "n": 6628991,
+   "terms": 652123,
+   "bytes": 556074113,
+   "src": "e68c9c088cc93941d6daefc11e861bd9d2e950ad56a8532a53dec85260f2f2f4",
+   "built_at": "2026-12-13T16:24:18Z"
+  },
+  {
+   "col": "gdelt",
+   "period": "2016",
+   "tag": "wix-gdelt-2016-2c12535833",
+   "asset": "wix-gdelt-2016.bin",
+   "first": "2016-01-01",
+   "last": "2016-12-31",
+   "days": 366,
+   "n": 7629952,
+   "terms": 684202,
+   "bytes": 647166850,
+   "src": "2c125358332446d2d0f21a379bad07e9793b48008d2a4f535557328f300408cf",
+   "built_at": "2026-12-13T16:24:18Z"
+  },
+  {
+   "col": "gdelt",
+   "period": "2017",
+   "tag": "wix-gdelt-2017-5b2e13d923",
+   "asset": "wix-gdelt-2017.bin",
+   "first": "2017-01-01",
+   "last": "2017-12-31",
+   "days": 365,
+   "n": 6686117,
+   "terms": 651511,
+   "bytes": 591724940,
+   "src": "5b2e13d923705d052430e88fcfa36696be87a4df9a91ade8d684ce1949b4fe42",
+   "built_at": "2026-12-13T15:22:45Z"
+  },
+  {
+   "col": "gdelt",
+   "period": "2018",
+   "tag": "wix-gdelt-2018-6fa5801677",
+   "asset": "wix-gdelt-2018.bin",
+   "first": "2018-01-01",
+   "last": "2018-12-31",
+   "days": 365,
+   "n": 6052127,
+   "terms": 636021,
+   "bytes": 555649945,
+   "src": "6fa58016772ca19734781180cd8dd45e21c9a3cbd8051a6c4f5a89dbfd99efb2",
+   "built_at": "2026-12-13T15:22:45Z"
+  },
+  {
+   "col": "gdelt",
+   "period": "2019",
+   "tag": "wix-gdelt-2019-83ea90ddf3",
+   "asset": "wix-gdelt-2019.bin",
+   "first": "2019-01-01",
+   "last": "2019-12-31",
+   "days": 365,
+   "n": 5414631,
+   "terms": 631142,
+   "bytes": 511487482,
+   "src": "83ea90ddf3d08525fd33a300dc35cf7ac67efe3474cf91d2583ec3abef22a5df",
+   "built_at": "2026-12-13T15:22:45Z"
+  },
+  {
+   "col": "gdelt",
+   "period": "2020",
+   "tag": "wix-gdelt-2020-04975d35f9",
+   "asset": "wix-gdelt-2020.bin",
+   "first": "2020-01-01",
+   "last": "2020-12-31",
+   "days": 366,
+   "n": 4352691,
+   "terms": 567887,
+   "bytes": 417808599,
+   "src": "04975d35f99de5c247da1c07a06953ae09dfb86b1feb4e93922f2ffa85c1e8f5",
+   "built_at": "2026-12-13T15:22:45Z"
+  },
+  {
+   "col": "gdelt",
+   "period": "2021",
+   "tag": "wix-gdelt-2021-a58ac882d6",
+   "asset": "wix-gdelt-2021.bin",
+   "first": "2021-01-01",
+   "last": "2021-12-31",
+   "days": 365,
+   "n": 3714074,
+   "terms": 505541,
+   "bytes": 361489550,
+   "src": "a58ac882d6816a06c7a54d22e24025451e19fc70265a7436354e7d155fb8f1f2",
+   "built_at": "2026-12-13T14:23:06Z"
+  },
+  {
+   "col": "gdelt",
+   "period": "2022",
+   "tag": "wix-gdelt-2022-cb8161698f",
+   "asset": "wix-gdelt-2022.bin",
+   "first": "2022-01-01",
+   "last": "2022-12-31",
+   "days": 365,
+   "n": 3330421,
+   "terms": 465340,
+   "bytes": 323441276,
+   "src": "cb8161698faa7bc1de4bbc13d85e189f0b99352110da5a3ff443e2a4fed4c24e",
+   "built_at": "2026-12-13T14:23:06Z"
+  },
+  {
+   "col": "gdelt",
+   "period": "2023",
+   "tag": "wix-gdelt-2023-f4ffd4f9ca",
+   "asset": "wix-gdelt-2023.bin",
+   "first": "2023-01-01",
+   "last": "2023-12-31",
+   "days": 365,
+   "n": 4235318,
+   "terms": 550541,
+   "bytes": 408964593,
+   "src": "f4ffd4f9ca7a0155bba9810e68b770304dd14aa486720efaca2a39baee295816",
+   "built_at": "2026-12-13T14:23:06Z"
+  },
+  {
+   "col": "gdelt",
+   "period": "2024",
+   "tag": "wix-gdelt-2024-1e4692e59b",
+   "asset": "wix-gdelt-2024.bin",
+   "first": "2024-01-01",
+   "last": "2024-12-31",
+   "days": 366,
+   "n": 4193852,
+   "terms": 545376,
+   "bytes": 402217425,
+   "src": "1e4692e59b41bbb4a818eee6547275e2808a36131387deb1fb3bae085a7922c9",
+   "built_at": "2026-12-13T13:22:41Z"
+  },
+  {
+   "col": "gdelt",
+   "period": "2025",
+   "tag": "wix-gdelt-2025-769b5a5869",
+   "asset": "wix-gdelt-2025.bin",
+   "first": "2025-01-01",
+   "last": "2025-12-31",
+   "days": 348,
+   "n": 3708163,
+   "terms": 515798,
+   "bytes": 352890919,
+   "src": "769b5a5869c2311ac57d3e114039caeb06611b30c4542b1414b0b02a3d5fe88a",
+   "built_at": "2026-12-13T13:22:41Z"
+  },
+  {
+   "col": "gdelt",
+   "period": "2026",
+   "tag": "wix-gdelt-2026-5608bd1a6e",
+   "asset": "wix-gdelt-2026.bin",
+   "first": "2026-01-01",
+   "last": "2026-09-27",
+   "days": 270,
+   "n": 2528861,
+   "terms": 415567,
+   "bytes": 244485862,
+   "src": "5608bd1a6e2748e783abf0e5daf8f4b7f467ee20f22e62a152fcf6e7946ecafd",
+   "built_at": "2026-12-13T13:22:41Z"
+  },
+  {
+   "col": "osap",
+   "period": "2026-09",
+   "tag": "wix-osap-2026-09-8af13bc611",
+   "asset": "wix-osap-2026-09.bin",
+   "first": "2026-09-28",
+   "last": "2026-09-30",
+   "days": 3,
+   "n": 24122,
+   "terms": 63429,
+   "bytes": 4628654,
+   "src": "8af13bc6114ecca63397e281bb93569916c0a36d109642aa7fd0a84eb5d6fed7",
+   "built_at": "2026-12-13T13:22:41Z"
+  },
+  {
+   "col": "osap",
+   "period": "2026-10",
+   "tag": "wix-osap-2026-10-af7c6dfb27",
+   "asset": "wix-osap-2026-10.bin",
+   "first": "2026-10-01",
+   "last": "2026-10-31",
+   "days": 31,
+   "n": 566873,
+   "terms": 648689,
+   "bytes": 103043015,
+   "src": "af7c6dfb27f24869741efd595ab81cb911435d4409d29fb3f745bcd98bed918e",
+   "built_at": "2026-12-13T13:22:41Z"
+  },
+  {
+   "col": "osap",
+   "period": "2026-11",
+   "tag": "wix-osap-2026-11-753d670d36",
+   "asset": "wix-osap-2026-11.bin",
+   "first": "2026-11-01",
+   "last": "2026-11-15",
+   "days": 15,
+   "n": 537819,
+   "terms": 668928,
+   "bytes": 100370260,
+   "src": "753d670d366ccce0436fd261e512f61c6bf201c620ac24701d851d41c022e4ed",
+   "built_at": "2026-12-14T00:50:41Z"
+  }
+ ],
+ "retired": [
+  {
+   "tag": "wix-gdelt-2023-a3012fe739",
+   "at": "2026-12-13T13:22:41Z"
+  },
+  {
+   "tag": "wix-gdelt-2024-1be8459636",
+   "at": "2026-12-13T13:22:41Z"
+  },
+  {
+   "tag": "wix-gdelt-2020-3e73308b6d",
+   "at": "2026-12-13T14:23:06Z"
+  },
+  {
+   "tag": "wix-gdelt-2021-049d93055b",
+   "at": "2026-12-13T14:23:06Z"
+  },
+  {
+   "tag": "wix-gdelt-2022-acad7dc4b5",
+   "at": "2026-12-13T14:23:06Z"
+  },
+  {
+   "tag": "wix-gdelt-2023-a88be8995b",
+   "at": "2026-12-13T14:23:06Z"
+  },
+  {
+   "tag": "wix-gdelt-2016-451b28a055",
+   "at": "2026-12-13T15:22:45Z"
+  },
+  {
+   "tag": "wix-gdelt-2017-c79b7f4444",
+   "at": "2026-12-13T15:22:45Z"
+  },
+  {
+   "tag": "wix-gdelt-2018-35e2f4450e",
+   "at": "2026-12-13T15:22:45Z"
+  },
+  {
+   "tag": "wix-gdelt-2019-19ce72667b",
+   "at": "2026-12-13T15:22:45Z"
+  },
+  {
+   "tag": "wix-gdelt-2020-7787c6d775",
+   "at": "2026-12-13T15:22:45Z"
+  },
+  {
+   "tag": "wix-gdelt-2013-b40cb8645e",
+   "at": "2026-12-13T16:24:18Z"
+  },
+  {
+   "tag": "wix-gdelt-2014-1243fea942",
+   "at": "2026-12-13T16:24:18Z"
+  },
+  {
+   "tag": "wix-gdelt-2015-67db13c76d",
+   "at": "2026-12-13T16:24:18Z"
+  },
+  {
+   "tag": "wix-gdelt-2016-31f6520042",
+   "at": "2026-12-13T16:24:18Z"
+  },
+  {
+   "tag": "wix-osap-2026-11-a20b699ee4",
+   "at": "2026-12-14T00:50:41Z"
+  }
+ ],
+ "asof": "2026-12-14T11:25:30Z",
+ "n": 66907229
+}

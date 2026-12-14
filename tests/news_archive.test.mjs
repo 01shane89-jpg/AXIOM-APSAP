@@ -40,6 +40,9 @@ const lab = L.labelOf(s.seal), back = L.parseLabel(lab);
 ok(back && back.sha256 === s.seal.sha256 && back.n === 3 && back.archived_at === s.seal.archived_at, "the release label carries the seal and reads back");
 ok(L.parseLabel(L.labelOf({ ...s.seal, source: { kind: "git-history", commit: "abcdef1234567890" } })).source.commit === "abcdef123456", "a recovered day's label names its commit");
 ok(L.parseLabel("sha256:zz n:1 src:x at:y") === null && L.parseLabel("") === null, "a label that is not a seal is ignored");
+const sc = L.sealDay("2025-06-14", [], { kind: "gdelt" }, now, { files: 96, missing: 24 }), lc = L.parseLabel(L.labelOf(sc.seal));
+ok(sc.seal.n === 0 && / cov:72\/96$/.test(L.labelOf(sc.seal)) && lc.coverage.files === 96 && lc.coverage.missing === 24 && JSON.parse(sc.text).coverage.missing === 24, "a GDELT day's coverage (files GDELT published of those it should have) is in the seal, its label and its file");
+ok(!L.parseLabel(lab).coverage && L.parseLabel(lab.replace(/$/, " cov:97/96")) && !L.parseLabel(lab + " cov:97/96").coverage && !L.sealDay("2026-10-02", R1, { kind: "news-index" }, now, { files: 0 }).seal.coverage, "no coverage on OSAP's own days; a nonsense coverage is dropped");
 ok(L.rowSha(R1[0]) === L.sha256(JSON.stringify(R1[0])) && L.rowSha(R1[0]).length === 64, "a row's own SHA-256 is of its JSON");
 
 ok(L.daysToSeal(["2026-11-13", "2026-11-14", "2026-11-15", "x", "2026-11-13"], [], now).join() === "2026-11-14",

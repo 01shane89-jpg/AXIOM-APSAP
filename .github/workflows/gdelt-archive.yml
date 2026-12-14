@@ -1,9 +1,10 @@
 name: GDELT archive backfill
 
 # GDELT article links into the long-term news archive (tools/gdelt_archive.mjs, collection "gdelt", rules newsarc-v1; Shane
-# 2026-12-13 "go back as far as we can"). Each run seals up to 60 days, newest first, from 27 Sep 2026 back to 1 Apr 2013 (the
+# 2026-12-13 "go back as far as we can"). Each run seals days newest first, from 27 Sep 2026 back to 1 Apr 2013 (the
 # first GDELT records with article links), skipping days already sealed, so hourly runs finish the 13 years in a few days and
-# then find nothing left to do. Terms: commercial use allowed with a citation and link to the GDELT Project (shown on its rows).
+# then find nothing left to do. Revision 2 (13 Dec 2026): every day is sealed again with every country's code (tools/geo_cc.mjs
+# needs index.html and the outlines); a run seals as many days as fit in 40 minutes. Terms: commercial use allowed with a citation and link to the GDELT Project (shown on its rows).
 on:
   schedule:
     - cron: "41 * * * *"
@@ -12,7 +13,7 @@ on:
       max:
         description: "Most days this run seals"
         required: false
-        default: "60"
+        default: "1500"
 
 permissions:
   contents: write
@@ -32,7 +33,10 @@ jobs:
         with:
           sparse-checkout: |
             tools
+            index.html
             data/basemap/world-countries.js
+            data/basemap/country-outlines.js
+            data/basemap/world-outlines.js
             data/live/news-archive
           sparse-checkout-cone-mode: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
@@ -41,7 +45,7 @@ jobs:
       - name: Seal the next GDELT days
         env:
           GITHUB_TOKEN: ${{ github.token }}
-          MAX: ${{ inputs.max || '60' }}
+          MAX: ${{ inputs.max || '1500' }}
         run: node tools/gdelt_archive.mjs --max "$MAX" --minutes 40
       # the manifests are a rebuildable index of the published (locked) days, kept as site data; push_rebase replays this one
       # commit onto main's newest commit, as the refresh jobs do

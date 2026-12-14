@@ -94,6 +94,8 @@ jobs:
       - run: node tests/picture.test.mjs
       # Claim ledger: disputed stories followed past 72 hours (tools/ledger_lib.mjs, tools/claim_ledger.mjs, rules ledger-v1)
       - run: node tests/ledger.test.mjs
+      # How many voices, really: at most N separate voices behind a ledger's outlets, an upper bound, never a rating (tools/voices_lib.mjs, rules voices-v1)
+      - run: node tests/voices.test.mjs
       # Gap meter: official line beside the instruments, five fixed pairs, never a verdict (assets/osap-gap.js, rules gap-v1)
       - run: node tests/gap.test.mjs
       # Same story in other languages: AI proposals beside the claim ledgers, off without VOYAGE_API_KEY (tools/xlang_lib.mjs, rules xmatch-v1)
@@ -112,6 +114,12 @@ jobs:
       - run: node tests/news_archive.test.mjs
       # GDELT article links in the archive (tools/gdelt_lib.mjs, tools/gdelt_archive.mjs): formats, conflict events only, headline from the link, both collections searched, GDELT named, Wayback link
       - run: node tests/gdelt_archive.test.mjs
+      # the archive's word index (tools/news_wix_lib.mjs, tools/news_wix.mjs, ?v=2 in netlify/functions/osap-news-archive.mjs): Boolean
+      # queries, shards read by byte range, rebuild only what changed, used tags never reused, paid mode, paging, provenance
+      - run: node tests/news_wix.test.mjs
+      # dead original links in the Archive (tools/link_health.mjs, ?check= in netlify/functions/osap-news-archive.mjs): gone vs unknown,
+      # soft 404s, redirects to the front page, no private addresses (also after a redirect), Full plan only, address never logged
+      - run: node tests/link_health.test.mjs
       # Official briefing transcripts (tools/transcribe_lib.mjs, tools/refresh_transcripts.mjs): official sources only, cost caps,
       # provenance, hallucination filter, off without the key (stand-in service, needs ffmpeg)
       - run: |

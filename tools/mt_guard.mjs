@@ -36,6 +36,9 @@
 // English titles, a broadcaster's YouTube channel): it is shown as written and never given to the model, which on 2026-11-08
 // had "translated" 2,039 such English headlines, moving dates ("28-10-2026" to "28-10-2027") and cutting them short.
 // lowConfidence() reads the model's own score (tools/mt/madlad.py MT_SCORES=1): below MT_MIN_SCORE a line is treated as invented.
+//   - makes an actor the original does not name say or do something, or turns a denunciation into a denial (tools/mt_actor_added.mjs:
+//     Mediafax's "two tankers hit by projectiles" as "Iran says it fired missiles at two oil tankers", HCH's "Irán denuncia" as "Iran
+//     Denies", 2026-12-13);
 //   - names a month the original does not give ("5 พ.ย. 69", 5 November 2026, as "5th of July, 69"; "２７日", the 27th, as
 //     "27 July"): the original must carry that month's name (tools/mt_months.mjs) or its number.
 // Pure: no network; the only file read is the Thai place list (tools/mt/th_places.json), once at load. Used by tools/translate.mjs (new and cached translations), tools/history.mjs and
@@ -51,6 +54,7 @@ import { cjkAmountWrong, koNameWrong, cjkMonthAdded, koCountryLost, koCountryAdd
 import { zjCountryLost, zjCountryAdded } from "./mt_cjk_country.mjs";
 import { termMissing, countryAdded, hedgeLost, verdictAdded } from "./mt_glossary.mjs";
 import { actorLost } from "./mt_actors.mjs";
+import { actorAdded, stanceFlipped } from "./mt_actor_added.mjs";
 
 // any script's decimal digits as ASCII ("২০০১" -> "2001"), so a year written in Bengali or Thai digits is recognised
 export function asciiDigits(s) {
@@ -160,6 +164,12 @@ export function mtSuspect(orig, en, now = Date.now(), lang = "") {
   if (ca) return "country " + ca + " not in the original";
   const al = actorLost(orig, en);
   if (al) return "actor " + al + " not kept";
+  // an actor the original does not name made to speak or act ("Iran says it fired missiles" for "two tankers hit by projectiles"),
+  // or a denunciation turned into a denial ("Irán denuncia" as "Iran Denies") (tools/mt_actor_added.mjs, Claim Trail issue 1)
+  const aa = actorAdded(orig, en);
+  if (aa) return "actor " + aa + " added: the original does not name it";
+  const sf = stanceFlipped(orig, en);
+  if (sf) return "stance \"" + sf + "\" for a word that means to report or denounce";
   const hl = hedgeLost(orig, en);
   if (hl) return "the original's " + hl + " not kept";
   const va = verdictAdded(orig, en);
@@ -337,12 +347,13 @@ export function looksEnglish(s) {
 // Held, not just dropped (Shane's 11 Dec 2026 brief rule: a wrong actor is the worst translation error; a line whose actor seems to
 // change country is held from the map and feed and shown beside the original until the guard clears it). The reasons that mean
 // "who acted" changed: an actor or name lost, a country added or lost, an armed force or agency term not kept. Anything else
-// (a number, a date, a hedge) is dropped as before. Returns "actor", "country" or "".
+// (a number, a date, a hedge) is dropped as before. An actor the English adds, or a denunciation it turns into a denial, changes
+// who said or did what, so it is held as "actor" too. Returns "actor", "country" or "".
 const ACTOR_TERM = /Armed Forces|armed forces|Coast Guard|\bPLA\b|Council|volunteers|not the United States/;
 export function heldWhy(reason) {
   const r = String(reason || "");
   if (/^country /.test(r)) return "country";
-  if (/^(?:actor|name) /.test(r) || (/^term /.test(r) && ACTOR_TERM.test(r))) return "actor";
+  if (/^(?:actor|name|stance) /.test(r) || (/^term /.test(r) && ACTOR_TERM.test(r))) return "actor";
   return "";
 }
 // the held line as kept on an item or in the translation cache: the rejected English (cut short) and why, never used as a headline
