@@ -14,7 +14,7 @@
 //                  job's own key(); xx = its first two characters)
 //   u/g/<yy>.json  { groupId: { n, o, std, m: [[date, country page, outlet, link, headline (English when OSAP has it), outlet's
 //                  picture link], ...] } } (yy = groupId % 256 as two hex characters). m lists at most GROUP_LIST stories,
-//                  earliest first; n = stories in the group, o = outlets. std = 1 when one outlet carries most of a big group
+//                  earliest first; n = stories in the group, o = outlets (sites). std = 1 when one outlet carries most of a big group
 //                  (its logo or placeholder): the page shows nothing for those.
 // What a group means, and what the page says: OSAP holds these stories with the same (or nearly the same) picture. It never says
 // a picture is fake, misused or real; "earliest use OSAP holds" is only the earliest story in OSAP's own archive.
@@ -27,7 +27,12 @@ export const RULES = "reuse-v1", GROUP_LIST = 40, STD_MIN = 20, STD_SHARE = 0.8;
 const P_MAX = 10;
 export const strongEnough = (dp, dd) => (dp <= 6 && dd <= 16) || (dp <= 10 && dd <= 14);
 export const storyKey = (link) => crypto.createHash("sha1").update(String(link)).digest("hex").slice(0, 16);
-const host = (u) => { const m = /^https?:\/\/(?:www\.)?([^\/?#:]+)/i.exec(String(u || "")); return m ? m[1].toLowerCase() : ""; };
+// an outlet, from its story link's site (nieuwsblad.be and "Het Nieuwsblad" are one outlet; en.yna.co.kr and yna.co.kr too)
+export function site(u) {
+  const m = /^https?:\/\/([^\/?#:]+)/i.exec(String(u || "")); if (!m) return "";
+  const p = m[1].toLowerCase().split(".");
+  return p.slice(/^(co|com|net|org|gov|ac|edu|or|ne|go)$/.test(p[p.length - 2] || "") && p.length > 2 ? -3 : -2).join(".");
+}
 
 function pc(x) { x = x - ((x >>> 1) & 0x55555555); x = (x & 0x33333333) + ((x >>> 2) & 0x33333333); return (((x + (x >>> 4)) & 0x0f0f0f0f) * 0x01010101) >>> 24; }
 
@@ -89,7 +94,7 @@ export function groups(reuse, flat) {
     if (mem.length < 2) continue;
     mem.sort((a, b) => { const da = flat.refs[a][0], db = flat.refs[b][0], oa = dateOk(da), ob = dateOk(db); return oa !== ob ? (oa ? -1 : 1) : da < db ? -1 : da > db ? 1 : a - b; });
     const outlets = new Map();
-    for (const i of mem) { const r = flat.refs[i], o = String(r[2] || host(r[3])).toLowerCase(); outlets.set(o, (outlets.get(o) || 0) + 1); }
+    for (const i of mem) { const o = site(flat.refs[i][3]) || String(flat.refs[i][2] || "").toLowerCase(); outlets.set(o, (outlets.get(o) || 0) + 1); }
     const top = Math.max(...outlets.values());
     const std = mem.length >= STD_MIN && top / mem.length >= STD_SHARE ? 1 : 0;
     out.set(g, { mem, n: mem.length, o: outlets.size, std });

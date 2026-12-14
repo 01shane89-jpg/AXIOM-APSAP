@@ -113,6 +113,12 @@ const fs2 = archive(std), rs = RU.emptyReuse(); RU.scan(rs, fs2, 60000);
 const gs = RU.groups(rs, fs2).get(0);
 ok(gs && gs.std === 1 && gs.n === 25, "an outlet's standard picture (24 of 25 stories) is marked std");
 
+ok(RU.site("https://www.nieuwsblad.be/x") === "nieuwsblad.be" && RU.site("https://en.yna.co.kr/a") === "yna.co.kr" && RU.site("https://news.bbc.co.uk/a") === "bbc.co.uk", "an outlet is its site: subdomains and www are one outlet");
+const two = [{ w: L, ref: ref("2026-12-01T00:00", "Het Nieuwsblad", "https://www.nieuwsblad.be/0", "n0") }];
+for (let i = 1; i < 25; i++) two.push({ w: L, ref: ref("2026-12-01T01:00", i % 2 ? "nieuwsblad.be" : "Het Nieuwsblad", "https://www.nieuwsblad.be/" + i, "n" + i) });
+const ft = archive(two), rt = RU.emptyReuse(); RU.scan(rt, ft, 60000);
+ok(RU.groups(rt, ft).get(0).std === 1, "one outlet under two names is still one outlet's standard picture");
+
 // published files: every bucket written; the page finds a story's group by its link
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), "reuse-"));
 const meta = RU.write(reuse, flat, dir);
