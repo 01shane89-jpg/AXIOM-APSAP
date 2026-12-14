@@ -42,7 +42,7 @@
   function counts() {
     var c = {}; if (!data || !data.items || !areas) return c;
     data.items.forEach(function (i) {
-      var g = i.geo; if (!g || g.la == null || g.p === "province" || !inP(i.date) || !ATTACK.test(String(i.kind || ""))) return;
+      var g = i.geo; if (!g || g.la == null || g.p === "province" || g.p === "area" || !inP(i.date) || !ATTACK.test(String(i.kind || ""))) return;
       var id = /^TH-\d{4}$/.test(g.id || "") ? g.id : null;
       if (!id) for (var k = 0; k < areas.length; k++) { var a = areas[k], b = a.bbox; if (g.la >= b[0] && g.la <= b[2] && g.lo >= b[1] && g.lo <= b[3] && inPoly(g.lo, g.la, a.polygons)) { id = a.id; break; } }
       if (id) c[id] = (c[id] || 0) + 1;

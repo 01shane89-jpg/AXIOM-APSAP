@@ -281,6 +281,8 @@ jobs:
       - run: node tests/commsplan.test.mjs
       - run: node tests/gazetteer.test.mjs
       - run: node tests/cf_iran_sites.test.mjs
+      # unlocated reports (only a sea area or strait named): shaded areas, never points, never paired by position
+      - run: node tests/unlocated_area.test.mjs
       - run: node tests/history_pins.test.mjs
       - run: node tests/country_bounds.test.mjs
       - run: node tests/illum.test.mjs
