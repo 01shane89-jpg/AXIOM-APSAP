@@ -5,7 +5,8 @@
    - long-press anywhere on the map (right-click with a mouse) for a radial menu at that point: Measure from here, Route from
      here, Drop a point, Save as NAI/TAI, Watch this area, Plans (Medical plan, Evacuate from here, DZSO sheet here, Site survey here or Dive plan here), Find LZ, Copy the grid;
    - a readout strip along the bottom of the map: the grid of the map centre (or the mouse), your own position when
-     "Use my location" is on, and a lock-on-me button that keeps the map on you until you pan it away;
+     "Use my location" is on, a camera that saves a picture of the map with its grid, time and credits (assets/osap-mapshot.js,
+     loaded on the first press), and a lock-on-me button that keeps the map on you until you pan it away;
    - one Overlay Manager sheet holding the data sets, the page's own Layers panel, your marks and saved areas.
    The Today and news screens are untouched. "Classic controls" in the Overlay Manager puts the old buttons back.
    Dropped points are the analyst's own marks, kept in this browser only (localStorage "osap-atak-pts"), never records.
@@ -49,6 +50,7 @@
     nai: ic('<rect x="3.5" y="5.5" width="17" height="13" rx="1" stroke-dasharray="3.2 2.2"/><path d="M8 15V9l4 6V9M15 9v6"/>'),
     medic: ic('<path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6z"/>'),
     copy: ic('<rect x="8" y="8" width="12" height="12" rx="1.5"/><path d="M16 8V5.5A1.5 1.5 0 0 0 14.5 4h-9A1.5 1.5 0 0 0 4 5.5v9A1.5 1.5 0 0 0 5.5 16H8"/>'),
+    cam: ic('<path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.5"/>'),
     lock: ic('<circle cx="12" cy="12" r="3.2" fill="currentColor"/><circle cx="12" cy="12" r="7.5"/><path d="M12 1.5v3M12 19.5v3M1.5 12h3M19.5 12h3"/>'),
     x: ic('<path d="M6 6l12 12M18 6 6 18"/>'),
     pen: ic('<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>'),
@@ -388,6 +390,16 @@
     sc.onerror = function () { srchLoading = false; sc.remove(); toast("Search could not load. Check the connection."); };
     D.head.appendChild(sc);
   }
+  /* Map picture lives in assets/osap-mapshot.js, fetched the first time the camera on the readout strip is pressed */
+  var shotLoading = false;
+  function mapShot() {
+    if (W.OSAP_MAPSHOT) { W.OSAP_MAPSHOT.take(); return; }
+    if (shotLoading) return; shotLoading = true;
+    var sc = D.createElement("script"); sc.src = "assets/osap-mapshot.js";
+    sc.onload = function () { shotLoading = false; if (W.OSAP_MAPSHOT) W.OSAP_MAPSHOT.take(); };
+    sc.onerror = function () { shotLoading = false; sc.remove(); toast("Map picture could not load. Check the connection."); };
+    D.head.appendChild(sc);
+  }
   /* "Tap the map to place it": the next tap on the map (within 30 s) is the point, not a report under the finger */
   var armTap = 0;
   mapEl.addEventListener("click", function (e) {
@@ -401,6 +413,8 @@
   var strip = D.createElement("div"); strip.id = "atk-bar"; strip.className = "leaflet-control";
   strip.innerHTML = '<button type="button" class="atk-pos" data-sb="fmt" title="Tap to switch between MGRS, decimal degrees and degrees-minutes-seconds"><b class="atk-k">Center</b> <span class="atk-v"></span></button>' +
     '<button type="button" class="atk-ic" data-sb="copy" title="Copy this grid" aria-label="Copy this grid">' + I.copy + "</button>" +
+    /* a picture of the map with the grid, Zulu and local time and the map credits under it (assets/osap-mapshot.js) */
+    '<button type="button" class="atk-ic" data-sb="shot" title="Save a picture of the map" aria-label="Save a picture of the map">' + I.cam + "</button>" +
     /* the local time and military zone letter at that grid, beside Zulu (assets/osap-zonetime.js) */
     '<span class="atk-tm" hidden><b class="atk-lt"></b><span class="atk-zt"></span></span>' +
     '<span class="atk-me" hidden><b class="atk-k">Me</b> <span class="atk-mv"></span></span>' +
@@ -467,6 +481,7 @@
     var k = b.getAttribute("data-sb");
     if (k === "fmt") { fmt = FMTS[(FMTS.indexOf(fmt) + 1) % FMTS.length]; lsSet(K_FMT, fmt); paintStrip(); }
     else if (k === "copy") { var p = readPt(); copy(fmtPt(p[0], p[1])); }
+    else if (k === "shot") mapShot();
     else if (k === "lock") {
       if (locked) { locked = false; paintStrip(); return; }
       locked = true;

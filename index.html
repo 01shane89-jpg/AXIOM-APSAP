@@ -1796,6 +1796,7 @@ if (window.OSAP_SYM) Array.prototype.forEach.call(document.querySelectorAll("[da
           /* a missing tile is not fatal; the engine keeps drawing the rest. But when the tile host answers nothing at all
              (blocked, down), the plain tiles stand in so the map is never left blank and the loading bar can name the service */
           var errs = 0;
+          self._box.__osapGl = self._gl;   /* the map picture reads its last frame (assets/osap-mapshot.js) */
           self._gl.on("data", function (e) { if (e.tile) self._tilesOk = true; });
           self._gl.on("error", function () { if (++errs >= 8 && !self._tilesOk && self._map === map) self._fail(); });
           self._update();
