@@ -209,10 +209,10 @@ ok(bs1.back && bs1.back.t === new Date(NOW - 12 * DAY).toISOString().slice(0, 19
 // hist-v1: every pass that listened, flagged or not, by day and orbit, with the orbit's clock time
 {
 const hs = bs1.hist, hd = (x) => x.match(/.../g).map((e) => ({ i: parseInt(e.slice(0, 2), 36), g: e.charCodeAt(2) - (e[2] < "a" ? 65 : 97), h: e[2] < "a" }));
-ok(HIST === "hist-v1" && hs && hs.d === new Date((Math.floor(NOW / DAY) - 89) * DAY).toISOString().slice(0, 10) && hs.g.length === 1 && hs.g[0][0] === "S1C" && hs.g[0][1] === "A" && hs.g[0][2] === 99 && hs.g[0][3] === "12:00",
+ok(HIST === "hist-v1" && hs && hs.d === new Date((Math.floor(NOW / DAY) - 90) * DAY).toISOString().slice(0, 10) && hs.g.length === 1 && hs.g[0][0] === "S1C" && hs.g[0][1] === "A" && hs.g[0][2] === 99 && hs.g[0][3] === "12:00",
   "hist: window start, one orbit with satellite, direction, orbit number and UTC time " + JSON.stringify(hs && hs.g));
 const hl = hs ? hd(hs.l) : [];
-ok(hl.length === 12 && hl.filter((x) => x.h).length === 7 && hl.every((x, i) => i === 0 || x.i >= hl[i - 1].i) && hl[0].i === DI(80) && hl[0].h && hl[4].i === DI(56) && !hl[4].h,
+ok(hl.length === 12 && hl.filter((x) => x.h).length === 7 && hl.every((x, i) => i === 0 || x.i >= hl[i - 1].i) && hl[0].i === DI(80) + 1 && hl[0].h && hl[4].i === DI(56) + 1 && !hl[4].h,
   "hist: all 12 passes oldest first, 7 flagged, the quiet ones kept " + (hs && hs.l));
 ok(hl.map((x) => (x.h ? "x" : "o")).join("") === bs1.act.replace(/[.-]/g, ""), "hist agrees with act day by day");
 const two2 = findSites(scenes, NOW)[0].hist;
