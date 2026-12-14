@@ -109,6 +109,9 @@ jobs:
       - run: node tests/yoursky.test.mjs
       # Ask about this country (tools/ask_lib.mjs, netlify/functions/osap-ask.mjs): cited answers only, plan, quota, off without the key
       - run: node tests/ask.test.mjs
+      # The help chat (tools/help_lib.mjs, netlify/functions/osap-help.mjs): guide-only answers, plan cut before retrieval, no locked
+      # feature, buttons only open or point, per-asker and daily cost caps, guide-only answer with no key (stand-in model)
+      - run: node tests/help.test.mjs
       # long-term news archive (tools/news_archive_lib.mjs, tools/news_archive.mjs, netlify/functions/osap-news-archive.mjs): sealed days
       # never replaced, SHA-256 checked, Full plan only, paid mode and hidden areas, paging, earliest report OSAP holds
       - run: node tests/news_archive.test.mjs
