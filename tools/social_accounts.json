@@ -1094,6 +1094,12 @@
   },
   {
    "cc": "ir",
+   "channel": "irna_en",
+   "kind": "state media",
+   "lang": "en"
+  },
+  {
+   "cc": "ir",
    "channel": "presstv",
    "kind": "state media",
    "lang": "en"
