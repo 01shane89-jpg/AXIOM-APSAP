@@ -57,6 +57,8 @@
     "#deskl #plc .plbar:not(.plio){position:sticky;top:0;z-index:1;background:var(--surface);padding:2px 0 6px;margin:0 0 4px;gap:4px 12px}" +
     "#deskl #plc .plbar [data-pl=newf][data-fid='']{display:none}#deskl #plc .plbar #plc-q{order:-1;flex:1 1 100%;min-height:36px;font-size:13.5px;border-radius:6px}" +
     "#deskl #plc .plbar:not(.plio) button{border:0;background:none;padding:2px 0;min-height:26px;color:var(--accent);font-weight:600;text-decoration:underline;text-underline-offset:2px}" +
+    /* a row's buttons (shown when it is pointed at) go to a second line rather than squeezing the name to a letter a line */
+    "#deskl #plc .plr{flex-wrap:wrap}#deskl #plc .plr>.pln{min-width:96px}" +
     "#deskl #plc ul ul{margin-left:14px;border-left:0;padding-left:6px}#deskl #plc .plr{padding:3px 4px;border-radius:6px;gap:6px;min-height:34px;border:1.5px solid transparent}" +
     "#deskl #plc .plf>.plr{min-height:38px}#deskl #plc .plf>.plr .pln{font-size:14.5px}#deskl #plc .plf>.plr .pln .obs{float:right;font-size:12.5px;font-weight:400}" +
     "#deskl #plc .plf>.plr .plfold{color:var(--muted);font-size:12px;width:20px;padding:0}" +
