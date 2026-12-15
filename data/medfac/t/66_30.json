@@ -11,9 +11,9 @@
 ["w1257845039",66.95166,30.34914,"ru",{"aeroway":"helipad"}],
 ["w1326328861",67.57294,30.06676,"ru",{"aeroway":"helipad"}],
 ["w185463660",67.57882,31.14757,"ru",{"amenity":"hospital"}],
-["w199766695",67.53371,30.62359,"ru",{"aeroway":"helipad"}],
-["w244599201",67.56594,30.4748,"ru",{"amenity":"hospital","healthcare":"hospital"}],
-["w251504759",66.97403,30.34757,"ru",{"name":"Аэродром Алакуртти","name:en":"Alakurtti Naval Air Base","aeroway":"aerodrome","military":"airfield","wikidata":"Q2448576"}],
+["w199766695",67.5337,30.62359,"ru",{"aeroway":"helipad"}],
+["w244599201",67.5659,30.4748,"ru",{"amenity":"hospital","healthcare":"hospital"}],
+["w251504759",66.97366,30.35363,"ru",{"name":"Аэродром Алакуртти","name:en":"Alakurtti Naval Air Base","aeroway":"aerodrome","military":"airfield","wikidata":"Q2448576"}],
 ["w847595023",67.45995,30.01948,"ru",{"aeroway":"helipad"}],
 ["w878031698",67.60161,30.48575,"ru",{"aeroway":"helipad"}],
-["w89821197",66.95876,30.3451,"ru",{"name":"Госпиталь","amenity":"hospital"}]]
+["w89821197",66.95876,30.34509,"ru",{"name":"Госпиталь","amenity":"hospital"}]]
