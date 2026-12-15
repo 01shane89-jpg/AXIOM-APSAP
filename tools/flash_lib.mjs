@@ -9,15 +9,29 @@ export const FLASH_SEV = 3;
 // Serious enough for a flash: the highest severity, or a headline about violence, a mass-casualty hazard or emergency powers.
 // On 2026-10-24 only 2 of about 1,950 events from the last 48 h in Thailand, the Philippines, Ukraine and Myanmar carried
 // severity 3, so severity alone would almost never fire. Headlines are matched in English (m.t is the event's headline, m.rt the
-// report's own title, translated when the feed has a translation). Looking back (anniversary, trial, sentenced) or rehearsing
-// (drill, exercise) is not a flash.
-export const SERIOUS = /\b(kill(s|ed|ing)?|dead|deaths?|died|fatal\w*|massacre\w*|explosions?|explod\w*|blasts?|bomb(s|ed|ing|ings)?|ieds?|grenades?|shoot(ing|ings|out)|shot dead|gun ?(men|man|fire|fight\w*)|attack(s|ed|ers?)?|ambush\w*|air ?strikes?|drone strikes?|missiles?|rockets?|shell(ing|ed)|artillery|clash(es|ed)?|hostages?|kidnap\w*|abduct\w*|coup|curfew|martial law|state of emergency|evacuat\w*|tsunami|landslides?|stampede|riots?|assassinat\w*|terror\w*|insurgen\w*|militants?|uprising)\b/i;
-export const NOT_NOW = /\b(anniversar\w*|memorial|commemorat\w*|remember\w*|years? ago|trial|arrest\w*|sentenc\w*|convict\w*|verdict|court|acquit\w*|drills?|exercises?|rehears\w*|simulat\w*|film|movie|game|match|novel|museum|passed away|funeral|obituar\w*|illness|cancer)\b/i;
+// report's own title, translated when the feed has a translation). Looking back (anniversary, trial, sentenced, inquiry) or
+// rehearsing (drill, exercise) is not a flash.
+// 15 Dec 2026 (CEO rules 15 Dec, item 4): a hand check of 60 headlines the old single word list passed found only about one in three
+// serious (daily-briefing/actions-2026-12-09/flash-serious-check-2026-12-14.md). So: TRAPS are phrases that use a violence word for
+// something else (cyber or heart attack, a "clash over" a policy, a landslide win) and are taken out before matching; STRONG words
+// count on their own; WEAK words (killed, dead, shooting, clash, missile...) count only with a number of people (two or more) or an
+// armed actor in the same headline, so one road death or one murder is not a flash; TAKEOVER phrases catch armed takeovers worded
+// without violence words ("fighters take control of the city").
+export const TRAPS = /\b(cyber[- ]?attack\w*|cyber[- ]?attackers?|heart attacks?|panic attacks?|asthma attacks?|(shark|dog|tiger|bear|elephant|crocodile|leopard|snake|wildlife|animal|ai|ai-powered|online|digital|phishing|ransomware|hacker) attacks?|(fans|supporters) attack\w*|attack(s|ed|ing)? on (the )?(policy|plan|budget|bill|press|media|reputation|character)|clash(es|ed)? (over|on) |landslide (\w+ ){0,2}(win|wins|victory|victories|majority|re-?election|vote|defeat)|kill(s|ed|ing)? (it|the mood|time|christmas \w+|shopping|sales|the deal|the bill)|deadline|dead heat|dead end|explosive (growth|rise|interview|claims?|report)|terror(ified)? (of|for) (fans|voters)|bomb(shell| threat hoax)|blast (from the past|off)|fire ?fighters?|freedom fighters?|crime ?fighters?)\b/gi;
+export const STRONG = /\b(massacre\w*|explosions?|explod\w*|blasts?|bomb(ed|ing|ings|er|ers)|ieds?|car bomb|suicide bomb\w*|mass shooting|gunmen|gunman|armed (men|man|group|groups|gang)|gun ?fire|gun ?fight\w*|attack(s|ed|ers?)?|ambush\w*|air ?strikes?|drone strikes?|shell(ing|ed)|artillery|hostages?|kidnap\w*|abduct\w*|coup|curfew|martial law|state of emergency|evacuat\w*|tsunami|landslides?|stampede|riots?|assassinat\w*|terror\w*|insurgen\w*|militants?|uprising|beheaded|massacred|fighters|rebels?)\b/i;
+export const WEAK = /\b(kill(s|ed|ing)?|dead|deaths?|died|dies|fatal\w*|shot dead|shoot(ing|ings|out)|clash(es|ed)?|bombs?|grenades?|missiles?|rockets?)\b/i;
+// two or more people, or a death toll: "kills 11", "at least 61", "three soldiers dead", "dozens hurt" ("in his 30s" and "50-year-old" do not count)
+const NUM = "(\\d{1,3}(,\\d{3})*|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty|thirty|forty|fifty|dozens?|scores|hundreds|thousands|several|many)";
+export const MANY = new RegExp("\\b(death toll|toll rises|casualties|(at least|more than|over|up to|nearly|some) " + NUM + "\\b|(kill(s|ed|ing)?|leaves?|left) (at least |more than |over )?" + NUM + "\\b(?![-./]?\\d|-year)|" + NUM + "(?![-./]?\\d|-year) (\\w+ ){0,3}(dead|killed|die|died|deaths|injured|hurt|wounded|missing|trapped|feared dead))", "i");
+export const ARMED = /\b(troops|soldiers?|army|military|militar\w+|forces|militants?|rebels?|insurgents?|fighters|gunmen|jihadists?|terrorists?|war|warplanes?|strikes?|drones?|front ?line|checkpoint|convoy|base|camp|border guards?)\b/i;
+export const TAKEOVER = /\b((take|takes|took|taken|taking|seize[sd]?|seizing|gain(s|ed)?|wrest(s|ed)?) (full )?control of|seiz\w* (the )?(town|city|village|capital|airport|port|base|province|district|region|border|crossing|oil field)|captur\w* (the )?(town|city|village|capital|airport|port|base|province|district|region|border|crossing|oil field)|(town|city|village|capital|airport|base|district) (falls?|fell) to|overr(an|un|uns) (the )?(town|city|village|base|positions?))\b/i;
+export const NOT_NOW = /\b(anniversar\w*|memorial|commemorat\w*|remember\w*|years? ago|years? (later|on|after)|months? (later|on)|trial|arrest\w*|sentenc\w*|convict\w*|verdict|court|acquit\w*|inquiry|inquest|recount|drills?|exercises?|rehears\w*|simulat\w*|film|movie|game|match|novel|museum|passed away|funeral|laid to rest|obituar\w*|illness|cancer)\b/i;
 export function serious(m) {
   if (!m) return false;
   if ((+m.sev || 1) >= FLASH_SEV) return true;
-  const txt = [m.t, m.rt].filter(Boolean).join(" ");
-  return SERIOUS.test(txt) && !NOT_NOW.test(txt);
+  const txt = [m.t, m.rt].filter(Boolean).join(" ").replace(TRAPS, " ");
+  if (NOT_NOW.test(txt)) return false;
+  return STRONG.test(txt) || TAKEOVER.test(txt) || (WEAK.test(txt) && (MANY.test(txt) || ARMED.test(txt)));
 }
 
 /* serious, and either an official source or at least two different sources */
