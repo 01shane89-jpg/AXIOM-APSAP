@@ -1,6 +1,8 @@
-// Ships gone quiet near chokepoints and AIS position jumps (tools/darkships_lib.mjs, rules dark-v1).
+// Ships gone quiet near chokepoints and AIS position jumps (tools/darkships_lib.mjs, rules dark-v2 = dark-v1 candidates + explanations, area, grade).
 // Run from the repo root: node tests/darkships.test.mjs
-import { RULES, BOXES, SOURCE, boxArea, toFix, emptyState, sweepBox, keepEvents, deadReckon, km, coverage, CELL, TRACK, addPoint, TRK_MAX, AFTER_H } from "../tools/darkships_lib.mjs";
+import { RULES, BOXES, SOURCE, boxArea, toFix, emptyState, sweepBox, keepEvents, deadReckon, km, coverage, CELL, TRACK, addPoint, TRK_MAX, AFTER_H,
+  sweepContext, explain, darkArea, gradeDark, cellOf, AREA, GRADE, ID_GRACE_MIN } from "../tools/darkships_lib.mjs";
+import { fromDigitraffic } from "../tools/ais_sources.mjs";
 import { parseSdnVessels, sanctionsMatcher, SANC_SOURCE } from "../tools/vessel_sanctions.mjs";
 
 let fails = 0;
@@ -10,10 +12,11 @@ const iso = (t) => new Date(t).toISOString();
 const feat = (mmsi, la, lo, t, p = {}) => ({ type: "Feature", geometry: { type: "Point", coordinates: [lo, la] },
   properties: Object.assign({ kind: "vessel", mmsi, seen: iso(t), sog: 12, cog: 90, nav_status: 0, type: 70, name: "SHIP " + mmsi, flag: "PA", source: "aishub" }, p) });
 const BOX = ["test", "Test strait", 10, 50, 12, 54];
-// eight steady neighbours heard in every sweep around (11.0, 50.5 .. 53.5): coverage along the whole strait
-const crowd = (t) => { const a = []; for (let i = 0; i < 12; i++) for (let k = 0; k < 3; k++) a.push(feat(String(200000000 + i * 10 + k), 11.01 + k * 0.01, 50.3 + i * 0.25, t, { sog: 0.2, nav_status: 1 })); return a; };
+// steady neighbours heard in every sweep around (11.0, 50.3 .. 53.1): coverage along the whole strait. Under way (not at anchor), so
+// dark-v2 does not learn these cells as an anchorage; anchored crowds are tested separately below
+const crowd = (t, extra = {}) => { const a = []; for (let i = 0; i < 12; i++) for (let k = 0; k < 3; k++) a.push(feat(String(200000000 + i * 10 + k), 11.01 + k * 0.01, 50.3 + i * 0.25, t, { sog: 8, nav_status: 0, ...extra })); return a; };
 
-ok(RULES === "dark-v1" && SOURCE.nc === true, "rules dark-v1; Open Waters tagged non-commercial (personal use only)");
+ok(RULES === "dark-v2" && SOURCE.nc === true, "rules dark-v2; Open Waters tagged non-commercial (personal use only)");
 ok(BOXES.every((b) => boxArea(b) <= 100 && b[2] < b[4] && b[3] < b[5]), "every chokepoint box is valid and at most 100 square degrees (anonymous cap)");
 ok(new Set(BOXES.map((b) => b[0])).size === BOXES.length, "box ids are unique");
 
@@ -157,6 +160,102 @@ ok(TRACK === "track-v1", "routes are versioned track-v1, separate from the flag 
   for (const end = t + 4 * H; t <= end; t += 15 * MIN) last = sweepBox(st, BOX, crowd(t), t, m);
   ok(last.quiet.length === 1 && last.quiet[0].sanc && last.quiet[0].sanc.by === "imo" && last.quiet[0].sanc.list === "OFAC SDN", "a quiet ship whose IMO is on the OFAC list carries the match");
   ok(toFix(feat("311002381", 11, 51, T0, { imo: 123 })).imo === "" && toFix(feat("311002381", 11, 51, T0, { imo: 9187629 })).imo === "9187629", "only 7-digit IMO numbers are kept");
+}
+
+// ---------- dark-v2: innocent explanations, area while dark, switch-off grade (proposal) ----------
+// Each innocent case below is modelled on a real one from OSAP's private run of 15 Dec 2026 (Gulf of Finland, Fintraffic data)
+// that dark-v1 flagged or would have flagged; none may come out as a quiet ship under dark-v2.
+// tanker heard 5 times eastbound, then only `quietFeats(t)` heard each sweep for `hours`
+function run2(quietFeats = () => [], o = {}) {
+  const st = emptyState(); let t = T0, last = null;
+  for (let i = 0; i <= 4; i++, t += 10 * MIN) {
+    const p = deadReckon(11.0, 50.6, 90, 12, (i * 10) / 60);
+    last = sweepBox(st, BOX, [...(o.crowdFn || crowd)(t, o.crowd), ...(o.pre ? o.pre(i, t) : []), feat("636000001", p[0], p[1], t, o.p || {})], t, null, o.ctx ? o.ctx(st, t) : null);
+  }
+  const tq = t, lastFix = t - 10 * MIN;
+  for (; t <= tq + (o.hours || 4) * H; t += 15 * MIN) {
+    const f = [...(o.crowdFn || crowd)(t, o.crowd), ...quietFeats(t, lastFix)];
+    last = sweepBox(st, BOX, f, t, null, o.ctx ? o.ctx(st, t, f) : null);
+  }
+  return { st, last, t, lastFix };
+}
+ok(RULES === "dark-v2" && AREA === "darea-v1" && GRADE === "dkgrade-v1", "rules dark-v2, area darea-v1, grade dkgrade-v1 (versioned)");
+{ // SJ COLOMBO, 15 Dec: positions stopped at 11:14Z but its identity messages kept arriving to 14:05Z -> set still on
+  const r = run2((t, lf) => [feat("636000001", 11.0, 50.9, lf, { id_seen: iso(t - 5 * MIN) })]);
+  ok(!r.last.quiet.length && r.last.explained.length === 1 && r.last.explained[0].why.includes("still_transmitting") && r.last.explained[0].id_last,
+    "identity messages still arriving after the last position: explained (still_transmitting), not quiet: " + JSON.stringify(r.last.explained[0] && r.last.explained[0].why));
+  const r2 = run2((t, lf) => [feat("636000001", 11.0, 50.9, lf, { id_seen: iso(lf + (ID_GRACE_MIN - 5) * MIN) })]);
+  ok(r2.last.quiet.length === 1, "an identity message only minutes after the last position does not explain hours of silence");
+}
+{ // 13 of 40 'silent' ships on 15 Dec had sailed from the finland box into the baltic box (silence was counted per box)
+  const r = run2(() => [], { ctx: (st, t, f) => sweepContext(st, [...(f || []), feat("636000001", 12.5, 56.0, t - 20 * MIN)], t) });
+  ok(!r.last.quiet.length && r.last.explained.length === 1 && r.last.explained[0].why.includes("heard_elsewhere") && r.last.explained[0].heard_last,
+    "heard more recently outside this box: explained (heard_elsewhere), not quiet");
+}
+{ // Vysotsk, 15 Dec: 5 ships jumped 10-44 km between fixed spots at 74-285 kn -> positions not trusted
+  const st = emptyState(); let t = T0, last;
+  const pos = [[11.0, 50.6], [11.0, 51.2], [11.0, 50.65], [11.0, 51.25], [11.0, 50.7]];
+  for (let i = 0; i < pos.length; i++, t += 10 * MIN) last = sweepBox(st, BOX, [...crowd(t), feat("636000002", pos[i][0], pos[i][1], t)], t);
+  ok(last.events.some((e) => e.k === "jump"), "the jumping ship gives jump events");
+  for (const end = t + 4 * H; t <= end; t += 15 * MIN) last = sweepBox(st, BOX, crowd(t), t);
+  ok(!last.quiet.length && last.explained.length === 1 && last.explained[0].why.includes("position_unreliable"), "a ship that jumped just before going silent: explained (position_unreliable), not quiet");
+}
+{ // seven ships' last positions at one inland point at 40-102 kn on 15 Dec
+  const r = run2(() => [], { p: { sog: 80 } });
+  ok(!r.last.quiet.length, "a last report at 80 kn is not trusted as a quiet ship's last position");
+}
+{ // ANIKITOS STAR / KAPITAN DZHUMANOV, 15 Dec: lost at the Ust-Luga approach where ships anchor -> port or anchorage
+  const anch = (t) => [feat("211000001", 11.01, 51.2, t, { sog: 0, nav_status: 1 }), feat("211000002", 11.02, 51.21, t, { sog: 0.1, nav_status: 1 })];
+  const r = run2((t) => anch(t), { pre: (i, t) => anch(t) });
+  ok(!r.last.quiet.length && r.last.explained.length === 1 && r.last.explained[0].why.includes("port_or_anchorage"),
+    "projected track into a cell where ships lie at anchor: explained (port_or_anchorage): " + JSON.stringify(r.last.explained[0] && r.last.explained[0].why));
+  const one = (t) => [feat("211000001", 11.01, 51.2, t, { sog: 0, nav_status: 1 })];
+  ok(run2((t) => one(t), { pre: (i, t) => one(t) }).last.quiet.length === 1, "one anchored ship is not an anchorage (PORT_MIN 2)");
+}
+{ // SJ COLOMBO's projected track ran onto land: only learned water counts, once the sea map has enough sweeps
+  const st = emptyState(); st.seaN = 100; st.sea = { [cellOf(11, 50.6)]: Math.round(T0 / 60e3) };
+  const v = { last: { la: 11, lo: 50.6, t: T0, sog: 12, cog: 90 } };
+  const ctxOk = { heard: new Map(), idt: new Map(), seaOk: true };
+  ok(explain(v, "636000001", { dr: [[11, 50.8]] }, st, ctxOk).includes("course_off_known_water"), "projected track into water where no ship was ever heard: explained (course_off_known_water)");
+  ok(!explain(v, "636000001", { dr: [[11, 50.8]] }, st, { ...ctxOk, seaOk: false }).length, "not used while the sea map is still being learned");
+}
+{ // a synthetic switch-off: regular, under way, silent 9 h in open water that receivers hear everywhere it could reach
+  const wide = (t) => { const a = []; for (let la = 8.1; la < 14; la += 0.25) for (let lo = 47.6; lo < 56.6; lo += 0.25) for (let k = 0; k < 3; k++) a.push(feat(String(400000000 + Math.round(la * 100) * 10000 + Math.round(lo * 100) * 10 + k).slice(0, 9), la + k * 0.01, lo, t, { sog: 8 })); return a; };
+  const r = run2(() => [], { hours: 9, crowdFn: wide }), q = r.last.quiet[0];
+  ok(q && q.area && q.area.v === "darea-v1" && q.area.n > 0 && q.area.unheard === 0 && q.area.unknown === 0 && /learned/.test(q.area.sea), "area while dark: learned sea cells it could reach, none out of receiver range: " + JSON.stringify(q && { ...q.area, cells: q.area.cells.length }));
+  ok(q.area.cells.every((c) => km(q.la, q.lo, c[0], c[1]) <= q.area.r_km + 20), "every area cell lies within reach of the last fix");
+  ok(q.grade && q.grade.level === "High" && q.grade.proposal === true && q.grade.reasons.length >= 3, "silent 9 h with nowhere unheard to go grades High, as a proposal with reasons: " + JSON.stringify(q.grade));
+  ok(!JSON.stringify(q.grade).match(/sanction|OFAC|flag/i), "the grade never uses sanctions or flag");
+  // heard again far from where its course put it: the event carries the area between both fixes and the grade
+  let t = r.t + 15 * MIN; const st = r.st;
+  const back = sweepBox(st, BOX, [...wide(t), feat("636000001", 11.2, 51.5, t)], t);
+  const ev = back.events.find((e) => e.k === "reappeared");
+  ok(ev && ev.area && ev.area.n > 0 && ev.off_dr_km > 30 && ev.grade.reasons.some((x) => /heard again/.test(x)), "reappeared: area between the two fixes and the distance from its projected position: " + JSON.stringify(ev && ev.grade));
+}
+{ // the plain 4 h case keeps Low: a short silence with places in reach where no receiver hears fits leaving coverage
+  const q = run2().last.quiet[0];
+  ok(q && q.grade.level === "Low" && q.grade.reasons.some((x) => /leaving coverage still fits/.test(x)), "4 h silent with unheard water in reach grades Low: " + JSON.stringify(q && q.grade));
+}
+{ // grade levels
+  ok(gradeDark({ gap_h: 3.5, along: 0.5, area: { n: 10, unheard: 0.8 } }).level === "Low", "grade: short gap, unheard water -> Low");
+  ok(gradeDark({ gap_h: 7, along: 0.9, area: { n: 10, unheard: 0.5 } }).level === "Moderate", "grade: 7 h, heard along -> Moderate");
+  ok(gradeDark({ gap_h: 13, along: 0.9, area: { n: 10, unheard: 0.05 }, repeat: 1 }).pts === 6, "grade: all evidence adds up (6 points)");
+}
+{ // area with a reappearance: only cells on a path that fits the gap
+  const st = emptyState(); st.seaN = 100; const now = Math.round(T0 / 60e3);
+  for (let i = 40; i < 50; i++) for (let j = 200; j < 215; j++) st.sea[i + ":" + j] = now;
+  const f = { la: 11.1, lo: 50.1, sog: 10 }, ctx = { seaOk: true, gcover: new Set() };
+  const free = darkArea(f, 3, st, ctx), both = darkArea(f, 3, st, ctx, [11.1, 50.6]);
+  ok(both.n > 0 && both.n < free.n && both.unheard === 1 && free.unknown > 0, "area: a reappearance narrows the cells (" + free.n + " -> " + both.n + "), unheard when no cell is covered");
+}
+{ // Fintraffic: the vessels list's timestamp (last identity message) travels with the position
+  const fs = fromDigitraffic({ features: [{ mmsi: 636000001, geometry: { coordinates: [25, 60] }, properties: { mmsi: 636000001, sog: 10, cog: 90, navStat: 0, timestampExternal: T0 } }] },
+    [{ mmsi: 636000001, name: "X", shipType: 70, imo: 9478511, timestamp: T0 + 2 * H }]);
+  ok(fs[0].properties.id_seen === iso(T0 + 2 * H) && toFix(fs[0]).idt === T0 + 2 * H, "Fintraffic identity-message time is kept as id_seen");
+}
+{ // context: impossible speeds never teach the sea map; learned state rebuilds from nothing
+  const st = emptyState(); sweepContext(st, [feat("636000009", 57.67, 32.52, T0, { sog: 90 })], T0);
+  ok(!Object.keys(st.sea).length && st.seaN === 1, "a report at 90 kn does not mark its cell as water");
 }
 // events kept
 const e1 = { k: "jump", mmsi: "1", to: [0, 0, iso(T0)] }, e2 = { k: "jump", mmsi: "2", to: [0, 0, iso(T0 - 80 * H)] };

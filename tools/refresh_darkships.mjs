@@ -9,13 +9,15 @@
 //                    quiet: [ship gone quiet], events: [reappeared or jump], counts, off (only when no source can be asked) }
 //                    (quiet ships and events carry their heard route, `before` and `after`, track-v1; and `sanc` on a sanctions match)
 //                    sanc: { src, built, n, ok, error } (the OFAC list used)
+//                    dark-v2: explained: [dark-v1 candidates an innocent explanation fits, with `why`]; quiet ships carry `area`
+//                    (darea-v1) and `grade` (dkgrade-v1, a proposal); reappeared events carry both too; sea: the learned sea map
 //   state.json     the held vessels per box (last fix, number of fixes, route) and coverage of the last sweeps (never read by the page).
 //   sanctions.json the OFAC SDN vessels (tools/vessel_sanctions.mjs), fetched at most once a day; the last good copy is kept.
 // Rebuildable: delete state.json and the next runs learn again (a ship needs three fixes over 30 minutes before it can be flagged).
 // Logs carry counts only, never ship names or keys. DARKSHIPS_SOURCES=id,id limits the sources (tests, comparisons).
 import fs from "node:fs";
 import path from "node:path";
-import { RULES, SCHEMA, TRACK, BOXES, boxArea, emptyState, sweepBox, keepEvents } from "./darkships_lib.mjs";
+import { RULES, SCHEMA, TRACK, AREA, GRADE, BOXES, boxArea, emptyState, sweepBox, sweepContext, keepEvents } from "./darkships_lib.mjs";
 import { SOURCES, MAX_BYTES, covers, fromDigitraffic, fromAishub, mergeFeatures } from "./ais_sources.mjs";
 import { SANC_SCHEMA, SANC_SOURCE, SANC_MAX_AGE_H, SANC_MAX_BYTES, parseSdnVessels, sanctionsMatcher } from "./vessel_sanctions.mjs";
 import { usable, COMMERCIAL } from "./nc_strip.mjs";
@@ -62,7 +64,7 @@ if (!sanc || now - Date.parse(sanc.built) > SANC_MAX_AGE_H * 36e5) {
   } catch (e) { sancErr = String(e.message || e).slice(0, 120); }
 }
 const match = sanc ? sanctionsMatcher(sanc.vessels) : null;
-const boxes = [], quiet = [], fresh = [], attribution = {};
+const boxes = [], quiet = [], explained = [], fresh = [], attribution = {}, toSweep = [];
 
 async function getJson(url, headers, ms = 60000) {
   const r = await fetch(url, { headers: { "user-agent": UA, accept: "application/json", ...headers }, signal: AbortSignal.timeout(ms) });
@@ -118,22 +120,28 @@ for (const b of BOXES) {
     if (!errs.length) row.nosrc = true;
     boxes.push(row); continue;
   }
-  const s = sweepBox(state, b, mergeFeatures(lists), now, match);
-  Object.assign(row, { ok: true, fixes: s.fixes, cells: s.cells, steady: s.steady, quiet: s.quiet.length });
   if (errs.length) row.partial = errs.join("; ").slice(0, 160);
-  quiet.push(...s.quiet); fresh.push(...s.events);
+  toSweep.push([b, row, lists]);
   boxes.push(row);
 }
+// dark-v2: one context from everything heard this sweep, every box and the water between them (a ship that sailed out of one box
+// into another, or out of every box but still in a source's area, is heard, not quiet), then each box is swept with it
+const ctx = sweepContext(state, mergeFeatures([...Object.values(areaFeats), ...toSweep.flatMap((x) => x[2])]), now);
+for (const [b, row, lists] of toSweep) {
+  const s = sweepBox(state, b, mergeFeatures(lists), now, match, ctx);
+  Object.assign(row, { ok: true, fixes: s.fixes, cells: s.cells, steady: s.steady, quiet: s.quiet.length, explained: s.explained.length });
+  quiet.push(...s.quiet); explained.push(...s.explained); fresh.push(...s.events);
+}
 state.events = keepEvents(state.events, fresh, now);
-const counts = { quiet: quiet.length, reappeared: state.events.filter((e) => e.k === "reappeared").length, jump: state.events.filter((e) => e.k === "jump").length };
+const counts = { quiet: quiet.length, explained: explained.length, ...Object.fromEntries(["High", "Moderate", "Low"].map((g) => ["grade_" + g.toLowerCase(), quiet.filter((q) => q.grade && q.grade.level === g).length])), reappeared: state.events.filter((e) => e.k === "reappeared").length, jump: state.events.filter((e) => e.k === "jump").length };
 const sancNote = { src: { ...SANC_SOURCE, api: undefined }, built: sanc ? sanc.built : null, n: sanc ? sanc.vessels.length : 0, ok: !!sanc && !sancErr };
 if (sancErr) sancNote.error = sancErr;
 counts.sanc = quiet.filter((q) => q.sanc).length + state.events.filter((e) => e.sanc).length;
 const answered = srcs.filter((r) => r.ok);
 for (const r of answered) if (r.id !== "openwaters") attribution[r.id] = r.credit;
-const body = { schema: SCHEMA, rules: RULES, track: TRACK, built: new Date(now).toISOString(), srcs,
+const body = { schema: SCHEMA, rules: RULES, track: TRACK, area: AREA, grade: GRADE, sea: { cells: Object.keys(state.sea || {}).length, sweeps: state.seaN || 0, learned: !!ctx.seaOk }, built: new Date(now).toISOString(), srcs,
   src: answered.length ? { id: answered.map((r) => r.id).join("+"), name: answered.map((r) => r.name).join(" + "), attribution, token: owToken, nc: answered.some((r) => r.nc) } : null,
-  sanc: sancNote, boxes, quiet, events: state.events, counts };
+  sanc: sancNote, boxes, quiet, explained, events: state.events, counts };
 // OFF (locked-layers silent-zero audit, 12-13 Dec 2026): when no source may be asked at all, every count would read 0. Say so in
 // the file, so the page shows "off" rather than "0 gone quiet", and "Nobody's reporting this" does not count ships as a working sensor.
 if (!live.length) body.off = { why: COMMERCIAL ? "sold" : "none", note: "No ship source OSAP may use in this version is set up, so no chokepoint is watched." };
@@ -147,7 +155,7 @@ const ok = boxes.filter((x) => x.ok).length;
 console.log("sources: " + srcs.map((r) => r.id + (r.skipped ? " skipped (" + r.skipped + ")" : r.ok ? " ok " + (r.n || 0) : " FAILED " + (r.error || ""))).join(", ") +
   (live.some((x) => x.id === "openwaters") ? "; Open Waters asked " + (owToken === "used" ? "with the personal token" : owToken === "refused" ? "anonymously: the personal token was REFUSED (check OPENWATERS_TOKEN)" : "anonymously") : ""));
 console.log(`darkships ${RULES}: ${ok}/${boxes.length} boxes answered; ${counts.quiet} gone quiet, ${fresh.length} new events ` +
-  `(${counts.reappeared} reappeared, ${counts.jump} jumps kept); sanctions list ${sanc ? sanc.vessels.length + " vessels" : "missing"}` +
+  `(${counts.reappeared} reappeared, ${counts.jump} jumps kept); ${counts.explained} explained; grades H/M/L ${counts.grade_high}/${counts.grade_moderate}/${counts.grade_low}; sea map ${body.sea.cells} cells${ctx.seaOk ? "" : " (learning)"}; sanctions list ${sanc ? sanc.vessels.length + " vessels" : "missing"}` +
   `${sancErr ? " (refresh failed: " + sancErr + ")" : ""}, ${counts.sanc} matches; ` + boxes.map((x) => x.id + (x.ok ? ` [${x.srcs.join("+")}] ${x.fixes}/${x.steady}c/${x.quiet}q` : x.nosrc ? " no source" : " failed: " + x.error)).join(", "));
 if (body.off) console.log("::warning::Ships gone quiet is OFF: no ship source OSAP may use in this version is set up. Nothing is watched, so 0 means not checked.");
 const noSrc = boxes.filter((x) => x.nosrc).length;
