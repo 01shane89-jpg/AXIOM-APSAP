@@ -69,14 +69,17 @@ export async function run({ conflict, prev, get, sha256, stamp, tgItems, readJs,
   /* ---- satellite heat (NASA FIRMS, past 24 h) ---- */
   let heat = prev.heat || null;
   {
-    const pts = [], got = [];
-    for (const [sat, url] of [["Suomi NPP", "https://firms.modaps.eosdis.nasa.gov/data/active_fire/suomi-npp-viirs-c2/csv/SUOMI_VIIRS_C2_Europe_24h.csv"],
-      ["NOAA-20", "https://firms.modaps.eosdis.nasa.gov/data/active_fire/noaa-20-viirs-c2/csv/J1_VIIRS_C2_Europe_24h.csv"],
-      ["NOAA-21", "https://firms.modaps.eosdis.nasa.gov/data/active_fire/noaa-21-viirs-c2/csv/J2_VIIRS_C2_Europe_24h.csv"]]) {
+    // NASA's regional files: Europe stops near 34.8 deg E, so Kharkiv, the Donbas, the occupied south and Russia's border regions come
+    // only from Russia_Asia (26 deg E and east). Both are read and a detection in the overlap is kept once.
+    const pts = [], got = [], seen = new Set();
+    for (const [sat, dir, code] of [["Suomi NPP", "suomi-npp-viirs-c2", "SUOMI"], ["NOAA-20", "noaa-20-viirs-c2", "J1"], ["NOAA-21", "noaa-21-viirs-c2", "J2"]]) {
       try {
-        for (const r of csvObjs(await get(url, "text/csv"))) {
+        for (const region of ["Europe", "Russia_Asia"]) for (const r of csvObjs(await get("https://firms.modaps.eosdis.nasa.gov/data/active_fire/" + dir + "/csv/" + code + "_VIIRS_C2_" + region + "_24h.csv", "text/csv"))) {
           const la = +r.latitude, lo = +r.longitude;
           if (!(la >= south && la <= north && lo >= west && lo <= east) || /^l/i.test(r.confidence || "")) continue;
+          const key = sat + "|" + r.latitude + "|" + r.longitude + "|" + r.acq_date + "|" + r.acq_time;
+          if (seen.has(key)) continue;
+          seen.add(key);
           // the world outlines have no Russia and miss Crimea: an unmatched point inside the occupied area counts as Ukraine (occupied),
           // an unmatched point on land east/north of Ukraine as Russia's border regions (keeps out most Black Sea points)
           let cc = ccsAt(la, lo, 0)[0];
