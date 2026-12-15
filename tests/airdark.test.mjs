@@ -1,4 +1,4 @@
-// Aircraft gone quiet mid-flight near hot spots (tools/airdark_lib.mjs, rules airdark-v1), no network: a regular airborne
+// Aircraft gone quiet mid-flight near hot spots (tools/airdark_lib.mjs, rules airdark-v2), no network: a regular airborne
 // aircraft in a hot spot that sweeps asked about and did not hear, while receivers heard others there, is flagged after 10 min
 // and two such sweeps; heard again it gets "reappeared" with the gap and distance. Not flagged: outside the boxes, low, slow,
 // near an airfield, MLAT, OpenSky-only, a short flight, circles not asked, no other aircraft heard there, no airfield list.
@@ -46,7 +46,7 @@ ok(e.box === "gulf" && e.alt === 30000 && e.gs === 420 && e.last_t === SW(0) && 
 ok(Math.abs(A.nm(e.lat, e.lon, e.dr[0], e.dr[1]) - 420 * 10 / 60) < 1, "dead reckoning: 10 min at 420 kt = 70 nm along its track");
 ok(r[3].events.length === 1 && r[3].events[0].misses === 4, "still quiet: one event, misses counted on", r[3].events[0].misses);
 const p = A.publish(r[3], "x", []);
-ok(p.schema === "osap-airdark/1" && p.rules === "airdark-v1" && p.boxes.length === A.BOXES.length && p.events.length === 1 && p.watching === 1 && !JSON.stringify(p).includes('"cand"'), "published file: events, boxes, rules, how many watched; no candidate list", { watching: p.watching });
+ok(p.schema === "osap-airdark/1" && p.rules === "airdark-v2" && p.boxes.length === A.BOXES.length && p.events.length === 1 && p.watching === 1 && !JSON.stringify(p).includes('"cand"'), "published file: events, boxes, rules, how many watched; no candidate list", { watching: p.watching });
 
 r = run(base, { backAt: 3 });
 const b = r[2].events[0];
@@ -74,14 +74,66 @@ ok(!!st.cand["73a001"], "watched after one unheard sweep");
 st = A.step(st, new Map(), new Map(), circles, new Map(), SW(0) + 3 * 3600 + 60, far, sweepSrc);
 ok(!st.cand["73a001"], "watching stops after 3 h");
 // old events drop after 24 h; another rule set starts fresh
-st = A.step({ rules: "airdark-v1", cand: {}, events: [{ k: "quiet", hex: "x", t: SW(0) }] }, new Map(), new Map(), circles, new Map(), SW(0) + 25 * 3600, far, sweepSrc);
+st = A.step({ rules: "airdark-v2", cand: {}, events: [{ k: "quiet", hex: "x", t: SW(0) }] }, new Map(), new Map(), circles, new Map(), SW(0) + 25 * 3600, far, sweepSrc);
 ok(st.events.length === 0, "events older than 24 h are dropped");
-ok(A.step({ rules: "airdark-v0", cand: { a: {} }, events: [{ t: SW(0) }] }, new Map(), new Map(), [], new Map(), SW(1), far, sweepSrc).events.length === 0, "a state from another rule set is not used");
+ok(A.step({ rules: "airdark-v1", cand: { a: {} }, events: [{ t: SW(0) }] }, new Map(), new Map(), [], new Map(), SW(1), far, sweepSrc).events.length === 0, "a state from another rule set is not used");
 
 // helpers
 ok(A.boxOf(48.5, 35.0) === "ukraine" && A.boxOf(24.0, 120.0) === "taiwan" && A.boxOf(51.5, -0.1) === null, "boxes: Ukraine, Taiwan Strait, not London");
 const g = new Map([["32_52", [[32.1, 52.1, "OIXX", "Test field", 1]]]]);
 ok(Math.abs(airfieldNm(g, 32.0, 52.0) - A.nm(32, 52, 32.1, 52.1)) < 0.01 && airfieldNm(g, 40, 40) === Infinity && airfieldNm(null, 1, 1) === null, "airfield distance from the OurAirports grid");
+
+// v2: the coverage test (15 Dec 2026). A sweep takes ~300 s and asks the busiest circles first, so at its end most positions
+// are 200-300 s old. v1 counted only positions under 120 s and so never saw any cell as covered.
+{
+  const t = SW(1), rows = crowd(32.0, 52.0, t - 280, 4);
+  const c = A.coverage(rows, t, sweepSrc);
+  ok((c.get("32_52") || 0) >= 3, "positions 280 s old at the end of a sweep still show the receivers are up", [...c]);
+  ok(A.coverage(crowd(32.0, 52.0, t - 700, 4), t, sweepSrc).size === 0, "positions older than FRESH_S (600 s) do not count");
+  ok(A.coverage(rows, t, sweepSrc, new Set()).size === 0, "aircraft carried on from the previous file (not in this sweep's replies) do not count");
+  ok((A.coverage(rows, t, sweepSrc, new Set(rows.map((x) => x[0]))).get("32_52") || 0) === 4, "aircraft in this sweep's own replies count");
+}
+// the 15 Dec bug, end to end: the crowd's positions are 280 s old at each sweep's end. v2 flags; v1's 120 s never could.
+{
+  let st = A.emptyState();
+  const x = base(SW(0) - 280);
+  let prev = asMap([x, ...crowd(32.0, 52.0, SW(0) - 280)]);
+  for (let i = 1; i <= 3; i++) {
+    const t = SW(i), dr = A.dest(x[5], x[6], x[9], x[8] * (t - x[10]) / 3600);
+    const now = asMap([...crowd(32.0, 52.0, t - 280), ...crowd(dr[0], dr[1], t - 280)]);
+    st = A.step(st, prev, now, circles, i === 1 ? trackOf(x[0], x[5], x[6], x[10]) : new Map(), t, far, sweepSrc, { heard: new Set(now.keys()), dep: new Map([["73a001", ["OIII", "Tehran Mehrabad", 3, SW(0) - 3600, "extra"]]]) });
+    prev = now;
+  }
+  ok(st.events.length === 1 && st.events[0].k === "quiet", "crowd heard 280 s before the end of each sweep: flagged (v1 never could)", st.events.length);
+  ok(JSON.stringify(st.events[0].dep) === JSON.stringify(["OIII", "Tehran Mehrabad", 3, SW(0) - 3600]), "the flag keeps where the flight left from", st.events[0].dep);
+  // follow-up checks
+  const chk = A.toCheck(st, SW(3));
+  ok(chk.length === 1 && chk[0].hex === "73a001", "a fresh flag is due a follow-up lookup");
+  const nowMs = SW(3) * 1000;
+  // the real 15 Dec answers (registration left out): SIF784 over the Gulf of Oman, AXB857 over the UAE
+  const sif = { now: nowMs, ac: [{ hex: "73a001", type: "mode_s", flight: "SIF784  ", alt_baro: 3200, gs: 194, squawk: "4051", nic: 0, nac_p: 0, messages: 6614, seen: 0.1,
+    lastPosition: { lat: 24.744316, lon: 56.611141, nic: 0, rc: 0, seen_pos: 794.5 } }] };
+  let r = A.checkReply(sif, "73a001", 0, nowMs);
+  ok(r.state === "no_position" && r.alt === 3200 && r.msgs === 6614 && r.nac_p === 0 && r.last_pos[0] === 24.7443 && r.last_pos[2] === SW(3) - 794 && !("reg" in r), "still transmitting, no position (SIF784, 15 Dec)", r);
+  const axb = { now: nowMs, ac: [{ hex: "73a001", type: "mode_s", alt_baro: 34000, gs: 382, nac_p: 0, gpsOkBefore: SW(3) - 840, seen: 0, messages: 9381, lastPosition: { lat: 24.0792, lon: 55.0455, nic: 0, seen_pos: 841 } }] };
+  r = A.checkReply(axb, "73a001", 0, nowMs);
+  ok(r.state === "gps_lost" && r.gps_lost_t === SW(3) - 840, "readsb's GPS-lost marker: gps_lost with the time (AXB857, 15 Dec)", r);
+  ok(A.checkReply({ now: nowMs, ac: [] }, "73a001", 1, nowMs).state === "silent", "not in the reply: silent (no receiver of that source hears it)");
+  ok(A.checkReply({ ac: [{ hex: "73a001", lat: 32, lon: 54, seen_pos: 3, alt_baro: 30000 }] }, "73a001", 0, nowMs).state === "position", "heard with a fresh position");
+  ok(A.checkReply({ ac: [{ hex: "73a001", alt_baro: "ground", seen: 30 }] }, "73a001", 0, nowMs).state === "ground", "on the ground");
+  ok(A.checkReply({ ac: [{ hex: "73a001", lat: 32, lon: 54, seen_pos: 900 }] }, "73a001", 0, nowMs).state === "no_position", "a 15-minute-old position is not a position now");
+  const ev = st.events[0];
+  A.applyCheck(ev, A.checkReply(sif, "73a001", 0, nowMs));
+  A.applyCheck(ev, A.checkReply({ ac: [{ hex: "73a001", alt_baro: "ground" }] }, "73a001", 0, nowMs + 600e3));
+  ok(ev.chk.state === "ground" && ev.chk0.state === "no_position", "latest check kept, first 'still transmitting' answer kept too", { chk: ev.chk.state, chk0: ev.chk0.state });
+  ok(A.toCheck(st, SW(3) + 60).length === 0 && A.toCheck(st, ev.chk.t + A.CHECK_EVERY_S).length === 1, "asked again only after CHECK_EVERY_S");
+  const many = { cand: {}, events: [] };
+  for (let i = 0; i < 12; i++) { many.cand["h" + i] = {}; many.events.push({ k: "quiet", hex: "h" + i, chk: i < 2 ? { t: SW(0) } : undefined }); }
+  const due = A.toCheck(many, SW(10));
+  ok(due.length === A.CHECK_MAX && !due.slice(0, A.CHECK_MAX - 2).some((e) => e.chk), "at most CHECK_MAX lookups a sweep, never-asked first", due.map((e) => e.hex));
+  ok(A.toCheck({ cand: {}, events: [{ k: "quiet", hex: "zz" }] }, SW(1)).length === 0, "no lookups once watching has stopped (3 h)");
+  ok(A.publish(st, "x", []).reasons.some((s) => /GPS/.test(s)), "published reasons include losing GPS while still transmitting");
+}
 
 console.log(fails ? `${fails} FAILED` : "ALL PASS");
 process.exit(fails ? 1 : 0);

@@ -1,4 +1,4 @@
-// Aircraft gone quiet mid-flight near hot spots. Rules "airdark-v1", fixed and versioned so every flag can be explained. Run
+// Aircraft gone quiet mid-flight near hot spots. Rules "airdark-v2", fixed and versioned so every flag can be explained. Run
 // inside the live air traffic sweep (tools/refresh_air.mjs) from what it already collects: no extra requests to anyone.
 //
 // What a flag is: an aircraft that was broadcasting its own ADS-B position regularly, airborne, well clear of the ground or of
@@ -11,7 +11,10 @@
 //
 // Method, per sweep (about every five minutes):
 //   - coverage: a 1-degree cell is covered when COV_MIN or more other aircraft with ADS-B positions under FRESH_S old are heard
-//     in it in this sweep;
+//     in it in this sweep's own replies (aircraft carried on from the previous file do not count). v2 (15 Dec 2026): v1 measured
+//     FRESH_S = 120 s against the END of a sweep that takes about 300 s and asks the busiest circles first, so by then nearly
+//     every position was older than 120 s, no cell anywhere counted as covered and nothing could be flagged. Ages are now
+//     allowed up to FRESH_S = 600 s (the aggregators' own 300 s plus a whole sweep), and only this sweep's replies count;
 //   - a candidate is an aircraft in the previous sweep, not in this one, whose last report was: from adsb.fi or adsb.lol (not
 //     OpenSky's snapshot, not placed by receiver timing (MLAT) or relayed (TIS-B)), airborne at ALT_MIN feet or more and at
 //     GS_MIN knots or more, inside a hot-spot box, at least FIELD_NM from the nearest airfield (OurAirports), with a kept flight
@@ -20,10 +23,13 @@
 //     position (last position moved on at its last ground speed and track), and both cells (or a neighbour) are covered;
 //   - gone quiet: QUIET_MIN minutes or more since its last report with MISS_MIN or more such sweeps; it stays a candidate for
 //     MAX_QUIET_H hours;
-//   - heard again: a flagged aircraft that turns up again gets a "reappeared" event with the gap and the distance.
+//   - heard again: a flagged aircraft that turns up again gets a "reappeared" event with the gap and the distance;
+//   - still transmitting? (v2) after a flag, the sweep asks a source about that one aircraft (checkReply below): an aircraft
+//     still sending altitude and speed with no position, or with readsb's "GPS lost" marker, lost its position, it did not go
+//     silent (GPS jamming does this); one in no reply was heard by no receiver of that source. The answer goes on the event.
 // Events are kept EVENT_KEEP_H hours. Registrations are not kept; call sign, type and the aggregator's own track link are.
-export const RULES = "airdark-v1", SCHEMA = "osap-airdark/1";
-export const COV_MIN = 3, FRESH_S = 120, ALT_MIN = 8000, GS_MIN = 150, FIELD_NM = 25, REG_PTS = 3, REG_MIN = 10;
+export const RULES = "airdark-v2", SCHEMA = "osap-airdark/1";
+export const COV_MIN = 3, FRESH_S = 600, ALT_MIN = 8000, GS_MIN = 150, FIELD_NM = 25, REG_PTS = 3, REG_MIN = 10;
 export const QUIET_MIN = 10, MISS_MIN = 2, MAX_QUIET_H = 3, EVENT_KEEP_H = 24, MAX_EVENTS = 300, R_NM = 240;
 
 // hot spots: [id, name, minLat, minLon, maxLat, maxLon]. Fixed list, named in every event; changing it changes RULES.
@@ -40,7 +46,9 @@ export const BOXES = [
   ["caribbean", "Southern Caribbean and Venezuela", 8.0, -75.0, 16.0, -59.0],
 ];
 export const REASONS = ["transponder switched off or set to stop broadcasting position (lawful in some cases; routine for many military and state flights)",
-  "transponder failure", "flew below the receivers' line of sight or landed at a strip not in the airfield list", "a volunteer receiver dropped out between sweeps"];
+  "transponder failure", "flew below the receivers' line of sight or landed at a strip not in the airfield list", "a volunteer receiver dropped out between sweeps",
+  "lost its GPS position (jamming or interference) while still transmitting"];
+export const CHECK_MAX = 8, CHECK_EVERY_S = 600; // follow-up lookups per sweep, and how often one event is asked about again
 
 export function nm(a, b, c, d) {
   const r = Math.PI / 180, x = Math.sin(((c - a) * r) / 2) ** 2 + Math.cos(a * r) * Math.cos(c * r) * Math.sin(((d - b) * r) / 2) ** 2;
@@ -54,10 +62,11 @@ export function dest(la, lo, brgDeg, dNm) {
 }
 export function boxOf(la, lo) { const b = BOXES.find((x) => la >= x[2] && la <= x[4] && lo >= x[3] && lo <= x[5]); return b ? b[0] : null; }
 const cellKey = (la, lo) => Math.floor(la) + "_" + Math.floor(lo);
-export function coverage(rows, nowS, isSweepSrc) {
+export function coverage(rows, nowS, isSweepSrc, heard) {
   const c = new Map();
   for (const x of rows) {
     if (!Array.isArray(x) || !isSweepSrc(x[11]) || (x[14] & 10) || nowS - x[10] > FRESH_S) continue;
+    if (heard && !heard.has(x[0])) continue; // carried on from the previous file: says nothing about receivers now
     const k = cellKey(x[5], x[6]); c.set(k, (c.get(k) || 0) + 1);
   }
   return c;
@@ -73,10 +82,12 @@ export function emptyState() { return { schema: "osap-airdark-state/1", rules: R
     previous and this sweep. circles: [[lat, lon], ...] receiver circles asked successfully this sweep. tracks: Map hex -> kept
     flight points [[t, lat, lon, alt, gnd], ...] from the previous sweep. fieldNm(la, lo): distance to the nearest airfield in nm,
     or Infinity / null when the list is missing (then no aircraft is a candidate: the airfield test cannot be done).
-    isSweepSrc(i): true for adsb.fi / adsb.lol rows. Returns the new state (events included). */
-export function step(st, prev, now, circles, tracks, nowS, fieldNm, isSweepSrc) {
+    isSweepSrc(i): true for adsb.fi / adsb.lol rows. o (optional): { heard: Set of hex heard in this sweep's own replies (others
+    in now were carried on), dep: Map hex -> [ident, name, nm, t] where the flight left from (tools/air_tracks.mjs) }.
+    Returns the new state (events included). */
+export function step(st, prev, now, circles, tracks, nowS, fieldNm, isSweepSrc, o = {}) {
   if (!st || st.rules !== RULES) st = emptyState();
-  const cov = coverage(now.values(), nowS, isSweepSrc), cand = st.cand || {}, events = (st.events || []).filter((e) => nowS - e.t <= EVENT_KEEP_H * 3600);
+  const cov = coverage(now.values(), nowS, isSweepSrc, o.heard), cand = st.cand || {}, events = (st.events || []).filter((e) => nowS - e.t <= EVENT_KEEP_H * 3600);
   const asked = (la, lo) => circles.some((c) => nm(c[0], c[1], la, lo) <= R_NM);
   // new candidates: last sweep's aircraft not heard now
   for (const [h, x] of prev) {
@@ -88,6 +99,7 @@ export function step(st, prev, now, circles, tracks, nowS, fieldNm, isSweepSrc) 
     const f = fieldNm ? fieldNm(x[5], x[6]) : null;
     if (f == null || f < FIELD_NM) continue;
     cand[h] = { x: x.slice(), box, miss: 0, field_nm: Math.round(f), trail: pts.slice(-12).map((p) => [p[0], p[1], p[2], p[3]]) };
+    const d = o.dep && o.dep.get(h); if (Array.isArray(d)) cand[h].dep = d.slice(0, 4);
   }
   for (const [h, c] of Object.entries(cand)) {
     const x = c.x, quietS = nowS - x[10];
@@ -105,7 +117,7 @@ export function step(st, prev, now, circles, tracks, nowS, fieldNm, isSweepSrc) 
     if (!c.flagged && quietS >= QUIET_MIN * 60 && c.miss >= MISS_MIN) {
       c.flagged = true;
       events.push({ k: "quiet", hex: h, cs: x[1], type: x[3], desc: x[4], mil: !!(x[14] & 1), lat: x[5], lon: x[6], alt: x[7], gs: x[8], trk: x[9], sqk: x[12],
-        last_t: x[10], t: nowS, box: c.box, field_nm: c.field_nm, misses: c.miss, dr, trail: c.trail, src: x[11] });
+        last_t: x[10], t: nowS, box: c.box, field_nm: c.field_nm, misses: c.miss, dr, trail: c.trail, src: x[11], ...(c.dep ? { dep: c.dep } : {}) });
     } else if (c.flagged) {
       const ev = events.find((e) => e.hex === h && e.k === "quiet" && !e.back); if (ev) { ev.misses = c.miss; ev.dr = dr; }
     }
@@ -113,9 +125,45 @@ export function step(st, prev, now, circles, tracks, nowS, fieldNm, isSweepSrc) 
   events.sort((a, b) => b.t - a.t);
   return { schema: "osap-airdark-state/1", rules: RULES, cand, events: events.slice(0, MAX_EVENTS) };
 }
+/** Events to ask about this sweep: gone quiet, not heard again, never asked or last asked CHECK_EVERY_S or more ago, still
+    watched (a candidate); never-asked first, then the longest since asked; at most CHECK_MAX. */
+export function toCheck(st, nowS) {
+  const c = st.cand || {};
+  return (st.events || []).filter((e) => e.k === "quiet" && !e.back && c[e.hex] && (!e.chk || nowS - e.chk.t >= CHECK_EVERY_S))
+    .sort((a, b) => (a.chk ? a.chk.t : 0) - (b.chk ? b.chk.t : 0)).slice(0, CHECK_MAX);
+}
+/** One source's answer about one aircraft (readsb JSON from adsb.fi /api/v2/hex/<hex> or adsb.lol /v2/hex/<hex>), asked at
+    nowMs -> { t, src, state, ... }. state: "silent" (no receiver of that source hears it), "no_position" (still transmitting,
+    no position), "gps_lost" (still transmitting, readsb marks GPS lost), "position" (heard with a position: the next sweep
+    marks it back), "ground" (reports being on the ground). Only what the answer says; nothing is guessed. */
+export function checkReply(j, hex, srcIdx, nowMs) {
+  const now = typeof j?.now === "number" ? j.now : nowMs, t = Math.round(nowMs / 1000);
+  const a = Array.isArray(j?.ac) ? j.ac.find((x) => x && String(x.hex).toLowerCase() === hex) : null;
+  if (!a) return { t, src: srcIdx, state: "silent" };
+  const r = { t, src: srcIdx, seen_s: typeof a.seen === "number" ? Math.round(a.seen) : null };
+  if (typeof a.messages === "number") r.msgs = a.messages;
+  if (typeof a.alt_baro === "number") r.alt = Math.round(a.alt_baro);
+  if (typeof a.gs === "number") r.gs = Math.round(a.gs);
+  if (typeof a.nac_p === "number") r.nac_p = a.nac_p;
+  if (typeof a.nic === "number") r.nic = a.nic;
+  if (typeof a.gpsOkBefore === "number") r.gps_lost_t = Math.round(a.gpsOkBefore);
+  const lp = a.lastPosition;
+  if (lp && typeof lp.lat === "number" && typeof lp.lon === "number") r.last_pos = [+lp.lat.toFixed(4), +lp.lon.toFixed(4), typeof lp.seen_pos === "number" ? Math.round(now / 1000 - lp.seen_pos) : null];
+  if (a.alt_baro === "ground") r.state = "ground";
+  else if (typeof a.lat === "number" && typeof a.lon === "number" && typeof a.seen_pos === "number" && a.seen_pos <= 300) r.state = "position";
+  else r.state = r.gps_lost_t ? "gps_lost" : "no_position";
+  return r;
+}
+/** Put a check on its event: the latest answer in chk, and the first "still transmitting" answer kept in chk0. */
+export function applyCheck(ev, r) {
+  if (!ev || !r) return ev;
+  if (!ev.chk0 && (r.state === "no_position" || r.state === "gps_lost")) ev.chk0 = r;
+  ev.chk = r;
+  return ev;
+}
 // the published file: the events, the boxes and the rules, nothing about candidates not yet flagged
 export function publish(st, built, sources) {
   return { schema: SCHEMA, rules: RULES, built, boxes: BOXES.map((b) => ({ id: b[0], name: b[1], bbox: [b[3], b[2], b[5], b[4]] })),
-    thresholds: { COV_MIN, FRESH_S, ALT_MIN, GS_MIN, FIELD_NM, REG_PTS, REG_MIN, QUIET_MIN, MISS_MIN, MAX_QUIET_H, EVENT_KEEP_H },
+    thresholds: { COV_MIN, FRESH_S, ALT_MIN, GS_MIN, FIELD_NM, REG_PTS, REG_MIN, QUIET_MIN, MISS_MIN, MAX_QUIET_H, EVENT_KEEP_H, CHECK_MAX, CHECK_EVERY_S },
     reasons: REASONS, sources, watching: Object.keys(st.cand || {}).length, events: st.events || [] };
 }

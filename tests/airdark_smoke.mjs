@@ -1,4 +1,4 @@
-// Headless check of aircraft gone quiet mid-flight (rules airdark-v1, tools/airdark_lib.mjs): in Map overlays > Live aircraft,
+// Headless check of aircraft gone quiet mid-flight (rules airdark-v2, tools/airdark_lib.mjs): in Map overlays > Live aircraft,
 // "Aircraft gone quiet mid-flight" is off and fetches nothing until switched on; on, it reads dark.json (fixture, as on the
 // live-air branch), counts the events, draws the hot-spot boxes, a marker per event with its flight and a dashed line, lists
 // them, a row takes the map there and opens its pop-up (or the Details panel the page moves pop-ups into) that gives the gap, the caveats and no registration; works on a phone.
@@ -22,14 +22,15 @@ let fails = 0;
 function ok(c, m) { console.log((c ? "PASS " : "FAIL ") + m); if (!c) fails++; }
 
 const nowS = Math.round(Date.now() / 1000);
-const DARK = { schema: "osap-airdark/1", rules: "airdark-v1", built: new Date((nowS - 60) * 1000).toISOString(),
+const DARK = { schema: "osap-airdark/1", rules: "airdark-v2", built: new Date((nowS - 60) * 1000).toISOString(),
   boxes: [{ id: "gulf", name: "Persian Gulf, Iraq and Iran", bbox: [43, 23, 63, 38] }, { id: "baltic", name: "Baltic Sea and Kaliningrad", bbox: [12, 53.5, 30, 60.5] }],
   thresholds: {}, reasons: ["transponder switched off or set to stop broadcasting position", "transponder failure"],
   sources: [{ id: "fi", name: "adsb.fi", site: "https://adsb.fi/", licence: "adsb.fi open data terms", nc: true, track: "https://globe.adsb.fi/?icao={hex}" }],
   watching: 3,
   events: [
     { k: "quiet", hex: "73a001", cs: "IRA123", type: "B738", desc: null, mil: false, lat: 32.0, lon: 52.5, alt: 30000, gs: 420, trk: 90, sqk: "1000", last_t: nowS - 1500, t: nowS - 900,
-      box: "gulf", field_nm: 80, misses: 4, dr: [32.0, 55.4], trail: [[nowS - 2700, 32, 51.5, 30000], [nowS - 2100, 32, 52, 30000], [nowS - 1500, 32, 52.5, 30000]], src: 0 },
+      box: "gulf", field_nm: 80, misses: 4, dr: [32.0, 55.4], trail: [[nowS - 2700, 32, 51.5, 30000], [nowS - 2100, 32, 52, 30000], [nowS - 1500, 32, 52.5, 30000]], src: 0,
+      dep: ["OIII", "Mehrabad International Airport", 2, nowS - 5400], chk: { t: nowS - 600, src: 0, state: "no_position", alt: 31000, nac_p: 0 } },
     { k: "quiet", hex: "48c0de", cs: "LOT7", type: "E195", mil: false, lat: 55.5, lon: 19.5, alt: 34000, gs: 440, trk: 45, last_t: nowS - 7200, t: nowS - 6600,
       box: "baltic", field_nm: 40, misses: 3, dr: [56.2, 21.0], trail: [[nowS - 8400, 55, 18.5, 34000], [nowS - 7200, 55.5, 19.5, 34000]], src: 0,
       back: { t: nowS - 5400, lat: 56.4, lon: 21.6, alt: 33000, gap_min: 30, nm: 85 } },
@@ -78,7 +79,7 @@ for (const [name, opts] of [["desktop", { viewport: { width: 1360, height: 860 }
   await p.evaluate(() => document.querySelector('#ad-list [data-adhex="73a001"]').click()); await p.waitForTimeout(700);
   ok(await p.evaluate(() => { const c = window.__asapMap.getCenter(); return Math.abs(c.lat - 32) < 0.3 && Math.abs(c.lng - 52.5) < 0.3; }), name + ": a row takes the map there");
   const pop = await p.evaluate(() => { const e = document.querySelector(".leaflet-popup .adpop, #rv-pkg .adpop"); return e ? e.textContent.replace(/\s+/g, " ") : ""; });
-  ok(/Gone quiet mid-flight: IRA123/.test(pop) && /Not heard for 25 min by 4 sweeps/.test(pop) && /dead reckoning/.test(pop) && /not proof|None of them is proof/.test(pop) && /Track on adsb\.fi/.test(pop) && /airdark-v1/.test(pop) && /80 nm from the nearest airfield/.test(pop), name + ": pop-up gives the gap, the guess and the caveats (" + pop.slice(0, 160) + ")");
+  ok(/Gone quiet mid-flight: IRA123/.test(pop) && /Not heard for 25 min by 4 sweeps/.test(pop) && /dead reckoning/.test(pop) && /not proof|None of them is proof/.test(pop) && /Track on adsb\.fi/.test(pop) && /airdark-v2/.test(pop) && /Still transmitting, no position/.test(pop) && /Left from/.test(pop) && /Mehrabad/.test(pop) && /80 nm from the nearest airfield/.test(pop), name + ": pop-up gives the gap, the guess and the caveats (" + pop.slice(0, 160) + ")");
   ok(!/registration/i.test(pop.replace(/Registrations are not shown/i, "")), name + ": no registration in the pop-up");
   if (OUT) await p.screenshot({ path: OUT + "/airdark-" + name + ".png" });
   await p.evaluate(() => window.OSAP_AIRDARK.set(false)); await p.waitForTimeout(300);
