@@ -219,6 +219,10 @@ async function main() {
     }
   }
   fs.writeFileSync(path.join(OUT, "dark-state.json"), JSON.stringify(AD));
+  // seven days of flags and sweep lines for owner deep dives (sealed like dark.json; locked/live-air/dark-history.json)
+  let ADH = null;
+  try { ADH = JSON.parse(fs.readFileSync(path.join(PREV, "dark-history.json"), "utf8")); } catch (e) { ADH = null; }
+  fs.writeFileSync(path.join(OUT, "dark-history.json"), JSON.stringify(airdark.history(ADH, AD, nowS, { asked: asked.length, heard: heardNow.size })));
   fs.writeFileSync(path.join(OUT, "dark.json"), JSON.stringify(airdark.publish(AD, built, ALL.slice(0, OI).map((s) => ({ id: s.id, name: s.name, site: s.site, licence: s.licence, nc: s.nc, track: s.track })))));
   const total = seen.size, ages = [...seen.values()].map((x) => nowS - x[10]).sort((a, b) => a - b);
   const index = {
