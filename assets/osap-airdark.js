@@ -60,7 +60,7 @@
       var w = k[0] === "back" ? (t[0] === "pass" ? "ruled out" : t[0] === "fail" ? "fits" : "not known yet") : STW[t[0]] || t[0];
       return "<li><b>" + esc(k[1]) + ":</b> " + esc(w) + " <span style=\"color:var(--muted,#56626f)\">(" + esc(t[1]) + ")</span></li>";
     }).join("");
-    var ar = a.area, al = !ar ? "" : ar.kind === "corridor" ? "Area while quiet (pink): most likely within " + esc(ar.likely_half_nm) + " nm either side of the straight line (solid: the path length at its average speed), and no more than " + esc(ar.half_width_nm) + " nm (dashed: the furthest it could fly in the gap at " + esc(ar.k) + " times its fastest speed)." :
+    var ar = a.area, al = !ar ? "" : ar.kind === "corridor" ? "Area while quiet (pink): within " + esc(ar.likely_half_nm) + " nm either side of the straight line (solid; it held the real path about 9 times in 10 when tested on 10,241 gaps cut out of real flights), and within " + esc(ar.half_width_nm) + " nm (dashed; held it 99 times in 100)." :
       "Likely area while quiet (pink): within " + esc(ar.radius_nm) + " nm of its last position, " + esc(ar.deg) + "° either side of its last track, at " + esc(ar.k) + " times its speed. It grows until it is heard again.";
     return '<div class="adas"><p style="margin:4px 0"><span class="adk">Proposed grade</span> <b>' + esc(a.grade) + "</b> that it stopped transmitting, after " + esc(a.quiet_min) + " min quiet. A proposal only: it becomes final only by your decision, and it never proves why.</p>" +
       '<ul style="margin:2px 0 4px 16px;padding:0;font-size:12px">' + rows + "</ul>" +

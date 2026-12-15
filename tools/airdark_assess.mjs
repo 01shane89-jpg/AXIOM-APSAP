@@ -34,7 +34,10 @@
 // Area while quiet: heard again -> ellipses with the last fix and the point heard again as their two ends. The outer one is
 // the furthest it could fly in the gap at AREA_K times the fastest of its speed before, after and across the gap; the
 // likely one is the path length at the average of its speeds before and after (an aircraft that flew on straight at the
-// same speed gives a thin likely corridor; one that wandered gives a wide one). Not heard again -> a fan from the last fix, FAN_DEG
+// same speed gives a thin likely corridor; one that wandered gives a wide one). Backtest (14 Dec 2026, adsb.lol history,
+// 10,241 gaps of 20 to 90 min cut out of fully heard ADS-B flights): the likely corridor held the whole real path 89.9 to
+// 92.2% of the time, the outer one 99.4 to 99.9%; likely half-width median about 10% of the gap's straight length (14.7 nm
+// on 20 min, 68 nm on 90 min). Real paths: half stay within 4% of the straight length of the line, 9 in 10 within 13%. Not heard again -> a fan from the last fix, FAN_DEG
 // either side of its last track, out to AREA_K times its speed for the time quiet. Polygons as [[lat, lon], ...].
 import { nm, dest } from "./airdark_lib.mjs";
 
