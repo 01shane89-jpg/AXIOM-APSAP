@@ -192,6 +192,8 @@ tests/news_filter_smoke.mjs
 tests/news_speed_smoke.mjs
 tests/neighbour_redraw_smoke.mjs
 tests/grid_smoke.mjs
+# Map picture: the camera on the readout strip saves the map with grid, Zulu/local time and credits; owner-only layers only for those allowed (assets/osap-mapshot.js)
+tests/mapshot_smoke.mjs
 tests/comms_smoke.mjs
 tests/commsplan_smoke.mjs
 tests/commslink_smoke.mjs

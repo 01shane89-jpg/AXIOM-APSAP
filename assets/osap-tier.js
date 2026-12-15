@@ -1395,6 +1395,9 @@
     qa: function () { return (CFG && CFG.qa) || null; },
     qaNote: qaOpen,
     lockedPane: lockedPane,
+    /* the screen-picture helpers the map picture shares with the QA screenshot (assets/osap-mapshot.js): html2canvas, the color
+       fix, what a picture must leave out of owner-only layers, and whether this account can show any */
+    shot: { load: loadH2c, fixColors: fixColors, lockedHide: LOCKED_HIDE, lockedHere: lockedHere },
     allows: function (need) { return !locked(need); },
     /* who is signed in and on which plan, for the account chip (Shane 2026-12-06: "a user name displayed at the top that says the
        user name and the tier they are using. they click on this and they can recieve the option to upgrade"). The name is the
