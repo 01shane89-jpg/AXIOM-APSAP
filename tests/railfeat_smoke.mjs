@@ -57,6 +57,9 @@ const railState = (p) => p.evaluate(() => {
   const { ctx, p, errors } = await open({ viewport: { width: 1600, height: 900 } });
   /* Shane's layout in his screenshot: the map and the Details panel, the Reports panel not showing */
   await p.evaluate(() => { document.getElementById("rv").hidden = true; window.__asapMap.invalidateSize(); return 0; });
+  /* the map moved before the section is ever opened (start-up registration must already hold) */
+  await p.evaluate(() => { window.__asapMap.panBy([40, 20], { animate: false }); return 0; }); await p.waitForTimeout(300);
+  ok(errors.length === 0, "desktop: moving the map before the section is opened raises no error " + errors.join(" | "));
   let s = await railState(p);
   ok(s.view === "timeline" && s.timeline && !s.card, "desktop: the Details panel starts on the Master timeline " + JSON.stringify({ view: s.view, timeline: s.timeline, card: s.card }));
   await p.evaluate(() => window.OSAP_RADARHUB.open());

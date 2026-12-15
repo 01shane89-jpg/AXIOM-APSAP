@@ -125,7 +125,8 @@
      Map overlays, pressed for you), the emitter status line, the possible emitters inside the map view (tap one to go to it and
      open its box), and the tools. It goes away with Back, when every layer here is off, or when another data set is opened.
      Built here, so it exists only where the server sent this file. */
-  var RF = null, rfT = 0, rfSeen = null;
+  /* no initial values: the start-up loop below the API (wait) may already have called rfReg() before this line runs */
+  var RF, rfT, rfSeen;
   function title() { var h = D.querySelector("#ml-locked .mlh"); return h && h.firstChild ? String(h.firstChild.textContent || "").trim() || "Radar" : "Radar"; }
   function rowInfo(id) {
     var r = D.getElementById(id), i = r && r.querySelector(".mlrow input[type=checkbox]"), n = r && r.querySelector(".mlrow b");
