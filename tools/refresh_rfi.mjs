@@ -21,7 +21,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import zlib from "node:zlib";
-import { NEWEST_MAX_H, newestTooOld, RULES, SCHEMA, SOURCE, WINDOW_D, RECENT_D, FIX, ACT, CONF, LINE_KEEP_D, confidence, parseRfi, sceneRecord, findSites, fixSites, prune, newSites, holes, coverage, burstLines, compactLines, expandLines, pruneLines } from "./rfi_lib.mjs";
+import { NEWEST_MAX_H, newestTooOld, RULES, SCHEMA, SOURCE, WINDOW_D, RECENT_D, FIX, ACT, CONF, LINE_KEEP_D, confidence, parseRfi, sceneRecord, findSites, HIST, fixSites, prune, newSites, holes, coverage, burstLines, compactLines, expandLines, pruneLines } from "./rfi_lib.mjs";
 import { loadRefs, loadAirfields, knownNear, scoreRefs } from "./rfi_refs.mjs";
 import { SEA, SEA_KEEP_D, COAST_DEG, seaFlags, keepSea, markSites, aisCheck } from "./rfi_sea.mjs";
 import { WARZONE, WAR_DELAY_D, WAR_RING_KM, ZONES, warZones, outsideZones } from "./rfi_warzone.mjs";
@@ -309,8 +309,14 @@ const body = {
   watchRules: WATCH, watchKeep: WATCH_KEEP_D, watch: wr.areas,
   aisSrc: state.sea.some((e) => e.ais && e.ais.cov) ? { name: AIS_SOURCE.name, url: AIS_SOURCE.url, credit: AIS_SOURCE.credit, nc: AIS_SOURCE.nc } : undefined,
 };
+// hist-v1: each site's passes (tools/rfi_lib.mjs history()) go to their own sealed file, read only when the owner opens a site's
+// History and patterns panel (assets/osap-rfihist.js), so rfi.json, which every map load reads, does not grow. War-zone sites
+// carry the history of their 30-days-late picture only (tools/rfi_warzone.mjs coarse()).
+const hist = { schema: "osap-rfi-hist/1", v: HIST, rules: RULES, built: body.built, sites: {} };
+for (const s of sites) { if (s.hist) hist.sites[s.id] = s.hist; delete s.hist; }
 fs.mkdirSync(OUT, { recursive: true });
 fs.writeFileSync(path.join(OUT, "rfi.json"), JSON.stringify(body) + "\n");
+fs.writeFileSync(path.join(OUT, "rfi-hist.json"), JSON.stringify(hist) + "\n");
 // rfi-new.json: only the sites that are new (flagged repeatedly in the last RECENT_D days, never in the earlier looks), a few KB.
 // The page reads it for Watch alerts (index.html addRfiRecords) without the full file
 // Watch alerts (kind "watch") ride along for WATCH_KEEP_D days, so a page that was closed when one was raised still gets it.

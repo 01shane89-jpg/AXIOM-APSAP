@@ -167,6 +167,8 @@ tests/airdark_smoke.mjs
 tests/rad_smoke.mjs
 # possible radar emitters from Sentinel-1 RFI flags (assets/osap-rfi.js, rules rfi-v1)
 tests/rfi_smoke.mjs
+# a possible radar emitter's History and patterns (owner only, hist-v1): every pass by orbit and day, spells, weekday, orbit, nearby activity
+tests/rfihist_smoke.mjs
 # radar coverage and blind spots: long-press Terrain and the emitter pop-up, lowest height seen (assets/osap-radarcov.js)
 tests/radarcov_smoke.mjs
 tests/radarsite_smoke.mjs
