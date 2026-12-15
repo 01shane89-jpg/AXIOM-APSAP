@@ -31,6 +31,20 @@ const browser = await chromium.launch(process.env.CHROME ? { executablePath: pro
 const OUT = process.env.OUT || "";
 let fails = 0;
 function ok(c, m) { console.log((c ? "PASS " : "FAIL ") + m); if (!c) fails++; }
+// a step that never comes back (main, 15 Dec 2026: twice stopped after 20 min right after "the map still answers") fails in
+// 90 s instead, and says which page code was running: the page's script is paused and the top of its stack is printed
+async function guard(p, label, step, ms = 90000) {
+  // the debugger is switched on before the step: once the page's script is spinning only a pause request still gets through
+  const cdp = await p.context().newCDPSession(p); await cdp.send("Debugger.enable");
+  const STUCK = {}; let t; const late = new Promise((res) => { t = setTimeout(() => res(STUCK), ms); });
+  const r = await Promise.race([step(), late]); clearTimeout(t);
+  if (r !== STUCK) { await cdp.detach().catch(() => {}); return r; }
+  const where = await Promise.race([
+    new Promise((res) => { cdp.once("Debugger.paused", (e) => res(e.callFrames.slice(0, 12).map((f) => (f.functionName || "(anonymous)") + " " + f.url.split("/").pop() + ":" + (f.location.lineNumber + 1)).join(" < "))); cdp.send("Debugger.pause").catch(() => {}); }),
+    new Promise((res) => setTimeout(() => res("the page did not pause (not stuck in its own script)"), 10000))]);
+  ok(false, label + ": no answer in " + Math.round(ms / 1000) + " s; page was running: " + where);
+  console.log(fails + " FAILED"); process.exit(1);
+}
 
 const F = ["hex", "cs", "reg", "t", "desc", "lat", "lon", "alt", "gs", "trk", "pos", "src", "sqk", "cat", "fl"];
 const SRC = [{ id: "fi", name: "adsb.fi", site: "https://adsb.fi/", licence: "adsb.fi open data terms", nc: true, track: "https://globe.adsb.fi/?icao={hex}" }];
@@ -178,11 +192,12 @@ const state = (p, ll) => p.evaluate((ll) => {
     new Promise((res) => setTimeout(() => res(-1), 30000))]);
   ok(live >= 0, "all layers: the map still answers with every layer on (" + Math.round(live) + " ms)");
   if (OUT) await p.screenshot({ path: OUT + "/alllayers-on.png" });
-  await p.evaluate(() => document.querySelector("[data-mllayers]").click()); await p.waitForTimeout(1500);
-  const after = await p.evaluate(() => [...document.querySelectorAll("#ml-panel input[type=checkbox]")].filter((i) => i.checked).map((i) => i.id || (i.closest("label") || i.parentElement).textContent.trim().slice(0, 30)));
+  await guard(p, "all layers: Turn those off again", () => p.evaluate(() => { document.querySelector("[data-mllayers]").click(); return 0; }));
+  await guard(p, "all layers: Turn those off again finishing", () => p.waitForFunction(() => !window.OSAP_ALLLAYERS.state().busy, null, { timeout: 85000 }));
+  const after = await guard(p, "all layers: reading the switches after Turn those off again", () => p.evaluate(() => [...document.querySelectorAll("#ml-panel input[type=checkbox]")].filter((i) => i.checked).map((i) => i.id || (i.closest("label") || i.parentElement).textContent.trim().slice(0, 30))));
   ok(JSON.stringify(after.slice().sort()) === JSON.stringify(before.slice().sort()), "all layers: Turn those off again leaves exactly what was on before " + JSON.stringify({ before: before.length, after: after.length }));
   ok(errors.length === 0, "all layers: no page errors " + errors.join(" | "));
-  await ctx.close();
+  await guard(p, "all layers: closing the page", () => ctx.close());
 }
 await browser.close(); server.close();
 console.log(fails ? fails + " FAILED" : "all passed");
