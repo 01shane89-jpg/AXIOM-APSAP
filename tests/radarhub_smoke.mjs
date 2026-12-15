@@ -55,6 +55,26 @@ for (const [name, opts] of [["desktop", { viewport: { width: 1360, height: 860 }
   if (OUT) await p.screenshot({ path: `${OUT}/radarhub-${name}.png` });
   const tl = await p.evaluate(() => [...document.querySelectorAll("#ml-locked [data-rh], #ml-locked [data-rhi]")].map((e) => e.getAttribute("data-rh") || e.getAttribute("data-rhi")));
   ok(["cov", "best", "planes", "orbit", "pop"].every((k) => tl.includes(k)), name + ": tools listed " + tl.join(","));
+  // open sensors (public layers, a second switch here): one layer, one state, both switches in step
+  const os = await p.evaluate(() => window.OSAP_RADARHUB.open_sensors());
+  ok(["rad", "plume", "heat", "night"].every((k) => os.includes(k)), name + ": open sensors listed " + os.join(","));
+  const mirror = await p.evaluate(async () => {
+    const W = window, sl = (ms) => new Promise((r) => setTimeout(r, ms)), out = {};
+    const pairs = { rad: [() => W.OSAP_RAD.on(), '#ml-rad [data-rad="on"]'], plume: [() => W.OSAP_PLUME.on(), '#ml-plume [data-plume="on"]'],
+      heat: [() => W.OSAP_DISASTERX.list().some((x) => x.id === "fire" && x.on), null], night: [() => W.OSAP_REF_LAYERS.on("night"), 'input[data-rl="night"]'] };
+    for (const k of Object.keys(pairs)) {
+      const c = document.querySelector('#ml-locked-open [data-rhx="' + k + '"]'), [on, own] = pairs[k];
+      if (!c) { out[k] = "no switch"; continue; }
+      c.click(); await sl(150);
+      const a = on() === true && (!own || !document.querySelector(own) || document.querySelector(own).checked);
+      // turned off at the layer's own control: the MASINT switch follows
+      if (k === "heat") W.OSAP_DISASTERX.set("fire", false); else if (own && document.querySelector(own)) document.querySelector(own).click(); else c.click();
+      await sl(150);
+      out[k] = a && on() === false && c.checked === false ? "ok" : "a=" + a + " on=" + on() + " c=" + c.checked;
+    }
+    return out;
+  });
+  ok(Object.values(mirror).every((v) => v === "ok"), name + ": each open-sensor switch turns the public layer on, and follows it off " + JSON.stringify(mirror));
   // a place tool starts at the map centre
   const c = await p.evaluate(() => { const r = window.OSAP_RADARCOV, seen = []; const o = r.open; r.open = (a, b) => seen.push([a, b]); document.querySelector('#ml-locked [data-rh="cov"]').click(); r.open = o; const m = window.__asapMap.getCenter(); return seen.length === 1 && Math.abs(seen[0][0] - m.lat) < 1e-9 && Math.abs(seen[0][1] - m.lng) < 1e-9; });
   ok(c, name + ": Radar coverage starts at the map centre");
