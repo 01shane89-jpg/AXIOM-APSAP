@@ -37,7 +37,7 @@ export const LOCKED = [
     kind: "SIGINT / planning", groups: ["radar", "geoint"], assets: ["assets/osap-radarcov.js", "assets/osap-radarsite.js"], live: {}, jobs: [],
   },
   {
-    id: "hub", name: "Radar and GEOINT in one place: the locked layers and tools an account can open, gathered at the top of Map overlays, with a Radar button on the map (Shane 12 Dec 2026)",
+    id: "hub", name: "MASINT section (was Radar and GEOINT): the locked sensor layers and tools an account can open, each with its own switch, gathered at the top of Map overlays, with a MASINT button on the map (Shane 12 Dec 2026, renamed 15 Dec)",
     kind: "SIGINT / GEOINT", groups: ["radar", "geoint"], assets: ["assets/osap-radarhub.js"], live: {}, jobs: [],
   },
   {
@@ -78,6 +78,12 @@ export const LOCKED = [
     kind: "SIGINT / MASINT", groups: [], assets: ["assets/osap-quiet.js"],
     live: { "live-quiet": ["quiet.json", "heat-days.json.gz"] },
     jobs: [".github/workflows/refresh-quiet.yml"],
+  },
+  {
+    id: "seis", name: "Possible explosions on seismometers: USGS and EMSC events typed as blasts, or daytime, weekday and very shallow (rules seis-v1, MASINT section, Shane 15 Dec 2026)",
+    kind: "MASINT", groups: [], assets: ["assets/osap-seis.js"],
+    live: { "live-seis": ["seis.json"] },
+    jobs: [".github/workflows/refresh-seis.yml"],
   },
 ];
 

@@ -1,0 +1,44 @@
+name: Refresh possible explosions (seismic)
+
+# Possible explosions on seismometers (tools/refresh_seis.mjs, rules seis-v1 in tools/seis_lib.mjs): every hour, the last 7
+# days of USGS ComCat (public domain) and EMSC SeismicPortal (CC BY 4.0) events, kept when the network typed the event as a
+# blast or it happened in working hours, on a weekday and very shallow. seis.json is written to the live-seis branch, one commit
+# replaced each time so the branch never grows. Nothing is committed to main.
+# OWNER-ONLY (tools/locked.mjs "seis", MASINT section): the file is sealed for the owner key (tools/seal_owner.mjs) before it is
+# pushed; the public branch holds only ciphertext. The owner's page reads it through netlify/edge-functions/osap-locked.js
+# (/locked/live-seis/seis.json).
+on:
+  schedule:
+    - cron: "23 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: refresh-seis-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  seis:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 20
+      - name: Build and publish
+        env:
+          # main publishes to live-seis, the page's source; a test run on any other branch publishes to live-seis-test
+          TARGET: ${{ github.ref == 'refs/heads/main' && 'live-seis' || 'live-seis-test' }}
+          OSAP_OWNER_KEY: ${{ secrets.OSAP_OWNER_KEY }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          node tools/refresh_seis.mjs /tmp/seis/out
+          node tools/seal_owner.mjs /tmp/seis/out/seis.json
+          node tools/seal_owner.mjs --check /tmp/seis/out/seis.json
+          git worktree add -q --detach /tmp/seiswt
+          cd /tmp/seiswt && git checkout -q --orphan seis && git rm -rfq . 2>/dev/null; cp /tmp/seis/out/seis.json . && git add seis.json &&
+            git commit -qm "Possible explosions $(date -u +%FT%H:%MZ)" && git push -q -f origin "HEAD:refs/heads/$TARGET"

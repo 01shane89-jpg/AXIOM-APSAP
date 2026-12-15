@@ -1,6 +1,6 @@
-// Headless check of the owner's Radar and GEOINT section (assets/osap-radarhub.js, hub-v1, locked: served only to the owner and
+// Headless check of the owner's MASINT section (assets/osap-radarhub.js, hub-v1, locked: served only to the owner and
 // the radar/geoint groups by netlify/edge-functions/osap-locked.js; this static server sends every file, as for the owner).
-// Desktop and phone, ATAK view (the default) and classic: a "Radar" button opens Map overlays at the section; the locked layer
+// Desktop and phone, ATAK view (the default) and classic: a "MASINT" button opens Map overlays at the section; the locked layer
 // rows that loaded sit inside it (the possible-emitter row with its C and L band controls first); the place tools are listed and
 // start at the map centre. Run from the repo root: node tests/radarhub_smoke.mjs (OUT=dir saves screenshots)
 import { createServer } from "node:http";
@@ -40,12 +40,17 @@ for (const [name, opts] of [["desktop", { viewport: { width: 1360, height: 860 }
   ok(await p.evaluate(() => document.getElementById("ml-panel").firstElementChild.id === "ml-locked"), name + ": the section is first in Map overlays");
   // ATAK view: the toolbar button
   const b = '#atk-tools [data-rhb]';
-  ok(await p.evaluate((b) => { const e = document.querySelector(b), o = document.querySelector('#atk-tools [data-atk="overlays"]'); return !!e && o.nextElementSibling === e; }, b), name + ": Radar button under Overlays in the toolbar");
+  ok(await p.evaluate((b) => { const e = document.querySelector(b), o = document.querySelector('#atk-tools [data-atk="overlays"]'); return !!e && o.nextElementSibling === e; }, b), name + ": MASINT button under Overlays in the toolbar");
+  ok(await p.evaluate((b) => document.querySelector(b).textContent.trim() === "MASINT", b), name + ": the toolbar button reads MASINT");
+  ok(await p.evaluate(() => /^MASINT\b/.test(document.querySelector("#ml-locked .mlh").textContent)), name + ": the section is titled MASINT");
+  // each layer in the section has its own on/off switch
+  const sw = await p.evaluate(() => [...document.querySelectorAll("#ml-locked-rows > *")].map((r) => r.id + ":" + r.querySelectorAll('input[type="checkbox"]').length));
+  ok(sw.length > 0 && sw.every((x) => !/:0$/.test(x)), name + ": every layer row has its own switch " + sw.join(","));
   ok(await p.evaluate((b) => document.querySelector(b).hasAttribute("data-osap-locked"), b), name + ": the button is marked locked (out of QA screenshots and the public guide)");
   await p.evaluate((b) => document.querySelector(b).scrollIntoView({ block: "center" }), b);
   await p.click(b); await p.waitForTimeout(700);
   ok(await p.evaluate(() => { const o = document.getElementById("atk-om"); return !o.hidden && o.getAttribute("data-mode") === "overlays"; }), name + ": it opens Map overlays");
-  ok(await inView(p, "#ml-locked"), name + ": at the Radar and GEOINT section, on screen");
+  ok(await inView(p, "#ml-locked"), name + ": at the MASINT section, on screen");
   ok(await inView(p, '#ml-locked #ml-rfi input[data-rfi="on"]'), name + ": the emitter switch is on screen without scrolling");
   if (OUT) await p.screenshot({ path: `${OUT}/radarhub-${name}.png` });
   const tl = await p.evaluate(() => [...document.querySelectorAll("#ml-locked [data-rh], #ml-locked [data-rhi]")].map((e) => e.getAttribute("data-rh") || e.getAttribute("data-rhi")));
@@ -57,7 +62,8 @@ for (const [name, opts] of [["desktop", { viewport: { width: 1360, height: 860 }
   await p.evaluate(() => { const x = document.querySelector("#atk-om [data-om=x]"); if (x) x.click(); window.OSAP_ATAK.mode(false); }); await p.waitForTimeout(600);
   // a phone keeps the map tools folded behind Tools, Layers among them: open them as a person would
   if (await p.evaluate(() => window.OSAP_TOOLS && window.OSAP_TOOLS.folded())) { await p.click("#tools-btn"); await p.waitForTimeout(300); }
-  ok(await inView(p, ".rhctl button"), name + ": classic view, Radar button on the map");
+  ok(await inView(p, ".rhctl button"), name + ": classic view, MASINT button on the map");
+  ok(await p.evaluate(() => /MASINT/.test(document.querySelector(".rhctl button").textContent)), name + ": classic button reads MASINT");
   await p.click(".rhctl button"); await p.waitForTimeout(700);
   ok(await inView(p, "#ml-locked"), name + ": classic view, opens Layers at the section");
   if (OUT) await p.screenshot({ path: `${OUT}/radarhub-${name}-classic.png` });
