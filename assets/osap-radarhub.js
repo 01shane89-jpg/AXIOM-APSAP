@@ -10,7 +10,11 @@
      in the map toolbar under Overlays; in the classic view it sits beside Layers.
    - It holds only what loaded: a module the server did not send has no row and no line here. The orbit finder has no file of
      its own, so its line shows only to the owner (taken as: the owner-only GPS interference module loaded).
-   API: window.OSAP_RADARHUB { open(), rows(), tick() } */
+   - Open sensors (Shane 15 Dec 2026 picked "Switch in both places"): radiation near nuclear sites, gas plumes (Sentinel-5P),
+     satellite heat and night lights stay public in Map overlays; this section only adds a second switch for each that calls
+     the layer's own API (OSAP_RAD, OSAP_PLUME, OSAP_DISASTERX "fire", OSAP_REF_LAYERS "night"), so there is one layer and one
+     state, and either switch shows the other's change. A layer whose script did not load has no switch here.
+   API: window.OSAP_RADARHUB { open(), rows(), tick(), open_sensors() } */
 (function () {
   "use strict";
   var W = window, D = document;
@@ -27,6 +31,28 @@
     if (W.OSAP_RFI) out.push({ id: "pop", i: "In each emitter pop-up: why it has or has no fix, pass lines, Check the area, photos of the spot and the accuracy check. New and active-again emitters arrive as Watch alerts." });
     return out;
   }
+  /* the public sensor layers mirrored here: each entry reads and sets the layer through its own API */
+  var OPEN = [
+    { id: "rad", b: "Radiation near nuclear sites", i: "Safecast sensors, live", has: function () { return W.OSAP_RAD; }, on: function () { return W.OSAP_RAD.on(); }, set: function (v) { W.OSAP_RAD.set(v); } },
+    { id: "plume", b: "Gas plumes (SO2, NO2)", i: "Sentinel-5P, one pass a day", has: function () { return W.OSAP_PLUME; }, on: function () { return W.OSAP_PLUME.on(); }, set: function (v) { W.OSAP_PLUME.set(v); } },
+    { id: "heat", b: "Satellite heat", i: "NASA VIIRS fire and heat, yesterday", has: function () { var X = W.OSAP_DISASTERX; return X && X.list().some(function (x) { return x.id === "fire"; }); },
+      on: function () { return W.OSAP_DISASTERX.list().some(function (x) { return x.id === "fire" && x.on; }); }, set: function (v) { W.OSAP_DISASTERX.set("fire", v); } },
+    { id: "night", b: "Night lights by date", i: "NASA Black Marble", has: function () { var R = W.OSAP_REF_LAYERS; return R && R.state && (R.state().list || []).indexOf("night") >= 0; },
+      on: function () { return W.OSAP_REF_LAYERS.on("night"); }, set: function (v) { W.OSAP_REF_LAYERS.set("night", v); } }
+  ];
+  function openList() { return OPEN.filter(function (o) { try { return !!o.has(); } catch (e) { return false; } }); }
+  var lastOpen = "";
+  function syncOpen() {
+    var b = D.getElementById("ml-locked-open"); if (!b) return;
+    var l = openList(), key = l.map(function (o) { return o.id; }).join(",");
+    if (key !== lastOpen) {
+      lastOpen = key;
+      b.innerHTML = l.length ? '<div class="mlh2">Open sensors</div>' + l.map(function (o) {
+        return '<label class="mlrow"><input type="checkbox" data-rhx="' + esc(o.id) + '"><span><b>' + esc(o.b) + "</b><i>" + esc(o.i) + "</i></span></label>";
+      }).join("") : "";
+    }
+    l.forEach(function (o) { var c = b.querySelector('[data-rhx="' + o.id + '"]'); var v = false; try { v = !!o.on(); } catch (e) {} if (c && c.checked !== v) c.checked = v; });
+  }
   function box() {
     var pan = D.getElementById("ml-panel");
     if (!pan) return null;
@@ -35,7 +61,7 @@
       b = D.createElement("div"); b.id = "ml-locked";
       b.innerHTML = '<div class="mlh">MASINT <span class="rhtag">yours only</span></div>' +
         '<p class="mlkey" style="margin:2px 0 4px">Every sensor layer and tool you can open, each with its own switch. A possible emitter or signal is never an identification.</p>' +
-        '<div id="ml-locked-rows"></div><div id="ml-locked-tools"></div>';
+        '<div id="ml-locked-rows"></div><div id="ml-locked-open"></div><div id="ml-locked-tools"></div>';
       pan.insertBefore(b, pan.firstChild);
       b.addEventListener("click", function (e) {
         var t = e.target.closest && e.target.closest("[data-rh]");
@@ -44,6 +70,12 @@
         if (k === "cov" && c) W.OSAP_RADARCOV.open(c[0], c[1]);
         else if (k === "best" && c) W.OSAP_RADARSITE.best(c[0], c[1]);
         else if (k === "planes") W.OSAP_SAT.open();
+      });
+      b.addEventListener("change", function (e) {
+        var t = e.target, k = t && t.getAttribute && t.getAttribute("data-rhx"); if (!k) return;
+        e.stopPropagation();
+        var o = OPEN.filter(function (x) { return x.id === k; })[0]; if (o) { try { o.set(t.checked); } catch (err) {} }
+        setTimeout(syncOpen, 0);
       });
     }
     return b;
@@ -57,6 +89,7 @@
     var want = ROWS.map(function (id) { return D.getElementById(id); }).filter(Boolean);
     var have = Array.prototype.slice.call(rows.children);
     if (want.length !== have.length || want.some(function (e, i) { return have[i] !== e; })) want.forEach(function (e) { rows.appendChild(e); });
+    syncOpen();
     var t = tools(), key = t.map(function (x) { return x.id; }).join(",");
     if (key !== lastTools) {
       lastTools = key;
@@ -119,5 +152,8 @@
     if (ok && !wait.mo) { wait.mo = new MutationObserver(function () { tick(); }); wait.mo.observe(D.getElementById("ml-panel"), { childList: true, subtree: true }); }
     if (n++ < 120) setTimeout(wait, n < 20 ? 500 : 3000);
   })();
-  W.OSAP_RADARHUB = { open: open, tick: tick, rows: function () { var r = D.getElementById("ml-locked-rows"); return r ? Array.prototype.map.call(r.children, function (e) { return e.id; }) : []; } };
+  /* a switch turned elsewhere (the layer's own row, Data sets, Clear map) shows here too */
+  D.addEventListener("change", function (e) { if (!(e.target && e.target.getAttribute && e.target.getAttribute("data-rhx"))) setTimeout(syncOpen, 0); }, true);
+  D.addEventListener("osap:floodx", function () { setTimeout(syncOpen, 0); });
+  W.OSAP_RADARHUB = { open_sensors: function () { return openList().map(function (o) { return o.id; }); }, open: open, tick: tick, rows: function () { var r = D.getElementById("ml-locked-rows"); return r ? Array.prototype.map.call(r.children, function (e) { return e.id; }) : []; } };
 })();
