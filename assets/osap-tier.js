@@ -577,7 +577,7 @@
      rvlockpane = the ring index.html draws round an owner-only item opened in the Report panel) */
   var LOCKED_PANES = ["rfipane", "rclines", "rcpane", "rspane", "rsmark", "gnsspane", "darkpane", "airdarkpane", "satplpane", "quietpane", "ugfpane", "seispane", "orbpane", "rvlockpane"];
   /* their panels, legend lines and on-map bars; pop-ups and tooltips are left out too (a locked one would name what it shows) */
-  var LOCKED_HIDE = LOCKED_PANES.map(function (p) { return ".leaflet-" + p + "-pane"; }).concat([".leaflet-popup-pane", ".leaflet-tooltip-pane",
+  var LOCKED_HIDE = LOCKED_PANES.map(function (p) { return ".leaflet-" + p + "-pane"; }).concat([".leaflet-popup-pane", "#popdock", ".leaflet-tooltip-pane",
     "#ml-rfi", "#ml-gnss", "#ml-dark", "#ml-airdark", "#ml-quiet", "#ml-ugf", "#ml-seis", "#ml-locked", "[data-rhb]", ".rhctl", "#radarcov", "#rc-onmap", "#td-quiet", "#satpl",
     '[data-lg="rfi"]', '[data-lg="radarcov"]', '[data-lg="radarsite"]', '[data-lg="darkships"]', '[data-lg="airdark"]', '[data-lg="quiet"]', '[data-lg="ugf"]', '[data-lg="seis"]',
     ".osap-locked-orbit", "[data-osap-locked]", ".maplibregl-map"]).join(",");
@@ -1395,6 +1395,8 @@
     qa: function () { return (CFG && CFG.qa) || null; },
     qaNote: qaOpen,
     lockedPane: lockedPane,
+    /* what is owner-only on the page (LOCKED_HIDE): Turn on all layers (assets/osap-mlfold.js) never switches anything inside it */
+    lockedSel: function () { return LOCKED_HIDE; },
     /* the screen-picture helpers the map picture shares with the QA screenshot (assets/osap-mapshot.js): html2canvas, the color
        fix, what a picture must leave out of owner-only layers, and whether this account can show any */
     shot: { load: loadH2c, fixColors: fixColors, lockedHide: LOCKED_HIDE, lockedHere: lockedHere },

@@ -393,3 +393,5 @@ tests/desk_layout_smoke.mjs
 tests/imgdate_smoke.mjs
 # Master timeline Layer, Record and Source lists built from the records, sources grouped by source type (Shane 2026-12-14)
 tests/tl_filter_lists_smoke.mjs
+# map info box docked at the side (bottom sheet on a narrow map), craft picture from Commons, Turn on all layers (Shane 2026-12-12)
+tests/popdock_smoke.mjs
