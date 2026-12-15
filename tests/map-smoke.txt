@@ -60,6 +60,7 @@ tests/places_smoke.mjs
 tests/places_all_smoke.mjs
 # My places layer tree: one item in several folders, 20 deep, folder colours, KML/JSON tree out and in (assets/osap-places.js)
 tests/places_tree_smoke.mjs
+tests/places_delete_smoke.mjs
 # My work side panel on the left of the map, holding My places and saved reports (assets/osap-work.js #mywk)
 tests/mywork_panel_smoke.mjs
 # Map overlays find box, section chips and folding headings; Settings headings (assets/osap-mlfold.js, assets/osap-tidy.js)
@@ -79,6 +80,8 @@ tests/ds_review_smoke.mjs
 tests/cf_verify_smoke.mjs
 tests/cf_match_smoke.mjs
 tests/cf_sensor_smoke.mjs
+tests/cf_stack_smoke.mjs
+tests/cf_panes.test.mjs
 tests/unlocated_smoke.mjs
 # Check it from space and the Sensor picture button on Story coverage cards (assets/osap-space.js, rules space-v1)
 tests/space_smoke.mjs
@@ -171,6 +174,8 @@ tests/radarcov_smoke.mjs
 tests/radarsite_smoke.mjs
 # the owner's MASINT section (assets/osap-radarhub.js, locked): one place, a MASINT button, a switch per layer, phone and desktop
 tests/radarhub_smoke.mjs
+# the Details panel follows the feature in use: the owner's radar section first (Shane 2026-12-14)
+tests/railfeat_smoke.mjs
 tests/guide_smoke.mjs
 # tips, the tour and Show me in the app: Settings switch, follow-ups, never over a window, fits a phone (assets/osap-tips.js)
 tests/tips_smoke.mjs
@@ -193,6 +198,8 @@ tests/news_filter_smoke.mjs
 tests/news_speed_smoke.mjs
 tests/neighbour_redraw_smoke.mjs
 tests/grid_smoke.mjs
+# Map picture: the camera on the readout strip saves the map with grid, Zulu/local time and credits; owner-only layers only for those allowed (assets/osap-mapshot.js)
+tests/mapshot_smoke.mjs
 tests/comms_smoke.mjs
 tests/commsplan_smoke.mjs
 tests/commslink_smoke.mjs
@@ -390,3 +397,5 @@ tests/desk_layout_smoke.mjs
 tests/imgdate_smoke.mjs
 # Master timeline Layer, Record and Source lists built from the records, sources grouped by source type (Shane 2026-12-14)
 tests/tl_filter_lists_smoke.mjs
+# map info box docked at the side (bottom sheet on a narrow map), craft picture from Commons, Turn on all layers (Shane 2026-12-12)
+tests/popdock_smoke.mjs

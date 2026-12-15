@@ -126,7 +126,7 @@
      filed layer is the same switch, found again by its own data-* attribute. A row the server did not send (an owner-only layer
      for an account without access, assets/osap-tier.js and netlify/edge-functions/osap-locked.js) has no switch on this page, so
      the reference is kept but nothing is listed: the lock stays server-side and the tree never names it. */
-  var LY_SKIP = "#ml-ds,#ml-disp,.mlnav";
+  var LY_SKIP = "#ml-ds,#ml-disp,.mlnav,#ml-locked-open";
   var LY_LOCKED = "#ml-locked,#ml-rfi,#ml-gnss,#ml-dark,#ml-airdark,#ml-quiet,#ml-ugf,[data-rhb],#satpl,#radarcov,[data-osap-locked]";
   var LY_LOCKED_ATTR = /^data-(rfi|gnss|dark|airdark|quieton|ugfon)$/;
   /* the keys those switches get (layerRows): a filed one is known locked even on a page where the owner-only rows never loaded */
@@ -281,6 +281,8 @@
     "#plc .plr input[type=checkbox]{width:18px;height:18px;margin:0;flex:none}#plc .pln{flex:1;min-width:120px;overflow-wrap:anywhere}" +
     "#plc .plf>.plr .pln{font-weight:700}#plc .plf>.plr .plfold{border:0;background:none;min-height:28px;padding:0 4px;font-size:14px;width:24px}" +
     "#plc .plk{font-weight:400;font-size:10.5px;color:var(--muted,#555);border:1px solid var(--line,#ccc);border-radius:3px;padding:0 4px;white-space:nowrap}" +
+    "#plc .pldel{display:inline-flex;align-items:center;justify-content:center;min-width:32px;min-height:30px;padding:0 6px;color:var(--muted,#666)}#plc .pldel:hover,#plc .pldel:focus-visible{color:#c92a2a;border-color:#c92a2a}" +
+    "#plc .plundo{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:8px;margin:0 0 6px;padding:6px 8px;border-radius:6px;background:var(--ink,#222);color:var(--paper,#fff);font-size:13px}#plc .plundo span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#plc .plundo button{font:inherit;font-weight:700;min-height:30px;padding:2px 10px;border:1px solid currentColor;border-radius:5px;background:none;color:inherit;cursor:pointer}" +
     "#plc .plr select{font:inherit;font-size:12px;max-width:150px;min-height:30px;border:1px solid var(--line,#bbb);border-radius:5px;background:var(--surface,#fff);color:inherit}" +
     "#plc .plr input.plnm{font:inherit;font-weight:700;flex:1;min-width:120px;padding:3px 6px;border:1px solid var(--accent,#0b7285);border-radius:4px}" +
     "#plc .plio{border-top:1px solid var(--line,#ddd);padding-top:8px;margin-top:8px}#plc .plimp{font-size:12.5px;border:1px solid var(--line,#bbb);border-radius:5px;padding:3px 9px;min-height:30px;display:inline-flex;align-items:center;cursor:pointer;box-sizing:border-box}#plc .plalso{border-style:dashed}#plc .plmsg:empty{display:none}" +
@@ -394,6 +396,7 @@
         (fc && /^(rt|ai|sh|ru)$/.test(x.kind) ? '<span class="plsw" style="background:' + fc + '" title="Colour from the folder"></span>' : x.kind === "rt" || ((x.kind === "ru" || x.kind === "dw") && /^#[0-9a-f]{6}$/i.test(x.color || "")) ? '<span class="plsw" style="background:' + x.color + '"></span>' : "") +
         '<span class="pln">' + esc(x.name) + (others.length ? ' <span class="plk plalso" title="The same item, also filed in: ' + esc(others.map(function (f) { return (byId(s)[f] || {}).name || ""; }).join(", ")) + '">also in ' + others.length + " more</span>" : "") + ' <span class="plk">' + (x.kind === "sh" && x.line ? "Line" : x.kind === "sv" ? ({ dz: "DZ", hlz: "HLZ", lz: "LZ / airfield" }[x.svKind] || "Site") + " survey" : x.kind === "dw" && x.dwType ? esc(x.dwType) : KIND[x.kind]) + (away ? " · " + esc(String(x.cc).toUpperCase()) : "") + "</span></span>" +
         '<button type="button" data-plgo="' + esc(x.key) + '">' + (x.kind === "dz" || x.kind === "fl" || x.kind === "sv" ? "Open" : "Go to") + "</button>" +
+        (STORE[x.kind] ? '<button type="button" class="pldel" data-pldel="' + esc(x.key) + '" aria-label="Delete ' + esc(x.name) + '" title="Delete ' + esc(x.name) + ' (you can undo)">' + BIN + "</button>" : "") +
         '<select data-plmv="' + esc(x.key) + '" data-plfrom="' + esc(fid || "") + '" aria-label="Move ' + esc(x.name) + ' to a folder" title="Move to a folder, or also put it in another">' + folderOpts(s, fid || "") +
         refOpts(s, l, fid) + "</select></div></li>";
     }
@@ -443,7 +446,7 @@
     var body = level("", true);
     /* nothing saved and no folders: the desktop column hides the controls that would do nothing (Show all, Hide all, find, export) */
     el.classList.toggle("plnone", !body && !q);
-    box.innerHTML = body ? "<ul>" + body + "</ul>" : '<p class="obs">' + (q ? "Nothing by that name." : desk() ? "No folders yet." : docked() ? "Nothing here yet. Make a folder, then use Add layers to put map layers, data sets or saved reports in it. Points, routes, areas and other map items you save land here too." : "Nothing saved yet. Points (Point on the toolbar), routes (Route tab), shapes and NAI/TAI areas (Area), rulers (Save in Measure), imported KML shapes, viewsheds, drop zones, flight plans and site surveys you save are listed here.") + "</p>";
+    box.innerHTML = (gone ? '<p class="plundo" role="status"><span>Deleted <b>' + esc(gone.name) + '</b></span><button type="button" data-plundo="1">Undo</button></p>' : "") + (body ? "<ul>" + body + "</ul>" : '<p class="obs">' + (q ? "Nothing by that name." : desk() ? "No folders yet." : docked() ? "Nothing here yet. Make a folder, then use Add layers to put map layers, data sets or saved reports in it. Points, routes, areas and other map items you save land here too." : "Nothing saved yet. Points (Point on the toolbar), routes (Route tab), shapes and NAI/TAI areas (Area), rulers (Save in Measure), imported KML shapes, viewsheds, drop zones, flight plans and site surveys you save are listed here.") + "</p>");
     Array.prototype.forEach.call(box.querySelectorAll("[data-plmixed]"), function (i) { i.indeterminate = true; i.setAttribute("aria-checked", "mixed"); });
     if (ui.edit) { var inp = box.querySelector(".plnm"); if (inp) { inp.focus(); inp.select(); } }
   }
@@ -573,6 +576,47 @@
     map.setView(c, z);
   }
 
+  /* ---------- deleting a saved item (Shane 15 Dec 2026: "need to be able to deleted these if i want") ----------
+     A point, route, area, shape, ruler, drawing, viewshed, drop zone, flight plan or site survey is deleted from its own store (the
+     module that made it reads that store each time and redraws on "osap:places"), and its places in folders go with it. For 10
+     seconds an Undo bar at the top of the tree puts it back where it was; a point's photos are only let go once that time is up.
+     Folders keep their own Delete folder (More… menu, asks first, nothing inside is deleted). Map layers, data sets and reports in a
+     folder are references: "Take out of this folder" removes them, never the layer itself. */
+  var STORE = { pt: "osap-atak-pts", rt: RKEY, dz: "osap-dz", fl: FKEY, ai: AKEY, sh: SKEY, ru: UKEY, dw: DWKEY, vs: VKEY, sv: SVKEY }, UNDO_MS = 10000, gone = null;
+  var BIN = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>';
+  function storeTold(kind) { if (kind === "rt") D.dispatchEvent(new Event("osap:routes")); }
+  function delItem(key) {
+    var m = /^([a-z]{2}):([\w-]{1,60})$/.exec(String(key || "")); if (!m || !STORE[m[1]]) return false;
+    var kind = m[1], id = m[2], sk = STORE[kind], arr = jget(sk, []);
+    if (!Array.isArray(arr)) return false;
+    var at = -1; arr.forEach(function (r, i) { if (at < 0 && r && r.id === id) at = i; });
+    if (at < 0) return false;
+    var x = items().filter(function (i) { return i.key === key; })[0];
+    endUndo();
+    var rec = arr[at], left = arr.slice(0, at).concat(arr.slice(at + 1));
+    if (!jset(sk, left)) { toast("Not deleted: this browser would not save the change."); return false; }
+    var s = read();
+    gone = { key: key, kind: kind, id: id, sk: sk, at: at, rec: rec, name: (x && x.name) || KIND[kind], of: s.of[key] ? s.of[key].slice() : null, hide: !!s.hide[key] };
+    delete s.of[key]; delete s.hide[key];
+    write(s); storeTold(kind); paintTree();
+    gone.timer = setTimeout(endUndo, UNDO_MS);
+    return true;
+  }
+  /* the undo time is up (or another item is deleted): the deletion stands */
+  function endUndo() {
+    if (!gone) return; clearTimeout(gone.timer); var g = gone; gone = null;
+    if (g.kind === "pt" && W.OSAP_POINTS && W.OSAP_POINTS.forget) W.OSAP_POINTS.forget(g.id);
+    paintTree();
+  }
+  function undoDel() {
+    if (!gone) return false; clearTimeout(gone.timer); var g = gone; gone = null;
+    var arr = jget(g.sk, []); if (!Array.isArray(arr)) arr = [];
+    if (!arr.some(function (r) { return r && r.id === g.id; })) { arr.splice(Math.min(g.at, arr.length), 0, g.rec); jset(g.sk, arr); }
+    var s = read(); if (g.of) s.of[g.key] = g.of; if (g.hide) s.hide[g.key] = 1;
+    write(s); storeTold(g.kind); paintTree(); toast(g.name + " is back.");
+    return true;
+  }
+
   function onClick(e) {
     var b = e.target.closest("button"); if (!b || !el.contains(b)) return;
     var k;
@@ -582,6 +626,8 @@
     else if (k === "xkml" || k === "xjson") { exportTree(k === "xjson" ? "json" : "kml"); say((k === "xjson" ? "JSON" : "KML") + " saved to your downloads."); }
     else if ((k = b.getAttribute("data-plfold")) != null) { var s = read(); if (s.open[k]) delete s.open[k]; else s.open[k] = 1; jset(KEY, pack(s)); paintTree(); }
     else if ((k = b.getAttribute("data-plgo")) != null) goTo(k);
+    else if ((k = b.getAttribute("data-pldel")) != null) delItem(k);
+    else if (b.hasAttribute("data-plundo")) undoDel();
     else if ((k = b.getAttribute("data-pladd")) != null) addOpen(k);
     else if ((k = b.getAttribute("data-plrp")) != null) { if (W.OSAP_WORK && W.OSAP_WORK.openKey) W.OSAP_WORK.openKey(k); }
     else if ((k = b.getAttribute("data-plar")) != null) { if (W.OSAP_ARCHIVE && W.OSAP_ARCHIVE.openFiled) W.OSAP_ARCHIVE.openFiled(k); }
@@ -971,6 +1017,8 @@
     setLayer: function (key, on) { var x = layerRows().filter(function (r) { return r.key === key; })[0]; if (x && !x.el.disabled && x.el.checked !== !!on) x.el.click(); return !!x; }, layers: function () { return layerRows().map(function (x) { return { key: x.key, name: x.name, section: x.section, on: !!x.el.checked, off: !!x.el.disabled, locked: x.locked }; }); },
     move: function (key, fid, from) { moveItem(key, fid, from); }, addRef: addRef, removeRef: removeRef, setColor: setColor, colorOf: colorOf, MAX_DEPTH: MAX_DEPTH,
     remove: function (id) { delFolder(id, false); },
+    /* delete one saved item (pt:, rt:, ai: ... key) with the Undo bar, and undo it while the bar shows */
+    deleteItem: function (key) { return delItem(key); }, undoDelete: function () { return undoDel(); },
     /* Save to folder for map items other tools made: saveTo(set) asks which folder; saveSet(set, folder) saves without asking */
     saveTo: saveTo, saveSet: saveSet,
     /* the whole tree: treeKml(name) / treeJson() as text and object; importTree(File) -> Promise<message>; importText(text, name) */
