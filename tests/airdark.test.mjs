@@ -135,5 +135,29 @@ ok(Math.abs(airfieldNm(g, 32.0, 52.0) - A.nm(32, 52, 32.1, 52.1)) < 0.01 && airf
   ok(A.publish(st, "x", []).reasons.some((s) => /GPS/.test(s)), "published reasons include losing GPS while still transmitting");
 }
 
+// receiver gaps (15 Dec, product gap 4): every 1-degree cell of the boxes, covered or not by the rule's own test
+{
+  const cov = new Map([["32_52", 4], ["10_36", 2]]);
+  const c = A.cells(cov), at = (la, lo) => c.find((x) => x[0] === la && x[1] === lo);
+  const nBox = A.BOXES.reduce((s, b) => s + (Math.ceil(b[4]) - Math.floor(b[2])) * (Math.ceil(b[5]) - Math.floor(b[3])), 0);
+  ok(c.length <= nBox && c.length > 1000 && new Set(c.map((x) => x[0] + "_" + x[1])).size === c.length, "one row per box cell, cells in two boxes once", c.length);
+  ok(at(32, 52)[2] === 4 && at(32, 52)[3] === 1 && at(33, 53)[3] === 1, "a cell with COV_MIN heard is covered, and so are its neighbours");
+  ok(at(10, 36)[2] === 2 && at(10, 36)[3] === 0 && at(35, 60)[3] === 0, "under COV_MIN or nothing heard: a receiver gap");
+  // an open flag records whether receivers hear others where it would be now
+  let st = A.emptyState();
+  const x = row("73a00f", 32.0, 52.0, SW(0)), tr = trackOf("73a00f", 32.0, 52.0, SW(0));
+  let prev = asMap([x, ...crowd(32.0, 52.0, SW(0))]);
+  for (let i = 1; i <= 3; i++) {
+    const t = SW(i), dr = A.dest(x[5], x[6], x[9], x[8] * (t - x[10]) / 3600);
+    const now = asMap([...crowd(32.0, 52.0, t), ...crowd(dr[0], dr[1], t)]);
+    st = A.step(st, prev, now, [[32, 52], [32, 54]], tr, t, far, sweepSrc); prev = now;
+  }
+  ok(st.events.length === 1 && st.events[0].dr_heard === true && Array.isArray(st.cells), "flag: others heard where it would be now", st.events[0]);
+  const t4 = SW(4), now4 = asMap(crowd(32.0, 52.0, t4));   // nothing heard further east any more
+  st = A.step(st, prev, now4, [[32, 52], [32, 54]], tr, t4, far, sweepSrc);
+  ok(st.events[0].dr_heard === false, "the receivers there go quiet too: the flag says it is now in a receiver gap");
+  ok(Array.isArray(A.publish(st, "x", []).cells) && A.publish(st, "x", []).cells.length === c.length, "the published file carries the cells");
+}
+
 console.log(fails ? `${fails} FAILED` : "ALL PASS");
 process.exit(fails ? 1 : 0);

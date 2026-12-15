@@ -76,6 +76,17 @@ function covered(cov, la, lo) {
   for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) if ((cov.get(cellKey(la + i, lo + j)) || 0) >= COV_MIN) return true;
   return false;
 }
+/** Receiver picture inside the hot-spot boxes for one sweep: [[lat, lon, n, ok], ...] for every 1-degree cell in a box (south-west
+    corner; n = aircraft heard fresh in the cell by this sweep's own replies; ok = 1 when the cell counts as covered by the
+    same test the rule uses, the cell or a neighbour with COV_MIN or more). ok 0 is a receiver gap: an aircraft not heard
+    there says little. Cells in two boxes are listed once. */
+export function cells(cov) {
+  const out = [], done = new Set();
+  for (const b of BOXES) for (let la = Math.floor(b[2]); la < Math.ceil(b[4]); la++) for (let lo = Math.floor(b[3]); lo < Math.ceil(b[5]); lo++) {
+    const k = la + "_" + lo; if (done.has(k)) continue; done.add(k); out.push([la, lo, cov.get(k) || 0, covered(cov, la + 0.5, lo + 0.5) ? 1 : 0]);
+  }
+  return out;
+}
 export function emptyState() { return { schema: "osap-airdark-state/1", rules: RULES, cand: {}, events: [] }; }
 
 /** One sweep. st: state from the previous sweep (or emptyState()). prev, now: Map hex -> row (tools/air_rows.mjs FIELDS) of the
@@ -121,9 +132,12 @@ export function step(st, prev, now, circles, tracks, nowS, fieldNm, isSweepSrc, 
     } else if (c.flagged) {
       const ev = events.find((e) => e.hex === h && e.k === "quiet" && !e.back); if (ev) { ev.misses = c.miss; ev.dr = dr; }
     }
+    // open flag: are receivers hearing other aircraft where it would be now? false = a receiver gap there (says little)
+    const ev = c.flagged && events.find((e) => e.hex === h && e.k === "quiet" && !e.back);
+    if (ev) ev.dr_heard = covered(cov, dr[0], dr[1]);
   }
   events.sort((a, b) => b.t - a.t);
-  return { schema: "osap-airdark-state/1", rules: RULES, cand, events: events.slice(0, MAX_EVENTS) };
+  return { schema: "osap-airdark-state/1", rules: RULES, cand, events: events.slice(0, MAX_EVENTS), cells: cells(cov) };
 }
 /** Events to ask about this sweep: gone quiet, not heard again, never asked or last asked CHECK_EVERY_S or more ago, still
     watched (a candidate); never-asked first, then the longest since asked; at most CHECK_MAX. */
@@ -165,5 +179,5 @@ export function applyCheck(ev, r) {
 export function publish(st, built, sources) {
   return { schema: SCHEMA, rules: RULES, built, boxes: BOXES.map((b) => ({ id: b[0], name: b[1], bbox: [b[3], b[2], b[5], b[4]] })),
     thresholds: { COV_MIN, FRESH_S, ALT_MIN, GS_MIN, FIELD_NM, REG_PTS, REG_MIN, QUIET_MIN, MISS_MIN, MAX_QUIET_H, EVENT_KEEP_H, CHECK_MAX, CHECK_EVERY_S },
-    reasons: REASONS, sources, watching: Object.keys(st.cand || {}).length, events: st.events || [] };
+    reasons: REASONS, sources, watching: Object.keys(st.cand || {}).length, events: st.events || [], cells: st.cells || [] };
 }

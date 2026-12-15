@@ -30,11 +30,12 @@ const DARK = { schema: "osap-airdark/1", rules: "airdark-v2", built: new Date((n
   events: [
     { k: "quiet", hex: "73a001", cs: "IRA123", type: "B738", desc: null, mil: false, lat: 32.0, lon: 52.5, alt: 30000, gs: 420, trk: 90, sqk: "1000", last_t: nowS - 1500, t: nowS - 900,
       box: "gulf", field_nm: 80, misses: 4, dr: [32.0, 55.4], trail: [[nowS - 2700, 32, 51.5, 30000], [nowS - 2100, 32, 52, 30000], [nowS - 1500, 32, 52.5, 30000]], src: 0,
-      dep: ["OIII", "Mehrabad International Airport", 2, nowS - 5400], chk: { t: nowS - 600, src: 0, state: "no_position", alt: 31000, nac_p: 0 } },
+      dep: ["OIII", "Mehrabad International Airport", 2, nowS - 5400], chk: { t: nowS - 600, src: 0, state: "no_position", alt: 31000, nac_p: 0 }, dr_heard: false },
     { k: "quiet", hex: "48c0de", cs: "LOT7", type: "E195", mil: false, lat: 55.5, lon: 19.5, alt: 34000, gs: 440, trk: 45, last_t: nowS - 7200, t: nowS - 6600,
       box: "baltic", field_nm: 40, misses: 3, dr: [56.2, 21.0], trail: [[nowS - 8400, 55, 18.5, 34000], [nowS - 7200, 55.5, 19.5, 34000]], src: 0,
       back: { t: nowS - 5400, lat: 56.4, lon: 21.6, alt: 33000, gap_min: 30, nm: 85 } },
-  ] };
+  ],
+  cells: [[32, 52, 6, 1], [32, 55, 0, 0], [33, 55, 1, 0], [55, 19, 4, 1]] };
 let fetched = 0;
 async function open(opts, on, theme) {
   const ctx = await browser.newContext({ serviceWorkers: "block", ...opts });
@@ -68,9 +69,9 @@ for (const [name, opts] of [["desktop", { viewport: { width: 1360, height: 860 }
   const st = await p.evaluate(() => document.getElementById("ad-st").textContent);
   ok(/1<\/b>|\b1 gone quiet/.test(st) && /1 heard again/.test(st) && /3 being watched/.test(st) && !/Stale/.test(st), name + ": status counts the events: " + st);
   const c = await layers(p);
-  ok(c.box === 2 && c.quiet === 1 && c.back === 1 && c.trail === 2 && c.dr === 1 && c.gap === 1, name + ": boxes, markers, flights and dashed lines drawn " + JSON.stringify(c));
+  ok(c.box === 2 && c.quiet === 1 && c.back === 1 && c.trail === 2 && c.dr === 1 && c.gap === 1 && c["gap-cell"] === 2, name + ": boxes, markers, flights and dashed lines drawn " + JSON.stringify(c));
   const rows = await p.evaluate(() => [...document.querySelectorAll("#ad-list [data-adgo]")].map((b) => b.textContent));
-  ok(rows.length === 2 && /Quiet since/.test(rows[0]) && /IRA123/.test(rows[0]) && /Back after 30 min/.test(rows[1]) && /LOT7/.test(rows[1]), name + ": list: " + JSON.stringify(rows));
+  ok(rows.length === 2 && /Quiet since/.test(rows[0]) && /IRA123/.test(rows[0]) && /now in a receiver gap/.test(rows[0]) && /Back after 30 min/.test(rows[1]) && /LOT7/.test(rows[1]), name + ": list: " + JSON.stringify(rows));
   if (name === "phone") {
     const b = await p.evaluate(() => { const e = document.querySelector("#ad-list [data-adgo]"), r = e.getBoundingClientRect(); return { h: r.height, inside: r.right <= innerWidth + 1 }; });
     ok(b.h >= 44 && b.inside, "phone: rows tappable and inside the screen " + JSON.stringify(b));
@@ -79,7 +80,7 @@ for (const [name, opts] of [["desktop", { viewport: { width: 1360, height: 860 }
   await p.evaluate(() => document.querySelector('#ad-list [data-adhex="73a001"]').click()); await p.waitForTimeout(700);
   ok(await p.evaluate(() => { const c = window.__asapMap.getCenter(); return Math.abs(c.lat - 32) < 0.3 && Math.abs(c.lng - 52.5) < 0.3; }), name + ": a row takes the map there");
   const pop = await p.evaluate(() => { const e = document.querySelector(".leaflet-popup .adpop, #rv-pkg .adpop"); return e ? e.textContent.replace(/\s+/g, " ") : ""; });
-  ok(/Gone quiet mid-flight: IRA123/.test(pop) && /Not heard for 25 min by 4 sweeps/.test(pop) && /dead reckoning/.test(pop) && /not proof|None of them is proof/.test(pop) && /Track on adsb\.fi/.test(pop) && /airdark-v2/.test(pop) && /Still transmitting, no position/.test(pop) && /Left from/.test(pop) && /Mehrabad/.test(pop) && /80 nm from the nearest airfield/.test(pop), name + ": pop-up gives the gap, the guess and the caveats (" + pop.slice(0, 160) + ")");
+  ok(/Gone quiet mid-flight: IRA123/.test(pop) && /Not heard for 25 min by 4 sweeps/.test(pop) && /dead reckoning/.test(pop) && /not proof|None of them is proof/.test(pop) && /Track on adsb\.fi/.test(pop) && /airdark-v2/.test(pop) && /Still transmitting, no position/.test(pop) && /Left from/.test(pop) && /Mehrabad/.test(pop) && /80 nm from the nearest airfield/.test(pop) && /receiver gap/.test(pop), name + ": pop-up gives the gap, the guess and the caveats (" + pop.slice(0, 160) + ")");
   ok(!/registration/i.test(pop.replace(/Registrations are not shown/i, "")), name + ": no registration in the pop-up");
   if (OUT) await p.screenshot({ path: OUT + "/airdark-" + name + ".png" });
   await p.evaluate(() => window.OSAP_AIRDARK.set(false)); await p.waitForTimeout(300);
