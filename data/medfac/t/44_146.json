@@ -1,6 +1,6 @@
 [["n3722513908",45.23351,147.87389,"ru",{"name":"Поликлиника","amenity":"clinic","healthcare":"clinic"}],
-["r6246702",45.23423,147.87483,"ru",{"name":"Центральная Районная Больница","amenity":"hospital","healthcare":"hospital"}],
-["r8310416",44.91972,147.62039,"ru",{"name":"Аэродром Буревестник","name:en":"Burevestnik Airport","operator":"Russian Air Force","aeroway":"aerodrome","icao":"UHSB","iata":"BVV","aerodrome:type":"military","wikidata":"Q3813687"}],
+["r6246702",45.23422,147.87467,"ru",{"name":"Центральная Районная Больница","amenity":"hospital","healthcare":"hospital"}],
+["r8310416",44.91983,147.62207,"ru",{"name":"Аэродром Буревестник","name:en":"Burevestnik Airport","operator":"Russian Air Force","aeroway":"aerodrome","icao":"UHSB","iata":"BVV","aerodrome:type":"military","wikidata":"Q3813687"}],
 ["w1033695223",44.96264,147.61625,"ru",{"aeroway":"helipad"}],
 ["w1033695224",44.96152,147.61823,"ru",{"aeroway":"helipad"}],
 ["w1033695225",44.96202,147.61799,"ru",{"aeroway":"helipad"}],
@@ -10,6 +10,6 @@
 ["w1237081164",44.92154,147.63726,"ru",{"aeroway":"helipad"}],
 ["w1237081165",44.92201,147.63664,"ru",{"aeroway":"helipad"}],
 ["w1237503429",44.93063,147.56821,"ru",{"aeroway":"helipad"}],
-["w151578860",45.2548,147.96031,"ru",{"name":"Аэропорт Ясный","name:en":"Yasny Airport","aeroway":"aerodrome","icao":"UHSI","iata":"ITU"}],
+["w151578860",45.25472,147.96086,"ru",{"name":"Аэропорт Ясный","name:en":"Yasny Airport","aeroway":"aerodrome","icao":"UHSI","iata":"ITU"}],
 ["w1571347366",45.03808,147.75422,"ru",{"aeroway":"helipad"}],
 ["w420224878",45.03764,147.75447,"ru",{"aeroway":"helipad"}]]

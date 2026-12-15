@@ -1796,6 +1796,7 @@ if (window.OSAP_SYM) Array.prototype.forEach.call(document.querySelectorAll("[da
           /* a missing tile is not fatal; the engine keeps drawing the rest. But when the tile host answers nothing at all
              (blocked, down), the plain tiles stand in so the map is never left blank and the loading bar can name the service */
           var errs = 0;
+          self._box.__osapGl = self._gl;   /* the map picture reads its last frame (assets/osap-mapshot.js) */
           self._gl.on("data", function (e) { if (e.tile) self._tilesOk = true; });
           self._gl.on("error", function () { if (++errs >= 8 && !self._tilesOk && self._map === map) self._fail(); });
           self._update();
@@ -10544,6 +10545,8 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
 <script src="assets/osap-satplanes.js"></script>
 <!-- North Korea UGFs as published by CSIS and 38 North (assets/osap-ugf.js): locked, geoint group; 404 for everyone else -->
 <script src="assets/osap-ugf.js"></script>
+<!-- Possible explosions on seismometers (assets/osap-seis.js, rules seis-v1): locked, owner only; 404 for everyone else -->
+<script src="assets/osap-seis.js"></script>
 <!-- Radar (Sentinel-1, NISAR) and land change alerts (OPERA DIST-ALERT) in Satellite before/after: NASA CMR dates + GIBS pictures -->
 <script src="assets/osap-satradar.js"></script>
 <script src="assets/osap-newimg.js"></script>
@@ -10591,7 +10594,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
 <script src="assets/osap-radarcov.js"></script>
 <!-- where a radar likely sits (emitter pop-up) and the best radar spots (long-press > Terrain), owner and named grants only -->
 <script src="assets/osap-radarsite.js"></script>
-<!-- Radar and GEOINT in one place (top of Map overlays, Radar button on the map): owner and named grants only, 404 for everyone else -->
+<!-- MASINT section in one place (top of Map overlays, MASINT button on the map): owner and named grants only, 404 for everyone else -->
 <script src="assets/osap-railfeat.js"></script>
 <script src="assets/osap-radarhub.js"></script>
 <!-- a new deploy reloads the page at once only if it has not been touched yet; otherwise when it is next put away, never under a finger -->

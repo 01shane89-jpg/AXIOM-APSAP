@@ -20,10 +20,10 @@
 ["w1427471960",59.89161,92.88087,"ru",{"aeroway":"helipad"}],
 ["w186629780",58.18168,92.53161,"ru",{"name":"Родильное отделение","amenity":"hospital"}],
 ["w197808775",58.18101,92.52803,"ru",{"amenity":"clinic","healthcare":"clinic","addr:housenumber":"12","addr:street":"Привокзальная улица"}],
-["w202085754",58.18101,92.53292,"ru",{"name":"Лесосибирская ЦГБ","amenity":"hospital","website":"https://lescgb.ru/","addr:housenumber":"46","addr:street":"улица Победы"}],
-["w202511547",58.21959,92.49927,"ru",{"name":"Взрослая поликлиника №2","amenity":"clinic","healthcare":"clinic","addr:housenumber":"5Б","addr:street":"5-й микрорайон"}],
-["w210248286",58.29663,92.38509,"ru",{"amenity":"clinic","healthcare":"clinic","addr:housenumber":"13","addr:street":"улица Свердлова"}],
+["w202085754",58.18101,92.53333,"ru",{"name":"Лесосибирская ЦГБ","amenity":"hospital","website":"https://lescgb.ru/","addr:housenumber":"46","addr:street":"улица Победы"}],
+["w202511547",58.21958,92.49908,"ru",{"name":"Взрослая поликлиника №2","amenity":"clinic","healthcare":"clinic","addr:housenumber":"5Б","addr:street":"5-й микрорайон"}],
+["w210248286",58.29663,92.38506,"ru",{"amenity":"clinic","healthcare":"clinic","addr:housenumber":"13","addr:street":"улица Свердлова"}],
 ["w317904366",58.10231,93.5871,"ru",{"amenity":"hospital"}],
-["w317904367",58.10213,93.58709,"ru",{"amenity":"hospital"}],
-["w75208123",58.47603,92.10803,"ru",{"name":"Аэропорт Енисейск","name:en":"Yeniseysk Airport","aeroway":"aerodrome","icao":"UNII","iata":"EIE","wikidata":"Q2308437"}],
-["w872216446",58.40694,92.25939,"ru",{"name":"Реабилитационный центр","amenity":"hospital","healthcare":"hospital"}]]
+["w317904367",58.10213,93.58708,"ru",{"amenity":"hospital"}],
+["w75208123",58.47536,92.1115,"ru",{"name":"Аэропорт Енисейск","name:en":"Yeniseysk Airport","aeroway":"aerodrome","icao":"UNII","iata":"EIE","wikidata":"Q2308437"}],
+["w872216446",58.40689,92.25938,"ru",{"name":"Реабилитационный центр","amenity":"hospital","healthcare":"hospital"}]]

@@ -60,6 +60,7 @@ tests/places_smoke.mjs
 tests/places_all_smoke.mjs
 # My places layer tree: one item in several folders, 20 deep, folder colours, KML/JSON tree out and in (assets/osap-places.js)
 tests/places_tree_smoke.mjs
+tests/places_delete_smoke.mjs
 # My work side panel on the left of the map, holding My places and saved reports (assets/osap-work.js #mywk)
 tests/mywork_panel_smoke.mjs
 # Map overlays find box, section chips and folding headings; Settings headings (assets/osap-mlfold.js, assets/osap-tidy.js)
@@ -79,6 +80,8 @@ tests/ds_review_smoke.mjs
 tests/cf_verify_smoke.mjs
 tests/cf_match_smoke.mjs
 tests/cf_sensor_smoke.mjs
+tests/cf_stack_smoke.mjs
+tests/cf_panes.test.mjs
 tests/unlocated_smoke.mjs
 # Check it from space and the Sensor picture button on Story coverage cards (assets/osap-space.js, rules space-v1)
 tests/space_smoke.mjs
@@ -167,7 +170,7 @@ tests/rfi_smoke.mjs
 # radar coverage and blind spots: long-press Terrain and the emitter pop-up, lowest height seen (assets/osap-radarcov.js)
 tests/radarcov_smoke.mjs
 tests/radarsite_smoke.mjs
-# the owner's Radar and GEOINT section (assets/osap-radarhub.js, locked): one place, a Radar button, phone and desktop
+# the owner's MASINT section (assets/osap-radarhub.js, locked): one place, a MASINT button, a switch per layer, phone and desktop
 tests/radarhub_smoke.mjs
 # the Details panel follows the feature in use: the owner's radar section first (Shane 2026-12-14)
 tests/railfeat_smoke.mjs
@@ -193,6 +196,8 @@ tests/news_filter_smoke.mjs
 tests/news_speed_smoke.mjs
 tests/neighbour_redraw_smoke.mjs
 tests/grid_smoke.mjs
+# Map picture: the camera on the readout strip saves the map with grid, Zulu/local time and credits; owner-only layers only for those allowed (assets/osap-mapshot.js)
+tests/mapshot_smoke.mjs
 tests/comms_smoke.mjs
 tests/commsplan_smoke.mjs
 tests/commslink_smoke.mjs
@@ -375,6 +380,8 @@ tests/attention_smoke.mjs
 tests/homeabroad_smoke.mjs
 # Nobody's reporting this (assets/osap-quiet.js, rules quiet-v1): Today card, Show on map, escaped headlines, file missing, phone
 tests/quiet_smoke.mjs
+# possible explosions on seismometers (assets/osap-seis.js, rules seis-v1, owner only): row in MASINT, own switch, escaped pop-up, file missing, not the owner
+tests/seis_smoke.mjs
 # North Korea UGFs as published by CSIS and 38 North (assets/osap-ugf.js, locked geoint group): pop-up sources, differences, escaping, missing file, not granted
 tests/ugf_smoke.mjs
 tests/today_offer_smoke.mjs
