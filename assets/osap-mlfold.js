@@ -168,7 +168,7 @@
     /* set only what changed: the panel's MutationObserver redraws on any text change, and rewriting the same label every
        redraw kept it redrawing in a loop */
     var off = ALL.on.length && !ALL.busy, mode = off ? "off" : "on";
-    var txt = off ? "Turn those " + ALL.on.length + " off again" : ALL.busy ? "Turning on…" : q ? "Turn on all shown" : "Turn on all layers";
+    var txt = off ? "Turn those " + ALL.on.length + " off again" : ALL.busy ? (ALL.offing ? "Turning off…" : "Turning on…") : q ? "Turn on all shown" : "Turn on all layers";
     if (b.disabled !== ALL.busy) b.disabled = ALL.busy;
     if (b.getAttribute("data-mllayers") !== mode) b.setAttribute("data-mllayers", mode);
     if (b.textContent !== txt) b.textContent = txt;
@@ -177,9 +177,18 @@
     if (ALL.busy) return;
     var q = nav && nav.querySelector("input") ? nav.querySelector("input").value.trim().toLowerCase() : "";
     if (!on) {
-      var off = 0;
-      ALL.on.slice().reverse().forEach(function (i) { if (i.isConnected && i.checked && !i.disabled) { i.click(); off++; } });
-      ALL.on = []; allNote(off ? off + " layers turned off again." : ""); allBtn(); return;
+      /* one layer at a time, like turning them on: 56 layers switched off in one go held the page for as long as they all
+         took to clear (a test browser on main, 15 Dec 2026, never came back), and the map could not be used meanwhile */
+      var todo = ALL.on.slice().reverse(), off = 0;
+      ALL.busy = true; ALL.offing = true; ALL.on = []; allBtn();
+      (function step() {
+        var i = todo.shift();
+        if (!i) { ALL.busy = false; ALL.offing = false; allNote(off ? off + " layers turned off again." : ""); allBtn(); paint(); return; }
+        if (i.isConnected && i.checked && !i.disabled) { i.click(); off++; }
+        allNote("Turning off " + rowName(i).replace(/^(.{40}).+$/, "$1…") + " (" + todo.length + " to go)");
+        ALL.t = setTimeout(step, 40);
+      })();
+      return;
     }
     ALL.busy = true; ALL.on = []; allBtn();
     var tried = {}, steps = 0, skipped = 0;
