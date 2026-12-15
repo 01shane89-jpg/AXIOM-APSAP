@@ -22,6 +22,24 @@ ok(!isFlash({ sev: 1, ns: 2, t: "2 suspects in Viernes killing arrested" }), "an
 ok(!isFlash({ sev: 1, ns: 2, t: "MP passed away at 63" }), "a death from illness or old age is not a flash");
 ok(!isFlash(null), "no match is not flash");
 
+// word traps, one ordinary death, armed takeovers (15 Dec 2026; hand check in daily-briefing/actions-2026-12-09/flash-serious-check-2026-12-15.md)
+ok(!serious({ t: "UK accuses Russia of launching major cyber-attack on energy sector" }), "a cyber attack is not a flash");
+ok(!serious({ t: "Saved the life of a 14-year-old boy who had three heart attacks" }), "a heart attack is not a flash");
+ok(!serious({ t: "Incumbent GPS cements Sarawak dominance with landslide state election win" }), "a landslide election win is not a flash");
+ok(!serious({ t: "Ministers clash over budget plan" }), "a clash over a policy is not a flash");
+ok(!serious({ t: "Two firefighters praised after warehouse fire" }), "firefighters are not fighters");
+ok(!serious({ t: "Man in his 30s killed in Brampton shooting" }), "one person killed in a shooting is not a flash (an age is not a count)");
+ok(!serious({ t: "Kitwe man dies after attempting to jump into moving train" }), "one accidental death is not a flash");
+ok(!serious({ t: "Russia deploys new Sarmat nuclear missile" }), "a missile with no strike and no count is not a flash");
+ok(!serious({ t: "Israel's new cabinet approves inquiry into 7 October 2023 attack" }), "an inquiry looks back");
+ok(serious({ t: "Earthquake strikes northwestern China, killing at least 61" }), "a death toll of two or more is a flash");
+ok(serious({ t: "IDF: Gaza strikes killed three October 7 infiltrators" }), "killed with strikes is armed: a flash");
+ok(serious({ t: "Armed Men Kill Teenager in Afghanistan's Kapisa Province" }), "armed men are an armed actor");
+ok(serious({ t: "Fighters loyal to former state president take control of the Somali city of Baidoa" }), "an armed takeover with no violence word is a flash");
+ok(serious({ t: "Rebels seize the town of Walikale" }) && serious({ t: "Army says it captured the city after heavy fighting" }), "seize or capture a town is a flash");
+ok(!serious({ t: "Customs seize 40 kg of cocaine at port" }), "seizing drugs is not a takeover");
+ok(serious({ t: "Gunmen attack police post" }) && serious({ t: "Iran attacks US camp." }), "an attack is still a flash word");
+
 // one follow-up when a single-source event is carried by more sources
 const B = "Gunmen attack police post in Yala";
 ok(upgradeOf({ ns: 1, off: 0 }, { ns: 2, off: 0, t: B }) === "corroborated", "one source, then two: a follow-up");

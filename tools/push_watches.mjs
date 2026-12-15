@@ -191,7 +191,7 @@ function alertFor(w, m) {
   const sev = SEVN[m.sev || 1] || "", url = /^https?:\/\//.test(m.url) ? m.url : "", fl = isFlash(m);
   return {
     title: one((TEST ? "[test] " : "") + (fl ? "FLASH · " : "OSAP watch: ") + w.name, 120),
-    message: (fl ? "First report. " + carriedBy(m) + ".\n" : "") + one(m.rt || m.t, 300) + "\n" + one([m.rsrc || m.src, m.st, !fl && sev && sev + " severity", zulu(m.ts)].filter(Boolean).join(" · "), 200) +
+    message: (fl ? "Reported event. " + carriedBy(m) + ".\n" : "") + one(m.rt || m.t, 300) + "\n" + one([m.rsrc || m.src, m.st, !fl && sev && sev + " severity", zulu(m.ts)].filter(Boolean).join(" · "), 200) +
       (m.grp > 1 ? `\nPart of an event with ${m.grp} reports: ${one(m.t, 120)}` : "") + (m.word ? `\nMatched "${one(m.word, 60)}".` : "") + "\nReported, not verified. Tap to open in OSAP.",
     click: link(m.k, w.cc), tags: fl ? ["rotating_light", "osap"] : ["osap"], priority: fl ? 5 : (m.sev || 1) >= 3 ? 4 : 3,
     actions: url ? [{ action: "view", label: "Source", url, clear: false }] : undefined,
