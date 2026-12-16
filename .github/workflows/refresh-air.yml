@@ -58,7 +58,13 @@ jobs:
           mkdir -p /tmp/la/prev
           # carry on from the last published files (which circles had aircraft, aircraft not asked about again yet)
           git fetch -q --depth=1 origin "$TARGET" 2>/dev/null && git archive FETCH_HEAD | tar -x -C /tmp/la/prev 2>/dev/null || true
-          node tools/seal_owner.mjs --open --drop /tmp/la/prev/dark.json /tmp/la/prev/dark-state.json /tmp/la/prev/gnss-state.json
+          node tools/seal_owner.mjs --open --drop /tmp/la/prev/dark.json /tmp/la/prev/dark-state.json /tmp/la/prev/gnss-state.json /tmp/la/prev/dark-proof.json
+          # planted case (tools/airdark_proof.mjs): a recorded flight whose broadcasts really stopped, replayed through today's
+          # aircraft gone quiet rule; the result goes out sealed with every sweep, and the last step turns the run red if it did
+          # not fire. The recorded case is sealed in the repository and opened only here.
+          mkdir -p /tmp/la/proof && cp data/locked/airdark-proof.json /tmp/la/proof/case.json && node tools/seal_owner.mjs --open /tmp/la/proof/case.json
+          node tools/airdark_proof.mjs /tmp/la/proof/case.json /tmp/la/proof/dark-proof.json /tmp/la/prev/dark-proof.json || touch /tmp/la/proof-red
+          rm -f /tmp/la/proof/case.json
           node tools/seal_owner.mjs --open data/live/gnss
           git worktree add -q --detach /tmp/lawt
           # airfields for where each flight left from (tools/air_tracks.mjs): OurAirports, public domain; without it paths still work
@@ -66,9 +72,10 @@ jobs:
           for i in $(seq 1 "$SWEEPS"); do
             rm -rf /tmp/la/out
             if node tools/refresh_air.mjs /tmp/la/out /tmp/la/prev 290; then
+              cp /tmp/la/proof/dark-proof.json /tmp/la/out/ 2>/dev/null || true
               rm -rf /tmp/la/prev && cp -r /tmp/la/out /tmp/la/prev
               ( cd /tmp/lawt && git checkout -q --orphan "la-$i" && git rm -rfq . && cp -r /tmp/la/out/. . &&
-                node "$GITHUB_WORKSPACE/tools/seal_owner.mjs" $(ls dark.json dark-state.json gnss-state.json 2>/dev/null) && git add -A &&
+                node "$GITHUB_WORKSPACE/tools/seal_owner.mjs" $(ls dark.json dark-state.json dark-proof.json gnss-state.json 2>/dev/null) && git add -A &&
                 git commit -qm "Live air traffic $(date -u +%FT%H:%MZ)" && git push -q -f origin "HEAD:refs/heads/$TARGET" ) || echo "publish failed"
             fi
           done
@@ -98,3 +105,10 @@ jobs:
           git checkout -- . 2>/dev/null || true
           bash tools/push_rebase.sh main theirs 4 && exit 0
           exit 1
+      # planted case (above): no flag on the recorded flight means the rule cannot fire, so the run goes red. The sweeps above
+      # still publish, so the live picture is not lost while the rule is fixed.
+      - name: Planted case must fire (aircraft gone quiet)
+        if: always()
+        run: |
+          if [ -f /tmp/la/proof-red ]; then echo "::error::Aircraft gone quiet: the planted case did not fire (see the Sweep step's log). The rule may be broken."; exit 1; fi
+          echo "planted case fired"

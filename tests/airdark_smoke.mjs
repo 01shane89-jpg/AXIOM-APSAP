@@ -37,9 +37,14 @@ const DARK = { schema: "osap-airdark/1", rules: "airdark-v2", built: new Date((n
   ],
   cells: [[32, 52, 6, 1], [32, 55, 0, 0], [33, 55, 1, 0], [55, 19, 4, 1]] };
 let fetched = 0;
+// planted case result (tools/airdark_proof.mjs): the desktop run gets one that fired, the phone run one that did not
+const PROOF_OK = { schema: "osap-airdark-proof/1", rules: "airdark-v2", ran: "2026-12-16T03:01:00.000Z", ok: true, last_ok: "2026-12-16T03:01:00.000Z" };
+const PROOF_RED = { ...PROOF_OK, ok: false, ran: "2026-12-17T03:01:00.000Z", why: "the rule did not flag the recorded flight" };
+let PROOF = PROOF_OK;
 async function open(opts, on, theme) {
   const ctx = await browser.newContext({ serviceWorkers: "block", ...opts });
   const errors = [];
+  await ctx.route(/live-air\/dark-proof\.json/, (r) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(PROOF) }));
   await ctx.route(/live-air\/dark\.json/, (r) => { fetched++; r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(DARK) }); });
   await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)(?!raw\.githubusercontent\.com\/.*\/live-air\/dark\.json)/, (r) => r.abort());
   await ctx.addInitScript(([on, theme]) => { try { localStorage.setItem("osap-home", "map"); if (theme) localStorage.setItem("tfw-theme", theme); if (on) localStorage.setItem("osap-airdark", JSON.stringify({ on: true })); } catch (e) {} }, [on, theme || ""]);
@@ -64,9 +69,13 @@ const layers = (p) => p.evaluate(() => { const c = {}; const g = window.OSAP_AIR
   await ctx.close();
 }
 for (const [name, opts] of [["desktop", { viewport: { width: 1360, height: 860 } }], ["phone", { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 }]]) {
+  PROOF = name === "phone" ? PROOF_RED : PROOF_OK;
   const { ctx, p, errors } = await open(opts, true);
   await p.evaluate(() => window.OSAP_ATAK.overlays("overlays")); await p.waitForTimeout(1000);
   const st = await p.evaluate(() => document.getElementById("ad-st").textContent);
+  const pf = await p.evaluate(() => document.getElementById("ad-proof").textContent);
+  ok(name === "phone" ? /did not fire/.test(pf) && /broken rule/.test(pf) && /Last proved able to fire on/.test(pf) && /16 Dec/.test(pf)
+    : /^Last proved able to fire on .*16 Dec/.test(pf) && !/did not fire/.test(pf) && /goes red/.test(pf), name + ": planted case line: " + pf.slice(0, 140));
   ok(/1<\/b>|\b1 gone quiet/.test(st) && /1 heard again/.test(st) && /3 being watched/.test(st) && !/Stale/.test(st), name + ": status counts the events: " + st);
   const c = await layers(p);
   ok(c.box === 2 && c.quiet === 1 && c.back === 1 && c.trail === 2 && c.dr === 1 && c.gap === 1 && c["gap-cell"] === 2, name + ": boxes, markers, flights and dashed lines drawn " + JSON.stringify(c));
