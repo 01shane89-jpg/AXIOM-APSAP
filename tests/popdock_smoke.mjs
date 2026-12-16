@@ -42,6 +42,7 @@ async function guard(p, label, step, ms = 90000) {
   const where = await Promise.race([
     new Promise((res) => { cdp.once("Debugger.paused", (e) => res(e.callFrames.slice(0, 12).map((f) => (f.functionName || "(anonymous)") + " " + f.url.split("/").pop() + ":" + (f.location.lineNumber + 1)).join(" < "))); cdp.send("Debugger.pause").catch(() => {}); }),
     new Promise((res) => setTimeout(() => res("the page did not pause (not stuck in its own script)"), 10000))]);
+  if (guard.onStuck) guard.onStuck();
   ok(false, label + ": no answer in " + Math.round(ms / 1000) + " s; page was running: " + where);
   console.log(fails + " FAILED"); process.exit(1);
 }
@@ -192,8 +193,15 @@ const state = (p, ll) => p.evaluate((ll) => {
     new Promise((res) => setTimeout(() => res(-1), 30000))]);
   ok(live >= 0, "all layers: the map still answers with every layer on (" + Math.round(live) + " ms)");
   if (OUT) await p.screenshot({ path: OUT + "/alllayers-on.png" });
+  // each layer the off run reaches is logged with the time it took and the page's element count, so a stall names its layer
+  const offLog = []; p.on("crash", () => offLog.push("THE PAGE CRASHED (renderer gone, e.g. out of memory)")); p.on("console", (m) => { const x = m.text(); if (x.startsWith("ALLOFF ")) offLog.push(x.slice(7)); });
+  await p.evaluate(() => { let t = performance.now(), last = ""; const n = document.querySelector(".mlallnote");
+    new MutationObserver(() => { const x = n.textContent; if (x === last) return; const now = performance.now();
+      console.log("ALLOFF +" + Math.round(now - t) + " ms, " + document.getElementsByTagName("*").length + " elements: " + x.slice(0, 70)); t = now; last = x; })
+      .observe(n, { subtree: true, childList: true, characterData: true }); return 0; });
+  guard.onStuck = () => console.log("last steps of Turn those off again:\n  " + offLog.slice(-6).join("\n  "));
   await guard(p, "all layers: Turn those off again", () => p.evaluate(() => { document.querySelector("[data-mllayers]").click(); return 0; }));
-  await guard(p, "all layers: Turn those off again finishing", () => p.waitForFunction(() => !window.OSAP_ALLLAYERS.state().busy, null, { timeout: 85000 }));
+  await guard(p, "all layers: Turn those off again finishing", () => p.waitForFunction(() => !window.OSAP_ALLLAYERS.state().busy, null, { timeout: 85000, polling: 500 }));
   const after = await guard(p, "all layers: reading the switches after Turn those off again", () => p.evaluate(() => [...document.querySelectorAll("#ml-panel input[type=checkbox]")].filter((i) => i.checked).map((i) => i.id || (i.closest("label") || i.parentElement).textContent.trim().slice(0, 30))));
   ok(JSON.stringify(after.slice().sort()) === JSON.stringify(before.slice().sort()), "all layers: Turn those off again leaves exactly what was on before " + JSON.stringify({ before: before.length, after: after.length }));
   ok(errors.length === 0, "all layers: no page errors " + errors.join(" | "));

@@ -43,7 +43,7 @@ ok(/delete r\.pat;/.test(read("tools/refresh_drones.mjs")) && /PATS\[r\.hex\] = 
 ok(!read("tools/refresh_dense.mjs").includes('feed("gnss-own"'), "the open-data layer no longer carries OSAP's own GPS interference map");
 ok(/^[A-Za-z0-9_-]{100,}$/.test(OWNER_PUB), "tools/owner-key.json holds a public key");
 
-ok(lockedLive("live-rfi", "rfi.json") && lockedLive("live-ais", "darkships.json") && lockedLive("live-air", "dark.json"), "locked live files are known");
+ok(lockedLive("live-rfi", "rfi.json") && lockedLive("live-ais", "darkships.json") && lockedLive("live-air", "dark.json") && lockedLive("live-air", "dark-history.json"), "locked live files are known");
 ok(!lockedLive("live-air", "index.json") && !lockedLive("live-air", "a/123.json") && !lockedLive("main", "rfi.json") && !lockedLive("live-rfi", "../x"), "public live files and other paths are not");
 ok(lockedData("data/live/gnss/latest.json") && lockedData("/data/live/gnss/2026-12-01.json") && !lockedData("data/live/news.js"), "locked data paths");
 ok(lockedAsset("/assets/osap-rfi.js") && lockedAsset("assets/osap-gnss.js?v=1") && !lockedAsset("assets/osap-traffic.js"), "locked app files");
@@ -104,7 +104,7 @@ globalThis.fetch = async (u, o = {}) => {
   }
   upstream.push(u);
   if (u.endsWith("/live-rfi/rfi.json")) return new Response(sealedRfi);
-  if (u.endsWith("/live-air/dark.json")) return new Response(sealedDark);
+  if (u.endsWith("/live-air/dark.json") || u.endsWith("/live-air/dark-history.json")) return new Response(sealedDark);
   if (u.endsWith("/live-air/gnss-state.json") || u.endsWith("/live-ais/darkships.json")) return new Response(sealedRfi);
   if (u.endsWith("/data/live/gnss/latest.json")) return new Response(sealedGnss);
   return new Response("nf", { status: 404 });
@@ -163,6 +163,13 @@ ok(deny.every((x) => x === 404) && upstream.length === 0 && nextCalls === 0, "a 
 let gd = "skip";
 try { gd = await (await dataGateP)(req("/data/live/gnss/latest.json", "granted"), {}); } catch (e) { /* osap-data.js needs npm ci --prefix netlify */ }
 if (gd !== "skip") ok(gd && gd.status === 404, "nor the GPS interference data");
+// the seven-day export (dark-history.json) is the owner's only, even for an account granted aircraft gone quiet by name or role
+upstream.length = 0;
+const hx = [await quiet(() => LOCK(req("/locked/live-air/dark-history.json", "granted"), ctx)), await quiet(() => LOCK(req("/locked/live-air/dark-history.json", "byrole"), ctx)), await quiet(() => LOCK(req("/locked/live-air/dark-history.json", "full"), ctx))];
+ok(hx.every((r) => r.status === 404) && upstream.length === 0, "the deep-dive export is refused (404) to a granted account, a locked:airdark role and a paying account, and nothing is fetched");
+const ho = await LOCK(req("/locked/live-air/dark-history.json", "owner"), ctx);
+ok(ho.status === 200 && (await ho.text()) === DARK && /no-store/.test(ho.headers.get("cache-control")), "the owner gets the export, opened and never cached");
+ok(featureOf("locked/live-air/dark-history.json") === "airdark-export" && !GRANTABLE.includes("airdark-export"), "the export is its own feature and cannot be granted by name");
 const r1g = await quiet(() => LOCK(req("/locked/live-air/dark.json", "byrole"), ctx));
 const r2g = await quiet(() => LOCK(req("/locked/live-rfi/rfi.json", "byrole"), ctx));
 const r3g = await quiet(() => LOCK(req("/assets/osap-gnss.js", "byrole"), ctx));
