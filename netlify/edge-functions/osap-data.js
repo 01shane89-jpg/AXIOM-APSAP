@@ -9,6 +9,23 @@ import { loadTierKey, openForTier } from "../../tools/tier_open.mjs";
 import { earlyAccess, planOf, isOwner } from "../../tools/owner.mjs";
 import { lockedData } from "../../tools/locked.mjs";
 
+// Free sources on the owner's account (docs/LOCKED_FEATURES.md; tools/owner_twin.mjs, .github/workflows/refresh-ownerfree.yml):
+// a data file the paid version strips of its non-commercial records has a sealed full copy on the live-ownerfree branch, listed
+// in its _manifest.json. The owner's account gets that copy, opened; everyone else (staff, named access, paying) the public one.
+// A copy older than TWIN_MAX is not used (the public file is fresher than a stalled owner job).
+const RAW = "https://raw.githubusercontent.com/01shane89-jpg/AXIOM-APSAP/";
+const TWIN_BRANCH = "live-ownerfree", TWIN_MAX = 72 * 3600e3, TWIN_KEEP = 300e3;
+let twinM = { at: 0, files: new Set() };
+async function twinFiles() {
+  if (Date.now() - twinM.at < TWIN_KEEP) return twinM.files;
+  const r = await fetch(RAW + TWIN_BRANCH + "/_manifest.json", { cache: "no-store" }).catch(() => null);
+  const m = r && r.ok ? await r.json().catch(() => null) : null;
+  const fresh = m && m.schema === "osap-ownerfree/1" && Array.isArray(m.files) && Date.now() - Date.parse(m.built) < TWIN_MAX;
+  twinM = { at: Date.now(), files: fresh ? new Set(m.files.filter((f) => typeof f === "string")) : r && (r.ok || r.status === 404) ? new Set() : twinM.files };
+  return twinM.files;
+}
+export function _resetTwins() { twinM = { at: 0, files: new Set() }; } // for tests/ownerfree_twin.test.mjs
+
 const ORIGIN = (Netlify.env.get("OSAP_DATA_ORIGIN") || "https://01shane89-jpg.github.io/AXIOM-APSAP").replace(/\/+$/, "");
 let keyP = null;
 const tierKey = () => (keyP = keyP || loadTierKey(Netlify.env.get("OSAP_TIER_KEY"), Netlify.env.get("OSAP_TIER_PUB")).catch(() => null));
@@ -49,6 +66,14 @@ export default async (req) => {
       status: 401,
       headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store", "x-osap-tier-needed": need },
     });
+  }
+  // the owner's own unsold account: the full copy of a file the paid version strips (free sources on the owner's account)
+  if (who.owner && !ownerOnly && (await twinFiles()).has(rel)) {
+    const tw = await fetch(RAW + TWIN_BRANCH + "/" + rel.split("/").map(encodeURIComponent).join("/"), { cache: "no-store" }).catch(() => null);
+    const plain = tw && tw.ok ? await openForTier(await tw.text(), await ownerKey()).catch(() => null) : null;
+    const ext = (rel.match(/\.([a-z0-9]+)$/i) || [])[1] || "";
+    if (plain) return new Response(plain, { headers: { "content-type": TYPES[ext.toLowerCase()] || "application/octet-stream", "cache-control": "private, no-store", "x-osap-owner-twin": "1", "x-osap-tier": who.tier } });
+    // a copy that cannot be read: the public file, as for everyone else
   }
   if (need === "free" && !ownerOnly) return; // the proxy in netlify.toml
   if (!ownerOnly && !allows(who.tier, need)) {
