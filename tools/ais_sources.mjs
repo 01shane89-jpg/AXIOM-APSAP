@@ -11,6 +11,11 @@
 //     (our own receiver: 10+ ships seen, 90% uptime). Commercial products allowed with the credit "Data: AISHub contributors" and a
 //     link; raw positions and tracks must not be passed on to others (the layer is owner-only and is never offered as a download).
 //     One request a minute: one world request per sweep, clipped to the boxes here. Off until the GitHub secret AISHUB_KEY is set.
+//   - stations: OSAP's own receiver network (16 Dec 2026, tools/ais_stations.mjs): volunteer hosts' AIS-catcher stations post to
+//     /api/ais-ingest; the sweep reads every live station's newest reports from /api/ais-stations?export=1 with the shared secret
+//     OSAP_AIS_SWEEP_TOKEN (GitHub secret + Netlify env). Hosts agree OSAP may use what their station hears, including in the sold
+//     version. Its area is the coarse boxes around the stations that posted in the last 15 minutes, so a chokepoint with no
+//     station near it stays "Not watched", never 0. Off until the token is set.
 //   - openwaters: Open Waters AIS (re-serves the two above, Kystverket, aisstream.io and volunteers). Free for personal use only,
 //     so nc:true: the sold version never asks it. Kept for the free version and for comparison.
 // Not used, and why (13 Dec 2026): aisstream.io shuts down on 31 Dec 2026 and no longer issues keys; Global Fishing Watch is
@@ -29,6 +34,11 @@ export const SOURCES = [
   { id: "aishub", name: "AISHub", url: "https://www.aishub.net/", api: "https://data.aishub.net/ws.php",
     lic: "AISHub terms (8 Oct 2026): members' own products allowed, including commercial, with credit; raw positions never passed on",
     credit: "Data: AISHub contributors (https://www.aishub.net)", link: "https://www.aishub.net", nc: false, key: "AISHUB_KEY", area: "world" },
+  { id: "stations", name: "OSAP receiver network", url: "https://osap.axiom-intelligence-systems.com/",
+    api: "https://osap.axiom-intelligence-systems.com/api/ais-stations?export=1",
+    lic: "OSAP's own: volunteer hosts agree OSAP may use what their stations hear, including in the sold version",
+    credit: "Vessel positions: OSAP receiver network volunteers", link: "https://osap.axiom-intelligence-systems.com/",
+    nc: false, key: "OSAP_AIS_SWEEP_TOKEN", area: "stations" },
   { id: "openwaters", name: "Open Waters AIS", url: "https://openwaters.io/ais/", api: "https://ais.openwaters.io/v1/vessels",
     lic: "Free for personal use (commercial use is paid); each position keeps its source's own licence and credit",
     credit: "Vessel positions: Open Waters AIS (openwaters.io/ais/)", link: "https://openwaters.io/ais/", nc: true, key: "OPENWATERS_TOKEN", keyOptional: true, area: "world", perBox: true },
@@ -39,7 +49,10 @@ export const MAX_BYTES = 60e6; // a whole-world AISHub answer is about 10 to 20 
 /** does a source's area overlap box b ([id, name, minLat, minLon, maxLat, maxLon])? */
 export function covers(src, b) {
   if (src.area === "world") return true;
-  return (src.area || []).some((a) => !(a[2] < b[2] || a[0] > b[4] || a[3] < b[3] || a[1] > b[5]));
+  // the receiver network: before its answer, any box may be covered (so it is asked); after, only boxes near a live station
+  const area = src.area === "stations" ? src.cover : src.area;
+  if (src.area === "stations" && !Array.isArray(area)) return true;
+  return (area || []).some((a) => !(a[2] < b[2] || a[0] > b[4] || a[3] < b[3] || a[1] > b[5]));
 }
 
 const num = (x) => (typeof x === "number" && isFinite(x) ? x : typeof x === "string" && x.trim() !== "" && isFinite(+x) ? +x : null);
@@ -85,6 +98,21 @@ export function fromAishub(j) {
       type: type || 0, name: String(v.NAME || "").trim(), flag: "", imo: imo || 0, source: "aishub" }));
   }
   return out;
+}
+
+/** OSAP receiver network export (tools/ais_stations.mjs exportFeatures): { v, features, cover }; features are already in shape */
+export function fromStations(j) {
+  if (!j || j.v !== "ais-stations-v1" || !Array.isArray(j.features) || !Array.isArray(j.cover)) throw new Error("unexpected answer");
+  const box = (b) => Array.isArray(b) && b.length === 4 && b.every((x) => typeof x === "number" && isFinite(x));
+  const out = [];
+  for (const f of j.features) {
+    const p = f && f.properties, c = f && f.geometry && f.geometry.coordinates;
+    if (!p || !Array.isArray(c) || num(c[0]) == null || num(c[1]) == null || !isFinite(Date.parse(p.seen))) continue;
+    out.push(feature(c[0], c[1], { kind: "vessel", mmsi: String(p.mmsi || ""), seen: p.seen, sog: num(p.sog), cog: num(p.cog), nav_status: num(p.nav_status),
+      type: num(p.type) || 0, name: String(p.name || "").trim().slice(0, 40), flag: "", imo: num(p.imo) || 0, source: "stations",
+      ...(isFinite(Date.parse(p.id_seen)) ? { id_seen: p.id_seen } : {}) }));
+  }
+  return { features: out, cover: j.cover.filter(box), stations: num(j.stations) || 0 };
 }
 
 /**
