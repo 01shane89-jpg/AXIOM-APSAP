@@ -11,7 +11,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { search, readBox } from "./s1_scenes.mjs";
-import { RULES, AOIS, PREV_PASSES, FIXED_READY, tiles, seaMask, detect, markFixed, matchAis, classify, snapReports } from "./s1_ships.mjs";
+import { RULES, AOIS, PREV_PASSES, FIXED_READY, tiles, landGrid, seaMask, detect, markFixed, matchAis, classify, snapReports } from "./s1_ships.mjs";
 import { nearCovered } from "./darkships_lib.mjs";
 import { runPlanted } from "./s1_ships_planted.mjs";
 
@@ -23,6 +23,7 @@ const readJson = (f) => { try { return JSON.parse(fs.readFileSync(f, "utf8")); }
 const prev = (PREV && readJson(path.join(PREV, "s1ships.json"))) || null;
 const state = (PREV && readJson(path.join(PREV, "s1state.json"))) || { done: {}, tiles: {} };
 const ds = DSSTATE ? readJson(DSSTATE) : null;
+const extraLand = landGrid(readJson(new URL("./s1_land.json", import.meta.url).pathname)); // s1land-v1; null = picture only
 const passKey = (s) => s.start.slice(0, 13) + "/" + s.relOrbit;
 const tileKey = (aoi, bb) => aoi + ":" + bb.join(",");
 const valid = (r) => { let n = 0; for (const v of r.data) if (v === v) n++; return n / (r.w * r.h); };
@@ -69,14 +70,14 @@ for (const [id, name, bb, ais] of AOIS) {
         T.bf = (T.bf || 0) + 1;
         const r = await readTile(oss, tb).catch(() => null);
         if (!r) { T.p.push({ k: ok, n: null }); continue; }
-        T.p.push({ k: ok, pts: detect(r).targets.map((g) => [g.lat, g.lon]) });
+        T.p.push({ k: ok, pts: detect(r, { extraLand }).targets.map((g) => [g.lat, g.lon]) });
         backfilled++;
       }
       delete T.bf;
       const r = await readTile(ss, tb).catch((e) => { errors.push(id + ": read " + String(e.message || e).slice(0, 60)); return null; });
       if (!r) continue;
       const vv = await readBox(fetch, r.scene, "vv", tb, 1).catch(() => null);
-      const m = seaMask(r), d = detect(r, { mask: m, vv: vv && vv.w === r.w && vv.h === r.h ? vv : null });
+      const m = seaMask(r, { extraLand }), d = detect(r, { mask: m, vv: vv && vv.w === r.w && vv.h === r.h ? vv : null });
       const prior = T.p.filter((x) => x.pts).map((x) => x.pts);
       const onSea = (la, lo) => { const [c, rr] = r.toPixel(la, lo), x = Math.round(c), y = Math.round(rr); return x >= 0 && y >= 0 && x < r.w && y < r.h && m[y * r.w + x] === 1 && covered(la, lo); };
       const mm = matchAis(markFixed(d.targets, prior), reports, t, { onSea });

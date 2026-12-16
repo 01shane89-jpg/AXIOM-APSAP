@@ -57,6 +57,12 @@ ok(two.targets.filter((g) => g.ais).length === 1, "one AIS ship matches one targ
 const f = { la: 60, lo: 25, t, sog: 10, cog: 0 };
 ok(S.moveTo(f, t + 36e5)[0] > 60.16 && S.moveTo(f, t - 36e5)[0] < 59.84, "a report is moved forward in time along its course and back against it");
 
+// map land grid (s1land-v1): dark desert next to Hormuz is land, open strait is sea; a land block is never sea
+const L = S.landGrid(JSON.parse(readFileSync("tools/s1_land.json", "utf8")));
+ok(L && L(26.949, 56.995) && !L(26.55, 56.55) && L(26.18, 56.25) && !L(0, 0), "land grid: Minab plain and Khasab are land, mid-strait is sea, outside every area is not land");
+const mL = S.seaMask(r, { minBlocks: 50, extraLand: (la, lo) => lo > 25.05 });
+ok(!mL.some((v, i) => v && r.toLatLon(i % r.w, (i / r.w) | 0)[1] > 25.05 + 0.002), "blocks on map land are never sea");
+
 // tiles and pass plan
 for (const a of S.AOIS) ok(S.tiles(a[2]).every((tb) => (tb[2] - tb[0]) * 111.32 * Math.cos((tb[1] * Math.PI) / 180) * (tb[3] - tb[1]) * 110.57 <= S.TILE_KM2 * 1.05), "tiles of " + a[0] + " stay under " + S.TILE_KM2 + " km2");
 ok(S.AOIS.filter((a) => a[3]).every((a) => a[3] === "fintraffic") && ["hormuz", "taiwan", "korea"].every((k) => S.AOIS.find((a) => a[0] === k)[3] === null), "AIS-checked areas are Fintraffic's only; Hormuz, Taiwan, Korea are radar only (Shane 16 Dec)");

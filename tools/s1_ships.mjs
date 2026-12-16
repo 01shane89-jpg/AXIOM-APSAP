@@ -7,7 +7,8 @@
 //   2. Sea (seamask-v1): the picture is cut into SEA_BLOCK x SEA_BLOCK pixel blocks (200 m). A block is sea when its MEDIAN
 //      VH is below SEA_DB dB (open water is dark; land, ice ridges and towns are bright and stay bright in the median, a ship
 //      covers too few pixels to move it). Sea blocks touching a land block are dropped (SHORE_BLOCKS rings) so piers, quays and
-//      breakwaters are never counted. Then sea areas smaller than SEA_MIN_BLOCKS blocks (small lakes, harbour basins) are dropped.
+//      breakwaters are never counted. Blocks whose centre is map land (s1land-v1: Natural Earth 1:10m on a 0.005-degree grid,
+//      tools/s1_land.json) are land too, because dark desert and mudflats look like calm sea on radar. Then sea areas smaller than SEA_MIN_BLOCKS blocks (small lakes, harbour basins) are dropped.
 //   3. Bright spots (CFAR): a sea pixel is bright when it is K_MEAN times the mean of the sea around it (a square ring of
 //      BG_R pixels with a GUARD_R pixel hole, sea pixels only) AND above MIN_DB dB. The ring follows the local sea state,
 //      so rough water raises the bar.
@@ -245,6 +246,20 @@ export function classify(targets, covered, o = {}) {
     if (m < (o.poolMin ?? POOL_MIN) || m / (m + u) < (o.poolShare ?? POOL_SHARE)) { g.status = "ais_thin"; g.pool = [m, m + u]; }
   }
   return out;
+}
+
+/** compiles tools/s1_land.json (s1land-v1, tools/make_s1_landgrid.py) into (lat, lon) => true on map land, for seaMask's extraLand */
+export function landGrid(j) {
+  if (!j || j.v !== "s1land-v1") return null;
+  const A = Object.values(j.areas || {}), S = j.step;
+  return (la, lo) => {
+    for (const a of A) {
+      const c = Math.floor((lo - a.x0) / S), r = Math.floor((la - a.y0) / S);
+      if (c < 0 || r < 0 || c >= a.nx || r >= a.ny) continue;
+      return a.rows[r].some((x) => c >= x[0] && c <= x[1]);
+    }
+    return false;
+  };
 }
 
 // ---------- the job's areas, tiles, pass plan and AIS snapshots (tools/refresh_s1ships.mjs, tools/refresh_darkships.mjs) ----------
