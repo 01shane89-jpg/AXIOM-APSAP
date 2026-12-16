@@ -31,7 +31,7 @@ export function earlyAccess(get) {
   if (!EARLY_ACCESS || typeof get !== "function") return false;
   return String(get("OSAP_EARLY_ACCESS") || "").trim().toLowerCase() !== "off";
 }
-/** The plan an account has: the owner always has everything (Shane 2026-10-18: "I want my account 01shane89@gmail.com to be
+/** The plan an account has: the owner always has everything (Shane 2026-10-18: "I want my account [the owner address in OSAP_OWNERS] to be
     unlocked fully"), whether the owner is set by role or by OSAP_OWNERS; everyone else has what their roles give, or Full
     while early access is on (`early`, from earlyAccess()). */
 export function planOf(u, ownersCsv, tierOfRoles, early = false) {
