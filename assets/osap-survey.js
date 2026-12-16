@@ -476,7 +476,7 @@
     });
     h += secPhotos();
     h += '<h3>Delete</h3><p>' + (ST.saved ? '<button type="button" data-sv="del">Delete this survey</button> <span class="obs">Removes the survey only' + (r.kind === "dz" ? "; the drop zone stays for the DZSO sheet and flight planner" : "") + ". Photos stay as map points.</span>" : '<span class="obs">Not saved yet.</span>') + "</p>";
-    h += '<p class="obs">Sources: elevation from OSAP\'s terrain sources (AWS Terrain Tiles and others listed); obstacles and aeroways &copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors (ODbL), only what is mapped; declination WMM2025. Heights marked assumed are planning heights by kind. Ground truth is what the surveyor records.</p>';
+    h += '<p class="obs">Sources: elevation from OSAP\'s terrain sources (AWS Terrain Tiles and others listed); obstacles and aeroways &copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a> contributors (ODbL), only what is mapped; declination WMM2025. Heights marked assumed are planning heights by kind. Ground truth is what the surveyor records.</p>';
     box.innerHTML = h; box.scrollTop = sc;
     Array.prototype.forEach.call(box.querySelectorAll("[data-thumb]"), function (c) { if (W.OSAP_POINTS && W.OSAP_POINTS.thumbs) W.OSAP_POINTS.thumbs(c, c.getAttribute("data-thumb")); });
   }
@@ -494,7 +494,7 @@
     if (O) {
       h += '<p class="obs">' + (cur ? "" : "<b>For an earlier shape: press Refresh from sources.</b> ") + O.n + " mapped in and round the site" + (K.appr ? " and along " + K.appr + " m approach and departure corridors (" + K.ratio + ":1 check, heights above the site's ground)" : "") + "; " + esc(O.via || "") + ", " + esc(stamp(O.at)) + ".</p>";
       if (O.items.length) h += '<div class="tw"><table><thead><tr><th>Obstacle</th><th>Height</th><th>Where</th><th>Source</th></tr></thead><tbody>' + O.items.slice(0, 30).map(function (it) {
-        return "<tr><td>" + esc((OB[it.k] || OB.bldg).n + (it.name ? ": " + it.name : "")) + "</td><td>" + it.h + " m" + (it.hAssumed ? " (assumed)" : "") + "</td><td" + (it.bad || it.rank >= 3 ? ' class="bad"' : "") + ">" + esc(it.where) + '</td><td><a href="' + esc(it.url) + '" target="_blank" rel="noopener">OSM</a></td></tr>';
+        return "<tr><td>" + esc((OB[it.k] || OB.bldg).n + (it.name ? ": " + it.name : "")) + "</td><td>" + it.h + " m" + (it.hAssumed ? " (assumed)" : "") + "</td><td" + (it.bad || it.rank >= 3 ? ' class="bad"' : "") + ">" + esc(it.where) + '</td><td><a href="' + esc(it.url) + '" target="_blank" rel="noopener noreferrer">OSM</a></td></tr>';
       }).join("") + "</tbody></table></div>" + (O.items.length > 30 ? '<p class="obs">' + (O.items.length - 30) + " more on the map.</p>" : "");
       if (O.aero.length) h += '<p class="obs"><b>Mapped aeroways within 2 km:</b> ' + O.aero.map(function (a) { return esc(a.kind + (a.ref ? " " + a.ref : "") + (a.name ? " " + a.name : "") + (a.len ? ", " + a.len + " m" : "") + (a.wid ? " x " + a.wid + " m" : "") + (a.surface ? ", " + a.surface : "") + (a.hd != null ? ", " + dir3(a.hd) + "°" : "") + ", " + fmtM(a.m) + " away"); }).join("; ") + "</p>";
     }
