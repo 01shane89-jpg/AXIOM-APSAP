@@ -61,6 +61,7 @@
     var body = "";
     if (ST.open === e.key) {
       body = '<div class="dfbody">' + (e.note ? '<p class="mlkey">' + esc(e.note) + "</p>" : "") +
+        (W.OSAP_ANSWERKEY && W.OSAP_ANSWERKEY.line ? W.OSAP_ANSWERKEY.line(e.kind, e.kind === "air" ? { hex: e.id } : { mmsi: e.id, imo: e.imo }) : "") +
         (e.events.length ? e.events.slice().reverse().map(function (ev) {
           var p = ev.proposed;
           return '<div class="dfev"><b>Quiet from ' + esc(zt(ev.last_t)) + "</b>" + (ev.back ? ", heard again after " + esc(ev.back.gap_min) + " min, " + esc(ev.back.nm) + " nm on" : "") +

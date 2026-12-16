@@ -64,6 +64,13 @@ export const LOCKED = [
     jobs: [".github/workflows/refresh-tipcue.yml"],
   },
   {
+    // Answer key (Shane 16 Dec 2026, idea 3 of 7): source claims of real switch-offs and a tally of the proposed grades against them
+    id: "answerkey", name: "Answer key of known switch-offs: source claims that a named ship or aircraft turned off or spoofed its AIS or transponder, and how often the flagged events of each proposed grade land on it (rules answerkey-v1, Shane 16 Dec 2026)",
+    kind: "SIGINT / MASINT", groups: [], assets: ["assets/osap-answerkey.js"],
+    live: { "live-answerkey": ["answerkey.json", "state.json"] },
+    jobs: [".github/workflows/refresh-answerkey.yml"],
+  },
+  {
     // Identity tricks (Shane 16 Dec 2026, idea 2 of 7): spoofing and ID swaps, so more than awareness
     id: "idtricks", name: "Identity tricks: the same aircraft address or MMSI in two places at once, impossible aircraft jumps, call signs changed in the air, ships renamed or with a changed IMO, one IMO from two MMSIs (rules idtrick-v1, Shane 16 Dec 2026)",
     kind: "SIGINT / MASINT", groups: [], assets: ["assets/osap-idtricks.js"],
