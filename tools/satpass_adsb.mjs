@@ -9,6 +9,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
+import { checkRequest, addResult } from "./satpass_req.mjs";
 
 export const RULES = "satpass-v1";
 // lon0, lat0, lon1, lat1. Kept small: every extra degree is more broadcasts in a file the owner's page downloads whole.
@@ -60,19 +61,70 @@ export function group(items, sensor) {
 const union = (bbs) => [Math.min(...bbs.map((b) => b[0])), Math.min(...bbs.map((b) => b[1])), Math.max(...bbs.map((b) => b[2])), Math.max(...bbs.map((b) => b[3]))];
 const clip = (a, b) => [Math.max(a[0], b[0]), Math.max(a[1], b[1]), Math.min(a[2], b[2]), Math.min(a[3], b[3])];
 
+const ghH = () => (process.env.GITHUB_TOKEN ? { authorization: "Bearer " + process.env.GITHUB_TOKEN } : {});
+const partsOf = (j, repo) => (j.assets || []).map((a) => a.browser_download_url).filter((u) => typeof u === "string" && u.startsWith("https://github.com/" + repo + "/releases/download/") && /\.tar\.a[a-z]$/.test(u)).sort();
+// the day's release files; the usual tag first, then the year's release list (older years used other tag endings)
 async function dayAssets(d) {
-  const tag = "v" + d.replace(/-/g, ".") + "-planes-readsb-prod-0", repo = HIST + d.slice(0, 4);
-  const h = process.env.GITHUB_TOKEN ? { authorization: "Bearer " + process.env.GITHUB_TOKEN } : {};
-  try {
-    const j = await json("https://api.github.com/repos/" + repo + "/releases/tags/" + tag, { headers: h }, 2);
-    const urls = (j.assets || []).map((a) => a.browser_download_url).filter((u) => typeof u === "string" && u.startsWith("https://github.com/" + repo + "/releases/download/") && /\.tar\.a[a-z]$/.test(u)).sort();
-    return urls.length ? urls : null;
-  } catch (e) { return null; }
+  const repo = HIST + d.slice(0, 4), tag = "v" + d.replace(/-/g, ".") + "-planes-readsb-prod-0";
+  try { const u = partsOf(await json("https://api.github.com/repos/" + repo + "/releases/tags/" + tag, { headers: ghH() }, 2), repo); if (u.length) return u; } catch (e) { /* not that tag */ }
+  for (let page = 1; page <= 5; page++) {
+    let list; try { list = await json("https://api.github.com/repos/" + repo + "/releases?per_page=100&page=" + page, { headers: ghH() }, 2); } catch (e) { return null; }
+    if (!Array.isArray(list) || !list.length) return null;
+    const hit = list.find((r) => typeof r.tag_name === "string" && r.tag_name.startsWith("v" + d.replace(/-/g, ".") + "-planes-readsb-prod"));
+    if (hit) { const u = partsOf(hit, repo); return u.length ? u : null; }
+  }
+  return null;
+}
+// one day's history cut around the windows in spec -> {key: [aircraft]} or null (with the reason in err)
+function cutDay(urls, spec, outDir) {
+  const tmp = fs.mkdtempSync(path.join(outDir, ".x-")), sp = path.join(tmp, "spec.json"), op = path.join(tmp, "out.json");
+  fs.writeFileSync(sp, JSON.stringify(spec));
+  // downloaded to disk first, then read: a streamed curl | python broke once on this 3.4 GB file (aircraft thread, 15 Dec).
+  // URLs come from the release listing (checked to be adsb.lol's release files); passed as arguments, never shell text
+  const script = 'x="$1"; s="$2"; o="$3"; d="$4"; shift 4; set -o pipefail; i=0; for u in "$@"; do i=$((i+1)); curl -sfL --retry 3 --max-time 1500 -o "$d/part$(printf %02d $i)" "$u" || exit 7; done; cat "$d"/part* | python3 -I "$x" "$s" "$o"; r=$?; rm -f "$d"/part*; exit $r';
+  const r = spawnSync("bash", ["-c", script, "satpass", path.resolve("tools/satpass_extract.py"), sp, op, tmp, ...urls], { stdio: ["ignore", "inherit", "inherit"], timeout: 40 * 60000 });
+  let got = null;
+  try { if (r.status === 0) got = JSON.parse(fs.readFileSync(op, "utf8")); } catch (e) { got = null; }
+  fs.rmSync(tmp, { recursive: true, force: true });
+  return { got, err: got ? "" : (r.status === 7 ? "downloading" : "reading") + " the day from adsb.lol failed (exit " + r.status + ")" };
+}
+
+// On demand (netlify/functions/osap-satpass.mjs -> satpass-request.yml): one pass anywhere, any day adsb.lol has published.
+// SATPASS_RID and SATPASS_REQ come from the workflow inputs and are checked again here. Writes <out>/one.json, the single result;
+// --merge then adds it to the newest published satpass-req.json just before the push (two jobs can run at once).
+async function request(outDir) {
+  const rid = String(process.env.SATPASS_RID || "");
+  if (!/^[a-f0-9]{12}$/.test(rid)) throw new Error("bad request id");
+  const r = checkRequest(JSON.parse(process.env.SATPASS_REQ || "null"));
+  const ts = r.items.map((i) => i.t), urls = await dayAssets(r.day);
+  let ac = null, why = "";
+  if (!urls) why = "adsb.lol has no history file for " + r.day;
+  else {
+    const { got, err } = cutDay(urls, [{ key: rid, t0: Math.floor(Math.min(...ts) / 1000) - 60, t1: Math.ceil(Math.max(...ts) / 1000) + 60, bb: r.bb }], outDir);
+    if (got && Array.isArray(got[rid])) ac = got[rid]; else why = err;
+  }
+  fs.writeFileSync(path.join(outDir, "one.json"), JSON.stringify({ rid, r, ac, why }));
+  console.log("satpass request: " + (ac ? ac.length + " aircraft" : "failed: " + why));
+  // the result (with why) is published first; then the job's last step turns it FAILED
+  if (!ac && process.env.SATPASS_FAILED_MARK) fs.writeFileSync(process.env.SATPASS_FAILED_MARK, why);
+}
+// Just before a push: <out> gets the newest published files (<cur>, opened) for whatever this run did not make, and
+// satpass-req.json = the published one plus this run's request result (<one>, or "-" for none).
+export function mergeReq(one, curDir, outDir) {
+  for (const f of ["satpass-tw.json", "satpass-gulf.json", "satpass-proof.json"]) {
+    if (!fs.existsSync(path.join(outDir, f))) try { fs.copyFileSync(path.join(curDir, f), path.join(outDir, f)); } catch (e) { /* none published yet */ }
+  }
+  let cur = null; try { cur = JSON.parse(fs.readFileSync(path.join(curDir, "satpass-req.json"), "utf8")); } catch (e) { /* none yet */ }
+  if (one && one !== "-") { const o = JSON.parse(fs.readFileSync(one, "utf8")); cur = addResult(cur, o.rid, o.r, o.ac, o.why); }
+  if (cur) fs.writeFileSync(path.join(outDir, "satpass-req.json"), JSON.stringify(cur));
 }
 
 async function main() {
-  const [prevDir, outDir] = process.argv.slice(2);
-  if (!prevDir || !outDir) { console.error("usage: node tools/satpass_adsb.mjs <prev dir> <out dir>"); process.exit(2); }
+  const args = process.argv.slice(2);
+  if (args[0] === "--merge") return mergeReq(args[1], args[2], args[3]);
+  if (args[0] === "--request") { fs.mkdirSync(args[1], { recursive: true }); return request(args[1]); }
+  const [prevDir, outDir] = args;
+  if (!prevDir || !outDir) { console.error("usage: node tools/satpass_adsb.mjs <prev dir> <out dir> | --request <out dir> | --merge <one.json|-> <published dir> <out dir>"); process.exit(2); }
   fs.mkdirSync(outDir, { recursive: true });
   const now = Date.now(), today = day(now), state = {};
   for (const [a, A] of Object.entries(AREAS)) {
@@ -98,19 +150,11 @@ async function main() {
     if (!urls) { mine.forEach(({ p }) => { p.state = "waiting"; p.why = "adsb.lol has not published " + d + " yet"; }); continue; }
     fetched++;
     const spec = mine.map(({ a, p }) => ({ key: p.key, t0: Math.floor(p.t0 / 1000) - 60, t1: Math.ceil(p.t1 / 1000) + 60, bb: clip(union(p.items.map((i) => i.bb)), AREAS[a].bb) }));
-    const tmp = fs.mkdtempSync(path.join(outDir, ".x-")), sp = path.join(tmp, "spec.json"), op = path.join(tmp, "out.json");
-    fs.writeFileSync(sp, JSON.stringify(spec));
-    // URLs come from the release listing above (checked to be this repository's release files); passed as arguments, never shell text
-    // downloaded to disk first, then read: a streamed curl | python broke once on this 3.4 GB file (aircraft thread, 15 Dec)
-    const script = 'x="$1"; s="$2"; o="$3"; d="$4"; shift 4; set -o pipefail; i=0; for u in "$@"; do i=$((i+1)); curl -sfL --retry 3 --max-time 1500 -o "$d/part$(printf %02d $i)" "$u" || exit 7; done; cat "$d"/part* | python3 -I "$x" "$s" "$o"; r=$?; rm -f "$d"/part*; exit $r';
-    const r = spawnSync("bash", ["-c", script, "satpass", path.resolve("tools/satpass_extract.py"), sp, op, tmp, ...urls], { stdio: ["ignore", "inherit", "inherit"], timeout: 40 * 60000 });
-    let got = null;
-    try { if (r.status === 0) got = JSON.parse(fs.readFileSync(op, "utf8")); } catch (e) { got = null; }
+    const { got, err } = cutDay(urls, spec, outDir);
     for (const { p } of mine) {
       if (got && Array.isArray(got[p.key])) { p.state = "done"; p.ac = got[p.key]; delete p.why; }
-      else { p.state = "failed"; p.why = "reading " + d + " from adsb.lol failed (exit " + r.status + ")"; }
+      else { p.state = "failed"; p.why = err; }
     }
-    fs.rmSync(tmp, { recursive: true, force: true });
   }
   for (const [a, ps] of Object.entries(state)) {
     const done = ps.filter((p) => p.state === "done");

@@ -167,7 +167,7 @@
       .then(function (j) {
         var B = L().landsat.BANDS;
         LS.passes = (j.features || []).filter(function (f) { return f && f.assets && B.every(function (b) { return f.assets[b] && /^https:\/\/landsateuwest\.blob\.core\.windows\.net\//.test(f.assets[b].href || ""); }); })
-          .map(function (f) { var pr = f.properties || {}; return { id: String(f.id), t: Date.parse(pr.datetime), sat: pr.platform === "landsat-9" ? "Landsat 9" : "Landsat 8", cloud: pr["eo:cloud_cover"], urls: B.map(function (b) { return f.assets[b].href; }) }; })
+          .map(function (f) { var pr = f.properties || {}; return { id: String(f.id), t: Date.parse(pr.datetime), bb: Array.isArray(f.bbox) && f.bbox.length === 4 ? f.bbox : undefined, sat: pr.platform === "landsat-9" ? "Landsat 9" : "Landsat 8", cloud: pr["eo:cloud_cover"], urls: B.map(function (b) { return f.assets[b].href; }) }; })
           .filter(function (p) { return isFinite(p.t); });
         LS.busy = ""; draw();
       }).catch(function (e) { LS.busy = ""; LS.err = "Could not list Landsat passes: " + (e && e.message || e); draw(); });
@@ -277,40 +277,85 @@
 
   /* ---------- in the Satellite window ---------- */
   /* ---------- Check this pass ---------- */
-  function cReset() { C.run++; C.busy = ""; C.err = ""; C.rows = null; C.note = ""; C.proof = null; C.at = ""; }
+  function cReset() { C.run++; clearTimeout(C.timer); C.busy = ""; C.err = ""; C.rows = null; C.note = ""; C.proof = null; C.at = ""; C.need = false; C.job = null; }
   function getJ(u) { return fetch(u, { cache: "no-cache" }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }); }
-  function checkPass() {
+  var REQ_API = "/api/osap-satpass", REQ_LS = "osap-satpass-req";
+  function pollMs() { return W.OSAP_SATPASS_POLL || 30e3; }   // tests set a shorter wait
+  function reqMemo(k, v) { try { var m = JSON.parse(localStorage.getItem(REQ_LS) || "{}"); if (v === undefined) return m[k] || null; if (v) m[k] = v; else delete m[k]; localStorage.setItem(REQ_LS, JSON.stringify(m)); } catch (e) { return null; } }
+  function passKey() { return S.pass && S.pass.items && S.pass.items[0] ? S.sensor + ":" + S.pass.items[0].id : ""; }
+  function authed(method, body, q) {
+    var t = W.OSAP_TIER, tok = t && t.token ? t.token() : Promise.resolve(null);
+    return Promise.resolve(tok).then(function (a) {
+      if (!a) throw new Error("Sign in first.");
+      var h = { authorization: "Bearer " + a }; if (body) h["content-type"] = "application/json";
+      return fetch(REQ_API + (q || ""), { method: method, headers: h, body: body ? JSON.stringify(body) : undefined, cache: "no-store" });
+    }).then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok) { var e = new Error(j.error || "The server answered " + r.status + "."); e.status = r.status; throw e; } return j; }); });
+  }
+  function checkPass(quiet) {
     if (!S.done || !S.found.length || !S.area) return;
-    cReset(); var run = C.run, bb = S.area;
+    var job = C.job; cReset(); C.job = job; var run = C.run, bb = S.area;
     var keys = Object.keys(CHK_AREAS).filter(function (k) { var a = CHK_AREAS[k]; return bb[0] < a[2] && bb[2] > a[0] && bb[1] < a[3] && bb[3] > a[1]; });
-    if (!keys.length) { C.err = "Broadcast history is kept for passes over the Taiwan Strait and the Gulf only, and this area is outside both."; draw(); return; }
-    C.busy = "Reading the broadcasts saved around this pass…"; draw();
-    Promise.all([getJ(CHK + "satpass-proof.json")].concat(keys.map(function (k) { return getJ(CHK + "satpass-" + k + ".json"); }))).then(function (got) {
+    if (!quiet) { C.busy = "Reading the broadcasts saved around this pass…"; draw(); }
+    Promise.all([getJ(CHK + "satpass-proof.json"), getJ(CHK + "satpass-req.json")].concat(keys.map(function (k) { return getJ(CHK + "satpass-" + k + ".json"); }))).then(function (got) {
       if (run !== C.run) return;
       C.busy = ""; var pf = got[0], files = got.slice(1).filter(Boolean), M = L().match;
       if (!pf || !pf.ok || pf.rules !== M.RULES) { C.err = "The matcher did not pass its recorded test case" + (pf && pf.at ? " (last run " + pf.at.slice(0, 16).replace("T", " ") + "Z)" : "") + ", so no matches are shown."; draw(); return; }
       C.proof = pf;
-      if (!files.length) { C.err = "Could not read the saved broadcasts (owner only)."; draw(); return; }
       var tiles = {}; S.found.forEach(function (f) { tiles[f.tile] = 1; });
       var rec = null, file = null;
-      files.forEach(function (F) { (F.passes || []).forEach(function (p) { if (!rec && (p.items || []).some(function (i) { return tiles[i.id]; })) { rec = p; file = F; } }); });
-      if (!rec) { C.err = "This pass is not in the broadcast history yet. It keeps Sentinel-2 passes for 10 days and Landsat passes for 21 days, and adds each day after adsb.lol publishes it (runs 06:17 and 18:17 UTC)."; draw(); return; }
-      if (rec.state !== "done" || !Array.isArray(rec.ac)) { C.err = "Broadcasts for this pass are not in yet" + (rec.why ? ": " + rec.why : "") + ". No match is not the same as no aircraft."; draw(); return; }
+      // a finished on-demand result first (newest first in its file), then the nightly watch areas
+      files.forEach(function (F) { (F.passes || []).forEach(function (p) { if ((!rec || (rec.state !== "done" && p.state === "done")) && (p.items || []).some(function (i) { return tiles[i.id]; })) { rec = p; file = F; } }); });
+      var mine = reqMemo(passKey());
+      if (rec && mine && rec.rid === mine.rid && rec.state === "done") { reqMemo(passKey(), null); C.job = null; }
+      if (!rec || rec.state !== "done" || !Array.isArray(rec.ac)) {
+        C.need = true;
+        if (rec && rec.why) C.err = "Broadcasts for this pass are not in" + (rec.state === "failed" ? "" : " yet") + ": " + rec.why + ". No match is not the same as no aircraft.";
+        if (mine && (!C.job || C.job.rid !== mine.rid)) { C.job = { rid: mine.rid, state: "QUEUED" }; poll(run); }
+        draw(); return;
+      }
+      C.need = false; C.job = null; clearTimeout(C.timer);
       C.at = file.at || ""; C.credit = file.credit || "Aircraft positions: adsb.lol (Open Database License)";
       C.rows = S.found.map(function (f) {
         var it = (rec.items || []).filter(function (i) { return i.id === f.tile; })[0]; if (!it) return { grade: "unknown" };
         var r1 = (f.ro.readings || []).filter(function (r) { return r.s === 1; })[0]; if (!r1 || !isFinite(f.ro.app)) return { grade: "unknown" };
-        var b = it.bb, ps = { sensor: rec.sensor, t: it.t, clat: (b[1] + b[3]) / 2, clon: (b[0] + b[2]) / 2 };
+        var b = it.bb || rec.bb || S.area, ps = { sensor: rec.sensor, t: it.t, clat: (b[1] + b[3]) / 2, clon: (b[0] + b[2]) / 2 };
         return M.pass([{ lat: f.lat, lon: f.lon, app: f.ro.app, hdg: r1.hdg }], ps, rec.ac)[0];
       });
       draw();
     });
+  }
+  // On demand: a server job cuts that day's history around this pass (10-15 minutes); the receipt is kept on this device so the
+  // job is picked up again after the window or the app was closed.
+  function pull() {
+    if (!S.pass || !S.area) return;
+    var k = passKey(), its = (S.pass.items || []).slice(0, 20).map(function (i) { var o = { id: String(i.id), t: i.t }; if (i.bb) o.bb = i.bb; return o; });
+    C.err = ""; C.job = { rid: "", state: "STARTING" }; draw();
+    var run = C.run;
+    authed("POST", { sensor: S.sensor, items: its, bb: S.area }).then(function (j) {
+      reqMemo(k, { rid: j.rid, at: Date.now() }); C.job = { rid: j.rid, state: j.state || "QUEUED" }; if (run === C.run) { draw(); poll(run); }
+    }).catch(function (e) { C.job = null; C.err = e.message; draw(); });
+  }
+  function poll(run) {
+    clearTimeout(C.timer);
+    C.timer = setTimeout(function () {
+      if (run !== C.run || !C.job || !C.job.rid) return;
+      authed("GET", null, "?rid=" + C.job.rid).then(function (j) {
+        if (run !== C.run) return;
+        C.job.state = j.state; C.job.created_at = j.created_at;
+        if (j.state === "COMPLETE" || j.state === "FAILED") { C.job.checks = (C.job.checks || 0) + 1; if (C.job.checks <= 8) { checkPass(true); poll(C.run); } else draw(); return; }
+        if (j.state === "CANCELLED") { reqMemo(passKey(), null); draw(); return; }
+        draw(); poll(run);
+      }).catch(function (e) { if (run === C.run) { C.err = e.message; draw(); if (e.status !== 503) poll(run); } });
+    }, C.job && C.job.state === "COMPLETE" ? 2 * pollMs() : pollMs());
   }
   function chkHtml() {
     if (!S.done || !S.found.length) return "";
     var h = '<div class="row"><button type="button" data-satpl="check" title="Pair each find with a broadcasting aircraft (ADS-B) at the moment of the pass">Check this pass against broadcasts</button></div>';
     if (C.busy) h += '<p class="mut" role="status">' + esc(C.busy) + "</p>";
     if (C.err) h += '<p class="mut" role="status" style="font-size:12px">' + esc(C.err) + "</p>";
+    if (C.job) h += '<p class="mut" role="status" style="font-size:12px">Job ' + esc(C.job.rid || "…") + ": " + esc({ STARTING: "starting", QUEUED: "queued", RUNNING: "downloading and reading that day from adsb.lol", COMPLETE: "done, waiting for the result to show (up to 5 minutes)", FAILED: "failed", CANCELLED: "cancelled" }[C.job.state] || C.job.state) +
+      (C.job.created_at ? ", started " + esc(C.job.created_at.slice(11, 16)) + "Z" : "") + ". It keeps running if you close the app.</p>";
+    if (C.need && (!C.job || C.job.state === "FAILED" || C.job.state === "CANCELLED")) h += '<p class="mut" style="font-size:12px;margin:2px 0">This pass has no saved broadcasts. OSAP can pull them from adsb.lol for any day it has published (from 2023), which takes 10 to 15 minutes.</p><div class="row"><button type="button" data-satpl="pull">Pull broadcasts for this pass</button></div>';
     if (!C.rows) return h;
     var n = function (g) { return C.rows.filter(function (r) { return r.grade === g; }).length; };
     h += '<p style="margin:4px 0" role="status"><b>' + n("matched") + " matched</b> to a broadcasting aircraft, " + n("possible") + " possibly, <b>" + n("none") + " with no broadcast that fits</b>.</p>";
@@ -368,8 +413,8 @@
   }
   D.addEventListener("click", function (e) {
     var t = e.target.closest && e.target.closest("[data-satpl]"); if (!t) return;
-    var v = t.getAttribute("data-satpl"); if (v === "check") checkPass(); else if (v === "clear") clear(); else if (v === "lslist") lsList(); else if (/^ls\d+$/.test(v)) runL(+v.slice(2)); else show(+v);
+    var v = t.getAttribute("data-satpl"); if (v === "check") checkPass(); else if (v === "pull") pull(); else if (v === "clear") clear(); else if (v === "lslist") lsList(); else if (/^ls\d+$/.test(v)) runL(+v.slice(2)); else show(+v);
   });
-  W.OSAP_SATPLANES = { run: run, into: into, clear: clear, landsatList: lsList, landsatRun: runL, check: checkPass, checkState: function () { return { busy: C.busy, err: C.err, rows: C.rows, proof: C.proof }; }, landsatState: function () { return { busy: LS.busy, err: LS.err, passes: LS.passes ? LS.passes.map(function (p) { return { id: p.id, t: p.t, sat: p.sat, cloud: p.cloud }; }) : null }; },
+  W.OSAP_SATPLANES = { run: run, into: into, clear: clear, landsatList: lsList, landsatRun: runL, check: checkPass, checkState: function () { return { busy: C.busy, err: C.err, rows: C.rows, proof: C.proof, need: C.need, job: C.job ? { rid: C.job.rid, state: C.job.state } : null }; }, landsatState: function () { return { busy: LS.busy, err: LS.err, passes: LS.passes ? LS.passes.map(function (p) { return { id: p.id, t: p.t, sat: p.sat, cloud: p.cloud }; }) : null }; },
     state: function () { return { sensor: S.sensor, proof: S.proof, busy: S.busy, err: S.err, done: S.done, onMap: S.grp ? S.grp.getLayers().filter(function (l) { return l instanceof Lf.CircleMarker; }).length : 0, notes: S.notes.slice(), found: S.found.map(function (p) { return { sensor: p.sensor, lat: p.lat, lon: p.lon, line: p.ro.line, pick: p.ro.pick, why: p.ro.why, readings: p.ro.readings, rms: p.f.rms, tile: p.tile, pic: !!p.pic }; }) }; } };
 })();

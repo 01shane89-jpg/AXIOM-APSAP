@@ -21,6 +21,7 @@ on:
 permissions:
   contents: write
 
+# on-demand requests may publish meanwhile; tools/satpass_publish.sh merges with the newest files at push time
 concurrency:
   group: refresh-satpass-${{ github.ref }}
   cancel-in-progress: false
@@ -47,14 +48,10 @@ jobs:
           mkdir -p /tmp/sp/prev /tmp/sp/out
           # carry on from the last published files (passes already cut are not downloaded again)
           git fetch -q --depth=1 origin "$TARGET" 2>/dev/null && git archive FETCH_HEAD | tar -x -C /tmp/sp/prev 2>/dev/null || true
-          node tools/seal_owner.mjs --open --drop /tmp/sp/prev/satpass-tw.json /tmp/sp/prev/satpass-gulf.json /tmp/sp/prev/satpass-proof.json
+          node tools/seal_owner.mjs --open --drop /tmp/sp/prev/satpass-tw.json /tmp/sp/prev/satpass-gulf.json /tmp/sp/prev/satpass-proof.json /tmp/sp/prev/satpass-req.json
           node tools/satpass_proof.mjs /tmp/sp/out/satpass-proof.json || touch /tmp/sp/proof-red
           node tools/satpass_adsb.mjs /tmp/sp/prev /tmp/sp/out
           rm -rf /tmp/sp/out/.x-*
-          node tools/seal_owner.mjs /tmp/sp/out
-          node tools/seal_owner.mjs --check /tmp/sp/out
-          git worktree add -q --detach /tmp/spwt
-          cd /tmp/spwt && git checkout -q --orphan satpass && git rm -rfq . 2>/dev/null; cp /tmp/sp/out/satpass-*.json . && git add satpass-*.json &&
-            git commit -qm "Broadcasts around satellite passes $(date -u +%FT%H:%MZ)" && git push -q -f origin "HEAD:refs/heads/$TARGET"
+          tools/satpass_publish.sh - /tmp/sp/out
       - name: Planted case fired
         run: test ! -f /tmp/sp/proof-red || { echo "::error::The Check this pass matcher did not fire on its recorded Gulf pass (tools/satpass_proof.mjs)"; exit 1; }

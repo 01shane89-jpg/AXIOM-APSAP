@@ -66,7 +66,7 @@ PL.landsat.BANDS.forEach((b, k) => { LB[b] = Buffer.from(G.writeArrayBuffer(lall
   ModelPixelScale: [30, 30, 0], ModelTiepoint: [0, 0, 0, LE0, LN0, 0], ProjectedCSTypeGeoKey: 32639, GTModelTypeGeoKey: 1, GTRasterTypeGeoKey: 1 })); });
 const lsw = PL.utmInv(LE0 + 50, LN0 - LFX.h * 30 + 50, 39, false), lne = PL.utmInv(LE0 + LFX.w * 30 - 50, LN0 - 50, 39, false);
 const LAREA = [[lsw[0], lsw[1]], [lsw[0], lne[1]], [lne[0], lne[1]], [lne[0], lsw[1]]];
-const LSTAC = { type: "FeatureCollection", features: [{ type: "Feature", id: "LC08_L2SP_162042_20261125_02_T1",
+const LSTAC = { type: "FeatureCollection", features: [{ type: "Feature", id: "LC08_L2SP_162042_20261125_02_T1", bbox: [51.3307, 24.9247, 53.6286, 27.0409],
   properties: { datetime: "2026-11-25T06:58:40.816290Z", "eo:cloud_cover": 0.22, platform: "landsat-8" },
   assets: Object.fromEntries(PL.landsat.BANDS.map((b) => [b, { href: LBLOB + "LC08_L2SP_162042_20261125_20261203_02_T1_" + b + ".TIF" }])) }] };
 const llog = { search: [], token: 0, bands: [], full: 0 };
@@ -221,6 +221,29 @@ async function openWindow(p, area, zoom) {
   await p.waitForFunction(() => window.OSAP_SATPLANES.checkState().err, null, { timeout: 10000 });
   const ck3 = await p.evaluate(() => window.OSAP_SATPLANES.checkState());
   ok(/not in yet/.test(ck3.err) && /not the same as no aircraft/.test(ck3.err), "a pass still waiting for its day says so, never \"no aircraft\" " + ck3.err);
+  // on demand: a pass with no saved broadcasts offers "Pull broadcasts"; the job's receipt is polled until the result shows
+  sp.gulf.passes = [];
+  let apiLog = [], jobState = "RUNNING";
+  await ctx.route(/\/api\/osap-satpass/, (r) => {
+    const q = r.request(); apiLog.push(q.method() + " " + (q.headers().authorization || ""));
+    if (q.method() === "POST") { apiLog.body = JSON.parse(q.postData() || "{}"); return r.fulfill({ status: 202, contentType: "application/json", body: JSON.stringify({ rid: "0123456789ab", state: "QUEUED" }) }); }
+    if (jobState === "COMPLETE") sp.req = { rules: "satpass-v1", area: "requests", at: "2026-12-16T13:40:00Z", credit: "Aircraft positions: adsb.lol (Open Database License)",
+      passes: [{ rid: "0123456789ab", key: "req:0123456789ab", sensor: "landsat", state: "done", bb: [51.9, 26.0, 52.2, 26.3], items: [{ id: "LC08_L2SP_162042_20261125_02_T1", t: MFX.pass.t, bb: [51.3307, 24.9247, 53.6286, 27.0409] }], ac: MFX.ac }] };
+    return r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ rid: "0123456789ab", state: jobState, created_at: "2026-12-16T13:30:00Z" }) });
+  });
+  await ctx.route(/\/locked\/live-satpass\/satpass-req\.json$/, (r) => sp.req ? r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(sp.req) }) : r.fulfill({ status: 404, body: "" }));
+  await p.evaluate(() => { window.OSAP_SATPASS_POLL = 300; window.OSAP_TIER = Object.assign(window.OSAP_TIER || {}, { token: () => Promise.resolve("test-token") }); localStorage.removeItem("osap-satpass-req"); });
+  await p.click('#satpl button[data-satpl="check"]');
+  await p.waitForSelector('#satpl button[data-satpl="pull"]', { timeout: 10000 });
+  ok(/no saved broadcasts/.test(await p.textContent("#satpl")) && (await p.evaluate(() => window.OSAP_SATPLANES.checkState().need)), "a pass with no saved broadcasts offers to pull them, with the wait said");
+  await p.click('#satpl button[data-satpl="pull"]');
+  await p.waitForFunction(() => { const j = window.OSAP_SATPLANES.checkState().job; return j && j.state === "RUNNING"; }, null, { timeout: 10000 });
+  ok(apiLog[0] === "POST Bearer test-token" && apiLog.body.sensor === "landsat" && apiLog.body.items[0].id === "LC08_L2SP_162042_20261125_02_T1" && apiLog.body.items[0].bb && apiLog.body.bb.length === 4, "Pull sends the pass, its scene box and the area, signed in " + JSON.stringify(apiLog.body).slice(0, 160));
+  ok(/Job 0123456789ab: downloading and reading that day/.test(await p.textContent("#satpl")) && /keeps running if you close the app/.test(await p.textContent("#satpl")) && (await p.evaluate(() => JSON.parse(localStorage.getItem("osap-satpass-req") || "{}")["landsat:LC08_L2SP_162042_20261125_02_T1"].rid)) === "0123456789ab", "the job's state shows and its receipt is kept on the device");
+  jobState = "COMPLETE";
+  await p.waitForFunction(() => window.OSAP_SATPLANES.checkState().rows, null, { timeout: 15000 });
+  const ck4 = await p.evaluate(() => window.OSAP_SATPLANES.checkState());
+  ok(ck4.rows[0].grade === "matched" && ck4.rows[0].call === "UAE9N" && !ck4.job && !(await p.evaluate(() => localStorage.getItem("osap-satpass-req") || "")).includes("0123456789ab"), "when the job is done the pulled broadcasts match the A380, and the receipt is cleared " + JSON.stringify(ck4.rows));
   // a broken rule: the recorded aircraft no longer gives a find, so nothing is searched and the window says so
   const reads = llog.bands.length;
   await p.evaluate(() => { const P = window.OSAP_PLANES_PROOF.landsat, real = P.bands; P.bands = function () { return new Uint16Array(real().length).fill(9000); }; });
