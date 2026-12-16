@@ -9,10 +9,12 @@
 //   - no check run on the head commit failed, timed out or needs action
 //   - its checks ran on top of every code change on main (16 Dec 2026 CEO brief, Shane "action all"): if a person's
 //     commit or a merged PR landed on main after the branch's base, the PR waits. Data-bot refreshes ([bot] authors
-//     such as asap-flood-refresh) do not count, or no PR would ever be current. The bot then brings ONE waiting PR up
-//     to date per run (update-branch) and starts "Check index.html" on it, because a push made with the workflow token
-//     starts no pull_request run. Reason: 15 Dec #1199 and #1151 were each green alone, merged 5 s apart, and together
-//     hung a browser check; main was red ~5 h.
+//     such as asap-flood-refresh) do not count, or no PR would ever be current. Reason: 15 Dec #1199 and #1151 were
+//     each green alone, merged 5 s apart, and together hung a browser check; main was red ~5 h.
+//     The bot does NOT bring a waiting PR up to date (16 Dec 2026, Shane approved): GitHub refuses the workflow token's
+//     update-branch once main has changed a workflow file, and this bot is not given the "workflows" permission. The
+//     PR's own thread merges main into its branch; its checks then run as usual and the bot merges it once green.
+//     If an older bot update left a head with no checks, the bot still starts "Check index.html" on it.
 //   - no "hold" / "do not merge" label, and no merge-order note in the body that is still open:
 //     "do not merge", "never merge" and "hold this" always stop it; "after #N", "stacked on #N", "depends on #N"
 //     stop it until every #N named there is merged or closed.
@@ -75,7 +77,7 @@ export function decide(pr, runs, state, repo, missing) {
   }
   for (const r of latest.values()) if (r.status === "completed" && BAD.has(r.conclusion)) why.push(r.name + " " + r.conclusion);
   const reasons = [...new Set(why)];
-  // Bring it up to date only when being behind is the one thing left besides checks that never ran on this head.
+  // update = being behind main is the one thing left (the bot reports it; the PR's thread brings it up to date).
   const rest = reasons.filter((w) => !w.startsWith(BEHIND));
   return { merge: reasons.length === 0, why: reasons, update: reasons.length > 0 && rest.length === 0 };
 }
@@ -103,7 +105,7 @@ async function main() {
   for (const p of list.json) cache.set(p.number, "open");
   const named = new Set(list.json.flatMap((p) => orderNotes(p.body).waitsOn).filter((n) => !cache.has(n)));
   for (const n of named) { const r = await api("/issues/" + n); if (r.ok) cache.set(n, r.json.state); } // a merged PR is "closed"
-  let merged = 0, failed = 0, updated = 0;
+  let merged = 0, failed = 0, waiting = 0;
   for (const p0 of list.json.sort((a, b) => a.number - b.number)) {
     if (merged >= max) break;
     if (p0.draft) { console.log(`#${p0.number} skip: draft`); continue; }
@@ -128,18 +130,12 @@ async function main() {
         continue;
       }
     }
-    if (!d.merge && d.update && updated < 1) {
-      // only the oldest waiting PR per run, so the runners are not flooded and each proves itself on the newest main
-      if (dry) { console.log(`#${pr.number} WOULD UPDATE from main: ${d.why.join("; ")}`); updated++; continue; }
-      const u = await api(`/pulls/${pr.number}/update-branch`, { method: "PUT", body: JSON.stringify({ expected_head_sha: pr.head.sha }) });
-      if (!u.ok) { failed++; console.log(`#${pr.number} update from main refused: HTTP ${u.status} ${u.json?.message || ""}`); continue; }
-      updated++;
-      let sha = pr.head.sha;
-      for (let i = 0; i < 12 && sha === pr.head.sha; i++) { await new Promise((r) => setTimeout(r, 5000)); sha = (await api("/pulls/" + pr.number)).json?.head?.sha || sha; }
-      if (sha === pr.head.sha) { console.log(`#${pr.number} updating from main; checks start on the next run`); continue; }
-      const r = await api(`/actions/workflows/check-index.yml/dispatches`, { method: "POST", body: JSON.stringify({ ref: pr.head.ref }) });
-      console.log(`#${pr.number} brought up to date (${sha.slice(0, 7)}), checks ${r.ok ? "started" : "not started: HTTP " + r.status}`);
-      if (!r.ok) failed++;
+    if (!d.merge && d.update) {
+      // Never pushes to a PR branch any more (16 Dec 2026, Shane "Do it"): once main changed a workflow file, the
+      // workflow token's update-branch was refused (HTTP 403, no "workflows" permission) and every run failed. The PR's
+      // own thread brings it up to date; this run only says so and does not count it as a failure.
+      waiting++;
+      console.log(`#${pr.number} waits for its thread to bring it up to date: ${d.why.join("; ")}`);
       continue;
     }
     if (!d.merge) { console.log(`#${pr.number} skip: ${d.why.join("; ")}`); continue; }
@@ -155,7 +151,7 @@ async function main() {
       if (!r.ok) failed++;
     }
   }
-  console.log(`auto-merge: ${merged} merged, ${updated} brought up to date, ${failed} refused or failed`);
+  console.log(`auto-merge: ${merged} merged, ${waiting} waiting to be brought up to date by their thread, ${failed} refused or failed`);
   if (failed) process.exitCode = 1;
 }
 if (import.meta.url === `file://${process.argv[1]}`) await main();
