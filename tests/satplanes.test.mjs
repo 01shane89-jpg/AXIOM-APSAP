@@ -17,6 +17,9 @@ for (const s of IX) {
   const B = [0, 1, 2, 3].map((k) => all.subarray(k * n, (k + 1) * n));
   const r = L.detect({ b02: B[0], b08: B[1], b03: B[2], b04: B[3], w: s.w, h: s.h, off: s.off });
   ok(r.rules === "s2planes-v1" && r.found.length === s.planes, `${s.name} (${s.scene}): ${s.planes} find(s)`, r.found);
+  // grey mode (s2planes-g1): the same answers, plus the grey military aircraft v1 misses (Gulf of Mexico, 20 Oct 2026)
+  const g = L.detect({ b02: B[0], b08: B[1], b03: B[2], b04: B[3], w: s.w, h: s.h, off: s.off, grey: true });
+  ok(g.rules === "s2planes-g1" && g.found.length === s.planesGrey && g.found.every((f) => f.bands === (s.planes ? undefined : 3)), `${s.name}: grey mode ${s.planesGrey} find(s)` + (s.note ? " (" + s.note + ")" : ""), g.found);
   for (const f of r.found) {
     const o = L.readOut(f, { trackDeg: 192 });
     ok(f.rms <= 0.6 && o.app >= 40 && o.app <= 480, `${s.name}: fits the band timing and an aircraft's apparent speed`, { rms: f.rms, app: o.app });

@@ -111,6 +111,7 @@ async function openWindow(p, area, zoom) {
   await p.waitForSelector(".leaflet-popup-content", { timeout: 5000 });
   const pop = await p.textContent(".leaflet-popup-content");
   ok(/Possible aircraft in flight/.test(pop) && /Not identified/.test(pop) && /flight tracking/.test(pop) && /s2planes-v1/.test(pop) && /not certain/.test(pop) && /height/.test(pop), "pop-up: possible aircraft, which way not certain, not identified, height caveat, rule set");
+  ok(st.grey === true && f.bands === 4 && /grey military/.test(row) && /5 with grey mode/.test(row) && /s2planes-g1/.test(row), "grey mode on by default: a four-picture find stays a four-picture find, and the window states the grey-aircraft numbers");
   ok(await p.evaluate(() => { const i = document.querySelector(".leaflet-popup-content img"); return !!i && /^data:image\/png/.test(i.src) && i.naturalWidth === 44; }), "pop-up shows the smear itself (44 x 44 px of the bands)");
   if (OUT) await p.screenshot({ path: OUT + "/satplanes-popup.png" });
   // dark theme: the pop-up's grey notes use the theme's muted color, so they stay readable (4.5:1) on the dark panel
@@ -153,6 +154,12 @@ async function openWindow(p, area, zoom) {
     return { stop: window.OSAP_SPLIT.stop(document.getElementById("satba")), report: !!b && !b.hidden && r.height > 0 && r.bottom > 0 && r.top < innerHeight && /Possible aircraft in flight/.test(b.textContent) }; });
   ok(sh.stop === "min" && sh.report, "phone: Show from a full window drops it to Map and the report shows " + JSON.stringify(sh));
   if (OUT) await p.screenshot({ path: OUT + "/satplanes-phone-show.png" });
+  await p.evaluate(() => window.OSAP_SPLIT.stop(document.getElementById("satba"), "full")); await p.waitForTimeout(200);
+  await p.uncheck("#satpl input[data-satpl-grey]");
+  await p.click('#satba button[data-sat="planes"]');
+  await p.waitForFunction(() => window.OSAP_SATPLANES.state().done, null, { timeout: 30000 });
+  const off = await p.evaluate(() => ({ st: window.OSAP_SATPLANES.state(), saved: localStorage.getItem("osap-satpl-grey"), txt: document.querySelector("#satpl").textContent }));
+  ok(off.st.grey === false && off.saved === "0" && off.st.found.length === 1 && /none without grey mode/.test(off.txt) && !/s2planes-g1/.test(off.txt), "phone: grey mode off is remembered, the same find, and the text says what is lost " + JSON.stringify({ g: off.st.grey, saved: off.saved }));
   ok(errors.length === 0, "phone: no page errors " + JSON.stringify(errors));
   await ctx.close();
 }

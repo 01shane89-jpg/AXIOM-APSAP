@@ -7,7 +7,8 @@
   "off": 1000,
   "planes": 1,
   "x0": 478,
-  "y0": 0
+  "y0": 0,
+  "planesGrey": 1
  },
  {
   "name": "dxb-city",
@@ -17,7 +18,8 @@
   "off": 1000,
   "planes": 1,
   "x0": 1949,
-  "y0": 50
+  "y0": 50,
+  "planesGrey": 1
  },
  {
   "name": "ny-shore",
@@ -27,7 +29,8 @@
   "off": 1000,
   "planes": 1,
   "x0": 108,
-  "y0": 398
+  "y0": 398,
+  "planesGrey": 1
  },
  {
   "name": "channel-sea",
@@ -37,7 +40,8 @@
   "off": 1000,
   "planes": 1,
   "x0": 196,
-  "y0": 3516
+  "y0": 3516,
+  "planesGrey": 1
  },
  {
   "name": "channel-town",
@@ -47,7 +51,8 @@
   "off": 1000,
   "planes": 0,
   "x0": 4888,
-  "y0": 4971
+  "y0": 4971,
+  "planesGrey": 0
  },
  {
   "name": "channel-roofs",
@@ -57,6 +62,31 @@
   "off": 1000,
   "planes": 0,
   "x0": 4844,
-  "y0": 4898
+  "y0": 4898,
+  "planesGrey": 0
+ },
+ {
+  "name": "gulf-grey-c17",
+  "scene": "S2A_16RCV_20261020_0_L2A",
+  "w": 96,
+  "h": 96,
+  "off": 1000,
+  "planes": 0,
+  "planesGrey": 1,
+  "x0": 1158,
+  "y0": 5618,
+  "note": "RAF C-17 ZZ173 (RRR6208, grey) at 36,000 ft over forest, heard on ADS-B; s2planes-v1 misses it"
+ },
+ {
+  "name": "gulf-grey-c130j",
+  "scene": "S2A_16RBU_20261020_0_L2A",
+  "w": 96,
+  "h": 96,
+  "off": 1000,
+  "planes": 0,
+  "planesGrey": 1,
+  "x0": 2630,
+  "y0": 8596,
+  "note": "WC-130J 96-5300 (TEAL88, grey) at 23,250 ft over marsh, heard on ADS-B; s2planes-v1 misses it"
  }
 ]

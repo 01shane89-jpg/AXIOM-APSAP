@@ -46,6 +46,14 @@
   var SIGMAS = 8;            // threshold floor in multiples of the picture's own spread (see threshold())
   var PEAK_SHARE = 0.02;     // per band, peaks per pixel; a picture with more is cloud or glare and is not searched further
   var V_MIN = 40, V_MAX = 330; // plausible ground speeds (m/s) for the "only one reading fits" cue
+  /* GREY MODE (rules "s2planes-g1", 16 Dec 2026, opt-in: detect({ ..., grey: true })). On two clear Gulf of Mexico passes (20 Oct
+     2026, checked against ADS-B) s2planes-v1 found every white aircraft from business-jet size up but 0 of 9 grey military
+     aircraft: over forest the near-infrared picture is bright and busy (its threshold sits at the 0.10 cap) and a grey C-17 or
+     C-130J does not stand out in it, so the four-image test failed on the near-infrared image alone. Grey mode accepts blue,
+     green and red when the near-infrared image is missing, with a tighter fit and a longer minimum smear (three points prove
+     less than four). Each such find says bands: 3. Same thresholds otherwise: a grey fighter over open sea (0.016 above the
+     water) is still below the 0.035 peak floor and is still missed. */
+  var RULES_GREY = "s2planes-g1", FIT_MAX3 = 0.35, D_MIN3 = 6;
 
   function refl(a, off, n) {
     var r = new Float32Array(n), ok = new Uint8Array(n);
@@ -115,12 +123,13 @@
   }
   function at(H, w, h, x, y) { var X = Math.round(x), Y = Math.round(y); return X >= 0 && Y >= 0 && X < w && Y < h ? H[Y * w + X] : 0; }
   /* fit the four positions to p0 + f*D (f = FR) by least squares; returns D and the rms distance */
-  function fit(pts) {
-    var mf = 0, mx = 0, my = 0; for (var k = 0; k < 4; k++) { mf += FR[k] / 4; mx += pts[k][0] / 4; my += pts[k][1] / 4; }
-    var sff = 0, sfx = 0, sfy = 0; for (k = 0; k < 4; k++) { var df = FR[k] - mf; sff += df * df; sfx += df * (pts[k][0] - mx); sfy += df * (pts[k][1] - my); }
+  function fit(pts) {   // pts[k] null = band k not used (the near-infrared image in the grey/land mode)
+    var K = [0, 1, 2, 3].filter(function (k) { return pts[k]; }), nk = K.length, mf = 0, mx = 0, my = 0;
+    K.forEach(function (k) { mf += FR[k] / nk; mx += pts[k][0] / nk; my += pts[k][1] / nk; });
+    var sff = 0, sfx = 0, sfy = 0; K.forEach(function (k) { var df = FR[k] - mf; sff += df * df; sfx += df * (pts[k][0] - mx); sfy += df * (pts[k][1] - my); });
     var dx = sfx / sff, dy = sfy / sff, x0 = mx - mf * dx, y0 = my - mf * dy, e = 0;
-    for (k = 0; k < 4; k++) { var ex = x0 + FR[k] * dx - pts[k][0], ey = y0 + FR[k] * dy - pts[k][1]; e += ex * ex + ey * ey; }
-    return { d: [dx, dy], p0: [x0, y0], rms: Math.sqrt(e / 4) };
+    K.forEach(function (k) { var ex = x0 + FR[k] * dx - pts[k][0], ey = y0 + FR[k] * dy - pts[k][1]; e += ex * ex + ey * ey; });
+    return { d: [dx, dy], p0: [x0, y0], rms: Math.sqrt(e / nk) };
   }
   /* contrail: mean red brightness along the line 8..60 px either side of the plane (only beyond its own four images) */
   function contrail(H, w, h, x, y, d) {
@@ -140,7 +149,9 @@
     var w = o.w, h = o.h, n = w * h, off = o.off || 0;
     var B = [o.b02, o.b08, o.b03, o.b04].map(function (a) { return highpass(refl(a, off, n), w, h); });
     var P = B.map(function (H) { return peaks(H, w, h); });
-    var res = { rules: RULES, found: [], peaks: P.map(function (p) { return p ? p.length : -1; }) };
+    var grey = !!o.grey;
+    var res = { rules: grey ? RULES_GREY : RULES, found: [], peaks: P.map(function (p) { return p ? p.length : -1; }) };
+    if (grey && !P[1]) P[1] = [];                                   // grey mode: a near-infrared picture too busy to use is left out
     if (P.some(function (p) { return !p; })) { res.tooBusy = true; return res; }
     var CELL = 8, G = P.map(function (p) { return grid(p, CELL); }), used = {};
     P[3].forEach(function (r) {            // each red peak = the plane's last image
@@ -155,23 +166,28 @@
         if (at(B[0], w, h, r[0], r[1]) > GONE * bl[2]) return;            // blue still bright at the red spot: not moving
         var pts = [bl, null, null, r];
         for (var m = 1; m <= 2; m++) {
-          var j = near(P[m], G[m], CELL, bl[0] + FR[m] * dx, bl[1] + FR[m] * dy, 1.8); if (j < 0) return; pts[m] = P[m][j];
+          var j = near(P[m], G[m], CELL, bl[0] + FR[m] * dx, bl[1] + FR[m] * dy, 1.8);
+          if (j < 0) { if (m === 1 && grey) continue; return; }
+          pts[m] = P[m][j];
         }
+        var three = !pts[1];
         // each image belongs to one band only: where band m saw the object, a band n that looked 3 px or more away sees
         // much less there (a roof or a wave is bright in every band at once)
         for (m = 0; m < 4; m++) for (var q = 0; q < 4; q++) {
-          if (q === m || Math.abs(FR[m] - FR[q]) * D < SEP_MIN) continue;
+          if (q === m || Math.abs(FR[m] - FR[q]) * D < SEP_MIN || !pts[m] || (three && q === 1)) continue;
           if (at(B[q], w, h, pts[m][0], pts[m][1]) > ALONE * pts[m][2]) return;
         }
-        var lo = Math.min(pts[0][2], pts[1][2], pts[2][2], pts[3][2]), hi = Math.max(pts[0][2], pts[1][2], pts[2][2], pts[3][2]);
+        var V = pts.filter(Boolean).map(function (p) { return p[2]; }), lo = Math.min.apply(null, V), hi = Math.max.apply(null, V);
         if (hi > BRIGHT_RATIO * lo) return;                                            // four images of one object are of similar brightness
-        var f = fit(pts); if (f.rms > FIT_MAX || Math.hypot(f.d[0], f.d[1]) < D_MIN) return;
-        if (!best || f.rms < best.rms) best = { x: r[0], y: r[1], d: f.d, rms: f.rms, peak: r[2], bi: bl[3] };
+        var f = fit(pts); if (f.rms > (three ? FIT_MAX3 : FIT_MAX) || Math.hypot(f.d[0], f.d[1]) < (three ? D_MIN3 : D_MIN)) return;
+        if (!best || (three ? 1 : 0) < (best.three ? 1 : 0) || ((three ? 1 : 0) === (best.three ? 1 : 0) && f.rms < best.rms)) best = { x: r[0], y: r[1], d: f.d, rms: f.rms, peak: r[2], bi: bl[3], three: three };
       });
       if (!best || used[best.bi]) return;
       used[best.bi] = 1;
       best.contrail = contrail(B[3], w, h, r[0], r[1], best.d);
-      res.found.push({ x: rd(best.x), y: rd(best.y), d: [rd(best.d[0]), rd(best.d[1])], rms: rd(best.rms), peak: Math.round(best.peak * 1000) / 1000, contrail: best.contrail });
+      var it = { x: rd(best.x), y: rd(best.y), d: [rd(best.d[0]), rd(best.d[1])], rms: rd(best.rms), peak: Math.round(best.peak * 1000) / 1000, contrail: best.contrail };
+      if (best.three) it.bands = 3;                                   // grey mode: blue, green and red only (no near-infrared image)
+      res.found.push(it);
     });
     return res;
   }
@@ -221,7 +237,7 @@
     return 180 + Math.atan2(west, south) * 180 / Math.PI;
   }
 
-  var API = { RULES: RULES, DT: DT, FR: FR, K_PARALLAX: K_PARALLAX, detect: detect, readOut: readOut, utmInv: utmInv, trackAt: trackAt, _fit: fit };
+  var API = { RULES: RULES, RULES_GREY: RULES_GREY, DT: DT, FR: FR, K_PARALLAX: K_PARALLAX, detect: detect, readOut: readOut, utmInv: utmInv, trackAt: trackAt, _fit: fit };
   if (typeof module === "object" && module.exports) module.exports = API;
   if (typeof self !== "undefined") self.OSAP_PLANES_LIB = API;   // the page (window) and the worker (assets/osap-planes-worker.js)
 })();
