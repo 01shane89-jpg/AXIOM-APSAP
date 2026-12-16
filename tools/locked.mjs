@@ -71,9 +71,9 @@ export const LOCKED = [
     jobs: [".github/workflows/refresh-air.yml"],
   },
   {
-    id: "orbits", name: "Aircraft orbit and racetrack finder (milpat-v1)",
+    id: "orbits", name: "Aircraft orbit and racetrack finder (milpat-v2)",
     kind: "SIGINT / MASINT", groups: [], assets: [],
-    // orbits-proof.json: the planted case result (tools/milpat_proof.mjs); its recorded flights are data/locked/milpat-proof.json, sealed
+    // orbits-proof.json: the planted case result (tools/milpat_proof.mjs); its recorded flights (an orbit, a long racetrack, two training circuits) are data/locked/milpat-proof.json, sealed
     live: { "live-drones": ["orbits.json", "orbits-proof.json"] },
     jobs: [".github/workflows/refresh-drones.yml"],
   },

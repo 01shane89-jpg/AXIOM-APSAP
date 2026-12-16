@@ -1,6 +1,7 @@
 // Planted case replay for the orbit and racetrack finder (tools/milpat_proof.mjs). Made-up flights (not the sealed recorded
-// ones, which stay owner-only) prove the replay flags an orbit through the live trail builder and rule, keeps a straight flight
-// quiet, fails when either goes wrong, and marks the job red when the case cannot be read.
+// ones, which stay owner-only) prove the replay flags an orbit and a long racetrack through the live trail builder and rule,
+// keeps a straight flight and a training circuit quiet, fails when any goes wrong, and marks the job red when a case cannot
+// be read.
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -46,6 +47,38 @@ ok(!proof.result(fixture(), proof.replayAll(fixture(), broken), null, null).ok, 
 const set = { schema: proof.SET_SCHEMA, cases: [fixture(), { ...fixture(), id: "test-2", region: "second" }] };
 const resS = proof.result(set, proof.replayAll(set), null, null);
 ok(resS.ok && resS.cases.length === 2, "a set passes when every case passes");
+// milpat-v2 shapes: a long racetrack must be flagged as one; a training circuit at an airport must stay quiet
+function racetrack() {
+  const polls = [], len = 240, gap = 30, per = 2 * len + Math.PI * gap;
+  for (let m = 0; m <= 100; m += 2) {
+    const d = (m * 14) % per; let x, y;
+    if (d < len) { x = d; y = 0; } else if (d < len + Math.PI * gap / 2) { const a = (d - len) / (gap / 2); x = len + 15 * Math.sin(a); y = 15 - 15 * Math.cos(a); }
+    else if (d < 2 * len + Math.PI * gap / 2) { x = len - (d - len - Math.PI * gap / 2); y = gap; } else { const a = (d - 2 * len - Math.PI * gap / 2) / (gap / 2); x = -15 * Math.sin(a); y = 15 + 15 * Math.cos(a); }
+    const t = T0 + m * MIN;
+    polls.push({ t, ac: [{ hex: "ae0003", lat: 56.8 + y / 111.2, lon: 20 + x / (111.2 * Math.cos(56.8 * Math.PI / 180)), alt: 35000, gs: 450, t: "R135", pos_ms: t - 5000 }] });
+  }
+  return { schema: proof.CASE_SCHEMA, id: "test-rt", region: "racetrack sea", recorded: "made up", flag_label: "racetrack", polls, expect: { ae0003: "racetrack" } };
+}
+function circuit(fields) {
+  const polls = [];
+  for (let m = 0; m <= 90; m += 2) {
+    const t = T0 + m * MIN, a = (m / 8) * 2 * Math.PI, low = m % 8 === 0;
+    polls.push({ t, ac: [{ hex: "ae0004", lat: 50.95 + (6 / 111.2) * Math.cos(a), lon: 6 + (6 / 70) * Math.sin(a), alt: low ? 300 : 2500, gs: 150, t: "E3TF", pos_ms: t - 5000 }] });
+  }
+  return { schema: proof.CASE_SCHEMA, id: "test-circ", region: "circuit field", recorded: "made up", quiet_label: "training circuit", fields, polls, expect: { ae0004: false } };
+}
+const rtr = proof.replay(racetrack()).results[0];
+ok(rtr.fired && rtr.k === "racetrack", "a 240 km racetrack replayed poll by poll is flagged as a racetrack (after " + rtr.first_min + " min)");
+const asOrbit = { ...racetrack(), expect: { ae0003: "orbit" } };
+ok(!proof.replay(asOrbit).results[0].fired, "a case that expects an orbit is not satisfied by a racetrack flag (the shape is checked)");
+const circ = circuit([[50.95, 6.0]]);
+ok(!proof.replay(circ).results[0].fired, "circuits with low passes over the case's airport stay quiet");
+const v1like = { ...milpat, orbitOf: (t, a) => milpat.orbitOf(t.map((p) => [p[0], p[1], p[2], 30000]), { ...a, alt: 30000 }) };
+const resC = proof.result(circ, proof.replayAll(circ, v1like), null, null, Date.now(), v1like);
+ok(!resC.ok && /flagged the recorded training circuit \(circuit field\)/.test(resC.why), "a rule without the training test (as v1) fails the circuit case: " + resC.why);
+const full = { schema: proof.SET_SCHEMA, cases: [fixture(), racetrack(), circ] };
+const resF = proof.result(full, proof.replayAll(full), null, null);
+ok(resF.ok && resF.cases[1].flag_label === "racetrack" && resF.cases[2].quiet_label === "training circuit" && resF.cases[2].orbits === 0, "a set of orbit, racetrack and circuit passes, with each case's labels");
 let threw = false; try { proof.replay({ schema: "x" }); } catch (e) { threw = true; }
 ok(threw, "a file that is not a planted case is refused");
 const res4 = proof.result(null, null, "Unexpected token", res1);
@@ -62,6 +95,9 @@ ok(run(path.join(dir, "bad.json"), path.join(dir, "p2.json")) === 1, "command ex
 ok(run(path.join(dir, "sealed.json"), path.join(dir, "p3.json")) === 1, "command exits 1 when the case is still sealed (no owner key)");
 const out = execFileSync("node", ["tools/milpat_proof.mjs", path.join(dir, "good.json"), path.join(dir, "p4.json")], { encoding: "utf8" });
 ok(/passed/.test(out) && !/ae000|K35R/i.test(out), "the job log says it passed and names no aircraft");
+fs.writeFileSync(path.join(dir, "full.json"), JSON.stringify(full));
+const outF = execFileSync("node", ["tools/milpat_proof.mjs", path.join(dir, "full.json"), path.join(dir, "p5.json")], { encoding: "utf8" });
+ok(/racetrack sea: racetrack 1\/1 flagged/.test(outF) && /circuit field: training circuit 1\/1 quiet/.test(outF) && !/ae000|R135|E3TF/.test(outF), "the log names each shape and no aircraft: " + outF.trim().slice(0, 200));
 fs.rmSync(dir, { recursive: true, force: true });
 
 // the recorded cases in the repository are sealed (the public repository never holds them plain)

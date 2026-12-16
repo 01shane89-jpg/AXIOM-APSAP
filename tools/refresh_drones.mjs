@@ -2,7 +2,7 @@
 // and other military aircraft that are broadcasting a position right now.
 //
 //   node tools/refresh_drones.mjs <out.json> [previous.json] [orbits.json]
-// The orbit and racetrack finder (rules milpat-v1) is OWNER-ONLY (tools/locked.mjs, Shane 2026-12-02): its results never go in
+// The orbit and racetrack finder (rules milpat-v2) is OWNER-ONLY (tools/locked.mjs, Shane 2026-12-02): its results never go in
 // the public out.json; they are written to orbits.json (third argument), which the workflow seals for the owner key.
 //
 // Sources (no key, no account; both allow about one request a second):
@@ -18,7 +18,8 @@
 // description, or a call sign family publicly tied to drones), and the reason is kept with the item.
 import fs from "fs";
 import { COMMERCIAL } from "./nc_strip.mjs";
-import { orbitOf, roleOf, trailStep } from "./milpat_lib.mjs";
+import { orbitOf, roleOf, trailStep, RULES as MILPAT } from "./milpat_lib.mjs";
+import { loadAirfields, airfieldNm } from "./air_tracks.mjs";
 
 const OUT = process.argv[2] || "drones.json";
 const PREV = process.argv[3] || OUT;
@@ -110,7 +111,11 @@ async function main() {
   // (not in the sold version: adsb.fi's terms are non-commercial, tools/nc_strip.mjs)
   if (!COMMERCIAL) { await sleep(1500); await pull(SRC.fi, "/mil", "military", false); }
 
-  // short trails: this snapshot plus up to 60 minutes of earlier positions from the previous file
+  // airports for the training-circuit test (milpat-v2): OurAirports airports.csv (public domain), downloaded by the workflow into
+  // AIRFIELDS; without it a low orbit counts as a circuit (quiet), never as a flag
+  const FIELDS = process.env.AIRFIELDS ? loadAirfields(process.env.AIRFIELDS) : null;
+  const opt = FIELDS ? { fieldKm: (la, lo) => airfieldNm(FIELDS, la, lo, 2, 20) * 1.852 } : {};
+  // short trails: this snapshot plus up to 90 minutes of earlier positions from the previous file
   let prev = null;
   try { prev = JSON.parse(fs.readFileSync(PREV, "utf8")); } catch (e) { prev = null; }
   const oldTrail = {};
@@ -118,10 +123,10 @@ async function main() {
   const ac = [], PATS = {};
   for (const r of seen.values()) {
     r.tr = trailStep(oldTrail[r.hex], r, now);
-    // flying an orbit or racetrack over one area (rules milpat-v1): the shape only, never a mission
+    // flying an orbit or racetrack over one area (rules milpat-v2): the shape only, never a mission
     // owner-only: kept apart in PATS, never on the public record
     delete r.pat;
-    const pat = orbitOf(r.tr, r); if (pat) { const role = roleOf(r.t); if (role) pat.role = role; PATS[r.hex] = pat; }
+    const pat = orbitOf(r.tr, r, opt); if (pat) { const role = roleOf(r.t); if (role) pat.role = role; PATS[r.hex] = pat; }
     if (!r.why) delete r.why;
     if (!r.why && ROTOR.test((r.t || "").toUpperCase())) r.rotor = true; else delete r.rotor;
     ac.push(r);
@@ -137,7 +142,7 @@ async function main() {
   };
   if (!status.some((s) => s.ok)) { console.error("every source failed", JSON.stringify(status)); process.exit(2); }
   fs.writeFileSync(OUT, JSON.stringify(out));
-  if (ORBITS) fs.writeFileSync(ORBITS, JSON.stringify({ schema: "osap-orbits/1", rules: "milpat-v1", built: out.built, pat: PATS }));
+  if (ORBITS) fs.writeFileSync(ORBITS, JSON.stringify({ schema: "osap-orbits/1", rules: MILPAT, airfields: !!FIELDS, built: out.built, pat: PATS }));
   console.log(new Date(now).toISOString().slice(11, 16) + "Z drones " + drones + ", other military " + (ac.length - drones) + ", heard without position " + out.nopos.length +
     " | " + status.map((s) => s.src + " " + s.q + (s.ok ? " " + s.n : " FAILED " + s.err)).join("; "));
   if (!primary) console.log("adsb.lol military list failed; adsb.fi used");

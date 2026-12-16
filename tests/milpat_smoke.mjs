@@ -1,4 +1,4 @@
-// Headless check of military flight patterns and emergency squawks (rules milpat-v1, tools/milpat_lib.mjs): in Map overlays >
+// Headless check of military flight patterns and emergency squawks (rules milpat-v2, tools/milpat_lib.mjs): in Map overlays >
 // Live aircraft, an aircraft flying an orbit (drones.json fixture, as on the live-drones branch) gets a dashed ring, a pop-up
 // that names the shape and says it is not a mission, and a row in "Flying an orbit or racetrack now"; All air traffic lists
 // the sweep's emergency squawks (index.json fixture) and a row takes the map there; works on a phone.
@@ -32,8 +32,8 @@ const DR = { schema: "osap-live-air/1", built: new Date(NOW - 60e3).toISOString(
   },
     { hex: "ae1234", cs: "RCH123", t: "C17", lat: 13.5, lon: 100.9, alt: 28000, gs: 420, trk: 300, pos_ms: NOW - 60e3, src: "lol", tr: [[13.4, 100.8, NOW - 180e3], [13.5, 100.9, NOW - 60e3]] }] };
 // the orbit finder is owner-only (tools/locked.mjs): its result comes from /locked/live-drones/orbits.json, never drones.json
-const ORBITS = { schema: "osap-orbits/1", rules: "milpat-v1", built: DR.built,
-  pat: { ae01ce: { k: "orbit", rules: "milpat-v1", turn: 718, min: 54, km: 22, c: [34.2, -95.4], role: "reconnaissance or surveillance type" } } };
+const ORBITS = { schema: "osap-orbits/1", rules: "milpat-v2", built: DR.built,
+  pat: { ae01ce: { k: "racetrack", rules: "milpat-v2", turn: 718, min: 54, km: 140, back: 30, c: [34.2, -95.4], role: "reconnaissance or surveillance type" } } };
 const F = ["hex", "cs", "reg", "t", "desc", "lat", "lon", "alt", "gs", "trk", "pos", "src", "sqk", "cat", "fl"];
 const INDEX = { schema: "osap-air-traffic/1", built: new Date(NOW - 60e3).toISOString(), sweep: 7, took_s: 290, cell: 10, f: F,
   sources: [{ id: "lol", name: "adsb.lol", site: "https://adsb.lol/", licence: "ODbL 1.0", nc: false, track: "https://globe.adsb.lol/?icao={hex}" }],
@@ -42,9 +42,10 @@ const INDEX = { schema: "osap-air-traffic/1", built: new Date(NOW - 60e3).toISOS
 
 let orbitAsks = 0, proofAsks = 0;
 // planted case results (tools/milpat_proof.mjs): passing on desktop, failing on the phone
-const PROOF_OK = { schema: "osap-milpat-proof/1", rules: "milpat-v1", ran: "2026-12-16T13:00:00.000Z", ok: true, last_ok: "2026-12-16T13:00:00.000Z",
-  cases: [{ id: "a", region: "western Europe", orbits: 1, orbits_fired: 1, controls: 1, controls_quiet: 1 }, { id: "b", region: "Japan", orbits: 1, orbits_fired: 1, controls: 1, controls_quiet: 1 }] };
-const PROOF_RED = { ...PROOF_OK, ran: "2026-12-17T13:00:00.000Z", ok: false, why: "the rule did not flag the recorded orbit (Japan)" };
+const PROOF_OK = { schema: "osap-milpat-proof/1", rules: "milpat-v2", ran: "2026-12-16T13:00:00.000Z", ok: true, last_ok: "2026-12-16T13:00:00.000Z",
+  cases: [{ id: "a", region: "Baltic Sea", orbits: 1, orbits_fired: 1, controls: 1, controls_quiet: 1, flag_label: "racetrack", quiet_label: "straight flight" },
+    { id: "b", region: "Japan", orbits: 0, orbits_fired: 0, controls: 1, controls_quiet: 1, flag_label: "orbit", quiet_label: "training circuit" }] };
+const PROOF_RED = { ...PROOF_OK, ran: "2026-12-17T13:00:00.000Z", ok: false, why: "the rule flagged the recorded training circuit (Japan)" };
 async function open(opts, owner = true, proof = PROOF_OK) {
   const ctx = await browser.newContext({ serviceWorkers: "block", ...opts });
   const errors = [];
@@ -68,13 +69,13 @@ for (const [name, opts] of [["desktop", { viewport: { width: 1360, height: 860 }
   const { ctx, p, errors } = await open(opts, true, name === "phone" ? PROOF_RED : PROOF_OK);
   await om(p); await p.waitForTimeout(800);
   const pl = await p.evaluate(() => (document.getElementById("air-proof") || {}).textContent || "");
-  ok(name === "phone" ? /planted case failed/.test(pl) && /Japan/.test(pl) && /broken rule/.test(pl) && /last proved able to fire on/.test(pl) : /Orbit finder last proved able to fire on/.test(pl) && /2 recorded military orbits/.test(pl) && /western Europe, Japan/.test(pl), name + ": planted case line (" + pl.slice(0, 140) + ")");
+  ok(name === "phone" ? /planted case failed/.test(pl) && /Japan/.test(pl) && /broken rule/.test(pl) && /last proved able to fire on/.test(pl) : /Orbit finder last proved able to fire on/.test(pl) && /2 recorded military flights/.test(pl) && /Baltic Sea, racetrack, straight flight; Japan, training circuit/.test(pl) && /training circuit must not/.test(pl), name + ": planted case line (" + pl.slice(0, 140) + ")");
   const st = await p.evaluate(() => document.getElementById("air-st").textContent);
   ok(/1 flying an orbit or racetrack now/.test(st), name + ": status counts the orbiting aircraft: " + st.slice(0, 200));
   ok(await p.evaluate(() => /Flying an orbit or racetrack now/.test(document.getElementById("air-list").textContent) && document.querySelectorAll('#air-list .airorb [data-airgo="ae01ce"]').length === 1 && !document.querySelector('#air-list [data-airgo="ae1234"]')), name + ": orbit list has the RC-135 and not the C-17 in transit");
   ok(await p.evaluate(() => { let n = 0; window.__asapMap.eachLayer((l) => { if (l.orbit === "ae01ce") n++; }); return n === 1; }), name + ": a dashed ring is drawn around the orbit");
   const pop = await p.evaluate(() => { let h = ""; window.__asapMap.eachLayer((l) => { if (l.getPopup && l.getPopup() && /SHINR40/.test(String(l.getPopup().getContent()))) h = l.getPopup().getContent(); }); return h.replace(/<[^>]+>/g, " ").replace(/\s+/g, " "); });
-  ok(/Flying an orbit or racetrack/.test(pop) && /turned 718° clockwise in 54 min/.test(pop) && /within 22 km/.test(pop) && /R135 is a reconnaissance or surveillance type/.test(pop) && /not a mission/.test(pop) && /milpat-v1/.test(pop), name + ": pop-up names the shape, the type's role and says not a mission (" + pop.slice(0, 120) + ")");
+  ok(/Flying a long racetrack/.test(pop) && /turned 718° clockwise in 54 min/.test(pop) && /within 140 km/.test(pop) && /coming back within 30 km/.test(pop) && /R135 is a reconnaissance or surveillance type/.test(pop) && /low circuits at airports are not flagged/.test(pop) && /not a mission/.test(pop) && /milpat-v2/.test(pop), name + ": pop-up names the shape, the type's role and says not a mission (" + pop.slice(0, 120) + ")");
   const em = await p.evaluate(() => (document.getElementById("tra-em") || {}).textContent || "");
   ok(/Emergency squawks now \(2\)/.test(em) && /THA1 · B77W · 7700 \(emergency\)/.test(em) && /7600 \(radio failure\)/.test(em) && /not confirmed/.test(em), name + ": emergency squawk list from the sweep: " + em.slice(0, 160));
   if (name === "phone") {
