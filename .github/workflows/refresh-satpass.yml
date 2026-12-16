@@ -1,0 +1,60 @@
+name: Refresh broadcasts around satellite passes (Check this pass)
+
+# Check this pass (locked "satplanes", Shane 16 Dec 2026): for every Sentinel-2 and Landsat 8/9 pass over the watch areas in
+# tools/satpass_adsb.mjs, cuts the broadcast aircraft positions (adsb.lol globe_history, Open Database License, one release a
+# day) around the pass, so the owner's satellite-planes window can pair each find with a broadcasting aircraft by hand.
+# At most two days are downloaded per run (about 3.4 GB each, streamed, nothing kept); older days fill in on later runs.
+# The planted case (tools/satpass_proof.mjs) replays the recorded 25 Nov 2026 Gulf pass through the matcher every run; the
+# last step turns the run red if it did not fire.
+# OWNER-ONLY (tools/locked.mjs "satplanes"): the files are sealed for the owner key (tools/seal_owner.mjs) before they are
+# pushed; the public live-satpass branch holds only ciphertext. The page reads them through netlify/edge-functions/osap-locked.js.
+on:
+  schedule:
+    - cron: "17 6,18 * * *"
+  workflow_dispatch:
+    inputs:
+      max_days:
+        description: "Days of history to download this run (each about 3.4 GB)"
+        required: false
+        default: "2"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: refresh-satpass-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  satpass:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 20
+      - name: Build and publish
+        env:
+          # main publishes to live-satpass, the page's source; a test run on any other branch publishes to live-satpass-test
+          TARGET: ${{ github.ref == 'refs/heads/main' && 'live-satpass' || 'live-satpass-test' }}
+          SATPASS_MAX_DAYS: ${{ inputs.max_days || '2' }}
+          GITHUB_TOKEN: ${{ github.token }}
+          OSAP_OWNER_KEY: ${{ secrets.OSAP_OWNER_KEY }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          mkdir -p /tmp/sp/prev /tmp/sp/out
+          # carry on from the last published files (passes already cut are not downloaded again)
+          git fetch -q --depth=1 origin "$TARGET" 2>/dev/null && git archive FETCH_HEAD | tar -x -C /tmp/sp/prev 2>/dev/null || true
+          node tools/seal_owner.mjs --open --drop /tmp/sp/prev/satpass-tw.json /tmp/sp/prev/satpass-gulf.json /tmp/sp/prev/satpass-proof.json
+          node tools/satpass_proof.mjs /tmp/sp/out/satpass-proof.json || touch /tmp/sp/proof-red
+          node tools/satpass_adsb.mjs /tmp/sp/prev /tmp/sp/out
+          rm -rf /tmp/sp/out/.x-*
+          node tools/seal_owner.mjs /tmp/sp/out
+          node tools/seal_owner.mjs --check /tmp/sp/out
+          git worktree add -q --detach /tmp/spwt
+          cd /tmp/spwt && git checkout -q --orphan satpass && git rm -rfq . 2>/dev/null; cp /tmp/sp/out/satpass-*.json . && git add satpass-*.json &&
+            git commit -qm "Broadcasts around satellite passes $(date -u +%FT%H:%MZ)" && git push -q -f origin "HEAD:refs/heads/$TARGET"
+      - name: Planted case fired
+        run: test ! -f /tmp/sp/proof-red || { echo "::error::The Check this pass matcher did not fire on its recorded Gulf pass (tools/satpass_proof.mjs)"; exit 1; }

@@ -37,6 +37,10 @@
   map.createPane("satplpane"); map.getPane("satplpane").style.zIndex = 645;
   var S = { run: 0, busy: "", err: "", pass: null, area: null, src: "", found: [], notes: [], grp: null, box: null, done: false, sensor: "s2", proof: null };
   var LS = { busy: "", err: "", passes: null, area: null, tok: null, tokExp: 0 };
+  // Check this pass: the find-to-broadcast matcher (match-v1) against the broadcasts the refresh-satpass job saves around each pass
+  // over the watch areas (tools/satpass_adsb.mjs; sealed, read through /locked/). Same areas as the job's AREAS.
+  var CHK_AREAS = { tw: [117.5, 21.5, 123.5, 26.5], gulf: [50, 24, 57.5, 28] }, CHK = "locked/live-satpass/";
+  var C = { run: 0, busy: "", err: "", rows: null, note: "", proof: null, at: "" };
   var host = null;
 
   /* ---------- worker ---------- */
@@ -114,7 +118,7 @@
   function run(pass, bb, src) {
     if (!pass || !bb || !L() || !io()) return;
     var k = sizeKm(bb);
-    S.run++; S.err = ""; S.notes = []; S.found = []; S.pass = pass; S.area = bb; S.src = src || ""; S.done = false; S.sensor = "s2"; S.proof = null; layers();
+    cReset(); S.run++; S.err = ""; S.notes = []; S.found = []; S.pass = pass; S.area = bb; S.src = src || ""; S.done = false; S.sensor = "s2"; S.proof = null; layers();
     if (k[0] > MAX_KM + 0.5 || k[1] > MAX_KM + 0.5) {
       S.err = (src === "Map view" ? "The map view" : "The drawn area") + " is " + Math.round(k[0]) + " × " + Math.round(k[1]) + " km. The plane search reads every 10 m pixel of four color bands, so it works on up to " + MAX_KM + " × " + MAX_KM + " km: " + (src === "Map view" ? "zoom in" : "draw a smaller area") + " and try again.";
       draw(); return;
@@ -204,7 +208,7 @@
   function runL(i) {
     var p = LS.passes && LS.passes[i], A = LS.area; if (!p || !A || !L() || !io()) return;
     var bb = A.bb, k = sizeKm(bb);
-    S.run++; S.err = ""; S.notes = []; S.found = []; S.pass = { t: p.t, items: [p], sat: p.sat }; S.area = bb; S.src = A.src; S.done = false; S.sensor = "landsat"; S.proof = null; layers();
+    cReset(); S.run++; S.err = ""; S.notes = []; S.found = []; S.pass = { t: p.t, items: [p], sat: p.sat }; S.area = bb; S.src = A.src; S.done = false; S.sensor = "landsat"; S.proof = null; layers();
     if (k[0] > MAX_KM_L + 0.5 || k[1] > MAX_KM_L + 0.5) {
       S.err = "The area is " + Math.round(k[0]) + " × " + Math.round(k[1]) + " km. The Landsat search reads every 30 m pixel of seven bands, so it works on up to " + MAX_KM_L + " × " + MAX_KM_L + " km: " + (A.src === "Map view" ? "zoom in" : "draw a smaller area") + " and try again.";
       draw(); return;
@@ -229,7 +233,7 @@
       });
     });
   }
-  function clear() { S.run++; if (S.ac) try { S.ac.abort(); } catch (e) {} S.found = []; S.busy = ""; S.err = ""; S.done = false; layers(); draw(); }
+  function clear() { cReset(); S.run++; if (S.ac) try { S.ac.abort(); } catch (e) {} S.found = []; S.busy = ""; S.err = ""; S.done = false; layers(); draw(); }
 
   /* ---------- map ---------- */
   function readingLine(r, ro) { return "heading " + deg3(r.hdg) + ", " + spd(r.lo, r.hi); }
@@ -272,6 +276,54 @@
   }
 
   /* ---------- in the Satellite window ---------- */
+  /* ---------- Check this pass ---------- */
+  function cReset() { C.run++; C.busy = ""; C.err = ""; C.rows = null; C.note = ""; C.proof = null; C.at = ""; }
+  function getJ(u) { return fetch(u, { cache: "no-cache" }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }); }
+  function checkPass() {
+    if (!S.done || !S.found.length || !S.area) return;
+    cReset(); var run = C.run, bb = S.area;
+    var keys = Object.keys(CHK_AREAS).filter(function (k) { var a = CHK_AREAS[k]; return bb[0] < a[2] && bb[2] > a[0] && bb[1] < a[3] && bb[3] > a[1]; });
+    if (!keys.length) { C.err = "Broadcast history is kept for passes over the Taiwan Strait and the Gulf only, and this area is outside both."; draw(); return; }
+    C.busy = "Reading the broadcasts saved around this pass…"; draw();
+    Promise.all([getJ(CHK + "satpass-proof.json")].concat(keys.map(function (k) { return getJ(CHK + "satpass-" + k + ".json"); }))).then(function (got) {
+      if (run !== C.run) return;
+      C.busy = ""; var pf = got[0], files = got.slice(1).filter(Boolean), M = L().match;
+      if (!pf || !pf.ok || pf.rules !== M.RULES) { C.err = "The matcher did not pass its recorded test case" + (pf && pf.at ? " (last run " + pf.at.slice(0, 16).replace("T", " ") + "Z)" : "") + ", so no matches are shown."; draw(); return; }
+      C.proof = pf;
+      if (!files.length) { C.err = "Could not read the saved broadcasts (owner only)."; draw(); return; }
+      var tiles = {}; S.found.forEach(function (f) { tiles[f.tile] = 1; });
+      var rec = null, file = null;
+      files.forEach(function (F) { (F.passes || []).forEach(function (p) { if (!rec && (p.items || []).some(function (i) { return tiles[i.id]; })) { rec = p; file = F; } }); });
+      if (!rec) { C.err = "This pass is not in the broadcast history yet. It keeps Sentinel-2 passes for 10 days and Landsat passes for 21 days, and adds each day after adsb.lol publishes it (runs 06:17 and 18:17 UTC)."; draw(); return; }
+      if (rec.state !== "done" || !Array.isArray(rec.ac)) { C.err = "Broadcasts for this pass are not in yet" + (rec.why ? ": " + rec.why : "") + ". No match is not the same as no aircraft."; draw(); return; }
+      C.at = file.at || ""; C.credit = file.credit || "Aircraft positions: adsb.lol (Open Database License)";
+      C.rows = S.found.map(function (f) {
+        var it = (rec.items || []).filter(function (i) { return i.id === f.tile; })[0]; if (!it) return { grade: "unknown" };
+        var r1 = (f.ro.readings || []).filter(function (r) { return r.s === 1; })[0]; if (!r1 || !isFinite(f.ro.app)) return { grade: "unknown" };
+        var b = it.bb, ps = { sensor: rec.sensor, t: it.t, clat: (b[1] + b[3]) / 2, clon: (b[0] + b[2]) / 2 };
+        return M.pass([{ lat: f.lat, lon: f.lon, app: f.ro.app, hdg: r1.hdg }], ps, rec.ac)[0];
+      });
+      draw();
+    });
+  }
+  function chkHtml() {
+    if (!S.done || !S.found.length) return "";
+    var h = '<div class="row"><button type="button" data-satpl="check" title="Pair each find with a broadcasting aircraft (ADS-B) at the moment of the pass">Check this pass against broadcasts</button></div>';
+    if (C.busy) h += '<p class="mut" role="status">' + esc(C.busy) + "</p>";
+    if (C.err) h += '<p class="mut" role="status" style="font-size:12px">' + esc(C.err) + "</p>";
+    if (!C.rows) return h;
+    var n = function (g) { return C.rows.filter(function (r) { return r.grade === g; }).length; };
+    h += '<p style="margin:4px 0" role="status"><b>' + n("matched") + " matched</b> to a broadcasting aircraft, " + n("possible") + " possibly, <b>" + n("none") + " with no broadcast that fits</b>.</p>";
+    h += '<div class="lst"><table><thead><tr><th>#</th><th>Broadcast that fits</th></tr></thead><tbody>' + C.rows.map(function (r, i) {
+      var who = r.grade === "matched" || r.grade === "possible" ? (r.grade === "possible" ? "Possibly " : "") + esc(r.call || r.id) + (r.type ? " " + esc(r.type) : "") + '<br><span class="mut">' + esc(Math.round(r.ft / 100) * 100 + " ft, " + r.km + " km off, motion within " + r.verr + " m/s" + (r.dt ? ", last report " + r.dt + " s away" : "")) + "</span>"
+        : r.grade === "none" ? "<b>No broadcast fits</b>" : '<span class="mut">Not in this pass\'s history</span>';
+      return "<tr><td>" + (i + 1) + "</td><td>" + who + "</td></tr>";
+    }).join("") + "</tbody></table></div>";
+    h += '<p class="mut" style="font-size:11.5px;margin:4px 0">No broadcast fits does not mean the transponder was switched off: gaps in receiver coverage look the same, and many military aircraft never broadcast. A grey or small military aircraft is mostly not found in the picture at all. Rules ' + esc(L().match.RULES) +
+      ", proved on its recorded test pass " + esc((C.proof.at || "").slice(0, 16).replace("T", " ")) + "Z. " + esc(C.credit) + (C.at ? ", saved " + esc(C.at.slice(0, 16).replace("T", " ")) + "Z" : "") + ".</p>";
+    return h;
+  }
+
   function html() {
     var h = "";
     if (S.err) h += '<p class="err" role="alert">' + esc(S.err) + "</p>";
@@ -288,6 +340,7 @@
       h += '<p class="mut" style="font-size:11.5px;margin:4px 0">Each is a detection in the picture, not an identification, and is not checked against flight tracking. Missed: aircraft over bright cloud, small or slow aircraft, and planes on the ground' +
         (S.sensor === "landsat" ? "; at 30 m Landsat sees airliners over water well and over land or desert poorly, and a grey or small military aircraft can be missed, so no find never means no aircraft" : "") + ". Rules " + esc(S.sensor === "landsat" ? L().landsat.RULES : L().RULES) + "." +
         (S.notes.length ? " Not searched: " + esc(S.notes.join("; ")) + "." : "") + "</p>";
+      h += chkHtml();
       if (S.found.length) h += '<div class="row"><button type="button" data-satpl="clear">Clear planes from the map</button></div>';
     }
     h += lsHtml();
@@ -315,8 +368,8 @@
   }
   D.addEventListener("click", function (e) {
     var t = e.target.closest && e.target.closest("[data-satpl]"); if (!t) return;
-    var v = t.getAttribute("data-satpl"); if (v === "clear") clear(); else if (v === "lslist") lsList(); else if (/^ls\d+$/.test(v)) runL(+v.slice(2)); else show(+v);
+    var v = t.getAttribute("data-satpl"); if (v === "check") checkPass(); else if (v === "clear") clear(); else if (v === "lslist") lsList(); else if (/^ls\d+$/.test(v)) runL(+v.slice(2)); else show(+v);
   });
-  W.OSAP_SATPLANES = { run: run, into: into, clear: clear, landsatList: lsList, landsatRun: runL, landsatState: function () { return { busy: LS.busy, err: LS.err, passes: LS.passes ? LS.passes.map(function (p) { return { id: p.id, t: p.t, sat: p.sat, cloud: p.cloud }; }) : null }; },
+  W.OSAP_SATPLANES = { run: run, into: into, clear: clear, landsatList: lsList, landsatRun: runL, check: checkPass, checkState: function () { return { busy: C.busy, err: C.err, rows: C.rows, proof: C.proof }; }, landsatState: function () { return { busy: LS.busy, err: LS.err, passes: LS.passes ? LS.passes.map(function (p) { return { id: p.id, t: p.t, sat: p.sat, cloud: p.cloud }; }) : null }; },
     state: function () { return { sensor: S.sensor, proof: S.proof, busy: S.busy, err: S.err, done: S.done, onMap: S.grp ? S.grp.getLayers().filter(function (l) { return l instanceof Lf.CircleMarker; }).length : 0, notes: S.notes.slice(), found: S.found.map(function (p) { return { sensor: p.sensor, lat: p.lat, lon: p.lon, line: p.ro.line, pick: p.ro.pick, why: p.ro.why, readings: p.ro.readings, rms: p.f.rms, tile: p.tile, pic: !!p.pic }; }) }; } };
 })();

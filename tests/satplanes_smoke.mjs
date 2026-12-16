@@ -198,6 +198,29 @@ async function openWindow(p, area, zoom) {
   ok(/Landsat/.test(pop) && /Seen 7 times in 0.81 s/.test(pop) && /l89planes-v1/.test(pop) && /720 m across/.test(pop) && /Not identified/.test(pop), "pop-up: Landsat, seven images in 0.81 s, rule set, not identified");
   ok(await p.evaluate(() => /U\.S\. Geological Survey/.test(document.querySelector(".leaflet-control-attribution") ? document.querySelector(".leaflet-control-attribution").textContent : "")), "USGS credit on the map");
   if (OUT) await p.screenshot({ path: OUT + "/satplanes-landsat.png" });
+  // Check this pass: the broadcasts saved around the pass (sealed, read through /locked/) pair the find with the A380
+  const MFX = JSON.parse(readFileSync("tests/fixtures/satplanes-match/gulf-2026-11-25.json", "utf8"));
+  const sp = { proof: { rules: "match-v1", ok: true, at: "2026-12-16T06:20:00Z" }, gulf: { rules: "satpass-v1", area: "gulf", at: "2026-12-16T06:30:00Z", credit: "Aircraft positions: adsb.lol (Open Database License)",
+    passes: [{ key: "landsat:landsat-8:2026-11-25T06:58", sensor: "landsat", state: "done", items: [{ id: "LC08_L2SP_162042_20261125_02_T1", t: MFX.pass.t, bb: [51.3307, 24.9247, 53.6286, 27.0409] }], ac: MFX.ac }] } };
+  const splog = [];
+  await ctx.route(/\/locked\/live-satpass\/satpass-(proof|gulf|tw)\.json$/, (r) => { const k = r.request().url().match(/satpass-(\w+)\.json/)[1]; splog.push(k); return sp[k] ? r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(sp[k]) }) : r.fulfill({ status: 404, body: "" }); });
+  await p.click('#satpl button[data-satpl="check"]');
+  await p.waitForFunction(() => { const c = window.OSAP_SATPLANES.checkState(); return c.rows || c.err; }, null, { timeout: 10000 });
+  const ck = await p.evaluate(() => window.OSAP_SATPLANES.checkState());
+  ok(ck.rows && ck.rows.length === 1 && ck.rows[0].grade === "matched" && ck.rows[0].call === "UAE9N" && ck.rows[0].km < 0.5, "Check this pass: the find is matched to UAE9N (A380) " + JSON.stringify(ck.rows || ck.err));
+  ok(splog.includes("proof") && splog.includes("gulf") && !splog.includes("tw"), "only the planted-case result and the Gulf file are read " + JSON.stringify(splog));
+  const ct = await p.textContent("#satpl");
+  ok(/1 matched/.test(ct) && /UAE9N A388/.test(ct) && /does not mean the transponder was switched off/.test(ct) && /match-v1/.test(ct) && /adsb\.lol \(Open Database License\)/.test(ct), "window: matched count, call sign and type, switched-off caveat, rules, credit");
+  sp.proof.ok = false;
+  await p.click('#satpl button[data-satpl="check"]');
+  await p.waitForFunction(() => window.OSAP_SATPLANES.checkState().err, null, { timeout: 10000 });
+  const ck2 = await p.evaluate(() => window.OSAP_SATPLANES.checkState());
+  ok(/did not pass its recorded test case/.test(ck2.err) && !ck2.rows, "a failed planted case shows no matches " + ck2.err);
+  sp.proof.ok = true; sp.gulf.passes[0].state = "waiting"; sp.gulf.passes[0].why = "adsb.lol has not published 2026-11-25 yet"; delete sp.gulf.passes[0].ac;
+  await p.click('#satpl button[data-satpl="check"]');
+  await p.waitForFunction(() => window.OSAP_SATPLANES.checkState().err, null, { timeout: 10000 });
+  const ck3 = await p.evaluate(() => window.OSAP_SATPLANES.checkState());
+  ok(/not in yet/.test(ck3.err) && /not the same as no aircraft/.test(ck3.err), "a pass still waiting for its day says so, never \"no aircraft\" " + ck3.err);
   // a broken rule: the recorded aircraft no longer gives a find, so nothing is searched and the window says so
   const reads = llog.bands.length;
   await p.evaluate(() => { const P = window.OSAP_PLANES_PROOF.landsat, real = P.bands; P.bands = function () { return new Uint16Array(real().length).fill(9000); }; });
