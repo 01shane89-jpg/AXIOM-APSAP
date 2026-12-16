@@ -12,6 +12,8 @@
    - What it is not: proof of anything. Transponders are switched off or set to stop broadcasting lawfully (routine for many
      military and state flights), they fail, aircraft drop below receivers' line of sight or land at unlisted strips, volunteer
      receivers drop out. Registrations are not shown; call sign and type are as broadcast.
+   - Export for a deep dive (owner deep dives, Shane 15 Dec 2026): the latest file plus dark-history.json, seven days of flags
+     and one line per sweep, both through the locked path, saved as one JSON by this browser.
    - Licence: adsb.fi (its own terms, NC) and adsb.lol (ODbL 1.0), as for All air traffic.
    - Choice kept in this browser only (localStorage "osap-airdark"). Nothing is fetched until switched on.
    API: window.OSAP_AIRDARK { on(), set(bool), data(), layer(), load() } */
@@ -140,6 +142,20 @@
     }
     draw(); panel();
   }
+  /* One JSON for an owner deep dive: the latest file plus seven days of flags and sweep lines (dark-history.json). Both come
+     through the locked path, which opens them on the server only for an account allowed this feature; nothing is stored
+     anywhere else, the file is made in this browser and saved by it. */
+  function exportFile(btn) {
+    var s = D.getElementById("ad-exst"); btn.disabled = true; if (s) s.textContent = "Preparing…";
+    var get = function (u) { return fetch(u, { cache: "no-store", credentials: "same-origin" }).then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); }); };
+    Promise.all([get(URL_), get(URL_.replace(/dark\.json$/, "dark-history.json"))]).then(function (a) {
+      var now = new Date(), name = "osap-airdark-export-" + now.toISOString().slice(0, 16).replace(/[-:]/g, "").replace("T", "-") + "Z.json";
+      var out = { schema: "osap-airdark-export/1", exported: now.toISOString(), note: "Owner-only (locked). Aircraft gone quiet: the latest file and seven days of flags and sweep lines. Reported positions, not verified; going quiet is not proof of anything. Registrations are not included.", latest: a[0], history: a[1] };
+      var url = URL.createObjectURL(new Blob([JSON.stringify(out)], { type: "application/json" })), l = D.createElement("a");
+      l.href = url; l.download = name; D.body.appendChild(l); l.click(); l.remove(); setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+      if (s) s.textContent = "Saved " + name + " (" + Object.keys(a[1].events || {}).length + " flags, " + (a[1].sweeps || []).length + " sweeps).";
+    }).catch(function (e) { var m = String((e && e.message) || e); if (s) s.textContent = /404/.test(m) ? "The export is for the owner account only." : "Could not export (" + m + ")."; }).then(function () { btn.disabled = false; });
+  }
   function mount() {
     var air = D.getElementById("ml-air");
     if (!air) return false;
@@ -148,10 +164,12 @@
     d.style.cssText = "border-top:1px solid var(--line,#ddd);margin-top:6px;padding-top:4px";
     d.innerHTML = '<label class="mlrow"><input type="checkbox" data-airdark="on"' + (st.on ? " checked" : "") + '><span><b>Aircraft gone quiet mid-flight</b><i>Aircraft that stopped broadcasting their position in flight at 10 hot spots while receivers there still heard others. Checked every five minutes.</i></span></label>' +
       '<p class="mlkey" id="ad-st"></p><div id="ad-list"></div>' +
+      '<p class="mlkey"><button type="button" class="btn" data-adexport="1" style="min-height:44px">Export for a deep dive</button> <span id="ad-exst" role="status"></span></p>' +
       '<p class="mlkey">Flagged when an aircraft that was broadcasting regularly, at 8,000 ft or more and 150 kt or more, 25 nm or more from any airfield, is not heard for 10 minutes by two or more sweeps that asked the receivers where it was and where it would be. Going quiet is not proof of anything: many military and state aircraft fly with position broadcasts off as a matter of routine, transponders fail, receivers drop out. Registrations are not shown.</p>';
     air.appendChild(d);
     d.addEventListener("change", function (e) { var t = e.target; if (t.dataset && t.dataset.airdark === "on") { st.on = t.checked; save(); run(); } });
     d.addEventListener("click", function (e) {
+      var x = e.target.closest && e.target.closest("[data-adexport]"); if (x) { exportFile(x); return; }
       var b = e.target.closest && e.target.closest("[data-adgo]"); if (!b || !map) return;
       var p = b.getAttribute("data-adgo").split(",").map(Number); if (!(p.length === 2 && isFinite(p[0]) && isFinite(p[1]))) return;
       map.setView(p, Math.max(map.getZoom(), 7));
