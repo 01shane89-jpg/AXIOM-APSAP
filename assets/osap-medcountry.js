@@ -26,7 +26,7 @@
   function n0(x) { return (+x || 0).toLocaleString("en-US"); }
   function srcLink(u, name, sha) {
     var s = safeUrl(u);
-    return (s ? '<a href="' + esc(s) + '" target="_blank" rel="noopener">' + esc(clip(name || s, 90)) + "</a>" : esc(name || "no link")) +
+    return (s ? '<a href="' + esc(s) + '" target="_blank" rel="noopener noreferrer">' + esc(clip(name || s, 90)) + "</a>" : esc(name || "no link")) +
       (sha ? ' <code class="mcofp" title="SHA-256 ' + esc(sha) + '">' + esc(short(sha)) + "</code>" : "");
   }
 

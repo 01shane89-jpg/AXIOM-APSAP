@@ -11,8 +11,9 @@
    What can be read from it, and what cannot:
    - The line of travel (to a few degrees) and the "apparent" speed: the blue-to-red distance divided by 1.005 s.
    - Which way along the line is NOT certain from the bands alone. The band order is reversed on every other detector strip
-     of the camera (Binet et al. 2022 sec. 3.4.1), and the strip map is not in the files OSAP reads. Two cues settle it when
-     they are there: a contrail (the plane is at its head, the trail is behind it), or one of the two readings giving a speed
+     of the camera (Binet et al. 2022 sec. 3.4.1). Since 16 Dec 2026 (direction rules s2dir-v1, below) the page reads the strip
+     from the tile's granule_metadata.xml, or from cloud-top parallax round the find where two strips overlap. Without either,
+     two weaker cues: a contrail (the plane is at its head, the trail is behind it), or one of the two readings giving a speed
      no aircraft flies. Otherwise both headings are given.
    - Height is unknown, and height shifts the bands too (parallax): seen from a satellite moving at about 7.44 km/s at 786 km,
      something at height h appears to move against the satellite's ground track by 7.44 * h / 786 km/s, about 9.5 m/s per km
@@ -257,7 +258,9 @@
      grid convergence in degrees (UTM north vs true north at the point), added to grid bearings.
      Returns { line: compass bearing of the blue-to-red displacement, app: apparent speed m/s, readings: [ { s, hdg, lo, hi,
      plausible }, ... ] for s = +1 (camera order blue first) and -1 (reversed), with the ground speed range over heights 0-12 km,
-     and pick: index of the reading the contrail or speed cue supports, or -1 }. */
+     and pick: index of the reading the strip, contrail or speed cue supports, or -1; why: "strip" | "contrail" | "speed" | "";
+     clash: the cue that disagrees with the strip, if any }. o.parity: +1 odd strip / -1 even strip (detStrips or cloudStrip),
+     which outranks the other cues: it is how the camera works, not a guess. */
   function readOut(it, o) {
     o = o || {}; var px = o.px || 10, tr = (o.trackDeg == null ? 190 : o.trackDeg) * Math.PI / 180, conv = o.conv || 0;
     var ae = it.d[0] * px / DT[3], an = -it.d[1] * px / DT[3];             // apparent velocity, m/s east / north (grid)
@@ -270,10 +273,15 @@
       var lo = Math.min.apply(null, sp), hi = Math.max.apply(null, sp);
       return { s: s, hdg: Math.round(brg(s * e0, s * n0)), hdg11: Math.round(hd[11]), lo: Math.round(lo), hi: Math.round(hi), plausible: hi >= V_MIN && lo <= V_MAX };
     });
-    var pick = -1;
-    if (it.contrail) pick = it.contrail > 0 ? 1 : 0;   // trail on the +d side: the plane moved along -d, the reversed reading
-    else if (R[0].plausible !== R[1].plausible) pick = R[0].plausible ? 0 : 1;
-    return { line: Math.round(brg(e0, n0)), app: Math.round(Math.hypot(ae, an)), readings: R, pick: pick, why: it.contrail ? "contrail" : pick >= 0 ? "speed" : "" };
+    var pick = -1, why = "", clash = "";
+    var cue = it.contrail ? (it.contrail > 0 ? 1 : 0) : -1;   // trail on the +d side: the plane moved along -d, the reversed reading
+    if (o.parity === 1 || o.parity === -1) {                 // the detector strip (s2dir-v1): odd = camera order, even = reversed
+      pick = o.parity === 1 ? 0 : 1; why = "strip";
+      if (cue >= 0 && cue !== pick) clash = "contrail";
+      else if (cue < 0 && R[0].plausible !== R[1].plausible && (R[0].plausible ? 0 : 1) !== pick) clash = "speed";
+    } else if (cue >= 0) { pick = cue; why = "contrail"; }
+    else if (R[0].plausible !== R[1].plausible) { pick = R[0].plausible ? 0 : 1; why = "speed"; }
+    return { line: Math.round(brg(e0, n0)), app: Math.round(Math.hypot(ae, an)), readings: R, pick: pick, why: why, clash: clash };
   }
 
   /* UTM -> WGS84 (Krüger series, inverse of osap-sat.js utm(); well under a metre inside a zone) */
@@ -296,7 +304,86 @@
     return 180 + Math.atan2(west, south) * 180 / Math.PI;
   }
 
-  var API = { RULES: RULES, RULES_GREY: RULES_GREY, RULES_TUNED: RULES_TUNED, S2PLACE: S2PLACE, s2Time: s2Time, s2Shift: s2Shift, DT: DT, FR: FR, K_PARALLAX: K_PARALLAX, detect: detect, readOut: readOut, utmInv: utmInv, trackAt: trackAt, _fit: fit };
+  /* ---------- which way: the detector strip under a find (direction rules "s2dir-v1", 16 Dec 2026) ----------
+     Sentinel-2 records the bands blue-first on odd-numbered detector strips and red-first on even ones (Binet et al. 2022
+     sec. 3.4.1). OSAP checked this on 15 of 15 aircraft matched to their own ADS-B tracks around Taiwan (13-15 Dec 2026): odd strip
+     = the s = +1 reading, even strip = the s = -1 reading, every time. Two ways to tell which strip a find is on:
+     1. detStrips(): the tile's own granule_metadata.xml lists, per band and detector, the viewing angles on a 5 km grid (NaN where
+        that detector does not see). Where only one detector has angles round the find in both the blue and red bands, that is the
+        strip. Where two strips overlap (about 2.5-5 km wide every ~25 km) the grid is too coarse and it gives no answer.
+     2. cloudStrip(): cloud tops are kilometres high, so they shift between the blue and red bands along the satellite's track by
+        parallax, and that shift flips sign with the strip: red lands up-track (towards the satellite's past, roughly north) of
+        blue on odd strips, down-track on even ones. Checked on 1,441 cloud windows across five strips of one tile and 484 of
+        another (0 wrong against the grid); it found the overlap seam within 22 px (220 m) of ESA's exact strip mask. Needs
+        bright cloud on the find's own line along the track (within 15 km); the seams run along the track, so that cloud is on
+        the find's strip. */
+  var DIR_RULES = "s2dir-v1";
+  /* parse a granule_metadata.xml: { ulx, uly, step, g: { band: { det: rows of zenith angles } } } for bands 1 (B02) and 3 (B04) */
+  function detGrid(xml) {
+    xml = String(xml || "");
+    var gp = /<Geoposition resolution="10">\s*<ULX>([\d.]+)<\/ULX>\s*<ULY>([\d.]+)<\/ULY>/.exec(xml);
+    if (!gp) return null;
+    var out = { ulx: +gp[1], uly: +gp[2], step: 5000, g: { 1: {}, 3: {} } }, re = /<Viewing_Incidence_Angles_Grids bandId="(\d+)" detectorId="(\d+)">([\s\S]*?)<\/Viewing_Incidence_Angles_Grids>/g, m, n = 0;
+    while ((m = re.exec(xml))) {
+      var b = +m[1]; if (b !== 1 && b !== 3) continue;
+      var z = /<Zenith>[\s\S]*?<COL_STEP[^>]*>([\d.]+)<\/COL_STEP>[\s\S]*?<Values_List>([\s\S]*?)<\/Values_List>/.exec(m[3]); if (!z) continue;
+      out.step = +z[1];
+      out.g[b][+m[2]] = z[2].match(/<VALUES>[^<]*<\/VALUES>/g).map(function (r) { return r.replace(/<\/?VALUES>/g, "").trim().split(/\s+/).map(Number); });
+      n++;
+    }
+    return n ? out : null;
+  }
+  /* the strip under a point (UTM easting E, northing N in the tile's zone): { det, parity: +1 odd / -1 even, how } or { cand } */
+  function detStrips(G, E, N) {
+    if (!G) return null;
+    var c = (E - G.ulx) / G.step, r = (G.uly - N) / G.step, seen = {};
+    [1, 3].forEach(function (b) {
+      Object.keys(G.g[b]).forEach(function (d) {
+        var v = G.g[b][d], hit = 0;
+        [Math.floor(r), Math.ceil(r)].forEach(function (rr) { [Math.floor(c), Math.ceil(c)].forEach(function (cc) { if (v[rr] && isFinite(v[rr][cc])) hit++; }); });
+        if (hit) (seen[d] = seen[d] || {})[b] = hit;
+      });
+    });
+    var D = Object.keys(seen).map(Number);
+    if (D.length === 1 && seen[D[0]][1] && seen[D[0]][3]) return { det: D[0], parity: D[0] % 2 ? 1 : -1, how: "grid" };
+    return { cand: D.sort(function (a, b) { return a - b; }) };
+  }
+  /* cloud-top parallax between blue (b02) and red (b04) round pixel (x, y) of a w x h cut: +1 odd strip, -1 even, 0 unknown.
+     trackDeg: satellite ground track (compass), conv: grid convergence (degrees), off: L2A offset; len, wid: the band (px). */
+  function cloudStrip(b02, b04, w, h, x, y, o) {
+    o = o || {}; var S = 5, off = o.off || 0, BR = off + 1500, LEN = o.len || 1500, WID = o.wid || 15;   // cloud: blue reflectance above 0.15
+    var t = ((o.trackDeg == null ? 192 : o.trackDeg) - (o.conv || 0)) * Math.PI / 180, ux = Math.sin(t), uy = -Math.cos(t);   // track in pixel axes (y down)
+    /* only a narrow band along the track through the find: strip seams run along the track, so every cloud pixel in a band
+       WID px either side of the find's own line is on the find's strip (a square window across a seam was wrong 12 times in 890) */
+    var idx = [], got = {};
+    for (var a0 = -LEN; a0 <= LEN; a0++) {
+      if (Math.abs(a0) < 12) continue;
+      for (var q = -WID; q <= WID; q++) {
+        var xx = Math.round(x + a0 * ux - q * uy), yy = Math.round(y + a0 * uy + q * ux);
+        if (xx < S || yy < S || xx >= w - S || yy >= h - S) continue;
+        var k0 = yy * w + xx; if (got[k0]) continue; got[k0] = 1;
+        if (b02[k0] > BR) idx.push(k0);
+      }
+    }
+    if (idx.length < 300) return { s: 0, why: "no cloud along the track" };
+    var best = null, C = {};
+    for (var dy = -S; dy <= S; dy++) for (var dx = -S; dx <= S; dx++) {
+      var sb = 0, sr = 0, sbb = 0, srr = 0, sbr = 0, n = idx.length, sh = dy * w + dx;
+      for (var k = 0; k < n; k++) { var b = b02[idx[k]], q = b04[idx[k] + sh]; sb += b; sr += q; sbb += b * b; srr += q * q; sbr += b * q; }
+      var cc = (sbr - sb * sr / n) / Math.sqrt(Math.max(1e-9, (sbb - sb * sb / n) * (srr - sr * sr / n)));
+      C[dx + "," + dy] = cc; if (!best || cc > best[2]) best = [dx, dy, cc];
+    }
+    if (best[2] < 0.9 || Math.abs(best[0]) === S || Math.abs(best[1]) === S) return { s: 0, why: "cloud texture does not line up" };
+    function g(a, b) { var v = C[a + "," + b]; return v == null ? best[2] : v; }
+    var bx = best[0], by = best[1], c0 = best[2];
+    var fx = bx + 0.5 * (g(bx - 1, by) - g(bx + 1, by)) / Math.min(-1e-9, g(bx - 1, by) - 2 * c0 + g(bx + 1, by));
+    var fy = by + 0.5 * (g(bx, by - 1) - g(bx, by + 1)) / Math.min(-1e-9, g(bx, by - 1) - 2 * c0 + g(bx, by + 1));
+    var a = fx * ux + fy * uy;                                                                                                 // red shift along the track, px
+    if (Math.abs(a) < 0.7) return { s: 0, why: "cloud too low to tell", a: rd(a) };
+    return { s: a < 0 ? 1 : -1, a: rd(a), c: rd(c0), n: idx.length };
+  }
+
+  var API = { RULES: RULES, RULES_GREY: RULES_GREY, RULES_TUNED: RULES_TUNED, S2PLACE: S2PLACE, s2Time: s2Time, s2Shift: s2Shift, DIR_RULES: DIR_RULES, detGrid: detGrid, detStrips: detStrips, cloudStrip: cloudStrip, DT: DT, FR: FR, K_PARALLAX: K_PARALLAX, detect: detect, readOut: readOut, utmInv: utmInv, trackAt: trackAt, _fit: fit };
   if (typeof module === "object" && module.exports) module.exports = API;
   if (typeof self !== "undefined") self.OSAP_PLANES_LIB = API;   // the page (window) and the worker (assets/osap-planes-worker.js)
 })();

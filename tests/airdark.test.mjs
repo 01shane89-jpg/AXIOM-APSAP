@@ -1,7 +1,7 @@
-// Aircraft gone quiet mid-flight near hot spots (tools/airdark_lib.mjs, rules airdark-v2), no network: a regular airborne
+// Aircraft gone quiet mid-flight near hot spots (tools/airdark_lib.mjs, rules airdark-v3), no network: a regular airborne
 // aircraft in a hot spot that sweeps asked about and did not hear, while receivers heard others there, is flagged after 10 min
 // and two such sweeps; heard again it gets "reappeared" with the gap and distance. Not flagged: outside the boxes, low, slow,
-// near an airfield, MLAT, OpenSky-only, a short flight, circles not asked, no other aircraft heard there, no airfield list.
+// possibly landing (descending with an airport in reach, or low and close to a large or medium one), MLAT, OpenSky-only, a short flight, circles not asked, no other aircraft heard there, no airfield list.
 // Run: node tests/airdark.test.mjs
 import * as A from "../tools/airdark_lib.mjs";
 import { airfieldNm } from "../tools/air_tracks.mjs";
@@ -46,7 +46,7 @@ ok(e.box === "gulf" && e.alt === 30000 && e.gs === 420 && e.last_t === SW(0) && 
 ok(Math.abs(A.nm(e.lat, e.lon, e.dr[0], e.dr[1]) - 420 * 10 / 60) < 1, "dead reckoning: 10 min at 420 kt = 70 nm along its track");
 ok(r[3].events.length === 1 && r[3].events[0].misses === 4, "still quiet: one event, misses counted on", r[3].events[0].misses);
 const p = A.publish(r[3], "x", []);
-ok(p.schema === "osap-airdark/1" && p.rules === "airdark-v2" && p.boxes.length === A.BOXES.length && p.events.length === 1 && p.watching === 1 && !JSON.stringify(p).includes('"cand"'), "published file: events, boxes, rules, how many watched; no candidate list", { watching: p.watching });
+ok(p.schema === "osap-airdark/1" && p.rules === "airdark-v3" && p.boxes.length === A.BOXES.length && p.events.length === 1 && p.watching === 1 && !JSON.stringify(p).includes('"cand"'), "published file: events, boxes, rules, how many watched; no candidate list", { watching: p.watching });
 
 r = run(base, { backAt: 3 });
 const b = r[2].events[0];
@@ -60,7 +60,18 @@ none("slow (120 kt)", { t: (t) => row("73a003", 32.0, 52.5, t, { gs: 120 }) });
 none("on the ground", { t: (t) => row("73a004", 32.0, 52.5, t, { fl: 4 }) });
 none("placed by MLAT", { t: (t) => row("73a005", 32.0, 52.5, t, { fl: 2 }) });
 none("heard only in OpenSky's snapshot", { t: (t) => row("73a006", 32.0, 52.5, t, { src: 2 }) });
-none("10 nm from an airfield (landing or taking off)", { fieldNm: near });
+// v3 airfield test: fieldNm(la, lo, maxRank, maxNm) -> rank 2 = any airport, rank 1 = large or medium only
+const fld = (lm, any) => (la, lo, r = 2) => (r <= 1 ? lm : any);
+const desc = (hex, t, from, to) => new Map([[hex, [[t - 1200, 32, 51.5, from, 0], [t - 600, 32, 52, (from + to) / 2, 0], [t, 32, 52.5, to, 0]]]]);
+none("descending 1,000 ft a minute with an airport 40 nm away (in reach from 20,000 ft)", { t: (t) => row("73a010", 32.0, 52.5, t, { alt: 20000 }), tracks: desc("73a010", SW(0), 30000, 20000), fieldNm: fld(80, 40) });
+none("below 15,000 ft, 10 nm from a large or medium airport", { t: (t) => row("73a011", 32.0, 52.5, t, { alt: 12000 }), tracks: desc("73a011", SW(0), 12000, 12000), fieldNm: fld(10, 10) });
+let rv = run(base, { fieldNm: near });
+ok(rv[3].events.length === 1 && rv[3].events[0].field_nm === 10 && rv[3].events[0].fpm === 0, "v3: level at 30,000 ft, 10 nm from an airfield IS flagged (v2 dropped it: cruise height is not landing)", rv[3].events[0]);
+rv = run((t) => row("73a012", 32.0, 52.5, t, { alt: 30000 }), { tracks: desc("73a012", SW(0), 38000, 30000), fieldNm: fld(200, 200) });
+ok(rv[3].events.length === 1 && rv[3].events[0].fpm === 400 && rv[3].events[0].field_nm === 200, "v3: descending 400 ft a minute but no airport within reach (130 nm): flagged, descent kept on the flag", rv[3].events[0]);
+rv = run((t) => row("73a013", 32.0, 52.5, t, { alt: 12000 }), { tracks: desc("73a013", SW(0), 12000, 12000), fieldNm: fld(80, 6) });
+ok(rv[3].events.length === 1, "v3: below 15,000 ft and level, 6 nm from a small strip only (no large or medium airport near): flagged", rv[3].events[0]);
+ok(A.landing(row("x", 32, 52.5, 1000, { alt: 20000 }), [[400, 32, 52, 26000, 0]], fld(95, 95)).land === null && /descending 600/.test(A.landing(row("x", 32, 52.5, 1000, { alt: 20000 }), [[400, 32, 52, 26000, 0]], fld(80, 80)).land), "landing reach: 4 nm for every 1,000 ft plus 10 (90 nm from 20,000 ft)");
 none("no airfield list: the airfield test cannot be done", { fieldNm: null });
 none("a flight kept for only 2 positions", { tracks: new Map([["73a001", [[SW(0) - 300, 32, 52, 30000, 0], [SW(0), 32, 52.5, 30000, 0]]]]) });
 none("receiver circles there not asked this sweep", { circles: [[10, 10]] });
@@ -73,10 +84,11 @@ st = A.step(st, asMap([x]), new Map(), circles, trackOf(x[0], 32, 52.5, SW(0)), 
 ok(!!st.cand["73a001"], "watched after one unheard sweep");
 st = A.step(st, new Map(), new Map(), circles, new Map(), SW(0) + 3 * 3600 + 60, far, sweepSrc);
 ok(!st.cand["73a001"], "watching stops after 3 h");
-// old events drop after 24 h; another rule set starts fresh
-st = A.step({ rules: "airdark-v2", cand: {}, events: [{ k: "quiet", hex: "x", t: SW(0) }] }, new Map(), new Map(), circles, new Map(), SW(0) + 25 * 3600, far, sweepSrc);
+// old events drop after 24 h; another rule set starts its watch list fresh but keeps flags already raised
+st = A.step({ rules: "airdark-v3", cand: {}, events: [{ k: "quiet", hex: "x", t: SW(0) }] }, new Map(), new Map(), circles, new Map(), SW(0) + 25 * 3600, far, sweepSrc);
 ok(st.events.length === 0, "events older than 24 h are dropped");
-ok(A.step({ rules: "airdark-v1", cand: { a: {} }, events: [{ t: SW(0) }] }, new Map(), new Map(), [], new Map(), SW(1), far, sweepSrc).events.length === 0, "a state from another rule set is not used");
+st = A.step({ rules: "airdark-v2", cand: { a: {} }, events: [{ k: "quiet", hex: "y", t: SW(0) }] }, new Map(), new Map(), [], new Map(), SW(1), far, sweepSrc);
+ok(st.rules === "airdark-v3" && !st.cand.a && st.events.length === 1 && st.events[0].hex === "y", "a state from another rule set: watch list dropped, flags kept");
 
 // helpers
 ok(A.boxOf(48.5, 35.0) === "ukraine" && A.boxOf(24.0, 120.0) === "taiwan" && A.boxOf(51.5, -0.1) === null, "boxes: Ukraine, Taiwan Strait, not London");

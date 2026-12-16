@@ -41,7 +41,7 @@
 (function () {
   "use strict";
   var W = window, D = document;
-  var OVERPASS = ["https://overpass-api.de/api/interpreter", "https://overpass.private.coffee/api/interpreter", "https://maps.mail.ru/osm/tools/overpass/api/interpreter", "https://overpass.kumi.systems/api/interpreter"];
+  var OVERPASS = ["https://overpass-api.de/api/interpreter", "https://overpass.private.coffee/api/interpreter", "https://overpass.kumi.systems/api/interpreter"];
   /* road routers (assets/osap-sold.js): FOSSGIS and the OSRM demo server in the free version; in the sold version its own
      OSRM server, else OSAP's relay to Esri World routing (/api/route/, driving only, no Valhalla so no road-reach areas).
      When none answers every drive time is the labelled straight-line estimate below, and the plan says why */
