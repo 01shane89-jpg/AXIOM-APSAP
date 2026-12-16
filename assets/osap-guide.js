@@ -390,6 +390,11 @@
         "Labels: " + b("Observed") + " is an instrument reading, " + b("Reported") + " is a statement or news report that has not been confirmed.",
         "Government figures are claims too. Outlets tagged " + b("State media") + " carry a government's own statements.",
         "Figures such as casualties are shown as reported by the source."]) +
+      "<h3>Prove it stopped before you call it dark</h3>" +
+      ul(["Silence is not a finding. When something that usually reports stops showing up, the first question is whether it really stopped or whether we just stopped hearing it.",
+        "Before OSAP calls anything dark, it checks whether that thing is still reporting somewhere else. If it is, it did not stop, and OSAP says so.",
+        "A gap can be a source that is down, a slow update or a place nobody covers. OSAP shows those as gaps in what it holds, not as a choice someone made.",
+        "Use the same habit yourself: before you read meaning into a missing report, look for it in another source."]) +
       "<h3>Source links</h3>" +
       ul(["Each report links to the original. Open it to read the source in full.",
         b("Machine translated") + " means OSAP translated the headline; check the original for the exact words."]) +
