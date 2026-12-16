@@ -2,6 +2,8 @@
 // "full screen view isnt actually full screen"), with the evacuation planner as the window: Map folds it to a small pill at
 // the bottom middle of the map, so nothing covers the side and the toolbar stays at the right edge; Full covers the whole window;
 // Half stays the top half on the right. Routers and other hosts are blocked.
+// At this 1280 px window the desktop layout (assets/osap-desk.js, 1200 px and wider) puts the Saved layers column on the left
+// and the rail on the right, so the map itself is only about 620 px wide: Half is measured against the window, not the map.
 // Run from the repo root: node tests/split_map_full_smoke.mjs   (needs the playwright package and Chromium; OUT=dir saves screenshots)
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
@@ -41,7 +43,7 @@ const press = async (t) => { await p.click('#epe .osheet-h .osh-b button:text-is
 
 await press("Half");
 let g = await geo();
-ok(g.stop === "half" && g.w.r >= g.m.r - 2 && g.w.w < g.m.w * 0.6 && g.w.b < 640 * 0.75, "Half: the right side of the map (" + Math.round(g.w.w) + " px wide)");
+ok(g.stop === "half" && g.w.r >= g.m.r - 2 && g.w.r >= 1280 - 2 && g.w.w < 1280 * 0.6 && g.w.l > g.m.l && g.w.b < 640 * 0.75, "Half: the right side of the map, less than 60% of the window (" + Math.round(g.w.l) + "-" + Math.round(g.w.r) + " px, map " + Math.round(g.m.l) + "-" + Math.round(g.m.r) + ")");
 
 await press("Map");
 g = await geo();
@@ -73,3 +75,4 @@ ok(al === "min" && g.stop === "min", "stop(el, \"map\") folds it to Map (" + al 
 ok(!errors.length, "no page errors" + (errors.length ? ": " + errors.slice(0, 3).join(" | ") : ""));
 await browser.close(); server.close();
 console.log(fails ? fails + " FAILED" : "ALL PASS");
+process.exit(fails ? 1 : 0); // a FAIL line must fail the run (it printed FAIL and still passed in map-smoke until 16 Dec)
