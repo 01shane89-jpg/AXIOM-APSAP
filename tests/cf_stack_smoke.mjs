@@ -39,7 +39,7 @@ for (const [name, opts] of [["desktop", { viewport: { width: 1400, height: 900 }
   await ctx.addInitScript(() => { try { localStorage.setItem("osap-home", "map"); } catch (e) {} });
   const p = await ctx.newPage(), errors = []; p.on("pageerror", (e) => errors.push(e.message));
   await p.goto(base + "#ua/timeline", { waitUntil: "domcontentloaded" });
-  await p.waitForFunction(() => window.OSAP_RFI && window.OSAP_CONFLICT_TABS && document.querySelector('#ml-rfi [data-rfi="on"]') && document.querySelector("#atk-tools [data-rhb]"), null, { timeout: 90000 });
+  await p.waitForFunction(() => window.OSAP_RFI && window.OSAP_CONFLICT_TABS && document.querySelector('#ml-rfi [data-rfi="on"]') && document.querySelector("#atk-tools [data-elb]"), null, { timeout: 90000 });
   await p.waitForTimeout(1500);
   await p.evaluate(() => { if (window.OSAP_TODAY && window.OSAP_TODAY.isOpen()) document.querySelector(".tdmap").click(); }); await p.waitForTimeout(400);
   // the data set first: Data sets > Russia-Ukraine war (on a desktop the list sits in the left column)
@@ -52,10 +52,10 @@ for (const [name, opts] of [["desktop", { viewport: { width: 1400, height: 900 }
   const n0 = await cfOn();
   ok(n0 > 0, name + ": the Russia-Ukraine war tab is open with its layers on (" + n0 + ")");
   // then the radar layer: Radar > Possible radar emitters
-  await p.evaluate(() => document.querySelector("#atk-tools [data-rhb]").scrollIntoView({ block: "center" }));
-  await p.click("#atk-tools [data-rhb]"); await p.waitForTimeout(600);
-  await p.evaluate(() => document.querySelector('#ml-locked #ml-rfi input[data-rfi="on"]').scrollIntoView({ block: "center" }));
-  await p.click('#ml-locked #ml-rfi input[data-rfi="on"]');
+  await p.evaluate(() => document.querySelector("#atk-tools [data-elb]").scrollIntoView({ block: "center" }));
+  await p.click("#atk-tools [data-elb]"); await p.waitForTimeout(600);
+  await p.evaluate(() => document.querySelector('#ml-elint #ml-rfi input[data-rfi="on"]').scrollIntoView({ block: "center" }));
+  await p.click('#ml-elint #ml-rfi input[data-rfi="on"]');
   await p.waitForFunction(() => window.OSAP_RFI.data() && window.OSAP_RFI.layer().getLayers().length >= 4, null, { timeout: 20000 });
   const x = await p.$("#atk-om [data-om=x]"); if (x) { await x.click(); await p.waitForTimeout(400); }
   await p.evaluate(() => window.__asapMap.setView([50, 30], 4, { animate: false })); await p.waitForTimeout(800);

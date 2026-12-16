@@ -37,7 +37,7 @@ export const LOCKED = [
     kind: "SIGINT / planning", groups: ["radar", "geoint"], assets: ["assets/osap-radarcov.js", "assets/osap-radarsite.js"], live: {}, jobs: [],
   },
   {
-    id: "hub", name: "MASINT section (was Radar and GEOINT): the locked sensor layers and tools an account can open, each with its own switch, gathered at the top of Map overlays, with a MASINT button on the map (Shane 12 Dec 2026, renamed 15 Dec)",
+    id: "hub", name: "ELINT and MASINT sections (was Radar and GEOINT): the locked sensor layers and tools an account can open, each with its own switch, gathered at the top of Map overlays, ELINT (radar emitters and their tools) above MASINT (the rest), with an ELINT and a MASINT button on the map (Shane 12 Dec 2026, renamed 15 Dec, ELINT 16 Dec)",
     kind: "SIGINT / GEOINT", groups: ["radar", "geoint"], assets: ["assets/osap-radarhub.js"], live: {}, jobs: [],
   },
   {
