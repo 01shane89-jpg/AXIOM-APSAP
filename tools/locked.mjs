@@ -57,6 +57,13 @@ export const LOCKED = [
     kind: "SIGINT / MASINT", groups: [], assets: ["assets/osap-darkfleet.js"], live: {}, jobs: [],
   },
   {
+    // Identity tricks (Shane 16 Dec 2026, idea 2 of 7): spoofing and ID swaps, so more than awareness
+    id: "idtricks", name: "Identity tricks: the same aircraft address or MMSI in two places at once, impossible aircraft jumps, call signs changed in the air, ships renamed or with a changed IMO, one IMO from two MMSIs (rules idtrick-v1, Shane 16 Dec 2026)",
+    kind: "SIGINT / MASINT", groups: [], assets: ["assets/osap-idtricks.js"],
+    live: { "live-air": ["ids.json"], "live-ais": ["ids.json"] },
+    jobs: [".github/workflows/refresh-air.yml", ".github/workflows/refresh-darkships.yml"],
+  },
+  {
     id: "airdark", name: "Aircraft gone quiet mid-flight near hot spots",
     kind: "SIGINT / MASINT", groups: [], assets: ["assets/osap-airdark.js"],
     // dark-proof.json: the planted case result (tools/airdark_proof.mjs); its recorded flight is data/locked/airdark-proof.json, sealed

@@ -54,13 +54,15 @@ jobs:
           # carry on from the last published files (the held ships and coverage)
           git fetch -q --depth=1 origin "$TARGET" 2>/dev/null && git archive FETCH_HEAD | tar -x -C /tmp/ds/prev 2>/dev/null || true
           node tools/seal_owner.mjs --open --drop /tmp/ds/prev
+          # identity tricks planted case (tools/idtricks_proof.mjs, rules idtrick-v1): stand-in ids, plain in the repository
+          node tools/idtricks_proof.mjs || touch /tmp/ds/ids-red
           git worktree add -q --detach /tmp/dswt
           for i in $(seq 1 "$SWEEPS"); do
             start=$(date +%s)
             rm -rf /tmp/ds/out
             if node tools/refresh_darkships.mjs /tmp/ds/out /tmp/ds/prev; then
               rm -rf /tmp/ds/prev && cp -r /tmp/ds/out /tmp/ds/prev
-              ( cd /tmp/dswt && git checkout -q --orphan "ds-$i" && git rm -rfq . 2>/dev/null; cp /tmp/ds/out/darkships.json /tmp/ds/out/state.json . && { cp /tmp/ds/out/sanctions.json . 2>/dev/null || true; } && node "$GITHUB_WORKSPACE/tools/seal_owner.mjs" darkships.json state.json $(ls sanctions.json 2>/dev/null) && node "$GITHUB_WORKSPACE/tools/seal_owner.mjs" --check darkships.json state.json && git add darkships.json state.json $(ls sanctions.json 2>/dev/null) &&
+              ( cd /tmp/dswt && git checkout -q --orphan "ds-$i" && git rm -rfq . 2>/dev/null; cp /tmp/ds/out/darkships.json /tmp/ds/out/state.json /tmp/ds/out/ids.json . && { cp /tmp/ds/out/sanctions.json . 2>/dev/null || true; } && node "$GITHUB_WORKSPACE/tools/seal_owner.mjs" darkships.json state.json ids.json $(ls sanctions.json 2>/dev/null) && node "$GITHUB_WORKSPACE/tools/seal_owner.mjs" --check darkships.json state.json ids.json && git add darkships.json state.json ids.json $(ls sanctions.json 2>/dev/null) &&
                 git commit -qm "Ships gone quiet $(date -u +%FT%H:%MZ)" && git push -q -f origin "HEAD:refs/heads/$TARGET" ) || echo "publish failed"
             fi
             # off (tools/refresh_darkships.mjs writes "off" when no source may be asked): one sweep publishes the "off" file, the rest would only repeat it
@@ -68,3 +70,8 @@ jobs:
             [ "$i" -lt "$SWEEPS" ] || break
             left=$(( 300 - ($(date +%s) - start) )); [ "$left" -gt 0 ] && sleep "$left"
           done
+      - name: Planted case must fire (identity tricks)
+        if: always()
+        run: |
+          if [ -f /tmp/ds/ids-red ]; then echo "::error::Identity tricks: the planted case did not fire (see the Sweep step's log). The rule may be broken."; exit 1; fi
+          echo "identity tricks planted case fired"

@@ -228,6 +228,8 @@ jobs:
       - run: node tests/airdark_assess.test.mjs
       # Dark fleet register (tools/darkfleet.mjs, netlify/functions/osap-darkfleet.mjs): owner only, reasons, decision records
       - run: node tests/darkfleet.test.mjs
+      # Identity tricks: same ID in two places, impossible jumps, ID changes (tools/idtricks_lib.mjs, rules idtrick-v1, owner only)
+      - run: node tests/idtricks.test.mjs
       # Nobody's reporting this: sensor flags of two kinds with no headline naming the place (tools/quiet_lib.mjs, rules quiet-v1)
       - run: node tests/quiet.test.mjs
       # possible explosions on seismometers (tools/seis_lib.mjs, rules seis-v1, owner only, MASINT section)
