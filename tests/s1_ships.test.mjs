@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import * as S from "../tools/s1_ships.mjs";
 import { toUtm, fromUtm } from "../tools/s1_scenes.mjs";
 import { readPlanted, runPlanted, PLANTED } from "../tools/s1_ships_planted.mjs";
-import { s1SnapNow } from "../tools/s1_snap.mjs";
+import { s1Snap, s1SnapNow } from "../tools/s1_snap.mjs";
 import { lockedLive } from "../tools/locked.mjs";
 
 let fails = 0;
@@ -68,7 +68,7 @@ ok(!mL.some((v, i) => v && r.toLatLon(i % r.w, (i / r.w) | 0)[1] > 25.05 + 0.002
 
 // tiles and pass plan
 for (const a of S.AOIS) ok(S.tiles(a[2]).every((tb) => (tb[2] - tb[0]) * 111.32 * Math.cos((tb[1] * Math.PI) / 180) * (tb[3] - tb[1]) * 110.57 <= S.TILE_KM2 * 1.05), "tiles of " + a[0] + " stay under " + S.TILE_KM2 + " km2");
-ok(S.AOIS.filter((a) => a[3]).every((a) => a[3] === "fintraffic") && ["hormuz", "taiwan", "korea"].every((k) => S.AOIS.find((a) => a[0] === k)[3] === null), "AIS-checked areas are Fintraffic's only; Hormuz, Taiwan, Korea are radar only (Shane 16 Dec)");
+ok(S.AOIS.every((a) => a[3] === (a[0].startsWith("gof") ? "fintraffic" : "openwaters")), "Gulf of Finland is checked against Fintraffic; Hormuz, Taiwan, Korea against Open Waters (owner's locked account only, 16 Dec)");
 const now = Date.parse("2026-12-16T00:00:00Z");
 const plan = S.planPasses([{ start: "2026-12-10T04:16:52Z", relOrbit: 109, dir: "descending" }, { start: "2026-12-10T04:17:17Z", relOrbit: 109, dir: "descending" }, { start: "2026-12-01T04:16:52Z", relOrbit: 109, dir: "descending" }], now);
 ok(plan.length === 1 && plan[0].t === Date.parse("2026-12-16T04:16:52Z"), "a pass seen 6 days ago is expected again today at the same time, once");
@@ -81,9 +81,24 @@ s1SnapNow(state, [feat("230000001", 60, 28.05, "2026-12-16T04:20:00Z"), feat("23
 s1SnapNow(state, [feat("230000001", 60, 28.2, "2026-12-16T05:20:00Z")], T + 63 * 60e3, []);
 const snap = Object.values(state.s1ais)[0];
 ok(Object.keys(state.s1ais).length === 1 && snap.v["230000001"].length === 2 && snap.v["230000001"][1][1] === 28.04, "snapshot keeps each ship's report before the pass and its first after it (" + JSON.stringify(snap.v["230000001"]) + ")");
-ok(!snap.v["230000002"], "only Fintraffic reports are kept (Open Waters is personal use only)");
+ok(!snap.v["230000002"], "a Fintraffic area keeps only Fintraffic reports from the sweep");
 ok(snap.sweeps === 2 && snap.cells.includes("240:112"), "sweeps far from the pass are ignored; covered cells are kept");
 ok(S.snapReports(snap).length === 2, "the snapshot gives back the reports for the AIS check");
+// Open Waters areas: snapshots only from their own box request, never from the sweep's features
+const st2 = { s1plan: { at: T, p: { korea: [{ t: T, rel: 54, dir: "ascending" }] } } };
+s1SnapNow(st2, [feat("440000001", 34.5, 129, "2026-12-16T04:12:00Z", "aishub")], T - 5 * 60e3, ["138:516"]);
+ok(!Object.keys(st2.s1ais).length, "an Open Waters area keeps nothing when its own request was not made");
+s1SnapNow(st2, [], T - 5 * 60e3, [], { korea: { fixes: [{ mmsi: "440000001", la: 34.5, lo: 129, t: T - 6 * 60e3, sog: 8, cog: 90 }], cells: ["138:516"] } });
+const k2 = Object.values(st2.s1ais)[0];
+ok(k2 && k2.aoi === "korea" && k2.v["440000001"] && k2.cells.includes("138:516"), "an Open Waters area keeps its own box request's reports and covered cells");
+// the request asks Open Waters with latitude first (minLat,minLon,maxLat,maxLon), only while a pass is due
+{
+  const asked = [];
+  const fakeFetch = async (u) => { asked.push(u); return { ok: true, json: async () => ({ type: "FeatureCollection", features: [] }) }; };
+  const st3 = { s1plan: { at: T, p: { korea: [{ t: T, rel: 54, dir: "ascending" }], taiwan: [{ t: T + 5 * 36e5, rel: 105, dir: "descending" }] } } };
+  await s1Snap(st3, [], T, [], fakeFetch, {});
+  ok(asked.length === 1 && asked[0].endsWith("?bbox=34,128.6,35.3,130"), "Open Waters is asked only for areas with a pass due, latitude first: " + JSON.stringify(asked));
+}
 
 // planted case
 const c = readPlanted();

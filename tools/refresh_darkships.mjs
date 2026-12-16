@@ -134,7 +134,7 @@ const ctx = sweepContext(state, allFeats, now, land);
 // radar ships (s1ships-v1, tools/s1_snap.mjs): keep the Fintraffic reports heard around each expected Sentinel-1 pass over an
 // AIS-covered radar area, for tools/refresh_s1ships.mjs; a failure here never stops the sweep (logged as a count, no data)
 let s1 = null;
-try { s1 = await s1Snap(state, allFeats, now, [...ctx.gcover]); } catch (e) { s1 = { error: String(e.message || e).slice(0, 80) }; }
+try { s1 = await s1Snap(state, allFeats, now, [...ctx.gcover], fetch, owHeaders()); } catch (e) { s1 = { error: String(e.message || e).slice(0, 80) }; }
 for (const [b, row, lists] of toSweep) {
   const s = sweepBox(state, b, mergeFeatures(lists), now, match, ctx);
   Object.assign(row, { ok: true, fixes: s.fixes, cells: s.cells, steady: s.steady, quiet: s.quiet.length, explained: s.explained.length });
@@ -175,7 +175,7 @@ console.log("sources: " + srcs.map((r) => r.id + (r.skipped ? " skipped (" + r.s
 console.log(`darkships ${RULES}: ${ok}/${boxes.length} boxes answered; ${counts.quiet} gone quiet, ${fresh.length} new events ` +
   `(${counts.reappeared} reappeared, ${counts.jump} jumps kept); ${counts.explained} explained; grades H/M/L ${counts.grade_high}/${counts.grade_moderate}/${counts.grade_low}; sea map ${body.sea.cells} cells${ctx.seaOk ? "" : " (learning)"}; sanctions list ${sanc ? sanc.vessels.length + " vessels" : "missing"}` +
   `${sancErr ? " (refresh failed: " + sancErr + ")" : ""}, ${counts.sanc} matches; ` + boxes.map((x) => x.id + (x.ok ? ` [${x.srcs.join("+")}] ${x.fixes}/${x.steady}c/${x.quiet}q` : x.nosrc ? " no source" : " failed: " + x.error)).join(", "));
-console.log("radar ship AIS snapshots: " + (s1 && s1.error ? "FAILED (" + s1.error + ")" : (s1 ? s1.snaps : 0) + " due now" + (s1 && s1.planned ? ", pass plan refreshed" : "") + ", " + Object.keys(state.s1ais || {}).length + " kept"));
+console.log("radar ship AIS snapshots: " + (s1 && s1.error ? "FAILED (" + s1.error + ")" : (s1 ? s1.snaps : 0) + " due now" + (s1 && s1.planned ? ", pass plan refreshed" : "") + (s1 && s1.owErr ? ", " + s1.owErr : "") + ", " + Object.keys(state.s1ais || {}).length + " kept"));
 console.log("planted case " + (proof.v || "") + ": " + (proof.ok ? "flagged as it must (proved able to fire)" : "::error::NOT flagged" + (proof.error ? " (" + proof.error + ")" : "") + (proof.flagged && !proof.control ? " (control also flagged)" : "")) + "; last proved " + (proof.last_ok || "never"));
 if (body.off) console.log("::warning::Ships gone quiet is OFF: no ship source OSAP may use in this version is set up. Nothing is watched, so 0 means not checked.");
 const noSrc = boxes.filter((x) => x.nosrc).length;

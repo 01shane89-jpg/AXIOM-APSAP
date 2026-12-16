@@ -278,9 +278,9 @@ export function landGrid(j) {
 export const AOIS = [
   ["gof_east", "Eastern Gulf of Finland (St Petersburg, Ust-Luga, Primorsk approaches)", [26.8, 59.55, 30.3, 60.45], "fintraffic"],
   ["gof_west", "Western Gulf of Finland (Helsinki-Tallinn)", [23.0, 59.35, 26.8, 60.2], "fintraffic"],
-  ["hormuz", "Strait of Hormuz", [55.6, 25.9, 57.2, 27.0], null],
-  ["taiwan", "Taiwan Strait (middle)", [118.9, 23.6, 120.4, 25.2], null],
-  ["korea", "Korea Strait", [128.6, 34.0, 130.0, 35.3], null],
+  ["hormuz", "Strait of Hormuz", [55.6, 25.9, 57.2, 27.0], "openwaters"],
+  ["taiwan", "Taiwan Strait (middle)", [118.9, 23.6, 120.4, 25.2], "openwaters"],
+  ["korea", "Korea Strait", [128.6, 34.0, 130.0, 35.3], "openwaters"],
 ];
 export const TILE_KM2 = 4000, PREV_PASSES = 12, FIXED_READY = 4, SNAP_WIN_MIN = 15, SNAP_KEEP_H = 72, PLAN_EVERY_H = 3;
 
