@@ -201,7 +201,7 @@ const state = (p, ll) => p.evaluate((ll) => {
       .observe(n, { subtree: true, childList: true, characterData: true }); return 0; });
   guard.onStuck = () => console.log("last steps of Turn those off again:\n  " + offLog.slice(-6).join("\n  "));
   await guard(p, "all layers: Turn those off again", () => p.evaluate(() => { document.querySelector("[data-mllayers]").click(); return 0; }));
-  await guard(p, "all layers: Turn those off again finishing", () => p.waitForFunction(() => !window.OSAP_ALLLAYERS.state().busy, null, { timeout: 85000 }));
+  await guard(p, "all layers: Turn those off again finishing", () => p.waitForFunction(() => !window.OSAP_ALLLAYERS.state().busy, null, { timeout: 85000, polling: 500 }));
   const after = await guard(p, "all layers: reading the switches after Turn those off again", () => p.evaluate(() => [...document.querySelectorAll("#ml-panel input[type=checkbox]")].filter((i) => i.checked).map((i) => i.id || (i.closest("label") || i.parentElement).textContent.trim().slice(0, 30))));
   ok(JSON.stringify(after.slice().sort()) === JSON.stringify(before.slice().sort()), "all layers: Turn those off again leaves exactly what was on before " + JSON.stringify({ before: before.length, after: after.length }));
   ok(errors.length === 0, "all layers: no page errors " + errors.join(" | "));
