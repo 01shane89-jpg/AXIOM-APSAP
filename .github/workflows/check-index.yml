@@ -58,6 +58,8 @@ jobs:
       - run: node tests/scorecard_claim_trail.test.mjs
       # owner-only features (tools/locked.mjs, docs/LOCKED_FEATURES.md): deny by default, sealed data, edge functions
       - run: node tests/locked.test.mjs
+      # a day of military aircraft tracks (owner only, trackday-v1, Shane 16 Dec 2026)
+      - run: node tests/trackday.test.mjs
       # free sources on the owner's account (assets/osap-ownerfree.js): owner only, never granted, the paid version unchanged
       - run: node tests/ownerfree.test.mjs
       # preview pass (tools/preview_pass.mjs, netlify/functions/osap-preview-pass.mjs): owner only, OSAP PRs only, never a refresh token
