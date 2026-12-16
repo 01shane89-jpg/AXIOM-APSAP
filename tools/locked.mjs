@@ -106,10 +106,25 @@ export const LOCKED = [
     jobs: [".github/workflows/refresh-quiet.yml"],
   },
   {
+    // Free sources on the owner's account (Shane 16 Dec 2026): not a sensor, a licence switch. The owner's account is not sold
+    // or for sale, so the free services the paid version leaves out are used again on it alone. Owner only, no group, never
+    // grantable: a granted or staff account is still a paid-product user.
+    id: "ownerfree", name: "Free sources on the owner's account: the non-commercial map, imagery, routing, live air (adsb.fi) and news archive sources the paid version leaves out, used again on the owner's own unsold account (Shane 16 Dec 2026)",
+    kind: "Licence switch", groups: [], assets: ["assets/osap-ownerfree.js"], live: {}, jobs: [],
+  },
+  {
     id: "seis", name: "Possible explosions on seismometers: USGS and EMSC events typed as blasts, or daytime, weekday and very shallow (rules seis-v1, MASINT section, Shane 15 Dec 2026)",
     kind: "MASINT", groups: [], assets: ["assets/osap-seis.js"],
     live: { "live-seis": ["seis.json"] },
     jobs: [".github/workflows/refresh-seis.yml"],
+  },
+  {
+    // Shane 16 Dec 2026 chose "Build it, owner-only" for the SITREP gap "no 24-hour history on the aircraft layer": a day of
+    // military tracks shows patterns, more than awareness. Owner only, no group, not grantable. Nothing kept in an active war zone.
+    id: "trackday", name: "Military aircraft tracks of the last 24 hours around Taiwan and in the Gulf (trackday-v1)",
+    kind: "SIGINT / MASINT", groups: [], assets: ["assets/osap-trackday.js"],
+    live: { "live-air": ["trackday.json"] },
+    jobs: [".github/workflows/refresh-air.yml"],
   },
 ];
 
