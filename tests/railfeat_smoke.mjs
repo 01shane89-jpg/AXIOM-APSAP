@@ -70,6 +70,14 @@ const railState = (p) => p.evaluate(() => {
   ok(/Back to /.test(s.back), "desktop: a Back button names the data set it returns to: " + JSON.stringify(s.back));
   ok(s.locked, "desktop: the card is marked owner-only (left out of QA screenshots)");
   ok(/Possible radar emitters/.test(s.text) && /Layers/.test(s.text), "desktop: the card lists the layers and the emitter status");
+  // the "yours only" tag holds its own text and sits clear of the words after it (it was squeezed to 10 px and ran over
+  // "A possible emitter", training-video capture 15 Dec 2026)
+  const tag = await p.evaluate(() => { const t = document.querySelector("#rail-feat .rhtag"); if (!t) return null;
+    const r = t.getBoundingClientRect(), g = document.createRange(), n = t.nextSibling; let after = null;
+    if (n && n.nodeType === 3 && n.textContent.length > 2) { g.setStart(n, 2); g.setEnd(n, 3); after = g.getBoundingClientRect(); }
+    return { w: Math.round(r.width), sw: t.scrollWidth, cw: t.clientWidth, right: Math.round(r.right), top: Math.round(r.top), nextLeft: after && Math.round(after.left), nextTop: after && Math.round(after.top) }; });
+  ok(tag && tag.w >= 40 && tag.sw <= tag.cw + 1 && (tag.nextLeft == null || tag.nextTop > tag.top + 4 || tag.nextLeft >= tag.right),
+    "desktop: the yours-only tag fits its text and does not run over the words after it " + JSON.stringify(tag));
   await p.keyboard.press("Escape");
   // a switch in the card is the real layer switch
   await p.click('#rail-feat [data-rfrow="ml-rfi"]');

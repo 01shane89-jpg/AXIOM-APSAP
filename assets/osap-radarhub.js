@@ -168,9 +168,11 @@
   }
   function anyOn() { return ROWS.some(function (id) { var x = rowInfo(id); return x && x.on; }); }
   var GORD = { high: 0, stronger: 1, moderate: 2, low: 3, weaker: 4 };
+  /* the "yours only" tag is a <b>, not a <span>: .mlkey span is the 10 px legend dot (index.html), which squeezed the tag
+     to 10 px wide so its text ran over "A possible emitter" (training-video capture, 15 Dec 2026) */
   function render(el) {
     var rows = ROWS.map(rowInfo).filter(Boolean), R = W.OSAP_RFI, m = map(), h = "";
-    h += '<p class="mlkey" style="margin:0 0 6px">Shown while you use this section<span class="rhtag" style="font-size:11px;font-weight:600;color:#b26a00;border:1px solid #b26a00;border-radius:4px;padding:0 4px;margin-left:6px;display:inline-block;white-space:nowrap">yours only</span>. A possible emitter is never an identification.</p>';
+    h += '<p class="mlkey" style="margin:0 0 6px">Shown while you use this section<b class="rhtag" style="font-size:11px;font-weight:600;color:#b26a00;border:1px solid #b26a00;border-radius:4px;padding:0 4px;margin-left:6px;display:inline-block;white-space:nowrap">yours only</b>. A possible emitter is never an identification.</p>';
     h += "<h3>Layers</h3>" + (rows.length ? rows.map(function (x) {
       return '<div class="rfrow"><span>' + esc(x.name) + '</span><button type="button" class="rfsw" data-rfrow="' + esc(x.id) + '" aria-pressed="' + (x.on ? "true" : "false") + '" aria-label="' + esc(x.name) + (x.on ? ": on, press to turn off" : ": off, press to turn on") + '">' + (x.on ? "On" : "Off") + "</button></div>";
     }).join("") : '<p class="mlkey">None of these layers has loaded yet.</p>');
