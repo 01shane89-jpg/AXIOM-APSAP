@@ -42,14 +42,17 @@
 //   - position_unreliable: its last position followed a position jump within TRK_KEEP_H hours, or reported over MAX_KN knots;
 //   - port_or_anchorage: its last position or projected track enters a cell where PORT_MIN or more ships were heard at anchor or
 //     moored (learned, kept SEA_KEEP_D days), at PORT_KN knots or less;
-//   - course_off_known_water: its projected track enters a cell where no ship has been heard in SEA_KEEP_D days (learned sea map,
+//   - course_meets_land: its projected track enters a land cell (tools/darkships_landmask.json, Natural Earth 1:10m land, public
+//     domain; 75% or more of the cell is land, unless ships have been heard in it: canals, port basins), so it must turn or
+//     stop: arriving or leaving coverage still fits;
+//   - course_off_known_water (outside the land mask only): its projected track enters a cell where no ship has been heard in SEA_KEEP_D days (learned sea map,
 //     only once SEA_MIN_SWEEPS sweeps have been learned): land, a port basin, or water no receiver hears; either way the
 //     straight-line projection behind the coverage check does not hold, so leaving coverage or arriving still fits.
 // Every listed quiet ship (and every reappearance of one) carries:
 //   - area ("darea-v1"): the 0.25-degree sea cells it could have reached since its last fix at up to vmax = max(1.25 x its speed,
 //     its speed + 3 kn), and for a reappearance only the cells on a path from the last fix to the new one within the gap; with
 //     the share of reachable cells receivers were NOT steadily hearing (where a ship still transmitting could go unheard),
-//     counting reachable cells where no ship was ever heard (land, or water no receiver hears: no land mask yet) as unheard;
+//     land cells (land mask) left out; outside the mask, reachable cells where no ship was ever heard are counted as unheard;
 //   - grade ("dkgrade-v1"): a PROPOSAL that the set was switched off, Low / Moderate / High from points with their reasons
 //     (gap length, receivers hearing others along its projected track, no unheard water it could have reached, an earlier
 //     silence of the same MMSI within SEA_KEEP_D days, a reappearance far from its projected track). Never final: only the owner
@@ -189,7 +192,7 @@ const cellC = (k) => { const [i, j] = k.split(":").map(Number); return [(i + 0.5
  * heard), port/anchorage cells (cells where ships are heard at anchor or moored) and whole-area coverage, all in state; returns
  * { heard: Map mmsi -> newest position time, idt: Map mmsi -> newest identity message time, gcover: Set of steadily covered cells, seaOk }.
  */
-export function sweepContext(state, features, now) {
+export function sweepContext(state, features, now, land = null) {
   state.sea = state.sea || {}; state.port = state.port || {}; state.gcov = state.gcov || []; state.hist = state.hist || {}; state.seaN = state.seaN || 0;
   const heard = new Map(), idt = new Map(), fixes = [], m = tmin(now), keep = SEA_KEEP_D * 1440;
   for (const f of features || []) {
@@ -214,7 +217,17 @@ export function sweepContext(state, features, now) {
   }
   for (const q of Object.keys(state.hist)) { state.hist[q] = state.hist[q].filter((t) => m - t <= keep); if (!state.hist[q].length) delete state.hist[q]; }
   state.gcov.push({ t: now, cells: coverage(fixes, now) }); state.gcov = state.gcov.slice(-COV_KEEP);
-  return { heard, idt, gcover: steady(state.gcov), seaOk: state.seaN >= SEA_MIN_SWEEPS };
+  return { heard, idt, gcover: steady(state.gcov), seaOk: state.seaN >= SEA_MIN_SWEEPS, land };
+}
+/** compiles tools/darkships_landmask.json (landmask-v1, Natural Earth land, made by tools/make_darkships_landmask.py) for ctx.land */
+export function landMask(j) {
+  if (!j || j.v !== "landmask-v1" || !j.rows) return null;
+  const rows = new Map(Object.entries(j.rows).map(([i, r]) => [+i, r])), b = j.bounds || [];
+  return {
+    v: j.v,
+    inBounds: (la, lo) => b.some((x) => la >= x[0] && la <= x[2] && lo >= x[1] && lo <= x[3]),
+    has: (k) => { const [i, jj] = k.split(":").map(Number), r = rows.get(i); return !!r && r.some((x) => jj >= x[0] && jj <= x[1]); },
+  };
 }
 const isPort = (state, k) => !!(state.port && state.port[k] && Object.keys(state.port[k]).length >= PORT_MIN);
 
@@ -227,7 +240,11 @@ export function explain(v, mmsi, q, state, ctx) {
   if ((v.jt && f.t - v.jt <= TRK_KEEP_H * 36e5) || (f.sog != null && f.sog > MAX_KN)) why.push("position_unreliable");
   const path = [[f.la, f.lo]].concat(q.dr || []);
   if (f.sog <= PORT_KN && path.some((p) => isPort(state, cellOf(p[0], p[1])))) why.push("port_or_anchorage");
-  if (ctx.seaOk && (q.dr || []).some((p) => !(state.sea || {})[cellOf(p[0], p[1])])) why.push("course_off_known_water");
+  // land mask where it reaches (Natural Earth), else the learned sea map
+  // a land cell where ships have been heard (a canal, a port basin) counts as water
+  const L = ctx.land, inL = (p) => L && L.inBounds(p[0], p[1]), sea = state.sea || {};
+  if ((q.dr || []).some((p) => { const k = cellOf(p[0], p[1]); return inL(p) && L.has(k) && !sea[k]; })) why.push("course_meets_land");
+  else if (ctx.seaOk && (q.dr || []).some((p) => !inL(p) && !(state.sea || {})[cellOf(p[0], p[1])])) why.push("course_off_known_water");
   return why;
 }
 
@@ -244,12 +261,13 @@ export function darkArea(f, gap_h, state, ctx, re = null) {
     if (d > R + CELL * 111.2 * 0.5) continue; // half a cell of slack: a cell counts when part of it is reachable
     // a reachable cell where no ship was heard in SEA_KEEP_D days is land OR water no receiver hears: not drawn as area, but
     // counted as unheard (conservative: without a land mask, it is never taken as proof that nowhere unheard was in reach)
-    if (useSea && !sea[k]) { unknown++; continue; }
+    if (ctx.land && ctx.land.inBounds(c[0], c[1])) { if (ctx.land.has(k) && !sea[k]) continue; } // land mask: land is never area; all other cells are water
+    else if (useSea && !sea[k]) { unknown++; continue; }
     cells.push(k); if (!(ctx.gcover && ctx.gcover.has(k))) unheard++;
   }
   const all = cells.length + unknown;
   const out = { v: AREA, vmax_kn: Math.round(vmax * 10) / 10, r_km: Math.round(R), n: cells.length, unknown, unheard: all ? Math.round(((unheard + unknown) / all) * 100) / 100 : null,
-    sea: useSea ? "learned" : "not yet learned (all cells counted)", cells: cells.slice(0, AREA_MAX_CELLS).map((k) => cellC(k).map((x) => rnd(x, 3))) };
+    sea: (ctx.land ? "land mask (Natural Earth)" + (useSea ? ", learned water beyond it" : "") : useSea ? "learned" : "not yet learned (all cells counted)"), cells: cells.slice(0, AREA_MAX_CELLS).map((k) => cellC(k).map((x) => rnd(x, 3))) };
   if (cells.length > AREA_MAX_CELLS) out.more = cells.length - AREA_MAX_CELLS;
   return out;
 }

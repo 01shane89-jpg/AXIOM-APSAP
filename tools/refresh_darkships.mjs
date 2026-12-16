@@ -17,7 +17,7 @@
 // Logs carry counts only, never ship names or keys. DARKSHIPS_SOURCES=id,id limits the sources (tests, comparisons).
 import fs from "node:fs";
 import path from "node:path";
-import { RULES, SCHEMA, TRACK, AREA, GRADE, BOXES, boxArea, emptyState, sweepBox, sweepContext, keepEvents } from "./darkships_lib.mjs";
+import { RULES, SCHEMA, TRACK, AREA, GRADE, BOXES, boxArea, emptyState, sweepBox, sweepContext, keepEvents, landMask } from "./darkships_lib.mjs";
 import { SOURCES, MAX_BYTES, covers, fromDigitraffic, fromAishub, mergeFeatures } from "./ais_sources.mjs";
 import { SANC_SCHEMA, SANC_SOURCE, SANC_MAX_AGE_H, SANC_MAX_BYTES, parseSdnVessels, sanctionsMatcher } from "./vessel_sanctions.mjs";
 import { usable, COMMERCIAL } from "./nc_strip.mjs";
@@ -126,7 +126,8 @@ for (const b of BOXES) {
 }
 // dark-v2: one context from everything heard this sweep, every box and the water between them (a ship that sailed out of one box
 // into another, or out of every box but still in a source's area, is heard, not quiet), then each box is swept with it
-const ctx = sweepContext(state, mergeFeatures([...Object.values(areaFeats), ...toSweep.flatMap((x) => x[2])]), now);
+const land = landMask(readJson(new URL("./darkships_landmask.json", import.meta.url).pathname)); // landmask-v1; null = learned sea map only
+const ctx = sweepContext(state, mergeFeatures([...Object.values(areaFeats), ...toSweep.flatMap((x) => x[2])]), now, land);
 for (const [b, row, lists] of toSweep) {
   const s = sweepBox(state, b, mergeFeatures(lists), now, match, ctx);
   Object.assign(row, { ok: true, fixes: s.fixes, cells: s.cells, steady: s.steady, quiet: s.quiet.length, explained: s.explained.length });
@@ -139,7 +140,7 @@ if (sancErr) sancNote.error = sancErr;
 counts.sanc = quiet.filter((q) => q.sanc).length + state.events.filter((e) => e.sanc).length;
 const answered = srcs.filter((r) => r.ok);
 for (const r of answered) if (r.id !== "openwaters") attribution[r.id] = r.credit;
-const body = { schema: SCHEMA, rules: RULES, track: TRACK, area: AREA, grade: GRADE, sea: { cells: Object.keys(state.sea || {}).length, sweeps: state.seaN || 0, learned: !!ctx.seaOk }, built: new Date(now).toISOString(), srcs,
+const body = { schema: SCHEMA, rules: RULES, track: TRACK, area: AREA, grade: GRADE, sea: { cells: Object.keys(state.sea || {}).length, sweeps: state.seaN || 0, learned: !!ctx.seaOk, land: land ? land.v : null }, built: new Date(now).toISOString(), srcs,
   src: answered.length ? { id: answered.map((r) => r.id).join("+"), name: answered.map((r) => r.name).join(" + "), attribution, token: owToken, nc: answered.some((r) => r.nc) } : null,
   sanc: sancNote, boxes, quiet, explained, events: state.events, counts };
 // OFF (locked-layers silent-zero audit, 12-13 Dec 2026): when no source may be asked at all, every count would read 0. Say so in

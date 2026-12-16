@@ -1,7 +1,8 @@
 // Ships gone quiet near chokepoints and AIS position jumps (tools/darkships_lib.mjs, rules dark-v2 = dark-v1 candidates + explanations, area, grade).
 // Run from the repo root: node tests/darkships.test.mjs
 import { RULES, BOXES, SOURCE, boxArea, toFix, emptyState, sweepBox, keepEvents, deadReckon, km, coverage, CELL, TRACK, addPoint, TRK_MAX, AFTER_H,
-  sweepContext, explain, darkArea, gradeDark, cellOf, AREA, GRADE, ID_GRACE_MIN } from "../tools/darkships_lib.mjs";
+  sweepContext, explain, darkArea, gradeDark, cellOf, AREA, GRADE, ID_GRACE_MIN, landMask } from "../tools/darkships_lib.mjs";
+import { readFileSync } from "node:fs";
 import { fromDigitraffic } from "../tools/ais_sources.mjs";
 import { parseSdnVessels, sanctionsMatcher, SANC_SOURCE } from "../tools/vessel_sanctions.mjs";
 
@@ -256,6 +257,21 @@ ok(RULES === "dark-v2" && AREA === "darea-v1" && GRADE === "dkgrade-v1", "rules 
 { // context: impossible speeds never teach the sea map; learned state rebuilds from nothing
   const st = emptyState(); sweepContext(st, [feat("636000009", 57.67, 32.52, T0, { sog: 90 })], T0);
   ok(!Object.keys(st.sea).length && st.seaN === 1, "a report at 90 kn does not mark its cell as water");
+}
+
+{ // land mask (landmask-v1, Natural Earth): the real file, and its use
+  const m = landMask(JSON.parse(readFileSync("tools/darkships_landmask.json", "utf8")));
+  ok(m && m.inBounds(59.9, 26.0) && !m.has(cellOf(59.9, 26.0)) && m.has(cellOf(57.67, 32.52)) && m.has(cellOf(59.608, 28.345)) && !m.has(cellOf(59.784, 28.415)),
+    "land mask: Gulf of Finland water, the inland Russian point and SJ COLOMBO's projected point on land (15 Dec), its last fix on water");
+  ok(!m.has(cellOf(26.5, 56.4)) && m.has(cellOf(23.0, 57.0)) && m.inBounds(12.6, 43.3) && !m.inBounds(0, -30), "land mask: Hormuz water, Oman land, every box covered, open Atlantic out of bounds");
+  // SJ COLOMBO, 15 Dec: projected track ran onto land at the Ust-Luga approach
+  const st = emptyState(), v = { last: { la: 59.7843, lo: 28.4151, t: T0, sog: 3.6, cog: 191 } }, ctx = { heard: new Map(), idt: new Map(), seaOk: false, land: m };
+  ok(explain(v, "440897000", { dr: [[59.726, 28.39], [59.667, 28.37], [59.608, 28.345]] }, st, ctx).includes("course_meets_land"), "projected track onto land: explained (course_meets_land)");
+  st.sea[cellOf(59.608, 28.345)] = Math.round(T0 / 60e3);
+  ok(!explain(v, "440897000", { dr: [[59.608, 28.345]] }, st, ctx).includes("course_meets_land"), "a land cell where ships were heard (canal, port basin) counts as water");
+  // area: land cells left out, other cells are water even if no ship was heard there
+  const a = darkArea({ la: 59.9, lo: 26.0, sog: 12 }, 3, emptyState(), { seaOk: false, gcover: new Set(), land: m });
+  ok(a.n > 0 && a.unknown === 0 && a.cells.every((c) => !m.has(cellOf(c[0], c[1]))) && /land mask/.test(a.sea), "area: land cells left out with the land mask, no unknown cells: " + a.n + " cells");
 }
 // events kept
 const e1 = { k: "jump", mmsi: "1", to: [0, 0, iso(T0)] }, e2 = { k: "jump", mmsi: "2", to: [0, 0, iso(T0 - 80 * H)] };
