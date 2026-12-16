@@ -118,7 +118,8 @@ export function step(st, prev, now, circles, tracks, nowS, fieldNm, isSweepSrc, 
       const ev = events.find((e) => e.hex === h && e.k === "quiet" && !e.back);
       if (ev) {
         const y = now.get(h);
-        ev.back = { t: y[10], lat: y[5], lon: y[6], alt: y[7], gap_min: Math.round((y[10] - x[10]) / 60), nm: Math.round(nm(x[5], x[6], y[5], y[6])) };
+        ev.back = { t: y[10], lat: y[5], lon: y[6], alt: y[7], gap_min: Math.round((y[10] - x[10]) / 60), nm: Math.round(nm(x[5], x[6], y[5], y[6])),
+          cs: y[1] || null, sqk: y[12] || null, gs: typeof y[8] === "number" ? y[8] : null, mlat: !!(y[14] & 2) };
       }
       delete cand[h]; continue;
     }

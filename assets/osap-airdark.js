@@ -22,7 +22,11 @@
   var W = window, D = document;
   var PROOF_URL = "locked/live-air/dark-proof.json", PROOF = null;
   var URL_ = "locked/live-air/dark.json", LSK = "osap-airdark", EVERY = 5 * 60e3, STALE = 45 * 60e3;
-  var COL = { quiet: "#ef6c00", back: "#6a1b9a", box: "#00838f", trail: "#1565c0", gap: "#757575" };
+  var COL = { quiet: "#ef6c00", back: "#6a1b9a", box: "#00838f", trail: "#1565c0", gap: "#757575", area: "#c2185b" };
+  // assessment (tools/airdark_assess.mjs): each test is another explanation, ruled out or not
+  var TESTS = [["cov", "A receiver gap"], ["still", "Still transmitting, only its position lost (GPS)"], ["shared", "Something that hit several aircraft at once"],
+    ["hot", "A spot where aircraft often go quiet"], ["gnss", "GPS interference measured there"], ["phase", "Landing"], ["back", "Did not keep flying (landed, or not the same aircraft)"]];
+  var STW = { pass: "ruled out", fail: "fits", unknown: "not known yet" };
   var st = { on: false }, DATA = null, ERR = "", map = null, grp = null, timer = null, busy = false;
   try { var v = JSON.parse(localStorage.getItem(LSK) || "null"); if (v) st.on = v.on === true; } catch (e) {}
   function save() { try { localStorage.setItem(LSK, JSON.stringify(st)); } catch (e) {} }
@@ -52,6 +56,20 @@
     if (c0 && c0 !== c && c.state !== c0.state) txt += " Earlier, at " + esc(zt(c0.t * 1000).replace(/^\d+ \w+ \d+ /, "")) + ": still transmitting without a position.";
     return txt ? '<p class="obs adgap" style="margin:4px 0"><span class="adk">Checked</span> ' + txt + "</p>" : "";
   }
+  function asLine(e) {
+    var a = e.assess; if (!a || !a.tests) return "";
+    var rows = TESTS.map(function (k) {
+      var t = a.tests[k[0]]; if (!Array.isArray(t)) return "";
+      var w = k[0] === "back" ? (t[0] === "pass" ? "ruled out" : t[0] === "fail" ? "fits" : "not known yet") : STW[t[0]] || t[0];
+      return "<li><b>" + esc(k[1]) + ":</b> " + esc(w) + " <span style=\"color:var(--muted,#56626f)\">(" + esc(t[1]) + ")</span></li>";
+    }).join("");
+    var ar = a.area, al = !ar ? "" : ar.kind === "corridor" ? "Area while quiet (pink): within " + esc(ar.likely_half_nm) + " nm either side of the straight line (solid; it held the real path about 9 times in 10 when tested on 10,241 gaps cut out of real flights), and within " + esc(ar.half_width_nm) + " nm (dashed; held it 99 times in 100)." :
+      "Likely area while quiet (pink): within " + esc(ar.radius_nm) + " nm of its last position, " + esc(ar.deg) + "° either side of its last track, at " + esc(ar.k) + " times its speed. It grows until it is heard again.";
+    return '<div class="adas"><p style="margin:4px 0"><span class="adk">Proposed grade</span> <b>' + esc(a.grade) + "</b> that it stopped transmitting, after " + esc(a.quiet_min) + " min quiet. A proposal only: it becomes final only by your decision, and it never proves why.</p>" +
+      '<ul style="margin:2px 0 4px 16px;padding:0;font-size:12px">' + rows + "</ul>" +
+      (a.extras && a.extras.length ? '<p style="margin:2px 0;font-size:12px"><span class="adk">Also</span> ' + esc(a.extras.join("; ")) + ".</p>" : "") +
+      (al ? '<p style="margin:2px 0;font-size:12px">' + al + "</p>" : "") + "</div>";
+  }
   function pop(e) {
     var last = e.last_t * 1000, b = e.back, quietMin = Math.round(((b ? b.t : Date.now() / 1000) - e.last_t) / 60);
     // Title in the text colour with a ring that matches the map marker: the marker colours read at under 3:1 as text
@@ -65,7 +83,7 @@
         (Array.isArray(e.dr) ? '<span class="adk">Guess</span> at its last course and speed it would be near ' + ll(e.dr[0], e.dr[1]) + " (dead reckoning, a guess, dashed line)<br>" : "")) +
       '<span class="adk">Area</span> ' + esc(boxName(e.box)) + ". Receivers were hearing other aircraft at its last position and along that line." +
       (!b && e.dr_heard === false ? " <b>At the last sweep they were not hearing other aircraft where it would be now</b> (grey: a receiver gap), so not hearing it there says little." : "") +
-      (Array.isArray(e.dep) && e.dep[0] ? '<br><span class="adk">Left from</span> near ' + esc(e.dep[1] || e.dep[0]) + " (" + esc(e.dep[0]) + ")" : "") + "</p>" + chkLine(e) +
+      (Array.isArray(e.dep) && e.dep[0] ? '<br><span class="adk">Left from</span> near ' + esc(e.dep[1] || e.dep[0]) + " (" + esc(e.dep[0]) + ")" : "") + "</p>" + chkLine(e) + asLine(e) +
       '<p class="obs" style="margin:4px 0;font-size:11px">Possible reasons, not ranked: ' + esc((DATA && DATA.reasons || []).join("; ")) + ". None of them is proof of anything.</p>" +
       '<p class="obs" style="margin:4px 0;font-size:11px">' + trackLink(e) + (trackLink(e) ? " · " : "") + credit() + " Rules " + esc(DATA && DATA.rules) + ".</p></div>";
   }
@@ -87,6 +105,10 @@
     (DATA.events || []).forEach(function (e) {
       if (!e || !num(e.lat) || !num(e.lon)) return;
       var b = e.back, col = b ? COL.back : COL.quiet;
+      var ar = e.assess && e.assess.area, pg = ar && Array.isArray(ar.poly) ? ar.poly.filter(function (p) { return Array.isArray(p) && num(p[0]) && num(p[1]); }) : [];
+      if (pg.length > 2) { var a = L.polygon(pg, { pane: "airdarkpane", color: COL.area, weight: 1.5, dashArray: "3 5", fillColor: COL.area, fillOpacity: 0.06, interactive: false }); a.ad = "area"; grp.addLayer(a); }
+      var lk = ar && Array.isArray(ar.likely_poly) ? ar.likely_poly.filter(function (p) { return Array.isArray(p) && num(p[0]) && num(p[1]); }) : [];
+      if (lk.length > 2) { var l2 = L.polygon(lk, { pane: "airdarkpane", color: COL.area, weight: 1.5, fillColor: COL.area, fillOpacity: 0.22, interactive: false }); l2.ad = "area-likely"; grp.addLayer(l2); }
       var tr = (Array.isArray(e.trail) ? e.trail : []).filter(function (p) { return Array.isArray(p) && num(p[1]) && num(p[2]); }).map(function (p) { return [p[1], p[2]]; });
       if (tr.length > 1) { var t = L.polyline(tr, { pane: "airdarkpane", color: COL.trail, weight: 2, opacity: 0.8, interactive: false }); t.ad = "trail"; grp.addLayer(t); }
       var to = b ? [b.lat, b.lon] : Array.isArray(e.dr) ? e.dr : null;
@@ -123,7 +145,7 @@
     if (!ev.length) return '<p class="mlkey">Nothing flagged in the last 24 h.</p>';
     return '<div class="adlist">' + ev.map(function (e) {
       return '<button type="button" data-adgo="' + esc(e.lat + "," + e.lon) + '" data-adhex="' + esc(e.hex) + '"><span class="adsw" style="border-color:' + (e.back ? COL.back : COL.quiet) + '"></span><b>' +
-        (e.back ? "Back after " + esc(e.back.gap_min) + " min" : "Quiet since " + esc(zt(e.last_t * 1000).replace(/^\d+ \w+ \d+ /, ""))) + "</b> " + esc(e.cs || String(e.hex).toUpperCase()) + (e.type ? " · " + esc(e.type) : "") + " · " + esc(boxName(e.box)) + (!e.back && e.chk && (e.chk.state === "no_position" || e.chk.state === "gps_lost") ? " · still transmitting, no position" : !e.back && e.chk && e.chk.state === "silent" ? " · no receiver hears it" : "") + (!e.back && e.dr_heard === false ? " · now in a receiver gap" : "") + "</button>";
+        (e.back ? "Back after " + esc(e.back.gap_min) + " min" : "Quiet since " + esc(zt(e.last_t * 1000).replace(/^\d+ \w+ \d+ /, ""))) + "</b> " + esc(e.cs || String(e.hex).toUpperCase()) + (e.type ? " · " + esc(e.type) : "") + " · " + esc(boxName(e.box)) + (!e.back && e.chk && (e.chk.state === "no_position" || e.chk.state === "gps_lost") ? " · still transmitting, no position" : !e.back && e.chk && e.chk.state === "silent" ? " · no receiver hears it" : "") + (!e.back && e.dr_heard === false ? " · now in a receiver gap" : "") + (e.assess ? " · proposed " + esc(e.assess.grade) : "") + "</button>";
     }).join("") + "</div>";
   }
   function panel() {
@@ -133,7 +155,7 @@
     var pr = D.getElementById("ad-proof");
     if (pr) pr.innerHTML = proofLine();
     if (W.OSAP_LEGEND) W.OSAP_LEGEND.set("airdark", st.on ? "<h3>Aircraft gone quiet mid-flight</h3>" +
-      [[COL.quiet, "Gone quiet (last report; dashed: where it would be)"], [COL.back, "Heard again (dashed: the gap)"], [COL.trail, "Its flight before"], [COL.box, "Hot-spot box (dashed)"], [COL.gap, "Receiver gap at the last sweep (grey: too few other aircraft heard to test)"]]
+      [[COL.quiet, "Gone quiet (last report; dashed: where it would be)"], [COL.back, "Heard again (dashed: the gap)"], [COL.trail, "Its flight before"], [COL.box, "Hot-spot box (dashed)"], [COL.gap, "Receiver gap at the last sweep (grey: too few other aircraft heard to test)"], [COL.area, "Area while quiet (pink: solid most likely, dashed the furthest it could reach)"]]
         .map(function (r) { return '<p class="mlkey" style="margin:2px 0"><span style="background:' + r[0] + '"></span>' + esc(r[1]) + "</p>"; }).join("") : "");
   }
   function load(force) {
