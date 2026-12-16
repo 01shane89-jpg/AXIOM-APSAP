@@ -74,7 +74,11 @@ export async function run({ conflict, prev, get, sha256, stamp, tgItems, readJs,
     const pts = [], got = [], seen = new Set();
     for (const [sat, dir, code] of [["Suomi NPP", "suomi-npp-viirs-c2", "SUOMI"], ["NOAA-20", "noaa-20-viirs-c2", "J1"], ["NOAA-21", "noaa-21-viirs-c2", "J2"]]) {
       try {
+        // rows: a satellite whose files come back with a header and no rows (Suomi NPP from 16 Dec 2026, every region) is reported
+        // as empty at source and left out of the heat source line, not counted as a satellite that saw nothing
+        let rows = 0;
         for (const region of ["Europe", "Russia_Asia"]) for (const r of csvObjs(await get("https://firms.modaps.eosdis.nasa.gov/data/active_fire/" + dir + "/csv/" + code + "_VIIRS_C2_" + region + "_24h.csv", "text/csv"))) {
+          rows++;
           const la = +r.latitude, lo = +r.longitude;
           if (!(la >= south && la <= north && lo >= west && lo <= east) || /^l/i.test(r.confidence || "")) continue;
           const key = sat + "|" + r.latitude + "|" + r.longitude + "|" + r.acq_date + "|" + r.acq_time;
@@ -88,6 +92,7 @@ export async function run({ conflict, prev, get, sha256, stamp, tgItems, readJs,
           const t = (r.acq_date || "") + " " + String(r.acq_time || "").padStart(4, "0").replace(/(\d\d)(\d\d)/, "$1:$2") + "Z";
           pts.push([+la.toFixed(4), +lo.toFixed(4), +(+r.frp || 0).toFixed(1), t, sat, r.daynight === "D" ? "D" : "N", cc, occ && cc === "ua" && inPoly(lo, la, occ) ? 1 : 0]);
         }
+        if (!rows) { sources.push({ id: "firms-" + sat, name: "NASA FIRMS " + sat, ok: false, error: "empty at source: NASA's 24 h files have no rows" }); continue; }
         got.push(sat);
       } catch (e) { sources.push({ id: "firms-" + sat, name: "NASA FIRMS " + sat, ok: false, error: errMsg(e) }); }
     }
