@@ -18,7 +18,7 @@ const { usable } = await import("../tools/nc_strip.mjs");
 ok(usable(SOURCES).length === SOURCES.length, "free version: every source may be asked");
 process.env.OSAP_COMMERCIAL = "true";
 const sold = (await import("../tools/nc_strip.mjs?sold")).usable(SOURCES).map((s) => s.id);
-ok(sold.join() === "digitraffic,aishub", "sold version: only Fintraffic and AISHub (" + sold + ")");
+ok(sold.join() === "digitraffic,aishub,stations", "sold version: only Fintraffic, AISHub and OSAP's own receiver network (" + sold + ")");
 
 // ---------- areas
 const box = (id) => BOXES.find((b) => b[0] === id);

@@ -201,11 +201,11 @@ async function main() {
   if (FIELDS_G === undefined) FIELDS_G = process.env.AIRFIELDS ? tracks.loadAirfields(process.env.AIRFIELDS) : null;
   const TP = tracks.readTracks(PREV);
   const TR = tracks.step(TP, [...seen.values()], nowS, FIELDS_G), trOut = tracks.writeTracks(OUT, TR, built);
-  // aircraft gone quiet mid-flight near hot spots (tools/airdark_lib.mjs, rules airdark-v2): last sweep's aircraft that this
+  // aircraft gone quiet mid-flight near hot spots (tools/airdark_lib.mjs, rules airdark-v3): last sweep's aircraft that this
   // sweep asked about and did not hear; carried-on aircraft count as heard, so only circles actually asked can flag one
   let AD = null;
   try { AD = JSON.parse(fs.readFileSync(path.join(PREV, "dark-state.json"), "utf8")); } catch (e) { AD = null; }
-  AD = airdark.step(AD, prevRows, seen, asked.map((i) => C[i]), TP.tr, nowS, FIELDS_G ? (la, lo) => tracks.airfieldNm(FIELDS_G, la, lo) : null, (i) => i < OI,
+  AD = airdark.step(AD, prevRows, seen, asked.map((i) => C[i]), TP.tr, nowS, FIELDS_G ? (la, lo, r = 2, m = 60) => tracks.airfieldNm(FIELDS_G, la, lo, r, m) : null, (i) => i < OI,
     { heard: heardNow, dep: TP.dep });
   // still transmitting? one lookup per open flag (at most airdark.CHECK_MAX a sweep), on the first source that answers
   let checked = 0;
@@ -223,7 +223,7 @@ async function main() {
   // did it choose to go quiet? tests, a PROPOSED grade and the likely area while quiet (tools/airdark_assess.mjs); owner only,
   // inside the same sealed files
   airdarkAssess.assess(AD, seen.values(), nowS, { heard: heardNow, isSweepSrc: (i) => i < OI, freshS: airdark.FRESH_S,
-    fieldNm: FIELDS_G ? (la, lo) => tracks.airfieldNm(FIELDS_G, la, lo) : null, gnss: gnss.sum(GS.hours), level: gnss.level });
+    fieldNm: FIELDS_G ? (la, lo, r = 2, m = 60) => tracks.airfieldNm(FIELDS_G, la, lo, r, m) : null, gnss: gnss.sum(GS.hours), level: gnss.level });
   fs.writeFileSync(path.join(OUT, "dark-state.json"), JSON.stringify(AD));
   // seven days of flags and sweep lines for owner deep dives (sealed like dark.json; locked/live-air/dark-history.json)
   let ADH = null;
