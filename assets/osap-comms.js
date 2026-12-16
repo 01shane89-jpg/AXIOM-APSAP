@@ -295,8 +295,9 @@ function main() {
   var COV_SOLD = "Measured coverage is off in the paid version: Ookla's open speed-test data is for non-commercial use only";
   function covIndex() {
     if (S.covIdx) return S.covIdx;
-    /* the owner's account (assets/osap-ownerfree.js) too: the paid build no longer holds the tiles at all */
-    if (W.OSAP_SOLD || W.OSAP_OWNER_FREE) { S.covErr = COV_SOLD; paintStatus(); return Promise.reject(new Error(COV_SOLD)); }
+    /* the owner's own unsold account (assets/osap-ownerfree.js) asks: the server serves it the sealed full copy that
+       .github/workflows/refresh-ownerfree.yml keeps (netlify/edge-functions/osap-data.js), and a 404 when there is none yet */
+    if (W.OSAP_SOLD) { S.covErr = COV_SOLD; paintStatus(); return Promise.reject(new Error(COV_SOLD)); }
     var c = withTimeout(30000);
     S.covIdx = fetch(COV + "index.json", c ? { signal: c.signal } : {}).then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
       .then(function (j) { S.cov = j; S.covErr = ""; paintSources(); return j; }, function (e) { S.covIdx = null; S.covErr = "Measured coverage could not be loaded"; paintStatus(); throw e; });

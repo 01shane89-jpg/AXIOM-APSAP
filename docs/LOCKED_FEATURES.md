@@ -68,6 +68,12 @@ Shane, 16 Dec 2026: "Add all the free data feeds to my unsold locked account", a
 | SIPRI databases | Commercial use includes "internal tools aimed at gaining a business advantage" | **Off**: permission email drafted |
 | Open Waters AIS (ship layer) | Free plan for hobby, student and non-commercial research use | On (Shane's decision, 16 Dec 2026; worst case they withdraw the token or ask for a paid plan) |
 
+### Sealed owner copies of stripped feeds
+
+- **Job.** `.github/workflows/refresh-ownerfree.yml` runs once a day with the paid switch off. It rebuilds airspace (OpenAIP), the arms-transfer register without SIPRI (UNROCA only), the chokepoint panel with PortWatch, and measured coverage (Ookla, only when a new quarter is out; otherwise the last sealed copy carries over). `tools/owner_twin.mjs` picks every file the paid-version strip would change, seals each one for the owner key (`tools/seal_owner.mjs`) and writes `_manifest.json`. The result is force-pushed to the `live-ownerfree` branch (`live-ownerfree-test` from any other branch). Nothing plain is ever committed, and the job refuses any SIPRI or OpenSky file.
+- **Serving.** `osap-data.js` serves the opened copy in place of the public file to the owner only, with `cache-control: private, no-store` and `x-osap-owner-twin: 1`; the service worker never stores it. Every other account, and the owner too when the copy is missing, unreadable or older than 72 hours, gets the public file (`tests/ownerfree_twin.test.mjs`).
+- **Still to come.** Feeds that refresh every few minutes and mix non-commercial rows into shared files (piracy reports, navigational warnings, weather alerts, cameras, cables, non-commercial headlines) need a merge at the edge rather than a daily copy. That design waits for Shane's pick.
+
 ## Named access
 
 Shane can let a named account open some locked features. He did this for two people on 3 Dec 2026 (the radar tools and aircraft gone quiet), and widened one of them on 4 Dec 2026 to "all radar work" and "anything GEOINT". It is still deny by default:

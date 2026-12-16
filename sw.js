@@ -12,7 +12,7 @@
    - Live feeds (ThaiWater, GISTDA) are never cached here; the page handles their failure itself.
    - Map tiles from other hosts: cached as they are viewed, capped at MAX_TILES entries. Tiles a person saved for offline use
      (assets/osap-offline.js) live in their own cache, OFFLINE, which is read first and never trimmed. */
-const VERSION = "24fd2fe7c17d";
+const VERSION = "416ab70700e7";
 const SHELL = "asap-shell-" + VERSION, TILES = "asap-tiles", MAX_TILES = 1500, OFFLINE = "osap-offline";
 // A phone on a slow connection opens from its saved copies rather than waiting: feed files wait at most DATA_WAIT ms and the
 // page itself PAGE_WAIT ms for the network; the network copy keeps downloading and is used on the next open.
@@ -737,7 +737,9 @@ async function saved(req) {
 }
 // A data copy that cannot be kept (the device's storage for this site is full) is tried once more after the map tile cache is
 // halved: otherwise every newer copy was dropped without a word and the page kept the last one that fitted, days old.
-const save = (req, res) => { const back = res.clone(); return caches.open(store(typeof req === "string" ? req : req.url)).then((c) => c.put(req, res)
+// A non-commercial copy served to the owner's account alone (X-OSAP-Owner-Twin, netlify/edge-functions/osap-data.js) is never
+// kept: it must not outlive signing out, or reach another account on the same device as its offline copy.
+const save = (req, res) => { if (res.headers.get("x-osap-owner-twin")) return Promise.resolve(); const back = res.clone(); return caches.open(store(typeof req === "string" ? req : req.url)).then((c) => c.put(req, res)
   .catch(() => trim(TILES, MAX_TILES / 2).then(() => c.put(req, back)))).catch(() => {}); };
 // Hidden areas (assets/osap-lock.js, tools/seal_hidden.mjs): these files are sealed in the repository and on the site, readable only
 // with an owner device's private key. While that device is unlocked the page keeps the key in IndexedDB ("osap-lock", as a
