@@ -18,7 +18,7 @@
 // description, or a call sign family publicly tied to drones), and the reason is kept with the item.
 import fs from "fs";
 import { COMMERCIAL } from "./nc_strip.mjs";
-import { orbitOf, roleOf } from "./milpat_lib.mjs";
+import { orbitOf, roleOf, trailStep } from "./milpat_lib.mjs";
 
 const OUT = process.argv[2] || "drones.json";
 const PREV = process.argv[3] || OUT;
@@ -117,10 +117,7 @@ async function main() {
   if (prev && Array.isArray(prev.ac)) for (const p of prev.ac) if (p.hex && Array.isArray(p.tr)) oldTrail[p.hex] = p.tr;
   const ac = [], PATS = {};
   for (const r of seen.values()) {
-    const tr = (oldTrail[r.hex] || []).filter((p) => now - p[2] < 60 * 60e3);
-    const last = tr[tr.length - 1];
-    if (!last || last[0] !== r.lat || last[1] !== r.lon) tr.push([r.lat, r.lon, r.pos_ms]);
-    r.tr = tr.slice(-40);
+    r.tr = trailStep(oldTrail[r.hex], r, now);
     // flying an orbit or racetrack over one area (rules milpat-v1): the shape only, never a mission
     // owner-only: kept apart in PATS, never on the public record
     delete r.pat;

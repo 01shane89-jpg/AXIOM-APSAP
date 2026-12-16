@@ -40,7 +40,8 @@ jobs:
           # sold version: adsb.fi (non-commercial terms) is not asked (tools/nc_strip.mjs)
           OSAP_COMMERCIAL: ${{ vars.OSAP_COMMERCIAL }}
           # OWNER-ONLY (tools/locked.mjs): the orbit and racetrack finder writes orbits.json, sealed for the owner key before
-          # it is pushed; the public drones.json never carries it. Nothing here needs the private key (no state is read back).
+          # it is pushed; the public drones.json never carries it. The private key opens only the planted case below and the
+          # previous result (for its last good date).
           OSAP_OWNER_KEY: ${{ secrets.OSAP_OWNER_KEY }}
         run: |
           git config user.name "github-actions[bot]"
@@ -48,15 +49,30 @@ jobs:
           mkdir -p /tmp/ld
           # carry the trails on from the last published file
           git fetch -q --depth=1 origin "$TARGET" 2>/dev/null && git show FETCH_HEAD:drones.json > /tmp/ld/drones.json 2>/dev/null || true
+          git show FETCH_HEAD:orbits-proof.json > /tmp/ld/prev-proof.json 2>/dev/null && node tools/seal_owner.mjs --open --drop /tmp/ld/prev-proof.json || true
+          # planted case (tools/milpat_proof.mjs): recorded military flights, one orbiting and one flying straight, replayed through
+          # today's orbit finder; the result goes out sealed with every poll and the last step turns the run red if the orbit was
+          # not flagged or the straight flight was. The recorded cases are sealed in the repository and opened only here.
+          mkdir -p /tmp/ld/proof && cp data/locked/milpat-proof.json /tmp/ld/proof/case.json && node tools/seal_owner.mjs --open /tmp/ld/proof/case.json
+          node tools/milpat_proof.mjs /tmp/ld/proof/case.json /tmp/ld/orbits-proof.json /tmp/ld/prev-proof.json || touch /tmp/ld/proof-red
+          rm -f /tmp/ld/proof/case.json
+          [ -f /tmp/ld/orbits-proof.json ] || { echo '{"schema":"osap-milpat-proof/1","ok":false,"why":"the planted case did not run"}' > /tmp/ld/orbits-proof.json; touch /tmp/ld/proof-red; }
           git worktree add -q --detach /tmp/ldwt
           for i in $(seq 1 "$ROUNDS"); do
             start=$(date +%s)
             if node tools/refresh_drones.mjs /tmp/ld/new.json /tmp/ld/drones.json /tmp/ld/orbits.json; then
               mv /tmp/ld/new.json /tmp/ld/drones.json
-              ( cd /tmp/ldwt && git checkout -q --orphan "ld-$i" && git rm -rfq . && cp /tmp/ld/drones.json /tmp/ld/orbits.json . &&
-                node "$GITHUB_WORKSPACE/tools/seal_owner.mjs" orbits.json && node "$GITHUB_WORKSPACE/tools/seal_owner.mjs" --check orbits.json && git add drones.json orbits.json &&
+              ( cd /tmp/ldwt && git checkout -q --orphan "ld-$i" && git rm -rfq . && cp /tmp/ld/drones.json /tmp/ld/orbits.json /tmp/ld/orbits-proof.json . &&
+                node "$GITHUB_WORKSPACE/tools/seal_owner.mjs" orbits.json orbits-proof.json && node "$GITHUB_WORKSPACE/tools/seal_owner.mjs" --check orbits.json orbits-proof.json && git add drones.json orbits.json orbits-proof.json &&
                 git commit -qm "Live drones $(date -u +%FT%H:%MZ)" && git push -q -f origin "HEAD:refs/heads/$TARGET" ) || echo "publish failed"
             fi
             [ "$i" -lt "$ROUNDS" ] || break
             left=$(( 120 - ($(date +%s) - start) )); [ "$left" -gt 0 ] && sleep "$left"
           done
+      # planted case (above): the recorded orbit not flagged, or the straight flight flagged, means the finder is broken, so the
+      # run goes red. The polls above still publish, so the live picture is not lost while the rule is fixed.
+      - name: Planted case must fire (orbit and racetrack finder)
+        if: always()
+        run: |
+          if [ -f /tmp/ld/proof-red ]; then echo "::error::Orbit finder: the planted case failed (see the Poll step's log). The rule may be broken."; exit 1; fi
+          echo "planted case passed"

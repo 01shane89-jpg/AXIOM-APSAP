@@ -74,6 +74,8 @@ jobs:
       - run: node tests/choke.test.mjs
       # military aircraft flying an orbit and emergency squawks (tools/milpat_lib.mjs, rules milpat-v1)
       - run: node tests/milpat.test.mjs
+      # its planted case: recorded orbits must be flagged and straight flights must not, the job goes red otherwise (tools/milpat_proof.mjs)
+      - run: node tests/milpat_proof.test.mjs
       # seismic check beside strike reports (tools/seismic_lib.mjs, rules seismic-v1)
       - run: node tests/seismic.test.mjs
       # radiation near nuclear sites (tools/rad_lib.mjs, rules rad-v1)

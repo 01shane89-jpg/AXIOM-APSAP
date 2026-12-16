@@ -40,12 +40,17 @@ const INDEX = { schema: "osap-air-traffic/1", built: new Date(NOW - 60e3).toISOS
   status: [], asked: 400, unasked: 0, total: 9123, cells: {}, circ: [], emerg_rules: "milpat-v1",
   emerg: [["880999", "THA1", "HS-TKA", "B77W", null, 13.8, 100.4, 9000, 250, 10, nowS - 30, 0, "7700", "A5", 0], ["4ca123", "RYR1", null, "B738", null, 50.1, 8.6, 12000, 300, 10, nowS - 60, 0, "7600", "A3", 0]] };
 
-let orbitAsks = 0;
-async function open(opts, owner = true) {
+let orbitAsks = 0, proofAsks = 0;
+// planted case results (tools/milpat_proof.mjs): passing on desktop, failing on the phone
+const PROOF_OK = { schema: "osap-milpat-proof/1", rules: "milpat-v1", ran: "2026-12-16T13:00:00.000Z", ok: true, last_ok: "2026-12-16T13:00:00.000Z",
+  cases: [{ id: "a", region: "western Europe", orbits: 1, orbits_fired: 1, controls: 1, controls_quiet: 1 }, { id: "b", region: "Japan", orbits: 1, orbits_fired: 1, controls: 1, controls_quiet: 1 }] };
+const PROOF_RED = { ...PROOF_OK, ran: "2026-12-17T13:00:00.000Z", ok: false, why: "the rule did not flag the recorded orbit (Japan)" };
+async function open(opts, owner = true, proof = PROOF_OK) {
   const ctx = await browser.newContext({ serviceWorkers: "block", ...opts });
   const errors = [];
   // the edge function answers only the owner; here the page is told it is (or is not) the owner's account
   await ctx.route(/\/locked\/live-drones\/orbits\.json/, (r) => { orbitAsks++; return owner ? r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(ORBITS) }) : r.fulfill({ status: 404, body: "not found" }); });
+  await ctx.route(/\/locked\/live-drones\/orbits-proof\.json/, (r) => { proofAsks++; return owner ? r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(proof) }) : r.fulfill({ status: 404, body: "not found" }); });
   if (owner) await ctx.addInitScript(() => { let t; Object.defineProperty(window, "OSAP_TIER", { configurable: true, get: () => t, set: (v) => { if (v) v.owner = () => true; t = v; } }); });
   await ctx.route(/live-drones\/drones\.json/, (r) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(DR) }));
   await ctx.route(/live-air\//, (r) => /index\.json$/.test(r.request().url()) ? r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(INDEX) }) : r.fulfill({ status: 404, body: "" }));
@@ -60,8 +65,10 @@ async function open(opts, owner = true) {
 }
 const om = (p) => p.evaluate(() => window.OSAP_ATAK.overlays("overlays"));
 for (const [name, opts] of [["desktop", { viewport: { width: 1360, height: 860 } }], ["phone", { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 }]]) {
-  const { ctx, p, errors } = await open(opts);
+  const { ctx, p, errors } = await open(opts, true, name === "phone" ? PROOF_RED : PROOF_OK);
   await om(p); await p.waitForTimeout(800);
+  const pl = await p.evaluate(() => (document.getElementById("air-proof") || {}).textContent || "");
+  ok(name === "phone" ? /planted case failed/.test(pl) && /Japan/.test(pl) && /broken rule/.test(pl) && /last proved able to fire on/.test(pl) : /Orbit finder last proved able to fire on/.test(pl) && /2 recorded military orbits/.test(pl) && /western Europe, Japan/.test(pl), name + ": planted case line (" + pl.slice(0, 140) + ")");
   const st = await p.evaluate(() => document.getElementById("air-st").textContent);
   ok(/1 flying an orbit or racetrack now/.test(st), name + ": status counts the orbiting aircraft: " + st.slice(0, 200));
   ok(await p.evaluate(() => /Flying an orbit or racetrack now/.test(document.getElementById("air-list").textContent) && document.querySelectorAll('#air-list .airorb [data-airgo="ae01ce"]').length === 1 && !document.querySelector('#air-list [data-airgo="ae1234"]')), name + ": orbit list has the RC-135 and not the C-17 in transit");
@@ -83,12 +90,13 @@ for (const [name, opts] of [["desktop", { viewport: { width: 1360, height: 860 }
 }
 /* not the owner: no orbit ring, row or count, and the locked file is never even asked for */
 {
-  orbitAsks = 0;
+  orbitAsks = 0; proofAsks = 0;
   const { ctx, p, errors } = await open({ viewport: { width: 1360, height: 860 } }, false);
   await om(p); await p.waitForTimeout(800);
   const st = await p.evaluate(() => document.getElementById("air-st").textContent);
   ok(!/orbit/i.test(st) && !(await p.evaluate(() => /Flying an orbit or racetrack now/.test(document.getElementById("air-list").textContent))), "not the owner: no orbit count or list (" + st.slice(0, 120) + ")");
-  ok(orbitAsks === 0, "not the owner: orbits.json is never requested");
+  ok(orbitAsks === 0 && proofAsks === 0, "not the owner: orbits.json and orbits-proof.json are never requested");
+  ok(!(await p.evaluate(() => document.getElementById("air-proof"))), "not the owner: no planted case line");
   ok(!JSON.stringify(DR).includes('"pat"'), "the public drones.json fixture carries no orbit result");
   ok(!errors.length, "not the owner: no page errors " + errors.slice(0, 2).join(" | "));
   await ctx.close();

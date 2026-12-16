@@ -49,6 +49,17 @@ export function orbitOf(trail, a = {}) {
   return { k: "orbit", rules: RULES, turn: Math.round(turn), min: Math.round(min), km: Math.round(far), c: [+c[0].toFixed(3), +c[1].toFixed(3)] };
 }
 
+// the short trail the live drones job keeps per aircraft (tools/refresh_drones.mjs): up to TRAIL_MIN minutes, at most TRAIL_MAX
+// positions, a position added only when it moved. Shared with the planted case (tools/milpat_proof.mjs) so the replay builds
+// trails exactly as the live job does.
+export const TRAIL_MIN = 60, TRAIL_MAX = 40;
+export function trailStep(old, r, nowMs) {
+  const tr = (Array.isArray(old) ? old : []).filter((p) => nowMs - p[2] < TRAIL_MIN * 60e3);
+  const last = tr[tr.length - 1];
+  if (!last || last[0] !== r.lat || last[1] !== r.lon) tr.push([r.lat, r.lon, r.pos_ms]);
+  return tr.slice(-TRAIL_MAX);
+}
+
 // what an aircraft type is built for, from its public ICAO type designator: a fact about the type, not about this flight
 export const ROLES = [
   [/^(R135|E8|E6|EP3|RC12|U2)$/, "reconnaissance or surveillance type"],
