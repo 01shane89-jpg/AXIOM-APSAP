@@ -68,6 +68,8 @@ jobs:
       - run: node tests/sensors.test.mjs
       # ships gone quiet near chokepoints and AIS position jumps (tools/darkships_lib.mjs, rules dark-v1)
       - run: node tests/darkships.test.mjs
+      # planted case: the live rule must still flag recorded traffic with one ship's reports removed (tools/darkships_planted.mjs)
+      - run: node tests/darkships_planted.test.mjs
       # OSAP's own ship sources for it (tools/ais_sources.mjs): licences, sold-version filter, parsers, merging
       - run: node tests/ais_sources.test.mjs
       # OSAP's own receiver network (tools/ais_stations.mjs, netlify/functions/osap-ais.mjs): station keys, deny paths, cleanup, health, export
@@ -279,6 +281,10 @@ jobs:
       - run: node tests/news_pics.test.mjs
       # news item dates: outlets that write local time as UTC, and no item dated in the future (tools/news_date.mjs)
       - run: node tests/news_date.test.mjs
+      # SITREP gap fixes 16 Dec 2026: Chinese page encodings, plain user agent for The Guardian, Beijing and CENTCOM feeds
+      - run: node tests/news_gap_sources.test.mjs
+      - run: node tests/firms_empty_source.test.mjs
+      - run: node tests/firms_crimea_occupied.test.mjs
       # search result times: Bing writes Pacific time labelled GMT; article pages give their own time (tools/news_pagedate.mjs)
       - run: node tests/search_dates.test.mjs
       - run: node tests/geo.test.mjs

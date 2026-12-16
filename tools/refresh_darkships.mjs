@@ -21,6 +21,7 @@ import { RULES, SCHEMA, TRACK, AREA, GRADE, BOXES, boxArea, emptyState, sweepBox
 import { SOURCES, MAX_BYTES, covers, fromDigitraffic, fromAishub, fromStations, mergeFeatures } from "./ais_sources.mjs";
 import { SANC_SCHEMA, SANC_SOURCE, SANC_MAX_AGE_H, SANC_MAX_BYTES, parseSdnVessels, sanctionsMatcher } from "./vessel_sanctions.mjs";
 import { usable, COMMERCIAL } from "./nc_strip.mjs";
+import { runPlanted } from "./darkships_planted.mjs";
 
 const [OUT, PREV] = process.argv.slice(2);
 if (!OUT) { console.error("usage: node tools/refresh_darkships.mjs OUT_DIR [PREV_DIR]"); process.exit(2); }
@@ -155,6 +156,16 @@ const body = { schema: SCHEMA, rules: RULES, track: TRACK, area: AREA, grade: GR
 // the file, so the page shows "off" rather than "0 gone quiet", and "Nobody's reporting this" does not count ships as a working sensor.
 if (!live.length) body.off = { why: COMMERCIAL ? "sold" : "none", note: "No ship source OSAP may use in this version is set up, so no chokepoint is watched." };
 
+// planted case (tools/darkships_planted.mjs, CEO brief 16 Dec 2026): proof that the rule can still fire. A failed or missing proof
+// writes OUT/proof-failed, and the workflow goes red after publishing the sweep; the date of the last good proof is kept in state.json and shown to the owner.
+let proof;
+// same context as the live sweep (land mask)
+try { proof = runPlanted(undefined, { ctxFor: (st, f, t) => sweepContext(st, f, t, land) }); } catch (e) { proof = { ok: false, error: String(e.message || e).slice(0, 120) }; }
+proof.at = new Date(now).toISOString();
+if (proof.ok) state.proof_ok = proof.at;
+proof.last_ok = state.proof_ok || null;
+body.proof = proof;
+
 fs.mkdirSync(OUT, { recursive: true });
 fs.writeFileSync(path.join(OUT, "darkships.json"), JSON.stringify(body) + "\n");
 fs.writeFileSync(path.join(OUT, "state.json"), JSON.stringify(state) + "\n");
@@ -166,8 +177,11 @@ console.log("sources: " + srcs.map((r) => r.id + (r.skipped ? " skipped (" + r.s
 console.log(`darkships ${RULES}: ${ok}/${boxes.length} boxes answered; ${counts.quiet} gone quiet, ${fresh.length} new events ` +
   `(${counts.reappeared} reappeared, ${counts.jump} jumps kept); ${counts.explained} explained; grades H/M/L ${counts.grade_high}/${counts.grade_moderate}/${counts.grade_low}; sea map ${body.sea.cells} cells${ctx.seaOk ? "" : " (learning)"}; sanctions list ${sanc ? sanc.vessels.length + " vessels" : "missing"}` +
   `${sancErr ? " (refresh failed: " + sancErr + ")" : ""}, ${counts.sanc} matches; ` + boxes.map((x) => x.id + (x.ok ? ` [${x.srcs.join("+")}] ${x.fixes}/${x.steady}c/${x.quiet}q` : x.nosrc ? " no source" : " failed: " + x.error)).join(", "));
+console.log("planted case " + (proof.v || "") + ": " + (proof.ok ? "flagged as it must (proved able to fire)" : "::error::NOT flagged" + (proof.error ? " (" + proof.error + ")" : "") + (proof.flagged && !proof.control ? " (control also flagged)" : "")) + "; last proved " + (proof.last_ok || "never"));
 if (body.off) console.log("::warning::Ships gone quiet is OFF: no ship source OSAP may use in this version is set up. Nothing is watched, so 0 means not checked.");
 const noSrc = boxes.filter((x) => x.nosrc).length;
 if (!body.off && noSrc) console.log(`::notice::${noSrc} of ${boxes.length} chokepoints have no source OSAP may use yet (` + boxes.filter((x) => x.nosrc).map((x) => x.id).join(", ") + ")");
 // a sweep where every asked source failed is red; boxes no source covers are not failures, they are stated gaps
 if (!body.off && !answered.length) process.exit(1);
+// the sweep itself is still good and published; the marker makes the workflow fail after it (.github/workflows/refresh-darkships.yml)
+if (!proof.ok) { fs.writeFileSync(path.join(OUT, "proof-failed"), JSON.stringify(proof) + "\n"); console.log("::error::Ships gone quiet planted case did not flag: the rule may no longer be able to fire"); }

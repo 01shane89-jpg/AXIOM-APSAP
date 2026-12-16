@@ -73,5 +73,51 @@
   }
   function open() { build(); R.got = null; R.err = ""; render(); box.hidden = false; var c = box.querySelector('[data-safe="check"]'); if (c) c.focus(); }
   function close() { if (box) box.hidden = true; }
-  W.OSAP_SAFETY = { open: open, close: close, check: check };
+  /* ---------- one-time Protected mode suggestion (Shane 2026-12-16: keep Protected mode opt-in, but make it easy to find).
+     Shown once per device to a signed-in person with Protected mode off: a small card at the bottom, never in the way of the
+     map. Turn on = the same switch as Settings (it reloads the page); Not now and Learn more both count as asked. Nothing is
+     sent anywhere: the answer is only kept here (localStorage "osap-protect-offer"). Never on scan or headless pages. ---------- */
+  var OFFER = "osap-protect-offer", offerEl = null, offerTries = 0;
+  function dialogOpen() {
+    var els = D.querySelectorAll('[aria-modal="true"], [role="dialog"], dialog[open]');
+    for (var i = 0; i < els.length; i++) if (els[i].id !== "protoffer" && !els[i].hidden && els[i].getClientRects().length) return true;
+    return false;
+  }
+  function offerAsked() { try { return !!localStorage.getItem(OFFER); } catch (e) { return true; } }
+  function offerSet(v) { try { localStorage.setItem(OFFER, v + " " + new Date().toISOString().slice(0, 10)); } catch (e) {} }
+  function offerHide() { if (offerEl) { offerEl.remove(); offerEl = null; } }
+  function offerMaybe() {
+    if (offerEl || offerAsked() || protectOn() || !W.OSAP_PROTECT || !W.OSAP_TIER || !W.OSAP_TIER.signedIn || !W.OSAP_TIER.signedIn()) return;
+    if (/[?&](watchscan|wopen)=/.test(location.search) || navigator.webdriver) return;
+    /* never on top of another window (the welcome choices, sign-in, Settings): try again a little later instead */
+    if (dialogOpen()) { if (offerTries++ < 20) setTimeout(offerMaybe, 15000); return; }
+    var st2 = D.createElement("style");
+    st2.textContent = "#protoffer{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:99990;max-width:440px;width:calc(100% - 24px);" +
+      "background:#fff;color:#15202b;border:1px solid #d5dbe3;border-radius:10px;box-shadow:0 8px 28px rgba(0,0,0,.25);padding:12px 14px;font:14px/1.45 'IBM Plex Sans',system-ui,sans-serif}" +
+      "#protoffer p{margin:0 0 8px}#protoffer .sb{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}" +
+      "#protoffer button{font:inherit;font-weight:600;border-radius:6px;padding:8px 12px;border:1px solid #c3ccd6;background:#f3f5f8;color:#15202b;cursor:pointer;min-height:40px}" +
+      "#protoffer button.pri{background:#1f6feb;border-color:#1f6feb;color:#fff}";
+    D.head.appendChild(st2);
+    offerEl = D.createElement("div"); offerEl.id = "protoffer"; offerEl.setAttribute("role", "region"); offerEl.setAttribute("aria-label", "Protected mode");
+    offerEl.innerHTML = "<p><b>Keep map services from seeing you?</b> Right now the map, imagery and place search services see this device's address and the area you look at. " +
+      "Protected mode has OSAP fetch them for you instead. You can change it any time in Settings.</p>" +
+      '<div class="sb"><button type="button" data-po="more">Learn more</button><button type="button" data-po="no">Not now</button><button type="button" class="pri" data-po="on">Turn on</button></div>';
+    offerEl.addEventListener("click", function (e) {
+      var b = e.target.closest && e.target.closest("[data-po]"); if (!b) return;
+      var k = b.getAttribute("data-po");
+      if (k === "on") { offerSet("on"); offerHide(); W.OSAP_PROTECT.set(true); }
+      else if (k === "no") { offerSet("no"); offerHide(); }
+      else { offerSet("more"); offerHide(); open(); }
+    });
+    D.body.appendChild(offerEl);
+    /* a window that opens after the card (the welcome choices, sign-in) takes the screen: the card steps aside and comes back later */
+    var watch = setInterval(function () {
+      if (!offerEl) { clearInterval(watch); return; }
+      if (dialogOpen()) { clearInterval(watch); offerHide(); if (offerTries++ < 20) setTimeout(offerMaybe, 15000); }
+    }, 1000);
+  }
+  W.addEventListener("osap-plan", function () { setTimeout(offerMaybe, 1500); });
+  setTimeout(offerMaybe, 6000);
+
+  W.OSAP_SAFETY = { open: open, close: close, check: check, offer: offerMaybe };
 })();

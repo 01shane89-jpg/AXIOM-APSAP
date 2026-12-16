@@ -137,6 +137,8 @@ tests/tak_smoke.mjs
 tests/move_smoke.mjs
 tests/carry_smoke.mjs
 tests/protect_smoke.mjs
+# the one-time Protected mode suggestion after sign-in (assets/osap-safety.js)
+tests/protect_offer_smoke.mjs
 tests/safety_smoke.mjs
 tests/wipe_smoke.mjs
 tests/sync_smoke.mjs
