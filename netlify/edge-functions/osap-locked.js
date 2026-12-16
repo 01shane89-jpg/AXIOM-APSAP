@@ -72,6 +72,6 @@ export default async (req, context) => {
 export const config = {
   path: ["/locked/*", "/assets/osap-rfi.js", "/assets/osap-rfihist.js", "/assets/osap-radarcov.js", "/assets/osap-radarsite.js", "/assets/osap-radarhub.js", "/assets/osap-gnss.js", "/assets/osap-darkships.js",
     "/assets/osap-airdark.js", "/assets/osap-darkfleet.js", "/assets/osap-satplanes.js", "/assets/osap-planes-lib.js", "/assets/osap-planes-worker.js", "/assets/osap-quiet.js",
-    "/assets/osap-ugf.js", "/assets/osap-ugf-data.js", "/assets/osap-seis.js"],
+    "/assets/osap-ugf.js", "/assets/osap-ugf-data.js", "/assets/osap-seis.js", "/assets/osap-trackday.js"],
   onError: "fail",
 };
