@@ -104,14 +104,14 @@ async function openWindow(p, area, zoom) {
   ok(f.lat > 25.59 && f.lat < 25.61 && f.lon > 55.18 && f.lon < 55.2 && f.pic, "placed over the sea off Dubai with its picture " + JSON.stringify([f.lat, f.lon]));
   ok(f.line >= 270 && f.line <= 285 && f.pick === -1 && f.readings.length === 2, "line of travel about 279 / 099, which way left open (no contrail): " + f.line);
   const row = await p.textContent("#satpl");
-  ok(/1 possible aircraft/.test(row) && /27[89]° or 09[89]°/.test(row) && /kt/.test(row) && /not an identification/.test(row) && /s2planes-v1/.test(row), "window lists it with both headings, speed range and caveats: " + row.replace(/\s+/g, " ").slice(0, 200));
+  ok(/1 possible aircraft/.test(row) && /27[89]° or 09[89]°/.test(row) && /kt/.test(row) && /not an identification/.test(row) && /s2planes-g2/.test(row), "window lists it with both headings, speed range and caveats: " + row.replace(/\s+/g, " ").slice(0, 200));
   ok((await p.evaluate(() => window.OSAP_SATPLANES.state().onMap)) === 1, "orange dot on the map");
   if (OUT) await p.screenshot({ path: OUT + "/satplanes-window.png" });
   await p.click('#satpl button[data-satpl="0"]');
   await p.waitForSelector(".leaflet-popup-content", { timeout: 5000 });
   const pop = await p.textContent(".leaflet-popup-content");
-  ok(/Possible aircraft in flight/.test(pop) && /Not identified/.test(pop) && /flight tracking/.test(pop) && /s2planes-v1/.test(pop) && /not certain/.test(pop) && /height/.test(pop), "pop-up: possible aircraft, which way not certain, not identified, height caveat, rule set");
-  ok(st.grey === true && f.bands === 4 && /grey military/.test(row) && /5 with grey mode/.test(row) && /s2planes-g1/.test(row), "grey mode on by default: a four-picture find stays a four-picture find, and the window states the grey-aircraft numbers");
+  ok(/Possible aircraft in flight/.test(pop) && /Not identified/.test(pop) && /flight tracking/.test(pop) && /s2planes-g2/.test(pop) && /not certain/.test(pop) && /height/.test(pop), "pop-up: possible aircraft, which way not certain, not identified, height caveat, rule set");
+  ok(st.tuned === true && f.bands === 4 && f.rules === "s2planes-g2" && f.measured && /grey military/.test(row) && /calibrated/i.test(row), "calibrated rules on by default (grey mode included): a four-picture find stays four-picture, carries its measurements, and the window states the calibration");
   ok(await p.evaluate(() => { const i = document.querySelector(".leaflet-popup-content img"); return !!i && /^data:image\/png/.test(i.src) && i.naturalWidth === 44; }), "pop-up shows the smear itself (44 x 44 px of the bands)");
   if (OUT) await p.screenshot({ path: OUT + "/satplanes-popup.png" });
   // dark theme: the pop-up's grey notes use the theme's muted color, so they stay readable (4.5:1) on the dark panel
@@ -155,10 +155,13 @@ async function openWindow(p, area, zoom) {
   ok(sh.stop === "min" && sh.report, "phone: Show from a full window drops it to Map and the report shows " + JSON.stringify(sh));
   if (OUT) await p.screenshot({ path: OUT + "/satplanes-phone-show.png" });
   await p.evaluate(() => window.OSAP_SPLIT.stop(document.getElementById("satba"), "full")); await p.waitForTimeout(200);
+  await p.uncheck("#satpl input[data-satpl-tuned]");
+  await p.waitForSelector("#satpl input[data-satpl-grey]", { timeout: 5000 });
   await p.uncheck("#satpl input[data-satpl-grey]");
   await p.click('#satba button[data-sat="planes"]');
   await p.waitForFunction(() => window.OSAP_SATPLANES.state().done, null, { timeout: 30000 });
-  const off = await p.evaluate(() => ({ st: window.OSAP_SATPLANES.state(), saved: localStorage.getItem("osap-satpl-grey"), txt: document.querySelector("#satpl").textContent }));
+  const off = await p.evaluate(() => ({ st: window.OSAP_SATPLANES.state(), saved: localStorage.getItem("osap-satpl-grey"), tunedSaved: localStorage.getItem("osap-satpl-tuned"), txt: document.querySelector("#satpl").textContent }));
+  ok(off.st.tuned === false && off.tunedSaved === "0" && off.st.found[0] && off.st.found[0].rules === "s2planes-v1", "phone: calibrated rules off is remembered and the search runs the original rules " + JSON.stringify(off.st.found[0] && off.st.found[0].rules));
   ok(off.st.grey === false && off.saved === "0" && off.st.found.length === 1 && /none without grey mode/.test(off.txt) && !/s2planes-g1/.test(off.txt), "phone: grey mode off is remembered, the same find, and the text says what is lost " + JSON.stringify({ g: off.st.grey, saved: off.saved }));
   ok(errors.length === 0, "phone: no page errors " + JSON.stringify(errors));
   await ctx.close();
