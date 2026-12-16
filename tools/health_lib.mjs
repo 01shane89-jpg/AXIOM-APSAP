@@ -64,6 +64,30 @@ export function freshSources(obj, stampMs, hours) {
   return dated ? n : null;
 }
 
+// REGIONAL SILENT ZERO (16 Dec 2026 CEO brief, rule 2): a job that counts by region can keep running, keep its stamp fresh and keep
+// a healthy total while one region reads 0 day after day because the job stopped seeing it (the Russia-Ukraine heat panel read
+// only NASA's Europe file, which ends near 34.8 E, so Russia and the occupied east read 0 from at least 13 Dec). A data file's own
+// day-by-day counts (tools/health.json "regions": { series: path to [{ d: "YYYY-MM-DD", <key>: n }], keys: { key: name }, days })
+// are read for whole days only (today is still filling): a region at 0 for `days` whole days in a row, where an earlier day had
+// more than 0, is named. -> [{ key, name, days, since, last }] (since: first zero day; last: last day above 0)
+export function regionZeros(series, keys, today, days = 2) {
+  const done = (Array.isArray(series) ? series : []).filter((x) => x && typeof x.d === "string" && /^\d{4}-\d\d-\d\d$/.test(x.d) && x.d < today)
+    .sort((a, b) => (a.d < b.d ? -1 : a.d > b.d ? 1 : 0));
+  const out = [];
+  for (const k of Object.keys(keys || {})) {
+    let i = done.length - 1, run = 0;
+    while (i >= 0 && done[i][k] === 0) { run++; i--; }
+    let last = null;
+    for (let j = i; j >= 0 && !last; j--) if (typeof done[j][k] === "number" && done[j][k] > 0) last = done[j].d;
+    if (run >= days && last) out.push({ key: k, name: keys[k], days: run, since: done[done.length - run].d, last });
+  }
+  return out;
+}
+export function zeroWhy(z) {
+  const a = z.slice(0, 3).map((x) => x.name + " at 0 for " + x.days + " days (last above 0 on " + x.last + ")");
+  return a.join(", ") + (z.length > 3 ? " and " + (z.length - 3) + " more" : "");
+}
+
 // how many items a data file's list holds: "count" names the list (an array, or an object of arrays such as news by country)
 export function countOf(obj, key) {
   if (!obj || typeof obj !== "object" || !key) return null;
@@ -109,6 +133,8 @@ export function evaluate(health, cfg, now = Date.now()) {
     // fresh index, stale parts: one file per country behind a fresh index (10 Dec 2026: the US daily summary on a phone read
     // 27 Nov while the index was new; build() counts each country's own newest day, behindOf below)
     else if (f.behind && f.behind.n > 0) why = behindWhy(f.behind);
+    // one region of a job that counts by region sits at 0 (regionZeros above)
+    else if (Array.isArray(f.zero) && f.zero.length) why = zeroWhy(f.zero);
     if (why) problems.push({ id: f.id, name: f.name || f.id, why, key: !!f.key });
   }
   // a scheduled data job past its limit (lateJobs below) is a stale data set the reader can't see from a feed stamp: it turns the

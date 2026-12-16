@@ -40,6 +40,12 @@ const BANDS = { "B02.tif": tif16(all.slice(0, n)), "B08.tif": tif16(all.slice(n,
 const tci = new Uint8Array(n * 3).fill(20);
 BANDS["TCI.tif"] = Buffer.from(G.writeArrayBuffer(tci, { width: FX.w, height: FX.h, BitsPerSample: [8, 8, 8], SamplesPerPixel: 3, PhotometricInterpretation: 2, PlanarConfiguration: 1,
   ModelPixelScale: [10, 10, 0], ModelTiepoint: [0, 0, 0, E0, N0, 0], ProjectedCSTypeGeoKey: 32640, GTModelTypeGeoKey: 1, GTRasterTypeGeoKey: 1 }));
+// the detector strip map (granule_metadata.xml), served only for the phone run: a 23 x 23 viewing-angle grid over the cut-out
+// where only strip 4 (even) sees, in the blue and red bands, so the page must take the reversed reading (direction s2dir-v1)
+const GRIDROWS = Array.from({ length: 23 }, () => "<VALUES>" + Array(23).fill("5.1").join(" ") + "</VALUES>").join("");
+const GMXML = `<Geoposition resolution="10"><ULX>${E0 - 55000}</ULX><ULY>${N0 + 55000}</ULY></Geoposition>` + [1, 3].map((b) =>
+  `<Viewing_Incidence_Angles_Grids bandId="${b}" detectorId="4"><Zenith><COL_STEP unit="m">5000</COL_STEP><ROW_STEP unit="m">5000</ROW_STEP><Values_List>${GRIDROWS}</Values_List></Zenith></Viewing_Incidence_Angles_Grids>`).join("");
+let serveGrid = false;
 // the area: the cut-out less a 50 m margin
 const sw = PL.utmInv(E0 + 50, N0 - FX.h * 10 + 50, 40, false), ne = PL.utmInv(E0 + FX.w * 10 - 50, N0 - 50, 40, false);
 const AREA = [[sw[0], sw[1]], [sw[0], ne[1]], [ne[0], ne[1]], [ne[0], sw[1]]];
@@ -60,7 +66,9 @@ async function context(opts) {
     const q = r.request(), u = q.url();
     if (/^https:\/\/earth-search\.aws\.element84\.com\/v1\/search\?/.test(u)) return r.fulfill({ status: 200, contentType: "application/geo+json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify(STAC) });
     if (u.startsWith(S3)) {
-      const f = u.split("/").pop(), buf = BANDS[f]; if (!buf) return r.fulfill({ status: 404 });
+      const f = u.split("/").pop(), buf = BANDS[f];
+      if (f === "granule_metadata.xml") { log.grid = (log.grid || 0) + 1; return serveGrid ? r.fulfill({ status: 200, headers: { "access-control-allow-origin": "*", "content-type": "application/xml" }, body: GMXML }) : r.fulfill({ status: 404 }); }
+      if (!buf) return r.fulfill({ status: 404 });
       log.bands.push(f);
       const m = /bytes=(\d+)-(\d*)/.exec(q.headers()["range"] || "");
       if (!m) { log.full++; return r.fulfill({ status: 200, headers: { "access-control-allow-origin": "*", "content-type": "image/tiff" }, body: buf }); }
@@ -112,6 +120,8 @@ async function openWindow(p, area, zoom) {
   const pop = await p.textContent(".leaflet-popup-content");
   ok(/Possible aircraft in flight/.test(pop) && /Not identified/.test(pop) && /flight tracking/.test(pop) && /s2planes-g2/.test(pop) && /not certain/.test(pop) && /height/.test(pop), "pop-up: possible aircraft, which way not certain, not identified, height caveat, rule set");
   ok(st.tuned === true && f.bands === 4 && f.rules === "s2planes-g2" && f.measured && /grey military/.test(row) && /calibrated/i.test(row), "calibrated rules on by default (grey mode included): a four-picture find stays four-picture, carries its measurements, and the window states the calibration");
+  ok(log.grid >= 1 && /strip map for this tile could not be read/.test(pop), "no strip map (404): asked for once, and the pop-up says why the way is open");
+  ok(/s2dir-v1/.test(row), "window says grey military aircraft are missed and names the direction rules");
   ok(await p.evaluate(() => { const i = document.querySelector(".leaflet-popup-content img"); return !!i && /^data:image\/png/.test(i.src) && i.naturalWidth === 44; }), "pop-up shows the smear itself (44 x 44 px of the bands)");
   if (OUT) await p.screenshot({ path: OUT + "/satplanes-popup.png" });
   // dark theme: the pop-up's grey notes use the theme's muted color, so they stay readable (4.5:1) on the dark panel
@@ -138,12 +148,17 @@ async function openWindow(p, area, zoom) {
 }
 // ---------- phone ----------
 {
+  serveGrid = true;
   const ctx = await context({ ...(await import("playwright")).devices["iPhone 13"] });
   const { p, errors } = await open(ctx);
   await openWindow(p, AREA, 15);
   await p.click('#satba button[data-sat="planes"]');
   await p.waitForFunction(() => window.OSAP_SATPLANES.state().done, null, { timeout: 30000 });
   ok((await p.evaluate(() => window.OSAP_SATPLANES.state().found.length)) === 1, "phone: one possible aircraft found");
+  const fd = (await p.evaluate(() => window.OSAP_SATPLANES.state().found[0])) || {};
+  ok(fd.why === "strip" && fd.pick === 1 && fd.dir && fd.dir.det === 4 && fd.dir.how === "grid" && fd.readings[1].hdg >= 90 && fd.readings[1].hdg <= 105,
+    "phone: with the strip map, even strip 4 settles which way (the reversed reading, about 099) " + JSON.stringify({ why: fd.why, pick: fd.pick, dir: fd.dir, h: fd.readings && fd.readings.map((r) => r.hdg) }));
+  ok(/09[89]° \(strip 4\)/.test(await p.textContent("#satpl")), "phone: the list shows one heading and says the strip settled it");
   const fit = await p.evaluate(() => { const t = document.querySelector("#satpl table"), l = document.querySelector("#satpl .lst"); return t && l ? { right: Math.round(t.getBoundingClientRect().right), scroll: l.scrollWidth - l.clientWidth, w: innerWidth } : null; });
   ok(fit && fit.right <= fit.w + 1 && fit.scroll <= 1, "phone: the list fits the screen width " + JSON.stringify(fit));
   if (OUT) await p.screenshot({ path: OUT + "/satplanes-phone.png" });

@@ -2,7 +2,7 @@
 // the analyst's link decisions (tools/claim_link_lib.mjs). The fixtures are the UKMTO records and the claims an analyst paired by
 // hand for Claim Trail issue 1 (Iran, Strait of Hormuz, November and December 2026), so the rules are checked against real pairs.
 // Run from the repo root: node tests/incident_registry.test.mjs
-import { fromAsam, merge, listedAt, incidentAt, vesselName, fingerprint } from "../tools/incident_registry_lib.mjs";
+import { fromAsam, merge, listedAt, incidentAt, vesselName, fingerprint, posCheck } from "../tools/incident_registry_lib.mjs";
 import M from "../assets/osap-incident-match.js";
 import { plan, check, linksInForce, TITLE, claimId } from "../tools/claim_link_lib.mjs";
 
@@ -125,5 +125,22 @@ ok(JSON.stringify(linksInForce([un2, rej, R1])) === JSON.stringify(linksInForce(
 // nothing proposed is ever in force without a decision
 ok(Object.keys(linksInForce([]).by).length === 0, "no decisions, no links: proposals never become links by themselves");
 
+// text vs listed position (SITREP gap 16 Dec 2026, UKMTO 245): flagged, never corrected
+{
+  const t245 = "UKMTO has received a report of an incident 11NM west of Khasab, Oman within the Strait of Hormuz. The Company Security Officer of an outbound LNG Tanker has reported being struck.";
+  const pc = posCheck(t245, 26.25, 56.55);
+  ok(pc && pc.agrees === false && pc.off_nm >= 20, "UKMTO 245: '11NM west of Khasab' vs listed 26.25N 56.55E is flagged");
+  ok(pc && Math.abs(pc.text_lon - 56.05) < 0.02, "the text's point lies west of Khasab");
+  ok(posCheck("UKMTO has received a time-late report 17NM northeast of Khasab, Oman. An outbound bulk carrier", 26.4167, 56.4833).agrees === true, "UKMTO 247 agrees with its listed position");
+  ok(posCheck("an incident 40NM east of Aden.", 12.79, 45.71).agrees === true, "Aden reference read");
+  ok(posCheck("an incident near an unnamed island", 12, 45) === null, "no distance-and-place phrase: no check");
+  ok(posCheck("an incident 10NM west of Atlantis.", 12, 45) === null, "unknown place: no check");
+  const r = fromAsam(U("UKMTO 245", "2026-12-15", "0834 UTC", 26.25, 56.55, "tanker", "Attack", t245));
+  ok(r && r.lat === 26.25 && r.lon === 56.55, "the source's own position stays the record's position");
+  ok(r && r.pos_check && r.pos_check.agrees === false, "the record carries the flag");
+  const r247 = fromAsam(U("UKMTO 247", "2026-12-15", "1216 UTC", 26.4167, 56.4833, "bulk carrier", "Attack", "UKMTO has received a time-late report 17NM northeast of Khasab, Oman."));
+  ok(r247 && !("pos_check" in r247), "no flag when text and position agree");
+  ok(!("pos_check" in fromAsam(A[0])), "UKMTO 208 (7NM north of Khasab) agrees");
+}
 console.log(`${n - fails} of ${n} incident checks passed`);
 if (fails) process.exit(1);

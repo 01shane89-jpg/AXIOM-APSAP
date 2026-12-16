@@ -50,7 +50,7 @@
       "<tr><td>The 4 weeks just before</td><td>" + esc(num(c.prev28) ? c.prev28 : "n/a") + " (" + esc(sg(c.chg28)) + ")</td></tr>" +
       "<tr><td>Tankers a day, last 7 days</td><td>" + esc(num(c.tanker7) ? c.tanker7 : "n/a") + (num(c.tankerBase) ? " (" + esc(c.base.year) + ": " + esc(c.tankerBase) + ")" : "") + "</td></tr></table>" +
       '<p class="obs" style="margin:4px 0;font-size:11px">Counted by the IMF from ship AIS signals. A ship with its transponder off is not counted, so this is tracked traffic, not all traffic.</p>' +
-      '<p class="obs" style="margin:2px 0;font-size:11px">Source: <a href="' + esc((src && src.url) || "https://portwatch.imf.org/") + '" target="_blank" rel="noopener">IMF PortWatch</a> (NC: attribution, not cleared for commercial reuse).</p></div>';
+      '<p class="obs" style="margin:2px 0;font-size:11px">Source: <a href="' + esc((src && src.url) || "https://portwatch.imf.org/") + '" target="_blank" rel="noopener noreferrer">IMF PortWatch</a> (NC: attribution, not cleared for commercial reuse).</p></div>';
   }
   function draw() {
     if (!grp) return;
@@ -75,7 +75,7 @@
         return "<tr><td>" + esc(x.name) + ' <i>' + esc(x.unit) + "</i></td><td>" + esc(x.latest ? x.latest.v : "") + '</td><td style="color:' + (x.chgYago > 0 ? COL.down3 : COL.flat) + '">' + esc(sg(x.chgYago)) +
           "</td><td>" + esc(x.hi12 ? x.hi12.v + " (" + mon(x.hi12.m) + ")" : "") + "</td></tr>";
       }).join("") + "</table>" +
-      '<p class="mlkey">Measured prices; this panel does not say what caused a change. Source: <a href="' + esc((s && s.url) || "https://www.worldbank.org/en/research/commodity-markets") + '" target="_blank" rel="noopener">World Bank Pink Sheet</a> (CC BY 4.0).</p>';
+      '<p class="mlkey">Measured prices; this panel does not say what caused a change. Source: <a href="' + esc((s && s.url) || "https://www.worldbank.org/en/research/commodity-markets") + '" target="_blank" rel="noopener noreferrer">World Bank Pink Sheet</a> (CC BY 4.0).</p>';
   }
   // ship counts come only from IMF PortWatch (NC); the sold version's file has no PortWatch note and no rows
   function hasShips() { return !!(DATA && DATA.sources && DATA.sources.portwatch && (DATA.choke || []).length); }

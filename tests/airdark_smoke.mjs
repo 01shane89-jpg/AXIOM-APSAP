@@ -1,4 +1,4 @@
-// Headless check of aircraft gone quiet mid-flight (rules airdark-v2, tools/airdark_lib.mjs): in Map overlays > Live aircraft,
+// Headless check of aircraft gone quiet mid-flight (rules airdark-v3, tools/airdark_lib.mjs): in Map overlays > Live aircraft,
 // "Aircraft gone quiet mid-flight" is off and fetches nothing until switched on; on, it reads dark.json (fixture, as on the
 // live-air branch), counts the events, draws the hot-spot boxes, a marker per event with its flight and a dashed line, lists
 // them, a row takes the map there and opens its pop-up (or the Details panel the page moves pop-ups into) that gives the gap, the caveats and no registration; works on a phone.
@@ -22,7 +22,7 @@ let fails = 0;
 function ok(c, m) { console.log((c ? "PASS " : "FAIL ") + m); if (!c) fails++; }
 
 const nowS = Math.round(Date.now() / 1000);
-const DARK = { schema: "osap-airdark/1", rules: "airdark-v2", built: new Date((nowS - 60) * 1000).toISOString(),
+const DARK = { schema: "osap-airdark/1", rules: "airdark-v3", built: new Date((nowS - 60) * 1000).toISOString(),
   boxes: [{ id: "gulf", name: "Persian Gulf, Iraq and Iran", bbox: [43, 23, 63, 38] }, { id: "baltic", name: "Baltic Sea and Kaliningrad", bbox: [12, 53.5, 30, 60.5] }],
   thresholds: {}, reasons: ["transponder switched off or set to stop broadcasting position", "transponder failure"],
   sources: [{ id: "fi", name: "adsb.fi", site: "https://adsb.fi/", licence: "adsb.fi open data terms", nc: true, track: "https://globe.adsb.fi/?icao={hex}" }],
@@ -40,10 +40,10 @@ const DARK = { schema: "osap-airdark/1", rules: "airdark-v2", built: new Date((n
         area: { kind: "corridor", poly: [[55.5, 19.5], [56.3, 20.2], [56.4, 21.6], [55.6, 20.9]], half_width_nm: 30, length_nm: 98, k: 1.05, likely_poly: [[55.5, 19.5], [56.0, 20.4], [56.4, 21.6], [55.9, 20.7]], likely_half_nm: 8 } } },
   ],
   cells: [[32, 52, 6, 1], [32, 55, 0, 0], [33, 55, 1, 0], [55, 19, 4, 1]] };
-const HIST = { schema: "osap-airdark-history/1", rules: "airdark-v2", days: 7, events: { "73a001-1": DARK.events[0], "48c0de-1": DARK.events[1] }, sweeps: [[nowS - 300, 49, 900, 3, 1, 2], [nowS, 49, 910, 3, 1, 2]] };
+const HIST = { schema: "osap-airdark-history/1", rules: "airdark-v3", days: 7, events: { "73a001-1": DARK.events[0], "48c0de-1": DARK.events[1] }, sweeps: [[nowS - 300, 49, 900, 3, 1, 2], [nowS, 49, 910, 3, 1, 2]] };
 let fetched = 0;
 // planted case result (tools/airdark_proof.mjs): the desktop run gets one that fired, the phone run one that did not
-const PROOF_OK = { schema: "osap-airdark-proof/1", rules: "airdark-v2", ran: "2026-12-16T03:01:00.000Z", ok: true, last_ok: "2026-12-16T03:01:00.000Z" };
+const PROOF_OK = { schema: "osap-airdark-proof/1", rules: "airdark-v3", ran: "2026-12-16T03:01:00.000Z", ok: true, last_ok: "2026-12-16T03:01:00.000Z" };
 const PROOF_RED = { ...PROOF_OK, ok: false, ran: "2026-12-17T03:01:00.000Z", why: "the rule did not flag the recorded flight" };
 let PROOF = PROOF_OK;
 async function open(opts, on, theme) {
@@ -95,7 +95,7 @@ for (const [name, opts] of [["desktop", { viewport: { width: 1360, height: 860 }
   await p.evaluate(() => document.querySelector('#ad-list [data-adhex="73a001"]').click()); await p.waitForTimeout(700);
   ok(await p.evaluate(() => { const c = window.__asapMap.getCenter(); return Math.abs(c.lat - 32) < 0.3 && Math.abs(c.lng - 52.5) < 0.3; }), name + ": a row takes the map there");
   const pop = await p.evaluate(() => { const e = document.querySelector(".leaflet-popup .adpop, #rv-pkg .adpop"); return e ? e.textContent.replace(/\s+/g, " ") : ""; });
-  ok(/Gone quiet mid-flight: IRA123/.test(pop) && /Not heard for 25 min by 4 sweeps/.test(pop) && /dead reckoning/.test(pop) && /not proof|None of them is proof/.test(pop) && /Track on adsb\.fi/.test(pop) && /airdark-v2/.test(pop) && /Still transmitting, no position/.test(pop) && /Left from/.test(pop) && /Mehrabad/.test(pop) && /80 nm from the nearest airfield/.test(pop) && /receiver gap/.test(pop), name + ": pop-up gives the gap, the guess and the caveats (" + pop.slice(0, 160) + ")");
+  ok(/Gone quiet mid-flight: IRA123/.test(pop) && /Not heard for 25 min by 4 sweeps/.test(pop) && /dead reckoning/.test(pop) && /not proof|None of them is proof/.test(pop) && /Track on adsb\.fi/.test(pop) && /airdark-v3/.test(pop) && /Still transmitting, no position/.test(pop) && /Left from/.test(pop) && /Mehrabad/.test(pop) && /80 nm from the nearest airfield/.test(pop) && /receiver gap/.test(pop), name + ": pop-up gives the gap, the guess and the caveats (" + pop.slice(0, 160) + ")");
   ok(!/registration/i.test(pop.replace(/Registrations are not shown/i, "")), name + ": no registration in the pop-up");
   ok(/Proposed grade Low/.test(pop) && /A proposal only/.test(pop) && /A receiver gap: fits/.test(pop) && /only its position lost \(GPS\): fits/.test(pop) && /within 180 nm of its last position/.test(pop), name + ": pop-up gives the proposed grade, each explanation tested and the area");
   ok(rows[0] && /proposed Low/.test(rows[0]) && /proposed High/.test(rows[1]), name + ": list shows each proposed grade");
@@ -103,7 +103,7 @@ for (const [name, opts] of [["desktop", { viewport: { width: 1360, height: 860 }
     // owner deep-dive export: one JSON with the latest file and the seven-day history, made and saved in the browser
     const [dl] = await Promise.all([p.waitForEvent("download", { timeout: 15000 }), p.evaluate(() => document.querySelector("#ml-airdark [data-adexport]").click())]);
     const txt = await (await import("node:fs/promises")).readFile(await dl.path(), "utf8"), j = JSON.parse(txt);
-    ok(/^osap-airdark-export-\d{8}-\d{4}Z\.json$/.test(dl.suggestedFilename()) && j.schema === "osap-airdark-export/1" && j.latest.rules === "airdark-v2" && j.history.sweeps.length === 2 && Object.keys(j.history.events).length === 2, name + ": export saves the latest file and the history " + dl.suggestedFilename());
+    ok(/^osap-airdark-export-\d{8}-\d{4}Z\.json$/.test(dl.suggestedFilename()) && j.schema === "osap-airdark-export/1" && j.latest.rules === "airdark-v3" && j.history.sweeps.length === 2 && Object.keys(j.history.events).length === 2, name + ": export saves the latest file and the history " + dl.suggestedFilename());
     ok(/2 flags, 2 sweeps/.test(await p.evaluate(() => document.getElementById("ad-exst").textContent)), name + ": export says what it saved");
   }
   if (OUT) await p.screenshot({ path: OUT + "/airdark-" + name + ".png" });

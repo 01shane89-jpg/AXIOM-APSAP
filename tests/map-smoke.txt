@@ -137,6 +137,8 @@ tests/tak_smoke.mjs
 tests/move_smoke.mjs
 tests/carry_smoke.mjs
 tests/protect_smoke.mjs
+# the one-time Protected mode suggestion after sign-in (assets/osap-safety.js)
+tests/protect_offer_smoke.mjs
 tests/safety_smoke.mjs
 tests/wipe_smoke.mjs
 tests/sync_smoke.mjs
@@ -163,10 +165,14 @@ tests/choke_smoke.mjs
 tests/milpat_smoke.mjs
 # aircraft gone quiet mid-flight near hot spots (rules airdark-v1, tools/airdark_lib.mjs)
 tests/airdark_smoke.mjs
+# tip and cue: satellite passes over a gone-dark aircraft's likely area, in its pop-up (rules tipcue-v1, owner only)
+tests/tipcue_smoke.mjs
 # Dark fleet register, owner only (assets/osap-darkfleet.js, netlify/functions/osap-darkfleet.mjs)
 tests/darkfleet_smoke.mjs
 # rainbow reference database, owner only (assets/osap-planeref.js, netlify/functions/osap-planeref.mjs)
 tests/planeref_smoke.mjs
+# answer key of known switch-offs (assets/osap-answerkey.js, rules answerkey-v1, owner only): section under Aircraft gone quiet, grade tally, escaped entries, pop-up lines, planted case gate, not the owner
+tests/answerkey_smoke.mjs
 # radiation near nuclear sites from Safecast sensors (assets/osap-radiation.js, rules rad-v1)
 tests/rad_smoke.mjs
 # possible radar emitters from Sentinel-1 RFI flags (assets/osap-rfi.js, rules rfi-v1)

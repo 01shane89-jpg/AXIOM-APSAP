@@ -1,0 +1,58 @@
+name: Refresh answer key
+
+# Answer key of known switch-offs (tools/refresh_answerkey.mjs, rules answerkey-v1 in tools/answerkey_lib.mjs, Shane 16 Dec 2026):
+# every hour, the aircraft and ships the sweeps flagged as gone quiet (live-air/dark.json, live-ais/darkships.json) are matched
+# against the hand-kept key of source claims that a named vessel or aircraft turned off or spoofed its AIS / ADS-B
+# (data/locked/answerkey.json), and a tally per proposed grade is kept: how many flagged events, how many on the key. It labels and
+# counts; it never sets or changes a grade. answerkey.json (the page's file) and state.json (the tally) go to the live-answerkey
+# branch, one commit replaced each time so the branch never grows. Nothing is committed to main.
+# OWNER-ONLY (tools/locked.mjs "answerkey"): the key and the inputs are sealed for the owner key and opened only inside this job;
+# every file it writes is sealed (tools/seal_owner.mjs) before it is pushed, so the public branch holds only ciphertext. The
+# owner's page reads answerkey.json through netlify/edge-functions/osap-locked.js (/locked/live-answerkey/answerkey.json).
+# Planted case (answerkey_lib.mjs proof): stand-in entries and events must match, a control must not, and a second pass over the
+# same events must not change the tally; when it fails the files are still published and the last step goes red.
+on:
+  schedule:
+    - cron: "47 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: refresh-answerkey-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  answerkey:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 20
+      - name: Build and publish
+        env:
+          # main publishes to live-answerkey, the page's source; a test run on any other branch publishes to live-answerkey-test
+          TARGET: ${{ github.ref == 'refs/heads/main' && 'live-answerkey' || 'live-answerkey-test' }}
+          OSAP_OWNER_KEY: ${{ secrets.OSAP_OWNER_KEY }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          mkdir -p /tmp/ak/prev /tmp/ak/air /tmp/ak/sea /tmp/ak/key
+          git fetch -q --depth=1 origin "$TARGET" 2>/dev/null && git archive FETCH_HEAD | tar -x -C /tmp/ak/prev 2>/dev/null || true
+          git fetch -q --depth=1 origin live-air 2>/dev/null && git archive FETCH_HEAD dark.json | tar -x -C /tmp/ak/air 2>/dev/null || true
+          git fetch -q --depth=1 origin live-ais 2>/dev/null && git archive FETCH_HEAD darkships.json | tar -x -C /tmp/ak/sea 2>/dev/null || true
+          cp data/locked/answerkey.json /tmp/ak/key/answerkey.json
+          node tools/seal_owner.mjs --open --drop /tmp/ak/prev /tmp/ak/air /tmp/ak/sea /tmp/ak/key
+          AK_KEY=/tmp/ak/key/answerkey.json AK_AIR=/tmp/ak/air/dark.json AK_SEA=/tmp/ak/sea/darkships.json node tools/refresh_answerkey.mjs /tmp/ak/out /tmp/ak/prev
+          node tools/seal_owner.mjs /tmp/ak/out/answerkey.json /tmp/ak/out/state.json
+          node tools/seal_owner.mjs --check /tmp/ak/out/answerkey.json /tmp/ak/out/state.json
+          git worktree add -q --detach /tmp/akwt
+          cd /tmp/akwt && git checkout -q --orphan answerkey && git rm -rfq . 2>/dev/null; cp /tmp/ak/out/answerkey.json /tmp/ak/out/state.json . && git add answerkey.json state.json &&
+            git commit -qm "Answer key $(date -u +%FT%H:%MZ)" && git push -q -f origin "HEAD:refs/heads/$TARGET"
+      - name: Planted case fired
+        run: |
+          if [ -f /tmp/ak/out/proof-failed ]; then echo "::error::Answer key planted case did not fire: $(cat /tmp/ak/out/proof-failed)"; exit 1; fi
+          echo "Planted case fired."

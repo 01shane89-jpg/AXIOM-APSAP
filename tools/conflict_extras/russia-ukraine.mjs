@@ -74,20 +74,28 @@ export async function run({ conflict, prev, get, sha256, stamp, tgItems, readJs,
     const pts = [], got = [], seen = new Set();
     for (const [sat, dir, code] of [["Suomi NPP", "suomi-npp-viirs-c2", "SUOMI"], ["NOAA-20", "noaa-20-viirs-c2", "J1"], ["NOAA-21", "noaa-21-viirs-c2", "J2"]]) {
       try {
+        // rows: a satellite whose files come back with a header and no rows (Suomi NPP from 16 Dec 2026, every region) is reported
+        // as empty at source and left out of the heat source line, not counted as a satellite that saw nothing
+        let rows = 0;
         for (const region of ["Europe", "Russia_Asia"]) for (const r of csvObjs(await get("https://firms.modaps.eosdis.nasa.gov/data/active_fire/" + dir + "/csv/" + code + "_VIIRS_C2_" + region + "_24h.csv", "text/csv"))) {
+          rows++;
           const la = +r.latitude, lo = +r.longitude;
           if (!(la >= south && la <= north && lo >= west && lo <= east) || /^l/i.test(r.confidence || "")) continue;
           const key = sat + "|" + r.latitude + "|" + r.longitude + "|" + r.acq_date + "|" + r.acq_time;
           if (seen.has(key)) continue;
           seen.add(key);
-          // the world outlines have no Russia and miss Crimea: an unmatched point inside the occupied area counts as Ukraine (occupied),
-          // an unmatched point on land east/north of Ukraine as Russia's border regions (keeps out most Black Sea points)
+          // the occupied-area polygon is asked first: the world outlines put Crimea in "ru", so a point inside the occupied area counts
+          // as Ukraine (occupied) whatever the outlines say (until 16 Dec 2026 Crimea heat was counted as Russia and "occupied" read 0).
+          // An unmatched point on land east/north of Ukraine counts as Russia's border regions (keeps out most Black Sea points)
+          const inOcc = !!(occ && inPoly(lo, la, occ));
           let cc = ccsAt(la, lo, 0)[0];
-          if (!cc) cc = occ && inPoly(lo, la, occ) ? "ua" : (la >= 47.3 && lo >= 31.2) || (lo >= 37.5 && la >= 45) ? "ru" : "";
+          if (inOcc && (!cc || cc === "ru")) cc = "ua";
+          if (!cc) cc = (la >= 47.3 && lo >= 31.2) || (lo >= 37.5 && la >= 45) ? "ru" : "";
           if (cc !== "ua" && cc !== "ru") continue;
           const t = (r.acq_date || "") + " " + String(r.acq_time || "").padStart(4, "0").replace(/(\d\d)(\d\d)/, "$1:$2") + "Z";
-          pts.push([+la.toFixed(4), +lo.toFixed(4), +(+r.frp || 0).toFixed(1), t, sat, r.daynight === "D" ? "D" : "N", cc, occ && cc === "ua" && inPoly(lo, la, occ) ? 1 : 0]);
+          pts.push([+la.toFixed(4), +lo.toFixed(4), +(+r.frp || 0).toFixed(1), t, sat, r.daynight === "D" ? "D" : "N", cc, inOcc && cc === "ua" ? 1 : 0]);
         }
+        if (!rows) { sources.push({ id: "firms-" + sat, name: "NASA FIRMS " + sat, ok: false, error: "empty at source: NASA's 24 h files have no rows" }); continue; }
         got.push(sat);
       } catch (e) { sources.push({ id: "firms-" + sat, name: "NASA FIRMS " + sat, ok: false, error: errMsg(e) }); }
     }
