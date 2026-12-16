@@ -120,7 +120,7 @@
     D.head.appendChild(css);
     if (!map.getPane("asppane")) { map.createPane("asppane"); map.getPane("asppane").style.zIndex = 445; }
     rend = L.canvas({ pane: "asppane", padding: 0.3 });
-    grp = L.layerGroup([], { attribution: '&copy; <a href="https://www.openaip.net/" target="_blank" rel="noopener">OpenAIP</a> (CC BY-NC 4.0)' });
+    grp = L.layerGroup([], { attribution: '&copy; <a href="https://www.openaip.net/" target="_blank" rel="noopener noreferrer">OpenAIP</a> (CC BY-NC 4.0)' });
     map.on("moveend", function () { if (ON) refresh(); });
     if (ON) { grp.addTo(map); refresh(); }
   }
