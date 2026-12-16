@@ -88,9 +88,10 @@ async function open(protect, home) {
      and the rest find nothing in protected mode */
   ok(pxAllowed("https://postpass.geofabrik.de/api/interpreter") && pxAllowed("https://maps.mail.ru/osm/tools/overpass/api/interpreter"), "Postpass and every Overpass server are relayed");
   ok(!pxAllowed("https://maps.mail.ru/other/"), "only the Overpass path of maps.mail.ru is relayed");
+  ok(pxAllowed("https://raw.githubusercontent.com/01shane89-jpg/AXIOM-APSAP/live-rad/rad.json") && pxAllowed("https://upload.wikimedia.org/wikipedia/commons/thumb/a/ab/x.jpg/320px-x.jpg") && pxAllowed("https://planetarycomputer.microsoft.com/api/stac/v1/search") && pxAllowed("https://cmr.earthdata.nasa.gov/search/granules.json"), "the live layers, craft photos and newest-imagery searches are relayed (16 Dec 2026 audit)");
   for (const u of ["http://tile.openstreetmap.org/1/1/1.png", "https://evil.example/?tile.openstreetmap.org", "https://tile.openstreetmap.org.evil.example/1/1/1.png",
     "https://tile.opentopomap.org.evil/1", "https://user:pw@tile.openstreetmap.org/1/1/1.png", "https://tile.openstreetmap.org:8443/1/1/1.png",
-    "https://s3.amazonaws.com/other-bucket/x", "https://ntfy.sh/topic", "https://nos.lol/", "https://huggingface.co/x", "javascript:alert(1)", "not a url"])
+    "https://s3.amazonaws.com/other-bucket/x", "https://raw.githubusercontent.com/someone/else/main/x.js", "https://planetarycomputer.microsoft.com/other", "https://ntfy.sh/topic", "https://nos.lol/", "https://huggingface.co/x", "javascript:alert(1)", "not a url"])
     ok(!pxAllowed(u), "not relayed: " + u);
 }
 
