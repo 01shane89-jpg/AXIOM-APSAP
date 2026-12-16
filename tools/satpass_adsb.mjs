@@ -2,7 +2,7 @@
 //   node tools/satpass_adsb.mjs <prev dir> <out dir>
 // Lists the Sentinel-2 (Element 84 Earth Search) and Landsat 8/9 (Microsoft Planetary Computer) passes over each watch area,
 // groups the scenes of one pass, and for every pass without broadcasts yet cuts that day's adsb.lol history (globe_history,
-// Open Database License, one release a day, about 3.4 GB) around the pass with tools/satpass_extract.py. At most MAX_DAYS days
+// Open Database License, one release a day, about 3.4 GB, published 03:30-07:30Z the next day) around the pass with tools/satpass_extract.py. At most MAX_DAYS days
 // are downloaded per run, newest first; a day not published yet stays "waiting" and is tried on the next run.
 // Writes <out>/satpass-<area>.json per area. OWNER-ONLY: the workflow seals them (tools/seal_owner.mjs) before publishing.
 // A pass with no broadcasts file is shown as "no broadcast history for this pass yet", never as "no aircraft".
@@ -101,8 +101,9 @@ async function main() {
     const tmp = fs.mkdtempSync(path.join(outDir, ".x-")), sp = path.join(tmp, "spec.json"), op = path.join(tmp, "out.json");
     fs.writeFileSync(sp, JSON.stringify(spec));
     // URLs come from the release listing above (checked to be this repository's release files); passed as arguments, never shell text
-    const script = 'x="$1"; s="$2"; o="$3"; shift 3; set -o pipefail; for u in "$@"; do curl -sfL --retry 3 --max-time 1500 "$u" || exit 7; done | python3 -I "$x" "$s" "$o"';
-    const r = spawnSync("bash", ["-c", script, "satpass", path.resolve("tools/satpass_extract.py"), sp, op, ...urls], { stdio: ["ignore", "inherit", "inherit"], timeout: 40 * 60000 });
+    // downloaded to disk first, then read: a streamed curl | python broke once on this 3.4 GB file (aircraft thread, 15 Dec)
+    const script = 'x="$1"; s="$2"; o="$3"; d="$4"; shift 4; set -o pipefail; i=0; for u in "$@"; do i=$((i+1)); curl -sfL --retry 3 --max-time 1500 -o "$d/part$(printf %02d $i)" "$u" || exit 7; done; cat "$d"/part* | python3 -I "$x" "$s" "$o"; r=$?; rm -f "$d"/part*; exit $r';
+    const r = spawnSync("bash", ["-c", script, "satpass", path.resolve("tools/satpass_extract.py"), sp, op, tmp, ...urls], { stdio: ["ignore", "inherit", "inherit"], timeout: 40 * 60000 });
     let got = null;
     try { if (r.status === 0) got = JSON.parse(fs.readFileSync(op, "utf8")); } catch (e) { got = null; }
     for (const { p } of mine) {
