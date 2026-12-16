@@ -21,6 +21,8 @@
    - Sources (tools/ais_sources.mjs, OSAP's own data path, 13 Dec 2026): Fintraffic Digitraffic (CC BY 4.0), AISHub (members'
      terms, commercial use with credit) once OSAP's receiver earns a key, Open Waters AIS in the free version only (personal use).
      Each box says which sources heard it; a chokepoint no usable source covers says so (hatched grey), never a 0. OFAC: public domain.
+   - Planted case (16 Dec 2026): every run replays recorded traffic with one ship's reports removed; the status line says when
+     the rule last proved able to fire, or in red that it did not.
    - Choice kept in this browser only (localStorage "osap-dark"). Nothing is fetched until switched on.
    API: window.OSAP_DARK { on(), set(bool), data(), layer(), route(), load() } */
 (function () {
@@ -232,7 +234,14 @@
       "<b>" + (k.quiet || 0) + "</b> gone quiet now" + (k.explained ? " (" + k.explained + " more fell silent where an ordinary reason fits: still sending identity messages, heard elsewhere, doubtful positions, a port or anchorage, or a course off known water)" : "") + "; in the last 72 h " + (k.jump || 0) + " position jump" + (k.jump === 1 ? "" : "s") + " and " + (k.reappeared || 0) + " reappeared. " +
       (boxes.length - none.length - bad - nosrc.length) + " of " + boxes.length + " chokepoints with receiver coverage" + (none.length ? "; none now at " + esc(none.join(", ")) : "") + "." +
       (bad ? " " + bad + " not read in the last sweep." : "") +
-      (nosrc.length ? " <b>Not watched: " + nosrc.length + " of " + boxes.length + "</b> (" + esc(nosrc.map(function (x) { return x.name; }).join(", ")) + "), no ship source OSAP may use covers them yet." : "") + sancStatus() + (ERR ? " Last update failed (" + esc(ERR) + "); showing the previous one." : "");
+      (nosrc.length ? " <b>Not watched: " + nosrc.length + " of " + boxes.length + "</b> (" + esc(nosrc.map(function (x) { return x.name; }).join(", ")) + "), no ship source OSAP may use covers them yet." : "") + sancStatus() + proofStatus() + (ERR ? " Last update failed (" + esc(ERR) + "); showing the previous one." : "");
+  }
+  // planted case (tools/darkships_planted.mjs): recorded Gulf of Finland traffic with one ship's reports removed must be flagged
+  function proofStatus() {
+    var p = DATA && DATA.proof; if (!p) return "";
+    var day = function (x) { return x ? esc(zt(Date.parse(x))) : "never"; };
+    return p.ok ? " Last proved able to fire on " + day(p.last_ok) + " (planted case: recorded traffic with one ship's reports removed was flagged)." :
+      ' <b style="color:#c62828">Planted case NOT flagged at ' + day(p.at) + ": the rule may not be able to fire, so an empty list proves nothing.</b> Last proved able to fire on " + day(p.last_ok) + ".";
   }
   function sancStatus() {
     var s = DATA && DATA.sanc; if (!s) return "";
