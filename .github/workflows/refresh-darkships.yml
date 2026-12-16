@@ -43,6 +43,9 @@ jobs:
           OSAP_COMMERCIAL: ${{ vars.OSAP_COMMERCIAL }}
           # AISHub API key, issued only to members whose own receiver feeds AISHub (aishub.net/join-us); unset = AISHub skipped
           AISHUB_KEY: ${{ secrets.AISHUB_KEY }}
+          # OSAP's own receiver network (tools/ais_stations.mjs): the shared secret the export at /api/ais-stations checks
+          # (same value as the Netlify env OSAP_AIS_SWEEP_TOKEN); unset = the network is skipped
+          OSAP_AIS_SWEEP_TOKEN: ${{ secrets.OSAP_AIS_SWEEP_TOKEN }}
           # Open Waters AIS personal token (openwaters.io/ais/token), granted for OSAP while it is free; unset = anonymous
           OPENWATERS_TOKEN: ${{ secrets.OPENWATERS_TOKEN }}
           # OWNER-ONLY (tools/locked.mjs): published files are sealed for the owner key; this opens the earlier ones

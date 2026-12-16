@@ -18,7 +18,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { RULES, SCHEMA, TRACK, AREA, GRADE, BOXES, boxArea, emptyState, sweepBox, sweepContext, keepEvents, landMask, toFix } from "./darkships_lib.mjs";
-import { SOURCES, MAX_BYTES, covers, fromDigitraffic, fromAishub, mergeFeatures } from "./ais_sources.mjs";
+import { SOURCES, MAX_BYTES, covers, fromDigitraffic, fromAishub, fromStations, mergeFeatures } from "./ais_sources.mjs";
 import { SANC_SCHEMA, SANC_SOURCE, SANC_MAX_AGE_H, SANC_MAX_BYTES, parseSdnVessels, sanctionsMatcher } from "./vessel_sanctions.mjs";
 import { usable, COMMERCIAL } from "./nc_strip.mjs";
 import * as idtricks from "./idtricks_lib.mjs";
@@ -88,9 +88,17 @@ for (const x of live.filter((x) => !x.perBox && BOXES.some((b) => covers(x, b)))
     } else if (x.id === "aishub") {
       const u = new URL(x.api); u.search = new URLSearchParams({ username: env(x.key), format: "1", output: "json", compress: "0", interval: "120" }).toString();
       areaFeats[x.id] = fromAishub(await getJson(u.toString(), {}, 90000));
+    } else if (x.id === "stations") {
+      // OSAP's receiver network: only the boxes near a station that posted in the last 15 minutes count as covered
+      const st = fromStations(await getJson(x.api, { authorization: "Bearer " + env(x.key) }));
+      x.cover = st.cover; row.stations = st.stations;
+      areaFeats[x.id] = st.features;
     } else continue;
     Object.assign(row, { ok: true, n: areaFeats[x.id].length });
-  } catch (e) { Object.assign(row, { ok: false, n: 0, error: String(e.message || e).replace(/username=[^&\s]+/g, "username=***").slice(0, 120) }); }
+  } catch (e) {
+    if (x.id === "stations") x.cover = []; // no answer: no box counts as covered by it
+    Object.assign(row, { ok: false, n: 0, error: String(e.message || e).replace(/username=[^&\s]+/g, "username=***").slice(0, 120) });
+  }
 }
 
 const ow = live.find((x) => x.id === "openwaters");

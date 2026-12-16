@@ -72,6 +72,8 @@ jobs:
       - run: node tests/darkships_planted.test.mjs
       # OSAP's own ship sources for it (tools/ais_sources.mjs): licences, sold-version filter, parsers, merging
       - run: node tests/ais_sources.test.mjs
+      # OSAP's own receiver network (tools/ais_stations.mjs, netlify/functions/osap-ais.mjs): station keys, deny paths, cleanup, health, export
+      - run: node tests/ais_stations.test.mjs
       # shipping chokepoints against last year and World Bank Pink Sheet prices (tools/choke_lib.mjs, rules choke-v1)
       - run: node tests/choke.test.mjs
       # military aircraft flying an orbit and emergency squawks (tools/milpat_lib.mjs, rules milpat-v1)
