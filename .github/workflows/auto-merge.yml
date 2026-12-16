@@ -1,6 +1,7 @@
 # Merges open PRs on their own once they meet the ready bar (Shane, 11 Dec 2026: "Merges need to be automatic";
 # scope "Every green PR"). The rules are in tools/auto_merge.mjs: open, on main, not a draft, not a fork, clean,
-# map-smoke + required-lines + carry-webkit green on the head, nothing red, no hold label, no open merge-order note.
+# map-smoke + required-lines + carry-webkit green on the head, nothing red, no hold label, no open merge-order note,
+# and checked on top of every code change on main (one merge per run; it brings one waiting PR up to date per run).
 # Runs when "Check index.html" finishes and every 20 minutes as a backstop. It checks out main only (never PR code).
 # To stop one PR: add the label "hold", or write "do not merge" in its body. To stop all: disable this workflow.
 name: Auto-merge green PRs
@@ -27,7 +28,8 @@ permissions:
   issues: read
 jobs:
   merge:
-    if: github.event_name != 'workflow_run' || github.event.workflow_run.event == 'pull_request'
+    # a pull_request run, or a run this bot started by hand on a PR branch it brought up to date (never main's own runs)
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.event == 'pull_request' || (github.event.workflow_run.event == 'workflow_dispatch' && github.event.workflow_run.head_branch != 'main')
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
