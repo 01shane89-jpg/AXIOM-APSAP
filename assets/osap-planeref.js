@@ -114,7 +114,7 @@
   var dlg = null, back = null;
   function style() {
     var s = D.createElement("style"); s.id = "pr-css";
-    s.textContent = ".pr-dlg{position:fixed;inset:4vh 4vw;z-index:9000;background:var(--bg,#fff);color:var(--fg,#111);border:1px solid var(--line,#ccc);border-radius:8px;padding:12px 14px;overflow:auto;font-size:13px;box-shadow:0 8px 30px rgba(0,0,0,.35)}" +
+    s.textContent = ".pr-dlg{position:fixed;inset:4vh 4vw;z-index:9000;background:var(--surface,#fff);color:var(--ink,#111);border:1px solid var(--line,#ccc);border-radius:8px;padding:12px 14px;overflow:auto;font-size:13px;box-shadow:0 8px 30px rgba(0,0,0,.35)}" +
       ".pr-head{display:flex;justify-content:space-between;align-items:center;gap:8px}.pr-head h2{margin:0;font-size:16px}" +
       ".pr-f{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0}.pr-f label{display:flex;gap:4px;align-items:center}" +
       ".pr-t{border-collapse:collapse;width:100%;margin:6px 0}.pr-t caption{text-align:left;font-weight:600;padding:4px 0}.pr-t th,.pr-t td{border-bottom:1px solid var(--line,#ddd);padding:3px 6px;text-align:left;white-space:nowrap!important}.pr-hit{width:auto;min-width:min(420px,100%)}" +
