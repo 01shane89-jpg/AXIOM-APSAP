@@ -20,6 +20,7 @@
 (function () {
   "use strict";
   var W = window, D = document;
+  var PROOF_URL = "locked/live-air/dark-proof.json", PROOF = null;
   var URL_ = "locked/live-air/dark.json", LSK = "osap-airdark", EVERY = 5 * 60e3, STALE = 45 * 60e3;
   var COL = { quiet: "#ef6c00", back: "#6a1b9a", box: "#00838f", trail: "#1565c0", gap: "#757575", area: "#c2185b" };
   // assessment (tools/airdark_assess.mjs): each test is another explanation, ruled out or not
@@ -127,6 +128,17 @@
     return (old ? '<b style="color:var(--bad,#b3261e)">Stale: the sweep has not run since.</b> ' : "") + "Swept " + esc(zt(b)) + " (" + esc(ago(b)) + "). In the last 24 h: <b>" + q + "</b> gone quiet, " + (ev.length - q) + " heard again. " +
       esc(DATA.watching || 0) + " being watched now." + (ERR ? " Last update failed (" + esc(ERR) + "); showing the previous one." : "");
   }
+  // planted case (tools/airdark_proof.mjs): a recorded flight that really stopped broadcasting, replayed through the live rule
+  // by every sweep run; dark-proof.json says when the rule last flagged it. Nothing shown until that file has been published.
+  function proofLine() {
+    if (!PROOF || PROOF.schema !== "osap-airdark-proof/1") return "";
+    var last = Date.parse(PROOF.last_ok), ran = Date.parse(PROOF.ran);
+    var when = isFinite(last) ? "<b>Last proved able to fire on " + esc(zt(last)) + "</b>" : "<b>Not yet proved able to fire.</b>";
+    var why = " A recorded flight that stopped broadcasting in covered airspace is replayed through today's rule each run; if the rule does not flag it, the job goes red.";
+    if (PROOF.ok) return when + "." + why;
+    return '<b style="color:var(--bad,#b3261e)">The planted case did not fire at ' + esc(isFinite(ran) ? zt(ran) : "the last run") + ": " + esc(PROOF.why || "no flag") +
+      ". A quiet map may mean a broken rule, not a quiet sky.</b> " + when + "." + why;
+  }
   function list() {
     if (!st.on || !DATA) return "";
     var ev = (DATA.events || []).slice(0, 10);
@@ -140,6 +152,8 @@
     var s = D.getElementById("ad-st"), l = D.getElementById("ad-list");
     if (s) s.innerHTML = status();
     if (l) l.innerHTML = list();
+    var pr = D.getElementById("ad-proof");
+    if (pr) pr.innerHTML = proofLine();
     if (W.OSAP_LEGEND) W.OSAP_LEGEND.set("airdark", st.on ? "<h3>Aircraft gone quiet mid-flight</h3>" +
       [[COL.quiet, "Gone quiet (last report; dashed: where it would be)"], [COL.back, "Heard again (dashed: the gap)"], [COL.trail, "Its flight before"], [COL.box, "Hot-spot box (dashed)"], [COL.gap, "Receiver gap at the last sweep (grey: too few other aircraft heard to test)"], [COL.area, "Area while quiet (pink: solid most likely, dashed the furthest it could reach)"]]
         .map(function (r) { return '<p class="mlkey" style="margin:2px 0"><span style="background:' + r[0] + '"></span>' + esc(r[1]) + "</p>"; }).join("") : "");
@@ -152,6 +166,8 @@
       if (!j || j.schema !== "osap-airdark/1" || !Array.isArray(j.events)) throw new Error("unexpected file");
       DATA = j; ERR = "";
     }).catch(function (e) { ERR = String((e && e.message) || e); }).then(function () { busy = false; draw(); panel(); });
+    fetch(PROOF_URL, { cache: force ? "no-store" : "no-cache" }).then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (j) { if (j && j.schema === "osap-airdark-proof/1") { PROOF = j; panel(); } }).catch(function () {});
   }
   function run() {
     if (st.on) {
@@ -185,7 +201,7 @@
     var d = D.createElement("div"); d.id = "ml-airdark";
     d.style.cssText = "border-top:1px solid var(--line,#ddd);margin-top:6px;padding-top:4px";
     d.innerHTML = '<label class="mlrow"><input type="checkbox" data-airdark="on"' + (st.on ? " checked" : "") + '><span><b>Aircraft gone quiet mid-flight</b><i>Aircraft that stopped broadcasting their position in flight at 10 hot spots while receivers there still heard others. Checked every five minutes.</i></span></label>' +
-      '<p class="mlkey" id="ad-st"></p><div id="ad-list"></div>' +
+      '<p class="mlkey" id="ad-st"></p><div id="ad-list"></div><p class="mlkey" id="ad-proof"></p>' +
       '<p class="mlkey"><button type="button" class="btn" data-adexport="1" style="min-height:44px">Export for a deep dive</button> <span id="ad-exst" role="status"></span></p>' +
       '<p class="mlkey">Flagged when an aircraft that was broadcasting regularly, at 8,000 ft or more and 150 kt or more, 25 nm or more from any airfield, is not heard for 10 minutes by two or more sweeps that asked the receivers where it was and where it would be. Going quiet is not proof of anything: many military and state aircraft fly with position broadcasts off as a matter of routine, transponders fail, receivers drop out. Registrations are not shown.</p>';
     air.appendChild(d);
