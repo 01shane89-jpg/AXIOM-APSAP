@@ -41,7 +41,7 @@ The code's copy of this list is `tools/locked.mjs`, and `tests/locked.test.mjs` 
 | North Korea underground facilities as published by CSIS Beyond Parallel and 38 North (Shane, 6 Dec: "keep that one locked to me and my team"). Source claims only: each point carries its source, date, link and how it was placed; where publications differ both stay. The plain list lives outside this repository (`tools/build_ugf.mjs` seals it) | GEOINT | `assets/osap-ugf.js`, `assets/osap-ugf-data.js` (sealed) | none (the sealed data file is an app file) | none |
 | Nobody's reporting this: places two of the sensors above flagged while no headline names them (Today card and map layer) | SIGINT / MASINT | `assets/osap-quiet.js` | `live-quiet`: quiet.json, heat-days.json.gz | refresh-quiet.yml |
 | Possible explosions on seismometers: USGS ComCat and EMSC events of the last 7 days that the network typed as a blast, or that happened in working hours, on a weekday and very shallow (rules seis-v1, MASINT section, Shane 15 Dec 2026; scorecard in `docs/SEIS_SCORECARD.md`). Owner only, no group | MASINT | `assets/osap-seis.js` | `live-seis`: seis.json | refresh-seis.yml |
-| Free sources on the owner's account: the non-commercial map, imagery, routing, live air and news archive sources the paid version leaves out, used again on the owner's own unsold account (Shane 16 Dec 2026, "Add all the free data feeds to my unsold locked account"; section below). Owner only, no group, never grantable | Licence switch | `assets/osap-ownerfree.js` | none (the relays check the owner themselves) | none |
+| Free sources on the owner's account: the non-commercial map, imagery, routing, live air, ship and news archive sources the paid version leaves out, used again on the owner's own unsold account (Shane 16 Dec 2026, "Add all the free data feeds to my unsold locked account"; section below). Owner only, no group, never grantable | Licence switch | `assets/osap-ownerfree.js` | none (the relays check the owner themselves) | none |
 
 ## Free sources on the owner's account
 
@@ -49,8 +49,8 @@ Shane, 16 Dec 2026: "Add all the free data feeds to my unsold locked account", a
 
 - **Who.** The owner's account only (`isOwner()` on the server). Named access, staff (support, qa), team seats, early access and paying accounts are paid-product users and never get it, whatever a role or grant line says (`tests/ownerfree.test.mjs`).
 - **App side.** `assets/osap-ownerfree.js` sets `OSAP_SOLD` to false on the owner's account. The page asks for it right after `assets/osap-sold.js`, only when signed in on the paid site; `osap-locked.js` sends it to the owner and 404 to everyone else, and the service worker never saves it. Nothing on the server trusts this flag.
-- **Server side.** The live air relay (`osap-air.js`) asks adsb.fi again for the owner, and keeps the owner's answers apart from everyone else's. The news archive (`osap-news-archive.mjs`) returns its non-commercial rows to the owner.
-- **Not changed.** Open-Meteo stays on the site's commercial key (the better licence). Ships (Open Waters AIS) stay as in the paid version until that provider's separate permission is settled. The feeds the refresh jobs strip before they commit (piracy, navigational warnings, cables, airspace, PortWatch, cameras, measured coverage, non-commercial headlines) come back in a second step, as sealed owner-only copies.
+- **Server side.** The live air relay (`osap-air.js`) asks adsb.fi again for the owner, and keeps the owner's answers apart from everyone else's. The ship relay (`osap-ships.js`) passes the owner's requests to Open Waters AIS with the site's token, keeping the "Vessel positions: Open Waters AIS" credit and each result's own attribution (Shane, 16 Dec 2026: "Since I'm not selling the locked version. Let's add that to my locked account"). The news archive (`osap-news-archive.mjs`) returns its non-commercial rows to the owner.
+- **Not changed.** Open-Meteo stays on the site's commercial key (the better licence). The feeds the refresh jobs strip before they commit (piracy, navigational warnings, cables, airspace, PortWatch, cameras, measured coverage, non-commercial headlines) come back in a second step, as sealed owner-only copies.
 
 | Source | Terms in short | On the owner's account |
 |---|---|---|
@@ -64,7 +64,7 @@ Shane, 16 Dec 2026: "Add all the free data feeds to my unsold locked account", a
 | News archive non-commercial rows | Each outlet's feed terms (personal or non-commercial use) | On |
 | OpenSky Network | "Any use by a for-profit or commercial entity requires written permission and a license", including internal automated use | **Off**: permission email drafted |
 | SIPRI databases | Commercial use includes "internal tools aimed at gaining a business advantage" | **Off**: permission email drafted |
-| Open Waters AIS | Free tier for personal use | Off here; handled with Open Waters directly |
+| Open Waters AIS (ship layer) | Free plan for hobby, student and non-commercial research use | On (Shane's decision, 16 Dec 2026; worst case they withdraw the token or ask for a paid plan) |
 
 ## Named access
 
