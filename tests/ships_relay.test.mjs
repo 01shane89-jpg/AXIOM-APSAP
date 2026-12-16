@@ -18,7 +18,12 @@ globalThis.Netlify = { env: { get: (k) => env[k] } };
 const ATTR = { aishub: "Open Waters AIS (https://openwaters.io/ais/). AISHub (https://www.aishub.net)", udp: "Open Waters AIS (https://openwaters.io/ais/)" };
 globalThis.fetch = async (u, o) => {
   u = String(u); calls.push({ u, o });
-  if (u.includes("/.netlify/identity/user")) return new Response("{}", { status: o.headers.authorization === "Bearer good" ? 200 : 401 });
+  if (u.includes("/.netlify/identity/user")) {
+    const a = o.headers.authorization;
+    if (a === "Bearer owner") return Response.json({ email: "boss@example.com", confirmed_at: "2026-01-01", app_metadata: { roles: ["owner"] } });
+    if (a === "Bearer staff") return Response.json({ email: "staff@example.com", confirmed_at: "2026-01-01", app_metadata: { roles: ["full", "support", "qa", "locked:radar", "locked:airdark"] } });
+    return new Response("{}", { status: a === "Bearer good" ? 200 : 401 });
+  }
   assert.ok(u.startsWith(API), "only Open Waters is asked: " + u);
   assert.ok(!o.headers.cookie, "nothing about the user is passed on");
   if (mode !== 200) return new Response("", { status: mode });
@@ -44,6 +49,16 @@ assert.equal(ow().length, 0);
 env = { OPENWATERS_TOKEN: "ak1.secret", OSAP_COMMERCIAL: "true" };
 assert.equal((await handler(req("bbox=1,103,2,105"))).status, 503);
 assert.equal(ow().length, 0);
+// sold version: staff and named access are not the owner, still refused; signed out still refused
+assert.equal((await handler(req("bbox=1,103,2,105", "staff"))).status, 503, "staff and granted accounts stay refused in the sold version");
+assert.equal((await handler(req("bbox=1,103,2,105", null))).status, 503, "signed out stays refused in the sold version");
+assert.equal(ow().length, 0);
+// sold version, the owner's own unsold account (free sources on the owner's account): passed on with the token
+let ro = await handler(req("bbox=20,103,21,105", "owner"));
+assert.equal(ro.status, 200, "the owner's account gets ships in the sold version");
+assert.deepEqual((await ro.json()).attribution, ATTR, "with the per-result attribution");
+assert.equal(ow().length, 1);
+calls.length = 0;
 
 // signed in with a token: Bearer header, User-Agent with a URL, answer passed on with its attribution field
 env = { OPENWATERS_TOKEN: " ak1.secret\n" };

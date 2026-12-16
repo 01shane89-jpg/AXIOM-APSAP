@@ -10,7 +10,8 @@
 // (tools/gdelt_archive.mjs); a GDELT result names GDELT, as its terms ask. Every result carries a Wayback Machine link too, for a
 // page that is gone. Each day is read from its (locked) release file and checked against the manifest's SHA-256 before a row is used; a day that fails is
 // skipped and named. A GDELT day whose feed had gaps is named in "partial" with how many of its files GDELT never published.
-// Paid mode (OSAP_COMMERCIAL=true) never returns a row from a non-commercial source; a row filed only under a
+// Paid mode (OSAP_COMMERCIAL=true) never returns a row from a non-commercial source, except to the owner's own unsold account
+// (isOwner on the server; docs/LOCKED_FEATURES.md "Free sources on the owner's account"); a row filed only under a
 // hidden area (tools/hidden-areas.json) goes to the owner only. Nothing is logged but counts; the words searched are not logged.
 //
 //   GET /api/news-archive?v=2&q=…[&from=][&to=][&col=osap|gdelt][&hide=g,m][&order=oldest|newest][&cursor=]
@@ -142,7 +143,7 @@ async function searchIndex(me, p, m) {
   const list = w.shards.filter((s) => (!o.col || s.col === o.col) && (!o.from || s.last >= o.from) && (!o.to || s.first <= o.to))
     .sort((a, b) => (a.first < b.first ? -1 : a.first > b.first ? 1 : 0));
   const need = needs(o.tree), failed = [];
-  const drop = [...(who.commercial ? ["f:n"] : []), ...o.hide.map((f) => "f:" + f)];
+  const drop = [...(who.commercial && !who.owner ? ["f:n"] : []), ...o.hide.map((f) => "f:" + f)];
   // every shard at once: the term lists, the Boolean answer, the date window, then paid-mode and flag filters as lists too
   const per = await pool(list, WIX_CONC, async (s) => {
     try {

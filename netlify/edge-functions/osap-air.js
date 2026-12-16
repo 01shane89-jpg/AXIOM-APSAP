@@ -5,8 +5,13 @@
 // referrer or address) and nothing is logged or kept, apart from a few seconds' copy of each answer so that many pages
 // looking at the same area ask the provider once.
 //   GET /api/air?lat=13.7&lon=100.6&nm=120  ->  { schema: "osap-air-live/1", built, lat, lon, nm, src: {...}, f: [...], ac: [[...]] }
-// Sold version (Netlify env OSAP_COMMERCIAL=true): adsb.fi (non-commercial terms) is not asked, only adsb.lol (ODbL 1.0).
+// Sold version (Netlify env OSAP_COMMERCIAL=true): adsb.fi (non-commercial terms) is not asked, only adsb.lol (ODbL 1.0),
+// except for the owner's own unsold account (tools/owner.mjs isOwner, decided here on the server from what Identity returns),
+// which is not sold or for sale, so its use is non-commercial (Shane 16 Dec 2026, "Free sources on the owner's account" in
+// docs/LOCKED_FEATURES.md). Named access and staff roles never count as the owner. The cache is kept per audience, so an
+// owner's answer is never handed to anyone else.
 import { FIELDS, row } from "../../tools/air_rows.mjs";
+import { isOwner } from "../../tools/owner.mjs";
 
 const UA = "AXIOM-OSAP live air traffic (+https://osap.axiom-intelligence-systems.com)";
 const SRC = [
@@ -17,16 +22,18 @@ const SRC = [
 ];
 const KEEP = 8000, WAIT = 8000, MAX_AGE = 120, MAX_AC = 6000;
 const cache = new Map(), busy = new Map(); // a provider that answered 429 rests until busy.get(id)
+export const _t = { busy, cache }; // for tests/air_live.test.mjs only
 
-// a verified sign-in is kept for a minute per token, as the relay and the data gate do
+// a verified sign-in is kept for a minute per token, as the relay and the data gate do: { owner } or null when not signed in
 const seen = new Map();
 async function signedIn(req) {
   const m = /(?:^|;\s*)nf_jwt=([^;]+)/.exec(req.headers.get("cookie") || "");
-  if (!m) return false;
+  if (!m) return null;
   const hit = seen.get(m[1]);
   if (hit && hit.until > Date.now()) return hit.v;
   const r = await fetch(new URL("/.netlify/identity/user", req.url), { headers: { authorization: "Bearer " + decodeURIComponent(m[1]) } }).catch(() => null);
-  const v = !!(r && r.ok);
+  const u = r && r.ok ? await r.json().catch(() => ({})) : null;
+  const v = u ? { owner: isOwner(u, Netlify.env.get("OSAP_OWNERS")) } : null;
   if (seen.size > 500) seen.clear();
   seen.set(m[1], { until: Date.now() + 60000, v });
   return v;
@@ -63,11 +70,13 @@ export default async (req) => {
   if (req.method !== "GET") return reply("method", 405);
   const c = circle(new URL(req.url).searchParams);
   if (!c) return reply("lat, lon and nm needed", 400);
-  if (!(await signedIn(req))) return reply("sign in", 401);
-  const key = c.la + "/" + c.lo + "/" + c.nm, hit = cache.get(key);
+  const who = await signedIn(req);
+  if (!who) return reply("sign in", 401);
+  // the non-commercial source is left out of the sold version, but not for the owner's own unsold account
+  const noNc = Netlify.env.get("OSAP_COMMERCIAL") === "true" && !who.owner, errs = [];
+  const key = (noNc ? "c/" : "a/") + c.la + "/" + c.lo + "/" + c.nm, hit = cache.get(key);
   if (hit && Date.now() - hit.at < KEEP) return reply(hit.body, 200);
-  const sold = Netlify.env.get("OSAP_COMMERCIAL") === "true", errs = [];
-  for (const s of SRC.filter((x) => !(sold && x.nc))) {
+  for (const s of SRC.filter((x) => !(noNc && x.nc))) {
     if ((busy.get(s.id) || 0) > Date.now()) { errs.push(s.name + " busy"); continue; }
     try {
       const body = JSON.stringify(await ask(s, c));
