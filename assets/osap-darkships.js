@@ -112,6 +112,8 @@
   function head(x) { return esc(x.name || "MMSI " + x.mmsi) + " · " + esc(typeName(x.type)); }
   function idLine(x) { return "MMSI " + esc(x.mmsi) + (x.imo ? " · IMO " + esc(x.imo) : "") + (x.flag ? " · flag " + esc(flagName(x.flag)) + " (from the MMSI)" : ""); }
 
+  // tip and cue (owner only, assets/osap-tipcue.js): satellite passes over the area it could be in while dark
+  function tcLine(x) { return W.OSAP_TIPCUE && W.OSAP_TIPCUE.html ? W.OSAP_TIPCUE.html(x, "sea") : ""; }
   function quietPop(q) {
     var t = Date.parse(q.last), end = q.dr && q.dr.length ? q.dr[q.dr.length - 1] : null;
     return '<div class="pop dkpop"><b style="color:' + COL.quiet + '">Gone quiet: ' + head(q) + "</b>" +
@@ -120,7 +122,7 @@
       "Then " + esc(q.sog) + " kn, course " + esc(Math.round(q.cog)) + "°, after " + esc(q.fixes) + " reports in this area<br>" +
       "<b>Silent " + esc(q.gap_h) + " h</b> in " + esc(boxName(q.box)) + "<br>" +
       (end ? "At that course and speed it would now be near " + ll(end[0], end[1]) + " (dead reckoning, a guess, dashed line)<br>" : "") +
-      "Receivers are still hearing other ships where it was and along that line. No identity message from it since, and not heard anywhere else." + routeLine(q) + "</p>" + gradeLine(q) + sancLine(q) + akLine(q) +
+      "Receivers are still hearing other ships where it was and along that line. No identity message from it since, and not heard anywhere else." + routeLine(q) + "</p>" + gradeLine(q) + sancLine(q) + akLine(q) + tcLine(q) +
       '<p class="obs" style="margin:4px 0;font-size:11px">' + esc(REASONS) + " " + esc(CAVEAT) + "</p>" +
       '<p class="obs" style="margin:4px 0;font-size:11px">' + vesselLink(q.mmsi) + credit() +
       " Record fingerprint " + fpLine([q.mmsi, q.la, q.lo, q.sog, q.cog, q.last, q.src, q.box, "quiet"]) + "</p></div>";
@@ -132,7 +134,7 @@
       (j ? "Reported at " : "Last heard ") + ll(e.from[0], e.from[1]) + " at " + esc(zt(a)) + "<br>" +
       (j ? "then at " : "heard again at ") + ll(e.to[0], e.to[1]) + " at " + esc(zt(b)) + " (" + esc(ago(b)) + ")<br>" +
       "<b>" + esc(e.km) + " km in " + (e.gap_h < 1 ? esc(Math.round(e.gap_h * 60)) + " min" : esc(e.gap_h) + " h") + "</b>" + (j ? ", " + esc(e.kn) + " kn: no ship sails that fast" : " (" + esc(e.kn) + " kn average)") +
-      " · " + esc(boxName(e.box)) + (e.off_dr_km != null ? "<br>Heard again " + esc(e.off_dr_km) + " km from where its last course and speed put it" : "") + routeLine(e) + "</p>" + (j ? "" : gradeLine(e)) + sancLine(e) + akLine(e) +
+      " · " + esc(boxName(e.box)) + (e.off_dr_km != null ? "<br>Heard again " + esc(e.off_dr_km) + " km from where its last course and speed put it" : "") + routeLine(e) + "</p>" + (j ? "" : gradeLine(e)) + sancLine(e) + akLine(e) + (j ? "" : tcLine(e)) +
       '<p class="obs" style="margin:4px 0;font-size:11px">' + (j ?
         "Two reports from one MMSI a ship could not sail between. Possible reasons, not ranked: false positions (spoofing), two ships sharing one MMSI, or a bad position fix. " :
         "It was flagged quiet and has been heard again; the straight line is not its route. ") + esc(CAVEAT) + "</p>" +
