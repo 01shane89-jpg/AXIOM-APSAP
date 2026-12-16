@@ -32,6 +32,8 @@ const FIX = { schema: "osap-rfi/1", rules: "rfi-v1", built: new Date(NOW - 40 * 
   src: { name: "Copernicus Sentinel-1 RFI annotation (ESA)", host: "Microsoft Planetary Computer", lic: "Copernicus Sentinel data, free and open (credit required)", credit: "Contains modified Copernicus Sentinel data", nc: false },
   window: { days: 90, recent: 30, oldest: iso(NOW - 89 * DAY), newest: iso(NOW - DAY), complete: true, holes: ["2026-11-13", "2026-11-14"] },
   counts: { scenes: 84211, flagged: 20000, packets: 1500000, hits: 40000, sites: 3, new: 1, quiet: 1, fixed: 1, known: 1, back: 1, conf: { high: 1, moderate: 1, low: 1 } },
+  // proof-v1 (tools/rfi_proof.mjs): the frozen known positive fired on this rebuild
+  proof: { v: "proof-v1", st: "fired", ok: true, last: "2026-12-16T01:20:00.000Z", frozen: "2026-12-16T01:20:00.000Z", scenes: 120, km: 4 },
   // answer key (tools/rfi_refs.mjs): the scorecard drives the pop-up's accuracy line
   refs: { name: "WMO Radar Database (WRD)", host: "wrd.mgm.gov.tr", lic: "CC BY-SA 4.0", credit: "World Meteorological Organization (WMO)", fetched: "2026-11-30", af: "OurAirports (public domain)" },
   acc: { key: "WMO Radar Database (WRD)", fetched: "2026-11-30", km: 30, shift: 250, hear: [5373, 5437], groups: {
@@ -128,7 +130,7 @@ const txt = (h) => h.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
   const k = await kinds(p);
   ok(got.includes("rfi.json") && k.filter((x) => x === "area").length === 2 && k.includes("site:back") && k.includes("site:new"), "desktop: two markers by status and two outlines: " + k.join(","));
   const st = await p.evaluate(() => document.getElementById("rfi-st").textContent);
-  ok(/from 84,211 passes/.test(st) && /3 possible emitters, 1 new, 1 active again, 1 quiet lately\. Sentinel-1 data still missing on 2 days \(being read again\)\. 1 triangulated from crossing passes\. Confidence: 1 high, 1 moderate, 1 low\./.test(st) && !/Still filling/.test(st), "desktop: status: " + st);
+  ok(/from 84,211 passes/.test(st) && /3 possible emitters, 1 new, 1 active again, 1 quiet lately\. Sentinel-1 data still missing on 2 days \(being read again\)\. 1 triangulated from crossing passes\. Confidence: 1 high, 1 moderate, 1 low\. Last proved able to fire on 2026-12-16: a known weather radar's saved passes still raise a marker\./.test(st) && !/Still filling/.test(st), "desktop: status: " + st);
   let pop = await popOf(p, "site:back"), t = txt(pop);
   ok(/Possible emitter/.test(t) && /C band, about 5\.4 GHz/.test(t) && /Active again: flagged lately after a quiet spell/.test(t) && /Flagged on 6 of 9 Sentinel-1 passes that listened here, on 6 days/.test(t), "desktop: pop-up counts (" + t.slice(0, 220) + ")");
   ok(/Activity , last 90 days \(one bar a day\): \d+ \w+ \d+ \w+ Active again since \d+ \w+, after 50 days in which 5 passes listened and heard nothing\. A transmitter switched back on, or one Sentinel-1 missed for a while\. Tall bar: flagged\. Short: listened, heard nothing\. Blank: no pass\. Hatched: Sentinel-1 data missing that day\./.test(t) &&

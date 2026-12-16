@@ -82,6 +82,9 @@
 <!-- lock my saved work: a locked device has no saved work in plain storage before any feature reads it (assets/osap-vault.js) -->
 <script src="assets/osap-relmatch.js"></script>
 <script src="assets/osap-sold.js"></script>
+<!-- free sources on the owner's account (assets/osap-ownerfree.js, docs/LOCKED_FEATURES.md): in the paid version a signed-in page
+     asks for it before anything reads OSAP_SOLD; the server sends it to the owner's account alone and 404 to everyone else -->
+<script>(function () { try { if (window.OSAP_SOLD && /(?:^|;\s*)nf_jwt=[^;]/.test(document.cookie) && /^https?:$/.test(location.protocol)) document.write('<script src="assets/osap-ownerfree.js"><\/script>'); } catch (e) { /* stays the paid version */ } })();</script>
 <script src="assets/osap-vault.js"></script>
 <script src="assets/osap-sync-boot.js"></script>
 <script src="assets/osap-lock.js"></script>
@@ -10633,6 +10636,8 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
 <script src="assets/osap-ugf.js"></script>
 <!-- Possible explosions on seismometers (assets/osap-seis.js, rules seis-v1): locked, owner only; 404 for everyone else -->
 <script src="assets/osap-seis.js"></script>
+<!-- A day of military aircraft tracks (assets/osap-trackday.js, trackday-v1): locked, owner only; 404 for everyone else -->
+<script src="assets/osap-trackday.js"></script>
 <!-- Radar (Sentinel-1, NISAR) and land change alerts (OPERA DIST-ALERT) in Satellite before/after: NASA CMR dates + GIBS pictures -->
 <script src="assets/osap-satradar.js"></script>
 <script src="assets/osap-newimg.js"></script>
