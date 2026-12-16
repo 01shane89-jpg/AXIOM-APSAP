@@ -1,11 +1,14 @@
 /* AXIOM OSAP · Aircraft gone quiet mid-flight near hot spots (Map overlays > Live aircraft > "Aircraft gone quiet mid-flight").
    - Data: dark.json on the repository's live-air branch, written by every live air traffic sweep (tools/refresh_air.mjs, about
      every five minutes) from what the sweep already collects; read from raw.githubusercontent.com (served for up to five minutes).
-   - Rules "airdark-v1" (tools/airdark_lib.mjs): in 10 fixed hot-spot boxes, an aircraft that was broadcasting its own ADS-B
+   - Rules "airdark-v2" (tools/airdark_lib.mjs; v2 15 Dec 2026 fixed the coverage test that kept v1 from ever flagging): in 10 fixed hot-spot boxes, an aircraft that was broadcasting its own ADS-B
      position regularly (3+ positions over 10+ min), airborne at 8,000 ft or more and 150 kt or more, 25 nm or more from any
      airfield, that two or more sweeps asked about and did not hear for 10 minutes or more, while receivers there were hearing
      other aircraft at its last position and where it would be at its last course and speed. Heard again: "reappeared", with
-     the gap and the distance. Kept 24 hours.
+     the gap and the distance. Kept 24 hours. After a flag the sweep asks a source about that one aircraft: "still transmitting,
+     no position" (or "GPS lost") means it lost its position, it did not go silent; "no receiver hears it" means silent there.
+     Receiver gaps: 1-degree cells in the boxes where the last sweep heard too few other aircraft to test (grey on the map); a
+     flag whose dead-reckoned position now lies in one says so ("now in a receiver gap").
    - What it is not: proof of anything. Transponders are switched off or set to stop broadcasting lawfully (routine for many
      military and state flights), they fail, aircraft drop below receivers' line of sight or land at unlisted strips, volunteer
      receivers drop out. Registrations are not shown; call sign and type are as broadcast.
@@ -16,7 +19,7 @@
   "use strict";
   var W = window, D = document;
   var URL_ = "locked/live-air/dark.json", LSK = "osap-airdark", EVERY = 5 * 60e3, STALE = 45 * 60e3;
-  var COL = { quiet: "#ef6c00", back: "#6a1b9a", box: "#00838f", trail: "#1565c0" };
+  var COL = { quiet: "#ef6c00", back: "#6a1b9a", box: "#00838f", trail: "#1565c0", gap: "#757575" };
   var st = { on: false }, DATA = null, ERR = "", map = null, grp = null, timer = null, busy = false;
   try { var v = JSON.parse(localStorage.getItem(LSK) || "null"); if (v) st.on = v.on === true; } catch (e) {}
   function save() { try { localStorage.setItem(LSK, JSON.stringify(st)); } catch (e) {} }
@@ -35,6 +38,17 @@
     return "Source: positions broadcast by the aircraft (ADS-B), passed on by volunteer receivers: " + (DATA && DATA.sources || []).map(function (s) {
       return '<a href="' + esc(s.site) + '" target="_blank" rel="noopener noreferrer">' + esc(s.name) + "</a> (" + esc(s.licence) + (s.nc ? ", NC" : "") + ")"; }).join(", ") + ". Airfields: OurAirports (public domain).";
   }
+  function chkLine(e) {
+    var c = e.chk, c0 = e.chk0; if (!c) return "";
+    var src = DATA && (DATA.sources || [])[c.src], by = src ? " (" + esc(src.name) + ")" : "", when = esc(zt(c.t * 1000).replace(/^\d+ \w+ \d+ /, ""));
+    var txt = c.state === "silent" ? "<b>No receiver hears it</b> at " + when + by + ": silent there, or beyond the receivers." :
+      c.state === "gps_lost" ? "<b>Still transmitting, no position</b> at " + when + by + ": the receivers mark its GPS lost at " + esc(zt(c.gps_lost_t * 1000).replace(/^\d+ \w+ \d+ /, "")) + ". It lost its position; it did not go silent." :
+      c.state === "no_position" ? "<b>Still transmitting, no position</b> at " + when + by + (num(c.alt) ? ", " + esc(c.alt.toLocaleString("en-US")) + " ft" : "") + (num(c.nac_p) ? ", position accuracy NACp " + esc(c.nac_p) : "") + ". It lost its position; it did not go silent." :
+      c.state === "ground" ? "<b>Reports being on the ground</b> at " + when + by + "." :
+      c.state === "position" ? "<b>Heard with a position again</b> at " + when + by + "." : "";
+    if (c0 && c0 !== c && c.state !== c0.state) txt += " Earlier, at " + esc(zt(c0.t * 1000).replace(/^\d+ \w+ \d+ /, "")) + ": still transmitting without a position.";
+    return txt ? '<p class="obs adgap" style="margin:4px 0"><span class="adk">Checked</span> ' + txt + "</p>" : "";
+  }
   function pop(e) {
     var last = e.last_t * 1000, b = e.back, quietMin = Math.round(((b ? b.t : Date.now() / 1000) - e.last_t) / 60);
     // Title in the text colour with a ring that matches the map marker: the marker colours read at under 3:1 as text
@@ -46,7 +60,9 @@
       '<span class="adk">Then</span> ' + esc(num(e.alt) ? e.alt.toLocaleString("en-US") : e.alt) + " ft, " + esc(e.gs) + " kt, track " + esc(Math.round(e.trk)) + "°" + (e.sqk ? ", squawk " + esc(e.sqk) : "") + ", " + esc(e.field_nm) + " nm from the nearest airfield<br>" +
       (b ? '<span class="adk">Heard again at</span> ' + ll(b.lat, b.lon) + "<br>" :
         (Array.isArray(e.dr) ? '<span class="adk">Guess</span> at its last course and speed it would be near ' + ll(e.dr[0], e.dr[1]) + " (dead reckoning, a guess, dashed line)<br>" : "")) +
-      '<span class="adk">Area</span> ' + esc(boxName(e.box)) + ". Receivers were hearing other aircraft at its last position and along that line.</p>" +
+      '<span class="adk">Area</span> ' + esc(boxName(e.box)) + ". Receivers were hearing other aircraft at its last position and along that line." +
+      (!b && e.dr_heard === false ? " <b>At the last sweep they were not hearing other aircraft where it would be now</b> (grey: a receiver gap), so not hearing it there says little." : "") +
+      (Array.isArray(e.dep) && e.dep[0] ? '<br><span class="adk">Left from</span> near ' + esc(e.dep[1] || e.dep[0]) + " (" + esc(e.dep[0]) + ")" : "") + "</p>" + chkLine(e) +
       '<p class="obs" style="margin:4px 0;font-size:11px">Possible reasons, not ranked: ' + esc((DATA && DATA.reasons || []).join("; ")) + ". None of them is proof of anything.</p>" +
       '<p class="obs" style="margin:4px 0;font-size:11px">' + trackLink(e) + (trackLink(e) ? " · " : "") + credit() + " Rules " + esc(DATA && DATA.rules) + ".</p></div>";
   }
@@ -58,6 +74,12 @@
       if (!Array.isArray(b.bbox) || b.bbox.length !== 4) return;
       var r = L.rectangle([[b.bbox[1], b.bbox[0]], [b.bbox[3], b.bbox[2]]], { pane: "airdarkpane", color: COL.box, weight: 1.2, dashArray: "5 5", fill: false, opacity: 0.7, interactive: false });
       r.ad = "box"; grp.addLayer(r);
+    });
+    // receiver gaps at the last sweep (cells where the rule could not test anything): grey, under everything else
+    (DATA.cells || []).forEach(function (c) {
+      if (!Array.isArray(c) || c[3] !== 0 || !num(c[0]) || !num(c[1])) return;
+      var g = L.rectangle([[c[0], c[1]], [c[0] + 1, c[1] + 1]], { pane: "airdarkpane", stroke: false, fillColor: COL.gap, fillOpacity: 0.16, interactive: false });
+      g.ad = "gap-cell"; grp.addLayer(g);
     });
     (DATA.events || []).forEach(function (e) {
       if (!e || !num(e.lat) || !num(e.lon)) return;
@@ -87,7 +109,7 @@
     if (!ev.length) return '<p class="mlkey">Nothing flagged in the last 24 h.</p>';
     return '<div class="adlist">' + ev.map(function (e) {
       return '<button type="button" data-adgo="' + esc(e.lat + "," + e.lon) + '" data-adhex="' + esc(e.hex) + '"><span class="adsw" style="border-color:' + (e.back ? COL.back : COL.quiet) + '"></span><b>' +
-        (e.back ? "Back after " + esc(e.back.gap_min) + " min" : "Quiet since " + esc(zt(e.last_t * 1000).replace(/^\d+ \w+ \d+ /, ""))) + "</b> " + esc(e.cs || String(e.hex).toUpperCase()) + (e.type ? " · " + esc(e.type) : "") + " · " + esc(boxName(e.box)) + "</button>";
+        (e.back ? "Back after " + esc(e.back.gap_min) + " min" : "Quiet since " + esc(zt(e.last_t * 1000).replace(/^\d+ \w+ \d+ /, ""))) + "</b> " + esc(e.cs || String(e.hex).toUpperCase()) + (e.type ? " · " + esc(e.type) : "") + " · " + esc(boxName(e.box)) + (!e.back && e.chk && (e.chk.state === "no_position" || e.chk.state === "gps_lost") ? " · still transmitting, no position" : !e.back && e.chk && e.chk.state === "silent" ? " · no receiver hears it" : "") + (!e.back && e.dr_heard === false ? " · now in a receiver gap" : "") + "</button>";
     }).join("") + "</div>";
   }
   function panel() {
@@ -95,7 +117,7 @@
     if (s) s.innerHTML = status();
     if (l) l.innerHTML = list();
     if (W.OSAP_LEGEND) W.OSAP_LEGEND.set("airdark", st.on ? "<h3>Aircraft gone quiet mid-flight</h3>" +
-      [[COL.quiet, "Gone quiet (last report; dashed: where it would be)"], [COL.back, "Heard again (dashed: the gap)"], [COL.trail, "Its flight before"], [COL.box, "Hot-spot box (dashed)"]]
+      [[COL.quiet, "Gone quiet (last report; dashed: where it would be)"], [COL.back, "Heard again (dashed: the gap)"], [COL.trail, "Its flight before"], [COL.box, "Hot-spot box (dashed)"], [COL.gap, "Receiver gap at the last sweep (grey: too few other aircraft heard to test)"]]
         .map(function (r) { return '<p class="mlkey" style="margin:2px 0"><span style="background:' + r[0] + '"></span>' + esc(r[1]) + "</p>"; }).join("") : "");
   }
   function load(force) {
