@@ -165,6 +165,8 @@ tests/milpat_smoke.mjs
 tests/airdark_smoke.mjs
 # Dark fleet register, owner only (assets/osap-darkfleet.js, netlify/functions/osap-darkfleet.mjs)
 tests/darkfleet_smoke.mjs
+# answer key of known switch-offs (assets/osap-answerkey.js, rules answerkey-v1, owner only): section under Aircraft gone quiet, grade tally, escaped entries, pop-up lines, planted case gate, not the owner
+tests/answerkey_smoke.mjs
 # radiation near nuclear sites from Safecast sensors (assets/osap-radiation.js, rules rad-v1)
 tests/rad_smoke.mjs
 # possible radar emitters from Sentinel-1 RFI flags (assets/osap-rfi.js, rules rfi-v1)
