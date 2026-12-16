@@ -175,6 +175,26 @@ export function applyCheck(ev, r) {
   ev.chk = r;
   return ev;
 }
+/** Seven-day history for owner deep dives (sealed dark-history.json, opened only through the locked path): every flag in its
+    latest form (keyed by hex + last report time, so a flag rewritten each sweep stays one entry) and one line per sweep
+    [t, circles asked, aircraft heard, being watched, open flags, receiver-gap cells]. The same sweep written twice adds
+    nothing. Registrations are never kept (events carry none). */
+export const HIST_DAYS = 7, HIST_MAX = 3000; // at most 3,000 flags kept (oldest dropped first), about 4 MB
+export function history(h, st, nowS, sweep) {
+  const keep = nowS - HIST_DAYS * 86400;
+  const out = h && h.schema === "osap-airdark-history/1" ? h : { schema: "osap-airdark-history/1", events: {}, sweeps: [] };
+  out.rules = RULES; out.days = HIST_DAYS;
+  for (const e of st.events || []) if (e && e.hex && e.last_t) out.events[e.hex + "-" + e.last_t] = e;
+  for (const [k, e] of Object.entries(out.events)) if (!e || e.t < keep) delete out.events[k];
+  const ks = Object.keys(out.events); if (ks.length > HIST_MAX) ks.sort((a, b) => out.events[a].t - out.events[b].t).slice(0, ks.length - HIST_MAX).forEach((k) => delete out.events[k]);
+  const t = Math.round(nowS);
+  if (sweep && !out.sweeps.some((x) => x[0] === t)) {
+    out.sweeps.push([t, sweep.asked | 0, sweep.heard | 0, Object.keys(st.cand || {}).length,
+      (st.events || []).filter((e) => e.k === "quiet" && !e.back).length, (st.cells || []).filter((c) => c[3] === 0).length]);
+  }
+  out.sweeps = out.sweeps.filter((x) => x[0] >= keep).sort((a, b) => a[0] - b[0]);
+  return out;
+}
 // the published file: the events, the boxes and the rules, nothing about candidates not yet flagged
 export function publish(st, built, sources) {
   return { schema: SCHEMA, rules: RULES, built, boxes: BOXES.map((b) => ({ id: b[0], name: b[1], bbox: [b[3], b[2], b[5], b[4]] })),

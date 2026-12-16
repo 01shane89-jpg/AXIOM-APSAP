@@ -36,11 +36,13 @@ const DARK = { schema: "osap-airdark/1", rules: "airdark-v2", built: new Date((n
       back: { t: nowS - 5400, lat: 56.4, lon: 21.6, alt: 33000, gap_min: 30, nm: 85 } },
   ],
   cells: [[32, 52, 6, 1], [32, 55, 0, 0], [33, 55, 1, 0], [55, 19, 4, 1]] };
+const HIST = { schema: "osap-airdark-history/1", rules: "airdark-v2", days: 7, events: { "73a001-1": DARK.events[0], "48c0de-1": DARK.events[1] }, sweeps: [[nowS - 300, 49, 900, 3, 1, 2], [nowS, 49, 910, 3, 1, 2]] };
 let fetched = 0;
 async function open(opts, on, theme) {
   const ctx = await browser.newContext({ serviceWorkers: "block", ...opts });
   const errors = [];
   await ctx.route(/live-air\/dark\.json/, (r) => { fetched++; r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(DARK) }); });
+  await ctx.route(/live-air\/dark-history\.json/, (r) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(HIST) }));
   await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)(?!raw\.githubusercontent\.com\/.*\/live-air\/dark\.json)/, (r) => r.abort());
   await ctx.addInitScript(([on, theme]) => { try { localStorage.setItem("osap-home", "map"); if (theme) localStorage.setItem("tfw-theme", theme); if (on) localStorage.setItem("osap-airdark", JSON.stringify({ on: true })); } catch (e) {} }, [on, theme || ""]);
   const p = await ctx.newPage(); p.on("pageerror", (e) => errors.push(e.message));
@@ -82,6 +84,13 @@ for (const [name, opts] of [["desktop", { viewport: { width: 1360, height: 860 }
   const pop = await p.evaluate(() => { const e = document.querySelector(".leaflet-popup .adpop, #rv-pkg .adpop"); return e ? e.textContent.replace(/\s+/g, " ") : ""; });
   ok(/Gone quiet mid-flight: IRA123/.test(pop) && /Not heard for 25 min by 4 sweeps/.test(pop) && /dead reckoning/.test(pop) && /not proof|None of them is proof/.test(pop) && /Track on adsb\.fi/.test(pop) && /airdark-v2/.test(pop) && /Still transmitting, no position/.test(pop) && /Left from/.test(pop) && /Mehrabad/.test(pop) && /80 nm from the nearest airfield/.test(pop) && /receiver gap/.test(pop), name + ": pop-up gives the gap, the guess and the caveats (" + pop.slice(0, 160) + ")");
   ok(!/registration/i.test(pop.replace(/Registrations are not shown/i, "")), name + ": no registration in the pop-up");
+  if (name === "desktop") {
+    // owner deep-dive export: one JSON with the latest file and the seven-day history, made and saved in the browser
+    const [dl] = await Promise.all([p.waitForEvent("download", { timeout: 15000 }), p.evaluate(() => document.querySelector("#ml-airdark [data-adexport]").click())]);
+    const txt = await (await import("node:fs/promises")).readFile(await dl.path(), "utf8"), j = JSON.parse(txt);
+    ok(/^osap-airdark-export-\d{8}-\d{4}Z\.json$/.test(dl.suggestedFilename()) && j.schema === "osap-airdark-export/1" && j.latest.rules === "airdark-v2" && j.history.sweeps.length === 2 && Object.keys(j.history.events).length === 2, name + ": export saves the latest file and the history " + dl.suggestedFilename());
+    ok(/2 flags, 2 sweeps/.test(await p.evaluate(() => document.getElementById("ad-exst").textContent)), name + ": export says what it saved");
+  }
   if (OUT) await p.screenshot({ path: OUT + "/airdark-" + name + ".png" });
   await p.evaluate(() => window.OSAP_AIRDARK.set(false)); await p.waitForTimeout(300);
   ok(Object.keys(await layers(p)).length === 0, name + ": switching off clears the map");
