@@ -43,7 +43,7 @@ const TOKEN = "t".repeat(40);
 const C = "2026-01-01T00:00:00Z";
 const users = new Map();
 const add = (u) => users.set(u.id, u);
-add({ id: "u-shane", email: "01shane89@gmail.com", created_at: C, confirmed_at: C, app_metadata: {} });
+add({ id: "u-shane", email: "owner@example.com", created_at: C, confirmed_at: C, app_metadata: {} });
 add({ id: "u-tester", email: "tester@x.io", created_at: C, confirmed_at: C, app_metadata: {} });
 add({ id: "u-paid", email: "paid@x.io", created_at: C, confirmed_at: C, app_metadata: { roles: ["full"], stripe: { sub: "sub_1" } } });
 const norm = (u) => ({ ...u, appMetadata: u.app_metadata, createdAt: u.created_at, confirmedAt: u.confirmed_at });
@@ -52,7 +52,7 @@ const fakeAdmin = {
   async getUser(id) { const u = users.get(id); if (!u) throw new Error("no user"); return norm(u); },
   async updateUser(id, a) { const u = users.get(id); if (a.app_metadata) u.app_metadata = a.app_metadata; return norm(u); },
 };
-const env = { OSAP_OWNERS: "01shane89@gmail.com", OSAP_EARLY_ACCESS: "off" };
+const env = { OSAP_OWNERS: "owner@example.com", OSAP_EARLY_ACCESS: "off" };
 globalThis.Netlify = { env: { get: (k) => env[k] } };
 const mod = await import("../netlify/functions/osap-staff-users.mjs");
 const codes = memoryStore(), audit = memoryStore();
@@ -78,7 +78,7 @@ ok((await call(null, TOKEN, "GET")).status === 405, "GET is not served");
 ok(auditN() === 0, "nothing refused at the door is audited as a view");
 
 let r = await call({ cmd: "list", actor: OPS });
-ok(r.status === 200 && r.j.count === 3 && r.j.users.some((u) => u.email === "01shane89@gmail.com" && u.owner) && Array.isArray(r.j.codes), "ops sees every account, the owner marked");
+ok(r.status === 200 && r.j.count === 3 && r.j.users.some((u) => u.email === "owner@example.com" && u.owner) && Array.isArray(r.j.codes), "ops sees every account, the owner marked");
 ok(!JSON.stringify(r.j).includes("u-tester") && !JSON.stringify(r.j).includes("sub_1"), "the list carries no ids or billing details");
 ok(auditN() === 1 && lastAudit().cmd === "users-view" && lastAudit().actor.role === "team-ops", "viewing the list is audited");
 await call({ cmd: "list", actor: OPS });
@@ -112,7 +112,7 @@ ok(r.j.users.find((u) => u.email === "tester@x.io").tier === "free", "the list s
 
 // a code on the owner's own account: only the owner can turn it off
 const { code: oc, rec: orec } = await makeCode(codes, { note: "Shane test", until: null });
-await redeemCode(codes, oc, { id: "u-shane", email: "01shane89@gmail.com" });
+await redeemCode(codes, oc, { id: "u-shane", email: "owner@example.com" });
 r = await call({ cmd: "offcode", actor: OPS, op: "op-off00002", id: orec.id });
 ok(r.status === 403 && JSON.parse(codes.m.get(orec.id).body).off === false, "ops cannot turn off a code on the owner's account");
 r = await call({ cmd: "offcode", actor: OWNER, op: "op-off00003", id: orec.id });

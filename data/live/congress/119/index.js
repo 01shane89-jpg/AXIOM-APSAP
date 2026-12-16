@@ -1,4 +1,4 @@
-window.OSAP_BILLS_IX={"asof":"2026-12-15 20:55Z","congress":119,"rows":[
+window.OSAP_BILLS_IX={"asof":"2026-12-16 18:40Z","congress":119,"rows":[
 ["hr1","H.R. 1","An act to provide for reconciliation pursuant to title II of H. Con. Res. 14.","One Big Beautiful Bill Act","law","2025-07-04","Became Public Law No: 119-21."],
 ["hr2","H.R. 2","Reserved for the Speaker.","","intro","2025-01-03",""],
 ["hr3","H.R. 3","Reserved for the Speaker.","","intro","2025-01-03",""],
@@ -13745,7 +13745,7 @@ window.OSAP_BILLS_IX={"asof":"2026-12-15 20:55Z","congress":119,"rows":[
 ["s2336","S. 2336","Halting the Epidemic of Addiction and Loss Act of 2025","","intro","2025-07-17","Read twice and referred to the Committee on Health, Education, Labor, and Pensions."],
 ["s2337","S. 2337","Providing Child Care for Police Officers Act of 2025","","intro","2025-07-17","Read twice and referred to the Committee on Health, Education, Labor, and Pensions."],
 ["s2338","S. 2338","Strengthening Local Food Security Act of 2025","","intro","2025-07-17","Read twice and referred to the Committee on Agriculture, Nutrition, and Forestry. (Sponsor introductory remarks on measure: CR S4458)"],
-["s2339","S. 2339","EARLY Act Reauthorization of 2025","","passed-s","2026-09-28","Held at the desk."],
+["s2339","S. 2339","EARLY Act Reauthorization of 2025","","passed-both","2026-12-09","Motion to reconsider laid on the table Agreed to without objection."],
 ["s2340","S. 2340","Climate Change Health Protection and Promotion Act of 2025","","intro","2025-07-17","Read twice and referred to the Committee on Health, Education, Labor, and Pensions."],
 ["s2341","S. 2341","Ensuring Safe and Toxic-Free Foods Act of 2025","","intro","2025-07-17","Read twice and referred to the Committee on Health, Education, Labor, and Pensions."],
 ["s2342","S. 2342","Intelligence Authorization Act for Fiscal Year 2026","","reported","2025-07-29","By Senator Cotton from Select Committee on Intelligence filed written report. Report No. 119-51. Minority views filed."],

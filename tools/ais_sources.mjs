@@ -63,7 +63,9 @@ export function fromDigitraffic(loc, meta) {
     const sog = num(p.sog), cog = num(p.cog), nav = num(p.navStat), type = num(v.shipType), imo = num(v.imo);
     out.push(feature(c[0], c[1], { kind: "vessel", mmsi, seen: new Date(t).toISOString(),
       sog: sog != null && sog < 102.2 ? sog : null, cog: cog != null && cog < 360 ? cog : null, nav_status: nav != null && nav !== 15 ? nav : null,
-      type: type || 0, name: String(v.name || "").trim(), flag: "", imo: imo || 0, source: "digitraffic" }));
+      type: type || 0, name: String(v.name || "").trim(), flag: "", imo: imo || 0, source: "digitraffic",
+      // dark-v2: when this ship's last identity (static) message was received; newer than its last position = still transmitting
+      ...(num(v.timestamp) ? { id_seen: new Date(num(v.timestamp)).toISOString() } : {}) }));
   }
   return out;
 }

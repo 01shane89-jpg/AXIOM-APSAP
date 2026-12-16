@@ -112,6 +112,11 @@ const popOf = (p, name) => p.evaluate((name) => {
   const { p, errors } = await open(ctx);
   await view(p, [13.9, 100.6], 7);
   ok(/not available in this version/.test(await st(p)), "no data folder: says the layer is not available");
+  await p.waitForTimeout(2000);
+  const idxAsks = asked.filter((f) => f === "index.json").length;
+  ok(idxAsks >= 1 && idxAsks <= 2, "no data folder: the missing index is asked for once, not again at once (" + idxAsks + " asks in ~2 s)");
+  await view(p, [14.2, 100.9], 7); await p.waitForTimeout(500);
+  ok(asked.filter((f) => f === "index.json").length === idxAsks, "no data folder: moving the map within a minute does not ask again");
   ok(errors.length === 0, "no page errors without data " + errors.join(" | "));
   await ctx.close(); missing = false;
 }

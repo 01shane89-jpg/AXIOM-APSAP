@@ -63,6 +63,7 @@
             ". " + esc(grade(ev)) + (ev.judged && p && p.grade ? " (proposed " + esc(p.grade) + ")" : "") + (ev.judged ? ': "' + esc(ev.judged.reason) + '"' : "") +
             (p && p.area && p.area.kind === "corridor" ? ". Area: within " + esc(p.area.likely_half_nm) + " nm of the straight line (9 in 10), " + esc(p.area.half_width_nm) + " nm (99 in 100)" : p && p.area && p.area.kind === "fan" ? ". Area: fan to " + esc(p.area.radius_nm) + " nm" : "") +
             '. <span class="mlkey">From ' + esc(ev.source && ev.source.file) + ", recorded " + esc(ev.source && ev.source.recorded ? ev.source.recorded.slice(0, 16).replace("T", " ") + "Z" : "") + "</span><br>" +
+            (W.OSAP_TIPCUE && W.OSAP_TIPCUE.html ? W.OSAP_TIPCUE.html(W.OSAP_TIPCUE.fromSnapshot(e.kind, e.id, ev), e.kind) : "") +
             form("judge", e.key + "|" + ev.key, "Save my grade", '<select aria-label="Your grade" data-dfgrade>' + GR.map(function (g) { return "<option" + (ev.judged && ev.judged.grade === g ? " selected" : "") + ">" + g + "</option>"; }).join("") + "</select>") + "</div>";
         }).join("") : '<p class="mlkey">No events attached.</p>') +
         form(e.status === "watching" ? "close" : "reopen", e.key, e.status === "watching" ? "Stop watching" : "Watch again") + "</div>";
