@@ -77,8 +77,8 @@ export const LOCKED = [
     jobs: [".github/workflows/refresh-drones.yml"],
   },
   {
-    id: "satplanes", name: "Planes found in Sentinel-2 passes",
-    kind: "MASINT / IMINT", groups: ["geoint"], assets: ["assets/osap-satplanes.js", "assets/osap-planes-lib.js", "assets/osap-planes-worker.js"],
+    id: "satplanes", name: "Planes found in Sentinel-2 and Landsat 8/9 passes (s2planes-v1, l89planes-v1)",
+    kind: "MASINT / IMINT", groups: ["geoint"], assets: ["assets/osap-satplanes.js", "assets/osap-planes-lib.js", "assets/osap-planes-worker.js", "assets/osap-planes-proof.js"],
     live: {}, jobs: [],
   },
   {
