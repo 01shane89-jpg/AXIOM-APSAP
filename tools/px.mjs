@@ -19,8 +19,14 @@ export const PX_HOSTS = [
   // hazard and situation feeds the page reads live
   "earthquake.usgs.gov", "www.gdacs.org", "eonet.gsfc.nasa.gov", "firms.modaps.eosdis.nasa.gov", "api-v3.thaiwater.net",
   "telemetry.dwr.go.th", "gistdaportal.gistda.or.th", "earth-search.aws.element84.com", "date.nager.at",
+  // gaps found in the 2026-12-16 user privacy audit: newest-imagery search and tiles (Planetary Computer, NASA CMR), the craft
+  // photo picture (Wikimedia), and the live layers read from this repository's live-* branches (air, radiation, aviation weather,
+  // drones, picture prints)
+  "planetarycomputer.microsoft.com", "cmr.earthdata.nasa.gov", "upload.wikimedia.org", "raw.githubusercontent.com",
 ];
-export const PX_PATHS = { "s3.amazonaws.com": "/elevation-tiles-prod/", "storage.googleapis.com": "/global-surface-water/", "maps.mail.ru": "/osm/tools/overpass/", "www.jma.go.jp": "/bosai/jmatile/" };
+export const PX_PATHS = { "s3.amazonaws.com": "/elevation-tiles-prod/", "storage.googleapis.com": "/global-surface-water/", "maps.mail.ru": "/osm/tools/overpass/", "www.jma.go.jp": "/bosai/jmatile/",
+  "planetarycomputer.microsoft.com": "/api/", "cmr.earthdata.nasa.gov": "/search/", "upload.wikimedia.org": "/wikipedia/commons/",
+  "raw.githubusercontent.com": "/01shane89-jpg/AXIOM-APSAP/" };
 
 export function pxAllowed(u) {
   let url;

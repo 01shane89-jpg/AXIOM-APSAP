@@ -45,6 +45,30 @@ export function vesselName(text) {
 }
 const slug = (s) => String(s || "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40);
 
+// Position check (SITREP gap 16 Dec 2026: UKMTO 245 says "11NM west of Khasab" but its list position is about 17 NM east of
+// Khasab). The text's own "N NM <direction> of <place>" is turned into a point from the place's harbour position and compared with
+// the position the source lists. The listed position stays the record's position (it is the source's own); a disagreement is
+// flagged, never corrected. Places: harbour towns UKMTO and other warning services name in the Gulf, Gulf of Oman, Arabian Sea
+// and Red Sea (approximate town positions, so only a gap bigger than 6 NM, or 40 % of the stated range, is flagged).
+const REF_PLACES = {
+  "khasab": [26.18, 56.25], "fujairah": [25.12, 56.33], "khor fakkan": [25.34, 56.36], "bandar abbas": [27.18, 56.27], "jask": [25.64, 57.77],
+  "muscat": [23.61, 58.59], "sohar": [24.36, 56.73], "duqm": [19.67, 57.70], "ras al hadd": [22.53, 59.80], "salalah": [16.94, 54.0],
+  "ras al khaimah": [25.79, 55.94], "dubai": [25.27, 55.30], "ras tanura": [26.64, 50.16], "hodeidah": [14.80, 42.95], "mokha": [13.32, 43.25],
+  "aden": [12.79, 45.03], "mukalla": [14.53, 49.13], "nishtun": [15.82, 52.19], "djibouti": [11.59, 43.15], "assab": [13.01, 42.74],
+};
+const BEARING = { north: 0, northnortheast: 22.5, northeast: 45, eastnortheast: 67.5, east: 90, eastsoutheast: 112.5, southeast: 135, southsoutheast: 157.5,
+  south: 180, southsouthwest: 202.5, southwest: 225, westsouthwest: 247.5, west: 270, westnorthwest: 292.5, northwest: 315, northnorthwest: 337.5 };
+const nmBetween = (a, b, c, d) => { const r = Math.PI / 180, x = (d - b) * r * Math.cos(((a + c) / 2) * r), y = (c - a) * r; return Math.sqrt(x * x + y * y) * 3440.065; };
+export function posCheck(text, lat, lon) {
+  const m = String(text || "").match(/(\d+(?:\.\d+)?)\s*NM\s+((?:north|south|east|west)(?:[\s-]?(?:north|south|east|west)){0,2})\s+of\s+([A-Z][A-Za-z' -]{2,30}?)(?=[,.;]|\s+(?:within|in|off|and|at)\b|$)/i);
+  if (!m) return null;
+  const place = m[3].trim().toLowerCase().replace(/^the\s+/, ""), at = REF_PLACES[place], brg = BEARING[m[2].toLowerCase().replace(/[\s-]/g, "")];
+  if (!at || brg === undefined || !isFinite(+lat) || !isFinite(+lon)) return null;
+  const nm = +m[1], r = Math.PI / 180, tlat = at[0] + (nm / 60) * Math.cos(brg * r), tlon = at[1] + (nm / 60) * Math.sin(brg * r) / Math.cos(at[0] * r);
+  const off = nmBetween(+lat, +lon, tlat, tlon);
+  return { says: m[0].replace(/\s+/g, " "), text_lat: +tlat.toFixed(3), text_lon: +tlon.toFixed(3), off_nm: Math.round(off), agrees: off <= Math.max(6, nm * 0.4) };
+}
+
 // One source list entry (an ASAP_MAR.asam item) -> an incident record without its history fields. null when it has no position.
 export function fromAsam(a) {
   if (!a || typeof a !== "object") return null;
@@ -62,6 +86,7 @@ export function fromAsam(a) {
     at: own || listed, at_basis: own ? "incident" : "listed", listed, late: /time[- ]late/i.test(text),
     lat: +lat.toFixed(4), lon: +lon.toFixed(4), pos_basis: "as the source gives it", where: clean(a.where, 120),
     class: clean(a.hostility, 60), vessel: { type: clean(a.victim, 40).toLowerCase() || null, name, name_basis: name ? "named in the source's text" : "the source names no ship" },
+    ...((pc) => (pc && !pc.agrees ? { pos_check: pc } : {}))(posCheck(text, lat, lon)),
     text, ccs: Array.isArray(a.ccs) ? a.ccs.filter((c) => /^[a-z]{2,3}$/.test(c)).slice(0, 6) : [],
   };
 }
