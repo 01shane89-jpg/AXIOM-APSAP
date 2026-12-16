@@ -8,6 +8,8 @@ Second standing rule (Shane, 7 Dec 2026): **tools, not targets.** OSAP builds to
 - **No profiles or models built from positions in an active war** (6 Dec 2026: the mobile air-defence site profile was declined on this basis). A customer can train its own profile on its own data, in its own environment.
 - **Identification stays with a person.** OSAP's tools point at ground worth checking; they do not name a specific structure as a military target.
 
+Each MASINT row's scorecard, its "what would make it lie" line, and its planted case are in `docs/MASINT_CHECKS.md` (Shane 16 Dec 2026: no new MASINT row without them).
+
 The code's copy of this list is `tools/locked.mjs`, and `tests/locked.test.mjs` checks that the two agree.
 
 ## How the lock works
