@@ -17,4 +17,4 @@ jobs:
           mkdir -p /tmp/rfi/prev
           git fetch -q --depth=1 origin live-rfi && git archive FETCH_HEAD | tar -x -C /tmp/rfi/prev
           node tools/seal_owner.mjs --open --drop /tmp/rfi/prev
-          SWEEP="2:53" node tools/rfi_calcheck.mjs /tmp/rfi/prev/state.json.gz
+          SWEEP="" node tools/rfi_calcheck.mjs /tmp/rfi/prev/state.json.gz
