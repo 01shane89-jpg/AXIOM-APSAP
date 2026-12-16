@@ -25,8 +25,10 @@ function fixture({ stopAt = 30, minutes = 55 } = {}) {
       rows.push(row((0xd00000 + lo * 8 + k).toString(16), "OTH" + lo + k, 48.2 + k * 0.2, lo + 0.5, 30000 + k * 1000, 420, 270, t - 30));
     sweeps.push({ t, rows });
   }
-  // the one airfield nearby is far from the path (the rule wants 25 nm or more)
-  const airfields_csv = "ident,type,name,latitude_deg,longitude_deg,icao_code,gps_code\nXX01,medium_airport,Test field,50.4,29.0,XX01,\n";
+  // airfields: one medium airport far from the path, and a heliport and a farm strip right under it (v2 dropped such a flight;
+  // v3 knows an airliner level at 35,000 ft is not landing there)
+  const airfields_csv = "ident,type,name,latitude_deg,longitude_deg,icao_code,gps_code\nXX01,medium_airport,Test field,50.4,29.0,XX01,\n" +
+    "XX02,heliport,Test pad,48.65,30.2,,\nXX03,small_airport,Test strip,48.55,31.0,,\n";
   return { schema: proof.CASE_SCHEMA, id: "test-1", hex: "abc123", box: "ukraine", recorded: "made up for the test", airfields_csv, sweeps };
 }
 
@@ -44,6 +46,15 @@ ok(!r3.fired, "one missed sweep is not enough to flag (the rule wants two)");
 const broken = { ...airdark, step: (st, prev, now, c, tr, nowS, f, src, o) => { const s = airdark.step(st, prev, now, c, tr, nowS, f, src, o); s.events = []; return s; } };
 ok(!proof.replay(fixture(), broken).fired, "a rule that never flags fails the planted case");
 
+// a set: passes only when every case fires; the result lists each case by box, never by aircraft
+const set = { schema: proof.SET_SCHEMA, cases: [fixture(), { ...fixture(), id: "test-2", box: "ukraine-2" }] };
+const rs = proof.replayAll(set);
+ok(rs.length === 2 && rs.every((x) => x.fired), "a set of two cases: both replayed, both fire");
+const resS = proof.result(set, rs, null, null, Date.parse("2026-12-16T03:00:00Z"));
+ok(resS.ok && resS.cases.length === 2 && resS.cases.every((c) => c.fired && c.quiet_min >= 10) && resS.case.id === "test-1", "set result: ok, each case listed with its gap");
+const setBad = { schema: proof.SET_SCHEMA, cases: [fixture(), { ...fixture({ stopAt: 99 }), id: "test-2", box: "levant" }] };
+const resB = proof.result(setBad, proof.replayAll(setBad), null, resS, Date.parse("2026-12-17T03:00:00Z"));
+ok(!resB.ok && /in levant/.test(resB.why) && resB.last_ok === resS.last_ok && resB.cases[0].fired && !resB.cases[1].fired, "one case of a set not firing fails the whole set and says which box");
 let threw = false; try { proof.replay({ schema: "x" }); } catch (e) { threw = true; }
 ok(threw, "a file that is not a planted case is refused");
 
@@ -69,6 +80,8 @@ ok(p2.last_ok === JSON.parse(fs.readFileSync(path.join(dir, "p1.json"), "utf8"))
 ok(run(path.join(dir, "sealed.json"), path.join(dir, "p3.json")) === 1, "command exits 1 when the case is still sealed (no owner key)");
 const out = execFileSync("node", ["tools/airdark_proof.mjs", path.join(dir, "good.json"), path.join(dir, "p4.json")], { encoding: "utf8" });
 ok(!/abc123|TST1/i.test(out), "the job log names no aircraft");
+fs.writeFileSync(path.join(dir, "set.json"), JSON.stringify(setBad));
+ok(run(path.join(dir, "set.json"), path.join(dir, "p5.json")) === 1, "command exits 1 when one case of a set does not fire");
 fs.rmSync(dir, { recursive: true, force: true });
 
 // the recorded case in the repository is sealed (the public repository never holds it plain)
