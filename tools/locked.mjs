@@ -107,6 +107,13 @@ export const LOCKED = [
     jobs: [".github/workflows/refresh-quiet.yml"],
   },
   {
+    // Free sources on the owner's account (Shane 16 Dec 2026): not a sensor, a licence switch. The owner's account is not sold
+    // or for sale, so the free services the paid version leaves out are used again on it alone. Owner only, no group, never
+    // grantable: a granted or staff account is still a paid-product user.
+    id: "ownerfree", name: "Free sources on the owner's account: the non-commercial map, imagery, routing, live air (adsb.fi) and news archive sources the paid version leaves out, used again on the owner's own unsold account (Shane 16 Dec 2026)",
+    kind: "Licence switch", groups: [], assets: ["assets/osap-ownerfree.js"], live: {}, jobs: [],
+  },
+  {
     id: "seis", name: "Possible explosions on seismometers: USGS and EMSC events typed as blasts, or daytime, weekday and very shallow (rules seis-v1, MASINT section, Shane 15 Dec 2026)",
     kind: "MASINT", groups: [], assets: ["assets/osap-seis.js"],
     live: { "live-seis": ["seis.json"] },
