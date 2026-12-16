@@ -1251,9 +1251,13 @@
       return;
     }
     if (k === "signout") {
-      var a = lGet(K_AUTH); forget(); sSet(K_NEWPW, null); UI.recover = false; UI.busy = true;
-      if (a) fetch(ID + "/logout", { method: "POST", headers: { authorization: "Bearer " + a.access_token } }).catch(function () {});
-      say("Signed out. Reloading…"); setTimeout(function () { location.reload(); }, 600);
+      var bye = function () {
+        var a = lGet(K_AUTH); forget(); sSet(K_NEWPW, null); UI.recover = false;
+        return a ? fetch(ID + "/logout", { method: "POST", headers: { authorization: "Bearer " + a.access_token } }).catch(function () {}) : null;
+      };
+      /* Shane 2026-12-16: save first, then signing out erases this device (assets/osap-wipe.js signOut) */
+      if (W.OSAP_WIPE && W.OSAP_WIPE.signOut) { W.OSAP_WIPE.signOut(bye); return; }
+      UI.busy = true; bye(); say("Signed out. Reloading…"); setTimeout(function () { location.reload(); }, 600);
     }
   }
   /* links in Identity's emails come back with a token in the address: confirm the account, or set a new password */

@@ -141,6 +141,7 @@ tests/protect_smoke.mjs
 tests/protect_offer_smoke.mjs
 tests/safety_smoke.mjs
 tests/wipe_smoke.mjs
+tests/signout_smoke.mjs
 tests/sync_smoke.mjs
 # team workspace: share from Workspaces, join by viewer and editor links, viewer read-only, forged events refused, new team links
 tests/team_smoke.mjs
