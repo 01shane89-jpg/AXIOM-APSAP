@@ -222,6 +222,10 @@ jobs:
       - run: node tests/air_tracks.test.mjs
       # aircraft gone quiet mid-flight near hot spots (tools/airdark_lib.mjs, rules airdark-v2)
       - run: node tests/airdark.test.mjs
+      # its planted case: the replay fires through the live rule, the job goes red when it does not (tools/airdark_proof.mjs)
+      - run: node tests/airdark_proof.test.mjs
+      # did it choose to go quiet? tests, a proposed grade and the area while quiet (tools/airdark_assess.mjs, owner only)
+      - run: node tests/airdark_assess.test.mjs
       # Nobody's reporting this: sensor flags of two kinds with no headline naming the place (tools/quiet_lib.mjs, rules quiet-v1)
       - run: node tests/quiet.test.mjs
       # possible explosions on seismometers (tools/seis_lib.mjs, rules seis-v1, owner only, MASINT section)

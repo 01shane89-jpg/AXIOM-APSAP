@@ -30,17 +30,26 @@ const DARK = { schema: "osap-airdark/1", rules: "airdark-v2", built: new Date((n
   events: [
     { k: "quiet", hex: "73a001", cs: "IRA123", type: "B738", desc: null, mil: false, lat: 32.0, lon: 52.5, alt: 30000, gs: 420, trk: 90, sqk: "1000", last_t: nowS - 1500, t: nowS - 900,
       box: "gulf", field_nm: 80, misses: 4, dr: [32.0, 55.4], trail: [[nowS - 2700, 32, 51.5, 30000], [nowS - 2100, 32, 52, 30000], [nowS - 1500, 32, 52.5, 30000]], src: 0,
-      dep: ["OIII", "Mehrabad International Airport", 2, nowS - 5400], chk: { t: nowS - 600, src: 0, state: "no_position", alt: 31000, nac_p: 0 }, dr_heard: false },
+      dep: ["OIII", "Mehrabad International Airport", 2, nowS - 5400], chk: { t: nowS - 600, src: 0, state: "no_position", alt: 31000, nac_p: 0 }, dr_heard: false,
+      assess: { v: "airdark-assess-v1", status: "proposed", grade: "Low", quiet_min: 25, extras: [], tests: { cov: ["fail", "only 1 other aircraft at or below its height heard: a receiver gap"], still: ["fail", "still transmitting without a position"], back: ["unknown", "not heard again yet"] },
+        area: { kind: "fan", poly: [[32, 52.5], [33, 55], [32, 55.4], [31, 55]], radius_nm: 180, deg: 30, k: 1.05 } } },
     { k: "quiet", hex: "48c0de", cs: "LOT7", type: "E195", mil: false, lat: 55.5, lon: 19.5, alt: 34000, gs: 440, trk: 45, last_t: nowS - 7200, t: nowS - 6600,
       box: "baltic", field_nm: 40, misses: 3, dr: [56.2, 21.0], trail: [[nowS - 8400, 55, 18.5, 34000], [nowS - 7200, 55.5, 19.5, 34000]], src: 0,
-      back: { t: nowS - 5400, lat: 56.4, lon: 21.6, alt: 33000, gap_min: 30, nm: 85 } },
+      back: { t: nowS - 5400, lat: 56.4, lon: 21.6, alt: 33000, gap_min: 30, nm: 85 },
+      assess: { v: "airdark-assess-v1", status: "proposed", grade: "High", quiet_min: 30, extras: ["call sign changed (LOT7 to LOT9)"], tests: { cov: ["pass", "4 and 3 other aircraft at or below its height heard"], back: ["pass", "heard again 85 nm on after 30 min: it kept flying"] },
+        area: { kind: "corridor", poly: [[55.5, 19.5], [56.3, 20.2], [56.4, 21.6], [55.6, 20.9]], half_width_nm: 30, length_nm: 98, k: 1.05, likely_poly: [[55.5, 19.5], [56.0, 20.4], [56.4, 21.6], [55.9, 20.7]], likely_half_nm: 8 } } },
   ],
   cells: [[32, 52, 6, 1], [32, 55, 0, 0], [33, 55, 1, 0], [55, 19, 4, 1]] };
 const HIST = { schema: "osap-airdark-history/1", rules: "airdark-v2", days: 7, events: { "73a001-1": DARK.events[0], "48c0de-1": DARK.events[1] }, sweeps: [[nowS - 300, 49, 900, 3, 1, 2], [nowS, 49, 910, 3, 1, 2]] };
 let fetched = 0;
+// planted case result (tools/airdark_proof.mjs): the desktop run gets one that fired, the phone run one that did not
+const PROOF_OK = { schema: "osap-airdark-proof/1", rules: "airdark-v2", ran: "2026-12-16T03:01:00.000Z", ok: true, last_ok: "2026-12-16T03:01:00.000Z" };
+const PROOF_RED = { ...PROOF_OK, ok: false, ran: "2026-12-17T03:01:00.000Z", why: "the rule did not flag the recorded flight" };
+let PROOF = PROOF_OK;
 async function open(opts, on, theme) {
   const ctx = await browser.newContext({ serviceWorkers: "block", ...opts });
   const errors = [];
+  await ctx.route(/live-air\/dark-proof\.json/, (r) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(PROOF) }));
   await ctx.route(/live-air\/dark\.json/, (r) => { fetched++; r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(DARK) }); });
   await ctx.route(/live-air\/dark-history\.json/, (r) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(HIST) }));
   await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)(?!raw\.githubusercontent\.com\/.*\/live-air\/dark\.json)/, (r) => r.abort());
@@ -66,12 +75,16 @@ const layers = (p) => p.evaluate(() => { const c = {}; const g = window.OSAP_AIR
   await ctx.close();
 }
 for (const [name, opts] of [["desktop", { viewport: { width: 1360, height: 860 } }], ["phone", { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 }]]) {
+  PROOF = name === "phone" ? PROOF_RED : PROOF_OK;
   const { ctx, p, errors } = await open(opts, true);
   await p.evaluate(() => window.OSAP_ATAK.overlays("overlays")); await p.waitForTimeout(1000);
   const st = await p.evaluate(() => document.getElementById("ad-st").textContent);
+  const pf = await p.evaluate(() => document.getElementById("ad-proof").textContent);
+  ok(name === "phone" ? /did not fire/.test(pf) && /broken rule/.test(pf) && /Last proved able to fire on/.test(pf) && /16 Dec/.test(pf)
+    : /^Last proved able to fire on .*16 Dec/.test(pf) && !/did not fire/.test(pf) && /goes red/.test(pf), name + ": planted case line: " + pf.slice(0, 140));
   ok(/1<\/b>|\b1 gone quiet/.test(st) && /1 heard again/.test(st) && /3 being watched/.test(st) && !/Stale/.test(st), name + ": status counts the events: " + st);
   const c = await layers(p);
-  ok(c.box === 2 && c.quiet === 1 && c.back === 1 && c.trail === 2 && c.dr === 1 && c.gap === 1 && c["gap-cell"] === 2, name + ": boxes, markers, flights and dashed lines drawn " + JSON.stringify(c));
+  ok(c.box === 2 && c.quiet === 1 && c.back === 1 && c.trail === 2 && c.dr === 1 && c.gap === 1 && c["gap-cell"] === 2 && c.area === 2 && c["area-likely"] === 1, name + ": boxes, markers, flights and dashed lines drawn " + JSON.stringify(c));
   const rows = await p.evaluate(() => [...document.querySelectorAll("#ad-list [data-adgo]")].map((b) => b.textContent));
   ok(rows.length === 2 && /Quiet since/.test(rows[0]) && /IRA123/.test(rows[0]) && /now in a receiver gap/.test(rows[0]) && /Back after 30 min/.test(rows[1]) && /LOT7/.test(rows[1]), name + ": list: " + JSON.stringify(rows));
   if (name === "phone") {
@@ -84,6 +97,8 @@ for (const [name, opts] of [["desktop", { viewport: { width: 1360, height: 860 }
   const pop = await p.evaluate(() => { const e = document.querySelector(".leaflet-popup .adpop, #rv-pkg .adpop"); return e ? e.textContent.replace(/\s+/g, " ") : ""; });
   ok(/Gone quiet mid-flight: IRA123/.test(pop) && /Not heard for 25 min by 4 sweeps/.test(pop) && /dead reckoning/.test(pop) && /not proof|None of them is proof/.test(pop) && /Track on adsb\.fi/.test(pop) && /airdark-v2/.test(pop) && /Still transmitting, no position/.test(pop) && /Left from/.test(pop) && /Mehrabad/.test(pop) && /80 nm from the nearest airfield/.test(pop) && /receiver gap/.test(pop), name + ": pop-up gives the gap, the guess and the caveats (" + pop.slice(0, 160) + ")");
   ok(!/registration/i.test(pop.replace(/Registrations are not shown/i, "")), name + ": no registration in the pop-up");
+  ok(/Proposed grade Low/.test(pop) && /A proposal only/.test(pop) && /A receiver gap: fits/.test(pop) && /only its position lost \(GPS\): fits/.test(pop) && /within 180 nm of its last position/.test(pop), name + ": pop-up gives the proposed grade, each explanation tested and the area");
+  ok(rows[0] && /proposed Low/.test(rows[0]) && /proposed High/.test(rows[1]), name + ": list shows each proposed grade");
   if (name === "desktop") {
     // owner deep-dive export: one JSON with the latest file and the seven-day history, made and saved in the browser
     const [dl] = await Promise.all([p.waitForEvent("download", { timeout: 15000 }), p.evaluate(() => document.querySelector("#ml-airdark [data-adexport]").click())]);
