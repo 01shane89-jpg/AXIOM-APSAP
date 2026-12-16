@@ -737,7 +737,9 @@ async function saved(req) {
 }
 // A data copy that cannot be kept (the device's storage for this site is full) is tried once more after the map tile cache is
 // halved: otherwise every newer copy was dropped without a word and the page kept the last one that fitted, days old.
-const save = (req, res) => { const back = res.clone(); return caches.open(store(typeof req === "string" ? req : req.url)).then((c) => c.put(req, res)
+// A non-commercial copy served to the owner's account alone (X-OSAP-Owner-Twin, netlify/edge-functions/osap-data.js) is never
+// kept: it must not outlive signing out, or reach another account on the same device as its offline copy.
+const save = (req, res) => { if (res.headers.get("x-osap-owner-twin")) return Promise.resolve(); const back = res.clone(); return caches.open(store(typeof req === "string" ? req : req.url)).then((c) => c.put(req, res)
   .catch(() => trim(TILES, MAX_TILES / 2).then(() => c.put(req, back)))).catch(() => {}); };
 // Hidden areas (assets/osap-lock.js, tools/seal_hidden.mjs): these files are sealed in the repository and on the site, readable only
 // with an owner device's private key. While that device is unlocked the page keeps the key in IndexedDB ("osap-lock", as a

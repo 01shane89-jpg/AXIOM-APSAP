@@ -60,6 +60,8 @@ jobs:
       - run: node tests/locked.test.mjs
       # free sources on the owner's account (assets/osap-ownerfree.js): owner only, never granted, the paid version unchanged
       - run: node tests/ownerfree.test.mjs
+      # sealed owner copies of stripped feeds (tools/owner_twin.mjs, osap-data.js): owner only, never plain
+      - run: node tests/ownerfree_twin.test.mjs
       # preview pass (tools/preview_pass.mjs, netlify/functions/osap-preview-pass.mjs): owner only, OSAP PRs only, never a refresh token
       - run: node tests/preview_pass.test.mjs
       # North Korea UGFs as published (tools/ugf_lib.mjs, tools/build_ugf.mjs): list checks, sealed data file, who is refused
