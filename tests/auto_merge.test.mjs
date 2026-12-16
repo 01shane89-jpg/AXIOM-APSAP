@@ -42,7 +42,7 @@ ok(codeCommitsMissing(mainSince.slice(0, 2)).length === 0, "data-bot refreshes o
 ok(codeCommitsMissing(mainSince).length === 1 && codeCommitsMissing(mainSince)[0].endsWith("(#1199)"), "a merged PR on main since the branch's base counts, by its first line only");
 ok(codeCommitsMissing([c(null, "hand fix")]).length === 1, "a commit with no GitHub login counts as code");
 const behind = decide(pr(), green, open, REPO, codeCommitsMissing(mainSince));
-ok(!behind.merge && behind.update, "green but behind a merged PR: does not merge, is brought up to date");
+ok(!behind.merge && behind.update, "green but behind a merged PR: does not merge, waits for its thread to update it");
 ok(decide(pr(), green, open, REPO, []).merge, "green and current with main's code: merges");
 ok(decide(pr(), green, open, REPO).merge, "older callers that pass no commit list keep the old rule");
 const behindRed = decide(pr(), [...green.filter((r) => r.name !== "map-smoke"), run("map-smoke", "failure")], open, REPO, ["x"]);

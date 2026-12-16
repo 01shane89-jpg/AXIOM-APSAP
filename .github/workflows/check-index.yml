@@ -220,7 +220,7 @@ jobs:
       - run: node tests/craftpic.test.mjs
       # each aircraft's current flight and where it left from, kept by the air traffic sweep (tools/air_tracks.mjs)
       - run: node tests/air_tracks.test.mjs
-      # aircraft gone quiet mid-flight near hot spots (tools/airdark_lib.mjs, rules airdark-v2)
+      # aircraft gone quiet mid-flight near hot spots (tools/airdark_lib.mjs, rules airdark-v3)
       - run: node tests/airdark.test.mjs
       # its planted case: the replay fires through the live rule, the job goes red when it does not (tools/airdark_proof.mjs)
       - run: node tests/airdark_proof.test.mjs
