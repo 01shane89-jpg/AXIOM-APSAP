@@ -57,6 +57,12 @@ export const LOCKED = [
     kind: "SIGINT / MASINT", groups: [], assets: ["assets/osap-darkfleet.js"], live: {}, jobs: [],
   },
   {
+    // its own feature, owner only and not grantable (the satellite planes grant does not reach it): Shane 16 Dec 2026
+    id: "planeref", name: "Rainbow reference database: satellite rainbow finds matched to broadcasting aircraft, and look-alike classes for finds no broadcast explains (Shane 16 Dec 2026)",
+    kind: "MASINT / IMINT", groups: [], assets: ["assets/osap-planeref.js", "assets/osap-planeref-lib.js"], live: {},
+    data: [/^data\/locked\/planeref-seed\.json$/], jobs: [],
+  },
+  {
     id: "airdark", name: "Aircraft gone quiet mid-flight near hot spots",
     kind: "SIGINT / MASINT", groups: [], assets: ["assets/osap-airdark.js"],
     // dark-proof.json: the planted case result (tools/airdark_proof.mjs); its recorded flight is data/locked/airdark-proof.json, sealed

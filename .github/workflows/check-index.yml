@@ -228,6 +228,8 @@ jobs:
       - run: node tests/airdark_assess.test.mjs
       # Dark fleet register (tools/darkfleet.mjs, netlify/functions/osap-darkfleet.mjs): owner only, reasons, decision records
       - run: node tests/darkfleet.test.mjs
+      # rainbow reference database (tools/planeref.mjs, netlify/functions/osap-planeref.mjs): owner only, reasons, decision records, look-alikes
+      - run: node tests/planeref.test.mjs
       # Nobody's reporting this: sensor flags of two kinds with no headline naming the place (tools/quiet_lib.mjs, rules quiet-v1)
       - run: node tests/quiet.test.mjs
       # possible explosions on seismometers (tools/seis_lib.mjs, rules seis-v1, owner only, MASINT section)
