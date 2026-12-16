@@ -112,8 +112,41 @@ const popOf = (p, name) => p.evaluate((name) => {
   const { p, errors } = await open(ctx);
   await view(p, [13.9, 100.6], 7);
   ok(/not available in this version/.test(await st(p)), "no data folder: says the layer is not available");
+  await view(p, [14.4, 100.9], 7); await view(p, [13.5, 100.2], 7);
+  const idx = asked.filter((a) => a === "index.json").length;
+  ok(idx === 1, "no data folder: the missing list is asked for once, not again on every answer or map move (" + idx + " asks)");
   ok(errors.length === 0, "no page errors without data " + errors.join(" | "));
   await ctx.close(); missing = false;
+}
+// ---------- a plan without the layer: the data gate answers 402 at once, without a request ----------
+// Before the fix every refusal asked again straight away, all inside the same turn of the page, so the page never drew or
+// answered again (16 Dec 2026: the test browser hung at "Turn those off again" in tests/popdock_smoke.mjs).
+{
+  asked = [];
+  const ctx = await context({ viewport: { width: 1360, height: 860 } });
+  await ctx.addInitScript(() => {
+    try { localStorage.setItem("osap-airspace", "1"); } catch (e) {}
+    window.__aspAsks = 0;
+    const f0 = window.fetch;
+    window.fetch = function (input) {
+      const u = String((input && input.url) || input);
+      if (/data\/live\/airspace\//.test(u)) { window.__aspAsks++; return Promise.resolve(new Response("/* osap-locked: not in this plan */\n", { status: 402 })); }
+      return f0.apply(this, arguments);
+    };
+  });
+  const { p, errors } = await open(ctx);
+  const live = () => Promise.race([p.evaluate(() => 1), new Promise((r) => setTimeout(() => r(0), 10000))]);
+  await Promise.race([view(p, [13.9, 100.6], 7), new Promise((r) => setTimeout(r, 12000))]);
+  ok((await live()) === 1, "refused by the plan: the page still answers");
+  const n1 = await Promise.race([p.evaluate(() => window.__aspAsks), new Promise((r) => setTimeout(() => r(-1), 10000))]);
+  ok(n1 === 1, "refused by the plan: asked once, not again and again (" + n1 + " asks)");
+  ok(/not included in this plan/.test(await st(p)), "refused by the plan: says so: " + (await st(p)));
+  await om(p);
+  await p.uncheck("#ml-asp input[data-as=on]"); await p.check("#ml-asp input[data-as=on]"); await p.waitForTimeout(600);
+  ok((await p.evaluate(() => window.__aspAsks)) === 2, "refused by the plan: switching off and on asks once more");
+  ok(asked.length === 0, "refused by the plan: no request reaches the server (" + asked.join() + ")");
+  ok(errors.length === 0, "no page errors when refused " + errors.join(" | "));
+  await ctx.close();
 }
 // ---------- phone ----------
 {

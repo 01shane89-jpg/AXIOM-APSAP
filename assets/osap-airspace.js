@@ -26,16 +26,28 @@
     fetch(url, ctl ? { signal: ctl.signal } : {}).then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
       .then(function (j) { clearTimeout(t); cb(null, j); }, function (e) { clearTimeout(t); cb(e); });
   }
+  /* The list of countries is asked for once per switch-on. A failed ask is not repeated by itself: refresh() used to ask again
+     straight away, so a list that was missing (404) was asked for without end, and one the plan does not include (the data gate
+     answers 402 at once, without a request) spun the page in a loop that never let it draw or answer again (16 Dec 2026: the
+     test browser hung at "Turn those off again"). A passing failure (network, 5xx) is tried again on a later map move, a
+     minute on; switching the layer off and on again always asks afresh. */
+  var ERRT = 0, ERRFIX = false, RETRY_MS = 60000;
   function loadIndex() {
     if (IDX || LOADING._idx) return;
     LOADING._idx = true; status();
     getJSON(BASE + "index.json", function (e, j) {
       LOADING._idx = false;
-      if (e || !j || !j.countries) { ERR = e && /404/.test(String(e.message)) ? "Restricted airspace is not available in this version." : "Could not load restricted airspace (" + esc(e ? e.message : "no data") + ")."; }
-      else { IDX = j; ERR = ""; }
+      if (e || !j || !j.countries) {
+        var m = e ? String(e.message) : "";
+        ERRFIX = /HTTP 40[234]/.test(m); ERRT = Date.now();
+        ERR = /HTTP 404/.test(m) ? "Restricted airspace is not available in this version." : /HTTP 40[23]/.test(m) ? "Restricted airspace is not included in this plan." : "Could not load restricted airspace (" + esc(m || "no data") + ").";
+        draw(); return;
+      }
+      IDX = j; ERR = "";
       refresh();
     });
   }
+  function mayAsk() { return !ERR || (!ERRFIX && Date.now() - ERRT > RETRY_MS); }
   function inView(b) {
     if (!b || !map) return false;
     var v = map.getBounds();
@@ -47,7 +59,7 @@
   }
   function refresh() {
     if (!ON || !map) { draw(); return; }
-    if (!IDX) { loadIndex(); draw(); return; }
+    if (!IDX) { if (mayAsk()) loadIndex(); draw(); return; }
     var z = map.getZoom(), list = wanted();
     NOTE = z < MINZ ? "Zoom in closer to see restricted airspace." : list.length > MAXFILES ? "Zoom in closer: too many countries in view to draw their airspace." : "";
     if (!NOTE) list.forEach(function (cc) {
@@ -101,6 +113,7 @@
     d.addEventListener("change", function (e) {
       if (!e.target.dataset || e.target.dataset.as !== "on") return;
       ON = e.target.checked; lsSet();
+      if (ON && !IDX) ERR = "";   /* switched on again: ask afresh */
       if (ON) { if (!map.hasLayer(grp)) grp.addTo(map); } else if (map.hasLayer(grp)) map.removeLayer(grp);
       refresh();
     });
