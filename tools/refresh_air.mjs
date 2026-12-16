@@ -28,6 +28,7 @@ import { COMMERCIAL, usable } from "./nc_strip.mjs";
 import { FIELDS, row, str } from "./air_rows.mjs";
 import { EMERG, RULES as MILPAT } from "./milpat_lib.mjs";
 import * as airdark from "./airdark_lib.mjs";
+import * as airdarkAssess from "./airdark_assess.mjs";
 export { FIELDS, row };
 
 const OUT = process.argv[2] || "air-out";
@@ -218,6 +219,10 @@ async function main() {
       } catch (e) { /* next source */ } finally { clearTimeout(tm); await sleep(SRC[si].gap); }
     }
   }
+  // did it choose to go quiet? tests, a PROPOSED grade and the likely area while quiet (tools/airdark_assess.mjs); owner only,
+  // inside the same sealed files
+  airdarkAssess.assess(AD, seen.values(), nowS, { heard: heardNow, isSweepSrc: (i) => i < OI, freshS: airdark.FRESH_S,
+    fieldNm: FIELDS_G ? (la, lo) => tracks.airfieldNm(FIELDS_G, la, lo) : null, gnss: gnss.sum(GS.hours), level: gnss.level });
   fs.writeFileSync(path.join(OUT, "dark-state.json"), JSON.stringify(AD));
   // seven days of flags and sweep lines for owner deep dives (sealed like dark.json; locked/live-air/dark-history.json)
   let ADH = null;
