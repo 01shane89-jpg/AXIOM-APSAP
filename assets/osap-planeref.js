@@ -152,6 +152,9 @@
   D.addEventListener("input", function (e) { var k = dlg && e.target.getAttribute && e.target.getAttribute("data-pr-f"); if (!k) return; ST.f[k] = e.target.value; var p = e.target.selectionStart; paint(); var n = dlg.querySelector('[data-pr-f="' + k + '"]'); if (n) { n.focus(); if (n.setSelectionRange && p != null) try { n.setSelectionRange(p, p); } catch (x) {} } });
   D.addEventListener("keydown", function (e) { if (!dlg) return; if (e.key === "Escape") close(); else if (e.key === "Enter" && e.target.getAttribute && e.target.getAttribute("data-pr-row")) e.target.click(); });
   W.OSAP_PLANEREF = { ready: function () { return ST.ok; }, count: count, rows: all, likely: likely, lookLine: lookLine, add: add, pass: pass, open: open, reload: load };
-  function start(n) { if (!W.OSAP_TIER || !LB()) { if (n < 160) setTimeout(function () { start(n + 1); }, 250); return; } load(); }
-  start(0);
+  var started = false;
+  function start(n) { if (started) return; if (!W.OSAP_TIER || !LB()) { if (n < 160) setTimeout(function () { start(n + 1); }, 250); return; } started = true; load(); }
+  /* nothing on first paint: the seed and the API wait until the page has loaded and gone idle (or the window is opened) */
+  function later() { (W.requestIdleCallback || setTimeout)(function () { start(0); }, { timeout: 4000 }); }
+  if (D.readyState === "complete") later(); else W.addEventListener("load", later);
 })();
