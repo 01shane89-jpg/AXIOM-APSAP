@@ -25,7 +25,7 @@ const shown = (p, s) => p.evaluate((s) => { const e = document.querySelector(s);
 
 
 const NOW = Date.now(), iso = (ms) => new Date(ms).toISOString();
-const FIX = { schema: "osap-darkships/1", rules: "dark-v1", built: iso(NOW - 4 * 60e3),
+const FIX = { schema: "osap-darkships/1", rules: "dark-v2", built: iso(NOW - 4 * 60e3),
   // OSAP's own sources (tools/ais_sources.mjs, 13 Dec 2026): Fintraffic and AISHub answered, Open Waters skipped in the sold version
   srcs: [{ id: "digitraffic", name: "Fintraffic Digitraffic AIS", ok: true, n: 748, nc: false }, { id: "aishub", name: "AISHub", ok: true, n: 52000, nc: false },
     { id: "openwaters", name: "Open Waters AIS", ok: false, skipped: "sold", nc: true }],
@@ -36,13 +36,16 @@ const FIX = { schema: "osap-darkships/1", rules: "dark-v1", built: iso(NOW - 4 *
   quiet: [{ box: "hormuz", mmsi: "636000001", name: "TEST TANKER", type: 80, flag: "LR", la: 26.3, lo: 56.4, sog: 12.1, cog: 300, nav: 0, src: "aishub",
     last: iso(NOW - 4.2 * 36e5), gap_h: 4.2, dr: [[26.4, 56.2], [26.5, 56.0]], fixes: 9, imo: "9187629",
     before: [[26.1, 56.75, iso(NOW - 5.2 * 36e5)], [26.2, 56.58, iso(NOW - 4.7 * 36e5)], [26.3, 56.4, iso(NOW - 4.2 * 36e5)]],
-    sanc: { by: "imo", uid: "15036", name: "ARTAVIL", prog: "IRAN", list: "OFAC SDN" } }],
+    sanc: { by: "imo", uid: "15036", name: "ARTAVIL", prog: "IRAN", list: "OFAC SDN" },
+    // dark-v2: area while dark and the switch-off grade (a proposal)
+    area: { v: "darea-v1", vmax_kn: 15.1, r_km: 117, n: 3, unknown: 1, unheard: 0.25, sea: "learned", cells: [[26.375, 56.375], [26.375, 56.125], [26.625, 56.125]] },
+    grade: { v: "dkgrade-v1", level: "Moderate", pts: 2, reasons: ["+1 receivers heard other ships in 100% of the cells it should have been in", "+1 25% of where it could have reached is unheard or never heard"], proposal: true, note: "Proposal only: the owner approves or rejects it." } }],
   events: [{ k: "jump", box: "hormuz", mmsi: "636000002", name: "TEST CARGO", type: 70, flag: "PA", from: [25.9, 56.9, iso(NOW - 3 * 36e5)], to: [25.0, 55.1, iso(NOW - 2.9 * 36e5)], gap_h: 0.1, km: 205.4, kn: 1109 },
     { k: "reappeared", box: "hormuz", mmsi: "636000003", name: "TEST BULKER", type: 70, flag: "MH", from: [26.1, 56.5, iso(NOW - 10 * 36e5)], to: [26.6, 55.5, iso(NOW - 2 * 36e5)], gap_h: 8, km: 112.3, kn: 7.6,
       before: [[25.9, 56.9, iso(NOW - 11 * 36e5)], [26.0, 56.7, iso(NOW - 10.5 * 36e5)], [26.1, 56.5, iso(NOW - 10 * 36e5)]],
       after: [[26.6, 55.5, iso(NOW - 2 * 36e5)], [26.65, 55.3, iso(NOW - 1.5 * 36e5)]] }],
   sanc: { src: { id: "ofac-sdn", name: "US Treasury OFAC SDN list", nc: false }, built: iso(NOW - 3 * 36e5), n: 1566, ok: true },
-  counts: { quiet: 1, reappeared: 1, jump: 1, sanc: 1 } };
+  counts: { quiet: 1, explained: 2, reappeared: 1, jump: 1, sanc: 1 } };
 
 // the sold version (tools/refresh_darkships.mjs with OSAP_COMMERCIAL=true): every box unread, counts 0, and "off" saying why
 const OFF = { ...FIX, src: null, quiet: [], events: [], counts: { quiet: 0, reappeared: 0, jump: 0, sanc: 0 },
@@ -77,12 +80,14 @@ const txt = (h) => h.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
   await p.check('#ml-dark input[data-dark="on"]'); await p.waitForTimeout(1500);
   const k = await kinds(p);
   ok(got.includes("darkships.json"), "desktop: reads darkships.json from the live-ais branch");
-  ok(k.filter((x) => x === "box").length === 2 && k.includes("quiet") && k.includes("quiet-track") && k.includes("jump") && k.includes("reappeared"), "desktop: boxes, quiet ship with its dead-reckoned track, jump and reappeared drawn: " + k.join(","));
+  ok(k.filter((x) => x === "box").length === 2 && k.includes("quiet") && k.includes("quiet-track") && k.filter((x) => x === "quiet-area").length === 3 && k.includes("jump") && k.includes("reappeared"), "desktop: boxes, quiet ship with its dead-reckoned track, jump and reappeared drawn: " + k.join(","));
   const st = await p.evaluate(() => document.getElementById("dk-st").textContent);
-  ok(/1 gone quiet now/.test(st) && /1 position jump and 1 reappeared/.test(st) && /1 of 3 chokepoints with receiver coverage; none now at Bab al-Mandab/.test(st), "desktop: status counts and the uncovered strait named: " + st);
+  ok(/1 gone quiet now \(2 more fell silent where an ordinary reason fits/.test(st) && /1 position jump and 1 reappeared/.test(st) && /1 of 3 chokepoints with receiver coverage; none now at Bab al-Mandab/.test(st), "desktop: status counts and the uncovered strait named: " + st);
   let pop = txt(await popOf(p, "quiet"));
   ok(/Gone quiet: TEST TANKER · Tanker/.test(pop) && /MMSI 636000001/.test(pop) && /Liberia/.test(pop) && /Silent 4.2 h/.test(pop) && /Strait of Hormuz/.test(pop) && /dead reckoning, a guess/.test(pop), "desktop: quiet pop-up facts (" + pop.slice(0, 160) + ")");
-  ok(/not ranked/.test(pop) && /lawful/.test(pop) && /none of them is proof/.test(pop) && /Source: Fintraffic \/ digitraffic\.fi\s*, license\s*CC 4\.0 BY/.test(pop) && /Data: AISHub contributors/.test(pop) && !/Open Waters/.test(pop) && /dark-v1/.test(pop) && /fingerprint/.test(pop), "desktop: quiet pop-up reasons, caveat, source, rules, fingerprint");
+  ok(/not ranked/.test(pop) && /lawful/.test(pop) && /none of them is proof/.test(pop) && /Source: Fintraffic \/ digitraffic\.fi\s*, license\s*CC 4\.0 BY/.test(pop) && /Data: AISHub contributors/.test(pop) && !/Open Waters/.test(pop) && /dark-v2/.test(pop) && /fingerprint/.test(pop), "desktop: quiet pop-up reasons, caveat, source, rules, fingerprint");
+  ok(/Switch-off grade, proposal: Moderate/.test(pop) && /2 points, dkgrade-v1/.test(pop) && /owner approves or rejects/.test(pop) && /Area while dark/.test(pop) && /3 sea cells/.test(pop) && /25% of where it could reach is unheard/.test(pop),
+    "desktop: quiet pop-up gives the grade as a proposal with its reasons, and the area while dark");
   ok(/IMO 9187629/.test(pop) && /Route heard in this area: 3 reports before over 1 h/.test(pop) && /not a measured route/.test(pop), "desktop: quiet pop-up gives the IMO and the route before the gap (" + pop.slice(0, 80) + ")");
   ok(/Sanctions list match/.test(pop) && /OFAC SDN list as &quot;ARTAVIL&quot; \(IRAN\)/.test(pop) && /not a finding about this voyage/.test(pop), "desktop: quiet pop-up names the OFAC match as a listed number, not a finding");
   ok(k.includes("sanc-ring"), "desktop: a sanctions match gets a ring on the map");

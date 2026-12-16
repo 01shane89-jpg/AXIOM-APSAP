@@ -1,13 +1,17 @@
 /* AXIOM OSAP · Ships gone quiet near chokepoints (Map overlays > Ships > "Ships gone quiet near chokepoints (AIS gaps)").
    - Data: darkships.json on the repository's live-ais branch, written every five minutes by tools/refresh_darkships.mjs
      (.github/workflows/refresh-darkships.yml), read from raw.githubusercontent.com (served for up to five minutes).
-   - Rules "dark-v1" (tools/darkships_lib.mjs): at the chokepoint boxes (tools/darkships_lib.mjs BOXES), a ship that was transmitting regularly (3+ reports over
+   - Rules "dark-v1" candidates (tools/darkships_lib.mjs, now "dark-v2"): at the chokepoint boxes (tools/darkships_lib.mjs BOXES), a ship that was transmitting regularly (3+ reports over
      30+ minutes), under way (3 kn or more, not at anchor or moored), stops being heard for 3 to 48 hours while receivers still
      hear other ships where it was and along its dead-reckoned track. Also, for 72 hours: quiet ships heard again ("reappeared",
      with the gap and the distance), and two reports from one MMSI a ship could not sail between (over 60 kn, "position jump").
    - What it is not: proof of anything. AIS can be switched off lawfully (in war-risk areas ships are told to consider it), a
      set can fail, a receiver can drop it. A jump can be spoofing, two ships sharing an MMSI or a bad fix. No satellite AIS:
      where no receiver hears anyone (shown grey) there is no data, not no ships. Sailing and pleasure craft are never shown.
+   - dark-v2 (15 Dec 2026): a candidate is listed only when no ordinary reason fits (identity messages still arriving, heard
+     elsewhere, doubtful positions, a learned port or anchorage, a course off known water); those are counted, not drawn. A quiet
+     ship carries a switch-off grade (dkgrade-v1, a PROPOSAL with its reasons, never final) and the area it could be in while dark
+     (darea-v1, shaded cells); a reappearance carries both in its pop-up.
    - Routes ("track-v1"): tapping a quiet ship, a jump or a reappearance draws the positions it was heard at in that chokepoint
      over the 6 h before (blue) and, for a reappearance or jump, for 6 h after (green): real reports joined by straight lines,
      not a measured route, and never drawn for the gap itself, only a dashed join. It stays while the item sits in the Details
@@ -90,6 +94,16 @@
       " A listed number, not a finding about this voyage or why it went quiet. " +
       '<a href="https://sanctionssearch.ofac.treas.gov/" target="_blank" rel="noopener noreferrer">OFAC sanctions search</a> (public domain).</p>';
   }
+  // dark-v2: switch-off grade (a proposal for the owner, never final) and the area it could have been in while dark
+  function gradeLine(x) {
+    var g = x.grade, a = x.area, out = "";
+    if (g && g.level) out += "<b>Switch-off grade, proposal: " + esc(g.level) + "</b> (" + esc(g.pts) + " point" + (g.pts === 1 ? "" : "s") + ", " + esc(g.v) + ")" +
+      (Array.isArray(g.reasons) && g.reasons.length ? "<br>" + g.reasons.map(function (r) { return "· " + esc(r); }).join("<br>") : "") + "<br><i>" + esc(g.note || "") + "</i>";
+    if (a && a.v) out += (out ? "<br>" : "") + "<b>Area while dark</b> (" + esc(a.v) + ", shaded): " + esc(a.n) + " sea cells (0.25°) within " + esc(a.r_km) + " km at up to " + esc(a.vmax_kn) + " kn" +
+      (x.k === "reappeared" ? " on a path to where it was heard again" : "") + (a.unheard != null ? "; " + esc(Math.round(a.unheard * 100)) + "% of where it could reach is unheard or never heard" : "") +
+      (a.more ? " (" + esc(a.more) + " more cells not drawn)" : "") + (a.note ? ". " + esc(a.note) : "") + ". Sea map " + esc(a.sea) + ".";
+    return out ? '<p class="obs" style="margin:4px 0;padding:4px 6px;border-left:3px solid ' + COL.quiet + '">' + out + "</p>" : "";
+  }
   function fpLine(parts) { return '<span class="dkfp" data-fp="' + esc(parts.join("␟")) + '">computing…</span>'; }
   function head(x) { return esc(x.name || "MMSI " + x.mmsi) + " · " + esc(typeName(x.type)); }
   function idLine(x) { return "MMSI " + esc(x.mmsi) + (x.imo ? " · IMO " + esc(x.imo) : "") + (x.flag ? " · flag " + esc(flagName(x.flag)) + " (from the MMSI)" : ""); }
@@ -102,7 +116,7 @@
       "Then " + esc(q.sog) + " kn, course " + esc(Math.round(q.cog)) + "°, after " + esc(q.fixes) + " reports in this area<br>" +
       "<b>Silent " + esc(q.gap_h) + " h</b> in " + esc(boxName(q.box)) + "<br>" +
       (end ? "At that course and speed it would now be near " + ll(end[0], end[1]) + " (dead reckoning, a guess, dashed line)<br>" : "") +
-      "Receivers are still hearing other ships where it was and along that line." + routeLine(q) + "</p>" + sancLine(q) +
+      "Receivers are still hearing other ships where it was and along that line. No identity message from it since, and not heard anywhere else." + routeLine(q) + "</p>" + gradeLine(q) + sancLine(q) +
       '<p class="obs" style="margin:4px 0;font-size:11px">' + esc(REASONS) + " " + esc(CAVEAT) + "</p>" +
       '<p class="obs" style="margin:4px 0;font-size:11px">' + vesselLink(q.mmsi) + credit() +
       " Record fingerprint " + fpLine([q.mmsi, q.la, q.lo, q.sog, q.cog, q.last, q.src, q.box, "quiet"]) + "</p></div>";
@@ -114,7 +128,7 @@
       (j ? "Reported at " : "Last heard ") + ll(e.from[0], e.from[1]) + " at " + esc(zt(a)) + "<br>" +
       (j ? "then at " : "heard again at ") + ll(e.to[0], e.to[1]) + " at " + esc(zt(b)) + " (" + esc(ago(b)) + ")<br>" +
       "<b>" + esc(e.km) + " km in " + (e.gap_h < 1 ? esc(Math.round(e.gap_h * 60)) + " min" : esc(e.gap_h) + " h") + "</b>" + (j ? ", " + esc(e.kn) + " kn: no ship sails that fast" : " (" + esc(e.kn) + " kn average)") +
-      " · " + esc(boxName(e.box)) + routeLine(e) + "</p>" + sancLine(e) +
+      " · " + esc(boxName(e.box)) + (e.off_dr_km != null ? "<br>Heard again " + esc(e.off_dr_km) + " km from where its last course and speed put it" : "") + routeLine(e) + "</p>" + (j ? "" : gradeLine(e)) + sancLine(e) +
       '<p class="obs" style="margin:4px 0;font-size:11px">' + (j ?
         "Two reports from one MMSI a ship could not sail between. Possible reasons, not ranked: false positions (spoofing), two ships sharing one MMSI, or a bad position fix. " :
         "It was flagged quiet and has been heard again; the straight line is not its route. ") + esc(CAVEAT) + "</p>" +
@@ -162,7 +176,8 @@
     [["#fff", 13, 4], [COL.sanc, 12, 2]].forEach(function (r) { var c = L.circleMarker([la, lo], { pane: "darkpane", radius: r[1], color: r[0], weight: r[2], fill: false, interactive: false }); c.dark = "sanc-ring"; grp.addLayer(c); });
   }
   function add(l, html, x) {
-    l.bindPopup(function () { return html(); }, { maxWidth: 330 }); grp.addLayer(l);
+    if (html) l.bindPopup(function () { return html(); }, { maxWidth: 330 });
+    grp.addLayer(l);
     if (x) l.dkRoute = x;
     return l;
   }
@@ -190,6 +205,10 @@
     });
     (DATA.quiet || []).forEach(function (q) {
       if (!num(q.la) || !num(q.lo)) return;
+      if (q.area && Array.isArray(q.area.cells)) q.area.cells.forEach(function (c) {
+        var r = L.rectangle([[c[0] - 0.125, c[1] - 0.125], [c[0] + 0.125, c[1] + 0.125]], { pane: "darkpane", stroke: false, fillColor: COL.quiet, fillOpacity: 0.12, interactive: false });
+        r.dark = "quiet-area"; r.mmsi = q.mmsi; add(r, null, null);
+      });
       if (Array.isArray(q.dr) && q.dr.length) {
         var tr = L.polyline([[q.la, q.lo]].concat(q.dr), { pane: "darkpane", color: COL.quiet, weight: 2, opacity: 0.8, dashArray: "4 6" });
         tr.dark = "quiet-track"; add(tr, function () { return quietPop(q); }, q);
@@ -210,7 +229,7 @@
     var none = boxes.filter(function (x) { return x.ok && !(x.steady > 0); }).map(function (x) { return x.name; });
     var nosrc = boxes.filter(function (x) { return x.nosrc; }), bad = boxes.filter(function (x) { return !x.ok && !x.nosrc; }).length;
     return (old ? '<b style="color:#c62828">Stale: the sweep has not run since.</b> ' : "") + "Swept " + esc(zt(b)) + " (" + esc(ago(b)) + "). " +
-      "<b>" + (k.quiet || 0) + "</b> gone quiet now; in the last 72 h " + (k.jump || 0) + " position jump" + (k.jump === 1 ? "" : "s") + " and " + (k.reappeared || 0) + " reappeared. " +
+      "<b>" + (k.quiet || 0) + "</b> gone quiet now" + (k.explained ? " (" + k.explained + " more fell silent where an ordinary reason fits: still sending identity messages, heard elsewhere, doubtful positions, a port or anchorage, or a course off known water)" : "") + "; in the last 72 h " + (k.jump || 0) + " position jump" + (k.jump === 1 ? "" : "s") + " and " + (k.reappeared || 0) + " reappeared. " +
       (boxes.length - none.length - bad - nosrc.length) + " of " + boxes.length + " chokepoints with receiver coverage" + (none.length ? "; none now at " + esc(none.join(", ")) : "") + "." +
       (bad ? " " + bad + " not read in the last sweep." : "") +
       (nosrc.length ? " <b>Not watched: " + nosrc.length + " of " + boxes.length + "</b> (" + esc(nosrc.map(function (x) { return x.name; }).join(", ")) + "), no ship source OSAP may use covers them yet." : "") + sancStatus() + (ERR ? " Last update failed (" + esc(ERR) + "); showing the previous one." : "");

@@ -1,6 +1,6 @@
 name: Refresh ships gone quiet
 
-# Ships gone quiet near chokepoints and AIS position jumps (tools/refresh_darkships.mjs, rules dark-v1 in
+# Ships gone quiet near chokepoints and AIS position jumps (tools/refresh_darkships.mjs, rules dark-v2 in
 # tools/darkships_lib.mjs): every five minutes while a run lasts, each ship source OSAP may use is asked (tools/ais_sources.mjs:
 # Fintraffic Digitraffic, AISHub once AISHUB_KEY is set, Open Waters only in the free version), merged per chokepoint box, and
 # darkships.json (the page's file), state.json (the job's memory, with each ship's recent route) and sanctions.json (the OFAC
