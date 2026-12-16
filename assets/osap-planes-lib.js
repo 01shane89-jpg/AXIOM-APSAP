@@ -11,8 +11,9 @@
    What can be read from it, and what cannot:
    - The line of travel (to a few degrees) and the "apparent" speed: the blue-to-red distance divided by 1.005 s.
    - Which way along the line is NOT certain from the bands alone. The band order is reversed on every other detector strip
-     of the camera (Binet et al. 2022 sec. 3.4.1), and the strip map is not in the files OSAP reads. Two cues settle it when
-     they are there: a contrail (the plane is at its head, the trail is behind it), or one of the two readings giving a speed
+     of the camera (Binet et al. 2022 sec. 3.4.1). Since 16 Dec 2026 (direction rules s2dir-v1, below) the page reads the strip
+     from the tile's granule_metadata.xml, or from cloud-top parallax round the find where two strips overlap. Without either,
+     two weaker cues: a contrail (the plane is at its head, the trail is behind it), or one of the two readings giving a speed
      no aircraft flies. Otherwise both headings are given.
    - Height is unknown, and height shifts the bands too (parallax): seen from a satellite moving at about 7.44 km/s at 786 km,
      something at height h appears to move against the satellite's ground track by 7.44 * h / 786 km/s, about 9.5 m/s per km
@@ -46,6 +47,14 @@
   var SIGMAS = 8;            // threshold floor in multiples of the picture's own spread (see threshold())
   var PEAK_SHARE = 0.02;     // per band, peaks per pixel; a picture with more is cloud or glare and is not searched further
   var V_MIN = 40, V_MAX = 330; // plausible ground speeds (m/s) for the "only one reading fits" cue
+  /* GREY MODE (rules "s2planes-g1", 16 Dec 2026, opt-in: detect({ ..., grey: true })). On two clear Gulf of Mexico passes (20 Oct
+     2026, checked against ADS-B) s2planes-v1 found every white aircraft from business-jet size up but 0 of 9 grey military
+     aircraft: over forest the near-infrared picture is bright and busy (its threshold sits at the 0.10 cap) and a grey C-17 or
+     C-130J does not stand out in it, so the four-image test failed on the near-infrared image alone. Grey mode accepts blue,
+     green and red when the near-infrared image is missing, with a tighter fit and a longer minimum smear (three points prove
+     less than four). Each such find says bands: 3. Same thresholds otherwise: a grey fighter over open sea (0.016 above the
+     water) is still below the 0.035 peak floor and is still missed. */
+  var RULES_GREY = "s2planes-g1", FIT_MAX3 = 0.35, D_MIN3 = 6;
 
   function refl(a, off, n) {
     var r = new Float32Array(n), ok = new Uint8Array(n);
@@ -117,12 +126,13 @@
   }
   function at(H, w, h, x, y) { var X = Math.round(x), Y = Math.round(y); return X >= 0 && Y >= 0 && X < w && Y < h ? H[Y * w + X] : 0; }
   /* fit the four positions to p0 + f*D (f = FR) by least squares; returns D and the rms distance */
-  function fit(pts) {
-    var mf = 0, mx = 0, my = 0; for (var k = 0; k < 4; k++) { mf += FR[k] / 4; mx += pts[k][0] / 4; my += pts[k][1] / 4; }
-    var sff = 0, sfx = 0, sfy = 0; for (k = 0; k < 4; k++) { var df = FR[k] - mf; sff += df * df; sfx += df * (pts[k][0] - mx); sfy += df * (pts[k][1] - my); }
+  function fit(pts) {   // pts[k] null = band k not used (the near-infrared image in the grey/land mode)
+    var K = [0, 1, 2, 3].filter(function (k) { return pts[k]; }), nk = K.length, mf = 0, mx = 0, my = 0;
+    K.forEach(function (k) { mf += FR[k] / nk; mx += pts[k][0] / nk; my += pts[k][1] / nk; });
+    var sff = 0, sfx = 0, sfy = 0; K.forEach(function (k) { var df = FR[k] - mf; sff += df * df; sfx += df * (pts[k][0] - mx); sfy += df * (pts[k][1] - my); });
     var dx = sfx / sff, dy = sfy / sff, x0 = mx - mf * dx, y0 = my - mf * dy, e = 0;
-    for (k = 0; k < 4; k++) { var ex = x0 + FR[k] * dx - pts[k][0], ey = y0 + FR[k] * dy - pts[k][1]; e += ex * ex + ey * ey; }
-    return { d: [dx, dy], p0: [x0, y0], rms: Math.sqrt(e / 4) };
+    K.forEach(function (k) { var ex = x0 + FR[k] * dx - pts[k][0], ey = y0 + FR[k] * dy - pts[k][1]; e += ex * ex + ey * ey; });
+    return { d: [dx, dy], p0: [x0, y0], rms: Math.sqrt(e / nk) };
   }
   /* contrail: mean red brightness along the line 8..60 px either side of the plane (only beyond its own four images) */
   function contrail(H, w, h, x, y, d) {
@@ -142,7 +152,9 @@
     var w = o.w, h = o.h, n = w * h, off = o.off || 0;
     var B = [o.b02, o.b08, o.b03, o.b04].map(function (a) { return highpass(refl(a, off, n), w, h); });
     var P = B.map(function (H) { return peaks(H, w, h); });
-    var res = { rules: RULES, found: [], peaks: P.map(function (p) { return p ? p.length : -1; }) };
+    var grey = !!o.grey;
+    var res = { rules: grey ? RULES_GREY : RULES, found: [], peaks: P.map(function (p) { return p ? p.length : -1; }) };
+    if (grey && !P[1]) P[1] = [];                                   // grey mode: a near-infrared picture too busy to use is left out
     if (P.some(function (p) { return !p; })) { res.tooBusy = true; return res; }
     var CELL = 8, G = P.map(function (p) { return grid(p, CELL); }), used = {};
     P[3].forEach(function (r) {            // each red peak = the plane's last image
@@ -157,23 +169,28 @@
         if (at(B[0], w, h, r[0], r[1]) > GONE * bl[2]) return;            // blue still bright at the red spot: not moving
         var pts = [bl, null, null, r];
         for (var m = 1; m <= 2; m++) {
-          var j = near(P[m], G[m], CELL, bl[0] + FR[m] * dx, bl[1] + FR[m] * dy, 1.8); if (j < 0) return; pts[m] = P[m][j];
+          var j = near(P[m], G[m], CELL, bl[0] + FR[m] * dx, bl[1] + FR[m] * dy, 1.8);
+          if (j < 0) { if (m === 1 && grey) continue; return; }
+          pts[m] = P[m][j];
         }
+        var three = !pts[1];
         // each image belongs to one band only: where band m saw the object, a band n that looked 3 px or more away sees
         // much less there (a roof or a wave is bright in every band at once)
         for (m = 0; m < 4; m++) for (var q = 0; q < 4; q++) {
-          if (q === m || Math.abs(FR[m] - FR[q]) * D < SEP_MIN) continue;
+          if (q === m || Math.abs(FR[m] - FR[q]) * D < SEP_MIN || !pts[m] || (three && q === 1)) continue;
           if (at(B[q], w, h, pts[m][0], pts[m][1]) > ALONE * pts[m][2]) return;
         }
-        var lo = Math.min(pts[0][2], pts[1][2], pts[2][2], pts[3][2]), hi = Math.max(pts[0][2], pts[1][2], pts[2][2], pts[3][2]);
+        var V = pts.filter(Boolean).map(function (p) { return p[2]; }), lo = Math.min.apply(null, V), hi = Math.max.apply(null, V);
         if (hi > BRIGHT_RATIO * lo) return;                                            // four images of one object are of similar brightness
-        var f = fit(pts); if (f.rms > FIT_MAX || Math.hypot(f.d[0], f.d[1]) < D_MIN) return;
-        if (!best || f.rms < best.rms) best = { x: r[0], y: r[1], d: f.d, rms: f.rms, peak: r[2], bi: bl[3] };
+        var f = fit(pts); if (f.rms > (three ? FIT_MAX3 : FIT_MAX) || Math.hypot(f.d[0], f.d[1]) < (three ? D_MIN3 : D_MIN)) return;
+        if (!best || (three ? 1 : 0) < (best.three ? 1 : 0) || ((three ? 1 : 0) === (best.three ? 1 : 0) && f.rms < best.rms)) best = { x: r[0], y: r[1], d: f.d, rms: f.rms, peak: r[2], bi: bl[3], three: three };
       });
       if (!best || used[best.bi]) return;
       used[best.bi] = 1;
       best.contrail = contrail(B[3], w, h, r[0], r[1], best.d);
-      res.found.push({ x: rd(best.x), y: rd(best.y), d: [rd(best.d[0]), rd(best.d[1])], rms: rd(best.rms), peak: Math.round(best.peak * 1000) / 1000, contrail: best.contrail });
+      var it = { x: rd(best.x), y: rd(best.y), d: [rd(best.d[0]), rd(best.d[1])], rms: rd(best.rms), peak: Math.round(best.peak * 1000) / 1000, contrail: best.contrail };
+      if (best.three) it.bands = 3;                                   // grey mode: blue, green and red only (no near-infrared image)
+      res.found.push(it);
     });
     return res;
   }
@@ -184,7 +201,9 @@
      grid convergence in degrees (UTM north vs true north at the point), added to grid bearings.
      Returns { line: compass bearing of the blue-to-red displacement, app: apparent speed m/s, readings: [ { s, hdg, lo, hi,
      plausible }, ... ] for s = +1 (camera order blue first) and -1 (reversed), with the ground speed range over heights 0-12 km,
-     and pick: index of the reading the contrail or speed cue supports, or -1 }. */
+     and pick: index of the reading the strip, contrail or speed cue supports, or -1; why: "strip" | "contrail" | "speed" | "";
+     clash: the cue that disagrees with the strip, if any }. o.parity: +1 odd strip / -1 even strip (detStrips or cloudStrip),
+     which outranks the other cues: it is how the camera works, not a guess. */
   function readOut(it, o) {
     o = o || {}; var px = o.px || 10, dt = o.dt || DT[3], kp = o.k || K_PARALLAX, tr = (o.trackDeg == null ? 190 : o.trackDeg) * Math.PI / 180, conv = o.conv || 0;
     var ae = it.d[0] * px / dt, an = -it.d[1] * px / dt;             // apparent velocity, m/s east / north (grid)
@@ -197,10 +216,15 @@
       var lo = Math.min.apply(null, sp), hi = Math.max.apply(null, sp);
       return { s: s, hdg: Math.round(brg(s * e0, s * n0)), hdg11: Math.round(hd[11]), lo: Math.round(lo), hi: Math.round(hi), plausible: hi >= V_MIN && lo <= V_MAX };
     });
-    var pick = -1;
-    if (it.contrail) pick = it.contrail > 0 ? 1 : 0;   // trail on the +d side: the plane moved along -d, the reversed reading
-    else if (R[0].plausible !== R[1].plausible) pick = R[0].plausible ? 0 : 1;
-    return { line: Math.round(brg(e0, n0)), app: Math.round(Math.hypot(ae, an)), readings: R, pick: pick, why: it.contrail ? "contrail" : pick >= 0 ? "speed" : "" };
+    var pick = -1, why = "", clash = "";
+    var cue = it.contrail ? (it.contrail > 0 ? 1 : 0) : -1;   // trail on the +d side: the plane moved along -d, the reversed reading
+    if (o.parity === 1 || o.parity === -1) {                 // the detector strip (s2dir-v1): odd = camera order, even = reversed
+      pick = o.parity === 1 ? 0 : 1; why = "strip";
+      if (cue >= 0 && cue !== pick) clash = "contrail";
+      else if (cue < 0 && R[0].plausible !== R[1].plausible && (R[0].plausible ? 0 : 1) !== pick) clash = "speed";
+    } else if (cue >= 0) { pick = cue; why = "contrail"; }
+    else if (R[0].plausible !== R[1].plausible) { pick = R[0].plausible ? 0 : 1; why = "speed"; }
+    return { line: Math.round(brg(e0, n0)), app: Math.round(Math.hypot(ae, an)), readings: R, pick: pick, why: why, clash: clash };
   }
 
   /* UTM -> WGS84 (Krüger series, inverse of osap-sat.js utm(); well under a metre inside a zone) */
@@ -221,6 +245,85 @@
     var c = Math.cos(lat * Math.PI / 180), a0 = Math.asin(Math.min(1, 0.14953 / Math.max(0.2, c)));
     var west = 7.44 * Math.sin(a0) + 0.4651 * c, south = 7.44 * Math.cos(a0);
     return 180 + Math.atan2(west, south) * 180 / Math.PI;
+  }
+
+  /* ---------- which way: the detector strip under a find (direction rules "s2dir-v1", 16 Dec 2026) ----------
+     Sentinel-2 records the bands blue-first on odd-numbered detector strips and red-first on even ones (Binet et al. 2022
+     sec. 3.4.1). OSAP checked this on 15 of 15 aircraft matched to their own ADS-B tracks around Taiwan (13-15 Dec 2026): odd strip
+     = the s = +1 reading, even strip = the s = -1 reading, every time. Two ways to tell which strip a find is on:
+     1. detStrips(): the tile's own granule_metadata.xml lists, per band and detector, the viewing angles on a 5 km grid (NaN where
+        that detector does not see). Where only one detector has angles round the find in both the blue and red bands, that is the
+        strip. Where two strips overlap (about 2.5-5 km wide every ~25 km) the grid is too coarse and it gives no answer.
+     2. cloudStrip(): cloud tops are kilometres high, so they shift between the blue and red bands along the satellite's track by
+        parallax, and that shift flips sign with the strip: red lands up-track (towards the satellite's past, roughly north) of
+        blue on odd strips, down-track on even ones. Checked on 1,441 cloud windows across five strips of one tile and 484 of
+        another (0 wrong against the grid); it found the overlap seam within 22 px (220 m) of ESA's exact strip mask. Needs
+        bright cloud on the find's own line along the track (within 15 km); the seams run along the track, so that cloud is on
+        the find's strip. */
+  var DIR_RULES = "s2dir-v1";
+  /* parse a granule_metadata.xml: { ulx, uly, step, g: { band: { det: rows of zenith angles } } } for bands 1 (B02) and 3 (B04) */
+  function detGrid(xml) {
+    xml = String(xml || "");
+    var gp = /<Geoposition resolution="10">\s*<ULX>([\d.]+)<\/ULX>\s*<ULY>([\d.]+)<\/ULY>/.exec(xml);
+    if (!gp) return null;
+    var out = { ulx: +gp[1], uly: +gp[2], step: 5000, g: { 1: {}, 3: {} } }, re = /<Viewing_Incidence_Angles_Grids bandId="(\d+)" detectorId="(\d+)">([\s\S]*?)<\/Viewing_Incidence_Angles_Grids>/g, m, n = 0;
+    while ((m = re.exec(xml))) {
+      var b = +m[1]; if (b !== 1 && b !== 3) continue;
+      var z = /<Zenith>[\s\S]*?<COL_STEP[^>]*>([\d.]+)<\/COL_STEP>[\s\S]*?<Values_List>([\s\S]*?)<\/Values_List>/.exec(m[3]); if (!z) continue;
+      out.step = +z[1];
+      out.g[b][+m[2]] = z[2].match(/<VALUES>[^<]*<\/VALUES>/g).map(function (r) { return r.replace(/<\/?VALUES>/g, "").trim().split(/\s+/).map(Number); });
+      n++;
+    }
+    return n ? out : null;
+  }
+  /* the strip under a point (UTM easting E, northing N in the tile's zone): { det, parity: +1 odd / -1 even, how } or { cand } */
+  function detStrips(G, E, N) {
+    if (!G) return null;
+    var c = (E - G.ulx) / G.step, r = (G.uly - N) / G.step, seen = {};
+    [1, 3].forEach(function (b) {
+      Object.keys(G.g[b]).forEach(function (d) {
+        var v = G.g[b][d], hit = 0;
+        [Math.floor(r), Math.ceil(r)].forEach(function (rr) { [Math.floor(c), Math.ceil(c)].forEach(function (cc) { if (v[rr] && isFinite(v[rr][cc])) hit++; }); });
+        if (hit) (seen[d] = seen[d] || {})[b] = hit;
+      });
+    });
+    var D = Object.keys(seen).map(Number);
+    if (D.length === 1 && seen[D[0]][1] && seen[D[0]][3]) return { det: D[0], parity: D[0] % 2 ? 1 : -1, how: "grid" };
+    return { cand: D.sort(function (a, b) { return a - b; }) };
+  }
+  /* cloud-top parallax between blue (b02) and red (b04) round pixel (x, y) of a w x h cut: +1 odd strip, -1 even, 0 unknown.
+     trackDeg: satellite ground track (compass), conv: grid convergence (degrees), off: L2A offset; len, wid: the band (px). */
+  function cloudStrip(b02, b04, w, h, x, y, o) {
+    o = o || {}; var S = 5, off = o.off || 0, BR = off + 1500, LEN = o.len || 1500, WID = o.wid || 15;   // cloud: blue reflectance above 0.15
+    var t = ((o.trackDeg == null ? 192 : o.trackDeg) - (o.conv || 0)) * Math.PI / 180, ux = Math.sin(t), uy = -Math.cos(t);   // track in pixel axes (y down)
+    /* only a narrow band along the track through the find: strip seams run along the track, so every cloud pixel in a band
+       WID px either side of the find's own line is on the find's strip (a square window across a seam was wrong 12 times in 890) */
+    var idx = [], got = {};
+    for (var a0 = -LEN; a0 <= LEN; a0++) {
+      if (Math.abs(a0) < 12) continue;
+      for (var q = -WID; q <= WID; q++) {
+        var xx = Math.round(x + a0 * ux - q * uy), yy = Math.round(y + a0 * uy + q * ux);
+        if (xx < S || yy < S || xx >= w - S || yy >= h - S) continue;
+        var k0 = yy * w + xx; if (got[k0]) continue; got[k0] = 1;
+        if (b02[k0] > BR) idx.push(k0);
+      }
+    }
+    if (idx.length < 300) return { s: 0, why: "no cloud along the track" };
+    var best = null, C = {};
+    for (var dy = -S; dy <= S; dy++) for (var dx = -S; dx <= S; dx++) {
+      var sb = 0, sr = 0, sbb = 0, srr = 0, sbr = 0, n = idx.length, sh = dy * w + dx;
+      for (var k = 0; k < n; k++) { var b = b02[idx[k]], q = b04[idx[k] + sh]; sb += b; sr += q; sbb += b * b; srr += q * q; sbr += b * q; }
+      var cc = (sbr - sb * sr / n) / Math.sqrt(Math.max(1e-9, (sbb - sb * sb / n) * (srr - sr * sr / n)));
+      C[dx + "," + dy] = cc; if (!best || cc > best[2]) best = [dx, dy, cc];
+    }
+    if (best[2] < 0.9 || Math.abs(best[0]) === S || Math.abs(best[1]) === S) return { s: 0, why: "cloud texture does not line up" };
+    function g(a, b) { var v = C[a + "," + b]; return v == null ? best[2] : v; }
+    var bx = best[0], by = best[1], c0 = best[2];
+    var fx = bx + 0.5 * (g(bx - 1, by) - g(bx + 1, by)) / Math.min(-1e-9, g(bx - 1, by) - 2 * c0 + g(bx + 1, by));
+    var fy = by + 0.5 * (g(bx, by - 1) - g(bx, by + 1)) / Math.min(-1e-9, g(bx, by - 1) - 2 * c0 + g(bx, by + 1));
+    var a = fx * ux + fy * uy;                                                                                                 // red shift along the track, px
+    if (Math.abs(a) < 0.7) return { s: 0, why: "cloud too low to tell", a: rd(a) };
+    return { s: a < 0 ? 1 : -1, a: rd(a), c: rd(c0), n: idx.length };
   }
 
   /* ---------- Landsat 8 and 9 (rules "l89planes-v1") ----------
@@ -410,7 +513,7 @@
   }
   var MATCH = { RULES: M_RULES, pass: matchPass, posAt: posAt, km: kmBetween };
 
-  var API = { RULES: RULES, DT: DT, FR: FR, K_PARALLAX: K_PARALLAX, detect: detect, readOut: readOut, utmInv: utmInv, trackAt: trackAt, _fit: fit, landsat: LANDSAT, match: MATCH };
+  var API = { RULES: RULES, RULES_GREY: RULES_GREY, DIR_RULES: DIR_RULES, detGrid: detGrid, detStrips: detStrips, cloudStrip: cloudStrip, DT: DT, FR: FR, K_PARALLAX: K_PARALLAX, detect: detect, readOut: readOut, utmInv: utmInv, trackAt: trackAt, _fit: fit, landsat: LANDSAT, match: MATCH };
   if (typeof module === "object" && module.exports) module.exports = API;
   if (typeof self !== "undefined") self.OSAP_PLANES_LIB = API;   // the page (window) and the worker (assets/osap-planes-worker.js)
 })();

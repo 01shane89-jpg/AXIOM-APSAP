@@ -79,6 +79,7 @@ ok(L.matches(R1[1], o("q=talks&cc=my")) && !L.matches(R1[0], o("q=pattani&cc=my"
 ok(L.matches(row("fr", "2026-10-02T00:00", "Élection à Nouméa", "https://e.example"), o("q=election noumea")), "accents fold away");
 ok(o("q=x1&cc=../&from=2026-1&order=bogus&cursor=;drop").cc === "" && o("q=x1&order=bogus").order === "newest" && o("q=x1&cursor=;drop").cursor === "", "bad options fall back to safe values");
 ok(!L.shownTo(R1[1], { commercial: true }) && L.shownTo(R1[1], {}), "paid mode never shows a non-commercial row");
+ok(L.shownTo(R1[1], { commercial: true, owner: true }), "except to the owner's own unsold account");
 ok(!L.shownTo(R1[2], { hidden: ["us"] }) && L.shownTo(R1[2], { hidden: ["us"], owner: true }) && L.shownTo(R1[1], { hidden: ["th"] }), "a row filed only under a hidden area goes to the owner only");
 const man3 = { days: ["2026-10-01", "2026-10-02", "2026-10-03", "2026-10-04"].map((d) => ({ d })) };
 ok(L.planDays(man3, o("q=ab")).join() === "2026-10-04,2026-10-03,2026-10-02,2026-10-01", "newest first by default");
@@ -175,7 +176,9 @@ process.env.OSAP_DATA_ORIGIN = "https://site.test";
 process.env.OSAP_EARLY_ACCESS = "off";
 process.env.OSAP_OWNERS = "owner@example.com";
 const users = { free: { email: "f@example.com", app_metadata: { roles: [] } }, mid: { email: "m@example.com", app_metadata: { roles: ["mid"] } },
-  full: { email: "u@example.com", app_metadata: { roles: ["full"] } }, owner: { email: "owner@example.com", app_metadata: {} } };
+  full: { email: "u@example.com", app_metadata: { roles: ["full"] } }, owner: { email: "owner@example.com", app_metadata: {} },
+  boss: { email: "boss@example.com", confirmed_at: "2026-01-01", app_metadata: { roles: ["owner"] } },
+  staff: { email: "staff@example.com", confirmed_at: "2026-01-01", app_metadata: { roles: ["full", "support", "qa", "locked:radar"] } } };
 const call = async (qs, user) => { useDeps({ fetchFile, who: async () => (user ? users[user] : null) }); const r = await quiet(() => fn(new Request("https://osap.test/api/news-archive" + qs))); return { s: r.status, j: await r.json() }; };
 
 let r = await call("", null);
@@ -196,6 +199,10 @@ ok(r.j.results.length === 2 && r.j.results.every((x) => x.cc.includes("th")) && 
 process.env.OSAP_COMMERCIAL = "true";
 r = await call("?q=pattani", "full");
 ok(r.j.results.length === 4 && r.j.held_back === 2 && r.j.results.every((x) => !/n/.test(x.flags)), "paid mode: non-commercial rows held back");
+r = await call("?q=pattani", "staff");
+ok(r.j.results.length === 4 && r.j.held_back === 2, "paid mode: staff and named access are not the owner, rows still held back");
+r = await call("?q=pattani", "boss");
+ok(r.j.results.length === 6 && !r.j.held_back, "paid mode: the owner's own unsold account gets the non-commercial rows too");
 delete process.env.OSAP_COMMERCIAL;
 // paging: 15 one-row days, MAX_DAYS a call
 const out2 = path.join(tmp, "store2"), st2 = folderStore(out2), rels2 = await st2.releases();

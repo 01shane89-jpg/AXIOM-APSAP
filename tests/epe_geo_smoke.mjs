@@ -150,3 +150,4 @@ let osmCalls = 0;
 }
 await browser.close(); server.close();
 console.log(fails ? fails + " FAILED" : "ALL PASS");
+process.exit(fails ? 1 : 0);

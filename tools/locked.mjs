@@ -57,6 +57,20 @@ export const LOCKED = [
     kind: "SIGINT / MASINT", groups: [], assets: ["assets/osap-darkfleet.js"], live: {}, jobs: [],
   },
   {
+    // Tip and cue (Shane 16 Dec 2026): points satellites at where a dark aircraft or ship likely is, so more than awareness
+    id: "tipcue", name: "Tip and cue: Sentinel-2, Landsat and Sentinel-1 passes over a gone-dark aircraft's or ship's likely area while dark, checked every hour, and the next expected passes (rules tipcue-v1, Shane 16 Dec 2026)",
+    kind: "SIGINT / MASINT / IMINT", groups: [], assets: ["assets/osap-tipcue.js", "assets/osap-tipcue-lib.js"],
+    live: { "live-tipcue": ["tipcue.json", "state.json"] },
+    jobs: [".github/workflows/refresh-tipcue.yml"],
+  },
+  {
+    // Answer key (Shane 16 Dec 2026, idea 3 of 7): source claims of real switch-offs and a tally of the proposed grades against them
+    id: "answerkey", name: "Answer key of known switch-offs: source claims that a named ship or aircraft turned off or spoofed its AIS or transponder, and how often the flagged events of each proposed grade land on it (rules answerkey-v1, Shane 16 Dec 2026)",
+    kind: "SIGINT / MASINT", groups: [], assets: ["assets/osap-answerkey.js"],
+    live: { "live-answerkey": ["answerkey.json", "state.json"] },
+    jobs: [".github/workflows/refresh-answerkey.yml"],
+  },
+  {
     id: "airdark", name: "Aircraft gone quiet mid-flight near hot spots",
     kind: "SIGINT / MASINT", groups: [], assets: ["assets/osap-airdark.js"],
     // dark-proof.json: the planted case result (tools/airdark_proof.mjs); its recorded flight is data/locked/airdark-proof.json, sealed
@@ -92,10 +106,25 @@ export const LOCKED = [
     jobs: [".github/workflows/refresh-quiet.yml"],
   },
   {
+    // Free sources on the owner's account (Shane 16 Dec 2026): not a sensor, a licence switch. The owner's account is not sold
+    // or for sale, so the free services the paid version leaves out are used again on it alone. Owner only, no group, never
+    // grantable: a granted or staff account is still a paid-product user.
+    id: "ownerfree", name: "Free sources on the owner's account: the non-commercial map, imagery, routing, live air (adsb.fi) and news archive sources the paid version leaves out, used again on the owner's own unsold account (Shane 16 Dec 2026)",
+    kind: "Licence switch", groups: [], assets: ["assets/osap-ownerfree.js"], live: {}, jobs: [],
+  },
+  {
     id: "seis", name: "Possible explosions on seismometers: USGS and EMSC events typed as blasts, or daytime, weekday and very shallow (rules seis-v1, MASINT section, Shane 15 Dec 2026)",
     kind: "MASINT", groups: [], assets: ["assets/osap-seis.js"],
     live: { "live-seis": ["seis.json"] },
     jobs: [".github/workflows/refresh-seis.yml"],
+  },
+  {
+    // Shane 16 Dec 2026 chose "Build it, owner-only" for the SITREP gap "no 24-hour history on the aircraft layer": a day of
+    // military tracks shows patterns, more than awareness. Owner only, no group, not grantable. Nothing kept in an active war zone.
+    id: "trackday", name: "Military aircraft tracks of the last 24 hours around Taiwan and in the Gulf (trackday-v1)",
+    kind: "SIGINT / MASINT", groups: [], assets: ["assets/osap-trackday.js"],
+    live: { "live-air": ["trackday.json"] },
+    jobs: [".github/workflows/refresh-air.yml"],
   },
 ];
 
