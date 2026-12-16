@@ -551,13 +551,23 @@ export const KB = {
    "src": "guide",
    "sec": "reading",
    "st": "Reading what you see",
+   "title": "Reading what you see: Prove it stopped before you call it dark",
+   "tier": "free",
+   "tools": [],
+   "text": "Silence is not a finding. When something that usually reports stops showing up, the first question is whether it really stopped or whether we just stopped hearing it. Before OSAP calls anything dark, it checks whether that thing is still reporting somewhere else. If it is, it did not stop, and OSAP says so. A gap can be a source that is down, a slow update or a place nobody covers. OSAP shows those as gaps in what it holds, not as a choice someone made. Use the same habit yourself: before you read meaning into a missing report, look for it in another source."
+  },
+  {
+   "id": "g:reading:3",
+   "src": "guide",
+   "sec": "reading",
+   "st": "Reading what you see",
    "title": "Reading what you see: Source links",
    "tier": "free",
    "tools": [],
    "text": "Each report links to the original. Open it to read the source in full. Machine translated means OSAP translated the headline; check the original for the exact words."
   },
   {
-   "id": "g:reading:3",
+   "id": "g:reading:4",
    "src": "guide",
    "sec": "reading",
    "st": "Reading what you see",
@@ -567,7 +577,7 @@ export const KB = {
    "text": "A Record fingerprint is a SHA-256 code made from the record as OSAP holds it. If any field changes, the code changes. Use it to show that a report you cite is the same one you saw. It does not cover the source page itself. Photos and drawn shapes have fingerprints too."
   },
   {
-   "id": "g:reading:4",
+   "id": "g:reading:5",
    "src": "guide",
    "sec": "reading",
    "st": "Reading what you see",
@@ -577,7 +587,7 @@ export const KB = {
    "text": "AI generated : written by an AI model. It is a draft and has not been approved by an analyst. Tap the tag for details. Automatic : written by fixed rules, not AI, and not approved by an analyst. Automatic draft : a plan (medical, evacuation) built by fixed rules from open data. You check it and make the decisions."
   },
   {
-   "id": "g:reading:5",
+   "id": "g:reading:6",
    "src": "guide",
    "sec": "reading",
    "st": "Reading what you see",
