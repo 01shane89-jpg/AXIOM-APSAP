@@ -11,7 +11,7 @@
 //   Env: HEALTH_DRY=1 prints instead of posting; HEALTH_SITE / HEALTH_TOPIC override tools/health.json (tests).
 import fs from "node:fs";
 import vm from "node:vm";
-import { stampOf, sourcesOf, countOf, freshSources, behindOf, evaluate, decide, lastAnnounced, fpTag, updateSeen, quietSources, cronsOf, jobLimitMin, jobLimitFor, cronGapMin, lateJobs, jobStarted, askRunning, stepOutcomes } from "./health_lib.mjs";
+import { stampOf, sourcesOf, countOf, freshSources, regionZeros, behindOf, evaluate, decide, lastAnnounced, fpTag, updateSeen, quietSources, cronsOf, jobLimitMin, jobLimitFor, cronGapMin, lateJobs, jobStarted, askRunning, stepOutcomes } from "./health_lib.mjs";
 
 const cfg = JSON.parse(fs.readFileSync(new URL("./health.json", import.meta.url), "utf8"));
 const SITE = (process.env.HEALTH_SITE || cfg.site).replace(/\/?$/, "/");
@@ -120,6 +120,10 @@ async function build() {
         if (f.count) { const n = countOf(obj, f.count); if (n != null) { row.n = n; row.minItems = f.minItems || 1; } }
         if (f.fresh) { const c = freshSources(obj, Date.parse(row.asof), f.fresh.hours); if (c != null) { row.fresh = c; row.freshMin = f.fresh.min; row.freshHours = f.fresh.hours; } }
         if (f.each && obj && obj[f.each.list]) row.behind = eachBehind(f, Object.keys(obj[f.each.list]));
+        if (f.regions) {
+          const ser = String(f.regions.series).split(".").reduce((v, k) => (v == null ? v : v[k]), obj);
+          if (Array.isArray(ser)) row.zero = regionZeros(ser, f.regions.keys, new Date().toISOString().slice(0, 10), f.regions.days || 2);
+        }
         if (obj === null) row.asof = null;
       } catch (e) {}
     }
