@@ -457,7 +457,7 @@
     var d = String(t.dial || t.n || "").replace(/[^+\d]/g, "");
     return (print || !d ? esc(t.n) : '<a href="tel:' + esc(d) + '">' + esc(t.n) + "</a>") + (t.label ? ' <span class="obs">(' + esc(t.label) + ")</span>" : "");
   }
-  function linkHtml(u, t, print) { return print ? esc(t) + " " + esc(u) : '<a href="' + esc(u) + '" target="_blank" rel="noopener">' + esc(t) + "</a>"; }
+  function linkHtml(u, t, print) { return print ? esc(t) + " " + esc(u) : '<a href="' + esc(u) + '" target="_blank" rel="noopener noreferrer">' + esc(t) + "</a>"; }
   var BASIS = { facility: "the facility's own page", government_list: "a government list", journal: "a medical journal article (no current hours or phone in it)" };
   function chNameHtml(c, print) {
     var h = "<b>" + esc(c.name) + "</b>" + (c.local ? "<br>" + esc(c.local) : "") + (c.place ? "<br>" + esc(c.place) : "") + (c.op && c.op !== c.name ? '<br><span class="obs">Operator: ' + esc(c.op) + "</span>" : "");
@@ -550,8 +550,8 @@
   function ctHtml(print) {
     if (!CT) return '<p class="obs">Loading…</p>';
     return '<div class="tw"><table><thead><tr><th>Who</th><th>Line</th><th>Number</th><th>Source</th></tr></thead><tbody>' + CT.dan.map(function (c) {
-      return "<tr><td>" + esc(c.org) + "</td><td>" + esc(c.line) + (c.note ? '<br><span class="obs">' + esc(c.note) + "</span>" : "") + "</td><td><b>" + (print ? esc(c.tel) : '<a href="tel:' + esc(c.tel.replace(/[^+\d]/g, "")) + '">' + esc(c.tel) + "</a>") + "</b></td><td>" + (print ? esc(c.src) : '<a href="' + esc(c.src) + '" target="_blank" rel="noopener">page</a>') + "</td></tr>";
-    }).join("") + "</tbody></table></div>" + '<p class="obs">' + esc(CT.about) + " " + esc(CT.more.text) + ": " + (print ? esc(CT.more.src) : '<a href="' + esc(CT.more.src) + '" target="_blank" rel="noopener">DAN contacts</a>') + ". Local EMS, hospitals and sea rescue (RCC): open the medical plan here.</p>";
+      return "<tr><td>" + esc(c.org) + "</td><td>" + esc(c.line) + (c.note ? '<br><span class="obs">' + esc(c.note) + "</span>" : "") + "</td><td><b>" + (print ? esc(c.tel) : '<a href="tel:' + esc(c.tel.replace(/[^+\d]/g, "")) + '">' + esc(c.tel) + "</a>") + "</b></td><td>" + (print ? esc(c.src) : '<a href="' + esc(c.src) + '" target="_blank" rel="noopener noreferrer">page</a>') + "</td></tr>";
+    }).join("") + "</tbody></table></div>" + '<p class="obs">' + esc(CT.about) + " " + esc(CT.more.text) + ": " + (print ? esc(CT.more.src) : '<a href="' + esc(CT.more.src) + '" target="_blank" rel="noopener noreferrer">DAN contacts</a>') + ". Local EMS, hospitals and sea rescue (RCC): open the medical plan here.</p>";
   }
 
   /* ---------- PDF ---------- */

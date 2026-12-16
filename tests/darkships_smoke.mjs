@@ -45,7 +45,7 @@ const FIX = { schema: "osap-darkships/1", rules: "dark-v2", built: iso(NOW - 4 *
       before: [[25.9, 56.9, iso(NOW - 11 * 36e5)], [26.0, 56.7, iso(NOW - 10.5 * 36e5)], [26.1, 56.5, iso(NOW - 10 * 36e5)]],
       after: [[26.6, 55.5, iso(NOW - 2 * 36e5)], [26.65, 55.3, iso(NOW - 1.5 * 36e5)]] }],
   sanc: { src: { id: "ofac-sdn", name: "US Treasury OFAC SDN list", nc: false }, built: iso(NOW - 3 * 36e5), n: 1566, ok: true },
-  counts: { quiet: 1, explained: 2, reappeared: 1, jump: 1, sanc: 1 } };
+  counts: { quiet: 1, explained: 2, reappeared: 1, jump: 1, sanc: 1 }, proof: { v: "planted-v1", ok: true, flagged: true, control: true, at: iso(NOW - 4 * 60e3), last_ok: iso(NOW - 4 * 60e3) } };
 
 // the sold version (tools/refresh_darkships.mjs with OSAP_COMMERCIAL=true): every box unread, counts 0, and "off" saying why
 const OFF = { ...FIX, src: null, quiet: [], events: [], counts: { quiet: 0, reappeared: 0, jump: 0, sanc: 0 },
@@ -82,6 +82,7 @@ const txt = (h) => h.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
   ok(got.includes("darkships.json"), "desktop: reads darkships.json from the live-ais branch");
   ok(k.filter((x) => x === "box").length === 2 && k.includes("quiet") && k.includes("quiet-track") && k.filter((x) => x === "quiet-area").length === 3 && k.includes("jump") && k.includes("reappeared"), "desktop: boxes, quiet ship with its dead-reckoned track, jump and reappeared drawn: " + k.join(","));
   const st = await p.evaluate(() => document.getElementById("dk-st").textContent);
+  ok(/Last proved able to fire on/.test(st), "desktop: status says when the planted case last proved the rule can fire");
   ok(/1 gone quiet now \(2 more fell silent where an ordinary reason fits/.test(st) && /1 position jump and 1 reappeared/.test(st) && /1 of 3 chokepoints with receiver coverage; none now at Bab al-Mandab/.test(st), "desktop: status counts and the uncovered strait named: " + st);
   let pop = txt(await popOf(p, "quiet"));
   ok(/Gone quiet: TEST TANKER · Tanker/.test(pop) && /MMSI 636000001/.test(pop) && /Liberia/.test(pop) && /Silent 4.2 h/.test(pop) && /Strait of Hormuz/.test(pop) && /dead reckoning, a guess/.test(pop), "desktop: quiet pop-up facts (" + pop.slice(0, 160) + ")");
