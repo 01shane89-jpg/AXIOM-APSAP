@@ -46,9 +46,7 @@ async function open(owner, vp) {
   const p = await ctx.newPage(); p.on("pageerror", (e) => errors.push(e.message));
   await p.goto(base + "#th/timeline", { waitUntil: "domcontentloaded" });
   await p.waitForFunction(() => window.OSAP_PLANEREF && window.OSAP_PLANEREF_LIB, null, { timeout: 60000 });
-  // the seed and the API load once the page is idle: the owner waits for that, anyone else gets the same time to show nothing
-  if (owner) await p.waitForFunction(() => window.OSAP_PLANEREF.ready(), null, { timeout: 30000 }).catch(() => {});
-  else await p.waitForTimeout(3000);
+  await p.waitForTimeout(3000);
   return { ctx, p, errors };
 }
 // owner, desktop
