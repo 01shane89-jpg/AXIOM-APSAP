@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import { charsetOf } from "../tools/feedparse.mjs";
+import { ADAPTERS, ADAPTER_V } from "../tools/news_adapters.mjs";
 
 const b = (s) => Buffer.from(s, "latin1");
 assert.equal(charsetOf("text/html; charset=gb2312", b("")), "gb18030");
@@ -42,4 +43,12 @@ assert.ok(iran.feeds.some((f) => f.url === "https://www.dvidshub.net/rss/unit/72
 const etc = by("PLA Eastern Theater Command (China Military Online)");
 assert.equal("东部战区陆军某陆航旅紧贴实战锻造全域制胜精兵 多媒体稿件，阅读全文约需 3 分钟  06:16".replace(new RegExp(etc.title_cut), "").trim(), "东部战区陆军某陆航旅紧贴实战锻造全域制胜精兵");
 assert.equal("国防部新闻发言人蒋斌就日本政要参拜靖国神社答记者问  17:38".replace(new RegExp(mod.title_cut), "").trim(), "国防部新闻发言人蒋斌就日本政要参拜靖国神社答记者问");
+// Taiwan MND daily page: zones named in the statement and the ministry's track map are kept (v3)
+const page = '<main><p>1.Date： 6 a.m. Dec. 15 (Tue.) to 6 a.m. Dec. 16 (Wed.) (UTC+8)</p><p>2.PLA activities： 2 sorties of PLA aircraft, 7 PLAN ships and 1 official ship operating around Taiwan were detected as of 6 a.m. (UTC+8) today. 2 out of 2 sorties entered Taiwan’s southwestern ADIZ.</p><p>Keywords：</p>'
+  + '<img src="/NewUpload/202612/1151216_PLA_air_activities_in_the_vicinity_of_Taiwan_105482.jpg"></main>';
+const d = ADAPTERS["mnd-pla"](page);
+assert.equal(ADAPTER_V["mnd-pla"], 3);
+assert.deepEqual([d.counts.aircraft, d.counts.adiz, d.counts.ships, d.counts.official], [2, 2, 7, 1]);
+assert.deepEqual(d.counts.zones, ["southwestern ADIZ"]);
+assert.equal(d.counts.map, "https://www.mnd.gov.tw/NewUpload/202612/1151216_PLA_air_activities_in_the_vicinity_of_Taiwan_105482.jpg");
 console.log("news gap source tests passed");

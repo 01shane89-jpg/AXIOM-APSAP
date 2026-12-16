@@ -150,9 +150,9 @@ async function readFeed(f) {
       for (const o of list) {
         // read again when the page reader changed since (ADAPTER_V: MND's "1 official ship" was read as 0 until 21 Nov)
         const was = seenDetail.get(o.link);
-        if (was && (ADAPTER_V[f.detail] || 1) === ((was.detail && was.detail.v) || 1)) { o.title = was.title; o.summary = was.summary; o.detail = was.detail; continue; }
+        if (was && (ADAPTER_V[f.detail] || 1) === ((was.detail && was.detail.v) || 1)) { o.title = was.title; o.summary = was.summary; o.detail = was.detail; if (was.detail && was.detail.map && !o.img) o.img = was.detail.map; continue; }
         if (reads++ >= 6) continue;
-        try { const d = ADAPTERS[f.detail](await getFeed(o.link)); if (d) { o.title = d.title; o.summary = d.summary.slice(0, 400); o.detail = d.counts ? { ...d.counts, v: ADAPTER_V[f.detail] || 1 } : true; } } catch (e) {}
+        try { const d = ADAPTERS[f.detail](await getFeed(o.link)); if (d) { o.title = d.title; o.summary = d.summary.slice(0, 400); o.detail = d.counts ? { ...d.counts, v: ADAPTER_V[f.detail] || 1 } : true; if (d.counts && d.counts.map && !o.img) o.img = d.counts.map; } } catch (e) {}
       }
     }
     // an outlet's own date older than MAX_AGE_DAYS is an archive hit (search fallbacks, front-page feeds that stopped updating),
