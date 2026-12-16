@@ -220,12 +220,14 @@ jobs:
       - run: node tests/craftpic.test.mjs
       # each aircraft's current flight and where it left from, kept by the air traffic sweep (tools/air_tracks.mjs)
       - run: node tests/air_tracks.test.mjs
-      # aircraft gone quiet mid-flight near hot spots (tools/airdark_lib.mjs, rules airdark-v2)
+      # aircraft gone quiet mid-flight near hot spots (tools/airdark_lib.mjs, rules airdark-v3)
       - run: node tests/airdark.test.mjs
       # its planted case: the replay fires through the live rule, the job goes red when it does not (tools/airdark_proof.mjs)
       - run: node tests/airdark_proof.test.mjs
       # did it choose to go quiet? tests, a proposed grade and the area while quiet (tools/airdark_assess.mjs, owner only)
       - run: node tests/airdark_assess.test.mjs
+      # Dark fleet register (tools/darkfleet.mjs, netlify/functions/osap-darkfleet.mjs): owner only, reasons, decision records
+      - run: node tests/darkfleet.test.mjs
       # Nobody's reporting this: sensor flags of two kinds with no headline naming the place (tools/quiet_lib.mjs, rules quiet-v1)
       - run: node tests/quiet.test.mjs
       # possible explosions on seismometers (tools/seis_lib.mjs, rules seis-v1, owner only, MASINT section)
@@ -288,6 +290,7 @@ jobs:
       - run: node tests/social_relevance.test.mjs
       - run: node tests/relevance_sample.test.mjs
       - run: node tests/relevance_cyber.test.mjs
+      - run: node tests/relevance_theft.test.mjs
       - run: node tests/social_replies.test.mjs
       - run: node tests/social_pulse.test.mjs
       - run: node tests/comms.test.mjs

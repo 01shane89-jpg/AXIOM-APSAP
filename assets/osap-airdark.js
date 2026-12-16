@@ -1,9 +1,9 @@
 /* AXIOM OSAP · Aircraft gone quiet mid-flight near hot spots (Map overlays > Live aircraft > "Aircraft gone quiet mid-flight").
    - Data: dark.json on the repository's live-air branch, written by every live air traffic sweep (tools/refresh_air.mjs, about
      every five minutes) from what the sweep already collects; read from raw.githubusercontent.com (served for up to five minutes).
-   - Rules "airdark-v2" (tools/airdark_lib.mjs; v2 15 Dec 2026 fixed the coverage test that kept v1 from ever flagging): in 10 fixed hot-spot boxes, an aircraft that was broadcasting its own ADS-B
-     position regularly (3+ positions over 10+ min), airborne at 8,000 ft or more and 150 kt or more, 25 nm or more from any
-     airfield, that two or more sweeps asked about and did not hear for 10 minutes or more, while receivers there were hearing
+   - Rules "airdark-v3" (tools/airdark_lib.mjs; v2 15 Dec 2026 fixed the coverage test that kept v1 from ever flagging; v3 16 Dec 2026 replaced "25 nm from any airfield" with a possibly-landing test so stops at cruise over land can be flagged): in 10 fixed hot-spot boxes, an aircraft that was broadcasting its own ADS-B
+     position regularly (3+ positions over 10+ min), airborne at 8,000 ft or more and 150 kt or more, not possibly landing
+     (not descending with an airport within reach, not below 15,000 ft within 12 nm of a large or medium airport), that two or more sweeps asked about and did not hear for 10 minutes or more, while receivers there were hearing
      other aircraft at its last position and where it would be at its last course and speed. Heard again: "reappeared", with
      the gap and the distance. Kept 24 hours. After a flag the sweep asks a source about that one aircraft: "still transmitting,
      no position" (or "GPS lost") means it lost its position, it did not go silent; "no receiver hears it" means silent there.
@@ -83,7 +83,7 @@
         (Array.isArray(e.dr) ? '<span class="adk">Guess</span> at its last course and speed it would be near ' + ll(e.dr[0], e.dr[1]) + " (dead reckoning, a guess, dashed line)<br>" : "")) +
       '<span class="adk">Area</span> ' + esc(boxName(e.box)) + ". Receivers were hearing other aircraft at its last position and along that line." +
       (!b && e.dr_heard === false ? " <b>At the last sweep they were not hearing other aircraft where it would be now</b> (grey: a receiver gap), so not hearing it there says little." : "") +
-      (Array.isArray(e.dep) && e.dep[0] ? '<br><span class="adk">Left from</span> near ' + esc(e.dep[1] || e.dep[0]) + " (" + esc(e.dep[0]) + ")" : "") + "</p>" + chkLine(e) + asLine(e) +
+      (Array.isArray(e.dep) && e.dep[0] ? '<br><span class="adk">Left from</span> near ' + esc(e.dep[1] || e.dep[0]) + " (" + esc(e.dep[0]) + ")" : "") + "</p>" + chkLine(e) + asLine(e) + (W.OSAP_DARKFLEET && W.OSAP_DARKFLEET.popButton ? W.OSAP_DARKFLEET.popButton(e, "air") : "") +
       '<p class="obs" style="margin:4px 0;font-size:11px">Possible reasons, not ranked: ' + esc((DATA && DATA.reasons || []).join("; ")) + ". None of them is proof of anything.</p>" +
       '<p class="obs" style="margin:4px 0;font-size:11px">' + trackLink(e) + (trackLink(e) ? " · " : "") + credit() + " Rules " + esc(DATA && DATA.rules) + ".</p></div>";
   }
@@ -134,7 +134,9 @@
     if (!PROOF || PROOF.schema !== "osap-airdark-proof/1") return "";
     var last = Date.parse(PROOF.last_ok), ran = Date.parse(PROOF.ran);
     var when = isFinite(last) ? "<b>Last proved able to fire on " + esc(zt(last)) + "</b>" : "<b>Not yet proved able to fire.</b>";
-    var why = " A recorded flight that stopped broadcasting in covered airspace is replayed through today's rule each run; if the rule does not flag it, the job goes red.";
+    var n = Array.isArray(PROOF.cases) ? PROOF.cases.length : 1;
+    var why = n > 1 ? " " + n + " recorded flights that stopped broadcasting in covered airspace (" + esc(PROOF.cases.map(function (c) { return c.box; }).join(", ")) + ") are replayed through today's rule each run; if the rule does not flag every one, the job goes red." :
+      " A recorded flight that stopped broadcasting in covered airspace is replayed through today's rule each run; if the rule does not flag it, the job goes red.";
     if (PROOF.ok) return when + "." + why;
     return '<b style="color:var(--bad,#b3261e)">The planted case did not fire at ' + esc(isFinite(ran) ? zt(ran) : "the last run") + ": " + esc(PROOF.why || "no flag") +
       ". A quiet map may mean a broken rule, not a quiet sky.</b> " + when + "." + why;
@@ -154,6 +156,7 @@
     if (l) l.innerHTML = list();
     var pr = D.getElementById("ad-proof");
     if (pr) pr.innerHTML = proofLine();
+    if (W.OSAP_DARKFLEET && W.OSAP_DARKFLEET.paint) W.OSAP_DARKFLEET.paint(); // the Dark fleet register (owner only) sits under this list
     if (W.OSAP_LEGEND) W.OSAP_LEGEND.set("airdark", st.on ? "<h3>Aircraft gone quiet mid-flight</h3>" +
       [[COL.quiet, "Gone quiet (last report; dashed: where it would be)"], [COL.back, "Heard again (dashed: the gap)"], [COL.trail, "Its flight before"], [COL.box, "Hot-spot box (dashed)"], [COL.gap, "Receiver gap at the last sweep (grey: too few other aircraft heard to test)"], [COL.area, "Area while quiet (pink: solid most likely, dashed the furthest it could reach)"]]
         .map(function (r) { return '<p class="mlkey" style="margin:2px 0"><span style="background:' + r[0] + '"></span>' + esc(r[1]) + "</p>"; }).join("") : "");
@@ -203,7 +206,7 @@
     d.innerHTML = '<label class="mlrow"><input type="checkbox" data-airdark="on"' + (st.on ? " checked" : "") + '><span><b>Aircraft gone quiet mid-flight</b><i>Aircraft that stopped broadcasting their position in flight at 10 hot spots while receivers there still heard others. Checked every five minutes.</i></span></label>' +
       '<p class="mlkey" id="ad-st"></p><div id="ad-list"></div><p class="mlkey" id="ad-proof"></p>' +
       '<p class="mlkey"><button type="button" class="btn" data-adexport="1" style="min-height:44px">Export for a deep dive</button> <span id="ad-exst" role="status"></span></p>' +
-      '<p class="mlkey">Flagged when an aircraft that was broadcasting regularly, at 8,000 ft or more and 150 kt or more, 25 nm or more from any airfield, is not heard for 10 minutes by two or more sweeps that asked the receivers where it was and where it would be. Going quiet is not proof of anything: many military and state aircraft fly with position broadcasts off as a matter of routine, transponders fail, receivers drop out. Registrations are not shown.</p>';
+      '<p class="mlkey">Flagged when an aircraft that was broadcasting regularly, at 8,000 ft or more and 150 kt or more, and not possibly landing (descending with an airport within reach, or below 15,000 ft within 12 nm of a large or medium airport), is not heard for 10 minutes by two or more sweeps that asked the receivers where it was and where it would be. Going quiet is not proof of anything: many military and state aircraft fly with position broadcasts off as a matter of routine, transponders fail, receivers drop out. Registrations are not shown.</p>';
     air.appendChild(d);
     d.addEventListener("change", function (e) { var t = e.target; if (t.dataset && t.dataset.airdark === "on") { st.on = t.checked; save(); run(); } });
     d.addEventListener("click", function (e) {
