@@ -27,6 +27,7 @@ import { SEA, SEA_KEEP_D, COAST_DEG, seaFlags, keepSea, markSites, aisCheck } fr
 import { WARZONE, WAR_DELAY_D, WAR_RING_KM, ZONES, warZones, outsideZones } from "./rfi_warzone.mjs";
 import { WATCH, WATCH_KEEP_D, keepWatch, watchReport, watchAlerts } from "./rfi_watch.mjs";
 import { SCORE, SCORE_KEEP, scorecard, scoreDue, scoreLine } from "./rfi_score.mjs";
+import { proofStep, proofLine } from "./rfi_proof.mjs";
 import { ccsAt } from "./geo_cc.mjs";
 import { SOURCE as AIS_SOURCE } from "./darkships_lib.mjs";
 import { usable } from "./nc_strip.mjs";
@@ -277,6 +278,14 @@ if (!BBOX && process.env.SCORE !== "off" && (process.env.SCORE === "now" || scor
     state.score = (Array.isArray(state.score) ? state.score : []).concat([card]).slice(-SCORE_KEEP);
   } catch (e) { cardErr = String(e.message || e).slice(0, 120); }
 }
+// proof-v1 (tools/rfi_proof.mjs): the planted case. A frozen known positive (a public civil weather radar's own passes, kept only
+// in the sealed state) is replayed through the live rules every run; when it no longer fires, the run goes red after the files are
+// written. Area test runs (BBOX) are left out.
+let pf = null;
+if (!BBOX && process.env.PROOF !== "off") {
+  pf = proofStep(state.proof, { sites, scenes: state.scenes, kept, refs: refsK, now });
+  if (pf.proof) state.proof = pf.proof;
+}
 // wz-v1 (tools/rfi_warzone.mjs, Shane 7 Dec 2026 "tools, not targets"): inside an active war zone only the picture of
 // WAR_DELAY_D days ago leaves the job, as coarse rings without fix, pass lines or outline. After the scorecard, so its numbers
 // stay comparable; before anything is written, so no precise or recent position inside a zone reaches rfi.json or rfi-new.json.
@@ -299,6 +308,8 @@ const body = {
   src: { name: SOURCE.name, host: SOURCE.host, lic: SOURCE.lic, credit: SOURCE.credit, nc: SOURCE.nc },
   window: { days: WINDOW_D, recent: RECENT_D, oldest, newest, complete: !!(state.bf && Date.parse(state.bf) <= winFrom + DAY), holes: holes(state.scenes, now, NEW_DAYS) },
   refs: refsSrc, acc, bbox: BBOX || undefined, counts, sites,
+  // proof-v1: whether the frozen known positive still fires (numbers and dates only; the fixture stays in the sealed state)
+  proof: pf ? pf.out : undefined,
   // cov-v1: where any pass of the window looked (the map shades where none did)
   cov: coverage(state.scenes, now),
   // sea-v1: single-pass flags at sea, newest first; those inside a site are left out (the site has them)
@@ -327,6 +338,7 @@ fs.writeFileSync(path.join(OUT, "rfi-new.json"), JSON.stringify(nw) + "\n");
 fs.writeFileSync(path.join(OUT, "score.json"), JSON.stringify({ schema: "osap-rfi-score/1", v: SCORE, rules: RULES, fix: FIX, conf: CONF, built: body.built, hist: Array.isArray(state.score) ? state.score : [] }) + "\n");
 if (card) console.log(scoreLine(card));
 if (cardErr) console.error("scorecard failed: " + cardErr);
+if (pf) console.log(proofLine(pf.out));
 const noM = (s) => { const c = { ...s }; delete c._m; return c; };
 const st = { ...state, scenes: state.scenes.map(noM), watch: { ...state.watch, scenes: Object.fromEntries(Object.entries(state.watch.scenes).map(([k, v]) => [k, noM(v)])) } };
 fs.writeFileSync(path.join(OUT, "state.json.gz"), zlib.gzipSync(JSON.stringify(st)));
@@ -335,6 +347,8 @@ console.log(`rfi ${RULES}: listed ${listed.length}, read ${got} new scenes (${fl
   `(${counts.new} new, ${counts.quiet} quiet), ${counts.fixed} placed by crossing passes (bursts on ${counts.bursts} scenes, ${bGot} read this run; ${counts.keptLines} older lines kept from ${counts.keptDays} days, ${lBf} days backfilled); ${Math.round((Date.now() - t0) / 1000)} s` + (acc ? `; answer key: ${acc.groups.in.hit}/${acc.groups.in.n} in-band radars within ${acc.km} km, ${nearN} sites with a known radar or airfield near` : "; answer key not read (" + refsErr + ")") +
   `; war zones ${wz.dropped} held back, ${wz.delayed} shown coarse as of ${wz.asOf}; at sea ${counts.sea} single-pass flags (${aisDone} AIS-checked, token ${aisTok}); watch ${counts.run.watchScenes} scenes kept, ${counts.run.watchAlerts} new alerts` + (firstWatch ? " (baseline run)" : "") + (listErr ? "; ERROR " + listErr : ""));
 if (listFails && !listed.length && !got) process.exit(1);
+// proof-v1: the detector could not flag its own known positive. The files above are still published; the red run is the alarm
+if (pf && pf.red) { console.error("PROOF FAILED: the frozen known positive did not fire under the live rules (" + proofLine(pf.out) + ")"); process.exit(1); }
 // stuck data (Shane 20 Nov: "we can't afford to have stuck data. Ever."): scenes were waiting and none could be read for want of
 // an access token. The files above are still published; the red run is the alarm
 if (/^access token/.test(listErr) && queue.length && !got) { console.error("stuck: " + queue.length + " scenes waiting, no access token"); process.exit(1); }
