@@ -20,11 +20,22 @@ for (const s of IX) {
   // grey mode (s2planes-g1): the same answers, plus the grey military aircraft v1 misses (Gulf of Mexico, 20 Oct 2026)
   const g = L.detect({ b02: B[0], b08: B[1], b03: B[2], b04: B[3], w: s.w, h: s.h, off: s.off, grey: true });
   ok(g.rules === "s2planes-g1" && g.found.length === s.planesGrey && g.found.every((f) => f.bands === (s.planes ? undefined : 3)), `${s.name}: grey mode ${s.planesGrey} find(s)` + (s.note ? " (" + s.note + ")" : ""), g.found);
+  // calibrated rules (s2planes-g2): the same answers as grey mode on every cut-out (town negatives stay empty), each find measured
+  const t = L.detect({ b02: B[0], b08: B[1], b03: B[2], b04: B[3], w: s.w, h: s.h, off: s.off, tuned: true });
+  ok(t.rules === "s2planes-g2" && t.found.length === s.planesGrey && t.found.every((f) => f.m && f.m.pv.length === 4 && f.m.sum.length === 4 && f.m.area.length === 4 && f.m.bg.length === 4), `${s.name}: calibrated rules ${s.planesGrey} find(s), with measurements`, t.found.map((f) => f.m && f.m.sum));
   for (const f of r.found) {
     const o = L.readOut(f, { trackDeg: 192 });
     ok(f.rms <= 0.6 && o.app >= 40 && o.app <= 480, `${s.name}: fits the band timing and an aircraft's apparent speed`, { rms: f.rms, app: o.app });
   }
 }
+
+// ---- where and when a pass saw an aircraft (s2place-v1) ----
+ok(L.S2PLACE === "s2place-v1", "placement model is named");
+ok(Math.abs(L.s2Time(0, 0, 1) / 1000 - (0.5025 - 6.69)) < 1e-6 && Math.abs(L.s2Time(0, 10000, 1) / 1000 - (0.5025 - 6.69 + 14.43)) < 1e-6, "line time grows 1.443 ms a row on an odd strip");
+ok(Math.abs((L.s2Time(0, 5000, 1) - L.s2Time(0, 5000, -1)) / 1000 - 3.11) < 1e-6 && Math.abs(L.s2Time(0, 5000, 0) - (L.s2Time(0, 5000, 1) + L.s2Time(0, 5000, -1)) / 2) < 1e-6, "odd and even strips 3.11 s apart; unknown strip takes the mean");
+const sh = L.s2Shift(10000, 10, 90);
+ok(Math.abs(sh[0] + 10000 * Math.tan(Math.PI / 18)) < 1e-6 && Math.abs(sh[1]) < 1e-6, "viewing parallax: 10 km up at 10 degrees, satellite to the east: seen 1.76 km west", sh);
+ok(L.s2Shift(0, 10, 90)[0] === -0 || L.s2Shift(0, 10, 90)[0] === 0, "on the ground: no shift");
 
 // ---- synthetic scenes ----
 function scene(w, h, objs, opts = {}) {

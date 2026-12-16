@@ -1,0 +1,112 @@
+name: Refresh free sources for the owner's account
+
+# Free sources on the owner's account, part 2 (docs/LOCKED_FEATURES.md; Shane 16 Dec 2026: "Add all the free data feeds to my
+# unsold locked account"). The paid version's jobs leave non-commercial (nc) layers out before they commit. The owner's account
+# is not sold, so this job builds those layers again here, in its own checkout, with nothing stripped, and keeps a sealed copy
+# of every file that holds nc records (tools/owner_twin.mjs) on the live-ownerfree branch. netlify/edge-functions/osap-data.js
+# serves those copies, opened, to the owner's account only. Nothing here is committed to main, and nothing public changes.
+# Layers (whole-file nc layers, rebuilt once a day; the paid build has none of them):
+#   OpenAIP restricted, danger and prohibited airspace (CC BY-NC 4.0)      data/live/airspace/
+#   UN Register of Conventional Arms (UN terms, non-commercial)            data/live/milref/unroca/
+#   IMF PortWatch chokepoint transits (IMF terms, not cleared commercially) data/live/choke/index.json
+#   Ookla measured mobile coverage (CC BY-NC-SA 4.0), when a new quarter is out; otherwise last copy kept   data/comms/cov/
+# Never here: OpenSky Network and SIPRI (their terms bar company use even internally). MILREF_SIPRI=0, and owner_twin.mjs refuses
+# a file from either, so a wrong setting cannot publish one even sealed.
+on:
+  schedule:
+    - cron: "53 5 * * *"
+  workflow_dispatch:
+    inputs:
+      cov:
+        description: "Rebuild Ookla coverage even when the quarters have not changed"
+        required: false
+        default: "false"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: refresh-ownerfree-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  ownerfree:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      # the free version: every source is asked (this job's output is sealed for the owner, never committed to main)
+      OSAP_COMMERCIAL: ""
+      # main publishes to live-ownerfree, the page's source; a test run on any other branch publishes to live-ownerfree-test
+      TARGET: ${{ github.ref == 'refs/heads/main' && 'live-ownerfree' || 'live-ownerfree-test' }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: ${{ github.ref }}
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 20
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: "3.11"
+      - name: Read the last sealed copies (unchanged files keep them)
+        run: |
+          mkdir -p /tmp/prev
+          if git fetch -q --depth=1 origin "refs/heads/live-ownerfree:refs/remotes/origin/live-ownerfree"; then git archive origin/live-ownerfree | tar -x -C /tmp/prev; fi
+          ls /tmp/prev | head
+      - name: Restricted, danger and prohibited airspace (OpenAIP, CC BY-NC 4.0)
+        timeout-minutes: 10
+        env:
+          FORCE: "1"
+        run: node tools/refresh_openaip.mjs
+        continue-on-error: true
+      - name: UN Register of Conventional Arms (UN terms; SIPRI never)
+        timeout-minutes: 25
+        env:
+          MILREF_SIPRI: "0"
+          MILREF_BUDGET_MIN: "20"
+        run: node tools/refresh_milref.mjs
+        continue-on-error: true
+      - name: Chokepoint ship transits (IMF PortWatch)
+        timeout-minutes: 10
+        run: node tools/refresh_choke.mjs
+        continue-on-error: true
+      - name: Measured mobile coverage (Ookla), when a new quarter is out
+        timeout-minutes: 25
+        continue-on-error: true
+        run: |
+          B=https://ookla-open-data.s3.amazonaws.com
+          keys=$(for y in $(date -u +%Y) $(( $(date -u +%Y) - 1 )); do
+            curl -sf "$B/?list-type=2&prefix=parquet/performance/type=mobile/year=$y/" | grep -o '<Key>[^<]*_performance_mobile_tiles.parquet</Key>' | sed 's/<[^>]*>//g'
+          done | sort | tail -2)
+          [ "$(echo "$keys" | wc -l)" = 2 ] || { echo "could not list the bucket"; exit 1; }
+          args=""; periods=""
+          for k in $keys; do p=$(echo "$k" | sed -E 's/.*year=([0-9]+)\/quarter=([0-9]).*/\1-Q\2/'); args="$args $p=/tmp/$p.parquet"; periods="$periods$p "; done
+          have=$(cat /tmp/prev/cov-periods.txt 2>/dev/null || echo none)
+          echo "have $have, newest $periods"
+          if [ "$have" = "$periods" ] && [ -d /tmp/prev/data/comms/cov ] && [ "${{ inputs.cov }}" != "true" ]; then echo "up to date: the last sealed copy is kept"; exit 0; fi
+          python -m pip install --quiet pyarrow
+          for k in $keys; do p=$(echo "$k" | sed -E 's/.*year=([0-9]+)\/quarter=([0-9]).*/\1-Q\2/'); curl -sfL -o "/tmp/$p.parquet" "$B/$k"; done
+          rm -rf data/comms/cov && python tools/build_comms_coverage.py data/comms/cov $args
+          echo "$periods" > /tmp/cov-periods.txt
+          du -sh data/comms/cov
+      - name: Seal every file that holds non-commercial records, for the owner key
+        run: |
+          paths="data/live/airspace data/live/milref data/live/choke"
+          [ -f /tmp/cov-periods.txt ] && paths="$paths data/comms/cov"
+          node tools/owner_twin.mjs --out /tmp/twin --prev /tmp/prev $paths
+          # coverage not rebuilt this run: keep last run's sealed folder and its manifest entries as they were
+          if [ ! -f /tmp/cov-periods.txt ] && [ -d /tmp/prev/data/comms/cov ]; then
+            mkdir -p /tmp/twin/data/comms && cp -r /tmp/prev/data/comms/cov /tmp/twin/data/comms/
+            cp /tmp/prev/cov-periods.txt /tmp/cov-periods.txt
+            node -e 'const fs=require("fs");const m=JSON.parse(fs.readFileSync("/tmp/twin/_manifest.json"));const p=JSON.parse(fs.readFileSync("/tmp/prev/_manifest.json"));m.files=[...new Set([...m.files,...p.files.filter((f)=>f.startsWith("data/comms/cov/"))])].sort();fs.writeFileSync("/tmp/twin/_manifest.json",JSON.stringify(m));'
+          fi
+          [ -f /tmp/cov-periods.txt ] && cp /tmp/cov-periods.txt /tmp/twin/
+          node tools/seal_owner.mjs --check $(cd /tmp/twin && find data -type f | sed 's|^|/tmp/twin/|')
+          node -e 'const m=require("/tmp/twin/_manifest.json");console.log(m.files.length+" files for the owner account; by folder:");const c={};for(const f of m.files){const k=f.split("/").slice(0,3).join("/");c[k]=(c[k]||0)+1}console.log(c)'
+      - name: Publish to the owner-only branch
+        run: |
+          git config user.name "asap-ownerfree[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          rm -rf /tmp/ownerwt && git worktree add -q --detach /tmp/ownerwt
+          cd /tmp/ownerwt && git checkout -q --orphan ownerfree && git rm -rfq . 2>/dev/null; cp -r /tmp/twin/. . && git add -A &&
+            git commit -qm "Free sources for the owner's account $(date -u +%FT%H:%MZ)" && git push -q -f origin "HEAD:refs/heads/$TARGET"
