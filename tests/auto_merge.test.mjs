@@ -1,6 +1,6 @@
 // Unit checks of the auto-merge decision (tools/auto_merge.mjs): only PRs that meet the ready bar merge on their own.
 // Run from the repo root: node tests/auto_merge.test.mjs
-import { decide, orderNotes, codeCommitsMissing, needsDispatch } from "../tools/auto_merge.mjs";
+import { decide, orderNotes, codeCommitsMissing, needsDispatch, ownPushParked } from "../tools/auto_merge.mjs";
 let fails = 0;
 function ok(c, m) { console.log((c ? "PASS " : "FAIL ") + m); if (!c) fails++; }
 const REPO = "o/r";
@@ -53,6 +53,18 @@ const botMerge = { author: { login: "github-actions[bot]" }, commit: { message: 
 ok(needsDispatch(pr(), [], botMerge), "the bot's own update with no checks yet: start Check index.html on it");
 ok(!needsDispatch(pr(), green, botMerge), "checks already on the updated head: no second start");
 ok(!needsDispatch(pr(), [], { author: { login: "01shane89-jpg" }, commit: { message: "Merge branch 'main' into claude/x" } }), "a person's own update starts its checks itself: no dispatch");
+
+// the bot's own update push parks a pull_request run at action_required -> "unstable" (16 Dec, #1205 run 49729594387)
+const wr = (event, login, conclusion, status = "completed") => ({ event, actor: { login }, conclusion, status });
+const own = [wr("pull_request", "github-actions[bot]", "action_required"), wr("workflow_dispatch", "github-actions[bot]", "success")];
+ok(ownPushParked(own), "only the bot's own parked pull_request run: counts as the bot's own");
+ok(!ownPushParked([wr("pull_request", "someone", "action_required")]), "a stranger's run waiting for approval: not ours");
+ok(!ownPushParked([...own, wr("pull_request", "01shane89-jpg", "failure")]), "a red run as well: not ours to excuse");
+ok(!ownPushParked([wr("workflow_dispatch", "github-actions[bot]", "success")]), "nothing parked: false");
+ok(decide(pr({ mergeable_state: "unstable" }), green, open, REPO, [], true).merge, "unstable only from our own parked run, all green: merges");
+ok(!decide(pr({ mergeable_state: "unstable" }), green, open, REPO, [], false).merge, "unstable for any other reason: waits");
+ok(!decide(pr({ mergeable_state: "unstable" }), [...green, run("Header rules", null, "queued")], open, REPO, [], true).merge, "unstable path: any check still running waits");
+ok(!decide(pr({ mergeable_state: "dirty" }), green, open, REPO, [], true).merge, "a conflict is never excused");
 
 console.log(fails ? `${fails} FAILED` : "all passed");
 process.exit(fails ? 1 : 0);

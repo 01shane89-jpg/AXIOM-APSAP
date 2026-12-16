@@ -4,7 +4,11 @@
 //
 // A PR merges when ALL of these hold on its current head:
 //   - open, based on main, not a draft, head branch in this repository (never a fork)
-//   - mergeable_state "clean" (no conflicts; GitHub's "unknown" waits for the next run)
+//   - mergeable_state "clean" (no conflicts; GitHub's "unknown" waits for the next run). One exception: "unstable" is
+//     accepted when the only thing making it so is this bot's own update push. That push (as github-actions[bot]) starts
+//     a pull_request run of "Check index.html" that GitHub parks at action_required; the bot runs the same checks by
+//     workflow_dispatch instead (below). Then every check run on the head must be finished and green by our own rules.
+//     (16 Dec: #1205, #1210, #1218 sat at "unstable" forever after their update.)
 //   - map-smoke, required-lines and carry-webkit finished "success" on the head commit
 //   - no check run on the head commit failed, timed out or needs action
 //   - its checks ran on top of every code change on main (16 Dec 2026 CEO brief, Shane "action all"): if a person's
@@ -53,13 +57,15 @@ export function orderNotes(body) {
 
 // The decision for one PR. pr = pulls/N JSON; runs = check runs on the head; state(n) = "open"|"closed"|"merged".
 // missing = codeCommitsMissing(...) for the head (undefined = not checked, e.g. older callers).
-export function decide(pr, runs, state, repo, missing) {
+// ownParked = the head's only action_required workflow runs are this bot's own pushes (see ownPushParked).
+export function decide(pr, runs, state, repo, missing, ownParked = false) {
   const why = [];
   if (pr.state !== "open") why.push("not open");
   if (pr.draft) why.push("draft");
   if (pr.base?.ref !== "main") why.push("based on " + pr.base?.ref + ", not main");
   if (pr.head?.repo?.full_name !== repo) why.push("from a fork");
-  if (pr.mergeable_state !== "clean") why.push("mergeable_state " + pr.mergeable_state);
+  const unstableOk = pr.mergeable_state === "unstable" && ownParked;
+  if (pr.mergeable_state !== "clean" && !unstableOk) why.push("mergeable_state " + pr.mergeable_state);
   for (const l of pr.labels || []) if (HOLD_LABEL.test(l.name)) why.push("label " + l.name);
   if (missing && missing.length) why.push(BEHIND + " by " + missing.length + " code commit(s): " + missing.slice(0, 3).join(", "));
   const notes = orderNotes(pr.body);
@@ -74,10 +80,20 @@ export function decide(pr, runs, state, repo, missing) {
     else if (r.conclusion !== "success") why.push(name + " " + r.conclusion);
   }
   for (const r of latest.values()) if (r.status === "completed" && BAD.has(r.conclusion)) why.push(r.name + " " + r.conclusion);
+  if (unstableOk) for (const r of latest.values()) if (r.status !== "completed") why.push(r.name + " still running");
   const reasons = [...new Set(why)];
   // Bring it up to date only when being behind is the one thing left besides checks that never ran on this head.
   const rest = reasons.filter((w) => !w.startsWith(BEHIND));
   return { merge: reasons.length === 0, why: reasons, update: reasons.length > 0 && rest.length === 0 };
+}
+
+// workflowRuns = GET actions/runs?head_sha=<head>. True when there is at least one action_required run and every one is a
+// pull_request run started by github-actions[bot] (the bot's own update push), and no run failed.
+export function ownPushParked(workflowRuns) {
+  const parked = (workflowRuns || []).filter((w) => w.conclusion === "action_required");
+  if (!parked.length) return false;
+  if ((workflowRuns || []).some((w) => w.status === "completed" && BAD.has(w.conclusion) && w.conclusion !== "action_required")) return false;
+  return parked.every((w) => w.event === "pull_request" && w.actor?.login === "github-actions[bot]");
 }
 
 // The head is the bot's own "bring up to date" merge and no check run exists on it yet: start the checks by hand.
@@ -119,7 +135,9 @@ async function main() {
     const cmp = await api(`/compare/${pr.head.sha}...main`);
     // compare lists at most 250 commits; past that (or if it fails) count it as behind, the safe side
     const missing = !cmp.ok || cmp.json.total_commits > (cmp.json.commits || []).length ? ["(more than the compare API lists)"] : codeCommitsMissing(cmp.json.commits);
-    let d = decide(pr, runs, state, repo, missing);
+    let parked = false;
+    if (pr.mergeable_state === "unstable") { const w = await api(`/actions/runs?head_sha=${pr.head.sha}&per_page=100`); parked = w.ok && ownPushParked(w.json.workflow_runs); }
+    let d = decide(pr, runs, state, repo, missing, parked);
     if (!d.merge && !pr.draft && pr.head?.repo?.full_name === repo && !missing.length) {
       const head = (await api(`/commits/${pr.head.sha}`)).json;
       if (needsDispatch(pr, runs, head)) {
