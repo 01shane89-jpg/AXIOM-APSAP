@@ -86,7 +86,7 @@ const ships = json(await src("Dark ships (OSAP dark-v1, own AIS sources)", () =>
 // the ships layer is off in the sold version (darkships.json "off"): it answered, but it watched nothing, so it is not a working sensor
 const shipsOff = !!(ships && ships.off);
 if (shipsOff) { const s = sources.find((x) => /^Dark ships/.test(x.name)); if (s) Object.assign(s, { ok: false, off: ships.off.why || "off" }); }
-const planes = json(await src("Aircraft gone quiet (OSAP airdark-v1)", () => get(RAW + "/live-air/dark.json"), "dark.json"));
+const planes = json(await src("Aircraft gone quiet (OSAP airdark)", () => get(RAW + "/live-air/dark.json"), "dark.json"));
 const quakes = readJs("data/live/quakes.js"), ioda = readJs("data/live/outages.js");
 sources.push({ name: "USGS seismic events", ok: !!quakes }, { name: "IODA internet outages", ok: !!ioda });
 

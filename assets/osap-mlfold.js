@@ -178,7 +178,9 @@
     var q = nav && nav.querySelector("input") ? nav.querySelector("input").value.trim().toLowerCase() : "";
     if (!on) {
       /* one layer at a time, like turning them on: 56 layers switched off in one go held the page for as long as they all
-         took to clear (a test browser on main, 15 Dec 2026, never came back), and the map could not be used meanwhile */
+         took to clear (a test browser on main, 15 Dec 2026, never came back), and the map could not be used meanwhile.
+         At the same pace as turning on (160 ms): at 40 ms a test browser still stalled twice, both times just after the flight
+         restrictions and sea warnings were redrawn (16 Dec 2026); the 160 ms pace on the way on has never stalled */
       var todo = ALL.on.slice().reverse(), off = 0;
       ALL.busy = true; ALL.offing = true; ALL.on = []; allBtn();
       (function step() {
@@ -186,7 +188,7 @@
         if (!i) { ALL.busy = false; ALL.offing = false; allNote(off ? off + " layers turned off again." : ""); allBtn(); paint(); return; }
         if (i.isConnected && i.checked && !i.disabled) { i.click(); off++; }
         allNote("Turning off " + rowName(i).replace(/^(.{40}).+$/, "$1…") + " (" + todo.length + " to go)");
-        ALL.t = setTimeout(step, 40);
+        ALL.t = setTimeout(step, 160);
       })();
       return;
     }

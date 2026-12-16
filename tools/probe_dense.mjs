@@ -83,7 +83,8 @@ const C = [
   ["ooni-agg", "https://api.ooni.io/api/v1/aggregation?probe_cc=MM&since=" + yday + "&until=" + today + "&axis_x=test_name"],
   // sanctions and governance
   ["un-sc-sanctions", "https://scsanctions.un.org/resources/xml/en/consolidated.xml"],
-  ["uk-sanctions", "https://ofsistorage.blob.core.windows.net/publishlive/2022format/ConList.csv"],
+  // the OFSI consolidated list (ofsistorage ConList.csv) closed to the public 26 Oct 2026 ("PublicAccessNotPermitted"); the feed reads the FCDO list
+  ["uk-sanctions", "https://sanctionslist.fcdo.gov.uk/docs/UK-Sanctions-List.csv"],
   ["ca-sanctions", "https://www.international.gc.ca/world-monde/assets/office_docs/international_relations-relations_internationales/sanctions/sema-lmes.xml"],
   ["opensanctions-index", "https://data.opensanctions.org/datasets/latest/sanctions/index.json"],
   ["opensanctions-stats", "https://data.opensanctions.org/datasets/latest/default/statistics.json"],
