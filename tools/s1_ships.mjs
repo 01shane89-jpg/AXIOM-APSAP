@@ -214,6 +214,15 @@ export function matchAis(targets, ais, t, o = {}) {
   return { targets: out, ais_ships: inView.length, ais_unmatched: inView.filter((s) => !usedS.has(s.f.mmsi)).map((s) => ({ mmsi: String(s.f.mmsi), lat: +s.la.toFixed(4), lon: +s.lo.toFixed(4), sog: s.f.sog })) };
 }
 
+/** tiles overlap at their edges (each read covers whole pixels), so a ship on an edge is found twice: keeps the larger of two
+    targets within DEDUPE_M metres (also used when one pass's tiles are merged) */
+export const DEDUPE_M = 100;
+export function dedupe(targets, m = DEDUPE_M) {
+  const out = [];
+  for (const g of [...targets].sort((a, b) => b.px - a.px)) if (!out.some((h) => km(g.lat, g.lon, h.lat, h.lon) * 1000 <= m)) out.push(g);
+  return out;
+}
+
 /** marks targets that sit within FIXED_M of targets found on FIXED_PASSES or more earlier passes (`prev`: arrays of [lat, lon] per pass) */
 export function markFixed(targets, prev, o = {}) {
   const M = (o.fixedM ?? FIXED_M) / 1000, need = o.passes ?? FIXED_PASSES;

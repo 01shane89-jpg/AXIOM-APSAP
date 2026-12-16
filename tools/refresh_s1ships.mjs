@@ -11,7 +11,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { search, readBox } from "./s1_scenes.mjs";
-import { RULES, AOIS, PREV_PASSES, FIXED_READY, tiles, landGrid, seaMask, detect, markFixed, matchAis, classify, snapReports } from "./s1_ships.mjs";
+import { RULES, AOIS, PREV_PASSES, FIXED_READY, tiles, landGrid, dedupe, seaMask, detect, markFixed, matchAis, classify, snapReports } from "./s1_ships.mjs";
 import { nearCovered } from "./darkships_lib.mjs";
 import { runPlanted } from "./s1_ships_planted.mjs";
 
@@ -88,6 +88,7 @@ for (const [id, name, bb, ais] of AOIS) {
       T.p = T.p.slice(0, PREV_PASSES);
       read++;
     }
+    pass.targets = dedupe(pass.targets);
     pass.counts = {};
     for (const g of pass.targets) pass.counts[g.status] = (pass.counts[g.status] || 0) + 1;
     state.done[id + "|" + k] = now;

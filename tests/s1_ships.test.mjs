@@ -53,6 +53,9 @@ ok(lab3.find((x) => x.lat === B.lat).status === "fixed_check_pending", "too few 
 // an AIS ship is used once
 const two = S.matchAis([{ ...A }, { ...A, lat: A.lat + 0.002 }], [ais[0]], t);
 ok(two.targets.filter((g) => g.ais).length === 1, "one AIS ship matches one target only");
+// a ship on a tile edge is found by both tiles: one target kept, the larger
+const dd = S.dedupe([{ lat: 24.9, lon: 119.9, px: 40 }, { lat: 24.9003, lon: 119.9, px: 30 }, { lat: 24.91, lon: 119.9, px: 5 }]);
+ok(dd.length === 2 && dd[0].px === 40, "a ship found twice on a tile edge is kept once");
 // moving reports: forward and back along the course
 const f = { la: 60, lo: 25, t, sog: 10, cog: 0 };
 ok(S.moveTo(f, t + 36e5)[0] > 60.16 && S.moveTo(f, t - 36e5)[0] < 59.84, "a report is moved forward in time along its course and back against it");
