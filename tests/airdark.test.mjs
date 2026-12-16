@@ -159,5 +159,22 @@ ok(Math.abs(airfieldNm(g, 32.0, 52.0) - A.nm(32, 52, 32.1, 52.1)) < 0.01 && airf
   ok(Array.isArray(A.publish(st, "x", []).cells) && A.publish(st, "x", []).cells.length === c.length, "the published file carries the cells");
 }
 
+// seven-day history for owner deep dives (sealed dark-history.json)
+{
+  const day = 86400, ev = (hex, t, o = {}) => ({ k: "quiet", hex, last_t: t - 900, t, ...o });
+  let h = A.history(null, { events: [ev("aaa001", SW(0))], cand: { aaa001: {} }, cells: [[1, 2, 0, 0], [1, 3, 5, 1]] }, SW(0), { asked: 49, heard: 900 });
+  ok(h.schema === "osap-airdark-history/1" && h.rules === A.RULES && Object.keys(h.events).length === 1 && h.sweeps.length === 1 && h.sweeps[0].join() === [SW(0), 49, 900, 1, 1, 1].join(), "first sweep: one flag, one sweep line [t, asked, heard, watched, open, gap cells]", h.sweeps[0]);
+  h = A.history(h, { events: [ev("aaa001", SW(0), { misses: 5 })], cand: {} }, SW(0), { asked: 49, heard: 900 });
+  ok(Object.keys(h.events).length === 1 && h.sweeps.length === 1 && h.events["aaa001-" + (SW(0) - 900)].misses === 5, "the same sweep written twice: one sweep line, the flag kept once in its latest form");
+  h = A.history(h, { events: [ev("bbb002", SW(1))] }, SW(1), { asked: 49, heard: 880 });
+  ok(Object.keys(h.events).length === 2 && h.sweeps.length === 2, "a flag that has left the 24 h file stays in the history");
+  h = A.history(h, { events: [] }, SW(0) + 8 * day, { asked: 49, heard: 870 });
+  ok(Object.keys(h.events).length === 0 && h.sweeps.length === 1, "older than seven days: dropped");
+  const big = { events: Array.from({ length: A.HIST_MAX + 5 }, (_, i) => ev("c" + i, SW(0) + i)) };
+  h = A.history(null, big, SW(0) + A.HIST_MAX + 5, null);
+  ok(Object.keys(h.events).length === A.HIST_MAX && !h.events["c0-" + (SW(0) - 900)] && h.sweeps.length === 0, "at most HIST_MAX flags, oldest dropped first; no sweep line without a sweep");
+  ok(!JSON.stringify(h).includes('"reg"'), "no registrations in the history");
+}
+
 console.log(fails ? `${fails} FAILED` : "ALL PASS");
 process.exit(fails ? 1 : 0);

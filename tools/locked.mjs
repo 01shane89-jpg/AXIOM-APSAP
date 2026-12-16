@@ -60,6 +60,13 @@ export const LOCKED = [
     jobs: [".github/workflows/refresh-air.yml"],
   },
   {
+    // its own feature so a name grant of airdark does not reach it: the owner only (Shane 15 Dec 2026, sealed export plan)
+    id: "airdark-export", name: "Aircraft gone quiet: seven-day export for owner deep dives (dark-history.json)",
+    kind: "SIGINT / MASINT", groups: [], assets: [],
+    live: { "live-air": ["dark-history.json"] },
+    jobs: [".github/workflows/refresh-air.yml"],
+  },
+  {
     id: "orbits", name: "Aircraft orbit and racetrack finder (milpat-v1)",
     kind: "SIGINT / MASINT", groups: [], assets: [],
     live: { "live-drones": ["orbits.json"] },
