@@ -246,7 +246,7 @@ export const QA_FEATURES = {
    "name": "Flash alerts",
    "tier": "free",
    "where": "Today and Alerts",
-   "check": "Serious events appear as flash; no duplicates of the same event."
+   "check": "Reported attacks, deaths and hazards appear as flash; no duplicates of the same event."
   },
   {
    "id": "tabs-datasets",
