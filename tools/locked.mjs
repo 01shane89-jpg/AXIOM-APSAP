@@ -53,9 +53,21 @@ export const LOCKED = [
     jobs: [".github/workflows/refresh-darkships.yml"],
   },
   {
+    id: "darkfleet", name: "Dark fleet register: the owner's own list of aircraft and ships to watch after they went dark, with his grades (Shane 16 Dec 2026)",
+    kind: "SIGINT / MASINT", groups: [], assets: ["assets/osap-darkfleet.js"], live: {}, jobs: [],
+  },
+  {
     id: "airdark", name: "Aircraft gone quiet mid-flight near hot spots",
     kind: "SIGINT / MASINT", groups: [], assets: ["assets/osap-airdark.js"],
-    live: { "live-air": ["dark.json", "dark-state.json"] },
+    // dark-proof.json: the planted case result (tools/airdark_proof.mjs); its recorded flight is data/locked/airdark-proof.json, sealed
+    live: { "live-air": ["dark.json", "dark-state.json", "dark-proof.json"] },
+    jobs: [".github/workflows/refresh-air.yml"],
+  },
+  {
+    // its own feature so a name grant of airdark does not reach it: the owner only (Shane 15 Dec 2026, sealed export plan)
+    id: "airdark-export", name: "Aircraft gone quiet: seven-day export for owner deep dives (dark-history.json)",
+    kind: "SIGINT / MASINT", groups: [], assets: [],
+    live: { "live-air": ["dark-history.json"] },
     jobs: [".github/workflows/refresh-air.yml"],
   },
   {

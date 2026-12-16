@@ -12,7 +12,7 @@
 ["n7216884430",22.3291,53.2803,"sa",{"name":"مهبط ترابي","aeroway":"aerodrome"}],
 ["n7259046187",23.65818,53.72761,"ae",{"name":"مستشفى","amenity":"hospital"}],
 ["n8275218617",23.13276,53.79917,"ae",{"name:en":"Liwa Medical Centre L.L.C.","amenity":"clinic","phone":"+971 2 882 2877"}],
-["r2374996",22.51491,53.96333,"sa",{"name":"مطار شيبة","name:en":"Shaybah Airport","operator":"Saudi Aramco","aeroway":"aerodrome","icao":"OESB","wikidata":"Q2875920"}],
+["r2374996",22.51488,53.96777,"sa",{"name":"مطار شيبة","name:en":"Shaybah Airport","operator":"Saudi Aramco","aeroway":"aerodrome","icao":"OESB","wikidata":"Q2875920"}],
 ["r2877181",23.65884,53.81308,"ae",{"name":"Liwa Air Base","aeroway":"aerodrome","icao":"OMLW","military":"airfield","wikidata":"Q60747438"}],
 ["w1024173597",23.5488,53.29255,"ae",{"aeroway":"helipad"}],
 ["w1024175284",23.85859,53.63013,"ae",{"aeroway":"helipad"}],
@@ -79,6 +79,6 @@
 ["w391671359",23.4257,52.17975,"ae",{"aeroway":"helipad"}],
 ["w438422615",23.96458,52.37047,"ae",{"aeroway":"helipad"}],
 ["w452809620",23.89961,52.8017,"ae",{"amenity":"hospital"}],
-["w590294558",22.72905,52.07084,"sa",{"aeroway":"aerodrome"}],
+["w590294558",22.73136,52.07355,"sa",{"aeroway":"aerodrome"}],
 ["w635624294",23.87043,52.81078,"ae",{"amenity":"clinic","healthcare":"clinic"}],
 ["w832951448",23.96343,52.24414,"ae",{"aeroway":"helipad"}]]

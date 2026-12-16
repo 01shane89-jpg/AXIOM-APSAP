@@ -28,6 +28,7 @@ import { COMMERCIAL, usable } from "./nc_strip.mjs";
 import { FIELDS, row, str } from "./air_rows.mjs";
 import { EMERG, RULES as MILPAT } from "./milpat_lib.mjs";
 import * as airdark from "./airdark_lib.mjs";
+import * as airdarkAssess from "./airdark_assess.mjs";
 export { FIELDS, row };
 
 const OUT = process.argv[2] || "air-out";
@@ -37,8 +38,10 @@ const UA = "AXIOM-OSAP/1.0 (+https://01shane89-jpg.github.io/AXIOM-APSAP/; live 
 // sold version (OSAP_COMMERCIAL, tools/nc_strip.mjs): the sources with non-commercial terms (adsb.fi, OpenSky) are not asked
 const SRC = usable([
   { id: "fi", name: "adsb.fi", site: "https://adsb.fi/", url: (la, lo) => `https://opendata.adsb.fi/api/v3/lat/${la}/lon/${lo}/dist/250`,
+    hex: (h) => `https://opendata.adsb.fi/api/v2/hex/${h}`,
     licence: "adsb.fi open data terms", nc: true, track: "https://globe.adsb.fi/?icao={hex}", gap: 1100, wait429: 10000 },
   { id: "lol", name: "adsb.lol", site: "https://adsb.lol/", url: (la, lo) => `https://api.adsb.lol/v2/point/${la}/${lo}/250`,
+    hex: (h) => `https://api.adsb.lol/v2/hex/${h}`,
     licence: "ODbL 1.0", nc: false, track: "https://globe.adsb.lol/?icao={hex}", gap: 6000, wait429: 30000 },
 ]);
 const OSKY = { id: "osky", name: "OpenSky Network", site: "https://opensky-network.org/", url: "https://opensky-network.org/api/states/all",
@@ -94,10 +97,13 @@ async function main() {
   const C = circles(), sweep = ((prev && prev.sweep) | 0) + 1;
   const last = prev && Array.isArray(prev.circ) && prev.circ.length === C.length ? prev.circ : C.map(() => null);
   const todo = [];
-  C.forEach((c, i) => { if (last[i] == null || last[i] > 0 || (i + sweep) % EMPTY_EVERY === 0) todo.push(i); });
+  // gone-quiet hot spots (tools/airdark_lib.mjs BOXES): circles centred in a box are asked first in every sweep, so the rule's
+  // "two sweeps asked and did not hear" can happen there at all (the sold version asks only adsb.lol, ~49 circles a sweep)
+  const hot = new Set(C.map((c, i) => (airdark.boxOf(c[0], c[1]) ? i : -1)).filter((i) => i >= 0));
+  C.forEach((c, i) => { if (hot.has(i) || last[i] == null || last[i] > 0 || (i + sweep) % EMPTY_EVERY === 0) todo.push(i); });
   // busiest first, so a sweep cut short by the time budget loses the empty ocean, not Europe; circles never asked yet go by
   // latitude (the northern mid-latitudes carry most traffic)
-  const prior = (i) => (last[i] == null ? 1 - Math.abs(C[i][0] - 35) / 200 : last[i] + 1);
+  const prior = (i) => (hot.has(i) ? 1e9 : last[i] == null ? 1 - Math.abs(C[i][0] - 35) / 200 : last[i] + 1);
   todo.sort((a, b) => prior(b) - prior(a));
   const GS = gnss.readState(path.join(PREV, "gnss-state.json")), gClosed = gnss.roll(GS, Date.now());
   let gN = 0;
@@ -160,6 +166,7 @@ async function main() {
   const unasked = Math.max(0, todo.length - next);
 
   // carry on aircraft from the previous file whose circle was not asked this time, until their position is CARRY old
+  const heardNow = new Set(seen.keys()); // aircraft in this sweep's own replies, before any are carried on
   let carried = 0;
   const nowS = Date.now() / 1000, prevRows = new Map();
   try {
@@ -193,12 +200,34 @@ async function main() {
   if (FIELDS_G === undefined) FIELDS_G = process.env.AIRFIELDS ? tracks.loadAirfields(process.env.AIRFIELDS) : null;
   const TP = tracks.readTracks(PREV);
   const TR = tracks.step(TP, [...seen.values()], nowS, FIELDS_G), trOut = tracks.writeTracks(OUT, TR, built);
-  // aircraft gone quiet mid-flight near hot spots (tools/airdark_lib.mjs, rules airdark-v1): last sweep's aircraft that this
+  // aircraft gone quiet mid-flight near hot spots (tools/airdark_lib.mjs, rules airdark-v3): last sweep's aircraft that this
   // sweep asked about and did not hear; carried-on aircraft count as heard, so only circles actually asked can flag one
   let AD = null;
   try { AD = JSON.parse(fs.readFileSync(path.join(PREV, "dark-state.json"), "utf8")); } catch (e) { AD = null; }
-  AD = airdark.step(AD, prevRows, seen, asked.map((i) => C[i]), TP.tr, nowS, FIELDS_G ? (la, lo) => tracks.airfieldNm(FIELDS_G, la, lo) : null, (i) => i < OI);
+  AD = airdark.step(AD, prevRows, seen, asked.map((i) => C[i]), TP.tr, nowS, FIELDS_G ? (la, lo, r = 2, m = 60) => tracks.airfieldNm(FIELDS_G, la, lo, r, m) : null, (i) => i < OI,
+    { heard: heardNow, dep: TP.dep });
+  // still transmitting? one lookup per open flag (at most airdark.CHECK_MAX a sweep), on the first source that answers
+  let checked = 0;
+  for (const ev of airdark.toCheck(AD, nowS)) {
+    if (!/^[0-9a-f]{6}$/.test(ev.hex)) continue;
+    for (let si = 0; si < SRC.length; si++) {
+      const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), 15000);
+      try {
+        const r = await fetch(SRC[si].hex(ev.hex), { headers: { "User-Agent": UA, Accept: "application/json" }, signal: ctl.signal });
+        if (!r.ok) continue;
+        airdark.applyCheck(ev, airdark.checkReply(await r.json(), ev.hex, si, Date.now())); checked++; break;
+      } catch (e) { /* next source */ } finally { clearTimeout(tm); await sleep(SRC[si].gap); }
+    }
+  }
+  // did it choose to go quiet? tests, a PROPOSED grade and the likely area while quiet (tools/airdark_assess.mjs); owner only,
+  // inside the same sealed files
+  airdarkAssess.assess(AD, seen.values(), nowS, { heard: heardNow, isSweepSrc: (i) => i < OI, freshS: airdark.FRESH_S,
+    fieldNm: FIELDS_G ? (la, lo, r = 2, m = 60) => tracks.airfieldNm(FIELDS_G, la, lo, r, m) : null, gnss: gnss.sum(GS.hours), level: gnss.level });
   fs.writeFileSync(path.join(OUT, "dark-state.json"), JSON.stringify(AD));
+  // seven days of flags and sweep lines for owner deep dives (sealed like dark.json; locked/live-air/dark-history.json)
+  let ADH = null;
+  try { ADH = JSON.parse(fs.readFileSync(path.join(PREV, "dark-history.json"), "utf8")); } catch (e) { ADH = null; }
+  fs.writeFileSync(path.join(OUT, "dark-history.json"), JSON.stringify(airdark.history(ADH, AD, nowS, { asked: asked.length, heard: heardNow.size })));
   fs.writeFileSync(path.join(OUT, "dark.json"), JSON.stringify(airdark.publish(AD, built, ALL.slice(0, OI).map((s) => ({ id: s.id, name: s.name, site: s.site, licence: s.licence, nc: s.nc, track: s.track })))));
   const total = seen.size, ages = [...seen.values()].map((x) => nowS - x[10]).sort((a, b) => a - b);
   const index = {
@@ -223,7 +252,7 @@ async function main() {
     (gWrote.length ? ", wrote " + gWrote.join(" ") : ""));
   console.log(built.slice(11, 16) + "Z sweep " + sweep + ": " + total + " aircraft (" + carried + " carried on) in " + Object.keys(counts).length + " cells, median age " +
     index.age_p50_s + " s, " + index.took_s + " s, " + index.asked + "/" + C.length + " circles asked, paths " + JSON.stringify(trOut) + (FIELDS_G ? "" : " (no airfield list)") + (unasked ? ", " + unasked + " left for lack of time" : "") + " | " +
-    "gone quiet (airdark-v1): " + AD.events.filter((e) => e.t === nowS).length + " new, " + AD.events.length + " kept, " + Object.keys(AD.cand).length + " watched; " +
+    "gone quiet (" + airdark.RULES + "): " + AD.events.filter((e) => e.t === nowS).length + " new, " + AD.events.length + " kept, " + Object.keys(AD.cand).length + " watched, " + checked + " checked; " +
     stat.map((s) => s.src + " ok " + s.ok + (s.busy ? " busy " + s.busy : "") + (s.failed ? " failed " + s.failed + " (" + s.err + ")" : "")).join("; "));
 }
 if (process.argv[1] && path.resolve(process.argv[1]) === new URL(import.meta.url).pathname) main().catch((e) => { console.error(e); process.exit(1); });

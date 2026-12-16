@@ -1,6 +1,6 @@
 // Unit checks of the auto-merge decision (tools/auto_merge.mjs): only PRs that meet the ready bar merge on their own.
 // Run from the repo root: node tests/auto_merge.test.mjs
-import { decide, orderNotes } from "../tools/auto_merge.mjs";
+import { decide, orderNotes, codeCommitsMissing, needsDispatch } from "../tools/auto_merge.mjs";
 let fails = 0;
 function ok(c, m) { console.log((c ? "PASS " : "FAIL ") + m); if (!c) fails++; }
 const REPO = "o/r";
@@ -34,6 +34,25 @@ ok(!decide(pr({ number: 1144, body: b1144 }), green, (n) => (n === 1141 ? "open"
 ok(decide(pr({ number: 1144, body: b1144 }), green, (n) => (n === 1141 ? "closed" : "open"), REPO).merge, "#1144 merges once #1141 is merged");
 ok(orderNotes("Found while testing #1130's map; the fix for #1120 stays.").waitsOn.length === 0, "a #N mention that is not about merging is not a merge-order note");
 ok(!orderNotes("Spike plans on hold in the feature text.").hard, "\"on hold\" in feature text is not a hold");
+
+// one at a time on the newest main (16 Dec 2026 CEO brief): 15 Dec #1199 + #1151 were green alone, merged 5 s apart, broke main
+const c = (login, message, sha = "abcdef1234") => ({ sha, author: login ? { login } : null, commit: { author: { name: login || "Shane" }, message } });
+const mainSince = [c("asap-flood-refresh[bot]", "Public pulse 2026-12-16 02:23Z"), c("github-actions[bot]", "Refresh GPS interference map"), c("01shane89-jpg", "Details panel follows the feature in use (#1199)\n\nbody")];
+ok(codeCommitsMissing(mainSince.slice(0, 2)).length === 0, "data-bot refreshes on main do not make a PR stale");
+ok(codeCommitsMissing(mainSince).length === 1 && codeCommitsMissing(mainSince)[0].endsWith("(#1199)"), "a merged PR on main since the branch's base counts, by its first line only");
+ok(codeCommitsMissing([c(null, "hand fix")]).length === 1, "a commit with no GitHub login counts as code");
+const behind = decide(pr(), green, open, REPO, codeCommitsMissing(mainSince));
+ok(!behind.merge && behind.update, "green but behind a merged PR: does not merge, waits for its thread to update it");
+ok(decide(pr(), green, open, REPO, []).merge, "green and current with main's code: merges");
+ok(decide(pr(), green, open, REPO).merge, "older callers that pass no commit list keep the old rule");
+const behindRed = decide(pr(), [...green.filter((r) => r.name !== "map-smoke"), run("map-smoke", "failure")], open, REPO, ["x"]);
+ok(!behindRed.merge && !behindRed.update, "behind AND red: not updated (its own fix comes first)");
+ok(!decide(pr({ draft: true }), green, open, REPO, ["x"]).update, "behind draft: not updated");
+ok(!decide(pr({ labels: [{ name: "hold" }] }), green, open, REPO, ["x"]).update, "behind and on hold: not updated");
+const botMerge = { author: { login: "github-actions[bot]" }, commit: { message: "Merge branch 'main' into claude/x" } };
+ok(needsDispatch(pr(), [], botMerge), "the bot's own update with no checks yet: start Check index.html on it");
+ok(!needsDispatch(pr(), green, botMerge), "checks already on the updated head: no second start");
+ok(!needsDispatch(pr(), [], { author: { login: "01shane89-jpg" }, commit: { message: "Merge branch 'main' into claude/x" } }), "a person's own update starts its checks itself: no dispatch");
 
 console.log(fails ? `${fails} FAILED` : "all passed");
 process.exit(fails ? 1 : 0);

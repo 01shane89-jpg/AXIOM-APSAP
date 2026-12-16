@@ -7,6 +7,14 @@
 //   - mergeable_state "clean" (no conflicts; GitHub's "unknown" waits for the next run)
 //   - map-smoke, required-lines and carry-webkit finished "success" on the head commit
 //   - no check run on the head commit failed, timed out or needs action
+//   - its checks ran on top of every code change on main (16 Dec 2026 CEO brief, Shane "action all"): if a person's
+//     commit or a merged PR landed on main after the branch's base, the PR waits. Data-bot refreshes ([bot] authors
+//     such as asap-flood-refresh) do not count, or no PR would ever be current. Reason: 15 Dec #1199 and #1151 were
+//     each green alone, merged 5 s apart, and together hung a browser check; main was red ~5 h.
+//     The bot does NOT bring a waiting PR up to date (16 Dec 2026, Shane approved): GitHub refuses the workflow token's
+//     update-branch once main has changed a workflow file, and this bot is not given the "workflows" permission. The
+//     PR's own thread merges main into its branch; its checks then run as usual and the bot merges it once green.
+//     If an older bot update left a head with no checks, the bot still starts "Check index.html" on it.
 //   - no "hold" / "do not merge" label, and no merge-order note in the body that is still open:
 //     "do not merge", "never merge" and "hold this" always stop it; "after #N", "stacked on #N", "depends on #N"
 //     stop it until every #N named there is merged or closed.
@@ -14,11 +22,22 @@
 // GitHub does not start other workflows from a merge made with the workflow token, so after merging this dispatches
 // "Set sw.js VERSION" and "Check index.html" on main by hand (both have workflow_dispatch).
 //
-// Env: GITHUB_TOKEN, GITHUB_REPOSITORY. Flags: --dry-run (decide and print, merge nothing), --max N (default 3).
+// Env: GITHUB_TOKEN, GITHUB_REPOSITORY. Flags: --dry-run (decide and print, merge nothing), --max N (default 1: one
+// merge per run, so every other PR must prove itself again on the new main before it merges).
 export const REQUIRED = ["map-smoke", "required-lines", "carry-webkit"];
 const BAD = new Set(["failure", "timed_out", "action_required", "startup_failure"]);
 const HOLD_LABEL = /^(hold|on hold|do not merge|don't merge|no auto-?merge|wip)$/i;
 const HARD_HOLD = /\b(do not|don't|never|must not)\s+(auto-?)?merge\b|\bhold (this|off|the merge)\b/i;
+const BEHIND = "behind main";
+
+// Commits on main that the PR's head does not have and that change code: anything not authored by a [bot] account.
+// commits = the "commits" array of GET compare/{head}...main. Returns short labels, e.g. "1a2b3c4 Fix the dock (#1199)".
+export function codeCommitsMissing(commits) {
+  return (commits || [])
+    .filter((c) => !/\[bot\]$/i.test(c.author?.login || c.commit?.author?.name || ""))
+    .map((c) => String(c.sha || "").slice(0, 7) + " " + String(c.commit?.message || "").split("\n")[0]);
+}
+
 const ORDER_SENT = /[^.\n]*\b(after|stacked on|depends on|on top of|needs|waits? (for|on)|once)\b[^.\n]*#\d+[^.\n]*/gi;
 
 // Which open PR numbers a body's merge-order notes still wait on. Returns { hard: bool, waitsOn: [N] }.
@@ -35,7 +54,8 @@ export function orderNotes(body) {
 }
 
 // The decision for one PR. pr = pulls/N JSON; runs = check runs on the head; state(n) = "open"|"closed"|"merged".
-export function decide(pr, runs, state, repo) {
+// missing = codeCommitsMissing(...) for the head (undefined = not checked, e.g. older callers).
+export function decide(pr, runs, state, repo, missing) {
   const why = [];
   if (pr.state !== "open") why.push("not open");
   if (pr.draft) why.push("draft");
@@ -43,6 +63,7 @@ export function decide(pr, runs, state, repo) {
   if (pr.head?.repo?.full_name !== repo) why.push("from a fork");
   if (pr.mergeable_state !== "clean") why.push("mergeable_state " + pr.mergeable_state);
   for (const l of pr.labels || []) if (HOLD_LABEL.test(l.name)) why.push("label " + l.name);
+  if (missing && missing.length) why.push(BEHIND + " by " + missing.length + " code commit(s): " + missing.slice(0, 3).join(", "));
   const notes = orderNotes(pr.body);
   if (notes.hard) why.push("body says hold / do not merge");
   for (const n of notes.waitsOn) if (n !== pr.number && state(n) === "open") why.push("merge-order note waits on #" + n);
@@ -55,13 +76,22 @@ export function decide(pr, runs, state, repo) {
     else if (r.conclusion !== "success") why.push(name + " " + r.conclusion);
   }
   for (const r of latest.values()) if (r.status === "completed" && BAD.has(r.conclusion)) why.push(r.name + " " + r.conclusion);
-  return { merge: why.length === 0, why: [...new Set(why)] };
+  const reasons = [...new Set(why)];
+  // update = being behind main is the one thing left (the bot reports it; the PR's thread brings it up to date).
+  const rest = reasons.filter((w) => !w.startsWith(BEHIND));
+  return { merge: reasons.length === 0, why: reasons, update: reasons.length > 0 && rest.length === 0 };
+}
+
+// The head is the bot's own "bring up to date" merge and no check run exists on it yet: start the checks by hand.
+export function needsDispatch(pr, runs, headCommit) {
+  const byBot = /github-actions\[bot\]/i.test(headCommit?.author?.login || "") && /^Merge branch 'main'/.test(headCommit?.commit?.message || "");
+  return byBot && !runs.some((r) => REQUIRED.includes(r.name));
 }
 
 async function main() {
   const repo = process.env.GITHUB_REPOSITORY, token = process.env.GITHUB_TOKEN;
   const dry = process.argv.includes("--dry-run");
-  const max = +(process.argv[process.argv.indexOf("--max") + 1] || 0) || 3;
+  const max = +(process.argv[process.argv.indexOf("--max") + 1] || 0) || 1;
   if (!repo || !token) { console.error("GITHUB_REPOSITORY and GITHUB_TOKEN are required"); process.exit(1); }
   const api = async (path, opt = {}) => {
     const r = await fetch("https://api.github.com/repos/" + repo + path, { ...opt, headers: { authorization: "Bearer " + token, accept: "application/vnd.github+json", "x-github-api-version": "2022-11-28", ...(opt.body ? { "content-type": "application/json" } : {}) } });
@@ -75,7 +105,7 @@ async function main() {
   for (const p of list.json) cache.set(p.number, "open");
   const named = new Set(list.json.flatMap((p) => orderNotes(p.body).waitsOn).filter((n) => !cache.has(n)));
   for (const n of named) { const r = await api("/issues/" + n); if (r.ok) cache.set(n, r.json.state); } // a merged PR is "closed"
-  let merged = 0, failed = 0;
+  let merged = 0, failed = 0, waiting = 0;
   for (const p0 of list.json.sort((a, b) => a.number - b.number)) {
     if (merged >= max) break;
     if (p0.draft) { console.log(`#${p0.number} skip: draft`); continue; }
@@ -88,7 +118,26 @@ async function main() {
       runs.push(...r.json.check_runs);
       if (r.json.check_runs.length < 100) break;
     }
-    const d = decide(pr, runs, state, repo);
+    const cmp = await api(`/compare/${pr.head.sha}...main`);
+    // compare lists at most 250 commits; past that (or if it fails) count it as behind, the safe side
+    const missing = !cmp.ok || cmp.json.total_commits > (cmp.json.commits || []).length ? ["(more than the compare API lists)"] : codeCommitsMissing(cmp.json.commits);
+    let d = decide(pr, runs, state, repo, missing);
+    if (!d.merge && !pr.draft && pr.head?.repo?.full_name === repo && !missing.length) {
+      const head = (await api(`/commits/${pr.head.sha}`)).json;
+      if (needsDispatch(pr, runs, head)) {
+        if (dry) console.log(`#${pr.number} WOULD START Check index.html on ${pr.head.ref}`);
+        else { const r = await api(`/actions/workflows/check-index.yml/dispatches`, { method: "POST", body: JSON.stringify({ ref: pr.head.ref }) }); console.log(`#${pr.number} checks started on the updated head: ${r.ok ? "ok" : "HTTP " + r.status}`); if (!r.ok) failed++; }
+        continue;
+      }
+    }
+    if (!d.merge && d.update) {
+      // Never pushes to a PR branch any more (16 Dec 2026, Shane "Do it"): once main changed a workflow file, the
+      // workflow token's update-branch was refused (HTTP 403, no "workflows" permission) and every run failed. The PR's
+      // own thread brings it up to date; this run only says so and does not count it as a failure.
+      waiting++;
+      console.log(`#${pr.number} waits for its thread to bring it up to date: ${d.why.join("; ")}`);
+      continue;
+    }
     if (!d.merge) { console.log(`#${pr.number} skip: ${d.why.join("; ")}`); continue; }
     if (dry) { console.log(`#${pr.number} WOULD MERGE: ${pr.title}`); continue; }
     const m = await api(`/pulls/${pr.number}/merge`, { method: "PUT", body: JSON.stringify({ merge_method: "squash", sha: pr.head.sha, commit_title: `${pr.title} (#${pr.number})` }) });
@@ -102,7 +151,7 @@ async function main() {
       if (!r.ok) failed++;
     }
   }
-  console.log(`auto-merge: ${merged} merged, ${failed} refused or failed`);
+  console.log(`auto-merge: ${merged} merged, ${waiting} waiting to be brought up to date by their thread, ${failed} refused or failed`);
   if (failed) process.exitCode = 1;
 }
 if (import.meta.url === `file://${process.argv[1]}`) await main();
