@@ -200,9 +200,10 @@ export function matches(row, o) {
   const hay = fold(row[2] + " \n " + row[3] + " \n " + row[4]);
   return o.terms.every((x) => hay.includes(x.t) !== x.not);
 }
-/** Whom a row may be shown to: paid mode never shows a non-commercial row; a row filed only under hidden areas only to the owner. */
+/** Whom a row may be shown to: paid mode never shows a non-commercial row, except to the owner's own unsold account (Shane
+    16 Dec 2026, "Free sources on the owner's account", docs/LOCKED_FEATURES.md); a row filed only under hidden areas only to the owner. */
 export function shownTo(row, { commercial = false, hidden = [], owner = false } = {}) {
-  if (commercial && /n/.test(String(row[7] || ""))) return false;
+  if (commercial && !owner && /n/.test(String(row[7] || ""))) return false;
   if (!owner && hidden.length) { const cs = String(row[0] || "").split(",").filter(Boolean); if (cs.length && cs.every((c) => hidden.includes(c))) return false; }
   return true;
 }
