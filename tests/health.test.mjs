@@ -405,3 +405,35 @@ console.log("health tests passed");
   for (const id of ids) assert.match(wf, new RegExp("\\n\\s+id: " + id + "\\n"), id);
   console.log("step outcome checks passed");
 }
+
+// ---------- regional silent zero (16 Dec 2026 CEO brief, rule 2) ----------
+// The Russia-Ukraine heat panel read only NASA's Europe file (ends near 34.8 E): Russia sat at 0 from 8 Dec while the total and
+// the stamp looked healthy, found by hand on 15 Dec. A region at 0 for 2 whole days after being above 0 must be named.
+{
+  const { regionZeros, zeroWhy } = await import("../tools/health_lib.mjs");
+  const K = { ua: "Ukraine (government-held)", occ: "Ukraine (occupied)", ru: "Russia" };
+  // the real series of 5 to 16 Dec 2026 (data/live/conflicts/extras/russia-ukraine.js)
+  const S = [["05", 0, 0, 0], ["06", 3, 0, 3], ["07", 5, 0, 3], ["08", 2, 0, 0], ["09", 1, 0, 0], ["10", 1, 0, 0], ["11", 3, 1, 0], ["12", 5, 1, 0],
+    ["13", 8, 0, 0], ["14", 9, 0, 0], ["15", 4, 0, 13], ["16", 0, 0, 6]].map(([d, ua, occ, ru]) => ({ d: "2026-12-" + d, ua, occ, ru }));
+  let z = regionZeros(S, K, "2026-12-10", 2);
+  assert.deepEqual(z.map((x) => [x.key, x.days, x.since, x.last]), [["ru", 2, "2026-12-08", "2026-12-07"]], "10 Dec: Russia named after 2 whole days at 0 (5 days before it was found by hand)");
+  assert.equal(zeroWhy(z), "Russia at 0 for 2 days (last above 0 on 2026-12-07)");
+  z = regionZeros(S, K, "2026-12-09", 2);
+  assert.deepEqual(z, [], "one whole day at 0 is not yet a silence");
+  z = regionZeros(S, K, "2026-12-16", 2);
+  assert.deepEqual(z.map((x) => [x.key, x.days]), [["occ", 3]], "16 Dec: today's count (0, still filling) is not judged; occupied areas at 0 since 13 Dec are named");
+  assert.deepEqual(regionZeros(S.slice(0, 1).concat(S.slice(0, 1)), K, "2026-12-16", 2), [], "a region that was never above 0 is not a silence");
+  assert.deepEqual(regionZeros([{ d: "2026-12-01", ru: 5 }, { d: "2026-12-02" }, { d: "2026-12-03", ru: 0 }], K, "2026-12-10", 2), [], "a day without the count breaks the run");
+  assert.deepEqual(regionZeros(null, K, "2026-12-10"), [], "no series: nothing named");
+  // evaluate: a zero region is a problem on that feed (badge amber; a phone alert only if the feed is key)
+  ev = evaluate({ asof: iso(10), feeds: [minor("ru-ua-heat", 20, { zero: regionZeros(S, K, "2026-12-10", 2) })] }, cfg, NOW);
+  assert.equal(ev.state, "amber");
+  assert.equal(ev.problems[0].why, "Russia at 0 for 2 days (last above 0 on 2026-12-07)");
+  ev = evaluate({ asof: iso(10), feeds: [minor("ru-ua-heat", 20, { zero: [] })] }, cfg, NOW);
+  assert.equal(ev.state, "ok", "no silent region: no problem");
+  // the heat panel is wired, and the app's copy of the rule matches
+  const rf = C.feeds.find((f) => f.id === "ru-ua-heat");
+  assert.ok(rf && rf.regions && rf.regions.series === "russia-ukraine.heat.series" && Object.keys(rf.regions.keys).join() === "ua,occ,ru", "Russia-Ukraine heat counts are watched by region");
+  assert.match(fs.readFileSync(new URL("../assets/osap-health.js", import.meta.url), "utf8"), /f\.zero && f\.zero\.length\) why = f\.zero\.slice\(0, 3\)/);
+  console.log("regional silent zero checks passed");
+}
