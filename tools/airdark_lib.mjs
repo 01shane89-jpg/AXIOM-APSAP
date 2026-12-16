@@ -1,4 +1,4 @@
-// Aircraft gone quiet mid-flight near hot spots. Rules "airdark-v2", fixed and versioned so every flag can be explained. Run
+// Aircraft gone quiet mid-flight near hot spots. Rules "airdark-v3", fixed and versioned so every flag can be explained. Run
 // inside the live air traffic sweep (tools/refresh_air.mjs) from what it already collects: no extra requests to anyone.
 //
 // What a flag is: an aircraft that was broadcasting its own ADS-B position regularly, airborne, well clear of the ground or of
@@ -17,8 +17,17 @@
 //     allowed up to FRESH_S = 600 s (the aggregators' own 300 s plus a whole sweep), and only this sweep's replies count;
 //   - a candidate is an aircraft in the previous sweep, not in this one, whose last report was: from adsb.fi or adsb.lol (not
 //     OpenSky's snapshot, not placed by receiver timing (MLAT) or relayed (TIS-B)), airborne at ALT_MIN feet or more and at
-//     GS_MIN knots or more, inside a hot-spot box, at least FIELD_NM from the nearest airfield (OurAirports), with a kept flight
-//     of REG_PTS positions or more over REG_MIN minutes or more (tools/air_tracks.mjs);
+//     GS_MIN knots or more, inside a hot-spot box, not possibly landing (landing() below), with a kept flight of REG_PTS
+//     positions or more over REG_MIN minutes or more (tools/air_tracks.mjs);
+//   - possibly landing (v3, 16 Dec 2026): descending DESC_FPM ft a minute or more over its last few minutes with an airport
+//     (large, medium or small in OurAirports) within reach of a normal descent from its height (REACH_NM_PER_KFT nm for every
+//     1,000 ft, plus REACH_PAD_NM, at most REACH_MAX_NM), or below CLOSE_ALT ft within CLOSE_NM of a large or medium airport.
+//     v2 dropped every aircraft within FIELD_NM 25 nm of ANY airfield at any height, heliports and farm strips included, so
+//     real stops at cruise height over land could never be flagged (an airliner level at 35,000 ft is not landing at a
+//     heliport). Backtest on the whole 14 Dec 2026 adsb.lol day, 5,960 in-flight silences of 10 min or more in the boxes:
+//     v2 kept 50% of the aircraft heard again still flying and wrongly kept 1 of 42 that landed near where they went quiet;
+//     v3 keeps 89% and wrongly keeps 5 of 42 (4 of them a military display team in level flight at 13,550 ft). Heliports and
+//     seaplane bases no longer count;
 //   - a sweep "should have heard it" when it asked a receiver circle covering both its last position and its dead-reckoned
 //     position (last position moved on at its last ground speed and track), and both cells (or a neighbour) are covered;
 //   - gone quiet: QUIET_MIN minutes or more since its last report with MISS_MIN or more such sweeps; it stays a candidate for
@@ -28,8 +37,9 @@
 //     still sending altitude and speed with no position, or with readsb's "GPS lost" marker, lost its position, it did not go
 //     silent (GPS jamming does this); one in no reply was heard by no receiver of that source. The answer goes on the event.
 // Events are kept EVENT_KEEP_H hours. Registrations are not kept; call sign, type and the aggregator's own track link are.
-export const RULES = "airdark-v2", SCHEMA = "osap-airdark/1";
-export const COV_MIN = 3, FRESH_S = 600, ALT_MIN = 8000, GS_MIN = 150, FIELD_NM = 25, REG_PTS = 3, REG_MIN = 10;
+export const RULES = "airdark-v3", SCHEMA = "osap-airdark/1";
+export const COV_MIN = 3, FRESH_S = 600, ALT_MIN = 8000, GS_MIN = 150, REG_PTS = 3, REG_MIN = 10;
+export const DESC_FPM = 300, REACH_NM_PER_KFT = 4, REACH_PAD_NM = 10, REACH_MAX_NM = 120, CLOSE_NM = 12, CLOSE_ALT = 15000, FIELD_SHOW_NM = 60;
 export const QUIET_MIN = 10, MISS_MIN = 2, MAX_QUIET_H = 3, EVENT_KEEP_H = 24, MAX_EVENTS = 300, R_NM = 240;
 
 // hot spots: [id, name, minLat, minLon, maxLat, maxLon]. Fixed list, named in every event; changing it changes RULES.
@@ -46,7 +56,7 @@ export const BOXES = [
   ["caribbean", "Southern Caribbean and Venezuela", 8.0, -75.0, 16.0, -59.0],
 ];
 export const REASONS = ["transponder switched off or set to stop broadcasting position (lawful in some cases; routine for many military and state flights)",
-  "transponder failure", "flew below the receivers' line of sight or landed at a strip not in the airfield list", "a volunteer receiver dropped out between sweeps",
+  "transponder failure", "flew below the receivers' line of sight, or landed at a strip, heliport or airfield not in the airfield list", "a volunteer receiver dropped out between sweeps",
   "lost its GPS position (jamming or interference) while still transmitting"];
 export const CHECK_MAX = 8, CHECK_EVERY_S = 600; // follow-up lookups per sweep, and how often one event is asked about again
 
@@ -87,17 +97,41 @@ export function cells(cov) {
   }
   return out;
 }
+/** Possibly landing? x: its last row; pts: its kept flight [[t, lat, lon, alt, gnd], ...]; fieldNm(la, lo, maxRank, maxNm):
+    distance to the nearest airfield of that rank or better (0 large, 1 medium, 2 small airport). -> { land: reason or null,
+    fpm: descent in ft a minute over its last 3 to 12 minutes (null when not kept), field_nm: nearest airport of any size }.
+    null when there is no airfield list (then nothing can be a candidate). */
+export function landing(x, pts, fieldNm) {
+  if (!fieldNm) return null;
+  const alt = x[7], la = x[5], lo = x[6], t = x[10];
+  const old = (pts || []).filter((p) => Array.isArray(p) && typeof p[3] === "number" && t - p[0] >= 180 && t - p[0] <= 720)[0];
+  const fpm = old ? Math.round((old[3] - alt) / ((t - old[0]) / 60)) : null;
+  const reach = Math.min(REACH_MAX_NM, (alt / 1000) * REACH_NM_PER_KFT + REACH_PAD_NM);
+  const near = fieldNm(la, lo, 2, FIELD_SHOW_NM);
+  if (near == null) return null;
+  const out = { land: null, fpm, field_nm: isFinite(near) ? Math.round(near) : null };
+  if (fpm != null && fpm >= DESC_FPM) {
+    const d = near <= reach ? near : fieldNm(la, lo, 2, reach);
+    if (d != null && d <= reach) out.land = "descending " + fpm + " ft/min with an airport " + Math.round(d) + " nm away";
+  }
+  if (!out.land && alt < CLOSE_ALT) {
+    const d = fieldNm(la, lo, 1, CLOSE_NM);
+    if (d != null && d < CLOSE_NM) out.land = "below " + CLOSE_ALT + " ft, " + Math.round(d) + " nm from a large or medium airport";
+  }
+  return out;
+}
 export function emptyState() { return { schema: "osap-airdark-state/1", rules: RULES, cand: {}, events: [] }; }
 
 /** One sweep. st: state from the previous sweep (or emptyState()). prev, now: Map hex -> row (tools/air_rows.mjs FIELDS) of the
     previous and this sweep. circles: [[lat, lon], ...] receiver circles asked successfully this sweep. tracks: Map hex -> kept
-    flight points [[t, lat, lon, alt, gnd], ...] from the previous sweep. fieldNm(la, lo): distance to the nearest airfield in nm,
+    flight points [[t, lat, lon, alt, gnd], ...] from the previous sweep. fieldNm(la, lo, maxRank, maxNm): distance to the nearest airfield in nm (tools/air_tracks.mjs airfieldNm),
     or Infinity / null when the list is missing (then no aircraft is a candidate: the airfield test cannot be done).
     isSweepSrc(i): true for adsb.fi / adsb.lol rows. o (optional): { heard: Set of hex heard in this sweep's own replies (others
     in now were carried on), dep: Map hex -> [ident, name, nm, t] where the flight left from (tools/air_tracks.mjs) }.
     Returns the new state (events included). */
 export function step(st, prev, now, circles, tracks, nowS, fieldNm, isSweepSrc, o = {}) {
-  if (!st || st.rules !== RULES) st = emptyState();
+  // new rules: candidates start fresh (they were picked by the old test), flags already raised are kept
+  if (!st || st.rules !== RULES) st = { ...emptyState(), events: (st && Array.isArray(st.events) ? st.events : []) };
   const cov = coverage(now.values(), nowS, isSweepSrc, o.heard), cand = st.cand || {}, events = (st.events || []).filter((e) => nowS - e.t <= EVENT_KEEP_H * 3600);
   const asked = (la, lo) => circles.some((c) => nm(c[0], c[1], la, lo) <= R_NM);
   // new candidates: last sweep's aircraft not heard now
@@ -107,9 +141,9 @@ export function step(st, prev, now, circles, tracks, nowS, fieldNm, isSweepSrc, 
     const box = boxOf(x[5], x[6]); if (!box) continue;
     const pts = (tracks && tracks.get(h)) || [];
     if (pts.length < REG_PTS || (pts[pts.length - 1][0] - pts[0][0]) / 60 < REG_MIN) continue;
-    const f = fieldNm ? fieldNm(x[5], x[6]) : null;
-    if (f == null || f < FIELD_NM) continue;
-    cand[h] = { x: x.slice(), box, miss: 0, field_nm: Math.round(f), trail: pts.slice(-12).map((p) => [p[0], p[1], p[2], p[3]]) };
+    const L = landing(x, pts, fieldNm);
+    if (!L || L.land) continue;
+    cand[h] = { x: x.slice(), box, miss: 0, field_nm: L.field_nm, fpm: L.fpm, trail: pts.slice(-12).map((p) => [p[0], p[1], p[2], p[3]]) };
     const d = o.dep && o.dep.get(h); if (Array.isArray(d)) cand[h].dep = d.slice(0, 4);
   }
   for (const [h, c] of Object.entries(cand)) {
@@ -129,7 +163,7 @@ export function step(st, prev, now, circles, tracks, nowS, fieldNm, isSweepSrc, 
     if (!c.flagged && quietS >= QUIET_MIN * 60 && c.miss >= MISS_MIN) {
       c.flagged = true;
       events.push({ k: "quiet", hex: h, cs: x[1], type: x[3], desc: x[4], mil: !!(x[14] & 1), lat: x[5], lon: x[6], alt: x[7], gs: x[8], trk: x[9], sqk: x[12],
-        last_t: x[10], t: nowS, box: c.box, field_nm: c.field_nm, misses: c.miss, dr, trail: c.trail, src: x[11], ...(c.dep ? { dep: c.dep } : {}) });
+        last_t: x[10], t: nowS, box: c.box, field_nm: c.field_nm, ...(c.fpm != null ? { fpm: c.fpm } : {}), misses: c.miss, dr, trail: c.trail, src: x[11], ...(c.dep ? { dep: c.dep } : {}) });
     } else if (c.flagged) {
       const ev = events.find((e) => e.hex === h && e.k === "quiet" && !e.back); if (ev) { ev.misses = c.miss; ev.dr = dr; }
     }
@@ -199,6 +233,6 @@ export function history(h, st, nowS, sweep) {
 // the published file: the events, the boxes and the rules, nothing about candidates not yet flagged
 export function publish(st, built, sources) {
   return { schema: SCHEMA, rules: RULES, built, boxes: BOXES.map((b) => ({ id: b[0], name: b[1], bbox: [b[3], b[2], b[5], b[4]] })),
-    thresholds: { COV_MIN, FRESH_S, ALT_MIN, GS_MIN, FIELD_NM, REG_PTS, REG_MIN, QUIET_MIN, MISS_MIN, MAX_QUIET_H, EVENT_KEEP_H, CHECK_MAX, CHECK_EVERY_S },
+    thresholds: { COV_MIN, FRESH_S, ALT_MIN, GS_MIN, DESC_FPM, REACH_NM_PER_KFT, REACH_PAD_NM, REACH_MAX_NM, CLOSE_NM, CLOSE_ALT, REG_PTS, REG_MIN, QUIET_MIN, MISS_MIN, MAX_QUIET_H, EVENT_KEEP_H, CHECK_MAX, CHECK_EVERY_S },
     reasons: REASONS, sources, watching: Object.keys(st.cand || {}).length, events: st.events || [], cells: st.cells || [] };
 }

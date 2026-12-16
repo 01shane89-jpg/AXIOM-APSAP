@@ -16,6 +16,8 @@
     { "id": "storms", "file": "data/live/storms.js", "name": "Tropical cyclones", "maxMin": 90, "key": true },
     { "id": "deepsouth", "file": "data/live/deepsouth.js", "name": "Deep South reporting", "maxMin": 90, "key": true, "count": "items" },
     { "id": "conflicts", "file": "data/live/conflicts/auto.js", "name": "Conflict tabs", "maxMin": 180, "key": true, "count": "events" },
+    { "id": "ru-ua-heat", "file": "data/live/conflicts/extras/russia-ukraine.js", "name": "Russia-Ukraine satellite heat", "maxMin": 180,
+      "regions": { "series": "russia-ukraine.heat.series", "keys": { "ua": "Ukraine (government-held)", "occ": "Ukraine (occupied)", "ru": "Russia" }, "days": 2 } },
     { "id": "dense", "file": "data/live/x/feeds.js", "name": "Open-data feeds", "maxMin": 120, "key": true },
     { "id": "flood", "file": "data/thailand/flood-live-snapshot.js", "name": "Thai flood gauges", "maxMin": 120, "stamp": "built" },
     { "id": "air", "file": "data/live/air-quality.js", "name": "Air quality", "maxMin": 90 },
