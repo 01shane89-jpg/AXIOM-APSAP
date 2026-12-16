@@ -8,6 +8,8 @@ Second standing rule (Shane, 7 Dec 2026): **tools, not targets.** OSAP builds to
 - **No profiles or models built from positions in an active war** (6 Dec 2026: the mobile air-defence site profile was declined on this basis). A customer can train its own profile on its own data, in its own environment.
 - **Identification stays with a person.** OSAP's tools point at ground worth checking; they do not name a specific structure as a military target.
 
+Each MASINT row's scorecard, its "what would make it lie" line, and its planted case are in `docs/MASINT_CHECKS.md` (Shane 16 Dec 2026: no new MASINT row without them).
+
 The code's copy of this list is `tools/locked.mjs`, and `tests/locked.test.mjs` checks that the two agree.
 
 ## How the lock works
@@ -31,6 +33,7 @@ The code's copy of this list is `tools/locked.mjs`, and `tests/locked.test.mjs` 
 | Ships gone quiet near chokepoints, AIS position jumps (possible spoofing) | SIGINT / MASINT | `assets/osap-darkships.js` | `live-ais`: darkships.json, state.json, sanctions.json | refresh-darkships.yml |
 | Aircraft gone quiet mid-flight near hot spots | SIGINT / MASINT | `assets/osap-airdark.js` | `live-air`: dark.json, dark-state.json | refresh-air.yml |
 | Dark fleet register (owner's own watch list of aircraft and ships that went dark, his grades; Netlify Blobs "osap-darkfleet" through `/api/osap-darkfleet`, owner only, not grantable) | SIGINT / MASINT | `assets/osap-darkfleet.js` | none (server store) | none |
+| Aircraft gone quiet: seven-day export for owner deep dives (Shane 15 Dec 2026). Owner only, never granted with airdark: the "Export for a deep dive" button saves the latest file and dark-history.json (every flag of the last 7 days in its latest form, one line per sweep) as one JSON in the owner's browser | SIGINT / MASINT | none (the button is in `assets/osap-airdark.js`) | `live-air`: dark-history.json | refresh-air.yml |
 | Aircraft orbit and racetrack finder (Shane, 2 Dec) | SIGINT / MASINT | none (the orbit part of `assets/osap-drones.js` gets no data for anyone else) | `live-drones`: orbits.json (taken out of the public drones.json) | refresh-drones.yml |
 | Planes found in Sentinel-2 passes | MASINT / IMINT | `assets/osap-satplanes.js`, `osap-planes-lib.js`, `osap-planes-worker.js` | none (worked out on the device) | none |
 | North Korea underground facilities as published by CSIS Beyond Parallel and 38 North (Shane, 6 Dec: "keep that one locked to me and my team"). Source claims only: each point carries its source, date, link and how it was placed; where publications differ both stay. The plain list lives outside this repository (`tools/build_ugf.mjs` seals it) | GEOINT | `assets/osap-ugf.js`, `assets/osap-ugf-data.js` (sealed) | none (the sealed data file is an app file) | none |
