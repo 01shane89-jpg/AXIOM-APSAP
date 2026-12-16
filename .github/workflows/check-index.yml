@@ -58,8 +58,12 @@ jobs:
       - run: node tests/scorecard_claim_trail.test.mjs
       # owner-only features (tools/locked.mjs, docs/LOCKED_FEATURES.md): deny by default, sealed data, edge functions
       - run: node tests/locked.test.mjs
+      # a day of military aircraft tracks (owner only, trackday-v1, Shane 16 Dec 2026)
+      - run: node tests/trackday.test.mjs
       # free sources on the owner's account (assets/osap-ownerfree.js): owner only, never granted, the paid version unchanged
       - run: node tests/ownerfree.test.mjs
+      # sealed owner copies of stripped feeds (tools/owner_twin.mjs, osap-data.js): owner only, never plain
+      - run: node tests/ownerfree_twin.test.mjs
       # preview pass (tools/preview_pass.mjs, netlify/functions/osap-preview-pass.mjs): owner only, OSAP PRs only, never a refresh token
       - run: node tests/preview_pass.test.mjs
       # North Korea UGFs as published (tools/ugf_lib.mjs, tools/build_ugf.mjs): list checks, sealed data file, who is refused
@@ -90,6 +94,7 @@ jobs:
       - run: node tests/rfi_sea.test.mjs
       - run: node tests/rfi_watch.test.mjs
       - run: node tests/rfi_score.test.mjs
+      - run: node tests/rfi_proof.test.mjs
       # inside an active war zone: 30 days late, coarse rings (tools/rfi_warzone.mjs, rules wz-v1)
       - run: node tests/rfi_warzone.test.mjs
       - run: python3 tests/nisar.test.py

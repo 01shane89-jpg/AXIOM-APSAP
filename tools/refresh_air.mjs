@@ -24,6 +24,7 @@ import fs from "fs";
 import path from "path";
 import * as gnss from "./gnss.mjs";
 import * as tracks from "./air_tracks.mjs";
+import * as trackday from "./trackday_lib.mjs";
 import { COMMERCIAL, usable } from "./nc_strip.mjs";
 import { FIELDS, row, str } from "./air_rows.mjs";
 import { EMERG, RULES as MILPAT } from "./milpat_lib.mjs";
@@ -230,6 +231,10 @@ async function main() {
   let ADH = null;
   try { ADH = JSON.parse(fs.readFileSync(path.join(PREV, "dark-history.json"), "utf8")); } catch (e) { ADH = null; }
   fs.writeFileSync(path.join(OUT, "dark-history.json"), JSON.stringify(airdark.history(ADH, AD, nowS, { asked: asked.length, heard: heardNow.size })));
+  // a day of military aircraft tracks in the SITREP areas (owner only, sealed; tools/trackday_lib.mjs, locked/live-air/trackday.json)
+  let TD = null;
+  try { TD = JSON.parse(fs.readFileSync(path.join(PREV, "trackday.json"), "utf8")); } catch (e) { TD = null; }
+  fs.writeFileSync(path.join(OUT, "trackday.json"), JSON.stringify(trackday.step(TD, [...seen.values()], nowS)));
   // identity tricks (tools/idtricks_lib.mjs, rules idtrick-v1, owner only, sealed as ids.json): the same address in two places in
   // this sweep, a jump no aircraft could fly since the last sweep, a call sign changed in the air; with the planted case's result
   let IDS = null;
