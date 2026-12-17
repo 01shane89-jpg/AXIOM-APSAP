@@ -76,17 +76,18 @@
     return { r: r, ok: ok };
   }
   /* value minus the mean of the surrounding box (no-data pixels left out), via summed-area tables */
-  function highpass(R, w, h) {
+  function highpass(R, w, h, bgr) {
+    var BG = bgr || BG_R;
     var r = R.r, ok = R.ok, W1 = w + 1, S = new Float64Array(W1 * (h + 1)), C = new Uint32Array(W1 * (h + 1)), out = new Float32Array(w * h);
     for (var y = 0; y < h; y++) {
       var rs = 0, rc = 0;
       for (var x = 0; x < w; x++) { var i = y * w + x; if (ok[i]) { rs += r[i]; rc++; } S[(y + 1) * W1 + x + 1] = S[y * W1 + x + 1] + rs; C[(y + 1) * W1 + x + 1] = C[y * W1 + x + 1] + rc; }
     }
     for (y = 0; y < h; y++) {
-      var y0 = Math.max(0, y - BG_R), y1 = Math.min(h, y + BG_R + 1);
+      var y0 = Math.max(0, y - BG), y1 = Math.min(h, y + BG + 1);
       for (x = 0; x < w; x++) {
         i = y * w + x; if (!ok[i]) continue;
-        var x0 = Math.max(0, x - BG_R), x1 = Math.min(w, x + BG_R + 1);
+        var x0 = Math.max(0, x - BG), x1 = Math.min(w, x + BG + 1);
         var s = S[y1 * W1 + x1] - S[y0 * W1 + x1] - S[y1 * W1 + x0] + S[y0 * W1 + x0];
         var c = C[y1 * W1 + x1] - C[y0 * W1 + x1] - C[y1 * W1 + x0] + C[y0 * W1 + x0];
         out[i] = c ? r[i] - s / c : 0;
@@ -262,14 +263,14 @@
      clash: the cue that disagrees with the strip, if any }. o.parity: +1 odd strip / -1 even strip (detStrips or cloudStrip),
      which outranks the other cues: it is how the camera works, not a guess. */
   function readOut(it, o) {
-    o = o || {}; var px = o.px || 10, tr = (o.trackDeg == null ? 190 : o.trackDeg) * Math.PI / 180, conv = o.conv || 0;
-    var ae = it.d[0] * px / DT[3], an = -it.d[1] * px / DT[3];             // apparent velocity, m/s east / north (grid)
+    o = o || {}; var px = o.px || 10, dt = o.dt || DT[3], kp = o.k || K_PARALLAX, tr = (o.trackDeg == null ? 190 : o.trackDeg) * Math.PI / 180, conv = o.conv || 0;
+    var ae = it.d[0] * px / dt, an = -it.d[1] * px / dt;             // apparent velocity, m/s east / north (grid)
     var c = conv * Math.PI / 180, e0 = ae * Math.cos(c) + an * Math.sin(c), n0 = -ae * Math.sin(c) + an * Math.cos(c);
     var ue = Math.sin(tr), un = Math.cos(tr);
     function brg(e, n) { return (Math.atan2(e, n) * 180 / Math.PI + 360) % 360; }
     var R = [1, -1].map(function (s) {
       var sp = [], hd = [];
-      for (var km = 0; km <= 12; km += 1) { var ve = s * e0 + K_PARALLAX * km * ue, vn = s * n0 + K_PARALLAX * km * un; sp.push(Math.hypot(ve, vn)); hd.push(brg(ve, vn)); }
+      for (var km = 0; km <= 12; km += 1) { var ve = s * e0 + kp * km * ue, vn = s * n0 + kp * km * un; sp.push(Math.hypot(ve, vn)); hd.push(brg(ve, vn)); }
       var lo = Math.min.apply(null, sp), hi = Math.max.apply(null, sp);
       return { s: s, hdg: Math.round(brg(s * e0, s * n0)), hdg11: Math.round(hd[11]), lo: Math.round(lo), hi: Math.round(hi), plausible: hi >= V_MIN && lo <= V_MAX };
     });
@@ -383,7 +384,133 @@
     return { s: a < 0 ? 1 : -1, a: rd(a), c: rd(c0), n: idx.length };
   }
 
-  var API = { RULES: RULES, RULES_GREY: RULES_GREY, RULES_TUNED: RULES_TUNED, S2PLACE: S2PLACE, s2Time: s2Time, s2Shift: s2Shift, DIR_RULES: DIR_RULES, detGrid: detGrid, detStrips: detStrips, cloudStrip: cloudStrip, DT: DT, FR: FR, K_PARALLAX: K_PARALLAX, detect: detect, readOut: readOut, utmInv: utmInv, trackAt: trackAt, _fit: fit };
+  /* ---------- Landsat 8 and 9 (rules "l89planes-v1") ----------
+     The OLI camera on Landsat 8 and 9 records its bands along each detector strip in a fixed order too: panchromatic, blue,
+     coastal, near-infrared, red, green, SWIR 2, SWIR 1, cirrus (NASA, "Flying high: Landsat 8 sees the International Space
+     Station"). OSAP reads the seven 30 m surface-reflectance bands of Collection 2 Level 2 (Microsoft Planetary Computer, keyless
+     read token, CORS "*"). An aircraft shows up seven times on a straight line, evenly spaced through the five visible and
+     near-infrared bands and then the two SWIR bands.
+     Measured, not taken from a table (OSAP 16 Dec 2026): on the 25 Nov 2026 Landsat 8 pass over the Gulf (path 162, row 42) three
+     airliners whose ADS-B tracks were known (an A380 at FL380, an A350 at FL315, an A320neo at FL350) sat at these shares of the
+     blue-to-SWIR 1 distance: coastal 0.16, near-infrared 0.32, red 0.48, green 0.64, SWIR 2 0.85, SWIR 1 1. With their ADS-B
+     velocity and height, the blue-to-SWIR 1 time came out at 0.81 s (least squares, 0.2 px residual), and their direction
+     matched once height parallax was taken off. Like Sentinel-2, alternate detector strips reverse the order (all three sat on
+     reversed strips), so which way along the line is open unless a contrail or the speed settles it.
+     Smaller than Sentinel-2's picture: a 30 m pixel and 0.81 s mean an airliner moves 6 to 9 px blue to SWIR 1, a slow light
+     aircraft 2 to 3 px. Water is dark in the SWIR bands and aircraft are bright there, so over sea the test is strong; over bright
+     desert or cloud a white aircraft barely stands out (the 5 Dec 2026 Dubai pass: none of 8 heard aircraft over land showed).
+     Level 2 reaches the archive about 8 days after the pass, so this is for looking back, not for today. */
+  var L_RULES = "l89planes-v1";
+  var L_BANDS = ["blue", "coastal", "nir08", "red", "green", "swir22", "swir16"];   // camera order
+  var L_FR = [0, 0.16, 0.32, 0.48, 0.64, 0.85, 1];
+  var L_DT = 0.81;                    // s, blue to SWIR 1 (measured, see above)
+  var L_K = 7505 / 705;               // m/s of apparent motion per km of height (orbit speed / height)
+  var L_SCALE = 2.75e-5, L_OFF = -0.2; // Collection 2 Level 2 surface reflectance = DN * 2.75e-5 - 0.2; DN 0 = no data
+  var L_T_PEAK = 0.02, L_T_CAP = 0.08, L_BG = 6;
+  var L_D_MIN = 2.5, L_D_MAX = 24;    // px blue to SWIR 1: 2.5 px = 93 m/s apparent, 24 px = 890 m/s
+  var L_NEAR = 1.2, L_FIT = 0.3, L_RATIO = 6, L_GONE = 0.5;
+  function lrefl(a, n) {
+    var r = new Float32Array(n), ok = new Uint8Array(n);
+    for (var i = 0; i < n; i++) { var v = a[i]; if (v > 0) { r[i] = v * L_SCALE + L_OFF; ok[i] = 1; } }
+    return { r: r, ok: ok };
+  }
+  function fitN(pts, F) {
+    var N = pts.length, mf = 0, mx = 0, my = 0, k;
+    for (k = 0; k < N; k++) { mf += F[k] / N; mx += pts[k][0] / N; my += pts[k][1] / N; }
+    var sff = 0, sfx = 0, sfy = 0; for (k = 0; k < N; k++) { var df = F[k] - mf; sff += df * df; sfx += df * (pts[k][0] - mx); sfy += df * (pts[k][1] - my); }
+    var dx = sfx / sff, dy = sfy / sff, x0 = mx - mf * dx, y0 = my - mf * dy, e = 0;
+    for (k = 0; k < N; k++) { var ex = x0 + F[k] * dx - pts[k][0], ey = y0 + F[k] * dy - pts[k][1]; e += ex * ex + ey * ey; }
+    return { d: [dx, dy], p0: [x0, y0], rms: Math.sqrt(e / N) };
+  }
+  /* o: { blue, coastal, nir08, red, green, swir22, swir16 (16-bit DN arrays, row-major w x h), w, h }
+     -> { rules, found: [ { x, y (SWIR 1 position), d: [dx, dy] blue-to-SWIR 1 px, rms, peak, contrail } ], peaks } */
+  function detectLandsat(o) {
+    var w = o.w, h = o.h, n = w * h;
+    var B = L_BANDS.map(function (k) { if (!o[k] || o[k].length !== n) throw new Error("band " + k + " missing"); return highpass(lrefl(o[k], n), w, h, L_BG); });
+    var P = B.map(function (H) { return lpeaks(H, w, h); });
+    var res = { rules: L_RULES, found: [], peaks: P.map(function (p) { return p ? p.length : -1; }) };
+    if (P.some(function (p) { return !p; })) { res.tooBusy = true; return res; }
+    var LAST = L_BANDS.length - 1, CELL = 8, G = P.map(function (p) { return grid(p, CELL); }), used = {};
+    P[LAST].forEach(function (r) {                       // each SWIR 1 peak = the last image along the strip
+      if (blob(B[LAST], w, h, r[0], r[1], r[2]) > 9) return;  // an aircraft is 1 to 3 pixels at 30 m
+      var cand = [], cx = Math.floor(r[0] / CELL), cy = Math.floor(r[1] / CELL), nn = Math.ceil(L_D_MAX / CELL);
+      for (var a = cx - nn; a <= cx + nn; a++) for (var b = cy - nn; b <= cy + nn; b++) (G[0][a + "," + b] || []).forEach(function (k) { cand.push(k); });
+      var best = null;
+      cand.forEach(function (k) {
+        var bl = P[0][k], dx = r[0] - bl[0], dy = r[1] - bl[1], D = Math.hypot(dx, dy);
+        if (D < L_D_MIN || D > L_D_MAX) return;
+        if (at(B[LAST], w, h, bl[0], bl[1]) > L_GONE * r[2]) return;    // SWIR 1 already bright where blue saw it: not moving
+        if (at(B[0], w, h, r[0], r[1]) > L_GONE * bl[2]) return;        // blue still bright where SWIR 1 saw it
+        var pts = [bl]; for (var m = 1; m < LAST; m++) {
+          var j = near(P[m], G[m], CELL, bl[0] + L_FR[m] * dx, bl[1] + L_FR[m] * dy, L_NEAR); if (j < 0) return; pts.push(P[m][j]);
+        }
+        pts.push(r);
+        // each image belongs to its own band: a band that looked 2 px or more away sees much less there (a roof or a wave is
+        // bright in every band at once)
+        for (m = 0; m <= LAST; m++) for (var q = 0; q <= LAST; q++) {
+          if (q === m || Math.abs(L_FR[m] - L_FR[q]) * D < 2) continue;
+          if (at(B[q], w, h, pts[m][0], pts[m][1]) > L_GONE * pts[m][2]) return;
+        }
+        var lo = Infinity, hi = 0; pts.forEach(function (p) { lo = Math.min(lo, p[2]); hi = Math.max(hi, p[2]); });
+        if (hi > L_RATIO * lo) return;
+        var f = fitN(pts, L_FR); if (f.rms > L_FIT || Math.hypot(f.d[0], f.d[1]) < L_D_MIN) return;
+        if (!best || f.rms < best.rms) best = { x: r[0], y: r[1], d: f.d, rms: f.rms, peak: r[2], bi: bl[3] };
+      });
+      if (!best || used[best.bi]) return;
+      used[best.bi] = 1;
+      best.contrail = lcontrail(B[3], w, h, best.x, best.y, best.d);
+      res.found.push({ x: rd(best.x), y: rd(best.y), d: [rd(best.d[0]), rd(best.d[1])], rms: rd(best.rms), peak: Math.round(best.peak * 1000) / 1000, contrail: best.contrail });
+    });
+    return res;
+  }
+  /* local maxima, with the threshold worked out per 128 x 128 px block (3.8 km): a coast or a town in the same area must not
+     raise the threshold over the water next to it (25 Nov 2026: two airliners off Doha were missed when one threshold covered
+     the whole area) */
+  var L_BLOCK = 128;
+  function lpeaks(H, w, h) {
+    var bw = Math.ceil(w / L_BLOCK), bh = Math.ceil(h / L_BLOCK), TT = new Float32Array(bw * bh), out = [], max = Math.max(2000, Math.round(w * h * PEAK_SHARE));
+    for (var by = 0; by < bh; by++) for (var bx = 0; bx < bw; bx++) {
+      var S = [];
+      for (var y = by * L_BLOCK; y < Math.min(h, (by + 1) * L_BLOCK); y += 2) for (var x = bx * L_BLOCK; x < Math.min(w, (bx + 1) * L_BLOCK); x += 2) { var v = H[y * w + x]; if (v !== 0) S.push(Math.abs(v)); }
+      S.sort(function (p, q) { return p - q; });
+      TT[by * bw + bx] = S.length ? Math.min(L_T_CAP, Math.max(L_T_PEAK, SIGMAS * 1.4826 * S[Math.floor(S.length / 2)])) : L_T_PEAK;
+    }
+    for (y = 1; y < h - 1; y++) for (x = 1; x < w - 1; x++) {
+      var i = y * w + x; v = H[i]; if (v < L_T_PEAK || v < TT[Math.floor(y / L_BLOCK) * bw + Math.floor(x / L_BLOCK)]) continue;
+      var top = true, sw = 0, sx = 0, sy = 0;
+      for (var dy = -1; dy <= 1 && top; dy++) for (var dx = -1; dx <= 1; dx++) {
+        var u = H[i + dy * w + dx]; if ((dx || dy) && (u > v || (u === v && (dy < 0 || (dy === 0 && dx < 0))))) { top = false; break; }
+        if (u > 0) { sw += u; sx += u * dx; sy += u * dy; }
+      }
+      if (!top) continue;
+      out.push([x + sx / sw, y + sy / sw, v, i]);
+      if (out.length > max) return null;
+    }
+    return out;
+  }
+  /* contrail on the red band: mean brightness 4..24 px beyond either end of the seven images */
+  function lcontrail(H, w, h, x, y, d) {
+    var L = Math.hypot(d[0], d[1]), ux = d[0] / L, uy = d[1] / L, side = [0, 0];
+    [1, -1].forEach(function (s, si) {
+      var sum = 0, n = 0, start = s > 0 ? 4 : L + 4;
+      for (var t = start; t < start + 20; t += 1) { sum += Math.max(0, at(H, w, h, x + s * ux * t, y + s * uy * t)); n++; }
+      side[si] = sum / n;
+    });
+    if (Math.max(side[0], side[1]) < 0.012) return 0;
+    if (side[0] > 2.5 * side[1]) return 1;
+    if (side[1] > 2.5 * side[0]) return -1;
+    return 0;
+  }
+  /* ground track heading of Landsat 8 and 9 on the daytime pass (inclination 98.2 degrees, 7.5 km/s) */
+  function trackAtLandsat(lat) {
+    var c = Math.cos(lat * Math.PI / 180), a0 = Math.asin(Math.min(1, 0.14263 / Math.max(0.2, c)));
+    var west = 7.505 * Math.sin(a0) + 0.4651 * c, south = 7.505 * Math.cos(a0);
+    return 180 + Math.atan2(west, south) * 180 / Math.PI;
+  }
+  var LANDSAT = { RULES: L_RULES, BANDS: L_BANDS, FR: L_FR, DT: L_DT, K: L_K, PX: 30, detect: detectLandsat, trackAt: trackAtLandsat,
+    readOut: function (it, o) { o = o || {}; return readOut(it, { px: 30, dt: L_DT, k: L_K, trackDeg: o.trackDeg, conv: o.conv }); }, _fit: fitN };
+
+  var API = { RULES: RULES, RULES_GREY: RULES_GREY, RULES_TUNED: RULES_TUNED, S2PLACE: S2PLACE, s2Time: s2Time, s2Shift: s2Shift, DIR_RULES: DIR_RULES, detGrid: detGrid, detStrips: detStrips, cloudStrip: cloudStrip, DT: DT, FR: FR, K_PARALLAX: K_PARALLAX, detect: detect, readOut: readOut, utmInv: utmInv, trackAt: trackAt, _fit: fit, landsat: LANDSAT };
   if (typeof module === "object" && module.exports) module.exports = API;
   if (typeof self !== "undefined") self.OSAP_PLANES_LIB = API;   // the page (window) and the worker (assets/osap-planes-worker.js)
 })();
