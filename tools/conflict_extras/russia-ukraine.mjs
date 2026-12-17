@@ -72,6 +72,10 @@ export async function run({ conflict, prev, get, sha256, stamp, tgItems, readJs,
     // NASA's regional files: Europe stops near 34.8 deg E, so Kharkiv, the Donbas, the occupied south and Russia's border regions come
     // only from Russia_Asia (26 deg E and east). Both are read and a detection in the overlap is kept once.
     const pts = [], got = [], seen = new Set();
+    // NASA's "24h" files run longer than 24 hours (at 04:59Z on 17 Dec 2026 they still held 15 Dec 22:48Z passes, 30 h old; SITREP
+    // gap 17 Dec): a detection older than 24 h before this run's stamp is left out and counted, so "past 24 hours" means that
+    const ref = Date.parse(String(stamp || "").replace(" ", "T")) || now, since = ref - 864e5;
+    let older = 0;
     for (const [sat, dir, code] of [["Suomi NPP", "suomi-npp-viirs-c2", "SUOMI"], ["NOAA-20", "noaa-20-viirs-c2", "J1"], ["NOAA-21", "noaa-21-viirs-c2", "J2"]]) {
       try {
         // rows: a satellite whose files come back with a header and no rows (Suomi NPP from 16 Dec 2026, every region) is reported
@@ -93,6 +97,8 @@ export async function run({ conflict, prev, get, sha256, stamp, tgItems, readJs,
           if (!cc) cc = (la >= 47.3 && lo >= 31.2) || (lo >= 37.5 && la >= 45) ? "ru" : "";
           if (cc !== "ua" && cc !== "ru") continue;
           const t = (r.acq_date || "") + " " + String(r.acq_time || "").padStart(4, "0").replace(/(\d\d)(\d\d)/, "$1:$2") + "Z";
+          const tms = Date.parse(t.replace(" ", "T"));
+          if (!(tms >= since)) { older++; continue; }
           pts.push([+la.toFixed(4), +lo.toFixed(4), +(+r.frp || 0).toFixed(1), t, sat, r.daynight === "D" ? "D" : "N", cc, inOcc && cc === "ua" ? 1 : 0]);
         }
         if (!rows) { sources.push({ id: "firms-" + sat, name: "NASA FIRMS " + sat, ok: false, error: "empty at source: NASA's 24 h files have no rows" }); continue; }
@@ -104,7 +110,7 @@ export async function run({ conflict, prev, get, sha256, stamp, tgItems, readJs,
       const n = { ua: pts.filter((p) => p[6] === "ua" && !p[7]).length, occ: pts.filter((p) => p[7]).length, ru: pts.filter((p) => p[6] === "ru").length };
       series.push({ d: day, ...n });
       heat = { source: "NASA FIRMS (VIIRS active fire, " + got.join(", ") + "), past 24 hours", home: "https://firms.modaps.eosdis.nasa.gov/", licence: "NASA open data; cite NASA FIRMS",
-        claim: "Heat detected from orbit. Cause unknown: strikes, shelling, farm, forest or industrial fires all show the same way.", read: stamp, counts: n,
+        claim: "Heat detected from orbit. Cause unknown: strikes, shelling, farm, forest or industrial fires all show the same way.", read: stamp, counts: n, older_left_out: older,
         points: pts.sort((a, b) => b[2] - a[2]).slice(0, 4000), series: series.sort((a, b) => (a.d < b.d ? -1 : 1)) };
       sources.push({ id: "firms", name: "NASA FIRMS VIIRS 24 h", ok: true, n: pts.length });
     }
