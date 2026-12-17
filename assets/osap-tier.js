@@ -577,11 +577,12 @@
       '<form data-tr-form="qanote"><label>Feature' + (Q.feats ? "" : " (loading the list…)") + '<select name="feature">' + opts + "</select></label>" +
       '<label>Kind<select name="kind">' + [["bug", "Bug: something is wrong"], ["ux", "Hard to use or unclear"], ["question", "Question"], ["works", "Checked: works"]].map(function (k) {
         return '<option value="' + k[0] + '"' + (Q.kind === k[0] ? " selected" : "") + ">" + k[1] + "</option>"; }).join("") + "</select></label>" +
-      '<label>What you found<textarea name="text" rows="5" maxlength="1000" required placeholder="What you did, what you expected, what happened"></textarea></label>' +
+      '<label>What you found<textarea name="text" rows="5" maxlength="1000" required placeholder="What you did, what you expected, what happened">' + esc(Q.text || "") + '</textarea></label>' +
       qaShotHtml(Q) +
-      '<div class="trbtns"><button type="submit" class="refresh primary"' + dis + ">Save note</button></div></form>";
+      /* a failed send says so next to the button and keeps what was typed (Shane 2026-12-17: the tester must know whether it went) */
+      (Q.err ? '<p class="trqaerr" role="alert"><b>Not sent.</b> ' + esc(Q.err) + " Your note is still here: tap Send note to try again.</p>" : "") +
+      '<div class="trbtns"><button type="submit" class="refresh primary"' + dis + ">" + (Q.sending ? "Sending…" : "Send note") + "</button></div></form>";
     if (D.getElementById("osap-qa-fab")) h += '<p class="trqa">The QA button can be dragged to any side of the screen. <button type="button" class="refresh" data-tr="qahide">Hide it until I reopen the app</button></p>';
-    if (Q.saved) h += '<p class="obs">Saved ' + Q.saved + (Q.saved === 1 ? " note" : " notes") + " this time. Close to carry on testing.</p>";
     return h;
   }
   function qaSend(f) {
@@ -589,12 +590,23 @@
     Q.feature = f.feature.value; Q.kind = f.kind.value;
     var body = { cmd: "add", op: Q.op, feature: f.feature.value, kind: f.kind.value, text: f.text.value, screen: c.screen, view: c.view, path: c.path, version: c.version, device: c.device };
     if (Q.shot && !(f.noshot && f.noshot.checked)) { body.shot = Q.shot; body.shotLockedOut = !!Q.lockedOut; }
-    UI.busy = true; say("Saving…");
+    Q.text = f.text.value; Q.noshot = !!(f.noshot && f.noshot.checked); Q.err = ""; Q.sending = true; UI.busy = true; UI.msg = ""; render();
     qaApi(body).then(function () {
-      UI.busy = false; Q.saved = (Q.saved || 0) + 1; Q.op = opId(); /* a new note gets a new op; a retry of this one would have reused it */
-      Q.shot = null; /* the screenshot belongs to the first note; close and tap QA again for a fresh one */
-      say("Saved to the QA log.");
-    }).catch(fail);
+      /* sent: the form closes and a confirmation shows over the app (Shane 2026-12-17: "the QA submission needs to give a
+         confirmation that the note was submitted"; the popup closes after a note is sent). Tap QA again for the next note. */
+      UI.busy = false; UI.qa = null; close();
+      qaToast("QA note sent to the team's QA log");
+    }, function (err) {
+      UI.busy = false; Q.sending = false; Q.err = String(err && err.message || err || "The QA log did not answer."); render(); /* Q.op is kept, so a retry cannot save it twice */
+      var e = BOX && BOX.querySelector(".trqaerr"); if (e && e.scrollIntoView) e.scrollIntoView({ block: "center" });
+    });
+  }
+  /* the confirmation after a note is sent: a short line over the app, read out by screen readers, gone after 5 s or on tap */
+  function qaToast(t) {
+    var old = D.getElementById("osap-qa-toast"); if (old) old.remove();
+    var el = D.createElement("div"); el.id = "osap-qa-toast"; el.setAttribute("role", "status"); el.setAttribute("aria-live", "polite");
+    el.textContent = "\u2713 " + t; el.addEventListener("click", function () { el.remove(); });
+    D.body.appendChild(el); setTimeout(function () { if (el.parentNode) el.remove(); }, 5000);
   }
   /* The screenshot is automatic (Shane 2026-12-06: "I want the screen shot be automatic. User doesn't need to do anything"):
      when QA is tapped, the visible app is drawn into a picture with html2canvas (assets/vendor, already used for PDFs, no
@@ -666,10 +678,10 @@
   }
   function qaShotHtml(Q) {
     if (Q.shooting) return '<p class="trqa">Taking the screenshot…</p>';
-    if (!Q.shot) return '<p class="trqa">' + (Q.saved ? "Close and tap QA again for a new screenshot." : "No screenshot this time (the screen could not be drawn).") + "</p>";
+    if (!Q.shot) return '<p class="trqa">No screenshot this time (the screen could not be drawn).</p>';
     return '<figure class="trshot"><img src="' + Q.shot + '" alt="Screenshot of the app when QA was tapped"><figcaption>Screenshot of the app when you tapped QA' +
       (Q.lockedOut ? ". Owner-only layers and panels are left out of it." : ".") + "</figcaption></figure>" +
-      '<label class="trcheck"><input type="checkbox" name="noshot"> Leave out the screenshot</label>';
+      '<label class="trcheck"><input type="checkbox" name="noshot"' + (Q.noshot ? " checked" : "") + '> Leave out the screenshot</label>';
   }
   /* a small floating button for testers, so a note is one tap from any screen. It can be dragged out of the way (Shane
      2026-12-06: "i need to be able to move the QA bubble around. so it doesnt get in my way"): mouse or touch, it snaps to the
@@ -1358,6 +1370,8 @@
          at 1200 Today covered it, so it never showed there (Shane 2026-12-10) */
       "#osap-qa-fab{position:fixed;left:10px;bottom:84px;z-index:5050;min-width:44px;min-height:44px;border-radius:22px;border:2px solid #fff;background:#5f3dc4;color:#fff;font:700 14px/1 system-ui,sans-serif;box-shadow:0 2px 6px rgba(0,0,0,.35);cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}#osap-qa-fab.dragging{cursor:grabbing;opacity:.85}" +
       "#tierdlg .trshot{margin:8px 0}#tierdlg .trshot img{display:block;max-width:100%;max-height:240px;border:1px solid var(--line,#ccc);border-radius:4px}#tierdlg .trshot figcaption{font-size:12px;color:var(--muted)}" +
+      "#tierdlg .trqaerr{background:#fff5f5;color:#a51111;border-left:3px solid #e03131;padding:6px 10px;margin:8px 0}" +
+      "#osap-qa-toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:5100;width:max-content;max-width:min(420px,calc(100vw - 32px));box-sizing:border-box;background:#2b8a3e;color:#fff;font:600 15px/1.35 system-ui,sans-serif;padding:12px 16px;border-radius:8px;box-shadow:0 2px 10px rgba(0,0,0,.35)}" +
       "#tierdlg textarea{font:inherit;font-size:16px;padding:8px;width:100%;box-sizing:border-box}#tierdlg .trqa{font-size:13px;color:var(--muted)}" +
       "#tierdlg form.trcode{margin-top:12px}#tierdlg .trlegal{margin:12px 0 0;font-size:12px;color:var(--muted)}";
     D.head.appendChild(s);

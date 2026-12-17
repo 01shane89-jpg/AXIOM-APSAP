@@ -660,15 +660,37 @@ users["tok-qa"] = { id: uid(7), email: "qa@test", roles: ["qa"] }; meta[uid(7)] 
   await p.selectOption('#tierdlg select[name="kind"]', "ux");
   await p.fill('#tierdlg textarea[name="text"]', "Route button zooms the map all the way out");
   await p.click('#tierdlg form[data-tr-form="qanote"] button[type="submit"]'); await p.waitForTimeout(1200);
-  const msg = await p.evaluate(() => document.querySelector("#tierdlg .trmsg").textContent);
+  /* Shane 2026-12-17: a sent note closes the form and says so ("the QA submission needs to give a confirmation") */
+  const sent = await p.evaluate(() => { const d = document.getElementById("tierdlg"), t = document.getElementById("osap-qa-toast");
+    return { open: !!(d && !d.hidden), toast: t ? t.textContent : null, role: t ? t.getAttribute("role") : null }; });
   const notes = [...qaStore.m.entries()].filter(([k]) => k.startsWith("n/")).map(([, v]) => JSON.parse(v.body));
-  ok(/Saved to the QA log/.test(msg) && notes.length === 1, "QA: the note saves " + JSON.stringify({ msg, n: notes.length }));
+  ok(!sent.open && /QA note sent/.test(sent.toast || "") && sent.role === "status" && notes.length === 1, "QA: the note saves, the form closes and a confirmation shows " + JSON.stringify({ sent, n: notes.length }));
+  await p.screenshot({ path: process.env.SHOT_DIR ? process.env.SHOT_DIR + "/tier-qa-sent.png" : "/dev/null" }).catch(() => {});
+  await p.waitForTimeout(5300);
+  ok(!(await p.evaluate(() => !!document.getElementById("osap-qa-toast"))), "QA: the confirmation goes away by itself");
   const n0 = notes[0] || {};
   if (process.env.SHOT_DIR && qaStore.m.get("s/" + n0.id)) (await import("node:fs")).writeFileSync(process.env.SHOT_DIR + "/tier-qa-capture.jpg", qaStore.m.get("s/" + n0.id).raw);
   ok(n0.shot && n0.shot.type === "image/jpeg" && n0.shot.bytes > 1000 && qaStore.m.has("s/" + n0.id) && n0.shot.lockedLeftOut === false, "QA: the screenshot is saved with the note " + JSON.stringify(n0.shot || null));
   ok(n0.feature === "tool-route" && n0.kind === "ux" && n0.by && n0.by.email === "qa@test" && n0.path === "/" && /390x844/.test(n0.device) && !/secret/.test(JSON.stringify(n0)),
     "QA: the note keeps the feature, kind, tester, device and a path with no query or hash " + JSON.stringify({ f: n0.feature, path: n0.path, dev: n0.device, screen: n0.screen, view: n0.view }));
-  await p.screenshot({ path: process.env.SHOT_DIR ? process.env.SHOT_DIR + "/tier-qa-note.png" : "/dev/null" }).catch(() => {});
+  {
+    /* a send that fails keeps the form open, says "Not sent" next to the button and keeps the text; the retry saves it once */
+    await p.evaluate(() => document.getElementById("osap-qa-fab").click());
+    await p.waitForFunction(() => !!document.querySelector('#tierdlg form[data-tr-form="qanote"]') && !/Taking the screenshot/.test(document.getElementById("tierdlg").textContent), null, { timeout: 15000 }).catch(() => {});
+    let fails = 1; await p.route(/\/api\/osap-qa$/, (r) => r.request().postData()?.includes('"cmd":"add"') && fails-- > 0 ? r.fulfill({ status: 500, contentType: "application/json", body: JSON.stringify({ error: "The QA log is down." }) }) : r.fallback());
+    await p.fill('#tierdlg textarea[name="text"]', "Second note survives a failed send");
+    await p.click('#tierdlg form[data-tr-form="qanote"] button[type="submit"]'); await p.waitForTimeout(800);
+    const bad = await p.evaluate(() => { const d = document.getElementById("tierdlg"), e = d && d.querySelector(".trqaerr");
+      return { open: !!(d && !d.hidden), err: e ? e.textContent : null, role: e ? e.getAttribute("role") : null, text: (d.querySelector('textarea[name="text"]') || {}).value, toast: !!document.getElementById("osap-qa-toast") }; });
+    ok(bad.open && /Not sent\. The QA log is down\./.test(bad.err || "") && bad.role === "alert" && bad.text === "Second note survives a failed send" && !bad.toast,
+      "QA: a failed send says Not sent, keeps the form and the text " + JSON.stringify(bad));
+    await p.screenshot({ path: process.env.SHOT_DIR ? process.env.SHOT_DIR + "/tier-qa-notsent.png" : "/dev/null" }).catch(() => {});
+    await p.click('#tierdlg form[data-tr-form="qanote"] button[type="submit"]'); await p.waitForTimeout(1200);
+    const n2 = [...qaStore.m.entries()].filter(([k]) => k.startsWith("n/")).length;
+    const ok2 = await p.evaluate(() => { const d = document.getElementById("tierdlg"); return { open: !!(d && !d.hidden), toast: (document.getElementById("osap-qa-toast") || {}).textContent || null }; });
+    ok(!ok2.open && /QA note sent/.test(ok2.toast || "") && n2 === 2, "QA: the retry sends it once and confirms " + JSON.stringify({ ok2, n2 }));
+    await p.unroute(/\/api\/osap-qa$/);
+  }
   {
     await p.evaluate(() => { if (window.OSAP_TIER && window.OSAP_TIER.qaNote) window.OSAP_TIER.qaNote(); });
     await p.waitForFunction(() => !!document.querySelector('#tierdlg [data-tr="qahide"]'), null, { timeout: 15000 }).catch(() => {});
