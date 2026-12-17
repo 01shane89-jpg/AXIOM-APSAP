@@ -1359,6 +1359,13 @@
         sSet(K_NEWPW, null);
         if (passStart()) return;
         if (needTerms()) { open("terms"); return; }
+        /* ?plans=team, the company website's Team and Organization buttons: open straight on Team plans, where a team is set up
+           and paid for. The address keeps it until the account is signed in, so a sign-in that reloads the page comes back here. */
+        if (/[?&]plans=team(&|$)/.test(location.search) && !isWall()) {
+          if (CFG.signedIn) try { var q3 = new URLSearchParams(location.search); q3.delete("plans"); history.replaceState(null, "", location.pathname + (String(q3) ? "?" + q3 : "") + location.hash); } catch (e) { /* keep the address */ }
+          open("plans"); UI.mode = "team"; TM.data = null; TM.cases = null; render(); if (CFG.signedIn) loadTeam();
+          return;
+        }
         if (isWall()) open("signin", MOVED ? MOVED_MSG : "");
         else if (MOVED) open("plans", MOVED_MSG);
       });
