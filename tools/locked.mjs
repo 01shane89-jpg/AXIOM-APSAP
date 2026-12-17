@@ -53,6 +53,12 @@ export const LOCKED = [
     jobs: [".github/workflows/refresh-darkships.yml"],
   },
   {
+    id: "s1ships", name: "Radar ships: ships found on Sentinel-1 radar pictures, checked against AIS where a source listens (dark candidates = proposals)",
+    kind: "GEOINT / MASINT", groups: [], assets: [],
+    live: { "live-s1ships": ["s1ships.json", "s1state.json"] },
+    jobs: [".github/workflows/refresh-s1ships.yml"],
+  },
+  {
     id: "darkfleet", name: "Dark fleet register: the owner's own list of aircraft and ships to watch after they went dark, with his grades (Shane 16 Dec 2026)",
     kind: "SIGINT / MASINT", groups: [], assets: ["assets/osap-darkfleet.js"], live: {}, jobs: [],
   },
@@ -91,9 +97,10 @@ export const LOCKED = [
     jobs: [".github/workflows/refresh-air.yml"],
   },
   {
-    id: "orbits", name: "Aircraft orbit and racetrack finder (milpat-v1)",
+    id: "orbits", name: "Aircraft orbit and racetrack finder (milpat-v2)",
     kind: "SIGINT / MASINT", groups: [], assets: [],
-    live: { "live-drones": ["orbits.json"] },
+    // orbits-proof.json: the planted case result (tools/milpat_proof.mjs); its recorded flights (an orbit, a long racetrack, two training circuits) are data/locked/milpat-proof.json, sealed
+    live: { "live-drones": ["orbits.json", "orbits-proof.json"] },
     jobs: [".github/workflows/refresh-drones.yml"],
   },
   {

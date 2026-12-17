@@ -1,0 +1,54 @@
+name: Refresh radar ships (Sentinel-1)
+
+# Radar ships (tools/refresh_s1ships.mjs, rules s1ships-v1 in tools/s1_ships.mjs): every 3 hours, new Sentinel-1 IW passes over
+# the areas in AOIS are listed on the Microsoft Planetary Computer (sentinel-1-rtc, free, anonymous token, no key), each area is
+# read at 20 m and the radar ships are found. Where an AIS source listens (Gulf of Finland: Fintraffic), each ship is checked
+# against the reports the ships-gone-quiet job kept around the pass (tools/s1_snap.mjs, in its sealed state.json on live-ais);
+# elsewhere ships are "radar only, AIS not checked". s1ships.json (the page's file) and s1state.json (passes read, each tile's
+# earlier targets for the fixed check) go to the live-s1ships branch, one commit replaced each time.
+# OWNER-ONLY (tools/locked.mjs "s1ships"): every file is sealed for the owner key (tools/seal_owner.mjs) before it is pushed; the
+# job opens its earlier state and the ships-gone-quiet state with the OSAP_OWNER_KEY secret. Nothing is committed to main.
+# Planted case (tools/s1_ships_planted.mjs): a real radar piece whose stand-in AIS report is removed must come out as a dark
+# candidate; when it does not, the run still publishes and then fails.
+on:
+  schedule:
+    - cron: "41 */3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: refresh-s1ships-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  s1ships:
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 20
+      - name: Read and publish
+        env:
+          # main publishes to live-s1ships, the page's source; a test run on any other branch publishes to live-s1ships-test
+          TARGET: ${{ github.ref == 'refs/heads/main' && 'live-s1ships' || 'live-s1ships-test' }}
+          OSAP_OWNER_KEY: ${{ secrets.OSAP_OWNER_KEY }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          mkdir -p /tmp/s1/prev /tmp/s1/ds
+          git fetch -q --depth=1 origin "$TARGET" 2>/dev/null && git archive FETCH_HEAD | tar -x -C /tmp/s1/prev 2>/dev/null || true
+          node tools/seal_owner.mjs --open --drop /tmp/s1/prev
+          # the AIS kept around each pass, from the ships-gone-quiet job's sealed state (live-ais, written only by main)
+          git fetch -q --depth=1 origin live-ais 2>/dev/null && git archive FETCH_HEAD state.json | tar -x -C /tmp/s1/ds 2>/dev/null || true
+          node tools/seal_owner.mjs --open --drop /tmp/s1/ds
+          node tools/refresh_s1ships.mjs /tmp/s1/out /tmp/s1/prev /tmp/s1/ds/state.json
+          node tools/seal_owner.mjs /tmp/s1/out/s1ships.json /tmp/s1/out/s1state.json
+          node tools/seal_owner.mjs --check /tmp/s1/out/s1ships.json /tmp/s1/out/s1state.json
+          git worktree add -q --detach /tmp/s1wt
+          ( cd /tmp/s1wt && git checkout -q --orphan s1ships && git rm -rfq . 2>/dev/null; cp /tmp/s1/out/s1ships.json /tmp/s1/out/s1state.json . && git add s1ships.json s1state.json &&
+            git commit -qm "Radar ships $(date -u +%FT%H:%MZ)" && git push -q -f origin "HEAD:refs/heads/$TARGET" )
+          if [ -f /tmp/s1/out/proof-failed ]; then echo "::error::Radar ships: the planted case raised no dark candidate (the chain may be unable to fire). The run was still published."; exit 1; fi
