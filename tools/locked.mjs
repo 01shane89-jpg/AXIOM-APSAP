@@ -97,6 +97,13 @@ export const LOCKED = [
     jobs: [".github/workflows/refresh-air.yml", ".github/workflows/refresh-darkships.yml"],
   },
   {
+    // Traffic baselines (Shane 16 Dec 2026, idea 5 of 7): fewer aircraft or ships heard in a watched area than usual for the hour
+    id: "thinning", name: "Traffic thinning: per watched area and hour, the aircraft or ships heard against the usual for that hour, and spells where one area thins while the others hold (rules thinning-v1, Shane 16 Dec 2026)",
+    kind: "SIGINT / MASINT", groups: [], assets: ["assets/osap-thinning.js"],
+    live: { "live-air": ["thinning.json"], "live-ais": ["thinning.json"] },
+    jobs: [".github/workflows/refresh-air.yml", ".github/workflows/refresh-darkships.yml"],
+  },
+  {
     id: "airdark", name: "Aircraft gone quiet mid-flight near hot spots",
     kind: "SIGINT / MASINT", groups: [], assets: ["assets/osap-airdark.js"],
     // dark-proof.json: the planted case result (tools/airdark_proof.mjs); its recorded flight is data/locked/airdark-proof.json, sealed

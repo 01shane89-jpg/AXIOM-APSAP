@@ -21,7 +21,7 @@ const DATA_WAIT = 1200, PAGE_WAIT = 2500;
 // for the network copy (10 Dec 2026: a phone showed the daily summary saved on 27 Nov, 13 days old, while the site's was new).
 const OLD_COPY_MS = 6 * 3600e3, OLD_WAIT = 8000;
 const oldCopy = (r) => { const t = Date.parse((r && r.headers.get("date")) || ""); return isFinite(t) && Date.now() - t > OLD_COPY_MS; };
-const OWNER_ONLY = [/^\/locked\//, /^\/data\/live\/gnss\//, /^\/assets\/osap-(rfi|rfihist|radarcov|radarsite|radarhub|gnss|darkships|airdark|darkfleet|tipcue|tipcue-lib|planeref|planeref-lib|satplanes|planes-lib|planes-worker|planes-proof|quiet|ugf|ugf-data|seis|answerkey|msscore|ownerfree|trackday|idtricks)\.js$/];
+const OWNER_ONLY = [/^\/locked\//, /^\/data\/live\/gnss\//, /^\/assets\/osap-(rfi|rfihist|radarcov|radarsite|radarhub|gnss|darkships|airdark|darkfleet|tipcue|tipcue-lib|planeref|planeref-lib|satplanes|planes-lib|planes-worker|planes-proof|quiet|ugf|ugf-data|seis|answerkey|msscore|ownerfree|trackday|idtricks|thinning)\.js$/];
 const PRECACHE = [
 "./",
 "index.html",

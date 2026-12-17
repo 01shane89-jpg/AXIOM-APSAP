@@ -251,6 +251,8 @@ jobs:
       - run: node tests/answerkey.test.mjs
       # Multi-sensor agreement: what the other sensors say about one gone-quiet event (tools/msscore_lib.mjs, rules msscore-v1, owner only)
       - run: node tests/msscore.test.mjs
+      # Traffic thinning: per-area, per-hour baselines and thinning spells (tools/thinning_lib.mjs, rules thinning-v1, owner only)
+      - run: node tests/thinning.test.mjs
       # Identity tricks: same ID in two places, impossible jumps, ID changes (tools/idtricks_lib.mjs, rules idtrick-v1, owner only)
       - run: node tests/idtricks.test.mjs
       # Nobody's reporting this: sensor flags of two kinds with no headline naming the place (tools/quiet_lib.mjs, rules quiet-v1)

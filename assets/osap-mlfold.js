@@ -136,7 +136,7 @@
      rows: never switched on by this, even for the owner; for anyone else they are not on the page at all, as the server sends
      them only to the owner), anything the plan does not include (data-tier-need), Data sets (their own Show all), Weather
      (below), Map display options, hidden or disabled switches. The button then turns off again exactly the ones it turned on, nothing else. */
-  var LOCKED_ROWS = "#ml-rfi,#ml-gnss,#ml-dark,#ml-airdark,#ml-quiet,#ml-ugf,#ml-seis,#ml-answerkey,#ml-msscore,#ml-trackday,#ml-idtricks,#radarcov,#rc-onmap,#satpl,#td-quiet,[data-osap-locked],.osap-locked-orbit,[data-tier-need]";
+  var LOCKED_ROWS = "#ml-rfi,#ml-gnss,#ml-dark,#ml-airdark,#ml-quiet,#ml-ugf,#ml-seis,#ml-answerkey,#ml-msscore,#ml-trackday,#ml-idtricks,#ml-thinning,#radarcov,#rc-onmap,#satpl,#td-quiet,[data-osap-locked],.osap-locked-orbit,[data-tier-need]";
   /* Weather (#ml-extra) is left out too: its rain, cloud, temperature and air quality layers each cover the whole map in color, so
      all of them at once hid the map, and with every other layer on they stalled a test browser (12 Dec 2026). The Weather
      button turns them on. */

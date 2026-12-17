@@ -59,7 +59,7 @@ jobs:
           mkdir -p /tmp/la/prev
           # carry on from the last published files (which circles had aircraft, aircraft not asked about again yet)
           git fetch -q --depth=1 origin "$TARGET" 2>/dev/null && git archive FETCH_HEAD | tar -x -C /tmp/la/prev 2>/dev/null || true
-          node tools/seal_owner.mjs --open --drop /tmp/la/prev/dark.json /tmp/la/prev/dark-state.json /tmp/la/prev/dark-history.json /tmp/la/prev/trackday.json /tmp/la/prev/gnss-state.json /tmp/la/prev/dark-proof.json /tmp/la/prev/ids.json
+          node tools/seal_owner.mjs --open --drop /tmp/la/prev/dark.json /tmp/la/prev/dark-state.json /tmp/la/prev/dark-history.json /tmp/la/prev/trackday.json /tmp/la/prev/gnss-state.json /tmp/la/prev/dark-proof.json /tmp/la/prev/ids.json /tmp/la/prev/thinning.json
           # planted case (tools/airdark_proof.mjs): a recorded flight whose broadcasts really stopped, replayed through today's
           # aircraft gone quiet rule; the result goes out sealed with every sweep, and the last step turns the run red if it did
           # not fire. The recorded case is sealed in the repository and opened only here.
@@ -68,6 +68,8 @@ jobs:
           rm -f /tmp/la/proof/case.json
           # identity tricks planted case (tools/idtricks_proof.mjs, rules idtrick-v1): stand-in ids, plain in the repository
           node tools/idtricks_proof.mjs || touch /tmp/la/ids-red
+          # traffic baselines planted case (tools/thinning_proof.mjs, rules thinning-v1): stand-in areas, plain in the repository
+          node tools/thinning_proof.mjs || touch /tmp/la/thinning-red
           node tools/seal_owner.mjs --open data/live/gnss
           # the orbit finder's latest result (owner only, sealed on live-drones) for orbit events on the day of military tracks
           # (tools/trackday_lib.mjs); a test run reads live-drones-test. Missing or unopenable = tracks without events
@@ -82,7 +84,7 @@ jobs:
               cp /tmp/la/proof/dark-proof.json /tmp/la/out/ 2>/dev/null || true
               rm -rf /tmp/la/prev && cp -r /tmp/la/out /tmp/la/prev
               ( cd /tmp/lawt && git checkout -q --orphan "la-$i" && git rm -rfq . && cp -r /tmp/la/out/. . &&
-                node "$GITHUB_WORKSPACE/tools/seal_owner.mjs" $(ls dark.json dark-state.json dark-proof.json dark-history.json trackday.json gnss-state.json ids.json 2>/dev/null) && git add -A &&
+                node "$GITHUB_WORKSPACE/tools/seal_owner.mjs" $(ls dark.json dark-state.json dark-proof.json dark-history.json trackday.json gnss-state.json ids.json thinning.json 2>/dev/null) && git add -A &&
                 git commit -qm "Live air traffic $(date -u +%FT%H:%MZ)" && git push -q -f origin "HEAD:refs/heads/$TARGET" ) || echo "publish failed"
             fi
           done
@@ -124,3 +126,8 @@ jobs:
         run: |
           if [ -f /tmp/la/ids-red ]; then echo "::error::Identity tricks: the planted case did not fire (see the Sweep step's log). The rule may be broken."; exit 1; fi
           echo "identity tricks planted case fired"
+      - name: Planted case must fire (traffic baselines)
+        if: always()
+        run: |
+          if [ -f /tmp/la/thinning-red ]; then echo "::error::Traffic baselines: the planted case did not fire (see the Sweep step's log). The rule may be broken."; exit 1; fi
+          echo "traffic baselines planted case fired"
