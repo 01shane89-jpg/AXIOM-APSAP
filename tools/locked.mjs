@@ -53,8 +53,20 @@ export const LOCKED = [
     jobs: [".github/workflows/refresh-darkships.yml"],
   },
   {
+    id: "s1ships", name: "Radar ships: ships found on Sentinel-1 radar pictures, checked against AIS where a source listens (dark candidates = proposals)",
+    kind: "GEOINT / MASINT", groups: [], assets: [],
+    live: { "live-s1ships": ["s1ships.json", "s1state.json"] },
+    jobs: [".github/workflows/refresh-s1ships.yml"],
+  },
+  {
     id: "darkfleet", name: "Dark fleet register: the owner's own list of aircraft and ships to watch after they went dark, with his grades (Shane 16 Dec 2026)",
     kind: "SIGINT / MASINT", groups: [], assets: ["assets/osap-darkfleet.js"], live: {}, jobs: [],
+  },
+  {
+    // its own feature, owner only and not grantable (the satellite planes grant does not reach it): Shane 16 Dec 2026
+    id: "planeref", name: "Rainbow reference database: satellite rainbow finds matched to broadcasting aircraft, and look-alike classes for finds no broadcast explains (Shane 16 Dec 2026)",
+    kind: "MASINT / IMINT", groups: [], assets: ["assets/osap-planeref.js", "assets/osap-planeref-lib.js"], live: {},
+    data: [/^data\/locked\/planeref-seed\.json$/], jobs: [],
   },
   {
     // Tip and cue (Shane 16 Dec 2026): points satellites at where a dark aircraft or ship likely is, so more than awareness
@@ -85,14 +97,15 @@ export const LOCKED = [
     jobs: [".github/workflows/refresh-air.yml"],
   },
   {
-    id: "orbits", name: "Aircraft orbit and racetrack finder (milpat-v1)",
+    id: "orbits", name: "Aircraft orbit and racetrack finder (milpat-v2)",
     kind: "SIGINT / MASINT", groups: [], assets: [],
-    live: { "live-drones": ["orbits.json"] },
+    // orbits-proof.json: the planted case result (tools/milpat_proof.mjs); its recorded flights (an orbit, a long racetrack, two training circuits) are data/locked/milpat-proof.json, sealed
+    live: { "live-drones": ["orbits.json", "orbits-proof.json"] },
     jobs: [".github/workflows/refresh-drones.yml"],
   },
   {
-    id: "satplanes", name: "Planes found in Sentinel-2 passes",
-    kind: "MASINT / IMINT", groups: ["geoint"], assets: ["assets/osap-satplanes.js", "assets/osap-planes-lib.js", "assets/osap-planes-worker.js"],
+    id: "satplanes", name: "Planes found in Sentinel-2 and Landsat 8/9 passes (s2planes-v1, l89planes-v1)",
+    kind: "MASINT / IMINT", groups: ["geoint"], assets: ["assets/osap-satplanes.js", "assets/osap-planes-lib.js", "assets/osap-planes-worker.js", "assets/osap-planes-proof.js"],
     live: {}, jobs: [],
   },
   {
@@ -106,10 +119,25 @@ export const LOCKED = [
     jobs: [".github/workflows/refresh-quiet.yml"],
   },
   {
+    // Free sources on the owner's account (Shane 16 Dec 2026): not a sensor, a licence switch. The owner's account is not sold
+    // or for sale, so the free services the paid version leaves out are used again on it alone. Owner only, no group, never
+    // grantable: a granted or staff account is still a paid-product user.
+    id: "ownerfree", name: "Free sources on the owner's account: the non-commercial map, imagery, routing, live air (adsb.fi) and news archive sources the paid version leaves out, used again on the owner's own unsold account (Shane 16 Dec 2026)",
+    kind: "Licence switch", groups: [], assets: ["assets/osap-ownerfree.js"], live: {}, jobs: [],
+  },
+  {
     id: "seis", name: "Possible explosions on seismometers: USGS and EMSC events typed as blasts, or daytime, weekday and very shallow (rules seis-v1, MASINT section, Shane 15 Dec 2026)",
     kind: "MASINT", groups: [], assets: ["assets/osap-seis.js"],
     live: { "live-seis": ["seis.json"] },
     jobs: [".github/workflows/refresh-seis.yml"],
+  },
+  {
+    // Shane 16 Dec 2026 chose "Build it, owner-only" for the SITREP gap "no 24-hour history on the aircraft layer": a day of
+    // military tracks shows patterns, more than awareness. Owner only, no group, not grantable. Nothing kept in an active war zone.
+    id: "trackday", name: "Military aircraft tracks of the last 24 hours around Taiwan and in the Gulf (trackday-v1)",
+    kind: "SIGINT / MASINT", groups: [], assets: ["assets/osap-trackday.js"],
+    live: { "live-air": ["trackday.json"] },
+    jobs: [".github/workflows/refresh-air.yml"],
   },
 ];
 

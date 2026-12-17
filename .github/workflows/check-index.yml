@@ -58,6 +58,12 @@ jobs:
       - run: node tests/scorecard_claim_trail.test.mjs
       # owner-only features (tools/locked.mjs, docs/LOCKED_FEATURES.md): deny by default, sealed data, edge functions
       - run: node tests/locked.test.mjs
+      # a day of military aircraft tracks (owner only, trackday-v1, Shane 16 Dec 2026)
+      - run: node tests/trackday.test.mjs
+      # free sources on the owner's account (assets/osap-ownerfree.js): owner only, never granted, the paid version unchanged
+      - run: node tests/ownerfree.test.mjs
+      # sealed owner copies of stripped feeds (tools/owner_twin.mjs, osap-data.js): owner only, never plain
+      - run: node tests/ownerfree_twin.test.mjs
       # preview pass (tools/preview_pass.mjs, netlify/functions/osap-preview-pass.mjs): owner only, OSAP PRs only, never a refresh token
       - run: node tests/preview_pass.test.mjs
       # North Korea UGFs as published (tools/ugf_lib.mjs, tools/build_ugf.mjs): list checks, sealed data file, who is refused
@@ -70,14 +76,18 @@ jobs:
       - run: node tests/darkships.test.mjs
       # planted case: the live rule must still flag recorded traffic with one ship's reports removed (tools/darkships_planted.mjs)
       - run: node tests/darkships_planted.test.mjs
+      # radar ships on Sentinel-1 pictures, AIS snapshots, planted case (tools/s1_ships.mjs, rules s1ships-v1)
+      - run: node tests/s1_ships.test.mjs
       # OSAP's own ship sources for it (tools/ais_sources.mjs): licences, sold-version filter, parsers, merging
       - run: node tests/ais_sources.test.mjs
       # OSAP's own receiver network (tools/ais_stations.mjs, netlify/functions/osap-ais.mjs): station keys, deny paths, cleanup, health, export
       - run: node tests/ais_stations.test.mjs
       # shipping chokepoints against last year and World Bank Pink Sheet prices (tools/choke_lib.mjs, rules choke-v1)
       - run: node tests/choke.test.mjs
-      # military aircraft flying an orbit and emergency squawks (tools/milpat_lib.mjs, rules milpat-v1)
+      # military aircraft flying an orbit and emergency squawks (tools/milpat_lib.mjs, rules milpat-v2)
       - run: node tests/milpat.test.mjs
+      # its planted case: recorded orbits must be flagged and straight flights must not, the job goes red otherwise (tools/milpat_proof.mjs)
+      - run: node tests/milpat_proof.test.mjs
       # seismic check beside strike reports (tools/seismic_lib.mjs, rules seismic-v1)
       - run: node tests/seismic.test.mjs
       # radiation near nuclear sites (tools/rad_lib.mjs, rules rad-v1)
@@ -88,6 +98,7 @@ jobs:
       - run: node tests/rfi_sea.test.mjs
       - run: node tests/rfi_watch.test.mjs
       - run: node tests/rfi_score.test.mjs
+      - run: node tests/rfi_proof.test.mjs
       # inside an active war zone: 30 days late, coarse rings (tools/rfi_warzone.mjs, rules wz-v1)
       - run: node tests/rfi_warzone.test.mjs
       - run: python3 tests/nisar.test.py
@@ -232,6 +243,8 @@ jobs:
       - run: node tests/airdark_assess.test.mjs
       # Dark fleet register (tools/darkfleet.mjs, netlify/functions/osap-darkfleet.mjs): owner only, reasons, decision records
       - run: node tests/darkfleet.test.mjs
+      # rainbow reference database (tools/planeref.mjs, netlify/functions/osap-planeref.mjs): owner only, reasons, decision records, look-alikes
+      - run: node tests/planeref.test.mjs
       # Tip and cue: satellite passes over a gone-dark aircraft or ship (assets/osap-tipcue-lib.js, tools/refresh_tipcue.mjs, owner only)
       - run: node tests/tipcue.test.mjs
       # Answer key of known switch-offs: source claims and the grade tally (tools/answerkey_lib.mjs, rules answerkey-v1, owner only)

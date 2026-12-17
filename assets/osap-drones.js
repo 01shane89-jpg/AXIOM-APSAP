@@ -9,7 +9,7 @@
 (function () {
   "use strict";
   var W = window, D = document;
-  var URL_ = "https://raw.githubusercontent.com/01shane89-jpg/AXIOM-APSAP/live-drones/drones.json", ORBITS_URL = "locked/live-drones/orbits.json";
+  var URL_ = "https://raw.githubusercontent.com/01shane89-jpg/AXIOM-APSAP/live-drones/drones.json", ORBITS_URL = "locked/live-drones/orbits.json", PROOF_URL = "locked/live-drones/orbits-proof.json", PROOF = null;
   var EVERY = 60e3, STALE = 20 * 60e3, LSK = "osap-air";
   var ON = lsGet() || { uav: false, mil: false }, DATA = null, ERR = "", FP = {}, map = null, grp = null, timer = null, busy = false, M = {};
 
@@ -46,7 +46,12 @@
         if (!(W.OSAP_TIER && W.OSAP_TIER.owner && W.OSAP_TIER.owner())) return null;
         return fetch(ORBITS_URL, { cache: "no-store", credentials: "same-origin" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (o) {
           if (o && o.schema === "osap-orbits/1" && o.pat) j.ac.forEach(function (a) { if (o.pat[a.hex]) a.pat = o.pat[a.hex]; });
-        }, function () {});
+        }, function () {}).then(function () {
+          // planted case (tools/milpat_proof.mjs): recorded orbits replayed through today's rule each run, red if not flagged
+          return fetch(PROOF_URL, { cache: "no-store", credentials: "same-origin" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (p) {
+            PROOF = p && p.schema === "osap-milpat-proof/1" ? p : null;
+          }, function () {});
+        });
       }
     }).catch(function (e) {
       clearTimeout(t); ERR = e && e.name === "AbortError" ? "no answer in 20 s" : String(e && e.message || e);
@@ -56,7 +61,9 @@
   function kindOf(a) { return a.why ? "uav" : a.rotor ? "rw" : "fw"; }
   var NAME = { uav: "Drone (unmanned aircraft)", fw: "Military aircraft", rw: "Military helicopter" }, ORB = "#6a1b9a";
   function shown(a) { var k = kindOf(a); return (k === "uav" ? ON.uav : ON.mil) && Date.now() - a.pos_ms <= STALE; }
-  function orbiting() { return DATA ? DATA.ac.filter(function (a) { return a.pat && a.pat.k === "orbit" && Array.isArray(a.pat.c) && shown(a); }) : []; }
+  // milpat-v2 flags an orbit (within 90 km of one point) or a long racetrack (up to 300 km, coming back on itself)
+  function hasPat(a) { return !!(a.pat && (a.pat.k === "orbit" || a.pat.k === "racetrack") && Array.isArray(a.pat.c)); }
+  function orbiting() { return DATA ? DATA.ac.filter(function (a) { return hasPat(a) && shown(a); }) : []; }
   function pop(a) {
     var s = DATA.sources[a.src] || {}, k = kindOf(a), track = safeUrl(String(s.track || "").replace("{hex}", encodeURIComponent(a.hex)));
     var alt = a.alt === "ground" ? "on the ground" : a.alt != null ? a.alt.toLocaleString() + " ft (barometric)" : "not sent";
@@ -69,9 +76,9 @@
         "Position " + esc(a.lat.toFixed(4) + ", " + a.lon.toFixed(4)) + (mgrs(a.lat, a.lon) ? " · MGRS " + esc(mgrs(a.lat, a.lon)) : "") + "<br>" +
         "Reported " + esc(zt(a.pos_ms)) + " (" + esc(ago(a.pos_ms)) + ")" + (a.mlat ? " · placed by receiver timing (MLAT)" : "") + "</p>" +
       (a.why ? '<p class="obs" style="margin:4px 0">Shown as a drone because of: ' + esc(a.why.join("; ")) + ".</p>" : "") +
-      (a.pat && a.pat.k === "orbit" ? '<p class="obs osap-locked-orbit" style="margin:4px 0;color:' + ORB + '"><b>Flying an orbit or racetrack</b>: turned ' + esc(Math.abs(a.pat.turn)) + "° " + (a.pat.turn > 0 ? "clockwise" : "anticlockwise") +
-        " in " + esc(a.pat.min) + " min, staying within " + esc(a.pat.km) + " km of one point (dashed ring)." + (a.pat.role ? " " + esc(a.t) + " is a " + esc(a.pat.role) + "." : "") +
-        '<br><span style="font-size:11px;color:inherit;opacity:.85">Common for surveillance, refuelling tracks, airborne early warning, training and holding. The shape only, from its own broadcast positions: not a mission. Rules ' + esc(a.pat.rules) + ".</span></p>" : "") +
+      (hasPat(a) ? '<p class="obs osap-locked-orbit" style="margin:4px 0;color:' + ORB + '"><b>Flying ' + (a.pat.k === "racetrack" ? "a long racetrack" : "an orbit") + "</b>: turned " + esc(Math.abs(a.pat.turn)) + "° " + (a.pat.turn > 0 ? "clockwise" : "anticlockwise") +
+        " in " + esc(a.pat.min) + " min, staying within " + esc(a.pat.km) + " km of one point (dashed ring)" + (a.pat.k === "racetrack" && a.pat.back != null ? " and coming back within " + esc(a.pat.back) + " km of where that stretch began" : "") + "." + (a.pat.role ? " " + esc(a.t) + " is a " + esc(a.pat.role) + "." : "") +
+        '<br><span style="font-size:11px;color:inherit;opacity:.85">Common for surveillance, refuelling tracks, airborne early warning and holding. Trainer types and low circuits at airports are not flagged. The shape only, from its own broadcast positions: not a mission. Rules ' + esc(a.pat.rules) + ".</span></p>" : "") +
       '<p class="obs" style="margin:4px 0">Source: ' + (track ? '<a href="' + esc(track) + '" target="_blank" rel="noopener noreferrer">' + esc(s.name || "") + " live track</a>" : esc(s.name || "")) +
         " (" + esc(s.licence || "") + (s.nc ? ", non-commercial source" : "") + ")</p>" +
       '<p class="obs" style="font-size:10.5px">A position the aircraft broadcast, relayed by volunteer receivers. Reported, not verified, and not an identification. Record fingerprint ' +
@@ -88,7 +95,7 @@
       var k = kindOf(a);
       if (k === "uav" ? !ON.uav : !ON.mil) return;
       if (Date.now() - a.pos_ms > STALE) return;
-      var orb = a.pat && a.pat.k === "orbit" && Array.isArray(a.pat.c);
+      var orb = hasPat(a);
       if (a.tr && a.tr.length > 1) grp.addLayer(L.polyline(a.tr.map(function (p) { return [p[0], p[1]]; }), { pane: orb ? "orbpane" : "airpane", color: orb ? ORB : k === "uav" ? "#b8860b" : "#607d8b", weight: orb ? 2.5 : 2, opacity: 0.8, dashArray: "4 4", interactive: false }));
       if (orb) { var ring = L.circle(a.pat.c, { pane: "orbpane", radius: Math.max(2, a.pat.km) * 1000, color: ORB, weight: 1.5, opacity: 0.7, dashArray: "6 6", fill: false, interactive: false }); ring.orbit = a.hex; grp.addLayer(ring); }
       var ic = sym ? W.osapSym("air_" + k, { text: k === "uav" ? a.cs || a.t || "" : "" }) : null;
@@ -109,7 +116,7 @@
       (DATA ? (function (b, old) {
         return '<p class="mlkey" style="margin:2px 0' + (old ? ";color:#c62828;font-weight:600" : "") + '">' + (old ? "Stale: " : "") + "data " + esc(ago(b).replace(" ago", "")) + " old (updated " + esc(zt(b)) + ").</p>";
       })(Date.parse(DATA.built), Date.now() - Date.parse(DATA.built) > STALE) : '<p class="mlkey" style="margin:2px 0">Loading…</p>') +
-      (orbiting().length ? '<p class="mlkey osap-locked-orbit" style="margin:2px 0"><span style="background:none;border:2px dashed ' + ORB + ';border-radius:50%;width:9px;height:9px"></span>Flying an orbit or racetrack (shape only)</p>' : "") +
+      (orbiting().length ? '<p class="mlkey osap-locked-orbit" style="margin:2px 0"><span style="background:none;border:2px dashed ' + ORB + ';border-radius:50%;width:9px;height:9px"></span>Flying an orbit or long racetrack (shape only)</p>' : "") +
       '<p class="mlkey" style="margin:2px 0">Only aircraft broadcasting ADS-B.</p>');
   }
 
@@ -125,14 +132,26 @@
       (orbiting().length ? ' <b class="osap-locked-orbit">' + orbiting().length + ' flying an orbit or racetrack now.</b>' : "") +
       (failed.length ? " Not answering this time: " + esc(failed.join(", ")) + "." : "") + (ERR ? " Last update failed (" + esc(ERR) + "); showing the previous one." : "");
   }
+  // owner only: when the orbit finder last proved it can still fire (tools/milpat_proof.mjs, sealed orbits-proof.json)
+  function proofLine() {
+    if (!PROOF || !ON.mil) return "";
+    var last = Date.parse(PROOF.last_ok), ran = Date.parse(PROOF.ran), n = Array.isArray(PROOF.cases) ? PROOF.cases.length : 0;
+    var when = isFinite(last) ? "<b>Orbit finder last proved able to fire on " + esc(zt(last)) + "</b>" : "<b>Orbit finder not yet proved able to fire.</b>";
+    var why = " " + n + " recorded military flight" + (n === 1 ? "" : "s") + " (" + esc((PROOF.cases || []).map(function (c) { return (c.region || c.id) + (c.orbits ? ", " + (c.flag_label || "orbit") : "") + (c.controls ? ", " + (c.quiet_label || "straight flight") : ""); }).join("; ")) +
+      ") are replayed through today's rule each run: each orbit or racetrack must be flagged, each straight flight or training circuit must not, or the job goes red.";
+    var body = PROOF.ok ? when + "." + why : '<b style="color:#c62828">The orbit finder\'s planted case failed at ' + esc(isFinite(ran) ? zt(ran) : "the last run") + ": " + esc(PROOF.why || "no flag") +
+      ". No orbits on the map may mean a broken rule, not empty skies.</b> " + when + "." + why;
+    return '<p class="mlkey osap-locked-orbit" id="air-proof" style="margin:4px 0">' + body + "</p>";
+  }
   function listHtml() {
-    if (!DATA) return "";
+    if (!DATA) return proofLine();
     var d = ON.uav ? DATA.ac.filter(function (a) { return a.why && Date.now() - a.pos_ms <= STALE; }) : [];
     // orbiting: reconnaissance, early warning, patrol and tanker types first, trainers last
     var o = orbiting().sort(function (a, b) { var r = function (x) { return !x.pat.role ? 1 : /trainer/.test(x.pat.role) ? 2 : 0; }; return r(a) - r(b) || b.pat.min - a.pat.min; });
     var li = function (a, extra) { return '<li><button type="button" data-airgo="' + esc(a.hex) + '">' + esc(a.cs || a.hex.toUpperCase()) + (a.t ? " · " + esc(a.t) : "") + (extra || "") + " · " + esc(ago(a.pos_ms)) + "</button></li>"; };
     return (d.length ? '<ul class="airlist">' + d.map(function (a) { return li(a); }).join("") + "</ul>" : "") +
-      (o.length ? '<p class="mlkey osap-locked-orbit" style="margin:4px 0 0"><b>Flying an orbit or racetrack now</b></p><ul class="airlist airorb osap-locked-orbit">' + o.slice(0, 12).map(function (a) { return li(a, " · " + Math.abs(a.pat.turn) + "° in " + a.pat.min + " min"); }).join("") + "</ul>" : "");
+      (o.length ? '<p class="mlkey osap-locked-orbit" style="margin:4px 0 0"><b>Flying an orbit or racetrack now</b></p><ul class="airlist airorb osap-locked-orbit">' + o.slice(0, 12).map(function (a) { return li(a, " · " + Math.abs(a.pat.turn) + "° in " + a.pat.min + " min"); }).join("") + "</ul>" : "") +
+      proofLine();
   }
   function panel() {
     var st = D.getElementById("air-st"), li = D.getElementById("air-list");

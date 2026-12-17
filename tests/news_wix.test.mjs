@@ -140,7 +140,8 @@ await quiet(() => buildShard(plan(man)["osap/2026-10"], fetchDay));
 ok(true, "the restored day builds again");
 
 /* ---------- the function's index mode ---------- */
-const users = { full: { email: "f@x.test", app_metadata: { roles: ["full"] } }, mid: { email: "m@x.test", app_metadata: { roles: ["mid"] } } };
+const users = { full: { email: "f@x.test", app_metadata: { roles: ["full"] } }, mid: { email: "m@x.test", app_metadata: { roles: ["mid"] } },
+  boss: { email: "boss@x.test", confirmed_at: "2026-01-01", app_metadata: { roles: ["owner"] } } };
 const ORIGIN = "https://01shane89-jpg.github.io/AXIOM-APSAP/data/live/news-archive/";
 const fetchFile = async (url) => {
   if (url.startsWith(ORIGIN)) { const f = path.join(mdir, url.slice(ORIGIN.length)); return fs.existsSync(f) ? new Response(fs.readFileSync(f)) : new Response("no", { status: 404 }); }
@@ -186,6 +187,8 @@ r = await call("q=border&hide=m");
 ok(r.j.total === 3, "hide machine translated (nothing to hide here) leaves the rest");
 r = await call("q=malaysia", "full", { OSAP_COMMERCIAL: "true" });
 ok(r.j.total === 0 && r.j.held_back === 1 && r.j.results.length === 0, "paid mode never returns a non-commercial row, and counts what it held back");
+r = await call("q=malaysia", "boss", { OSAP_COMMERCIAL: "true" });
+ok(r.j.total === 1 && !r.j.held_back && r.j.results.length === 1, "except to the owner's own unsold account (free sources on the owner's account)");
 r = await call('q="southern border"');
 ok(r.j.exact === false && r.j.total === 2 && r.j.results.length === 1 && r.j.results[0].title.includes("southern border"), "a phrase: counted as an upper bound, checked on each row read");
 const hidden = JSON.parse(fs.readFileSync("tools/hidden-areas.json", "utf8")).hidden || [];
