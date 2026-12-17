@@ -379,6 +379,8 @@ jobs:
       - run: node tests/speed_scorecard.test.mjs
       # fast news in the flash loop: only feeds OSAP already reads, plain OSAP name, polite polling, no copy of a story twice (tools/flash_news.mjs)
       - run: node tests/flash_news.test.mjs
+      # flash planted case (tools/flash_proof.mjs; CEO rules 16 Dec 2026): case file, planted items, a broken rule goes red
+      - run: node tests/flash_proof.test.mjs
       - run: node tests/terrain.test.mjs
       - run: node tests/terrain_layers.test.mjs
       - run: node tests/facility_intel.test.mjs
