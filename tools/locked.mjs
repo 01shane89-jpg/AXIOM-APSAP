@@ -63,6 +63,12 @@ export const LOCKED = [
     kind: "SIGINT / MASINT", groups: [], assets: ["assets/osap-darkfleet.js"], live: {}, jobs: [],
   },
   {
+    // its own feature, owner only and not grantable (the satellite planes grant does not reach it): Shane 16 Dec 2026
+    id: "planeref", name: "Rainbow reference database: satellite rainbow finds matched to broadcasting aircraft, and look-alike classes for finds no broadcast explains (Shane 16 Dec 2026)",
+    kind: "MASINT / IMINT", groups: [], assets: ["assets/osap-planeref.js", "assets/osap-planeref-lib.js"], live: {},
+    data: [/^data\/locked\/planeref-seed\.json$/], jobs: [],
+  },
+  {
     // Tip and cue (Shane 16 Dec 2026): points satellites at where a dark aircraft or ship likely is, so more than awareness
     id: "tipcue", name: "Tip and cue: Sentinel-2, Landsat and Sentinel-1 passes over a gone-dark aircraft's or ship's likely area while dark, checked every hour, and the next expected passes (rules tipcue-v1, Shane 16 Dec 2026)",
     kind: "SIGINT / MASINT / IMINT", groups: [], assets: ["assets/osap-tipcue.js", "assets/osap-tipcue-lib.js"],

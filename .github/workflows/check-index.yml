@@ -243,6 +243,8 @@ jobs:
       - run: node tests/airdark_assess.test.mjs
       # Dark fleet register (tools/darkfleet.mjs, netlify/functions/osap-darkfleet.mjs): owner only, reasons, decision records
       - run: node tests/darkfleet.test.mjs
+      # rainbow reference database (tools/planeref.mjs, netlify/functions/osap-planeref.mjs): owner only, reasons, decision records, look-alikes
+      - run: node tests/planeref.test.mjs
       # Tip and cue: satellite passes over a gone-dark aircraft or ship (assets/osap-tipcue-lib.js, tools/refresh_tipcue.mjs, owner only)
       - run: node tests/tipcue.test.mjs
       # Answer key of known switch-offs: source claims and the grade tally (tools/answerkey_lib.mjs, rules answerkey-v1, owner only)

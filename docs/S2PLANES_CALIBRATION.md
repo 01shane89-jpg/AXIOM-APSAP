@@ -1,6 +1,6 @@
 # Satellite rainbow planes: calibration against broadcasting aircraft (locked)
 
-Owner only (`docs/LOCKED_FEATURES.md`: "satplanes"). Shane, 16 Dec 2026: "Run tests on the rainbow images and actual aircraft broadcasting. I want to refine accuracy and technique on known positions", and "create a database of the rainbow reading matched to the actual aircraft. This will enhance identifying type of AC".
+Owner only (`docs/LOCKED_FEATURES.md`: "satplanes", "planeref"). Shane, 16 Dec 2026: "Run tests on the rainbow images and actual aircraft broadcasting. I want to refine accuracy and technique on known positions", and "create a database of the rainbow reading matched to the actual aircraft. This will enhance identifying type of AC".
 
 ## What was measured, and how an analyst repeats it in OSAP
 
@@ -73,3 +73,14 @@ All 126 passes, calibrated rules, by class (aircraft over clear ground or sea):
 By height: above 25,000 ft 120 of 152, 10,000-25,000 ft 91 of 150, below 10,000 ft 89 of 590 (mostly light aircraft over desert and cities).
 
 What would make it lie: a bright desert or city background hides white aircraft (narrowbodies over desert or city 77 of 119 against 38 of 42 over sea); light aircraft and fighters are below what it can see; grey paint reads about half as bright as white. **No find never means no aircraft**, and an unexplained find is not by itself an aircraft that switched its transponder off (it can be an aircraft in a receiver gap).
+
+## 4. Reference database and look-alikes (`planeref-v1`)
+
+The matched finds from the calibrated rules form the sealed seed (`data/locked/planeref-seed.json`, `tools/planeref_seed.mjs`); "Check this pass" adds more (`/api/osap-planeref`, owner only). For a find nobody's broadcast explains, `likely()` returns the classes of its 11 nearest rows by brightness (blue, green, red summed excess), apparent speed and number of pictures. Held out by region:
+
+| Trained on | Tested on | Top class right | Right class in top two | Always "narrowbody" |
+|---|---|---|---|---|
+| Taiwan + Gulf of Mexico | the 8 new regions (212) | 69 % | 90 % | 57 % of all rows |
+| the 8 new regions | Taiwan + Gulf of Mexico (69) | 57 % | 83 % | |
+
+It tells widebodies from small aircraft well and confuses narrowbody with regional; with grey paint an aircraft looks a class smaller. It is a proposal of look-alikes and never an identification: a person decides.
