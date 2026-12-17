@@ -42,12 +42,14 @@ for (const [name, opts] of [["desktop", { viewport: { width: 1400, height: 900 }
   await p.waitForFunction(() => window.OSAP_RFI && window.OSAP_CONFLICT_TABS && document.querySelector('#ml-rfi [data-rfi="on"]') && document.querySelector("#atk-tools [data-elb]"), null, { timeout: 90000 });
   await p.waitForTimeout(1500);
   await p.evaluate(() => { if (window.OSAP_TODAY && window.OSAP_TODAY.isOpen()) document.querySelector(".tdmap").click(); }); await p.waitForTimeout(400);
-  // the data set first: Data sets > Russia-Ukraine war (on a desktop the list sits in the left column)
-  if (!(await p.evaluate(() => document.documentElement.classList.contains("desk")))) { await p.click('#atk-tools [data-atk="datasets"]'); await p.waitForTimeout(600); }
+  // the data set first: toolbar Data sets > Russia-Ukraine war (back on the toolbar since 17 Dec 2026, out of the left column)
+  if (!(await p.evaluate(() => { const b = document.querySelector('#ml-ds [data-dsopen="cf-russia-ukraine"]'); return !!b && b.getClientRects().length > 0; }))) { await p.click('#atk-tools [data-atk="datasets"]'); await p.waitForTimeout(600); }
   await p.evaluate(() => document.querySelector('#ml-ds [data-dsopen="cf-russia-ukraine"]').scrollIntoView({ block: "center" }));
   await p.click('#ml-ds [data-dsopen="cf-russia-ukraine"]');
   await p.waitForFunction(() => document.documentElement.getAttribute("data-cf") === "russia-ukraine" && window.__asapMap.getPane("cfpane") && window.__asapMap.getPane("cfpane").children.length, null, { timeout: 60000 });
   await p.waitForTimeout(1500);
+  // the Data sets sheet, if still open, is closed again by its own toolbar button so it does not cover the toolbar
+  if (await p.evaluate(() => { const o = document.getElementById("atk-om"); return !!o && !o.hidden && o.getClientRects().length > 0; })) { await p.evaluate(() => document.querySelector('#atk-tools [data-atk="datasets"]').click()); await p.waitForTimeout(400); }
   const cfOn = () => p.evaluate(() => [...document.querySelectorAll("#cf-rail input[type=checkbox]")].filter((i) => i.checked).length);
   const n0 = await cfOn();
   ok(n0 > 0, name + ": the Russia-Ukraine war tab is open with its layers on (" + n0 + ")");

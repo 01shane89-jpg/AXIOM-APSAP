@@ -80,7 +80,7 @@ function ok(c, m) { console.log((c ? "PASS " : "FAIL ") + m); if (!c) fails++; }
   ok(spawnSync(process.execPath, ["--check", "tools/refresh_air.mjs"]).status === 0 && /jamloc\.pointsOf\(a,/.test(src) && /"jamloc\.json"/.test(src) && /"jamloc-state\.json"/.test(src), "air sweep: collects GPS reports and writes jamloc.json + jamloc-state.json");
   ok(!/console\.log\([^)]*(hex|centre|\.cs)\b/.test(src.slice(src.indexOf("GPS jammer locator ("))), "the log line carries counts only");
   const wf = fs.readFileSync(".github/workflows/refresh-air.yml", "utf8");
-  ok(/ids\.json jamloc\.json jamloc-state\.json 2>\/dev\/null\)/.test(wf) && /--drop [^\n]*jamloc\.json [^\n]*jamloc-state\.json/.test(wf), "the job opens and seals both files");
+  ok(/ids\.json[\w. -]* jamloc\.json jamloc-state\.json 2>\/dev\/null\)/.test(wf) && /--drop [^\n]*jamloc\.json [^\n]*jamloc-state\.json/.test(wf), "the job opens and seals both files");
   ok(/jamloc_proof\.mjs \|\| touch \/tmp\/la\/jam-red/.test(wf) && /jam-red \]; then .*exit 1/.test(wf), "the job goes red when the planted case does not fire");
 }
 /* ---------- lock ---------- */

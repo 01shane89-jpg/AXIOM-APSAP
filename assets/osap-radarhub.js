@@ -57,7 +57,7 @@
       lead: "Radar emitters picked up from satellite images, and the tools that work on them, each with its own switch. A possible emitter is never an identification.",
       tip: "ELINT: radar emitters and the tools that work on them",
       icon: '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 13v8M9 21h6"/><path d="M5 9a7 7 0 0 1 14 0"/><path d="M8 10a4 4 0 0 1 8 0"/><circle cx="12" cy="11" r="1.4" fill="currentColor"/></svg>' },
-    masint: { key: "hub", name: "MASINT", box: "ml-locked", rows: ["ml-ugf", "ml-quiet", "ml-gnss", "ml-dark", "ml-airdark", "ml-seis", "ml-trackday", "ml-idtricks", "ml-jamloc"], tools: masintTools, open: true, btn: "data-rhb", ctl: "rhctl",
+    masint: { key: "hub", name: "MASINT", box: "ml-locked", rows: ["ml-ugf", "ml-quiet", "ml-gnss", "ml-dark", "ml-airdark", "ml-seis", "ml-trackday", "ml-idtricks", "ml-thinning", "ml-exercues", "ml-jamloc"], tools: masintTools, open: true, btn: "data-rhb", ctl: "rhctl",
       lead: "Every other sensor layer and tool you can open, each with its own switch. A possible signal is never an identification.",
       tip: "MASINT: every sensor layer and tool you can open, in one place",
       icon: '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5" opacity=".6"/><path d="M12 12l6-6"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/></svg>' }
@@ -179,7 +179,7 @@
   var css = D.createElement("style");
   css.textContent = ".rhsec{border:1px solid var(--accent,#1565c0);border-radius:8px;padding:4px 8px 6px;margin:4px 0 8px}" +
     ".rhsec .rhtag{font-size:11px;font-weight:600;color:#b26a00;border:1px solid #b26a00;border-radius:4px;padding:0 4px;margin-left:4px;vertical-align:middle}" +
-    ".rhsec #ml-rfi,.rhsec #ml-ugf,.rhsec #ml-quiet,.rhsec #ml-gnss,.rhsec #ml-dark,.rhsec #ml-airdark,.rhsec #ml-seis,.rhsec #ml-trackday,.rhsec #ml-idtricks,.rhsec #ml-jamloc{border-top:1px solid var(--line,#ddd);margin-top:6px;padding-top:4px}";
+    ".rhsec #ml-rfi,.rhsec #ml-ugf,.rhsec #ml-quiet,.rhsec #ml-gnss,.rhsec #ml-dark,.rhsec #ml-airdark,.rhsec #ml-seis,.rhsec #ml-trackday,.rhsec #ml-idtricks,.rhsec #ml-thinning,.rhsec #ml-exercues,.rhsec #ml-jamloc{border-top:1px solid var(--line,#ddd);margin-top:6px;padding-top:4px}";
   D.head.appendChild(css);
   /* modules add their rows when Map overlays is built and when their data arrives: follow the panel, and settle at start */
   var n = 0;

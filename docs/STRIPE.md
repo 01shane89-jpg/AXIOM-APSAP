@@ -58,10 +58,34 @@ Its signing secret is `STRIPE_WEBHOOK_SECRET`.
 
 Nothing to set up in the Stripe catalog: the function (`netlify/functions/osap-teams.mjs`) writes each line's price into the
 Checkout Session from `tools/tiers.mjs` (Team US$39 a seat a month or US$390 a year, 3 seats at least; Organization
-US$12,000 a year for 25 seats plus US$400 a seat; pilot US$2,500 once), with tax code `txcd_10103000`. The launch offer and
+US$12,000 a year for 25 seats plus US$400 a seat; pilot US$2,500 once), with tax code `txcd_10103001` (SaaS,
+business use: teams buy for their company; from 2026-12-17, before that the personal-use code). The personal plans keep
+`txcd_10103000`. Both codes are eligible for Managed Payments; the split changes the US sales tax Stripe works out. The launch offer and
 the pilot credit are one-use coupons made at checkout. The subscription's metadata (`osap_team`, `osap_plan`, `osap_seats`)
 tells the webhook which team paid; seat changes from the team page update the subscription (prorated, invoiced at once).
 Customers manage cards, receipts and canceling at the customer portal link in Settings > Plan.
+
+## Claim Trail Reports (research for hire): Stripe Invoicing, not Managed Payments
+
+A Claim Trail Report is research a person writes for one client, so Stripe treats it as a professional service. Managed
+Payments covers only fully automated digital products and excludes professional services
+(docs.stripe.com/payments/managed-payments/eligibility), so reports are **never** sold through the OSAP checkout or with
+`managed_payments` on. Axiom is the seller of record for them and handles any tax itself (ask the CPA before the first sale;
+Washington B&O applies to service income).
+
+No OSAP code is involved. In the Stripe Dashboard (same account, standard payments):
+
+1. Product catalog: **Claim Trail Report** US$1,200 one-time, and **Claim Trail Report update** US$350 one-time. Tax code
+   `txcd_20030000` (General - Services). Metadata `axiom_line=report` / `report_update`. No Managed Payments.
+2. Settings > Billing > Invoices: payment methods card and ACH Direct Debit (US bank account), memo with the report terms
+   link, footer "Axiom Intelligence Systems L.L.C., Washington".
+3. Per order, after the client accepts the written scope: Invoices > Create, customer = the client's billing contact,
+   add the product, due on receipt, send. Work starts when it is paid. If scoping shows the record can't answer, no invoice
+   is sent.
+4. Fee credit toward OSAP Team or Organization (within 60 days): a one-use coupon for the amount paid, applied by hand on that
+   team's first checkout, until the team page takes a credit code.
+
+While the ethics reply is pending, the products may exist but no invoice is sent.
 
 ## A team seat replaces a personal plan
 
