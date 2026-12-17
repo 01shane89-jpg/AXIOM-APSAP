@@ -49,6 +49,7 @@ jobs:
           OSAP_COMMERCIAL: ${{ vars.OSAP_COMMERCIAL }}
           GNSS_FLUSH: ${{ inputs.gnss_flush || '0' }}
           AIRFIELDS: /tmp/la/airports.csv
+          ORBITS: /tmp/la/orbits.json
           # OWNER-ONLY (tools/locked.mjs): aircraft gone quiet (dark.json, dark-state.json, dark-history.json), a day of military tracks (trackday.json) and the GPS interference map
           # (gnss-state.json, data/live/gnss) are sealed for the owner key; this opens the earlier ones
           OSAP_OWNER_KEY: ${{ secrets.OSAP_OWNER_KEY }}
@@ -68,6 +69,10 @@ jobs:
           # identity tricks planted case (tools/idtricks_proof.mjs, rules idtrick-v1): stand-in ids, plain in the repository
           node tools/idtricks_proof.mjs || touch /tmp/la/ids-red
           node tools/seal_owner.mjs --open data/live/gnss
+          # the orbit finder's latest result (owner only, sealed on live-drones) for orbit events on the day of military tracks
+          # (tools/trackday_lib.mjs); a test run reads live-drones-test. Missing or unopenable = tracks without events
+          ODB=${{ github.ref == 'refs/heads/main' && 'live-drones' || 'live-drones-test' }}
+          { git fetch -q --depth=1 origin "$ODB" && git show FETCH_HEAD:orbits.json > /tmp/la/orbits.json && node tools/seal_owner.mjs --open --drop /tmp/la/orbits.json; } 2>/dev/null || rm -f /tmp/la/orbits.json
           git worktree add -q --detach /tmp/lawt
           # airfields for where each flight left from (tools/air_tracks.mjs): OurAirports, public domain; without it paths still work
           curl -sfL --max-time 90 -o /tmp/la/airports.csv https://davidmegginson.github.io/ourairports-data/airports.csv || echo "airfield list not loaded"

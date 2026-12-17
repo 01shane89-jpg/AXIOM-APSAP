@@ -148,6 +148,7 @@ export const LOCKED = [
   {
     // Shane 16 Dec 2026 chose "Build it, owner-only" for the SITREP gap "no 24-hour history on the aircraft layer": a day of
     // military tracks shows patterns, more than awareness. Owner only, no group, not grantable. Nothing kept in an active war zone.
+    // From 17 Dec it also carries the orbit finder's flags (ac[hex].ev), read from the sealed live-drones orbits.json in the job.
     id: "trackday", name: "Military aircraft tracks of the last 24 hours around Taiwan and in the Gulf (trackday-v1)",
     kind: "SIGINT / MASINT", groups: [], assets: ["assets/osap-trackday.js"],
     live: { "live-air": ["trackday.json"] },

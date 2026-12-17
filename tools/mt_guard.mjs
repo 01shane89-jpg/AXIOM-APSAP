@@ -19,6 +19,8 @@
 //   - in a Thai headline, adds a death, a foreign currency or a country the Thai does not name (tools/mt_thai.mjs: Amarin TV's
 //     ambushed and badly hurt mayor as "shot and killed", Naewna's 10 ล้าน baht as "10 million rupees", The Standard's NSC
 //     secretary-general as "Mr. Lee Myung-bak" with "the United States", ใต้, the Deep South, as "South Korea", 2026-11-20);
+//   - in a Chinese headline, drops a "do not" (CNA's 籲川普勿延遲軍售, "urge Trump not to delay arms sales", as "Urge Trump to Delay
+//     Arms Sales", 2026-12-17; tools/mt_zh.mjs zhNegationLost);
 //   - in a Chinese headline, keeps one noun of a combined 機艦 count of aircraft and ships, or adds an aircraft carrier
 //     (tools/mt_zh.mjs: CNA's 中共17機艦船 as "17 ships", FTNN's 15共機艦 as "15 aircraft", "14 aircraft carriers", 2026-11-20);
 //   - gives a Korean, Chinese or Japanese amount on the wrong scale (Hankyoreh's 1억 원, 100 million won, as "1 million won"), or
@@ -49,7 +51,7 @@ import { WEEKDAYS } from "./mt_weekdays.mjs";
 import { extraCount, extraHarm, extraQuake, numberWordValues } from "./mt_facts.mjs";
 import { missingThaiPlace } from "./th_places.mjs";
 import { thaiDeathAdded, thaiCurrencyAdded, thaiCountryAdded, thaiVictimWrong } from "./mt_thai.mjs";
-import { zhCombinedCountLost, zhCarrierAdded } from "./mt_zh.mjs";
+import { zhCombinedCountLost, zhCarrierAdded, zhNegationLost } from "./mt_zh.mjs";
 import { cjkAmountWrong, koNameWrong, cjkMonthAdded, koCountryLost, koCountryAdded } from "./mt_ko.mjs";
 import { zjCountryLost, zjCountryAdded } from "./mt_cjk_country.mjs";
 import { termMissing, countryAdded, hedgeLost, verdictAdded } from "./mt_glossary.mjs";
@@ -138,6 +140,9 @@ export function mtSuspect(orig, en, now = Date.now(), lang = "") {
   if (zc) return zc + " not in the original";
   const zk = zhCombinedCountLost(orig, en);
   if (zk) return "count of aircraft and ships: " + zk + " left out";
+  // a Chinese "do not" (勿, 不要) the English drops, which turns the headline around (tools/mt_zh.mjs, SITREP gap 17 Dec 2026)
+  const zn = zhNegationLost(orig, en);
+  if (zn) return "the original's \"" + zn + "\" (do not) left out";
   // Korean, Chinese, Japanese: an amount on the wrong scale (억, 만), or a Korean name that is another person's (tools/mt_ko.mjs)
   const am = cjkAmountWrong(orig, en);
   if (am) return "amount " + am + " not in the original";
