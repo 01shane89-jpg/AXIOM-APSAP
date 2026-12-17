@@ -28,6 +28,32 @@
      scripts rewrite the address to the view they open (osap-start.js, the tab router), which would lose it */
   var EMAIL_LINK = /(?:^|[#&])(confirmation|recovery)_token=([^&]+)/.exec(location.hash || "");
   if (EMAIL_LINK) try { history.replaceState(null, "", location.pathname + location.search); } catch (e) { /* keep the address */ }
+  /* Preview pass (tools/preview_pass.mjs, Shane 2026-12-09: "For previews make it so I don't need to sign in"): a deploy
+     preview is its own address, so the owner's sign-in on the live site is carried to it rather than typed again there. */
+  var LIVE = "https://osap.axiom-intelligence-systems.com", K_PREQ = "osap-preview-req", K_PTRY = "osap-preview-try";
+  var PREVIEW = /^deploy-preview-([1-9][0-9]{0,5})--axiom-osap\.netlify\.app$/.exec(location.hostname), PASS_WHY = null;
+  function safeBack(b) { b = String(b == null ? "/" : b); return b.length < 2000 && /^\/(?![\/\\])[^#\s\\]*$/.test(b) ? b : "/"; }
+  if (PREVIEW && /(?:^|[#&])osap-pass=/.test(location.hash || "")) {
+    /* back from the live site: its token (or why not) after the #, taken off the address before anything else reads it */
+    var hp = new URLSearchParams(location.hash.slice(1)), ptok = hp.get("osap-pass") || "", pexp = Number(hp.get("osap-exp")) || 0;
+    try { history.replaceState(null, "", location.pathname + location.search); } catch (e) { /* keep the address */ }
+    if (/^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(ptok) && pexp > 60) {
+      var pa = keep({ access_token: ptok, expires_in: Math.min(pexp, 3600) });
+      if (pa) { pa.pass = 1; lSet(K_AUTH, pa); }
+      location.reload(); return; /* start again signed in, so every data file is asked for with the token */
+    }
+    PASS_WHY = hp.get("osap-why") || "error";
+  }
+  /* on the live site: a preview asking for the sign-in (?osap-preview=<PR>&osap-back=<path>), kept for this tab so it
+     survives signing in here first, and taken off the address */
+  if (!PREVIEW && location.origin === LIVE && /[?&]osap-preview=/.test(location.search)) {
+    try {
+      var q2 = new URLSearchParams(location.search), pn = Number(q2.get("osap-preview"));
+      if (Number.isInteger(pn) && pn > 0 && pn < 1e6) sSet(K_PREQ, JSON.stringify({ pr: pn, back: safeBack(q2.get("osap-back")) }));
+      q2.delete("osap-preview"); q2.delete("osap-back");
+      history.replaceState(null, "", location.pathname + (String(q2) ? "?" + q2 : "") + location.hash);
+    } catch (e) { /* no request kept */ }
+  }
   /* empty stand-ins for the paid files the page loads with plain script tags at start (index.html), so that on a plan without
      them the page opens with those parts empty instead of stopping. The real file, when the plan has it, replaces them. */
   if (!W.BORDER) W.BORDER = { border: [], bands: { "20": [], "50": [] }, tambons: [], assets: [] };
@@ -89,7 +115,7 @@
     var a = lGet(K_AUTH);
     if (!a) return Promise.resolve(null);
     if (a.until - Date.now() > 300000) { cookie(a.access_token, (a.until - Date.now()) / 1000); return Promise.resolve(a); }
-    if (!a.refresh_token) { forget(); return Promise.resolve(null); }
+    if (!a.refresh_token) { forget(); if (a.pass) passHop(); return Promise.resolve(null); }
     if (renewing) return renewing;
     renewing = tokenGrant({ grant_type: "refresh_token", refresh_token: a.refresh_token }).catch(function (err) {
       var b = lGet(K_AUTH);
@@ -100,10 +126,69 @@
     return renewing;
   }
 
+  /* ---------- preview pass (tools/preview_pass.mjs) ---------- */
+  /* on a preview: go to the live site for its sign-in, at most once in two minutes in this tab, so a refusal never loops */
+  function passHop() {
+    if (!PREVIEW || PASS_WHY) return false;
+    var t = Number(sGet(K_PTRY) || 0);
+    if (Date.now() - t < 120000) return false;
+    sSet(K_PTRY, String(Date.now()));
+    if (W.OSAP_BOOT) W.OSAP_BOOT.show();
+    location.replace(LIVE + "/?osap-preview=" + PREVIEW[1] + "&osap-back=" + encodeURIComponent(safeBack(location.pathname + location.search)));
+    return true;
+  }
+  var PASS_SAY = {
+    owner: "Previews open without a sign-in only for the owner's account. Sign in here to use this preview.",
+    pr: "This preview is not from a pull request on the OSAP repository, so your sign-in was not passed to it. Sign in here only if you trust it.",
+    check: "Could not check this preview with GitHub just now, so your sign-in was not passed to it. Reload in a minute, or sign in here.",
+    signin: "The live site was not signed in. Sign in here, or sign in on the live site first.",
+    error: "Your sign-in from the live site did not arrive. Sign in here, or reload to try again.",
+  };
+  /* on the live site, signed in, with a preview asking: hand this account's token to that preview once the server agrees */
+  function passGive(req) {
+    var origin = "https://deploy-preview-" + req.pr + "--axiom-osap.netlify.app", back = safeBack(req.back);
+    var go = function (frag) { location.replace(origin + back + "#" + frag); };
+    if (W.OSAP_BOOT) W.OSAP_BOOT.show();
+    return session().then(function (a) {
+      if (!a) throw { why: "signin" };
+      /* a fresh token, so the preview has close to an hour before it comes round again */
+      return a.refresh_token && a.until - Date.now() < 1800000 ? tokenGrant({ grant_type: "refresh_token", refresh_token: a.refresh_token }) : a;
+    }).then(function (a) {
+      return fetch("api/osap-preview-pass", { method: "POST", cache: "no-store", headers: { authorization: "Bearer " + a.access_token, "content-type": "application/json" }, body: JSON.stringify({ pr: req.pr }) })
+        .then(function (r) { return r.json().catch(function () { return {}; }); })
+        .then(function (j) {
+          if (!j || j.ok !== true) throw { why: (j && j.why) || "check" };
+          go("osap-pass=" + encodeURIComponent(a.access_token) + "&osap-exp=" + Math.floor((a.until - Date.now()) / 1000));
+        });
+    }).catch(function (e) { go("osap-pass=&osap-why=" + encodeURIComponent((e && e.why) || "check")); });
+  }
+  /* called once the plan is known: true when it has taken over the start (a hop away, or a note on the sign-in screen) */
+  function passStart() {
+    if (PREVIEW) {
+      if (!isWall()) return false;
+      if (PASS_WHY) { open("signin", PASS_SAY[PASS_WHY] || PASS_SAY.error); return true; }
+      return passHop();
+    }
+    var req = null; try { req = JSON.parse(sGet(K_PREQ) || "null"); } catch (e) { req = null; }
+    if (!req || !req.pr) return false;
+    if (!CFG.signedIn) { open("signin", "Sign in here once, and preview " + req.pr + " opens signed in as you."); return true; }
+    sSet(K_PREQ, null);
+    passGive(req);
+    return true;
+  }
+
   /* ---------- the plan ---------- */
+  /* a sign-in has just happened (a password, a new account, an email link; never a token renewal): the next plan check tells
+     the server, which keeps the time for the owner's Users list (tools/owner.mjs signInPatch). Kept for this tab, so it
+     survives the reload that follows a sign-in. */
+  var K_SIGNIN = "osap-signin-mark";
+  function markSignIn() { sSet(K_SIGNIN, "1"); }
   function account(a) {
-    return fetch("api/osap-account", { cache: "no-store", headers: a ? { authorization: "Bearer " + a.access_token } : {} })
-      .then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (j) { if (!j || !j.gate) throw 0; return j; });
+    var h = {}, mark = !!(a && sGet(K_SIGNIN));
+    if (a) h.authorization = "Bearer " + a.access_token;
+    if (mark) h["x-osap-signin"] = "1";
+    return fetch("api/osap-account", { cache: "no-store", headers: h })
+      .then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (j) { if (!j || !j.gate) throw 0; if (mark && j.signedIn) sSet(K_SIGNIN, null); return j; });
   }
   function tier() { return (CFG && CFG.tier) || "free"; }
   function needTool(k) { return (CFG && CFG.rules.tools[k]) || "free"; }
@@ -123,6 +208,7 @@
     /* the account chip on Today (assets/osap-today.js) and the Settings panel show the name and plan: tell them it may have changed */
     var sig = (CFG.signedIn ? CFG.email || "" : "") + "|" + tier() + "|" + (CFG.seat ? "team" : "");
     if (sig !== drawSig) { drawSig = sig; try { W.dispatchEvent(new Event("osap-plan")); } catch (e) {} }
+    joinFlow();
     Array.prototype.forEach.call(D.querySelectorAll("#atk-tools [data-atk],#atk-tools [data-o3d]"), function (b) {
       var need = needTool(b.hasAttribute("data-o3d") ? "3d" : b.getAttribute("data-atk"));
       if (locked(need)) b.setAttribute("data-tier-need", need); else b.removeAttribute("data-tier-need");
@@ -148,8 +234,8 @@
 
   /* ---------- Stripe checkout ---------- */
   /* the webhook sets the plan a few seconds after payment: ask until it shows, then reload so every list loads the paid data */
-  function paid() {
-    say("Payment done. Switching on your plan…");
+  function paid(msg) {
+    say(msg || "Payment done. Switching on your plan…");
     var n = 0;
     (function poll() {
       session().then(account).then(function (j) {
@@ -162,7 +248,7 @@
   function buy(t) {
     if (!CFG.signedIn) { UI.after = t; UI.mode = "signin"; say("Sign in or create an account first, so the plan is yours on every device."); return; }
     if (!payOn(t)) { say(SOON); return; }
-    UI.busy = true; say("Opening checkout…");
+    UI.busy = true; say(tier() === "free" ? "Opening checkout…" : "Checking your plan…");
     stripeBuy(t);
   }
 
@@ -173,12 +259,27 @@
   function payOn(t) { return !!(CFG.stripe && CFG.stripe.prices && CFG.stripe.prices[t]); }
   /* the way to pay (netlify/functions/stripe-checkout.mjs): Stripe's own checkout page opens, and coming back with
      ?checkout=done waits for the webhook to switch the plan on */
-  function stripeBuy(t) {
+  /* An account that already pays is never sent to a second checkout (2026-12-08): the server answers "confirm" for Mid to Full,
+     and the plan it has changes once the person agrees (yes = true); a move down points to Manage or cancel plan. */
+  function stripeBuy(t, yes) {
+    UI.sw = null;
     session().then(function (a) {
       if (!a) throw new Error("Sign in again, then choose the plan.");
-      return fetch("api/stripe-checkout", { method: "POST", headers: { authorization: "Bearer " + a.access_token, "content-type": "application/json" }, body: JSON.stringify({ tier: t }), cache: "no-store" });
-    }).then(function (r) { return r.json().then(function (j) { if (!r.ok || !j.url) throw new Error(j.error || "Checkout could not be opened."); return j; }); })
-      .then(function (j) { location.assign(j.url); }, function (err) { UI.busy = false; say(String(err && err.message || err)); });
+      return fetch("api/stripe-checkout", { method: "POST", headers: { authorization: "Bearer " + a.access_token, "content-type": "application/json" }, body: JSON.stringify(yes ? { tier: t, confirm: true } : { tier: t }), cache: "no-store" });
+    }).then(function (r) { return r.json().then(function (j) { if (!r.ok || !(j.url || j.confirm || j.changed)) throw new Error(j.error || "Checkout could not be opened."); return j; }); })
+      .then(function (j) {
+        if (j.url) { location.assign(j.url); return; }
+        UI.busy = false;
+        if (j.confirm) { UI.sw = { from: j.confirm.from, to: j.confirm.to }; say(""); return; }
+        paid("Plan changed to " + name(j.tier) + ". Switching it on…");
+      }, function (err) { UI.busy = false; say(String(err && err.message || err)); });
+  }
+  function switchHtml() {
+    var f = name(UI.sw.from), to = name(UI.sw.to);
+    return '<div class="trsoon trsw" role="note"><p><b>Switch from ' + esc(f) + " to " + esc(to) + "?</b> Your " + esc(f) + " plan becomes " + esc(to) +
+      " now. The card on your plan is charged the difference for the rest of this billing period, then the " + esc(to) +
+      " price at each renewal. You keep one plan and one bill.</p>" +
+      '<div class="trbtns"><button type="button" class="refresh primary" data-tr="swyes">Switch to ' + esc(to) + '</button><button type="button" class="refresh" data-tr="swno">Keep ' + esc(f) + "</button></div></div>";
   }
   function soonHtml(what) {
     return '<p class="trsoon" role="note"><b>' + esc(what) + " open soon.</b> No payment can be taken yet, so nobody is charged. " +
@@ -195,7 +296,7 @@
     if (!BOX || BOX.hidden) return;
     var dis = UI.busy ? " disabled" : "", me = tier();
     var wall = isWall(), terms = UI.mode === "terms" && needTerms(), stay = wall || UI.recover || terms;
-    var title = terms ? "Terms of Service" : UI.mode === "newpw" ? (UI.recover ? "Choose a new password" : "Change password") : wall ? "Sign in to OSAP" : UI.mode === "users" ? "Users" : UI.mode === "support" ? "Support" : UI.mode === "qa" ? "QA note" : UI.mode === "team" ? "Team and organization" : "Plan and sign-in";
+    var title = terms ? "Terms of Service" : UI.mode === "newpw" ? (UI.recover ? "Choose a new password" : "Change password") : wall ? "Sign in to OSAP" : UI.mode === "users" ? "Users" : UI.mode === "support" ? "Support" : UI.mode === "qa" ? "QA note" : UI.mode === "team" ? "Team and organization" : UI.mode === "teaminvite" ? "You are invited to a team" : UI.mode === "teamtour" ? "Your team" : UI.mode === "teamoffer" ? "Another OSAP plan of yours" : "Plan and sign-in";
     /* the sign-in screen is the first thing people see: the logo and name above the form, as on the loading screen */
     var h = '<div class="cbox">' + (wall ? '<div class="trbrand"><img src="assets/logo-cover.webp" alt=""><span>AXIOM OSAP</span></div>' : "") + '<div class="chead"><h2 id="tr-h">' + title + "</h2>" + (stay ? "" : '<button type="button" class="x" aria-label="Close">&times;</button>') + "</div>" +
       '<p class="trmsg" role="status"' + (UI.msg ? "" : " hidden") + ">" + esc(UI.msg) + "</p>";
@@ -215,6 +316,12 @@
       h += qaHtml();
     } else if (UI.mode === "team") {
       h += teamHtml();
+    } else if (UI.mode === "teaminvite") {
+      h += inviteHtml();
+    } else if (UI.mode === "teamtour") {
+      h += tourHtml();
+    } else if (UI.mode === "teamoffer") {
+      h += offerHtml();
     } else if (UI.mode === "signin" || UI.mode === "signup") {
       var up = UI.mode === "signup";
       h += '<form data-tr-form="' + UI.mode + '"><label>Email<input type="email" name="email" autocomplete="username" autocapitalize="none" spellcheck="false" required value="' + esc(UI.email || "") + '"></label>' +
@@ -238,6 +345,7 @@
         : '<p class="obs">You are using the Free plan. Sign in to use a plan you have paid for.</p>';
       /* early access (tools/owner.mjs earlyAccess): every account has Full until paid plans open */
       if (CFG.signedIn && CFG.early && !CFG.owner) h += '<p class="trsoon" role="note"><b>Early access: Full is free for every account until paid plans open.</b> When they open, you can keep Full by choosing a plan, or carry on with Free.</p>';
+      if (UI.sw && CFG.signedIn) h += switchHtml();
       var trial = CFG.rules.trialDays || 0, soon = TIERS.some(function (t) { return rank(t) > rank(me) && !payOn(t); });
       if (soon) h += soonHtml("Paid plans");
       h += '<div class="trplans">' + TIERS.map(function (t) {
@@ -245,13 +353,18 @@
         if (up && !payOn(t)) return '<div class="trplan"><h3>' + esc(name(t)) + "</h3>" + (CFG.rules.prices && CFG.rules.prices[t] ? '<p class="trprice">' + esc(CFG.rules.prices[t]) + "</p>" : "") + "<p>" + esc(WHAT[t]) + "</p>" +
           '<button type="button" class="refresh" disabled>Opens soon</button></div>';
         return '<div class="trplan' + (cur ? " cur" : "") + '"><h3>' + esc(name(t)) + (cur ? " <i>" + (CFG.seat ? "your plan, through your team" : "your plan") + "</i>" : "") + "</h3>" + (CFG.rules.prices && CFG.rules.prices[t] ? '<p class="trprice">' + esc(CFG.rules.prices[t]) + "</p>" : "") + "<p>" + esc(WHAT[t]) + "</p>" +
-          (up ? '<button type="button" class="refresh primary" data-tr-buy="' + t + '"' + dis + ">" + (trial ? "Try " + esc(name(t)) + " " + trial + " days free" : "Choose " + esc(name(t))) + "</button>" : "") + "</div>";
+          (up ? '<button type="button" class="refresh primary" data-tr-buy="' + t + '"' + dis + ">" + (trial ? "Try " + esc(name(t)) + " " + trial + " days free" : (me === "free" ? "Choose " : "Switch to ") + esc(name(t))) + "</button>" : "") + "</div>";
       }).join("") + "</div>";
       if (trial && me === "free" && !soon) h += '<p class="obs">Paid plans start with ' + trial + " days free. Cancel before then and you pay nothing. The price at checkout is set for the country of your billing address.</p>";
+      /* the auto-renewal terms beside the buy buttons, before any payment details are asked for (ROSCA; California's
+         automatic renewal law): what renews, how often, at what price, and how to cancel online (terms.html section 6) */
+      if (TIERS.some(function (t) { return rank(t) > rank(me) && payOn(t); })) h += '<p class="obs trrenew">Mid and Full <b>renew automatically</b> every month or year, at the price shown at checkout plus any tax, until you cancel. ' +
+        "Cancel online at any time under Manage or cancel plan and keep your plan to the end of the period you paid for. Full refund within 14 days of any charge. By choosing a plan you agree to the " +
+        '<a href="terms.html" target="_blank" rel="noopener noreferrer">Terms of Service</a> and <a href="refunds.html" target="_blank" rel="noopener noreferrer">Refund Policy</a>.</p>';
       h += '<div class="trbtns">' + (CFG.signedIn ? '<button type="button" class="refresh" data-tr="newpw"' + dis + ">Change password</button>" +
           '<button type="button" class="refresh" data-tr="signout"' + dis + ">Sign out</button>"
         : '<button type="button" class="refresh primary" data-tr="signin">Sign in</button><button type="button" class="refresh" data-tr="signup">Create an account</button>') + "</div>";
-      if (CFG.signedIn && me !== "free" && !CFG.owner && !CFG.beta && !CFG.early && !CFG.seat) h += '<p class="obs">To change your card, see invoices or cancel your plan: <a href="https://billing.stripe.com/p/login/28E3cx5XPbBF5PF36V7Re00" target="_blank" rel="noopener">Manage or cancel plan</a>. Sign in there with the email you paid with.</p>';
+      if (CFG.signedIn && me !== "free" && !CFG.owner && !CFG.beta && !CFG.early && !CFG.seat) h += '<p class="obs">To change your card, see invoices or cancel your plan: <a href="https://billing.stripe.com/p/login/28E3cx5XPbBF5PF36V7Re00" target="_blank" rel="noopener noreferrer">Manage or cancel plan</a>. Sign in there with the email you paid with.</p>';
       h += teamPlansHtml();
       /* a beta tester code from the owner (tools/codes.mjs) */
       if (CFG.signedIn && me !== "full") h += '<form data-tr-form="code" class="trcode"><label>Beta tester code<input name="code" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="OSAP-XXXX-XXXX-XXXX" required></label>' +
@@ -274,13 +387,68 @@
     return a("terms.html", "Terms of Service") + ", " + a("privacy.html", "Privacy Policy") + and + a("refunds.html", "Refund Policy");
   }
   function fmt(t) { return t ? esc(String(t).replace("T", " ").replace(/:\d\d(\.\d+)?Z$/, "Z")) : "never"; }
+  /* last sign-in: empty means OSAP has no record (it keeps one only from 2026-12-13, tools/owner.mjs lastSignInOf) */
+  function fmtSignIn(t) { return t ? fmt(t) : "not recorded"; }
+  /* Sort by any column (Shane 2026-12-08: "sort these according to the columns data as i see fit"): a header is a button,
+     the first click sorts one way, the next the other; empty values ("never", "not yet", no note) always go last. The choice
+     is kept on this device. */
+  var SORT_KEY = "osap.users.sort", PLAN_RANK = { full: 4, team: 3, mid: 2, free: 1 };
+  var COLS = {
+    users: [["email", "Email"], ["plan", "Plan"], ["lastSeen", "Last used"], ["lastSignIn", "Last sign-in"], ["joined", "Joined"], ["confirmed", "Confirmed"], ["terms", "Terms agreed"]],
+    codes: [["note", "For"], ["last4", "Code ends in"], ["made", "Made"], ["until", "Ends"], ["usedBy", "Used by"], ["state", "State"]]
+  };
+  var CODE_STATE = { "in use": 4, "not used yet": 3, ended: 2, off: 1 };
+  function sortVal(t, k, r) {
+    if (t === "users") {
+      if (k === "email") return String(r.email || "").toLowerCase() || null;
+      if (k === "plan") return (r.owner ? 10 : 0) + (PLAN_RANK[r.team ? "team" : r.tier] || 0);
+      if (k === "confirmed") return r.confirmed ? 1 : 0;
+      return r[k] || null; /* ISO times sort as text */
+    }
+    if (k === "note" || k === "usedBy" || k === "last4") return String(r[k] || "").toLowerCase() || null;
+    if (k === "until") return r.until || "9999"; /* no end sorts as the latest end */
+    if (k === "state") return CODE_STATE[r.state] || 0;
+    return r[k] || null;
+  }
+  function sortState(t) {
+    if (!UI.sort) { var kept = lGet(SORT_KEY); UI.sort = kept && typeof kept === "object" ? kept : {}; }
+    return UI.sort[t] || null;
+  }
+  function sorted(t, rows) {
+    var st = sortState(t); if (!st) return rows;
+    var d = st.d === "asc" ? 1 : -1;
+    return rows.map(function (r, i) { return { r: r, i: i, v: sortVal(t, st.k, r) }; }).sort(function (a, b) {
+      if (a.v == null && b.v == null) return a.i - b.i;
+      if (a.v == null) return 1; if (b.v == null) return -1;
+      return (a.v < b.v ? -d : a.v > b.v ? d : 0) || a.i - b.i;
+    }).map(function (x) { return x.r; });
+  }
+  function headRow(t, extra) {
+    var st = sortState(t);
+    return "<thead><tr>" + COLS[t].map(function (c) {
+      var on = st && st.k === c[0], dir = on ? (st.d === "asc" ? "ascending" : "descending") : "none";
+      return '<th aria-sort="' + dir + '"><button type="button" class="trsort" data-tr-sort="' + t + ":" + c[0] + '" title="Sort by ' + c[1] + '">' + c[1] +
+        '<span aria-hidden="true">' + (on ? (st.d === "asc" ? " \u25b2" : " \u25bc") : "") + "</span></button></th>";
+    }).join("") + (extra || "") + "</tr></thead>";
+  }
+  function setSort(spec) {
+    var p = String(spec).split(":"), t = p[0], k = p[1];
+    if (!COLS[t] || !COLS[t].some(function (c) { return c[0] === k; })) return;
+    var st = sortState(t);
+    /* text columns start A to Z; dates, plans and states start newest or highest first */
+    var first = (k === "email" || k === "note" || k === "usedBy" || k === "last4") ? "asc" : "desc";
+    UI.sort[t] = { k: k, d: st && st.k === k ? (st.d === "asc" ? "desc" : "asc") : first };
+    lSet(SORT_KEY, UI.sort);
+    render();
+  }
   function usersHtml() {
     var u = UI.users;
     if (!u) return '<p class="obs">Loading the list of accounts…</p>';
-    return "<p>" + u.count + (u.count === 1 ? " account" : " accounts") + ", most recently active first. Times are Zulu. Last used is updated at most once an hour.</p>" +
-      '<div class="trusers"><table><thead><tr><th>Email</th><th>Plan</th><th>Last used</th><th>Last sign-in</th><th>Joined</th><th>Confirmed</th><th>Terms agreed</th></tr></thead><tbody>' +
-      u.users.map(function (r) {
-        return "<tr><td>" + esc(r.email) + (r.owner ? " <i>owner</i>" : "") + "</td><td>" + esc(r.team ? "Team" : name(r.tier)) + "</td><td>" + fmt(r.lastSeen) + "</td><td>" + fmt(r.lastSignIn) +
+    var st = sortState("users");
+    return "<p>" + u.count + (u.count === 1 ? " account" : " accounts") + (st ? "" : ", most recently active first") + ". Choose a column heading to sort by it. Times are Zulu. Last used is updated at most once an hour.</p>" +
+      '<div class="trusers"><table>' + headRow("users") + "<tbody>" +
+      sorted("users", u.users).map(function (r) {
+        return "<tr><td>" + esc(r.email) + (r.owner ? " <i>owner</i>" : "") + "</td><td>" + esc(r.team ? "Team" : name(r.tier)) + "</td><td>" + fmt(r.lastSeen) + "</td><td>" + fmtSignIn(r.lastSignIn) +
           "</td><td>" + fmt(r.joined) + "</td><td>" + (r.confirmed ? "yes" : "no") + "</td><td>" + (r.terms ? fmt(r.terms) : "not yet") + "</td></tr>";
       }).join("") + "</tbody></table></div>" +
       '<div class="trbtns"><button type="button" class="refresh" data-tr="users">Refresh</button></div>' + codesHtml();
@@ -293,8 +461,8 @@
     if (UI.newCode) h += '<div class="trnewcode"><p>New code, shown only now. Copy it and send it to your tester:</p><p><code>' + esc(UI.newCode) + '</code> <button type="button" class="refresh" data-tr="copy">Copy</button></p></div>';
     if (!c) return h + '<p class="obs">Loading the codes…</p>';
     if (!c.codes.length) return h + '<p class="obs">No codes yet.</p>';
-    return h + '<div class="trusers"><table><thead><tr><th>For</th><th>Code ends in</th><th>Made</th><th>Ends</th><th>Used by</th><th>State</th><th></th></tr></thead><tbody>' +
-      c.codes.map(function (r) {
+    return h + '<div class="trusers"><table>' + headRow("codes", "<th></th>") + "<tbody>" +
+      sorted("codes", c.codes).map(function (r) {
         return "<tr><td>" + esc(r.note || "") + "</td><td>…" + esc(r.last4) + "</td><td>" + fmt(r.made) + "</td><td>" + (r.until ? esc(String(r.until).slice(0, 10)) : "no end") + "</td><td>" + esc(r.usedBy || "") +
           "</td><td>" + esc(r.state) + "</td><td>" + (r.state === "off" ? "" : '<button type="button" class="refresh" data-tr-off="' + esc(r.id) + '">Turn off</button>') + "</td></tr>";
       }).join("") + "</tbody></table></div>";
@@ -403,15 +571,15 @@
      map panes (tests/qa_notes.test.mjs checks every locked file against LOCKED_PANES). The form shows the picture and has
      "Leave out the screenshot". */
   var H2C = "assets/vendor/html2canvas-1.4.1.min.js";
-  var LOCKED_GLOBALS = ["OSAP_RFI", "OSAP_RADARCOV", "OSAP_GNSS", "OSAP_DARK", "OSAP_AIRDARK", "OSAP_SATPLANES", "OSAP_QUIET"];
+  var LOCKED_GLOBALS = ["OSAP_RFI", "OSAP_RADARCOV", "OSAP_GNSS", "OSAP_DARK", "OSAP_AIRDARK", "OSAP_SATPLANES", "OSAP_QUIET", "OSAP_RADARHUB", "OSAP_SEIS", "OSAP_RFIHIST", "OSAP_ANSWERKEY", "OSAP_TRACKDAY", "OSAP_IDTRICKS"];
   function lockedHere() { return !!(CFG && CFG.owner) || LOCKED_GLOBALS.some(function (g) { return !!W[g]; }); }
   /* the map panes the locked scripts draw into (tools/locked.mjs assets; orbpane = the orbit finder in assets/osap-drones.js;
      rvlockpane = the ring index.html draws round an owner-only item opened in the Report panel) */
-  var LOCKED_PANES = ["rfipane", "rclines", "rcpane", "rspane", "rsmark", "gnsspane", "darkpane", "airdarkpane", "satplpane", "quietpane", "ugfpane", "orbpane", "rvlockpane"];
+  var LOCKED_PANES = ["rfipane", "rclines", "rcpane", "rspane", "rsmark", "gnsspane", "darkpane", "airdarkpane", "satplpane", "quietpane", "ugfpane", "seispane", "trackdaypane", "idtpane", "orbpane", "rvlockpane"];
   /* their panels, legend lines and on-map bars; pop-ups and tooltips are left out too (a locked one would name what it shows) */
-  var LOCKED_HIDE = LOCKED_PANES.map(function (p) { return ".leaflet-" + p + "-pane"; }).concat([".leaflet-popup-pane", ".leaflet-tooltip-pane",
-    "#ml-rfi", "#ml-gnss", "#ml-dark", "#ml-airdark", "#ml-quiet", "#ml-ugf", "#radarcov", "#rc-onmap", "#td-quiet", "#satpl",
-    '[data-lg="rfi"]', '[data-lg="radarcov"]', '[data-lg="radarsite"]', '[data-lg="darkships"]', '[data-lg="airdark"]', '[data-lg="quiet"]', '[data-lg="ugf"]',
+  var LOCKED_HIDE = LOCKED_PANES.map(function (p) { return ".leaflet-" + p + "-pane"; }).concat([".leaflet-popup-pane", "#popdock", ".leaflet-tooltip-pane",
+    "#ml-rfi", "#ml-gnss", "#ml-dark", "#ml-airdark", "#ml-darkfleet", "#ml-quiet", "#ml-ugf", "#ml-seis", "#ml-answerkey", "#ml-trackday", "#ml-idtricks", "#ml-locked", "#ml-elint", "[data-rhb]", "[data-elb]", ".rhctl", ".elctl", "#rfihist", "#radarcov", "#rc-onmap", "#td-quiet", "#satpl",
+    '[data-lg="rfi"]', '[data-lg="radarcov"]', '[data-lg="radarsite"]', '[data-lg="darkships"]', '[data-lg="airdark"]', '[data-lg="quiet"]', '[data-lg="ugf"]', '[data-lg="seis"]', '[data-lg="trackday"]', '[data-lg="idtricks"]',
     ".osap-locked-orbit", "[data-osap-locked]", ".maplibregl-map"]).join(",");
   function lockedPane(n) { return LOCKED_PANES.indexOf(String(n || "")) >= 0; }
   function loadH2c() {
@@ -538,7 +706,7 @@
       h += '<div class="trusers"><table><tbody>' + row("Email", esc(a.email) + (a.staff ? " <i>" + esc(STAFF[a.staff] || a.staff) + "</i>" : "")) +
         row("Plan", esc(name(a.plan)) + " <span class=\"obs\">from: " + esc(a.planFrom) + "</span>") + row("Paid subscription", sub) + row("Comp", comp) +
         row("Email confirmed", a.confirmed ? "yes, " + fmt(a.confirmedAt) : "<b>no</b>" + (a.confirmationSent ? " (confirmation sent " + fmt(a.confirmationSent) + ")" : "")) +
-        row("Signs in with", esc(a.signIn)) + row("Last sign-in", fmt(a.lastSignIn)) + row("Last used", fmt(a.lastSeen)) +
+        row("Signs in with", esc(a.signIn)) + row("Last sign-in", fmtSignIn(a.lastSignIn)) + row("Last used", fmt(a.lastSeen)) +
         row("Reset email last sent", fmt(a.recoverySent)) + row("Joined", fmt(a.joined)) + "</tbody></table></div>";
       var staffT = !!a.staff && !(own && a.staff === "support");
       if (a.staff === "owner") h += '<p class="obs">This is the owner\'s account. Nothing can be changed here.</p>';
@@ -627,9 +795,12 @@
     return teamsApi(body).then(function (j) {
       UI.busy = false;
       var bad = (j.cases || []).filter(function (c) { return !c.ok; });
+      /* an invite: whether OSAP emailed them the steps (netlify/functions/osap-teams.mjs, tools/mail.mjs) */
+      if (body.cmd === "invite") doneMsg += j.emailed === "sent" ? " We emailed them how to join." : j.emailed === "recent" ? " They were emailed how to join in the last few hours." :
+        j.emailed ? " No email went out: ask them to sign in to OSAP with this address, and OSAP will ask them to join." : "";
       UI.msg = doneMsg + (bad.length ? " " + bad.length + " team case change" + (bad.length === 1 ? "" : "s") + " did not go through (" + bad.map(function (c) { return c.error; }).join("; ") + ")." : "");
       /* joining a paid team, or leaving one, changes this account's plan: a new token, then start again with it */
-      if ((body.cmd === "accept" && j.team && j.team.seat && tier() !== "full") || (body.cmd === "leave" && !CFG.owner)) {
+      if ((body.cmd === "accept" && j.team && j.team.seat) || (body.cmd === "leave" && !CFG.owner)) {
         var a = lGet(K_AUTH);
         return (a && a.refresh_token ? tokenGrant({ grant_type: "refresh_token", refresh_token: a.refresh_token }).catch(function () {}) : Promise.resolve())
           .then(function () { return refreshPlan().catch(function () {}); }).then(function () { UI.busy = true; say(UI.msg + " Reloading…"); setTimeout(function () { location.reload(); }, 800); });
@@ -744,7 +915,7 @@
     /* the team's activity log, admins only: filled by assets/osap-team-activity.js from netlify/functions/osap-team-activity.mjs */
     if (admin) h += '<div class="tmactivity" data-team="' + esc(t.id) + '"></div>';
     h += '<div class="trbtns"><button type="button" class="refresh" data-tm="leave"' + dis + '>Leave the team</button><button type="button" class="refresh" data-tr="plans">Back</button></div>';
-    if (admin && t.status !== "unpaid") h += '<p class="obs">Receipts, card changes and canceling: <a href="https://billing.stripe.com/p/login/28E3cx5XPbBF5PF36V7Re00" target="_blank" rel="noopener">Manage the team billing</a>, signed in with the email that paid.</p>';
+    if (admin && t.status !== "unpaid") h += '<p class="obs">Receipts, card changes and canceling: <a href="https://billing.stripe.com/p/login/28E3cx5XPbBF5PF36V7Re00" target="_blank" rel="noopener noreferrer">Manage the team billing</a>, signed in with the email that paid.</p>';
     return h;
   }
   /* the checkout the server built: Stripe's own page opens; coming back with ?checkout=team waits for the webhook */
@@ -770,8 +941,8 @@
       }, function () { if (++n < 20) setTimeout(poll, 3000); });
     })();
   }
-  function loadUsers() {
-    UI.users = null; render();
+  function loadUsers(msg) {
+    UI.users = null; if (msg) UI.msg = msg; render();
     session().then(function (a) {
       if (!a) throw new Error("Sign in again to see the list.");
       return fetch("api/osap-users", { headers: { authorization: "Bearer " + a.access_token }, cache: "no-store" });
@@ -782,6 +953,117 @@
     }).then(function (j) { UI.users = j; render(); loadCodes(); }, function (err) { UI.users = { count: 0, users: [] }; say(String(err && err.message || err)); });
   }
   function say(t) { UI.msg = t; render(); }
+  /* a one-time note from the server (netlify/functions/osap-account.mjs notice): a team seat replaced a personal plan,
+     which was canceled with the unused part refunded. Shown once per notice on this device; Stripe's receipt is the record. */
+  function noticeText(n) {
+    var paid = n.refunded > 0 ? " The unused part, " + money(n.refunded, n.currency) + ", is being refunded to your card." : "";
+    return "You joined a team, so your seat now gives you the Team plan. Your own " + name(n.tier) + " plan has been canceled and will not bill again." + paid + " A receipt comes by email.";
+  }
+  function money(cents, cur) {
+    try { return new Intl.NumberFormat(undefined, { style: "currency", currency: String(cur || "usd").toUpperCase() }).format(cents / 100); }
+    catch (e) { return (cents / 100).toFixed(2) + " " + String(cur || "").toUpperCase(); }
+  }
+  /* ---------- the team join flow (Shane 2026-12-08: "if they are invited to a team, the next time they sign into their account
+     they need to get a popup asking them to accept the invite. after that there needs to be a team tutorial"; "a seamless
+     experience with no questions from them") ----------
+     1. An invite waiting for this account's email opens by itself after sign-in: Join team, or Not now (asked again at the
+        next start). Joining needs nothing else: the server checks the invite, gives the seat, and cancels and refunds a
+        personal Mid or Full (tools/stripe.mjs seatReplacesPlan).
+     2. Once the seat is on, a four-card team tour: the new plan (and the personal plan that was replaced, with its refund),
+        team alert areas, team cases, and who runs the team. Once per team on this device; closing it counts as done.
+     3. A replaced-plan note with no tour to carry it (the tour already seen) shows on its own, once. */
+  var JF = { busy: false, invite: null, tour: null, step: 0, notice: null, offer: null };
+  var TOUR_DONE = "osap-teamtour", NOTICE_SEEN = "osap-notice-seen";
+  function freshNotice() {
+    var n = CFG && CFG.notice;
+    return n && n.kind === "seat_replaced_plan" && n.at && lGet(NOTICE_SEEN) !== n.at ? n : null;
+  }
+  function joinFlow() {
+    /* automated browsers (navigator.webdriver) get neither by themselves, as with the tips and tour (assets/osap-tips.js), so the
+       other headless checks open as before; tests/teams_smoke.mjs sets window.OSAP_JOIN_TEST first */
+    if (navigator.webdriver && !W.OSAP_JOIN_TEST) return;
+    if (JF.busy || !CFG || !CFG.signedIn || isWall() || needTerms() || UI.recover || (BOX && !BOX.hidden)) return;
+    var done = lGet(TOUR_DONE) || {};
+    if (CFG.seat && !done[CFG.seat.team]) { JF.busy = true; teamsApi().then(startTour, function () { JF.busy = false; }); return; }
+    var n = freshNotice();
+    if (n) { lSet(NOTICE_SEEN, n.at); setTimeout(function () { open("plans", noticeText(n)); }, 0); return; }
+    /* a paid plan billed to this email on another of their OSAP logins (tools/stripe.mjs otherPlansByEmail): asked once */
+    var o = CFG.offer;
+    if (CFG.seat && o && o.kind === "other_plans" && o.at && lGet("osap-offer-seen") !== o.at) { JF.offer = o; open("teamoffer"); return; }
+    if (!CFG.seat && sGet("osap-invite-check") !== "1") {
+      sSet("osap-invite-check", "1"); JF.busy = true;
+      teamsApi().then(function (j) {
+        JF.busy = false;
+        var v = j && !j.team && (j.invites || [])[0];
+        if (!v || (BOX && !BOX.hidden)) return;
+        JF.invite = v; open("teaminvite");
+      }, function () { JF.busy = false; /* the team service did not answer: the invite is still under Team plans and my team */ });
+    }
+  }
+  function startTour(j) {
+    JF.busy = false;
+    var t = j && j.team;
+    if (!t || (BOX && !BOX.hidden)) return;
+    JF.tour = t; JF.step = 0; JF.notice = freshNotice();
+    if (JF.notice) lSet(NOTICE_SEEN, JF.notice.at);
+    open("teamtour");
+  }
+  function endTour() {
+    var done = lGet(TOUR_DONE) || {};
+    if (JF.tour) { done[JF.tour.id] = new Date().toISOString(); lSet(TOUR_DONE, done); }
+    JF.tour = null;
+  }
+  function inviteHtml() {
+    var v = JF.invite || {}, dis = UI.busy ? " disabled" : "", own = !CFG.owner && (tier() === "mid" || tier() === "full");
+    return "<p>Your team has added you to <b>" + esc(v.name) + "</b> on the OSAP Team plan. It gives you everything in Full, paid by your team. There is nothing for you to pay.</p>" +
+      (own ? "<p>If you pay for your own " + esc(name(tier())) + " plan, we cancel it as soon as you join and refund the unused part to your card. You do not need to do anything; a receipt comes by email.</p>" : "") +
+      '<div class="trbtns"><button type="button" class="refresh primary" data-tm="accept" data-team="' + esc(v.id) + '"' + dis + ">Join team</button>" +
+      '<button type="button" class="refresh" data-tr="notnow"' + dis + ">Not now</button></div>" +
+      '<p class="obs">Not now keeps the invite: we ask again the next time you open OSAP, and it stays under Settings, Plan and sign-in, Team plans and my team.</p>';
+  }
+  function offerHtml() {
+    var o = JF.offer || {}, tiers = (o.tiers || []).map(function (t) { return name(t); }), dis = UI.busy ? " disabled" : "";
+    var what = tiers.length > 1 ? "plans (" + esc(tiers.join(" and ")) + ")" : esc((tiers[0] || "paid") + " plan");
+    return "<p>We found an OSAP " + what + " billed to <b>" + esc(CFG.email || "this email") + "</b> on a different OSAP login of yours. Your team seat already covers everything it gives you.</p>" +
+      "<p>Cancel it now? We refund the unused part to the card it was paid with, and Stripe emails the receipt. If you keep it, it goes on billing as before.</p>" +
+      '<div class="trbtns"><button type="button" class="refresh primary" data-tr="offercancel"' + dis + ">Cancel it and refund</button>" +
+      '<button type="button" class="refresh" data-tr="offerkeep"' + dis + ">Keep it</button></div>" +
+      '<p class="obs">We ask this once. You can also cancel it later from that login, under Manage or cancel plan.</p>';
+  }
+  function answerOffer(a) {
+    if (JF.offer) lSet("osap-offer-seen", JF.offer.at);
+    UI.busy = true; say(a === "cancel" ? "Canceling…" : "Saving…");
+    return session().then(function (s) {
+      return fetch("api/osap-account", { method: "POST", headers: { authorization: "Bearer " + s.access_token, "content-type": "application/json" }, body: JSON.stringify({ offer: a }), cache: "no-store" });
+    }).then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { r: r, j: j }; }); }).then(function (x) {
+      UI.busy = false; JF.offer = null; if (CFG) CFG.offer = null;
+      var d = (x.j.done || []), paid = d.reduce(function (s, p) { return s + (p.refunded || 0); }, 0);
+      if (a === "keep") { close(); return; }
+      if (!x.r.ok || x.j.failed) { say("Not everything could be canceled just now. We will sort it out: write to support@axiom-intelligence-systems.com if it bills again."); return; }
+      say(d.length ? "Canceled. " + (paid > 0 ? money(paid, d[0].currency) + " is being refunded to your card. " : "") + "A receipt comes by email." : "That plan had already ended. Nothing more to do.");
+    }, function () { UI.busy = false; say("That did not go through. Check your connection and try again."); if (JF.offer) lSet("osap-offer-seen", null); });
+  }
+  function tourCards() {
+    var t = JF.tour || {}, admin = t.role === "admin", n = JF.notice;
+    var admins = (t.members || []).filter(function (m) { return m.admin && !m.me; }).map(function (m) { return m.call || ""; }).filter(Boolean);
+    var plan = "<p>Your seat gives you the <b>Team plan</b>: everything in Full, paid by your team. Nothing locked, nothing for you to pay.</p>" +
+      (n ? '<p class="trsoon">' + esc("Your own " + name(n.tier) + " plan has been canceled and will not bill again." + (n.refunded > 0 ? " The unused part, " + money(n.refunded, n.currency) + ", is being refunded to your card." : "") + " A receipt comes by email.") + "</p>" : "");
+    return [
+      { h: "Welcome to " + (t.name || "your team"), b: plan },
+      { h: "Team alert areas", b: "<p>Your team shares areas to watch. When something new is reported in one, OSAP alerts you, for the areas you switch on. They do not count against your own alert limit.</p><p>Find them in Settings, Plan and sign-in, Team plans and my team, under <b>Team alert areas</b>.</p>" },
+      { h: "Team cases", b: "<p>Cases your team works on together, with the same evidence, notes and findings, are in <b>My work</b>. When an admin adds you to one, it waits there for you to open.</p>" },
+      admin
+        ? { h: "You run this team", b: "<p>As an admin you invite and remove people, choose the seats and pay for them. <b>Team activity</b> on the team page shows every change and who made it.</p>" }
+        : { h: "Who runs the team", b: "<p>" + (admins.length ? "Your team admin" + (admins.length > 1 ? "s are " : " is ") + "<b>" + esc(admins.join(", ")) + "</b>." : "Your team's admin added you to this team.") + " They add and remove people and pay for the seats. Questions about the team go to them.</p>" +
+            "<p>Questions about OSAP itself go to <a href=\"mailto:support@axiom-intelligence-systems.com\">support@axiom-intelligence-systems.com</a>. You can leave the team at any time from the team page; you would then go back to the Free plan.</p>" }
+    ];
+  }
+  function tourHtml() {
+    var cards = tourCards(), i = Math.max(0, Math.min(JF.step, cards.length - 1)), c = cards[i], last = i === cards.length - 1;
+    return '<p class="trstep">' + (i + 1) + " of " + cards.length + "</p><h3>" + esc(c.h) + "</h3>" + c.b +
+      '<div class="trbtns"><button type="button" class="refresh primary" data-tr="' + (last ? "tourdone" : "tournext") + '">' + (last ? "Start using OSAP" : "Next") + "</button>" +
+      (i ? '<button type="button" class="refresh" data-tr="tourback">Back</button>' : "") + "</div>";
+  }
   function open(mode, msg) {
     if (!CFG) return;
     if (!BOX) {
@@ -795,7 +1077,7 @@
     BOX.hidden = false; render();
     if (UI.mode === "users") loadUsers();
   }
-  function close() { if (BOX && !isWall() && !UI.recover && !needTerms()) { BOX.hidden = true; BOX.innerHTML = ""; } }
+  function close() { if (BOX && !isWall() && !UI.recover && !needTerms()) { if (UI.mode === "teamtour") endTour(); BOX.hidden = true; BOX.innerHTML = ""; } }
   function refreshPlan() {
     /* the plan's data rules are kept for the next start (assets/osap-datagate.js), which then skips what the plan cannot open */
     return session().then(account).then(function (j) { CFG = j; if (W.OSAP_DATA) W.OSAP_DATA.save(j); draw(); return j; });
@@ -854,10 +1136,10 @@
       return;
     }
     UI.busy = true; say(k === "signup" ? "Creating your account…" : k === "newpw" ? "Saving your password…" : "Signing in…");
-    if (k === "signin") tokenGrant({ grant_type: "password", username: em, password: pw }).then(function () { return signedIn("Signed in."); }).catch(fail);
+    if (k === "signin") tokenGrant({ grant_type: "password", username: em, password: pw }).then(function () { markSignIn(); return signedIn("Signed in."); }).catch(fail);
     else if (k === "signup") jsonPost("/signup", { email: em, password: pw, data: { osap_terms: { version: CFG.terms && CFG.terms.version, at: new Date().toISOString() } } }).then(function (u) {
       UI.busy = false; UI.mode = isWall() ? "signin" : "plans";
-      if (u && u.access_token) { keep(u); return signedIn("Account made."); }
+      if (u && u.access_token) { keep(u); markSignIn(); return signedIn("Account made."); }
       say("Account made. Open the confirmation email we sent to " + em + ", then sign in here.");
     }).catch(fail);
     else if (k === "newpw") {
@@ -919,25 +1201,33 @@
     if (k === "pay") { teamPay(id); return; }
     if (k === "accept") { teamCmd({ cmd: "accept", team: id }, "Joining…", "You joined the team."); return; }
     if (k === "decline") { teamCmd({ cmd: "decline", team: id }, "Declining…", "Invite declined."); return; }
-    if (k === "remove") { if (!W.confirm("Remove this person from the team? They lose the seat and are removed from the team's cases.")) return; teamCmd({ cmd: "remove", team: id, member: b.getAttribute("data-member") }, "Removing…", "Removed."); return; }
+    if (k === "remove") { if (!W.confirm("Remove this person from the team? They lose the seat and are removed from the team's cases.")) return; teamCmd({ cmd: "remove", team: id, member: b.getAttribute("data-member") }, "Removing…", "Removed. Their seat stays paid to the end of this period and is free for someone new. To pay for fewer seats, change the seats below."); return; }
     if (k === "admin" || k === "unadmin") { teamCmd({ cmd: "admin", team: id, member: b.getAttribute("data-member"), on: k === "admin" }, "Saving…", "Saved."); return; }
     if (k === "uninvite") { teamCmd({ cmd: "uninvite", team: id, email: b.getAttribute("data-email") }, "Canceling the invite…", "Invite canceled."); return; }
     if (k === "unlink") { teamCmd({ cmd: "unlink", team: id, "case": b.getAttribute("data-case") }, "Unlinking…", "Case unlinked."); return; }
-    if (k === "leave") { if (!W.confirm("Leave the team? You lose the seat and leave the team's cases.")) return; teamCmd({ cmd: "leave", team: id }, "Leaving…", "You left the team."); }
+    if (k === "leave") { if (!W.confirm("Leave the team? You lose the seat and the team's cases and alert areas, and go back to the Free plan. Your own saved work stays, and you can buy Mid or Full again at any time.")) return; teamCmd({ cmd: "leave", team: id }, "Leaving…", "You left the team."); }
   }
   function onClick(e) {
     var t = e.target;
     if (t === BOX || (t.closest && t.closest(".x"))) { close(); return; }
-    var b = t.closest && t.closest("[data-tr],[data-tr-buy],[data-tr-off],[data-tm]"); if (!b || UI.busy) return;
+    var b = t.closest && t.closest("[data-tr],[data-tr-buy],[data-tr-off],[data-tr-sort],[data-tm]"); if (!b || UI.busy) return;
+    if (b.hasAttribute("data-tr-sort")) { setSort(b.getAttribute("data-tr-sort")); return; }
     if (b.hasAttribute("data-tm")) { teamClick(b); return; }
     if (b.hasAttribute("data-tr-off")) {
       if (!W.confirm("Turn this code off? If someone used it, their account goes back to its own plan.")) return;
       UI.busy = true; say("Turning the code off…");
-      codesApi({ off: b.getAttribute("data-tr-off") }).then(function () { UI.busy = false; UI.msg = "Code turned off."; loadCodes(); }).catch(fail);
+      /* the Users table above shows plans too: reload both, or the account that used the code still reads Full until Refresh */
+      codesApi({ off: b.getAttribute("data-tr-off") }).then(function () { UI.busy = false; UI.newCode = null; loadUsers("Code turned off."); }).catch(fail);
       return;
     }
     if (b.hasAttribute("data-tr-buy")) { buy(b.getAttribute("data-tr-buy")); return; }
     var k = b.getAttribute("data-tr");
+    if (k === "swyes" && UI.sw) { var to = UI.sw.to; UI.busy = true; say("Changing your plan…"); stripeBuy(to, true); return; }
+    if (k === "swno") { UI.sw = null; say(""); return; }
+    if (k === "notnow") { JF.invite = null; close(); return; }
+    if (k === "tournext" || k === "tourback") { JF.step += k === "tournext" ? 1 : -1; render(); return; }
+    if (k === "tourdone") { close(); setTimeout(joinFlow, 300); return; }
+    if (k === "offercancel" || k === "offerkeep") { answerOffer(k === "offercancel" ? "cancel" : "keep"); return; }
     if (k === "signin" || k === "signup" || k === "plans" || k === "newpw") {
       var typed = BOX.querySelector('input[name="email"]'); if (typed && typed.value) UI.email = typed.value.trim();
       UI.mode = k; say(""); return;
@@ -961,9 +1251,13 @@
       return;
     }
     if (k === "signout") {
-      var a = lGet(K_AUTH); forget(); sSet(K_NEWPW, null); UI.recover = false; UI.busy = true;
-      if (a) fetch(ID + "/logout", { method: "POST", headers: { authorization: "Bearer " + a.access_token } }).catch(function () {});
-      say("Signed out. Reloading…"); setTimeout(function () { location.reload(); }, 600);
+      var bye = function () {
+        var a = lGet(K_AUTH); forget(); sSet(K_NEWPW, null); UI.recover = false;
+        return a ? fetch(ID + "/logout", { method: "POST", headers: { authorization: "Bearer " + a.access_token } }).catch(function () {}) : null;
+      };
+      /* Shane 2026-12-16: save first, then signing out erases this device (assets/osap-wipe.js signOut) */
+      if (W.OSAP_WIPE && W.OSAP_WIPE.signOut) { W.OSAP_WIPE.signOut(bye); return; }
+      UI.busy = true; bye(); say("Signed out. Reloading…"); setTimeout(function () { location.reload(); }, 600);
     }
   }
   /* links in Identity's emails come back with a token in the address: confirm the account, or set a new password */
@@ -973,6 +1267,7 @@
     var rec = m[1] === "recovery";
     return jsonPost("/verify", { token: decodeURIComponent(m[2]), type: rec ? "recovery" : "signup" }).then(function (t) {
       if (!keep(t)) throw new Error("no token");
+      markSignIn();
       if (!rec && isWall()) { location.reload(); return true; }
       /* a reset link signs in for one purpose: the new password. Kept for this tab, so a reload asks again. */
       if (rec) { UI.recover = true; sSet(K_NEWPW, "1"); }
@@ -1016,14 +1311,17 @@
       "#tierdlg .trpitch{font-size:15px;font-weight:600;line-height:1.4;margin:6px 0 8px}" +
       /* daily summaries are on Full: on a plan without them the Today page leaves out the box rather than saying none was built */
       "html[data-osap-tier=free] .tddaily,html[data-osap-tier=mid] .tddaily{display:none!important}" +
+      "#tierdlg th[aria-sort]{padding:0}#tierdlg .trsort{font:inherit;font-weight:inherit;text-transform:inherit;letter-spacing:inherit;color:inherit;background:none;border:0;padding:4px 6px;min-height:32px;width:100%;text-align:left;cursor:pointer;white-space:nowrap}#tierdlg .trsort:hover,#tierdlg .trsort:focus-visible{text-decoration:underline}#tierdlg th[aria-sort=ascending],#tierdlg th[aria-sort=descending]{background:var(--chip,rgba(28,126,214,.12))}" +
       "#tierdlg .trusers{overflow:auto;max-height:60vh}#tierdlg .cbox:has(.trusers){max-width:900px}" +
       "#tierdlg table{border-collapse:collapse;width:100%;font-size:12px}#tierdlg th,#tierdlg td{text-align:left;padding:4px 6px;border-bottom:1px solid var(--line,rgba(127,127,127,.35));white-space:nowrap}" +
       "#tierdlg td i{font-size:11px;color:var(--muted)}#tierdlg h3{margin:16px 0 4px;font-size:15px}#tierdlg td .refresh{min-height:32px;font-size:12px}" +
-      "#tierdlg .trnewcode{border:1px solid #1c7ed6;border-radius:6px;padding:4px 10px;margin:8px 0}#tierdlg .trnewcode code{font-size:16px;font-weight:700;user-select:all}" +
+      "#tierdlg .trstep{margin:0;font-size:12px;opacity:.75}#tierdlg .trstep+h3{margin-top:4px}" + "#tierdlg .trnewcode{border:1px solid #1c7ed6;border-radius:6px;padding:4px 10px;margin:8px 0}#tierdlg .trnewcode code{font-size:16px;font-weight:700;user-select:all}" +
       "#tierdlg select{font:inherit;font-size:16px;padding:8px;min-height:44px}#tierdlg label.trcheck{flex-direction:row;align-items:flex-start;gap:8px;font-weight:400}#tierdlg label.trcheck input{width:auto;min-height:0;margin-top:3px}" +
       "#tierdlg .trsoon{border-left:4px solid #1c7ed6;background:var(--chip,rgba(28,126,214,.1));border-radius:4px;padding:6px 10px;margin:8px 0}#tierdlg .trsoon a{word-break:break-all}" +
       "#tierdlg .trtest{background:#fff3bf;color:#5c3c00;border-radius:4px;padding:4px 8px;font-weight:600}#tierdlg p.trprice{font-weight:700}#tierdlg .cbox:has([data-tr-form=tminvite]){max-width:760px}" +
-      "#osap-qa-fab{position:fixed;left:10px;bottom:84px;z-index:1200;min-width:44px;min-height:44px;border-radius:22px;border:2px solid #fff;background:#5f3dc4;color:#fff;font:700 14px/1 system-ui,sans-serif;box-shadow:0 2px 6px rgba(0,0,0,.35);cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}#osap-qa-fab.dragging{cursor:grabbing;opacity:.85}" +
+      /* the QA button sits above Today (#today, z-index 5000) and the photo viewer (5000), below menus and sheets (5100+):
+         at 1200 Today covered it, so it never showed there (Shane 2026-12-10) */
+      "#osap-qa-fab{position:fixed;left:10px;bottom:84px;z-index:5050;min-width:44px;min-height:44px;border-radius:22px;border:2px solid #fff;background:#5f3dc4;color:#fff;font:700 14px/1 system-ui,sans-serif;box-shadow:0 2px 6px rgba(0,0,0,.35);cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}#osap-qa-fab.dragging{cursor:grabbing;opacity:.85}" +
       "#tierdlg .trshot{margin:8px 0}#tierdlg .trshot img{display:block;max-width:100%;max-height:240px;border:1px solid var(--line,#ccc);border-radius:4px}#tierdlg .trshot figcaption{font-size:12px;color:var(--muted)}" +
       "#tierdlg textarea{font:inherit;font-size:16px;padding:8px;width:100%;box-sizing:border-box}#tierdlg .trqa{font-size:13px;color:var(--muted)}" +
       "#tierdlg form.trcode{margin-top:12px}#tierdlg .trlegal{margin:12px 0 0;font-size:12px;color:var(--muted)}";
@@ -1059,7 +1357,15 @@
         /* a reset link opened in this tab, and the page reloaded before the new password was saved */
         if (sGet(K_NEWPW) && CFG.signedIn) { UI.recover = true; open("newpw"); return; }
         sSet(K_NEWPW, null);
+        if (passStart()) return;
         if (needTerms()) { open("terms"); return; }
+        /* ?plans=team, the company website's Team and Organization buttons: open straight on Team plans, where a team is set up
+           and paid for. The address keeps it until the account is signed in, so a sign-in that reloads the page comes back here. */
+        if (/[?&]plans=team(&|$)/.test(location.search) && !isWall()) {
+          if (CFG.signedIn) try { var q3 = new URLSearchParams(location.search); q3.delete("plans"); history.replaceState(null, "", location.pathname + (String(q3) ? "?" + q3 : "") + location.hash); } catch (e) { /* keep the address */ }
+          open("plans"); UI.mode = "team"; TM.data = null; TM.cases = null; render(); if (CFG.signedIn) loadTeam();
+          return;
+        }
         if (isWall()) open("signin", MOVED ? MOVED_MSG : "");
         else if (MOVED) open("plans", MOVED_MSG);
       });
@@ -1100,6 +1406,11 @@
     qa: function () { return (CFG && CFG.qa) || null; },
     qaNote: qaOpen,
     lockedPane: lockedPane,
+    /* what is owner-only on the page (LOCKED_HIDE): Turn on all layers (assets/osap-mlfold.js) never switches anything inside it */
+    lockedSel: function () { return LOCKED_HIDE; },
+    /* the screen-picture helpers the map picture shares with the QA screenshot (assets/osap-mapshot.js): html2canvas, the color
+       fix, what a picture must leave out of owner-only layers, and whether this account can show any */
+    shot: { load: loadH2c, fixColors: fixColors, lockedHide: LOCKED_HIDE, lockedHere: lockedHere },
     allows: function (need) { return !locked(need); },
     /* who is signed in and on which plan, for the account chip (Shane 2026-12-06: "a user name displayed at the top that says the
        user name and the tier they are using. they click on this and they can recieve the option to upgrade"). The name is the

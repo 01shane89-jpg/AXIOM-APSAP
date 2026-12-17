@@ -202,4 +202,35 @@ t("อส. stays defence volunteers, not police (Matichon, 2026-12-02)", () => {
   assert.equal(protectTerms("ยิง 4 อส.ดับ"), "ยิง 4 defence volunteers ดับ");
   assert.equal(termMissing("ธอส.มอบสินเชื่อบ้าน", "GHB gives home loans"), "", "ธอส. is a bank");
 });
+t("ВСУ and ЗСУ stay Ukraine's armed forces, not the U.S. or USSR (TASS, Interfax, Belsat, 2026-12-10)", () => {
+  const kherson = "Херсонская область подверглась массированной атаке ВСУ";
+  assert.match(termMissing(kherson, "Kherson region came under a massive attack of the U.S. Armed Forces"), /Ukrainian Armed Forces \(ВСУ\)/);
+  assert.equal(termMissing(kherson, "Kherson region came under a massive attack by the Ukrainian Armed Forces"), "");
+  assert.equal(protectTerms(kherson), "Херсонская область подверглась массированной атаке Ukrainian Armed Forces");
+  // the U.S. named in a line whose original names neither the U.S. nor Washington (Kommersant)
+  assert.match(termMissing("Двух украинцев осудили за шпионаж в пользу ВСУ", "Two Ukrainians convicted for espionage in favour of the U.S. Armed Forces"), /not the United States/);
+  // the U.S. in the original too: kept (Kaktus Media)
+  assert.equal(termMissing("Зеленский: США спросили о выводе ВСУ из Донбасса", "Zelensky: US asked about withdrawing Ukrainian forces from Donbas"), "");
+  assert.match(termMissing("Зеленский: США спросили о выводе ВСУ из Донбасса", "Zelensky: US asked for withdrawal of U.S. forces from Donbass"), /ВСУ/);
+  // the USSR, the Russian army, or dropped altogether
+  assert.match(termMissing("В Брянской области при атаке ВСУ погибла четырехлетняя девочка", "In Bryansk region, a four-year-old girl died in the attack of USSR"), /ВСУ/);
+  assert.match(termMissing("Минобороны сообщило об ударах по пунктам управления БПЛА ВСУ в Сумской области", "Defence Ministry reported on attacks on UAV control points of the Russian Armed Forces in Sumy region"), /ВСУ/);
+  assert.match(termMissing("Беженец из Константиновки рассказал об обстрелах артиллерией ВСУ мирных жителей", "Refugee from Konstantinovka told about the UAV artillery shelling of civilians"), /ВСУ/);
+  assert.equal(termMissing("ВСУ ударили по НПЗ", "Ukraine's forces hit a refinery"), "");
+  assert.equal(termMissing("ВСУ ударили по НПЗ", "The AFU hit a refinery"), "");
+  // a bare transliteration tells an English reader nothing (TASS "after attack VSU")
+  assert.match(termMissing("В Таганроге восемь человек погибли в результате атаки ВСУ", "In Taganrog eight people died as a result of the attack VSU"), /ВСУ/);
+  // Bulgarian uses ВСУ too (Sega); Ukrainian and Belarusian write ЗСУ (Belsat)
+  assert.match(termMissing("ВСУ поразиха два ключови обекта за руската армия", "Russian Army strikes two key sites in Ukraine"), /ВСУ/);
+  assert.match(termMissing("ЗСУ другі раз за тыдзень атакавалі НПЗ у Растоўскай вобласці", "The second time in a week the USSR attacked the NPO in Rastovo."), /ЗСУ/);
+  assert.equal(termMissing("Після ударів ЗСУ по Кримському мосту", "After strikes by the Ukrainian Armed Forces on the Crimean bridge"), "");
+  // ВС РФ: Russia must be named; it is not rewritten (it can also be the Supreme Court)
+  assert.equal(termMissing("ВС РФ поразили судно ВСУ в порту Одесса", "Russian forces hit a vessel of the Ukrainian Armed Forces in Odessa port"), "");
+  assert.match(termMissing("Пушилин: ВС РФ атакуют трассы снабжения ВСУ", "Pushilin: Russian Armed Forces attack U.S. Army supply routes"), /ВСУ/);
+  assert.match(termMissing("ВС РФ поразили судно", "The armed forces hit a vessel"), /ВС РФ/);
+  assert.equal(protectTerms("ВС РФ поразили судно"), "ВС РФ поразили судно");
+  // only the whole acronym: ВСУшники (slang) and a Latin "VSU" are not touched
+  assert.equal(termMissing("ВСУшники бежали", "They ran"), "");
+  assert.equal(protectTerms("ВСУшники бежали"), "ВСУшники бежали");
+});
 console.log(ok + " passed");

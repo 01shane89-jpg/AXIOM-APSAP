@@ -34,13 +34,13 @@
    "src": "https://www.wikidata.org/entity/Q105550855",
    "srcname": "Wikidata",
    "coord_basis": "OpenStreetMap way/293941150",
-   "fp": "0387eb9b65cb4aee94be0372e787c55cb406097c49bbf01faf6c2fb9ec21a9c1",
+   "fp": "37daccb17c20e96e922cbd63c8f0c2d4dc5b2887950e43aa4c386f0dca49237f",
    "web": "https://bz.usembassy.gov/",
    "phone": "(501) 822-4011",
    "phone_after_hours": "(+501) 822-4011",
    "phone_src": "https://bz.usembassy.gov/",
    "phone_srcname": "the post's own website",
-   "phone_asof": "2026-11-26"
+   "phone_asof": "2026-12-09"
   }
  ],
  "airports": [
@@ -378,8 +378,8 @@
    "coord_basis": "OpenStreetMap",
    "src": "https://www.openstreetmap.org/node/2164679452",
    "srcname": "OpenStreetMap (ODbL), barrier=border_control",
-   "asof": "2026-11-26",
-   "fp": "2cb65c98df0da0df9607194a02d8da25caaad61f2c6f25952f0e8f445ac3ec18"
+   "asof": "2026-12-09",
+   "fp": "f3856b5eff2c3de88201e8888e0b2caa187f23fd2a16e3207b805503b662fb8b"
   },
   {
    "id": "sof:bz:xing:node-287277185",
@@ -397,8 +397,8 @@
    "coord_basis": "OpenStreetMap",
    "src": "https://www.openstreetmap.org/node/287277185",
    "srcname": "OpenStreetMap (ODbL), barrier=border_control",
-   "asof": "2026-11-26",
-   "fp": "7a529527fdf778fc438c4d4e9fbd336fcc07652b4777d81d67af173134911a8a"
+   "asof": "2026-12-09",
+   "fp": "a7c9a849bfd2395a959ce84d8bd1a17c02d5fd153e3f220c6fbb12875a8b0f8d"
   },
   {
    "id": "sof:bz:xing:node-3268860583",
@@ -414,8 +414,8 @@
    "coord_basis": "OpenStreetMap",
    "src": "https://www.openstreetmap.org/node/3268860583",
    "srcname": "OpenStreetMap (ODbL), barrier=border_control",
-   "asof": "2026-11-26",
-   "fp": "aab223387b2521438eac6c4ca07e429ffa4aa1e8beb7eeca375b06356f31d018"
+   "asof": "2026-12-09",
+   "fp": "7a43bee30a14538872216e91db0e2813dcdd809fe459c706b69510f59ac6b7b8"
   },
   {
    "id": "sof:bz:xing:way-1290024330",
@@ -431,13 +431,13 @@
    "coord_basis": "OpenStreetMap",
    "src": "https://www.openstreetmap.org/way/1290024330",
    "srcname": "OpenStreetMap (ODbL), barrier=border_control",
-   "asof": "2026-11-26",
-   "fp": "5aa62e39173dae30be8a31f494e1d1cb24bd1556a4b8653e4ea0d00278f33189"
+   "asof": "2026-12-09",
+   "fp": "05876362e3c793ad054473d896a237b3909420e17945f9c80e9ca00718c744c5"
   }
  ],
  "evac_sources": {
   "posts": "Researched list, filled from OpenStreetMap office=diplomatic country=US (ODbL); phone numbers as published on each post's own website, else as tagged in OpenStreetMap",
   "crossings": "OpenStreetMap barrier=border_control (ODbL), one point per crossing"
  },
- "evac_asof": "2026-11-26"
+ "evac_asof": "2026-12-09"
 }

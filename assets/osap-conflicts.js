@@ -30,6 +30,13 @@
   function hashView() { var h = (location.hash || "").replace("#", "").split("/"); return h[h.length - 1] || ""; }
   function cname(c) { var w = (W.ASAP_WORLD || []).filter(function (x) { return x.id === c; })[0]; if (w) return w.name; var b = D.querySelector('#country-seg button[data-cc="' + c + '"]'); return b ? b.childNodes[0].textContent : c.toUpperCase(); }
 
+  /* The map panes that stay shown while a conflict tab is open; every other pane is hidden (see the rule below). Each one draws
+     only what the person switched on (a data set, a Map overlays or Radar row, their own places and drawings) or this tab's own
+     layers, so they stack with the conflict tab instead of vanishing under it (Shane 15 Dec 2026: the Russia-Ukraine war and the
+     radar emitter layer could not be on the map together). Hidden on purpose: the page's own report pins and rings for the tab
+     it holds underneath (marker, shadow, seepane, rvpane, rvlockpane, xapane, lblpane, sitepane and the old Thai border panes).
+     A new map pane goes in this list or in CF_HIDE_PANES in tests/cf_panes.test.mjs (map-smoke), which fails until it is in one of them. */
+  var CF_SHOW_PANES = ["tile", "cbase", "tlpane", "evlbl", "overlay", "provpane", "floodpane", "expopane", "infrapane", "rainpane", "vhpane", "sidespane", "poppane", "gnsspane", "satpane", "gibspane", "nimgpane", "cfarea", "cfpane", "cfrep", "popup", "tooltip", "fpzone", "terpane", "fldpane", "roadpane", "wxpane", "wxvec", "wxlbl", "areapane", "mylocpane", "mobpane", "mobrx", "measpane", "lzpane", "flpane", "dzpane", "srvpane", "routepane", "routewppane", "airpane", "atakpane", "gridpane", "pwrpane", "pwrpt", "comcov", "comchk", "bdrpane", "dcpt", "infpt", "infln", "milpt", "evpane", "vspane", "vslines", "mppane", "mpmkpane", "campt", "svpt", "rfipane", "seispane", "trackdaypane", "rcpane", "rclines", "rspane", "rsmark", "darkpane", "airdarkpane", "satplpane", "quietpane", "ugfpane", "orbpane", "hybpane", "fldhpane", "warnpane", "asppane", "trafseapane", "trafairpane", "trafselpane", "satrpane", "nimgchg", "plumepane", "chokepane", "radpane", "poipane", "plcpane", "wsshapes", "dwpane", "rulpane", "anpane", "srchpane", "dsbpane", "dscpane", "idtpane"];
   /* ---------- styles: while a conflict tab is open, the other tabs' rails, report list and map marks are hidden, not removed ---------- */
   var css = D.createElement("style");
   css.textContent = [
@@ -44,11 +51,9 @@
     // overlayPane and the Thai flood panes (provpane, floodpane, rainpane, expopane, infrapane: the Flood set) and vhpane
     // (Data sets > History of violence). Only ticked sets draw there, and a set ticked in Data sets has to show on a conflict
     // tab too (Shane 2026-10-27: Haiti gang war, Border, Insurgency and History of violence ticked, nothing on the map)
-    // every other map pane is hidden, except the overlays a person switches on in the Layers menu (terrain, possible flashpoints,
-    // flood maps, road closures, weather, ground mobility, live aircraft), the area drawn with Draw area, the medical plan, the cameras (public and surveillance) and what Terrain analysis draws (viewshed, line of sight, slope): those draw only when switched on, and each data set
-    // change switches the overlays off again
-    "html[data-cf] #map .leaflet-map-pane>.leaflet-pane:not(.leaflet-tile-pane):not(.leaflet-cbase-pane):not(.leaflet-tlpane-pane):not(.leaflet-evlbl-pane):not(.leaflet-overlay-pane):not(.leaflet-provpane-pane):not(.leaflet-floodpane-pane):not(.leaflet-expopane-pane):not(.leaflet-infrapane-pane):not(.leaflet-rainpane-pane):not(.leaflet-vhpane-pane):not(.leaflet-sidespane-pane):not(.leaflet-poppane-pane):not(.leaflet-gnsspane-pane):not(.leaflet-satpane-pane):not(.leaflet-gibspane-pane):not(.leaflet-nimgpane-pane):not(.leaflet-cfarea-pane):not(.leaflet-cfpane-pane):not(.leaflet-cfrep-pane):not(.leaflet-popup-pane):not(.leaflet-tooltip-pane):not(.leaflet-fpzone-pane):not(.leaflet-terpane-pane)" +
-      ":not(.leaflet-fldpane-pane):not(.leaflet-roadpane-pane):not(.leaflet-wxpane-pane):not(.leaflet-wxvec-pane):not(.leaflet-wxlbl-pane):not(.leaflet-areapane-pane):not(.leaflet-mylocpane-pane):not(.leaflet-mobpane-pane):not(.leaflet-mobrx-pane):not(.leaflet-measpane-pane):not(.leaflet-lzpane-pane):not(.leaflet-flpane-pane):not(.leaflet-dzpane-pane):not(.leaflet-srvpane-pane):not(.leaflet-routepane-pane):not(.leaflet-routewppane-pane):not(.leaflet-airpane-pane):not(.leaflet-atakpane-pane):not(.leaflet-gridpane-pane):not(.leaflet-pwrpane-pane):not(.leaflet-pwrpt-pane):not(.leaflet-comcov-pane):not(.leaflet-comchk-pane):not(.leaflet-bdrpane-pane):not(.leaflet-dcpt-pane):not(.leaflet-infpt-pane):not(.leaflet-infln-pane):not(.leaflet-milpt-pane):not(.leaflet-evpane-pane):not(.leaflet-vspane-pane):not(.leaflet-vslines-pane):not(.leaflet-mppane-pane):not(.leaflet-mpmkpane-pane):not(.leaflet-campt-pane):not(.leaflet-svpt-pane){visibility:hidden}",
+    // every other map pane is hidden, except the ones in CF_SHOW_PANES: the overlays a person switches on (Map overlays, Radar,
+    // weather, terrain, aircraft and ships, their places and drawings), which draw only when switched on, so they stack here
+    "html[data-cf] #map .leaflet-map-pane>.leaflet-pane" + CF_SHOW_PANES.map(function (p) { return ":not(.leaflet-" + p + "-pane)"; }).join("") + "{visibility:hidden}",
     "#cf-print{display:none}@media print{html.cfprinting body>*:not(#cf-print){display:none!important}html.cfprinting #cf-print{display:block!important;font:11pt/1.35 system-ui,sans-serif;color:#000;background:#fff}html.cfprinting #cf-print h1{font-size:16pt;margin:0 0 4px}html.cfprinting #cf-print li{margin:0 0 8px;break-inside:avoid}html.cfprinting #cf-print .cfpm{font-size:9pt;color:#333;word-break:break-all}html.cfprinting #cf-print h2{font-size:12.5pt;margin:12px 0 4px}html.cfprinting #cf-print .cfpcols{display:flex;gap:24px;align-items:flex-start}html.cfprinting #cf-print .cfpt{border-collapse:collapse;font-size:9.5pt}html.cfprinting #cf-print .cfpt th,html.cfprinting #cf-print .cfpt td{border-bottom:1px solid #ccc;padding:2px 8px 2px 0;text-align:left}}",
     "#cf-rail[hidden]{display:none}#cf-rail .sec{padding:12px 14px;border-bottom:1px solid var(--line-soft)}#cf-rail h2{font-size:15px;margin:0 0 4px}#cf-rail h3{font-size:12.5px;margin:10px 0 4px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}",
     "#cf-rail .cfsub{font-size:12px;color:var(--muted);margin:0 0 6px}#cf-rail .cfpart{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0 0}#cf-rail .cfpart span{font-size:11.5px;border:1px solid var(--line);border-radius:999px;padding:0 7px;background:var(--surface2)}",
@@ -62,7 +67,7 @@
     "#cf-rail .tag{display:inline-block;font-size:10.5px;border-radius:3px;padding:0 5px;margin-right:4px;background:var(--surface2);border:1px solid var(--line);color:var(--muted);vertical-align:1px}#cf-rail .tag.claim{border-color:var(--near);color:var(--ink)}",
     "html[data-cf] .leaflet-popup-content .cfm{font-size:12px;color:var(--muted);margin:3px 0}html[data-cf] .leaflet-popup-content .fp{font:10.5px 'IBM Plex Mono',monospace;color:var(--muted);margin-top:4px}" +
     "html[data-cf] .leaflet-popup-content .tag{display:inline-block;font-size:10.5px;border-radius:3px;padding:0 5px;margin-right:4px;background:var(--surface2);border:1px solid var(--line);color:var(--muted);vertical-align:1px}html[data-cf] .leaflet-popup-content .tag.claim{border-color:var(--near);color:var(--ink)}html[data-cf] .leaflet-popup-content .cfalso a{color:var(--accent)}",
-    "#cf-rail .fp{font:10.5px 'IBM Plex Mono',monospace;color:var(--muted)}#cf-rail details>summary{cursor:pointer;font-weight:600;font-size:13px}#cf-rail table{width:100%;border-collapse:collapse;font-size:12px}#cf-rail td{padding:2px 4px;border-top:1px solid var(--line-soft);vertical-align:top}#cf-rail table.cfev td{white-space:normal;text-align:left;overflow-wrap:anywhere}#cf-rail table.cfev td:first-child{white-space:nowrap}#cf-rail table.cfev td:last-child{text-align:right;white-space:nowrap}",
+    "#cf-rail .fp{font:10.5px 'IBM Plex Mono',monospace;color:var(--muted)}#cf-rail details>summary{cursor:pointer;font-weight:600;font-size:13px}#cf-rail table{width:100%;border-collapse:collapse;font-size:12px}#cf-rail td{padding:2px 4px;border-top:1px solid var(--line-soft);vertical-align:top}#cf-rail table.cfev td{white-space:normal;text-align:left;overflow-wrap:anywhere}#cf-rail table.cfsrc td{white-space:normal;overflow-wrap:anywhere}#cf-rail table.cfev td:first-child{white-space:nowrap}#cf-rail table.cfev td:last-child{text-align:right;white-space:nowrap}",
     "#cf-rail .lg{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:4px;vertical-align:-1px;box-shadow:0 0 0 1px rgba(0,0,0,.25)}#cf-rail .more{margin-top:6px}",
     ".leaflet-marker-icon.cfrepn,.cfrepn{display:flex!important;align-items:center;justify-content:center;border-radius:50%;background:#1D5A86;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.35);box-sizing:border-box;color:#fff;font:700 12px/1 system-ui,-apple-system,sans-serif;cursor:pointer}.cfrepn span{display:block;width:100%;text-align:center;line-height:1}" +
     "html[data-cf] .leaflet-popup-content .cfrepi{border-top:1px solid var(--line);padding-top:5px;margin-top:5px}",
@@ -193,7 +198,11 @@
     var n = wa.filter(function (w) { return wb.indexOf(w) >= 0; }).length;
     return n / (wa.length + wb.length - n) >= 0.5;
   }
-  function rough_(g) { return !!g && (g.p === "province" || g.p === "country"); }   // a region's or a whole country's rough centre, not a spot
+  function rough_(g) { return !!g && (g.p === "province" || g.p === "country" || g.p === "area"); }   // a region's or a whole country's rough centre, not a spot
+  /* unlocated: the report names only a sea area or strait (tools/gazetteer.mjs siteMatcher, p "area"), so it has no position. It is
+     never drawn as a point: drawRep shades the whole area (r km round its centre) and lists its reports, and it is never paired by position */
+  function area_(g) { return !!g && g.p === "area"; }
+  var AREA_TXT = " (only a sea area or strait is named: unlocated, shown as the whole area, not a point)";
   function spot(i) { return i.geo && i.geo.la != null && !rough_(i.geo) ? (+i.geo.la).toFixed(2) + "," + (+i.geo.lo).toFixed(2) : ""; }
   // the province (or, where none is known, the place) a report is about: a curated record's own province first
   function prov(i) { var n = (i._r && i._r.prov) || (i.geo && i.geo.n) || i.place || ""; var m = String(n).match(/(Pattani|Yala|Narathiwat|Songkhla)/); return m ? m[1] : String(n).replace(/\s*\(.*\)$/, "").replace(/ district, .*/, ""); }
@@ -298,7 +307,7 @@
     var C = W.OSAP_CF_CODE, d = cur.data, parties = (d && d.parties) || [], reps = [g.lead].concat(g.all.filter(function (x) { return x !== g.lead; }));
     var S = W.OSAP_CF_SUGGEST, sm = S && S.by && S.by[active], ru = C ? C.rules(g.lead, parties) : {}, out = {};
     // rules over the whole incident: the first pinned report's place; the lowest figure any report's headline gives (cited)
-    var pin = reps.filter(function (x) { return x.geo && x.geo.la != null; })[0];
+    var pin = reps.filter(function (x) { return x.geo && x.geo.la != null && !area_(x.geo); })[0];
     if (pin && C) ru.place = C.rules(pin, parties).place;
     var low = reps.filter(function (x) { return typeof x.killed === "number"; }).sort(function (a, b) { return a.killed - b.killed; })[0];
     ru.fatalities = low ? { n: low.killed, from_fp: low.fp } : null;
@@ -326,7 +335,7 @@
     var et = v("event_type") || "", se = v("sub_event_type") || "", a1 = v("actor1") || {}, a2 = v("actor2") || {}, pl = v("place") || {}, fa = v("fatalities") || {};
     var actorsL = uniq(parties.concat(C.GENERIC));
     var pins = [], seen = {};
-    g.all.forEach(function (x) { if (x.geo && x.geo.la != null) { var key = (+x.geo.la).toFixed(3) + "," + (+x.geo.lo).toFixed(3); if (!seen[key]) { seen[key] = 1; pins.push(x); } } });
+    g.all.forEach(function (x) { if (x.geo && x.geo.la != null && !area_(x.geo)) { var key = (+x.geo.la).toFixed(3) + "," + (+x.geo.lo).toFixed(3); if (!seen[key]) { seen[key] = 1; pins.push(x); } } });
     var pinSel = pl.from_fp && pins.some(function (x) { return x.fp === pl.from_fp; }) ? pl.from_fp : "";
     function row(f, label, ctl) { return '<div class="r" data-row="' + f + '"><b>' + label + '</b><label class="ck"><input type="checkbox" data-ck="' + f + '"> Checked</label><div class="c">' + ctl + (prev ? "" : sgTxt(sg[f])) + "</div></div>"; }
     var bas = C.BASIS;
@@ -831,7 +840,7 @@
   var REPGAP = 26;
   /* NATO map symbols (assets/osap-symbols.js) when that file loaded */
   function sym() { return !!(W.OSAP_SYM && W.OSAP_SYM.mark && W.OSAP_SYM.classify); }
-  var repSyms = {}, repConf = false;
+  var repSyms = {}, repConf = false, repUnloc = 0;
   function repSym(i) { var k = W.OSAP_SYM.classify(kindName(i.kind)); return k === "a_incident" ? W.OSAP_SYM.classify(kindName(i.kind), i.title_en || i.title) : k; }
   function repDot(g) {
     var i = g.lead, rough = rough_(i.geo);   // placed only to a province or region: a hollow ring at its centre, so it does not read as the exact spot
@@ -843,14 +852,16 @@
   }
   function drawRep() {
     if (lyr.rep) map.removeLayer(lyr.rep);
-    repSyms = {}; repConf = false;
-    var L = W.L, z = map.getZoom(), gs = grouped(filtered()).filter(function (g) { return g.lead.geo && g.lead.geo.la != null; }), bins = [];
+    repSyms = {}; repConf = false; repUnloc = 0;
+    var L = W.L, z = map.getZoom(), all = grouped(filtered()).filter(function (g) { return g.lead.geo && g.lead.geo.la != null; }), bins = [];
+    var gs = all.filter(function (g) { return !area_(g.lead.geo); }), areas = areaGroups(all.filter(function (g) { return area_(g.lead.geo); }));
+    areas.forEach(function (a) { a.gs.forEach(function (g) { repUnloc += Math.max(1, (g.all || []).length); }); });
     gs.forEach(function (g) {
       var pt = map.project([g.lead.geo.la, g.lead.geo.lo], z), b = null;
       for (var k = 0; k < bins.length; k++) if (bins[k].pt.distanceTo(pt) < REPGAP) { b = bins[k]; break; }
       if (b) b.gs.push(g); else bins.push({ pt: pt, gs: [g] });
     });
-    lyr.rep = L.layerGroup(bins.map(function (b) {
+    lyr.rep = L.layerGroup(areas.map(areaShade).concat(bins.map(function (b) {
       if (b.gs.length === 1) return repDot(b.gs[0]);
       var n = b.gs.length, sz = n < 10 ? 24 : n < 100 ? 28 : 32, ll = L.latLngBounds(b.gs.map(function (g) { return [g.lead.geo.la, g.lead.geo.lo]; }));
       var m = L.marker(map.unproject(b.pt, z), { pane: "cfrep", keyboard: true, title: n + " reports here",
@@ -861,8 +872,30 @@
         (n > 12 ? '<div class="cfm">and ' + (n - 12) + " more in the list</div>" : ""), { maxWidth: 340, maxHeight: 360 });
       else m.on("click", function () { map.fitBounds(ll.pad(0.3), { maxZoom: Math.max(z + 2, map.getBoundsZoom(ll.pad(0.3))) }); });
       return m;
-    })).addTo(map);
+    }))).addTo(map);
     repZ = z;
+  }
+  /* unlocated reports, one group per named area: [{ n, la, lo, r, gs }] (most reports first) */
+  function areaGroups(list) {
+    var by = {}, out = [];
+    list.forEach(function (g) {
+      var a = g.lead.geo, k = String(a.n || "Unnamed area");
+      if (!by[k]) out.push(by[k] = { n: k, la: +a.la, lo: +a.lo, r: +a.r > 0 ? +a.r : 100, gs: [] });
+      by[k].gs.push(g);
+    });
+    return out.sort(function (a, b) { return b.gs.length - a.gs.length; });
+  }
+  /* the whole area, shaded and dashed, with its count: never a pin. Tap: the reports that name only this area */
+  function areaShade(a) {
+    var n = 0; a.gs.forEach(function (g) { n += Math.max(1, (g.all || []).length); });   // reports, not incidents
+    var c = W.L.circle([a.la, a.lo], { pane: "cfarea", radius: a.r * 1000, color: "#1D5A86", weight: 1.5, dashArray: "6 5", fillColor: "#1D5A86", fillOpacity: 0.1, className: "cfunloc" })
+      .bindTooltip(esc(a.n) + ": " + n + (n === 1 ? " report" : " reports") + " with no position (unlocated)", { sticky: true })
+      .bindPopup("<b>" + esc(a.n) + ": " + n + " unlocated " + (n === 1 ? "report" : "reports") + "</b>" +
+        '<div class="cfm">These name only ' + esc(a.n) + ", not a place in it. OSAP does not know where in the area each happened, so they are shown as the whole area and are not paired with satellite heat or imagery by position.</div>" +
+        a.gs.slice(0, 12).map(function (g) { return '<div class="cfrepi">' + repHtml(g.lead, true) + "</div>"; }).join("") +
+        (a.gs.length > 12 ? '<div class="cfm">and ' + (a.gs.length - 12) + " more incidents in the list</div>" : ""), { maxWidth: 340, maxHeight: 360 });
+    c._n = n;
+    return c;
   }
   var repZ = null;
   // a place name from a map module can carry layout padding (&nbsp;)
@@ -904,6 +937,7 @@
     if (d && F.show.rep && !d.auto) h.push("<h3>Reports</h3>" + (rk.length ? rk.map(function (k) { return '<div class="lg msyml">' + W.OSAP_SYM.sw(k) + "<div>" + esc(W.OSAP_SYM.m[k][0]) + "</div></div>"; }).join("") +
         '<div class="lg"><div><span class="d">News reports as NATO map symbols, placed at the place they name; unverified. Dashed ring: placed only to a province.</span></div></div>'
       : row("#1D5A86", "News report", "Placed at the place it names; unverified") + row("#1D5A86", "News report, region only", "Pinned at the center of the province it names", true)) +
+      (repUnloc ? '<div class="lg"><span class="sw round" style="background:rgba(29,90,134,.12);border:1.5px dashed #1D5A86"></span><div>Unlocated (' + num(repUnloc) + ')<span class="d">Names only a sea area or strait, no place in it: shown as the whole area, never a point</span></div></div>' : "") +
       (repConf ? '<div class="lg"><span class="sw round" style="background:transparent;border:3px solid #1F8A4C"></span><div>Analyst confirmed<span class="d">An analyst confirmed the reports describe a real incident; figures stay as reported</span></div></div>' : "") +
       '<div class="lg"><span class="sw round cfrepn" style="position:static;display:inline-flex;width:18px;height:18px"><span style="font-size:10px">3</span></span><div>Reports close together<span class="d">Tap to zoom in or list them</span></div></div>');
     W.OSAP_LEGEND.set("cf", h.join(""), rail());
@@ -948,7 +982,7 @@
       (i.mt ? '<span class="tag" title="' + esc(i.mt) + '">Machine translated</span>' : "") +
       (i.killed ? '<span class="tag" title="As the headline states it; unverified">' + i.killed + " killed (reported)</span>" : "") +
       (i.injured ? '<span class="tag" title="As the headline states it; unverified">' + i.injured + " injured (reported)</span>" : "") +
-      esc(i.outlet || "") + (i.via === "search" ? "" : "") + " · " + when(i.date) + (i.geo ? " · " + esc(i.geo.n) + (i.geo.p === "province" ? " (place given only to region; pin at its center)" : i.geo.p === "country" ? " (only the country is named; pin at its capital)" : i.geo.p === "site" ? " (named site)" : "") : "") +
+      esc(i.outlet || "") + (i.via === "search" ? "" : "") + " · " + when(i.date) + (i.geo ? " · " + esc(i.geo.n) + (i.geo.p === "province" ? " (place given only to region; pin at its center)" : i.geo.p === "country" ? " (only the country is named; pin at its capital)" : i.geo.p === "area" ? AREA_TXT : i.geo.p === "site" ? " (named site)" : "") : "") +
       (i.nc ? ' · <span title="Found through a service whose terms are non-commercial">nc</span>' : "") + "</div>" +
       (i.tab && i.summary ? '<div class="cfm">' + esc(i.summary.length > 280 ? i.summary.slice(0, 277) + "…" : i.summary) + "</div>" : "") +
       '<div class="fp" title="SHA-256 fingerprint of this record: ' + esc(i.fp || "") + '">SHA-256 ' + esc((i.fp || "").slice(0, 16)) + "…</div>";
@@ -1137,7 +1171,9 @@
     }).join("") : "";
     return '<div class="sec"><details><summary>Sources and how this tab is made</summary><p class="cfnote">Reports come from the national outlets the Local news tab reads, the conflict’s own outlets and Bing News searches, kept when they name this conflict and report violence or its direct effects. ' +
       "Kinds are sorted by a machine from the headline. Places are the first town or region a report names (GeoNames, CC BY 4.0), not where it happened for certain. UCDP events are UCDP’s coding of media reports (CC BY 4.0). " +
-      "nc marks sources whose terms are non-commercial. Every record carries a SHA-256 fingerprint of its content.</p><table><tbody>" + s + fs + "</tbody></table></details></div>";
+      "nc marks sources whose terms are non-commercial. Every record carries a SHA-256 fingerprint of its content.</p>" +
+      // a failed source's error code (e.g. UND_ERR_CONNECT_TIMEOUT) has no break point: let it wrap so the phone sheet never scrolls sideways
+      '<table class="cfsrc"><tbody>' + s + fs + "</tbody></table></details></div>";
   }
 
   /* ---------- older records ---------- */
@@ -1224,7 +1260,9 @@
     var m = t.closest("[data-cfmore]"); if (m) { var b = D.getElementById("cf-list"); b.setAttribute("data-lim", (+(b.getAttribute("data-lim") || 60)) + 60); list(); return; }
     var g = t.closest("[data-cfgo]"); if (g && map) {
       var i = (D.getElementById("cf-list")._items || [])[+g.getAttribute("data-cfgo")]; if (!i || !i.geo) return;
-      map.setView([i.geo.la, i.geo.lo], Math.max(map.getZoom(), 8));
+      // unlocated: show the whole area it names, not a spot in it
+      if (area_(i.geo)) map.fitBounds(W.L.latLng(i.geo.la, i.geo.lo).toBounds((+i.geo.r > 0 ? +i.geo.r : 100) * 2000));
+      else map.setView([i.geo.la, i.geo.lo], Math.max(map.getZoom(), 8));
       W.L.popup({ maxWidth: 340 }).setLatLng([i.geo.la, i.geo.lo]).setContent(repHtml(i, true) + alsoHtml((D.getElementById("cf-list")._groups || [])[+g.getAttribute("data-cfgo")])).openOn(map);
     }
   });

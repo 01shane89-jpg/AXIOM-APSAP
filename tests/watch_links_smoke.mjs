@@ -47,6 +47,16 @@ async function open(opts) {
 }
 const watch = () => [...document.querySelectorAll("#td-daily .dlw > li")].map((li) => ({ btn: !!li.querySelector(".dlwbtn"), from: (li.querySelector(".dlfrom") || {}).textContent || "", text: li.textContent }));
 const btnOf = (p, re) => p.evaluateHandle((src) => [...document.querySelectorAll("#td-daily .dlwbtn")].find((b) => new RegExp(src).test((b.querySelector(".dlfrom") || {}).textContent || "")), re);
+// Today can redraw its list while the page settles (a late data file), which takes the button just found out of the page
+// (main, 15 Dec 2026: "elementHandle.tap: Element is not attached to the DOM"): find it again and press the new one
+async function pressBtn(p, re, how) {
+  for (let k = 0; ; k++) {
+    const b = await btnOf(p, re);
+    if (!(await b.evaluate((x) => !!x))) return false;
+    try { await (how === "tap" ? b.tap({ timeout: 5000 }) : b.click({ timeout: 5000 })); return true; }
+    catch (e) { if (k >= 4 || !/not attached|detached/i.test(String(e && e.message))) throw e; await p.waitForTimeout(300); }
+  }
+}
 
 {
   const { p, ctx, errors } = await open({ viewport: { width: 1400, height: 900 } });
@@ -56,27 +66,27 @@ const btnOf = (p, re) => p.evaluateHandle((src) => [...document.querySelectorAll
 
   const fp = await btnOf(p, "^Flashpoint");
   if (await fp.evaluate((b) => !!b)) {
-    await fp.click(); await p.waitForFunction(() => document.querySelector("#td-daily .dlwgo.open .dlwrep a"), null, { timeout: 15000 }).catch(() => {});
+    await pressBtn(p, "^Flashpoint"); await p.waitForFunction(() => document.querySelector("#td-daily .dlwgo.open .dlwrep a"), null, { timeout: 15000 }).catch(() => {});
     const r = await p.evaluate(() => { const li = document.querySelector("#td-daily .dlwgo.open"); return li ? { n: li.querySelectorAll(".dlwrep a").length, http: [...li.querySelectorAll(".dlwrep a")].every((a) => /^https?:/.test(a.href) && a.target === "_blank"), exp: li.querySelector(".dlwbtn").getAttribute("aria-expanded") } : null; });
     ok(r && r.n > 0 && r.http && r.exp === "true", `a flashpoint line unfolds its reports with links to the originals (${r && r.n})`);
-    await (await btnOf(p, "^Flashpoint")).click(); await p.waitForTimeout(200);
+    await pressBtn(p, "^Flashpoint"); await p.waitForTimeout(200);
     ok(await p.evaluate(() => !document.querySelector("#td-daily .dlwgo.open")), "tapping it again folds the reports away");
   } else console.log("SKIP no Flashpoint line in Thailand's What to watch today (live data), so the unfold checks wait for one");
 
   const adv = await btnOf(p, "^Government advisory");
   if (await adv.evaluate((b) => !!b)) {
-    await adv.click(); await p.waitForTimeout(200);
+    await pressBtn(p, "^Government advisory"); await p.waitForTimeout(200);
     const o = await p.evaluate(() => window.__opened);
     ok(o.length === 1 && /^https:\/\/travel\.state\.gov\//.test(o[0]), "the travel advisory opens the State Department page: " + o[0]);
   } else ok(false, "Thailand has a travel advisory line");
 
-  await (await btnOf(p, "^Conflict tab")).click(); await p.waitForTimeout(1500);
+  await pressBtn(p, "^Conflict tab"); await p.waitForTimeout(1500);
   const cf = await p.evaluate(() => ({ today: window.OSAP_TODAY.isOpen(), cf: document.documentElement.getAttribute("data-cf"), list: !!document.getElementById("cf-list") }));
   ok(!cf.today && cf.cf === "thailand-cambodia" && cf.list, `a conflict line closes Today and opens its conflict tab (${cf.cf})`);
 
   await p.evaluate(() => window.OSAP_TODAY.show());
   await p.waitForFunction(() => document.querySelectorAll("#td-daily .dlwbtn").length > 0, null, { timeout: 15000 });
-  await (await btnOf(p, "^Country brief")).click(); await p.waitForTimeout(800);
+  await pressBtn(p, "^Country brief"); await p.waitForTimeout(800);
   const br = await p.evaluate(() => ({ today: window.OSAP_TODAY.isOpen(), brief: document.documentElement.classList.contains("briefing") }));
   ok(!br.today && br.brief, "a country brief line closes Today and opens the country brief");
   ok(!errors.length, "no page errors" + (errors.length ? ": " + errors.join(" | ") : ""));
@@ -84,8 +94,8 @@ const btnOf = (p, re) => p.evaluateHandle((src) => [...document.querySelectorAll
 }
 {
   const { p, ctx, errors } = await open({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
-  const fp = await btnOf(p, "^Flashpoint"), hasFp = await fp.evaluate((b) => !!b);
-  if (hasFp) { await fp.tap(); await p.waitForTimeout(1500); }
+  const hasFp = await pressBtn(p, "^Flashpoint", "tap");
+  if (hasFp) await p.waitForTimeout(1500);
   const w = await p.evaluate(() => { const d = document.getElementById("td-daily"); return { sw: d.scrollWidth, cw: d.clientWidth, open: !!d.querySelector(".dlwgo.open .dlwrep") }; });
   if (hasFp) ok(w.open && w.sw <= w.cw + 1, `phone: a tap unfolds the reports and nothing runs off the screen (${w.sw}/${w.cw})`);
   else ok(w.sw <= w.cw + 1, `phone: nothing runs off the screen (${w.sw}/${w.cw}; no Flashpoint line today to unfold)`);

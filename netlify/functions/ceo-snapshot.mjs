@@ -9,6 +9,7 @@ import { isOwner, planOf, earlyAccess } from "../../tools/owner.mjs";
 import { stripeEnv, MANAGED_API_VERSION } from "../../tools/stripe.mjs";
 import { priceIds, stripeSubsSummary, stripeMoneySummary, usersSummary, claudeSpendFromDaily, dailyRow, upsertHistory,
   readInsights, IG_ACCOUNT_METRICS, IG_MEDIA_METRICS, pickIgToken, needsRefresh, redactIg } from "../../tools/ceo_metrics.mjs";
+import { rollUp, NAMES as USAGE_NAMES, BASIS as USAGE_BASIS, STORE as USAGE_STORE } from "../../tools/usage.mjs";
 
 const DAILY_JS = "https://01shane89-jpg.github.io/AXIOM-APSAP/data/live/daily.js";
 const MAX_PAGES = 20; // 2,000 rows a list at most, inside the function's time limit
@@ -81,7 +82,7 @@ export async function instagram({ get, fetchImpl, secrets, now }) {
 }
 
 /** Builds one snapshot. Every dependency is passed in, so tests run it with fakes. */
-export async function snapshot({ get, fetchImpl = fetch, listUsers, askStore, secrets = null, now = Date.now() }) {
+export async function snapshot({ get, fetchImpl = fetch, listUsers, askStore, secrets = null, usageStore = null, now = Date.now() }) {
   const at = new Date(now).toISOString(), today = at.slice(0, 10), snap = { at };
   const env = stripeEnv(get);
   if (!env.ok) snap.stripe = { connected: false, why: "STRIPE_SECRET_KEY or the price ids are not set on this site" };
@@ -107,6 +108,10 @@ export async function snapshot({ get, fetchImpl = fetch, listUsers, askStore, se
   } catch (e) { snap.claude = { connected: false, why: String(e.message || e).slice(0, 160) }; }
   try { snap.instagram = await instagram({ get, fetchImpl, secrets, now }); }
   catch (e) { snap.instagram = { connected: false, why: redactIg(e.message) }; }
+  // feature use counts (tools/usage.mjs): anonymous totals by day and plan; also closes finished days in the store
+  if (!usageStore) snap.usage = { connected: false, why: "feature counts are not set up" };
+  else try { snap.usage = { connected: true, ...(await rollUp(usageStore, now)), names: USAGE_NAMES, basis: USAGE_BASIS }; }
+  catch (e) { snap.usage = { connected: false, why: String(e.message || e).slice(0, 160) }; }
   return snap;
 }
 
@@ -120,7 +125,8 @@ export async function save(store, snap) {
 export default async () => {
   const store = getStore({ name: "ceo-metrics", consistency: "strong" });
   const snap = await snapshot({ get: (k) => Netlify.env.get(k), listUsers: (o) => admin.listUsers(o),
-    askStore: getStore({ name: "osap-ask", consistency: "strong" }), secrets: getStore({ name: "ceo-secrets", consistency: "strong" }) });
+    askStore: getStore({ name: "osap-ask", consistency: "strong" }), secrets: getStore({ name: "ceo-secrets", consistency: "strong" }),
+    usageStore: getStore({ name: USAGE_STORE, consistency: "strong" }) });
   await save(store, snap);
   return new Response("ok");
 };

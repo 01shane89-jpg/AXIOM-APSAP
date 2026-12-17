@@ -56,13 +56,13 @@
    "src": "https://travel.state.gov/content/travel/en/international-travel/International-Travel-Country-Information-Pages/Philippines.html",
    "srcname": "travel.state.gov country information page",
    "coord_basis": "https://en.wikipedia.org/wiki/Embassy_of_the_United_States,_Manila",
-   "fp": "74540d61dc9fd1db936f08193fc03618725c0e837cd22c996f9f010c63648a56",
+   "fp": "e1ffcbbd28430e600f1058091583eb5520e7bba5e84e4c342a1a443ee665d670",
    "web": "https://ph.usembassy.gov/",
    "phone": "(+63) 2 5301-2000",
    "phone_after_hours": "(+63) 2 5301-2000",
    "phone_src": "https://ph.usembassy.gov/",
    "phone_srcname": "the post's own website",
-   "phone_asof": "2026-11-26"
+   "phone_asof": "2026-12-09"
   },
   {
    "id": "sof:ph:post:u-s-consular-agency-cebu",
@@ -77,12 +77,12 @@
    "src": "https://travel.state.gov/content/travel/en/international-travel/International-Travel-Country-Information-Pages/Philippines.html",
    "srcname": "travel.state.gov country information page",
    "coord_basis": "OpenStreetMap node/1595957563",
-   "fp": "0a350866e15e55f157461aff0453f7619cd1d7327c76b7b93cf8033b1e7efff3",
+   "fp": "5b8186a71eef6e629cf09f7565c06b4bde274841dab53acaea85d63028c41848",
    "web": "https://ph.usembassy.gov/u-s-citizen-services/citizenship-services/consular-agency-cebu/",
    "phone": "+63 32 231 1261",
    "phone_src": "https://www.openstreetmap.org/node/1595957563",
    "phone_srcname": "OpenStreetMap (ODbL), as tagged on the post",
-   "phone_asof": "2026-11-26"
+   "phone_asof": "2026-12-09"
   }
  ],
  "airports": [
@@ -1077,8 +1077,8 @@
    "coord_basis": "OpenStreetMap",
    "src": "https://www.openstreetmap.org/node/11738060472",
    "srcname": "OpenStreetMap (ODbL), barrier=border_control",
-   "asof": "2026-11-26",
-   "fp": "91fce9b9a9ed89eeb415018e6b25db4171d9640422406ca6323ce32eb6a52909"
+   "asof": "2026-12-09",
+   "fp": "72a015c75ec67291ddf3b640e6b77736ff59c52b368c0ecffaf987d7f4750474"
   },
   {
    "id": "sof:ph:xing:node-13539000665",
@@ -1094,8 +1094,8 @@
    "coord_basis": "OpenStreetMap",
    "src": "https://www.openstreetmap.org/node/13539000665",
    "srcname": "OpenStreetMap (ODbL), barrier=border_control",
-   "asof": "2026-11-26",
-   "fp": "4bf5867508859ad504ee4ea0835d351b72cf2b2833dfca196140f42175ae6ce0"
+   "asof": "2026-12-09",
+   "fp": "ea8e9079026f16f51b59a6cf16547a9d4a6a87177e31eb1e9f39472454a7e337"
   },
   {
    "id": "sof:ph:xing:node-6814493976",
@@ -1111,8 +1111,8 @@
    "coord_basis": "OpenStreetMap",
    "src": "https://www.openstreetmap.org/node/6814493976",
    "srcname": "OpenStreetMap (ODbL), barrier=border_control",
-   "asof": "2026-11-26",
-   "fp": "8794ae25b6276fdb85e7a657d73cf1845fb1765f248251174dcbe89d13946516"
+   "asof": "2026-12-09",
+   "fp": "af74a432695717ab490b5d0e9d11699f3e44681bd7f338769782ed97393c6f0d"
   },
   {
    "id": "sof:ph:xing:node-9634943156",
@@ -1128,8 +1128,8 @@
    "coord_basis": "OpenStreetMap",
    "src": "https://www.openstreetmap.org/node/9634943156",
    "srcname": "OpenStreetMap (ODbL), barrier=border_control",
-   "asof": "2026-11-26",
-   "fp": "d8b0132de30ac7f03b4ecac552d74cbe74dc969d05aeb05b6646140ea41e4ca5"
+   "asof": "2026-12-09",
+   "fp": "235ae4738287124853d9254c952f5b175d60f034487bfc76d31383abedd3c355"
   },
   {
    "id": "sof:ph:xing:way-896362056",
@@ -1145,13 +1145,13 @@
    "coord_basis": "OpenStreetMap",
    "src": "https://www.openstreetmap.org/way/896362056",
    "srcname": "OpenStreetMap (ODbL), barrier=border_control",
-   "asof": "2026-11-26",
-   "fp": "eaab2d6b5fe3b76abd2c51edcc2e53f37778afa42c7c413fd90a906873c3cdab"
+   "asof": "2026-12-09",
+   "fp": "b90f6dfd25c39c991ce39194ac8ea85bac69dcd19e96c62ca78dcc5541e86519"
   }
  ],
  "evac_sources": {
   "posts": "Researched list, filled from OpenStreetMap office=diplomatic country=US (ODbL); phone numbers as published on each post's own website, else as tagged in OpenStreetMap",
   "crossings": "OpenStreetMap barrier=border_control (ODbL), one point per crossing"
  },
- "evac_asof": "2026-11-26"
+ "evac_asof": "2026-12-09"
 }

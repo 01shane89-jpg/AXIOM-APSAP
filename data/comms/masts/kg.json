@@ -1,4 +1,4 @@
-{"cc":"kg","at":"2026-11-07T11:19:42Z","base":"2026-11-07T11:18:36Z","m":[
+{"cc":"kg","at":"2026-12-08T03:49:29Z","base":"2026-12-08T03:47:06Z","m":[
 ["n10074396715",42.49059,78.39664,{"communication:mobile_phone":"yes","man_made":"mast","tower:type":"communication"}],
 ["n10098379696",42.49708,78.39929,{"communication:mobile_phone":"yes","man_made":"mast","tower:type":"communication"}],
 ["n10104745448",42.57093,78.30028,{"communication:mobile_phone":"yes","man_made":"mast","tower:type":"communication"}],
@@ -46,6 +46,9 @@
 ["n14246334867",40.55211,75.30991,{"communication:mobile_phone":"yes","man_made":"tower","tower:type":"communication"}],
 ["n14246334868",40.5518,75.31005,{"communication:mobile_phone":"yes","man_made":"mast","tower:type":"communication"}],
 ["n14246334869",40.55193,75.31003,{"communication:mobile_phone":"yes","man_made":"tower","tower:type":"communication"}],
+["n14374357450",42.10702,75.19041,{"man_made":"tower","tower:type":"communication"}],
+["n14382965005",41.88346,74.40599,{"man_made":"tower","tower:type":"communication"}],
+["n14385628193",39.67833,72.8855,{"man_made":"tower","tower:type":"communication"}],
 ["n2062691308",42.39691,78.47048,{"man_made":"tower","tower:type":"communication"}],
 ["n2584164946",42.1794,75.7484,{"communication:microwave":"yes","communication:mobile_phone":"yes","height":"30","man_made":"mast","tower:construction":"lattice","tower:type":"communication"}],
 ["n3186982713",42.12509,76.99139,{"man_made":"tower","name":"Сотовая вышка","name:en":"GSM communication tower","tower:type":"communication"}],

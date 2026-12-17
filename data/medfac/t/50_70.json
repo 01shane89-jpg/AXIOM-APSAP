@@ -105,6 +105,7 @@
 ["w1531630218",51.12827,71.25131,"kz",{"name":"№12 қалалық емхана","amenity":"clinic","healthcare":"clinic"}],
 ["w1534637215",51.08275,71.38203,"kz",{"amenity":"hospital","healthcare":"hospital"}],
 ["w1534637216",51.08394,71.37992,"kz",{"aeroway":"helipad"}],
+["w1586183999",51.06634,71.78544,"kz",{"amenity":"hospital","healthcare":"hospital"}],
 ["w240706686",51.15452,71.50536,"kz",{"name":"Городская поликлиника № 7 (корпус 2, взрослый)","amenity":"clinic","phone":"+7 (7172) 79-86-19","website":"http://www.gp7.kz/","addr:housenumber":"29","addr:street":"проспект Шaкaрим Кудайбердыулы","addr:city":"Астана"}],
 ["w240706727",51.15497,71.50417,"kz",{"name":"Городская поликлиника № 7 (корпус 1, детский)","amenity":"clinic","phone":"+7 (7172) 79-86-20","website":"http://www.gp7.kz/","addr:housenumber":"25","addr:street":"проспект Шaкaрим Кудайбердыулы","addr:city":"Астана"}],
 ["w24805419",51.19248,71.40657,"kz",{"name":"Молодежный центр здоровья «Жас толкын»","amenity":"clinic","healthcare":"clinic","phone":"+7 (7172) 94-29-17","website":"https://astanagp3.kz/jas_tolkyn/mtsz_zhas_tolkyn_quot/index.php","addr:housenumber":"1","addr:street":"Біржан Сал көшесі","addr:city":"Астана"}],

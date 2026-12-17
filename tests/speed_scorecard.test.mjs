@@ -1,5 +1,5 @@
 // Speed scorecard (tools/speed_scorecard.mjs): what it reads from the flash loop's log. Run from the repo root: node tests/speed_scorecard.test.mjs
-import { parseLog, merge, markdown, stats, TARGET } from "../tools/speed_scorecard.mjs";
+import { parseLog, merge, markdown, stats, TARGET, alertPath } from "../tools/speed_scorecard.mjs";
 
 let fails = 0;
 function ok(c, m) { console.log((c ? "PASS " : "FAIL ") + m); if (!c) fails++; }
@@ -32,6 +32,22 @@ ok(!/Anadolu Agency: 93/.test(md), "the scorecard names outlets and seconds only
 const bad = markdown({ ...merge([]), logs: 5, unread: 5 }, 24, 5);
 ok(/WARNING: 5 of 5 loop log\(s\) could not be read/.test(bad), "logs that could not be read are said, never shown as a quiet day of 0 items");
 ok(!/WARNING/.test(md), "no warning when every log was read");
+
+// alert path (10 Dec 2026 silent-zero audit): quiet by design, working, or broken, told apart
+{
+  const quiet = parseLog("2026-12-10T05:09:25.6Z flash 05:09:25Z 0 push watch(es)\n2026-12-10T10:29:49.3Z flash 10:29:49Z done: 0 push check(s), 25 error(s)");
+  ok(quiet.path.watches === 0 && quiet.path.checks === 0, "watch count read from the loop's own line");
+  ok(/zero by design/.test(alertPath(merge([quiet]).path)), "no watches: the scorecard says the zero alert rows are by design");
+  const good = parseLog(["x flash 01:00:00Z 2 push watch(es)", "x flash 01:01:00Z push check (news) took 40.1 s, exit 0", "x   push: scan: 2 page(s) checked, 0 failed, 0 empty"].join("\n"));
+  ok(/nothing new matched/.test(alertPath(merge([good]).path)), "checks that scanned every page: zero rows mean nothing matched");
+  const bad = parseLog(["x flash 01:00:00Z 2 push watch(es)", "x flash 01:01:00Z push check (news) took 9.0 s, exit 1",
+    "x   push: scan: 0 page(s) checked, 2 failed, 0 empty", "x   push: SILENT ZERO: no page could be checked (2 failed, 0 held no reports)"].join("\n"));
+  const ap = alertPath(merge([bad]).path);
+  ok(/1 failed\), 0 page\(s\) scanned \(2 failed, 0 empty\)/.test(ap) && /BROKEN/.test(ap) && /1 silent-zero line/.test(ap), "a failed check is called broken, with its counts");
+  const both = merge([good, quiet]);
+  ok(both.path.watches === 2 && both.path.checks === 1, "newest run's watch count wins; checks add up across runs");
+  ok(/Alert path:/.test(markdown(both, 24, 2)), "the markdown scorecard carries the alert path line");
+}
 
 console.log(fails ? `\n${fails} FAILED` : "\nall passed");
 process.exit(fails ? 1 : 0);

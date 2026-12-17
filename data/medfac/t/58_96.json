@@ -10,7 +10,7 @@
 ["w1224632584",58.37901,97.47061,"ru",{"aeroway":"helipad"}],
 ["w1224632585",58.37895,97.46959,"ru",{"aeroway":"helipad"}],
 ["w1246114244",58.63648,97.16188,"ru",{"aeroway":"helipad"}],
-["w1316807256",58.37945,97.39757,"ru",{"name":"Медицинский центр помощи и спасения","amenity":"hospital"}],
-["w1453120486",58.43764,97.15257,"ru",{"name":"Амбулатория","amenity":"hospital","healthcare":"hospital"}],
-["w546784561",58.37932,97.39503,"ru",{"name":"Богучанская центральная районная больница","amenity":"hospital","healthcare":"hospital","contact:phone":"+7 39162 24461","website":"bcrb24.ru","addr:housenumber":"226","addr:street":"улица Ленина","addr:postcode":"663430"}],
-["w75208196",58.38024,97.47081,"ru",{"name":"Аэропорт","name:en":"Boguchany Airport","addr:street":"Аэровокзальная улица","aeroway":"aerodrome","icao":"UNKB","wikidata":"Q4937795"}]]
+["w1316807256",58.37942,97.39804,"ru",{"name":"Медицинский центр помощи и спасения","amenity":"hospital"}],
+["w1453120486",58.43767,97.15257,"ru",{"name":"Амбулатория","amenity":"hospital","healthcare":"hospital"}],
+["w546784561",58.37932,97.39492,"ru",{"name":"Богучанская центральная районная больница","amenity":"hospital","healthcare":"hospital","contact:phone":"+7 39162 24461","website":"bcrb24.ru","addr:housenumber":"226","addr:street":"улица Ленина","addr:postcode":"663430"}],
+["w75208196",58.38023,97.46918,"ru",{"name":"Аэропорт","name:en":"Boguchany Airport","addr:street":"Аэровокзальная улица","aeroway":"aerodrome","icao":"UNKB","wikidata":"Q4937795"}]]

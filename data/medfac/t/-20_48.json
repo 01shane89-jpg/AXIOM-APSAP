@@ -7,7 +7,7 @@
 ["n2981105322",-18.01227,48.06679,"mg",{"aeroway":"aerodrome"}],
 ["n3106966732",-18.73479,48.97958,"mg",{"name":"Masera","amenity":"clinic"}],
 ["n3735858554",-18.90619,48.4284,"mg",{"aeroway":"aerodrome"}],
-["n5501788098",-19.33046,48.97998,"mg",{"name":"Centre Hosptalier de Référence du District du Vatomandry","amenity":"hospital","healthcare":"hospital","operator:type":"public"}],
+["n5501788098",-19.33046,48.97998,"mg",{"name":"Centre Hospitalier de Référence du District de Vatomandry","amenity":"hospital","healthcare":"hospital","operator:type":"public"}],
 ["n8537925319",-18.15143,49.4141,"mg",{"amenity":"clinic","healthcare":"clinic"}],
 ["n8537951818",-18.15217,49.40404,"mg",{"amenity":"clinic","healthcare":"clinic"}],
 ["n8537955919",-18.14391,49.38621,"mg",{"amenity":"clinic","healthcare":"clinic"}],

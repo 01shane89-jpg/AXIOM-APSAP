@@ -36,10 +36,10 @@ export function retryWhy(why) {
  * retry, at } }) and verify the published Claude check file ({ usage, records }). A lane whose files are missing is listed as
  * missing and left out of the totals, never guessed. opts: { today (UTC date), days, at, dailyCap }.
  */
-export function mtScorecard(lanes, { today, days = WINDOW_DAYS, at = null, dailyCap = DAILY_CAP_DEFAULT } = {}) {
+export function mtScorecard(lanes, { today, days = WINDOW_DAYS, at = null, dailyCap = DAILY_CAP_DEFAULT, sample = undefined } = {}) {
   const end = Date.parse(today + "T00:00:00Z"), from = new Date(end - (days - 1) * 86400e3).toISOString().slice(0, 10);
   const inWin = (d) => d && d >= from && d <= today;
-  const t = { shown: 0, held: 0, held_by_claude: 0, retry_shown: 0, checked: 0, checked_stale: 0, verdicts: 0, fails: 0, repeat_fails: 0,
+  const t = { shown: 0, held: 0, held_by_claude: 0, held_actor: { actor: 0, country: 0 }, retry_shown: 0, checked: 0, checked_stale: 0, verdicts: 0, fails: 0, repeat_fails: 0,
     no_verdict: 0, kinds: Object.fromEntries(KINDS.map((k) => [k, 0])), retry_tried: 0, retry_used: 0,
     retry_failed: { rule: 0, claude: 0, no_answer: 0 } };
   const per = [], missing = [], byDay = {};
@@ -56,7 +56,11 @@ export function mtScorecard(lanes, { today, days = WINDOW_DAYS, at = null, daily
         const r = recs[k];
         if (r && r.v === "ok" && r.h === enHash(e.en)) p.checked++;
         else if (r && r.h && r.h !== enHash(e.en)) t.checked_stale++;
-      } else if (e.rejected) { p.held++; if (e.claude) t.held_by_claude++; }
+      } else if (e.rejected) {
+        p.held++; if (e.claude) t.held_by_claude++;
+        // held for a changed actor or country (tools/mt_guard.mjs heldLine): kept beside the original, never the headline
+        if (isObj(e.held) && e.held.why in t.held_actor) t.held_actor[e.held.why]++;
+      }
     }
     // 2) Claude's verdicts and retries made inside the window
     for (const r of Object.values(recs)) {
@@ -86,7 +90,7 @@ export function mtScorecard(lanes, { today, days = WINDOW_DAYS, at = null, daily
     per.push(p);
   }
   const unchecked = t.shown - t.checked, worstLane = per.slice().sort((a, b) => (a.checked_pct ?? 101) - (b.checked_pct ?? 101))[0];
-  const retryBad = t.retry_tried - t.retry_used;
+  const retryBad = t.retry_tried - t.retry_used, heldActor = per.length ? t.held_actor.actor + t.held_actor.country : null;
   const embarrass = [
     { key: "unchecked", label: "Translations readers can see that Claude never checked", value: pct(unchecked, t.shown), unit: "%",
       of: `${f(unchecked)} of ${f(t.shown)} shown now` + (worstLane ? `; ${worstLane.lane} lane ${worstLane.checked_pct}% checked` : ""),
@@ -97,6 +101,11 @@ export function mtScorecard(lanes, { today, days = WINDOW_DAYS, at = null, daily
     { key: "held", label: "Headlines left in the original language because no translation could be trusted", value: pct(t.held, t.shown + t.held), unit: "%",
       of: `${f(t.held)} of ${f(t.shown + t.held)} texts now`,
       why: "The guard is doing its job, but the reader gets a headline they may not be able to read." },
+    // Shane's 12 Dec 2026 brief rule: the nightly reports the held-line count with its reason; its own second line says it is a floor
+    { key: "held_actor", label: "Translations held because they changed who acted (another actor or another country)", value: heldActor, unit: "",
+      of: `${f(t.held_actor.actor)} another actor, ${f(t.held_actor.country)} another country, of ${f(t.shown + t.held)} texts now`,
+      why: "A wrong actor is the worst translation error. These lines are kept under the original, labelled, and never shown as the headline. A floor, not a measure: the guard only knows the names on its lists.",
+      floor: "A floor, not a measure: the guard only knows the names on its lists. The nightly actor sample below is what sees the rest." },
     { key: "retry_bad", label: "Claude retranslations that still failed a check", value: pct(retryBad, t.retry_tried), unit: "%",
       of: `${f(retryBad)} of ${f(t.retry_tried)} retries in ${days} days`,
       why: "A retry is used only if it passes both checks. The rest leave the original text, and a retry that a rule check fails means Claude also added something." },
@@ -108,13 +117,47 @@ export function mtScorecard(lanes, { today, days = WINDOW_DAYS, at = null, daily
     lanes: per, missing,
     by_day: Object.values(byDay).sort((a, b) => a.d.localeCompare(b.d)).map((x) => ({ ...x, fail_pct: pct(x.fails, x.verdicts) })),
     embarrass,
+    second_line: actorSampleLine(sample, { today, days }),
     basis: "Counted from the three refresh lanes' published translation caches (what readers can see now, the last ~6,000 texts a lane) and Claude check records (data/live/mt-verify*.json, verdicts and retries in the window). A translation counts as checked only when Claude passed that exact English. A text keeps only its latest verdict, so a text failed and then retried counts once. Counts only, no text.",
   };
+}
+
+/**
+ * The card's second line (Shane's 11 Dec 2026 rule: every scorecard says what would make its number lie). The guard's numbers
+ * count what the rule checks and Claude's check caught; they say nothing about what both let through. The nightly sample test
+ * (tools/mt_actor_sample.mjs, data/live/mt-actor-sample.json) reads shown headlines that name a listed actor and counts how many
+ * give that actor to someone else. sample: the parsed file, null when it could not be read, undefined when not asked for.
+ */
+export function actorSampleLine(sample, { today, days = WINDOW_DAYS } = {}) {
+  const base = { key: "actor_sample", question: "What would make this number lie?",
+    label: "Shown translations that name an actor and give it to someone else (nightly sample)", unit: "%",
+    why: "The numbers above count what the checks caught. A wrong actor the checks missed (Ukraine's army as the U.S. army) is the worst error and counts nowhere above; this sample is the only number that sees it." };
+  const runs = sample && Array.isArray(sample.runs) ? sample.runs : null;
+  if (!runs) return { ...base, value: null, of: sample === null ? "the sample file could not be read" : "no sample yet" };
+  const end = Date.parse(today + "T00:00:00Z"), from = new Date(end - (days - 1) * 86400e3).toISOString().slice(0, 10);
+  const win = runs.filter((r) => r && r.d >= from && r.d <= today && r.total);
+  if (!win.length) return { ...base, value: null, of: "no sample run in " + days + " days", last_run: (runs[runs.length - 1] || {}).d || null };
+  const t = { answered: 0, wrong: 0, wrong_country: 0, wrong_actor: 0, dropped: 0 }, langs = {};
+  for (const r of win) {
+    const x = r.total; t.answered += +x.answered || 0; t.wrong_country += +x.wrong_country || 0; t.wrong_actor += +x.wrong_actor || 0; t.dropped += +x.dropped || 0;
+    for (const [l, y] of Object.entries(isObj(r.langs) ? r.langs : {})) {
+      const L = langs[l] || (langs[l] = { answered: 0, wrong: 0 });
+      L.answered += +y.answered || 0; L.wrong += (+y.wrong_country || 0) + (+y.wrong_actor || 0) + (+y.dropped || 0);
+    }
+  }
+  t.wrong = t.wrong_country + t.wrong_actor + t.dropped;
+  const by_lang = Object.entries(langs).map(([lang, x]) => ({ lang, answered: x.answered, wrong: x.wrong, pct: pct(x.wrong, x.answered) }))
+    .sort((a, b) => (b.pct ?? -1) - (a.pct ?? -1) || a.lang.localeCompare(b.lang));
+  const worst = by_lang.find((x) => x.answered >= 10);
+  return { ...base, value: pct(t.wrong, t.answered),
+    of: `${f(t.wrong)} of ${f(t.answered)} sampled lines in ${win.length} run${win.length === 1 ? "" : "s"} (${f(t.wrong_country)} another country, ${f(t.wrong_actor)} another actor, ${f(t.dropped)} dropped)` +
+      (worst ? `; worst ${worst.lang} ${worst.pct}%` : ""),
+    runs: win.length, last_run: win[win.length - 1].d, counts: t, by_lang };
 }
 
 /** One history row a day, for the trend: the headline numbers only. */
 export function mtScorecardRow(card) {
   const t = card.totals;
   return { d: card.window.to, shown: t.shown, checked_pct: t.checked_pct, fail_pct: t.fail_pct, held_pct: t.held_pct,
-    retry_used_pct: t.retry_used_pct, complete: card.complete !== false && !(card.missing || []).length };
+    retry_used_pct: t.retry_used_pct, held_actor: t.held_actor ? t.held_actor.actor + t.held_actor.country : null, actor_sample_pct: card.second_line ? card.second_line.value : null, complete: card.complete !== false && !(card.missing || []).length };
 }

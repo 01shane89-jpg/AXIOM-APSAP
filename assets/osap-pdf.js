@@ -373,7 +373,7 @@
       set("<b>Your PDF is ready.</b><p style=\"margin:6px 0 10px\">" + esc(info.pages + (info.pages === 1 ? " page" : " pages") + ", A4, source links kept. ") +
         (share ? "Share it to save it to Files, mail it or print it." : "Open it, then save or share it from there.") + "</p>" +
         (share ? '<button type="button" class="refresh primary" data-pdfx="share" style="min-height:40px;margin-right:6px">Share or save PDF</button>' : "") +
-        '<a class="refresh' + (share ? "" : " primary") + '" data-pdfx="open" href="' + url + '" download="' + esc(info.file) + '" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;min-height:40px;margin-right:6px;padding:0 12px;text-decoration:none">Open PDF</a>' +
+        '<a class="refresh' + (share ? "" : " primary") + '" data-pdfx="open" href="' + url + '" download="' + esc(info.file) + '" target="_blank" rel="noopener noreferrer" style="display:inline-flex;align-items:center;min-height:40px;margin-right:6px;padding:0 12px;text-decoration:none">Open PDF</a>' +
         '<button type="button" class="refresh" data-pdfx="close" style="min-height:40px">Close</button>');
       box.__file = file; box.__info = info;
       W.__pdfMade = { pages: info.pages, cuts: info.cuts, links: info.links, size: info.blob.size, file: info.file, share: share, blob: info.blob };

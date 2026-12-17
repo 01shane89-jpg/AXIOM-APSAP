@@ -13,6 +13,10 @@
   var BASE = "data/live/airspace/", LSK = "osap-airspace", MINZ = 5, MAXFILES = 8;
   var ON = lsGet();
   var IDX = null, ERR = "", FILES = {}, LOADING = {}, map = null, grp = null, rend = null, SHOWN = 0, NOTE = "";
+  // A failed index is asked for again at most once a minute. Without this pause, a missing index (the sold version, or a
+  // server without the folder) made every failure call refresh(), which asked again at once: thousands of requests a
+  // second, the map's drawing ran away and the page stopped answering (map-smoke "Turn those off again" stalls, 15-16 Dec).
+  var IDXFAIL = 0, RETRY_MS = 60000;
   // type -> [colour, label]; prohibited and restricted strongest, military areas purple, ADIZ blue
   var TYPE = { 3: ["#c62828", "Prohibited"], 1: ["#e65100", "Restricted"], 2: ["#f9a825", "Danger"], 8: ["#6a1b9a", "Military reserved (TRA)"],
     9: ["#8e24aa", "Military segregated (TSA)"], 12: ["#1565c0", "Air defense identification zone (ADIZ)"], 17: ["#00838f", "Alert"], 18: ["#00695c", "Warning"] };
@@ -27,12 +31,12 @@
       .then(function (j) { clearTimeout(t); cb(null, j); }, function (e) { clearTimeout(t); cb(e); });
   }
   function loadIndex() {
-    if (IDX || LOADING._idx) return;
+    if (IDX || LOADING._idx || (IDXFAIL && Date.now() - IDXFAIL < RETRY_MS)) return;
     LOADING._idx = true; status();
     getJSON(BASE + "index.json", function (e, j) {
       LOADING._idx = false;
-      if (e || !j || !j.countries) { ERR = e && /404/.test(String(e.message)) ? "Restricted airspace is not available in this version." : "Could not load restricted airspace (" + esc(e ? e.message : "no data") + ")."; }
-      else { IDX = j; ERR = ""; }
+      if (e || !j || !j.countries) { IDXFAIL = Date.now(); ERR = e && /404/.test(String(e.message)) ? "Restricted airspace is not available in this version." : "Could not load restricted airspace (" + esc(e ? e.message : "no data") + ")."; }
+      else { IDX = j; ERR = ""; IDXFAIL = 0; }
       refresh();
     });
   }
@@ -116,7 +120,7 @@
     D.head.appendChild(css);
     if (!map.getPane("asppane")) { map.createPane("asppane"); map.getPane("asppane").style.zIndex = 445; }
     rend = L.canvas({ pane: "asppane", padding: 0.3 });
-    grp = L.layerGroup([], { attribution: '&copy; <a href="https://www.openaip.net/" target="_blank" rel="noopener">OpenAIP</a> (CC BY-NC 4.0)' });
+    grp = L.layerGroup([], { attribution: '&copy; <a href="https://www.openaip.net/" target="_blank" rel="noopener noreferrer">OpenAIP</a> (CC BY-NC 4.0)' });
     map.on("moveend", function () { if (ON) refresh(); });
     if (ON) { grp.addTo(map); refresh(); }
   }

@@ -39,6 +39,7 @@
 <script src="assets/osap-push.js"></script>
 <script src="assets/osap-team-alerts.js"></script>
 <script src="assets/osap-team-activity.js"></script>
+<script src="assets/osap-usage.js"></script>
 <script src="assets/osap-health.js"></script>
 <script src="assets/osap-ds-review.js"></script>
 <script src="assets/osap-heat.js"></script>
@@ -102,6 +103,7 @@ window.TSAP.areaApi
 
 # tidy screen: one view chooser (Overlays), one country picker, Reports/Settings menus (claude/ui-cleanup)
 <script src="assets/osap-tidy.js"></script>
+<script src="assets/osap-cpick.js"></script>
 <script src="assets/osap-install.js"></script>
 <script src="assets/osap-findall.js"></script>
 <script src="assets/osap-reviews.js"></script>
@@ -214,6 +216,8 @@ data-ev-tlr="1"
 <script src="assets/osap-guide.js"></script>
 # tips, the tour and "Show me in the app": Settings > Show tips / Take the tour (claude/tips-and-tour)
 <script src="assets/osap-tips.js"></script>
+# help chat: answers from the user guide, buttons only open and point (assets/osap-help.js, netlify/functions/osap-help.mjs)
+<script src="assets/osap-help.js"></script>
 <script src="assets/osap-i18n.js"></script>
 offline: { name: "Offline map"
 
@@ -256,3 +260,7 @@ if (had && window.OSAP_SW0 && navigator.serviceWorker.controller !== window.OSAP
 # Sentinel-2 band views from a report: See this place from space (assets/osap-sat.js openAt), 4 Dec 2026
 class="pkgsat" data-satband="1"
 var sbb = box.querySelector("[data-satband]");
+# Where this picture ran before, under a news report's picture (assets/osap-picorigin.js), 14 Dec 2026
+<script src="assets/osap-picorigin.js"></script>
+class="pkgpo" data-picorigin="1"
+window.OSAP_PICORIGIN.fill(pob, { link: r.url, img: r.img, date: r.ts });

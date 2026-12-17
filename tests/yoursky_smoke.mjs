@@ -41,6 +41,9 @@ const OM = { hourly: { time: hours, cloud_cover: cc } };
 const browser = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {});
 async function today(opts = {}) {
   const ctx = await browser.newContext({ serviceWorkers: "block", viewport: opts.vp || { width: 1400, height: 950 }, ...(opts.geo ? { geolocation: opts.geo, permissions: ["geolocation"] } : {}) });
+  /* the classic layout: this test measures the Reports list and the map at full width; the desktop layout's left column and folded
+     Reports list (assets/osap-desk.js) have their own test, tests/desk_layout_smoke.mjs */
+  await ctx.addInitScript(() => { try { localStorage.setItem("osap-desk", "off"); } catch (e) {} });
   const sent = [];
   await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => {
     const u = r.request().url(), h = new URL(u).hostname;

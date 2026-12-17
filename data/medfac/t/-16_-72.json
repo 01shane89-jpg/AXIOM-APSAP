@@ -63,7 +63,7 @@
 ["n8505029802",-15.49553,-70.13155,"pe",{"name":"Policlinico Juliaca - Essalud","amenity":"clinic","healthcare":"clinic","operator":"Seguro Social de Salud","operator:type":"government","phone":"+51 51 328417","addr:housenumber":"135","addr:street":"Jirón Mariano Núñez"}],
 ["n8505594635",-14.88087,-70.59199,"pe",{"amenity":"clinic","operator":"Essalud","osap:withheld":"1"}],
 ["n8508204393",-14.90945,-70.19435,"pe",{"name":"Policlinico Azangaro - Essalud","amenity":"clinic","healthcare":"clinic","operator":"Seguro Social de Salud","operator:type":"government","phone":"+51 51 562370","addr:housenumber":"290","addr:street":"Jirón Lima"}],
-["n9349090619",-15.85114,-70.06004,"pe",{"name":"Aeródromo de Ventilla","name:en":"Ventilla Airport","aeroway":"aerodrome","icao":"SPNP"}],
+["n9349090619",-15.85114,-70.06004,"pe",{"name":"Aeródromo de Ventilla","name:en":"Ventilla Airport","aeroway":"aerodrome","icao":"SPNP","wikidata":"Q12695469"}],
 ["w1021889701",-14.87478,-70.59566,"pe",{"name":"Hospital San Juan de Dios","amenity":"hospital","healthcare":"hospital","operator":"Gobierno Regional","operator:type":"government","phone":"+51 951070719","addr:street":"Jirón Benavides"}],
 ["w1021898625",-15.3641,-70.3674,"pe",{"name":"Hospital I Lampa - Essalud - Red Asistencial Juliaca","amenity":"hospital","operator":"Essalud","phone":"+51 51 795251","addr:housenumber":"124","addr:street":"Jirón Alfonso Ugarte"}],
 ["w1021926232",-14.26527,-71.22861,"pe",{"name":"Hospital de Sicuani","amenity":"hospital","healthcare":"hospital","emergency":"yes"}],

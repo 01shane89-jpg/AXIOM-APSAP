@@ -38,12 +38,12 @@
    "src": "https://travel.state.gov/content/travel/en/international-travel/International-Travel-Country-Information-Pages/SriLanka.html",
    "srcname": "travel.state.gov country information page",
    "coord_basis": "OpenStreetMap way/1348127365",
-   "fp": "ad4a57583b6fa0abf6bd1bb33fda883a0275d785f9782db635fde61c96b5b838",
+   "fp": "cf90359f4f1e22cfce09a60107c061191f37b82f73eefabbaf467308933c1d12",
    "phone": "+94 (11) 202-8500",
    "phone_after_hours": "011-202-8500",
    "phone_src": "https://lk.usembassy.gov/",
    "phone_srcname": "the post's own website",
-   "phone_asof": "2026-11-26",
+   "phone_asof": "2026-12-09",
    "web": "https://lk.usembassy.gov"
   }
  ],
@@ -420,8 +420,8 @@
    "coord_basis": "OpenStreetMap",
    "src": "https://www.openstreetmap.org/node/5722655131",
    "srcname": "OpenStreetMap (ODbL), barrier=border_control",
-   "asof": "2026-11-26",
-   "fp": "b606b8512d3c5f0c8cf25d1455de29d65d0ea7282f9f8d62f512b17de6a1c340"
+   "asof": "2026-12-09",
+   "fp": "f068c908195bb6ffc09b1db5ffa7f0f2026d64aa10af69b28e6844ed37c9c344"
   },
   {
    "id": "sof:lk:xing:node-5722655151",
@@ -437,13 +437,13 @@
    "coord_basis": "OpenStreetMap",
    "src": "https://www.openstreetmap.org/node/5722655151",
    "srcname": "OpenStreetMap (ODbL), barrier=border_control",
-   "asof": "2026-11-26",
-   "fp": "8897b5dc60cd6d9d94d34c96e33110ad2dc6f98630dc5077058b1d87112fdde5"
+   "asof": "2026-12-09",
+   "fp": "f1cd0491ac197d6f54d80916335fed0e6e25790f03119931da1241dc31237dab"
   }
  ],
  "evac_sources": {
   "posts": "Researched list, filled from OpenStreetMap office=diplomatic country=US (ODbL); phone numbers as published on each post's own website, else as tagged in OpenStreetMap",
   "crossings": "OpenStreetMap barrier=border_control (ODbL), one point per crossing"
  },
- "evac_asof": "2026-11-26"
+ "evac_asof": "2026-12-09"
 }

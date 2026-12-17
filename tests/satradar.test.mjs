@@ -7,7 +7,9 @@ let fails = 0;
 function ok(c, m) { console.log((c ? "PASS " : "FAIL ") + m); if (!c) fails++; }
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
-ok(same(T.SRC.map((s) => s.id), ["s1", "nisar", "dist"]), "sources: Sentinel-1 radar, NISAR radar, change alerts");
+ok(same(T.SRC.map((s) => s.id), ["s1", "nisar", "dist", "dswx-s1", "dswx-hls"]), "sources: Sentinel-1 radar, NISAR radar, change alerts, water from radar, water from optical");
+ok(T.cmrUrl("dswx-s1", [1, 2, 3, 4], 0, 864e5).includes("short_name=OPERA_L3_DSWX-S1_V1") && T.tileUrl("dswx-hls", "2026-12-01", 1, 2, 3).includes("/OPERA_L3_Dynamic_Surface_Water_Extent-HLS/default/2026-12-01/GoogleMapsCompatible_Level12/1/2/3.png"), "water maps: CMR collection and GIBS layer");
+ok(T.SRC.filter((s) => s.legend).length === 3 && T.srcOf("dswx-s1").legend.some((l) => l[1] === "Open water"), "change alerts and both water maps carry a legend");
 ok(T.SRC.every((s) => /^https:\/\//.test(s.link) && s.layer && s.short && s.nz >= 12), "every source has a GIBS layer, CMR collection, zoom and an https info link");
 const bb = [100.46, 13.71, 100.54, 13.79];
 const u = T.cmrUrl("s1", bb, Date.UTC(2026, 9, 1), Date.UTC(2026, 11, 4));
@@ -58,7 +60,9 @@ ok(same(T.pickPair([], NaN, true), { before: null, after: null }), "no rows: not
 
 // words
 ok(T.suggestSrc("Wildfire burns 2,000 hectares") === "dist" && T.suggestSrc("Illegal logging and land clearing in the reserve") === "dist" && T.suggestSrc("Landslide buries village") === "dist", "plant-cover loss words: change alerts");
-ok(T.suggestSrc("Air strike on the port") === "s1" && T.suggestSrc("Floods cut the highway") === "s1" && T.suggestSrc("") === "s1", "anything else: Sentinel-1 radar");
+ok(T.suggestSrc("Floods cut the highway") === "dswx-s1" && T.suggestSrc("Flash flood after dam breach") === "dswx-s1" && T.suggestSrc("Villages submerged as river rises") === "dswx-s1", "flood words: the radar water map");
+ok(T.suggestSrc("Flood after wildfire burns hillside") === "dswx-s1", "flood words win over fire words");
+ok(T.suggestSrc("Air strike on the port") === "s1" && T.suggestSrc("") === "s1", "anything else: Sentinel-1 radar");
 
 // tile plan
 const pl = T.plan([100.463, 13.714, 100.537, 13.786], 12, 640);

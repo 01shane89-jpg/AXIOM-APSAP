@@ -17,6 +17,10 @@
 (function () {
   "use strict";
   var D = document, W = window, CC = "", NAME = "", el = null, sel = 0, state = 0, kevOpen = null;
+  /* An old summary is never shown as current (Shane 2026-12-10: Today on his phone showed the US summary "24 hours to 27 Nov"
+     on 10 Dec while the site's copy was a day old). A latest day older than STALE_H is asked for once more straight from the
+     network (?fresh=1: the service worker waits for it and keeps it), and while it is still old Today says so, how old, and why. */
+  var STALE_H = 30, fresh = 0; /* fresh: 0 not asked, 1 asking, 2 got an answer, 3 the network copy could not be loaded */
   var FROM = { conflict: "Conflict tab", flashpoint: "Flashpoint", warning: "Official warning", advisory: "Government advisory", brief: "Country brief", ai: "AI generated" };
   /* AI lines sometimes repeat their citations in the sentence, "(1,2,3)" or "(The Nation Thailand, 2026-11-16T11:28)", next to the
      numbered source links the page already shows. The same rule as tools/daily_lib.mjs stripInlineCites: only a parenthesis made
@@ -47,6 +51,33 @@
     if (!d.bluf.length) { d.bluf = d.rules_bluf || []; d.method = "rules"; }
     return d;
   }
+  function stampMs(s) { var t = Date.parse(String(s || "").replace(/^(\d{4}-\d\d-\d\dT\d\d:\d\d)Z$/, "$1:00Z")); return isFinite(t) ? t : null; }
+  /* hours since the end of the newest day's window, or null when it is not old (or there is nothing to judge) */
+  function staleH() {
+    var x = W.OSAP_DAILY && W.OSAP_DAILY[CC], d0 = x && x.days && x.days[0], t = d0 && d0.window && stampMs(d0.window.to);
+    if (!t) return null;
+    var h = (Date.now() - t) / 36e5;
+    return h > STALE_H ? h : null;
+  }
+  function ageText(h) { var d = Math.floor(h / 24); return d >= 2 ? d + " days" : Math.round(h) + " hours"; }
+  function staleHtml(h) {
+    var why = fresh === 1 ? "Checking for a newer one…" :
+      fresh === 3 ? "A newer one could not be loaded on this device: no connection, or the sign-in ran out. Showing the copy saved on this device." :
+      /* the network copy loaded but is as old: the site's copy is old too, or (no signal) the service worker gave the saved one */
+      "No newer summary for " + esc(NAME) + " has reached this device.";
+    return '<p class="dlstale" role="status"><b>Out of date:</b> the latest summary here ended ' + ageText(h) + " ago. " + why +
+      (fresh === 1 ? "" : ' <button type="button" class="refresh" data-dlfresh>Try again</button>') + "</p>";
+  }
+  /* the network copy, past any saved one: replaces OSAP_DAILY[CC] when it loads */
+  function loadFresh() {
+    if (fresh === 1 || !CC) return;
+    fresh = 1; render();
+    var cc = CC, s = D.createElement("script");
+    s.src = "data/live/daily/" + encodeURIComponent(cc) + ".js?fresh=1&t=" + Date.now();
+    s.onload = function () { if (cc === CC) { fresh = 2; render(); } };
+    s.onerror = function () { if (cc === CC) { fresh = 3; render(); } };
+    D.head.appendChild(s);
+  }
   function day() { var d = W.OSAP_DAILY && W.OSAP_DAILY[CC]; return noOverclaim(d && d.days && d.days[sel] || null); }
   /* the first report digest (assets/osap-digest.js's file) among an event's sources; only read once that file is loaded */
   var DG_FILE = "data/live/digest.js", dgState = 0, dgWait = [];
@@ -66,7 +97,8 @@
 
   /* own class, not .tdday: osap-today.js styles .tdday as a centred weather-day tile, which squeezed the whole summary into a narrow
      centred column on a wide screen (Shane 2026-10-05) */
-  var CSS = ".tddaily{grid-column:1/-1;text-align:left}.tddaily .dlhead{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:baseline}.tddaily h2{margin:0}" +
+  var CSS = ".dlstale{margin:8px 0;padding:8px 10px;border:1px solid #b45309;border-left-width:4px;border-radius:4px;background:rgba(180,83,9,.12);font-size:14px;line-height:1.4}.dlstale b{color:inherit}.dlstale .refresh{margin-left:4px}.tddaily.dlold .dlbluf{opacity:.7}" +
+    ".tddaily{grid-column:1/-1;text-align:left}.tddaily .dlhead{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:baseline}.tddaily h2{margin:0}" +
     ".dlsub{font-size:12px;color:var(--muted)}.dlbluf{margin:8px 0 4px;padding:8px 10px;border-left:3px solid var(--accent,#1f5f99);background:var(--surface2,rgba(127,127,127,.07));border-radius:4px}" +
     ".dlbluf p{margin:0 0 4px;font-size:14.5px;line-height:1.45}.dlbluf p:last-child{margin:0}.dllbl{font:700 11px/1.4 inherit;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);margin:0 0 3px}.dlkev summary{cursor:pointer;min-height:28px}.dlkev[open] summary{margin-bottom:4px}" +
     ".dlcols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;margin-top:8px}@media (max-width:760px){.dlcols{grid-template-columns:1fr}}" +
@@ -164,7 +196,7 @@
   function repRow(r) {
     var u = safeUrl(r.url), meta = esc(r.outlet || r.source || "") + (r.date || r.ts ? " · " + esc(when(r.date || r.ts, true)) : "");
     return "<li>" + (u ? '<a href="' + esc(u) + '" target="_blank" rel="noopener noreferrer">' + esc(r.title) + "</a>" : esc(r.title)) + '<span class="dlmeta">' + meta +
-      (/g/.test(r.flags || "") ? " · official or state media, a claim" : "") + (/m/.test(r.flags || "") ? " · machine translated" : "") + "</span></li>";
+      (/g/.test(r.flags || "") ? " · official or state media, a claim" : "") + (/m/.test(r.flags || "") ? " · machine translated" : "") + "</span>" + (r.orig && window.OSAP_ORIG ? window.OSAP_ORIG.html(r.orig, "", r.title) : "") + "</li>";
   }
   function watchReports(w, d) {
     var L = (w.refs || []).map(function (n) { return d.refs[n - 1]; }).filter(Boolean), note = "";
@@ -221,7 +253,10 @@
     if (!d) { el.hidden = state !== 2 ? true : false; if (state === 2) el.innerHTML = '<div class="dlhead"><h2>Daily summary</h2></div><p class="dlsub">No daily summary has been built for ' + esc(NAME) + " yet. The refresh job builds one each day after 0000Z.</p>"; return; }
     el.hidden = false;
     var b = d.basis || {}, ai = d.method === "ai";
+    var old = staleH();
     var h = '<div class="dlhead"><h2>Daily summary</h2>' + tag(d) + '<span class="dlsub">' + esc(d.window.hours) + " hours to " + esc(when(d.window.to)) + "</span></div>";
+    if (old) h += staleHtml(old);
+    el.classList.toggle("dlold", !!old && sel === 0);
     if ((d.bluf || []).length) h += '<div class="dlbluf"><p class="dllbl">' + (ai ? "BLUF" : "Top lines") + "</p>" + d.bluf.map(function (s, i) { return "<p>" + esc(ct(s.text)) + refs(s.refs, d) + (ai ? gChip(s, d, "b" + i) : "") + "</p>"; }).join("") + (ai ? gFoot(d) : "") + "</div>";
     /* key events open beside What to watch on a wide screen; on a phone they fold away, as Top stories just below already lists
        the same headlines. Print keeps them in full. An open or fold by the user holds across redraws. */
@@ -265,7 +300,7 @@
     if (state) return; state = 1;
     var s = D.createElement("script");
     s.src = "data/live/daily/" + encodeURIComponent(CC) + ".js?t=" + Math.floor(Date.now() / 6e5);
-    s.onload = s.onerror = function () { state = 2; render(); var l = waiting; waiting = []; l.forEach(function (f) { try { f(); } catch (e) {} }); };
+    s.onload = s.onerror = function () { state = 2; render(); var l = waiting; waiting = []; l.forEach(function (f) { try { f(); } catch (e) {} }); if (!fresh && staleH()) loadFresh(); };
     D.head.appendChild(s);
     dgLoad();
   }
@@ -284,11 +319,12 @@
     });
   }
   function mount(box, cc, name) {
-    if (CC && CC !== cc) { state = 0; sel = 0; }
+    if (CC && CC !== cc) { state = 0; sel = 0; fresh = 0; }
     el = box; CC = cc; NAME = name || cc; el.classList.add("tddaily"); el.hidden = true;
     if (!D.getElementById("dl-css")) { var st = D.createElement("style"); st.id = "dl-css"; st.textContent = CSS; D.head.appendChild(st); }
     el.addEventListener("click", function (e) {
       var t = e.target.closest && e.target.closest("[data-dlprint]"); if (t) { e.preventDefault(); printIt(); return; }
+      if (e.target.closest && e.target.closest("[data-dlfresh]")) { e.preventDefault(); fresh = 0; loadFresh(); return; }
       var gb = e.target.closest && e.target.closest("[data-dlg]"); if (gb) { e.preventDefault(); var k = gb.getAttribute("data-dlg"); openG[k] = !openG[k]; render(); var nb = el.querySelector('[data-dlg="' + k + '"]'); if (nb) nb.focus(); return; }
       var g = e.target.closest && e.target.closest("[data-dlw]"); if (g && !(e.target.closest("a, .aitag") && e.target !== g)) { e.preventDefault(); watchTap(+g.getAttribute("data-dlw")); }
     });

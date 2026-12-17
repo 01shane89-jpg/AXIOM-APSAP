@@ -23,6 +23,7 @@
 ["w1459135265",42.94736,71.52625,"kz",{"aeroway":"aerodrome"}],
 ["w1459650863",42.95194,71.54529,"kz",{"aeroway":"aerodrome"}],
 ["w1546407419",42.39356,71.75385,"kg",{"aeroway":"helipad"}],
+["w1584444349",42.61292,70.75799,"kz",{"amenity":"hospital","healthcare":"hospital","addr:housenumber":"1Б","addr:street":"Сұлтан Бейбарыс","addr:city":"Бауыржан Момышұлы ауылы"}],
 ["w234173844",42.60983,71.5779,"kg",{"name":"Больница","amenity":"hospital"}],
 ["w235423366",43.03896,71.13211,"kz",{"name":"Жамбылская районная поликлиника","amenity":"clinic"}],
 ["w255269410",42.87738,71.33811,"kz",{"name":"Районная поликлиника","amenity":"hospital","addr:housenumber":"20в","addr:street":"Сейфуллина","addr:city":"Тараз"}],

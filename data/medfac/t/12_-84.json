@@ -10,7 +10,7 @@
 ["n7056393985",12.01224,-83.76323,"ni",{"name":"Cuban","name:en":"Cuban","amenity":"clinic","healthcare":"clinic","addr:street":"Avenida Estrada","addr:city":"Bluefields"}],
 ["n9111240060",12.021,-83.76425,"ni",{"name":"Clínica San Sebastián","amenity":"clinic","healthcare":"clinic"}],
 ["w1202391967",12.18355,-83.05228,"ni",{"aeroway":"helipad"}],
-["w268182619",12.33844,-83.67219,"ni",{"name":"María Norori Health Centre","amenity":"hospital","healthcare":"hospital","emergency":"yes","operator":"Ministerio de Salud","operator:type":"government","addr:street":"Hendy Clarence Street","addr:city":"Pearl City"}],
+["w268182619",12.33844,-83.67219,"ni",{"name":"Centro de Salud María Norori","name:en":"María Norori Health Centre","amenity":"hospital","healthcare":"hospital","emergency":"yes","operator":"Ministerio de Salud","operator:type":"government","addr:street":"Calle Morava","addr:city":"Laguna de Perlas"}],
 ["w309450322",12.00869,-83.76779,"ni",{"name":"Hospital Regional Ernesto Sequeira Blanco","amenity":"hospital","healthcare":"hospital","addr:city":"Bluefields"}],
 ["w333314363",12.01601,-83.76088,"ni",{"name":"Clínica Jeofrey Gordon","amenity":"clinic","healthcare":"clinic"}],
 ["w334028889",12.01554,-83.76632,"ni",{"name":"Centro de Salud Tres Cruces","amenity":"hospital","healthcare":"hospital","operator":"MINSA","addr:street":"Calle Salazar","addr:city":"Bluefields"}],

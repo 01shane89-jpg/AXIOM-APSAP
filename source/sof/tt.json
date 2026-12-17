@@ -36,13 +36,13 @@
    "src": "https://www.wikidata.org/entity/Q105635406",
    "srcname": "Wikidata",
    "coord_basis": "OpenStreetMap way/165665292",
-   "fp": "2d41c9420d04dc907c9dd7f1c840851f0066773b8d350d2c6bef485a679d0689",
+   "fp": "f32e16c8096919badb286ceecfabe6e1c37781ab518a02ce202a0034e1dfcaa9",
    "web": "https://tt.usembassy.gov",
    "phone": "(868) 622-6371",
    "phone_after_hours": "1-868-622-6371",
    "phone_src": "https://tt.usembassy.gov/",
    "phone_srcname": "the post's own website",
-   "phone_asof": "2026-11-26"
+   "phone_asof": "2026-12-09"
   }
  ],
  "airports": [
@@ -362,5 +362,5 @@
   "posts": "Researched list, filled from OpenStreetMap office=diplomatic country=US (ODbL); phone numbers as published on each post's own website, else as tagged in OpenStreetMap",
   "crossings": "OpenStreetMap barrier=border_control (ODbL), one point per crossing"
  },
- "evac_asof": "2026-11-26"
+ "evac_asof": "2026-12-09"
 }

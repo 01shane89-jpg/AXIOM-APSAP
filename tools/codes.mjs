@@ -78,8 +78,30 @@ export async function revokeCode(store, id) {
   await store.setJSON(id, next);
   return next;
 }
+/** Turns a code off and takes Full away from the account that used it, if that account's grant is still this code.
+    `ids` is the Identity admin API ({ getUser, updateUser }). Returns { rec, cleared, user } (user = the account that used
+    it, as Identity returned it, or null). Shared by the owner's in-app list (netlify/functions/osap-codes.mjs) and the team
+    site's Users page (netlify/functions/osap-staff-users.mjs). */
+export async function turnOffCode(store, ids, id) {
+  const rec = await revokeCode(store, id);
+  let cleared = false, user = null;
+  if (rec.usedBy && rec.usedBy.uid) {
+    user = await ids.getUser(rec.usedBy.uid).catch(() => null);
+    const m = (user && (user.appMetadata || user.app_metadata)) || {};
+    if (user && m.osap_beta && m.osap_beta.id === rec.id) {
+      const { osap_beta, ...rest } = m;
+      await ids.updateUser(rec.usedBy.uid, { app_metadata: { ...rest, osap_beta: null } });
+      cleared = true;
+    }
+  }
+  return { rec, cleared, user };
+}
 /** A record as the owner's list shows it: the note, the code's last four characters, dates and who used it. */
 export function codeRow(rec, now = Date.now()) {
   const state = rec.off ? "off" : rec.until && Date.parse(rec.until) <= now ? "ended" : rec.usedBy ? "in use" : "not used yet";
   return { id: rec.id, note: rec.note || "", last4: rec.last4 || "", made: rec.made, until: rec.until, usedBy: rec.usedBy ? rec.usedBy.email : null, usedAt: rec.usedAt, state };
+}
+/** One line about a code for the admin audit log: never the code, only its last four characters, its note and its end. */
+export function codeDetail(rec) {
+  return "code ..." + (rec.last4 || "") + (rec.note ? ", for " + rec.note : "") + ", ends " + (rec.until ? String(rec.until).slice(0, 10) : "never");
 }

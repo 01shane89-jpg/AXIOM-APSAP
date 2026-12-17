@@ -672,7 +672,13 @@
     if (dockSecOpen("mine") && !mb.contains(document.activeElement)) mb.innerHTML = tabMine();
   }
   function dockMountPlaces() {
-    var P = window.OSAP_PLACES, host = dock.querySelector("#mw-places");
+    var P = window.OSAP_PLACES, host = dock.querySelector("#mw-places"), DS = window.OSAP_DESK;
+    /* the desktop layout keeps the folder tree in its own column on the left of the page (assets/osap-desk.js) */
+    if (DS && DS.on && DS.on()) {
+      if (!host.querySelector("[data-mw-desk]")) host.innerHTML = '<p class="obs" data-mw-desk>Your folders are in the Saved layers panel on the left of the map. <button type="button" class="refresh" data-mw-desk-go>Show it</button></p>';
+      return;
+    }
+    if (host.querySelector("[data-mw-desk]")) host.innerHTML = "";
     if (P && P.mount) P.mount(host);
     else if (!host.firstChild) host.innerHTML = '<p class="obs">My places is still loading.</p>';
   }
@@ -713,6 +719,7 @@
     var t = e.target, b = t.closest && t.closest("button");
     if (t.closest && t.closest("#plc")) return;   /* My places handles its own clicks */
     if (b && b.getAttribute("data-mw") === "close") { dockClose(); return; }
+    if (b && b.hasAttribute("data-mw-desk-go")) { if (window.OSAP_DESK) window.OSAP_DESK.show("tree"); return; }
     var a;
     if (b && (a = b.getAttribute("data-mw-tog"))) {
       DK.sec[a] = !DK.sec[a]; lsSet(DOCK_KEY, DK.sec);
@@ -732,26 +739,65 @@
     e.stopPropagation(); dockClose();
   });
 
+  /* ---------- Save to folder: a report saved and filed in one of the analyst's folders (assets/osap-places.js, Shane 13 Dec 2026:
+     "how do we save a report to add it to the file tree on the left?"). Choosing a folder here, or dropping a report card on a
+     folder, saves the report (as Save does) and files it there; nothing else changes. ---------- */
+  function folders() { var P = window.OSAP_PLACES; try { return P && P.state ? P.state().folders : []; } catch (e) { return []; } }
+  function foldPick(k) {
+    var P = window.OSAP_PLACES; if (!P || !P.addRef) return "";
+    var F = folders(), by = {}, inF = P.foldersOf ? P.foldersOf("rp:" + k) : [];
+    F.forEach(function (f) { by[f.id] = f; });
+    var depth = function (f) { var n = 0; while (f && f.parent && by[f.parent] && n < 20) { f = by[f.parent]; n++; } return n; };
+    var order = [], walk = function (pid) { F.filter(function (f) { return (f.parent || "") === pid; }).forEach(function (f) { order.push(f); walk(f.id); }); };
+    walk("");
+    var cur = inF.map(function (id) { return by[id] ? by[id].name : ""; }).filter(Boolean);
+    return '<select class="wkfold" aria-label="Save to folder"><option value="">' + esc(cur.length ? "In " + cur.join(", ") : "Save to folder") + "</option>" +
+      order.map(function (f) { return '<option value="' + esc(f.id) + '"' + (inF.indexOf(f.id) >= 0 ? " disabled" : "") + ">" + "\u00a0\u00a0".repeat(depth(f)) + esc(f.name) + "</option>"; }).join("") +
+      '<option value="+">New folder</option></select>';
+  }
+  /* the folders and where this report is filed, so the picker is rebuilt when either changes */
+  function foldSig(k) { var P = window.OSAP_PLACES; if (!P || !P.addRef) return ""; return folders().map(function (f) { return f.id + ":" + f.name + ":" + (f.parent || ""); }).join("|") + "#" + (P.foldersOf ? P.foldersOf("rp:" + k).join(",") : ""); }
+  function fileRec(r, fid) {
+    var P = window.OSAP_PLACES; if (!P || !P.addRef || !r) return false;
+    if (fid === "+") { fid = P.newFolder ? P.newFolder("") : ""; if (!fid) return false; }
+    var k = keyOf(r);
+    if (!(WORK.items[k] && WORK.items[k].saved)) setFlag(r, "saved", true);
+    var ok = P.addRef("rp:" + k, fid);
+    if (ok) { var f = folders().filter(function (x) { return x.id === fid; })[0]; toast("Saved to " + (f ? f.name : "the folder") + "."); }
+    return ok;
+  }
+  /* report cards in the list can be dragged onto a folder in the tree */
+  document.addEventListener("dragstart", function (e) {
+    var c = e.target && e.target.closest && e.target.closest("#rv-list .rvcard[data-rv]"); if (!c || !e.dataTransfer) return;
+    e.dataTransfer.setData("text/x-osap-rec", c.getAttribute("data-rv")); e.dataTransfer.effectAllowed = "copy";
+  });
+
   /* ---------- the report package: Save / Mark reviewed / Note, shown as the analyst's own section ---------- */
   function pkgBar(pkg) {
     var fpEl = pkg.querySelector("code[data-fp]"); if (!fpEl) return;
     var r = recById(fpEl.getAttribute("data-fp")); if (!r) return;
     var k = keyOf(r), old = pkg.querySelector(".wkpkg");
-    if (old && old.getAttribute("data-k") === k && (old.getAttribute("data-g") === gradeCode(WORK.items[k]) || old.contains(document.activeElement))) return;
+    var fv = foldSig(k);
+    if (old && old.getAttribute("data-k") === k && old.getAttribute("data-fv") === fv && (old.getAttribute("data-g") === gradeCode(WORK.items[k]) || old.contains(document.activeElement))) return;
     if (old) old.remove();
     var it = WORK.items[k] || {}, d = document.createElement("div");
-    d.className = "wkpkg"; d.setAttribute("data-k", k); d.setAttribute("data-g", gradeCode(it));
+    d.className = "wkpkg"; d.setAttribute("data-k", k); d.setAttribute("data-g", gradeCode(it)); d.setAttribute("data-fv", fv);
     d.innerHTML = '<div class="wkbtns"><button type="button" class="refresh" data-p="saved" aria-pressed="' + !!it.saved + '">' + (it.saved ? "★ Saved" : "☆ Save") + "</button>" +
       '<button type="button" class="refresh" data-p="reviewed" aria-pressed="' + !!it.reviewed + '" title="You looked at it. This does not verify the report.">' + (it.reviewed ? "✓ Reviewed" : "Mark reviewed") + "</button>" +
       '<button type="button" class="refresh" data-p="note">' + (it.note ? "✎ Edit note" : "✎ Add note") + "</button>" +
       /* the report builder (assets/osap-rb.js): the story into the open product as a numbered source, with its link and SHA-256 */
       (window.OSAP_RB ? '<button type="button" class="refresh" data-p="report" title="Add this report to your open SITREP as a numbered source, with its link, times and SHA-256">Send to report</button>' : "") + (isNew(k) ? '<span class="wknew">New since last visit</span>' : "") + "</div>" +
+      foldPick(k) +
       pickerFor(k, WORK.items[k] || null) +
       '<div class="wkanl"' + (it.note ? "" : " hidden") + '><span class="wktag">Your note · this device only · not part of the source</span><textarea rows="3" maxlength="4000" placeholder="Your own note">' + esc(it.note || "") + "</textarea></div>";
     var chips = pkg.querySelector(".pkgchips");
     if (chips && chips.parentNode === pkg) chips.insertAdjacentElement("afterend", d); else pkg.appendChild(d);
     var again = function () { d.remove(); pkgBar(pkg); };
-    d.addEventListener("change", function (e) { gradeEvent(e, again); });
+    d.addEventListener("change", function (e) {
+      var fs = e.target.closest && e.target.closest("select.wkfold");
+      if (fs) { var v = fs.value, rr = recByKey(k); fs.value = ""; if (rr && v) fileRec(rr, v); again(); return; }
+      gradeEvent(e, again);
+    });
     d.addEventListener("click", function (e) {
       if (gradeEvent(e, again)) return;
       var b = e.target.closest && e.target.closest("button[data-p]"); if (!b) return;
@@ -776,8 +822,11 @@
   function decorate() {
     Array.prototype.forEach.call(document.querySelectorAll(".pkghead"), function (h) { var p = h.parentNode; if (p && !p.hidden) pkgBar(p); });
     var list = document.getElementById("rv-list"); if (!list) return;
+    var canFile = !!(window.OSAP_PLACES && window.OSAP_PLACES.addRef);
     Array.prototype.forEach.call(list.querySelectorAll(".rvcard[data-rv]"), function (c) {
       var r = recById(c.getAttribute("data-rv")), mark = "";
+      /* a single report (not a grouped incident) can be dragged onto a folder */
+      if (canFile && r && !c.draggable) c.draggable = true;
       if (r) { var k = keyOf(r), it = WORK.items[k]; mark = (isNew(k) ? "new " : "") + (it && it.saved ? "saved " : "") + (it && it.reviewed ? "rev " : "") + (it && it.note ? "note " : "") + (gradeCode(it) ? "g:" + gradeCode(it) : ""); mark = mark.trim(); }
       if (c.getAttribute("data-wk") === mark) return;
       c.setAttribute("data-wk", mark);
@@ -825,6 +874,7 @@
     ".wkanl{border-left:3px dashed var(--accent);padding:4px 0 4px 8px;margin:6px 0}.wkanl textarea{width:100%;box-sizing:border-box;font:inherit;font-size:13px;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:3px;padding:6px}" +
     ".wktag{display:block;font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);font-weight:600;margin-bottom:2px}" +
     ".wksrc{margin:12px 0 4px}.wksrc>summary{cursor:pointer;font-weight:600;min-height:32px;line-height:32px}.wksrcrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.wksrcrow .wkh{flex:1}.wksrcrow select{min-height:36px;font:inherit;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:3px}" +
+    ".wkpkg .wkfold{margin:6px 0 0;max-width:100%;min-height:32px;font:inherit;font-size:13px;padding:3px 6px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:inherit}" +
     ".wkpkg{margin:8px 0 4px}.wknew{font-size:11px;font-weight:600;color:var(--accent)}" +
     ".wktr{width:100%;border-collapse:collapse}.wktr th{text-align:left;font-weight:600;padding:4px 8px 4px 0;width:34%;vertical-align:middle}.wktr td{padding:3px 0}.wktr tr+tr{border-top:1px solid var(--line)}.wktot th{font-weight:700}" +
     ".wkspark{display:block;width:100%;height:34px}.wkspark .wkbar{fill:var(--accent)}.wktot .wkspark .wkbar{fill:var(--ink)}.wkspark .wkhit{fill:transparent}.wkspark g:hover .wkbar{opacity:.7}.wkspark .wkbase{stroke:var(--line);stroke-width:1}" +
@@ -884,8 +934,10 @@
     new MutationObserver(function () { if (pend) return; pend = true; setTimeout(function () { pend = false; decorate(); }, 50); })
       .observe(document.body, { childList: true, subtree: true });
     decorate();
-    window.OSAP_WORK = { open: openWk, keyOf: keyOf, fresh: freshRecs, alsoOf: alsoOf, items: function () { return WORK.items; }, sourceDefaults: function () { return WORK.srcRel; }, addNote: addNote,
+    window.OSAP_WORK = { open: openWk, openKey: openRecordKey, keyOf: keyOf, fresh: freshRecs, alsoOf: alsoOf, items: function () { return WORK.items; }, sourceDefaults: function () { return WORK.srcRel; }, addNote: addNote,
       /* the My work side panel: dock(section) opens it ("places" or "mine" opens that section), undock() closes it */
+      /* Save to folder: fileId(record id, folder id or "+" for a new folder) saves the report and files it */
+      fileId: function (id, fid) { return fileRec(recById(id), fid); },
       dock: dockOpen, undock: dockClose, toggle: dockToggle, docked: function () { return DK.open; }, covers: dockCovers, pad: dockPad, sectionOpen: function (k) { return DK.open && dockSecOpen(k); } };
   }
   (function wait(n) { if (window.TSAP && window.TSAP.records) start(); else if (n < 200) setTimeout(function () { wait(n + 1); }, 100); })(0);

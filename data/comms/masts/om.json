@@ -1,4 +1,4 @@
-{"cc":"om","at":"2026-11-10T11:59:11Z","base":"2026-11-10T11:58:13Z","m":[
+{"cc":"om","at":"2026-12-09T04:16:11Z","base":"2026-12-09T04:14:53Z","m":[
 ["n10058577448",23.32108,57.56203,{"man_made":"mast","tower:type":"communication"}],
 ["n10248061774",21.92176,59.61482,{"communication:radio":"sw","man_made":"tower","operator":"BBC","tower:construction":"alliss_module","tower:type":"communication"}],
 ["n1029934361",22.57487,59.50555,{"man_made":"tower","tower:type":"communication"}],
@@ -379,8 +379,8 @@
 ["n9423132139",16.93953,53.84228,{"man_made":"tower","tower:type":"communication"}],
 ["n9423137890",16.87866,53.77088,{"man_made":"mast","tower:type":"communication"}],
 ["n9423171093",17.05455,54.28111,{"man_made":"tower","tower:type":"communication"}],
-["n9423173964",16.9907,54.02426,{"man_made":"mast","tower:type":"communication"}],
-["n9423173965",16.99059,54.02412,{"man_made":"mast","tower:type":"communication"}],
+["n9423173964",16.9907,54.02427,{"man_made":"mast","tower:type":"communication"}],
+["n9423173965",16.99063,54.02418,{"man_made":"mast","tower:type":"communication"}],
 ["n9423174512",17.04847,54.46425,{"man_made":"tower","tower:type":"communication"}],
 ["n9429566905",19.50355,57.63233,{"man_made":"tower","tower:type":"communication"}],
 ["n9429601380",19.50323,57.62995,{"man_made":"mast","tower:type":"communication"}],

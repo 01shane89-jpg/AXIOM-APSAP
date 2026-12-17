@@ -1204,7 +1204,7 @@
     });
     H.pdc.slice(0, lim.hz).forEach(function (i) { hz.push("<tr><td>PDC hazard</td><td class=\"w\">" + bl(i.u, esc(i.t)) + ' <span class="bm">' + esc(i.d ? i.d.replace("T", " ") + " (as published)" : "") + "</span></td></tr>"); });
     H.warn.slice(0, lim.warn).forEach(function (i) {
-      hz.push("<tr><td>" + esc(i.agency) + "</td><td class=\"w\">" + bl(i.link || i.feed, esc(i.title_en || i.title)) + ' <span class="bm">' + esc(i.date ? W.OSAP_TIME.asofT(i.date) : "") + (i.mt ? ", machine translated" : "") + "</span></td></tr>");
+      hz.push("<tr><td>" + esc(i.agency) + "</td><td class=\"w\">" + bl(i.link || i.feed, esc(i.title_en || i.title)) + ' <span class="bm">' + esc(i.date ? W.OSAP_TIME.asofT(i.date) : "") + (i.mt ? ", machine translated" : "") + "</span>" + (W.OSAP_ORIG ? W.OSAP_ORIG.ofItem(i) : "") + "</td></tr>");
     });
     var more = H.gdacs.length + H.pdc.length + H.warn.length - hz.length + H.storms.length;
     var haz = "<h3>Warnings, cyclones and floods</h3>" + (hz.length ? '<table class="btwo wxhz">' + hz.join("") + "</table>" + (more > 0 ? '<p class="bm">' + more + " more in the Weather view.</p>" : "") : '<p class="bm">None in the app&rsquo;s feeds for this region' +
@@ -1440,7 +1440,7 @@
     H.storms.forEach(function (s) { var b = s.best; hz.push("<tr><td>Tropical cyclone</td><td class=\"w\">" + bl(b.url, esc((b.cat ? b.cat + " " : "") + s.name)) + ' <span class="bm">' + esc(b.agency) + (b.km ? ", forecast track within about " + Math.round(b.km) + " km" : ", forecast track crosses the region") + "</span></td></tr>"); });
     H.gdacs.forEach(function (e) { hz.push("<tr><td>GDACS " + esc(e.alert || "") + "</td><td class=\"w\">" + bl(e.url, esc(e.name)) + ' <span class="bm">' + esc([e.from ? e.from.slice(0, 10) : "", e.to ? "to " + e.to.slice(0, 10) : ""].join(" ")) + "</span></td></tr>"); });
     H.pdc.forEach(function (i) { hz.push("<tr><td>PDC hazard</td><td class=\"w\">" + bl(i.u, esc(i.t)) + ' <span class="bm">' + esc(i.d ? i.d.replace("T", " ") + " (as published)" : "") + "</span></td></tr>"); });
-    H.warn.forEach(function (i) { hz.push("<tr><td>" + esc(i.agency) + "</td><td class=\"w\">" + bl(i.link || i.feed, esc(i.title_en || i.title)) + ' <span class="bm">' + esc(i.date && W.OSAP_TIME ? W.OSAP_TIME.asofT(i.date) : "") + (i.mt ? ", machine translated" : "") + "</span></td></tr>"); });
+    H.warn.forEach(function (i) { hz.push("<tr><td>" + esc(i.agency) + "</td><td class=\"w\">" + bl(i.link || i.feed, esc(i.title_en || i.title)) + ' <span class="bm">' + esc(i.date && W.OSAP_TIME ? W.OSAP_TIME.asofT(i.date) : "") + (i.mt ? ", machine translated" : "") + "</span>" + (W.OSAP_ORIG ? W.OSAP_ORIG.ofItem(i) : "") + "</td></tr>"); });
     var p1 = '<p class="bwarn">Model forecast (Open-Meteo), not an official forecast and not observed. Official warnings take precedence. Summary and confidence words are made by fixed rules from the numbers, not by a forecaster or AI. Impact colors use generic planning thresholds, not doctrine. Not analyst-approved.</p>' +
       "<h3>Next 72 hours</h3><p class=\"wxsum\">" + esc(synopsis(A72, D)) + "</p>" +
       "<h3>Next 7 days</h3><p class=\"wxsum\">" + esc(synopsis(A7, D).replace(/^At [^,]+, /, "")) + "</p>" +
@@ -2437,7 +2437,7 @@
     var l = LBYK[k];
     ON[k] = !!on; LS[k] = !!on; lsave();
     if (l.mirror) {
-      var src = document.querySelector('#ml-panel input[data-fx="' + l.mirror + '"]'), DX = window.OSAP_DISASTERX;
+      var src = document.querySelector('#ml-ds input[data-fx="' + l.mirror + '"]'), DX = window.OSAP_DISASTERX;
       if (src && src.checked !== !!on) { src.checked = !!on; src.dispatchEvent(new Event("change", { bubbles: true })); }
       else if (!src && DX) DX.set(l.mirror, !!on);
     } else if (l.grid) {
@@ -2479,9 +2479,9 @@
       '<input type="range" id="wx-hour" min="0" max="' + GRID_H + '" step="1" value="' + HOUR + '" aria-label="Forecast hour, 0 to ' + GRID_H + ' hours ahead"><output id="wx-tlbl" class="wxl">' + (HOUR ? "+" + HOUR + " h" : "Now") + "</output></div>" +
       '<output id="wxn-grid" class="wxl"></output></div>' +
       /* the flood rows mirror the Flooding rows higher up the same panel: listed once, up there */
-      LAY.filter(function (l) { return !l.mirror || !document.querySelector('#ml-panel input[data-fx="' + l.mirror + '"]'); }).map(function (l) {
+      LAY.filter(function (l) { return !l.mirror || !document.querySelector('#ml-ds input[data-fx="' + l.mirror + '"]'); }).map(function (l) {
         var g = l.grp !== grp ? (grp = l.grp, "") : "";
-        var chk = l.mirror ? !!(document.querySelector('#ml-panel input[data-fx="' + l.mirror + '"]') || {}).checked : !!ON[l.k];
+        var chk = l.mirror ? !!(document.querySelector('#ml-ds input[data-fx="' + l.mirror + '"]') || {}).checked : !!ON[l.k];
         return g + '<div class="wxrow' + (chk ? " on" : "") + '" data-wxrow="' + l.k + '"><label class="mlrow"><input type="checkbox" data-wxl="' + l.k + '"' + (chk ? " checked" : "") + "><span><b>" + esc(l.name) + "</b><i>" + esc(l.note) + '</i><i class="wxlic">' + esc(l.lic) + "</i>" +
           '<i class="wxnote" id="wxn-' + l.k + '">' + esc(NOTE[l.k] || "") + "</i></span></label>" +
           '<div class="wxmore"><div class="wxleg">' + l.legend() + "</div>" + (l.extra ? l.extra() : "") +
@@ -2529,7 +2529,7 @@
   /* a satellite flood layer's real state (index.html's window.OSAP_DISASTERX), not a tick that may be stale */
   function floodOn(fx) {
     var DX = window.OSAP_DISASTERX, x = DX && DX.list().filter(function (y) { return y.id === fx; })[0];
-    return x ? !!x.on : !!(document.querySelector('#ml-panel input[data-fx="' + fx + '"]') || {}).checked;
+    return x ? !!x.on : !!(document.querySelector('#ml-ds input[data-fx="' + fx + '"]') || {}).checked;
   }
   /* the map legend: one small box listing the weather layers that are on */
   var legCtl = null;

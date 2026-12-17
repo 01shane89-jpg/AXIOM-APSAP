@@ -3,7 +3,7 @@
 // The rejected lines are real MADLAD-400 output from the news pool (2026-11-09 to 2026-11-15).
 import assert from "node:assert/strict";
 import { mtSuspect, dropSuspectMt, extraNumber } from "../tools/mt_guard.mjs";
-import { extraCount, extraHarm, numberWordValues, fold } from "../tools/mt_facts.mjs";
+import { extraCount, extraHarm, extraQuake, numberWordValues, fold } from "../tools/mt_facts.mjs";
 import { scrubDay, trustMt } from "../tools/daily_lib.mjs";
 
 const now = Date.parse("2026-11-16T12:00:00Z");
@@ -126,5 +126,27 @@ t("a kept daily summary that quoted an invented headline quotes the original, an
   const fine = { method: "rules", refs: [{ n: 1, title: "Five injured in explosion at Belgian Christmas market", orig, flags: "m" }], bluf: [], events: [] };
   assert.equal(scrubDay(fine, now), 0);
   assert.equal(trustMt({ title: en, orig, flags: "m" }, now).mt_rejected, true);
+});
+// 2026-12-06: AP's Spanish landslide story came back as an earthquake for five outlets, and was filed under the Earthquakes data set
+t("an earthquake the original does not name is rejected (real MADLAD-400 output, 2026-11 to 2026-12)", () => {
+  const es = "Mueren cinco menores de una familia en un deslizamiento de tierra por lluvias en Ecuador";
+  assert.equal(extraQuake(es, "Five children of a family die in an earthquake due to rains in Ecuador", ""), "earthquake", "no language tag: judged because it names a landslide");
+  assert.equal(extraQuake(es, "Five children of a family die in an earthquake due to rains in Ecuador", "es"), "earthquake");
+  assert.match(mtSuspect(es, "Five children of a family die in an earthquake due to rains in Ecuador", now), /earthquake/);
+  assert.equal(extraQuake("Deslizamiento de tierra provoca el cierre total de la vía Baeza-El Chaco, en Napo", "Earthquake causes total closure of the Baeza-El Chaco road in Napo", ""), "Earthquake");
+  assert.equal(extraQuake("新潟 柏崎にレベル4土砂災害危険警報 厳重な警戒を", "Level 4 earthquake hazard alert in Niigata, Kashimasaki.", ""), "earthquake", "Japanese sediment disaster");
+  assert.equal(extraQuake("الأرصاد تنبّه من أمطار غزيرة وسيول ورياح نشطة", "Weather alerts for heavy rain, strong winds and earthquakes", ""), "earthquakes", "Arabic floods");
+  assert.equal(extraQuake("印尼 파푸아 지역에서 3일 소요 사태 발생…62명 사망 69명 부상", "62 people killed and 69 injured in three-day earthquake in Papua, Indonesia", ""), "earthquake", "Korean unrest");
+});
+t("a real earthquake in the original is kept", () => {
+  assert.equal(extraQuake("Sismo de magnitud 5,8 sacude el sur de Perú", "Magnitude 5.8 earthquake shakes southern Peru", "es"), "");
+  assert.equal(extraQuake("Terremoto de 6,1 en Ecuador deja daños en Esmeraldas tras un deslizamiento", "6.1 earthquake in Ecuador leaves damage in Esmeraldas after a landslide", ""), "");
+  assert.equal(extraQuake("Erdbeben der Stärke 4,9 in Albanien", "Magnitude 4.9 earthquake in Albania", "de"), "");
+  assert.equal(extraQuake("Тәжікстан мен Ауғанстан шекарасында жер сілкінді", "Earthquake hits Tajikistan and Afghanistan border", ""), "", "Kazakh: the earth shook");
+  assert.equal(extraQuake("5,3 по Рихтер разтърси Румъния, усети се и у нас", "5.3 Richter earthquake shook Romania, felt in our country", ""), "");
+  assert.equal(extraQuake("選後重返花蓮關心震災戶！", "After the election, he returned to Hualien and cared for earthquake victims.", ""), "", "震災, quake disaster");
+  assert.equal(extraQuake("Gempa M5,2 guncang Maluku", "M5.2 earthquake rocks Maluku", "id"), "");
+  assert.equal(extraQuake("Lluvias dejan tres muertos en Quito", "Rains leave three dead in Quito", ""), "", "no quake in the English: nothing to judge");
+  assert.equal(extraQuake("Ny lag om skolor i Sverige", "Earthquake drill in schools", ""), "", "a Latin-script original with no language tag and no other hazard is not judged");
 });
 console.log(ok + " passed");

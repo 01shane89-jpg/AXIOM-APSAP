@@ -31,6 +31,23 @@ Each product needs the tax code `txcd_10103000` (Software as a service, personal
 | OSAP Mid | $5 | $50 |
 | OSAP Full | $10 | $100 |
 
+## Changing plan (no second subscription)
+
+Since 2026-12-08 an account that already pays is never sent to a second checkout. Before that, a Mid subscriber who chose Full
+got a second subscription and Mid kept billing beside it. `/api/stripe-checkout` now reads the account's live personal
+subscription first (the one its plan records, plus a Stripe Search on `metadata['osap_uid']`):
+
+- **Mid to Full**: the page asks once, then the same subscription's item moves to the Full price (monthly stays monthly, yearly
+  stays yearly). `proration_behavior=always_invoice` charges the difference now; `payment_behavior=pending_if_incomplete` keeps
+  the change only if that payment goes through, otherwise the account stays on Mid and is told so.
+- **Full to Mid, or monthly to yearly**: not done here. The answer points to Manage or cancel plan (the customer portal) or support,
+  which change the existing subscription. For the portal to offer it, Stripe > Settings > Billing > Customer portal must allow
+  switching plans between the Mid and Full prices.
+- **Already on two live subscriptions** (bought before this fix): nothing is charged; the answer sends them to support.
+
+The webhook also ignores an event for another subscription that would lower the plan, so canceling the extra subscription
+of a double-billed account does not take away the plan the remaining one pays for.
+
 ## Webhook
 
 Endpoint `https://<site>/api/stripe-webhook`, events `customer.subscription.created`, `customer.subscription.updated`,
@@ -45,6 +62,41 @@ US$12,000 a year for 25 seats plus US$400 a seat; pilot US$2,500 once), with tax
 the pilot credit are one-use coupons made at checkout. The subscription's metadata (`osap_team`, `osap_plan`, `osap_seats`)
 tells the webhook which team paid; seat changes from the team page update the subscription (prorated, invoiced at once).
 Customers manage cards, receipts and canceling at the customer portal link in Settings > Plan.
+
+## A team seat replaces a personal plan
+
+When someone's seat on a paid Team, Organization or pilot starts (they accept an invite, or their team is paid), the seat gives
+them Full, so their own Mid or Full is not needed. `writeSeats` (tools/teams.mjs) calls `seatReplacesPlan` (tools/stripe.mjs)
+for each seat that starts, from both the team function and the Stripe webhook:
+
+- It reads the subscription named in the account's `app_metadata.osap_plan` and acts only if that subscription is live, carries
+  this account's `osap_uid`, has no `osap_team`, and is on a Mid or Full price.
+- It cancels it at once (`DELETE /v1/subscriptions/{id}`), then refunds the unused part of the last paid invoice, in proportion
+  to the days left in the period (`POST /v1/refunds`, `reason=requested_by_customer`, metadata `osap_reason=team_seat`). Both
+  calls carry idempotency keys (`osap-retire-<sub>`, `osap-retire-refund-<sub>`), so a repeat does nothing twice.
+- Stripe (Link) emails the cancel and refund receipts. OSAP writes `app_metadata.osap_notice` and the page shows it once.
+- If Stripe refuses, the seat still stands and the function log says `osap seat: personal plan NOT canceled, check by hand`.
+  Search the logs for that line and cancel and refund in the dashboard.
+
+Only the account that takes the seat is checked. A person who joins with a different login than the one that pays for Mid or
+Full keeps that plan: cancel it by hand. After a Mid to Full switch, the last invoice is only the difference, so the refund is
+the unused part of that difference. Handle a larger refund by hand if the customer asks (refunds.html: the 14-day guarantee
+still applies).
+
+### A paid plan on another OSAP login
+
+When the seat starts, OSAP also looks in Stripe for customers whose billing email is the joining account's confirmed email
+and whose live Mid or Full belongs to a *different* OSAP account (`otherPlansByEmail`). It never cancels those by itself: it
+writes `app_metadata.osap_offer` and the page asks once ("Cancel it and refund" / "Keep it"). On a yes,
+`POST /api/osap-account { offer: "cancel" }` checks each subscription again (live, personal, another account, billed to
+this account's own confirmed email) and cancels and refunds it the same way (refund metadata `osap_reason=team_seat_other_login`).
+"Keep it" clears the question. A failed cancel stays in the offer and logs `check by hand`.
+
+### Handing back a launch-offer place
+
+The launch offer has a limited number of places (`LAUNCH.customers`). A team holds a place once its paid subscription carries
+`osap_launch=1`. To take the discount off and free the place, remove the discount from the subscription in the dashboard and
+set its metadata `osap_launch` to `0`. The next subscription event (the metadata edit sends one) frees the place.
 
 ## Test purchase (team)
 

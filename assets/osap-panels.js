@@ -125,6 +125,8 @@
     }).map(function (c, i) { return { c: c, o: parseFloat(getComputedStyle(c).order) || 0, i: i }; });
     kids.sort(function (a, b) { return a.o - b.o || a.i - b.i; });
     var cols = kids.map(function (k) {
+      /* the desktop layout's left column (assets/osap-desk.js): its own width, or its strip when folded */
+      if (k.c.id === "deskl") return "var(--deskw,300px)";
       var id = k.c.matches(".rail") ? "rail" : k.c.id === "rv" && shell.classList.contains("rv-split") ? "rv" : "";
       if (!id) return "minmax(0,1fr)";
       if (folded(id)) return "34px";

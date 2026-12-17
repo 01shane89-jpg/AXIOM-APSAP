@@ -2,7 +2,7 @@
 // quiet and back, a ledger that leaves the follow, no verdict words in OSAP's own text, headline text cleaned, a real ledger file.
 // Run from the repo root: node tests/claim_watch.test.mjs
 import fs from "node:fs";
-import { snapshot, changes, remember, compose, findLedger, RULES, QUIET_H } from "../tools/claim_watch_lib.mjs";
+import { snapshot, changes, remember, compose, findLedger, ledgerAgeH, claimSilent, LEDGER_STALE_H, RULES, QUIET_H } from "../tools/claim_watch_lib.mjs";
 
 let fails = 0;
 function ok(c, m) { console.log((c ? "PASS " : "FAIL ") + m); if (!c) fails++; }
@@ -66,6 +66,20 @@ ok(/and 1 more change/.test(msg.message) && /not verified/.test(msg.message) && 
 const own = msg.message.replace(/· [abcd]\n?/g, "").replace("does not rule a claim true or false", "");
 ok(!/\b(confirmed|debunked|true|false|fake|hoax|proven)\b/i.test(own), "OSAP's own words carry no verdict");
 ok(msg.title.length <= 120 && msg.click.includes("ldopen="), "the title is short and the tap opens the claim ledger");
+
+// SILENT ZERO (11 Dec 2026): a pin whose ledger is already gone on the first look, stale or unreadable ledger files, red after 6 h
+const G = remember(null, null, T0);
+ok(G && G.gone === true && changes(G, null, T0 + H).length === 0, "a pin whose ledger had already left: remembered as gone, not 'first check' on every run");
+ok(changes(G, null, T0 + 2 * H).length === 0, "and never told 'gone' for a story it never saw");
+ok(ledgerAgeH({ asof: "2026-12-01 00:00Z" }, T0 + 2 * H) === 2 && ledgerAgeH({}, T0) === Infinity && ledgerAgeH(null, T0) === Infinity, "ledger file age from its asof; no asof or no file is infinitely old");
+ok(ledgerAgeH({ asof: "2026-12-01 00:00Z" }, T0 + (LEDGER_STALE_H + 1) * H) > LEDGER_STALE_H, "a ledger build stopped for over " + LEDGER_STALE_H + " h reads as stale");
+const CL = [{ id: "wc01234567-0123456789ab" }, { id: "wc89abcdef-0123456789ab" }];
+ok(claimSilent([], 0, 3, 0, {}, T0).length === 0, "no claim watches: quiet by design, not a fault");
+ok(claimSilent(CL, 2, 0, 0, {}, T0).length === 0, "every claim watch compared: not a silent zero, even with no alert");
+ok(/no claim ledger could be compared \(1 unreadable, 1 stale/.test(claimSilent(CL, 0, 1, 1, { [CL[0].id]: T0, [CL[1].id]: T0 }, T0).join()), "no ledger could be compared at all: red at once");
+ok(claimSilent(CL, 1, 1, 0, { [CL[1].id]: T0 - 5 * H }, T0).length === 0, "one ledger missing for 5 h is not red yet");
+const lateC = claimSilent(CL, 1, 1, 0, { [CL[1].id]: T0 - 6 * H }, T0);
+ok(lateC.length === 1 && /1 claim watch\(es\) unchecked for 6\+ h: wc89abcdef/.test(lateC[0]) && !/[a-z0-9._%+-]+@/i.test(lateC.join()), "a claim watch unchecked for 6 h: red, ids and counts only");
 
 // a real ledger file from the repo
 const files = fs.readdirSync("data/live/ledger").filter((f) => f.endsWith(".js"));

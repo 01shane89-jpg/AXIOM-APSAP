@@ -165,6 +165,8 @@
   function inPeriod(i) { return !S.days || dateMs(i) >= Date.now() - S.days * 864e5; }
   function textOf(i) { return [i.title, i.title_en, i.summary, i.summary_en].filter(Boolean).join(" \n "); }
   function titleOf(i) { return String(i.title_en || i.title || "Untitled report"); }
+  /* the original one tap away under a translated headline (assets/osap-orig.js) */
+  function origOf(i) { return window.OSAP_ORIG ? window.OSAP_ORIG.ofItem(i) : ""; }
   function distOf(i) { var g = i.geo || {}; return DS ? (/^TH-\d{4}$/.test(g.id || "") ? g.id : "") : (/^P:/.test(g.id || "") ? g.id : ""); }
   function distName(id) {
     var a = (S.areas || []).filter(function (x) { return x.id === id; })[0]; if (a) return a.name;
@@ -707,7 +709,7 @@
   function repLine(i) {
     var u = safeUrl(i.link);
     return '<div class="anit"><a href="' + esc(u) + '" target="_blank" rel="noopener noreferrer">' + esc(titleOf(i)) + '</a> <span class="anal">' + esc(i.outlet || "") + " \u00b7 " + esc(isFinite(i._ms) ? zl(i._ms) : String(i.date || "").replace("T", " ")) +
-      (i.geo && i.geo.n ? " \u00b7 " + esc(i.geo.n) : "") + (i.mt ? " \u00b7 machine-translated" : "") + "</span></div>";
+      (i.geo && i.geo.n ? " \u00b7 " + esc(i.geo.n) : "") + (i.mt ? " \u00b7 machine-translated" : "") + "</span>" + origOf(i) + "</div>";
   }
 
   /* ---------- Structure ----------
@@ -834,7 +836,7 @@
         var i = x.r.i, s = seenMs(i);
         h += '<div class="anit"><a href="' + esc(safeUrl(i.link)) + '" target="_blank" rel="noopener noreferrer">' + esc(titleOf(i)) + '</a><div class="anal">' + esc(i.outlet || "") + (i.state ? " (government statement, a claim)" : "") +
           " \u00b7 " + esc(i.kind || "") + (i.geo && i.geo.n ? " \u00b7 " + esc(i.geo.n) : "") + (isFinite(s) ? " \u00b7 seen " + esc(zl(s)) : isFinite(i._ms) ? " \u00b7 " + esc(zl(i._ms)) : "") +
-          (x.r.ents.length ? " \u00b7 names: " + esc(x.r.ents.map(function (id) { var e = X.E.filter(function (y) { return y.id === id; })[0]; return e ? e.name : id; }).join(", ")) : "") + "</div></div>";
+          (x.r.ents.length ? " \u00b7 names: " + esc(x.r.ents.map(function (id) { var e = X.E.filter(function (y) { return y.id === id; })[0]; return e ? e.name : id; }).join(", ")) : "") + "</div>" + origOf(i) + "</div>";
       } else if (x.mine === "report") {
         var sn = x.it.snap || {};
         h += '<div class="anit mine"><b>' + (sn.type === "note" ? "Your note:" : "You saved:") + "</b> " + (safeUrl(sn.url) ? '<a href="' + esc(sn.url) + '" target="_blank" rel="noopener noreferrer">' + esc(sn.title || "report") + "</a>" : esc(sn.title || "report")) +

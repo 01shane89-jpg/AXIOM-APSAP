@@ -145,6 +145,7 @@
 ["w1466255997",-8.58166,-78.68109,"pe",{"name":"Aerodromo Chao","aeroway":"aerodrome"}],
 ["w1527321210",-9.1367,-78.48563,"pe",{"amenity":"clinic","healthcare":"clinic","osap:withheld":"1"}],
 ["w1546454499",-8.06168,-79.05808,"pe",{"amenity":"clinic","healthcare":"clinic","operator":"Comunidad Cristiana Reformada Peru Mission","osap:withheld":"1"}],
+["w1578911183",-8.40378,-78.89557,"pe",{"name":"Puesto de Salud Puerto Morín","amenity":"clinic","healthcare":"clinic","operator":"Gobierno Regional","operator:type":"government","phone":"+51 44 371269","addr:full":"Mz. 12 Lote 2","addr:city":"Puerto Morín"}],
 ["w240446968",-8.13017,-79.03934,"pe",{"name":"Clinica Sanchez Ferrer","amenity":"clinic","emergency":"yes"}],
 ["w253000196",-8.11326,-79.00709,"pe",{"name":"Centro de Salud El Bosque","amenity":"clinic","healthcare":"clinic","operator":"Gobierno Regional","operator:type":"government","phone":"+51 44 223463","addr:housenumber":"1082","addr:street":"Julia Codesido","addr:city":"Trujillo"}],
 ["w292649086",-8.08231,-79.10918,"pe",{"name":"Aeropuerto Internacional Capitán FAP Carlos Martínez de Pinillos","name:en":"Capitan FAP Carlos Martinez De Pinillos International Airport","operator":"Aeropuertos del Perú","contact:phone":"+51 44 464224; +51 44 464013; +51 44 464147","website":"https://www.adp.com.pe/es/sede/trujillo","contact:website":"http://www.corpac.gob.pe/","addr:street":"Ruta al Aeropuerto 104, Huanchaco","aeroway":"aerodrome","icao":"SPRU","iata":"TRU","aerodrome:type":"international","wikidata":"Q1433108"}],

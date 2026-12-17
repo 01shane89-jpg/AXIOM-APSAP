@@ -11,10 +11,12 @@ import { loadPics, savePics, fillPics, readPage } from "./news_pics.mjs";
 import { loadDates, saveDates, fillPageDates, indexSearchRows } from "./news_pagedate.mjs";
 import { ADAPTERS, ADAPTER_V } from "./news_adapters.mjs";
 import { getFeed, robotsAllow, unwrap } from "./news_fetch.mjs";
+import { charsetOf } from "./feedparse.mjs";
 import { loadRelevance, itemRelevance, kept, preTranslation } from "./topics_lib.mjs";
 import { loadGazetteer, placeIn } from "./gazetteer.mjs";
 import { COUNTRIES, ccsInText } from "./geo_cc.mjs";
 import { splitByCountry } from "./split_country.mjs";
+import { wireElsewhere } from "./wire_elsewhere.mjs";
 import { stripOutletText } from "./outlet_text.mjs";
 import { dedupeStories } from "./news_dedupe.mjs";
 import { itemDate, bingDate, isBing } from "./news_date.mjs";
@@ -31,12 +33,21 @@ const LANG = { English: "en", Thai: "th", Vietnamese: "vi", Khmer: "km", Lao: "l
   Korean: "ko", Japanese: "ja", Mongolian: "mn", Hindi: "hi", Urdu: "ur", Nepali: "ne", Bengali: "bn", Sinhala: "si", Sinhalese: "si", Tamil: "ta",
   Tagalog: "tl", Filipino: "tl", Dhivehi: "dv", Tetum: "tet", Marathi: "mr", Telugu: "te", Malayalam: "ml", Gujarati: "gu", Punjabi: "pa", Kannada: "kn", Russian: "ru", French: "fr", Spanish: "es", Portuguese: "pt" };
 
+// The Guardian turns away the browser-style user agent from a data-centre address (HTTP 403) but serves OSAP's plain,
+// honest name; seen in the 16 Dec 2026 SITREP gaps. Other sites keep the line they already answer.
+const UA_BROWSERLIKE = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0 Safari/537.36 (AXIOM-ASAP hourly refresh)";
+const UA_PLAIN = "AXIOM-ASAP hourly refresh (+https://01shane89-jpg.github.io/AXIOM-APSAP/)";
+const uaFor = (url) => { try { return /(^|\.)theguardian\.com$/i.test(new URL(url).hostname) ? UA_PLAIN : UA_BROWSERLIKE; } catch (e) { return UA_BROWSERLIKE; } };
 async function get(url, asText) {
   const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), TIMEOUT);
   try {
-    const r = await fetch(url, { signal: ctl.signal, headers: { "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0 Safari/537.36 (AXIOM-ASAP hourly refresh)", accept: "application/rss+xml, application/xml, application/json, text/xml, */*" } });
+    const r = await fetch(url, { signal: ctl.signal, headers: { "user-agent": uaFor(url), accept: "application/rss+xml, application/xml, application/json, text/xml, */*" } });
     if (!r.ok) throw new Error("HTTP " + r.status);
-    return asText ? await r.text() : await r.json();
+    if (!asText) return await r.json();
+    // Pages in a legacy Chinese encoding (the Taiwan Affairs Office serves gb2312) are decoded by the charset the server
+    // or the page names; everything else stays UTF-8 as before
+    const buf = Buffer.from(await r.arrayBuffer()), cs = charsetOf(r.headers.get("content-type"), buf);
+    return new TextDecoder(cs).decode(buf);
   } finally { clearTimeout(t); }
 }
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -103,7 +114,12 @@ async function readFeed(f) {
       if (f.search) { try { outlet = (i.source || new URL(link).hostname.replace(/^www\./, "")) + " (via Bing News search)"; } catch (e) {} }
       // a search returns outlets in any language: a non-Latin headline from an English query is left for the model to detect
       const lang = f.search && /^en\b/.test(f.lang) && /[^\u0000-\u024F\u1E00-\u1EFF\u2000-\u206F]/.test(i.title) ? "" : f.lang;
-      const { date, seen } = itemDate(isBing(f.url) ? bingDate(i.date) : i.date, f, seenAt.get(link));   // Bing: Pacific time labelled GMT
+      // date_from_link: a list page whose dates are unreliable (a pinned old item shown beside today's date) but whose links carry
+      // the publication day, as the Taiwan Affairs Office's ".../t20261216_12830317.htm" do
+      const dl = f.date_from_link && /\/t(20\d\d)(\d\d)(\d\d)_\d+\.s?html?$/.exec(link || "");
+      const { date, seen } = itemDate(dl ? dl[1] + "-" + dl[2] + "-" + dl[3] : isBing(f.url) ? bingDate(i.date) : i.date, f, seenAt.get(link));   // Bing: Pacific time labelled GMT
+      // title_cut: a list page that runs a label or the time into the headline text ("多媒体稿件，阅读全文约需 3 分钟 17:20") has it cut off
+      if (f.title_cut) i.title = i.title.replace(new RegExp(f.title_cut), "").trim();
       const o = { title: i.title, summary: i.summary.slice(0, 280), date, link, outlet, lang, via: f.search ? "search" : f.html ? "web page" : "RSS", state: !!f.state };
       // the picture the outlet's own feed offers for the item (media:thumbnail, media:content, an image enclosure): its link only
       if (i.image) o.img = i.image;
@@ -115,10 +131,17 @@ async function readFeed(f) {
       if (f.region) o.region = f.region;    // the province or island group a regional outlet covers
       if (f.pair) o._pair = true;           // one edition of a home vs abroad pair (tools/homeabroad_lib.mjs): translated first, so both editions are read
       if (f.local) o._local = true;         // a feed that mixes in other places' stories (station group, world service): kept only when it names its state or country, or a place in it
+      if (f.wire) o._wire = true;           // a national outlet that also runs world wire copy: an item about another country is left out (tools/wire_elsewhere.mjs)
       return o;
     });
     // a regional outlet counts for a country only on runs where it names it (no empty source line for each of its countries)
-    if (f.names) { for (let k = list.length - 1; k >= 0; k--) if (!ccsInText(list[k].title + " " + list[k].summary, true).includes(f.cc)) list.splice(k, 1); if (!list.length) return; }
+    // title_has: a ministry list that covers many subjects is kept for this country only where the headline names it
+    // (in its own language: geo_cc's name matcher reads Latin-script names only)
+    if (f.title_has) { const re = new RegExp(f.title_has); for (let k = list.length - 1; k >= 0; k--) if (!re.test(list[k].title)) list.splice(k, 1); if (!list.length) return; }
+    // cover_titles: for a covered country named in a non-Latin script, a headline pattern in that language does the naming check
+    // (China's defense ministry list, kept for Taiwan where the headline says 台/两岸)
+    if (f.names) { const ct = f.cover_titles && f.cover_titles[f.cc] ? new RegExp(f.cover_titles[f.cc]) : null;
+      for (let k = list.length - 1; k >= 0; k--) if (ct ? !ct.test(list[k].title) : !ccsInText(list[k].title + " " + list[k].summary, true).includes(f.cc)) list.splice(k, 1); if (!list.length) return; }
     // a US state's own outlets are kept apart ("us:TX") and written to data/live/news/us-states/<st>.js for the state view
     // detail: the list's headline is generic (the same every day); the item's own page gives the facts (tools/news_adapters.mjs).
     // A page read on an earlier run is reused; at most a few new pages a run.
@@ -127,9 +150,9 @@ async function readFeed(f) {
       for (const o of list) {
         // read again when the page reader changed since (ADAPTER_V: MND's "1 official ship" was read as 0 until 21 Nov)
         const was = seenDetail.get(o.link);
-        if (was && (ADAPTER_V[f.detail] || 1) === ((was.detail && was.detail.v) || 1)) { o.title = was.title; o.summary = was.summary; o.detail = was.detail; continue; }
+        if (was && (ADAPTER_V[f.detail] || 1) === ((was.detail && was.detail.v) || 1)) { o.title = was.title; o.summary = was.summary; o.detail = was.detail; if (was.detail && was.detail.map && !o.img) o.img = was.detail.map; continue; }
         if (reads++ >= 6) continue;
-        try { const d = ADAPTERS[f.detail](await getFeed(o.link)); if (d) { o.title = d.title; o.summary = d.summary.slice(0, 400); o.detail = d.counts ? { ...d.counts, v: ADAPTER_V[f.detail] || 1 } : true; } } catch (e) {}
+        try { const d = ADAPTERS[f.detail](await getFeed(o.link)); if (d) { o.title = d.title; o.summary = d.summary.slice(0, 400); o.detail = d.counts ? { ...d.counts, v: ADAPTER_V[f.detail] || 1 } : true; if (d.counts && d.counts.map && !o.img) o.img = d.counts.map; } } catch (e) {}
       }
     }
     // an outlet's own date older than MAX_AGE_DAYS is an archive hit (search fallbacks, front-page feeds that stopped updating),
@@ -265,7 +288,7 @@ console.log("translations reused from the history:", seed(storedTranslations("ne
 const t2 = Date.now();
 const tr = await translateAll(ord.map((i) => ({ text: i.title, lang: i.lang })));
 console.log("timing: translation", took(t2));
-ord.forEach((i, n) => { i.title_en = tr[n].en; i._t = tr[n].tool; });
+ord.forEach((i, n) => { i.title_en = tr[n].en; i._t = tr[n].tool; if (tr[n].held && !tr[n].en) i.mt_held = tr[n].held; else delete i.mt_held; });
 all.forEach((i) => {
   i.mt = /^en\b/i.test(i.lang || "") ? null : (i._t || "untranslated");
   if (i.mt && i.title_en && i.title_en === i.title) i.mt = null;   // already English under another label: shown as written
@@ -287,8 +310,10 @@ const NAME_ALIAS = { th: ["Thai"], af: ["Afghan"], so: ["Somali"], kg: ["Kyrgyz"
 // Pin each item to the first town or region its headline or summary names inside its own country (GeoNames, tools/gazetteer.mjs).
 // geo.p is the honest precision: "approx" = a town or city centre, "province" = the rough centre of a named region.
 // Items that name no place carry no geo and are not pinned.
+let gzWire = null;
 try {
   const gz = await loadGazetteer();
+  gzWire = gz;
   let placed = 0;
   for (const [cc, list] of Object.entries(items)) for (const i of list) {
     if (i.geo !== undefined) continue;
@@ -322,6 +347,18 @@ try {
     return p ? { name: p.name, lat: +p.lat.toFixed(3), lon: +p.lon.toFixed(3), prec: "province" } : null;
   }
 } catch (e) { console.error("gazetteer unavailable, items left unplaced:", e.message); }
+// A national outlet's world wire copy (Antigua.news on the Fed or Kyiv) is not that country's news: left out rather than
+// counted there. Runs with or without the gazetteer (without it, only country names, demonyms and short forms count).
+{
+  let wired = 0;
+  for (const k of Object.keys(items)) {
+    const n = items[k].length;
+    items[k] = items[k].filter((i) => !i._wire || !!(i.geo) || !wireElsewhere(gzWire, k, [i.title_en, i.summary_en, i.title].filter(Boolean).join(" \n ")));
+    wired += n - items[k].length;
+    for (const i of items[k]) delete i._wire;
+  }
+  console.log(wired, "items from national outlets' world wire copy about other countries left out");
+}
 if (!status.some((s) => s.ok)) { console.error("every news source failed"); process.exit(1); }
 // headline, link and what OSAP derived only: the outlet's summary is dropped before anything is written (tools/outlet_text.mjs)
 { const R = await loadRelevance(); for (const i of all) stripOutletText(i, R); }

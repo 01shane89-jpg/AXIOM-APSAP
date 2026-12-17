@@ -248,3 +248,52 @@ export function extraHarm(orig, en, lang) {
   for (const l of langs) if (HARM_STEMS[l].some((st) => hasStem(o, st, true))) return "";
   return m[1];
 }
+
+// A hazard the original does not name: the English says earthquake (or quake, tremor, seismic) and the original has no word for
+// one. 2026-12-06: MADLAD-400 gave AP's Spanish "Mueren cinco menores de una familia en un deslizamiento de tierra por lluvias en
+// Ecuador" (a landslide) as "Five children of a family die in an earthquake due to rains in Ecuador" for five outlets, and the
+// topic rules then filed all five under the Earthquakes data set. Judged like extraHarm: by the original's language, or by its
+// script; a Latin-script original with no language tag is judged only when it names another hazard (a landslide, a flood, a
+// collapse), so a language these lists do not cover is never rejected for its own quake word.
+const QUAKE_SRC = {
+  es: "terremoto* sismo* sísmic* temblor* seísmo* telúric* réplica* magnitud richter",
+  pt: "terremoto* sismo* sísmic* tremor* abalo* réplica* magnitude richter",
+  fr: "séisme* tremblement* sismique* secousse* réplique* magnitude richter",
+  it: "terremoto* sisma* sismic* scossa* scosse magnitudo richter",
+  de: "erdbeben* beben* seismisch* nachbeben* erdstoß* erdstösse* magnitude stärke richter",
+  nl: "aardbeving* beving* seismisch* naschok*",
+  ca: "terratrèmol* sisme* sísmic*",
+  ro: "cutremur* seism* seismic* magnitudine",
+  pl: "trzęsieni* wstrząs* sejsmiczn*",
+  cs: "zemětřesení otřes* seismick*", sk: "zemetrasen* otras* seizmick*",
+  hr: "potres* seizmi*", sr: "земљотрес* потрес* земљотрес zemljotres* potres*", bs: "zemljotres* potres*", sl: "potres*",
+  hu: "földreng* rengés* szeizmikus*", tr: "deprem* sarsıntı* artçı* sismik*", el: "σεισμ* δονησ* μετασεισμ*",
+  ru: "землетрясен* толчк* толчок* сейсм* подземн* рихтер*", uk: "землетрус* поштовх* сейсм* підземн*", bg: "земетресен* трус* сеизм* рихтер* разтърс*", mk: "земјотрес* потрес*",
+  id: "gempa* lindu guncang* seismik*", ms: "gempa* gegaran* seismik*", tl: "lindol* yanig* lumindol",
+  vi: "động_đất dư_chấn rung_chấn", sw: "tetemeko*", no: "jordskjelv* skjelv*", da: "jordskælv* skælv*", sv: "jordbävning* skalv*", fi: "maanjäris* järisty*",
+  ar: "زلزال زلزل هزه هزات ارتداديه زلازل", fa: "زلزله زمین_لرزه زمينلرزه پسلرزه لرزه", he: "רעידת רעש", ur: "زلزلہ زلزلے",
+  hi: "भूकंप भूकम्प झटके", ne: "भूकम्प भूकंप", bn: "ভূমিকম্প কম্পন",
+  th: "แผ่นดินไหว อาฟเตอร์ช็อก สั่นสะเทือน", km: "រញ្ជួយ", lo: "ແຜ່ນດິນໄຫວ", my: "ငလျင်",
+  zh: "震 规模 規模 有感", ja: "震 揺れ マグニチュード", ko: "지진 여진 규모 진도 후폭풍",
+  ka: "მიწისძვრ*", kk: "сілкін* сейсм*", ky: "жер_титир* силкин* сейсм*", tg: "заминҷунб* зилзила* сейсм*", hy: "երկրաշարժ*", mn: "газар_хөдл*", am: "የመሬት_መንቀጥቀጥ መንቀጥቀጥ",
+};
+const QUAKE_STEMS = Object.fromEntries(Object.entries(QUAKE_SRC).map(([l, s]) => [l, compile(s)]));
+// other hazards a Latin-script original may name instead (the swap this check is for), Spanish, Portuguese, French, Italian, German
+const OTHER_HAZARD = compile("deslizamiento* deslave* derrumbe* alud* aluvión* huaico* huayco* inundaci* riada* crecida* deslizamento* desmoronamento* enchente* inundaç* soterramento* glissement* éboulement* inondation* crue* coulée* frana* frane smottamento* alluvion* esondazione* erdrutsch* hangrutsch* überschwemm* hochwasser* mure* lawine*");
+export const EN_QUAKE = /\b(earthquakes?|quakes?|tremors?|seismic|aftershocks?|temblors?)\b/i;
+export function extraQuake(orig, en, lang) {
+  const m = String(en || "").match(EN_QUAKE);
+  if (!m) return "";
+  const o = fold(orig);
+  if (!o || o.includes("�")) return "";
+  if (o.includes(fold(m[1]).replace(/s$/, ""))) return "";   // the English word itself in the original
+  let langs = lang ? languagesOf(lang, QUAKE_STEMS) : [];
+  if (!lang) { const s = SCRIPTS.find(([re]) => re.test(orig)); langs = s ? s[1].filter((x) => QUAKE_STEMS[x]) : []; }
+  if (!langs.length) {
+    // Latin script, no language tag: every list is read, and the line is judged only when the original names another hazard
+    if (!/\p{Script=Latin}/u.test(orig) || !OTHER_HAZARD.some((st) => hasStem(o, st, false))) return "";
+    langs = Object.keys(QUAKE_STEMS);
+  }
+  for (const l of langs) if (QUAKE_STEMS[l].some((st) => hasStem(o, st, true))) return "";
+  return m[1];
+}

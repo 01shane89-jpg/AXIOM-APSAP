@@ -14,6 +14,10 @@ export const RULES = "cwatch-v1";
 export const QUIET_H = 72;            // the ledger's own end-of-chain silence (ledger-v1): no new report for 3 days
 const KEEP = 300;                     // row keys kept per kind, newest first (a ledger keeps far fewer rows)
 export const LEDGER_ID = /^ldg-[0-9a-f]{12}$/;
+// SILENT ZERO (nightly audit 11 Dec 2026, team claim watch family): the ledgers are rebuilt every 15 minutes (refresh-flood.yml).
+// A country ledger file older than this is stale: comparing it would tell a team "no new report for 3 days" when it is OSAP's own
+// ledger build that stopped. A stale or unreadable file is not compared; the watch counts as unchecked until a fresh file comes.
+export const LEDGER_STALE_H = 3;
 
 const ms = (d) => Date.parse(String(d || "").slice(0, 16).replace(" ", "T") + "Z");
 const one = (s, n) => String(s == null ? "" : s).replace(/<\/?[a-z][^>]*>/gi, " ").replace(/[\u0000-\u001f\u007f]+/g, " ").replace(/\s+/g, " ").trim().slice(0, n);
@@ -23,6 +27,23 @@ const rowKey = (r) => String(r[4] || "") + "|" + String(r[3] || "");
 export function findLedger(file, id) {
   if (!file || !Array.isArray(file.ledgers) || !LEDGER_ID.test(String(id || ""))) return null;
   return file.ledgers.find((l) => l && l.id === id) || null;
+}
+
+/** Hours since a country ledger file was built (its "asof"), or Infinity when it has none or cannot be read. */
+export function ledgerAgeH(file, now) {
+  const t = ms(file && file.asof);
+  return isFinite(t) ? Math.max(0, (now - t) / 36e5) : Infinity;
+}
+
+/** -> reasons (plain lines, watch ids and counts only) the claim part of a push run counts as a silent zero; [] when it did its
+    job. `checked`: watches compared this run; `unread`/`stale`: counts not compared; `miss`: { watch id: unchecked since }. */
+export function claimSilent(list, checked, unread, stale, miss, now, h = 6) {
+  const why = [];
+  if (!list || !list.length) return why;
+  if (!checked && (unread || stale)) why.push(`claims: no claim ledger could be compared (${unread} unreadable, ${stale} stale over ${LEDGER_STALE_H} h)`);
+  const late = Object.entries(miss || {}).filter(([, t]) => now - t >= h * 36e5).map(([id]) => id);
+  if (late.length) why.push(`claims: ${late.length} claim watch(es) unchecked for ${h}+ h: ${late.slice(0, 8).join(", ")}${late.length > 8 ? ", ..." : ""}`);
+  return why;
 }
 
 /** A ledger -> what the watch remembers: official and dispute row keys, each figure's latest value, the newest report time,
@@ -85,7 +106,8 @@ export function changes(prev, l, now) {
 /** The snapshot to keep after a look: the ledger's now, or the old one marked gone. */
 export function remember(prev, l, now) {
   if (l) return snapshot(l, now);
-  return prev ? { ...prev, gone: true } : null;
+  // a pin whose ledger had already left on the first look: remembered as gone, so it is not "first check" on every run forever
+  return prev ? { ...prev, gone: true } : { v: 1, rules: RULES, off: [], dis: [], figs: {}, last: "", quiet: false, n: 0, gone: true };
 }
 
 /** One alert for a pinned claim: at most `max` changes spelled out, then "and N more". */

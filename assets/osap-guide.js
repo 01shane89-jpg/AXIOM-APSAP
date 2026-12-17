@@ -178,7 +178,7 @@
         "On iPhone and iPad, notifications only work from the Home Screen app."]) +
       "<h3>Alerts when OSAP is closed</h3>" +
       ul(["On a saved watch, tap " + b("Push to phone") + ", then " + b("Allow notifications") + ". Alerts then come from OSAP itself, with no other app. On iPhone and iPad, add OSAP to the Home Screen first (Safari, Share, Add to Home Screen) and open it from that icon.",
-        "Tick " + b("Flash alerts only") + " for serious events only, then press " + b("Send to OSAP") + ". OSAP checks it within about a minute of new data arriving.",
+        "Tick " + b("Flash alerts only") + " for reported attacks, deaths and hazards only, then press " + b("Send to OSAP") + ". OSAP checks it within about a minute of new data arriving.",
         "Prefer the free ntfy app, or want both? Open " + b("Or use the free ntfy app") + " in the same panel.",
         "The watch is kept in your account on OSAP's server, not in public. An alert is a notice about a report, not a finding."]) },
 
@@ -372,7 +372,7 @@
       ul([b("Protected mode") + ": off until you turn it on. The page then contacts no outside service itself: maps, weather and search go through OSAP's own server, so those services never see your device. Traffic cameras, sync, push and the AI download stay off. Turning it on reloads OSAP.",
         b("Lock my saved work") + ": keeps your saved points, photos, areas, routes, watches, workspaces and plans encrypted on this device whenever OSAP is locked. Unlocking needs Face ID, Touch ID or Windows Hello, or a passphrase where the device cannot give those.",
         b("Staying hidden online") + ": plain advice on hiding who and where you are while using OSAP, and a check of where OSAP's server sees your device connecting from.",
-        b("Erase this device") + ": after one confirm (" + b("Erase now") + "), erases everything OSAP keeps in this browser. Opening OSAP with #panic on the end of the address shows the same confirm screen at once. Nothing is erased without that tap."]) },
+        b("Erase this device") + ": after one confirm (" + b("Erase now") + "), erases everything OSAP keeps in this browser. Opening OSAP with #panic on the end of the address shows the same confirm screen at once. Nothing is erased without that tap. " + b("Sign out") + " erases this device too: it first offers " + b("Save a copy") + " (a file locked with your passphrase, opened again with Move to another device), then " + b("Sign out and erase") + "."]) },
 
     { id: "tips", t: "Tips and the tour", h:
       ul(["Now and then a small " + b("Tip") + " at the foot of the screen suggests a tool, chosen by what you are doing: after you draw an area it suggests " + b("Area summary") + "; on Today it points out " + b("Story coverage") + "; otherwise a tool you have not used yet.",
@@ -380,6 +380,7 @@
         "Tips never cover an open window, plan or menu, never come while you are tapping or typing, and come a few times a visit at most. They keep coming until you turn them off: close a tip with its " + b("×") + ", press " + b("Turn off tips") + ", or untick " + b("Show tips") + " in Settings. Once off they stay off on this device. To turn them back on, tick " + b("Show tips") + " in Settings or press " + b("Turn tips on") + " below.",
         b("Take the tour") + " in Settings rings each toolbar button in turn and says what it is for. Most sections of this guide have " + b("Show me in the app") + ", which does the same for that feature.",
         "What you have seen and used is kept on this device only, never sent anywhere.",
+        b("Help") + " (bottom right on a computer, the round " + b("?") + " beside the toolbar on a phone) answers how to find or use a part of OSAP, from this guide only and within your plan. Its buttons point you to a tool, open this guide or show the plans; it never changes your data or settings, and it does not answer about the news. Answers are AI generated where AI is switched on; otherwise it shows the matching parts of this guide. Your question is sent to OSAP's server to answer and is not saved. " + b("−") + " makes it small again.",
         b("Your tour") + ", below, ticks off each tour step you have seen. " + b("Resume") + " picks up at the first step you have not seen, and you can tap any step to start there. A " + b("Show me in the app") + " button you have used shows a tick."]) +
       '<div class="gtour" data-gtour></div>' },
 
@@ -389,6 +390,11 @@
         "Labels: " + b("Observed") + " is an instrument reading, " + b("Reported") + " is a statement or news report that has not been confirmed.",
         "Government figures are claims too. Outlets tagged " + b("State media") + " carry a government's own statements.",
         "Figures such as casualties are shown as reported by the source."]) +
+      "<h3>Prove it stopped before you call it dark</h3>" +
+      ul(["Silence is not a finding. When something that usually reports stops showing up, the first question is whether it really stopped or whether we just stopped hearing it.",
+        "Before OSAP calls anything dark, it checks whether that thing is still reporting somewhere else. If it is, it did not stop, and OSAP says so.",
+        "A gap can be a source that is down, a slow update or a place nobody covers. OSAP shows those as gaps in what it holds, not as a choice someone made.",
+        "Use the same habit yourself: before you read meaning into a missing report, look for it in another source."]) +
       "<h3>Source links</h3>" +
       ul(["Each report links to the original. Open it to read the source in full.",
         b("Machine translated") + " means OSAP translated the headline; check the original for the exact words."]) +
@@ -584,5 +590,7 @@
     D.head.appendChild(css);
   }
 
-  W.OSAP_GUIDE = { open: open, close: close, isOpen: function () { return !!box && !box.hidden; }, sections: function () { return S.map(function (s) { return { id: s.id, title: s.t }; }); } };
+  W.OSAP_GUIDE = { open: open, close: close, isOpen: function () { return !!box && !box.hidden; }, sections: function () { return S.map(function (s) { return { id: s.id, title: s.t }; }); },
+    /* the sections with their text, read by tools/build_help_kb.mjs to build the help chat's guide extracts (tools/help_kb.json) */
+    content: function () { return S.map(function (s) { return { id: s.id, title: s.t, html: s.h }; }); } };
 })();

@@ -136,7 +136,7 @@
   if (!map || !L) { W.OSAP_DZSO = { core: CORE }; return; }
   var METEO = "https://api.open-meteo.com/v1/forecast";
   var POSTPASS = "https://postpass.geofabrik.de/api/interpreter";
-  var OVERPASS = ["https://overpass-api.de/api/interpreter", "https://overpass.private.coffee/api/interpreter", "https://maps.mail.ru/osm/tools/overpass/api/interpreter", "https://overpass.kumi.systems/api/interpreter"];
+  var OVERPASS = ["https://overpass-api.de/api/interpreter", "https://overpass.private.coffee/api/interpreter", "https://overpass.kumi.systems/api/interpreter"];
   var KEY = "osap-dzso", HOSP_R = 80000, HOSP_N = 6, HZ_MARGIN = 50, HZ_FAR = 10000;
   /* the kinds searched out to HZ_FAR, not just round the DZ */
   var FAR = { power: 1, mast: 1, wind: 1 };
@@ -729,7 +729,7 @@
     else if (ST.hosp && !ST.hosp.list.length) h += '<p class="obs">No named hospital in OSAP\'s stored copy within ' + fmtM(HOSP_R) + (ST.hosp.missing.length ? " (not yet stored: " + esc(ST.hosp.missing.join(", ")) + ")" : "") + ". Use the medical plan for a wider search.</p>";
     else if (ST.hosp) h += '<div class="tw"><table><thead><tr><th>Hospital</th><th>From the PI</th><th>Air at ' + LIM.kn + " kt</th>" + (ST.gnd.on ? "<th>By road</th>" : "") + "<th>Emergency dept.</th></tr></thead><tbody>" +
       ST.hosp.list.map(function (x, i) {
-        return '<tr' + (ST.gnd.on && ST.gnd.sel === i && (ST.gnd.rt || ST.gnd.rtBusy) ? ' class="tot"' : "") + '><td><a href="' + esc(x.url) + '" target="_blank" rel="noopener">' + esc(x.name) + "</a>" + (x.local ? '<br><span class="obs">' + esc(x.local) + "</span>" : "") + "</td><td>" + fmtM(x.m) + " " + compass(x.brg) + " (" + dir3(x.brg) + "°)</td><td>" +
+        return '<tr' + (ST.gnd.on && ST.gnd.sel === i && (ST.gnd.rt || ST.gnd.rtBusy) ? ' class="tot"' : "") + '><td><a href="' + esc(x.url) + '" target="_blank" rel="noopener noreferrer">' + esc(x.name) + "</a>" + (x.local ? '<br><span class="obs">' + esc(x.local) + "</span>" : "") + "</td><td>" + fmtM(x.m) + " " + compass(x.brg) + " (" + dir3(x.brg) + "°)</td><td>" +
           Math.max(1, Math.round(x.m / (LIM.kn * KT) / 60)) + " min</td>" +
           (ST.gnd.on ? "<td>" + (ST.gnd.busy ? "…" : esc(roadTxt(x))) + (x.road && !ST.gnd.busy ? ' <button type="button" data-dz="groute" data-i="' + i + '" aria-pressed="' + (ST.gnd.sel === i && !!ST.gnd.rt) + '">Route</button>' : "") + "</td>" : "") +
           "<td>" + (x.er === "yes" ? "Mapped yes" : x.er === "no" ? "Mapped no" : "Not mapped") + (x.heli ? ", helipad" : "") + "</td></tr>";
@@ -758,7 +758,7 @@
       '<p class="obs">' + (ST.saved ? "Kept with this drop zone in this browser only." : "Save the drop zone to keep these in this browser.") + " Do not type personal phone numbers here.</p>";
   }
   function secMethod() {
-    return '<h3>Method and sources</h3><p class="obs">Winds and weather: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> model forecast. Hazards: <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors (Geofabrik Postpass, else Overpass). Hospitals: OSAP\'s stored OpenStreetMap copy. Light: OSAP night illumination. Magnetic declination: WMM2025. ' +
+    return '<h3>Method and sources</h3><p class="obs">Winds and weather: <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo</a> model forecast. Hazards: <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a> contributors (Geofabrik Postpass, else Overpass). Hospitals: OSAP\'s stored OpenStreetMap copy. Light: OSAP night illumination. Magnetic declination: WMM2025. ' +
       "Fixed rules, no AI. A planning aid for the DZSO: not an official drop zone survey, not analyst-approved; the limits are the DZSO's own settings.</p>";
   }
 

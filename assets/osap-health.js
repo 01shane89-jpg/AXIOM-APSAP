@@ -20,13 +20,14 @@
     ".ohp .hk,.ohp .ohl.down{color:var(--bad,#C0392B)}.ohp .ha,.ohp .ohl.amber{color:var(--warn,#B7800F)}" +
     ".ohb .ohx{text-transform:none;letter-spacing:0;font-weight:500;max-width:46vw;overflow:hidden;text-overflow:ellipsis}" +
     "@media (max-width:1599px){#osap-health .ohx{display:none}}.ohp p{margin:6px 0}.ohp a{color:inherit}.ohp .obs{color:var(--muted);font-size:11.5px}" +
+    "header.ohp-on{z-index:1250}" +
     ".ohp{max-height:calc(100vh - 120px);overflow-y:auto;overscroll-behavior:contain}.ohq{margin:6px 0}" +
     ".ohq summary{cursor:pointer;padding:6px 0;min-height:24px}.ohq summary .obs{font-weight:400}";
   document.head.appendChild(css);
 
   /* one badge in the map header (after the OSAP name) and one on the Today screen (after its date line); Today is drawn by
      assets/osap-today.js and can be redrawn, so mount() runs again on every redraw of the badge */
-  var panel = null, panelOf = "", H = null, EV = null, readAt = 0, qOpen = false;
+  var panel = null, panelOf = "", H = null, EV = null, readAt = 0, qOpen = false, saved = false, retryT = 0, retries = 0;
   function makeBadge(id) {
     var w = document.createElement("span"); w.className = "ohw"; w.id = id;
     w.innerHTML = '<button type="button" class="ohb" aria-expanded="false" aria-haspopup="dialog"><i aria-hidden="true"></i><span>Data …</span></button>';
@@ -78,6 +79,9 @@
       else if (ref - t > max * 60000) why = "last updated " + ago(now - t) + " ago";
       else if (f.src && f.src.ok + f.src.fail >= 4 && f.src.fail > f.src.ok) why = f.src.fail + " of " + (f.src.ok + f.src.fail) + " sources failing";
       else if (f.minItems > 0 && typeof f.n === "number" && f.n < f.minItems) why = f.n + " items";
+      else if (f.behind && f.behind.n > 0) why = f.behind.n + " of " + f.behind.of + " countries behind (" + f.behind.list.join(", ") + (f.behind.n > f.behind.list.length ? ", …" : "") + ")";
+      /* one region of a job that counts by region sits at 0 (health_lib regionZeros, zeroWhy) */
+      else if (f.zero && f.zero.length) why = f.zero.slice(0, 3).map(function (x) { return x.name + " at 0 for " + x.days + " days (last above 0 on " + x.last + ")"; }).join(", ") + (f.zero.length > 3 ? " and " + (f.zero.length - 3) + " more" : "");
       if (why) probs.push({ name: f.name || f.id, why: why, key: !!f.key });
     });
     /* a scheduled data job past its limit (health_lib lateJobs) is named like a late minor feed: amber, never a phone alert */
@@ -116,6 +120,13 @@
     else {
       lab = EV.stall ? "Data " + ago(now - EV.at) + " old" : "Data " + ago(now - EV.at);
       title = EV.line + " Tap for details.";
+      /* the network failed and this device's saved copy answered (sw.js savedCopy): its age says when this device last
+         checked, not that OSAP stopped, so it is not shown red as a stall; load() tries the network again shortly */
+      if (saved && EV.stall) {
+        EV.state = "amber"; EV.short = "offline copy";
+        EV.line = "Could not reach OSAP. Showing the copy this device saved " + ago(now - EV.at) + " ago; checking again.";
+        lab = "Data " + ago(now - EV.at) + " old"; title = EV.line + " Tap for details.";
+      }
     }
     /* the late feed is named on the badge itself (the header copy drops it under 1600 px, where it wrapped the header to two
        rows on laptops; the dot stays amber and the pop-up names it; the Today copy keeps it) */
@@ -137,7 +148,8 @@
     if (!EV) h += '<p>The data health file could not be read' + (navigator.onLine === false ? " (offline)." : ".") + "</p>";
     else {
       h += "<p>Last refresh " + esc(when(EV.at)) + " (" + ago(now - EV.at) + " ago). Refreshes run about every 15 to 25 minutes.</p>";
-      if (EV.stall) h += '<p class="hk"><strong>No new data for ' + ago(now - EV.at) + ".</strong> Everything below is at least that old.</p>";
+      if (EV.stall && saved) h += '<p class="ha"><strong>' + esc(EV.line) + "</strong> Everything below is at least that old.</p>";
+      else if (EV.stall) h += '<p class="hk"><strong>No new data for ' + ago(now - EV.at) + ".</strong> Everything below is at least that old.</p>";
       else h += '<p class="ohl ' + EV.state + '"><strong>' + esc(EV.line) + "</strong></p>";
       var fp = EV.probs.filter(function (p) { return !p.job; });
       if (fp.length) {
@@ -157,6 +169,11 @@
           late.map(function (j) { return '<li class="ha"><strong>' + esc(j.name) + "</strong>: " + (j.last ? "last succeeded " + ago(now - Date.parse(j.last)) + " ago" : "no successful run on record") + "</li>"; }).join("") +
           (jerr ? "<li><strong>Scheduled job check</strong>: " + esc(jerr) + "</li>" : "") + "</ul>";
       } else if (jl.length) h += '<p class="obs">All ' + jl.length + " scheduled data jobs have run on time.</p>";
+      /* steps cut off inside a green run (tools/health_lib.mjs stepOutcomes): named here so a step that keeps hitting its time
+         limit is seen; the feeds it feeds already turn the badge amber once they are late */
+      var sf = ((H.steps && H.steps.list) || []).filter(function (x) { return x && x.ok === false; });
+      if (sf.length) h += '<p><strong>Cut off in the last run</strong></p><ul class="ohops">' + sf.map(function (x) {
+        return '<li class="ha"><strong>' + esc(x.name) + "</strong>: did not finish" + (x.failSince && parseStamp(x.failSince) ? " since " + ago(now - parseStamp(x.failSince)) + " ago" : "") + "</li>"; }).join("") + "</ul>";
       if (qn) {
         ql.sort(function (a, b) { return ((a && a.days) || 0) - ((b && b.days) || 0) || String(a && a.name).localeCompare(String(b && b.name)); });
         var more = qn - ql.length;
@@ -182,9 +199,13 @@
     var cur = panel && panel.parentNode;
     if (open === undefined) open = !(panel && cur === w);
     if (panel) { if (cur && cur.firstChild) cur.firstChild.setAttribute("aria-expanded", "false"); panel.remove(); panel = null; panelOf = ""; }
+    /* the header is a stacking context (sticky, z-index 900) and the map's tool rail (#atk-tools, z-index 1000) sits above it,
+       so a panel opened from the header badge went under the rail on phones. Lift the header only while its panel is open. */
+    var hdrs = document.querySelectorAll("header.ohp-on"); for (var i = 0; i < hdrs.length; i++) hdrs[i].classList.remove("ohp-on");
     if (open && w) {
       panel = document.createElement("div"); panel.className = "ohp"; panel.setAttribute("role", "dialog"); panel.setAttribute("aria-label", "Data health");
-      w.appendChild(panel); panelOf = w.id; w.firstChild.setAttribute("aria-expanded", "true"); fillPanel();
+      w.appendChild(panel); panelOf = w.id;
+      var hd = w.closest && w.closest("header"); if (hd) hd.classList.add("ohp-on"); w.firstChild.setAttribute("aria-expanded", "true"); fillPanel();
       /* keep the panel on screen: shift it left when the badge sits near the right edge */
       var r = panel.getBoundingClientRect(), over = r.right - (window.innerWidth - 8);
       if (over > 0) panel.style.left = -Math.min(over, r.left - 8) + "px";
@@ -208,15 +229,24 @@
   }
   function load() {
     readAt = Date.now();
-    var done = function (j) {
-      if (j && typeof j === "object" && j.asof && !(H && parseStamp(H.asof) > parseStamp(j.asof))) H = j;
+    var done = function (j, fromSaved) {
+      if (j && typeof j === "object" && j.asof && !(H && parseStamp(H.asof) > parseStamp(j.asof))) { H = j; saved = !!fromSaved; }
+      else if (!fromSaved && j) saved = false;
+      clearTimeout(retryT);
+      /* a saved copy or a failed read is tried again soon (15 s, 30 s, then 60 s), not only at the 5-minute re-read */
+      if (fromSaved || !j) retryT = setTimeout(load, Math.min(60000, 15000 * Math.pow(2, retries++)));
+      else retries = 0;
       draw();
     };
     if (!window.fetch) return done(window.OSAP_HEALTH);
     var ac = window.AbortController ? new AbortController() : null, t = ac && setTimeout(function () { ac.abort(); }, 20000);
     fetch("data/live/health.json?fresh=1", { cache: "no-store", signal: ac ? ac.signal : undefined })
-      .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
-      .then(done, function () { done(H || window.OSAP_HEALTH); })
+      .then(function (r) {
+        if (!r.ok) throw new Error(r.status);
+        var sv = r.headers && r.headers.get("x-osap-saved-copy") === "1";
+        return r.json().then(function (j) { done(j, sv); });
+      })
+      .catch(function () { done(null, true); })
       .then(function () { if (t) clearTimeout(t); });
   }
   tidy();

@@ -167,7 +167,7 @@
       function whoShort(r) { return r.outlet + (r.cc ? " · " + cName(r.cc) : "") + (r.kind === "state" ? " · state media, a claim" : r.kind === "public" ? " · public broadcaster" : ""); }
       // first report
       if (m.first) {
-        y = head(C.first, "FIRST REPORT OSAP HOLDS", y + 10);
+        y = head(C.first, "EARLIEST REPORT OSAP HOLDS", y + 10);
         y = line(zulu(m.first.t) + " · " + who(m.first), "600 30px " + FONT, C.ink, y, 2);
         y = line("“" + m.first.head + "”" + (m.first.mt ? " (machine translated)" : ""), "400 32px " + FONT, C.ink, y + 4, 4);
         y = line(host(m.first.link), "500 26px " + FONT, C.muted, y + 2, 1) + 22 + G;

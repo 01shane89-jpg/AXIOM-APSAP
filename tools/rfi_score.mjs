@@ -6,6 +6,9 @@
 //  refound: the passes are split by UTC day (odd days, even days). Sites and fixes are built from each half alone, graded (conf-v1),
 //    and looked for in the other half within REFOUND_KM. The share found again, by grade, both ways added up. A half has half the
 //    passes, so these rates read low against the full window; what matters is that they hold or rise, and that High stays above Low.
+//    ex-v1 (Shane 11 Dec 2026: each number gets the one that would show it lying): beside each rate, the same sites moved 250 km
+//    east and west (chance, the average of the two), and the excess (found again minus chance), a count of real repeats. A rate
+//    can climb only because sites grow denser; the excess cannot.
 //  known: each working in-band radar in the answer key (tools/rfi_refs.mjs, Sentinel-1 can hear it): the distance from it to the
 //    nearest site (its fix where it has one), and whether that site is placed.
 //  placed: how many sites have a fix, and the median long semi-axis of their 95 % ellipses.
@@ -27,10 +30,13 @@ function half(scenes, kept, parity, now) {
 }
 function refound(a, b) {
   const out = {};
+  const near = (P) => b.some((x) => { const Q = pos(x); return Math.abs(Q.la - P.la) < 0.5 && km(P.la, P.lo, Q.la, Q.lo) <= REFOUND_KM; });
   for (const s of a) {
-    const g = s.cf.g, o = out[g] || (out[g] = [0, 0]), P = pos(s);
+    const g = s.cf.g, o = out[g] || (out[g] = [0, 0, 0]), P = pos(s), kx = 111.32 * Math.max(0.05, Math.cos((P.la * Math.PI) / 180));
     o[1]++;
-    if (b.some((x) => { const Q = pos(x); return Math.abs(Q.la - P.la) < 0.5 && km(P.la, P.lo, Q.la, Q.lo) <= REFOUND_KM; })) o[0]++;
+    if (near(P)) o[0]++;
+    // chance: the same site moved 250 km east and west (ex-v1)
+    for (const sh of [250, -250]) if (near({ la: P.la, lo: ((((P.lo + sh / kx + 180) % 360) + 360) % 360) - 180 })) o[2] += 0.5;
   }
   return out;
 }
@@ -39,7 +45,8 @@ function refound(a, b) {
  *  refs/af: the answer key (may be null). Returns a small object of numbers. */
 export function scorecard({ sites, scenes, kept = [], refs = null, af = [], now = Date.now() }) {
   const A = half(scenes, kept, 0, now), B = half(scenes, kept, 1, now), r1 = refound(A, B), r2 = refound(B, A), rf = {};
-  for (const g of ["high", "moderate", "low"]) rf[g] = [(r1[g] || [0, 0])[0] + (r2[g] || [0, 0])[0], (r1[g] || [0, 0])[1] + (r2[g] || [0, 0])[1]];
+  // per grade: [found again, sites, chance]
+  for (const g of ["high", "moderate", "low"]) { const x = r1[g] || [0, 0, 0], y = r2[g] || [0, 0, 0]; rf[g] = [x[0] + y[0], x[1] + y[1], x[2] + y[2]]; }
   const fx = sites.filter((s) => s.fix && isFinite(s.fix.a)).map((s) => s.fix.a).sort((p, q) => p - q);
   const grades = { high: 0, moderate: 0, low: 0 };
   for (const s of sites) if (s.cf && grades[s.cf.g] != null) grades[s.cf.g]++;
@@ -66,7 +73,7 @@ export function scoreDue(hist, now = Date.now()) {
 
 /** one log line, numbers only */
 export function scoreLine(c) {
-  const pc = (x) => (x && x[1] ? Math.round((100 * x[0]) / x[1]) + "% of " + x[1] : "-");
+  const pc = (x) => (x && x[1] ? Math.round((100 * x[0]) / x[1]) + "% of " + x[1] + (x.length > 2 ? ` vs ${Math.round((100 * x[2]) / x[1])}% chance (excess ${Math.round(x[0] - x[2])})` : "") : "-");
   return `scorecard ${c.v}: refound high ${pc(c.refound.high)}, moderate ${pc(c.refound.moderate)}, low ${pc(c.refound.low)}; ` +
     `grades ${c.grades.high}/${c.grades.moderate}/${c.grades.low}; placed ${c.placed} (median ellipse ${c.medA ?? "-"} km)` +
     (c.known ? "; in-band reference radars " + c.known.map((k) => `${k[0]} ${k[1] ?? "-"} km${k[2] ? " placed" : ""}`).join(", ") : "") +

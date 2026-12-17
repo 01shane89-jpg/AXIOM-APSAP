@@ -1,0 +1,55 @@
+name: Refresh tip and cue
+
+# Tip and cue (tools/refresh_tipcue.mjs, rules tipcue-v1 in assets/osap-tipcue-lib.js, Shane 16 Dec 2026): every hour, for every
+# aircraft gone quiet (live-air/dark.json) and ship gone quiet or back after a gap (live-ais/darkships.json), which Sentinel-2,
+# Landsat and (ships) Sentinel-1 passes saw its likely area while it was dark, whether each is usable, and the next expected passes
+# while it is still dark. tipcue.json (the page's file) and state.json (the job's memory: targets kept 7 days after their window,
+# so late catalog entries are still found) are written to the live-tipcue branch, one commit replaced each time so the branch
+# never grows. Nothing is committed to main.
+# OWNER-ONLY (tools/locked.mjs "tipcue"): its inputs are owner-only, so they are opened inside the job, and every file it writes
+# is sealed for the owner key (tools/seal_owner.mjs) before it is pushed; the public branch holds only ciphertext. The owner's
+# page reads tipcue.json through netlify/edge-functions/osap-locked.js (/locked/live-tipcue/tipcue.json).
+# Planted case: tools/tipcue_planted.json (a made-up aircraft and ship dark while real passes went over) runs every time; when it
+# does not fire the files are still published (the page then hides the job's result) and the last step goes red.
+on:
+  schedule:
+    - cron: "37 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: refresh-tipcue-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  tipcue:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 20
+      - name: Build and publish
+        env:
+          # main publishes to live-tipcue, the page's source; a test run on any other branch publishes to live-tipcue-test
+          TARGET: ${{ github.ref == 'refs/heads/main' && 'live-tipcue' || 'live-tipcue-test' }}
+          OSAP_OWNER_KEY: ${{ secrets.OSAP_OWNER_KEY }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          mkdir -p /tmp/tipcue/prev
+          git fetch -q --depth=1 origin "$TARGET" 2>/dev/null && git archive FETCH_HEAD | tar -x -C /tmp/tipcue/prev 2>/dev/null || true
+          node tools/seal_owner.mjs --open --drop /tmp/tipcue/prev
+          node tools/refresh_tipcue.mjs /tmp/tipcue/out /tmp/tipcue/prev
+          node tools/seal_owner.mjs /tmp/tipcue/out/tipcue.json /tmp/tipcue/out/state.json
+          node tools/seal_owner.mjs --check /tmp/tipcue/out/tipcue.json /tmp/tipcue/out/state.json
+          git worktree add -q --detach /tmp/tipcuewt
+          cd /tmp/tipcuewt && git checkout -q --orphan tipcue && git rm -rfq . 2>/dev/null; cp /tmp/tipcue/out/tipcue.json /tmp/tipcue/out/state.json . && git add tipcue.json state.json &&
+            git commit -qm "Tip and cue $(date -u +%FT%H:%MZ)" && git push -q -f origin "HEAD:refs/heads/$TARGET"
+      - name: Planted case fired
+        run: |
+          if [ -f /tmp/tipcue/out/proof-failed ]; then echo "::error::Tip and cue planted case did not fire: $(cat /tmp/tipcue/out/proof-failed)"; exit 1; fi
+          echo "Planted case fired."

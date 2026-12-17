@@ -1,8 +1,6 @@
-{"cc":"tt","at":"2026-11-13T11:46:26Z","base":"2026-11-13T11:45:05Z","m":[
+{"cc":"tt","at":"2026-12-12T03:59:32Z","base":"2026-12-12T03:55:04Z","m":[
 ["n10152510013",10.68211,-61.57909,{"communication:mobile_phone":"yes","man_made":"mast","tower:construction":"lattice","tower:type":"communication"}],
 ["n10778804652",10.43765,-61.44548,{"communication:GPRS":"yes","communication:HSPA":"yes","communication:HSPA+":"yes","communication:dc-hspa":"yes","communication:edge":"yes","communication:gsm":"yes","communication:lte":"yes","communication:lte+":"yes","communication:nr":"yes","communication:umts":"yes","man_made":"tower","name":"bmobile McBean Cell Site","tower:construction":"lattice","tower:type":"communication"}],
-["n11044612787",11.20289,-60.63367,{"man_made":"tower","name":"Digicel Cell Site","tower:type":"communication"}],
-["n11044691103",11.1946,-60.67715,{"man_made":"tower","name":"Digicel cell site","tower:type":"communication"}],
 ["n11090608378",10.41536,-61.48571,{"communication:gsm":"yes","communication:lte":"yes","communication:umts":"yes","man_made":"tower","name":"bmobile IPSL cell site","tower:construction":"pole","tower:type":"communication"}],
 ["n11560305890",10.44432,-61.4463,{"man_made":"tower","name":"Digicel Mc Bean Cell Site","tower:construction":"monopole","tower:type":"communication"}],
 ["n12099043391",10.72671,-61.30678,{"man_made":"tower","name":"TSTT Morne Bleu Radio & Tropospheric Scatter Station","tower:construction":"lattice","tower:type":"communication"}],
@@ -39,8 +37,6 @@
 ["n8144055889",10.69755,-61.54018,{"communication:radio":"yes","man_made":"mast","tower:type":"communication"}],
 ["n8144055890",10.69743,-61.53955,{"communication:radio":"yes","man_made":"mast","tower:type":"communication"}],
 ["n8750762725",10.41447,-61.47267,{"communication:GPRS":"yes","communication:HSPA":"yes","communication:HSPA+":"yes","communication:edge":"yes","communication:gsm":"yes","communication:lte":"yes","communication:lte+":"yes","communication:umts":"yes","man_made":"tower","name":"Digicel Point Lisas North Cell Site","tower:construction":"monopole","tower:type":"communication"}],
-["n8754343817",11.18219,-60.80793,{"communication:GPRS":"yes","communication:HSPA":"yes","communication:HSPA+":"yes","communication:edge":"yes","communication:gsm":"yes","communication:lte":"yes","communication:lte+":"yes","communication:umts":"yes","man_made":"tower","name":"Digicel Buccoo","tower:construction":"monopole","tower:type":"communication"}],
-["n8754362135",11.17741,-60.74633,{"man_made":"tower","name":"bmobile & Digicel Shaw Park Cell Site","tower:construction":"lattice","tower:type":"communication"}],
 ["n8805101010",10.39356,-61.36268,{"man_made":"tower","name":"bmobile Gran Couva Cell Site","tower:construction":"lattice","tower:type":"communication"}],
 ["n8805101011",10.39502,-61.36555,{"man_made":"tower","name":"Digicel Gran Couva Cell Site","tower:type":"communication"}],
 ["n8805103513",10.49564,-61.06774,{"man_made":"tower","name":"Digicel Brigand Hill Cell Site","tower:construction":"building","tower:type":"communication"}],
@@ -64,6 +60,7 @@
 ["n8921484673",10.39604,-61.47688,{"man_made":"tower","name":"bmobile Pt. Lisas","tower:construction":"lattice","tower:type":"communication"}],
 ["n8980013588",10.41519,-61.4735,{"communication:gsm":"yes","communication:lte":"yes","communication:umts":"yes","man_made":"tower","name":"bmobile Atlantic Plaza Rooftop Cell Site","tower:construction":"freestanding","tower:type":"communication"}],
 ["w303414245",10.57091,-61.4156,{"man_made":"tower","name":"Digicel UBHS Cellsite","tower:type":"communication"}],
+["w303414485",10.64215,-61.3846,{"man_made":"tower","name":"Digicel, Macoya cellsite","tower:type":"communication"}],
 ["w303414603",10.6426,-61.36904,{"man_made":"tower","tower:type":"communication"}],
 ["w303415819",10.63338,-61.43287,{"communication:mobile_phone":"yes","man_made":"tower","name":"Digicel, El Socorro cellsite","tower:construction":"metal","tower:type":"communication"}],
 ["w303416017",10.65175,-61.45177,{"man_made":"tower","name":"Digicel, San Juan Cellsite","tower:type":"communication"}],

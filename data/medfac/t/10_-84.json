@@ -66,7 +66,7 @@
 ["w1467157395",10.36029,-83.75003,"cr",{"name":"Clínica CCSS Cariari","amenity":"hospital","healthcare":"hospital","operator":"CCSS","operator:type":"public","addr:street":"Calle La Clínica","addr:city":"Cariari"}],
 ["w1491651569",11.99006,-83.69156,"ni",{"name":"Helipuerto Base Naval El Bluff","name:en":"Bluefields Bluff Heliport","aeroway":"helipad","surface":"paved","wikidata":"Q139068060"}],
 ["w224053164",10.20083,-83.47997,"cr",{"name":"Clínica CCSS Carmen","amenity":"clinic","healthcare":"clinic","emergency":"yes","operator":"CCSS","operator:type":"public","addr:city":"Reventazón"}],
-["w232184207",11.99104,-83.77408,"ni",{"name":"Bluefields Airport","operator:type":"public","addr:city":"Bluefields","aeroway":"aerodrome","icao":"MNBL","iata":"BEF","aerodrome:type":"public","wikidata":"Q598724"}],
+["w232184207",11.99104,-83.77408,"ni",{"name":"Aeropuerto de Bluefields","name:en":"Bluefields Airport","operator:type":"public","addr:city":"Bluefields","aeroway":"aerodrome","icao":"MNBL","iata":"BEF","aerodrome:type":"public","wikidata":"Q598724"}],
 ["w285819751",10.08899,-83.34071,"cr",{"name":"Clínica CCSS Batán","amenity":"hospital","healthcare":"hospital","emergency":"yes","operator":"CCSS","operator:type":"public","addr:street":"Vía 804","addr:city":"Batán"}],
 ["w302489004",10.76976,-83.58628,"cr",{"name":"Ebais Colorado Sur","amenity":"clinic","healthcare":"clinic","operator":"CCSS","operator:type":"public","addr:city":"Colorado"}],
 ["w302499367",10.77229,-83.59569,"cr",{"name":"Ebais Colorado","amenity":"clinic","healthcare":"clinic","operator":"CCSS","operator:type":"public","addr:city":"Colorado"}],

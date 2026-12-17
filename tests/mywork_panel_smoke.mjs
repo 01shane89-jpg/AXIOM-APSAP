@@ -47,6 +47,9 @@ const pressMine = (p) => p.click('#atk-tools [data-atk="mine"]');
 
 for (const vp of [{ width: 1400, height: 900, tag: "desktop" }, { width: 390, height: 844, tag: "phone", mobile: true }]) {
   const ctx = await browser.newContext({ serviceWorkers: "block", viewport: { width: vp.width, height: vp.height }, isMobile: !!vp.mobile, hasTouch: !!vp.mobile });
+  /* the classic desktop layout, where My places sits in this panel; the desktop layout's left column holds it instead and has its
+     own test (tests/desk_layout_smoke.mjs) */
+  await ctx.addInitScript(() => { try { localStorage.setItem("osap-desk", "off"); } catch (e) {} });
   await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.abort());
   await ctx.addInitScript(() => { try { localStorage.setItem("osap-home", "map"); } catch (e) {} });
   let { p, errors } = await open(ctx);

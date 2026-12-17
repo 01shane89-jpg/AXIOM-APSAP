@@ -19,6 +19,8 @@
 //   - in a Thai headline, adds a death, a foreign currency or a country the Thai does not name (tools/mt_thai.mjs: Amarin TV's
 //     ambushed and badly hurt mayor as "shot and killed", Naewna's 10 ล้าน baht as "10 million rupees", The Standard's NSC
 //     secretary-general as "Mr. Lee Myung-bak" with "the United States", ใต้, the Deep South, as "South Korea", 2026-11-20);
+//   - in a Chinese headline, drops a "do not" (CNA's 籲川普勿延遲軍售, "urge Trump not to delay arms sales", as "Urge Trump to Delay
+//     Arms Sales", 2026-12-17; tools/mt_zh.mjs zhNegationLost);
 //   - in a Chinese headline, keeps one noun of a combined 機艦 count of aircraft and ships, or adds an aircraft carrier
 //     (tools/mt_zh.mjs: CNA's 中共17機艦船 as "17 ships", FTNN's 15共機艦 as "15 aircraft", "14 aircraft carriers", 2026-11-20);
 //   - gives a Korean, Chinese or Japanese amount on the wrong scale (Hankyoreh's 1억 원, 100 million won, as "1 million won"), or
@@ -36,6 +38,9 @@
 // English titles, a broadcaster's YouTube channel): it is shown as written and never given to the model, which on 2026-11-08
 // had "translated" 2,039 such English headlines, moving dates ("28-10-2026" to "28-10-2027") and cutting them short.
 // lowConfidence() reads the model's own score (tools/mt/madlad.py MT_SCORES=1): below MT_MIN_SCORE a line is treated as invented.
+//   - makes an actor the original does not name say or do something, or turns a denunciation into a denial (tools/mt_actor_added.mjs:
+//     Mediafax's "two tankers hit by projectiles" as "Iran says it fired missiles at two oil tankers", HCH's "Irán denuncia" as "Iran
+//     Denies", 2026-12-13);
 //   - names a month the original does not give ("5 พ.ย. 69", 5 November 2026, as "5th of July, 69"; "２７日", the 27th, as
 //     "27 July"): the original must carry that month's name (tools/mt_months.mjs) or its number.
 // Pure: no network; the only file read is the Thai place list (tools/mt/th_places.json), once at load. Used by tools/translate.mjs (new and cached translations), tools/history.mjs and
@@ -43,13 +48,15 @@
 
 import { MONTHS } from "./mt_months.mjs";
 import { WEEKDAYS } from "./mt_weekdays.mjs";
-import { extraCount, extraHarm, numberWordValues } from "./mt_facts.mjs";
+import { extraCount, extraHarm, extraQuake, numberWordValues } from "./mt_facts.mjs";
 import { missingThaiPlace } from "./th_places.mjs";
 import { thaiDeathAdded, thaiCurrencyAdded, thaiCountryAdded, thaiVictimWrong } from "./mt_thai.mjs";
-import { zhCombinedCountLost, zhCarrierAdded } from "./mt_zh.mjs";
+import { zhCombinedCountLost, zhCarrierAdded, zhNegationLost } from "./mt_zh.mjs";
 import { cjkAmountWrong, koNameWrong, cjkMonthAdded, koCountryLost, koCountryAdded } from "./mt_ko.mjs";
 import { zjCountryLost, zjCountryAdded } from "./mt_cjk_country.mjs";
 import { termMissing, countryAdded, hedgeLost, verdictAdded } from "./mt_glossary.mjs";
+import { actorLost } from "./mt_actors.mjs";
+import { actorAdded, stanceFlipped } from "./mt_actor_added.mjs";
 
 // any script's decimal digits as ASCII ("২০০১" -> "2001"), so a year written in Bengali or Thai digits is recognised
 export function asciiDigits(s) {
@@ -116,6 +123,9 @@ export function mtSuspect(orig, en, now = Date.now(), lang = "") {
   if (c) return "casualty count " + c + " not in the original";
   const h = extraHarm(orig, en, lang);
   if (h) return "\"" + h + "\" not in the original";
+  // an earthquake the original does not name (a landslide given as "earthquake", 2026-12-06; tools/mt_facts.mjs extraQuake)
+  const qk = extraQuake(orig, en, lang);
+  if (qk) return "\"" + qk + "\" not in the original";
   // Thai: a death, a foreign currency or a country the Thai does not have (tools/mt_thai.mjs)
   const td = thaiDeathAdded(orig, en);
   if (td) return "\"" + td + "\" not in the original";
@@ -130,6 +140,9 @@ export function mtSuspect(orig, en, now = Date.now(), lang = "") {
   if (zc) return zc + " not in the original";
   const zk = zhCombinedCountLost(orig, en);
   if (zk) return "count of aircraft and ships: " + zk + " left out";
+  // a Chinese "do not" (勿, 不要) the English drops, which turns the headline around (tools/mt_zh.mjs, SITREP gap 17 Dec 2026)
+  const zn = zhNegationLost(orig, en);
+  if (zn) return "the original's \"" + zn + "\" (do not) left out";
   // Korean, Chinese, Japanese: an amount on the wrong scale (억, 만), or a Korean name that is another person's (tools/mt_ko.mjs)
   const am = cjkAmountWrong(orig, en);
   if (am) return "amount " + am + " not in the original";
@@ -154,6 +167,14 @@ export function mtSuspect(orig, en, now = Date.now(), lang = "") {
   if (tm) return "term " + tm + " not kept";
   const ca = countryAdded(orig, en);
   if (ca) return "country " + ca + " not in the original";
+  const al = actorLost(orig, en);
+  if (al) return "actor " + al + " not kept";
+  // an actor the original does not name made to speak or act ("Iran says it fired missiles" for "two tankers hit by projectiles"),
+  // or a denunciation turned into a denial ("Irán denuncia" as "Iran Denies") (tools/mt_actor_added.mjs, Claim Trail issue 1)
+  const aa = actorAdded(orig, en);
+  if (aa) return "actor " + aa + " added: the original does not name it";
+  const sf = stanceFlipped(orig, en);
+  if (sf) return "stance \"" + sf + "\" for a word that means to report or denounce";
   const hl = hedgeLost(orig, en);
   if (hl) return "the original's " + hl + " not kept";
   const va = verdictAdded(orig, en);
@@ -328,14 +349,32 @@ export function looksEnglish(s) {
   return new Set(hits).size >= 2 && hits.length / w.length >= 0.15;
 }
 
+// Held, not just dropped (Shane's 11 Dec 2026 brief rule: a wrong actor is the worst translation error; a line whose actor seems to
+// change country is held from the map and feed and shown beside the original until the guard clears it). The reasons that mean
+// "who acted" changed: an actor or name lost, a country added or lost, an armed force or agency term not kept. Anything else
+// (a number, a date, a hedge) is dropped as before. An actor the English adds, or a denunciation it turns into a denial, changes
+// who said or did what, so it is held as "actor" too. Returns "actor", "country" or "".
+const ACTOR_TERM = /Armed Forces|armed forces|Coast Guard|\bPLA\b|Council|volunteers|not the United States/;
+export function heldWhy(reason) {
+  const r = String(reason || "");
+  if (/^country /.test(r)) return "country";
+  if (/^(?:actor|name|stance) /.test(r) || (/^term /.test(r) && ACTOR_TERM.test(r))) return "actor";
+  return "";
+}
+// the held line as kept on an item or in the translation cache: the rejected English (cut short) and why, never used as a headline
+export const heldLine = (en, reason) => { const why = heldWhy(reason); return why && en ? { en: String(en).slice(0, 300), why } : null; };
+
 // A stored news item whose English headline or summary is suspect loses it, so the page shows the original and the item is
-// checked in its own words; returns true when anything was removed.
+// checked in its own words; returns true when anything was removed. A headline lost for a changed actor or country is kept as
+// i.mt_held ({ en, why }) for the original's panel only; an item with a usable English headline has none.
 export function dropSuspectMt(i, now) {
   if (!i || !i.mt || /^en\b/i.test(i.lang || "")) return false;
   // already English: shown as written, not as the model's rewrite of it
-  if (i.title && looksEnglish(i.title)) { i.title_en = i.title; delete i.mt; return true; }
+  if (i.title && looksEnglish(i.title)) { i.title_en = i.title; delete i.mt; delete i.mt_held; return true; }
   let hit = false;
-  if (i.title_en && i.title && mtSuspect(i.title, i.title_en, now, i.lang)) { delete i.title_en; hit = true; }
+  const why = i.title_en && i.title ? mtSuspect(i.title, i.title_en, now, i.lang) : "";
+  if (why) { const h = heldLine(i.title_en, why); if (h) i.mt_held = h; delete i.title_en; hit = true; }
+  else if (i.title_en) delete i.mt_held;
   if (i.summary_en && i.summary && mtSuspect(i.summary, i.summary_en, now, i.lang)) { delete i.summary_en; hit = true; }
   if (hit && !i.title_en && !i.summary_en) i.mt = "untranslated";
   return hit;

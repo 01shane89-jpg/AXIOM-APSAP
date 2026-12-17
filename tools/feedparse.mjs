@@ -92,3 +92,11 @@ export function parseList(html, base, match) {
     return { title: title.slice(0, 300), summary: "", date: o.date, link: o.link, severity: "", source: "" };
   }).filter((i) => i.title);
 }
+
+// The text encoding of a fetched page: the server's Content-Type charset, else a <meta charset> near the top. Legacy Chinese
+// encodings (gb2312/gbk, as the Taiwan Affairs Office serves) read as gb18030, Big5 as big5, anything else as UTF-8.
+export function charsetOf(ctype, buf) {
+  const m = /charset=["']?([\w-]+)/i.exec(ctype || "") || /<meta[^>]+charset=["']?([\w-]+)/i.exec(buf.subarray(0, 2048).toString("latin1"));
+  const c = (m ? m[1] : "utf-8").toLowerCase();
+  return /^(gb2312|gbk|gb18030|x-gbk)$/.test(c) ? "gb18030" : /^big5/.test(c) ? "big5" : "utf-8";
+}

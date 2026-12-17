@@ -423,13 +423,13 @@
    "coord_basis": "OpenStreetMap",
    "src": "https://www.openstreetmap.org/node/1512146456",
    "srcname": "OpenStreetMap (ODbL), barrier=border_control",
-   "asof": "2026-11-26",
-   "fp": "471963d1d0e188a21e00338780f968c89ac75634d393d02532ef7cb100cc4671"
+   "asof": "2026-12-09",
+   "fp": "dda51f15e40e8e422836d0bda208d5a3bd35967a4ca3cb574bad439ab5d5cf4f"
   }
  ],
  "evac_sources": {
   "posts": "Researched list, filled from OpenStreetMap office=diplomatic country=US (ODbL); phone numbers as published on each post's own website, else as tagged in OpenStreetMap",
   "crossings": "OpenStreetMap barrier=border_control (ODbL), one point per crossing"
  },
- "evac_asof": "2026-11-26"
+ "evac_asof": "2026-12-09"
 }

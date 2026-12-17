@@ -587,8 +587,8 @@
    "coord_basis": "OpenStreetMap",
    "src": "https://www.openstreetmap.org/node/1922480509",
    "srcname": "OpenStreetMap (ODbL), barrier=border_control",
-   "asof": "2026-11-26",
-   "fp": "5076239b06cea74c31dba08cf2cadba3c309332fcf52a705740e5eb3a0be7613"
+   "asof": "2026-12-09",
+   "fp": "8fd0051b27307778f8718b497fb98139685dcdc3b4b6ab4ddce37d2e1344b0a9"
   },
   {
    "id": "sof:eh:xing:node-2577079318",
@@ -607,15 +607,15 @@
    "coord_basis": "OpenStreetMap",
    "src": "https://www.openstreetmap.org/node/2577079318",
    "srcname": "OpenStreetMap (ODbL), barrier=border_control",
-   "asof": "2026-11-26",
-   "fp": "6789090bdab506a135c284dad6de3db7ab7cecf3c78116e84208c151325a4750"
+   "asof": "2026-12-09",
+   "fp": "ebce5a7ae3a5f648781aaa24ccd314f174c5d0816396a590291b05ad1da9cef5"
   }
  ],
  "evac_sources": {
   "posts": "Researched list, filled from OpenStreetMap office=diplomatic country=US (ODbL); phone numbers as published on each post's own website, else as tagged in OpenStreetMap",
   "crossings": "OpenStreetMap barrier=border_control (ODbL), one point per crossing"
  },
- "evac_asof": "2026-11-26",
+ "evac_asof": "2026-12-09",
  "airfields": [
   {
    "ident": "GMMH",

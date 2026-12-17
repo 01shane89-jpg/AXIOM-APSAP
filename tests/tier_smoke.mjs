@@ -111,6 +111,7 @@ const ACCOUNT = (await import("../netlify/functions/osap-account.mjs")).default;
 const USERS = (await import("../netlify/functions/osap-users.mjs")).default;
 const codesFn = await import("../netlify/functions/osap-codes.mjs"), CODES = codesFn.default;
 const codeStore = (await import("./codes_store.mjs")).memoryStore(); codesFn.useStore(() => codeStore);
+const auditStore = (await import("./codes_store.mjs")).memoryStore(); codesFn.useAuditStore(() => auditStore); // the owner's code changes are audited (Blobs "osap-admin")
 const reviewsFn = await import("../netlify/functions/osap-reviews.mjs"), REVIEWS = reviewsFn.default;
 const reviewStore = (await import("./codes_store.mjs")).memoryStore(); reviewsFn.useStore(() => reviewStore);
 const qaFn = await import("../netlify/functions/osap-qa.mjs"), QA = qaFn.default;
@@ -123,7 +124,7 @@ async function open(token, path = "", until = 3600e3, rt, viewport = { width: 14
   const ctx = await browser.newContext({ viewport, serviceWorkers: "block" });
   await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.abort());
   const refused = [], errors = [];
-  if (token) await ctx.addInitScript({ content: "if(!sessionStorage.getItem('t-seeded'))try{sessionStorage.setItem('t-seeded','1');localStorage.setItem('osap-auth',JSON.stringify({access_token:'" + token + "',refresh_token:'" + (rt || token) + "',until:Date.now()+" + until + "}));document.cookie='nf_jwt=" + token + "; path=/'}catch(e){}" });
+  if (token) await ctx.addInitScript({ content: "if(!sessionStorage.getItem('t-seeded')&&window.name!=='t-seeded')try{sessionStorage.setItem('t-seeded','1');localStorage.setItem('osap-auth',JSON.stringify({access_token:'" + token + "',refresh_token:'" + (rt || token) + "',until:Date.now()+" + until + "}));document.cookie='nf_jwt=" + token + "; path=/'}catch(e){}" });
   const p = await ctx.newPage();
   p.on("pageerror", (e) => errors.push(String(e.stack || e.message).split("\n").slice(0, 2).join(" ")));
   p.on("response", (r) => { if (r.status() === 402 || r.status() === 401) refused.push(r.status() + " " + r.url().slice(base.length)); });
@@ -173,6 +174,7 @@ gate = true;
   ok((await get(p, "data/live/news.js")) === 200 && (await get(p, "data/live/ucdp.js")) === 200 && (await get(p, "data/claims/th.json")) === 402, "Mid: news and conflict events 200, claims 402");
   ok(!(await p.evaluate(() => window.OSAP_TIER.owner())), "Mid: not the owner");
   ok(meta[uid(2)].osap_seen && meta[uid(2)].roles.join() === "mid", "Mid: last seen recorded, plan kept " + JSON.stringify(meta[uid(2)]));
+  ok(Date.now() - Date.parse(meta[uid(2)].osap_signin || 0) < 120e3, "Mid: the sign-in on the sign-in screen is recorded as the last sign-in " + JSON.stringify(meta[uid(2)].osap_signin));
   await p.evaluate(() => document.querySelector('#atk-tools [data-atk="mine"]').click()); await p.waitForTimeout(400);
   const dlg = await wall(p);
   ok(dlg && /Plan and sign-in/.test(dlg.text) && /needs the Full plan/.test(dlg.text) && dlg.x, "a locked tool opens Plan and sign-in, which can be closed: " + (dlg ? dlg.text.slice(0, 90) : ""));
@@ -224,11 +226,18 @@ for (const [tok, vp, tag] of [["tok-free", { width: 1400, height: 900 }, "deskto
   const top = await p.evaluate(() => {
     const T = document.getElementById("today"), a = T && T.querySelector("[data-acct]"), g = T && T.querySelector("[data-tdset]");
     const box = (el) => { if (!el) return null; const r = el.getBoundingClientRect(); return { l: Math.round(r.left), r: Math.round(r.right), t: Math.round(r.top), h: Math.round(r.height) }; };
-    return { today: !!(T && !T.hidden), acct: a ? a.textContent : null, up: !!(a && a.querySelector(".tdup")), a: box(a), g: box(g), gl: g ? g.getAttribute("aria-label") || g.textContent : null, sw: document.documentElement.scrollWidth, tw: T ? T.scrollWidth : 0, w: innerWidth };
+    const hd = T && T.querySelector("#td-head"), hb = hd ? hd.getBoundingClientRect() : null;
+    return { today: !!(T && !T.hidden), acct: a ? a.textContent : null, up: !!(a && a.querySelector(".tdup")), a: box(a), g: box(g), gl: g ? g.getAttribute("aria-label") || g.textContent : null, sw: document.documentElement.scrollWidth, tw: T ? T.scrollWidth : 0, w: innerWidth,
+      hd: hb ? { t: Math.round(hb.top), b: Math.round(hb.bottom) } : null, inHead: !!(hd && a && g && hd.contains(a) && hd.contains(g)), vh: innerHeight };
   });
   const free = tok === "tok-free";
   ok(top.today && top.acct === (free ? "freeFreeUpgrade" : "fullFull") && top.up === free, tag + " Today: the name and plan at the top" + (free ? ", with Upgrade" : ", no Upgrade on the top plan") + " " + JSON.stringify(top));
-  ok(top.a && top.g && top.a.t < 160 && top.g.t < 160 && top.a.r <= top.w && top.g.r <= top.w && top.a.h >= 40 && top.g.h >= 40 && top.tw <= top.w, tag + " Today: the chip and the Settings gear sit in the header, inside the screen, 40 px tall or more");
+  // measured against the header itself, not a fixed pixel line: the rows above the chip come out taller on some machines
+  // (CI on 12 Dec 2026 put both at 181 px on a 390 px phone, a cloud machine at 159 px, the old limit 160), so a fixed line failed
+  // while the chip was still in the header. In the header, side by side, inside the screen, in the top third, 40 px tall or more.
+  ok(top.a && top.g && top.inHead && top.hd && top.a.t >= top.hd.t && top.a.t + top.a.h <= top.hd.b + 1 && top.g.t + top.g.h <= top.hd.b + 1 && Math.abs(top.a.t - top.g.t) <= 4 &&
+    top.a.t < top.vh / 3 && top.a.r <= top.w && top.g.r <= top.w && top.a.h >= 40 && top.g.h >= 40 && top.tw <= top.w,
+    tag + " Today: the chip and the Settings gear sit in the header, inside the screen, 40 px tall or more " + JSON.stringify({ a: top.a, g: top.g, hd: top.hd }));
   if (process.env.SHOT_DIR) await p.screenshot({ path: process.env.SHOT_DIR + "/today-acct-" + tag + ".png" });
   await p.click("#today [data-acct]"); await p.waitForTimeout(300);
   const dlg = await wall(p);
@@ -310,6 +319,20 @@ for (const [tok, vp, tag, mob] of [["tok-free", { width: 1280, height: 800 }, "1
   const u = await p.evaluate(() => { const d = document.getElementById("tierdlg"); return d && !d.hidden ? { h: d.querySelector("h2").textContent, rows: d.querySelectorAll("tbody tr").length, text: d.textContent } : null; });
   ok(u && u.h === "Users" && u.rows === 6 && /6 accounts/.test(u.text) && /boss@test owner/.test(u.text) && /mid@test/.test(u.text) && /owner@test owner/.test(u.text), "owner: Users lists every account " + JSON.stringify(u && { h: u.h, rows: u.rows }));
   ok(u && !/0000-4000/.test(u.text) && !/tok-/.test(u.text), "owner: the list shows no ids or tokens");
+  // every column sorts by its heading: first click A to Z (text) or newest/highest first, second click the other way
+  const col = (i) => p.evaluate((i) => [...document.querySelectorAll("#tierdlg .trusers")[0].querySelectorAll("tbody tr")].map((tr) => tr.children[i].textContent), i);
+  await p.click('#tierdlg [data-tr-sort="users:email"]'); await p.waitForTimeout(150);
+  let em = await col(0);
+  const asc = [...em].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
+  ok(JSON.stringify(em) === JSON.stringify(asc) && (await p.getAttribute('#tierdlg th:has([data-tr-sort="users:email"])', "aria-sort")) === "ascending", "owner: Email heading sorts A to Z " + JSON.stringify(em));
+  await p.click('#tierdlg [data-tr-sort="users:email"]'); await p.waitForTimeout(150);
+  em = await col(0);
+  ok(JSON.stringify(em) === JSON.stringify([...asc].reverse()) && (await p.getAttribute('#tierdlg th:has([data-tr-sort="users:email"])', "aria-sort")) === "descending", "owner: a second click sorts Z to A");
+  await p.click('#tierdlg [data-tr-sort="users:plan"]'); await p.waitForTimeout(150);
+  const plans = await col(1);
+  ok(plans.indexOf("Free") > plans.lastIndexOf("Full") && /owner/.test((await col(0))[0]), "owner: Plan heading puts the owner and Full first " + JSON.stringify(plans));
+  ok(JSON.parse(await p.evaluate(() => localStorage.getItem("osap.users.sort"))).users.k === "plan", "owner: the sort is kept on this device");
+  ok((await p.$$('#tierdlg [data-tr-sort^="users:"]')).length === 7, "owner: all seven Users columns sort");
   await p.screenshot({ path: process.env.SHOT_DIR ? process.env.SHOT_DIR + "/tier-users.png" : "/dev/null" }).catch(() => {});
   ok(errors.length === 0, "owner: no page errors " + errors.join(" | "));
   await ctx.close();
@@ -400,7 +423,12 @@ const auth = (p) => p.evaluate(() => localStorage.getItem("osap-auth"));
   await p.click('#tierdlg button[type="submit"]'); await p.waitForTimeout(1500);
   ok(PW["mid@test"] === "midpass456" && /Password changed/.test(await msg(p)) && loads === 0, "Change password: saved, without reloading the page: " + (await msg(p)));
   // sign out: back to the sign-in screen, nothing kept on the device
-  await Promise.all([p.waitForEvent("load", { timeout: 15000 }).catch(() => null), p.click('#tierdlg [data-tr="signout"]')]);
+  // Sign out asks to save first (assets/osap-wipe.js signOut), then signs out and erases this device
+  await p.click('#tierdlg [data-tr="signout"]');
+  await p.waitForSelector('#sodlg [data-so="go"]', { timeout: 10000 });
+  ok(!!(await auth(p)), "sign out: the save-first screen comes up before anything is signed out");
+  await p.evaluate(() => { window.name = "t-seeded"; }); /* the erase clears sessionStorage: keep the test's token seeding from signing in again */
+  await Promise.all([p.waitForEvent("load", { timeout: 20000 }).catch(() => null), p.click('#sodlg [data-so="go"]')]);
   await p.waitForTimeout(6000);
   ok(/Sign in to OSAP/.test((await wall(p) || {}).text || "") && !(await auth(p)) && !(await p.evaluate(() => /nf_jwt=/.test(document.cookie))), "sign out: the sign-in screen, and no token left on the device");
   await p.fill('#tierdlg input[name="email"]', "mid@test"); await p.fill('#tierdlg input[name="password"]', "midpass456");
@@ -488,7 +516,11 @@ const auth = (p) => p.evaluate(() => localStorage.getItem("osap-auth"));
   ok(/free@test/.test(await p.evaluate(() => document.getElementById("tierdlg").textContent)), "owner: the list shows who used the code");
   await p.click("#tierdlg [data-tr-off]"); await p.waitForTimeout(1000);
   const tierNow = await t.p.evaluate(() => fetch("api/osap-account", { headers: { authorization: "Bearer tok-free" } }).then((r) => r.json()).then((j) => j.tier));
+  await p.waitForTimeout(1200);
   ok(tierNow === "free" && /off/.test(await p.evaluate(() => document.getElementById("tierdlg").textContent)), "owner turns the code off: the tester is back on Free (" + tierNow + ")");
+  // the Users table reloads with the codes (Shane's 8 Dec screenshot still showed Full until Refresh)
+  const freeRow = await p.evaluate(() => { const tr = [...document.querySelectorAll("#tierdlg .trusers")[0].querySelectorAll("tbody tr")].find((r) => /^free@test/.test(r.children[0].textContent)); return tr && tr.children[1].textContent; });
+  ok(freeRow === "Free", "owner turns the code off: the Users table shows the tester on Free without Refresh (" + freeRow + ")");
   ok((await t.p.evaluate(() => fetch("api/osap-codes", { headers: { authorization: "Bearer tok-free" } }).then((r) => r.status))) === 403, "only the owner can list codes");
   ok(errors.length === 0 && t.errors.length === 0, "beta codes: no page errors " + errors.concat(t.errors).join(" | "));
   await t.ctx.close(); await ctx.close();
@@ -595,6 +627,11 @@ users["tok-qa"] = { id: uid(7), email: "qa@test", roles: ["qa"] }; meta[uid(7)] 
   const { ctx, p, errors } = await open("tok-qa", "?recovery_token=secret#access_token=secret", 3600e3, undefined, { width: 390, height: 844 });
   ok(await p.evaluate(() => !!document.getElementById("osap-qa-fab")), "QA: a staff tester has the QA button");
   ok(await p.evaluate(() => { const b = document.querySelector('[data-tidy="set"]'); if (b) b.click(); const q = !!document.querySelector('[data-tp="@qa"]'); if (b) b.click(); return q; }), "QA: a staff tester has QA note in Settings");
+  /* on Today too, not under it (Shane 2026-12-10: "the QA button isn't showing on the today screen"; it sat at z-index 1200
+     under Today's 5000) */
+  await p.evaluate(() => { if (window.OSAP_TODAY && !window.OSAP_TODAY.isOpen()) window.OSAP_TODAY.show(); }); await p.waitForTimeout(300);
+  ok(await p.evaluate(() => { const b = document.getElementById("osap-qa-fab"), r = b.getBoundingClientRect(), e = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+    return !!(window.OSAP_TODAY && window.OSAP_TODAY.isOpen()) && e === b; }), "QA: the QA button shows on top of Today");
   {
     /* the bubble can be dragged out of the way (Shane 2026-12-07): it snaps to the nearest side, a drag does not open the note */
     await p.evaluate(() => { if (window.OSAP_TODAY && window.OSAP_TODAY.isOpen()) window.OSAP_TODAY.hide(); }); await p.waitForTimeout(300);
@@ -713,6 +750,20 @@ delete env.OSAP_EARLY_ACCESS;
   ok(/Early access: Full is free for every account until paid plans open/.test((await wall(p) || {}).text || ""), "early access: the sign-in screen says new accounts get Full free");
   await p.screenshot({ path: process.env.SHOT_DIR ? process.env.SHOT_DIR + "/tier-wall-early.png" : "/dev/null" }).catch(() => {});
   await ctx.close();
+}
+// last sign-in (tools/owner.mjs signInPatch): only a page that has just signed in says so; a kept or renewed token never does
+{
+  ok(!meta[uid(6)].osap_signin, "a page opened with a kept token records no sign-in " + JSON.stringify(meta[uid(6)].osap_signin));
+  const ask = (tok, mark) => ACCOUNT(new Request(base + "api/osap-account", { headers: { authorization: "Bearer " + tok, ...(mark ? { "x-osap-signin": "1" } : {}) } }));
+  await ask("tok-early", false);
+  ok(!meta[uid(6)].osap_signin, "a plan check without the sign-in mark writes no sign-in time");
+  await ask("tok-early", true);
+  const t1 = meta[uid(6)].osap_signin;
+  ok(Date.now() - Date.parse(t1 || 0) < 10e3, "a plan check with the sign-in mark records the server's time " + t1);
+  await ask("tok-early", true);
+  ok(meta[uid(6)].osap_signin === t1 && meta[uid(6)].roles.join() === "", "asked again within a minute: nothing new is written, the rest of the account is kept");
+  const before = JSON.stringify(meta);
+  ok((await (await ask("forged", true)).json()).signedIn === false && JSON.stringify(meta) === before, "a forged token with the mark writes nothing to any account");
 }
 env.OSAP_EARLY_ACCESS = "off";
 {

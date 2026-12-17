@@ -25,6 +25,9 @@ const WPS = [[14.80, 100.70], [14.90, 100.65]];
 const PTS = [{ id: "p1", n: "WING 2", lat: 14.905, lon: 100.66, cc: "th", t: Date.now() }, { id: "p2", n: "Tadia DZ", lat: 14.82, lon: 100.75, cc: "th", t: Date.now() },
   { id: "p3", n: "Elsewhere", lat: 1.3, lon: 103.8, cc: "sg", t: Date.now() }];
 const ctx = await browser.newContext({ serviceWorkers: "block", viewport: { width: 1600, height: 900 } });
+/* the classic layout: this test measures the Reports list and the map at full width; the desktop layout's left column and folded
+   Reports list (assets/osap-desk.js) have their own test, tests/desk_layout_smoke.mjs */
+await ctx.addInitScript(() => { try { localStorage.setItem("osap-desk", "off"); } catch (e) {} });
 const errors = [];
 await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => {
   const u = r.request().url();

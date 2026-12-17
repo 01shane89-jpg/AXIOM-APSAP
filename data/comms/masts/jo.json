@@ -1,4 +1,4 @@
-{"cc":"jo","at":"2026-11-10T11:49:45Z","base":"2026-11-10T11:48:05Z","m":[
+{"cc":"jo","at":"2026-12-09T04:14:09Z","base":"2026-12-09T04:12:52Z","m":[
 ["n10059534569",32.06146,36.15349,{"man_made":"tower","tower:type":"communication"}],
 ["n10059534570",32.06139,36.15332,{"man_made":"tower","tower:type":"communication"}],
 ["n10059534571",32.06068,36.15277,{"man_made":"tower","tower:type":"communication"}],
@@ -237,6 +237,8 @@
 ["n474366676",31.90314,35.88217,{"man_made":"tower","name":"JRTV Amman 2","tower:type":"communication"}],
 ["n4884042453",32.00893,35.85309,{"man_made":"tower","tower:type":"communication"}],
 ["n4888580421",33.11084,38.29951,{"man_made":"tower","tower:type":"communication"}],
+["n5259982256",29.43347,34.97664,{"man_made":"communications_tower"}],
+["n5259982257",29.43381,34.97685,{"man_made":"communications_tower"}],
 ["n5386226006",31.83441,36.80986,{"man_made":"tower","tower:type":"communication"}],
 ["n5386249925",31.83902,36.80256,{"man_made":"tower","tower:type":"communication"}],
 ["n5405458899",29.40097,34.97044,{"man_made":"tower","tower:type":"communication"}],

@@ -43,8 +43,8 @@
    "phone_after_hours": "(+261) 33 44 320 00",
    "phone_src": "https://mg.usembassy.gov/",
    "phone_srcname": "the post's own website",
-   "phone_asof": "2026-11-26",
-   "fp": "4d66a81f814638021b49dbae9c7c0cbdec367a34111ddf5caeab31a4fb8d3a10"
+   "phone_asof": "2026-12-09",
+   "fp": "2637d13e5204d40b42e5ae2ca720dfe6dfc638d3f152eabde581bf4e74d97d2b"
   }
  ],
  "airports": [
@@ -539,13 +539,13 @@
    "coord_basis": "OpenStreetMap",
    "src": "https://www.openstreetmap.org/node/8937953430",
    "srcname": "OpenStreetMap (ODbL), barrier=border_control",
-   "asof": "2026-11-26",
-   "fp": "523b5ba54f7cde7f27416833a8323d5e274d7489b262639198d15a5dcb79929f"
+   "asof": "2026-12-09",
+   "fp": "1e24a897b399f898c13a9e5d893e53a0237c4a00754917da28c1350cd8ee597e"
   }
  ],
  "evac_sources": {
   "posts": "Researched list, filled from OpenStreetMap office=diplomatic country=US (ODbL); phone numbers as published on each post's own website, else as tagged in OpenStreetMap",
   "crossings": "OpenStreetMap barrier=border_control (ODbL), one point per crossing"
  },
- "evac_asof": "2026-11-26"
+ "evac_asof": "2026-12-09"
 }

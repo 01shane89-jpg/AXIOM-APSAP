@@ -32,6 +32,8 @@ const FIX = { schema: "osap-rfi/1", rules: "rfi-v1", built: new Date(NOW - 40 * 
   src: { name: "Copernicus Sentinel-1 RFI annotation (ESA)", host: "Microsoft Planetary Computer", lic: "Copernicus Sentinel data, free and open (credit required)", credit: "Contains modified Copernicus Sentinel data", nc: false },
   window: { days: 90, recent: 30, oldest: iso(NOW - 89 * DAY), newest: iso(NOW - DAY), complete: true, holes: ["2026-11-13", "2026-11-14"] },
   counts: { scenes: 84211, flagged: 20000, packets: 1500000, hits: 40000, sites: 3, new: 1, quiet: 1, fixed: 1, known: 1, back: 1, conf: { high: 1, moderate: 1, low: 1 } },
+  // proof-v1 (tools/rfi_proof.mjs): the frozen known positive fired on this rebuild
+  proof: { v: "proof-v1", st: "fired", ok: true, last: "2026-12-16T01:20:00.000Z", frozen: "2026-12-16T01:20:00.000Z", scenes: 120, km: 4 },
   // answer key (tools/rfi_refs.mjs): the scorecard drives the pop-up's accuracy line
   refs: { name: "WMO Radar Database (WRD)", host: "wrd.mgm.gov.tr", lic: "CC BY-SA 4.0", credit: "World Meteorological Organization (WMO)", fetched: "2026-11-30", af: "OurAirports (public domain)" },
   acc: { key: "WMO Radar Database (WRD)", fetched: "2026-11-30", km: 30, shift: 250, hear: [5373, 5437], groups: {
@@ -82,10 +84,10 @@ const NEWFIX = { schema: "osap-rfi-new/1", rules: "rfi-v1", built: new Date(NOW 
     // a standing-watch alert (tools/rfi_watch.mjs watchAlerts): a spot flagged on 3 days
     { id: "watch:border:11.45,104.80:repeat", kind: "watch", wk: "repeat", area: "Thailand-Cambodia border", la: 11.45, lo: 104.8, r: 25, geo: 2, hits: 3, looks: 9, days: 3, since: { t: iso(NOW - 3 * DAY), id: "S1C_IW_GRDH_1SDV_WATCH" } }] };
 const NISARFIX = { schema: "osap-nisar/1", rules: "nisar-v1", built: new Date(NOW - 3 * 36e5).toISOString(), src: { credit: "Contains NISAR data (NASA/ISRO), distributed by the Alaska Satellite Facility DAAC" },
-  window: { days: 48, oldest: iso(NOW - 40 * DAY).slice(0, 10), newest: iso(NOW - DAY).slice(0, 10), complete: false }, frames: 1830, refound: { n: 760, hit: 280, chance: 90 },
+  window: { days: 48, oldest: iso(NOW - 40 * DAY).slice(0, 10), newest: iso(NOW - DAY).slice(0, 10), complete: false }, frames: 1830, refound: { n: 760, hit: 280, chance: 90, g: { n: 300, hit: 120, chance: 40 } }, grade: { v: "lgr-v2", days: 5, n: 1 },
   // lcov-v1: NISAR looked 10+ times at 10 to 12 N, 103 to 105 E, under 6 times at 12 to 14 N, never elsewhere
   cov: { v: "lcov-v1", res: 0.5, w: 720, h: 360, few: 6, g: Array.from({ length: 720 * 360 }, (_, k) => { const la = -90 + Math.floor(k / 720) * 0.5, lo = -180 + (k % 720) * 0.5; return lo >= 103 && lo < 105 ? (la >= 10 && la < 12 ? "3" : la >= 12 && la < 14 ? "1" : "0") : "0"; }).join("") },
-  sites: [{ id: "n1", la: 10.7, lo: 103.5, r: 12, hits: 5, looks: 7, days: 4, first: iso(NOW - 30 * DAY).slice(0, 10), last: iso(NOW - 2 * DAY).slice(0, 10), isr: 42.5, mhz: [1240, 1294], cells: 2, bn: ["PNH", "VOR-DME", 6, 1168] }], beacons: { v: "bcn-v1", km: 15, n: 4091, near: 96, chance: 57.5 } };
+  sites: [{ id: "n1", la: 10.7, lo: 103.5, r: 12, hits: 5, looks: 7, days: 5, first: iso(NOW - 30 * DAY).slice(0, 10), last: iso(NOW - 2 * DAY).slice(0, 10), isr: 42.5, mhz: [1240, 1294], cells: 2, g: 1, bn: ["PNH", "VOR-DME", 6, 1168] }], beacons: { v: "bcn-v1", km: 15, n: 4091, near: 96, chance: 57.5 } };
 async function open(opts, mode = {}) {
   const ctx = await browser.newContext({ serviceWorkers: "block", ...opts });
   const errors = [], got = [];
@@ -118,7 +120,7 @@ const txt = (h) => h.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
   await p.evaluate(() => document.getElementById("ml-rfi").scrollIntoView());
   ok(await shown(p, '#ml-rfi input[data-rfi="on"]'), "desktop: switch in Overlays > Infrastructure");
   const intro = await p.evaluate(() => document.getElementById("ml-rfi").textContent);
-  ok(/Possible radar emitters \(Sentinel-1\)/.test(intro) && /near 5\.4 GHz/.test(intro) && /not an identification/.test(intro) && /single flag is common and never shown/.test(intro), "desktop: row, 5.4 GHz limit, caveat, single-flag rule");
+  ok(/Possible radar emitters \(C band Sentinel-1 \+ L band NISAR\)/.test(intro) && /Bands ?C band and L band/.test(intro) && /near 5\.4 GHz/.test(intro) && /not an identification/.test(intro) && /single flag is common and never shown/.test(intro), "desktop: row, 5.4 GHz limit, caveat, single-flag rule");
   ok(got.length === 0, "desktop: nothing fetched while off");
   await p.evaluate(() => { window.__asapMap.setView([25, 20], 3, { animate: false }); }); await p.waitForTimeout(300);
   await p.check('#ml-rfi input[data-rfi="on"]'); await p.waitForTimeout(1500);
@@ -128,7 +130,7 @@ const txt = (h) => h.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
   const k = await kinds(p);
   ok(got.includes("rfi.json") && k.filter((x) => x === "area").length === 2 && k.includes("site:back") && k.includes("site:new"), "desktop: two markers by status and two outlines: " + k.join(","));
   const st = await p.evaluate(() => document.getElementById("rfi-st").textContent);
-  ok(/from 84,211 passes/.test(st) && /3 possible emitters, 1 new, 1 active again, 1 quiet lately\. Sentinel-1 data still missing on 2 days \(being read again\)\. 1 triangulated from crossing passes\. Confidence: 1 high, 1 moderate, 1 low\./.test(st) && !/Still filling/.test(st), "desktop: status: " + st);
+  ok(/from 84,211 passes/.test(st) && /3 possible emitters, 1 new, 1 active again, 1 quiet lately\. Sentinel-1 data still missing on 2 days \(being read again\)\. 1 triangulated from crossing passes\. Confidence: 1 high, 1 moderate, 1 low\. Last proved able to fire on 2026-12-16: a known weather radar's saved passes still raise a marker\./.test(st) && !/Still filling/.test(st), "desktop: status: " + st);
   let pop = await popOf(p, "site:back"), t = txt(pop);
   ok(/Possible emitter/.test(t) && /C band, about 5\.4 GHz/.test(t) && /Active again: flagged lately after a quiet spell/.test(t) && /Flagged on 6 of 9 Sentinel-1 passes that listened here, on 6 days/.test(t), "desktop: pop-up counts (" + t.slice(0, 220) + ")");
   ok(/Activity , last 90 days \(one bar a day\): \d+ \w+ \d+ \w+ Active again since \d+ \w+, after 50 days in which 5 passes listened and heard nothing\. A transmitter switched back on, or one Sentinel-1 missed for a while\. Tall bar: flagged\. Short: listened, heard nothing\. Blank: no pass\. Hatched: Sentinel-1 data missing that day\./.test(t) &&
@@ -331,8 +333,10 @@ const txt = (h) => h.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
   const k = await kinds(n.p);
   ok(n.got.includes("nisar.json") && k.filter((x) => x === "lband").length === 1 && k.filter((x) => x === "lbarea").length === 1, "L band: one square and its dotted circle at zoom 7 " + JSON.stringify(k));
   const lp = txt(await popOf(n.p, "lband"));
-  ok(/Possible L-band emitter L band, about 1\.24 and 1\.29 GHz/.test(lp) && /on 5 of 7 passes that looked, on 4 days/.test(lp) && /Placed to about 12 km/.test(lp) && /not a bearing/.test(lp) &&
+  ok(/Possible L-band emitter L band, about 1\.24 and 1\.29 GHz/.test(lp) && /on 5 of 7 passes that looked, on 5 days/.test(lp) && /Placed to about 12 km/.test(lp) && /not a bearing/.test(lp) &&
     /found again on even days 37% of the time, against 12% by chance/.test(lp) && /not an identification/.test(lp) && /NISAR data \(NASA\/ISRO\)/.test(lp), "L band: pop-up gives band, passes, placement, the check and the caveat: " + lp.slice(0, 200));
+  // lgr-v2: the grade and its own held-out check
+  ok(/Stronger : heard on 5 days \(5 or more\)\. Checked: stronger sites from odd days were found again on even days 40% of the time, against 13% by chance/.test(lp), "L band: stronger grade with its held-out check: " + lp.slice(0, 260));
   ok(/Aviation beacon nearby : VOR-DME PNH, 6 km \(replies on 1168 MHz\)\. These beacons transmit just below NISAR's band and are a likely source: 96 L-band sites sit within 15 km of one, against 57\.5 by chance/.test(txt(lp)), "L band: a nearby DME/TACAN beacon is named as a likely source, with the count against chance");
   // lb-tools-v1: the area tools a C-band site has, on the L-band circle, with why there is no fix
   const lh = await popOf(n.p, "lband"), has = await n.p.evaluate(() => ({ rc: !!window.OSAP_RADARCOV, rs: !!window.OSAP_RADARSITE }));
@@ -345,8 +349,12 @@ const txt = (h) => h.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
   await n.p.evaluate(() => { document.querySelector('#ml-rfi [data-rfi="cov"]').click(); }); await n.p.waitForTimeout(300);
   const stt = await n.p.evaluate(() => document.getElementById("rfi-st").textContent);
   ok(/L band \(NISAR\): 1 possible emitter from 1,830 passes, still filling 48 days\./.test(stt), "L band: status line counts them " + stt.slice(-120));
-  await n.p.evaluate(() => { document.querySelector('#ml-rfi [data-rfi="lb"]').click(); }); await n.p.waitForTimeout(300);
-  ok(!(await kinds(n.p)).some((x) => /lb/.test(x)) && JSON.parse(await n.p.evaluate(() => localStorage.getItem("osap-rfi"))).lb === false, "L band: the switch hides them and is remembered");
+  // bands-v1: the band picker; L only hides C-band sites and keeps the L squares, C only hides the L squares; remembered
+  await n.p.selectOption("#rfi-band", "l"); await n.p.waitForTimeout(300);
+  const kl = await kinds(n.p);
+  ok(kl.includes("lband") && !kl.some((x) => /^site:/.test(x)) && JSON.parse(await n.p.evaluate(() => localStorage.getItem("osap-rfi"))).band === "l", "bands: L only shows the L squares, no C-band sites " + JSON.stringify(kl));
+  await n.p.selectOption("#rfi-band", "c"); await n.p.waitForTimeout(300);
+  ok(!(await kinds(n.p)).some((x) => /lb/.test(x)) && JSON.parse(await n.p.evaluate(() => localStorage.getItem("osap-rfi"))).lb === false, "L band: C only hides them and is remembered");
   ok(n.errors.length === 0, "L band: no page errors " + n.errors.join(" | "));
   await n.ctx.close();
 }

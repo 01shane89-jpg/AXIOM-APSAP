@@ -28,13 +28,17 @@
 export const LOCKED = [
   {
     id: "rfi", name: "Possible radar emitters (Sentinel-1 RFI), triangulation, new-emitter Watch alerts, radar heard at sea + AIS check, standing border and Ream watch, confidence grade, L-band emitters from NISAR",
-    kind: "SIGINT", groups: ["radar"], assets: ["assets/osap-rfi.js"],
-    live: { "live-rfi": ["rfi.json", "rfi-new.json", "state.json.gz", "score.json"], "live-nisar": ["nisar.json", "nisar-state.json.gz"] },
+    kind: "SIGINT", groups: ["radar"], assets: ["assets/osap-rfi.js", "assets/osap-rfihist.js"],
+    live: { "live-rfi": ["rfi.json", "rfi-new.json", "state.json.gz", "score.json", "rfi-hist.json"], "live-nisar": ["nisar.json", "nisar-state.json.gz"] },
     jobs: [".github/workflows/refresh-rfi.yml", ".github/workflows/refresh-nisar.yml"],
   },
   {
     id: "radarcov", name: "Radar coverage and blind spots, where a radar likely sits and the best radar spots (terrain model)",
     kind: "SIGINT / planning", groups: ["radar", "geoint"], assets: ["assets/osap-radarcov.js", "assets/osap-radarsite.js"], live: {}, jobs: [],
+  },
+  {
+    id: "hub", name: "ELINT and MASINT sections (was Radar and GEOINT): the locked sensor layers and tools an account can open, each with its own switch, gathered at the top of Map overlays, ELINT (radar emitters and their tools) above MASINT (the rest), with an ELINT and a MASINT button on the map (Shane 12 Dec 2026, renamed 15 Dec, ELINT 16 Dec)",
+    kind: "SIGINT / GEOINT", groups: ["radar", "geoint"], assets: ["assets/osap-radarhub.js"], live: {}, jobs: [],
   },
   {
     id: "gnss", name: "GPS interference (jamming) map",
@@ -49,21 +53,67 @@ export const LOCKED = [
     jobs: [".github/workflows/refresh-darkships.yml"],
   },
   {
+    id: "s1ships", name: "Radar ships: ships found on Sentinel-1 radar pictures, checked against AIS where a source listens (dark candidates = proposals)",
+    kind: "GEOINT / MASINT", groups: [], assets: [],
+    live: { "live-s1ships": ["s1ships.json", "s1state.json"] },
+    jobs: [".github/workflows/refresh-s1ships.yml"],
+  },
+  {
+    id: "darkfleet", name: "Dark fleet register: the owner's own list of aircraft and ships to watch after they went dark, with his grades (Shane 16 Dec 2026)",
+    kind: "SIGINT / MASINT", groups: [], assets: ["assets/osap-darkfleet.js"], live: {}, jobs: [],
+  },
+  {
+    // its own feature, owner only and not grantable (the satellite planes grant does not reach it): Shane 16 Dec 2026
+    id: "planeref", name: "Rainbow reference database: satellite rainbow finds matched to broadcasting aircraft, and look-alike classes for finds no broadcast explains (Shane 16 Dec 2026)",
+    kind: "MASINT / IMINT", groups: [], assets: ["assets/osap-planeref.js", "assets/osap-planeref-lib.js"], live: {},
+    data: [/^data\/locked\/planeref-seed\.json$/], jobs: [],
+  },
+  {
+    // Tip and cue (Shane 16 Dec 2026): points satellites at where a dark aircraft or ship likely is, so more than awareness
+    id: "tipcue", name: "Tip and cue: Sentinel-2, Landsat and Sentinel-1 passes over a gone-dark aircraft's or ship's likely area while dark, checked every hour, and the next expected passes (rules tipcue-v1, Shane 16 Dec 2026)",
+    kind: "SIGINT / MASINT / IMINT", groups: [], assets: ["assets/osap-tipcue.js", "assets/osap-tipcue-lib.js"],
+    live: { "live-tipcue": ["tipcue.json", "state.json"] },
+    jobs: [".github/workflows/refresh-tipcue.yml"],
+  },
+  {
+    // Answer key (Shane 16 Dec 2026, idea 3 of 7): source claims of real switch-offs and a tally of the proposed grades against them
+    id: "answerkey", name: "Answer key of known switch-offs: source claims that a named ship or aircraft turned off or spoofed its AIS or transponder, and how often the flagged events of each proposed grade land on it (rules answerkey-v1, Shane 16 Dec 2026)",
+    kind: "SIGINT / MASINT", groups: [], assets: ["assets/osap-answerkey.js"],
+    live: { "live-answerkey": ["answerkey.json", "state.json"] },
+    jobs: [".github/workflows/refresh-answerkey.yml"],
+  },
+  {
+    // Identity tricks (Shane 16 Dec 2026, idea 2 of 7): spoofing and ID swaps, so more than awareness
+    id: "idtricks", name: "Identity tricks: the same aircraft address or MMSI in two places at once, impossible aircraft jumps, call signs changed in the air, ships renamed or with a changed IMO, one IMO from two MMSIs (rules idtrick-v1, Shane 16 Dec 2026)",
+    kind: "SIGINT / MASINT", groups: [], assets: ["assets/osap-idtricks.js"],
+    live: { "live-air": ["ids.json"], "live-ais": ["ids.json"] },
+    jobs: [".github/workflows/refresh-air.yml", ".github/workflows/refresh-darkships.yml"],
+  },
+  {
     id: "airdark", name: "Aircraft gone quiet mid-flight near hot spots",
     kind: "SIGINT / MASINT", groups: [], assets: ["assets/osap-airdark.js"],
-    live: { "live-air": ["dark.json", "dark-state.json"] },
+    // dark-proof.json: the planted case result (tools/airdark_proof.mjs); its recorded flight is data/locked/airdark-proof.json, sealed
+    live: { "live-air": ["dark.json", "dark-state.json", "dark-proof.json"] },
     jobs: [".github/workflows/refresh-air.yml"],
   },
   {
-    id: "orbits", name: "Aircraft orbit and racetrack finder (milpat-v1)",
+    // its own feature so a name grant of airdark does not reach it: the owner only (Shane 15 Dec 2026, sealed export plan)
+    id: "airdark-export", name: "Aircraft gone quiet: seven-day export for owner deep dives (dark-history.json)",
     kind: "SIGINT / MASINT", groups: [], assets: [],
-    live: { "live-drones": ["orbits.json"] },
+    live: { "live-air": ["dark-history.json"] },
+    jobs: [".github/workflows/refresh-air.yml"],
+  },
+  {
+    id: "orbits", name: "Aircraft orbit and racetrack finder (milpat-v2)",
+    kind: "SIGINT / MASINT", groups: [], assets: [],
+    // orbits-proof.json: the planted case result (tools/milpat_proof.mjs); its recorded flights (an orbit, a long racetrack, two training circuits) are data/locked/milpat-proof.json, sealed
+    live: { "live-drones": ["orbits.json", "orbits-proof.json"] },
     jobs: [".github/workflows/refresh-drones.yml"],
   },
   {
-    id: "satplanes", name: "Planes found in Sentinel-2 passes",
-    kind: "MASINT / IMINT", groups: ["geoint"], assets: ["assets/osap-satplanes.js", "assets/osap-planes-lib.js", "assets/osap-planes-worker.js"],
-    live: {}, jobs: [],
+    id: "satplanes", name: "Planes found in Sentinel-2 and Landsat 8/9 passes (s2planes-v1, l89planes-v1), and Check this pass: broadcasts around each pass (satpass-v1, match-v1)",
+    kind: "MASINT / IMINT", groups: ["geoint"], assets: ["assets/osap-satplanes.js", "assets/osap-planes-lib.js", "assets/osap-planes-worker.js", "assets/osap-planes-proof.js"],
+    live: { "live-satpass": ["satpass-tw.json", "satpass-gulf.json", "satpass-proof.json", "satpass-req.json"] }, jobs: [".github/workflows/refresh-satpass.yml", ".github/workflows/satpass-request.yml"],
   },
   {
     id: "ugf", name: "North Korea underground facilities as published by CSIS Beyond Parallel and 38 North (source claims, with source, date, link and how each point was placed)",
@@ -74,6 +124,27 @@ export const LOCKED = [
     kind: "SIGINT / MASINT", groups: [], assets: ["assets/osap-quiet.js"],
     live: { "live-quiet": ["quiet.json", "heat-days.json.gz"] },
     jobs: [".github/workflows/refresh-quiet.yml"],
+  },
+  {
+    // Free sources on the owner's account (Shane 16 Dec 2026): not a sensor, a licence switch. The owner's account is not sold
+    // or for sale, so the free services the paid version leaves out are used again on it alone. Owner only, no group, never
+    // grantable: a granted or staff account is still a paid-product user.
+    id: "ownerfree", name: "Free sources on the owner's account: the non-commercial map, imagery, routing, live air (adsb.fi) and news archive sources the paid version leaves out, used again on the owner's own unsold account (Shane 16 Dec 2026)",
+    kind: "Licence switch", groups: [], assets: ["assets/osap-ownerfree.js"], live: {}, jobs: [],
+  },
+  {
+    id: "seis", name: "Possible explosions on seismometers: USGS and EMSC events typed as blasts, or daytime, weekday and very shallow (rules seis-v1, MASINT section, Shane 15 Dec 2026)",
+    kind: "MASINT", groups: [], assets: ["assets/osap-seis.js"],
+    live: { "live-seis": ["seis.json"] },
+    jobs: [".github/workflows/refresh-seis.yml"],
+  },
+  {
+    // Shane 16 Dec 2026 chose "Build it, owner-only" for the SITREP gap "no 24-hour history on the aircraft layer": a day of
+    // military tracks shows patterns, more than awareness. Owner only, no group, not grantable. Nothing kept in an active war zone.
+    id: "trackday", name: "Military aircraft tracks of the last 24 hours around Taiwan and in the Gulf (trackday-v1)",
+    kind: "SIGINT / MASINT", groups: [], assets: ["assets/osap-trackday.js"],
+    live: { "live-air": ["trackday.json"] },
+    jobs: [".github/workflows/refresh-air.yml"],
   },
 ];
 

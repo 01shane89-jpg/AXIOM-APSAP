@@ -42,13 +42,13 @@
    "src": "https://ng.usembassy.gov/",
    "srcname": "U.S. mission website (not opened: usembassy.gov refuses research tools)",
    "coord_basis": "OpenStreetMap way/206315588",
-   "fp": "e9fb12acf621ec106dd61558dcfcfa5c58b31e0797d5ffb900fe4d359781ad30",
+   "fp": "e13b5932ae22de850ab731e8891e02fe531701bd619353c577b39e39616869fa",
    "web": "https://ng.usembassy.gov",
    "phone": "+234 209 461 4000",
    "phone_after_hours": "+234 209 461 4000",
    "phone_src": "https://ng.usembassy.gov/",
    "phone_srcname": "the post's own website",
-   "phone_asof": "2026-11-26"
+   "phone_asof": "2026-12-09"
   },
   {
    "id": "sof:ng:post:u-s-consulate-general-lagos",
@@ -63,12 +63,12 @@
    "src": "https://ng.usembassy.gov/",
    "srcname": "U.S. mission website (not opened: usembassy.gov refuses research tools)",
    "coord_basis": "OpenStreetMap way/596634611",
-   "fp": "d92234302553bdd6d2edddc0101d0cd92f4cad71421dd4ba09c1805735b1a0f4",
+   "fp": "ace58c75cec41d38f596cd2aee357ea71e3617aab8f0ce60ba3d0a54ae9d6fc8",
    "web": "https://ng.usembassy.gov/embassy-consulate/lagos/",
    "phone": "(234)-1-460-3400",
    "phone_src": "https://www.openstreetmap.org/way/596634611",
    "phone_srcname": "OpenStreetMap (ODbL), as tagged on the post",
-   "phone_asof": "2026-11-26"
+   "phone_asof": "2026-12-09"
   }
  ],
  "airports": [
@@ -708,8 +708,8 @@
    "coord_basis": "OpenStreetMap",
    "src": "https://www.openstreetmap.org/node/11307797838",
    "srcname": "OpenStreetMap (ODbL), barrier=border_control",
-   "asof": "2026-11-26",
-   "fp": "a258673f8cb6f9cf7862ad0a78a4ccdda514b881afe97c2ab49ba7396bf90889"
+   "asof": "2026-12-09",
+   "fp": "8d4d5edeca3532a38a6b9cca6e525c4b495c1b9db41fc15fd4003d809099bc1f"
   },
   {
    "id": "sof:ng:xing:node-13347836968",
@@ -725,8 +725,8 @@
    "coord_basis": "OpenStreetMap",
    "src": "https://www.openstreetmap.org/node/13347836968",
    "srcname": "OpenStreetMap (ODbL), barrier=border_control",
-   "asof": "2026-11-26",
-   "fp": "722f07b7555bb03a28c7f8a8a96adf6d7d3474fbdf1563a274aea582dcf3a7a1"
+   "asof": "2026-12-09",
+   "fp": "253db807f0b8ae5ebf0b3683fcf93a8de90d679ae1d679973aad19bed62af100"
   },
   {
    "id": "sof:ng:xing:node-6810816145",
@@ -742,8 +742,8 @@
    "coord_basis": "OpenStreetMap",
    "src": "https://www.openstreetmap.org/node/6810816145",
    "srcname": "OpenStreetMap (ODbL), barrier=border_control",
-   "asof": "2026-11-26",
-   "fp": "ff59a7d8ab12c6be92301650c70923df7be704a60669849bab6e63fc232943d3"
+   "asof": "2026-12-09",
+   "fp": "a52b99aae906661ca25fb40393117c861cfb314b5857df3a6fd6096aa806c8ca"
   },
   {
    "id": "sof:ng:xing:node-929836425",
@@ -762,8 +762,8 @@
    "coord_basis": "OpenStreetMap",
    "src": "https://www.openstreetmap.org/node/929836425",
    "srcname": "OpenStreetMap (ODbL), barrier=border_control",
-   "asof": "2026-11-26",
-   "fp": "faa8a079583acec6e4f213645359cd0bf67925ef7dd2c6d1bfde82b39d65b734"
+   "asof": "2026-12-09",
+   "fp": "371b19d9713fc3d99007a632d31a23f170661c33969e4ee6b97b92f046d1ee82"
   },
   {
    "id": "sof:ng:xing:node-932143954",
@@ -779,13 +779,13 @@
    "coord_basis": "OpenStreetMap",
    "src": "https://www.openstreetmap.org/node/932143954",
    "srcname": "OpenStreetMap (ODbL), barrier=border_control",
-   "asof": "2026-11-26",
-   "fp": "0396c8f59be0cd39dd6e2b0598d59d8b66908390c88f513c352f80fb0447ea05"
+   "asof": "2026-12-09",
+   "fp": "fa4658f9ba2ad9677b79b4e1d95827c4bd8020461c71962e441208618c1c65b3"
   }
  ],
  "evac_sources": {
   "posts": "Researched list, filled from OpenStreetMap office=diplomatic country=US (ODbL); phone numbers as published on each post's own website, else as tagged in OpenStreetMap",
   "crossings": "OpenStreetMap barrier=border_control (ODbL), one point per crossing"
  },
- "evac_asof": "2026-11-26"
+ "evac_asof": "2026-12-09"
 }

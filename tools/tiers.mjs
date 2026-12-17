@@ -56,7 +56,8 @@ export const SETS_DEFAULT = "mid";
 // Like every lock on the page it is a sign only: a team's data never passes through OSAP's server.
 // ask: Ask about this country (netlify/functions/osap-ask.mjs), which the server checks itself; it answers from the daily
 // summary's sources, a Full data file.
-export const FEATURES = { team: "full", ask: "full" };
+// archive: searching the long-term news archive past the 30-day index (netlify/functions/osap-news-archive.mjs; Shane 2026-12-13 chose Full)
+export const FEATURES = { team: "full", ask: "full", archive: "full" };
 // Push alerts (netlify/functions/osap-push.mjs, assets/osap-push.js): how many push watches each plan may keep on OSAP's server.
 // Free and Mid have none (Shane 2026-12-03: push alerts are Full); Mid keeps the Watch tool inside the app. The refresh job (tools/push_watches.mjs) checks each watch with only the
 // data its plan opens, so a push never carries what the plan cannot see in the app.

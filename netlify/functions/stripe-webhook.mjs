@@ -4,7 +4,7 @@
 // osap_team) updates the team (tools/teams.mjs applyBilling) and every member's seat.
 import { admin } from "@netlify/identity";
 import { getStore } from "@netlify/blobs";
-import { verifyStripeSignature, planFromStripeEvent, teamFromStripeEvent, applyPlan } from "../../tools/stripe.mjs";
+import { verifyStripeSignature, planFromStripeEvent, teamFromStripeEvent, applyPlan, seatReplacesPlan, stripeEnv } from "../../tools/stripe.mjs";
 import { applyBilling, writeSeats } from "../../tools/teams.mjs";
 
 let identity = () => admin, teamStore = () => getStore({ name: "osap-teams", consistency: "strong" });
@@ -25,7 +25,7 @@ export default async (req) => {
   const te = teamFromStripeEvent(ev);
   if (te) {
     const res = await applyBilling(teamStore(), te);
-    const n = res ? await writeSeats(identity(), res.seats) : 0;
+    const n = res ? await writeSeats(identity(), res.seats, seatReplacesPlan(identity(), stripeEnv((k) => Netlify.env.get(k)))) : 0;
     console.log("osap team billing (stripe)", te.kind, te.team.slice(5, 13), te.status || "", res ? "applied, seats " + n : "no change", ev.id || "");
     return new Response("ok", { status: 200 });
   }

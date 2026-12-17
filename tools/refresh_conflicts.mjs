@@ -26,6 +26,11 @@ const PROBE = process.env.PROBE === "1", ONLY = (process.env.CONFLICTS || "").sp
 const TIMEOUT = 25000, KEEP_DAYS = 180, CAP = 900, UCDP_DAYS = 400, OUT = "data/live/conflicts";
 const stamp = new Date().toISOString().slice(0, 16).replace("T", " ") + "Z", NOW = Date.now();
 const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0 Safari/537.36 (AXIOM-OSAP conflict refresh; +https://01shane89-jpg.github.io/AXIOM-APSAP/)";
+// Some publishers turn away a browser-style user agent from a data-centre address but serve OSAP's plain, honest name
+// (The Guardian answers HTTP 403 to the line above and 200 to this one; seen in the 16 Dec 2026 SITREP gaps).
+const UA_PLAIN = "AXIOM-OSAP conflict refresh (+https://01shane89-jpg.github.io/AXIOM-APSAP/)";
+const PLAIN_UA_HOST = /(^|\.)theguardian\.com$/i;
+const uaFor = (url) => { try { return PLAIN_UA_HOST.test(new URL(url).hostname) ? UA_PLAIN : UA; } catch (e) { return UA; } };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const iso = (d) => { const t = new Date(d); return isNaN(t) ? "" : t.toISOString().slice(0, 16); };
 const errMsg = (e) => (e.name === "AbortError" ? "timed out" : String(e.cause?.code || e.message || e).slice(0, 160));
@@ -47,7 +52,7 @@ const readCf = (id) => {
 async function get(url, accept, asBuf) {
   const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), TIMEOUT);
   try {
-    const r = await fetch(url, { signal: ctl.signal, redirect: "follow", headers: { "user-agent": UA, accept: accept || "application/rss+xml, application/xml, text/xml, */*" } });
+    const r = await fetch(url, { signal: ctl.signal, redirect: "follow", headers: { "user-agent": uaFor(url), accept: accept || "application/rss+xml, application/xml, text/xml, */*" } });
     if (!r.ok) throw new Error("HTTP " + r.status);
     return asBuf ? Buffer.from(await r.arrayBuffer()) : await r.text();
   } finally { clearTimeout(t); }
@@ -58,7 +63,7 @@ const HTTP_CACHE_FILE = OUT + "/_http.json";
 let httpCache = {};
 try { httpCache = JSON.parse(fs.readFileSync(HTTP_CACHE_FILE, "utf8")); } catch (e) {}
 async function getIfChanged(url, accept) {
-  const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), TIMEOUT), v = httpCache[url] || {}, h = { "user-agent": UA, accept: accept || "*/*" };
+  const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), TIMEOUT), v = httpCache[url] || {}, h = { "user-agent": uaFor(url), accept: accept || "*/*" };
   if (v.etag) h["if-none-match"] = v.etag;
   if (v.lm) h["if-modified-since"] = v.lm;
   try {
@@ -392,7 +397,7 @@ const SITES = {};
 function sitesOf(c) {
   if (c.id in SITES) return SITES[c.id];
   let list = [];
-  try { list = JSON.parse(fs.readFileSync("tools/conflict_extras/" + c.id + "-places.json", "utf8")).places.map(([name, , , , lat, lon, , , o]) => ({ name, lat, lon, aliases: (o && o.aliases) || [], weak: !!(o && o.weak) })); } catch (e) {}
+  try { list = JSON.parse(fs.readFileSync("tools/conflict_extras/" + c.id + "-places.json", "utf8")).places.map(([name, , , , lat, lon, , , o]) => ({ name, lat, lon, aliases: (o && o.aliases) || [], weak: !!(o && o.weak), area_km: (o && o.area_km) || 0 })); } catch (e) {}
   return (SITES[c.id] = list.some((x) => x.aliases.length) && siteMatcher ? siteMatcher(list) : null);
 }
 if (!PROBE) {

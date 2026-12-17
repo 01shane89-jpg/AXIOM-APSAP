@@ -183,11 +183,15 @@
 "tests/install_smoke.mjs": 47,
 "tests/empty_states_smoke.mjs": 8,
 "tests/report_english_smoke.mjs": 3,
+"tests/mt_original_smoke.mjs": 3,
+"tests/mt_held_smoke.mjs": 3,
 "tests/social_filter_smoke.mjs": 16,
 "tests/speed_budget.mjs": 27,
 "tests/boolq_smoke.mjs": 10,
 "tests/grade_smoke.mjs": 21,
 "tests/neighbour_redraw_smoke.mjs": 145,
 "tests/vbase_sync_smoke.mjs": 25,
-"tests/airspace_smoke.mjs": 40
+"tests/airspace_smoke.mjs": 40,
+"tests/help_smoke.mjs": 25,
+"tests/tl_filter_lists_smoke.mjs": 40
 }

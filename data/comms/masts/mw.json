@@ -1,4 +1,4 @@
-{"cc":"mw","at":"2026-11-08T11:12:15Z","base":"2026-11-08T11:07:07Z","m":[
+{"cc":"mw","at":"2026-12-08T04:00:21Z","base":"2026-12-08T03:58:21Z","m":[
 ["n10588512599",-13.88212,33.79624,{"man_made":"tower","tower:type":"communication"}],
 ["n10693158513",-15.70981,35.11236,{"man_made":"mast","tower:type":"communication"}],
 ["n10693158514",-15.71066,35.11293,{"man_made":"mast","tower:type":"communication"}],
@@ -21,7 +21,7 @@
 ["n3106466788",-14.48113,35.26814,{"height":"40","man_made":"tower","operator":"MTL","tower:type":"communication"}],
 ["n3106490532",-14.84574,35.17291,{"height":"50","man_made":"tower","operator":"MTL","tower:type":"communication"}],
 ["n3112548295",-15.45799,34.90552,{"man_made":"tower","operator":"TNM","tower:type":"communication"}],
-["n4101009041",-14.98978,34.95776,{"communication:mobile_phone":"yes","man_made":"communications_tower","name":"TNM","tower:type":"communication"}],
+["n4101009041",-14.98979,34.95779,{"communication:mobile_phone":"yes","man_made":"communications_tower","name":"TNM","tower:type":"communication"}],
 ["n4456212491",-14.00431,33.75303,{"man_made":"tower","name":"MBC Telecom Antenna","name:en":"Telecom Antenna","tower:type":"communication"}],
 ["n4456610889",-13.99123,33.7666,{"man_made":"mast","tower:type":"communication"}],
 ["n4479783925",-16.04224,35.02425,{"man_made":"tower","tower:type":"communication"}],
@@ -135,6 +135,7 @@
 ["w1163979373",-14.7017,34.96394,{"man_made":"tower","tower:type":"communication"}],
 ["w1279317964",-15.27898,34.61815,{"man_made":"communications_tower"}],
 ["w1344044697",-15.82644,35.17873,{"man_made":"tower","tower:type":"communication"}],
+["w1580339736",-11.92173,34.17878,{"man_made":"tower","tower:type":"communication"}],
 ["w844073198",-13.97749,33.7466,{"man_made":"tower","tower:type":"communication"}],
 ["w852208188",-13.99503,33.80978,{"man_made":"tower","tower:type":"communication"}],
 ["w852624168",-13.87754,33.74883,{"man_made":"tower","tower:type":"communication"}],

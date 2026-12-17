@@ -266,7 +266,7 @@
 ["w217101009",20.68727,-103.34414,"mx",{"name":"Hospital Civil Fray Antonio Alcalde","amenity":"hospital","healthcare":"hospital","operator":"Universidad de Guadalajara","operator:type":"university","addr:city":"Guadalajara","addr:postcode":"44280","wikidata":"Q5902565"}],
 ["w226423976",20.68648,-103.3337,"mx",{"name":"HOSPITAL CIVIL NUEVO Dr. Juan I. Menchaca","amenity":"hospital","healthcare":"hospital","addr:street":"Calle Salvador Quevedo y Zubieta"}],
 ["w259072937",20.65182,-103.30065,"mx",{"name":"IMSS Clinica 78","amenity":"hospital","healthcare":"hospital","emergency":"no","operator":"Instituto Mexicano del Seguro Social","operator:type":"government"}],
-["w263511328",20.65819,-103.43989,"mx",{"name":"IMSS Clinica 178","amenity":"hospital","emergency":"yes"}],
+["w263511328",20.6582,-103.43988,"mx",{"name":"IMSS Clinica 178","amenity":"hospital","healthcare":"hospital","emergency":"yes","operator":"Instituto Mexicano del Seguro Social","operator:type":"government"}],
 ["w273083716",20.74676,-103.36716,"mx",{"name":"Centro de Salud de La Martinica","amenity":"hospital"}],
 ["w274712336",21.8633,-102.29832,"mx",{"name":"Hospital MAC: Aguascalientes (CMQ)","amenity":"hospital","emergency":"yes","addr:housenumber":"102","addr:street":"Republica del Peru","addr:city":"Aguascalientes","addr:postcode":"20230"}],
 ["w277210999",20.3493,-102.04225,"mx",{"name":"Hospital General IMSS Sub-Zona 7","amenity":"hospital"}],

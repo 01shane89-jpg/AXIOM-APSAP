@@ -43,7 +43,9 @@ jobs:
     # A full run takes about 25 minutes (news ~8, social ~6, warnings ~3). At 30 the job was cancelled before "Commit if a snapshot
     # changed", so nothing was saved. Each pull step has its own time limit (about 1.5x its slowest run on 2026-10-03), so one stuck
     # feed is cut off and the run still commits everything else: on 2026-10-03 the news step hung for 50 minutes and nothing was saved.
-    timeout-minutes: 55
+    # The news lane gets 62: its slowest jobs on 12-13 Dec took 45-50 minutes, and the news index step's limit went from 16 to 22
+    # minutes on 13 Dec, so 55 could now cancel a slow news job before its commit. Other runs keep 55.
+    timeout-minutes: ${{ inputs.lane == 'news' && 62 || 55 }}
     # each lane keeps its own translation cache file, so the two lanes' pushes no longer drop each other's translations
     env:
       MT_CACHE_LANE: ${{ inputs.lane }}
@@ -155,6 +157,7 @@ jobs:
           OSAP_COMMERCIAL: ${{ vars.OSAP_COMMERCIAL }}
         continue-on-error: true
       - name: Pull local news (GDELT and national outlets) and translate headlines
+        id: news
         if: ${{ (!inputs.only && inputs.lane != 'fast') || inputs.only == 'news' }}
         timeout-minutes: 14
         run: node tools/refresh_news.mjs
@@ -165,14 +168,42 @@ jobs:
       # results (data/live/news-index.js and data/live/news-index/<day>.js), which the app's news search reads, and from that index
       # the reporting levels (tools/news_spikes.mjs -> data/live/spikes.js: places with more headlines than normal, on Today)
       # and Home vs abroad (tools/home_abroad.mjs -> data/live/homeabroad.js: an outlet's home edition against its English one).
+      # The long-term news archive (tools/news_archive.mjs, rules newsarc-v1; Shane 2026-12-13 "pull reports from years ago"): each
+      # index day 29+ days old is sealed into a gzip file on the news-archive-<year> release before the index step below deletes
+      # days past 30. Main only (a feature-branch test run must not add to the archive); a sealed day is never replaced. Its own
+      # step and limit, so a slow upload never holds up the index.
+      - name: Seal old news index days into the archive
+        if: ${{ github.ref == 'refs/heads/main' && ((!inputs.only && inputs.lane != 'fast') || inputs.only == 'news' || inputs.only == 'topics') }}
+        timeout-minutes: 6
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node tools/news_archive.mjs seal
+        continue-on-error: true
       - name: Pull data-set searches and build the news search index
+        id: newsindex
         if: ${{ (!inputs.only && inputs.lane != 'fast') || inputs.only == 'news' || inputs.only == 'topics' || inputs.only == 'et' }}
         # 12 minutes: the index build went from about 2 to over 5 minutes on 2026-11-20 (1.1 million headlines, 331 MB), so a
         # 6-minute limit stopped it before it wrote anything and News search, Story coverage and Reporting spikes stayed frozen
         # from 09:07Z; each script prints how long it took, so the next slowdown names its cause
-        timeout-minutes: 12
+        # 8 Dec 2026: the index build ran 5 to 11+ minutes (1.2 million headlines, 365 MB) and from 21:19Z to 00:11Z every news
+        # run hit the 12-minute limit inside it, so Story coverage and Reporting spikes (built after it, in the same step) froze
+        # for 3 hours while the run still showed green. The index now has its own step and a longer limit, and the steps that
+        # read it follow in their own step, so a slow index never stops them: they use the newest index already written.
+        # 13 Dec 2026: news_index alone took 606-699 s when it finished, and 9 of the 13 news runs from 07:17Z to 15:53Z hit the
+        # 16-minute limit inside it, so News search froze for up to 2.6 hours. 22 minutes gives the build 6 more minutes; the news
+        # job's own limit is 62 minutes for this (see timeout-minutes above).
+        timeout-minutes: 22
         run: |
-          for s in refresh_topics news_index news_spikes home_abroad refresh_layerfeed news_stories world_pictures; do
+          for s in refresh_topics news_index; do
+            t=$SECONDS; node "tools/$s.mjs" || echo "::warning::$s exited with an error"; echo "step time: $s $((SECONDS - t)) s"
+          done
+        continue-on-error: true
+      - name: Build reporting spikes, home vs abroad, layer feed, story coverage and World pictures
+        id: newsbuilt
+        if: ${{ (!inputs.only && inputs.lane != 'fast') || inputs.only == 'news' || inputs.only == 'topics' || inputs.only == 'et' }}
+        timeout-minutes: 6
+        run: |
+          for s in news_spikes home_abroad refresh_layerfeed news_stories world_pictures; do
             t=$SECONDS; node "tools/$s.mjs" || echo "::warning::$s exited with an error"; echo "step time: $s $((SECONDS - t)) s"
           done
         continue-on-error: true
@@ -287,6 +318,15 @@ jobs:
         run: |
           npm install --no-save --no-audit --no-fund pdfjs-dist@4.10.38 >/dev/null 2>&1 || echo "pdfjs-dist not installed"
           node tools/refresh_more.mjs
+        continue-on-error: true
+      # Incident registry (tools/incident_registry.mjs, rules incidents-v1): one record per shipping incident in the lists just read
+      # (UKMTO, NGA ASAM, IMB, ReCAAP), kept past each source's own window with every change the source made, into
+      # data/live/incidents/maritime.js. Claim ledgers propose matches against it for an analyst to decide
+      # (assets/osap-incident-match.js); nothing is linked by this step. No network, a second or two.
+      - name: Update the incident registry
+        if: ${{ (!inputs.only && inputs.lane != 'news') || inputs.only == 'more' }}
+        timeout-minutes: 2
+        run: node tools/incident_registry.mjs
         continue-on-error: true
       # Official briefing transcripts (tools/refresh_transcripts.mjs): new briefing videos where official bodies publish them
       # (tools/briefing_sources.json: DVIDS and official government Telegram channels), the exact file hashed, its sound turned
@@ -489,8 +529,11 @@ jobs:
       - name: Write the data health file
         if: ${{ github.ref == 'refs/heads/main' && !startsWith(inputs.only, 'probe') }}
         # GITHUB_TOKEN (actions: read): each scheduled workflow's last success on main, at most hourly (tools/health.mjs jobs)
+        # STEP_OUTCOMES: a pull step cut off at its time limit leaves the run green (continue-on-error), so its outcome is
+        # recorded in health.json "steps" (tools/health_lib.mjs stepOutcomes); empty when the step did not run in this lane
         env:
           GITHUB_TOKEN: ${{ github.token }}
+          STEP_OUTCOMES: "Local news=${{ steps.news.outcome }};News search index=${{ steps.newsindex.outcome }};Story coverage and spikes=${{ steps.newsbuilt.outcome }}"
         run: node tools/health.mjs build
         continue-on-error: true
       # sold version only (tools/nc_strip.mjs): with the repository variable OSAP_COMMERCIAL set to true, non-commercial

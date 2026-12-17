@@ -65,7 +65,7 @@
 ["w141005487",37.10602,-8.35776,"pt",{"name":"Extensão de Saúde de Armação de Pêra","amenity":"clinic","healthcare":"clinic"}],
 ["w1415024377",37.65366,-8.22795,"pt",{"aeroway":"helipad","surface":"paved"}],
 ["w1415024379",37.65364,-8.22801,"pt",{"name":"Centro de Meios Aéreos de Ourique","aeroway":"heliport"}],
-["w1533133992",37.9592,-8.86308,"pt",{"name":"Hospital CUF Sines","amenity":"hospital","healthcare":"hospital","operator":"CUF","operator:type":"private","addr:housenumber":"Lote 7","addr:street":"Avenida General Humberto Delgado","addr:city":"Sines","addr:postcode":"7520-103"}],
+["w1533133992",37.9592,-8.86307,"pt",{"name":"Hospital CUF Sines","amenity":"hospital","healthcare":"hospital","operator":"CUF","operator:type":"private","addr:housenumber":"Lote 7","addr:street":"Avenida General Humberto Delgado","addr:city":"Sines","addr:postcode":"7520-103"}],
 ["w164006527",37.60121,-8.64577,"pt",{"aeroway":"helipad"}],
 ["w172436272",37.10298,-8.2333,"pt",{"name":"Hospital Lusíadas Albufeira","amenity":"hospital","healthcare":"hospital","healthcare:speciality":"general;paediatrics;ophthalmology;cardiology;dermatology;internal;gastroenterology;urology;plastic_surgery","emergency":"yes","operator":"Lusíadas Saúde","operator:type":"private","phone":"+351 289 892 040","website":"https://www.lusiadas.pt","addr:street":"Avenida da Correeira","addr:city":"Albufeira","addr:postcode":"8200-112"}],
 ["w183227281",37.1314,-8.03318,"pt",{"operator":"Câmara Municipal de Loulé","phone":"+351 289 400 560","addr:housenumber":"14","addr:street":"Rua Humberto Pacheco","addr:postcode":"8100-735 LOULÉ","aeroway":"helipad","surface":"concrete"}],
