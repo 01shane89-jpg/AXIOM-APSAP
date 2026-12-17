@@ -90,6 +90,13 @@ export const LOCKED = [
     jobs: [".github/workflows/refresh-air.yml", ".github/workflows/refresh-darkships.yml"],
   },
   {
+    // Exercise warnings as cues (Shane 16 Dec 2026, idea 6 of 7): military warnings as watch cues and as context on gone-quiet flags
+    id: "exercues", name: "Exercise warnings as cues: military exercise, firing and missile warnings active now or soon with the watched areas they touch, and the aircraft and ships that went quiet near one active then (rules exercue-v1, Shane 16 Dec 2026)",
+    kind: "SIGINT / MASINT", groups: [], assets: ["assets/osap-exercues.js"],
+    live: { "live-exercues": ["exercues.json"] },
+    jobs: [".github/workflows/refresh-exercues.yml"],
+  },
+  {
     id: "airdark", name: "Aircraft gone quiet mid-flight near hot spots",
     kind: "SIGINT / MASINT", groups: [], assets: ["assets/osap-airdark.js"],
     // dark-proof.json: the planted case result (tools/airdark_proof.mjs); its recorded flight is data/locked/airdark-proof.json, sealed
