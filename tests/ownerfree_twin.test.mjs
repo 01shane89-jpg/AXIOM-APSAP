@@ -47,6 +47,13 @@ fs.renameSync("out", "prev");
 await writeTwins(r.list, "out", { pub: PUB, built, prevDir: "prev" });
 ok(fs.readFileSync("out/data/live/airspace/index.json", "utf8") === first, "an unchanged file keeps its last sealed copy (nothing new to push)");
 
+// a fresher copy of the same file on the every-30-minutes branch (live-ownerfree-fast)
+const AIR_FAST = AIR_IDX.replace("05:00Z", "05:30Z");
+W("fast/data/live/airspace/index.json", AIR_FAST);
+process.chdir("fast");
+const mFast = await writeTwins(["data/live/airspace/index.json"], "../outfast", { pub: PUB, built: new Date(Date.now() + 1000).toISOString() });
+process.chdir(tmp);
+
 /* ---------- the data gate serves them to the owner only ---------- */
 process.chdir(cwd0);
 const USERS = {
@@ -56,7 +63,7 @@ const USERS = {
 };
 const env = { OSAP_OWNER_KEY: PRIV, OSAP_LOCKED_GRANTS: "staff@example.com: radar geoint airdark ownerfree" };
 globalThis.Netlify = { env: { get: (k) => env[k] } };
-let manifest = JSON.stringify(m), branchUp = true;
+let manifest = JSON.stringify(m), fastManifest = null, branchUp = true;
 const PUBLIC = "/* the paid version's file */";
 const calls = [];
 globalThis.fetch = async (u, o = {}) => {
@@ -66,8 +73,9 @@ globalThis.fetch = async (u, o = {}) => {
     return USERS[tok] ? new Response(JSON.stringify(USERS[tok])) : new Response("no", { status: 401 });
   }
   if (u.endsWith("/live-ownerfree/_manifest.json")) return new Response(manifest);
-  const tw = /\/live-ownerfree\/(.+)$/.exec(u);
-  if (tw) return branchUp && fs.existsSync(path.join(tmp, "out", tw[1])) ? new Response(fs.readFileSync(path.join(tmp, "out", tw[1]))) : new Response("nf", { status: 404 });
+  if (u.endsWith("/live-ownerfree-fast/_manifest.json")) return fastManifest ? new Response(fastManifest) : new Response("nf", { status: 404 });
+  const tw = /\/(live-ownerfree(?:-fast)?)\/(.+)$/.exec(u), dir = tw && (tw[1] === "live-ownerfree" ? "out" : "outfast");
+  if (tw) return branchUp && fs.existsSync(path.join(tmp, dir, tw[2])) ? new Response(fs.readFileSync(path.join(tmp, dir, tw[2]))) : new Response("nf", { status: 404 });
   if (u.includes("github.io")) return new Response(PUBLIC);
   return new Response("nf", { status: 404 });
 };
@@ -95,6 +103,18 @@ manifest = JSON.stringify({ ...m, built: new Date(Date.now() - 80 * 3600e3).toIS
 mod._resetTwins();
 res = await gate(req("/data/live/airspace/index.json", "owner"), {});
 ok(res && (await res.text()) === PUBLIC, "a manifest older than 72 h is not used (a stalled owner job never pins old data)");
+manifest = JSON.stringify(m); fastManifest = JSON.stringify(mFast); mod._resetTwins();
+res = await gate(req("/data/live/airspace/index.json", "owner"), {});
+ok(res && (await res.text()) === AIR_FAST && res.headers.get("x-osap-owner-twin") === "1", "a file on two owner branches comes from the newer copy (the 30-minute job)");
+res = await gate(req("/data/live/choke/index.json", "owner"), {});
+ok(res && (await res.text()) !== PUBLIC && res.headers.get("x-osap-owner-twin") === "1", "a file only on the daily branch still comes from it");
+fastManifest = JSON.stringify({ ...mFast, built: new Date(Date.now() - 4 * 3600e3).toISOString() }); mod._resetTwins();
+res = await gate(req("/data/live/airspace/index.json", "owner"), {});
+ok(res && (await res.text()) === AIR_IDX, "a 30-minute copy older than 3 h is skipped: the daily copy is used");
+calls.length = 0;
+res = await gate(req("/data/live/airspace/index.json", "full"), {});
+ok(res && (await res.text()) === PUBLIC && !calls.some((c) => /live-ownerfree/.test(c)), "a Full account still never reaches any owner branch");
+ok(mod.TWINS.map((t) => t.branch).join() === "live-ownerfree,live-ownerfree-fast,live-ownerfree-news,live-ownerfree-cams,live-ownerfree-infra", "the gate reads the five owner branches");
 
 /* ---------- the service worker never keeps an owner copy ---------- */
 const sw = fs.readFileSync("sw.js", "utf8");
@@ -104,6 +124,22 @@ ok(/const save = \(req, res\) => \{ if \(res\.headers\.get\("x-osap-owner-twin"\
 const job = fs.readFileSync(".github/workflows/refresh-ownerfree.yml", "utf8");
 ok(/MILREF_SIPRI: "0"/.test(job) && !/opensky/i.test(job.replace(/^#.*$/gm, "")) && /owner_twin\.mjs/.test(job) && /seal_owner\.mjs --check/.test(job), "the job never asks SIPRI or OpenSky, seals everything and checks it");
 ok(!/git push[^\n]*main|refs\/heads\/main/.test(job.replace(/^#.*$/gm, "").replace(/github\.ref == 'refs\/heads\/main'/g, "")), "the job never pushes to main");
+
+/* ---------- part 2b: the 30-minute job and the seal-before-strip steps ---------- */
+const fast = fs.readFileSync(".github/workflows/refresh-ownerfree-fast.yml", "utf8"), fastCode = fast.replace(/^\s*#.*$/gm, "");
+ok(/OSAP_COMMERCIAL: ""/.test(fast) && !/secrets\./.test(fastCode) && /owner_twin_publish\.sh live-ownerfree-fast/.test(fast), "the 30-minute job runs the free version with no secrets at all and publishes only to live-ownerfree-fast");
+ok(!/git push/.test(fastCode) && !/opensky|sipri/i.test(fastCode), "the 30-minute job pushes nothing itself and never names OpenSky or SIPRI");
+const pub = fs.readFileSync("tools/owner_twin_publish.sh", "utf8");
+ok(/\[ "\$\{GITHUB_REF:-\}" = "refs\/heads\/main" \] \|\| BR="\$BR-test"/.test(pub) && /git push -q -f origin "HEAD:refs\/heads\/\$BR"/.test(pub) && !/refs\/heads\/main"\s*$/m.test(pub.replace(/^#.*$/gm, "").replace(/= "refs\/heads\/main"/, "")),
+  "the publish script pushes only to the owner branch it was given (a -test branch off main), never to main");
+ok(/owner_twin\.mjs --out/.test(pub) && /seal_owner\.mjs --check/.test(pub) && /set -euo pipefail/.test(pub), "the publish script seals through owner_twin (SIPRI and OpenSky refused) and checks every copy is sealed");
+for (const [wf, br] of [["refresh-flood", "live-ownerfree-news"], ["refresh-cams", "live-ownerfree-cams"], ["refresh-infra", "live-ownerfree-infra"]]) {
+  const y = fs.readFileSync(".github/workflows/" + wf + ".yml", "utf8");
+  const seal = y.indexOf("owner_twin_publish.sh " + br), strip = y.indexOf("run: node tools/nc_strip.mjs", seal);
+  const step = y.slice(y.lastIndexOf("- name:", seal), seal);
+  ok(seal > 0 && strip > seal && /github\.ref == 'refs\/heads\/main'/.test(step) && /continue-on-error: true/.test(y.slice(seal, strip)) && !/secrets\./.test(step),
+    wf + ": the owner's copy is sealed before the strip, on main only, with no secret, and can never stop the refresh");
+}
 
 fs.rmSync(tmp, { recursive: true, force: true });
 if (fails) { console.log(fails + " failed"); process.exit(1); }

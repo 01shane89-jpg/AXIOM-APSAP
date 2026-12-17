@@ -37,6 +37,13 @@ jobs:
           # minutes of OpenStreetMap tile reads per run; the rest of the build takes about 15
           INFRA_OSM_MIN: "85"
         run: node tools/build_infra.mjs
+      # Free sources on the owner's account (docs/LOCKED_FEATURES.md): a sealed copy of the files the strip below changes
+      # (TeleGeography submarine cables), for the owner's account only (live-ownerfree-infra, served by osap-data.js).
+      - name: Seal the owner's copy of the cables before the strip (owner's account only)
+        if: ${{ github.ref == 'refs/heads/main' && vars.OSAP_COMMERCIAL == 'true' }}
+        timeout-minutes: 10
+        run: bash tools/owner_twin_publish.sh live-ownerfree-infra data/infra
+        continue-on-error: true
       # sold version only (tools/nc_strip.mjs): with the repository variable OSAP_COMMERCIAL set to true, non-commercial
       # sources are taken out of the files before they are committed
       - name: Strip non-commercial sources (sold version only)
