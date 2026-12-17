@@ -32,6 +32,7 @@ import * as airdark from "./airdark_lib.mjs";
 import * as airdarkAssess from "./airdark_assess.mjs";
 import * as idtricks from "./idtricks_lib.mjs";
 import * as thinning from "./thinning_lib.mjs";
+import * as jamloc from "./jamloc_lib.mjs";
 export { FIELDS, row };
 
 const OUT = process.argv[2] || "air-out";
@@ -112,6 +113,7 @@ async function main() {
   let gN = 0;
   const circ = last.slice(), seen = new Map(), stat = ALL.map((s) => ({ src: s.name, asked: 0, ok: 0, busy: 0, failed: 0, err: "" }));
   const asked = [];
+  const JP = []; // GPS jammer locator (tools/jamloc_lib.mjs): every report that says something about the aircraft's own GPS
   const RAW = []; // every row every source answered, before merging (identity tricks: the same address in two places)
   function put(x) {
     const p = seen.get(x[0]);
@@ -143,6 +145,7 @@ async function main() {
           if ((a.seen_pos ?? a.seen ?? 0) > MAX_AGE) continue;
           n++; { const x = row(a, si, r.now); RAW.push(x.slice()); put(x); }
           if (gnss.add(GS, a)) gN++;
+          for (const q of jamloc.pointsOf(a, Math.floor(Date.now() / 1000))) JP.push(q);
         }
         circ[i] = n;
       }
@@ -266,6 +269,21 @@ async function main() {
   console.log("traffic baselines (" + thinning.RULES + "): " + tfRun.rows.filter((r) => r.looked).length + "/" + tfRun.rows.length + " areas looked, " +
     tfRun.rows.filter((r) => r.state === "learning").length + " learning, " + tfRun.rows.filter((r) => r.state === "thinning").length + " thinning, " +
     tfRun.rows.filter((r) => r.state === "network_dip").length + " network dip; planted case " + (tfProof.ok ? "fired" : "DID NOT FIRE"));
+  // GPS jammer locator (tools/jamloc_lib.mjs, rules jamloc-v1, owner only, sealed as jamloc.json + jamloc-state.json): where a
+  // ground jammer could be for the aircraft reporting poor GPS in the last hour to be hit, and gone-quiet aircraft inside it
+  {
+    let JS = null, JO = null;
+    try { JS = JSON.parse(fs.readFileSync(path.join(PREV, "jamloc-state.json"), "utf8")); } catch (e) { JS = null; }
+    try { JO = JSON.parse(fs.readFileSync(path.join(PREV, "jamloc.json"), "utf8")); } catch (e) { JO = null; }
+    const jNow = Math.floor(nowS), jst = jamloc.step(jamloc.readState(JS), JP, jNow), jAreas = jamloc.locate(jst.pts), jProof = jamloc.proof();
+    jst.spells = jamloc.spells(jst.spells, jAreas, jNow);
+    const jEv = jamloc.eventCues(jAreas, AD.events.filter((e) => e.k === "quiet" && !e.back));
+    fs.writeFileSync(path.join(OUT, "jamloc-state.json"), JSON.stringify(jst));
+    fs.writeFileSync(path.join(OUT, "jamloc.json"), JSON.stringify(jamloc.publish(jAreas, jst.spells, jEv, built, jProof,
+      { reports: jst.pts.length, prev: !!(JO && JO.schema === jamloc.SCHEMA), sources: ALL.slice(0, OI).map((s) => s.name) })));
+    console.log("GPS jammer locator (" + jamloc.RULES + "): " + jAreas.length + " areas (" + jAreas.filter((a) => a.quality === "tight").length + " tight), " +
+      jst.pts.length + " reports kept, " + jEv.length + " gone-quiet inside; planted case " + (jProof.ok ? "fired" : "DID NOT FIRE"));
+  }
   fs.writeFileSync(path.join(OUT, "dark.json"), JSON.stringify(airdark.publish(AD, built, ALL.slice(0, OI).map((s) => ({ id: s.id, name: s.name, site: s.site, licence: s.licence, nc: s.nc, track: s.track })))));
   const total = seen.size, ages = [...seen.values()].map((x) => nowS - x[10]).sort((a, b) => a - b);
   const index = {
