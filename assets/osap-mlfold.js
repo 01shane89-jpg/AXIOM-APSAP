@@ -62,7 +62,8 @@
       nav.innerHTML = '<input type="search" class="mlfind" placeholder="Find a layer (ships, power, borders…)" aria-label="Find a layer in Map overlays">' +
         '<div class="mlchips" role="list" aria-label="Go to a section"></div>' +
         '<button type="button" class="mlfoldall" data-mlall="shut">Fold all</button><button type="button" class="mlfoldall" data-mlall="open">Open all</button>' +
-        '<button type="button" class="mlfoldall mllayers" data-mllayers="on">Turn on all layers</button><span class="mlallnote" role="status" aria-live="polite"></span>';
+        '<button type="button" class="mlfoldall mllayers" data-mllayers="on">Turn on all layers</button>' +
+        '<button type="button" class="mlfoldall mllayers" data-mloff="1" hidden>Turn off all layers</button><span class="mlallnote" role="status" aria-live="polite"></span>';
       nav.addEventListener("input", function () { paint(); });
       nav.addEventListener("search", function () { paint(); });
       /* Esc in the find box clears it (and does not close the panel); a second Esc closes as usual */
@@ -70,6 +71,7 @@
       nav.addEventListener("click", function (e) {
         var c = e.target.closest("[data-mlgo]"), a = e.target.closest("[data-mlall]"), p = panel(); if (!p) return;
         var ly = e.target.closest("[data-mllayers]"); if (ly) { allLayers(p, ly.getAttribute("data-mllayers") === "on"); return; }
+        if (e.target.closest("[data-mloff]")) { offAll(p); return; }
         if (c) {
           var sec = p.querySelector('.mlsec[data-mlsec="' + c.getAttribute("data-mlgo") + '"]'); if (!sec) return;
           if (sec.classList.contains("mlshut")) toggle(sec, false);
@@ -148,11 +150,11 @@
   }
   function rowName(i) { var l = i.closest("label") || i.parentElement; return l ? (l.textContent || "").replace(/\s+/g, " ").trim().slice(0, 80) : ""; }
   /* a switch this button may turn on: in a Map overlays section, shown (a folded section counts as shown), not locked */
-  function eligible(pan, i, q) {
+  function eligible(pan, i, q, off) {
     if (i.type !== "checkbox" || i.disabled || i.closest("[hidden]")) return false;
     var sec = null, el;
     for (el = i; el && el !== pan; el = el.parentElement) if (el.parentElement === pan) sec = el;
-    if (!sec || NOT_LAYERS[sec.id] || sec.classList.contains("mlnav")) return false;
+    if (!sec || sec.classList.contains("mlnav") || (NOT_LAYERS[sec.id] && !(off && sec.id === "ml-extra"))) return false;
     try { if (i.closest(lockedSel())) return false; } catch (e) { if (i.closest(LOCKED_ROWS)) return false; }
     if (q && sec.classList.contains("mlfx-none")) return false;
     for (el = i.parentElement; el && el !== sec; el = el.parentElement) {
@@ -172,7 +174,34 @@
     if (b.disabled !== ALL.busy) b.disabled = ALL.busy;
     if (b.getAttribute("data-mllayers") !== mode) b.setAttribute("data-mllayers", mode);
     if (b.textContent !== txt) b.textContent = txt;
+    /* Turn off all layers (a QA note, 6 Dec 2026: "There is no obvious way to turn off the layers I am using"): shown while any
+       layer switch is on, whoever turned it on */
+    var o = nav.querySelector("[data-mloff]"), p = panel(), n = !ALL.busy && p ? onList(p).length : 0;
+    var ot = n ? (q ? "Turn off all shown (" + n + ")" : "Turn off all layers (" + n + ")") : "Turn off all layers";
+    if (o) { if (o.hidden !== !n) o.hidden = !n; if (o.textContent !== ot) o.textContent = ot; }
   }
+  /* the layer switches that are on and that Turn off all layers may turn off: the same rows Turn on all layers works on, plus
+     Weather (turning a weather layer off is cheap). Owner-only rows, Data sets and Map display options are left alone */
+  function onList(pan) {
+    var q = nav && nav.querySelector("input") ? nav.querySelector("input").value.trim().toLowerCase() : "";
+    return Array.prototype.filter.call(pan.querySelectorAll("input[type=checkbox]:checked"), function (i) { return !i.closest(OPTS) && eligible(pan, i, q, true); });
+  }
+  /* switches that set how a layer looks rather than show one (which ship kinds, trails, a layer's key, the heat map when zoomed
+     out): on by default, and turning them off would leave the next layer turned on looking empty or different */
+  var OPTS = ".trsub,.trkinds,.mlkey,#ml-heat";
+  /* one at a time, at the same 160 ms pace as below, so the map stays usable while each layer clears */
+  function offRun(todo, again) {
+    var off = 0;
+    ALL.busy = true; ALL.offing = true; ALL.on = []; allBtn();
+    (function step() {
+      var i = todo.shift();
+      if (!i) { ALL.busy = false; ALL.offing = false; allNote(off ? off + (off === 1 ? " layer" : " layers") + " turned off" + (again ? " again." : ".") : ""); allBtn(); paint(); return; }
+      if (i.isConnected && i.checked && !i.disabled) { i.click(); off++; }
+      allNote("Turning off " + rowName(i).replace(/^(.{40}).+$/, "$1…") + " (" + todo.length + " to go)");
+      ALL.t = setTimeout(step, 160);
+    })();
+  }
+  function offAll(pan) { if (!ALL.busy) offRun(onList(pan)); }
   function allLayers(pan, on) {
     if (ALL.busy) return;
     var q = nav && nav.querySelector("input") ? nav.querySelector("input").value.trim().toLowerCase() : "";
@@ -181,15 +210,7 @@
          took to clear (a test browser on main, 15 Dec 2026, never came back), and the map could not be used meanwhile.
          At the same pace as turning on (160 ms): at 40 ms a test browser still stalled twice, both times just after the flight
          restrictions and sea warnings were redrawn (16 Dec 2026); the 160 ms pace on the way on has never stalled */
-      var todo = ALL.on.slice().reverse(), off = 0;
-      ALL.busy = true; ALL.offing = true; ALL.on = []; allBtn();
-      (function step() {
-        var i = todo.shift();
-        if (!i) { ALL.busy = false; ALL.offing = false; allNote(off ? off + " layers turned off again." : ""); allBtn(); paint(); return; }
-        if (i.isConnected && i.checked && !i.disabled) { i.click(); off++; }
-        allNote("Turning off " + rowName(i).replace(/^(.{40}).+$/, "$1…") + " (" + todo.length + " to go)");
-        ALL.t = setTimeout(step, 160);
-      })();
+      offRun(ALL.on.slice().reverse(), true);
       return;
     }
     ALL.busy = true; ALL.on = []; allBtn();
@@ -212,7 +233,8 @@
       ALL.t = setTimeout(next, 160);
     })();
   }
-  W.OSAP_ALLLAYERS = { eligible: function (i) { var p = panel(); return !!p && eligible(p, i, ""); }, state: function () { return { busy: ALL.busy, on: ALL.on.map(rowName) }; } };
+  W.OSAP_ALLLAYERS = { eligible: function (i) { var p = panel(); return !!p && eligible(p, i, ""); }, state: function () { return { busy: ALL.busy, on: ALL.on.map(rowName) }; },
+    onNow: function () { var p = panel(); return p ? onList(p).map(rowName) : []; } };
 
   /* ---------- when the Overlays panel is open ---------- */
   var mo = null, q0 = 0;
