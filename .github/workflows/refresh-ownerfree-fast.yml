@@ -31,6 +31,9 @@ jobs:
     env:
       # the free version: every source is asked (this job's output is sealed for the owner, never committed to main)
       OSAP_COMMERCIAL: ""
+      # the owner's account run: feeds whose terms bar company use even internally (OpenSky, noOwner in tools/refresh_dense.mjs)
+      # are never asked (tools/dense_lib.mjs); owner_twin.mjs would refuse to publish one anyway
+      OSAP_OWNER_RUN: "1"
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:

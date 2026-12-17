@@ -55,6 +55,7 @@ export const FEEDS = {};   // id -> meta
 const RESULTS = {};         // id -> { ok, items, globals, figures, error }
 export function feed(id, meta) { FEEDS[id] = { id, ...meta }; }
 const ONLY = (process.env.ONLY || "").split(",").filter(Boolean);
+export const OWNER_RUN = !!process.env.OSAP_OWNER_RUN;
 const SAMPLES = !!process.env.SAMPLES;
 const OLD = (() => { try { const w = {}; new Function("window", fs.readFileSync("data/live/x/feeds.js", "utf8"))(w); return w.OSAP_XF || null; } catch { return null; } })();
 const QUEUE = [];
@@ -71,6 +72,9 @@ async function runOne(id, fn) {
   // sold version (OSAP_COMMERCIAL, tools/nc_strip.mjs): a feed whose terms are non-commercial is not even asked
   // (ncDyn: the feed sets nc itself from what it read, e.g. OSAP's own sweeps, which hold only commercial-OK sources when sold)
   if (COMMERCIAL && FEEDS[id] && FEEDS[id].nc && !FEEDS[id].ncDyn) { RESULTS[id] = { ok: false, error: "not used in the sold version (non-commercial terms)" }; return; }
+  // the owner's account run (.github/workflows/refresh-ownerfree-fast.yml sets OSAP_OWNER_RUN): a feed whose terms bar company use
+  // even internally (noOwner: OpenSky) is never asked, not even to be sealed (docs/LOCKED_FEATURES.md, "Free sources on the owner's account")
+  if (OWNER_RUN && FEEDS[id] && FEEDS[id].noOwner) { RESULTS[id] = { ok: false, error: "not used on the owner's account (terms bar company use even internally)" }; return; }
   const every = FEEDS[id] && FEEDS[id].everyHours, o = OLD && OLD.feeds[id];
   if (every && o && o.ok && o.asof && (Date.now() - Date.parse(o.asof.replace(" ", "T"))) / 36e5 < every) { RESULTS[id] = { reuse: true }; console.log("keep", id.padEnd(20), "fetched", o.asof); return; }
   const t0 = Date.now();
@@ -119,7 +123,8 @@ export function writeAll(countryIds, perFeedCap = 80) {
     const r = RESULTS[id], ran = r && r.ok && !r.reuse;
     return FEEDS[id].ncDyn && !ran && oldF.feeds[id] ? !!oldF.feeds[id].nc : !!FEEDS[id].nc;
   };
-  const kept = (id) => !(COMMERCIAL && FEEDS[id] && ncOf(id));
+  // the owner's account run: a noOwner feed (OpenSky) is left out whole too, so its name, link and old figures never reach the owner's copy
+  const kept = (id) => !(COMMERCIAL && FEEDS[id] && ncOf(id)) && !(OWNER_RUN && FEEDS[id] && FEEDS[id].noOwner);
   for (const id of Object.keys(FEEDS).filter(kept)) {
     const r = RESULTS[id], o = oldF.feeds[id];
     if (r && r.reuse) { status[id] = { ...o, ...FEEDS[id], asof: o.asof, ok: true, n: o.n, note: o.note }; globals[id] = (oldF.globals || {})[id] || []; }

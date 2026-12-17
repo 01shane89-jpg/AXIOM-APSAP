@@ -129,6 +129,11 @@ ok(!/git push[^\n]*main|refs\/heads\/main/.test(job.replace(/^#.*$/gm, "").repla
 const fast = fs.readFileSync(".github/workflows/refresh-ownerfree-fast.yml", "utf8"), fastCode = fast.replace(/^\s*#.*$/gm, "");
 ok(/OSAP_COMMERCIAL: ""/.test(fast) && !/secrets\./.test(fastCode) && /owner_twin_publish\.sh live-ownerfree-fast/.test(fast), "the 30-minute job runs the free version with no secrets at all and publishes only to live-ownerfree-fast");
 ok(!/git push/.test(fastCode) && !/opensky|sipri/i.test(fastCode), "the 30-minute job pushes nothing itself and never names OpenSky or SIPRI");
+ok(/OSAP_OWNER_RUN: "1"/.test(fast), "the 30-minute job marks itself the owner's run");
+const dl = fs.readFileSync("tools/dense_lib.mjs", "utf8"), rd = fs.readFileSync("tools/refresh_dense.mjs", "utf8");
+ok(/if \(OWNER_RUN && FEEDS\[id\] && FEEDS\[id\]\.noOwner\) \{ RESULTS\[id\] = \{ ok: false/.test(dl) && dl.indexOf("FEEDS[id].noOwner) { RESULTS") < dl.indexOf("const t0 = Date.now()")
+  && /const kept = \(id\) => [^\n]*!\(OWNER_RUN && FEEDS\[id\] && FEEDS\[id\]\.noOwner\)/.test(dl) && /feed\("opensky", \{ noOwner: true,/.test(rd),
+  "the owner's run never asks OpenSky (noOwner feeds stop before any request) and leaves it out of every file it writes (17 Dec: the first run was refused for it)");
 const pub = fs.readFileSync("tools/owner_twin_publish.sh", "utf8");
 ok(/\[ "\$\{GITHUB_REF:-\}" = "refs\/heads\/main" \] \|\| BR="\$BR-test"/.test(pub) && /git push -q -f origin "HEAD:refs\/heads\/\$BR"/.test(pub) && !/refs\/heads\/main"\s*$/m.test(pub.replace(/^#.*$/gm, "").replace(/= "refs\/heads\/main"/, "")),
   "the publish script pushes only to the owner branch it was given (a -test branch off main), never to main");
