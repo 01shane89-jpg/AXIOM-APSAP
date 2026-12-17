@@ -13,6 +13,8 @@
   var BASE = "data/live/airspace/", LSK = "osap-airspace", MINZ = 5, MAXFILES = 8;
   var ON = lsGet();
   var IDX = null, ERR = "", FILES = {}, LOADING = {}, map = null, grp = null, rend = null, SHOWN = 0, NOTE = "";
+  // A plan without this data gets 402 from the data gate (assets/osap-datagate.js), at once and without a request: the status
+  // says the layer is not in the plan rather than "Could not load (HTTP 402)".
   // A failed index is asked for again at most once a minute. Without this pause, a missing index (the sold version, or a
   // server without the folder) made every failure call refresh(), which asked again at once: thousands of requests a
   // second, the map's drawing ran away and the page stopped answering (map-smoke "Turn those off again" stalls, 15-16 Dec).
@@ -35,7 +37,8 @@
     LOADING._idx = true; status();
     getJSON(BASE + "index.json", function (e, j) {
       LOADING._idx = false;
-      if (e || !j || !j.countries) { IDXFAIL = Date.now(); ERR = e && /404/.test(String(e.message)) ? "Restricted airspace is not available in this version." : "Could not load restricted airspace (" + esc(e ? e.message : "no data") + ")."; }
+      if (e || !j || !j.countries) { IDXFAIL = Date.now(); ERR = e && /404/.test(String(e.message)) ? "Restricted airspace is not available in this version." :
+          e && /402/.test(String(e.message)) ? "Restricted airspace is not included in this plan." : "Could not load restricted airspace (" + esc(e ? e.message : "no data") + ")."; }
       else { IDX = j; ERR = ""; IDXFAIL = 0; }
       refresh();
     });
