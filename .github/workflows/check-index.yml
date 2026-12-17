@@ -249,6 +249,8 @@ jobs:
       - run: node tests/tipcue.test.mjs
       # Answer key of known switch-offs: source claims and the grade tally (tools/answerkey_lib.mjs, rules answerkey-v1, owner only)
       - run: node tests/answerkey.test.mjs
+      # Traffic thinning: per-area, per-hour baselines and thinning spells (tools/thinning_lib.mjs, rules thinning-v1, owner only)
+      - run: node tests/thinning.test.mjs
       # Identity tricks: same ID in two places, impossible jumps, ID changes (tools/idtricks_lib.mjs, rules idtrick-v1, owner only)
       - run: node tests/idtricks.test.mjs
       # Nobody's reporting this: sensor flags of two kinds with no headline naming the place (tools/quiet_lib.mjs, rules quiet-v1)
