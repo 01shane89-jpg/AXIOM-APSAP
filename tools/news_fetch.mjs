@@ -1,5 +1,6 @@
 // Fetch helpers shared by the news job (tools/refresh_news.mjs) and the data-set job (tools/refresh_topics.mjs):
 // one feed read with a timeout, the robots.txt check every news search goes through, and Bing's click-through unwrapping.
+import { charsetOf } from "./feedparse.mjs";
 const FEED_TIMEOUT = 20000;
 const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0 Safari/537.36 (AXIOM-ASAP hourly refresh)";
 // plainUa: a few outlets (FAZ, 13 Nov 2026) send a browser-like client to a consent redirect and answer OSAP's plain name with the feed
@@ -9,8 +10,14 @@ export async function getFeed(url, plainUa = false) {
   try {
     const r = await fetch(url, { signal: ctl.signal, headers: { "user-agent": plainUa ? PLAIN_UA : UA, accept: "application/rss+xml, application/xml, text/xml, */*" } });
     if (!r.ok) throw new Error("HTTP " + r.status);
-    return await r.text();
+    return decodeBody(r.headers.get("content-type"), Buffer.from(await r.arrayBuffer()));
   } finally { clearTimeout(t); }
+}
+// A page in a legacy Chinese encoding (the Taiwan Affairs Office's lists are gb2312) is decoded by the charset the server or the
+// page names; everything else stays UTF-8. SITREP gap 17 Dec 2026: PR #1222 taught the other fetch helper this, but the feed
+// reader used this one, so every TAO headline arrived as mojibake and the relevance check dropped all of them.
+export function decodeBody(ctype, buf) {
+  return new TextDecoder(charsetOf(ctype, buf)).decode(buf);
 }
 // Search-engine fallbacks are read only when the site's robots.txt allows the path for every user agent.
 const robotsCache = {};
