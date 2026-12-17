@@ -41,9 +41,14 @@ const readJson = (f) => { try { return JSON.parse(fs.readFileSync(f, "utf8")); }
 let state = (PREV && readJson(path.join(PREV, "state.json"))) || emptyState();
 if (state.schema !== "osap-darkships-state/1" || state.rules !== RULES) state = emptyState(); // new rules start fresh
 const now = Date.now();
-// the sources this sweep may ask: the sold version drops nc ones; a source needing a key is skipped (and listed) until it has one
+// the sources this sweep may ask. Its output is sealed for the owner key and "darkships" is never grantable (tools/locked.mjs), so
+// only the owner's own unsold account ever reads it. The owner decided on 17 Dec 2026 ("turn on ... full non-commercial use data
+// feeds accessible only to me and not for sale") that this counts as his non-commercial use, so nc sources (Open Waters) are asked
+// here even when OSAP_COMMERCIAL is on. OWNER_ONLY_SWEEP=0 brings back the sold-version rule. A source needing a key is skipped
+// (and listed) until it has one.
+const OWNER_ONLY_SWEEP = env("OWNER_ONLY_SWEEP") !== "0";
 const only = env("DARKSHIPS_SOURCES") ? new Set(env("DARKSHIPS_SOURCES").split(",").map((x) => x.trim())) : null;
-const allowed = usable(SOURCES).filter((x) => !only || only.has(x.id));
+const allowed = (OWNER_ONLY_SWEEP ? SOURCES : usable(SOURCES)).filter((x) => !only || only.has(x.id));
 const srcs = SOURCES.filter((x) => !only || only.has(x.id)).map((x) => {
   const r = { id: x.id, name: x.name, url: x.url, lic: x.lic, credit: x.credit, link: x.link, nc: x.nc };
   if (!allowed.includes(x)) Object.assign(r, { ok: false, skipped: "sold", error: "not used in the sold version (personal use only)" });
