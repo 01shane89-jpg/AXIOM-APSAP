@@ -55,6 +55,20 @@
      less than four). Each such find says bands: 3. Same thresholds otherwise: a grey fighter over open sea (0.016 above the
      water) is still below the 0.035 peak floor and is still missed. */
   var RULES_GREY = "s2planes-g1", FIT_MAX3 = 0.35, D_MIN3 = 6;
+  /* TUNED (rules "s2planes-g2", 16 Dec 2026, detect({ ..., tuned: true }), grey mode included). Calibrated against aircraft
+     that were broadcasting their positions (ADS-B) in 64 Sentinel-2 passes (Taiwan Strait 9 Oct, 31 Oct, 13-15 Dec; Gulf of
+     Mexico 20 Oct): search wider (lower peak floor, looser fit and brightness checks), then keep a find only if it looks like
+     one small solid object: every image at least 0.03 above its background (0.05 when only three pictures show it: bright city
+     roofs pass three-picture tests far more often than aircraft), brightest at most 4 times the faintest, fit within
+     0.5 px (0.3 px with three images), and the blue, green and red images each no bigger than 8 pixels above half their peak
+     (cloud edges and surf are larger and softer). Of 127 heard aircraft over clear ground or sea it found 68
+     (s2planes-v1: 53) with 122 finds no broadcast explains (s2planes-v1: 882). On 52 held-out passes elsewhere (Madrid, Nevada,
+     California, UAE, Cairo, Arizona, Tokyo, Korea): 232 of 777 (s2planes-v1: 183), 101 unexplained (s2planes-v1: 128).
+     docs/S2PLANES_CALIBRATION.md has the tables. */
+  var RULES_TUNED = "s2planes-g2";
+  var P_V1 = { T_PEAK: T_PEAK, SIGMAS: SIGMAS, T_CAP: T_CAP, FIT_MAX: FIT_MAX, FIT_MAX3: FIT_MAX3, BRIGHT_RATIO: BRIGHT_RATIO, ALONE: ALONE, acc: null };
+  var P_G2 = { T_PEAK: 0.02, SIGMAS: 6, T_CAP: 0.08, FIT_MAX: 0.9, FIT_MAX3: 0.5, BRIGHT_RATIO: 5, ALONE: 0.5,
+    acc: { lo: 0.03, lo3: 0.05, ratio: 4, rms: 0.5, rms3: 0.3, area: 8 } };
 
   function refl(a, off, n) {
     var r = new Float32Array(n), ok = new Uint8Array(n);
@@ -84,16 +98,15 @@
   /* local maxima above T_PEAK, with a 3x3 weighted centre */
   /* busy ground (cities, surf, broken cloud) has many small bright spots: the threshold rises to SIGMAS times the picture's
      own spread (median absolute deviation of the high-passed values, sampled) where that is higher than T_PEAK */
-  function threshold(H, tp, tc) {
-    tp = tp || T_PEAK; tc = tc || T_CAP;
+  function threshold(H, C) {
     var S = [], step = Math.max(1, Math.floor(H.length / 200000));
     for (var i = 0; i < H.length; i += step) if (H[i] !== 0) S.push(Math.abs(H[i]));
-    if (!S.length) return tp;
+    if (!S.length) return C.T_PEAK;
     S.sort(function (a, b) { return a - b; });
-    return Math.min(tc, Math.max(tp, SIGMAS * 1.4826 * S[Math.floor(S.length / 2)]));
+    return Math.min(C.T_CAP, Math.max(C.T_PEAK, C.SIGMAS * 1.4826 * S[Math.floor(S.length / 2)]));
   }
-  function peaks(H, w, h, tp, tc) {
-    var out = [], max = Math.max(2000, Math.round(w * h * PEAK_SHARE)), T = threshold(H, tp, tc);
+  function peaks(H, w, h, C) {
+    var out = [], max = Math.max(2000, Math.round(w * h * PEAK_SHARE)), T = threshold(H, C || P_V1);
     for (var y = 1; y < h - 1; y++) for (var x = 1; x < w - 1; x++) {
       var i = y * w + x, v = H[i]; if (v < T) continue;
       var top = true, sw = 0, sx = 0, sy = 0;
@@ -150,10 +163,12 @@
 
   function detect(o) {
     var w = o.w, h = o.h, n = w * h, off = o.off || 0;
-    var B = [o.b02, o.b08, o.b03, o.b04].map(function (a) { return highpass(refl(a, off, n), w, h); });
-    var P = B.map(function (H) { return peaks(H, w, h); });
-    var grey = !!o.grey;
-    var res = { rules: grey ? RULES_GREY : RULES, found: [], peaks: P.map(function (p) { return p ? p.length : -1; }) };
+    var tuned = !!o.tuned, C = tuned ? P_G2 : P_V1;
+    var Rf = [o.b02, o.b08, o.b03, o.b04].map(function (a) { return refl(a, off, n); });
+    var B = Rf.map(function (R) { return highpass(R, w, h); });
+    var P = B.map(function (H) { return peaks(H, w, h, C); });
+    var grey = tuned || !!o.grey;
+    var res = { rules: tuned ? RULES_TUNED : grey ? RULES_GREY : RULES, found: [], peaks: P.map(function (p) { return p ? p.length : -1; }) };
     if (grey && !P[1]) P[1] = [];                                   // grey mode: a near-infrared picture too busy to use is left out
     if (P.some(function (p) { return !p; })) { res.tooBusy = true; return res; }
     var CELL = 8, G = P.map(function (p) { return grid(p, CELL); }), used = {};
@@ -178,23 +193,66 @@
         // much less there (a roof or a wave is bright in every band at once)
         for (m = 0; m < 4; m++) for (var q = 0; q < 4; q++) {
           if (q === m || Math.abs(FR[m] - FR[q]) * D < SEP_MIN || !pts[m] || (three && q === 1)) continue;
-          if (at(B[q], w, h, pts[m][0], pts[m][1]) > ALONE * pts[m][2]) return;
+          if (at(B[q], w, h, pts[m][0], pts[m][1]) > C.ALONE * pts[m][2]) return;
         }
         var V = pts.filter(Boolean).map(function (p) { return p[2]; }), lo = Math.min.apply(null, V), hi = Math.max.apply(null, V);
-        if (hi > BRIGHT_RATIO * lo) return;                                            // four images of one object are of similar brightness
-        var f = fit(pts); if (f.rms > (three ? FIT_MAX3 : FIT_MAX) || Math.hypot(f.d[0], f.d[1]) < (three ? D_MIN3 : D_MIN)) return;
-        if (!best || (three ? 1 : 0) < (best.three ? 1 : 0) || ((three ? 1 : 0) === (best.three ? 1 : 0) && f.rms < best.rms)) best = { x: r[0], y: r[1], d: f.d, rms: f.rms, peak: r[2], bi: bl[3], three: three };
+        if (hi > C.BRIGHT_RATIO * lo) return;                                            // four images of one object are of similar brightness
+        var f = fit(pts); if (f.rms > (three ? C.FIT_MAX3 : C.FIT_MAX) || Math.hypot(f.d[0], f.d[1]) < (three ? D_MIN3 : D_MIN)) return;
+        if (!best || (three ? 1 : 0) < (best.three ? 1 : 0) || ((three ? 1 : 0) === (best.three ? 1 : 0) && f.rms < best.rms)) best = { x: r[0], y: r[1], d: f.d, rms: f.rms, peak: r[2], bi: bl[3], three: three, p0: f.p0, pv: pts.map(function (p) { return p ? p[2] : null; }) };
       });
       if (!best || used[best.bi]) return;
       used[best.bi] = 1;
+      var m = measure(Rf, B, w, h, best);
+      if (C.acc && !accept(best, m, C.acc)) return;
       best.contrail = contrail(B[3], w, h, r[0], r[1], best.d);
       var it = { x: rd(best.x), y: rd(best.y), d: [rd(best.d[0]), rd(best.d[1])], rms: rd(best.rms), peak: Math.round(best.peak * 1000) / 1000, contrail: best.contrail };
       if (best.three) it.bands = 3;                                   // grey mode: blue, green and red only (no near-infrared image)
+      it.m = m;
       res.found.push(it);
     });
     return res;
   }
   function rd(v) { return Math.round(v * 100) / 100; }
+  /* WHERE AND WHEN a Sentinel-2 pass saw an aircraft (calibration "s2place-v1", 16 Dec 2026; docs/S2PLANES_CALIBRATION.md).
+     Fitted on 339 aircraft matched to their broadcasts in 126 passes, 10 regions: the item's time is not the moment every line
+     was imaged. A pixel row (from the top of the 10 m tile grid) is imaged 1.443 ms per row later, and odd and even detector
+     strips are about 3 s apart. s2Time returns the time (ms) of a find's smear middle (the place scan reports) from the item's
+     time, the row and the strip parity (1 odd, -1 even, 0 unknown or in an overlap: mean). s2Shift returns the viewing
+     parallax: an aircraft h metres up appears h x tan(view zenith) away from the satellite, i.e. opposite the viewing azimuth
+     (degrees, from granule_metadata.xml). Predicted place = broadcast position at s2Time, moved by s2Shift. Median error 190 m,
+     90 % within 500 m (item time alone: median about 1 km, 90 % within 5.6 km). */
+  var S2PLACE = "s2place-v1", S2_A_ODD = -6.69, S2_A_EVEN = -9.80, S2_PER_ROW = 1.443e-3, S2_MID = 0.5025;
+  function s2Time(itemMs, row, parity) {
+    var a = parity > 0 ? S2_A_ODD : parity < 0 ? S2_A_EVEN : (S2_A_ODD + S2_A_EVEN) / 2;
+    return itemMs + (S2_MID + a + S2_PER_ROW * row) * 1000;
+  }
+  function s2Shift(hM, zenDeg, azDeg) {
+    var d = hM * Math.tan(zenDeg * Math.PI / 180), az = azDeg * Math.PI / 180;
+    return [-d * Math.sin(az), -d * Math.cos(az)];   // [east, north] metres
+  }
+  /* Measurements of one find, per band at that band's own place on the fitted line (blue, near-infrared, green, red):
+     pv  the band's peak above its background (as found), sum  the excess summed over the 5x5 pixels around it (grows with the
+     aircraft's size and brightness), area  pixels above half the local peak in the 7x7 box, bg  the background reflectance
+     (mean of a 25x25 box). They feed the tuned rules' last check and the reference database (assets/osap-planeref-lib.js). */
+  function measure(Rf, B, w, h, best) {
+    var out = { pv: [], sum: [], area: [], bg: [] };
+    for (var k = 0; k < 4; k++) {
+      var cx = Math.round(best.p0[0] + FR[k] * best.d[0]), cy = Math.round(best.p0[1] + FR[k] * best.d[1]), pk = 0, s = 0, a = 0, bs = 0, bn = 0, dx, dy, xx, yy, v;
+      for (dy = -3; dy <= 3; dy++) for (dx = -3; dx <= 3; dx++) { xx = cx + dx; yy = cy + dy; if (xx >= 0 && yy >= 0 && xx < w && yy < h && B[k][yy * w + xx] > pk) pk = B[k][yy * w + xx]; }
+      for (dy = -3; dy <= 3; dy++) for (dx = -3; dx <= 3; dx++) {
+        xx = cx + dx; yy = cy + dy; if (xx < 0 || yy < 0 || xx >= w || yy >= h) continue; v = B[k][yy * w + xx];
+        if (Math.abs(dx) <= 2 && Math.abs(dy) <= 2 && v > 0) s += v; if (v > pk / 2) a++;
+      }
+      for (dy = -12; dy <= 12; dy += 2) for (dx = -12; dx <= 12; dx += 2) { xx = cx + dx; yy = cy + dy; if (xx >= 0 && yy >= 0 && xx < w && yy < h && Rf[k].ok[yy * w + xx]) { bs += Rf[k].r[yy * w + xx]; bn++; } }
+      out.pv.push(best.pv[k] == null ? null : Math.round(best.pv[k] * 1000) / 1000); out.sum.push(Math.round(s * 1000) / 1000); out.area.push(a); out.bg.push(bn ? Math.round(bs / bn * 1000) / 1000 : null);
+    }
+    return out;
+  }
+  function accept(best, m, A) {
+    var V = m.pv.filter(function (v) { return v != null; }), lo = Math.min.apply(null, V), hi = Math.max.apply(null, V);
+    var ar = [m.area[0], m.area[2], m.area[3]].sort(function (a, b) { return a - b; })[1];
+    return lo >= (best.three ? A.lo3 : A.lo) && hi <= A.ratio * lo && best.rms <= (best.three ? A.rms3 : A.rms) && ar <= A.area;
+  }
 
   /* Plain numbers for one detection. px: metres per pixel (10). trackDeg: the satellite's ground track heading (compass
      degrees, ~190 for Sentinel-2's descending passes). Pixel y grows southwards, x eastwards, in a north-up UTM grid; conv:
@@ -513,7 +571,7 @@
   }
   var MATCH = { RULES: M_RULES, pass: matchPass, posAt: posAt, km: kmBetween };
 
-  var API = { RULES: RULES, RULES_GREY: RULES_GREY, DIR_RULES: DIR_RULES, detGrid: detGrid, detStrips: detStrips, cloudStrip: cloudStrip, DT: DT, FR: FR, K_PARALLAX: K_PARALLAX, detect: detect, readOut: readOut, utmInv: utmInv, trackAt: trackAt, _fit: fit, landsat: LANDSAT, match: MATCH };
+  var API = { RULES: RULES, RULES_GREY: RULES_GREY, RULES_TUNED: RULES_TUNED, S2PLACE: S2PLACE, s2Time: s2Time, s2Shift: s2Shift, DIR_RULES: DIR_RULES, detGrid: detGrid, detStrips: detStrips, cloudStrip: cloudStrip, DT: DT, FR: FR, K_PARALLAX: K_PARALLAX, detect: detect, readOut: readOut, utmInv: utmInv, trackAt: trackAt, _fit: fit, landsat: LANDSAT, match: MATCH };
   if (typeof module === "object" && module.exports) module.exports = API;
   if (typeof self !== "undefined") self.OSAP_PLANES_LIB = API;   // the page (window) and the worker (assets/osap-planes-worker.js)
 })();
