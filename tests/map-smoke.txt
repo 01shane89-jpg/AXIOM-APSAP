@@ -400,6 +400,10 @@ tests/seis_smoke.mjs
 tests/trackday_smoke.mjs
 # identity tricks (assets/osap-idtricks.js, rules idtrick-v1, owner only): row in MASINT, own switch, planted case gate per file, escaped list and pop-up, files missing, not the owner
 tests/idtricks_smoke.mjs
+# traffic thinning (assets/osap-thinning.js, rules thinning-v1, owner only): MASINT row, off until switched on, areas table, spells, Show moves the map, pop-up line, planted case gate, not the owner
+tests/thinning_smoke.mjs
+# exercise warnings as cues (assets/osap-exercues.js, rules exercue-v1, owner only): MASINT row, off until switched on, watch cues, event cues with Dark fleet button, Show, pop-up line, planted case gate, not the owner
+tests/exercues_smoke.mjs
 # North Korea UGFs as published by CSIS and 38 North (assets/osap-ugf.js, locked geoint group): pop-up sources, differences, escaping, missing file, not granted
 tests/ugf_smoke.mjs
 tests/today_offer_smoke.mjs
