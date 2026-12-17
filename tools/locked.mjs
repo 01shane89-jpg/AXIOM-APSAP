@@ -83,6 +83,13 @@ export const LOCKED = [
     jobs: [".github/workflows/refresh-answerkey.yml"],
   },
   {
+    // Multi-sensor agreement (Shane 16 Dec 2026, idea 4 of 7): what every other sensor says about one gone-quiet event, counted
+    id: "msscore", name: "Multi-sensor agreement: for each aircraft or ship flagged as gone quiet, what the other sensors (GPS interference, identity tricks, satellite passes, radar ships, answer key) say about the same silence, and how many agree or are against (rules msscore-v1, Shane 16 Dec 2026)",
+    kind: "SIGINT / MASINT", groups: [], assets: ["assets/osap-msscore.js"],
+    live: { "live-msscore": ["msscore.json"] },
+    jobs: [".github/workflows/refresh-msscore.yml"],
+  },
+  {
     // Identity tricks (Shane 16 Dec 2026, idea 2 of 7): spoofing and ID swaps, so more than awareness
     id: "idtricks", name: "Identity tricks: the same aircraft address or MMSI in two places at once, impossible aircraft jumps, call signs changed in the air, ships renamed or with a changed IMO, one IMO from two MMSIs (rules idtrick-v1, Shane 16 Dec 2026)",
     kind: "SIGINT / MASINT", groups: [], assets: ["assets/osap-idtricks.js"],
@@ -141,6 +148,7 @@ export const LOCKED = [
   {
     // Shane 16 Dec 2026 chose "Build it, owner-only" for the SITREP gap "no 24-hour history on the aircraft layer": a day of
     // military tracks shows patterns, more than awareness. Owner only, no group, not grantable. Nothing kept in an active war zone.
+    // From 17 Dec it also carries the orbit finder's flags (ac[hex].ev), read from the sealed live-drones orbits.json in the job.
     id: "trackday", name: "Military aircraft tracks of the last 24 hours around Taiwan and in the Gulf (trackday-v1)",
     kind: "SIGINT / MASINT", groups: [], assets: ["assets/osap-trackday.js"],
     live: { "live-air": ["trackday.json"] },

@@ -56,14 +56,17 @@ for (const [name, opts] of [["desktop", { viewport: { width: 1360, height: 860 }
   await p.click('#ml-trackday input[data-tdon]'); await p.waitForTimeout(1200);
   ok(asked.length >= 1 && await p.evaluate(() => window.OSAP_TRACKDAY.on() && !!window.OSAP_TRACKDAY.data()), name + ": switched on, the file loads");
   // ae0001: two pieces (gap of 3400 s) -> 2 lines; ae0002: 1 line; ae0003: one point, no line; 3 last-position dots
-  const n = await p.evaluate(() => { let lines = 0, dots = 0; window.OSAP_TRACKDAY.layer().eachLayer((l) => { if (l instanceof L.Polyline) lines++; else dots++; }); return [lines, dots]; });
+  const n = await p.evaluate(() => { let lines = 0, dots = 0, rings = 0; window.OSAP_TRACKDAY.layer().eachLayer((l) => { if (l.tdOrbit) rings++; else if (l instanceof L.Polyline) lines++; else dots++; }); return [lines, dots, rings]; });
   ok(n[0] === 3 && n[1] === 3, name + ": three line pieces and three last-position dots (" + n.join("/") + ")");
+  ok(n[2] === 1 && await p.evaluate(() => { let r = null; window.OSAP_TRACKDAY.layer().eachLayer((l) => { if (l.tdOrbit) r = l; }); return r.tdOrbit === "ae0002" && Math.round(r.getRadius()) === 140000; }), name + ": one dashed ring for the racetrack the orbit finder flagged");
+  ok(await p.evaluate(() => /<b>1<\/b> flagged by the orbit finder/.test(document.getElementById("trackday-st").innerHTML)), name + ": the row counts aircraft the orbit finder flagged");
   ok(await p.evaluate(() => /1<\/b> military aircraft around Taiwan, <b>2<\/b> in the Gulf/.test(document.getElementById("trackday-st").innerHTML)), name + ": the row counts aircraft per area");
   ok(await p.evaluate(() => !document.getElementById("trackday-x").hidden), name + ": export button shown once loaded");
   if (OUT) await p.screenshot({ path: `${OUT}/trackday-${name}-row.png` });
   const pop = await p.evaluate(() => { let h = ""; window.OSAP_TRACKDAY.layer().eachLayer((m) => { if (!h && m.getLatLng && m.getLatLng().lat === 26.6) { m.openPopup(); h = document.querySelector(".leaflet-popup-content").innerHTML; } }); return h; });
   ok(/&lt;img/.test(pop) && !/<img/.test(pop), name + ": markup in a call sign is text");
   ok(/transponders off/.test(pop) && /trackday-v1/.test(pop), name + ": pop-up carries the caveat and rules");
+  ok(/Flagged by the orbit finder/.test(pop) && /Long racetrack/.test(pop) && /within 140 km/.test(pop) && /not a mission/.test(pop) && /milpat-v2&lt;b&gt;/.test(pop), name + ": pop-up lists the racetrack flag, escaped, and says not a mission");
   if (OUT) await p.screenshot({ path: `${OUT}/trackday-${name}-pop.png` });
   await p.click('#ml-trackday input[data-tdon]').catch(() => p.evaluate(() => window.OSAP_TRACKDAY.set(false))); await p.waitForTimeout(300);
   ok(await p.evaluate(() => !window.__asapMap.hasLayer(window.OSAP_TRACKDAY.layer())), name + ": switched off, the tracks leave the map");

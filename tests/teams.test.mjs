@@ -257,7 +257,7 @@ ok(cs && cs.b.get("mode") === "subscription" && cs.b.get("line_items[0][quantity
   "the session charges the team's own 4 monthly seats at US$39, whatever the page sent");
 ok(!cs.b.has("consent_collection[terms_of_service]"), "Stripe's own Terms box is off unless STRIPE_TOS=on");
 ok(cs.b.get("subscription_data[metadata][osap_team]") === FT && cs.b.get("subscription_data[metadata][osap_seats]") === "4" && cs.b.get("discounts[0][coupon]") === "coupon_1", "the team rides on the subscription, with the coupon");
-ok(cs.b.get("line_items[0][price_data][product_data][tax_code]") === "txcd_10103000" && cs.b.get("managed_payments[enabled]") === "true" && !cs.b.has("automatic_tax[enabled]") && cs.version === "2025-03-31.basil", "Managed Payments: tax code, no automatic_tax, the API version it needs");
+ok(cs.b.get("line_items[0][price_data][product_data][tax_code]") === "txcd_10103001" && cs.b.get("managed_payments[enabled]") === "true" && !cs.b.has("automatic_tax[enabled]") && cs.version === "2025-03-31.basil", "Managed Payments: tax code, no automatic_tax, the API version it needs");
 ok(cs.auth === "Bearer sk_test_x" && !JSON.stringify(co2.j).includes("sk_test"), "the key is used to call Stripe and never sent to the page");
 ok((await FS.get("t/" + FT)).status === "unpaid", "opening checkout changes nothing until Stripe says it was paid");
 // a paid team (as billing would record it), then the member joins and holds a seat

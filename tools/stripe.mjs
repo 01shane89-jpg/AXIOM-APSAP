@@ -188,8 +188,9 @@ export function upgradeBody(item, price) {
 }
 
 /* ---------- Team, Organisation and paid pilot ---------- */
-// Software as a service; the same eligible Managed Payments tax code as the personal plans
-export const TEAM_TAX_CODE = "txcd_10103000";
+// Software as a service for a business (teams buy for their company): the business-use code, also eligible for Managed
+// Payments. The personal plans keep txcd_10103000 (personal use). Stripe: the business/personal split changes US sales tax.
+export const TEAM_TAX_CODE = "txcd_10103001";
 export const LINE_NAMES = {
   team_month: "OSAP Team seat, monthly", team_year: "OSAP Team seat, yearly",
   org_base: "OSAP Organization, 25 seats, yearly", org_seat: "OSAP Organization extra seat, yearly",

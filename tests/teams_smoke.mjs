@@ -67,14 +67,14 @@ const { applyBilling, writeSeats } = await import("../tools/teams.mjs");
 const browser = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {});
 let fails = 0;
 function ok(c, m) { console.log((c ? "PASS " : "FAIL ") + m); if (!c) fails++; }
-async function open(token, viewport = { width: 1400, height: 900 }) {
+async function open(token, viewport = { width: 1400, height: 900 }, path = "") {
   const ctx = await browser.newContext({ viewport, serviceWorkers: "block" });
   await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.abort());
   await ctx.addInitScript({ content: "window.OSAP_JOIN_TEST=true" });
   await ctx.addInitScript({ content: "if(!sessionStorage.getItem('t-seeded'))try{sessionStorage.setItem('t-seeded','1');localStorage.setItem('osap-auth',JSON.stringify({access_token:'" + token + "',refresh_token:'" + token + "',until:Date.now()+3600e3}));document.cookie='nf_jwt=" + token + "; path=/'}catch(e){}" });
   const p = await ctx.newPage(), errors = [];
   p.on("pageerror", (e) => errors.push(String(e.stack || e.message).split("\n").slice(0, 2).join(" ")));
-  await p.goto(base); await p.waitForFunction(() => window.OSAP_TIER && window.OSAP_TIER.on(), null, { timeout: 30000 });
+  await p.goto(base + path); await p.waitForFunction(() => window.OSAP_TIER && window.OSAP_TIER.on(), null, { timeout: 30000 });
   return { ctx, p, errors };
 }
 const dlg = (p) => p.evaluate(() => { const d = document.getElementById("tierdlg"); return d && !d.hidden ? d.textContent : ""; });
@@ -108,6 +108,12 @@ ok(mk.status === 200, "the team is set up through the function");
 await teamPage(A.p);
 ok(/Bangkok desk.*Team, monthly, 1 of 4 seats used, not paid yet/.test(await dlg(A.p)), "the team page shows plan, seats and that it is unpaid");
 ok(/To pay: US\$109\.20/.test(await dlg(A.p)) && /Payment opens soon/.test(await dlg(A.p)) && !(await A.p.$('#tierdlg [data-tm="pay"]')), "the admin sees the price, and payment opens soon (no pay button)");
+// the company website's Team buttons link to ?plans=team: OSAP opens straight on the team screen, and the address drops it once signed in
+{ const L = await open("tok-adm", undefined, "?plans=team");
+  ok(await until(L.p, /Team and organization.*Bangkok desk/), "?plans=team opens OSAP on the team screen");
+  ok(!/plans=/.test(await L.p.evaluate(() => location.search)), "signed in, the address drops ?plans=team");
+  ok(L.errors.length === 0, "no page errors on ?plans=team " + L.errors.join(" | "));
+  await L.ctx.close(); }
 ok(!/Paddle|sandbox/i.test(await dlg(A.p)), "the team page names no other payment service");
 ok(!(await A.p.evaluate(() => !!document.querySelector("script[src*='paddle']"))), "no outside payment script is loaded");
 const team = (await TS.list({ prefix: "t/" })).blobs.map((b) => b.key)[0].slice(2);
