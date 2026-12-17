@@ -148,6 +148,9 @@ jobs:
       - run: node tests/case_vault.test.mjs
       # Team, Organisation and paid pilot (tools/teams.mjs, netlify/functions/osap-teams.mjs): seats, roles, billing events, team checkout refused while closed
       - run: node tests/teams.test.mjs
+      # commissioned reports (tools/report_requests.mjs, netlify/functions/osap-report-requests.mjs): PIR request checks, buyer
+      # isolation, ethics hold, owner-only decisions, weekly cap, one invoice per acceptance, paid once per invoice
+      - run: node tests/report_requests.test.mjs
       # team alert areas (tools/team_watches.mjs): roles, team isolation, locked layers refused, alerts only while seats are open
       - run: node tests/team_watches.test.mjs
       # team claim watch (tools/claim_watch_lib.mjs, rules cwatch-v1): first look noted only, each change told once, no verdict words

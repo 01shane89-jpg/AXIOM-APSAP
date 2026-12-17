@@ -184,6 +184,8 @@
     if (W.OSAP_TIER && W.OSAP_TIER.qa && W.OSAP_TIER.qa()) h += '<button type="button" role="menuitem" data-tp="@qa">QA note</button>';
     /* reviews of OSAP: read them, leave one (assets/osap-reviews.js, Netlify site only) */
     if (W.OSAP_REVIEWS && W.OSAP_REVIEWS.on()) h += '<button type="button" role="menuitem" data-tp="@reviews">Reviews</button>';
+    /* a commissioned Claim Trail Report: the buyer's questions, reviewed before any invoice (assets/osap-commission.js) */
+    if (W.OSAP_COMMISSION && W.OSAP_COMMISSION.on()) h += '<button type="button" role="menuitem" data-tp="@commission">Commission a report</button>';
     /* how to stay hidden while using OSAP, and where OSAP's server sees this device connecting from (assets/osap-safety.js) */
     if (W.OSAP_SAFETY) h += '<button type="button" role="menuitem" data-tp="@safe">Staying hidden online</button>';
     h += '<button type="button" role="menuitem" data-tp="#credits-btn">Credits and data sources</button>';
@@ -272,6 +274,7 @@
     else if (sel === "@lock") { if (W.OSAP_LOCK) W.OSAP_LOCK.open(); }
     else if (sel === "@plan") { if (W.OSAP_TIER) W.OSAP_TIER.open(); }
     else if (sel === "@reviews") { if (W.OSAP_REVIEWS) W.OSAP_REVIEWS.open(); }
+    else if (sel === "@commission") { if (W.OSAP_COMMISSION) W.OSAP_COMMISSION.open(); }
     else if (sel === "@users") { if (W.OSAP_TIER && W.OSAP_TIER.users) W.OSAP_TIER.users(); }
     else if (sel === "@support") { if (W.OSAP_TIER && W.OSAP_TIER.support) W.OSAP_TIER.support(); }
     else if (sel === "@qa") { if (W.OSAP_TIER && W.OSAP_TIER.qaNote) W.OSAP_TIER.qaNote(); }

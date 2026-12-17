@@ -73,19 +73,33 @@ Payments covers only fully automated digital products and excludes professional 
 `managed_payments` on. Axiom is the seller of record for them and handles any tax itself (ask the CPA before the first sale;
 Washington B&O applies to service income).
 
-No OSAP code is involved. In the Stripe Dashboard (same account, standard payments):
+From 2026-12-17 the buyer asks from OSAP (Settings > Commission a report, or `?report=request`; assets/osap-commission.js)
+and the invoice is made by the server (tools/report_requests.mjs, netlify/functions/osap-report-requests.mjs):
 
-1. Product catalog: **Claim Trail Report** US$1,200 one-time, and **Claim Trail Report update** US$350 one-time. Tax code
-   `txcd_20030000` (General - Services). Metadata `axiom_line=report` / `report_update`. No Managed Payments.
-2. Settings > Billing > Invoices: payment methods card and ACH Direct Debit (US bank account), memo with the report terms
-   link, footer "Axiom Intelligence Systems L.L.C., Washington".
-3. Per order, after the client accepts the written scope: Invoices > Create, customer = the client's billing contact,
-   add the product, due on receipt, send. Work starts when it is paid. If scoping shows the record can't answer, no invoice
-   is sent.
-4. Fee credit toward OSAP Team or Organization (within 60 days): a one-use coupon for the amount paid, applied by hand on that
+1. The buyer, signed in with a confirmed email, sends one claim, up to 5 questions (PIRs) with the decision each supports,
+   area, period, deadline and use, and ticks the limits and the report terms (`REPORT_TERMS_VERSION`). Nothing is charged.
+2. The owner reviews it in the same window: ask for more, decline, or accept with a written scope. Every step is a decision
+   record (actor, from, to, reason, version, time) and the owner's note is shown to the buyer. Accepting is refused past the
+   weekly cap (`OSAP_REPORTS_WEEK`, default 1, Shane 2026-12-15).
+3. Accepting makes a Stripe invoice on the standard API (no Managed Payments version header): customer by email (made if
+   none), `collection_method=send_invoice`, `days_until_due` = `OSAP_REPORTS_DAYS_DUE` (default 7), one line of US$1,200
+   (update US$350) with tax code `txcd_20030000`, card + ACH, metadata `axiom_report=<request id>`, `axiom_line`. It is
+   finalized and sent; the buyer pays on Stripe's hosted invoice page, linked from their request. Every call has an
+   idempotency key from the request id, and the record changes only with its etag, so two presses make one invoice. Only
+   ids and amounts go to Stripe, never the claim or the PIR text.
+4. `invoice.paid` (add it to the webhook endpoint's events) moves the request to paid, once per invoice. Work starts then;
+   delivery is 3 business days. The owner marks it delivered. Cancel voids an open invoice; a paid one is refunded by hand.
+5. Fee credit toward OSAP Team or Organization (within 60 days): a one-use coupon for the amount paid, applied by hand on that
    team's first checkout, until the team page takes a credit code.
 
-While the ethics reply is pending, the products may exist but no invoice is sent.
+No Stripe products are needed for this (the line is an amount with a tax code). Settings > Billing > Invoices: card and ACH
+Direct Debit on, footer "Axiom Intelligence Systems L.L.C., Washington".
+
+**The ethics hold.** Buyers are refused (503) until `OSAP_REPORTS=on`. While held, only the owner can send a request (marked
+test), and accepting is refused unless the Stripe key is a test key, so no live invoice can go out. Before switching it on:
+the written ethics reply covers paid reports, the attorney-reviewed report terms are published at `terms.html#reports` (the
+tick links there), and `invoice.paid` is on the webhook.
+
 
 ## A team seat replaces a personal plan
 
