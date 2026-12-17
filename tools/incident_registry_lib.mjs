@@ -55,12 +55,16 @@ const REF_PLACES = {
   "muscat": [23.61, 58.59], "sohar": [24.36, 56.73], "duqm": [19.67, 57.70], "ras al hadd": [22.53, 59.80], "salalah": [16.94, 54.0],
   "ras al khaimah": [25.79, 55.94], "dubai": [25.27, 55.30], "ras tanura": [26.64, 50.16], "hodeidah": [14.80, 42.95], "mokha": [13.32, 43.25],
   "aden": [12.79, 45.03], "mukalla": [14.53, 49.13], "nishtun": [15.82, 52.19], "djibouti": [11.59, 43.15], "assab": [13.01, 42.74],
+  // northern Gulf (SITREP gap 17 Dec 2026: UKMTO 248, "96NM east of Ras Al Khafji", was listed at 28.25N 5.04E, in Algeria, and
+  // went unflagged because the place was not on this list)
+  "ras al khafji": [28.42, 48.50], "al khafji": [28.42, 48.50], "khafji": [28.42, 48.50], "al basrah": [30.50, 47.81], "basra": [30.50, 47.81],
+  "umm qasr": [30.03, 47.95], "kuwait": [29.37, 47.98], "jubail": [27.01, 49.66], "ras laffan": [25.91, 51.58], "kharg": [29.25, 50.31],
 };
 const BEARING = { north: 0, northnortheast: 22.5, northeast: 45, eastnortheast: 67.5, east: 90, eastsoutheast: 112.5, southeast: 135, southsoutheast: 157.5,
   south: 180, southsouthwest: 202.5, southwest: 225, westsouthwest: 247.5, west: 270, westnorthwest: 292.5, northwest: 315, northnorthwest: 337.5 };
 const nmBetween = (a, b, c, d) => { const r = Math.PI / 180, x = (d - b) * r * Math.cos(((a + c) / 2) * r), y = (c - a) * r; return Math.sqrt(x * x + y * y) * 3440.065; };
 export function posCheck(text, lat, lon) {
-  const m = String(text || "").match(/(\d+(?:\.\d+)?)\s*NM\s+((?:north|south|east|west)(?:[\s-]?(?:north|south|east|west)){0,2})\s+of\s+([A-Z][A-Za-z' -]{2,30}?)(?=[,.;]|\s+(?:within|in|off|and|at)\b|$)/i);
+  const m = String(text || "").match(/(\d+(?:\.\d+)?)\s*NM\s+((?:north|south|east|west)(?:[\s-]?(?:north|south|east|west)){0,2})\s+(?:of|off(?:\s+the\s+coast\s+of)?)\s+([A-Z][A-Za-z' -]{2,30}?)(?=[,.;]|\s+(?:within|in|off|and|at)\b|$)/i);
   if (!m) return null;
   const place = m[3].trim().toLowerCase().replace(/^the\s+/, ""), at = REF_PLACES[place], brg = BEARING[m[2].toLowerCase().replace(/[\s-]/g, "")];
   if (!at || brg === undefined || !isFinite(+lat) || !isFinite(+lon)) return null;
@@ -112,6 +116,14 @@ export function merge(prev, list, now, commercial = false) {
     const versions = Array.isArray(old.versions) ? old.versions.slice() : [];
     if (old.fp !== r.fp) { versions.unshift({ fp: r.fp, seen: stamp, class: r.class }); changed++; }
     by.set(r.id, { ...r, first_seen: old.first_seen || stamp, last_seen: stamp, on_list: true, versions: versions.slice(0, MAX_VERSIONS) });
+  }
+  // a record the source dropped from its list while an identical account (same source, listed time, position and text) stands under
+  // another number is marked superseded, never deleted (SITREP gap 17 Dec 2026: UKMTO 248 was first listed as "28082035")
+  const onList = [...by.values()].filter((r) => r.on_list), key = (r) => [r.src, r.listed, r.lat, r.lon, r.text].join("|");
+  const live = new Map(onList.map((r) => [key(r), r.id]));
+  for (const r of by.values()) {
+    const twin = !r.on_list && live.get(key(r));
+    if (twin && twin !== r.id) r.superseded_by = twin; else delete r.superseded_by;
   }
   const cut = new Date(Date.parse(stamp + "Z") - KEEP_DAYS * 864e5).toISOString().slice(0, 16);
   const incidents = [...by.values()].filter((r) => String(r.last_seen || "") >= cut)

@@ -235,7 +235,13 @@ async function main() {
   // a day of military aircraft tracks in the SITREP areas (owner only, sealed; tools/trackday_lib.mjs, locked/live-air/trackday.json)
   let TD = null;
   try { TD = JSON.parse(fs.readFileSync(path.join(PREV, "trackday.json"), "utf8")); } catch (e) { TD = null; }
-  fs.writeFileSync(path.join(OUT, "trackday.json"), JSON.stringify(trackday.step(TD, [...seen.values()], nowS)));
+  // the orbit finder's latest flags (owner only; live-drones orbits.json, opened by the workflow into ORBITS) become events on
+  // these tracks; without the file the tracks are built as before
+  let ORB = null;
+  try { ORB = process.env.ORBITS ? JSON.parse(fs.readFileSync(process.env.ORBITS, "utf8")) : null; } catch (e) { ORB = null; }
+  const TDn = trackday.step(TD, [...seen.values()], nowS, ORB);
+  fs.writeFileSync(path.join(OUT, "trackday.json"), JSON.stringify(TDn));
+  console.log("trackday: " + Object.keys(TDn.ac).length + " aircraft, orbit finder " + (TDn.orbits.used ? TDn.orbits.flagged + " flagged now (" + TDn.orbits.rules + ")" : "not used: " + TDn.orbits.why));
   // identity tricks (tools/idtricks_lib.mjs, rules idtrick-v1, owner only, sealed as ids.json): the same address in two places in
   // this sweep, a jump no aircraft could fly since the last sweep, a call sign changed in the air; with the planted case's result
   let IDS = null;

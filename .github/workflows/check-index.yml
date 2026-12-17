@@ -249,6 +249,8 @@ jobs:
       - run: node tests/tipcue.test.mjs
       # Answer key of known switch-offs: source claims and the grade tally (tools/answerkey_lib.mjs, rules answerkey-v1, owner only)
       - run: node tests/answerkey.test.mjs
+      # Multi-sensor agreement: what the other sensors say about one gone-quiet event (tools/msscore_lib.mjs, rules msscore-v1, owner only)
+      - run: node tests/msscore.test.mjs
       # Traffic thinning: per-area, per-hour baselines and thinning spells (tools/thinning_lib.mjs, rules thinning-v1, owner only)
       - run: node tests/thinning.test.mjs
       # Identity tricks: same ID in two places, impossible jumps, ID changes (tools/idtricks_lib.mjs, rules idtrick-v1, owner only)
@@ -310,6 +312,8 @@ jobs:
       - run: node tests/news_gap_sources.test.mjs
       - run: node tests/firms_empty_source.test.mjs
       - run: node tests/firms_crimea_occupied.test.mjs
+      # SITREP gap 17 Dec 2026: NASA "24h" files hold passes up to 30 h old; only the past 24 h is kept
+      - run: node tests/firms_24h_window.test.mjs
       # search result times: Bing writes Pacific time labelled GMT; article pages give their own time (tools/news_pagedate.mjs)
       - run: node tests/search_dates.test.mjs
       - run: node tests/geo.test.mjs
