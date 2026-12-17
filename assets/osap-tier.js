@@ -259,12 +259,15 @@
       }, function () { if (++n < 20) setTimeout(poll, 3000); });
     })();
   }
-  function buy(t) {
+  function buy(t, period) {
     if (!CFG.signedIn) { UI.after = t; UI.mode = "signin"; say("Sign in or create an account first, so the plan is yours on every device."); return; }
     if (!payOn(t)) { say(SOON); return; }
-    UI.busy = true; say(tier() === "free" ? "Opening checkout…" : "Checking your plan…");
+    UI.busy = true; UI.period = period === "year" ? "year" : null; say(tier() === "free" ? "Opening checkout…" : "Checking your plan…");
     stripeBuy(t);
   }
+  /* yearly first (2026-12-17, Shane approved): a new buyer picks yearly or monthly on the plan card; yearly is shown first.
+     Only where the server has a yearly price (osap-account stripe.yearly); a plan change keeps the period it has. */
+  function yearOn(t) { return !!(CFG.stripe && CFG.stripe.yearly && CFG.stripe.yearly[t]); }
 
   /* Before Stripe is set up (no secret key or price on the server) nobody can be charged: the plans still show their prices,
      but each buy button says it opens soon, and the page says so plainly instead of offering a trial it cannot start. */
@@ -279,7 +282,7 @@
     UI.sw = null;
     session().then(function (a) {
       if (!a) throw new Error("Sign in again, then choose the plan.");
-      return fetch("api/stripe-checkout", { method: "POST", headers: { authorization: "Bearer " + a.access_token, "content-type": "application/json" }, body: JSON.stringify(yes ? { tier: t, confirm: true, src: UI.src || undefined } : { tier: t, src: UI.src || undefined }), cache: "no-store" });
+      return fetch("api/stripe-checkout", { method: "POST", headers: { authorization: "Bearer " + a.access_token, "content-type": "application/json" }, body: JSON.stringify(yes ? { tier: t, confirm: true, src: UI.src || undefined } : { tier: t, period: UI.period || undefined, src: UI.src || undefined }), cache: "no-store" });
     }).then(function (r) { return r.json().then(function (j) { if (!r.ok || !(j.url || j.confirm || j.changed)) throw new Error(j.error || "Checkout could not be opened."); return j; }); })
       .then(function (j) {
         if (j.url) { location.assign(j.url); return; }
@@ -367,7 +370,9 @@
         if (up && !payOn(t)) return '<div class="trplan"><h3>' + esc(name(t)) + "</h3>" + (CFG.rules.prices && CFG.rules.prices[t] ? '<p class="trprice">' + esc(CFG.rules.prices[t]) + "</p>" : "") + "<p>" + esc(WHAT[t]) + "</p>" +
           '<button type="button" class="refresh" disabled>Opens soon</button></div>';
         return '<div class="trplan' + (cur ? " cur" : "") + '"><h3>' + esc(name(t)) + (cur ? " <i>" + (CFG.seat ? "your plan, through your team" : "your plan") + "</i>" : "") + "</h3>" + (CFG.rules.prices && CFG.rules.prices[t] ? '<p class="trprice">' + esc(CFG.rules.prices[t]) + "</p>" : "") + "<p>" + esc(WHAT[t]) + "</p>" +
-          (up ? '<button type="button" class="refresh primary" data-tr-buy="' + t + '"' + dis + ">" + (trial ? "Try " + esc(name(t)) + " " + trial + " days free" : (me === "free" ? "Choose " : "Switch to ") + esc(name(t))) + "</button>" : "") + "</div>";
+          (up && me === "free" && !trial && yearOn(t) ? '<div class="trbtns trpay"><button type="button" class="refresh primary" data-tr-buy="' + t + '" data-tr-period="year" aria-label="Choose ' + esc(name(t)) + ', paid yearly"' + dis + ">Yearly</button>" +
+            '<button type="button" class="refresh" data-tr-buy="' + t + '" aria-label="Choose ' + esc(name(t)) + ', paid monthly"' + dis + ">Monthly</button></div>" :
+          up ? '<button type="button" class="refresh primary" data-tr-buy="' + t + '"' + dis + ">" + (trial ? "Try " + esc(name(t)) + " " + trial + " days free" : (me === "free" ? "Choose " : "Switch to ") + esc(name(t))) + "</button>" : "") + "</div>";
       }).join("") + "</div>";
       if (trial && me === "free" && !soon) h += '<p class="obs">Paid plans start with ' + trial + " days free. Cancel before then and you pay nothing. The price at checkout is set for the country of your billing address.</p>";
       /* the auto-renewal terms beside the buy buttons, before any payment details are asked for (ROSCA; California's
@@ -1250,7 +1255,7 @@
       codesApi({ off: b.getAttribute("data-tr-off") }).then(function () { UI.busy = false; UI.newCode = null; loadUsers("Code turned off."); }).catch(fail);
       return;
     }
-    if (b.hasAttribute("data-tr-buy")) { buy(b.getAttribute("data-tr-buy")); return; }
+    if (b.hasAttribute("data-tr-buy")) { buy(b.getAttribute("data-tr-buy"), b.getAttribute("data-tr-period")); return; }
     var k = b.getAttribute("data-tr");
     if (k === "swyes" && UI.sw) { var to = UI.sw.to; UI.busy = true; say("Changing your plan…"); stripeBuy(to, true); return; }
     if (k === "swno") { UI.sw = null; say(""); return; }
@@ -1324,7 +1329,7 @@
       "#tierdlg .trplans{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:10px 0}" +
       "#tierdlg .trplan{border:1px solid var(--line,rgba(127,127,127,.35));border-radius:6px;padding:8px 10px;display:flex;flex-direction:column;gap:6px}" +
       "#tierdlg .trplan.cur{border-color:#1c7ed6}#tierdlg .trplan h3{margin:0;font-size:15px}#tierdlg .trplan h3 i{font-size:11px;font-weight:400;color:var(--muted)}" +
-      "#tierdlg .trplan p{margin:0;flex:1}#tierdlg .trplan p.trprice{flex:0;font-weight:700}#tierdlg .trplan button{min-height:40px}" +
+      "#tierdlg .trplan .trpay{margin:0}#tierdlg .trplan .trpay button.refresh{flex:1 1 0;padding:8px 6px}#tierdlg .trplan p{margin:0;flex:1}#tierdlg .trplan p.trprice{flex:0;font-weight:700}#tierdlg .trplan button{min-height:40px}" +
       "#tierdlg form{display:flex;flex-direction:column;gap:8px;margin-top:8px}#tierdlg label{display:flex;flex-direction:column;gap:3px;font-weight:600}" +
       /* 16px: iPhone zooms the page into any smaller box it focuses */
       "#tierdlg input{font:inherit;font-size:16px;padding:8px;min-height:44px;box-sizing:border-box;width:100%}" +

@@ -795,7 +795,7 @@ users["tok-terms"] = { id: uid(8), email: "terms@test", roles: ["mid"] }; meta[u
 }
 // Plan links (2026-12-17): ?plan=full&src=<tag> from a post, issue or page opens the plans with Full ready, once signed in and
 // agreed, kept through the sign-in screen; the tag goes with the checkout; nothing is bought without the button.
-env.STRIPE_SECRET_KEY = "sk_test_planlink"; env.STRIPE_PRICE_FULL = "price_full_test"; env.STRIPE_PRICE_MID = "price_mid_test";
+env.STRIPE_SECRET_KEY = "sk_test_planlink"; env.STRIPE_PRICE_FULL = "price_full_m,price_full_y"; env.STRIPE_PRICE_MID = "price_mid_m";
 {
   const { ctx, p, errors } = await open("tok-free", "?plan=full&src=CT02");
   const asked = [];
@@ -804,8 +804,10 @@ env.STRIPE_SECRET_KEY = "sk_test_planlink"; env.STRIPE_PRICE_FULL = "price_full_
   ok(w && /Plan and sign-in/.test(w.text) && /followed a link to the Full plan/.test(w.text) && /Nothing is charged until/.test(w.text), "plan link: a Free account sees the plans with the Full link's note: " + (w ? w.text.slice(0, 120) : ""));
   ok(!/[?&](plan|src)=/.test(await p.evaluate(() => location.href)) && (await p.evaluate(() => localStorage.getItem("osap-plan-link"))) === null, "plan link: taken off the address and forgotten once shown");
   ok(asked.length === 0, "plan link: nothing is bought until the button is pressed");
-  await p.click('#tierdlg [data-tr-buy="full"]'); await p.waitForTimeout(1500);
-  ok(asked.length === 1 && asked[0].tier === "full" && asked[0].src === "ct02", "plan link: the Full button opens checkout with the link's tag " + JSON.stringify(asked));
+  const btns = await p.evaluate(() => ({ full: Array.prototype.map.call(document.querySelectorAll('#tierdlg [data-tr-buy="full"]'), (b) => b.textContent + "|" + (b.getAttribute("data-tr-period") || "")), mid: Array.prototype.map.call(document.querySelectorAll('#tierdlg [data-tr-buy="mid"]'), (b) => b.textContent) }));
+  ok(btns.full.join() === "Yearly|year,Monthly|" && btns.mid.join() === "Choose Mid", "yearly first: Full (yearly price set up) shows yearly then monthly; Mid (no yearly price) keeps one button " + JSON.stringify(btns));
+  await p.click('#tierdlg [data-tr-buy="full"][data-tr-period="year"]'); await p.waitForTimeout(1500);
+  ok(asked.length === 1 && asked[0].tier === "full" && asked[0].period === "year" && asked[0].src === "ct02", "plan link: the yearly Full button opens checkout with the link's tag " + JSON.stringify(asked));
   ok(errors.length === 0, "plan link: no page errors " + errors.join(" | "));
   await ctx.close();
 }

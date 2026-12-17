@@ -3,7 +3,7 @@
 // difference charged now), and a move down goes to the customer portal (tools/stripe.mjs planChange).
 // The signed-in user's Identity id rides on the subscription, so
 // the webhook (netlify/functions/stripe-webhook.mjs) knows whose plan to switch on. Card details never reach OSAP.
-import { stripeEnv, sessionBody, form, MANAGED_API_VERSION, livePersonal, planChange, searchQuery, upgradeBody } from "../../tools/stripe.mjs";
+import { stripeEnv, sessionBody, checkoutPrice, form, MANAGED_API_VERSION, livePersonal, planChange, searchQuery, upgradeBody } from "../../tools/stripe.mjs";
 import { termsAccepted } from "../../tools/terms.mjs";
 
 export default async (req) => {
@@ -51,11 +51,14 @@ export default async (req) => {
     return Response.json({ changed: true, tier: t }, { headers: { "cache-control": "no-store" } });
   }
 
+  // monthly unless the person chose yearly; a yearly ask with no yearly price set up is refused, never billed monthly instead
+  const price = checkoutPrice(env.all, t, b.period === "year" ? "year" : "month");
+  if (!price) return Response.json({ error: "Yearly billing for " + NAME[t] + " is not open yet. Nobody was charged; choose monthly instead." }, { status: 400 });
   const origin = new URL(req.url).origin;
   const res = await fetch("https://api.stripe.com/v1/checkout/sessions", {
     method: "POST",
     headers,
-    body: form(sessionBody({ price: env.prices[t], uid: u.id, email: u.email, origin, tax: env.tax, managed: env.managed, tos: env.tos, src: b.src })),
+    body: form(sessionBody({ price, uid: u.id, email: u.email, origin, tax: env.tax, managed: env.managed, tos: env.tos, src: b.src })),
   }).catch(() => null);
   const j = res ? await res.json().catch(() => ({})) : {};
   if (!res || !res.ok || !j.url) {

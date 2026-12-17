@@ -88,6 +88,14 @@ export function srcTag(s) {
   return /^[a-z0-9][a-z0-9-]{0,31}$/.test(t) ? t : null;
 }
 
+/** The price a new checkout opens (2026-12-17, Shane approved "yearly price shown first"): STRIPE_PRICE_<TIER> lists the monthly
+    price first and the yearly second (docs/STRIPE.md). "year" takes the second, anything else the first; null when the
+    period asked for is not set up, so nothing is opened at a price the person did not pick. */
+export function checkoutPrice(all, tier, period) {
+  const list = (all && all[tier]) || [];
+  return (period === "year" ? list[1] : list[0]) || null;
+}
+
 export function sessionBody({ price, uid, email, origin, tax, managed, tos, src }) {
   if (managed) tax = false; // Managed Payments works out the tax itself and refuses automatic_tax
   const tag = srcTag(src); // which plan link sent the buyer, kept on the subscription so sales can be counted by link
