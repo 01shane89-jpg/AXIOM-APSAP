@@ -84,7 +84,7 @@ const M = (...rs) => new Map(rs.map((x) => [x[0], x]));
   fs.writeFileSync(path.join(prev, "sanctions.json"), JSON.stringify({ schema: SANC_SCHEMA, built: new Date().toISOString(), vessels: [] }));
   const old = { schema: I.SCHEMA, events: [{ k: "id_change", kind: "sea", id: "230000009", t: Math.round(Date.now() / 1000) - 3600, changes: [["name", "A", "B"]] }] };
   fs.writeFileSync(path.join(prev, "ids.json"), JSON.stringify(old));
-  const r = spawnSync(process.execPath, ["tools/refresh_darkships.mjs", out, prev], { encoding: "utf8", env: { ...process.env, OPENWATERS_TOKEN: "", AISHUB_KEY: "", OSAP_COMMERCIAL: "true", DARKSHIPS_SOURCES: "openwaters" }, timeout: 60000 });
+  const r = spawnSync(process.execPath, ["tools/refresh_darkships.mjs", out, prev], { encoding: "utf8", env: { ...process.env, OPENWATERS_TOKEN: "", AISHUB_KEY: "", OSAP_COMMERCIAL: "true", OWNER_ONLY_SWEEP: "0", DARKSHIPS_SOURCES: "openwaters" }, timeout: 60000 });
   let j = null; try { j = JSON.parse(fs.readFileSync(path.join(out, "ids.json"), "utf8")); } catch (e) {}
   const st = JSON.parse(fs.readFileSync(path.join(out, "state.json"), "utf8"));
   ok(r.status === 0 && j && j.schema === I.SCHEMA && j.proof.ok && j.events.length === 1 && j.events[0].id === "230000009", "ship sweep: ids.json written with the planted-case result, earlier events kept");
