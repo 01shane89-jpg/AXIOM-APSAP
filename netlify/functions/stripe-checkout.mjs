@@ -55,7 +55,7 @@ export default async (req) => {
   const res = await fetch("https://api.stripe.com/v1/checkout/sessions", {
     method: "POST",
     headers,
-    body: form(sessionBody({ price: env.prices[t], uid: u.id, email: u.email, origin, tax: env.tax, managed: env.managed, tos: env.tos })),
+    body: form(sessionBody({ price: env.prices[t], uid: u.id, email: u.email, origin, tax: env.tax, managed: env.managed, tos: env.tos, src: b.src })),
   }).catch(() => null);
   const j = res ? await res.json().catch(() => ({})) : {};
   if (!res || !res.ok || !j.url) {

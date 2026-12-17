@@ -28,6 +28,20 @@
      scripts rewrite the address to the view they open (osap-start.js, the tab router), which would lose it */
   var EMAIL_LINK = /(?:^|[#&])(confirmation|recovery)_token=([^&]+)/.exec(location.hash || "");
   if (EMAIL_LINK) try { history.replaceState(null, "", location.pathname + location.search); } catch (e) { /* keep the address */ }
+  /* Plan links (2026-12-17, Shane: "double down on all media platforms and methods to get paid"): ?plan=mid|full, with an
+     optional &src=<tag> naming the post, issue or page the link was in. The ask is kept on this device for 3 days, through
+     making an account, the confirmation email (often opened in a new tab) and the Terms, and then the plans open with that
+     plan's button ready. Nothing is bought on its own: the person still presses the button and finishes Stripe's checkout.
+     The tag goes with that checkout (netlify/functions/stripe-checkout.mjs, tools/stripe.mjs srcTag) so sales can be
+     counted by link. A tag is a short lowercase word, never a person. */
+  var K_PLINK = "osap-plan-link", PLINK_DAYS = 3;
+  var PLINK = /[?&]plan=(mid|full)(?:&|$)/.exec(location.search);
+  if (PLINK) try {
+    var qp = new URLSearchParams(location.search), tag = String(qp.get("src") || "").trim().toLowerCase();
+    localStorage.setItem(K_PLINK, JSON.stringify({ t: PLINK[1], src: /^[a-z0-9][a-z0-9-]{0,31}$/.test(tag) ? tag : null, at: Date.now() }));
+    qp.delete("plan"); qp.delete("src");
+    history.replaceState(null, "", location.pathname + (String(qp) ? "?" + qp : "") + location.hash);
+  } catch (e) { /* private mode: the link still opens OSAP, without the plan ready */ }
   /* Preview pass (tools/preview_pass.mjs, Shane 2026-12-09: "For previews make it so I don't need to sign in"): a deploy
      preview is its own address, so the owner's sign-in on the live site is carried to it rather than typed again there. */
   var LIVE = "https://osap.axiom-intelligence-systems.com", K_PREQ = "osap-preview-req", K_PTRY = "osap-preview-try";
@@ -265,7 +279,7 @@
     UI.sw = null;
     session().then(function (a) {
       if (!a) throw new Error("Sign in again, then choose the plan.");
-      return fetch("api/stripe-checkout", { method: "POST", headers: { authorization: "Bearer " + a.access_token, "content-type": "application/json" }, body: JSON.stringify(yes ? { tier: t, confirm: true } : { tier: t }), cache: "no-store" });
+      return fetch("api/stripe-checkout", { method: "POST", headers: { authorization: "Bearer " + a.access_token, "content-type": "application/json" }, body: JSON.stringify(yes ? { tier: t, confirm: true, src: UI.src || undefined } : { tier: t, src: UI.src || undefined }), cache: "no-store" });
     }).then(function (r) { return r.json().then(function (j) { if (!r.ok || !(j.url || j.confirm || j.changed)) throw new Error(j.error || "Checkout could not be opened."); return j; }); })
       .then(function (j) {
         if (j.url) { location.assign(j.url); return; }
@@ -380,6 +394,22 @@
   }
   /* the sign-in screen: the gate is on and nobody is signed in, so nothing on the page can load */
   function isWall() { return !!CFG && !CFG.signedIn; }
+  /* a plan link kept on this device (above): once signed in and agreed to the Terms, the plans open with that plan ready,
+     once. A link to a plan the account already has, or a lower one, is simply forgotten. */
+  function planLink() {
+    var r = lGet(K_PLINK);
+    if (!r || (r.t !== "mid" && r.t !== "full") || !(Date.now() - Number(r.at) < PLINK_DAYS * 86400000)) { if (r) lSet(K_PLINK, null); return null; }
+    return r;
+  }
+  function showPlanLink() {
+    if (!CFG || !CFG.signedIn || needTerms() || UI.recover) return false;
+    var r = planLink(); if (!r) return false;
+    lSet(K_PLINK, null);
+    if (rank(r.t) <= rank(tier())) return false;
+    UI.src = r.src || null;
+    open("plans", "You followed a link to the " + name(r.t) + " plan. Its button is below. Nothing is charged until you finish Stripe's checkout.");
+    return true;
+  }
   /* signed in but not yet agreed to this version of the Terms (tools/terms.mjs): OSAP waits on the Terms screen until then */
   function needTerms() { return !!CFG && CFG.signedIn && !!CFG.terms && !CFG.terms.accepted; }
   function legalLinks(and) {
@@ -1127,7 +1157,7 @@
         return fetch("api/osap-account", { method: "POST", headers: { authorization: "Bearer " + a.access_token, "content-type": "application/json" }, body: JSON.stringify({ accept: CFG.terms.version }), cache: "no-store" });
       }).then(function (r) { return r.json().then(function (j) { if (!r.ok || !j.ok) throw new Error(j.error || "Your agreement could not be saved."); }); })
         .then(function () { return refreshPlan(); })
-        .then(function () { UI.busy = false; if (needTerms()) { say("Your agreement could not be saved. Try again."); return; } UI.mode = "plans"; UI.msg = ""; close(); }).catch(fail);
+        .then(function () { UI.busy = false; if (needTerms()) { say("Your agreement could not be saved. Try again."); return; } UI.mode = "plans"; UI.msg = ""; if (!showPlanLink()) close(); }).catch(fail);
       return;
     }
     if (k === "mkcode") {
@@ -1360,6 +1390,7 @@
         if (passStart()) return;
         if (needTerms()) { open("terms"); return; }
         if (isWall()) open("signin", MOVED ? MOVED_MSG : "");
+        else if (showPlanLink()) { /* the plans are open with the linked plan ready */ }
         else if (MOVED) open("plans", MOVED_MSG);
       });
       /* a token that had run out was renewed after the page had asked for its data (the gate refused those files, 401, and
