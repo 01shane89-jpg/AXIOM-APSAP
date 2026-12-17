@@ -404,6 +404,8 @@ tests/idtricks_smoke.mjs
 tests/thinning_smoke.mjs
 # exercise warnings as cues (assets/osap-exercues.js, rules exercue-v1, owner only): MASINT row, off until switched on, watch cues, event cues with Dark fleet button, Show, pop-up line, planted case gate, not the owner
 tests/exercues_smoke.mjs
+# GPS jammer locator (assets/osap-jamloc.js, rules jamloc-v1, owner only): row in MASINT, own switch, areas, rings on the map, Dark fleet hand-off, planted case gate, file missing, not the owner
+tests/jamloc_smoke.mjs
 # North Korea UGFs as published by CSIS and 38 North (assets/osap-ugf.js, locked geoint group): pop-up sources, differences, escaping, missing file, not granted
 tests/ugf_smoke.mjs
 tests/today_offer_smoke.mjs

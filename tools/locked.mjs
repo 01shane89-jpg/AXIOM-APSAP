@@ -111,6 +111,13 @@ export const LOCKED = [
     jobs: [".github/workflows/refresh-exercues.yml"],
   },
   {
+    // GPS jammer locator (Shane 16 Dec 2026, idea 7 of 7): where a ground jammer could be, so more than awareness
+    id: "jamloc", name: "GPS jammer locator: where a ground jammer could be for the aircraft reporting poor GPS in the last hour to be above its horizon, with its reach and gone-quiet aircraft inside (rules jamloc-v1, Shane 16 Dec 2026)",
+    kind: "SIGINT (EW detection)", groups: [], assets: ["assets/osap-jamloc.js"],
+    live: { "live-air": ["jamloc.json", "jamloc-state.json"] },
+    jobs: [".github/workflows/refresh-air.yml"],
+  },
+  {
     id: "airdark", name: "Aircraft gone quiet mid-flight near hot spots",
     kind: "SIGINT / MASINT", groups: [], assets: ["assets/osap-airdark.js"],
     // dark-proof.json: the planted case result (tools/airdark_proof.mjs); its recorded flight is data/locked/airdark-proof.json, sealed
