@@ -20,8 +20,11 @@ try { prev = readJs(OUT); } catch (e) { prev = null; }
 const reg = merge(prev, mar.asam, NOW, COMMERCIAL);
 reg.lists = (mar.status || []).map((s) => ({ source: String(s.source || ""), ok: !!s.ok, n: s.n || 0 }));
 reg.lists_asof = String(mar.asof || "");
+// what a run may change on a record: its account (fp), whether it is listed, and the checks OSAP adds (a position check or a
+// superseded mark from a newer rule must reach the file even when the source changed nothing)
+const sig = (r) => [r.id, r.fp, r.on_list, r.pos_check ? r.pos_check.off_nm : null, r.superseded_by || null];
 // unchanged sources, unchanged file: asof moves only when a record does, so a quiet run commits nothing
-if (prev && !reg.count.added && !reg.count.changed && JSON.stringify(prev.incidents.map((r) => [r.id, r.fp, r.on_list])) === JSON.stringify(reg.incidents.map((r) => [r.id, r.fp, r.on_list]))) {
+if (prev && !reg.count.added && !reg.count.changed && JSON.stringify(prev.incidents.map(sig)) === JSON.stringify(reg.incidents.map(sig))) {
   console.log(`incidents: no change (${reg.incidents.length} records, ${reg.count.listed_now} on the source lists)`);
   process.exit(0);
 }

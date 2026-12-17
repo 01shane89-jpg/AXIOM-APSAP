@@ -142,5 +142,23 @@ ok(Object.keys(linksInForce([]).by).length === 0, "no decisions, no links: propo
   ok(r247 && !("pos_check" in r247), "no flag when text and position agree");
   ok(!("pos_check" in fromAsam(A[0])), "UKMTO 208 (7NM north of Khasab) agrees");
 }
+// SITREP gap 17 Dec 2026: UKMTO 248 listed at 28.25N 5.0389E (Algeria) for "96NM east of Ras Al Khafji"; first listed as "28082035"
+{
+  const t248 = "UKMTO has received a report of an incident 96NM east of Ras Al Khafji, Saudi Arabia. The Company Security Officer for a Tanker has reported being struck by an unknown projectile on the port quarter which has started a fire in the engine room.";
+  const r = fromAsam(U("UKMTO 248", "2026-12-16", "0555 UTC", 28.25, 5.0389, "tanker", "Attack", t248, "Northern Arabian Gulf"));
+  ok(r && r.lon === 5.0389, "UKMTO 248: the source's position is kept as given");
+  ok(r && r.pos_check && r.pos_check.agrees === false && r.pos_check.off_nm > 2000, "UKMTO 248: a position in Algeria is flagged against the text");
+  ok(posCheck(t248, 28.25, 50.3).agrees === true, "Ras Al Khafji read: a Gulf position 96 NM east agrees");
+  ok(posCheck("an attack on a tanker 33NM northeast off the coast of Djibouti.", 11.8, 43.6667).agrees === true, "\"off the coast of\" read (UKMTO 250)");
+  ok(posCheck("an attack on a tanker 33NM northeast off the coast of Djibouti.", 15.0, 43.6667).agrees === false, "\"off the coast of\" flags a far position");
+  const old = U("UKMTO 28082035", "2026-12-16", "0555 UTC", 28.25, 5.0389, "tanker", "Attack", t248, "Northern Arabian Gulf");
+  const neu = U("UKMTO 248", "2026-12-16", "0555 UTC", 28.25, 5.0389, "tanker", "Attack", t248, "Northern Arabian Gulf");
+  const g1 = merge(null, [old], "2026-12-15T09:48:00Z"), g2 = merge(g1, [neu], "2026-12-16T14:22:00Z");
+  const dup = g2.incidents.find((x) => x.id === "inc-ukmto-2026-28082035"), cur = g2.incidents.find((x) => x.id === "inc-ukmto-2026-248");
+  ok(dup && dup.on_list === false && dup.superseded_by === "inc-ukmto-2026-248", "the off-list copy is marked superseded by the listed record, not deleted");
+  ok(cur && !cur.superseded_by, "the listed record is not marked");
+  const g3 = merge(g2, [], "2026-12-16T15:00:00Z");
+  ok(g3.incidents.every((x) => !x.superseded_by), "a feed outage (nothing listed) marks nothing superseded");
+}
 console.log(`${n - fails} of ${n} incident checks passed`);
 if (fails) process.exit(1);

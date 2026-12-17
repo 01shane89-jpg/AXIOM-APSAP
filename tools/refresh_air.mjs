@@ -31,6 +31,7 @@ import { EMERG, RULES as MILPAT } from "./milpat_lib.mjs";
 import * as airdark from "./airdark_lib.mjs";
 import * as airdarkAssess from "./airdark_assess.mjs";
 import * as idtricks from "./idtricks_lib.mjs";
+import * as thinning from "./thinning_lib.mjs";
 export { FIELDS, row };
 
 const OUT = process.argv[2] || "air-out";
@@ -234,7 +235,13 @@ async function main() {
   // a day of military aircraft tracks in the SITREP areas (owner only, sealed; tools/trackday_lib.mjs, locked/live-air/trackday.json)
   let TD = null;
   try { TD = JSON.parse(fs.readFileSync(path.join(PREV, "trackday.json"), "utf8")); } catch (e) { TD = null; }
-  fs.writeFileSync(path.join(OUT, "trackday.json"), JSON.stringify(trackday.step(TD, [...seen.values()], nowS)));
+  // the orbit finder's latest flags (owner only; live-drones orbits.json, opened by the workflow into ORBITS) become events on
+  // these tracks; without the file the tracks are built as before
+  let ORB = null;
+  try { ORB = process.env.ORBITS ? JSON.parse(fs.readFileSync(process.env.ORBITS, "utf8")) : null; } catch (e) { ORB = null; }
+  const TDn = trackday.step(TD, [...seen.values()], nowS, ORB);
+  fs.writeFileSync(path.join(OUT, "trackday.json"), JSON.stringify(TDn));
+  console.log("trackday: " + Object.keys(TDn.ac).length + " aircraft, orbit finder " + (TDn.orbits.used ? TDn.orbits.flagged + " flagged now (" + TDn.orbits.rules + ")" : "not used: " + TDn.orbits.why));
   // identity tricks (tools/idtricks_lib.mjs, rules idtrick-v1, owner only, sealed as ids.json): the same address in two places in
   // this sweep, a jump no aircraft could fly since the last sweep, a call sign changed in the air; with the planted case's result
   let IDS = null;
@@ -243,6 +250,22 @@ async function main() {
   const idKept = idtricks.keep(IDS && IDS.schema === idtricks.SCHEMA ? IDS.events : [], idNew, nowS);
   fs.writeFileSync(path.join(OUT, "ids.json"), JSON.stringify(idtricks.publish(idKept, built, idProof, ALL.map((s) => ({ id: s.id, name: s.name, site: s.site, licence: s.licence, nc: s.nc })))));
   console.log("identity tricks (" + idtricks.RULES + "): " + idNew.length + " new, " + idKept.length + " kept; planted case " + (idProof.ok ? "fired" : "DID NOT FIRE"));
+  // traffic baselines (tools/thinning_lib.mjs, rules thinning-v1, owner only, sealed as thinning.json): aircraft heard in each hot
+  // spot this sweep, counted only when every circle centred in it was asked; the baseline is kept per mix of answering sources
+  let TF = null;
+  try { TF = JSON.parse(fs.readFileSync(path.join(PREV, "thinning.json"), "utf8")); } catch (e) { TF = null; }
+  const tfAsked = new Set(asked), tfSig = stat.slice(0, OI).filter((s) => s.ok > 0).map((s) => s.src).sort().join("+") || "none";
+  const tfN = {};
+  for (const h of heardNow) { const x = seen.get(h); const b = x ? airdark.boxOf(x[5], x[6]) : null; if (b) tfN[b] = (tfN[b] || 0) + 1; }
+  const tfSamples = airdark.BOXES.map((b) => {
+    const mine = C.map((c, i) => (airdark.boxOf(c[0], c[1]) === b[0] ? i : -1)).filter((i) => i >= 0);
+    return { kind: "air", id: b[0], name: b[1], bbox: b.slice(2), sig: tfSig, n: tfN[b[0]] || 0, looked: mine.length > 0 && mine.every((i) => tfAsked.has(i)) };
+  });
+  const tfRun = thinning.step(TF && TF.state, tfSamples, Math.round(nowS)), tfProof = thinning.proof();
+  fs.writeFileSync(path.join(OUT, "thinning.json"), JSON.stringify({ ...thinning.publish(tfRun.rows, tfRun.state, built, tfProof, ALL.slice(0, OI).map((s) => ({ id: s.id, name: s.name, licence: s.licence, nc: s.nc }))), state: tfRun.state }));
+  console.log("traffic baselines (" + thinning.RULES + "): " + tfRun.rows.filter((r) => r.looked).length + "/" + tfRun.rows.length + " areas looked, " +
+    tfRun.rows.filter((r) => r.state === "learning").length + " learning, " + tfRun.rows.filter((r) => r.state === "thinning").length + " thinning, " +
+    tfRun.rows.filter((r) => r.state === "network_dip").length + " network dip; planted case " + (tfProof.ok ? "fired" : "DID NOT FIRE"));
   fs.writeFileSync(path.join(OUT, "dark.json"), JSON.stringify(airdark.publish(AD, built, ALL.slice(0, OI).map((s) => ({ id: s.id, name: s.name, site: s.site, licence: s.licence, nc: s.nc, track: s.track })))));
   const total = seen.size, ages = [...seen.values()].map((x) => nowS - x[10]).sort((a, b) => a - b);
   const index = {

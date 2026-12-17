@@ -52,3 +52,16 @@ assert.deepEqual([d.counts.aircraft, d.counts.adiz, d.counts.ships, d.counts.off
 assert.deepEqual(d.counts.zones, ["southwestern ADIZ"]);
 assert.equal(d.counts.map, "https://www.mnd.gov.tw/NewUpload/202612/1151216_PLA_air_activities_in_the_vicinity_of_Taiwan_105482.jpg");
 console.log("news gap source tests passed");
+
+// SITREP gap 17 Dec 2026: the feed reader (tools/news_fetch.mjs getFeed) read TAO pages as UTF-8, so all 8 of its 16 Dec posts
+// came out as mojibake and the relevance check dropped them; it now decodes by charset too, and TAO posts skip the word lists
+// (an official cross-strait body: "台独势力胆敢铤而走险，必遭迎头痛击" matched no relevance word)
+{
+  const { decodeBody } = await import("../tools/news_fetch.mjs");
+  const gbk = Buffer.from([0xb9, 0xfa, 0xcc, 0xa8, 0xb0, 0xec]);   // 国台办 in GBK
+  assert.equal(decodeBody("text/html; charset=gb2312", gbk), "国台办");
+  assert.equal(decodeBody("text/html", Buffer.concat([Buffer.from('<meta charset="gb2312">', "latin1"), gbk])).slice(-3), "国台办");
+  assert.equal(decodeBody("application/rss+xml; charset=utf-8", Buffer.from("台灣 news", "utf8")), "台灣 news");
+  assert.equal(decodeBody(null, Buffer.from("\ufeff<rss>", "utf8")), "<rss>");   // a UTF-8 byte-order mark is dropped, as r.text() did
+  for (const o of ["Taiwan Affairs Office (press conferences)", "Taiwan Affairs Office (statements)"]) assert.equal(by(o).relevance, "exempt", o);
+}
