@@ -138,5 +138,51 @@ ok(near(L.utmInv(351700, 5668610, 31, false), [51.149701510808, 0.87961620011584
 ok(near(L.utmInv(500000, 1000000, 47, true), [-81.06088097499796, 99.0], 1e-7), "UTM 47S inverse matches PROJ");
 ok(Math.abs(L.trackAt(0) - 192) < 1 && L.trackAt(60) > L.trackAt(0) && L.trackAt(-60) > L.trackAt(0), "Sentinel-2 daytime ground track about 192 at the equator, more westerly toward the poles", [L.trackAt(0), L.trackAt(60)]);
 
+// ---- Landsat 8 and 9, rules l89planes-v1 ----
+// Real 48 x 48 px cut-outs of the seven 30 m bands of LC08_L2SP_162042_20261125_02_T1 (tests/fixtures/satplanes-landsat, Landsat
+// data courtesy of the U.S. Geological Survey): five airliners whose ADS-B tracks put them there at the pass must give one find
+// each, and five compact objects bright in every band (ships, platforms, surf) none.
+const LS = L.landsat;
+ok(LS.RULES === "l89planes-v1" && LS.BANDS.join() === "blue,coastal,nir08,red,green,swir22,swir16" && LS.FR.length === 7, "Landsat rule set and camera band order");
+const LIX = JSON.parse(readFileSync("tests/fixtures/satplanes-landsat/index.json", "utf8"));
+function lcut(s) {
+  const buf = readFileSync(`tests/fixtures/satplanes-landsat/${s.name}.u16`), n = s.w * s.h, all = new Uint16Array(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.length)), o = { w: s.w, h: s.h };
+  LS.BANDS.forEach((b, k) => { o[b] = all.subarray(k * n, (k + 1) * n); }); return o;
+}
+for (const s of LIX) {
+  const r = LS.detect(lcut(s));
+  ok(r.rules === "l89planes-v1" && r.found.length === s.planes, `Landsat ${s.name} (${s.note}): ${s.planes} find(s)`, r.found);
+}
+// the A380 (FL380, 455 kt, track 296): with ADS-B's height, one reading's heading must be its track within 15 degrees and its speed range must hold 234 m/s
+{
+  const f = LS.detect(lcut(LIX.find((s) => s.name === "gulf-a380"))).found[0], o = LS.readOut(f, { trackDeg: LS.trackAt(26.2) });
+  const R = o.readings.find((r) => Math.abs(((r.hdg11 - 296 + 540) % 360) - 180) <= 15);
+  ok(!!R && R.lo <= 234 && R.hi >= 234, "A380: a reading at its ADS-B height matches its track and speed", o.readings);
+  ok(f.rms <= 0.15 && Math.hypot(f.d[0], f.d[1]) > 7 && Math.hypot(f.d[0], f.d[1]) < 8.5, "A380: seven images on a line, 7-8.5 px blue to SWIR 1", f);
+}
+// the planted case the app replays before every Landsat search
+{
+  const P = createRequire(import.meta.url)("../assets/osap-planes-proof.js").landsat, n = P.w * P.h, o = { w: P.w, h: P.h };
+  LS.BANDS.forEach((b, k) => { o[b] = P.bands().subarray(k * n, (k + 1) * n); });
+  ok(LS.detect(o).found.length === 1, "planted case (assets/osap-planes-proof.js, 25 Nov 2026 A380) gives one find");
+  const flat = { w: P.w, h: P.h }; LS.BANDS.forEach((b) => { flat[b] = new Uint16Array(n).fill(9000); });
+  ok(LS.detect(flat).found.length === 0, "an empty picture gives none (what the app refuses on)");
+}
+// synthetic: one 30 m object at speed v moving through the seven bands; still object; too slow
+function lscene(w, h, objs) {
+  const B = LS.BANDS.map(() => new Uint16Array(w * h)); let seed = 11; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  const dn = (r) => Math.round((r + 0.2) / 2.75e-5);
+  for (const b of B) for (let i = 0; i < w * h; i++) b[i] = dn(0.02 + (rnd() - 0.5) * 0.004);
+  const put = (b, x, y, v) => { for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const X = Math.round(x) + dx, Y = Math.round(y) + dy; if (X >= 0 && Y >= 0 && X < w && Y < h) b[Y * w + X] = dn(0.02 + v * (dx || dy ? 0.3 : 1)); } };
+  for (const o of objs) for (let m = 0; m < 7; m++) { const t = o.still ? 0 : LS.FR[m] * LS.DT; put(B[m], o.x + o.vx * t, o.y + o.vy * t, o.v); }
+  const o = { w, h }; LS.BANDS.forEach((b, k) => { o[b] = B[k]; }); return o;
+}
+let lr = LS.detect(lscene(160, 160, [{ x: 40, y: 50, vx: 10, vy: 0, v: 0.2 }, { still: true, x: 120, y: 120, v: 0.25 }, { x: 100, y: 40, vx: 1, vy: 0, v: 0.2 }]));
+ok(lr.found.length === 1 && Math.abs(lr.found[0].d[0] - 10 * LS.DT) < 0.5, "synthetic: the 300 m/s object found (8.1 px), the still one and the 30 m/s one not", lr.found);
+ok(LS.readOut(lr.found[0]).app === 300 && LS.readOut(lr.found[0]).line === 90, "apparent speed 300 m/s, line 090", LS.readOut(lr.found[0]));
+ok(Math.abs(LS.K - 10.645) < 0.01 && Math.abs(LS.trackAt(0) - 192) < 1.5, "Landsat parallax 7.505 km/s / 705 km, track about 192 at the equator", [LS.K, LS.trackAt(0)]);
+// Sentinel-2 results are unchanged by the shared helpers taking options
+ok(L.RULES === "s2planes-v1" && L.readOut({ d: [25, 0], contrail: 0 }).app === Math.round(25 * 10 / 1.005), "Sentinel-2 read-out unchanged");
+
 console.log(fails ? `${fails} FAILED` : "ALL PASS");
 process.exit(fails ? 1 : 0);

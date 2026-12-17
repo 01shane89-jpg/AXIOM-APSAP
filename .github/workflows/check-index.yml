@@ -243,6 +243,8 @@ jobs:
       - run: node tests/airdark_assess.test.mjs
       # Dark fleet register (tools/darkfleet.mjs, netlify/functions/osap-darkfleet.mjs): owner only, reasons, decision records
       - run: node tests/darkfleet.test.mjs
+      # rainbow reference database (tools/planeref.mjs, netlify/functions/osap-planeref.mjs): owner only, reasons, decision records, look-alikes
+      - run: node tests/planeref.test.mjs
       # Tip and cue: satellite passes over a gone-dark aircraft or ship (assets/osap-tipcue-lib.js, tools/refresh_tipcue.mjs, owner only)
       - run: node tests/tipcue.test.mjs
       # Answer key of known switch-offs: source claims and the grade tally (tools/answerkey_lib.mjs, rules answerkey-v1, owner only)
@@ -273,6 +275,10 @@ jobs:
       - run: node tests/satbands.test.mjs
       # planes in the air in a Sentinel-2 pass (assets/osap-planes-lib.js, rules s2planes-v1): real cut-outs and band geometry
       - run: node tests/satplanes.test.mjs
+      # Check this pass (locked satplanes): broadcast-history cutter, pass grouping, find-to-broadcast matcher match-v1 and its planted case
+      - run: node tests/satpass.test.mjs
+      # Check this pass on demand: owner-only /api/osap-satpass (404 for others, checked requests, job receipt and state), result merge
+      - run: node tests/satpass_api.test.mjs
       # radar and land change alerts (assets/osap-satradar.js): CMR/GIBS addresses, tracks, days, GIBS domains, before/after, tile plan
       - run: node tests/satradar.test.mjs
       - run: node tests/ref_layers.test.mjs
