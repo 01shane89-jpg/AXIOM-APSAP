@@ -22,7 +22,9 @@
   var MAX_KM = 30, MAX_ITEMS = 4, KT = 1.943844, KMH = 3.6, RES = 10, CROP = 44;
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function L() { return W.OSAP_PLANES_LIB; }
-  function rulesTxt(grey) { return L().RULES + (grey ? " with grey mode " + L().RULES_GREY : ""); }
+  /* what the calibrated rules found on held-out passes (docs/S2PLANES_CALIBRATION.md) */
+  var CAL_TXT = "checked against aircraft broadcasting their positions in 126 passes over 10 regions (Oct-Dec 2026), the calibrated rules found 43 of 49 widebodies, 165 of 227 narrowbodies (38 of 42 over sea, 77 of 119 over desert or city), 52 of 72 regional aircraft, 11 of 46 business jets, 6 of 288 light aircraft, 7 of 10 large military transports (C-17, C-130J) and 1 of 20 fighters or trainers";
+  function rulesTxt(grey, tuned) { return tuned ? L().RULES_TUNED + " (calibrated, grey mode included)" : L().RULES + (grey ? " with grey mode " + L().RULES_GREY : ""); }
   function io() { return W.OSAP_SAT && W.OSAP_SAT._io; }
   function sizeKm(bb) { var mid = (bb[1] + bb[3]) / 2; return [(bb[2] - bb[0]) * 111.32 * Math.cos(mid * Math.PI / 180), (bb[3] - bb[1]) * 110.57]; }
   function km(a, b, c, d) { var r = Math.PI / 180, x = Math.sin((c - a) * r / 2), y = Math.sin((d - b) * r / 2); return 12742 * Math.asin(Math.sqrt(x * x + Math.cos(a * r) * Math.cos(c * r) * y * y)); }
@@ -36,6 +38,9 @@
   var S = { run: 0, busy: "", err: "", pass: null, area: null, src: "", found: [], notes: [], grp: null, box: null, done: false, grey: true };
   /* grey mode (rules s2planes-g1 in osap-planes-lib.js): on by default, the analyst can turn it off; remembered on this device */
   try { S.grey = localStorage.getItem("osap-satpl-grey") !== "0"; } catch (e) {}
+  /* calibrated rules (s2planes-g2, calibrated against broadcasting aircraft, docs/S2PLANES_CALIBRATION.md): on by default */
+  S.tuned = true;
+  try { S.tuned = localStorage.getItem("osap-satpl-tuned") !== "0"; } catch (e) {}
   var host = null;
 
   /* ---------- worker ---------- */
@@ -101,7 +106,7 @@
         A = A.map(function (a) { return a instanceof Uint16Array ? a : Uint16Array.from(a); });
         var rgb = [A[3].slice(), A[2].slice(), A[0].slice()];     // kept for the pop-up pictures (the worker takes the originals)
         S.busy = "Searching " + it.id + " for moving objects…"; draw();
-        return detect({ b02: A[0], b08: A[1], b03: A[2], b04: A[3], w: w, h: h, off: it.off || 0, grey: S.grey }).then(function (res) {
+        return detect({ b02: A[0], b08: A[1], b03: A[2], b04: A[3], w: w, h: h, off: it.off || 0, grey: S.grey, tuned: S.tuned }).then(function (res) {
           return gridOf(it, sig).then(function (g) { return { it: it, r: r, w: w, h: h, z: z, so: so, res: res, rgb: rgb, grid: g || grid }; });
         });
       });
@@ -132,7 +137,7 @@
   function run(pass, bb, src) {
     if (!pass || !bb || !L() || !io()) return;
     var k = sizeKm(bb);
-    S.run++; S.err = ""; S.notes = []; S.found = []; S.pass = pass; S.area = bb; S.src = src || ""; S.done = false; S.searchedGrey = S.grey; layers();
+    S.run++; S.err = ""; S.notes = []; S.found = []; S.pass = pass; S.area = bb; S.src = src || ""; S.done = false; S.searchedGrey = S.grey; S.searchedTuned = S.tuned; layers();
     if (k[0] > MAX_KM + 0.5 || k[1] > MAX_KM + 0.5) {
       S.err = (src === "Map view" ? "The map view" : "The drawn area") + " is " + Math.round(k[0]) + " × " + Math.round(k[1]) + " km. The plane search reads every 10 m pixel of four color bands, so it works on up to " + MAX_KM + " × " + MAX_KM + " km: " + (src === "Map view" ? "zoom in" : "draw a smaller area") + " and try again.";
       draw(); return;
@@ -150,7 +155,7 @@
           if (t.res.tooBusy) { S.notes.push(t.it.id + ": too much cloud or glare in the area to search"); return; }
           place(t).forEach(function (p) {
             if (S.found.some(function (q) { return km(q.lat, q.lon, p.lat, p.lon) < 0.1; })) return;   // the same plane in two overlapping tiles
-            S.found.push(p);
+            p.rules = t.res.rules; S.found.push(p);
           });
         }).catch(function (e) { if (runId === S.run) S.notes.push(it.id + ": " + (e && e.message || e)); });
       });
@@ -185,7 +190,7 @@
       '<br><span style="color:var(--muted)">Which way along the line is not certain: the camera takes the colors in reverse order on every other detector strip, ' + (p.dir && p.dir.cand && p.dir.cand.length > 1 ? "this spot is where strips " + esc(p.dir.cand.join(" and ")) + " overlap and no cloud on its line settles which one took it" : p.dir && p.dir.noGrid ? "the strip map for this tile could not be read" : "the strip could not be told here") + ", and no contrail shows.</span>";
     if (f.bands === 3) h += '</p><p style="margin:6px 0;font-size:11.5px"><b>Seen in 3 of 4 pictures</b> (blue, green and red; grey mode). The near-infrared picture showed nothing here, as with grey military aircraft over land. Three images prove less than four: look at the picture.';
     h += "</p><p style=\"margin:6px 0;color:var(--muted);font-size:11.5px\">Speed is a range because height is unknown: a high object seems to move against the satellite's track by about 9.5 m/s per km of height, so 0 to 12 km is allowed. " +
-      (f.bands === 3 ? "Seen 3 times in 1.005 s (blue, green, red)" : "Seen 4 times in 1.005 s (blue, near-infrared, green, red)") + " on a straight line, spacing within " + esc(f.rms) + " px of the camera's timing. Rules " + esc(f.bands === 3 ? L().RULES_GREY : L().RULES) + ".</p>" +
+      (f.bands === 3 ? "Seen 3 times in 1.005 s (blue, green, red)" : "Seen 4 times in 1.005 s (blue, near-infrared, green, red)") + " on a straight line, spacing within " + esc(f.rms) + " px of the camera's timing. Rules " + esc(p.rules || (f.bands === 3 ? L().RULES_GREY : L().RULES)) + ".</p>" +
       '<p style="margin:6px 0;font-size:11.5px"><b>Not identified</b> and not checked against flight tracking. Birds, balloons and fast vehicles can pass the test. ' + (+p.lat).toFixed(4) + ", " + (+p.lon).toFixed(4) + "</p></div>";
     return h;
   }
@@ -216,7 +221,8 @@
     var h = "";
     if (S.err) h += '<p class="err" role="alert">' + esc(S.err) + "</p>";
     if (S.busy) h += '<p class="mut" role="status">' + esc(S.busy) + " This can take up to a minute for a large area.</p>";
-    h += '<label style="display:flex;align-items:flex-start;gap:6px;font-size:12px;margin:4px 0"><input type="checkbox" data-satpl-grey style="display:inline-block;width:auto;min-width:0;margin:2px 0 0;flex:none"' + (S.grey ? " checked" : "") + '><span><b>Grey aircraft too</b> <span class="mut">also accepts a find seen in blue, green and red only: catches grey military jets over land, adds a few false finds</span></span></label>';
+    h += '<label style="display:flex;align-items:flex-start;gap:6px;font-size:12px;margin:4px 0"><input type="checkbox" data-satpl-tuned style="display:inline-block;width:auto;min-width:0;margin:2px 0 0;flex:none"' + (S.tuned ? " checked" : "") + '><span><b>Calibrated rules</b> <span class="mut">tuned on passes checked against broadcasting aircraft: finds more aircraft and far fewer false finds; includes grey aircraft</span></span></label>';
+    if (!S.tuned) h += '<label style="display:flex;align-items:flex-start;gap:6px;font-size:12px;margin:4px 0"><input type="checkbox" data-satpl-grey style="display:inline-block;width:auto;min-width:0;margin:2px 0 0;flex:none"' + (S.grey ? " checked" : "") + '><span><b>Grey aircraft too</b> <span class="mut">also accepts a find seen in blue, green and red only: catches grey military jets over land, adds a few false finds</span></span></label>';
     if (!S.busy && !S.done && !S.err) h += '<p class="mut" style="font-size:12px;margin:2px 0">Sentinel-2 takes its blue, near-infrared, green and red pictures up to a second apart, so an aircraft in flight shows up as a small rainbow. This finds those in the After pass, up to ' + MAX_KM + " × " + MAX_KM + " km.</p>";
     if (S.done) {
       var X = io();
@@ -225,7 +231,7 @@
         var R = p.ro.readings, pk = p.ro.pick;
         return "<tr><td>" + (i + 1) + (p.f.bands === 3 ? '<br><span class="mut" title="Seen in 3 of 4 pictures (grey mode)">3b</span>' : "") + "</td><td>" + (pk >= 0 ? deg3(R[pk].hdg) + ' <span class="mut">(' + esc(shortWhy(p)) + ")</span>" : deg3(R[0].hdg) + ' <span class="mut">or</span> ' + deg3(R[1].hdg)) + "</td><td>" + (function (lo, hi) { return esc(kt(lo, hi)) + '<br><span class="mut">' + esc(kmh(lo, hi)) + "</span>"; })(pk >= 0 ? R[pk].lo : Math.min(R[0].lo, R[1].lo), pk >= 0 ? R[pk].hi : Math.max(R[0].hi, R[1].hi)) + '</td><td><button type="button" data-satpl="' + i + '">Show</button></td></tr>';
       }).join("") + "</tbody></table></div>";
-      h += '<p class="mut" style="font-size:11.5px;margin:4px 0">Each is a detection in the picture, not an identification, and is not checked against flight tracking. Missed: aircraft over bright cloud, small or slow aircraft, planes on the ground, and many grey military aircraft: on two clear Gulf of Mexico passes (20 Oct 2026, checked against ADS-B) it found every white aircraft from business-jet size up and 1 of 18 fighter- or trainer-sized; of 9 grey military sightings it found ' + (S.searchedGrey ? "5 with grey mode (a C-17 and C-130Js; grey fighters over the sea none)" : "none without grey mode") + ", so no find here never means no military aircraft. Rules " + esc(rulesTxt(S.searchedGrey)) + ", direction " + esc(L().DIR_RULES) + "." +
+      h += '<p class="mut" style="font-size:11.5px;margin:4px 0">Each is a detection in the picture, not an identification, and is not checked against flight tracking. Missed: aircraft over bright cloud, small or slow aircraft, planes on the ground, and many grey military aircraft: ' + (S.searchedTuned ? CAL_TXT : "on two clear Gulf of Mexico passes (20 Oct 2026, checked against ADS-B) it found every white aircraft from business-jet size up and 1 of 18 fighter- or trainer-sized; of 9 grey military sightings it found " + (S.searchedGrey ? "5 with grey mode (a C-17 and C-130Js; grey fighters over the sea none)" : "none without grey mode")) + ", so no find here never means no military aircraft. Rules " + esc(rulesTxt(S.searchedGrey, S.searchedTuned)) + ", direction " + esc(L().DIR_RULES) + "." +
         (S.notes.length ? " Not searched: " + esc(S.notes.join("; ")) + "." : "") + "</p>";
       if (S.found.length) h += '<div class="row"><button type="button" data-satpl="clear">Clear planes from the map</button></div>';
     }
@@ -237,7 +243,9 @@
     if (!el.__satpl) { el.__satpl = 1; }
   }
   D.addEventListener("change", function (e) {
-    var t = e.target; if (!t || !t.hasAttribute || !t.hasAttribute("data-satpl-grey")) return;
+    var t = e.target; if (!t || !t.hasAttribute) return;
+    if (t.hasAttribute("data-satpl-tuned")) { S.tuned = !!t.checked; try { localStorage.setItem("osap-satpl-tuned", S.tuned ? "1" : "0"); } catch (x) {} draw(); return; }
+    if (!t.hasAttribute("data-satpl-grey")) return;
     S.grey = !!t.checked; try { localStorage.setItem("osap-satpl-grey", S.grey ? "1" : "0"); } catch (x) {}
   });
   D.addEventListener("click", function (e) {
@@ -245,5 +253,5 @@
     var v = t.getAttribute("data-satpl"); if (v === "clear") clear(); else show(+v);
   });
   W.OSAP_SATPLANES = { run: run, into: into, clear: clear,
-    state: function () { return { busy: S.busy, err: S.err, done: S.done, onMap: S.grp ? S.grp.getLayers().filter(function (l) { return l instanceof Lf.CircleMarker; }).length : 0, notes: S.notes.slice(), grey: S.grey, found: S.found.map(function (p) { return { bands: p.f.bands || 4, lat: p.lat, lon: p.lon, line: p.ro.line, pick: p.ro.pick, why: p.ro.why, dir: p.dir, clash: p.ro.clash, readings: p.ro.readings, rms: p.f.rms, tile: p.tile, pic: !!p.pic }; }) }; } };
+    state: function () { return { busy: S.busy, err: S.err, done: S.done, onMap: S.grp ? S.grp.getLayers().filter(function (l) { return l instanceof Lf.CircleMarker; }).length : 0, notes: S.notes.slice(), grey: S.grey, tuned: S.tuned, found: S.found.map(function (p) { return { bands: p.f.bands || 4, rules: p.rules, measured: !!p.f.m, lat: p.lat, lon: p.lon, line: p.ro.line, pick: p.ro.pick, why: p.ro.why, dir: p.dir, clash: p.ro.clash, readings: p.ro.readings, rms: p.f.rms, tile: p.tile, pic: !!p.pic }; }) }; } };
 })();
