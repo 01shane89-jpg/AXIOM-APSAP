@@ -17,10 +17,11 @@
 // Logs carry counts only, never ship names or keys. DARKSHIPS_SOURCES=id,id limits the sources (tests, comparisons).
 import fs from "node:fs";
 import path from "node:path";
-import { RULES, SCHEMA, TRACK, AREA, GRADE, BOXES, boxArea, emptyState, sweepBox, sweepContext, keepEvents, landMask } from "./darkships_lib.mjs";
+import { RULES, SCHEMA, TRACK, AREA, GRADE, BOXES, boxArea, emptyState, sweepBox, sweepContext, keepEvents, landMask, toFix } from "./darkships_lib.mjs";
 import { SOURCES, MAX_BYTES, covers, fromDigitraffic, fromAishub, fromStations, mergeFeatures } from "./ais_sources.mjs";
 import { SANC_SCHEMA, SANC_SOURCE, SANC_MAX_AGE_H, SANC_MAX_BYTES, parseSdnVessels, sanctionsMatcher } from "./vessel_sanctions.mjs";
 import { usable, COMMERCIAL } from "./nc_strip.mjs";
+import * as idtricks from "./idtricks_lib.mjs";
 import { runPlanted } from "./darkships_planted.mjs";
 import { s1Snap } from "./s1_snap.mjs";
 
@@ -143,6 +144,17 @@ const ctx = sweepContext(state, allFeats, now, land);
 // AIS-covered radar area, for tools/refresh_s1ships.mjs; a failure here never stops the sweep (logged as a count, no data)
 let s1 = null;
 try { s1 = await s1Snap(state, allFeats, now, [...ctx.gcover], fetch, owHeaders()); } catch (e) { s1 = { error: String(e.message || e).slice(0, 80) }; }
+// identity tricks (tools/idtricks_lib.mjs, rules idtrick-v1, owner only, sealed as ids.json): every fix every source sent, before
+// merging (the same MMSI in two places), and the MMSI -> name/IMO memory kept in state.idt (renamed, one IMO on two MMSIs)
+const idFix = [], idSeen = new Set();
+for (const list of [...Object.values(areaFeats), ...toSweep.flatMap((x) => x[2])]) for (const f of list || []) {
+  const x = toFix(f); if (!x) continue;
+  const k = x.mmsi + "|" + x.t + "|" + x.la + "|" + x.lo + "|" + x.src; if (idSeen.has(k)) continue; idSeen.add(k); idFix.push(x);
+}
+state.idt = state.idt && typeof state.idt === "object" ? state.idt : {};
+const idNew = idtricks.shipSweep(idFix, state.idt, now), idProof = idtricks.proof();
+const idPrev = PREV ? readJson(path.join(PREV, "ids.json")) : null;
+const idKept = idtricks.keep(idPrev && idPrev.schema === idtricks.SCHEMA ? idPrev.events : [], idNew, Math.round(now / 1000));
 for (const [b, row, lists] of toSweep) {
   const s = sweepBox(state, b, mergeFeatures(lists), now, match, ctx);
   Object.assign(row, { ok: true, fixes: s.fixes, cells: s.cells, steady: s.steady, quiet: s.quiet.length, explained: s.explained.length });
@@ -175,6 +187,8 @@ body.proof = proof;
 fs.mkdirSync(OUT, { recursive: true });
 fs.writeFileSync(path.join(OUT, "darkships.json"), JSON.stringify(body) + "\n");
 fs.writeFileSync(path.join(OUT, "state.json"), JSON.stringify(state) + "\n");
+fs.writeFileSync(path.join(OUT, "ids.json"), JSON.stringify(idtricks.publish(idKept, new Date(now).toISOString(), idProof, srcs.map((s) => ({ id: s.id, name: s.name, licence: s.lic, credit: s.credit })))) + "\n");
+console.log("identity tricks (" + idtricks.RULES + "): " + idNew.length + " new, " + idKept.length + " kept; planted case " + (idProof.ok ? "fired" : "DID NOT FIRE"));
 if (sanc) fs.writeFileSync(path.join(OUT, "sanctions.json"), JSON.stringify(sanc) + "\n");
 if (body.off) fs.writeFileSync(path.join(OUT, "off"), body.off.why + "\n"); // the workflow stops after one sweep (nothing to watch)
 const ok = boxes.filter((x) => x.ok).length;
