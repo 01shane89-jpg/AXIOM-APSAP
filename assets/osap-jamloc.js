@@ -75,7 +75,7 @@
     DATA.areas.forEach(function (a) {
       if (a.quality === "no_single_place" || !Array.isArray(a.centre)) return;
       var col = a.quality === "tight" ? "#B3261E" : a.quality === "rough" ? "#C25E00" : "#8A6D00";
-      layer.addLayer(W.L.circle([num(a.centre[0]), num(a.centre[1])], { radius: num(a.radius_nm) * 1852, color: col, weight: 1.5, dashArray: "6 5", fillColor: col, fillOpacity: 0.08, interactive: false, className: "jlring" }));
+      layer.addLayer(W.L.circle([num(a.centre[0]), num(a.centre[1])], { pane: "jamlocpane", radius: num(a.radius_nm) * 1852, color: col, weight: 1.5, dashArray: "6 5", fillColor: col, fillOpacity: 0.08, interactive: false, className: "jlring" }));
     });
     layer.addTo(map);
   }
@@ -111,6 +111,7 @@
   function start(n) {
     map = W.__asapMap;
     if (!map || !mount()) { if (n < 160) setTimeout(function () { start(n + 1); }, 250); return; }
+    if (!map.getPane("jamlocpane")) { map.createPane("jamlocpane"); map.getPane("jamlocpane").style.zIndex = 384; }
     var css = D.createElement("style");
     css.textContent = "#jl-list{margin:2px 0 4px 22px;font-size:12px}#jl-list .jlh{margin:8px 0 2px;font-size:12px}#jl-list .jllist{margin:2px 0;padding-left:16px}#jl-list .jlrow{margin:4px 0;overflow-wrap:anywhere}" +
       "#jl-list .jlgo{font:inherit;font-size:12px;min-height:32px;padding:2px 8px;cursor:pointer;margin-left:4px}@media (pointer:coarse){#jl-list .jlgo{min-height:44px}}";
