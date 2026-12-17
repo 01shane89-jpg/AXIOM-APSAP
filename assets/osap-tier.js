@@ -578,7 +578,7 @@
   var LOCKED_PANES = ["rfipane", "rclines", "rcpane", "rspane", "rsmark", "gnsspane", "darkpane", "airdarkpane", "satplpane", "quietpane", "ugfpane", "seispane", "trackdaypane", "idtpane", "orbpane", "rvlockpane"];
   /* their panels, legend lines and on-map bars; pop-ups and tooltips are left out too (a locked one would name what it shows) */
   var LOCKED_HIDE = LOCKED_PANES.map(function (p) { return ".leaflet-" + p + "-pane"; }).concat([".leaflet-popup-pane", "#popdock", ".leaflet-tooltip-pane",
-    "#ml-rfi", "#ml-gnss", "#ml-dark", "#ml-airdark", "#ml-darkfleet", "#ml-quiet", "#ml-ugf", "#ml-seis", "#ml-answerkey", "#ml-trackday", "#ml-idtricks", "#ml-locked", "[data-rhb]", ".rhctl", "#rfihist", "#radarcov", "#rc-onmap", "#td-quiet", "#satpl",
+    "#ml-rfi", "#ml-gnss", "#ml-dark", "#ml-airdark", "#ml-darkfleet", "#ml-quiet", "#ml-ugf", "#ml-seis", "#ml-answerkey", "#ml-trackday", "#ml-idtricks", "#ml-locked", "#ml-elint", "[data-rhb]", "[data-elb]", ".rhctl", ".elctl", "#rfihist", "#radarcov", "#rc-onmap", "#td-quiet", "#satpl",
     '[data-lg="rfi"]', '[data-lg="radarcov"]', '[data-lg="radarsite"]', '[data-lg="darkships"]', '[data-lg="airdark"]', '[data-lg="quiet"]', '[data-lg="ugf"]', '[data-lg="seis"]', '[data-lg="trackday"]', '[data-lg="idtricks"]',
     ".osap-locked-orbit", "[data-osap-locked]", ".maplibregl-map"]).join(",");
   function lockedPane(n) { return LOCKED_PANES.indexOf(String(n || "")) >= 0; }
@@ -1251,9 +1251,13 @@
       return;
     }
     if (k === "signout") {
-      var a = lGet(K_AUTH); forget(); sSet(K_NEWPW, null); UI.recover = false; UI.busy = true;
-      if (a) fetch(ID + "/logout", { method: "POST", headers: { authorization: "Bearer " + a.access_token } }).catch(function () {});
-      say("Signed out. Reloading…"); setTimeout(function () { location.reload(); }, 600);
+      var bye = function () {
+        var a = lGet(K_AUTH); forget(); sSet(K_NEWPW, null); UI.recover = false;
+        return a ? fetch(ID + "/logout", { method: "POST", headers: { authorization: "Bearer " + a.access_token } }).catch(function () {}) : null;
+      };
+      /* Shane 2026-12-16: save first, then signing out erases this device (assets/osap-wipe.js signOut) */
+      if (W.OSAP_WIPE && W.OSAP_WIPE.signOut) { W.OSAP_WIPE.signOut(bye); return; }
+      UI.busy = true; bye(); say("Signed out. Reloading…"); setTimeout(function () { location.reload(); }, 600);
     }
   }
   /* links in Identity's emails come back with a token in the address: confirm the account, or set a new password */

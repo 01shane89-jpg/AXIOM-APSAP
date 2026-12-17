@@ -41,7 +41,7 @@ async function open(opts, { hub = true } = {}) {
   const p = await ctx.newPage(), errors = []; p.on("pageerror", (e) => errors.push(e.message));
   await p.goto(base + "#timeline", { waitUntil: "domcontentloaded" });
   await p.waitForFunction(() => window.OSAP_RAILFEAT && window.__asapMap && document.getElementById("ml-rfi"), null, { timeout: 90000 });
-  if (hub) await p.waitForFunction(() => window.OSAP_RADARHUB && document.querySelector("#ml-locked-rows #ml-rfi"), null, { timeout: 60000 });
+  if (hub) await p.waitForFunction(() => window.OSAP_RADARHUB && document.querySelector("#ml-elint-rows #ml-rfi"), null, { timeout: 60000 });
   await p.waitForTimeout(1200);
   await p.evaluate(() => { if (window.OSAP_TODAY && window.OSAP_TODAY.isOpen()) document.querySelector(".tdmap").click(); }); await p.waitForTimeout(300);
   return { ctx, p, errors };
@@ -62,11 +62,11 @@ const railState = (p) => p.evaluate(() => {
   ok(errors.length === 0, "desktop: moving the map before the section is opened raises no error " + errors.join(" | "));
   let s = await railState(p);
   ok(s.view === "timeline" && s.timeline && !s.card, "desktop: the Details panel starts on the Master timeline " + JSON.stringify({ view: s.view, timeline: s.timeline, card: s.card }));
-  await p.evaluate(() => window.OSAP_RADARHUB.open());
+  await p.evaluate(() => window.OSAP_RADARHUB.elint.open());
   await p.waitForTimeout(500);
   s = await railState(p);
   ok(s.card && !s.timeline, "desktop: the section's button puts its details in the Details panel in place of the Master timeline " + JSON.stringify({ card: s.card, timeline: s.timeline }));
-  ok(/Radar|MASINT/.test(s.title), "desktop: the card is titled after the section: " + JSON.stringify(s.title));
+  ok(/ELINT/.test(s.title), "desktop: the card is titled after the section: " + JSON.stringify(s.title));
   ok(/Back to /.test(s.back), "desktop: a Back button names the data set it returns to: " + JSON.stringify(s.back));
   ok(s.locked, "desktop: the card is marked owner-only (left out of QA screenshots)");
   ok(/Possible radar emitters/.test(s.text) && /Layers/.test(s.text), "desktop: the card lists the layers and the emitter status");
@@ -113,7 +113,7 @@ const railState = (p) => p.evaluate(() => {
   s = await railState(p);
   ok(!s.card && s.timeline, "desktop: with every radar layer off again the timeline is back");
   // another data set opened while the card is up: the card goes
-  await p.evaluate(() => window.OSAP_RADARHUB.open()); await p.waitForTimeout(300);
+  await p.evaluate(() => window.OSAP_RADARHUB.elint.open()); await p.waitForTimeout(300);
   const other = await p.evaluate(() => { const b = [...document.querySelectorAll("[data-view]")].find((x) => x.tagName === "BUTTON" && x.getAttribute("data-view") !== "timeline"); if (!b) return null; b.click(); return b.getAttribute("data-view"); });
   await p.waitForTimeout(900);
   s = await railState(p);
@@ -133,7 +133,7 @@ const railState = (p) => p.evaluate(() => {
 // ---------- phone: the Details panel is left alone ----------
 {
   const { ctx, p, errors } = await open({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
-  await p.evaluate(() => window.OSAP_RADARHUB.open()); await p.waitForTimeout(400);
+  await p.evaluate(() => window.OSAP_RADARHUB.elint.open()); await p.waitForTimeout(400);
   const s = await railState(p);
   ok(!s.card, "phone: no card takes over the Details panel");
   ok(errors.length === 0, "phone: no page errors " + errors.join(" | "));

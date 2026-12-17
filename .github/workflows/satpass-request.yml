@@ -1,0 +1,49 @@
+name: Check this pass on demand
+
+# Check this pass, on demand (locked "satplanes"; Shane 16 Dec 2026: pull broadcasts for any pass, any day, when the need
+# arises). Started only by the owner-only function netlify/functions/osap-satpass.mjs (POST /api/osap-satpass) with
+# OSAP_GH_DISPATCH_TOKEN. Cuts that day's adsb.lol history (Open Database License, about 3.4 GB, downloaded, read, deleted)
+# around the requested pass and adds the result to live-satpass/satpass-req.json (newest 40 kept), sealed for the owner key
+# (tools/seal_owner.mjs, run by tools/satpass_publish.sh).
+# The request is checked again in tools/satpass_req.mjs; inputs reach the tools as environment values, never as shell text.
+run-name: Check this pass ${{ inputs.rid }}
+on:
+  workflow_dispatch:
+    inputs:
+      rid:
+        description: "Request id (12 hex digits, from the app)"
+        required: true
+      req:
+        description: "The checked request (JSON, from the app)"
+        required: true
+
+permissions:
+  contents: write
+
+# no concurrency group: a queued request would be cancelled by the next one. Writers merge at push time (tools/satpass_publish.sh).
+jobs:
+  request:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 20
+      - name: Cut and publish
+        env:
+          TARGET: ${{ github.ref == 'refs/heads/main' && 'live-satpass' || 'live-satpass-test' }}
+          SATPASS_RID: ${{ inputs.rid }}
+          SATPASS_REQ: ${{ inputs.req }}
+          SATPASS_FAILED_MARK: /tmp/sp/request-failed
+          GITHUB_TOKEN: ${{ github.token }}
+          OSAP_OWNER_KEY: ${{ secrets.OSAP_OWNER_KEY }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          mkdir -p /tmp/sp/out
+          node tools/satpass_adsb.mjs --request /tmp/sp/out
+          rm -rf /tmp/sp/out/.x-*
+          tools/satpass_publish.sh /tmp/sp/out/one.json /tmp/sp/out
+      - name: Broadcasts found
+        run: test ! -f /tmp/sp/request-failed || { echo "::error::$(cat /tmp/sp/request-failed)"; exit 1; }

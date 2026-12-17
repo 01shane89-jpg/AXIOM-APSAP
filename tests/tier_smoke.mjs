@@ -124,7 +124,7 @@ async function open(token, path = "", until = 3600e3, rt, viewport = { width: 14
   const ctx = await browser.newContext({ viewport, serviceWorkers: "block" });
   await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.abort());
   const refused = [], errors = [];
-  if (token) await ctx.addInitScript({ content: "if(!sessionStorage.getItem('t-seeded'))try{sessionStorage.setItem('t-seeded','1');localStorage.setItem('osap-auth',JSON.stringify({access_token:'" + token + "',refresh_token:'" + (rt || token) + "',until:Date.now()+" + until + "}));document.cookie='nf_jwt=" + token + "; path=/'}catch(e){}" });
+  if (token) await ctx.addInitScript({ content: "if(!sessionStorage.getItem('t-seeded')&&window.name!=='t-seeded')try{sessionStorage.setItem('t-seeded','1');localStorage.setItem('osap-auth',JSON.stringify({access_token:'" + token + "',refresh_token:'" + (rt || token) + "',until:Date.now()+" + until + "}));document.cookie='nf_jwt=" + token + "; path=/'}catch(e){}" });
   const p = await ctx.newPage();
   p.on("pageerror", (e) => errors.push(String(e.stack || e.message).split("\n").slice(0, 2).join(" ")));
   p.on("response", (r) => { if (r.status() === 402 || r.status() === 401) refused.push(r.status() + " " + r.url().slice(base.length)); });
@@ -423,7 +423,12 @@ const auth = (p) => p.evaluate(() => localStorage.getItem("osap-auth"));
   await p.click('#tierdlg button[type="submit"]'); await p.waitForTimeout(1500);
   ok(PW["mid@test"] === "midpass456" && /Password changed/.test(await msg(p)) && loads === 0, "Change password: saved, without reloading the page: " + (await msg(p)));
   // sign out: back to the sign-in screen, nothing kept on the device
-  await Promise.all([p.waitForEvent("load", { timeout: 15000 }).catch(() => null), p.click('#tierdlg [data-tr="signout"]')]);
+  // Sign out asks to save first (assets/osap-wipe.js signOut), then signs out and erases this device
+  await p.click('#tierdlg [data-tr="signout"]');
+  await p.waitForSelector('#sodlg [data-so="go"]', { timeout: 10000 });
+  ok(!!(await auth(p)), "sign out: the save-first screen comes up before anything is signed out");
+  await p.evaluate(() => { window.name = "t-seeded"; }); /* the erase clears sessionStorage: keep the test's token seeding from signing in again */
+  await Promise.all([p.waitForEvent("load", { timeout: 20000 }).catch(() => null), p.click('#sodlg [data-so="go"]')]);
   await p.waitForTimeout(6000);
   ok(/Sign in to OSAP/.test((await wall(p) || {}).text || "") && !(await auth(p)) && !(await p.evaluate(() => /nf_jwt=/.test(document.cookie))), "sign out: the sign-in screen, and no token left on the device");
   await p.fill('#tierdlg input[name="email"]', "mid@test"); await p.fill('#tierdlg input[name="password"]', "midpass456");
