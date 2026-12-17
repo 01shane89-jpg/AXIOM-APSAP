@@ -1,0 +1,63 @@
+name: Refresh multi-sensor agreement
+
+# Multi-sensor agreement (tools/refresh_msscore.mjs, rules msscore-v1 in tools/msscore_lib.mjs, Shane 16 Dec 2026, idea 4 of 7):
+# every hour, for each aircraft and ship the sweeps flagged as gone quiet, one line per other sensor OSAP runs (GPS-interference
+# cells, identity tricks, tip-and-cue satellite passes, Sentinel-1 radar ships, the answer key) and how many agree or are against.
+# It lays the sensors out and counts them; it never sets or changes a grade. msscore.json goes to the live-msscore branch, one
+# commit replaced each time so the branch never grows. Nothing is committed to main.
+# OWNER-ONLY (tools/locked.mjs "msscore"): the inputs are sealed for the owner key and opened only inside this job; the file it
+# writes is sealed (tools/seal_owner.mjs) before it is pushed, so the public branch holds only ciphertext. The owner's page reads
+# it through netlify/edge-functions/osap-locked.js (/locked/live-msscore/msscore.json).
+# Planted case (msscore_lib.mjs proof): stand-in events must give exact counts and a second pass the same answer; when it fails
+# the file is still published (with no events) and the last step goes red.
+on:
+  schedule:
+    - cron: "52 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: refresh-msscore-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  msscore:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 20
+      - name: Build and publish
+        env:
+          # main publishes to live-msscore, the page's source; a test run on any other branch publishes to live-msscore-test
+          TARGET: ${{ github.ref == 'refs/heads/main' && 'live-msscore' || 'live-msscore-test' }}
+          OSAP_OWNER_KEY: ${{ secrets.OSAP_OWNER_KEY }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          mkdir -p /tmp/ms/in /tmp/ms/x
+          get() { # branch file name-in-/tmp/ms/in
+            rm -rf /tmp/ms/x/* && git fetch -q --depth=1 origin "$1" 2>/dev/null && git archive FETCH_HEAD "$2" | tar -x -C /tmp/ms/x 2>/dev/null && mv "/tmp/ms/x/$2" "/tmp/ms/in/$3" || true
+          }
+          get live-air dark.json dark.json
+          get live-air ids.json ids-air.json
+          get live-ais darkships.json darkships.json
+          get live-ais ids.json ids-sea.json
+          get live-tipcue state.json tipcue-state.json
+          get live-s1ships s1ships.json s1ships.json
+          get live-answerkey answerkey.json answerkey.json
+          node tools/seal_owner.mjs --open --drop /tmp/ms/in
+          MS_DIR=/tmp/ms/in node tools/refresh_msscore.mjs /tmp/ms/out
+          node tools/seal_owner.mjs /tmp/ms/out/msscore.json
+          node tools/seal_owner.mjs --check /tmp/ms/out/msscore.json
+          git worktree add -q --detach /tmp/mswt
+          cd /tmp/mswt && git checkout -q --orphan msscore && git rm -rfq . 2>/dev/null; cp /tmp/ms/out/msscore.json . && git add msscore.json &&
+            git commit -qm "Multi-sensor agreement $(date -u +%FT%H:%MZ)" && git push -q -f origin "HEAD:refs/heads/$TARGET"
+      - name: Planted case fired
+        run: |
+          if [ -f /tmp/ms/out/proof-failed ]; then echo "::error::Multi-sensor agreement planted case did not fire: $(cat /tmp/ms/out/proof-failed)"; exit 1; fi
+          echo "Planted case fired."

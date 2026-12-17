@@ -249,6 +249,8 @@ jobs:
       - run: node tests/tipcue.test.mjs
       # Answer key of known switch-offs: source claims and the grade tally (tools/answerkey_lib.mjs, rules answerkey-v1, owner only)
       - run: node tests/answerkey.test.mjs
+      # Multi-sensor agreement: what the other sensors say about one gone-quiet event (tools/msscore_lib.mjs, rules msscore-v1, owner only)
+      - run: node tests/msscore.test.mjs
       # Identity tricks: same ID in two places, impossible jumps, ID changes (tools/idtricks_lib.mjs, rules idtrick-v1, owner only)
       - run: node tests/idtricks.test.mjs
       # Nobody's reporting this: sensor flags of two kinds with no headline naming the place (tools/quiet_lib.mjs, rules quiet-v1)

@@ -83,6 +83,13 @@ export const LOCKED = [
     jobs: [".github/workflows/refresh-answerkey.yml"],
   },
   {
+    // Multi-sensor agreement (Shane 16 Dec 2026, idea 4 of 7): what every other sensor says about one gone-quiet event, counted
+    id: "msscore", name: "Multi-sensor agreement: for each aircraft or ship flagged as gone quiet, what the other sensors (GPS interference, identity tricks, satellite passes, radar ships, answer key) say about the same silence, and how many agree or are against (rules msscore-v1, Shane 16 Dec 2026)",
+    kind: "SIGINT / MASINT", groups: [], assets: ["assets/osap-msscore.js"],
+    live: { "live-msscore": ["msscore.json"] },
+    jobs: [".github/workflows/refresh-msscore.yml"],
+  },
+  {
     // Identity tricks (Shane 16 Dec 2026, idea 2 of 7): spoofing and ID swaps, so more than awareness
     id: "idtricks", name: "Identity tricks: the same aircraft address or MMSI in two places at once, impossible aircraft jumps, call signs changed in the air, ships renamed or with a changed IMO, one IMO from two MMSIs (rules idtrick-v1, Shane 16 Dec 2026)",
     kind: "SIGINT / MASINT", groups: [], assets: ["assets/osap-idtricks.js"],
