@@ -5,9 +5,8 @@
      - Saved layers: the My places tree (assets/osap-places.js #plc, moved in whole with OSAP_PLACES.mount). Its folders hold the
        analyst's own map items as before, and now also map layer switches, data sets and saved reports (references only). A
        folder's box turns everything in it on or off together.
-     - Data sets: the page's own data set list (#ml-ds, built by index.html dsUi), moved in whole, so its ticks, counts, Clear map
-       and Show all work as before. The toolbar's Data sets button and the "Choose data sets" note bring this column forward
-       instead of opening the sheet over the map.
+     - Map layers and Data sets were cards here from 13 to 17 Dec 2026; Shane asked for them back on the toolbar ("let's revert
+       back to those features staying on the toolbar", 17 Dec), so the data set list stays in the toolbar's Layers panel (CARDS).
    Nothing is copied and nothing new is stored: the tree is still "osap-places" (a workspace store, assets/osap-ws.js KEYS, so it
    follows the workspace, sync and shared cases), the data sets are still the page's own choice. The map, its toolbar on the right
    edge and the Reports and Details panels keep their places. Phones and narrow windows keep the layout they had.
@@ -91,14 +90,11 @@
   function build() {
     if (col) return col;
     if (!D.getElementById("deskl-css")) { var st = D.createElement("style"); st.id = "deskl-css"; st.textContent = CSS; D.head.appendChild(st); }
-    col = D.createElement("aside"); col.id = "deskl"; col.setAttribute("aria-label", "Saved layers and data sets");
+    col = D.createElement("aside"); col.id = "deskl"; col.setAttribute("aria-label", "Saved data layers");
     col.innerHTML =
       '<section class="dksec dktree" aria-labelledby="deskl-h"><div class="dkhd"><button type="button" class="dkcol" data-dkcard="tree" aria-expanded="true" aria-controls="desk-tree" aria-label="Fold Saved data layers">▾</button><h2 id="deskl-h">Saved data layers</h2><button type="button" class="dkadd" data-dk="newf" title="Make a folder for layers, data sets, reports and places">+ Folder</button>' +
         '</div><div class="dkbody" id="desk-tree"></div></section>' +
-      '<section class="dksec dkly" aria-labelledby="deskl-ly"><div class="dkhd"><button type="button" class="dkcol" data-dkcard="ly" aria-expanded="true" aria-controls="desk-ly" aria-label="Fold Map layers">▾</button><h2 id="deskl-ly">Map layers</h2><span class="dkn" id="deskl-lyn"></span></div>' +
-        '<div class="dkbody" id="desk-ly"><input type="search" class="dklyq" placeholder="Find a map layer" aria-label="Find a map layer"><div class="dklylist"></div><button type="button" class="dkall" data-dk="overlays">All in Overlays ›</button></div></section>' +
-      '<section class="dksec dkds" aria-labelledby="deskl-ds"><div class="dkhd"><button type="button" class="dkcol" data-dkcard="ds" aria-expanded="true" aria-controls="desk-ds" aria-label="Fold Data sets">▾</button><h2 id="deskl-ds">Data sets</h2><span class="dkn" id="deskl-dsn"></span></div><div class="dkbody" id="desk-ds"></div></section>' +
-      '<button type="button" class="dkstrip" data-dk="unfold" aria-label="Open the Saved layers panel" title="Open Saved layers and Data sets"><b aria-hidden="true">›</b><span>Saved layers</span></button>';
+      '<button type="button" class="dkstrip" data-dk="unfold" aria-label="Open the Saved layers panel" title="Open Saved data layers"><b aria-hidden="true">›</b><span>Saved layers</span></button>';
     /* the flood picture ticks and their opacity slider in the data set list are switched by the Layers panel's own listener
        (index.html), which no longer hears them once the list is in this column: hand them to the same functions */
     col.addEventListener("change", function (e) {
@@ -190,7 +186,11 @@
   function lySoon() { clearTimeout(lyT); lyT = setTimeout(function () { lyPaint(); dsCount(); }, 120); }
   function relayout() { handle(); dsCount(); lyPaint(); cardPaint(); if (W.OSAP_PANELS && W.OSAP_PANELS.apply) W.OSAP_PANELS.apply(); var m = map(); if (m && m.invalidateSize) { m.invalidateSize(); setTimeout(function () { m.invalidateSize(); }, 250); } }
   /* the data set list: index.html builds #ml-ds into the Layers panel once and only puts it back there when it has no home */
+  /* Shane 17 Dec 2026: "let's revert back to those features staying on the toolbar": Map layers and Data sets are no longer
+     cards in this column; the data set list stays in the toolbar's Layers panel and the toolbar buttons open their own panels */
+  var CARDS = false;
   function mountDs() {
+    if (!CARDS) return;
     var ds = D.getElementById("ml-ds"), host = D.getElementById("desk-ds"); if (!host) return;
     if (!ds && W.OSAP_DATASETS && W.OSAP_DATASETS.refresh) { W.OSAP_DATASETS.refresh(); ds = D.getElementById("ml-ds"); }
     if (ds && ds.parentNode !== host) host.appendChild(ds);
@@ -270,9 +270,9 @@
     }
     return true;
   }
-  /* the toolbar's Data sets button and the "Choose data sets" note: the list is in the column, so bring it forward */
+  /* the toolbar's Data sets button and the "Choose data sets" note: only while the list was in the column (off since 17 Dec) */
   D.addEventListener("click", function (e) {
-    if (!active || !e.target.closest) return;
+    if (!CARDS || !active || !e.target.closest) return;
     var b = e.target.closest('#atk-tools [data-atk="datasets"], [data-dspick]');
     if (!b) return;
     e.preventDefault(); e.stopImmediatePropagation();

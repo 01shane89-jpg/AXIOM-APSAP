@@ -61,29 +61,25 @@ const lyOn = (p, k) => p.evaluate((k) => { const x = window.OSAP_PLACES.layers()
   ok(await p.evaluate(() => document.documentElement.classList.contains("desk") && window.OSAP_DESK.on()), "1600: the desktop layout is on by default");
   const col = await box(p, "#deskl"), mapB = await box(p, "#map");
   ok(col && mapB && col.r <= mapB.x + 2 && col.w >= 280 && col.w <= 330, "1600: the column sits left of the map, about 310 px wide " + JSON.stringify(col));
-  ok(await p.evaluate(() => !!document.querySelector("#deskl #desk-tree #plc") && !!document.querySelector("#deskl #desk-ly .dklylist") && !!document.querySelector("#deskl #desk-ds #ml-ds")),
-    "1600: the column holds the folder tree, Map layers and the data set list");
-  ok(await p.evaluate(() => [...document.querySelectorAll("#deskl .dksec h2")].map((h) => h.textContent).join("|") === "Saved data layers|Map layers|Data sets"), "1600: the cards are in the design's order");
+  /* Shane 17 Dec 2026: "let's revert back to those features staying on the toolbar": Map layers and Data sets left the column */
+  ok(await p.evaluate(() => !!document.querySelector("#deskl #desk-tree #plc") && !document.querySelector("#deskl .dklylist") && !document.querySelector("#deskl #ml-ds") && !!document.querySelector("#ml-panel #ml-ds")),
+    "1600: the column holds the folder tree; the data set list stays in the toolbar's panel");
+  ok(await p.evaluate(() => [...document.querySelectorAll("#deskl .dksec h2")].map((h) => h.textContent).join("|") === "Saved data layers"), "1600: the column has only Saved data layers (no Map layers or Data sets cards)");
   // map layers vs data sets: each item in one panel
   ok(await p.evaluate(() => window.OSAP_PLACES.layers().filter((x) => /^ly:fx-/.test(x.key)).every((x) => x.section === "Satellite imagery")), "the satellite flood pictures are map layers (Satellite imagery)");
-  ok(await p.evaluate(() => [...document.querySelectorAll("#desk-ds .dsx")].every((e) => e.getClientRects().length === 0)), "the satellite pictures are not shown in the column's data set list");
   // a clean column (Shane 13 Dec 2026): with nothing saved, no controls that would do nothing
   ok(await p.evaluate(() => /^No folders yet\.$/.test(document.querySelector("#deskl .pltree").textContent.trim()) && ["[data-pl=all1]", "[data-pl=all0]", "#plc-q", ".plio"].every((s) => { const e = document.querySelector("#deskl #plc " + s); return !e || e.getClientRects().length === 0; })),
     "empty tree: one short line, no Show all / Hide all / find / export");
-  // the toolbar's Data sets button opens the column, not the sheet
+  // the toolbar's Data sets and Overlays buttons open their own sheet with the column on
   await p.evaluate(() => window.OSAP_DESK.set(true));
-  await p.evaluate(() => { localStorage.setItem("osap-desk-cards", JSON.stringify({ ds: 1 })); });
-  await p.click('#atk-tools [data-atk="datasets"]'); await wait(p, 400);
-  ok(await shown(p, "#desk-ds #ml-ds") && !(await shown(p, "#atk-om")), "toolbar Data sets opens the column's card, not the Overlays sheet");
-  // Map layers card switches a layer, in step with Map overlays
+  await p.click('#atk-tools [data-atk="datasets"]'); await wait(p, 500);
+  ok(await shown(p, "#atk-om #ml-ds"), "toolbar Data sets opens the data set list in its sheet");
+  await p.evaluate(() => document.querySelector('#atk-tools [data-atk="overlays"]').click()); await wait(p, 500);
+  ok(await shown(p, "#atk-om") && await p.evaluate(() => document.getElementById("atk-om").getAttribute("data-mode") === "overlays"), "toolbar Overlays opens the map layers in its sheet");
+  await p.evaluate(() => document.querySelector('#atk-tools [data-atk="overlays"]').click()); await wait(p, 300);
+  ok(!(await shown(p, "#atk-om")), "pressed again, Overlays closes its sheet");
   const pk = await pick(p);
   ok(!!(pk.a && pk.b && pk.ds), "there are map layers and a data set to file " + JSON.stringify([pk.a && pk.a.key, pk.b && pk.b.key, pk.ds && pk.ds.id]));
-  await p.fill("#deskl .dklyq", pk.a.name.slice(0, 12)); await wait(p, 200);
-  await p.click(`#deskl [data-dkly="${pk.a.key}"]`); await wait(p, 600);
-  ok(await lyOn(p, pk.a.key) === true, "a Map layers box turns the layer on: " + pk.a.name);
-  await p.evaluate((k) => window.OSAP_PLACES.setLayer(k, false), pk.a.key); await wait(p, 600);
-  ok(await p.evaluate((k) => { const c = document.querySelector(`#deskl [data-dkly="${k}"]`); return !!c && !c.checked; }, pk.a.key), "turned off in Map overlays, the column's box follows");
-  await p.fill("#deskl .dklyq", ""); await wait(p, 200);
   // a folder: Add layers picker
   await p.click("#deskl #plc [data-pladd]"); await wait(p, 300);
   ok(await shown(p, "#plcadd"), "Add layers opens the picker");
@@ -110,14 +106,12 @@ const lyOn = (p, k) => p.evaluate((k) => { const x = window.OSAP_PLACES.layers()
   // satellite pictures from Map layers
   await p.evaluate(() => window.OSAP_PLACES.setLayer("ly:fx-now", true)); await wait(p, 900);
   ok(await p.evaluate(() => window.OSAP_DISASTERX.list().some((x) => x.id === "now" && x.on)), "Flooding now turns on from Map layers");
-  ok(await p.evaluate(() => { const n = window.OSAP_DATASETS.list().filter((x) => x.on).length; return document.getElementById("deskl-dsn").textContent === (n ? n + " on the map" : "Nothing on the map"); }),
-    "the Data sets count leaves the satellite picture out");
   await p.evaluate(() => window.OSAP_PLACES.setLayer("ly:fx-now", false)); await wait(p, 600);
   // cards fold and are remembered
   await p.evaluate(() => localStorage.removeItem("osap-desk-cards"));
   await p.evaluate(() => window.OSAP_DESK.set(false)); await p.evaluate(() => window.OSAP_DESK.set(true)); await wait(p, 300);
-  await p.click('#deskl [data-dkcard="ly"]'); await wait(p, 200);
-  ok(await p.evaluate(() => document.querySelector("#deskl .dkly").classList.contains("dkshut")), "Map layers folds to its heading");
+  await p.click('#deskl [data-dkcard="tree"]'); await wait(p, 200);
+  ok(await p.evaluate(() => document.querySelector("#deskl .dktree").classList.contains("dkshut")), "Saved data layers folds to its heading");
   if (OUT) await p.screenshot({ path: OUT + "/desk-1600.png" });
   // the whole column folds to a strip
   await p.click("#deskh"); await wait(p, 400);
@@ -127,7 +121,8 @@ const lyOn = (p, k) => p.evaluate((k) => { const x = window.OSAP_PLACES.layers()
   ok(!(await p.evaluate(() => document.documentElement.classList.contains("deskfold"))), "the strip opens it again");
   // a reload keeps the folders and card states
   ({ p, errors } = await (async () => { const e0 = errors; await p.close(); const o = await open(ctx); o.errors.unshift(...e0); return o; })());
-  ok(await p.evaluate(() => document.querySelector("#deskl .dkly").classList.contains("dkshut")), "after a reload Map layers is still folded");
+  ok(await p.evaluate(() => document.querySelector("#deskl .dktree").classList.contains("dkshut")), "after a reload Saved data layers is still folded");
+  await p.click('#deskl [data-dkcard="tree"]'); await wait(p, 200);
   ok(await p.evaluate((k) => { const s = JSON.parse(localStorage.getItem("osap-places") || "{}"); return !!(s.of || {})[k] && !!document.querySelector("#deskl #plc .plf"); }, pk.b.key), "after a reload the folder still holds its layers");
   // another tab keeps the column
   await p.evaluate(() => { const b = document.querySelector('#view-seg button[data-view="route"]'); if (b) b.click(); }); await wait(p, 1200);
@@ -140,7 +135,7 @@ const lyOn = (p, k) => p.evaluate((k) => { const x = window.OSAP_PLACES.layers()
   ok(await shown(p, "#ml-ds"), "turned off, toolbar Data sets shows the list in the sheet");
   await p.keyboard.press("Escape");
   await p.evaluate(() => window.OSAP_DESK.set(true)); await wait(p, 400);
-  ok(await shown(p, "#deskl #ml-ds"), "turned on again, the column has the list back");
+  ok(await shown(p, "#deskl") && await p.evaluate(() => !!document.querySelector("#ml-panel #ml-ds")), "turned on again, the column is back and the data set list stays in the toolbar's panel");
   ok(errors.length === 0, "1600: no page errors " + errors.join(" | "));
   await ctx.close();
 }
