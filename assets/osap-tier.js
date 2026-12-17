@@ -578,8 +578,8 @@
   var LOCKED_PANES = ["rfipane", "rclines", "rcpane", "rspane", "rsmark", "gnsspane", "darkpane", "airdarkpane", "satplpane", "quietpane", "ugfpane", "seispane", "trackdaypane", "idtpane", "orbpane", "rvlockpane"];
   /* their panels, legend lines and on-map bars; pop-ups and tooltips are left out too (a locked one would name what it shows) */
   var LOCKED_HIDE = LOCKED_PANES.map(function (p) { return ".leaflet-" + p + "-pane"; }).concat([".leaflet-popup-pane", "#popdock", ".leaflet-tooltip-pane",
-    "#ml-rfi", "#ml-gnss", "#ml-dark", "#ml-airdark", "#ml-darkfleet", "#ml-quiet", "#ml-ugf", "#ml-seis", "#ml-answerkey", "#ml-trackday", "#ml-idtricks", "#ml-locked", "#ml-elint", "[data-rhb]", "[data-elb]", ".rhctl", ".elctl", "#rfihist", "#radarcov", "#rc-onmap", "#td-quiet", "#satpl",
-    '[data-lg="rfi"]', '[data-lg="radarcov"]', '[data-lg="radarsite"]', '[data-lg="darkships"]', '[data-lg="airdark"]', '[data-lg="quiet"]', '[data-lg="ugf"]', '[data-lg="seis"]', '[data-lg="trackday"]', '[data-lg="idtricks"]',
+    "#ml-rfi", "#ml-gnss", "#ml-dark", "#ml-airdark", "#ml-darkfleet", "#ml-quiet", "#ml-ugf", "#ml-seis", "#ml-answerkey", "#ml-trackday", "#ml-idtricks", "#ml-jamloc", "#ml-locked", "#ml-elint", "[data-rhb]", "[data-elb]", ".rhctl", ".elctl", "#rfihist", "#radarcov", "#rc-onmap", "#td-quiet", "#satpl",
+    '[data-lg="rfi"]', '[data-lg="radarcov"]', '[data-lg="radarsite"]', '[data-lg="darkships"]', '[data-lg="airdark"]', '[data-lg="quiet"]', '[data-lg="ugf"]', '[data-lg="seis"]', '[data-lg="trackday"]', '[data-lg="idtricks"]', '[data-lg="jamloc"]',
     ".osap-locked-orbit", "[data-osap-locked]", ".maplibregl-map"]).join(",");
   function lockedPane(n) { return LOCKED_PANES.indexOf(String(n || "")) >= 0; }
   function loadH2c() {
