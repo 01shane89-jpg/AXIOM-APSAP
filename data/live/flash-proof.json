@@ -1,0 +1,46 @@
+{
+ "schema": "osap-flash-proof/1",
+ "at": "2026-12-17T14:27:14.138Z",
+ "case": "ph-marawi-2023-12-03",
+ "ok": true,
+ "checks": [
+  {
+   "ok": true,
+   "what": "page matched every planted positive (2 of 2)"
+  },
+  {
+   "ok": true,
+   "what": "planted positives grouped into one event (1 group)"
+  },
+  {
+   "ok": true,
+   "what": "the event is carried by two or more sources (2)"
+  },
+  {
+   "ok": true,
+   "what": "the event is serious (flash_lib.serious)"
+  },
+  {
+   "ok": true,
+   "what": "the event is a FLASH (flash_lib.isFlash)"
+  },
+  {
+   "ok": true,
+   "what": "page matched planted negative 1"
+  },
+  {
+   "ok": true,
+   "what": "planted negative 1 is not a flash"
+  },
+  {
+   "ok": true,
+   "what": "page matched planted negative 2"
+  },
+  {
+   "ok": true,
+   "what": "planted negative 2 is not a flash"
+  }
+ ],
+ "ms": 4356,
+ "last_ok": "2026-12-17T14:27:14.138Z"
+}
