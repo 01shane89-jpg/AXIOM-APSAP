@@ -127,7 +127,7 @@
      for an account without access, assets/osap-tier.js and netlify/edge-functions/osap-locked.js) has no switch on this page, so
      the reference is kept but nothing is listed: the lock stays server-side and the tree never names it. */
   var LY_SKIP = "#ml-ds,#ml-disp,.mlnav,#ml-locked-open";
-  var LY_LOCKED = "#ml-locked,#ml-rfi,#ml-gnss,#ml-dark,#ml-airdark,#ml-quiet,#ml-ugf,[data-rhb],#satpl,#radarcov,[data-osap-locked]";
+  var LY_LOCKED = "#ml-locked,#ml-elint,#ml-rfi,#ml-gnss,#ml-dark,#ml-airdark,#ml-quiet,#ml-ugf,[data-rhb],[data-elb],#satpl,#radarcov,[data-osap-locked]";
   var LY_LOCKED_ATTR = /^data-(rfi|gnss|dark|airdark|quieton|ugfon)$/;
   /* the keys those switches get (layerRows): a filed one is known locked even on a page where the owner-only rows never loaded */
   var LY_LOCKED_KEY = /^ly:(rfi|gnss|dark|airdark|quieton|ugfon)-/;

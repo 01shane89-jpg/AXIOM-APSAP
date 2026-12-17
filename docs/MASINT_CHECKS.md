@@ -10,6 +10,8 @@ Standing rules (Shane, 16 Dec 2026, CEO brief "Action all suggestions"):
    owner-only help gets a "Last proved able to fire on &lt;date&gt;" line. Until a detector has its planted case, this table says
    **not yet**, and a quiet day cannot be told from a broken rule.
 
+The radar-emitter rows below sit in the ELINT section since 16 Dec 2026 (its own button on the map); the rules here apply to both sections.
+
 A scorecard here means a held-out check against chance whose numbers are re-run by a job or a named script. "None" means
 there is no such check yet; the row then says so in its own help.
 
