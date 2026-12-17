@@ -1,6 +1,6 @@
 // The Stripe backup checkout (tools/stripe.mjs, netlify/functions/stripe-checkout.mjs and stripe-webhook.mjs).
 // Run from the repo root: node tests/stripe.test.mjs. The signing secret is made here for the test.
-import { verifyStripeSignature, planFromStripeEvent, applyPlan, form, sessionBody, stripeEnv, teamFromStripeEvent, couponBody, teamSessionBody, seatsUpdateBody, planOfSub, livePersonal, planChange, upgradeBody, searchQuery, unusedRefund, paidIntentOf, retirePersonalPlan, seatReplacesPlan, otherPlansByEmail, retireOtherPlan } from "../tools/stripe.mjs";
+import { srcTag, checkoutPrice, verifyStripeSignature, planFromStripeEvent, applyPlan, form, sessionBody, stripeEnv, teamFromStripeEvent, couponBody, teamSessionBody, seatsUpdateBody, planOfSub, livePersonal, planChange, upgradeBody, searchQuery, unusedRefund, paidIntentOf, retirePersonalPlan, seatReplacesPlan, otherPlansByEmail, retireOtherPlan } from "../tools/stripe.mjs";
 import { quote } from "../tools/tiers.mjs";
 
 let fails = 0;
@@ -48,6 +48,18 @@ ok(body.includes(encodeURIComponent("subscription_data[metadata][osap_uid]") + "
 ok(body.includes(encodeURIComponent("automatic_tax[enabled]") + "=true"), "Stripe Tax is on when switched on");
 ok(!form(sessionBody({ price: "p", uid: "u", origin: "https://x", tax: false })).includes("automatic_tax"), "and off when not");
 ok(body.includes("success_url=" + encodeURIComponent("https://osap.example/?checkout=done#settings")), "checkout comes back to the site");
+
+/* plan links (2026-12-17): the link's tag rides on the session and the subscription; anything but a short word is dropped */
+ok(srcTag("CT02") === "ct02" && srcTag("li-2026-12-21") === "li-2026-12-21", "a plan link's tag is kept as a short lowercase word");
+ok(srcTag("") === null && srcTag(null) === null && srcTag("a b") === null && srcTag("x@y.z") === null && srcTag("-x") === null && srcTag("a".repeat(33)) === null, "an empty, spaced, email-like, dash-first or long tag is dropped");
+const tagged = form(sessionBody({ price: "p", uid: "u", origin: "https://x", src: "ct02" }));
+ok(tagged.includes(encodeURIComponent("subscription_data[metadata][osap_src]") + "=ct02") && tagged.includes(encodeURIComponent("metadata[osap_src]") + "=ct02") && tagged.includes(encodeURIComponent("subscription_data[metadata][osap_uid]") + "=u"), "a plan link's tag rides on the session and the subscription, beside the user's id");
+ok(!body.includes("osap_src") && !form(sessionBody({ price: "p", uid: "u", origin: "https://x", src: "<script>" })).includes("osap_src"), "no tag, or a bad one: nothing extra is sent to Stripe");
+
+/* yearly first (2026-12-17): the second listed price is the yearly one; a yearly ask with none set up opens nothing */
+const allP = { mid: ["pm_m"], full: ["pf_m", "pf_y"] };
+ok(checkoutPrice(allP, "full", "year") === "pf_y" && checkoutPrice(allP, "full", "month") === "pf_m" && checkoutPrice(allP, "full") === "pf_m", "checkout price: yearly takes the second listed price, anything else the first");
+ok(checkoutPrice(allP, "mid", "year") === null && checkoutPrice(allP, "team", "month") === null, "checkout price: yearly with no yearly price, or an unknown plan, opens nothing (never billed monthly instead)");
 
 const mp = form(sessionBody({ price: "p", uid: "u", origin: "https://x", tax: true, managed: true }));
 ok(mp.includes(encodeURIComponent("managed_payments[enabled]") + "=true") && !mp.includes("automatic_tax"), "Managed Payments on: Stripe is the seller and automatic_tax is left out");
