@@ -716,6 +716,13 @@
     var box = b.closest(".rfipop"), out = box && box.querySelector(".rfiscanout");
     if (out) scan(s, out);
   });
+  /* proof-v1 (tools/rfi_proof.mjs): each rebuild replays a known weather radar's frozen passes through the live rules */
+  function proofText(p) {
+    if (!p || (p.st !== "fired" && p.st !== "FAILED")) return "";
+    var d = p.last ? esc(day(p.last)) : "never";
+    return p.st === "fired" ? " Last proved able to fire on " + d + ": a known weather radar's saved passes still raise a marker." :
+      ' <b style="color:#c62828">Self-test failed:</b> a known weather radar\'s saved passes no longer raise a marker (last proved ' + d + "), so real emitters may be missing.";
+  }
   function status() {
     if (!st.on) return "Off. Switch on to load.";
     if (ERR && !DATA) return "Could not load the file (" + esc(ERR) + ").";
@@ -728,6 +735,7 @@
       (w.holes && w.holes.length ? " Sentinel-1 data still missing on " + esc(w.holes.length) + (w.holes.length === 1 ? " day" : " days") + " (being read again)." : "") +
       (k.fixed ? " " + esc(k.fixed) + " triangulated from crossing passes." : "") +
       (k.conf ? " Confidence: " + esc(k.conf.high || 0) + " high, " + esc(k.conf.moderate || 0) + " moderate, " + esc(k.conf.low || 0) + " low." : "") +
+      proofText(DATA.proof) +
       (st.sea && Array.isArray(DATA.sea) ? " " + esc(seaShown().length) + " heard at sea in the last " + SEA_D + " days (single passes)." : "") + fill +
       (st.lb && NDATA ? " L band (NISAR): <b>" + esc(lbShown().length) + "</b> possible " + (lbShown().length === 1 ? "emitter" : "emitters") + " from " + esc((NDATA.frames || 0).toLocaleString("en-US")) + " passes" + (NDATA.window && !NDATA.window.complete ? ", still filling " + esc(NDATA.window.days) + " days" : "") + "." : st.lb && NERR ? " L band (NISAR): " + esc(NERR) + "." : "") +
       (st.show !== "all" ? " Showing " + esc((DATA.sites || []).filter(shown).length) + " of them." : "") +

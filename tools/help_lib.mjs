@@ -46,9 +46,9 @@ export const TOOL_TIER = {
 // a sentence that only might be about one is left out of help. The public weather radar is not locked and stays.
 export const LOCKED_TERMS = [
   /emitter/i, /triangulat/i, /radar (coverage|site|spot|button|hub|heard|and geoint)/i, /blind spot/i, /\bRFI\b/, /\bNISAR\b.*(L-band|emitter)/i,
-  /gone quiet/i, /dark ships?/i, /dark fleet/i, /went dark/i, /spoof/i, /jamming/i, /GPS interference/i, /\bGNSS\b/i, /orbit (and|or) racetrack/i, /racetrack/i,
+  /gone quiet/i, /dark ships?/i, /dark fleet/i, /radar ships?\b/i, /dark candidate/i, /went dark/i, /spoof/i, /jamming/i, /GPS interference/i, /\bGNSS\b/i, /orbit (and|or) racetrack/i, /racetrack/i,
   /planes? (found )?in sentinel/i, /sentinel-2 planes/i, /underground facilit/i, /\bUGF\b/, /nobody'?s reporting/i, /possible explosions?/i, /\bMASINT\b/, /tip and cue/i, /satellite passes while dark/i, /answer key/i,
-  /osap-(rfi|radarcov|radarsite|radarhub|gnss|darkships|airdark|darkfleet|satplanes|ugf|quiet|seis|tipcue|tipcue-lib|answerkey|ownerfree)\b/i, /free sources on the owner'?s account/i, /\blocked (feature|tool|layer)/i,
+  /osap-(rfi|radarcov|radarsite|radarhub|gnss|darkships|s1ships|airdark|darkfleet|satplanes|ugf|quiet|seis|tipcue|tipcue-lib|answerkey|ownerfree|trackday)\b/i, /free sources on the owner'?s account/i, /\blocked (feature|tool|layer)/i, /military aircraft tracks/i, /\btrackday\b/i,
 ];
 export const mentionsLocked = (s) => LOCKED_TERMS.some((re) => re.test(String(s || "")));
 

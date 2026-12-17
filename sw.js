@@ -12,7 +12,7 @@
    - Live feeds (ThaiWater, GISTDA) are never cached here; the page handles their failure itself.
    - Map tiles from other hosts: cached as they are viewed, capped at MAX_TILES entries. Tiles a person saved for offline use
      (assets/osap-offline.js) live in their own cache, OFFLINE, which is read first and never trimmed. */
-const VERSION = "0f467b97c1b1";
+const VERSION = "f305ecfa30d4";
 const SHELL = "asap-shell-" + VERSION, TILES = "asap-tiles", MAX_TILES = 1500, OFFLINE = "osap-offline";
 // A phone on a slow connection opens from its saved copies rather than waiting: feed files wait at most DATA_WAIT ms and the
 // page itself PAGE_WAIT ms for the network; the network copy keeps downloading and is used on the next open.
@@ -21,7 +21,7 @@ const DATA_WAIT = 1200, PAGE_WAIT = 2500;
 // for the network copy (10 Dec 2026: a phone showed the daily summary saved on 27 Nov, 13 days old, while the site's was new).
 const OLD_COPY_MS = 6 * 3600e3, OLD_WAIT = 8000;
 const oldCopy = (r) => { const t = Date.parse((r && r.headers.get("date")) || ""); return isFinite(t) && Date.now() - t > OLD_COPY_MS; };
-const OWNER_ONLY = [/^\/locked\//, /^\/data\/live\/gnss\//, /^\/assets\/osap-(rfi|rfihist|radarcov|radarsite|radarhub|gnss|darkships|airdark|darkfleet|tipcue|tipcue-lib|satplanes|planes-lib|planes-worker|quiet|ugf|ugf-data|seis|answerkey|ownerfree)\.js$/];
+const OWNER_ONLY = [/^\/locked\//, /^\/data\/live\/gnss\//, /^\/assets\/osap-(rfi|rfihist|radarcov|radarsite|radarhub|gnss|darkships|airdark|darkfleet|tipcue|tipcue-lib|satplanes|planes-lib|planes-worker|quiet|ugf|ugf-data|seis|answerkey|ownerfree|trackday)\.js$/];
 const PRECACHE = [
 "./",
 "index.html",
@@ -737,7 +737,9 @@ async function saved(req) {
 }
 // A data copy that cannot be kept (the device's storage for this site is full) is tried once more after the map tile cache is
 // halved: otherwise every newer copy was dropped without a word and the page kept the last one that fitted, days old.
-const save = (req, res) => { const back = res.clone(); return caches.open(store(typeof req === "string" ? req : req.url)).then((c) => c.put(req, res)
+// A non-commercial copy served to the owner's account alone (X-OSAP-Owner-Twin, netlify/edge-functions/osap-data.js) is never
+// kept: it must not outlive signing out, or reach another account on the same device as its offline copy.
+const save = (req, res) => { if (res.headers.get("x-osap-owner-twin")) return Promise.resolve(); const back = res.clone(); return caches.open(store(typeof req === "string" ? req : req.url)).then((c) => c.put(req, res)
   .catch(() => trim(TILES, MAX_TILES / 2).then(() => c.put(req, back)))).catch(() => {}); };
 // Hidden areas (assets/osap-lock.js, tools/seal_hidden.mjs): these files are sealed in the repository and on the site, readable only
 // with an owner device's private key. While that device is unlocked the page keeps the key in IndexedDB ("osap-lock", as a

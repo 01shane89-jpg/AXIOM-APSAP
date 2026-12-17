@@ -17,11 +17,25 @@ for (const s of IX) {
   const B = [0, 1, 2, 3].map((k) => all.subarray(k * n, (k + 1) * n));
   const r = L.detect({ b02: B[0], b08: B[1], b03: B[2], b04: B[3], w: s.w, h: s.h, off: s.off });
   ok(r.rules === "s2planes-v1" && r.found.length === s.planes, `${s.name} (${s.scene}): ${s.planes} find(s)`, r.found);
+  // grey mode (s2planes-g1): the same answers, plus the grey military aircraft v1 misses (Gulf of Mexico, 20 Oct 2026)
+  const g = L.detect({ b02: B[0], b08: B[1], b03: B[2], b04: B[3], w: s.w, h: s.h, off: s.off, grey: true });
+  ok(g.rules === "s2planes-g1" && g.found.length === s.planesGrey && g.found.every((f) => f.bands === (s.planes ? undefined : 3)), `${s.name}: grey mode ${s.planesGrey} find(s)` + (s.note ? " (" + s.note + ")" : ""), g.found);
+  // calibrated rules (s2planes-g2): the same answers as grey mode on every cut-out (town negatives stay empty), each find measured
+  const t = L.detect({ b02: B[0], b08: B[1], b03: B[2], b04: B[3], w: s.w, h: s.h, off: s.off, tuned: true });
+  ok(t.rules === "s2planes-g2" && t.found.length === s.planesGrey && t.found.every((f) => f.m && f.m.pv.length === 4 && f.m.sum.length === 4 && f.m.area.length === 4 && f.m.bg.length === 4), `${s.name}: calibrated rules ${s.planesGrey} find(s), with measurements`, t.found.map((f) => f.m && f.m.sum));
   for (const f of r.found) {
     const o = L.readOut(f, { trackDeg: 192 });
     ok(f.rms <= 0.6 && o.app >= 40 && o.app <= 480, `${s.name}: fits the band timing and an aircraft's apparent speed`, { rms: f.rms, app: o.app });
   }
 }
+
+// ---- where and when a pass saw an aircraft (s2place-v1) ----
+ok(L.S2PLACE === "s2place-v1", "placement model is named");
+ok(Math.abs(L.s2Time(0, 0, 1) / 1000 - (0.5025 - 6.69)) < 1e-6 && Math.abs(L.s2Time(0, 10000, 1) / 1000 - (0.5025 - 6.69 + 14.43)) < 1e-6, "line time grows 1.443 ms a row on an odd strip");
+ok(Math.abs((L.s2Time(0, 5000, 1) - L.s2Time(0, 5000, -1)) / 1000 - 3.11) < 1e-6 && Math.abs(L.s2Time(0, 5000, 0) - (L.s2Time(0, 5000, 1) + L.s2Time(0, 5000, -1)) / 2) < 1e-6, "odd and even strips 3.11 s apart; unknown strip takes the mean");
+const sh = L.s2Shift(10000, 10, 90);
+ok(Math.abs(sh[0] + 10000 * Math.tan(Math.PI / 18)) < 1e-6 && Math.abs(sh[1]) < 1e-6, "viewing parallax: 10 km up at 10 degrees, satellite to the east: seen 1.76 km west", sh);
+ok(L.s2Shift(0, 10, 90)[0] === -0 || L.s2Shift(0, 10, 90)[0] === 0, "on the ground: no shift");
 
 // ---- synthetic scenes ----
 function scene(w, h, objs, opts = {}) {
@@ -76,6 +90,45 @@ ok(mid.readings[1].plausible === false && mid.pick === 0 && mid.why === "speed",
 ok(Math.abs(L.K_PARALLAX - 9.466) < 0.01, "parallax 7.44 km/s / 786 km = 9.47 m/s per km of height");
 // grid convergence turns the reading
 ok(L.readOut({ d: [25, 0], contrail: 0 }, { conv: 2 }).line === 92, "grid convergence added to the line (090 + 2)");
+
+// ---- which way: the detector strip (direction rules s2dir-v1) ----
+// Real: aircraft matched to their own ADS-B tracks on 13 Dec 2026 (tiles 50QQM, 50QNK); parity = which reading the ADS-B track
+// agreed with (+1: the camera-order reading, -1: reversed). The tile's viewing-angle grid must name a strip of that parity.
+ok(L.DIR_RULES === "s2dir-v1", "direction rules s2dir-v1");
+const SC = JSON.parse(readFileSync("tests/fixtures/satplanes/strips.json", "utf8")), GG = {};
+for (const c of SC) {
+  GG[c.tile] = GG[c.tile] || L.detGrid(readFileSync(`tests/fixtures/satplanes/gm_${c.tile}.xml`, "utf8"));
+  const st = L.detStrips(GG[c.tile], c.E, c.N);
+  ok(st && st.parity === c.parity, `${c.call} (${c.tile}): strip ${st && st.det} gives the reading its ADS-B track took`, st);
+}
+ok(GG["S2B_50QQM_20261213_0_L2A"].ulx === 699960 && Object.keys(GG["S2B_50QQM_20261213_0_L2A"].g[1]).length >= 3, "grid parsed: tile corner and several strips");
+ok(L.detGrid("<xml/>") === null && L.detStrips(null, 0, 0) === null, "no grid: no answer, nothing thrown");
+// a point between two strips' grids (both have angles round it) is an overlap: no answer from the grid
+const G0 = GG["S2B_50QQM_20261213_0_L2A"]; let ov = null;
+for (let E = G0.ulx; E < G0.ulx + 109800 && !ov; E += 1000) { const st = L.detStrips(G0, E, G0.uly - 50000); if (st && !st.parity && st.cand.length === 2) ov = st; }
+ok(ov && ov.cand[1] - ov.cand[0] === 1, "overlap of two neighbouring strips found and left open", ov);
+// the strip outranks the other cues, and a clash is reported
+const rs = L.readOut({ d: [25, 0], contrail: 0 }, { trackDeg: 192, parity: -1 });
+ok(rs.pick === 1 && rs.why === "strip" && rs.readings[1].hdg > 200, "even strip: the reversed reading (westward)", rs);
+const rc = L.readOut({ d: [25, 0], contrail: 1 }, { trackDeg: 192, parity: 1 });
+ok(rc.pick === 0 && rc.why === "strip" && rc.clash === "contrail", "odd strip with a contrail saying otherwise: strip kept, clash shown", rc);
+ok(L.readOut({ d: [25, 0], contrail: 1 }, { trackDeg: 192 }).why === "contrail", "no strip: the contrail still decides");
+// cloud parallax: synthetic cloud texture 3 km up shifts ~3 px between blue and red along the track; odd strip = red up-track
+function clouds(w, h, sx, sy) {
+  const b = new Uint16Array(w * h), r = new Uint16Array(w * h); let seed = 11; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  const T = new Float32Array(w * h); for (let i = 0; i < 400; i++) { const cx = rnd() * w, cy = rnd() * h, rr = 3 + rnd() * 10; for (let y = Math.max(0, cy - rr | 0); y < Math.min(h, cy + rr + 1); y++) for (let x = Math.max(0, cx - rr | 0); x < Math.min(w, cx + rr + 1); x++) if ((x - cx) ** 2 + (y - cy) ** 2 < rr * rr) T[y * w + x] += 0.25 + rnd() * 0.2; }
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = y * w + x, v = T[i]; b[i] = 1000 + 300 + Math.round(v * 6000); const X = x - sx, Y = y - sy; r[i] = 1000 + 300 + (X >= 0 && Y >= 0 && X < w && Y < h ? Math.round(T[Y * w + X] * 6000) : 0); }
+  return { b, r };
+}
+// track due south (180): up-track = north = -y. Odd strip: red sits 3 px north of blue.
+let cl = clouds(400, 400, 0, -3), cs = L.cloudStrip(cl.b, cl.r, 400, 400, 200, 200, { trackDeg: 180, off: 1000 });
+ok(cs.s === 1, "cloud tops: red 3 px up-track of blue = odd strip", cs);
+cl = clouds(400, 400, 0, 3); cs = L.cloudStrip(cl.b, cl.r, 400, 400, 200, 200, { trackDeg: 180, off: 1000 });
+ok(cs.s === -1, "cloud tops: red 3 px down-track = even strip", cs);
+cl = clouds(400, 400, 3, 0); cs = L.cloudStrip(cl.b, cl.r, 400, 400, 200, 200, { trackDeg: 180, off: 1000 });
+ok(cs.s === 0, "a shift across the track only (wind, not height): no answer", cs);
+const dark = new Uint16Array(400 * 400).fill(1300);
+ok(L.cloudStrip(dark, dark, 400, 400, 200, 200, { off: 1000 }).s === 0, "no cloud: no answer");
 
 // ---- geometry helpers ----
 const near = (a, b, e) => Math.abs(a[0] - b[0]) < e && Math.abs(a[1] - b[1]) < e;
