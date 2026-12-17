@@ -72,7 +72,7 @@ PL.landsat.BANDS.forEach((b, k) => { LB[b] = Buffer.from(G.writeArrayBuffer(lall
   ModelPixelScale: [30, 30, 0], ModelTiepoint: [0, 0, 0, LE0, LN0, 0], ProjectedCSTypeGeoKey: 32639, GTModelTypeGeoKey: 1, GTRasterTypeGeoKey: 1 })); });
 const lsw = PL.utmInv(LE0 + 50, LN0 - LFX.h * 30 + 50, 39, false), lne = PL.utmInv(LE0 + LFX.w * 30 - 50, LN0 - 50, 39, false);
 const LAREA = [[lsw[0], lsw[1]], [lsw[0], lne[1]], [lne[0], lne[1]], [lne[0], lsw[1]]];
-const LSTAC = { type: "FeatureCollection", features: [{ type: "Feature", id: "LC08_L2SP_162042_20261125_02_T1",
+const LSTAC = { type: "FeatureCollection", features: [{ type: "Feature", id: "LC08_L2SP_162042_20261125_02_T1", bbox: [51.3307, 24.9247, 53.6286, 27.0409],
   properties: { datetime: "2026-11-25T06:58:40.816290Z", "eo:cloud_cover": 0.22, platform: "landsat-8" },
   assets: Object.fromEntries(PL.landsat.BANDS.map((b) => [b, { href: LBLOB + "LC08_L2SP_162042_20261125_20261203_02_T1_" + b + ".TIF" }])) }] };
 const llog = { search: [], token: 0, bands: [], full: 0 };
@@ -209,6 +209,52 @@ async function openWindow(p, area, zoom) {
   ok(/Landsat/.test(pop) && /Seen 7 times in 0.81 s/.test(pop) && /l89planes-v1/.test(pop) && /720 m across/.test(pop) && /Not identified/.test(pop), "pop-up: Landsat, seven images in 0.81 s, rule set, not identified");
   ok(await p.evaluate(() => /U\.S\. Geological Survey/.test(document.querySelector(".leaflet-control-attribution") ? document.querySelector(".leaflet-control-attribution").textContent : "")), "USGS credit on the map");
   if (OUT) await p.screenshot({ path: OUT + "/satplanes-landsat.png" });
+  // Check this pass: the broadcasts saved around the pass (sealed, read through /locked/) pair the find with the A380
+  const MFX = JSON.parse(readFileSync("tests/fixtures/satplanes-match/gulf-2026-11-25.json", "utf8"));
+  const sp = { proof: { rules: "match-v1", ok: true, at: "2026-12-16T06:20:00Z" }, gulf: { rules: "satpass-v1", area: "gulf", at: "2026-12-16T06:30:00Z", credit: "Aircraft positions: adsb.lol (Open Database License)",
+    passes: [{ key: "landsat:landsat-8:2026-11-25T06:58", sensor: "landsat", state: "done", items: [{ id: "LC08_L2SP_162042_20261125_02_T1", t: MFX.pass.t, bb: [51.3307, 24.9247, 53.6286, 27.0409] }], ac: MFX.ac }] } };
+  const splog = [];
+  await ctx.route(/\/locked\/live-satpass\/satpass-(proof|gulf|tw)\.json$/, (r) => { const k = r.request().url().match(/satpass-(\w+)\.json/)[1]; splog.push(k); return sp[k] ? r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(sp[k]) }) : r.fulfill({ status: 404, body: "" }); });
+  await p.click('#satpl button[data-satpl="check"]');
+  await p.waitForFunction(() => { const c = window.OSAP_SATPLANES.checkState(); return c.rows || c.err; }, null, { timeout: 10000 });
+  const ck = await p.evaluate(() => window.OSAP_SATPLANES.checkState());
+  ok(ck.rows && ck.rows.length === 1 && ck.rows[0].grade === "matched" && ck.rows[0].call === "UAE9N" && ck.rows[0].km < 0.5, "Check this pass: the find is matched to UAE9N (A380) " + JSON.stringify(ck.rows || ck.err));
+  ok(splog.includes("proof") && splog.includes("gulf") && !splog.includes("tw"), "only the planted-case result and the Gulf file are read " + JSON.stringify(splog));
+  const ct = await p.textContent("#satpl");
+  ok(/1 matched/.test(ct) && /UAE9N A388/.test(ct) && /does not mean the transponder was switched off/.test(ct) && /match-v1/.test(ct) && /adsb\.lol \(Open Database License\)/.test(ct), "window: matched count, call sign and type, switched-off caveat, rules, credit");
+  sp.proof.ok = false;
+  await p.click('#satpl button[data-satpl="check"]');
+  await p.waitForFunction(() => window.OSAP_SATPLANES.checkState().err, null, { timeout: 10000 });
+  const ck2 = await p.evaluate(() => window.OSAP_SATPLANES.checkState());
+  ok(/did not pass its recorded test case/.test(ck2.err) && !ck2.rows, "a failed planted case shows no matches " + ck2.err);
+  sp.proof.ok = true; sp.gulf.passes[0].state = "waiting"; sp.gulf.passes[0].why = "adsb.lol has not published 2026-11-25 yet"; delete sp.gulf.passes[0].ac;
+  await p.click('#satpl button[data-satpl="check"]');
+  await p.waitForFunction(() => window.OSAP_SATPLANES.checkState().err, null, { timeout: 10000 });
+  const ck3 = await p.evaluate(() => window.OSAP_SATPLANES.checkState());
+  ok(/not in yet/.test(ck3.err) && /not the same as no aircraft/.test(ck3.err), "a pass still waiting for its day says so, never \"no aircraft\" " + ck3.err);
+  // on demand: a pass with no saved broadcasts offers "Pull broadcasts"; the job's receipt is polled until the result shows
+  sp.gulf.passes = [];
+  let apiLog = [], jobState = "RUNNING";
+  await ctx.route(/\/api\/osap-satpass/, (r) => {
+    const q = r.request(); apiLog.push(q.method() + " " + (q.headers().authorization || ""));
+    if (q.method() === "POST") { apiLog.body = JSON.parse(q.postData() || "{}"); return r.fulfill({ status: 202, contentType: "application/json", body: JSON.stringify({ rid: "0123456789ab", state: "QUEUED" }) }); }
+    if (jobState === "COMPLETE") sp.req = { rules: "satpass-v1", area: "requests", at: "2026-12-16T13:40:00Z", credit: "Aircraft positions: adsb.lol (Open Database License)",
+      passes: [{ rid: "0123456789ab", key: "req:0123456789ab", sensor: "landsat", state: "done", bb: [51.9, 26.0, 52.2, 26.3], items: [{ id: "LC08_L2SP_162042_20261125_02_T1", t: MFX.pass.t, bb: [51.3307, 24.9247, 53.6286, 27.0409] }], ac: MFX.ac }] };
+    return r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ rid: "0123456789ab", state: jobState, created_at: "2026-12-16T13:30:00Z" }) });
+  });
+  await ctx.route(/\/locked\/live-satpass\/satpass-req\.json$/, (r) => sp.req ? r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(sp.req) }) : r.fulfill({ status: 404, body: "" }));
+  await p.evaluate(() => { window.OSAP_SATPASS_POLL = 300; window.OSAP_TIER = Object.assign(window.OSAP_TIER || {}, { token: () => Promise.resolve("test-token") }); localStorage.removeItem("osap-satpass-req"); });
+  await p.click('#satpl button[data-satpl="check"]');
+  await p.waitForSelector('#satpl button[data-satpl="pull"]', { timeout: 10000 });
+  ok(/no saved broadcasts/.test(await p.textContent("#satpl")) && (await p.evaluate(() => window.OSAP_SATPLANES.checkState().need)), "a pass with no saved broadcasts offers to pull them, with the wait said");
+  await p.click('#satpl button[data-satpl="pull"]');
+  await p.waitForFunction(() => { const j = window.OSAP_SATPLANES.checkState().job; return j && j.state === "RUNNING"; }, null, { timeout: 10000 });
+  ok(apiLog[0] === "POST Bearer test-token" && apiLog.body.sensor === "landsat" && apiLog.body.items[0].id === "LC08_L2SP_162042_20261125_02_T1" && apiLog.body.items[0].bb && apiLog.body.bb.length === 4, "Pull sends the pass, its scene box and the area, signed in " + JSON.stringify(apiLog.body).slice(0, 160));
+  ok(/Job 0123456789ab: downloading and reading that day/.test(await p.textContent("#satpl")) && /keeps running if you close the app/.test(await p.textContent("#satpl")) && (await p.evaluate(() => JSON.parse(localStorage.getItem("osap-satpass-req") || "{}")["landsat:LC08_L2SP_162042_20261125_02_T1"].rid)) === "0123456789ab", "the job's state shows and its receipt is kept on the device");
+  jobState = "COMPLETE";
+  await p.waitForFunction(() => window.OSAP_SATPLANES.checkState().rows, null, { timeout: 15000 });
+  const ck4 = await p.evaluate(() => window.OSAP_SATPLANES.checkState());
+  ok(ck4.rows[0].grade === "matched" && ck4.rows[0].call === "UAE9N" && !ck4.job && !(await p.evaluate(() => localStorage.getItem("osap-satpass-req") || "")).includes("0123456789ab"), "when the job is done the pulled broadcasts match the A380, and the receipt is cleared " + JSON.stringify(ck4.rows));
   // a broken rule: the recorded aircraft no longer gives a find, so nothing is searched and the window says so
   const reads = llog.bands.length;
   await p.evaluate(() => { const P = window.OSAP_PLANES_PROOF.landsat, real = P.bands; P.bands = function () { return new Uint16Array(real().length).fill(9000); }; });

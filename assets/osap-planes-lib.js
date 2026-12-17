@@ -510,7 +510,68 @@
   var LANDSAT = { RULES: L_RULES, BANDS: L_BANDS, FR: L_FR, DT: L_DT, K: L_K, PX: 30, detect: detectLandsat, trackAt: trackAtLandsat,
     readOut: function (it, o) { o = o || {}; return readOut(it, { px: 30, dt: L_DT, k: L_K, trackDeg: o.trackDeg, conv: o.conv }); }, _fit: fitN };
 
-  var API = { RULES: RULES, RULES_GREY: RULES_GREY, RULES_TUNED: RULES_TUNED, S2PLACE: S2PLACE, s2Time: s2Time, s2Shift: s2Shift, DIR_RULES: DIR_RULES, detGrid: detGrid, detStrips: detStrips, cloudStrip: cloudStrip, DT: DT, FR: FR, K_PARALLAX: K_PARALLAX, detect: detect, readOut: readOut, utmInv: utmInv, trackAt: trackAt, _fit: fit, landsat: LANDSAT };
+
+  /* ---------- Find-to-broadcast matching (rules "match-v1", 16 Dec 2026) ----------
+     Pairs each find with the broadcast (ADS-B) aircraft that fits it, for the locked "Check this pass" panel. Measured on the
+     25 Nov 2026 Gulf Landsat pass (10 of 13 finds matched; the panel's test case) and the 13-15 Dec Taiwan Sentinel-2 passes.
+     - Time: Sentinel-2 = the tile's catalogue time. Landsat = the scene's catalogue time + the along-track distance from the scene
+       centre at 6.76 km/s + 1.5 s (measured bias, about +-2 s).
+     - Place: the aircraft is moved to that time (between two reports, or dead-reckoned up to 300 s), then, for Landsat, shifted
+       away from the ground track by height x cross-track distance / 705 km (the camera sees it from the side).
+     - Motion: apparent = s x (v - K x h x u), u the ground-track direction, s = +1 or -1 (strip order); the find's apparent motion
+       must be within 40 m/s of one of the two.
+     - Grades: "matched" within 1.8 km (Landsat) or 3 km (Sentinel-2); "possible" within the time-widened tolerance; else "none".
+       "none" means no broadcast fits, never that a transponder was switched off: receiver gaps look the same. */
+  var M_RULES = "match-v1", M_DR = 300, M_VERR = 40, M_BIAS_L = 1.5, M_ALONG_L = 6.76;
+  function kmBetween(a, b, c, d) {
+    var r = Math.PI / 180, x = Math.pow(Math.sin((c - a) * r / 2), 2) + Math.cos(a * r) * Math.cos(c * r) * Math.pow(Math.sin((d - b) * r / 2), 2);
+    return 2 * 6371 * Math.asin(Math.sqrt(Math.min(1, x)));
+  }
+  // An aircraft's position, height (ft), ground speed (kt) and track at time T (s), or null: p = [[t, lat, lon, alt, gs, trk], ...] sorted.
+  function posAt(p, T) {
+    var i = 0; while (i < p.length && p[i][0] < T) i++;
+    var b = i > 0 ? p[i - 1] : null, a = i < p.length ? p[i] : null, q, la, lo, dt;
+    if (b && a && a[0] - b[0] < 600) { var k = (T - b[0]) / Math.max(1e-6, a[0] - b[0]); la = b[1] + k * (a[1] - b[1]); lo = b[2] + k * (a[2] - b[2]); q = T - b[0] < a[0] - T ? b : a; dt = Math.min(T - b[0], a[0] - T); }
+    else {
+      q = b && (!a || T - b[0] < a[0] - T) ? b : a; if (!q || Math.abs(q[0] - T) > M_DR) return null;
+      dt = T - q[0]; la = q[1]; lo = q[2];
+      if (typeof q[4] === "number" && typeof q[5] === "number") { var d = q[4] * 1.852 / 3600 * dt; la += d * Math.cos(q[5] * Math.PI / 180) / 111.2; lo += d * Math.sin(q[5] * Math.PI / 180) / (111.2 * Math.cos(la * Math.PI / 180)); }
+      dt = Math.abs(dt);
+    }
+    if (q[3] === "ground" || typeof q[4] !== "number" || typeof q[5] !== "number") return null;
+    return { lat: la, lon: lo, ft: typeof q[3] === "number" ? q[3] : 0, gs: q[4], trk: q[5], dt: dt };
+  }
+  // finds: [{lat, lon, app (m/s), hdg (the s=+1 reading, degrees true)}]; pass: {sensor "s2"|"landsat", t (ms), clat?, clon?};
+  // ac: [{id, call, type, reg, p: [[t, lat, lon, alt, gs, trk]]}]. Returns one row per find: {grade, km, verr, s, ac, ft, dt} .
+  function matchPass(finds, pass, ac) {
+    var ls = pass.sensor === "landsat", K = ls ? L_K : K_PARALLAX, near = ls ? 1.8 : 3, T0 = pass.t / 1000;
+    return finds.map(function (f) {
+      var T = T0 + (ls ? ((pass.clat - f.lat) * 111.2 / M_ALONG_L + M_BIAS_L) : 0);
+      var tr = (ls ? trackAtLandsat(f.lat) : trackAt(f.lat)) * Math.PI / 180, ux = Math.sin(tr), uy = Math.cos(tr);
+      var ax = f.app * Math.sin(f.hdg * Math.PI / 180), ay = f.app * Math.cos(f.hdg * Math.PI / 180), best = null;
+      ac.forEach(function (a) {
+        var q = posAt(a.p, T); if (!q) return;
+        var la = q.lat, lo = q.lon, h = q.ft * 0.3048 / 1000;
+        if (ls && typeof pass.clat === "number") {            // seen from the side: shifted away from the ground track
+          var e = (lo - pass.clon) * 111.2 * Math.cos(la * Math.PI / 180), n = (la - pass.clat) * 111.2, x = e * uy - n * ux, sh = h * x / 705;
+          // x = signed cross-track km (positive to the right of the track); the shift is along (uy, -ux), the right-hand normal
+          la = q.lat + sh * -ux / 111.2; lo = q.lon + sh * uy / (111.2 * Math.cos(q.lat * Math.PI / 180));
+        }
+        var km = kmBetween(f.lat, f.lon, la, lo), tol = Math.min(15, near + 0.15 * q.gs * 0.5144 * q.dt / 1000);
+        if (km > tol) return;
+        var vx = q.gs * 0.5144 * Math.sin(q.trk * Math.PI / 180) - K * h * ux, vy = q.gs * 0.5144 * Math.cos(q.trk * Math.PI / 180) - K * h * uy;
+        var e1 = Math.hypot(vx - ax, vy - ay), e2 = Math.hypot(-vx - ax, -vy - ay), verr = Math.min(e1, e2);
+        if (verr > M_VERR) return;
+        if (!best || km < best.km) best = { km: km, verr: verr, s: e1 <= e2 ? 1 : -1, ac: a, ft: q.ft, dt: q.dt };
+      });
+      if (!best) return { grade: "none" };
+      return { grade: best.km <= near ? "matched" : "possible", km: Math.round(best.km * 100) / 100, verr: Math.round(best.verr), s: best.s,
+        id: best.ac.id, call: best.ac.call || "", type: best.ac.type || "", reg: best.ac.reg || "", ft: best.ft, dt: Math.round(best.dt) };
+    });
+  }
+  var MATCH = { RULES: M_RULES, pass: matchPass, posAt: posAt, km: kmBetween };
+
+  var API = { RULES: RULES, RULES_GREY: RULES_GREY, RULES_TUNED: RULES_TUNED, S2PLACE: S2PLACE, s2Time: s2Time, s2Shift: s2Shift, DIR_RULES: DIR_RULES, detGrid: detGrid, detStrips: detStrips, cloudStrip: cloudStrip, DT: DT, FR: FR, K_PARALLAX: K_PARALLAX, detect: detect, readOut: readOut, utmInv: utmInv, trackAt: trackAt, _fit: fit, landsat: LANDSAT, match: MATCH };
   if (typeof module === "object" && module.exports) module.exports = API;
   if (typeof self !== "undefined") self.OSAP_PLANES_LIB = API;   // the page (window) and the worker (assets/osap-planes-worker.js)
 })();

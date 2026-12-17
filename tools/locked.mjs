@@ -104,9 +104,9 @@ export const LOCKED = [
     jobs: [".github/workflows/refresh-drones.yml"],
   },
   {
-    id: "satplanes", name: "Planes found in Sentinel-2 and Landsat 8/9 passes (s2planes-v1, l89planes-v1)",
+    id: "satplanes", name: "Planes found in Sentinel-2 and Landsat 8/9 passes (s2planes-v1, l89planes-v1), and Check this pass: broadcasts around each pass (satpass-v1, match-v1)",
     kind: "MASINT / IMINT", groups: ["geoint"], assets: ["assets/osap-satplanes.js", "assets/osap-planes-lib.js", "assets/osap-planes-worker.js", "assets/osap-planes-proof.js"],
-    live: {}, jobs: [],
+    live: { "live-satpass": ["satpass-tw.json", "satpass-gulf.json", "satpass-proof.json", "satpass-req.json"] }, jobs: [".github/workflows/refresh-satpass.yml", ".github/workflows/satpass-request.yml"],
   },
   {
     id: "ugf", name: "North Korea underground facilities as published by CSIS Beyond Parallel and 38 North (source claims, with source, date, link and how each point was placed)",
