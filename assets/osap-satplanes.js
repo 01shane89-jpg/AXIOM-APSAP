@@ -294,6 +294,7 @@
     if (f.bands === 3) h += '</p><p style="margin:6px 0;font-size:11.5px"><b>Seen in 3 of 4 pictures</b> (blue, green and red; grey mode). The near-infrared picture showed nothing here, as with grey military aircraft over land. Three images prove less than four: look at the picture.';
     h += "</p><p style=\"margin:6px 0;color:var(--muted);font-size:11.5px\">Speed is a range because height is unknown: a high object seems to move against the satellite's track by about " + (ls ? "10.6" : "9.5") + " m/s per km of height, so 0 to 12 km is allowed. " +
       (ls ? "Seen 7 times in " + LL.DT + " s (blue, coastal, near-infrared, red, green, SWIR 2, SWIR 1)" : f.bands === 3 ? "Seen 3 times in 1.005 s (blue, green, red)" : "Seen 4 times in 1.005 s (blue, near-infrared, green, red)") + " on a straight line, spacing within " + esc(f.rms) + " px of the camera's timing. Rules " + esc(ls ? LL.RULES : p.rules || (f.bands === 3 ? L().RULES_GREY : L().RULES)) + ".</p>" +
+      (!ls && W.OSAP_PLANEREF && W.OSAP_PLANEREF.lookLine ? W.OSAP_PLANEREF.lookLine(p) : "") +
       '<p style="margin:6px 0;font-size:11.5px"><b>Not identified</b> and not checked against flight tracking. Birds, balloons and fast vehicles can pass the test. ' + (+p.lat).toFixed(4) + ", " + (+p.lon).toFixed(4) + "</p></div>";
     return h;
   }
@@ -419,6 +420,7 @@
     if (S.busy) h += '<p class="mut" role="status">' + esc(S.busy) + " This can take up to a minute for a large area.</p>";
     h += '<label style="display:flex;align-items:flex-start;gap:6px;font-size:12px;margin:4px 0"><input type="checkbox" data-satpl-tuned style="display:inline-block;width:auto;min-width:0;margin:2px 0 0;flex:none"' + (S.tuned ? " checked" : "") + '><span><b>Calibrated rules</b> <span class="mut">tuned on passes checked against broadcasting aircraft: finds more aircraft and far fewer false finds; includes grey aircraft</span></span></label>';
     if (!S.tuned) h += '<label style="display:flex;align-items:flex-start;gap:6px;font-size:12px;margin:4px 0"><input type="checkbox" data-satpl-grey style="display:inline-block;width:auto;min-width:0;margin:2px 0 0;flex:none"' + (S.grey ? " checked" : "") + '><span><b>Grey aircraft too</b> <span class="mut">also accepts a find seen in blue, green and red only: catches grey military jets over land, adds a few false finds</span></span></label>';
+    if (W.OSAP_PLANEREF && W.OSAP_PLANEREF.ready()) h += '<p style="font-size:12px;margin:2px 0"><button type="button" class="btn" data-satpl-ref>Reference database (' + W.OSAP_PLANEREF.count() + ' matched finds)</button></p>';
     if (!S.busy && !S.done && !S.err) h += '<p class="mut" style="font-size:12px;margin:2px 0">Sentinel-2 takes its blue, near-infrared, green and red pictures up to a second apart, so an aircraft in flight shows up as a small rainbow. This finds those in the After pass, up to ' + MAX_KM + " × " + MAX_KM + " km.</p>";
     if (S.done) {
       var X = io();
@@ -463,6 +465,7 @@
     S.grey = !!t.checked; try { localStorage.setItem("osap-satpl-grey", S.grey ? "1" : "0"); } catch (x) {}
   });
   D.addEventListener("click", function (e) {
+    if (e.target && e.target.closest && e.target.closest("[data-satpl-ref]") && W.OSAP_PLANEREF) { W.OSAP_PLANEREF.open(); return; }
     var t = e.target.closest && e.target.closest("[data-satpl]"); if (!t) return;
     var v = t.getAttribute("data-satpl"); if (v === "check") checkPass(); else if (v === "pull") pull(); else if (v === "clear") clear(); else if (v === "lslist") lsList(); else if (/^ls\d+$/.test(v)) runL(+v.slice(2)); else show(+v);
   });
