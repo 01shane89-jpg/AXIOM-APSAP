@@ -815,6 +815,44 @@ users["tok-terms"] = { id: uid(8), email: "terms@test", roles: ["mid"] }; meta[u
   const r1 = await (await ask("GET")).json();
   ok(r1.terms.accepted === true && r1.terms.at === new Date(Date.parse(t.at)).toISOString(), "Terms: the account answer now says agreed, with the time");
 }
+// Plan links (2026-12-17): ?plan=full&src=<tag> from a post, issue or page opens the plans with Full ready, once signed in and
+// agreed, kept through the sign-in screen; the tag goes with the checkout; nothing is bought without the button.
+env.STRIPE_SECRET_KEY = "sk_test_planlink"; env.STRIPE_PRICE_FULL = "price_full_m,price_full_y"; env.STRIPE_PRICE_MID = "price_mid_m";
+{
+  const { ctx, p, errors } = await open("tok-free", "?plan=full&src=CT02");
+  const asked = [];
+  await ctx.route(/\/api\/stripe-checkout$/, (r) => { asked.push(r.request().postDataJSON()); r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ url: base + "#stripe-stand-in" }) }); });
+  const w = await wall(p);
+  ok(w && /Plan and sign-in/.test(w.text) && /followed a link to the Full plan/.test(w.text) && /Nothing is charged until/.test(w.text), "plan link: a Free account sees the plans with the Full link's note: " + (w ? w.text.slice(0, 120) : ""));
+  ok(!/[?&](plan|src)=/.test(await p.evaluate(() => location.href)) && (await p.evaluate(() => localStorage.getItem("osap-plan-link"))) === null, "plan link: taken off the address and forgotten once shown");
+  ok(asked.length === 0, "plan link: nothing is bought until the button is pressed");
+  const btns = await p.evaluate(() => ({ full: Array.prototype.map.call(document.querySelectorAll('#tierdlg [data-tr-buy="full"]'), (b) => b.textContent + "|" + (b.getAttribute("data-tr-period") || "")), mid: Array.prototype.map.call(document.querySelectorAll('#tierdlg [data-tr-buy="mid"]'), (b) => b.textContent) }));
+  ok(btns.full.join() === "Yearly|year,Monthly|" && btns.mid.join() === "Choose Mid", "yearly first: Full (yearly price set up) shows yearly then monthly; Mid (no yearly price) keeps one button " + JSON.stringify(btns));
+  await p.click('#tierdlg [data-tr-buy="full"][data-tr-period="year"]'); await p.waitForTimeout(1500);
+  ok(asked.length === 1 && asked[0].tier === "full" && asked[0].period === "year" && asked[0].src === "ct02", "plan link: the yearly Full button opens checkout with the link's tag " + JSON.stringify(asked));
+  ok(errors.length === 0, "plan link: no page errors " + errors.join(" | "));
+  await ctx.close();
+}
+{
+  const { ctx, p, errors } = await open("tok-full", "?plan=full&src=ct02");
+  ok(!(await wall(p)) && (await p.evaluate(() => localStorage.getItem("osap-plan-link"))) === null, "plan link: an account that already has Full opens OSAP as usual and the link is forgotten");
+  ok(errors.length === 0, "plan link (Full): no page errors " + errors.join(" | "));
+  await ctx.close();
+}
+{
+  const { ctx, p, errors } = await open("", "?plan=full&src=li-1");
+  ok(/Sign in to OSAP/.test(((await wall(p)) || {}).text || "") && JSON.parse(await p.evaluate(() => localStorage.getItem("osap-plan-link")) || "{}").src === "li-1", "plan link signed out: the sign-in screen, with the link kept on the device");
+  await p.fill('#tierdlg input[name="email"]', "free@test"); await p.fill('#tierdlg input[name="password"]', PW["free@test"]);
+  await Promise.all([p.waitForEvent("load", { timeout: 15000 }).catch(() => null), p.click('#tierdlg button[type="submit"]')]);
+  await p.waitForTimeout(6000);
+  ok(/followed a link to the Full plan/.test(((await wall(p)) || {}).text || ""), "plan link signed out: after signing in, the plans open with Full ready");
+  await p.evaluate(() => localStorage.setItem("osap-plan-link", JSON.stringify({ t: "full", src: "old", at: Date.now() - 4 * 86400000 })));
+  await p.reload(); await p.waitForTimeout(6000);
+  ok(!/followed a link/.test(((await wall(p)) || {}).text || "") && (await p.evaluate(() => localStorage.getItem("osap-plan-link"))) === null, "plan link: a link kept more than 3 days is dropped");
+  ok(errors.length === 0, "plan link signed out: no page errors " + errors.join(" | "));
+  await ctx.close();
+}
+delete env.STRIPE_SECRET_KEY; delete env.STRIPE_PRICE_FULL; delete env.STRIPE_PRICE_MID;
 await browser.close(); server.close();
 console.log(fails ? fails + " FAILED" : "all passed");
 process.exit(fails ? 1 : 0);

@@ -28,6 +28,20 @@
      scripts rewrite the address to the view they open (osap-start.js, the tab router), which would lose it */
   var EMAIL_LINK = /(?:^|[#&])(confirmation|recovery)_token=([^&]+)/.exec(location.hash || "");
   if (EMAIL_LINK) try { history.replaceState(null, "", location.pathname + location.search); } catch (e) { /* keep the address */ }
+  /* Plan links (2026-12-17, Shane: "double down on all media platforms and methods to get paid"): ?plan=mid|full, with an
+     optional &src=<tag> naming the post, issue or page the link was in. The ask is kept on this device for 3 days, through
+     making an account, the confirmation email (often opened in a new tab) and the Terms, and then the plans open with that
+     plan's button ready. Nothing is bought on its own: the person still presses the button and finishes Stripe's checkout.
+     The tag goes with that checkout (netlify/functions/stripe-checkout.mjs, tools/stripe.mjs srcTag) so sales can be
+     counted by link. A tag is a short lowercase word, never a person. */
+  var K_PLINK = "osap-plan-link", PLINK_DAYS = 3;
+  var PLINK = /[?&]plan=(mid|full)(?:&|$)/.exec(location.search);
+  if (PLINK) try {
+    var qp = new URLSearchParams(location.search), tag = String(qp.get("src") || "").trim().toLowerCase();
+    localStorage.setItem(K_PLINK, JSON.stringify({ t: PLINK[1], src: /^[a-z0-9][a-z0-9-]{0,31}$/.test(tag) ? tag : null, at: Date.now() }));
+    qp.delete("plan"); qp.delete("src");
+    history.replaceState(null, "", location.pathname + (String(qp) ? "?" + qp : "") + location.hash);
+  } catch (e) { /* private mode: the link still opens OSAP, without the plan ready */ }
   /* Preview pass (tools/preview_pass.mjs, Shane 2026-12-09: "For previews make it so I don't need to sign in"): a deploy
      preview is its own address, so the owner's sign-in on the live site is carried to it rather than typed again there. */
   var LIVE = "https://osap.axiom-intelligence-systems.com", K_PREQ = "osap-preview-req", K_PTRY = "osap-preview-try";
@@ -245,12 +259,15 @@
       }, function () { if (++n < 20) setTimeout(poll, 3000); });
     })();
   }
-  function buy(t) {
+  function buy(t, period) {
     if (!CFG.signedIn) { UI.after = t; UI.mode = "signin"; say("Sign in or create an account first, so the plan is yours on every device."); return; }
     if (!payOn(t)) { say(SOON); return; }
-    UI.busy = true; say(tier() === "free" ? "Opening checkout…" : "Checking your plan…");
+    UI.busy = true; UI.period = period === "year" ? "year" : null; say(tier() === "free" ? "Opening checkout…" : "Checking your plan…");
     stripeBuy(t);
   }
+  /* yearly first (2026-12-17, Shane approved): a new buyer picks yearly or monthly on the plan card; yearly is shown first.
+     Only where the server has a yearly price (osap-account stripe.yearly); a plan change keeps the period it has. */
+  function yearOn(t) { return !!(CFG.stripe && CFG.stripe.yearly && CFG.stripe.yearly[t]); }
 
   /* Before Stripe is set up (no secret key or price on the server) nobody can be charged: the plans still show their prices,
      but each buy button says it opens soon, and the page says so plainly instead of offering a trial it cannot start. */
@@ -265,7 +282,7 @@
     UI.sw = null;
     session().then(function (a) {
       if (!a) throw new Error("Sign in again, then choose the plan.");
-      return fetch("api/stripe-checkout", { method: "POST", headers: { authorization: "Bearer " + a.access_token, "content-type": "application/json" }, body: JSON.stringify(yes ? { tier: t, confirm: true } : { tier: t }), cache: "no-store" });
+      return fetch("api/stripe-checkout", { method: "POST", headers: { authorization: "Bearer " + a.access_token, "content-type": "application/json" }, body: JSON.stringify(yes ? { tier: t, confirm: true, src: UI.src || undefined } : { tier: t, period: UI.period || undefined, src: UI.src || undefined }), cache: "no-store" });
     }).then(function (r) { return r.json().then(function (j) { if (!r.ok || !(j.url || j.confirm || j.changed)) throw new Error(j.error || "Checkout could not be opened."); return j; }); })
       .then(function (j) {
         if (j.url) { location.assign(j.url); return; }
@@ -353,7 +370,9 @@
         if (up && !payOn(t)) return '<div class="trplan"><h3>' + esc(name(t)) + "</h3>" + (CFG.rules.prices && CFG.rules.prices[t] ? '<p class="trprice">' + esc(CFG.rules.prices[t]) + "</p>" : "") + "<p>" + esc(WHAT[t]) + "</p>" +
           '<button type="button" class="refresh" disabled>Opens soon</button></div>';
         return '<div class="trplan' + (cur ? " cur" : "") + '"><h3>' + esc(name(t)) + (cur ? " <i>" + (CFG.seat ? "your plan, through your team" : "your plan") + "</i>" : "") + "</h3>" + (CFG.rules.prices && CFG.rules.prices[t] ? '<p class="trprice">' + esc(CFG.rules.prices[t]) + "</p>" : "") + "<p>" + esc(WHAT[t]) + "</p>" +
-          (up ? '<button type="button" class="refresh primary" data-tr-buy="' + t + '"' + dis + ">" + (trial ? "Try " + esc(name(t)) + " " + trial + " days free" : (me === "free" ? "Choose " : "Switch to ") + esc(name(t))) + "</button>" : "") + "</div>";
+          (up && me === "free" && !trial && yearOn(t) ? '<div class="trbtns trpay"><button type="button" class="refresh primary" data-tr-buy="' + t + '" data-tr-period="year" aria-label="Choose ' + esc(name(t)) + ', paid yearly"' + dis + ">Yearly</button>" +
+            '<button type="button" class="refresh" data-tr-buy="' + t + '" aria-label="Choose ' + esc(name(t)) + ', paid monthly"' + dis + ">Monthly</button></div>" :
+          up ? '<button type="button" class="refresh primary" data-tr-buy="' + t + '"' + dis + ">" + (trial ? "Try " + esc(name(t)) + " " + trial + " days free" : (me === "free" ? "Choose " : "Switch to ") + esc(name(t))) + "</button>" : "") + "</div>";
       }).join("") + "</div>";
       if (trial && me === "free" && !soon) h += '<p class="obs">Paid plans start with ' + trial + " days free. Cancel before then and you pay nothing. The price at checkout is set for the country of your billing address.</p>";
       /* the auto-renewal terms beside the buy buttons, before any payment details are asked for (ROSCA; California's
@@ -380,6 +399,22 @@
   }
   /* the sign-in screen: the gate is on and nobody is signed in, so nothing on the page can load */
   function isWall() { return !!CFG && !CFG.signedIn; }
+  /* a plan link kept on this device (above): once signed in and agreed to the Terms, the plans open with that plan ready,
+     once. A link to a plan the account already has, or a lower one, is simply forgotten. */
+  function planLink() {
+    var r = lGet(K_PLINK);
+    if (!r || (r.t !== "mid" && r.t !== "full") || !(Date.now() - Number(r.at) < PLINK_DAYS * 86400000)) { if (r) lSet(K_PLINK, null); return null; }
+    return r;
+  }
+  function showPlanLink() {
+    if (!CFG || !CFG.signedIn || needTerms() || UI.recover) return false;
+    var r = planLink(); if (!r) return false;
+    lSet(K_PLINK, null);
+    if (rank(r.t) <= rank(tier())) return false;
+    UI.src = r.src || null;
+    open("plans", "You followed a link to the " + name(r.t) + " plan. Its button is below. Nothing is charged until you finish Stripe's checkout.");
+    return true;
+  }
   /* signed in but not yet agreed to this version of the Terms (tools/terms.mjs): OSAP waits on the Terms screen until then */
   function needTerms() { return !!CFG && CFG.signedIn && !!CFG.terms && !CFG.terms.accepted; }
   function legalLinks(and) {
@@ -1139,7 +1174,7 @@
         return fetch("api/osap-account", { method: "POST", headers: { authorization: "Bearer " + a.access_token, "content-type": "application/json" }, body: JSON.stringify({ accept: CFG.terms.version }), cache: "no-store" });
       }).then(function (r) { return r.json().then(function (j) { if (!r.ok || !j.ok) throw new Error(j.error || "Your agreement could not be saved."); }); })
         .then(function () { return refreshPlan(); })
-        .then(function () { UI.busy = false; if (needTerms()) { say("Your agreement could not be saved. Try again."); return; } UI.mode = "plans"; UI.msg = ""; close(); }).catch(fail);
+        .then(function () { UI.busy = false; if (needTerms()) { say("Your agreement could not be saved. Try again."); return; } UI.mode = "plans"; UI.msg = ""; if (!showPlanLink()) close(); }).catch(fail);
       return;
     }
     if (k === "mkcode") {
@@ -1232,7 +1267,7 @@
       codesApi({ off: b.getAttribute("data-tr-off") }).then(function () { UI.busy = false; UI.newCode = null; loadUsers("Code turned off."); }).catch(fail);
       return;
     }
-    if (b.hasAttribute("data-tr-buy")) { buy(b.getAttribute("data-tr-buy")); return; }
+    if (b.hasAttribute("data-tr-buy")) { buy(b.getAttribute("data-tr-buy"), b.getAttribute("data-tr-period")); return; }
     var k = b.getAttribute("data-tr");
     if (k === "swyes" && UI.sw) { var to = UI.sw.to; UI.busy = true; say("Changing your plan…"); stripeBuy(to, true); return; }
     if (k === "swno") { UI.sw = null; say(""); return; }
@@ -1306,7 +1341,7 @@
       "#tierdlg .trplans{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:10px 0}" +
       "#tierdlg .trplan{border:1px solid var(--line,rgba(127,127,127,.35));border-radius:6px;padding:8px 10px;display:flex;flex-direction:column;gap:6px}" +
       "#tierdlg .trplan.cur{border-color:#1c7ed6}#tierdlg .trplan h3{margin:0;font-size:15px}#tierdlg .trplan h3 i{font-size:11px;font-weight:400;color:var(--muted)}" +
-      "#tierdlg .trplan p{margin:0;flex:1}#tierdlg .trplan p.trprice{flex:0;font-weight:700}#tierdlg .trplan button{min-height:40px}" +
+      "#tierdlg .trplan .trpay{margin:0}#tierdlg .trplan .trpay button.refresh{flex:1 1 0;padding:8px 6px}#tierdlg .trplan p{margin:0;flex:1}#tierdlg .trplan p.trprice{flex:0;font-weight:700}#tierdlg .trplan button{min-height:40px}" +
       "#tierdlg form{display:flex;flex-direction:column;gap:8px;margin-top:8px}#tierdlg label{display:flex;flex-direction:column;gap:3px;font-weight:600}" +
       /* 16px: iPhone zooms the page into any smaller box it focuses */
       "#tierdlg input{font:inherit;font-size:16px;padding:8px;min-height:44px;box-sizing:border-box;width:100%}" +
@@ -1381,6 +1416,7 @@
           return;
         }
         if (isWall()) open("signin", MOVED ? MOVED_MSG : "");
+        else if (showPlanLink()) { /* the plans are open with the linked plan ready */ }
         else if (MOVED) open("plans", MOVED_MSG);
       });
       /* a token that had run out was renewed after the page had asked for its data (the gate refused those files, 401, and

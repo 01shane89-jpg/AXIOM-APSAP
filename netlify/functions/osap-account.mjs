@@ -59,7 +59,7 @@ export default async (req) => {
   const st = stripeEnv((k) => Netlify.env.get(k));
   return Response.json({
     gate: true, signedIn, uid, email, tier, owner, staff, qa, beta, early, seat, notice, offer, terms, rules: { ...rulesForPage(), course: courseForPage() },
-    stripe: st.ok ? { test: st.test, prices: { mid: !!st.prices.mid, full: !!st.prices.full } } : null,
+    stripe: st.ok ? { test: st.test, prices: { mid: !!st.prices.mid, full: !!st.prices.full }, yearly: { mid: st.all.mid.length > 1, full: st.all.full.length > 1 } } : null,
   }, { headers: { "cache-control": "no-store" } });
 };
 
