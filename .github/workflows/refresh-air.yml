@@ -70,14 +70,16 @@ jobs:
           node tools/idtricks_proof.mjs || touch /tmp/la/ids-red
           node tools/seal_owner.mjs --open data/live/gnss
           # the orbit finder's latest result (owner only, sealed on live-drones) for orbit events on the day of military tracks
-          # (tools/trackday_lib.mjs); a test run reads live-drones-test. Missing or unopenable = tracks without events
+          # (tools/trackday_lib.mjs); a test run reads live-drones-test. Missing or unopenable = tracks without events. Fetched
+          # again before every sweep: a run lasts longer than trackday's 15-minute freshness limit
           ODB=${{ github.ref == 'refs/heads/main' && 'live-drones' || 'live-drones-test' }}
-          { git fetch -q --depth=1 origin "$ODB" && git show FETCH_HEAD:orbits.json > /tmp/la/orbits.json && node tools/seal_owner.mjs --open --drop /tmp/la/orbits.json; } 2>/dev/null || rm -f /tmp/la/orbits.json
+          orbits() { { git fetch -q --depth=1 origin "$ODB" && git show FETCH_HEAD:orbits.json > /tmp/la/orbits.json && node tools/seal_owner.mjs --open --drop /tmp/la/orbits.json; } 2>/dev/null || rm -f /tmp/la/orbits.json; }
           git worktree add -q --detach /tmp/lawt
           # airfields for where each flight left from (tools/air_tracks.mjs): OurAirports, public domain; without it paths still work
           curl -sfL --max-time 90 -o /tmp/la/airports.csv https://davidmegginson.github.io/ourairports-data/airports.csv || echo "airfield list not loaded"
           for i in $(seq 1 "$SWEEPS"); do
             rm -rf /tmp/la/out
+            orbits
             if node tools/refresh_air.mjs /tmp/la/out /tmp/la/prev 290; then
               cp /tmp/la/proof/dark-proof.json /tmp/la/out/ 2>/dev/null || true
               rm -rf /tmp/la/prev && cp -r /tmp/la/out /tmp/la/prev
