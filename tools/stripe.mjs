@@ -81,15 +81,32 @@ export function form(obj, pre = "", out = []) {
 }
 
 /** The Checkout Session for one personal plan: a subscription, the user's id on it, Stripe Tax when switched on. */
-export function sessionBody({ price, uid, email, origin, tax, managed, tos }) {
+/** Plan links (2026-12-17): ?plan=full&src=<tag> on an OSAP address opens the plans, and the tag says which post, issue or
+    page the link was in. Only a short lowercase word is kept (letters, digits, dashes): a campaign name, never a person. */
+export function srcTag(s) {
+  const t = String(s == null ? "" : s).trim().toLowerCase();
+  return /^[a-z0-9][a-z0-9-]{0,31}$/.test(t) ? t : null;
+}
+
+/** The price a new checkout opens (2026-12-17, Shane approved "yearly price shown first"): STRIPE_PRICE_<TIER> lists the monthly
+    price first and the yearly second (docs/STRIPE.md). "year" takes the second, anything else the first; null when the
+    period asked for is not set up, so nothing is opened at a price the person did not pick. */
+export function checkoutPrice(all, tier, period) {
+  const list = (all && all[tier]) || [];
+  return (period === "year" ? list[1] : list[0]) || null;
+}
+
+export function sessionBody({ price, uid, email, origin, tax, managed, tos, src }) {
   if (managed) tax = false; // Managed Payments works out the tax itself and refuses automatic_tax
+  const tag = srcTag(src); // which plan link sent the buyer, kept on the subscription so sales can be counted by link
+  const meta = tag ? { osap_uid: uid, osap_src: tag } : { osap_uid: uid };
   return {
     mode: "subscription",
     "line_items": [{ price, quantity: 1 }],
     "client_reference_id": uid,
     "customer_email": email || undefined,
-    "subscription_data": { metadata: { osap_uid: uid } },
-    metadata: { osap_uid: uid },
+    "subscription_data": { metadata: meta },
+    metadata: meta,
     "automatic_tax": tax ? { enabled: "true" } : undefined,
     "managed_payments": managed ? { enabled: "true" } : undefined,
     "billing_address_collection": tax || managed ? "required" : undefined,
