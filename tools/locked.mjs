@@ -37,7 +37,7 @@ export const LOCKED = [
     kind: "SIGINT / planning", groups: ["radar", "geoint"], assets: ["assets/osap-radarcov.js", "assets/osap-radarsite.js"], live: {}, jobs: [],
   },
   {
-    id: "hub", name: "MASINT section (was Radar and GEOINT): the locked sensor layers and tools an account can open, each with its own switch, gathered at the top of Map overlays, with a MASINT button on the map (Shane 12 Dec 2026, renamed 15 Dec)",
+    id: "hub", name: "ELINT and MASINT sections (was Radar and GEOINT): the locked sensor layers and tools an account can open, each with its own switch, gathered at the top of Map overlays, ELINT (radar emitters and their tools) above MASINT (the rest), with an ELINT and a MASINT button on the map (Shane 12 Dec 2026, renamed 15 Dec, ELINT 16 Dec)",
     kind: "SIGINT / GEOINT", groups: ["radar", "geoint"], assets: ["assets/osap-radarhub.js"], live: {}, jobs: [],
   },
   {
@@ -63,6 +63,12 @@ export const LOCKED = [
     kind: "SIGINT / MASINT", groups: [], assets: ["assets/osap-darkfleet.js"], live: {}, jobs: [],
   },
   {
+    // its own feature, owner only and not grantable (the satellite planes grant does not reach it): Shane 16 Dec 2026
+    id: "planeref", name: "Rainbow reference database: satellite rainbow finds matched to broadcasting aircraft, and look-alike classes for finds no broadcast explains (Shane 16 Dec 2026)",
+    kind: "MASINT / IMINT", groups: [], assets: ["assets/osap-planeref.js", "assets/osap-planeref-lib.js"], live: {},
+    data: [/^data\/locked\/planeref-seed\.json$/], jobs: [],
+  },
+  {
     // Tip and cue (Shane 16 Dec 2026): points satellites at where a dark aircraft or ship likely is, so more than awareness
     id: "tipcue", name: "Tip and cue: Sentinel-2, Landsat and Sentinel-1 passes over a gone-dark aircraft's or ship's likely area while dark, checked every hour, and the next expected passes (rules tipcue-v1, Shane 16 Dec 2026)",
     kind: "SIGINT / MASINT / IMINT", groups: [], assets: ["assets/osap-tipcue.js", "assets/osap-tipcue-lib.js"],
@@ -75,6 +81,13 @@ export const LOCKED = [
     kind: "SIGINT / MASINT", groups: [], assets: ["assets/osap-answerkey.js"],
     live: { "live-answerkey": ["answerkey.json", "state.json"] },
     jobs: [".github/workflows/refresh-answerkey.yml"],
+  },
+  {
+    // Identity tricks (Shane 16 Dec 2026, idea 2 of 7): spoofing and ID swaps, so more than awareness
+    id: "idtricks", name: "Identity tricks: the same aircraft address or MMSI in two places at once, impossible aircraft jumps, call signs changed in the air, ships renamed or with a changed IMO, one IMO from two MMSIs (rules idtrick-v1, Shane 16 Dec 2026)",
+    kind: "SIGINT / MASINT", groups: [], assets: ["assets/osap-idtricks.js"],
+    live: { "live-air": ["ids.json"], "live-ais": ["ids.json"] },
+    jobs: [".github/workflows/refresh-air.yml", ".github/workflows/refresh-darkships.yml"],
   },
   {
     id: "airdark", name: "Aircraft gone quiet mid-flight near hot spots",
@@ -98,9 +111,9 @@ export const LOCKED = [
     jobs: [".github/workflows/refresh-drones.yml"],
   },
   {
-    id: "satplanes", name: "Planes found in Sentinel-2 passes",
-    kind: "MASINT / IMINT", groups: ["geoint"], assets: ["assets/osap-satplanes.js", "assets/osap-planes-lib.js", "assets/osap-planes-worker.js"],
-    live: {}, jobs: [],
+    id: "satplanes", name: "Planes found in Sentinel-2 and Landsat 8/9 passes (s2planes-v1, l89planes-v1), and Check this pass: broadcasts around each pass (satpass-v1, match-v1)",
+    kind: "MASINT / IMINT", groups: ["geoint"], assets: ["assets/osap-satplanes.js", "assets/osap-planes-lib.js", "assets/osap-planes-worker.js", "assets/osap-planes-proof.js"],
+    live: { "live-satpass": ["satpass-tw.json", "satpass-gulf.json", "satpass-proof.json", "satpass-req.json"] }, jobs: [".github/workflows/refresh-satpass.yml", ".github/workflows/satpass-request.yml"],
   },
   {
     id: "ugf", name: "North Korea underground facilities as published by CSIS Beyond Parallel and 38 North (source claims, with source, date, link and how each point was placed)",

@@ -30,6 +30,7 @@ import { FIELDS, row, str } from "./air_rows.mjs";
 import { EMERG, RULES as MILPAT } from "./milpat_lib.mjs";
 import * as airdark from "./airdark_lib.mjs";
 import * as airdarkAssess from "./airdark_assess.mjs";
+import * as idtricks from "./idtricks_lib.mjs";
 export { FIELDS, row };
 
 const OUT = process.argv[2] || "air-out";
@@ -110,6 +111,7 @@ async function main() {
   let gN = 0;
   const circ = last.slice(), seen = new Map(), stat = ALL.map((s) => ({ src: s.name, asked: 0, ok: 0, busy: 0, failed: 0, err: "" }));
   const asked = [];
+  const RAW = []; // every row every source answered, before merging (identity tricks: the same address in two places)
   function put(x) {
     const p = seen.get(x[0]);
     if (!p || x[10] > p[10]) {
@@ -138,7 +140,7 @@ async function main() {
         for (const a of r.ac) {
           if (!a.hex || String(a.hex).startsWith("~") || typeof a.lat !== "number" || typeof a.lon !== "number") continue;
           if ((a.seen_pos ?? a.seen ?? 0) > MAX_AGE) continue;
-          n++; put(row(a, si, r.now));
+          n++; { const x = row(a, si, r.now); RAW.push(x.slice()); put(x); }
           if (gnss.add(GS, a)) gN++;
         }
         circ[i] = n;
@@ -239,6 +241,14 @@ async function main() {
   const TDn = trackday.step(TD, [...seen.values()], nowS, ORB);
   fs.writeFileSync(path.join(OUT, "trackday.json"), JSON.stringify(TDn));
   console.log("trackday: " + Object.keys(TDn.ac).length + " aircraft, orbit finder " + (TDn.orbits.used ? TDn.orbits.flagged + " flagged now (" + TDn.orbits.rules + ")" : "not used: " + TDn.orbits.why));
+  // identity tricks (tools/idtricks_lib.mjs, rules idtrick-v1, owner only, sealed as ids.json): the same address in two places in
+  // this sweep, a jump no aircraft could fly since the last sweep, a call sign changed in the air; with the planted case's result
+  let IDS = null;
+  try { IDS = JSON.parse(fs.readFileSync(path.join(PREV, "ids.json"), "utf8")); } catch (e) { IDS = null; }
+  const idNew = idtricks.airSweep(RAW, prevRows, seen, nowS, ALL.map((s) => s.name)), idProof = idtricks.proof();
+  const idKept = idtricks.keep(IDS && IDS.schema === idtricks.SCHEMA ? IDS.events : [], idNew, nowS);
+  fs.writeFileSync(path.join(OUT, "ids.json"), JSON.stringify(idtricks.publish(idKept, built, idProof, ALL.map((s) => ({ id: s.id, name: s.name, site: s.site, licence: s.licence, nc: s.nc })))));
+  console.log("identity tricks (" + idtricks.RULES + "): " + idNew.length + " new, " + idKept.length + " kept; planted case " + (idProof.ok ? "fired" : "DID NOT FIRE"));
   fs.writeFileSync(path.join(OUT, "dark.json"), JSON.stringify(airdark.publish(AD, built, ALL.slice(0, OI).map((s) => ({ id: s.id, name: s.name, site: s.site, licence: s.licence, nc: s.nc, track: s.track })))));
   const total = seen.size, ages = [...seen.values()].map((x) => nowS - x[10]).sort((a, b) => a - b);
   const index = {
