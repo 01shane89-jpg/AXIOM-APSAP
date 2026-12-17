@@ -7,9 +7,11 @@
 ["w1577315926",-9.84967,161.97192,"sb",{"name":"permininent","amenity":"hospital","healthcare":"hospital"}],
 ["w1577595840",-9.5175,161.29072,"sb",{"name":"Uhu Clinic","amenity":"hospital","healthcare":"hospital","healthcare:speciality":"general;community","operator":"MHMS"}],
 ["w1578101592",-9.16976,160.92567,"sb",{"name":"St. Peter Cinic","amenity":"hospital","healthcare":"hospital","healthcare:speciality":"nurse","emergency":"yes","operator":"Government","addr:street":"Farisi Village","addr:city":"Malaita Province"}],
+["w1582599200",-9.5976,161.3996,"sb",{"name":"Afio Hospital","amenity":"hospital","healthcare":"hospital"}],
 ["w205518933",-9.19114,160.94914,"sb",{"name":"Afutara","aeroway":"aerodrome","icao":"AGAF","iata":"AFT","wikidata":"Q3502455"}],
 ["w205621666",-9.42917,160.05118,"sb",{"name":"Honiara International Airport","name:en":"Honiara International Airport","aeroway":"aerodrome","icao":"AGGH","iata":"HIR","wikidata":"Q859876"}],
 ["w205667274",-9.86154,160.82574,"sb",{"name":"Marau Airport","aeroway":"aerodrome","icao":"AGGU","iata":"RUS","wikidata":"Q1030716"}],
+["w259729868",-8.8695,161.00436,"sb",{"name":"Atoifi SDA","amenity":"hospital","healthcare":"hospital"}],
 ["w705014877",-9.28799,161.24503,"sb",{"name":"Masupa clinic","amenity":"clinic","healthcare":"clinic"}],
 ["w742089666",-9.41831,160.05165,"sb",{"aeroway":"helipad"}],
 ["w835456535",-9.64133,161.42528,"sb",{"name":"Parasi Airport","aeroway":"aerodrome","icao":"AGGP","iata":"PRS","wikidata":"Q12270098"}]]
