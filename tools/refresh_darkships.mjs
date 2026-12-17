@@ -22,6 +22,7 @@ import { SOURCES, MAX_BYTES, covers, fromDigitraffic, fromAishub, fromStations, 
 import { SANC_SCHEMA, SANC_SOURCE, SANC_MAX_AGE_H, SANC_MAX_BYTES, parseSdnVessels, sanctionsMatcher } from "./vessel_sanctions.mjs";
 import { usable, COMMERCIAL } from "./nc_strip.mjs";
 import { runPlanted } from "./darkships_planted.mjs";
+import { s1Snap } from "./s1_snap.mjs";
 
 const [OUT, PREV] = process.argv.slice(2);
 if (!OUT) { console.error("usage: node tools/refresh_darkships.mjs OUT_DIR [PREV_DIR]"); process.exit(2); }
@@ -136,7 +137,12 @@ for (const b of BOXES) {
 // dark-v2: one context from everything heard this sweep, every box and the water between them (a ship that sailed out of one box
 // into another, or out of every box but still in a source's area, is heard, not quiet), then each box is swept with it
 const land = landMask(readJson(new URL("./darkships_landmask.json", import.meta.url).pathname)); // landmask-v1; null = learned sea map only
-const ctx = sweepContext(state, mergeFeatures([...Object.values(areaFeats), ...toSweep.flatMap((x) => x[2])]), now, land);
+const allFeats = mergeFeatures([...Object.values(areaFeats), ...toSweep.flatMap((x) => x[2])]);
+const ctx = sweepContext(state, allFeats, now, land);
+// radar ships (s1ships-v1, tools/s1_snap.mjs): keep the Fintraffic reports heard around each expected Sentinel-1 pass over an
+// AIS-covered radar area, for tools/refresh_s1ships.mjs; a failure here never stops the sweep (logged as a count, no data)
+let s1 = null;
+try { s1 = await s1Snap(state, allFeats, now, [...ctx.gcover], fetch, owHeaders()); } catch (e) { s1 = { error: String(e.message || e).slice(0, 80) }; }
 for (const [b, row, lists] of toSweep) {
   const s = sweepBox(state, b, mergeFeatures(lists), now, match, ctx);
   Object.assign(row, { ok: true, fixes: s.fixes, cells: s.cells, steady: s.steady, quiet: s.quiet.length, explained: s.explained.length });
@@ -177,6 +183,7 @@ console.log("sources: " + srcs.map((r) => r.id + (r.skipped ? " skipped (" + r.s
 console.log(`darkships ${RULES}: ${ok}/${boxes.length} boxes answered; ${counts.quiet} gone quiet, ${fresh.length} new events ` +
   `(${counts.reappeared} reappeared, ${counts.jump} jumps kept); ${counts.explained} explained; grades H/M/L ${counts.grade_high}/${counts.grade_moderate}/${counts.grade_low}; sea map ${body.sea.cells} cells${ctx.seaOk ? "" : " (learning)"}; sanctions list ${sanc ? sanc.vessels.length + " vessels" : "missing"}` +
   `${sancErr ? " (refresh failed: " + sancErr + ")" : ""}, ${counts.sanc} matches; ` + boxes.map((x) => x.id + (x.ok ? ` [${x.srcs.join("+")}] ${x.fixes}/${x.steady}c/${x.quiet}q` : x.nosrc ? " no source" : " failed: " + x.error)).join(", "));
+console.log("radar ship AIS snapshots: " + (s1 && s1.error ? "FAILED (" + s1.error + ")" : (s1 ? s1.snaps : 0) + " due now" + (s1 && s1.planned ? ", pass plan refreshed" : "") + (s1 && s1.owErr ? ", " + s1.owErr : "") + ", " + Object.keys(state.s1ais || {}).length + " kept"));
 console.log("planted case " + (proof.v || "") + ": " + (proof.ok ? "flagged as it must (proved able to fire)" : "::error::NOT flagged" + (proof.error ? " (" + proof.error + ")" : "") + (proof.flagged && !proof.control ? " (control also flagged)" : "")) + "; last proved " + (proof.last_ok || "never"));
 if (body.off) console.log("::warning::Ships gone quiet is OFF: no ship source OSAP may use in this version is set up. Nothing is watched, so 0 means not checked.");
 const noSrc = boxes.filter((x) => x.nosrc).length;
