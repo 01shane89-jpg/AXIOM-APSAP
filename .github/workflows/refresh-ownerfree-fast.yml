@@ -1,0 +1,66 @@
+name: Refresh fast free sources for the owner's account
+
+# Free sources on the owner's account, part 2b (docs/LOCKED_FEATURES.md; Shane 16 Dec 2026: "Add all the free data feeds to my
+# unsold locked account"; 17 Dec 2026: "turn on the marine traffic and full non-commercial use data feeds accessable only to me
+# and not for sale"). The paid version's live jobs do not even ask the feeds below (their terms are non-commercial). The owner's
+# account is not sold, so this job asks them here every 30 minutes, in its own checkout, with nothing stripped, and pushes a
+# sealed copy of every file that holds their records to live-ownerfree-fast (tools/owner_twin_publish.sh). osap-data.js serves
+# those copies, opened, to the owner's account only; a copy over 3 hours old is not used. Nothing here is committed to main.
+# Feeds (all already in the code, tagged nc; the paid version skips them):
+#   IMB Piracy Reporting Centre, ReCAAP ISC incident list, UKHO NAVAREA I and UK coastal warnings  (tools/refresh_more.mjs,
+#   tools/refresh_warngeo.mjs; then the incident registry), MeteoAlarm and the other nc weather warnings (tools/refresh_warnings.mjs),
+#   the nc dense open-data feeds such as WMO and PDC (tools/refresh_dense.mjs).
+# No API keys are given to this job: no Claude calls, and translation uses only the translations already cached in the repository.
+# Never here: OpenSky Network and SIPRI (their terms bar company use even internally); owner_twin.mjs refuses a file from either.
+on:
+  schedule:
+    - cron: "26,56 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: refresh-ownerfree-fast-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  fast:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      # the free version: every source is asked (this job's output is sealed for the owner, never committed to main)
+      OSAP_COMMERCIAL: ""
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: ${{ github.ref }}
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 20
+      - name: Piracy, maritime security and navigational warnings (IMB, ReCAAP, UKHO and the rest)
+        timeout-minutes: 7
+        run: |
+          npm install --no-save --no-audit --no-fund pdfjs-dist@4.10.38 >/dev/null 2>&1 || echo "pdfjs-dist not installed"
+          node tools/refresh_more.mjs
+        continue-on-error: true
+      - name: Update the incident registry with them
+        timeout-minutes: 2
+        run: node tools/incident_registry.mjs
+        continue-on-error: true
+      - name: Sea and airspace warning shapes (UKHO included)
+        timeout-minutes: 4
+        run: node tools/refresh_warngeo.mjs
+        continue-on-error: true
+      - name: Official weather warnings (MeteoAlarm included)
+        timeout-minutes: 10
+        run: node tools/refresh_warnings.mjs
+        continue-on-error: true
+      - name: Dense open-data feeds (the non-commercial ones included)
+        timeout-minutes: 14
+        run: |
+          npm install --no-save --no-audit --no-fund h3-js@4 >/dev/null 2>&1 || true
+          node tools/refresh_dense.mjs
+        continue-on-error: true
+      - name: Seal and publish the owner's copies
+        run: bash tools/owner_twin_publish.sh live-ownerfree-fast data/live data/history

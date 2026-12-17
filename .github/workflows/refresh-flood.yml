@@ -536,6 +536,14 @@ jobs:
           STEP_OUTCOMES: "Local news=${{ steps.news.outcome }};News search index=${{ steps.newsindex.outcome }};Story coverage and spikes=${{ steps.newsbuilt.outcome }}"
         run: node tools/health.mjs build
         continue-on-error: true
+      # Free sources on the owner's account (docs/LOCKED_FEATURES.md): the headlines of non-commercial outlets are read above
+      # and taken out by the strip below; first a sealed copy of the news files that hold them goes to live-ownerfree-news, which
+      # osap-data.js serves to the owner's account only. Never changes a working file; a failure here never stops the refresh.
+      - name: Seal the owner's copy of the news before the strip (owner's account only)
+        if: ${{ github.ref == 'refs/heads/main' && vars.OSAP_COMMERCIAL == 'true' && steps.news.outcome == 'success' }}
+        timeout-minutes: 4
+        run: bash tools/owner_twin_publish.sh live-ownerfree-news data/live/news.js data/live/news
+        continue-on-error: true
       # sold version only (tools/nc_strip.mjs): with the repository variable OSAP_COMMERCIAL set to true, non-commercial
       # sources are taken out of the files before they are committed
       - name: Strip non-commercial sources (sold version only)
