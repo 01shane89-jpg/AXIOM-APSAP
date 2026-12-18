@@ -62,7 +62,7 @@ jobs:
       - name: Planted slowdown must turn the run red
         run: |
           set +e
-          SITES="last=.,now=." RUNS=1 PLANT=now ONLY=load_today,tap_search,tap_basemap OUT=planted.json node tools/speed_week.mjs
+          SITES="last=.,now=." RUNS=1 PLANT=now ONLY=load_today,tap_country,tap_basemap OUT=planted.json node tools/speed_week.mjs
           code=$?
           set -e
           node -e '

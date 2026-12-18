@@ -5,7 +5,7 @@
 //
 //   SITES="last=../lastweek,now=." RUNS=5 OUT=speed-week.json node tools/speed_week.mjs
 //
-// PLANT=now adds a planted slowdown to that site (300 ms on every tap, 800 ms before the page starts): the run must then come out
+// PLANT=now adds a planted slowdown to that site (300 ms on every tap, 2 s before the page starts): the run must then come out
 // red, which proves the check can fire (Shane 16 Dec 2026: every detector proves it can fire). ONLY=a,b limits the measures.
 // Exit 1 when anything got slower or did not finish. Writes the markdown table to stdout (and GITHUB_STEP_SUMMARY when set).
 import { createServer } from "node:http";
@@ -50,8 +50,8 @@ function initScript(plant) {
   try { new PerformanceObserver((l) => { for (const e of l.getEntries()) window.__swLong.push([e.startTime, e.duration]); }).observe({ type: "longtask", buffered: true }); } catch (e) {}
   if (plant) {
     const spin = (ms) => { const t = Date.now(); while (Date.now() - t < ms) {} };
-    spin(800); // before any of the page's own scripts: every open starts 0.8 s late
-    addEventListener("click", () => spin(300), true);
+    spin(2000); // before any of the page's own scripts: every open starts 2 s late (well past one run's noise of about 0.8 s)
+    addEventListener("pointerdown", () => spin(300), true); // first thing on every tap, before the app's own handlers
   }
 }
 
@@ -121,7 +121,8 @@ async function tap(p, site, t) {
   await settled(p, site, "#th");
   await p.evaluate((sel) => {
     window.__swT0 = null;
-    addEventListener("pointerdown", () => { if (window.__swT0 == null) window.__swT0 = performance.now(); }, { capture: true, once: true });
+    /* the event's own time stamp (when the finger came down), not when this listener ran: another listener may run first */
+    addEventListener("pointerdown", (e) => { if (window.__swT0 == null) window.__swT0 = e.timeStamp; }, { capture: true, once: true });
     const seen = (e) => { if (!e) return false; const r = e.getBoundingClientRect(), cs = getComputedStyle(e); return r.width > 0 && r.height > 0 && cs.visibility !== "hidden" && cs.display !== "none"; };
     window.__swDone = new Promise((res) => {
       const t1 = performance.now();
