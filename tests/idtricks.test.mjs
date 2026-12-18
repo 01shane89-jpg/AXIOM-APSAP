@@ -52,7 +52,18 @@ const M = (...rs) => new Map(rs.map((x) => [x[0], x]));
   I.shipSweep([f("230000005", 60, 25, T, "A", "9333333")], m3, T * 1000);
   const two2 = I.shipSweep([f("230000006", 55, 20, T + 600, "B", "9333333")], m3, (T + 600) * 1000);
   ok(two2.length === 1 && two2[0].k === "imo_two_mmsi" && two2[0].others[0][0] === "230000005", "ships: one IMO from two MMSIs is flagged, naming the other");
-  ok(I.shipSweep([f("230000005", 60, 25, T + 900, "A", "9333333")], m3, (T + 900) * 1000).filter((e) => e.k === "imo_two_mmsi").length === 1, "ships: the first MMSI heard again also sees the other one");
+  // idtrick-v2: a pair is flagged once, not again every sweep while both stay heard (the noise seen once Open Waters joined)
+  ok(I.shipSweep([f("230000005", 60, 25, T + 900, "A", "9333333")], m3, (T + 900) * 1000).filter((e) => e.k === "imo_two_mmsi").length === 0, "ships: the same IMO pair heard again is not flagged a second time");
+  ok(I.shipSweep([f("230000006", 55, 20, T + 1500, "B", "9333333"), f("230000005", 60, 25, T + 1500, "A", "9333333")], m3, (T + 1500) * 1000).filter((e) => e.k === "imo_two_mmsi").length === 0, "ships: both MMSIs heard in the same later sweep: still not flagged again");
+  const third = I.shipSweep([f("230000007", 50, 10, T + 2100, "C", "9333333")], m3, (T + 2100) * 1000).filter((e) => e.k === "imo_two_mmsi");
+  ok(third.length === 1 && third[0].others.length === 2, "ships: a third MMSI on that IMO is a new pair and is flagged, naming both others");
+  ok(I.shipSweep([f("230000005", 60, 25, T + 8 * 86400, "A", "9333333"), f("230000006", 55, 20, T + 8 * 86400, "B", "9333333")], m3, (T + 8 * 86400) * 1000).filter((e) => e.k === "imo_two_mmsi").length === 1, "ships: a pair reported over 7 days ago can be flagged again");
+  const pad = {};
+  I.shipSweep([f("230000008", 60, 25, T, "TSIRKON", "")], pad, T * 1000);
+  ok(I.shipSweep([f("230000008", 60, 25, T + 300, "TSIRKON 0", "")], pad, (T + 300) * 1000).length === 0 && I.shipSweep([f("230000008", 60, 25, T + 600, "TSIRKON@@@", "")], pad, (T + 600) * 1000).length === 0, "ships: AIS name padding from another source ('TSIRKON 0', 'TSIRKON@@@') is not a rename");
+  const num = {};
+  I.shipSweep([f("230000009", 60, 25, T, "MSC 10", "")], num, T * 1000);
+  ok(I.shipSweep([f("230000009", 60, 25, T + 300, "MSC 1", "")], num, (T + 300) * 1000).filter((e) => e.k === "id_change").length === 1, "ships: a real number change at the end of a name ('MSC 10' to 'MSC 1') is still a rename");
 }
 
 /* ---------- keeping ---------- */
@@ -89,7 +100,7 @@ const M = (...rs) => new Map(rs.map((x) => [x[0], x]));
   const st = JSON.parse(fs.readFileSync(path.join(out, "state.json"), "utf8"));
   ok(r.status === 0 && j && j.schema === I.SCHEMA && j.proof.ok && j.events.length === 1 && j.events[0].id === "230000009", "ship sweep: ids.json written with the planted-case result, earlier events kept");
   ok(st.idt && typeof st.idt === "object", "ship sweep: the identity memory is kept in the job's state");
-  ok(/identity tricks \(idtrick-v1\): 0 new, 1 kept; planted case fired/.test(r.stdout) && !/230000009/.test(r.stdout), "ship sweep log: counts only");
+  ok(/identity tricks \(idtrick-v2\): 0 new, 1 kept; planted case fired/.test(r.stdout) && !/230000009/.test(r.stdout), "ship sweep log: counts only");
   fs.rmSync(tmp, { recursive: true, force: true });
 }
 {
