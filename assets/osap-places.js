@@ -1013,6 +1013,9 @@
     /* of: as stored (one folder = its id, several = a list) */
     state: function () { var s = read(), p = pack(s); return { folders: s.folders.slice(), of: p.of, off: s.off, hide: s.hide, routesDrawn: rLayer.getLayers().length }; },
     newFolder: newFolder, addOpen: addOpen,
+    /* the folder list as <option>s ("" = My places top level) and a folder's name, for other tools' Save forms (assets/osap-aoi.js,
+       assets/osap-draw.js) so what is saved lands in the folder the analyst picks */
+    folderOptions: function (cur) { return folderOpts(read(), cur || ""); }, folderName: function (fid) { var f = byId(read())[fid]; return f ? f.name : ""; },
     /* switch a map layer by its tree key with its own switch (the desktop column's Map layers list) */
     setLayer: function (key, on) { var x = layerRows().filter(function (r) { return r.key === key; })[0]; if (x && !x.el.disabled && x.el.checked !== !!on) x.el.click(); return !!x; }, layers: function () { return layerRows().map(function (x) { return { key: x.key, name: x.name, section: x.section, on: !!x.el.checked, off: !!x.el.disabled, locked: x.locked }; }); },
     move: function (key, fid, from) { moveItem(key, fid, from); }, addRef: addRef, removeRef: removeRef, setColor: setColor, colorOf: colorOf, MAX_DEPTH: MAX_DEPTH,

@@ -798,6 +798,8 @@ html.phone .rvlist{overflow:visible;padding:8px 0 12px}
 .areasz{width:0!important;height:0!important;display:flex;justify-content:center;align-items:flex-start;pointer-events:none!important}
 .areasz span{flex:none;white-space:nowrap;margin-top:16px;padding:3px 8px;border-radius:4px;background:var(--surface);color:var(--ink);border:1px solid var(--line);box-shadow:0 1px 3px rgba(0,0,0,.35);font:600 12px/1.25 system-ui,-apple-system,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased}
 #map.area-drawing .areasz{display:none}
+/* the drawn shape's delete button and size label show only while the shape is picked (just drawn, being edited, or tapped) */
+#map:not(.area-sel) .areadel,#map:not(.area-sel) .areasz{display:none}
 .areahsz{display:block;font-weight:600;color:var(--ink);margin-top:2px}.areahsz:empty{display:none}
 #map.area-drawing .dshint,#map.area-editing .dshint,#map.pop-open .dshint{display:none}
 .leaflet-container.area-drawing{cursor:crosshair;touch-action:none}
@@ -8338,7 +8340,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
     if (kind !== undefined) { AREA_ST.kind = kind || ""; AREA_ST.rot = 0; areaStSave(); }
     AREA = P && P.length >= 3 ? P.map(function (p) { return [Math.round(p[0] * 1e5) / 1e5, Math.round(p[1] * 1e5) / 1e5]; }) : null;
     try { if (AREA) localStorage.setItem(AREA_KEY, JSON.stringify(AREA)); else localStorage.removeItem(AREA_KEY); } catch (e) {}
-    if (!AREA) editEnd();
+    if (!AREA) { editEnd(); areaPickSet(false); }
     areaShow(); areaUi(); rvSoon();
     if (areaEdit) editHandles();
   }
@@ -8524,7 +8526,31 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
     e.preventDefault(); e.stopPropagation();
     if (t && t.closest(".areadel")) { drawEndT = Date.now(); areaDelete(); }
   }, true);
-  function editStart() { if (!AREA) return; drawEnd(true); areaEdit = { lay: L.layerGroup().addTo(map), drag: null }; mapEl.classList.add("area-editing"); editHandles(); areaUi(); }
+  function editStart() { if (!AREA) return; drawEnd(true); areaEdit = { lay: L.layerGroup().addTo(map), drag: null }; mapEl.classList.add("area-editing"); areaPickSet(true); editHandles(); areaUi(); }
+  /* the shape's own controls (red delete button, size label) and saved areas' labels stay off the map until the analyst taps the
+     shape (Shane 18 Dec 2026: "the label and other controls related to that area need to go away unless I click on that area").
+     A tap inside the drawn shape picks it; a tap anywhere else on the map puts them away again. Drawing or editing a shape picks
+     it. The outline and fill always show. The same tap is announced as "osap-map-tap" for the saved areas (assets/osap-aoi.js).
+     A tap is a press and lift within 10 px and 700 ms with one finger, so panning and pinching never count; nothing is stopped,
+     so a report under the tap still opens */
+  var areaPick = false;
+  function areaPickSet(v) { areaPick = !!v && !!AREA; map.getContainer().classList.toggle("area-sel", areaPick); }
+  function inPolyW(lat, lon, P) { return inPoly(lat, lon, P) || inPoly(lat, lon - 360, P) || inPoly(lat, lon + 360, P); }
+  var tapDown = null, tapN = 0;
+  mapEl.addEventListener("pointerdown", function (e) { tapN++; tapDown = tapN === 1 && e.isPrimary !== false ? { id: e.pointerId, x: e.clientX, y: e.clientY, t: Date.now() } : null; }, true);
+  function tapGone() { tapN = Math.max(0, tapN - 1); }
+  mapEl.addEventListener("pointercancel", function () { tapGone(); tapDown = null; }, true);
+  mapEl.addEventListener("pointerup", function (e) {
+    var d = tapDown; tapGone();
+    if (!d || d.id !== e.pointerId) return;
+    tapDown = null;
+    if (Math.abs(e.clientX - d.x) > 10 || Math.abs(e.clientY - d.y) > 10 || Date.now() - d.t > 700 || areaDraw) return;
+    var t = e.target;
+    if (t && t.closest && t.closest(".leaflet-control,.areah,.areadel,.aoilbl,.leaflet-popup,button,a,input,select,textarea,label,[role=button],[role=dialog]")) return;
+    var ll = map.mouseEventToLatLng(e);
+    if (!areaEdit) areaPickSet(!!AREA && inPolyW(ll.lat, ll.lng, AREA));
+    try { window.dispatchEvent(new CustomEvent("osap-map-tap", { detail: { lat: ll.lat, lng: ll.lng } })); } catch (x) {}
+  }, true);
   function editEnd() { if (!areaEdit) return; if (areaEdit.drag) map.dragging.enable(); map.removeLayer(areaEdit.lay); areaEdit = null; mapEl.classList.remove("area-editing"); }
   function hexOk(v) { return /^#[0-9a-f]{6}$/i.test(v) ? v : ""; }
   function hexOf(v) { if (hexOk(v)) return v; var c = document.createElement("canvas").getContext("2d"); c.fillStyle = v; return hexOk(c.fillStyle) || "#1f5f8b"; }
@@ -10150,7 +10176,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
     } };
   /* what the area summary (assets/osap-areasum.js) reads; it never writes back. setArea is for the saved NAI/TAI areas
      (assets/osap-aoi.js): "Use as map filter" makes a saved shape the drawn area, as drawing it again would */
-  window.TSAP.areaApi = { area: function () { return AREA; }, style: function () { return { kind: AREA_ST.kind, rot: AREA_ST.rot, fill: stFill(), op: AREA_ST.op, line: stLine(), w: AREA_ST.w, dash: AREA_ST.dash }; }, swatches: function () { return AREA_SW.map(function (c) { return c.slice(); }); }, dashOf: dashOf, zoomW: zoomW, setArea: function (P) { areaSet(P, ""); }, size: areaSize, inPoly: inPoly, inPeriod: inPeriod, inPeriodDate: inPeriodDate, periodLabel: periodLabel,
+  window.TSAP.areaApi = { area: function () { return AREA; }, style: function () { return { kind: AREA_ST.kind, rot: AREA_ST.rot, fill: stFill(), op: AREA_ST.op, line: stLine(), w: AREA_ST.w, dash: AREA_ST.dash }; }, swatches: function () { return AREA_SW.map(function (c) { return c.slice(); }); }, dashOf: dashOf, zoomW: zoomW, setArea: function (P) { areaSet(P, ""); }, size: areaSize, inPoly: inPoly, inPolyW: inPolyW, picked: function () { return areaPick; }, pick: function (v) { areaPickSet(v); }, inPeriod: inPeriod, inPeriodDate: inPeriodDate, periodLabel: periodLabel,
     records: function () { return R; }, neighbours: function () { return XR; }, fmtTs: fmtTs, xbHref: xbHref, select: select, fingerprint: fingerprint,
     fingerprints: function () { return FP; }, layerName: function (l) { return LBY[l] ? LBY[l].name : l || ""; }, status: function (r) { return (STATE[r.type] || [r.type || ""])[0]; },
     countryName: function (c) { return flagOf(c) + " " + cName(c); },
