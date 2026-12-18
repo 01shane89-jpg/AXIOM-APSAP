@@ -135,9 +135,13 @@ async function tap(p, site, t) {
   const el = t.tap ? p.locator(t.tap) : p.getByRole("button", { name: t.button, exact: true }).filter({ visible: true });
   /* a tap at the button's place on screen, as a finger would. Playwright's own tap scrolls the button into view first,
      and on the phone tool rail that tap missed about one time in two (18 Dec 2026, "element is not visible" after the scroll) */
-  await el.first().waitFor({ state: "visible", timeout: 10000 });
-  const box = await el.first().boundingBox();
-  if (!box) throw new Error(`${t.tap || t.button} has no place on screen`);
+  let box = null; // the rail can redraw its buttons just as the page settles: look again until one stays put
+  for (let i = 0; i < 40 && !(box && box.width > 0); i++) {
+    await el.first().waitFor({ state: "visible", timeout: 10000 });
+    box = await el.first().boundingBox().catch(() => null);
+    if (!(box && box.width > 0)) await p.waitForTimeout(100);
+  }
+  if (!(box && box.width > 0)) throw new Error(`${t.tap || t.button} has no place on screen`);
   await p.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
   return p.evaluate(() => window.__swDone).catch(() => null);
 }
