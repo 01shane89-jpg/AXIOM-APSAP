@@ -16,7 +16,7 @@ import { CURRENCY, A3, SHARED, RULES, fxDates, fxBlock, csvObjects, wfpItems, pi
 
 const OUT = process.env.ECON_OUT || "data/live/econ";
 const NOW = Date.now(), STAMP = new Date(NOW).toISOString().slice(0, 16) + "Z";
-const UA = "AXIOM-OSAP econ refresh (+https://github.com/01shane89-jpg/AXIOM-APSAP)";
+const UA = "AXIOM-OSAP econ refresh (+https://osap.axiom-intelligence-systems.com/)";
 const log = (...a) => console.log(...a);
 
 async function get(url, { type = "json", timeout = 60000, tries = 2 } = {}) {

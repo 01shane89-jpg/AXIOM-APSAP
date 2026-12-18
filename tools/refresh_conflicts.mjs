@@ -25,10 +25,10 @@ import { dropSuspectMt } from "./mt_guard.mjs";
 const PROBE = process.env.PROBE === "1", ONLY = (process.env.CONFLICTS || "").split(",").filter(Boolean);
 const TIMEOUT = 25000, KEEP_DAYS = 180, CAP = 900, UCDP_DAYS = 400, OUT = "data/live/conflicts";
 const stamp = new Date().toISOString().slice(0, 16).replace("T", " ") + "Z", NOW = Date.now();
-const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0 Safari/537.36 (AXIOM-OSAP conflict refresh; +https://01shane89-jpg.github.io/AXIOM-APSAP/)";
+const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0 Safari/537.36 (AXIOM-OSAP conflict refresh; +https://osap.axiom-intelligence-systems.com/)";
 // Some publishers turn away a browser-style user agent from a data-centre address but serve OSAP's plain, honest name
 // (The Guardian answers HTTP 403 to the line above and 200 to this one; seen in the 16 Dec 2026 SITREP gaps).
-const UA_PLAIN = "AXIOM-OSAP conflict refresh (+https://01shane89-jpg.github.io/AXIOM-APSAP/)";
+const UA_PLAIN = "AXIOM-OSAP conflict refresh (+https://osap.axiom-intelligence-systems.com/)";
 const PLAIN_UA_HOST = /(^|\.)theguardian\.com$/i;
 const uaFor = (url) => { try { return PLAIN_UA_HOST.test(new URL(url).hostname) ? UA_PLAIN : UA; } catch (e) { return UA; } };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
