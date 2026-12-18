@@ -52,7 +52,16 @@
   var REF_RE = /^(ly|ds|rp|ar):/;
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function jget(k, d) { try { var v = JSON.parse(localStorage.getItem(k) || "null"); return v == null ? d : v; } catch (e) { return d; } }
-  function jset(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } }
+  /* false when this browser would not store it. A full store (about 5 MB per site) first lets go of the neighbour-report caches
+     (index.html "asap-xrecs-*", fetched again when needed) and tries once more, as saved points do (assets/osap-atak.js): the
+     analyst's own folders must not lose to a cache (Shane's tree import of 18 Dec 2026 failed on a full store) */
+  function freeCaches() { try { var ks = []; for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (k && k.indexOf("asap-xrecs-") === 0) ks.push(k); } ks.forEach(function (k) { localStorage.removeItem(k); }); } catch (e) {} }
+  function jset(k, v) {
+    var t = JSON.stringify(v);
+    try { localStorage.setItem(k, t); return true; } catch (e) {}
+    freeCaches();
+    try { localStorage.setItem(k, t); return true; } catch (e) { return false; }
+  }
   function toast(t) { if (W.OSAP_ATAK && W.OSAP_ATAK.toast) W.OSAP_ATAK.toast(t); }
   function obj(o) { return o && typeof o === "object" && !Array.isArray(o) ? o : {}; }
 
@@ -793,7 +802,7 @@
       (Array.isArray(R[k]) ? R[k] : [R[k]]).forEach(function (f) { if (typeof f === "string" && by[f] && refs(s, k).indexOf(f) < 0) { fileRef(s, k, f); nr++; } });
     });
     (Array.isArray(o.hide) ? o.hide : []).forEach(function (k) { if (HIDE_RE.test(k) && have[k]) s.hide[k] = 1; });
-    write(s);
+    if (!write(s)) throw new Error("this browser's storage for OSAP is full, so nothing was changed.");
     return "Tree imported: " + nf + " folder" + (nf === 1 ? "" : "s") + " added, " + nr + " item" + (nr === 1 ? "" : "s") + " filed" + (miss ? ". " + miss + " item" + (miss === 1 ? " is" : "s are") + " not on this device and were left out (import its workspace first)" : "") + ". Nothing was copied.";
   }
   /* KML in: its Folders become folders under one named after the file; a Placemark OSAP exported (osap_key) for an item this
@@ -817,7 +826,7 @@
     }
     R.pts.forEach(function (x) { one(x, "pt", newP); });
     R.shapes.forEach(function (x) { one(x, "sh", newS); });
-    write(s);
+    if (!write(s)) throw new Error("this browser's storage for OSAP is full, so nothing was changed.");
     var got = W.OSAP_WS.addParsed(newP, newS), kept = {};
     got.pts.concat(got.shapes).forEach(function (x) { kept[x.id] = 1; });
     s = read();
@@ -827,7 +836,7 @@
       if (d.x._vis === false) s.hide[key] = 1;
     });
     var by = byId(s); if (by[top]) s.open[top] = 1;
-    write(s);
+    if (!write(s)) throw new Error("the items came in but this browser's storage for OSAP is full, so they could not be filed in folders.");
     D.dispatchEvent(new Event("osap:points"));
     var nNew = got.pts.length + got.shapes.length, left = newP.length + newS.length - nNew;
     return "Imported " + file + " into My places: " + nNew + " new item" + (nNew === 1 ? "" : "s") + (nr ? ", " + nr + " already here filed (not copied)" : "") + (left ? ", " + left + " left out (saved items are full)" : "") + (R.skipped ? ", " + R.skipped + " without a usable location skipped" : "") + ".";

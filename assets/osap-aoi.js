@@ -25,7 +25,15 @@
   function cc() { var a = A(); return a ? a.cc : (window.TSAP && window.TSAP.country) || ""; }
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function lsGet(k, d) { try { var v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }
-  function lsSet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } }
+  /* a full store first lets go of the neighbour-report caches ("asap-xrecs-*", fetched again when needed) and tries once more,
+     as saved points do (assets/osap-atak.js) */
+  function lsSet(k, v) {
+    var t = JSON.stringify(v);
+    try { localStorage.setItem(k, t); return true; } catch (e) {}
+    /* keys listed first, then removed: the key order can change as keys go */
+    try { var ks = []; for (var i = 0; i < localStorage.length; i++) { var x = localStorage.key(i); if (x && x.indexOf("asap-xrecs-") === 0) ks.push(x); } ks.forEach(function (x) { localStorage.removeItem(x); }); } catch (e) {}
+    try { localStorage.setItem(k, t); return true; } catch (e) { return false; }
+  }
   function newId() { var b = new Uint8Array(6); crypto.getRandomValues(b); return "aoi-" + Date.now().toString(36) + Array.prototype.map.call(b, function (x) { return (x % 36).toString(36); }).join(""); }
   function clean(s, n) { return String(s == null ? "" : s).replace(/[\u0000-\u001f\u007f]+/g, " ").replace(/\s+/g, " ").trim().slice(0, n); }
   function cleanNotes(s) { return String(s == null ? "" : s).replace(/[\u0000-\u0009\u000b-\u001f\u007f]+/g, " ").trim().slice(0, 1000); }
@@ -391,7 +399,8 @@
       if (list.length >= MAX_AREAS) return;
       list.push(a); added++;
     });
-    put(list); draw();
+    if ((added || updated) && !put(list)) return { err: "Not imported: this browser's storage for OSAP is full." };
+    draw();
     return { added: added, updated: updated, same: same };
   }
   function importFile(file, done) {
@@ -402,7 +411,7 @@
       var o; try { o = JSON.parse(String(r.result)); } catch (e) { done("That file is not valid GeoJSON."); return; }
       var res = fromGeo(o, cc()); if (res.err) { done(res.err); return; }
       if (!res.list.length) { done("No polygon areas found in that file" + (res.skipped ? " (" + res.skipped + " other shapes skipped)." : ".")); return; }
-      var m = merge(res.list);
+      var m = merge(res.list); if (m.err) { done(m.err); return; }
       done("Imported: " + m.added + " new, " + m.updated + " updated, " + m.same + " already here" + (res.skipped ? ", " + res.skipped + " shapes skipped (not polygons)" : "") + ".");
     };
     r.onerror = function () { done("Could not read that file."); };
