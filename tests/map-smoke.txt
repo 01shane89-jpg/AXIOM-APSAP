@@ -350,6 +350,8 @@ tests/today_width_smoke.mjs
 tests/header_row_smoke.mjs
 # type to find a country in the header's country picker (assets/osap-cpick.js; owner 2026-12-09)
 tests/cpick_smoke.mjs
+# the same type-to-find on the Today screen's country drop-down (owner 2026-12-18)
+tests/today_cpick_smoke.mjs
 tests/today_new_dedupe_smoke.mjs
 tests/press_smoke.mjs
 # hold to confirm for actions that cannot be undone, button to progress for long jobs, still logo and real bar on the loading screen (assets/osap-hold.js)

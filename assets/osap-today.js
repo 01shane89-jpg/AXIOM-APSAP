@@ -559,6 +559,9 @@
       (window.OSAP_ARCHIVE ? '<button type="button" class="tdloc" data-go="@archive" title="Search every report since April 2013">Archive</button>' : "") + '<button type="button" class="tdmap" data-go="map">Open map</button>' + acctHtml() + setHtml() + "</div>" + (MY() ? MY().headHtml(CC) : "");
     /* drawn again only when it changed: the gear's Settings panel stays tied to its button, and an open country list stays open */
     if (head.getAttribute("data-h") !== hh) { head.innerHTML = hh; head.setAttribute("data-h", hh); }
+    /* type to find a country, like the map's header (assets/osap-cpick.js; owner 2026-12-18): the drop-down stays the source of
+       truth and its "change" below still opens the pick */
+    if (window.OSAP_CPICK && window.OSAP_CPICK.today) window.OSAP_CPICK.today();
     box.querySelector("#td-body").innerHTML = '<div class="tdcols"><div class="tdcol tdc1">' + weatherHtml() + keyDatesHtml() + "</div><div class=\"tdcol tdc2\">" + alertsHtml() + (window.OSAP_ECON ? window.OSAP_ECON.cardHtml(CC) : "") + (window.OSAP_RISK ? window.OSAP_RISK.cardHtml(CC) : "") + "</div><div class=\"tdcol tdc3\">" + (MY() ? MY().cardHtml(CC) : "") + storiesHtml() + newHtml() + "</div></div>" +
       '<footer class="tdfoot"><div class="tdhome" role="group" aria-label="Open the app on"><span>Each time the app opens, start on</span><button type="button" data-home="today" aria-pressed="' + (home === "today") + '">Today</button>' +
       '<button type="button" data-home="map" aria-pressed="' + (home === "map") + '">Map</button></div>' +
