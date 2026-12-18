@@ -1819,9 +1819,13 @@ if (window.OSAP_SYM) Array.prototype.forEach.call(document.querySelectorAll("[da
       map.on("move zoom resize viewreset", this._update, this);
       map.on("zoomanim", this._anim, this);
       this._update();
+      this._make(map);
+    },
+    _make: function (map) {
+      var self = this;
       Promise.all([loadMapLibre(), getStyle(this._styleUrl)])
         .then(function (a) {
-          if (self._map !== map) return;
+          if (self._map !== map || !self._box || self._gl) return;
           self._gl = new a[0].Map({ container: self._box, style: styleFor(self.options, a[1]), interactive: false, attributionControl: false,
             center: [0, 0], zoom: 0, fadeDuration: 0, maxZoom: 22,
             /* the engine follows the 2D map exactly. Left to itself it keeps the world filling its box: zoomed out (World
@@ -1835,14 +1839,36 @@ if (window.OSAP_SYM) Array.prototype.forEach.call(document.querySelectorAll("[da
           self._box.__osapGl = self._gl;   /* the map picture reads its last frame (assets/osap-mapshot.js) */
           self._gl.on("data", function (e) { if (e.tile) self._tilesOk = true; });
           self._gl.on("error", function () { if (++errs >= 8 && !self._tilesOk && self._map === map) self._fail(); });
+          /* the phone took the map's graphics memory back (iPhone Safari does this when the app is in the background or short of
+             memory) and did not hand it back: the base map went blank grey while everything drawn over it stayed (QA note 18 Dec
+             2026, "Base maps not loading"). The engine is started again in the same place; after 3 restarts within a minute of each other the plain
+             tiles stand in, as when the engine cannot start at all */
+          var gl = self._gl, cv = gl.getCanvas();
+          gl.on("webglcontextlost", function () {
+            clearTimeout(self._lostT);
+            self._lostT = setTimeout(function () { if (self._map === map && self._gl === gl) self._restart(map); }, 2000);
+          });
+          gl.on("webglcontextrestored", function () { clearTimeout(self._lostT); });
+          cv.setAttribute("data-osap-base", "1");
           self._update();
         })
         .catch(function () { if (self._map === map) self._fail(); });
+    },
+    _restart: function (map) {
+      /* losses in a row: one that comes a minute or more after the last restart starts the count again */
+      if (Date.now() - (this._lastLoss || 0) > 60000) this.losses = 0;
+      this._lastLoss = Date.now();
+      this.losses = (this.losses || 0) + 1;
+      if (this._gl) { try { this._gl.remove(); } catch (e) {} this._gl = null; }
+      this._tilesOk = false;
+      if (this.losses > 3) return this._fail();
+      this._make(map);
     },
     onRemove: function (map) {
       if (!this._box) return;
       map.off("move zoom resize viewreset", this._update, this);
       map.off("zoomanim", this._anim, this);
+      clearTimeout(this._lostT);
       if (this._gl) { try { this._gl.remove(); } catch (e) {} this._gl = null; }
       if (this._fb) { map.removeLayer(this._fb); this._fb = null; }
       L.DomUtil.remove(this._box); this._box = null;
