@@ -1,4 +1,4 @@
-// Check this pass, on demand (locked "satplanes"; Shane 16 Dec 2026: "we will need to be able to pull the data from whenever the
+// Check this pass, on demand (locked "satplanes"; owner 16 Dec 2026: "we will need to be able to pull the data from whenever the
 // need arises"). Owner only, checked here on every request from the signed-in Netlify Identity account (tools/owner.mjs isOwner,
 // OSAP_OWNERS); every other account, signed in or not, gets "Not found." (404).
 //   POST {sensor, items: [{id, t}], bb}  starts a durable job (.github/workflows/satpass-request.yml) that cuts that day's adsb.lol

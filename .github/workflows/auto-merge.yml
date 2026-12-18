@@ -1,4 +1,4 @@
-# Merges open PRs on their own once they meet the ready bar (Shane, 11 Dec 2026: "Merges need to be automatic";
+# Merges open PRs on their own once they meet the ready bar (owner, 11 Dec 2026: "Merges need to be automatic";
 # scope "Every green PR"). The rules are in tools/auto_merge.mjs: open, on main, not a draft, not a fork, clean,
 # map-smoke + required-lines + carry-webkit green on the head, nothing red, no hold label, no open merge-order note,
 # and checked on top of every code change on main (one merge per run; it brings one waiting PR up to date per run).

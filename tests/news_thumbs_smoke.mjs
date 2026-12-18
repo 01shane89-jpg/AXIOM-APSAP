@@ -2,7 +2,7 @@
 // with a picture link on every headline (the outlet's feed thumbnail or og:image, as tools/refresh_news.mjs stores it), each
 // pointing at a test host that returns a small picture. Checks: Top stories rows show the outlet's picture in a fixed 96 x 72
 // box (so the list does not move as pictures load), lazily and without a referrer; every story shows its picture, violent
-// ones included (Shane 15 Nov: the audience is adults, nothing is withheld); a picture that fails leaves the box empty, not a
+// ones included (owner 15 Nov: the audience is adults, nothing is withheld); a picture that fails leaves the box empty, not a
 // broken icon; http links are refused; the News tab's Top stories carry the same pictures; nothing scrolls sideways; no errors.
 // External hosts are blocked. Run from the repo root: node tests/news_thumbs_smoke.mjs   (SHOTS=dir saves screenshots)
 import { createServer } from "node:http";

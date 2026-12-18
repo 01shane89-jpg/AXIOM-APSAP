@@ -1,4 +1,4 @@
-/* AXIOM OSAP: panic wipe (Shane 2026-10-20, for users who must stay digitally secure: "Do all of it").
+/* AXIOM OSAP: panic wipe (owner 2026-10-20, for users who must stay digitally secure: "Do all of it").
    One confirmed tap erases everything OSAP keeps in this browser, then leaves the page blank:
    - localStorage and sessionStorage (saved points, drawn areas, routes, watches, workspaces, settings, the sync code, the
      sign-in token, the passkey unlock);
@@ -140,7 +140,7 @@
   W.addEventListener("hashchange", fromHash);
   fromHash();
 
-  /* ---------- sign out: save first, then this device is erased (Shane 2026-12-16: "make a user have to click save before they
+  /* ---------- sign out: save first, then this device is erased (owner 2026-12-16: "make a user have to click save before they
      sign out and if they dont the data that is unsaved get wiped") ----------
      Signing out (assets/osap-tier.js, Sign out) opens this screen instead of signing out at once. It says what this device holds
      and offers one way to keep it: a backup file locked with a passphrase (assets/osap-move.js, the same file Move to another

@@ -1,4 +1,4 @@
-// Owner-only features (Shane 2026-12-01: "lock any type of SIGINT or MASINT tech that OSAP has ... Only allow me to have it",
+// Owner-only features (owner 2026-12-01: "lock any type of SIGINT or MASINT tech that OSAP has ... Only allow me to have it",
 // "This includes the radar", and the standing rule "If it can be used for more than just awareness it gets locked and goes on a
 // list of locked features"). This file is that list for the code; docs/LOCKED_FEATURES.md is the same list for people.
 //
@@ -13,13 +13,13 @@
 //     in or not, any plan, early access or not, gets 404 as if nothing were there.
 //   - The page: a locked app file is never sent to anyone else, so its layer, tool, Watch alerts and pop-ups never appear.
 //     The service worker does not precache them (tests/locked.test.mjs checks).
-// Named access (Shane 2026-12-03: "Give Cenia and Hank the radar feature ... And the dark aircraft tracking"): the owner can
+// Named access (owner 2026-12-03: "Give analyst A and analyst B the radar feature ... And the dark aircraft tracking"): the owner can
 // let a named account open chosen locked features, and nothing else. It is decided on the server, per feature, by exact
 // account, and never makes anyone the owner:
 //   - an Identity role "locked:<id>" on that account (Netlify > Identity > the user > Roles; removing it ends access at once), or
 //   - the Netlify environment variable OSAP_LOCKED_GRANTS, "email: id id; email: id" (a confirmed email only; read at deploy).
 // A grant names a feature id or a whole group (each feature lists its `groups`): "radar" or "geoint" covers every locked
-// feature in that group, including ones added later (Shane 2026-12-04: "Cenia can have access to all radar work",
+// feature in that group, including ones added later (owner 2026-12-04: "analyst A can have access to all radar work",
 // "Anything geoint she has access to"). GRANTABLE limits what can be handed out this way; everything else stays owner-only
 // whatever a role or the variable says. A new locked feature must state its groups (tests/locked.test.mjs checks).
 // Adding a feature: add it here, to docs/LOCKED_FEATURES.md, to the edge function's path list when it has app files, and seal
@@ -37,7 +37,7 @@ export const LOCKED = [
     kind: "SIGINT / planning", groups: ["radar", "geoint"], assets: ["assets/osap-radarcov.js", "assets/osap-radarsite.js"], live: {}, jobs: [],
   },
   {
-    id: "hub", name: "ELINT and MASINT sections (was Radar and GEOINT): the locked sensor layers and tools an account can open, each with its own switch, gathered at the top of Map overlays, ELINT (radar emitters and their tools) above MASINT (the rest), with an ELINT and a MASINT button on the map (Shane 12 Dec 2026, renamed 15 Dec, ELINT 16 Dec)",
+    id: "hub", name: "ELINT and MASINT sections (was Radar and GEOINT): the locked sensor layers and tools an account can open, each with its own switch, gathered at the top of Map overlays, ELINT (radar emitters and their tools) above MASINT (the rest), with an ELINT and a MASINT button on the map (owner 12 Dec 2026, renamed 15 Dec, ELINT 16 Dec)",
     kind: "SIGINT / GEOINT", groups: ["radar", "geoint"], assets: ["assets/osap-radarhub.js"], live: {}, jobs: [],
   },
   {
@@ -59,60 +59,60 @@ export const LOCKED = [
     jobs: [".github/workflows/refresh-s1ships.yml"],
   },
   {
-    id: "darkfleet", name: "Dark fleet register: the owner's own list of aircraft and ships to watch after they went dark, with his grades (Shane 16 Dec 2026)",
+    id: "darkfleet", name: "Dark fleet register: the owner's own list of aircraft and ships to watch after they went dark, with his grades (owner 16 Dec 2026)",
     kind: "SIGINT / MASINT", groups: [], assets: ["assets/osap-darkfleet.js"], live: {}, jobs: [],
   },
   {
-    // its own feature, owner only and not grantable (the satellite planes grant does not reach it): Shane 16 Dec 2026
-    id: "planeref", name: "Rainbow reference database: satellite rainbow finds matched to broadcasting aircraft, and look-alike classes for finds no broadcast explains (Shane 16 Dec 2026)",
+    // its own feature, owner only and not grantable (the satellite planes grant does not reach it): owner 16 Dec 2026
+    id: "planeref", name: "Rainbow reference database: satellite rainbow finds matched to broadcasting aircraft, and look-alike classes for finds no broadcast explains (owner 16 Dec 2026)",
     kind: "MASINT / IMINT", groups: [], assets: ["assets/osap-planeref.js", "assets/osap-planeref-lib.js"], live: {},
     data: [/^data\/locked\/planeref-seed\.json$/], jobs: [],
   },
   {
-    // Tip and cue (Shane 16 Dec 2026): points satellites at where a dark aircraft or ship likely is, so more than awareness
-    id: "tipcue", name: "Tip and cue: Sentinel-2, Landsat and Sentinel-1 passes over a gone-dark aircraft's or ship's likely area while dark, checked every hour, and the next expected passes (rules tipcue-v1, Shane 16 Dec 2026)",
+    // Tip and cue (owner 16 Dec 2026): points satellites at where a dark aircraft or ship likely is, so more than awareness
+    id: "tipcue", name: "Tip and cue: Sentinel-2, Landsat and Sentinel-1 passes over a gone-dark aircraft's or ship's likely area while dark, checked every hour, and the next expected passes (rules tipcue-v1, owner 16 Dec 2026)",
     kind: "SIGINT / MASINT / IMINT", groups: [], assets: ["assets/osap-tipcue.js", "assets/osap-tipcue-lib.js"],
     live: { "live-tipcue": ["tipcue.json", "state.json"] },
     jobs: [".github/workflows/refresh-tipcue.yml"],
   },
   {
-    // Answer key (Shane 16 Dec 2026, idea 3 of 7): source claims of real switch-offs and a tally of the proposed grades against them
-    id: "answerkey", name: "Answer key of known switch-offs: source claims that a named ship or aircraft turned off or spoofed its AIS or transponder, and how often the flagged events of each proposed grade land on it (rules answerkey-v1, Shane 16 Dec 2026)",
+    // Answer key (owner 16 Dec 2026, idea 3 of 7): source claims of real switch-offs and a tally of the proposed grades against them
+    id: "answerkey", name: "Answer key of known switch-offs: source claims that a named ship or aircraft turned off or spoofed its AIS or transponder, and how often the flagged events of each proposed grade land on it (rules answerkey-v1, owner 16 Dec 2026)",
     kind: "SIGINT / MASINT", groups: [], assets: ["assets/osap-answerkey.js"],
     live: { "live-answerkey": ["answerkey.json", "state.json"] },
     jobs: [".github/workflows/refresh-answerkey.yml"],
   },
   {
-    // Multi-sensor agreement (Shane 16 Dec 2026, idea 4 of 7): what every other sensor says about one gone-quiet event, counted
-    id: "msscore", name: "Multi-sensor agreement: for each aircraft or ship flagged as gone quiet, what the other sensors (GPS interference, identity tricks, satellite passes, radar ships, answer key) say about the same silence, and how many agree or are against (rules msscore-v1, Shane 16 Dec 2026)",
+    // Multi-sensor agreement (owner 16 Dec 2026, idea 4 of 7): what every other sensor says about one gone-quiet event, counted
+    id: "msscore", name: "Multi-sensor agreement: for each aircraft or ship flagged as gone quiet, what the other sensors (GPS interference, identity tricks, satellite passes, radar ships, answer key) say about the same silence, and how many agree or are against (rules msscore-v1, owner 16 Dec 2026)",
     kind: "SIGINT / MASINT", groups: [], assets: ["assets/osap-msscore.js"],
     live: { "live-msscore": ["msscore.json"] },
     jobs: [".github/workflows/refresh-msscore.yml"],
   },
   {
-    // Identity tricks (Shane 16 Dec 2026, idea 2 of 7): spoofing and ID swaps, so more than awareness
-    id: "idtricks", name: "Identity tricks: the same aircraft address or MMSI in two places at once, impossible aircraft jumps, call signs changed in the air, ships renamed or with a changed IMO, one IMO from two MMSIs (rules idtrick-v1, Shane 16 Dec 2026)",
+    // Identity tricks (owner 16 Dec 2026, idea 2 of 7): spoofing and ID swaps, so more than awareness
+    id: "idtricks", name: "Identity tricks: the same aircraft address or MMSI in two places at once, impossible aircraft jumps, call signs changed in the air, ships renamed or with a changed IMO, one IMO from two MMSIs (rules idtrick-v1, owner 16 Dec 2026)",
     kind: "SIGINT / MASINT", groups: [], assets: ["assets/osap-idtricks.js"],
     live: { "live-air": ["ids.json"], "live-ais": ["ids.json"] },
     jobs: [".github/workflows/refresh-air.yml", ".github/workflows/refresh-darkships.yml"],
   },
   {
-    // Traffic baselines (Shane 16 Dec 2026, idea 5 of 7): fewer aircraft or ships heard in a watched area than usual for the hour
-    id: "thinning", name: "Traffic thinning: per watched area and hour, the aircraft or ships heard against the usual for that hour, and spells where one area thins while the others hold (rules thinning-v1, Shane 16 Dec 2026)",
+    // Traffic baselines (owner 16 Dec 2026, idea 5 of 7): fewer aircraft or ships heard in a watched area than usual for the hour
+    id: "thinning", name: "Traffic thinning: per watched area and hour, the aircraft or ships heard against the usual for that hour, and spells where one area thins while the others hold (rules thinning-v1, owner 16 Dec 2026)",
     kind: "SIGINT / MASINT", groups: [], assets: ["assets/osap-thinning.js"],
     live: { "live-air": ["thinning.json"], "live-ais": ["thinning.json"] },
     jobs: [".github/workflows/refresh-air.yml", ".github/workflows/refresh-darkships.yml"],
   },
   {
-    // Exercise warnings as cues (Shane 16 Dec 2026, idea 6 of 7): military warnings as watch cues and as context on gone-quiet flags
-    id: "exercues", name: "Exercise warnings as cues: military exercise, firing and missile warnings active now or soon with the watched areas they touch, and the aircraft and ships that went quiet near one active then (rules exercue-v1, Shane 16 Dec 2026)",
+    // Exercise warnings as cues (owner 16 Dec 2026, idea 6 of 7): military warnings as watch cues and as context on gone-quiet flags
+    id: "exercues", name: "Exercise warnings as cues: military exercise, firing and missile warnings active now or soon with the watched areas they touch, and the aircraft and ships that went quiet near one active then (rules exercue-v1, owner 16 Dec 2026)",
     kind: "SIGINT / MASINT", groups: [], assets: ["assets/osap-exercues.js"],
     live: { "live-exercues": ["exercues.json"] },
     jobs: [".github/workflows/refresh-exercues.yml"],
   },
   {
-    // GPS jammer locator (Shane 16 Dec 2026, idea 7 of 7): where a ground jammer could be, so more than awareness
-    id: "jamloc", name: "GPS jammer locator: where a ground jammer could be for the aircraft reporting poor GPS in the last hour to be above its horizon, with its reach and gone-quiet aircraft inside (rules jamloc-v1, Shane 16 Dec 2026)",
+    // GPS jammer locator (owner 16 Dec 2026, idea 7 of 7): where a ground jammer could be, so more than awareness
+    id: "jamloc", name: "GPS jammer locator: where a ground jammer could be for the aircraft reporting poor GPS in the last hour to be above its horizon, with its reach and gone-quiet aircraft inside (rules jamloc-v1, owner 16 Dec 2026)",
     kind: "SIGINT (EW detection)", groups: [], assets: ["assets/osap-jamloc.js"],
     live: { "live-air": ["jamloc.json", "jamloc-state.json"] },
     jobs: [".github/workflows/refresh-air.yml"],
@@ -125,7 +125,7 @@ export const LOCKED = [
     jobs: [".github/workflows/refresh-air.yml"],
   },
   {
-    // its own feature so a name grant of airdark does not reach it: the owner only (Shane 15 Dec 2026, sealed export plan)
+    // its own feature so a name grant of airdark does not reach it: the owner only (owner 15 Dec 2026, sealed export plan)
     id: "airdark-export", name: "Aircraft gone quiet: seven-day export for owner deep dives (dark-history.json)",
     kind: "SIGINT / MASINT", groups: [], assets: [],
     live: { "live-air": ["dark-history.json"] },
@@ -154,20 +154,20 @@ export const LOCKED = [
     jobs: [".github/workflows/refresh-quiet.yml"],
   },
   {
-    // Free sources on the owner's account (Shane 16 Dec 2026): not a sensor, a licence switch. The owner's account is not sold
+    // Free sources on the owner's account (owner 16 Dec 2026): not a sensor, a licence switch. The owner's account is not sold
     // or for sale, so the free services the paid version leaves out are used again on it alone. Owner only, no group, never
     // grantable: a granted or staff account is still a paid-product user.
-    id: "ownerfree", name: "Free sources on the owner's account: the non-commercial map, imagery, routing, live air (adsb.fi) and news archive sources the paid version leaves out, used again on the owner's own unsold account (Shane 16 Dec 2026)",
+    id: "ownerfree", name: "Free sources on the owner's account: the non-commercial map, imagery, routing, live air (adsb.fi) and news archive sources the paid version leaves out, used again on the owner's own unsold account (owner 16 Dec 2026)",
     kind: "Licence switch", groups: [], assets: ["assets/osap-ownerfree.js"], live: {}, jobs: [],
   },
   {
-    id: "seis", name: "Possible explosions on seismometers: USGS and EMSC events typed as blasts, or daytime, weekday and very shallow (rules seis-v1, MASINT section, Shane 15 Dec 2026)",
+    id: "seis", name: "Possible explosions on seismometers: USGS and EMSC events typed as blasts, or daytime, weekday and very shallow (rules seis-v1, MASINT section, owner 15 Dec 2026)",
     kind: "MASINT", groups: [], assets: ["assets/osap-seis.js"],
     live: { "live-seis": ["seis.json"] },
     jobs: [".github/workflows/refresh-seis.yml"],
   },
   {
-    // Shane 16 Dec 2026 chose "Build it, owner-only" for the SITREP gap "no 24-hour history on the aircraft layer": a day of
+    // owner 16 Dec 2026 chose "Build it, owner-only" for the SITREP gap "no 24-hour history on the aircraft layer": a day of
     // military tracks shows patterns, more than awareness. Owner only, no group, not grantable. Nothing kept in an active war zone.
     // From 17 Dec it also carries the orbit finder's flags (ac[hex].ev), read from the sealed live-drones orbits.json in the job.
     id: "trackday", name: "Military aircraft tracks of the last 24 hours around Taiwan and in the Gulf (trackday-v1)",
@@ -177,7 +177,7 @@ export const LOCKED = [
   },
 ];
 
-/** Groups the owner may grant as a whole, and single features grantable on their own (Shane 2026-12-03: all radar tools
+/** Groups the owner may grant as a whole, and single features grantable on their own (owner 2026-12-03: all radar tools
     and aircraft gone quiet; 2026-12-04: all radar work and anything GEOINT). */
 export const GRANT_GROUPS = ["radar", "geoint"];
 export const GRANT_SINGLE = ["airdark"];

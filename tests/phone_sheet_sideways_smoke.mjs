@@ -1,4 +1,4 @@
-// Headless check that the phone bottom sheet (the side panel on a 390 px phone) only scrolls up and down. Shane saw the
+// Headless check that the phone bottom sheet (the side panel on a 390 px phone) only scrolls up and down. owner saw the
 // Master timeline sheet slide left and right on iPhone Safari while scrolling, cutting off the start of each line: the
 // timeline's SHA-256 build fingerprint is one unbroken word wider than the screen, so the sheet could scroll sideways.
 // Checks on Thailand, with the sheet at full height, for every tab: nothing in the sheet is wider than it, the sheet

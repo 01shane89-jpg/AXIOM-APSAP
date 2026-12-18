@@ -1,4 +1,4 @@
-/* AXIOM OSAP · Where this picture ran before (Shane 14 Dec 2026, Claim Trail gap 8: "A picture on a report is decoration until
+/* AXIOM OSAP · Where this picture ran before (owner 14 Dec 2026, Claim Trail gap 8: "A picture on a report is decoration until
    you know where and when it was taken ... can we make that an OSAP feature?"). Under a news report's picture, two checks:
    - Earlier uses: the hourly print job (tools/refresh_prints.mjs + tools/prints_reuse.mjs, rules reuse-v1) groups the stories
      OSAP holds whose pictures match at "near-identical" or "very close" (prints-v1, assets/osap-seenit.js). This file reads the

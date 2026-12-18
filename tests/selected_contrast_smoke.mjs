@@ -1,5 +1,5 @@
 // Headless check that selected / active buttons and tabs stay readable in every theme (Light, Grey, Dark) on an iPhone-sized
-// screen. Shane's report 2026-10-04: in Dark, Terrain's "Full window", the selected tool tab and "High detail" turned near-white
+// screen. owner's report 2026-10-04: in Dark, Terrain's "Full window", the selected tool tab and "High detail" turned near-white
 // with the light text still on them, so the label vanished.
 // For each theme it opens the planning panels (Terrain analysis and its long-press Terrain menu and line of sight card, LZ
 // finder, Medical plan, Evacuation planner, Route, Comms planning) and, for every visible button or tab, measures the contrast

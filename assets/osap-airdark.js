@@ -12,7 +12,7 @@
    - What it is not: proof of anything. Transponders are switched off or set to stop broadcasting lawfully (routine for many
      military and state flights), they fail, aircraft drop below receivers' line of sight or land at unlisted strips, volunteer
      receivers drop out. Registrations are not shown; call sign and type are as broadcast.
-   - Export for a deep dive (owner deep dives, Shane 15 Dec 2026): the latest file plus dark-history.json, seven days of flags
+   - Export for a deep dive (owner deep dives, owner 15 Dec 2026): the latest file plus dark-history.json, seven days of flags
      and one line per sweep, both through the locked path, saved as one JSON by this browser.
    - Licence: adsb.fi (its own terms, NC) and adsb.lol (ODbL 1.0), as for All air traffic.
    - Choice kept in this browser only (localStorage "osap-airdark"). Nothing is fetched until switched on.

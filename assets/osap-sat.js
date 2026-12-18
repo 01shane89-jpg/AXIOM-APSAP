@@ -71,7 +71,7 @@
     });
     return out;
   }
-  /* BAND VIEWS (Shane 4 Dec 2026, "the additional satellite bands"): standard Sentinel-2 band combinations and indices, drawn in this
+  /* BAND VIEWS (owner 4 Dec 2026, "the additional satellite bands"): standard Sentinel-2 band combinations and indices, drawn in this
      browser from the 16-bit L2A bands on one fixed scale per view, so two dates compare. Every view is a picture of the bands as
      measured, not a finding: a color is a reflectance, not a label. Composites: [R, G, B] bands with the reflectance that is drawn
      full bright. Indices: (a - b) / (a + b) of two bands, drawn on a color ramp (stops [value, [r, g, b]]; two stops at one value

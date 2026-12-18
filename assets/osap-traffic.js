@@ -64,7 +64,7 @@
        OSAP promised them (29 Nov 2026) that the paid app uses their data only through OSAP's server once a commercial plan is
        in place. The relay refuses in the sold version until then ("not in the sold version", 503), so the layer says it is off
        in the paid version instead of quietly falling back to anonymous requests (licence ledger, 13 Dec 2026). The owner's
-       own unsold account (assets/osap-ownerfree.js sets OSAP_SOLD false) asks as the free version does (Shane 16 Dec 2026). */
+       own unsold account (assets/osap-ownerfree.js sets OSAP_SOLD false) asks as the free version does (owner 16 Dec 2026). */
     if (W.OSAP_SOLD) {
       if (V.soff || !/^https?:$/.test(location.protocol)) { V.soff = true; return Promise.reject(new Error(SOLD_OFF)); }
       return getJson(SEA_RELAY + "?" + relayQs, ms).then(function (j) { V.via = "token"; return j; }, function (e) {
@@ -270,7 +270,7 @@
     }).then(done);
   }
 
-  /* ---------- a picture of the craft (Shane, 12 Dec 2026: "I want a picture of the craft if it is available") ----------
+  /* ---------- a picture of the craft (owner, 12 Dec 2026: "I want a picture of the craft if it is available") ----------
      Asked from OSAP's server (/api/craft-photo, netlify/edge-functions/osap-craftpic.js), which looks on Wikimedia Commons under
      the craft's own identifier only: a ship's IMO number (check digit valid), an aircraft's registration. Never by name (names
      repeat and change), never for small private craft. Only freely licensed files come back, and the box shows the author,

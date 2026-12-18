@@ -1,4 +1,4 @@
-// Team shared cases, milestone 2 (server side): the sealed vault of a case. Shane 2026-10-23 picked "Server-checked, sealed
+// Team shared cases, milestone 2 (server side): the sealed vault of a case. owner 2026-10-23 picked "Server-checked, sealed
 // cases": the server decides who may fetch a case's content (tools/cases.mjs roles), but it can never read that content.
 //
 // How the sealing works (the page does all of it, assets/osap-cases.js):

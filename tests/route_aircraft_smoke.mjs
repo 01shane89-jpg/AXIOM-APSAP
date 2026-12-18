@@ -1,4 +1,4 @@
-// Headless check of the Route tab's aircraft type (Shane 2026-10-29: "For the routes I want to be able to pick the aircraft
+// Headless check of the Route tab's aircraft type (owner 2026-10-29: "For the routes I want to be able to pick the aircraft
 // type. Load all types in there"): Straight line offers the whole aircraft catalogue (assets/osap-aircraft.js, through
 // OSAP_DZ.aircraftReady) in groups, picking a type sets the speed to its cruise so every leg time uses it, the type's figures
 // and a range note show, the choice survives a reload and a share link, and the flight planner and the DZSO sheet offer the

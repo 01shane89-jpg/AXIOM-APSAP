@@ -1,5 +1,5 @@
 // Headless check that opening the app never shows the home page (Today), lets a tap on "Open map" through and then replaces
-// the page with a fresh Today (Shane 2026-10-31: "hesitates and glitches and repeats the home page after I click maps").
+// the page with a fresh Today (owner 2026-10-31: "hesitates and glitches and repeats the home page after I click maps").
 // Two start-ups load the page a second time on their own: a signed-in open more than an hour after the last one (the sign-in
 // ran out, so assets/osap-tier.js renews it and loads once more for the plan's data) and the first open after a new release
 // (the service worker takes over and the page reloads, index.html). On a 412 px phone:

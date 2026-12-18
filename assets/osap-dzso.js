@@ -1,9 +1,9 @@
-/* AXIOM OSAP: DZSO sheet (Shane 2026-10-27: "a tool that can provide information to the DZSO at the drop zone").
+/* AXIOM OSAP: DZSO sheet (owner 2026-10-27: "a tool that can provide information to the DZSO at the drop zone").
    One sheet for the Drop Zone Safety Officer of an airborne operation, for a drop zone (DZ) shared with the flight planner
    through window.OSAP_DZ (assets/osap-dz.js):
    - the DZ: point of impact (PI) as MGRS, elevation, rectangle or circle with its run-in axis (true and magnetic), drawn on
      the map, and a planning check of its length against the number of jumpers per pass. The DZ is edited on the map too
-     (Shane 2026-10-27: "edit the dz shape and angle/ approach from the map"): drag the PI ring to move it, a corner to
+     (owner 2026-10-27: "edit the dz shape and angle/ approach from the map"): drag the PI ring to move it, a corner to
      resize (the circle's edge handle for its diameter), the turn handle on the run-in line to set the approach; a saved DZ
      saves each change, so the flight planner follows it;
    - winds for the hours round the drop time (Open-Meteo model, keyless): surface wind and gusts, winds at 80, 120 and 180 m
@@ -18,7 +18,7 @@
      turbines, water, wetland, trees, roads, railways, fences and walls and buildings, each kind with how many are inside the DZ
      (plus a margin) and the nearest one's distance and direction from the PI, drawn on the map;
    - medical: the nearest hospitals from OSAP's stored copy of OpenStreetMap (data/medfac) with distance, direction and a flight
-     time estimate, and one press to open the medical plan or the evacuation planner from the PI; Ground evacuation (Shane
+     time estimate, and one press to open the medical plan or the evacuation planner from the PI; Ground evacuation (owner
      2026-10-27: "see ground evac for the med plan from the dz") adds the road distance and drive time to each hospital and draws
      the road route, with the medical plan's own routing (OSAP_MEDPLAN.road: OSRM, then Valhalla, else a labelled estimate);
    - comms, personnel and markings fields and a short DZSO checklist the DZSO fills in, kept with the DZ in this browser only;
@@ -413,7 +413,7 @@
   function hzRadius(dz) { return Math.min(4000, Math.round(Math.max(dz.len_m, dz.wid_m) + 800)); }
   function hzQuery(dz) {
     var c = "," + dz.pi[0].toFixed(5) + "," + dz.pi[1].toFixed(5) + ")", a = "(around:" + hzRadius(dz) + c, f = "(around:" + HZ_FAR + c;
-    /* power lines, masts and wind turbines out to HZ_FAR and in their own output, so the nearest is always found (Shane
+    /* power lines, masts and wind turbines out to HZ_FAR and in their own output, so the nearest is always found (owner
        2026-10-28 doubted "no power lines": the one he could see was beyond the old 1.8 km search) and the 4000-element cap on
        buildings and roads can never crowd them out */
     return "[out:json][timeout:25];(" +
@@ -530,7 +530,7 @@
   function mins(s) { return s < 5940 ? Math.max(1, Math.round(s / 60)) + " min" : Math.floor(s / 3600) + " h " + p2(Math.round(s / 60) % 60); }
   function roadTxt(x) { var r = x.road; return !r ? "-" : (r.est ? "~" : "") + fmtM(r.m) + ", " + (r.est ? "~" : "") + mins(r.s) + (r.est ? " (estimate)" : ""); }
   /* each lookup has its own run number: a Refresh of one (winds) no longer orphans the others, which left the hazards on
-     "Asking OpenStreetMap" for good (Shane 2026-10-27: "Hazards never populated") */
+     "Asking OpenStreetMap" for good (owner 2026-10-27: "Hazards never populated") */
   function refresh(what) {
     if (!what || what.wx) { ST.wx = null; loadWx(); }
     if (!what || what.hz) { ST.hz = null; hzLayer.clearLayers(); loadHz(); }
@@ -788,7 +788,7 @@
     g += '<rect x="' + (pad - 6) + '" y="' + (Hd - pad - 20) + '" width="' + (bar * s + 12).toFixed(1) + '" height="28" rx="3" fill="#fff" fill-opacity=".85"/><line x1="' + pad + '" y1="' + (Hd - pad) + '" x2="' + (pad + bar * s).toFixed(1) + '" y2="' + (Hd - pad) + '" stroke="#333" stroke-width="3"/><text x="' + pad + '" y="' + (Hd - pad - 6) + '">' + fmtM(bar) + "</text>";
     return g + "</svg>";
   }
-  /* satellite imagery under the PDF diagram (Shane 2026-10-27: the exported DZ map was blank): Esri World Imagery tiles where
+  /* satellite imagery under the PDF diagram (owner 2026-10-27: the exported DZ map was blank): Esri World Imagery tiles where
      this version has them (assets/osap-sold.js OSAP_ESRI), placed in the diagram's own east-north metres; with none the
      diagram keeps its plain background */
   function imagery(dz, Wd, Hd, s) {

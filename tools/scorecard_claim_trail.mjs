@@ -1,4 +1,4 @@
-// Scorecard for the claim trail, the third of the measured feature scorecards Shane approved on 5 Dec 2026 (daily briefing,
+// Scorecard for the claim trail, the third of the measured feature scorecards owner approved on 5 Dec 2026 (daily briefing,
 // part 2: "claim trail: earliest report OSAP holds vs hand check"; the AI source check and the translation guard came first).
 // The claim trail (Go deeper's "How it developed", assets/osap-threads.js, and Play on the map, assets/osap-trailmap.js) starts
 // every story at "the first report OSAP holds". This card measures how far that first report can be trusted, from the published

@@ -1,4 +1,4 @@
-/* AXIOM OSAP: carry saved work from the old address to the new one (Shane 2026-11-04: "I just lost all my saved places when it
+/* AXIOM OSAP: carry saved work from the old address to the new one (owner 2026-11-04: "I just lost all my saved places when it
    changed the address").
    Saved work lives in the browser's storage, and a browser keeps a separate store for each web address. Everything saved on
    the old address (01shane89-jpg.github.io/AXIOM-APSAP) is still on that device, but the old address now sends people to
@@ -307,7 +307,7 @@
         var al = (lsGet("osap-carry-alias") || "").split(" ");
         W.OSAP_CARRY.state = "confirmed"; lsSet("osap-carry-done", al[1] === ok[1] ? al[0] : ok[1]); try { localStorage.removeItem("osap-carry-stayed"); } catch (e) {} screen("Done. Opening OSAP…"); go(TO + "?from=pages#osap-carried=" + ok[1]); return; }
       /* Once the hand-off has been confirmed (or, from a Home Screen icon, tried once), later visits go straight on with no
-         hand-off screen (Shane 2026-11-16: "How long it is going to say this? It's on each time I open it"). An icon on the
+         hand-off screen (owner 2026-11-16: "How long it is going to say this? It's on each time I open it"). An icon on the
          iPhone Home Screen opens the new address in a sheet that keeps its own storage, so the confirmation may never come
          back to the icon's copy: without this it would show the screen and send the set on every launch. Not when a set has
          just arrived here from github.io (#osap-carried=), which this address must still hand on, or after ?osap-stay=1. */

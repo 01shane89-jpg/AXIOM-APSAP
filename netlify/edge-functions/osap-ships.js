@@ -6,7 +6,7 @@
 // referrer or address) and nothing is logged or kept, apart from a short copy of each answer so pages looking at the same
 // area ask once. Without the token (or signed out) the page asks Open Waters itself, anonymously, as it did before.
 // Sold version (OSAP_COMMERCIAL=true): refused, except for the owner's own unsold account (tools/owner.mjs isOwner from what
-// Identity returns; Shane 16 Dec 2026, "Free sources on the owner's account" in docs/LOCKED_FEATURES.md). Staff, team seats
+// Identity returns; owner 16 Dec 2026, "Free sources on the owner's account" in docs/LOCKED_FEATURES.md). Staff, team seats
 // and named access are never the owner.
 //   GET /api/ships?bbox=minLat,minLon,maxLat,maxLon        ->  Open Waters /v1/vessels GeoJSON
 //   GET /api/ships?track=MMSI[&from=2026-11-28T00:00:00Z]  ->  Open Waters /v1/vessels/MMSI/track

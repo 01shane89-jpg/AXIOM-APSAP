@@ -1,4 +1,4 @@
-// Names that matter (Shane 2026-12-11, "wrong actor = the worst machine translation error"): the armed forces, ministries,
+// Names that matter (owner 2026-12-11, "wrong actor = the worst machine translation error"): the armed forces, ministries,
 // security services, police, armed groups, parties and blocs that news headlines in OSAP's top security languages name by a
 // short form or acronym, with the English a translation must keep. Called from tools/mt_guard.mjs mtSuspect after the glossary
 // (tools/mt_glossary.mjs, which already holds ВСУ, ЗСУ, ВС РФ, 國軍, 海巡, 陸委會, อส. and the rest).

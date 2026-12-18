@@ -58,7 +58,7 @@ jobs:
       - run: node tests/scorecard_claim_trail.test.mjs
       # owner-only features (tools/locked.mjs, docs/LOCKED_FEATURES.md): deny by default, sealed data, edge functions
       - run: node tests/locked.test.mjs
-      # a day of military aircraft tracks (owner only, trackday-v1, Shane 16 Dec 2026)
+      # a day of military aircraft tracks (owner only, trackday-v1, owner 16 Dec 2026)
       - run: node tests/trackday.test.mjs
       # free sources on the owner's account (assets/osap-ownerfree.js): owner only, never granted, the paid version unchanged
       - run: node tests/ownerfree.test.mjs
@@ -554,5 +554,5 @@ jobs:
       # a finger tap on a live aircraft or ship opens its details, also on a US state page where the state outline lies under it
       - run: BROWSER=webkit node tests/traffic_tap_smoke.mjs
       # opened with no signal (airplane mode), the app is this release's page, scripts and fonts, not an older saved one, and old
-      # releases do not pile up on the phone (sw.js, Shane 10 Dec 2026)
+      # releases do not pile up on the phone (sw.js, owner 10 Dec 2026)
       - run: BROWSER=webkit node tests/sw_offline_shell_smoke.mjs

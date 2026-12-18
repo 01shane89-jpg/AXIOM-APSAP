@@ -1,4 +1,4 @@
-/* AXIOM OSAP: report builder core (Shane 2026-11-18, thread "Design the OSAP report builder": "The formatting and
+/* AXIOM OSAP: report builder core (owner 2026-11-18, thread "Design the OSAP report builder": "The formatting and
    quality/completeness needs to be unmatched. Including product rules like north seeking arrow, map scale, legend, source
    referencing per item"). Pure functions, no page access, so the same rules run in the browser and in tests/rb_core.test.mjs.
    What lives here:
@@ -168,7 +168,7 @@
     return out;
   }
 
-  /* ---------- data statistics: fixed counts over everything the product cites from (Shane 2026-11-18: "having data
+  /* ---------- data statistics: fixed counts over everything the product cites from (owner 2026-11-18: "having data
      statistics is always good too"). Items shown on more than one figure count once (same SHA-256, else same link and title). */
   function stats(p, clipsById) {
     var seen = {}, rows = [];

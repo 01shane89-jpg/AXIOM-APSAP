@@ -1,4 +1,4 @@
-/* AXIOM OSAP: free sources on the owner's account (Shane 16 Dec 2026: "Add all the free data feeds to my unsold locked account";
+/* AXIOM OSAP: free sources on the owner's account (owner 16 Dec 2026: "Add all the free data feeds to my unsold locked account";
    docs/LOCKED_FEATURES.md, tools/locked.mjs "ownerfree"). The paid version (assets/osap-sold.js, window.OSAP_SOLD = true) leaves
    out the free services whose terms do not cover a paid product. The owner's own account is not sold or for sale, so on it they
    come back: netlify/edge-functions/osap-locked.js sends this file to the owner's account alone (404 for everyone else, named

@@ -491,7 +491,7 @@ run("gpsjam", async (g) => {
   return { items: items.sort((a, b) => b.value - a.value), figures };
 });
 
-// OSAP's own GPS interference map (tools/gnss.mjs) is owner-only (tools/locked.mjs, Shane 2026-12-01), so it is no longer a
+// OSAP's own GPS interference map (tools/gnss.mjs) is owner-only (tools/locked.mjs, owner 2026-12-01), so it is no longer a
 // feed in this public layer.
 
 // ---------------------------------------------------------------- maritime and infrastructure (slow-changing reference layers)

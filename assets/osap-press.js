@@ -1,4 +1,4 @@
-/* AXIOM OSAP: every button shows it was pressed, and work that waits on the network shows a bar (Shane 2026-10-23: "make sure
+/* AXIOM OSAP: every button shows it was pressed, and work that waits on the network shows a bar (owner 2026-10-23: "make sure
    we have button feed back of some sort").
    - Pressed: buttons, tabs, map controls and menu rows take a tint of their own text colour while held (so it shows on
      every theme and never moves the layout). Phones only paint a held state when the page listens for touches, hence the empty listener.

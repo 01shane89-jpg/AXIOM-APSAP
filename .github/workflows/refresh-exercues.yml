@@ -1,6 +1,6 @@
 name: Refresh exercise warning cues
 
-# Exercise warnings as watch cues (tools/refresh_exercues.mjs, rules exercue-v1 in tools/exercues_lib.mjs, Shane 16 Dec 2026,
+# Exercise warnings as watch cues (tools/refresh_exercues.mjs, rules exercue-v1 in tools/exercues_lib.mjs, owner 16 Dec 2026,
 # idea 6 of 7): every hour, the military warnings in OSAP's public warnings file (data/live/warnings-geo.json: NAVAREA /
 # HYDROPAC / HYDROLANT and other coordinators' warnings, FAA TFRs) active now or in the next 48 h, with which watched areas they
 # touch, and the aircraft and ships flagged as gone quiet near one that was active then. exercues.json goes to the

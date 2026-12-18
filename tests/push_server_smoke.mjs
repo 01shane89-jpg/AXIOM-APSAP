@@ -79,7 +79,7 @@ r = await req("POST", "OWNER", JSON.stringify(W));
 ok(r.status === 200 && (await r.json()).watches.length === 1, "the owner adds a watch");
 ok((await req("POST", "OTHER", JSON.stringify({ ...W, id: "wother1" }))).status === 402, "a Free account cannot add one");
 r = await req("GET", "MID"); j = await r.json();
-ok(r.status === 200 && j.watches.length === 0 && j.max === 0 && j.plan === "mid", "a Mid account reads an empty list, limit 0: push alerts are Full (Shane 2026-12-03)");
+ok(r.status === 200 && j.watches.length === 0 && j.max === 0 && j.plan === "mid", "a Mid account reads an empty list, limit 0: push alerts are Full (owner 2026-12-03)");
 ok((await req("POST", "MID", JSON.stringify({ ...W, id: "wmid001" }))).status === 402, "a Mid account cannot add one");
 r = await req("GET", "FULL"); j = await r.json();
 ok(r.status === 200 && j.watches.length === 0 && j.max === 25 && j.plan === "full", "a Full account does not see the owner's watches; its limit is 25");

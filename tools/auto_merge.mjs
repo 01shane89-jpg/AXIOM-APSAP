@@ -1,4 +1,4 @@
-// Merges open PRs on their own once they meet the ready bar (Shane, 11 Dec 2026: "Merges need to be automatic",
+// Merges open PRs on their own once they meet the ready bar (owner, 11 Dec 2026: "Merges need to be automatic",
 // then "Every green PR" on the scope card). Run by .github/workflows/auto-merge.yml; read-only on the PR's code,
 // it only reads the GitHub API and squash-merges.
 //
@@ -7,11 +7,11 @@
 //   - mergeable_state "clean" (no conflicts; GitHub's "unknown" waits for the next run)
 //   - map-smoke, required-lines and carry-webkit finished "success" on the head commit
 //   - no check run on the head commit failed, timed out or needs action
-//   - its checks ran on top of every code change on main (16 Dec 2026 CEO brief, Shane "action all"): if a person's
+//   - its checks ran on top of every code change on main (16 Dec 2026 CEO brief, owner "action all"): if a person's
 //     commit or a merged PR landed on main after the branch's base, the PR waits. Data-bot refreshes ([bot] authors
 //     such as asap-flood-refresh) do not count, or no PR would ever be current. Reason: 15 Dec #1199 and #1151 were
 //     each green alone, merged 5 s apart, and together hung a browser check; main was red ~5 h.
-//     The bot does NOT bring a waiting PR up to date (16 Dec 2026, Shane approved): GitHub refuses the workflow token's
+//     The bot does NOT bring a waiting PR up to date (16 Dec 2026, owner approved): GitHub refuses the workflow token's
 //     update-branch once main has changed a workflow file, and this bot is not given the "workflows" permission. The
 //     PR's own thread merges main into its branch; its checks then run as usual and the bot merges it once green.
 //     If an older bot update left a head with no checks, the bot still starts "Check index.html" on it.
@@ -131,7 +131,7 @@ async function main() {
       }
     }
     if (!d.merge && d.update) {
-      // Never pushes to a PR branch any more (16 Dec 2026, Shane "Do it"): once main changed a workflow file, the
+      // Never pushes to a PR branch any more (16 Dec 2026, owner "Do it"): once main changed a workflow file, the
       // workflow token's update-branch was refused (HTTP 403, no "workflows" permission) and every run failed. The PR's
       // own thread brings it up to date; this run only says so and does not count it as a failure.
       waiting++;

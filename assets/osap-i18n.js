@@ -1,5 +1,5 @@
-/* AXIOM OSAP: interface language (Shane 2026-09-30: "i need a user interface language option in settings").
-   Built 2026-09-30 and shown in the review preview, but it never reached main; restored 2026-10-06 (Shane: "I don't see
+/* AXIOM OSAP: interface language (owner 2026-09-30: "i need a user interface language option in settings").
+   Built 2026-09-30 and shown in the review preview, but it never reached main; restored 2026-10-06 (owner: "I don't see
    the multi language ui").
    - Settings (the gear) gets a Language menu. The choice is saved on this device only; the default is English.
    - Only the app's own words change: buttons, menus, headings, labels, tooltips. Reports, headlines, place names in

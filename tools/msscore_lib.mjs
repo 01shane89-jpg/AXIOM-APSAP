@@ -1,4 +1,4 @@
-// Multi-sensor agreement (rules msscore-v1, Shane 16 Dec 2026, idea 4 of the seven dark-detection additions).
+// Multi-sensor agreement (rules msscore-v1, owner 16 Dec 2026, idea 4 of the seven dark-detection additions).
 //
 // For every aircraft or ship the sweeps flagged as gone quiet, this lays out what each OTHER sensor OSAP already runs says about
 // the same event, one line per sensor, and counts them. It never grades the event, never changes a grade and never adds anything

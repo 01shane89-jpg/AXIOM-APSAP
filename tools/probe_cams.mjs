@@ -380,7 +380,7 @@ async function round13() {
 }
 /* ---------- round 18 (2026-11-08): retry every earlier dead end, then new official keyless lists and open-data catalogues ---------- */
 async function twice(u, ms = 40000, headers = {}) {
-  // Shane's rule: more than one attempt per source; a second try after a pause, a third after a longer one
+  // owner's rule: more than one attempt per source; a second try after a pause, a third after a longer one
   let r;
   for (const wait of [0, 8000, 20000]) { if (wait) await new Promise((ok) => setTimeout(ok, wait)); r = await get(u, ms, headers); if (r.s === 200) return r; }
   return r;

@@ -1,7 +1,7 @@
 name: Daily summaries, AI drafts in shards
 run-name: "Daily AI shards (${{ github.event_name == 'pull_request' && 'test' || 'due' }})"
 
-# Every country's daily summary should get its AI top lines the same day (Shane 2026-11-23: "close the gaps"). One model on
+# Every country's daily summary should get its AI top lines the same day (owner 2026-11-23: "close the gaps"). One model on
 # one runner (.github/workflows/refresh-ai.yml) writes about 4 countries in 15 minutes, so its daily pass and 3-hourly rounds
 # reached 81 of 175 countries on 22 Nov 2026. This splits what is left of today's queue over 4 runners, each with its own
 # copy of the same open-weight model (no key, no account, nothing sent off the runner). The shards take the queue from the

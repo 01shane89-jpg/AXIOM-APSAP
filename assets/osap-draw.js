@@ -1,4 +1,4 @@
-/* AXIOM OSAP: Draw, planning graphics on the map (Shane 2026-11-07: "I need to be able to draw on the map ie add shapes and
+/* AXIOM OSAP: Draw, planning graphics on the map (owner 2026-11-07: "I need to be able to draw on the map ie add shapes and
    items for planning purposes").
    The Draw button on the map toolbar (also Plans > Map drawing) opens a palette of items the analyst places by tapping the map:
      Lines and arrows: line, arrow, phase line (PL, named at both ends), boundary, limit of advance (LOA), axis of advance (a wide

@@ -1,6 +1,6 @@
 name: Refresh broadcasts around satellite passes (Check this pass)
 
-# Check this pass (locked "satplanes", Shane 16 Dec 2026): for every Sentinel-2 and Landsat 8/9 pass over the watch areas in
+# Check this pass (locked "satplanes", owner 16 Dec 2026): for every Sentinel-2 and Landsat 8/9 pass over the watch areas in
 # tools/satpass_adsb.mjs, cuts the broadcast aircraft positions (adsb.lol globe_history, Open Database License, one release a
 # day) around the pass, so the owner's satellite-planes window can pair each find with a broadcasting aircraft by hand.
 # At most two days are downloaded per run (about 3.4 GB each, streamed, nothing kept); older days fill in on later runs.

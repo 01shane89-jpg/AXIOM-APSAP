@@ -69,7 +69,7 @@ function main() {
   if (P0.speedId) { S.speedId = P0.speedId; S.speed = +P0.speed || 4; S.acft = acId(P0.acft); }
   function prefs() { lsSet(PKEY, { unit: S.unit, buf: S.buf, mode: S.mode, speedId: S.speedId, speed: S.speed, acft: S.acft, onlyCc: S.onlyCc, evFoot: S.evFoot }); }
   function keepCur() { lsSet(CKEY, { wps: S.wps, mode: S.mode, speedId: S.speedId, speed: S.speed, acft: S.acft, stopMin: S.stopMin }); }
-  /* ---------- the aircraft type for straight air legs (Shane 2026-10-29: "For the routes I want to be able to pick the aircraft
+  /* ---------- the aircraft type for straight air legs (owner 2026-10-29: "For the routes I want to be able to pick the aircraft
      type. Load all types in there") ----------
      The types come from the one catalogue the flight planner and the DZSO sheet use (OSAP_DZ.aircraft, filled from
      assets/osap-aircraft.js on first use). Picking a type sets the straight-line speed to its typical cruise, so every leg time

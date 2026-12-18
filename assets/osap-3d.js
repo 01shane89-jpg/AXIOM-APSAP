@@ -194,7 +194,7 @@
     scaleEl.innerHTML = h ? '<div class="o3s-w">' + h + "</div>" : "";
   }
   map.on("zoomend moveend resize", drawScale); drawScale();
-  /* the scale bar (bottom right) sits level with the Legend button (bottom left, Shane 2026-10-23), clear of the map credits,
+  /* the scale bar (bottom right) sits level with the Legend button (bottom left, owner 2026-10-23), clear of the map credits,
      and rises above the open Legend when that is wide enough to reach under it */
   function clearLegend() {
     var lg = mapEl.querySelector(".lgctl"), cr = mapEl.querySelector(".leaflet-control-attribution");

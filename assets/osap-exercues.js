@@ -1,5 +1,5 @@
 /* AXIOM OSAP · Exercise warnings as cues (Map overlays > MASINT > "Exercise warnings as cues"). Rules "exercue-v1" in
-   tools/exercues_lib.mjs (Shane 16 Dec 2026, idea 6 of 7).
+   tools/exercues_lib.mjs (owner 16 Dec 2026, idea 6 of 7).
    - Data: exercues.json on the live-exercues branch (tools/refresh_exercues.mjs, hourly), sealed for the owner and read through
      /locked/live-exercues/exercues.json. Its inputs: OSAP's public warnings file (NAVAREA / HYDROPAC / HYDROLANT through NGA and
      the other coordinators, FAA TFRs) and the aircraft and ships flagged as gone quiet.

@@ -1,6 +1,6 @@
 name: Refresh fast free sources for the owner's account
 
-# Free sources on the owner's account, part 2b (docs/LOCKED_FEATURES.md; Shane 16 Dec 2026: "Add all the free data feeds to my
+# Free sources on the owner's account, part 2b (docs/LOCKED_FEATURES.md; owner 16 Dec 2026: "Add all the free data feeds to my
 # unsold locked account"; 17 Dec 2026: "turn on the marine traffic and full non-commercial use data feeds accessable only to me
 # and not for sale"). The paid version's live jobs do not even ask the feeds below (their terms are non-commercial). The owner's
 # account is not sold, so this job asks them here every 30 minutes, in its own checkout, with nothing stripped, and pushes a

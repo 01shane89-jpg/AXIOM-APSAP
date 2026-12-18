@@ -8,7 +8,7 @@
    2. "Send to OSAP" keeps the watch on OSAP's server (netlify/functions/osap-push.mjs), in the signed-in account's own list,
       where only that account and the refresh job (signed by GitHub itself) can read it. Every Mid and Full account has its
       own push watches, up to its plan's limit (tools/tiers.mjs PUSH; 2026-10-23, personal real-time alerts). Until 2026-10-21
-      the watch went into a public GitHub issue and data/push/watches.json, readable by anyone (Shane 2026-10-20).
+      the watch went into a public GitHub issue and data/push/watches.json, readable by anyone (owner 2026-10-20).
    A push is a notice about a report, never a finding. "Send a test alert" posts one line to the channel from this browser.
    Morning brief (2026-10-24, tools/push_brief.mjs): once a day, from 0600 on this phone's clock (the time zone sent with the
    watch), the channel also gets one brief for the countries its push watches are on. "In my morning brief" leaves a watch out.
@@ -80,7 +80,7 @@
   }
   var LABEL = { on: "Push: on", other: "Push: on (other device)", off: "Push to phone" };
 
-  /* OSAP's own notifications (2026-11-08, Shane: fewer other apps): this device's Web Push subscription, made with OSAP's
+  /* OSAP's own notifications (2026-11-08, owner: fewer other apps): this device's Web Push subscription, made with OSAP's
      public key (netlify/functions/osap-webpush.mjs). On iPhone and iPad it needs OSAP added to the Home Screen first. */
   var WEB = null;   /* this device's subscription as JSON, once made */
   function webCan() { return "serviceWorker" in navigator && "PushManager" in window && "Notification" in window; }

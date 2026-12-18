@@ -1,4 +1,4 @@
-/* AXIOM OSAP · Tip and cue in the owner's gone-quiet pop-ups (rules "tipcue-v1" in assets/osap-tipcue-lib.js, Shane 16 Dec 2026).
+/* AXIOM OSAP · Tip and cue in the owner's gone-quiet pop-ups (rules "tipcue-v1" in assets/osap-tipcue-lib.js, owner 16 Dec 2026).
    LOCKED (tools/locked.mjs "tipcue"): owner only, not grantable; this file and the lib are 404 for everyone else.
    - Where: a "Satellite passes while dark" section in the pop-up of an aircraft gone quiet (assets/osap-airdark.js), of a ship
      gone quiet or back after a gap (assets/osap-darkships.js), and under each event of a Dark fleet entry (assets/osap-darkfleet.js).

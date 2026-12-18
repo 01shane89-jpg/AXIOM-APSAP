@@ -1,10 +1,10 @@
-/* AXIOM OSAP: intelligence brief as a PowerPoint deck (Shane 2026-10-19: "yes, and have the option to choose the date range and
+/* AXIOM OSAP: intelligence brief as a PowerPoint deck (owner 2026-10-19: "yes, and have the option to choose the date range and
    topic/region").
    Reports > Intelligence brief (PowerPoint) opens a small window: country, region (the whole country, one province the records
    name, or the drawn area), topic (the same Covers list as the Timeline report) and dates. "Make PowerPoint" builds the deck in
    the browser and downloads it; nothing is sent anywhere and nothing is changed.
    - The content comes from the Timeline report (window.OSAP_TLREPORT.data): the same records, key events (fixed rules, no AI),
-     map and counts. The layout follows the Deep South briefs Shane approved on 2026-10-16: green UNCLASSIFIED // OPEN SOURCE
+     map and counts. The layout follows the Deep South briefs owner approved on 2026-10-16: green UNCLASSIFIED // OPEN SOURCE
      banners, formal titles, a BOTTOM LINE bar and a "How to read this" key on analysis slides, the map with OSAP's own key,
      key-event numbers that match the map, and annexes that cite every record with its link and SHA-256 fingerprint.
    - OSAP writes no judgments. The bottom line is a machine count; the Key judgments and Gaps slides are frames for the analyst.

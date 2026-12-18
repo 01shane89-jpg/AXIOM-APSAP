@@ -153,7 +153,7 @@ async function setF(p, sel, v) { await p.fill("#dive " + sel, String(v)); await 
   await ctx.close();
 }
 
-/* ---------- OSAP's chamber list: Pattaya (Shane 2026-11-21) and a site with nothing near ---------- */
+/* ---------- OSAP's chamber list: Pattaya (owner 2026-11-21) and a site with nothing near ---------- */
 {
   /* OpenStreetMap answers with Bangkok Hospital Pattaya tagged as hyperbaric (a twin of the list's entry) and nothing else */
   const BPH = { type: "way", id: 226823896, center: { lat: 12.9538, lon: 100.9055 }, tags: { amenity: "hospital", name: "Bangkok Hospital Pattaya", "healthcare:speciality": "hyperbaric" } };

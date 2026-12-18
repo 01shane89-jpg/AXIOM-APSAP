@@ -1,4 +1,4 @@
-// Headless check of the PDF made on the device (assets/osap-pdf.js make/makeCard; Shane 2026-12-06 on an iPhone Home Screen
+// Headless check of the PDF made on the device (assets/osap-pdf.js make/makeCard; owner 2026-12-06 on an iPhone Home Screen
 // app: "clicking export does nothing"):
 //   - in an iPhone Home Screen app Export PDF does not call print() (which does nothing there) and makes the PDF on the device;
 //   - the file is a real PDF: A4 pages, one per page break, the report's links kept as link annotations, no table row cut

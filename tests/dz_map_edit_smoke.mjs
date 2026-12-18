@@ -1,4 +1,4 @@
-// Headless check of editing a drop zone on the map from the DZSO sheet (assets/osap-dzso.js; Shane 2026-10-27: "edit the dz
+// Headless check of editing a drop zone on the map from the DZSO sheet (assets/osap-dzso.js; owner 2026-10-27: "edit the dz
 // shape and angle/ approach from the map"), the aircraft drop-down, the hazard lookup surviving a winds Refresh, the satellite
 // map in the exported PDF, and the flight planner (assets/osap-flight.js) following the saved DZ through window.OSAP_DZ.
 // The test DZ: PI at 15.10 N, 100.60 E, 1000 x 550 m on a 000 run-in, PI 274 m from the leading edge. Open-Meteo, Overpass and

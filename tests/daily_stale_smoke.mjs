@@ -1,4 +1,4 @@
-// Headless check that Today never shows an old daily summary as current (Shane 2026-12-10: his phone showed the US summary
+// Headless check that Today never shows an old daily summary as current (owner 2026-12-10: his phone showed the US summary
 // "24 hours to 27 Nov" on 10 Dec while the site's copy was a day old; assets/osap-daily.js staleH/loadFresh).
 // Thailand's newest day is served as ending 13 days ago:
 //  1. the page asks once more straight from the network (?fresh=1); the network copy is just as old: an "Out of date" note says

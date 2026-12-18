@@ -2,7 +2,7 @@
 // and other military aircraft that are broadcasting a position right now.
 //
 //   node tools/refresh_drones.mjs <out.json> [previous.json] [orbits.json]
-// The orbit and racetrack finder (rules milpat-v2) is OWNER-ONLY (tools/locked.mjs, Shane 2026-12-02): its results never go in
+// The orbit and racetrack finder (rules milpat-v2) is OWNER-ONLY (tools/locked.mjs, owner 2026-12-02): its results never go in
 // the public out.json; they are written to orbits.json (third argument), which the workflow seals for the owner key.
 //
 // Sources (no key, no account; both allow about one request a second):

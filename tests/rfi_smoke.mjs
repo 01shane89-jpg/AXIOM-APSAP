@@ -279,7 +279,7 @@ const txt = (h) => h.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
   await p.evaluate(() => { const l = window.OSAP_RFI.layer().getLayers().find((x) => x.rfi === "site:back"); window.__asapMap.setView(l.getLatLng(), 9, { animate: false }); l.openPopup(); }); await p.waitForTimeout(800);
   if (OUT) await p.screenshot({ path: OUT + "/rfi-phone.png" });
   ok(await p.evaluate(() => { const tb = document.querySelector(".rfipop .rfil"); if (!tb) return false; const r = tb.getBoundingClientRect(); return r.right <= innerWidth + 1 && r.width > 200; }), "phone: the passes list fits the screen");
-  // Aerial photos here on a phone: the report sheet covered the map, so the switch happened unseen (Shane, 3 Dec 2026)
+  // Aerial photos here on a phone: the report sheet covered the map, so the switch happened unseen (owner, 3 Dec 2026)
   await p.evaluate(() => { window.__asapMap.setView([10.5, 103.6], 7, { animate: false }); document.querySelector(".rfipop [data-rfisat]").click(); }); await p.waitForTimeout(900);
   const aer = await p.evaluate(() => { const sheet = [...document.querySelectorAll(".pkgsheet")].some((x) => { const r = x.getBoundingClientRect(), cs = getComputedStyle(x); return !x.hidden && cs.display !== "none" && cs.visibility !== "hidden" && r.height > 200 && r.top < innerHeight * 0.6; });
     const m = window.__asapMap.getContainer().getBoundingClientRect(); return { sat: window.OSAP_BASEMAP.get() === "sat", z: window.__asapMap.getZoom(), sheet, mapH: Math.round(m.height) }; });
@@ -375,7 +375,7 @@ const txt = (h) => h.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
   ok(z.errors.length === 0, "war zone: no page errors " + z.errors.join(" | "));
   await z.ctx.close();
 }
-// the switch lasts for this visit only (Shane 2026-12-07: a fresh open landed with the radar emitters already on): a reload in the
+// the switch lasts for this visit only (owner 2026-12-07: a fresh open landed with the radar emitters already on): a reload in the
 // same tab (as a country change does) keeps it on; a fresh open (a new tab, no sessionStorage) starts with it off, settings kept
 {
   const o = await open({ viewport: { width: 1360, height: 860 } });

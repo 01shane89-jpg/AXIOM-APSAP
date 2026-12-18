@@ -1,6 +1,6 @@
 # MASINT section: scorecard, "what would make it lie", planted case
 
-Standing rules (Shane, 16 Dec 2026, CEO brief "Action all suggestions"):
+Standing rules (owner, 16 Dec 2026, CEO brief "Action all suggestions"):
 
 1. **No new MASINT row without a scorecard and a "what would make it lie" line.** A row that has neither gets one here before
    anything else is added to the section. The open sensors are public layers and stay unlocked, but inside MASINT they are

@@ -1,4 +1,4 @@
-/* AXIOM OSAP · the Details panel follows the feature in use (Shane, 14 Dec 2026: "on the right pannel- it should be displaying
+/* AXIOM OSAP · the Details panel follows the feature in use (owner, 14 Dec 2026: "on the right pannel- it should be displaying
    the details of whatever feature i am currently using. ie i am looking al the radar feature so the right info pannel should be
    displaying the radar details").
    - The right-hand Details panel (.rail) normally shows the open data set (Master timeline, a conflict tab, ...). A feature that
