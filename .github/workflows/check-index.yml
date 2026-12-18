@@ -392,6 +392,8 @@ jobs:
       - run: node tests/flash_news.test.mjs
       # flash planted case (tools/flash_proof.mjs; CEO rules 16 Dec 2026): case file, planted items, a broken rule goes red
       - run: node tests/flash_proof.test.mjs
+      # area change alerts planted case (tools/area_proof.mjs; CEO rules 16 Dec 2026): case file, area, a broken area check goes red
+      - run: node tests/area_proof.test.mjs
       - run: node tests/terrain.test.mjs
       - run: node tests/terrain_layers.test.mjs
       - run: node tests/facility_intel.test.mjs
