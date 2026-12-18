@@ -1,11 +1,13 @@
-/* AXIOM OSAP: the help chat (Shane 2026-12-13: "add it. place the chatbox on the bottom right in the desk top view").
+/* AXIOM OSAP: the help chat (owner 2026-12-13: "add it. place the chatbox on the bottom right in the desk top view").
    - Answers how to find and use parts of OSAP, from the user guide only (netlify/functions/osap-help.mjs, tools/help_lib.mjs).
      It never answers about news or reporting, and locked features never come up.
    - Its buttons only open a guide section, ring a toolbar button, walk a feature (assets/osap-tips.js) or open the plans sheet.
      Nothing here presses a tool, changes a setting or reads or writes saved work. The only thing it keeps is whether the panel
      is minimized, on this device.
    - Desktop: a panel at the bottom right. If the layout gives it a slot (an element with id "osap-help-slot", under the info
-     box), it fills that instead. It can be minimized to a small "Help" button. Phone: a round "?" button that opens a sheet.
+     box), it fills that instead. It can be minimized to a small "Help" button. Phone: a round "?" in the list sheet's bar (owner
+     2026-12-17: the floating ? sat on top of the Timeline and Reports cards), so it rides with the sheet and never covers it;
+     with no sheet bar on screen (full-screen map) it floats beside the toolbar's foot. Either way it opens a sheet.
    - Off the Netlify site (no /api), or offline, it still offers the User guide.
    window.OSAP_HELP { open(), close(), minimize(), isOpen(), ask(q) } */
 (function () {
@@ -13,7 +15,7 @@
   var W = window, D = document;
   if (/[?&]watchscan=1(&|$)/.test(location.search) || W.OSAP_HELP) return;
   var API = "api/osap-help", KEY = "osap-help-min", MAXQ = 300;
-  var root = null, log = null, input = null, sendBtn = null, busy = false, inSlot = false, lastFocus = null;
+  var root = null, log = null, input = null, sendBtn = null, busy = false, inSlot = false, lastFocus = null, barq = null;
 
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function phone() { return D.documentElement.classList.contains("phone") || (W.matchMedia && W.matchMedia("(max-width: 899px)").matches); }
@@ -53,9 +55,16 @@
     W.addEventListener("resize", dock);
     var tb = D.getElementById("atk-tools");
     if (tb && W.ResizeObserver) new ResizeObserver(dock).observe(tb);
-    /* the layout may add its slot after this script runs (the desktop column is built later): move in when it appears */
-    if (W.MutationObserver) new MutationObserver(function () { if (!inSlot && D.getElementById("osap-help-slot")) place(); })
-      .observe(D.body, { childList: true, subtree: true });
+    /* the layout may add its slot after this script runs (the desktop column is built later): move in when it appears;
+       the phone sheet's bar is built later too */
+    if (W.MutationObserver) {
+      new MutationObserver(function () {
+        if (!inSlot && D.getElementById("osap-help-slot")) place();
+        else if (root.classList.contains("onphone") && !(barq && barq.isConnected) && D.getElementById("rail-handle")) dock();
+      }).observe(D.body, { childList: true, subtree: true });
+      /* html.mapfull hides the sheet bar; html.phone may be set after this runs */
+      new MutationObserver(dock).observe(D.documentElement, { attributes: true, attributeFilter: ["class"] });
+    }
   }
   function place() {
     var slot = !phone() && D.getElementById("osap-help-slot");
@@ -67,9 +76,26 @@
     show(inSlot ? !minimized() : root.classList.contains("open") && !phone());
     dock();
   }
-  /* phone: the ? sits just left of the toolbar's foot, so it covers neither the toolbar nor the Legend */
+  /* phone: the ? sits in the list sheet's bar, left of its arrow, so it moves with the sheet and never lies over the list.
+     With no bar on screen it floats just left of the toolbar's foot, covering neither the toolbar nor the Legend. */
+  function barButton() {
+    if (barq) return barq;
+    barq = D.createElement("button"); barq.type = "button"; barq.id = "hc-barq";
+    barq.setAttribute("aria-label", "Open help"); barq.setAttribute("aria-controls", "hc-panel"); barq.setAttribute("aria-expanded", "false");
+    barq.innerHTML = '<span aria-hidden="true">?</span>';
+    /* the bar drags the sheet from pointerdown and captures the pointer: keep the press on this button */
+    barq.addEventListener("pointerdown", function (e) { e.stopPropagation(); });
+    barq.addEventListener("click", function (e) { e.stopPropagation(); open(); });
+    return barq;
+  }
   function dock() {
-    if (!root || !root.classList.contains("onphone")) { if (root) { root.style.right = ""; root.style.bottom = ""; } return; }
+    if (!root) return;
+    var ph = root.classList.contains("onphone"), h = ph && D.getElementById("rail-handle");
+    var inBar = !!h && getComputedStyle(h).display !== "none";
+    if (inBar) { var b = barButton(), chev = h.querySelector(".chev"); if (b.parentNode !== h) h.insertBefore(b, chev || null); }
+    else if (barq && barq.parentNode) barq.parentNode.removeChild(barq);
+    root.classList.toggle("inbar", inBar);
+    if (!ph || inBar) { root.style.right = ""; root.style.bottom = ""; return; }
     var t = D.getElementById("atk-tools"), r = t && t.getBoundingClientRect();
     if (!r || !r.width) { root.style.right = ""; root.style.bottom = ""; return; }
     root.style.right = Math.max(8, Math.round(W.innerWidth - r.left + 8)) + "px";
@@ -78,6 +104,7 @@
   function show(on) {
     root.classList.toggle("open", !!on);
     root.querySelector(".hc-fab").setAttribute("aria-expanded", on ? "true" : "false");
+    if (barq) barq.setAttribute("aria-expanded", on ? "true" : "false");
     D.documentElement.classList.toggle("help-open", !!on);
   }
   function open() {
@@ -89,7 +116,7 @@
   function minimize() {
     if (!root) return;
     show(false); setMin(true);
-    var f = root.querySelector(".hc-fab");
+    var f = barq && barq.isConnected ? barq : root.querySelector(".hc-fab");
     try { (lastFocus && lastFocus.focus && D.body.contains(lastFocus) ? lastFocus : f).focus({ preventScroll: true }); } catch (e) {}
   }
 
@@ -206,6 +233,12 @@
       "#helpchat.onphone{right:72px;bottom:134px}" +
       "#helpchat.onphone .hc-fab{width:48px;height:48px;padding:0;justify-content:center}#helpchat.onphone .hc-fabt{display:none}" +
       "#helpchat.onphone.open{left:0;right:0!important;bottom:0!important;z-index:100002}" +
+      /* in the sheet's bar: the floating button goes, the bar's own ? stands in (44 px to tap, 32 px to see) */
+      "#helpchat.inbar:not(.open){display:none}" +
+      "#hc-barq{flex:none;display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;margin:0 2px 0 6px;padding:0;border:0;background:none;cursor:pointer;border-radius:50%;touch-action:manipulation;-webkit-tap-highlight-color:transparent}#hc-barq:hover,#hc-barq:active{background:none}" +
+      "#hc-barq span{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:50%;background:var(--accent,#1D5A86);color:var(--on-accent,#fff);font-size:18px;font-weight:700;line-height:1}" +
+      "#hc-barq:focus-visible{outline:3px solid var(--accent,#1D5A86);outline-offset:2px}" +
+      "html.guide-open #hc-barq{visibility:hidden}" +
       "#helpchat.onphone .hc-panel{width:100%;height:min(78vh,620px);border-radius:14px 14px 0 0;padding-bottom:env(safe-area-inset-bottom)}" +
       "html.guide-open #helpchat:not(.inslot){display:none}" +
       "@media print{#helpchat{display:none!important}}";

@@ -1,4 +1,4 @@
-// Headless check of the start screen (Shane 2026-12-07: "I think we open to the map and have a popup on opening that will take
+// Headless check of the start screen (owner 2026-12-07: "I think we open to the map and have a popup on opening that will take
 // them to the today page if they want"; assets/osap-start.js, assets/osap-today.js): a fresh open lands on the map with a small
 // card under the header offering Today for the country on screen; Open Today opens it, Not now and the x close the card; "Don't
 // show this again" keeps it away on the next open; a person who chose Today as the start screen still lands on Today, with no

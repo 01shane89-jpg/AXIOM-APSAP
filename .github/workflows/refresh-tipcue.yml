@@ -1,6 +1,6 @@
 name: Refresh tip and cue
 
-# Tip and cue (tools/refresh_tipcue.mjs, rules tipcue-v1 in assets/osap-tipcue-lib.js, Shane 16 Dec 2026): every hour, for every
+# Tip and cue (tools/refresh_tipcue.mjs, rules tipcue-v1 in assets/osap-tipcue-lib.js, owner 16 Dec 2026): every hour, for every
 # aircraft gone quiet (live-air/dark.json) and ship gone quiet or back after a gap (live-ais/darkships.json), which Sentinel-2,
 # Landsat and (ships) Sentinel-1 passes saw its likely area while it was dark, whether each is usable, and the next expected passes
 # while it is still dark. tipcue.json (the page's file) and state.json (the job's memory: targets kept 7 days after their window,

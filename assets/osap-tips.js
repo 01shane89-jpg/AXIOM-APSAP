@@ -1,10 +1,10 @@
-/* AXIOM OSAP: tips, the tour and "Show me in the app" (Shane 2026-11-18: "add a user guide to osap that walks a user through
+/* AXIOM OSAP: tips, the tour and "Show me in the app" (owner 2026-11-18: "add a user guide to osap that walks a user through
    each and every feature. And will keep reminding them of tools to use until they turn off the feature").
    - Tips: now and then a small note at the foot of the screen suggests one tool, chosen by what the user is doing: a follow-up to
      the tool just used (an area drawn: Area summary), what is on screen (Today: Story coverage), or a tool not used yet on this
      device. "Show me" points at the tool; "Next tip" shows another; "Turn off tips" (or Settings > Show tips) stops them.
      Tips keep coming, tools never used first, then the ones seen longest ago, until the user turns them off.
-   - Closing is turning off (Shane 6 Dec, from Kelsea's first run as a free user: "the user guide pop-up should turn off if the
+   - Closing is turning off (owner 6 Dec, from the ops lead's first run as a free user: "the user guide pop-up should turn off if the
      user closed out of it. but they can turn it on if they want later"): the x on a tip, and the x or "No thanks" on the tour
      offer, turn tips off on this device, and a short note says where to turn them back on (Settings > Show tips, or the
      guide's "Tips and the tour" section). A card that goes by itself after LIFE does not count as closing.
@@ -13,11 +13,11 @@
    - Tour: the first visit after this ships offers a one-minute tour of the toolbar and Settings (Settings > Take the tour runs
      it again). Each step rings one button and says what it is for; buttons not on screen (a phone's shorter toolbar) are skipped.
      Before each step the ring clears what would hide its button: the phone's list sheet drops to its bar, an open menu, info
-     box or details sheet closes, Today and the guide close (Kelsea's iPhone, 19 Nov: the timeline sheet was up and the ring sat
+     box or details sheet closes, Today and the guide close (the ops lead's iPhone, 19 Nov: the timeline sheet was up and the ring sat
      on a news row). A button something else still covers is treated as not on screen, so the ring never points at the wrong
      thing. Closing the tour puts the list sheet back where it was.
    - Show me in the app: the user guide's sections call walk(id), the same ring, step by step through that feature's buttons.
-   - Progress (Shane 19 Nov: "a way for the user to see what they have or have not toured yet"): each tour step the user is
+   - Progress (owner 19 Nov: "a way for the user to see what they have or have not toured yet"): each tour step the user is
      shown is ticked off, and so is each guide section's "Show me in the app". The guide's "Tips and the tour" section lists the
      12 steps with a tick or not, with Resume (from the first step not seen) and Start again; Settings' Take the tour resumes.
    Kept in localStorage "osap-tips" on this device only: off, which tips were seen and when, which tools were used, the tour

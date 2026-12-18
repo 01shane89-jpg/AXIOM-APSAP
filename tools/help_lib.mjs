@@ -1,4 +1,4 @@
-// The OSAP help chat (Shane 2026-12-13: "add it. place the chatbox on the bottom right in the desk top view"): the rules, kept
+// The OSAP help chat (owner 2026-12-13: "add it. place the chatbox on the bottom right in the desk top view"): the rules, kept
 // here so they can be tested. netlify/functions/osap-help.mjs runs them; assets/osap-help.js is the panel.
 //   - What it knows: the user guide (assets/osap-guide.js) and the feature list (tools/qa_features.mjs), built into
 //     tools/help_kb.mjs by tools/build_help_kb.mjs. Nothing else: no reports, no news, no case data, no account data.
@@ -47,8 +47,8 @@ export const TOOL_TIER = {
 export const LOCKED_TERMS = [
   /emitter/i, /triangulat/i, /radar (coverage|site|spot|button|hub|heard|and geoint)/i, /blind spot/i, /\bRFI\b/, /\bNISAR\b.*(L-band|emitter)/i,
   /gone quiet/i, /dark ships?/i, /dark fleet/i, /radar ships?\b/i, /dark candidate/i, /went dark/i, /spoof/i, /jamming/i, /GPS interference/i, /\bGNSS\b/i, /orbit (and|or) racetrack/i, /racetrack/i,
-  /planes? (found )?in sentinel/i, /sentinel-2 planes/i, /underground facilit/i, /\bUGF\b/, /nobody'?s reporting/i, /possible explosions?/i, /\bMASINT\b/, /\bELINT\b/, /tip and cue/i, /satellite passes while dark/i, /answer key/i, /identity tricks?/i,
-  /osap-(rfi|radarcov|radarsite|radarhub|gnss|darkships|s1ships|airdark|darkfleet|satplanes|ugf|quiet|seis|tipcue|tipcue-lib|answerkey|ownerfree|trackday|planeref|idtricks)\b/i, /rainbow reference/i, /free sources on the owner'?s account/i, /\blocked (feature|tool|layer)/i, /military aircraft tracks/i, /\btrackday\b/i,
+  /planes? (found )?in sentinel/i, /sentinel-2 planes/i, /underground facilit/i, /\bUGF\b/, /nobody'?s reporting/i, /possible explosions?/i, /\bMASINT\b/, /\bELINT\b/, /tip and cue/i, /satellite passes while dark/i, /answer key/i, /sensors that agree/i, /multi-sensor agreement/i, /identity tricks?/i, /traffic thinning/i, /exercise warnings as cues/i, /jammer locat/i,
+  /osap-(rfi|radarcov|radarsite|radarhub|gnss|darkships|s1ships|airdark|darkfleet|satplanes|ugf|quiet|seis|tipcue|tipcue-lib|answerkey|msscore|ownerfree|trackday|planeref|idtricks|thinning|exercues|jamloc)\b/i, /rainbow reference/i, /free sources on the owner'?s account/i, /\blocked (feature|tool|layer)/i, /military aircraft tracks/i, /\btrackday\b/i,
 ];
 export const mentionsLocked = (s) => LOCKED_TERMS.some((re) => re.test(String(s || "")));
 

@@ -1,4 +1,4 @@
-// Actors the English ADDS (Claim Trail issue 1, 13 Dec 2026; Shane's 11 Dec rule: a wrong actor is the worst translation error).
+// Actors the English ADDS (Claim Trail issue 1, 13 Dec 2026; owner's 11 Dec rule: a wrong actor is the worst translation error).
 // tools/mt_actors.mjs catches an actor the English loses. This catches the opposite: on the Strait of Hormuz story the model
 // turned unattributed passive headlines into "Iran says it ..." with the most-mentioned country as the subject:
 //   Mediafax  "Două petroliere, lovite de proiectile în Strâmtoarea Ormuz" (two tankers hit by projectiles)

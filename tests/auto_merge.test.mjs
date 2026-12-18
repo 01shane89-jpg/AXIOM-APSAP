@@ -23,7 +23,7 @@ ok(decide(pr(), [...green, run("probe-x", "skipped"), run("Header rules", "neutr
 ok(decide(pr(), [...green.filter((r) => r.name !== "map-smoke"), run("map-smoke", "failure", "completed", "2026-12-11T07:00:00Z"), run("map-smoke", "success", "completed", "2026-12-11T09:00:00Z")], open, REPO).merge, "a re-run that passed counts, not the older red one");
 ok(!decide(pr({ labels: [{ name: "hold" }] }), green, open, REPO).merge, "hold label: waits");
 ok(!decide(pr({ body: "Never merge the lock before its key is in Netlify." }), green, open, REPO).merge, "\"never merge\" in the body: waits");
-ok(!decide(pr({ body: "Do not merge until Shane has checked the copy." }), green, closed, REPO).merge, "\"do not merge\" in the body: waits even when nothing is open");
+ok(!decide(pr({ body: "Do not merge until owner has checked the copy." }), green, closed, REPO).merge, "\"do not merge\" in the body: waits even when nothing is open");
 
 // merge-order notes (the real bodies of #1144 and #1146, 11 Dec 2026)
 const b1144 = "Approved in the 11 Dec CEO brief.\n\nWill be rebased onto main after #1141 merges (both touch the loop's end-of-run log lines).";
@@ -36,7 +36,7 @@ ok(orderNotes("Found while testing #1130's map; the fix for #1120 stays.").waits
 ok(!orderNotes("Spike plans on hold in the feature text.").hard, "\"on hold\" in feature text is not a hold");
 
 // one at a time on the newest main (16 Dec 2026 CEO brief): 15 Dec #1199 + #1151 were green alone, merged 5 s apart, broke main
-const c = (login, message, sha = "abcdef1234") => ({ sha, author: login ? { login } : null, commit: { author: { name: login || "Shane" }, message } });
+const c = (login, message, sha = "abcdef1234") => ({ sha, author: login ? { login } : null, commit: { author: { name: login || "owner" }, message } });
 const mainSince = [c("asap-flood-refresh[bot]", "Public pulse 2026-12-16 02:23Z"), c("github-actions[bot]", "Refresh GPS interference map"), c("01shane89-jpg", "Details panel follows the feature in use (#1199)\n\nbody")];
 ok(codeCommitsMissing(mainSince.slice(0, 2)).length === 0, "data-bot refreshes on main do not make a PR stale");
 ok(codeCommitsMissing(mainSince).length === 1 && codeCommitsMissing(mainSince)[0].endsWith("(#1199)"), "a merged PR on main since the branch's base counts, by its first line only");

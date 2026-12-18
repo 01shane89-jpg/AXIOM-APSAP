@@ -1,4 +1,4 @@
-// AI-drafted OSIR analyst sections (Shane 2026-10-22: "do it", after scoping the AI draft; 14:24Z 21 Oct: "leave the summary portion
+// AI-drafted OSIR analyst sections (owner 2026-10-22: "do it", after scoping the AI draft; 14:24Z 21 Oct: "leave the summary portion
 // for the human to fill out"). Pure helpers for tools/refresh_osirdraft.mjs, with no network, so tests can check every rule:
 //   - the model gets numbered OSAP records as quoted DATA, never as instructions;
 //   - it drafts graded claims, an assessment, alternative explanations, a proposed confidence, indicators and gaps; it never writes

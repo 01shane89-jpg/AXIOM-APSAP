@@ -1,4 +1,4 @@
-/* AXIOM OSAP: hospital data layer, base (Shane's hospital build prompt, 2026-10-03, phases 2 and 3).
+/* AXIOM OSAP: hospital data layer, base (owner's hospital build prompt, 2026-10-03, phases 2 and 3).
    Discovery (which facilities exist round a point) and capability assessment (what each can provide) are kept apart.
    Providers discover facilities and hand back canonical facility records; the medical plan reads them through
    window.OSAP_HOSP and never talks to a source itself. Providers, highest authority first:

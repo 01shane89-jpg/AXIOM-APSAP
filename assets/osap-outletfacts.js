@@ -1,4 +1,4 @@
-/* AXIOM OSAP: About this outlet (Shane 2026-11-14: "identifies why a media platform is reporting the way it is. Ie monetary
+/* AXIOM OSAP: About this outlet (owner 2026-11-14: "identifies why a media platform is reporting the way it is. Ie monetary
    purposes, political leaning etc", then "Facts on who owns and pays"). Self-contained block loaded before assets/osap-coverage.js.
    Reads data/outlet-facts.js (window.OSAP_OUTLETFACTS, tools/refresh_outlet_facts.mjs): for each outlet's web address, who owns it,
    its parent company, how it is paid for, where it is based and, only where its record states one, its political ideology.

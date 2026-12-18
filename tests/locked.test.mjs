@@ -139,7 +139,7 @@ const sealedJs = await seal("/* sealed layer */", [PUB], "osap-rfi.js");
 const asset2 = await LOCK(req("/assets/osap-rfi.js", "owner"), { next: async () => new Response(sealedJs) });
 ok((await asset2.text()) === "/* sealed layer */", "a sealed app file is opened for the owner");
 
-/* ---------- named access (Shane 2026-12-03: radar tools + aircraft gone quiet for two named accounts) ---------- */
+/* ---------- named access (owner 2026-12-03: radar tools + aircraft gone quiet for two named accounts) ---------- */
 ok(JSON.stringify([...GRANTABLE].sort()) === JSON.stringify(["airdark", "hub", "radarcov", "rfi", "satplanes", "ugf"]), "only the radar and GEOINT groups and aircraft gone quiet can be granted by name (" + GRANTABLE + ")");
 ok(LOCKED.every((f) => Array.isArray(f.groups)), "every locked feature states its groups, so a new radar or GEOINT feature joins its group's grants on purpose");
 ok(JSON.stringify(grantIds("radar")) === JSON.stringify(["rfi", "radarcov", "hub"]) && JSON.stringify(grantIds("geoint")) === JSON.stringify(["radarcov", "hub", "satplanes", "ugf"]), "radar = emitters + coverage + the hub; geoint = coverage + the hub + Sentinel-2 planes + North Korea UGFs");

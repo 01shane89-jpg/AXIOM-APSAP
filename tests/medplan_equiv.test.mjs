@@ -1,4 +1,4 @@
-// The equivalent trauma level (Shane 2026-10-20: "make them equivalent then, based off capabilities"), rule osap.equiv/0.1 in
+// The equivalent trauma level (owner 2026-10-20: "make them equivalent then, based off capabilities"), rule osap.equiv/0.1 in
 // assets/osap-medplan.js: a hospital no authority grades gets Trauma Level IV to I equivalent from the capabilities a credible
 // source documents; OpenStreetMap never counts; an official designation always comes first and is never replaced; an
 // equivalent ranks below every official level and above hospitals with none, and the plan record keeps it apart.

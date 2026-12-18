@@ -1,4 +1,4 @@
-/* AXIOM OSAP Comms planning (Shane 2026-10-03: a communications planning module for a radio operator, "planning, terrain,
+/* AXIOM OSAP Comms planning (owner 2026-10-03: a communications planning module for a radio operator, "planning, terrain,
    network status, sustainment and troubleshooting rather than just showing towers on a map"). Window.OSAP_COMMSPLAN.
    The Comms view (Map overlays > Infrastructure > Communications) opens as six tabs:
      Plan       PACE planner: Primary / Alternate / Contingency / Emergency per phase, with device, net, coverage expectation

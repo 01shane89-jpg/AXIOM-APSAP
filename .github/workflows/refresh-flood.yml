@@ -168,7 +168,7 @@ jobs:
       # results (data/live/news-index.js and data/live/news-index/<day>.js), which the app's news search reads, and from that index
       # the reporting levels (tools/news_spikes.mjs -> data/live/spikes.js: places with more headlines than normal, on Today)
       # and Home vs abroad (tools/home_abroad.mjs -> data/live/homeabroad.js: an outlet's home edition against its English one).
-      # The long-term news archive (tools/news_archive.mjs, rules newsarc-v1; Shane 2026-12-13 "pull reports from years ago"): each
+      # The long-term news archive (tools/news_archive.mjs, rules newsarc-v1; owner 2026-12-13 "pull reports from years ago"): each
       # index day 29+ days old is sealed into a gzip file on the news-archive-<year> release before the index step below deletes
       # days past 30. Main only (a feature-branch test run must not add to the archive); a sealed day is never replaced. Its own
       # step and limit, so a slow upload never holds up the index.
@@ -192,10 +192,17 @@ jobs:
         # 13 Dec 2026: news_index alone took 606-699 s when it finished, and 9 of the 13 news runs from 07:17Z to 15:53Z hit the
         # 16-minute limit inside it, so News search froze for up to 2.6 hours. 22 minutes gives the build 6 more minutes; the news
         # job's own limit is 62 minutes for this (see timeout-minutes above).
+        # 18 Dec 2026: from 15:28Z on 17 Dec nearly every news run hit the 22-minute limit inside news_index, so News search froze
+        # again. No code or data change caused it. A CPU profile put 957 of 1090 s in the view matching (viewsOf), whose big
+        # word-boundary regexes ran about 100 times slower inside the builder than in a small test: with a 1-2 GB heap, V8 keeps
+        # throwing away their compiled code at each garbage collection and runs them in its slow regex interpreter again.
+        # --no-regexp-tier-up compiles them straight to machine code: the same build took 97 s instead of 1090 s with the same
+        # output. Only news_index gets the flag; the limit stays at 22 minutes.
         timeout-minutes: 22
         run: |
           for s in refresh_topics news_index; do
-            t=$SECONDS; node "tools/$s.mjs" || echo "::warning::$s exited with an error"; echo "step time: $s $((SECONDS - t)) s"
+            f=""; [ "$s" = news_index ] && f="--no-regexp-tier-up"
+            t=$SECONDS; node $f "tools/$s.mjs" || echo "::warning::$s exited with an error"; echo "step time: $s $((SECONDS - t)) s"
           done
         continue-on-error: true
       - name: Build reporting spikes, home vs abroad, layer feed, story coverage and World pictures
@@ -535,6 +542,14 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
           STEP_OUTCOMES: "Local news=${{ steps.news.outcome }};News search index=${{ steps.newsindex.outcome }};Story coverage and spikes=${{ steps.newsbuilt.outcome }}"
         run: node tools/health.mjs build
+        continue-on-error: true
+      # Free sources on the owner's account (docs/LOCKED_FEATURES.md): the headlines of non-commercial outlets are read above
+      # and taken out by the strip below; first a sealed copy of the news files that hold them goes to live-ownerfree-news, which
+      # osap-data.js serves to the owner's account only. Never changes a working file; a failure here never stops the refresh.
+      - name: Seal the owner's copy of the news before the strip (owner's account only)
+        if: ${{ github.ref == 'refs/heads/main' && vars.OSAP_COMMERCIAL == 'true' && steps.news.outcome == 'success' }}
+        timeout-minutes: 4
+        run: bash tools/owner_twin_publish.sh live-ownerfree-news data/live/news.js data/live/news
         continue-on-error: true
       # sold version only (tools/nc_strip.mjs): with the repository variable OSAP_COMMERCIAL set to true, non-commercial
       # sources are taken out of the files before they are committed

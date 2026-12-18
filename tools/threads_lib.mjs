@@ -1,5 +1,5 @@
 // Story threads ("go deeper"): the pure parts (no files, no network), shared by tools/news_stories.mjs and tests/threads.test.mjs.
-// Shane 2026-11-14: "I want the news feed to be able to go multiple layers deep on a topic ... so someone can make connections ...
+// owner 2026-11-14: "I want the news feed to be able to go multiple layers deep on a topic ... so someone can make connections ...
 // I want the average person to be able to easily see beyond the headlines."
 // Story coverage (tools/stories_lib.mjs) groups only near-identical headlines, so one event (the FAA ground stop of 13 Nov) became
 // eight flat stories and its one-outlet angles ("Stranded passenger in Las Vegas", "What is the SMART AI tool") were dropped.

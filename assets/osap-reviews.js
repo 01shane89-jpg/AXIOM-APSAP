@@ -1,4 +1,4 @@
-/* AXIOM OSAP: reviews (Shane 2026-10-20: "Build a spot for reviews. And after a user has used it for a few weeks ask for a
+/* AXIOM OSAP: reviews (owner 2026-10-20: "Build a spot for reviews. And after a user has used it for a few weeks ask for a
    review"). Only on the Netlify site, where accounts are (assets/osap-tier.js); on GitHub Pages this file adds nothing.
    - Settings > Reviews: the shown reviews (stars, words, date: never a name or email), and the account's own review, 1 to 5
      stars and up to 500 characters. A review waits until the owner shows it (netlify/functions/osap-reviews.mjs).
@@ -146,8 +146,13 @@
     if (to) { UI.busy = true; say("Saving…"); api({ status: { id: to.getAttribute("data-id"), to: to.getAttribute("data-rv-to") } }).then(function () { UI.busy = false; UI.msg = ""; load(); }).catch(fail); return; }
     var del = t.closest("[data-rv-del]");
     if (del) {
-      if (!W.confirm("Delete this review for good?")) return;
-      UI.busy = true; say("Deleting…"); api({ remove: del.getAttribute("data-rv-del") }).then(function () { UI.busy = false; UI.msg = "Deleted."; load(); }).catch(fail); return;
+      /* hold to confirm (assets/osap-hold.js): a deleted review is gone from the server */
+      var rid = del.getAttribute("data-rv-del");
+      (W.OSAP_HOLD ? W.OSAP_HOLD.ask("Delete this review for good?", { go: "Delete" }) : Promise.resolve(W.confirm("Delete this review for good?"))).then(function (yes) {
+        if (!yes) return;
+        UI.busy = true; say("Deleting…"); api({ remove: rid }).then(function () { UI.busy = false; UI.msg = "Deleted."; load(); }).catch(fail);
+      });
+      return;
     }
     if (t.closest('[data-rv="delmine"]')) {
       if (!W.confirm("Delete your review?")) return;

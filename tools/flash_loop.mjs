@@ -9,7 +9,7 @@
 //     "main" step below takes it within a minute of that lane's commit, so a GDACS change still reaches the push check.)
 //   - every 60 s asks the NOAA tsunami warning centers (PTWC and NTWC) for their bulletins (tools/refresh_more.mjs with ONLY=tsu),
 //     which the page reads as official tsunami bulletin records, so a watch on a coast hears of one within about a minute, not
-//     after the hourly lane (competitor gap, Shane 2026-11-18 "close the gap");
+//     after the hourly lane (competitor gap, owner 2026-11-18 "close the gap");
 //   - every 60 s fetches main's newest commit and takes its data/ (so the fast and news lanes' commits are checked within a
 //     minute of landing, not after the push job's own start-up);
 //   - about every minute asks a short list of English wire, state agency, official and newspaper-of-record RSS feeds

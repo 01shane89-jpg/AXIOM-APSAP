@@ -11,7 +11,7 @@ import path from "node:path";
 import { execFileSync } from "node:child_process";
 import { TYPES, REC_V, parseBill, chunkOf, ixRow, recentSteps } from "./congress_lib.mjs";
 
-const UA = "AXIOM-OSAP/1.0 (open-source situational awareness; +https://01shane89-jpg.github.io/AXIOM-APSAP/)";
+const UA = "AXIOM-OSAP/1.0 (open-source situational awareness; +https://osap.axiom-intelligence-systems.com/)";
 const EVERY_H = 2, ZIP_OVER = 400, RECENT_DAYS = 30, BASE = "https://www.govinfo.gov/bulkdata";
 const now = new Date(), year = now.getUTCFullYear(), congress = Math.floor((year - 1789) / 2) + 1;
 // the first days of a new Congress (3 January of an odd year) still read the old one until the new one has bills

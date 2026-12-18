@@ -14,6 +14,7 @@
 <script src="assets/osap-tier.js"></script>
 <script src="assets/osap-datagate.js"></script>
 <script src="assets/osap-press.js"></script>
+<script src="assets/osap-hold.js"></script>
 <script src="assets/vendor/leaflet-1.9.4.js"></script>
 <script src="assets/osap-symbols.js"></script>
 <script src="assets/osap-boolq.js"></script>
@@ -253,7 +254,7 @@ transformConstrain: function (c, z) { return { center: c, zoom: z }; } });
 if (layer === "social" && window.ASAP_TRANSCRIPTS && window.ASAP_TRANSCRIPTS.items) cur = cur.concat(window.ASAP_TRANSCRIPTS.items[CC] || []);
 
 # a new release taking over during a fresh open reloads at the address the app opened at, so its own start-up picks the country
-# (Shane 2026-12-03, a user opening on Thailand until they killed the app; tests/home_country_smoke.mjs section 13)
+# (owner 2026-12-03, a user opening on Thailand until they killed the app; tests/home_country_smoke.mjs section 13)
 if (sessionStorage.getItem("osap-today") == null) window.OSAP_OPENED_AT = location.hash;
 sessionStorage.removeItem("osap-today"); sessionStorage.removeItem("osap-loc-go"); history.replaceState(null, "", location.pathname + location.search + at);
 if (had && window.OSAP_SW0 && navigator.serviceWorker.controller !== window.OSAP_SW0) changed();

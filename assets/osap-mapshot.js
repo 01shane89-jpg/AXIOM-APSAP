@@ -1,4 +1,4 @@
-/* AXIOM OSAP: Map picture (Shane 2026-12-14: "need to add a screen shot option at the bottom of the map near the grid and time zone").
+/* AXIOM OSAP: Map picture (owner 2026-12-14: "need to add a screen shot option at the bottom of the map near the grid and time zone").
    The camera button on the map's readout strip (assets/osap-atak.js, beside the grid and the clocks) loads this file on its
    first press and makes a picture of the map as it is on screen, with a caption band under it:
    - the grid (MGRS) of the map centre, the time in Zulu with the date and the local time at that grid with its zone letter

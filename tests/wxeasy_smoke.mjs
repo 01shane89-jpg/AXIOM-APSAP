@@ -1,10 +1,10 @@
 // Headless check of the easy-read weather (assets/osap-weather.js: Weather view top, Weather > Easy-read page, Reports > Weather, easy read).
-// Shane 2026-10-28: "most people have no idea what they are looking at"; "has graphics of the weather by day".
+// owner 2026-10-28: "most people have no idea what they are looking at"; "has graphics of the weather by day".
 // Checks: 7 day cards with a picture, °C and °F, rain chance and wind in mph; the thunderstorm day shows Storms; the summary says
 // Now, Next 24 hours and when storms are likely; Flying reads No-go with the reason and when; Good / Marginal / No-go legend; impact cells
 // show ✓ ! ✕ instead of G A R; the terms list explains the short words; the easy page and the one-page brief each print on one page on A4
 // and Letter; a phone fits the strip without sideways scrolling; no page errors.
-// Shane 2026-11-02: "an option to do 24, 72hr, week, and an hour by hour for a chosen day", "wind speed in knots", "airborne operations as an
+// owner 2026-11-02: "an option to do 24, 72hr, week, and an hour by hour for a chosen day", "wind speed in knots", "airborne operations as an
 // activity". Checks: the range picker (Week by default) gives 8 three-hour cards, 12 six-hour cards, 7 day cards, and an hour table for the day
 // picked (the storm day shows its storm hours); cards give wind in mph and kt; Airborne operations has its own Good / Marginal / No-go line;
 // each view prints on one page; the hour table fits a phone.

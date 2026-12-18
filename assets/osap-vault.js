@@ -1,4 +1,4 @@
-/* AXIOM OSAP: lock my saved work (Shane 2026-10-20, for users who must stay digitally secure: "Do all of it").
+/* AXIOM OSAP: lock my saved work (owner 2026-10-20, for users who must stay digitally secure: "Do all of it").
    Settings > Lock my saved work. Once set up, the analyst's saved work is kept encrypted on this device whenever OSAP is
    locked, so a lost or seized phone or laptop shows nothing: map points and their photos, drawn areas, routes, watches,
    workspaces, plans, notes, the sync code and the team workspace. Unlocking needs Face ID / Touch ID / Windows Hello (a

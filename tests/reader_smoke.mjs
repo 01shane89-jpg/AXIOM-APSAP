@@ -55,7 +55,7 @@ const entry = { r: "conversation", at: "2026-11-17T10:00Z", sha: SHA, read: A1, 
     { k: "li", s: ["First point"] }, { k: "li", s: ["Second point"] }, { k: "q", s: ["A quoted line."] }], chars: 400 };
 const store = {}; for (let i = 0; i < SHARDS; i++) store[i.toString(16).padStart(2, "0")] = {};
 store[shardOf(A1)][A1] = entry;
-// a Kremlin readout, read over plain http (Shane 27 Nov 2026: the Kremlin only)
+// a Kremlin readout, read over plain http (owner 27 Nov 2026: the Kremlin only)
 const K1 = "http://en.kremlin.ru/events/president/news/81350";
 store[shardOf(K1)][K1] = { r: "kremlin", at: "2026-11-27T04:00Z", sha: "cd".repeat(32), read: K1, bytes: 44686, x: EXTRACTOR, title: "Conversation with President of Kazakhstan Kassym-Jomart Tokayev", pub: "2026-11-25",
   by: [{ n: "President of Russia", r: "Presidential Executive Office" }], blocks: [{ k: "p", s: ["Vladimir Putin had a telephone conversation with President of Kazakhstan Kassym-Jomart Tokayev."] }], chars: 300 };

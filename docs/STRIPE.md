@@ -13,7 +13,7 @@ Early access (every signed-in account on Full) ends with `OSAP_EARLY_ACCESS=off`
 |---|---|
 | `STRIPE_SECRET_KEY` | `sk_test_…` (sandbox) or `sk_live_…` (live). Secret: paste straight into Netlify. |
 | `STRIPE_WEBHOOK_SECRET` | `whsec_…` from the webhook endpoint below. Secret. |
-| `STRIPE_PRICE_MID` | `monthly_price_id,yearly_price_id` (the first opens checkout) |
+| `STRIPE_PRICE_MID` | `monthly_price_id,yearly_price_id` (the plan card offers Yearly, then Monthly; a yearly button shows only when a second price is set) |
 | `STRIPE_PRICE_FULL` | `monthly_price_id,yearly_price_id` |
 | `STRIPE_MANAGED` | `on` |
 | `STRIPE_TEAMS` | leave unset; `off` closes team checkout without touching Mid and Full |

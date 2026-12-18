@@ -1,5 +1,5 @@
 // Same story in other languages: the pure parts (no files, no network) of tools/ledger_xlang.mjs, shared with tests/xlang.test.mjs.
-// Shane 2026-11-23 approved an embeddings API so the claim ledger catches reports of the same event that word matching misses:
+// owner 2026-11-23 approved an embeddings API so the claim ledger catches reports of the same event that word matching misses:
 // a Serbian, Thai or Korean headline OSAP holds untranslated (about 1 in 7 of the index) shares no English word with the story,
 // and a machine translation that renders a name or place differently ("Serang Candy Factory Fire" vs "Indonesia factory fire")
 // misses the ledger's word rule too.

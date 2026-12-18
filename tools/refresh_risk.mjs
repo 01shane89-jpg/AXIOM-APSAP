@@ -22,7 +22,7 @@ const OUT = process.env.RISK_OUT || "data/live/risk";
 const LIVE = process.env.RISK_LIVE || "data/live";
 const NOW = +(process.env.RISK_NOW_MS || Date.now()), STAMP = new Date(NOW).toISOString().slice(0, 16) + "Z", Y = new Date(NOW).getUTCFullYear();
 const ONLY = (process.env.RISK_ONLY || "").split(",").map((s) => s.trim().toLowerCase()).filter(Boolean);
-const UA = "AXIOM-OSAP risk ratings refresh (+https://github.com/01shane89-jpg/AXIOM-APSAP)";
+const UA = "AXIOM-OSAP risk ratings refresh (+https://osap.axiom-intelligence-systems.com/)";
 const DAY = 864e5, iso = (ms) => new Date(ms).toISOString().slice(0, 10);
 const log = (...a) => console.log(...a);
 fs.mkdirSync(OUT, { recursive: true });

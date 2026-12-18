@@ -1,5 +1,5 @@
 // Test only: opens the Medical plan against the real keyless hosts (OpenStreetMap Overpass, FOSSGIS OSRM and Valhalla,
-// Wikidata, Open-Meteo) for areas round Nakhon Sawan and Bangkok, Thailand (the points Shane tested; Nakhon Sawan once as is and once with Overpass
+// Wikidata, Open-Meteo) for areas round Nakhon Sawan and Bangkok, Thailand (the points owner tested; Nakhon Sawan once as is and once with Overpass
 // blocked, so the plan must stand on OSAP's stored copy in data/medfac) and Frankfurt, Germany, and prints what came back.
 // With OUT=dir it saves screenshots, the print view and its PDF. Run by the "Probe medical plan hosts" workflow; writes nothing to the repo.
 // Run from the repo root: node tools/medplan_live.mjs   (needs the playwright package and Chromium; OUT=dir saves a screenshot)
@@ -15,7 +15,7 @@ const server = createServer(async (req, res) => {
 }).listen(0, "127.0.0.1");
 await new Promise((r) => server.once("listening", r));
 const browser = await chromium.launch();
-/* a point of injury set, out-of-country planning on; noOverpass: every Overpass request fails, as on Shane's phone */
+/* a point of injury set, out-of-country planning on; noOverpass: every Overpass request fails, as on owner's phone */
 async function run(cc, c, poi, noOverpass, tag) {
   tag = tag || cc;
   const ctx = await browser.newContext({ serviceWorkers: "block", viewport: { width: 1400, height: 1000 } });
@@ -70,11 +70,11 @@ async function tryTwice(cc, c, poi, noOverpass, tag) {
   console.log((tag || cc) + ": retrying once in 60 s");
   await wait(60000); return run(cc, c, poi, noOverpass, tag);
 }
-/* Shane's point near Nakhon Sawan, where Overpass returned 504 on his phone */
+/* owner's point near Nakhon Sawan, where Overpass returned 504 */
 const NS = [15.89442, 100.11841];
 const okOff = await tryTwice("th", NS, "15.89442, 100.11841", true, "th-overpass-down");
 const okTh = await tryTwice("th", NS, "15.89442, 100.11841", false, "th");
-/* Shane's Bangkok point, from the stored copy: the picks should be Bangkok's own top hospitals */
+/* owner's Bangkok point, from the stored copy: the picks should be Bangkok's own top hospitals */
 const okBk = await tryTwice("th", [13.59994, 100.5661], "13.59994, 100.56610", true, "bkk");
 await wait(20000); /* let the Overpass slot free up */
 const okDe = await tryTwice("de", [50.11, 8.68], "50.1100, 8.6800");

@@ -22,7 +22,7 @@ import { parseElectionCalendar, nagerItems, topViolenceDays } from "./keydates_l
 const ANN_V = 2;
 const OUT = "data/live/keydates", CACHE = process.env.UCDP_CACHE || ".cache/ucdp", FORCE = process.env.FORCE === "1";
 const ONLY = (process.env.ONLY || "").split(",").filter(Boolean), want = (k) => !ONLY.length || ONLY.includes(k);
-const UA = "Mozilla/5.0 (AXIOM-OSAP key dates refresh; +https://github.com/01shane89-jpg/AXIOM-APSAP)";
+const UA = "Mozilla/5.0 (AXIOM-OSAP key dates refresh; +https://osap.axiom-intelligence-systems.com/)";
 const stamp = new Date().toISOString().slice(0, 16).replace("T", " ") + "Z";
 const NOW = new Date(), Y = NOW.getUTCFullYear(), YEARS = NOW.getUTCMonth() === 0 ? [Y - 1, Y, Y + 1] : [Y, Y + 1];
 fs.mkdirSync(OUT, { recursive: true });

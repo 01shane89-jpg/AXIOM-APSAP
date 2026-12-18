@@ -79,7 +79,7 @@ r = await req("POST", "OWNER", JSON.stringify(W));
 ok(r.status === 200 && (await r.json()).watches.length === 1, "the owner adds a watch");
 ok((await req("POST", "OTHER", JSON.stringify({ ...W, id: "wother1" }))).status === 402, "a Free account cannot add one");
 r = await req("GET", "MID"); j = await r.json();
-ok(r.status === 200 && j.watches.length === 0 && j.max === 0 && j.plan === "mid", "a Mid account reads an empty list, limit 0: push alerts are Full (Shane 2026-12-03)");
+ok(r.status === 200 && j.watches.length === 0 && j.max === 0 && j.plan === "mid", "a Mid account reads an empty list, limit 0: push alerts are Full (owner 2026-12-03)");
 ok((await req("POST", "MID", JSON.stringify({ ...W, id: "wmid001" }))).status === 402, "a Mid account cannot add one");
 r = await req("GET", "FULL"); j = await r.json();
 ok(r.status === 200 && j.watches.length === 0 && j.max === 25 && j.plan === "full", "a Full account does not see the owner's watches; its limit is 25");
@@ -149,6 +149,8 @@ const TYPES = { ".html": "text/html", ".js": "text/javascript", ".json": "applic
 const root = process.cwd();
 const server = createServer(async (rq, rs) => {
   const u = new URL(rq.url, "http://x");
+  // the flash rule's daily self-test result (tools/flash_proof.mjs), as .github/workflows/proof-flash.yml commits it
+  if (u.pathname === "/data/live/flash-proof.json") { rs.writeHead(200, { "content-type": "application/json" }); rs.end(JSON.stringify({ schema: "osap-flash-proof/1", at: "2026-12-17T22:50:00.000Z", ok: true, last_ok: "2026-12-17T22:50:00.000Z", checks: [] })); return; }
   if (u.pathname === "/api/osap-webpush") { rs.writeHead(200, { "content-type": "application/json" }); rs.end(JSON.stringify({ key: WP_KEY })); return; }
   if (u.pathname === "/api/osap-push") {
     const chunks = []; for await (const c of rq) chunks.push(c);
@@ -198,6 +200,9 @@ ok((await pageStore.get("watches")).watches[0].flash === true, "ticking Flash al
 await p.evaluate(() => document.querySelector("#watchdlg [data-push-flash]").click());
 await p.waitForFunction(() => /Saved: every matching report/.test((document.querySelector("#push-send-out") || {}).textContent || ""), null, { timeout: 10000 }).catch(() => {});
 ok(!(await pageStore.get("watches")).watches[0].flash, "unticking it saves the watch without flash");
+/* the flash rule's daily planted case (tools/flash_proof.mjs): the panel says when it last proved it can still fire */
+await p.waitForFunction(() => /Last proved able to fire on 17 Dec 2026/.test((document.querySelector("#push-flashproof") || {}).textContent || ""), null, { timeout: 10000 }).catch(() => {});
+ok(/Last proved able to fire on 17 Dec 2026: two outlets' recorded reports of a bombing/.test(await p.evaluate(() => (document.querySelector("#push-flashproof") || {}).textContent || "")), "the panel says when flash alerts last proved able to fire");
 await p.evaluate((s) => document.querySelector(s).click(), "#watchdlg [data-push-stop]"); await p.waitForTimeout(800);
 ok((await pageStore.get("watches")).watches.length === 0, "Stop push alerts removes it from the server");
 ok(/Status:\s*Off\./.test(await p.evaluate(() => document.querySelector("#watchdlg .wnotif").textContent)), "and the status turns Off");

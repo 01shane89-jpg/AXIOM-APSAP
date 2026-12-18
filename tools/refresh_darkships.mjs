@@ -22,6 +22,7 @@ import { SOURCES, MAX_BYTES, covers, fromDigitraffic, fromAishub, fromStations, 
 import { SANC_SCHEMA, SANC_SOURCE, SANC_MAX_AGE_H, SANC_MAX_BYTES, parseSdnVessels, sanctionsMatcher } from "./vessel_sanctions.mjs";
 import { usable, COMMERCIAL } from "./nc_strip.mjs";
 import * as idtricks from "./idtricks_lib.mjs";
+import * as thinning from "./thinning_lib.mjs";
 import { runPlanted } from "./darkships_planted.mjs";
 import { s1Snap } from "./s1_snap.mjs";
 
@@ -40,9 +41,14 @@ const readJson = (f) => { try { return JSON.parse(fs.readFileSync(f, "utf8")); }
 let state = (PREV && readJson(path.join(PREV, "state.json"))) || emptyState();
 if (state.schema !== "osap-darkships-state/1" || state.rules !== RULES) state = emptyState(); // new rules start fresh
 const now = Date.now();
-// the sources this sweep may ask: the sold version drops nc ones; a source needing a key is skipped (and listed) until it has one
+// the sources this sweep may ask. Its output is sealed for the owner key and "darkships" is never grantable (tools/locked.mjs), so
+// only the owner's own unsold account ever reads it. The owner decided on 17 Dec 2026 ("turn on ... full non-commercial use data
+// feeds accessible only to me and not for sale") that this counts as his non-commercial use, so nc sources (Open Waters) are asked
+// here even when OSAP_COMMERCIAL is on. OWNER_ONLY_SWEEP=0 brings back the sold-version rule. A source needing a key is skipped
+// (and listed) until it has one.
+const OWNER_ONLY_SWEEP = env("OWNER_ONLY_SWEEP") !== "0";
 const only = env("DARKSHIPS_SOURCES") ? new Set(env("DARKSHIPS_SOURCES").split(",").map((x) => x.trim())) : null;
-const allowed = usable(SOURCES).filter((x) => !only || only.has(x.id));
+const allowed = (OWNER_ONLY_SWEEP ? SOURCES : usable(SOURCES)).filter((x) => !only || only.has(x.id));
 const srcs = SOURCES.filter((x) => !only || only.has(x.id)).map((x) => {
   const r = { id: x.id, name: x.name, url: x.url, lic: x.lic, credit: x.credit, link: x.link, nc: x.nc };
   if (!allowed.includes(x)) Object.assign(r, { ok: false, skipped: "sold", error: "not used in the sold version (personal use only)" });
@@ -189,6 +195,19 @@ fs.writeFileSync(path.join(OUT, "darkships.json"), JSON.stringify(body) + "\n");
 fs.writeFileSync(path.join(OUT, "state.json"), JSON.stringify(state) + "\n");
 fs.writeFileSync(path.join(OUT, "ids.json"), JSON.stringify(idtricks.publish(idKept, new Date(now).toISOString(), idProof, srcs.map((s) => ({ id: s.id, name: s.name, licence: s.lic, credit: s.credit })))) + "\n");
 console.log("identity tricks (" + idtricks.RULES + "): " + idNew.length + " new, " + idKept.length + " kept; planted case " + (idProof.ok ? "fired" : "DID NOT FIRE"));
+// traffic baselines (tools/thinning_lib.mjs, rules thinning-v1, owner only, sealed as thinning.json): ships heard in each chokepoint
+// this sweep (distinct MMSIs), counted only when every source that covers it answered; the baseline is kept per source mix
+const tfPrev = PREV ? readJson(path.join(PREV, "thinning.json")) : null;
+const tfSamples = BOXES.map((b) => {
+  const sw = toSweep.find((x) => x[0] === b), row = boxes.find((x) => x.id === b[0]) || {}, ids = new Set();
+  if (sw) for (const list of sw[2]) for (const f of list || []) { const x = toFix(f); if (x && x.la >= b[2] && x.la <= b[4] && x.lo >= b[3] && x.lo <= b[5]) ids.add(x.mmsi); }
+  return { kind: "sea", id: b[0], name: b[1], bbox: b.slice(2), sig: (row.srcs || []).slice().sort().join("+") || "none", n: ids.size, looked: !!sw && !row.partial };
+});
+const tfRun = thinning.step(tfPrev && tfPrev.state, tfSamples, Math.round(now / 1000)), tfProof = thinning.proof();
+fs.writeFileSync(path.join(OUT, "thinning.json"), JSON.stringify({ ...thinning.publish(tfRun.rows, tfRun.state, new Date(now).toISOString(), tfProof, srcs.map((s) => ({ id: s.id, name: s.name, licence: s.lic, credit: s.credit }))), state: tfRun.state }) + "\n");
+console.log("traffic baselines (" + thinning.RULES + "): " + tfRun.rows.filter((r) => r.looked).length + "/" + tfRun.rows.length + " areas looked, " +
+  tfRun.rows.filter((r) => r.state === "learning").length + " learning, " + tfRun.rows.filter((r) => r.state === "thinning").length + " thinning, " +
+  tfRun.rows.filter((r) => r.state === "network_dip").length + " network dip; planted case " + (tfProof.ok ? "fired" : "DID NOT FIRE"));
 if (sanc) fs.writeFileSync(path.join(OUT, "sanctions.json"), JSON.stringify(sanc) + "\n");
 if (body.off) fs.writeFileSync(path.join(OUT, "off"), body.off.why + "\n"); // the workflow stops after one sweep (nothing to watch)
 const ok = boxes.filter((x) => x.ok).length;

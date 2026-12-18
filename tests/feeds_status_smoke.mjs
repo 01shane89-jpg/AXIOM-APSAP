@@ -23,7 +23,7 @@ const p = await ctx.newPage(); const errs=[]; p.on("pageerror", e => errs.push(e
 const ready = async () => { await p.waitForFunction(() => window.TSAP && document.getElementById("rv-asof"), null, { timeout: 60000 }); await p.waitForTimeout(4000);
   await p.evaluate(() => { if (window.OSAP_TODAY && window.OSAP_TODAY.isOpen()) document.querySelector(".tdmap").click(); }); await p.waitForTimeout(800); };
 await p.goto(base + "#th", { waitUntil: "domcontentloaded" }); await ready();
-// the state Shane hit: Refresh now pressed, page reloads
+// the state owner hit: Refresh now pressed, page reloads
 await p.evaluate(() => sessionStorage.setItem("osap-refreshed", String(Date.now())));
 await p.reload({ waitUntil: "domcontentloaded" }); await ready();
 const r1 = await p.evaluate(() => ({ tidy: document.documentElement.classList.contains("tidy"), feedsHidden: document.getElementById("rv-feeds").hidden }));

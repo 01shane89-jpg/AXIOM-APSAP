@@ -58,7 +58,7 @@ jobs:
       - run: node tests/scorecard_claim_trail.test.mjs
       # owner-only features (tools/locked.mjs, docs/LOCKED_FEATURES.md): deny by default, sealed data, edge functions
       - run: node tests/locked.test.mjs
-      # a day of military aircraft tracks (owner only, trackday-v1, Shane 16 Dec 2026)
+      # a day of military aircraft tracks (owner only, trackday-v1, owner 16 Dec 2026)
       - run: node tests/trackday.test.mjs
       # free sources on the owner's account (assets/osap-ownerfree.js): owner only, never granted, the paid version unchanged
       - run: node tests/ownerfree.test.mjs
@@ -236,6 +236,10 @@ jobs:
       - run: node tests/air_live.test.mjs
       - run: node tests/ships_relay.test.mjs
       - run: node tests/craftpic.test.mjs
+      # outlet pictures through OSAP's server (netlify/edge-functions/osap-pic.js): outside hosts only, pictures only, nothing of the reader's passed on
+      - run: node tests/picrelay.test.mjs
+      # the "Leaving OSAP" card (assets/osap-leave.js): which links are flagged, look-alikes left alone
+      - run: node tests/leave.test.mjs
       # each aircraft's current flight and where it left from, kept by the air traffic sweep (tools/air_tracks.mjs)
       - run: node tests/air_tracks.test.mjs
       # aircraft gone quiet mid-flight near hot spots (tools/airdark_lib.mjs, rules airdark-v3)
@@ -252,8 +256,16 @@ jobs:
       - run: node tests/tipcue.test.mjs
       # Answer key of known switch-offs: source claims and the grade tally (tools/answerkey_lib.mjs, rules answerkey-v1, owner only)
       - run: node tests/answerkey.test.mjs
+      # Multi-sensor agreement: what the other sensors say about one gone-quiet event (tools/msscore_lib.mjs, rules msscore-v1, owner only)
+      - run: node tests/msscore.test.mjs
+      # Traffic thinning: per-area, per-hour baselines and thinning spells (tools/thinning_lib.mjs, rules thinning-v1, owner only)
+      - run: node tests/thinning.test.mjs
+      # Exercise warnings as cues: military warnings as watch cues and near gone-quiet flags (tools/exercues_lib.mjs, rules exercue-v1, owner only)
+      - run: node tests/exercues.test.mjs
       # Identity tricks: same ID in two places, impossible jumps, ID changes (tools/idtricks_lib.mjs, rules idtrick-v1, owner only)
       - run: node tests/idtricks.test.mjs
+      # GPS jammer locator: horizon circles of poor-GPS aircraft (tools/jamloc_lib.mjs, rules jamloc-v1, owner only)
+      - run: node tests/jamloc.test.mjs
       # Nobody's reporting this: sensor flags of two kinds with no headline naming the place (tools/quiet_lib.mjs, rules quiet-v1)
       - run: node tests/quiet.test.mjs
       # possible explosions on seismometers (tools/seis_lib.mjs, rules seis-v1, owner only, MASINT section)
@@ -323,6 +335,8 @@ jobs:
       - run: node tests/deepsouth_peace.test.mjs
       - run: node tests/deepsouth_kinds.test.mjs
       - run: node tests/conflict_figures.test.mjs
+      # Sudan war tab sources and matching (tools/conflicts.json sudan feeds, conflict_lib conflictFits/itemLang): Sudan kept, South Sudan left out
+      - run: node tests/conflict_sudan_feeds.test.mjs
       - run: node tests/social_relevance.test.mjs
       - run: node tests/relevance_sample.test.mjs
       - run: node tests/relevance_cyber.test.mjs
@@ -372,8 +386,12 @@ jobs:
       - run: node tests/flash_loop.test.mjs
       # alert speed scorecard: what it reads from the flash loop's log, targets (tools/speed_scorecard.mjs)
       - run: node tests/speed_scorecard.test.mjs
+      # weekly speed run verdict: 15 % and a floor slower is red, a tap that never answered is red (tools/speed_week_lib.mjs)
+      - run: node tests/speed_week.test.mjs
       # fast news in the flash loop: only feeds OSAP already reads, plain OSAP name, polite polling, no copy of a story twice (tools/flash_news.mjs)
       - run: node tests/flash_news.test.mjs
+      # flash planted case (tools/flash_proof.mjs; CEO rules 16 Dec 2026): case file, planted items, a broken rule goes red
+      - run: node tests/flash_proof.test.mjs
       - run: node tests/terrain.test.mjs
       - run: node tests/terrain_layers.test.mjs
       - run: node tests/facility_intel.test.mjs
@@ -547,5 +565,5 @@ jobs:
       # a finger tap on a live aircraft or ship opens its details, also on a US state page where the state outline lies under it
       - run: BROWSER=webkit node tests/traffic_tap_smoke.mjs
       # opened with no signal (airplane mode), the app is this release's page, scripts and fonts, not an older saved one, and old
-      # releases do not pile up on the phone (sw.js, Shane 10 Dec 2026)
+      # releases do not pile up on the phone (sw.js, owner 10 Dec 2026)
       - run: BROWSER=webkit node tests/sw_offline_shell_smoke.mjs

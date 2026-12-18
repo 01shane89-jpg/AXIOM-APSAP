@@ -1,5 +1,5 @@
-/* AXIOM OSAP: panic wipe (Shane 2026-10-20, for users who must stay digitally secure: "Do all of it").
-   One confirmed tap erases everything OSAP keeps in this browser, then leaves the page blank:
+/* AXIOM OSAP: panic wipe (owner 2026-10-20, for users who must stay digitally secure: "Do all of it").
+   One confirmed hold erases everything OSAP keeps in this browser, then leaves the page blank:
    - localStorage and sessionStorage (saved points, drawn areas, routes, watches, workspaces, settings, the sync code, the
      sign-in token, the passkey unlock);
    - every IndexedDB database of this site (photos, sync state, the unlocked owner key, team workspace, the import undo copy,
@@ -10,7 +10,7 @@
      anything the steps above could not reach. Best effort: the wipe does not wait long for it and works with no signal.
    Opened from Settings > Erase this device, or by opening OSAP with #panic on the end of the address (a bookmark or a
    home-screen link), which shows the same confirm screen at once, above the sign-in screen too. Nothing is erased without
-   the tap on "Erase now": a link alone can never wipe a device.
+   holding "Hold to erase" until it fills (assets/osap-hold.js; owner 2026-12-18): a link or a stray tap can never wipe a device.
    Not reachable from a web page: the browser's own history, files already downloaded or shared, the passkey in the phone's
    keychain, the account on OSAP's server, and the encrypted copies on the sync relays (unreadable without the sync code,
    which this erases). The confirm screen says so.
@@ -113,7 +113,7 @@
       '<p class="wn">Not reachable from here: the browser\'s history, files you downloaded or shared, and your account on OSAP\'s server. ' +
       "Synced copies stay encrypted on the relays and cannot be read without the sync code this erases.</p>" +
       '<p class="wn" id="wipe-msg" role="status"></p>' +
-      '<div class="wb"><button type="button" data-wipe="no">Cancel</button><button type="button" class="wgo" data-wipe="go">Erase now</button></div></div>';
+      '<div class="wb"><button type="button" data-wipe="no">Cancel</button><button type="button" class="wgo" data-wipe="go" data-hold data-hold-ask="Erase everything OSAP keeps in this browser now? This cannot be undone.">Hold to erase</button></div></div>';
     D.body.appendChild(box);
     box.addEventListener("click", function (e) {
       var b = e.target.closest && e.target.closest("[data-wipe]"); if (!b || busy) return;
@@ -140,7 +140,7 @@
   W.addEventListener("hashchange", fromHash);
   fromHash();
 
-  /* ---------- sign out: save first, then this device is erased (Shane 2026-12-16: "make a user have to click save before they
+  /* ---------- sign out: save first, then this device is erased (owner 2026-12-16: "make a user have to click save before they
      sign out and if they dont the data that is unsaved get wiped") ----------
      Signing out (assets/osap-tier.js, Sign out) opens this screen instead of signing out at once. It says what this device holds
      and offers one way to keep it: a backup file locked with a passphrase (assets/osap-move.js, the same file Move to another
@@ -183,7 +183,7 @@
       (syncOn() ? '<p class="wn">Sync my devices is on: this device sends its latest changes to your other devices first. You need your sync code to pair this device again.</p>' : "") +
       (casesHere() ? '<p class="wn">Team cases stay on your account and open again when you sign in.</p>' : "") +
       '<p class="wn" id="so-msg" role="status"></p>' +
-      '<div class="wb"><button type="button" data-so="no">Cancel</button><button type="button" class="wgo" data-so="go">Sign out and erase</button></div>';
+      '<div class="wb"><button type="button" data-so="no">Cancel</button><button type="button" class="wgo" data-so="go" data-hold data-hold-ask="Sign out and erase this device? Anything you have not saved is gone.">Hold to sign out and erase</button></div>';
   }
   function soSay(t) { var e = so && so.querySelector("#so-msg"); if (e) e.textContent = t; }
   function soMark() { soSaved = soMade ? soMade.name : "backup file"; setTimeout(soRender, 50); }

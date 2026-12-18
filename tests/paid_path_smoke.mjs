@@ -176,7 +176,8 @@ const shot = (p, n) => p.screenshot({ path: process.env.SHOT_DIR ? process.env.S
   await p.evaluate(() => document.querySelector('#atk-tools [data-atk="comms"]').click()); await p.waitForTimeout(500);
   const text = await dialog(p), btns = await buyButtons(p);
   ok(text && /needs the Full plan/.test(text) && /US\$100 a year or US\$10 a month/.test(text) && /US\$50 a year or US\$5 a month/.test(text), "Free: a locked Full tool opens the plans with both prices");
-  ok(JSON.stringify(btns) === JSON.stringify(["mid:Choose Mid", "full:Choose Full"]), "payments live: Mid and Full each have a working Choose button " + JSON.stringify(btns));
+  // yearly first (2026-12-17): each plan with a yearly price shows "Choose <plan>, yearly" first, then Monthly
+  ok(JSON.stringify(btns) === JSON.stringify(["mid:Yearly", "mid:Monthly", "full:Yearly", "full:Monthly"]), "payments live: Mid and Full each have working yearly and monthly buttons, yearly first " + JSON.stringify(btns));
   ok(text && !/open soon/i.test(text) && !/days free/.test(text), "payments live: no 'opens soon' note and no free trial offered (Stripe charges at checkout)");
   const renew = await p.evaluate(() => { const e = document.querySelector("#tierdlg .trrenew"); return e ? { t: e.textContent, links: [...e.querySelectorAll("a")].map((a) => a.getAttribute("href")).join() } : null; });
   ok(renew && /renew automatically/.test(renew.t) && /until you cancel/.test(renew.t) && /Cancel online at any time/.test(renew.t) && /14 days/.test(renew.t) && renew.links === "terms.html,refunds.html",
@@ -184,7 +185,7 @@ const shot = (p, n) => p.screenshot({ path: process.env.SHOT_DIR ? process.env.S
   await shot(p, "paid-plans");
 
   // 2. choose Full: Stripe's checkout opens for this account and the Full monthly price
-  await Promise.all([p.waitForURL(/pay\.stripe\.standin/, { timeout: 15000 }), p.evaluate(() => document.querySelector('#tierdlg [data-tr-buy="full"]').click())]).catch(() => {});
+  await Promise.all([p.waitForURL(/pay\.stripe\.standin/, { timeout: 15000 }), p.evaluate(() => document.querySelector('#tierdlg [data-tr-buy="full"]:not([data-tr-period])').click())]).catch(() => {});
   const sid = Object.keys(sessions).pop(), ses = sessions[sid] || {};
   ok(/pay\.stripe\.standin/.test(p.url()), "Choose Full: the browser goes to Stripe's checkout page " + p.url().slice(base.length));
   ok(ses.price === "price_full_m" && ses.uid === users["tok-buyer"].id && ses.mode === "subscription" && ses.managed === "true", "the checkout is a Full subscription carrying this account's id, Managed Payments on " + JSON.stringify(ses));
@@ -213,8 +214,13 @@ const shot = (p, n) => p.screenshot({ path: process.env.SHOT_DIR ? process.env.S
   const { ctx, p, errors } = await open("tok-leaver");
   await p.evaluate(() => document.querySelector('#atk-tools [data-atk="overlays"]').click()); await p.waitForTimeout(500);
   const before = deliveries.length;
-  await Promise.all([p.waitForURL(/pay\.stripe\.standin/, { timeout: 15000 }), p.evaluate(() => document.querySelector('#tierdlg [data-tr-buy="mid"]').click())]).catch(() => {});
+  await Promise.all([p.waitForURL(/pay\.stripe\.standin/, { timeout: 15000 }), p.evaluate(() => document.querySelector('#tierdlg [data-tr-buy="mid"]:not([data-tr-period])').click())]).catch(() => {});
   ok(sessions[Object.keys(sessions).pop()].price === "price_mid_m", "Choose Mid: checkout opens for the Mid monthly price");
+  await p.click("#back"); await p.waitForTimeout(6000);
+  // yearly first (2026-12-17): the yearly button opens checkout at the yearly price; leaving it charges nothing either
+  await p.evaluate(() => document.querySelector('#atk-tools [data-atk="overlays"]').click()); await p.waitForTimeout(500);
+  await Promise.all([p.waitForURL(/pay\.stripe\.standin/, { timeout: 15000 }), p.evaluate(() => document.querySelector('#tierdlg [data-tr-buy="mid"][data-tr-period="year"]').click())]).catch(() => {});
+  ok(sessions[Object.keys(sessions).pop()].price === "price_mid_y", "Choose Mid, yearly: checkout opens for the Mid yearly price");
   await p.click("#back"); await p.waitForTimeout(6000);
   const text = await dialog(p), s = await state(p);
   ok(text && /Checkout closed\. Nobody was charged\./.test(text), "leaving checkout: the plans say nobody was charged");
@@ -238,7 +244,7 @@ const shot = (p, n) => p.screenshot({ path: process.env.SHOT_DIR ? process.env.S
 {
   const { ctx, p, errors } = await open("tok-leaver");
   await p.evaluate(() => document.querySelector('#atk-tools [data-atk="overlays"]').click()); await p.waitForTimeout(500);
-  await Promise.all([p.waitForURL(/pay\.stripe\.standin/, { timeout: 15000 }), p.evaluate(() => document.querySelector('#tierdlg [data-tr-buy="mid"]').click())]).catch(() => {});
+  await Promise.all([p.waitForURL(/pay\.stripe\.standin/, { timeout: 15000 }), p.evaluate(() => document.querySelector('#tierdlg [data-tr-buy="mid"]:not([data-tr-period])').click())]).catch(() => {});
   await p.click("#paylate");
   await p.waitForFunction(() => document.documentElement.getAttribute("data-osap-tier") === "mid", null, { timeout: 40000 }).catch(() => {});
   await p.waitForTimeout(6000);

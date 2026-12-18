@@ -1,4 +1,4 @@
-// Headless check that every OSAP report exports as a clean PDF (assets/osap-pdf.js; Shane 2026-10-25: "Any report from OSAP
+// Headless check that every OSAP report exports as a clean PDF (assets/osap-pdf.js; owner 2026-10-25: "Any report from OSAP
 // needs to be able to be exported as a PDF. And perfectly formatted." and "Preserve the source hyperlinks in the reports").
 // For each report it presses the report's own Export PDF button, holds the export open (window.__pdfHold) and, on A4 and on
 // US Letter:

@@ -1,4 +1,4 @@
-// Headless check of the whole evacuation plan as KMZ (assets/osap-epe.js; Shane 19 Nov 2026: "I want to be able to export the
+// Headless check of the whole evacuation plan as KMZ (assets/osap-epe.js; owner 19 Nov 2026: "I want to be able to export the
 // whole KMZ"): doc.kml first, then its 12 icons as PNG files (so Google Earth and ATAK show them with no connection); the
 // KML is well-formed, every styleUrl and icon it names is there, every point says its MGRS grid in the text and as data;
 // a folder per option with its route, checkpoints and the rest, then the analyst's control measures and own points.

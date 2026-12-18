@@ -10,7 +10,7 @@
      file carries ac[hex].ev [{ k, t0, t1, lat, lon, r_km, src }]; each is drawn as a dashed ring and listed in the pop-up. The
      shape only, from the aircraft's own broadcasts: never a mission.
    - Off until switched on (localStorage "osap-trackday"); nothing is fetched until then.
-   - OWNER-ONLY (tools/locked.mjs "trackday", docs/LOCKED_FEATURES.md; Shane 16 Dec 2026 "Build it, owner-only"): this file and its
+   - OWNER-ONLY (tools/locked.mjs "trackday", docs/LOCKED_FEATURES.md; owner 16 Dec 2026 "Build it, owner-only"): this file and its
      data are sent to the owner only. Never grantable by name.
    API: window.OSAP_TRACKDAY { on(), set(bool), data(), load(), layer() } */
 (function () {

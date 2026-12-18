@@ -1,9 +1,10 @@
-// Headless check of the help chat (assets/osap-help.js; Shane 2026-12-13 "place the chatbox on the bottom right in the desk top
+// Headless check of the help chat (assets/osap-help.js; owner 2026-12-13 "place the chatbox on the bottom right in the desk top
 // view"): on a desktop it sits at the bottom right as a Help button, opens to the panel, asks the server and shows the answer
 // with its buttons; an answer's text is shown as text, never as markup; "Take me to" rings the toolbar button without pressing it;
 // "Read in the guide" opens that guide section; the buttons change no saved data and no setting; minimize returns to the button
 // and Esc minimizes; it moves into the layout's slot (#osap-help-slot) when there is one; with no server it offers the User
-// guide; on a phone the ? button sits beside the toolbar's foot, covering neither the toolbar nor the Legend, and opens a sheet.
+// guide; on a phone the ? button sits in the list sheet's bar at every sheet height, covering no list row (beside the toolbar's
+// foot when the map is full screen), and opens a sheet.
 // The page throws nothing. External hosts are blocked.
 // Run from the repo root: node tests/help_smoke.mjs   (needs playwright and Chromium)
 import { createServer } from "node:http";
@@ -55,7 +56,7 @@ const saved = (pg) => pg.evaluate(() => { const o = {}; for (let i = 0; i < loca
   const before = await saved(pg);
   await pg.click("#helpchat .hc-fab");
   ok(await pg.isVisible("#helpchat .hc-panel") && (await pg.evaluate(() => document.activeElement && document.activeElement.id)) === "hc-in", "desktop: opens the panel with the question box focused");
-  ok(!(await pg.$("#helpchat .hc-chip")) && (await pg.textContent("#helpchat .hc-intro p")).trim() === "Ask how to find or use anything in OSAP.", "clean: one short line, no extra words (Shane 13 Dec)");
+  ok(!(await pg.$("#helpchat .hc-chip")) && (await pg.textContent("#helpchat .hc-intro p")).trim() === "Ask how to find or use anything in OSAP.", "clean: one short line, no extra words (owner 13 Dec)");
   await pg.fill("#hc-in", "How do I measure a distance?");
   await pg.press("#hc-in", "Enter");
   await pg.waitForSelector("#helpchat .hc-b", { timeout: 5000 });
@@ -101,17 +102,47 @@ const saved = (pg) => pg.evaluate(() => { const o = {}; for (let i = 0; i < loca
 }
 
 /* ---------- phone ---------- */
+// owner 2026-12-17 ("the help button is infront of the pannel"): the floating ? lay over the Timeline and Reports cards when
+// the list sheet was pulled up. Now it sits in the sheet's bar, so at every sheet height it is inside the bar and over no list
+// row; with no bar on screen (full-screen map) it floats beside the toolbar's foot as before.
 {
   const { ctx, pg, errs } = await device({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
-  const fab = await rect(pg, "#helpchat .hc-fab"), tools = await rect(pg, "#atk-tools"), legend = await rect(pg, ".lgctl");
-  ok(fab && fab.w >= 44 && fab.h >= 44, "phone: the ? button is at least 44 px");
-  ok(fab && !overlap(fab, tools) && !overlap(fab, legend), "phone: it covers neither the toolbar nor the Legend");
-  ok(fab && fab.b <= 844 && fab.r <= 390, "phone: it is on screen");
-  if (OUT) await pg.screenshot({ path: OUT + "/help-phone-closed.png" });
-  await pg.tap("#helpchat .hc-fab");
+  ok(!(await pg.isVisible("#helpchat .hc-fab")), "phone: no floating ? while the sheet bar is on screen");
+  const tools = await rect(pg, "#atk-tools"), legend = await rect(pg, ".lgctl");
+  for (const st of ["bar", "half", "full"]) {
+    if (st !== "bar") { await pg.tap("#rail-handle .grab"); await pg.waitForTimeout(500); }
+    const sheet = await pg.evaluate(() => document.documentElement.getAttribute("data-sheet"));
+    const q = await rect(pg, "#hc-barq"), bar = await rect(pg, "#rail-handle");
+    const rows = await pg.evaluate(() => [...document.querySelectorAll(".rail .tlrow, .rail tr[data-id], .rail ol.cfl>li")].map((e) => { const r = e.getBoundingClientRect(); return { l: r.left, t: r.top, r: r.right, b: r.bottom }; }).filter((r) => r.b > r.t));
+    ok(sheet === st, "phone: sheet is at " + st + " (" + sheet + ")");
+    ok(q && q.w >= 44 && q.h >= 44, "phone " + st + ": the ? in the sheet bar is at least 44 px");
+    ok(q && bar && q.t >= bar.t - 1 && q.b <= bar.b + 1 && q.l >= 0 && q.r <= 390, "phone " + st + ": the ? is inside the sheet bar, on screen");
+    ok(q && !rows.some((r) => overlap(q, r)), "phone " + st + ": the ? covers no list row (" + rows.length + " rows)");
+    // the map's toolbar and Legend sit under the sheet once it is pulled up; at bar height they are on screen beside it
+    if (st === "bar") ok(q && !overlap(q, tools) && !overlap(q, legend), "phone bar: it covers neither the toolbar nor the Legend");
+    const hit = q && await pg.evaluate(([x, y]) => { const e = document.elementFromPoint(x, y); return !!e && !!e.closest("#hc-barq"); }, [q.l + q.w / 2, q.t + q.h / 2]);
+    ok(hit, "phone " + st + ": nothing lies on top of the ?");
+    if (OUT) await pg.screenshot({ path: OUT + "/help-phone-" + st + ".png" });
+  }
+  const before = await pg.evaluate(() => document.documentElement.getAttribute("data-sheet"));
+  await pg.tap("#hc-barq");
   const panel = await rect(pg, "#helpchat .hc-panel");
-  ok(panel && panel.w >= 389 && Math.abs(panel.b - 844) < 2, "phone: opens as a sheet across the bottom");
+  ok(panel && panel.w >= 389 && Math.abs(panel.b - 844) < 2, "phone: the ? opens help as a sheet across the bottom");
+  ok(await pg.evaluate(() => document.documentElement.getAttribute("data-sheet")) === before, "phone: tapping the ? does not move the list sheet");
+  ok(await pg.getAttribute("#hc-barq", "aria-expanded") === "true", "phone: the ? says help is open");
   if (OUT) await pg.screenshot({ path: OUT + "/help-phone-open.png" });
+  await pg.tap("#helpchat .hc-min");
+  ok(!(await pg.isVisible("#helpchat .hc-panel")) && await pg.isVisible("#hc-barq"), "phone: minimize goes back to the ? in the bar");
+  // full-screen map: no sheet bar, so the ? floats beside the toolbar's foot
+  await pg.evaluate(() => document.documentElement.classList.add("mapfull"));
+  await pg.waitForTimeout(300);
+  const fab = await rect(pg, "#helpchat .hc-fab"), tools2 = await rect(pg, "#atk-tools"), legend2 = await rect(pg, ".lgctl");
+  ok(await pg.isVisible("#helpchat .hc-fab") && !(await pg.isVisible("#hc-barq")), "phone full-screen map: the ? floats instead");
+  ok(fab && fab.w >= 44 && fab.h >= 44 && fab.b <= 844 && fab.r <= 390, "phone full-screen map: it is 44 px and on screen");
+  ok(fab && !overlap(fab, tools2) && !overlap(fab, legend2), "phone full-screen map: it covers neither the toolbar nor the Legend");
+  await pg.evaluate(() => document.documentElement.classList.remove("mapfull"));
+  await pg.waitForTimeout(300);
+  ok(await pg.isVisible("#hc-barq") && !(await pg.isVisible("#helpchat .hc-fab")), "phone: back in the sheet bar after full-screen map");
   ok(errs.length === 0, "phone: no page errors" + (errs.length ? ": " + errs.join(" | ") : ""));
   await ctx.close();
 }

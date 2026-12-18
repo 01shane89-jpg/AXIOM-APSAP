@@ -1,4 +1,4 @@
-// Possible explosions on seismometers (MASINT section, owner only; Shane 15 Dec 2026 "include all these in the MASINT section").
+// Possible explosions on seismometers (MASINT section, owner only; owner 15 Dec 2026 "include all these in the MASINT section").
 // The rules, fixed and versioned so every listing can be explained. Run by tools/refresh_seis.mjs; measured by tools/seis_score.mjs.
 // What it is: seismic events from two open catalogues (USGS ComCat, public domain; EMSC SeismicPortal, CC BY 4.0) that either
 // the network itself typed as a blast, or that look like a blast by three plain clues: it happened in working hours by local sun

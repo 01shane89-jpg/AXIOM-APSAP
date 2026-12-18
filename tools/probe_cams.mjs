@@ -3,7 +3,7 @@
 // status, type, size, a sample and one image from each. Prints to the log; writes nothing. Run: node tools/probe_cams.mjs
 import { readFile } from "node:fs/promises";
 import { createServer } from "node:http";
-const UA = "AXIOM-OSAP/1.0 (+https://01shane89-jpg.github.io/AXIOM-APSAP/)";
+const UA = "AXIOM-OSAP/1.0 (+https://osap.axiom-intelligence-systems.com/)";
 const O = "https://01shane89-jpg.github.io";
 const only = process.env.ONLY || "";
 
@@ -380,7 +380,7 @@ async function round13() {
 }
 /* ---------- round 18 (2026-11-08): retry every earlier dead end, then new official keyless lists and open-data catalogues ---------- */
 async function twice(u, ms = 40000, headers = {}) {
-  // Shane's rule: more than one attempt per source; a second try after a pause, a third after a longer one
+  // owner's rule: more than one attempt per source; a second try after a pause, a third after a longer one
   let r;
   for (const wait of [0, 8000, 20000]) { if (wait) await new Promise((ok) => setTimeout(ok, wait)); r = await get(u, ms, headers); if (r.s === 200) return r; }
   return r;

@@ -8,7 +8,7 @@
      printed no coordinate and OSAP put a ring on the public Wikidata point for the place it names (area only).
    - Data: assets/osap-ugf-data.js, sealed for the owner key and built by tools/build_ugf.mjs from a list kept outside the public
      repository. Loaded only when the layer is switched on (localStorage "osap-ugf"). Nothing about the viewer is sent anywhere.
-   - LOCKED (tools/locked.mjs feature "ugf", group "geoint"; Shane 2026-12-06 "keep that one locked to me and my team"): this file
+   - LOCKED (tools/locked.mjs feature "ugf", group "geoint"; owner 2026-12-06 "keep that one locked to me and my team"): this file
      and its data are sent only to the owner and accounts granted the geoint group; for everyone else neither exists. Never used
      in share pictures, reels, Today cards or other public outputs.
    API: window.OSAP_UGF { on(), set(bool), data(), show(siteId) } */

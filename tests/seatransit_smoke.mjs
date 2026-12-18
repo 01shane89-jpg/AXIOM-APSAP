@@ -1,4 +1,4 @@
-// Headless check of the sea transit medical assessment (Shane 2026-10-05: "We need to be able to do this", with a maritime
+// Headless check of the sea transit medical assessment (owner 2026-10-05: "We need to be able to do this", with a maritime
 // medevac assessment from Manila to Colombo). Opens the screen from the Reports menu, loads the example corridor and works
 // it out against the repo's own data (ports, airfields, sourced hospitals, stored OpenStreetMap hospitals, rescue contacts,
 // coastline outlines); every outside request is refused. Checks the segments, distances, remote stretches, rescue leads and

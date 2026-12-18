@@ -1,4 +1,4 @@
-/* In-app reader for open-licence articles (Shane 17 Nov 2026: "Free-to-reuse sources only").
+/* In-app reader for open-licence articles (owner 17 Nov 2026: "Free-to-reuse sources only").
    tools/refresh_fulltext.mjs stores the full text of articles whose publisher's licence allows republishing (The Conversation,
    CC BY-ND 4.0; GOV.UK, Open Government Licence v3.0) in data/live/fulltext/<shard>.js; data/live/fulltext/index.js lists the
    publishers, their licences and the address patterns. Every other outlet stays a link: OSAP never copies its text.

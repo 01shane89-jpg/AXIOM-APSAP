@@ -39,6 +39,33 @@ const SECURITY = new RegExp([
 const SPORT = /\b(?:football|soccer|league|FC|goals?|match(?:es)?|tournament|striker|futsal|cricket|Olympic\w*|world cup|championship|volleyball|basketball|tennis|coach)\b|ฟุตบอล|ยิงประตู|ليگ|الدوري/i;
 export const isSecurity = (text) => SECURITY.test(text) && !SPORT.test(text);
 
+// The language of one headline: a feed's declared "en" is kept unless most of the headline's letters are Arabic script.
+export function itemLang(lang, title) {
+  if (!/^en\b/i.test(lang || "") || !title) return lang;
+  const letters = (title.match(/\p{L}/gu) || []).length, arabic = (title.match(/\p{Script=Arabic}/gu) || []).length;
+  return letters && arabic / letters > 0.5 ? "ar" : lang;
+}
+
+// Does a report belong to conflict c? It needs a security word (or one of the conflict's "strong" terms), one of the conflict's
+// terms (unless the feed is "all": every item is about this conflict), and none of its "exclude" words. A regional outlet that
+// also covers a neighbour (Radio Tamazuj: Sudan and South Sudan) carries its own narrower "terms", used in place of the
+// conflict's, so a neighbour's story that only names the country in passing is left out.
+export function conflictFits(c) {
+  const terms = termRe(c.terms), excl = termRe(c.exclude), strong = termRe(c.strong), own = new Map();
+  return (text, all, feedTerms) => {
+    if (!text) return false;
+    if (!(isSecurity(text) || !!(strong && strong.test(text)))) return false;
+    if (excl && excl.test(text)) return false;
+    if (all) return true;
+    if (feedTerms && feedTerms.length) {
+      const k = feedTerms.join("\u0000");
+      if (!own.has(k)) own.set(k, termRe(feedTerms));
+      return own.get(k).test(text);
+    }
+    return !!(terms && terms.test(text));
+  };
+}
+
 // Kind of event from a headline, most specific first. Only a sorting aid: the page labels it as machine-sorted.
 const KINDS = [
   ["legal", /\b(?:sentenc\w*|court|verdict|convict\w*|jail\w*|acquit\w*|indict\w*|prosecut\w*|ICC|tribunal|war crimes? (?:case|trial|charges?))\b|محكمة|суд\w*/i],

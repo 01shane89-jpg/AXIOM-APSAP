@@ -1,4 +1,4 @@
-// Headless check of the desktop layout's left column (assets/osap-desk.js, Shane 13 Dec 2026): on a wide desktop the column sits
+// Headless check of the desktop layout's left column (assets/osap-desk.js, owner 13 Dec 2026): on a wide desktop the column sits
 // left of the map with three cards (Saved data layers = the My places tree, Map layers, Data sets); the toolbar's Data sets button
 // opens the column, not the sheet; a folder made with Add layers holds map layers and a data set, its box turns all of them on or
 // off and shows a dash when only some are on; a layer's box in the column and in Map overlays stay in step; the satellite flood
@@ -61,13 +61,13 @@ const lyOn = (p, k) => p.evaluate((k) => { const x = window.OSAP_PLACES.layers()
   ok(await p.evaluate(() => document.documentElement.classList.contains("desk") && window.OSAP_DESK.on()), "1600: the desktop layout is on by default");
   const col = await box(p, "#deskl"), mapB = await box(p, "#map");
   ok(col && mapB && col.r <= mapB.x + 2 && col.w >= 280 && col.w <= 330, "1600: the column sits left of the map, about 310 px wide " + JSON.stringify(col));
-  /* Shane 17 Dec 2026: "let's revert back to those features staying on the toolbar": Map layers and Data sets left the column */
+  /* owner 17 Dec 2026: "let's revert back to those features staying on the toolbar": Map layers and Data sets left the column */
   ok(await p.evaluate(() => !!document.querySelector("#deskl #desk-tree #plc") && !document.querySelector("#deskl .dklylist") && !document.querySelector("#deskl #ml-ds") && !!document.querySelector("#ml-panel #ml-ds")),
     "1600: the column holds the folder tree; the data set list stays in the toolbar's panel");
   ok(await p.evaluate(() => [...document.querySelectorAll("#deskl .dksec h2")].map((h) => h.textContent).join("|") === "Saved data layers"), "1600: the column has only Saved data layers (no Map layers or Data sets cards)");
   // map layers vs data sets: each item in one panel
   ok(await p.evaluate(() => window.OSAP_PLACES.layers().filter((x) => /^ly:fx-/.test(x.key)).every((x) => x.section === "Satellite imagery")), "the satellite flood pictures are map layers (Satellite imagery)");
-  // a clean column (Shane 13 Dec 2026): with nothing saved, no controls that would do nothing
+  // a clean column (owner 13 Dec 2026): with nothing saved, no controls that would do nothing
   ok(await p.evaluate(() => /^No folders yet\.$/.test(document.querySelector("#deskl .pltree").textContent.trim()) && ["[data-pl=all1]", "[data-pl=all0]", "#plc-q", ".plio"].every((s) => { const e = document.querySelector("#deskl #plc " + s); return !e || e.getClientRects().length === 0; })),
     "empty tree: one short line, no Show all / Hide all / find / export");
   // the toolbar's Data sets and Overlays buttons open their own sheet with the column on
@@ -154,7 +154,7 @@ const lyOn = (p, k) => p.evaluate((k) => { const x = window.OSAP_PLACES.layers()
   await p.evaluate(() => { const r = window.TSAP.records.find((x) => x.title); if (r) window.TSAP.select(r.id, true, "rv-pkg"); }); await wait(p, 800);
   ok(await p.evaluate(() => !document.querySelector(".shell").classList.contains("rv-col")) && await shown(p, "#rv-pkg"), "1440: a report opened in the list unfolds it");
   ok(await p.evaluate(() => document.querySelector(".shell").classList.contains("rail-col")) && (await box(p, "#map")).w >= 600, "1440: Details folds in its place, so the map keeps its width");
-  // Save to folder (Shane 13 Dec 2026: "how do we save a report to add it to the file tree on the left?")
+  // Save to folder (owner 13 Dec 2026: "how do we save a report to add it to the file tree on the left?")
   await p.evaluate(() => { const s = { v: 1, folders: [{ id: "fbriefs1", name: "Briefs", parent: "" }, { id: "fwatch01", name: "Watch", parent: "" }], of: {}, off: {}, hide: {}, open: {} }; localStorage.setItem("osap-places", JSON.stringify(s)); window.OSAP_DESK.set(false); window.OSAP_DESK.set(true); });
   await wait(p, 500);
   const pick = await p.evaluate(() => { const sel = document.querySelector("#rv-pkg .wkpkg select.wkfold"); return sel ? [...sel.options].map((o) => o.textContent.trim()) : null; });

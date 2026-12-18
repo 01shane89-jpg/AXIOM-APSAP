@@ -1,4 +1,4 @@
-// Reviews of OSAP (Shane 2026-10-20: "Build a spot for reviews. And after a user has used it for a few weeks ask for a
+// Reviews of OSAP (owner 2026-10-20: "Build a spot for reviews. And after a user has used it for a few weeks ask for a
 // review"). A signed-in account leaves one review: 1 to 5 stars and a few words. It waits until the owner shows it; only
 // shown reviews reach anyone else, with no name or email: the stars, the words and the date. Editing a review sends it back
 // to wait. netlify/functions/osap-reviews.mjs keeps the records in the Netlify Blobs store "osap-reviews".

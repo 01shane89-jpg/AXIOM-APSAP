@@ -1,4 +1,4 @@
-/* AXIOM OSAP · Claim ledger (Shane 2026-11-23, "close the gaps": Story coverage, Go deeper, Share this trail and Play on the map all
+/* AXIOM OSAP · Claim ledger (owner 2026-11-23, "close the gaps": Story coverage, Go deeper, Share this trail and Play on the map all
    stop at 72 hours, so a disputed figure or allegation drops out just as the denials, corrections and revised tolls arrive).
    One disputed story followed for up to 30 days, from data/live/ledger/<cc>.js (window.OSAP_LEDGER, tools/claim_ledger.mjs with
    tools/ledger_lib.mjs, rules ledger-v1), in time order:
@@ -54,7 +54,7 @@
     (l && l.rows || []).forEach(function (r) { have[r[4]] = 1; });
     return (Array.isArray(x) ? x : []).filter(function (r) { return Array.isArray(r) && r.length >= 10 && /^https?:\/\//i.test(String(r[4] || "")) && !have[r[4]] && isFinite(+r[8]); }).slice(0, 5);
   }
-  /* the trail as one saved item for My work or a team case (Shane 2026-12-06, Team plan: "a shared claim trail with team notes"):
+  /* the trail as one saved item for My work or a team case (owner 2026-12-06, Team plan: "a shared claim trail with team notes"):
      the analyst's note first, marked as theirs, then the sources' claims, marked as claims, cut to fit the item (max chars). */
   var NOTE_MAX = 1000, ITEM_MAX = 4000;
   function plainTxt(s) { return String(s == null ? "" : s).replace(/<\/?[a-z][^>]*>/gi, " ").replace(/[\u0000-\u0009\u000b-\u001f\u007f]+/g, " ").replace(/[ \t]+/g, " ").trim(); }

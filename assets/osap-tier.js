@@ -1,11 +1,11 @@
-/* AXIOM OSAP: plans and sign-in for the paywall (Shane 2026-10-17: "put this behind a pay wall", "a free portion and then a
+/* AXIOM OSAP: plans and sign-in for the paywall (owner 2026-10-17: "put this behind a pay wall", "a free portion and then a
    mid portion and the full version"). The rules are tools/tiers.mjs, served by netlify/functions/osap-account.mjs.
    Only on the Netlify site: there "api/osap-account" answers and this file shows locks on what the user's plan does not
    include, and Settings > Plan and sign-in. On GitHub Pages (or offline) that address does not answer and this file adds nothing.
    The locks here are only signs: the edge gate (netlify/edge-functions/osap-data.js) is what refuses the data.
    Sign-in is Netlify Identity (email and password, its own confirmation and reset emails). Its token is kept in this
    device's storage and in the nf_jwt cookie the gate reads. Payment is Stripe's checkout; card details never reach OSAP.
-   Every plan needs an account (Shane 2026-10-18: "Create a login/user account requirement"): signed out, the Netlify site
+   Every plan needs an account (owner 2026-10-18: "Create a login/user account requirement"): signed out, the Netlify site
    shows a sign-in screen that cannot be closed, and the gate refuses every data file. The owner's account also gets
    Settings > Users, the list of accounts with when each last used OSAP (netlify/functions/osap-users.mjs). */
 (function () {
@@ -28,7 +28,21 @@
      scripts rewrite the address to the view they open (osap-start.js, the tab router), which would lose it */
   var EMAIL_LINK = /(?:^|[#&])(confirmation|recovery)_token=([^&]+)/.exec(location.hash || "");
   if (EMAIL_LINK) try { history.replaceState(null, "", location.pathname + location.search); } catch (e) { /* keep the address */ }
-  /* Preview pass (tools/preview_pass.mjs, Shane 2026-12-09: "For previews make it so I don't need to sign in"): a deploy
+  /* Plan links (2026-12-17, owner: "double down on all media platforms and methods to get paid"): ?plan=mid|full, with an
+     optional &src=<tag> naming the post, issue or page the link was in. The ask is kept on this device for 3 days, through
+     making an account, the confirmation email (often opened in a new tab) and the Terms, and then the plans open with that
+     plan's button ready. Nothing is bought on its own: the person still presses the button and finishes Stripe's checkout.
+     The tag goes with that checkout (netlify/functions/stripe-checkout.mjs, tools/stripe.mjs srcTag) so sales can be
+     counted by link. A tag is a short lowercase word, never a person. */
+  var K_PLINK = "osap-plan-link", PLINK_DAYS = 3;
+  var PLINK = /[?&]plan=(mid|full)(?:&|$)/.exec(location.search);
+  if (PLINK) try {
+    var qp = new URLSearchParams(location.search), tag = String(qp.get("src") || "").trim().toLowerCase();
+    localStorage.setItem(K_PLINK, JSON.stringify({ t: PLINK[1], src: /^[a-z0-9][a-z0-9-]{0,31}$/.test(tag) ? tag : null, at: Date.now() }));
+    qp.delete("plan"); qp.delete("src");
+    history.replaceState(null, "", location.pathname + (String(qp) ? "?" + qp : "") + location.hash);
+  } catch (e) { /* private mode: the link still opens OSAP, without the plan ready */ }
+  /* Preview pass (tools/preview_pass.mjs, owner 2026-12-09: "For previews make it so I don't need to sign in"): a deploy
      preview is its own address, so the owner's sign-in on the live site is carried to it rather than typed again there. */
   var LIVE = "https://osap.axiom-intelligence-systems.com", K_PREQ = "osap-preview-req", K_PTRY = "osap-preview-try";
   var PREVIEW = /^deploy-preview-([1-9][0-9]{0,5})--axiom-osap\.netlify\.app$/.exec(location.hostname), PASS_WHY = null;
@@ -245,12 +259,15 @@
       }, function () { if (++n < 20) setTimeout(poll, 3000); });
     })();
   }
-  function buy(t) {
+  function buy(t, period) {
     if (!CFG.signedIn) { UI.after = t; UI.mode = "signin"; say("Sign in or create an account first, so the plan is yours on every device."); return; }
     if (!payOn(t)) { say(SOON); return; }
-    UI.busy = true; say(tier() === "free" ? "Opening checkout…" : "Checking your plan…");
+    UI.busy = true; UI.period = period === "year" ? "year" : null; say(tier() === "free" ? "Opening checkout…" : "Checking your plan…");
     stripeBuy(t);
   }
+  /* yearly first (2026-12-17, owner approved): a new buyer picks yearly or monthly on the plan card; yearly is shown first.
+     Only where the server has a yearly price (osap-account stripe.yearly); a plan change keeps the period it has. */
+  function yearOn(t) { return !!(CFG.stripe && CFG.stripe.yearly && CFG.stripe.yearly[t]); }
 
   /* Before Stripe is set up (no secret key or price on the server) nobody can be charged: the plans still show their prices,
      but each buy button says it opens soon, and the page says so plainly instead of offering a trial it cannot start. */
@@ -265,7 +282,7 @@
     UI.sw = null;
     session().then(function (a) {
       if (!a) throw new Error("Sign in again, then choose the plan.");
-      return fetch("api/stripe-checkout", { method: "POST", headers: { authorization: "Bearer " + a.access_token, "content-type": "application/json" }, body: JSON.stringify(yes ? { tier: t, confirm: true } : { tier: t }), cache: "no-store" });
+      return fetch("api/stripe-checkout", { method: "POST", headers: { authorization: "Bearer " + a.access_token, "content-type": "application/json" }, body: JSON.stringify(yes ? { tier: t, confirm: true, src: UI.src || undefined } : { tier: t, period: UI.period || undefined, src: UI.src || undefined }), cache: "no-store" });
     }).then(function (r) { return r.json().then(function (j) { if (!r.ok || !(j.url || j.confirm || j.changed)) throw new Error(j.error || "Checkout could not be opened."); return j; }); })
       .then(function (j) {
         if (j.url) { location.assign(j.url); return; }
@@ -353,7 +370,9 @@
         if (up && !payOn(t)) return '<div class="trplan"><h3>' + esc(name(t)) + "</h3>" + (CFG.rules.prices && CFG.rules.prices[t] ? '<p class="trprice">' + esc(CFG.rules.prices[t]) + "</p>" : "") + "<p>" + esc(WHAT[t]) + "</p>" +
           '<button type="button" class="refresh" disabled>Opens soon</button></div>';
         return '<div class="trplan' + (cur ? " cur" : "") + '"><h3>' + esc(name(t)) + (cur ? " <i>" + (CFG.seat ? "your plan, through your team" : "your plan") + "</i>" : "") + "</h3>" + (CFG.rules.prices && CFG.rules.prices[t] ? '<p class="trprice">' + esc(CFG.rules.prices[t]) + "</p>" : "") + "<p>" + esc(WHAT[t]) + "</p>" +
-          (up ? '<button type="button" class="refresh primary" data-tr-buy="' + t + '"' + dis + ">" + (trial ? "Try " + esc(name(t)) + " " + trial + " days free" : (me === "free" ? "Choose " : "Switch to ") + esc(name(t))) + "</button>" : "") + "</div>";
+          (up && me === "free" && !trial && yearOn(t) ? '<div class="trbtns trpay"><button type="button" class="refresh primary" data-tr-buy="' + t + '" data-tr-period="year" aria-label="Choose ' + esc(name(t)) + ', paid yearly"' + dis + ">Yearly</button>" +
+            '<button type="button" class="refresh" data-tr-buy="' + t + '" aria-label="Choose ' + esc(name(t)) + ', paid monthly"' + dis + ">Monthly</button></div>" :
+          up ? '<button type="button" class="refresh primary" data-tr-buy="' + t + '"' + dis + ">" + (trial ? "Try " + esc(name(t)) + " " + trial + " days free" : (me === "free" ? "Choose " : "Switch to ") + esc(name(t))) + "</button>" : "") + "</div>";
       }).join("") + "</div>";
       if (trial && me === "free" && !soon) h += '<p class="obs">Paid plans start with ' + trial + " days free. Cancel before then and you pay nothing. The price at checkout is set for the country of your billing address.</p>";
       /* the auto-renewal terms beside the buy buttons, before any payment details are asked for (ROSCA; California's
@@ -380,6 +399,22 @@
   }
   /* the sign-in screen: the gate is on and nobody is signed in, so nothing on the page can load */
   function isWall() { return !!CFG && !CFG.signedIn; }
+  /* a plan link kept on this device (above): once signed in and agreed to the Terms, the plans open with that plan ready,
+     once. A link to a plan the account already has, or a lower one, is simply forgotten. */
+  function planLink() {
+    var r = lGet(K_PLINK);
+    if (!r || (r.t !== "mid" && r.t !== "full") || !(Date.now() - Number(r.at) < PLINK_DAYS * 86400000)) { if (r) lSet(K_PLINK, null); return null; }
+    return r;
+  }
+  function showPlanLink() {
+    if (!CFG || !CFG.signedIn || needTerms() || UI.recover) return false;
+    var r = planLink(); if (!r) return false;
+    lSet(K_PLINK, null);
+    if (rank(r.t) <= rank(tier())) return false;
+    UI.src = r.src || null;
+    open("plans", "You followed a link to the " + name(r.t) + " plan. Its button is below. Nothing is charged until you finish Stripe's checkout.");
+    return true;
+  }
   /* signed in but not yet agreed to this version of the Terms (tools/terms.mjs): OSAP waits on the Terms screen until then */
   function needTerms() { return !!CFG && CFG.signedIn && !!CFG.terms && !CFG.terms.accepted; }
   function legalLinks(and) {
@@ -389,7 +424,7 @@
   function fmt(t) { return t ? esc(String(t).replace("T", " ").replace(/:\d\d(\.\d+)?Z$/, "Z")) : "never"; }
   /* last sign-in: empty means OSAP has no record (it keeps one only from 2026-12-13, tools/owner.mjs lastSignInOf) */
   function fmtSignIn(t) { return t ? fmt(t) : "not recorded"; }
-  /* Sort by any column (Shane 2026-12-08: "sort these according to the columns data as i see fit"): a header is a button,
+  /* Sort by any column (owner 2026-12-08: "sort these according to the columns data as i see fit"): a header is a button,
      the first click sorts one way, the next the other; empty values ("never", "not yet", no note) always go last. The choice
      is kept on this device. */
   var SORT_KEY = "osap.users.sort", PLAN_RANK = { full: 4, team: 3, mid: 2, free: 1 };
@@ -483,7 +518,7 @@
   var STAFF = { owner: "Owner", support: "Support" };
 
   /* ---------- QA note (staff testers; tools/qa_notes.mjs decides who, netlify/functions/osap-qa.mjs saves) ----------
-     Shane 2026-12-06: testers leave a note on any feature as they check it. The note keeps where the tester was (the screen,
+     owner 2026-12-06: testers leave a note on any feature as they check it. The note keeps where the tester was (the screen,
      the country and tab, the page path without its query or hash, the app version, the device size) and goes only to OSAP's
      server, never to GitHub. The button shows only when the account answer says qa; the server checks every call again. */
   function qaApi(body) {
@@ -542,11 +577,12 @@
       '<form data-tr-form="qanote"><label>Feature' + (Q.feats ? "" : " (loading the list…)") + '<select name="feature">' + opts + "</select></label>" +
       '<label>Kind<select name="kind">' + [["bug", "Bug: something is wrong"], ["ux", "Hard to use or unclear"], ["question", "Question"], ["works", "Checked: works"]].map(function (k) {
         return '<option value="' + k[0] + '"' + (Q.kind === k[0] ? " selected" : "") + ">" + k[1] + "</option>"; }).join("") + "</select></label>" +
-      '<label>What you found<textarea name="text" rows="5" maxlength="1000" required placeholder="What you did, what you expected, what happened"></textarea></label>' +
+      '<label>What you found<textarea name="text" rows="5" maxlength="1000" required placeholder="What you did, what you expected, what happened">' + esc(Q.text || "") + '</textarea></label>' +
       qaShotHtml(Q) +
-      '<div class="trbtns"><button type="submit" class="refresh primary"' + dis + ">Save note</button></div></form>";
+      /* a failed send says so next to the button and keeps what was typed (owner 2026-12-17: the tester must know whether it went) */
+      (Q.err ? '<p class="trqaerr" role="alert"><b>Not sent.</b> ' + esc(Q.err) + " Your note is still here: tap Send note to try again.</p>" : "") +
+      '<div class="trbtns"><button type="submit" class="refresh primary"' + dis + ">" + (Q.sending ? "Sending…" : "Send note") + "</button></div></form>";
     if (D.getElementById("osap-qa-fab")) h += '<p class="trqa">The QA button can be dragged to any side of the screen. <button type="button" class="refresh" data-tr="qahide">Hide it until I reopen the app</button></p>';
-    if (Q.saved) h += '<p class="obs">Saved ' + Q.saved + (Q.saved === 1 ? " note" : " notes") + " this time. Close to carry on testing.</p>";
     return h;
   }
   function qaSend(f) {
@@ -554,32 +590,43 @@
     Q.feature = f.feature.value; Q.kind = f.kind.value;
     var body = { cmd: "add", op: Q.op, feature: f.feature.value, kind: f.kind.value, text: f.text.value, screen: c.screen, view: c.view, path: c.path, version: c.version, device: c.device };
     if (Q.shot && !(f.noshot && f.noshot.checked)) { body.shot = Q.shot; body.shotLockedOut = !!Q.lockedOut; }
-    UI.busy = true; say("Saving…");
+    Q.text = f.text.value; Q.noshot = !!(f.noshot && f.noshot.checked); Q.err = ""; Q.sending = true; UI.busy = true; UI.msg = ""; render();
     qaApi(body).then(function () {
-      UI.busy = false; Q.saved = (Q.saved || 0) + 1; Q.op = opId(); /* a new note gets a new op; a retry of this one would have reused it */
-      Q.shot = null; /* the screenshot belongs to the first note; close and tap QA again for a fresh one */
-      say("Saved to the QA log.");
-    }).catch(fail);
+      /* sent: the form closes and a confirmation shows over the app (owner 2026-12-17: "the QA submission needs to give a
+         confirmation that the note was submitted"; the popup closes after a note is sent). Tap QA again for the next note. */
+      UI.busy = false; UI.qa = null; close();
+      qaToast("QA note sent to the team's QA log");
+    }, function (err) {
+      UI.busy = false; Q.sending = false; Q.err = String(err && err.message || err || "The QA log did not answer."); render(); /* Q.op is kept, so a retry cannot save it twice */
+      var e = BOX && BOX.querySelector(".trqaerr"); if (e && e.scrollIntoView) e.scrollIntoView({ block: "center" });
+    });
   }
-  /* The screenshot is automatic (Shane 2026-12-06: "I want the screen shot be automatic. User doesn't need to do anything"):
+  /* the confirmation after a note is sent: a short line over the app, read out by screen readers, gone after 5 s or on tap */
+  function qaToast(t) {
+    var old = D.getElementById("osap-qa-toast"); if (old) old.remove();
+    var el = D.createElement("div"); el.id = "osap-qa-toast"; el.setAttribute("role", "status"); el.setAttribute("aria-live", "polite");
+    el.textContent = "\u2713 " + t; el.addEventListener("click", function () { el.remove(); });
+    D.body.appendChild(el); setTimeout(function () { if (el.parentNode) el.remove(); }, 5000);
+  }
+  /* The screenshot is automatic (owner 2026-12-06: "I want the screen shot be automatic. User doesn't need to do anything"):
      when QA is tapped, the visible app is drawn into a picture with html2canvas (assets/vendor, already used for PDFs, no
      permission prompt) before the note form opens, then shrunk to a JPEG of about 1 MB at most. Map tiles from servers that
      do not allow it come out blank; a 3D (WebGL) map may too. On an account that can show owner-only locked layers (the
-     owner, or a device where a locked script has loaded) the map stays in the picture (Shane 2026-12-06: "Mine don't include
+     owner, or a device where a locked script has loaded) the map stays in the picture (owner 2026-12-06: "Mine don't include
      the map?") but every locked layer, panel, legend line and pop-up is left out of the copy html2canvas draws (LOCKED_HIDE),
      so a locked layer never reaches the QA log; the page itself is not touched. Each locked script draws only into its own
      map panes (tests/qa_notes.test.mjs checks every locked file against LOCKED_PANES). The form shows the picture and has
      "Leave out the screenshot". */
   var H2C = "assets/vendor/html2canvas-1.4.1.min.js";
-  var LOCKED_GLOBALS = ["OSAP_RFI", "OSAP_RADARCOV", "OSAP_GNSS", "OSAP_DARK", "OSAP_AIRDARK", "OSAP_SATPLANES", "OSAP_QUIET", "OSAP_RADARHUB", "OSAP_SEIS", "OSAP_RFIHIST", "OSAP_ANSWERKEY", "OSAP_TRACKDAY", "OSAP_IDTRICKS"];
+  var LOCKED_GLOBALS = ["OSAP_RFI", "OSAP_RADARCOV", "OSAP_GNSS", "OSAP_DARK", "OSAP_AIRDARK", "OSAP_SATPLANES", "OSAP_QUIET", "OSAP_RADARHUB", "OSAP_SEIS", "OSAP_RFIHIST", "OSAP_ANSWERKEY", "OSAP_MSSCORE", "OSAP_TRACKDAY", "OSAP_IDTRICKS", "OSAP_THINNING", "OSAP_EXERCUES"];
   function lockedHere() { return !!(CFG && CFG.owner) || LOCKED_GLOBALS.some(function (g) { return !!W[g]; }); }
   /* the map panes the locked scripts draw into (tools/locked.mjs assets; orbpane = the orbit finder in assets/osap-drones.js;
      rvlockpane = the ring index.html draws round an owner-only item opened in the Report panel) */
-  var LOCKED_PANES = ["rfipane", "rclines", "rcpane", "rspane", "rsmark", "gnsspane", "darkpane", "airdarkpane", "satplpane", "quietpane", "ugfpane", "seispane", "trackdaypane", "idtpane", "orbpane", "rvlockpane"];
+  var LOCKED_PANES = ["rfipane", "rclines", "rcpane", "rspane", "rsmark", "gnsspane", "darkpane", "airdarkpane", "satplpane", "quietpane", "ugfpane", "seispane", "trackdaypane", "idtpane", "jamlocpane", "orbpane", "rvlockpane"];
   /* their panels, legend lines and on-map bars; pop-ups and tooltips are left out too (a locked one would name what it shows) */
   var LOCKED_HIDE = LOCKED_PANES.map(function (p) { return ".leaflet-" + p + "-pane"; }).concat([".leaflet-popup-pane", "#popdock", ".leaflet-tooltip-pane",
-    "#ml-rfi", "#ml-gnss", "#ml-dark", "#ml-airdark", "#ml-darkfleet", "#ml-quiet", "#ml-ugf", "#ml-seis", "#ml-answerkey", "#ml-trackday", "#ml-idtricks", "#ml-locked", "#ml-elint", "[data-rhb]", "[data-elb]", ".rhctl", ".elctl", "#rfihist", "#radarcov", "#rc-onmap", "#td-quiet", "#satpl",
-    '[data-lg="rfi"]', '[data-lg="radarcov"]', '[data-lg="radarsite"]', '[data-lg="darkships"]', '[data-lg="airdark"]', '[data-lg="quiet"]', '[data-lg="ugf"]', '[data-lg="seis"]', '[data-lg="trackday"]', '[data-lg="idtricks"]',
+    "#ml-rfi", "#ml-gnss", "#ml-dark", "#ml-airdark", "#ml-darkfleet", "#ml-quiet", "#ml-ugf", "#ml-seis", "#ml-answerkey", "#ml-msscore", "#ml-trackday", "#ml-idtricks", "#ml-thinning", "#ml-exercues", "#ml-jamloc", "#ml-locked", "#ml-elint", "[data-rhb]", "[data-elb]", ".rhctl", ".elctl", "#rfihist", "#radarcov", "#rc-onmap", "#td-quiet", "#satpl",
+    '[data-lg="rfi"]', '[data-lg="radarcov"]', '[data-lg="radarsite"]', '[data-lg="darkships"]', '[data-lg="airdark"]', '[data-lg="quiet"]', '[data-lg="ugf"]', '[data-lg="seis"]', '[data-lg="trackday"]', '[data-lg="idtricks"]', '[data-lg="jamloc"]',
     ".osap-locked-orbit", "[data-osap-locked]", ".maplibregl-map"]).join(",");
   function lockedPane(n) { return LOCKED_PANES.indexOf(String(n || "")) >= 0; }
   function loadH2c() {
@@ -631,12 +678,12 @@
   }
   function qaShotHtml(Q) {
     if (Q.shooting) return '<p class="trqa">Taking the screenshot…</p>';
-    if (!Q.shot) return '<p class="trqa">' + (Q.saved ? "Close and tap QA again for a new screenshot." : "No screenshot this time (the screen could not be drawn).") + "</p>";
+    if (!Q.shot) return '<p class="trqa">No screenshot this time (the screen could not be drawn).</p>';
     return '<figure class="trshot"><img src="' + Q.shot + '" alt="Screenshot of the app when QA was tapped"><figcaption>Screenshot of the app when you tapped QA' +
       (Q.lockedOut ? ". Owner-only layers and panels are left out of it." : ".") + "</figcaption></figure>" +
-      '<label class="trcheck"><input type="checkbox" name="noshot"> Leave out the screenshot</label>';
+      '<label class="trcheck"><input type="checkbox" name="noshot"' + (Q.noshot ? " checked" : "") + '> Leave out the screenshot</label>';
   }
-  /* a small floating button for testers, so a note is one tap from any screen. It can be dragged out of the way (Shane
+  /* a small floating button for testers, so a note is one tap from any screen. It can be dragged out of the way (owner
      2026-12-06: "i need to be able to move the QA bubble around. so it doesnt get in my way"): mouse or touch, it snaps to the
      nearest side, stays inside the phone's safe areas and is remembered on this device. A tap opens the note; a drag does not.
      The note form can hide it until the app is opened again (Settings > QA note still works). */
@@ -963,7 +1010,7 @@
     try { return new Intl.NumberFormat(undefined, { style: "currency", currency: String(cur || "usd").toUpperCase() }).format(cents / 100); }
     catch (e) { return (cents / 100).toFixed(2) + " " + String(cur || "").toUpperCase(); }
   }
-  /* ---------- the team join flow (Shane 2026-12-08: "if they are invited to a team, the next time they sign into their account
+  /* ---------- the team join flow (owner 2026-12-08: "if they are invited to a team, the next time they sign into their account
      they need to get a popup asking them to accept the invite. after that there needs to be a team tutorial"; "a seamless
      experience with no questions from them") ----------
      1. An invite waiting for this account's email opens by itself after sign-in: Join team, or Not now (asked again at the
@@ -1127,7 +1174,7 @@
         return fetch("api/osap-account", { method: "POST", headers: { authorization: "Bearer " + a.access_token, "content-type": "application/json" }, body: JSON.stringify({ accept: CFG.terms.version }), cache: "no-store" });
       }).then(function (r) { return r.json().then(function (j) { if (!r.ok || !j.ok) throw new Error(j.error || "Your agreement could not be saved."); }); })
         .then(function () { return refreshPlan(); })
-        .then(function () { UI.busy = false; if (needTerms()) { say("Your agreement could not be saved. Try again."); return; } UI.mode = "plans"; UI.msg = ""; close(); }).catch(fail);
+        .then(function () { UI.busy = false; if (needTerms()) { say("Your agreement could not be saved. Try again."); return; } UI.mode = "plans"; UI.msg = ""; if (!showPlanLink()) close(); }).catch(fail);
       return;
     }
     if (k === "mkcode") {
@@ -1220,7 +1267,7 @@
       codesApi({ off: b.getAttribute("data-tr-off") }).then(function () { UI.busy = false; UI.newCode = null; loadUsers("Code turned off."); }).catch(fail);
       return;
     }
-    if (b.hasAttribute("data-tr-buy")) { buy(b.getAttribute("data-tr-buy")); return; }
+    if (b.hasAttribute("data-tr-buy")) { buy(b.getAttribute("data-tr-buy"), b.getAttribute("data-tr-period")); return; }
     var k = b.getAttribute("data-tr");
     if (k === "swyes" && UI.sw) { var to = UI.sw.to; UI.busy = true; say("Changing your plan…"); stripeBuy(to, true); return; }
     if (k === "swno") { UI.sw = null; say(""); return; }
@@ -1255,7 +1302,7 @@
         var a = lGet(K_AUTH); forget(); sSet(K_NEWPW, null); UI.recover = false;
         return a ? fetch(ID + "/logout", { method: "POST", headers: { authorization: "Bearer " + a.access_token } }).catch(function () {}) : null;
       };
-      /* Shane 2026-12-16: save first, then signing out erases this device (assets/osap-wipe.js signOut) */
+      /* owner 2026-12-16: save first, then signing out erases this device (assets/osap-wipe.js signOut) */
       if (W.OSAP_WIPE && W.OSAP_WIPE.signOut) { W.OSAP_WIPE.signOut(bye); return; }
       UI.busy = true; bye(); say("Signed out. Reloading…"); setTimeout(function () { location.reload(); }, 600);
     }
@@ -1294,7 +1341,7 @@
       "#tierdlg .trplans{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:10px 0}" +
       "#tierdlg .trplan{border:1px solid var(--line,rgba(127,127,127,.35));border-radius:6px;padding:8px 10px;display:flex;flex-direction:column;gap:6px}" +
       "#tierdlg .trplan.cur{border-color:#1c7ed6}#tierdlg .trplan h3{margin:0;font-size:15px}#tierdlg .trplan h3 i{font-size:11px;font-weight:400;color:var(--muted)}" +
-      "#tierdlg .trplan p{margin:0;flex:1}#tierdlg .trplan p.trprice{flex:0;font-weight:700}#tierdlg .trplan button{min-height:40px}" +
+      "#tierdlg .trplan .trpay{margin:0}#tierdlg .trplan .trpay button.refresh{flex:1 1 0;padding:8px 6px}#tierdlg .trplan p{margin:0;flex:1}#tierdlg .trplan p.trprice{flex:0;font-weight:700}#tierdlg .trplan button{min-height:40px}" +
       "#tierdlg form{display:flex;flex-direction:column;gap:8px;margin-top:8px}#tierdlg label{display:flex;flex-direction:column;gap:3px;font-weight:600}" +
       /* 16px: iPhone zooms the page into any smaller box it focuses */
       "#tierdlg input{font:inherit;font-size:16px;padding:8px;min-height:44px;box-sizing:border-box;width:100%}" +
@@ -1320,9 +1367,11 @@
       "#tierdlg .trsoon{border-left:4px solid #1c7ed6;background:var(--chip,rgba(28,126,214,.1));border-radius:4px;padding:6px 10px;margin:8px 0}#tierdlg .trsoon a{word-break:break-all}" +
       "#tierdlg .trtest{background:#fff3bf;color:#5c3c00;border-radius:4px;padding:4px 8px;font-weight:600}#tierdlg p.trprice{font-weight:700}#tierdlg .cbox:has([data-tr-form=tminvite]){max-width:760px}" +
       /* the QA button sits above Today (#today, z-index 5000) and the photo viewer (5000), below menus and sheets (5100+):
-         at 1200 Today covered it, so it never showed there (Shane 2026-12-10) */
+         at 1200 Today covered it, so it never showed there (owner 2026-12-10) */
       "#osap-qa-fab{position:fixed;left:10px;bottom:84px;z-index:5050;min-width:44px;min-height:44px;border-radius:22px;border:2px solid #fff;background:#5f3dc4;color:#fff;font:700 14px/1 system-ui,sans-serif;box-shadow:0 2px 6px rgba(0,0,0,.35);cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}#osap-qa-fab.dragging{cursor:grabbing;opacity:.85}" +
       "#tierdlg .trshot{margin:8px 0}#tierdlg .trshot img{display:block;max-width:100%;max-height:240px;border:1px solid var(--line,#ccc);border-radius:4px}#tierdlg .trshot figcaption{font-size:12px;color:var(--muted)}" +
+      "#tierdlg .trqaerr{background:#fff5f5;color:#a51111;border-left:3px solid #e03131;padding:6px 10px;margin:8px 0}" +
+      "#osap-qa-toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:5100;width:max-content;max-width:min(420px,calc(100vw - 32px));box-sizing:border-box;background:#2b8a3e;color:#fff;font:600 15px/1.35 system-ui,sans-serif;padding:12px 16px;border-radius:8px;box-shadow:0 2px 10px rgba(0,0,0,.35)}" +
       "#tierdlg textarea{font:inherit;font-size:16px;padding:8px;width:100%;box-sizing:border-box}#tierdlg .trqa{font-size:13px;color:var(--muted)}" +
       "#tierdlg form.trcode{margin-top:12px}#tierdlg .trlegal{margin:12px 0 0;font-size:12px;color:var(--muted)}";
     D.head.appendChild(s);
@@ -1367,6 +1416,7 @@
           return;
         }
         if (isWall()) open("signin", MOVED ? MOVED_MSG : "");
+        else if (showPlanLink()) { /* the plans are open with the linked plan ready */ }
         else if (MOVED) open("plans", MOVED_MSG);
       });
       /* a token that had run out was renewed after the page had asked for its data (the gate refused those files, 401, and
@@ -1412,14 +1462,14 @@
        fix, what a picture must leave out of owner-only layers, and whether this account can show any */
     shot: { load: loadH2c, fixColors: fixColors, lockedHide: LOCKED_HIDE, lockedHere: lockedHere },
     allows: function (need) { return !locked(need); },
-    /* who is signed in and on which plan, for the account chip (Shane 2026-12-06: "a user name displayed at the top that says the
+    /* who is signed in and on which plan, for the account chip (owner 2026-12-06: "a user name displayed at the top that says the
        user name and the tier they are using. they click on this and they can recieve the option to upgrade"). The name is the
        part of the email before the @ (accounts have no other name); top is true on the highest plan, so there is nothing to upgrade to.
        null off the Netlify site (no paywall) or before the plan is known. */
     account: function () {
       if (!CFG) return null;
       var t = tier(), em = CFG.signedIn ? String(CFG.email || "") : "";
-      /* a seat on a paid team reads Team, not the Full plan the seat gives (Shane 2026-12-07: "if its team it needs to say team";
+      /* a seat on a paid team reads Team, not the Full plan the seat gives (owner 2026-12-07: "if its team it needs to say team";
          CFG.seat comes from netlify/functions/osap-account.mjs, as on Plan and sign-in) */
       return { signedIn: !!CFG.signedIn, email: em, user: em.split("@")[0] || (CFG.signedIn ? "Account" : ""), tier: t, tierName: CFG.seat ? "Team" : name(t), top: !!CFG.seat || rank(t) >= TIERS.length - 1 };
     },

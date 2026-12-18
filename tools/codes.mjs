@@ -1,4 +1,4 @@
-// Beta tester codes (Shane 2026-10-18: "I need full unlock access codes for my beta testers"). The owner makes a code in
+// Beta tester codes (owner 2026-10-18: "I need full unlock access codes for my beta testers"). The owner makes a code in
 // Settings > Users; a signed-in account that enters it gets Full until the code's end date or until the owner turns it off.
 // Each code works once. Only a hash of the code is stored (netlify/functions/osap-codes.mjs keeps the records in Netlify
 // Blobs), so the store never holds a usable code, and nothing about codes is in the public repo. The grant is

@@ -118,7 +118,7 @@ export function relevant(f, text) {
   return REGION.test(text) || false;
 }
 
-// ---- IED watch: source tiers and the alert rule (Shane, 2026-09-28) ----
+// ---- IED watch: source tiers and the alert rule (owner, 2026-09-28) ----
 // Tier of the outlet behind an item: "official" (Thai security, police or provincial bodies; Malaysian police or foreign ministry),
 // "independent" (established Thai outlets), "international" (wire services, Malaysian and regional outlets) or "discovery"
 // (anything else, incl. search results from unknown sites: tip-offs only). A feed may set its tier; otherwise the link's domain decides.

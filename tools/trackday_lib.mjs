@@ -1,4 +1,4 @@
-// A day of military aircraft tracks in the SITREP areas (trackday-v1, owner only; Shane 16 Dec 2026 chose "Build it, owner-only"
+// A day of military aircraft tracks in the SITREP areas (trackday-v1, owner only; owner 16 Dec 2026 chose "Build it, owner-only"
 // for the SITREP gap "no 24-hour history on the aircraft layer"). Locked under the standing rule: a day of military tracks shows
 // patterns, which is more than awareness (tools/locked.mjs, docs/LOCKED_FEATURES.md). The file is sealed for the owner key in
 // the job and opened only through the locked path.
@@ -11,7 +11,7 @@
 // Tools, not targets (docs/LOCKED_FEATURES.md, 7 Dec 2026): nothing inside an active war zone (tools/warzones.json) is kept,
 // so the areas are the Taiwan Strait and the Gulf, and any point the war-zone check places in a zone is dropped.
 //
-// Orbit and racetrack flags (from 17 Dec 2026, Shane 16 Dec "Yes" to feeding the orbit finder into this history): each sweep may
+// Orbit and racetrack flags (from 17 Dec 2026, owner 16 Dec "Yes" to feeding the orbit finder into this history): each sweep may
 // be given the orbit finder's latest result (live-drones orbits.json, tools/milpat_lib.mjs, owner only like this file). For an
 // aircraft kept here that the finder flags now, an event { k: "orbit" | "racetrack", t0, t1, lat, lon, r_km, src } is added to
 // ac[hex].ev, or the last one is stretched when the same shape was seen within EV_GAP_S. Events are the finder's flags as it

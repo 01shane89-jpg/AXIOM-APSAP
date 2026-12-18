@@ -176,7 +176,7 @@
       var decisions = rows.filter(function (r) { return r.decision; }).map(function (r) { return Object.assign({ to_role: r.role }, r.decision); });
       profiles.push({ id: c.id, label: c.label, pathway: path, gaps: gaps, stabilization_gap: rows.some(function (r) { return r.role === "stabilization" && r.state !== "filled"; }), bypass: path.length && stops.length < filled.length, decisions: decisions });
     });
-    /* the planner's own choices (Shane 2026-10-29), each beside the rule's computed recommendation it overrode */
+    /* the planner's own choices (owner 2026-10-29), each beside the rule's computed recommendation it overrode */
     var mine = [];
     (I.categories || []).forEach(function (c) { (c.rows || []).forEach(function (r) {
       if (r.analyst) mine.push({ casualty_category: c.id, role: r.role, chosen: { facility_id: r.analyst.facility_id, name: r.analyst.name }, decided_by: r.analyst.decided_by, decided_at: r.analyst.decided_at, reason: r.analyst.reason,
@@ -268,7 +268,7 @@
     var dA = air ? null : docAir(p);
     if (!air) gaps.push(dA ? "Air MEDEVAC provider not confirmed: request " + dA.name + " (" + dA.request_method + ") and record the aircraft in section 4" : "Air MEDEVAC provider: none documented for this country in OSAP; ask the national emergency number and International SOS");
     var sea = p.poi && p.poi.environment === "sea", sl = sea ? p.sea_leg : null;
-    /* no destination because the hospital records were not read is not "no hospital": say which (Shane 2026-10-09) */
+    /* no destination because the hospital records were not read is not "no hospital": say which (owner 2026-10-09) */
     var noDest = (p.hospital_sources_failed || []).length ? "HOSPITAL RECORDS NOT READ" : "NO DESTINATION";
     if (sea) gaps.push("Air pickup at sea: accepted deck landing or hoist" + (sl && sl.port ? "; landing at " + sl.port + " confirmed with the port" : ""));
     (p.validation_status.items || []).forEach(function (x) { if (x.level === "blocking") gaps.unshift(x.label + ": " + x.detail); });
@@ -293,7 +293,7 @@
     if (p.pending && p.pending.length) add("data.pending", "blocking", "Plan data complete", "Still reading: " + p.pending.join(", ") + ". The plan cannot be printed until they finish or fail.");
     else add("data.pending", "ok", "Plan data complete");
     /* a hospital record that could not be read leaves hospitals without their documented care, so none can be chosen: the plan
-       would read "no destination" when the hospitals are there. Red until they are read (Shane 2026-10-09, plan near Bangkok). */
+       would read "no destination" when the hospitals are there. Red until they are read (owner 2026-10-09, plan near Bangkok). */
     var hf = p.hospital_sources_failed || [];
     if (hf.length) add("hospital.sources", "blocking", "Hospital records read", "Not read on this device: " + hf.map(function (x) { return x.name + (x.error ? " (" + x.error + ")" : ""); }).join("; ") +
       ". Without them the plan cannot say which hospitals have the care needed" + (p.definitive ? ", so its choice may be wrong" : ", so it shows no destination") + ". Try again, or wait for a better connection.");

@@ -1,4 +1,4 @@
-// Lock the paid plans' data files in the public repository (Shane 2026-11-08, "Lock the paid files").
+// Lock the paid plans' data files in the public repository (owner 2026-11-08, "Lock the paid files").
 // The repository and GitHub Pages are public, so a Mid or Full file kept plain there could be read by anyone, around the
 // paywall. Every path in TIER_SEALED (tools/tiers.mjs) is sealed (tools/seal_lib.mjs format) for the server's tier key, whose
 // public half is tools/tier-key.json. The private half lives only in the Netlify environment variable OSAP_TIER_KEY (the edge
