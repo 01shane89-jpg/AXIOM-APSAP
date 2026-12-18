@@ -6391,6 +6391,15 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
     var kept = s.split(/\s*[|•]\s*/).filter(function (p) { var o = (p.match(NOT_LATIN) || []).length, a = (p.match(/\p{L}/gu) || []).length; return a && o * 2 < a; });
     return kept.join(" | ");
   }
+  /* the words of a post OSAP does not store: who posted it, what kind of account, why the relevance rules kept it, how to read it */
+  function notextParts(i, ep) {
+    var who = String(i.account || "an account"), plat = String(i.platform || "social media"), kind = i.kind ? " (" + i.kind + ")" : "";
+    var why = /^(strong|keep|bulletin)$/.test(i.rel_v || "") ? "It is listed because its words matched OSAP's security, politics, crime, disaster or economy word lists, read when it was collected."
+      : i.left_out ? "OSAP's word lists left it out of the list." : "";
+    return { t: who + kind + " posted on " + plat, s: "OSAP does not keep this post's words. Open the post to read what it says.",
+      untr: false, lang: "", orig: "", held: null,
+      note: ["OSAP keeps who posted it, when and the link, but not the post's own words: the account owns them.", why].filter(Boolean).join(" ") };
+  }
   function enParts(i, what, from) {
     /* a feed that says English can still carry another script (a Thai music video's description, 2026-10-09): the same rule */
     var t = i.title_en ? enOnly(unent(i.title_en)) : i.mt ? "" : enOnly(unent(i.title || "")),
@@ -6566,6 +6575,10 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
       if (g && namesPlace(txt, g.name) && !namesPlace(stripDatelines(txt), g.name)) g = null;
       var pl = g || placeFor(txt);
       var ep = enParts(i, layer === "news" ? "report" : i.ai ? "transcript" : "post", i.outlet || i.account);
+      /* a Bluesky, Telegram or Mastodon post whose words are not stored (tools/outlet_text.mjs postOnly: the account owns them)
+         carries only the stand-in "Bluesky post by <account>"; say plainly what the record is, why it was kept and where to read it
+         (QA note 18 Dec 2026: "This doesn't tell me anything about what this report is") */
+      if (layer === "social" && i.notext) ep = notextParts(i, ep);
       var rec = { layer: layer, type: layer === "social" || i.state ? "claim" : "event", cat: layer === "news" ? "News report" : "Social media post", kind: "other", live: true,
         title: ep.t, detail: ep.s, untr: ep.untr || undefined, orig: ep.orig, origLang: ep.lang, held: ep.held || undefined,
         derived: [ep.note, ep.untr ? "" : mtNote(i), pl ? "Placed at " + pl.name + (pl.prec === "province" ? " (the rough center of that region)" : pl.gn ? " (the town center, from GeoNames)" : "") + " because the headline names it; the story may be about somewhere else there." : ""].filter(Boolean).join(" ") || undefined,
