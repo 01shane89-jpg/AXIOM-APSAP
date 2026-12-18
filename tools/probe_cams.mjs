@@ -3,7 +3,7 @@
 // status, type, size, a sample and one image from each. Prints to the log; writes nothing. Run: node tools/probe_cams.mjs
 import { readFile } from "node:fs/promises";
 import { createServer } from "node:http";
-const UA = "AXIOM-OSAP/1.0 (+https://01shane89-jpg.github.io/AXIOM-APSAP/)";
+const UA = "AXIOM-OSAP/1.0 (+https://osap.axiom-intelligence-systems.com/)";
 const O = "https://01shane89-jpg.github.io";
 const only = process.env.ONLY || "";
 

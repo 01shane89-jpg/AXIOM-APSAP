@@ -6,7 +6,7 @@
 import fs from "node:fs";
 import { queriesFor, searchUrl, reduceFiling, billRecord, pickBills } from "./billlobby_lib.mjs";
 
-const UA = "AXIOM-OSAP/1.0 (open-source situational awareness; +https://01shane89-jpg.github.io/AXIOM-APSAP/)";
+const UA = "AXIOM-OSAP/1.0 (open-source situational awareness; +https://osap.axiom-intelligence-systems.com/)";
 const BUDGET = +(process.env.LOBBY_BUDGET || 24), GAP_MS = 5500, PAGES = 4, RECHECK_D = 7;
 const now = new Date(), year = now.getUTCFullYear(), congress = Math.floor((year - 1789) / 2) + 1, fromYear = 1789 + 2 * (congress - 1);
 const DIR = "data/live/congress/" + congress, OUT = DIR + "/lobby.json", stamp = now.toISOString().slice(0, 16).replace("T", " ") + "Z";
