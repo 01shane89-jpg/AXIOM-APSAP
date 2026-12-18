@@ -242,7 +242,13 @@
       return;
     }
     if (k === "lock") { OPEN = false; lock().then(function () { reload(true); }); return; }
-    if (k === "forget") { if (!confirm("Forget this device's lock key?")) return; lSet(K_DEV, null); lock(); say("Forgotten. You can set up again."); return; }
+    if (k === "forget") {
+      /* hold to confirm (assets/osap-hold.js): the key cannot be brought back, and data locked for it no longer opens here */
+      var fq = "Forget this device's lock key?";
+      (W.OSAP_HOLD ? W.OSAP_HOLD.ask(fq, { go: "Forget", detail: "Data locked for this key can no longer be opened on this device." }) : Promise.resolve(confirm(fq)))
+        .then(function (yes) { if (!yes) return; lSet(K_DEV, null); lock(); say("Forgotten. You can set up again."); });
+      return;
+    }
     UI.busy = true; say(k === "setup" ? "Follow the Face ID prompts…" : "Look at your phone…");
     (k === "setup" ? setup().then(function () { return "Set up. Copy the setup code below and send it to Claude in the \"Hide US Data\" thread."; })
       : unlock().then(function () { OPEN = true; setTimeout(function () { reload(false); }, 600); return "Unlocked. Reloading…"; }))

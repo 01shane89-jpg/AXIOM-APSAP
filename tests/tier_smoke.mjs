@@ -428,7 +428,7 @@ const auth = (p) => p.evaluate(() => localStorage.getItem("osap-auth"));
   await p.waitForSelector('#sodlg [data-so="go"]', { timeout: 10000 });
   ok(!!(await auth(p)), "sign out: the save-first screen comes up before anything is signed out");
   await p.evaluate(() => { window.name = "t-seeded"; }); /* the erase clears sessionStorage: keep the test's token seeding from signing in again */
-  await Promise.all([p.waitForEvent("load", { timeout: 20000 }).catch(() => null), p.click('#sodlg [data-so="go"]')]);
+  await Promise.all([p.waitForEvent("load", { timeout: 20000 }).catch(() => null), p.click('#sodlg [data-so="go"]', { delay: 1300 })]); /* hold to confirm (assets/osap-hold.js) */
   await p.waitForTimeout(6000);
   ok(/Sign in to OSAP/.test((await wall(p) || {}).text || "") && !(await auth(p)) && !(await p.evaluate(() => /nf_jwt=/.test(document.cookie))), "sign out: the sign-in screen, and no token left on the device");
   await p.fill('#tierdlg input[name="email"]', "mid@test"); await p.fill('#tierdlg input[name="password"]', "midpass456");
