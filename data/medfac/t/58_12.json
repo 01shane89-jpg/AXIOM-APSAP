@@ -157,7 +157,7 @@
 ["w393456227",59.66542,12.61589,"se",{"name":"Sjukhuset Arvika","amenity":"hospital","healthcare":"hospital","emergency":"yes","website":"https://www.liv.se/Om-Landstinget-i-Varmland/Halsa-vard-och-patientinformation/Sjukhus-i-Varmland/Sjukhuset-i-Arvika/","opening_hours":"24/7"}],
 ["w394646100",58.31891,12.26506,"se",{"name":"Norra Älvsborgs Länssjukhus","amenity":"hospital","healthcare":"hospital","emergency":"yes","website":"https://www.nusjukvarden.se/sv/NU-sjukvarden/Hitta-varden/Nal/","wikidata":"Q7053233","opening_hours":"24/7"}],
 ["w437902505",59.49818,13.3199,"se",{"name":"Vårdcentralen Kil","amenity":"clinic"}],
-["w441579293",58.34544,12.36264,"se",{"name":"Brinkåsen","amenity":"hospital","healthcare":"hospital","healthcare:speciality":"psychiatry","operator":"Västra Götalandsregionen","website":"https://www.nusjukvarden.se/kontakt/karta-och-parkering/brinkasen/"}],
+["w441579293",58.34544,12.36264,"se",{"name":"Rättspsykiatri Brinkåsen","amenity":"hospital","healthcare":"hospital","healthcare:speciality":"psychiatry","operator":"Västra Götalandsregionen","operator:type":"government","website":"https://www.nusjukvarden.se/kontakt/karta-och-parkering/brinkasen/","addr:housenumber":"2","addr:street":"Fyrspannsvägen","addr:city":"Vänersborg"}],
 ["w491044815",59.08564,12.95017,"se",{"name":"Nolby Flygfält","name:en":"Nolby Airfield","aeroway":"aerodrome","icao":"ESGY"}],
 ["w526140160",59.37629,13.47607,"se",{"name":"Centralsjukhuset Helikopterlandningsplats","aeroway":"helipad","icao":"ESHV"}],
 ["w584960489",59.39181,13.48747,"se",{"aeroway":"helipad"}],

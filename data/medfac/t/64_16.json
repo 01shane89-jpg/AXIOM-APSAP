@@ -8,6 +8,6 @@
 ["w1079617441",65.09635,17.12055,"se",{"aeroway":"helipad"}],
 ["w267311611",64.62517,16.66261,"se",{"name":"Vilhelmina vårdcentral","amenity":"clinic","healthcare":"clinic"}],
 ["w292121954",64.25924,16.41771,"se",{"amenity":"hospital"}],
-["w491623829",64.57914,16.83318,"se",{"name":"Vilhelmina Airport","name:en":"Vilhelmina Airport","operator":"Vilhelmina Municipality","aeroway":"aerodrome","icao":"ESNV","iata":"VHM","wikidata":"Q1933049"}],
+["w491623829",64.57914,16.83318,"se",{"name":"Vilhelmina flygplats","name:en":"Vilhelmina Airport","official_name":"South Lapland Airport","operator":"Vilhelmina kommun","operator:type":"government","website":"https://www.southlaplandairport.com/","aeroway":"aerodrome","icao":"ESNV","iata":"VHM","wikidata":"Q1933049"}],
 ["w555667320",64.11358,16.20977,"se",{"aeroway":"helipad"}],
 ["w759827005",65.09712,17.10692,"se",{"aeroway":"helipad"}]]

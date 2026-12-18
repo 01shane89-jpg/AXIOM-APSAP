@@ -20,7 +20,7 @@
 ["w149724135",64.05498,23.42345,"fi",{"aeroway":"helipad"}],
 ["w222474682",65.8584,22.29692,"se",{"name":"Råneå Vardcentral","amenity":"clinic","emergency":"yes"}],
 ["w311918655",65.85405,23.15438,"se",{"emergency":"ambulance_station"}],
-["w320885160",65.53952,22.11604,"se",{"name":"Norrbottens flygflottilj","aeroway":"aerodrome","military":"airfield"}],
+["w320885160",65.53952,22.11604,"se",{"name":"Norrbottens flygflottilj","operator":"Försvarsmakten","aeroway":"aerodrome","military":"airfield"}],
 ["w534402671",64.02181,23.51002,"fi",{"amenity":"clinic","healthcare":"clinic","addr:housenumber":"3b","addr:street":"Lohtajantie","addr:city":"Lohtaja","addr:postcode":"68230"}],
 ["w534402674",64.02204,23.50909,"fi",{"name":"Lohtajan terveysasema","amenity":"clinic","healthcare":"clinic","addr:housenumber":"3a","addr:street":"Lohtajantie","addr:city":"Lohtaja","addr:postcode":"68230"}],
 ["w547177502",65.61447,22.17054,"se",{"name":"Björkskatans hälsocentral","amenity":"clinic","healthcare":"clinic","website":"http://www.nll.se/sv/Halsa-och-sjukvard/Vardcentraler1/Lulea/Lulea-Bjorkskatans-halsocentral/","addr:housenumber":"7","addr:street":"Höstvägen","addr:city":"Luleå","addr:postcode":"976 33"}],
