@@ -25,7 +25,7 @@ import { stripOutletText } from "./outlet_text.mjs";
 import { dedupeStories, storyLink } from "./news_dedupe.mjs";
 import { serious } from "./flash_lib.mjs";
 
-export const UA = "AXIOM-OSAP/1.0 (open-source situational awareness; +https://01shane89-jpg.github.io/AXIOM-APSAP/)";
+export const UA = "AXIOM-OSAP/1.0 (open-source situational awareness; +https://osap.axiom-intelligence-systems.com/)";
 export const FRESH_H = 3, BURST_FRESH_H = 1, MIN_S = 60, MAX_S = 300, HOST_GAP = 20e3, BURST_EVERY = 10 * 60e3, BURST_MAX = 12;
 // the wide tier: every other plain English RSS feed news_feeds.json lists, about every WIDE_S; a round asks at most PER_ROUND feeds,
 // LANES at a time (never two at once to one host), so the loop's quake and push steps never wait long behind it.

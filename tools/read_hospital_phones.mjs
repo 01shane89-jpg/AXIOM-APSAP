@@ -15,7 +15,7 @@ import { execFileSync } from "node:child_process";
 
 const CC = (process.argv[2] || "th").toLowerCase(), OUT = process.argv[3] || "hospital-phones-out";
 const MAX_CONTACT = 3, MAX_BYTES = 2_500_000, TIMEOUT = 15000, CONC = 8;
-const UA = "OSAP-hospital-phones/1 (+https://01shane89-jpg.github.io/AXIOM-APSAP/)";
+const UA = "OSAP-hospital-phones/1 (+https://osap.axiom-intelligence-systems.com/)";
 const LISTS = { th: [
   { id: "au-embassy-bkk", kind: "embassy_list", name: "Australian Embassy Thailand: Hospital List (August 2025)", url: "https://thailand.embassy.gov.au/files/bkok/Hospital%20List%20(August%202025).pdf", page: "https://thailand.embassy.gov.au/" }
 ] };

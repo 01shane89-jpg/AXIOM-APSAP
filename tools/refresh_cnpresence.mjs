@@ -35,7 +35,7 @@ import { cleanFr, parse1260h, normName } from "./fr1260h.mjs";
 const OUT = process.env.CNP_OUT || "data/cnpresence", DEBUG = !!process.env.CNP_DEBUG;
 const ONLY = process.env.CNP_ONLY ? new Set(process.env.CNP_ONLY.split(",")) : null;
 const TMP = process.env.RUNNER_TEMP || "/tmp";
-const UA = "Mozilla/5.0 (X11; Linux x86_64) AXIOM-OSAP Chinese presence snapshot (+https://github.com/01shane89-jpg/AXIOM-APSAP)";
+const UA = "Mozilla/5.0 (X11; Linux x86_64) AXIOM-OSAP Chinese presence snapshot (+https://osap.axiom-intelligence-systems.com/)";
 const log = (...a) => console.log(...a);
 const dbg = (...a) => DEBUG && console.log("  ·", ...a);
 const fp = (...p) => createHash("sha256").update(p.join("|")).digest("hex");
