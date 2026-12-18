@@ -464,19 +464,35 @@
       return;
     }
     if (!W.OSAP_PDF) { if (msg) msg.textContent = "The PDF maker is still loading."; return; }
-    btn.disabled = true; btn.textContent = "Preparing…";
+    /* button to progress (assets/osap-press.js): the Export button shows each stage and how far it has got; the product is
+       built off screen while its map tiles load, so the builder stays in view until the print step */
+    var pg = W.OSAP_PROGRESS ? W.OSAP_PROGRESS(btn) : null;
+    var step = function (f, t) { if (pg) pg.step(f, t); else { btn.disabled = true; btn.textContent = t; } };
+    step(0.05, "Sealing the release…");
     sha(C.releaseInput(p, byId)).then(function (h) {
       r.rec.digest = h; p.releases.push(r.rec); p.updated = now;
       if (p.author) setUi({ author: p.author });
       save();
-      el.innerHTML = '<div class="bbar noprint"><button type="button" class="refresh" data-rba="back">Back to the builder</button> <span class="obs">' + esc(p.no) + " v" + r.rec.v + "</span></div>" + productHtml(p, r.rec);
-      VIEW = "print";
-      var back = el.querySelector('[data-rba="back"]'); if (back) back.addEventListener("click", function () { VIEW = "edit"; open({ product: p.id }); });
-      var imgs = [].slice.call(el.querySelectorAll("img.arpt"));
-      var tiles = Promise.all(imgs.map(function (im) { return im.complete ? 0 : new Promise(function (ok) { im.addEventListener("load", ok); im.addEventListener("error", function () { im.style.visibility = "hidden"; ok(); }); }); }));
+      step(0.25, "Laying out the product…");
+      var stage = D.createElement("div"); stage.setAttribute("aria-hidden", "true");
+      stage.style.cssText = "position:fixed;left:-20000px;top:0;width:" + (el.clientWidth || 1000) + "px";
+      stage.innerHTML = productHtml(p, r.rec); D.body.appendChild(stage);
+      var imgs = [].slice.call(stage.querySelectorAll("img.arpt")), left = 0;
+      var tick = function () { left = imgs.filter(function (im) { return !im.complete; }).length; if (imgs.length) step(0.3 + 0.6 * (imgs.length - left) / imgs.length, "Loading map tiles " + (imgs.length - left) + " of " + imgs.length + "…"); };
+      var tiles = Promise.all(imgs.map(function (im) { return im.complete ? 0 : new Promise(function (ok) { im.addEventListener("load", function () { tick(); ok(); }); im.addEventListener("error", function () { im.style.visibility = "hidden"; tick(); ok(); }); }); }));
+      tick();
       return Promise.race([tiles, new Promise(function (ok) { setTimeout(ok, 6000); })]).then(function () {
+        step(1, "Opening print…");
+        el.innerHTML = '<div class="bbar noprint"><button type="button" class="refresh" data-rba="back">Back to the builder</button> <span class="obs">' + esc(p.no) + " v" + r.rec.v + "</span></div>";
+        while (stage.firstChild) el.appendChild(stage.firstChild);
+        stage.remove();
+        VIEW = "print";
+        var back = el.querySelector('[data-rba="back"]'); if (back) back.addEventListener("click", function () { VIEW = "edit"; open({ product: p.id }); });
         return W.OSAP_PDF.print({ title: p.no + " " + (p.title || "SITREP"), root: el.querySelector(".rbp") });
       });
+    }).catch(function (e) {
+      if (pg) pg.fail(); else { btn.disabled = false; btn.textContent = "Export PDF"; }
+      if (msg && msg.isConnected) msg.textContent = "The product could not be made: " + String(e && e.message || e).slice(0, 160);
     });
   }
 

@@ -262,14 +262,22 @@
     S.busy = kind; draw();
     var note = function (t, bad) { var n = BOX.querySelector("#ib-note"); if (n) { n.textContent = t; n.className = "ibn" + (bad ? " bad" : ""); } };
     note(kind === "pdf" ? "Making the PDF…" : "Making the deck: loading the PowerPoint maker…");
+    /* button to progress (assets/osap-press.js): the pressed button shows the stage and how many of the parts are ready */
+    var bid = kind === "pdf" ? "#ib-pdf" : "#ib-go", pb = BOX.querySelector(bid);
+    var pg = pb && W.OSAP_PROGRESS ? W.OSAP_PROGRESS(pb) : null, parts = 0;
+    var part = function (x) { parts++; if (pg) pg.step(0.05 + 0.55 * parts / 4, "Gathering " + parts + " of 4…"); return x; };
+    if (pg) pg.step(0.05, "Gathering 0 of 4…");
     var logo = (D.querySelector(".brand .logo") || {}).src || "assets/logo.png", name = fileName(d);
-    Promise.all([kind === "pdf" ? null : loadLib(), fingerprints(d.recs), d.map ? svgPng(d.map.svg, 1800) : Promise.resolve(null), filePng(logo)]).then(function (got) {
+    Promise.all([Promise.resolve(kind === "pdf" ? null : loadLib()).then(part), Promise.resolve(fingerprints(d.recs)).then(part), (d.map ? svgPng(d.map.svg, 1800) : Promise.resolve(null)).then(part), Promise.resolve(filePng(logo)).then(part)]).then(function (got) {
       note("Making the " + (kind === "pdf" ? "PDF" : "deck") + ": writing " + slideCount(d) + " slides…");
+      if (pg) pg.step(0.7, "Writing " + slideCount(d) + " slides…");
       var pres = deck(d, { fp: got[1], map: got[2], logo: got[3], Pres: kind === "pdf" ? HtmlPres : null });
       if (kind === "pdf") { pages(pres, name); return name + ".pdf"; }
+      if (pg) pg.step(0.9, "Saving the file…");
       return pres.writeFile({ fileName: name + ".pptx", compression: true });
     }).then(function (file) {
       S.busy = false; draw();
+      if (W.OSAP_PROGRESS) W.OSAP_PROGRESS.flash(BOX.querySelector(bid), kind === "pdf" ? "Pages open" : "Downloaded");
       note(kind === "pdf" ? "The slides are open as pages. Choose Print / Save as PDF and pick Save as PDF; the file name is " + file + ". The red NEEDS ANALYST REVIEW boxes stay in a PDF, so review the judgments first or use the PowerPoint to edit them." :
         "Downloaded " + file + ". Open it in PowerPoint, Keynote or Google Slides; delete each red NEEDS ANALYST REVIEW box once you have reviewed that slide.");
     }).catch(function (e) {

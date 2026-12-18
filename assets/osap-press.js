@@ -54,3 +54,66 @@
     return p;
   };
 })();
+
+/* Button to progress (owner 2026-12-18, "Yes" to button to progress): a long job started by a button (an export, a report
+   build) shows its progress in that button, not behind a spinner. OSAP_PROGRESS(button) returns {step, done, fail, reset}:
+   the button is disabled, its label says the current stage, its fill shows how far the job has got, and done() shows "Done"
+   briefly before the button turns back. The fill only moves when the caller says how far the job is, so it never runs ahead
+   of the work; a stage of unknown length keeps the fill where it is. Each new stage is read out through one polite live
+   region. OSAP_PROGRESS.flash(button, label) shows the finished state on a button drawn fresh after the job (panels that
+   redraw). Used by the report builder's Export (assets/osap-rb.js) and the intelligence brief (assets/osap-intelbrief.js). */
+(function () {
+  "use strict";
+  var W = window, D = document;
+  if (W.OSAP_PROGRESS) return;
+  var live = null;
+  function say(t) {
+    if (!D.body) return;
+    if (!live) { live = D.createElement("div"); live.className = "prg-live"; live.setAttribute("role", "status"); live.setAttribute("aria-live", "polite"); D.body.appendChild(live); }
+    live.textContent = ""; setTimeout(function () { if (live) live.textContent = t; }, 30);
+  }
+  function progress(b) {
+    var orig = b.innerHTML, dis = b.disabled, w = b.offsetWidth, gone = false, T = 0, label = "";
+    b.classList.add("prg-prog"); b.disabled = true; b.setAttribute("aria-busy", "true");
+    if (w) b.style.minWidth = w + "px";
+    function restore() {
+      clearTimeout(T); gone = true;
+      if (!b.isConnected) return;
+      b.classList.remove("prg-prog", "prg-done"); b.removeAttribute("aria-busy"); b.style.removeProperty("--prog"); b.style.minWidth = "";
+      b.innerHTML = orig; b.disabled = dis;
+    }
+    var c = {
+      /* frac: 0..1, or null to keep the fill where it is (a stage of unknown length); label: what it is doing now */
+      step: function (frac, text) {
+        if (gone) return c;
+        if (frac != null && isFinite(frac)) b.style.setProperty("--prog", String(Math.max(0, Math.min(1, frac))));
+        if (text && text !== label) { label = text; b.textContent = text; say(text); }
+        return c;
+      },
+      done: function (text, ms) {
+        if (gone) return c;
+        b.style.setProperty("--prog", "1"); b.classList.add("prg-done"); b.removeAttribute("aria-busy");
+        b.textContent = text || "Done"; say(text || "Done");
+        T = setTimeout(restore, ms || 1400);
+        return c;
+      },
+      fail: function () { restore(); return c; },
+      reset: function () { restore(); return c; }
+    };
+    return c;
+  }
+  function flash(b, text, ms) { if (b) progress(b).done(text, ms); }
+
+  var css = D.createElement("style");
+  css.textContent =
+    "@property --prog{syntax:'<number>';inherits:false;initial-value:0}" +
+    "button.prg-prog{--prg-fill:rgba(0,0,0,.2);transition:--prog .35s ease;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:progress!important;opacity:1!important;" +
+    "background-image:linear-gradient(90deg,var(--prg-fill) 0,var(--prg-fill) calc(var(--prog,0) * 100%),transparent calc(var(--prog,0) * 100%))!important;background-repeat:no-repeat!important}" +
+    "button.prg-prog.prg-done{cursor:default!important}" +
+    ":root[data-map=dark] button.prg-prog,:root[data-map=grey] button.prg-prog{--prg-fill:rgba(255,255,255,.22)}" +
+    "@media (prefers-reduced-motion:reduce){button.prg-prog{transition:none}}" +
+    ".prg-live{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}";
+  (D.head || D.documentElement).appendChild(css);
+  progress.flash = flash;
+  W.OSAP_PROGRESS = progress;
+})();

@@ -146,8 +146,13 @@
     if (to) { UI.busy = true; say("Saving…"); api({ status: { id: to.getAttribute("data-id"), to: to.getAttribute("data-rv-to") } }).then(function () { UI.busy = false; UI.msg = ""; load(); }).catch(fail); return; }
     var del = t.closest("[data-rv-del]");
     if (del) {
-      if (!W.confirm("Delete this review for good?")) return;
-      UI.busy = true; say("Deleting…"); api({ remove: del.getAttribute("data-rv-del") }).then(function () { UI.busy = false; UI.msg = "Deleted."; load(); }).catch(fail); return;
+      /* hold to confirm (assets/osap-hold.js): a deleted review is gone from the server */
+      var rid = del.getAttribute("data-rv-del");
+      (W.OSAP_HOLD ? W.OSAP_HOLD.ask("Delete this review for good?", { go: "Delete" }) : Promise.resolve(W.confirm("Delete this review for good?"))).then(function (yes) {
+        if (!yes) return;
+        UI.busy = true; say("Deleting…"); api({ remove: rid }).then(function () { UI.busy = false; UI.msg = "Deleted."; load(); }).catch(fail);
+      });
+      return;
     }
     if (t.closest('[data-rv="delmine"]')) {
       if (!W.confirm("Delete your review?")) return;

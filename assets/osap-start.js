@@ -137,9 +137,8 @@
     var st = document.createElement("style");
     st.textContent = "#osap-boot{position:fixed;inset:0;z-index:300000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#000;color:#9fb3c8;font:13px/1.4 system-ui,-apple-system,sans-serif;transition:opacity .25s}" +
       "#osap-boot.gone{opacity:0;pointer-events:none}" +
-      "#osap-boot img{width:min(46vw,220px);height:auto;animation:osap-rev 2.4s linear infinite}" +
-      "@keyframes osap-rev{from{transform:perspective(800px) rotateY(0)}to{transform:perspective(800px) rotateY(360deg)}}" +
-      "@media (prefers-reduced-motion:reduce){#osap-boot img{animation:none}}";
+      /* the logo stands still (owner 2026-12-18: the spin hesitated and looked cheap) */
+      "#osap-boot img{width:min(46vw,220px);height:auto}";
     document.documentElement.appendChild(st);
     var d = document.createElement("div"), t = null;
     d.id = "osap-boot"; d.setAttribute("role", "status"); d.setAttribute("aria-label", "Loading AXIOM OSAP");

@@ -198,6 +198,9 @@ async function touchDrag(p, cdp, x0, y0, x1, y1) {
   ok((await area(p) || []).length > 3 && await naiCount() === 1, "delete: Undo brings the shape and the saved area back");
   // the label's delete button on a saved area, and Delete in the Area menu
   await p.evaluate(() => window.TSAP.areaApi.setArea(null)); await p.waitForTimeout(200);
+  /* a saved area's label (and its delete button) shows once the area is tapped (tests/area_pick_smoke.mjs) */
+  const sc = await p.evaluate(() => { const m = window.__asapMap, P = window.OSAP_AOI.list(window.TSAP.country)[0].pts, r = m.getContainer().getBoundingClientRect(); let la = 0, lo = 0; P.forEach((q) => { la += q[0]; lo += q[1]; }); const c = m.latLngToContainerPoint([la / P.length, lo / P.length]); return [r.left + c.x, r.top + c.y]; });
+  await p.mouse.click(sc[0], sc[1]); await p.waitForTimeout(300);
   await p.click(".aoidelx"); await p.waitForTimeout(300);
   ok(await naiCount() === 0 && await p.evaluate(() => !document.querySelector(".aoilbl")), "delete: the saved label's delete button removes that saved area");
   await p.click(".aoiundo button"); await p.waitForTimeout(300);
