@@ -47,6 +47,8 @@ async function start(vp) {
   await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.abort());
   const logo = await readFile(join(root, "assets/logo.png"));
   await ctx.route("https://pics.example.org/**", (r) => r.fulfill({ contentType: "image/png", body: logo })); // the outlet's picture
+  // the outlet's picture loads through OSAP's relay (assets/osap-pic.js, /api/pic?u=...), stood in for here as the outlet would answer
+  await ctx.route(/\/api\/pic\?/, (r) => (/^https:\/\/pics\.example\.org\//.test(new URL(r.request().url()).searchParams.get("u") || "") ? r.fulfill({ contentType: "image/png", body: logo }) : r.fulfill({ status: 502, body: "" })));
   await ctx.addInitScript((u) => { window.OSAP_PRINTS_URL = u; try { localStorage.setItem("osap-home", "today"); } catch (e) {} }, base + "__prints/");
   const p = await ctx.newPage(); const errors = []; p.on("pageerror", (e) => errors.push(e.message));
   await p.goto(base + "#th/timeline", { waitUntil: "domcontentloaded" });

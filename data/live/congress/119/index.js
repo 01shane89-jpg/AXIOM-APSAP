@@ -1,4 +1,4 @@
-window.OSAP_BILLS_IX={"asof":"2026-12-17 22:06Z","congress":119,"rows":[
+window.OSAP_BILLS_IX={"asof":"2026-12-18 04:44Z","congress":119,"rows":[
 ["hr1","H.R. 1","An act to provide for reconciliation pursuant to title II of H. Con. Res. 14.","One Big Beautiful Bill Act","law","2025-07-04","Became Public Law No: 119-21."],
 ["hr2","H.R. 2","Reserved for the Speaker.","","intro","2025-01-03",""],
 ["hr3","H.R. 3","Reserved for the Speaker.","","intro","2025-01-03",""],
@@ -9242,7 +9242,7 @@ window.OSAP_BILLS_IX={"asof":"2026-12-17 22:06Z","congress":119,"rows":[
 ["hr9247","H.R. 9247","ON TIME Act","","committee","2026-06-10","Referred to the Subcommittee on Health."],
 ["hr9248","H.R. 9248","Recreation Permitting Improvement Act","","committee","2026-06-10","Subcommittee Hearings Held"],
 ["hr9249","H.R. 9249","No PLA Employees Act of 2026","","committee","2026-06-10","Referred to the House Committee on the Judiciary."],
-["hr9250","H.R. 9250","Great American Outdoors Act 250","","reported","2026-12-16","Placed on the Union Calendar, Calendar No. 817."],
+["hr9250","H.R. 9250","America the Beautiful Act","","reported","2026-12-16","Placed on the Union Calendar, Calendar No. 817."],
 ["hr9251","H.R. 9251","School Access to Naloxone Act of 2026","","committee","2026-06-10","Referred to the House Committee on Energy and Commerce."],
 ["hr9252","H.R. 9252","POWER Moldova Act of 2026","","committee","2026-06-10","Referred to the House Committee on Foreign Affairs."],
 ["hr9253","H.R. 9253","Protect Working Musicians Act of 2026","","committee","2026-06-10","Referred to the House Committee on the Judiciary."],
@@ -9594,7 +9594,7 @@ window.OSAP_BILLS_IX={"asof":"2026-12-17 22:06Z","congress":119,"rows":[
 ["hr9599","H.R. 9599","SECURE 340B Act","","committee","2026-07-06","Referred to the Committee on Energy and Commerce, and in addition to the Committees on Ways and Means, and Education and Workforce, for a period to be subseque…"],
 ["hr9600","H.R. 9600","Common Sense 250 Act of 2026","","passed-h","2026-11-17","Received in the Senate and Read twice and referred to the Committee on Energy and Natural Resources."],
 ["hr9601","H.R. 9601","CANADA Act","","committee","2026-07-06","Referred to the House Committee on Ways and Means."],
-["hr9602","H.R. 9602","Less Bureaucracy, Better International Foreign Gift Transparency Act","","reported","2026-12-16","Placed on the Union Calendar, Calendar No. 818."],
+["hr9602","H.R. 9602","Less Bureaucracy, Better Foreign Gift Transparency Act","","reported","2026-12-16","Placed on the Union Calendar, Calendar No. 818."],
 ["hr9603","H.R. 9603","Less Bureaucracy, Better International Education Oversight Act","","committee","2026-07-09","Ordered to be Reported (Amended) by the Yeas and Nays: 20 - 16."],
 ["hr9604","H.R. 9604","Less Bureaucracy, Better Tribal Education Act","","committee","2026-07-09","Ordered to be Reported (Amended) by the Yeas and Nays: 20 - 15."],
 ["hr9605","H.R. 9605","Less Bureaucracy, Better Foreign Medical Accreditation Act","","reported","2026-11-05","Placed on the Union Calendar, Calendar No. 767."],
@@ -11384,7 +11384,7 @@ window.OSAP_BILLS_IX={"asof":"2026-12-17 22:06Z","congress":119,"rows":[
 ["hr11389","H.R. 11389","To amend section 232 and section 242 of the National Housing Act to prohibit the Secretary of Housing and Urban Development from insuring mortgages for hospitals if the mortgagor is foreign owned, an…","","committee","2026-12-11","Referred to the House Committee on Financial Services."],
 ["hr11390","H.R. 11390","To require the Secretary of Defense to submit to Congress a report on average response times to requests relating to Certificates of Release or Discharge from Active Duty, and for other purposes.","","committee","2026-12-11","Referred to the House Committee on Armed Services."],
 ["hr11391","H.R. 11391","United States Life-Saving Service Heritage Act","","committee","2026-12-11","Referred to the House Committee on Natural Resources."],
-["hr11392","H.R. 11392","To amend the DNA Analysis Backlog Elimination Act of 2000 to improve accountability, reduce sexual assault kit backlogs, and increase transparency regarding the testing of sexual assault kits.","","committee","2026-12-11","Referred to the House Committee on the Judiciary."],
+["hr11392","H.R. 11392","Sexual Assault Kit Accountability and Backlog Reduction Act of 2026","","committee","2026-12-11","Referred to the House Committee on the Judiciary."],
 ["hr11393","H.R. 11393","ACCESS Business Act","","committee","2026-12-11","Referred to the House Committee on Financial Services."],
 ["hr11394","H.R. 11394","Equitable Payments for Nursing Facilities Act of 2026","","committee","2026-12-11","Referred to the Committee on Ways and Means, and in addition to the Committee on Energy and Commerce, for a period to be subsequently determined by the Speaker…"],
 ["hr11395","H.R. 11395","To amend title 10, United States Code, to authorize the extension of the course of instruction of a cadet or midshipman at a military service academy, and for other purposes.","","committee","2026-12-14","Referred to the House Committee on Armed Services."],

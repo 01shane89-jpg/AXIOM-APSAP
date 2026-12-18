@@ -74,7 +74,8 @@
     var b = areaEl.querySelector('[data-area="' + k + '"]');
     /* a shape just drawn stays in Edit shape (Save, Delete, Style, Done) and that panel has no Summarise area: finish editing first */
     if (!b && k !== "edit") { var dn = areaEl.querySelector('[data-area="done"]'); if (dn) { dn.click(); b = areaEl.querySelector('[data-area="' + k + '"]'); } }
-    if (!b && /^(lasso|poly|circle|rect|edit)$/.test(k)) { press(areaEl.querySelector('[data-area="open"]')); b = areaEl.querySelector('[data-area="' + k + '"]'); }
+    /* the open Area control lists Clear area too: Delete from the menu or the Area card works after editing is finished */
+    if (!b && /^(lasso|poly|circle|rect|edit|clear)$/.test(k)) { press(areaEl.querySelector('[data-area="open"]')); b = areaEl.querySelector('[data-area="' + k + '"]'); }
     if (b) b.click();
   }
   function areaOn() { var A = W.TSAP && W.TSAP.areaApi; return !!(A && A.area && A.area()); }
@@ -318,6 +319,18 @@
       ["draw", "Draw planning graphics (lines, areas, range rings, labels)", !!W.OSAP_DRAW, !!(W.OSAP_DRAW && W.OSAP_DRAW.isOpen())]
     ].filter(function (x) { return x[0] === null || x[2]; });
   }
+  /* one of the Area menu's choices, from the menu or from the Area card in the Details panel / phone sheet (assets/osap-areafeat.js) */
+  function areaPick(k) {
+    /* area tools from other modules (a medical plan): W.OSAP_AREA_TOOLS = [{ id, label, run, point }, ...] */
+    var at = (W.OSAP_AREA_TOOLS || []).filter(function (x) { return x && x.id === k; })[0];
+    var run = at ? function () { if (typeof at.run === "function") at.run(); } : k === "sum" ? function () { areaPress("sum"); } : null;
+    /* a tool marked point: true (the medical plan) runs without a shape, from the map centre */
+    if (run && !areaOn() && !(at && at.point)) { areaWait(run, at ? at.label : "Summarize area"); return; }
+    if (run) run();
+    /* Save keeps the drawn shape as a plain Shape with its look; its form also offers NAI and TAI (assets/osap-aoi.js) */
+    else if (k === "save") { if (W.OSAP_AOI && W.OSAP_AOI.saveDrawn) W.OSAP_AOI.saveDrawn(); else press("[data-aoi-save]"); } else areaPress(k);
+    setTimeout(paintTools, 30);
+  }
   function planItems() {
     var it = planList().map(function (x) { return x[0] === null ? x : [x[0], x[1], !!x[3]]; });
     /* a heading left with nothing under it is dropped */
@@ -353,17 +366,7 @@
       if (k === "_esri" || k === "_back") basemapPop(bar.querySelector('[data-atk="basemap"]'), k === "_esri");
       else if (W.OSAP_BASEMAP) W.OSAP_BASEMAP.set(k);
     }
-    else if (f === "area") {
-      /* area tools from other modules (a medical plan): W.OSAP_AREA_TOOLS = [{ id, label, run, point }, ...] */
-      var at = (W.OSAP_AREA_TOOLS || []).filter(function (x) { return x && x.id === k; })[0];
-      var run = at ? function () { if (typeof at.run === "function") at.run(); } : k === "sum" ? function () { areaPress("sum"); } : null;
-      /* a tool marked point: true (the medical plan) runs without a shape, from the map centre */
-      if (run && !areaOn() && !(at && at.point)) { areaWait(run, at ? at.label : "Summarize area"); return; }
-      if (run) run();
-      /* Save keeps the drawn shape as a plain Shape with its look; its form also offers NAI and TAI (assets/osap-aoi.js) */
-      else if (k === "save") { if (W.OSAP_AOI && W.OSAP_AOI.saveDrawn) W.OSAP_AOI.saveDrawn(); else press("[data-aoi-save]"); } else areaPress(k);
-      setTimeout(paintTools, 30);
-    }
+    else if (f === "area") areaPick(k);
     else if (f === "layout") press('#rv-seg [data-rv-mode="' + k + '"]');
     else if (f === "mine") press('[data-wk-btn="' + k + '"]');
     else if (f === "point") {
@@ -1043,7 +1046,7 @@
     viewItems().forEach(function (x) { if (x && x[0]) out.push({ id: x[0], name: x[1], menu: "View", run: function () { viewRun(x[0]); } }); });
     return out;
   }
-  W.OSAP_ATAK = { menuTools: menuTools, on: on, mode: setMode, ring: function (lat, lon) { ringOpen(L.latLng(lat, lon)); }, close: ringClose, overlays: omOpen, points: ptsHere, fmt: fmtPt, toast: toast,
+  W.OSAP_ATAK = { menuTools: menuTools, on: on, areaPick: areaPick, mode: setMode, ring: function (lat, lon) { ringOpen(L.latLng(lat, lon)); }, close: ringClose, overlays: omOpen, points: ptsHere, fmt: fmtPt, toast: toast,
     /* the readout's position format ("mgrs", "dd" or "dms"): read with no argument, set from Settings with one */
     posFmt: function (f) { if (f && FMTS.indexOf(f) >= 0) { fmt = f; lsSet(K_FMT, f); paintStrip(); } return fmt; },
     /* the grid beside saved points: read with no argument, switch with one (Map overlays > Map display) */

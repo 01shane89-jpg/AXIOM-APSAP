@@ -434,7 +434,7 @@
     var h = '<div class="snb-card snb-hit"><p class="snb-eyebrow">' + (R.stories > 1 ? "Used in " + num(R.stories) + " news stories" : "Found in the news") + "</p>" +
       "<h3>OSAP has seen this picture before</h3>" +
       '<p class="snb-first">First in OSAP’s news: <b>' + esc(when(f.ref[0])) + "</b> <span class=\"snb-ago\">(" + esc(ago(f.ref[0])) + ")</span></p>" +
-      (okImg(f.ref[7]) ? '<div class="snb-pair"><figure><img src="' + esc(S.thumb || S.url) + '" alt="Your photo"><figcaption>Your photo</figcaption></figure><figure><img src="' + esc(f.ref[7]) +
+      (okImg(f.ref[7]) && window.OSAP_PIC && window.OSAP_PIC(f.ref[7]) ? '<div class="snb-pair"><figure><img src="' + esc(S.thumb || S.url) + '" alt="Your photo"><figcaption>Your photo</figcaption></figure><figure><img src="' + esc(window.OSAP_PIC(f.ref[7])) +
         '" alt="The picture in that story" referrerpolicy="no-referrer" loading="lazy" onerror="this.closest(\'figure\').hidden=true"><figcaption>In the news, ' + esc(when(String(f.ref[0]).slice(0, 10))) + "</figcaption></figure></div>" : "") +
       '<div class="snb-story">' + storyLine(f, true) + "</div>" +
       '<p class="snb-facts">' + [num(R.stories) + " stor" + (R.stories === 1 ? "y" : "ies"), num(R.outlets) + " outlet" + (R.outlets === 1 ? "" : "s"), R.countries ? num(R.countries) + " countr" + (R.countries === 1 ? "y page" : "y pages") : ""].filter(Boolean).join(" · ") +

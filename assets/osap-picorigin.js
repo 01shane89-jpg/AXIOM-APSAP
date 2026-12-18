@@ -119,7 +119,7 @@
   function rowHtml(r, link) {
     var out = r[2] || host(r[3]), t = r[4] || "(headline not kept)";
     return '<li' + (r[3] === link ? ' class="poh-own"' : "") + ">" +
-      (okUrl(r[5]) ? '<img src="' + esc(r[5]) + '" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()">' : "") +
+      (okUrl(r[5]) && W.OSAP_PIC && W.OSAP_PIC(r[5]) ? '<img src="' + esc(W.OSAP_PIC(r[5])) + '" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()">' : "") +
       '<span><span class="poh-when">' + esc(fmtDay(r[0])) + " · " + esc(out) + (r[3] === link ? " · this report" : "") + "</span>" +
       (okUrl(r[3]) ? '<a href="' + esc(r[3]) + '" target="_blank" rel="noopener noreferrer">' + esc(t) + "</a>" : esc(t)) + "</span></li>";
   }

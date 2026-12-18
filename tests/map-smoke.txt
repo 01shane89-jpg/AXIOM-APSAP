@@ -144,6 +144,8 @@ tests/protect_smoke.mjs
 # the one-time Protected mode suggestion after sign-in (assets/osap-safety.js)
 tests/protect_offer_smoke.mjs
 tests/safety_smoke.mjs
+# the "Leaving OSAP" card before a flagged site opens (assets/osap-leave.js)
+tests/leave_smoke.mjs
 tests/wipe_smoke.mjs
 tests/signout_smoke.mjs
 tests/sync_smoke.mjs
@@ -193,6 +195,8 @@ tests/radarsite_smoke.mjs
 tests/radarhub_smoke.mjs
 # the Details panel follows the feature in use: the owner's radar section first (owner 2026-12-14)
 tests/railfeat_smoke.mjs
+# the phone's drag-up sheet follows the last tool used (the Area card), and the data sets note is never over the map (owner 2026-12-18)
+tests/sheet_last_tool_smoke.mjs
 tests/guide_smoke.mjs
 # tips, the tour and Show me in the app: Settings switch, follow-ups, never over a window, fits a phone (assets/osap-tips.js)
 tests/tips_smoke.mjs

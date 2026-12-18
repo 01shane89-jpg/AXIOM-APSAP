@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta http-equiv="content-language" content="en"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#12324a"><link rel="icon" href="favicon.ico" sizes="48x48"><link rel="icon" type="image/png" sizes="32x32" href="assets/icons/favicon-32.png"><link rel="icon" type="image/png" sizes="16x16" href="assets/icons/favicon-16.png"><link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="OSAP"><meta name="apple-mobile-web-app-status-bar-style" content="default"><script src="assets/osap-carry.js"></script><script>/* AXIOM OSAP: an account is needed to use OSAP (owner 2026-10-18), and only the Netlify site can check it: the GitHub Pages copy sends people there at once. assets/osap-tier.js does the same for a page served from an old cache. Saved work stays with the old address, so assets/osap-carry.js (just above) carries it across first and makes the move itself (owner 2026-11-04); this line moves the page when that file could not run. */if(/\.github\.io$/.test(location.hostname)&&!(window.OSAP_CARRY&&window.OSAP_CARRY.handled))location.replace("https://axiom-osap.netlify.app/"+(location.search?location.search+"&":"?")+"from=pages"+location.hash);</script><script src="assets/osap-protect.js"></script><script src="assets/osap-install.js"></script>
+<html lang="en"><head><meta charset="utf-8"><meta http-equiv="content-language" content="en"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#12324a"><link rel="icon" href="favicon.ico" sizes="48x48"><link rel="icon" type="image/png" sizes="32x32" href="assets/icons/favicon-32.png"><link rel="icon" type="image/png" sizes="16x16" href="assets/icons/favicon-16.png"><link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="OSAP"><meta name="apple-mobile-web-app-status-bar-style" content="default"><script src="assets/osap-carry.js"></script><script>/* AXIOM OSAP: an account is needed to use OSAP (owner 2026-10-18), and only the Netlify site can check it: the GitHub Pages copy sends people there at once. assets/osap-tier.js does the same for a page served from an old cache. Saved work stays with the old address, so assets/osap-carry.js (just above) carries it across first and makes the move itself (owner 2026-11-04); this line moves the page when that file could not run. */if(/\.github\.io$/.test(location.hostname)&&!(window.OSAP_CARRY&&window.OSAP_CARRY.handled))location.replace("https://axiom-osap.netlify.app/"+(location.search?location.search+"&":"?")+"from=pages"+location.hash);</script><script src="assets/osap-protect.js"></script><script src="assets/osap-pic.js"></script><script src="assets/osap-leave.js"></script><script src="assets/osap-install.js"></script>
 <title>AXIOM OSAP</title>
 <!-- link previews (LinkedIn, X, Slack, WhatsApp, iMessage). Without these, LinkedIn titled the shared link with the first <h1>
      on the page, the Flood view's "Flood" (20 Nov 2026). The card is assets/og-card.jpg, 1200x630; URLs must be absolute. -->
@@ -608,7 +608,10 @@ select.mini{
 #ml-infra>div>.mlh,#ml-infra>#ml-roads>.mlh{text-transform:none;letter-spacing:0;font-size:13px;font-weight:600;color:var(--ink);margin:8px 0 2px}
 #ml-ds .dsxname{cursor:pointer}#ml-ds .dsxname::after{content:none}#ml-ds .dsxname i{display:block;font-size:11.5px;color:var(--muted);opacity:1;font-weight:400}#ml-ds .dsxop{margin:2px 0 6px 40px}#ml-ds .dsall-rep{width:100%;min-height:38px;border:1px solid var(--line)}
 html:not(.phone) .shell.rv-split #tl-list,html:not(.phone) .shell.rv-list #tl-list{display:none}
-.dshint{position:absolute;top:10px;left:56px;z-index:800;display:flex;gap:8px;align-items:center;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:6px;box-shadow:0 1px 4px rgba(0,0,0,.25);padding:4px 6px 4px 10px;font-size:13px;line-height:1.25;max-width:calc(100% - 180px)}
+/* the data sets note sits at the top of the Details panel (the list sheet on a phone), never over the map (owner, 18 Dec 2026:
+   "This popup ... is annoying. Let's not have that type of popup on the map") */
+.dshint{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:6px 6px 6px 10px;margin:8px 0;font-size:13px;line-height:1.25}
+.dshint[hidden]{display:none}.dshint span{flex:1 1 140px;min-width:0}
 .dshint span{overflow:hidden;text-overflow:ellipsis}.dshint .dsx{background:none;color:var(--muted);font-size:18px;line-height:1;padding:2px 6px;min-width:28px}.dshint button{font:inherit;font-weight:600;white-space:nowrap;background:var(--accent);color:var(--on-accent);border:0;border-radius:4px;padding:4px 8px;cursor:pointer;flex:none}
 .osap-hs{mix-blend-mode:multiply}
 .mlop{display:flex;gap:8px;align-items:center;margin-top:8px}.mlop input{flex:1;min-width:0}.mlop output{width:3em;text-align:right;color:var(--muted)}
@@ -814,7 +817,6 @@ html.phone .rvlist{overflow:visible;padding:8px 0 12px}
 /* the drawn shape's delete button and size label show only while the shape is picked (just drawn, being edited, or tapped) */
 #map:not(.area-sel) .areadel,#map:not(.area-sel) .areasz{display:none}
 .areahsz{display:block;font-weight:600;color:var(--ink);margin-top:2px}.areahsz:empty{display:none}
-#map.area-drawing .dshint,#map.area-editing .dshint,#map.pop-open .dshint{display:none}
 .leaflet-container.area-drawing{cursor:crosshair;touch-action:none}
 .shell.rv-list .areactl{display:none}
 /* the hidden attribute always wins over a panel's own display rule (.rv is display:flex), so the report list really goes in Map view */
@@ -4762,7 +4764,8 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
     var st = STATE[r.type] || [r.type, ""], s = r.src, ru = webUrl(r.url), su = webUrl(s.url);
     /* a feed source's address can be the first article it was seen with: the source row then links the outlet's home page */
     if (su && su === ru) su = su.replace(/^(https?:\/\/[^\/?#]+).*$/i, "$1/");
-    var rel = related(r), rs = relatedStories(r), pic = r.img || r.thumb;
+    /* the outlet's picture loads through OSAP's server (assets/osap-pic.js), never from the outlet; picHref keeps its own address for the link */
+    var rel = related(r), rs = relatedStories(r), picHref = r.img || r.thumb, pic = (window.OSAP_PIC ? window.OSAP_PIC(picHref) : "");
     var box = document.getElementById(boxId || "tl-pkg");
     box.hidden = false;
     box.innerHTML =
@@ -4770,7 +4773,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
       '<div class="pkgtabs" role="tablist"><button type="button" role="tab" data-pkgtab="rep" aria-selected="true">Report</button><button type="button" role="tab" data-pkgtab="rel" aria-selected="false">Related reports (' + (rs.length + rs.social.length) + ")</button></div>" +
       '<div class="pkgpane" data-pane="rel" hidden>' + relatedHtml(rs) + "</div>" +
       '<div class="pkgpane" data-pane="rep">' +
-      (pic ? '<figure class="pkgpic"><a href="' + esc(ru || webUrl(pic)) + '" target="_blank" rel="noopener noreferrer"><img src="' + esc(pic) + '" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.closest(\'figure\').remove()"></a>' +
+      (pic ? '<figure class="pkgpic"><a href="' + esc(ru || webUrl(picHref)) + '" target="_blank" rel="noopener noreferrer"><img src="' + esc(pic) + '" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.closest(\'figure\').remove()"></a>' +
         "<figcaption>Picture: " + esc(s.name) + ", linked from its " + (r.thumb ? "video" : "news feed") + ", not stored by OSAP. It may not show this exact event.</figcaption></figure>" : "") +
       /* where this picture ran before, and the date its web address carries (assets/osap-picorigin.js); filled after opening */
       (r.img && r.layer === "news" && window.OSAP_PICORIGIN ? '<div class="pkgpo" data-picorigin="1" hidden></div>' : "") +
@@ -6720,7 +6723,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
     return '<div class="sec" id="news-top"><h2>Top stories</h2><p class="obs">Ranked by fixed rules at each refresh (topic, how many outlets carry it, outlet type, recency); the points are shown on each story. ' +
       routine + " sport, entertainment or advertising headline" + (routine === 1 ? "" : "s") + " left out.</p>" +
       (top.length ? '<div class="tllist">' + top.map(function (x) {
-        var pic = x.r.img;
+        var pic = (window.OSAP_PIC ? window.OSAP_PIC(x.r.img) : "");
         return '<button type="button" class="tlrow' + (pic ? " hasthumb" : "") + '" data-openrec="' + esc(x.r.id) + '">' + (pic ? '<img class="ytthumb" src="' + esc(pic) + '" alt="" loading="lazy" decoding="async" fetchpriority="low" referrerpolicy="no-referrer" width="96" height="54" onerror="this.style.visibility=\'hidden\'">' : "") + '<span class="tlt">' + esc(fmtTs(x.r)) + ' · <b>' + x.score + " pts</b></span><span class=\"tln\">" + esc(x.r.title) + "</span>" +
           '<span class="tlm"><span class="tls">' + esc(x.r.src.name) + (x.also.length ? " · also " + esc(x.also.slice(0, 3).join(", ")) + (x.also.length > 3 ? " +" + (x.also.length - 3) : "") : "") +
           (x.r.orig ? " · machine translation" : "") + '</span><span class="tls">' + esc(x.why.join(" · ")) + "</span></span></button>";
@@ -6756,7 +6759,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
       (layer === "news" && window.OSAP_EMPTY ? newsGap(recsAll) : "") +
       (layer === "news" && recs.length ? topHtml(recs) + '<div id="news-full"' + (newsAll ? "" : " hidden") + '><h2 style="margin-top:10px">All headlines</h2>' : "<div>") +
       (recs.length ? '<div class="tllist">' + recs.slice(0, layer === "news" ? 150 : 60).map(function (r) {
-        var pic = r.thumb || r.img;
+        var pic = (window.OSAP_PIC ? window.OSAP_PIC(r.thumb || r.img) : "");
         return '<button type="button" class="tlrow' + (pic ? " hasthumb" : "") + '" data-openrec="' + esc(r.id) + '">' + (pic ? '<img class="ytthumb" src="' + esc(pic) + '" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" width="96" height="54" onerror="this.style.visibility=\'hidden\'">' : "") + '<span class="tlt">' + esc(fmtTs(r)) + (r.thumb ? " · video" : "") + "</span><span class=\"tln\">" + esc(r.title) + "</span>" +
           '<span class="tlm"><span class="tls">' + esc(r.src.name) + (r.aiTr ? " · official video transcript" : "") + (r.orig ? (r.untr ? " · in " : " · machine translation from ") + esc(r.origLang) : "") + (r.place ? " · " + esc(r.place) : "") + (r.leftOut ? " · left out (" + esc(r.leftOut) + ")" : "") + "</span>" +
             (r.aiTr ? ' <span class="aitag" title="Transcript of the official video, AI-generated (' + esc(r.aiTr) + '). The speaker\'s claim, not verified." tabindex="0">AI generated</span>' : "") + "</span></button>";
@@ -7564,8 +7567,13 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
   var dsBox = document.createElement("div"), dsHint = document.createElement("div");
   dsBox.id = "ml-ds";
   dsHint.className = "dshint"; dsHint.hidden = true;
-  L.DomEvent.disableClickPropagation(dsHint);
-  map.getContainer().appendChild(dsHint);
+  /* the note lives at the top of the Details panel (on a phone, the list sheet, whose bar repeats it), never over the map */
+  function dsHintMount() {
+    var rl = document.querySelector(".rail"); if (!rl || dsHint.parentNode === rl) return;
+    var pc = rl.querySelector(":scope > .pcol"), hd = document.getElementById("rail-handle"), after = pc || hd;
+    rl.insertBefore(dsHint, after ? after.nextSibling : rl.firstChild);
+  }
+  dsHintMount();
   /* a popup the user opened (a place, the terrain menu) can open under the note; hide the note until it closes */
   map.on("popupopen", function () { map.getContainer().classList.add("pop-open"); });
   map.on("popupclose", function () { map.getContainer().classList.remove("pop-open"); });
@@ -7588,6 +7596,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
       '<button type="button" class="dsx" data-dsgone="1" aria-label="Close this note">&times;</button>';
     else dsHint.innerHTML = "";
     dsHint.hidden = !dsHint.innerHTML || document.documentElement.hasAttribute("data-cf");
+    dsHintMount();
     var pan = document.getElementById("ml-panel"); if (!pan) return;
     if (!dsBox.parentNode) pan.insertBefore(dsBox, pan.firstChild);
     infraUi();
@@ -7924,7 +7933,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
       if (r.stops) return rvRouteCard(r);
       if (r.sof) return rvSofCard(r);
       var st = STATE[r.type] ? STATE[r.type][0] : r.type, ln = LBY[r.layer] ? LBY[r.layer].name : r.layer;
-      var pic = r.img || r.thumb;
+      var pic = (window.OSAP_PIC ? window.OSAP_PIC(r.img || r.thumb) : "");
       return '<button type="button" class="rvcard' + (pic ? " haspic" : "") + '" data-rv="' + esc(r.id) + '">' + (pic ? '<img class="rvpic" src="' + esc(pic) + '" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()">' : "") + '<span class="rvt">' + esc(fmtTs(r)) + "</span>" +
         '<span class="rvh">' + esc(r.title) + "</span>" +
         '<span class="rvm">' + chip("l-" + r.layer, ln) + (current === "timeline" ? storyChips(r) : "") + chip("t-" + r.type, st) + "</span>" +
@@ -8356,6 +8365,8 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
     if (!AREA) { editEnd(); areaPickSet(false); }
     areaShow(); areaUi(); rvSoon();
     if (areaEdit) editHandles();
+    /* the Area card in the Details panel / phone sheet follows the drawn area (assets/osap-areafeat.js) */
+    try { document.dispatchEvent(new CustomEvent("osap:area", { detail: { on: !!AREA } })); } catch (e) {}
   }
   /* drawing: lasso follows the finger or mouse while held down; polygon adds a corner per tap and closes on the first corner,
      a double-click, or Finish; circle drags out from its centre and square from one corner to the opposite one. Circle and
@@ -10421,7 +10432,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
     return false;
   }
   function panel() {
-    for (var i = 0; i < rail.children.length; i++) { var c = rail.children[i]; if (c !== h && c.id !== "rv" && !c.hidden && c.offsetParent !== null && hasText(c)) return c; }
+    for (var i = 0; i < rail.children.length; i++) { var c = rail.children[i]; if (c !== h && c.id !== "rv" && !c.classList.contains("dshint") && !c.hidden && c.offsetParent !== null && hasText(c)) return c; }
     return null;
   }
   function label() {
@@ -10429,11 +10440,18 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
     var name = b ? b.childNodes[0].textContent.trim() : "Details", tl = window.TSAP && window.TSAP.timeline && b && b.getAttribute("data-view") === "timeline" ? window.TSAP.timeline() : null;
     if (tl && tl.scope) name = tl.scope.label + " timeline";
     var n = pn ? pn.querySelectorAll(".tlrow, tr[data-id], tr[data-asset], [data-sof], ol.cfl>li").length : 0;
+    /* the sheet follows the last tool used (owner, 18 Dec 2026: "The drag up panel should always be the latest tool I was using"):
+       while a tool's card holds the panel (assets/osap-railfeat.js) the bar names that tool, not the data set under it */
+    var RF = window.OSAP_RAILFEAT, fc = RF && RF.active() && document.getElementById("rail-feat");
+    if (fc && !fc.hidden) { name = (fc.querySelector(".rft") || {}).textContent || name; n = 0; pn = fc; }
+    /* the data sets note ("... is not on the map") sits at the top of this panel, not over the map; the bar repeats it */
+    var dh = !fc && rail.querySelector(":scope > .dshint:not([hidden])"), dht = dh ? (dh.querySelector("span") || dh).textContent : "", dhb = dh && dh.querySelector("button:not(.dsx)");
+    if (dht && dhb) dht += ". Drag up for " + dhb.textContent;
     /* text is only written when it changes: writing it re-wakes the watcher below, which would call this again for ever */
     function put(el, t) { if (el.textContent !== t) el.textContent = t; }
     put(h.querySelector(".grab b"), name + (n ? " · " + n + (n === 1 ? " item" : " items") : ""));
     var sn = pn && pn.querySelector("[data-sheet-note]"), snt = sn && sn.getAttribute("data-sheet-note");
-    put(h.querySelector(".grab small"), perNote && Date.now() < perUntil ? perNote : s === "full" ? "Tap to see the map" : snt ? snt : s === "half" ? "Tap or drag up for the full list" : "Tap or drag up for the list");
+    put(h.querySelector(".grab small"), perNote && Date.now() < perUntil ? perNote : s === "full" ? "Tap to see the map" : snt ? snt : dht && s === "bar" ? dht : s === "half" ? "Tap or drag up for the full list" : "Tap or drag up for the list");
     h.querySelector(".grab").setAttribute("aria-label", name + ". " + (s === "full" ? "Show the map" : "Show more of the panel"));
   }
   function setSheet(s) { root.setAttribute("data-sheet", s); rail.style.removeProperty("--sheet-h"); if (s !== "full") rail.scrollTop = 0; label(); }
@@ -10737,6 +10755,8 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
 <script src="assets/osap-radarsite.js"></script>
 <!-- the Details panel follows the feature in use (a feature fills its card; holds nothing itself) -->
 <script src="assets/osap-railfeat.js"></script>
+<!-- the Area card in the Details panel / phone sheet: the panel follows the Area tool (owner 18 Dec 2026) -->
+<script src="assets/osap-areafeat.js"></script>
 <!-- MASINT section in one place (top of Map overlays, MASINT button on the map): owner and named grants only, 404 for everyone else -->
 <script src="assets/osap-radarhub.js"></script>
 <!-- a possible radar emitter's history and patterns (its pop-up's History and patterns button): owner and named grants only, 404 for everyone else -->

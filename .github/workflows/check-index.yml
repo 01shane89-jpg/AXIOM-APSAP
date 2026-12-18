@@ -233,6 +233,10 @@ jobs:
       - run: node tests/air_live.test.mjs
       - run: node tests/ships_relay.test.mjs
       - run: node tests/craftpic.test.mjs
+      # outlet pictures through OSAP's server (netlify/edge-functions/osap-pic.js): outside hosts only, pictures only, nothing of the reader's passed on
+      - run: node tests/picrelay.test.mjs
+      # the "Leaving OSAP" card (assets/osap-leave.js): which links are flagged, look-alikes left alone
+      - run: node tests/leave.test.mjs
       # each aircraft's current flight and where it left from, kept by the air traffic sweep (tools/air_tracks.mjs)
       - run: node tests/air_tracks.test.mjs
       # aircraft gone quiet mid-flight near hot spots (tools/airdark_lib.mjs, rules airdark-v3)

@@ -5,7 +5,7 @@
 // Desktop: the section's button and switching a possible-emitter layer on both put the radar details in the Details panel in
 // place of the Master timeline; its switches are the real layer switches; the emitters in the map view are listed and one opens
 // its box; Back, every layer off, or another data set brings the timeline back; the card is marked owner-only.
-// DENY: with the hub file not sent (a non-owner) there is no card and the timeline stays. Phone: the panel is left alone.
+// DENY: with the hub file not sent (a non-owner) there is no card and the timeline stays. Phone: the card takes the drag-up sheet.
 // Run from the repo root: node tests/railfeat_smoke.mjs (OUT=dir saves a screenshot)
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
@@ -130,12 +130,15 @@ const railState = (p) => p.evaluate(() => {
   ok(errors.length === 0, "non-owner: no page errors " + errors.join(" | "));
   await ctx.close();
 }
-// ---------- phone: the Details panel is left alone ----------
+// ---------- phone: the drag-up sheet follows the feature too (owner, 18 Dec 2026: "The drag up panel should always be the
+// latest tool I was using"); its bar names the feature ----------
 {
   const { ctx, p, errors } = await open({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
-  await p.evaluate(() => window.OSAP_RADARHUB.elint.open()); await p.waitForTimeout(400);
+  await p.evaluate(() => window.OSAP_RADARHUB.elint.open()); await p.waitForTimeout(600);
   const s = await railState(p);
-  ok(!s.card, "phone: no card takes over the Details panel");
+  ok(s.card && !s.timeline && /ELINT/.test(s.title), "phone: the section's button puts its card in the list sheet " + JSON.stringify({ card: s.card, title: s.title }));
+  ok(/ELINT/.test(await p.evaluate(() => document.querySelector("#rail-handle .grab b").textContent)), "phone: the sheet bar names the feature");
+  ok(await p.evaluate(() => { const h = document.getElementById("rail-handle"); return !!h && getComputedStyle(h).display !== "none"; }), "phone: the sheet's handle stays while the card shows");
   ok(errors.length === 0, "phone: no page errors " + errors.join(" | "));
   await ctx.close();
 }
