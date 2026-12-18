@@ -233,6 +233,10 @@ jobs:
       - run: node tests/air_live.test.mjs
       - run: node tests/ships_relay.test.mjs
       - run: node tests/craftpic.test.mjs
+      # outlet pictures through OSAP's server (netlify/edge-functions/osap-pic.js): outside hosts only, pictures only, nothing of the reader's passed on
+      - run: node tests/picrelay.test.mjs
+      # the "Leaving OSAP" card (assets/osap-leave.js): which links are flagged, look-alikes left alone
+      - run: node tests/leave.test.mjs
       # each aircraft's current flight and where it left from, kept by the air traffic sweep (tools/air_tracks.mjs)
       - run: node tests/air_tracks.test.mjs
       # aircraft gone quiet mid-flight near hot spots (tools/airdark_lib.mjs, rules airdark-v3)
@@ -377,6 +381,8 @@ jobs:
       - run: node tests/flash_loop.test.mjs
       # alert speed scorecard: what it reads from the flash loop's log, targets (tools/speed_scorecard.mjs)
       - run: node tests/speed_scorecard.test.mjs
+      # weekly speed run verdict: 15 % and a floor slower is red, a tap that never answered is red (tools/speed_week_lib.mjs)
+      - run: node tests/speed_week.test.mjs
       # fast news in the flash loop: only feeds OSAP already reads, plain OSAP name, polite polling, no copy of a story twice (tools/flash_news.mjs)
       - run: node tests/flash_news.test.mjs
       # flash planted case (tools/flash_proof.mjs; CEO rules 16 Dec 2026): case file, planted items, a broken rule goes red
