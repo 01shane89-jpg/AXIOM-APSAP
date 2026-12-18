@@ -172,7 +172,7 @@ const SCENES = [
     await k.caption("Today opens each time you start OSAP", "Weather, warnings, top stories, a daily summary and what is new since your last visit.");
     await k.wait(5000);
     await k.caption("Pick any country from the list at the top", "A red or orange dot means raised recent activity: an automatic count, not a threat rating.");
-    await k.glide(await k.el("#td-cc")); await k.wait(1500); await p.keyboard.press("Escape"); await k.wait(800);
+    await k.glide(await k.el("#td-cpick")); await k.wait(1500); await p.keyboard.press("Escape"); await k.wait(800);
     await k.caption("The daily summary and top stories", "Each item links back to its source, with Zulu and local time.");
     await k.wheel(450, 3, 1500, 0.5, 0.45);
     await k.caption("Economy, key dates and travel advisories", "Every figure names its source. Government figures are marked as claims.");

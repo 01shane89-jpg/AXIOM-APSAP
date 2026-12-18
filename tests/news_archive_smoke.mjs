@@ -54,7 +54,7 @@ const p = await ctx.newPage(); const errors = []; p.on("pageerror", (e) => error
 await p.goto(base, { waitUntil: "domcontentloaded" });
 await p.waitForFunction(() => window.OSAP_TODAY && window.OSAP_NEWSQ && window.OSAP_MYCC, null, { timeout: 60000 }); await p.waitForTimeout(2500);
 await p.evaluate(() => { if (!window.OSAP_TODAY.isOpen()) window.OSAP_TODAY.show(); }); await p.waitForTimeout(800);
-if (await p.evaluate(() => (document.querySelector("#td-cc") || {}).value !== "th")) { await p.selectOption("#td-cc", "th"); await p.waitForTimeout(1500); }
+if (await p.evaluate(() => (document.querySelector("#td-cc") || {}).value !== "th")) { await p.selectOption("#td-cc", "th", { force: true }); await p.waitForTimeout(1500); }
 await p.waitForSelector("#nq-q", { timeout: 15000 });
 async function search(q) {
   await p.fill("#nq-q", q); await p.press("#nq-q", "Enter");
