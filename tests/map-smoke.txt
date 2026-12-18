@@ -144,6 +144,8 @@ tests/protect_smoke.mjs
 # the one-time Protected mode suggestion after sign-in (assets/osap-safety.js)
 tests/protect_offer_smoke.mjs
 tests/safety_smoke.mjs
+# the "Leaving OSAP" card before a flagged site opens (assets/osap-leave.js)
+tests/leave_smoke.mjs
 tests/wipe_smoke.mjs
 tests/signout_smoke.mjs
 tests/sync_smoke.mjs
