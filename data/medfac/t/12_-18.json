@@ -12,6 +12,7 @@
 ["n12025767906",13.34888,-16.72917,"gm",{"name":"Youna Clinic","amenity":"hospital","healthcare":"hospital","healthcare:speciality":"general","operator":"Community","operator:type":"community"}],
 ["n12041324368",13.36627,-16.72849,"gm",{"name":"Salam Clinic","amenity":"hospital","healthcare":"hospital","operator":"health workers","operator:type":"private"}],
 ["n13952634544",13.40657,-16.72733,"gm",{"amenity":"clinic","healthcare":"clinic","osap:withheld":"1"}],
+["n14475836932",12.56257,-16.28624,"sn",{"name":"HOTEL NEMA KADIOR","amenity":"hospital"}],
 ["n2281106113",12.56632,-16.28823,"sn",{"name":"Clinique Paramédicale Saint-Antoine de Padoue","amenity":"clinic","healthcare":"clinic"}],
 ["n3530428244",13.40558,-16.72742,"gm",{"name":"Africmed","amenity":"hospital","healthcare":"hospital","emergency":"yes"}],
 ["n3686979501",13.32333,-16.79639,"gm",{"amenity":"clinic","healthcare":"clinic"}],

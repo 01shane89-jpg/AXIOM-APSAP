@@ -192,10 +192,17 @@ jobs:
         # 13 Dec 2026: news_index alone took 606-699 s when it finished, and 9 of the 13 news runs from 07:17Z to 15:53Z hit the
         # 16-minute limit inside it, so News search froze for up to 2.6 hours. 22 minutes gives the build 6 more minutes; the news
         # job's own limit is 62 minutes for this (see timeout-minutes above).
+        # 18 Dec 2026: from 15:28Z on 17 Dec nearly every news run hit the 22-minute limit inside news_index, so News search froze
+        # again. No code or data change caused it. A CPU profile put 957 of 1090 s in the view matching (viewsOf), whose big
+        # word-boundary regexes ran about 100 times slower inside the builder than in a small test: with a 1-2 GB heap, V8 keeps
+        # throwing away their compiled code at each garbage collection and runs them in its slow regex interpreter again.
+        # --no-regexp-tier-up compiles them straight to machine code: the same build took 97 s instead of 1090 s with the same
+        # output. Only news_index gets the flag; the limit stays at 22 minutes.
         timeout-minutes: 22
         run: |
           for s in refresh_topics news_index; do
-            t=$SECONDS; node "tools/$s.mjs" || echo "::warning::$s exited with an error"; echo "step time: $s $((SECONDS - t)) s"
+            f=""; [ "$s" = news_index ] && f="--no-regexp-tier-up"
+            t=$SECONDS; node $f "tools/$s.mjs" || echo "::warning::$s exited with an error"; echo "step time: $s $((SECONDS - t)) s"
           done
         continue-on-error: true
       - name: Build reporting spikes, home vs abroad, layer feed, story coverage and World pictures
