@@ -24,7 +24,7 @@
 // Planted case (PLANTED): a made-up aircraft and ship (stand-in ids) that do each trick once; proof() must flag every one and
 // must flag nothing on the same traffic with the tricks taken out. tools/idtricks_proof.mjs runs it in both jobs and turns the
 // run red when it fails.
-export const RULES = "idtrick-v1", SCHEMA = "osap-idtricks/1";
+export const RULES = "idtrick-v2", SCHEMA = "osap-idtricks/1";
 export const TWO_AIR_NM = 60, TWO_AIR_S = 90, TWO_SEA_KM = 20, TWO_SEA_S = 600, TWO_SEA_KN = 60;
 export const JUMP_AIR_KT = 1300, JUMP_AIR_NM = 40, JUMP_AIR_S = 60, CS_ALT = 10000, CS_GAP_S = 1200;
 export const ID_KEEP_D = 7, KEEP_H = 72, MAX_EVENTS = 400, MAX_MEM = 60000;
@@ -42,7 +42,9 @@ export function nm(a, b, c, d) {
   return 6875.5 * Math.asin(Math.sqrt(x * x + Math.cos(a * k) * Math.cos(c * k) * y * y));
 }
 const km = (a, b, c, d) => nm(a, b, c, d) * 1.852;
-const normName = (s) => String(s || "").toUpperCase().replace(/[^A-Z0-9]+/g, " ").trim();
+// idtrick-v2 (17 Dec 2026): some sources pass AIS's "@" name padding through as a trailing "0" ("TSIRKON 0", "FINLANDIA0"), so
+// a ship heard from two sources would look renamed every sweep; zeros right after a letter at the end are padding, not name
+const normName = (s) => String(s || "").toUpperCase().replace(/@+$/, "").replace(/[^A-Z0-9]+/g, " ").trim().replace(/([A-Z])\s*0+$/, "$1");
 const fin = (x) => typeof x === "number" && isFinite(x);
 
 export function emptyState() { return { schema: "osap-idtricks-state/1", rules: RULES, events: [] }; }
@@ -94,7 +96,7 @@ export function airSweep(raw, prev, now, nowS, names = []) {
     { m: { mmsi: [name, imo, t] }, i: { imo: [[mmsi, t], ...] } } (changed in place). Returns the new events. */
 export function shipSweep(fixes, mem, nowMs) {
   const out = [], by = new Map(), nowS = Math.round(nowMs / 1000);
-  mem.m = mem.m || {}; mem.i = mem.i || {};
+  mem.m = mem.m || {}; mem.i = mem.i || {}; mem.r = mem.r || {};
   for (const x of fixes || []) if (x && MMSI.test(x.mmsi) && fin(x.la) && fin(x.lo) && fin(x.t)) { if (!by.has(x.mmsi)) by.set(x.mmsi, []); by.get(x.mmsi).push(x); }
   for (const [m, xs] of by) {
     let best = null;
@@ -117,12 +119,15 @@ export function shipSweep(fixes, mem, nowMs) {
     mem.m[m] = [name || (old && old[0]) || "", imo || (old && old[1]) || "", nowS];
     if (imo) {
       const list = (mem.i[imo] || []).filter((q) => nowS - q[1] <= ID_KEEP_D * 86400 && q[0] !== m);
-      if (list.length) out.push({ k: "imo_two_mmsi", kind: "sea", id: m, t: nowS, name: name || null, imo, others: list.map((q) => [q[0], q[1]]).slice(0, 5), b: at });
+      // idtrick-v2: one event per IMO and pair of MMSIs, not one every sweep while both stay heard (mem.r: pair -> when reported)
+      const fresh = list.filter((q) => { const k = imo + "|" + [m, q[0]].sort().join("|"); if (mem.r[k] && nowS - mem.r[k] <= ID_KEEP_D * 86400) return false; mem.r[k] = nowS; return true; });
+      if (fresh.length) out.push({ k: "imo_two_mmsi", kind: "sea", id: m, t: nowS, name: name || null, imo, others: list.map((q) => [q[0], q[1]]).slice(0, 5), b: at });
       mem.i[imo] = [...list, [m, nowS]].slice(-6);
     }
   }
   // forget what was not heard for ID_KEEP_D days, and cap the memory
   for (const [m, v] of Object.entries(mem.m)) if (nowS - v[2] > ID_KEEP_D * 86400) delete mem.m[m];
+  for (const [k, v] of Object.entries(mem.r)) if (nowS - v > ID_KEEP_D * 86400) delete mem.r[k];
   for (const [i, v] of Object.entries(mem.i)) { const k = v.filter((q) => nowS - q[1] <= ID_KEEP_D * 86400); if (k.length) mem.i[i] = k; else delete mem.i[i]; }
   const ms = Object.entries(mem.m);
   if (ms.length > MAX_MEM) { ms.sort((a, b) => a[1][2] - b[1][2]); for (const [m] of ms.slice(0, ms.length - MAX_MEM)) delete mem.m[m]; }
