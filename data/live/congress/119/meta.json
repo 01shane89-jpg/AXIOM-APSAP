@@ -1,37 +1,37 @@
 {
- "asof": "2026-12-18 02:10Z",
+ "asof": "2026-12-18 04:12Z",
  "types": {
   "hr": {
    "n": 11527,
-   "asof": "2026-12-18 02:10Z"
+   "asof": "2026-12-18 04:12Z"
   },
   "s": {
    "n": 6019,
-   "asof": "2026-12-18 02:10Z"
+   "asof": "2026-12-18 04:12Z"
   },
   "hjres": {
    "n": 232,
-   "asof": "2026-12-18 02:10Z"
+   "asof": "2026-12-18 04:12Z"
   },
   "sjres": {
    "n": 223,
-   "asof": "2026-12-18 02:10Z"
+   "asof": "2026-12-18 04:12Z"
   },
   "hconres": {
    "n": 130,
-   "asof": "2026-12-18 02:10Z"
+   "asof": "2026-12-18 04:12Z"
   },
   "sconres": {
    "n": 42,
-   "asof": "2026-12-18 02:10Z"
+   "asof": "2026-12-18 04:12Z"
   },
   "hres": {
    "n": 1707,
-   "asof": "2026-12-18 02:10Z"
+   "asof": "2026-12-18 04:12Z"
   },
   "sres": {
    "n": 1003,
-   "asof": "2026-12-18 02:10Z"
+   "asof": "2026-12-18 04:12Z"
   }
  },
  "congress": 119,
@@ -48,5 +48,5 @@
   "passed-s": 214,
   "agreed": 705
  },
- "note": "hr: 32 changed; s: 28 changed; hjres: 0 changed; sjres: 1 changed; hconres: 0 changed; sconres: 0 changed; hres: 10 changed; sres: 5 changed"
+ "note": "hr: 0 changed; s: 0 changed; hjres: 0 changed; sjres: 0 changed; hconres: 0 changed; sconres: 0 changed; hres: 0 changed; sres: 0 changed"
 }
