@@ -377,6 +377,8 @@ jobs:
       - run: node tests/flash_loop.test.mjs
       # alert speed scorecard: what it reads from the flash loop's log, targets (tools/speed_scorecard.mjs)
       - run: node tests/speed_scorecard.test.mjs
+      # weekly speed run verdict: 15 % and a floor slower is red, a tap that never answered is red (tools/speed_week_lib.mjs)
+      - run: node tests/speed_week.test.mjs
       # fast news in the flash loop: only feeds OSAP already reads, plain OSAP name, polite polling, no copy of a story twice (tools/flash_news.mjs)
       - run: node tests/flash_news.test.mjs
       # flash planted case (tools/flash_proof.mjs; CEO rules 16 Dec 2026): case file, planted items, a broken rule goes red

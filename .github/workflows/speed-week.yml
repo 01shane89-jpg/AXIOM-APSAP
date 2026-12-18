@@ -1,0 +1,91 @@
+# Weekly speed run (rules speedweek-v1, Shane 18 Dec 2026 "Do it"): how fast OSAP opens and answers a tap on a phone profile,
+# this week's main against main of 7 days ago, on the same machine, turn about (tools/speed_week.mjs, tools/speed_week_lib.mjs).
+# Red when anything got 15 % and a floor slower, or did not finish. First it proves it can fire: a planted slowdown on a copy of
+# this week's build must come out red (Shane 16 Dec 2026: every detector proves it can fire, else red).
+# The weekly Claude speed run reads the speed-week artifact, then fixes the single slowest thing in one PR.
+# Writes nothing to the repository.
+name: Weekly speed run
+on:
+  schedule:
+    - cron: "37 2 * * 3" # Wednesday 02:37 UTC = 11:37 Tokyo
+  workflow_dispatch:
+    inputs:
+      before:
+        description: "Commit or branch to compare against (default: main as it was 7 days ago)"
+        required: false
+  pull_request:
+    paths: [tools/speed_week.mjs, tools/speed_week_lib.mjs, .github/workflows/speed-week.yml]
+permissions:
+  contents: read
+concurrency:
+  group: speed-week-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+jobs:
+  speed:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+      - run: npm install --no-save --no-audit --no-fund playwright@1
+      # same apt caps as check-index.yml map-smoke (Ubuntu's package servers sometimes fail to resolve on the runner)
+      - run: |
+          npx playwright install chromium
+          if node -e "require('playwright').chromium.launch().then(b => b.close())"; then exit 0; fi
+          APT="-o Acquire::Retries=1 -o Acquire::http::Timeout=20 -o Acquire::https::Timeout=20"
+          for i in 1 2 3 4; do
+            sudo timeout 300 apt-get $APT update -q || true
+            timeout 600 npx playwright install --with-deps chromium && exit 0
+            echo "install attempt $i failed; retrying in 30 s"; sleep 30
+          done
+          exit 1
+      - name: Last week's build
+        id: refs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ -n "${{ github.event.inputs.before }}" ]; then
+            git fetch --depth=1 origin "${{ github.event.inputs.before }}"
+            BEFORE=$(git rev-parse FETCH_HEAD)
+          else
+            # one commit, not a week of history: main gets a data commit every few minutes, and a week of it is gigabytes
+            BEFORE=$(gh api "repos/${{ github.repository }}/commits?sha=main&until=$(date -u -d '7 days ago' +%Y-%m-%dT%H:%M:%SZ)&per_page=1" --jq '.[0].sha')
+            test -n "$BEFORE" || { echo "no commit of main from 7 days ago"; exit 1; }
+            git fetch --depth=1 origin "$BEFORE"
+          fi
+          git worktree add --detach ../lastweek "$BEFORE"
+          echo "before=$(git -C ../lastweek log -1 --format='%h %cs')" >> "$GITHUB_OUTPUT"
+          echo "now=$(git log -1 --format='%h %cs')" >> "$GITHUB_OUTPUT"
+      # proves the check can fire: this week's build against itself with a planted slowdown on one side must come out SLOWER
+      - name: Planted slowdown must turn the run red
+        run: |
+          set +e
+          SITES="last=.,now=." RUNS=1 PLANT=now ONLY=load_today,tap_search,tap_basemap OUT=planted.json node tools/speed_week.mjs
+          code=$?
+          set -e
+          node -e '
+            const v = require("./planted.json").verdict;
+            const slower = v.rows.filter((r) => r.state === "SLOWER").map((r) => r.id);
+            console.log("planted rows SLOWER:", slower.join(", ") || "none");
+            if (slower.length !== 3) { console.log("RED: the planted slowdown did not show on every planted row, so this run cannot be trusted"); process.exit(1); }
+          '
+          test "$code" = "1" || { echo "RED: the planted slowdown did not turn the run red"; exit 1; }
+      - name: This week against last week
+        env:
+          SITES: last=../lastweek,now=.
+          RUNS: 5
+          OUT: speed-week.json
+          BEFORE_REF: ${{ steps.refs.outputs.before }}
+          NOW_REF: ${{ steps.refs.outputs.now }}
+        run: node tools/speed_week.mjs
+      - if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: speed-week
+          path: |
+            speed-week.json
+            planted.json
+          if-no-files-found: ignore
+          retention-days: 90
