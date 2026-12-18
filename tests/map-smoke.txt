@@ -36,6 +36,8 @@ tests/clearmap_smoke.mjs
 # phones: the map and its toolbar end where the bottom sheet begins, even where 100svh is taller than the page (iPhone)
 tests/phone_fit_smoke.mjs
 tests/area_shapes_smoke.mjs
+# a drawn or saved area's label and controls show only after a tap on it; Save files it in the My places folder picked
+tests/area_pick_smoke.mjs
 tests/draw_style_rulers_smoke.mjs
 tests/draw_planning_smoke.mjs
 tests/area_report_smoke.mjs
