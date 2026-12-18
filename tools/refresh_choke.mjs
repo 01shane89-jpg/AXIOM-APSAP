@@ -13,7 +13,7 @@ import { RULES, chokeLong, readXlsxSheet, pinkSeries, priceSummary, PINK } from 
 import { COMMERCIAL } from "./nc_strip.mjs";
 
 const OUT = process.env.CHOKE_OUT || "data/live/choke";
-const UA = "AXIOM-OSAP chokepoints refresh (+https://github.com/01shane89-jpg/AXIOM-APSAP)";
+const UA = "AXIOM-OSAP chokepoints refresh (+https://osap.axiom-intelligence-systems.com/)";
 const PW = "https://services9.arcgis.com/weJ1QsnbMYJlCHdG/arcgis/rest/services/";
 const PINK_URL = "https://thedocs.worldbank.org/en/doc/74e8be41ceb20fa0da750cda2f6b9e4e-0050012026/related/CMO-Historical-Data-Monthly.xlsx";
 const PINK_PAGE = "https://www.worldbank.org/en/research/commodity-markets";
