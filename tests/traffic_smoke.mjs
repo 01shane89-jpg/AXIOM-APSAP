@@ -355,7 +355,7 @@ const popWhere = (p, grp, test) => p.evaluate(([g, t]) => {
   ok(errors.length === 0, "paths down: no page errors " + errors.join(" | "));
   await ctx.close();
 }
-// ---------- an open aircraft stays open through the 15-second live refresh (Shane 18 Nov: "the info pop-up is only up for a
+// ---------- an open aircraft stays open through the 15-second live refresh (owner 18 Nov: "the info pop-up is only up for a
 // few seconds then disappears") ----------
 {
   const { ctx, p, errors, live } = await open({ viewport: { width: 1360, height: 860 } }, { live: "ok" });

@@ -1,5 +1,5 @@
 // An outlet's picture for a news story (the feed thumbnail or the article's og:image that tools/refresh_news.mjs records), fetched
-// by OSAP's server so the outlet never sees who is reading (Shane 18 Dec 2026, "How are we protecting users from opening dangerous
+// by OSAP's server so the outlet never sees who is reading (owner 18 Dec 2026, "How are we protecting users from opening dangerous
 // web pages like .cn": before this, Top stories, Today, the report view and the review cards loaded each picture straight from the
 // outlet, so TASS, RT, CGTN, Press TV and the rest saw the reader's address the moment a list appeared, before any click).
 //   GET /api/pic?u=<https address of the picture>

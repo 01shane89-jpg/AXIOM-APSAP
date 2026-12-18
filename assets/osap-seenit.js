@@ -1,4 +1,4 @@
-/* AXIOM OSAP · Seen it before? (Shane 2026-11-27, "the wow feature": "If it's not built. Build it."). A regular person pastes,
+/* AXIOM OSAP · Seen it before? (owner 2026-11-27, "the wow feature": "If it's not built. Build it."). A regular person pastes,
    drops or picks any photo from their feed, and OSAP says whether that picture has already run in the news it has read: when it
    first ran, in which story and outlet, and how many other stories used it since.
    How it works:

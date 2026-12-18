@@ -1,4 +1,4 @@
-/* Offline maps and data (Shane 2026-10-01: offline mode, "add all of those").
+/* Offline maps and data (owner 2026-10-01: offline mode, "add all of those").
    Saves one country on this device so OSAP opens and works with no signal:
    - map tiles for the "Offline map" base map (Sentinel-2 cloudless satellite imagery from EOX) for the whole country or for
      what the map shows now, up to a chosen detail level;

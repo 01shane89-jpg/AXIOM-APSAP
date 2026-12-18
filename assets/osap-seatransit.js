@@ -1,4 +1,4 @@
-/* AXIOM OSAP: sea transit medical support assessment (Shane 2026-10-05: a maritime medevac assessment for a Philippines to
+/* AXIOM OSAP: sea transit medical support assessment (owner 2026-10-05: a maritime medevac assessment for a Philippines to
    Sri Lanka transit, "We need to be able to do this").
    The question it answers: a vessel sails this corridor; where along it can a casualty reach shore care, through whom, and
    where must the vessel plan to keep the casualty aboard?
@@ -16,7 +16,7 @@
      care and the rescue coordination leads of the countries near it (data/seamed/rcc.json: published institutional contacts,
      not called, revalidate before sailing). Being nearest to a country does not make it the coordinating authority.
    - 100 and 200 NM reference rings round any support point the planner picks, labelled as distances, not envelopes.
-   - Print: an assessment in the shape of the one Shane supplied: decision and key judgments, corridor map, segments, distance
+   - Print: an assessment in the shape of the one owner supplied: decision and key judgments, corridor map, segments, distance
      table, support points, rescue coordination leads, communications plan, onboard care triggers, extraction branches, timing
      and decision points, degraded operations, the readiness worksheet with sign-off lines, evidence limits and sources.
    Kept on this device only (localStorage "osap-seatr"). Automatic draft by fixed rules from open data: not AI and not

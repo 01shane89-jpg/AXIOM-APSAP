@@ -1,4 +1,4 @@
-/* AXIOM OSAP: medical plan centred on an anticipated point of injury; no drawn area needed (Shane 2026-10-01).
+/* AXIOM OSAP: medical plan centred on an anticipated point of injury; no drawn area needed (owner 2026-10-01).
    Opened from a point: "Med plan" in the long-press ring and "Medical plan here" on a dropped point (assets/osap-atak.js),
    or from the Reports menu on the map centre. The Area menu (window.OSAP_AREA_TOOLS, next to Summarise area) still opens
    it for a drawn area. The user's dropped points are offered as other points of injury. Nothing is built or fetched until
@@ -8,7 +8,7 @@
    - receiving hospitals from OSAP's stored copy of OpenStreetMap (data/medfac, built by tools/build_medfac.mjs every four
      weeks, so the plan never depends on a live answer; OpenStreetMap is asked live (Postpass, then Overpass) only where the stored copy does
      not yet cover a country in reach, or when the user asks) and OSAP's sourced facility list (data/sof). Ranked by
-     trauma level (Shane 2026-10-02): Level 1 first, only where a source documents it, and only those can be picked; every
+     trauma level (owner 2026-10-02): Level 1 first, only where a source documents it, and only those can be picked; every
      other hospital reads "No verified trauma designation" and is listed for reference only, with its observed T-class and capability flags. Hospitals with nothing listed are kept apart, and
      ones with no name are left out. A failed lookup is reported as a failure, never as "no hospital";
    - the plan's Primary, Secondary and Tertiary hospitals, chosen by fixed rules: Primary is the highest level of care in reach (life, limb or eyesight),
@@ -81,7 +81,7 @@
     ["Prague", 50.08, 14.44, "+420 222 111 155"], ["San Antonio", 29.42, -98.49, "+1 726 222 9361"], ["Seoul", 37.57, 126.98, "+82 2 3140 1700"],
     ["Shanghai", 31.23, 121.47, "+86 21 6295 0099"], ["Taipei", 25.03, 121.57, "+886 2 2523 2220"], ["Tokyo", 35.68, 139.69, "+81 3 3560 7183 (English)"]
   ];
-  /* strategic evacuation from Asia-Pacific (Shane 2026-10-01): a staging hospital in Singapore, Korea or Japan, then east
+  /* strategic evacuation from Asia-Pacific (owner 2026-10-01): a staging hospital in Singapore, Korea or Japan, then east
      through Hawaii to a Level I trauma centre on the U.S. west coast, or west to Germany. Levels only as each source states. */
   var SE_AT = "2026-10-01", SE_STOP_MIN = 120;
   var SE_HUB = [
@@ -371,7 +371,7 @@
   }
   /* Overpass: the first server, then the next one when it fails or has not answered in HEDGE_MS, the first good answer
      wins and the others are stopped. The whole lookup ends within budget ms (default ms + 15 s), so a plan never waits on
-     four servers one after another (Shane 2026-10-20: a plan in Louisiana read for five minutes with nothing moving). */
+     four servers one after another (owner 2026-10-20: a plan in Louisiana read for five minutes with nothing moving). */
   var HEDGE_MS = 15000;
   function overpass(q, ms, budget) {
     ms = ms || 45000; budget = budget || ms + 15000;
@@ -451,7 +451,7 @@
       AF: L.filter(function (l) { return l.kind === "airfield"; }).slice(0, 8), E: E.slice(0, 5), nH: H.length, nC: C.length };
   }
   function richness(f) { return (f.er ? 2 : 0) + (f.beds ? 1 : 0) + (f.specRaw ? 1 : 0) + (f.phone ? 1 : 0) + (f.web ? 1 : 0) + (f.addr ? 1 : 0) + (/no name|withheld/.test(f.name) ? -3 : 0) + (/[a-z]/i.test(f.name) ? 1 : 0); }
-  /* two named entries 250 m apart can be two hospitals in a dense city (Shane 2026-10-29: Samitivej Sukhumvit was shown
+  /* two named entries 250 m apart can be two hospitals in a dense city (owner 2026-10-29: Samitivej Sukhumvit was shown
      under a clinic next door): close entries are one hospital only when a name is missing, the scripts differ (a Thai and
      an English entry), or the names share a distinctive word (Latin) or one contains the other (Thai) */
   var THAI_GEN = /\u0e42\u0e23\u0e07\u0e1e\u0e22\u0e32\u0e1a\u0e32\u0e25|\s+/g;
@@ -547,7 +547,7 @@
     var t = f.tags || {};
     return GOV_P.lookup(GOV.moph, "", W.OSAP_HOSP.facility({ name: f.name || "", name_local: t["name:th"] || "", aliases: [t["name:en"], t.official_name].filter(Boolean), lat: f.lat, lon: f.lon })) || null;
   }
-  /* a plan whose point lies in another country than the one selected (Shane 2026-10-20: a point in Louisiana with Thailand
+  /* a plan whose point lies in another country than the one selected (owner 2026-10-20: a point in Louisiana with Thailand
      selected got Thailand's 1669 and Sky Doctor) is that country's plan: its hospital list, numbers and air services */
   function ccAt(s) {
     try {
@@ -584,7 +584,7 @@
     return best && best.h;
   }
   var SPEC = /trauma|surgery|orthopa|neurosurg|intensive|emergency|cardiothoracic|burn|vascular|anaesthe|anesthe/i;
-  /* Shane 2026-10-02: hospitals are labelled and ranked by trauma level, never by a Role estimate. A level is shown only
+  /* owner 2026-10-02: hospitals are labelled and ranked by trauma level, never by a Role estimate. A level is shown only
      where a source states one; the rest read "No verified trauma designation" and rank below any sourced level, ordered by observed T-class, then what
      they list (f.tier, kept internally: 3 surgery with intensive or specialist care, or a sourced teaching or referral
      hospital; 2 surgery, or an emergency department with 100 or more beds; 1 an emergency department, beds or a helipad) */
@@ -645,7 +645,7 @@
     var sp = String(f.specRaw || "").split(/[;,]/).map(function (x) { return x.trim(); }).filter(function (x) { return x && SPEC.test(x) && !(er && /^emergency$/i.test(x)); });
     if (sp.length) { sc += Math.min(3, sp.length); why.push(sp.slice(0, 5).join(", ").replace(/_/g, " ")); }
     var spAll = String(f.specRaw || ""), surg = SURG.test(spAll), icu = ICU.test(spAll), spec = SPECIAL.test(spAll);
-    /* Shane 2026-10-02: an emergency department and a bed count are not credible grounds for Role 3, so beds alone stop at
+    /* owner 2026-10-02: an emergency department and a bed count are not credible grounds for Role 3, so beds alone stop at
        Role 2, and a level resting only on an emergency department, beds or a helipad (no services listed) is low confidence */
     var role = surg && (icu || spec) ? 3 : surg || (er && f.beds >= 100) ? 2 : er || f.beds || f.pad ? 1 : 0;
     if (ref) { role = 3; sc += 4; why.unshift("teaching or referral hospital: " + ref); }
@@ -658,7 +658,7 @@
       status: tr.official ? "VERIFIED" : "REPORTED", source_refs: [tr.src], source: { kind: tr.official ? "register" : "sof", url: tr.src, name: tr.srcname } } : { level: "NONE_IDENTIFIED", status: "UNKNOWN", source_refs: [] };
     return f;
   }
-  /* ---------- capability flags and the operational T-class (Shane's trauma-level criteria, 2026-10-02) ----------
+  /* ---------- capability flags and the operational T-class (owner's trauma-level criteria, 2026-10-02) ----------
      Every hospital carries the same flags, each with a status (VERIFIED, REPORTED, INFERRED, UNKNOWN, NOT_AVAILABLE), its
      source, when it was last verified and a confidence (field names as in the medical planning engine schema, osap-medplan).
      OpenStreetMap tags are REPORTED at LOW confidence and OSAP's sourced list at MODERATE; nothing is VERIFIED until a
@@ -675,7 +675,7 @@
   var CAP_NAME = {}; CAPS.forEach(function (c) { CAP_NAME[c[0]] = c[1]; });
   var MED_SCHOOL = /\u0e42\u0e23\u0e07\u0e40\u0e23\u0e35\u0e22\u0e19\u0e41\u0e1e\u0e17\u0e22\u0e4c/,
     OFFICIAL_CAPS = { full: ["ed.basic", "ed.24_7", "surg.general", "surg.or_emergency", "surg.anaesthesia", "blood.bank", "dx.ct", "cc.icu"], ed: ["ed.basic", "ed.24_7"] };
-  /* what Thailand's Ministry of Public Health says each service level has, beyond the official status above (Shane 2026-10-06:
+  /* what Thailand's Ministry of Public Health says each service level has, beyond the official status above (owner 2026-10-06:
      King Narai, level S with 548 beds 5 km from his point, was credited with an emergency department only). Each capability
      is INFERRED from the level, never VERIFIED, and names the government text it rests on:
        def  MOPH Service Plan levels as printed in the Department of Health Service Support building standard (2560, pp. 10-11):
@@ -687,7 +687,7 @@
        icu  Department of Health Service Support criteria table (Journal of the DHSS, 2561, vol. 14 no. 2): hospital
             infrastructure (ICU, OR) is a criterion for levels M2, M1, S and A
        sp   the same building standard's comparison tables (pp. 35-43), column "Service Plan 2555": the rooms and beds the
-            Service Plan sets for each level (Shane 2026-10-08, "an unverified T5 is not good"): M2 an emergency room;
+            Service Plan sets for each level (owner 2026-10-08, "an unverified T5 is not good"): M2 an emergency room;
             M1 an emergency unit with its own X-ray room, general X-ray, ICU and a central lab with blood bank; S the same
             plus a CT room, ultrasound and a burn unit; A CT, MRI, ICU, burn unit and blood bank
      A room the Service Plan sets for the level is not a confirmation that it runs today, so these stay INFERRED and
@@ -752,7 +752,7 @@
       Object.keys(CAP_RE).forEach(function (k) { if (CAP_RE[k].test(v)) rep(k, osm, "healthcare:speciality=" + v, "LOW"); });
     });
     if (m && NEURO.test(String(m.notes || ""))) rep("surg.neuro", sof, "neurosurgery in the source notes", "MODERATE");
-    /* the official record's hospital status (Shane 2026-10-04, option "official status"): a medical school hospital or MOPH
+    /* the official record's hospital status (owner 2026-10-04, option "official status"): a medical school hospital or MOPH
        service level A (regional referral) stands for the Secondary trauma capabilities, and level S or M1 (standard and
        mid-level referral) for a 24-hour emergency department. INFERRED from the official status, never VERIFIED, and named
        as such; read after every source, it fills only what is unknown or listed by OpenStreetMap alone, so a source stating it one by one, or saying it is not available, wins */
@@ -822,7 +822,7 @@
     out.wording = cls ? TC_WORD[cls] : out["class"] === "NONE" ? "No emergency department (source-stated)." : "Not enough is listed to say.";
     return out;
   }
-  /* Shane 2026-10-20: where no authority grades a hospital, an "equivalent" trauma level from its capabilities. Rule
+  /* owner 2026-10-20: where no authority grades a hospital, an "equivalent" trauma level from its capabilities. Rule
      osap.equiv/0.1 compares capabilities a credible source documents (stated by the hospital or a government, or required
      by an official designation's standard) with what the American College of Surgeons' trauma levels need: IV a 24-hour
      emergency department with blood and X-ray or ultrasound to stabilise and transfer; III adds CT, ICU and emergency
@@ -872,7 +872,7 @@
     var a = x.s == null ? Infinity : x.s, b = y.s == null ? Infinity : y.s;
     return rankOf(y) - rankOf(x) || (x.low ? 1 : 0) - (y.low ? 1 : 0) || y.score - x.score || a - b || x.m - y.m;
   }
-  /* a hospital a credible source documents for a Secondary or Tertiary role of any casualty type (Shane 2026-10-29:
+  /* a hospital a credible source documents for a Secondary or Tertiary role of any casualty type (owner 2026-10-29:
      Bumrungrad never appeared, because in a city with 180 hospitals only the ten nearest and the four best-ranked were
      kept): these are kept in the list, nearest first, up to MAX_DOC more, so a documented hospital is never dropped for
      being eleventh nearest */
@@ -898,7 +898,7 @@
       H.push(capability({ id: "sof:" + (h.id || h.name), kind: "hospital", name: clip(h.name, 90), lat: h.lat, lon: h.lon, m: m, brg: brg(o, [h.lat, h.lon]),
         osm: "", src: h.src, srcname: h.srcname, sofRec: h, er: "", addr: h.address ? clip(h.address, 160) : "", phone: "", web: "" }, sofList));
     });
-    /* official hospitals OpenStreetMap does not have (Shane 2026-10-08, fix 2 of the medical data gaps): a record placed by
+    /* official hospitals OpenStreetMap does not have (owner 2026-10-08, fix 2 of the medical data gaps): a record placed by
        its MOPH location and not already one of the plan's hospitals joins the plan at that location, which says where it
        came from */
     if (GOV) {
@@ -922,7 +922,7 @@
     F.U = near10(U, 10); F.nU = U.length; F.nNo = nNo;
     return near10(H, MAX_HOSP, roleFit).concat(farDoc(o, rH, sofList, used));
   }
-  /* Shane 2026-10-03: when nothing near has the documented capability, the plan finds the nearest that does instead of
+  /* owner 2026-10-03: when nothing near has the documented capability, the plan finds the nearest that does instead of
      stopping at "Gap". So the sourced hospitals beyond the search radius that a credible source documents (capabilities
      stated one by one, or an official trauma designation) are added, nearest first, up to FAR_KM away; they are marked as
      found by the wider search. OpenStreetMap is not searched farther: it never qualifies. */
@@ -938,7 +938,7 @@
       var m = distM(o, [h.lat, h.lon]); if (m <= rH || m > FAR_KM * 1000) return;
       L.push({ h: h, m: m });
     });
-    /* nearest first, but not only the nearest (Shane 2026-12-06, from Lop Buri: "I don't see bumrungrad as an option"): the
+    /* nearest first, but not only the nearest (owner 2026-12-06: "I don't see bumrungrad as an option"): the
        eight nearest documented hospitals were all mid-size private hospitals on Bangkok's northern edge, crowding out the
        referral centres 15 km further in. So the FAR_NEAR nearest are kept, and the rest of the MAX_FAR places go to the
        most capable by documented level (byCap). */
@@ -1238,7 +1238,7 @@
     "#medplan ul.mpvl{list-style:none;margin:0 0 4px;padding:0;columns:2 300px;column-gap:18px}#medplan ul.mpvl li{break-inside:avoid;margin:0 0 3px;font-size:12.5px}#medplan .mpvm{display:inline-block;width:1.2em;text-align:center;font-weight:700}#medplan .mpv-ok .mpvm{color:#1e7a3a}#medplan .mpv-warning .mpvm{color:#a35f00}#medplan .mpv-blocking{color:#8b0d02}#medplan .mpv-blocking .mpvm{color:#b3261e}" +
     "@media print{#brief .mpdoc table:is(.mproles,:has(td.mpfac)):not(.mpage) th,#brief .mpdoc table:is(.mproles,:has(td.mpfac)):not(.mpage) td.n,#brief .mpdoc table:is(.mproles,:has(td.mpfac)):not(.mpage) td.n *{white-space:normal}#brief .mpdoc td .sub{overflow-wrap:anywhere}#brief .mpdoc table:is(.mproles,:has(td.mpfac)):not(.mpage){table-layout:auto}#brief .mpdoc td.mpfac{width:34%}.mpdoc{font-size:9.6px}.mpdoc h3{break-after:avoid;font-size:12px}.mpdoc tr,.mpdoc figure,.mpdoc .mppst{break-inside:avoid}.mpdoc .aitag::after{content:none}}" +
     "@media (max-width:700px){.mpdoc .mpgrid{grid-template-columns:1fr}.mpdoc td.n{white-space:normal}}" +
-    /* Shane 2026-10-10: on his iPhone the CONOP tables ran off the left of the screen and the From column wrapped a few letters a line;
+    /* owner 2026-10-10: on his iPhone the CONOP tables ran off the left of the screen and the From column wrapped a few letters a line;
        every print-view table stacks as labelled cards on a phone screen (paper keeps the columns), and the page clears the status bar */
     "@media screen and (max-width:700px){#brief .mpdoc table.mproles td:not([data-l])::before{content:none}#brief .mpdoc table.mpst td,#brief .mpdoc table.mpst th{padding:3px 8px;overflow-wrap:anywhere}" +
     "#brief .mpdoc table.mpst td[data-l]{display:grid;grid-template-columns:30% minmax(0,1fr);gap:0 8px;align-items:baseline;text-align:left}#brief .mpdoc table.mpst td,#brief .mpdoc table.mpst td *{white-space:normal!important}#brief .mpdoc table.mpst td[data-l]::before{margin:0;line-height:1.25;font-family:system-ui,-apple-system,sans-serif;font-size:10.5px;overflow-wrap:anywhere}}" +
@@ -1273,7 +1273,7 @@
   function chkKey() { return "osap-medcheck-" + (cc() || "x"); }
   function checks() { var v = lsGet(chkKey()); return Array.isArray(v) ? v : []; }
   function setOff(id, off) { var L = offIds().filter(function (x) { return x !== id; }); if (off) L.push(id); lsSet(offKey(), L.slice(-500)); }
-  /* section 9's place-bound fields (Shane 2026-10-06: a Sukhothai receiving facility turned up in a plan near Lop Buri and
+  /* section 9's place-bound fields (owner 2026-10-06: a Sukhothai receiving facility turned up in a plan near Lop Buri and
      blocked it): the receiving facilities, CCP, AXP, HLZ, their checks, the landing port and the chosen aircraft base belong to
      the place a plan was made for, never to the whole country. They are kept per place: a plan uses the set saved nearest to
      where it was opened, within 25 km, or starts an empty one. Unit, mission, frequencies, providers and timings stay per
@@ -1394,7 +1394,7 @@
     if (W.OSAP_LEGEND) W.OSAP_LEGEND.set("medplan", "");
   }
 
-  /* ---------- the plan as a flow (Shane 2026-11-21: "easier to use. Less wordy and more direct facts"; "there should be a flow
+  /* ---------- the plan as a flow (owner 2026-11-21: "easier to use. Less wordy and more direct facts"; "there should be a flow
      to the process. Identify what is closest, what is most capable, and assign PACE. User can adjust as needed. Then the routes")
      On screen every section folds under its heading, and a short card at the top walks the steps with the plain facts:
      closest, most capable, the planned hospitals (each with its distance, drive, flight, published phone and blood), the routes,
@@ -1468,7 +1468,7 @@
     var hlz = parseGrid(fieldVals().hlz1), Lz = s.fac.L.filter(function (l) { return l.kind !== "aerodrome"; })[0] || s.fac.L[0];
     if (hlz) ev.push("Your HLZ <code>" + esc(grid(hlz[0], hlz[1])) + "</code>");
     else if (Lz) ev.push("Nearest landing site <b>" + esc(Lz.name || "Helipad") + "</b>, " + esc(km(Lz.m)) + (Lz.osm ? " (" + link(Lz.osm, "OpenStreetMap") + ")" : ""));
-    /* CASEVAC PACE (Shane 2026-11-21 chose: P/S/T stay for hospitals, PACE is for the means of evacuation): the planner's own
+    /* CASEVAC PACE (owner 2026-11-21 chose: P/S/T stay for hospitals, PACE is for the means of evacuation): the planner's own
        PACE from the briefing slide when set; otherwise a suggestion from this plan's facts, labelled as one, never a decision */
     var mine = (function () { try { var v = JSON.parse(localStorage.getItem("osap-medslide") || "null"); return v && Array.isArray(v.evac) ? v.evac.map(function (x) { return clip(x, 120); }) : []; } catch (e) { return []; } })();
     var setP = mine.some(Boolean), pri = P.filter(function (p) { return p.role === "Primary"; })[0];
@@ -1530,7 +1530,7 @@
     s.ph = null; s.phErr = ""; s.wxAt = null; s.hwx = null; s.sea = null; s.leg = null; s.ro = o;
     var seaP = seaCheck(s);
     /* the official records and the hospitals' own websites are what make a hospital an option at all: a failed read is
-       tried once more before the plan goes on without them (a phone near Bangkok showed "no destination", Shane 2026-10-09) */
+       tried once more before the plan goes on without them (a phone showed "no destination", owner 2026-10-09) */
     var sofP = loadSof(s.cc), webP = twice(function () { return loadWeb(s.cc); }).then(null, function (e) { s.webErr = e.message; return null; }),
       govP = twice(function () { return loadGov(s.cc); }).then(null, function (e) { s.govErr = e.message; return null; });
     var phP = loadPhones(s.cc).then(null, function (e) { s.phErr = e.message; return null; });
@@ -1603,7 +1603,7 @@
     if (fieldVals().oc) evac(s);
     srcRender();
   }
-  /* ---------- a point of injury at sea (Shane 2026-10-05: a med plan from the sea gave a ground evac option) ----------
+  /* ---------- a point of injury at sea (owner 2026-10-05: a med plan from the sea gave a ground evac option) ----------
      assets/osap-sea.js tells land from sea (the app's own coastline outlines, then a road check for small islands they leave
      out). At sea no road starts at the POI: the casualty goes by boat to a port and then by road, or is lifted off by
      helicopter (an accepted deck landing or a hoist). The plan then counts, for every road time: treat and load, the boat
@@ -1700,7 +1700,7 @@
   }
   function byDrive(x, y) { var a = x.s == null ? Infinity : x.s, b = y.s == null ? Infinity : y.s; return a - b || x.m - y.m; }
   function groundTotal(f) { return f.s == null ? null : f.s + PREP_MIN * 60 + legS(ST); }
-  /* by air (Shane: the aircraft has to get from its home to the POI first): launch, the flight from the aircraft's base to
+  /* by air (owner: the aircraft has to get from its home to the POI first): launch, the flight from the aircraft's base to
      the POI, time on the ground at the POI, then the flight to the hospital. The base is the one chosen in section 4, else the
      nearest air rescue base, else the nearest heliport or airfield (an assumption, said so), else the POI itself (said so). */
   function baseList(s) {
@@ -1769,12 +1769,12 @@
     if (g == null && a == null) return null;
     return g != null && (a == null || g <= a) ? [g, "road"] : [a, "air"];
   }
-  /* ---------- MTF plan roles per casualty type (Shane's MTF classification, 2026-10-02) ----------
+  /* ---------- MTF plan roles per casualty type (owner's MTF classification, 2026-10-02) ----------
      Primary, Secondary and Tertiary are a facility's function in this plan for one casualty type, not its trauma level or
      Role: Primary is the quickest facility giving a meaningful increase in care over the point of injury, Secondary the
      quickest with advanced resuscitation, surgery, blood, CT and ICU, Tertiary the quickest with the definitive specialty care
      that type needs (a separate Tertiary per specialty). A facility qualifies only on capabilities documented by a credible
-     source (Shane: "unless there is credible documentation ... it's not even an option"): an official register or a planner's
+     source (owner: "unless there is credible documentation ... it's not even an option"): an official register or a planner's
      verification. Crowd-edited sources (OpenStreetMap, Wikipedia) are shown but never qualify. Casualty types and their
      required capabilities are planning templates, draft and not clinically reviewed. Rows follow the plan_roles schema
      (osap-medplan): casualty_category, role, specialty, state, choice {facility_id, time_to_required_care, met, missing,
@@ -1813,7 +1813,7 @@
   }
   /* an official trauma designation documented by a credible source stands for the stage where the template says so: any
      level for major trauma's Primary, Levels I to III (or a designation with no number) for its Secondary; Levels IV and V
-     are stabilisation levels in Shane's criteria */
+     are stabilisation levels in owner's criteria */
   function desigFits(f, alt) {
     if (!alt || capOk(f, "trauma.designated") !== "yes") return false;
     var l = f.official_trauma_designation.level;
@@ -1831,7 +1831,7 @@
     return r;
   }
   function capNames(L) { return L.map(function (k) { return (CAP_NAME[k] || k).replace(/^[A-Z](?=[a-z])/, function (c) { return c.toLowerCase(); }); }); }
-  /* the planner's own Primary, Secondary and Tertiary for major trauma (Shane 2026-10-29: "i want to decide which hospital
+  /* the planner's own Primary, Secondary and Tertiary for major trauma (owner 2026-10-29: "i want to decide which hospital
      i go to"). The planner's choice is the analyst's decision and carries the routes, map and print; it never hides the
      rule's computed recommendation, which stays on the card with its evidence, and a capability no credible source
      documents for that role is named on the card and in the plan record. Kept for this place (a plan opened more than
@@ -1888,7 +1888,7 @@
     });
     return rows;
   }
-  /* Secondary for major trauma inside the golden hour (Shane 2026-12-06: "Ananda mahidol is actually probably a trauma 2
+  /* Secondary for major trauma inside the golden hour (owner 2026-12-06: "Ananda mahidol is actually probably a trauma 2
      minus hospital. Why doesn't it show up as the primary?" and "we need to consider the golden hour and possible time wasted
      going to a less capable hospital"): of the hospitals that qualify for Secondary and are reached inside the golden hour,
      the one with the highest trauma level (official first, else the equivalent assessed from documented capabilities) is
@@ -1915,9 +1915,9 @@
     var o = r.near_tie; if (!o) return "";
     return "; planned over " + o.f.name + " (" + mins(Math.max(0, r.choice.time_to_required_care.s - o.time_s)) + " quicker, " + tierLabel(o.f) + ") as the highest documented trauma level inside the golden hour";
   }
-  /* an alternate MTF for each role (Shane 2026-10-04: "the map shows no alternate MTFs"): the next hospital that also qualifies
+  /* an alternate MTF for each role (owner 2026-10-04: "the map shows no alternate MTFs"): the next hospital that also qualifies
      on capabilities a credible source documents, leaving out hospitals already used in this casualty type's plan. Nothing
-     short of credible documentation is an alternate (Shane 2026-10-02: "unless there is credible documentation regarding the
+     short of credible documentation is an alternate (owner 2026-10-02: "unless there is credible documentation regarding the
      facility's status it is not even an option"); for a gap, the nearest hospital with part of it documented is shown for
      reference only, not eligible. */
   function altFor(r, st, H, R3) {
@@ -1938,7 +1938,7 @@
     });
     return near ? (most.f === near.f ? [near] : [near, most]) : null;
   }
-  /* a stabilization stop (Shane 2026-10-04: "why does this plan not mention stopping for stabilization?"): when the first planned
+  /* a stabilization stop (owner 2026-10-04: "why does this plan not mention stopping for stabilization?"): when the first planned
      stop for a casualty type is beyond the golden hour, or there is none, the quickest hospital inside the golden hour, and
      quicker than that stop, whose emergency department a credible source documents. With none, the row says so and names the
      quickest hospital for reference only, not eligible. */
@@ -1962,7 +1962,7 @@
       : why + ", and no hospital inside the golden hour has an emergency department documented by a credible source" + (r.ref ? ". Nearest, for reference only and not eligible: " + r.ref.f.name + ", " + mins(r.ref.time_s) + " by " + r.ref.way : "") + ".";
   }
   function facTag(s, f) { var i = s.fac.H.indexOf(f); if (i >= 0) return "H" + (i + 1); i = (s.fac.U || []).indexOf(f); return i >= 0 ? "U" + (i + 1) : ""; }
-  /* Step 2 of Shane's MTF classification: bypass by time to required care. For a casualty type, stopping at a lower role
+  /* Step 2 of owner's MTF classification: bypass by time to required care. For a casualty type, stopping at a lower role
      costs the time there plus a transfer; going direct reaches the higher capability sooner. Compared:
        via    = to the lower facility + time there + transfer activation + transfer drive
        direct = to the higher facility from the point of injury
@@ -2059,7 +2059,7 @@
       '<p class="mpspd noprint"><label>Time at a stop <input type="number" min="0" max="240" step="5" data-mpf="dwell" value="' + num("dwell") + '"> min</label><label>Transfer activation <input type="number" min="0" max="120" step="5" data-mpf="xact" value="' + num("xact") + '"> min</label><label>Handoff <input type="number" min="0" max="60" step="1" data-mpf="handoff" value="' + num("handoff") + '"> min</label> <span class="obs">Planner defaults, used only for the bypass comparison.</span></p>';
   }
   /* what the road routes go to: the plan's picks; where no hospital has the needed care documented (no picks), the nearest
-     hospitals by road, so the analyst still has a drive line from the POI (Shane 2026-11-15, Morocco: "the route from POI
+     hospitals by road, so the analyst still has a drive line from the POI (owner 2026-11-15, Morocco: "the route from POI
      didn't populate"). A nearest-hospital route is navigation only: it never fills a role, never counts as a qualified
      destination and is labelled "capability not documented" everywhere it shows. */
   var NEAREST = "Nearest hospital", NEAREST_N = 2;
@@ -2228,8 +2228,8 @@
     if (st && !s.osmAt) return '<p class="obs">From OSAP\'s stored copy of OpenStreetMap' + (at ? " (" + esc(at) + ")" : "") + '. <button type="button" class="refresh noprint" data-mp="live">Check live OpenStreetMap</button></p>';
     return "";
   }
-  /* head trauma (Shane): the quickest hospital a source says has neurosurgery; where none says so, the quickest hospital
-     with a documented trauma level is shown (undocumented hospitals are never offered, Shane 2026-10-02), labelled as an estimate. Times include the aircraft's legs. */
+  /* head trauma (owner): the quickest hospital a source says has neurosurgery; where none says so, the quickest hospital
+     with a documented trauma level is shown (undocumented hospitals are never offered, owner 2026-10-02), labelled as an estimate. Times include the aircraft's legs. */
   var NEURO = /neuro\s*surg|neurosurg|brain\s*surg|neurolog.*surg/i;
   function neuroSrc(f) {
     if (NEURO.test(String(f.specRaw || ""))) return f.osm ? link(f.osm, "OpenStreetMap") + " healthcare:speciality" : "OpenStreetMap healthcare:speciality";
@@ -2256,13 +2256,13 @@
       /* the pick's contacts and what is known of its capability are shown here, not only in the hospital table (whose
          buttons sit off-screen on a phone) */
       var cap = (f.why || []).slice(); if (f.beds && cap.indexOf(f.beds + " beds") < 0) cap.push(f.beds + " beds"); if (f.pad && cap.indexOf("helipad on site") < 0) cap.push("helipad on site");
-      /* a small role label, not a block (Shane 2026-10-04: "the big red primary button makes no sense") */
+      /* a small role label, not a block (owner 2026-10-04: "the big red primary button makes no sense") */
       var rw = p.row, lab = '<span class="mprole r-' + p.role.slice(0, 3).toLowerCase() + '">' + esc(p.why.join(" + ")) + "</span>" +
         '<span class="mprl">major trauma · ' + esc(mins(rw.choice.time_to_required_care.s)) + " by " + esc(rw.choice.way) + (rw.role !== "stabilization" && !rw.stop && !rw.same_as ? " · bypassed" : "") + "</span>";
       return '<tr data-mp-role="' + esc(p.role) + '"><td><span class="mprow">' + lab + "</span><b>" + esc(facTag(s, f) || "H" + (H + 1)) + " " + esc(f.name) + "</b>" +
         (rw.analyst ? '<span class="mpmine">Your choice</span>' : "") + '<span class="sub">' + qLvl(f) + " · " + qTimes(f) + "</span>" +
         (rw.analyst && rw.analyst.not_documented.length ? '<span class="sub mpwarn">Not documented by a credible source for ' + esc(ROLE_NAME[rw.role]) + ": " + esc(andList(capNames(rw.analyst.not_documented))) + ". Confirm with the hospital.</span>" : "") + lowTag(f) + ctHtml(f) +
-        /* the reasoning folds under the facts (Shane 2026-11-21: "less wordy"); print unfolds it */
+        /* the reasoning folds under the facts (owner 2026-11-21: "less wordy"); print unfolds it */
         '<details class="mpwhy"><summary>Why this hospital</summary><span class="sub">' + esc(p.reason) + "</span>" + '<span class="sub mptcls">' + esc(tcText(f)) + "</span>" + '<span class="sub">' + (cap.length ? "Listed: " + esc(cap.join(", ")) : "No services listed") + "</span></details>" +
         '<span class="mpact noprint"><button type="button" class="refresh" data-mp-assess="' + esc(f.id) + '" title="Full assessment of this hospital, as printable pages">Assessment</button>' +
         '<button type="button" class="refresh" data-mp-go="' + esc(f.id) + '">Map</button>' +
@@ -2324,7 +2324,7 @@
     el.innerHTML = h;
     pickRender();
   }
-  /* the nearest blood bank (Shane): blood banks and donation centres OpenStreetMap lists within 200 km, and hospitals that
+  /* the nearest blood bank (owner): blood banks and donation centres OpenStreetMap lists within 200 km, and hospitals that
      list a blood bank or transfusion service. Nothing is inferred: where none is listed the plan says so. */
   function hasBlood(f) { return BLOOD.test(String(f.specRaw || "")); }
   /* where the blood, chamber and air rescue lists came from, and which countries in reach they lack (never a bare "none") */
@@ -2349,7 +2349,7 @@
       : '<p class="obs">None of the hospitals listed here states a blood bank; most do not publish it. Confirm blood availability with the receiving hospital.</p>';
     return h;
   }
-  /* the nearest dive decompression (hyperbaric) chamber (Shane): places OpenStreetMap tags with a hyperbaric or diving
+  /* the nearest dive decompression (hyperbaric) chamber (owner): places OpenStreetMap tags with a hyperbaric or diving
      speciality, or names as a hyperbaric or recompression centre, within 500 km. Nothing is inferred. */
   function chamberHtml(s) {
     var rw = num("rwkn"), h = "<h4>Nearest dive decompression (hyperbaric) chamber</h4>";
@@ -2384,7 +2384,7 @@
     return [GOLDEN_MIN - 10, GOLDEN_MIN].map(function (t) { return { t: t, r: Math.max(0, t - used) * 60 * rw * 1852 / 3600 }; });
   }
   function ringsOn(k) { return fieldVals()[k] !== 0; }
-  /* the air evacuation map (Shane 2026-10-08): the air rings are often far wider than the ground picture, so when fitting
+  /* the air evacuation map (owner 2026-10-08): the air rings are often far wider than the ground picture, so when fitting
      them would zoom the plan map out the rings get a map of their own and the plan map keeps its ground zoom */
   function ringPts(s) {
     var R = ringsOn("ar") ? airRings().filter(function (r) { return r.r > 0; }) : [], r = R.length ? R[R.length - 1].r : 0;
@@ -2938,14 +2938,14 @@
     return o;
   }
   /* what the map shows, once for the live map and once for the printed map: [kind, ...] items in drawing order */
-  /* map objects by kind, each switched on and off from the chips under the plan's title (Shane 2026-10-29: "i need to be
+  /* map objects by kind, each switched on and off from the chips under the plan's title (owner 2026-10-29: "i need to be
      able to easily turn on/off the objects on the map"). What is hidden is a view choice kept on this device; the road and
      air reach rings keep their section 1 settings (the same switch). Only the live map follows the chips: the printed plan
      and the PDF always carry every object. */
   var MAP_GROUPS = [["poi", "Point of injury"], ["mtf", "Planned hospitals"], ["alt", "Alternates"], ["oh", "Other hospitals"], ["rt", "Routes"], ["gr", "Road reach"], ["ar", "Air reach"],
     ["air", "Air: pads, airfields, rescue"], ["cp", "Unit points"], ["bl", "Blood"], ["dc", "Chambers"], ["cl", "Clinics"], ["em", "Ambulance"], ["ev", "Evacuation out"]];
   /* the map starts with only the point of injury, the planned hospitals, the routes and the unit's own points: clinics,
-     landing sites, ambulance, blood, chambers, alternates and the evacuation out are turned on when wanted (Shane 2026-11-21:
+     landing sites, ambulance, blood, chambers, alternates and the evacuation out are turned on when wanted (owner 2026-11-21:
      "Clinics should not be automatically turned on, and the airfields and helicopter LZs shouldn't be automatically turned on
      either"). A new key, so a choice saved under the old everything-on default does not carry over. */
   var HIDE_KEY = KEY + "layers", HIDE_DEFAULT = ["alt", "oh", "air", "bl", "dc", "cl", "em", "ev"];
@@ -2991,11 +2991,11 @@
       s.fac.E.forEach(function (f, i) { add("em", ["mk", [f.lat, f.lon], "E" + (i + 1), "e", f.name]); });
       s.fac.L.forEach(function (l, i) { add("air", ["mk", [l.lat, l.lon], "L" + (i + 1), "air", l.name]); });
       s.fac.AF.forEach(function (l, i) { add("air", ["mk", [l.lat, l.lon], "A" + (i + 1), "air", l.name]); });
-      /* only the hospitals the plan uses (Shane 2026-10-06): its picks, stabilization stops and documented alternates; the
+      /* only the hospitals the plan uses (owner 2026-10-06): its picks, stabilization stops and documented alternates; the
          rest stay listed in section 2 for reference but are not drawn */
       s.fac.H.forEach(function (f, i) { var off = isOff(f), r = !off && pk(f), a = !off && !r && AM[f.id];
         /* the other hospitals (and those turned off) are their own map object, off to start, so a planner can find one on the
-           map and make it Primary, Secondary or Tertiary there (Shane 2026-11-21: "being able to make the edits on the map") */
+           map and make it Primary, Secondary or Tertiary there (owner 2026-11-21: "being able to make the edits on the map") */
         if (!r && !a) { if (f.lat != null) add("oh", ["mk", [f.lat, f.lon], "H" + (i + 1), off ? "off" : "", "H" + (i + 1) + " " + f.name + " · " + tierLabel(f) + (off ? " · turned off" : " · reference only, not a planned MTF"), false, f.id]); return; }
         add(r ? "mtf" : "alt", ["mk", [f.lat, f.lon], r ? PK_TXT[r] : a.t, r === "Stabilization" ? "stb" : r ? "pk" : "alt", (r ? r + ": " : a.tip + ": ") + "H" + (i + 1) + " " + f.name + " · " + tierLabel(f), true, f.id]); });
       /* a stabilization stop from the hospitals with no details listed */
@@ -3013,16 +3013,16 @@
     add("poi", ["mk", s.o, s.from === "poi" || /^pt:/.test(s.from) ? "POI" : "S", "o", (s.from === "poi" ? "Anticipated point of injury" : "Plan center: " + fieldLabel(s.from)) + " " + grid(s.o[0], s.o[1]), true]);
     return out;
   }
-  /* the plan's own map key (Shane 2026-10-04: "legend needs to reflect the med plan"): only what the map is showing now,
+  /* the plan's own map key (owner 2026-10-04: "legend needs to reflect the med plan"): only what the map is showing now,
      shared by the map legend and the printed map. [kind, colour, text, label, detail]: kind mk (a mark), ln (a line), dl (dashed) */
   function legendItems(live) {
     var s = ST, it = live ? shownItems() : mapItems(), has = function (k, t) { return it.some(function (x) { return x[0] === "mk" && x[3] === k && (!t || t.test(x[2])); }); }, ln = function (c) { return it.some(function (x) { return x[0] === "line" && x[2].color === c; }); }, o = [];
-    /* the live key follows the map object chips (Shane 2026-10-29) */
+    /* the live key follows the map object chips (owner 2026-10-29) */
     var lv = function (g) { return !live || groupOn(g); };
     var P = s.fac && lv("mtf") ? picks(s) : [], roles = P.map(function (p) { return PK_TXT[p.role]; }).filter(function (t) { return t !== "STB"; });
     if (lv("poi")) o.push(["mk", "#111", s.from === "poi" || /^pt:/.test(s.from) ? "POI" : "S", s.from === "poi" ? "Point of injury" : "Plan center", ""]);
     if (has("stb")) o.push(["mk", "#b34700", "STB", "Stabilization stop", "Quickest hospital inside the golden hour with a documented emergency department, when the Primary is beyond it"]);
-    /* one entry per role, never one combined chip (Shane 2026-10-04: "you merged the three options into 1") */
+    /* one entry per role, never one combined chip (owner 2026-10-04: "you merged the three options into 1") */
     var RL = { PRI: ["Primary MTF", "Quickest hospital giving a real step up in care"], SEC: ["Secondary MTF", "Surgery, blood, CT and ICU documented"], TER: ["Tertiary MTF", "Definitive specialty care documented"] };
     ["PRI", "SEC", "TER"].forEach(function (t) { if (roles.indexOf(t) >= 0) o.push(["mk", "#8b0010", t, RL[t][0], RL[t][1] + " (major trauma)"]); });
     if (has("alt")) o.push(["mka", "#8a4b00", "ALT", "Alternate MTF", "Also qualifies on documented care, if the planned one cannot take the casualty"]);
@@ -3081,7 +3081,7 @@
       html: '<span style="position:absolute;left:-9px;top:-9px;width:18px;height:18px;display:block">' + W.OSAP_REDCROSS(18) + '</span><b class="msym-l" style="left:11px;top:0' + (c && MPCOL[c] && c !== "" ? ";box-shadow:0 0 0 2px " + MPCOL[c] : "") + '">' + esc(t) + "</b>" });
     return L.divIcon({ className: "mpicon " + c, html: t, iconSize: [w, 20], iconAnchor: [w / 2, 10] });
   }
-  /* ---------- edit the plan on the map (Shane 2026-11-21) ----------
+  /* ---------- edit the plan on the map (owner 2026-11-21) ----------
      A hospital's mark opens a small card: its facts and buttons to make it the Primary, Secondary or Tertiary for major trauma,
      go back to the computed pick, or turn it off or on. Each press is the same analyst decision the "Choose your own" list
      records (setSel: who replaced what, when; the computed pick kept beside it), never a change to the evidence. A hospital
@@ -3121,7 +3121,7 @@
     var keep = null; if (layer) layer.eachLayer(function (l) { if (l._mpId && l.isPopupOpen && l.isPopupOpen()) keep = l._mpId; });
     if (layer) layer.remove();
     /* the plan draws in its own panes, so a view that hides the page's other layers (a conflict tab such as Deep South,
-       assets/osap-conflicts.js) still shows it (Shane 2026-10-20: a plan from the Deep South tab drew nothing) */
+       assets/osap-conflicts.js) still shows it (owner 2026-10-20: a plan from the Deep South tab drew nothing) */
     if (!map.getPane("mppane")) { map.createPane("mppane").style.zIndex = 450; map.createPane("mpmkpane").style.zIndex = 640; }
     var vp = { pane: "mppane" };
     layer = L.layerGroup();
@@ -3142,7 +3142,7 @@
   /* the sold version (assets/osap-sold.js) prints the plan on a plain map: tile.openstreetmap.org is not for paid products */
   var TILE_URL = W.OSAP_SOLD ? "" : "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
   /* the printed plan's street map. The sold version (the live site since Stripe opened) has no OpenStreetMap tiles, so every
-     printed plan came out on blank grey (Shane 2026-12-06, iPhone: "The basemap could not be loaded"). It now takes Esri's
+     printed plan came out on blank grey (owner 2026-12-06, iPhone: "The basemap could not be loaded"). It now takes Esri's
      street map from the Static Basemap Tiles service with the site's ArcGIS Location Platform key (OSAP_ESRI_STATIC, licensed
      for a paid product; 512-pixel squares, drawn one zoom level up so labels keep their size). A copy with no key and no
      OpenStreetMap keeps the plain map and says so. */
@@ -3157,7 +3157,7 @@
     return [(p[1] + 180) / 360 * n, (1 - Math.log(Math.tan(la) + 1 / Math.cos(la)) / Math.PI) / 2 * n];
   }
   /* The print map's tiles are read straight from the network, not through the app's service worker (cache "no-store" is
-     passed through untouched by sw.js): on Shane's iPhone (2026-10-09, Bangkok) most tiles of the CONOP map never came back
+     passed through untouched by sw.js): on owner's iPhone (2026-10-09) most tiles of the CONOP map never came back
      inside the wait and the map printed as a small patch on grey. Six tiles at a time, 20 s each; a tile that fails or times
      out is looked for in the saved offline and map tiles (only a copy a canvas may read), then asked for once more. (Esri's street map was the last resort until 2026-10-17; its terms need a paid plan for a
      product that is sold, so a tile that still fails is left grey and the caption says so.) */
@@ -3565,7 +3565,7 @@
     return ready;
   }
 
-  /* ---------- the one-page briefing slide (Shane 2026-11-04: "format a medplan briefing slide like this") ----------
+  /* ---------- the one-page briefing slide (owner 2026-11-04: "format a medplan briefing slide like this") ----------
      The plan's own picks, routes, contacts and air times, handed to assets/osap-medslide.js as plain data, which lays them
      out on one landscape page with the planner's own optional details (logos, unit line, POCs, PACE plans) and exports it
      as a PDF or a PowerPoint file. Nothing here changes the plan. Air time is a number only when a CONFIRMED aircraft
@@ -3680,7 +3680,7 @@
     var R = [];
     function row(k, v) { R.push([k, v]); }
     /* what the capability flags below say, when nothing is listed here, so the summary never reads "Not known" for a flag
-       an official record or the hospital's own page supports (Shane 2026-10-08) */
+       an official record or the hospital's own page supports (owner 2026-10-08) */
     function flag() {
       for (var i = 0; i < arguments.length; i++) {
         var c = f.caps && f.caps[arguments[i]]; if (!c || !has(f.caps, arguments[i]) || !c.source || c.source.kind === "osm") continue;
@@ -3868,7 +3868,7 @@
     return ready;
   }
 
-  /* ---------- standalone hospital assessment (Shane 2026-10-29: "i want stand alone") ----------
+  /* ---------- standalone hospital assessment (owner 2026-10-29: "i want stand alone") ----------
      One hospital's assessment with no medical plan built: from a hospital's map popup, long-press > Plans > Hospital
      assessment here, or Reports > Hospital assessment. It reads the sources the plan reads (OSAP's stored OpenStreetMap
      copy, live Overpass only where the copy is missing, OSAP's sourced list, the hospitals' own websites, official records,

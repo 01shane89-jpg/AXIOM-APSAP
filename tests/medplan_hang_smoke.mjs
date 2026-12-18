@@ -1,4 +1,4 @@
-// Headless check of the Medical plan when OpenStreetMap does not answer (Shane 2026-10-20: a plan in Louisiana with Thailand
+// Headless check of the Medical plan when OpenStreetMap does not answer (owner 2026-10-20: a plan in Louisiana with Thailand
 // selected read "RED: blocking error · still reading" for five minutes with nothing moving, and offered Thailand's 1669).
 // Overpass never answers here; the U.S. is taken out of OSAP's stored copy (data/medfac/index.json is served without it, since
 // the U.S. is stored now), so the plan must ask live and fail cleanly. Checks: the plan is the U.S. plan, a spinner says it is

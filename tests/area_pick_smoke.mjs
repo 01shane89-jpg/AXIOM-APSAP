@@ -1,4 +1,4 @@
-// Headless check that a drawn or saved area keeps its label and controls off the map until it is tapped (Shane 18 Dec 2026:
+// Headless check that a drawn or saved area keeps its label and controls off the map until it is tapped (owner 18 Dec 2026:
 // "When I draw an area the label and other controls related to that area need to go away unless I click on that area"), and
 // that a saved area lands in the My places folder picked in its Save form ("when I draw and save an object on the map it needs
 // to go into my file tree"). Phone with real touch input and desktop with a mouse.

@@ -1,4 +1,4 @@
-/* AXIOM OSAP: reviews (Shane 2026-10-20: "Build a spot for reviews. And after a user has used it for a few weeks ask for a
+/* AXIOM OSAP: reviews (owner 2026-10-20: "Build a spot for reviews. And after a user has used it for a few weeks ask for a
    review"). Only on the Netlify site, where accounts are (assets/osap-tier.js); on GitHub Pages this file adds nothing.
    - Settings > Reviews: the shown reviews (stars, words, date: never a name or email), and the account's own review, 1 to 5
      stars and up to 500 characters. A review waits until the owner shows it (netlify/functions/osap-reviews.mjs).

@@ -1,4 +1,4 @@
-// The QA feature checklist (Shane 2026-12-06: "we need a list of all the features so she can check them off as she goes").
+// The QA feature checklist (owner 2026-12-06: "we need a list of all the features so she can check them off as she goes").
 // Every OSAP feature a tester can check, grouped by area, with the plan tools/tiers.mjs says opens it. The owner-only locked
 // features (tools/locked.mjs, docs/LOCKED_FEATURES.md) are left out on purpose; tests/qa_notes.test.mjs checks none slip in.
 // Feature ids never change once published: the team site keys its ticks and triage on them, and QA notes carry them.

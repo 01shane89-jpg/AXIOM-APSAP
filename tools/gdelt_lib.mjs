@@ -1,4 +1,4 @@
-// GDELT article links for the long-term news archive (rules newsarc-v1, collection "gdelt"; Shane 2026-12-13, "add links to the
+// GDELT article links for the long-term news archive (rules newsarc-v1, collection "gdelt"; owner 2026-12-13, "add links to the
 // older files and go back as far as we can").
 // Source: the GDELT Project's event files (https://www.gdeltproject.org/data.html). Terms: "available for unlimited and
 // unrestricted use for any academic, commercial, or governmental use of any kind without fee", with a citation and a link to

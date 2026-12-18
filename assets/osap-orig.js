@@ -1,4 +1,4 @@
-/* The original one tap away (Shane's 11 Dec 2026 brief rule: wrong actor is the worst translation error, so the original of every
+/* The original one tap away (owner's 11 Dec 2026 brief rule: wrong actor is the worst translation error, so the original of every
    machine-translated headline is one tap away on every screen). OSAP_ORIG.html(orig, lang, en) gives a small "Original" toggle
    holding the original words, or "" when there is no original or it is the same as the English. Every screen that shows a
    translated headline puts it right after the headline (tests/mt_original_tap.test.mjs checks the screens; the report card and the

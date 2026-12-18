@@ -1,4 +1,4 @@
-// Retry, not repair (Shane 2026-11-24: "can claud fix the flaged items? ... yes"). When the source check (tools/ground.mjs) drops an
+// Retry, not repair (owner 2026-11-24: "can claud fix the flaged items? ... yes"). When the source check (tools/ground.mjs) drops an
 // AI line, nothing is repaired in place: one AI "fixing" another can invent a new error. Instead the model writes the line once more,
 // fresh, from the same cited sources, and that new line has to pass every check the first one failed (the citation and overclaim
 // checks of tools/daily_lib.mjs validateAi, the source check with no gap at all, and the Claude pass of tools/ground_judge.mjs when

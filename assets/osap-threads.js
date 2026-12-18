@@ -1,4 +1,4 @@
-/* AXIOM OSAP: Go deeper, a story in layers (Shane 2026-11-14: "I want the news feed to be able to go multiple layers deep on a
+/* AXIOM OSAP: Go deeper, a story in layers (owner 2026-11-14: "I want the news feed to be able to go multiple layers deep on a
    topic ... so someone can make connections ... I want the average person to be able to easily see beyond the headlines").
    Self-contained block loaded before assets/osap-coverage.js, which lists the threads on Today > Story coverage and opens one here
    (window.OSAP_THREADSQ). Reads data/live/threads/<cc>.js (window.OSAP_THREADS, written by tools/news_stories.mjs with
@@ -11,7 +11,7 @@
    mentions, each with the other headlines (any country) that name them. A connection to a story OSAP has threaded opens that
    story here, one layer deeper, with a trail back. The reader can mark a connection Linked or Not linked: a note kept on this
    device only (localStorage "osap-thread-links", each with what, when and who), never sent anywhere and never shown as fact.
-   Check it (Shane 2026-11-14: "Can we add a fact check to news reports?"): what a reader needs to check the story for themselves,
+   Check it (owner 2026-11-14: "Can we add a fact check to news reports?"): what a reader needs to check the story for themselves,
    never OSAP's own true or false: who carried it (only state media? one country?), the figures reports give differently
    (thread.fig, tools/factcheck_lib.mjs figures), officials' lines as claims, and published fact-checks by fact-checking outlets
    whose words overlap the story (thread.fc, from tools/refresh_factchecks.mjs), each the fact-checker's own finding, "may relate".

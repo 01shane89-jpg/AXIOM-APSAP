@@ -1,4 +1,4 @@
-// Headless check that the right-hand Details panel follows the feature in use (Shane, 14 Dec 2026: "on the right pannel- it
+// Headless check that the right-hand Details panel follows the feature in use (owner, 14 Dec 2026: "on the right pannel- it
 // should be displaying the details of whatever feature i am currently using. ie i am looking al the radar feature so the right
 // info pannel should be displaying the radar details"). assets/osap-railfeat.js is the panel's hook; assets/osap-radarhub.js
 // (locked: served only to the owner and the radar/geoint groups; this static server sends every file, as for the owner) fills it.
@@ -55,7 +55,7 @@ const railState = (p) => p.evaluate(() => {
 // ---------- desktop, owner ----------
 {
   const { ctx, p, errors } = await open({ viewport: { width: 1600, height: 900 } });
-  /* Shane's layout in his screenshot: the map and the Details panel, the Reports panel not showing */
+  /* owner's layout in his screenshot: the map and the Details panel, the Reports panel not showing */
   await p.evaluate(() => { document.getElementById("rv").hidden = true; window.__asapMap.invalidateSize(); return 0; });
   /* the map moved before the section is ever opened (start-up registration must already hold) */
   await p.evaluate(() => { window.__asapMap.panBy([40, 20], { animate: false }); return 0; }); await p.waitForTimeout(300);
@@ -130,7 +130,7 @@ const railState = (p) => p.evaluate(() => {
   ok(errors.length === 0, "non-owner: no page errors " + errors.join(" | "));
   await ctx.close();
 }
-// ---------- phone: the drag-up sheet follows the feature too (Shane, 18 Dec 2026: "The drag up panel should always be the
+// ---------- phone: the drag-up sheet follows the feature too (owner, 18 Dec 2026: "The drag up panel should always be the
 // latest tool I was using"); its bar names the feature ----------
 {
   const { ctx, p, errors } = await open({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });

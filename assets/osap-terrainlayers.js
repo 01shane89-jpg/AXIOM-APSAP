@@ -1,4 +1,4 @@
-/* AXIOM OSAP · Terrain layers: whole-map terrain analysis you switch on over any base map (Shane 2026-11-18: "I want all the
+/* AXIOM OSAP · Terrain layers: whole-map terrain analysis you switch on over any base map (owner 2026-11-18: "I want all the
    terrain analysis layers available if possible"). Terrain analysis (assets/osap-terrain.js) answers one point or one area at a
    time; these draw the same kinds of answer across the whole map as it moves:
    - Slope: steepness in the five bands Terrain analysis and the landing zone finder use (0-3 clear, 3-7, 7-15, 15-30, over 30

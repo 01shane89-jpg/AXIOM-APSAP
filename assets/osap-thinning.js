@@ -1,5 +1,5 @@
 /* AXIOM OSAP · Traffic thinning: watched areas where far fewer aircraft or ships are heard than usual for this hour (Map overlays >
-   MASINT > "Traffic thinning"). Rules "thinning-v1" in tools/thinning_lib.mjs (Shane 16 Dec 2026, idea 5 of 7).
+   MASINT > "Traffic thinning"). Rules "thinning-v1" in tools/thinning_lib.mjs (owner 16 Dec 2026, idea 5 of 7).
    - Data: thinning.json on the live-air branch (tools/refresh_air.mjs, the gone-quiet hot spots) and on the live-ais branch
      (tools/refresh_darkships.mjs, the chokepoints), both sealed for the owner and read through /locked/live-air/thinning.json
      and /locked/live-ais/thinning.json.

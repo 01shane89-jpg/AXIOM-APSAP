@@ -1,5 +1,5 @@
 /* AXIOM OSAP · the Area card: the Details panel (on a phone, the drag-up list sheet) follows the Area tool.
-   Shane, 18 Dec 2026, on a phone after drawing NAI 1: "The drag up info panel is reading social media data but that was a few
+   owner, 18 Dec 2026, on a phone after drawing NAI 1: "The drag up info panel is reading social media data but that was a few
    tools ago. The drag up panel should always be the latest tool I was using."
    - Pressing Area in the toolbar, or drawing, editing or loading a shape, puts this card in the panel through the panel's hook
      (assets/osap-railfeat.js): the shape's size and the same choices as the Area menu (Summarize area, the area tools, Save,

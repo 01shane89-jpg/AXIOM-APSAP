@@ -1,4 +1,4 @@
-/* AXIOM OSAP: on-device AI for the AI summaries (Shane 2026-10-04: "Why isn't there AI?" on an iPhone; "I have LM Studio on my phone").
+/* AXIOM OSAP: on-device AI for the AI summaries (owner 2026-10-04: "Why isn't there AI?" on an iPhone; "I have LM Studio on my phone").
    The area, tab and route summaries (assets/osap-areasum.js) first use a model the browser ships itself (Chrome's built-in Prompt
    or Summarizer API). Most browsers have none, so this adds two more, both with no key and no account, picked in this order:
    1. An AI server the analyst runs on this computer or their own network (LM Studio, Ollama, llama.cpp: any OpenAI-compatible

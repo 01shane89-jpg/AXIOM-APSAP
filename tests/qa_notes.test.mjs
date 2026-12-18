@@ -17,7 +17,7 @@ function ok(c, m) { console.log((c ? "PASS " : "FAIL ") + m); if (!c) fails++; }
 function throws(f, status, m) {
   try { f(); ok(false, m + " (did not refuse)"); } catch (e) { ok(e.status === status, m + (e.status === status ? "" : " (got " + e.status + " " + e.message + ")")); }
 }
-const C = "2026-01-01T00:00:00Z", OWNERS = "shane@x.io";
+const C = "2026-01-01T00:00:00Z", OWNERS = "owner@x.io";
 
 /* ---------- the checklist ---------- */
 const F = QA_FEATURES.features, ids = F.map((f) => f.id);
@@ -35,7 +35,7 @@ const qaU = { id: "u-qa", email: "qa@x.io", confirmed_at: C, app_metadata: { rol
 ok(qaRole(qaU, OWNERS) === "qa", "a confirmed account with the qa role may write notes");
 ok(qaRole({ ...qaU, confirmed_at: null }, OWNERS) === null, "an unconfirmed account with the qa role may not");
 ok(qaRole({ id: "p", email: "p@x.io", confirmed_at: C, app_metadata: { roles: ["full"] } }, OWNERS) === null, "a paying customer may not");
-ok(qaRole({ email: "shane@x.io", confirmed_at: C, app_metadata: {} }, OWNERS) === "owner", "the owner may");
+ok(qaRole({ email: "owner@x.io", confirmed_at: C, app_metadata: {} }, OWNERS) === "owner", "the owner may");
 ok(qaRole({ email: "s@x.io", confirmed_at: C, app_metadata: { roles: ["support"] } }, OWNERS) === "support", "support may");
 ok(qaRole(null, OWNERS) === null, "signed out: nobody");
 ok(staffRole(qaU, OWNERS) === null, "the qa role is not support: no account tools");
@@ -78,7 +78,7 @@ throws(() => cleanShot(durl("image/jpeg", Buffer.concat([JPG, Buffer.alloc(SHOT_
 
 /* ---------- the function, end to end ---------- */
 const users = new Map([
-  ["u-own", { id: "u-own", email: "shane@x.io", confirmed_at: C, app_metadata: {} }],
+  ["u-own", { id: "u-own", email: "owner@x.io", confirmed_at: C, app_metadata: {} }],
   ["u-qa", qaU],
   ["u-qa2", { id: "u-qa2", email: "qa2@x.io", confirmed_at: C, app_metadata: { roles: ["qa"] } }],
   ["u-unconf", { id: "u-unconf", email: "un@x.io", app_metadata: { roles: ["qa"] } }],

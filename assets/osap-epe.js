@@ -1,4 +1,4 @@
-/* AXIOM OSAP: Emergency Personnel Evacuation (EPE), phase 1 (Shane 2026-10-03, design doc "Emergency Personnel Evacuation:
+/* AXIOM OSAP: Emergency Personnel Evacuation (EPE), phase 1 (owner 2026-10-03, design doc "Emergency Personnel Evacuation:
    design proposal", decisions 1-4 "go with defaults").
    The question it answers: higher directs evacuation of U.S. personnel from this point; what are the ways out?
    - Opens from the Evac toolbar button, "Evacuate from here" on the long-press ring (that point is the origin) and the Route
@@ -158,7 +158,7 @@
     draw(); fitPlan();
     var h = el.querySelector("h2"); if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); }
   }
-  /* Shane 19 Nov: "i want full screen to be legit full screen" (he chose both): Map full screen puts the map over the whole
+  /* owner 19 Nov: "i want full screen to be legit full screen" (he chose both): Map full screen puts the map over the whole
      screen, over OSAP's header, lists and toolbars, and asks the browser for full screen so its own bars go too (an iPhone's
      Safari has no full screen for a page: there the map still fills the page). This panel folds to its small bar on top; Exit
      full screen, Esc or closing the planner brings everything back. */
@@ -183,7 +183,7 @@
   /* Esc (or the browser's own exit) leaves the browser's full screen: leave ours with it */
   ["fullscreenchange", "webkitfullscreenchange"].forEach(function (ev) { D.addEventListener(ev, function () { if (!(D.fullscreenElement || D.webkitFullscreenElement) && D.documentElement.classList.contains(FS_CLS) && D.documentElement.getAttribute("data-epe-fsapi") === "1") mapFs(false); D.documentElement.setAttribute("data-epe-fsapi", (D.fullscreenElement || D.webkitFullscreenElement) ? "1" : "0"); }); });
   /* the planner opens as the full-height side panel beside the map; a tap on Full in its bar makes it cover the whole screen
-     (Shane 19 Nov, "Both"), and Map, Half or closing it puts it back */
+     (owner 19 Nov, "Both"), and Map, Half or closing it puts it back */
   D.addEventListener("click", function (e) {
     var b = e.target && e.target.closest && e.target.closest("#epe .osheet-h [data-osheet-go]"); if (!b) return;
     var g = b.getAttribute("data-osheet-go");
@@ -469,7 +469,7 @@
 
   /* ---------- the corridor and the air and sea nodes in it (phase 3) ---------- */
   function corr(o) { if (!o.corr) o.corr = { w: 2, at: {} }; if (!o.corr.at) o.corr.at = {}; return o.corr; }
-  /* Shane 19 Nov: "I need to be able to choose not to have a corridor": per route, kept with the plan (o.corr.none). No band or
+  /* owner 19 Nov: "I need to be able to choose not to have a corridor": per route, kept with the plan (o.corr.none). No band or
      circles on the map, no corridor made from the route, and the printout and CONOP say so. The width stays as the search
      distance for hazards, air and sea nodes and fuel near the line. */
   function noCorr(o) { return !!(o && o.corr && o.corr.none); }
@@ -1179,7 +1179,7 @@
       .then(function () { setTimeout(function () { W.OSAP_PDF.print({ title: "Evacuation route package: " + pk.name, root: w.document.body, win: w }); }, 300); });
   }
 
-  /* ---------- the plan as a CONOP (Shane 19 Nov: "i want to be able to export this info as a CONOP") ----------
+  /* ---------- the plan as a CONOP (owner 19 Nov: "i want to be able to export this info as a CONOP") ----------
      The standard five paragraphs (situation, mission, execution, sustainment, command and signal) filled from the plan as it
      stands: routes by PACE role, phases from the primary route's checkpoints and phase lines, the analyst's control measures,
      ground-to-air signals, fuel and air options, and the ground. OSAP fills only what the plan holds; intent, timings, triggers,
@@ -1471,7 +1471,7 @@
       .sort(function (x, y) { return x.m - y.m; }).slice(0, 30);
   }
 
-  /* ---------- the evacuation map: control measures, directions and areas to avoid (Shane 2026-11-05) ----------
+  /* ---------- the evacuation map: control measures, directions and areas to avoid (owner 2026-11-05) ----------
      The analyst's own graphics on the plan, drawn on the map, in the printed package (with a map) and in the KML:
      checkpoints (CP), ground and air extraction points (GXP, AXP), phase lines (PL), the evacuation corridor and areas to
      avoid. OSAP never places, names or moves one. Points are NATO 2525D control measure symbols where OSAP has one
@@ -1487,7 +1487,7 @@
     ["pl", "Phase line", "PL", "line"], ["corr", "Evacuation corridor", "CORRIDOR", "area"], ["avoid", "Area to avoid", "AVOID", "area"]];
   var CM = {}; CM_T.forEach(function (t) { CM[t[0]] = { n: t[1], ab: t[2], g: t[3] }; });
   var CM_COL = { gtas: "#e8590c", pt: "#7048e8", cp: "#212529", gxp: "#2b8a3e", axp: "#1864ab", pl: "#111111", corr: "#1c7ed6", avoid: "#c92a2a" };
-  /* Shane 19 Nov: "i want to be able to customize the colors of the map items..ie the corridor, phase lines, etc": a color
+  /* owner 19 Nov: "i want to be able to customize the colors of the map items..ie the corridor, phase lines, etc": a color
      the analyst picks for one item (plan.col[id]) wins over one picked for its folder (plan.fcol[folder key]), which wins
      over the kind's own. Kept with the plan, so the map, printout, CONOP map and KMZ all carry it. Only #rrggbb is taken. */
   var COL_FOLD = { routes: 1, band: 1, pl: 1, xp: 1, mypt: 1, gtas: 1, corr: 1, avoid: 1 };
@@ -1601,7 +1601,7 @@
     }
     return Lf.concat(Rt0.reverse());
   }
-  /* ---------- the ground: the plan described by what a person sees there (Shane 19 Nov: "all the aspects of the plan need to be
+  /* ---------- the ground: the plan described by what a person sees there (owner 19 Nov: "all the aspects of the plan need to be
      geographically explained", corridor borders and phase lines on recognizable features). One OpenStreetMap query round the
      plan's lines for towns and villages, rivers and canals, railways, main roads, peaks and ridges; held for this session
      only (S.geoF), never kept with the plan. The text each item gets is kept (plan.geo), with when and from what. Everything
@@ -1946,7 +1946,7 @@
     if (k === "avoid") roundAll(x.name + " added. ");
     return x;
   }
-  /* one corridor round every route (Shane 19 Nov: "i want to be able to have all the routes inside the corridor if i want"):
+  /* one corridor round every route (owner 19 Nov: "i want to be able to have all the routes inside the corridor if i want"):
      the routes with a PACE role (every route when none has one yet), skipping a route set to No corridor, wrapped in one
      outline the widest set width beyond the outermost lines (a convex hull, so the ground between routes is inside too) */
   function allRoutes(p) { var r = p.opts.filter(function (o) { return o.role; }); return (r.length ? r : p.opts).filter(function (o) { return !noCorr(o) && o.route && o.route.coords && o.route.coords.length > 1; }); }
@@ -2182,7 +2182,7 @@
       var col = cmC(x, pl), av = x.k === "avoid";
       var pg = L.polygon(x.pts, { color: col, weight: av ? 2.5 : 2, dashArray: av ? null : "10 6", fillColor: col, fillOpacity: av ? 0.18 : 0.06, className: av ? "epeavoid" : "epecorr2", interactive: true })
         .bindTooltip(E((av ? "Area to avoid: " : "Evacuation corridor: ") + x.name + (live0 ? " (tap to move its corners)" : "")), { sticky: true }).addTo(lyr);
-      /* Shane 19 Nov: "when i try to select the route it always selects the corridor": the map draws on one canvas and a tap
+      /* owner 19 Nov: "when i try to select the route it always selects the corridor": the map draws on one canvas and a tap
          goes to the topmost shape under it, so areas go to the back: routes, lines and points win where they overlap, and
          the area still takes a tap on open ground */
       if (pg.bringToBack) pg.bringToBack();
@@ -2247,7 +2247,7 @@
     function tx(at, t, col, o) { o = o || {}; return '<text x="' + at[0] + '" y="' + at[1] + '" fill="' + col + '" font-size="' + (o.fs || 11) + '" font-weight="700" text-anchor="' + (o.anchor || "start") + '" stroke="#fff" stroke-width="3" paint-order="stroke">' + E(t) + "</text>"; }
     /* labels go on after every line and marker, each in the first free spot round its marker (right, left, above, below, the
        corners), never over another label or marker; one with no room becomes a numbered tag listed under the map
-       (Shane 19 Nov: "this map from the conop it terrible") */
+       (owner 19 Nov: "this map from the conop it terrible") */
     var occ = [], labels = [], key = [], used = {}, skipped = 0;
     function hit(bx) { return bx[0] < 3 || bx[1] < 3 || bx[2] > Wd - 3 || bx[3] > Ht - 3 || occ.some(function (o) { return bx[0] < o[2] && bx[2] > o[0] && bx[1] < o[3] && bx[3] > o[1]; }); }
     function mark(v, r) { occ.push([v[0] - r, v[1] - r, v[0] + r, v[1] + r]); }
@@ -2407,7 +2407,7 @@
   }
 
   /* ---------- the window ---------- */
-  /* Shane 19 Nov: "when I click on anything in the side pannel for evacuation it always snaps me back to the top": every
+  /* owner 19 Nov: "when I click on anything in the side pannel for evacuation it always snaps me back to the top": every
      render replaces the scrolling box, so its place is kept across the redraw (the window's own place too) */
   function render() {
     var el = box(), ob = el.querySelector(".epebox"), was = !!S.active, top = ob ? ob.scrollTop : 0, top2 = el.scrollTop;
@@ -2451,7 +2451,7 @@
       '<p id="epe-msg" class="obs" role="status">' + E(S.msg) + "</p></section>";
     var full = S.full && p ? '<div class="epefull" role="alert"><b>Not saved.</b> This browser has no room left for OSAP, so this plan is only on screen and is lost if the page reloads or closes. ' +
       "Delete plans or route packages you no longer need (the × buttons below), and OSAP saves this one straight away.</div>" : "";
-    /* Shane 19 Nov: "i dont see an option to turn off the lables...or to put things into folders": the tree sat folded far down
+    /* owner 19 Nov: "i dont see an option to turn off the lables...or to put things into folders": the tree sat folded far down
        the panel, so the Labels switch and a Folders button now sit at the top whenever a plan is open */
     var quick = p ? '<div class="epequick"><label class="epelblall"><input type="checkbox" data-ep-lblall' + (lblAll() ? " checked" : "") + '> Labels on the map</label>' +
       '<button type="button" data-ep="folders">Folders and show switches</button>' +
@@ -2483,7 +2483,7 @@
   }
   /* every kind of map item the plan draws, switchable; the along-route layers are the same switches as in each option's check */
   function showHtml() { return S.plan ? treeHtml(S.plan) : ""; }
-  /* ---------- the plan's items as a folder tree (Shane 19 Nov: "organized by folder ... turn them on or off by groups or
+  /* ---------- the plan's items as a folder tree (owner 19 Nov: "organized by folder ... turn them on or off by groups or
      individually", "turn the labels on or off too"). Folder show switches are this device's (osap-epe-show, as before);
      an item's own switch and label switch, folder label switches and the analyst's own folders are kept with the plan
      (plan.hide, plan.nolbl, plan.flbl, plan.folders, cm item .fold). The master Labels switch is this device's. Screen only:
@@ -3013,7 +3013,7 @@
       "#epe .epebox{background:var(--surface,#fff);color:var(--ink,#1d2329);width:min(760px,100%);border-radius:8px;box-shadow:0 8px 30px rgba(0,0,0,.35);padding:0 14px 14px;font-size:13px;line-height:1.4}" +
       "html.epe-mapfs.epe-mapfs #map,html.phone.epe-mapfs.epe-mapfs #map{position:fixed!important;left:0!important;top:0!important;right:0!important;bottom:0!important;width:100vw!important;height:100vh!important;height:100dvh!important;z-index:3900!important;margin:0!important;border:0!important}" +
       "#epe-fsx{position:fixed;top:max(10px,env(safe-area-inset-top));right:10px;z-index:4100;min-height:36px;padding:0 12px;border-radius:999px;border:0;background:#111;color:#fff;font:600 13px system-ui,sans-serif;box-shadow:0 2px 10px rgba(0,0,0,.4);cursor:pointer}#epe-fsx[hidden]{display:none}" +
-      /* Full: the planner over the whole screen, edge to edge (Shane 19 Nov, "Both") */
+      /* Full: the planner over the whole screen, edge to edge (owner 19 Nov, "Both") */
       "@media (min-width:701px){html.epe-fullwin:not(.pn-win-float) #epe.osheet.osheet-on[data-osheet=full]:not([hidden]){left:0!important;right:0!important;top:0!important;bottom:0!important;width:100vw!important;max-width:none!important;height:100vh!important;transform:none!important;z-index:4050!important}" +
       "html.epe-fullwin:not(.pn-win-float) #epe.osheet.osheet-on[data-osheet=full]:not([hidden])>*{box-shadow:none!important}html.epe-fullwin #epe.osheet-on[data-osheet=full] .epebox{width:100%!important;max-width:none!important}}" +
       "#epe .epequick{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0;padding:6px 8px;border:1px solid var(--line,#d5dbe1);border-radius:6px}#epe .epequick label{display:inline-flex;gap:6px;align-items:center;min-height:32px;font-weight:600}#epe .epequick input{width:18px;height:18px;margin:0}" +

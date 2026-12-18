@@ -1,4 +1,4 @@
-// Headless check of Draw, the planning graphics tool (Shane 2026-11-07: "I need to be able to draw on the map ie add shapes and
+// Headless check of Draw, the planning graphics tool (owner 2026-11-07: "I need to be able to draw on the map ie add shapes and
 // items for planning purposes"), assets/osap-draw.js:
 //  - a Draw button on the map toolbar (and Plans > Map drawing) opens a palette: lines and arrows, areas, ranges, labels and
 //    2525D control measure points;

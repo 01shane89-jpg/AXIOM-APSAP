@@ -1,10 +1,10 @@
-// What happened to each QA note (Shane 2026-12-06: "Daily check and run the fixes. They still go to Kelsea and even tell her
+// What happened to each QA note (owner 2026-12-06: "Daily check and run the fixes. They still go to the ops lead and even tell her
 // what you fixed and she can click and see if the fix held").
 //
 // A QA note (tools/qa_notes.mjs) is never changed. What happens to it is a separate, append-only list of records in the
 // Netlify Blobs store "osap-qa-fixes" (netlify/functions/osap-qa-fixes.mjs), each one attributable to who made it:
 //   fix      the daily QA run (Claude) wrote a fix for the note: the pull request number and one plain sentence
-//   reply    the daily run answered the note without code: not a bug, a question answered, a duplicate, needs Shane, ...
+//   reply    the daily run answered the note without code: not a bug, a question answered, a duplicate, needs owner, ...
 //   verdict  the tester checked the fix on the live app: "held" closes the note, "broken" reopens it for the next run
 // Who may write which record is decided by which server token the caller holds, never by what the body says:
 //   QA_RUN_TOKEN    the daily run: reads notes, writes fix and reply records. It cannot write a verdict.
@@ -13,7 +13,7 @@
 // Whether a fix is merged and live is never taken from a record: it is read from GitHub (the pull request) and from the live
 // site's /build.json (tools/netlify_build.mjs), so the page can only say "live" once the deploy really carries the fix.
 //
-// Kelsea sees these records. They must never name an owner-only locked feature (tools/locked.mjs): makeFix and makeReply
+// the ops lead sees these records. They must never name an owner-only locked feature (tools/locked.mjs): makeFix and makeReply
 // refuse text that does, and the QA checklist never lists one, so a tester's note is never about one.
 import { LOCKED } from "./locked.mjs";
 
@@ -113,7 +113,7 @@ const REPLY_WORDS = {
   answered: "Answered.",
   duplicate: "Same problem as another note; it is followed there.",
   "cant-reproduce": "Could not make it happen. If you see it again, add a note with the steps.",
-  "needs-shane": "Waiting for Shane to decide.",
+  "needs-shane": "Waiting for owner to decide.",
   later: "Noted for later; not fixed yet.",
 };
 

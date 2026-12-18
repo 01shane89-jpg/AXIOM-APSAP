@@ -1,4 +1,4 @@
-/* AXIOM OSAP Terrain analysis (Shane 2026-10-03): what the ground lets an observer see. Three tools in one panel:
+/* AXIOM OSAP Terrain analysis (owner 2026-10-03): what the ground lets an observer see. Three tools in one panel:
    - Viewshed: the ground an observer can see, with a line-of-sight card and terrain profile for any point inside it and the
      skyline (the highest ground angle in every direction).
    - Reverse viewshed: the ground from which a point can be seen. Line of sight is the same straight line both ways, so it is

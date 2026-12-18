@@ -2,7 +2,7 @@
 // All reports (the Timeline) opens with hundreds of reports in its list and nothing drawn: a first open looked broken (design
 // review, 17 Nov 2026). On Thailand with nothing ticked the note shows, its button opens the data sets list, and its close button
 // hides it for the tab; with a data set ticked there is no note (negative).
-// Since 18 Dec 2026 the note is never over the map (Shane: "This popup ... is annoying. Let's not have that type of popup on the
+// Since 18 Dec 2026 the note is never over the map (owner: "This popup ... is annoying. Let's not have that type of popup on the
 // map"): it sits at the top of the Details panel, which on a phone is the drag-up list sheet whose bar repeats it. Its phone buttons
 // are at least 40 px tall. External hosts are blocked. Run from the repo root: node tests/empty_map_hint_smoke.mjs (needs playwright)
 import { createServer } from "node:http";

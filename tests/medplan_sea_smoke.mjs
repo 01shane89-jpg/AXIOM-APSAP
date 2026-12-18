@@ -1,4 +1,4 @@
-// Headless check of the Medical plan from a point at sea (Shane 2026-10-05: "I tried to make it do a med plan from the sea and
+// Headless check of the Medical plan from a point at sea (owner 2026-10-05: "I tried to make it do a med plan from the sea and
 // it gave me a ground evac option"). The plan is opened in the Andaman Sea south-west of Phuket, on Ko Phi Phi (an island the
 // coastline outlines leave out) and in the open ocean west of the Nicobars. Overpass, OSRM, Valhalla, Open-Meteo and Wikidata
 // are answered by fixed test data; the coastline outlines (assets/regions) and the ports layer (data/infra/<cc>/port.json)

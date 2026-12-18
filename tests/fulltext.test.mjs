@@ -86,7 +86,7 @@ t("White House statements and remarks, and UK written ministerial statements thr
   assert.deepEqual(w.blocks.map((b) => b.k), ["h", "p"]); assert.ok(!/Menu|Footer|Official photo/.test(JSON.stringify(w)));
   assert.ok(API_PREFIXES.every((p) => /^https:\/\/[^/]+\/api\//.test(p)));
 });
-t("Kremlin (Shane 27 Nov: plain http for this publisher only): readouts and transcripts, article body, date", () => {
+t("Kremlin (owner 27 Nov: plain http for this publisher only): readouts and transcripts, article body, date", () => {
   assert.equal(ruleFor("http://en.kremlin.ru/events/president/news/81350").id, "kremlin");
   assert.equal(ruleFor("https://kremlin.ru/events/president/transcripts/81342").id, "kremlin");
   for (const u of ["http://en.kremlin.ru/about/copyrights", "http://en.kremlin.ru:8080/events/president/news/1", "http://user@en.kremlin.ru/events/president/news/1", "http://evil.example/events/president/news/1",

@@ -452,7 +452,7 @@
   }
 
   /* ---------- the screen ---------- */
-  /* who is signed in and the plan, at the top of Today; a tap opens Plan and sign-in, where the upgrade is (Shane 2026-12-06:
+  /* who is signed in and the plan, at the top of Today; a tap opens Plan and sign-in, where the upgrade is (owner 2026-12-06:
      "a user name displayed at the top that says the user name and the tier they are using. they click on this and they can
      recieve the option to upgrade"). Only on the Netlify site, where there are plans (assets/osap-tier.js). */
   function acctHtml() {
@@ -461,14 +461,14 @@
     return '<button type="button" class="tdacct" data-acct title="' + esc("Signed in as " + a.email + ". " + a.tierName + " plan. " + (a.top ? "Tap for your plan and account" : "Tap to see the plans and upgrade")) + '">' +
       '<span class="tdau">' + esc(a.user) + '</span><span class="tdat">' + esc(a.tierName) + "</span>" + (a.top ? "" : '<span class="tdup">Upgrade</span>') + "</button>";
   }
-  /* Settings on Today too (Shane 2026-12-06: "settings button needs to be in the today page also"): the same panel as the map's
+  /* Settings on Today too (owner 2026-12-06: "settings button needs to be in the today page also"): the same panel as the map's
      gear (assets/osap-tidy.js), opened under this button */
   var GEAR = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>';
   function setHtml() {
     if (!window.OSAP_TIDY) return "";
     return '<button type="button" class="tdset" data-tdset aria-haspopup="menu" aria-expanded="false" title="Settings: your countries, map colors, units, location, offline maps, your plan, the user guide and more">' + GEAR + '<span>Settings</span></button>';
   }
-  /* Opening on the map, with an offer of Today (Shane 2026-12-07: "I think we open to the map and have a popup on opening that
+  /* Opening on the map, with an offer of Today (owner 2026-12-07: "I think we open to the map and have a popup on opening that
      will take them to the today page if they want"). Each fresh open of the app (assets/osap-start.js marks it, "osap-offer")
      lands on the map unless the person chose Today as their start screen (Today's footer); a small card under the header offers
      Today for the country on screen. "Don't show this again" keeps it away on this device (localStorage "osap-today-offer").

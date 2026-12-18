@@ -1,4 +1,4 @@
-/* AXIOM OSAP: every button shows it was pressed, and work that waits on the network shows a bar (Shane 2026-10-23: "make sure
+/* AXIOM OSAP: every button shows it was pressed, and work that waits on the network shows a bar (owner 2026-10-23: "make sure
    we have button feed back of some sort").
    - Pressed: buttons, tabs, map controls and menu rows take a tint of their own text colour while held (so it shows on
      every theme and never moves the layout). Phones only paint a held state when the page listens for touches, hence the empty listener.
@@ -55,7 +55,7 @@
   };
 })();
 
-/* Button to progress (Shane 2026-12-18, "Yes" to button to progress): a long job started by a button (an export, a report
+/* Button to progress (owner 2026-12-18, "Yes" to button to progress): a long job started by a button (an export, a report
    build) shows its progress in that button, not behind a spinner. OSAP_PROGRESS(button) returns {step, done, fail, reset}:
    the button is disabled, its label says the current stage, its fill shows how far the job has got, and done() shows "Done"
    briefly before the button turns back. The fill only moves when the caller says how far the job is, so it never runs ahead

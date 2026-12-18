@@ -1,6 +1,6 @@
 // Published fact checks from the Google Fact Check Tools API (ClaimReview records that fact-checking outlets publish), registered
 // into the dense open-data run. Added 27 Nov 2026 from the OSINT Framework comparison. SWITCHED OFF until a key exists: the feed
-// is only registered when the GOOGLE_FACTCHECK_KEY secret is set (Shane sets it; see the PR). The key goes in the
+// is only registered when the GOOGLE_FACTCHECK_KEY secret is set (owner sets it; see the PR). The key goes in the
 // x-goog-api-key header, never in a URL, so it cannot reach logs or probe samples.
 // OSAP never rules a claim true or false: each item says which outlet rated it and how, in that outlet's words. The person or
 // account who made the claim is never named (claimants are often private social-media users); only the claim text, the outlet,

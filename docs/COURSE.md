@@ -4,7 +4,7 @@ Short video lessons on using OSAP, played in the user guide's **Course: video le
 
 ## Who gets which lesson
 
-Shane, 7 Dec 2026: lessons come with the plans "according to what features the plan includes". His pick on the card was **Intro free, rest by feature**:
+owner, 7 Dec 2026: lessons come with the plans "according to what features the plan includes". His pick on the card was **Intro free, rest by feature**:
 
 - Lesson 1 is free for every signed-in account.
 - Every other lesson needs Mid at least. A lesson needs Full when the feature it teaches needs Full (`tools/tiers.mjs`).
@@ -34,7 +34,7 @@ The release download links are public, in the same way the unsealed paid data fi
 
 ## Publishing a lesson
 
-1. The lesson is reviewed and OK'd. Kelsea reviews them, as Shane asked on 7 Dec. Her task is on the team board.
+1. The lesson is reviewed and OK'd. The ops lead reviews them, as owner asked on 7 Dec. Her task is on the team board.
 2. Upload the 720p MP4 and the poster to the `course-v1` release, named by lesson id.
 3. Set `ready: true` for the lesson in `tools/course.mjs`, then open a PR.
 

@@ -3,14 +3,14 @@
       or Today calls window.OSAP_BOOT.done(), so the map never flashes up first. OSAP_BOOT.show(cc, label, name) puts the cover
       back just before the page reloads for another country. The cover also goes by itself after 15 seconds. If the page ships
       its own #osap-boot, that one is used and this cover is not added.
-   2. The start screen: every fresh open of the app lands on the map, with a small offer of Today (Shane 2026-12-07, "open to the
+   2. The start screen: every fresh open of the app lands on the map, with a small offer of Today (owner 2026-12-07, "open to the
       map and have a popup on opening that will take them to the today page"; assets/osap-today.js), or on the Today home screen
       when the person chose Today as the start screen (Today's footer, localStorage "osap-home"), not on the tab that
       was open last time. A fresh open is a new tab or app launch (this tab's sessionStorage has no "osap-today" yet). A link
       that names a country keeps that country; a plain open uses the person's choice: the last country viewed on this device
       (localStorage "osap-last-cc") when it is one of My countries or none are pinned, else the first of My countries
       ("osap-mycc", assets/osap-mycountries.js); with nothing chosen it starts on World ("ww", the whole map,
-      every country's most-covered stories and the global feeds; Shane 2026-11-15, on every device since 2026-11-29). The tab part of the address is dropped. When the user chose "Map" as the start screen, Today does not open but the
+      every country's most-covered stories and the global feeds; owner 2026-11-15, on every device since 2026-11-29). The tab part of the address is dropped. When the user chose "Map" as the start screen, Today does not open but the
       country is picked the same way and the tab is kept.
    Neither applies to alert links (?wopen=) or the hidden scan frames (?watchscan=). */
 (function () {
@@ -42,10 +42,10 @@
   if (mine) try { sessionStorage.setItem("osap-loc-go", "1"); } catch (e) {}
   /* the country a fresh open starts on. The page reads a country only from "cc/tab". A link that names a country wins; then
      "Use my location"; then the person's choice: the last country viewed when it is one of My countries, or when none are
-     pinned; otherwise the first of My countries (Shane 2026-11-23 "even with countries set their account still defaults to
+     pinned; otherwise the first of My countries (owner 2026-11-23 "even with countries set their account still defaults to
      Thailand"; "osap-last-cc" is saved on every open, so an open that once fell back to Thailand used to keep them there).
      Nothing chosen is World, on every device, from both start screens (Today and Map), and for an old bare "#tab" link
-     (Shane 2026-11-29 "the opening OSAP on Thailand thing still not fixed": until then a device that had saved any setting
+     (owner 2026-11-29 "the opening OSAP on Thailand thing still not fixed": until then a device that had saved any setting
      but no country, and every Map start screen with no country, still opened on Thailand and then kept it as the last
      country; tests/home_country_smoke.mjs) */
   function startCc() {
@@ -55,7 +55,7 @@
     if (h0.length === 1 && /^[a-z]{2}$/.test(h0[0])) return h0[0];
     last = typeof last === "string" && CCRE.test(last) ? last : "";
     var pins = my && Array.isArray(my.pins) ? my.pins.filter(function (c) { return typeof c === "string" && CCRE.test(c); }) : [];
-    /* once per device (Shane 2026-11-26 and 2026-11-29): a saved last country of Thailand with no My countries is what the old
+    /* once per device (owner 2026-11-26 and 2026-11-29): a saved last country of Thailand with no My countries is what the old
        Thailand default saved (every open before 2026-11-15, and until 2026-11-29 any device with settings but no country), so
        it is not taken as a choice: it becomes World, once. Anyone who then picks Thailand keeps it from the next open on.
        Only where a last country is saved, so a new device stays free of OSAP keys for the first-run setup in
@@ -137,7 +137,7 @@
     var st = document.createElement("style");
     st.textContent = "#osap-boot{position:fixed;inset:0;z-index:300000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#000;color:#9fb3c8;font:13px/1.4 system-ui,-apple-system,sans-serif;transition:opacity .25s}" +
       "#osap-boot.gone{opacity:0;pointer-events:none}" +
-      /* the logo stands still (Shane 2026-12-18: the spin hesitated and looked cheap) */
+      /* the logo stands still (owner 2026-12-18: the spin hesitated and looked cheap) */
       "#osap-boot img{width:min(46vw,220px);height:auto}";
     document.documentElement.appendChild(st);
     var d = document.createElement("div"), t = null;

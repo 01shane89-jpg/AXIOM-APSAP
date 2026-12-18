@@ -1,4 +1,4 @@
-// Headless check of the help chat (assets/osap-help.js; Shane 2026-12-13 "place the chatbox on the bottom right in the desk top
+// Headless check of the help chat (assets/osap-help.js; owner 2026-12-13 "place the chatbox on the bottom right in the desk top
 // view"): on a desktop it sits at the bottom right as a Help button, opens to the panel, asks the server and shows the answer
 // with its buttons; an answer's text is shown as text, never as markup; "Take me to" rings the toolbar button without pressing it;
 // "Read in the guide" opens that guide section; the buttons change no saved data and no setting; minimize returns to the button
@@ -56,7 +56,7 @@ const saved = (pg) => pg.evaluate(() => { const o = {}; for (let i = 0; i < loca
   const before = await saved(pg);
   await pg.click("#helpchat .hc-fab");
   ok(await pg.isVisible("#helpchat .hc-panel") && (await pg.evaluate(() => document.activeElement && document.activeElement.id)) === "hc-in", "desktop: opens the panel with the question box focused");
-  ok(!(await pg.$("#helpchat .hc-chip")) && (await pg.textContent("#helpchat .hc-intro p")).trim() === "Ask how to find or use anything in OSAP.", "clean: one short line, no extra words (Shane 13 Dec)");
+  ok(!(await pg.$("#helpchat .hc-chip")) && (await pg.textContent("#helpchat .hc-intro p")).trim() === "Ask how to find or use anything in OSAP.", "clean: one short line, no extra words (owner 13 Dec)");
   await pg.fill("#hc-in", "How do I measure a distance?");
   await pg.press("#hc-in", "Enter");
   await pg.waitForSelector("#helpchat .hc-b", { timeout: 5000 });
@@ -102,7 +102,7 @@ const saved = (pg) => pg.evaluate(() => { const o = {}; for (let i = 0; i < loca
 }
 
 /* ---------- phone ---------- */
-// Shane 2026-12-17 ("the help button is infront of the pannel"): the floating ? lay over the Timeline and Reports cards when
+// owner 2026-12-17 ("the help button is infront of the pannel"): the floating ? lay over the Timeline and Reports cards when
 // the list sheet was pulled up. Now it sits in the sheet's bar, so at every sheet height it is inside the bar and over no list
 // row; with no bar on screen (full-screen map) it floats beside the toolbar's foot as before.
 {

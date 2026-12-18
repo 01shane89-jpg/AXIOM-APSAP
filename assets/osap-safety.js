@@ -1,4 +1,4 @@
-/* AXIOM OSAP: Settings > Staying hidden online (Shane 2026-10-20, for users who must stay digitally secure: "Do all of it").
+/* AXIOM OSAP: Settings > Staying hidden online (owner 2026-10-20, for users who must stay digitally secure: "Do all of it").
    Plain guidance on hiding who and where you are while using OSAP, and one check: where OSAP's own server sees this device
    connecting from (netlify/edge-functions/osap-seen-from.js, the address and place every website already sees). If that is
    where the person really is, their connection is not hidden. No outside "what is my IP" service is asked, and the answer
@@ -73,7 +73,7 @@
   }
   function open() { build(); R.got = null; R.err = ""; render(); box.hidden = false; var c = box.querySelector('[data-safe="check"]'); if (c) c.focus(); }
   function close() { if (box) box.hidden = true; }
-  /* ---------- one-time Protected mode suggestion (Shane 2026-12-16: keep Protected mode opt-in, but make it easy to find).
+  /* ---------- one-time Protected mode suggestion (owner 2026-12-16: keep Protected mode opt-in, but make it easy to find).
      Shown once per device to a signed-in person with Protected mode off: a small card at the bottom, never in the way of the
      map. Turn on = the same switch as Settings (it reloads the page); Not now and Learn more both count as asked. Nothing is
      sent anywhere: the answer is only kept here (localStorage "osap-protect-offer"). Never on scan or headless pages. ---------- */

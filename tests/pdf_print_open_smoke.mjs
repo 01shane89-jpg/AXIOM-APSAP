@@ -1,4 +1,4 @@
-// Headless check that Export PDF never seems dead (assets/osap-pdf.js; Shane 2026-11-21: "Export to pdf in the weather brief is
+// Headless check that Export PDF never seems dead (assets/osap-pdf.js; owner 2026-11-21: "Export to pdf in the weather brief is
 // not responding"):
 //   - print() is called inside the tap itself, not from a timer afterwards (Safari on iPhone and iPad ignores a later one), for
 //     a bare page and for the weather brief's own Export PDF button (brief, easy read, detailed report, 5-day chart);

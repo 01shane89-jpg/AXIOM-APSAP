@@ -1,4 +1,4 @@
-/* AXIOM OSAP: outlet pictures through OSAP's own server (Shane 18 Dec 2026, "How are we protecting users from opening dangerous web
+/* AXIOM OSAP: outlet pictures through OSAP's own server (owner 18 Dec 2026, "How are we protecting users from opening dangerous web
    pages like .cn and others?"). A news story's picture (the outlet's feed thumbnail or its article's og:image, and YouTube video
    thumbnails) used to load straight from the outlet the moment a list was drawn, so every outlet, state media included, saw the
    reader's address and browser before any click. Every such picture now loads from /api/pic (netlify/edge-functions/osap-pic.js),

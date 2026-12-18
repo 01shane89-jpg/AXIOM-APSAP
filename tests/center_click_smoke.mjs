@@ -1,4 +1,4 @@
-// Headless check that choosing an item centers the map on it (Shane 2026-11-08: "when i click on an item it doesnt center the map
+// Headless check that choosing an item centers the map on it (owner 2026-11-08: "when i click on an item it doesnt center the map
 // on that item"). Before: a click on a report's map point opened the report but left the map where it was; pop-up items only nudged
 // into view. Checks: on a desktop, a real mouse click on a report point off to the side brings it to the middle of the map (zoom
 // kept); on a phone, a tap brings it to the middle of the map above the bottom sheet; a pop-up opened by code (a list row, a tool)

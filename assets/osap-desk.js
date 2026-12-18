@@ -1,11 +1,11 @@
-/* AXIOM OSAP: desktop layout, a left column with the analyst's own folder tree over the Data sets list (Shane 13 Dec 2026, sketch
+/* AXIOM OSAP: desktop layout, a left column with the analyst's own folder tree over the Data sets list (owner 13 Dec 2026, sketch
    "OSAP desktop layout": "the big change is the folder tree on the left. the user makes their own tree and adds the data layers
    and information/saved places as they see fit").
    On a wide desktop screen (1200 px and wider, not a phone) the page grid gains a column on the left of the map:
      - Saved layers: the My places tree (assets/osap-places.js #plc, moved in whole with OSAP_PLACES.mount). Its folders hold the
        analyst's own map items as before, and now also map layer switches, data sets and saved reports (references only). A
        folder's box turns everything in it on or off together.
-     - Map layers and Data sets were cards here from 13 to 17 Dec 2026; Shane asked for them back on the toolbar ("let's revert
+     - Map layers and Data sets were cards here from 13 to 17 Dec 2026; owner asked for them back on the toolbar ("let's revert
        back to those features staying on the toolbar", 17 Dec), so the data set list stays in the toolbar's Layers panel (CARDS).
    Nothing is copied and nothing new is stored: the tree is still "osap-places" (a workspace store, assets/osap-ws.js KEYS, so it
    follows the workspace, sync and shared cases), the data sets are still the page's own choice. The map, its toolbar on the right
@@ -44,7 +44,7 @@
     "#deskl .dkall{display:block;margin:8px 0 0;padding:2px 0;border:0;background:none;font:inherit;font-size:12.5px;font-weight:600;color:var(--accent);text-decoration:underline;text-underline-offset:2px;cursor:pointer}" +
     "#deskl .dklyr .dkt{font-size:10.5px;color:var(--muted);border:1px solid var(--line);border-radius:3px;padding:0 4px;margin-left:auto;white-space:nowrap}" +
     "#deskl .dkhd{display:flex;align-items:center;gap:6px;padding:8px 10px 4px 6px;flex:none}#deskl .dkhd h2{margin:0;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:16px;font-weight:700;letter-spacing:0;text-transform:none;color:var(--ink)}" +
-    /* each card folds to its heading (Shane 13 Dec: "make 3 and 4 collapsable and the data tree collapsable too") */
+    /* each card folds to its heading (owner 13 Dec: "make 3 and 4 collapsable and the data tree collapsable too") */
     "#deskl .dkcol{flex:none;width:24px;height:28px;padding:0;border:0;background:none;color:var(--muted);font:inherit;font-size:13px;cursor:pointer;border-radius:5px}#deskl .dkcol:hover{color:var(--ink);background:var(--surface2)}" +
     "#deskl .dkhd h2{cursor:pointer}#deskl .dksec.dkshut{flex:0 0 auto}#deskl .dksec.dkshut>.dkbody{display:none}#deskl .dksec.dkshut>.dkhd{padding-bottom:10px}" +
     "#deskl .dkhd .dkn{font-size:12.5px;color:var(--muted)}" +
@@ -78,7 +78,7 @@
     "#deskh{display:none}html.desk #deskh{display:flex;position:absolute;left:0;top:50%;z-index:1001;width:14px;height:48px;margin-top:-24px;align-items:center;justify-content:center;padding:0;border:1px solid var(--line);border-left:0;border-radius:0 7px 7px 0;background:var(--surface);color:var(--muted);font:inherit;font-size:12px;line-height:1;cursor:pointer;box-shadow:1px 1px 4px rgba(0,0,0,.18)}" +
     "html.desk #deskh:hover{color:var(--ink);width:18px}html.mapfull #deskh{display:none!important}" +
     "#deskl .dkflash{animation:dkflash 1.2s ease-out 1}@keyframes dkflash{0%{box-shadow:inset 0 0 0 3px var(--accent)}100%{box-shadow:inset 0 0 0 3px transparent}}" +
-    /* Shane 13 Dec 2026: "a clean UI. no extra words or buttons that don't do anything" */
+    /* owner 13 Dec 2026: "a clean UI. no extra words or buttons that don't do anything" */
     "#deskl #plc.plnone [data-pl=all1],#deskl #plc.plnone [data-pl=all0],#deskl #plc.plnone #plc-q,#deskl #plc.plnone .plio{display:none}" +
     "#deskl #desk-ds .dsclear:disabled{display:none}" +
     /* the satellite pictures are listed with the map layers in this layout; their ticks and opacity in the data set list are hidden here */
@@ -186,7 +186,7 @@
   function lySoon() { clearTimeout(lyT); lyT = setTimeout(function () { lyPaint(); dsCount(); }, 120); }
   function relayout() { handle(); dsCount(); lyPaint(); cardPaint(); if (W.OSAP_PANELS && W.OSAP_PANELS.apply) W.OSAP_PANELS.apply(); var m = map(); if (m && m.invalidateSize) { m.invalidateSize(); setTimeout(function () { m.invalidateSize(); }, 250); } }
   /* the data set list: index.html builds #ml-ds into the Layers panel once and only puts it back there when it has no home */
-  /* Shane 17 Dec 2026: "let's revert back to those features staying on the toolbar": Map layers and Data sets are no longer
+  /* owner 17 Dec 2026: "let's revert back to those features staying on the toolbar": Map layers and Data sets are no longer
      cards in this column; the data set list stays in the toolbar's Layers panel and the toolbar buttons open their own panels */
   var CARDS = false;
   function mountDs() {

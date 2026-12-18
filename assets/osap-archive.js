@@ -1,4 +1,4 @@
-/* AXIOM OSAP: Archive, the long-term news archive as its own section (Shane 2026-12-13: "Should we make this historical search
+/* AXIOM OSAP: Archive, the long-term news archive as its own section (owner 2026-12-13: "Should we make this historical search
    its own section in OSAP? Include Boolean logic and everything", then "index first, then the section"; layout approved from the
    UI deck v5, slides 35 desktop and 44 phone).
    One screen over the map, like Today: a Boolean search over every sealed day (1 Apr 2013 on: what OSAP collected, and GDELT's
@@ -31,7 +31,7 @@
   function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
 
-  /* ---------- Add to folder (Shane 14 Dec 2026: "when i find a report in the archive, can i add it to my folder tree?") ----------
+  /* ---------- Add to folder (owner 14 Dec 2026: "when i find a report in the archive, can i add it to my folder tree?") ----------
      A report filed in one of the analyst's folders (assets/osap-places.js, key "ar:<first 32 hex of its SHA-256>"). The folder tree
      keeps only the reference; the record as the archive answered it (headline, outlet, time, links, sealed day, release, day file
      and record SHA-256) is kept here, in this browser only, so the tree can show and reopen it. A copy of the sealed record's

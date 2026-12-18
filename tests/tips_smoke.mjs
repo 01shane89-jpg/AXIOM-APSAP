@@ -3,7 +3,7 @@
 // rings it and Open it presses it; Next tip shows another; a tool just used queues its follow-up; tips never show over an open
 // window; Turn off tips stops them and Settings turns them back on; every tip names a real toolbar button and a real guide
 // section; the guide's Show me in the app opens the ring; the card and the ring fit a phone. Desktop and phone.
-// Covered targets (Kelsea's iPhone, 19 Nov: the timeline sheet was up and step 2 ringed a news row): with the phone's list sheet
+// Covered targets (the ops lead's iPhone, 19 Nov: the timeline sheet was up and step 2 ringed a news row): with the phone's list sheet
 // raised, a menu open or an info box open, every step's ring sits on its own button with nothing over it; Esc puts the sheet
 // back; no tip or tour offer shows while the sheet is raised.
 // Run from the repo root: node tests/tips_smoke.mjs   (needs the playwright package and Chromium)
@@ -198,7 +198,7 @@ const inside = (a, b, pad = 6) => a && b && a.left <= b.left + pad && a.top <= b
   await box.check();
   ok(await p.evaluate(() => window.OSAP_TIPS.on()), "ticking Show tips turns them back on");
   await p.keyboard.press("Escape");
-  // closing a tip with its x turns tips off and they stay off (Shane 6 Dec: "should turn off if the user closed out of it")
+  // closing a tip with its x turns tips off and they stay off (owner 6 Dec: "should turn off if the user closed out of it")
   await p.evaluate(() => window.OSAP_TIPS.show("search"));
   await p.click('#tipcard [data-tk="x"]');
   ok(await p.evaluate(() => !window.OSAP_TIPS.on() && JSON.parse(localStorage.getItem("osap-tips")).off === true), "closing a tip with x turns tips off and remembers it");
@@ -227,7 +227,7 @@ const inside = (a, b, pad = 6) => a && b && a.left <= b.left + pad && a.top <= b
   ok(dm.length === 12, "the desktop tour shows all 12 steps", dm.map((s) => s.n));
   ok(dm.slice(0, -1).every((s) => s.hole && s.target), "desktop: every ring is on its own button, nothing over it", dm.map((s) => s.n + " " + s.top));
   await p.keyboard.press("Escape");
-  // tour progress: what the user has and has not toured (Shane 19 Nov)
+  // tour progress: what the user has and has not toured (owner 19 Nov)
   await p.evaluate(() => { window.OSAP_TIPS.close(); localStorage.removeItem("osap-tips"); });
   let pr = await p.evaluate(() => window.OSAP_TIPS.progress());
   ok(pr.total === 12 && pr.seen === 0 && pr.next === 1 && pr.steps.every((x) => x.id && x.name), "progress: nothing toured yet", pr);
@@ -301,7 +301,7 @@ const inside = (a, b, pad = 6) => a && b && a.left <= b.left + pad && a.top <= b
   ok(off.length === 0, "every callout fits the phone screen", off);
   await p.keyboard.press("Escape");
 
-  // the list sheet raised over the map (as on Kelsea's iPhone): no tip or offer over it
+  // the list sheet raised over the map (as on the ops lead's iPhone): no tip or offer over it
   await p.evaluate(() => { localStorage.removeItem("osap-tips"); window.ASAP_PHONE.setSheet("full"); });
   await p.waitForTimeout(400);
   await p.evaluate(() => window.OSAP_TIPS.check());

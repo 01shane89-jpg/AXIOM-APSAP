@@ -1,4 +1,4 @@
-// Tip and cue (rules tipcue-v1 in assets/osap-tipcue-lib.js, Shane 16 Dec 2026): every hour, for every aircraft gone quiet
+// Tip and cue (rules tipcue-v1 in assets/osap-tipcue-lib.js, owner 16 Dec 2026): every hour, for every aircraft gone quiet
 // (live-air/dark.json, airdark) and every ship gone quiet or back after a gap (live-ais/darkships.json, dark-v2), ask the
 // Sentinel-2, Landsat and (ships only) Sentinel-1 catalogs which passes saw its likely area while it was dark, whether each is
 // usable (share of the area seen, cloud), and when the next passes are expected while it is still dark. This is the automatic

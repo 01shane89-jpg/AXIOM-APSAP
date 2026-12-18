@@ -635,7 +635,7 @@
   document.addEventListener("keydown", function (e) { if (e.key === "Escape" && WK.open) closeWk(); });
 
   /* ---------- My work side panel ----------
-     (Shane 2026-11-01: "I want My places to be combined with My work and I want it to open to the left of the map. Make it a
+     (owner 2026-11-01: "I want My places to be combined with My work and I want it to open to the left of the map. Make it a
      drop down.") One panel that drops down on the left edge of the map, with two drop-down sections:
        - My places: the folder tree of assets/osap-places.js (#plc, moved in here whole, so folders, tick boxes, Show all /
          Hide all, Move, Go to and Save to folder all work as before);
@@ -739,7 +739,7 @@
     e.stopPropagation(); dockClose();
   });
 
-  /* ---------- Save to folder: a report saved and filed in one of the analyst's folders (assets/osap-places.js, Shane 13 Dec 2026:
+  /* ---------- Save to folder: a report saved and filed in one of the analyst's folders (assets/osap-places.js, owner 13 Dec 2026:
      "how do we save a report to add it to the file tree on the left?"). Choosing a folder here, or dropping a report card on a
      folder, saves the report (as Save does) and files it there; nothing else changes. ---------- */
   function folders() { var P = window.OSAP_PLACES; try { return P && P.state ? P.state().folders : []; } catch (e) { return []; } }

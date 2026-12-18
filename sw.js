@@ -727,7 +727,7 @@ const store = (u) => (isData(u) ? DATA : SHELL);
 // The saved copy of a page, app file or data file: this release's own cache first, then the NEWEST older release still kept.
 // caches.match() alone looks through the caches oldest first, so with no signal a phone that had not yet dropped earlier
 // releases (their warm-up stopped before it finished, as iOS does) got the OLDEST saved page with this release's scripts: the
-// header came up untidied, with the raw Period, Credits, Country brief and Light/Gray/Dark buttons (Shane, 10 Dec 2026, airplane
+// header came up untidied, with the raw Period, Credits, Country brief and Light/Gray/Dark buttons (owner, 10 Dec 2026, airplane
 // mode). tests/sw_offline_shell_smoke.mjs
 async function saved(req) {
   // ignoreVary: one copy is kept per address, so the request headers it was saved with (Vary: Accept-Encoding from the host)

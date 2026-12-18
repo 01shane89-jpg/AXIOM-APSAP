@@ -1,4 +1,4 @@
-/* AXIOM OSAP: a "Leaving OSAP" card before a higher-risk site opens (Shane 18 Dec 2026, "How are we protecting users from opening
+/* AXIOM OSAP: a "Leaving OSAP" card before a higher-risk site opens (owner 18 Dec 2026, "How are we protecting users from opening
    dangerous web pages like .cn and others?", go on both fixes).
    OSAP links to every outlet it reads, state media of hostile governments included. Opening one shows that site, and through it
    that government, the reader's address and browser. Before any link or window to such a site opens, this card names the site and

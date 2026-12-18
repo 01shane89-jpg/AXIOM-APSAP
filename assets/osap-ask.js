@@ -1,4 +1,4 @@
-/* AXIOM OSAP: Ask about this country, on Today under the daily summary (Shane 2026-11-18 chose Claude Haiku 5.5 behind his key).
+/* AXIOM OSAP: Ask about this country, on Today under the daily summary (owner 2026-11-18 chose Claude Haiku 5.5 behind his key).
    Self-contained block loaded before assets/osap-today.js, which mounts it (window.OSAP_ASKQ.mount).
    - The question goes to OSAP's own server (netlify/functions/osap-ask.mjs) with the country code, nothing else. The server
      answers only from that country's daily summary sources, every sentence cited, and saves nothing (tools/ask_lib.mjs).
@@ -83,7 +83,7 @@
     var t = T();
     if (!t || cc === "ww") return;   // World: no card
     /* the plan loads after Today mounts this card when the app opens on Today, so asking OSAP_TIER.on() at once found no plan
-       and left the card hidden for good (Shane could not find Ask on 24 Nov 2026): wait for the plan first. No server (GitHub
+       and left the card hidden for good (owner could not find Ask on 24 Nov 2026): wait for the plan first. No server (GitHub
        Pages) still means no card. */
     var go = function () { if (!t.on || !t.on()) return; call(null).then(function (r) { st.on = !!r.on; render(); }).catch(function () {}); };
     if (t.ready && t.ready.then) t.ready.then(go, go); else go();

@@ -1,4 +1,4 @@
-/* AXIOM OSAP · Multi-sensor agreement (owner only; rules msscore-v1, tools/msscore_lib.mjs, Shane 16 Dec 2026).
+/* AXIOM OSAP · Multi-sensor agreement (owner only; rules msscore-v1, tools/msscore_lib.mjs, owner 16 Dec 2026).
    For each aircraft and ship the sweeps flagged as gone quiet: one line per other sensor OSAP runs (GPS-interference cells,
    identity tricks, tip-and-cue satellite passes, Sentinel-1 radar ships, the answer key), each saying agree, against, clear,
    an image to read, or did not look, and the counts. It lays the sensors out; it never grades anything or changes a grade.

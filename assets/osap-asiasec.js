@@ -1,4 +1,4 @@
-/* AXIOM OSAP · Asia security shortcuts on Today (Shane 2026-11-18: "use this data to drive our posting topics and product
+/* AXIOM OSAP · Asia security shortcuts on Today (owner 2026-11-18: "use this data to drive our posting topics and product
    development"; the Instagram data's other top family after satellite checks was Asia security: Thailand–Cambodia, jets
    scrambled). On an Asian country's Today screen, one card with three shortcuts, the country's own concern first:
    - Jets scrambled and ADIZ: the news pool's "air-intercepts" data set (tools/topics.json), opened in Today's news search

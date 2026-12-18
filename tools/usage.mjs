@@ -1,4 +1,4 @@
-// Feature use counts (Shane 2026-12-08, "do it", to "is there a metric that shows what users actually use in OSAP?").
+// Feature use counts (owner 2026-12-08, "do it", to "is there a metric that shows what users actually use in OSAP?").
 // Anonymous totals only: how many times a feature was opened or used each UTC day, by plan (Free, Mid, Full, Team).
 // No account id, email, IP address, device id or cookie is kept or sent, and no third-party analytics is used:
 //   - the page (assets/osap-usage.js) counts in memory and sends a small batch { c: { key: [opens, uses] } } now and then,

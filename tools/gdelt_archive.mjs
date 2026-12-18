@@ -13,7 +13,7 @@ import { manifestFrom, revOf, DAY_RE } from "./news_archive_lib.mjs";
 import { dayFiles, addEvents, rowsOf, daysTodo, a3Map, unzipFirst } from "./gdelt_lib.mjs";
 
 const UA = { "user-agent": "osap-news-archive (+https://osap.axiom-intelligence-systems.com)" };
-// Revision 2 (13 Dec 2026, Shane: "Yes, re-seal with full country tags"): rev 1 took actor countries from
+// Revision 2 (13 Dec 2026, owner: "Yes, re-seal with full country tags"): rev 1 took actor countries from
 // data/basemap/world-countries.js alone, 170 countries without the 28 Asia-Pacific areas the app researches (Thailand, Cambodia,
 // China, Japan...), so those rows carried no country code. Rev 2 uses every country the app offers (tools/geo_cc.mjs) and
 // re-seals each day under its own releases (gdeltarc-r2-<first day>); the rev 1 files stay locked where they are, and the

@@ -1,4 +1,4 @@
-// Data health panel opened from the header badge stays ON TOP of the map's tool rail on a phone (Shane, iPhone, 14 Dec 2026:
+// Data health panel opened from the header badge stays ON TOP of the map's tool rail on a phone (owner, iPhone, 14 Dec 2026:
 // "The info box is behind the map items"). The header is a stacking context (sticky, z-index 900) and #atk-tools sits at
 // z-index 1000, so assets/osap-health.js lifts the header (class ohp-on) only while its panel is open. 390 px phone, map start
 // screen, external hosts blocked. Run from the repo root: node tests/health_on_top_smoke.mjs   (SHOTS=dir saves a screenshot)

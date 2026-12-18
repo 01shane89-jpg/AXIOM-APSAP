@@ -1,4 +1,4 @@
-/* AXIOM OSAP: team shared cases, on the page (Shane 2026-10-23 picked "Server-checked, sealed cases"; thread "Team shared cases").
+/* AXIOM OSAP: team shared cases, on the page (owner 2026-10-23 picked "Server-checked, sealed cases"; thread "Team shared cases").
    A case is a workspace shared by OSAP account, with a role per person: Lead (invites, removes, changes roles), Analyst (adds and
    changes items) or Viewer (reads only). OSAP's server checks every request against the case's members and roles
    (netlify/functions/osap-cases.mjs, tools/cases.mjs) and keeps the case content sealed (tools/case_vault.mjs). It cannot read it.

@@ -141,7 +141,7 @@ ok(JSON.stringify(await pts(B)) === JSON.stringify(["pt-a2:New on A", "pt-b1:PC 
 await synced(A); await reload(A);
 ok((await pts(A)).includes("pt-b2:New on B") && (await pts(A)).includes("pt-a2:New on A"), "and A has both", await pts(A));
 
-/* ---------- My places folders and what they hold (Shane 2026-11-07: "I added a lot of map points and organized them into
+/* ---------- My places folders and what they hold (owner 2026-11-07: "I added a lot of map points and organized them into
    folders. It's not synced"): a folder made on A, a point filed in it, and a drop zone, flight plan and site survey (which
    My places lists) reach B; a point B files in that folder reaches A ---------- */
 await A.p.evaluate(() => {

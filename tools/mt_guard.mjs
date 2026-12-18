@@ -349,7 +349,7 @@ export function looksEnglish(s) {
   return new Set(hits).size >= 2 && hits.length / w.length >= 0.15;
 }
 
-// Held, not just dropped (Shane's 11 Dec 2026 brief rule: a wrong actor is the worst translation error; a line whose actor seems to
+// Held, not just dropped (owner's 11 Dec 2026 brief rule: a wrong actor is the worst translation error; a line whose actor seems to
 // change country is held from the map and feed and shown beside the original until the guard clears it). The reasons that mean
 // "who acted" changed: an actor or name lost, a country added or lost, an armed force or agency term not kept. Anything else
 // (a number, a date, a hedge) is dropped as before. An actor the English adds, or a denunciation it turns into a denial, changes

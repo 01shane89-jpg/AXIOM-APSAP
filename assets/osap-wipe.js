@@ -1,4 +1,4 @@
-/* AXIOM OSAP: panic wipe (Shane 2026-10-20, for users who must stay digitally secure: "Do all of it").
+/* AXIOM OSAP: panic wipe (owner 2026-10-20, for users who must stay digitally secure: "Do all of it").
    One confirmed hold erases everything OSAP keeps in this browser, then leaves the page blank:
    - localStorage and sessionStorage (saved points, drawn areas, routes, watches, workspaces, settings, the sync code, the
      sign-in token, the passkey unlock);
@@ -10,7 +10,7 @@
      anything the steps above could not reach. Best effort: the wipe does not wait long for it and works with no signal.
    Opened from Settings > Erase this device, or by opening OSAP with #panic on the end of the address (a bookmark or a
    home-screen link), which shows the same confirm screen at once, above the sign-in screen too. Nothing is erased without
-   holding "Hold to erase" until it fills (assets/osap-hold.js; Shane 2026-12-18): a link or a stray tap can never wipe a device.
+   holding "Hold to erase" until it fills (assets/osap-hold.js; owner 2026-12-18): a link or a stray tap can never wipe a device.
    Not reachable from a web page: the browser's own history, files already downloaded or shared, the passkey in the phone's
    keychain, the account on OSAP's server, and the encrypted copies on the sync relays (unreadable without the sync code,
    which this erases). The confirm screen says so.
@@ -140,7 +140,7 @@
   W.addEventListener("hashchange", fromHash);
   fromHash();
 
-  /* ---------- sign out: save first, then this device is erased (Shane 2026-12-16: "make a user have to click save before they
+  /* ---------- sign out: save first, then this device is erased (owner 2026-12-16: "make a user have to click save before they
      sign out and if they dont the data that is unsaved get wiped") ----------
      Signing out (assets/osap-tier.js, Sign out) opens this screen instead of signing out at once. It says what this device holds
      and offers one way to keep it: a backup file locked with a passphrase (assets/osap-move.js, the same file Move to another

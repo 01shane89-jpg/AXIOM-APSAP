@@ -1,5 +1,5 @@
 // Go deeper > Check it: the pure parts (no files, no network), shared by tools/refresh_factchecks.mjs, tools/news_stories.mjs and
-// tests/factcheck.test.mjs. Shane 2026-11-14: "Can we add a fact check to news reports?" Agreed plan: show what a reader needs to
+// tests/factcheck.test.mjs. owner 2026-11-14: "Can we add a fact check to news reports?" Agreed plan: show what a reader needs to
 // check a story for themselves, never OSAP's own true or false:
 //   1. published fact-checks by fact-checking outlets whose words overlap the story (factMatch), each marked "may relate";
 //   2. where reports give different figures (killed, injured, missing, displaced, arrested), the figures side by side (figures);
@@ -80,7 +80,7 @@ export function factMatch(t, prepped, opt = {}) {
     // a check from the days of the event itself needs one word fewer
     // a check from the days of the event itself, on a name central to the story (in at least 15% of its reports), needs one word fewer
     const near = p.ms >= Date.parse(t.d0) - 2 * 864e5 && p.ms <= Date.parse(t.d) + 2 * 864e5 && sn.some((x) => (C.get(x) || 0) >= Math.max(2, (t.r || 0) * 0.15)) ? 1 : 0;
-    // one shared name always needs two more of the event's words (Shane 2026-11-15): a check on the same person is often about
+    // one shared name always needs two more of the event's words (owner 2026-11-15): a check on the same person is often about
     // another claim (a Lula video check on his Manila visit)
     if (SPORT.test(p.c[5] || p.c[2])) continue;
     if (!((sn.length && out >= Math.max(people <= 1 ? 2 : 1, (people >= 2 ? 1 : strong ? 2 : 3) - near)) || (sw.filter((x) => !inName.has(x) && !own.has(x)).length >= 4 && sw.filter((x) => !inName.has(x) && !own.has(x) && x.length >= 5).length >= 3))) continue;

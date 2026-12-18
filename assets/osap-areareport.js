@@ -1,4 +1,4 @@
-/* AXIOM OSAP: printable report on a drawn area, with maps (Shane 2026-10-14: "use the draw tool to isolate an area and ask
+/* AXIOM OSAP: printable report on a drawn area, with maps (owner 2026-10-14: "use the draw tool to isolate an area and ask
    for a report that includes maps on the activity in that area").
    Self-contained block loaded after the area summary (assets/osap-areasum.js). Draw an area, then "Area report" (the Area menu,
    the Reports menu, the classic area panel or the Area summary panel) opens a report in the Country brief overlay (#brief,
@@ -434,7 +434,7 @@
     setTimeout(render, 30);
     return true;
   }
-  /* one tap (Reports > Area brief, PDF; Shane 2026-11-13 "a selected area brief"): the report for the last 24 hours inside the
+  /* one tap (Reports > Area brief, PDF; owner 2026-11-13 "a selected area brief"): the report for the last 24 hours inside the
      drawn shape goes straight to Export PDF; the page's own period is put back once the export is done. Answers false with no area. */
   var BRIEF = null;
   function seg(p) { return D.querySelector('#period-seg [data-p="' + p + '"]'); }

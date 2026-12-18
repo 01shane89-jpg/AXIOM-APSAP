@@ -1,4 +1,4 @@
-// Open-licence full text (Shane 17 Nov 2026, decision card: "Free-to-reuse sources only").
+// Open-licence full text (owner 17 Nov 2026, decision card: "Free-to-reuse sources only").
 // OSAP never copies an outlet's article text (tools/outlet_text.mjs). The one exception is a publisher whose own licence lets
 // anyone republish its text, commercial use included, with credit. Those publishers are listed in RULES below, each with the
 // licence, where the licence is stated, and what it asks. Nothing else is fetched, and nothing here goes past a refusal: a
@@ -51,7 +51,7 @@ export const RULES = [
     apiName: "UK Parliament Written questions, answers and statements API"
   },
   {
-    // Shane 27 Nov 2026 (decision card "Allow for the Kremlin only"): kremlin.ru's https site does not answer GitHub's runners,
+    // owner 27 Nov 2026 (decision card "Allow for the Kremlin only"): kremlin.ru's https site does not answer GitHub's runners,
     // so this one publisher is read over plain http. The reader says so; the SHA-256 is of what arrived.
     id: "kremlin", hosts: ["kremlin.ru", "en.kremlin.ru"], name: "President of Russia (kremlin.ru)", http: true,
     lic: "Creative Commons Attribution 4.0 International", licUrl: "https://creativecommons.org/licenses/by/4.0/",

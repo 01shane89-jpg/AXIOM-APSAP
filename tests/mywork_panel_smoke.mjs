@@ -1,4 +1,4 @@
-// Headless check of the My work side panel (assets/osap-work.js #mywk, Shane 2026-11-01: "I want My places to be combined with
+// Headless check of the My work side panel (assets/osap-work.js #mywk, owner 2026-11-01: "I want My places to be combined with
 // My work and I want it to open to the left of the map. Make it a drop down."):
 // - the toolbar's My work button drops the panel down on the LEFT edge of the map, inside the map, clear of the toolbar, with
 //   the map still in view beside it on a desktop; pressed again it closes; Escape closes it;

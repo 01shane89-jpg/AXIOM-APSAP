@@ -1,4 +1,4 @@
-// Team activity log (thread "Make Team plan worth its price", Shane 2026-12-06): one history, for a team's admins, of what
+// Team activity log (thread "Make Team plan worth its price", owner 2026-12-06): one history, for a team's admins, of what
 // was decided in the team. It reads the decision records three places already keep and changes nothing:
 //   the team itself          tools/teams.mjs readLog        (seats, invites, admins, plan, billing, linked cases)
 //   its alert areas          tools/team_watches.mjs readLog (areas added, changed, removed; members' alerts on or off)

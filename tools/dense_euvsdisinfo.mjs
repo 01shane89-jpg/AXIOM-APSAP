@@ -1,7 +1,7 @@
 // EUvsDisinfo, the EU's East StratCom Task Force (European External Action Service), registered into the dense open-data run.
 // Added 27 Nov 2026 from the OSINT Framework comparison. Headlines, its own one-paragraph summary and links only: the site
 // publishes no reuse licence, and its case database loads through an API that answers 403 to runners, so only the public RSS feed
-// is read. Every item is framed as the EU's claim (Shane, 27 Nov): EUvsDisinfo is a government body arguing a case about other
+// is read. Every item is framed as the EU's claim (owner, 27 Nov): EUvsDisinfo is a government body arguing a case about other
 // governments' messaging, so what it calls disinformation is its assessment, not OSAP's ruling.
 import { feed, run, rssItems } from "./dense_lib.mjs";
 import { ccsInText } from "./geo_cc.mjs";
