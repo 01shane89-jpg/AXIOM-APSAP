@@ -72,7 +72,10 @@ jobs:
             if (slower.length !== 3) { console.log("RED: the planted slowdown did not show on every planted row, so this run cannot be trusted"); process.exit(1); }
           '
           test "$code" = "1" || { echo "RED: the planted slowdown did not turn the run red"; exit 1; }
+      # On a PR this step reports main's week without failing the PR (a slowdown already on main is not the PR's); the
+      # planted step above still has to pass. On the schedule a slower week turns the run red.
       - name: This week against last week
+        continue-on-error: ${{ github.event_name == 'pull_request' }}
         env:
           SITES: last=../lastweek,now=.
           RUNS: 5
