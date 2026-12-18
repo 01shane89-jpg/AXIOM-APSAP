@@ -1,4 +1,4 @@
-/* AXIOM OSAP · Skyline match (Shane 2026-11-20, "Do all of that"): where could this photo have been taken, from the shape of
+/* AXIOM OSAP · Skyline match (owner 2026-11-20, "Do all of that"): where could this photo have been taken, from the shape of
    the hills on its horizon. Opened from Photo and video check ("Skyline match", for a photo or a video frame).
    - The analyst traces the skyline on the photo (taps along the ridge line, left to right in any order) and sets the camera's
      horizontal field of view (a phone's main camera is about 65 to 70 degrees) and the eye height.

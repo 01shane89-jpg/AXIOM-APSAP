@@ -1,4 +1,4 @@
-/* AXIOM OSAP: dive plan and dive medical plan (Shane 2026-11-04: "a dive planning tool that utilizes the navy dive tables",
+/* AXIOM OSAP: dive plan and dive medical plan (owner 2026-11-04: "a dive planning tool that utilizes the navy dive tables",
    with a dive medical plan; decompression schedules included in the first version).
    One sheet for a dive site:
    - the site: grid (MGRS), dive date and time, the site's altitude (the diver's own), shore or boat entry;
@@ -176,7 +176,7 @@
   }
   /* OSAP's own sourced chamber list (data/dive/chambers.json): chambers read from the facility's page, a government list or a
      medical journal, each with its source. OpenStreetMap misses chambers inside a hospital mapped only as a hospital (Bangkok
-     Hospital Pattaya, Shane 2026-11-21), so the dive medical plan reads both. */
+     Hospital Pattaya, owner 2026-11-21), so the dive medical plan reads both. */
   var CD = null, CDp = null;
   function chamberDir() {
     if (CD) return Promise.resolve(CD);

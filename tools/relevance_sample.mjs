@@ -1,6 +1,6 @@
 // Relevance check sample for social posts (Conflict Coverage plan, Phase 2): a fixed set of posts, labelled by hand, against which
 // every version of the relevance policy (tools/relevance.json) is measured before any social filter is switched on.
-// Shane chose 400 posts (2026-10-10). The sample is stratified so both kinds of error can be measured:
+// owner chose 400 posts (2026-10-10). The sample is stratified so both kinds of error can be measured:
 //   would-hide posts  -> how many relevant posts the policy would lose (false hides, the error the plan cares most about);
 //   kept posts        -> how many irrelevant posts it would let through (false keeps).
 // A quarter of the sample comes from the pilot's countries (Thailand, Malaysia) so Thai and Malay posts are in it.

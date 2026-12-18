@@ -1,4 +1,4 @@
-/* AXIOM OSAP: side panels you can size and move, on a computer only (Shane 2026-10-04: "adjust the side panel sizes, make it
+/* AXIOM OSAP: side panels you can size and move, on a computer only (owner 2026-10-04: "adjust the side panel sizes, make it
    wider or shorter or move it to a different position on the screen. only in PC mode").
    Three panels: Details (the right-hand column, .rail), Reports (the list beside the map in Map and list, #rv) and the map
    windows (the split view of W.OSAP_SPLIT: Med plan, Find LZ, Watch, NAI/TAI, Terrain, Evac plan; they share one setting).

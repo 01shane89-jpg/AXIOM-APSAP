@@ -1,4 +1,4 @@
-// Headless check of Sort and Filter in news search on Today (assets/osap-news.js, Shane 2026-12-04: "Need a way to filter the
+// Headless check of Sort and Filter in news search on Today (assets/osap-news.js, owner 2026-12-04: "Need a way to filter the
 // data. Ie relevance, date, type etc"; his phone showed 34 headlines in no clear order with the same Taiwan MND line twice).
 // On a stand-in index searched in every country: identical headlines fold into one line that names the other outlet, and the
 // status says how many repeats were folded; Newest first is the default; Most relevant puts the headline holding the whole

@@ -29,7 +29,7 @@ export default async (req) => {
       staff = staffRole(u, Netlify.env.get("OSAP_OWNERS")); // shows the Support button only; every support call is checked again
       qa = qaRole(u, Netlify.env.get("OSAP_OWNERS")); // shows the QA note button only; netlify/functions/osap-qa.mjs checks every call
       if (betaActive(u.app_metadata)) beta = { until: u.app_metadata.osap_beta.until || null };
-      // a paid seat on a team (tools/teams.mjs), so the page can say Team rather than Full (Shane 2026-12-07)
+      // a paid seat on a team (tools/teams.mjs), so the page can say Team rather than Full (owner 2026-12-07)
       if (seatActive(u.app_metadata)) seat = { team: u.app_metadata.osap_seat.team, until: u.app_metadata.osap_seat.until };
       // a one-time note for the page, e.g. a team seat replaced a personal plan (tools/stripe.mjs seatReplacesPlan); no ids or card data
       const n = (u.app_metadata || {}).osap_notice;

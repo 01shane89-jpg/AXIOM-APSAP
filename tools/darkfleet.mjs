@@ -1,4 +1,4 @@
-// Dark fleet register (Shane 16 Dec 2026: "a repository of planes and ships to watch that have gone dark", "All restricted to
+// Dark fleet register (owner 16 Dec 2026: "a repository of planes and ships to watch that have gone dark", "All restricted to
 // me of course"). The owner's own list of aircraft and ships he has decided to watch, each with the gone-quiet events he
 // attached to it and his own grade for each. OWNER ONLY: netlify/functions/osap-darkfleet.mjs answers every other account
 // "Not found." (the same as for nothing there), and the page script is a locked asset (tools/locked.mjs "darkfleet").

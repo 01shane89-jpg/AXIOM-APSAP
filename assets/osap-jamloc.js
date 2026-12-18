@@ -1,5 +1,5 @@
 /* AXIOM OSAP · GPS jammer locator (Map overlays > MASINT > "GPS jammer locator"). Rules "jamloc-v1" in tools/jamloc_lib.mjs
-   (Shane 16 Dec 2026, idea 7 of 7).
+   (owner 16 Dec 2026, idea 7 of 7).
    - Data: jamloc.json on the live-air branch (tools/refresh_air.mjs, every sweep), sealed for the owner and read through
      /locked/live-air/jamloc.json. Its input: what aircraft report about their own GPS accuracy (adsb.fi, adsb.lol).
    - Areas: where a ground jammer could be for the aircraft reporting poor GPS in the last hour to be above its horizon, with

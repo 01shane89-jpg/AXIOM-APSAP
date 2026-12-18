@@ -1,4 +1,4 @@
-/* AXIOM OSAP: economic stress signals for the open country (Shane 2026-10-19).
+/* AXIOM OSAP: economic stress signals for the open country (owner 2026-10-19).
    Reads data/live/econ/<cc>.json, written once a day by tools/refresh_econ.mjs (.github/workflows/refresh-econ.yml):
    - Currency against the U.S. dollar: the rate, its change over 30 days and a year, and a year's weekly line. Source:
      fawazahmed0 currency-api (CC0). A reference rate: where a country has a parallel (street) market it can differ widely.

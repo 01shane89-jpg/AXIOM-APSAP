@@ -36,7 +36,7 @@ const LANG = { English: "en", Thai: "th", Vietnamese: "vi", Khmer: "km", Lao: "l
 // The Guardian turns away the browser-style user agent from a data-centre address (HTTP 403) but serves OSAP's plain,
 // honest name; seen in the 16 Dec 2026 SITREP gaps. Other sites keep the line they already answer.
 const UA_BROWSERLIKE = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0 Safari/537.36 (AXIOM-ASAP hourly refresh)";
-const UA_PLAIN = "AXIOM-ASAP hourly refresh (+https://01shane89-jpg.github.io/AXIOM-APSAP/)";
+const UA_PLAIN = "AXIOM-ASAP hourly refresh (+https://osap.axiom-intelligence-systems.com/)";
 const uaFor = (url) => { try { return /(^|\.)theguardian\.com$/i.test(new URL(url).hostname) ? UA_PLAIN : UA_BROWSERLIKE; } catch (e) { return UA_BROWSERLIKE; } };
 async function get(url, asText) {
   const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), TIMEOUT);

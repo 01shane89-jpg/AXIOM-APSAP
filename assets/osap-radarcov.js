@@ -1,4 +1,4 @@
-/* AXIOM OSAP · Radar coverage and blind spots (Shane 2026-11-30, from the Ream radar brief): what a radar at a point could see,
+/* AXIOM OSAP · Radar coverage and blind spots (owner 2026-11-30, from the Ream radar brief): what a radar at a point could see,
    and where a target at a given height stays hidden by the ground or below the Earth's curve.
    - Where it lives: long-press ring > Terrain > "Radar coverage from here" (window.OSAP_TERRAIN_TOOLS), and the "Radar coverage
      from here" button in each possible radar emitter's pop-up (assets/osap-rfi.js), so a live Sentinel-1 detection is one tap
@@ -15,7 +15,7 @@
      clutter, ducting, or what is on the ground; the elevation model is partly a surface (trees, big buildings). A possible
      emitter's position is only good to kilometres, which the panel says. Nothing is sent anywhere: the elevation tiles are
      downloaded and the sums run on this device.
-   - On the map (Shane 2026-12-06, phone): closing the panel no longer wipes a worked-out coverage. It stays on the map with a
+   - On the map (owner 2026-12-06, phone): closing the panel no longer wipes a worked-out coverage. It stays on the map with a
      small bar ("Radar coverage on the map", Open, Turn off), like See on map on a report leaves its marker. "See on map" in the
      result (and the sheet's Map stop on a phone) fits the coverage into the part of the map the panel leaves clear.
    window.OSAP_RADARCOV = { open(lat, lon, opts), hide, close (hide and clear), off, isOpen, onMap, seeOnMap, state, M (the pure

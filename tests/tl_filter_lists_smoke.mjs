@@ -1,7 +1,7 @@
 // Headless check of the Master timeline's Layer, Record and Source lists (index.html fillFilters): they are built from the records
 // themselves and rebuilt as records arrive, so sources that load after start-up (news, posts, live feeds) are listed; sources are
 // grouped by source type with a whole-group choice; every count matches the records; choosing a group or a source lists only its
-// records; Clear filters empties every list choice. Shane 2026-12-14: "there is not options for source type".
+// records; Clear filters empties every list choice. owner 2026-12-14: "there is not options for source type".
 // Run from the repo root: node tests/tl_filter_lists_smoke.mjs   (needs the playwright package and Chromium)
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";

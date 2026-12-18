@@ -1,4 +1,4 @@
-// Team, Organisation and paid-pilot accounts (thread "Build the Team plan and pilot checkout", Shane 2026-10-25: the approved
+// Team, Organisation and paid-pilot accounts (thread "Build the Team plan and pilot checkout", owner 2026-10-25: the approved
 // 90-day launch plan). A team is who pays for seats; each seat holder gets Full (tools/owner.mjs seatActive). What a team may
 // do is decided here, on the server, for every request: netlify/functions/osap-teams.mjs passes in the signed-in account and
 // never anything the page says about itself. Prices and seat rules are tools/tiers.mjs (BUSINESS, LAUNCH, quote).

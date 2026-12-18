@@ -1,11 +1,11 @@
-// Stripe, OSAP's checkout for the personal plans (Mid, Full). Live since 2026-12-03; Paddle was removed 2026-12-04 (Shane:
+// Stripe, OSAP's checkout for the personal plans (Mid, Full). Live since 2026-12-03; Paddle was removed 2026-12-04 (owner:
 // "remove paddle from everything. we went with stripe").
-// Shane chose Managed Payments (2026-12-03): Stripe is then the merchant of record and handles sales tax and VAT
+// owner chose Managed Payments (2026-12-03): Stripe is then the merchant of record and handles sales tax and VAT
 // (STRIPE_MANAGED=on, products need an eligible digital tax code such as txcd_10103000). Without it, STRIPE_TAX=on uses
 // Stripe Tax and the LLC stays liable for the tax it collects.
 // Netlify environment: STRIPE_SECRET_KEY (sk_test_… or sk_live_…), STRIPE_WEBHOOK_SECRET (whsec_…),
 // STRIPE_PRICE_MID / STRIPE_PRICE_FULL ("monthly_id,yearly_id": the first opens checkout, the webhook knows them all).
-// Team, Organisation and the paid pilot (tools/teams.mjs) are sold here too, from 2026-12-06 (Shane: "i need the team plan
+// Team, Organisation and the paid pilot (tools/teams.mjs) are sold here too, from 2026-12-06 (owner: "i need the team plan
 // payment set up to be finished"): their prices are written into each Checkout Session from tools/tiers.mjs quote(), so no
 // Stripe price ids need setting up for them, and the subscription's metadata (osap_team, osap_plan, osap_seats) tells the
 // webhook which team paid. STRIPE_TEAMS=off closes team checkout again without touching the personal plans.
@@ -88,7 +88,7 @@ export function srcTag(s) {
   return /^[a-z0-9][a-z0-9-]{0,31}$/.test(t) ? t : null;
 }
 
-/** The price a new checkout opens (2026-12-17, Shane approved "yearly price shown first"): STRIPE_PRICE_<TIER> lists the monthly
+/** The price a new checkout opens (2026-12-17, owner approved "yearly price shown first"): STRIPE_PRICE_<TIER> lists the monthly
     price first and the yearly second (docs/STRIPE.md). "year" takes the second, anything else the first; null when the
     period asked for is not set up, so nothing is opened at a price the person did not pick. */
 export function checkoutPrice(all, tier, period) {
@@ -281,7 +281,7 @@ export function teamFromStripeEvent(ev) {
   return { ...base, kind: "subscription", subscription: o.id || null, status, plan, interval: m.osap_interval === "month" ? "month" : "year", seats,
     periodEnds: endS ? new Date(endS * 1000).toISOString() : null, launch: m.osap_launch === "1", launchBack: m.osap_launch === "0", credit: m.osap_credit === "1" };
 }
-/* ---------- a team seat replaces a personal plan (Shane 2026-12-08: "lets get it cancelled automatically ... this way the
+/* ---------- a team seat replaces a personal plan (owner 2026-12-08: "lets get it cancelled automatically ... this way the
    users have less to do") ---------- */
 // When someone's seat on a paid Team, Organisation or pilot starts, their own Mid or Full is no longer needed: the seat gives
 // Full. OSAP cancels that personal subscription at once and refunds the unused part of what they last paid, in proportion
@@ -340,7 +340,7 @@ async function cancelAndRefund(env, sub, plan, uid, reason, fetchFn, now) {
   return { subscription: sub.id, tier: plan.tier, refunded, currency: (inv && inv.currency) || "usd" };
 }
 
-/* ---------- a paid plan on another OSAP login (Shane 2026-12-09, morning brief: "when someone joins a team and a paid plan
+/* ---------- a paid plan on another OSAP login (owner 2026-12-09, morning brief: "when someone joins a team and a paid plan
    exists under a different email they've used before, ask them once whether to cancel it") ----------
    A person can hold two OSAP logins: the one that joins the team, and an older one that still pays for Mid or Full. OSAP
    finds those by the confirmed email of the account that joined: Stripe customers with that billing email whose live

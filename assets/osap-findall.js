@@ -154,6 +154,7 @@
     if (W.OSAP_LOCK) add("lock", "Hidden areas", "Settings", function () { W.OSAP_LOCK.open(); });
     if (T && T.on && T.on()) add("plan", "Plan and sign-in", "Your plan, sign in or out", function () { T.open(); });
     if (W.OSAP_REVIEWS && W.OSAP_REVIEWS.on()) add("reviews", "Reviews", "Read reviews of OSAP, or leave one", function () { W.OSAP_REVIEWS.open(); });
+    if (W.OSAP_COMMISSION && W.OSAP_COMMISSION.on()) add("commission", "Commission a report", "Send your questions on one claim for review", function () { W.OSAP_COMMISSION.open(); });
     if (T && T.owner && T.owner()) add("users", "Users", "Accounts that use OSAP", function () { T.users(); });
     if (W.OSAP_I18N) {
       add("lang", "Language", "Menus and buttons", function () {

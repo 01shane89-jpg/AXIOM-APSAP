@@ -1,4 +1,4 @@
-// The measured feature scorecards for the owner-only /team dashboard (Shane 5 Dec 2026, daily briefing part 2). Once a day,
+// The measured feature scorecards for the owner-only /team dashboard (owner 5 Dec 2026, daily briefing part 2). Once a day,
 // after the daily summaries have run, read the published daily summaries and keep the AI source-check scorecard
 // (tools/scorecard_source_check.mjs), and read the published translation caches and Claude check records for the translation
 // guard scorecard (tools/scorecard_mt.mjs), and read the published story files for the claim trail scorecard

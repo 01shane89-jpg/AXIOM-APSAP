@@ -7,7 +7,7 @@
 //   GET /api/air?lat=13.7&lon=100.6&nm=120  ->  { schema: "osap-air-live/1", built, lat, lon, nm, src: {...}, f: [...], ac: [[...]] }
 // Sold version (Netlify env OSAP_COMMERCIAL=true): adsb.fi (non-commercial terms) is not asked, only adsb.lol (ODbL 1.0),
 // except for the owner's own unsold account (tools/owner.mjs isOwner, decided here on the server from what Identity returns),
-// which is not sold or for sale, so its use is non-commercial (Shane 16 Dec 2026, "Free sources on the owner's account" in
+// which is not sold or for sale, so its use is non-commercial (owner 16 Dec 2026, "Free sources on the owner's account" in
 // docs/LOCKED_FEATURES.md). Named access and staff roles never count as the owner. The cache is kept per audience, so an
 // owner's answer is never handed to anyone else.
 import { FIELDS, row } from "../../tools/air_rows.mjs";

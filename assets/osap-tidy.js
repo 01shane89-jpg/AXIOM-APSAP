@@ -1,11 +1,11 @@
-/* AXIOM OSAP: a tidier screen (Shane 2026-09-29: "remove any redundancy").
+/* AXIOM OSAP: a tidier screen (owner 2026-09-29: "remove any redundancy").
    - One place to choose what to see: the Overlays panel (Tools column). The tab menu at the top (phone) and the tab row
      (desktop) are gone from sight; they stay in the page because the rest of the app presses them. The header title names
      the open view and opens Overlays when tapped.
    - One country picker on every screen size: the phone's grouped menu replaces the desktop's rows of region buttons, and
      "Add a country to this map" is its last entry. The activity-dot explanation moves into the picker's tooltip.
    - Reports is one menu listing every report OSAP makes (assets/osap-reports.js), in place of a row of buttons. Settings is a
-     gear holding device preferences only (see below). On a phone there is no More/Less (Shane 2026-09-29 12:04Z): the
+     gear holding device preferences only (see below). On a phone there is no More/Less (owner 2026-09-29 12:04Z): the
      period chip and the gear sit beside the country picker, and Reports is a map tool.
    - One data freshness badge: the flood line under the header is gone on every view (the Flood panel keeps its own
      time, Live/Snapshot badge and Refresh now), and the list's own "Data ... / Refresh now" moves into the badge's panel.
@@ -62,7 +62,7 @@
 
   /* ---------- Reports, Period and Settings ----------
      Settings (the gear) holds only preferences for this device, the same on every screen: map colours, grid format, distance
-     units, Use my location, and Credits (Shane 2026-09-30: "be more deliberate on what needs to go in the settings button").
+     units, Use my location, and Credits (owner 2026-09-30: "be more deliberate on what needs to go in the settings button").
      The period is a filter, not a setting: on a phone it is a small chip beside the gear that always names the period in
      force. Reports are actions: a Reports button in the header on a wider screen, a Reports tool in the map toolbar on a phone. */
   var pop = D.createElement("div"); pop.id = "tidy-pop"; pop.hidden = true; pop.setAttribute("role", "menu"); D.body.appendChild(pop);
@@ -88,7 +88,7 @@
     list.insertBefore(repTool, list.querySelector('[data-atk="layout"]') || null);
   }
   toolPlace();
-  /* who is signed in and the plan, beside the gear (Shane 2026-12-07: "i need the top bar to say the user signed in and what plan
+  /* who is signed in and the plan, beside the gear (owner 2026-12-07: "i need the top bar to say the user signed in and what plan
      they are on"). A tap opens Plan and sign-in, where the upgrade is; signed out it reads Sign in. Only where there are plans
      (the Netlify site, assets/osap-tier.js); the same chip is at the top of Today (assets/osap-today.js). */
   var acct = D.createElement("button"); acct.type = "button"; acct.id = "tidy-acct"; acct.hidden = true;
@@ -171,7 +171,7 @@
     if (W.OSAP_LOCK) h += '<button type="button" role="menuitem" data-tp="@lock">Hidden areas</button>';
     /* the paywall's plans and sign-in, only on the Netlify site (assets/osap-tier.js) */
     if (W.OSAP_TIER && W.OSAP_TIER.on()) {
-      /* who is signed in and the plan, so the way to upgrade is plain here too (Shane 2026-12-06) */
+      /* who is signed in and the plan, so the way to upgrade is plain here too (owner 2026-12-06) */
       var ac = W.OSAP_TIER.account ? W.OSAP_TIER.account() : null;
       h += '<button type="button" role="menuitem" data-tp="@plan">Plan and sign-in' + (ac && ac.signedIn ? "<span>" + esc(ac.user) + " · " + esc(ac.tierName) + " plan" +
         (ac.top ? "" : ". Upgrade") + "</span>" : "") + "</button>";
@@ -184,6 +184,8 @@
     if (W.OSAP_TIER && W.OSAP_TIER.qa && W.OSAP_TIER.qa()) h += '<button type="button" role="menuitem" data-tp="@qa">QA note</button>';
     /* reviews of OSAP: read them, leave one (assets/osap-reviews.js, Netlify site only) */
     if (W.OSAP_REVIEWS && W.OSAP_REVIEWS.on()) h += '<button type="button" role="menuitem" data-tp="@reviews">Reviews</button>';
+    /* a commissioned Claim Trail Report: the buyer's questions, reviewed before any invoice (assets/osap-commission.js) */
+    if (W.OSAP_COMMISSION && W.OSAP_COMMISSION.on()) h += '<button type="button" role="menuitem" data-tp="@commission">Commission a report</button>';
     /* how to stay hidden while using OSAP, and where OSAP's server sees this device connecting from (assets/osap-safety.js) */
     if (W.OSAP_SAFETY) h += '<button type="button" role="menuitem" data-tp="@safe">Staying hidden online</button>';
     h += '<button type="button" role="menuitem" data-tp="#credits-btn">Credits and data sources</button>';
@@ -272,6 +274,7 @@
     else if (sel === "@lock") { if (W.OSAP_LOCK) W.OSAP_LOCK.open(); }
     else if (sel === "@plan") { if (W.OSAP_TIER) W.OSAP_TIER.open(); }
     else if (sel === "@reviews") { if (W.OSAP_REVIEWS) W.OSAP_REVIEWS.open(); }
+    else if (sel === "@commission") { if (W.OSAP_COMMISSION) W.OSAP_COMMISSION.open(); }
     else if (sel === "@users") { if (W.OSAP_TIER && W.OSAP_TIER.users) W.OSAP_TIER.users(); }
     else if (sel === "@support") { if (W.OSAP_TIER && W.OSAP_TIER.support) W.OSAP_TIER.support(); }
     else if (sel === "@qa") { if (W.OSAP_TIER && W.OSAP_TIER.qaNote) W.OSAP_TIER.qaNote(); }
@@ -355,8 +358,8 @@
   st.textContent =
     /* the tab pickers stay in the page (the app presses them) but are not shown */
     "html.tidy #view-seg,html.tidy #ph-view,html.tidy #hdr-src,html.tidy #country-seg,html.tidy #credits-btn,html.tidy #brief-btn,html.tidy #report-btn,html.tidy #tlrep-btn{display:none!important}" +
-    /* right of the north arrow (assets/osap-compass.js, top-left on a phone) and left of the toolbar, so neither covers it */
-    "html.phone.tidy .dshint{left:50px;top:8px;max-width:calc(100% - 134px)}html.phone.tidy .dshint button{min-height:40px}html.phone.tidy .dshint .dsx{min-width:40px}" +
+    /* the data sets note (top of the list sheet): thumb-sized buttons */
+    "html.phone.tidy .dshint button{min-height:40px}html.phone.tidy .dshint .dsx{min-width:40px}" +
     "html.tidy #hdr-title{cursor:pointer}html.tidy #hdr-title::after{content:' \\25BE';font-size:.7em;color:var(--muted)}" +
     /* no flood line under the header; the list header loses its own read time and refresh */
     "html.tidy #hdr-live{display:none!important}html.tidy .rvhead .rvfresh{display:none!important}" +

@@ -214,11 +214,11 @@
     ".osheet-h button:focus-visible{outline:2px solid var(--accent,#2a6fdb);outline-offset:-2px}" +
     /* large screen: Map folds the panel to its handle at the top, Half is the top half of the map's height */
     "@media (min-width:701px){.osheet.osheet.osheet-on[data-osheet=min]:not([hidden]){bottom:auto!important;height:auto!important}" +
-    /* Map: the whole map is in view (Shane 19 Nov: "full screen view isnt actually full screen"): the panel folds to a small bar
+    /* Map: the whole map is in view (owner 19 Nov: "full screen view isnt actually full screen"): the panel folds to a small bar
        at the top middle of the map, covering nothing at the side, so the toolbar stays at the edge */
     "html:not(.pn-win-float) .osheet.osheet.osheet-on[data-osheet=min]:not([hidden]){left:var(--osplit-mc,50vw)!important;right:auto!important;width:auto!important;max-width:calc(100vw - 240px)!important;transform:translateX(-50%)!important;top:calc(var(--osplit-top,0px) + 8px)!important}" +
     "html:not(.pn-win-float) .osheet.osheet-on[data-osheet=min]:not([hidden])>.osheet-h{border-radius:8px;box-shadow:0 2px 12px rgba(0,0,0,.35)!important;padding-left:12px!important}" +
-    /* the evacuation planner (Shane 19 Nov: "this is in the way", the bar over the top of the map covered his labels): Map
+    /* the evacuation planner (owner 19 Nov: "this is in the way", the bar over the top of the map covered his labels): Map
        folds it further, to a small pill at the bottom middle of the map, its name and a close only; a tap on the name brings
        the panel back (Half) */
     "html:not(.pn-win-float) #epe.osheet.osheet-on[data-osheet=min]:not([hidden]){left:var(--osplit-mc,50vw)!important;max-width:min(320px,calc(100vw - 240px))!important;top:auto!important;bottom:26px!important}" +

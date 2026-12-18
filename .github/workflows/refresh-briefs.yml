@@ -1,7 +1,7 @@
 name: Refresh country briefs
 run-name: "Country briefs (${{ github.event_name == 'workflow_dispatch' && (inputs.all && 'backfill' || inputs.only || 'due') || github.event_name == 'pull_request' && 'test' || 'due' }})"
 
-# The 160 country briefs (data/brief/<cc>.js) were researched once, on 26-27 Sep 2026, and nothing refreshed them (Shane
+# The 160 country briefs (data/brief/<cc>.js) were researched once, on 26-27 Sep 2026, and nothing refreshed them (owner
 # 2026-11-20: "we can't afford to have stuck data. Ever"). This keeps each one about a week fresh: tools/refresh_briefs.mjs
 # picks the briefs whose last check is 6 or more days old, drafts what the last 7 days of OSAP's own reports add to each
 # (tools/brief_lib.mjs: every sentence must cite reports that exist, with no figure, name or death they do not give), and

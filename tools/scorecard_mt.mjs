@@ -1,9 +1,9 @@
-// Scorecard for the translation guard (MT guard), the second of the measured feature scorecards Shane approved on 5 Dec 2026
+// Scorecard for the translation guard (MT guard), the second of the measured feature scorecards owner approved on 5 Dec 2026
 // (daily briefing, part 2; the AI source check in tools/scorecard_source_check.mjs was the first). It measures what the rule
 // checks (tools/mt_guard.mjs, tools/mt_facts.mjs) and Claude's check (tools/mt_verify.mjs) did to the machine translations of
 // headlines, and how much of what readers see each of them actually looked at.
 // Internal: kept in the private Blobs store "ceo-metrics" (netlify/functions/ceo-scorecards.mjs), shown only on the owner-only
-// /team dashboard. Each card carries numbers chosen to embarrass us (Shane's rule), with why each matters.
+// /team dashboard. Each card carries numbers chosen to embarrass us (owner's rule), with why each matters.
 // Pure: reads the three refresh lanes' published files as given (data/live/translation-cache[-lane].json and
 // data/live/mt-verify[-lane].json). It never re-checks or rewrites a translation, and it holds no headline text: counts only.
 import crypto from "node:crypto";
@@ -101,7 +101,7 @@ export function mtScorecard(lanes, { today, days = WINDOW_DAYS, at = null, daily
     { key: "held", label: "Headlines left in the original language because no translation could be trusted", value: pct(t.held, t.shown + t.held), unit: "%",
       of: `${f(t.held)} of ${f(t.shown + t.held)} texts now`,
       why: "The guard is doing its job, but the reader gets a headline they may not be able to read." },
-    // Shane's 12 Dec 2026 brief rule: the nightly reports the held-line count with its reason; its own second line says it is a floor
+    // owner's 12 Dec 2026 brief rule: the nightly reports the held-line count with its reason; its own second line says it is a floor
     { key: "held_actor", label: "Translations held because they changed who acted (another actor or another country)", value: heldActor, unit: "",
       of: `${f(t.held_actor.actor)} another actor, ${f(t.held_actor.country)} another country, of ${f(t.shown + t.held)} texts now`,
       why: "A wrong actor is the worst translation error. These lines are kept under the original, labelled, and never shown as the headline. A floor, not a measure: the guard only knows the names on its lists.",
@@ -123,7 +123,7 @@ export function mtScorecard(lanes, { today, days = WINDOW_DAYS, at = null, daily
 }
 
 /**
- * The card's second line (Shane's 11 Dec 2026 rule: every scorecard says what would make its number lie). The guard's numbers
+ * The card's second line (owner's 11 Dec 2026 rule: every scorecard says what would make its number lie). The guard's numbers
  * count what the rule checks and Claude's check caught; they say nothing about what both let through. The nightly sample test
  * (tools/mt_actor_sample.mjs, data/live/mt-actor-sample.json) reads shown headlines that name a listed actor and counts how many
  * give that actor to someone else. sample: the parsed file, null when it could not be read, undefined when not asked for.

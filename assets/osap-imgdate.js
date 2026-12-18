@@ -1,4 +1,4 @@
-/* AXIOM OSAP: how current the base map's imagery is, in the readout strip along the bottom of the map (Shane 13 Dec 2026: "on the
+/* AXIOM OSAP: how current the base map's imagery is, in the readout strip along the bottom of the map (owner 13 Dec 2026: "on the
    bottom of each map i want the date the imagery is current"). "IMAGERY current to 05 Mar 2026 · Vantor".
    - Esri World Imagery (Satellite, Hybrid, and Sharpest aerial's base): the capture date of the picture under the map centre at this
      zoom, from Esri's own World Imagery metadata (the identify service of the same map). Low zooms show a mosaic without a date:

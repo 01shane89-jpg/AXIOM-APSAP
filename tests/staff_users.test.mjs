@@ -17,11 +17,11 @@ function throws(f, status, m) {
 const day = (n) => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
 
 /* ---------- rules ---------- */
-const OWNER = { role: "owner", email: "sdsummers@axiom-intelligence-systems.com" };
-const OPS = { role: "ops", email: "kasummers@axiom-intelligence-systems.com" };
-ok(staffActor(OPS).uid === "team:kasummers@axiom-intelligence-systems.com", "ops is a team actor");
-ok(staffActor({ role: "ops", email: "KASummers@axiom-inteligence-systems.com" }).email === "kasummers@axiom-inteligence-systems.com", "the one-L primary domain is accepted, lower case");
-throws(() => staffActor({ role: "ops", email: "kelsea@gmail.com" }), 403, "an address outside the team domain is refused");
+const OWNER = { role: "owner", email: "owner@axiom-intelligence-systems.com" };
+const OPS = { role: "ops", email: "ops@axiom-intelligence-systems.com" };
+ok(staffActor(OPS).uid === "team:ops@axiom-intelligence-systems.com", "ops is a team actor");
+ok(staffActor({ role: "ops", email: "OPS@axiom-inteligence-systems.com" }).email === "ops@axiom-inteligence-systems.com", "the one-L primary domain is accepted, lower case");
+throws(() => staffActor({ role: "ops", email: "pat@gmail.com" }), 403, "an address outside the team domain is refused");
 throws(() => staffActor({ role: "support", email: OPS.email }), 403, "a role the team site does not have is refused");
 throws(() => staffActor({ role: "owner", email: "x@axiom-intelligence-systems.com.evil.io" }), 403, "a look-alike domain is refused");
 throws(() => staffActor(null), 403, "no actor is refused");
@@ -43,7 +43,7 @@ const TOKEN = "t".repeat(40);
 const C = "2026-01-01T00:00:00Z";
 const users = new Map();
 const add = (u) => users.set(u.id, u);
-add({ id: "u-shane", email: "owner@example.com", created_at: C, confirmed_at: C, app_metadata: {} });
+add({ id: "u-owner", email: "owner@example.com", created_at: C, confirmed_at: C, app_metadata: {} });
 add({ id: "u-tester", email: "tester@x.io", created_at: C, confirmed_at: C, app_metadata: {} });
 add({ id: "u-paid", email: "paid@x.io", created_at: C, confirmed_at: C, app_metadata: { roles: ["full"], stripe: { sub: "sub_1" } } });
 const norm = (u) => ({ ...u, appMetadata: u.app_metadata, createdAt: u.created_at, confirmedAt: u.confirmed_at });
@@ -111,8 +111,8 @@ r = await call({ cmd: "list", actor: OPS });
 ok(r.j.users.find((u) => u.email === "tester@x.io").tier === "free", "the list shows the tester on Free straight away");
 
 // a code on the owner's own account: only the owner can turn it off
-const { code: oc, rec: orec } = await makeCode(codes, { note: "Shane test", until: null });
-await redeemCode(codes, oc, { id: "u-shane", email: "owner@example.com" });
+const { code: oc, rec: orec } = await makeCode(codes, { note: "owner test", until: null });
+await redeemCode(codes, oc, { id: "u-owner", email: "owner@example.com" });
 r = await call({ cmd: "offcode", actor: OPS, op: "op-off00002", id: orec.id });
 ok(r.status === 403 && JSON.parse(codes.m.get(orec.id).body).off === false, "ops cannot turn off a code on the owner's account");
 r = await call({ cmd: "offcode", actor: OWNER, op: "op-off00003", id: orec.id });
@@ -125,7 +125,7 @@ for (const cmd of ["comp", "staff", "plan", "role", "refund"]) {
   const x = await call({ cmd, actor: OWNER, op: "op-nope0" + cmd, uid: "u-paid", tier: "free", on: true });
   ok(x.status === 400, "no '" + cmd + "' command (" + x.status + ")");
 }
-ok(JSON.stringify(users.get("u-paid")) === paidBefore && JSON.stringify(users.get("u-shane").app_metadata).indexOf("roles") === -1, "the paid account and the owner's account are unchanged");
+ok(JSON.stringify(users.get("u-paid")) === paidBefore && JSON.stringify(users.get("u-owner").app_metadata).indexOf("roles") === -1, "the paid account and the owner's account are unchanged");
 
 // audit log reading
 r = await call({ cmd: "log", actor: OPS });
@@ -149,7 +149,7 @@ ok(logs.length > 0 && logs.every((l) => !/email|note|code\b|\.code|actor\.email/
 /* ---------- the owner's in-app codes are audited too ---------- */
 const srv = http.createServer((q, s) => {
   if (q.url === "/.netlify/identity/user") {
-    const who = { "tok-owner": users.get("u-shane") }[(q.headers.authorization || "").replace(/^Bearer /, "")];
+    const who = { "tok-owner": users.get("u-owner") }[(q.headers.authorization || "").replace(/^Bearer /, "")];
     if (!who) { s.writeHead(401); s.end("{}"); return; }
     s.writeHead(200, { "content-type": "application/json" }); s.end(JSON.stringify(who)); return;
   }

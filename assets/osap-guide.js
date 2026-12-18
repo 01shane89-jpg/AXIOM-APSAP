@@ -1,4 +1,4 @@
-/* AXIOM OSAP: the user guide (Shane 2026-10-04: "We need a user guide").
+/* AXIOM OSAP: the user guide (owner 2026-10-04: "We need a user guide").
    - Opened from Settings (the gear) > "User guide". One full-screen page: contents, a find box, then short sections written
      for a phone, top to bottom in the order an analyst meets the app. Each section names the buttons exactly as the app
      labels them, so the guide must change with the app: a renamed button means a line here changes too.
@@ -372,7 +372,7 @@
       ul([b("Protected mode") + ": off until you turn it on. The page then contacts no outside service itself: maps, weather and search go through OSAP's own server, so those services never see your device. Traffic cameras, sync, push and the AI download stay off. Turning it on reloads OSAP.",
         b("Lock my saved work") + ": keeps your saved points, photos, areas, routes, watches, workspaces and plans encrypted on this device whenever OSAP is locked. Unlocking needs Face ID, Touch ID or Windows Hello, or a passphrase where the device cannot give those.",
         b("Staying hidden online") + ": plain advice on hiding who and where you are while using OSAP, and a check of where OSAP's server sees your device connecting from.",
-        b("Erase this device") + ": after one confirm (" + b("Erase now") + "), erases everything OSAP keeps in this browser. Opening OSAP with #panic on the end of the address shows the same confirm screen at once. Nothing is erased without that tap. " + b("Sign out") + " erases this device too: it first offers " + b("Save a copy") + " (a file locked with your passphrase, opened again with Move to another device), then " + b("Sign out and erase") + "."]) },
+        b("Erase this device") + ": press and hold " + b("Hold to erase") + " until it fills, and it erases everything OSAP keeps in this browser. Let go early and nothing happens. Opening OSAP with #panic on the end of the address shows the same confirm screen at once. Nothing is erased without that hold. " + b("Sign out") + " erases this device too: it first offers " + b("Save a copy") + " (a file locked with your passphrase, opened again with Move to another device), then " + b("Hold to sign out and erase") + "."]) },
 
     { id: "tips", t: "Tips and the tour", h:
       ul(["Now and then a small " + b("Tip") + " at the foot of the screen suggests a tool, chosen by what you are doing: after you draw an area it suggests " + b("Area summary") + "; on Today it points out " + b("Story coverage") + "; otherwise a tool you have not used yet.",

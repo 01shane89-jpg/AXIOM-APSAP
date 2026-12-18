@@ -1,5 +1,5 @@
 // Claim ledger, the pure parts (no files, no network), shared by tools/claim_ledger.mjs and tests/ledger.test.mjs.
-// Shane 2026-11-23 "close the gaps": Go deeper (tools/threads_lib.mjs) and Share this trail / Play on the map
+// owner 2026-11-23 "close the gaps": Go deeper (tools/threads_lib.mjs) and Share this trail / Play on the map
 // (assets/osap-trail.js, assets/osap-trailmap.js) stop at the 72-hour story window, so a disputed figure or allegation drops out
 // just as the denials, corrections and revised tolls arrive. The ledger follows each disputed story for up to 30 days of the
 // news pool's search index (data/live/news-index/<day>.js, which holds about a month) and keeps, in time order:

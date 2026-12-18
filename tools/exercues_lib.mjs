@@ -1,4 +1,4 @@
-// Exercise warnings as watch cues (rules exercue-v1, Shane 16 Dec 2026, idea 6 of the seven dark-detection additions).
+// Exercise warnings as watch cues (rules exercue-v1, owner 16 Dec 2026, idea 6 of the seven dark-detection additions).
 //
 // Military exercises, firing practice and missile tests are announced in advance as navigational warnings (NAVAREA / HYDROPAC /
 // HYDROLANT through NGA, the other coordinators OSAP reads) and airspace restrictions (FAA TFRs), all already in OSAP's public

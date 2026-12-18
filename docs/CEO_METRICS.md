@@ -25,7 +25,7 @@ posts with their own insights. It only reads (GET). Two kinds of token work:
 The token is never stored in `ceo-metrics`, never returned by the API, and is stripped from any error kept with the
 snapshot. If the token is missing or refused, Instagram shows as not connected, with the reason.
 
-## Setup (Shane)
+## Setup (owner)
 
 Make one long random value (for example a password manager's 48-character password) and set it as `CEO_METRICS_TOKEN`
 (Functions scope, Production) on **both** Netlify projects: `axiom-osap` and the company site. Nothing else is needed:

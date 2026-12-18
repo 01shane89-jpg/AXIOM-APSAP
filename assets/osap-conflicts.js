@@ -32,7 +32,7 @@
 
   /* The map panes that stay shown while a conflict tab is open; every other pane is hidden (see the rule below). Each one draws
      only what the person switched on (a data set, a Map overlays or Radar row, their own places and drawings) or this tab's own
-     layers, so they stack with the conflict tab instead of vanishing under it (Shane 15 Dec 2026: the Russia-Ukraine war and the
+     layers, so they stack with the conflict tab instead of vanishing under it (owner 15 Dec 2026: the Russia-Ukraine war and the
      radar emitter layer could not be on the map together). Hidden on purpose: the page's own report pins and rings for the tab
      it holds underneath (marker, shadow, seepane, rvpane, rvlockpane, xapane, lblpane, sitepane and the old Thai border panes).
      A new map pane goes in this list or in CF_HIDE_PANES in tests/cf_panes.test.mjs (map-smoke), which fails until it is in one of them. */
@@ -50,7 +50,7 @@
     // the panes the ticked data sets draw in stay shown: tlpane (every data set's reports), evlbl (their event labels),
     // overlayPane and the Thai flood panes (provpane, floodpane, rainpane, expopane, infrapane: the Flood set) and vhpane
     // (Data sets > History of violence). Only ticked sets draw there, and a set ticked in Data sets has to show on a conflict
-    // tab too (Shane 2026-10-27: Haiti gang war, Border, Insurgency and History of violence ticked, nothing on the map)
+    // tab too (owner 2026-10-27: Haiti gang war, Border, Insurgency and History of violence ticked, nothing on the map)
     // every other map pane is hidden, except the ones in CF_SHOW_PANES: the overlays a person switches on (Map overlays, Radar,
     // weather, terrain, aircraft and ships, their places and drawings), which draw only when switched on, so they stack here
     "html[data-cf] #map .leaflet-map-pane>.leaflet-pane" + CF_SHOW_PANES.map(function (p) { return ":not(.leaflet-" + p + "-pane)"; }).join("") + "{visibility:hidden}",

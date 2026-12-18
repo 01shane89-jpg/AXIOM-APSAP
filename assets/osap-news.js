@@ -8,13 +8,13 @@
      together and -word leaves headlines with that word out. Accents and case do not matter.
    - Where: this country (headlines filed under it: its own outlets, or a search result that names it) or every country.
    - Data sets: saved keyword filters from tools/topics.json; pick one to see its latest headlines, or combine with words.
-   - Little or nothing here (Shane 2026-12-03, a user searched a topic outside their countries and saw nothing): when fewer
+   - Little or nothing here (owner 2026-12-03, a user searched a topic outside their countries and saw nothing): when fewer
      than THIN headlines are filed under this country, the same words are searched in every other country at once and shown
      under "Nothing filed under <country>… here is what OSAP holds from other countries", each with its countries named, and
      the countries found are listed with one-tap "Add" to My countries (assets/osap-mycountries.js). When nothing matches
      anywhere in the days searched, it says so with the number of days and offers older days, a watch on the words for this
      country (OSAP_WATCH.openWords, saved only when the analyst presses Save) and the web link. Never a bare empty list.
-   - Sort and filter (Shane 2026-12-04, "Need a way to filter the data. Ie relevance, date, type etc"): a Sort menu (newest,
+   - Sort and filter (owner 2026-12-04, "Need a way to filter the data. Ie relevance, date, type etc"): a Sort menu (newest,
      most relevant, oldest) and a Filter sheet (when, source type, state media, machine translation, country, data set).
      Identical headlines (same words, or the same link filed twice) are folded into one line that names the other outlets;
      the sheet can turn that off. Counts beside each choice are what that choice would show with the other filters kept.
@@ -437,7 +437,7 @@
         (canWatch() ? '<p><button type="button" class="tdmap" data-nq="watch">Watch for this in ' + esc(S.name) + '</button></p><p class="nqnote">Tells you when new reports in ' + esc(S.name) + " match. You check the words before saving.</p>" : "") + "</div>";
     }
     /* the long-term archive (netlify/functions/osap-news-archive.mjs, rules newsarc-v1): reports older than the index's days,
-       Full plan (Shane 2026-12-13); offered once every day of the index has been searched for these words */
+       Full plan (owner 2026-12-13); offered once every day of the index has been searched for these words */
     var arcOn = allDone && !!S.q.trim() && !S.topic;
     if (arcOn && A.q === arcKey()) h += arcHtml();
     var more = [];

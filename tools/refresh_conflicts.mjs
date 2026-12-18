@@ -15,7 +15,7 @@
 import fs from "node:fs";
 import { parseFeed } from "./feedparse.mjs";
 import { bingDate, isBing } from "./news_date.mjs";
-import { termRe, isSecurity, classify, figure, KILLED, INJURED, sha256, shrink, fcKm2, KIND_NAMES, staleSearchResult } from "./conflict_lib.mjs";
+import { conflictFits, itemLang, classify, figure, KILLED, INJURED, sha256, shrink, fcKm2, KIND_NAMES, staleSearchResult } from "./conflict_lib.mjs";
 import { ccsAt } from "./geo_cc.mjs";
 import { zonesFront } from "./front_zones.mjs";
 import { tgItems } from "./tg_preview.mjs";
@@ -25,10 +25,10 @@ import { dropSuspectMt } from "./mt_guard.mjs";
 const PROBE = process.env.PROBE === "1", ONLY = (process.env.CONFLICTS || "").split(",").filter(Boolean);
 const TIMEOUT = 25000, KEEP_DAYS = 180, CAP = 900, UCDP_DAYS = 400, OUT = "data/live/conflicts";
 const stamp = new Date().toISOString().slice(0, 16).replace("T", " ") + "Z", NOW = Date.now();
-const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0 Safari/537.36 (AXIOM-OSAP conflict refresh; +https://01shane89-jpg.github.io/AXIOM-APSAP/)";
+const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0 Safari/537.36 (AXIOM-OSAP conflict refresh; +https://osap.axiom-intelligence-systems.com/)";
 // Some publishers turn away a browser-style user agent from a data-centre address but serve OSAP's plain, honest name
 // (The Guardian answers HTTP 403 to the line above and 200 to this one; seen in the 16 Dec 2026 SITREP gaps).
-const UA_PLAIN = "AXIOM-OSAP conflict refresh (+https://01shane89-jpg.github.io/AXIOM-APSAP/)";
+const UA_PLAIN = "AXIOM-OSAP conflict refresh (+https://osap.axiom-intelligence-systems.com/)";
 const PLAIN_UA_HOST = /(^|\.)theguardian\.com$/i;
 const uaFor = (url) => { try { return PLAIN_UA_HOST.test(new URL(url).hostname) ? UA_PLAIN : UA; } catch (e) { return UA; } };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -125,9 +125,9 @@ async function feedItems(url, search, tg) {
 }
 const collected = {};   // id -> { fresh, status }
 for (const c of LIST) {
-  const terms = termRe(c.terms), excl = termRe(c.exclude), strong = termRe(c.strong), status = [], fresh = [];
-  // "strong" terms (optional) name the conflict so plainly that a report is kept without a violence word (a strait, a blockade, the war's own talks)
-  const fits = (text, all) => !!text && (isSecurity(text) || !!(strong && strong.test(text))) && (all || (terms && terms.test(text))) && !(excl && excl.test(text));
+  const status = [], fresh = [];
+  // which reports belong to this conflict (tools/conflict_lib.mjs conflictFits; a feed may carry its own "terms")
+  const fits = conflictFits(c);
   // the news step's items for each country of the conflict
   for (const cc of c.countries) {
     const items = news(cc);
@@ -151,7 +151,7 @@ for (const c of LIST) {
     try {
       const raw = await feedItems(f.url, f.search, f.tg), kept = [];
       for (const i of raw.slice(0, 60)) {
-        if (!fits(i.title + " " + i.summary, f.all)) continue;
+        if (!fits(i.title + " " + i.summary, f.all, f.terms)) continue;
         const link = f.search ? unwrap(i.link) : i.link;
         if (!/^https?:\/\//.test(link || "")) continue;
         // an undated item cannot be placed in time, unless the feed is marked date_from_link and its link carries the day (/2026/11/16/)
@@ -427,6 +427,8 @@ for (const c of LIST) {
   // a kept report's machine translation passes today's guard (tools/mt_guard.mjs) again: one that fails is dropped, with the
   // casualty figures read from it, and not asked for again (on 2026-11-16 conflict tabs carried "10 killed" headlines whose
   // originals give no count)
+  // a feed declared English sometimes posts in Arabic (Sudan War Monitor): such a headline is marked Arabic so it is translated
+  for (const i of items) i.lang = itemLang(i.lang, i.title);
   let mtDrop = 0;
   for (const i of items) if (i.mt && i.title_en && dropSuspectMt(i)) { if (!i.title_en) i.mt_rejected = true; mtDrop++; }
   if (mtDrop) console.log(c.id + ": " + mtDrop + " stored machine translations failed the guard; their original headlines are used");

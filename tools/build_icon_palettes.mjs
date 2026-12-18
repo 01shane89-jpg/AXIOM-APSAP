@@ -274,7 +274,7 @@ const THEME_COL = { "Emergency, health and safety": "red", "Government and milit
   "Food, shops and services": "orange", "Nature and terrain": "green", "Buildings and places": "brown" };
 const used = new Set(I.map((x) => x[5]));
 const placeEntries = [];
-// American spelling for the shown name only (Shane 2026-11-06); the icon key keeps the upstream spelling (mk:garden-centre).
+// American spelling for the shown name only (owner 2026-11-06); the icon key keeps the upstream spelling (mk:garden-centre).
 function nice(n) { return n.replace(/[-_]+/g, " ").replace(/\b(alt\d|\d)$/, "").replace(/\s+/g, " ").trim().replace(/\bcentre\b/g, "center").replace(/\btheatre\b/g, "theater").replace(/^./, (c) => c.toUpperCase()); }
 for (const [pre, all] of [["mk", makiAll], ["tk", temakiAll]]) {
   for (const n of all) {

@@ -1,4 +1,4 @@
-/* AXIOM OSAP: Draw, planning graphics on the map (Shane 2026-11-07: "I need to be able to draw on the map ie add shapes and
+/* AXIOM OSAP: Draw, planning graphics on the map (owner 2026-11-07: "I need to be able to draw on the map ie add shapes and
    items for planning purposes").
    The Draw button on the map toolbar (also Plans > Map drawing) opens a palette of items the analyst places by tapping the map:
      Lines and arrows: line, arrow, phase line (PL, named at both ends), boundary, limit of advance (LOA), axis of advance (a wide
@@ -482,6 +482,8 @@
       (T.g === "circle" ? '<label class="dwfield">Radius in meters<input data-df="rad" inputmode="decimal" value="' + Math.round(G.dist(r.pts[0], r.pts[1])) + '"></label>' : "") +
       '<div class="dwfacts">' + facts(r).map(function (f) { return "<div><span>" + esc(f[0]) + "</span><b>" + esc(f[1]) + "</b></div>"; }).join("") + "</div>" +
       '<label class="dwfield">Note<textarea data-df="note" rows="2" maxlength="1000">' + esc(r.note) + "</textarea></label>" +
+      /* which My places folder it is in (assets/osap-places.js); picking one files it there */
+      (W.OSAP_PLACES && W.OSAP_PLACES.folderOptions ? '<label class="dwfield">Folder in My places<select data-df="fold">' + W.OSAP_PLACES.folderOptions(W.OSAP_PLACES.folderOf("dw:" + r.id)) + "</select></label>" : "") +
       (away ? '<p class="obs">Saved on the ' + esc(String(r.cc).toUpperCase()) + " map; choose that country to see it.</p>" : "") +
       '<div class="dwact"><button type="button" class="pri" data-dx="edit">Edit points</button><button type="button" data-dx="zoom">Zoom to</button><button type="button" data-dx="copy">Copy</button><button type="button" class="del" data-dx="remove">Delete</button><button type="button" data-dx="close">Done</button></div>' +
       '<p class="obs">Your own planning graphic, kept in this browser: not a report. In My work &gt; My places with an on/off box; exported with KML and GeoJSON. Distances in ' + esc((G.UNITS[u] || {}).name || u) + ".</p></div>";
@@ -491,6 +493,7 @@
   function onChange(e) {
     var f = e.target.getAttribute && e.target.getAttribute("data-df"), r = get(cur); if (!f || !r) return;
     var v = e.target.value;
+    if (f === "fold") { var Pl = W.OSAP_PLACES; if (Pl && Pl.move && (!v || Pl.folderName(v))) { var was = Pl.folderOf("dw:" + r.id); if (v !== was) Pl.move("dw:" + r.id, v, was); } return; }
     if (f === "name") { v = clean(v, 60); if (!v) { e.target.value = r.name; return; } r.name = v; }
     else if (f === "note") r.note = cleanNote(v);
     else if (f === "w") r.w = Math.max(1, Math.min(8, +v || 3));
@@ -577,7 +580,7 @@
     "#dwdlg .dwsw{display:grid;grid-template-columns:repeat(10,1fr);gap:5px;margin:8px 0}#dwdlg .dwsw button{height:28px;padding:0;border:2px solid rgba(0,0,0,.2);border-radius:5px;cursor:pointer;min-width:0}#dwdlg .dwsw button[aria-pressed=true]{outline:2px solid var(--accent,#1c7ed6);outline-offset:1px}" +
     "#dwdlg .dwls{display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin:4px 0 8px}#dwdlg .dwls button{font:inherit;font-weight:600;min-height:34px;padding:0 10px;border:1px solid var(--line,#bbb);border-radius:5px;background:var(--surface2,var(--surface,#fff));color:inherit;cursor:pointer}" +
     "#dwdlg .dwls button[aria-pressed=true]{background:var(--accent,#1c7ed6);color:var(--on-accent,#fff);border-color:var(--accent,#1c7ed6)}#dwdlg .dwwid{display:flex;align-items:center;gap:6px;margin-left:auto}#dwdlg .dwwid input{width:110px}" +
-    "#dwdlg .dwfield{display:block;margin:6px 0;font-size:12px;color:var(--muted,#666)}#dwdlg .dwfield input,#dwdlg .dwfield textarea{display:block;width:100%;box-sizing:border-box;margin-top:3px;font:inherit;font-size:15px;color:var(--ink,#111);background:none;border:1px solid var(--line,#bbb);border-radius:4px;padding:5px 7px}" +
+    "#dwdlg .dwfield{display:block;margin:6px 0;font-size:12px;color:var(--muted,#666)}#dwdlg .dwfield input,#dwdlg .dwfield textarea,#dwdlg .dwfield select{display:block;width:100%;box-sizing:border-box;margin-top:3px;font:inherit;font-size:15px;color:var(--ink,#111);background:none;border:1px solid var(--line,#bbb);border-radius:4px;padding:5px 7px}" +
     "#dwdlg .dwfacts{display:grid;grid-template-columns:1fr 1fr;gap:6px 12px;padding:8px 0;border-top:1px solid var(--line,#ddd);border-bottom:1px solid var(--line,#ddd);margin:6px 0}" +
     "#dwdlg .dwfacts span{display:block;font-size:11px;color:var(--muted,#666)}#dwdlg .dwfacts b{display:block;font:600 13px/1.25 'IBM Plex Mono',monospace;word-break:break-word}" +
     "#dwdlg .dwact{display:grid;grid-template-columns:repeat(auto-fit,minmax(84px,1fr));gap:6px;margin:10px 0 6px}#dwdlg .dwact button{font:inherit;font-weight:600;min-height:42px;border:1px solid var(--line,#bbb);border-radius:6px;background:var(--surface2,var(--surface,#fff));color:inherit;cursor:pointer}" +

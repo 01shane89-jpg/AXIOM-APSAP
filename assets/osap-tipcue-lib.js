@@ -1,10 +1,10 @@
-/* AXIOM OSAP · Tip and cue for gone-dark aircraft and ships, pure rules (rules "tipcue-v1", Shane 16 Dec 2026: "When something
+/* AXIOM OSAP · Tip and cue for gone-dark aircraft and ships, pure rules (rules "tipcue-v1", owner 16 Dec 2026: "When something
    goes dark, OSAP lists the next satellite and radar passes over its likely area and checks them automatically. That turns a gap
    into a confirmation chance."). No page code here: assets/osap-tipcue.js draws it in the owner's pop-ups, tools/refresh_tipcue.mjs
    runs the same rules every hour for every open flag, and tests/tipcue.test.mjs runs this file under node.
 
    LOCKED (tools/locked.mjs "tipcue", owner only, not grantable): it points sensors at a vessel's or aircraft's likely position while
-   it is not broadcasting, which is more than awareness (Shane 1 Dec 2026 rule).
+   it is not broadcasting, which is more than awareness (owner 1 Dec 2026 rule).
 
    What it does, in the order an analyst would do it by hand in OSAP:
    1. The dark window and the likely area. Aircraft (airdark): from "last heard" to "heard again" (or now while still quiet); the

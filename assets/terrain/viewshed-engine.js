@@ -6,7 +6,7 @@
    above sea level at the centre of cell (i, j), NaN where the elevation data has no value. rowM[j] is the ground size of one
    cell in metres on row j (Mercator cells shrink on the ground away from the equator, so it changes slightly from row to row).
 
-   The model (Shane 2026-10-03):
+   The model (owner 2026-10-03):
      observer altitude = ground height at the observer + observer height
      target altitude   = ground height at the target + target height
      with Earth curvature, every height at ground distance d is lowered by d^2 / (2 R) x (1 - k): R = 6,371 km, k the

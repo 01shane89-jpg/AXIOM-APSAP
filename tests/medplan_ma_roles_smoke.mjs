@@ -1,4 +1,4 @@
-// Morocco's medical data package in the Medical plan (Shane 2026-11-15: "Build out robust med plan data package for Morocco").
+// Morocco's medical data package in the Medical plan (owner 2026-11-15: "Build out robust med plan data package for Morocco").
 // Reads the real stored OpenStreetMap copy (data/medfac) and OSAP's sourced list (data/sof/ma.js, tools/build_ma_medical.py);
 // live hosts are cut off and road times are a fixed straight-line estimate. Checks: in Marrakech and Casablanca a Ministry of
 // Health hospital fills Primary and Secondary for major trauma, its capabilities INFERRED from Decree 2-14-562 with the

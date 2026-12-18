@@ -234,7 +234,7 @@ const OLD_STORES = {
   await ctx.close();
 }
 
-// 10. a Home Screen icon of the old netlify.app address (Shane 2026-11-16: the hand-off screen on every launch): the first
+// 10. a Home Screen icon of the old netlify.app address (owner 2026-11-16: the hand-off screen on every launch): the first
 // launch says once how to replace the icon, then carries; later launches go straight to the new address with no hand-off
 // screen, also when the confirmation never came back to the icon's own storage (an iPhone opens the new address in a sheet)
 {

@@ -1,6 +1,6 @@
 # Report builder: design note and milestones
 
-Shane, 2026-11-18: analysts have good information but no time to build the product. OSAP should turn clips into a finished,
+owner, 2026-11-18: analysts have good information but no time to build the product. OSAP should turn clips into a finished,
 correctly formatted product, with map rules (north arrow, scale, legend), source referencing per item, a built-in map snip
 tool, and later projects (for example the Iran war) that build the workstation and timeline and suggest leads.
 
@@ -42,7 +42,7 @@ marks, items cut at 300, empty map, snip older than 24 h before the as-of time, 
 
 ## Data statistics
 
-Shane, 2026-11-18: "having data statistics is always good too". Section 5 of the SITREP counts what the product cites, each
+owner, 2026-11-18: "having data statistics is always good too". Section 5 of the SITREP counts what the product cites, each
 item once: items, distinct sources, publish-date span, mapped and linked shares, source-type mix, top sources and items per
 day for the last 14 days. QC warns when more than half the items come from one source (D1) or are official or state-media
 claims (D2). Counts describe the reporting, not events, and figures inside reports are never added up.
@@ -50,7 +50,7 @@ claims (D2). Counts describe the reporting, not events, and figures inside repor
 ## Milestones
 
 1. **This PR.** Map snip (drawn area or current view) with north arrow, scale bar, key, lat/long grid, as-of stamp and base
-   credit; sandbox; SITREP template; QC check; versioned PDF export. Default standard: ICD 203/206-style until Shane names
+   credit; sandbox; SITREP template; QC check; versioned PDF export. Default standard: ICD 203/206-style until owner names
    a unit SOP.
 2. **Part 1 (this PR): "Send to report" on every report window story (added once, as a numbered source with its link,
    publisher, times, claim status, grade and SHA-256) and an MGRS grid option per figure (UTM lines in the centre zone,

@@ -38,7 +38,7 @@ export { FIELDS, row };
 const OUT = process.argv[2] || "air-out";
 const PREV = process.argv[3] || OUT;
 const BUDGET = (+process.argv[4] || 330) * 1000; // stop asking after this long so a sweep publishes on time
-const UA = "AXIOM-OSAP/1.0 (+https://01shane89-jpg.github.io/AXIOM-APSAP/; live air traffic layer)";
+const UA = "AXIOM-OSAP/1.0 (+https://osap.axiom-intelligence-systems.com/; live air traffic layer)";
 // sold version (OSAP_COMMERCIAL, tools/nc_strip.mjs): the sources with non-commercial terms (adsb.fi, OpenSky) are not asked
 const SRC = usable([
   { id: "fi", name: "adsb.fi", site: "https://adsb.fi/", url: (la, lo) => `https://opendata.adsb.fi/api/v3/lat/${la}/lon/${lo}/dist/250`,

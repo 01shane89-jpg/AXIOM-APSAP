@@ -139,7 +139,7 @@ export function evaluate(health, cfg, now = Date.now()) {
   }
   // a scheduled data job past its limit (lateJobs below) is a stale data set the reader can't see from a feed stamp: it turns the
   // badge amber and is named like a late minor feed, but never sends a phone alert on its own (20 Nov 2026: three jobs sat late
-  // in the panel only, with the badge green; "a quiet panel entry nobody sees" is the stuck data Shane ruled out)
+  // in the panel only, with the badge green; "a quiet panel entry nobody sees" is the stuck data owner ruled out)
   for (const j of lateJobs(health.jobs && health.jobs.list, now, health.jobs && health.jobs.at)) problems.push({ id: "job:" + j.file, name: jobLabel(j.name), why: j.last ? "last updated " + ago(now - Date.parse(j.last)) : "no successful run", key: false, job: true });
   let alerts;
   if (ageMin > downMin) {
@@ -234,7 +234,7 @@ export function decide(ev, last) {
   return last && last.state === "down" ? "ok" : null;
 }
 
-// ---------- operations checks (Shane 2026-11-20: "we can't afford to have stuck data. Ever") ----------
+// ---------- operations checks (owner 2026-11-20: "we can't afford to have stuck data. Ever") ----------
 // Two kinds of stuck data that a feed's own fresh stamp hides. They go in data/live/health.json as "quiet" and "jobs", are listed
 // in the app's data-health panel and read by the nightly run. Quiet sources never change the reader's badge or send a phone
 // alert; a late job turns the badge amber (evaluate above) but sends no phone alert on its own (the key-feed alerts do that).

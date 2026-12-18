@@ -1,4 +1,4 @@
-/* AXIOM OSAP: workspaces, and KML/KMZ import and export (Shane 2026-09-29: "where am I saving all these places? ... a workspace
+/* AXIOM OSAP: workspaces, and KML/KMZ import and export (owner 2026-09-29: "where am I saving all these places? ... a workspace
    where you can save items into a project"; "Can we import kmz/kml files?").
    - A workspace holds everything the analyst makes on this device: map points and their photos, the drawn area of each country,
      NAI/TAI areas, routes, imported KML shapes, saved viewsheds, keyword watches, Comms planning PACE and power plans, and My work (saved reports, notes, review marks).
@@ -582,7 +582,10 @@
     }
     if ((b = t.closest("[data-ws-del]"))) {
       var r2 = reg(), y = find(r2, b.getAttribute("data-ws-del")); if (!y) return;
-      if (confirm("Delete the workspace \"" + y.name + "\" and everything in it (" + summary(storedItems(y.id)) + ") from this device? Export it first to keep a copy.")) { dropWs(y.id); render(); }
+      /* hold to confirm (assets/osap-hold.js): a deleted workspace cannot be brought back */
+      var q = "Delete the workspace \"" + y.name + "\" and everything in it (" + summary(storedItems(y.id)) + ") from this device?";
+      (W.OSAP_HOLD ? W.OSAP_HOLD.ask(q, { go: "Delete", detail: "Export it first to keep a copy." }) : Promise.resolve(confirm(q + " Export it first to keep a copy.")))
+        .then(function (yes) { if (yes && find(reg(), y.id)) { dropWs(y.id); render(); } });
       return;
     }
     if ((b = t.closest("[data-ws-act]"))) {

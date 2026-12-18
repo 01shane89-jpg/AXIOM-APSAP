@@ -42,7 +42,7 @@ function enc(ring) {
 let gj;
 if (process.argv[2]) gj = JSON.parse(fs.readFileSync(process.argv[2], "utf8"));
 else {
-  const res = await fetch(WFS, { headers: { "User-Agent": "AXIOM-OSAP build (github.com/01shane89-jpg/AXIOM-APSAP)" }, signal: AbortSignal.timeout(600000) });
+  const res = await fetch(WFS, { headers: { "User-Agent": "AXIOM-OSAP build (osap.axiom-intelligence-systems.com)" }, signal: AbortSignal.timeout(600000) });
   if (!res.ok) throw new Error("Marine Regions WFS answered " + res.status);
   gj = await res.json();
 }

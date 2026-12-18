@@ -1,5 +1,5 @@
 /* AXIOM OSAP: the aircraft catalogue, the one list of aircraft types the Route tab, the flight planner (assets/osap-flight.js)
-   and the DZSO sheet (assets/osap-dzso.js) all offer (Shane 2026-10-29: "For the routes I want to be able to pick the aircraft
+   and the DZSO sheet (assets/osap-dzso.js) all offer (owner 2026-10-29: "For the routes I want to be able to pick the aircraft
    type. Load all types in there"). Fetched the first time one of them needs it, through OSAP_DZ.aircraftReady()
    (assets/osap-dz.js), which fills OSAP_DZ.aircraft in place.
    Each type: { id, name, g (group), kt, range, ceil, drop, sym }.

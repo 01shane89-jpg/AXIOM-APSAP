@@ -2,7 +2,7 @@
 // with a picture link on every headline (the outlet's feed thumbnail or og:image, as tools/refresh_news.mjs stores it), each
 // pointing at a test host that returns a small picture. Checks: Top stories rows show the outlet's picture in a fixed 96 x 72
 // box (so the list does not move as pictures load), lazily and without a referrer; every story shows its picture, violent
-// ones included (Shane 15 Nov: the audience is adults, nothing is withheld); a picture that fails leaves the box empty, not a
+// ones included (owner 15 Nov: the audience is adults, nothing is withheld); a picture that fails leaves the box empty, not a
 // broken icon; http links are refused; the News tab's Top stories carry the same pictures; nothing scrolls sideways; no errors.
 // External hosts are blocked. Run from the repo root: node tests/news_thumbs_smoke.mjs   (SHOTS=dir saves screenshots)
 import { createServer } from "node:http";
@@ -40,8 +40,12 @@ const svg = (n) => `<svg xmlns="http://www.w3.org/2000/svg" width="240" height="
 const ctx = await browser.newContext({ serviceWorkers: "block", viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
 const asked = [];
 await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.abort());
-await ctx.route(/^https?:\/\/(pics|broken)\.test\//, (r) => {
-  const u = r.request().url(); asked.push({ u, ref: r.request().headers().referer || "" });
+// Pictures load through OSAP's own relay (assets/osap-pic.js, /api/pic?u=<outlet picture>), never from the outlet (owner 18 Dec):
+// a request straight to an outlet host is recorded and fails the test; the relay is stood in for here, answering as the outlet would.
+const direct = [];
+await ctx.route(/^https?:\/\/(pics|broken)\.test\//, (r) => { direct.push(r.request().url()); return r.abort(); });
+await ctx.route(/\/api\/pic\?/, (r) => {
+  const u = new URL(r.request().url()).searchParams.get("u") || ""; asked.push({ u, ref: r.request().headers().referer || "" });
   if (/broken\.test/.test(u)) return r.fulfill({ status: 404, body: "" });
   return r.fulfill({ status: 200, contentType: "image/svg+xml", body: svg(+(u.match(/(\d+)\.svg/) || [, 1])[1]) });
 });
@@ -84,10 +88,11 @@ await p.evaluate(() => { const t = document.getElementById("today"); t.scrollTop
 await p.waitForTimeout(800);
 ok(asked.length > 0 && asked.every((a) => !a.ref), `picture requests carry no referrer (${asked.length} requests)`);
 ok(!asked.some((a) => /^http:/.test(a.u)), "no http picture is requested");
-await p.evaluate(() => { const im = [...document.querySelectorAll(".tdpic img")].find((x) => /broken\.test/.test(x.src)); if (im) im.scrollIntoView({ block: "center" }); });
-await p.waitForFunction(() => [...document.querySelectorAll(".tdpic img")].filter((im) => /broken\.test/.test(im.src)).every((im) => im.complete), null, { timeout: 8000 }).catch(() => {});
+ok(direct.length === 0, `no picture is asked for from the outlet itself, only through OSAP's relay (${direct.length} direct)`);
+await p.evaluate(() => { const im = [...document.querySelectorAll(".tdpic img")].find((x) => /broken\.test/.test(decodeURIComponent(x.src))); if (im) im.scrollIntoView({ block: "center" }); });
+await p.waitForFunction(() => [...document.querySelectorAll(".tdpic img")].filter((im) => /broken\.test/.test(decodeURIComponent(im.src))).every((im) => im.complete), null, { timeout: 8000 }).catch(() => {});
 await p.waitForTimeout(200);
-const broken = await p.evaluate(() => [...document.querySelectorAll(".tdpic img")].filter((im) => /broken\.test/.test(im.src)).map((im) => ({ vis: getComputedStyle(im).visibility, w: Math.round(im.parentNode.getBoundingClientRect().width) })));
+const broken = await p.evaluate(() => [...document.querySelectorAll(".tdpic img")].filter((im) => /broken\.test/.test(decodeURIComponent(im.src))).map((im) => ({ vis: getComputedStyle(im).visibility, w: Math.round(im.parentNode.getBoundingClientRect().width) })));
 ok(broken.every((b) => b.vis === "hidden" && b.w === 96), `a picture that fails leaves the empty box (${broken.length} on screen)`);
 ok(g.sx <= 1, `nothing scrolls sideways on a phone (${g.sx} px)`);
 if (process.env.SHOTS) { await p.evaluate(() => { const t = document.getElementById("today"), s = t.querySelector(".tdnews"); t.scrollTop = s.offsetTop - 8; }); await p.waitForTimeout(400); await p.waitForFunction(() => [...document.querySelectorAll(".tdpic img")].filter((im) => im.getBoundingClientRect().top < innerHeight && !/broken/.test(im.src)).every((im) => im.complete && im.naturalWidth), null, { timeout: 8000 }).catch(() => {}); await p.screenshot({ path: process.env.SHOTS + "/today-top-stories.png" }); }

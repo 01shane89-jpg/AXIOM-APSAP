@@ -1,4 +1,4 @@
-/* AXIOM OSAP: site survey for a drop zone (DZ), a helicopter landing zone (HLZ) or a landing zone / airfield (Shane 2026-10-31:
+/* AXIOM OSAP: site survey for a drop zone (DZ), a helicopter landing zone (HLZ) or a landing zone / airfield (owner 2026-10-31:
    "Do we have DZ, HLZ, Airfield survey tool?").
    One worksheet per site, kept as one record in this browser (localStorage "osap-surveys") and filed in My places like the
    other saved work. The worksheet's sections follow the fields of the standard survey worksheets (the US Air Force drop zone
@@ -517,7 +517,7 @@
     var r = ST.r, g = r.g, K = KINDS[r.kind], Wd = 640, Hd = 420, pad = 18, ext = Math.max(g.len_m / 2 + Math.max(K.appr / 3, 100), g.wid_m);
     return { Wd: Wd, Hd: Hd, pad: pad, ext: ext, s: Math.min((Wd - 2 * pad) / (2 * ext), (Hd - 2 * pad) / (2 * ext)) };
   }
-  /* satellite imagery under the diagram (Shane 2026-11-04, iPhone: "No map populating here"): Esri World Imagery, else the
+  /* satellite imagery under the diagram (owner 2026-11-04, iPhone: "No map populating here"): Esri World Imagery, else the
      free Sentinel-2 cloudless mosaic, each tile fetched and embedded as a data: picture so the print engine (iOS Safari's
      included) never draws the page before the map arrives and needs no network while printing. A tile that cannot be
      fetched (no CORS, offline) falls back to its web address; no imagery at all leaves the plain background, said in the caption.

@@ -1,4 +1,4 @@
-/* AXIOM OSAP · Where this picture ran before (Shane 14 Dec 2026, Claim Trail gap 8: "A picture on a report is decoration until
+/* AXIOM OSAP · Where this picture ran before (owner 14 Dec 2026, Claim Trail gap 8: "A picture on a report is decoration until
    you know where and when it was taken ... can we make that an OSAP feature?"). Under a news report's picture, two checks:
    - Earlier uses: the hourly print job (tools/refresh_prints.mjs + tools/prints_reuse.mjs, rules reuse-v1) groups the stories
      OSAP holds whose pictures match at "near-identical" or "very close" (prints-v1, assets/osap-seenit.js). This file reads the
@@ -119,7 +119,7 @@
   function rowHtml(r, link) {
     var out = r[2] || host(r[3]), t = r[4] || "(headline not kept)";
     return '<li' + (r[3] === link ? ' class="poh-own"' : "") + ">" +
-      (okUrl(r[5]) ? '<img src="' + esc(r[5]) + '" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()">' : "") +
+      (okUrl(r[5]) && W.OSAP_PIC && W.OSAP_PIC(r[5]) ? '<img src="' + esc(W.OSAP_PIC(r[5])) + '" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()">' : "") +
       '<span><span class="poh-when">' + esc(fmtDay(r[0])) + " · " + esc(out) + (r[3] === link ? " · this report" : "") + "</span>" +
       (okUrl(r[3]) ? '<a href="' + esc(r[3]) + '" target="_blank" rel="noopener noreferrer">' + esc(t) + "</a>" : esc(t)) + "</span></li>";
   }

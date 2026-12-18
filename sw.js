@@ -12,7 +12,7 @@
    - Live feeds (ThaiWater, GISTDA) are never cached here; the page handles their failure itself.
    - Map tiles from other hosts: cached as they are viewed, capped at MAX_TILES entries. Tiles a person saved for offline use
      (assets/osap-offline.js) live in their own cache, OFFLINE, which is read first and never trimmed. */
-const VERSION = "8004066387a5";
+const VERSION = "4e084f4f5507";
 const SHELL = "asap-shell-" + VERSION, TILES = "asap-tiles", MAX_TILES = 1500, OFFLINE = "osap-offline";
 // A phone on a slow connection opens from its saved copies rather than waiting: feed files wait at most DATA_WAIT ms and the
 // page itself PAGE_WAIT ms for the network; the network copy keeps downloading and is used on the next open.
@@ -496,6 +496,7 @@ const PRECACHE = [
 "assets/osap-cpick.js",
 "assets/osap-install.js",
 "assets/osap-press.js",
+"assets/osap-hold.js",
 "assets/osap-points.js",
 "assets/osap-ptdeclutter.js",
 "assets/osap-places.js",
@@ -542,6 +543,7 @@ const PRECACHE = [
 "assets/osap-findall.js",
 "assets/osap-bills.js",
 "assets/osap-reviews.js",
+"assets/osap-commission.js",
 "assets/hospital-sources/base-provider.js",
 "assets/hospital-sources/resolver.js",
 "assets/hospital-sources/sof-provider.js",
@@ -583,6 +585,8 @@ const PRECACHE = [
 "assets/osap-offline.js",
 "assets/osap-move.js",
 "assets/osap-protect.js",
+"assets/osap-pic.js",
+"assets/osap-leave.js",
 "assets/osap-sold.js",
 "assets/osap-vault.js",
 "assets/osap-safety.js",
@@ -603,6 +607,7 @@ const PRECACHE = [
 "assets/osap-tips.js",
 "assets/osap-help.js",
 "assets/osap-railfeat.js",
+"assets/osap-areafeat.js",
 "assets/osap-i18n.js",
 "assets/i18n/th.js",
 "assets/i18n/vi.js",
@@ -723,7 +728,7 @@ const store = (u) => (isData(u) ? DATA : SHELL);
 // The saved copy of a page, app file or data file: this release's own cache first, then the NEWEST older release still kept.
 // caches.match() alone looks through the caches oldest first, so with no signal a phone that had not yet dropped earlier
 // releases (their warm-up stopped before it finished, as iOS does) got the OLDEST saved page with this release's scripts: the
-// header came up untidied, with the raw Period, Credits, Country brief and Light/Gray/Dark buttons (Shane, 10 Dec 2026, airplane
+// header came up untidied, with the raw Period, Credits, Country brief and Light/Gray/Dark buttons (owner, 10 Dec 2026, airplane
 // mode). tests/sw_offline_shell_smoke.mjs
 async function saved(req) {
   // ignoreVary: one copy is kept per address, so the request headers it was saved with (Vary: Accept-Encoding from the host)

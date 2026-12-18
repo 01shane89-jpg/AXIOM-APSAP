@@ -77,7 +77,7 @@ export function loadAirfields(dir = "data/infra") {
     try { j = JSON.parse(fs.readFileSync(path.join(dir, c, "af.json"), "utf8")); } catch (e) { continue; }
     for (const i of (j && j.items) || []) {
       // OurAirports marks few airfields military: 653 named "Air Force Base", "Air Base", "Naval Air Station" and the like were not
-      // (Shane 6 Dec, an airstrip by a Korea site), so the name counts too
+      // (owner 6 Dec, an airstrip by a Korea site), so the name counts too
       const mil = !!(i.x && i.x.military) || MIL_NAME.test(String(i.nm || ""));
       if (!(i.t === "L" || i.t === "M" || (mil && i.t !== "H" && i.t !== "W")) || !isFinite(i.la) || !isFinite(i.lo)) continue;
       out.push({ n: String(i.nm || "").slice(0, 60), icao: (i.x && i.x.icao) || "", la: i.la, lo: i.lo, t: i.t === "L" ? "L" : "M", mil });

@@ -15,8 +15,8 @@ async function throws(f, status, m) {
 const C = "2026-01-01T00:00:00Z";
 
 /* ---------- roles ---------- */
-const OWNERS = "shane@x.io";
-ok(staffRole({ email: "shane@x.io", confirmed_at: C, app_metadata: {} }, OWNERS) === "owner", "the OSAP_OWNERS email is the owner");
+const OWNERS = "owner@x.io";
+ok(staffRole({ email: "owner@x.io", confirmed_at: C, app_metadata: {} }, OWNERS) === "owner", "the OSAP_OWNERS email is the owner");
 ok(staffRole({ email: "o@x.io", app_metadata: { roles: ["owner"] } }, OWNERS) === "owner", "the owner role is the owner");
 ok(staffRole({ email: "s@x.io", confirmed_at: C, app_metadata: { roles: ["support", "full"] } }, OWNERS) === "support", "a confirmed account with the support role is support");
 ok(staffRole({ email: "s@x.io", app_metadata: { roles: ["support"] } }, OWNERS) === null, "an unconfirmed account with the support role is nobody");
@@ -35,7 +35,7 @@ ok(!compActive({ osap_comp: { tier: "owner", until: null } }), "a comp can only 
 /* ---------- authorize ---------- */
 const plain = { id: "u-plain", email: "p@x.io", confirmed_at: C, app_metadata: {} };
 const sup2 = { id: "u-sup2", email: "s2@x.io", confirmed_at: C, app_metadata: { roles: ["support"] } };
-const ownerT = { id: "u-own", email: "shane@x.io", confirmed_at: C, app_metadata: {} };
+const ownerT = { id: "u-own", email: "owner@x.io", confirmed_at: C, app_metadata: {} };
 await throws(() => authorize(null, "x", "lookup"), 403, "nobody: lookup refused");
 await throws(() => authorize("full", "x", "lookup"), 403, "an unknown role is refused");
 authorize("support", "s", "lookup"); ok(true, "support may look up");
@@ -73,7 +73,7 @@ ok(visibleLog([{ actor: { uid: "a" } }, { actor: { uid: "b" } }], { uid: "o", ro
 
 /* ---------- the function, end to end ---------- */
 const users = new Map([
-  ["u-own", { id: "u-own", email: "shane@x.io", confirmed_at: C, app_metadata: {} }],
+  ["u-own", { id: "u-own", email: "owner@x.io", confirmed_at: C, app_metadata: {} }],
   ["u-sup", { id: "u-sup", email: "sup@x.io", confirmed_at: C, app_metadata: { roles: ["support", "full"] } }],
   ["u-sup2", { id: "u-sup2", email: "sup2@x.io", confirmed_at: C, app_metadata: { roles: ["support"] } }],
   ["u-new", { id: "u-new", email: "new@x.io", app_metadata: { provider: "email" } }],

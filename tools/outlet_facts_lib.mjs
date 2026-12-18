@@ -1,5 +1,5 @@
 // About this outlet: the pure parts (no files, no network), shared by tools/refresh_outlet_facts.mjs and tests/outlet_facts.test.mjs.
-// Shane 2026-11-14: "add something that identifies why a media platform is reporting the way it is. Ie monetary purposes, political
+// owner 2026-11-14: "add something that identifies why a media platform is reporting the way it is. Ie monetary purposes, political
 // leaning etc" and then, on the decision card, "Facts on who owns and pays": owner, parent company, how it is funded and where it is
 // based, from records anyone can check; a political leaning only where a public source states one, shown as "described as".
 // Source: Wikidata (CC0), matched by the outlet's own web address (its "official website", P856). Every fact keeps the Wikidata item

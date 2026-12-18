@@ -1,4 +1,4 @@
-/* AXIOM OSAP · Share this trail (Shane 2026-11-18: build what the Instagram data favors; OSAP's brand is following the reporting
+/* AXIOM OSAP · Share this trail (owner 2026-11-18: build what the Instagram data favors; OSAP's brand is following the reporting
    trail, and posts had 0 shares). One tap in Go deeper (assets/osap-threads.js) makes a vertical picture (1080 x 1920, a phone
    story) of one story's reporting trail and hands it to the device's share menu, or saves it where there is none:
      the first report OSAP holds (outlet, owner, base, time, headline), who repeated it and when, the headlines that deny or

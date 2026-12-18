@@ -5,7 +5,7 @@ import handler, { imoOk, categoryOf, freeLicence, pick, config } from "../netlif
 
 assert.equal(config.path, "/api/craft-photo");
 const Q = (s) => new URLSearchParams(s);
-// IMO check digit (Emma Maersk 9321483 is valid; the 600000000 in Shane's screenshot is not an IMO number at all)
+// IMO check digit (Emma Maersk 9321483 is valid; the 600000000 in owner's screenshot is not an IMO number at all)
 assert.ok(imoOk("9321483"));
 for (const bad of ["9321484", "600000000", "932148", "93214830", "abcdefg", ""]) assert.ok(!imoOk(bad), bad);
 assert.deepEqual(categoryOf(Q("imo=9321483")), { cat: "IMO 9321483", basis: "imo", id: "9321483" });

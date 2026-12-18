@@ -1,4 +1,4 @@
-// Headless check of "No corridor" (assets/osap-epe.js; Shane 19 Nov 2026: "I need to be able to choose not to have a corridor"):
+// Headless check of "No corridor" (assets/osap-epe.js; owner 19 Nov 2026: "I need to be able to choose not to have a corridor"):
 // per route, no band or circles on the map, no corridor made from the route, kept with the plan, said in the KMZ and the CONOP;
 // a width brings the corridor back.
 // Run from the repo root: node tests/epe_nocorr_smoke.mjs   (needs the playwright package and Chromium)
@@ -69,7 +69,7 @@ const drawn = async (p) => (await st(p)).drawn;
   await p.waitForTimeout(300);
   s = await st(p);
   ok(s.dr.band > 0 && !s.plan.opts.find((o) => o.id === sel).corr.none, "choosing 5 km brings the corridor back");
-  /* Shane 19 Nov: "i want to be able to have all the routes inside the corridor if i want" */
+  /* owner 19 Nov: "i want to be able to have all the routes inside the corridor if i want" */
   const c0 = (s.plan.cm || []).length;
   await p.evaluate(() => document.querySelector('#epe [data-ep="cmall"]').click());
   await p.waitForTimeout(300);
@@ -87,7 +87,7 @@ const drawn = async (p) => (await st(p)).drawn;
   s = await st(p);
   const c2 = s.plan.cm[s.plan.cm.length - 1], selO = s.plan.opts.find((o) => o.id === sel), others = s.plan.opts.filter((o) => o.id !== sel);
   ok(c2 !== allC && others.every((o) => o.route.coords.every((q) => inside(q, c2.pts))) && /, 5 km beyond$/.test(c2.how) === false, "with one route set to No corridor, it wraps the others (" + c2.how + ")");
-  /* Shane 19 Nov: "when i try to select the route it always selects the corridor": a tap on a route inside a corridor selects the route */
+  /* owner 19 Nov: "when i try to select the route it always selects the corridor": a tap on a route inside a corridor selects the route */
   const xy = await p.evaluate((id) => {
     const m = window.__asapMap, pl = window.OSAP_EPE.state().plan;
     /* the route point furthest from every other route (of any route but the selected one), so only that route lies under the finger */

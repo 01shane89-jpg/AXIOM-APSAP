@@ -1,4 +1,4 @@
-// Identity tricks (rules "idtrick-v1", Shane 16 Dec 2026, idea 2 of 7: "Flag a ship ID heard in two places at once, positions
+// Identity tricks (rules "idtrick-v1", owner 16 Dec 2026, idea 2 of 7: "Flag a ship ID heard in two places at once, positions
 // that jump impossibly, and aircraft or ships that change callsign or ID mid-trip. Spoofing is the more common way to hide now.")
 // Pure rules, no network: tools/refresh_air.mjs and tools/refresh_darkships.mjs call them once a sweep with what they already
 // heard, and write the events to ids.json on their own live branch, sealed (tools/locked.mjs "idtricks", owner only, not

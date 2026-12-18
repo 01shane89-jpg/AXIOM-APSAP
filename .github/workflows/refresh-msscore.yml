@@ -1,6 +1,6 @@
 name: Refresh multi-sensor agreement
 
-# Multi-sensor agreement (tools/refresh_msscore.mjs, rules msscore-v1 in tools/msscore_lib.mjs, Shane 16 Dec 2026, idea 4 of 7):
+# Multi-sensor agreement (tools/refresh_msscore.mjs, rules msscore-v1 in tools/msscore_lib.mjs, owner 16 Dec 2026, idea 4 of 7):
 # every hour, for each aircraft and ship the sweeps flagged as gone quiet, one line per other sensor OSAP runs (GPS-interference
 # cells, identity tricks, tip-and-cue satellite passes, Sentinel-1 radar ships, the answer key) and how many agree or are against.
 # It lays the sensors out and counts them; it never sets or changes a grade. msscore.json goes to the live-msscore branch, one

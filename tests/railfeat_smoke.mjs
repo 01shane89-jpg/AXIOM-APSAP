@@ -1,11 +1,11 @@
-// Headless check that the right-hand Details panel follows the feature in use (Shane, 14 Dec 2026: "on the right pannel- it
+// Headless check that the right-hand Details panel follows the feature in use (owner, 14 Dec 2026: "on the right pannel- it
 // should be displaying the details of whatever feature i am currently using. ie i am looking al the radar feature so the right
 // info pannel should be displaying the radar details"). assets/osap-railfeat.js is the panel's hook; assets/osap-radarhub.js
 // (locked: served only to the owner and the radar/geoint groups; this static server sends every file, as for the owner) fills it.
 // Desktop: the section's button and switching a possible-emitter layer on both put the radar details in the Details panel in
 // place of the Master timeline; its switches are the real layer switches; the emitters in the map view are listed and one opens
 // its box; Back, every layer off, or another data set brings the timeline back; the card is marked owner-only.
-// DENY: with the hub file not sent (a non-owner) there is no card and the timeline stays. Phone: the panel is left alone.
+// DENY: with the hub file not sent (a non-owner) there is no card and the timeline stays. Phone: the card takes the drag-up sheet.
 // Run from the repo root: node tests/railfeat_smoke.mjs (OUT=dir saves a screenshot)
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
@@ -55,7 +55,7 @@ const railState = (p) => p.evaluate(() => {
 // ---------- desktop, owner ----------
 {
   const { ctx, p, errors } = await open({ viewport: { width: 1600, height: 900 } });
-  /* Shane's layout in his screenshot: the map and the Details panel, the Reports panel not showing */
+  /* owner's layout in his screenshot: the map and the Details panel, the Reports panel not showing */
   await p.evaluate(() => { document.getElementById("rv").hidden = true; window.__asapMap.invalidateSize(); return 0; });
   /* the map moved before the section is ever opened (start-up registration must already hold) */
   await p.evaluate(() => { window.__asapMap.panBy([40, 20], { animate: false }); return 0; }); await p.waitForTimeout(300);
@@ -130,12 +130,15 @@ const railState = (p) => p.evaluate(() => {
   ok(errors.length === 0, "non-owner: no page errors " + errors.join(" | "));
   await ctx.close();
 }
-// ---------- phone: the Details panel is left alone ----------
+// ---------- phone: the drag-up sheet follows the feature too (owner, 18 Dec 2026: "The drag up panel should always be the
+// latest tool I was using"); its bar names the feature ----------
 {
   const { ctx, p, errors } = await open({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
-  await p.evaluate(() => window.OSAP_RADARHUB.elint.open()); await p.waitForTimeout(400);
+  await p.evaluate(() => window.OSAP_RADARHUB.elint.open()); await p.waitForTimeout(600);
   const s = await railState(p);
-  ok(!s.card, "phone: no card takes over the Details panel");
+  ok(s.card && !s.timeline && /ELINT/.test(s.title), "phone: the section's button puts its card in the list sheet " + JSON.stringify({ card: s.card, title: s.title }));
+  ok(/ELINT/.test(await p.evaluate(() => document.querySelector("#rail-handle .grab b").textContent)), "phone: the sheet bar names the feature");
+  ok(await p.evaluate(() => { const h = document.getElementById("rail-handle"); return !!h && getComputedStyle(h).display !== "none"; }), "phone: the sheet's handle stays while the card shows");
   ok(errors.length === 0, "phone: no page errors " + errors.join(" | "));
   await ctx.close();
 }

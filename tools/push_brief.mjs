@@ -1,4 +1,4 @@
-// Morning brief push (tools/push_watches.mjs sends it; Shane 2026-10-24 "push each user a morning brief for the places they watch").
+// Morning brief push (tools/push_watches.mjs sends it; owner 2026-10-24 "push each user a morning brief for the places they watch").
 // Once a local day, the first push check after 0600 on a channel's own clock (the time zone the phone's browser gave when the
 // watch was sent; the watched country's main zone for watches sent before that), every ntfy channel gets one brief covering
 // each country its push watches are on:

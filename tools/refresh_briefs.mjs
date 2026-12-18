@@ -1,4 +1,4 @@
-// Country brief refresh (Shane 2026-11-20: "we can't afford to have stuck data. Ever"). Rules in tools/brief_lib.mjs; run by
+// Country brief refresh (owner 2026-11-20: "we can't afford to have stuck data. Ever"). Rules in tools/brief_lib.mjs; run by
 // .github/workflows/refresh-briefs.yml, or by hand with Node 18+ from the repo root:
 //   node tools/refresh_briefs.mjs plan               Lists the briefs due (last check BRIEF_DUE_DAYS or more ago, oldest first) and
 //                                                    splits them into shards for the workflow's matrix (GITHUB_OUTPUT "shards").

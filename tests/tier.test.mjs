@@ -151,10 +151,10 @@ ok(r && r.status === 400, "a path that climbs out of data/ is refused");
 
 /* ---------- the owner's Users list ---------- */
 ok(isOwner({ email: "a@x", app_metadata: { roles: ["owner"] } }, ""), "the owner role makes an account the owner");
-ok(isOwner({ email: "Shane@X", confirmed_at: "2026-10-18T00:00:00Z", app_metadata: {} }, "x@y, shane@x"), "a confirmed email in OSAP_OWNERS is the owner");
-ok(!isOwner({ email: "shane@x", app_metadata: {} }, "shane@x"), "an unconfirmed email in OSAP_OWNERS is not (anyone can sign up with any email)");
-ok(!isOwner({ email: "b@x", confirmed_at: "x", app_metadata: { roles: ["full"] } }, "shane@x") && !isOwner(null, "shane@x"), "everyone else is not the owner");
-ok(planOf({ email: "Shane@X", confirmed_at: "2026-10-18T00:00:00Z", app_metadata: { roles: [] } }, "shane@x", tierOfRoles) === "full", "the owner set by OSAP_OWNERS has Full, with no paid role");
+ok(isOwner({ email: "owner@X", confirmed_at: "2026-10-18T00:00:00Z", app_metadata: {} }, "x@y, owner@x"), "a confirmed email in OSAP_OWNERS is the owner");
+ok(!isOwner({ email: "owner@x", app_metadata: {} }, "owner@x"), "an unconfirmed email in OSAP_OWNERS is not (anyone can sign up with any email)");
+ok(!isOwner({ email: "b@x", confirmed_at: "x", app_metadata: { roles: ["full"] } }, "owner@x") && !isOwner(null, "owner@x"), "everyone else is not the owner");
+ok(planOf({ email: "owner@X", confirmed_at: "2026-10-18T00:00:00Z", app_metadata: { roles: [] } }, "owner@x", tierOfRoles) === "full", "the owner set by OSAP_OWNERS has Full, with no paid role");
 {
   const E = (o) => (k) => o[k];
   ok(earlyAccess(E({})) && earlyAccess(E({ OSAP_EARLY_ACCESS: "on" })), "early access: on until OSAP_EARLY_ACCESS=off");
@@ -165,8 +165,8 @@ ok(planOf({ email: "Shane@X", confirmed_at: "2026-10-18T00:00:00Z", app_metadata
   ok(planOf(null, "", tierOfRoles, true) === "free", "early access: signed out stays Free (the gate still asks for an account)");
   ok(userRow(free, tierOfRoles, "").tier === "free", "early access: the owner's Users list shows each account's own plan");
 }
-ok(planOf({ email: "a@x", app_metadata: { roles: ["owner"] } }, "", tierOfRoles) === "full" && planOf({ email: "b@x", confirmed_at: "x", app_metadata: { roles: ["mid"] } }, "shane@x", tierOfRoles) === "mid" && planOf(null, "shane@x", tierOfRoles) === "free", "everyone else has what their roles give");
-ok(userRow({ email: "shane@x", confirmedAt: "x", appMetadata: { roles: [] } }, tierOfRoles, "shane@x").tier === "full" && userRow({ email: "shane@x", confirmedAt: "x", appMetadata: { roles: [] } }, tierOfRoles, "shane@x").owner, "the Users list shows the OSAP_OWNERS owner as owner on Full");
+ok(planOf({ email: "a@x", app_metadata: { roles: ["owner"] } }, "", tierOfRoles) === "full" && planOf({ email: "b@x", confirmed_at: "x", app_metadata: { roles: ["mid"] } }, "owner@x", tierOfRoles) === "mid" && planOf(null, "owner@x", tierOfRoles) === "free", "everyone else has what their roles give");
+ok(userRow({ email: "owner@x", confirmedAt: "x", appMetadata: { roles: [] } }, tierOfRoles, "owner@x").tier === "full" && userRow({ email: "owner@x", confirmedAt: "x", appMetadata: { roles: [] } }, tierOfRoles, "owner@x").owner, "the Users list shows the OSAP_OWNERS owner as owner on Full");
 ok(userRow({ email: "t@x", confirmedAt: "x", appMetadata: { roles: [], osap_seat: { team: "T1", until: "2999-01-01T00:00:00Z" } } }, tierOfRoles, "").team === true && userRow({ email: "t@x", confirmedAt: "x", appMetadata: { roles: [], osap_seat: { team: "T1", until: "2000-01-01T00:00:00Z" } } }, tierOfRoles, "").team === false, "the Users list marks an open team seat as Team, and a lapsed one not");
 /* ---------- the Terms (tools/terms.mjs): a ticked box, recorded by the server ---------- */
 ok(termsAccepted({ app_metadata: {} }) === null && termsAccepted(null) === null, "no record: not agreed");

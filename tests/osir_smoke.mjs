@@ -1,6 +1,6 @@
 // Headless check of the OSIR, Open Source Intelligence Report (assets/osap-osir.js): it opens from the Reports menu with country,
 // region, topic, date, subject, prepared-by and analyst-summary choices; "Make OSIR" shows the report in the print overlay with
-// Shane's sections in his order (Subject, Date generated, Country/s, OSINT disclaimer, Summary, Main content, End of report,
+// owner's sections in his order (Subject, Date generated, Country/s, OSINT disclaimer, Summary, Main content, End of report,
 // Attachments, Contributors, Sources). Checked: Zulu and local times, the automatic summary tagged as such, the analyst summary
 // marked as the analyst's, key events with links, one SHA-256 per record (the page's own) plus the report fingerprint, every
 // source listed, printing named after the report. Negative checks: no records means no report; making it changes no record;
@@ -10,7 +10,7 @@
 // footer, Save draft / Open draft (a hostile draft file is read as data), and the catalogue's proposed letter beside a claim.
 // AI draft: Fill from AI draft fills only empty fields, never the Summary; parts as drafted are tagged AI generated, edited parts
 // "Analyst, edited from AI draft".
-// Multi-country: a report kept as Part 1, the next country added as Part 2, Shane's order kept, joined fingerprint over the parts.
+// Multi-country: a report kept as Part 1, the next country added as Part 2, owner's order kept, joined fingerprint over the parts.
 // Run from the repo root: node tests/osir_smoke.mjs   (needs the playwright package and Chromium; OUT=dir keeps a screenshot and PDF)
 import { createServer } from "node:http";
 import { readFile, writeFile } from "node:fs/promises";
@@ -82,7 +82,7 @@ const r = await p.evaluate(() => {
     banners: a.querySelectorAll(".osban").length, no: a.getAttribute("data-osir"), xss: !!window.__xss, aiTags: [...a.querySelectorAll(".aitag")].filter((x) => x.textContent === "AI generated").length };
 });
 const WANT = ["Subject", "Date generated", "Country/s", "OSINT disclaimer", "Summary", "Main content", "END OF REPORT", "Attachments", "Contributors", "Sources"];
-ok(JSON.stringify(r.order) === JSON.stringify(WANT), "sections in Shane's order: " + r.order.join(" > "));
+ok(JSON.stringify(r.order) === JSON.stringify(WANT), "sections in owner's order: " + r.order.join(" > "));
 ok(r.subj === "Deep South <b>violence</b> review" && !/<b>/.test(r.subjHtml) && !r.xss && /&lt;img/.test(r.conHtml), "typed text is shown as text, never run as HTML");
 ok(/^\d{6}Z [A-Z]{3} \d\d · /.test(r.gen) && /Z/.test(r.gen) && / \/ /.test(r.gen), "date generated: DTG plus Zulu / local (" + r.gen + ")");
 ok(/Thailand/.test(r.ctry) && /^OSIR-TH-\d{6}Z[A-Z]{3}\d\d$/.test(r.no), "countries: " + r.ctry + "; report number " + r.no);
@@ -289,7 +289,7 @@ const jr = await p.evaluate(() => {
     dupIds: (() => { const ids = [...a.querySelectorAll("[id]")].map((e) => e.id); return ids.filter((x, i) => ids.indexOf(x) !== i); })(), addc: document.getElementById("osir-addc").hidden };
 });
 const WANTJ = ["Subject", "Date generated", "Country/s", "OSINT disclaimer", "Summary", "Main content", "END OF REPORT", "Attachments", "Contributors", "Sources"];
-ok(JSON.stringify(jr.order) === JSON.stringify(WANTJ), "joined report keeps Shane's section order");
+ok(JSON.stringify(jr.order) === JSON.stringify(WANTJ), "joined report keeps owner's section order");
 ok(/^OSIR-TH-MY-\d{6}Z[A-Z]{3}\d\d$/.test(jr.no) && jr.ctry === "Part 1: Thailand; Part 2: Malaysia", "joined report number " + jr.no + "; countries: " + jr.ctry);
 ok(JSON.stringify(jr.heads) === JSON.stringify(["Part 1: Thailand", "Part 2: Malaysia", "Part 1: Thailand", "Part 2: Malaysia", "Part 1: Thailand", "Part 2: Malaysia", "Part 1: Thailand", "Part 2: Malaysia"]), "each section holds Part 1 then Part 2 (summary, main content, attachments, sources)");
 const jWant = await p.evaluate(async ([a, b]) => { const h = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(a + "\n" + b)); return [...new Uint8Array(h)].map((x) => x.toString(16).padStart(2, "0")).join(""); }, [thFp, jr.fp]);

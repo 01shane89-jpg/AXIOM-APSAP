@@ -1,4 +1,4 @@
-// Headless check of three map changes Shane asked for on 12 Dec 2026 ("I want the info box to be off to the side so that it
+// Headless check of three map changes owner asked for on 12 Dec 2026 ("I want the info box to be off to the side so that it
 // doesnt block the map view. also I want a picture of the craft if it is available. and an option to turn on all layers."),
 // with the box moved to the bottom on 14 Dec 2026 ("this info box should pop up as a bottom of the map info pannel not in the
 // middle. lets make that the normal pop up area for info boxes when clicked on the map"):
@@ -99,7 +99,7 @@ const state = (p, ll) => p.evaluate((ll) => {
     slots: document.querySelectorAll("[data-trpic]").length, ring: window.OSAP_POPDOCK.ring() };
 }, ll);
 
-// ---------- desktop, Reports panel hidden (Shane's screenshot) ----------
+// ---------- desktop, Reports panel hidden (owner's screenshot) ----------
 {
   const { ctx, p, errors } = await open({ width: 1600, height: 900 });
   await p.evaluate(() => { document.getElementById("rv").hidden = true; window.__asapMap.invalidateSize(); return 0; });
@@ -130,7 +130,7 @@ const state = (p, ll) => p.evaluate((ll) => {
   ok(s.docked && /SWA123/.test(s.text), "desktop: an aircraft's box docks too: " + JSON.stringify(s.text.slice(0, 40)));
   ok(!s.img && s.slots === 0, "photo: an aircraft with no picture on Commons shows none and leaves no gap " + JSON.stringify({ img: s.img, slots: s.slots }));
   ok(asked.some((q) => q === "reg=N123SW"), "photo: the aircraft was looked up by its registration " + JSON.stringify(asked));
-  // a ship with an invalid IMO (as in Shane's screenshot, IMO 600000000) is never looked up
+  // a ship with an invalid IMO (as in owner's screenshot, IMO 600000000) is never looked up
   await tapAt(p, BAD_LL);
   s = await state(p, BAD_LL);
   ok(s.docked && /NO PIC/.test(s.text) && !s.img, "photo: a ship with an invalid IMO shows no picture");

@@ -1,6 +1,6 @@
 /* AXIOM OSAP: saved shapes and named areas of interest (NAI and TAI).
    Self-contained block loaded after the main page script. An area drawn on the map (Draw area: lasso, polygon, circle or square)
-   can be saved as a plain Shape (2026-10-31, Shane's TAK comparison: not every drawn shape is an NAI or TAI), a Named Area of
+   can be saved as a plain Shape (2026-10-31, owner's TAK comparison: not every drawn shape is an NAI or TAI), a Named Area of
    Interest (NAI) or a Target Area of Interest (TAI) with a name or number and optional notes. Each saved shape is one record
    here and keeps its own look (colour, fill opacity, solid/dashed/dotted line, line width), editable in its form.
    - Saved areas are the analyst's own shapes, kept in this browser only (localStorage "osap-aoi"). They never change a record.
@@ -67,6 +67,20 @@
 
   /* ---------- on the map ---------- */
   var layer = null;
+  /* a saved area's label (name, size, delete) shows only while the area is picked: tapped on the map, or just saved. A tap
+     elsewhere on the map puts it away (the page announces taps as "osap-map-tap", index.html drawn-area block). The outline
+     always shows; the area's card, the Watch panel list and My places reach it with no label showing */
+  var picked = {};
+  function pickApply() {
+    if (!layer) return;
+    layer.eachLayer(function (p) { var t = p.getTooltip && p.getTooltip(), el = t && t.getElement(); if (el) el.classList.toggle("aoion", !!picked[p.__aoiId]); });
+  }
+  function pick(ids) { picked = {}; (ids || []).forEach(function (id) { picked[id] = 1; }); pickApply(); }
+  window.addEventListener("osap-map-tap", function (e) {
+    var d = e.detail || {}, api = A(), hit = [];
+    if (layer && api && api.inPolyW && isFinite(d.lat) && isFinite(d.lng)) layer.eachLayer(function (p) { var a = get(p.__aoiId); if (a && api.inPolyW(d.lat, d.lng, a.pts)) hit.push(a.id); });
+    pick(hit);
+  });
   function shown() { return lsGet(SHOW_KEY, true) !== false; }
   function draw() {
     var map = window.__asapMap; if (!map || !window.L) return;
@@ -86,11 +100,13 @@
       if (fc) st = Object.assign({}, st || { w: 2, dash: "solid", op: 0.06 }, { line: fc, fill: fc });
       var p = L.polygon(a.pts, { pane: "areapane", renderer: svg, color: st ? st.line : t.col, weight: w, dashArray: ln.d, lineCap: ln.cap,
         fillColor: st ? st.fill : t.col, fillOpacity: st ? st.op : 0.06, interactive: false });
+      p.__aoiId = a.id; p.on("tooltipopen", function (e) { var el = e.tooltip && e.tooltip.getElement(); if (el) el.classList.toggle("aoion", !!picked[a.id]); });
       p.__aoiW = st ? st.w : 2; p.__aoiDash = st && st.dash !== "solid" ? st.dash : "";
       p.bindTooltip('<span data-aoi-lbl="' + esc(a.id) + '">' + esc(label(a)) + '<span class="aoisz"> \u00b7 ' + esc(areaTxt(a)) + '</span></span><span class="aoidelx" role="button" aria-label="Delete ' + esc(label(a)) + '" title="Delete" data-aoi-delx="' + esc(a.id) + '">\u2715</span>', { permanent: true, direction: "center", className: "aoilbl aoi-" + a.type.toLowerCase(), interactive: true, opacity: 1 });
       if (a.type === "Shape") p.on("tooltipopen", function (e) { var el = e.tooltip && e.tooltip.getElement(); if (el) el.style.borderColor = st ? st.line : t.col; });
       return p;
     })).addTo(map);
+    pickApply();
   }
   /* a tap on a label opens its card. Listened for on the window before the map sees it, so a report dot under the label
      does not take the tap instead. Ignored while an area is being drawn. */
@@ -136,7 +152,7 @@
         return '<label><input type="radio" name="aoi-type" value="' + k + '"' + (a.type === k ? " checked" : "") + "> <span><b>" + k + "</b> " + esc(TYPES[k].name) + "</span></label>"; }).join("") + "</fieldset>" +
       '<label>Name or number <input type="text" id="aoi-name" class="mini" maxlength="60" required value="' + esc(a.name) + '"></label>' +
       '<label class="aoinotes">Notes <span class="obs">(optional)</span><textarea id="aoi-notes" class="mini" rows="3" maxlength="1000">' + esc(a.notes || "") + "</textarea></label>" +
-      lookHtml(a) +
+      lookHtml(a) + foldHtml(a, isNew) +
       '<p class="obs">' + esc(a.pts.length + " corners · about " + km2(a.pts)) + ". Kept in this browser only; use Export in the Watch panel to move it to another device.</p>" +
       '<p class="note" id="aoi-err" hidden></p>' +
       '<div class="wbtns"><button type="submit" class="refresh primary">' + (isNew ? "Save area" : "Save changes") + '</button><button type="button" class="refresh" data-aoi-x>Cancel</button></div></form></div>';
@@ -156,9 +172,30 @@
       /* the look: kept when the shape had one or it was changed here; an NAI or TAI never styled keeps its type's colours */
       if (look.touched || okSt(a.st)) b.st = okSt(look.st);
       var bad = save(b); if (bad) { err.textContent = bad; err.hidden = false; return; }
-      card(b.id, isNew ? "Saved." : "Changes saved.");
+      var where = foldSave(el, b.id, isNew);
+      pick([b.id]);
+      card(b.id, (isNew ? "Saved" : "Changes saved") + (where ? " in My places \u203a " + where : isNew && P() ? " in My places" : "") + ".");
     });
     nm.focus(); if (isNew) nm.select();
+  }
+  /* ---------- which My places folder it goes in (assets/osap-places.js) ----------
+     A new area goes in the folder picked here (the last one used is offered first); editing an area can move it. Without the
+     My places file the form has no folder row and the area sits at the top of My places as before */
+  var FOLD_KEY = "osap-aoi-fold";
+  function P() { var p = window.OSAP_PLACES; return p && p.folderOptions && p.move ? p : null; }
+  function foldHtml(a, isNew) {
+    var pl = P(); if (!pl) return "";
+    var cur = isNew ? lsGet(FOLD_KEY, "") : pl.folderOf("ai:" + a.id);
+    if (cur && !pl.folderName(cur)) cur = "";
+    return '<label class="aoifold">Folder in My places <select id="aoi-fold" class="mini">' + pl.folderOptions(cur) + "</select></label>";
+  }
+  function foldSave(el, id, isNew) {
+    var pl = P(), s = el.querySelector("#aoi-fold"); if (!pl || !s) return "";
+    var fid = s.value || "", key = "ai:" + id, was = pl.folderOf(key);
+    if (fid && !pl.folderName(fid)) fid = "";
+    if (isNew) { pl.move(key, fid); lsSet(FOLD_KEY, fid); }
+    else if (fid !== was) pl.move(key, fid, was);
+    return fid ? pl.folderName(fid) : "";
   }
   /* ---------- a saved shape's look in its form: swatches, fill opacity, line style, width ---------- */
   function lookState(a) {
@@ -206,6 +243,7 @@
         '<button type="button" class="refresh' + (on ? " on" : " primary") + '" data-aoi-use="' + esc(a.id) + '">' + (on ? "Filtering the map" : "Use as map filter") + "</button>" +
         '<button type="button" class="refresh" data-aoi-watch="' + esc(a.id) + '">Watch this area</button>' +
         '<button type="button" class="refresh" data-aoi-zoom="' + esc(a.id) + '">Zoom to</button>' +
+        (P() && P().open ? '<button type="button" class="refresh" data-aoi-places="' + esc(a.id) + '">Show in My places</button>' : "") +
         '<button type="button" class="refresh" data-aoi-edit="' + esc(a.id) + '">Edit</button>' +
         '<button type="button" class="refresh" data-aoi-del="' + esc(a.id) + '">Delete</button></div>' +
       '<p class="obs">Watch this area opens the Watch panel with this area picked: add words to it there, and Push to phone works on it as on any watch.</p></div>';
@@ -220,6 +258,7 @@
     var id;
     if (t.hasAttribute("data-aoi-x")) { close(); return; }
     if ((id = t.getAttribute("data-aoi-use"))) { var a = get(id), api = A(); if (a && api && api.setArea) { api.setArea(a.pts.slice()); zoomTo(a); } close(); return; }
+    if ((id = t.getAttribute("data-aoi-places"))) { close(); P().open(); return; }
     if ((id = t.getAttribute("data-aoi-zoom"))) { var z = get(id); if (z) zoomTo(z); close(); return; }
     if ((id = t.getAttribute("data-aoi-edit"))) { var ed = get(id); if (ed) form(ed, false); return; }
     if ((id = t.getAttribute("data-aoi-del"))) { close(); deleteShape(id); return; }
@@ -437,7 +476,8 @@
     "#aoidlg .aoirow button{font:inherit;font-size:12px;border:1px solid var(--line);background:none;color:var(--ink);border-radius:4px;padding:4px 8px;min-height:30px;cursor:pointer}#aoidlg .aoirow button[aria-pressed=true]{border-color:var(--accent);color:var(--accent);font-weight:700}" +
     "@media (max-width:420px){#aoidlg .aoisw{grid-template-columns:repeat(5,1fr)}}" +
     ".leaflet-tooltip.aoilbl{font:700 11px/1.2 'IBM Plex Mono',monospace;padding:2px 6px;border-radius:3px;box-shadow:0 1px 3px rgba(0,0,0,.3);cursor:pointer;pointer-events:auto;background:var(--surface,#fff);color:var(--ink,#111)}" +
-    ".leaflet-tooltip.aoilbl{display:flex;align-items:center;gap:6px}.aoisz{font-weight:600;opacity:.85}" +
+    "#aoidlg .aoifold{display:block;margin:6px 0}#aoidlg .aoifold select{display:block;width:100%;margin-top:3px}" +
+    ".leaflet-tooltip.aoilbl{display:flex;align-items:center;gap:6px}.leaflet-tooltip.aoilbl:not(.aoion){display:none}.aoisz{font-weight:600;opacity:.85}" +
     ".aoidelx{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;margin:-2px -4px -2px 0;border-radius:50%;background:#c92a2a;color:#fff;font:700 12px/1 system-ui,sans-serif}" +
     ".leaflet-container .aoiundo.leaflet-control{position:absolute!important;left:50%;right:auto;top:auto;bottom:64px;margin:0;float:none;transform:translateX(-50%);z-index:1200;display:flex;gap:12px;align-items:center;background:#222;color:#fff;border-radius:6px;padding:8px 8px 8px 14px;font-size:14px;box-shadow:0 2px 8px rgba(0,0,0,.4);white-space:nowrap}" +
     ".aoiundo[hidden]{display:none}.aoiundo button{font:inherit;font-weight:700;background:none;border:0;color:#8fd3ff;padding:6px 8px;cursor:pointer}" +

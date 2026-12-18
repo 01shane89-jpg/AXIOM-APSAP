@@ -1,4 +1,4 @@
-/* AXIOM OSAP: team shared cases, on the page (Shane 2026-10-23 picked "Server-checked, sealed cases"; thread "Team shared cases").
+/* AXIOM OSAP: team shared cases, on the page (owner 2026-10-23 picked "Server-checked, sealed cases"; thread "Team shared cases").
    A case is a workspace shared by OSAP account, with a role per person: Lead (invites, removes, changes roles), Analyst (adds and
    changes items) or Viewer (reads only). OSAP's server checks every request against the case's members and roles
    (netlify/functions/osap-cases.mjs, tools/cases.mjs) and keeps the case content sealed (tools/case_vault.mjs). It cannot read it.
@@ -365,8 +365,13 @@
     }
     if ((b = t.closest("[data-cs-uninvite]"))) { cmd("uninvite", { case: id, email: b.getAttribute("data-cs-uninvite"), reason: reason() }).then(function (j) { afterChange(j, "Invite canceled."); }, fail); return; }
     if ((b = t.closest("[data-cs-remove]"))) {
-      if (!confirm("Remove this member from the case? They lose access at once, and new items are sealed under a new key they never get. What they already saw stays on their devices.")) return;
-      cmd("remove", { case: id, member: b.getAttribute("data-cs-remove"), reason: reason() }).then(function (j) { afterChange(j, "Removed. This device makes the new case key on the next sync."); syncCase(id); }, fail);
+      /* hold to confirm (assets/osap-hold.js): the case moves to a new key the member never gets */
+      var rm = b.getAttribute("data-cs-remove"), why = reason();
+      var rq = "Remove this member from the case?", rd = "They lose access at once, and new items are sealed under a new key they never get. What they already saw stays on their devices.";
+      (W.OSAP_HOLD ? W.OSAP_HOLD.ask(rq, { go: "Remove", detail: rd }) : Promise.resolve(confirm(rq + " " + rd))).then(function (yes) {
+        if (!yes) return;
+        cmd("remove", { case: id, member: rm, reason: why }).then(function (j) { afterChange(j, "Removed. This device makes the new case key on the next sync."); syncCase(id); }, fail);
+      });
       return;
     }
     if (t.closest("[data-cs-setcall]")) { var c3 = cleanCall(val("[data-cs-call]")); if (!c3) { say("Type a call sign (up to 24 characters, not an email address)."); return; } cmd("call", { case: id, call: c3 }).then(function (j) { afterChange(j, "Call sign saved."); }, fail); return; }

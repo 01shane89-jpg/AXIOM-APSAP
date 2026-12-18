@@ -1,4 +1,4 @@
-/* AXIOM OSAP: hidden areas (Shane, 2026-10-04: "block the United States for all users but me", "lock it behind my face scan").
+/* AXIOM OSAP: hidden areas (owner, 2026-10-04: "block the United States for all users but me", "lock it behind my face scan").
    The countries in HIDDEN are left out of the whole app (country picker, US states, Today, the news pool, cameras) unless this
    device has been unlocked with the owner's Face ID (or Touch ID / Windows Hello) in Settings > Hidden areas.
    How the lock works, with no server and no account:
@@ -7,7 +7,7 @@
      pair is made in the browser; its private half is encrypted (AES-GCM, key from PRF via HKDF) and kept in this browser's
      storage only. The public half is shown as a "setup code" to send to Claude: it can only lock data for the owner, never open it.
    - Unlock: Face ID releases the PRF secret, which decrypts the private key. Only then does the app show the hidden areas. The
-     unlock lasts STAY hours on this device, across reloads and app restarts (Shane 2026-10-04: "why do i keep having to enter my
+     unlock lasts STAY hours on this device, across reloads and app restarts (owner 2026-10-04: "why do i keep having to enter my
      pass key??"), or until Lock now; it is kept in localStorage "osap-lock-open" with its end time.
    - OWNER lists the owners' public keys once they are in the code. From then on only a device holding one of those keys can
      unlock; a passkey made on anyone else's device opens nothing.
@@ -23,9 +23,9 @@
   /* the owners' public keys (setup codes, "osap-pub:v1:<base64url SPKI>"), added by hand after setup. Only a device holding the
      private half of one of these can unlock; another owner device (a PC with Windows Hello) is added by its own setup code. */
   var OWNER = [
-    /* Shane's iPhone, 2026-10-05 */
+    /* owner's iPhone, 2026-10-05 */
     "osap-pub:v1:MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE4szScDUlf52qw3rj8u8INzz6Atximq6IwbWPX3vogQtQpdoaj57inC2XVtzVhLyCm9vCEtyaj-tMLIPWfsPPgg",
-    /* Shane's PC (Windows Hello), 2026-10-16 */
+    /* owner's PC (Windows Hello), 2026-10-16 */
     "osap-pub:v1:MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEVCMyWOUnrA4V3Xlu6L8DgxlHcU_9b5lSuKdmznadau_X8DJ1ISW7ItCiReF0BAJj8lum913HOoE9jfoPn2yheQ"
   ];
   var K_DEV = "osap-lock-dev", K_OPEN = "osap-lock-open", STAY = 12;
@@ -242,7 +242,13 @@
       return;
     }
     if (k === "lock") { OPEN = false; lock().then(function () { reload(true); }); return; }
-    if (k === "forget") { if (!confirm("Forget this device's lock key?")) return; lSet(K_DEV, null); lock(); say("Forgotten. You can set up again."); return; }
+    if (k === "forget") {
+      /* hold to confirm (assets/osap-hold.js): the key cannot be brought back, and data locked for it no longer opens here */
+      var fq = "Forget this device's lock key?";
+      (W.OSAP_HOLD ? W.OSAP_HOLD.ask(fq, { go: "Forget", detail: "Data locked for this key can no longer be opened on this device." }) : Promise.resolve(confirm(fq)))
+        .then(function (yes) { if (!yes) return; lSet(K_DEV, null); lock(); say("Forgotten. You can set up again."); });
+      return;
+    }
     UI.busy = true; say(k === "setup" ? "Follow the Face ID prompts…" : "Look at your phone…");
     (k === "setup" ? setup().then(function () { return "Set up. Copy the setup code below and send it to Claude in the \"Hide US Data\" thread."; })
       : unlock().then(function () { OPEN = true; setTimeout(function () { reload(false); }, 600); return "Unlocked. Reloading…"; }))

@@ -45,7 +45,7 @@
   }
   /* signed in, but the sign-in ran out while OSAP was closed (it lasts an hour): the files this start asks for go out before
      assets/osap-tier.js can renew it, so the gate refuses them (401) and the page shows the copies saved last time, however
-     old (Shane 2026-10-22: "data 30 h old" while the site was fresh). osap-tier.js loads once more after renewing. */
+     old (owner 2026-10-22: "data 30 h old" while the site was fresh). osap-tier.js loads once more after renewing. */
   var LATE = false;
   try { var au = JSON.parse(localStorage.getItem("osap-auth") || "null"); LATE = !!(au && au.access_token && !(au.until - Date.now() > 15000)); } catch (e) { /* no storage: signed out */ }
   /* while that may happen the loading cover stays up (index.html OSAP_BOOT.hold), so the page is never seen, tapped (Today's

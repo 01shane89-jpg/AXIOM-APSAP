@@ -17,7 +17,7 @@
 // same item gives the same record in every bundle.
 //
 // Non-commercial sources (an item's "nc" tag) are left out unless includeNc is set: AXIOM is the product that is sold
-// (Shane, 2026-10-20). Hidden areas (tools/hidden-areas.json) are always left out.
+// (owner, 2026-10-20). Hidden areas (tools/hidden-areas.json) are always left out.
 import crypto from "node:crypto";
 
 export const FORMAT = "osap-bundle/1";

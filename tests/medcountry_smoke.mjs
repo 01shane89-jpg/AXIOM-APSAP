@@ -1,4 +1,4 @@
-// Country medical overview (Reports > Country > Country medical overview; Shane 2026-11-15 "I want a country medical overview
+// Country medical overview (Reports > Country > Country medical overview; owner 2026-11-15 "I want a country medical overview
 // report feature"). Reads OSAP's real files (data/sof, data/medfac) on a local server; live hosts are cut off. Checks: the
 // report is in the Reports menu and opens for the open country (Morocco); it opens for a country with no researched medical
 // block (Thailand) and says so in its gaps; a researched medical block renders its statements with source and SHA-256,

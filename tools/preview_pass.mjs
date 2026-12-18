@@ -1,4 +1,4 @@
-// Preview pass (Shane 2026-12-09: "For previews make it so I don't need to sign in to preview a new feature").
+// Preview pass (owner 2026-12-09: "For previews make it so I don't need to sign in to preview a new feature").
 // A deploy preview (https://deploy-preview-<PR>--axiom-osap.netlify.app) is its own web address, so the sign-in kept on the
 // live site does not reach it, and its gate (netlify/edge-functions/osap-data.js) rightly refuses a signed-out visitor.
 // The gate stays on for previews: their addresses are public and easy to guess. Instead the owner's own sign-in is carried:

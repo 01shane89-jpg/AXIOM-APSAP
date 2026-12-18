@@ -445,7 +445,7 @@ run("air-count", async (g) => {
   return { figures, note: n + " airborne aircraft over land from " + cells + " cells, sweep " + ix.built.slice(11, 16) + "Z (" + srcs.map((x) => x.name).join(", ") + ")" };
 });
 
-feed("opensky", { name: "Air traffic over each country (OpenSky Network)", org: "OpenSky Network", cat: "Aviation", lic: "OpenSky terms: non-commercial research use, anonymous access", nc: true, url: "https://opensky-network.org/" });
+feed("opensky", { noOwner: true, name: "Air traffic over each country (OpenSky Network)", org: "OpenSky Network", cat: "Aviation", lic: "OpenSky terms: non-commercial research use, anonymous access", nc: true, url: "https://opensky-network.org/" });
 run("opensky", async (g) => {
   const j = await get("https://opensky-network.org/api/states/all", "json", { timeout: 90000 }), figures = {};
   for (const s of j.states || []) { const lo = s[5], la = s[6]; if (la == null || s[8]) continue;
@@ -491,7 +491,7 @@ run("gpsjam", async (g) => {
   return { items: items.sort((a, b) => b.value - a.value), figures };
 });
 
-// OSAP's own GPS interference map (tools/gnss.mjs) is owner-only (tools/locked.mjs, Shane 2026-12-01), so it is no longer a
+// OSAP's own GPS interference map (tools/gnss.mjs) is owner-only (tools/locked.mjs, owner 2026-12-01), so it is no longer a
 // feed in this public layer.
 
 // ---------------------------------------------------------------- maritime and infrastructure (slow-changing reference layers)
