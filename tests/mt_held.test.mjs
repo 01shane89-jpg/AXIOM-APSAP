@@ -1,4 +1,4 @@
-// Held translations (11 Dec 2026, Shane's brief rule): a translation that gives an actor to someone else, or names another
+// Held translations (11 Dec 2026, owner's brief rule): a translation that gives an actor to someone else, or names another
 // country, is held: never the headline, kept only to show under the original, cleared by a clean translation.
 import assert from "node:assert/strict";
 import { heldWhy, heldLine, dropSuspectMt, mtSuspect } from "../tools/mt_guard.mjs";

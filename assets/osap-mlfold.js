@@ -1,4 +1,4 @@
-/* AXIOM OSAP: a shorter Map overlays panel (Shane 2026-11-01, thread "Make hidden features easier to find": the panel had 19
+/* AXIOM OSAP: a shorter Map overlays panel (owner 2026-11-01, thread "Make hidden features easier to find": the panel had 19
    sections and more than 100 controls, about eight screens of scrolling, so Ships or Country sides were a long way down).
    On the toolbar's Overlays panel (#atk-om[data-mode=overlays], the page's #ml-panel moved into it by assets/osap-atak.js):
    - a bar at the top: a "Find a layer" box that narrows the panel to the sections and rows whose words match, and one chip per
@@ -131,7 +131,7 @@
   });
   D.addEventListener("change", function (e) { if (e.target && e.target.closest && e.target.closest("#atk-om #ml-panel")) setTimeout(paint, 0); });
 
-  /* ---------- Turn on all layers (Shane, 12 Dec 2026: "an option to turn on all layers") ----------
+  /* ---------- Turn on all layers (owner, 12 Dec 2026: "an option to turn on all layers") ----------
      Ticks, one at a time, every layer switch in Map overlays that is off, so each layer loads as it always does (its own switch
      and listener), a few a second, and the map stays usable meanwhile. With words in the find box, only the rows it shows.
      Left alone: owner-only layers (the locked radar, GPS interference, dark ship and aircraft, quiet, UGF and satellite planes

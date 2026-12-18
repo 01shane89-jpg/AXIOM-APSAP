@@ -1,4 +1,4 @@
-/* AXIOM OSAP: the user guide (Shane 2026-10-04: "We need a user guide").
+/* AXIOM OSAP: the user guide (owner 2026-10-04: "We need a user guide").
    - Opened from Settings (the gear) > "User guide". One full-screen page: contents, a find box, then short sections written
      for a phone, top to bottom in the order an analyst meets the app. Each section names the buttons exactly as the app
      labels them, so the guide must change with the app: a renamed button means a line here changes too.

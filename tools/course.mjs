@@ -1,11 +1,11 @@
-// The OSAP course: short video lessons, each tied to the plan of the feature it teaches (Shane 2026-12-07: "we can include
+// The OSAP course: short video lessons, each tied to the plan of the feature it teaches (owner 2026-12-07: "we can include
 // those with mid and full and team according to what features the plan includes"; card 2026-12-07 14:37Z: "Intro free,
 // rest by feature" = lesson 1 is free for everyone, every other lesson needs Mid at least, and Full when what it teaches needs Full).
 // One list, read by the edge gate (netlify/edge-functions/osap-course.js), the account function (rules for the page) and the
 // user guide's Course section (assets/osap-guide.js). The guide only shows locks; the gate is what refuses a video.
 // Lessons are public material: no owner-only feature (tools/locked.mjs) may appear in one, and the planning tools waiting on
 // the lock ruling (docs/LOCKED_FEATURES.md) stay out until they are ruled on.
-// ready: false until the lesson is reviewed and OK'd (Shane 2026-12-07: Kelsea reviews them). A lesson that is not ready is
+// ready: false until the lesson is reviewed and OK'd (owner 2026-12-07: the ops lead reviews them). A lesson that is not ready is
 // listed as coming soon and its video answers 404 for everyone but the owner.
 // The video files are not in the repository (they would bloat every clone): they sit on the GitHub release named below, and
 // the gate streams them to an account whose plan allows the lesson. OSAP_COURSE_ORIGIN overrides where they are fetched from.

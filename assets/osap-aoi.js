@@ -1,6 +1,6 @@
 /* AXIOM OSAP: saved shapes and named areas of interest (NAI and TAI).
    Self-contained block loaded after the main page script. An area drawn on the map (Draw area: lasso, polygon, circle or square)
-   can be saved as a plain Shape (2026-10-31, Shane's TAK comparison: not every drawn shape is an NAI or TAI), a Named Area of
+   can be saved as a plain Shape (2026-10-31, owner's TAK comparison: not every drawn shape is an NAI or TAI), a Named Area of
    Interest (NAI) or a Target Area of Interest (TAI) with a name or number and optional notes. Each saved shape is one record
    here and keeps its own look (colour, fill opacity, solid/dashed/dotted line, line width), editable in its form.
    - Saved areas are the analyst's own shapes, kept in this browser only (localStorage "osap-aoi"). They never change a record.

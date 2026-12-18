@@ -1,4 +1,4 @@
-// Headless check of the evacuation plan as a CONOP (assets/osap-epe.js; Shane 19 Nov 2026: "i want to be able to export this
+// Headless check of the evacuation plan as a CONOP (assets/osap-epe.js; owner 19 Nov 2026: "i want to be able to export this
 // info as a CONOP"): the five paragraphs filled from the plan, the planner's blanks bracketed, a DRAFT banner, the analyst's
 // control measures and ground-to-air signals, Word without maps, and the two buttons by Save plan.
 // Run from the repo root: node tests/epe_conop_smoke.mjs   (needs the playwright package and Chromium)
@@ -68,7 +68,7 @@ const markText = (p, cls) => p.evaluate((c) => [...document.querySelectorAll(c)]
   const [pop] = await Promise.all([p.waitForEvent("popup", { timeout: 15000 }), p.click('#epe [data-ep="conop"]')]);
   await pop.waitForTimeout(800);
   ok(/CONCEPT OF OPERATIONS/.test(await pop.evaluate(() => document.body.innerText)), "CONOP (PDF) opens the CONOP page to print");
-  /* Shane 19 Nov: "this map from the conop it terrible": a crowded plan (9 phase lines, 15 air and 2 ground extraction points)
+  /* owner 19 Nov: "this map from the conop it terrible": a crowded plan (9 phase lines, 15 air and 2 ground extraction points)
      prints with one label per phase line, no label over another, a grid, a legend, and a numbered key for any name with no room */
   const busy = await p.evaluate(() => {
     const E = window.OSAP_EPE, ps = E.state().plan.opts, o = ps.find((x) => /Laem/.test(x.dest.i.name)) || ps[0], c = o.route.coords, n = c.length;

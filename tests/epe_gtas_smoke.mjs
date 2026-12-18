@@ -1,4 +1,4 @@
-// Headless check of ground-to-air signals in an evacuation plan (assets/osap-epe.js; Shane 19 Nov 2026: "we need to add a
+// Headless check of ground-to-air signals in an evacuation plan (assets/osap-epe.js; owner 19 Nov 2026: "we need to add a
 // ground to air signal option in the evac plan"): the ICAO Annex 12 survivor code (V, X, N, Y, arrow) or a custom code, with
 // its length, arrow direction and a note, at a typed grid or a map tap; kept in the plan, drawn with its symbol, its own map
 // switch, in the KMZ with its meaning. Routers and other hosts are blocked.

@@ -18,7 +18,7 @@ const uid = (n) => "00000000-0000-4000-8000-00000000000" + n;
 const users = {
   "tok-free": { id: uid(1), email: "free@test", roles: [] }, "tok-mid": { id: uid(2), email: "mid@test", roles: ["mid"] },
   "tok-full": { id: uid(3), email: "full@test", roles: ["full"] }, "tok-owner": { id: uid(4), email: "owner@test", roles: ["owner"] },
-  "tok-boss": { id: uid(5), email: "boss@test", roles: [] }, // the owner named in OSAP_OWNERS, with no role (as Shane's account is)
+  "tok-boss": { id: uid(5), email: "boss@test", roles: [] }, // the owner named in OSAP_OWNERS, with no role (as owner's account is)
   "tok-early": { id: uid(6), email: "early@test", roles: [] }, // a Free account, seen only while early access is on
 };
 const PASSWORDS = { "mid@test": "tok-mid", "full@test": "tok-full", "free@test": "tok-free" };
@@ -217,7 +217,7 @@ gate = true;
   ok(errors.length === 0, "Free: no page errors " + errors.join(" | "));
   await ctx.close();
 }
-// 3b. Today, signed in (Shane 2026-12-06): the name and plan at the top, a tap opens the plans; a Settings gear opens the
+// 3b. Today, signed in (owner 2026-12-06): the name and plan at the top, a tap opens the plans; a Settings gear opens the
 // same Settings panel as the map's, over Today; Escape closes the panel, not Today. On a phone both fit the header.
 for (const [tok, vp, tag] of [["tok-free", { width: 1400, height: 900 }, "desktop"], ["tok-free", { width: 390, height: 844 }, "phone"], ["tok-full", { width: 1400, height: 900 }, "Full"]]) {
   const { ctx, p, errors } = await open(tok, "", 3600e3, undefined, vp);
@@ -261,7 +261,7 @@ for (const [tok, vp, tag] of [["tok-free", { width: 1400, height: 900 }, "deskto
   ok(errors.length === 0, tag + " Today account: no page errors " + errors.join(" | "));
   await ctx.close();
 }
-// 3c. the map's top bar, signed in (Shane 2026-12-07: "i need the top bar to say the user signed in and what plan they are on"):
+// 3c. the map's top bar, signed in (owner 2026-12-07: "i need the top bar to say the user signed in and what plan they are on"):
 // the name and plan beside the gear, Upgrade below the top plan, a tap opens the plans. On laptops the header stays one row
 // with nothing overlapping (under 1440 px the Upgrade pill folds into an orange plan pill); on a phone the chip sits in the
 // picker row beside the gear and nothing scrolls sideways.
@@ -454,7 +454,7 @@ const auth = (p) => p.evaluate(() => localStorage.getItem("osap-auth"));
   await ctx.close();
 }
 // 9b. opened after the sign-in ran out (an hour after last use): the first files are refused (401) and the saved copies would
-// show, so once renewed the page loads once more and the data comes through (Shane 2026-10-22: "data 30 h old")
+// show, so once renewed the page loads once more and the data comes through (owner 2026-10-22: "data 30 h old")
 {
   const ctx = await browser.newContext({ viewport: { width: 1400, height: 900 }, serviceWorkers: "block" });
   await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.abort());
@@ -518,7 +518,7 @@ const auth = (p) => p.evaluate(() => localStorage.getItem("osap-auth"));
   const tierNow = await t.p.evaluate(() => fetch("api/osap-account", { headers: { authorization: "Bearer tok-free" } }).then((r) => r.json()).then((j) => j.tier));
   await p.waitForTimeout(1200);
   ok(tierNow === "free" && /off/.test(await p.evaluate(() => document.getElementById("tierdlg").textContent)), "owner turns the code off: the tester is back on Free (" + tierNow + ")");
-  // the Users table reloads with the codes (Shane's 8 Dec screenshot still showed Full until Refresh)
+  // the Users table reloads with the codes (owner's 8 Dec screenshot still showed Full until Refresh)
   const freeRow = await p.evaluate(() => { const tr = [...document.querySelectorAll("#tierdlg .trusers")[0].querySelectorAll("tbody tr")].find((r) => /^free@test/.test(r.children[0].textContent)); return tr && tr.children[1].textContent; });
   ok(freeRow === "Free", "owner turns the code off: the Users table shows the tester on Free without Refresh (" + freeRow + ")");
   ok((await t.p.evaluate(() => fetch("api/osap-codes", { headers: { authorization: "Bearer tok-free" } }).then((r) => r.status))) === 403, "only the owner can list codes");
@@ -627,13 +627,13 @@ users["tok-qa"] = { id: uid(7), email: "qa@test", roles: ["qa"] }; meta[uid(7)] 
   const { ctx, p, errors } = await open("tok-qa", "?recovery_token=secret#access_token=secret", 3600e3, undefined, { width: 390, height: 844 });
   ok(await p.evaluate(() => !!document.getElementById("osap-qa-fab")), "QA: a staff tester has the QA button");
   ok(await p.evaluate(() => { const b = document.querySelector('[data-tidy="set"]'); if (b) b.click(); const q = !!document.querySelector('[data-tp="@qa"]'); if (b) b.click(); return q; }), "QA: a staff tester has QA note in Settings");
-  /* on Today too, not under it (Shane 2026-12-10: "the QA button isn't showing on the today screen"; it sat at z-index 1200
+  /* on Today too, not under it (owner 2026-12-10: "the QA button isn't showing on the today screen"; it sat at z-index 1200
      under Today's 5000) */
   await p.evaluate(() => { if (window.OSAP_TODAY && !window.OSAP_TODAY.isOpen()) window.OSAP_TODAY.show(); }); await p.waitForTimeout(300);
   ok(await p.evaluate(() => { const b = document.getElementById("osap-qa-fab"), r = b.getBoundingClientRect(), e = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
     return !!(window.OSAP_TODAY && window.OSAP_TODAY.isOpen()) && e === b; }), "QA: the QA button shows on top of Today");
   {
-    /* the bubble can be dragged out of the way (Shane 2026-12-07): it snaps to the nearest side, a drag does not open the note */
+    /* the bubble can be dragged out of the way (owner 2026-12-07): it snaps to the nearest side, a drag does not open the note */
     await p.evaluate(() => { if (window.OSAP_TODAY && window.OSAP_TODAY.isOpen()) window.OSAP_TODAY.hide(); }); await p.waitForTimeout(300);
     const r0 = await p.evaluate(() => { const r = document.getElementById("osap-qa-fab").getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2, e = document.elementFromPoint(x, y);
       return { x, y, at: e ? (e.id || e.className || e.tagName).toString().slice(0, 60) : null }; });
@@ -660,7 +660,7 @@ users["tok-qa"] = { id: uid(7), email: "qa@test", roles: ["qa"] }; meta[uid(7)] 
   await p.selectOption('#tierdlg select[name="kind"]', "ux");
   await p.fill('#tierdlg textarea[name="text"]', "Route button zooms the map all the way out");
   await p.click('#tierdlg form[data-tr-form="qanote"] button[type="submit"]'); await p.waitForTimeout(1200);
-  /* Shane 2026-12-17: a sent note closes the form and says so ("the QA submission needs to give a confirmation") */
+  /* owner 2026-12-17: a sent note closes the form and says so ("the QA submission needs to give a confirmation") */
   const sent = await p.evaluate(() => { const d = document.getElementById("tierdlg"), t = document.getElementById("osap-qa-toast");
     return { open: !!(d && !d.hidden), toast: t ? t.textContent : null, role: t ? t.getAttribute("role") : null }; });
   const notes = [...qaStore.m.entries()].filter(([k]) => k.startsWith("n/")).map(([, v]) => JSON.parse(v.body));
@@ -704,7 +704,7 @@ users["tok-qa"] = { id: uid(7), email: "qa@test", roles: ["qa"] }; meta[uid(7)] 
 }
 delete users["tok-qa"];
 {
-  // the owner's account can show owner-only locked layers: the screenshot keeps the map but none of them (Shane 2026-12-06:
+  // the owner's account can show owner-only locked layers: the screenshot keeps the map but none of them (owner 2026-12-06:
   // "Mine don't include the map?"). Magenta stands in for every kind of locked drawing (a canvas layer and a marker in locked
   // panes, the orbit pane, a locked panel, legend line, tagged rows and a pop-up); green is a public layer on the same map.
   const { ctx, p, errors } = await open("tok-owner");

@@ -1,4 +1,4 @@
-// Headless check that My places (assets/osap-places.js) manages every saved map object, not only points and routes (Shane
+// Headless check that My places (assets/osap-places.js) manages every saved map object, not only points and routes (owner
 // 2026-10-31): NAI/TAI areas, imported KML shapes and saved viewsheds are listed; each one's own box and its folder's box hide
 // and show it on the map; Show all / Hide all set every box at once and delete nothing; Go to shows a hidden one; it survives a
 // reload; Map overlays > Your marks opens My places.

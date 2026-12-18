@@ -310,7 +310,7 @@ const pane = (p) => p.textContent("#cp-pane");
 
   ok(!errors.length, "no page errors" + (errors.length ? ": " + errors.join(" | ") : ""));
 
-  // its own toolbar button (Shane 2026-10-09): pressed while open it goes back, pressed again it opens Comms planning
+  // its own toolbar button (owner 2026-10-09): pressed while open it goes back, pressed again it opens Comms planning
   const atk = '#atk-tools [data-atk="comms"]';
   // 2026-11-01: Comms planning is in the toolbar's Plans drop-down; its hidden button keeps the open/back state, Plans lights
   const viaPlans = async () => { await p.click('#atk-tools [data-atk="plans"]'); await p.click('#atk-pop [data-pk="comms"]'); };

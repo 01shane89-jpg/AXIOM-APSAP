@@ -25,9 +25,9 @@ for (const l of LOCKED) ok(namesLocked("Fixed " + l.id + " today"), "locked id '
 ok(!namesLocked("Fixed the weather panel scrolling"), "ordinary words pass");
 throws(() => makeReply({ note: NID, status: "fixed", summary: "Something here" }), 400, "a reply status not on the list is refused");
 ok(makeReply({ note: NID, status: "not-a-bug", summary: "The plans sheet opens on purpose here." }).type === "reply", "a reply record");
-throws(() => makeVerdict({ note: NID, pr: 1, verdict: "maybe", by: "kelsea" }), 400, "a verdict must be held or broken");
-throws(() => makeVerdict({ note: NID, pr: 1, verdict: "broken", by: "kelsea", text: "" }), 400, "Still broken needs a few words");
-throws(() => makeVerdict({ note: NID, pr: 1, verdict: "held", by: "Kelsea Smith!" }), 400, "who checked it is a plain team-site name");
+throws(() => makeVerdict({ note: NID, pr: 1, verdict: "maybe", by: "robin" }), 400, "a verdict must be held or broken");
+throws(() => makeVerdict({ note: NID, pr: 1, verdict: "broken", by: "robin", text: "" }), 400, "Still broken needs a few words");
+throws(() => makeVerdict({ note: NID, pr: 1, verdict: "held", by: "Pat Smith!" }), 400, "who checked it is a plain team-site name");
 
 /* ---------- pull request state ---------- */
 const live = { commit: SHA_LIVE, built_at: "2026-12-07T08:03:00Z" };
@@ -49,13 +49,13 @@ const wm = noteStatus([fx], { 1200: prState(merged, false, live) });
 ok(wm.status === "fixed-waiting-deploy" && !wm.canVerify && /next update/.test(wm.text), "merged, not deployed: says when to check, no buttons yet");
 const lv = noteStatus([fx], { 1200: ls });
 ok(lv.status === "fixed-live" && lv.canVerify && lv.prUrl.endsWith("/pull/1200") && /2026-12-07 08:03 Zulu/.test(lv.text), "live: buttons on, PR link, fixed-in deploy time");
-const held = noteStatus([fx, { type: "verdict", note: NID, pr: 1200, verdict: "held", by: "kelsea", text: "", at: t(5) }], { 1200: ls });
+const held = noteStatus([fx, { type: "verdict", note: NID, pr: 1200, verdict: "held", by: "robin", text: "", at: t(5) }], { 1200: ls });
 ok(held.status === "fix-held" && !held.open && !held.canVerify, "Fix held closes the note");
-const br = noteStatus([fx, { type: "verdict", note: NID, pr: 1200, verdict: "broken", by: "kelsea", text: "still zooms out on iPhone", at: t(5) }], { 1200: ls });
+const br = noteStatus([fx, { type: "verdict", note: NID, pr: 1200, verdict: "broken", by: "robin", text: "still zooms out on iPhone", at: t(5) }], { 1200: ls });
 ok(br.status === "reopened" && br.open && /still zooms out/.test(br.text), "Still broken reopens the note for the next run");
 ok(noteStatus([fx], { 1200: { state: "closed" } }).open, "a dropped fix goes back to the run");
-ok(noteStatus([{ ...makeReply({ note: NID, status: "needs-shane", summary: "Changes what Free users can see." }), at: t(1) }], {}).status === "needs-shane", "needs Shane is its own status");
-ok(noteStatus([{ type: "verdict", pr: 1, verdict: "held", by: "kelsea", at: t(9) }, fx], {}).status === "fix-held", "records are read in time order, not list order");
+ok(noteStatus([{ ...makeReply({ note: NID, status: "needs-shane", summary: "Changes what Free users can see." }), at: t(1) }], {}).status === "needs-shane", "needs owner is its own status");
+ok(noteStatus([{ type: "verdict", pr: 1, verdict: "held", by: "robin", at: t(9) }, fx], {}).status === "fix-held", "records are read in time order, not list order");
 
 /* ---------- the function, end to end ---------- */
 const env = {};
@@ -106,7 +106,7 @@ ok(r.status === 200 && r2.status === 200 && [...fixes.m.keys()].filter((k) => k.
 
 let s = await statusOf();
 ok(s.status === "fix-in-review" && !s.canVerify, "open PR: fix in review, no buttons");
-ok((await call(TEAM, { cmd: "verdict", op: op(), note: NID, pr: 1200, verdict: "held", by: "kelsea" })).status === 409, "a verdict before the fix is live is refused");
+ok((await call(TEAM, { cmd: "verdict", op: op(), note: NID, pr: 1200, verdict: "held", by: "robin" })).status === 409, "a verdict before the fix is live is refused");
 
 prJson = { number: 1200, state: "closed", title: "Route button", merged_at: t(10), merge_commit_sha: SHA_M };
 const before = ghCalls;
@@ -123,14 +123,14 @@ ok(s.status === "fixed-live" && s.canVerify && s.liveSince === live.built_at, "i
 const g = ghCalls; await statusOf();
 ok(ghCalls === g, "a live fix is final: GitHub is not asked again");
 
-ok((await call(TEAM, { cmd: "verdict", op: op(), note: NID, pr: 999, verdict: "held", by: "kelsea" })).status === 409, "a verdict for a different fix is refused");
-ok((await call(TEAM, { cmd: "verdict", op: op(), note: NID, pr: 1200, verdict: "broken", by: "kelsea", text: "Still zooms out on iPhone" })).status === 200, "the tester says Still broken");
+ok((await call(TEAM, { cmd: "verdict", op: op(), note: NID, pr: 999, verdict: "held", by: "robin" })).status === 409, "a verdict for a different fix is refused");
+ok((await call(TEAM, { cmd: "verdict", op: op(), note: NID, pr: 1200, verdict: "broken", by: "robin", text: "Still zooms out on iPhone" })).status === 200, "the tester says Still broken");
 s = await statusOf();
 ok(s.status === "reopened" && s.open, "Still broken reopens the note for the next run");
-ok((await call(TEAM, { cmd: "verdict", op: op(), note: NID, pr: 1200, verdict: "held", by: "kelsea" })).status === 409, "a reopened note takes no more verdicts until a new fix is live");
+ok((await call(TEAM, { cmd: "verdict", op: op(), note: NID, pr: 1200, verdict: "held", by: "robin" })).status === 409, "a reopened note takes no more verdicts until a new fix is live");
 
 ok(JSON.stringify([...notes.m.entries()]) === notesBefore, "the QA notes themselves were never changed");
-ok(!logs.some((l) => /zooms out|Route button|iPhone|kelsea/.test(l)), "function logs carry no note words, summaries or names");
+ok(!logs.some((l) => /zooms out|Route button|iPhone|robin/.test(l)), "function logs carry no note words, summaries or names");
 
 buildOk = false;
 r = await read();

@@ -1,16 +1,16 @@
-// The daily QA run's side of netlify/functions/osap-qa-fixes.mjs (Shane 2026-12-06: "Daily check and run the fixes").
+// The daily QA run's side of netlify/functions/osap-qa-fixes.mjs (owner 2026-12-06: "Daily check and run the fixes").
 // Needs QA_RUN_TOKEN in the environment (the same value as the OSAP site's variable). Prints no note words to any log
 // other than the run's own terminal.
 //   node tools/qa_run.mjs open                         notes the run should work on (new, reopened, dropped fix), grouped by feature
 //   node tools/qa_run.mjs all                          every note with its status
 //   node tools/qa_run.mjs fix   <note> <pr> "<one plain sentence>"
 //   node tools/qa_run.mjs reply <note> <status> "<one plain sentence>"   status: not-a-bug answered duplicate cant-reproduce needs-shane later
-// The sentence is what Kelsea reads: plain words, what changed for her, never an owner-only feature.
+// The sentence is what the ops lead reads: plain words, what changed for her, never an owner-only feature.
 import { REPLY_STATUSES } from "./qa_fixes.mjs";
 
 const SITE = process.env.OSAP_SITE || "https://osap.axiom-intelligence-systems.com";
 const TOKEN = String(process.env.QA_RUN_TOKEN || "").trim();
-/* The token is a secret, so in the cloud run it is not an environment variable: Shane saves it once as a Network secret on
+/* The token is a secret, so in the cloud run it is not an environment variable: owner saves it once as a Network secret on
    the run's cloud environment (host osap.axiom-intelligence-systems.com, header Authorization, value "Bearer <QA_RUN_TOKEN>"),
    and the session's network proxy adds it to every request to that host; this script never sees it. A QA_RUN_TOKEN in the
    environment still works (a laptop run). Without either the endpoint answers 401 and the run says what is missing. */

@@ -1,4 +1,4 @@
-/* AXIOM OSAP: hold to confirm, for actions that cannot be undone (Shane 2026-12-18, "Yes" to hold to confirm; the playful
+/* AXIOM OSAP: hold to confirm, for actions that cannot be undone (owner 2026-12-18, "Yes" to hold to confirm; the playful
    transitions on that list were left out on purpose: OSAP should feel calm and fast).
    - Any <button data-hold> (or data-hold="1500" for another time in ms, 300 to 5000) only acts after it is pressed and held
      until it fills (1 s by default). Let go early and the fill drains back and nothing happens. A plain tap or click does

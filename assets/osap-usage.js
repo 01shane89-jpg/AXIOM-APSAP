@@ -1,4 +1,4 @@
-/* AXIOM OSAP: anonymous feature use counts (Shane 2026-12-08: which features people actually use). Rules: tools/usage.mjs.
+/* AXIOM OSAP: anonymous feature use counts (owner 2026-12-08: which features people actually use). Rules: tools/usage.mjs.
    Counts in memory how often a toolbar tool, a Plans / View / Area item or a data set is opened or used, and now and then sends
    the totals { c: { "tool.route": [opens, uses], ... } } to OSAP's server (netlify/functions/osap-usage.mjs). Signed in only,
    Netlify site only. Nothing is stored on the device, no id of any kind is sent, and no third-party analytics is used: the

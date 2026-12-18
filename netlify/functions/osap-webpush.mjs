@@ -1,4 +1,4 @@
-// OSAP's own push notifications (2026-11-08, Shane: "reduce the amount of other apps we use"): alerts straight to a phone or
+// OSAP's own push notifications (2026-11-08, owner: "reduce the amount of other apps we use"): alerts straight to a phone or
 // browser that allowed OSAP's notifications, instead of (or as well as) the ntfy app. Standard Web Push (tools/webpush.mjs).
 // No key held by a person: on first use this function makes a VAPID signing key pair and keeps it in its own private store
 // ("osap-webpush", key "vapid"); the private half never leaves the server.

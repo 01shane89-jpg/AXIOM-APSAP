@@ -1,11 +1,11 @@
-/* AXIOM OSAP · the Details panel follows the feature in use (Shane, 14 Dec 2026: "on the right pannel- it should be displaying
+/* AXIOM OSAP · the Details panel follows the feature in use (owner, 14 Dec 2026: "on the right pannel- it should be displaying
    the details of whatever feature i am currently using. ie i am looking al the radar feature so the right info pannel should be
    displaying the radar details").
    - The right-hand Details panel (.rail) normally shows the open data set (Master timeline, a conflict tab, ...). A feature that
      registers here can take it over while it is in use: its card (#rail-feat) shows at the top of the panel and the data set's
      own sections are hidden (left in place, not rebuilt), with a "Back to <data set>" button.
    - The card goes away when the feature says so (hide), when its Back button is pressed, or when another data set is opened.
-   - Phone too (Shane, 18 Dec 2026: "The drag up panel should always be the latest tool I was using"): on a phone the Details
+   - Phone too (owner, 18 Dec 2026: "The drag up panel should always be the latest tool I was using"): on a phone the Details
      panel is the drag-up list sheet under the map, so the card takes the sheet and its bar names the tool (index.html label());
      the sheet keeps the height the analyst left it at, so the map is not covered by a tool being used on it.
    - This file holds no data and names no feature. A feature's own module registers and fills its card, so an owner-only

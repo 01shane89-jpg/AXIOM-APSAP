@@ -76,7 +76,7 @@ ok(/opentopomap/.test(sold.OSAP_HOST("topo")) && /server\.arcgisonline\.com/.tes
 sold.OSAP_SOLD = true;
 ok(sold.OSAP_HOST("topo") === "" && sold.OSAP_ESRI("World_Imagery") === "", "and with it on (everyone else), still none");
 /* what stays as in the paid version on the owner's account */
-ok(/if \(W\.OSAP_SOLD\) \{/.test(read("assets/osap-traffic.js")) && !/OSAP_OWNER_FREE/.test(read("assets/osap-traffic.js")), "ships (Open Waters) follow the switch: the owner's account asks as the free version does (Shane 16 Dec 2026)");
+ok(/if \(W\.OSAP_SOLD\) \{/.test(read("assets/osap-traffic.js")) && !/OSAP_OWNER_FREE/.test(read("assets/osap-traffic.js")), "ships (Open Waters) follow the switch: the owner's account asks as the free version does (owner 16 Dec 2026)");
 ok(/if \(W\.OSAP_SOLD\) \{ S\.covErr = COV_SOLD/.test(read("assets/osap-comms.js")) && !/OSAP_OWNER_FREE\)/.test(read("assets/osap-comms.js")), "measured coverage: the owner's account asks (the server serves its sealed copy)");
 ok(/^\(function \(\) \{\n  if \(!window\.OSAP_SOLD \|\| !window\.fetch\) return;/m.test(read("assets/osap-sold.js")), "the Open-Meteo relay is installed before the switch flips, so the owner keeps the commercial key");
 

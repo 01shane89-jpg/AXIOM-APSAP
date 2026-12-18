@@ -1,4 +1,4 @@
-// CEO analytics snapshots (Shane 2026-12-04: "in the CEO tab i want data analytics for everything, usage, operating costs,
+// CEO analytics snapshots (owner 2026-12-04: "in the CEO tab i want data analytics for everything, usage, operating costs,
 // revenue ... and i want it auto updated"). A scheduled function (netlify/functions/ceo-snapshot.mjs) reads Stripe, Netlify
 // Identity, the Ask quota store and the daily summary's Claude spend once an hour and keeps one row a UTC day in a private
 // Netlify Blobs store; /api/ceo-metrics (netlify/functions/ceo-metrics.mjs) hands those rows only to a caller holding the

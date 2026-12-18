@@ -8,12 +8,12 @@
      outlets OSAP reads (a story told in other words, or in an untranslated headline, is missed), not that it went unreported.
    - Who owns an outlet comes from OSAP's outlet list (tools/news_feeds.json, tools/outlet_owners.json), not from its reporting.
    - The file is fetched only when Today is shown for the country. Read-only: it never changes a record.
-   - Most covered lists story threads once their file is in (assets/osap-threads.js, Shane 2026-11-14 "go multiple layers deep
+   - Most covered lists story threads once their file is in (assets/osap-threads.js, owner 2026-11-14 "go multiple layers deep
      on a topic"): every headline of one event joined, however it was worded, with a Go deeper button that opens it in layers.
      Until then, and where a country has no threads, it lists the stories as before.
    - Under Who carried it, each outlet can show About this outlet (assets/osap-outletfacts.js): who owns it and how it is paid
      for, from its Wikidata record.
-   - A card that carries a strike report from a conflict tab gets a Sensor picture button (Shane 2026-11-18: satellite and sensor
+   - A card that carries a strike report from a conflict tab gets a Sensor picture button (owner 2026-11-18: satellite and sensor
      checks of military claims are what people want). One tap opens, under the card, the conflict tab's Sensor picture box for
      those reports (heat, seismic, GPS, ships, radiation, internet; each "may relate", never a confirmation) and Check it from space
      (assets/osap-space.js: the next Sentinel passes over the report's pin with the cloud forecast). The link from a headline to a

@@ -1,4 +1,4 @@
-// Answer key of known switch-offs (rules answerkey-v1, Shane 16 Dec 2026, idea 3 of the seven dark-detection additions).
+// Answer key of known switch-offs (rules answerkey-v1, owner 16 Dec 2026, idea 3 of the seven dark-detection additions).
 //
 // A short, hand-kept list of SOURCE CLAIMS that a named vessel or aircraft turned off, manipulated or spoofed its AIS / ADS-B:
 // sanctions designations and advisories, court filings, published investigations. Each entry quotes the sentence that makes the

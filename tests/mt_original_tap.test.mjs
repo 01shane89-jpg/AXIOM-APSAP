@@ -1,4 +1,4 @@
-// The original one tap away on every screen (Shane's 11 Dec 2026 brief rule). Static check over the page and every script in
+// The original one tap away on every screen (owner's 11 Dec 2026 brief rule). Static check over the page and every script in
 // assets/: each place that writes a translated headline into the page (an item's title_en, a news-index row's English r[2]
 // beside its original r[3], a record's title) must also give its original, through OSAP_ORIG (assets/osap-orig.js) or its own
 // original line, within the same statement. A new screen that shows a translated headline with no original fails here.

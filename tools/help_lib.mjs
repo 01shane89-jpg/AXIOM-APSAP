@@ -1,4 +1,4 @@
-// The OSAP help chat (Shane 2026-12-13: "add it. place the chatbox on the bottom right in the desk top view"): the rules, kept
+// The OSAP help chat (owner 2026-12-13: "add it. place the chatbox on the bottom right in the desk top view"): the rules, kept
 // here so they can be tested. netlify/functions/osap-help.mjs runs them; assets/osap-help.js is the panel.
 //   - What it knows: the user guide (assets/osap-guide.js) and the feature list (tools/qa_features.mjs), built into
 //     tools/help_kb.mjs by tools/build_help_kb.mjs. Nothing else: no reports, no news, no case data, no account data.

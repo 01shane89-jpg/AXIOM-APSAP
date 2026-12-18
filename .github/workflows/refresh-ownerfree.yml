@@ -1,6 +1,6 @@
 name: Refresh free sources for the owner's account
 
-# Free sources on the owner's account, part 2 (docs/LOCKED_FEATURES.md; Shane 16 Dec 2026: "Add all the free data feeds to my
+# Free sources on the owner's account, part 2 (docs/LOCKED_FEATURES.md; owner 16 Dec 2026: "Add all the free data feeds to my
 # unsold locked account"). The paid version's jobs leave non-commercial (nc) layers out before they commit. The owner's account
 # is not sold, so this job builds those layers again here, in its own checkout, with nothing stripped, and keeps a sealed copy
 # of every file that holds nc records (tools/owner_twin.mjs) on the live-ownerfree branch. netlify/edge-functions/osap-data.js

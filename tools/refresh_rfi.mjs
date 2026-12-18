@@ -286,7 +286,7 @@ if (!BBOX && process.env.PROOF !== "off") {
   pf = proofStep(state.proof, { sites, scenes: state.scenes, kept, refs: refsK, now });
   if (pf.proof) state.proof = pf.proof;
 }
-// wz-v1 (tools/rfi_warzone.mjs, Shane 7 Dec 2026 "tools, not targets"): inside an active war zone only the picture of
+// wz-v1 (tools/rfi_warzone.mjs, owner 7 Dec 2026 "tools, not targets"): inside an active war zone only the picture of
 // WAR_DELAY_D days ago leaves the job, as coarse rings without fix, pass lines or outline. After the scorecard, so its numbers
 // stay comparable; before anything is written, so no precise or recent position inside a zone reaches rfi.json or rfi-new.json.
 const isSea = (la, lo) => !isLand(la, lo);
@@ -349,7 +349,7 @@ console.log(`rfi ${RULES}: listed ${listed.length}, read ${got} new scenes (${fl
 if (listFails && !listed.length && !got) process.exit(1);
 // proof-v1: the detector could not flag its own known positive. The files above are still published; the red run is the alarm
 if (pf && pf.red) { console.error("PROOF FAILED: the frozen known positive did not fire under the live rules (" + proofLine(pf.out) + ")"); process.exit(1); }
-// stuck data (Shane 20 Nov: "we can't afford to have stuck data. Ever."): scenes were waiting and none could be read for want of
+// stuck data (owner 20 Nov: "we can't afford to have stuck data. Ever."): scenes were waiting and none could be read for want of
 // an access token. The files above are still published; the red run is the alarm
 if (/^access token/.test(listErr) && queue.length && !got) { console.error("stuck: " + queue.length + " scenes waiting, no access token"); process.exit(1); }
 // SILENT ZERO (locked-layers audit, 12-13 Dec 2026): the listing can answer and the run end green while nothing new is read for

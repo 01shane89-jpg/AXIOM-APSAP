@@ -1,4 +1,4 @@
-/* AXIOM OSAP: is a point at sea, and what lies on the coast round it (Shane 2026-10-05: "I tried to make it do a med plan
+/* AXIOM OSAP: is a point at sea, and what lies on the coast round it (owner 2026-10-05: "I tried to make it do a med plan
    from the sea and it gave me a ground evac option").
    where(lat, lon) tells land from sea with the province outlines the app already ships (assets/regions/<ISO3>.json, Natural
    Earth admin-1, public domain, the files Weather and Use my location read), so no server is asked about the point. A point

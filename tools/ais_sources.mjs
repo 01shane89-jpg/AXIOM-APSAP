@@ -1,5 +1,5 @@
 // Ship (AIS) sources for ships gone quiet (tools/refresh_darkships.mjs, rules dark-v1 in tools/darkships_lib.mjs). OSAP's own data
-// path (13 Dec 2026, Shane: "build our own software to meet the need of the ships gone quiet"): the sweep asks each source directly
+// path (13 Dec 2026, owner: "build our own software to meet the need of the ships gone quiet"): the sweep asks each source directly
 // and merges what they hear, so the layer no longer depends on one reseller. Each source states its own licence, credit and area;
 // the sold version only asks the ones whose terms allow commercial use (nc:false; tools/nc_strip.mjs `usable`).
 //

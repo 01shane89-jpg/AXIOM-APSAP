@@ -65,7 +65,7 @@ export function outletBook(feeds, owners, seen) {
   return { of };
 }
 
-/** Countries a headline names through a national institution rather than the country's name (Shane, 24 Nov 2026 UTC: AP's "An
+/** Countries a headline names through a national institution rather than the country's name (owner, 24 Nov 2026 UTC: AP's "An
  *  unclassified CIA system was breached in a cyberattack" was carried by 50+ outlets in 25 countries within two hours, and
  *  almost none said "United States", so the US Story coverage counted 4 outlets and World never showed it). Whole words, case
  *  as written: acronyms in capitals only, so "nsa" or "gru" inside other words never count. Only bodies that stand for one

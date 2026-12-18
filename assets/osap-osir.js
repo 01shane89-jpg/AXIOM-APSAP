@@ -1,20 +1,20 @@
-/* AXIOM OSAP: OSIR, Open Source Intelligence Report (Shane 2026-10-21: "New report. OSIR format: Subject, Date generated,
+/* AXIOM OSAP: OSIR, Open Source Intelligence Report (owner 2026-10-21: "New report. OSIR format: Subject, Date generated,
    Country/s, OSINT disclaimer, Summary, (Main content), End of report, Attachments, Contributors, Sources").
    Reports > OSIR opens a small window: country, region (the whole country, one province the records name, or the drawn area),
    topic, dates, the subject line, who prepared it and an optional analyst summary. "Make OSIR" shows the report in the print
    overlay (#brief, html.briefing, as the Timeline report does); Print or Save as PDF keeps a copy.
    - The content comes from the Timeline report (window.OSAP_TLREPORT.data): the same records, key events (fixed rules, no AI),
-     map, chart, key-event rows and chronology entries. The sections follow Shane's order exactly.
+     map, chart, key-event rows and chronology entries. The sections follow owner's order exactly.
    - OSAP writes no judgments. The automatic summary is counts by fixed rules and says so; the analyst summary is what the person
      typed, marked as theirs. Event summaries written by AI keep their small "AI generated" tag.
    - Every record keeps its source link and SHA-256 fingerprint; the report fingerprint covers all of them in order.
-   - Refinements (Shane 2026-10-22, "do all the refinements"): a records-per-day chart for periods of 45 days or less; a change
+   - Refinements (owner 2026-10-22, "do all the refinements"): a records-per-day chart for periods of 45 days or less; a change
      from the previous period of the same length (counts by kind and province, plus the Deep South peace tracker's lines for
      the period), by fixed rules; the report number and "page X of Y" on every printed page (browsers that print page-margin
      boxes); "Save draft" / "Open draft" (a JSON file on the analyst's own device, nothing stored online); a version number and
      a "supersedes" line when a report is remade for the same country and subject on this device; the catalogue's proposed
      reliability letter shown beside a claim whose source is one of the report's own (a proposal, never set for the analyst).
-   - AI draft (Shane 2026-10-22, "do it"; 2026-10-21 14:24Z: "leave the summary portion for the human to fill out"): when the daily
+   - AI draft (owner 2026-10-22, "do it"; 2026-10-21 14:24Z: "leave the summary portion for the human to fill out"): when the daily
      job (tools/refresh_osirdraft.mjs, data/live/osirdraft.js) has drafted this country and topic, "Fill from AI draft" puts its
      graded claims, assessment, alternatives, confidence, indicators and gaps into the EMPTY analyst fields only (never over
      what the analyst typed, never the Summary). Grades are left for the analyst; the proposals are written in the claim's note.
@@ -22,9 +22,9 @@
      analyst changed is tagged "Analyst, edited from AI draft". Citations name the OSAP records the draft rests on.
    - Multi-country (refinement 1; one part per country, joined in one report): "Add another country" on a made report keeps it
      as Part 1 in this browser tab (sessionStorage; nothing online) and goes back to the window; the next report made for another
-     country holds Part 1, Part 2 ... inside Shane's sections (each part's summary counts, main content, chronology and sources
+     country holds Part 1, Part 2 ... inside owner's sections (each part's summary counts, main content, chronology and sources
      under its own heading), lists every country, and its fingerprint is SHA-256 over the parts' own fingerprints in order.
-   - Analyst sections (Shane 2026-10-21, after the Malaysia facilitator product: "yes please do"): optional graded claims
+   - Analyst sections (owner 2026-10-21, after the Malaysia facilitator product: "yes please do"): optional graded claims
      (Admiralty source reliability A-F, information credibility 1-6), assessment, alternative explanations, confidence,
      relevance, indicators to watch, intelligence gaps, and outside sources the analyst cites. Each is what the person typed,
      tagged Analyst; OSAP adds no judgment and does not check outside sources. Kept in memory only, never stored.
@@ -174,7 +174,7 @@
       (dup ? "<b>" + esc((S.data || {}).country || S.cc) + " is already a part; choose another country, or drop the held parts.</b>" : "Make OSIR adds this country as Part " + (ps.length + 1) + ".") + "</small>" +
       '<div><button type="button" class="refresh" id="os-parts-drop">Drop held parts</button></div></div>';
   }
-  /* turn the report just built into the joined one: every part inside Shane's sections, under its own heading */
+  /* turn the report just built into the joined one: every part inside owner's sections, under its own heading */
   function joinParts(a, ps, d) {
     var cur = { cc: S.cc, country: d.country, period: d.period, no: a.getAttribute("data-osir") }, all = ps.concat([cur]);
     var head = function (x, i) { return '<h4 class="oss osparth" data-osf="part-' + (i + 1) + '">Part ' + (i + 1) + ": " + esc(x.country) + " <small>(" + esc(x.period) + ")</small></h4>"; };

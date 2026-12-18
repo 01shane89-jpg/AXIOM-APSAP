@@ -5,7 +5,7 @@
 // the hospital's claim. Quotes from news, procurement, job or event pages are dropped (a hospital buying a CT scanner or
 // sending a patient to another hospital's ICU does not document its own service), and so are hospitals with nothing left.
 // Page text is data: quotes are stored as plain text, capped, never followed or interpreted.
-// Shane 2026-10-04 ("this is not accurate"): a quote has to show the service itself, so each one is checked again here against
+// owner 2026-10-04 ("this is not accurate"): a quote has to show the service itself, so each one is checked again here against
 // a stricter rule for its capability (STRICT below): a building named after the emergency department, a radiology team in a
 // fellowship list, a dental X-ray, a neonatal ICU, a template page or a doctor's training do not document the service.
 // Thai quotes get an English machine translation (tools/translate.mjs: MADLAD-400 on the job's CPU) stored beside the

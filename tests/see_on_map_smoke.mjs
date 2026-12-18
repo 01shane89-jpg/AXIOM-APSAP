@@ -1,4 +1,4 @@
-// Headless check of the "See on map" button on a Report (Shane 2026-11-26: "I want a see on map button for the stories when
+// Headless check of the "See on map" button on a Report (owner 2026-11-26: "I want a see on map button for the stories when
 // viewing from the today window"). On a phone: a story opened from Today's Top stories shows the button; pressing it closes the
 // report sheet, drops the panel to its bar, puts the story's point in the map that can be seen, rings it, and opens the small info
 // box whose "Full details" brings the report back. A story with no place falls back to the country and says so. On a desktop the

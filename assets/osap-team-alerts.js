@@ -1,4 +1,4 @@
-/* AXIOM OSAP · Team alert areas (Shane 2026-12-06, "Add your recommended ration": team-only value for the Team plan).
+/* AXIOM OSAP · Team alert areas (owner 2026-12-06, "Add your recommended ration": team-only value for the Team plan).
    Fills the "Team alert areas" block of the team screen (assets/osap-tier.js leaves an empty div.tmalerts there):
    - every member sees the team's watch areas (country, area, categories, words), who added each, and whether alerts are going
      out (only while the team's seats are open);

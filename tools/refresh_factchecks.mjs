@@ -1,4 +1,4 @@
-// Published fact-checks for Go deeper > Check it (Shane 2026-11-14: "Can we add a fact check to news reports?"). Reads the free feeds of
+// Published fact-checks for Go deeper > Check it (owner 2026-11-14: "Can we add a fact check to news reports?"). Reads the free feeds of
 // the fact-checking outlets in tools/factcheck_feeds.json (no key, no account) and keeps every check of the last FC_DAYS days in
 // data/live/factchecks.js (window.OSAP_FACTCHECKS): headline, link, date and a short summary, each as the fact-checker wrote it.
 // The feeds hold only their newest items, so each run adds to what the file already holds. tools/news_stories.mjs matches them

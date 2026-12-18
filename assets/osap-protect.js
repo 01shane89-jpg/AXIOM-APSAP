@@ -1,4 +1,4 @@
-/* AXIOM OSAP: protected mode (Shane 2026-10-20, for users who must stay digitally secure: "Do all of it").
+/* AXIOM OSAP: protected mode (owner 2026-10-20, for users who must stay digitally secure: "Do all of it").
    Off by default; Settings > Protected mode turns it on for this device (localStorage "osap-protect" = "1") and reloads.
    On, the page itself contacts no outside service:
    - a Content-Security-Policy, written before anything else loads, lets the page fetch, load images, media, fonts and

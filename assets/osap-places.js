@@ -1,9 +1,9 @@
-/* AXIOM OSAP: My places, folders for the analyst's own saved work (Shane 2026-10-29: "I need to be able to save my places and
+/* AXIOM OSAP: My places, folders for the analyst's own saved work (owner 2026-10-29: "I need to be able to save my places and
    routes inside a folder system").
-   - One tree, like Google Earth's My Places: folders inside folders (up to 20 deep, Shane 2026-11-20), each with an on/off box
+   - One tree, like Google Earth's My Places: folders inside folders (up to 20 deep, owner 2026-11-20), each with an on/off box
      that shows or hides everything inside it on the map. Folders can be made, renamed and deleted; deleting one moves what was in
      it up a level, so nothing saved is ever lost by tidying.
-   - Folders organize references, they never own the item (Shane 2026-11-20: "A folder should organize objects, not own the
+   - Folders organize references, they never own the item (owner 2026-11-20: "A folder should organize objects, not own the
      underlying geographic data"): one saved item can sit in several folders at once ("Also put in"), and is still one record in
      its own tool's store. Taking it out of a folder, or deleting the folder, never deletes the item.
    - A folder can carry a colour that the items inside it, and inside its sub-folders, take on the map (routes, NAI/TAI areas,
@@ -20,7 +20,7 @@
      saved routes (assets/osap-route.js, "osap-routes"), drop zones (assets/osap-dz.js, "osap-dz"), saved flight plans
      (assets/osap-flight.js, "osap-flights"), site surveys (assets/osap-survey.js, "osap-surveys"), NAI/TAI areas (assets/osap-aoi.js, "osap-aoi"), imported KML shapes
      (assets/osap-ws.js, "osap-shapes"), saved viewsheds (assets/osap-terrain.js, "osap-viewsheds") and saved rulers
-     (assets/osap-rulers.js, "osap-rulers", 2026-10-31); 2026-10-31 (Shane: "a
+     (assets/osap-rulers.js, "osap-rulers", 2026-10-31); 2026-10-31 (owner: "a
      folder system that will allow me to turn my saved map data on or off and choose what objects have showing on the map"). Only the folders, which item sits in which folder, and what is hidden are kept here,
      in localStorage "osap-places" (one of the Workspace stores in assets/osap-ws.js):
        { v: 2, folders: [{ id, name, parent, col? }], of: { "<kind>:<id>": folderId | [folderId, ...] }, off: { folderId: 1 },
@@ -44,9 +44,9 @@
   var KIND = { pt: "Point", rt: "Route", ai: "Area", sh: "Shape", ru: "Ruler", dw: "Drawing", vs: "Viewshed", dz: "Drop zone", fl: "Flight plan", sv: "Site survey", ly: "Map layer", ds: "Data set", rp: "Report", ar: "Archive report" };
   /* kinds whose on/off box lives here (the hide list); routes and viewsheds keep their own switch; drop zones and flight plans none */
   var HIDE_RE = /^(pt|ai|sh|ru|dw):[\w-]{1,60}$/, KEY_RE = /^(pt|rt|dz|fl|ai|sh|ru|vs|sv|dw|ly|ds|rp|ar):[\w-]{1,60}$/, ORDER = "lydsrparptaishrudwrtvsdzflsv";
-  /* references to things that are not the analyst's own map items (Shane 13 Dec 2026, desktop layout sketch: "the user makes their
+  /* references to things that are not the analyst's own map items (owner 13 Dec 2026, desktop layout sketch: "the user makes their
      own tree and adds the data layers and information/saved places as they see fit"): a map layer switch (ly:), a data set (ds:)
-     or a saved report from My work (rp:), or a report filed from the Archive (ar:, Shane 14 Dec 2026; assets/osap-archive.js keeps
+     or a saved report from My work (rp:), or a report filed from the Archive (ar:, owner 14 Dec 2026; assets/osap-archive.js keeps
      its record). They exist here only while filed in a folder, and are never copied: the layer, the data set and the saved report
      each stay in their own module, which keeps drawing and switching them as before. */
   var REF_RE = /^(ly|ds|rp|ar):/;
@@ -172,7 +172,7 @@
       out.push({ key: "ly:" + id, id: id, el: i, name: rowName(i), section: rowSection(i), locked: !!i.closest(LY_LOCKED) || !!(a && LY_LOCKED_ATTR.test(a.name)) });
     });
     /* the satellite flood and fire pictures (index.html dxRows) are drawn pictures, not reports: although their ticks sit in the
-       data set list, they are map layers here (Shane 13 Dec 2026: each item lives in one panel, map layers vs data sets) */
+       data set list, they are map layers here (owner 13 Dec 2026: each item lives in one panel, map layers vs data sets) */
     Array.prototype.forEach.call(D.querySelectorAll("#ml-ds input[type=checkbox][data-fx]"), function (i) {
       var id = slug("fx-" + i.getAttribute("data-fx")); if (!id || seen[id]) return; seen[id] = 1;
       out.push({ key: "ly:" + id, id: id, el: i, name: rowName(i), section: "Satellite imagery", locked: false });
@@ -346,7 +346,7 @@
     el.addEventListener("click", function (e) { if (e.target === el && !docked()) close(); });
     return el;
   }
-  /* docked: #plc sits in the My work side panel on the left of the map (Shane 2026-11-01: "I want My places to be combined with
+  /* docked: #plc sits in the My work side panel on the left of the map (owner 2026-11-01: "I want My places to be combined with
      My work and I want it to open to the left of the map. Make it a drop down."). The full window is only a fallback for a
      page without My work. */
   function docked() { return !!el && el.classList.contains("pldock"); }
@@ -585,7 +585,7 @@
     map.setView(c, z);
   }
 
-  /* ---------- deleting a saved item (Shane 15 Dec 2026: "need to be able to deleted these if i want") ----------
+  /* ---------- deleting a saved item (owner 15 Dec 2026: "need to be able to deleted these if i want") ----------
      A point, route, area, shape, ruler, drawing, viewshed, drop zone, flight plan or site survey is deleted from its own store (the
      module that made it reads that store each time and redraws on "osap:places"), and its places in folders go with it. For 10
      seconds an Undo bar at the top of the tree puts it back where it was; a point's photos are only let go once that time is up.
@@ -851,7 +851,7 @@
   }
 
   /* ---------- Save to folder: map items OSAP made (a medical plan's hospitals and routes, landing zone candidates) ----------
-     (Shane 2026-10-31: "if I made a folder called med plan, can I save all the routes and places in that folder for quick
+     (owner 2026-10-31: "if I made a folder called med plan, can I save all the routes and places in that folder for quick
      reference later?") The tool hands over a set: { title, tool, note, items: [{ type: "pt", name, lat, lon, sym, note } |
      { type: "rt", name, line: [[lat, lon], ...], note }] }. Saving keeps a COPY as the analyst's own saved point or saved route
      (the same stores Point and Route use, so it shows, routes, exports and moves with the workspace like anything saved by

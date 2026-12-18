@@ -17,7 +17,7 @@
 (function () {
   "use strict";
   var D = document, W = window, CC = "", NAME = "", el = null, sel = 0, state = 0, kevOpen = null;
-  /* An old summary is never shown as current (Shane 2026-12-10: Today on his phone showed the US summary "24 hours to 27 Nov"
+  /* An old summary is never shown as current (owner 2026-12-10: Today on his phone showed the US summary "24 hours to 27 Nov"
      on 10 Dec while the site's copy was a day old). A latest day older than STALE_H is asked for once more straight from the
      network (?fresh=1: the service worker waits for it and keeps it), and while it is still old Today says so, how old, and why. */
   var STALE_H = 30, fresh = 0; /* fresh: 0 not asked, 1 asking, 2 got an answer, 3 the network copy could not be loaded */
@@ -96,7 +96,7 @@
   function dgTitle(x) { return (x.label || "Draft, AI-generated, not analyst-approved") + ". Digest of source [" + x.n + "] by " + (x.g.model || "an open model") + "; the article itself is not stored."; }
 
   /* own class, not .tdday: osap-today.js styles .tdday as a centred weather-day tile, which squeezed the whole summary into a narrow
-     centred column on a wide screen (Shane 2026-10-05) */
+     centred column on a wide screen (owner 2026-10-05) */
   var CSS = ".dlstale{margin:8px 0;padding:8px 10px;border:1px solid #b45309;border-left-width:4px;border-radius:4px;background:rgba(180,83,9,.12);font-size:14px;line-height:1.4}.dlstale b{color:inherit}.dlstale .refresh{margin-left:4px}.tddaily.dlold .dlbluf{opacity:.7}" +
     ".tddaily{grid-column:1/-1;text-align:left}.tddaily .dlhead{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:baseline}.tddaily h2{margin:0}" +
     ".dlsub{font-size:12px;color:var(--muted)}.dlbluf{margin:8px 0 4px;padding:8px 10px;border-left:3px solid var(--accent,#1f5f99);background:var(--surface2,rgba(127,127,127,.07));border-radius:4px}" +
@@ -131,7 +131,7 @@
       return u ? '<a class="dlref" href="' + esc(u) + '" target="_blank" rel="noopener noreferrer" title="' + esc(r.outlet + ": " + r.title) + '">[' + n + "]</a>" : '<span class="dlref">[' + n + "]</span>";
     }).join("");
   }
-  /* The source check of an AI line (tools/ground.mjs, Shane 2026-11-24): every AI sentence was read claim by claim against the
+  /* The source check of an AI line (tools/ground.mjs, owner 2026-11-24): every AI sentence was read claim by claim against the
      sources it cites. A traced line gets a small "Traced" button that opens which source holds each checked name and number; a
      flagged line says, in the open, what is not in its sources, so the reader sees exactly what the AI added. Lines that gave a
      number, casualty or date none of their sources gives were removed before the page got them. */
@@ -159,7 +159,7 @@
     if (d.method === "ai") return '<span class="aitag" tabindex="0" title="' + esc(d.label || "Draft, AI-generated, not analyst-approved") + '">AI generated</span>';
     return '<span class="dlauto" tabindex="0" title="Built by rules from the sources listed, with no AI: the most reported, security-first headlines of the day, as the outlets wrote them. Not an assessment.">Automatic</span>';
   }
-  /* every What to watch line opens what it rests on (Shane 2026-10-03: "click on any of these and it will take me to those
+  /* every What to watch line opens what it rests on (owner 2026-10-03: "click on any of these and it will take me to those
      reports"): a conflict line opens its conflict tab, the travel advisory opens the State Department page, a country brief
      line opens the country brief, and a flashpoint, warning or AI line unfolds the reports behind it, each linking to the original.
      A flashpoint built before its line carried its reports finds them in the watch list file (data/live/aiwatch.js) by name. */

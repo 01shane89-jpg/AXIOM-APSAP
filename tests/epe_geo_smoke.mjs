@@ -1,4 +1,4 @@
-// Headless check of the evacuation plan's ground write-up and landmarks (assets/osap-epe.js; Shane 19 Nov 2026: "all the aspects
+// Headless check of the evacuation plan's ground write-up and landmarks (assets/osap-epe.js; owner 19 Nov 2026: "all the aspects
 // of the plan need to be geographically explained", the evac corridor "has gegraphically identifiable borders", "phaselines
 // should be associated with geographical landmarks"): one OpenStreetMap query (a made-up fixture here) gives each route its
 // roads, towns and crossings by km, each point its town and road, each phase line its ends and crossing; a phase line goes onto

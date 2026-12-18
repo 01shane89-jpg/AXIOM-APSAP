@@ -231,7 +231,7 @@ async function touchDrag(p, cdp, x0, y0, x1, y1) {
   await p.click('#atk-tools [data-atk="area"]'); await p.click('#atk-pop [data-pk="rect"]'); await p.waitForTimeout(200);
   await touchDrag(p, cdp, cx - 80, cy - 60, cx + 70, cy + 90);
   ok((await area(p) || []).length === 4, "phone: finger drag draws the square");
-  // Summarise area straight after drawing, while the shape is still in Edit shape (Shane 2026-10-01: it did nothing)
+  // Summarise area straight after drawing, while the shape is still in Edit shape (owner 2026-10-01: it did nothing)
   await p.click('#atk-tools [data-atk="area"]'); await p.click('#atk-pop [data-pk="sum"]'); await p.waitForTimeout(600);
   ok(await p.evaluate(() => { const b = document.getElementById("rv-pkg"), r = b.getBoundingClientRect(); return !b.hidden && !!b.querySelector(".asum") && r.height > 100 && r.top < innerHeight; }), "phone: Summarise area right after drawing opens the summary");
   ok((await area(p) || []).length === 4 && !(await p.$('#area-ctl [data-area="done"]')), "phone: the square is kept and editing has ended");

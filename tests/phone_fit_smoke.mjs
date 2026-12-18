@@ -1,4 +1,4 @@
-// Headless check that the phone layout fits the screen it is given. Shane's users saw the bottom of the app cut off on
+// Headless check that the phone layout fits the screen it is given. owner's users saw the bottom of the app cut off on
 // iPhones: the right-hand map toolbar ran on under the Timeline sheet with its last buttons out of reach, because the map
 // was sized from 100svh while the sheet is pinned to the bottom of the page's real box (window.innerHeight), and some
 // iPhone browsers (Safari opened from another app, Safari with its floating toolbar) report 100svh taller than that box.

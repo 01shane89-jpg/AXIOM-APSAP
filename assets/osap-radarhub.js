@@ -1,7 +1,7 @@
-/* AXIOM OSAP · ELINT and MASINT, each in one place (hub-v3, Shane 16 Dec 2026: "Add an ELINT button to the tool bar": the radar
+/* AXIOM OSAP · ELINT and MASINT, each in one place (hub-v3, owner 16 Dec 2026: "Add an ELINT button to the tool bar": the radar
    emitters and the tools that work on them moved from MASINT to their own ELINT section and button; MASINT keeps every other
-   locked sensor layer, the open sensors and their tools. Each layer keeps its own on/off switch. Earlier: hub-v2, renamed from "Radar and GEOINT" on Shane 15 Dec 2026: "lets change the radar
-   button to MASINT and include all these in the MASINT section. with the ability to turn them on and off"; hub-v1 Shane 12 Dec 2026: "I want all our radar features available to me on
+   locked sensor layer, the open sensors and their tools. Each layer keeps its own on/off switch. Earlier: hub-v2, renamed from "Radar and GEOINT" on owner 15 Dec 2026: "lets change the radar
+   button to MASINT and include all these in the MASINT section. with the ability to turn them on and off"; hub-v1 owner 12 Dec 2026: "I want all our radar features available to me on
    my OSAP app", "All bands ... everything", "Put them all in one place", "And on desktop").
    LOCKED (tools/locked.mjs, entry "hub", groups radar + geoint): netlify/edge-functions/osap-locked.js serves this file only to
    the owner and to accounts granted those groups; everyone else gets 404, so the section and its button never exist for them.
@@ -16,7 +16,7 @@
      in the map toolbar under Overlays (ELINT, then MASINT); in the classic view they sit beside Layers.
    - It holds only what loaded: a module the server did not send has no row and no line here. The orbit finder has no file of
      its own, so its line shows only to the owner (taken as: the owner-only GPS interference module loaded).
-   - Open sensors (Shane 15 Dec 2026 picked "Switch in both places"): radiation near nuclear sites, gas plumes (Sentinel-5P),
+   - Open sensors (owner 15 Dec 2026 picked "Switch in both places"): radiation near nuclear sites, gas plumes (Sentinel-5P),
      satellite heat and night lights stay public in Map overlays; this section only adds a second switch for each that calls
      the layer's own API (OSAP_RAD, OSAP_PLUME, OSAP_DISASTERX "fire", OSAP_REF_LAYERS "night"), so there is one layer and one
      state, and either switch shows the other's change. A layer whose script did not load has no switch here.
@@ -37,7 +37,7 @@
       on: function () { return W.OSAP_REF_LAYERS.on("night"); }, set: function (v) { W.OSAP_REF_LAYERS.set("night", v); } }
   ];
   function openList() { return OPEN.filter(function (o) { try { return !!o.has(); } catch (e) { return false; } }); }
-  /* the two sections. ELINT (Shane 16 Dec 2026, "Add an ELINT button to the tool bar"): the radar emitters and the tools that
+  /* the two sections. ELINT (owner 16 Dec 2026, "Add an ELINT button to the tool bar"): the radar emitters and the tools that
      work on them. MASINT: every other locked sensor layer, the open sensors and their tools. */
   function elintTools() {
     var out = [], R = W.OSAP_RADARCOV, S = W.OSAP_RADARSITE;
@@ -188,7 +188,7 @@
     if (ok && !wait.mo) { wait.mo = new MutationObserver(function () { tick(); }); wait.mo.observe(D.getElementById("ml-panel"), { childList: true, subtree: true }); }
     if (n++ < 120) setTimeout(wait, n < 20 ? 500 : 3000);
   })();
-  /* THE DETAILS PANEL FOLLOWS THE SECTION IN USE (Shane, 14 Dec 2026: "i am looking al the radar feature so the right info pannel
+  /* THE DETAILS PANEL FOLLOWS THE SECTION IN USE (owner, 14 Dec 2026: "i am looking al the radar feature so the right info pannel
      should be displaying the radar details"). While a section is in use (its button pressed, or one of its layers switched on)
      the right-hand Details panel (assets/osap-railfeat.js) shows that section's card: each layer with its own on/off switch (the
      same switch as in Map overlays, pressed for you) and the tools; the ELINT card also has the emitter status line and the

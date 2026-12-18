@@ -66,7 +66,7 @@ function soldHosts(env) {
   if (ok(sat) && /\{z\}/.test(sat) && /\{x\}/.test(sat) && /\{y\}/.test(sat)) out.sat = sat;
   if (ok(osrm)) out.osrm = osrm.endsWith("/") ? osrm : osrm + "/";
   if (ok(vh)) out.valhalla = vh.endsWith("/") ? vh : vh + "/";
-  // OSAP_ESRI_KEY: an ArcGIS Location Platform API key (2026-10-27, Shane chose Esri for the sold version's imagery). It is
+  // OSAP_ESRI_KEY: an ArcGIS Location Platform API key (2026-10-27, owner chose Esri for the sold version's imagery). It is
   // used in the browser, as Esri intends for basemap keys, so restrict it to the site's address in the Esri dashboard
   const ek = String(env.OSAP_ESRI_KEY || "").trim();
   if (/^[A-Za-z0-9._-]{20,600}$/.test(ek)) out.esriKey = ek;

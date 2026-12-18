@@ -1,4 +1,4 @@
-// Traffic baselines and thinning alerts (rules thinning-v1, Shane 16 Dec 2026, idea 5 of the seven dark-detection additions).
+// Traffic baselines and thinning alerts (rules thinning-v1, owner 16 Dec 2026, idea 5 of the seven dark-detection additions).
 //
 // For each watched area (aircraft: the gone-quiet hot spots, tools/airdark_lib.mjs BOXES; ships: the chokepoints,
 // tools/darkships_lib.mjs BOXES) every sweep counts the aircraft or ships heard in it, and the counts build a baseline per area

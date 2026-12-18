@@ -94,14 +94,14 @@
   }
 
   /* ---------- the toolbar ---------- */
-  /* the toolbar in groups, top to bottom, with a thin line between groups (Shane 2026-09-30: easy and intuitive to find):
+  /* the toolbar in groups, top to bottom, with a thin line between groups (owner 2026-09-30: easy and intuitive to find):
        Home:   Today (the start screen; the header logo opens it too)
        Find:   Search
        Show:   Data sets (reporting topics), Weather, Overlays (map layers, your marks), Base map
        Map:    View, a drop-down for Grid, Crosshair (osap-grid.js), 3D (osap-3d.js), Compass, Layout and Full screen
        Tools:  Measure, Route, Area (draw, summarise, NAI/TAI), Plans, Point, Watch
        Yours:  My work, Reports (phone)
-     2026-11-01 (Shane picked "One Plans drop-down", thread "Make hidden features easier to find"): the toolbar was 21 buttons
+     2026-11-01 (owner picked "One Plans drop-down", thread "Make hidden features easier to find"): the toolbar was 21 buttons
      and ran off a phone and a 1366 laptop. Med plan, Evac and Comms moved into the Plans drop-down with every other planning
      tool (several were only reachable from inside another tool), and Grid, Crosshair, 3D, Layout and Full into View. Those
      buttons stay in the DOM, hidden by CSS (FOLDED below), so other modules that add or paint them, the paywall locks and the
@@ -118,16 +118,16 @@
     ["measure", "Measure", I.ruler, "Measure distance, bearing and area"],
     ["route", "Route", I.route, "Plan a route on roads or in a straight line"],
     ["area", "Area", I.area, "Draw an area to filter the map, summarize it or save it as an NAI/TAI"],
-    /* its own button (Shane 2026-11-07: "I need to be able to draw on the map ie add shapes and items for planning purposes"):
+    /* its own button (owner 2026-11-07: "I need to be able to draw on the map ie add shapes and items for planning purposes"):
        planning graphics kept on the map (assets/osap-draw.js) */
     ["draw", "Draw", I.pen, "Draw on the map for planning: lines, phase lines, boundaries, arrows, objectives, areas, range rings, sectors of fire, labels and control measure points"],
-    /* every planning tool in one drop-down (Shane 2026-11-01): medical, evacuation, flight, landing and drop zones, comms, terrain, weather */
+    /* every planning tool in one drop-down (owner 2026-11-01): medical, evacuation, flight, landing and drop zones, comms, terrain, weather */
     ["plans", "Plans", I.plans, "Plans: medical plan, hospital assessment, dive plan, evacuation, flight plan, landing zones, DZSO, site survey, comms, terrain analysis, weather brief"],
-    /* its own button (Shane 2026-10-02): the plan for the drawn area, or from the map centre when nothing is drawn */
+    /* its own button (owner 2026-10-02): the plan for the drawn area, or from the map centre when nothing is drawn */
     ["medplan", "Med plan", I.medic, "Medical plan: receiving hospitals, evacuation times and routes for the drawn area or the map center"],
-    /* its own button next to Med plan (Shane 2026-10-03, EPE decision 1): ways out from one point, with the analyst's P/A/C/E roles */
+    /* its own button next to Med plan (owner 2026-10-03, EPE decision 1): ways out from one point, with the analyst's P/A/C/E roles */
     ["evac", "Evac", I.evac, "Evacuation plan: ground routes from one point to the embassy, airports, airfields and seaport, with your P/A/C/E roles"],
-    /* its own button next to Evac (Shane 2026-10-09): opens the Comms planning view (PACE, coverage, links, networks,
+    /* its own button next to Evac (owner 2026-10-09): opens the Comms planning view (PACE, coverage, links, networks,
        equipment, status); Map overlays > Infrastructure > Communications infrastructure still opens it too */
     ["comms", "Comms", I.radio, "Comms planning: PACE plan, phone coverage, radio links, networks, equipment and status"],
     ["point", "Point", I.pin, "Add a point with a name, a note and photos"],

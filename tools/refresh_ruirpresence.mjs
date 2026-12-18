@@ -1,7 +1,7 @@
 // Russian and Iranian presence, every country: the "Russian presence" and "Iranian presence" data sets (index.html, the same
 // pane as Chinese presence). Run by .github/workflows/refresh-ruirpresence.yml (monthly), or by hand with Node 22+:
 //   node tools/refresh_ruirpresence.mjs        (RIP_DEBUG=1 prints more)
-// Shane 2026-10-31: "Add a similar Russia and Iran layer too". There is no open dataset of Russian or Iranian state finance like
+// owner 2026-10-31: "Add a similar Russia and Iran layer too". There is no open dataset of Russian or Iranian state finance like
 // AidData's for China, so two open, keyless sources, each tagged with its licence in the index and on every record:
 //   - The U.S. Consolidated Screening List (public domain): organisations (never individuals) that list an address in a country
 //     and are linked to Russia or Iran, by also listing an address there or by being listed under a sanctions programme aimed

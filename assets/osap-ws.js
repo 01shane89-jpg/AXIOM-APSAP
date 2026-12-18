@@ -1,4 +1,4 @@
-/* AXIOM OSAP: workspaces, and KML/KMZ import and export (Shane 2026-09-29: "where am I saving all these places? ... a workspace
+/* AXIOM OSAP: workspaces, and KML/KMZ import and export (owner 2026-09-29: "where am I saving all these places? ... a workspace
    where you can save items into a project"; "Can we import kmz/kml files?").
    - A workspace holds everything the analyst makes on this device: map points and their photos, the drawn area of each country,
      NAI/TAI areas, routes, imported KML shapes, saved viewsheds, keyword watches, Comms planning PACE and power plans, and My work (saved reports, notes, review marks).

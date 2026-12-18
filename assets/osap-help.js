@@ -1,11 +1,11 @@
-/* AXIOM OSAP: the help chat (Shane 2026-12-13: "add it. place the chatbox on the bottom right in the desk top view").
+/* AXIOM OSAP: the help chat (owner 2026-12-13: "add it. place the chatbox on the bottom right in the desk top view").
    - Answers how to find and use parts of OSAP, from the user guide only (netlify/functions/osap-help.mjs, tools/help_lib.mjs).
      It never answers about news or reporting, and locked features never come up.
    - Its buttons only open a guide section, ring a toolbar button, walk a feature (assets/osap-tips.js) or open the plans sheet.
      Nothing here presses a tool, changes a setting or reads or writes saved work. The only thing it keeps is whether the panel
      is minimized, on this device.
    - Desktop: a panel at the bottom right. If the layout gives it a slot (an element with id "osap-help-slot", under the info
-     box), it fills that instead. It can be minimized to a small "Help" button. Phone: a round "?" in the list sheet's bar (Shane
+     box), it fills that instead. It can be minimized to a small "Help" button. Phone: a round "?" in the list sheet's bar (owner
      2026-12-17: the floating ? sat on top of the Timeline and Reports cards), so it rides with the sheet and never covers it;
      with no sheet bar on screen (full-screen map) it floats beside the toolbar's foot. Either way it opens a sheet.
    - Off the Netlify site (no /api), or offline, it still offers the User guide.

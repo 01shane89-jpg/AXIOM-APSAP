@@ -1,4 +1,4 @@
-/* AXIOM OSAP · Your sky ("wow" pick 2 of 3, Shane 2026-11-27): for the place you are (or the place on the map), the newest clear
+/* AXIOM OSAP · Your sky ("wow" pick 2 of 3, owner 2026-11-27): for the place you are (or the place on the map), the newest clear
    Sentinel-2 picture of the ground around it, when Sentinel-2 (picture) and Sentinel-1 (radar) are next expected overhead, and how
    many reconnaissance or imaging satellites cross the country in the next 12 hours. Most people do not know a free 10 m picture of
    their own street is taken every few days, or when the next one is due.

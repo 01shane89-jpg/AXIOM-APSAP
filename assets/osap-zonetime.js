@@ -1,5 +1,5 @@
 /* AXIOM OSAP local time for a point: the military time zone letter and the local clock at the grid in the map readout
-   (assets/osap-atak.js), beside Zulu, e.g. "22:04G 15:04Z" in Thailand (Shane 2026-11-07).
+   (assets/osap-atak.js), beside Zulu, e.g. "22:04G 15:04Z" in Thailand (owner 2026-11-07).
    Where the point lies on land or in territorial waters, the zone comes from the real time zone areas
    (data/basemap/tz-zones.json, tools/build_tz_zones.mjs: timezone-boundary-builder, from OpenStreetMap, ODbL), and the
    browser's own time zone rules give that zone's offset today, summer time included. Open sea, and any time before the

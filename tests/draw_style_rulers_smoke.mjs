@@ -1,4 +1,4 @@
-// Headless check of the TAK-style draw and ruler additions (Shane 2026-10-31, comparing OSAP with the TAK draw sheet and ruler):
+// Headless check of the TAK-style draw and ruler additions (owner 2026-10-31, comparing OSAP with the TAK draw sheet and ruler):
 //  - Draw area: ten one-tap colour swatches (outline and fill together), fill opacity up to 100%, solid / dashed / dotted lines,
 //    picked while drawing (the shape being drawn takes the look at once) or later under Style;
 //  - Save keeps the drawn shape as a plain Shape (not only NAI/TAI), one record with its look, editable in its form, carried by
@@ -121,7 +121,7 @@ const outline = (p) => p.evaluate(() => { const ps = [...document.querySelectorA
   let list = await p.evaluate(() => window.OSAP_RULERS.all());
   ok(list.length === 1 && list[0].name === "Ruler 1" && list[0].pts.length === 2 && list[0].cc === "th", "measure: Save keeps one ruler record " + JSON.stringify(list[0]));
   ok(await p.evaluate(() => !window.OSAP_MEASURE.state().pts.length && !document.getElementById("ruldlg").hidden), "measure: Measure closes and the ruler's details open");
-  // a ruler like Shane's TAK one: 14.79488,100.66941 to 14.79279,100.66934, 757 ft at 182 T
+  // a ruler like owner's TAK one: 14.79488,100.66941 to 14.79279,100.66934, 757 ft at 182 T
   const id = await p.evaluate(() => { localStorage.setItem("osap-rulers", "[]"); return window.OSAP_RULERS.save([[14.79488, 100.66941], [14.79279, 100.66934]], false); });
   await p.evaluate((id) => window.OSAP_RULERS.open(id), id); await p.waitForTimeout(200);
   const sheet = await p.textContent("#ruldlg");

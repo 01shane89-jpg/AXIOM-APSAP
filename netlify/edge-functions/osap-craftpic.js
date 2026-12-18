@@ -1,5 +1,5 @@
 // A picture of a ship or an aircraft for its map info box (assets/osap-traffic.js), when Wikimedia Commons has one under the
-// craft's own identifier (Shane, 12 Dec 2026: "I want a picture of the craft if it is available").
+// craft's own identifier (owner, 12 Dec 2026: "I want a picture of the craft if it is available").
 // Only identifiers that name one hull or one airframe are looked up, never a name (names repeat and change):
 //   a ship by its IMO number (7 digits with a valid check digit): Commons category "IMO <n>", or the ship category inside it;
 //   an aircraft by its registration: Commons category "<registration> (aircraft)".

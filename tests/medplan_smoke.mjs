@@ -62,10 +62,10 @@ const OSMX = { elements: [
    an international airport and the U.S. Embassy */
 const SOF = { asof: "2026-09-27", hospitals: [
   { id: "sof:th:hospital:sourced-trauma", name: "Sourced Trauma Centre", city: "Testburi", address: "1 Trauma Way", emergency_24h: null, trauma_level: "Level 2 trauma centre (test)", lat: 13.80, lon: 100.56, src: "https://example.org/trauma", srcname: "Test ministry list" },
-  /* Shane 2026-10-02: only hospitals with a documented trauma level can be picked, so the test country documents three */
+  /* owner 2026-10-02: only hospitals with a documented trauma level can be picked, so the test country documents three */
   { id: "sof:th:hospital:trauma-test", name: "Trauma Test Hospital", city: "Testburi", address: "", emergency_24h: null, trauma_level: "Level 1 trauma centre (test)", lat: 13.70, lon: 100.40, src: "https://example.org/tt", srcname: "Test registry" },
   { id: "sof:th:hospital:far-north", name: "Far North Hospital", city: "Testburi", address: "", emergency_24h: null, trauma_level: "Level 4 trauma centre (test)", lat: 13.80, lon: 100.50, src: "https://example.org/fn", srcname: "Test registry" },
-  /* Shane 2026-10-03: beyond the search radius, a hospital whose own website documents burn, neuro and critical care; the
+  /* owner 2026-10-03: beyond the search radius, a hospital whose own website documents burn, neuro and critical care; the
      wider search finds it when nothing nearer has those documented */
   { id: "sof:th:hospital:distant", name: "Distant Burn Centre", city: "Farburi", address: "", emergency_24h: null, trauma_level: null, lat: 12.60, lon: 100.90, src: "https://en.wikipedia.org/wiki/Test", srcname: "English Wikipedia",
     caps: Object.fromEntries(["ed.24_7", "dx.ct", "cc.icu", "cc.ventilator", "surg.neuro", "spec.burn", "surg.plastic"].map((k) => [k, { src: "https://distant.example.org/" + k, srcname: "Distant Burn Centre website", quote: "Test statement for " + k, asof: "2026-10-03" }])) },
@@ -324,7 +324,7 @@ async function openPlan(p) {
   ok(/Primary: H3 Far North Hospital/.test(rt) && /Secondary: H2 Sourced Trauma Centre/.test(rt) && /Tertiary: H1 Trauma Test Hospital/.test(rt), "desktop: routes to the Primary, Secondary and Tertiary hospitals");
   const pst = await p.textContent("#mp-pst");
   ok(/Primarymajor trauma · \d+ min by (road|air)( · bypassed)?H3 Far North Hospital/.test(pst) && /Secondary(?: \+ [A-Z][a-z]+)*major trauma[^H]*H2 Sourced Trauma Centre/.test(pst) && /Tertiary(?: \+ [A-Z][a-z]+)*major trauma[^H]*H1 Trauma Test Hospital/.test(pst), "desktop: Primary, Secondary and Tertiary named at the top of the plan, each with a small role label");
-  ok(await p.evaluate(() => !document.querySelector("#mp-pst table.mppst th") && [...document.querySelectorAll("#mp-pst table.mppst .mprole")].every((x) => x.getBoundingClientRect().height < 24)), "pick cards: the role is a small label, not a red block (Shane 2026-10-04)");
+  ok(await p.evaluate(() => !document.querySelector("#mp-pst table.mppst th") && [...document.querySelectorAll("#mp-pst table.mppst .mprole")].every((x) => x.getBoundingClientRect().height < 24)), "pick cards: the role is a small label, not a red block (owner 2026-10-04)");
   ok(/Primary for major trauma: Trauma Level IV \(official designation, reported\), \d+ min from injury by (road|air) \(inside golden hour\); documented: official trauma designation/.test(pst) && /Tertiary for major trauma: Trauma Level I \(/.test(pst), "desktop: each pick has a one-line reason: " + pst.slice(0, 200));
   const roles = await p.evaluate(() => [...document.querySelectorAll("#mp-pst table.mproles tbody tr")].map((r) => [...r.children].map((c) => c.textContent)));
   ok(roles.length === 4 && /^Major trauma/.test(roles[0][0]) && /Far North Hospital/.test(roles[0][1]) && /Sourced Trauma Centre/.test(roles[0][2]) && /Trauma Test Hospital/.test(roles[0][3])
@@ -365,7 +365,7 @@ async function openPlan(p) {
   });
   ok(contrast.light >= 4.5 && contrast.grey >= 4.5 && contrast.dark >= 4.5, "role cards: the hospital name is readable on the card in light, grey and dark " + JSON.stringify(contrast));
   ok(await p.evaluate(() => ["PRI", "SEC", "TER"].every((t) => [...document.querySelectorAll(".mpicon")].some((m) => m.textContent === t))), "desktop: the three picks are marked on the map");
-  /* Shane 2026-10-04: the legend follows the plan, alternates are marked, and a stabilization stop is named when nothing near is in the golden hour */
+  /* owner 2026-10-04: the legend follows the plan, alternates are marked, and a stabilization stop is named when nothing near is in the golden hour */
   const lgd = await p.evaluate(() => { const l = document.querySelector('[data-lg="medplan"]'); return { t: l ? l.textContent : "", shown: !!l && !l.hidden, alt: document.querySelectorAll(".mpicon.alt").length }; });
   ok(lgd.shown && /Point of injury|Plan center/.test(lgd.t) && /PRI\s*Primary MTF/.test(lgd.t) && /SEC\s*Secondary MTF/.test(lgd.t) && /TER\s*Tertiary MTF/.test(lgd.t) && !/PRI SEC/.test(lgd.t) && /Route to Primary/.test(lgd.t) && (!lgd.alt || /Alternate MTF/.test(lgd.t)) && !/Other hospital/.test(lgd.t), "legend: the map legend explains the medical plan's own marks and lines " + JSON.stringify(lgd));
   const stb = await p.evaluate(() => { const r = window.OSAP_MEDPLAN._roles().filter((x) => x.casualty_category === "cat.complex_limb" && x.role === "stabilization")[0]; return r ? [r.state, !!r.choice, r.ref && r.ref.f.name] : null; });
@@ -373,7 +373,7 @@ async function openPlan(p) {
     "stabilization: an emergency department OpenStreetMap lists is never a stabilization stop; the plan says none is documented and names the nearest for reference only " + JSON.stringify(stb) + " " + roles[3][0]);
   ok(await p.evaluate(() => /Alternate MTFs, major trauma \(documented by a credible source\): ALT PRI/.test(document.querySelector("#mp-pst .mpalts").textContent) && [...document.querySelectorAll(".mpicon.alt")].every((m) => /^ALT (PRI|SEC|TER)$/.test(m.textContent))), "alternates: only documented alternates, listed per role and marked ALT on the map");
   ok(/Main roads: Rama IV Road \(5\.0 km\) → 3 Sukhumvit Road \(2\.5 km\)/.test(rt), "desktop: each route lists its main roads");
-  /* Shane 2026-10-29: "i need to be able to easily turn on/off the objects on the map": one chip per kind of object */
+  /* owner 2026-10-29: "i need to be able to easily turn on/off the objects on the map": one chip per kind of object */
   const lyr = () => p.evaluate(() => ({ chips: [...document.querySelectorAll("#mp-layers [data-mp-lyr]")].map((b) => b.textContent + ":" + b.getAttribute("aria-pressed")),
     mk: [...document.querySelectorAll(".mpicon")].map((m) => m.textContent), paths: window.OSAP_MEDPLAN._shown().filter((g) => g === "rt").length, n: window.OSAP_MEDPLAN._shown().length,
     lg: (document.querySelector('[data-lg="medplan"]') || {}).textContent || "", hide: localStorage.getItem("osap-medplan-layers") }));
@@ -440,17 +440,17 @@ async function openPlan(p) {
   const cn2 = await p.evaluate(() => ({ t: document.getElementById("mp-conop").textContent, on: document.querySelector('#mp-conop [aria-pressed="true"]').textContent, kept: localStorage.getItem("osap-medcat") }));
   ok(/Definitive care: Severe head injury/.test(cn2.t) && cn2.on === "Head injury" && cn2.kept === '"cat.severe_tbi"', "phase 6: Head injury switches the CONOP to that pathway and is kept on this device " + JSON.stringify(cn2.t.slice(0, 300)));
   await p.click('#mp-conop [data-mp-cat="cat.major_trauma"]');
-  /* head trauma (Shane): where neurosurgery is, sourced, else the likely place labelled as an estimate */
+  /* head trauma (owner): where neurosurgery is, sourced, else the likely place labelled as an estimate */
   const hd = await p.evaluate(() => (document.querySelector("#mp-pst .mpneuro") || {}).textContent || "");
   ok(/^Head trauma \(neurosurgery\):/.test(hd) && /H\d+ Trauma Test Hospital, \d+ min from injury by (air|road)/.test(hd) && /neurosurgery stated by OpenStreetMap healthcare:speciality/.test(hd) && !/Not known/.test(hd), "head trauma: the nearest hospital that states neurosurgery is named with its time and source: " + hd.slice(0, 220));
-  /* the nearest blood bank (Shane) */
+  /* the nearest blood bank (owner) */
   await p.waitForFunction(() => /Test National Blood Centre/.test(document.getElementById("mp-fac").textContent), null, { timeout: 8000 }).catch(() => {});
   const bl = await p.evaluate(() => { const f = document.getElementById("mp-fac").textContent; return { f: f.slice(f.indexOf("Nearest blood bank"), f.indexOf("Nearest blood bank") + 400), mk: [...document.querySelectorAll(".mpicon.bl")].map((m) => m.textContent) }; });
   ok(/Test National Blood Centre\s*Blood bank/.test(bl.f) && /\+66 2 256 4300/.test(bl.f) && /Test Donation Room\s*Blood donation center/.test(bl.f) && /km/.test(bl.f) && bl.mk.includes("B1") && bl.mk.includes("B2"), "blood: the nearest blood banks are listed with contacts, distance and their own map marks " + JSON.stringify(bl).slice(0, 260));
-  /* the nearest dive decompression chamber (Shane) */
+  /* the nearest dive decompression chamber (owner) */
   const dc = await p.evaluate(() => { const f = document.getElementById("mp-fac").textContent, i = f.indexOf("Nearest dive decompression"); return { f: f.slice(i, i + 520), mk: [...document.querySelectorAll(".mpicon.dc")].map((m) => m.textContent) }; });
   ok(/Test Hyperbaric Centre/.test(dc.f) && /healthcare:speciality=hyperbaric_medicine/.test(dc.f) && /\+66 38 000 911/.test(dc.f) && /km/.test(dc.f) && /fly as low as safely possible/.test(dc.f) && dc.mk.includes("D1"), "chamber: the nearest decompression chamber is listed with its source, contacts, distance, a D mark and the low-altitude note " + JSON.stringify(dc).slice(0, 240));
-  /* air times count the aircraft's flight from its base to the POI (Shane) */
+  /* air times count the aircraft's flight from its base to the POI (owner) */
   await p.waitForFunction(() => /Aircraft base: Test Air Rescue/.test(document.getElementById("mp-gh").textContent), null, { timeout: 8000 }).catch(() => {});
   /* the base chosen here moves the potential estimate (planning only); the confirmed aircraft's own base is unchanged */
   const airMin = () => p.evaluate(() => { const m = /(\d+) min to fly to it/.exec(document.getElementById("mp-gh").textContent); return m ? +m[1] : /set to start at the point of injury/.test(document.getElementById("mp-gh").textContent) ? 0 : null; });
@@ -464,7 +464,7 @@ async function openPlan(p) {
   await p.selectOption("#medplan [data-mp-base]", "");
   await p.waitForFunction(() => /nearest air rescue base in OpenStreetMap/.test(document.getElementById("mp-gh").textContent), null, { timeout: 8000 }).catch(() => {});
   ok((await airMin()) === withBase, "air times: back to the nearest air rescue base");
-  /* Shane 2026-10-29: "i want to decide which hospital i go to": the planner's choice carries the plan; the computed pick stays */
+  /* owner 2026-10-29: "i want to decide which hospital i go to": the planner's choice carries the plan; the computed pick stays */
   const selOpts = await p.evaluate(() => [...document.querySelectorAll('#mp-pst [data-mp-sel="primary"] option')].map((o) => [o.value, o.textContent]));
   const nearId = (selOpts.find((o) => /Near Hospital/.test(o[1])) || [])[0];
   ok(/^Computed: H3 Far North Hospital$/.test(selOpts[0][1]) && selOpts[0][0] === "" && nearId && /not documented: emergency department/.test(selOpts.find((o) => o[0] === nearId)[1]), "choice: each role offers the computed pick first, then every hospital saying what is not documented " + JSON.stringify(selOpts.slice(0, 4)));
@@ -503,7 +503,7 @@ async function openPlan(p) {
   await p.click('#mp-pst tr:not([data-mp-role=Stabilization]) [data-mp-offbtn]');
   await p.waitForFunction(() => !/Primary(?: \+ [A-Z][a-z]+)*major trauma[^H]*H\d+ Far North/.test(document.getElementById("mp-pst").textContent), null, { timeout: 8000 }).catch(() => {});
   ok(/Primary(?: \+ [A-Z][a-z]+)*major trauma[^H]*H\d+ Sourced Trauma Centre/.test(await p.textContent("#mp-pst")) && !!(await p.$("#mp-fac tr.mpoff")), "desktop: Turn off on a pick drops it and picks the next " + (await p.textContent("#mp-pst")).slice(0, 600));
-  /* Shane 2026-10-02: with every documented hospital off, nothing is picked, and an undocumented hospital is never put in */
+  /* owner 2026-10-02: with every documented hospital off, nothing is picked, and an undocumented hospital is never put in */
   /* the third off makes the wider search's hospital (documented 24-hour emergency, CT and ICU, beyond the radius) the Primary */
   for (let i = 0; i < 2; i++) { await p.click('#mp-pst tr:not([data-mp-role=Stabilization]) [data-mp-offbtn]'); await p.waitForTimeout(400); }
   await p.waitForFunction(() => /Primary(?: \+ [A-Z][a-z]+)*major trauma[^H]*H\d+ Distant Burn Centre/.test(document.getElementById("mp-pst").textContent), null, { timeout: 8000 }).catch(() => {});
@@ -635,7 +635,7 @@ async function openPlan(p) {
   ok(st.rows === 2 && /km [NESW]{1,2} of/.test(st.t) && st.kept.ccp1_st === "unusable" && st.kept.ccp1_note === "bridge out" && /checked not usable .*bridge out/.test(st.val), "phase 3: each point's status, capacity and notes are kept and the validation reads them " + JSON.stringify(st.val.slice(st.val.indexOf("Casualty collection"), st.val.indexOf("Casualty collection") + 120)));
   const seeded = await p.evaluate(() => { const o = window.OSAP_ROUTE_SEED; let got = null; window.OSAP_ROUTE_SEED = (pts) => { got = pts; }; document.querySelector('#mp-sites [data-mp-siteroute="hlz1"]').click(); window.OSAP_ROUTE_SEED = o; return got; });
   ok(seeded && seeded.length === 2 && Math.abs(seeded[1][0] - 13.74) > 0, "phase 3: Route to it hands the plan centre and the point to the Route tab " + JSON.stringify(seeded));
-  /* Shane 2026-10-06 (a Sukhothai receiving facility blocked a plan near Lop Buri): section 9's places belong to the place a
+  /* owner 2026-10-06 (a Sukhothai receiving facility blocked a plan near Lop Buri): section 9's places belong to the place a
      plan was made for, never to the whole country */
   const pk0 = await p.evaluate(() => ({ c: JSON.parse(localStorage.getItem("osap-medplan-th") || "{}"), s: JSON.parse(localStorage.getItem("osap-medplan-sites-th") || "[]"), m: window.__asapMap.getCenter() }));
   ok(!("hlz1" in pk0.c) && !("ccp1" in pk0.c) && pk0.c.unit === "Test element" && pk0.s.length === 1 && pk0.s[0].v.hlz1 === hlz && pk0.s[0].v.ccp1_note === "bridge out",
@@ -689,7 +689,7 @@ async function openPlan(p) {
   await p.waitForFunction(() => /^data:image\/png/.test((document.querySelector("#brief .mpscmap img") || {}).src || ""), null, { timeout: 20000 });
   ok(/East: JPN → HAW → USA/.test(await p.textContent("#brief .mpscmap figcaption")), "print view: the strategic chains have their own world map in section 6");
   if (OUT) await (await p.$("#brief .mpscmap")).screenshot({ path: OUT + "/chain-map.png" });
-  /* the air evacuation map (Shane 2026-10-08): rings that would zoom the plan map out get their own map with the golden hour */
+  /* the air evacuation map (owner 2026-10-08): rings that would zoom the plan map out get their own map with the golden hour */
   {
     const am = await p.evaluate(() => { const d = document.querySelector("#brief .mpdoc"), a = d.querySelector(".mpairmap img"); return { air: !!a, cap: document.getElementById("mpd-cap").textContent, key: d.querySelector("figure .mpkeyd").textContent, inGh: !!(a && a.closest(".mpairmap")) }; });
     if (am.air) {
@@ -714,7 +714,7 @@ async function openPlan(p) {
     !pc.h3.some((h) => /^(2\. Receiving|5\. Evacuation landing|7\. Health|8\. Evacuation weather)/.test(h)) && pc.a === 0 && pc.src && !pc.srcList, "phase 6: Print CONOP is the operational plan only, with the fingerprint and without the annex material " + JSON.stringify(pc.h3));
   ok(split === await p.evaluate(() => !!document.querySelector("#brief .mpairmap img")), "air map: the CONOP carries the same air evacuation map as the annex");
   ok(/basemap could not be loaded/.test(await p.textContent("#mpd-cap")), "print map: with no tile host reachable the caption says the basemap could not be loaded");
-  /* Shane 2026-10-09: most OpenStreetMap tiles of the CONOP map never came back on his iPhone. Six at a time; a failed tile is asked for again, then left grey (Esri's street map stood in until 2026-10-17; its terms need a paid plan for a sold product) */
+  /* owner 2026-10-09: most OpenStreetMap tiles of the CONOP map never came back on his iPhone. Six at a time; a failed tile is asked for again, then left grey (Esri's street map stood in until 2026-10-17; its terms need a paid plan for a sold product) */
   Object.assign(TILES, { mode: "half", osm: 0, esri: 0, now: 0, max: 0 });
   await p.click("#mpd-close"); await p.click('#medplan [data-mp="printc"]');
   await p.waitForFunction(() => /^data:image\/png/.test((document.getElementById("mpd-map") || {}).src || "") && !/Drawing the map/.test(document.getElementById("mpd-cap").textContent), null, { timeout: 60000 });
@@ -727,7 +727,7 @@ async function openPlan(p) {
   await p.waitForFunction(() => /^data:image\/png/.test((document.getElementById("mpd-map") || {}).src || "") && !/Drawing the map/.test(document.getElementById("mpd-cap").textContent), null, { timeout: 60000 });
   const tc2 = await p.textContent("#mpd-cap");
   ok(TILES.esri === 0 && !/Esri|could not be loaded/.test(tc2), "print map: with OpenStreetMap answering, every tile is its own and the caption says nothing about the basemap " + JSON.stringify(TILES) + " " + tc2.slice(0, 120));
-  /* Shane 2026-12-06 (iPhone, the live sold version): the printed plan was blank grey, because the sold version has no
+  /* owner 2026-12-06 (iPhone, the live sold version): the printed plan was blank grey, because the sold version has no
      OpenStreetMap tiles. It now takes Esri's static street map with the site's key: 512-pixel squares one zoom level up */
   for (let n = -1; n !== TILES.osm + TILES.esri; ) { n = TILES.osm + TILES.esri; await p.waitForTimeout(1500); }
   Object.assign(TILES, { mode: "sold", osm: 0, esri: 0, st: [] });
@@ -877,7 +877,7 @@ async function openPlan(p) {
   await p.click('#medplan [data-mp="dock"]'); await p.waitForTimeout(200);
   const hs = await p.evaluate(() => { const r = document.querySelector("#medplan .mpbox").getBoundingClientRect(), hit = document.elementFromPoint(20, 120); return { top: Math.round(r.top), vh: innerHeight, w: Math.round(r.width), vw: innerWidth, map: !!(hit && hit.closest(".leaflet-container")) }; });
   ok(hs.top > hs.vh * 0.4 && hs.w <= hs.vw && hs.map, "phone: Half screen puts the plan in the lower half with the map usable above " + JSON.stringify(hs));
-  /* Shane 2026-10-10: the plan opens folded to a bar at the bottom so the whole map shows; Half or Full (or a drag) pulls it up */
+  /* owner 2026-10-10: the plan opens folded to a bar at the bottom so the whole map shows; Half or Full (or a drag) pulls it up */
   await p.click('#medplan [data-mp="close"]'); await p.evaluate(() => window.OSAP_MEDPLAN.open()); await p.waitForTimeout(400);
   const sh = () => p.evaluate(() => { const el = document.getElementById("medplan"), r = el.getBoundingClientRect(), h = el.querySelector(".osheet-h"), hr = h.getBoundingClientRect(), hit = document.elementFromPoint(Math.round(innerWidth / 2), Math.round(innerHeight * 0.75));
     return { stop: el.getAttribute("data-osheet"), top: Math.round(r.top), bottom: Math.round(r.bottom), hTop: Math.round(hr.top), hH: Math.round(hr.height), vh: innerHeight, map: !!(hit && hit.closest(".leaflet-container")), t: h.textContent, box: getComputedStyle(el.querySelector(".mpbox")).display, sw: el.scrollWidth, vw: innerWidth }; });
@@ -951,7 +951,7 @@ async function openPlan(p) {
   ok(!errors.length, "stored, partly: no page errors " + errors.join(" | "));
   await ctx.close();
 }
-// ---------- blood banks, chambers and air rescue from OSAP's stored copy (Shane 2026-10-03: "could not be looked up", Overpass timed out) ----------
+// ---------- blood banks, chambers and air rescue from OSAP's stored copy (owner 2026-10-03: "could not be looked up", Overpass timed out) ----------
 {
   const { ctx, p, errors, calls } = await open({ viewport: { width: 1400, height: 900 } }, { xFails: true, medfac: MF_ALL, medfacX: MF_ALL });
   await p.evaluate((P) => window.TSAP.areaApi.setArea(P), square(C0, 0.02));
@@ -983,7 +983,7 @@ async function openPlan(p) {
   await p.evaluate(() => { const b = document.getElementById("atk-tools"); if (b && b.classList.contains("folded")) b.querySelector('[data-atk="fold"]').click(); });
   await medBtn(p);
   await p.waitForFunction(() => document.querySelectorAll("#mp-rt h4").length === 3 && !/Working out the route/.test(document.getElementById("mp-rt").textContent), null, { timeout: 25000 });
-  /* Shane 2026-10-03: on a phone the role table was squeezed into three narrow columns, one word per line, Tertiary cut off */
+  /* owner 2026-10-03: on a phone the role table was squeezed into three narrow columns, one word per line, Tertiary cut off */
   const rl = await p.evaluate(() => {
     const t = document.querySelector("#mp-pst table.mproles"), tw = t.getBoundingClientRect().width, cells = [...t.querySelectorAll("tbody td")];
     return { tw: Math.round(tw), vw: innerWidth, sw: document.getElementById("mp-pst").scrollWidth, cw: document.getElementById("mp-pst").clientWidth, n: cells.length,
@@ -1004,7 +1004,7 @@ async function openPlan(p) {
     img: document.getElementById("mpd-map").getBoundingClientRect().width, plan: getComputedStyle(document.getElementById("medplan")).display }));
   ok(ph.flow !== "fixed" && ph.h > 4 * ph.vh && ph.plan === "none", "phone print view: the plan is the page itself, in normal flow, so iPhone prints every page " + JSON.stringify(ph));
   ok(ph.w <= ph.vw && ph.img > 300 && ph.img <= ph.vw, "phone print view: fits the screen, map across the width");
-  /* Shane 2026-10-03: the iPhone printed or saved only page 1. Printing at phone width matches the phone layout, which pins
+  /* owner 2026-10-03: the iPhone printed or saved only page 1. Printing at phone width matches the phone layout, which pins
      html and body to one screen with overflow hidden; the print rules must let the report run its full length */
   await p.emulateMedia({ media: "print" });
   const pr = await p.evaluate(() => { const st = (e) => getComputedStyle(e); return { ho: st(document.documentElement).overflowY, bo: st(document.body).overflowY, bh: document.body.getBoundingClientRect().height,
@@ -1012,7 +1012,7 @@ async function openPlan(p) {
   ok(pr.ho === "visible" && pr.bo === "visible" && pr.bh > 4 * pr.vh && pr.h > 4 * pr.vh && pr.last, "phone print: html and body run the full length of the plan, so every page prints " + JSON.stringify(pr));
   await p.emulateMedia({ media: "screen" });
   if (OUT) await p.screenshot({ path: OUT + "/phone-print-view.png", fullPage: true });
-  /* Shane 2026-10-10: on his iPhone the CONOP's data-age table ran off the left of the screen and its From column wrapped a few
+  /* owner 2026-10-10: on his iPhone the CONOP's data-age table ran off the left of the screen and its From column wrapped a few
      letters a line. Every print-view table stacks as labelled cards on a phone: nothing past the screen edge, no squeezed cells */
   for (const mode of ["print", "printc"]) {
     await p.click("#mpd-close"); await p.click('#medplan [data-mp="' + mode + '"]');
@@ -1061,7 +1061,7 @@ const WEB = { schema: "osap-hospital-web/1", cc: "th", read_at: "2026-10-03T07:4
   await p.click('#mp-fac tr:has-text("Website Only Hospital") [data-mp-assess]');
   await p.waitForFunction(() => /Capability flags/.test((document.getElementById("brief") || {}).textContent || ""), null, { timeout: 20000 });
   ok(await p.evaluate(() => !document.querySelector("#brief b b") && /<b>x<\/b>/.test(document.getElementById("brief").textContent)), "websites: quoted page text is shown as text, never as markup");
-  /* Shane 2026-10-04 "Machine translation is failing": a Thai quote reads in English, says it is machine translated and by what, and keeps the original */
+  /* owner 2026-10-04 "Machine translation is failing": a Thai quote reads in English, says it is machine translated and by what, and keeps the original */
   const bt = await p.textContent("#brief");
   ok(/\u201cIntensive care ward, 12 beds\u201d \(machine translated, MADLAD-400 \(Google open model, run in the refresh job\); original: \u201c\u0e2b\u0e2d\u0e1c\u0e39\u0e49\u0e1b\u0e48\u0e27\u0e22\u0e2b\u0e19\u0e31\u0e01 12 \u0e40\u0e15\u0e35\u0e22\u0e07\u201d\)/.test(bt), "websites: a Thai quote shows its English machine translation, the tool and the original " + (bt.match(/Intensive care ward[^\u00b7]{0,200}/) || [""])[0]);
   await p.click("#mpa-close");
@@ -1099,7 +1099,7 @@ const GOVDOC = { schema: "osap-th-registry/1", cc: "th", built: "2026-10-03T10:0
   await openPlan(p);
   const src = await p.textContent("#mp-src");
   ok(/Official hospital records \(HA Thailand open data\)/.test(src) && /built 2026-10-03, 4 hospitals, 3 placed on the map; 3 in this plan/.test(src), "official records: the sources list names the registry, its date, the placed count and how many plan hospitals it covers " + src.slice(0, 300));
-  /* Shane 2026-10-08 (fix 2): an official hospital OpenStreetMap lacks joins the plan at its MOPH location, and says so */
+  /* owner 2026-10-08 (fix 2): an official hospital OpenStreetMap lacks joins the plan at its MOPH location, and says so */
   const fac0 = await p.textContent("#mp-fac");
   ok(/Moph Only Hospital/.test(fac0) && /Official record, not in OpenStreetMap; location: MOPH location \(CITIZENinfo 2020\)/.test(fac0) && (fac0.match(/Sourced Trauma Centre/g) || []).length >= 1 && !/Unplaced Hospital/.test(fac0),
     "official records: a hospital placed only by its MOPH location is in the plan, labelled with where its location comes from; an unplaced one is not");
@@ -1111,7 +1111,7 @@ const GOVDOC = { schema: "osap-th-registry/1", cc: "th", built: "2026-10-03T10:0
   ok(/<th scope="row">Stroke<\/th><td><span class="mpgrade mpg-v2"[^>]*>V2 Official source<\/span> <b>VERIFIED<\/b>, confidence HIGH/.test(h) && /HA Thailand open data: certifications test/.test(b) && /cccccccccccc/.test(b), "official records: a current certificate makes its capability VERIFIED at HIGH confidence, with the source and SHA-256");
   ok(/<th scope="row">Orthopedic surgery<\/th><td><span class="mpgrade mpg-v2"[^>]*>V2 Official source<\/span> <b>REPORTED<\/b>, confidence LOW · available now: <b>UNKNOWN<\/b> \(no planner's check\) · <a[^>]*>[^<]*<\/a> <code>[^<]*expired/.test(h), "official records: an expired certificate leaves its capability REPORTED at LOW confidence, marked expired");
   ok(!/<th scope="row">Cardiac catheterization<\/th><td><b>(VERIFIED|NOT_AVAILABLE)/.test(h), "official records: no certificate is never read as no capability");
-  /* Shane 2026-10-04: official status counts, as INFERRED and named, for what the status stands for */
+  /* owner 2026-10-04: official status counts, as INFERRED and named, for what the status stands for */
   const rowOf = (n) => (h.match(new RegExp('<th scope="row">' + n + '</th>[\\s\\S]*?</tr>')) || [""])[0];
   ok(/INFERRED/.test(rowOf("CT")) && /inferred from the official record: MOPH service level A \(regional referral\), H code 99001/.test(rowOf("CT")) && /INFERRED/.test(rowOf("Emergency operating room")) && !/INFERRED/.test(rowOf("Stroke")) && !/INFERRED/.test(rowOf("Neurosurgery")),
     "official status: a level A hospital's Secondary capabilities are INFERRED from the official record and say so; a certificate stays VERIFIED and nothing else is added " + JSON.stringify(["CT", "Emergency operating room", "Stroke", "Neurosurgery"].map((n) => rowOf(n).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").slice(0, 110))));
@@ -1119,8 +1119,8 @@ const GOVDOC = { schema: "osap-th-registry/1", cc: "th", built: "2026-10-03T10:0
   ok(/450 open \(official record, H code 99001\)/.test(b) && /teaching or referral hospital: MOPH service level A/.test(b), "official records: beds open and the MOPH level A referral status come from the official record");
   ok(await p.evaluate(() => !document.querySelector("#brief b b") && /<b>y<\/b>/.test(document.getElementById("brief").textContent)), "official records: registry text is shown as text, never as markup");
   await p.click("#mpa-close");
-  /* Shane 2026-10-06 (King Narai, level S, credited with an emergency department only): what the MOPH says each service level
-     has is INFERRED, named and linked; Shane 2026-10-08 ("an unverified T5 is not good"): the Service Plan rooms per level add
+  /* owner 2026-10-06 (King Narai, level S, credited with an emergency department only): what the MOPH says each service level
+     has is INFERRED, named and linked; owner 2026-10-08 ("an unverified T5 is not good"): the Service Plan rooms per level add
      X-ray, blood bank, CT and burn unit from level S, so a level S hospital reads T3; neurosurgery stays unknown */
   ok(/MOPH Service Plan hospital levels/.test(src) && /MOPH health KPI 046\.2/.test(src) && /hospital level criteria \(ICU, OR from level M2 up\)/.test(src) && /MOPH Service Plan 2555 rooms and beds per hospital level/.test(src), "MOPH levels: the four government sources are in the sources list");
   await p.click('#mp-fac tr:has-text("Sourced Trauma Centre") [data-mp-assess]');
@@ -1133,7 +1133,7 @@ const GOVDOC = { schema: "osap-th-registry/1", cc: "th", built: "2026-10-03T10:0
     "MOPH levels: a level S hospital gets surgery, orthopaedics, anaesthesia, emergency theatre, ICU, X-ray, blood bank, CT and burn unit as INFERRED with the reason; neurosurgery and ventilation stay unknown " + JSON.stringify(["General surgeon", "Emergency operating room", "ICU", "Blood bank", "CT"].map((n) => rowS(n).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").slice(0, 150))));
   ok(/Observed T3 selective definitive trauma \(inferred\)/.test(hS), "MOPH levels: with the Service Plan rooms, a level S hospital reads as observed T3, not T5");
   await p.click("#mpa-close");
-  /* Shane 2026-10-06 ("We NEED to know about air medevac"): the documented service, how to request it and its source */
+  /* owner 2026-10-06 ("We NEED to know about air medevac"): the documented service, how to request it and its source */
   await p.waitForFunction(() => /Thai Sky Doctor/.test((document.getElementById("mp-mev") || {}).textContent || "") && /Thai Sky Doctor/.test((document.getElementById("mp-conop") || {}).textContent || ""), null, { timeout: 20000 }).catch(() => {});
   const airT = await p.evaluate(() => ({ mev: document.getElementById("mp-mev").textContent, tel: !!document.querySelector('#mp-mev a[href="tel:1669"]'), href: !!document.querySelector('#mp-mev a[href="https://thailand.go.th/issue-focus-detail/001_07_002-2"]'),
     conop: document.getElementById("mp-conop").textContent, src: document.getElementById("mp-src").textContent }));
@@ -1178,7 +1178,7 @@ const GOVDOC = { schema: "osap-th-registry/1", cc: "th", built: "2026-10-03T10:0
   ok(!errors.length, "all down: no page errors " + errors.join(" | "));
   await ctx.close();
 }
-// ---------- the flow (Shane 2026-11-21: "easier to use. Less wordy and more direct facts"; clinics, airfields and LZs not on by default) ----------
+// ---------- the flow (owner 2026-11-21: "easier to use. Less wordy and more direct facts"; clinics, airfields and LZs not on by default) ----------
 for (const dev of [{ name: "desktop", opts: { viewport: { width: 1400, height: 900 } } }, { name: "phone", opts: { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 } }]) {
   const { ctx, p, errors } = await open(dev.opts, { flow: true });
   await p.evaluate((P) => window.TSAP.areaApi.setArea(P), square(C0, 0.02)); await p.waitForTimeout(800);
@@ -1207,7 +1207,7 @@ for (const dev of [{ name: "desktop", opts: { viewport: { width: 1400, height: 9
     await p.evaluate(() => document.documentElement.setAttribute("data-map", "dark")); await p.waitForTimeout(200); await p.screenshot({ path: OUT + "/" + dev.name + "-flow-dark.png" });
     await p.evaluate(() => document.documentElement.removeAttribute("data-map"));
   }
-  /* edit on the map (Shane 2026-11-21): a hospital's mark opens a card to make it Primary, Secondary or Tertiary, or turn it off */
+  /* edit on the map (owner 2026-11-21): a hospital's mark opens a card to make it Primary, Secondary or Tertiary, or turn it off */
   if (dev.name === "desktop") {
     await p.click('#mp-layers [data-mp-lyr="oh"]'); await p.waitForTimeout(300);
     const nearMk = await p.evaluate(() => { const m = [...document.querySelectorAll(".mpicon")].find((x) => /^H\d+$/.test(x.textContent) && /Near Hospital/.test(x.closest(".leaflet-marker-icon") ? "" : "") || false); return [...document.querySelectorAll(".mpicon")].filter((x) => /^H\d+$/.test(x.textContent.trim())).length; });

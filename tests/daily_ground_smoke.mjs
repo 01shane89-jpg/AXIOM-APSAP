@@ -1,5 +1,5 @@
 // Headless check that Today's daily summary (assets/osap-daily.js) shows the source check of every AI line (tools/ground.mjs,
-// Shane 2026-11-24): Thailand's newest day is served as an AI draft whose lines carry their grounding records.
+// owner 2026-11-24): Thailand's newest day is served as an AI draft whose lines carry their grounding records.
 //  1. a traced line shows "Traced"; a tap opens which source holds each name it checked, a second tap closes it;
 //  2. a line with a name its sources don't give shows "Partly traced" and says, in the open, what is not in its sources, and an
 //     outlet it credits without citing;

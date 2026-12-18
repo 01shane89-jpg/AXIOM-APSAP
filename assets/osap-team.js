@@ -1,4 +1,4 @@
-/* AXIOM OSAP: Team workspace (Shane picked "Team link" 2026-10-19: the team key lives only on members' devices; OSAP's server
+/* AXIOM OSAP: Team workspace (owner picked "Team link" 2026-10-19: the team key lives only on members' devices; OSAP's server
    never holds it). A workspace in My work can be shared with a team. Built on Sync my devices (assets/osap-sync.js): the same
    sealing (AES-256-GCM, the event name as associated data), BIP-340 signed Nostr events of kind 30078 on free public relays,
    the same cutting of stores into units and the same per-item merge (newest change wins, deletes leave a marker).

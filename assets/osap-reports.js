@@ -1,4 +1,4 @@
-/* AXIOM OSAP: the Reports menu lists every report OSAP makes (Shane 2026-10-01: "Under the reports tab I want all types of
+/* AXIOM OSAP: the Reports menu lists every report OSAP makes (owner 2026-10-01: "Under the reports tab I want all types of
    reports that OSAP makes").
    The Reports button in the header (a map tool on a phone, assets/osap-tidy.js) opens this list. Each report still lives where it
    did before; this file only finds it and opens it the same way its own button does. A report that needs something first (a

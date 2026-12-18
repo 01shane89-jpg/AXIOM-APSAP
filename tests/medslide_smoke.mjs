@@ -1,4 +1,4 @@
-// The medical plan as one landscape briefing slide (assets/osap-medslide.js), Shane 2026-11-04. Reads OSAP's real stored data
+// The medical plan as one landscape briefing slide (assets/osap-medslide.js), owner 2026-11-04. Reads OSAP's real stored data
 // round Lop Buri, Thailand (data/medfac, data/sof/th.js, data/hospitals/th); live hosts are cut off, road routes are a fixed
 // estimate and satellite tiles a test picture. Checks: the plan has a Briefing slide button; the slide lists each receiving
 // facility with a numbered red cross, its grid and phones, in the same order as the table; the planner's details (logos,

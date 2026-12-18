@@ -1,5 +1,5 @@
 // Headless check that the phone's drag-up list sheet follows the last tool used, and that the data sets note is never over the map.
-// Shane, 18 Dec 2026 (phone, Taiwan, Social media open, NAI 1 drawn): "The drag up info panel is reading social media data but that
+// owner, 18 Dec 2026 (phone, Taiwan, Social media open, NAI 1 drawn): "The drag up info panel is reading social media data but that
 // was a few tools ago. The drag up panel should always be the latest tool I was using." and, of the "Social media is not on the
 // map / Show on map" banner: "This popup ... is annoying. Let's not have that type of popup on the map".
 // Phone: with Social media open the bar names Social media; pressing Area puts the Area card in the sheet and the bar names Area;
@@ -34,7 +34,7 @@ async function open(opts, { hash = "#tw/timeline", area = null } = {}) {
   await p.waitForFunction(() => window.OSAP_RAILFEAT && window.OSAP_AREAFEAT && window.OSAP_ATAK && window.TSAP && window.TSAP.areaApi && window.TSAP.records.length > 0, null, { timeout: 90000 });
   await p.waitForTimeout(2500);
   await p.evaluate(() => { const T = window.OSAP_TODAY; if (T && T.isOpen && T.isOpen()) T.hide(); }); await p.waitForTimeout(400);
-  /* Social media opened from its tab, as Shane had it */
+  /* Social media opened from its tab, as owner had it */
   await p.evaluate(() => document.querySelector('#view-seg button[data-view="social"]').click()); await p.waitForTimeout(1200);
   return { ctx, p, errors };
 }

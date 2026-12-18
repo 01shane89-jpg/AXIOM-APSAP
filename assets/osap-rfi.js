@@ -42,7 +42,7 @@
   var COL = { recurring: "#7b1fa2", new: "#d84315", quiet: "#546e7a" };
   var NAME = { recurring: "Flagged again and again", new: "New: flagged lately, never in earlier looks", quiet: "Quiet lately: flagged before, not in recent looks" };
   var st = { on: false, show: "all", sea: true, lb: true, cov: false, band: "both" }, DATA = null, ERR = "", NDATA = null, NERR = "", map = null, grp = null, rend = null, timer = null, busy = false, AREA_Z = 6;
-  /* the switch itself lasts only for this visit (Shane 2026-12-07: a fresh open landed on the map with the radar emitters already
+  /* the switch itself lasts only for this visit (owner 2026-12-07: a fresh open landed on the map with the radar emitters already
      on): it is kept in this tab's sessionStorage ("osap-rfi-on") so a country change or reload keeps it, but a fresh open of the
      app starts with the layer off. Its settings (show, at sea, L band, coverage) are still remembered on the device. */
   var SSK = "osap-rfi-on", ssOn = null; try { ssOn = sessionStorage.getItem(SSK); } catch (e) {}
@@ -226,7 +226,7 @@
       grp.addLayer(m);
     });
   }
-  /* wz-v1 (tools/rfi_warzone.mjs, Shane 7 Dec 2026 "tools, not targets"): inside an active war zone the job sends only the
+  /* wz-v1 (tools/rfi_warzone.mjs, owner 7 Dec 2026 "tools, not targets"): inside an active war zone the job sends only the
      picture of 30 days ago, as a coarse ring; the pop-up says so and offers none of the pinpointing tools */
   function wzNote(s, data) {
     if (!s.wz) return "";
@@ -278,7 +278,7 @@
       st.show === "mod" ? g === "high" || g === "moderate" : st.show === "high" ? g === "high" : true;
   }
   /* cov-v1 (DATA.cov): where no Sentinel-1 pass of the window looked, shaded grey, and lighter where under `few` passes did, so
-     an empty sea or island reads as never looked at, not as no radar (Shane 6 Dec: the South China Sea islands) */
+     an empty sea or island reads as never looked at, not as no radar (owner 6 Dec: the South China Sea islands) */
   var covLayer = null, covG = null, covN = null, covLb = null;
   function covAt(c, la, lo) {
     var iy = Math.floor((la + 90) / c.res), jx = Math.floor((((lo + 180) % 360) + 360) % 360 / c.res);
@@ -287,7 +287,7 @@
   }
   function covOk(c, v) { return c && c.v === (v || "cov-v1") && typeof c.g === "string" && c.w > 0 && c.h > 0 && c.g.length === c.w * c.h && c.res > 0; }
   /* lcov-v1 (NDATA.cov, tools/refresh_nisar.py): where NISAR took fewer than `few` frames, a blue hatch, so a blank there reads as
-     too few L-band looks to judge (Shane 7 Dec, Okinawa) */
+     too few L-band looks to judge (owner 7 Dec, Okinawa) */
   function lcov() { return st.lb && NDATA && covOk(NDATA.cov, "lcov-v1") ? NDATA.cov : null; }
   function covDraw() {
     if (!map || !L.GridLayer) return;
@@ -320,7 +320,7 @@
     if (!grp) return;
     grp.clearLayers();
     if (!st.on || !DATA) return;
-    /* bands-v1 (Shane 12 Dec "all bands ... everything"): the band picker; L only hides the C-band (Sentinel-1) sites */
+    /* bands-v1 (owner 12 Dec "all bands ... everything"): the band picker; L only hides the C-band (Sentinel-1) sites */
     (st.band === "l" ? [] : DATA.sites || []).forEach(function (s) {
       if (!isFinite(s.la) || !isFinite(s.lo) || !COL[s.st] || !shown(s)) return;
       var col = COL[s.st], sm = map.getZoom() < 5 ? 0.6 : 1; /* smaller dots zoomed out, so dense areas stay readable */
@@ -341,7 +341,7 @@
         s.st === "new" ? { pane: "rfipane", renderer: rend, radius: 9 * sm, color: "#263238", weight: 3 * sm, fillColor: col, fillOpacity: 0.95 } :
         s.back ? { pane: "rfipane", renderer: rend, radius: 9 * sm, color: "#2e7d32", weight: 3 * sm, fillColor: col, fillOpacity: 0.95 } : { pane: "rfipane", renderer: rend, radius: 7 * sm, color: "#fff", weight: 2 * sm, fillColor: col, fillOpacity: 0.95 });
       if (s.cf && s.cf.g === "low" && s.st !== "quiet") m.setStyle({ fillOpacity: 0.45 }); /* low confidence: paler, same shape */
-      /* unfixed-v1 (Shane 7 Dec "the purple dot is misleading"): zoomed in, a site that was not triangulated has no point to show,
+      /* unfixed-v1 (owner 7 Dec "the purple dot is misleading"): zoomed in, a site that was not triangulated has no point to show,
          so its marker turns into a hollow dashed ring (a handle to tap, same colour and status ring) and the dashed outline carries
          the weight. Only a triangulated site keeps a solid dot, inside its solid ellipse. Zoomed out the dot stays: at that scale
          it marks a region, and outlines are not drawn */
@@ -366,7 +366,7 @@
     return '<p class="obs" style="margin:4px 0"><b>Aviation beacon nearby</b>: ' + esc(b[1]) + " " + esc(b[0]) + ", " + esc(b[2]) + " km" + (b[3] ? " (replies on " + esc(b[3]) + " MHz)" : "") +
       ". These beacons transmit just below NISAR's band and are a likely source" + (bc.near ? ": " + esc(bc.near) + " L-band sites sit within " + esc(bc.km) + " km of one, against " + esc(bc.chance) + " by chance" : "") + ".</p>";
   }
-  /* lb-tools-v1 (Shane 7 Dec "why can't I investigate an L band fix?"): an L-band site has no fix, since NISAR reports where in
+  /* lb-tools-v1 (owner 7 Dec "why can't I investigate an L band fix?"): an L-band site has no fix, since NISAR reports where in
      each pass the interference came in, not lines that cross, so its circle is the search area. The same area tools as a
      C-band site work on that circle; none of them inside a war zone (s.wz), where the ring is coarse and late on purpose. */
   function lbTools(s) {
@@ -442,7 +442,7 @@
     });
     if (!map.hasLayer(lineGrp)) lineGrp.addTo(map);
   }
-  /* ---------- pass by pass (Shane 6 Dec: "switch on the lines as the satellite is passing so I can see the actual overlap/
+  /* ---------- pass by pass (owner 6 Dec: "switch on the lines as the satellite is passing so I can see the actual overlap/
      triangulation"): every pass whose line runs near the site (site.pl, oldest first, placed or not), one colour per look (satellite direction and
      orbit), stepped or played in time order. The newest pass shown is drawn bold; the ones before it stay, thinner, so the
      crossing builds up as the passes come in. Controls in the map legend ("rfipl"). ---------- */
@@ -457,7 +457,7 @@
   function plLooks(s) { var g = []; s.pl.forEach(function (q) { if (g.indexOf(q[6]) < 0) g.push(q[6]); }); return g; }
   function plLook(code) { return (/^D/.test(code) ? "descending" : "ascending") + ", orbit " + String(code).slice(1); }
   function plStop() { if (PL.timer) { clearInterval(PL.timer); PL.timer = null; } }
-  /* pl-v2 (Shane 7 Dec "crisp lines that actually show the convergence"): thin lines, each with a faint band of its own error
+  /* pl-v2 (owner 7 Dec "crisp lines that actually show the convergence"): thin lines, each with a faint band of its own error
      (about +-6 km along the track, FIX_SA in tools/rfi_lib.mjs), cut to a circle round the site instead of running across the
      map. Where lines from different looks overlap most is shaded (the best-agreement zone), and the controls say how well they
      agree, or that they do not. Nothing is drawn that the lines do not show: no zone when no two looks overlap */

@@ -16,7 +16,7 @@
 // the back, tools/daily_lib.mjs shardQueue) and DAILY_OUT=<dir> copies each country file it drafted there; DAILY_REINDEX=1,
 // after tools/daily_merge.mjs has put the shards' drafts in place, rewrites data/live/daily.js from the country files and
 // drafts nothing.
-// Claude (Shane 2026-11-23): with ANTHROPIC_API_KEY and "anthropic" first in OSAP_AI_ORDER, the drafts come from Claude Haiku 5.5
+// Claude (owner 2026-11-23): with ANTHROPIC_API_KEY and "anthropic" first in OSAP_AI_ORDER, the drafts come from Claude Haiku 5.5
 // (tools/ai_gateway.mjs) up to DAILY_ANTHROPIC_CAP_USD a UTC day (default 1.00; a shard may spend its share of what is left).
 // Today's spend is counted from the country files themselves (each AI draft records its provider, model, tokens and cost),
 // so every run and shard sees the same total. Past the cap, or if Claude fails, the free providers carry on.

@@ -1,4 +1,4 @@
-// Headless check of a report's "Related reports" tab after the match rules moved to assets/osap-relmatch.js (Shane 2026-11-08,
+// Headless check of a report's "Related reports" tab after the match rules moved to assets/osap-relmatch.js (owner 2026-11-08,
 // "Happy Water": social posts matched on one loose word). Opens the first 12 reports of Thailand's Timeline and checks: the tab
 // renders with no page errors; no social post is listed on one shared word alone; no headline is listed twice from one source.
 // Prints how many matches were listed, for before/after comparison. External hosts are blocked.

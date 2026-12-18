@@ -1,6 +1,6 @@
 # Satellite rainbow planes: calibration against broadcasting aircraft (locked)
 
-Owner only (`docs/LOCKED_FEATURES.md`: "satplanes", "planeref"). Shane, 16 Dec 2026: "Run tests on the rainbow images and actual aircraft broadcasting. I want to refine accuracy and technique on known positions", and "create a database of the rainbow reading matched to the actual aircraft. This will enhance identifying type of AC".
+Owner only (`docs/LOCKED_FEATURES.md`: "satplanes", "planeref"). owner, 16 Dec 2026: "Run tests on the rainbow images and actual aircraft broadcasting. I want to refine accuracy and technique on known positions", and "create a database of the rainbow reading matched to the actual aircraft. This will enhance identifying type of AC".
 
 ## What was measured, and how an analyst repeats it in OSAP
 

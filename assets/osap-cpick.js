@@ -1,4 +1,4 @@
-/* AXIOM OSAP: type to find a country in the country picker (Shane 2026-12-09: "I want to be able to type in a country here so
+/* AXIOM OSAP: type to find a country in the country picker (owner 2026-12-09: "I want to be able to type in a country here so
    I don't have to scroll through all of them").
    The header's country drop-down (#ph-country, built in index.html and added to by assets/osap-tidy.js and osap-conflicts.js)
    stays in the page as the one source of truth: every script that reads it, translates it or listens to its "change" goes on

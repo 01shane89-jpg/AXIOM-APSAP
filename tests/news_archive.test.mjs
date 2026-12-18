@@ -185,7 +185,7 @@ let r = await call("", null);
 ok(r.s === 200 && r.j.on && r.j.need === "full" && r.j.first === "2026-10-30" && r.j.days === 5, "GET with no words: what the archive holds and the plan it needs, for anyone");
 r = await call("?q=pattani", null); ok(r.s === 401, "signed out: refused");
 r = await call("?q=pattani", "free"); ok(r.s === 402 && r.j.need === "full", "Free: refused, names Full");
-r = await call("?q=pattani", "mid"); ok(r.s === 402, "Mid: refused (Shane 2026-12-13: Full only)");
+r = await call("?q=pattani", "mid"); ok(r.s === 402, "Mid: refused (owner 2026-12-13: Full only)");
 r = await call("?q=a", "full"); ok(r.s === 400, "no word of 2+ letters: refused");
 r = await call("?q=pattani", "full");
 ok(r.s === 200 && r.j.searched.join() === "2026-11-16,2026-11-15,2026-11-14,2026-11-12,2026-10-30" && r.j.results.length === 6 && r.j.next === null, "Full: every day searched newest first, all matches");

@@ -130,7 +130,7 @@ def find_sites(frames, now):
     return out
 
 
-# bcn-v1 (roadmap S1, Shane 7 Dec 2026 "build them all"): DME and TACAN aviation beacons (data/radars/navaids-dme.json, OurAirports,
+# bcn-v1 (roadmap S1, owner 7 Dec 2026 "build them all"): DME and TACAN aviation beacons (data/radars/navaids-dme.json, OurAirports,
 # public domain) as labels and an answer key. Their ground transponders reply on 962-1213 MHz, just below NISAR's band, so a site
 # within BCN_KM of one names it as a possible source; the log counts sites near one against the same sites moved 250 km east and
 # west (chance). Counts only in the log.
@@ -148,7 +148,7 @@ def beacon_near(la, lo, lim=BCN_KM):
                 d = km(la, lo, b[0], b[1])
                 if d <= bd: best, bd = b, d
     return (best, bd) if best else (None, None)
-# lcov-v1 (Shane 7 Dec, Okinawa: "no signals coming from Okinawa? yeah right"): where NISAR looked, and how often, in the same
+# lcov-v1 (owner 7 Dec, Okinawa: "no signals coming from Okinawa? yeah right"): where NISAR looked, and how often, in the same
 # grid as Sentinel-1's cov-v1 (tools/rfi_lib.mjs coverage): one character a COV_RES-degree cell, rows from 90 S up, columns from
 # 180 W east; "0" no frame, "1" 1 to COV_FEW - 1 frames, "2" COV_FEW to 9, "3" 10 or more. A site needs the same cell to stand
 # out on 2 days and in 35% of the frames that looked, so under COV_FEW frames a blank is "too few looks to judge", not quiet.
@@ -182,7 +182,7 @@ def beacons(sites):
     return near, ch
 
 
-# wz-v1 (tools/warzones.json, as tools/rfi_warzone.mjs for Sentinel-1; Shane 7 Dec 2026 "tools, not targets"): inside an active
+# wz-v1 (tools/warzones.json, as tools/rfi_warzone.mjs for Sentinel-1; owner 7 Dec 2026 "tools, not targets"): inside an active
 # war zone only the sites of WZ["delayDays"] days ago leave the job, centred on a grid point as rings of WZ["ringKm"] or more. No
 # land mask here, so the sea clause of the Sentinel-1 rule is left out; the edge, outline and eastOf clauses are the same.
 with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "warzones.json")) as _fh: WZ = json.load(_fh)
@@ -404,7 +404,7 @@ def main():
             "warzone": {"v": WZ["v"], "delay": WZ["delayDays"], "ring": WZ["ringKm"], "asOf": wz_as_of, "held": wz_held, "shown": wz_shown, "zones": WZ["zones"]}}
     with open(os.path.join(OUT, "nisar.json"), "w") as fh: json.dump(body, fh, separators=(",", ":"))
     with gzip.open(os.path.join(OUT, "nisar-state.json.gz"), "wt") as fh: json.dump(state, fh, separators=(",", ":"))
-    # ex-v1 (Shane 11 Dec 2026): the excess (found again minus chance) beside each rate, a count of real repeats that density cannot lift
+    # ex-v1 (owner 11 Dec 2026): the excess (found again minus chance) beside each rate, a count of real repeats that density cannot lift
     pc = lambda x: f"{round(100 * x['hit'] / x['n'])}% of {x['n']} (excess {round(x['hit'] - x['chance'])})" if x["n"] else "-"
     print(f"nisar {RULES}: {len(frames)} frames over {len(days_have)} days ({'complete' if complete else 'filling'}); sites {len(sites)} (war zones {wz_held} held back, {wz_shown} shown coarse as of {wz_as_of}); "
           f"refound {pc(rf)} vs {round(100 * rf['chance'] / rf['n']) if rf['n'] else '-'}% by chance; near a DME/TACAN beacon (within {BCN_KM} km) {bn_near} vs {bn_ch:.1f} by chance")

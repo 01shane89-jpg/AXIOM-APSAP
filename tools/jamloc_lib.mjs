@@ -1,4 +1,4 @@
-// GPS jammer locator (rules "jamloc-v1", Shane 16 Dec 2026, idea 7 of 7). OWNER ONLY (tools/locked.mjs "jamloc").
+// GPS jammer locator (rules "jamloc-v1", owner 16 Dec 2026, idea 7 of 7). OWNER ONLY (tools/locked.mjs "jamloc").
 //
 // The GPS interference map (tools/gnss.mjs) says WHERE aircraft report poor GPS, cell by cell. This goes one step further and
 // asks where a ground jammer would have to be for those aircraft to be hit, using one physical fact: a jammer on the ground

@@ -1,4 +1,4 @@
-// Headless check of the imagery date in the readout strip (assets/osap-imgdate.js, Shane 13 Dec 2026: "on the bottom of each map i
+// Headless check of the imagery date in the readout strip (assets/osap-imgdate.js, owner 13 Dec 2026: "on the bottom of each map i
 // want the date the imagery is current"): a map that is not a picture shows no imagery item; Satellite (Esri World Imagery) shows
 // the capture date and source of the picture under the centre at street zoom, from a stand-in for Esri's metadata service, and says
 // "date not published" for the dateless mosaic at low zoom; the answer is cached for the same place and zoom; Esri unreachable is

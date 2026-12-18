@@ -1,5 +1,5 @@
 """Snapshot of Morocco's official medical reference data for the medical plan and the country medical overview
-(Shane 2026-11-15: "Build out robust med plan data package for Morocco").
+(owner 2026-11-15: "Build out robust med plan data package for Morocco").
    python3 -I tools/snapshot_ma_medical.py RAW_DIR GEONAMES_DIR
 RAW_DIR holds the files fetched by the research fetcher (scratch branch claude/medplan-gaps-raw, research/out: never merged),
 GEONAMES_DIR the unzipped GeoNames MA.txt and EH.txt. Writes source/morocco/medical-2026.json:

@@ -20,7 +20,7 @@ tests/webpush.test.mjs
 tests/locked_requests_smoke.mjs
 # opening the app never shows Today and then loads again over a tap on Open map (run-out sign-in, new release)
 tests/start_reload_smoke.mjs
-# the first open on a device starts on World; returning users keep their last country (Shane 2026-11-15)
+# the first open on a device starts on World; returning users keep their last country (owner 2026-11-15)
 tests/world_start_smoke.mjs
 tests/home_country_smoke.mjs
 tests/analyst_smoke.mjs
@@ -47,7 +47,7 @@ tests/report_builder_smoke.mjs
 tests/sold_mode_smoke.mjs
 # the Esri maps the site's key can use: folded under one "Esri maps" line, English style with the key, 512 px stand-in (index.html ESRI_GROUPS)
 tests/esri_basemaps_smoke.mjs
-# OSIR report: Shane's section order, sources with SHA-256, typed text kept as text (assets/osap-osir.js)
+# OSIR report: owner's section order, sources with SHA-256, typed text kept as text (assets/osap-osir.js)
 tests/osir_smoke.mjs
 # one incident = one event, one key-event row and one summary; incidents counted once (index.html evMerge, assets/osap-tlreport.js)
 tests/incident_dedup_smoke.mjs
@@ -194,9 +194,9 @@ tests/radarcov_smoke.mjs
 tests/radarsite_smoke.mjs
 # the owner's MASINT section (assets/osap-radarhub.js, locked): one place, a MASINT button, a switch per layer, phone and desktop
 tests/radarhub_smoke.mjs
-# the Details panel follows the feature in use: the owner's radar section first (Shane 2026-12-14)
+# the Details panel follows the feature in use: the owner's radar section first (owner 2026-12-14)
 tests/railfeat_smoke.mjs
-# the phone's drag-up sheet follows the last tool used (the Area card), and the data sets note is never over the map (Shane 2026-12-18)
+# the phone's drag-up sheet follows the last tool used (the Area card), and the data sets note is never over the map (owner 2026-12-18)
 tests/sheet_last_tool_smoke.mjs
 tests/guide_smoke.mjs
 # tips, the tour and Show me in the app: Settings switch, follow-ups, never over a window, fits a phone (assets/osap-tips.js)
@@ -317,7 +317,7 @@ tests/reports_smoke.mjs
 tests/feeds_status_smoke.mjs
 # every report exported as a PDF on A4 and Letter: nothing cut off, header, page numbers, live source links (assets/osap-pdf.js)
 tests/pdf_export_smoke.mjs  group=pdf needs=poppler
-# Export PDF prints inside the tap (iPhone Safari ignores a later print) and says so when no print dialog opens (Shane 2026-11-21)
+# Export PDF prints inside the tap (iPhone Safari ignores a later print) and says so when no print dialog opens (owner 2026-11-21)
 tests/pdf_print_open_smoke.mjs  group=pdf
 # an iPhone Home Screen app has no print sheet: the report is made into a PDF on the device (A4 pages, links kept, share sheet)
 tests/pdf_make_smoke.mjs  group=pdf
@@ -348,7 +348,7 @@ tests/area_alert_smoke.mjs
 tests/today_width_smoke.mjs
 # the desktop map header fits one row on 1280-1440 px laptops; map colors move to Settings below 1600 px
 tests/header_row_smoke.mjs
-# type to find a country in the header's country picker (assets/osap-cpick.js; Shane 2026-12-09)
+# type to find a country in the header's country picker (assets/osap-cpick.js; owner 2026-12-09)
 tests/cpick_smoke.mjs
 tests/today_new_dedupe_smoke.mjs
 tests/press_smoke.mjs
@@ -375,10 +375,10 @@ tests/reader_smoke.mjs
 tests/phone_rail_overflow_smoke.mjs
 # disaster alerts: page reads only the GDACS snapshot (API changed), World sends no made-up air-quality request
 tests/gdacs_hazards_smoke.mjs
-# choosing a report point or map item centers the map on it, above the phone sheet (Shane 2026-11-08)
+# choosing a report point or map item centers the map on it, above the phone sheet (owner 2026-11-08)
 tests/center_click_smoke.mjs
 tests/see_on_map_smoke.mjs
-# a report's Related tab: no social post on one loose shared word, no headline twice from one source (Shane 2026-11-08 "Happy Water")
+# a report's Related tab: no social post on one loose shared word, no headline twice from one source (owner 2026-11-08 "Happy Water")
 tests/related_match_smoke.mjs
 # daily summary: citations the AI repeats inside a sentence ("(1,2,3)", "(Outlet, ISO time)") are dropped; source links stay
 tests/daily_cites_smoke.mjs
@@ -420,15 +420,15 @@ tests/jamloc_smoke.mjs
 # North Korea UGFs as published by CSIS and 38 North (assets/osap-ugf.js, locked geoint group): pop-up sources, differences, escaping, missing file, not granted
 tests/ugf_smoke.mjs
 tests/today_offer_smoke.mjs
-# every map info box has a set size and scrolls inside itself, title pinned, close button in view, map does not zoom (Shane 2026-12-07)
+# every map info box has a set size and scrolls inside itself, title pinned, close button in view, map does not zoom (owner 2026-12-07)
 tests/popup_size_smoke.mjs
 # the help chat: bottom right on a desktop, ? in the list sheet bar on a phone (beside the toolbar when the map is full screen), answers as text, buttons only point or open, no data changed (assets/osap-help.js)
 tests/help_smoke.mjs
-# the desktop layout: folder tree, Map layers and Data sets in a left column; folder boxes; locked layers never listed (Shane 2026-12-13)
+# the desktop layout: folder tree, Map layers and Data sets in a left column; folder boxes; locked layers never listed (owner 2026-12-13)
 tests/desk_layout_smoke.mjs
-# imagery date in the readout strip: Esri capture date, NASA day, 2016 mosaic, plainly unknown (Shane 2026-12-13)
+# imagery date in the readout strip: Esri capture date, NASA day, 2016 mosaic, plainly unknown (owner 2026-12-13)
 tests/imgdate_smoke.mjs
-# Master timeline Layer, Record and Source lists built from the records, sources grouped by source type (Shane 2026-12-14)
+# Master timeline Layer, Record and Source lists built from the records, sources grouped by source type (owner 2026-12-14)
 tests/tl_filter_lists_smoke.mjs
-# map info box docked at the side (bottom sheet on a narrow map), craft picture from Commons, Turn on all layers (Shane 2026-12-12)
+# map info box docked at the side (bottom sheet on a narrow map), craft picture from Commons, Turn on all layers (owner 2026-12-12)
 tests/popdock_smoke.mjs

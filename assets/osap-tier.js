@@ -1,11 +1,11 @@
-/* AXIOM OSAP: plans and sign-in for the paywall (Shane 2026-10-17: "put this behind a pay wall", "a free portion and then a
+/* AXIOM OSAP: plans and sign-in for the paywall (owner 2026-10-17: "put this behind a pay wall", "a free portion and then a
    mid portion and the full version"). The rules are tools/tiers.mjs, served by netlify/functions/osap-account.mjs.
    Only on the Netlify site: there "api/osap-account" answers and this file shows locks on what the user's plan does not
    include, and Settings > Plan and sign-in. On GitHub Pages (or offline) that address does not answer and this file adds nothing.
    The locks here are only signs: the edge gate (netlify/edge-functions/osap-data.js) is what refuses the data.
    Sign-in is Netlify Identity (email and password, its own confirmation and reset emails). Its token is kept in this
    device's storage and in the nf_jwt cookie the gate reads. Payment is Stripe's checkout; card details never reach OSAP.
-   Every plan needs an account (Shane 2026-10-18: "Create a login/user account requirement"): signed out, the Netlify site
+   Every plan needs an account (owner 2026-10-18: "Create a login/user account requirement"): signed out, the Netlify site
    shows a sign-in screen that cannot be closed, and the gate refuses every data file. The owner's account also gets
    Settings > Users, the list of accounts with when each last used OSAP (netlify/functions/osap-users.mjs). */
 (function () {
@@ -28,7 +28,7 @@
      scripts rewrite the address to the view they open (osap-start.js, the tab router), which would lose it */
   var EMAIL_LINK = /(?:^|[#&])(confirmation|recovery)_token=([^&]+)/.exec(location.hash || "");
   if (EMAIL_LINK) try { history.replaceState(null, "", location.pathname + location.search); } catch (e) { /* keep the address */ }
-  /* Plan links (2026-12-17, Shane: "double down on all media platforms and methods to get paid"): ?plan=mid|full, with an
+  /* Plan links (2026-12-17, owner: "double down on all media platforms and methods to get paid"): ?plan=mid|full, with an
      optional &src=<tag> naming the post, issue or page the link was in. The ask is kept on this device for 3 days, through
      making an account, the confirmation email (often opened in a new tab) and the Terms, and then the plans open with that
      plan's button ready. Nothing is bought on its own: the person still presses the button and finishes Stripe's checkout.
@@ -42,7 +42,7 @@
     qp.delete("plan"); qp.delete("src");
     history.replaceState(null, "", location.pathname + (String(qp) ? "?" + qp : "") + location.hash);
   } catch (e) { /* private mode: the link still opens OSAP, without the plan ready */ }
-  /* Preview pass (tools/preview_pass.mjs, Shane 2026-12-09: "For previews make it so I don't need to sign in"): a deploy
+  /* Preview pass (tools/preview_pass.mjs, owner 2026-12-09: "For previews make it so I don't need to sign in"): a deploy
      preview is its own address, so the owner's sign-in on the live site is carried to it rather than typed again there. */
   var LIVE = "https://osap.axiom-intelligence-systems.com", K_PREQ = "osap-preview-req", K_PTRY = "osap-preview-try";
   var PREVIEW = /^deploy-preview-([1-9][0-9]{0,5})--axiom-osap\.netlify\.app$/.exec(location.hostname), PASS_WHY = null;
@@ -265,7 +265,7 @@
     UI.busy = true; UI.period = period === "year" ? "year" : null; say(tier() === "free" ? "Opening checkout…" : "Checking your plan…");
     stripeBuy(t);
   }
-  /* yearly first (2026-12-17, Shane approved): a new buyer picks yearly or monthly on the plan card; yearly is shown first.
+  /* yearly first (2026-12-17, owner approved): a new buyer picks yearly or monthly on the plan card; yearly is shown first.
      Only where the server has a yearly price (osap-account stripe.yearly); a plan change keeps the period it has. */
   function yearOn(t) { return !!(CFG.stripe && CFG.stripe.yearly && CFG.stripe.yearly[t]); }
 
@@ -424,7 +424,7 @@
   function fmt(t) { return t ? esc(String(t).replace("T", " ").replace(/:\d\d(\.\d+)?Z$/, "Z")) : "never"; }
   /* last sign-in: empty means OSAP has no record (it keeps one only from 2026-12-13, tools/owner.mjs lastSignInOf) */
   function fmtSignIn(t) { return t ? fmt(t) : "not recorded"; }
-  /* Sort by any column (Shane 2026-12-08: "sort these according to the columns data as i see fit"): a header is a button,
+  /* Sort by any column (owner 2026-12-08: "sort these according to the columns data as i see fit"): a header is a button,
      the first click sorts one way, the next the other; empty values ("never", "not yet", no note) always go last. The choice
      is kept on this device. */
   var SORT_KEY = "osap.users.sort", PLAN_RANK = { full: 4, team: 3, mid: 2, free: 1 };
@@ -518,7 +518,7 @@
   var STAFF = { owner: "Owner", support: "Support" };
 
   /* ---------- QA note (staff testers; tools/qa_notes.mjs decides who, netlify/functions/osap-qa.mjs saves) ----------
-     Shane 2026-12-06: testers leave a note on any feature as they check it. The note keeps where the tester was (the screen,
+     owner 2026-12-06: testers leave a note on any feature as they check it. The note keeps where the tester was (the screen,
      the country and tab, the page path without its query or hash, the app version, the device size) and goes only to OSAP's
      server, never to GitHub. The button shows only when the account answer says qa; the server checks every call again. */
   function qaApi(body) {
@@ -579,7 +579,7 @@
         return '<option value="' + k[0] + '"' + (Q.kind === k[0] ? " selected" : "") + ">" + k[1] + "</option>"; }).join("") + "</select></label>" +
       '<label>What you found<textarea name="text" rows="5" maxlength="1000" required placeholder="What you did, what you expected, what happened">' + esc(Q.text || "") + '</textarea></label>' +
       qaShotHtml(Q) +
-      /* a failed send says so next to the button and keeps what was typed (Shane 2026-12-17: the tester must know whether it went) */
+      /* a failed send says so next to the button and keeps what was typed (owner 2026-12-17: the tester must know whether it went) */
       (Q.err ? '<p class="trqaerr" role="alert"><b>Not sent.</b> ' + esc(Q.err) + " Your note is still here: tap Send note to try again.</p>" : "") +
       '<div class="trbtns"><button type="submit" class="refresh primary"' + dis + ">" + (Q.sending ? "Sending…" : "Send note") + "</button></div></form>";
     if (D.getElementById("osap-qa-fab")) h += '<p class="trqa">The QA button can be dragged to any side of the screen. <button type="button" class="refresh" data-tr="qahide">Hide it until I reopen the app</button></p>';
@@ -592,7 +592,7 @@
     if (Q.shot && !(f.noshot && f.noshot.checked)) { body.shot = Q.shot; body.shotLockedOut = !!Q.lockedOut; }
     Q.text = f.text.value; Q.noshot = !!(f.noshot && f.noshot.checked); Q.err = ""; Q.sending = true; UI.busy = true; UI.msg = ""; render();
     qaApi(body).then(function () {
-      /* sent: the form closes and a confirmation shows over the app (Shane 2026-12-17: "the QA submission needs to give a
+      /* sent: the form closes and a confirmation shows over the app (owner 2026-12-17: "the QA submission needs to give a
          confirmation that the note was submitted"; the popup closes after a note is sent). Tap QA again for the next note. */
       UI.busy = false; UI.qa = null; close();
       qaToast("QA note sent to the team's QA log");
@@ -608,11 +608,11 @@
     el.textContent = "\u2713 " + t; el.addEventListener("click", function () { el.remove(); });
     D.body.appendChild(el); setTimeout(function () { if (el.parentNode) el.remove(); }, 5000);
   }
-  /* The screenshot is automatic (Shane 2026-12-06: "I want the screen shot be automatic. User doesn't need to do anything"):
+  /* The screenshot is automatic (owner 2026-12-06: "I want the screen shot be automatic. User doesn't need to do anything"):
      when QA is tapped, the visible app is drawn into a picture with html2canvas (assets/vendor, already used for PDFs, no
      permission prompt) before the note form opens, then shrunk to a JPEG of about 1 MB at most. Map tiles from servers that
      do not allow it come out blank; a 3D (WebGL) map may too. On an account that can show owner-only locked layers (the
-     owner, or a device where a locked script has loaded) the map stays in the picture (Shane 2026-12-06: "Mine don't include
+     owner, or a device where a locked script has loaded) the map stays in the picture (owner 2026-12-06: "Mine don't include
      the map?") but every locked layer, panel, legend line and pop-up is left out of the copy html2canvas draws (LOCKED_HIDE),
      so a locked layer never reaches the QA log; the page itself is not touched. Each locked script draws only into its own
      map panes (tests/qa_notes.test.mjs checks every locked file against LOCKED_PANES). The form shows the picture and has
@@ -683,7 +683,7 @@
       (Q.lockedOut ? ". Owner-only layers and panels are left out of it." : ".") + "</figcaption></figure>" +
       '<label class="trcheck"><input type="checkbox" name="noshot"' + (Q.noshot ? " checked" : "") + '> Leave out the screenshot</label>';
   }
-  /* a small floating button for testers, so a note is one tap from any screen. It can be dragged out of the way (Shane
+  /* a small floating button for testers, so a note is one tap from any screen. It can be dragged out of the way (owner
      2026-12-06: "i need to be able to move the QA bubble around. so it doesnt get in my way"): mouse or touch, it snaps to the
      nearest side, stays inside the phone's safe areas and is remembered on this device. A tap opens the note; a drag does not.
      The note form can hide it until the app is opened again (Settings > QA note still works). */
@@ -1010,7 +1010,7 @@
     try { return new Intl.NumberFormat(undefined, { style: "currency", currency: String(cur || "usd").toUpperCase() }).format(cents / 100); }
     catch (e) { return (cents / 100).toFixed(2) + " " + String(cur || "").toUpperCase(); }
   }
-  /* ---------- the team join flow (Shane 2026-12-08: "if they are invited to a team, the next time they sign into their account
+  /* ---------- the team join flow (owner 2026-12-08: "if they are invited to a team, the next time they sign into their account
      they need to get a popup asking them to accept the invite. after that there needs to be a team tutorial"; "a seamless
      experience with no questions from them") ----------
      1. An invite waiting for this account's email opens by itself after sign-in: Join team, or Not now (asked again at the
@@ -1302,7 +1302,7 @@
         var a = lGet(K_AUTH); forget(); sSet(K_NEWPW, null); UI.recover = false;
         return a ? fetch(ID + "/logout", { method: "POST", headers: { authorization: "Bearer " + a.access_token } }).catch(function () {}) : null;
       };
-      /* Shane 2026-12-16: save first, then signing out erases this device (assets/osap-wipe.js signOut) */
+      /* owner 2026-12-16: save first, then signing out erases this device (assets/osap-wipe.js signOut) */
       if (W.OSAP_WIPE && W.OSAP_WIPE.signOut) { W.OSAP_WIPE.signOut(bye); return; }
       UI.busy = true; bye(); say("Signed out. Reloading…"); setTimeout(function () { location.reload(); }, 600);
     }
@@ -1367,7 +1367,7 @@
       "#tierdlg .trsoon{border-left:4px solid #1c7ed6;background:var(--chip,rgba(28,126,214,.1));border-radius:4px;padding:6px 10px;margin:8px 0}#tierdlg .trsoon a{word-break:break-all}" +
       "#tierdlg .trtest{background:#fff3bf;color:#5c3c00;border-radius:4px;padding:4px 8px;font-weight:600}#tierdlg p.trprice{font-weight:700}#tierdlg .cbox:has([data-tr-form=tminvite]){max-width:760px}" +
       /* the QA button sits above Today (#today, z-index 5000) and the photo viewer (5000), below menus and sheets (5100+):
-         at 1200 Today covered it, so it never showed there (Shane 2026-12-10) */
+         at 1200 Today covered it, so it never showed there (owner 2026-12-10) */
       "#osap-qa-fab{position:fixed;left:10px;bottom:84px;z-index:5050;min-width:44px;min-height:44px;border-radius:22px;border:2px solid #fff;background:#5f3dc4;color:#fff;font:700 14px/1 system-ui,sans-serif;box-shadow:0 2px 6px rgba(0,0,0,.35);cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}#osap-qa-fab.dragging{cursor:grabbing;opacity:.85}" +
       "#tierdlg .trshot{margin:8px 0}#tierdlg .trshot img{display:block;max-width:100%;max-height:240px;border:1px solid var(--line,#ccc);border-radius:4px}#tierdlg .trshot figcaption{font-size:12px;color:var(--muted)}" +
       "#tierdlg .trqaerr{background:#fff5f5;color:#a51111;border-left:3px solid #e03131;padding:6px 10px;margin:8px 0}" +
@@ -1462,14 +1462,14 @@
        fix, what a picture must leave out of owner-only layers, and whether this account can show any */
     shot: { load: loadH2c, fixColors: fixColors, lockedHide: LOCKED_HIDE, lockedHere: lockedHere },
     allows: function (need) { return !locked(need); },
-    /* who is signed in and on which plan, for the account chip (Shane 2026-12-06: "a user name displayed at the top that says the
+    /* who is signed in and on which plan, for the account chip (owner 2026-12-06: "a user name displayed at the top that says the
        user name and the tier they are using. they click on this and they can recieve the option to upgrade"). The name is the
        part of the email before the @ (accounts have no other name); top is true on the highest plan, so there is nothing to upgrade to.
        null off the Netlify site (no paywall) or before the plan is known. */
     account: function () {
       if (!CFG) return null;
       var t = tier(), em = CFG.signedIn ? String(CFG.email || "") : "";
-      /* a seat on a paid team reads Team, not the Full plan the seat gives (Shane 2026-12-07: "if its team it needs to say team";
+      /* a seat on a paid team reads Team, not the Full plan the seat gives (owner 2026-12-07: "if its team it needs to say team";
          CFG.seat comes from netlify/functions/osap-account.mjs, as on Plan and sign-in) */
       return { signedIn: !!CFG.signedIn, email: em, user: em.split("@")[0] || (CFG.signedIn ? "Account" : ""), tier: t, tierName: CFG.seat ? "Team" : name(t), top: !!CFG.seat || rank(t) >= TIERS.length - 1 };
     },
