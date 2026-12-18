@@ -23,10 +23,12 @@
 <meta name="twitter:image:alt" content="AXIOM OSAP logo: a fox over an Asia-Pacific globe, with the words Open Source Awareness Platform">
 <style>
 /* loading screen: covers the page until the open country's map and lists are built, so no other country's map shows first.
-   The official logo (unaltered, only animated) spins as a 3D coin: the logo on both faces, thin darker copies between them
-   as the coin's edge, and a shadow that narrows as it turns edge-on. The picture is assets/logo-cover.webp: the same artwork
-   as assets/logo.png at 512 px (34 KB instead of 314 KB), enough for the 170 px coin on a 3x screen; one file for every copy,
-   also used by the sign-in screen and Today, so a phone's start downloads the logo once. Behind it, a faint world map drawn from the app's own
+   The official logo (unaltered) stands still with a progress bar under it (Shane 2026-12-18: the spinning coin hesitated
+   while the page was busy and made the app look cheap). The bar is real: it follows the app's scripts as the page reads them
+   (the count from this device's last start, see the script below), then the page's own load, then the open view being built;
+   it moves with transform only, so it stays smooth while the page works. The picture is assets/logo-cover.webp: the same
+   artwork as assets/logo.png at 512 px (34 KB instead of 314 KB); one file, also used by the sign-in screen and Today, so a
+   phone's start downloads the logo once. Behind it, a faint world map drawn from the app's own
    country outlines (assets/world-watermark.svg). */
 #osap-boot{position:fixed;inset:0;z-index:300000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;overflow:hidden;
   background:#DEE3E9;color:#56626F;font:500 14px/1.3 "IBM Plex Sans",system-ui,sans-serif;letter-spacing:.04em;transition:opacity .25s}
@@ -35,21 +37,18 @@
 #osap-boot.gone{opacity:0;pointer-events:none}
 :root[data-map="grey"] #osap-boot{background:#2E3640;color:#C3CCD6}:root[data-map="dark"] #osap-boot{background:#1A1F26;color:#A8B2BE}
 :root[data-map="grey"] #osap-boot::before,:root[data-map="dark"] #osap-boot::before{opacity:.22}
-.ob-stage{width:min(40vw,170px);aspect-ratio:1;perspective:900px}
-.ob-coin{position:relative;width:100%;height:100%;transform-style:preserve-3d;animation:osap-rev 2.8s linear infinite}
-.ob-coin img{position:absolute;inset:0;width:100%;height:100%;border-radius:50%;backface-visibility:hidden}
-.ob-coin .ob-e{backface-visibility:visible;filter:brightness(.35) saturate(1.3)}
-.ob-coin .ob-f{transform:translateZ(5px)}.ob-coin .ob-b{transform:rotateY(180deg) translateZ(5px)}
-.ob-shadow{width:min(30vw,130px);height:12px;margin-top:-4px;border-radius:50%;background:radial-gradient(ellipse at center,rgba(18,50,74,.45),transparent 70%);animation:osap-sh 1.4s ease-in-out infinite alternate}
-@keyframes osap-rev{from{transform:rotateX(10deg) rotateY(0)}to{transform:rotateX(10deg) rotateY(360deg)}}
-@keyframes osap-sh{from{transform:scaleX(1);opacity:.9}to{transform:scaleX(.25);opacity:.35}}
+.ob-stage{width:min(40vw,170px);aspect-ratio:1}
+.ob-logo{display:block;width:100%;height:100%;border-radius:50%;box-shadow:0 6px 22px rgba(18,50,74,.28)}
+.ob-bar{width:min(56vw,220px);height:4px;border-radius:2px;background:rgba(86,98,111,.22);overflow:hidden}
+.ob-bar i{display:block;height:100%;width:100%;background:#1D5A86;transform-origin:0 50%;transform:scaleX(0);transition:transform .3s ease-out}
+:root[data-map="grey"] .ob-bar i,:root[data-map="dark"] .ob-bar i{background:#6FA8D6}:root[data-map="grey"] .ob-bar,:root[data-map="dark"] .ob-bar{background:rgba(195,204,214,.2)}
 @keyframes osap-drift{from{transform:translateX(-2%)}to{transform:translateX(2%)}}
 @media (orientation:portrait){#osap-boot::before{background-position:78% 50%}}
-@media (prefers-reduced-motion:reduce){.ob-coin,.ob-shadow,#osap-boot::before{animation:none}}
+@media (prefers-reduced-motion:reduce){#osap-boot::before{animation:none}.ob-bar i{transition:none}}
 </style>
 <!-- <head> ends here, after the title, link-preview tags and loading-screen style: tests/head_meta.test.mjs -->
 </head><body>
-<div id="osap-boot" role="status" aria-live="polite"><div class="ob-stage"><div class="ob-coin"><img class="ob-f" src="assets/logo-cover.webp" alt=""><img class="ob-e" src="assets/logo-cover.webp" alt="" style="transform:translateZ(4px)"><img class="ob-e" src="assets/logo-cover.webp" alt="" style="transform:translateZ(3px)"><img class="ob-e" src="assets/logo-cover.webp" alt="" style="transform:translateZ(2px)"><img class="ob-e" src="assets/logo-cover.webp" alt="" style="transform:translateZ(1px)"><img class="ob-e" src="assets/logo-cover.webp" alt="" style="transform:translateZ(0px)"><img class="ob-e" src="assets/logo-cover.webp" alt="" style="transform:translateZ(-1px)"><img class="ob-e" src="assets/logo-cover.webp" alt="" style="transform:translateZ(-2px)"><img class="ob-e" src="assets/logo-cover.webp" alt="" style="transform:translateZ(-3px)"><img class="ob-e" src="assets/logo-cover.webp" alt="" style="transform:translateZ(-4px)"><img class="ob-b" src="assets/logo-cover.webp" alt=""></div></div><div class="ob-shadow"></div><div id="osap-boot-t">Loading AXIOM OSAP</div></div>
+<div id="osap-boot" role="status" aria-live="polite"><div class="ob-stage"><img class="ob-logo" src="assets/logo-cover.webp" alt=""></div><div id="osap-boot-t">Loading AXIOM OSAP</div><div class="ob-bar" role="progressbar" aria-label="Loading AXIOM OSAP" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></div></div>
 <script>
 (function () {
   var el = document.getElementById("osap-boot"), t = document.getElementById("osap-boot-t"), timer = 0;
@@ -59,7 +58,19 @@
   /* the cover always reads the app's name, whichever country is opening (Shane, 2026-09-27) */
   function label() { t.textContent = "Loading AXIOM OSAP"; }
   label();
-  function lift() { clearTimeout(timer); holds = 0; el.classList.add("gone"); setTimeout(function () { if (el.classList.contains("gone")) el.hidden = true; }, 300); }
+  /* the progress bar (Shane 2026-12-18, in place of the spinning coin): the page reads its scripts one after another and the
+     cover lifts once the open view is built, part way through them, so the share of that many scripts read so far is real
+     progress. The number is what this device counted when its cover lifted, averaged over its starts (localStorage
+     "osap-boot-n"), or about what a start reads on a first visit. Reading them fills the bar to 95 %; the lift fills it. It never goes back. */
+  var bar = el.querySelector(".ob-bar"), fill = bar && bar.firstChild, shown = 0, poll = 0, N = 110;
+  try { var n0 = +localStorage.getItem("osap-boot-n"); if (n0 > 20 && n0 < 2000) N = n0; } catch (e) {}
+  function prog(f) {
+    if (!fill || f <= shown) return; shown = Math.min(1, f);
+    fill.style.transform = "scaleX(" + shown.toFixed(3) + ")"; bar.setAttribute("aria-valuenow", String(Math.round(shown * 100)));
+  }
+  function scripts() { prog(0.95 * Math.min(1, document.scripts.length / N)); }
+  poll = setInterval(scripts, 100);
+  function lift(capped) { clearTimeout(timer); clearInterval(poll); if (capped !== true && shown < 1) try { var n1 = document.scripts.length, o1 = +localStorage.getItem("osap-boot-n"); localStorage.setItem("osap-boot-n", String(o1 > 20 && o1 < 2000 ? Math.round((o1 + n1) / 2) : n1)); } catch (e) {} prog(1); holds = 0; el.classList.add("gone"); setTimeout(function () { if (el.classList.contains("gone")) el.hidden = true; }, 300); }
   /* a hold keeps the cover up while the start may still decide to load the page again (a sign-in that ran out while OSAP was
      closed, assets/osap-tier.js), so Today never shows, takes a tap on Map and is then replaced by a fresh Today
      (Shane 2026-10-31: "repeats the home page after I click maps"); done() waits for the last hold, the timer still caps it */
@@ -72,10 +83,10 @@
     done: done,
     hold: function () { var on = true; holds++; return function () { if (!on) return; on = false; holds = Math.max(0, holds - 1); if (!holds && want && !leaving) lift(); }; },
     /* shown again the moment another country (or a fresh copy of this one) is asked for, until the new page replaces this one */
-    show: function (cc, what, name) { el.hidden = false; el.classList.remove("gone"); label(); want = false; leaving = true; clearTimeout(timer); timer = setTimeout(function () { leaving = false; lift(); }, 20000); }
+    show: function (cc, what, name) { el.hidden = false; el.classList.remove("gone"); label(); if (fill) { shown = 0; fill.style.transition = "none"; fill.style.transform = "scaleX(0)"; } want = false; leaving = true; clearTimeout(timer); timer = setTimeout(function () { leaving = false; lift(true); }, 20000); }
   };
   /* never leave the page covered if something fails while it builds */
-  timer = setTimeout(lift, 15000);
+  timer = setTimeout(function () { lift(true); }, 15000);
 })();
 </script>
 <!-- sync my devices: writes changes from another device before any feature reads its store (assets/osap-sync.js) -->
@@ -93,6 +104,8 @@
 <script src="assets/osap-datagate.js"></script>
 <!-- button feedback: a held button shows it is pressed, and a press that waits on downloads shows a bar (assets/osap-press.js) -->
 <script src="assets/osap-press.js"></script>
+<!-- hold to confirm: actions that cannot be undone act only after a press and hold (assets/osap-hold.js) -->
+<script src="assets/osap-hold.js"></script>
 <!-- plan and sign-in (assets/osap-tier.js) reads e-mail links in the address first; then start-up (assets/osap-start.js) sets the address (a fresh open goes to the last country, or World on a new device) before
      the next script reads it to decide whether Thailand's own files load: read after, a fresh open on World or another country
      still loaded Thailand's flood files and its live water feed, which then emptied that country's records (17 Nov 2026) -->
@@ -798,6 +811,8 @@ html.phone .rvlist{overflow:visible;padding:8px 0 12px}
 .areasz{width:0!important;height:0!important;display:flex;justify-content:center;align-items:flex-start;pointer-events:none!important}
 .areasz span{flex:none;white-space:nowrap;margin-top:16px;padding:3px 8px;border-radius:4px;background:var(--surface);color:var(--ink);border:1px solid var(--line);box-shadow:0 1px 3px rgba(0,0,0,.35);font:600 12px/1.25 system-ui,-apple-system,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased}
 #map.area-drawing .areasz{display:none}
+/* the drawn shape's delete button and size label show only while the shape is picked (just drawn, being edited, or tapped) */
+#map:not(.area-sel) .areadel,#map:not(.area-sel) .areasz{display:none}
 .areahsz{display:block;font-weight:600;color:var(--ink);margin-top:2px}.areahsz:empty{display:none}
 #map.area-drawing .dshint,#map.area-editing .dshint,#map.pop-open .dshint{display:none}
 .leaflet-container.area-drawing{cursor:crosshair;touch-action:none}
@@ -8338,7 +8353,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
     if (kind !== undefined) { AREA_ST.kind = kind || ""; AREA_ST.rot = 0; areaStSave(); }
     AREA = P && P.length >= 3 ? P.map(function (p) { return [Math.round(p[0] * 1e5) / 1e5, Math.round(p[1] * 1e5) / 1e5]; }) : null;
     try { if (AREA) localStorage.setItem(AREA_KEY, JSON.stringify(AREA)); else localStorage.removeItem(AREA_KEY); } catch (e) {}
-    if (!AREA) editEnd();
+    if (!AREA) { editEnd(); areaPickSet(false); }
     areaShow(); areaUi(); rvSoon();
     if (areaEdit) editHandles();
   }
@@ -8524,7 +8539,31 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
     e.preventDefault(); e.stopPropagation();
     if (t && t.closest(".areadel")) { drawEndT = Date.now(); areaDelete(); }
   }, true);
-  function editStart() { if (!AREA) return; drawEnd(true); areaEdit = { lay: L.layerGroup().addTo(map), drag: null }; mapEl.classList.add("area-editing"); editHandles(); areaUi(); }
+  function editStart() { if (!AREA) return; drawEnd(true); areaEdit = { lay: L.layerGroup().addTo(map), drag: null }; mapEl.classList.add("area-editing"); areaPickSet(true); editHandles(); areaUi(); }
+  /* the shape's own controls (red delete button, size label) and saved areas' labels stay off the map until the analyst taps the
+     shape (Shane 18 Dec 2026: "the label and other controls related to that area need to go away unless I click on that area").
+     A tap inside the drawn shape picks it; a tap anywhere else on the map puts them away again. Drawing or editing a shape picks
+     it. The outline and fill always show. The same tap is announced as "osap-map-tap" for the saved areas (assets/osap-aoi.js).
+     A tap is a press and lift within 10 px and 700 ms with one finger, so panning and pinching never count; nothing is stopped,
+     so a report under the tap still opens */
+  var areaPick = false;
+  function areaPickSet(v) { areaPick = !!v && !!AREA; map.getContainer().classList.toggle("area-sel", areaPick); }
+  function inPolyW(lat, lon, P) { return inPoly(lat, lon, P) || inPoly(lat, lon - 360, P) || inPoly(lat, lon + 360, P); }
+  var tapDown = null, tapN = 0;
+  mapEl.addEventListener("pointerdown", function (e) { tapN++; tapDown = tapN === 1 && e.isPrimary !== false ? { id: e.pointerId, x: e.clientX, y: e.clientY, t: Date.now() } : null; }, true);
+  function tapGone() { tapN = Math.max(0, tapN - 1); }
+  mapEl.addEventListener("pointercancel", function () { tapGone(); tapDown = null; }, true);
+  mapEl.addEventListener("pointerup", function (e) {
+    var d = tapDown; tapGone();
+    if (!d || d.id !== e.pointerId) return;
+    tapDown = null;
+    if (Math.abs(e.clientX - d.x) > 10 || Math.abs(e.clientY - d.y) > 10 || Date.now() - d.t > 700 || areaDraw) return;
+    var t = e.target;
+    if (t && t.closest && t.closest(".leaflet-control,.areah,.areadel,.aoilbl,.leaflet-popup,button,a,input,select,textarea,label,[role=button],[role=dialog]")) return;
+    var ll = map.mouseEventToLatLng(e);
+    if (!areaEdit) areaPickSet(!!AREA && inPolyW(ll.lat, ll.lng, AREA));
+    try { window.dispatchEvent(new CustomEvent("osap-map-tap", { detail: { lat: ll.lat, lng: ll.lng } })); } catch (x) {}
+  }, true);
   function editEnd() { if (!areaEdit) return; if (areaEdit.drag) map.dragging.enable(); map.removeLayer(areaEdit.lay); areaEdit = null; mapEl.classList.remove("area-editing"); }
   function hexOk(v) { return /^#[0-9a-f]{6}$/i.test(v) ? v : ""; }
   function hexOf(v) { if (hexOk(v)) return v; var c = document.createElement("canvas").getContext("2d"); c.fillStyle = v; return hexOk(c.fillStyle) || "#1f5f8b"; }
@@ -10150,7 +10189,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
     } };
   /* what the area summary (assets/osap-areasum.js) reads; it never writes back. setArea is for the saved NAI/TAI areas
      (assets/osap-aoi.js): "Use as map filter" makes a saved shape the drawn area, as drawing it again would */
-  window.TSAP.areaApi = { area: function () { return AREA; }, style: function () { return { kind: AREA_ST.kind, rot: AREA_ST.rot, fill: stFill(), op: AREA_ST.op, line: stLine(), w: AREA_ST.w, dash: AREA_ST.dash }; }, swatches: function () { return AREA_SW.map(function (c) { return c.slice(); }); }, dashOf: dashOf, zoomW: zoomW, setArea: function (P) { areaSet(P, ""); }, size: areaSize, inPoly: inPoly, inPeriod: inPeriod, inPeriodDate: inPeriodDate, periodLabel: periodLabel,
+  window.TSAP.areaApi = { area: function () { return AREA; }, style: function () { return { kind: AREA_ST.kind, rot: AREA_ST.rot, fill: stFill(), op: AREA_ST.op, line: stLine(), w: AREA_ST.w, dash: AREA_ST.dash }; }, swatches: function () { return AREA_SW.map(function (c) { return c.slice(); }); }, dashOf: dashOf, zoomW: zoomW, setArea: function (P) { areaSet(P, ""); }, size: areaSize, inPoly: inPoly, inPolyW: inPolyW, picked: function () { return areaPick; }, pick: function (v) { areaPickSet(v); }, inPeriod: inPeriod, inPeriodDate: inPeriodDate, periodLabel: periodLabel,
     records: function () { return R; }, neighbours: function () { return XR; }, fmtTs: fmtTs, xbHref: xbHref, select: select, fingerprint: fingerprint,
     fingerprints: function () { return FP; }, layerName: function (l) { return LBY[l] ? LBY[l].name : l || ""; }, status: function (r) { return (STATE[r.type] || [r.type || ""])[0]; },
     countryName: function (c) { return flagOf(c) + " " + cName(c); },
