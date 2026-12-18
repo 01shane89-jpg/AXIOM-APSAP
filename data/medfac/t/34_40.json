@@ -5,6 +5,8 @@
 ["n10659761605",34.84954,40.60098,"sy",{"name":"مستشفى مدينة صبيخان","name:en":"Subaykhan Hospital","amenity":"clinic"}],
 ["n13283488301",34.97731,40.48871,"sy",{"amenity":"clinic","addr:housenumber":"11"}],
 ["n1438279952",34.73361,40.70943,"sy",{"name":"الصالحية","name:en":"Saliniya","aeroway":"aerodrome","military":"airfield"}],
+["n14416183701",35.02353,40.45564,"sy",{"name":"الدكتور خالد الحندي اختصاص جراحة بولية وتناسلية","amenity":"clinic","phone":"0997495908","addr:street":"شارع الجيش","opening_hours":"Sa-Th 09:00-14:00"}],
+["n14416187401",35.02367,40.45558,"sy",{"name":"مشفى السلام","amenity":"hospital","addr:street":"شارع الجيش","opening_hours":"24/7"}],
 ["n3867747284",34.3512,41.17544,"iq",{"aeroway":"helipad"}],
 ["n3867747285",34.35163,41.17528,"iq",{"aeroway":"helipad"}],
 ["n4414951189",34.39448,41.00133,"iq",{"name":"مستشفى القائم العام","amenity":"hospital","healthcare":"hospital"}],

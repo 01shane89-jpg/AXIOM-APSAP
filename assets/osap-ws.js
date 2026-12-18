@@ -582,7 +582,10 @@
     }
     if ((b = t.closest("[data-ws-del]"))) {
       var r2 = reg(), y = find(r2, b.getAttribute("data-ws-del")); if (!y) return;
-      if (confirm("Delete the workspace \"" + y.name + "\" and everything in it (" + summary(storedItems(y.id)) + ") from this device? Export it first to keep a copy.")) { dropWs(y.id); render(); }
+      /* hold to confirm (assets/osap-hold.js): a deleted workspace cannot be brought back */
+      var q = "Delete the workspace \"" + y.name + "\" and everything in it (" + summary(storedItems(y.id)) + ") from this device?";
+      (W.OSAP_HOLD ? W.OSAP_HOLD.ask(q, { go: "Delete", detail: "Export it first to keep a copy." }) : Promise.resolve(confirm(q + " Export it first to keep a copy.")))
+        .then(function (yes) { if (yes && find(reg(), y.id)) { dropWs(y.id); render(); } });
       return;
     }
     if ((b = t.closest("[data-ws-act]"))) {
