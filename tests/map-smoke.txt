@@ -123,6 +123,8 @@ tests/coverage_smoke.mjs
 tests/asiasec_smoke.mjs
 # Go deeper: a story in layers, its timeline and connections (assets/osap-threads.js)
 tests/threads_smoke.mjs
+# a single report's Go deeper line, when the report is one of a grouped story's (QA note 19 Dec 2026)
+tests/report_trail_smoke.mjs
 # Share this trail: the reporting trail of a Go deeper story as a 1080 x 1920 picture, and its ?trail= link (assets/osap-trail.js)
 tests/trail_smoke.mjs
 tests/trailmap_smoke.mjs

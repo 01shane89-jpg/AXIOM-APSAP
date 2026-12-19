@@ -908,6 +908,7 @@ button.pkgreadbtn{font:inherit;font-size:13px;font-weight:600;border:none;cursor
 .pkgdl dd a,.pkgorig{text-decoration:underline;text-underline-offset:2px}
 .pkgorig{display:inline-block;padding:4px 0}
 .qcard .qsrc{font-size:12px;margin-left:8px;text-decoration:underline}
+.pkgdeep{margin:8px 0;padding:8px 10px;font-size:13px;line-height:1.4;border:1px solid var(--line);border-radius:6px;background:var(--surface2,#f3f5f7)}.pkgdeep .pkgsat{display:flex;width:fit-content;align-items:center;margin-top:6px;min-height:36px;font:inherit;font-size:13px;font-weight:600;color:var(--accent);background:none;border:1px solid var(--accent);border-radius:14px;padding:2px 12px;cursor:pointer}html.phone .pkgdeep .pkgsat{min-height:44px}
 .pkgh{font-family:"IBM Plex Sans Condensed",sans-serif;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:12px 0 4px}
 .pkgdl{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:0;font-size:12px}
 .pkgdl dt{color:var(--muted)}
@@ -4806,6 +4807,8 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
       '<h3 class="pkgt">' + esc(r.title) + "</h3>" +
       '<div class="pkgchips">' + chip("l-" + r.layer, (LBY[r.layer] || { name: r.layer }).name) + chip("t-" + r.type, r.type) +
         chip("st", st[0]) + chip("sev" + r.sev, ["", "Low", "Medium", "High"][r.sev] + " severity") + "</div>" +
+      /* this report's story trail (Go deeper, assets/osap-threads.js), filled after opening when the report is one of a grouped story's */
+      (window.OSAP_THREADSQ && (r.news || r.layer === "social") && webUrl(r.url) ? '<p class="pkgdeep" data-pkgdeep="1" hidden></p>' : "") +
       '<p class="pkgd">' + esc(String(r.detail || "").trim()) + "</p>" + readHtml(r, s) +
       (r.th ? '<details><summary>Thai original</summary><span class="th">' + esc(r.th) + "</span></details>" : "") +
       (r.orig ? '<details open data-orig="1"><summary>' + esc(r.origLang || "Original") + ' original</summary><span class="th">' + esc(r.orig) + "</span>" + heldHtml(r.held) + "</details>" : "") +
@@ -4870,6 +4873,18 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
     if (ftb) ftb.addEventListener("click", function () { window.OSAP_READER.open(ftb.getAttribute("data-ftread"), { title: r.title, src: s.name }); });
     var smb = box.querySelector("[data-seemap]");
     if (smb) smb.addEventListener("click", function () { seeOnMap(r, boxId); });
+    /* a report opened from Local news, Top stories or the map gets the same Go deeper trail as its story's card (QA note 19 Dec 2026:
+       "I'm not able to check which stories are connected to this one or see the trail"): the story file for this country is read once,
+       and the button shows only when this report's link is one of a grouped story's reports */
+    var gdp = box.querySelector("[data-pkgdeep]");
+    if (gdp) window.OSAP_THREADSQ.load(CC, function () {
+      var t = window.OSAP_THREADSQ.ofLinks(CC, [r.url]);
+      if (!t || !gdp.isConnected) return;
+      var n = +t.n || 0;
+      gdp.innerHTML = "Part of a story " + (n > 1 ? n + " outlets carried" : "OSAP follows") + ': <b>' + esc(t.t || "") + '</b>. <button type="button" class="pkgsat" data-pkgdeepgo="' + esc(t.id) + '">Go deeper: the trail and connections</button>';
+      gdp.hidden = false;
+      gdp.querySelector("[data-pkgdeepgo]").addEventListener("click", function () { window.OSAP_THREADSQ.open(CC, t.id); });
+    });
     var pob = box.querySelector("[data-picorigin]");
     if (pob) window.OSAP_PICORIGIN.fill(pob, { link: r.url, img: r.img, date: r.ts });
     var sbb = box.querySelector("[data-satband]");
