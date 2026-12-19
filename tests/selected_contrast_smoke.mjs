@@ -79,7 +79,11 @@ async function page(theme) {
   await p.evaluate(() => ["assets/osap-lz.js", "assets/osap-epe.js"].forEach((u) => { const s = document.createElement("script"); s.src = u; document.head.appendChild(s); }));
   await p.waitForFunction(() => window.OSAP_LZ && window.OSAP_EPE, null, { timeout: 30000 });
   await p.waitForTimeout(2500);
-  await p.evaluate(() => { if (window.OSAP_TODAY && window.OSAP_TODAY.isOpen()) document.querySelector(".tdmap").click(); });
+  /* Today, the front door since 2026-12-19: its buttons, with Use my location shown as on */
+  await p.evaluate(() => window.OSAP_TODAY.show()); await p.waitForFunction(() => window.OSAP_TODAY.isOpen() && document.querySelector("#td-sky .ysp"), null, { timeout: 30000 }).catch(() => {});
+  await p.waitForTimeout(1500);
+  await check(p, theme, "Today", ["#today"]);
+  await p.evaluate(() => window.OSAP_TODAY.hide());
   ok(await p.evaluate((t) => document.documentElement.getAttribute("data-map") === t, theme), theme + ": theme applied");
   return { ctx, p, errors };
 }
