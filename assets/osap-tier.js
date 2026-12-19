@@ -313,7 +313,7 @@
     if (!BOX || BOX.hidden) return;
     var dis = UI.busy ? " disabled" : "", me = tier();
     var wall = isWall(), terms = UI.mode === "terms" && needTerms(), stay = wall || UI.recover || terms;
-    var title = terms ? "Terms of Service" : UI.mode === "newpw" ? (UI.recover ? "Choose a new password" : "Change password") : wall ? "Sign in to OSAP" : UI.mode === "users" ? "Users" : UI.mode === "support" ? "Support" : UI.mode === "qa" ? "QA note" : UI.mode === "team" ? "Team and organization" : UI.mode === "teaminvite" ? "You are invited to a team" : UI.mode === "teamtour" ? "Your team" : UI.mode === "teamoffer" ? "Another OSAP plan of yours" : "Plan and sign-in";
+    var title = terms ? "Terms of Service" : UI.mode === "newpw" ? (UI.recover ? "Choose a new password" : "Change password") : wall ? "Sign in to OSAP" : UI.mode === "users" ? "Users" : UI.mode === "support" ? "Support" : UI.mode === "qa" ? "QA note" : UI.mode === "team" ? "Team and organization" : UI.mode === "teaminvite" ? "You are invited to a team" : UI.mode === "teamtour" ? "Your team" : UI.mode === "teamoffer" ? "Another OSAP plan of yours" : UI.mode === "delete" ? "Delete my account" : "Plan and sign-in";
     /* the sign-in screen is the first thing people see: the logo and name above the form, as on the loading screen */
     var h = '<div class="cbox">' + (wall ? '<div class="trbrand"><img src="assets/logo-cover.webp" alt=""><span>AXIOM OSAP</span></div>' : "") + '<div class="chead"><h2 id="tr-h">' + title + "</h2>" + (stay ? "" : '<button type="button" class="x" aria-label="Close">&times;</button>') + "</div>" +
       '<p class="trmsg" role="status"' + (UI.msg ? "" : " hidden") + ">" + esc(UI.msg) + "</p>";
@@ -339,6 +339,8 @@
       h += tourHtml();
     } else if (UI.mode === "teamoffer") {
       h += offerHtml();
+    } else if (UI.mode === "delete") {
+      h += deleteHtml();
     } else if (UI.mode === "signin" || UI.mode === "signup") {
       var up = UI.mode === "signup";
       h += '<form data-tr-form="' + UI.mode + '"><label>Email<input type="email" name="email" autocomplete="username" autocapitalize="none" spellcheck="false" required value="' + esc(UI.email || "") + '"></label>' +
@@ -381,7 +383,8 @@
         "Cancel online at any time under Manage or cancel plan and keep your plan to the end of the period you paid for. Full refund within 14 days of any charge. By choosing a plan you agree to the " +
         '<a href="terms.html" target="_blank" rel="noopener noreferrer">Terms of Service</a> and <a href="refunds.html" target="_blank" rel="noopener noreferrer">Refund Policy</a>.</p>';
       h += '<div class="trbtns">' + (CFG.signedIn ? '<button type="button" class="refresh" data-tr="newpw"' + dis + ">Change password</button>" +
-          '<button type="button" class="refresh" data-tr="signout"' + dis + ">Sign out</button>"
+          '<button type="button" class="refresh" data-tr="signout"' + dis + ">Sign out</button>" +
+          (CFG.owner ? "" : '<button type="button" class="refresh" data-tr="delete"' + dis + ">Delete my account</button>")
         : '<button type="button" class="refresh primary" data-tr="signin">Sign in</button><button type="button" class="refresh" data-tr="signup">Create an account</button>') + "</div>";
       if (CFG.signedIn && me !== "free" && !CFG.owner && !CFG.beta && !CFG.early && !CFG.seat) h += '<p class="obs">To change your card, see invoices or cancel your plan: <a href="https://billing.stripe.com/p/login/28E3cx5XPbBF5PF36V7Re00" target="_blank" rel="noopener noreferrer">Manage or cancel plan</a>. Sign in there with the email you paid with.</p>';
       h += teamPlansHtml();
@@ -1068,6 +1071,35 @@
       '<button type="button" class="refresh" data-tr="notnow"' + dis + ">Not now</button></div>" +
       '<p class="obs">Not now keeps the invite: we ask again the next time you open OSAP, and it stays under Settings, Plan and sign-in, Team plans and my team.</p>';
   }
+  /* Delete my account (netlify/functions/osap-delete-account.mjs, tools/account_delete.mjs; app stores 2026-12-19). The
+     server checks everything again; the person types DELETE and their own email so a stray tap cannot do it. */
+  function deleteHtml() {
+    var dis = UI.busy ? " disabled" : "";
+    return "<p>This deletes the OSAP account <b>" + esc(CFG.email || "") + "</b>: your sign-in, plan and settings. It cannot be undone.</p>" +
+      "<p>If you pay for Mid or Full, the plan is canceled now and the unused part refunded to your card. Invoices are kept as tax law requires. " +
+      "If you are on a team or in shared cases, leave them first. What OSAP keeps on this device is erased too.</p>" +
+      '<form data-tr-form="delete"><label>Your email<input type="email" name="email" autocomplete="off" autocapitalize="none" spellcheck="false" required></label>' +
+      '<label>Type DELETE<input name="confirm" autocomplete="off" autocapitalize="characters" spellcheck="false" required></label>' +
+      '<div class="trbtns"><button type="submit" class="refresh primary"' + dis + ">Delete my account</button>" +
+      '<button type="button" class="refresh" data-tr="plans"' + dis + ">Back</button></div></form>";
+  }
+  function deleteAccount(f) {
+    var body = { email: f.email.value.trim(), confirm: f.confirm.value.trim() };
+    if (body.confirm !== "DELETE") { say("Type DELETE in capitals to confirm."); return; }
+    UI.busy = true; say("Deleting your account…");
+    session().then(function (s) {
+      if (!s) throw Object.assign(new Error("Sign in again first."), { status: 401 });
+      return fetch("api/osap-delete-account", { method: "POST", headers: { authorization: "Bearer " + s.access_token, "content-type": "application/json" }, body: JSON.stringify(body), cache: "no-store" });
+    }).then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { r: r, j: j }; }); }).then(function (x) {
+      UI.busy = false;
+      if (!x.r.ok || !x.j.deleted) { say((x.j && x.j.error) || "That did not go through. Try again."); return; }
+      var c = x.j.canceled;
+      say("Your account is deleted." + (c ? " Your " + name(c.tier) + " plan is canceled" + (c.refunded > 0 ? " and " + money(c.refunded, c.currency) + " is being refunded" : "") + "." : "") + " Erasing this device…");
+      var bye = function () { forget(); sSet(K_NEWPW, null); UI.recover = false; return null; };
+      bye(); /* the account is gone: its token goes at once, so Cancel on the erase screen cannot leave it here */
+      setTimeout(function () { if (W.OSAP_WIPE && W.OSAP_WIPE.signOut) W.OSAP_WIPE.signOut(null); else location.reload(); }, 1500);
+    }, function (err) { UI.busy = false; say(err && err.status === 401 ? "Sign in again first, then delete." : "That did not go through. Check your connection and try again."); });
+  }
   function offerHtml() {
     var o = JF.offer || {}, tiers = (o.tiers || []).map(function (t) { return name(t); }), dis = UI.busy ? " disabled" : "";
     var what = tiers.length > 1 ? "plans (" + esc(tiers.join(" and ")) + ")" : esc((tiers[0] || "paid") + " plan");
@@ -1152,6 +1184,7 @@
     var f = e.target, k = f.getAttribute("data-tr-form");
     if (/^tm/.test(k)) { teamSubmit(f, k); return; }
     if (k === "qanote") { if (!UI.busy) qaSend(f); return; }
+    if (k === "delete") { if (!UI.busy) deleteAccount(f); return; }
     if (k === "suplook") { if (!UI.busy) supLookup(f.email.value.trim()); return; }
     if (k === "supact") { var sb = e.submitter || D.activeElement; if (!UI.busy && sb && sb.getAttribute("data-sup")) supAction(f, sb.getAttribute("data-sup")); return; }
     var em = f.email ? f.email.value.trim() : "", pw = f.password ? f.password.value : "";
@@ -1274,6 +1307,7 @@
     if (k === "notnow") { JF.invite = null; close(); return; }
     if (k === "tournext" || k === "tourback") { JF.step += k === "tournext" ? 1 : -1; render(); return; }
     if (k === "tourdone") { close(); setTimeout(joinFlow, 300); return; }
+    if (k === "delete") { UI.mode = "delete"; say(""); return; }
     if (k === "offercancel" || k === "offerkeep") { answerOffer(k === "offercancel" ? "cancel" : "keep"); return; }
     if (k === "signin" || k === "signup" || k === "plans" || k === "newpw") {
       var typed = BOX.querySelector('input[name="email"]'); if (typed && typed.value) UI.email = typed.value.trim();
@@ -1355,6 +1389,8 @@
       /* on the sign-in screen the other way in (new account / have one) is a full-width second button, Forgot password a quiet link */
       "#tierdlg.trwall .trbtns button[data-tr=signup],#tierdlg.trwall .trbtns button[data-tr=signin]{flex:1 1 100%}" +
       "#tierdlg.trwall .trbtns button[data-tr=forgot]{flex:1 1 100%;background:none;border:none;box-shadow:none;color:var(--accent,#1c5d99);text-decoration:underline;text-underline-offset:2px;cursor:pointer}" +
+      /* Delete my account: the one red button, as the erase screen's is */
+      "#tierdlg form[data-tr-form=delete] button.primary[type=submit]{background:#c92a2a;border-color:#c92a2a;color:#fff}" +
       "#tierdlg .trpitch{font-size:15px;font-weight:600;line-height:1.4;margin:6px 0 8px}" +
       /* daily summaries are on Full: on a plan without them the Today page leaves out the box rather than saying none was built */
       "html[data-osap-tier=free] .tddaily,html[data-osap-tier=mid] .tddaily{display:none!important}" +
