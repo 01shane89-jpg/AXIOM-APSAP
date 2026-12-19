@@ -16,3 +16,9 @@ Today opens news first, the way news front pages are laid out (owner decision 20
 A band heading shows only while one of its cards does.
 
 Planned next steps: a coverage bar on every story, then a jump bar under the header.
+
+## Story pictures and the picture relay
+
+Each story's picture loads through `/api/pic?u=<outlet picture>` (netlify/edge-functions/osap-pic.js). The relay's answer
+carries `Netlify-Vary: query=u` so the CDN keeps each picture under its own address. Without it the CDN kept one copy for
+every `u`, and every story on Today showed the same picture (19 Dec 2026, PR #1295; tests/picrelay.test.mjs checks the header).
