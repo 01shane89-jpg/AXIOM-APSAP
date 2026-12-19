@@ -39,6 +39,18 @@ export function pageImage(html) {
   return okPic(u) ? u : "";
 }
 
+// An outlet's site-wide share card (the same og:image on every page, e.g. a "Social Share Card" logo) is not a picture of the
+// story: one picture address on min or more different articles is taken off all of them, so each falls back to no picture
+// rather than the same one on every headline (QA note 19 Dec 2026: "It is using the same picture for every news headline").
+// Returns the number of items whose picture was taken off. index.html sharedPics applies the same rule to stored history.
+export function dropSharedPics(list, min = 3) {
+  const by = new Map();
+  for (const i of list) if (i && i.img && i.link) { if (!by.has(i.img)) by.set(i.img, new Set()); by.get(i.img).add(i.link); }
+  let n = 0;
+  for (const i of list) if (i && i.img && (by.get(i.img) || new Set()).size >= min) { delete i.img; n++; }
+  return n;
+}
+
 export function loadPics(file = PICS) {
   try { return new Map(Object.entries(JSON.parse(fs.readFileSync(file, "utf8")))); } catch (e) { return new Map(); }
 }

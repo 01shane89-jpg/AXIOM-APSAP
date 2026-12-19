@@ -7,7 +7,7 @@ import { createServer } from "node:http";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { pageImage, cachedPic, savePics, loadPics, fillPics } from "../tools/news_pics.mjs";
+import { pageImage, cachedPic, savePics, loadPics, fillPics, dropSharedPics } from "../tools/news_pics.mjs";
 import { worldNews } from "../tools/world_lib.mjs";
 
 assert.equal(pageImage('<head><meta property="og:image" content="https://i.o.test/a.jpg?x=1&amp;y=2"></head>'), "https://i.o.test/a.jpg?x=1&y=2");
@@ -58,6 +58,14 @@ const ww = worldNews(world, newsOf, "2026-11-15 09:00Z", (u) => (u === "https://
 assert.equal(ww[0].img, "https://cdn.a.test/cached.jpg");
 assert.equal(ww[1].img, "https://cdn.b.test/own.jpg");
 assert.equal(worldNews(world, () => [], "x").items.ww[0].img, undefined, "no picOf, no picture");
+
+// an outlet's share card on 3+ different articles is taken off all of them; a picture on 2, or on one article listed twice, stays
+const card = "https://www.whitehouse.test/Social-Share-Card.jpg";
+const sl = [{ link: "https://w.test/1", img: card }, { link: "https://w.test/2", img: card }, { link: "https://w.test/3", img: card },
+  { link: "https://w.test/4", img: "https://w.test/own4.jpg" }, { link: "https://x.test/1", img: "https://x.test/p.jpg" }, { link: "https://x.test/2", img: "https://x.test/p.jpg" },
+  { link: "https://y.test/1", img: "https://y.test/q.jpg" }, { link: "https://y.test/1", img: "https://y.test/q.jpg" }, { link: "https://y.test/1", img: "https://y.test/q.jpg" }];
+assert.equal(dropSharedPics(sl), 3);
+assert.deepEqual(sl.map((i) => i.img || ""), ["", "", "", "https://w.test/own4.jpg", "https://x.test/p.jpg", "https://x.test/p.jpg", "https://y.test/q.jpg", "https://y.test/q.jpg", "https://y.test/q.jpg"]);
 
 // the history keeps img
 assert.ok(/"img"/.test(fs.readFileSync(new URL("../tools/history.mjs", import.meta.url), "utf8").match(/const KEEP = \[[^\]]*\]/)[0]), "history KEEP has img");
