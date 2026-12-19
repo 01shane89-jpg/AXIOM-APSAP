@@ -1,4 +1,4 @@
-window.OSAP_BILLS_IX={"asof":"2026-12-19 18:27Z","congress":119,"rows":[
+window.OSAP_BILLS_IX={"asof":"2026-12-19 20:29Z","congress":119,"rows":[
 ["hr1","H.R. 1","An act to provide for reconciliation pursuant to title II of H. Con. Res. 14.","One Big Beautiful Bill Act","law","2025-07-04","Became Public Law No: 119-21."],
 ["hr2","H.R. 2","Reserved for the Speaker.","","intro","2025-01-03",""],
 ["hr3","H.R. 3","Reserved for the Speaker.","","intro","2025-01-03",""],
@@ -11262,7 +11262,7 @@ window.OSAP_BILLS_IX={"asof":"2026-12-19 18:27Z","congress":119,"rows":[
 ["hr11267","H.R. 11267","Preventing Abuse of Military Housing Act of 2026","","committee","2026-12-08","Referred to the House Committee on Armed Services."],
 ["hr11268","H.R. 11268","Sunlight in Workplace Harassment Act","","committee","2026-12-08","Referred to the House Committee on Financial Services."],
 ["hr11269","H.R. 11269","Quality Higher Education Act of 2026","","committee","2026-12-08","Referred to the House Committee on Education and Workforce."],
-["hr11270","H.R. 11270","Farm, Food, and National Security Act of 2026","","passed-h","2026-12-11","Motion by Senator Thune to commit to Senate Committee on Agriculture, Nutrition, and Forestry with instructions to report back forthwith with the following ame…"],
+["hr11270","H.R. 11270","Farm, Food, and National Security Act of 2026","","president","2026-12-18","Presented to President."],
 ["hr11271","H.R. 11271","EXIM Regional Export Finance Centers Act","","committee","2026-12-09","Referred to the House Committee on Financial Services."],
 ["hr11272","H.R. 11272","EXIM China Imports Oversight Act","","committee","2026-12-09","Referred to the House Committee on Financial Services."],
 ["hr11273","H.R. 11273","EXIM Independent Accountability Act","","committee","2026-12-09","Referred to the House Committee on Financial Services."],
