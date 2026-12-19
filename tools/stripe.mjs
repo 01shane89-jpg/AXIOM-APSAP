@@ -321,6 +321,21 @@ export async function retirePersonalPlan(env, u, fetchFn = fetch, now = Date.now
   return cancelAndRefund(env, sub, plan, uid, "team_seat", fetchFn, now);
 }
 const SUB_ID = /^sub_[A-Za-z0-9]+$/;
+/**
+ * Cancel a person's own Mid or Full because they deleted their OSAP account (tools/account_delete.mjs), refunding the unused
+ * days so nobody pays for time they can no longer use. Same checks as retirePersonalPlan: only a live subscription carrying this
+ * user's id, on one of our personal prices, and not a team's. Returns null when there is nothing to cancel.
+ */
+export async function retireForDeletion(env, u, fetchFn = fetch, now = Date.now()) {
+  const uid = u && u.id, m = (u && (u.app_metadata || u.appMetadata)) || {}, p = m.osap_plan;
+  if (!env || !env.ok || !uid || !p || typeof p.subscription !== "string" || !SUB_ID.test(p.subscription)) return null;
+  if (!LIVE.has(p.status) || (p.tier !== "mid" && p.tier !== "full")) return null;
+  const sub = await stripeCall(env, "GET", "/subscriptions/" + p.subscription + "?expand[]=latest_invoice.payments", null, fetchFn);
+  const mine = sub && sub.metadata && sub.metadata.osap_uid === uid && !sub.metadata.osap_team;
+  const plan = planOfSub(sub, env.all || {});
+  if (!mine || !plan || !LIVE.has(sub.status)) return null;
+  return cancelAndRefund(env, sub, plan, uid, "account_deleted", fetchFn, now);
+}
 /** Cancel a live personal subscription at once and refund the unused part of its last paid invoice (keyed, so a repeat does
     nothing twice). sub: as read with expand[]=latest_invoice.payments. Returns { subscription, tier, refunded, currency }. */
 async function cancelAndRefund(env, sub, plan, uid, reason, fetchFn, now) {
