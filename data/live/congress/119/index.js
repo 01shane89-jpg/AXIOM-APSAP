@@ -1,4 +1,4 @@
-window.OSAP_BILLS_IX={"asof":"2026-12-19 18:21Z","congress":119,"rows":[
+window.OSAP_BILLS_IX={"asof":"2026-12-19 18:27Z","congress":119,"rows":[
 ["hr1","H.R. 1","An act to provide for reconciliation pursuant to title II of H. Con. Res. 14.","One Big Beautiful Bill Act","law","2025-07-04","Became Public Law No: 119-21."],
 ["hr2","H.R. 2","Reserved for the Speaker.","","intro","2025-01-03",""],
 ["hr3","H.R. 3","Reserved for the Speaker.","","intro","2025-01-03",""],
@@ -13348,7 +13348,7 @@ window.OSAP_BILLS_IX={"asof":"2026-12-19 18:21Z","congress":119,"rows":[
 ["s1781","S. 1781","LIP Enhancement Act of 2025","","intro","2025-05-15","Read twice and referred to the Committee on Agriculture, Nutrition, and Forestry."],
 ["s1782","S. 1782","Charlotte Woodward Organ Transplant Discrimination Prevention Act","","reported","2026-06-22","Placed on Senate Legislative Calendar under General Orders. Calendar No. 441."],
 ["s1783","S. 1783","Combating Global Poverty Through Energy Development Act","","intro","2025-05-15","Read twice and referred to the Committee on Foreign Relations. (text: CR S2953-2954)"],
-["s1784","S. 1784","MAPS Act","","passed-s","2026-12-17","Passed Senate with an amendment by Unanimous Consent."],
+["s1784","S. 1784","MAPS Act","","passed-s","2026-12-17","Message on Senate action sent to the House."],
 ["s1785","S. 1785","No Handouts for Drug Advertisements Act","","intro","2025-05-15","Read twice and referred to the Committee on Finance."],
 ["s1786","S. 1786","One Stop Shop for Small Business Licensing Act of 2025","","intro","2025-05-15","Read twice and referred to the Committee on Small Business and Entrepreneurship."],
 ["s1787","S. 1787","Dolores River National Conservation Area and Special Management Area Act","","reported","2026-07-23","Placed on Senate Legislative Calendar under General Orders. Calendar No. 480."],
