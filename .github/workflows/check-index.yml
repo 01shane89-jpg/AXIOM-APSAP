@@ -43,6 +43,8 @@ jobs:
       # the paywall (tools/tiers.mjs, netlify/): what each plan opens, the edge gate, the plan role a payment sets
       - run: npm ci --prefix netlify --no-audit --no-fund
       - run: node tests/tier.test.mjs
+      # sanctions block: embargoed places get no page, data, account answer or checkout (tools/embargo.mjs)
+      - run: node tests/embargo.test.mjs
       # Stripe: webhook signature and events, checkout bodies, and plan changes that never open a second subscription
       - run: node tests/stripe.test.mjs
       - run: node tests/mail.test.mjs
