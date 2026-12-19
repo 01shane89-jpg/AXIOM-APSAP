@@ -26,7 +26,7 @@
   var S = [
     { id: "start", t: "Getting started", h:
       "<p>OSAP shows public reporting, weather and reference data for one country at a time, on a map and in lists. It works on a phone, a tablet or a computer, and keeps working with no signal once you have saved what you need.</p>" +
-      fig("today", "Today: weather, alerts and top stories") +
+      fig("today", "Today: the start screen") +
       "<h3>Pick a country</h3>" +
       ul(["Use the country list at the top. Countries are grouped by region.",
         "A red or orange dot beside a country means high or raised recent activity. It is an automatic count from worldwide feeds, not a threat rating.",
@@ -36,10 +36,10 @@
         "On a phone it is the small chip beside the gear. It always names the period in force.",
         "When reports are hidden by the period, the list says how many and offers " + b("Show all") + "."]) +
       "<h3>Today</h3>" +
-      ul(["OSAP opens on the map, with a small card offering Today for the country on screen (tick " + b("Don't show this again") + " to stop it). To start on Today every time, pick " + b("Today") + " under " + b("Each time the app opens, start on") + " at the foot of Today. Today shows the weather, warnings and alerts, top stories, a daily summary and what is new since your last visit.",
+      ul(["Today opens each time you start the app. Today shows the weather, warnings and alerts, top stories, a daily summary and what is new since your last visit.",
         b("Economy") + " shows the currency against the U.S. dollar (30 days and a year), staple food and fuel prices where WFP reports markets, and inflation, each with a small trend line and a link to its source. Inflation is the government's own figure, marked " + b("Official claim") + ". A " + b("Watch") + " flag means a figure moved fast (currency down more than 10% in 30 days or 30% in a year, a staple food or fuel price up more than 20% in a month); such moves often come before unrest, but a flag is a computed signal, not an assessment. " + b("Full detail in the country brief") + " opens the brief with a page of all the figures.",
         "Search the news from the box at the top. Use quotes to keep a phrase together and a minus sign to leave a word out.",
-        "Tap " + b("Open map") + " to go to the map. To start on the map every time, pick " + b("Map") + " at the foot of Today.",
+        "Tap the blue " + b("Go to map") + " button at the top to go to the map. To start on the map every time, pick " + b("Map") + " at the foot of Today.",
         b("Key dates") + " lists the next three dates that matter in the country: public holidays, elections and referendums, religious periods (Ramadan, Eid, Christmas, Easter, Diwali, Lunar New Year, Songkran and others) and anniversaries of its deadliest days of violence in UCDP's record. Each says why it matters, links its source and is marked " + b("Official") + " (a government holiday list), " + b("Claimed") + " (a reported election schedule) or " + b("Computed") + " (worked out from a calendar or a record). Dates are the local day, with the time that day starts in Zulu. " + b("Show all") + " opens the full list for the past 7 and next 60 days in the country brief.",
         "When a country has no news in the last 24 hours, " + b("Top stories") + " says so and gives the time of the newest item. Tap " + b("Newest older items") + " to see them, or " + b("News from nearby countries") + " for the latest from its neighbors and the same region. A card showing old data gives its age in gray, for example (17 days old).",
         "The OSAP logo at the top left brings you back to Today."]) +

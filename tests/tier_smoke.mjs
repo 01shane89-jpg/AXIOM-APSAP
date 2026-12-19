@@ -221,7 +221,7 @@ gate = true;
 // same Settings panel as the map's, over Today; Escape closes the panel, not Today. On a phone both fit the header.
 for (const [tok, vp, tag] of [["tok-free", { width: 1400, height: 900 }, "desktop"], ["tok-free", { width: 390, height: 844 }, "phone"], ["tok-full", { width: 1400, height: 900 }, "Full"]]) {
   const { ctx, p, errors } = await open(tok, "", 3600e3, undefined, vp);
-  /* the app opens on the map since 2026-12-07 (with an offer of Today); open Today */
+  /* Today opens on start (show() again is harmless); the header chip and gear are checked over it */
   await p.evaluate(() => window.OSAP_TODAY && window.OSAP_TODAY.show()); await p.waitForTimeout(400);
   const top = await p.evaluate(() => {
     const T = document.getElementById("today"), a = T && T.querySelector("[data-acct]"), g = T && T.querySelector("[data-tdset]");

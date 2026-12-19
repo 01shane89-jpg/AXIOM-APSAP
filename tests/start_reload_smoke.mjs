@@ -1,12 +1,12 @@
-// Headless check that opening the app never shows the home page (Today), lets a tap on "Open map" through and then replaces
+// Headless check that opening the app never shows the home page (Today), lets a tap on "Go to map" through and then replaces
 // the page with a fresh Today (owner 2026-10-31: "hesitates and glitches and repeats the home page after I click maps").
 // Two start-ups load the page a second time on their own: a signed-in open more than an hour after the last one (the sign-in
 // ran out, so assets/osap-tier.js renews it and loads once more for the plan's data) and the first open after a new release
 // (the service worker takes over and the page reloads, index.html). On a 412 px phone:
 //   1. run-out sign-in: the loading cover stays up until the second load (Today is never seen on the first), Today shows
-//      once after it, and Open map then stays on the map with no further load;
+//      once after it, and Go to map then stays on the map with no further load;
 //   2. run-out sign-in that cannot be renewed: no second load, and the cover still lifts at once (not after its 15 s cap);
-//   3. new release: the cover is back up before the reload, and after it Open map stays on the map; also when the release
+//   3. new release: the cover is back up before the reload, and after it Go to map stays on the map; also when the release
 //      is found while the page is still loading.
 // Netlify Identity is a stand-in; the account function is the real one. External hosts are blocked.
 // Run from the repo root: node tests/start_reload_smoke.mjs   (needs playwright, Chromium, and npm ci --prefix netlify)
@@ -73,7 +73,7 @@ async function openMapAndStay(p, what) {
   await p.tap("#today .tdmap");
   await p.waitForTimeout(8000);
   const s = await p.evaluate(() => ({ today: !!document.querySelector("#today:not([hidden])"), loads: +sessionStorage.getItem("t-loads") }));
-  ok(!s.today && s.loads === n, `${what}: Open map stays on the map for 8 s with no further load ${JSON.stringify(s)}`);
+  ok(!s.today && s.loads === n, `${what}: Go to map stays on the map for 8 s with no further load ${JSON.stringify(s)}`);
 }
 async function signedIn(state) {
   renew = state;

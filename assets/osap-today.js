@@ -468,61 +468,26 @@
     if (!window.OSAP_TIDY) return "";
     return '<button type="button" class="tdset" data-tdset aria-haspopup="menu" aria-expanded="false" title="Settings: your countries, map colors, units, location, offline maps, your plan, the user guide and more">' + GEAR + '<span>Settings</span></button>';
   }
-  /* Opening on the map, with an offer of Today (owner 2026-12-07: "I think we open to the map and have a popup on opening that
-     will take them to the today page if they want"). Each fresh open of the app (assets/osap-start.js marks it, "osap-offer")
-     lands on the map unless the person chose Today as their start screen (Today's footer); a small card under the header offers
-     Today for the country on screen. "Don't show this again" keeps it away on this device (localStorage "osap-today-offer").
-     It waits while anything else is open (the first-run setup, a dialog, the plans, a menu, a tip or the tour offer; the tips
-     wait for it in turn, assets/osap-tips.js), gives up after a minute, and goes by itself after 20 seconds untouched.
-     Automated browsers get no offer unless a test sets window.OSAP_TODAY_OFFER_TEST, so the other headless checks open as before. */
-  var OFFER_KEY = "osap-offer", OFFER_OFF = "osap-today-offer", offerEl = null, offerT = 0;
-  var OFFER_BUSY = '[id$="dlg"],#mycc-setup,#tipcard,#tipcall,#tidy-pop,#guidedlg,#revdlg,#rvask,#kd-sheet,#atk-pop,#wk,#watchdlg';
-  function shown(el) { if (!el || el.hidden) return false; var r = el.getBoundingClientRect(); return r.width > 1 && r.height > 1 && getComputedStyle(el).visibility !== "hidden"; }
-  function offerBusy() { return Array.prototype.some.call(document.querySelectorAll(OFFER_BUSY), shown); }
-  function offerSoon() {
-    ssSet(OFFER_KEY, "0");
-    if ((navigator.webdriver && !window.OSAP_TODAY_OFFER_TEST) || lsGet(OFFER_OFF) === "off" || lsGet(HOME_KEY) === "today" || lsGet(HOME_KEY) === "map") return;
-    var t0 = Date.now();
-    (function wait() {
-      if (open) return;
-      if (Date.now() - t0 > 60e3) return;
-      if (Date.now() - t0 < 1200 || document.visibilityState === "hidden" || offerBusy()) { setTimeout(wait, 1000); return; }
-      offer();
-    })();
+  /* Go to map (owner 2026-12-19: "have Axiom open to the today page- but make sure the go to map button is very visible"): the
+     first button after the title, larger than the rest, with a map mark and its own bright blue (white on #0b57d0 is 6.6:1)
+     so it never reads as one more dark-blue action like Search. The header row is sticky, so it stays on screen while Today
+     scrolls. On a phone it takes a full row of its own under the title. */
+  var GOMAP = '<button type="button" class="tdgomap" data-go="map" title="Go to the map for this country">' +
+    '<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">' +
+    '<path d="M9 4 3 6.5v13.5l6-2.5 6 2.5 6-2.5V4l-6 2.5z"/><path d="M9 4v13.5M15 6.5V20"/></svg><span>Go to map</span><span class="tdgoar" aria-hidden="true">&rarr;</span></button>';
+  var box = null, open = false, tick = 0, gofloat = null, floatRaf = 0;
+  function floatSync() {
+    floatRaf = 0; if (!gofloat) return;
+    var g = open && box ? box.querySelector('#td-head [data-go="map"]') : null, r = g && g.getBoundingClientRect();
+    gofloat.hidden = !(open && (!r || r.bottom < 4));
   }
-  function offerClose() { clearTimeout(offerT); if (offerEl) { offerEl.remove(); offerEl = null; } }
-  function offer() {
-    offerClose();
-    var nm = countryName();
-    offerEl = document.createElement("div"); offerEl.id = "tdoffer"; offerEl.setAttribute("role", "dialog"); offerEl.setAttribute("aria-labelledby", "tdoffer-h");
-    offerEl.innerHTML = '<div class="tdoh"><p id="tdoffer-h"><b>Today' + (nm ? " for " + esc(nm) : "") + "</b>Weather, alerts and the top stories on one page.</p>" +
-      '<button type="button" class="tdox" data-of="no" aria-label="Close">&times;</button></div>' +
-      '<div class="tdob"><button type="button" class="tdmap" data-of="go">Open Today</button><button type="button" class="tdlink" data-of="no">Not now</button>' +
-      '<label class="tdoff"><input type="checkbox" data-of="off"> Don\'t show this again</label></div>';
-    offerEl.addEventListener("click", function (e) {
-      var t = e.target.closest && e.target.closest("button[data-of]"); if (!t) return;
-      var off = offerEl.querySelector('input[data-of="off"]');
-      if (off && off.checked) lsSet(OFFER_OFF, "off");
-      var go = t.getAttribute("data-of") === "go"; offerClose(); if (go) show();
-    });
-    offerEl.addEventListener("change", function (e) { if (e.target.getAttribute("data-of") === "off") lsSet(OFFER_OFF, e.target.checked ? "off" : null); });
-    /* Escape is Not now (without a click, Escape left the card up while the keyboard moved on) */
-    offerEl.addEventListener("keydown", function (e) { if (e.key === "Escape") { e.preventDefault(); offerClose(); } });
-    document.addEventListener("keydown", function esc(e) { if (!offerEl) { document.removeEventListener("keydown", esc); return; } if (e.key === "Escape" && !e.defaultPrevented) offerClose(); });
-    var stay = function () { clearTimeout(offerT); };
-    offerEl.addEventListener("pointerenter", stay); offerEl.addEventListener("focusin", stay); offerEl.addEventListener("pointerdown", stay);
-    document.body.appendChild(offerEl);
-    var hd = document.querySelector("header"), hb = hd ? hd.getBoundingClientRect().bottom : 0;
-    offerEl.style.top = Math.round(Math.max(8, hb + 8)) + "px";
-    offerT = setTimeout(offerClose, 20e3);
-  }
-  var box = null, open = false, tick = 0;
+  function floatSoon() { if (!floatRaf) floatRaf = requestAnimationFrame(floatSync); }
   var wxAsked = {}; /* one weather read per place each time Today opens */
   function render() {
     if (!box) return;
     var P = wxPlaces(), wp = P[wxSel];
     if (wp && !wxAsked[wxKey(wp)]) { wxAsked[wxKey(wp)] = 1; wxFetch(wp, function () { if (open) renderSoon(); }); }
-    var y = box.scrollTop, C = countries(), home = lsGet(HOME_KEY) === "today" ? "today" : "map";
+    var y = box.scrollTop, C = countries(), home = lsGet(HOME_KEY) === "map" ? "map" : "today";
     /* the news search keeps its own box: re-drawing the rest (every few seconds as records arrive) never wipes what is typed */
     if (!box.querySelector("#td-body")) {
       box.innerHTML = '<div class="tdwrap"><div id="td-head"></div><section id="td-news" class="tdcard tdq" aria-label="Search the news"></section><section id="td-seen" class="tdcard" aria-label="Seen it before?" hidden></section>' +
@@ -550,13 +515,13 @@
       /* Nobody's reporting this (assets/osap-quiet.js): places two different instruments flagged while no headline names them */
       if (window.OSAP_QUIETQ) window.OSAP_QUIETQ.mount(box.querySelector("#td-quiet"), CC, countryName());
     }
-    var head = box.querySelector("#td-head"), hh = '<div class="tdtop"><img class="tdmark" src="assets/logo-cover.webp" alt="AXIOM OSAP" width="44" height="44"><div class="tdbrand"><b>Today</b><span class="tdsub">AXIOM OSAP · ' + esc(when(Date.now())) + "</span></div>" +
+    var head = box.querySelector("#td-head"), hh = '<div class="tdtop"><img class="tdmark" src="assets/logo-cover.webp" alt="AXIOM OSAP" width="44" height="44"><div class="tdbrand"><b>Today</b><span class="tdsub">AXIOM OSAP · ' + esc(when(Date.now())) + "</span></div>" + GOMAP +
       (C.length ? '<label class="tdcc"><span class="tdvh">Country</span><select id="td-cc" aria-label="Country">' + C.map(function (c) {
         return '<option value="' + esc(c.id) + '"' + (c.id === CC ? " selected" : "") + ">" + esc(c.name) + "</option>"; }).join("") + "</select></label>" + (MY() ? MY().pinHtml(CC) : "") : "") +
       (window.OSAP_LOC ? '<button type="button" class="tdloc" data-loc aria-pressed="' + window.OSAP_LOC.on() + '" title="' +
         (window.OSAP_LOC.on() ? "Using your location. Your position stays on this device." : "Start on your own country and see where you are on the map. Your position stays on this device.") + '">' +
         (window.OSAP_LOC.on() ? "My location" : "Use my location") + "</button>" : "") +
-      (window.OSAP_ARCHIVE ? '<button type="button" class="tdloc" data-go="@archive" title="Search every report since April 2013">Archive</button>' : "") + '<button type="button" class="tdmap" data-go="map">Open map</button>' + acctHtml() + setHtml() + "</div>" + (MY() ? MY().headHtml(CC) : "");
+      (window.OSAP_ARCHIVE ? '<button type="button" class="tdloc" data-go="@archive" title="Search every report since April 2013">Archive</button>' : "") + acctHtml() + setHtml() + "</div>" + (MY() ? MY().headHtml(CC) : "");
     /* drawn again only when it changed: the gear's Settings panel stays tied to its button, and an open country list stays open */
     if (head.getAttribute("data-h") !== hh) { head.innerHTML = hh; head.setAttribute("data-h", hh); }
     /* type to find a country, like the map's header (assets/osap-cpick.js; owner 2026-12-18): the drop-down stays the source of
@@ -584,9 +549,8 @@
   function show() {
     if (!box) return;
     wxAsked = {};
-    offerClose();
     open = true; box.hidden = false; document.documentElement.classList.add("td-on"); ssSet(OPEN_KEY, "1");
-    render(); box.scrollTop = 0;
+    render(); box.scrollTop = 0; floatSoon();
     if (window.OSAP_UNBOOT) requestAnimationFrame(function () { setTimeout(window.OSAP_UNBOOT, 1500); });
     if (ctl) ctl.hidden = true;
     if (window.OSAP_BOOT && window.OSAP_BOOT.done) window.OSAP_BOOT.done();
@@ -604,7 +568,7 @@
     if (window.OSAP_LISTUP) window.OSAP_LISTUP();
     /* the page behind Today is drawn again before it is shown (assets/osap-start.js, step 5) */
     if (window.OSAP_UNBOOT) window.OSAP_UNBOOT();
-    open = false; if (box) box.hidden = true; document.documentElement.classList.remove("td-on"); ssSet(OPEN_KEY, "0"); clearInterval(tick);
+    open = false; if (box) box.hidden = true; if (gofloat) gofloat.hidden = true; document.documentElement.classList.remove("td-on"); ssSet(OPEN_KEY, "0"); clearInterval(tick);
     if (ctl) ctl.hidden = false;
     if (window.__asapMap && window.__asapMap.invalidateSize) setTimeout(function () { window.__asapMap.invalidateSize(); }, 50);
   }
@@ -626,13 +590,17 @@
     ".tdup{font-size:12px;font-weight:700;border-radius:9px;padding:0 8px;line-height:20px;background:#c2410c;color:#fff}" +
     ".tdset svg{flex:none}.tdset[aria-expanded=true]{border-color:var(--accent)}.tdacct:hover,.tdset:hover{border-color:var(--accent)}" +
     ".tdmap{background:var(--accent);border-color:var(--accent);color:var(--on-accent,var(--surface));font-weight:600}" +
+    ".tdgomap{font:inherit;font-size:17px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:8px 20px;border:2px solid #0b57d0;border-radius:24px;background:#0b57d0;color:#fff;box-shadow:0 2px 10px rgba(11,87,208,.35);white-space:nowrap}" +
+    ".tdwrap{padding-bottom:calc(84px + env(safe-area-inset-bottom))}" +
+    "#td-gofloat{position:fixed;z-index:5001;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom));box-shadow:0 4px 18px rgba(0,0,0,.35)}#td-gofloat[hidden]{display:none}" +
+    ".tdgomap:hover{background:#0842a0;border-color:#0842a0}.tdgomap:focus-visible{outline:3px solid #0b57d0;outline-offset:3px}.tdgomap svg{flex:none}.tdgoar{font-size:19px;line-height:1}" +
     /* phones: the header took ~195 px before the news search (about 30% of a 664 px screen; nightly review 22 Nov 2026), with the
        country and buttons in ragged rows. The data badge moves up beside "Today", the time goes under it, and the country and
        buttons fill their rows evenly: the search starts ~40 px higher. Header buttons only (the news Search button is also .tdmap). */
     "@media (max-width:560px){.tdtop{gap:8px;padding:6px 0;margin-bottom:10px}.tdmark{width:36px;height:36px}" +
     ".tdbrand{flex:1 1 calc(100% - 44px);flex-direction:row;flex-wrap:wrap;align-items:center;column-gap:8px}.tdbrand b{font-size:20px}.tdbrand .tdsub{order:2;flex-basis:100%}" +
     ".tdbrand .ohw{margin-top:0!important;margin-left:auto;align-self:center!important}" +
-    ".tdcc{flex:1 1 55%;min-width:0}.tdcc select{width:100%;max-width:none}.tdtop .tdloc,.tdtop .tdmap{flex:1 1 120px}" +
+    ".tdcc{flex:1 1 55%;min-width:0}.tdcc select{width:100%;max-width:none}.tdtop .tdloc,.tdtop .tdmap{flex:1 1 120px}.tdtop .tdgomap{flex:1 1 100%}" +
     ".tdtop [data-go='@archive']{display:none}.tdtop .tdacct{flex:1 1 auto;min-width:0;justify-content:flex-start}.tdtop .tdacct .tdau{max-width:none;flex:0 1 auto;min-width:0}.tdtop .tdup{margin-left:auto}.tdtop .tdset{flex:0 0 auto}}" +
     /* the screen fills the window, news first: three columns on a wide screen (stories | weather | warnings), two on a tablet or
        small laptop (stories beside weather and warnings), one on a phone (stories on top) */
@@ -666,12 +634,6 @@
     ".tdsth{background:none;border:0;padding:0;text-align:left;font:inherit;font-weight:600;font-size:15px;color:var(--ink);cursor:pointer;text-decoration:none;overflow-wrap:anywhere}" +
     ".tdtags{display:flex;flex-wrap:wrap;gap:4px;align-items:center}.tdsrcl{font-size:12px}" +
     ".tdfoot{margin-top:14px;font-size:12px;color:var(--muted)}.tdhome{display:flex;gap:6px;align-items:center;flex-wrap:wrap;color:var(--ink);font-size:13px}.tdhome button{min-height:34px;padding:3px 12px}" +
-    "#tdoffer{position:fixed;z-index:4500;left:50%;transform:translateX(-50%);width:min(420px,calc(100vw - 24px));box-sizing:border-box;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:10px;box-shadow:0 6px 24px rgba(0,0,0,.28);padding:10px 12px 12px;font-size:14px;line-height:1.4}" +
-    "#tdoffer .tdoh{display:flex;align-items:flex-start;gap:8px}#tdoffer .tdoh p{flex:1;margin:2px 0 0}#tdoffer .tdoh b{display:block;font-size:15px}" +
-    "#tdoffer .tdox{flex:none;min-width:40px;min-height:40px;margin:-6px -6px 0 0;font-size:22px;line-height:1;border:0;background:none;color:var(--muted);cursor:pointer}" +
-    "#tdoffer .tdob{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:10px}#tdoffer .tdob .tdmap,#tdoffer .tdob .tdlink{font:inherit;cursor:pointer;border:1px solid var(--line);border-radius:6px;min-height:40px;padding:6px 14px}" +
-    "#tdoffer .tdob .tdmap{background:var(--accent);border-color:var(--accent);color:var(--on-accent,var(--surface));font-weight:600}#tdoffer .tdob .tdlink{background:var(--surface);color:var(--ink)}" +
-    "#tdoffer .tdoff{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted);min-height:40px;margin-left:auto;cursor:pointer}#tdoffer .tdoff input{width:18px;height:18px;margin:0}" +
     ".tdctl button{background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:4px;padding:5px 9px;min-height:32px;font:600 13px/1.2 inherit;font-family:inherit;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.25)}";
 
   var ctl = null;
@@ -681,6 +643,14 @@
     box = document.createElement("div"); box.id = "today"; box.hidden = true; box.tabIndex = -1;
     box.setAttribute("role", "region"); box.setAttribute("aria-label", "Today");
     document.body.appendChild(box);
+    /* Go to map while reading: once the header's Go to map scrolls out of sight, the same button floats at the foot of the
+       screen (the header row is not sticky: it sits in a short block, and a sticky header would take a quarter of a phone) */
+    gofloat = document.createElement("button"); gofloat.type = "button"; gofloat.id = "td-gofloat"; gofloat.className = "tdgomap"; gofloat.hidden = true;
+    gofloat.innerHTML = GOMAP.replace(/^<button[^>]*>/, "").replace(/<\/button>$/, "");
+    gofloat.addEventListener("click", function () { go("map"); });
+    document.body.appendChild(gofloat);
+    box.addEventListener("scroll", floatSoon, { passive: true });
+    window.addEventListener("resize", floatSoon, { passive: true });
     box.addEventListener("click", function (e) {
       var t = e.target.closest ? e.target : null; if (!t) return;
       var b = t.closest("[data-rec]");
@@ -733,13 +703,12 @@
        address; a country change reloads with it still set. Coming back after 30 minutes or more away also counts as opening
        the app. Without the start script (an older cached page) a fresh tab still opens here unless Map was chosen. */
     var was = ssGet(OPEN_KEY);
-    if (was === "1" || (was == null && lsGet(HOME_KEY) === "today")) show();
-    else if (ssGet(OFFER_KEY) === "1") offerSoon();
+    if (was === "1" || (was == null && lsGet(HOME_KEY) !== "map")) show();
     lsSet("osap-last-cc", CC);
     var awayAt = 0;
     document.addEventListener("visibilitychange", function () {
       if (document.visibilityState === "hidden") { awayAt = Date.now(); return; }
-      if (awayAt && Date.now() - awayAt >= AWAY && !open && lsGet(HOME_KEY) === "today" && !document.querySelector("#wk:not([hidden]),#watchdlg:not([hidden])")) show();
+      if (awayAt && Date.now() - awayAt >= AWAY && !open && lsGet(HOME_KEY) !== "map" && !document.querySelector("#wk:not([hidden]),#watchdlg:not([hidden])")) show();
       awayAt = 0;
     });
   }
