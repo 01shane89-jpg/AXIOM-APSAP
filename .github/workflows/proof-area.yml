@@ -1,0 +1,58 @@
+name: Prove area alerts can fire
+
+# Planted case for area change alerts (tools/area_proof.mjs; CEO rules 16 Dec 2026, item 1: every detector gets a known positive
+# replayed through the real rule on a schedule, and no flag means the job goes red). Every day, a constructed new report inside a
+# 20 km circle round Marawi, one in Manila and one 9 days old inside the circle are laid into the Philippines news file inside a
+# headless copy of today's page (index.html?watchscan=1, network cut off, exactly as tools/push_watches.mjs opens it). The page's
+# own watch rule (window.OSAP_WATCH.matches with the area) must catch the new inside report and leave out the other two, while a
+# whole-country watch on the same page must see both new ones. Nothing is sent.
+# The result goes to data/live/area-proof.json on main (one small commit a day; data commits start no Netlify build,
+# tools/netlify_ignore.mjs), which the Push to phone panel of an area watch reads for "Last proved able to fire on <day>". When
+# the case does not fire, the result is still committed (the panel then says so in red) and the last step goes red.
+# Area alerts are not a locked feature; the case and the result are public and name no real person.
+on:
+  schedule:
+    - cron: "56 22 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: proof-area-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  proof:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 20
+      - name: Browser
+        run: |
+          npm install --no-save --no-audit --no-fund playwright-core@1 >/dev/null 2>&1
+          test -x /usr/bin/google-chrome && echo "using the runner's Chrome"
+      - name: Replay the planted case
+        id: proof
+        run: |
+          mkdir -p data/live
+          if node tools/area_proof.mjs tools/area_proof_case.json data/live/area-proof.json; then echo "fired=1" >> "$GITHUB_OUTPUT"; else echo "fired=0" >> "$GITHUB_OUTPUT"; fi
+          test -s data/live/area-proof.json
+      # main only: a test run on a branch prints the result and commits nothing
+      - name: Commit the result
+        if: ${{ github.ref == 'refs/heads/main' }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          node tools/seal_hidden.mjs  # hidden areas (tools/hidden-areas.json) are sealed before anything is committed
+          git add data/live/area-proof.json
+          git commit -qm "Area alerts planted case $(date -u +'%Y-%m-%d %H:%MZ')"
+          git checkout -- .
+          bash tools/push_rebase.sh main theirs 4
+      - name: Planted case fired
+        run: |
+          if [ "${{ steps.proof.outputs.fired }}" != "1" ]; then echo "::error::Area alerts planted case did not fire: a new report inside a watched area is no longer caught, or reports outside it or too old are let through (see the Replay step)."; exit 1; fi
+          echo "Planted case fired."
