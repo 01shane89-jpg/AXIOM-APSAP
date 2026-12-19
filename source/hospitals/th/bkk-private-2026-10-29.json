@@ -3,7 +3,7 @@
  "cc": "th",
  "read_at": "2026-10-29",
  "method": "Pages fetched by GitHub Actions (research fetcher, plain HTTPS GET, browser user agent); sha256 is of the page as served. Each quote is verbatim from that page. Status REPORTED (hospital's own website, Admiralty B3): confirm current capability with the hospital.",
- "why": "Shane 2026-10-29: Bumrungrad International Hospital never appeared on the medical plan. Its blood bank and operating theatres were not documented in OSAP's sources, so it could not qualify for Secondary.",
+ "why": "Owner 2026-10-29: Bumrungrad International Hospital never appeared on the medical plan. Its blood bank and operating theatres were not documented in OSAP's sources, so it could not qualify for Secondary.",
  "not_read": [
   {
    "hospital": "Bangkok Hospital (headquarters, Soi Soonvijai)",
