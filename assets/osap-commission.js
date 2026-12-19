@@ -1,4 +1,4 @@
-/* AXIOM OSAP: commissioned reports (Shane 2026-12-17: "a checkout that allows the buyer to put in PIRs and submit for review and
+/* AXIOM OSAP: commissioned reports (owner 2026-12-17: "a checkout that allows the buyer to put in PIRs and submit for review and
    acceptance"). Settings > Commission a report, or a link with ?report=request (the company site's research page points here).
    - The buyer writes one claim, up to 5 questions (PIRs) with the decision each supports, area, period and deadline, ticks the
      limits and the report terms, and sends it. Nothing is charged then: Axiom reviews it first.

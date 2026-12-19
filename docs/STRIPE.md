@@ -80,7 +80,7 @@ and the invoice is made by the server (tools/report_requests.mjs, netlify/functi
    area, period, deadline and use, and ticks the limits and the report terms (`REPORT_TERMS_VERSION`). Nothing is charged.
 2. The owner reviews it in the same window: ask for more, decline, or accept with a written scope. Every step is a decision
    record (actor, from, to, reason, version, time) and the owner's note is shown to the buyer. Accepting is refused past the
-   weekly cap (`OSAP_REPORTS_WEEK`, default 1, Shane 2026-12-15).
+   weekly cap (`OSAP_REPORTS_WEEK`, default 1, owner 2026-12-15).
 3. Accepting makes a Stripe invoice on the standard API (no Managed Payments version header): customer by email (made if
    none), `collection_method=send_invoice`, `days_until_due` = `OSAP_REPORTS_DAYS_DUE` (default 7), one line of US$1,200
    (update US$350) with tax code `txcd_20030000`, card + ACH, metadata `axiom_report=<request id>`, `axiom_line`. It is

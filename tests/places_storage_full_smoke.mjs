@@ -1,4 +1,4 @@
-// Saving My places folders and NAI/TAI areas when this browser's storage is full (Shane 18 Dec 2026: his SITREP and watch area
+// Saving My places folders and NAI/TAI areas when this browser's storage is full (owner 18 Dec 2026: a SITREP and watch area
 // tree did not save because neighbour-report caches had filled the ~5 MB store, and the import still said "Tree imported").
 // - a full store whose space is held by the rebuildable caches ("asap-xrecs-*"): the tree import and the area import both save,
 //   after the caches are let go (as saved points already do, assets/osap-atak.js)

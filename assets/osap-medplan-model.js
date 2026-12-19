@@ -293,7 +293,7 @@
     if (p.pending && p.pending.length) add("data.pending", "blocking", "Plan data complete", "Still reading: " + p.pending.join(", ") + ". The plan cannot be printed until they finish or fail.");
     else add("data.pending", "ok", "Plan data complete");
     /* a hospital record that could not be read leaves hospitals without their documented care, so none can be chosen: the plan
-       would read "no destination" when the hospitals are there. Red until they are read (owner 2026-10-09, plan near Bangkok). */
+       would read "no destination" when the hospitals are there. Red until they are read (owner 2026-10-09). */
     var hf = p.hospital_sources_failed || [];
     if (hf.length) add("hospital.sources", "blocking", "Hospital records read", "Not read on this device: " + hf.map(function (x) { return x.name + (x.error ? " (" + x.error + ")" : ""); }).join("; ") +
       ". Without them the plan cannot say which hospitals have the care needed" + (p.definitive ? ", so its choice may be wrong" : ", so it shows no destination") + ". Try again, or wait for a better connection.");

@@ -1,4 +1,4 @@
-// Weekly speed run (rules speedweek-v1, Shane 18 Dec 2026 "Do it" to a weekly run that makes OSAP snappier): what is measured,
+// Weekly speed run (rules speedweek-v1, owner 18 Dec 2026 "Do it" to a weekly run that makes OSAP snappier): what is measured,
 // the targets, and the week-over-week verdict. tools/speed_week.mjs does the measuring; this file has no browser in it, so
 // tests/speed_week.test.mjs can check the verdict on planted numbers.
 //

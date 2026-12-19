@@ -54,7 +54,8 @@ ok(held.status === "fix-held" && !held.open && !held.canVerify, "Fix held closes
 const br = noteStatus([fx, { type: "verdict", note: NID, pr: 1200, verdict: "broken", by: "robin", text: "still zooms out on iPhone", at: t(5) }], { 1200: ls });
 ok(br.status === "reopened" && br.open && /still zooms out/.test(br.text), "Still broken reopens the note for the next run");
 ok(noteStatus([fx], { 1200: { state: "closed" } }).open, "a dropped fix goes back to the run");
-ok(noteStatus([{ ...makeReply({ note: NID, status: "needs-shane", summary: "Changes what Free users can see." }), at: t(1) }], {}).status === "needs-shane", "needs owner is its own status");
+ok(noteStatus([{ ...makeReply({ note: NID, status: "needs-owner", summary: "Changes what Free users can see." }), at: t(1) }], {}).status === "needs-owner", "needs owner is its own status");
+ok(noteStatus([{ type: "reply", note: NID, status: "needs-x", summary: "Old reply.", at: t(1) }], {}).status === "needs-owner", "an older needs-... reply reads as needs owner");
 ok(noteStatus([{ type: "verdict", pr: 1, verdict: "held", by: "robin", at: t(9) }, fx], {}).status === "fix-held", "records are read in time order, not list order");
 
 /* ---------- the function, end to end ---------- */

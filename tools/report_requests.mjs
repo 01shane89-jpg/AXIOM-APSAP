@@ -1,5 +1,5 @@
 // Commissioned reports ("Claim Trail Report", research for hire): the buyer's request with its intelligence requirements, the
-// owner's review, and payment only after acceptance (Shane 2026-12-17: "For the commissioned reports- we need a checkout that
+// owner's review, and payment only after acceptance (owner 2026-12-17: "For the commissioned reports- we need a checkout that
 // allows the buyer to put in PIRs and submit for review and acceptance").
 //
 // The flow:
@@ -149,7 +149,7 @@ export async function withdraw(store, me, id, { now = Date.now() } = {}) {
 
 /* ---------- owner commands ---------- */
 const OWNER_MOVES = { needs_info: ["submitted"], declined: ["submitted", "needs_info"], accepted: ["submitted"], delivered: ["paid"], cancelled: ["accepted", "invoiced"] };
-/** The week cap (Shane 2026-12-15: one report a week at first): acceptances in the last 7 days. */
+/** The week cap (owner 2026-12-15: one report a week at first): acceptances in the last 7 days. */
 export function acceptedThisWeek(all, now) {
   return all.filter((r) => (r.decisions || []).some((d) => d.to === "accepted" && now - Date.parse(d.at) < 7 * 864e5)).length;
 }
@@ -238,7 +238,7 @@ export async function markPaid(store, p, { now = Date.now() } = {}) {
 }
 
 /**
- * The ethics hold (Shane 2026-12-14: paid outside work waits on the written ethics reply). OSAP_REPORTS=on opens requests to
+ * The ethics hold (owner 2026-12-14: paid outside work waits on the written ethics reply). OSAP_REPORTS=on opens requests to
  * buyers. While held, only the owner can send a request (marked test) and invoices are made only with a Stripe test key.
  */
 export function holdOf(get, stripeKey) {

@@ -54,7 +54,7 @@
   function jget(k, d) { try { var v = JSON.parse(localStorage.getItem(k) || "null"); return v == null ? d : v; } catch (e) { return d; } }
   /* false when this browser would not store it. A full store (about 5 MB per site) first lets go of the neighbour-report caches
      (index.html "asap-xrecs-*", fetched again when needed) and tries once more, as saved points do (assets/osap-atak.js): the
-     analyst's own folders must not lose to a cache (Shane's tree import of 18 Dec 2026 failed on a full store) */
+     analyst's own folders must not lose to a cache (the owner's tree import of 18 Dec 2026 failed on a full store) */
   function freeCaches() { try { var ks = []; for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (k && k.indexOf("asap-xrecs-") === 0) ks.push(k); } ks.forEach(function (k) { localStorage.removeItem(k); }); } catch (e) {} }
   function jset(k, v) {
     var t = JSON.stringify(v);

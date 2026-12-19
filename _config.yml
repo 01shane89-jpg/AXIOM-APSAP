@@ -1,0 +1,49 @@
+# GitHub Pages copy (01shane89-jpg.github.io/AXIOM-APSAP). The live site (Netlify) reads /data/ and /source/ from here
+# (netlify.toml), and the old address keeps index.html, assets/ and sw.js so its visitors are carried to the new site
+# (assets/osap-carry.js). Nothing else needs to be served from this copy, so the repo's docs, tools, tests, functions,
+# apps and the owner-only (locked) app files are left out of it. Netlify builds its own site and does not read this file.
+# tests/pages_copy.test.mjs keeps the locked list in step with tools/locked.mjs.
+exclude:
+  - docs
+  - tools
+  - tests
+  - netlify
+  - android
+  - desktop
+  - hosts
+  - old-address
+  - README.md
+  - NOTICE.md
+  - SECURITY.md
+  - LICENSE
+  - netlify.toml
+  # owner-only app files (tools/locked.mjs LOCKED_ASSETS)
+  - assets/osap-rfi.js
+  - assets/osap-rfihist.js
+  - assets/osap-radarcov.js
+  - assets/osap-radarsite.js
+  - assets/osap-radarhub.js
+  - assets/osap-gnss.js
+  - assets/osap-darkships.js
+  - assets/osap-darkfleet.js
+  - assets/osap-planeref.js
+  - assets/osap-planeref-lib.js
+  - assets/osap-tipcue.js
+  - assets/osap-tipcue-lib.js
+  - assets/osap-answerkey.js
+  - assets/osap-msscore.js
+  - assets/osap-idtricks.js
+  - assets/osap-thinning.js
+  - assets/osap-exercues.js
+  - assets/osap-jamloc.js
+  - assets/osap-airdark.js
+  - assets/osap-satplanes.js
+  - assets/osap-planes-lib.js
+  - assets/osap-planes-worker.js
+  - assets/osap-planes-proof.js
+  - assets/osap-ugf.js
+  - assets/osap-ugf-data.js
+  - assets/osap-quiet.js
+  - assets/osap-ownerfree.js
+  - assets/osap-seis.js
+  - assets/osap-trackday.js

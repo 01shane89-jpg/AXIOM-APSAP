@@ -20,7 +20,7 @@ import { LOCKED } from "./locked.mjs";
 export const FIX = "osap-qa-fix/1";
 export const REPO = "01shane89-jpg/AXIOM-APSAP";
 export const SUMMARY_MIN = 8, SUMMARY_MAX = 240, VERDICT_TEXT_MAX = 500;
-export const REPLY_STATUSES = ["not-a-bug", "answered", "duplicate", "cant-reproduce", "needs-shane", "later"];
+export const REPLY_STATUSES = ["not-a-bug", "answered", "duplicate", "cant-reproduce", "needs-owner", "later"];
 export const VERDICTS = ["held", "broken"];
 export const EVENTS_MAX = 3000;
 export const PR_RECHECK_MS = 10 * 60e3; // a pull request that is not final is read from GitHub at most every 10 minutes
@@ -113,7 +113,7 @@ const REPLY_WORDS = {
   answered: "Answered.",
   duplicate: "Same problem as another note; it is followed there.",
   "cant-reproduce": "Could not make it happen. If you see it again, add a note with the steps.",
-  "needs-shane": "Waiting for owner to decide.",
+  "needs-owner": "Waiting for owner to decide.",
   later: "Noted for later; not fixed yet.",
 };
 
@@ -129,7 +129,9 @@ export function noteStatus(events, prs) {
   const last = ev[ev.length - 1];
   if (!last) return { status: "new", open: true, text: "Not looked at yet.", canVerify: false, history };
   if (last.type === "reply") {
-    return { status: last.status, open: false, text: REPLY_WORDS[last.status] + " " + last.summary, canVerify: false, summary: last.summary, history };
+    /* replies saved before 19 Dec 2026 used an older "needs-..." name for "needs-owner" */
+    const st = /^needs-/.test(last.status) ? "needs-owner" : last.status;
+    return { status: st, open: false, text: REPLY_WORDS[st] + " " + last.summary, canVerify: false, summary: last.summary, history };
   }
   if (last.type === "verdict") {
     if (last.verdict === "held") return { status: "fix-held", open: false, text: "Fix held (checked by " + last.by + ", " + zulu(last.at) + ").", canVerify: false, pr: last.pr, history };

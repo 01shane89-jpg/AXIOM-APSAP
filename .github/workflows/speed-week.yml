@@ -1,7 +1,7 @@
-# Weekly speed run (rules speedweek-v1, Shane 18 Dec 2026 "Do it"): how fast OSAP opens and answers a tap on a phone profile,
+# Weekly speed run (rules speedweek-v1, owner 18 Dec 2026 "Do it"): how fast OSAP opens and answers a tap on a phone profile,
 # this week's main against main of 7 days ago, on the same machine, turn about (tools/speed_week.mjs, tools/speed_week_lib.mjs).
 # Red when anything got 15 % and a floor slower, or did not finish. First it proves it can fire: a planted slowdown on a copy of
-# this week's build must come out red (Shane 16 Dec 2026: every detector proves it can fire, else red).
+# this week's build must come out red (owner 16 Dec 2026: every detector proves it can fire, else red).
 # The weekly Claude speed run reads the speed-week artifact, then fixes the single slowest thing in one PR.
 # Writes nothing to the repository.
 name: Weekly speed run
