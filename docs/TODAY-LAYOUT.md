@@ -21,4 +21,5 @@ Planned next steps: a coverage bar on every story, then a jump bar under the hea
 
 Each story's picture loads through `/api/pic?u=<outlet picture>` (netlify/edge-functions/osap-pic.js). The relay's answer
 carries `Netlify-Vary: query=u` so the CDN keeps each picture under its own address. Without it the CDN kept one copy for
-every `u`, and every story on Today showed the same picture (19 Dec 2026, PR #1295; tests/picrelay.test.mjs checks the header).
+every `u`, and every story on Today showed the same picture (19 Dec 2026, PR #1295; tests/picrelay.test.mjs checks the header). The page asks for `/api/pic?v=2&u=...`
+(PR #1297): the new address makes browsers drop the wrong copies they had saved for a day.
