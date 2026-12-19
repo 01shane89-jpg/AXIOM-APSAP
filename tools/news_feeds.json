@@ -378,6 +378,7 @@
     {"cc":"sd","outlet":"Dabanga","url":"https://www.dabangasudan.org/en/all-news/feed","lang":"en"},
     {"cc":"sd","outlet":"Radio Tamazuj","url":"https://www.radiotamazuj.org/en/rss","lang":"en"},
     {"cc":"sd","outlet":"Sudan War Monitor","url":"https://sudanwarmonitor.com/feed","lang":"en"},
+    {"cc":"sd","outlet":"Radio Dabanga (Arabic)","url":"https://www.dabangasudan.org/ar/feed","lang":"ar"},
     {"cc":"se","outlet":"The Local Sweden","url":"https://feeds.thelocal.com/rss/se","lang":"en"},
     {"cc":"se","outlet":"Radio Sweden","url":"https://api.sr.se/api/rss/program/2054","lang":"en"},
     {"cc":"sg","outlet":"CNA","url":"https://www.channelnewsasia.com/rssfeeds/8395986","lang":"en"},
