@@ -1,4 +1,4 @@
-window.OSAP_BILLS_IX={"asof":"2026-12-18 20:43Z","congress":119,"rows":[
+window.OSAP_BILLS_IX={"asof":"2026-12-19 10:56Z","congress":119,"rows":[
 ["hr1","H.R. 1","An act to provide for reconciliation pursuant to title II of H. Con. Res. 14.","One Big Beautiful Bill Act","law","2025-07-04","Became Public Law No: 119-21."],
 ["hr2","H.R. 2","Reserved for the Speaker.","","intro","2025-01-03",""],
 ["hr3","H.R. 3","Reserved for the Speaker.","","intro","2025-01-03",""],
@@ -7610,7 +7610,7 @@ window.OSAP_BILLS_IX={"asof":"2026-12-18 20:43Z","congress":119,"rows":[
 ["hr7615","H.R. 7615","RELIEF Act","","committee","2026-02-20","Referred to the House Committee on Ways and Means."],
 ["hr7616","H.R. 7616","Transatlantic Academic Security and Risk Mitigation Act","","committee","2026-02-20","Ordered to be Reported by the Yeas and Nays: 27 - 19."],
 ["hr7617","H.R. 7617","To provide funding for administrative expenses of the Department of Homeland Security during any lapse in appropriations during fiscal year 2026, to require that the Department be responsive to congr…","","committee","2026-02-20","Referred to the House Committee on Appropriations."],
-["hr7618","H.R. 7618","American Battlefield Protection Program Amendments Act of 2026","","passed-both","2026-12-11","Message on Senate action sent to the House."],
+["hr7618","H.R. 7618","American Battlefield Protection Program Amendments Act of 2026","","president","2026-12-18","Presented to President."],
 ["hr7619","H.R. 7619","Keep Jobs in California Act of 2026","","committee","2026-02-20","Referred to the House Committee on the Judiciary."],
 ["hr7620","H.R. 7620","CHEERS Act of 2026","","committee","2026-02-20","Referred to the House Committee on Ways and Means."],
 ["hr7621","H.R. 7621","Stop ICE Election Militarization Act","","committee","2026-02-20","Referred to the House Committee on the Judiciary."],
@@ -14001,7 +14001,7 @@ window.OSAP_BILLS_IX={"asof":"2026-12-18 20:43Z","congress":119,"rows":[
 ["s2434","S. 2434","A bill to amend the Dayton Aviation Heritage Preservation Act of 1992 to adjust the boundary of the Dayton Aviation Heritage National Historical Park, and for other purposes.","","passed-s","2026-11-10","Held at the desk."],
 ["s2435","S. 2435","Fighting Fibers Act of 2025","","intro","2025-07-24","Read twice and referred to the Committee on Commerce, Science, and Transportation."],
 ["s2436","S. 2436","Healthy H2O Act","","intro","2025-07-24","Read twice and referred to the Committee on Agriculture, Nutrition, and Forestry."],
-["s2437","S. 2437","Snow Water Supply Forecasting Program Reauthorization Act of 2026","","passed-both","2026-12-16","Motion to reconsider laid on the table Agreed to without objection."],
+["s2437","S. 2437","Snow Water Supply Forecasting Program Reauthorization Act of 2026","","president","2026-12-18","Presented to President."],
 ["s2438","S. 2438","Transformation to Competitive Integrated Employment Act","","intro","2025-07-24","Read twice and referred to the Committee on Health, Education, Labor, and Pensions."],
 ["s2439","S. 2439","Resident Physician Shortage Reduction Act of 2025","","intro","2025-07-24","Read twice and referred to the Committee on Finance."],
 ["s2440","S. 2440","A bill to direct the Secretary of Agriculture to convey certain National Forest System land located in Franklin County, Mississippi, and for other purposes.","","passed-s","2026-12-17","Held at the desk."],
@@ -15573,7 +15573,7 @@ window.OSAP_BILLS_IX={"asof":"2026-12-18 20:43Z","congress":119,"rows":[
 ["s4006","S. 4006","Fair Housing for Survivors Act of 2026","","intro","2026-03-05","Read twice and referred to the Committee on Banking, Housing, and Urban Affairs."],
 ["s4007","S. 4007","Family Grocery and Farmer Relief Act","","intro","2026-03-05","Read twice and referred to the Committee on the Judiciary. (text: CR S883-887)"],
 ["s4008","S. 4008","Promoting Dental Health Act","","intro","2026-03-05","Read twice and referred to the Committee on Health, Education, Labor, and Pensions. (text: CR S887)"],
-["s4009","S. 4009","Falun Gong and Victims of Forced Organ Harvesting Protection Act","","passed-both","2026-12-16","Motion to reconsider laid on the table Agreed to without objection."],
+["s4009","S. 4009","Falun Gong and Victims of Forced Organ Harvesting Protection Act","","president","2026-12-18","Presented to President."],
 ["s4010","S. 4010","21st Century Worker Act","","intro","2026-03-05","Read twice and referred to the Committee on Finance."],
 ["s4011","S. 4011","Tropical Forest and Coral Reef Conservation Reauthorization Act of 2026","","intro","2026-03-05","Read twice and referred to the Committee on Foreign Relations."],
 ["s4012","S. 4012","Fiscal Commission Act","","intro","2026-03-05","Read twice and referred to the Committee on Rules and Administration."],
