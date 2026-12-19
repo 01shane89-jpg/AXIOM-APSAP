@@ -621,7 +621,7 @@
     ".tdbrand{display:flex;flex-direction:column;flex:1;min-width:150px}.tdbrand b{font-size:22px;line-height:1.1}" +
     ".tdcc select{font:inherit;font-size:15px;min-height:40px;max-width:60vw;padding:4px 8px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--ink)}" +
     ".tdvh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}" +
-    ".tdloc[aria-pressed=true]{border-color:#1a73e8;color:#1a73e8}.tdmap,.tdloc,.tdlink,.tdhome button,.tdplaces button{font:inherit;cursor:pointer;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:6px;min-height:40px;padding:6px 12px}" +
+    ".tdloc[aria-pressed=true]{border-color:#1a73e8;color:#1a73e8}:root[data-map=grey] .tdloc[aria-pressed=true],:root[data-map=dark] .tdloc[aria-pressed=true]{border-color:#8ab4f8;color:#8ab4f8}.tdmap,.tdloc,.tdlink,.tdhome button,.tdplaces button{font:inherit;cursor:pointer;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:6px;min-height:40px;padding:6px 12px}" +
     /* the account chip and the Settings gear, at the end of the header row */
     ".tdacct,.tdset{font:inherit;cursor:pointer;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:6px;min-height:40px;padding:4px 10px;display:inline-flex;align-items:center;gap:6px;max-width:100%;box-sizing:border-box}" +
     ".tdau{font-weight:600;max-width:14ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tdat{font-size:12px;color:var(--muted);border:1px solid var(--line);border-radius:9px;padding:0 7px;line-height:18px}" +
