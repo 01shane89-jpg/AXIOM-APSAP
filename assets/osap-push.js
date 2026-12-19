@@ -124,11 +124,25 @@
     return '<b style="color:#c62828">Flash self-test failed on ' + esc(day(p.at)) + ":</b> recorded reports of a bombing no longer raise a FLASH, so a quiet channel proves nothing." +
       (p.last_ok ? " Last proved able to fire on " + esc(day(p.last_ok)) + "." : "");
   }
+  /* the same for the area check (tools/area_proof.mjs, run daily by .github/workflows/proof-area.yml): a new report inside a
+     watched area must be caught, one outside it and one older than 7 days left out. Shown on watches with an area only. */
+  var AREAPROOF;
+  function areaProofLine() {
+    var p = AREAPROOF;
+    if (!p || p.schema !== "osap-area-proof/1") return "";
+    if (p.ok) return "Area check last proved on " + esc(day(p.at)) + ": a test report placed inside a watched area is caught, and one outside it is left out.";
+    return '<b style="color:#c62828">Area self-test failed on ' + esc(day(p.at)) + ":</b> the area check no longer catches a test report placed inside a watched area, or lets one outside it through, so a quiet area proves nothing." +
+      (p.last_ok ? " Last proved on " + esc(day(p.last_ok)) + "." : "");
+  }
   function loadProof() {
-    PROOF = null;
+    PROOF = null; AREAPROOF = null;
     fetch("data/live/flash-proof.json", { cache: "no-cache" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (o) {
       PROOF = o && typeof o === "object" ? o : null;
       var s = document.getElementById("push-flashproof"); if (s) s.innerHTML = proofLine();
+    }).catch(function () {});
+    fetch("data/live/area-proof.json", { cache: "no-cache" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (o) {
+      AREAPROOF = o && typeof o === "object" ? o : null;
+      var s = document.getElementById("push-areaproof"); if (s) s.innerHTML = areaProofLine();
     }).catch(function () {});
   }
   function myTz() { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || undefined; } catch (e) { return undefined; } }
@@ -176,7 +190,8 @@
       '<span class="obs">Once a day, from 0600 your time, one alert sums up the countries your push watches are on: what matched in the last 24 hours' +
       (LIM && LIM.plan === "full" ? ", with the top line of OSAP's daily summary" : "") + ".</span></p>" +
       "<p>Keeps the watch on OSAP's server. OSAP then checks it within about a minute of new data arriving " +
-      "and sends new matching reports from the last 48 hours: one alert per event, up to 3 per check, then a count.</p>" +
+      "and sends new matching reports from the last 48 hours: one alert per event, up to 3 per check, then a count." +
+      (w.area ? '<span class="obs" id="push-areaproof" role="status" style="display:block;margin-top:4px">' + areaProofLine() + "</span>" : "") + "</p>" +
       '<p class="pushflash"><label><input type="checkbox" id="push-flash" data-push-flash' + (flashOf(id) ? " checked" : "") + "> <b>Flash alerts only</b></label><br>" +
       '<span class="obs">Flash alerts are reported events that pass the OSAP word check for attacks, deaths, explosions, curfews, evacuations and the like, carried by an official source or by two or more different sources. The word check does not judge how serious an event is. ' +
       "They come first, marked FLASH, at ntfy's loudest setting, whether or not this is ticked. Ticked, the watch sends nothing else. A reported event first sent on one source gets one update when more sources report it.</span>" +

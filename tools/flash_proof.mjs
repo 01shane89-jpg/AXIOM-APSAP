@@ -45,13 +45,18 @@ export const stamp = (ms) => new Date(ms).toISOString().slice(0, 16);
 /** The news items to lay into the country's file: each planted headline as tools/flash_news.mjs would have made it, dated
     `ago` minutes before now. Links are on a reserved .invalid host, so a planted item can never be mistaken for a real report. */
 export function plantedItems(fx, now = Date.now()) {
-  const one = (p, i, kind) => ({
-    title: p.title, title_en: p.title, summary: p.summary || "", summary_en: p.summary || "", mt: null,
-    date: stamp(now - (p.ago == null ? 10 : p.ago) * 6e4), link: `https://planted.osap.invalid/${kind}/${i}`,
-    outlet: p.outlet, lang: "en", via: "RSS", state: false, sum_rel: "keep",
-    geo: fx.geo ? { n: fx.geo.n, la: fx.geo.la, lo: fx.geo.lo, p: fx.geo.p || "city" } : null,
-  });
+  const one = (p, i, kind) => plantItem(p, `${kind}/${i}`, fx.geo, now);
   return { pos: fx.positive.map((p, i) => one(p, i, "pos")), neg: (fx.negative || []).map((p, i) => one(p, i, "neg")) };
+}
+/** One planted headline as a news item (also used by tools/area_proof.mjs). p.geo, when given, wins over the case's geo. */
+export function plantItem(p, id, geo, now = Date.now()) {
+  const g = p.geo || geo;
+  return {
+    title: p.title, title_en: p.title, summary: p.summary || "", summary_en: p.summary || "", mt: null,
+    date: stamp(now - (p.ago == null ? 10 : p.ago) * 6e4), link: `https://planted.osap.invalid/${id}`,
+    outlet: p.outlet, lang: "en", via: "RSS", state: false, sum_rel: "keep",
+    geo: g ? { n: g.n, la: g.la, lo: g.lo, p: g.p || "city" } : null,
+  };
 }
 
 /** Judge what the page matched. ms: OSAP_WATCH.matches() rows; planted: plantedItems(). Returns { ok, checks: [{ ok, what }] } */
@@ -94,8 +99,9 @@ function serve(root, newsCc, addItems) {
   return new Promise((r) => srv.listen(0, "127.0.0.1", () => r(srv)));
 }
 
-/** Open the country page with the planted items and return OSAP_WATCH.matches() for a watch on the whole country. */
-export async function runPage(fx, planted, root = ROOT) {
+/** Open the country page with the planted items and return OSAP_WATCH.matches() for a watch on the whole country, or, when
+    `watches` (a list of watch rules) is given, one matches() list per watch, in order (tools/area_proof.mjs). */
+export async function runPage(fx, planted, root = ROOT, watches) {
   const { chromium } = loadPlaywright();
   const srv = await serve(root, fx.cc, planted.pos.concat(planted.neg)), port = srv.address().port;
   const opts = {}, chrome = process.env.CHROME_PATH || ["/usr/bin/google-chrome", "/opt/pw-browsers/chromium"].find((p) => fs.existsSync(p));
@@ -114,7 +120,9 @@ export async function runPage(fx, planted, root = ROOT) {
       const n = await p.evaluate(() => (window.TSAP.records || []).length);
       same = n === last ? same + 1 : 0; last = n; await p.waitForTimeout(400);
     }
-    return await p.evaluate(() => window.OSAP_WATCH.matches({ layers: [], kw: [], minSev: 1 }));
+    const ws = watches || [{ layers: [], kw: [], minSev: 1 }];
+    const res = await p.evaluate((ws) => ws.map((w) => window.OSAP_WATCH.matches(w)), ws);
+    return watches ? res : res[0];
   } finally { await browser.close(); srv.close(); }
 }
 

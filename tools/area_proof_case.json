@@ -1,0 +1,16 @@
+{
+ "schema": "osap-area-proof-case/1",
+ "id": "ph-marawi-area-20km",
+ "note": "Planted case for area change alerts. The watch is a 20 km circle round Marawi, drawn as the Watch dialog's 'Around a city or place' draws it (a 64-point circle). INSIDE must be matched by the area watch; OUTSIDE (Manila, same country, same day) must be matched by a whole-country watch but never by the area watch; STALE (inside, older than the watch's 7-day window) must not be matched. The headlines are constructed for this test, not real reports; links are on a reserved .invalid host and dates are moved to each run. Used by tools/area_proof.mjs only; never shown in the app.",
+ "cc": "ph",
+ "area": { "n": "Marawi", "c": [7.9986, 124.2928], "km": 20 },
+ "inside": [
+  { "outlet": "Planted test outlet A", "ago": 12, "geo": { "n": "Marawi", "la": 8.0034, "lo": 124.2839, "p": "city" }, "title": "Road to the provincial capitol closed for repairs after landslide", "summary": "Provincial engineers closed a road near the capitol complex for repairs after a small landslide, officials said." }
+ ],
+ "outside": [
+  { "outlet": "Planted test outlet B", "ago": 11, "geo": { "n": "Manila", "la": 14.5995, "lo": 120.9842, "p": "city" }, "title": "Port authority reopens container terminal gate after repairs", "summary": "The port authority reopened a container terminal gate in Manila after repairs to its scanners, officials said." }
+ ],
+ "stale": [
+  { "outlet": "Planted test outlet C", "ago": 12960, "geo": { "n": "Marawi", "la": 7.9951, "lo": 124.3012, "p": "city" }, "title": "Water district schedules maintenance outage for city mains", "summary": "The city water district scheduled a maintenance outage for its mains, officials said." }
+ ]
+}
