@@ -1,1 +1,1 @@
-window.ASAP_SANC_CC={"cc":"uy","asof":"2026-12-19 04:13Z","items":[{"id":"26588","n":"BANCO BANDES URUGUAY S.A.","t":"entity","p":"VENEZUELA-EO13850","ccs":["uy"]},{"id":"55550","n":"PERFECT DAY CO SA","t":"entity","p":"NPWMD; IFSR","ccs":["uy"]}]};
+window.ASAP_SANC_CC={"cc":"uy","asof":"2026-12-19 04:20Z","items":[{"id":"26588","n":"BANCO BANDES URUGUAY S.A.","t":"entity","p":"VENEZUELA-EO13850","ccs":["uy"]},{"id":"55550","n":"PERFECT DAY CO SA","t":"entity","p":"NPWMD; IFSR","ccs":["uy"]}]};
