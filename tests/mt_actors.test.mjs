@@ -24,6 +24,10 @@ t("Russian: IRGC read as Islamic State, Ukraine's HUR as Russia's GRU, the Feder
   // Macedonian СВР is a police sector, not Russia's SVR: not listed
   assert.equal(actorLost("СВР Битола: Уапсено лицето", "Bitola Police: Person Arrested"), "");
 });
+t("Arabic: Sudan's former prime minister Hamdok written as 'Hamad' (Radio Dabanga, 19 Dec 2026)", () => {
+  assert.match(actorLost("حمدوك يعلن المجاعة ويطلب العون الدولي لإنقاذ الأرواح", "Hamad declares famine and calls for international aid to save lives"), /Hamdok/);
+  assert.equal(actorLost("حمدوك يعلن المجاعة ويطلب العون الدولي لإنقاذ الأرواح", "Hamdok declares famine and calls for international aid to save lives"), "");
+});
 t("Arabic: the Houthis' own strike written as Saudi Arabia's, drones as vehicles, the RSF as 'quick support'", () => {
   assert.match(actorLost("الحوثيون يعلنون استهداف الرياض ولحج بصواريخ باليستية", "Saudi Arabia launches ballistic missiles at Yemen"), /Houthis/);
   assert.equal(actorLost("الحوثيون يعلنون استهداف الرياض ولحج بصواريخ باليستية", "Houthis say they targeted Riyadh and Lahj with ballistic missiles"), "");

@@ -4,7 +4,7 @@
 // Usage: node tests/conflict_sudan_feeds.test.mjs
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import { conflictFits, itemLang } from "../tools/conflict_lib.mjs";
+import { conflictFits, itemLang, mergeReport } from "../tools/conflict_lib.mjs";
 
 const cfg = JSON.parse(fs.readFileSync(new URL("../tools/conflicts.json", import.meta.url), "utf8"));
 const sd = cfg.conflicts.find((c) => c.id === "sudan");
@@ -43,4 +43,26 @@ assert.equal(itemLang("en", "SAF drone strikes kill 16 civilians in West Kordofa
 assert.equal(itemLang("en", "RSF: الدعم السريع يعلن السيطرة"), "ar");
 assert.equal(itemLang("fr", "سقوط قتلى"), "fr");
 assert.equal(itemLang("en", ""), "en");
+// 19 Dec 2026 SITREP: reports the tab still missed
+// Radio Tamazuj writes "Rosseires" and names the Nuba Mountains without a state
+assert.ok(fits("Hausa, Kenana clashes leave one dead in northern Rosseires", false, T));
+assert.ok(fits("Fire destroys homes in Nuba Mountains Amdalo camp after attack", false, T));
+// displacement in Arabic counts as a security report, like "displaced" in English
+assert.ok(fits("نزوح 225 شخصا من مدينة القضارف بشرق السودان", true));
+// an outlet's own copy of a report is kept over a search copy of the same link (the sold version strips search copies)
+{
+  const link = "https://www.dabangasudan.org/ar/all-news/article/yarda";
+  const own = { title: "القوات المسلحة تعلن صد هجوم على منطقة ياردا بالنيل الأزرق", link, feed: "dabanga-ar", via: "RSS", lang: "ar" };
+  const bing = { title: own.title, link, feed: "bing-ar-2", via: "search", nc: true, lang: "ar" };
+  let held = mergeReport(undefined, own, "S1");
+  held = mergeReport(held, bing, "S1");
+  assert.equal(held.feed, "dabanga-ar"); assert.ok(!held.nc);
+  // a search copy held from an earlier run is replaced by the outlet's own copy, with no nc left on it
+  const fromSearch = mergeReport(undefined, bing, "S0");
+  const fixed = mergeReport(fromSearch, own, "S1");
+  assert.equal(fixed.feed, "dabanga-ar"); assert.equal(fixed.via, "RSS"); assert.ok(!("nc" in fixed)); assert.equal(fixed.first_seen, "S0");
+  // two copies from the outlet's own feeds merge as before
+  const again = mergeReport(held, { ...own, title_en: "Army says it repelled an attack on Yarda" }, "S2");
+  assert.equal(again.title_en, "Army says it repelled an attack on Yarda"); assert.equal(again.first_seen, "S1");
+}
 console.log("conflict Sudan feeds ok");
