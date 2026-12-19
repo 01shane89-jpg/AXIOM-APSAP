@@ -473,8 +473,9 @@
   /* Go to map (owner 2026-12-19: "have Axiom open to the today page- but make sure the go to map button is very visible"): the
      first button after the title, larger than the rest, with a map mark and its own bright blue (white on #0b57d0 is 6.6:1)
      so it never reads as one more dark-blue action like Search. The header row is sticky, so it stays on screen while Today
-     scrolls. On a phone it takes a full row of its own under the title. */
-  var GOMAP = '<button type="button" class="tdgomap" data-go="map" title="Go to the map for this country">' +
+     scrolls. On a phone it takes a full row of its own under the title. It keeps the old "Open map" class, tdmap, so scripts
+     that leave Today with document.querySelector(".tdmap") still find it first (the news Search button is also .tdmap). */
+  var GOMAP = '<button type="button" class="tdmap tdgomap" data-go="map" title="Go to the map for this country">' +
     '<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">' +
     '<path d="M9 4 3 6.5v13.5l6-2.5 6 2.5 6-2.5V4l-6 2.5z"/><path d="M9 4v13.5M15 6.5V20"/></svg><span>Go to map</span><span class="tdgoar" aria-hidden="true">&rarr;</span></button>';
   var box = null, open = false, tick = 0, gofloat = null, floatRaf = 0;

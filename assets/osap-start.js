@@ -32,7 +32,8 @@
   }, true);
   if (/[?&](watchscan|wopen)=/.test(location.search)) return;
   function ls(k) { try { return JSON.parse(localStorage.getItem(k) || "null"); } catch (e) { return null; } }
-  /* the start screen chosen in Today's footer: stored as JSON ("\"map\""); a bare map (older settings, scripts) counts too */
+  /* Map chosen as the start screen keeps Today closed. Today's footer stores it as JSON ("\"map\""); a bare map (as many headless
+     checks seed it) also keeps Today closed, but only the JSON choice keeps the link's tab below, as before 2026-12-19 */
   function homeMap() { var v = null; try { v = localStorage.getItem("osap-home"); } catch (e) {} return v === "map" || v === '"map"'; }
   cover();
   var was = null;
@@ -72,7 +73,7 @@
     return mine || (last && (!pins.length || pins.indexOf(last) >= 0) ? last : pins[0] || "") || "ww";
   }
   if (was == null) {
-    var cc = startCc(), home = homeMap();
+    var cc = startCc(), home = ls("osap-home") === "map";
     /* Today start screen: the tab part is dropped (Today covers it). "Map" start screen: keep the tab the link names */
     var tab = !home ? "timeline" : h0.length > 1 ? h0[1] || "timeline" : /^[a-z][a-z0-9-]{1,30}$/.test(h0[0] || "") ? h0[0] : "timeline";
     /* a link that names a country on the Map start screen is left exactly as it is (Thailand's is written the page's own
