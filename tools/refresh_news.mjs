@@ -7,7 +7,7 @@ import fs from "node:fs";
 import { translateAll, saveCache, seed } from "./translate.mjs";
 import { updateHistory, storedTranslations } from "./history.mjs";
 import { parseFeed, parseList } from "./feedparse.mjs";
-import { loadPics, savePics, fillPics, readPage } from "./news_pics.mjs";
+import { loadPics, savePics, fillPics, readPage, dropSharedPics } from "./news_pics.mjs";
 import { loadDates, saveDates, fillPageDates, indexSearchRows } from "./news_pagedate.mjs";
 import { ADAPTERS, ADAPTER_V } from "./news_adapters.mjs";
 import { getFeed, robotsAllow, unwrap } from "./news_fetch.mjs";
@@ -276,7 +276,9 @@ const OG_MAX = Number(process.env.OG_MAX || 400);
   for (const i of flat) if (i.img && i.link) cache.set(i.link, [i.img, day]);
   for (const i of flat) if (!i.img && i.link && seenImg.has(i.link)) i.img = seenImg.get(i.link);
   const r = await fillPics(flat, cache, OG_MAX);
-  console.log("article-page pictures:", r.cached, "from the picture cache,", r.found, "new of", r.read, "pages read; cache", savePics(cache), "links; timing", took(t1));
+  // an outlet's one share card on many articles is not the story's picture (tools/news_pics.mjs dropSharedPics)
+  const shared = dropSharedPics(flat);
+  console.log("article-page pictures:", r.cached, "from the picture cache,", r.found, "new of", r.read, "pages read;", shared, "site-wide share cards left off; cache", savePics(cache), "links; timing", took(t1));
 }
 const all = [...new Set(Object.values(items).flat())];
 // The model translates about 400 texts a run and the cache holds 6,000, so with every country's outlets the order matters:

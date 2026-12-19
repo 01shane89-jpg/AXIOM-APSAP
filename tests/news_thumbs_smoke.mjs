@@ -34,6 +34,9 @@ data.items.us.unshift(
 let k = 0;
 // a real headline that matches the violent check below always gets a picture that loads, so live data never decides the result
 for (const i of data.items.us) { k++; i.img = /^(Death toll rises after building collapse|Gunman opens fire at Texas mall)/.test(i.title || "") ? "https://pics.test/" + k + ".svg" : k === 5 ? "http://pics.test/insecure.jpg" : k % 7 === 0 ? "https://broken.test/" + k + ".jpg" : "https://pics.test/" + k + ".svg"; }
+// one outlet's site-wide share card on three different articles (QA note 19 Dec 2026: the same picture on every headline):
+// it is not a picture of any of them, so none of the three shows it
+for (let j = 1; j <= 3; j++) data.items.us.unshift({ title: "White House statement on budget talks number " + j + " in Washington", date: now, link: "https://example.org/wh" + j, outlet: "Test Outlet W", lang: "en", via: "RSS", state: false, title_en: "White House statement on budget talks number " + j + " in Washington", img: "https://pics.test/share-card-999.svg" });
 const body = "window.ASAP_NEWS=" + JSON.stringify(data) + ";\n";
 const svg = (n) => `<svg xmlns="http://www.w3.org/2000/svg" width="240" height="160"><defs><linearGradient id="g" x2="1" y2="1"><stop offset="0" stop-color="hsl(${(n * 47) % 360},45%,42%)"/><stop offset="1" stop-color="hsl(${(n * 47 + 60) % 360},40%,22%)"/></linearGradient></defs><rect width="240" height="160" fill="url(#g)"/><circle cx="170" cy="55" r="22" fill="rgba(255,255,255,.35)"/><path d="M0 160 L70 80 L120 125 L160 95 L240 160Z" fill="rgba(0,0,0,.3)"/></svg>`;
 
@@ -61,11 +64,13 @@ await p.waitForTimeout(1500);
 
 const recs = await p.evaluate(() => {
   const R = window.TSAP.records.filter((r) => r.news);
-  return { n: R.length, img: R.filter((r) => r.img).length, http: R.some((r) => /^http:/.test(r.img || "")), gun: R.find((r) => /^Gunman opens fire/.test(r.title)) || null };
+  return { n: R.length, img: R.filter((r) => r.img).length, http: R.some((r) => /^http:/.test(r.img || "")), gun: R.find((r) => /^Gunman opens fire/.test(r.title)) || null,
+    card: R.filter((r) => /^White House statement on budget talks number/.test(r.title)).map((r) => r.img || "") };
 });
 ok(recs.img > 10, `news records carry the outlet's picture link (${recs.img} of ${recs.n})`);
 ok(!recs.http, "an http picture link is refused");
 ok(recs.gun && /^https:\/\/pics\.test\//.test(recs.gun.img || ""), "a shooting headline keeps its picture (nothing withheld)");
+ok(recs.card.length === 3 && recs.card.every((u) => !u), `a share card on 3 different articles is shown on none of them (${recs.card.filter(Boolean).length} of ${recs.card.length} kept it)`);
 
 const g = await p.evaluate(() => {
   const rows = [...document.querySelectorAll(".tdnews .tdst")];
@@ -78,6 +83,7 @@ const g = await p.evaluate(() => {
 });
 const withPic = g.rows.filter((r) => r.pic);
 console.log("  rows:", g.rows.map((r) => (r.pic ? "[pic] " : "[none] ") + r.t.slice(0, 50)).join(" | "));
+ok(!withPic.some((r) => /share-card/.test(decodeURIComponent(r.src))), "no Top stories row shows the share card");
 ok(withPic.length >= 2, `Top stories show the outlet's picture (${withPic.length} of ${g.rows.length} rows)`);
 ok(withPic.filter((r) => !r.lead).every((r) => r.w === 96 && r.h === 72), "each picture after the lead sits in a fixed 96 x 72 box");
 ok(g.rows.length > 0 && g.rows[0].lead && g.rows.filter((r) => r.lead).length === 1, "the first story leads, and only the first");

@@ -6597,6 +6597,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
     histN[layer] = older.length;
     var all = cur.concat(older);
     if (layer === "news") all = sameStory(all);
+    var shared = layer === "news" ? sharedPics(all) : {};
     /* social posts the refresh job's relevance rules left out (tools/social_relevance.mjs marks them left_out: sport, entertainment,
        lifestyle, or no security, politics, crime, disaster or economy word) stay off the list and the map until "Show left-out posts" */
     if (layer === "social") {
@@ -6627,7 +6628,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
         lat: pl ? pl.lat : null, lon: pl ? pl.lon : null, prec: pl ? pl.prec || "approx" : "none", sev: 1, src: s, url: i.link, issued: i.date, recorded: w.asof,
         thumb: /^https:\/\/i\.ytimg\.com\/vi\/[\w-]{11}\/[a-z]+\.jpg$/.test(i.thumb || "") ? i.thumb : undefined, st: i.st || undefined,
         /* the outlet's own picture (its feed's thumbnail or the article's og:image), linked, never stored */
-        img: layer === "news" && /^https:\/\/[^\s<>"']{8,600}$/.test(i.img || "") ? i.img : undefined,
+        img: layer === "news" && /^https:\/\/[^\s<>"']{8,600}$/.test(i.img || "") && !shared[i.img] ? i.img : undefined,
         leftOut: layer === "social" && i.left_out ? String(i.left_out) : undefined };
       if (i.ai) {
         rec.cat = "Official video transcript"; rec.aiTr = String(i.ai);
@@ -6639,6 +6640,15 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
     });
     R.sort(function (a, b) { return a.ts < b.ts ? 1 : (a.ts > b.ts ? -1 : 0); });
     if (window.TSAP) window.TSAP.records = R;
+  }
+  /* an outlet's site-wide share card (one picture address on 3 or more different articles, such as a "Social Share Card" logo) is
+     not a picture of the story, so no headline shows it: the same rule as tools/news_pics.mjs dropSharedPics, here so items kept
+     in the feed history from before that rule lose it too (QA note 19 Dec 2026: "It is using the same picture for every news headline") */
+  function sharedPics(list) {
+    var by = {}, out = {};
+    list.forEach(function (i) { if (i && i.img && i.link) { var b = by[i.img] || (by[i.img] = {}); b[storyLinkKey(i.link)] = 1; } });
+    Object.keys(by).forEach(function (u) { if (Object.keys(by[u]).length >= 3) out[u] = 1; });
+    return out;
   }
   /* one copy per news story, as tools/news_dedupe.mjs does in the refresh job: the same article under a link that differs only by
      tracking tags, "www." or "/amp", or the same headline (5 words or more) within 3 days. The newer copy is kept. */
