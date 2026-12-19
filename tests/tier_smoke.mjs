@@ -88,6 +88,7 @@ const server = createServer(async (req, res) => {
   if (p === "api/osap-codes") return send(res, await CODES(R));
   if (p === "api/osap-reviews") return send(res, await REVIEWS(R));
   if (p === "api/osap-qa") return send(res, await QA(R));
+  if (p === "api/osap-delete-account") return send(res, await DELETE(R));
   // the owner-only app files (netlify/edge-functions/osap-locked.js): 404 for every account but the owner's, as on the live site
   if (lockedAsset(p)) {
     const t = (/nf_jwt=([^;]+)/.exec(req.headers.cookie || "") || [])[1], who = users[t] || users[ALIAS[t]];
@@ -116,6 +117,12 @@ const reviewsFn = await import("../netlify/functions/osap-reviews.mjs"), REVIEWS
 const reviewStore = (await import("./codes_store.mjs")).memoryStore(); reviewsFn.useStore(() => reviewStore);
 const qaFn = await import("../netlify/functions/osap-qa.mjs"), QA = qaFn.default;
 const qaStore = (await import("./codes_store.mjs")).memoryStore(); qaFn.useStore(() => qaStore);
+const delFn = await import("../netlify/functions/osap-delete-account.mjs"), DELETE = delFn.default;
+const delStores = { teams: (await import("./codes_store.mjs")).memoryStore(), cases: (await import("./codes_store.mjs")).memoryStore(), deletions: (await import("./codes_store.mjs")).memoryStore() };
+const deletedIds = [];
+delFn.useStores(() => delStores); delFn.useEnv((k) => env[k]);
+delFn.useIdentity(() => ({ deleteUser: async (id) => { deletedIds.push(id); for (const t in users) if (users[t].id === id) delete users[t]; } }));
+delFn.useWho(async (req) => { const t = (req.headers.get("authorization") || "").replace(/^Bearer /, ""); return users[t] || users[ALIAS[t]] || null; });
 
 const browser = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {});
 let fails = 0;
@@ -850,6 +857,36 @@ env.STRIPE_SECRET_KEY = "sk_test_planlink"; env.STRIPE_PRICE_FULL = "price_full_
   await p.reload(); await p.waitForTimeout(6000);
   ok(!/followed a link/.test(((await wall(p)) || {}).text || "") && (await p.evaluate(() => localStorage.getItem("osap-plan-link"))) === null, "plan link: a link kept more than 3 days is dropped");
   ok(errors.length === 0, "plan link signed out: no page errors " + errors.join(" | "));
+  await ctx.close();
+}
+// 20. Delete my account (app stores, 2026-12-19): the person's own email and DELETE, then the account is gone and the device signed out
+{
+  users["tok-del"] = { id: uid(7), email: "del@test", roles: [] }; // a Free account, added here so the Users step counts stay as they were
+  meta[uid(7)] = { roles: [], osap_terms: { version: TERMS_VERSION, at: "2026-10-01T00:00:00Z" } };
+  const { ctx, p, errors } = await open("tok-del");
+  await p.evaluate(() => window.OSAP_TIER.open()); await p.waitForTimeout(300);
+  await p.click('#tierdlg [data-tr="delete"]'); await p.waitForTimeout(300);
+  let w = await wall(p);
+  ok(w && /Delete my account/.test(w.text) && /cannot be undone/.test(w.text) && !!(await p.$('#tierdlg input[name="confirm"]')), "delete: its own screen, which says it cannot be undone");
+  await p.screenshot({ path: process.env.SHOT_DIR ? process.env.SHOT_DIR + "/delete-account.png" : "/dev/null" }).catch(() => null);
+  await p.fill('#tierdlg input[name="email"]', "del@test"); await p.fill('#tierdlg input[name="confirm"]', "delete");
+  await p.click('#tierdlg form[data-tr-form="delete"] button[type="submit"]'); await p.waitForTimeout(600);
+  ok(/Type DELETE/.test(await msg(p)) && deletedIds.length === 0, "delete: lower-case delete is refused on the page: " + (await msg(p)));
+  await p.fill('#tierdlg input[name="email"]', "free@test"); await p.fill('#tierdlg input[name="confirm"]', "DELETE");
+  await p.click('#tierdlg form[data-tr-form="delete"] button[type="submit"]'); await p.waitForTimeout(1200);
+  ok(deletedIds.length === 0 && !!(await auth(p)), "delete: another account's email deletes nothing and stays signed in: " + (await msg(p)));
+  await p.fill('#tierdlg input[name="email"]', "Del@Test "); await p.fill('#tierdlg input[name="confirm"]', "DELETE");
+  await p.click('#tierdlg form[data-tr-form="delete"] button[type="submit"]'); await p.waitForTimeout(1200);
+  ok(deletedIds.length === 1 && deletedIds[0] === uid(7) && /account is deleted/.test(await msg(p)), "delete: own email and DELETE delete this account only: " + (await msg(p)));
+  ok(!(await auth(p)), "delete: the token is gone from the device at once");
+  await p.waitForSelector('#sodlg [data-so="go"]', { timeout: 10000 });
+  await p.evaluate(() => { window.name = "t-seeded"; });
+  await Promise.all([p.waitForEvent("load", { timeout: 20000 }).catch(() => null), p.click('#sodlg [data-so="go"]', { delay: 1300 })]);
+  await p.waitForTimeout(6000);
+  ok(/Sign in to OSAP/.test((await wall(p) || {}).text || "") && !(await p.evaluate(() => /nf_jwt=/.test(document.cookie))), "delete: then the device is erased and shows the sign-in screen");
+  const rec = [...delStores.deletions.m.values()].map((v) => v.body).join(" ");
+  ok(delStores.deletions.m.size === 1 && !/del@test/.test(rec), "delete: one deletion record, without the email in it");
+  ok(errors.length === 0, "delete: no page errors " + errors.join(" | "));
   await ctx.close();
 }
 delete env.STRIPE_SECRET_KEY; delete env.STRIPE_PRICE_FULL; delete env.STRIPE_PRICE_MID;
