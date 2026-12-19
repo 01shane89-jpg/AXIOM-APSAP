@@ -37,7 +37,7 @@
 ["w1561827175",33.33803,10.48732,"tn",{"name":"مصحة ابن عرفة","amenity":"clinic","healthcare":"clinic","opening_hours":"Mo-Su,PH 08:00-08:00"}],
 ["w167468346",33.86327,10.11489,"tn",{"name":"المستشفى الجهوي بقابس محمد بن ساسي","amenity":"hospital","emergency":"yes","phone":"+216 75 282 530","addr:street":"Rue Ibn Khaldoun","addr:city":"قابس","addr:postcode":"6014"}],
 ["w167597919",33.86113,10.11568,"tn",{"name":"عيادة","amenity":"clinic","addr:city":"قابس"}],
-["w183797360",33.87496,10.77398,"tn",{"name":"مطار جربة جرجيس","name:en":"Djerba Zarzis Airport","operator":"Tunisian Civil Aviation & Airports Authority","aeroway":"aerodrome","icao":"DTTJ","iata":"DJE","aerodrome:type":"international;public","wikidata":"Q1425537"}],
+["w183797360",33.87497,10.77401,"tn",{"name":"مطار جربة جرجيس","name:en":"Djerba–Zarzis International Airport","operator":"Tunisian Civil Aviation & Airports Authority","aeroway":"aerodrome","icao":"DTTJ","iata":"DJE","aerodrome:type":"international;public","wikidata":"Q1425537"}],
 ["w206843310",33.33178,10.48754,"tn",{"name":"المستشفى الجامعي","amenity":"hospital","healthcare":"hospital","emergency":"yes","phone":"+216 75 640 044","addr:street":"طريق تطاوين","addr:city":"مدنين","addr:postcode":"4100"}],
 ["w209251594",33.16866,11.52326,"tn",{"aeroway":"helipad"}],
 ["w247545861",32.3061,10.38192,"tn",{"name":"قاعدة جوية رمادة","name:en":"Remada Air Base","aeroway":"aerodrome","icao":"DTTD","wikidata":"Q18210886"}],

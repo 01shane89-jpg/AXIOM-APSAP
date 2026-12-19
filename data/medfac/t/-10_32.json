@@ -229,7 +229,7 @@
 ["r8088603",-9.1112,32.93731,"tz",{"name":"ILASI HEALTH CENTER","amenity":"hospital","healthcare":"hospital","healthcare:speciality":"general","operator":"ILASI ENTERPRISES","phone":"+255769442922","addr:housenumber":"P.O.BOX14","addr:street":"VWAWA KATI","addr:city":"VWAWA, SONGWE"}],
 ["r8185718",-9.15225,33.52227,"tz",{"name":"Igogwe Hospital","amenity":"hospital","healthcare":"hospital","operator":"Igogwe Mission","operator:type":"ngo"}],
 ["w1005470597",-9.95328,33.89298,"mw",{"name":"Karonga Airport","aeroway":"aerodrome","icao":"FWKA","iata":"KGJ","wikidata":"Q6373238"}],
-["w1132418247",-8.94257,33.41476,"tz",{"name":"MUST Dispensary","amenity":"clinic","healthcare":"clinic"}],
+["w1132418247",-8.94257,33.41476,"tz",{"name":"CoICT","amenity":"clinic","healthcare":"clinic"}],
 ["w1147482182",-8.91563,32.99586,"tz",{"name":"Isansa Health Center","amenity":"hospital","operator":"Mbozi District Council"}],
 ["w1327570769",-9.35088,32.7037,"zm",{"name":"Nakonde District Hospital","amenity":"hospital","healthcare":"hospital"}],
 ["w1429010696",-8.62326,33.76505,"tz",{"amenity":"hospital","healthcare":"hospital"}],
