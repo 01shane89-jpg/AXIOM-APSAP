@@ -1,1 +1,1 @@
-window.ASAP_STORMS={"asof":"2026-12-18 23:57Z","storms":[],"status":[{"source":"JMA","ok":true,"n":0},{"source":"JTWC","ok":true,"n":0},{"source":"GDACS","ok":false,"error":"fetch failed"}]};
+window.ASAP_STORMS={"asof":"2026-12-19 00:09Z","storms":[],"status":[{"source":"JMA","ok":true,"n":0},{"source":"JTWC","ok":true,"n":0},{"source":"GDACS","ok":true,"n":0}]};
