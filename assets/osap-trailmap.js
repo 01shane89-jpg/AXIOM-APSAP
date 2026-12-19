@@ -139,7 +139,7 @@
     var Q = W.OSAP_THREADSQ, t = Q && Q.find(cc, id), f = Q && Q.get(cc);
     if (!t) return Promise.resolve(false);
     if (Q.isOpen && Q.isOpen()) Q.close();
-    /* Go deeper is usually opened from Today: go to the map the way Today's own "Open map" does */
+    /* Go deeper is usually opened from Today: go to the map the way Today's own "Go to map" does */
     if (W.OSAP_TODAY && W.OSAP_TODAY.isOpen()) { var om = D.querySelector("#today .tdmap"); if (om) om.click(); else W.OSAP_TODAY.hide(); }
     S.cc = cc; S.id = id; S.err = ""; S.m = null; pause(); lay.clearLayers(); S.drawn = 0;
     ensure(); el.hidden = false; fitBox(); el.innerHTML = '<p class="mut">Loading the map places…</p>';

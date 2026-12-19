@@ -15,7 +15,7 @@
 import fs from "node:fs";
 import { parseFeed } from "./feedparse.mjs";
 import { bingDate, isBing } from "./news_date.mjs";
-import { conflictFits, itemLang, classify, figure, KILLED, INJURED, sha256, shrink, fcKm2, KIND_NAMES, staleSearchResult } from "./conflict_lib.mjs";
+import { conflictFits, itemLang, classify, figure, KILLED, INJURED, sha256, shrink, fcKm2, KIND_NAMES, staleSearchResult, mergeReport } from "./conflict_lib.mjs";
 import { ccsAt } from "./geo_cc.mjs";
 import { zonesFront } from "./front_zones.mjs";
 import { tgItems } from "./tg_preview.mjs";
@@ -417,7 +417,8 @@ for (const c of LIST) {
   const prev = readCf(c.id) || {};
   const byLink = new Map();
   for (const i of prev.items || []) if (i && i.link) byLink.set(i.link, i);
-  for (const i of fresh) { const o = byLink.get(i.link); byLink.set(i.link, { ...(o || {}), ...i, first_seen: (o && o.first_seen) || stamp }); }
+  // an outlet's own copy of a report beats a search copy of the same link (tools/conflict_lib.mjs mergeReport)
+  for (const i of fresh) byLink.set(i.link, mergeReport(byLink.get(i.link), i, stamp));
   let items = [...byLink.values()].filter((i) => i.date && i.date >= cutoffOf(c) && i.date <= new Date(NOW + 36e5).toISOString().slice(0, 16))
     .sort((a, b) => (b.date > a.date ? 1 : -1)).slice(0, c.cap || CAP);
   // an old story that a search listed with a fresh date (its link or its own text dates it earlier) is left out

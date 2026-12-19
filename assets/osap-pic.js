@@ -13,7 +13,9 @@
     var s = String(u == null ? "" : u).trim();
     if (!/^https:\/\/[^\s"'<>]+$/i.test(s) || s.length > 2000) return "";
     if (!/^https?:$/.test(W.location.protocol)) return "";
-    return W.location.origin + "/api/pic?u=" + encodeURIComponent(s);
+    /* v=2 (19 Dec 2026): until PR #1295 the CDN sent one picture for every u, and browsers kept those wrong copies for a day
+       under each picture's address. A new address makes every browser ask again; the CDN files pictures by u alone. */
+    return W.location.origin + "/api/pic?v=2&u=" + encodeURIComponent(s);
   }
   W.OSAP_PIC = pic;
 })();

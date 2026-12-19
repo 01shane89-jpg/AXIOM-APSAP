@@ -180,8 +180,8 @@ const SCENES = [
     await k.caption("Search the news from the box at the top", "Quotes keep a phrase together; a minus sign leaves a word out.");
     await k.wheel(-3000, 1, 1500);
     await k.type("#nq-q", "flood -sport"); await k.wait(1200); await p.keyboard.press("Enter"); await k.wait(3500);
-    await k.caption("Open map takes you to the map");
-    await k.press("Open map"); await k.wait(4000);
+    await k.caption("Go to map takes you to the map");
+    await k.press("Go to map"); await k.wait(4000);
   }],
   ["map-screen", "The map screen", "Reports, details and the toolbar", { z: 6, at: [13.2, 101.0], list: true }, async ({ k, p }) => {
     await k.caption("The map: the open country's reporting, in NATO symbols", "The toolbar runs down the right; the grid of the map centre runs along the bottom.");

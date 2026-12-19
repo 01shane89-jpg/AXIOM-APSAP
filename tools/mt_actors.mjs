@@ -74,6 +74,8 @@ export const ACTORS = [
   ["ar", a("سرايا القدس|الجهاد الإسلامي"), /Quds Brigades|Saraya al-Quds|Islamic Jihad|\bPIJ\b/i, "Islamic Jihad (سرايا القدس)"],
   ["ar", a("حرس الثوري"), /\bIRGC\b|Revolutionary Guard/i, "IRGC (الحرس الثوري)"],
   ["ar", a("دعم السريع"), /\bRSF\b|Rapid Support/i, "RSF (الدعم السريع)"],
+  // Sudan's former prime minister: "حمدوك يعلن المجاعة" came out as "Hamad declares famine" (Radio Dabanga, 19 Dec 2026 SITREP)
+  ["ar", a("حمدوك"), /Hamdo+k|Hamdouk/i, "Hamdok (حمدوك)"],
   ["ar", a("حشد الشعبي"), /\bPMF\b|\bPMU\b|Popular Mobili[sz]ation|Hashd/i, "PMF (الحشد الشعبي)"],
   ["ar", a("قسد"), /\bSDF\b|Syrian Democratic Forces/i, "SDF (قسد)"],
   ["ar", a("انتقالي"), /Transitional|\bSTC\b/i, "Southern Transitional Council (الانتقالي)"],

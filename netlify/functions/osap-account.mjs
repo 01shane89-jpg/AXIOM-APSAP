@@ -11,8 +11,12 @@ import { stripeEnv, retireOtherPlan } from "../../tools/stripe.mjs";
 import { staffRole } from "../../tools/support.mjs";
 import { qaRole } from "../../tools/qa_notes.mjs";
 import { TERMS_VERSION, termsAccepted, termsFromSignup, termsRecord } from "../../tools/terms.mjs";
+import { embargoed, embargoResponse } from "../../tools/embargo.mjs";
 
-export default async (req) => {
+export default async (req, context) => {
+  // places under U.S. embargo (tools/embargo.mjs): no account answer, so the page cannot sign in there
+  const banned = embargoed(context && context.geo);
+  if (banned) return embargoResponse(banned, "json");
   if (req.method === "POST") {
     const b = await req.clone().json().catch(() => ({}));
     return b && b.offer ? answerOffer(req, b.offer) : accept(req);

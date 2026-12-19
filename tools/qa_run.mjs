@@ -4,7 +4,7 @@
 //   node tools/qa_run.mjs open                         notes the run should work on (new, reopened, dropped fix), grouped by feature
 //   node tools/qa_run.mjs all                          every note with its status
 //   node tools/qa_run.mjs fix   <note> <pr> "<one plain sentence>"
-//   node tools/qa_run.mjs reply <note> <status> "<one plain sentence>"   status: not-a-bug answered duplicate cant-reproduce needs-shane later
+//   node tools/qa_run.mjs reply <note> <status> "<one plain sentence>"   status: not-a-bug answered duplicate cant-reproduce needs-owner later
 // The sentence is what the ops lead reads: plain words, what changed for her, never an owner-only feature.
 import { REPLY_STATUSES } from "./qa_fixes.mjs";
 

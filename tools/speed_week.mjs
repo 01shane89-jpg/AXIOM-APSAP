@@ -6,7 +6,7 @@
 //   SITES="last=../lastweek,now=." RUNS=5 OUT=speed-week.json node tools/speed_week.mjs
 //
 // PLANT=now adds a planted slowdown to that site (300 ms on every tap, 2 s before the page starts): the run must then come out
-// red, which proves the check can fire (Shane 16 Dec 2026: every detector proves it can fire). ONLY=a,b limits the measures.
+// red, which proves the check can fire (owner 16 Dec 2026: every detector proves it can fire). ONLY=a,b limits the measures.
 // Exit 1 when anything got slower or did not finish. Writes the markdown table to stdout (and GITHUB_STEP_SUMMARY when set).
 import { createServer } from "node:http";
 import { readFile, writeFile, appendFile } from "node:fs/promises";

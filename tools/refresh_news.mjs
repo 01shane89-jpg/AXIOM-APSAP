@@ -21,6 +21,7 @@ import { stripOutletText } from "./outlet_text.mjs";
 import { dedupeStories } from "./news_dedupe.mjs";
 import { itemDate, bingDate, isBing } from "./news_date.mjs";
 import { US_STATES, stateQuery } from "./us_states.mjs";
+import { itemLang } from "./conflict_lib.mjs";
 
 const TIMEOUT = 30000, PER_AREA = 40, PER_STATE = 60, GDELT_GAP = Number(process.env.GDELT_GAP_MS || 12000);
 const stamp = new Date().toISOString().slice(0, 16).replace("T", " ") + "Z";
@@ -113,7 +114,9 @@ async function readFeed(f) {
       let outlet = f.outlet;
       if (f.search) { try { outlet = (i.source || new URL(link).hostname.replace(/^www\./, "")) + " (via Bing News search)"; } catch (e) {} }
       // a search returns outlets in any language: a non-Latin headline from an English query is left for the model to detect
-      const lang = f.search && /^en\b/.test(f.lang) && /[^\u0000-\u024F\u1E00-\u1EFF\u2000-\u206F]/.test(i.title) ? "" : f.lang;
+      // a feed declared English that posts an Arabic headline (Sudan War Monitor) is marked Arabic, so it is translated
+      // (tools/conflict_lib.mjs itemLang; the conflict tabs already did this, the news step did not: 19 Dec 2026 SITREP)
+      const lang = f.search && /^en\b/.test(f.lang) && /[^\u0000-\u024F\u1E00-\u1EFF\u2000-\u206F]/.test(i.title) ? "" : itemLang(f.lang, i.title);
       // date_from_link: a list page whose dates are unreliable (a pinned old item shown beside today's date) but whose links carry
       // the publication day, as the Taiwan Affairs Office's ".../t20261216_12830317.htm" do
       const dl = f.date_from_link && /\/t(20\d\d)(\d\d)(\d\d)_\d+\.s?html?$/.exec(link || "");

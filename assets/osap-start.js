@@ -3,9 +3,10 @@
       or Today calls window.OSAP_BOOT.done(), so the map never flashes up first. OSAP_BOOT.show(cc, label, name) puts the cover
       back just before the page reloads for another country. The cover also goes by itself after 15 seconds. If the page ships
       its own #osap-boot, that one is used and this cover is not added.
-   2. The start screen: every fresh open of the app lands on the map, with a small offer of Today (owner 2026-12-07, "open to the
-      map and have a popup on opening that will take them to the today page"; assets/osap-today.js), or on the Today home screen
-      when the person chose Today as the start screen (Today's footer, localStorage "osap-home"), not on the tab that
+   2. The start screen: every fresh open of the app lands on the Today home screen (owner 2026-12-19, "have Axiom open to the
+      today page- but make sure the go to map button is very visible"; assets/osap-today.js), unless the person chose Map as the
+      start screen (Today's footer, localStorage "osap-home"). From 2026-12-07 to 2026-12-19 it opened on the map with a small
+      offer of Today; that offer is gone. Not on the tab that
       was open last time. A fresh open is a new tab or app launch (this tab's sessionStorage has no "osap-today" yet). A link
       that names a country keeps that country; a plain open uses the person's choice: the last country viewed on this device
       (localStorage "osap-last-cc") when it is one of My countries or none are pinned, else the first of My countries
@@ -31,9 +32,12 @@
   }, true);
   if (/[?&](watchscan|wopen)=/.test(location.search)) return;
   function ls(k) { try { return JSON.parse(localStorage.getItem(k) || "null"); } catch (e) { return null; } }
+  /* Map chosen as the start screen keeps Today closed. Today's footer stores it as JSON ("\"map\""); a bare map (as many headless
+     checks seed it) also keeps Today closed, but only the JSON choice keeps the link's tab below, as before 2026-12-19 */
+  function homeMap() { var v = null; try { v = localStorage.getItem("osap-home"); } catch (e) {} return v === "map" || v === '"map"'; }
   cover();
   var was = null;
-  try { was = sessionStorage.getItem("osap-today"); if (was == null) { sessionStorage.setItem("osap-today", ls("osap-home") === "today" ? "1" : "0"); sessionStorage.setItem("osap-offer", "1"); } } catch (e) { return; }
+  try { was = sessionStorage.getItem("osap-today"); if (was == null) { sessionStorage.setItem("osap-today", homeMap() ? "0" : "1"); } } catch (e) { return; }
   /* 3. "Use my location" (assets/osap-locate.js): when it is on, a fresh open with no country in the link starts on the
         person's own country (and US state), remembered as codes only in localStorage "osap-loc"; osap-locate.js then checks
         the live position once ("osap-loc-go") and moves the app if they have crossed a border since. */

@@ -30,7 +30,7 @@ const SECURITY = new RegExp([
   // Russian, Ukrainian
   "(?:удар\\w*|атак\\w*|обстр\\w*|вибух\\w*|взрыв\\w*|дрон\\w*|БПЛА|ракет\\w*|загину\\w*|погиб\\w*|поранен\\w*|ранен\\w*|фронт\\w*|наступ\\w*|штурм\\w*|звільн\\w*|освобо\\w*|окуп\\w*|оккуп\\w*|бої|боев\\w*|полон\\w*)",
   // Arabic, Persian, Hebrew
-  "(?:غارة|غارات|قصف|هجوم|هجمات|استهداف|اشتباك\\w*|معارك|انفجار|مسيرة|مسيّرة|صاروخ|صواريخ|قتلى|قتيل|شهيد|شهداء|جرحى|مقتل|استشهاد|اجتياح|توغل|وقف إطلاق النار|حمله|موشک|پهپاد|کشته|زخمی|תקיפה|טיל|רקטות|כטב\"ם|נהרג|פצוע|הרוג)",
+  "(?:غارة|غارات|قصف|هجوم|هجمات|استهداف|اشتباك\\w*|معارك|انفجار|مسيرة|مسيّرة|صاروخ|صواريخ|قتلى|قتيل|شهيد|شهداء|جرحى|مقتل|استشهاد|اجتياح|توغل|وقف إطلاق النار|نزوح|نازح\\w*|النازحين|حمله|موشک|پهپاد|کشته|زخمی|תקיפה|טיל|רקטות|כטב\"ם|נהרג|פצוע|הרוג)",
   // Thai, Burmese, Hindi, Urdu
   "(?:ระเบิด|ยิง|ปะทะ|โจมตี|เสียชีวิต|บาดเจ็บ|โดรน|တိုက်ပွဲ|ဗုံး|လေကြောင်းတိုက်ခိုက်|ဒရုန်း|သေဆုံး|ဒဏ်ရာ|हमला|मुठभेड़|आतंकी|शहीद|फायरिंग|حملہ|دھماکہ|شہید|ہلاک|جھڑپ)",
   // Khmer (Thai–Cambodian border feeds): clash, shooting, attack, explosion, landmine, artillery, bomb, drone, fighter jet, killed, wounded, ceasefire, invasion
@@ -38,6 +38,19 @@ const SECURITY = new RegExp([
 ].join("|"), "iu");
 const SPORT = /\b(?:football|soccer|league|FC|goals?|match(?:es)?|tournament|striker|futsal|cricket|Olympic\w*|world cup|championship|volleyball|basketball|tennis|coach)\b|ฟุตบอล|ยิงประตู|ليگ|الدوري/i;
 export const isSecurity = (text) => SECURITY.test(text) && !SPORT.test(text);
+
+// One report found twice under the same link: once from an outlet's own feed and once from a non-commercial route (a news
+// search, nc:true). The sold version strips every nc record before commit (tools/nc_strip.mjs), so the copy that wins must be
+// the outlet's own: a search copy never replaces a stored or fresh feed copy, and a feed copy that replaces a search copy
+// carries none of the search copy's nc, via or feed fields. Found by the 19 Dec 2026 SITREP: Radio Dabanga Arabic's own
+// "army repelled an attack on Yarda" item was read every hour, then replaced by Bing's copy of the same link and stripped.
+// o: the copy already held (or undefined), i: the new copy, stamp: this run's time. Returns the copy to keep.
+export function mergeReport(o, i, stamp) {
+  if (!o) return { ...i, first_seen: stamp };
+  if (i.nc && !o.nc) return o;
+  if (o.nc && !i.nc) { const { nc, via, feed, side, state, ...rest } = o; return { ...rest, ...i, first_seen: o.first_seen || stamp }; }
+  return { ...o, ...i, first_seen: o.first_seen || stamp };
+}
 
 // The language of one headline: a feed's declared "en" is kept unless most of the headline's letters are Arabic script.
 export function itemLang(lang, title) {
@@ -98,7 +111,8 @@ const NUM = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eigh
 // "not" is a denial ("no one was injured") and gives none. "kills 5" and "wounds 12" still count.
 const WORDS = "one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve";
 const CAS = "killed|dead|died|dies|slain|injured|wounded|hurt|kills?|killing|injur(?:es|ing)|wound(?:s|ing)";
-const NUMS = "(?<!\\d[,.]?)\\b(\\d{1,3}|" + WORDS + ")\\b(?![,.]\\d)";
+// an age is not a toll: "Kills 86-Year-Old Man", "injuring 77-year-old woman" (Russia–Ukraine tab, 18 Dec 2026 SITREP)
+const NUMS = "(?<!\\d[,.]?)\\b(\\d{1,3}|" + WORDS + ")\\b(?![,.]\\d)(?![-\\s]*(?:years?|yrs?)[-\\s]*old\\b)";
 const OTHER = "years?|days?|hours?|weeks?|months?|percent|shots|rounds|bullets|times|incidents|riots|attacks|rockets|missiles|drones|shells|homes|houses|buildings|km|kilometres|kilometers|miles";
 const BETWEEN = "(?:\\s+(?!(?:\\d+|" + WORDS + "|" + CAS + "|and|or|" + OTHER + ")\\b)[\\w-]+){0,3}?";
 const AFTER = "(?!\\s+(?:" + OTHER + ")\\b)";

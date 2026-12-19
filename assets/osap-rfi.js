@@ -287,7 +287,7 @@
   }
   function covOk(c, v) { return c && c.v === (v || "cov-v1") && typeof c.g === "string" && c.w > 0 && c.h > 0 && c.g.length === c.w * c.h && c.res > 0; }
   /* lcov-v1 (NDATA.cov, tools/refresh_nisar.py): where NISAR took fewer than `few` frames, a blue hatch, so a blank there reads as
-     too few L-band looks to judge (owner 7 Dec, Okinawa) */
+     too few L-band looks to judge (owner 7 Dec) */
   function lcov() { return st.lb && NDATA && covOk(NDATA.cov, "lcov-v1") ? NDATA.cov : null; }
   function covDraw() {
     if (!map || !L.GridLayer) return;

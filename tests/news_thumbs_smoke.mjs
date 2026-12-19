@@ -71,7 +71,7 @@ const g = await p.evaluate(() => {
   const rows = [...document.querySelectorAll(".tdnews .tdst")];
   return { rows: rows.map((a) => {
       const box = a.querySelector(".tdpic"), im = box && box.querySelector("img"), b = box && box.getBoundingClientRect();
-      return { t: (a.querySelector(".tdsth") || {}).textContent || "", pic: !!im, w: b ? Math.round(b.width) : 0, h: b ? Math.round(b.height) : 0,
+      return { t: (a.querySelector(".tdsth") || {}).textContent || "", pic: !!im, box: !!box, loc: !!(box && box.querySelector("svg.tdlocm")), lead: a.classList.contains("tdlead"), w: b ? Math.round(b.width) : 0, h: b ? Math.round(b.height) : 0,
         lazy: im ? im.loading : "", ref: im ? im.referrerPolicy : "", vis: im ? getComputedStyle(im).visibility : "", src: im ? im.src : "" };
     }),
     sx: document.getElementById("today").scrollWidth - document.getElementById("today").clientWidth };
@@ -79,8 +79,11 @@ const g = await p.evaluate(() => {
 const withPic = g.rows.filter((r) => r.pic);
 console.log("  rows:", g.rows.map((r) => (r.pic ? "[pic] " : "[none] ") + r.t.slice(0, 50)).join(" | "));
 ok(withPic.length >= 2, `Top stories show the outlet's picture (${withPic.length} of ${g.rows.length} rows)`);
-ok(withPic.every((r) => r.w === 96 && r.h === 72), "each picture sits in a fixed 96 x 72 box");
-ok(withPic.every((r) => r.lazy === "lazy" && r.ref === "no-referrer"), "pictures load lazily and send no referrer");
+ok(withPic.filter((r) => !r.lead).every((r) => r.w === 96 && r.h === 72), "each picture after the lead sits in a fixed 96 x 72 box");
+ok(g.rows.length > 0 && g.rows[0].lead && g.rows.filter((r) => r.lead).length === 1, "the first story leads, and only the first");
+ok(g.rows[0].w > 200 && Math.abs(g.rows[0].h - g.rows[0].w * 9 / 16) <= 2, `the lead's picture runs across the card at 16:9 (${g.rows[0].w} x ${g.rows[0].h})`);
+ok(g.rows.every((r) => r.box && r.loc), `every story has a picture box with a locator map under it (${g.rows.filter((r) => r.box && r.loc).length} of ${g.rows.length})`);
+ok(withPic.every((r) => (r.lead ? r.lazy === "eager" : r.lazy === "lazy") && r.ref === "no-referrer"), "pictures send no referrer; all but the lead (first screen) load lazily");
 // Only the two test stories above: live headlines can also say "Gunman" (4 Dec: "Execution of Fort Hood Gunman" had no picture).
 const vio = g.rows.filter((r) => /^(Death toll rises after building collapse|Gunman opens fire at Texas mall)/.test(r.t));
 ok(vio.length >= 1 && vio.every((r) => r.pic), `violent stories show their picture too (${vio.length} on screen)`);
@@ -92,9 +95,12 @@ ok(direct.length === 0, `no picture is asked for from the outlet itself, only th
 await p.evaluate(() => { const im = [...document.querySelectorAll(".tdpic img")].find((x) => /broken\.test/.test(decodeURIComponent(x.src))); if (im) im.scrollIntoView({ block: "center" }); });
 await p.waitForFunction(() => [...document.querySelectorAll(".tdpic img")].filter((im) => /broken\.test/.test(decodeURIComponent(im.src))).every((im) => im.complete), null, { timeout: 8000 }).catch(() => {});
 await p.waitForTimeout(200);
-const broken = await p.evaluate(() => [...document.querySelectorAll(".tdpic img")].filter((im) => /broken\.test/.test(decodeURIComponent(im.src))).map((im) => ({ vis: getComputedStyle(im).visibility, w: Math.round(im.parentNode.getBoundingClientRect().width) })));
-ok(broken.every((b) => b.vis === "hidden" && b.w === 96), `a picture that fails leaves the empty box (${broken.length} on screen)`);
+const broken = await p.evaluate(() => [...document.querySelectorAll(".tdpic img")].filter((im) => /broken\.test/.test(decodeURIComponent(im.src))).map((im) => { const m = im.parentNode.querySelector("svg.tdlocm"); return { vis: getComputedStyle(im).visibility, w: Math.round(im.parentNode.getBoundingClientRect().width), lead: !!im.closest(".tdlead"), map: !!m && getComputedStyle(m).display !== "none" && m.getBoundingClientRect().width > 0 }; }));
+ok(broken.every((b) => b.vis === "hidden" && (b.lead || b.w === 96) && b.map), `a picture that fails shows the locator map in its place (${broken.length} on screen)`);
 ok(g.sx <= 1, `nothing scrolls sideways on a phone (${g.sx} px)`);
+// news first (owner 2026-12-19): the Top stories card starts on the first screen when Today opens at the top
+const topAt = await p.evaluate(() => { const t = document.getElementById("today"); t.scrollTop = 0; return Math.round(t.querySelector(".tdnews").getBoundingClientRect().top); });
+ok(topAt < 844 * 0.6, `Top stories start on the first screen of a phone (${topAt} px down)`);
 if (process.env.SHOTS) { await p.evaluate(() => { const t = document.getElementById("today"), s = t.querySelector(".tdnews"); t.scrollTop = s.offsetTop - 8; }); await p.waitForTimeout(400); await p.waitForFunction(() => [...document.querySelectorAll(".tdpic img")].filter((im) => im.getBoundingClientRect().top < innerHeight && !/broken/.test(im.src)).every((im) => im.complete && im.naturalWidth), null, { timeout: 8000 }).catch(() => {}); await p.screenshot({ path: process.env.SHOTS + "/today-top-stories.png" }); }
 
 // the News tab's Top stories

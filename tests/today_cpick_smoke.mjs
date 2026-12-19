@@ -57,6 +57,10 @@ const label = (p) => p.evaluate(() => document.querySelector("#td-cpick .cpk-l")
   ok(g.sx <= 0 && g.l >= 0 && g.r <= 390 && g.h >= 40, `phone: the button fits Today's header and is a full-size tap target (${Math.round(g.l)}..${Math.round(g.r)}, ${Math.round(g.h)} px, overflow ${g.sx})`);
   await p.tap("#td-cpick"); await p.waitForTimeout(250);
   ok(await vis(p, "#tdcpk-pan"), "phone: a tap opens the search");
+  /* Today opens while the app is still loading, so its header can change (the plan chip arriving) just after the tap: the
+     search stays open and Today's header is drawn again once it closes */
+  await p.evaluate(() => { document.getElementById("td-head").setAttribute("data-h", "changed"); window.OSAP_TODAY.refresh(); }); await p.waitForTimeout(300);
+  ok(await vis(p, "#tdcpk-pan"), "phone: a header change while the search is open leaves it open");
   ok(await onTop(p), "phone: the search sits on top of Today");
   ok(await p.evaluate(() => document.activeElement && document.activeElement.id === "tdcpk-q"), "phone: the cursor is in the search box at once");
   const pr = await p.evaluate(() => { const r = document.getElementById("tdcpk-pan").getBoundingClientRect(); return [r.left, r.top, r.width, r.height, innerWidth, innerHeight]; });
@@ -90,7 +94,9 @@ const label = (p) => p.evaluate(() => document.querySelector("#td-cpick .cpk-l")
   ok(await onTop(p), "desktop: the search sits on top of Today");
   await p.keyboard.type("fra"); await p.waitForTimeout(80);
   ok((await names(p))[0] === "France", "desktop: typing goes straight into the box and \"fra\" lists France first");
-  await p.mouse.click(1400, 880); await p.waitForTimeout(200);
+  /* an empty spot of Today's header: since Today put news first (2026-12-19), the bottom right corner holds Warnings rows,
+     and a click there opens a report and leaves Today */
+  await p.mouse.click(520, 30); await p.waitForTimeout(200);
   ok(!(await vis(p, "#tdcpk-pan")) && (await sel(p)) === cc0, "desktop: a click outside closes it and changes nothing");
   await p.click("#td-cpick"); await p.waitForTimeout(150);
   await p.keyboard.type("vietn");

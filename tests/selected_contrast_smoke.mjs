@@ -66,6 +66,8 @@ function audit(sel) {
 
 async function page(theme) {
   const ctx = await browser.newContext({ serviceWorkers: "block", viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2, colorScheme: theme === "light" ? "light" : "dark" });
+  /* the map start screen (Today's footer): this test works on the map, and the app opens on Today since 2026-12-19 */
+  await ctx.addInitScript(() => { try { if (!localStorage.getItem("osap-home")) localStorage.setItem("osap-home", JSON.stringify("map")); } catch (e) {} });
   await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.abort());
   await ctx.addInitScript((t) => { try { localStorage.setItem("tfw-theme", t); } catch (e) {} }, theme);
   const p = await ctx.newPage();

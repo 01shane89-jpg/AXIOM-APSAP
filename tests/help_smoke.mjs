@@ -31,6 +31,8 @@ const ANSWER = { answered: true, mode: "ai", label: "AI generated", plan: "mid",
 
 async function device(opts, api = true) {
   const ctx = await browser.newContext({ serviceWorkers: "block", viewport: { width: 1600, height: 900 }, ...opts });
+  /* the map start screen (Today's footer): this test works on the map, and the app opens on Today since 2026-12-19 */
+  await ctx.addInitScript(() => { try { if (!localStorage.getItem("osap-home")) localStorage.setItem("osap-home", JSON.stringify("map")); } catch (e) {} });
   await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.abort());
   const asked = [];
   if (api) await ctx.route(/\/api\/osap-help$/, async (r) => { asked.push(r.request().postDataJSON()); await r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(ANSWER) }); });
