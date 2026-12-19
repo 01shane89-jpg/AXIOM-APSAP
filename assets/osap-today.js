@@ -557,7 +557,10 @@
         (window.OSAP_LOC.on() ? "My location" : "Use my location") + "</button>" : "") +
       (window.OSAP_ARCHIVE ? '<button type="button" class="tdloc" data-go="@archive" title="Search every report since April 2013">Archive</button>' : "") + acctHtml() + setHtml() + "</div>" + (MY() ? MY().headHtml(CC) : "");
     /* drawn again only when it changed: the gear's Settings panel stays tied to its button, and an open country list stays open */
-    if (head.getAttribute("data-h") !== hh) { head.innerHTML = hh; head.setAttribute("data-h", hh); }
+    /* not while the country search is open over Today (assets/osap-cpick.js): a new drop-down would close it. Today now opens
+       while the app is still loading, so the plan chip and the like can arrive a moment after someone taps the country */
+    var cpOpen = document.getElementById("tdcpk-pan"); cpOpen = !!(cpOpen && !cpOpen.hidden);
+    if (head.getAttribute("data-h") !== hh) { if (cpOpen) setTimeout(renderSoon, 1000); else { head.innerHTML = hh; head.setAttribute("data-h", hh); } }
     /* type to find a country, like the map's header (assets/osap-cpick.js; owner 2026-12-18): the drop-down stays the source of
        truth and its "change" below still opens the pick */
     if (window.OSAP_CPICK && window.OSAP_CPICK.today) window.OSAP_CPICK.today();
