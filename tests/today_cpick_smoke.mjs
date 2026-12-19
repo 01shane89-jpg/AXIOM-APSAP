@@ -90,7 +90,9 @@ const label = (p) => p.evaluate(() => document.querySelector("#td-cpick .cpk-l")
   ok(await onTop(p), "desktop: the search sits on top of Today");
   await p.keyboard.type("fra"); await p.waitForTimeout(80);
   ok((await names(p))[0] === "France", "desktop: typing goes straight into the box and \"fra\" lists France first");
-  await p.mouse.click(1400, 880); await p.waitForTimeout(200);
+  /* an empty spot of Today's header: since Today put news first (2026-12-19), the bottom right corner holds Warnings rows,
+     and a click there opens a report and leaves Today */
+  await p.mouse.click(520, 30); await p.waitForTimeout(200);
   ok(!(await vis(p, "#tdcpk-pan")) && (await sel(p)) === cc0, "desktop: a click outside closes it and changes nothing");
   await p.click("#td-cpick"); await p.waitForTimeout(150);
   await p.keyboard.type("vietn");
