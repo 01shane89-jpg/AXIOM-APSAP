@@ -8,6 +8,7 @@ import { tierOfPath, tierOfRoles, allows } from "../../tools/tiers.mjs";
 import { loadTierKey, openForTier } from "../../tools/tier_open.mjs";
 import { earlyAccess, planOf, isOwner } from "../../tools/owner.mjs";
 import { lockedData } from "../../tools/locked.mjs";
+import { embargoed, embargoResponse } from "../../tools/embargo.mjs";
 
 // Free sources on the owner's account (docs/LOCKED_FEATURES.md; tools/owner_twin.mjs): a data file the paid version strips of its
 // non-commercial records has a sealed full copy on an owner branch, listed in that branch's _manifest.json. The owner's account
@@ -76,9 +77,12 @@ async function tierOf(req, fresh) {
 }
 const TYPES = { js: "text/javascript; charset=utf-8", json: "application/json; charset=utf-8", geojson: "application/geo+json", csv: "text/csv; charset=utf-8" };
 
-export default async (req) => {
+export default async (req, context) => {
   const url = new URL(req.url), rel = decodeURIComponent(url.pathname).replace(/^\/+/, "");
   if (rel.split("/").includes("..")) return new Response("bad path", { status: 400 });
+  // places under U.S. embargo (tools/embargo.mjs): refused before sign-in is checked, whatever the account
+  const banned = embargoed(context && context.geo);
+  if (banned) return embargoResponse(banned, "data");
   const need = tierOfPath(rel);
   if (!need) return;
   let who = await tierOf(req);

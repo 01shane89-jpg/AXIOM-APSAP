@@ -5,9 +5,13 @@
 // the webhook (netlify/functions/stripe-webhook.mjs) knows whose plan to switch on. Card details never reach OSAP.
 import { stripeEnv, sessionBody, checkoutPrice, form, MANAGED_API_VERSION, livePersonal, planChange, searchQuery, upgradeBody } from "../../tools/stripe.mjs";
 import { termsAccepted } from "../../tools/terms.mjs";
+import { embargoed, embargoResponse } from "../../tools/embargo.mjs";
 
-export default async (req) => {
+export default async (req, context) => {
   if (req.method !== "POST") return new Response("method not allowed", { status: 405 });
+  // places under U.S. embargo (tools/embargo.mjs): no checkout opened
+  const banned = embargoed(context && context.geo);
+  if (banned) return embargoResponse(banned, "json");
   const env = stripeEnv((k) => Netlify.env.get(k));
   if (!env.ok) return Response.json({ error: "Payments are not switched on yet. Nobody was charged." }, { status: 503 });
   const auth = req.headers.get("authorization");
