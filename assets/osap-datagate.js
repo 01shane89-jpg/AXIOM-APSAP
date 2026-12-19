@@ -49,7 +49,7 @@
   var LATE = false;
   try { var au = JSON.parse(localStorage.getItem("osap-auth") || "null"); LATE = !!(au && au.access_token && !(au.until - Date.now() > 15000)); } catch (e) { /* no storage: signed out */ }
   /* while that may happen the loading cover stays up (index.html OSAP_BOOT.hold), so the page is never seen, tapped (Today's
-     Open map) and then replaced; osap-tier.js lets it go once it knows (OSAP_DATA.release), the cover's own timer caps it */
+     Go to map) and then replaced; osap-tier.js lets it go once it knows (OSAP_DATA.release), the cover's own timer caps it */
   var HOLD = LATE && W.OSAP_BOOT && W.OSAP_BOOT.hold ? W.OSAP_BOOT.hold() : null;
   var BASE = location.pathname.replace(/[^/]*$/, "");
   /* "data/…" for a file of this site, as tierOfPath reads it; null for anything else */

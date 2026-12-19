@@ -38,6 +38,8 @@ const key = (s) => crypto.createHash("sha1").update(String(s)).digest("hex").sli
 const browser = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {});
 async function start(vp) {
   const ctx = await browser.newContext({ serviceWorkers: "block", viewport: vp || { width: 1360, height: 900 } });
+  /* the map start screen (Today's footer): this test works on the map, and the app opens on Today since 2026-12-19 */
+  await ctx.addInitScript(() => { try { if (!localStorage.getItem("osap-home")) localStorage.setItem("osap-home", JSON.stringify("map")); } catch (e) {} });
   await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.abort());
   const logo = await readFile(join(root, "assets/logo.png"));
   await ctx.route(/^https:\/\/(pics|img)\.example\.org\//, (r) => r.fulfill({ contentType: "image/png", body: logo }));
