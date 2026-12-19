@@ -10,13 +10,13 @@
   "run_tokens": 1000000
  },
  "usage": {
-  "day": "2026-12-18",
+  "day": "2026-12-19",
   "tokens": 0,
   "calls": 0,
   "items": 0
  },
  "usd_today": 0,
- "asof": "2026-12-18 23:54Z",
+ "asof": "2026-12-19 00:15Z",
  "state": "off",
  "why": "no VOYAGE_API_KEY secret"
 }
