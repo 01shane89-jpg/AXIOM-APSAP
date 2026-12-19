@@ -41,6 +41,8 @@ const req = (u, h = {}) => new Request("https://osap.axiom-intelligence-systems.
 let r = await handler(req("https://cdn.tass.com/a.jpg"));
 const body = new Uint8Array(await r.arrayBuffer());
 ok(r.status === 200 && r.headers.get("content-type") === "image/jpeg" && body.length === JPG.length, "a JPEG comes back as a JPEG");
+ok(/^public\b/.test(r.headers.get("netlify-cdn-cache-control") || "") && /(^|,)\s*query=([^,]*\|)?u(\||,|$)/.test(r.headers.get("netlify-vary") || ""),
+  "the CDN keeps each picture under its own address (Netlify-Vary query=u), never one copy for every story (owner 19 Dec 2026)");
 ok(r.headers.get("x-content-type-options") === "nosniff" && /sandbox/.test(r.headers.get("content-security-policy") || ""), "the answer is nosniff and sandboxed");
 const sent = calls[0].init.headers;
 ok(!Object.keys(sent).some((k) => /cookie|referer|authorization|x-forwarded|x-real-ip/i.test(k)), "no cookie, referrer or reader address goes to the outlet (" + Object.keys(sent).join(", ") + ")");
