@@ -67,10 +67,10 @@ const WATCH = `(() => {
 const log = (p) => p.evaluate(() => JSON.parse(sessionStorage.getItem("t-log") || "{}"));
 const loads = (p) => p.evaluate(() => +sessionStorage.getItem("t-loads"));
 async function openMapAndStay(p, what) {
-  await p.waitForSelector("#today:not([hidden]) .tdmap", { timeout: 30000 });
+  await p.waitForSelector("#today:not([hidden]) #td-head [data-go=\"map\"]", { timeout: 30000 });
   await p.waitForFunction(() => { const b = document.getElementById("osap-boot"); return !b || b.hidden || b.classList.contains("gone"); }, null, { timeout: 30000 });
   const n = await loads(p);
-  await p.tap("#today .tdmap");
+  await p.tap("#today #td-head [data-go=\"map\"]");
   await p.waitForTimeout(8000);
   const s = await p.evaluate(() => ({ today: !!document.querySelector("#today:not([hidden])"), loads: +sessionStorage.getItem("t-loads") }));
   ok(!s.today && s.loads === n, `${what}: Go to map stays on the map for 8 s with no further load ${JSON.stringify(s)}`);
@@ -106,7 +106,7 @@ async function signedIn(state) {
 {
   const { ctx, p, errors } = await signedIn("fail");
   await p.goto(base);
-  await p.waitForSelector("#today:not([hidden]) .tdmap", { timeout: 30000 }).catch(() => {});
+  await p.waitForSelector("#today:not([hidden]) #td-head [data-go=\"map\"]", { timeout: 30000 }).catch(() => {});
   await p.waitForTimeout(2500);
   const L = await log(p), n = await loads(p);
   ok(n === 1, "renewal refused: no second load (" + n + " loads)");

@@ -32,9 +32,11 @@
   }, true);
   if (/[?&](watchscan|wopen)=/.test(location.search)) return;
   function ls(k) { try { return JSON.parse(localStorage.getItem(k) || "null"); } catch (e) { return null; } }
+  /* the start screen chosen in Today's footer: stored as JSON ("\"map\""); a bare map (older settings, scripts) counts too */
+  function homeMap() { var v = null; try { v = localStorage.getItem("osap-home"); } catch (e) {} return v === "map" || v === '"map"'; }
   cover();
   var was = null;
-  try { was = sessionStorage.getItem("osap-today"); if (was == null) { sessionStorage.setItem("osap-today", ls("osap-home") === "map" ? "0" : "1"); } } catch (e) { return; }
+  try { was = sessionStorage.getItem("osap-today"); if (was == null) { sessionStorage.setItem("osap-today", homeMap() ? "0" : "1"); } } catch (e) { return; }
   /* 3. "Use my location" (assets/osap-locate.js): when it is on, a fresh open with no country in the link starts on the
         person's own country (and US state), remembered as codes only in localStorage "osap-loc"; osap-locate.js then checks
         the live position once ("osap-loc-go") and moves the app if they have crossed a border since. */
@@ -70,7 +72,7 @@
     return mine || (last && (!pins.length || pins.indexOf(last) >= 0) ? last : pins[0] || "") || "ww";
   }
   if (was == null) {
-    var cc = startCc(), home = ls("osap-home") === "map";
+    var cc = startCc(), home = homeMap();
     /* Today start screen: the tab part is dropped (Today covers it). "Map" start screen: keep the tab the link names */
     var tab = !home ? "timeline" : h0.length > 1 ? h0[1] || "timeline" : /^[a-z][a-z0-9-]{1,30}$/.test(h0[0] || "") ? h0[0] : "timeline";
     /* a link that names a country on the Map start screen is left exactly as it is (Thailand's is written the page's own

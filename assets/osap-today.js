@@ -79,6 +79,8 @@
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function safeUrl(u) { return /^https?:\/\//i.test(String(u || "")) ? String(u) : ""; }
   function lsGet(k) { try { return JSON.parse(localStorage.getItem(k) || "null"); } catch (e) { return null; } }
+  /* Map chosen as the start screen (stored as JSON by the footer; a bare map counts too, as in assets/osap-start.js) */
+  function homeMap() { var v = null; try { v = localStorage.getItem(HOME_KEY); } catch (e) {} return v === "map" || v === '"map"'; }
   function lsSet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
   function ssGet(k) { try { return sessionStorage.getItem(k); } catch (e) { return null; } }
   function ssSet(k, v) { try { sessionStorage.setItem(k, v); } catch (e) {} }
@@ -487,7 +489,7 @@
     if (!box) return;
     var P = wxPlaces(), wp = P[wxSel];
     if (wp && !wxAsked[wxKey(wp)]) { wxAsked[wxKey(wp)] = 1; wxFetch(wp, function () { if (open) renderSoon(); }); }
-    var y = box.scrollTop, C = countries(), home = lsGet(HOME_KEY) === "map" ? "map" : "today";
+    var y = box.scrollTop, C = countries(), home = homeMap() ? "map" : "today";
     /* the news search keeps its own box: re-drawing the rest (every few seconds as records arrive) never wipes what is typed */
     if (!box.querySelector("#td-body")) {
       box.innerHTML = '<div class="tdwrap"><div id="td-head"></div><section id="td-news" class="tdcard tdq" aria-label="Search the news"></section><section id="td-seen" class="tdcard" aria-label="Seen it before?" hidden></section>' +
@@ -596,12 +598,14 @@
     ".tdgomap:hover{background:#0842a0;border-color:#0842a0}.tdgomap:focus-visible{outline:3px solid #0b57d0;outline-offset:3px}.tdgomap svg{flex:none}.tdgoar{font-size:19px;line-height:1}" +
     /* phones: the header took ~195 px before the news search (about 30% of a 664 px screen; nightly review 22 Nov 2026), with the
        country and buttons in ragged rows. The data badge moves up beside "Today", the time goes under it, and the country and
-       buttons fill their rows evenly: the search starts ~40 px higher. Header buttons only (the news Search button is also .tdmap). */
+       buttons fill their rows evenly: the search starts ~40 px higher. Header buttons only (the news Search button is also .tdmap).
+       Since 2026-12-19 Go to map takes its own row under the title, so the country, Pin and location share the next row and the
+       name chip sits beside the gear on the last (the gear fills that row when signed out). */
     "@media (max-width:560px){.tdtop{gap:8px;padding:6px 0;margin-bottom:10px}.tdmark{width:36px;height:36px}" +
     ".tdbrand{flex:1 1 calc(100% - 44px);flex-direction:row;flex-wrap:wrap;align-items:center;column-gap:8px}.tdbrand b{font-size:20px}.tdbrand .tdsub{order:2;flex-basis:100%}" +
     ".tdbrand .ohw{margin-top:0!important;margin-left:auto;align-self:center!important}" +
-    ".tdcc{flex:1 1 55%;min-width:0}.tdcc select{width:100%;max-width:none}.tdtop .tdloc,.tdtop .tdmap{flex:1 1 120px}.tdtop .tdgomap{flex:1 1 100%}" +
-    ".tdtop [data-go='@archive']{display:none}.tdtop .tdacct{flex:1 1 auto;min-width:0;justify-content:flex-start}.tdtop .tdacct .tdau{max-width:none;flex:0 1 auto;min-width:0}.tdtop .tdup{margin-left:auto}.tdtop .tdset{flex:0 0 auto}}" +
+    ".tdcc{flex:1 1 140px;min-width:0}.tdcc select{width:100%;max-width:none}.tdtop .tdloc,.tdtop .tdmap{flex:1 1 120px}.tdtop .tdgomap{flex:1 1 100%}" +
+    ".tdtop [data-go='@archive']{display:none}.tdtop .tdacct{flex:1 1 auto;min-width:0;justify-content:flex-start}.tdtop .tdacct .tdau{max-width:none;flex:0 1 auto;min-width:0}.tdtop .tdup{margin-left:auto}.tdtop .tdset{flex:0 0 auto}.tdtop:not(:has(.tdacct)) .tdset{flex:1 1 auto;justify-content:center}}" +
     /* the screen fills the window, news first: three columns on a wide screen (stories | weather | warnings), two on a tablet or
        small laptop (stories beside weather and warnings), one on a phone (stories on top) */
     ".tdcols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:auto 1fr;grid-template-areas:'c a b' 'c a b';gap:12px;align-items:start}" +
@@ -703,12 +707,12 @@
        address; a country change reloads with it still set. Coming back after 30 minutes or more away also counts as opening
        the app. Without the start script (an older cached page) a fresh tab still opens here unless Map was chosen. */
     var was = ssGet(OPEN_KEY);
-    if (was === "1" || (was == null && lsGet(HOME_KEY) !== "map")) show();
+    if (was === "1" || (was == null && !homeMap())) show();
     lsSet("osap-last-cc", CC);
     var awayAt = 0;
     document.addEventListener("visibilitychange", function () {
       if (document.visibilityState === "hidden") { awayAt = Date.now(); return; }
-      if (awayAt && Date.now() - awayAt >= AWAY && !open && lsGet(HOME_KEY) !== "map" && !document.querySelector("#wk:not([hidden]),#watchdlg:not([hidden])")) show();
+      if (awayAt && Date.now() - awayAt >= AWAY && !open && !homeMap() && !document.querySelector("#wk:not([hidden]),#watchdlg:not([hidden])")) show();
       awayAt = 0;
     });
   }

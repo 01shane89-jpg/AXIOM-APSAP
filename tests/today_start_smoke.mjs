@@ -3,7 +3,7 @@
 // is the first button in Today's header, larger than the others, in its own bright blue; once it scrolls out of sight the same
 // button floats at the foot of the screen (and goes again at the top, and when Today closes);
 // on a phone it takes a full row under the title; a tap on it shows the map; a person who chose Map as the start screen lands on
-// the map. The page throws nothing. External hosts are blocked.
+// the map (also when it was saved as a bare word). The page throws nothing. External hosts are blocked.
 // Run from the repo root: node tests/today_start_smoke.mjs   (needs playwright and Chromium)
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
@@ -98,6 +98,17 @@ const st = (p) => p.evaluate(() => {
   const s = await st(p);
   ok(!s.today && !s.offer, "Map as the start screen lands on the map, with no card");
   ok(errors.length === 0, "map start: no page errors " + errors.join(" | "));
+  await ctx.close();
+}
+// 4. a bare map (older settings and scripts wrote it without JSON) still counts as the Map start screen
+{
+  const ctx = await browser.newContext({ serviceWorkers: "block", viewport: { width: 1366, height: 800 } });
+  await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.abort());
+  await ctx.addInitScript(() => { try { localStorage.setItem("osap-setup", JSON.stringify("done")); localStorage.setItem("osap-home", "map"); } catch (e) {} });
+  const p = await ctx.newPage(), errors = []; p.on("pageerror", (e) => errors.push(e.message));
+  await p.goto(base, { waitUntil: "domcontentloaded" });
+  await p.waitForFunction(() => window.OSAP_TODAY && window.TSAP, null, { timeout: 60000 }); await p.waitForTimeout(2500);
+  ok(!(await st(p)).today && errors.length === 0, "a bare map saved as the start screen also lands on the map " + errors.join(" | "));
   await ctx.close();
 }
 await browser.close(); server.close();
