@@ -437,3 +437,5 @@ tests/imgdate_smoke.mjs
 tests/tl_filter_lists_smoke.mjs
 # map info box docked at the side (bottom sheet on a narrow map), craft picture from Commons, Turn on all layers (owner 2026-12-12)
 tests/popdock_smoke.mjs
+# open at a section when the Analyst Workstation asks (?ax=, assets/osap-axopen.js); locked sections only when their file was sent
+tests/axopen_smoke.mjs
