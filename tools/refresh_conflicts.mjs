@@ -139,6 +139,21 @@ for (const c of LIST) {
     fresh.push(...kept);
     status.push({ id: "news:" + cc, source: "National outlets of " + cc.toUpperCase() + " (news step)", ok: true, n: items.length, kept: kept.length });
   }
+  // "news_extra": neighbours' and regional outlets that report the war too (Anadolu, Asharq Al-Awsat, Mada Masr...). Their rows
+  // are read with the conflict's own stricter "terms" only, so a word the region shares ("RSF" is also Reporters Without
+  // Borders, "Sudan" also South Sudan) does not pull their other news in.
+  const NX = c.news_extra;
+  if (NX && NX.countries) for (const cc of NX.countries) {
+    if (c.countries.includes(cc)) continue;
+    const items = news(cc);
+    const kept = items.filter((i) => fits([i.title, i.summary, i.title_en, i.summary_en].filter(Boolean).join(" "), false, NX.terms))
+      .map((i) => ({ title: i.title, summary: (i.summary || "").slice(0, 300), date: i.date, link: i.link, outlet: i.outlet, lang: i.lang, via: "news step", cc,
+        ...(i.title_en && i.title_en !== i.title ? { title_en: i.title_en } : {}), ...(i.summary_en && i.summary_en !== i.summary ? { summary_en: i.summary_en.slice(0, 400) } : {}),
+        ...(i.mt ? { mt: i.mt } : {}), ...(i.state ? { state: true } : {}), ...(i.nc ? { nc: true } : {}), ...(i.img ? { img: i.img } : {}),
+        feed: "news:" + cc }));
+    fresh.push(...kept);
+    status.push({ id: "news:" + cc, source: "Outlets of " + cc.toUpperCase() + " (news step, " + c.short + " terms only)", ok: true, n: items.length, kept: kept.length });
+  }
   // a Telegram channel (type "telegram", channel name only) is read through its public web preview
   const srcs = [...(c.feeds || []).map((f) => f.type === "telegram" ? { ...f, id: f.id || "tg-" + f.channel, outlet: f.outlet || "@" + f.channel, url: "https://t.me/s/" + f.channel, search: false, tg: f.channel } : { ...f, search: false }),
     // a search with "sort": "date" asks for the newest results first (Bing ranks by relevance otherwise and returns only ~12,
