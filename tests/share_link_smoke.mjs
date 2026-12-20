@@ -27,7 +27,7 @@ const browser = await chromium.launch(process.env.CHROME ? { executablePath: pro
 let fails = 0;
 function ok(c, m) { console.log((c ? "PASS " : "FAIL ") + m); if (!c) fails++; }
 
-/* the page's record key (recKey in index.html) and the headline hash (storyTitle + titleHash) */
+/* the page's record key (recKey in index.html) and the headline hash (headlineWords + titleHash) */
 function fnv(s) {
   let h1 = 0x811c9dc5, h2 = 0x01000193;
   for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); h1 = Math.imul(h1 ^ c, 16777619); h2 = Math.imul(h2 ^ c, 2246822519); }

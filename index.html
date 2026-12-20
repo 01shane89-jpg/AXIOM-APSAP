@@ -6666,7 +6666,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
     } catch (e) { return String(u || ""); }
   }
   /* a headline reduced to its words (outlet suffix, case, accents and punctuation gone); "" when under 5 words, too short to tell stories apart */
-  function storyTitle(t) {
+  function headlineWords(t) {
     t = String(t || "").toLowerCase().replace(/\s[-–|]\s[^-–|]{2,40}$/, "");
     t = t.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
     return t.split(" ").length >= 5 ? t : "";
@@ -6677,7 +6677,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
     function drop(keep, i) { if (dups && keep) { var a = dups.get(keep); if (!a) dups.set(keep, a = []); a.push(i); } return false; }
     return list.slice().sort(function (a, b) { return (b.date || "") > (a.date || "") ? 1 : (b.date || "") < (a.date || "") ? -1 : 0; }).filter(function (i) {
       var l = link(i.link); if (L[l]) return drop(L[l], i); L[l] = i;
-      var t = storyTitle(i.title), d = Date.parse(i.date) || 0;
+      var t = headlineWords(i.title), d = Date.parse(i.date) || 0;
       if (t) { if (t in T && Math.abs(T[t].d - d) <= 3 * 864e5) return drop(T[t].i, i); T[t] = { d: d, i: i }; }
       return true;
     });
@@ -9595,7 +9595,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
   function findByKey(k, th) {
     var r = R.filter(function (x) { return rk(x) === k; })[0] || R.filter(function (x) { return x.__aka && x.__aka.indexOf(k) >= 0; })[0];
     if (r || !th) return r || null;
-    var m = R.filter(function (x) { var t = storyTitle(x.title); return t && titleHash(t) === th; });
+    var m = R.filter(function (x) { var t = headlineWords(x.title); return t && titleHash(t) === th; });
     m.sort(function (a, b) { return (a.layer === "news" ? 0 : 1) - (b.layer === "news" ? 0 : 1) || (a.ts < b.ts ? 1 : a.ts > b.ts ? -1 : 0); });
     return m[0] || null;
   }

@@ -30,7 +30,7 @@
   /* links point at the live site (the Netlify site since the paywall; the old GitHub Pages address only forwards there);
      a copy opened elsewhere (a preview) still hands out a link that works */
   function base() { return /\.netlify\.app$|^osap\.axiom-intelligence-systems\.com$/.test(location.hostname) ? location.origin + location.pathname : LIVE; }
-  /* th: the headline's words hashed (storyTitle + titleHash in index.html), so the link still finds the story after a refresh
+  /* th: the headline's words hashed (headlineWords + titleHash in index.html), so the link still finds the story after a refresh
      re-lists it under a new address or date (owner 2026-12-20: a story shared to a teammate "dropped out of the feed") */
   function deepLink(key, cc, th) { return base() + "?wopen=" + encodeURIComponent(key) + (th ? "&t=" + th : "") + "&s=1#" + (cc === "th" ? "" : cc + "/") + "timeline"; }
   function fnv(s) {
