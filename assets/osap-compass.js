@@ -5,6 +5,9 @@
      (the rotatable 3D view, opened flat), and the 3D compass or "North up" turns it back;
    - on any device, bearings: from you (or the map centre) to the map centre, or to the mouse pointer on a computer,
      true and magnetic, with the distance. Degrees or mils (button), remembered on this device (localStorage osap-cmp-mils).
+   - on any device, "Turn the map": 15° left or right a press, or type the heading the top of the screen should face; on a
+     touch screen a two-finger twist on the flat map does the same. Turning opens the turning view (3D, opened flat) at the
+     same place; its compass, or "2D", brings back the north-up flat map.
    The flat map itself always stays north-up, so the arrow keeps pointing straight up and screenshots stay true.
    Nothing about where you are or which way you face is stored or sent anywhere. */
 (function () {
@@ -68,6 +71,10 @@
       '<div class="ocp-row"><span class="ocp-k">Mag</span><span class="ocp-v" data-ocp-v="mag">---</span></div>' +
       '<div class="ocp-dc"></div><div class="ocp-st" role="status" aria-live="polite"></div></div></div>' +
       '<div class="ocp-brg" aria-live="off"></div>' +
+      '<div class="ocp-turn" hidden><span class="ocp-k">Turn the map</span><div class="ocp-tr">' +
+      '<button type="button" data-ocp-turn="-15" title="Turn the map 15° left" aria-label="Turn the map 15 degrees left">⟲ 15°</button>' +
+      '<label>Top faces <input type="number" min="0" max="359" step="1" inputmode="numeric" placeholder="000" aria-label="Turn the map so the top of the screen faces this heading, degrees true">°T</label>' +
+      '<button type="button" data-ocp-turn="15" title="Turn the map 15° right" aria-label="Turn the map 15 degrees right">15° ⟳</button></div></div>' +
       '<div class="ocp-bt"><button type="button" data-ocp="start">Start compass</button>' +
       '<button type="button" data-ocp="up" aria-pressed="false" hidden>Heading up</button>' +
       '<button type="button" data-ocp="me" hidden>Show me</button>' +
@@ -79,6 +86,13 @@
     card.querySelector('[data-ocp="start"]').addEventListener("click", function () { if (running) stopCompass(); else startCompass(); });
     card.querySelector('[data-ocp="up"]').addEventListener("click", function () { if (follow) northUp(); else headingUp(); });
     card.querySelector('[data-ocp="me"]').addEventListener("click", function () { if (W.OSAP_LOC) W.OSAP_LOC.use(); });
+    Array.prototype.forEach.call(card.querySelectorAll("[data-ocp-turn]"), function (b) {
+      b.addEventListener("click", function () { turnBy(+b.getAttribute("data-ocp-turn"), false); });
+    });
+    var tIn = card.querySelector(".ocp-turn input");
+    function typed() { var v = parseFloat(tIn.value); if (isFinite(v)) turnBy(norm(v), true); }
+    tIn.addEventListener("change", typed);
+    tIn.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); typed(); } });
     card.querySelector('[data-ocp="unit"]').addEventListener("click", function () {
       mils = !mils; try { localStorage.setItem(K_MILS, mils ? "1" : "0"); } catch (e) {}
       this.textContent = mils ? "Degrees" : "Mils"; paint(); bearing();
@@ -100,8 +114,12 @@
   }
   function onKey(e) { if (e.key === "Escape" && card && !D.querySelector("#o3d")) close(); }
   function place() {
-    if (!card || !arrow) return;
-    var m = mapEl.getBoundingClientRect(), a = arrow.getBoundingClientRect();
+    if (!card) return;
+    var m = mapEl.getBoundingClientRect(), side = mapEl.querySelector("#o3d .o3-side");
+    /* the turning view is open (the flat map's arrow is hidden then): the card sits beside its buttons, never over them */
+    if (side && side.getClientRects().length) { var sr = side.getBoundingClientRect(); card.style.left = Math.min(sr.right - m.left + 8, Math.max(8, m.width - card.offsetWidth - 8)) + "px"; card.style.top = "8px"; return; }
+    if (!arrow) return;
+    var a = arrow.getBoundingClientRect();
     card.style.left = Math.max(8, a.left - m.left) + "px";
     card.style.top = Math.min(Math.max(8, a.bottom - m.top + 6), Math.max(8, m.height - card.offsetHeight - 8)) + "px";
   }
@@ -151,6 +169,8 @@
     var up = card.querySelector('[data-ocp="up"]'); up.hidden = !live || !W.OSAP_3D; up.setAttribute("aria-pressed", follow ? "true" : "false"); up.textContent = follow ? "North up" : "Heading up";
     card.querySelector('[data-ocp="me"]').hidden = !!h || !W.OSAP_LOC;
     card.querySelector(".ocp-rose").setAttribute("aria-label", live ? "Facing " + fmt(live.tru) + " true" : "North up");
+    card.querySelector(".ocp-turn").hidden = !(W.OSAP_3D && W.OSAP_3D.turn);
+    showTurn();
   }
 
   /* ---------- bearings ---------- */
@@ -227,6 +247,42 @@
     if (Math.abs(((g.getBearing() - live.tru + 540) % 360) - 180) > 0.5) g.jumpTo({ bearing: live.tru });
     draw3dMark();
   }
+  /* ---------- turn the map by hand (any device): the turning view, opened flat ---------- */
+  var turnGl = null;
+  function turnBy(deg, to) {
+    var T = W.OSAP_3D; if (!T || !T.turn) return;
+    if (follow) dropFollow();                      /* turning by hand ends "Heading up" */
+    T.turn(deg, to); place();
+    var tries = 0;
+    (function wait() { var g = gl(); if (g) { hookTurn(g); return; } if (++tries < 60 && T.isOpen()) setTimeout(wait, 150); })();
+  }
+  function hookTurn(g) { if (turnGl === g) return; turnGl = g; g.on("rotate", showTurn); g.once("remove", function () { turnGl = null; showTurn(); setTimeout(place, 0); }); showTurn(); place(); }
+  /* the box shows the way the top of the screen faces now (blank on the flat map, which is north up) */
+  function showTurn() {
+    var i = card && card.querySelector(".ocp-turn input"); if (!i || D.activeElement === i) return;
+    var g = gl(); i.value = g ? String(Math.round(norm(g.getBearing())) % 360) : "";
+  }
+  /* a two-finger twist on the flat map: once the fingers have turned 25° (and are not mostly pinching), the turning view
+     opens flat, turned as far as the fingers went. Not while a tool that taps or drags on the map is in use. */
+  var tw = null;
+  function ang(t) { return Math.atan2(t[1].clientY - t[0].clientY, t[1].clientX - t[0].clientX) * 180 / Math.PI; }
+  function gap(t) { return Math.hypot(t[1].clientX - t[0].clientX, t[1].clientY - t[0].clientY); }
+  function busy() {
+    return mapEl.classList.contains("measuring") || mapEl.classList.contains("dw-drawing") || mapEl.classList.contains("leaflet-crosshair") ||
+      !!(W.OSAP_3D && W.OSAP_3D.isOpen()) || !!D.querySelector('#atk-tools [data-atk="measure"][aria-pressed="true"]');
+  }
+  mapEl.addEventListener("touchstart", function (e) {
+    tw = e.touches.length === 2 && W.OSAP_3D && W.OSAP_3D.turn && !busy() ? { a: ang(e.touches), d: gap(e.touches) } : null;
+  }, { passive: true, capture: true });
+  mapEl.addEventListener("touchmove", function (e) {
+    if (!tw || e.touches.length !== 2) return;
+    var da = ((ang(e.touches) - tw.a + 540) % 360) - 180, r = gap(e.touches) / (tw.d || 1);
+    if (Math.abs(da) < 25 || r < 0.7 || r > 1.45) return;
+    tw = null;
+    turnBy(norm(-da), true);                        /* fingers turning clockwise turn the map clockwise: the top then faces further left */
+  }, { passive: true, capture: true });
+  mapEl.addEventListener("touchend", function (e) { if (e.touches.length < 2) tw = null; }, { passive: true, capture: true });
+
   /* your position and cone in the 3D view (the flat map's cone is not copied there: it would not turn with you) */
   function draw3dMark() {
     var g = gl(), h = here(), ML = W.maplibregl;
@@ -258,6 +314,9 @@
     "#ocp .ocp-brg{margin-top:8px;padding-top:6px;border-top:1px solid rgba(134,142,150,.3);font-size:12.5px}#ocp .ocp-brg .ocp-k{text-transform:none;letter-spacing:0;display:block}" +
     "#ocp .ocp-brg b{font-family:'IBM Plex Mono',ui-monospace,monospace}" +
     "#ocp .ocp-bt{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}#ocp .ocp-bt button{min-height:34px;padding:0 10px;border:1px solid rgba(134,142,150,.5);border-radius:8px;background:transparent;color:inherit;font:600 12.5px/1 system-ui,sans-serif;cursor:pointer}" +
+    "#ocp .ocp-turn{margin-top:8px;padding-top:6px;border-top:1px solid rgba(134,142,150,.3)}#ocp .ocp-turn .ocp-k{display:block;text-transform:none;letter-spacing:0;font-size:12.5px}" +
+    "#ocp .ocp-tr{display:flex;align-items:center;gap:6px;margin-top:4px}#ocp .ocp-tr button{min-height:34px;padding:0 8px;border:1px solid rgba(134,142,150,.5);border-radius:8px;background:transparent;color:inherit;font:600 12.5px/1 system-ui,sans-serif;cursor:pointer;white-space:nowrap}" +
+    "#ocp .ocp-tr label{flex:1;display:flex;align-items:center;gap:4px;font-size:12px;white-space:nowrap;justify-content:center}#ocp .ocp-tr input{width:52px;min-height:32px;box-sizing:border-box;border:1px solid rgba(134,142,150,.6);border-radius:6px;background:transparent;color:inherit;font:700 13px/1 'IBM Plex Mono',ui-monospace,monospace;text-align:center;padding:0 2px}" +
     "#ocp .ocp-bt button[data-ocp=start]{background:#0b7285;border-color:#0b7285;color:#fff}#ocp .ocp-bt button[aria-pressed=true]{background:#1a73e8;border-color:#1a73e8;color:#fff}" +
     ".ocp-cone{pointer-events:none;background:none;border:0}.ocp-cone svg{display:block;transform-origin:50% 50%;transition:transform .12s linear}" +
     ".ocp-cone3{width:100px;height:100px;position:relative}.ocp-dot3{position:absolute;left:43px;top:43px;width:14px;height:14px;border-radius:50%;background:#1a73e8;border:2.5px solid #fff;box-sizing:border-box;box-shadow:0 1px 4px rgba(0,0,0,.5)}";
@@ -268,5 +327,5 @@
 
   W.OSAP_COMPASS = { open: open, close: close, isOpen: function () { return !!card; },
     state: function () { return { running: running, live: live, follow: follow, turning: hooked, cone: !!cone, mils: mils }; },
-    headingUp: headingUp, northUp: northUp };
+    headingUp: headingUp, northUp: northUp, turn: turnBy };
 })();
