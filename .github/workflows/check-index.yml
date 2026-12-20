@@ -113,6 +113,8 @@ jobs:
       - run: node tests/ledger.test.mjs
       # How many voices, really: at most N separate voices behind a ledger's outlets, an upper bound, never a rating (tools/voices_lib.mjs, rules voices-v1)
       - run: node tests/voices.test.mjs
+      # How first numbers move: base rates of how stories' first figures compared with the latest, OSAP's own record, never a forecast (tools/figmove_lib.mjs, rules figmove-v1)
+      - run: node tests/figmove.test.mjs
       # Claims and incident records: the incident registry (tools/incident_registry_lib.mjs, incidents-v1), machine proposals between claims and
       # records (assets/osap-incident-match.js, imatch-v1) and the analyst's owner-only link decisions (tools/claim_link_lib.mjs)
       - run: node tests/incident_registry.test.mjs

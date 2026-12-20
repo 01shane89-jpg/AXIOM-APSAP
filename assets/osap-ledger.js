@@ -73,7 +73,7 @@
     if (off.length) { out.push("The official line (their claims):"); off.slice(0, 5).forEach(function (i) { out.push(one(rows[i])); }); }
     if (dis.length) { out.push("Deny or dispute (word match):"); dis.slice(0, 5).forEach(function (i) { out.push(one(rows[i])); }); }
     var figs = ((l && l.figs) || []).map(function (fg) { var p = figPath(fg); return p.steps.length ? "- " + plainTxt(fg[1]).slice(0, 60) + ": " + p.lo + (p.hi !== p.lo ? " to " + p.hi : "") + " across " + p.steps.length + " reports" : ""; }).filter(Boolean);
-    if (figs.length) { out.push("Figures that differ:"); out.push.apply(out, figs); }
+    if (figs.length) { out.push("Figures that differ:"); out.push.apply(out, figs); figMoveText(l).forEach(function (x) { out.push("- How first numbers move (OSAP's own record, not a forecast): " + plainTxt(x).slice(0, 400)); }); }
     if (rep.length) { out.push("Who repeated it:"); rep.slice(0, 8).forEach(function (i) { out.push(one(rows[i])); }); if (rep.length > 8) out.push("- and " + (rep.length - 8) + " more outlets"); }
     var vt = voicesText(l && l.v); if (vt && vt.head) { out.push("How many voices (" + vt.head + (vt.why ? " " + vt.why : "") + (vt.state ? " " + vt.state : "") + " An upper bound, not a rating.)"); }
     var t = out.join("\n");
@@ -93,7 +93,15 @@
     return { head: head, why: why.length ? why.join("; ") + "." : "", state: v.st ? pl(v.st, "of these voices is", "of these voices are") + " state media: a government's claim." : "", groups: groups,
       note: "An upper bound from headlines and owner records (rules " + plainTxt(v.rules || "") + "): outlets in their own words may still rest on one source, so the real number can be lower. One voice can be right and many can repeat a mistake. Not a rating of the story or of any outlet." };
   }
-  var T = { rowsWith: rowsWith, figPath: figPath, sensorGroups: sensorGroups, xRows: xRows, trailText: trailText, voicesText: voicesText, NOTE_MAX: NOTE_MAX, ITEM_MAX: ITEM_MAX };
+  /* How first numbers move (tools/figmove_lib.mjs, rules figmove-v1): data/live/figmove.js (window.OSAP_FIGMOVE) carries one plain
+     sentence per kind of figure with enough stories behind it; for each kind this ledger's figures differ in, that sentence. */
+  function figMoveText(l, fm) {
+    if (fm === undefined) fm = W ? W.OSAP_FIGMOVE : null; var s = fm && fm.s, seen = {}, out = [];
+    if (!s || typeof s !== "object") return out;
+    ((l && l.figs) || []).forEach(function (fg) { var k = fg && fg[0]; if (k && !seen[k] && typeof s[k] === "string" && s[k]) { seen[k] = 1; out.push(s[k]); } });
+    return out;
+  }
+  var T = { figMoveText: figMoveText, rowsWith: rowsWith, figPath: figPath, sensorGroups: sensorGroups, xRows: xRows, trailText: trailText, voicesText: voicesText, NOTE_MAX: NOTE_MAX, ITEM_MAX: ITEM_MAX };
   if (typeof module === "object" && module.exports) module.exports = T;
   if (typeof window === "undefined") return;
 
@@ -173,6 +181,7 @@
     "#ldv .ldbarc{width:38%}#ldv .ldbarc span{display:block;height:8px;border-radius:2px;background:var(--accent,#1D5A86);min-width:2px}" +
     "#ldv .ldvh{margin:0 0 6px;font-size:13.5px}#ldv .ldvg{margin:0 0 6px;padding-left:18px;font-size:13px}#ldv .ldvg li{margin:2px 0;overflow-wrap:anywhere}" +
     "#ldv .ldfig{padding:8px 0;border-top:1px solid var(--line-soft,var(--line,#ddd))}#ldv .ldfig b{font-size:13.5px}" +
+    "#ldv .ldfm{margin-top:8px;padding:8px 10px;border-radius:6px;background:var(--accent-soft,rgba(0,0,0,.04));font-size:13.5px}#ldv .ldfm p{margin:0 0 4px}#ldv .ldfm p:last-child{margin:0}" +
     "#ldv .ldstep{display:inline-block;margin:4px 6px 0 0;padding:2px 8px;border:1px solid var(--line,#ccc);border-radius:12px;font-size:12px}#ldv .ldstep.ch{border-color:#a16207;font-weight:700}" +
     "#ldv .ldmore{display:inline-flex;align-items:center;min-height:36px;margin:6px 0 0;padding:3px 12px;font:inherit;font-size:12.5px;font-weight:600;border:1px solid var(--line,#ccc);border-radius:6px;background:var(--surface,#fff);color:var(--ink,#111);cursor:pointer}" +
     "#ldv .ldfoot{margin-top:18px;padding-top:10px;border-top:1px solid var(--line,#ccc);font-size:12px;color:var(--muted,#555)}#ldv .ldfoot code{overflow-wrap:anywhere}" +
@@ -237,8 +246,10 @@
       return '<div class="ldfig"><b>' + esc(fg[1]) + ": " + p.lo + (p.hi !== p.lo ? " to " + p.hi : "") + "</b> across " + plural(p.steps.length, "report") + '<div>' +
         p.steps.map(function (x) { var r = l.rows[x.i] || []; return '<span class="ldstep' + (x.changed ? " ch" : "") + '" title="' + esc((r[0] || "") + ", " + when(r[3])) + '">' + x.v + " · " + esc(r[0] || "") + " · " + esc(String(r[3] || "").slice(5, 10)) + "</span>"; }).join("") + "</div></div>";
     }).join("");
+    var fm = figs ? figMoveText(l) : [];
     H += section("Figures that differ", null, "Numbers read from the headlines by fixed rules, in time order; a bold step is a change. A rising toll can be new information, a correction or another event wrongly joined: open the reports.",
-      figs || "<p>The reports give no figure, or all give the same one.</p>");
+      (figs || "<p>The reports give no figure, or all give the same one.</p>") +
+      (fm.length ? '<div class="ldfm"><p><b>How first numbers move</b> (OSAP\'s own record, not a forecast for this story)</p>' + fm.map(function (x) { return "<p>" + esc(x) + "</p>"; }).join("") + "</div>" : ""));
     H += xHtml(cc, l);
     H += sensorHtml(l);
     /* Incident records it may describe (assets/osap-incident-links.js): machine proposals between this ledger's shipping claims and
@@ -345,6 +356,11 @@
     if (ok && w.kase && W.OSAP_CASES.syncNow) try { W.OSAP_CASES.syncNow(w.kase.id); } catch (e) {}
     render();
   }
+  var fmP = null;
+  function loadFigMove() {
+    if (!fmP) fmP = new Promise(function (ok) { var s = D.createElement("script"); s.src = "data/live/figmove.js?m=" + Math.floor(Date.now() / 6e5); s.async = true; s.onload = s.onerror = function () { s.remove(); ok(); }; D.head.appendChild(s); });
+    return fmP;
+  }
   function loadSensors() {
     if (sensP) return sensP;
     sensP = new Promise(function (ok) { var s = D.createElement("script"); s.src = "data/live/conflicts/sensors.js?m=" + Math.floor(Date.now() / 6e5); s.async = true; s.onload = s.onerror = function () { s.remove(); ok(); }; D.head.appendChild(s); });
@@ -355,6 +371,7 @@
     render();
     var b = box.querySelector(".ldbody"), pp = box.querySelector(".ldp"); if (b) b.scrollTop = 0; if (pp) { pp.scrollTop = 0; pp.classList.remove("ldscr"); }
     var l = id && find(cc, id); if (l && l.sensor && l.sensor.length && !W.OSAP_CF_SENSORS) loadSensors().then(function () { if (box && cur && cur.id === l.id) render(); });
+    if (l && l.figs && l.figs.length && !W.OSAP_FIGMOVE) loadFigMove().then(function () { if (box && cur && cur.id === l.id) render(); });
     if (l && (l.rows || []).some(function (r) { return INCW.test(String(r[5] || "")); })) loadIncLinks(function () { if (box && cur && cur.id === l.id) render(); });
   }
   /* the claims-to-incident-records section's script (assets/osap-incident-links.js), fetched once, then its own files */

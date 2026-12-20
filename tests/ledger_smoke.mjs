@@ -86,6 +86,22 @@ const shot = async (p, name) => { if (OUT) { fs.mkdirSync(OUT, { recursive: true
   ok(LG.v && LG.v.rules === "voices-v1" && LG.v.n >= 1 && LG.v.n <= LG.v.o, "the ledger carries a voices count no higher than its outlets (" + JSON.stringify(LG.v && [LG.v.n, LG.v.o]) + ")");
   ok(vt && (LG.v.n < LG.v.o ? vt.head === "At most " + LG.v.n + " separate voice" + (LG.v.n === 1 ? "" : "s") + " behind " + LG.v.o + " outlets." : /^No fold found/.test(vt.head)) && /upper bound/.test(vt.note) && /Not a rating/.test(vt.note),
     "How many voices, really shows the count as an upper bound, never a rating " + JSON.stringify(vt && vt.head));
+  // How first numbers move (tools/figmove_lib.mjs, figmove-v1): a ledger whose figures differ shows the base-rate sentence from
+  // data/live/figmove.js (served here from a fixture) for each kind, as OSAP's own record, never a forecast
+  {
+    const FL = FILE.ledgers.find((l) => l.figs && l.figs.length);
+    if (!FL) console.log("SKIP how first numbers move: no ledger with figures in " + CC);
+    else {
+      const kind = FL.figs[0][0], S = "Since 18 Dec 2026, of 50 stories OSAP followed that gave a test figure in two or more reports, the latest was higher than the first in 13, lower in 6 and the same in 31.";
+      await ctx.route(/\/data\/live\/figmove\.js(\?|$)/, (r) => r.fulfill({ contentType: "text/javascript", body: "window.OSAP_FIGMOVE=" + JSON.stringify({ rules: "figmove-v1", s: { [kind]: S } }) + ";" }));
+      await p.evaluate(([cc, id]) => window.OSAP_LEDGERQ.open(cc, id), [CC, FL.id]);
+      await p.waitForFunction(() => document.querySelector("#ldv .ldfm"), null, { timeout: 20000 }).catch(() => {});
+      const fm = await p.evaluate(() => (document.querySelector("#ldv .ldfm") || {}).textContent || "");
+      ok(fm.indexOf(S) >= 0 && /OSAP's own record, not a forecast/.test(fm), "How first numbers move shows the base rate beside the figures, as OSAP's own record " + JSON.stringify(fm.slice(0, 90)));
+      await p.evaluate(([cc, id]) => window.OSAP_LEDGERQ.open(cc, id), [CC, LG.id]);
+      await p.waitForFunction((id) => (window.OSAP_LEDGERQ.state() || {}).id === id && document.querySelector("#ldv h2"), LG.id, { timeout: 20000 });
+    }
+  }
   // OSAP's own wording never rules a claim true or false. Quoted report text (headlines, outlet names, the story title, the
   // official line in the Gap meter) is the outlets' words, not OSAP's: a court story's headline can say "verdict".
   const vm = v.own.replace(/does not rate claims true or false/g, "").match(VERDICT);
