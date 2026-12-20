@@ -7,6 +7,8 @@ offline, and it updates itself whenever the website does. Rebuild the program on
 - Links to other sites open in the normal browser; the window only ever shows OSAP.
 - OSAP may use location, clipboard, notifications, offline storage and full screen; every other permission is refused.
 - First start with no internet shows `offline.html`, which retries when the connection is back.
+- The package holds only `main.js`, `offline.html` and the icon. `package-check.mjs` fails the build if anything else gets in,
+  so site code, data and locked features can never ship inside the program (the server decides what each account sees).
 
 ## Build and release
 

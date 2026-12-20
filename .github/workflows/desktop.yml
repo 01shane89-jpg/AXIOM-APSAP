@@ -68,6 +68,10 @@ jobs:
           echo "version $v"
       - name: Build installers
         run: npx electron-builder ${{ matrix.target }} --publish never
+      # The program must hold only the wrapper: no site code or data, so nothing locked can ever ship inside it.
+      - name: Package holds only the wrapper
+        if: matrix.os == 'ubuntu-latest'
+        run: node package-check.mjs dist/linux-unpacked/resources/app.asar
       - name: Checks (link handling, permissions, offline start)
         if: matrix.os == 'ubuntu-latest'
         run: |
