@@ -1,4 +1,4 @@
-window.OSAP_BILLS_IX={"asof":"2026-12-20 15:44Z","congress":119,"rows":[
+window.OSAP_BILLS_IX={"asof":"2026-12-20 17:53Z","congress":119,"rows":[
 ["hr1","H.R. 1","An act to provide for reconciliation pursuant to title II of H. Con. Res. 14.","One Big Beautiful Bill Act","law","2025-07-04","Became Public Law No: 119-21."],
 ["hr2","H.R. 2","Reserved for the Speaker.","","intro","2025-01-03",""],
 ["hr3","H.R. 3","Reserved for the Speaker.","","intro","2025-01-03",""],
@@ -3929,7 +3929,7 @@ window.OSAP_BILLS_IX={"asof":"2026-12-20 15:44Z","congress":119,"rows":[
 ["hr3934","H.R. 3934","Water Quality Standards Attainability Act","","committee","2025-06-11","Referred to the Subcommittee on Water Resources and Environment."],
 ["hr3935","H.R. 3935","Reducing Permitting Uncertainty Act","","committee","2025-06-11","Referred to the Subcommittee on Water Resources and Environment."],
 ["hr3936","H.R. 3936","Bicycle Commuter Act of 2025","","committee","2025-06-11","Referred to the House Committee on Ways and Means."],
-["hr3937","H.R. 3937","Wabeno Economic Development Act","","passed-both","2026-12-18","Passed Senate with an amendment by Unanimous Consent."],
+["hr3937","H.R. 3937","Wabeno Economic Development Act","","passed-both","2026-12-18","Passed Senate with amendments by Unanimous Consent."],
 ["hr3938","H.R. 3938","CLASS Act of 2025","","committee","2025-06-11","Referred to the Committee on Education and Workforce, and in addition to the Committee on the Judiciary, for a period to be subsequently determined by the Spea…"],
 ["hr3939","H.R. 3939","RISE Act","","committee","2025-06-12","Referred to the House Committee on Education and Workforce."],
 ["hr3940","H.R. 3940","Open America's Waters Act","","committee","2025-06-12","Referred to the Subcommittee on Coast Guard and Maritime Transportation."],
@@ -12917,7 +12917,7 @@ window.OSAP_BILLS_IX={"asof":"2026-12-20 15:44Z","congress":119,"rows":[
 ["s1350","S. 1350","A bill to modify the boundaries of the Talladega National Forest, and for other purposes.","","passed-s","2026-12-15","Held at the desk."],
 ["s1351","S. 1351","Sister City Transparency Act","","intro","2025-04-08","Read twice and referred to the Committee on Foreign Relations."],
 ["s1352","S. 1352","Public Service Freedom to Negotiate Act of 2025","","intro","2025-04-08","Read twice and referred to the Committee on Health, Education, Labor, and Pensions."],
-["s1353","S. 1353","A bill to extend the authority for modifications to the Second Division Memorial in the District of Columbia.","","passed-both","2026-12-16","Motion by Senator Thune to refer to Senate Committee on Energy and Natural Resources the House message to accompany S. 1353 with instructions to report back fo…"],
+["s1353","S. 1353","A bill to extend the authority for modifications to the Second Division Memorial in the District of Columbia.","","passed-both","2026-12-16","Senate agreed, under the order of 12/20/2026, having achieved 60 votes in the affirmative, to the House amendment to S. 1353 by Yea-Nay Vote. 73 - 25. Record V…"],
 ["s1354","S. 1354","Tennessee Valley Authority Salary Transparency Act","","intro","2025-04-08","Read twice and referred to the Committee on Environment and Public Works."],
 ["s1355","S. 1355","REPAIR Act of 2025","","intro","2025-04-08","Read twice and referred to the Committee on Environment and Public Works."],
 ["s1356","S. 1356","TICKER Act","","intro","2025-04-08","Read twice and referred to the Committee on Banking, Housing, and Urban Affairs."],
@@ -20743,7 +20743,7 @@ window.OSAP_BILLS_IX={"asof":"2026-12-20 15:44Z","congress":119,"rows":[
 ["sres760","S.Res. 760","A resolution recognizing the United States-Philippines alliance on the 80th anniversary of diplomatic relations, the 75th anniversary of the Mutual Defense Treaty between the United States of America…","","committee","2026-06-08","Referred to the Committee on Foreign Relations. (text: CR S2667-2668)"],
 ["sres761","S.Res. 761","A resolution designating June 23, 2026, as \"Social Media Harms Victim Remembrance Day\".","","agreed","2026-06-22","Resolution agreed to in Senate without amendment and with a preamble by Unanimous Consent. (consideration: CR S3024)"],
 ["sres762","S.Res. 762","A resolution supporting the designation of the second Friday in June as \"National Service and Conservation Corps Day\".","","committee","2026-06-09","Referred to the Committee on Health, Education, Labor, and Pensions. (text: CR S2701-2702)"],
-["sres763","S.Res. 763","A resolution recognizing the strategic importance of the Arctic region and supporting continued congressional engagement with Arctic allies and partners.","","committee","2026-06-09","Referred to the Committee on Foreign Relations. (text: CR S2702)"],
+["sres763","S.Res. 763","A resolution recognizing the strategic importance of the Arctic region and supporting continued congressional engagement with Arctic allies and partners.","","agreed","2026-12-20","Resolution agreed to in Senate with an amendment and an amended preamble by Unanimous Consent."],
 ["sres764","S.Res. 764","A resolution congratulating the students, parents, teachers, and leaders of charter schools across the United States for making ongoing contributions to education and supporting the ideals and goals …","","agreed","2026-06-09","Submitted in the Senate, considered, and agreed to without amendment and with a preamble by Unanimous Consent. (consideration: CR S2705; text: CR S2702)"],
 ["sres765","S.Res. 765","A resolution expressing support for the designation of July 2026 as \"National Sarcoma Awareness Month\".","","agreed","2026-06-09","Submitted in the Senate, considered, and agreed to without amendment and with a preamble by Unanimous Consent. (consideration: CR S2705; text: CR S2703)"],
 ["sres766","S.Res. 766","A resolution acknowledging and apologizing for the mistreatment of, and discrimination against, lesbian, gay, bisexual, and transgender individuals who served the United States in the uniformed servi…","","committee","2026-06-11","Referred to the Committee on Homeland Security and Governmental Affairs. (text: CR S2766-2768)"],
