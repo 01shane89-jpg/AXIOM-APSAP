@@ -148,6 +148,15 @@ export const LOCKED = [
     kind: "GEOINT", groups: ["geoint"], assets: ["assets/osap-ugf.js", "assets/osap-ugf-data.js"], live: {}, jobs: [],
   },
   {
+    // owner 20 Dec 2026: "also add the chinese, russian and iran presence data layer to the locked features". Owner only, no
+    // group (a radar or geoint grant does not reach it). The page code stays in index.html (display only); assets/osap-presence.js
+    // is the locked key that makes the page offer the three data sets, so nobody else sees them, and the data files are sealed.
+    id: "presence", name: "Chinese, Russian and Iranian presence: state-linked sites, ports, projects and listed organisations abroad for every country (source claims, Data sets > Foreign influence)",
+    kind: "GEOINT / influence", groups: [], assets: ["assets/osap-presence.js"], live: {},
+    data: [/^data\/(cnpresence|rupresence|irpresence)\//],
+    jobs: [".github/workflows/refresh-cnpresence.yml", ".github/workflows/refresh-ruirpresence.yml"],
+  },
+  {
     id: "quiet", name: "Nobody's reporting this (places two of the locked sensors above flagged while no headline names them)",
     kind: "SIGINT / MASINT", groups: [], assets: ["assets/osap-quiet.js"],
     live: { "live-quiet": ["quiet.json", "heat-days.json.gz"] },

@@ -1,6 +1,6 @@
 {
  "schema": "osap-area-proof/1",
- "at": "2026-12-19T22:58:52.422Z",
+ "at": "2026-12-20T22:59:38.632Z",
  "case": "ph-marawi-area-20km",
  "ok": true,
  "checks": [
@@ -21,6 +21,6 @@
    "what": "the area watch left out the report older than its 7 days (0 let through)"
   }
  ],
- "ms": 5853,
- "last_ok": "2026-12-19T22:58:52.422Z"
+ "ms": 4723,
+ "last_ok": "2026-12-20T22:59:38.632Z"
 }

@@ -942,17 +942,6 @@ export const KB = {
    "text": "Custom topic (your own words and Boolean search). Where: Data sets > custom topic."
   },
   {
-   "id": "f:tabs-presence",
-   "src": "feature",
-   "title": "Chinese, Russian and Iranian presence",
-   "area": "Data sets and tabs",
-   "tier": "full",
-   "tools": [
-    "Data sets"
-   ],
-   "text": "Chinese, Russian and Iranian presence. Where: Data sets > Presence."
-  },
-  {
    "id": "f:tabs-conflict",
    "src": "feature",
    "title": "Conflict tabs (e.g. Thai-Cambodian border, Deep South, Ukraine)",

@@ -68,7 +68,15 @@ jobs:
           echo "version $v"
       - name: Build installers
         run: npx electron-builder ${{ matrix.target }} --publish never
-      # The program must hold only the wrapper: no site code or data, so nothing locked can ever ship inside it.
+      # The self-update feed (latest.yml / latest-linux.yml, or <channel>.yml for a test build) must name the installer
+      # under its exact file name with a matching SHA-512, or installed programs could not update.
+      - name: Update feed matches the installer
+        if: matrix.os != 'macos-latest'
+        run: node feed-check.mjs dist
+      - name: Updater unit checks
+        if: matrix.os == 'ubuntu-latest'
+        run: node update.test.mjs
+      # The program must hold only the wrapper and its updater: no site code or data, so nothing locked can ever ship inside it.
       - name: Package holds only the wrapper
         if: matrix.os == 'ubuntu-latest'
         run: node package-check.mjs dist/linux-unpacked/resources/app.asar
@@ -101,6 +109,9 @@ jobs:
             desktop/dist/*.dmg
             desktop/dist/*.AppImage
             desktop/dist/*.deb
+            desktop/dist/*.yml
+            !desktop/dist/builder-debug.yml
+            desktop/dist/AXIOM-OSAP-Windows.exe.blockmap
 
   release:
     if: startsWith(github.ref, 'refs/tags/desktop-v') || inputs.version != ''
@@ -110,6 +121,10 @@ jobs:
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          sparse-checkout: desktop/feed-check.mjs
+          sparse-checkout-cone-mode: false
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           pattern: installers-*
@@ -123,18 +138,25 @@ jobs:
           # Fixed file names (no version) so the company website can link to
           # releases/latest/download/<name> and always hand out the newest build.
           cd out
-          take() { local f; f=$(ls $1 2>/dev/null | head -1); [ -n "$f" ] || { echo "::error::no file matching $1"; exit 1; }; mv "$f" "$2"; }
+          take() { local f; f=$(ls $1 2>/dev/null | head -1); [ -n "$f" ] || { echo "::error::no file matching $1"; exit 1; }; [ "$f" = "$2" ] || mv "$f" "$2"; }
           take '*arm64*.dmg' AXIOM-OSAP-Mac-Apple-silicon.dmg
           take '*.dmg' AXIOM-OSAP-Mac-Intel.dmg
           take '*.exe' AXIOM-OSAP-Windows.exe
           take '*.AppImage' AXIOM-OSAP-Linux.AppImage
           take '*.deb' AXIOM-OSAP-Linux.deb
+          # Self-update feed (desktop/update.js reads releases/latest/download/latest*.yml). A release must carry both
+          # feeds, each naming a file in this release with a matching SHA-512. (A pre-release writes <channel>.yml
+          # instead; installed programs never take pre-releases, so it is only checked for consistency.)
+          if [[ "${TAG#desktop-v}" == *-* ]]; then node "$GITHUB_WORKSPACE/desktop/feed-check.mjs" .
+          else node "$GITHUB_WORKSPACE/desktop/feed-check.mjs" . latest.yml latest-linux.yml; fi
           sha256sum * > SHA256SUMS.txt && ls -la
           pre=""; [[ "${TAG#desktop-v}" == *-* ]] && pre="--prerelease"
           cat > notes.md <<'NOTES'
           AXIOM OSAP desktop program. It opens the live OSAP site in its own window, updates itself the same way the website does, and works offline after the first start with internet.
 
           **Download:** Windows `.exe`, Mac `.dmg` (Apple silicon for M1 and newer, Intel for older Macs), Linux `.AppImage` or `.deb`. You sign in with your OSAP account the same as on the website. `SHA256SUMS.txt` lists each file's fingerprint.
+
+          From 0.1.3 on, the program keeps itself up to date: on Windows and with the Linux AppImage it downloads a new version in the background and installs it when you close it; on Mac and with the Linux `.deb` it tells you when a new version is out. Versions 0.1.2 and older need this one download by hand.
 
           These files are not code-signed, so the first start shows a warning:
           - **Windows:** "Windows protected your PC". Click **More info**, then **Run anyway**.

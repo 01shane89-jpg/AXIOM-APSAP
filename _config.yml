@@ -43,6 +43,7 @@ exclude:
   - assets/osap-planes-proof.js
   - assets/osap-ugf.js
   - assets/osap-ugf-data.js
+  - assets/osap-presence.js
   - assets/osap-quiet.js
   - assets/osap-ownerfree.js
   - assets/osap-seis.js

@@ -7,6 +7,7 @@ import path from "node:path";
 import { execFileSync, spawnSync } from "node:child_process";
 import { b64u, envelope, fingerprint } from "../tools/seal_lib.mjs";
 import { TIER_SEALED, tierOfPath } from "../tools/tiers.mjs";
+import { lockedData } from "../tools/locked.mjs";
 import { loadTierKey, openForTier } from "../tools/tier_open.mjs";
 
 const { subtle } = globalThis.crypto;
@@ -23,7 +24,8 @@ ok(sealedReal.every((p) => ["mid", "full"].includes(tierOfPath(p))), `every TIER
 // files sealed for a key the gate does not hold show as empty data sets, so nothing is sealed until the key is set
 ok(TIER_SEALED.length === 0 || !!JSON.parse(fs.readFileSync(path.join(ROOT, "tools/tier-key.json"), "utf8")).pub, "paths are sealed only once tools/tier-key.json holds the key");
 const presence = real.filter((p) => /^data\/(cnpresence|rupresence|irpresence)\//.test(p));
-ok(TIER_SEALED.length > 0 || presence.every((p) => !fs.readFileSync(path.join(ROOT, p), "latin1").startsWith("/*osap-sealed:v1 ")), `while TIER_SEALED is empty, no presence file is sealed (${presence.length} checked)`);
+// the presence data sets are owner-only since 20 Dec 2026 (tools/locked.mjs "presence"): sealed for the OWNER key, never the tier key
+ok(presence.every((p) => lockedData(p)) && !presence.some((p) => TIER_SEALED.some((r) => r.test(p))), `the presence files are owner-only data, not tier-sealed (${presence.length} checked)`);
 
 // 2. the public key in the repository is a real P-256 key, and the matching private half is nowhere in the repository
 const PUB = JSON.parse(fs.readFileSync(path.join(ROOT, "tools/tier-key.json"), "utf8")).pub;
