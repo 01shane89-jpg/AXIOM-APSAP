@@ -124,7 +124,9 @@ export function figureIn(title, kind) {
  *  so a headline counts only when it has two of the event's own words that are not casualty words (words: thread.w, stemmed)
  *  and, where most of the thread's reports name one place or body (names: thread.names, [name, count]), names it too. */
 const CASUALTY = new Set(stems("dead deadly death deaths die died kill killed killing injured injury wounded hurt missing leave leaves left people least several one two three four five six seven eight nine ten dozen dozens hundred hundreds toll rise rises evacuated displaced arrested detained").values());
-export function figures(rows, words, names) {
+export function figures(rows, words, names, opt) {
+  // opt.all (How first numbers move, tools/figmove_lib.mjs): every kind two or more reports give, the same number or not, all of them
+  const all = !!(opt && opt.all);
   const out = [], W = [...new Set(words || [])].filter((x) => !CASUALTY.has(x));
   const lead = (names || []).filter(([, c]) => c >= rows.length * 0.4).map(([x]) => x);
   const own = rows.map((r) => {
@@ -134,9 +136,9 @@ export function figures(rows, words, names) {
   for (const [kind, label] of FIG) {
     const l = [];
     rows.forEach((r, i) => { const v = own[i] && figureIn(r[6], kind); if (v) l.push([v, i]); });
-    if (new Set(l.map((x) => x[0])).size < 2) continue;
+    if (all ? l.length < 2 : new Set(l.map((x) => x[0])).size < 2) continue;
     l.sort((a, b) => (rows[a[1]][4] < rows[b[1]][4] ? -1 : rows[a[1]][4] > rows[b[1]][4] ? 1 : a[1] - b[1]));
-    out.push([kind, label, l.slice(0, 12)]);
+    out.push([kind, label, all ? l : l.slice(0, 12)]);
   }
   return out;
 }
