@@ -265,14 +265,6 @@ export const QA_FEATURES = {
    "check": "AND/OR/NOT words filter as the help text says; topic stays after reload."
   },
   {
-   "id": "tabs-presence",
-   "area": "Data sets and tabs",
-   "name": "Chinese, Russian and Iranian presence",
-   "tier": "full",
-   "where": "Data sets > Presence",
-   "check": "Points load for the country; each has a source; Mid sees a Full lock."
-  },
-  {
    "id": "tabs-conflict",
    "area": "Data sets and tabs",
    "name": "Conflict tabs (e.g. Thai-Cambodian border, Deep South, Ukraine)",

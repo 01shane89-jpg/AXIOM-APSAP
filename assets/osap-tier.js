@@ -645,7 +645,7 @@
      map panes (tests/qa_notes.test.mjs checks every locked file against LOCKED_PANES). The form shows the picture and has
      "Leave out the screenshot". */
   var H2C = "assets/vendor/html2canvas-1.4.1.min.js";
-  var LOCKED_GLOBALS = ["OSAP_RFI", "OSAP_RADARCOV", "OSAP_GNSS", "OSAP_DARK", "OSAP_AIRDARK", "OSAP_SATPLANES", "OSAP_QUIET", "OSAP_RADARHUB", "OSAP_SEIS", "OSAP_RFIHIST", "OSAP_ANSWERKEY", "OSAP_MSSCORE", "OSAP_TRACKDAY", "OSAP_IDTRICKS", "OSAP_THINNING", "OSAP_EXERCUES"];
+  var LOCKED_GLOBALS = ["OSAP_RFI", "OSAP_RADARCOV", "OSAP_GNSS", "OSAP_DARK", "OSAP_AIRDARK", "OSAP_SATPLANES", "OSAP_QUIET", "OSAP_RADARHUB", "OSAP_SEIS", "OSAP_RFIHIST", "OSAP_ANSWERKEY", "OSAP_MSSCORE", "OSAP_TRACKDAY", "OSAP_IDTRICKS", "OSAP_THINNING", "OSAP_EXERCUES", "OSAP_PRESENCE"];
   function lockedHere() { return !!(CFG && CFG.owner) || LOCKED_GLOBALS.some(function (g) { return !!W[g]; }); }
   /* the map panes the locked scripts draw into (tools/locked.mjs assets; orbpane = the orbit finder in assets/osap-drones.js;
      rvlockpane = the ring index.html draws round an owner-only item opened in the Report panel) */
