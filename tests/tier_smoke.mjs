@@ -859,6 +859,42 @@ env.STRIPE_SECRET_KEY = "sk_test_planlink"; env.STRIPE_PRICE_FULL = "price_full_
   ok(errors.length === 0, "plan link signed out: no page errors " + errors.join(" | "));
   await ctx.close();
 }
+// Store app (Google Play, 2026-12-20): the Android app opens /index.html?osap_app=play. Inside it nothing can be bought:
+// no buy buttons, no prices, no billing or team plan links, no Upgrade pill, no paid report form. The mark lives for the tab only.
+{
+  const { ctx, p, errors } = await open("tok-free", "?osap_app=play&plan=full&src=ct02");
+  const asked = [];
+  await ctx.route(/\/api\/(stripe-checkout|osap-commission)/, (r) => { asked.push(r.request().url()); r.fulfill({ status: 500, body: "{}" }); });
+  const w = await wall(p);
+  ok(!w || !/followed a link to the Full plan/.test(w.text), "store app: a plan link does not open the plans to buy");
+  await p.evaluate(() => window.OSAP_TIER.open()); await p.waitForTimeout(400);
+  const s = await p.evaluate(() => {
+    const d = document.getElementById("tierdlg");
+    return { url: location.href, mark: sessionStorage.getItem("osap-store-app"), local: localStorage.getItem("osap-store-app"), store: window.OSAP_TIER.store(), top: window.OSAP_TIER.account().top,
+      commission: !!(window.OSAP_COMMISSION && window.OSAP_COMMISSION.on()), buy: d.querySelectorAll("[data-tr-buy]").length, team: d.querySelectorAll('[data-tr="team"]').length,
+      billing: /billing\.stripe\.com/.test(d.innerHTML), price: /US\$|\$\d/.test(d.textContent), note: !!d.querySelector(".trstore"), text: d.textContent };
+  });
+  ok(!/osap_app=/.test(s.url) && s.mark === "play" && s.local === null && s.store === "play", "store app: marked for this tab only and taken off the address " + JSON.stringify({ url: s.url.slice(base.length), mark: s.mark, local: s.local }));
+  ok(s.note && /Plans can't be bought in this app/.test(s.text) && s.buy === 0 && s.team === 0 && !s.billing && !s.price, "store app: plans shown without prices, buy, team or billing links " + JSON.stringify({ buy: s.buy, team: s.team, billing: s.billing, price: s.price }));
+  ok(/Free/.test(s.text) && /Full/.test(s.text), "store app: the plan names and what each gives are still listed");
+  ok(s.top === true && s.commission === false, "store app: no Upgrade pill and no paid report form " + JSON.stringify({ top: s.top, commission: s.commission }));
+  await p.screenshot({ path: process.env.SHOT_DIR ? process.env.SHOT_DIR + "/store-plans.png" : "/dev/null" }).catch(() => null);
+  await p.reload(); await p.waitForTimeout(6000);
+  ok((await p.evaluate(() => window.OSAP_TIER.store())) === "play", "store app: still marked after moving within the app");
+  ok(asked.length === 0, "store app: checkout never asked " + JSON.stringify(asked));
+  ok(errors.length === 0, "store app: no page errors " + errors.join(" | "));
+  await ctx.close();
+}
+{
+  // the same account in a normal browser tab is not marked and keeps its buy buttons (Chrome shares storage with the app)
+  const { ctx, p, errors } = await open("tok-free");
+  await p.evaluate(() => localStorage.setItem("osap-store-app", "play"));
+  await p.evaluate(() => window.OSAP_TIER.open()); await p.waitForTimeout(400);
+  const s = await p.evaluate(() => ({ store: window.OSAP_TIER.store(), buy: document.querySelectorAll("#tierdlg [data-tr-buy]").length, top: window.OSAP_TIER.account().top }));
+  ok(s.store === "" && s.buy > 0 && s.top === false, "website: not the store app, buy buttons and Upgrade pill stay " + JSON.stringify(s));
+  ok(errors.length === 0, "website: no page errors " + errors.join(" | "));
+  await ctx.close();
+}
 // 20. Delete my account (app stores, 2026-12-19): the person's own email and DELETE, then the account is gone and the device signed out
 {
   users["tok-del"] = { id: uid(7), email: "del@test", roles: [] }; // a Free account, added here so the Users step counts stay as they were
