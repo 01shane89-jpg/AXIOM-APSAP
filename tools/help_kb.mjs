@@ -2035,5 +2035,5 @@ export const KB = {
    "text": "Desktop program and Android app. Where: Website downloads, Play Store test build."
   }
  ],
- "droppedLocked": 3
+ "droppedLocked": 2
 };
