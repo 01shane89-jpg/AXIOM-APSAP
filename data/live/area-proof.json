@@ -1,0 +1,26 @@
+{
+ "schema": "osap-area-proof/1",
+ "at": "2026-12-20T22:59:38.632Z",
+ "case": "ph-marawi-area-20km",
+ "ok": true,
+ "checks": [
+  {
+   "ok": true,
+   "what": "the page loaded the planted reports: a whole-country watch matched 2 of 2"
+  },
+  {
+   "ok": true,
+   "what": "the area watch caught the new report inside the area (1 of 1)"
+  },
+  {
+   "ok": true,
+   "what": "the area watch left out the report outside the area (0 let through)"
+  },
+  {
+   "ok": true,
+   "what": "the area watch left out the report older than its 7 days (0 let through)"
+  }
+ ],
+ "ms": 4723,
+ "last_ok": "2026-12-20T22:59:38.632Z"
+}

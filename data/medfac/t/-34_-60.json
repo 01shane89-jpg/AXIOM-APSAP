@@ -18,6 +18,7 @@
 ["n13702661591",-32.54617,-59.34936,"ar",{"name":"Hospital Nuestra Señora del Carmen","amenity":"hospital","healthcare":"hospital","addr:housenumber":"261","addr:street":"Doctor Sala","addr:city":"Gobernador Mansilla","addr:postcode":"2845"}],
 ["n1376344982",-33.68498,-59.67246,"ar",{"name":"Hospital Subzonal Municipal","amenity":"hospital","healthcare":"hospital","emergency":"yes","addr:street":"25 de Mayo","addr:city":"San Pedro","addr:postcode":"2930"}],
 ["n1400136832",-33.01023,-58.53286,"ar",{"name":"Hospital Centenario","amenity":"hospital","healthcare":"hospital","addr:city":"Gualeguaychú","addr:postcode":"2820","wikidata":"Q94691101"}],
+["n14410283483",-33.92366,-58.40059,"uy",{"aeroway":"helipad"}],
 ["n1671197036",-33.25361,-58.04067,"uy",{"amenity":"hospital","healthcare":"hospital","emergency":"yes"}],
 ["n1967769245",-33.98992,-58.28301,"uy",{"amenity":"hospital","healthcare":"hospital"}],
 ["n2277166395",-33.67597,-59.66592,"ar",{"name":"Clinica Privada San Pedro","amenity":"hospital","healthcare":"hospital"}],

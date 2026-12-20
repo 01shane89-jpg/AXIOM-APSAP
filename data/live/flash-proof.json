@@ -1,6 +1,6 @@
 {
  "schema": "osap-flash-proof/1",
- "at": "2026-12-18T22:53:41.357Z",
+ "at": "2026-12-20T22:53:59.734Z",
  "case": "ph-marawi-2023-12-03",
  "ok": true,
  "checks": [
@@ -41,6 +41,6 @@
    "what": "planted negative 2 is not a flash"
   }
  ],
- "ms": 6207,
- "last_ok": "2026-12-18T22:53:41.357Z"
+ "ms": 12758,
+ "last_ok": "2026-12-20T22:53:59.734Z"
 }

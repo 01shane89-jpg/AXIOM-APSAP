@@ -34,8 +34,23 @@
      plan's button ready. Nothing is bought on its own: the person still presses the button and finishes Stripe's checkout.
      The tag goes with that checkout (netlify/functions/stripe-checkout.mjs, tools/stripe.mjs srcTag) so sales can be
      counted by link. A tag is a short lowercase word, never a person. */
+  /* Store apps (Google Play, 2026-12-20; owner 2026-12-19 "yes to both": the store apps are sign-in only and plans are sold
+     on the website, never in the app). The Android app opens /index.html?osap_app=play (android/twa-manifest.json startUrl),
+     and Chrome gives the app's first page the referrer android-app://com.axiomintelligencesystems.osap. The mark is kept for
+     this tab only (sessionStorage): the Android app shares Chrome's storage with the browser, so a site-wide mark would hide
+     buying in the browser too. In the app there are no buy, checkout, billing or invoice buttons and no links to them; the
+     plans say what each one includes and which one this account has. This only shapes the page; the server is unchanged. */
+  var K_STORE = "osap-store-app", STORE_Q = /[?&]osap_app=play(?:&|$)/.test(location.search);
+  var STORE = (function () {
+    try {
+      if (STORE_Q || /^android-app:\/\/com\.axiomintelligencesystems\.osap(?:\/|$)/.test(D.referrer || "")) sessionStorage.setItem(K_STORE, "play");
+      return sessionStorage.getItem(K_STORE) === "play";
+    } catch (e) { return STORE_Q; }
+  })();
+  if (STORE_Q) try { var qs0 = new URLSearchParams(location.search); qs0.delete("osap_app"); history.replaceState(null, "", location.pathname + (String(qs0) ? "?" + qs0 : "") + location.hash); } catch (e) { /* keep the address */ }
+  var STORE_NOTE = "Plans can't be bought in this app.";
   var K_PLINK = "osap-plan-link", PLINK_DAYS = 3;
-  var PLINK = /[?&]plan=(mid|full)(?:&|$)/.exec(location.search);
+  var PLINK = STORE ? null : /[?&]plan=(mid|full)(?:&|$)/.exec(location.search);
   if (PLINK) try {
     var qp = new URLSearchParams(location.search), tag = String(qp.get("src") || "").trim().toLowerCase();
     localStorage.setItem(K_PLINK, JSON.stringify({ t: PLINK[1], src: /^[a-z0-9][a-z0-9-]{0,31}$/.test(tag) ? tag : null, at: Date.now() }));
@@ -261,6 +276,7 @@
     })();
   }
   function buy(t, period) {
+    if (STORE) { say(STORE_NOTE); return; }
     if (!CFG.signedIn) { UI.after = t; UI.mode = "signin"; say("Sign in or create an account first, so the plan is yours on every device."); return; }
     if (!payOn(t)) { say(SOON); return; }
     UI.busy = true; UI.period = period === "year" ? "year" : null; say(tier() === "free" ? "Opening checkout…" : "Checking your plan…");
@@ -280,6 +296,7 @@
   /* An account that already pays is never sent to a second checkout (2026-12-08): the server answers "confirm" for Mid to Full,
      and the plan it has changes once the person agrees (yes = true); a move down points to Manage or cancel plan. */
   function stripeBuy(t, yes) {
+    if (STORE) { UI.busy = false; say(STORE_NOTE); return; }
     UI.sw = null;
     session().then(function (a) {
       if (!a) throw new Error("Sign in again, then choose the plan.");
@@ -367,6 +384,11 @@
       if (CFG.signedIn && CFG.early && !CFG.owner) h += '<p class="trsoon" role="note"><b>Early access: Full is free for every account until paid plans open.</b> When they open, you can keep Full by choosing a plan, or carry on with Free.</p>';
       if (UI.sw && CFG.signedIn) h += switchHtml();
       var trial = CFG.rules.trialDays || 0, soon = TIERS.some(function (t) { return rank(t) > rank(me) && !payOn(t); });
+      if (STORE) h += '<p class="obs trstore">' + STORE_NOTE + "</p>" + '<div class="trplans">' + TIERS.map(function (t) {
+        var cur = t === me;
+        return '<div class="trplan' + (cur ? " cur" : "") + '"><h3>' + esc(name(t)) + (cur ? " <i>" + (CFG.seat ? "your plan, through your team" : "your plan") + "</i>" : "") + "</h3><p>" + esc(WHAT[t]) + "</p></div>";
+      }).join("") + "</div>";
+      else {
       if (soon) h += soonHtml("Paid plans");
       var need = UI.need && rank(UI.need) > rank(me) ? UI.need : null;
       h += '<div class="trplans' + (need ? " hasneed" : "") + '">' + TIERS.map(function (t) {
@@ -384,12 +406,13 @@
       if (TIERS.some(function (t) { return rank(t) > rank(me) && payOn(t); })) h += '<p class="obs trrenew">Mid and Full <b>renew automatically</b> every month or year, at the price shown at checkout plus any tax, until you cancel. ' +
         "Cancel online at any time under Manage or cancel plan and keep your plan to the end of the period you paid for. Full refund within 14 days of any charge. By choosing a plan you agree to the " +
         '<a href="terms.html" target="_blank" rel="noopener noreferrer">Terms of Service</a> and <a href="refunds.html" target="_blank" rel="noopener noreferrer">Refund Policy</a>.</p>';
+      }
       h += '<div class="trbtns">' + (CFG.signedIn ? '<button type="button" class="refresh" data-tr="newpw"' + dis + ">Change password</button>" +
           '<button type="button" class="refresh" data-tr="signout"' + dis + ">Sign out</button>" +
           (CFG.owner ? "" : '<button type="button" class="refresh" data-tr="delete"' + dis + ">Delete my account</button>")
         : '<button type="button" class="refresh primary" data-tr="signin">Sign in</button><button type="button" class="refresh" data-tr="signup">Create an account</button>') + "</div>";
-      if (CFG.signedIn && me !== "free" && !CFG.owner && !CFG.beta && !CFG.early && !CFG.seat) h += '<p class="obs">To change your card, see invoices or cancel your plan: <a href="https://billing.stripe.com/p/login/28E3cx5XPbBF5PF36V7Re00" target="_blank" rel="noopener noreferrer">Manage or cancel plan</a>. Sign in there with the email you paid with.</p>';
-      h += teamPlansHtml();
+      if (CFG.signedIn && me !== "free" && !CFG.owner && !CFG.beta && !CFG.early && !CFG.seat && !STORE) h += '<p class="obs">To change your card, see invoices or cancel your plan: <a href="https://billing.stripe.com/p/login/28E3cx5XPbBF5PF36V7Re00" target="_blank" rel="noopener noreferrer">Manage or cancel plan</a>. Sign in there with the email you paid with.</p>';
+      if (!STORE) h += teamPlansHtml();
       /* a beta tester code from the owner (tools/codes.mjs) */
       if (CFG.signedIn && me !== "full") h += '<form data-tr-form="code" class="trcode"><label>Beta tester code<input name="code" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="OSAP-XXXX-XXXX-XXXX" required></label>' +
         '<div class="trbtns"><button type="submit" class="refresh"' + dis + ">Use code</button></div></form>";
@@ -407,6 +430,7 @@
   /* a plan link kept on this device (above): once signed in and agreed to the Terms, the plans open with that plan ready,
      once. A link to a plan the account already has, or a lower one, is simply forgotten. */
   function planLink() {
+    if (STORE) return null;
     var r = lGet(K_PLINK);
     if (!r || (r.t !== "mid" && r.t !== "full") || !(Date.now() - Number(r.at) < PLINK_DAYS * 86400000)) { if (r) lSet(K_PLINK, null); return null; }
     return r;
@@ -623,7 +647,7 @@
      map panes (tests/qa_notes.test.mjs checks every locked file against LOCKED_PANES). The form shows the picture and has
      "Leave out the screenshot". */
   var H2C = "assets/vendor/html2canvas-1.4.1.min.js";
-  var LOCKED_GLOBALS = ["OSAP_RFI", "OSAP_RADARCOV", "OSAP_GNSS", "OSAP_DARK", "OSAP_AIRDARK", "OSAP_SATPLANES", "OSAP_QUIET", "OSAP_RADARHUB", "OSAP_SEIS", "OSAP_RFIHIST", "OSAP_ANSWERKEY", "OSAP_MSSCORE", "OSAP_TRACKDAY", "OSAP_IDTRICKS", "OSAP_THINNING", "OSAP_EXERCUES"];
+  var LOCKED_GLOBALS = ["OSAP_RFI", "OSAP_RADARCOV", "OSAP_GNSS", "OSAP_DARK", "OSAP_AIRDARK", "OSAP_SATPLANES", "OSAP_QUIET", "OSAP_RADARHUB", "OSAP_SEIS", "OSAP_RFIHIST", "OSAP_ANSWERKEY", "OSAP_MSSCORE", "OSAP_TRACKDAY", "OSAP_IDTRICKS", "OSAP_THINNING", "OSAP_EXERCUES", "OSAP_PRESENCE"];
   function lockedHere() { return !!(CFG && CFG.owner) || LOCKED_GLOBALS.some(function (g) { return !!W[g]; }); }
   /* the map panes the locked scripts draw into (tools/locked.mjs assets; orbpane = the orbit finder in assets/osap-drones.js;
      rvlockpane = the ring index.html draws round an owner-only item opened in the Report panel) */
@@ -972,6 +996,7 @@
   }
   /* the checkout the server built: Stripe's own page opens; coming back with ?checkout=team waits for the webhook */
   function teamPay(id) {
+    if (STORE) { say(STORE_NOTE); return; }
     UI.busy = true; say("Opening checkout…");
     teamsApi({ cmd: "checkout", team: id }).then(function (j) {
       if (!j.url) throw new Error("Checkout could not be opened. Nothing was charged.");
@@ -1483,6 +1508,8 @@
 
   W.OSAP_TIER = {
     on: function () { return !!CFG; },
+    /* "play" inside the Google Play app, else "": no buying in the app (above) */
+    store: function () { return STORE ? "play" : ""; },
     tier: tier,
     owner: function () { return !!(CFG && CFG.owner); },
     signedIn: function () { return !!(CFG && CFG.signedIn); },
@@ -1506,14 +1533,15 @@
     allows: function (need) { return !locked(need); },
     /* who is signed in and on which plan, for the account chip (owner 2026-12-06: "a user name displayed at the top that says the
        user name and the tier they are using. they click on this and they can recieve the option to upgrade"). The name is the
-       part of the email before the @ (accounts have no other name); top is true on the highest plan, so there is nothing to upgrade to.
+       part of the email before the @ (accounts have no other name); top is true on the highest plan, so there is nothing to upgrade to
+       (also inside the Google Play app, where nothing is sold: no Upgrade sign).
        null off the Netlify site (no paywall) or before the plan is known. */
     account: function () {
       if (!CFG) return null;
       var t = tier(), em = CFG.signedIn ? String(CFG.email || "") : "";
       /* a seat on a paid team reads Team, not the Full plan the seat gives (owner 2026-12-07: "if its team it needs to say team";
          CFG.seat comes from netlify/functions/osap-account.mjs, as on Plan and sign-in) */
-      return { signedIn: !!CFG.signedIn, email: em, user: em.split("@")[0] || (CFG.signedIn ? "Account" : ""), tier: t, tierName: CFG.seat ? "Team" : name(t), top: !!CFG.seat || rank(t) >= TIERS.length - 1 };
+      return { signedIn: !!CFG.signedIn, email: em, user: em.split("@")[0] || (CFG.signedIn ? "Account" : ""), tier: t, tierName: CFG.seat ? "Team" : name(t), top: !!CFG.seat || STORE || rank(t) >= TIERS.length - 1 };
     },
     /* the plan a feature inside a tool needs (tools/tiers.mjs FEATURES), or null when the rules do not name it */
     /* the OSAP course's lessons and the plan each needs (tools/course.mjs courseForPage, via api/osap-account), or null off the

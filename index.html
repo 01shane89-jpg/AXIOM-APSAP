@@ -908,6 +908,7 @@ button.pkgreadbtn{font:inherit;font-size:13px;font-weight:600;border:none;cursor
 .pkgdl dd a,.pkgorig{text-decoration:underline;text-underline-offset:2px}
 .pkgorig{display:inline-block;padding:4px 0}
 .qcard .qsrc{font-size:12px;margin-left:8px;text-decoration:underline}
+.pkgdeep{margin:8px 0;padding:8px 10px;font-size:13px;line-height:1.4;border:1px solid var(--line);border-radius:6px;background:var(--surface2,#f3f5f7)}.pkgdeep .pkgsat{display:flex;width:fit-content;align-items:center;margin-top:6px;min-height:36px;font:inherit;font-size:13px;font-weight:600;color:var(--accent);background:none;border:1px solid var(--accent);border-radius:14px;padding:2px 12px;cursor:pointer}html.phone .pkgdeep .pkgsat{min-height:44px}
 .pkgh{font-family:"IBM Plex Sans Condensed",sans-serif;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:12px 0 4px}
 .pkgdl{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:0;font-size:12px}
 .pkgdl dt{color:var(--muted)}
@@ -2399,6 +2400,8 @@ if (window.OSAP_SYM) Array.prototype.forEach.call(document.querySelectorAll("[da
       document.querySelectorAll(".ternote").forEach(function (e) { e.textContent = note(e.getAttribute("data-k") || ""); });
     }
     function set(k, on) {
+      /* presence pins are owner only (tools/locked.mjs "presence"): never on without the locked key */
+      if (k === "pr" && !window.OSAP_PRESENCE) on = false;
       ST[k] = !!on; try { localStorage.setItem("osap-terrain", JSON.stringify(ST)); } catch (e) {}
       load(function () {
         draw(); sync();
@@ -2444,7 +2447,7 @@ if (window.OSAP_SYM) Array.prototype.forEach.call(document.querySelectorAll("[da
       state: function (p) { return PST[p.state] || p.state; } };
     if (HASPR[cc]) {
       var PRVIEW = { border: 1 };
-      new MutationObserver(function () { if (PRVIEW[document.documentElement.getAttribute("data-view")] && !ST.pr) set("pr", true); })
+      new MutationObserver(function () { if (window.OSAP_PRESENCE && PRVIEW[document.documentElement.getAttribute("data-view")] && !ST.pr) set("pr", true); })
         .observe(document.documentElement, { attributes: true, attributeFilter: ["data-view"] });
     }
     sync();
@@ -3636,6 +3639,8 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
 <script>/* hidden areas: left out of the country list while locked (assets/osap-lock.js) */ if (window.OSAP_LOCK) window.OSAP_LOCK.prune();</script>
 <script src="data/basemap/world-outlines.js"></script>
 <!-- end of the free feeds left out when signed out -->
+<!-- Chinese, Russian and Iranian presence (assets/osap-presence.js): locked, owner only; 404 for everyone else, so the data sets below are not offered -->
+<script src="assets/osap-presence.js"></script>
 <script>
 /* ================= AXIOM TSAP: layer switcher, shared timeline, source traceability =================
    Every flood and border item the page already carries is normalised into one record shape
@@ -4076,9 +4081,10 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
   if ((window.ASAP_SOF || {})[CC]) LAYERS.push(
     { id: "crisis", name: "Crisis response", title: "Crisis response", sof: true, live: true },
     { id: "partners", name: "Military exercises", title: "Military exercises", sof: true, live: true });
-  if (window.OSAP_PR && (window.OSAP_PR.all || window.OSAP_PR.has[CC])) LAYERS.push({ id: "presence", name: "Chinese presence", title: "Chinese presence and influence", sof: true, live: true });
+  /* owner only (tools/locked.mjs "presence"): offered only when the locked key assets/osap-presence.js loaded */
+  if (window.OSAP_PRESENCE && window.OSAP_PR && (window.OSAP_PR.all || window.OSAP_PR.has[CC])) LAYERS.push({ id: "presence", name: "Chinese presence", title: "Chinese presence and influence", sof: true, live: true });
   /* Russian and Iranian presence: the same pane, from data/rupresence and data/irpresence (tools/refresh_ruirpresence.mjs) */
-  if (window.OSAP_PR && window.OSAP_PR.loadActor) LAYERS.push({ id: "rupresence", name: "Russian presence", title: "Russian presence and influence", sof: true, live: true },
+  if (window.OSAP_PRESENCE && window.OSAP_PR && window.OSAP_PR.loadActor) LAYERS.push({ id: "rupresence", name: "Russian presence", title: "Russian presence and influence", sof: true, live: true },
     { id: "irpresence", name: "Iranian presence", title: "Iranian presence and influence", sof: true, live: true });
   LAYERS.push({ id: "hazards", name: "Earthquakes and hazards", title: "Earthquakes and hazards", sof: true, live: true },
     { id: "news", name: "Local news", title: "Local news", sof: true, live: true },
@@ -4806,6 +4812,8 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
       '<h3 class="pkgt">' + esc(r.title) + "</h3>" +
       '<div class="pkgchips">' + chip("l-" + r.layer, (LBY[r.layer] || { name: r.layer }).name) + chip("t-" + r.type, r.type) +
         chip("st", st[0]) + chip("sev" + r.sev, ["", "Low", "Medium", "High"][r.sev] + " severity") + "</div>" +
+      /* this report's story trail (Go deeper, assets/osap-threads.js), filled after opening when the report is one of a grouped story's */
+      (window.OSAP_THREADSQ && (r.news || r.layer === "social") && webUrl(r.url) ? '<p class="pkgdeep" data-pkgdeep="1" hidden></p>' : "") +
       '<p class="pkgd">' + esc(String(r.detail || "").trim()) + "</p>" + readHtml(r, s) +
       (r.th ? '<details><summary>Thai original</summary><span class="th">' + esc(r.th) + "</span></details>" : "") +
       (r.orig ? '<details open data-orig="1"><summary>' + esc(r.origLang || "Original") + ' original</summary><span class="th">' + esc(r.orig) + "</span>" + heldHtml(r.held) + "</details>" : "") +
@@ -4870,6 +4878,18 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
     if (ftb) ftb.addEventListener("click", function () { window.OSAP_READER.open(ftb.getAttribute("data-ftread"), { title: r.title, src: s.name }); });
     var smb = box.querySelector("[data-seemap]");
     if (smb) smb.addEventListener("click", function () { seeOnMap(r, boxId); });
+    /* a report opened from Local news, Top stories or the map gets the same Go deeper trail as its story's card (QA note 19 Dec 2026:
+       "I'm not able to check which stories are connected to this one or see the trail"): the story file for this country is read once,
+       and the button shows only when this report's link is one of a grouped story's reports */
+    var gdp = box.querySelector("[data-pkgdeep]");
+    if (gdp) window.OSAP_THREADSQ.load(CC, function () {
+      var t = window.OSAP_THREADSQ.ofLinks(CC, [r.url]);
+      if (!t || !gdp.isConnected) return;
+      var n = +t.n || 0;
+      gdp.innerHTML = "Part of a story " + (n > 1 ? n + " outlets carried" : "OSAP follows") + ': <b>' + esc(t.t || "") + '</b>. <button type="button" class="pkgsat" data-pkgdeepgo="' + esc(t.id) + '">Go deeper: the trail and connections</button>';
+      gdp.hidden = false;
+      gdp.querySelector("[data-pkgdeepgo]").addEventListener("click", function () { window.OSAP_THREADSQ.open(CC, t.id); });
+    });
     var pob = box.querySelector("[data-picorigin]");
     if (pob) window.OSAP_PICORIGIN.fill(pob, { link: r.url, img: r.img, date: r.ts });
     var sbb = box.querySelector("[data-satband]");
@@ -6459,6 +6479,12 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
     var out = []; Object.keys(w.items).forEach(function (k) { (w.items[k] || []).forEach(function (i) { if (/extreme|severe|特別警報/i.test(i.title + " " + i.severity)) out.push(i); }); });
     return out;
   }
+  /* the summary added to a warning's title stops at a whole word and says it goes on ("…"), so "Wind forecas" never shows */
+  function warnClip(t, n) {
+    t = String(t); if (t.length <= n) return t;
+    var c = t.slice(0, n - 1), b = c.lastIndexOf(" ");
+    return (b > n * 0.6 ? c.slice(0, b) : c).replace(/[\s,;:.\-\u2013]+$/, "") + "\u2026";
+  }
   function addWarnRecords() {
     R = R.filter(function (r) { if (r.warn) { delete byId[r.id]; r.src.n--; return false; } return true; });
     if (!LBY.weather) return;
@@ -6468,7 +6494,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
         "Official warning feed, read every 15 minutes. Warnings are the agency's statements.", i.feed);
       var ep = enParts(i, "warning", i.agency), en = ep.t, sen = ep.s;
       add({ layer: "weather", type: "claim", cat: "Official weather warning", kind: "other", warn: true, live: true,
-        title: en + (sen && sen !== en && !ep.untr ? ": " + sen.slice(0, 140) : ""), detail: sen || "", untr: ep.untr || undefined,
+        title: en + (sen && sen !== en && !ep.untr ? ": " + warnClip(sen, 140) : ""), detail: sen || "", untr: ep.untr || undefined,
         orig: ep.orig, origLang: ep.lang, held: ep.held || undefined, derived: [ep.note, ep.untr ? "" : mtNote(i)].filter(Boolean).join(" ") || undefined,
         ts: i.date || (w ? w.asof.slice(0, 10) : ""), tsLabel: i.date ? i.date.replace("T", " ") + "Z" : "", place: "", prov: "", lat: null, lon: null, prec: "none",
         sev: /extreme|severe|特別警報/i.test(i.title + " " + i.severity) ? 3 : 2, src: s, url: i.link || i.feed, issued: i.date, recorded: w ? w.asof : "" });
@@ -6581,7 +6607,9 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
     var older = H.filter(function (i) { return i && i.link && !seenL[i.link] && (seenL[i.link] = 1); });
     histN[layer] = older.length;
     var all = cur.concat(older);
-    if (layer === "news") all = sameStory(all);
+    var dups = typeof Map === "function" ? new Map() : null;
+    if (layer === "news") all = sameStory(all, dups);
+    var shared = layer === "news" ? sharedPics(all) : {};
     /* social posts the refresh job's relevance rules left out (tools/social_relevance.mjs marks them left_out: sport, entertainment,
        lifestyle, or no security, politics, crime, disaster or economy word) stay off the list and the map until "Show left-out posts" */
     if (layer === "social") {
@@ -6612,7 +6640,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
         lat: pl ? pl.lat : null, lon: pl ? pl.lon : null, prec: pl ? pl.prec || "approx" : "none", sev: 1, src: s, url: i.link, issued: i.date, recorded: w.asof,
         thumb: /^https:\/\/i\.ytimg\.com\/vi\/[\w-]{11}\/[a-z]+\.jpg$/.test(i.thumb || "") ? i.thumb : undefined, st: i.st || undefined,
         /* the outlet's own picture (its feed's thumbnail or the article's og:image), linked, never stored */
-        img: layer === "news" && /^https:\/\/[^\s<>"']{8,600}$/.test(i.img || "") ? i.img : undefined,
+        img: layer === "news" && /^https:\/\/[^\s<>"']{8,600}$/.test(i.img || "") && !shared[i.img] ? i.img : undefined,
         leftOut: layer === "social" && i.left_out ? String(i.left_out) : undefined };
       if (i.ai) {
         rec.cat = "Official video transcript"; rec.aiTr = String(i.ai);
@@ -6620,10 +6648,23 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
           (i.partial ? ", first part only" : "") + ". It is what the model heard the speaker say: a claim by the speaker, not verified, and the model can mishear names and numbers. Check the video before quoting." +
           (i.sha ? " Video file SHA-256 " + i.sha + "." : ""), rec.derived].filter(Boolean).join(" ");
       }
+      /* the keys the dropped copies of this story would have had (a shared or watch link made while one of them was the copy on
+         show; owner 2026-12-20: a story shared to a teammate "dropped out of the feed" when a newer listing of it replaced it) */
+      var dd = dups && dups.get(i);
+      if (dd) rec.__aka = dd.map(function (x) { return recKey({ layer: rec.layer, url: x.link, kind: rec.kind, cat: rec.cat, ts: x.date || w.asof.slice(0, 10), place: rec.place }); });
       rec[flag] = true; add(rec);
     });
     R.sort(function (a, b) { return a.ts < b.ts ? 1 : (a.ts > b.ts ? -1 : 0); });
     if (window.TSAP) window.TSAP.records = R;
+  }
+  /* an outlet's site-wide share card (one picture address on 3 or more different articles, such as a "Social Share Card" logo) is
+     not a picture of the story, so no headline shows it: the same rule as tools/news_pics.mjs dropSharedPics, here so items kept
+     in the feed history from before that rule lose it too (QA note 19 Dec 2026: "It is using the same picture for every news headline") */
+  function sharedPics(list) {
+    var by = {}, out = {};
+    list.forEach(function (i) { if (i && i.img && i.link) { var b = by[i.img] || (by[i.img] = {}); b[storyLinkKey(i.link)] = 1; } });
+    Object.keys(by).forEach(function (u) { if (Object.keys(by[u]).length >= 3) out[u] = 1; });
+    return out;
   }
   /* one copy per news story, as tools/news_dedupe.mjs does in the refresh job: the same article under a link that differs only by
      tracking tags, "www." or "/amp", or the same headline (5 words or more) within 3 days. The newer copy is kept. */
@@ -6635,17 +6676,20 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
       return x.hostname.replace(/^(www|amp|m)\./, "") + x.pathname.replace(/\/(amp(\.html)?)?\/?$/, "") + (q.length ? "?" + q.sort().join("&") : "");
     } catch (e) { return String(u || ""); }
   }
-  function sameStory(list) {
-    function title(t) {
-      t = String(t || "").toLowerCase().replace(/\s[-–|]\s[^-–|]{2,40}$/, "");
-      t = t.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
-      return t.split(" ").length >= 5 ? t : "";
-    }
+  /* a headline reduced to its words (outlet suffix, case, accents and punctuation gone); "" when under 5 words, too short to tell stories apart */
+  function headlineWords(t) {
+    t = String(t || "").toLowerCase().replace(/\s[-–|]\s[^-–|]{2,40}$/, "");
+    t = t.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+    return t.split(" ").length >= 5 ? t : "";
+  }
+  /* dups (a Map, optional) gets each kept item's dropped copies, so a link made to a copy that a later refresh replaced still finds the story */
+  function sameStory(list, dups) {
     var link = storyLinkKey, L = {}, T = {};
+    function drop(keep, i) { if (dups && keep) { var a = dups.get(keep); if (!a) dups.set(keep, a = []); a.push(i); } return false; }
     return list.slice().sort(function (a, b) { return (b.date || "") > (a.date || "") ? 1 : (b.date || "") < (a.date || "") ? -1 : 0; }).filter(function (i) {
-      var l = link(i.link); if (L[l]) return false; L[l] = 1;
-      var t = title(i.title), d = Date.parse(i.date) || 0;
-      if (t) { if (t in T && Math.abs(T[t] - d) <= 3 * 864e5) return false; T[t] = d; }
+      var l = link(i.link); if (L[l]) return drop(L[l], i); L[l] = i;
+      var t = headlineWords(i.title), d = Date.parse(i.date) || 0;
+      if (t) { if (t in T && Math.abs(T[t].d - d) <= 3 * 864e5) return drop(T[t].i, i); T[t] = { d: d, i: i }; }
       return true;
     });
   }
@@ -6655,17 +6699,23 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
   addNewsRecords("ASAP_SOCIAL", "social", "social");
   /* feed history for this area only, loaded after the page is up so it never delays the first view */
   /* (World keeps no feed history of its own: its stories are each country's) */
-  if (/^https?:$/.test(location.protocol) && !C.global) window.addEventListener("load", function () {
+  /* histWait(fn): fn runs once the feed history has been merged (or failed, or there is none), so a shared link to an older story
+     is looked up after the story is there; on a phone the history can arrive after the link is opened */
+  var histDone = !(/^https?:$/.test(location.protocol) && !C.global), histQ = [];
+  function histFinish() { if (histDone) return; histDone = true; histQ.splice(0).forEach(function (f) { try { f(); } catch (e) {} }); }
+  function histWait(f) { if (histDone) f(); else histQ.push(f); }
+  if (!histDone) window.addEventListener("load", function () {
     var hs = document.createElement("script");
     hs.src = "data/history/" + CC + ".js";
+    hs.onerror = histFinish;
     hs.onload = function () {
-      if (!(window.ASAP_HIST || {})[CC]) return;
+      if (!(window.ASAP_HIST || {})[CC]) { histFinish(); return; }
       /* in three steps with a break between them, so a tap or a map move is not kept waiting for the whole merge (a big
          country's 12 months of news froze a phone for seconds in one piece) */
       addNewsRecords("ASAP_NEWS", "news", "news");
       setTimeout(function () {
         addNewsRecords("ASAP_SOCIAL", "social", "social");
-        setTimeout(function () { try { render(); renderAlerts(); if (LBY[current] && LBY[current].sof) showSof(current); } catch (e) {} }, 0);
+        setTimeout(function () { try { render(); renderAlerts(); if (LBY[current] && LBY[current].sof) showSof(current); } catch (e) {} histFinish(); }, 0);
       }, 0);
     };
     document.body.appendChild(hs);
@@ -9551,17 +9601,33 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
       ' <button type="button" class="x" aria-label="Dismiss">×</button>';
     wToastEl.hidden = false;
   }
-  function wOpenHit(k, cc) {
+  /* the record a link's key names: its own key, else a replaced copy's key (__aka, addNewsRecords), else (a shared link's t=) the
+     newest report with the same headline words, news first, so a link outlives a refresh that re-lists the story */
+  function findByKey(k, th) {
+    var r = R.filter(function (x) { return rk(x) === k; })[0] || R.filter(function (x) { return x.__aka && x.__aka.indexOf(k) >= 0; })[0];
+    if (r || !th) return r || null;
+    var m = R.filter(function (x) { var t = headlineWords(x.title); return t && titleHash(t) === th; });
+    m.sort(function (a, b) { return (a.layer === "news" ? 0 : 1) - (b.layer === "news" ? 0 : 1) || (a.ts < b.ts ? 1 : a.ts > b.ts ? -1 : 0); });
+    return m[0] || null;
+  }
+  function titleHash(t) {
+    var h1 = 0x811c9dc5, h2 = 0x01000193;
+    for (var i = 0; i < t.length; i++) { var c = t.charCodeAt(i); h1 = Math.imul(h1 ^ c, 16777619); h2 = Math.imul(h2 ^ c, 2246822519); }
+    return (h1 >>> 0).toString(36) + (h2 >>> 0).toString(36);
+  }
+  function wOpenHit(k, cc, th) {
     var hs = hitsLoad(); hs.forEach(function (h) { if (h.k === k) h.read = true; }); lsSet(WH_KEY, hs); wBadge();
     if (cc === CC) {
-      var r = R.filter(function (x) { return rk(x) === k; })[0];
+      var r = findByKey(k, th);
       wClose();
       if (r) { setView("timeline"); var v = EV_ON ? evView(shown)[r.id] : null; if (v) evOpen(v, "tl-pkg"); else select(r.id, true); return; }
+      /* not in the first load: an older story arrives with the feed history, after the page is up */
+      if (!histDone) { histWait(function () { r = findByKey(k, th); if (r) { setView("timeline"); var v = EV_ON ? evView(shown)[r.id] : null; if (v) evOpen(v, "tl-pkg"); else select(r.id, true); } else alert("That report is no longer in this build (it may have dropped out of the feed). The watch hit is kept in the list."); }); return; }
       alert("That report is no longer in this build (it may have dropped out of the feed). The watch hit is kept in the list.");
       return;
     }
     if (window.OSAP_BOOT) window.OSAP_BOOT.show(cc, "", cName(cc));
-    location.href = "./?wopen=" + encodeURIComponent(k) + "#" + (cc === "th" ? "" : cc + "/") + "timeline";
+    location.href = "./?wopen=" + encodeURIComponent(k) + (th ? "&t=" + encodeURIComponent(th) : "") + "#" + (cc === "th" ? "" : cc + "/") + "timeline";
   }
   /* watch dialog */
   var wEl = document.createElement("div"); wEl.id = "watchdlg"; wEl.hidden = true; wEl.setAttribute("role", "dialog"); wEl.setAttribute("aria-modal", "true"); wEl.setAttribute("aria-labelledby", "watch-h");
@@ -9890,10 +9956,10 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
     }
     var fresh = wRun(); if (fresh.length) { wNotify(fresh); wToast(fresh); }
     wBadge();
-    var q = new URLSearchParams(location.search), ok = q.get("wopen"), ws = q.get("wshow");
+    var q = new URLSearchParams(location.search), ok = q.get("wopen"), ws = q.get("wshow"), th = q.get("t");
     if (ok || ws) {
       try { history.replaceState(null, "", location.pathname + location.hash); } catch (e) {}
-      if (ok) wOpenHit(ok, CC);
+      if (ok) wOpenHit(ok, CC, th && /^[a-z0-9]{2,20}$/.test(th) ? th : null);
       if (ws) wShowArea(wLoad().filter(function (w) { return w.id === ws; })[0]);
     }
     /* the page's own country was just checked with what it loaded; the other watched countries are checked shortly after */
@@ -10802,6 +10868,8 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
 <script src="assets/osap-radarhub.js"></script>
 <!-- a possible radar emitter's history and patterns (its pop-up's History and patterns button): owner and named grants only, 404 for everyone else -->
 <script src="assets/osap-rfihist.js"></script>
+<!-- open at a section when the Analyst Workstation asks (?ax=today|geoint|imint|elint|masint); locked sections only if their file was sent -->
+<script src="assets/osap-axopen.js"></script>
 <!-- a new deploy reloads the page at once only if it has not been touched yet; otherwise when it is next put away, never under a finger -->
 <script>if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) window.addEventListener("load", function () { var had = !!navigator.serviceWorker.controller, reloaded = false, used = false, t0 = Date.now(), early = false; ["pointerdown", "keydown"].forEach(function (k) { window.addEventListener(k, function () { used = true; }, { capture: true, once: true }); }); function reload(fresh) { if (!reloaded) { reloaded = true; /* a new release taking over during a fresh open: the start-up that chose this open's country ran from the old release's saved copy, and a plain reload keeps its choice (same tab, same address), so an old release that put the person on Thailand kept them there until the app was closed and opened again (owner 2026-12-03). The reload goes back to the address the app was opened at and counts as a fresh open again, so the new release's start-up chooses (assets/osap-start.js, tests/home_country_smoke.mjs section 13). A link that carried anything else (a sign-in, team or route link, already taken off the address) or the Erase this device link (#panic) is left as it is. */ var at = window.OSAP_OPENED_AT; if (fresh && typeof at === "string" && /^#?([a-z][a-z0-9-]{0,30}(\/[a-z0-9-]{0,31})?)?$/.test(at) && !/panic/.test(at)) try { sessionStorage.removeItem("osap-today"); sessionStorage.removeItem("osap-loc-go"); history.replaceState(null, "", location.pathname + location.search + at); } catch (e) { /* plain reload */ } /* covered until the new copy replaces this one, so a tap meanwhile is not lost to it */ if (window.OSAP_BOOT && document.visibilityState !== "hidden") window.OSAP_BOOT.show(); location.reload(); } } function changed() { if (!had) return; if (!used && (early || Date.now() - t0 < 8000)) reload(true); else document.addEventListener("visibilitychange", function () { if (document.visibilityState === "hidden") reload(); }); } navigator.serviceWorker.addEventListener("controllerchange", changed); /* a new release that took over while the page was still loading, before this listener was here (its files were already saved, so it installed at once): the page still runs the older release's scripts, so it is the same case */ if (had && window.OSAP_SW0 && navigator.serviceWorker.controller !== window.OSAP_SW0) changed(); navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).then(function (reg) { /* a new release found by the first 8 seconds (often while the page was still loading, when the browser checks on opening) counts as part of this open even when the switch to it comes later: the old copy finishes what it is doing first, which has taken up to about 10 s after the load (tests/start_reload_smoke.mjs) */ if (reg.installing || reg.waiting) early = true; reg.addEventListener("updatefound", function () { if (Date.now() - t0 < 8000) early = true; }); /* the browser can leave such a release waiting until a page here loads another page (on a country, a hidden watch check happens to do that; World has none), so one still waiting a few seconds after it installed gets a tiny hidden frame load, which makes the browser hand over; the switch then reloads this page as above (tests/start_reload_smoke.mjs) */ var since = 0, polls = 0; (function stuck() { if (reloaded || polls++ > 15) return; var w = reg.waiting; since = w && w.state === "installed" ? since || Date.now() : 0; if (early && since && Date.now() - since >= 4000) { since = 0; var f = document.createElement("iframe"); f.setAttribute("aria-hidden", "true"); f.tabIndex = -1; f.title = "update check"; f.style.cssText = "position:fixed;left:-10000px;top:0;width:1px;height:1px;border:0;visibility:hidden"; f.src = "manifest.webmanifest?handover=1"; f.onload = function () { setTimeout(function () { if (f.parentNode) f.parentNode.removeChild(f); }, 1000); }; document.body.appendChild(f); } setTimeout(stuck, 2000); })(); reg.update().catch(function () {}); navigator.serviceWorker.ready.then(function (r) { /* the offline copy is saved once the first map has filled in and the phone is idle, so it never competes with the map's pictures */ setTimeout(function () { (window.requestIdleCallback || setTimeout)(function () { if (r.active) r.active.postMessage(window.OSAP_DATA && OSAP_DATA.plan() ? { warm: OSAP_DATA.plan() } : "warm"); }, { timeout: 10000 }); }, 10000); }); document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible") reg.update().catch(function () {}); }); }).catch(function () {}); });</script>
 </body></html>

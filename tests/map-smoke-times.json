@@ -30,6 +30,7 @@
 "tests/osir_smoke.mjs": 41,
 "tests/incident_dedup_smoke.mjs": 13,
 "tests/story_dedup_smoke.mjs": 11,
+"tests/share_link_smoke.mjs": 60,
 "tests/evsum_ai_smoke.mjs": 14,
 "tests/digest_smoke.mjs": 12,
 "tests/points_smoke.mjs": 31,

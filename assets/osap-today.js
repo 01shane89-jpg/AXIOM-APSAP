@@ -222,12 +222,16 @@
   function xItems() { var X = (window.OSAP_XC || {})[CC]; return X && X.items ? X.items : []; }
   function alertGroups() {
     var now = Date.now(), G = {}, out = [];
+    /* one agency often sends the same warning once per zone (NWS: one coastal-waters storm warning for each forecast zone), with the
+       same words each time; the card shows and counts it once */
+    function alSeen(g, t) { var w = String(t || "").toLowerCase().replace(/\s+/g, " ").trim(); if (!w) return false; if (g.seen[w]) return true; g.seen[w] = 1; return false; }
     recs().forEach(function (r) {
       if (!r.live || r.news || r.social || (r.sev || 0) < 2) return;
       var ms = recMs(r);
       if (isFinite(ms) && now - ms > RECENT) return;
       var k = "r|" + (r.cat || r.layer) + "|" + (r.src && r.src.name);
-      var g = G[k] || (G[k] = { kind: r.cat || r.layer, src: r.src ? r.src.name : "", status: r.type, sev: 0, n: 0, last: 0, items: [] });
+      var g = G[k] || (G[k] = { kind: r.cat || r.layer, src: r.src ? r.src.name : "", status: r.type, sev: 0, n: 0, last: 0, items: [], seen: {} });
+      if (alSeen(g, r.title)) return;
       g.n++; g.sev = Math.max(g.sev, r.sev || 0); if (isFinite(ms) && ms > g.last) g.last = ms;
       g.items.push({ id: r.id, title: r.title, ms: ms, sev: r.sev || 0, url: r.url });
     });
@@ -238,7 +242,8 @@
       var ms = msOf(i.d);
       if (isFinite(ms) && now - ms > RECENT) return;
       var k = "x|" + (i.k || cat) + "|" + i.f;
-      var g = G[k] || (G[k] = { kind: i.k || cat, src: f.name || f.org || i.f, status: "claim", sev: 0, n: 0, last: 0, items: [] });
+      var g = G[k] || (G[k] = { kind: i.k || cat, src: f.name || f.org || i.f, status: "claim", sev: 0, n: 0, last: 0, items: [], seen: {} });
+      if (alSeen(g, i.t)) return;
       g.n++; g.sev = Math.max(g.sev, i.s || 0); if (isFinite(ms) && ms > g.last) g.last = ms;
       g.items.push({ title: i.t, ms: ms, sev: i.s || 0, url: safeUrl(i.u) });
     });
@@ -264,12 +269,12 @@
     G.slice(0, 6).forEach(function (g) {
       var st = STATUS[g.status] || ["Source report", "claim"], top = g.items.slice(0, 2);
       h += '<div class="tdal tds' + g.sev + '"><div class="tdalh"><b>' + esc(g.kind) + "</b>" + (g.n > 1 ? ' <span class="tdn">' + g.n + "</span>" : "") +
-        '<span class="tdtag ' + st[1] + '">' + st[0] + "</span></div>" +
+        '<span class="tdtag ' + st[1] + '">' + st[0] + "</span></div>" + '<span class="tdsub tdalsrc">' + esc(g.src) + "</span>" +
         top.map(function (i) {
           var t = esc(i.title) + (isFinite(i.ms) ? ' <span class="tdt">' + esc(when(i.ms)) + "</span>" : "") + (MY() ? MY().newTag(CC, i.ms, 0) : "");
           return i.id ? '<button type="button" class="tdrow" data-rec="' + esc(i.id) + '">' + t + "</button>"
             : i.url ? '<a class="tdrow" href="' + esc(i.url) + '" target="_blank" rel="noopener noreferrer">' + t + " ↗</a>" : '<span class="tdrow">' + t + "</span>";
-        }).join("") + (g.n > 2 ? '<span class="tdmore">and ' + (g.n - 2) + " more</span>" : "") + '<span class="tdsub">' + esc(g.src) + "</span></div>";
+        }).join("") + (g.n > 2 ? '<span class="tdmore">and ' + (g.n - 2) + " more</span>" : "") + "</div>";
     });
     if (G.length > 6) h += '<p class="tdobs">' + (G.length - 6) + " more kinds of alert are in the Alerts and Earthquakes and hazards tabs.</p>";
     h += '<div class="tdlinks"><button type="button" class="tdlink" data-go="alerts">All alerts</button><button type="button" class="tdlink" data-go="hazards">Live hazards map</button></div></section>';
@@ -621,7 +626,7 @@
     ".tdbrand{display:flex;flex-direction:column;flex:1;min-width:150px}.tdbrand b{font-size:22px;line-height:1.1}" +
     ".tdcc select{font:inherit;font-size:15px;min-height:40px;max-width:60vw;padding:4px 8px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--ink)}" +
     ".tdvh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}" +
-    ".tdloc[aria-pressed=true]{border-color:#1a73e8;color:#1a73e8}.tdmap,.tdloc,.tdlink,.tdhome button,.tdplaces button{font:inherit;cursor:pointer;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:6px;min-height:40px;padding:6px 12px}" +
+    ".tdloc[aria-pressed=true]{border-color:#1a73e8;color:#1a73e8}:root[data-map=grey] .tdloc[aria-pressed=true],:root[data-map=dark] .tdloc[aria-pressed=true]{border-color:#8ab4f8;color:#8ab4f8}.tdmap,.tdloc,.tdlink,.tdhome button,.tdplaces button{font:inherit;cursor:pointer;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:6px;min-height:40px;padding:6px 12px}" +
     /* the account chip and the Settings gear, at the end of the header row */
     ".tdacct,.tdset{font:inherit;cursor:pointer;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:6px;min-height:40px;padding:4px 10px;display:inline-flex;align-items:center;gap:6px;max-width:100%;box-sizing:border-box}" +
     ".tdau{font-weight:600;max-width:14ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tdat{font-size:12px;color:var(--muted);border:1px solid var(--line);border-radius:9px;padding:0 7px;line-height:18px}" +
@@ -667,7 +672,7 @@
     ".tdlvl{font-weight:700;border-radius:6px;padding:4px 8px;white-space:nowrap;color:#fff;background:#4a6b8a}" +
     ".tdl2 .tdlvl{background:#b8860b}.tdl3 .tdlvl{background:#d2691e}.tdl4 .tdlvl{background:#b22222}" +
     ".tdal{border-left:4px solid var(--line);padding:6px 0 6px 10px;margin:6px 0}.tdal.tds2{border-left-color:var(--near,#c80)}.tdal.tds3{border-left-color:var(--over,#c00)}" +
-    ".tdalh{display:flex;gap:6px;align-items:center;flex-wrap:wrap}" +
+    ".tdalh{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.tdalsrc{margin:1px 0 2px}" +
     ".tdn{display:inline-block;min-width:20px;padding:0 6px;border-radius:10px;background:var(--ink);color:var(--surface);font-size:11px;line-height:18px;text-align:center;font-weight:700}" +
     ".tdrow{display:block;width:100%;text-align:left;background:none;border:0;border-top:1px solid var(--line-soft,var(--line));padding:6px 0;color:var(--ink);font:inherit;font-size:13px;cursor:pointer;text-decoration:none;overflow-wrap:anywhere}" +
     ".tdal .tdrow:first-of-type{border-top:0}.tdrow:hover,.tdsth:hover{text-decoration:underline}.tdmore{font-size:12px;color:var(--muted)}" +

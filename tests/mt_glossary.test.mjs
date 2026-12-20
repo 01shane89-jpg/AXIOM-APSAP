@@ -233,4 +233,22 @@ t("ВСУ and ЗСУ stay Ukraine's armed forces, not the U.S. or USSR (TASS, In
   assert.equal(termMissing("ВСУшники бежали", "They ran"), "");
   assert.equal(protectTerms("ВСУшники бежали"), "ВСУшники бежали");
 });
+t("Arabic مسيرة next to a strike is a drone, not a march (Sudan SITREP, 20 Dec 2026)", () => {
+  const swm = "قصف مسيرات الجيش على سوقين في نيالا وضربات في زالنجي يخلف عشرات القتلي والمصابين";
+  const dab = "قتلى وجرحى مدنيون في قصف بمسيرة لمعسكر دريج للنازحين في نيالا";
+  assert.match(termMissing(swm, "Bombing of army parades on two markets in Nyala and attacks in Zalingei leave dozens dead and wounded"), /drone/);
+  assert.match(termMissing(dab, "Civilians killed and wounded in shelling of a march to Drieg camp for internally displaced persons in Nyala"), /drone/);
+  assert.equal(termMissing(swm, "Army drone strikes on two markets in Nyala and strikes in Zalingei leave dozens dead and wounded"), "");
+  assert.equal(termMissing(dab, "Civilians killed and wounded in a drone strike on Dreig camp for displaced people in Nyala"), "");
+  assert.match(protectTerms(swm), /قصف drones الجيش/);
+  assert.match(protectTerms(dab), /قصف drone لمعسكر/);
+  assert.match(protectTerms("هجوم بطائرة مسيّرة يستهدف معبر أديكونق بغرب دارفور"), /بطائرة drone يستهدف/);
+  // a march or procession stays a march
+  for (const m of ["مسيرة احتجاجية في الخرطوم للمطالبة بوقف الحرب", "قتلى في تفريق مسيرة سلمية للمتظاهرين", "مسيرة حاشدة في بورتسودان"]) {
+    assert.equal(protectTerms(m), m, m); assert.equal(termMissing(m, "A protest march in Khartoum"), "", m);
+  }
+  // no strike word: left alone ("the march of the economy")
+  assert.equal(protectTerms("مسيرة الاقتصاد السوداني في عام"), "مسيرة الاقتصاد السوداني في عام");
+});
+
 console.log(ok + " passed");

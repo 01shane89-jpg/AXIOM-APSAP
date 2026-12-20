@@ -7,6 +7,13 @@ offline, and it updates itself whenever the website does. Rebuild the program on
 - Links to other sites open in the normal browser; the window only ever shows OSAP.
 - OSAP may use location, clipboard, notifications, offline storage and full screen; every other permission is refused.
 - First start with no internet shows `offline.html`, which retries when the connection is back.
+- It keeps itself up to date (`update.js`): the Windows installer and the Linux AppImage download a newer release in
+  the background and install it on close (one prompt offers Restart now); the Mac and `.deb` builds, which can't replace
+  themselves unsigned / without root, say a new version is out and open its download. The feed is
+  `releases/latest/download/latest.yml` and `latest-linux.yml`, which the release job checks (file name + SHA-512).
+  `OSAP_UPDATE_URL=http://127.0.0.1:8765/` points a built program at a test feed; `OSAP_NO_UPDATE=1` turns checks off.
+- The package holds only `main.js`, `update.js`, `offline.html`, the icon and the updater's npm packages. `package-check.mjs` fails the build if anything else gets in,
+  so site code, data and locked features can never ship inside the program (the server decides what each account sees).
 
 ## Build and release
 

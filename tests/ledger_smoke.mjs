@@ -26,6 +26,7 @@ if (!CC) for (const f of files) for (const l of read(f.slice(0, -3)).ledgers) { 
 if (!CC || !files.includes(CC + ".js")) { console.log("SKIP: no ledger built from the stored data"); await rm(tmp, { recursive: true, force: true }); process.exit(0); }
 const FILE = read(CC), LG = FILE.ledgers.filter((l) => l.thread).sort((a, b) => (b.sensor.length > 0) - (a.sensor.length > 0) || b.rows.length - a.rows.length)[0] || FILE.ledgers[0];
 const BODY = fs.readFileSync(`${tmp}/ledger/${CC}.js`, "utf8");
+const PF = { rules: "paper-v1", p: { [LG.id]: [["un-news", "UN statement", "Test document title for the smoke check", "https://news.un.org/en/story/test", String(LG.d0), 0, ["word", "other"], ["word"], 1], ["x", "k", "Bad link", "javascript:alert(1)", String(LG.d0), 0, [], [], 0]] } };
 console.log("country " + CC + ", ledger " + LG.id + " (" + LG.rows.length + " rows, " + LG.dn + " days, thread " + (LG.thread || "none") + ")");
 
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".json": "application/json", ".png": "image/png", ".svg": "image/svg+xml", ".webp": "image/webp" };
@@ -41,6 +42,8 @@ async function start(opts, home) {
   const ctx = await browser.newContext({ serviceWorkers: "block", ...opts });
   await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.abort());
   await ctx.route(new RegExp("/data/live/ledger/" + CC + "\\.js(\\?|$)"), (r) => r.fulfill({ contentType: "text/javascript", body: BODY }));
+  // Possible source documents (paper-v1): a fixture proposal for the ledger under test, with one bad link that must never show
+  await ctx.route(new RegExp("/data/live/papers/" + CC + "\\.js(\\?|$)"), (r) => r.fulfill({ contentType: "text/javascript", body: "window.OSAP_PAPERS=window.OSAP_PAPERS||{};window.OSAP_PAPERS[" + JSON.stringify(CC) + "]=" + JSON.stringify(PF) + ";" }));
   await ctx.addInitScript(OWN_TEXT);
   await ctx.addInitScript((h) => { try { localStorage.setItem("osap-home", h); } catch (e) {} }, home);
   const p = await ctx.newPage(); const errors = []; p.on("pageerror", (e) => errors.push(e.message));
@@ -86,6 +89,32 @@ const shot = async (p, name) => { if (OUT) { fs.mkdirSync(OUT, { recursive: true
   ok(LG.v && LG.v.rules === "voices-v1" && LG.v.n >= 1 && LG.v.n <= LG.v.o, "the ledger carries a voices count no higher than its outlets (" + JSON.stringify(LG.v && [LG.v.n, LG.v.o]) + ")");
   ok(vt && (LG.v.n < LG.v.o ? vt.head === "At most " + LG.v.n + " separate voice" + (LG.v.n === 1 ? "" : "s") + " behind " + LG.v.o + " outlets." : /^No fold found/.test(vt.head)) && /upper bound/.test(vt.note) && /Not a rating/.test(vt.note),
     "How many voices, really shows the count as an upper bound, never a rating " + JSON.stringify(vt && vt.head));
+  // The paper behind the headline (tools/papers_lib.mjs, paper-v1): a ledger with a proposal shows Possible source documents
+  // from data/live/papers/<cc>.js (served here from a fixture), as a machine proposal with its reasons and an http(s) link only
+  {
+    await p.waitForFunction(() => [...document.querySelectorAll("#ldv h3")].some((h) => /Possible source documents/.test(h.textContent)), null, { timeout: 20000 }).catch(() => {});
+    const ps = await p.evaluate(() => { const h = [...document.querySelectorAll("#ldv h3")].find((x) => /Possible source documents/.test(x.textContent)); const sec = h && h.closest("section");
+      return sec ? { text: sec.textContent, links: [...sec.querySelectorAll("a[href]")].map((a) => a.getAttribute("href")) } : null; });
+    ok(ps && /Test document title for the smoke check/.test(ps.text) && /machine proposal/.test(ps.text) && /does not show the story rests on it/.test(ps.text) && /Shares the words word, other/.test(ps.text),
+      "Possible source documents shows the proposal, its reasons and that it is a machine proposal");
+    ok(ps && ps.links.length === 1 && ps.links[0] === "https://news.un.org/en/story/test", "only the http(s) document link is shown " + JSON.stringify(ps && ps.links));
+  }
+  // How first numbers move (tools/figmove_lib.mjs, figmove-v1): a ledger whose figures differ shows the base-rate sentence from
+  // data/live/figmove.js (served here from a fixture) for each kind, as OSAP's own record, never a forecast
+  {
+    const FL = FILE.ledgers.find((l) => l.figs && l.figs.length);
+    if (!FL) console.log("SKIP how first numbers move: no ledger with figures in " + CC);
+    else {
+      const kind = FL.figs[0][0], S = "Since 18 Dec 2026, of 50 stories OSAP followed that gave a test figure in two or more reports, the latest was higher than the first in 13, lower in 6 and the same in 31.";
+      await ctx.route(/\/data\/live\/figmove\.js(\?|$)/, (r) => r.fulfill({ contentType: "text/javascript", body: "window.OSAP_FIGMOVE=" + JSON.stringify({ rules: "figmove-v1", s: { [kind]: S } }) + ";" }));
+      await p.evaluate(([cc, id]) => window.OSAP_LEDGERQ.open(cc, id), [CC, FL.id]);
+      await p.waitForFunction(() => document.querySelector("#ldv .ldfm"), null, { timeout: 20000 }).catch(() => {});
+      const fm = await p.evaluate(() => (document.querySelector("#ldv .ldfm") || {}).textContent || "");
+      ok(fm.indexOf(S) >= 0 && /OSAP's own record, not a forecast/.test(fm), "How first numbers move shows the base rate beside the figures, as OSAP's own record " + JSON.stringify(fm.slice(0, 90)));
+      await p.evaluate(([cc, id]) => window.OSAP_LEDGERQ.open(cc, id), [CC, LG.id]);
+      await p.waitForFunction((id) => (window.OSAP_LEDGERQ.state() || {}).id === id && document.querySelector("#ldv h2"), LG.id, { timeout: 20000 });
+    }
+  }
   // OSAP's own wording never rules a claim true or false. Quoted report text (headlines, outlet names, the story title, the
   // official line in the Gap meter) is the outlets' words, not OSAP's: a court story's headline can say "verdict".
   const vm = v.own.replace(/does not rate claims true or false/g, "").match(VERDICT);

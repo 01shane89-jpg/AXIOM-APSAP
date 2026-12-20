@@ -12,7 +12,7 @@
   "navigationDividerColorDark": "#12324A",
   "backgroundColor": "#FFFFFF",
   "enableNotifications": true,
-  "startUrl": "/index.html",
+  "startUrl": "/index.html?osap_app=play",
   "iconUrl": "https://osap.axiom-intelligence-systems.com/assets/icons/icon-512.png",
   "maskableIconUrl": "https://osap.axiom-intelligence-systems.com/assets/icons/maskable-512.png",
   "splashScreenFadeOutDuration": 300,

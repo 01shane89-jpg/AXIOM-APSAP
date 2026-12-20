@@ -64,10 +64,12 @@ const browser = await chromium.launch(process.env.CHROME ? { executablePath: pro
 let fails = 0;
 function ok(c, m) { console.log((c ? "PASS " : "FAIL ") + m); if (!c) fails++; }
 
-async function open(cc, view = "presence") {
+async function open(cc, view = "presence", { noKey = false } = {}) {
   const ctx = await browser.newContext({ serviceWorkers: "block", viewport: { width: 1400, height: 900 } });
   await ctx.addInitScript(() => { try { localStorage.setItem("osap-home", "map"); } catch (e) {} });
   await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.abort());
+  /* anyone but the owner: the edge function answers the locked key with 404 (tools/locked.mjs "presence") */
+  if (noKey) await ctx.route(/\/assets\/osap-presence\.js/, (r) => r.fulfill({ status: 404, body: "not found" }));
   const p = await ctx.newPage(); const errors = []; p.on("pageerror", (e) => errors.push(e.message));
   await p.goto(base + "#" + cc + "/timeline", { waitUntil: "domcontentloaded" });
   await p.waitForFunction(() => window.TSAP && window.OSAP_PR, null, { timeout: 60000 });
@@ -155,6 +157,17 @@ async function popupOf(p, name) {
   ok(has, "Japan offers the data set");
   const r = await rail(p);
   ok(/None recorded\./.test(r.text) && /None recorded in Wikidata\./.test(r.text) && /None listed at an address here/.test(r.text), "empty sections say none recorded");
+  ok(!errors.length, "no page errors: " + errors.join(" / "));
+  await ctx.close();
+}
+// ---------- not the owner: no locked key, so no presence data set, overlay or pins (owner 20 Dec 2026) ----------
+{
+  const { ctx, p, errors, has } = await open("ph", "presence", { noKey: true });
+  ok(!has, "without the locked key the Chinese presence data set is not offered");
+  ok(await p.evaluate(() => !document.querySelector('#view-seg [data-view="rupresence"], #view-seg [data-view="irpresence"]')), "nor the Russian or Iranian one");
+  await p.evaluate(() => { const i = document.querySelector('input[data-ter="pr"]'); if (i) { i.checked = true; i.dispatchEvent(new Event("change", { bubbles: true })); } });
+  await p.waitForTimeout(800);
+  ok(await p.evaluate(() => !JSON.parse(localStorage.getItem("osap-terrain") || "{}").pr), "presence pins cannot be switched on without the key");
   ok(!errors.length, "no page errors: " + errors.join(" / "));
   await ctx.close();
 }

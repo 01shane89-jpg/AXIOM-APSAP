@@ -7,7 +7,11 @@
 export const PX_HOSTS = [
   // base maps and overlays
   "tile.openstreetmap.org", "tiles.openfreemap.org", "server.arcgisonline.com", "services.arcgisonline.com",
-  "clarity.maptiles.arcgis.com", "ibasemaps-api.arcgis.com", "basemaps-api.arcgis.com", "ic.imagery1.arcgis.com", ".tile.opentopomap.org", "tiles.maps.eox.at",
+  "clarity.maptiles.arcgis.com", "ibasemaps-api.arcgis.com", "basemaps-api.arcgis.com", "ic.imagery1.arcgis.com",
+  // the Esri maps drawn from the site's ArcGIS key (assets/osap-sold.js OSAP_ESRI_STYLE / OSAP_ESRI_STATIC): the style, its
+  // plain-tile stand-in and the style's sprite on cdn.arcgis.com (missing until 2026-12-20, so in protected mode every Esri
+  // map and the Hybrid labels were blank: owner, iPhone Safari, "ESRI maps are not loading")
+  "basemapstyles-api.arcgis.com", "static-map-tiles-api.arcgis.com", "cdn.arcgis.com", ".tile.opentopomap.org", "tiles.maps.eox.at",
   "gibs.earthdata.nasa.gov", "cyberjapandata.gsi.go.jp", "service.pdok.nl", "wmts.geo.admin.ch", "data.geopf.fr", "tms-pnoa-ma.idee.es", "mapsneu.wien.gv.at", "wmts.nlsc.gov.tw", "imagery.nationalmap.gov", "s3.amazonaws.com", "storage.googleapis.com",
   "tiles.mapterhorn.com", "download.mapterhorn.com", "nowcoast.noaa.gov",
   // national rain radar networks (assets/osap-weather.js NAT_RADAR)
@@ -26,7 +30,7 @@ export const PX_HOSTS = [
 ];
 export const PX_PATHS = { "s3.amazonaws.com": "/elevation-tiles-prod/", "storage.googleapis.com": "/global-surface-water/", "maps.mail.ru": "/osm/tools/overpass/", "www.jma.go.jp": "/bosai/jmatile/",
   "planetarycomputer.microsoft.com": "/api/", "cmr.earthdata.nasa.gov": "/search/", "upload.wikimedia.org": "/wikipedia/commons/",
-  "raw.githubusercontent.com": "/01shane89-jpg/AXIOM-APSAP/" };
+  "raw.githubusercontent.com": "/01shane89-jpg/AXIOM-APSAP/", "cdn.arcgis.com": "/sharing/rest/content/items/" };
 
 export function pxAllowed(u) {
   let url;
@@ -37,4 +41,14 @@ export function pxAllowed(u) {
   if (!ok) return false;
   const p = PX_PATHS[h];
   return !p || url.pathname.startsWith(p);
+}
+
+// Esri's Basemap Styles and Static Basemap Tiles services check the site's ArcGIS key against the page's address (the key's
+// allowed referrers) and answer 401 "Token Invalid" to a request with none, as the relay's are. For Esri hosts only, the relay
+// names OSAP's own site (the address the relay itself was asked on), never the user's page, address or anything about them.
+export function pxReferer(u, siteOrigin) {
+  let h;
+  try { h = new URL(u).hostname.toLowerCase(); } catch { return null; }
+  if (!/(^|\.)arcgis\.com$/.test(h)) return null;
+  try { const o = new URL(siteOrigin); return o.protocol === "https:" ? o.origin + "/" : null; } catch { return null; }
 }

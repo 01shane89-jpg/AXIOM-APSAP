@@ -55,6 +55,7 @@ tests/osir_smoke.mjs
 tests/incident_dedup_smoke.mjs
 # one story that came in twice (a headline and the layer feed's or a conflict tab's copy of it) is one timeline item and one alert (index.html storyDedup)
 tests/story_dedup_smoke.mjs
+tests/share_link_smoke.mjs
 # incident summaries drafted by the model on the runner shown in full on key-event rows (data/live/evsum_ai.js)
 tests/evsum_ai_smoke.mjs
 # report digests reach the Report card, tagged AI generated, shown as text
@@ -123,6 +124,8 @@ tests/coverage_smoke.mjs
 tests/asiasec_smoke.mjs
 # Go deeper: a story in layers, its timeline and connections (assets/osap-threads.js)
 tests/threads_smoke.mjs
+# a single report's Go deeper line, when the report is one of a grouped story's (QA note 19 Dec 2026)
+tests/report_trail_smoke.mjs
 # Share this trail: the reporting trail of a Go deeper story as a 1080 x 1920 picture, and its ?trail= link (assets/osap-trail.js)
 tests/trail_smoke.mjs
 tests/trailmap_smoke.mjs
@@ -356,6 +359,8 @@ tests/cpick_smoke.mjs
 # the same type-to-find on the Today screen's country drop-down (owner 2026-12-18)
 tests/today_cpick_smoke.mjs
 tests/today_new_dedupe_smoke.mjs
+# Today's Warnings and alerts card: a warning an agency sends once per zone shows once, summaries end on a whole word, source under each heading (2026-12-20)
+tests/today_alerts_smoke.mjs
 tests/press_smoke.mjs
 # hold to confirm for actions that cannot be undone, button to progress for long jobs, still logo and real bar on the loading screen (assets/osap-hold.js)
 tests/hold_smoke.mjs
@@ -437,3 +442,5 @@ tests/imgdate_smoke.mjs
 tests/tl_filter_lists_smoke.mjs
 # map info box docked at the side (bottom sheet on a narrow map), craft picture from Commons, Turn on all layers (owner 2026-12-12)
 tests/popdock_smoke.mjs
+# open at a section when the Analyst Workstation asks (?ax=, assets/osap-axopen.js); locked sections only when their file was sent
+tests/axopen_smoke.mjs

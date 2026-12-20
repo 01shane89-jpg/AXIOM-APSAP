@@ -33,7 +33,7 @@ async function start(url, dir) {
   const exe = process.env.OSAP_TEST_ELECTRON;
   const app = await electron.launch({
     ...(exe ? { executablePath: exe, args: ["--no-sandbox", `--user-data-dir=${dir}`] } : { args: ["--no-sandbox", `--user-data-dir=${dir}`, import.meta.dirname] }),
-    env: { ...process.env, OSAP_URL: url },
+    env: { ...process.env, OSAP_URL: url, OSAP_NO_UPDATE: "1" },
   });
   if (process.env.OSAP_TEST_DEBUG) app.process().stderr.on("data", (d) => process.stderr.write(d));
   // Record what would open in the normal browser instead of opening it.
