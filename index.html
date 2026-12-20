@@ -4595,12 +4595,16 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
   /* SEE ON MAP (owner 2026-11-26: "I want a see on map button for the stories when viewing from the today window"). On a phone the
      report sheet covers the map, so the button closes the sheet, drops the panel to its bar, flies to the story and rings its point;
      the small info box there has "Full details" to open the report again. A point is ringed even when its data set is not drawn.
-     A story with no place given shows its country instead, and the info box says so. On a desktop the report stays open beside
+     A story with no place given shows its country instead (on the World page, the country whose coverage carried it), and the
+     info box says so on a phone and a desktop alike. On a desktop the report stays open beside
      the map. The ring fades after 8 seconds. */
+  /* the country a story with no place falls back to: a cross-border copy's own country, a World page story's country, else this page's */
+  function seeCc(r) { var cc = r.xcc || r.scc; return cc && CBY[cc] && CBY[cc].bounds ? cc : null; }
   function seeBtn(r) {
     var has = r.lat != null && isFinite(r.lat) && isFinite(r.lon);
-    var cc = r.xcc && CBY[r.xcc] ? r.xcc : null;
-    if (!has && !(cc ? CBY[cc].bounds : C && C.bounds)) return "";
+    var cc = seeCc(r);
+    /* on the World page the whole world is already in view, so a story with no place and no country has nothing to show */
+    if (!has && !cc && (C.global || !(C && C.bounds))) return "";
     return '<button type="button" class="pkgsee" data-seemap="1" title="' + (has ? "Show this story's place on the map" : "No exact place given: shows " + esc(cName(cc || CC)) + " on the map") + '">' +
       '<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5" fill="none" stroke="currentColor" stroke-width="2"/></svg>' +
       "<span>See on map</span></button>";
@@ -4642,9 +4646,10 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
       } else mapCenterOn(ll, z);
       return;
     }
-    var cc = r.xcc && CBY[r.xcc] ? r.xcc : null, b = L.latLngBounds(cc ? CBY[cc].bounds : C.bounds);
+    var cc = seeCc(r), b = L.latLngBounds(cc ? CBY[cc].bounds : C.bounds);
     map.fitBounds(b, { padding: [10, 10] });
-    if (phone) setTimeout(function () {
+    /* the info box says why the map shows a whole country, on a desktop as well as a phone */
+    setTimeout(function () {
       L.popup({ maxWidth: 240, className: "qpop", autoPan: false }).setLatLng(b.getCenter()).setContent(
         '<div class="pop qcard" data-keep-pop="1"><div class="tier">No exact place given</div><h3>' + esc(r.title.length > 160 ? r.title.slice(0, 157) + "\u2026" : r.title) + "</h3>" +
         '<p class="obs">The source names no place for this story, so the map shows ' + esc(cName(cc || CC)) + ".</p>" +
@@ -6636,7 +6641,10 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
         thumb: /^https:\/\/i\.ytimg\.com\/vi\/[\w-]{11}\/[a-z]+\.jpg$/.test(i.thumb || "") ? i.thumb : undefined, st: i.st || undefined,
         /* the outlet's own picture (its feed's thumbnail or the article's og:image), linked, never stored */
         img: layer === "news" && /^https:\/\/[^\s<>"']{8,600}$/.test(i.img || "") && !shared[i.img] ? i.img : undefined,
-        leftOut: layer === "social" && i.left_out ? String(i.left_out) : undefined };
+        leftOut: layer === "social" && i.left_out ? String(i.left_out) : undefined,
+        /* on the World page every story comes from one country's coverage (i.cc): See on map shows that country when the story names
+           no place (QA note 20 Dec 2026: "I clicked See on map and nothing happened"; the whole world was already in view) */
+        scc: C.global && i.cc && CBY[i.cc] && CBY[i.cc].bounds ? i.cc : undefined };
       if (i.ai) {
         rec.cat = "Official video transcript"; rec.aiTr = String(i.ai);
         rec.derived = ["AI generated transcript (" + i.ai + ", " + String(i.at || "").replace("T", " ") + "Z) of " + (i.account || "the body") + "'s own video" +
