@@ -207,7 +207,8 @@
     D.head.appendChild(s);
   }
 
-  W.OSAP_COMMISSION = { on: function () { var t = T(); return !!(t && t.on && t.on()); }, open: open };
+  /* not inside a store app (assets/osap-tier.js store()): a report is paid by invoice, and nothing is sold in the app */
+  W.OSAP_COMMISSION = { on: function () { var t = T(); return !!(t && t.on && t.on() && !(t.store && t.store())); }, open: open };
   function start() {
     var t = T(); if (!t || !t.ready) return;
     t.ready.then(function () {
