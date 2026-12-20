@@ -68,6 +68,11 @@ jobs:
           echo "version $v"
       - name: Build installers
         run: npx electron-builder ${{ matrix.target }} --publish never
+      # The self-update feed (latest.yml / latest-linux.yml, or <channel>.yml for a test build) must name the installer
+      # under its exact file name with a matching SHA-512, or installed programs could not update.
+      - name: Update feed matches the installer
+        if: matrix.os != 'macos-latest'
+        run: node feed-check.mjs dist
       - name: Updater unit checks
         if: matrix.os == 'ubuntu-latest'
         run: node update.test.mjs
@@ -104,8 +109,8 @@ jobs:
             desktop/dist/*.dmg
             desktop/dist/*.AppImage
             desktop/dist/*.deb
-            desktop/dist/latest.yml
-            desktop/dist/latest-linux.yml
+            desktop/dist/*.yml
+            !desktop/dist/builder-debug.yml
             desktop/dist/AXIOM-OSAP-Windows.exe.blockmap
 
   release:
@@ -116,6 +121,10 @@ jobs:
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          sparse-checkout: desktop/feed-check.mjs
+          sparse-checkout-cone-mode: false
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           pattern: installers-*
@@ -135,16 +144,11 @@ jobs:
           take '*.exe' AXIOM-OSAP-Windows.exe
           take '*.AppImage' AXIOM-OSAP-Linux.AppImage
           take '*.deb' AXIOM-OSAP-Linux.deb
-          # Self-update feed (desktop/update.js reads releases/latest/download/latest*.yml). Each feed must name a file
-          # in this release under its exact name with a matching SHA-512, or installed programs could not update.
-          for y in latest.yml latest-linux.yml; do
-            [ -s "$y" ] || { echo "::error::$y missing"; exit 1; }
-            u=$(sed -n 's/^path: *//p' "$y"); want=$(sed -n 's/^sha512: *//p' "$y")
-            [ -f "$u" ] || { echo "::error::$y names $u, which is not in the release"; exit 1; }
-            got=$(openssl dgst -sha512 -binary "$u" | base64 -w0)
-            [ "$got" = "$want" ] || { echo "::error::$y sha512 does not match $u"; exit 1; }
-            echo "$y -> $u ok"
-          done
+          # Self-update feed (desktop/update.js reads releases/latest/download/latest*.yml). A release must carry both
+          # feeds, each naming a file in this release with a matching SHA-512. (A pre-release writes <channel>.yml
+          # instead; installed programs never take pre-releases, so it is only checked for consistency.)
+          if [[ "${TAG#desktop-v}" == *-* ]]; then node "$GITHUB_WORKSPACE/desktop/feed-check.mjs" .
+          else node "$GITHUB_WORKSPACE/desktop/feed-check.mjs" . latest.yml latest-linux.yml; fi
           sha256sum * > SHA256SUMS.txt && ls -la
           pre=""; [[ "${TAG#desktop-v}" == *-* ]] && pre="--prerelease"
           cat > notes.md <<'NOTES'
