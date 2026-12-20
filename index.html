@@ -6474,6 +6474,12 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
     var out = []; Object.keys(w.items).forEach(function (k) { (w.items[k] || []).forEach(function (i) { if (/extreme|severe|特別警報/i.test(i.title + " " + i.severity)) out.push(i); }); });
     return out;
   }
+  /* the summary added to a warning's title stops at a whole word and says it goes on ("…"), so "Wind forecas" never shows */
+  function warnClip(t, n) {
+    t = String(t); if (t.length <= n) return t;
+    var c = t.slice(0, n - 1), b = c.lastIndexOf(" ");
+    return (b > n * 0.6 ? c.slice(0, b) : c).replace(/[\s,;:.\-\u2013]+$/, "") + "\u2026";
+  }
   function addWarnRecords() {
     R = R.filter(function (r) { if (r.warn) { delete byId[r.id]; r.src.n--; return false; } return true; });
     if (!LBY.weather) return;
@@ -6483,7 +6489,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
         "Official warning feed, read every 15 minutes. Warnings are the agency's statements.", i.feed);
       var ep = enParts(i, "warning", i.agency), en = ep.t, sen = ep.s;
       add({ layer: "weather", type: "claim", cat: "Official weather warning", kind: "other", warn: true, live: true,
-        title: en + (sen && sen !== en && !ep.untr ? ": " + sen.slice(0, 140) : ""), detail: sen || "", untr: ep.untr || undefined,
+        title: en + (sen && sen !== en && !ep.untr ? ": " + warnClip(sen, 140) : ""), detail: sen || "", untr: ep.untr || undefined,
         orig: ep.orig, origLang: ep.lang, held: ep.held || undefined, derived: [ep.note, ep.untr ? "" : mtNote(i)].filter(Boolean).join(" ") || undefined,
         ts: i.date || (w ? w.asof.slice(0, 10) : ""), tsLabel: i.date ? i.date.replace("T", " ") + "Z" : "", place: "", prov: "", lat: null, lon: null, prec: "none",
         sev: /extreme|severe|特別警報/i.test(i.title + " " + i.severity) ? 3 : 2, src: s, url: i.link || i.feed, issued: i.date, recorded: w ? w.asof : "" });
