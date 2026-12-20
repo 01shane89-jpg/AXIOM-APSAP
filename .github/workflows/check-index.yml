@@ -115,6 +115,8 @@ jobs:
       - run: node tests/voices.test.mjs
       # How first numbers move: base rates of how stories' first figures compared with the latest, OSAP's own record, never a forecast (tools/figmove_lib.mjs, rules figmove-v1)
       - run: node tests/figmove.test.mjs
+      # The paper behind the headline: official records and research proposed beside a ledger, machine proposals, never findings (tools/papers_lib.mjs, rules paper-v1)
+      - run: node tests/papers.test.mjs
       # Claims and incident records: the incident registry (tools/incident_registry_lib.mjs, incidents-v1), machine proposals between claims and
       # records (assets/osap-incident-match.js, imatch-v1) and the analyst's owner-only link decisions (tools/claim_link_lib.mjs)
       - run: node tests/incident_registry.test.mjs

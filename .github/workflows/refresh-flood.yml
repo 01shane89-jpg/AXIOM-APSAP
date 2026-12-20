@@ -232,6 +232,14 @@ jobs:
         timeout-minutes: 2
         run: node tools/figmove.mjs
         continue-on-error: true
+      # The paper behind the headline (tools/papers.mjs, rules paper-v1): beside each claim ledger just built, the official records,
+      # statements and research OSAP reads (the dense run's document feeds in data/live/x/) that may be the document its reports
+      # describe, into data/live/papers/<cc>.js. Machine proposals by fixed word rules, never findings; no AI, no network.
+      - name: Propose the documents behind the claim ledgers
+        if: ${{ (!inputs.only && inputs.lane != 'fast') || inputs.only == 'news' || inputs.only == 'topics' }}
+        timeout-minutes: 3
+        run: node tools/papers.mjs
+        continue-on-error: true
       # Same story in other languages (tools/ledger_xlang.mjs, rules xmatch-v1): AI proposals beside each claim ledger, headlines in
       # any language that an embedding model (Voyage voyage-4, task profile "embedding") places close in meaning to a ledger's
       # reports where the word rule missed them, into data/live/ledger-x/<cc>.js. Proposals only: they never join a ledger, merge
@@ -532,7 +540,7 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git checkout -q --orphan dense-preview-data
           git rm -rqf --cached .
-          for p in data/live/x data/live/news.js data/live/news data/live/news-pics.json data/live/news-dates.json data/live/topics.js data/live/news-index.js data/live/news-index data/live/layerfeed data/live/stories.js data/live/stories data/live/threads data/live/ledger data/live/ledger-state.json data/live/figmove.js data/live/figmove-state.json data/live/ledger-x data/live/ledger-x-usage.json data/live/spikes.js data/live/homeabroad.js data/live/et.js data/live/social.js data/live/social data/live/replies data/live/warnings.js data/live/deepsouth.js data/live/ds-incidents.json data/captures data/claims data/decisions data/live/translation-cache.json data/live/translation-cache-fast.json data/live/translation-cache-news.json data/live/warnings-geo.json probe-out; do git add -f "$p" 2>/dev/null || true; done
+          for p in data/live/x data/live/news.js data/live/news data/live/news-pics.json data/live/news-dates.json data/live/topics.js data/live/news-index.js data/live/news-index data/live/layerfeed data/live/stories.js data/live/stories data/live/threads data/live/ledger data/live/ledger-state.json data/live/papers data/live/figmove.js data/live/figmove-state.json data/live/ledger-x data/live/ledger-x-usage.json data/live/spikes.js data/live/homeabroad.js data/live/et.js data/live/social.js data/live/social data/live/replies data/live/warnings.js data/live/deepsouth.js data/live/ds-incidents.json data/captures data/claims data/decisions data/live/translation-cache.json data/live/translation-cache-fast.json data/live/translation-cache-news.json data/live/warnings-geo.json probe-out; do git add -f "$p" 2>/dev/null || true; done
           git commit -qm "Test output ($ONLY) $(date -u +'%Y-%m-%d %H:%MZ')"
           git push -qf origin "HEAD:refs/heads/claude/dense-preview-data$([ "$ONLY" = dense ] || echo "-$ONLY")"
         continue-on-error: true
