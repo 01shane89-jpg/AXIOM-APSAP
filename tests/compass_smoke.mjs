@@ -2,7 +2,8 @@
 // the north arrow is a button that opens the Compass card; a computer with no compass gets bearings to the pointer and says
 // it has no compass; degrees/mils is remembered; on a phone the heading (true = magnetic + WMM declination) shows on the
 // card and the arrow, a heading cone sits on the location dot, the camera azimuth is worked out from the phone's tilt, and
-// "Heading up" turns the 3D view (opened flat) with the phone, "North up" goes back to the flat map.
+// "Heading up" turns the 3D view (opened flat) with the phone, "North up" goes back to the flat map. "Turn the map" (any
+// device) and a two-finger twist on the flat map open the turning view flat, turned; its turn buttons and compass work.
 // Run from the repo root: node tests/compass_smoke.mjs   (needs the playwright package and Chromium)
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
@@ -125,6 +126,59 @@ const angDiff = (x, y) => Math.abs((((x - y) % 360) + 540) % 360 - 180);
   await p.evaluate(() => document.querySelector("#ocp .ocp-x").click()); await p.waitForTimeout(200);
   ok(!(await shown(p, "#ocp")), "phone: card closes");
   ok(errors.length === 0, "phone: no page errors " + JSON.stringify(errors.slice(0, 3)));
+  await ctx.close();
+}
+
+// ---------- any device: turn the map by hand ----------
+{
+  const { ctx, p, errors } = await open({ viewport: { width: 1360, height: 860 } });
+  const brg = () => p.evaluate(() => { const T = window.OSAP_3D; return T.isOpen() && T.gl ? { b: T.gl.getBearing(), p: T.gl.getPitch() } : null; });
+  const waitGl = () => p.waitForFunction(() => window.OSAP_3D.gl && window.OSAP_3D.isOpen() && window.OSAP_3D.gl.loaded(), null, { timeout: 30000 }).catch(() => {});
+  await p.evaluate(() => window.__asapMap.setView([35.68, 139.76], 11, { animate: false }));
+  await p.click(".o3n-ctl"); await p.waitForTimeout(300);
+  ok(await shown(p, "#ocp .ocp-turn"), "turn: the Compass card offers Turn the map on a computer");
+  await p.click('#ocp [data-ocp-turn="15"]'); await waitGl(); await p.waitForTimeout(800);
+  let g = await brg();
+  ok(g && angDiff(g.b, 15) < 1 && g.p < 1, "turn: 15° right opens the turning view flat, turned 15° (" + JSON.stringify(g) + ")");
+  ok((await p.evaluate(() => document.querySelector("#ocp .ocp-turn input").value)) === "15", "turn: the box shows the heading the top faces");
+  await p.fill("#ocp .ocp-turn input", "270"); await p.press("#ocp .ocp-turn input", "Enter"); await p.waitForTimeout(800);
+  g = await brg();
+  ok(g && angDiff(g.b, 270) < 1, "turn: typing 270 turns the top to face west (" + JSON.stringify(g) + ")");
+  await p.click("#o3d .o3-tl"); await p.waitForTimeout(500);
+  g = await brg();
+  ok(g && angDiff(g.b, 255) < 1, "turn: the 3D turn-left button turns 15° more (" + JSON.stringify(g) + ")");
+  await p.click("#o3d .o3-tr"); await p.click("#o3d .o3-tr"); await p.waitForTimeout(600);
+  g = await brg();
+  ok(g && angDiff(g.b, 285) < 1, "turn: two quick right presses add up to 30° (" + JSON.stringify(g) + ")");
+  await p.click("#ocp .ocp-x"); await p.waitForTimeout(200);
+  await p.click("#o3d .o3-cmp"); await p.waitForTimeout(900);
+  g = await brg();
+  ok(g && angDiff(g.b, 0) < 1, "turn: the 3D compass brings north back up (" + JSON.stringify(g) + ")");
+  await p.click("#o3d .o3-2d"); await p.waitForTimeout(400);
+  ok(!(await p.evaluate(() => window.OSAP_3D.isOpen())), "turn: 2D goes back to the flat north-up map");
+  ok(errors.length === 0, "turn: no page errors " + JSON.stringify(errors.slice(0, 3)));
+  await ctx.close();
+}
+{
+  const { ctx, p, errors } = await open({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
+  // two fingers 160 px apart on the map, turned 40° clockwise without pinching
+  const twist = (deg, pinch = 1) => p.evaluate(([deg, pinch]) => {
+    const m = document.getElementById("map"), r = m.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+    const at = (a, d) => [cx + Math.cos(a) * d, cy + Math.sin(a) * d];
+    const tt = (a, d) => [0, 1].map((i) => { const [x, y] = at(a + i * Math.PI, d); return new Touch({ identifier: i + 1, target: m, clientX: x, clientY: y }); });
+    const fire = (type, t) => m.dispatchEvent(new TouchEvent(type, { touches: t, targetTouches: t, changedTouches: t, bubbles: true, cancelable: true }));
+    fire("touchstart", tt(0, 80));
+    for (let k = 1; k <= 8; k++) fire("touchmove", tt(deg * Math.PI / 180 * k / 8, 80 * (1 + (pinch - 1) * k / 8)));
+    fire("touchend", []);
+  }, [deg, pinch]);
+  await twist(10); await p.waitForTimeout(400);
+  ok(!(await p.evaluate(() => window.OSAP_3D.isOpen())), "twist: a small twist (10°) leaves the flat map alone");
+  await twist(40, 2); await p.waitForTimeout(400);
+  ok(!(await p.evaluate(() => window.OSAP_3D.isOpen())), "twist: a pinch that also turns a little stays a zoom");
+  await twist(40); await p.waitForFunction(() => window.OSAP_3D.gl && window.OSAP_3D.isOpen(), null, { timeout: 30000 }).catch(() => {}); await p.waitForTimeout(800);
+  const g = await p.evaluate(() => window.OSAP_3D.isOpen() && window.OSAP_3D.gl ? { b: window.OSAP_3D.gl.getBearing(), p: window.OSAP_3D.gl.getPitch() } : null);
+  ok(g && g.b < -25 && g.b > -45 && g.p < 1, "twist: a two-finger clockwise twist opens the turning view flat, turned the way the fingers went (" + JSON.stringify(g) + ")");
+  ok(errors.length === 0, "twist: no page errors " + JSON.stringify(errors.slice(0, 3)));
   await ctx.close();
 }
 

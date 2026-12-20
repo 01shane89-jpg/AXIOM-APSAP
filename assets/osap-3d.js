@@ -503,6 +503,10 @@
   var POINTS = ["N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE", "S", "SSW", "SW", "WSW", "W", "WNW", "NW", "NNW"];
   /* the engine's bearing (-180 to 180) as a heading 0 to 359 */
   function heading(b) { var h = Math.round(((b % 360) + 360) % 360); return h === 360 ? 0 : h; }
+  /* any heading as the engine keeps it, -180 to 180 */
+  function norm180(b) { b = ((+b % 360) + 360) % 360; return b > 180 ? b - 360 : b; }
+  var TURN_L = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3"/><path d="M4 4v4.5h4.5"/></svg>',
+    TURN_R = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3"/><path d="M20 4v4.5h-4.5"/></svg>';
   var COMPASS = '<svg viewBox="0 0 40 40" width="38" height="38" aria-hidden="true"><circle cx="20" cy="20" r="18" fill="rgba(20,24,28,.86)" stroke="rgba(255,255,255,.35)"/>' +
     '<g class="o3-needle"><path d="M20 5l5 15h-10z" fill="#e03131"/><path d="M20 35l-5-15h10z" fill="#dee2e6"/><text x="20" y="13.5" text-anchor="middle" font-size="7" font-weight="700" fill="#fff" font-family="system-ui,sans-serif">N</text></g></svg>';
 
@@ -541,6 +545,8 @@
       '<div class="o3-load" role="progressbar" aria-label="Loading the 3D map" aria-valuemin="0" aria-valuemax="100" hidden><i></i><span></span></div>' +
       '<div class="o3-side"><button type="button" class="o3-b o3-2d" title="Back to the flat map at this place" aria-label="Back to 2D">2D</button>' +
       '<button type="button" class="o3-b o3-cmp" title="North up and flat. Shows where north is" aria-label="Compass: north up and flat">' + COMPASS + '<span class="o3-deg" aria-hidden="true">000° N</span></button>' +
+      '<div class="o3-turn" role="group" aria-label="Turn the map"><button type="button" class="o3-b o3-tl" data-o3turn="-15" title="Turn the map 15° left (Shift + Left arrow)" aria-label="Turn the map 15 degrees left">' + TURN_L + '</button>' +
+      '<button type="button" class="o3-b o3-tr" data-o3turn="15" title="Turn the map 15° right (Shift + Right arrow)" aria-label="Turn the map 15 degrees right">' + TURN_R + "</button></div>" +
       '<button type="button" class="o3-b o3-zi" aria-label="Zoom in" title="Zoom in">+</button><button type="button" class="o3-b o3-zo" aria-label="Zoom out" title="Zoom out">−</button>' +
       '<button type="button" class="o3-b o3-ex" title="Relief: how strongly hills and valleys are raised"></button>' +
       '<button type="button" class="o3-b o3-bld" title="3D buildings (Overture Maps). They appear when you zoom in close; gray ones have no recorded height and are drawn at an estimate" aria-label="3D buildings">' + BLD_ICON + "</button>" +
@@ -555,7 +561,8 @@
     function fit() { var h = box.clientHeight; box.classList.toggle("o3-short", h > 0 && h < 560); box.classList.toggle("o3-tiny", h > 0 && h < 440); box.classList.toggle("o3-micro", h > 0 && h < 300); }
     var fitRO = W.ResizeObserver ? new ResizeObserver(fit) : null; if (fitRO) fitRO.observe(box); fit();
     var msg = box.querySelector(".o3-msg"), P = prefs(), gl = null, dead = false, markers = [];
-    if (o && o.flat) P.pitch = 0;   /* the compass's "Heading up" opens it flat (assets/osap-compass.js) */
+    if (o && o.flat) P.pitch = 0;   /* the compass's "Heading up" and "Turn the map" open it flat (assets/osap-compass.js) */
+    var B0 = o && isFinite(o.bearing) ? norm180(o.bearing) : 0;   /* opened already turned: the way the top of the screen faces */
     function say(t) { msg.textContent = t || ""; msg.hidden = !t; }
     function close(then) {
       if (dead) return; dead = true;
@@ -614,7 +621,7 @@
         "circle-stroke-color": ["get", "s"], "circle-stroke-width": ["get", "w"], "circle-pitch-alignment": "viewport" } });
       try {
         gl = new ml.Map({ container: box.querySelector(".o3-map"), style: style, center: [c.lng, c.lat], zoom: Math.max(0, map.getZoom() - 1),
-          pitch: 0, bearing: 0, maxPitch: 85, maxZoom: 19, attributionControl: false, canvasContextAttributes: { antialias: true },
+          pitch: 0, bearing: B0, maxPitch: 85, maxZoom: 19, attributionControl: false, canvasContextAttributes: { antialias: true },
           /* 2x is as sharp as a phone screen shows at arm's length; 3x screens would draw over twice the pixels for nothing */
           pixelRatio: Math.min(W.devicePixelRatio || 1, 2), fadeDuration: 150 });
       } catch (e) {
@@ -674,6 +681,15 @@
       tilt.addEventListener("input", function () { gl.setPitch(+tilt.value); });
       tilt.addEventListener("change", function () { savePrefs({ pitch: +tilt.value }); });
       box.querySelector(".o3-cmp").addEventListener("click", function () { gl.easeTo({ bearing: 0, pitch: 0, duration: 600 }); });
+      /* turn buttons: 15° a press, from where the view faces now (a turn still easing counts from where it will end) */
+      var bTo = null;
+      Array.prototype.forEach.call(box.querySelectorAll("[data-o3turn]"), function (b) {
+        b.addEventListener("click", function () {
+          var from = bTo !== null && gl.isRotating() ? bTo : gl.getBearing();
+          bTo = norm180(from + +b.getAttribute("data-o3turn"));
+          gl.easeTo({ bearing: bTo, duration: 250 });
+        });
+      });
       box.querySelector(".o3-zi").addEventListener("click", function () { gl.zoomIn(); });
       box.querySelector(".o3-zo").addEventListener("click", function () { gl.zoomOut(); });
       function goSc() { unitNext(); drawSc(); drawScale(); }
@@ -891,6 +907,9 @@
     "#o3d .o3-cmp{padding:0;background:none;box-shadow:none;border-radius:50%;display:flex;flex-direction:column;align-items:center;gap:2px}" +
     "#o3d .o3-deg{background:rgba(20,24,28,.86);color:#fff;font:700 11px/1 system-ui,sans-serif;font-variant-numeric:tabular-nums;padding:3px 5px;border-radius:5px;white-space:nowrap;box-shadow:0 1px 4px rgba(0,0,0,.35)}" +
     "#o3d .o3-cmp svg{display:block;transition:transform .15s;filter:drop-shadow(0 2px 4px rgba(0,0,0,.4))}" +
+    "#o3d .o3-turn{display:flex;gap:4px}#o3d .o3-turn .o3-b{min-width:40px;width:40px;padding:0;display:flex;align-items:center;justify-content:center}" +
+    /* a short map: two-finger twist (or the Compass card) turns it, so the turn buttons go with the zoom buttons */
+    "#o3d.o3-short .o3-turn{display:none}" +
     "#o3d .o3-zi,#o3d .o3-zo{font-size:22px;font-weight:500}#o3d .o3-ex{font-size:12.5px}" +
     "#o3d .o3-bld{display:flex;align-items:center;justify-content:center;color:#adb5bd}#o3d .o3-bld.on{color:#fff;background:#1c7ed6}" +
     "#o3d .o3-tilt{position:absolute;left:8px;bottom:38px;z-index:2;display:flex;align-items:center;gap:6px;background:rgba(20,24,28,.86);color:#f1f3f5;border-radius:10px;padding:6px 10px;font:600 12.5px/1 system-ui,sans-serif}" +
@@ -915,7 +934,17 @@
     "@media (max-width:700px){#o3d .o3-tilt{padding:6px 8px;gap:4px}#o3d .o3-tilt label{gap:6px}#o3d .o3-tilt input{width:84px}}";
   D.head.appendChild(st);
 
-  W.OSAP_3D = { open: open3d, close: function () { if (view3) view3.close(); }, isOpen: function () { return !!view3; }, gl: null,
+  /* turn the map: to a heading (to: true) or by some degrees from where it faces now. The flat map cannot turn, so the
+     turning view opens flat at the same place first (assets/osap-compass.js uses this for "Turn the map" and the
+     two-finger twist on the flat map) */
+  function turn(deg, to) {
+    if (!isFinite(deg)) return;
+    var g = view3 && W.OSAP_3D.gl;
+    if (g && g.getContainer && mapEl.contains(g.getContainer())) { g.easeTo({ bearing: norm180(to ? deg : g.getBearing() + deg), duration: 300 }); return; }
+    if (view3) return;   /* still loading: the first turn already asked for wins */
+    open3d({ flat: true, bearing: deg });   /* from the flat map, north up: a turn by some degrees is the same as a turn to them */
+  }
+  W.OSAP_3D = { open: open3d, close: function () { if (view3) view3.close(); }, isOpen: function () { return !!view3; }, gl: null, turn: turn,
     _scaleFit: scaleFit, _bldInfo: bldInfo, _heading: heading, _rasters: rasters, _demTile: demTile, _vectors: vectors };
   /* the toolbar may be built after this file runs (or rebuilt): add the 3D button when it appears */
   if (!D.querySelector("[data-o3d]")) {
