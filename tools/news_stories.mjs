@@ -50,6 +50,10 @@ for (const r of reps) {
 const feeds = JSON.parse(fs.readFileSync("tools/news_feeds.json", "utf8")).feeds;
 const owners = JSON.parse(fs.readFileSync("tools/outlet_owners.json", "utf8"));
 const book = outletBook(feeds, owners, seen);
+// owners and parents from Wikidata (tools/refresh_outlet_facts.mjs), for each story's separate voices (tools/voices_lib.mjs);
+// without the file, outlets fold by web domain only
+let facts = null;
+try { facts = readJs("data/outlet-facts.js").hosts || null; } catch (e) { console.error("stories: no outlet facts:", e.message); }
 // country files the page may ask for: every country with news, so a request never fails
 const want = new Set(by.keys());
 for (const f of fs.existsSync("data/live/news") ? fs.readdirSync("data/live/news") : []) if (/^[a-z]{2,3}\.js$/.test(f)) want.add(f.slice(0, -3));
@@ -68,7 +72,7 @@ const TMETHOD = "Go deeper joins every headline that shares an event's distincti
 for (const cc of [...want].sort()) {
   // a country's own name is no connection ("United States" in every US thread)
   const skipName = (x) => ccsInText(x).some((c) => c === cc || (cc === "oki" && c === "jp"));
-  const c = buildCountry(cc, by.get(cc) || [], book, ccsInText, { end: END, hours: H, names, skipName });
+  const c = buildCountry(cc, by.get(cc) || [], book, ccsInText, { end: END, hours: H, names, skipName, facts });
   const b = c.stories.filter((s) => s.b).length;
   nS += c.stories.length; nB += b; nT += c.threads.length;
   ix[cc] = [c.stories.length, b, c.threads.length];

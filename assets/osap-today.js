@@ -128,6 +128,8 @@
     out.sort(function (a, b) { return (b.id === "ww") - (a.id === "ww") || a.name.localeCompare(b.name); });
     return out;
   }
+  /* any country's name, for a World story filed under it */
+  function cName(id) { var w = (window.ASAP_WORLD || []).filter(function (x) { return x.id === id; })[0]; return w ? w.name : String(id || "").toUpperCase(); }
   function countryName() {
     var b = document.querySelector('#country-seg button[data-cc="' + CC + '"]'), w = (window.ASAP_WORLD || []).filter(function (x) { return x.id === CC; })[0];
     if (b) { var c = b.cloneNode(true), n = c.querySelector(".n"); if (n) n.remove(); if (c.textContent.trim()) return c.textContent.trim(); }
@@ -369,7 +371,7 @@
       /* the time "new since you last looked" goes by: its newest report that the count counts (a headline, or an official
          warning of some weight), so a story is never tagged New for an official post the header does not count */
       var nms = NaN, M = MY(); ev.reports.forEach(function (x) { var rx = recByUrl(x.url), m = rx && M && M.counted && M.counted(rx) ? recMs(rx) : NaN; if (m > nms || (isFinite(m) && !isFinite(nms))) nms = m; });
-      out.push({ ev: true, pic: pic, at: at, title: ev.title, n: Object.keys(srcs).length, ms: ev.to, nms: nms, rec: r0, url: ev.reports[0].url, src: Object.keys(srcs).slice(0, 3).join(", "), xb: ev.crossBorder,
+      out.push({ ev: true, pic: pic, at: at, links: ev.reports.map(function (x) { return x.url; }), title: ev.title, n: Object.keys(srcs).length, ms: ev.to, nms: nms, rec: r0, url: ev.reports[0].url, src: Object.keys(srcs).slice(0, 3).join(", "), xb: ev.crossBorder,
         status: ev.reports.every(function (r) { return r.status === "Observed"; }) ? "observation" : "event", sev: ev.sev || 1 });
     });
     out.sort(function (a, b) { return b.n - a.n || b.ms - a.ms; });
@@ -392,7 +394,54 @@
           out.push({ title: x.i.t, ms: x.ms, url: safeUrl(x.i.u), src: (F[x.i.f] || {}).name || x.i.f, status: "event" });
         });
     }
-    return out;
+    return covSort(out);
+  }
+  /* ---------- the coverage bar on every story (owner 2026-12-21, Today step two) ----------
+     Story coverage's file for the open country (data/live/stories/<cc>.js, tools/news_stories.mjs; loaded by
+     assets/osap-coverage.js when Today shows) groups every outlet OSAP reads that carried a story in the last 72 hours. A Top
+     story whose link is one of those outlets' links gets that story's bar: how many outlets carried it, at most how many
+     separate voices that is (tools/voices_lib.mjs: wire copy, "citing Reuters" and outlets of one owner fold together; an
+     upper bound, never a rating), the state / public / private split, and the earliest report OSAP holds. Counts are a floor:
+     a story told in other words is missed. */
+  var COV = { S: null, m: null };
+  function covMap() {
+    var S = window.OSAP_STORIES;
+    if (!S || S.cc !== CC || !Array.isArray(S.stories)) return null;
+    if (COV.S === S) return COV.m;
+    var m = new Map();
+    S.stories.forEach(function (st) {
+      if (!st || !(st.n >= 2)) return;
+      [st.u].concat((st.src || []).map(function (r) { return r && r[5]; })).forEach(function (u) { if (u && !m.has(u)) m.set(u, st); });
+    });
+    COV.S = S; COV.m = m; return m;
+  }
+  function covOf(s) {
+    var m = covMap(); if (!m) return null;
+    var L = s.links || [s.url], best = null;
+    for (var i = 0; i < L.length; i++) { var st = L[i] && m.get(L[i]); if (st && (!best || st.n > best.n)) best = st; }
+    return best;
+  }
+  /* the most-carried story leads: stories that Story coverage holds, with a report in the last day, go first by how many
+     outlets carried them (its count, not Today's own grouping, which sees only the headlines on this page); the rest keep
+     their order */
+  function covSort(out) {
+    var now = Date.now();
+    out.forEach(function (s, i) { s.i = i; s.cov = covOf(s); var d = s.cov && Date.parse(String(s.cov.d || "").slice(0, 16) + ":00Z"); s.covN = s.cov && isFinite(d) && now - d <= 864e5 ? s.cov.n : 0; });
+    return out.sort(function (a, b) { return b.covN - a.covN || a.i - b.i; });
+  }
+  function covHtml(c) {
+    var k = c.k || {}, n = c.n, parts = [], h = '<span class="tdcov"><span class="tdcovb" aria-hidden="true">';
+    ["state", "public", "other"].forEach(function (x) { if (k[x]) h += '<i class="tdcv-' + x + '" style="width:' + (100 * k[x] / n).toFixed(1) + '%"></i>'; });
+    h += "</span>";
+    if (k.state) parts.push(k.state + " state media");
+    if (k.public) parts.push(k.public + " public");
+    if (k.other) parts.push(k.other + " private or independent");
+    /* a feed that gives only a date reads as 00:00: that is a day, not a time */
+    var d0s = String(c.d0 || ""), d0 = Date.parse(d0s.slice(0, 16) + ":00Z"), dayOnly = /T00:00/.test(d0s);
+    h += '<span class="tdcovt"><b>' + n + " outlets</b>" + (c.v > 0 ? " · at most <b>" + c.v + " separate " + (c.v === 1 ? "voice" : "voices") + "</b>" : "") +
+      " · " + esc(parts.join(", ")) + (isFinite(d0) ? " · earliest report OSAP holds " + esc(dayOnly ? new Date(d0).toUTCString().slice(5, 16).replace(/^0/, "") + " (date only)" : when(d0)) : "") + "</span>";
+    if (c.b === "state-only") h += '<span class="tdtag claim">Only state media carried it</span>';
+    return h + "</span>";
   }
   /* Grouping every report into stories (OSAP_EVENTS.list, the same grouping the timeline uses) takes about 0.8 s on a phone.
      The first time Today opens, the screen is drawn first with this card saying so, and the stories fill in once the loading
@@ -426,14 +475,16 @@
      host asked). Miller projection, as tools/world_watermark.py draws it. */
   function miller(lat) { var r = Math.max(-89, Math.min(89, lat)) * Math.PI / 180; return 1.25 * Math.log(Math.tan(Math.PI / 4 + 0.4 * r)); }
   var WM = { W: 2000, H: 980, YN: miller(83), K: 2000 / (2 * Math.PI) };
-  function locHtml(s) {
+  function locHtml(s, lead) {
     var r = s.at || s.rec || {}, lat = +r.lat, lon = +r.lon, place = r.place || "";
     if (r.lat === null || !(isFinite(lat) && isFinite(lon) && (lat || lon))) {
-      var c = CAPS[CC]; lat = c ? c[1] : NaN; lon = c ? c[2] : NaN; if (c && !place) place = countryName();
+      /* else the capital of the story's country: the open country's, or on World the country Story coverage files it under */
+      var cc = CC === "ww" && s.cov && s.cov.cc ? s.cov.cc : CC, c = CAPS[cc];
+      lat = c ? c[1] : NaN; lon = c ? c[2] : NaN; if (c && !place) place = cc === CC ? countryName() : cName(cc);
     }
     var vb = "0 0 " + WM.W + " " + WM.H, dot = "";
     if (isFinite(lat) && isFinite(lon)) {
-      var x = (lon + 180) / 360 * WM.W, y = (WM.YN - miller(lat)) * WM.K, w = 220, hh = 165;
+      var x = (lon + 180) / 360 * WM.W, y = (WM.YN - miller(lat)) * WM.K, w = lead ? 640 : 220, hh = lead ? 360 : 165; /* the lead's wide picture shows a wider region */
       vb = Math.round(Math.max(0, Math.min(WM.W - w, x - w / 2))) + " " + Math.round(Math.max(0, Math.min(WM.H - hh, y - hh / 2))) + " " + w + " " + hh;
       dot = '<circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="9" class="tdlocr"/><circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="3.5" class="tdlocd"/>';
     }
@@ -446,10 +497,11 @@
          move as pictures arrive, and a picture that fails leaves the empty box. Stories without one keep the full width. */
       var h = "", pic = window.OSAP_PIC ? window.OSAP_PIC(s.pic || (s.rec && s.rec.thumb) || "") : "", st = STATUS[s.status] || STATUS.event, url = safeUrl(s.url);
       h += '<article class="tdst' + (pic ? " haspic" : " nopic") + (lead ? " tdlead" : "") + '"' + (isFinite(s.nms) ? ' data-new="' + s.nms + '"' : "") + '>' +
-        '<span class="tdpic">' + locHtml(s) + (pic ? '<img src="' + esc(pic) + '" alt="" width="' + (lead ? 640 : 96) + '" height="' + (lead ? 360 : 72) + '" loading="' + (lead ? "eager" : "lazy") + '" decoding="async" fetchpriority="' + (lead ? "high" : "low") + '" referrerpolicy="no-referrer" onerror="this.style.visibility=\'hidden\'">' : "") + "</span>" +
+        '<span class="tdpic">' + locHtml(s, lead) + (pic ? '<img src="' + esc(pic) + '" alt="" width="' + (lead ? 640 : 96) + '" height="' + (lead ? 360 : 72) + '" loading="' + (lead ? "eager" : "lazy") + '" decoding="async" fetchpriority="' + (lead ? "high" : "low") + '" referrerpolicy="no-referrer" onerror="this.style.visibility=\'hidden\'">' : "") + "</span>" +
         '<div class="tdstb">' + (s.rec ? '<button type="button" class="tdsth" data-rec="' + esc(s.rec.id) + '">' + esc(s.title) + "</button>"
           : url ? '<a class="tdsth" href="' + esc(url) + '" target="_blank" rel="noopener noreferrer">' + esc(s.title) + "</a>" : '<span class="tdsth">' + esc(s.title) + "</span>") +
-        '<span class="tdsub">' + (s.ev ? "<b>" + s.n + " sources</b>: " : "") + esc(s.src) + (isFinite(s.ms) ? " · " + esc(ago(s.ms) || when(s.ms)) : "") + "</span>" +
+        (s.cov ? covHtml(s.cov) : "") +
+        '<span class="tdsub">' + (s.ev && !s.cov ? "<b>" + s.n + " sources</b>: " : "") + esc(s.src) + (isFinite(s.ms) ? " · " + esc(ago(s.ms) || when(s.ms)) : "") + "</span>" +
         '<span class="tdtags">' + (MY() ? MY().newTag(CC, s.nms) : "") + '<span class="tdtag ' + st[1] + '">' + st[0] + "</span>" + (s.state ? '<span class="tdtag claim">State media</span>' : "") +
         (s.mt ? '<span class="tdtag mt">Machine translated</span>' : "") + (s.xb ? '<span class="tdtag xb">Across the border</span>' : "") +
         (url && s.rec ? '<a class="tdsrcl" href="' + esc(url) + '" target="_blank" rel="noopener noreferrer">Source ↗</a>' : "") + "</span></div></article>";
@@ -600,10 +652,11 @@
     if (window.OSAP_BOOT && window.OSAP_BOOT.done) window.OSAP_BOOT.done();
     clearInterval(tick);
     /* the page keeps adding records after load (feed history, open data, live refresh); the screen follows them */
-    var lastN = -1, lastX = null;
+    var lastN = -1, lastX = null, lastS = null;
     tick = setInterval(function () {
-      var n = recs().length, x = (window.OSAP_XC || {})[CC] || null;
-      if (n !== lastN || x !== lastX) { lastN = n; lastX = x; if (lastN >= 0) render(); }
+      /* and Story coverage's file, when it arrives, for the coverage bar on every story */
+      var n = recs().length, x = (window.OSAP_XC || {})[CC] || null, st = window.OSAP_STORIES || null;
+      if (n !== lastN || x !== lastX || st !== lastS) { lastN = n; lastX = x; lastS = st; if (lastN >= 0) render(); }
     }, 2000);
     try { box.focus({ preventScroll: true }); } catch (e) {}
   }
@@ -690,6 +743,10 @@
     ".tdst.tdlead{flex-direction:column;gap:10px;padding-bottom:14px}.tdlead .tdpic{width:100%;height:auto;aspect-ratio:16/9;max-height:300px;border-radius:8px}" +
     ".tdlead .tdlocn{font-size:12px;left:8px;bottom:8px}" +
     ".tdlead .tdsth{font-family:\"IBM Plex Sans Condensed\",\"IBM Plex Sans\",sans-serif;font-size:24px;line-height:1.15;font-weight:700}@media (max-width:560px){.tdlead .tdsth{font-size:21px}}" +
+    /* the coverage bar in Story coverage's colors: orange-red state media, blue public broadcasters, grey private or independent */
+    ".tdcov{display:flex;flex-direction:column;gap:3px;margin:1px 0}.tdcovb{display:flex;height:6px;border-radius:3px;overflow:hidden;background:var(--line-soft,var(--line));max-width:420px}" +
+    ".tdcovb i{display:block;height:100%}.tdcv-state{background:#c2410c}.tdcv-public{background:#2f6db5}.tdcv-other{background:#7a8594}" +
+    ".tdcovt{font-size:12.5px;color:var(--muted);line-height:1.35}.tdcovt b{color:var(--ink);font-weight:600}.tdcov .tdtag{align-self:flex-start}" +
     ".tdsth{background:none;border:0;padding:0;text-align:left;font:inherit;font-weight:700;font-size:16.5px;line-height:1.25;color:var(--ink);cursor:pointer;text-decoration:none;overflow-wrap:anywhere}" +
     ".tdtags{display:flex;flex-wrap:wrap;gap:4px;align-items:center}.tdsrcl{font-size:12px}" +
     ".tdfoot{margin-top:14px;font-size:12px;color:var(--muted)}.tdhome{display:flex;gap:6px;align-items:center;flex-wrap:wrap;color:var(--ink);font-size:13px}.tdhome button{min-height:34px;padding:3px 12px}" +
