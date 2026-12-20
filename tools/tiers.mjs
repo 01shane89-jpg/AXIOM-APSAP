@@ -21,7 +21,8 @@ export const DATA = [
   // the bundle AXIOM Analyst Work Station imports (tools/axiom_bundle.mjs)
   [/^data\/axiom\//, "full"],
   // Chinese, Russian and Iranian presence for every country (tools/refresh_cnpresence.mjs, refresh_ruirpresence.mjs;
-  // owner 2026-10-31: "Full only please")
+  // owner 2026-10-31: "Full only please"). Since 20 Dec 2026 owner only (tools/locked.mjs "presence"): the edge gate answers
+  // these files for the owner alone, whatever the plan, and they are sealed for the owner key; the rule stays so the gate sees them
   [/^data\/(cnpresence|rupresence|irpresence)\//, "full"],
   [/^data\/live\/daily(\/|\.js$)/, "full"],
   [/^source\/sof\//, "full"],
@@ -39,7 +40,8 @@ export const DATA = [
 // 2026-11-08 "Lock the paid files"): only the edge gate opens them, for a plan that allows them. Every path here must be Mid or
 // Full above (tests/tier.test.mjs checks). Done folder by folder, each with its jobs: the presence data sets first.
 // Empty until owner's key is in Netlify and GitHub and its public half is in tools/tier-key.json: files sealed for a key the
-// gate does not hold show as empty data sets. Then the presence data sets go first: /^data\/(cnpresence|rupresence|irpresence)\//
+// gate does not hold show as empty data sets. (The presence data sets were to go first; they became owner-only on 20 Dec 2026,
+// sealed for the owner key instead: tools/locked.mjs "presence".)
 export const TIER_SEALED = [];
 
 // Toolbar tools (data-atk in assets/osap-atak.js). A tool not listed is free.

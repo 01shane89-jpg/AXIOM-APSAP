@@ -106,7 +106,7 @@ globalThis.fetch = async (u, o = {}) => {
   if (u.endsWith("/live-rfi/rfi.json")) return new Response(sealedRfi);
   if (u.endsWith("/live-air/dark.json") || u.endsWith("/live-air/dark-history.json")) return new Response(sealedDark);
   if (u.endsWith("/live-air/gnss-state.json") || u.endsWith("/live-ais/darkships.json")) return new Response(sealedRfi);
-  if (u.endsWith("/data/live/gnss/latest.json")) return new Response(sealedGnss);
+  if (u.endsWith("/data/live/gnss/latest.json") || u.endsWith("/data/cnpresence/th.json")) return new Response(sealedGnss);
   return new Response("nf", { status: 404 });
 };
 const LOCK = (await import("../netlify/edge-functions/osap-locked.js")).default;
@@ -201,6 +201,15 @@ if (dataGate) {
     const r = await dataGate(req("/data/live/gnss/latest.json", tok), {});
     ok(r && r.status === 404 && upstream.length === 0, who + ": the GPS interference data is 404 and not fetched");
   }
+  // the Chinese, Russian and Iranian presence data (owner 20 Dec 2026): owner only, also for a paying Full account and a named grant
+  for (const [who, tok] of [["signed out", null], ["a Full paying account", "full"], ["an account with a named radar and GEOINT grant", "granted"]]) {
+    upstream.length = 0;
+    const r = await dataGate(req("/data/cnpresence/th.json", tok), {});
+    ok(r && r.status === 404 && upstream.length === 0, who + ": the presence data is 404 and not fetched");
+  }
+  const pr = await dataGate(req("/data/cnpresence/th.json", "owner"), {});
+  ok(pr && pr.status === 200 && (await pr.text()) === GNSS, "the owner gets the presence data opened");
+  ok(lockedData("data/rupresence/vn.json") && lockedData("data/irpresence/index.json") && OWNER_ONLY.some((r) => r.test("/data/cnpresence/th.json")), "every presence folder is locked data the service worker never caches");
   const g = await dataGate(req("/data/live/gnss/latest.json", "owner"), {});
   ok(g && g.status === 200 && (await g.text()) === GNSS, "the owner gets the GPS interference data opened");
   const pub = await dataGate(req("/data/live/news.js", "full"), {});

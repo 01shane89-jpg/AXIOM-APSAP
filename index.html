@@ -2400,6 +2400,8 @@ if (window.OSAP_SYM) Array.prototype.forEach.call(document.querySelectorAll("[da
       document.querySelectorAll(".ternote").forEach(function (e) { e.textContent = note(e.getAttribute("data-k") || ""); });
     }
     function set(k, on) {
+      /* presence pins are owner only (tools/locked.mjs "presence"): never on without the locked key */
+      if (k === "pr" && !window.OSAP_PRESENCE) on = false;
       ST[k] = !!on; try { localStorage.setItem("osap-terrain", JSON.stringify(ST)); } catch (e) {}
       load(function () {
         draw(); sync();
@@ -2445,7 +2447,7 @@ if (window.OSAP_SYM) Array.prototype.forEach.call(document.querySelectorAll("[da
       state: function (p) { return PST[p.state] || p.state; } };
     if (HASPR[cc]) {
       var PRVIEW = { border: 1 };
-      new MutationObserver(function () { if (PRVIEW[document.documentElement.getAttribute("data-view")] && !ST.pr) set("pr", true); })
+      new MutationObserver(function () { if (window.OSAP_PRESENCE && PRVIEW[document.documentElement.getAttribute("data-view")] && !ST.pr) set("pr", true); })
         .observe(document.documentElement, { attributes: true, attributeFilter: ["data-view"] });
     }
     sync();
@@ -3637,6 +3639,8 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
 <script>/* hidden areas: left out of the country list while locked (assets/osap-lock.js) */ if (window.OSAP_LOCK) window.OSAP_LOCK.prune();</script>
 <script src="data/basemap/world-outlines.js"></script>
 <!-- end of the free feeds left out when signed out -->
+<!-- Chinese, Russian and Iranian presence (assets/osap-presence.js): locked, owner only; 404 for everyone else, so the data sets below are not offered -->
+<script src="assets/osap-presence.js"></script>
 <script>
 /* ================= AXIOM TSAP: layer switcher, shared timeline, source traceability =================
    Every flood and border item the page already carries is normalised into one record shape
@@ -4077,9 +4081,10 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
   if ((window.ASAP_SOF || {})[CC]) LAYERS.push(
     { id: "crisis", name: "Crisis response", title: "Crisis response", sof: true, live: true },
     { id: "partners", name: "Military exercises", title: "Military exercises", sof: true, live: true });
-  if (window.OSAP_PR && (window.OSAP_PR.all || window.OSAP_PR.has[CC])) LAYERS.push({ id: "presence", name: "Chinese presence", title: "Chinese presence and influence", sof: true, live: true });
+  /* owner only (tools/locked.mjs "presence"): offered only when the locked key assets/osap-presence.js loaded */
+  if (window.OSAP_PRESENCE && window.OSAP_PR && (window.OSAP_PR.all || window.OSAP_PR.has[CC])) LAYERS.push({ id: "presence", name: "Chinese presence", title: "Chinese presence and influence", sof: true, live: true });
   /* Russian and Iranian presence: the same pane, from data/rupresence and data/irpresence (tools/refresh_ruirpresence.mjs) */
-  if (window.OSAP_PR && window.OSAP_PR.loadActor) LAYERS.push({ id: "rupresence", name: "Russian presence", title: "Russian presence and influence", sof: true, live: true },
+  if (window.OSAP_PRESENCE && window.OSAP_PR && window.OSAP_PR.loadActor) LAYERS.push({ id: "rupresence", name: "Russian presence", title: "Russian presence and influence", sof: true, live: true },
     { id: "irpresence", name: "Iranian presence", title: "Iranian presence and influence", sof: true, live: true });
   LAYERS.push({ id: "hazards", name: "Earthquakes and hazards", title: "Earthquakes and hazards", sof: true, live: true },
     { id: "news", name: "Local news", title: "Local news", sof: true, live: true },
