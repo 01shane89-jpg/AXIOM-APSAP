@@ -6596,7 +6596,8 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
     var older = H.filter(function (i) { return i && i.link && !seenL[i.link] && (seenL[i.link] = 1); });
     histN[layer] = older.length;
     var all = cur.concat(older);
-    if (layer === "news") all = sameStory(all);
+    var dups = typeof Map === "function" ? new Map() : null;
+    if (layer === "news") all = sameStory(all, dups);
     var shared = layer === "news" ? sharedPics(all) : {};
     /* social posts the refresh job's relevance rules left out (tools/social_relevance.mjs marks them left_out: sport, entertainment,
        lifestyle, or no security, politics, crime, disaster or economy word) stay off the list and the map until "Show left-out posts" */
@@ -6636,6 +6637,10 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
           (i.partial ? ", first part only" : "") + ". It is what the model heard the speaker say: a claim by the speaker, not verified, and the model can mishear names and numbers. Check the video before quoting." +
           (i.sha ? " Video file SHA-256 " + i.sha + "." : ""), rec.derived].filter(Boolean).join(" ");
       }
+      /* the keys the dropped copies of this story would have had (a shared or watch link made while one of them was the copy on
+         show; owner 2026-12-20: a story shared to a teammate "dropped out of the feed" when a newer listing of it replaced it) */
+      var dd = dups && dups.get(i);
+      if (dd) rec.__aka = dd.map(function (x) { return recKey({ layer: rec.layer, url: x.link, kind: rec.kind, cat: rec.cat, ts: x.date || w.asof.slice(0, 10), place: rec.place }); });
       rec[flag] = true; add(rec);
     });
     R.sort(function (a, b) { return a.ts < b.ts ? 1 : (a.ts > b.ts ? -1 : 0); });
@@ -6660,17 +6665,20 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
       return x.hostname.replace(/^(www|amp|m)\./, "") + x.pathname.replace(/\/(amp(\.html)?)?\/?$/, "") + (q.length ? "?" + q.sort().join("&") : "");
     } catch (e) { return String(u || ""); }
   }
-  function sameStory(list) {
-    function title(t) {
-      t = String(t || "").toLowerCase().replace(/\s[-–|]\s[^-–|]{2,40}$/, "");
-      t = t.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
-      return t.split(" ").length >= 5 ? t : "";
-    }
+  /* a headline reduced to its words (outlet suffix, case, accents and punctuation gone); "" when under 5 words, too short to tell stories apart */
+  function storyTitle(t) {
+    t = String(t || "").toLowerCase().replace(/\s[-–|]\s[^-–|]{2,40}$/, "");
+    t = t.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+    return t.split(" ").length >= 5 ? t : "";
+  }
+  /* dups (a Map, optional) gets each kept item's dropped copies, so a link made to a copy that a later refresh replaced still finds the story */
+  function sameStory(list, dups) {
     var link = storyLinkKey, L = {}, T = {};
+    function drop(keep, i) { if (dups && keep) { var a = dups.get(keep); if (!a) dups.set(keep, a = []); a.push(i); } return false; }
     return list.slice().sort(function (a, b) { return (b.date || "") > (a.date || "") ? 1 : (b.date || "") < (a.date || "") ? -1 : 0; }).filter(function (i) {
-      var l = link(i.link); if (L[l]) return false; L[l] = 1;
-      var t = title(i.title), d = Date.parse(i.date) || 0;
-      if (t) { if (t in T && Math.abs(T[t] - d) <= 3 * 864e5) return false; T[t] = d; }
+      var l = link(i.link); if (L[l]) return drop(L[l], i); L[l] = i;
+      var t = storyTitle(i.title), d = Date.parse(i.date) || 0;
+      if (t) { if (t in T && Math.abs(T[t].d - d) <= 3 * 864e5) return drop(T[t].i, i); T[t] = { d: d, i: i }; }
       return true;
     });
   }
@@ -6680,17 +6688,23 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
   addNewsRecords("ASAP_SOCIAL", "social", "social");
   /* feed history for this area only, loaded after the page is up so it never delays the first view */
   /* (World keeps no feed history of its own: its stories are each country's) */
-  if (/^https?:$/.test(location.protocol) && !C.global) window.addEventListener("load", function () {
+  /* histWait(fn): fn runs once the feed history has been merged (or failed, or there is none), so a shared link to an older story
+     is looked up after the story is there; on a phone the history can arrive after the link is opened */
+  var histDone = !(/^https?:$/.test(location.protocol) && !C.global), histQ = [];
+  function histFinish() { if (histDone) return; histDone = true; histQ.splice(0).forEach(function (f) { try { f(); } catch (e) {} }); }
+  function histWait(f) { if (histDone) f(); else histQ.push(f); }
+  if (!histDone) window.addEventListener("load", function () {
     var hs = document.createElement("script");
     hs.src = "data/history/" + CC + ".js";
+    hs.onerror = histFinish;
     hs.onload = function () {
-      if (!(window.ASAP_HIST || {})[CC]) return;
+      if (!(window.ASAP_HIST || {})[CC]) { histFinish(); return; }
       /* in three steps with a break between them, so a tap or a map move is not kept waiting for the whole merge (a big
          country's 12 months of news froze a phone for seconds in one piece) */
       addNewsRecords("ASAP_NEWS", "news", "news");
       setTimeout(function () {
         addNewsRecords("ASAP_SOCIAL", "social", "social");
-        setTimeout(function () { try { render(); renderAlerts(); if (LBY[current] && LBY[current].sof) showSof(current); } catch (e) {} }, 0);
+        setTimeout(function () { try { render(); renderAlerts(); if (LBY[current] && LBY[current].sof) showSof(current); } catch (e) {} histFinish(); }, 0);
       }, 0);
     };
     document.body.appendChild(hs);
@@ -9576,17 +9590,33 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
       ' <button type="button" class="x" aria-label="Dismiss">×</button>';
     wToastEl.hidden = false;
   }
-  function wOpenHit(k, cc) {
+  /* the record a link's key names: its own key, else a replaced copy's key (__aka, addNewsRecords), else (a shared link's t=) the
+     newest report with the same headline words, news first, so a link outlives a refresh that re-lists the story */
+  function findByKey(k, th) {
+    var r = R.filter(function (x) { return rk(x) === k; })[0] || R.filter(function (x) { return x.__aka && x.__aka.indexOf(k) >= 0; })[0];
+    if (r || !th) return r || null;
+    var m = R.filter(function (x) { var t = storyTitle(x.title); return t && titleHash(t) === th; });
+    m.sort(function (a, b) { return (a.layer === "news" ? 0 : 1) - (b.layer === "news" ? 0 : 1) || (a.ts < b.ts ? 1 : a.ts > b.ts ? -1 : 0); });
+    return m[0] || null;
+  }
+  function titleHash(t) {
+    var h1 = 0x811c9dc5, h2 = 0x01000193;
+    for (var i = 0; i < t.length; i++) { var c = t.charCodeAt(i); h1 = Math.imul(h1 ^ c, 16777619); h2 = Math.imul(h2 ^ c, 2246822519); }
+    return (h1 >>> 0).toString(36) + (h2 >>> 0).toString(36);
+  }
+  function wOpenHit(k, cc, th) {
     var hs = hitsLoad(); hs.forEach(function (h) { if (h.k === k) h.read = true; }); lsSet(WH_KEY, hs); wBadge();
     if (cc === CC) {
-      var r = R.filter(function (x) { return rk(x) === k; })[0];
+      var r = findByKey(k, th);
       wClose();
       if (r) { setView("timeline"); var v = EV_ON ? evView(shown)[r.id] : null; if (v) evOpen(v, "tl-pkg"); else select(r.id, true); return; }
+      /* not in the first load: an older story arrives with the feed history, after the page is up */
+      if (!histDone) { histWait(function () { r = findByKey(k, th); if (r) { setView("timeline"); var v = EV_ON ? evView(shown)[r.id] : null; if (v) evOpen(v, "tl-pkg"); else select(r.id, true); } else alert("That report is no longer in this build (it may have dropped out of the feed). The watch hit is kept in the list."); }); return; }
       alert("That report is no longer in this build (it may have dropped out of the feed). The watch hit is kept in the list.");
       return;
     }
     if (window.OSAP_BOOT) window.OSAP_BOOT.show(cc, "", cName(cc));
-    location.href = "./?wopen=" + encodeURIComponent(k) + "#" + (cc === "th" ? "" : cc + "/") + "timeline";
+    location.href = "./?wopen=" + encodeURIComponent(k) + (th ? "&t=" + encodeURIComponent(th) : "") + "#" + (cc === "th" ? "" : cc + "/") + "timeline";
   }
   /* watch dialog */
   var wEl = document.createElement("div"); wEl.id = "watchdlg"; wEl.hidden = true; wEl.setAttribute("role", "dialog"); wEl.setAttribute("aria-modal", "true"); wEl.setAttribute("aria-labelledby", "watch-h");
@@ -9915,10 +9945,10 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
     }
     var fresh = wRun(); if (fresh.length) { wNotify(fresh); wToast(fresh); }
     wBadge();
-    var q = new URLSearchParams(location.search), ok = q.get("wopen"), ws = q.get("wshow");
+    var q = new URLSearchParams(location.search), ok = q.get("wopen"), ws = q.get("wshow"), th = q.get("t");
     if (ok || ws) {
       try { history.replaceState(null, "", location.pathname + location.hash); } catch (e) {}
-      if (ok) wOpenHit(ok, CC);
+      if (ok) wOpenHit(ok, CC, th && /^[a-z0-9]{2,20}$/.test(th) ? th : null);
       if (ws) wShowArea(wLoad().filter(function (w) { return w.id === ws; })[0]);
     }
     /* the page's own country was just checked with what it loaded; the other watched countries are checked shortly after */

@@ -30,7 +30,19 @@
   /* links point at the live site (the Netlify site since the paywall; the old GitHub Pages address only forwards there);
      a copy opened elsewhere (a preview) still hands out a link that works */
   function base() { return /\.netlify\.app$|^osap\.axiom-intelligence-systems\.com$/.test(location.hostname) ? location.origin + location.pathname : LIVE; }
-  function deepLink(key, cc) { return base() + "?wopen=" + encodeURIComponent(key) + "&s=1#" + (cc === "th" ? "" : cc + "/") + "timeline"; }
+  /* th: the headline's words hashed (storyTitle + titleHash in index.html), so the link still finds the story after a refresh
+     re-lists it under a new address or date (owner 2026-12-20: a story shared to a teammate "dropped out of the feed") */
+  function deepLink(key, cc, th) { return base() + "?wopen=" + encodeURIComponent(key) + (th ? "&t=" + th : "") + "&s=1#" + (cc === "th" ? "" : cc + "/") + "timeline"; }
+  function fnv(s) {
+    var h1 = 0x811c9dc5, h2 = 0x01000193;
+    for (var i = 0; i < s.length; i++) { var c = s.charCodeAt(i); h1 = Math.imul(h1 ^ c, 16777619); h2 = Math.imul(h2 ^ c, 2246822519); }
+    return (h1 >>> 0).toString(36) + (h2 >>> 0).toString(36);
+  }
+  function titleKey(t) {
+    t = String(t || "").toLowerCase().replace(/\s[-–|]\s[^-–|]{2,40}$/, "");
+    t = t.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+    return t.split(" ").length >= 5 ? fnv(t) : "";
+  }
   /* same key the page gives each record (recKey in index.html), so a link keeps working across rebuilds */
   function recKey(r) {
     if (r.__rk) return r.__rk;
@@ -58,7 +70,7 @@
     var when = row(box, "When"), where = row(box, "Where"), ver = row(box, "Verified?"), url = safeUrl(r.url);
     var status = ver ? ver.main + (ver.subs[0] ? ", " + ver.subs[0].replace(/\. No analyst has confirmed it\.?$/, "") : "") : "";
     var src = (r.src && r.src.name) || "Source not named", whenT = when ? when.main : String(r.ts || "");
-    var link = deepLink(recKey(r), pageCC());
+    var link = deepLink(recKey(r), pageCC(), titleKey(r.title));
     var lines = [r.title, src + (whenT ? " · " + whenT : "")];
     if (where && where.main && where.main !== "Not stated") lines.push("Where: " + where.main);
     lines.push("Reported, not verified." + (status ? " OSAP status: " + status + "." : ""));
@@ -832,10 +844,18 @@
 
   /* ---------- the Share button on every open Report and Event ---------- */
   function data(box) {
-    var fp = box.querySelector("code.fp[data-fp]"), r = fp && byId(fp.getAttribute("data-fp"));
+    var fp = box.querySelector("code.fp[data-fp]"), r = fp && (byId(fp.getAttribute("data-fp")) || sameRec(box));
     var d = box.querySelector(".evlist") ? eventData(box) : r ? storyData(box, r) : null;
     if (d) d.box = box;
     return d;
+  }
+  /* the open story's record when its id is gone: the feed history merges after the page is up and numbers the news records
+     afresh, so a story opened before that (a shared link opened on a phone) kept an id that no longer exists and Share did nothing.
+     The same headline with the same article link is the same record. */
+  function sameRec(box) {
+    var t = clean((box.querySelector(".pkgt") || {}).textContent), hrefs = {};
+    Array.prototype.forEach.call(box.querySelectorAll("a[href]"), function (a) { hrefs[a.getAttribute("href")] = 1; });
+    return t ? recs().filter(function (x) { return x.url && hrefs[x.url] && clean(x.title) === t; })[0] || null : null;
   }
   function scan() {
     Array.prototype.forEach.call(document.querySelectorAll(".pkghead"), function (h) {
