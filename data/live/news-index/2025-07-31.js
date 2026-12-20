@@ -1,0 +1,1 @@
+window.OSAP_NEWSIX_DAY=window.OSAP_NEWSIX_DAY||{};window.OSAP_NEWSIX_DAY["2025-07-31"]=[["cn","2025-07-31T01:07","Typhoon Co-may brings strong winds, rainfall","","China Daily Global Edition (via Bing News search)","https://global.chinadaily.com.cn/a/202507/31/WS688ac1e3a310c26fd717caa1.html","","snt","storms","flood,weather,hazards"]];
