@@ -144,9 +144,19 @@ const INTRUDE = /侵擾|侵扰|擾台|扰台|擾日|擾我|機擾|机扰|闖入|
 const ZH_ATTACK = /攻|襲|袭|轟炸|轰炸|打擊|打击|擊落|击落|開火|开火|交火|炮擊|炮击|射擊|射击|發射|发射|入侵|侵略|戰爭|战争|爆炸|空爆|砲撃|撃墜/;
 const KO_ATTACK = /공격|습격|공습|타격|피격|테러|폭격|침공|기습|격추|포격|사격|발사|교전|공세|피습|침략|역습|반격/;
 
+// 2026-12-20, Sudan SITREP: Sudan War Monitor's قصف مسيرات الجيش على سوقين في نيالا (army drone strikes on two markets in
+// Nyala) came out as "Bombing of army parades", and Radio Dabanga's قصف بمسيرة لمعسكر دريج (a drone strike on Dreig camp) as
+// "shelling of a march to Drieg camp". In Sudanese and Gulf Arabic مسيرة / مسيّرة is a drone (طائرة مسيرة); it is also a
+// march or procession. Pinned to "drone" only next to a strike or casualty word, and never beside a protest word.
+const AR_DRONE = /(?<![\u0600-\u06FF])(?:ال|[وبل]|بال|وال|لل|وب)?مسي\u0651?ر(?:ة|ات)(?![\u0600-\u06FF])/g;
+const AR_STRIKE_CTX = /قصف|ضرب|هجوم|هجمات|استهدا?ف|غار[ةا]|أسقط|إسقاط|اسقاط|تصد[ىي]|اعتراض|انفجار|قتل|قتلى|جرحى|مصاب|طائر[ةا]|انتحاري|دفاع/;
+const AR_MARCH_CTX = /احتجاج|تظاهر|متظاهر|سلمي|مليوني|حاشد|جماهير|راجل|موكب|العودة|تضامن|شموع|تشييع|كشاف/;
+const DRONE_EN = /\bdrones?\b|\bUAVs?\b|unmanned/i;
+export function arDrone(s) { s = String(s || ""); AR_DRONE.lastIndex = 0; return AR_DRONE.test(s) && AR_STRIKE_CTX.test(s) && !AR_MARCH_CTX.test(s); }
+
 const applies = (s, re, script) => { re.lastIndex = 0; return (!script || script.test(s)) && re.test(s); };
 const hasZone = (s) => ZONES.some(([re, , script]) => applies(s, re, script));
-const hasTerm = (s) => hasZone(s) || KEEP.some(([re, en]) => en && applies(s, re));
+const hasTerm = (s) => hasZone(s) || arDrone(s) || KEEP.some(([re, en]) => en && applies(s, re));
 const spaced = (en) => (m, ...a) => {
   const at = a[a.length - 2], all = a[a.length - 1], before = all[at - 1] || "", after = all[at + m.length] || "";
   return (before && !/[\s"'“‘(\[«]/.test(before) ? " " : "") + en + (after && !/[\s"'”’)\].,…:;!?»]/.test(after) ? " " : "");
@@ -157,6 +167,7 @@ export function protectTerms(text) {
   if (!hasTerm(s)) return text;
   for (const [re, en, script] of ZONES) if (applies(s, re, script)) s = s.replace(re, spaced(en));
   for (const [re, en] of KEEP) if (en && applies(s, re)) s = s.replace(re, spaced(en));
+  if (arDrone(s)) { AR_DRONE.lastIndex = 0; s = s.replace(AR_DRONE, (m, ...a) => spaced(/ات$/.test(m) ? "drones" : "drone")(m, ...a)); }
   return s;
 }
 
@@ -165,6 +176,7 @@ export function termMissing(orig, en) {
   orig = String(orig || ""); en = String(en || "");
   if (hasZone(orig) && !ZONE_EN(en)) return "air defense identification zone";
   for (const [re, , must, lost] of KEEP) if (applies(orig, re) && !must.test(en)) return lost;
+  if (arDrone(orig) && !DRONE_EN.test(en)) return "drone (مسيرة)";
   if (UA_FORCES.test(orig) && US_EN.test(en) && !US_CYR.test(orig)) return "Ukrainian Armed Forces (ВСУ), not the United States";
   if (INTRUDE.test(orig) && /\battack/i.test(en) && !ZH_ATTACK.test(orig) && !/\battack/i.test(orig)) return "attack (the original says an intrusion)";
   if (/ស្ទាក់/.test(orig) && /\brescu/i.test(en) && !/សង្គ្រោះ/.test(orig)) return "rescue (ស្ទាក់ is an intercept)";

@@ -65,4 +65,20 @@ assert.ok(fits("نزوح 225 شخصا من مدينة القضارف بشرق ا
   const again = mergeReport(held, { ...own, title_en: "Army says it repelled an attack on Yarda" }, "S2");
   assert.equal(again.title_en, "Army says it repelled an attack on Yarda"); assert.equal(again.first_seen, "S1");
 }
+// 20 Dec 2026 SITREP: Sudan reports in other countries' news rows (news_extra), read with the stricter terms only
+{
+  const NX = sd.news_extra;
+  assert.ok(NX && NX.countries.includes("tr") && NX.countries.includes("sa") && NX.countries.includes("eg"), "news_extra countries");
+  for (const cc of sd.countries) assert.ok(!NX.countries.includes(cc), "no country twice: " + cc);
+  // kept: real 19 Dec rows (Anadolu tr, Asharq Al-Awsat sa, Al Watan sa, SANA sy, Mada Masr eg)
+  for (const t of ["Over 5,000 displaced people in Sudan's Blue Nile need urgent aid: Doctors group",
+    "حاكم دارفور يربط الهدنة الإنسانية بانسحاب «الدعم السريع» Darfur governor links humanitarian truce to RSF withdrawal",
+    "السودان يصد هجوما ويستنفر على حدود إثيوبيا",
+    "شبكة أطباء السودان تحذر من تدهور أوضاع أكثر من 5600 نازح في النيل الأزرق",
+    "Cabinet reshuffle turns into Juba deal reckoning; Ethiopia-side buildup gives way to RSF drone strikes on Gadarif"]) assert.ok(fits(t, false, NX.terms), "keep: " + t);
+  // left out: South Sudan, Reporters Without Borders (RSF), and Sudan news with no security word
+  for (const t of ["New rebel group in South Sudan challenges elections and calls for revolt",
+    "DRC: RSF denounces suspension of TV5MONDE for 78 days and demands the lifting of sanction",
+    "Due to the war, Sudan is asking FIFA for an exceptional qualification period for World Cup 2030."]) assert.ok(!fits(t, false, NX.terms), "leave out: " + t);
+}
 console.log("conflict Sudan feeds ok");
