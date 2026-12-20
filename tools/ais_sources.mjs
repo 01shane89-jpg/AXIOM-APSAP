@@ -25,7 +25,7 @@
 // Every source answers with GeoJSON-like features in Open Waters' shape (properties kind, mmsi, seen, sog, cog, nav_status, type,
 // name, flag, imo, source), so tools/darkships_lib.mjs toFix reads them all the same way. Unknown values are left out, never guessed.
 
-/** Open Waters AIS on the owner's own unsold account. OFF since 20 Dec 2026: Shane approved the CEO brief item "Open Waters: no
+/** Open Waters AIS on the owner's own unsold account. OFF since 20 Dec 2026: the owner approved the CEO brief item "Open Waters: no
  * written OK has arrived. Say the word and the thread switches it off." With false, nothing on the owner's account asks Open
  * Waters: the ships-gone-quiet sweep (tools/refresh_darkships.mjs), the radar-pass snapshots (tools/s1_snap.mjs), the ship relay
  * (netlify/edge-functions/osap-ships.js) and the app's ship layer (assets/osap-traffic.js). Set true again only with Open
