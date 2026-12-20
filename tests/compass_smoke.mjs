@@ -144,10 +144,13 @@ const angDiff = (x, y) => Math.abs((((x - y) % 360) + 540) % 360 - 180);
   await p.fill("#ocp .ocp-turn input", "270"); await p.press("#ocp .ocp-turn input", "Enter"); await p.waitForTimeout(800);
   g = await brg();
   ok(g && angDiff(g.b, 270) < 1, "turn: typing 270 turns the top to face west (" + JSON.stringify(g) + ")");
-  await p.click("#o3d .o3-tl"); await p.waitForTimeout(500);
+  // the turn buttons ease for 250 ms; on a busy runner that can take longer than a fixed wait (20 Dec 2026: read at -99.3 and
+  // -76.1 mid-turn), so wait until the view stops turning, up to 5 s, then check where it ended
+  const settled = () => p.waitForFunction(() => { const g = window.OSAP_3D.gl; return g && !g.isMoving(); }, null, { timeout: 5000, polling: 50 }).catch(() => {});
+  await p.click("#o3d .o3-tl"); await p.waitForTimeout(100); await settled();
   g = await brg();
   ok(g && angDiff(g.b, 255) < 1, "turn: the 3D turn-left button turns 15° more (" + JSON.stringify(g) + ")");
-  await p.click("#o3d .o3-tr"); await p.click("#o3d .o3-tr"); await p.waitForTimeout(600);
+  await p.click("#o3d .o3-tr"); await p.click("#o3d .o3-tr"); await p.waitForTimeout(100); await settled();
   g = await brg();
   ok(g && angDiff(g.b, 285) < 1, "turn: two quick right presses add up to 30° (" + JSON.stringify(g) + ")");
   await p.click("#ocp .ocp-x"); await p.waitForTimeout(200);
