@@ -53,11 +53,11 @@ assert.equal(ow().length, 0);
 assert.equal((await handler(req("bbox=1,103,2,105", "staff"))).status, 503, "staff and granted accounts stay refused in the sold version");
 assert.equal((await handler(req("bbox=1,103,2,105", null))).status, 503, "signed out stays refused in the sold version");
 assert.equal(ow().length, 0);
-// sold version, the owner's own unsold account (free sources on the owner's account): passed on with the token
+// sold version, the owner's own unsold account: refused too since 20 Dec 2026, until Open Waters gives a written OK
+// (OPENWATERS_OWNER false in tools/ais_sources.mjs); Open Waters is never asked
 let ro = await handler(req("bbox=20,103,21,105", "owner"));
-assert.equal(ro.status, 200, "the owner's account gets ships in the sold version");
-assert.deepEqual((await ro.json()).attribution, ATTR, "with the per-result attribution");
-assert.equal(ow().length, 1);
+assert.equal(ro.status, 503, "the owner's account is refused in the sold version while Open Waters is switched off for it");
+assert.equal(ow().length, 0, "and Open Waters is never asked for the owner");
 calls.length = 0;
 
 // signed in with a token: Bearer header, User-Agent with a URL, answer passed on with its attribution field
