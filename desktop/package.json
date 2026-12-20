@@ -12,9 +12,9 @@
     "dist": "electron-builder --publish never"
   },
   "devDependencies": {
-    "electron": "^45.8.2",
-    "electron-builder": "^26.18.0",
-    "playwright-core": "^1.66.1"
+    "electron": "45.8.2",
+    "electron-builder": "26.18.0",
+    "playwright-core": "1.66.1"
   },
   "build": {
     "appId": "io.github.osap.desktop",
@@ -26,6 +26,7 @@
     },
     "files": [
       "main.js",
+      "update.js",
       "offline.html",
       "build/icon.png"
     ],
@@ -41,7 +42,8 @@
           ]
         }
       ],
-      "icon": "build/icon.png"
+      "icon": "build/icon.png",
+      "artifactName": "AXIOM-OSAP-Windows.${ext}"
     },
     "nsis": {
       "oneClick": true,
@@ -60,7 +62,8 @@
       ],
       "icon": "build/icon.png",
       "category": "public.app-category.reference",
-      "identity": "-"
+      "identity": "-",
+      "artifactName": "AXIOM-OSAP-Mac-${arch}.${ext}"
     },
     "linux": {
       "target": [
@@ -80,12 +83,21 @@
       "icon": "build/icon.png",
       "category": "Utility",
       "maintainer": "AXIOM OSAP",
-      "executableName": "axiom-osap"
+      "executableName": "axiom-osap",
+      "artifactName": "AXIOM-OSAP-Linux.${ext}"
     },
-    "publish": null
+    "publish": [
+      {
+        "provider": "generic",
+        "url": "https://github.com/01shane89-jpg/AXIOM-APSAP/releases/latest/download"
+      }
+    ]
   },
   "repository": {
     "type": "git",
     "url": "https://github.com/01shane89-jpg/AXIOM-APSAP.git"
+  },
+  "dependencies": {
+    "electron-updater": "6.8.11"
   }
 }
