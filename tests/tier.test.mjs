@@ -37,6 +37,7 @@ ok(allows("full", "mid") && allows("mid", "free") && !allows("free", "mid") && !
 ok(SETS.flood === "free" && SETS.news === "free" && !SETS.border && SETS_DEFAULT === "mid", "data sets: News, Alerts, Flood and Hazards free, the rest Mid");
 ok(/US\$50 a year/.test(PRICES.mid) && /US\$100 a year/.test(PRICES.full), "the plans sheet shows Full at US$100 a year and Mid at US$50");
 ok(TOOLS.overlays === "mid" && TOOLS.mine === "full" && !TOOLS.today && !TOOLS.weather, "toolbar: Today and Weather free, Overlays Mid, My work Full");
+ok(TOOLS.rbuild === "full" && TOOLS.osir === "full" && rulesForPage().tools.rbuild === "full" && rulesForPage().tools.osir === "full", "the Report builder (SITREP) and OSIR are Full, and the page is told so");
 ok(["route", "area", "point", "watch", "3d"].every((k) => TOOLS[k] === "mid") && ["medplan", "evac", "comms"].every((k) => TOOLS[k] === "full"), "Mid sees and maps; Med plan, Evac and Comms planning are Full");
 ok(PUSH.free === 0 && PUSH.mid === 0 && PUSH.full > 0, "push alerts are Full only");
 

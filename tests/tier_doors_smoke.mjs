@@ -59,6 +59,10 @@ const DOORS = [
   ["ring > Plans > Med plan", "full", (p) => ringPlans(p, "medplan"), "#medplan"],
   ["ring > Plans > Evacuate", "full", (p) => ringPlans(p, "evac"), "#epe"],
   ["Reports > Medical plan", "full", (p) => report(p, "Medical plan"), "#medplan"],
+  // finished products are Full (owner 21 Dec 2026, plan tier review)
+  ["Reports > Report builder", "full", (p) => report(p, "Report builder"), "#brief .rb, #brief[class*=rb], #brief [data-rb]"],
+  ["Reports > OSIR", "full", async (p) => { await p.waitForFunction(() => window.OSAP_TLREPORT && window.OSAP_TLREPORT.data, null, { timeout: 30000 }); await report(p, "OSIR"); }, "#osirdlg"],
+  ["Reports > Situation report", "full", (p) => report(p, "Situation report"), "#wk"],
   ["Overlays > Communications infrastructure", "full", async (p) => { await p.locator('#atk-tools [data-atk="overlays"]').click(); await p.locator("[data-infra-comms]").click({ timeout: 5000 }); }, "html[data-view=comms] #hdr-title"],
   // My places is Full (owner 21 Dec 2026, "Keep all of My places Full"): on a computer it opens in the left column's tree card
   ["Draw card > My places", "full", async (p) => { await p.locator('#atk-tools [data-atk="draw"]').click(); await p.locator('[data-dw-k="places"]').click({ timeout: 5000 }); }, "#deskl .dktree:not(.dklock) #plc"],
@@ -80,6 +84,24 @@ for (const tier of ["free", "mid", "full"]) {
     ok(!t.errors.length, `${tier}: ${door}: no page errors` + (t.errors.length ? " (" + t.errors[0] + ")" : ""));
     await t.ctx.close();
   }
+}
+
+// the Report builder's other doors, called as the page calls them: snip to report, Send to report on a saved report, and the
+// Export tab of My work. A plan without them makes no clip, no report and no export; What's new stays open to every plan
+for (const tier of ["free", "mid"]) {
+  const t = await open(tier);
+  const r = await t.p.evaluate(async () => {
+    const before = JSON.stringify(window.OSAP_RB.store());
+    const rec = { id: "x1", title: "Test report", url: "https://example.org/a", ts: "2026-12-21T00:00:00Z" };
+    const out = [await window.OSAP_RB.sendRecord(rec), await window.OSAP_RB.snipArea(), await window.OSAP_RB.snipView(), window.OSAP_RB.open(), window.OSAP_OSIR.open()];
+    window.OSAP_WORK.open("new");
+    return { none: out.every((x) => !x), same: before === JSON.stringify(window.OSAP_RB.store()) };
+  });
+  ok(r.none && r.same && await sheet(t.p), `${tier}: send, snip, open and OSIR do nothing without the plan ` + JSON.stringify(r));
+  await t.p.evaluate(() => { const x = document.querySelector("#tierdlg .x"); if (x) x.click(); });
+  await t.p.locator('#wk [data-wk-tab="export"]').click({ timeout: 5000 }); await t.p.waitForTimeout(400);
+  ok(await sheet(t.p) && !(await t.p.evaluate(() => /Export/.test((document.querySelector("#wk [aria-selected=true], #wk [aria-pressed=true]") || {}).textContent || ""))), `${tier}: the Export tab opens the plans sheet and What's new stays`);
+  await t.ctx.close();
 }
 
 // the left column's folder tree turns on a Map overlays switch only for a plan with Overlays (Mid); Weather stays free
