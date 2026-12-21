@@ -133,12 +133,9 @@ const angDiff = (x, y) => Math.abs((((x - y) % 360) + 540) % 360 - 180);
 {
   const { ctx, p, errors } = await open({ viewport: { width: 1360, height: 860 } });
   const brg = () => p.evaluate(() => { const T = window.OSAP_3D; return T.isOpen() && T.gl ? { b: T.gl.getBearing(), p: T.gl.getPitch() } : null; });
-  // the turn buttons ease for 250 ms; on a busy runner that can take longer than a fixed wait (20 Dec 2026: read at -99.3 and
-  // -76.1 mid-turn; 21 Dec: the typed 270 read at -56.9 and the compass at -5.9 after fixed waits), so wait until the view stops turning, up to 5 s, then check where it ended
-  const settled = () => p.waitForFunction(() => { const g = window.OSAP_3D.gl; return g && !g.isMoving(); }, null, { timeout: 5000, polling: 50 }).catch(() => {});
   const waitGl = () => p.waitForFunction(() => window.OSAP_3D.gl && window.OSAP_3D.isOpen() && window.OSAP_3D.gl.loaded(), null, { timeout: 30000 }).catch(() => {});
   // every turn here eases (250-600 ms); on a busy runner that can take longer than a fixed wait (20 Dec 2026: read at -99.3,
-  // -76.1 and -1.8 mid-turn), so after each one wait until the view stops moving, up to 5 s, then check where it ended
+  // -76.1 and -1.8 mid-turn; 21 Dec: the typed 270 read at -56.9 and the compass at -5.9), so after each one wait until the view stops moving, up to 5 s, then check where it ended
   const settled = () => p.waitForFunction(() => { const g = window.OSAP_3D.gl; return g && !g.isMoving(); }, null, { timeout: 5000, polling: 50 }).catch(() => {});
   await p.evaluate(() => window.__asapMap.setView([35.68, 139.76], 11, { animate: false }));
   await p.click(".o3n-ctl"); await p.waitForTimeout(300);
