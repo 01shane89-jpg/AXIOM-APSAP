@@ -1,4 +1,4 @@
-window.OSAP_BILLS_IX={"asof":"2026-12-20 18:19Z","congress":119,"rows":[
+window.OSAP_BILLS_IX={"asof":"2026-12-21 01:04Z","congress":119,"rows":[
 ["hr1","H.R. 1","An act to provide for reconciliation pursuant to title II of H. Con. Res. 14.","One Big Beautiful Bill Act","law","2025-07-04","Became Public Law No: 119-21."],
 ["hr2","H.R. 2","Reserved for the Speaker.","","intro","2025-01-03",""],
 ["hr3","H.R. 3","Reserved for the Speaker.","","intro","2025-01-03",""],
@@ -16232,7 +16232,7 @@ window.OSAP_BILLS_IX={"asof":"2026-12-20 18:19Z","congress":119,"rows":[
 ["s4665","S. 4665","BANNED in Latin America Act","","reported","2026-07-27","Placed on Senate Legislative Calendar under General Orders. Calendar No. 514."],
 ["s4666","S. 4666","Respect Tribal IDs Act of 2026","","intro","2026-06-02","Read twice and referred to the Committee on the Judiciary."],
 ["s4667","S. 4667","Open Courts Act of 2026","","intro","2026-06-02","Read twice and referred to the Committee on the Judiciary."],
-["s4668","S. 4668","Protect College Sports Act of 2026","","passed-both","2026-12-15","Motion by Senator Thune to refer to Senate Committee on Commerce, Science, and Transportation the House message to accompany S. 4668 with instructions to repor…"],
+["s4668","S. 4668","Protect College Sports Act of 2026","","passed-both","2026-12-15","Senate agreed to the House amendments to S. 4668 by Yea-Nay Vote. 71 - 27. Record Vote Number: 333."],
 ["s4669","S. 4669","A bill to exempt stinger-steered combinations from a requirement to include warning flags on projecting loads.","","intro","2026-06-03","Read twice and referred to the Committee on Commerce, Science, and Transportation."],
 ["s4670","S. 4670","Enhanced Alerts for Missing Loved Ones with Disabilities Act of 2026","","intro","2026-06-03","Read twice and referred to the Committee on the Judiciary."],
 ["s4671","S. 4671","Federal Firearms Licensee Protection Act of 2026","","intro","2026-06-03","Read twice and referred to the Committee on the Judiciary."],
