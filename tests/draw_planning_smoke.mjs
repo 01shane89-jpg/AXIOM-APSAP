@@ -212,6 +212,70 @@ async function clickAt(p, pts) { for (const [x, y] of pts) { await p.mouse.click
   await p.click('#dw-card [data-dw-k="done"]'); await p.waitForTimeout(200);
   await p.evaluate(() => { window.OSAP_DRAW.close(); window.__asapMap.setView([14.7938, 100.6694], 15, { animate: false }); }); await p.waitForTimeout(200);
 
+  // ---- more options: palette, search, tactical tasks, fire control, freehand, rectangle, points, duplicate, turn, label options ----
+  await p.evaluate(() => { window.OSAP_DRAW.close(); window.__asapMap.setView([14.7938, 100.6694], 15, { animate: false }); }); await p.waitForTimeout(200);
+  await p.evaluate(() => window.OSAP_DRAW.palette(true)); await p.waitForTimeout(250);
+  const pal2 = await p.evaluate(() => document.getElementById("dw-card").textContent);
+  ok(["Tactical tasks", "Block", "Fix", "Seize", "Clear", "Destroy", "Attack by fire", "Support by fire", "Fire control", "No-fire area", "Restricted fire area", "Free fire area", "Coordinated fire line", "Final protective line",
+    "Main supply route", "Alternate supply route", "Freehand line", "Rectangle", "Freehand area", "Landing zone", "Drop zone", "Pickup zone", "Casualty collection point", "Ambulance exchange point", "Waypoint", "Air control point", "Antitank mine"].every((t) => pal2.includes(t)), "palette: tactical tasks, fire control, routes, freehand, rectangle, zones and 32 control points are listed");
+  ok(await p.evaluate(() => document.querySelectorAll("#dw-card [data-dw-p]").length === 32), "palette: 32 control measure points in groups");
+  await p.fill("#dw-card .dwq", "nfa"); await p.waitForTimeout(150);
+  ok(await p.evaluate(() => { const v = [...document.querySelectorAll("#dw-card .dwgrid button")].filter((b) => !b.hidden && !b.closest("[hidden]")); return v.length === 1 && /No-fire area/.test(v[0].textContent); }), "palette search: 'nfa' finds the no-fire area by its letters");
+  await p.fill("#dw-card .dwq", "zzzz"); await p.waitForTimeout(100);
+  ok(await p.evaluate(() => !document.querySelector("#dw-card .dwnone").hidden), "palette search: no match says so");
+  await p.fill("#dw-card .dwq", "seize"); await p.press("#dw-card .dwq", "Enter"); await p.waitForTimeout(150);
+  ok(await p.evaluate(() => /Seize/.test(document.getElementById("dw-card").textContent) && window.OSAP_DRAW.placing() && window.OSAP_DRAW.placing().t === "seize"), "palette search: Enter starts the first match");
+  await clickAt(p, [at(0.3, 0.6), at(0.45, 0.45)]); await p.waitForTimeout(300);
+  const sz = (await recs(p)).find((r) => r.t === "seize");
+  ok(sz && sz.pts.length === 2 && (await labels(p)).includes("S"), "seize: two taps place it, labelled S");
+  await p.evaluate(() => window.OSAP_DRAW.close());
+  const tk = await p.evaluate(() => { const D = window.OSAP_DRAW, ids = {}; [["block", 2], ["fix", 2], ["clear", 2], ["destroy", 2], ["abf", 2], ["sbf", 3]].forEach(([t, n]) => { ids[t] = D.add(t, [[14.790, 100.660], [14.792, 100.664], [14.796, 100.662]].slice(0, n)); }); return ids; });
+  const tl = await labels(p);
+  ok(Object.values(tk).every(Boolean) && ["B", "F", "C", "D", "ABF", "SBF"].every((t) => tl.includes(t)), "tactical tasks: block, fix, clear, destroy, attack by fire and support by fire draw with their letters");
+  ok(await p.evaluate((id) => window.OSAP_DRAW.features(window.OSAP_DRAW.get(id)).length >= 3, tk.sbf), "tactical tasks: export as lines (support by fire: base and two arrows)");
+  // rectangle: two corners make four
+  await p.evaluate(() => window.OSAP_DRAW.start("rect")); await clickAt(p, [at(0.2, 0.25), at(0.35, 0.35)]); await p.waitForTimeout(300);
+  const rc = (await recs(p)).find((r) => r.t === "rect");
+  ok(rc && rc.pts.length === 4, "rectangle: two opposite corners make a four-corner area");
+  await p.evaluate(() => window.OSAP_DRAW.close());
+  // freehand line: press, drag, lift
+  await p.evaluate(() => window.OSAP_DRAW.start("fhl")); await p.waitForTimeout(100);
+  { const [x0, y0] = at(0.2, 0.7); await p.mouse.move(x0, y0); await p.mouse.down(); for (let i = 1; i <= 20; i++) await p.mouse.move(x0 + i * 10, y0 + Math.sin(i / 3) * 25); await p.mouse.up(); await p.waitForTimeout(300); }
+  const fh = (await recs(p)).find((r) => r.t === "fhl");
+  ok(fh && fh.pts.length >= 10, "freehand line: drawn by dragging (" + (fh ? fh.pts.length : 0) + " points)");
+  ok(await p.evaluate(() => !window.OSAP_DRAW.placing() && window.__asapMap.dragging.enabled()), "freehand: the map pans again afterwards");
+  await p.evaluate(() => window.OSAP_DRAW.close());
+  // label options on an area: size, name off, area readout, fill
+  const nfa = await p.evaluate(() => window.OSAP_DRAW.add("nfa", [[14.79, 100.66], [14.795, 100.66], [14.795, 100.665]]));
+  await p.evaluate((id) => window.OSAP_DRAW.open(id), nfa);
+  ok((await labels(p)).includes("NFA 1"), "no-fire area: labelled NFA 1");
+  await p.evaluate(() => { const r = document.querySelector('#dwdlg [data-df="op"]'); r.value = "60"; r.dispatchEvent(new Event("change", { bubbles: true })); }); await p.waitForTimeout(200);
+  await p.check('#dwdlg [data-df="meas"]'); await p.waitForTimeout(200);
+  await p.click('#dwdlg [data-dts="l"]'); await p.waitForTimeout(200);
+  const n1 = (await recs(p)).find((r) => r.id === nfa);
+  ok(n1.op === 0.6 && n1.meas === true && n1.ts === "l" && (await p.evaluate(() => !!document.querySelector(".dwl.dwsz-l"))) && (await labels(p)).some((t) => /km²|ha|m²/.test(t)), "area: fill 60%, area readout and large label are kept per item");
+  await p.uncheck('#dwdlg [data-df="lbl"]'); await p.waitForTimeout(200);
+  ok(!(await labels(p)).includes("NFA 1") && (await recs(p)).find((r) => r.id === nfa).nolbl === true, "area: its name can be switched off the map");
+  await p.click('#dwdlg [data-dx="dup"]'); await p.waitForTimeout(250);
+  ok((await recs(p)).filter((r) => r.t === "nfa").length === 2 && (await recs(p)).some((r) => r.t === "nfa" && r.name === "2"), "Duplicate: makes NFA 2 beside the first, same style");
+  await p.evaluate(() => window.OSAP_DRAW.close());
+  // turn handle on a line
+  await p.evaluate(() => window.__asapMap.setView([14.7930, 100.6690], 16, { animate: false })); await p.waitForTimeout(200);
+  const rid = await p.evaluate(() => window.OSAP_DRAW.add("line", [[14.7930, 100.6680], [14.7930, 100.6700]]));
+  await p.evaluate((id) => window.OSAP_DRAW.edit(id), rid); await p.waitForTimeout(300);
+  ok(await p.evaluate(() => !!document.querySelector(".dwh.dwrot")), "Edit points: a turn handle shows on a line");
+  { const r0 = await p.evaluate(() => { const r = document.querySelector(".dwh.dwrot").getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; });
+    await p.mouse.move(r0[0], r0[1]); await p.mouse.down(); await p.mouse.move(r0[0] + 50, r0[1] + 60, { steps: 8 }); await p.mouse.up(); await p.waitForTimeout(300); }
+  const rl = (await recs(p)).find((r) => r.id === rid).pts;
+  ok(Math.abs(rl[0][0] - rl[1][0]) > 0.0003, "turn handle: the line was turned");
+  await p.click('#dw-card [data-dw-k="done"]'); await p.waitForTimeout(200); await p.evaluate(() => window.OSAP_DRAW.close());
+  // a 2525D control point from the new groups
+  await p.evaluate(() => window.OSAP_DRAW.palette(true)); await p.waitForTimeout(150);
+  await p.click('#dw-card [data-dw-p="ccp"]'); await clickAt(p, [at(0.5, 0.3)]); await p.waitForTimeout(400);
+  ok(await p.evaluate(() => window.OSAP_ATAK.pts.all().some((x) => /^Casualty collection point \d+$/.test(x.n) && x.sym === "ms:10032500003205000000")), "points: a casualty collection point is saved with its 2525D symbol");
+  await p.evaluate(() => { if (window.OSAP_POINTS && window.OSAP_POINTS.close) window.OSAP_POINTS.close(); document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" })); window.OSAP_DRAW.close(); window.OSAP_DRAW.palette(false); });
+  if (OUT) { await p.evaluate(() => window.__asapMap.setView([14.7935, 100.6640], 15, { animate: false })); await p.waitForTimeout(300); await p.screenshot({ path: OUT + "/desktop-more.png" }); }
+
   // safety: a hostile name and broken records
   await p.evaluate(() => { const r = window.OSAP_DRAW.all()[0]; r.name = '<img src=x onerror="window.__xss=1">'; localStorage.setItem("osap-draw", JSON.stringify([r, { id: "bad" }, null, 7, { id: "dw-zzzz1", t: "pl", pts: [[999, 0], [1, 1]] }, { id: "dw-zzzz2", t: "__proto__", pts: [[1, 1], [2, 2]] }, { id: "dw-zzzz3", t: "rings", pts: [[1, 1]], r: ["x", -5, 1e9] }])); window.OSAP_DRAW.redraw(); window.OSAP_DRAW.open(r.id); });
   await p.waitForTimeout(300);
@@ -237,7 +301,7 @@ async function clickAt(p, pts) { for (const [x, y] of pts) { await p.mouse.click
   const c = (await recs(p)).find((r) => r.t === "circle");
   ok(c && c.pts.length === 2, "phone: two taps place a circle");
   ok(await p.evaluate(() => { const b = document.querySelector("#dwdlg .cbox"), r = b && b.getBoundingClientRect(); return !!r && r.left >= 0 && r.right <= innerWidth && /Radius/.test(b.textContent); }), "phone: its details fit the screen");
-  ok(await p.evaluate(() => { const r = document.querySelector('#dwdlg [data-dx="remove"]').getBoundingClientRect(); return r.width >= 60 && r.height >= 40; }), "phone: Edit points, Zoom to, Copy and Delete are full-size buttons");
+  ok(await p.evaluate(() => { const r = document.querySelector('#dwdlg [data-dx="remove"]').getBoundingClientRect(); return r.width >= 60 && r.height >= 40; }), "phone: Edit points, Zoom to, Duplicate, Copy and Delete are full-size buttons");
   if (OUT) await p.screenshot({ path: OUT + "/phone-circle.png" });
   ok(errors.length === 0, "phone: no page errors " + errors.join(" | "));
   await ctx.close();

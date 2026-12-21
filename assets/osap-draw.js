@@ -1,25 +1,30 @@
 /* AXIOM OSAP: Draw, planning graphics on the map (owner 2026-11-07: "I need to be able to draw on the map ie add shapes and
    items for planning purposes").
    The Draw button on the map toolbar (also Plans > Map drawing) opens a palette of items the analyst places by tapping the map:
-     Lines and arrows: line, arrow, phase line (PL, named at both ends), boundary, limit of advance (LOA), axis of advance (a wide
-       arrow), direction of attack (a solid arrowhead)
-     Areas: shape, objective (OBJ), assembly area (AA), engagement area (EA), battle position (BP), area to avoid, circle
+     Lines and routes: line, arrow, phase line (PL, named at both ends), boundary, limit of advance (LOA), axis of advance (a wide
+       arrow), direction of attack (a solid arrowhead), main and alternate supply routes (MSR, ASR), freehand line
+     Tactical tasks (2525D mission tasks, plain form): block, fix, seize, clear, destroy, attack by fire, support by fire
+     Areas: shape, rectangle, freehand area, objective (OBJ), assembly area (AA), engagement area (EA), battle position (BP),
+       landing, drop and pickup zones (LZ, DZ, PZ), area to avoid, circle
+     Fire control: no-fire, restricted fire and free fire areas (NFA, RFA, FFA), coordinated fire line (CFL), final protective line
      Ranges: range rings (one center, any distances), sector of fire (position, left limit, right limit, range)
      Labels: a text label
-     Control measure points: checkpoint, rally point, contact point, start point, release point, linkup point, target reference
-       point (TRP), observation post; these are ordinary saved points carrying their NATO 2525D symbol (Point tool, My places)
-   Lines and areas: tap each corner, then Finish (or tap the last point again). Circles, rings, sectors and labels finish by
-   themselves. Each item then opens its details: the name (after its fixed prefix, so "PL" + "RED" reads "PL RED"), one-tap colors,
-   solid, dashed or dotted line, a note, ring distances or sector range, the grids of its points, Edit points (drag each corner, or
-   the move handle to shift the whole item), Zoom to, Copy and Delete (with Undo). A tap on an item on the map opens it again.
+     Control measure points (32, in five groups): checkpoint, rally point, TRP, OP, casualty collection point, ambulance exchange
+       point, waypoint, passage point, air control point, mines... ordinary saved points carrying their NATO 2525D symbol
+   The palette has a search box (names and letters: "nfa", "seize", "rally").
+   Lines and areas: tap each corner, then Finish (or tap the last point again). Circles, rings, sectors, tasks, rectangles and labels
+   finish by themselves; freehand items are drawn by pressing and dragging. Each item then opens its details: the name (after its fixed prefix, so "PL" + "RED" reads "PL RED"), one-tap colors,
+   solid, dashed or dotted line, a note, ring distances or sector range, name on or off, label size, fill strength, a length or
+   area readout, the grids of its points, Edit points (drag each corner, the move handle to shift it, the turn handle to rotate
+   it), Zoom to, Duplicate, Copy grids and Delete (with Undo). A tap on an item on the map opens it again.
    The graphics follow MIL-STD-2525D / APP-6 tactical graphics in their plain form (shape, line style and the label letters); they
    are the analyst's own planning marks kept in this browser: never reports, never evidence, never sent anywhere unless the
    analyst exports or copies them.
    Each item is one record in localStorage "osap-draw" (a Workspace store in assets/osap-ws.js, so Workspace export, KML and GeoJSON
    carry it; My places in assets/osap-places.js lists each as "Drawing" with an on/off box and folders):
      [{ id: "dw-...", t: type, name, cc, pts: [[lat, lon], ...], col: "#rrggbb", dash: ""|"dash"|"dot", w: 1-8, note,
-        r: [meters, ...] (range rings), rng: meters (sector of fire), az: true (a line or arrow shows its azimuth and length),
-        created, updated }]
+        r: [meters, ...] (range rings), rng: meters (sector of fire), az: true (a line, arrow or task shows its azimuth and length),
+        ts: "s"|"l" (label size), op: 0-1 (fill), nolbl: true (name hidden), meas: true (length or area shown), created, updated }]
    A sector of fire can be widened, narrowed and deepened after it is drawn (owner 2026-11-07: "I need to be able to adjust the
    width and depth of the sector of fire"): typed left and right limits and range in its details, or the L, R and depth handles
    in Edit points. A line or arrow can show its azimuth (owner 2026-11-07: "I want the option to have the arrow show its
@@ -42,21 +47,50 @@
     loa: { g: "line", lab: "Limit of advance", pre: "LOA", col: "#212529", min: 2, ends: true, grp: "lines", tip: "Tap along the line, then Finish" },
     axis: { g: "line", lab: "Axis of advance", pre: "AXIS", col: "#1c7ed6", min: 2, head: "axis", grp: "lines", tip: "Tap from the start to the objective, then Finish" },
     doa: { g: "line", lab: "Direction of attack", col: "#1c7ed6", min: 2, head: "solid", w: 4, grp: "lines", tip: "Tap from the start to the objective, then Finish" },
+    msr: { g: "line", lab: "Main supply route", pre: "MSR", col: "#212529", min: 2, w: 4, grp: "lines", tip: "Tap along the route, then Finish" },
+    asr: { g: "line", lab: "Alternate supply route", pre: "ASR", col: "#212529", min: 2, dash: "dash", grp: "lines", tip: "Tap along the route, then Finish" },
+    fhl: { g: "line", lab: "Freehand line", col: "#1c7ed6", min: 2, fh: 1, grp: "lines", tip: "Press and drag on the map to draw; lift to finish" },
+    block: { g: "task", task: "block", lab: "Block", pre: "B", bare: 1, col: "#1c7ed6", pn: 2, grp: "tasks", tip: "Tap the start, then where the block goes" },
+    fix: { g: "task", task: "fix", lab: "Fix", pre: "F", bare: 1, col: "#1c7ed6", pn: 2, grp: "tasks", tip: "Tap the start, then the point to fix" },
+    seize: { g: "task", task: "seize", lab: "Seize", pre: "S", bare: 1, col: "#1c7ed6", pn: 2, grp: "tasks", tip: "Tap the unit, then the place to seize" },
+    clear: { g: "task", task: "clear", lab: "Clear", pre: "C", bare: 1, col: "#1c7ed6", pn: 2, grp: "tasks", tip: "Tap the start line, then how far to clear" },
+    destroy: { g: "task", task: "destroy", lab: "Destroy", pre: "D", bare: 1, col: "#e03131", pn: 2, grp: "tasks", tip: "Tap the target, then the edge" },
+    abf: { g: "task", task: "abf", lab: "Attack by fire", pre: "ABF", bare: 1, col: "#1c7ed6", pn: 2, grp: "tasks", tip: "Tap the firing position, then the target" },
+    sbf: { g: "task", task: "sbf", lab: "Support by fire", pre: "SBF", bare: 1, col: "#1c7ed6", pn: 3, grp: "tasks", tip: "Tap each end of the position, then the target" },
     shape: { g: "area", lab: "Shape", col: "#1c7ed6", min: 3, grp: "areas", tip: "Tap each corner, then Finish" },
     obj: { g: "area", lab: "Objective", pre: "OBJ", col: "#212529", min: 3, grp: "areas", tip: "Tap each corner, then Finish" },
     aa: { g: "area", lab: "Assembly area", pre: "AA", col: "#212529", min: 3, grp: "areas", tip: "Tap each corner, then Finish" },
     ea: { g: "area", lab: "Engagement area", pre: "EA", col: "#e03131", min: 3, grp: "areas", tip: "Tap each corner, then Finish" },
     bp: { g: "area", lab: "Battle position", pre: "BP", col: "#212529", min: 3, grp: "areas", tip: "Tap each corner, then Finish" },
+    rect: { g: "area", lab: "Rectangle", col: "#1c7ed6", pn: 2, box: 1, grp: "areas", tip: "Tap one corner, then the opposite corner" },
+    fha: { g: "area", lab: "Freehand area", col: "#1c7ed6", min: 3, fh: 1, grp: "areas", tip: "Press and drag around the area; lift to finish" },
+    lz: { g: "area", lab: "Landing zone", pre: "LZ", col: "#2b8a3e", min: 3, grp: "areas", tip: "Tap each corner, then Finish" },
+    dz: { g: "area", lab: "Drop zone", pre: "DZ", col: "#2b8a3e", min: 3, grp: "areas", tip: "Tap each corner, then Finish" },
+    pz: { g: "area", lab: "Pickup zone", pre: "PZ", col: "#2b8a3e", min: 3, grp: "areas", tip: "Tap each corner, then Finish" },
     avoid: { g: "area", lab: "Area to avoid", pre: "AVOID", col: "#e03131", dash: "dash", fill: 0.2, min: 3, grp: "areas", tip: "Tap each corner, then Finish" },
     circle: { g: "circle", lab: "Circle", col: "#1c7ed6", n: 2, grp: "areas", tip: "Tap the center, then the edge" },
+    nfa: { g: "area", lab: "No-fire area", pre: "NFA", col: "#e03131", fill: 0.22, min: 3, grp: "fires", tip: "Tap each corner, then Finish" },
+    rfa: { g: "area", lab: "Restricted fire area", pre: "RFA", col: "#f76707", dash: "dash", fill: 0.16, min: 3, grp: "fires", tip: "Tap each corner, then Finish" },
+    ffa: { g: "area", lab: "Free fire area", pre: "FFA", col: "#2b8a3e", min: 3, grp: "fires", tip: "Tap each corner, then Finish" },
+    cfl: { g: "line", lab: "Coordinated fire line", pre: "CFL", col: "#212529", min: 2, dash: "dash", ends: true, grp: "fires", tip: "Tap along the line, then Finish" },
+    fpl: { g: "line", lab: "Final protective line", pre: "FPL", col: "#e03131", min: 2, w: 4, ends: true, grp: "fires", tip: "Tap from the weapon along the line, then Finish" },
     rings: { g: "rings", lab: "Range rings", col: "#e03131", n: 1, grp: "ranges", tip: "Tap the center" },
     fan: { g: "fan", lab: "Sector of fire", col: "#e03131", n: 3, grp: "ranges", tip: "Tap the position, then the left limit (sets the range), then the right limit" },
     text: { g: "text", lab: "Text label", col: "#212529", n: 1, grp: "labels", tip: "Tap where the label goes" }
   };
-  var GROUPS = [["lines", "Lines and arrows"], ["areas", "Areas"], ["ranges", "Ranges"], ["labels", "Labels"]];
+  var GROUPS = [["lines", "Lines and routes"], ["tasks", "Tactical tasks"], ["areas", "Areas"], ["fires", "Fire control"], ["ranges", "Ranges"], ["labels", "Labels"]];
   /* control measure points: 2525D symbol set 25 (control measures), friend, as ordinary saved points */
-  var CMPTS = [["cp", "Checkpoint", "130300"], ["rp", "Rally point", "131400"], ["ctp", "Contact point", "130500"], ["sp", "Start point", "131600"],
-    ["rel", "Release point", "131500"], ["lu", "Linkup point", "131100"], ["trp", "Target reference point", "160300"], ["op", "Observation post", "160100"]];
+  /* [id, name, 2525D entity, group]; entities checked against the set 25 catalogue (assets/osap-milsym-cat.js) */
+  var CMPTS = [["cp", "Checkpoint", "130300", "mv"], ["rp", "Rally point", "131400", "mv"], ["ctp", "Contact point", "130500", "mv"], ["sp", "Start point", "131600", "mv"],
+    ["rel", "Release point", "131500", "mv"], ["lu", "Linkup point", "131100", "mv"], ["trp", "Target reference point", "160300", "fo"], ["op", "Observation post", "160100", "fo"],
+    ["pp", "Passage point", "131200", "mv"], ["wp", "Waypoint", "131800", "mv"], ["pod", "Point of departure", "160400", "mv"], ["dp", "Decision point", "130700", "mv"],
+    ["crd", "Coordinating point", "130600", "mv"], ["kt", "Key terrain", "132100", "mv"], ["poi", "Point of interest", "131300", "mv"], ["ecp", "Entry control point", "130900", "mv"],
+    ["fo", "Forward observer position", "160202", "fo"], ["lp", "Listening post", "160204", "fo"], ["fp", "Firing point", "250100", "fo"], ["hp", "Hide point", "250200", "fo"],
+    ["ccp", "Casualty collection point", "320500", "su"], ["axp", "Ambulance exchange point", "320101", "su"], ["mep", "MEDEVAC pick-up point", "321100", "su"],
+    ["asp", "Ammunition supply point", "320200", "su"], ["dcp", "Detainee collection point", "320700", "su"], ["tcp", "Traffic control post", "321400", "su"],
+    ["acp", "Air control point", "180100", "ai"], ["ccpa", "Communications checkpoint", "180200", "ai"], ["dapp", "Downed aircraft pick-up point", "180300", "ai"],
+    ["apm", "Antipersonnel mine", "280200", "ob"], ["atm", "Antitank mine", "280300", "ob"], ["bt", "Booby trap", "280700", "ob"]];
+  var PTGRP = [["mv", "Command and movement points"], ["fo", "Fires and observation points"], ["su", "Sustainment and medical points"], ["ai", "Air control points"], ["ob", "Obstacle points"]];
   function sidcOf(code) { return "ms:1003250000" + code + "0000"; }
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function cc() { return (W.TSAP && W.TSAP.country) || ""; }
@@ -80,19 +114,26 @@
     }
     return o;
   }
-  function minPts(T) { return T.n || T.min || 1; }
+  function minPts(T) { return T.n || T.pn || T.min || 1; }
+  /* points that finish an item by themselves (circle 2, sector 3, a task's 2 or 3, a rectangle's 2 corners) */
+  function fixedN(T) { return T.n || T.pn || 0; }
   function okRadii(a) { return (Array.isArray(a) ? a : []).map(Number).filter(function (x) { return isFinite(x) && x > 0 && x <= 2e6; }).map(function (x) { return Math.round(x * 10) / 10; }).sort(function (a, b) { return a - b; }).slice(0, 12); }
   function okRec(r) {
     if (!r || typeof r !== "object" || typeof r.id !== "string" || !/^dw-[a-z0-9]{4,40}$/.test(r.id)) return null;
     var T = TYPES[r.t]; if (!T || !Object.prototype.hasOwnProperty.call(TYPES, r.t)) return null;
     var pts = okPts(r.pts, minPts(T)); if (!pts) return null;
     if (T.n) pts = pts.slice(0, T.n);
+    if (T.g === "task") pts = pts.slice(0, T.pn);
     var o = { id: r.id, t: r.t, name: clean(r.name, 60), cc: /^[a-z]{2,3}$/.test(r.cc || "") ? r.cc : "", pts: pts, col: hex(r.col) || T.col,
       dash: /^(dash|dot)$/.test(r.dash || "") ? r.dash : r.dash === "" ? "" : (T.dash || ""), w: Math.max(1, Math.min(8, +r.w || T.w || 3)),
       note: cleanNote(r.note), created: +r.created || Date.now(), updated: +r.updated || +r.created || Date.now() };
     if (!o.name && T.g === "text") return null;
     if (T.g === "rings") { o.r = okRadii(r.r); if (!o.r.length) o.r = [100, 200, 300]; }
-    if (T.g === "line" && r.az === true) o.az = true;
+    if ((T.g === "line" || T.g === "task") && r.az === true) o.az = true;
+    if (r.ts === "s" || r.ts === "l") o.ts = r.ts;
+    var op = +r.op; if (r.op != null && r.op !== "" && isFinite(op) && op >= 0 && op <= 1) o.op = Math.round(op * 100) / 100;
+    if (r.nolbl === true) o.nolbl = true;
+    if (r.meas === true && (T.g === "line" || T.g === "area")) o.meas = true;
     if (T.g === "fan") { var rg = +r.rng; o.rng = isFinite(rg) && rg > 0 && rg <= 2e6 ? Math.round(rg * 10) / 10 : Math.max(1, Math.round(G.dist(pts[0], pts[1]))); }
     return o;
   }
@@ -111,12 +152,14 @@
   function nextName(t, c) {
     var T = TYPES[t], used = {}, re = T.pre ? /^(\d+)$/ : new RegExp("^" + T.lab + " (\\d+)$");
     all().forEach(function (r) { var m = r.t === t && r.cc === c && re.exec(r.name); if (m) used[+m[1]] = 1; });
+    if (T.bare) return "";
     for (var n = 1; ; n++) if (!used[n]) return T.pre ? String(n) : T.lab + " " + n;
   }
   function add(t, pts, opt) {
     var T = TYPES[t]; if (!T) return null; opt = opt || {};
+    if (T.box && pts && pts.length === 2) pts = boxPts(pts[0], pts[1]);
     var c = cc(), r = { id: newId(), t: t, name: clean(opt.name, 60) || (T.g === "text" ? "Label" : nextName(t, c)), cc: c, pts: pts, col: hex(opt.col) || T.col,
-      dash: opt.dash != null ? opt.dash : (T.dash || ""), w: opt.w || T.w || 3, note: opt.note || "", r: opt.r, rng: opt.rng, az: opt.az === true, created: Date.now(), updated: Date.now() };
+      dash: opt.dash != null ? opt.dash : (T.dash || ""), w: opt.w || T.w || 3, note: opt.note || "", r: opt.r, rng: opt.rng, az: opt.az === true, ts: opt.ts, op: opt.op, nolbl: opt.nolbl === true, meas: opt.meas === true, created: Date.now(), updated: Date.now() };
     if (T.g === "rings" && !okRadii(r.r).length) r.r = autoRadii();
     return upsert(r) ? r.id : null;
   }
@@ -135,7 +178,7 @@
   }
 
   /* ---------- geometry ---------- */
-  function label(r) { var T = TYPES[r.t]; return T.pre ? T.pre + " " + r.name : r.name; }
+  function label(r) { var T = TYPES[r.t]; return T.pre ? T.pre + (r.name ? " " + r.name : "") : r.name; }
   function bearing(a, b) { return G.inverse(a, b).b1; }
   function endBearing(a, b) { var iv = G.inverse(a, b); return iv.m ? iv.b2 : 0; }
   /* follows the Earth between points over 25 km apart, so a long line is drawn where it really runs */
@@ -150,6 +193,8 @@
     for (var i = 0; i <= n; i++) out.push(G.dest(c, a0 + span * i / n, m));
     return out;
   }
+  /* a rectangle from two opposite corners */
+  function boxPts(a, b) { return [a.slice(), [a[0], b[1]], b.slice(), [b[0], a[1]]]; }
   function centroid(P) { var la = 0, lo = 0; P.forEach(function (p) { la += p[0]; lo += p[1]; }); return [la / P.length, lo / P.length]; }
   function fanLim(r) { return { l: bearing(r.pts[0], r.pts[1]), rt: r.pts[2] ? bearing(r.pts[0], r.pts[2]) : bearing(r.pts[0], r.pts[1]) }; }
   function cw(l, rt) { var s = (rt - l + 360) % 360; return s === 0 ? 360 : s; }
@@ -185,6 +230,44 @@
     });
     return left.concat([G.dest(base, tEnd - 90, wd), P[P.length - 1], G.dest(base, tEnd + 90, wd)]).concat(right.reverse());
   }
+  /* a tactical task (MIL-STD-2525D mission task graphics in their plain form), added to out */
+  function task(k, P, nm, out) {
+    var a = P[0], b = P[1], t = bearing(a, b), len = Math.max(1, G.dist(a, b));
+    function opn(Q) { var h = head(Q, Math.max(2, len * 0.12)); out.lines.push([h.l, h.tip, h.r]); }
+    if (k === "block") {
+      out.lines.push([a, b]); out.lines.push([G.dest(b, t - 90, len * 0.35), G.dest(b, t + 90, len * 0.35)]);
+      out.labels.push([G.dest(mid(a, b, 0.5), t - 90, len * 0.12), nm, "task"]);
+    } else if (k === "fix") {
+      var Q = [a, mid(a, b, 0.2)];
+      for (var i = 1; i <= 6; i++) { var f = 0.2 + i * 0.09, c = mid(a, b, f); Q.push(i === 6 ? c : G.dest(c, t + (i % 2 ? -90 : 90), len * 0.07)); }
+      Q.push(b); out.lines.push(Q); opn([Q[Q.length - 2], b]);
+      out.labels.push([G.dest(mid(a, b, 0.12), t - 90, len * 0.12), nm, "task"]);
+    } else if (k === "seize") {
+      var ctl = G.dest(mid(a, b, 0.5), t - 90, len * 0.4), A = [];
+      for (var j = 0; j <= 24; j++) { var u = j / 24, w0 = (1 - u) * (1 - u), w1 = 2 * u * (1 - u), w2 = u * u; A.push([w0 * a[0] + w1 * ctl[0] + w2 * b[0], w0 * a[1] + w1 * ctl[1] + w2 * b[1]]); }
+      out.lines.push(A); opn([A[A.length - 3], b]); out.lines.push(circlePts(a, len * 0.12, 0, 360));
+      out.labels.push([a, nm, "task"]);
+    } else if (k === "clear") {
+      out.lines.push([G.dest(a, t - 90, len * 0.3), G.dest(a, t + 90, len * 0.3)]);
+      [-1, 0, 1].forEach(function (s) { var p0 = G.dest(a, t + 90, s * len * 0.2), p1 = G.dest(b, t + 90, s * len * 0.2); out.lines.push([p0, p1]); var h = head([p0, p1], Math.max(2, len * 0.08)); out.lines.push([h.l, h.tip, h.r]); });
+      out.labels.push([G.dest(mid(a, b, 0.5), t - 90, len * 0.38), nm, "task"]);
+    } else if (k === "destroy") {
+      out.lines.push(circlePts(a, len, 0, 360));
+      out.lines.push([G.dest(a, 45, len * 1.2), G.dest(a, 225, len * 1.2)]); out.lines.push([G.dest(a, 135, len * 1.2), G.dest(a, 315, len * 1.2)]);
+      out.labels.push([G.dest(a, 90, len * 1.35), nm, "task"]);
+    } else if (k === "abf") {
+      out.lines.push([a, b]); opn([a, b]);
+      var e1 = G.dest(a, t - 90, len * 0.25), e2 = G.dest(a, t + 90, len * 0.25);
+      out.lines.push([G.dest(e1, t + 180, len * 0.1), e1, e2, G.dest(e2, t + 180, len * 0.1)]);
+      out.labels.push([G.dest(mid(a, b, 0.45), t - 90, len * 0.14), nm, "task"]);
+    } else if (k === "sbf") {
+      var c3 = P[2] || G.dest(mid(a, b, 0.5), bearing(a, b) - 90, len), m0 = mid(a, b, 0.5), tt = bearing(m0, c3), dd = Math.max(1, G.dist(m0, c3));
+      out.lines.push([G.dest(a, tt + 180, dd * 0.12), a, b, G.dest(b, tt + 180, dd * 0.12)]);
+      [a, b].forEach(function (p) { var q = G.dest(p, tt, dd); out.lines.push([p, q]); opn([p, q]); });
+      out.labels.push([G.dest(m0, tt, dd * 0.35), nm, "task"]);
+    }
+    return [a, b];
+  }
   /* each item as plain shapes: { lines: [[pts], ...], fills: [[pts], ...], solid: [[pts]], labels: [[at, text, cls]] } */
   function shapes(r) {
     var T = TYPES[r.t], P = r.pts, out = { lines: [], fills: [], solid: [], labels: [] }, u = unit(), nm = label(r);
@@ -194,7 +277,7 @@
       if (T.head === "axis") { var ap = axisPoly(P); out.lines.push(ap.concat([ap[0]])); out.fills.push(ap); }
       else {
         out.lines.push(ln);
-        if (T.head) { var h = head(P, Math.max(3, tot * 0.08)); if (T.head === "open") out.lines.push([h.l, h.tip, h.r]); else out.solid.push([h.l, h.tip, h.r]); }
+        if (T.head) { var h = head(P, Math.max(3, Math.min(tot * 0.12, G.dist(P[P.length - 2], P[P.length - 1]) * 0.6))); if (T.head === "open") out.lines.push([h.l, h.tip, h.r]); else out.solid.push([h.l, h.tip, h.r]); }
       }
       if (T.ends) {
         var e0 = G.dest(P[0], bearing(P[1], P[0]), 0), e1 = P[P.length - 1];
@@ -202,11 +285,13 @@
       } else out.labels.push([ln[Math.floor(ln.length / 2)], nm, ""]);
       /* azimuth and length, shown along the last leg (the direction an arrow points) when switched on */
       if (r.az) { var za = P[P.length - 2], zb = P[P.length - 1]; out.labels.push([mid(za, zb, 0.62), fmtB(bearing(za, zb), za) + " \u00b7 " + G.fmtDist(tot, u), "az"]); }
+      else if (r.meas) out.labels.push([ln[Math.floor(ln.length / 2)], G.fmtDist(tot, u), "meas"]);
     } else if (T.g === "area") {
       if (P.length < 2) return out;
       if (P.length === 2) { out.lines.push(P.slice()); return out; }
       out.lines.push(dense(P, true)); out.fills.push(dense(P, true));
       out.labels.push([centroid(P), nm, "area"]);
+      if (r.meas) out.labels.push([centroid(P), G.fmtArea(G.area(P), u), "meas"]);
     } else if (T.g === "circle") {
       if (P.length < 2) return out;
       var m = G.dist(P[0], P[1]), cp = circlePts(P[0], m, 0, 360);
@@ -224,7 +309,13 @@
       out.lines.push(poly); out.fills.push(poly);
       out.labels.push([le, "L " + fmtB(lim.l, P[0]), "lim"]); out.labels.push([arc[arc.length - 1], "R " + fmtB(lim.rt, P[0]), "lim"]);
       out.labels.push([P[0], nm + " · " + G.fmtDist(rg, u), "ctr"]);
+    } else if (T.g === "task") {
+      if (P.length < 2) return out;
+      var ab = task(T.task, P, nm, out);
+      if (r.az && T.task !== "destroy") { var zl = T.task === "sbf" ? mid(P[0], P[1], 0.5) : ab[0], zr = T.task === "sbf" && P[2] ? P[2] : ab[1]; out.labels.push([mid(zl, zr, 0.62), fmtB(bearing(zl, zr), zl) + " \u00b7 " + G.fmtDist(G.dist(zl, zr), u), "az"]); }
     } else if (T.g === "text") out.labels.push([P[0], nm, "text"]);
+    /* the name can be switched off; measurements, bearings and ring distances stay */
+    if (r.nolbl) out.labels = out.labels.filter(function (x) { return /^(az|meas|ring|lim)$/.test(x[2]); });
     return out;
   }
   function dashOf(k, w) { var A = W.TSAP && W.TSAP.areaApi; if (A && A.dashOf) return A.dashOf(k, w); return k === "dash" ? (w * 3) + " " + (w * 2) : k === "dot" ? "1 " + (w * 2.2) : null; }
@@ -238,7 +329,7 @@
   function render(r, into, live) {
     var T = TYPES[r.t], S = shapes(r), w = zw(r.w), white = r.col === "#ffffff", halo = white ? "#212529" : "#fff", ds = dashOf(r.dash, w);
     var hit = function (lyr) { if (live) return; lyr.on("click", function (e) { if (e.originalEvent) L.DomEvent.stop(e.originalEvent); if (!placing) open(r.id); }); };
-    S.fills.forEach(function (f) { L.polygon(f, { pane: "dwpane", renderer: svg, stroke: false, fillColor: r.col, fillOpacity: T.fill || (T.g === "fan" ? 0.12 : T.head === "axis" ? 0.15 : 0.1), interactive: false }).addTo(into); });
+    S.fills.forEach(function (f) { L.polygon(f, { pane: "dwpane", renderer: svg, stroke: false, fillColor: r.col, fillOpacity: r.op != null ? r.op : T.fill || (T.g === "fan" ? 0.12 : T.head === "axis" ? 0.15 : 0.1), interactive: false }).addTo(into); });
     S.lines.forEach(function (ln) {
       L.polyline(ln, { pane: "dwpane", renderer: svg, color: halo, weight: w + 2.5, opacity: 0.8, interactive: false, lineJoin: "round" }).addTo(into);
       L.polyline(ln, { pane: "dwpane", renderer: svg, color: r.col, weight: w, opacity: 1, dashArray: ds, lineCap: r.dash === "dot" ? "round" : "butt", lineJoin: "round", interactive: false }).addTo(into);
@@ -246,7 +337,7 @@
     });
     S.solid.forEach(function (f) { var s = L.polygon(f, { pane: "dwpane", renderer: svg, color: halo, weight: 1.5, fillColor: r.col, fillOpacity: 1, interactive: !live }).addTo(into); hit(s); });
     S.labels.forEach(function (lb) {
-      var cls = "dwl" + (lb[2] ? " dwl-" + lb[2] : "");
+      var cls = "dwl" + (lb[2] ? " dwl-" + lb[2] : "") + (r.ts ? " dwsz-" + r.ts : "");
       L.marker(lb[0], { pane: "dwpane", keyboard: false, interactive: !live, icon: L.divIcon({ className: "dwk", iconSize: [0, 0],
         html: '<span class="' + cls + '"' + (live ? "" : ' data-dw="' + esc(r.id) + '"') + ' style="--dwc:' + r.col + '">' + esc(lb[1]) + "</span>" }) }).addTo(into);
     });
@@ -265,6 +356,7 @@
   }, true);
 
   /* ---------- the Draw card: the palette, then placing ---------- */
+  function tx(x, y, f, t) { return '<text x="' + x + '" y="' + y + '" font-size="' + f + '" stroke="none" fill="currentColor" font-weight="700">' + t + "</text>"; }
   var IC = {
     line: '<path d="M3 17 10 9l5 5 6-8"/>', arrow: '<path d="M3 19 19 5M11 5h8v8"/>', pl: '<path d="M3 15c5-6 9 2 18-5"/><text x="2" y="9" font-size="7" stroke="none" fill="currentColor" font-weight="700">PL</text>',
     bnd: '<path d="M3 12h18" stroke-width="3"/><path d="M10 8v8M14 8v8"/>', loa: '<path d="M3 14h18"/><text x="3" y="10" font-size="7" stroke="none" fill="currentColor" font-weight="700">LOA</text>',
@@ -275,6 +367,15 @@
     bp: '<path d="M4 18V7h16v11"/><text x="7.5" y="15" font-size="7" stroke="none" fill="currentColor" font-weight="700">BP</text>',
     avoid: '<path d="M4 5h16v14H4z" stroke-dasharray="3 2"/><path d="M8 9l8 6M16 9l-8 6"/>', circle: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="1" fill="currentColor"/>',
     rings: '<circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="9.5"/>', fan: '<path d="M12 20 4 6a14 14 0 0 1 16 0z"/>',
+    msr: '<path d="M3 16c5-7 9 1 18-6" stroke-width="2.6"/>' + tx(2, 9, 6.5, "MSR"), asr: '<path d="M3 16c5-7 9 1 18-6" stroke-dasharray="3 2"/>' + tx(2, 9, 6.5, "ASR"),
+    fhl: '<path d="M3 15c2-5 4 3 6-1s3-6 5-2 3 4 7-3"/>', block: '<path d="M4 12h14M18 6v12"/>' + tx(8, 9, 7, "B"),
+    fix: '<path d="M3 12h3l2-3 2 6 2-6 2 6 2-3h3M17 9l3 3-3 3"/>' + tx(3, 8, 7, "F"), seize: '<circle cx="6" cy="16" r="3"/><path d="M8 13c2-6 9-8 12-3M17 7l3 3-4 1"/>' + tx(4.3, 18.5, 5.5, "S"),
+    clear: '<path d="M5 6v12M5 8h13M5 12h13M5 16h13M16 6l3 2-3 2M16 14l3 2-3 2"/>', destroy: '<circle cx="12" cy="12" r="6"/><path d="M5 5l14 14M19 5 5 19"/>',
+    abf: '<path d="M4 7v10M4 7h2M4 17h2M4 12h14M15 9l4 3-4 3"/>', sbf: '<path d="M4 6v12M4 6h2M4 18h2M4 8h14M4 16h14M15 5.5l3 2.5-3 2.5M15 13.5l3 2.5-3 2.5"/>',
+    rect: '<path d="M4 6h16v12H4z"/>', fha: '<path d="M5 9c1-5 9-6 12-2s4 9-1 11-12 1-11-4z"/>',
+    lz: '<path d="M4 6h16v12H4z"/>' + tx(7.5, 14.5, 7, "LZ"), dz: '<path d="M4 6h16v12H4z"/>' + tx(7.5, 14.5, 7, "DZ"), pz: '<path d="M4 6h16v12H4z"/>' + tx(7.5, 14.5, 7, "PZ"),
+    nfa: '<path d="M4 6h16v12H4z" fill="currentColor" fill-opacity=".2"/>' + tx(5.5, 14.5, 6.5, "NFA"), rfa: '<path d="M4 6h16v12H4z" stroke-dasharray="3 2"/>' + tx(5.5, 14.5, 6.5, "RFA"),
+    ffa: '<path d="M4 6h16v12H4z"/>' + tx(5.5, 14.5, 6.5, "FFA"), cfl: '<path d="M3 15h18" stroke-dasharray="3 2"/>' + tx(5, 10, 7, "CFL"), fpl: '<path d="M3 15h18" stroke-width="2.6"/>' + tx(5, 10, 7, "FPL"),
     text: '<path d="M5 6h14M12 6v13"/>', pt: '<path d="M12 21s-6-5.6-6-10.5a6 6 0 0 1 12 0C18 15.4 12 21 12 21z"/><circle cx="12" cy="10.5" r="2"/>'
   };
   function ic(k) { return '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">' + (IC[k] || IC.shape) + "</svg>"; }
@@ -302,21 +403,48 @@
     place();
     var n = all().filter(function (r) { return !r.cc || !cc() || r.cc === cc(); }).length;
     card.innerHTML = '<div class="dwhd"><b>Draw</b><span class="dwsub">Pick an item, then tap the map</span><button type="button" class="dwx" data-dw-k="off" aria-label="Close Draw">&times;</button></div>' +
+      '<input class="dwq" type="search" placeholder="Search: phase line, NFA, seize, rally point\u2026" aria-label="Search the Draw items" autocomplete="off">' +
       '<div class="dwpal">' + GROUPS.map(function (g) {
         return '<h4>' + esc(g[1]) + '</h4><div class="dwgrid">' + Object.keys(TYPES).filter(function (k) { return TYPES[k].grp === g[0]; }).map(function (k) {
           return '<button type="button" data-dw-t="' + k + '" title="' + esc(TYPES[k].lab + ": " + TYPES[k].tip) + '">' + ic(k) + "<span>" + esc(TYPES[k].lab) + "</span></button>"; }).join("") + "</div>";
       }).join("") +
-      (W.OSAP_ATAK && W.OSAP_ATAK.pts && W.OSAP_ATAK.pts.add ? '<h4>Control measure points (2525D)</h4><div class="dwgrid">' + CMPTS.map(function (c) {
-        return '<button type="button" data-dw-p="' + c[0] + '" title="' + esc(c[1]) + ': tap the map to place it">' + ic("pt") + "<span>" + esc(c[1]) + "</span></button>"; }).join("") + "</div>" : "") +
-      "</div>" +
+      (W.OSAP_ATAK && W.OSAP_ATAK.pts && W.OSAP_ATAK.pts.add ? PTGRP.map(function (g) {
+        return '<h4>' + esc(g[1]) + ' (2525D)</h4><div class="dwgrid">' + CMPTS.filter(function (c) { return c[3] === g[0]; }).map(function (c) {
+          return '<button type="button" data-dw-p="' + c[0] + '" title="' + esc(c[1]) + ': tap the map to place it">' + ptIc(c) + "<span>" + esc(c[1]) + "</span></button>"; }).join("") + "</div>"; }).join("") : "") +
+      '<p class="dwnone" hidden>Nothing matches. Try another word.</p></div>' +
       '<p class="dwnote">' + (n ? n + " drawing" + (n === 1 ? "" : "s") + " on this map. Tap one to change or delete it. " : "") + "Kept in this browser; in My work &gt; My places with an on/off box." +
       (W.OSAP_PLACES ? ' <button type="button" class="dwlink" data-dw-k="places">My places</button>' : "") + "</p>";
     card.hidden = false; place(); paintBtn();
   }
+  /* a control point's own 2525D symbol in the palette (the pin until the symbol library has loaded) */
+  var symWait = false;
+  function ptIc(c) {
+    var M = W.OSAP_MSYM, d = M && M.draw ? M.draw(sidcOf(c[2]), 20) : null;
+    if (d && d.html) return '<span class="dwpi">' + d.html + "</span>";
+    if (M && M.load && !symWait) { symWait = true; M.load().then(function () { if (!card.hidden && !placing && !editing && !ptMode && card.querySelector(".dwq")) { var q = card.querySelector(".dwq").value; palette(true); if (q) { card.querySelector(".dwq").value = q; filterPal(q); } } }, function () {}); }
+    return ic("pt");
+  }
+  /* the palette search: matches the item names and their letters (PL, NFA, SBF...) */
+  function filterPal(q) {
+    q = String(q || "").trim().toLowerCase(); var any = false;
+    card.querySelectorAll(".dwgrid").forEach(function (g) {
+      var vis = 0;
+      g.querySelectorAll("button").forEach(function (b) { var k = b.getAttribute("data-dw-t"), T = k && TYPES[k], hay = (b.textContent + " " + (b.title || "") + " " + (T && T.pre || "")).toLowerCase(), on = !q || q.split(/\s+/).every(function (w) { return hay.indexOf(w) >= 0; }); b.hidden = !on; if (on) vis++; });
+      g.hidden = !vis; if (g.previousElementSibling && g.previousElementSibling.tagName === "H4") g.previousElementSibling.hidden = !vis; if (vis) any = true;
+    });
+    var n = card.querySelector(".dwnone"); if (n) n.hidden = any;
+  }
+  card.addEventListener("input", function (e) { if (e.target.classList && e.target.classList.contains("dwq")) filterPal(e.target.value); });
+  card.addEventListener("keydown", function (e) {
+    if (!(e.target.classList && e.target.classList.contains("dwq"))) return;
+    if (e.key === "Enter") { e.preventDefault(); var b = [].filter.call(card.querySelectorAll(".dwgrid button"), function (x) { return !x.hidden && !x.closest("[hidden]"); })[0]; if (b) b.click(); }
+    else if (e.key === "Escape") { e.stopPropagation(); if (e.target.value) { e.target.value = ""; filterPal(""); } else palette(false); }
+  });
   function start(t) {
     var T = TYPES[t]; if (!T) return;
     if (editing) editEnd();
     ptMode = ""; placing = { t: t, pts: [] }; card.hidden = false; place();
+    if (T.fh && map.dragging) map.dragging.disable();
     map.getContainer().classList.add("dw-drawing"); placeUi(); place(); paintBtn();
   }
   function startPt(k) {
@@ -328,10 +456,10 @@
     paintBtn();
   }
   function placeUi() {
-    var T = TYPES[placing.t], n = placing.pts.length, need = minPts(T), canFinish = !T.n && n >= need;
+    var T = TYPES[placing.t], n = placing.pts.length, need = minPts(T), fx = fixedN(T), canFinish = !fx && !T.fh && n >= need;
     card.innerHTML = '<div class="dwhd"><b>' + esc(T.lab) + '</b><span class="dwsub">' + n + " point" + (n === 1 ? "" : "s") + '</span><button type="button" class="dwx" data-dw-k="cancel" aria-label="Cancel">&times;</button></div>' +
-      '<p class="dwtip">' + esc(T.tip) + (T.n ? "" : " (" + need + " or more).") + "</p>" +
-      '<div class="dwbtns"><button type="button" data-dw-k="undo"' + (n ? "" : " disabled") + '>Undo</button>' + (T.n ? "" : '<button type="button" class="pri" data-dw-k="finish"' + (canFinish ? "" : " disabled") + ">Finish</button>") +
+      '<p class="dwtip">' + esc(T.tip) + (fx || T.fh ? "" : " (" + need + " or more).") + "</p>" +
+      '<div class="dwbtns"><button type="button" data-dw-k="undo"' + (n && !T.fh ? "" : " disabled") + '>Undo</button>' + (fx || T.fh ? "" : '<button type="button" class="pri" data-dw-k="finish"' + (canFinish ? "" : " disabled") + ">Finish</button>") +
       '<button type="button" data-dw-k="back">Back</button><button type="button" data-dw-k="cancel">Cancel</button></div>';
     preview();
   }
@@ -345,6 +473,7 @@
   }
   function stop(cancel) {
     var p = placing; placing = null; ptMode = ""; tmp.clearLayers(); map.getContainer().classList.remove("dw-drawing");
+    if (p && TYPES[p.t].fh && map.dragging) map.dragging.enable();
     if (cancel || !p) return null;
     return finish(p);
   }
@@ -384,23 +513,49 @@
     e.preventDefault(); e.stopPropagation();
     var d = downAt; downAt = null;
     if (!d || Math.abs(d[0] - e.clientX) > 8 || Math.abs(d[1] - e.clientY) > 8) return;   /* a pan, not a tap */
+    if (placing && TYPES[placing.t].fh) return;   /* freehand is drawn by dragging (below) */
     var ll = map.mouseEventToLatLng(e), p = [ll.lat, G.wrap(ll.lng)];
     if (ptMode) { var c = CMPTS.filter(function (x) { return x[0] === ptMode; })[0]; stop(true); palette(false); dropPoint(c, ll); return; }
     var P = placing.pts, T = TYPES[placing.t];
     if (P.length) { var a = P[P.length - 1]; while (p[1] - a[1] > 180) p[1] -= 360; while (a[1] - p[1] > 180) p[1] += 360; }
     /* a tap on the last point again finishes a line or an area */
-    if (!T.n && P.length >= minPts(T)) { var lp = map.latLngToContainerPoint(P[P.length - 1]), cp = map.latLngToContainerPoint(p); if (lp.distanceTo(cp) < 14) { stop(false); return; } }
+    if (!fixedN(T) && P.length >= minPts(T)) { var lp = map.latLngToContainerPoint(P[P.length - 1]), cp = map.latLngToContainerPoint(p); if (lp.distanceTo(cp) < 14) { stop(false); return; } }
     if (P.length >= MAX_PTS) { toast("Up to " + MAX_PTS + " points in one drawing."); return; }
     P.push(p);
-    if (T.n && P.length >= T.n) { stop(false); return; }
+    if (fixedN(T) && P.length >= fixedN(T)) { stop(false); return; }
     placeUi();
   }, true);
   W.addEventListener("dblclick", function (e) { if (mine(e)) { e.preventDefault(); e.stopPropagation(); } }, true);
+  /* freehand: press, drag and lift; a point every 6 px or more, thinned to MAX_PTS; the map does not pan meanwhile */
+  var fhOn = false, fhLast = null;
+  function fhType() { return placing && TYPES[placing.t].fh; }
+  W.addEventListener("pointerdown", function (e) {
+    if (!fhType() || !mine(e) || (e.pointerType === "mouse" && e.button !== 0)) return;
+    e.preventDefault(); e.stopPropagation(); fhOn = true; placing.pts = []; fhLast = null; fhAdd(e);
+    try { e.target.setPointerCapture && e.target.setPointerCapture(e.pointerId); } catch (x) {}
+  }, true);
+  function fhAdd(e) {
+    var r = mapEl.getBoundingClientRect(), xy = L.point(e.clientX - r.left, e.clientY - r.top);
+    if (fhLast && fhLast.distanceTo(xy) < 6) return;
+    fhLast = xy; var ll = map.containerPointToLatLng(xy), P = placing.pts, p = [ll.lat, ll.lng];
+    if (P.length) { var a = P[P.length - 1]; while (p[1] - a[1] > 180) p[1] -= 360; while (a[1] - p[1] > 180) p[1] += 360; }
+    P.push(p); preview();
+  }
+  W.addEventListener("pointermove", function (e) { if (fhOn && fhType()) { e.preventDefault(); e.stopPropagation(); fhAdd(e); } }, true);
+  function fhEnd(e) {
+    if (!fhOn) return; fhOn = false; if (!fhType()) return;
+    if (e) { e.preventDefault(); e.stopPropagation(); }
+    var P = placing.pts;
+    if (P.length > MAX_PTS) { var k = Math.ceil(P.length / MAX_PTS), Q = P.filter(function (_, i) { return i % k === 0; }); Q[Q.length - 1] = P[P.length - 1]; placing.pts = Q; }
+    if (placing.pts.length >= minPts(TYPES[placing.t])) stop(false); else { placing.pts = []; placeUi(); toast("Press and drag on the map to draw."); }
+  }
+  W.addEventListener("pointerup", fhEnd, true);
+  W.addEventListener("pointercancel", function () { if (fhOn && placing) { fhOn = false; placing.pts = []; placeUi(); } }, true);
   D.addEventListener("keydown", function (e) {
     if (/^(INPUT|TEXTAREA|SELECT)$/.test((e.target && e.target.tagName) || "")) return;
     if (placing || ptMode) {
       if (e.key === "Escape") { e.stopPropagation(); stop(true); palette(true); }
-      else if (e.key === "Enter" && placing && !TYPES[placing.t].n && placing.pts.length >= minPts(TYPES[placing.t])) { e.preventDefault(); stop(false); }
+      else if (e.key === "Enter" && placing && !fixedN(TYPES[placing.t]) && placing.pts.length >= minPts(TYPES[placing.t])) { e.preventDefault(); stop(false); }
       else if ((e.key === "Backspace" || (e.key === "z" && (e.ctrlKey || e.metaKey))) && placing && placing.pts.length) { e.preventDefault(); placing.pts.pop(); placeUi(); }
     } else if (editing && e.key === "Escape") editEnd();
   });
@@ -425,7 +580,7 @@
     var fan = TYPES[r.t].g === "fan" && edPts.length >= 3;
     card.hidden = false; place();
     card.innerHTML = '<div class="dwhd"><b>Edit ' + esc(label(r)) + '</b><button type="button" class="dwx" data-dw-k="done" aria-label="Done">&times;</button></div>' +
-      '<p class="dwtip">' + (fan ? "Drag L or R to widen or narrow the sector, \u2195 to change its depth (range), or \u2725 to move it." : "Drag a point to move it, or the \u2725 handle to move the whole item.") + '</p><div class="dwbtns"><button type="button" class="pri" data-dw-k="done">Done</button></div>';
+      '<p class="dwtip">' + (fan ? "Drag L or R to widen or narrow the sector, \u2195 to change its depth (range), \u21bb to turn it, or \u2725 to move it." : "Drag a point to move it" + (rotOk(r) ? ", \u21bb to turn the item" : "") + ", or \u2725 to move the whole item.") + '</p><div class="dwbtns"><button type="button" class="pri" data-dw-k="done">Done</button></div>';
     draw(); paintBtn();
   }
   function editPaint() {
@@ -446,6 +601,24 @@
     mv.on("drag", function () { var q = mv.getLatLng(), dla = q.lat - from.lat, dlo = q.lng - from.lng; edPts = base.map(function (p) { return [Math.max(-89.9, Math.min(89.9, p[0] + dla)), p[1] + dlo]; });
       if (hs) hs.forEach(function (h) { h[0].setLatLng([h[1].lat + dla, h[1].lng + dlo]); }); livePaint(true); });
     mv.on("dragend", function () { commit(); });
+    if (rotOk(r)) rotHandle(r, fan);
+  }
+  /* turning an item: lines, areas, tasks and sectors (not labels, circles or rings, which look the same any way round) */
+  function rotOk(r) { var g = TYPES[r.t].g; return (g === "line" || g === "area" || g === "task" || g === "fan") && r.pts.length >= 2; }
+  function pivotOf(r) { var T = TYPES[r.t]; return T.g === "fan" || T.task === "destroy" ? edPts[0] : centroid(edPts); }
+  function rotHandle(r, fan) {
+    var pv = pivotOf(r), pp = map.latLngToContainerPoint(pv), base = null, a0 = 0, hs = null;
+    var h = L.marker(map.containerPointToLatLng(pp.add([46, -46])), { pane: "dwpane", draggable: true, keyboard: false, zIndexOffset: 10000, icon: L.divIcon({ className: "dwh dwrot", iconSize: [30, 30], html: "<span>\u21bb</span>" }) }).addTo(edLayer);
+    h.on("dragstart", function () { pp = map.latLngToContainerPoint(pv); base = edPts.map(function (p) { return map.latLngToContainerPoint(p); }); var q = map.latLngToContainerPoint(h.getLatLng()); a0 = Math.atan2(q.y - pp.y, q.x - pp.x);
+      hs = fan ? edLayer.getLayers().filter(function (m) { return m !== h && !/dwmv/.test((m.options.icon && m.options.icon.options.className) || ""); }).map(function (m) { return [m, map.latLngToContainerPoint(m.getLatLng())]; }) : null; });
+    h.on("drag", function () {
+      var q = map.latLngToContainerPoint(h.getLatLng()), d = Math.atan2(q.y - pp.y, q.x - pp.x) - a0, c = Math.cos(d), sn = Math.sin(d);
+      function turn(b) { var x = b.x - pp.x, y = b.y - pp.y; return map.containerPointToLatLng([pp.x + x * c - y * sn, pp.y + x * sn + y * c]); }
+      edPts = base.map(function (b) { var ll = turn(b); return [ll.lat, ll.lng]; });
+      if (hs) hs.forEach(function (x) { x[0].setLatLng(turn(x[1])); });
+      livePaint(true);
+    });
+    h.on("dragend", function () { commit(); });
   }
   /* a sector of fire: L and R set its limits (width), the middle handle its range (depth). When the sector is small on the screen
      the handles sit on a ring at least 80 px out (L and R still follow the limits) and the depth handle sits 34 px beyond the arc,
@@ -502,13 +675,17 @@
         ["Left limit", G.fmtBrg(lim.l, false) + " T · " + G.fmtBrg(lim.l - dc, false) + " M · " + G.fmtBrg(lim.l, true)],
         ["Right limit", G.fmtBrg(lim.rt, false) + " T · " + G.fmtBrg(lim.rt - dc, false) + " M · " + G.fmtBrg(lim.rt, true)],
         ["Sector", Math.round(cw(lim.l, lim.rt)) + "° wide"]);
+    } else if (T.g === "task") {
+      var ta = T.task === "sbf" && P[2] ? mid(P[0], P[1], 0.5) : P[0], tb = T.task === "sbf" && P[2] ? P[2] : P[1], tz = bearing(ta, tb), tdc = decl(ta);
+      if (T.task === "destroy") out.push(["Target", grid(P[0])], ["Radius", G.fmtDist(G.dist(P[0], P[1]), u)]);
+      else out.push(["From", grid(ta)], ["To", grid(tb)], ["Distance", G.fmtDist(G.dist(ta, tb), u)], ["Direction", G.fmtBrg(tz, false) + " T \u00b7 " + G.fmtBrg(tz - tdc, false) + " M \u00b7 " + G.fmtBrg(tz, true)]);
     } else if (T.g === "text") out.push(["At", grid(P[0])]);
     return out;
   }
   function text(r) {
     var T = TYPES[r.t], lines = [label(r) + " (" + T.lab + ", AXIOM OSAP planning graphic, WGS 84)"];
     facts(r).forEach(function (f) { lines.push(f[0] + ": " + f[1]); });
-    if (T.g === "line" || T.g === "area") r.pts.forEach(function (p, i) { lines.push((i + 1) + ". " + grid(p)); });
+    if (T.g === "line" || T.g === "area" || T.g === "task") r.pts.forEach(function (p, i) { lines.push((i + 1) + ". " + grid(p)); });
     if (r.note) lines.push("Note: " + r.note);
     return lines.join("\n");
   }
@@ -529,8 +706,8 @@
           '<label class="dwfield">Right limit (' + un + ')<input data-df="fr" inputmode="decimal" value="' + bVal(lim.rt, r.pts[0]) + '"></label>' +
           '<label class="dwfield">Range / depth (m)<input data-df="rng" inputmode="decimal" value="' + esc(r.rng) + '"></label></div>' +
           '<p class="obs">Width = left to right limit, clockwise. Or tap Edit points and drag L, R or \u2195 on the map.</p>'; })() : "") +
-      (T.g === "line" ? '<label class="dwck"><input type="checkbox" data-df="az"' + (r.az ? " checked" : "") + "> Show azimuth and length on the map</label>" : "") +
-      (T.g === "line" || T.g === "fan" ? '<div class="dwls" role="group" aria-label="Bearings in">Bearings in ' + [["t", "\u00b0 True"], ["m", "\u00b0 Magnetic"], ["mils", "Mils"]].map(function (x) {
+      opts(r) +
+      (T.g === "line" || T.g === "task" || T.g === "fan" ? '<div class="dwls" role="group" aria-label="Bearings in">Bearings in ' + [["t", "\u00b0 True"], ["m", "\u00b0 Magnetic"], ["mils", "Mils"]].map(function (x) {
         return '<button type="button" data-dbu="' + x[0] + '" aria-pressed="' + (bu() === x[0]) + '">' + x[1] + "</button>"; }).join("") + "</div>" : "") +
       (T.g === "circle" ? '<label class="dwfield">Radius in meters<input data-df="rad" inputmode="decimal" value="' + Math.round(G.dist(r.pts[0], r.pts[1])) + '"></label>' : "") +
       '<div class="dwfacts">' + facts(r).map(function (f) { return "<div><span>" + esc(f[0]) + "</span><b>" + esc(f[1]) + "</b></div>"; }).join("") + "</div>" +
@@ -538,21 +715,44 @@
       /* which My places folder it is in (assets/osap-places.js); picking one files it there */
       (W.OSAP_PLACES && W.OSAP_PLACES.folderOptions ? '<label class="dwfield">Folder in My places<select data-df="fold">' + W.OSAP_PLACES.folderOptions(W.OSAP_PLACES.folderOf("dw:" + r.id)) + "</select></label>" : "") +
       (away ? '<p class="obs">Saved on the ' + esc(String(r.cc).toUpperCase()) + " map; choose that country to see it.</p>" : "") +
-      '<div class="dwact"><button type="button" class="pri" data-dx="edit">Edit points</button><button type="button" data-dx="zoom">Zoom to</button><button type="button" data-dx="copy">Copy</button><button type="button" class="del" data-dx="remove">Delete</button><button type="button" data-dx="close">Done</button></div>' +
+      '<div class="dwact"><button type="button" class="pri" data-dx="edit">Edit points</button><button type="button" data-dx="zoom">Zoom to</button><button type="button" data-dx="dup">Duplicate</button><button type="button" data-dx="copy">Copy grids</button><button type="button" class="del" data-dx="remove">Delete</button><button type="button" data-dx="close">Done</button></div>' +
       '<p class="obs">Your own planning graphic, kept in this browser: not a report. In My work &gt; My places with an on/off box; exported with KML and GeoJSON. Distances in ' + esc((G.UNITS[u] || {}).name || u) + ".</p></div>";
     el.hidden = false;
+  }
+  /* per-item display options: name on or off, azimuth, length or area, label size, fill strength */
+  function opts(r) {
+    var T = TYPES[r.t], g = T.g, ck = [], fillable = g === "area" || g === "circle" || g === "fan" || T.head === "axis";
+    if (g !== "text") ck.push(["lbl", !r.nolbl, "Name on the map"]);
+    if (g === "line" || (g === "task" && T.task !== "destroy")) ck.push(["az", !!r.az, "Show azimuth and length"]);
+    if (g === "line" && !r.az) ck.push(["meas", !!r.meas, "Show length"]);
+    if (g === "area") ck.push(["meas", !!r.meas, "Show area"]);
+    var dflt = T.fill || (g === "fan" ? 0.12 : T.head === "axis" ? 0.15 : 0.1), op = r.op != null ? r.op : dflt;
+    return '<div class="dwopts"><div class="dwcks">' + ck.map(function (c) { return '<label class="dwck"><input type="checkbox" data-df="' + c[0] + '"' + (c[1] ? " checked" : "") + "> " + esc(c[2]) + "</label>"; }).join("") + "</div>" +
+      '<div class="dwls" role="group" aria-label="Label size">Label size ' + [["s", "Small"], ["", "Normal"], ["l", "Large"]].map(function (x) {
+        return '<button type="button" data-dts="' + x[0] + '" aria-pressed="' + ((r.ts || "") === x[0]) + '">' + x[1] + "</button>"; }).join("") + "</div>" +
+      (fillable ? '<label class="dwfillr">Fill <input type="range" min="0" max="100" step="5" data-df="op" value="' + Math.round(op * 100) + '"><b>' + Math.round(op * 100) + "%</b></label>" : "") + "</div>";
+  }
+  /* a copy of an item, set a little down and right so both can be seen */
+  function dup(r) {
+    var dx = map.containerPointToLatLng(map.latLngToContainerPoint(r.pts[0]).add([40, 40])), dla = dx.lat - r.pts[0][0], dlo = dx.lng - r.pts[0][1];
+    var T = TYPES[r.t], o = JSON.parse(JSON.stringify(r)); delete o.id; delete o.created; delete o.updated;
+    o.name = T.bare || T.g === "text" ? r.name : ""; o.pts = r.pts.map(function (p) { return [Math.max(-89.9, Math.min(89.9, p[0] + dla)), G.wrap(p[1] + dlo)]; });
+    return add(r.t, o.pts, o);
   }
   function close() { if (el) { el.hidden = true; el.innerHTML = ""; } cur = ""; }
   function onChange(e) {
     var f = e.target.getAttribute && e.target.getAttribute("data-df"), r = get(cur); if (!f || !r) return;
     var v = e.target.value;
     if (f === "fold") { var Pl = W.OSAP_PLACES; if (Pl && Pl.move && (!v || Pl.folderName(v))) { var was = Pl.folderOf("dw:" + r.id); if (v !== was) Pl.move("dw:" + r.id, v, was); } return; }
-    if (f === "name") { v = clean(v, 60); if (!v) { e.target.value = r.name; return; } r.name = v; }
+    if (f === "name") { v = clean(v, 60); if (!v && !TYPES[r.t].bare) { e.target.value = r.name; return; } r.name = v; }
     else if (f === "note") r.note = cleanNote(v);
     else if (f === "w") r.w = Math.max(1, Math.min(8, +v || 3));
     else if (f === "r") { var a = okRadii(String(v).split(/[,;\s]+/)); if (!a.length) { e.target.value = (r.r || []).join(", "); return; } r.r = a; }
     else if (f === "rng") { var m = +String(v).replace(/[^\d.]/g, ""); if (!(m > 0 && m <= 2e6)) { e.target.value = r.rng; return; } r.rng = m; }
     else if (f === "az") r.az = !!e.target.checked;
+    else if (f === "lbl") r.nolbl = !e.target.checked;
+    else if (f === "meas") r.meas = !!e.target.checked;
+    else if (f === "op") { var ov = Math.max(0, Math.min(100, +v)); if (!isFinite(ov)) return; r.op = Math.round(ov) / 100; }
     else if (f === "fl" || f === "fr") {
       var bd = parseB(v, r.pts[0]); if (!isFinite(bd)) { e.target.value = bVal(f === "fl" ? fanLim(r).l : fanLim(r).rt, r.pts[0]); return; }
       if (f === "fl") r.pts[1] = G.dest(r.pts[0], bd, r.rng); else r.pts[2] = G.dest(r.pts[0], bd, r.rng);
@@ -577,12 +777,14 @@
     var k = b.getAttribute("data-dx"), sw = b.getAttribute("data-dsw"), ls = b.getAttribute("data-dls");
     /* a typed name or note not yet committed is kept with the color change */
     var nm = el.querySelector("#dw-name"), nt = el.querySelector("[data-df=note]");
-    if (nm && clean(nm.value, 60)) r.name = clean(nm.value, 60); if (nt) r.note = cleanNote(nt.value);
+    if (nm && (clean(nm.value, 60) || TYPES[r.t].bare)) r.name = clean(nm.value, 60); if (nt) r.note = cleanNote(nt.value);
     if (sw && hex(sw)) { r.col = hex(sw); r.updated = Date.now(); upsert(r); open(r.id); return; }
+    var tsz = b.getAttribute("data-dts"); if (tsz !== null && /^(|s|l)$/.test(tsz)) { if (tsz) r.ts = tsz; else delete r.ts; r.updated = Date.now(); upsert(r); open(r.id); return; }
     var bq = b.getAttribute("data-dbu"); if (bq) { setBu(bq); upsert(r); draw(); open(r.id); return; }
     if (ls !== null && /^(|dash|dot)$/.test(ls)) { r.dash = ls; r.updated = Date.now(); upsert(r); open(r.id); return; }
     if (k === "close") { if (nm || nt) { r.updated = Date.now(); upsert(r); } close(); }
     else if (k === "copy") copyText(text(r), b);
+    else if (k === "dup") { upsert(r); var nid = dup(r); if (nid) { open(nid); toast("Copy made: " + label(get(nid))); } }
     else if (k === "zoom") { close(); try { map.fitBounds(bounds(r), { padding: [50, 50], maxZoom: 17 }); } catch (x) {} }
     else if (k === "edit") { upsert(r); try { if (!map.getBounds().contains(bounds(r))) map.fitBounds(bounds(r), { padding: [60, 60], maxZoom: 17 }); } catch (x) {} editStart(r.id); }
     else if (k === "remove") remove(r.id);
@@ -606,7 +808,7 @@
     var T = TYPES[r.t], S = shapes(r), base = { kind: "drawing", name: label(r), note: text(r), cc: r.cc, col: r.col === "#ffffff" ? "#f1f3f5" : r.col }, F = [];
     if (T.g === "text") return [Object.assign({ g: "Point", P: [r.pts[0]] }, base)];
     if (T.g === "area" || T.g === "circle" || T.g === "fan" || T.head === "axis") S.fills.forEach(function (f) { F.push(Object.assign({ g: "Polygon", P: f }, base)); });
-    else S.lines.forEach(function (ln, i) { F.push(Object.assign({ g: "LineString", P: ln }, base, i ? { name: label(r) + (T.g === "rings" ? " " + G.fmtDist(r.r[i], "km") : " (head)") } : {})); });
+    else S.lines.forEach(function (ln, i) { F.push(Object.assign({ g: "LineString", P: ln }, base, i && T.g !== "task" ? { name: label(r) + (T.g === "rings" ? " " + G.fmtDist(r.r[i], "km") : " (head)") } : {})); });
     if (T.g === "rings") F[0] && (F[0].name = label(r) + " " + G.fmtDist(r.r[0], "km"));
     return F;
   }
@@ -619,6 +821,8 @@
     ".dwcard .dwgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:4px}" +
     ".dwcard .dwgrid button{display:flex;flex-direction:column;align-items:center;gap:2px;font:inherit;font-size:11.5px;line-height:1.15;border:1px solid var(--line);background:var(--surface2,var(--surface));color:var(--ink);border-radius:5px;padding:6px 3px;min-height:58px;cursor:pointer;text-align:center}" +
     ".dwcard .dwgrid button:hover,.dwcard .dwgrid button:focus-visible{border-color:var(--accent);color:var(--accent)}" +
+    ".dwcard [hidden]{display:none!important}.dwcard .dwq{display:block;width:100%;box-sizing:border-box;margin:2px 0 6px;font:inherit;font-size:14px;padding:6px 8px;border:1px solid var(--line);border-radius:5px;background:var(--surface,#fff);color:var(--ink)}" +
+    ".dwcard .dwpi{display:flex;align-items:center;justify-content:center;height:24px}.dwcard .dwpi svg{max-height:24px;width:auto}.dwcard .dwnone{color:var(--muted);font-size:12px;margin:6px 0}" +
     ".dwcard .dwtip,.dwcard .dwnote{margin:4px 0;color:var(--muted);font-size:12px}.dwcard .dwtip{color:var(--ink)}.dwcard .dwlink{font:inherit;background:none;border:0;color:var(--accent);text-decoration:underline;cursor:pointer;padding:0}" +
     ".dwcard .dwbtns{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}.dwcard .dwbtns button{font:inherit;font-size:13px;font-weight:600;border:1px solid var(--line);background:var(--surface2,var(--surface));color:var(--ink);border-radius:5px;min-height:38px;padding:0 12px;cursor:pointer}" +
     ".dwcard .dwbtns button[disabled]{opacity:.45;cursor:default}.dwcard .dwbtns .pri{background:var(--accent);color:var(--on-accent,#fff);border-color:var(--accent)}" +
@@ -632,6 +836,10 @@
     ".dwh.dwmv span{width:26px;height:26px;line-height:26px;background:#212529;font-size:16px}" +
     ".dwh.dwlim span{width:24px;height:24px;line-height:24px;background:#c92a2a;font-size:12px}.dwh.dwdep span{width:24px;height:24px;line-height:24px;background:#1c7ed6;font-size:15px;cursor:ns-resize}" +
     ".dwl-az{font:700 11.5px/1 'IBM Plex Mono',monospace;transform:translate(-50%,70%)}" +
+    ".dwl-task{font-size:14px;font-weight:800}.dwl-meas{font:700 11px/1 'IBM Plex Mono',monospace;transform:translate(-50%,60%)}.dwl.dwsz-s{font-size:10px}.dwl.dwsz-l{font-size:17px}.dwl-text.dwsz-l{font-size:22px}" +
+    ".dwh.dwrot span{width:26px;height:26px;line-height:26px;background:#5f3dc4;font-size:16px}" +
+    "#dwdlg .dwopts{border-top:1px solid var(--line,#ddd);margin-top:6px;padding-top:4px}#dwdlg .dwcks{display:flex;flex-wrap:wrap;gap:0 16px}" +
+    "#dwdlg .dwfillr{display:flex;align-items:center;gap:8px;font-size:13px;margin:2px 0 6px}#dwdlg .dwfillr input{flex:1}#dwdlg .dwfillr b{font:600 12px 'IBM Plex Mono',monospace;min-width:38px}" +
     "#dwdlg .dwfan{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}#dwdlg .dwck{display:flex;align-items:center;gap:8px;min-height:40px;font-size:14px;cursor:pointer}#dwdlg .dwck input{width:20px;height:20px}" +
     "#dwdlg{position:fixed;inset:0;z-index:100001;overflow:auto;background:rgba(0,0,0,.45);padding:16px}#dwdlg[hidden]{display:none}" +
     "#dwdlg .cbox{max-width:480px;margin:0 auto;background:var(--surface,#fff);color:var(--ink,#111);border-radius:8px;padding:12px 16px 16px;font-size:13px;line-height:1.4;box-shadow:0 6px 24px rgba(0,0,0,.3)}" +
