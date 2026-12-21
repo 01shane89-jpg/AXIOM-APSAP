@@ -266,3 +266,8 @@ var sbb = box.querySelector("[data-satband]");
 <script src="assets/osap-picorigin.js"></script>
 class="pkgpo" data-picorigin="1"
 window.OSAP_PICORIGIN.fill(pob, { link: r.url, img: r.img, date: r.ts });
+
+# Named in this report: entities on the full-page report and every report naming each (assets/osap-entities.js), 21 Dec 2026
+<script src="assets/osap-entity-lib.js"></script>
+<script src="assets/osap-entities.js"></script>
+if (nmd) window.OSAP_ENTITIES.fill(nmd, r, CC);

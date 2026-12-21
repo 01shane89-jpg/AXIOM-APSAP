@@ -261,6 +261,9 @@ jobs:
       - run: node tests/airdark_proof.test.mjs
       # did it choose to go quiet? tests, a proposed grade and the area while quiet (tools/airdark_assess.mjs, owner only)
       - run: node tests/airdark_assess.test.mjs
+      # Named in this report (assets/osap-entity-lib.js, tools/entity_index_lib.mjs, netlify/functions/osap-entities.mjs): name rules, no
+      # possibly private person listed, Full plan only at the gate, no locked input, decisions per account with records
+      - run: node tests/entity_reports.test.mjs
       # Dark fleet register (tools/darkfleet.mjs, netlify/functions/osap-darkfleet.mjs): owner only, reasons, decision records
       - run: node tests/darkfleet.test.mjs
       # rainbow reference database (tools/planeref.mjs, netlify/functions/osap-planeref.mjs): owner only, reasons, decision records, look-alikes

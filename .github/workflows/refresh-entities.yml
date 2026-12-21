@@ -1,0 +1,42 @@
+name: Refresh entity index
+
+# Which reports of the last 30 days name each entity (tools/refresh_entities.mjs, rules entname-v1), for "Named in this report"
+# (assets/osap-entities.js). Every hour, from the news index on main and nothing else: public news only, no locked source
+# (tools/locked.mjs) is read. Published to the live-entities branch, one commit replaced each time so the branch never grows;
+# nothing is committed to main. FULL PLAN ONLY: the branch is public, so every file is sealed (tools/seal_owner.mjs; sealing needs no
+# secret) and only netlify/edge-functions/osap-data.js opens them, for a signed-in account on the Full plan.
+# A build that reads too little, names too few entities or misses its planted headline fails and leaves the last good index up.
+on:
+  schedule:
+    - cron: "38 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: refresh-entities-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  entities:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 20
+      - name: Build, seal and publish
+        env:
+          # main publishes to live-entities, the site's source; a test run on any other branch publishes to live-entities-test
+          TARGET: ${{ github.ref == 'refs/heads/main' && 'live-entities' || 'live-entities-test' }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          node --max-old-space-size=4096 tools/refresh_entities.mjs /tmp/entities
+          node tools/seal_owner.mjs /tmp/entities
+          node tools/seal_owner.mjs --check /tmp/entities
+          git worktree add -q --detach /tmp/entwt
+          cd /tmp/entwt && git checkout -q --orphan entities && git rm -rfq . && cp /tmp/entities/*.json . && git add -- *.json &&
+            git commit -qm "Entity index $(date -u +%FT%H:%MZ)" && git push -q -f origin "HEAD:refs/heads/$TARGET"

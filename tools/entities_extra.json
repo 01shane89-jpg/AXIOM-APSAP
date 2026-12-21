@@ -1,0 +1,718 @@
+{
+ "_about": "Hand-kept part of the entity catalogue (tools/build_entities.mjs). add: entities the Wikidata class lists miss, by English Wikipedia title. aliases: other names OSAP's outlets use. keep: names kept although they look like ordinary words. drop: names never used for anyone. skip: entities left out. ambiguous: names that count only in reports filed under their own country. not: names that are another word in the reports of the listed countries. first: of two entities with the same name, the one it means when nothing else says so. kind: where Wikidata's class puts an entity in the wrong group.",
+ "add": [
+  {
+   "kind": "org",
+   "group": "Government body",
+   "cc": [
+    "us"
+   ],
+   "titles": [
+    "United States Department of Defense",
+    "United States Department of State",
+    "United States Department of the Treasury",
+    "United States Department of Homeland Security",
+    "White House",
+    "United States Congress",
+    "United States Senate",
+    "United States House of Representatives",
+    "Supreme Court of the United States",
+    "Federal Bureau of Investigation",
+    "Central Intelligence Agency",
+    "National Security Agency",
+    "U.S. Immigration and Customs Enforcement",
+    "Cybersecurity and Infrastructure Security Agency",
+    "NASA",
+    "Federal Aviation Administration",
+    "Federal Reserve"
+   ]
+  },
+  {
+   "kind": "org",
+   "group": "Government body",
+   "titles": [
+    "Moscow Kremlin",
+    "State Duma",
+    "Knesset",
+    "Federal Security Service",
+    "GRU",
+    "Mossad",
+    "Shin Bet",
+    "European Commission",
+    "European Parliament",
+    "European Council"
+   ]
+  },
+  {
+   "kind": "org",
+   "group": "International organization",
+   "titles": [
+    "United Nations",
+    "United Nations Security Council",
+    "European Union",
+    "International Atomic Energy Agency",
+    "World Health Organization",
+    "International Criminal Court",
+    "International Court of Justice",
+    "OPEC",
+    "ASEAN",
+    "African Union",
+    "Arab League",
+    "G7",
+    "G20",
+    "BRICS",
+    "International Monetary Fund",
+    "World Bank",
+    "World Trade Organization",
+    "International Maritime Organization",
+    "International Committee of the Red Cross",
+    "Médecins Sans Frontières",
+    "UNICEF",
+    "UNRWA",
+    "United Nations High Commissioner for Refugees",
+    "World Food Programme",
+    "United Nations Interim Force in Lebanon",
+    "Interpol",
+    "Europol",
+    "Amnesty International",
+    "Human Rights Watch"
+   ]
+  },
+  {
+   "kind": "org",
+   "group": "Company",
+   "titles": [
+    "Nvidia",
+    "TSMC",
+    "Huawei",
+    "OpenAI",
+    "SpaceX",
+    "Starlink",
+    "Boeing",
+    "Airbus",
+    "Lockheed Martin",
+    "Rheinmetall",
+    "Gazprom",
+    "Rosneft",
+    "Saudi Aramco",
+    "Microsoft",
+    "Google",
+    "Anthropic",
+    "Tesla, Inc.",
+    "Maersk"
+   ]
+  },
+  {
+   "kind": "armed",
+   "group": "Armed force or group",
+   "titles": [
+    "People's Liberation Army",
+    "People's Liberation Army Navy",
+    "People's Liberation Army Air Force",
+    "China Coast Guard",
+    "United States Army",
+    "United States Navy",
+    "United States Air Force",
+    "United States Marine Corps",
+    "United States Coast Guard",
+    "United States Space Force",
+    "United States Central Command",
+    "United States Indo-Pacific Command",
+    "NATO",
+    "Israel Defense Forces",
+    "Israeli Air Force",
+    "Russian Armed Forces",
+    "Armed Forces of Ukraine",
+    "Wagner Group",
+    "Rapid Support Forces",
+    "Sudanese Armed Forces",
+    "Myanmar Armed Forces",
+    "Arakan Army",
+    "Quds Force",
+    "Royal Thai Army",
+    "Armed Forces of the Philippines",
+    "Philippine Coast Guard",
+    "Japan Self-Defense Forces",
+    "Republic of Korea Armed Forces",
+    "Korean People's Army",
+    "Indian Armed Forces",
+    "Pakistan Armed Forces",
+    "Royal Navy",
+    "Royal Air Force",
+    "Islamic State",
+    "Al-Qaeda",
+    "Boko Haram",
+    "Al-Shabaab",
+    "Taliban",
+    "Kurdistan Workers' Party",
+    "Syrian Democratic Forces",
+    "Palestinian Islamic Jihad",
+    "Hamas",
+    "Hezbollah",
+    "Houthis"
+   ]
+  },
+  {
+   "kind": "place",
+   "group": "Region or site",
+   "titles": [
+    "Gaza Strip",
+    "West Bank",
+    "Crimea",
+    "Donbas",
+    "Golan Heights",
+    "Kashmir",
+    "Hong Kong",
+    "Tibet",
+    "Xinjiang",
+    "Red Sea",
+    "Strait of Hormuz",
+    "Taiwan Strait",
+    "South China Sea",
+    "Black Sea",
+    "Suez Canal",
+    "Panama Canal",
+    "Kharkiv",
+    "Odesa",
+    "Zaporizhzhia Nuclear Power Plant",
+    "Zaporizhzhia",
+    "Kherson",
+    "Donetsk",
+    "Luhansk",
+    "Pokrovsk",
+    "Kupiansk",
+    "Rafah",
+    "Khan Yunis",
+    "Jenin",
+    "Aleppo",
+    "Idlib",
+    "Mosul",
+    "Benghazi",
+    "Goma",
+    "Port Sudan",
+    "El Fasher",
+    "Bandar Abbas",
+    "Isfahan",
+    "Natanz",
+    "Kharg Island",
+    "Greenland",
+    "Guam",
+    "Okinawa Prefecture",
+    "Scarborough Shoal",
+    "Second Thomas Shoal",
+    "Spratly Islands",
+    "Brussels",
+    "Washington, D.C."
+   ]
+  },
+  {
+   "kind": "aircraft",
+   "group": "Aircraft or weapon",
+   "titles": [
+    "MIM-104 Patriot",
+    "Shahed 136",
+    "M142 HIMARS",
+    "Terminal High Altitude Area Defense",
+    "Tomahawk missile family",
+    "Iron Dome",
+    "S-400 missile system",
+    "S-300 missile system",
+    "9K720 Iskander",
+    "Kh-47M2 Kinzhal",
+    "BGM-109 Tomahawk",
+    "Bayraktar TB2"
+   ]
+  }
+ ],
+ "aliases": {
+  "United States": [
+   "U.S.",
+   "US",
+   "USA"
+  ],
+  "United Kingdom": [
+   "UK",
+   "U.K.",
+   "Britain"
+  ],
+  "United Arab Emirates": [
+   "UAE"
+  ],
+  "Democratic Republic of the Congo": [
+   "DR Congo",
+   "DRC"
+  ],
+  "Islamic Revolutionary Guard Corps": [
+   "IRGC",
+   "Revolutionary Guard",
+   "Revolutionary Guards",
+   "КСИР"
+  ],
+  "Israel Defense Forces": [
+   "IDF",
+   "Israeli army",
+   "Israeli military",
+   "ЦАХАЛ",
+   "צה\"ל",
+   "צה״ל"
+  ],
+  "Russian Armed Forces": [
+   "Russian military",
+   "Russian army",
+   "Russian forces"
+  ],
+  "Armed Forces of Ukraine": [
+   "Ukrainian military",
+   "Ukrainian army",
+   "Ukrainian forces"
+  ],
+  "People's Liberation Army": [
+   "PLA",
+   "Chinese military"
+  ],
+  "Sudanese Armed Forces": [
+   "Sudanese army"
+  ],
+  "United Nations": [
+   "U.N.",
+   "UN",
+   "ООН"
+  ],
+  "European Union": [
+   "EU",
+   "ЕС"
+  ],
+  "United States Department of Defense": [
+   "Pentagon",
+   "Department of War"
+  ],
+  "United States Department of State": [
+   "State Department"
+  ],
+  "United States Central Command": [
+   "CENTCOM"
+  ],
+  "Federal Bureau of Investigation": [
+   "FBI"
+  ],
+  "Central Intelligence Agency": [
+   "CIA"
+  ],
+  "Federal Security Service": [
+   "FSB",
+   "ФСБ"
+  ],
+  "International Atomic Energy Agency": [
+   "IAEA"
+  ],
+  "World Health Organization": [
+   "WHO"
+  ],
+  "International Criminal Court": [
+   "ICC"
+  ],
+  "International Monetary Fund": [
+   "IMF"
+  ],
+  "U.S. Immigration and Customs Enforcement": [
+   "Immigration and Customs Enforcement"
+  ],
+  "Moscow Kremlin": [
+   "Kremlin"
+  ],
+  "Houthis": [
+   "Houthi"
+  ],
+  "Hezbollah": [
+   "Hizbollah",
+   "Hezbullah"
+  ],
+  "Islamic State": [
+   "Daesh",
+   "ISIL",
+   "ISIS",
+   "ИГИЛ",
+   "داعش"
+  ],
+  "Al-Qaeda": [
+   "al-Qaeda",
+   "al Qaeda",
+   "Al Qaeda",
+   "al-Qaida"
+  ],
+  "Al-Shabaab": [
+   "al-Shabaab",
+   "al Shabaab",
+   "Al Shabaab"
+  ],
+  "Gaza Strip": [
+   "Gaza"
+  ],
+  "Myanmar Armed Forces": [
+   "Tatmadaw",
+   "Myanmar military"
+  ],
+  "Kurdistan Workers' Party": [
+   "PKK"
+  ],
+  "Kyiv": [
+   "Kiev"
+  ],
+  "Odesa": [
+   "Odessa"
+  ],
+  "Kharkiv": [
+   "Kharkov"
+  ],
+  "United States Army": [
+   "U.S. Army",
+   "US Army"
+  ],
+  "United States Navy": [
+   "U.S. Navy",
+   "US Navy"
+  ],
+  "United States Air Force": [
+   "U.S. Air Force",
+   "US Air Force"
+  ],
+  "United States Marine Corps": [
+   "U.S. Marine Corps",
+   "U.S. Marines",
+   "US Marines"
+  ],
+  "United States Coast Guard": [
+   "U.S. Coast Guard",
+   "US Coast Guard"
+  ],
+  "Turkey": [
+   "Türkiye"
+  ],
+  "Czech Republic": [
+   "Czechia"
+  ],
+  "Strait of Hormuz": [
+   "Hormuz"
+  ],
+  "United States Congress": [
+   "U.S. Congress",
+   "US Congress"
+  ],
+  "United States Senate": [
+   "U.S. Senate",
+   "US Senate"
+  ],
+  "Supreme Court of the United States": [
+   "U.S. Supreme Court",
+   "US Supreme Court"
+  ],
+  "Donald Trump": [
+   "Trump"
+  ],
+  "Vladimir Putin": [
+   "Putin"
+  ],
+  "Volodymyr Zelenskyy": [
+   "Zelensky",
+   "Zelenskyy",
+   "Zelenskiy"
+  ],
+  "Recep Tayyip Erdoğan": [
+   "Erdogan"
+  ],
+  "Myanmar": [
+   "Burma"
+  ],
+  "New York City": [
+   "New York"
+  ],
+  "Israeli Air Force": [
+   "Israel Air Force"
+  ],
+  "Organization for Security and Co-operation in Europe": [
+   "OSCE"
+  ],
+  "Organisation for the Prohibition of Chemical Weapons": [
+   "OPCW"
+  ],
+  "MIM-104 Patriot": [
+   "Patriot missile",
+   "Patriot missiles",
+   "Patriot system",
+   "Patriot systems"
+  ],
+  "Shahed 136": [
+   "Shahed",
+   "Geran-2"
+  ],
+  "Economic Community of West African States": [
+   "ECOWAS"
+  ],
+  "Tomahawk missile family": [
+   "Tomahawk missile",
+   "Tomahawk missiles"
+  ],
+  "Tomahawk": [
+   "Tomahawk missile",
+   "Tomahawk missiles"
+  ],
+  "Terminal High Altitude Area Defense": [
+   "THAAD"
+  ],
+  "M142 HIMARS": [
+   "HIMARS"
+  ],
+  "9K720 Iskander": [
+   "Iskander-M",
+   "Iskander missile",
+   "Iskander missiles"
+  ],
+  "S-400 missile system": [
+   "S-400"
+  ],
+  "S-300 missile system": [
+   "S-300"
+  ],
+  "Kh-47M2 Kinzhal": [
+   "Kinzhal"
+  ],
+  "Bayraktar TB2": [
+   "TB2"
+  ],
+  "Democratic Party of Iranian Kurdistan": [
+   "PDKI"
+  ],
+  "Joint United Nations Programme on HIV/AIDS": [
+   "UNAIDS"
+  ]
+ },
+ "keep": [
+  "US",
+  "NATO",
+  "Israel",
+  "Mali",
+  "Oman",
+  "Cuba",
+  "Iran",
+  "Iraq",
+  "Peru",
+  "Chad",
+  "Togo",
+  "Taliban",
+  "OPEC",
+  "Pentagon",
+  "Kremlin",
+  "Hamas",
+  "Iron Dome"
+ ],
+ "drop": [
+  "America",
+  "the States",
+  "Merica",
+  "Murica",
+  "Congo",
+  "Guinea",
+  "Korea",
+  "ICE",
+  "Georgia Republic",
+  "Sepah",
+  "Sipah",
+  "Allies",
+  "The Company",
+  "Agency",
+  "Bureau",
+  "Interior",
+  "Persia",
+  "Holland",
+  "Republic",
+  "Union",
+  "Emirates",
+  "The Hague",
+  "Senate",
+  "Congress",
+  "Supreme Court",
+  "Thai",
+  "Swiss",
+  "Saudi",
+  "Europa",
+  "Porto",
+  "Navy",
+  "Army",
+  "Air Force",
+  "CDC",
+  "SS",
+  "Salvador",
+  "Augusta",
+  "Judea and Samaria",
+  "Commonwealth",
+  "7th Army",
+  "Fire Point",
+  "1st Army",
+  "Vanguard",
+  "Front",
+  "Phoenix",
+  "East Asia",
+  "Border Police",
+  "Barrett",
+  "Lycoming",
+  "Swiss Arms",
+  "Khorasan",
+  "Transport",
+  "Security Police",
+  "Special Branch",
+  "PGA",
+  "Derbent",
+  "Азов",
+  "التنظيم",
+  "São Jorge",
+  "Phủ Thuận",
+  "Nasáu",
+  "Dominique",
+  "Rosário",
+  "Сан-Франциско",
+  "MOWAG"
+ ],
+ "skip": [
+  "Swiss Federal Council",
+  "Victoria",
+  "Georgetown",
+  "Kingstown",
+  "Nice",
+  "Reading",
+  "Europa Island",
+  "Gulf of Porto",
+  "City of Brussels",
+  "Washington",
+  "Sturm",
+  "Klemm",
+  "Alemanni",
+  "Impi",
+  "Kheshig",
+  "Ergenekon",
+  "Druzhina",
+  "Dual Alliance",
+  "General staff",
+  "Khorasan group",
+  "ATR",
+  "Tunisian National Dialogue Quartet",
+  "Barrett Firearms Manufacturing",
+  "Robinson Helicopter Company",
+  "Short Brothers",
+  "SIG Sauer AG",
+  "Boeing 720",
+  "Lavochkin La-15",
+  "Victoria Harbour",
+  "Tuskegee Airmen",
+  "Barbary pirates",
+  "Teutonic Order",
+  "Swiss Guard",
+  "Mowag",
+  "Dervendjis",
+  "Tanzim",
+  "Datong",
+  "Fushun",
+  "Military history of Afghanistan",
+  "Public Force"
+ ],
+ "ambiguous": [
+  "Jordan",
+  "Georgia",
+  "Chad",
+  "Niger",
+  "Dominica",
+  "Samoa",
+  "Turkey",
+  "Grenada",
+  "San José",
+  "Santiago",
+  "Victoria",
+  "Hamilton",
+  "Valencia",
+  "León",
+  "Alexandria",
+  "Córdoba",
+  "Mérida",
+  "Barcelona",
+  "Santa Cruz",
+  "Saint George's",
+  "Melbourne",
+  "Birmingham",
+  "Cambridge",
+  "San Salvador",
+  "Tripoli",
+  "Lima",
+  "Rosario",
+  "Trinidad",
+  "Concepción",
+  "Granada",
+  "Hyderabad",
+  "Phoenix",
+  "Houston",
+  "Dallas",
+  "Philadelphia",
+  "Sale",
+  "Nassau"
+ ],
+ "local": {
+  "United States Congress": [
+   "Congress"
+  ],
+  "United States Senate": [
+   "Senate"
+  ],
+  "Supreme Court of the United States": [
+   "Supreme Court"
+  ],
+  "United States House of Representatives": [
+   "House of Representatives"
+  ],
+  "United States Department of Homeland Security": [
+   "Homeland Security",
+   "DHS"
+  ],
+  "U.S. Immigration and Customs Enforcement": [
+   "ICE"
+  ],
+  "Rapid Support Forces": [
+   "RSF"
+  ],
+  "Israeli Air Force": [
+   "IAF"
+  ]
+ },
+ "not": {
+  "European Union": {
+   "EU": [
+    "mx",
+    "es",
+    "ar",
+    "co",
+    "pe",
+    "cl",
+    "ve",
+    "ec",
+    "bo",
+    "py",
+    "uy",
+    "cu",
+    "do",
+    "gt",
+    "hn",
+    "sv",
+    "ni",
+    "cr",
+    "pa",
+    "pr"
+   ]
+  }
+ },
+ "first": {
+  "Al-Shabaab": "Q309998"
+ },
+ "kind": {
+  "Islamic Revolutionary Guard Corps": [
+   "armed",
+   "Armed force or group"
+  ]
+ }
+}

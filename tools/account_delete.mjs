@@ -9,6 +9,7 @@
 //   - membership of shared cases (leave them first, tools/cases.mjs)
 // Otherwise, in this order, each step safe to repeat if a later one fails:
 //   1. the person's own Mid or Full plan is canceled and the unused days refunded (tools/stripe.mjs retireForDeletion)
+//      then the person's own decisions about names in reports are deleted (tools/entity_decisions.mjs)
 //   2. the Identity account is deleted: the email, password, plan and every app_metadata field go with it
 //   3. a deletion record is written to the Netlify Blobs store "osap-deletions": d/<hash of account id> holding when, and
 //      what was canceled. No email, no name: it shows a deletion happened without keeping who it was.
@@ -46,7 +47,7 @@ export function checkConfirm(u, body) {
 
 /**
  * deps: { identity (Identity admin: deleteUser), store (Blobs "osap-deletions"), teams (team view or null), cases ([{name}]),
- *         ownersCsv, retire (u) => Promise<{tier, refunded, currency} | null>, now }
+ *         ownersCsv, retire (u) => Promise<{tier, refunded, currency} | null>, forget (uid) => Promise (optional), now }
  * Returns { deleted: true, canceled: { tier, refunded, currency } | null }.
  */
 export async function deleteAccount(deps, u, body) {
@@ -58,6 +59,8 @@ export async function deleteAccount(deps, u, body) {
   let canceled = null;
   try { canceled = await deps.retire(u); }
   catch (e) { throw new DeleteError(502, "Your plan could not be canceled just now, so nothing was deleted. Try again in a minute, or write to support@axiom-intelligence-systems.com."); }
+  // names the person confirmed or merged (tools/entity_decisions.mjs): theirs alone, so they go too
+  if (deps.forget) { try { await deps.forget(u.id); } catch (e) { throw new DeleteError(502, "Your saved decisions could not be deleted just now, so your account is still here. Try again in a minute, or write to support@axiom-intelligence-systems.com."); } }
   await deps.identity.deleteUser(u.id);
   await deps.store.setJSON(key, { schema: "osap-deletion/1", at: new Date(now).toISOString(), by: "self",
     canceled: canceled ? { tier: canceled.tier, refunded: canceled.refunded || 0, currency: canceled.currency || "usd" } : null });
