@@ -209,6 +209,9 @@ if (dataGate) {
   }
   const pr = await dataGate(req("/data/cnpresence/th.json", "owner"), {});
   ok(pr && pr.status === 200 && (await pr.text()) === GNSS, "the owner gets the presence data opened");
+  ok(lockedData("data/cnpresence/hand/ph.json"), "the hand-researched presence list is locked data");
+  const terr = fs.readdirSync("data/terrain").filter((f) => f.endsWith(".js") && /"presence(_note)?"\s*:/.test(fs.readFileSync(path.join("data/terrain", f), "utf8")));
+  ok(!terr.length, "no public terrain file carries a presence list: " + terr.join(", "));
   ok(lockedData("data/rupresence/vn.json") && lockedData("data/irpresence/index.json") && OWNER_ONLY.some((r) => r.test("/data/cnpresence/th.json")), "every presence folder is locked data the service worker never caches");
   const g = await dataGate(req("/data/live/gnss/latest.json", "owner"), {});
   ok(g && g.status === 200 && (await g.text()) === GNSS, "the owner gets the GPS interference data opened");

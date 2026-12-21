@@ -683,6 +683,7 @@
 ["n13812276307",14.10451,45.45197,"ye",{"name":"مستوصف الصومعي","amenity":"hospital","healthcare":"hospital","healthcare:speciality":"orthodontics;surgery","emergency":"yes","addr:street":"الشارع العام ذي ناعم"}],
 ["n13893178253",14.32015,44.54431,"ye",{"name":"مستشفى تجمع ذي  عطاء العام","amenity":"hospital","healthcare":"hospital","healthcare:speciality":"community","operator":"وزارة الصحة العامة والسكان","operator:type":"private_non_profit","addr:street":"قصر بلقطام","addr:city":"ذي عطاء - مديرية عنس - محافظة ذمار","wikidata":"Q139821064"}],
 ["n14352004201",15.46024,45.3205,"ye",{"name":"المستشفى العسكري العام بمارب","amenity":"hospital"}],
+["n14465500802",15.38725,44.22262,"ye",{"name":"عياده الرحمه(ايوب)","amenity":"clinic"}],
 ["n1869315399",14.30454,44.3699,"ye",{"name":"مستشفى يريم العام","name:en":"Yarim General Hospital","amenity":"hospital","healthcare":"hospital","emergency":"yes"}],
 ["n2173416638",15.35771,44.17363,"ye",{"amenity":"hospital"}],
 ["n2173416640",15.35891,44.17312,"ye",{"name":"مستشفى الكمالي التخصصي","amenity":"hospital","emergency":"yes","addr:street":"شارع الستين"}],
