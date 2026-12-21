@@ -322,9 +322,9 @@
 
   /* ---------- Settings > Plan and sign-in ---------- */
   var WHAT = {
-    free: "The map for every country, search, weather, warnings, floods, earthquakes and storms, and headline news with source links.",
-    mid: "Everything in Free, plus every reporting data set (conflict, border, insurgency, crime, health, infrastructure, transport, social media), every map overlay, history, and Route, Area, Point, Watch and 3D.",
-    full: "Everything in Mid, plus Med plan, Evac and Comms planning, push alerts to your phone, My work, AI area summaries and reports, daily and event summaries, claims and captures, and the crisis-response reference data (embassies, airports, seaports, hospitals and crossings).",
+    free: "The map for every country, search, weather, warnings, floods, earthquakes and storms, headline news with source links, and Protected mode.",
+    mid: "Everything in Free, plus the claim ledger with its \"how many voices\" count, the reporting data sets (conflict, border, insurgency, crime, health, infrastructure, transport, social media), the map overlays, history, and Route, Area, Point, Watch and 3D.",
+    full: "Everything in Mid, plus the news archive back to April 2013, Med plan, Evac and Comms planning, push alerts to your phone, My work, AI area summaries and reports, daily and event summaries, claims and captures, and the crisis-response reference data (embassies, airports, seaports, hospitals and crossings).",
   };
   function render() {
     if (!BOX || BOX.hidden) return;
