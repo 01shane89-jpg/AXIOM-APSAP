@@ -10665,7 +10665,8 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
   window.ASAP_PHONE = {
     on: on,
     sheet: function (box) {
-      if (!on()) return false;
+      /* a report drawn into a full page (Today's report page, #td-rp data-page) is already full screen: no sheet */
+      if (!on() || box.hasAttribute("data-page")) return false;
       if (open && open !== box) unmount();
       if (box.parentNode !== document.body) { home = document.createComment("pkg"); box.parentNode.replaceChild(home, box); document.body.appendChild(box); }
       open = box; box.classList.add("pkgsheet"); box.scrollTop = 0; back.hidden = false;
