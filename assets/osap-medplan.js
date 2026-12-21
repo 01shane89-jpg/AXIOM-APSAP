@@ -1361,6 +1361,8 @@
   /* open({ at: [lat, lon] }) plans from that point as the point of injury; open({ centre: true }) from the map centre;
      open() for the drawn area, or the map centre when no area is drawn. A point plan searches as an area 70 km across would. */
   function open(opts) {
+    /* every door asks the plan (Reports, the Dive and DZSO sheets, the long-press ring; the toolbar button is locked already) */
+    if (W.OSAP_TIER && W.OSAP_TIER.tool && !W.OSAP_TIER.tool("medplan")) return;
     opts = opts && typeof opts === "object" && !opts.type ? opts : {};
     var a = A(), P = opts.at || opts.centre ? null : a && a.area && a.area();
     style();
