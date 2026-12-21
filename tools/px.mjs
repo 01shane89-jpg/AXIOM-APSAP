@@ -27,10 +27,14 @@ export const PX_HOSTS = [
   // photo picture (Wikimedia), and the live layers read from this repository's live-* branches (air, radiation, aviation weather,
   // drones, picture prints)
   "planetarycomputer.microsoft.com", "cmr.earthdata.nasa.gov", "upload.wikimedia.org", "raw.githubusercontent.com",
+  // tree heights for Terrain analysis (assets/terrain/canopy.js): the Meta / WRI canopy height files, a bucket with no CORS,
+  // so every page (not only protected mode) reads them through the relay
+  "dataforgood-fb-data.s3.amazonaws.com",
 ];
 export const PX_PATHS = { "s3.amazonaws.com": "/elevation-tiles-prod/", "storage.googleapis.com": "/global-surface-water/", "maps.mail.ru": "/osm/tools/overpass/", "www.jma.go.jp": "/bosai/jmatile/",
   "planetarycomputer.microsoft.com": "/api/", "cmr.earthdata.nasa.gov": "/search/", "upload.wikimedia.org": "/wikipedia/commons/",
-  "raw.githubusercontent.com": "/01shane89-jpg/AXIOM-APSAP/", "cdn.arcgis.com": "/sharing/rest/content/items/" };
+  "raw.githubusercontent.com": "/01shane89-jpg/AXIOM-APSAP/", "cdn.arcgis.com": "/sharing/rest/content/items/",
+  "dataforgood-fb-data.s3.amazonaws.com": "/forests/v1/alsgedi_global_v6_float_epsg4326_v3_10deg/" };
 
 export function pxAllowed(u) {
   let url;

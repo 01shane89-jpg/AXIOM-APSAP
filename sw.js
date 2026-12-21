@@ -570,6 +570,7 @@ const PRECACHE = [
 "assets/terrain/providers/packaged-dem.js",
 "assets/terrain/viewshed-engine.js",
 "assets/terrain/viewshed-worker.js",
+"assets/terrain/canopy.js",
 "assets/osap-xc.js",
 "assets/osap-epe.js",
 "assets/osap-flight.js",
