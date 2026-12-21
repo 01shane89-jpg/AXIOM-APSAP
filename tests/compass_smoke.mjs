@@ -137,10 +137,13 @@ const angDiff = (x, y) => Math.abs((((x - y) % 360) + 540) % 360 - 180);
   // -76.1 mid-turn; 21 Dec: the typed 270 read at -56.9 and the compass at -5.9 after fixed waits), so wait until the view stops turning, up to 5 s, then check where it ended
   const settled = () => p.waitForFunction(() => { const g = window.OSAP_3D.gl; return g && !g.isMoving(); }, null, { timeout: 5000, polling: 50 }).catch(() => {});
   const waitGl = () => p.waitForFunction(() => window.OSAP_3D.gl && window.OSAP_3D.isOpen() && window.OSAP_3D.gl.loaded(), null, { timeout: 30000 }).catch(() => {});
+  // every turn here eases (250-600 ms); on a busy runner that can take longer than a fixed wait (20 Dec 2026: read at -99.3,
+  // -76.1 and -1.8 mid-turn), so after each one wait until the view stops moving, up to 5 s, then check where it ended
+  const settled = () => p.waitForFunction(() => { const g = window.OSAP_3D.gl; return g && !g.isMoving(); }, null, { timeout: 5000, polling: 50 }).catch(() => {});
   await p.evaluate(() => window.__asapMap.setView([35.68, 139.76], 11, { animate: false }));
   await p.click(".o3n-ctl"); await p.waitForTimeout(300);
   ok(await shown(p, "#ocp .ocp-turn"), "turn: the Compass card offers Turn the map on a computer");
-  await p.click('#ocp [data-ocp-turn="15"]'); await waitGl(); await p.waitForTimeout(800);
+  await p.click('#ocp [data-ocp-turn="15"]'); await waitGl(); await p.waitForTimeout(300); await settled();
   let g = await brg();
   ok(g && angDiff(g.b, 15) < 1 && g.p < 1, "turn: 15° right opens the turning view flat, turned 15° (" + JSON.stringify(g) + ")");
   ok((await p.evaluate(() => document.querySelector("#ocp .ocp-turn input").value)) === "15", "turn: the box shows the heading the top faces");
