@@ -43,6 +43,13 @@ const FILES = {
       actor: "Chinese state lenders and donors (official finance)", why: "Transport · committed 2018", amt: 5e7, year: 2018 }),
   ] },
 };
+/* the Philippines' hand-researched list (data/cnpresence/hand/ph.json, sealed in the repository): made-up records, no src */
+const HAND = { ph: { v: 1, cc: "ph", asof: "2026-09-27", items: [
+  { id: "ph-pr-test-1", domain: "sea", name: "Mischief Reef", kind: "occupied_feature", actor: "Test actor", state: "current", lat: 9.9, lon: 115.53,
+    why: "Test summary.", claim_status: "Reported, not verified", status: "Draft, AI-generated, not analyst-approved", evidence: ev("Mischief Reef"), fp: "e".repeat(64) },
+  { id: "ph-pr-test-2", domain: "land", name: "Test Land Site", kind: "commerce", actor: "Test company", state: "past", lat: 14.5, lon: 121.0,
+    why: "Test summary.", claim_status: "Reported, not verified", status: "Draft, AI-generated, not analyst-approved", evidence: ev("Test Land Site"), fp: "d".repeat(64) },
+] } };
 const RU = { vn: { v: 1, cc: "vn", actor: "ru", at: "2026-10-31T12:00Z", items: [
   rec({ id: "rip:ru:wd:Q1", src: "wikidata", domain: "land", name: "Test Embassy of Russia", kind: "diplomatic", sym: "pr_site", lat: 21.03, lon: 105.84, prec: "Wikidata coordinates",
     actor: "Ministry of Foreign Affairs of Russia", why: "Embassy. Recorded in Wikidata as operated or owned by Ministry of Foreign Affairs of Russia.", lic: "CC0" }),
@@ -51,9 +58,12 @@ const RU = { vn: { v: 1, cc: "vn", actor: "ru", at: "2026-10-31T12:00Z", items: 
   rec({ id: "rip:ru:us:a", src: "uslists", domain: "land", name: "Delta Test Shipping LLC", kind: "listed_company", sym: "pr_listed", lat: 10.82, lon: 106.63,
     prec: "city of the listed address (Ho Chi Minh City)", place: "Ho Chi Minh City", actor: "Delta Test Shipping LLC", list: "Treasury SDN list", why: "On the Treasury SDN list (programme RUSSIA-EO14024).", lic: "U.S. government work, public domain" }),
 ] } };
+let handHits = 0;
 const server = createServer(async (req, res) => {
   const path = normalize(decodeURIComponent(new URL(req.url, "http://x").pathname)).replace(/^([/\\])+/, "") || "index.html";
   const m = path.match(/^data[\\/](cnpresence|rupresence)[\\/]([a-z]+)\.json$/), F = m && (m[1] === "cnpresence" ? FILES : RU)[m[2]];
+  const h = path.match(/^data[\\/]cnpresence[\\/]hand[\\/]([a-z]+)\.json$/);
+  if (h) { handHits++; if (HAND[h[1]]) { res.writeHead(200, { "Content-Type": "application/json" }); res.end(JSON.stringify(HAND[h[1]])); } else { res.writeHead(404); res.end(); } return; }
   if (m) { if (F) { res.writeHead(200, { "Content-Type": "application/json" }); res.end(JSON.stringify(F)); } else { res.writeHead(404); res.end(); } return; }
   try { const body = await readFile(join(root, path)); res.writeHead(200, { "Content-Type": TYPES[extname(path)] || "application/octet-stream" }); res.end(body); }
   catch { res.writeHead(404); res.end(); }
@@ -162,12 +172,14 @@ async function popupOf(p, name) {
 }
 // ---------- not the owner: no locked key, so no presence data set, overlay or pins (owner 20 Dec 2026) ----------
 {
+  const h0 = handHits;
   const { ctx, p, errors, has } = await open("ph", "presence", { noKey: true });
   ok(!has, "without the locked key the Chinese presence data set is not offered");
   ok(await p.evaluate(() => !document.querySelector('#view-seg [data-view="rupresence"], #view-seg [data-view="irpresence"]')), "nor the Russian or Iranian one");
   await p.evaluate(() => { const i = document.querySelector('input[data-ter="pr"]'); if (i) { i.checked = true; i.dispatchEvent(new Event("change", { bubbles: true })); } });
   await p.waitForTimeout(800);
   ok(await p.evaluate(() => !JSON.parse(localStorage.getItem("osap-terrain") || "{}").pr), "presence pins cannot be switched on without the key");
+  ok(handHits === h0, "the hand-researched list is never asked for without the key");
   ok(!errors.length, "no page errors: " + errors.join(" / "));
   await ctx.close();
 }
