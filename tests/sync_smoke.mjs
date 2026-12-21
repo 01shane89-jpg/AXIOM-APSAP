@@ -1,7 +1,7 @@
 // Headless check of Sync my devices (assets/osap-sync.js, assets/osap-sync-boot.js) with two browser profiles standing in for two
 // devices and a stand-in Nostr relay (kind 30078 kept newest per author and name, like a real relay). The gear lists it; device A
 // starts sync and shows a code; a mistyped code is refused; device B joins with the code and ends with both devices' points and
-// drawn areas while A's hidden "us" point and drawn area never leave A; A gets B's point; a delete on A removes the point on B;
+// drawn areas, a point and drawn area on the US map included (no country is hidden since 2026-10-18; it used to be left out); A gets B's point; a delete on A removes the point on B;
 // an edit on B reaches A; a new workspace on A appears on B with its points; nothing readable reaches the relay; a feature
 // saving its old copy before the reload does not lose the other device's items; the panel fits a phone.
 // Run from the repo root: node tests/sync_smoke.mjs   (needs the playwright package and Chromium; OUT=dir saves screenshots)
@@ -68,7 +68,7 @@ async function reload(D) { await D.p.reload(); await ready(D.p); }
 const pts = (D) => D.p.evaluate(() => JSON.parse(localStorage.getItem("osap-atak-pts") || "[]").map((p) => p.id + ":" + p.n).sort());
 
 const SEED_A = {
-  "osap-atak-pts": JSON.stringify([{ id: "pt-a1", n: "Alpha CP", lat: 6.54, lon: 101.25, cc: "th" }, { id: "pt-us", n: "Hidden US", lat: 38.9, lon: -77, cc: "us" }]),
+  "osap-atak-pts": JSON.stringify([{ id: "pt-a1", n: "Alpha CP", lat: 6.54, lon: 101.25, cc: "th" }, { id: "pt-us", n: "US home", lat: 38.9, lon: -77, cc: "us" }]),
   "asap-area-th": JSON.stringify([[6, 101], [6, 101.5], [6.5, 101.5]]), "asap-area-us": JSON.stringify([[38, -77], [39, -77], [39, -76]]),
   "osap-meas-unit": "nm"
 };
@@ -91,7 +91,7 @@ ok(/Sync is on/.test(await A.p.textContent("#syncdlg")), "panel says sync is on"
 if (!LIVE) {
   ok(store.size >= 2, "A posted its buckets and its device name", store.size);
   const all = JSON.stringify([...store.values()]);
-  ok(!/Alpha CP|PC point|Hidden US|101\.25/.test(all), "nothing saved is readable on the relay");
+  ok(!/Alpha CP|PC point|US home|101\.25/.test(all), "nothing saved is readable on the relay");
   ok([...store.values()].every((e) => e.kind === 30078 && /^[0-9a-f]{128}$/.test(e.sig)), "events are signed kind 30078");
 } else ok(true, "live relays answered", await A.p.evaluate(() => OSAP_SYNC.status().last));
 
@@ -110,25 +110,25 @@ ok(await B.p.isVisible("#syncbar"), "B shows the changes bar");
 if (OUT) await B.p.screenshot({ path: OUT + "/sync-bar.png" });
 await B.p.evaluate(() => document.querySelector("#syncdlg .x").click());
 await Promise.all([B.p.waitForNavigation(), B.p.click("#syncbar [data-sy-reload]")]); await ready(B.p);
-ok(JSON.stringify(await pts(B)) === JSON.stringify(["pt-a1:Alpha CP", "pt-b1:PC point"]), "B has both devices' points, not the hidden one", await pts(B));
-ok(await B.p.evaluate(() => !!localStorage.getItem("asap-area-th") && !localStorage.getItem("asap-area-us")), "B has A's Thailand drawn area, not the US one");
+ok(JSON.stringify(await pts(B)) === JSON.stringify(["pt-a1:Alpha CP", "pt-b1:PC point", "pt-us:US home"]), "B has both devices' points, the one saved on the US map too", await pts(B));
+ok(await B.p.evaluate(() => !!localStorage.getItem("asap-area-th") && !!localStorage.getItem("asap-area-us")), "B has A's Thailand and US drawn areas");
 ok(await B.p.evaluate(() => localStorage.getItem("osap-meas-unit")) === "mi", "device settings stay per device");
 ok(await B.p.evaluate(() => JSON.parse(localStorage.getItem("osap-ws")).list.length) === 1, "both Default workspaces became one");
 
-/* ---------- A gets B's point; the US point stays on A ---------- */
+/* ---------- A gets B's point ---------- */
 await synced(B);
 await synced(A);
 await reload(A);
-ok(JSON.stringify(await pts(A)) === JSON.stringify(["pt-a1:Alpha CP", "pt-b1:PC point", "pt-us:Hidden US"]), "A gets B's point and keeps its hidden one", await pts(A));
+ok(JSON.stringify(await pts(A)) === JSON.stringify(["pt-a1:Alpha CP", "pt-b1:PC point", "pt-us:US home"]), "A gets B's point", await pts(A));
 
 /* ---------- delete on A, edit on B ---------- */
 await A.p.evaluate(() => { const L = JSON.parse(localStorage.getItem("osap-atak-pts")).filter((p) => p.id !== "pt-a1"); localStorage.setItem("osap-atak-pts", JSON.stringify(L)); });
 await synced(A);
 await B.p.evaluate(() => { const L = JSON.parse(localStorage.getItem("osap-atak-pts")); L.find((p) => p.id === "pt-b1").n = "PC point edited"; localStorage.setItem("osap-atak-pts", JSON.stringify(L)); });
 await synced(B); await reload(B);
-ok(JSON.stringify(await pts(B)) === JSON.stringify(["pt-b1:PC point edited"]), "the point deleted on A is gone on B, B's edit kept", await pts(B));
+ok(JSON.stringify(await pts(B)) === JSON.stringify(["pt-b1:PC point edited", "pt-us:US home"]), "the point deleted on A is gone on B, B's edit kept", await pts(B));
 await synced(A); await reload(A);
-ok(JSON.stringify(await pts(A)) === JSON.stringify(["pt-b1:PC point edited", "pt-us:Hidden US"]), "B's edit reaches A, A's delete stays", await pts(A));
+ok(JSON.stringify(await pts(A)) === JSON.stringify(["pt-b1:PC point edited", "pt-us:US home"]), "B's edit reaches A, A's delete stays", await pts(A));
 
 /* ---------- a feature saves its old copy before the reload: the other device's new item is not lost ---------- */
 await A.p.evaluate(() => { const L = JSON.parse(localStorage.getItem("osap-atak-pts")); L.push({ id: "pt-a2", n: "New on A" }); localStorage.setItem("osap-atak-pts", JSON.stringify(L)); });
@@ -137,7 +137,7 @@ await synced(B);   // B now has pt-a2 waiting for its reload
 await synced(B);   // and a second sync while it waits (the 10 s timer does this) must not count it as held on B
 await B.p.evaluate(() => { const L = JSON.parse(localStorage.getItem("osap-atak-pts")); L.push({ id: "pt-b2", n: "New on B" }); localStorage.setItem("osap-atak-pts", JSON.stringify(L)); });
 await synced(B); await reload(B);
-ok(JSON.stringify(await pts(B)) === JSON.stringify(["pt-a2:New on A", "pt-b1:PC point edited", "pt-b2:New on B"]), "B keeps A's new point and its own after saving over the waiting change", await pts(B));
+ok(JSON.stringify(await pts(B)) === JSON.stringify(["pt-a2:New on A", "pt-b1:PC point edited", "pt-b2:New on B", "pt-us:US home"]), "B keeps A's new point and its own after saving over the waiting change", await pts(B));
 await synced(A); await reload(A);
 ok((await pts(A)).includes("pt-b2:New on B") && (await pts(A)).includes("pt-a2:New on A"), "and A has both", await pts(A));
 
@@ -168,7 +168,7 @@ ok(JSON.stringify(bws) === JSON.stringify(["North OP"]), "A's new workspace and 
 
 /* ---------- turning off keeps the data ---------- */
 await B.p.evaluate(() => OSAP_SYNC.off());
-ok(await B.p.evaluate(() => !localStorage.getItem("osap-sync") && JSON.parse(localStorage.getItem("osap-atak-pts")).length === 3), "turning sync off forgets the code and keeps what is saved");
+ok(await B.p.evaluate(() => !localStorage.getItem("osap-sync") && JSON.parse(localStorage.getItem("osap-atak-pts")).length === 4), "turning sync off forgets the code and keeps what is saved");
 if (!LIVE) ok(!JSON.stringify([...store.values()]).includes(shown.replace(/-/g, "")), "the code itself never reaches the relay");
 ok(A.errs.length === 0 && B.errs.length === 0, "no page errors", A.errs.concat(B.errs));
 

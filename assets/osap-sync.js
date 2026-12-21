@@ -13,8 +13,8 @@
    - What syncs: every workspace (its name) and its stores, the same stores a workspace holds (assets/osap-ws.js KEYS and the
      drawn areas): map points, My places folders, drawn areas and shapes, NAI/TAI, routes, rulers, imported shapes, viewsheds,
      drop zones, flight plans, site surveys, keyword watches, My work, medical, evacuation and comms plans, analyst entities and links. Not synced: photos (they stay on the device they were taken on),
-     device settings, caches, the current selection of a route or evacuation plan, watch hits, the hidden areas (the United
-     States drawn area and any item marked cc "us") and the hidden-areas lock.
+     device settings, caches, the current selection of a route or evacuation plan, watch hits, the hidden areas (the drawn
+     area and items of a country assets/osap-lock.js hides; none since 2026-10-18) and the hidden-areas lock.
    - Merge: each store is cut into units (each item with an id in a list, each entry of a keyed map, or the whole value),
      every unit carries the time it last changed, and the newest change to each unit wins. A delete leaves a marker so the
      item does not come back from the other device; markers are dropped after 60 days. Nothing is replaced wholesale.
@@ -200,22 +200,29 @@
   /* ---------- stores to units ---------- */
   /* never synced, even inside a workspace: the open selection, per-device watch state, the hidden areas */
   var NOSYNC = ["osap-route-cur", "osap-epe-cur", "asap-watch-hits", "asap-watch-seen", "asap-area-us", "asap-area-us-st"];
-  function hidden(x) { return !!x && typeof x === "object" && !Array.isArray(x) && String(x.cc || "").toLowerCase() === "us"; }
+  /* hide: the countries whose items stay on the device. Team workspace and team cases (assets/osap-team.js, osap-cases.js) keep
+     the default, the United States, as when it was hidden. Device sync passes the countries assets/osap-lock.js hides now (none
+     since 2026-10-18): with "us" fixed here, a point saved on the US map never reached the analyst's other devices (Shane
+     2026-11-05: "doesnt seem to be syncing to my phone"). */
+  var HIDE_DEFAULT = ["us"];
+  function hidden(x, hide) { return !!x && typeof x === "object" && !Array.isArray(x) && (hide || HIDE_DEFAULT).indexOf(String(x.cc || "").toLowerCase()) >= 0; }
+  /* NOSYNC for a given hide list: the drawn areas of the hidden countries instead of the United States' */
+  function nosyncFor(hide) { return NOSYNC.slice(0, 4).concat([].concat.apply([], (hide || HIDE_DEFAULT).map(function (c) { return ["asap-area-" + c, "asap-area-" + c + "-st"]; }))); }
   function plain(x) { return !!x && typeof x === "object" && !Array.isArray(x); }
   function idOf(x) { return plain(x) && (typeof x.id === "string" && x.id && x.id.length <= 200 ? x.id : typeof x.id === "number" && isFinite(x.id) ? String(x.id) : null); }
   function idList(a) { var seen = {}; return Array.isArray(a) && a.every(function (x) { var i = idOf(x); if (i == null || seen["$" + i]) return false; seen["$" + i] = 1; return true; }); }
   function mapLike(o) { return plain(o) && Object.keys(o).every(function (k) { return plain(o[k]); }); }
   /* one store (its raw text) as {path: value}; "~" says how to put it back together */
-  function split(raw) {
+  function split(raw, hide) {
     var v, u = {};
     try { v = JSON.parse(raw); } catch (e) { u["~"] = "s"; u[""] = raw; return u; }
-    if (idList(v)) { u["~"] = "a"; v.forEach(function (x) { if (!hidden(x)) u["[" + idOf(x)] = x; }); return u; }
+    if (idList(v)) { u["~"] = "a"; v.forEach(function (x) { if (!hidden(x, hide)) u["[" + idOf(x)] = x; }); return u; }
     if (plain(v)) {
       var kinds = {};
       Object.keys(v).forEach(function (p) {
         var pv = v[p];
-        if (Array.isArray(pv) && idList(pv)) { kinds[p] = "a"; pv.forEach(function (x) { if (!hidden(x)) u["." + p + "[" + idOf(x)] = x; }); }
-        else if (mapLike(pv)) { kinds[p] = "m"; Object.keys(pv).forEach(function (k) { if (!hidden(pv[k])) u["." + p + "{" + k] = pv[k]; }); }
+        if (Array.isArray(pv) && idList(pv)) { kinds[p] = "a"; pv.forEach(function (x) { if (!hidden(x, hide)) u["." + p + "[" + idOf(x)] = x; }); }
+        else if (mapLike(pv)) { kinds[p] = "m"; Object.keys(pv).forEach(function (k) { if (!hidden(pv[k], hide)) u["." + p + "{" + k] = pv[k]; }); }
         else { kinds[p] = "v"; u["." + p] = pv; }
       });
       u["~"] = { o: kinds }; return u;
@@ -223,7 +230,7 @@
     u["~"] = "v"; u[""] = v; return u;
   }
   /* units back to the store's text. local = this device's text (keeps its order, and keeps the hidden items it holds) */
-  function join(u, local) {
+  function join(u, local, hide) {
     var kind = u["~"], lv = null;
     if (kind === undefined) return null;
     if (kind === "s") return typeof u[""] === "string" ? u[""] : "";
@@ -233,7 +240,7 @@
       var out = [], used = Object.create(null);
       (Array.isArray(old) ? old : []).forEach(function (x) {
         var i = idOf(x);
-        if (i != null && hidden(x)) { out.push(x); return; }
+        if (i != null && hidden(x, hide)) { out.push(x); return; }
         if (i != null && u[pre + i] !== undefined && !used[i]) { out.push(u[pre + i]); used[i] = 1; }
       });
       Object.keys(u).forEach(function (k) { if (k.indexOf(pre) === 0) { var i = k.slice(pre.length); if (!used[i] && (pre !== "[" || k[0] === "[")) { out.push(u[k]); used[i] = 1; } } });
@@ -241,7 +248,7 @@
     }
     function map(pre, old) {
       var out = Object.create(null);
-      if (plain(old)) Object.keys(old).forEach(function (k) { if (hidden(old[k])) out[k] = old[k]; else if (u[pre + k] !== undefined) out[k] = u[pre + k]; });
+      if (plain(old)) Object.keys(old).forEach(function (k) { if (hidden(old[k], hide)) out[k] = old[k]; else if (u[pre + k] !== undefined) out[k] = u[pre + k]; });
       Object.keys(u).forEach(function (k) { if (k.indexOf(pre) === 0) { var i = k.slice(pre.length); if (!Object.prototype.hasOwnProperty.call(out, i)) out[i] = u[k]; } });
       return out;
     }
@@ -259,14 +266,15 @@
     return null;
   }
   /* the stores of every workspace as units: "W|<ws>" names a workspace, "S|<ws>|<store>|<path>" is a unit of one of its stores */
-  function unitsOf(wsList, storesOf, synced) {
+  function unitsOf(wsList, storesOf, synced, hide) {
+    var NS = hide ? nosyncFor(hide) : NOSYNC;
     var L = {};
     wsList.forEach(function (w) {
       L["W|" + w.id] = { name: w.name, created: w.created || 0 };
       var S = storesOf(w.id);
       Object.keys(S).forEach(function (k) {
-        if (!synced(k) || NOSYNC.indexOf(k) >= 0 || typeof S[k] !== "string") return;
-        var u = split(S[k]);
+        if (!synced(k) || NS.indexOf(k) >= 0 || typeof S[k] !== "string") return;
+        var u = split(S[k], hide);
         Object.keys(u).forEach(function (p) { L["S|" + w.id + "|" + k + "|" + p] = u[p]; });
       });
     });
@@ -303,14 +311,14 @@
     return M;
   }
   /* the stores of one workspace as merged, with this device's texts to keep order and hidden items */
-  function storesFrom(M, ws, localStores) {
+  function storesFrom(M, ws, localStores, hide) {
     var by = {}, out = {};
     Object.keys(M).forEach(function (uk) {
       if (uk.slice(0, 2) !== "S|" || M[uk].d) return;
       var p = parseUk(uk); if (p.ws !== ws) return;
       (by[p.store] = by[p.store] || {})[p.path] = M[uk].v;
     });
-    Object.keys(by).forEach(function (k) { var s = join(by[k], localStores[k]); if (s != null) out[k] = s; });
+    Object.keys(by).forEach(function (k) { var s = join(by[k], localStores[k], hide); if (s != null) out[k] = s; });
     return out;
   }
   /* buckets: which event carries a unit */
@@ -379,7 +387,7 @@
 
   var core = { hex: hex, unhex: unhex, sign: sign, verify: verify, okPub: okPub, pubOf: pubOf, newCode: newCode, cleanCode: cleanCode, showCode: showCode, keys: keys, dtag: dtag, seal: seal, open: open, event: event, checkEvent: checkEvent,
     split: split, join: join, unitsOf: unitsOf, parseUk: parseUk, stamp: stamp, merge: merge, newer: newer, storesFrom: storesFrom, buckets: buckets, fromBucket: fromBucket, trusted: trusted,
-    canon: canon, fp: fp, rand: rand, b2n: b2n, N: N, hidden: hidden, plain: plain, NOSYNC: NOSYNC, NB: NB, RELAYS: RELAYS, relayReq: relayReq, relayPub: relayPub, tagOf: tagOf };
+    canon: canon, fp: fp, rand: rand, b2n: b2n, N: N, hidden: hidden, nosyncFor: nosyncFor, plain: plain, NOSYNC: NOSYNC, NB: NB, RELAYS: RELAYS, relayReq: relayReq, relayPub: relayPub, tagOf: tagOf };
 
   /* ================= the page ================= */
   function boot() {
@@ -432,7 +440,9 @@
       "osap-cp-checks", "osap-cp-traffic", "osap-cp-intf", "osap-cp-loadout", "osap-cp-chan", "osap-cp-comsec", "osap-cp-contacts", "osap-cp-sats", "osap-an-ent", "osap-an-links", "osap-an-auto-rej",
       "osap-places", "osap-rulers", "osap-draw", "osap-dz", "osap-flights", "osap-surveys", "osap-rb"];   /* the same as assets/osap-ws.js KEYS */
     var AREA = /^asap-area-[a-z]{2,3}(-st)?$/;
-    function synced(k) { return (W.OSAP_WS && W.OSAP_WS.scoped ? W.OSAP_WS.scoped(k) : WSKEYS.indexOf(k) >= 0 || AREA.test(k)) && NOSYNC.indexOf(k) < 0; }
+    /* the countries kept on this device: those assets/osap-lock.js hides now (none since 2026-10-18), read at each use */
+    function hide() { var L = W.OSAP_LOCK && W.OSAP_LOCK.list ? W.OSAP_LOCK.list() : []; return (Array.isArray(L) ? L : []).map(function (c) { return String(c).toLowerCase(); }); }
+    function synced(k) { return (W.OSAP_WS && W.OSAP_WS.scoped ? W.OSAP_WS.scoped(k) : WSKEYS.indexOf(k) >= 0 || AREA.test(k)) && nosyncFor(hide()).indexOf(k) < 0; }
     function reg() { var r = json(raw("osap-ws"), null); return r && Array.isArray(r.list) && r.list.length ? r : null; }
     function liveStores() { var o = {}; try { for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (k && synced(k)) { var v = raw(k); if (v != null) o[k] = v; } } } catch (e) {} return o; }
     function blob(id) { var d = json(raw("osap-ws-data-" + id), null); return d && plain(d.keys) ? d.keys : {}; }
@@ -503,7 +513,7 @@
         var r = reg(); if (!r) throw new Error("no workspaces yet");
         if (st.first) adopt(r, R);
         r = reg();
-        var L = unitsOf(r.list, storesOf(r), synced), S = stamp(L, st.O, st.M, now, st.first && !c.made);
+        var L = unitsOf(r.list, storesOf(r), synced, hide()), S = stamp(L, st.O, st.M, now, st.first && !c.made);
         var M = merge([st.M, S, R], now);
         /* a workspace open here that another device deleted stays, and comes back on the other device */
         var back = false;
@@ -515,7 +525,7 @@
         st.M = M; st.first = false; st.O = {};
         /* "held" is what is really stored here, not writes still waiting for the reload: a waiting item the page then
            saves over (its old copy, without that item) was never here, so it is not counted as deleted here */
-        var Lb = unitsOf(r.list, function (id) { return id === r.active ? liveStores() : blob(id); }, synced);
+        var Lb = unitsOf(r.list, function (id) { return id === r.active ? liveStores() : blob(id); }, synced, hide());
         Object.keys(S).forEach(function (uk) { if (!S[uk].d && uk in Lb) st.O[uk] = { t: S[uk].t, h: fp(canon(Lb[uk])) }; });
         /* publish the buckets the relays do not already hold, and this device's name */
         var B = buckets(M), out = [], at = Math.floor(now / 1000), sizes = 0, big = 0;
@@ -564,13 +574,13 @@
       var keysP = {};
       list.forEach(function (w) {
         /* the open workspace is compared with what is really stored now (base), not with writes still waiting */
-        var live = w.id === r.active, base = live ? liveStores() : blob(w.id), here = live ? overlay(liveStores()) : base, want = storesFrom(M, w.id, here), out = {}, diff = 0;
+        var live = w.id === r.active, base = live ? liveStores() : blob(w.id), here = live ? overlay(liveStores()) : base, want = storesFrom(M, w.id, here, hide()), out = {}, diff = 0;
         Object.keys(base).forEach(function (k) { if (!synced(k)) out[k] = base[k]; });
         Object.keys(want).forEach(function (k) { out[k] = want[k]; });
         var all = {}; Object.keys(base).concat(Object.keys(out)).forEach(function (k) { all[k] = 1; });
         Object.keys(all).forEach(function (k) {
           if (!synced(k)) return;
-          var a = base[k] == null ? null : split(base[k]), b = out[k] == null ? null : split(out[k]);
+          var a = base[k] == null ? null : split(base[k], hide()), b = out[k] == null ? null : split(out[k], hide());
           if (canon(a) === canon(b)) { if (base[k] != null) out[k] = base[k]; else delete out[k]; return; }
           diff++;
           if (live) { var cur = raw(k); keysP[k] = { v: out[k] == null ? null : out[k], b: cur == null ? "" : fp(cur) }; }
