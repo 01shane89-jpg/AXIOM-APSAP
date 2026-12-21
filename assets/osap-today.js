@@ -421,13 +421,13 @@
     for (var i = 0; i < L.length; i++) { var st = L[i] && m.get(L[i]); if (st && (!best || st.n > best.n)) best = st; }
     return best;
   }
-  /* the most-carried story leads: stories that Story coverage holds, with a report in the last day, go first by how many
-     outlets carried them (its count, not Today's own grouping, which sees only the headlines on this page); the rest keep
-     their order */
+  /* the most-carried story leads (Shane 21 Dec: a 2-outlet story led over 10- and 7-outlet ones because only stories with a
+     report in the last day were ranked): every story goes by how many outlets carried it, Story coverage's count where it
+     holds the story (its 72-hour window, not Today's own grouping, which sees only the headlines on this page), else Today's
+     own source count; ties go to more separate voices, then the newest first order */
   function covSort(out) {
-    var now = Date.now();
-    out.forEach(function (s, i) { s.i = i; s.cov = covOf(s); var d = s.cov && Date.parse(String(s.cov.d || "").slice(0, 16) + ":00Z"); s.covN = s.cov && isFinite(d) && now - d <= 864e5 ? s.cov.n : 0; });
-    return out.sort(function (a, b) { return b.covN - a.covN || a.i - b.i; });
+    out.forEach(function (s, i) { s.i = i; s.cov = covOf(s); s.covN = s.cov ? s.cov.n : (s.n || 1); s.covV = s.cov && s.cov.v > 0 ? s.cov.v : s.covN; });
+    return out.sort(function (a, b) { return b.covN - a.covN || b.covV - a.covV || a.i - b.i; });
   }
   function covHtml(c) {
     var k = c.k || {}, n = c.n, parts = [], h = '<span class="tdcov"><span class="tdcovb" aria-hidden="true">';
