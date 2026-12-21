@@ -1,22 +1,14 @@
-/* Time zone indicator. A small live clock in the map header (after the data badge) and on the Today screen's date line, so the
-   reader always knows which zones the page's times are in: Zulu first, then the open area's local time and its UTC offset,
-   24-hour, for example "0607Z · 13:07 ICT · UTC+7". Local is the zone every "Zulu / local" time on the page uses
-   (OSAP_TIME.zone(): the country's main zone, or the U.S. state's). Tapping it shows the dates, the zone name and that rule.
-   It ticks on the minute and again whenever the page comes back into view. Every element with data-tzc is kept current:
-   data-tzc="date" adds the Zulu date (Today's date line). */
+/* Time zone indicator on the Today screen's date line: Zulu first, then the open area's local time and its UTC offset,
+   24-hour, for example "21 Dec 2026 0106Z · 08:06 ICT · UTC+7" (owner 21 Oct: a time zone indicator, "UTC +/- also").
+   Local is the zone every "Zulu / local" time on the page uses (OSAP_TIME.zone(): the country's main zone, or the U.S.
+   state's). On the map the clock is the readout strip's (assets/osap-atak.js: local time at the grid with its zone letter
+   and UTC offset, then Zulu); the map header has no clock of its own, as it has no room on laptops or phones.
+   It ticks on the minute and again whenever the page comes back into view. Every element with data-tzc is kept current;
+   data-tzc="date" adds the Zulu date. */
 (function () {
   if (window.OSAP_CLOCK || /[?&]watchscan=1/.test(location.search)) return;
   var css = document.createElement("style");
-  css.textContent =
-    ".tzw{position:relative;align-self:center;display:inline-flex;vertical-align:middle}" +
-    ".tzb{display:inline-flex;align-items:center;gap:6px;font:600 11px/1 'IBM Plex Mono',ui-monospace,monospace;font-variant-numeric:tabular-nums;color:var(--ink);" +
-    "background:none;border:1px solid var(--line);border-radius:999px;padding:4px 8px;cursor:pointer;min-height:24px;white-space:nowrap}" +
-    ".tzb .tzo{color:var(--accent,#1F5F8B)}.tzb .tzs{color:var(--muted)}" +
-    ".tzp{position:absolute;z-index:1200;top:calc(100% + 6px);left:0;width:min(320px,calc(100vw - 32px));background:var(--surface);color:var(--ink);" +
-    "border:1px solid var(--line);border-radius:8px;box-shadow:0 6px 24px rgba(0,0,0,.25);padding:10px 12px;font:400 12.5px/1.45 'IBM Plex Sans',system-ui,sans-serif;text-align:left;white-space:normal}" +
-    ".tzp table{border-collapse:collapse;margin:2px 0 6px}.tzp th{text-align:left;font-weight:600;padding:2px 10px 2px 0;vertical-align:top}" +
-    ".tzp td{padding:2px 0;font-family:'IBM Plex Mono',ui-monospace,monospace;font-variant-numeric:tabular-nums}.tzp p{margin:4px 0;color:var(--muted);font-size:11.5px}" +
-    "@media (max-width:700px){#tzind .tzab{display:none}}";
+  css.textContent = "[data-tzc] .tzo{color:var(--accent,#1F5F8B);font-weight:600}[data-tzc] .tzs{color:var(--muted)}";
   document.head.appendChild(css);
 
   function T() { return window.OSAP_TIME || null; }
@@ -73,49 +65,12 @@
     var loc = n.tz === "UTC" ? "" : '<span class="tzs">·</span> <span class="tzl">' + n.l.hour + ":" + n.l.minute + (n.abbr ? '<span class="tzab"> ' + esc(n.abbr) + "</span>" : "") + "</span> ";
     return d + '<span class="tzz">' + n.z.hour + n.z.minute + "Z</span> " + loc + '<span class="tzs">·</span> <span class="tzo">' + esc(n.offTxt) + "</span>";
   }
-  function panelHtml(n) {
-    function row(h, p, extra) { return "<tr><th>" + esc(h) + "</th><td>" + esc(p.weekday + " " + p.day + " " + p.month + " " + p.year + " " + p.hour + ":" + p.minute) + (extra ? " " + esc(extra) : "") + "</td></tr>"; }
-    return "<table>" + row("Zulu", n.z, "Z (UTC+0)") + (n.tz === "UTC" ? "" : row(n.area, n.l, (n.abbr ? n.abbr + ", " : "") + n.offTxt)) + "</table>" +
-      "<p>Zone: " + esc(n.tz) + ". Every time in the app is 24-hour, Zulu first and then this local time.</p>" +
-      "<p>A country with more than one zone uses its main one here; the Weather panel's sun and moon tables use the zone at the map centre.</p>";
-  }
-
-  var panel = null;
-  function chip() {
-    var w = document.createElement("span"); w.className = "tzw"; w.id = "tzind";
-    w.innerHTML = '<button type="button" class="tzb" data-tzc aria-expanded="false" aria-haspopup="dialog"></button>';
-    w.firstChild.addEventListener("click", function (e) { e.stopPropagation(); toggle(w); });
-    return w;
-  }
-  function toggle(w) {
-    var b = w.firstChild;
-    if (panel && panel.parentNode === w) { close(); return; }
-    close();
-    panel = document.createElement("div"); panel.className = "tzp"; panel.setAttribute("role", "dialog"); panel.setAttribute("aria-label", "Time zones");
-    panel.innerHTML = panelHtml(now()); w.appendChild(panel); b.setAttribute("aria-expanded", "true");
-  }
-  function close() {
-    if (!panel) return;
-    var b = panel.parentNode && panel.parentNode.firstChild; if (b && b.setAttribute) b.setAttribute("aria-expanded", "false");
-    panel.remove(); panel = null;
-  }
-  document.addEventListener("click", function (e) { if (panel && !panel.contains(e.target)) close(); });
-  document.addEventListener("keydown", function (e) { if (e.key === "Escape") close(); });
-
-  /* in the map header right after the data badge (or the OSAP name before the badge has mounted) */
-  function mount() {
-    var hdr = document.querySelector("header"); if (!hdr || document.getElementById("tzind")) return;
-    var after = document.getElementById("osap-health") || hdr.querySelector(".brand"), c = chip();
-    if (after && after.parentNode === hdr) hdr.insertBefore(c, after.nextSibling); else hdr.insertBefore(c, hdr.firstChild);
-  }
   function draw() {
-    mount();
     var n = now(), lab = label(n);
     Array.prototype.forEach.call(document.querySelectorAll("[data-tzc]"), function (el) {
       el.innerHTML = html(n, el.getAttribute("data-tzc") === "date"); el.classList.add("tzd");
       el.title = lab; el.setAttribute("aria-label", lab);
     });
-    if (panel) panel.innerHTML = panelHtml(n);
   }
   /* tick on the minute boundary, so the clock never runs a minute behind */
   var timer = 0;
@@ -126,6 +81,6 @@
   document.addEventListener("visibilitychange", function () { if (!document.hidden) { draw(); schedule(); } });
   /* Today redraws its date line: fill a fresh data-tzc span (only one not yet drawn, so this never loops) */
   if (window.MutationObserver) new MutationObserver(function () {
-    if (document.querySelector("[data-tzc]:not(.tzd)") || !document.getElementById("tzind")) draw();
+    if (document.querySelector("[data-tzc]:not(.tzd)")) draw();
   }).observe(document.body, { childList: true, subtree: true });
 })();
