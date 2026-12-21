@@ -369,6 +369,10 @@ tests/today_new_dedupe_smoke.mjs
 tests/today_alerts_smoke.mjs
 # Today on a country settles once drawn and a phone can still tap: it redrew itself every 60 ms (owner 2026-12-21: "No buttons work at all")
 tests/today_render_loop_smoke.mjs
+# Today gets newer data: its Refresh button, and by itself after 30 minutes away (QA note 2026-12-21: "Data is not refreshing")
+tests/today_refresh_smoke.mjs
+# a Today story opens as a full-page report; on World it lists the outlets behind the count (owner and QA note 2026-12-21)
+tests/today_report_page_smoke.mjs
 tests/press_smoke.mjs
 # hold to confirm for actions that cannot be undone, button to progress for long jobs, still logo and real bar on the loading screen (assets/osap-hold.js)
 tests/hold_smoke.mjs

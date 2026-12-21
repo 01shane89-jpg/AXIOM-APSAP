@@ -477,7 +477,7 @@
        no time to answer a tap (owner 2026-12-21: "No buttons work at all"; tests/today_render_loop_smoke.mjs) */
     if (CC !== "ww" && window.OSAP_THREADSQ && !toolsAsked["t" + CC]) { toolsAsked["t" + CC] = 1; window.OSAP_THREADSQ.load(CC, function () { if (open) renderSoon(); }); }
     if (CC !== "ww" && window.OSAP_LEDGERQ && !toolsAsked["l" + CC]) { toolsAsked["l" + CC] = 1; window.OSAP_LEDGERQ.load(CC, function () { if (open) renderSoon(); }); }
-    var h = '<section class="tdcard tdnews"><div class="tdh"><h2>Top stories</h2><span class="tdcount">' + (w && w.asof && S.some(function (x) { return x.rec && x.rec.news; }) ? "news read " + esc(when(w.asof)) + (E ? E.ageNote(w.asof, 120) : "") : "") + "</span>" + (S.length > 1 ? sortHtml() : "") + "</div>";
+    var h = '<section class="tdcard tdnews"><div class="tdh"><h2>Top stories</h2><span class="tdcount">' + (w && w.asof && S.some(function (x) { return x.rec && x.rec.news; }) ? "news read " + esc(when(w.asof)) + (E ? E.ageNote(w.asof, 120) : "") : "") + "</span>" + (S.length > 1 ? sortHtml() : "") + (window.OSAP_REFRESH ? '<button type="button" class="tdlink tdrefresh" data-tdrefresh title="Get the newest news, alerts and weather">Refresh</button>' : "") + "</div>";
     /* no headline for this country in the last 24 hours: say so, and offer its older items and nearby countries' news
        (assets/osap-empty.js) instead of a blank card or an old list presented as today's */
     var newest = -Infinity;
@@ -575,6 +575,13 @@
     var rp = page.querySelector("#td-rp"); if (rp) rp.innerHTML = "";
     if (!keepToday && pageBack && pageBack.isConnected) try { pageBack.focus(); } catch (e) {}
   }
+  /* Who carried it: the outlets behind the coverage count, each with its headline and link (Story coverage's own list,
+     assets/osap-coverage.js). The page said "40 outlets" and then "Related reports (0)" on World, whose records hold one
+     headline a story, so the count had nothing behind it (QA note 2026-12-21). Folded, so the report stays near the top. */
+  function carriedHtml(c) {
+    var Q = window.OSAP_COVERAGEQ, n = c && c.src ? c.src.length : 0; if (!Q || !Q.rows || !n) return "";
+    return '<details class="cvsrc tdpgsrc"><summary>Who carried it: ' + (c.n > n ? n + " of " + c.n : n) + " outlets</summary><ul>" + Q.rows(c) + "</ul></details>";
+  }
   function pageOpen(id, s) {
     var T = window.TSAP; if (!T || !T.select) return;
     if (!page) {
@@ -603,7 +610,7 @@
     var top = page.querySelector(".tdpgtop");
     /* a grouped story's headline is the story's; the report below is its first outlet's, under that outlet's own words */
     var rec = (T.records || []).filter(function (r) { return r.id === id; })[0], own = s && rec && String(rec.title || "").trim() !== String(s.title || "").trim();
-    top.innerHTML = s ? (own ? '<h1 class="tdpgh">' + esc(s.title) + "</h1>" : "") + (s.cov ? covHtml(s.cov) : "") + (isFinite(s.ti) ? toolsHtml(s, s.ti) : "") +
+    top.innerHTML = s ? (own ? '<h1 class="tdpgh">' + esc(s.title) + "</h1>" : "") + (s.cov ? covHtml(s.cov) : "") + (isFinite(s.ti) ? toolsHtml(s, s.ti) : "") + carriedHtml(s.cov) +
       (own ? '<p class="tdpgfrom">One outlet\'s report on this story:</p>' : "") : "";
     top.hidden = !top.innerHTML;
     var rp = page.querySelector("#td-rp"); rp.hidden = false;
@@ -809,6 +816,7 @@
     "#td-page .tdpg{max-width:860px;margin:0 auto;padding:0 16px 40px}#td-page .tdpgbar{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:8px;padding:10px 0;background:var(--bg,var(--surface));border-bottom:1px solid var(--line)}" +
     "#td-page .tdpgback{min-height:40px;padding:6px 14px;font:inherit;font-size:14px;font-weight:600;border:1px solid var(--accent,#1f5f99);border-radius:20px;background:var(--surface,#fff);color:var(--accent,#1f5f99);cursor:pointer}" +
     "#td-page .tdpgh{font-size:26px;line-height:1.2;margin:4px 0 8px}#td-page .tdpgfrom{margin:14px 0 0;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}@media (max-width:560px){#td-page .tdpgh{font-size:21px}}" +
+    "#td-page .tdpgsrc{margin:12px 0 0}#td-page .tdpgsrc>summary{font-size:14px;font-weight:600;min-height:40px;padding-top:9px}#td-page .tdpgsrc>ul>li{padding:5px 0;font-size:13.5px;overflow-wrap:anywhere}" +
     "#td-page .tdpgtop{margin:12px 0 0}#td-page .tdpgtop .tdcov{display:block}#td-page #td-rp{margin-top:12px;border:0;padding:0;background:none}#td-page #td-rp .pkgt{font-size:24px;line-height:1.25}#td-page #td-rp .pkgpic img{max-height:420px;object-fit:cover}" +
     "@media (max-width:560px){#td-page .tdpg{padding:0 12px 32px}#td-page #td-rp .pkgt{font-size:20px}}" +
     ".tdacts{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.tdtool{min-height:32px;padding:4px 10px;font:inherit;font-size:12.5px;font-weight:600;border:1px solid var(--accent,#1f5f99);border-radius:16px;background:var(--surface,#fff);color:var(--accent,#1f5f99);cursor:pointer}" +
@@ -858,6 +866,7 @@
     ".tdday{display:flex;flex-direction:column;align-items:center;text-align:center;border:1px solid var(--line);border-radius:8px;padding:6px 2px;font-size:12px;font-variant-numeric:tabular-nums}" +
     ".tdday.tdwarn{border-color:var(--near,#c80);box-shadow:inset 0 -3px 0 var(--near,#c80)}.tddn{font-weight:600}.tddi{font-size:20px}.tddr{color:var(--muted);font-size:11px}" +
     ".tdwxnote{margin:8px 0 0;font-weight:600;font-size:13px}" +
+    ".tdh .tdrefresh{min-height:32px;padding:3px 10px;font-size:12px}@media (pointer:coarse){.tdh .tdrefresh{min-height:40px;font-size:14px}}" +
     ".tdlinks{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}.tdlink{min-height:36px;padding:4px 10px;font-size:13px}" +
     ".tdadv{display:flex;gap:10px;align-items:center;text-decoration:none;color:inherit;border-radius:8px;padding:8px 10px;margin-bottom:8px;border:1px solid var(--line)}" +
     ".tdlvl{font-weight:700;border-radius:6px;padding:4px 8px;white-space:nowrap;color:#fff;background:#4a6b8a}" +
@@ -913,6 +922,7 @@
       b = t.closest("[data-loc]"); if (b) { if (window.OSAP_LOC) window.OSAP_LOC.use(); return; }
       b = t.closest("[data-acct]"); if (b) { if (window.OSAP_TIER) window.OSAP_TIER.open(); return; }
       b = t.closest("[data-tdset]"); if (b) { e.stopPropagation(); if (window.OSAP_TIDY) window.OSAP_TIDY.settings(b); return; }
+      b = t.closest("[data-tdrefresh]"); if (b) { b.disabled = true; b.textContent = "Refreshing…"; window.OSAP_REFRESH(); return; }
       b = t.closest("[data-tdtool]"); if (b) { toolGo(b); return; }
       b = t.closest("[data-tdplans]"); if (b) { if (window.OSAP_TIER && window.OSAP_TIER.open) window.OSAP_TIER.open(); return; }
       b = t.closest("[data-go]"); if (b) { go(b.getAttribute("data-go")); return; }
@@ -963,9 +973,20 @@
     if (was === "1" || (was == null && !homeMap())) show();
     lsSet("osap-last-cc", CC);
     var awayAt = 0;
+    /* The news, alerts and weather files are read once, when the page loads. A phone keeps the app alive in the background, so
+       coming back hours later showed the same headlines and nothing on Today could change them (QA note 2026-12-21: "Data is not
+       refreshing"). Back after 30 minutes or more with Today open, it gets the newest files and reloads, unless there is no
+       signal or something is open or half typed; the Refresh button beside "news read" does the same at any time. */
+    function idle() {
+      if (!open || document.visibilityState === "hidden" || navigator.onLine === false || (page && !page.hidden)) return false;
+      var seen = function (e) { return e.getClientRects().length > 0; };
+      if (Array.prototype.some.call(document.querySelectorAll("[role=dialog],dialog[open],#thv,#ldv"), seen)) return false;
+      return !Array.prototype.some.call(document.querySelectorAll("textarea,input:not([type]),input[type=text],input[type=search],input[type=email],input[type=password]"), function (e) { return e.value && e.value !== e.defaultValue && seen(e); });
+    }
     document.addEventListener("visibilitychange", function () {
       if (document.visibilityState === "hidden") { awayAt = Date.now(); return; }
       if (awayAt && Date.now() - awayAt >= AWAY && !open && !homeMap() && !document.querySelector("#wk:not([hidden]),#watchdlg:not([hidden])")) show();
+      else if (awayAt && Date.now() - awayAt >= AWAY && window.OSAP_REFRESH && idle()) window.OSAP_REFRESH(idle);
       awayAt = 0;
     });
   }

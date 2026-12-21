@@ -65,6 +65,35 @@ async function run(label, opts) {
   ok(errors.length === 0, `${label}: no page errors` + (errors.length ? ": " + errors.join(" | ") : ""));
   await ctx.close();
 }
+/* World holds one headline a story, so its page used to say "40 outlets" with nothing behind the number and "Related reports (0)"
+   (QA note 2026-12-21): the page lists the outlets that carried the story, each with its own link */
+async function world(label, opts) {
+  const ctx = await browser.newContext({ serviceWorkers: "block", ...opts });
+  await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.abort());
+  await ctx.addInitScript(() => { try { localStorage.setItem("osap-home", "today"); } catch (e) {} });
+  const p = await ctx.newPage(); const errors = []; p.on("pageerror", (e) => errors.push(e.message));
+  await p.goto(base + "#ww/timeline", { waitUntil: "domcontentloaded" });
+  await p.waitForFunction(() => window.OSAP_TODAY && window.TSAP && window.TSAP.records.some((r) => r.news), null, { timeout: 90000 });
+  await p.evaluate(() => { if (!window.OSAP_TODAY.isOpen()) window.OSAP_TODAY.show(); });
+  await p.waitForFunction(() => document.querySelector(".tdnews .tdst .tdcov"), null, { timeout: 60000 }).catch(() => {});
+  await p.waitForTimeout(2500);
+  const r = await p.evaluate(() => {
+    const a = [...document.querySelectorAll(".tdnews .tdst")].find((x) => x.querySelector(".tdcov") && x.querySelector("button.tdsth")); if (!a) return null;
+    const n = parseInt(a.querySelector(".tdcovt b").textContent, 10); a.querySelector("button.tdsth").click();
+    const d = document.querySelector("#td-page:not([hidden]) .tdpgsrc"), g = document.getElementById("td-page"); if (!d) return { n };
+    const links = [...d.querySelectorAll("li > a[href^=http]")]; const wasOpen = d.open; d.open = true;
+    return { n, sum: d.querySelector("summary").textContent, links: links.length, uniq: new Set(links.map((x) => x.href)).size, wasOpen, sx: g.scrollWidth - g.clientWidth };
+  });
+  ok(r && r.links >= Math.min(r.n, 2) && r.uniq === r.links, `${label}: the page lists who carried the story, each with its link (${r ? r.links || 0 : 0} links, ${r ? r.n : 0} outlets counted)`);
+  ok(r && r.sum && r.sum.includes(String(r.n)), `${label}: its heading says how many of the counted outlets are listed ("${r && r.sum}")`);
+  ok(r && r.wasOpen === false, `${label}: the list starts folded, so the report stays near the top`);
+  ok(r && r.sx <= 1, `${label}: nothing scrolls sideways with it open`);
+  ok(errors.length === 0, `${label}: no page errors` + (errors.length ? ": " + errors.join(" | ") : ""));
+  if (process.env.SHOTS) await p.screenshot({ path: `${process.env.SHOTS}/today-report-page-${label.replace(" ", "-")}.png` });
+  await ctx.close();
+}
+await world("World desktop", { viewport: { width: 1920, height: 958 } });
+await world("World phone", { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
 await run("desktop", { viewport: { width: 1440, height: 900 } });
 await run("phone", { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
 await browser.close(); server.close();
