@@ -1,4 +1,4 @@
-// Headless check of the way in and out of a conflict tab (assets/osap-conflicts.js leave/syncBack, Shane 2026-10-20: hard to
+// Headless check of the way in and out of a conflict tab (assets/osap-conflicts.js leave/syncBack, owner 2026-10-20: hard to
 // move between the Deep South view and plain Thailand; the open conflict could not be turned off in Data sets; Malaysia kept
 // Thailand's Deep South tab open). With a conflict tab open, a "‹ Thailand" link sits before the title and the country picker
 // names the tab as a sub-area ("Thailand › Deep South"); the link, picking plain Thailand, or tapping the open conflict's Data

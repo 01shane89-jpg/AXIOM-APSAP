@@ -685,7 +685,7 @@
     if ((String(q) ? "?" + q : "") === location.search) location.reload();
   }
 
-  /* ---------- the way back to the country (Shane 2026-10-20: hard to move between the Deep South view and plain Thailand) ----------
+  /* ---------- the way back to the country (owner 2026-10-20: hard to move between the Deep South view and plain Thailand) ----------
      While a conflict tab is open: a "‹ Thailand" link sits before the header title, and the country picker names the tab as a
      sub-area of its country ("Thailand › Deep South"). Picking the plain country in the picker, tapping the link, or tapping the
      open conflict's row in Data sets again closes the tab and gives back the view that was open before it; picking a sub-area
@@ -727,6 +727,8 @@
     var wo = pc.querySelector('option[value="' + want + '"]');
     // the picker button over the drop-down (assets/osap-cpick.js) relabels on a "selected" attribute change; a value set alone
     // fires nothing
+    // with no tab open only a stale sub-area is put back to the country: a US state (st:CO) or other choice stays as it is
+    if (!active && !/^cfsub:/.test(pc.value)) wo = null;
     if (wo && pc.value !== want) { Array.prototype.forEach.call(pc.querySelectorAll("option[selected]"), function (o) { o.defaultSelected = false; }); wo.defaultSelected = true; pc.value = want; }
   }
   D.addEventListener("click", function (e) {
@@ -1357,7 +1359,7 @@
       addTabs(); addMenu();
       var v = hashView(), m = absorbed(), here = conflictsHere().map(function (x) { return "cf-" + x.id; });
       /* the country chips and picker keep the open tab in the address when they switch country: a conflict that is not this
-         country's opens the country's own view instead (Shane 2026-10-20: Malaysia showed Thailand's Deep South) */
+         country's opens the country's own view instead (owner 2026-10-20: Malaysia showed Thailand's Deep South) */
       if (/^cf-/.test(v) && here.indexOf(v) < 0) { try { history.replaceState(null, "", location.pathname + location.search + "#" + (cc() === "th" ? "" : cc() + "/") + "timeline"); } catch (e) {} v = "timeline"; }
       if (/^cf-/.test(v) && byId(v.slice(3))) activate(v.slice(3)); else if (m[v] || m[D.documentElement.getAttribute("data-view")]) activate(m[v] || m[D.documentElement.getAttribute("data-view")]);
       // anything that still opens a taken-over layer (an alert, a saved link, the timeline) opens its conflict tab instead
