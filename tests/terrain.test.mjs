@@ -141,7 +141,7 @@ const idx = (g, eM, nM) => (g.half - Math.round(nM / g.cell)) * g.n + g.half + M
   ok(Number.isNaN(VS.slope(h, 1)[idx(h, 30, 0)]), "slope: next to a gap in the data it is unknown (NaN)");
 }
 
-/* 9. trees (Shane 2026-11-07): a 20 m high wood 600-900 m east on flat ground. With trees on, ground behind the wood is
+/* 9. trees (owner 2026-11-07): a 20 m high wood 600-900 m east on flat ground. With trees on, ground behind the wood is
       "hidden by trees" (class 4, not terrain-masked), ground in front and the wood's own near edge stay visible, a tall enough
       target shows over the tops, and trees off gives the bare-ground answer. The observer's own cell is never counted. */
 {

@@ -194,7 +194,7 @@
       });
     });
   }
-  /* ---------- trees (assets/terrain/canopy.js, Shane 2026-11-07) ----------
+  /* ---------- trees (assets/terrain/canopy.js, owner 2026-11-07) ----------
      Tree heights are put on the grid once (g.V) and the engine is told per run whether to use them (o.trees), so switching
      Include trees on and off never downloads anything again. Where the elevation is bare-ground LiDAR (half or more of the
      points checked) the full tree height stands on the ground. Elsewhere the elevation is a satellite radar surface

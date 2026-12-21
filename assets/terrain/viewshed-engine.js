@@ -20,7 +20,7 @@
    No data: once a ray has crossed ground with no elevation value, a point beyond is UNKNOWN unless the known ground already
    hides it (unknown ground can only hide more). A point with no value itself is UNKNOWN. Unknown is never "not visible".
 
-   Trees (Shane 2026-11-07, "in terrain viewshed we need to account for vegetation"): the grid may carry V, the height of the
+   Trees (owner 2026-11-07, "in terrain viewshed we need to account for vegetation"): the grid may carry V, the height of the
    trees standing on each cell in metres (0 where there are none). With o.trees on, ground + trees blocks the view, while the
    target stays at ground + target height (someone under the trees is hidden by the trees in front of them, not by the
    crown of their own cell). The observer's own cell is never sampled, so the observer is not buried in its own tree.

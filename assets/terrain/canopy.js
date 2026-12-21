@@ -1,4 +1,4 @@
-/* AXIOM OSAP tree heights for Terrain analysis (Shane 2026-11-07: "in terrain viewshed we need to account for vegetation").
+/* AXIOM OSAP tree heights for Terrain analysis (owner 2026-11-07: "in terrain viewshed we need to account for vegetation").
    Source: Meta and World Resources Institute, High Resolution Canopy Height Maps (Tolan et al. 2024), a global 1 m canopy
    height map made from Maxar satellite pictures taken 2009 to 2020 (most 2018 to 2020), CC BY 4.0. Read here from the
    publisher's own downsampled copy on AWS Open Data (alsgedi_global_v6_float_epsg4326_v3_10deg, 1/4000 degree, about 28 m):
