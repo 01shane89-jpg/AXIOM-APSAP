@@ -78,6 +78,15 @@ export const BUSINESS = {
   org: { name: "Organization", intervals: ["year"], base: 12000, included: 25, extraSeat: 400, minSeats: 25, maxSeats: 500 },
   pilot: { name: "Paid pilot", intervals: ["once"], price: 2500, days: 60, seats: 25, credit: 2500, creditDays: 30 },
 };
+// What Team, Organization and pilot seats get beyond Full that is about service, not features (Shane 2026-12-21, thread "Make the
+// Team plan worth $39 a seat", picked "extras only": Full stays usable for work as the terms say). Priority support: business plans
+// are answered first, aiming for 1 business day (Monday to Friday, US Pacific time). Invoice or purchase order: a team that cannot
+// pay by card asks by email; we send an invoice by hand. Nothing is charged from the page this way.
+export const SUPPORT = {
+  email: "support@axiom-intelligence-systems.com",
+  business: "Priority support: we aim to answer within 1 business day (Monday to Friday, US Pacific time).",
+  invoice: "Need to pay by invoice or purchase order instead of a card? Ask us and we will send one.",
+};
 // the launch offer: the first 10 Team or Organisation customers get 30% off their first year in return for a short testimonial
 export const LAUNCH = { percent: 30, customers: 10, plans: ["team", "org"] };
 // a seat stays open this many days past the paid-through date, so a card renewal a day late does not lock a team out
@@ -126,6 +135,6 @@ export function tierOfRoles(roles) {
 /** What the page needs to draw its locks (no secrets). data is DATA as [pattern, tier] strings, so the page can leave out the
  *  files the plan cannot open instead of asking for each and being refused (assets/osap-datagate.js applies them like tierOfPath). */
 export function rulesForPage() {
-  return { tiers: TIERS, names: NAMES, prices: PRICES, trialDays: TRIAL_DAYS, business: BUSINESS, launch: LAUNCH, tools: TOOLS, sets: SETS, setsDefault: SETS_DEFAULT, features: FEATURES, push: PUSH,
+  return { tiers: TIERS, names: NAMES, prices: PRICES, trialDays: TRIAL_DAYS, business: BUSINESS, launch: LAUNCH, support: SUPPORT, tools: TOOLS, sets: SETS, setsDefault: SETS_DEFAULT, features: FEATURES, push: PUSH,
     data: DATA.map(([re, t]) => [re.source, t]), dataDefault: DATA_DEFAULT };
 }
