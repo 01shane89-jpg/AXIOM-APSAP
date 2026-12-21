@@ -457,7 +457,7 @@
   var SORT_KEY = "osap.users.sort", PLAN_RANK = { full: 4, team: 3, mid: 2, free: 1 };
   var COLS = {
     users: [["email", "Email"], ["plan", "Plan"], ["lastSeen", "Last used"], ["lastSignIn", "Last sign-in"], ["joined", "Joined"], ["confirmed", "Confirmed"], ["terms", "Terms agreed"]],
-    codes: [["note", "For"], ["last4", "Code ends in"], ["made", "Made"], ["until", "Ends"], ["usedBy", "Used by"], ["state", "State"]]
+    codes: [["forEmail", "For"], ["note", "Note"], ["last4", "Code ends in"], ["made", "Made"], ["until", "Ends"], ["usedBy", "Used by"], ["state", "State"]]
   };
   var CODE_STATE = { "in use": 4, "not used yet": 3, ended: 2, off: 1 };
   function sortVal(t, k, r) {
@@ -467,7 +467,7 @@
       if (k === "confirmed") return r.confirmed ? 1 : 0;
       return r[k] || null; /* ISO times sort as text */
     }
-    if (k === "note" || k === "usedBy" || k === "last4") return String(r[k] || "").toLowerCase() || null;
+    if (k === "forEmail" || k === "note" || k === "usedBy" || k === "last4") return String(r[k] || "").toLowerCase() || null;
     if (k === "until") return r.until || "9999"; /* no end sorts as the latest end */
     if (k === "state") return CODE_STATE[r.state] || 0;
     return r[k] || null;
@@ -498,7 +498,7 @@
     if (!COLS[t] || !COLS[t].some(function (c) { return c[0] === k; })) return;
     var st = sortState(t);
     /* text columns start A to Z; dates, plans and states start newest or highest first */
-    var first = (k === "email" || k === "note" || k === "usedBy" || k === "last4") ? "asc" : "desc";
+    var first = (k === "email" || k === "forEmail" || k === "note" || k === "usedBy" || k === "last4") ? "asc" : "desc";
     UI.sort[t] = { k: k, d: st && st.k === k ? (st.d === "asc" ? "desc" : "asc") : first };
     lSet(SORT_KEY, UI.sort);
     render();
@@ -515,17 +515,25 @@
       }).join("") + "</tbody></table></div>" +
       '<div class="trbtns"><button type="button" class="refresh" data-tr="users">Refresh</button></div>' + codesHtml();
   }
+  /* the account a new code is for: only existing accounts from the Users list, never a typed email (owner 2026-10-27) */
+  function forHtml() {
+    var us = ((UI.users && UI.users.users) || []).filter(function (r) { return r.email && !r.owner; })
+      .sort(function (a, b) { return String(a.email).localeCompare(String(b.email)); });
+    if (!us.length) return '<form data-tr-form="mkcode"><p class="obs">No accounts to make a code for yet. Ask your tester to create an account, then press Refresh.</p>';
+    return '<form data-tr-form="mkcode"><label>Email it is for<select name="for" required><option value="">Pick an account</option>' +
+      us.map(function (r) { return '<option value="' + esc(r.email) + '">' + esc(r.email) + (r.confirmed ? "" : " (not confirmed yet)") + "</option>"; }).join("") + "</select></label>";
+  }
   /* beta tester codes: made here, shown once, each works for one account; turning one off takes Full away again */
   function codesHtml() {
-    var c = UI.codes, h = "<h3>Beta tester codes</h3><p>A code gives one account Full, until the end date you pick (or until you turn it off). The person signs in, then types the code in Settings &gt; Plan and sign-in.</p>" +
-      '<form data-tr-form="mkcode"><label>Who it is for (only you see this)<input name="note" maxlength="80" autocomplete="off"></label>' +
+    var c = UI.codes, h = "<h3>Beta tester codes</h3><p>A code gives one account Full, until the end date you pick (or until you turn it off). It works only for the account you pick, so the person creates an account first, then types the code in Settings &gt; Plan and sign-in.</p>" +
+      forHtml() + '<label>Note (optional, only you see this)<input name="note" maxlength="80" autocomplete="off"></label>' +
       '<label>Ends (leave empty for no end)<input type="date" name="until"></label><div class="trbtns"><button type="submit" class="refresh primary"' + (UI.busy ? " disabled" : "") + ">Make a code</button></div></form>";
     if (UI.newCode) h += '<div class="trnewcode"><p>New code, shown only now. Copy it and send it to your tester:</p><p><code>' + esc(UI.newCode) + '</code> <button type="button" class="refresh" data-tr="copy">Copy</button></p></div>';
     if (!c) return h + '<p class="obs">Loading the codes…</p>';
     if (!c.codes.length) return h + '<p class="obs">No codes yet.</p>';
     return h + '<div class="trusers"><table>' + headRow("codes", "<th></th>") + "<tbody>" +
       sorted("codes", c.codes).map(function (r) {
-        return "<tr><td>" + esc(r.note || "") + "</td><td>…" + esc(r.last4) + "</td><td>" + fmt(r.made) + "</td><td>" + (r.until ? esc(String(r.until).slice(0, 10)) : "no end") + "</td><td>" + esc(r.usedBy || "") +
+        return "<tr><td>" + esc(r.forEmail || "any account") + "</td><td>" + esc(r.note || "") + "</td><td>…" + esc(r.last4) + "</td><td>" + fmt(r.made) + "</td><td>" + (r.until ? esc(String(r.until).slice(0, 10)) : "no end") + "</td><td>" + esc(r.usedBy || "") +
           "</td><td>" + esc(r.state) + "</td><td>" + (r.state === "off" ? "" : '<button type="button" class="refresh" data-tr-off="' + esc(r.id) + '">Turn off</button>') + "</td></tr>";
       }).join("") + "</tbody></table></div>";
   }
@@ -1241,7 +1249,7 @@
     }
     if (k === "mkcode") {
       UI.busy = true; UI.newCode = null; say("Making a code…");
-      codesApi({ make: { note: f.note.value, until: f.until.value } }).then(function (j) { UI.busy = false; UI.newCode = j.code; UI.msg = ""; loadCodes(); }).catch(fail);
+      codesApi({ make: { for: f.for ? f.for.value : "", note: f.note.value, until: f.until.value } }).then(function (j) { UI.busy = false; UI.newCode = j.code; UI.msg = ""; loadCodes(); }).catch(fail);
       return;
     }
     UI.busy = true; say(k === "signup" ? "Creating your account…" : k === "newpw" ? "Saving your password…" : "Signing in…");
