@@ -60,6 +60,9 @@ const DOORS = [
   ["ring > Plans > Evacuate", "full", (p) => ringPlans(p, "evac"), "#epe"],
   ["Reports > Medical plan", "full", (p) => report(p, "Medical plan"), "#medplan"],
   ["Overlays > Communications infrastructure", "full", async (p) => { await p.locator('#atk-tools [data-atk="overlays"]').click(); await p.locator("[data-infra-comms]").click({ timeout: 5000 }); }, "html[data-view=comms] #hdr-title"],
+  // My places is Full (owner 21 Dec 2026, "Keep all of My places Full"): on a computer it opens in the left column's tree card
+  ["Draw card > My places", "full", async (p) => { await p.locator('#atk-tools [data-atk="draw"]').click(); await p.locator('[data-dw-k="places"]').click({ timeout: 5000 }); }, "#deskl .dktree:not(.dklock) #plc"],
+  ["Overlays > My places", "full", async (p) => { await p.locator('#atk-tools [data-atk="overlays"]').click(); await p.locator("[data-mk-places]").first().click({ timeout: 5000 }); }, "#deskl .dktree:not(.dklock) #plc"],
   ["Route panel > Plan an evacuation", "full", async (p) => { await p.locator('#atk-tools [data-atk="route"]').click(); await p.locator('[data-rt="epe"]').click({ timeout: 5000 }); }, "#epe"],
 ];
 const RANK = { free: 0, mid: 1, full: 2 };
@@ -99,6 +102,19 @@ for (const tier of ["free", "mid"]) {
   await t.ctx.close();
 }
 
+// the left column's tree card: Free and Mid see only its heading and one line to the plans; nothing the tree hid stays hidden
+for (const tier of ["free", "mid", "full"]) {
+  const t = await open(tier);
+  await t.p.evaluate(() => { const s = JSON.parse(localStorage.getItem("osap-places") || "{}"); s.hide = Object.assign(s.hide || {}, { "pt:test": 1 }); localStorage.setItem("osap-places", JSON.stringify(s)); });
+  const r = await t.p.evaluate(() => ({ lock: !!document.querySelector("#deskl .dktree.dklock"), tree: [...document.querySelectorAll("#deskl #desk-tree, #deskl [data-dk=newf]")].some((e) => e.getClientRects().length), hid: !window.OSAP_PLACES.shown("pt:test") }));
+  if (tier === "full") ok(!r.lock && r.tree && r.hid, "full: the folder tree is open in the left column and keeps what it hides");
+  else {
+    ok(r.lock && !r.tree && !r.hid, `${tier}: the left column's tree card is locked and hides nothing on the map ` + JSON.stringify(r));
+    await t.p.locator("#deskl .dklk [data-dk=plans]").click(); await t.p.waitForTimeout(600);
+    ok(await sheet(t.p), `${tier}: See plans in the tree card opens the plans sheet`);
+  }
+  await t.ctx.close();
+}
 await browser.close(); server.close();
 console.log(fails ? `${fails} failed` : "all passed");
 process.exit(fails ? 1 : 0);

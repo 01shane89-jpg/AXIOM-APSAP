@@ -100,7 +100,10 @@
   function refs(s, key) { return s.of[key] || []; }
   /* an item shows when at least one folder chain holding it is on (or it sits at the top) */
   function refOn(s, key) { var l = refs(s, key); return !l.length || l.some(function (f) { return folderOn(s, f); }); }
-  function shown(key) { var s = read(); return !s.hide[key] && refOn(s, key); }
+  /* My places is part of the Full plan (tools/tiers.mjs TOOLS.mine, owner 21 Dec 2026 "Keep all of My places Full"): without it the
+     tree cannot be opened, so nothing it hid stays hidden on the map (a plan that lapsed never strands an item off the map) */
+  function mine() { return !(W.OSAP_TIER && W.OSAP_TIER.tool) || W.OSAP_TIER.tool("mine", true); }
+  function shown(key) { if (!mine()) return true; var s = read(); return !s.hide[key] && refOn(s, key); }
   /* a folder's colour, or the nearest one above it */
   function folderCol(s, id) { var by = byId(s), n = 0; while (id && by[id] && n++ < 50) { if (by[id].col) return by[id].col; id = by[id].parent; } return ""; }
   /* the colour an item takes on the map from its folders: the first folder (that is on) with a colour, or "" (its own colour) */
@@ -676,6 +679,8 @@
   /* the desktop layout (assets/osap-desk.js) holds the tree in its own column on the left of the page */
   function desk() { return !!(W.OSAP_DESK && W.OSAP_DESK.on && W.OSAP_DESK.on() && el && el.closest && el.closest("#deskl")); }
   function open() {
+    /* every door into My places (Draw card, Point menu, Overlays > Your marks, Route > Saved routes, Save to folder) asks here */
+    if (W.OSAP_TIER && W.OSAP_TIER.tool && !W.OSAP_TIER.tool("mine")) return;
     if (W.OSAP_DESK && W.OSAP_DESK.on && W.OSAP_DESK.on()) { W.OSAP_DESK.show("tree"); if (el) { ui.edit = ""; paint(); } return; }
     if (W.OSAP_WORK && W.OSAP_WORK.dock) { W.OSAP_WORK.dock("places"); return; }
     ensure(); ui.edit = ""; el.hidden = false; paint(); var x = el.querySelector("[data-pl=close]"); if (x) x.focus({ preventScroll: true });
