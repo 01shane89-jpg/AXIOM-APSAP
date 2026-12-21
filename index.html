@@ -7949,6 +7949,8 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
 
   function setView(v, fromLoad) {
     if (!LBY[v]) v = "flood";
+    /* Comms and Route are paid tools: every door that opens their view asks the plan (OSAP_TIER.tool), as their toolbar buttons do */
+    if ((v === "comms" || v === "route") && window.OSAP_TIER && window.OSAP_TIER.tool && !window.OSAP_TIER.tool(v, !!fromLoad)) { if (!fromLoad) return; v = "flood"; }
     if (v === current) return;
     dsHintGone = null;
     /* Route is a map tool, not a data set: opening it, or going back from it, keeps the map where the analyst left it
