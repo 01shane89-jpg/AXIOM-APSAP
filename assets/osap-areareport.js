@@ -17,6 +17,7 @@
 (function () {
   "use strict";
   var W = window, D = document;
+  var dates = Promise.resolve();   /* the imagery dates on the report's map (assets/osap-imgdate.js) */
   var MAX_ROWS = 200, MAX_MARKS = 1500, NUM_MAX = 60, MAP_W = 760;
   function A() { return W.TSAP && W.TSAP.areaApi; }
   function S() { return W.OSAP_SYM && W.OSAP_SYM.d ? W.OSAP_SYM : null; }
@@ -210,8 +211,14 @@
     var na = '<g transform="translate(' + (F.w - 22) + ',26)"><circle r="14" fill="#fff" fill-opacity=".85"/><path d="M0 -10L6 6L0 2L-6 6Z" fill="#1b232b"/><text y="-1" x="0" dy="-11" font-size="9" text-anchor="middle" font-family="system-ui,sans-serif" fill="#1b232b" font-weight="700">N</text></g>';
     var attr = '<text x="' + (F.w - 4) + '" y="' + (F.h - 4) + '" text-anchor="end" font-size="8.5" font-family="system-ui,sans-serif" fill="#3d4b57" stroke="#fff" stroke-width="2.5" paint-order="stroke">' + esc(BASES[base()].attr) + "</text>";
     var over = '<svg class="arpover" viewBox="0 0 ' + F.w + " " + F.h + '" role="img" aria-label="' + esc(cap) + '"><defs>' + symDefs(Object.keys(keys), pre) + "</defs>" + mask + edge + "<g>" + marksSvg + "</g>" +
-      '<g class="arpnum" font-size="10.5" font-weight="700" font-family="system-ui,sans-serif" fill="#12324a" stroke="#fff" stroke-width="3" paint-order="stroke">' + labels + "</g>" + sb + na + attr + "</svg>";
+      '<g class="arpnum" font-size="10.5" font-weight="700" font-family="system-ui,sans-serif" fill="#12324a" stroke="#fff" stroke-width="3" paint-order="stroke">' + labels + "</g>" + sb + na + attr + imgDate(F) + "</svg>";
     return { html: '<div class="arpmap" style="aspect-ratio:' + F.w + "/" + F.h + '">' + outlinesSvg(F) + tilesHtml(F) + over + "</div>", n: pts.length, keys: Object.keys(keys), dropped: marks.length - pts.length };
+  }
+  /* the imagery's capture date along the bottom of a satellite map (assets/osap-imgdate.js), written in by OSAP_IMGDATE.fill */
+  function imgDate(F) {
+    var u = BASES[base()].url, I = W.OSAP_IMGDATE; if (!u || !I) return "";
+    var tz = Math.min(BASES[base()].max, Math.ceil(F.z - 1e-6)), nn = 256 * Math.pow(2, F.z), x = F.x0 + F.w / 2, y = F.y0 + F.h / 2;
+    return I.svgLine(u, Math.atan(Math.sinh(Math.PI * (1 - 2 * y / nn))) * 180 / Math.PI, x / nn * 360 - 180, tz, F.w - 4, F.h - 16, { fs: 9.5, fill: "#1b232b", stroke: "#fff" });
   }
   /* the key under a map: each NATO-style symbol on it, in plain words */
   var INC_LBL = { clash: "Shooting, clash or attack (reported)", strike: "Explosion: bomb, IED, shelling or strike (reported)", landmine: "Landmine or unexploded ordnance (reported)",
@@ -395,6 +402,7 @@
     C = collect();
     if (!C) { close(); return; }
     el.innerHTML = build();
+    dates = W.OSAP_IMGDATE ? W.OSAP_IMGDATE.fill(el) : Promise.resolve();
     el.scrollTop = 0;
     fingerprints(); aiUi();
   }
@@ -407,7 +415,7 @@
       /* print once the fingerprints are in and the map tiles have loaded (or failed), at most a few seconds */
       var imgs = Array.prototype.slice.call(el.querySelectorAll("img.arpt"));
       var tiles = Promise.all(imgs.map(function (im) { return im.complete ? 0 : new Promise(function (r) { im.addEventListener("load", r); im.addEventListener("error", r); }); }));
-      Promise.race([Promise.all([Promise.all(fpJobs).catch(function () {}), tiles]), new Promise(function (r) { setTimeout(r, 6000); })])
+      Promise.all([Promise.race([Promise.all([Promise.all(fpJobs).catch(function () {}), tiles]), new Promise(function (r) { setTimeout(r, 6000); })]), dates])
         .then(function () {
           var t = BRIEF ? "Area brief: last 24 hours in the drawn area" : "Area report: activity in the drawn area", after = BRIEF; BRIEF = null;
           return W.OSAP_PDF.print({ title: t, root: el }).then(function () { if (after) after(); });
