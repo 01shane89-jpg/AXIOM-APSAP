@@ -264,7 +264,9 @@
   function rasters() {
     var out = [];
     map.eachLayer(function (l) {
-      /* the English Streets map is drawn by its own engine on the 2D map; 3D draws the same OpenStreetMap map from its plain tiles */
+      /* a map the 2D view draws with its own engine (VectorBase in index.html): 3D draws the same style (vstyles below), with the
+         same English names; only while that engine is not drawing does 3D take the plain tiles of the same map */
+      if (l.glStyle && map.hasLayer(l) && l.glStyle()) return;
       if (l.rasterTwin && map.hasLayer(l)) { var t = l.rasterTwin(); if (t) out.push({ urls: [t.url], z: 0, op: 1, min: 0, max: t.max, tms: false, attr: t.attr, base: true, size: t.size }); return; }
       if (!(l instanceof L.TileLayer) || !map.hasLayer(l)) return;
       /* the Elevation and LiDAR shading is multiplied into the 2D base map; 3D has no multiply, so it shades from the elevation instead */
@@ -277,6 +279,29 @@
         max: Math.min(o.maxNativeZoom || o.maxZoom || 18, 22), tms: !!o.tms, attr: o.attribution || "", base: (o.pane || "tilePane") === "tilePane" });
     });
     return out.sort(function (a, b) { return a.z - b.z; });
+  }
+  /* the maps the 2D view draws with its own engine (the Streets and Gray maps, Esri's maps, Hybrid's English names): 3D draws the
+     same style, so place names stay in English (owner 2026-10-04: "default all labels to English"). base = under everything */
+  function vstyles() {
+    var out = [];
+    map.eachLayer(function (l) {
+      if (!l.glStyle || !map.hasLayer(l)) return;
+      var st = l.glStyle(); if (!st) return;
+      out.push({ key: L.stamp(l) + ":" + (l._styleUrl || ""), st: st, base: (l.options.pane || "tilePane") === "tilePane", attr: l.options.attribution || "" });
+    });
+    return out;
+  }
+  /* one style's sources and layers renamed under a prefix, split into the ground (lines, fills) and the names (symbols); its
+     background, hill shading and 3D buildings are left out, since 3D has its own */
+  function vparts(v, pre) {
+    var src = {}, ground = [], names = [];
+    Object.keys(v.st.sources || {}).forEach(function (k) { if (v.st.sources[k].type !== "raster-dem") src[pre + k] = v.st.sources[k]; });
+    (v.st.layers || []).forEach(function (l) {
+      if (l.type === "background" || l.type === "fill-extrusion" || l.type === "hillshade" || (l.source && !src[pre + l.source])) return;
+      var c = JSON.parse(JSON.stringify(l)); c.id = pre + l.id; if (c.source) c.source = pre + c.source;
+      (c.type === "symbol" ? names : ground).push(c);
+    });
+    return { src: src, ground: ground, names: names };
   }
   function popHtml(l) {
     var p = l.getPopup && l.getPopup(), c = p && p._content, t = l.getTooltip && l.getTooltip();
@@ -595,6 +620,18 @@
         /* late-morning sun from the south-east, high enough that walls facing away are shaded but not black */
         light: { anchor: "map", position: [1.4, 135, 40], color: "#fff8ec", intensity: 0.42 } };
       var hillAt = 0; TPL = [];
+      /* the 2D view's own-engine maps: their ground goes first (under any imagery), their names over the imagery and shading */
+      var VS = vstyles(), vN = 0, vIds = [], vSrc = [], vNames = [];
+      VS.forEach(function (v) {
+        var pp = vparts(v, "v" + (vN++) + "_");
+        Object.keys(pp.src).forEach(function (k) { style.sources[k] = pp.src[k]; vSrc.push(k); });
+        pp.ground.concat(pp.names).forEach(function (l) { vIds.push(l.id); });
+        if (v.base) { style.layers.push.apply(style.layers, pp.ground); hillAt = style.layers.length; } else vNames = vNames.concat(pp.ground);
+        vNames = vNames.concat(pp.names);
+        if (!style.glyphs && v.st.glyphs) style.glyphs = v.st.glyphs;
+        if (!style.sprite && v.st.sprite) style.sprite = v.st.sprite;
+        if (v.attr && attrs.indexOf(v.attr) < 0) attrs.push(v.attr);
+      });
       R.forEach(function (r, i) {
         var viaUs = demProto && !/\{bbox/.test(r.urls[0]);
         if (viaUs) TPL[i] = { urls: r.urls, base: r.base };
@@ -606,6 +643,7 @@
       /* terrain and hill shading share one elevation source (one download per tile); inside Japan the GSI survey is
          sharp enough to be worth one more zoom level */
       style.sources.dem = { type: "raster-dem", tiles: [DEMU], tileSize: 256, maxzoom: attrs.indexOf(JP_ATTR) >= 0 ? 15 : 14, encoding: "terrarium" };
+      style.layers.push.apply(style.layers, vNames);
       var photo = R.some(function (r) { return r.base && /imagery|sentinel|s2cloudless|gibs|clarity/i.test(r.urls[0]); });
       style.layers.splice(hillAt || 1, 0, { id: "hill", type: "hillshade", source: "dem", paint: { "hillshade-method": "multidirectional",
         "hillshade-exaggeration": photo ? 0.3 : 0.55, "hillshade-shadow-color": photo ? "rgba(20,16,10,.55)" : "#473b2c", "hillshade-highlight-color": photo ? "rgba(255,250,235,.25)" : "#fffdf3",
@@ -812,6 +850,26 @@
           if (r.attr && attrs.indexOf(r.attr) < 0) { attrs.push(r.attr); cr.innerHTML = attrs.join(" · ") + " · <a href=\"https://maplibre.org\" target=\"_blank\" rel=\"noopener noreferrer\">MapLibre</a>"; }
         });
       }
+      var vSig = VS.map(function (v) { return v.key; }).join(",");
+      function vectorSync() {
+        var V2 = vstyles(), sig = V2.map(function (v) { return v.key; }).join(",");
+        if (sig === vSig) return;
+        vSig = sig;
+        vIds.forEach(function (id) { if (gl.getLayer(id)) gl.removeLayer(id); });
+        vSrc.forEach(function (id) { if (gl.getSource(id)) gl.removeSource(id); });
+        vIds = []; vSrc = [];
+        V2.forEach(function (v) {
+          if (v.st.glyphs) try { gl.setGlyphs(v.st.glyphs); } catch (e) {}
+          if (v.st.sprite && !gl.getStyle().sprite) try { gl.setSprite(v.st.sprite); } catch (e) {}
+          var pp = vparts(v, "v" + (vN++) + "_");
+          Object.keys(pp.src).forEach(function (k) { gl.addSource(k, pp.src[k]); vSrc.push(k); });
+          var top = ["bld", "bldp", "vf"].filter(function (x) { return gl.getLayer(x); })[0];
+          var under = v.base ? (rIds.filter(function (x) { return gl.getLayer(x); })[0] || "hill") : top;
+          pp.ground.forEach(function (l) { gl.addLayer(l, under); vIds.push(l.id); });
+          pp.names.forEach(function (l) { gl.addLayer(l, top); vIds.push(l.id); });
+          if (v.attr && attrs.indexOf(v.attr) < 0) { attrs.push(v.attr); cr.innerHTML = attrs.join(" · ") + " · <a href=\"https://maplibre.org\" target=\"_blank\" rel=\"noopener noreferrer\">MapLibre</a>"; }
+        });
+      }
       function sync() {
         if (dead || !styleUp) return;
         try {
@@ -819,7 +877,7 @@
           gl.getSource("vf").setData({ type: "FeatureCollection", features: V.fills });
           gl.getSource("vl").setData({ type: "FeatureCollection", features: V.lines });
           gl.getSource("vp").setData({ type: "FeatureCollection", features: V.pts });
-          drawMarks(); rasterSync();
+          drawMarks(); rasterSync(); vectorSync();
         } catch (e) {}
       }
       view3.sync = function () { clearTimeout(syncT); syncT = setTimeout(sync, 350); };
@@ -846,7 +904,7 @@
 
   /* the regular toolbar over the 3D view: what it switches on shows in 3D; the tools that need taps or drags on the map
      (measuring, a route, drawing an area or a watch area, placing a point by tap) go back to the flat map at the same place */
-  map.on("layeradd layerremove", function () { if (view3) view3.sync(); });
+  map.on("layeradd layerremove osapvbase", function () { if (view3) view3.sync(); });
   map.on("moveend", function () { if (view3) view3.moved(); });
   var FLAT = { measure: "Measuring", route: "Route planning", watch: "Drawing a watch area" };
   var DRAW = { lasso: 1, poly: 1, circle: 1, rect: 1, edit: 1 };

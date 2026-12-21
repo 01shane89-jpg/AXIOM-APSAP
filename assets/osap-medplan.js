@@ -3254,9 +3254,16 @@
     /* the basemap: the caller's own (satellite on the briefing slide), else the street map this version has (printBase) */
     var B = focus && focus.tile ? { url: focus.tile, size: 256, attrib: focus.attrib } : printBase(), TS = B.size, tz = z - Math.round(Math.log(TS / 256) / Math.LN2);
     if (tz < 0) { tz = z; TS = 256; }
-    if (B.url) for (var tx = Math.floor(c0[0] / TS); tx <= Math.floor((c0[0] + Wd) / TS); tx++)
-      for (var ty = Math.floor(c0[1] / TS); ty <= Math.floor((c0[1] + Ht) / TS); ty++)
-        (function (tx, ty) { jobs.push(tileImg(tz, tx, ty, B.url).then(function (r) { return { im: r && r.im, alt: r && r.alt, x: tx * TS - c0[0], y: ty * TS - c0[1] }; })); })(tx, ty);
+    function tilesJobs() {
+      if (B.url) for (var tx = Math.floor(c0[0] / TS); tx <= Math.floor((c0[0] + Wd) / TS); tx++)
+        for (var ty = Math.floor(c0[1] / TS); ty <= Math.floor((c0[1] + Ht) / TS); ty++)
+          (function (tx, ty) { jobs.push(tileImg(tz, tx, ty, B.url).then(function (r) { return { im: r && r.im, alt: r && r.alt, x: tx * TS - c0[0], y: ty * TS - c0[1] }; })); })(tx, ty);
+      return Promise.all(jobs);
+    }
+    /* the street map is the English Streets map drawn as one picture (index.html OSAP_RENDER_EN), so place and road names
+       print in English as on the screen (owner 2026-10-04: "default all labels to English"); the plain tiles above (names
+       in the local script) only when that picture cannot be drawn. A caller's own basemap (satellite) is used as given */
+    var en = !(focus && focus.tile) && W.OSAP_RENDER_EN ? W.OSAP_RENDER_EN(z, c0, Wd, Ht, K) : Promise.resolve(null);
     function attrTxt() { return B.attrib || (alt ? "Map data © OpenStreetMap contributors, Esri" : "Map data © OpenStreetMap contributors"); }
     function overlays() {
       var mpp = 156543.03392 * Math.cos(s.o[0] * Math.PI / 180) / Math.pow(2, z);
@@ -3287,10 +3294,14 @@
       g.textAlign = "center"; g.fillStyle = "rgba(255,255,255,.85)"; g.fillRect(Wd - 30, 6, 24, 30); g.fillStyle = "#111"; g.font = "700 12px system-ui, sans-serif"; g.fillText("N", Wd - 18, 16);
       g.beginPath(); g.moveTo(Wd - 18, 20); g.lineTo(Wd - 23, 33); g.lineTo(Wd - 13, 33); g.closePath(); g.fill();
     }
-    return Promise.all(jobs).then(function (tiles) {
+    return en.then(function (pic) {
+      if (!pic) return tilesJobs();
+      B = { url: "en", size: 256, attrib: W.OSAP_RENDER_EN.attr };
+      return [{ pic: pic }];
+    }).then(function (tiles) {
       g.fillStyle = "#eef0f2"; g.fillRect(0, 0, Wd, Ht);
-      var got = tiles.filter(function (t) { return t.im; });
-      got.forEach(function (t) { g.drawImage(t.im, t.x, t.y, TS, TS); });
+      var got = tiles.filter(function (t) { return t.im || t.pic; });
+      got.forEach(function (t) { if (t.pic) g.drawImage(t.pic, 0, 0, Wd, Ht); else g.drawImage(t.im, t.x, t.y, TS, TS); });
       alt = got.some(function (t) { return t.alt; });
       overlays();
       try { return { url: cv.toDataURL("image/png"), base: got.length > 0, z: z, miss: tiles.length - got.length, alt: alt, esri: !!B.esri && got.length > 0 }; }
