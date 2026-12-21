@@ -947,7 +947,7 @@
     /* Weather shows the weather section of the Layers panel alone */
     "#atk-om[data-mode=weather] .atk-s-ov,#atk-om[data-mode=weather] #ml-panel>:not(#ml-extra),#atk-om[data-mode=weather] #ml-extra>:not(#ml-wx),#atk-om[data-mode=weather] #ml-wx>.mlh:first-child{display:none!important}" +
     "html.atak #map #atk-tools,html.atak #map #atk-bar{display:flex}#atk-tools,#atk-bar,#atk-cross,#atk-ring[hidden],#atk-om[hidden],#atk-pop[hidden]{display:none}" +
-    "@media (pointer:coarse){html.atak #map .leaflet-control-zoom{display:none}}" +
+    "html.phone.atak #map .leaflet-control-zoom{display:none}" +
     "html.atak #map .leaflet-bottom{bottom:30px}html.atak #map{-webkit-touch-callout:none}" +
     /* toolbar */
     "#atk-tools{position:absolute;right:0;top:0;z-index:1000;flex-direction:column;align-items:stretch;top:8px;right:8px;margin:0!important;background:rgba(20,24,28,.86);border-radius:10px;padding:3px;box-shadow:0 2px 10px rgba(0,0,0,.35);max-height:calc(100% - 46px);box-sizing:border-box;pointer-events:auto}" +

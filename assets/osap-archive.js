@@ -71,7 +71,7 @@
   /* the folder tree's Open: the filed report in the Archive's report panel */
   function openFiled(id) {
     var x = filed()[id]; if (!x) return false;
-    show(); R.sel = x; if (matchMedia("(max-width:899px)").matches) sheet = "report"; draw(); trailSoon(); return true;
+    show(); R.sel = x; if (matchMedia("(max-width:767px)").matches) sheet = "report"; draw(); trailSoon(); return true;
   }
   function ssGet(k) { try { return sessionStorage.getItem(k); } catch (e) { return null; } }
   function ssSet(k, v) { try { sessionStorage.setItem(k, v); } catch (e) {} }
@@ -440,9 +440,9 @@
       var b;
       if ((b = t.closest("[data-arc-go]"))) { var g = b.getAttribute("data-arc-go"); hide(); if (g === "today" && window.OSAP_TODAY) window.OSAP_TODAY.show(); return; }
       if ((b = t.closest("[data-arc-key]"))) { insertKey(+b.getAttribute("data-arc-key")); return; }
-      if ((b = t.closest("[data-arc-sel]"))) { R.sel = R.rows[+b.getAttribute("data-arc-sel")] || null; if (matchMedia("(max-width:899px)").matches) sheet = "report"; draw(); trailSoon(); return; }
+      if ((b = t.closest("[data-arc-sel]"))) { R.sel = R.rows[+b.getAttribute("data-arc-sel")] || null; if (matchMedia("(max-width:767px)").matches) sheet = "report"; draw(); trailSoon(); return; }
       if ((b = t.closest("[data-arc-early]"))) {
-        R.sel = R.earliest; if (matchMedia("(max-width:899px)").matches) sheet = "report"; draw(); trailSoon(); return;
+        R.sel = R.earliest; if (matchMedia("(max-width:767px)").matches) sheet = "report"; draw(); trailSoon(); return;
       }
       if ((b = t.closest("[data-arc-order]"))) { var o = b.getAttribute("data-arc-order"); if (o !== F.order) { F.order = o; search(); } return; }
       if ((b = t.closest("[data-arc-load]"))) { var s = saved()[+b.getAttribute("data-arc-load")]; if (s) { F = Object.assign(F, s.f || {}, { q: s.q }); search(); } return; }
@@ -509,7 +509,7 @@
     ".arcnav{display:flex;gap:8px}.arcnav button{font:inherit;font-weight:600;min-height:40px;padding:4px 16px;border-radius:6px;border:1px solid #3A4A5A;background:#1F2C39;color:#F1F4F7;cursor:pointer}.arcnav button.on{background:#7FB8E6;border-color:#7FB8E6;color:#0E1A26}" +
     ".arcgrid{display:grid;grid-template-columns:minmax(280px,340px) minmax(0,1fr);gap:16px;align-items:start}.arcgrid.has-side{grid-template-columns:minmax(280px,340px) minmax(0,1fr) minmax(300px,380px)}" +
     ".arcleft,.arcmid,.arcside{display:flex;flex-direction:column;gap:14px;min-width:0}.arcside:empty{display:none}" +
-    "@media (min-width:900px){.arcleft,.arcside{position:sticky;top:76px;max-height:calc(100vh - 90px);overflow:auto}}" +
+    "@media (min-width:768px){.arcleft,.arcside{position:sticky;top:76px;max-height:calc(100vh - 90px);overflow:auto}}" +
     ".arccard{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px 16px;min-width:0}" +
     ".arccard h2{font-size:18px;margin:0;flex:1}.arccard h3{font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);margin:14px 0 6px}.arch{display:flex;align-items:center;gap:8px;margin-bottom:8px}" +
     ".arcbtn{font:inherit;font-weight:600;cursor:pointer;border:1px solid var(--accent);background:var(--surface);color:var(--accent);border-radius:6px;min-height:40px;padding:6px 14px;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box}" +
@@ -553,7 +553,7 @@
     ".arcacts{display:grid;grid-template-columns:repeat(auto-fit,minmax(112px,1fr));gap:8px}.arcfold{grid-column:1/-1;min-height:40px;font:inherit;font-size:14px;padding:4px 8px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:inherit;max-width:100%}.arcacts .arcbtn{padding:6px 8px;white-space:nowrap}" +
     ".arcgate p{margin:0 0 10px}.arcintro p{margin:0;color:var(--muted)}" +
     /* tablets and phones: one column; the filters and a report open as sheets from the bottom */
-    "@media (max-width:899px){.arcgrid,.arcgrid.has-side{grid-template-columns:minmax(0,1fr)}.arcnav button:nth-child(1),.arcnav button:nth-child(3){display:none}" +
+    "@media (max-width:767px){.arcgrid,.arcgrid.has-side{grid-template-columns:minmax(0,1fr)}.arcnav button:nth-child(1),.arcnav button:nth-child(3){display:none}" +
     ".arcbrand b{font-size:21px}.arcsub{display:none}.arcmark{width:36px;height:36px}" +
     ".arcfrow{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px}.arcfbtn,.arcfc{font:inherit;font-size:13px;font-weight:600;white-space:nowrap;min-height:34px;padding:3px 12px;border-radius:17px;border:1px solid var(--line);background:var(--surface);color:var(--ink);display:inline-flex;align-items:center}.arcfbtn{cursor:pointer}.arcfbtn.on{background:var(--accent);border-color:var(--accent);color:var(--on-accent,#fff)}" +
     ".arcy2{display:none}.arcsearch .arch{display:none}.arcsearch{padding:10px 12px}.arckeys{flex-wrap:nowrap;overflow-x:auto;margin:8px 0}" +
@@ -572,7 +572,7 @@
     draw();
     if (!about) fetch(API, { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { if (j && j.first) { about = j; draw(); } }).catch(function () {});
     if (typeof q === "string" && q.trim()) search();
-    else { var ta = document.getElementById("arc-q"); if (ta && !matchMedia("(max-width:899px)").matches) try { ta.focus({ preventScroll: true }); } catch (e) {} }
+    else { var ta = document.getElementById("arc-q"); if (ta && !matchMedia("(max-width:767px)").matches) try { ta.focus({ preventScroll: true }); } catch (e) {} }
   }
   function hide() {
     open = false; sheet = ""; if (box) box.hidden = true; document.documentElement.classList.remove("arc-on");

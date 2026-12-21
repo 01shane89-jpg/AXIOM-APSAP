@@ -1242,7 +1242,7 @@
        every print-view table stacks as labelled cards on a phone screen (paper keeps the columns), and the page clears the status bar */
     "@media screen and (max-width:700px){#brief .mpdoc table.mproles td:not([data-l])::before{content:none}#brief .mpdoc table.mpst td,#brief .mpdoc table.mpst th{padding:3px 8px;overflow-wrap:anywhere}" +
     "#brief .mpdoc table.mpst td[data-l]{display:grid;grid-template-columns:30% minmax(0,1fr);gap:0 8px;align-items:baseline;text-align:left}#brief .mpdoc table.mpst td,#brief .mpdoc table.mpst td *{white-space:normal!important}#brief .mpdoc table.mpst td[data-l]::before{margin:0;line-height:1.25;font-family:system-ui,-apple-system,sans-serif;font-size:10.5px;overflow-wrap:anywhere}}" +
-    "@media screen and (hover:none),screen and (max-width:700px){#brief.mpbrief{padding-top:max(8px,env(safe-area-inset-top,0px))}#brief.mpbrief::before{content:'';position:fixed;left:0;right:0;top:0;height:env(safe-area-inset-top,0px);background:#d9dee3;z-index:5}}";
+    "@media screen and (hover:none) and (max-width:767px),screen and (max-width:700px){#brief.mpbrief{padding-top:max(8px,env(safe-area-inset-top,0px))}#brief.mpbrief::before{content:'';position:fixed;left:0;right:0;top:0;height:env(safe-area-inset-top,0px);background:#d9dee3;z-index:5}}";
   /* every #medplan rule also styles the print view's copy of the plan (.mpdoc) */
   function style() { if (D.getElementById("medplan-css")) return; var s = D.createElement("style"); s.id = "medplan-css"; s.textContent = CSS.replace(/#medplan (?=[.#a-z:])/g, ":is(#medplan,.mpdoc) "); D.head.appendChild(s); }
 

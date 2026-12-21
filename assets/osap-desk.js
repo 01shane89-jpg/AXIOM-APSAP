@@ -1,7 +1,7 @@
 /* AXIOM OSAP: desktop layout, a left column with the analyst's own folder tree over the Data sets list (owner 13 Dec 2026, sketch
    "OSAP desktop layout": "the big change is the folder tree on the left. the user makes their own tree and adds the data layers
    and information/saved places as they see fit").
-   On a wide desktop screen (1200 px and wider, not a phone) the page grid gains a column on the left of the map:
+   On a desktop or tablet screen (768 px and wider, not a phone; folded to a strip under 1200 px until opened) the page grid gains a column on the left of the map:
      - Saved layers: the My places tree (assets/osap-places.js #plc, moved in whole with OSAP_PLACES.mount). Its folders hold the
        analyst's own map items as before, and now also map layer switches, data sets and saved reports (references only). A
        folder's box turns everything in it on or off together.
@@ -11,20 +11,23 @@
    follows the workspace, sync and shared cases), the data sets are still the page's own choice. The map, its toolbar on the right
    edge and the Reports and Details panels keep their places. Phones and narrow windows keep the layout they had.
    The column can be folded to a slim strip (its own button) or turned off (View > Saved layers panel on the left); the choice is
-   kept on this device (localStorage "osap-desk": "" open, "fold", "off").
+   kept on this device (localStorage "osap-desk": "" open from 1200 px and folded under it, "open", "fold", "off").
    Owner-only layers: their switches exist on the page only for accounts the server sends them to (netlify/edge-functions/
    osap-locked.js), so they can only ever be listed in the tree for those accounts; their rows carry data-osap-locked so a QA
    screenshot leaves them out (assets/osap-tier.js LOCKED_HIDE).
    window.OSAP_DESK = { can(), on(), set(on), fold(v), shown(part), show(part) } */
 (function () {
   "use strict";
-  var W = window, D = document, root = D.documentElement, K = "osap-desk", MIN_W = 1200;
+  var W = window, D = document, root = D.documentElement, K = "osap-desk", MIN_W = 768, WIDE = 1200;
   if (W.OSAP_DESK) return;
   function pref() { try { return localStorage.getItem(K) || ""; } catch (e) { return ""; } }
   function setPref(v) { try { if (v) localStorage.setItem(K, v); else localStorage.removeItem(K); } catch (e) {} }
   function shell() { return D.querySelector(".shell"); }
   function map() { return W.__asapMap || null; }
-  /* a wide screen that is not a phone, and the page has what the column holds */
+  /* a screen 768 px and wider that is not a phone (owner 21 Dec 2026: an iPad gets the desktop layout, touch or not), and the
+     page has what the column holds. Under 1200 px the column starts folded to its strip so the map keeps its room, until the
+     analyst opens it ("open" is kept, as "fold" is) */
+  function folded() { var p = pref(); return p === "fold" || (p !== "open" && W.innerWidth < WIDE); }
   function can() { return !root.classList.contains("phone") && W.innerWidth >= MIN_W && !!shell() && !!W.OSAP_PLACES && !!W.OSAP_PLACES.mount; }
 
   var CSS =
@@ -206,7 +209,7 @@
   function enter() {
     var sh = shell(); build();
     if (col.parentNode !== sh) sh.insertBefore(col, sh.firstChild);
-    active = true; root.classList.add("desk"); root.classList.toggle("deskfold", pref() === "fold");
+    active = true; root.classList.add("desk"); root.classList.toggle("deskfold", folded());
     W.OSAP_PLACES.mount(D.getElementById("desk-tree"));
     mountDs();
     /* the map is the middle of this layout (the sketch: folders, map, details): on a screen under 1800 px the Reports list starts
@@ -251,10 +254,10 @@
     }).observe(pk, { attributes: true, attributeFilter: ["hidden"], childList: true });
   })();
   function fire() { try { D.dispatchEvent(new CustomEvent("osap:desk", { detail: { on: active, fold: root.classList.contains("deskfold") } })); } catch (e) {} }
-  function check() { var want = can() && pref() !== "off"; if (want && !active) enter(); else if (!want && active) leave(); }
+  function check() { var want = can() && pref() !== "off"; if (want && !active) enter(); else if (!want && active) leave(); else if (active && root.classList.contains("deskfold") !== folded()) { root.classList.toggle("deskfold", folded()); relayout(); fire(); } }
   function fold(v) {
     if (!active) return;
-    setPref(v ? "fold" : ""); root.classList.toggle("deskfold", !!v); relayout(); fire();
+    setPref(v ? "fold" : "open"); root.classList.toggle("deskfold", !!v); relayout(); fire();
   }
   function show(part) {
     if (!can()) return false;

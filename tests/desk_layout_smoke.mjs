@@ -4,7 +4,8 @@
 // off and shows a dash when only some are on; a layer's box in the column and in Map overlays stay in step; the satellite flood
 // pictures are listed with the map layers, not the data sets; each card folds and is remembered; the whole column folds to a
 // strip and back; the View menu turns it off (the data set list goes back to Map overlays) and on; the column stays when another
-// tab (Route) opens. At 1100 px and on a phone there is no column. With the locked files refused (the edge gate's answer to
+// tab (Route) opens. From 768 to 1199 px (a narrow desktop window, an iPad either way up, touch or not) the column starts
+// folded to its strip and the side panels sit beside the map; opened by hand it stays open. On a phone there is no column. With the locked files refused (the edge gate's answer to
 // anyone but the owner), nothing owner-only is in the column or the tree's JSON even when a locked layer was filed.
 // Run from the repo root: node tests/desk_layout_smoke.mjs   (needs playwright + Chromium; OUT=dir saves screenshots)
 import { createServer } from "node:http";
@@ -181,12 +182,33 @@ const lyOn = (p, k) => p.evaluate((k) => { const x = window.OSAP_PLACES.layers()
   await ctx.close();
 }
 
-/* ---------- 3. narrow desktop and phone: no column ---------- */
-for (const vp of [{ width: 1100, height: 800, tag: "1100" }, { width: 390, height: 844, tag: "phone", mobile: true }]) {
+/* ---------- 3. tablet and narrow desktop (768 to 1199 px, touch or not): the column, folded to its strip; a phone: none ---------- */
+/* owner 21 Dec 2026: an iPad gets the desktop layout and panels, touch or not; touch only makes buttons bigger */
+for (const vp of [{ width: 1100, height: 800, tag: "1100" }, { width: 810, height: 1080, tag: "iPad portrait", mobile: true }, { width: 1080, height: 810, tag: "iPad landscape", mobile: true }]) {
+  const ctx = await context(vp);
+  const { p, errors } = await open(ctx);
+  const g = await p.evaluate(() => { const c = document.documentElement.classList, sh = document.querySelector(".shell"), m = document.getElementById("map"), r = document.querySelector(".rail");
+    const mb = m.getBoundingClientRect(), rb = r ? r.getBoundingClientRect() : null;
+    return { desk: c.contains("desk"), fold: c.contains("deskfold"), phone: c.contains("phone"), cols: getComputedStyle(sh).gridTemplateColumns.split(" ").length,
+      side: !!rb && rb.left >= mb.right - 2, mapW: Math.round(mb.width), zoom: !!document.querySelector("#map .leaflet-control-zoom") && getComputedStyle(document.querySelector("#map .leaflet-control-zoom")).display !== "none" }; });
+  ok(g.desk && g.fold && !g.phone, vp.tag + ": the left column is there, folded to its strip " + JSON.stringify(g));
+  ok(g.side && g.cols > 1, vp.tag + ": the side panels sit beside the map, not under it " + JSON.stringify(g));
+  ok(g.mapW >= 380, vp.tag + ": the map keeps at least 380 px (" + g.mapW + ")");
+  ok(g.zoom, vp.tag + ": the zoom buttons show, as on the desktop");
+  // opened by hand it stays open (kept on this device), folded again it stays folded
+  await p.click("#deskl .dkstrip"); await wait(p, 400);
+  ok(await p.evaluate(() => !document.documentElement.classList.contains("deskfold") && localStorage.getItem("osap-desk") === "open"), vp.tag + ": opened from the strip, kept open");
+  await p.evaluate(() => window.OSAP_DESK.fold(true)); await wait(p, 300);
+  ok(await p.evaluate(() => document.documentElement.classList.contains("deskfold") && localStorage.getItem("osap-desk") === "fold"), vp.tag + ": folded again, kept folded");
+  ok(errors.length === 0, vp.tag + ": no page errors " + errors.join(" | "));
+  await ctx.close();
+}
+for (const vp of [{ width: 390, height: 844, tag: "phone", mobile: true }]) {
   const ctx = await context(vp);
   const { p, errors } = await open(ctx);
   ok(!(await p.evaluate(() => !!document.getElementById("deskl") || document.documentElement.classList.contains("desk"))), vp.tag + ": no left column");
   ok(await p.evaluate(() => !!document.querySelector("#ml-panel #ml-ds")), vp.tag + ": the data set list stays in Map overlays");
+  ok(await p.evaluate(() => { const z = document.querySelector("#map .leaflet-control-zoom"); return !z || getComputedStyle(z).display === "none"; }), vp.tag + ": no zoom buttons (pinch)");
   ok(errors.length === 0, vp.tag + ": no page errors " + errors.join(" | "));
   await ctx.close();
 }
