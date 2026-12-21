@@ -597,7 +597,7 @@
       Q.shooting = false; if (r) { Q.shot = r.url; Q.lockedOut = r.lockedOut; }
       open("qa");
     });
-    if (!Q.feats) qaApi({ cmd: "features" }).then(function (j) { UI.qaFeats = Q.feats = j.features || []; render(); }, function () { Q.feats = []; render(); });
+    if (!Q.feats) qaApi({ cmd: "features" }).then(function (j) { UI.qaFeats = Q.feats = (j.features || []).filter(function (f) { return !f.retired; }); /* retired: left the app, kept on the list for old ticks */ render(); }, function () { Q.feats = []; render(); });
   }
   function qaHtml() {
     var Q = UI.qa || {}, c = Q.ctx || {}, dis = UI.busy ? " disabled" : "";
