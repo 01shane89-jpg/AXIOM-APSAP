@@ -63,16 +63,17 @@ const inView = (id) => {
   ok(!!s, "phone: found a located story" + (s && !s.today ? " (not on Today, opened directly)" : " on Today"));
   if (s) {
     await openStory(p, s);
-    const btn = p.locator(".pkgsheet .pkghead [data-seemap]");
+    /* from Today the report opens as Today's full report page (owner 2026-12-21), elsewhere as the phone's sheet */
+    const btn = p.locator(".pkgsheet .pkghead [data-seemap], #td-page:not([hidden]) .pkghead [data-seemap]");
     ok(await btn.count() === 1, "phone: the report shows one See on map button");
     if (await btn.count()) {
-      const order = await p.evaluate(() => Array.from(document.querySelector(".pkgsheet .pkghead").children).map((e) => e.className || e.tagName).join(","));
+      const order = await p.evaluate(() => Array.from(document.querySelector(".pkgsheet .pkghead, #td-page:not([hidden]) .pkghead").children).map((e) => e.className || e.tagName).join(","));
       ok(/pkgsee.*osh.*x/.test(order), "phone: header reads See on map, Share, Close (" + order + ")");
       const bb = await btn.boundingBox();
       ok(bb && bb.height >= 36 && bb.x + bb.width <= 390, `phone: the button is at least 36 px tall and on screen (${bb && Math.round(bb.height)} px)`);
       if (SHOT) await p.screenshot({ path: SHOT + "-phone-report.png" });
       await btn.tap(); await p.waitForTimeout(1500);
-      ok(await p.evaluate(() => !document.querySelector(".pkgsheet:not([hidden])") && document.getElementById("pkg-back").hidden), "phone: the report sheet and its backdrop closed");
+      ok(await p.evaluate(() => !document.querySelector(".pkgsheet:not([hidden]), #td-page:not([hidden])") && document.getElementById("pkg-back").hidden), "phone: the report (sheet or Today's report page) and its backdrop closed");
       ok(await p.evaluate(() => document.documentElement.getAttribute("data-sheet") === "bar"), "phone: the panel dropped to its bar");
       const v = await p.evaluate(inView, s.id);
       ok(v.ok, `phone: the story's point is in the map that can be seen (${Math.round(v.x)},${Math.round(v.y)}; map ${Math.round(v.top)}-${Math.round(v.bot)})`);
@@ -107,6 +108,13 @@ const inView = (id) => {
   const s = await p.evaluate(pickToday);
   if (s) {
     await openStory(p, s);
+    /* from Today the report opens as Today's full report page first (owner 2026-12-21); its See on map moves it beside the map */
+    if (s.today) {
+      const pb = p.locator("#td-page:not([hidden]) .pkghead [data-seemap]");
+      ok(await pb.count() === 1, "desktop: Today's report page shows the See on map button");
+      if (await pb.count()) { await pb.click(); await p.waitForTimeout(1200); }
+      ok(await p.evaluate(() => document.getElementById("td-page").hidden && !window.OSAP_TODAY.isOpen() && !document.getElementById("tl-pkg").hidden), "desktop: it leaves the report page for the map, the report beside it");
+    }
     const btn = p.locator("#tl-pkg .pkghead [data-seemap]");
     ok(await btn.count() === 1, "desktop: the report shows the See on map button");
     if (await btn.count()) {
