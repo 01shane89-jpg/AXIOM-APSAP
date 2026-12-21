@@ -1,4 +1,4 @@
-window.OSAP_BILLS_IX={"asof":"2026-12-21 01:32Z","congress":119,"rows":[
+window.OSAP_BILLS_IX={"asof":"2026-12-21 05:52Z","congress":119,"rows":[
 ["hr1","H.R. 1","An act to provide for reconciliation pursuant to title II of H. Con. Res. 14.","One Big Beautiful Bill Act","law","2025-07-04","Became Public Law No: 119-21."],
 ["hr2","H.R. 2","Reserved for the Speaker.","","intro","2025-01-03",""],
 ["hr3","H.R. 3","Reserved for the Speaker.","","intro","2025-01-03",""],
@@ -2282,7 +2282,7 @@ window.OSAP_BILLS_IX={"asof":"2026-12-21 01:32Z","congress":119,"rows":[
 ["hr2287","H.R. 2287","Protecting Families from Inflation Act","","committee","2025-03-24","Referred to the House Committee on Ways and Means."],
 ["hr2288","H.R. 2288","Common Sense Air Regulations Act","","committee","2025-03-24","Referred to the House Committee on Energy and Commerce."],
 ["hr2289","H.R. 2289","American Broadband Deployment Act of 2025","","reported","2026-04-15","Placed on the Union Calendar, Calendar No. 532."],
-["hr2290","H.R. 2290","World War II Women's Memorial Location Act","","passed-both","2026-12-10","Motion by Senator Thune to refer to Senate Committee on Energy and Natural Resources the House message to accompany H.R. 2290 with instructions to report back …"],
+["hr2290","H.R. 2290","World War II Women's Memorial Location Act","","passed-both","2026-12-10","Senate agreed to the House amendments to Senate amendments 1 and 3 to H.R. 2290 by Voice Vote."],
 ["hr2291","H.R. 2291","GARD Act","","committee","2025-03-24","Referred to the House Committee on Oversight and Government Reform."],
 ["hr2292","H.R. 2292","Economic Opportunity for Distressed Communities Act","","committee","2025-03-24","Referred to the House Committee on Ways and Means."],
 ["hr2293","H.R. 2293","Cormorant Relief Act of 2025","","passed-h","2025-12-09","Received in the Senate and Read twice and referred to the Committee on Environment and Public Works."],

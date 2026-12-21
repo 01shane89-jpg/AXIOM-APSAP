@@ -805,6 +805,8 @@
       var u = url.replace("{z}", z).replace("{y}", y).replace("{x}", ((x % n) + n) % n);
       out += '<image href="' + esc(u) + '" x="' + (Wd / 2 + a[0] * s).toFixed(1) + '" y="' + (Hd / 2 - a[1] * s).toFixed(1) + '" width="' + ((b[0] - a[0]) * s + 0.6).toFixed(1) + '" height="' + ((a[1] - b[1]) * s + 0.6).toFixed(1) + '" preserveAspectRatio="none"/>';
     }
+    /* the imagery's capture date (assets/osap-imgdate.js), written in by OSAP_IMGDATE.fill before the PDF is made */
+    out += W.OSAP_IMGDATE ? W.OSAP_IMGDATE.svgLine(url, dz.pi[0], dz.pi[1], z, Wd - 6, Hd - 18) : "";
     return out + '<text x="' + (Wd - 6) + '" y="' + (Hd - 6) + '" text-anchor="end" font-size="8.5" fill="#fff" stroke="#000" stroke-width="2" paint-order="stroke">Imagery © Esri, Maxar, Earthstar Geographics and the GIS user community</text>';
   }
   /* the PDF waits (up to 12 s) for the imagery to load, so the print engine never draws the map before its tiles arrive */
@@ -882,7 +884,7 @@
     else if (k === "pdf") {
       if (!W.OSAP_PDF || b.disabled) return;
       var sh = printSheet(); b.disabled = true; b.textContent = "Loading the map…";
-      imagesReady(sh).then(function () { b.disabled = false; b.textContent = "Export PDF"; return W.OSAP_PDF.panel(sh, { title: "DZSO sheet: " + dz.name }); });
+      Promise.all([imagesReady(sh), W.OSAP_IMGDATE ? W.OSAP_IMGDATE.fill(sh) : null]).then(function () { b.disabled = false; b.textContent = "Export PDF"; return W.OSAP_PDF.panel(sh, { title: "DZSO sheet: " + dz.name }); });
     }
   }
   function onChange(e) {

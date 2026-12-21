@@ -7,7 +7,7 @@
 export const PX_HOSTS = [
   // base maps and overlays
   "tile.openstreetmap.org", "tiles.openfreemap.org", "server.arcgisonline.com", "services.arcgisonline.com",
-  "clarity.maptiles.arcgis.com", "ibasemaps-api.arcgis.com", "basemaps-api.arcgis.com", "ic.imagery1.arcgis.com",
+  "clarity.maptiles.arcgis.com", "metadata.maptiles.arcgis.com", "ibasemaps-api.arcgis.com", "basemaps-api.arcgis.com", "ic.imagery1.arcgis.com",
   // the Esri maps drawn from the site's ArcGIS key (assets/osap-sold.js OSAP_ESRI_STYLE / OSAP_ESRI_STATIC): the style, its
   // plain-tile stand-in and the style's sprite on cdn.arcgis.com (missing until 2026-12-20, so in protected mode every Esri
   // map and the Hybrid labels were blank: owner, iPhone Safari, "ESRI maps are not loading")
