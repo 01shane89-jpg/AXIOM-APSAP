@@ -606,7 +606,7 @@
       /* Nobody's reporting this (assets/osap-quiet.js): places two different instruments flagged while no headline names them */
       if (window.OSAP_QUIETQ) window.OSAP_QUIETQ.mount(box.querySelector("#td-quiet"), CC, countryName());
     }
-    var head = box.querySelector("#td-head"), hh = '<div class="tdtop"><img class="tdmark" src="assets/logo-cover.webp" alt="AXIOM OSAP" width="44" height="44"><div class="tdbrand"><b>Today</b><span class="tdsub">AXIOM OSAP · ' + esc(when(Date.now())) + "</span></div>" + GOMAP +
+    var head = box.querySelector("#td-head"), hh = '<div class="tdtop"><img class="tdmark" src="assets/logo-cover.webp" alt="AXIOM OSAP" width="44" height="44"><div class="tdbrand"><b>Today</b><span class="tdsub">AXIOM OSAP · <span data-tzc="date">' + esc(when(Date.now())) + "</span></span></div>" + GOMAP +
       (C.length ? '<label class="tdcc"><span class="tdvh">Country</span><select id="td-cc" aria-label="Country">' + C.map(function (c) {
         return '<option value="' + esc(c.id) + '"' + (c.id === CC ? " selected" : "") + ">" + esc(c.name) + "</option>"; }).join("") + "</select></label>" + (MY() ? MY().pinHtml(CC) : "") : "") +
       (window.OSAP_LOC ? '<button type="button" class="tdloc" data-loc aria-pressed="' + window.OSAP_LOC.on() + '" title="' +
