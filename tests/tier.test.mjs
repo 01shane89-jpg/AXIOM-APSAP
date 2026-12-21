@@ -246,7 +246,7 @@ ok(html.includes("if(/\\.github\\.io$/.test(location.hostname)&&!(window.OSAP_CA
 ok(tierJs.includes('+ "from=pages" +'), "osap-tier.js marks the move too, so the Netlify site can say to add the home-screen icon again");
 ok(/const FRESH = \[[^\]]*osap-tier\\\.js/.test(sw), "sw.js asks the network first for the sign-in code, so an email link never runs an old copy");
 
-ok(/markSignIn\(\); return signedIn\("Signed in\."\)/.test(tierJs) && /keep\(u\); markSignIn\(\)/.test(tierJs) && /if \(!keep\(t\)\) throw new Error\("no token"\);\s*markSignIn\(\);/.test(tierJs),
+ok(/markSignIn\(\); return syncLink\(pw, a\)\.then\(function \(\) \{ return signedIn\("Signed in\."\)/.test(tierJs) && /var a0 = keep\(u\); markSignIn\(\)/.test(tierJs) && /if \(!keep\(t\)\) throw new Error\("no token"\);\s*markSignIn\(\);/.test(tierJs),
   "osap-tier.js marks a sign-in after a password, a new account and an email link");
 ok(!/grant_type: "refresh_token"[^\n]*markSignIn/.test(tierJs) && (tierJs.match(/markSignIn\(\)/g) || []).length === 4,
   "a token renewal never marks a sign-in (one definition, three callers)");
