@@ -45,13 +45,32 @@ export function compileRelevance(cfg, topics) {
   const flat = (o) => Object.values(o || {}).flat();
   const exempt = compileTopics((topics || []).filter((t) => t && t.relevance === "exempt").map((t) => ({ ...t, countries: [] })));
   const ss = cfg.sport_senses || {}, sw = wordRe(ss.words);
+  const so = cfg.soft_sections || {}, sf = wordRe([...(ss.words || []), ...(so.figurative || [])]);
   return { strong: wordRe(flat(cfg.strong)), drop: wordRe(flat(cfg.drop)), keep: wordRe(flat(cfg.keep)), exempt, native: new Set(cfg.native_langs || []),
-    sportWords: sw && new RegExp(sw.source, "gu"), sportContext: wordRe(ss.context) };
+    sportWords: sw && new RegExp(sw.source, "gu"), sportContext: wordRe(ss.context),
+    softPaths: new Set((so.paths || []).map((p) => String(p).toLowerCase())), softWords: sf && new RegExp(sf.source, "gu"), softVenue: wordRe(so.venue) };
+}
+// relevance.json soft_sections: a link filed under an outlet's sport, celebrity, entertainment or lifestyle section
+// ("/sport/", "/outkick-sports/", "/entertainment/"). Only the folders count, not the article's own slug (the last part of the path),
+// so "/news/ukrainian-sports-minister-slams-ioc" is not a sport section; a folder counts when it is a listed word, or a short
+// name of up to three hyphenated parts with one of them ("outkick-sports"): a longer folder is a slug, as in De Telegraaf's
+// /buitenland/<slug>/<id>.html, where "nieuwe-golf-van-aanvallen" (a new wave of attacks) is not golf.
+export function softSection(R, link) {
+  if (!R || !R.softPaths || !R.softPaths.size || !link) return false;
+  let segs;
+  try { segs = new URL(String(link)).pathname.toLowerCase().split("/"); } catch { return false; }
+  segs = segs.slice(1, segs[segs.length - 1] === "" ? -1 : segs.length - 1);   // folders only
+  return segs.some((s) => { const p = s.split(/[-_]/); return R.softPaths.has(s) || (p.length <= 3 && p.some((x) => R.softPaths.has(x))); });
 }
 // returns "strong" | "keep" (kept) or "drop" | "none" (left out)
-export function relevance(R, text) {
+// soft: the item sits in an outlet's sport or show-business section (softSection): only a strong word or a soft_sections.venue
+// word (fan violence, a crush, police at a ground) keeps it, and neither the sport_senses words nor soft_sections.figurative
+// ("attack", "war", "army", "bomb") count, so "Arsenal bids to boost attack" is left out while "footballer found murdered",
+// "crush at stadium kills two" and "clash between Sevilla and Malaga fans" are still news.
+export function relevance(R, text, soft) {
   const f = fold(text);
   if (R.exempt && R.exempt.length && topicsOf(R.exempt, f, []).length) return "strong";
+  if (soft) return (R.strong && R.strong.test(R.softWords ? f.replace(R.softWords, " ") : f)) || (R.softVenue && R.softVenue.test(f)) ? "strong" : "drop";
   // a security word that is also a sport term ("shooting", "shot", "attack") does not count beside a sport context word
   // ("medal", "tournament"): relevance.json sport_senses
   const fx = R.sportWords && R.sportContext && R.sportContext.test(f) ? f.replace(R.sportWords, " ") : f;
@@ -65,8 +84,9 @@ export function relevance(R, text) {
 // checked against English words, so it is kept ("unchecked") unless a drop word matched.
 export function itemRelevance(R, i) {
   if (i.exempt) return "strong";   // an outlet marked relevance "exempt" in tools/news_feeds.json
-  const en = String(i.title_en || i.title || ""), orig = i.title && i.title !== en ? i.title : "";
-  const rel = relevance(R, en + " \n " + orig + " \n " + String(i.summary_en || i.summary || "").slice(0, 400));
+  const en = String(i.title_en || i.title || ""), orig = i.title && i.title !== en ? i.title : "", soft = softSection(R, i.link);
+  const rel = relevance(R, en + " \n " + orig + " \n " + String(i.summary_en || i.summary || "").slice(0, 400), soft);
+  if (soft) return rel;   // a sport or show-business section: a strong word or nothing (no summary match, no "unchecked")
   // an untranslated headline in a language without its own word lists is not left out on an English drop word: "Golf" is the
   // Persian Gulf in German ("Persischer Golf - Iranische Revolutionsgarden melden neuen Drohnenangriff", 2026-11-15, whose
   // invented English the translation guard rejected), not the sport
@@ -87,7 +107,7 @@ export function preTranslation(R, i) {
   const l = baseLang(i.lang);
   if (l !== "en" && !(R.native && R.native.has(l))) return true;
   if (l === "en" && /[^\u0000-\u024F\u1E00-\u1EFF\u2000-\u206F]/.test(i.title || "")) return true;   // an "English" search result in another script
-  const rel = relevance(R, String(i.title || "") + " \n " + String(i.summary || "").slice(0, 400));
+  const rel = relevance(R, String(i.title || "") + " \n " + String(i.summary || "").slice(0, 400), softSection(R, i.link));
   return rel === "strong" || rel === "keep";
 }
 export const kept = (rel) => rel === "strong" || rel === "keep" || rel === "unchecked";

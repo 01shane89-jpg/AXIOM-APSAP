@@ -65,9 +65,11 @@ else {
   });
 }
 console.log(`  opened ${pick.id} (type ${pick.type}, ${pick.src})` + (pick.today ? " from Today" : " from the timeline"));
-await p.waitForFunction(() => { const b = document.getElementById("tl-pkg"); return b && !b.hidden && b.querySelector(".pkgt"); }, null, { timeout: 15000 }).catch(() => {});
-const g = await p.evaluate(() => {
-  const box = document.getElementById("tl-pkg"), btn = box.querySelector(".pkgread a.pkgreadbtn");
+// a story tapped on Today opens as a full page (#td-rp inside #td-page, owner 2026-12-21); the timeline list opens tl-pkg
+const BOX = pick.today ? "td-rp" : "tl-pkg";
+await p.waitForFunction((id) => { const b = document.getElementById(id); return b && !b.hidden && b.querySelector(".pkgt"); }, BOX, { timeout: 15000 }).catch(() => {});
+const g = await p.evaluate((id) => {
+  const box = document.getElementById(id), btn = box.querySelector(".pkgread a.pkgreadbtn");
   const dt = [...box.querySelectorAll("dt")].find((d) => d.textContent === "Original"), orig = dt && dt.nextElementSibling.querySelector("a");
   const b = btn && btn.getBoundingClientRect();
   return { open: !box.hidden && !!box.querySelector(".pkgt"), btn: btn ? { href: btn.href, t: btn.target, rel: btn.rel, text: btn.textContent, h: Math.round(b.height) } : null,
@@ -75,7 +77,7 @@ const g = await p.evaluate(() => {
     orig: orig ? { href: orig.href, t: orig.target, rel: orig.rel, u: getComputedStyle(orig).textDecorationLine } : null,
     bad: [...box.querySelectorAll("a[href]")].filter((a) => !/^(https?:|#)/.test(a.getAttribute("href")) && !/^\?/.test(a.getAttribute("href"))).map((a) => a.getAttribute("href")),
     sx: document.documentElement.scrollWidth - document.documentElement.clientWidth, bx: box.scrollWidth - box.clientWidth };
-});
+}, BOX);
 ok(g.open, "tapping the story opens its report");
 ok(g.btn && g.btn.href === pick.url && g.btn.t === "_blank" && /noopener/.test(g.btn.rel) && /noreferrer/.test(g.btn.rel), "a Read button links the outlet's page, new tab, no referrer");
 ok(g.btn && g.btn.h >= 40, `the Read button is a full-size tap target (${g.btn && g.btn.h} px)`);
@@ -89,7 +91,7 @@ ok(g.sx <= 0 && g.bx <= 0, "nothing scrolls sideways");
 if (process.env.SHOTS) await p.screenshot({ path: process.env.SHOTS + "/report-links.png" });
 
 // the Read button really opens a new tab on a tap
-const [tab] = await Promise.all([ctx.waitForEvent("page", { timeout: 8000 }).catch(() => null), p.locator("#tl-pkg a.pkgreadbtn").tap()]);
+const [tab] = await Promise.all([ctx.waitForEvent("page", { timeout: 8000 }).catch(() => null), p.locator("#" + BOX + " a.pkgreadbtn").tap()]);
 ok(!!tab, "tapping Read opens a new tab");
 if (tab) await tab.close();
 ok(/#us/.test(p.url()), "OSAP stays on the report");
