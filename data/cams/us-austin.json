@@ -597,8 +597,6 @@
 ["913",30.24024,-97.72704,"RIVERSIDE DR / BURTON DR","https://cctv.austinmobility.io/image/913.jpg"],
 ["915",30.20384,-97.78382,"1ST ST / FLOURNOY DR","https://cctv.austinmobility.io/image/915.jpg"],
 ["916",30.21748,-97.7673,"CONGRESS AVE / ST ELMO RD","https://cctv.austinmobility.io/image/916.jpg"],
-["919",30.22248,-97.76417,"CONGRESS AVE / BEN WHITE BLVD SVRD","https://cctv.austinmobility.io/image/919.jpg"],
-["929",30.35159,-97.74837,"FAR WEST BLVD / MOPAC EXPY SVRD","https://cctv.austinmobility.io/image/929.jpg"],
 ["944",30.40782,-97.71585,"DUVAL RD / MOPAC EXPY SVRD","https://cctv.austinmobility.io/image/944.jpg"],
 ["948",30.22302,-97.74712,"IH 35 SVRD / WOODWARD ST","https://cctv.austinmobility.io/image/948.jpg"],
 ["949",30.21269,-97.7121,"BEN WHITE BLVD SVRD / MONTOPOLIS DR","https://cctv.austinmobility.io/image/949.jpg"],
@@ -753,7 +751,6 @@
 ["1454",30.29857,-97.72268,"RED RIVER ST / 40TH ST","https://cctv.austinmobility.io/image/1454.jpg"],
 ["1455",30.36185,-97.69469,"RUNDBERG LN / SLAYTON DR (Barrington ES)","https://cctv.austinmobility.io/image/1455.jpg"],
 ["1456",30.17767,-97.76982,"BLUFF SPRINGS RD / QUICKSILVER BLVD","https://cctv.austinmobility.io/image/1456.jpg"],
-["1457",30.20203,-97.71027,"BURLESON RD / METROPOLIS DR","https://cctv.austinmobility.io/image/1457.jpg"],
 ["1458",30.11243,-97.81144,"OLD SAN ANTONIO RD / PURYEAR RD","https://cctv.austinmobility.io/image/1458.jpg"],
 ["1459",30.27884,-97.74623,"15TH ST / RIO GRANDE ST","https://cctv.austinmobility.io/image/1459.jpg"],
 ["1460",30.44695,-97.81194,"ANDERSON MILL RD / PECAN CREEK PKWY","https://cctv.austinmobility.io/image/1460.jpg"],
@@ -822,4 +819,8 @@
 ["1532",30.26436,-97.73679,"4TH ST / SABINE ST","https://cctv.austinmobility.io/image/1532.jpg"],
 ["117",30.17374,-97.82373,"MENCHACA RD / SLAUGHTER LN","https://cctv.austinmobility.io/image/117.jpg"],
 ["168",30.18355,-97.84979,"BRODIE LN / SLAUGHTER LN","https://cctv.austinmobility.io/image/168.jpg"],
-["1543",30.4352,-97.76702,"MC NEIL DR / SAN FELIPE BLVD","https://cctv.austinmobility.io/image/1543.jpg"]]}
+["1543",30.4352,-97.76702,"MC NEIL DR / SAN FELIPE BLVD","https://cctv.austinmobility.io/image/1543.jpg"],
+["1544",30.15243,-97.76729,"SLAUGHTER LN / BLUFF SPRINGS RD","https://cctv.austinmobility.io/image/1544.jpg"],
+["929",30.35159,-97.74837,"FAR WEST BLVD / MOPAC EXPY SVRD","https://cctv.austinmobility.io/image/929.jpg"],
+["1457",30.20203,-97.71027,"BURLESON RD / METROPOLIS DR","https://cctv.austinmobility.io/image/1457.jpg"],
+["919",30.22248,-97.76417,"CONGRESS AVE / BEN WHITE BLVD SVRD","https://cctv.austinmobility.io/image/919.jpg"]]}
