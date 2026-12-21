@@ -90,6 +90,7 @@ const A = await open("tok-adm");
 ok((await A.p.evaluate(() => window.OSAP_TIER.tier())) === "free", "the admin starts on Free");
 await A.p.evaluate(() => window.OSAP_TIER.open());
 ok(/Teams and organizations/.test(await dlg(A.p)) && /US\$39 a seat a month/.test(await dlg(A.p)) && /US\$12,000 a year for 25 seats/.test(await dlg(A.p)), "Plan and sign-in lists Team, Organisation and pilot prices");
+ok(/Priority support/.test(await dlg(A.p)) && /pay by invoice or purchase order/.test(await dlg(A.p)), "Plan and sign-in names priority support and invoices for teams");
 await A.p.click('#tierdlg [data-tr="team"]'); await until(A.p, /Set up a team/);
 ok(/Team and organization plans open soon/.test(await dlg(A.p)) && /Opens soon/.test(await dlg(A.p)) && (await A.p.$eval('#tierdlg form[data-tr-form="tmnew"] button[type="submit"]', (b) => b.disabled)), "team checkout is not open: the page says so and the set-up button is off");
 await A.p.selectOption('#tierdlg select[name="plan"]', "org");
@@ -129,6 +130,13 @@ const admActor = { uid: users["tok-adm"].id, email: "adm@test.org" };
 const K = (await caseRun(CS, admActor, { cmd: "create", op: "op-smoke-case-1", name: "Deep South cells" }, { plan: "full" })).view.id;
 await teamPage(A.p);
 ok(/You are an admin and have Full through this team/.test(await dlg(A.p)), "the team page shows the paid team");
+/* the owner 2026-12-21 "extras only": priority support and an invoice or purchase-order request, for the admin */
+{
+  const t = await dlg(A.p), href = await A.p.$eval("#tierdlg [data-tm-invoice]", (a) => a.getAttribute("href")).catch(() => "");
+  ok(/Priority support: we aim to answer within 1 business day/.test(t) && /Request an invoice/.test(t), "the admin sees priority support and the invoice request");
+  ok(/^mailto:support@axiom-intelligence-systems\.com\?subject=Invoice%20or%20purchase%20order/.test(href) && /Purchase%20order%20number/.test(href) && !/%40/.test(href.split("body=")[1] || ""),
+    "the invoice request is an email to support with the team's plan filled in and no email address in the body");
+}
 await A.p.selectOption('#tierdlg form[data-tr-form="tmlink"] select', K);
 await A.p.click('#tierdlg form[data-tr-form="tmlink"] button[type="submit"]');
 ok(await until(A.p, /Case linked/), "the admin links a case they lead");

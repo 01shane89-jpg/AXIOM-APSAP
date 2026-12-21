@@ -919,16 +919,28 @@
     return q.seats + " seats: " + usd(q.total) + per + (q.off ? " (" + usd(q.subtotal) + " less the launch offer" + (interval === "month" ? ", for the first 12 months" : " for the first year") + ")" : "") + ".";
   }
   var TMWHAT = {
-    team: "Full for every seat, plus what only a team gets: alert areas an admin keeps for the whole team, each sent to the phone of every member who turns them on; a team activity log with CSV download; and an admin who adds and removes seats (someone removed also leaves the team's linked cases). 3 seats or more, monthly or yearly.",
-    org: "Everything in Team for 25 seats, more seats as you need them, yearly with one invoice for the organization.",
-    pilot: "60 days of Full for up to 25 seats. The US$2,500 comes off your first Organization year if you move to Organization within {days} days of the pilot's end.",
+    team: "Full for every seat, plus what only a team gets: alert areas an admin keeps for the whole team, each sent to the phone of every member who turns them on; a team activity log with CSV download; an admin who adds and removes seats (someone removed also leaves the team's linked cases); and priority support within 1 business day. 3 seats or more, monthly or yearly. Invoice or purchase order on request.",
+    org: "Everything in Team for 25 seats, more seats as you need them, yearly with one invoice for the organization, priority support within 1 business day, and purchase orders accepted.",
+    pilot: "60 days of Full for up to 25 seats. The US$2,500 comes off your first Organization year if you move to Organization within {days} days of the pilot's end. Priority support within 1 business day; invoice or purchase order on request.",
   };
+  /* priority support and the invoice or purchase-order request (tools/tiers.mjs SUPPORT): an email the person sends themselves,
+     with the team's name, plan and seats filled in for an admin, so nothing about the team leaves the page without them */
+  function mailto(subject, body) { return "mailto:" + CFG.rules.support.email + "?subject=" + encodeURIComponent(subject) + (body ? "&body=" + encodeURIComponent(body) : ""); }
+  function teamSupportHtml(t, admin) {
+    var S = CFG.rules.support, B = CFG.rules.business || {};
+    if (!S) return "";
+    var what = t ? (B[t.plan] || { name: t.plan }).name + (t.interval && t.interval !== "once" ? ", " + (t.interval === "month" ? "monthly" : "yearly") : "") + ", " + t.seats + " seats" : "";
+    var h = '<div class="trsupport"><p class="obs">' + esc(S.business) + (t ? ' <a href="' + esc(mailto("Priority support: " + t.name)) + '">Write to ' + esc(S.email) + "</a>." : "") + "</p>";
+    if (!t || admin) h += '<p class="obs">' + esc(S.invoice) + ' <a data-tm-invoice href="' + esc(mailto(t ? "Invoice or purchase order: " + t.name : "Invoice or purchase order for a team",
+      t ? "Team: " + t.name + "\nPlan: " + what + "\nPurchase order number (if any):\nBilling name and address:\nWho the invoice goes to:" : "Plan (Team, Organization or pilot):\nSeats:\nPurchase order number (if any):\nBilling name and address:")) + '">Request an invoice</a>.</p>';
+    return h + "</div>";
+  }
   function teamPlansHtml() {
     var B = CFG.rules.business;
     if (!B) return "";
     return "<h3>Teams and organizations</h3><p>Team US$" + B.team.seat.month + " a seat a month or US$" + B.team.seat.year + " a seat a year (" + B.team.minSeats + " seats or more). Organization US$" +
       B.org.base.toLocaleString("en-US") + " a year for " + B.org.included + " seats, US$" + B.org.extraSeat + " a year for each seat more. Paid pilot US$" + B.pilot.price.toLocaleString("en-US") + " for " + B.pilot.days + " days.</p>" +
-      "<p>What a team seat adds to Full: team alert areas that reach every member who turns them on, a team activity log, and an admin who decides who is in. Someone removed from the team loses the seat, its cases and its alerts.</p>" +
+      "<p>What a team seat adds to Full: team alert areas that reach every member who turns them on, a team activity log, and an admin who decides who is in, with priority support. Someone removed from the team loses the seat, its cases and its alerts.</p>" + teamSupportHtml(null) +
       '<div class="trbtns"><button type="button" class="refresh" data-tr="team"' + (UI.busy ? " disabled" : "") + ">" + (CFG.signedIn ? "Team plans and my team" : "Team plans") + "</button></div>";
   }
   function teamHtml() {
@@ -997,6 +1009,7 @@
     /* the team's activity log, admins only: filled by assets/osap-team-activity.js from netlify/functions/osap-team-activity.mjs */
     if (admin) h += '<div class="tmactivity" data-team="' + esc(t.id) + '"></div>';
     h += '<div class="trbtns"><button type="button" class="refresh" data-tm="leave"' + dis + '>Leave the team</button><button type="button" class="refresh" data-tr="plans">Back</button></div>';
+    h += teamSupportHtml(t, admin);
     if (admin && t.status !== "unpaid") h += '<p class="obs">Receipts, card changes and canceling: <a href="https://billing.stripe.com/p/login/28E3cx5XPbBF5PF36V7Re00" target="_blank" rel="noopener noreferrer">Manage the team billing</a>, signed in with the email that paid.</p>';
     return h;
   }
