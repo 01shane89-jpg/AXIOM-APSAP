@@ -438,7 +438,7 @@
     if (k.other) parts.push(k.other + " private or independent");
     /* a feed that gives only a date reads as 00:00: that is a day, not a time */
     var d0s = String(c.d0 || ""), d0 = Date.parse(d0s.slice(0, 16) + ":00Z"), dayOnly = /T00:00/.test(d0s);
-    h += '<span class="tdcovt"><b>' + n + " outlets</b>" + (c.v > 0 ? " · at most <b>" + c.v + " separate " + (c.v === 1 ? "voice" : "voices") + "</b>" : "") +
+    h += '<span class="tdcovt"><b>' + n + " outlets</b>" + (c.v > 0 ? (midLocked() ? ' · <button type="button" class="tdvlock" data-tdplans>How many separate voices <span class="tdmid">Mid</span></button>' : " · at most <b>" + c.v + " separate " + (c.v === 1 ? "voice" : "voices") + "</b>") : "") +
       " · " + esc(parts.join(", ")) + (isFinite(d0) ? " · earliest report OSAP holds " + esc(dayOnly ? new Date(d0).toUTCString().slice(5, 16).replace(/^0/, "") + " (date only)" : when(d0)) : "") + "</span>";
     if (c.b === "state-only") h += '<span class="tdtag claim">Only state media carried it</span>';
     return h + "</span>";
@@ -469,6 +469,10 @@
   function storiesHtml() {
     if (storiesLater()) return '<section class="tdcard tdnews" aria-busy="true"><div class="tdh"><h2>Top stories</h2><span class="tdcount"></span></div><p class="tdmore">Gathering top stories…</p></section>';
     var S = sortStories(stories()), w = window.ASAP_NEWS, E = window.OSAP_EMPTY, now = Date.now();
+    TOOLS.S = S; S.forEach(function (x, i) { x.ti = i; });
+    /* Go deeper's and the claim ledgers' files for the open country, so each story shows its tools (World loads per story, on a press) */
+    if (CC !== "ww" && window.OSAP_THREADSQ) window.OSAP_THREADSQ.load(CC, function () { if (open) renderSoon(); });
+    if (CC !== "ww" && window.OSAP_LEDGERQ) window.OSAP_LEDGERQ.load(CC, function () { if (open) renderSoon(); });
     var h = '<section class="tdcard tdnews"><div class="tdh"><h2>Top stories</h2><span class="tdcount">' + (w && w.asof && S.some(function (x) { return x.rec && x.rec.news; }) ? "news read " + esc(when(w.asof)) + (E ? E.ageNote(w.asof, 120) : "") : "") + "</span>" + (S.length > 1 ? sortHtml() : "") + "</div>";
     /* no headline for this country in the last 24 hours: say so, and offer its older items and nearby countries' news
        (assets/osap-empty.js) instead of a blank card or an old list presented as today's */
@@ -505,6 +509,56 @@
     return '<svg class="tdlocm" viewBox="' + vb + '" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><image href="assets/world-watermark.svg" width="' + WM.W + '" height="' + WM.H + '"/>' + dot + "</svg>" +
       '<span class="tdlocn">' + (place ? esc(place) : isFinite(lat) ? "" : "Place not stated") + "</span>";
   }
+  /* Story tools on every Top story (owner 2026-12-21: "I want every story to have the options that OSAP claims to have- and i
+     dont want to have to look for the feature"): Go deeper (assets/osap-threads.js), Claim trail (the trail played on the map,
+     assets/osap-trailmap.js), Share this trail (assets/osap-trail.js) and the Claim ledger where one follows the story
+     (assets/osap-ledger.js), right under the story instead of only inside Story coverage. A story is found in Go deeper's file
+     by any of its outlets' links (OSAP_THREADSQ.ofLinks); on World each story's own country file loads when a tool is pressed.
+     A story no thread holds yet (one outlet so far) says so in place of the buttons. These tools are part of the Mid plan
+     (assets/osap-tier.js plan text): on a plan without them the buttons still show, marked Mid, and open the plans. */
+  var TOOLS = { S: [] };
+  function midLocked() { var T = window.OSAP_TIER; return !!(T && T.on && T.on() && T.allows && !T.allows("mid")); }
+  function storyCc(s) { return CC === "ww" ? (s.cov && s.cov.cc) || "" : CC; }
+  function storyLinks(s) {
+    var L = (s.links || [s.url]).slice();
+    if (s.cov) { L.push(s.cov.u); (s.cov.src || []).forEach(function (r) { if (r) L.push(r[5]); }); }
+    return L.filter(Boolean);
+  }
+  function threadOf(s) { var Q = window.OSAP_THREADSQ, cc = storyCc(s); return Q && cc ? Q.ofLinks(cc, storyLinks(s)) : null; }
+  function toolsHtml(s, i) {
+    var Q = window.OSAP_THREADSQ; if (!Q) return "";
+    var cc = storyCc(s), th = threadOf(s), lk = midLocked(), later = !th && CC === "ww" && cc && !Q.get(cc);
+    if (!th && !later) return '<span class="tdacts"><span class="tdactsno">' + (!Q.get(cc) && CC !== "ww" ? "Loading Go deeper and Claim trail…" : noToolsWhy(s)) + "</span></span>";
+    var L = window.OSAP_LEDGERQ, ld = th && L && L.forThread ? L.forThread(cc, th.id) : null, mid = lk ? ' <span class="tdmid">Mid</span>' : "";
+    var b = function (k, label, tip) { return '<button type="button" class="tdtool" data-tdtool="' + k + '" data-tdi="' + i + '" title="' + esc(tip) + '">' + label + mid + "</button>"; };
+    return '<span class="tdacts" role="group" aria-label="Tools for this story">' +
+      b("deep", "Go deeper", "The story in layers: what happened, why, what officials say, who is affected, what happens next, Check it, and every outlet's headline.") +
+      (window.OSAP_TRAILMAP ? b("map", "Claim trail", "Play this story's reporting trail on the map: each outlet lights up when it published, where it is based. Claims, never a verdict.") : "") +
+      (window.OSAP_TRAIL ? b("share", "Share this trail", "A phone-sized picture of the reporting trail: the earliest report OSAP holds, who repeated it, headlines that deny or dispute it, and the sources.") : "") +
+      (ld ? b("ledger", "Claim ledger", "This story followed for up to 30 days: who repeated it, the official line, denials and figures that changed. Claims, never a verdict.") : "") +
+      "</span>";
+  }
+  /* why a story has no tools: one outlet so far, or (several outlets) it is not among the most-carried stories Go deeper follows
+     (tools/threads_lib.mjs MAX_THREADS a country) */
+  function noToolsWhy(s) {
+    var n = s.cov ? s.cov.n : s.n || 1;
+    return n >= 2 ? "Go deeper and Claim trail follow the most-carried stories in each country; this one is not among them yet."
+      : "Go deeper and Claim trail open once a second outlet OSAP reads carries this story.";
+  }
+  function toolGo(btn) {
+    var s = TOOLS.S[+btn.getAttribute("data-tdi")], k = btn.getAttribute("data-tdtool"), Q = window.OSAP_THREADSQ;
+    if (!s || !Q) return;
+    if (midLocked()) { if (window.OSAP_TIER && window.OSAP_TIER.open) window.OSAP_TIER.open(); return; }
+    var cc = storyCc(s);
+    Q.load(cc, function () {
+      var th = threadOf(s);
+      if (!th) { var p = btn.parentNode; if (p) p.innerHTML = '<span class="tdactsno">' + esc(noToolsWhy(s)) + "</span>"; return; }
+      if (k === "deep") Q.open(cc, th.id);
+      else if (k === "map" && window.OSAP_TRAILMAP) { hide(); window.OSAP_TRAILMAP.open(cc, th.id); }
+      else if (k === "share" && window.OSAP_TRAIL) window.OSAP_TRAIL.share(cc, th.id, btn);
+      else if (k === "ledger" && window.OSAP_LEDGERQ) { var ld = window.OSAP_LEDGERQ.forThread(cc, th.id); if (ld) window.OSAP_LEDGERQ.open(cc, ld.id); }
+    });
+  }
   function storyHtml(s, lead) {
       lead = lead === true;
       /* the outlet's own picture, loaded through OSAP's server (assets/osap-pic.js) so the outlet never sees the reader, small and lazy: a fixed 96 x 72 box, so the list does not
@@ -518,7 +572,8 @@
         '<span class="tdsub">' + (s.ev && !s.cov ? "<b>" + s.n + " sources</b>: " : "") + esc(s.src) + (isFinite(s.ms) ? " · " + esc(ago(s.ms) || when(s.ms)) : "") + "</span>" +
         '<span class="tdtags">' + (MY() ? MY().newTag(CC, s.nms) : "") + '<span class="tdtag ' + st[1] + '">' + st[0] + "</span>" + (s.state ? '<span class="tdtag claim">State media</span>' : "") +
         (s.mt ? '<span class="tdtag mt">Machine translated</span>' : "") + (s.xb ? '<span class="tdtag xb">Across the border</span>' : "") +
-        (url && s.rec ? '<a class="tdsrcl" href="' + esc(url) + '" target="_blank" rel="noopener noreferrer">Source ↗</a>' : "") + "</span></div></article>";
+        (url && s.rec ? '<a class="tdsrcl" href="' + esc(url) + '" target="_blank" rel="noopener noreferrer">Source ↗</a>' : "") + "</span>" +
+        (isFinite(s.ti) ? toolsHtml(s, s.ti) : "") + "</div></article>";
       return h;
   }
 
@@ -697,6 +752,10 @@
     ".tdtop{display:flex;align-items:center;gap:10px;flex-wrap:wrap;position:sticky;top:0;z-index:2;background:var(--bg,var(--surface));padding:8px 0;border-bottom:1px solid var(--line);margin-bottom:12px}" +
     ".tdbrand{display:flex;flex-direction:column;flex:1;min-width:150px}.tdbrand b{font-size:22px;line-height:1.1}" +
     ".tdcc select{font:inherit;font-size:15px;min-height:40px;max-width:60vw;padding:4px 8px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--ink)}" +
+    ".tdacts{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.tdtool{min-height:32px;padding:4px 10px;font:inherit;font-size:12.5px;font-weight:600;border:1px solid var(--accent,#1f5f99);border-radius:16px;background:var(--surface,#fff);color:var(--accent,#1f5f99);cursor:pointer}" +
+    ".tdvlock{font:inherit;font-size:inherit;color:var(--accent,#1f5f99);background:none;border:0;padding:0;cursor:pointer;text-decoration:underline}" +
+    ".tdtool:hover{background:var(--accent-soft,#e8f0f8)}.tdmid{display:inline-block;margin-left:4px;padding:0 5px;border-radius:8px;background:#c2410c;color:#fff;font-size:10.5px;font-weight:700;vertical-align:1px}.tdactsno{font-size:12px;color:var(--muted)}" +
+    "@media (pointer:coarse){.tdtool{min-height:40px;font-size:13.5px}}" +
     ".tdsort select{min-height:32px;font-size:12px;padding:3px 6px;max-width:100%}@media (pointer:coarse){.tdsort select{min-height:40px;font-size:14px}}" +
     ".tdvh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}" +
     ".tdloc[aria-pressed=true]{border-color:#1a73e8;color:#1a73e8}:root[data-map=grey] .tdloc[aria-pressed=true],:root[data-map=dark] .tdloc[aria-pressed=true]{border-color:#8ab4f8;color:#8ab4f8}.tdmap,.tdloc,.tdlink,.tdhome button,.tdplaces button{font:inherit;cursor:pointer;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:6px;min-height:40px;padding:6px 12px}" +
@@ -795,6 +854,8 @@
       b = t.closest("[data-loc]"); if (b) { if (window.OSAP_LOC) window.OSAP_LOC.use(); return; }
       b = t.closest("[data-acct]"); if (b) { if (window.OSAP_TIER) window.OSAP_TIER.open(); return; }
       b = t.closest("[data-tdset]"); if (b) { e.stopPropagation(); if (window.OSAP_TIDY) window.OSAP_TIDY.settings(b); return; }
+      b = t.closest("[data-tdtool]"); if (b) { toolGo(b); return; }
+      b = t.closest("[data-tdplans]"); if (b) { if (window.OSAP_TIER && window.OSAP_TIER.open) window.OSAP_TIER.open(); return; }
       b = t.closest("[data-go]"); if (b) { go(b.getAttribute("data-go")); return; }
       b = t.closest("[data-wx]"); if (b) { wxSel = +b.getAttribute("data-wx") || 0; render(); return; }
       b = t.closest("[data-home]"); if (b) { lsSet(HOME_KEY, b.getAttribute("data-home")); render(); }
