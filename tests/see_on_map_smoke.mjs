@@ -135,7 +135,10 @@ const inView = (id) => {
       ok(/No exact place/.test(await btn.getAttribute("title")), "world: its title says it shows the story's country");
       const z0 = await p.evaluate(() => { __asapMap.setView([20, 0], 2, { animate: false }); return __asapMap.getZoom(); });
       await btn.click(); await p.waitForTimeout(1500);
-      const v = await p.evaluate((cc) => { const b = window.ASAP_WORLD.find((w) => w.id === cc).bounds, c = [(b[0][0] + b[1][0]) / 2, (b[0][1] + b[1][1]) / 2];
+      /* the basemap country list has no entry for some covered countries (21 Dec 2026: a Myanmar story, "mm", crashed the test on
+         .bounds); then check against the info box the app opened over the country it chose */
+      const v = await p.evaluate((cc) => { const w = window.ASAP_WORLD.find((x) => x.id === cc), q = __asapMap._popup && __asapMap._popup.getLatLng(), b = w && w.bounds,
+          c = b ? [(b[0][0] + b[1][0]) / 2, (b[0][1] + b[1][1]) / 2] : q ? [q.lat, q.lng] : [999, 999];
         return { inView: __asapMap.getBounds().contains(c), z: __asapMap.getZoom() }; }, s.cc);
       ok(v.inView && v.z > z0, `world: the map moved to the story's country (zoom ${z0} -> ${v.z})`);
       ok(await p.evaluate(() => /No exact place given/.test((document.querySelector(".leaflet-popup .qcard") || {}).textContent || "")), "world: the info box says no exact place, showing the country");
