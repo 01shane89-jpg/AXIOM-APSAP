@@ -43,6 +43,8 @@
 ["n12495830880",-12.93118,27.04685,"zm",{"name":"Kambilombilo Health Post","amenity":"clinic"}],
 ["n12495836749",-13.29224,27.79335,"zm",{"name":"Chilwa Health Post","amenity":"clinic"}],
 ["n12495848653",-13.12569,27.9119,"zm",{"name":"Lumpuma Rural Health Centre","amenity":"clinic"}],
+["n14423227334",-12.16181,26.42458,"zm",{"name":"Womb Care Clinic","amenity":"clinic","healthcare":"clinic","healthcare:speciality":"gynaecology;fertility","operator":"Dr. Paul Musoba","operator:type":"private","phone":"+260761539234","opening_hours":"Open 24 hours"}],
+["n14423832474",-12.15431,26.42372,"zm",{"name":"Mushitala Urban Clinic","amenity":"clinic","healthcare":"clinic","operator":"Ministry Of Health","operator:type":"government"}],
 ["r13288443",-13.63667,27.75697,"zm",{"aeroway":"aerodrome","surface":"grass"}],
 ["w1026920419",-13.35345,26.6,"zm",{"name":"West Three Airstrip","aeroway":"aerodrome"}],
 ["w1092031390",-12.85842,27.63669,"zm",{"name":"Lufwanyama District Hospital","amenity":"hospital"}],

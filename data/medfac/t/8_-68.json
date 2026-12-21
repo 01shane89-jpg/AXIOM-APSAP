@@ -16,6 +16,8 @@
 ["n14337456931",9.89121,-67.36453,"ve",{"name":"Policlínica San Juan S.A.","amenity":"clinic"}],
 ["n14338653919",9.91987,-67.37986,"ve",{"name":"Centro de Salud Aurora C.A.","amenity":"clinic","healthcare":"clinic"}],
 ["n14338653921",9.89718,-67.35788,"ve",{"name":"Ambulatorio Urbano - Tipo III - La Morera","amenity":"clinic","healthcare":"clinic"}],
+["n14458596627",9.90596,-67.36045,"ve",{"amenity":"clinic","healthcare":"clinic","osap:withheld":"1"}],
+["n14458763101",9.90799,-67.35786,"ve",{"name":"Clínica de Los Ojos San Juan","amenity":"clinic","healthcare":"clinic","healthcare:speciality":"ophthalmology"}],
 ["n3884214869",9.917,-67.36298,"ve",{"name":"Diálisis","amenity":"clinic"}],
 ["n3884214870",9.91444,-67.35805,"ve",{"name":"Despistaje Cáncer","amenity":"clinic","healthcare":"clinic"}],
 ["n3884214874",9.91229,-67.35633,"ve",{"name":"Clínica Cedeño","amenity":"clinic","healthcare":"clinic"}],
