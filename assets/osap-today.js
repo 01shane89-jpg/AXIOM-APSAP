@@ -554,10 +554,59 @@
       var th = threadOf(s);
       if (!th) { var p = btn.parentNode; if (p) p.innerHTML = '<span class="tdactsno">' + esc(noToolsWhy(s)) + "</span>"; return; }
       if (k === "deep") Q.open(cc, th.id);
-      else if (k === "map" && window.OSAP_TRAILMAP) { hide(); window.OSAP_TRAILMAP.open(cc, th.id); }
+      else if (k === "map" && window.OSAP_TRAILMAP) { pageClose(true); hide(); window.OSAP_TRAILMAP.open(cc, th.id); }
       else if (k === "share" && window.OSAP_TRAIL) window.OSAP_TRAIL.share(cc, th.id, btn);
       else if (k === "ledger" && window.OSAP_LEDGERQ) { var ld = window.OSAP_LEDGERQ.forThread(cc, th.id); if (ld) window.OSAP_LEDGERQ.open(cc, ld.id); }
     });
+  }
+  /* A report opened from Today shows as a full page (owner 2026-12-21: "when i click on a report from the today page, I want it to
+     take me to a full page report with all the options available on that page. currently it brings me to the map"): the same
+     report the map's side panel draws (index.html select(), into #td-rp: picture and where it ran, Where, When, sources, the
+     original language, Related reports, See on map, Share), with the story's coverage bar and its tools (Go deeper, Claim trail,
+     Share this trail, Claim ledger) above it. Back returns to Today where it was; See on map leaves for the map. Read-only. */
+  var page = null, pageBack = null;
+  function pageClose(keepToday) {
+    if (!page || page.hidden) return;
+    page.hidden = true; document.documentElement.classList.remove("td-page");
+    var rp = page.querySelector("#td-rp"); if (rp) rp.innerHTML = "";
+    if (!keepToday && pageBack && pageBack.isConnected) try { pageBack.focus(); } catch (e) {}
+  }
+  function pageOpen(id, s) {
+    var T = window.TSAP; if (!T || !T.select) return;
+    if (!page) {
+      page = document.createElement("div"); page.id = "td-page"; page.setAttribute("role", "dialog"); page.setAttribute("aria-modal", "true"); page.setAttribute("aria-label", "Report");
+      page.innerHTML = '<div class="tdpg"><div class="tdpgbar"><button type="button" class="tdpgback" data-pgback>‹ Back to Today</button></div><div class="tdpgtop"></div><div class="sec" id="td-rp" data-page></div></div>';
+      page.addEventListener("click", function (e) {
+        var t = e.target, b;
+        if (!t || !t.closest) return;
+        if (t.closest("[data-pgback]")) { pageClose(); return; }
+        b = t.closest("[data-tdtool]"); if (b) { toolGo(b); return; }
+        b = t.closest("[data-tdplans]"); if (b) { if (window.OSAP_TIER && window.OSAP_TIER.open) window.OSAP_TIER.open(); return; }
+        /* the report's own close button, and See on map (which then shows the story on the map), leave the page */
+        if (t.closest("#td-rp .pkghead .x")) { pageClose(); return; }
+        /* See on map: the report moves to the map's own panel (so the info box's Full details and Related open there) and that
+           panel's See on map shows it, exactly as from the map */
+        if (t.closest("#td-rp [data-seemap]")) {
+          e.preventDefault(); e.stopPropagation();
+          var rid = page.getAttribute("data-rec"), T2 = window.TSAP;
+          pageClose(true); hide();
+          if (T2 && rid) { T2.setView("timeline"); T2.select(rid, undefined); var sb = document.querySelector("#tl-pkg .pkghead [data-seemap]"); if (sb) sb.click(); }
+        }
+      }, true);
+      document.body.appendChild(page);
+    }
+    pageBack = document.activeElement; page.setAttribute("data-rec", id);
+    var top = page.querySelector(".tdpgtop");
+    /* a grouped story's headline is the story's; the report below is its first outlet's, under that outlet's own words */
+    var rec = (T.records || []).filter(function (r) { return r.id === id; })[0], own = s && rec && String(rec.title || "").trim() !== String(s.title || "").trim();
+    top.innerHTML = s ? (own ? '<h1 class="tdpgh">' + esc(s.title) + "</h1>" : "") + (s.cov ? covHtml(s.cov) : "") + (isFinite(s.ti) ? toolsHtml(s, s.ti) : "") +
+      (own ? '<p class="tdpgfrom">One outlet\'s report on this story:</p>' : "") : "";
+    top.hidden = !top.innerHTML;
+    var rp = page.querySelector("#td-rp"); rp.hidden = false;
+    page.hidden = false; page.scrollTop = 0; document.documentElement.classList.add("td-page");
+    T.select(id, undefined, "td-rp");
+    rp.hidden = false;
+    var h = page.querySelector(".tdpgback"); if (h) h.focus();
   }
   function storyHtml(s, lead) {
       lead = lead === true;
@@ -566,7 +615,7 @@
       var h = "", pic = window.OSAP_PIC ? window.OSAP_PIC(s.pic || (s.rec && s.rec.thumb) || "") : "", st = STATUS[s.status] || STATUS.event, url = safeUrl(s.url);
       h += '<article class="tdst' + (pic ? " haspic" : " nopic") + (lead ? " tdlead" : "") + '"' + (isFinite(s.nms) ? ' data-new="' + s.nms + '"' : "") + (isFinite(s.ms) ? ' data-ms="' + s.ms + '"' : "") + '>' +
         '<span class="tdpic">' + locHtml(s, lead) + (pic ? '<img src="' + esc(pic) + '" alt="" width="' + (lead ? 640 : 96) + '" height="' + (lead ? 360 : 72) + '" loading="' + (lead ? "eager" : "lazy") + '" decoding="async" fetchpriority="' + (lead ? "high" : "low") + '" referrerpolicy="no-referrer" onerror="this.style.visibility=\'hidden\'">' : "") + "</span>" +
-        '<div class="tdstb">' + (s.rec ? '<button type="button" class="tdsth" data-rec="' + esc(s.rec.id) + '">' + esc(s.title) + "</button>"
+        '<div class="tdstb">' + (s.rec ? '<button type="button" class="tdsth" data-rec="' + esc(s.rec.id) + '"' + (isFinite(s.ti) ? ' data-tdi="' + s.ti + '"' : "") + '>' + esc(s.title) + "</button>"
           : url ? '<a class="tdsth" href="' + esc(url) + '" target="_blank" rel="noopener noreferrer">' + esc(s.title) + "</a>" : '<span class="tdsth">' + esc(s.title) + "</span>") +
         (s.cov ? covHtml(s.cov) : "") +
         '<span class="tdsub">' + (s.ev && !s.cov ? "<b>" + s.n + " sources</b>: " : "") + esc(s.src) + (isFinite(s.ms) ? " · " + esc(ago(s.ms) || when(s.ms)) : "") + "</span>" +
@@ -752,6 +801,12 @@
     ".tdtop{display:flex;align-items:center;gap:10px;flex-wrap:wrap;position:sticky;top:0;z-index:2;background:var(--bg,var(--surface));padding:8px 0;border-bottom:1px solid var(--line);margin-bottom:12px}" +
     ".tdbrand{display:flex;flex-direction:column;flex:1;min-width:150px}.tdbrand b{font-size:22px;line-height:1.1}" +
     ".tdcc select{font:inherit;font-size:15px;min-height:40px;max-width:60vw;padding:4px 8px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--ink)}" +
+    "#td-page{position:fixed;inset:0;z-index:5600;overflow:auto;background:var(--bg,var(--surface));color:var(--ink);-webkit-overflow-scrolling:touch}" +
+    "#td-page .tdpg{max-width:860px;margin:0 auto;padding:0 16px 40px}#td-page .tdpgbar{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:8px;padding:10px 0;background:var(--bg,var(--surface));border-bottom:1px solid var(--line)}" +
+    "#td-page .tdpgback{min-height:40px;padding:6px 14px;font:inherit;font-size:14px;font-weight:600;border:1px solid var(--accent,#1f5f99);border-radius:20px;background:var(--surface,#fff);color:var(--accent,#1f5f99);cursor:pointer}" +
+    "#td-page .tdpgh{font-size:26px;line-height:1.2;margin:4px 0 8px}#td-page .tdpgfrom{margin:14px 0 0;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}@media (max-width:560px){#td-page .tdpgh{font-size:21px}}" +
+    "#td-page .tdpgtop{margin:12px 0 0}#td-page .tdpgtop .tdcov{display:block}#td-page #td-rp{margin-top:12px;border:0;padding:0;background:none}#td-page #td-rp .pkgt{font-size:24px;line-height:1.25}#td-page #td-rp .pkgpic img{max-height:420px;object-fit:cover}" +
+    "@media (max-width:560px){#td-page .tdpg{padding:0 12px 32px}#td-page #td-rp .pkgt{font-size:20px}}" +
     ".tdacts{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.tdtool{min-height:32px;padding:4px 10px;font:inherit;font-size:12.5px;font-weight:600;border:1px solid var(--accent,#1f5f99);border-radius:16px;background:var(--surface,#fff);color:var(--accent,#1f5f99);cursor:pointer}" +
     ".tdvlock{font:inherit;font-size:inherit;color:var(--accent,#1f5f99);background:none;border:0;padding:0;cursor:pointer;text-decoration:underline}" +
     ".tdtool:hover{background:var(--accent-soft,#e8f0f8)}.tdmid{display:inline-block;margin-left:4px;padding:0 5px;border-radius:8px;background:#c2410c;color:#fff;font-size:10.5px;font-weight:700;vertical-align:1px}.tdactsno{font-size:12px;color:var(--muted)}" +
@@ -849,7 +904,7 @@
     box.addEventListener("click", function (e) {
       var t = e.target.closest ? e.target : null; if (!t) return;
       var b = t.closest("[data-rec]");
-      if (b) { var id = b.getAttribute("data-rec"); hide(); if (window.TSAP) { window.TSAP.setView("timeline"); window.TSAP.select(id, true); } return; }
+      if (b) { pageOpen(b.getAttribute("data-rec"), b.hasAttribute("data-tdi") ? TOOLS.S[+b.getAttribute("data-tdi")] : null); return; }
       b = t.closest("[data-kdall]"); if (b) { if (window.OSAP_KEYDATES) window.OSAP_KEYDATES.openAll(); return; }
       b = t.closest("[data-loc]"); if (b) { if (window.OSAP_LOC) window.OSAP_LOC.use(); return; }
       b = t.closest("[data-acct]"); if (b) { if (window.OSAP_TIER) window.OSAP_TIER.open(); return; }
@@ -870,7 +925,7 @@
       location.reload();
     });
     /* Escape leaves Today, unless it is closing something open over Today (the Settings panel, Plan and sign-in) */
-    document.addEventListener("keydown", function (e) { if (open && e.key === "Escape" && !e.defaultPrevented && !(e.target && e.target.id === "nq-q") && !(window.OSAP_TIDY && window.OSAP_TIDY.isOpen()) && !document.querySelector("#wk:not([hidden]),#watchdlg:not([hidden]),#tierdlg:not([hidden])")) go("map"); });
+    document.addEventListener("keydown", function (e) { if (page && !page.hidden && e.key === "Escape" && !e.defaultPrevented && !document.querySelector("#thv,#ldv,#tierdlg:not([hidden])")) { e.preventDefault(); pageClose(); return; } if (open && e.key === "Escape" && !e.defaultPrevented && !(e.target && e.target.id === "nq-q") && !(window.OSAP_TIDY && window.OSAP_TIDY.isOpen()) && !document.querySelector("#wk:not([hidden]),#watchdlg:not([hidden]),#tierdlg:not([hidden])")) go("map"); });
     /* the plan is known a moment after Today opens, and changes after an upgrade: the chip follows it */
     window.addEventListener("osap-plan", function () { if (open) renderSoon(); });
     var map = window.__asapMap;
