@@ -623,7 +623,7 @@
 ["w1374932980",-1.94868,29.67781,"rw",{"name":"Rugendabali Health Centre","name:en":"Rugendabali Health Centre","amenity":"hospital","healthcare":"hospital"}],
 ["w1375816385",-1.77064,29.61258,"rw",{"name":"Muramba Health Centre","name:en":"Muramba Health Centre","amenity":"hospital","healthcare":"hospital"}],
 ["w1411112067",-1.23477,28.41858,"cd",{"amenity":"hospital","healthcare":"hospital"}],
-["w1443699217",-0.19401,29.89404,"ug",{"name":"Mweya Airport","aeroway":"aerodrome","icao":"HUMW"}],
+["w1443699217",-0.19401,29.89404,"ug",{"name":"Mweya Airport","aeroway":"aerodrome","icao":"HUMW","wikidata":"Q1528870"}],
 ["w1448578712",-1.82582,29.34011,"rw",{"amenity":"clinic","healthcare":"clinic"}],
 ["w147636996",-1.4206,28.06849,"cd",{"name":"Centre de Santé 8e CEPAC","amenity":"hospital"}],
 ["w148109218",-1.42921,28.07875,"cd",{"name":"Centre de Santé Moria","amenity":"hospital"}],
