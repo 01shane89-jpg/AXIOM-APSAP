@@ -42,7 +42,7 @@
   css.textContent = [
     "html[data-cf] .rail>:not(#cf-rail):not(#rail-handle):not(.pcol){display:none!important}html[data-cf] #rv,html[data-cf] #map .rvseg{display:none!important}",
     // the page's Map / Split / List layouts do not apply here: the map and this tab's panel, side by side
-    "html[data-cf]:not(.phone) .shell{grid-template-columns:1fr var(--railw,372px)!important}@media (max-width:920px){html[data-cf] .shell{grid-template-columns:1fr!important}}html[data-cf] #map{display:block!important}",
+    "html[data-cf]:not(.phone) .shell{grid-template-columns:1fr var(--railw,372px)!important}@media (max-width:767px){html[data-cf] .shell{grid-template-columns:1fr!important}}html[data-cf] #map{display:block!important}",
     // so the toolbar's Layout button is hidden here too, and a List layout chosen on another tab does not push the map off screen
     // (that left this tab's panel beside a grey blank column)
     "html[data-cf] #atk-tools [data-atk=layout]{display:none!important}html[data-cf] .shell.rv-list #map{position:relative!important;left:auto!important;width:100%!important}" +
