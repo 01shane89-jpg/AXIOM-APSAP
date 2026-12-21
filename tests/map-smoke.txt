@@ -8,6 +8,8 @@ tests/locate_smoke.mjs
 tests/state_history_smoke.mjs
 tests/lock_smoke.mjs
 tests/tier_smoke.mjs
+# one lock for every door: the long-press ring, Reports, the Route panel, Overlays and the folder tree ask the plan like the toolbar
+tests/tier_doors_smoke.mjs
 # previews open signed in for the owner only, carried from the live site (tools/preview_pass.mjs); everyone else still signs in
 tests/preview_pass_smoke.mjs
 # the paid path end to end: a Free account buys through checkout (Stripe stand-in), the webhook switches the plan on, paid data opens at once; leaving checkout or cancelling
@@ -438,6 +440,10 @@ tests/popup_size_smoke.mjs
 tests/help_smoke.mjs
 # the desktop layout: folder tree, Map layers and Data sets in a left column; folder boxes; locked layers never listed (owner 2026-12-13)
 tests/desk_layout_smoke.mjs
+# Feature audit leftovers: Area menu keeps only shape tools, folder tree lists real map layers once
+tests/tidy_leftovers_smoke.mjs
+# the Layers pane under the folder tree (Google Earth style left panel): every map layer by section, section boxes, find (owner 2026-12-21)
+tests/layers_pane_smoke.mjs
 # imagery date in the readout strip: Esri capture date, NASA day, 2016 mosaic, plainly unknown (owner 2026-12-13)
 tests/imgdate_smoke.mjs
 # Master timeline Layer, Record and Source lists built from the records, sources grouped by source type (owner 2026-12-14)
@@ -446,3 +452,4 @@ tests/tl_filter_lists_smoke.mjs
 tests/popdock_smoke.mjs
 # open at a section when the Analyst Workstation asks (?ax=, assets/osap-axopen.js); locked sections only when their file was sent
 tests/axopen_smoke.mjs
+tests/zoom_smooth_smoke.mjs
