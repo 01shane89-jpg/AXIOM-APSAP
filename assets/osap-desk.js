@@ -39,6 +39,10 @@
     "#deskl .dksec{display:flex;flex-direction:column;min-height:0;background:var(--surface);border:1px solid var(--line);border-radius:10px;overflow:hidden}#deskl .dktree{flex:3 1 0}#deskl .dktree:has(#plc.plnone){flex:0 0 auto}#deskl .dkly{flex:5 1 0}#deskl .dkds{flex:4 1 0}" +
     /* Map layers: the page's own layer switches, by section, on and off right here (the same switches as Map overlays and Weather) */
     "#deskl .dklyq{position:sticky;top:0;z-index:1;width:100%;box-sizing:border-box;min-height:34px;margin:0 0 6px;padding:4px 8px;font:inherit;font-size:13.5px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:inherit}" +
+    "#deskl .dkstk{margin:0 0 8px;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--paper)}#deskl .dkstkh{margin:0 0 4px;font-size:12px;font-weight:700;color:var(--muted)}" +
+    "#deskl .dkstkr{display:grid;grid-template-columns:1fr auto auto;align-items:center;gap:2px 4px;padding:4px 0;border-top:1px solid var(--line)}#deskl .dkstkr:first-of-type{border-top:0}" +
+    "#deskl .dkstkn{font-size:13px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#deskl .dkstkr button{width:28px;height:26px;padding:0;border:1px solid var(--line);border-radius:5px;background:var(--surface);color:var(--ink);font-size:10px;cursor:pointer}#deskl .dkstkr button:disabled{opacity:.35;cursor:default}" +
+    "#deskl .dkstkr input{grid-column:1/3;width:100%;margin:0}#deskl .dkstkr output{font-size:12px;color:var(--muted);text-align:right}" +
     "#deskl .dklyg{border-top:1px solid var(--line)}#deskl .dklyg:first-child{border-top:0}" +
     "#deskl .dklyhw{display:flex;align-items:center;gap:6px}#deskl .dklyhw .dklyh{flex:1;min-width:0}#deskl .dklygb{width:17px;height:17px;margin:0;flex:none}#deskl .dklyr{padding-left:23px}" +
     "#deskl .dklyh{display:flex;align-items:center;gap:6px;width:100%;min-height:34px;padding:2px 2px;border:0;background:none;color:var(--ink);font:inherit;font-size:13.5px;font-weight:700;text-align:left;cursor:pointer}" +
@@ -122,10 +126,16 @@
       var gk = t && t.getAttribute && t.getAttribute("data-dklygall");
       if (gk != null) lyGroup(gk, t.checked);
     });
+    col.addEventListener("input", function (e) {
+      var k = e.target.getAttribute && e.target.getAttribute("data-dkstkop"); if (k == null || !W.OSAP_STACK) return;
+      var v = W.OSAP_STACK.opacity(k, e.target.value / 100), o = e.target.parentNode.querySelector("output"); if (o) o.textContent = Math.round(v * 100) + "%";
+    });
     col.addEventListener("input", function (e) { if (e.target.classList && e.target.classList.contains("dklyq")) { lyq = e.target.value.trim().toLowerCase().slice(0, 60); lyPaint(); } });
     col.addEventListener("click", function (e) {
       var cb = e.target.closest && (e.target.closest("[data-dkcard]") || (e.target.closest(".dkhd h2") && e.target.closest(".dkhd").querySelector("[data-dkcard]")));
       if (cb) { cardSet(cb.getAttribute("data-dkcard"), cb.getAttribute("aria-expanded") === "true"); return; }
+      var sm = e.target.closest && e.target.closest("[data-dkstkup],[data-dkstkdn]");
+      if (sm && W.OSAP_STACK) { var up = sm.hasAttribute("data-dkstkup"), sk = sm.getAttribute(up ? "data-dkstkup" : "data-dkstkdn"); W.OSAP_STACK.move(sk, up); lyPaint(); var nb = col.querySelector('[data-dkstk="' + sk + '"] [data-dkstk' + (up ? "up" : "dn") + "]"); if (nb && !nb.disabled) nb.focus({ preventScroll: true }); return; }
       var g = e.target.closest && e.target.closest("[data-dklyg]");
       if (g) { var o = lyOpen(), k2 = g.getAttribute("data-dklyg"); o[k2] = g.getAttribute("aria-expanded") === "true" ? 0 : 1; try { localStorage.setItem(LYK, JSON.stringify(o)); } catch (e2) {} lyPaint(); return; }
       var b = e.target.closest && e.target.closest("[data-dk]"); if (!b) return;
@@ -180,7 +190,7 @@
     L = L.filter(function (x) { return !x.locked; });
     L.forEach(function (x) { if (!by[x.section]) { by[x.section] = []; groups.push(x.section); } by[x.section].push(x); if (x.on) on++; });
     var n = D.getElementById("deskl-lyn"); if (n) n.textContent = on ? on + " on" : "None on";
-    var html = groups.map(function (g) {
+    var html = stackHtml(L) + groups.map(function (g) {
       var rows = by[g].filter(function (x) { return !lyq || (x.name + " " + g).toLowerCase().indexOf(lyq) >= 0; }); if (!rows.length) return "";
       var c = by[g].filter(function (x) { return x.on; }).length, open = !!lyq || op[g] === 1 || (op[g] !== 0 && c > 0);
       var lk = by[g].every(function (x) { return x.locked; });
@@ -195,6 +205,20 @@
     }).join("");
     box.innerHTML = html || '<p class="obs">' + (lyq ? "No map layer by that name." : "The map layers are still loading.") + "</p>";
     Array.prototype.forEach.call(box.querySelectorAll("[data-mixed]"), function (b) { b.indeterminate = true; });
+  }
+  /* the picture layers on the map, top first, each with its fade and its place in the stack (assets/osap-stack.js; owner 21 Dec
+     2026: "stack multiple layers and adjust the opacity"). Shapes, lines and pins always sit above the pictures. */
+  function stackHtml(L) {
+    var S = W.OSAP_STACK; if (!S || lyq) return "";
+    var by = {}; L.forEach(function (x) { by[x.key] = x; });
+    var top = S.on().filter(function (k) { return by[k] && !by[k].locked; }); if (!top.length) return "";
+    return '<div class="dkstk" role="group" aria-label="Pictures on the map, top first"><p class="dkstkh">On the map, top first</p>' + top.map(function (k, i) {
+      var v = Math.round(S.opacity(k) * 100), nm = escH(by[k].name);
+      return '<div class="dkstkr" data-dkstk="' + escH(k) + '"><span class="dkstkn">' + nm + "</span>" +
+        '<button type="button" data-dkstkup="' + escH(k) + '"' + (i === 0 ? " disabled" : "") + ' aria-label="Move ' + nm + ' up" title="Move up">▲</button>' +
+        '<button type="button" data-dkstkdn="' + escH(k) + '"' + (i === top.length - 1 ? " disabled" : "") + ' aria-label="Move ' + nm + ' down" title="Move down">▼</button>' +
+        '<input type="range" min="10" max="100" step="5" value="' + v + '" data-dkstkop="' + escH(k) + '" aria-label="' + nm + ' opacity"><output>' + v + "%</output></div>";
+    }).join("") + "</div>";
   }
   /* a section's box: every layer in it that the plan opens, on or off together (one at a time, through the switch itself) */
   function lyGroup(g, on) {
@@ -313,6 +337,8 @@
   new MutationObserver(function () { clearTimeout(rq); rq = setTimeout(check, 50); }).observe(root, { attributes: true, attributeFilter: ["class"] });
 
   if (W.OSAP_DATASETS && W.OSAP_DATASETS.onChange) W.OSAP_DATASETS.onChange(function () { setTimeout(dsCount, 0); });
+  /* a picture layer joined or left the map, or moved in the stack (assets/osap-stack.js) */
+  (function stk(n) { if (W.OSAP_STACK) { W.OSAP_STACK.onChange(function () { if (active) lySoon(); }); return; } if (n < 100) setTimeout(function () { stk(n + 1); }, 200); })(0);
   D.addEventListener("change", function (e) {
     if (!active || !e.target || !e.target.closest) return;
     if (e.target.closest("#ml-ds")) { setTimeout(dsCount, 50); setTimeout(dsCount, 400); }

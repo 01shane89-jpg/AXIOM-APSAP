@@ -22,6 +22,8 @@ tests/area_proof_smoke.mjs
 tests/webpush.test.mjs
 # the plan's locked data files are not asked for (Free and Mid get no 402); Thailand's files load only for Thailand
 tests/locked_requests_smoke.mjs
+# signed out at iPad size: only the sign-in screen is built (no app script runs, no owner-only file asked for); signing in opens the app behind "Please wait while your data loads"
+tests/signin_first_smoke.mjs
 # opening the app never shows Today and then loads again over a tap on Go to map (run-out sign-in, new release)
 tests/start_reload_smoke.mjs
 # the first open on a device starts on World; returning users keep their last country (owner 2026-11-15)
@@ -440,8 +442,12 @@ tests/popup_size_smoke.mjs
 tests/help_smoke.mjs
 # the desktop layout: folder tree, Map layers and Data sets in a left column; folder boxes; locked layers never listed (owner 2026-12-13)
 tests/desk_layout_smoke.mjs
+# Feature audit leftovers: Area menu keeps only shape tools, folder tree lists real map layers once
+tests/tidy_leftovers_smoke.mjs
 # the Layers pane under the folder tree (Google Earth style left panel): every map layer by section, section boxes, find (owner 2026-12-21)
 tests/layers_pane_smoke.mjs
+# the picture layer stack: each picture in its own pane under the shapes and pins, order and opacity from the Layers pane, kept (owner 2026-12-21)
+tests/layer_stack_smoke.mjs
 # imagery date in the readout strip: Esri capture date, NASA day, 2016 mosaic, plainly unknown (owner 2026-12-13)
 tests/imgdate_smoke.mjs
 # Master timeline Layer, Record and Source lists built from the records, sources grouped by source type (owner 2026-12-14)

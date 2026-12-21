@@ -597,7 +597,7 @@
       Q.shooting = false; if (r) { Q.shot = r.url; Q.lockedOut = r.lockedOut; }
       open("qa");
     });
-    if (!Q.feats) qaApi({ cmd: "features" }).then(function (j) { UI.qaFeats = Q.feats = j.features || []; render(); }, function () { Q.feats = []; render(); });
+    if (!Q.feats) qaApi({ cmd: "features" }).then(function (j) { UI.qaFeats = Q.feats = (j.features || []).filter(function (f) { return !f.retired; }); /* retired: left the app, kept on the list for old ticks */ render(); }, function () { Q.feats = []; render(); });
   }
   function qaHtml() {
     var Q = UI.qa || {}, c = Q.ctx || {}, dis = UI.busy ? " disabled" : "";
@@ -1194,11 +1194,15 @@
     /* the plan's data rules are kept for the next start (assets/osap-datagate.js), which then skips what the plan cannot open */
     return session().then(account).then(function (j) { CFG = j; if (W.OSAP_DATA) W.OSAP_DATA.save(j); draw(); return j; });
   }
+  /* the start right after signing in on the sign-in screen: the loading cover reads "Please wait while your data loads" and
+     stays up until the page's files are in, so the map does not fill in piece by piece (owner 2026-12-21; index.html, the
+     cover's script, reads and clears this mark) */
+  function firstOpen() { sSet("osap-first-open", "1"); }
   function signedIn(msg) {
     var was = isWall() || STARTED_OUT;
     return refreshPlan().then(function () {
       /* coming from the sign-in screen nothing has loaded yet: start again signed in */
-      if (was && CFG.signedIn) { UI.busy = true; say(msg + " Opening OSAP…"); setTimeout(function () { location.reload(); }, 600); return; }
+      if (was && CFG.signedIn) { UI.busy = true; say(msg + " Opening OSAP…"); firstOpen(); setTimeout(function () { location.reload(); }, 600); return; }
       var t = UI.after; UI.after = null; UI.mode = "plans"; UI.busy = false;
       if (t && rank(t) > rank(tier())) { say(msg); buy(t); return; }
       /* a plan already paid for: reload so the page loads that plan's data */
@@ -1382,7 +1386,7 @@
     return jsonPost("/verify", { token: decodeURIComponent(m[2]), type: rec ? "recovery" : "signup" }).then(function (t) {
       if (!keep(t)) throw new Error("no token");
       markSignIn();
-      if (!rec && isWall()) { location.reload(); return true; }
+      if (!rec && isWall()) { firstOpen(); location.reload(); return true; }
       /* a reset link signs in for one purpose: the new password. Kept for this tab, so a reload asks again. */
       if (rec) { UI.recover = true; sSet(K_NEWPW, "1"); }
       return refreshPlan().catch(function () {}).then(function () { if (rec) open("newpw"); else open("plans", "Email confirmed. You are signed in."); return true; });
