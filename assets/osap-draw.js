@@ -18,7 +18,12 @@
    Each item is one record in localStorage "osap-draw" (a Workspace store in assets/osap-ws.js, so Workspace export, KML and GeoJSON
    carry it; My places in assets/osap-places.js lists each as "Drawing" with an on/off box and folders):
      [{ id: "dw-...", t: type, name, cc, pts: [[lat, lon], ...], col: "#rrggbb", dash: ""|"dash"|"dot", w: 1-8, note,
-        r: [meters, ...] (range rings), rng: meters (sector of fire), created, updated }]
+        r: [meters, ...] (range rings), rng: meters (sector of fire), az: true (a line or arrow shows its azimuth and length),
+        created, updated }]
+   A sector of fire can be widened, narrowed and deepened after it is drawn (owner 2026-11-07: "I need to be able to adjust the
+   width and depth of the sector of fire"): typed left and right limits and range in its details, or the L, R and depth handles
+   in Edit points. A line or arrow can show its azimuth (owner 2026-11-07: "I want the option to have the arrow show its
+   azimuth"). Bearings show in degrees true, degrees magnetic or mils (localStorage "osap-draw-bu", one choice for all of Draw).
    window.OSAP_DRAW = { all, get, add(t, pts, opt), update(id, patch), remove(id), open(id), close, start(t), palette(on?), point(k),
      edit(id), redraw, features(rec), text(rec), label(rec), TYPES, KEY }
    Other tools (the range card) can call OSAP_DRAW.add("fan", [center, left, right], { rng }) or OSAP_DRAW.start("rings"). */
@@ -87,6 +92,7 @@
       note: cleanNote(r.note), created: +r.created || Date.now(), updated: +r.updated || +r.created || Date.now() };
     if (!o.name && T.g === "text") return null;
     if (T.g === "rings") { o.r = okRadii(r.r); if (!o.r.length) o.r = [100, 200, 300]; }
+    if (T.g === "line" && r.az === true) o.az = true;
     if (T.g === "fan") { var rg = +r.rng; o.rng = isFinite(rg) && rg > 0 && rg <= 2e6 ? Math.round(rg * 10) / 10 : Math.max(1, Math.round(G.dist(pts[0], pts[1]))); }
     return o;
   }
@@ -110,7 +116,7 @@
   function add(t, pts, opt) {
     var T = TYPES[t]; if (!T) return null; opt = opt || {};
     var c = cc(), r = { id: newId(), t: t, name: clean(opt.name, 60) || (T.g === "text" ? "Label" : nextName(t, c)), cc: c, pts: pts, col: hex(opt.col) || T.col,
-      dash: opt.dash != null ? opt.dash : (T.dash || ""), w: opt.w || T.w || 3, note: opt.note || "", r: opt.r, rng: opt.rng, created: Date.now(), updated: Date.now() };
+      dash: opt.dash != null ? opt.dash : (T.dash || ""), w: opt.w || T.w || 3, note: opt.note || "", r: opt.r, rng: opt.rng, az: opt.az === true, created: Date.now(), updated: Date.now() };
     if (T.g === "rings" && !okRadii(r.r).length) r.r = autoRadii();
     return upsert(r) ? r.id : null;
   }
@@ -147,6 +153,20 @@
   function centroid(P) { var la = 0, lo = 0; P.forEach(function (p) { la += p[0]; lo += p[1]; }); return [la / P.length, lo / P.length]; }
   function fanLim(r) { return { l: bearing(r.pts[0], r.pts[1]), rt: r.pts[2] ? bearing(r.pts[0], r.pts[2]) : bearing(r.pts[0], r.pts[1]) }; }
   function cw(l, rt) { var s = (rt - l + 360) % 360; return s === 0 ? 360 : s; }
+  /* bearings shown and typed in degrees true (t), degrees magnetic (m) or mils, one choice for all of Draw, kept in this browser */
+  var BU_KEY = "osap-draw-bu";
+  function bu() { var v = ""; try { v = localStorage.getItem(BU_KEY) || ""; } catch (e) {} return /^(t|m|mils)$/.test(v) ? v : "t"; }
+  function setBu(v) { if (!/^(t|m|mils)$/.test(v)) return; try { localStorage.setItem(BU_KEY, v); } catch (e) {} }
+  function decl(at) { try { var d = +G.decl(at[0], at[1]); return isFinite(d) ? d : 0; } catch (e) { return 0; } }
+  function fmtB(deg, at) { var u = bu(); return u === "mils" ? G.fmtBrg(deg, true) : u === "m" ? G.fmtBrg(deg - decl(at), false) + " M" : G.fmtBrg(deg, false) + " T"; }
+  /* a typed bearing in the chosen unit, as degrees true (NaN when it is not a bearing) */
+  function parseB(v, at) {
+    var t = String(v).trim().replace(/[\u00b0\s]*(t|true|m|mag|mils?)?$/i, ""), u = bu(); if (!/^\d+(\.\d+)?$/.test(t)) return NaN; var x = +t;
+    if (u === "mils") { if (x < 0 || x > 6400) return NaN; x = x * 360 / 6400; } else { if (x < 0 || x > 360) return NaN; if (u === "m") x += decl(at); }
+    return ((x % 360) + 360) % 360;
+  }
+  function bVal(deg, at) { var u = bu(); return u === "mils" ? String(Math.round((((deg % 360) + 360) % 360) * 6400 / 360) % 6400) : String(Math.round((((u === "m" ? deg - decl(at) : deg) % 360) + 360) % 360) % 360); }
+  function mid(a, b, f) { return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f]; }
   /* the arrowhead at the end of a line: its tip, its two wings and the point on the line where its base sits */
   function head(P, size) {
     var a = P[P.length - 2], b = P[P.length - 1], seg = G.dist(a, b), hl = Math.min(size, seg * 0.6), t = endBearing(a, b);
@@ -180,6 +200,8 @@
         var e0 = G.dest(P[0], bearing(P[1], P[0]), 0), e1 = P[P.length - 1];
         out.labels.push([e0, nm, "end"]); out.labels.push([e1, nm, "end"]);
       } else out.labels.push([ln[Math.floor(ln.length / 2)], nm, ""]);
+      /* azimuth and length, shown along the last leg (the direction an arrow points) when switched on */
+      if (r.az) { var za = P[P.length - 2], zb = P[P.length - 1]; out.labels.push([mid(za, zb, 0.62), fmtB(bearing(za, zb), za) + " \u00b7 " + G.fmtDist(tot, u), "az"]); }
     } else if (T.g === "area") {
       if (P.length < 2) return out;
       if (P.length === 2) { out.lines.push(P.slice()); return out; }
@@ -200,7 +222,7 @@
       if (P.length < 3) { out.lines.push([P[0], le]); return out; }
       var arc = circlePts(P[0], rg, lim.l, lim.l + span), poly = [P[0]].concat(arc, [P[0]]);
       out.lines.push(poly); out.fills.push(poly);
-      out.labels.push([le, "L " + G.fmtBrg(lim.l, false) + " T", "lim"]); out.labels.push([arc[arc.length - 1], "R " + G.fmtBrg(lim.rt, false) + " T", "lim"]);
+      out.labels.push([le, "L " + fmtB(lim.l, P[0]), "lim"]); out.labels.push([arc[arc.length - 1], "R " + fmtB(lim.rt, P[0]), "lim"]);
       out.labels.push([P[0], nm + " · " + G.fmtDist(rg, u), "ctr"]);
     } else if (T.g === "text") out.labels.push([P[0], nm, "text"]);
     return out;
@@ -395,41 +417,64 @@
   }
 
   /* ---------- editing the points of a saved item: a handle on each point, and a move handle ---------- */
-  var edLayer = L.layerGroup().addTo(map), edPts = null, edT = 0;
+  var edLayer = L.layerGroup().addTo(map), edPts = null, edT = 0, edRng = 0;
   function editStart(id) {
     var r = get(id); if (!r) return;
     if (placing) stop(true);
-    close(); editing = id; edPts = r.pts.map(function (p) { return p.slice(); });
+    close(); editing = id; edPts = r.pts.map(function (p) { return p.slice(); }); edRng = r.rng || 0;
+    var fan = TYPES[r.t].g === "fan" && edPts.length >= 3;
     card.hidden = false; place();
     card.innerHTML = '<div class="dwhd"><b>Edit ' + esc(label(r)) + '</b><button type="button" class="dwx" data-dw-k="done" aria-label="Done">&times;</button></div>' +
-      '<p class="dwtip">Drag a point to move it, or the ✥ handle to move the whole item.</p><div class="dwbtns"><button type="button" class="pri" data-dw-k="done">Done</button></div>';
+      '<p class="dwtip">' + (fan ? "Drag L or R to widen or narrow the sector, \u2195 to change its depth (range), or \u2725 to move it." : "Drag a point to move it, or the \u2725 handle to move the whole item.") + '</p><div class="dwbtns"><button type="button" class="pri" data-dw-k="done">Done</button></div>';
     draw(); paintBtn();
   }
   function editPaint() {
     var r = get(editing); if (!r) { editing = ""; edLayer.clearLayers(); return; }
     r.pts = edPts; tmp.clearLayers(); edLayer.clearLayers();
+    var fan = TYPES[r.t].g === "fan" && edPts.length >= 3; if (fan) r.rng = edRng;
     try { render(r, tmp, true); } catch (e) {}
-    edPts.forEach(function (p, i) {
-      var m = L.marker(p, { pane: "dwpane", draggable: true, keyboard: false, icon: L.divIcon({ className: "dwh", iconSize: [26, 26], html: "<span>" + (i + 1) + "</span>" }) }).addTo(edLayer);
+    if (fan) fanHandles(); else edPts.forEach(function (p, i) {
+      var m = L.marker(p, { pane: "dwpane", draggable: true, keyboard: false, zIndexOffset: 10000, icon: L.divIcon({ className: "dwh", iconSize: [26, 26], html: "<span>" + (i + 1) + "</span>" }) }).addTo(edLayer);
       m.on("drag", function () { var q = m.getLatLng(); edPts[i] = [q.lat, q.lng]; livePaint(); });
       m.on("dragend", function () { var q = m.getLatLng(); edPts[i] = [q.lat, q.lng]; commit(); });
     });
-    var g = TYPES[r.t].g, mv = L.marker(g === "area" ? centroid(edPts) : edPts[0], { pane: "dwpane", draggable: true, keyboard: false, icon: L.divIcon({ className: "dwh dwmv", iconSize: [30, 30], html: "<span>✥</span>" }) }).addTo(edLayer);
+    var g = TYPES[r.t].g, mv = L.marker(g === "area" ? centroid(edPts) : edPts[0], { pane: "dwpane", draggable: true, keyboard: false, zIndexOffset: 10000, icon: L.divIcon({ className: "dwh dwmv", iconSize: [30, 30], html: "<span>✥</span>" }) }).addTo(edLayer);
     /* a line, a ring, a sector, a circle or a label: the move handle sits just below-left of its first point, clear of the point's own handle */
     if (g !== "area") mv.setLatLng(map.containerPointToLatLng(map.latLngToContainerPoint(edPts[0]).add([-34, 34])));
-    var from = null, base = null;
-    mv.on("dragstart", function () { from = mv.getLatLng(); base = edPts.map(function (p) { return p.slice(); }); });
-    mv.on("drag", function () { var q = mv.getLatLng(), dla = q.lat - from.lat, dlo = q.lng - from.lng; edPts = base.map(function (p) { return [Math.max(-89.9, Math.min(89.9, p[0] + dla)), p[1] + dlo]; }); livePaint(true); });
+    var from = null, base = null, hs = null;
+    mv.on("dragstart", function () { from = mv.getLatLng(); base = edPts.map(function (p) { return p.slice(); }); hs = fan ? edLayer.getLayers().filter(function (m) { return m !== mv; }).map(function (m) { return [m, m.getLatLng()]; }) : null; });
+    mv.on("drag", function () { var q = mv.getLatLng(), dla = q.lat - from.lat, dlo = q.lng - from.lng; edPts = base.map(function (p) { return [Math.max(-89.9, Math.min(89.9, p[0] + dla)), p[1] + dlo]; });
+      if (hs) hs.forEach(function (h) { h[0].setLatLng([h[1].lat + dla, h[1].lng + dlo]); }); livePaint(true); });
     mv.on("dragend", function () { commit(); });
+  }
+  /* a sector of fire: L and R set its limits (width), the middle handle its range (depth). When the sector is small on the screen
+     the handles sit on a ring at least 80 px out (L and R still follow the limits) and the depth handle sits 34 px beyond the arc,
+     so no handle ever covers another; a depth drag scales by the same ratio, so the range changes smoothly. */
+  function fanHandles() {
+    var c = edPts[0], lim = { l: bearing(c, edPts[1]), rt: bearing(c, edPts[2]) }, span = cw(lim.l, lim.rt);
+    var mpp = mPerPx(c), R = Math.max(edRng, 80 * mpp), k = edRng > 0 ? edRng / R : 1, gap = 34 * mpp;
+    function hd(at, txt, cls, z) { return L.marker(at, { pane: "dwpane", draggable: true, keyboard: false, zIndexOffset: 10000 + (z || 0), icon: L.divIcon({ className: "dwh " + cls, iconSize: [28, 28], html: "<span>" + txt + "</span>" }) }).addTo(edLayer); }
+    [[1, "L"], [2, "R"]].forEach(function (x) {
+      var m = hd(G.dest(c, x[0] === 1 ? lim.l : lim.rt, R), x[1], "dwlim");
+      m.on("drag", function () { var q = m.getLatLng(); edPts[x[0]] = G.dest(c, bearing(c, [q.lat, q.lng]), edRng); livePaint(); });
+      m.on("dragend", function () { commit(); });
+    });
+    var d = hd(G.dest(c, lim.l + span / 2, R + gap), "\u2195", "dwdep", 500);
+    d.on("drag", function () { var q = d.getLatLng(); edRng = Math.max(1, Math.round((G.dist(c, [q.lat, q.lng]) - gap) * k)); livePaint(); });
+    d.on("dragend", function () { commit(); });
+  }
+  /* meters per screen pixel at a point (keeps edit handles a fixed number of pixels apart) */
+  function mPerPx(c) {
+    try { var a = map.latLngToContainerPoint(c), b = map.containerPointToLatLng([a.x + 100, a.y]); return Math.max(1e-6, G.dist(c, [b.lat, b.lng]) / 100); } catch (e) { return 1; }
   }
   function livePaint(all) {
     if (edT) return;
     edT = requestAnimationFrame(function () {
-      edT = 0; var r = get(editing); if (!r) return; r.pts = edPts; tmp.clearLayers(); try { render(r, tmp, true); } catch (e) {}
-      if (all) { var ms = edLayer.getLayers(); edPts.forEach(function (p, i) { if (ms[i]) ms[i].setLatLng(p); }); }
+      edT = 0; var r = get(editing); if (!r) return; r.pts = edPts; if (TYPES[r.t].g === "fan") r.rng = edRng; tmp.clearLayers(); try { render(r, tmp, true); } catch (e) {}
+      if (all && TYPES[r.t].g !== "fan") { var ms = edLayer.getLayers(); edPts.forEach(function (p, i) { if (ms[i]) ms[i].setLatLng(p); }); }
     });
   }
-  function commit() { var r = get(editing); if (!r) return; r.pts = edPts.map(function (p) { return [p[0], G.wrap(p[1])]; }); r.updated = Date.now(); upsert(r); }
+  function commit() { var r = get(editing); if (!r) return; r.pts = edPts.map(function (p) { return [p[0], G.wrap(p[1])]; }); if (TYPES[r.t].g === "fan" && edRng > 0) r.rng = edRng; r.updated = Date.now(); upsert(r); }
   function editEnd() { if (!editing) return; var id = editing; editing = ""; edLayer.clearLayers(); tmp.clearLayers(); card.hidden = true; card.innerHTML = ""; draw(); paintBtn(); open(id); }
 
   /* ---------- the details sheet ---------- */
@@ -446,7 +491,8 @@
   function grid(p) { return G.mgrs(p[0], G.wrap(p[1])) || G.fmtLL(p[0], p[1]); }
   function facts(r) {
     var T = TYPES[r.t], P = r.pts, u = unit(), out = [];
-    if (T.g === "line") out.push(["Length", G.fmtDist(lenOf(P), u)], ["Start", grid(P[0])], ["End", grid(P[P.length - 1])]);
+    if (T.g === "line") { var za = P[P.length - 2], zb = P[P.length - 1], zt = bearing(za, zb), zd = decl(za);
+      out.push(["Length", G.fmtDist(lenOf(P), u)], ["Azimuth" + (P.length > 2 ? " (last leg)" : ""), G.fmtBrg(zt, false) + " T \u00b7 " + G.fmtBrg(zt - zd, false) + " M \u00b7 " + G.fmtBrg(zt, true)], ["Start", grid(P[0])], ["End", grid(P[P.length - 1])]); }
     else if (T.g === "area") out.push(["Area", G.fmtArea(G.area(P), u)], ["Perimeter", G.fmtDist(lenOf(P.concat([P[0]])), u)], ["Center", grid(centroid(P))]);
     else if (T.g === "circle") { var m = G.dist(P[0], P[1]); out.push(["Center", grid(P[0])], ["Radius", G.fmtDist(m, u)]); }
     else if (T.g === "rings") out.push(["Center", grid(P[0])], ["Rings", (r.r || []).map(function (m) { return G.fmtDist(m, u); }).join(", ")]);
@@ -478,7 +524,14 @@
         return '<button type="button" data-dls="' + x[0] + '" aria-pressed="' + (r.dash === x[0]) + '">' + x[1] + "</button>"; }).join("") +
         '<label class="dwwid">Width <input type="range" min="1" max="8" step="0.5" data-df="w" value="' + r.w + '"></label></div>') +
       (T.g === "rings" ? '<label class="dwfield">Ring distances in meters, separated by commas<input data-df="r" inputmode="decimal" value="' + esc((r.r || []).join(", ")) + '"></label>' : "") +
-      (T.g === "fan" ? '<label class="dwfield">Range in meters<input data-df="rng" inputmode="decimal" value="' + esc(r.rng) + '"></label>' : "") +
+      (T.g === "fan" ? (function () { var lim = fanLim(r), un = bu() === "mils" ? "mils" : bu() === "m" ? "\u00b0 M" : "\u00b0 T";
+        return '<div class="dwfan"><label class="dwfield">Left limit (' + un + ')<input data-df="fl" inputmode="decimal" value="' + bVal(lim.l, r.pts[0]) + '"></label>' +
+          '<label class="dwfield">Right limit (' + un + ')<input data-df="fr" inputmode="decimal" value="' + bVal(lim.rt, r.pts[0]) + '"></label>' +
+          '<label class="dwfield">Range / depth (m)<input data-df="rng" inputmode="decimal" value="' + esc(r.rng) + '"></label></div>' +
+          '<p class="obs">Width = left to right limit, clockwise. Or tap Edit points and drag L, R or \u2195 on the map.</p>'; })() : "") +
+      (T.g === "line" ? '<label class="dwck"><input type="checkbox" data-df="az"' + (r.az ? " checked" : "") + "> Show azimuth and length on the map</label>" : "") +
+      (T.g === "line" || T.g === "fan" ? '<div class="dwls" role="group" aria-label="Bearings in">Bearings in ' + [["t", "\u00b0 True"], ["m", "\u00b0 Magnetic"], ["mils", "Mils"]].map(function (x) {
+        return '<button type="button" data-dbu="' + x[0] + '" aria-pressed="' + (bu() === x[0]) + '">' + x[1] + "</button>"; }).join("") + "</div>" : "") +
       (T.g === "circle" ? '<label class="dwfield">Radius in meters<input data-df="rad" inputmode="decimal" value="' + Math.round(G.dist(r.pts[0], r.pts[1])) + '"></label>' : "") +
       '<div class="dwfacts">' + facts(r).map(function (f) { return "<div><span>" + esc(f[0]) + "</span><b>" + esc(f[1]) + "</b></div>"; }).join("") + "</div>" +
       '<label class="dwfield">Note<textarea data-df="note" rows="2" maxlength="1000">' + esc(r.note) + "</textarea></label>" +
@@ -499,6 +552,11 @@
     else if (f === "w") r.w = Math.max(1, Math.min(8, +v || 3));
     else if (f === "r") { var a = okRadii(String(v).split(/[,;\s]+/)); if (!a.length) { e.target.value = (r.r || []).join(", "); return; } r.r = a; }
     else if (f === "rng") { var m = +String(v).replace(/[^\d.]/g, ""); if (!(m > 0 && m <= 2e6)) { e.target.value = r.rng; return; } r.rng = m; }
+    else if (f === "az") r.az = !!e.target.checked;
+    else if (f === "fl" || f === "fr") {
+      var bd = parseB(v, r.pts[0]); if (!isFinite(bd)) { e.target.value = bVal(f === "fl" ? fanLim(r).l : fanLim(r).rt, r.pts[0]); return; }
+      if (f === "fl") r.pts[1] = G.dest(r.pts[0], bd, r.rng); else r.pts[2] = G.dest(r.pts[0], bd, r.rng);
+    }
     else if (f === "rad") { var rm = +String(v).replace(/[^\d.]/g, ""); if (!(rm > 0 && rm <= 2e6)) return; r.pts[1] = G.dest(r.pts[0], bearing(r.pts[0], r.pts[1]) || 90, rm); }
     else return;
     r.updated = Date.now(); upsert(r);
@@ -521,6 +579,7 @@
     var nm = el.querySelector("#dw-name"), nt = el.querySelector("[data-df=note]");
     if (nm && clean(nm.value, 60)) r.name = clean(nm.value, 60); if (nt) r.note = cleanNote(nt.value);
     if (sw && hex(sw)) { r.col = hex(sw); r.updated = Date.now(); upsert(r); open(r.id); return; }
+    var bq = b.getAttribute("data-dbu"); if (bq) { setBu(bq); upsert(r); draw(); open(r.id); return; }
     if (ls !== null && /^(|dash|dot)$/.test(ls)) { r.dash = ls; r.updated = Date.now(); upsert(r); open(r.id); return; }
     if (k === "close") { if (nm || nt) { r.updated = Date.now(); upsert(r); } close(); }
     else if (k === "copy") copyText(text(r), b);
@@ -571,6 +630,9 @@
     ".dwl-lim{font-size:11px;font-weight:700}.dwl-ctr{transform:translate(-50%,40%)}.dwl-text{font-size:15px}.dwl-area{font-size:13px}" +
     ".dwh{background:none;border:0}.dwh span{display:block;width:22px;height:22px;border-radius:50%;background:#e8590c;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.5);color:#fff;font:700 11px/22px system-ui,sans-serif;text-align:center;cursor:grab}" +
     ".dwh.dwmv span{width:26px;height:26px;line-height:26px;background:#212529;font-size:16px}" +
+    ".dwh.dwlim span{width:24px;height:24px;line-height:24px;background:#c92a2a;font-size:12px}.dwh.dwdep span{width:24px;height:24px;line-height:24px;background:#1c7ed6;font-size:15px;cursor:ns-resize}" +
+    ".dwl-az{font:700 11.5px/1 'IBM Plex Mono',monospace;transform:translate(-50%,-160%)}" +
+    "#dwdlg .dwfan{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}#dwdlg .dwck{display:flex;align-items:center;gap:8px;min-height:40px;font-size:14px;cursor:pointer}#dwdlg .dwck input{width:20px;height:20px}" +
     "#dwdlg{position:fixed;inset:0;z-index:100001;overflow:auto;background:rgba(0,0,0,.45);padding:16px}#dwdlg[hidden]{display:none}" +
     "#dwdlg .cbox{max-width:480px;margin:0 auto;background:var(--surface,#fff);color:var(--ink,#111);border-radius:8px;padding:12px 16px 16px;font-size:13px;line-height:1.4;box-shadow:0 6px 24px rgba(0,0,0,.3)}" +
     "#dwdlg .chead{display:flex;align-items:center;gap:8px}#dwdlg .chead h2{margin:0;font-size:18px;flex:1;text-align:center}#dwdlg .x{font-size:26px;min-width:44px;min-height:44px;background:none;border:0;color:inherit;cursor:pointer}" +
@@ -585,7 +647,7 @@
     "#dwdlg .dwfacts span{display:block;font-size:11px;color:var(--muted,#666)}#dwdlg .dwfacts b{display:block;font:600 13px/1.25 'IBM Plex Mono',monospace;word-break:break-word}" +
     "#dwdlg .dwact{display:grid;grid-template-columns:repeat(auto-fit,minmax(84px,1fr));gap:6px;margin:10px 0 6px}#dwdlg .dwact button{font:inherit;font-weight:600;min-height:42px;border:1px solid var(--line,#bbb);border-radius:6px;background:var(--surface2,var(--surface,#fff));color:inherit;cursor:pointer}" +
     "#dwdlg .dwact .pri{color:var(--accent,#1c7ed6)}#dwdlg .dwact .del{color:#c92a2a}#dwdlg .obs{color:var(--muted,#666);font-size:11.5px;margin:4px 0 0}" +
-    "@media (max-width:420px){#dwdlg .dwsw{grid-template-columns:repeat(5,1fr)}#dwdlg{padding:8px}#dwdlg .dwfacts{grid-template-columns:1fr}}";
+    "@media (max-width:420px){#dwdlg .dwsw{grid-template-columns:repeat(5,1fr)}#dwdlg .dwfan{grid-template-columns:1fr 1fr}#dwdlg{padding:8px}#dwdlg .dwfacts{grid-template-columns:1fr}}";
   D.head.appendChild(st);
 
   W.matchMedia("(max-width: 700px)").addEventListener && W.matchMedia("(max-width: 700px)").addEventListener("change", function () { if (!card.hidden) place(); });

@@ -163,6 +163,55 @@ async function clickAt(p, pts) { for (const [x, y] of pts) { await p.mouse.click
   ok(/Planning graphics \(Draw\)/.test(kml) && /PL RED/.test(kml) && /Sector of fire/.test(kml) && /<Polygon>/.test(kml), "export: the workspace KML carries the drawings in their own folder");
   ok(await p.evaluate(() => fetch("assets/osap-ws.js").then((r) => r.text()).then((t) => /"osap-draw"/.test(t))), "workspace: drawings are kept per workspace");
 
+  // arrow azimuth (owner: "I want the option to have the arrow show its azimuth")
+  await p.evaluate(() => { localStorage.removeItem("osap-draw-bu"); window.__asapMap.setMaxZoom(19); window.__asapMap.setView([14.7938, 100.6694], 16, { animate: false }); }); await p.waitForTimeout(200);
+  const aid = await p.evaluate(() => window.OSAP_DRAW.add("arrow", [[14.7900, 100.6650], [14.8000, 100.6750]]));
+  ok(!(await labels(p)).some((t) => /° T ·/.test(t)), "arrow: no azimuth label until it is switched on");
+  await p.evaluate((id) => window.OSAP_DRAW.open(id), aid);
+  ok(await p.evaluate(() => /Azimuth/.test(document.querySelector("#dwdlg .dwfacts").textContent)), "arrow: its details give the azimuth (true, magnetic, mils)");
+  await p.check('#dwdlg [data-df="az"]'); await p.waitForTimeout(250);
+  ok((await recs(p)).find((r) => r.id === aid).az === true && (await labels(p)).some((t) => /^04[45]° T · 1\.5\d km$/.test(t)), "arrow: Show azimuth puts e.g. 044° T · 1.54 km on the map");
+  await p.click('#dwdlg [data-dbu="mils"]'); await p.waitForTimeout(250);
+  ok((await labels(p)).some((t) => /^0\d{3} mils · /.test(t)), "arrow: bearings can be shown in mils");
+  await p.click('#dwdlg [data-dbu="t"]'); await p.waitForTimeout(150);
+  await p.evaluate(() => window.OSAP_DRAW.close());
+  // sector of fire width and depth (owner: "I need to be able to adjust the width and depth of the sector of fire")
+  await p.evaluate(() => window.__asapMap.setView([14.7938, 100.6694], 17, { animate: false })); await p.waitForTimeout(200);
+  const fid = await p.evaluate(() => window.OSAP_DRAW.add("fan", [[14.7938, 100.6694], [14.7946, 100.6698], [14.7942, 100.6703]], { rng: 95 }));
+  await p.evaluate((id) => window.OSAP_DRAW.open(id), fid);
+  await p.fill('#dwdlg [data-df="fl"]', "20"); await p.press('#dwdlg [data-df="fl"]', "Enter"); await p.waitForTimeout(200);
+  await p.fill('#dwdlg [data-df="fr"]', "80"); await p.press('#dwdlg [data-df="fr"]', "Enter"); await p.waitForTimeout(200);
+  await p.fill('#dwdlg [data-df="rng"]', "150"); await p.press('#dwdlg [data-df="rng"]', "Enter"); await p.waitForTimeout(250);
+  const ft2 = await p.evaluate(() => document.querySelector("#dwdlg .dwfacts").textContent);
+  ok(/020°/.test(ft2) && /080°/.test(ft2) && /150 m/.test(ft2) && /60° wide/.test(ft2), "sector of fire: typed left 020°, right 080° and range 150 m set its width and depth");
+  ok((await labels(p)).includes("L 020° T") && (await labels(p)).includes("R 080° T"), "sector of fire: the map labels follow");
+  await p.fill('#dwdlg [data-df="fl"]', "abc"); await p.press('#dwdlg [data-df="fl"]', "Enter"); await p.waitForTimeout(200);
+  ok((await labels(p)).includes("L 020° T"), "sector of fire: a typed limit that is not a bearing is refused");
+  await p.click('#dwdlg [data-dx="edit"]'); await p.waitForTimeout(300);
+  ok(await p.evaluate(() => document.querySelectorAll(".dwh.dwlim").length === 2 && !!document.querySelector(".dwh.dwdep")), "sector of fire: Edit points shows L, R and depth handles");
+  const ctr = async () => p.evaluate(() => { const q = window.__asapMap.latLngToContainerPoint([14.7938, 100.6694]), m = document.getElementById("map").getBoundingClientRect(); return [m.left + q.x, m.top + q.y]; });
+  const hpos = (sel) => p.evaluate((sel) => { const r = document.querySelector(sel).getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }, sel);
+  const dep = await hpos(".dwh.dwdep"), c0 = await ctr();
+  await p.mouse.move(dep[0], dep[1]); await p.mouse.down(); await p.mouse.move(dep[0] + (dep[0] - c0[0]) * 0.5, dep[1] + (dep[1] - c0[1]) * 0.5, { steps: 6 }); await p.mouse.up(); await p.waitForTimeout(300);
+  const rng2 = (await recs(p)).find((r) => r.id === fid).rng;
+  ok(rng2 > 190 && rng2 < 280, "sector of fire: dragging the depth handle out makes it deeper (" + rng2 + " m)");
+  const lh = await hpos(".dwh.dwlim");
+  await p.mouse.move(lh[0], lh[1]); await p.mouse.down(); await p.mouse.move(lh[0] - 60, lh[1] + 10, { steps: 6 }); await p.mouse.up(); await p.waitForTimeout(300);
+  const f3 = (await recs(p)).find((r) => r.id === fid);
+  ok(Math.abs(f3.rng - rng2) < 1, "sector of fire: dragging L keeps the range");
+  await p.click('#dw-card [data-dw-k="done"]'); await p.waitForTimeout(250);
+  ok(await p.evaluate(() => +document.querySelector('#dwdlg [data-df="fl"]').value !== 20), "sector of fire: dragging L widened it (left limit moved)");
+  if (OUT) await p.screenshot({ path: OUT + "/desktop-sector.png" });
+  // zoomed far out the sector is tiny on screen, yet each handle can still be grabbed (none covers another)
+  await p.evaluate((id) => { window.OSAP_DRAW.close(); window.__asapMap.setView([14.7938, 100.6694], 12, { animate: false }); window.OSAP_DRAW.edit(id); }, fid); await p.waitForTimeout(300);
+  ok(await p.evaluate(() => [...document.querySelectorAll(".dwh.dwlim, .dwh.dwdep")].every((e) => { const r = e.getBoundingClientRect(), t = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return t && t.closest(".dwh") === e; })), "sector of fire: zoomed out, the L, R and depth handles stay apart");
+  const mvh = await hpos(".dwh.dwmv"), fpre = (await recs(p)).find((r) => r.id === fid);
+  await p.mouse.move(mvh[0], mvh[1]); await p.mouse.down(); await p.mouse.move(mvh[0] + 40, mvh[1] - 30, { steps: 6 }); await p.mouse.up(); await p.waitForTimeout(300);
+  const fmv = (await recs(p)).find((r) => r.id === fid);
+  ok(fmv.pts[0][1] > fpre.pts[0][1] && Math.abs(fmv.rng - fpre.rng) < 1, "sector of fire: the move handle shifts it and keeps its range");
+  await p.click('#dw-card [data-dw-k="done"]'); await p.waitForTimeout(200);
+  await p.evaluate(() => { window.OSAP_DRAW.close(); window.__asapMap.setView([14.7938, 100.6694], 15, { animate: false }); }); await p.waitForTimeout(200);
+
   // safety: a hostile name and broken records
   await p.evaluate(() => { const r = window.OSAP_DRAW.all()[0]; r.name = '<img src=x onerror="window.__xss=1">'; localStorage.setItem("osap-draw", JSON.stringify([r, { id: "bad" }, null, 7, { id: "dw-zzzz1", t: "pl", pts: [[999, 0], [1, 1]] }, { id: "dw-zzzz2", t: "__proto__", pts: [[1, 1], [2, 2]] }, { id: "dw-zzzz3", t: "rings", pts: [[1, 1]], r: ["x", -5, 1e9] }])); window.OSAP_DRAW.redraw(); window.OSAP_DRAW.open(r.id); });
   await p.waitForTimeout(300);
