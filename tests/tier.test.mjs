@@ -135,6 +135,10 @@ r = await ask("/data/infra/th/power.js");
 ok(r.status === 401, "signed out: Mid data is refused with 401");
 r = await ask("/data/infra/th/power.js", "tok-free");
 ok(r.status === 402, "Free plan: Mid data is refused");
+// one full trail a day (tools/trail_day.mjs): Free gets that one file; every country's trails, coverage and ledgers are refused
+ok((await ask("/data/live/trail-day.js", "tok-free")) === undefined, "Free plan: the day's one trail goes on to the plain proxy");
+ok((await ask("/data/live/trail-day.js")).status === 401, "signed out: the day's trail is refused with 401");
+for (const p of ["threads/us.js", "threads/rs.js", "stories/ww.js", "ledger/us.js"]) ok((await ask("/data/live/" + p, "tok-free")).status === 402, "Free plan: data/live/" + p + " is still refused");
 r = await ask("/data/infra/th/power.js", "forged.jwt.token");
 ok(r.status === 401, "a token Identity does not accept is treated as signed out");
 r = await ask("/data/infra/th/power.js", "tok-mid");

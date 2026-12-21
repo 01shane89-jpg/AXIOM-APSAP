@@ -529,10 +529,19 @@
     return L.filter(Boolean);
   }
   function threadOf(s) { var Q = window.OSAP_THREADSQ, cc = storyCc(s); return Q && cc ? Q.ofLinks(cc, storyLinks(s)) : null; }
+  /* the Free plan's one full trail a day (assets/osap-threads.js loadDay): the story it follows has its tools open */
+  function dayOf(s) {
+    var Q = window.OSAP_THREADSQ, d = Q && Q.day && Q.day(); if (!d || !midLocked()) return null;
+    var L = {}; storyLinks(s).forEach(function (u) { L[u] = 1; });
+    return d.threads[0].rows.some(function (r) { return L[r[5]]; }) ? d : null;
+  }
+  window.addEventListener("osap-trail-day", function () { if (open) renderSoon(); });
   function toolsHtml(s, i) {
     var Q = window.OSAP_THREADSQ; if (!Q) return "";
-    var cc = storyCc(s), th = threadOf(s), lk = midLocked(), later = !th && CC === "ww" && cc && !Q.get(cc);
-    if (!th && !later) return '<span class="tdacts"><span class="tdactsno">' + (!Q.get(cc) && CC !== "ww" ? "Loading Go deeper and Claim trail…" : noToolsWhy(s)) + "</span></span>";
+    var dy = dayOf(s), cc = dy ? dy.cc : storyCc(s), lk = midLocked() && !dy, th = dy ? dy.threads[0] : lk ? null : threadOf(s);
+    // a plan without the threads: the buttons still show, marked Mid, on a story more than one outlet carried
+    var later = !th && (lk ? (s.cov ? s.cov.n : s.n || 1) >= 2 : CC === "ww" && cc && !Q.get(cc));
+    if (!th && !later) return '<span class="tdacts"><span class="tdactsno">' + (!lk && !Q.get(cc) && CC !== "ww" ? "Loading Go deeper and Claim trail…" : noToolsWhy(s)) + "</span></span>";
     var L = window.OSAP_LEDGERQ, ld = th && L && L.forThread ? L.forThread(cc, th.id) : null, mid = lk ? ' <span class="tdmid">Mid</span>' : "";
     var b = function (k, label, tip) { return '<button type="button" class="tdtool" data-tdtool="' + k + '" data-tdi="' + i + '" title="' + esc(tip) + '">' + label + mid + "</button>"; };
     return '<span class="tdacts" role="group" aria-label="Tools for this story">' +
@@ -552,10 +561,11 @@
   function toolGo(btn) {
     var s = TOOLS.S[+btn.getAttribute("data-tdi")], k = btn.getAttribute("data-tdtool"), Q = window.OSAP_THREADSQ;
     if (!s || !Q) return;
-    if (midLocked()) { if (window.OSAP_TIER && window.OSAP_TIER.open) window.OSAP_TIER.open(); return; }
-    var cc = storyCc(s);
+    var dy = dayOf(s);
+    if (midLocked() && !dy) { if (window.OSAP_TIER && window.OSAP_TIER.open) window.OSAP_TIER.open(); return; }
+    var cc = dy ? dy.cc : storyCc(s);
     Q.load(cc, function () {
-      var th = threadOf(s);
+      var th = dy ? dy.threads[0] : threadOf(s);
       if (!th) { var p = btn.parentNode; if (p) p.innerHTML = '<span class="tdactsno">' + esc(noToolsWhy(s)) + "</span>"; return; }
       if (k === "deep") Q.open(cc, th.id);
       else if (k === "map" && window.OSAP_TRAILMAP) { pageClose(true); hide(); window.OSAP_TRAILMAP.open(cc, th.id); }

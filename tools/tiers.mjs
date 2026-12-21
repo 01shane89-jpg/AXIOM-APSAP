@@ -32,6 +32,9 @@ export const DATA = [
   [/^data\/thailand\/(flood-live-snapshot|flood-exposure|province-alerts)\.js$/, "free"],
   [/^data\/live\/(news|news-index|wx-forecast|warnings|advisories|quakes|national-quakes|tsunami|storms|gdacs|volcano|eonet)\.js$/, "free"],
   [/^data\/live\/(news|news-index)\//, "free"],
+  // one full reporting trail a day (tools/trail_day.mjs, owner 2026-12-21): this file holds one story's thread and no more; every
+  // other trail (data/live/threads/<cc>.js) stays Mid
+  [/^data\/live\/trail-day\.js$/, "free"],
   [/^data\/live\/(health|social-relevance|translation-cache(?:-fast|-news)?)\.json$/, "free"],
   [/^source\/countries\//, "free"],
 ];

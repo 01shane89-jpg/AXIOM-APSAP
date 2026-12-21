@@ -459,3 +459,5 @@ tests/popdock_smoke.mjs
 # open at a section when the Analyst Workstation asks (?ax=, assets/osap-axopen.js); locked sections only when their file was sent
 tests/axopen_smoke.mjs
 tests/zoom_smooth_smoke.mjs
+# the Free plan's one full trail a day (tools/trail_day.mjs, assets/osap-threads.js loadDay): one open, every other locked
+tests/trail_day_smoke.mjs

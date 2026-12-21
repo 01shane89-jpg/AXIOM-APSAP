@@ -186,6 +186,7 @@ const th = read(path.join(out, "th.js")).OSAP_STORIES;
 assert.equal(th.cc, "th"); assert.equal(th.stories.length, 1); assert.equal(th.stories[0].n, 3);
 assert.deepEqual(th.stories[0].o, { dom: 2, out: 1, unk: 0 }, "Malay Mail (Malaysia) covering Thailand counts as elsewhere");
 assert.ok(!fs.readFileSync(path.join(out, "th.js"), "utf8").includes("outlet summary"), "no outlet text is written");
+assert.ok(!fs.existsSync(out + "-trail-day.js"), "three outlets are too few for the day's trail (tools/trail_day.mjs): no file, never an empty one");
 assert.ok(!fs.existsSync(path.join(out, "zz.js")), "a stale country file is removed");
 assert.ok(fs.existsSync(path.join(out, "my.js")));
 const sum = read(out + ".js").OSAP_STORIESIX;
