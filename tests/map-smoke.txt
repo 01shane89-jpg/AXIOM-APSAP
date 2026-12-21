@@ -126,6 +126,8 @@ tests/keydates_smoke.mjs
 # the time zone chip in the header: Zulu, local and UTC offset of the open area (assets/osap-clock.js)
 tests/clock_smoke.mjs
 tests/coverage_smoke.mjs
+# Signals converging on Today: a planted burst of three kinds of feed shows one typed proposal with every report (assets/osap-converge.js)
+tests/converge_smoke.mjs
 # Asia security shortcuts on Today: jets scrambled and ADIZ, the Thailand–Cambodia border tab, South China Sea (assets/osap-asiasec.js)
 tests/asiasec_smoke.mjs
 # Go deeper: a story in layers, its timeline and connections (assets/osap-threads.js)
