@@ -78,7 +78,7 @@ export const BUSINESS = {
   org: { name: "Organization", intervals: ["year"], base: 12000, included: 25, extraSeat: 400, minSeats: 25, maxSeats: 500 },
   pilot: { name: "Paid pilot", intervals: ["once"], price: 2500, days: 60, seats: 25, credit: 2500, creditDays: 30 },
 };
-// What Team, Organization and pilot seats get beyond Full that is about service, not features (Shane 2026-12-21, thread "Make the
+// What Team, Organization and pilot seats get beyond Full that is about service, not features (the owner, 2026-12-21, thread "Make the
 // Team plan worth $39 a seat", picked "extras only": Full stays usable for work as the terms say). Priority support: business plans
 // are answered first, aiming for 1 business day (Monday to Friday, US Pacific time). Invoice or purchase order: a team that cannot
 // pay by card asks by email; we send an invoice by hand. Nothing is charged from the page this way.

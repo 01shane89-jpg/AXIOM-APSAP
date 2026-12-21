@@ -244,7 +244,7 @@ ok(!/grant_type: "refresh_token"[^\n]*markSignIn/.test(tierJs) && (tierJs.match(
   "a token renewal never marks a sign-in (one definition, three callers)");
 ok(/function fmtSignIn\(t\) \{ return t \? fmt\(t\) : "not recorded"; \}/.test(tierJs) && /fmtSignIn\(r\.lastSignIn\)/.test(tierJs) && /fmtSignIn\(a\.lastSignIn\)/.test(tierJs),
   "Users and support lookup say \"not recorded\", not \"never\", for a sign-in OSAP has no record of");
-/* ---------- Team extras (Shane 2026-12-21: priority support and invoice or purchase order for team plans) ---------- */
+/* ---------- Team extras (the owner 2026-12-21: priority support and invoice or purchase order for team plans) ---------- */
 {
   const S = rulesForPage().support;
   ok(S && /^support@[a-z.-]+\.[a-z]+$/.test(S.email) && /1 business day/.test(S.business) && /invoice or purchase order/.test(S.invoice), "the page is told the support address, the 1 business day aim and the invoice request");

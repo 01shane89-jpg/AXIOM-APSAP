@@ -130,7 +130,7 @@ const admActor = { uid: users["tok-adm"].id, email: "adm@test.org" };
 const K = (await caseRun(CS, admActor, { cmd: "create", op: "op-smoke-case-1", name: "Deep South cells" }, { plan: "full" })).view.id;
 await teamPage(A.p);
 ok(/You are an admin and have Full through this team/.test(await dlg(A.p)), "the team page shows the paid team");
-/* Shane 2026-12-21 "extras only": priority support and an invoice or purchase-order request, for the admin */
+/* the owner 2026-12-21 "extras only": priority support and an invoice or purchase-order request, for the admin */
 {
   const t = await dlg(A.p), href = await A.p.$eval("#tierdlg [data-tm-invoice]", (a) => a.getAttribute("href")).catch(() => "");
   ok(/Priority support: we aim to answer within 1 business day/.test(t) && /Request an invoice/.test(t), "the admin sees priority support and the invoice request");
