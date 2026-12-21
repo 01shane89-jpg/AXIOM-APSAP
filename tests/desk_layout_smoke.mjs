@@ -63,9 +63,10 @@ const lyOn = (p, k) => p.evaluate((k) => { const x = window.OSAP_PLACES.layers()
   const col = await box(p, "#deskl"), mapB = await box(p, "#map");
   ok(col && mapB && col.r <= mapB.x + 2 && col.w >= 280 && col.w <= 330, "1600: the column sits left of the map, about 310 px wide " + JSON.stringify(col));
   /* owner 17 Dec 2026: "let's revert back to those features staying on the toolbar": Map layers and Data sets left the column */
-  ok(await p.evaluate(() => !!document.querySelector("#deskl #desk-tree #plc") && !document.querySelector("#deskl .dklylist") && !document.querySelector("#deskl #ml-ds") && !!document.querySelector("#ml-panel #ml-ds")),
-    "1600: the column holds the folder tree; the data set list stays in the toolbar's panel");
-  ok(await p.evaluate(() => [...document.querySelectorAll("#deskl .dksec h2")].map((h) => h.textContent).join("|") === "Saved data layers"), "1600: the column has only Saved data layers (no Map layers or Data sets cards)");
+  /* owner 21 Dec 2026 (the Google Earth left panel): Layers sits under the tree; the data set list stays on the toolbar */
+  ok(await p.evaluate(() => !!document.querySelector("#deskl #desk-tree #plc") && !!document.querySelector("#deskl .dklylist") && !document.querySelector("#deskl #ml-ds") && !!document.querySelector("#ml-panel #ml-ds")),
+    "1600: the column holds the folder tree and Layers; the data set list stays in the toolbar's panel");
+  ok(await p.evaluate(() => [...document.querySelectorAll("#deskl .dksec h2")].map((h) => h.textContent).join("|") === "Saved data layers|Layers"), "1600: the column has Saved data layers over Layers (no Data sets card)");
   // map layers vs data sets: each item in one panel
   ok(await p.evaluate(() => window.OSAP_PLACES.layers().filter((x) => /^ly:fx-/.test(x.key)).every((x) => x.section === "Satellite imagery")), "the satellite flood pictures are map layers (Satellite imagery)");
   // a clean column (owner 13 Dec 2026): with nothing saved, no controls that would do nothing
