@@ -453,3 +453,5 @@ tests/popdock_smoke.mjs
 # open at a section when the Analyst Workstation asks (?ax=, assets/osap-axopen.js); locked sections only when their file was sent
 tests/axopen_smoke.mjs
 tests/zoom_smooth_smoke.mjs
+# the Terms, Privacy and Refund pages fit a 390 px phone; Privacy tables become one card per row there, ordinary tables on desktop
+tests/legal_pages_phone_smoke.mjs
