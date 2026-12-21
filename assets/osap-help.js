@@ -18,7 +18,7 @@
   var root = null, log = null, input = null, sendBtn = null, busy = false, inSlot = false, lastFocus = null, barq = null;
 
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
-  function phone() { return D.documentElement.classList.contains("phone") || (W.matchMedia && W.matchMedia("(max-width: 899px)").matches); }
+  function phone() { return D.documentElement.classList.contains("phone") || (W.matchMedia && W.matchMedia("(max-width: 767px)").matches); }
   function minimized() { try { return localStorage.getItem(KEY) === "1"; } catch (e) { return false; } }
   function setMin(v) { try { localStorage.setItem(KEY, v ? "1" : "0"); } catch (e) {} }
 
@@ -50,7 +50,7 @@
     });
     root.addEventListener("keydown", function (e) { if (e.key === "Escape" && root.classList.contains("open")) { e.stopPropagation(); minimize(); } });
     place();
-    var mq = W.matchMedia && W.matchMedia("(max-width: 899px)");
+    var mq = W.matchMedia && W.matchMedia("(max-width: 767px)");
     if (mq && mq.addEventListener) mq.addEventListener("change", place);
     W.addEventListener("resize", dock);
     var tb = D.getElementById("atk-tools");
