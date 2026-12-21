@@ -22,14 +22,19 @@
   status = 200
   force = true
 
-# Basic browser protections on every response (16 Nov 2026 quality check: the site sent only HSTS). SAMEORIGIN keeps other
+# Basic browser protections on every response (16 Nov 2026 quality check: the site sent only HSTS). frame-ancestors keeps other
 # sites from framing a signed-in OSAP to trick taps (its own scan frames are same-origin; the desktop app and Android app load
 # it top-level); the referrer policy sends outside hosts only the origin, never the path. Not here yet: nosniff (the data gate
-# answers locked <script> files as text/plain, which nosniff would turn into console errors) and a Content-Security-Policy.
+# answers locked <script> files as text/plain, which nosniff would turn into console errors) and a full Content-Security-Policy (only its frame-ancestors part is set).
 [[headers]]
   for = "/*"
   [headers.values]
-    X-Frame-Options = "SAMEORIGIN"
+    # frame-ancestors replaces X-Frame-Options (browsers ignore X-Frame-Options when both are sent): same-origin framing as
+    # before, plus the AXIOM Analyst Workstation, whose map page shows OSAP inside it (owner 2026-12-19, "basically OSAP inside
+    # AWS"). The workstation is the Tauri desktop app (tauri://localhost on macOS/Linux, http(s)://tauri.localhost on Windows)
+    # or its local browser build on 127.0.0.1/localhost. Sign-in, plans and locked layers are still decided by the account on
+    # OSAP's own server, so framing changes nothing about who sees what.
+    Content-Security-Policy = "frame-ancestors 'self' tauri://localhost http://tauri.localhost https://tauri.localhost http://127.0.0.1:* http://localhost:*"
     Referrer-Policy = "strict-origin-when-cross-origin"
 
 [[headers]]
