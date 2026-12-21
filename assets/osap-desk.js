@@ -77,6 +77,9 @@
     /* the fold handle on the map's left edge (the design's fold handles) */
     "#deskh{display:none}html.desk #deskh{display:flex;position:absolute;left:0;top:50%;z-index:1001;width:14px;height:48px;margin-top:-24px;align-items:center;justify-content:center;padding:0;border:1px solid var(--line);border-left:0;border-radius:0 7px 7px 0;background:var(--surface);color:var(--muted);font:inherit;font-size:12px;line-height:1;cursor:pointer;box-shadow:1px 1px 4px rgba(0,0,0,.18)}" +
     "html.desk #deskh:hover{color:var(--ink);width:18px}html.mapfull #deskh{display:none!important}" +
+    /* My places is Full (tools/tiers.mjs TOOLS.mine): on another plan the card keeps its heading and says so, nothing else */
+    "#deskl .dklk{display:none;margin:0;padding:0 12px 12px 14px;font-size:13px;color:var(--muted)}#deskl .dklk button{border:0;background:none;padding:0;font:inherit;font-weight:600;color:var(--accent);text-decoration:underline;cursor:pointer}" +
+    "#deskl .dktree.dklock .dklk{display:block}#deskl .dktree.dklock #desk-tree,#deskl .dktree.dklock [data-dk=newf]{display:none}#deskl .dktree.dklock{flex:0 0 auto}" +
     "#deskl .dkflash{animation:dkflash 1.2s ease-out 1}@keyframes dkflash{0%{box-shadow:inset 0 0 0 3px var(--accent)}100%{box-shadow:inset 0 0 0 3px transparent}}" +
     /* owner 13 Dec 2026: "a clean UI. no extra words or buttons that don't do anything" */
     "#deskl #plc.plnone [data-pl=all1],#deskl #plc.plnone [data-pl=all0],#deskl #plc.plnone #plc-q,#deskl #plc.plnone .plio{display:none}" +
@@ -93,7 +96,7 @@
     col = D.createElement("aside"); col.id = "deskl"; col.setAttribute("aria-label", "Saved data layers");
     col.innerHTML =
       '<section class="dksec dktree" aria-labelledby="deskl-h"><div class="dkhd"><button type="button" class="dkcol" data-dkcard="tree" aria-expanded="true" aria-controls="desk-tree" aria-label="Fold Saved data layers">▾</button><h2 id="deskl-h">Saved data layers</h2><button type="button" class="dkadd" data-dk="newf" title="Make a folder for layers, data sets, reports and places">+ Folder</button>' +
-        '</div><div class="dkbody" id="desk-tree"></div></section>' +
+        '</div><div class="dkbody" id="desk-tree"></div><p class="dklk">My places is part of the Full plan. <button type="button" data-dk="plans">See plans</button></p></section>' +
       '<button type="button" class="dkstrip" data-dk="unfold" aria-label="Open the Saved layers panel" title="Open Saved data layers"><b aria-hidden="true">›</b><span>Saved layers</span></button>';
     /* the flood picture ticks and their opacity slider in the data set list are switched by the Layers panel's own listener
        (index.html), which no longer hears them once the list is in this column: hand them to the same functions */
@@ -119,6 +122,7 @@
       var b = e.target.closest && e.target.closest("[data-dk]"); if (!b) return;
       var k = b.getAttribute("data-dk");
       if (k === "overlays") { var ov = D.querySelector('#atk-tools [data-atk="overlays"]'); if (ov) ov.click(); return; }
+      if (k === "plans") { if (W.OSAP_TIER && W.OSAP_TIER.tool) W.OSAP_TIER.tool("mine"); return; }
       if (k === "newf") { if (W.OSAP_PLACES && W.OSAP_PLACES.newFolder) W.OSAP_PLACES.newFolder(""); return; }
       if (k === "fold") fold(true); else if (k === "unfold") { fold(false); var f = col.querySelector("[data-dkcard]"); if (f) f.focus({ preventScroll: true }); }
     });
@@ -184,7 +188,10 @@
     var v = X.opacity(); return '<label class="dkop">Picture opacity <input type="range" min="0.1" max="1" step="0.05" value="' + v + '" data-dkfxop><output>' + Math.round(v * 100) + "%</output></label>";
   }
   function lySoon() { clearTimeout(lyT); lyT = setTimeout(function () { lyPaint(); dsCount(); }, 120); }
-  function relayout() { handle(); dsCount(); lyPaint(); cardPaint(); if (W.OSAP_PANELS && W.OSAP_PANELS.apply) W.OSAP_PANELS.apply(); var m = map(); if (m && m.invalidateSize) { m.invalidateSize(); setTimeout(function () { m.invalidateSize(); }, 250); } }
+  /* the tree card on a plan without My places (it follows the plan as it loads and changes: assets/osap-tier.js "osap-plan") */
+  function lockPaint() { var t = col && col.querySelector(".dktree"); if (t) t.classList.toggle("dklock", !!(W.OSAP_TIER && W.OSAP_TIER.tool && !W.OSAP_TIER.tool("mine", true))); }
+  W.addEventListener("osap-plan", function () { if (active) lockPaint(); });
+  function relayout() { lockPaint(); handle(); dsCount(); lyPaint(); cardPaint(); if (W.OSAP_PANELS && W.OSAP_PANELS.apply) W.OSAP_PANELS.apply(); var m = map(); if (m && m.invalidateSize) { m.invalidateSize(); setTimeout(function () { m.invalidateSize(); }, 250); } }
   /* the data set list: index.html builds #ml-ds into the Layers panel once and only puts it back there when it has no home */
   /* owner 17 Dec 2026: "let's revert back to those features staying on the toolbar": Map layers and Data sets are no longer
      cards in this column; the data set list stays in the toolbar's Layers panel and the toolbar buttons open their own panels */
