@@ -55,7 +55,7 @@
   var S = {
     obsH: Math.min(1000, Math.max(0, num(S0.obsH, 1.7))), tgtH: Math.min(1000, Math.max(0, num(S0.tgtH, 1.7))),
     obsP: S0.obsP || "stand", tgtP: S0.tgtP || "stand", km: RANGES.indexOf(S0.km) >= 0 ? S0.km : 10, res: RES[S0.res] ? S0.res : "std",
-    curv: !!S0.curv, refr: !!S0.refr, hz: S0.hz !== false, prof: !!S0.prof, mode: /^(vs|rev|los|slope)$/.test(S0.mode) ? S0.mode : "vs",
+    curv: !!S0.curv, refr: !!S0.refr, trees: S0.trees !== false, hz: S0.hz !== false, prof: !!S0.prof, mode: /^(vs|rev|los|slope)$/.test(S0.mode) ? S0.mode : "vs",
     ckm: [1, 2, 3, 5, 10].indexOf(S0.ckm) >= 0 ? S0.ckm : 3, crH: Math.min(1000, Math.max(0, num(S0.crH, 1.7))), cwH: Math.min(1000, Math.max(0, num(S0.cwH, 1.7)))
   };
   var MODES = [["vs", "Viewshed"], ["rev", "Reverse viewshed"], ["los", "Line of sight"], ["slope", "Slope"]];
@@ -94,7 +94,7 @@
     }
     /* a grid the engine works on: { gid, E, n, rowM } (kept on the page too, so a dead or reset worker can be given it again) */
     function grid(g) {
-      if (worker() && wkGid !== g.gid) { wk.postMessage({ cmd: "grid", gid: g.gid, E: g.E, n: g.n, rowM: g.rowM }); wkGid = g.gid; }
+      if (worker() && wkGid !== g.gid) { wk.postMessage({ cmd: "grid", gid: g.gid, E: g.E, n: g.n, rowM: g.rowM, V: g.V || null }); wkGid = g.gid; }
     }
     /* viewshed on grid g; onPass(pass) is called with the rough pass first (when asked), then the full one */
     function run(g, o, coarse, onPass) {
@@ -194,6 +194,28 @@
       });
     });
   }
+  /* ---------- trees (assets/terrain/canopy.js, owner 2026-11-07) ----------
+     Tree heights are put on the grid once (g.V) and the engine is told per run whether to use them (o.trees), so switching
+     Include trees on and off never downloads anything again. Where the elevation is bare-ground LiDAR (half or more of the
+     points checked) the full tree height stands on the ground. Elsewhere the elevation is a satellite radar surface
+     (Copernicus 30 m, SRTM) that already sits partway up a dense wood, so only half the tree height is added on top: an
+     estimate, said in the result. Tree heights that fail to load never stop the viewshed: it runs on the terrain and says so. */
+  var SAT_TREES = 0.5;
+  function withTrees(g, signal, prog) {
+    if (g.trees && g.trees.ok) return Promise.resolve(g);
+    if (prog) prog();
+    return script(BASE + "canopy.js").then(function () { return W.OSAP_CANOPY.forGrid(g.spec, { signal: signal }); }).then(function (c) {
+      var bare = !!(g.lidar && g.lidar.share_pct >= 50), f = bare ? 1 : SAT_TREES, V = c.V;
+      if (f !== 1) for (var i = 0; i < V.length; i++) V[i] *= f;
+      g.V = V; g.gid = ++GID;   /* the worker is sent the grid again, with its trees */
+      g.trees = { ok: true, known_pct: c.known_pct, factor: f, bare: bare, tiles: c.tiles };
+      return g;
+    }, function (e) {
+      if (e && e.name === "AbortError") throw e;
+      g.trees = { ok: false, err: (e && e.message) || "did not load" };
+      return g;
+    });
+  }
   function opts(o) {
     var curv = !!(o.curvature || o.refraction || o.refraction_k);
     return { obsH: num(o.observer_height_m, 1.7), tgtH: num(o.target_height_m, 1.7), radius_m: o.radius_m, curvature: curv, k: curv ? (o.refraction_k != null ? +o.refraction_k : o.refraction ? K_REFR : 0) : 0, rays: !!o.returnRays };
@@ -203,7 +225,7 @@
   if (!map.getPane("vspane")) { map.createPane("vspane"); map.getPane("vspane").style.zIndex = 420; map.getPane("vspane").style.pointerEvents = "none"; }
   if (!map.getPane("vslines")) { map.createPane("vslines"); map.getPane("vslines").style.zIndex = 640; }
   var lay = L.layerGroup().addTo(map), losLay = L.layerGroup().addTo(map), img = null, imgUrl = null;
-  var C_VIS = [46, 160, 67, 120], C_MASK = [198, 40, 40, 105], C_UNK = [120, 120, 120];
+  var C_VIS = [46, 160, 67, 120], C_MASK = [198, 40, 40, 105], C_UNK = [120, 120, 120], C_TREE = [161, 98, 7, 140];
   function paint(r, n, f, g) {
     var cv = D.createElement("canvas"); cv.width = cv.height = n;
     var cx = cv.getContext("2d"), im = cx.createImageData(n, n), d = im.data, cls = r.cls;
@@ -211,6 +233,7 @@
       var p = j * n + i, k = p * 4, c = cls[p];
       if (c === 1) { d[k] = C_VIS[0]; d[k + 1] = C_VIS[1]; d[k + 2] = C_VIS[2]; d[k + 3] = C_VIS[3]; }
       else if (c === 2) { d[k] = C_MASK[0]; d[k + 1] = C_MASK[1]; d[k + 2] = C_MASK[2]; d[k + 3] = C_MASK[3]; }
+      else if (c === 4) { d[k] = C_TREE[0]; d[k + 1] = C_TREE[1]; d[k + 2] = C_TREE[2]; d[k + 3] = C_TREE[3]; }
       else if (c === 3) { var hatch = ((i + j) % 6) < 2; d[k] = d[k + 1] = d[k + 2] = hatch ? 70 : C_UNK[0]; d[k + 3] = hatch ? 170 : 70; }
     }
     cx.putImageData(im, 0, 0);
@@ -351,7 +374,7 @@
   }
   function render() {
     var c = ensure().firstElementChild, o = ST.obs, r = ST.res && ST.res.res, g = ST.grid, R0 = rev();
-    var h = '<div class="chead"><h2 id="terrain-h">' + title() + ' <span class="tag" tabindex="0" title="Worked out on this device from open elevation data by fixed rules. Not AI, not a survey and not analyst-approved.">Terrain only</span></h2>' +
+    var h = '<div class="chead"><h2 id="terrain-h">' + title() + ' <span class="tag" tabindex="0" title="Worked out on this device from open elevation data' + (S.trees && S.mode !== "los" && S.mode !== "slope" ? " and estimated tree heights" : "") + ' by fixed rules. Not AI, not a survey and not analyst-approved.">' + (S.trees && S.mode !== "los" && S.mode !== "slope" ? "Terrain + trees" : "Terrain only") + "</span></h2>" +
       (W.OSAP_SPLIT ? W.OSAP_SPLIT.btn() : "") + '<button type="button" class="x" data-ts="close" aria-label="Close terrain analysis">&#x2715; Close</button></div>';
     h += '<div class="seg tsm" role="group" aria-label="Terrain tool">' + MODES.map(function (m) { return '<button type="button" data-mode="' + m[0] + '" aria-pressed="' + (S.mode === m[0]) + '">' + m[1] + "</button>"; }).join("") + "</div>";
     if (S.mode === "los") { c.innerHTML = h + renderLine(); el.hidden = false; extras(c); return; }
@@ -362,6 +385,7 @@
       '<span>Maximum range</span><div class="tsr"><select id="ts-km" aria-label="Maximum range">' + RANGES.map(function (k) { return '<option value="' + k + '"' + (k === S.km ? " selected" : "") + ">" + k + " km</option>"; }).join("") + "</select></div>" +
       resRow() + "</div>" +
       '<div class="chk">' + curvBoxes() +
+      '<label title="Tree heights from the Meta / WRI global canopy height map (satellite pictures 2009 to 2020). An estimate: foliage changes with the season, trees grow and are cut."><input type="checkbox" id="ts-trees"' + (S.trees ? " checked" : "") + '> Include trees <span class="tag">estimate</span></label>' +
       '<label><input type="checkbox" id="ts-hz"' + (S.hz ? " checked" : "") + "> Show horizon</label>" +
       '<label><input type="checkbox" id="ts-prof"' + (S.prof ? " checked" : "") + "> Show terrain profile</label></div>";
     var eff = effRes(S.km * 1000, RES[S.res][0]);
@@ -373,6 +397,7 @@
     if (ST.err) h += '<p class="msg err" aria-live="polite">' + esc(ST.err) + "</p>";
     if (r && g) {
       h += '<div class="key"><b>Terrain visibility</b><label><span style="background:rgba(' + C_VIS.slice(0, 3) + ',.7)"></span>' + (R0 ? "Can see the point" : "Visible terrain") + '</label><label><span style="background:rgba(' + C_MASK.slice(0, 3) + ',.7)"></span>' + (R0 ? "Cannot see it: terrain in the way" : "Terrain-masked") + "</label>" +
+        (ST.ran && ST.ran.trees ? '<label><span style="background:rgba(' + C_TREE.slice(0, 3) + ',.75)"></span>' + (R0 ? "Cannot see it: trees in the way" : "Hidden by trees") + "</label>" : "") +
         '<label><span style="background:repeating-linear-gradient(45deg,#464646 0 2px,#bbb 2px 6px)"></span>Unknown: no elevation data</label>' + (S.hz ? '<label><span style="background:#ffd600;border-color:#111"></span>Horizon</label>' : "") + "</div>";
       if (g.coverage_pct < 99.5) h += '<div class="warn"><b>VIEWSHED DATA WARNING</b><br>Terrain coverage: ' + Math.floor(g.coverage_pct) + "%. Areas without elevation data are shown as UNKNOWN, not as hidden." + (g.failedTiles ? " " + g.failedTiles + " of " + g.tiles + " elevation tiles did not load: press Calculate to try again." : "") + "</div>";
       h += '<p style="margin:4px 0">' + (R0 ? "Tap any point inside the result for the line of sight from there to the point." : "Tap any point inside the result for the line of sight to it.") + "</p>";
@@ -517,24 +542,35 @@
     var curv = ST.ran.curvature ? "on" + (ST.ran.k ? ", with atmospheric refraction (k = " + ST.ran.k + ")" : ", no refraction") : "off";
     var cached = (g.sources || []).some(function (q) { return /^saved-dem/.test(q.id); }), only = cached && (g.sources || []).every(function (q) { return /^saved-dem/.test(q.id); });
     return '<div class="asm"><p class="nm">' + (only && navigator.onLine === false ? "OFFLINE " : "") + (ST.ranRev ? "REVERSE TERRAIN VIEWSHED " : "TERRAIN VIEWSHED ") + (ST.pass === "coarse" ? '<span class="tag">rough first pass, refining…</span>' : "") + "</p>" +
-      "<p><b>" + (ST.ranRev ? "Can see the point" : "Visible terrain") + ":</b> " + st.visible_pct.toFixed(0) + "% · <b>" + (ST.ranRev ? "Cannot" : "Terrain-masked") + ":</b> " + (100 - st.visible_pct - st.unknown_pct).toFixed(0) + "% · <b>Unknown:</b> " + st.unknown_pct.toFixed(0) + "% of the ground within " + S.km + " km</p>" +
+      "<p><b>" + (ST.ranRev ? "Can see the point" : "Visible terrain") + ":</b> " + st.visible_pct.toFixed(0) + "% · <b>" + (ST.ranRev ? "Cannot, terrain" : "Terrain-masked") + ":</b> " + (100 - st.visible_pct - st.unknown_pct - (st.trees_pct || 0)).toFixed(0) + "%" + (ST.ran.trees ? " · <b>" + (ST.ranRev ? "Cannot, trees" : "Hidden by trees") + ":</b> " + (st.trees_pct || 0).toFixed(0) + "%" : "") + " · <b>Unknown:</b> " + st.unknown_pct.toFixed(0) + "% of the ground within " + S.km + " km</p>" +
       (ST.ranRev ? "<p><b>Point:</b> " + mm(r.Zg) + " ground + " + ST.ran.obsH + " m = " + Math.round(r.Z0 * 10) / 10 + " m · <b>Observer height:</b> " + ST.ran.tgtH + " m above the ground everywhere. Line of sight is the same both ways, so this is the viewshed from the point with the two heights swapped.</p>" :
       "<p><b>Observer:</b> " + mm(r.Zg) + " ground + " + ST.ran.obsH + " m = " + Math.round(r.Z0 * 10) / 10 + " m · <b>Target height:</b> " + ST.ran.tgtH + " m above the ground</p>") +
-      "<p><b>Urban/vegetation obstruction:</b> NOT MODELED. The elevation is a terrain model, not a model of buildings or trees: walls, single trees and most buildings are not in it, while the satellite elevation used where there is no LiDAR (Copernicus 30 m, SRTM) partly carries dense forest canopy and big city blocks, so city and jungle results are rough there. LiDAR models are bare ground.</p>" +
+      treesHtml(g, ST.ran) +
       "<p><b>Elevation:</b> " + esc(src) + ", tile zoom " + g.z + " · <b>Grid:</b> " + g.res + " m · <b>Coverage:</b> " + (g.coverage_pct >= 99.95 ? "complete" : g.coverage_pct.toFixed(1) + "%") + "</p>" +
       lidarHtml(g.lidar, ST.ranRev ? "the point" : "the observer") +
       (cached ? "<p><b>DEM:</b> " + (only ? "cached on this device (saved in Offline maps and data)" : "partly cached on this device") + ((g.sources || []).some(function (q) { return q.id === "saved-dem-coarse"; }) ? "; some of it coarser than asked, enlarged" : "") + "</p>" : "") +
       "<p><b>Earth curvature:</b> " + curv + " · Sea deeper than 40 m is read as sea level</p>" +
       "<p><b>Calculated locally</b> on this device " + esc(T().dualT(ST.when, { date: true })) + (navigator.onLine === false ? " · offline, from elevation already on this device" : "") + "</p></div>";
   }
+  /* what the result says about trees: included (and how), switched off, or could not be loaded */
+  function treesHtml(g, o) {
+    var t = g.trees, C = W.OSAP_CANOPY;
+    if (o && o.trees && t && t.ok) return "<p><b>Vegetation:</b> INCLUDED, an ESTIMATE. Tree heights from the " + esc(C ? C.label : "Meta / WRI canopy height map") + " stand on the ground" +
+      (t.bare ? " (LiDAR bare ground here, so the full tree height)." : ": the satellite elevation used here already carries part of a dense wood, so half the tree height is added.") +
+      " Trees on the observer's own spot are left out. Foliage changes with the season; trees grow and are cut since the pictures; single trees and hedges smaller than about 30 m are smoothed away; a gap you can see through counts as solid." +
+      (t.known_pct < 90 ? " Tree heights known for " + Math.round(t.known_pct) + "% of the area (none over the sea, cloud or no map); the rest counts as no trees." : "") +
+      " " + (C ? C.attribution : "") + "</p><p><b>Buildings:</b> NOT MODELED.</p>";
+    var why = !S.trees ? "Include trees is off" : t && !t.ok ? "tree heights did not load (" + esc(t.err) + ")" : "trees were not included";
+    return "<p><b>Urban/vegetation obstruction:</b> NOT MODELED (" + why + "). The elevation is a terrain model, not a model of buildings or trees: walls, single trees and most buildings are not in it, while the satellite elevation used where there is no LiDAR (Copernicus 30 m, SRTM) partly carries dense forest canopy and big city blocks, so city and jungle results are rough there. LiDAR models are bare ground.</p>";
+  }
   function losCard(x, inPanel) {
     var h = '<div class="' + (inPanel ? "losc " : "") + 'vslos"' + (inPanel ? "" : " data-keep-pop") + '><div class="h">LINE OF SIGHT</div><p>' + esc(x.nA) + " → " + esc(x.nB) + ' <span class="pt">' + esc(gridRef(x.to[0], x.to[1])) + "</span></p>" +
       "<p>Distance: <b>" + km(x.dist) + "</b></p><p>" + esc(x.eA) + " elevation: <b>" + mm(x.zA) + "</b> + " + x.hA + " m</p><p>" + esc(x.eB) + " elevation: <b>" + mm(x.zB) + "</b> + " + x.hB + " m</p>" +
       "<p>Maximum intervening terrain: <b>" + mm(x.maxZ) + "</b>" + (x.maxD === x.maxD ? " at " + km(x.maxD) : "") + "</p>" +
       '<p>Terrain LOS: <span class="v ' + x.los + '">' + (x.los === "CLEAR" ? "VISIBLE" : x.los) + "</span></p>" +
-      (x.los === "BLOCKED" ? "<p>Blocking terrain: <b>" + km(x.blockD) + "</b> from " + esc(x.fA) + "</p>" : "") +
+      (x.los === "BLOCKED" ? "<p>" + (x.byTrees ? "Blocking trees" : "Blocking terrain") + ": <b>" + km(x.blockD) + "</b> from " + esc(x.fA) + "</p>" : "") +
       (x.los === "UNKNOWN" ? "<p>Part of the line has no elevation data.</p>" : "") +
-      "<p>Urban/vegetation obstruction: NOT MODELED</p>";
+      (x.trees ? "<p>Trees: included (estimate) · Buildings: NOT MODELED</p>" : "<p>Urban/vegetation obstruction: NOT MODELED</p>");
     if (inPanel && (S.prof || S.mode === "los")) h += profileSvg(x);
     else if (!inPanel) h += '<button type="button" data-vsprof>' + (S.prof ? "Profile in the panel" : "Show profile") + "</button>";
     return h + "</div>";
@@ -606,6 +642,7 @@
     if (id === "ts-crh" || id === "ts-cwh") { var cv = parseFloat(t.value); if (cv >= 0 && cv <= 1000) { if (id === "ts-crh") S.crH = cv; else S.cwH = cv; keep(); if (ST.cor) calcCor(); } return; }
     if (id === "ts-curv") { S.curv = t.checked; if (!t.checked) S.refr = false; }
     else if (id === "ts-refr") { S.refr = t.checked; if (t.checked) S.curv = true; }
+    else if (id === "ts-trees") { S.trees = t.checked; }
     else if (id === "ts-hz") { S.hz = t.checked; keep(); if (ST.res) drawMarks(ST.res.res, ST.res.n, ST.res.f, ST.grid); render(); return; }
     else if (id === "ts-prof") { S.prof = t.checked; keep(); render(); return; }
     else if (id === "ts-oh" || id === "ts-th") { heightIn(t); return; }
@@ -739,6 +776,10 @@
     getGrid(ST.obs[0], ST.obs[1], R, res, { fine: S.res === "high", signal: ac && ac.signal, prog: function (d, n) { if (run !== RUN) return; ST.at = d / n * 0.6; ST.busy = "Loading elevation " + d + " of " + n + " tiles…"; render(); } }).then(function (g) {
       if (run !== RUN) return;
       if (!g.sources.length) throw new Error(navigator.onLine === false ? "No elevation for this place on this device, and no connection to download it." : "The elevation tiles did not load. Check the connection and try again.");
+      return S.trees ? withTrees(g, ac && ac.signal, function () { if (run !== RUN) return; ST.busy = "Loading tree heights…"; ST.at = 0.62; render(); }) : g;
+    }).then(function (g) {
+      if (!g || run !== RUN) return;
+      o.trees = !!(S.trees && g.V && g.trees && g.trees.ok);
       ST.busy = R0 ? "Calculating the reverse viewshed…" : "Calculating the viewshed…"; ST.at = 0.7; render();
       res = g.res;
       var f = res < 90 && g.n > 401 ? Math.round(90 / res) : 0;
@@ -982,8 +1023,8 @@
     var g = ST.grid, SRC = W.OSAP_TERRAIN_SRC, half = (g.n - 1) / 2, b = SRC.toCell(g.spec, p[0], p[1]), o = ST.ran, R0 = ST.ranRev;
     /* reverse: from an observer at the tapped point (observer height, which the sweep gave every cell) to the point */
     var A = R0 ? b : [half, half], B = R0 ? [half, half] : b, hA = R0 ? o.tgtH : o.obsH, hB = R0 ? o.obsH : o.tgtH;
-    return engineLos(g, A, B, { hA: hA, hB: hB, curvature: o.curvature, k: o.k }).then(function (x) {
-      x = decorate(x, R0 ? p : ST.obs, R0 ? ST.obs : p, hA, hB, o);
+    return engineLos(g, A, B, { hA: hA, hB: hB, curvature: o.curvature, k: o.k, trees: !!o.trees }).then(function (x) {
+      x = decorate(x, R0 ? p : ST.obs, R0 ? ST.obs : p, hA, hB, o); x.trees = !!o.trees;
       if (R0) { x.nA = "Observer here"; x.nB = "The point"; x.eA = "Observer"; x.eB = "Point"; x.fA = "the observer"; }
       ST.los = x; drawLos(x, true, p);
       if (el && !el.hidden) render();
@@ -1139,10 +1180,11 @@
       radius_m: o.radius_m, terrain_resolution_m: g.res, curvature: !!o.curvature, refraction: !!o.k, refraction_k: o.k || K_REFR,
       dem_source: "OSAP DEM", dem_detail: { provider: (g.sources || []).map(function (q) { return q.id; }).join(","), zoom: g.z, coverage_pct: Math.round(g.coverage_pct * 10) / 10,
         lidar: g.lidar ? { at_observer: g.lidar.centre ? { model: g.lidar.centre.name, res_m: g.lidar.centre.res, licence: g.lidar.centre.licence } : null, share_pct: Math.round(g.lidar.share_pct) } : null },
-      terrain_model: "DEM (terrain only)", urban_vegetation: "not modeled", engine: "osap-viewshed/1",
-      result: { visible_pct: Math.round(r.stats.visible_pct * 10) / 10, unknown_pct: Math.round(r.stats.unknown_pct * 10) / 10, observer_ground_m: Math.round(r.Zg * 10) / 10 },
+      terrain_model: o.trees ? "DEM + tree heights (estimate)" : "DEM (terrain only)", urban_vegetation: o.trees ? "trees included (estimate), buildings not modeled" : "not modeled", engine: "osap-viewshed/1",
+      trees: o.trees && g.trees ? { source: "Meta/WRI High Resolution Canopy Height Maps, median per ~28 m cell", imagery: "2009-2020", licence: "CC BY 4.0", factor: g.trees.factor, known_pct: Math.round(g.trees.known_pct) } : null,
+      result: { visible_pct: Math.round(r.stats.visible_pct * 10) / 10, unknown_pct: Math.round(r.stats.unknown_pct * 10) / 10, trees_pct: Math.round((r.stats.trees_pct || 0) * 10) / 10, observer_ground_m: Math.round(r.Zg * 10) / 10 },
       created: old ? old.created : now, calculated: now, cc: (W.TSAP && W.TSAP.country) || "", on: old ? old.on !== false : true,
-      panel: { obsH: S.obsH, tgtH: S.tgtH, obsP: S.obsP, tgtP: S.tgtP, km: S.km, res: S.res, curv: S.curv, refr: S.refr },
+      panel: { obsH: S.obsH, tgtH: S.tgtH, obsP: S.obsP, tgtP: S.tgtP, km: S.km, res: S.res, curv: S.curv, refr: S.refr, trees: !!o.trees },
       horizon: hz.filter(function (_, i) { return i % step === 0; }).map(function (p) { return [r5(p[0]), r5(p[1])]; }),
       visible: polygons(r.cls, m.n, g.spec)
     };
@@ -1197,7 +1239,7 @@
     var v = vsGet(id); if (!v) return;
     var p = v.panel || {};
     var md = v.mode === "reverse" ? "rev" : "vs"; if (S.mode !== md) setMode(md);
-    ["obsH", "tgtH", "obsP", "tgtP", "res", "curv", "refr"].forEach(function (k) { if (p[k] != null) S[k] = p[k]; });
+    ["obsH", "tgtH", "obsP", "tgtP", "res", "curv", "refr", "trees"].forEach(function (k) { if (p[k] != null) S[k] = p[k]; });
     S.km = RANGES.indexOf(p.km) >= 0 ? p.km : Math.max(1, Math.round(v.radius_m / 1000)); keep();
     open(); pickEnd(); setObs(v.observer.lat, v.observer.lon); ST.redo = v.id; render(); calc();
   }

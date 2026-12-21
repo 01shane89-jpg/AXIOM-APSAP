@@ -1,7 +1,7 @@
 /* AXIOM OSAP: a tidier screen (owner 2026-09-29: "remove any redundancy").
    - One place to choose what to see: the Overlays panel (Tools column). The tab menu at the top (phone) and the tab row
      (desktop) are gone from sight; they stay in the page because the rest of the app presses them. The header title names
-     the open view and opens Overlays when tapped.
+     the open view (a plain label since 2026-12-21; the Data sets button opens Data sets).
    - One country picker on every screen size: the phone's grouped menu replaces the desktop's rows of region buttons, and
      "Add a country to this map" is its last entry. The activity-dot explanation moves into the picker's tooltip.
    - Reports is one menu listing every report OSAP makes (assets/osap-reports.js), in place of a row of buttons. Settings is a
@@ -21,20 +21,15 @@
   function phone() { return root.classList.contains("phone"); }
   function press(sel) { var b = q(sel); if (b) { b.click(); return true; } return false; }
 
-  /* ---------- the view: Overlays is where it is chosen ---------- */
-  function openOverlays() {
-    if (press('#atk-tools [data-atk="datasets"]') && root.classList.contains("atak")) return;
-    var mb = q(".mlctl .mlbtn"); if (mb && mb.getAttribute("aria-expanded") !== "true") mb.click();
-  }
+  /* ---------- the view's name ---------- */
+  /* The header title is a plain label naming the open view (owner 2026-12-21: it was also a tap target with a caret that
+     opened Data sets, the same panel the Data sets toolbar button opens; one door is enough). The view's source line
+     folds into the title's tooltip, so the header stays one row on a desktop. */
   var title = q("#hdr-title");
   if (title) {
-    title.setAttribute("role", "button"); title.tabIndex = 0;
-    title.addEventListener("click", openOverlays);
-    /* the view's source line folds into the title's tooltip, so the header stays one row on a desktop */
     var src = q("#hdr-src");
-    var tip = function () { var t = src ? src.textContent.trim() : ""; title.title = (t ? "Sources: " + t + ". " : "") + "Tap to change what you see (opens Data sets)"; };
+    var tip = function () { var t = src ? src.textContent.trim() : ""; if (t) title.title = "Sources: " + t; else title.removeAttribute("title"); };
     tip(); if (src && W.MutationObserver) new MutationObserver(tip).observe(src, { childList: true, characterData: true, subtree: true });
-    title.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openOverlays(); } });
   }
 
   /* ---------- one country picker ---------- */
@@ -360,7 +355,6 @@
     "html.tidy #view-seg,html.tidy #ph-view,html.tidy #hdr-src,html.tidy #country-seg,html.tidy #credits-btn,html.tidy #brief-btn,html.tidy #report-btn,html.tidy #tlrep-btn{display:none!important}" +
     /* the data sets note (top of the list sheet): thumb-sized buttons */
     "html.phone.tidy .dshint button{min-height:40px}html.phone.tidy .dshint .dsx{min-width:40px}" +
-    "html.tidy #hdr-title{cursor:pointer}html.tidy #hdr-title::after{content:' \\25BE';font-size:.7em;color:var(--muted)}" +
     /* no flood line under the header; the list header loses its own read time and refresh */
     "html.tidy #hdr-live{display:none!important}html.tidy .rvhead .rvfresh{display:none!important}" +
     /* one country picker on the desktop too */
