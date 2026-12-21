@@ -155,6 +155,71 @@
     return renewing;
   }
 
+  /* ---------- the sync code kept with the account, locked with the password ---------- */
+  /* owner 2026-12-21 (iPad): signing in on a new device should bring his saved work, and he picked "Sync code locked to your
+     password". A device with Sync my devices on (assets/osap-sync.js, localStorage "osap-sync") keeps a copy of its sync code in
+     the account's user_metadata (osap_sync), sealed with AES-256-GCM under a key made from the password (PBKDF2-SHA-256), so the
+     account service holds only scrambled bytes it cannot open. Signing in with the password on a device without sync opens it,
+     turns sync on and marks the tab (sessionStorage "osap-sync-join"), so the start after the sign-in waits behind the loading
+     cover for the first sync. A wrong or changed password simply opens nothing; nothing here ever stops a sign-in. */
+  var K_SYNC = "osap-sync", K_JOIN = "osap-sync-join", WRAP_ITER = 310000, WRAP_AD = "osap-sync-wrap/v1";
+  var SUBTLE = W.crypto && W.crypto.subtle, TE = W.TextEncoder ? new TextEncoder() : null;
+  function b64(u) { var s = ""; for (var i = 0; i < u.length; i++) s += String.fromCharCode(u[i]); return btoa(s); }
+  function unb64(s) { var b = atob(String(s || "")), u = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; }
+  function wrapKey(pw, salt, iter) {
+    return SUBTLE.importKey("raw", TE.encode(pw), "PBKDF2", false, ["deriveKey"]).then(function (k) {
+      return SUBTLE.deriveKey({ name: "PBKDF2", hash: "SHA-256", salt: salt, iterations: iter }, k, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
+    });
+  }
+  function wrapCode(code, pw) {
+    var salt = W.crypto.getRandomValues(new Uint8Array(16)), iv = W.crypto.getRandomValues(new Uint8Array(12));
+    return wrapKey(pw, salt, WRAP_ITER).then(function (k) { return SUBTLE.encrypt({ name: "AES-GCM", iv: iv, additionalData: TE.encode(WRAP_AD) }, k, TE.encode(code)); })
+      .then(function (c) { return { v: 1, i: WRAP_ITER, s: b64(salt), iv: b64(iv), c: b64(new Uint8Array(c)) }; });
+  }
+  /* the code, or null when this password does not open it */
+  function unwrapCode(w, pw) {
+    if (!w || w.v !== 1 || !(w.i >= 100000 && w.i <= 5000000)) return Promise.resolve(null);
+    return Promise.resolve().then(function () {
+      return wrapKey(pw, unb64(w.s), w.i).then(function (k) { return SUBTLE.decrypt({ name: "AES-GCM", iv: unb64(w.iv), additionalData: TE.encode(WRAP_AD) }, k, unb64(w.c)); });
+    }).then(function (b) { var s = new TextDecoder().decode(b); return /^[0-9A-Z]{20}$/.test(s) ? s : null; }, function () { return null; });
+  }
+  function syncCode() { var c = lGet(K_SYNC); return c && typeof c.code === "string" && /^[0-9A-Z]{20}$/.test(c.code) ? c.code : null; }
+  /* after a password sign-in, a new account or a new password: keep this device's code on the account, or take the account's */
+  function syncLink(pw, a) {
+    if (!SUBTLE || !TE || !pw || !a || !a.access_token) return Promise.resolve(false);
+    return idFetch("/user", { headers: { authorization: "Bearer " + a.access_token }, cache: "no-store" }).then(function (u) {
+      var w = u && u.user_metadata && u.user_metadata.osap_sync, mine = syncCode();
+      if (mine) return unwrapCode(w, pw).then(function (had) {
+        if (had === mine) return true;
+        return wrapCode(mine, pw).then(function (nw) { return jsonPost("/user", { data: { osap_sync: nw } }, a.access_token); }).then(function () { return true; });
+      });
+      if (!w) return false;
+      return unwrapCode(w, pw).then(function (code) {
+        if (!code) return false;
+        var dev = Array.prototype.map.call(W.crypto.getRandomValues(new Uint8Array(8)), function (x) { return ("0" + x.toString(16)).slice(-2); }).join("");
+        lSet(K_SYNC, { v: 1, code: code, dev: dev, since: Date.now(), made: false });
+        sSet(K_JOIN, "1");
+        return true;
+      });
+    }).catch(function () { return false; });
+  }
+  /* from the Sync my devices panel on a device that is already signed in: the password is checked with the account service first */
+  function syncSave(pw) {
+    if (!SUBTLE || !TE) return Promise.reject(new Error("This browser cannot lock the code."));
+    if (!CFG || !CFG.signedIn) return Promise.reject(new Error("Sign in to OSAP first."));
+    if (!syncCode()) return Promise.reject(new Error("Sync is not on for this device."));
+    return tokenGrant({ grant_type: "password", username: CFG.email || "", password: pw }).catch(function (err) {
+      if (err && (err.status === 400 || err.status === 401)) throw new Error("That is not your OSAP password.");
+      throw err;
+    }).then(function (a) { return syncLink(pw, a); }).then(function (done) { if (!done) throw new Error("The code could not be saved to your account. Try again."); return true; });
+  }
+  function syncForget() {
+    return session().then(function (a) {
+      if (!a) throw new Error("Sign in to OSAP first.");
+      return jsonPost("/user", { data: { osap_sync: null } }, a.access_token);
+    }).then(function () { return true; });
+  }
+
   /* ---------- preview pass (tools/preview_pass.mjs) ---------- */
   /* on a preview: go to the live site for its sign-in, at most once in two minutes in this tab, so a refusal never loops */
   function passHop() {
@@ -1253,10 +1318,10 @@
       return;
     }
     UI.busy = true; say(k === "signup" ? "Creating your account…" : k === "newpw" ? "Saving your password…" : "Signing in…");
-    if (k === "signin") tokenGrant({ grant_type: "password", username: em, password: pw }).then(function () { markSignIn(); return signedIn("Signed in."); }).catch(fail);
+    if (k === "signin") tokenGrant({ grant_type: "password", username: em, password: pw }).then(function (a) { markSignIn(); return syncLink(pw, a).then(function () { return signedIn("Signed in."); }); }).catch(fail);
     else if (k === "signup") jsonPost("/signup", { email: em, password: pw, data: { osap_terms: { version: CFG.terms && CFG.terms.version, at: new Date().toISOString() } } }).then(function (u) {
       UI.busy = false; UI.mode = isWall() ? "signin" : "plans";
-      if (u && u.access_token) { keep(u); markSignIn(); return signedIn("Account made."); }
+      if (u && u.access_token) { var a0 = keep(u); markSignIn(); return syncLink(pw, a0).then(function () { return signedIn("Account made."); }); }
       say("Account made. Open the confirmation email we sent to " + em + ", then sign in here.");
     }).catch(fail);
     else if (k === "newpw") {
@@ -1267,7 +1332,8 @@
       }) : session();
       check.then(function (a) {
         if (!a) return lapsed().then(function () { return false; });
-        return jsonPost("/user", { password: pw }, a.access_token).then(function () { return true; });
+        /* a device that syncs locks its code again with the new password */
+        return jsonPost("/user", { password: pw }, a.access_token).then(function () { return syncCode() ? syncLink(pw, a) : null; }).then(function () { return true; });
       }).then(function (ok) {
         if (!ok) return;
         var rec = UI.recover; UI.recover = false; sSet(K_NEWPW, null);
@@ -1521,6 +1587,9 @@
     signedIn: function () { return !!(CFG && CFG.signedIn); },
     /* the account's access token, renewed when near its end, or null signed out (assets/osap-reviews.js) */
     token: function () { return session().then(function (a) { return a ? a.access_token : null; }); },
+    /* Sync my devices (assets/osap-sync.js): keep this device's sync code on the account, locked with the password, or remove it */
+    syncSave: syncSave,
+    syncForget: syncForget,
     ready: READY,
     open: function () { open("plans"); },
     users: function () { if (CFG && CFG.owner) open("users"); },

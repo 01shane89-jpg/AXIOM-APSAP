@@ -9,6 +9,7 @@
 "tests/webpush.test.mjs": 0,
 "tests/locked_requests_smoke.mjs": 122,
 "tests/signin_first_smoke.mjs": 30,
+  "tests/sync_signin_smoke.mjs": 45,
 "tests/start_reload_smoke.mjs": 42,
 "tests/world_start_smoke.mjs": 25,
 "tests/home_country_smoke.mjs": 90,
