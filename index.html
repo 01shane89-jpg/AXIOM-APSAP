@@ -1,5 +1,45 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta http-equiv="content-language" content="en"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#12324a"><link rel="icon" href="favicon.ico" sizes="48x48"><link rel="icon" type="image/png" sizes="32x32" href="assets/icons/favicon-32.png"><link rel="icon" type="image/png" sizes="16x16" href="assets/icons/favicon-16.png"><link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="OSAP"><meta name="apple-mobile-web-app-status-bar-style" content="default"><script src="assets/osap-carry.js"></script><script>/* AXIOM OSAP: an account is needed to use OSAP (owner 2026-10-18), and only the Netlify site can check it: the GitHub Pages copy sends people there at once. assets/osap-tier.js does the same for a page served from an old cache. Saved work stays with the old address, so assets/osap-carry.js (just above) carries it across first and makes the move itself (owner 2026-11-04); this line moves the page when that file could not run. */if(/\.github\.io$/.test(location.hostname)&&!(window.OSAP_CARRY&&window.OSAP_CARRY.handled))location.replace("https://axiom-osap.netlify.app/"+(location.search?location.search+"&":"?")+"from=pages"+location.hash);</script><script src="assets/osap-protect.js"></script><script src="assets/osap-pic.js"></script><script src="assets/osap-leave.js"></script><script src="assets/osap-install.js"></script>
+<html lang="en"><head><meta charset="utf-8"><meta http-equiv="content-language" content="en"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#12324a"><link rel="icon" href="favicon.ico" sizes="48x48"><link rel="icon" type="image/png" sizes="32x32" href="assets/icons/favicon-32.png"><link rel="icon" type="image/png" sizes="16x16" href="assets/icons/favicon-16.png"><link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="OSAP"><meta name="apple-mobile-web-app-status-bar-style" content="default"><script>/* SIGN-IN FIRST (owner 2026-12-21, iPad: "the first sign-in felt glitchy"). Signed out on the Netlify site (a "dark" start, the
+same test as assets/osap-datagate.js) the page used to read all of its ~220 scripts (about 2.4 MB) behind the sign-in screen,
+asking for files the gate refuses (401) and owner-only files (404), and Today showed and took taps for several seconds before the
+sign-in screen came up. Now, before anything else, the rest of this page is put inside an inert <template>: nothing in it runs or
+is fetched, and as no script here holds the page up, the browser's look-ahead never fetches what is in it either. Only what the
+sign-in screen needs is loaded (in order, not holding the page up), and it takes the app's own styles from the template. Signing
+in reloads the page (assets/osap-tier.js), which then starts normally behind a "Please wait while your data loads" cover.
+tests/signin_first_smoke.mjs */(function () {
+  var W = window, D = document, dark = false;
+  /* owner-only app files (tools/locked.mjs LOCKED_ASSETS) are written in by this, not plain tags, so the browser's look-ahead
+     never asks for them on a start that does not run them; the server still answers 404 to everyone but the owner and named grants */
+  W.OSAP_LOCKED_TAG = function (src) { if (!W.OSAP_SIGNIN_ONLY) D.write('<script src="' + src + '"><\/script>'); };
+  try {
+    if (!localStorage.getItem("osap-auth")) {
+      var g = localStorage.getItem("osap-gated"), h = location.hostname || "";
+      var site = /^https:$/.test(location.protocol) && !/\.github\.io$/.test(h) && !/^(localhost|127\.|0\.0\.0\.0|\[::1\])/.test(h);
+      dark = g === "1" || (g !== "0" && site);
+    }
+  } catch (e) { /* no storage: the page starts as before */ }
+  if (!dark) return;
+  W.OSAP_SIGNIN_ONLY = true;
+  D.title = "AXIOM OSAP";
+  try { var th = localStorage.getItem("tfw-theme"); if (th === "grey" || th === "dark") D.documentElement.setAttribute("data-map", th); } catch (e) {}
+  D.write('<template id="osap-signin-rest">');
+  ["assets/osap-datagate.js", "assets/osap-press.js", "assets/osap-hold.js", "assets/osap-tier.js", "assets/osap-reviews.js"].forEach(function (src) {
+    var s = D.createElement("script"); s.src = src; s.async = false; D.head.appendChild(s);
+  });
+  D.addEventListener("DOMContentLoaded", function () {
+    var t = D.getElementById("osap-signin-rest");
+    if (t && t.content) Array.prototype.forEach.call(t.content.querySelectorAll('style, link[rel="stylesheet"]'), function (x) { D.head.appendChild(x.cloneNode(true)); });
+    /* the sign-in screen did not come up (no connection, or its files did not load): say so, with a way to try again */
+    setTimeout(function () {
+      var b = D.getElementById("tierdlg"); if (b && !b.hidden && b.firstChild) return;
+      var m = D.createElement("div"); m.id = "osap-signin-fail"; m.setAttribute("role", "alert");
+      m.style.cssText = "position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:24px;text-align:center;font:15px/1.4 system-ui,sans-serif;background:#DEE3E9;color:#141B23";
+      m.innerHTML = '<b>OSAP could not reach its sign-in.</b><span>Check the connection, then try again.</span><button type="button" style="font:inherit;min-height:44px;padding:8px 18px;border-radius:6px;border:0;background:#1D5A86;color:#fff">Try again</button>';
+      m.querySelector("button").onclick = function () { location.reload(); };
+      D.body.appendChild(m);
+    }, 15000);
+  });
+})();</script><script src="assets/osap-carry.js"></script><script>/* AXIOM OSAP: an account is needed to use OSAP (owner 2026-10-18), and only the Netlify site can check it: the GitHub Pages copy sends people there at once. assets/osap-tier.js does the same for a page served from an old cache. Saved work stays with the old address, so assets/osap-carry.js (just above) carries it across first and makes the move itself (owner 2026-11-04); this line moves the page when that file could not run. */if(/\.github\.io$/.test(location.hostname)&&!(window.OSAP_CARRY&&window.OSAP_CARRY.handled))location.replace("https://axiom-osap.netlify.app/"+(location.search?location.search+"&":"?")+"from=pages"+location.hash);</script><script src="assets/osap-protect.js"></script><script src="assets/osap-pic.js"></script><script src="assets/osap-leave.js"></script><script src="assets/osap-install.js"></script>
 <title>AXIOM OSAP</title>
 <!-- link previews (LinkedIn, X, Slack, WhatsApp, iMessage). Without these, LinkedIn titled the shared link with the first <h1>
      on the page, the Flood view's "Flood" (20 Nov 2026). The card is assets/og-card.jpg, 1200x630; URLs must be absolute. -->
@@ -56,7 +96,11 @@
   var th = "light"; try { th = localStorage.getItem("tfw-theme") || "light"; } catch (e) {}
   if (th === "grey" || th === "dark") document.documentElement.setAttribute("data-map", th);
   /* the cover always reads the app's name, whichever country is opening (owner, 2026-09-27) */
-  function label() { t.textContent = "Loading AXIOM OSAP"; }
+  /* except on the start right after signing in on the sign-in screen (assets/osap-tier.js firstOpen): a short "please wait"
+     that stays up until the page and its first data have loaded (the load event), so the map does not fill in piece by piece
+     behind a lifted cover (owner 2026-12-21). The cover's own 15 s cap still applies. */
+  var first = false; try { first = sessionStorage.getItem("osap-first-open") === "1"; sessionStorage.removeItem("osap-first-open"); } catch (e) {}
+  function label() { t.textContent = first ? "Please wait while your data loads…" : "Loading AXIOM OSAP"; }
   label();
   /* the progress bar (owner 2026-12-18, in place of the spinning coin): the page reads its scripts one after another and the
      cover lifts once the open view is built, part way through them, so the share of that many scripts read so far is real
@@ -87,6 +131,7 @@
   };
   /* never leave the page covered if something fails while it builds */
   timer = setTimeout(function () { lift(true); }, 15000);
+  if (first && document.readyState !== "complete") { var letGo = window.OSAP_BOOT.hold(); window.addEventListener("load", function () { setTimeout(letGo, 150); }); }
 })();
 </script>
 <!-- sync my devices: writes changes from another device before any feature reads its store (assets/osap-sync.js) -->
@@ -3652,7 +3697,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
 <script src="data/basemap/world-outlines.js"></script>
 <!-- end of the free feeds left out when signed out -->
 <!-- Chinese, Russian and Iranian presence (assets/osap-presence.js): locked, owner only; 404 for everyone else, so the data sets below are not offered -->
-<script src="assets/osap-presence.js"></script>
+<script>OSAP_LOCKED_TAG("assets/osap-presence.js")</script>
 <script>
 /* ================= AXIOM TSAP: layer switcher, shared timeline, source traceability =================
    Every flood and border item the page already carries is normalised into one record shape
@@ -10674,7 +10719,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
 <script src="assets/osap-keydates.js"></script>
 <script src="assets/osap-yoursky.js"></script>
 <!-- Nobody's reporting this (assets/osap-quiet.js, rules quiet-v1): before Today, which mounts its card -->
-<script src="assets/osap-quiet.js"></script>
+<script>OSAP_LOCKED_TAG("assets/osap-quiet.js")</script>
 <script src="assets/osap-empty.js"></script>
 <!-- Seen it before? (assets/osap-seenit.js): before Today, which mounts its card -->
 <script src="assets/osap-seenit.js"></script>
@@ -10727,15 +10772,15 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
 <script src="assets/osap-drones.js"></script>
 <script src="assets/osap-traffic.js"></script>
 <!-- aircraft gone quiet mid-flight near hot spots, from the live air sweep (rules airdark-v2, tools/airdark_lib.mjs) -->
-<script src="assets/osap-airdark.js"></script>
-<script src="assets/osap-darkfleet.js"></script>
+<script>OSAP_LOCKED_TAG("assets/osap-airdark.js")</script>
+<script>OSAP_LOCKED_TAG("assets/osap-darkfleet.js")</script>
 <!-- tip and cue: satellite passes over a gone-dark aircraft or ship (rules tipcue-v1): locked, owner only; 404 for everyone else -->
-<script src="assets/osap-tipcue-lib.js"></script>
-<script src="assets/osap-tipcue.js"></script>
+<script>OSAP_LOCKED_TAG("assets/osap-tipcue-lib.js")</script>
+<script>OSAP_LOCKED_TAG("assets/osap-tipcue.js")</script>
 <!-- Answer key of known switch-offs (assets/osap-answerkey.js, rules answerkey-v1): locked, owner only; 404 for everyone else -->
-<script src="assets/osap-answerkey.js"></script>
+<script>OSAP_LOCKED_TAG("assets/osap-answerkey.js")</script>
 <!-- Multi-sensor agreement (assets/osap-msscore.js, rules msscore-v1): locked, owner only; 404 for everyone else -->
-<script src="assets/osap-msscore.js"></script>
+<script>OSAP_LOCKED_TAG("assets/osap-msscore.js")</script>
 <!-- Airspace and sea warnings drawn as shapes (Map overlays): NGA navigational warnings, FAA TFRs, EASA conflict zone bulletins -->
 <script src="assets/osap-warngeo.js"></script>
 <script src="assets/osap-airspace.js"></script>
@@ -10814,25 +10859,25 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
 <!-- Satellite before/after (Area menu and Map overlays > Satellite imagery): Sentinel-2 passes and NASA daily true color -->
 <script src="assets/osap-sat.js"></script>
 <!-- Planes in the air in a Sentinel-2 pass (Satellite before/after > Planes in the air): the colour bands are taken up to a second apart -->
-<script src="assets/osap-planes-lib.js"></script>
-<script src="assets/osap-planes-proof.js"></script>
-<script src="assets/osap-satplanes.js"></script>
-<script src="assets/osap-planeref-lib.js"></script>
-<script src="assets/osap-planeref.js"></script>
+<script>OSAP_LOCKED_TAG("assets/osap-planes-lib.js")</script>
+<script>OSAP_LOCKED_TAG("assets/osap-planes-proof.js")</script>
+<script>OSAP_LOCKED_TAG("assets/osap-satplanes.js")</script>
+<script>OSAP_LOCKED_TAG("assets/osap-planeref-lib.js")</script>
+<script>OSAP_LOCKED_TAG("assets/osap-planeref.js")</script>
 <!-- North Korea UGFs as published by CSIS and 38 North (assets/osap-ugf.js): locked, geoint group; 404 for everyone else -->
-<script src="assets/osap-ugf.js"></script>
+<script>OSAP_LOCKED_TAG("assets/osap-ugf.js")</script>
 <!-- Possible explosions on seismometers (assets/osap-seis.js, rules seis-v1): locked, owner only; 404 for everyone else -->
-<script src="assets/osap-seis.js"></script>
+<script>OSAP_LOCKED_TAG("assets/osap-seis.js")</script>
 <!-- A day of military aircraft tracks (assets/osap-trackday.js, trackday-v1): locked, owner only; 404 for everyone else -->
-<script src="assets/osap-trackday.js"></script>
+<script>OSAP_LOCKED_TAG("assets/osap-trackday.js")</script>
 <!-- Identity tricks (assets/osap-idtricks.js, rules idtrick-v1): locked, owner only; 404 for everyone else -->
-<script src="assets/osap-idtricks.js"></script>
+<script>OSAP_LOCKED_TAG("assets/osap-idtricks.js")</script>
 <!-- Traffic thinning (assets/osap-thinning.js, rules thinning-v1): locked, owner only; 404 for everyone else -->
-<script src="assets/osap-thinning.js"></script>
+<script>OSAP_LOCKED_TAG("assets/osap-thinning.js")</script>
 <!-- Exercise warnings as cues (assets/osap-exercues.js, rules exercue-v1): locked, owner only; 404 for everyone else -->
-<script src="assets/osap-exercues.js"></script>
+<script>OSAP_LOCKED_TAG("assets/osap-exercues.js")</script>
 <!-- GPS jammer locator (assets/osap-jamloc.js, rules jamloc-v1): locked, owner only; 404 for everyone else -->
-<script src="assets/osap-jamloc.js"></script>
+<script>OSAP_LOCKED_TAG("assets/osap-jamloc.js")</script>
 <!-- Radar (Sentinel-1, NISAR) and land change alerts (OPERA DIST-ALERT) in Satellite before/after: NASA CMR dates + GIBS pictures -->
 <script src="assets/osap-satradar.js"></script>
 <script src="assets/osap-newimg.js"></script>
@@ -10855,9 +10900,9 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
 <script src="assets/osap-case-crypto.js"></script>
 <script src="assets/osap-cases.js"></script>
 <!-- GPS interference map from aircraft accuracy reports (Map overlays > Live aircraft; tools/gnss.mjs) -->
-<script src="assets/osap-gnss.js"></script>
+<script>OSAP_LOCKED_TAG("assets/osap-gnss.js")</script>
 <!-- ships gone quiet near chokepoints, AIS gaps and position jumps (Map overlays > Ships; tools/darkships_lib.mjs) -->
-<script src="assets/osap-darkships.js"></script>
+<script>OSAP_LOCKED_TAG("assets/osap-darkships.js")</script>
 <script src="assets/osap-choke.js"></script>
 <!-- economic stress signals: the Economy card on Today and a page in the Country brief (data/live/econ, refreshed daily) -->
 <script src="assets/osap-econ.js"></script>
@@ -10877,17 +10922,17 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
 <!-- terrain analysis: viewshed and line of sight (Map overlays > Elevation and terrain analysis, long-press > Terrain) -->
 <script src="assets/osap-terrain.js"></script>
 <!-- radar coverage and blind spots: long-press > Terrain > Radar coverage from here, and the possible radar emitter pop-up -->
-<script src="assets/osap-radarcov.js"></script>
+<script>OSAP_LOCKED_TAG("assets/osap-radarcov.js")</script>
 <!-- where a radar likely sits (emitter pop-up) and the best radar spots (long-press > Terrain), owner and named grants only -->
-<script src="assets/osap-radarsite.js"></script>
+<script>OSAP_LOCKED_TAG("assets/osap-radarsite.js")</script>
 <!-- the Details panel follows the feature in use (a feature fills its card; holds nothing itself) -->
 <script src="assets/osap-railfeat.js"></script>
 <!-- the Area card in the Details panel / phone sheet: the panel follows the Area tool (owner 18 Dec 2026) -->
 <script src="assets/osap-areafeat.js"></script>
 <!-- MASINT section in one place (top of Map overlays, MASINT button on the map): owner and named grants only, 404 for everyone else -->
-<script src="assets/osap-radarhub.js"></script>
+<script>OSAP_LOCKED_TAG("assets/osap-radarhub.js")</script>
 <!-- a possible radar emitter's history and patterns (its pop-up's History and patterns button): owner and named grants only, 404 for everyone else -->
-<script src="assets/osap-rfihist.js"></script>
+<script>OSAP_LOCKED_TAG("assets/osap-rfihist.js")</script>
 <!-- open at a section when the Analyst Workstation asks (?ax=today|geoint|imint|elint|masint); locked sections only if their file was sent -->
 <script src="assets/osap-axopen.js"></script>
 <!-- a new deploy reloads the page at once only if it has not been touched yet; otherwise when it is next put away, never under a finger -->

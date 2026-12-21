@@ -33,6 +33,9 @@ const doc = read("docs/LOCKED_FEATURES.md");
 ok(LOCKED_ASSETS.every((a) => doc.includes(path.basename(a))), "docs/LOCKED_FEATURES.md names every locked app file");
 ok(LOCKED.every((f) => Object.entries(f.live || {}).every(([b]) => doc.includes(b))), "and every locked live branch");
 ok(LOCKED.every((f) => (f.jobs || []).every((j) => fs.existsSync(j) && read(j).includes("seal_owner.mjs") && read(j).includes("secrets.OSAP_OWNER_KEY"))), "every locked job seals its output and opens its earlier state with the owner key");
+// the page writes locked app files in (index.html OSAP_LOCKED_TAG), never as plain tags the browser's look-ahead asks for signed out
+const idx = read("index.html");
+ok(LOCKED_ASSETS.every((a) => !idx.includes('<script src="' + a.replace(/^\//, "") + '"></script>')), "index.html has no plain script tag for a locked app file (OSAP_LOCKED_TAG writes them)");
 // nothing public asks GitHub for a locked file directly
 const scan = ["index.html", ...fs.readdirSync("assets").filter((f) => f.endsWith(".js")).map((f) => "assets/" + f)];
 const direct = [];
