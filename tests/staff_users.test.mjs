@@ -89,17 +89,23 @@ ok(auditN() === 2, "another person's view is recorded");
 r = await call({ cmd: "mkcode", actor: OPS, op: "op-a1b2c3d4", note: "Tester B" });
 ok(r.status === 403 && /end date/.test(r.j.error), "ops: a code with no end is refused");
 ok(lastAudit().result === "refused" && lastAudit().cmd === "code-make", "the refusal is audited");
-r = await call({ cmd: "mkcode", actor: OPS, op: "op-a1b2c3d5", note: "Tester B", until: day(10) });
-ok(r.status === 200 && /^OSAP-/.test(r.j.code) && r.j.row.note === "Tester B" && r.j.row.state === "not used yet", "ops makes a 10-day code, shown once");
+r = await call({ cmd: "mkcode", actor: OPS, op: "op-a1b2c3d6", note: "Tester B", until: day(10) });
+ok(r.status === 400 && /Pick the account/.test(r.j.error) && codes.m.size === 0, "a code with no account picked is refused");
+r = await call({ cmd: "mkcode", actor: OPS, op: "op-a1b2c3d7", for: "nobody@x.io", note: "Tester B", until: day(10) });
+ok(r.status === 400 && /no account with that email/.test(r.j.error) && codes.m.size === 0, "a code for an account that does not exist is refused");
+r = await call({ cmd: "mkcode", actor: OPS, op: "op-a1b2c3d5", for: "Tester@X.io", note: "Tester B", until: day(10) });
+ok(r.status === 200 && /^OSAP-/.test(r.j.code) && r.j.row.note === "Tester B" && r.j.row.state === "not used yet" && r.j.row.forEmail === "tester@x.io", "ops makes a 10-day code for tester@x.io, shown once");
 const madeAudit = [...audit.m.keys()].filter((k) => k.startsWith("a/")).map((k) => JSON.parse(audit.m.get(k).body)).filter((x) => x.op === "op-a1b2c3d5");
 ok(madeAudit.length === 2 && madeAudit.some((x) => x.result === "started") && madeAudit.some((x) => x.result === "done"), "making a code writes started and done records");
 ok(!JSON.stringify([...audit.m.values()]).includes(r.j.code.slice(5)), "the code itself is never in the audit store");
-const again = await call({ cmd: "mkcode", actor: OPS, op: "op-a1b2c3d5", note: "Tester B", until: day(10) });
+const again = await call({ cmd: "mkcode", actor: OPS, op: "op-a1b2c3d5", for: "tester@x.io", note: "Tester B", until: day(10) });
 ok(again.status === 200 && again.j.repeat && !again.j.code && codes.m.size === 1, "the same op twice makes one code and never shows it again");
 ok((await call({ cmd: "mkcode", actor: OPS, note: "x", until: day(5) })).status === 400, "an action without an op id is refused");
 
 // a tester uses the code; ops turns it off; Full goes away
 const { codeId, redeemCode } = await import("../tools/codes.mjs");
+let stolen = null; try { await redeemCode(codes, r.j.code, { id: "u-paid", email: "paid@x.io" }); } catch (e) { stolen = e.message; }
+ok(/not valid/.test(stolen || ""), "another account cannot use a code made for tester@x.io");
 const rec = await redeemCode(codes, r.j.code, { id: "u-tester", email: "tester@x.io" });
 users.get("u-tester").app_metadata = { osap_beta: { id: rec.id, until: rec.until, at: rec.usedAt } };
 r = await call({ cmd: "list", actor: OPS });
@@ -111,7 +117,7 @@ r = await call({ cmd: "list", actor: OPS });
 ok(r.j.users.find((u) => u.email === "tester@x.io").tier === "free", "the list shows the tester on Free straight away");
 
 // a code on the owner's own account: only the owner can turn it off
-const { code: oc, rec: orec } = await makeCode(codes, { note: "owner test", until: null });
+const { code: oc, rec: orec } = await makeCode(codes, { note: "owner test", until: null }, { uid: "u-owner", email: "owner@example.com" });
 await redeemCode(codes, oc, { id: "u-owner", email: "owner@example.com" });
 r = await call({ cmd: "offcode", actor: OPS, op: "op-off00002", id: orec.id });
 ok(r.status === 403 && JSON.parse(codes.m.get(orec.id).body).off === false, "ops cannot turn off a code on the owner's account");
@@ -137,7 +143,7 @@ ok(r.j.records.some((x) => x.actor.role === "team-ops") && r.j.records.some((x) 
 const broken = memoryStore(); broken.setJSON = async () => ({ modified: false });
 mod.useStores(() => codes, () => broken);
 const before = codes.m.size;
-r = await call({ cmd: "mkcode", actor: OWNER, op: "op-broken01", note: "x" });
+r = await call({ cmd: "mkcode", actor: OWNER, op: "op-broken01", for: "tester@x.io", note: "x" });
 ok(r.status === 503 && codes.m.size === before, "no audit record, no change");
 mod.useStores(() => codes, () => audit);
 
@@ -159,8 +165,13 @@ await new Promise((res) => srv.listen(0, res));
 const BASE = "http://127.0.0.1:" + srv.address().port;
 const cmod = await import("../netlify/functions/osap-codes.mjs");
 const c2 = memoryStore(), a2 = memoryStore();
-cmod.useStore(() => c2); cmod.useAuditStore(() => a2);
-const made = await (await cmod.default(new Request(BASE + "/api/osap-codes", { method: "POST", headers: { authorization: "Bearer tok-owner" }, body: JSON.stringify({ make: { note: "In-app", until: "" } }) }))).json();
+cmod.useStore(() => c2); cmod.useAuditStore(() => a2); cmod.useIdentity(() => fakeAdmin);
+const mk = (make) => cmod.default(new Request(BASE + "/api/osap-codes", { method: "POST", headers: { authorization: "Bearer tok-owner" }, body: JSON.stringify({ make }) }));
+const none = await mk({ note: "none", until: "" });
+const ghost = await mk({ for: "stranger@x.io", note: "gone", until: "" });
+ok(none.status === 400 && ghost.status === 400 && c2.m.size === 0, "in-app: no account picked, or an email with no account, makes no code");
+const made = await (await mk({ for: "tester@x.io", note: "In-app", until: "" })).json();
+ok(made.row && made.row.forEmail === "tester@x.io", "in-app: the code is for the picked account");
 const aRecs = [...a2.m.values()].map((v) => JSON.parse(v.body));
 ok(made.code && aRecs.length === 1 && aRecs[0].cmd === "code-make" && aRecs[0].actor.role === "owner" && /In-app/.test(aRecs[0].detail) && !aRecs[0].detail.includes(made.code.slice(5, 9) + "-"), "the owner's in-app code is audited, without the code");
 ok(codeDetail({ last4: "ABCD", note: "n", until: null }) === "code ...ABCD, for n, ends never", "audit detail shows only the last four characters");
