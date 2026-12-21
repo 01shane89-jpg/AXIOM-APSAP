@@ -436,6 +436,8 @@ tests/popup_size_smoke.mjs
 tests/help_smoke.mjs
 # the desktop layout: folder tree, Map layers and Data sets in a left column; folder boxes; locked layers never listed (owner 2026-12-13)
 tests/desk_layout_smoke.mjs
+# the Layers pane under the folder tree (Google Earth style left panel): every map layer by section, section boxes, find (owner 2026-12-21)
+tests/layers_pane_smoke.mjs
 # imagery date in the readout strip: Esri capture date, NASA day, 2016 mosaic, plainly unknown (owner 2026-12-13)
 tests/imgdate_smoke.mjs
 # Master timeline Layer, Record and Source lists built from the records, sources grouped by source type (owner 2026-12-14)

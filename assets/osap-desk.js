@@ -7,6 +7,8 @@
        folder's box turns everything in it on or off together.
      - Map layers and Data sets were cards here from 13 to 17 Dec 2026; owner asked for them back on the toolbar ("let's revert
        back to those features staying on the toolbar", 17 Dec), so the data set list stays in the toolbar's Layers panel (CARDS).
+     - Layers (owner 21 Dec 2026, "take after" Google Earth's Places over Layers): every map layer switch by section, with a box
+       per section and a find box, under the tree. Projection only: the switches stay the toolbar's Overlays and Weather rows.
    Nothing is copied and nothing new is stored: the tree is still "osap-places" (a workspace store, assets/osap-ws.js KEYS, so it
    follows the workspace, sync and shared cases), the data sets are still the page's own choice. The map, its toolbar on the right
    edge and the Reports and Details panels keep their places. Phones and narrow windows keep the layout they had.
@@ -34,10 +36,11 @@
     "#deskl{display:none}html.desk #deskl{order:-3;display:flex;flex-direction:column;gap:10px;padding:10px;box-sizing:border-box;min-height:0;min-width:0;overflow:hidden;background:var(--paper);color:var(--ink)}" +
     "html.mapfull #deskl{display:none!important}html.deskfold #deskl{padding:0;gap:0;background:var(--surface);border-right:1px solid var(--line)}" +
     /* two cards, as in the design: Saved data layers (with its Layer info) over Data sets */
-    "#deskl .dksec{display:flex;flex-direction:column;min-height:0;background:var(--surface);border:1px solid var(--line);border-radius:10px;overflow:hidden}#deskl .dktree{flex:5 1 0}#deskl .dkly{flex:5 1 0}#deskl .dkds{flex:4 1 0}" +
+    "#deskl .dksec{display:flex;flex-direction:column;min-height:0;background:var(--surface);border:1px solid var(--line);border-radius:10px;overflow:hidden}#deskl .dktree{flex:3 1 0}#deskl .dktree:has(#plc.plnone){flex:0 0 auto}#deskl .dkly{flex:5 1 0}#deskl .dkds{flex:4 1 0}" +
     /* Map layers: the page's own layer switches, by section, on and off right here (the same switches as Map overlays and Weather) */
     "#deskl .dklyq{position:sticky;top:0;z-index:1;width:100%;box-sizing:border-box;min-height:34px;margin:0 0 6px;padding:4px 8px;font:inherit;font-size:13.5px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:inherit}" +
     "#deskl .dklyg{border-top:1px solid var(--line)}#deskl .dklyg:first-child{border-top:0}" +
+    "#deskl .dklyhw{display:flex;align-items:center;gap:6px}#deskl .dklyhw .dklyh{flex:1;min-width:0}#deskl .dklygb{width:17px;height:17px;margin:0;flex:none}#deskl .dklyr{padding-left:23px}" +
     "#deskl .dklyh{display:flex;align-items:center;gap:6px;width:100%;min-height:34px;padding:2px 2px;border:0;background:none;color:var(--ink);font:inherit;font-size:13.5px;font-weight:700;text-align:left;cursor:pointer}" +
     "#deskl .dklyh .dka{width:14px;color:var(--muted);font-size:11px}#deskl .dklyh .dkc{margin-left:auto;font-weight:400;font-size:12px;color:var(--muted)}#deskl .dklyh .dkc.on{color:var(--accent);font-weight:700}" +
     "#deskl .dklyr{display:flex;align-items:center;gap:8px;min-height:32px;padding:0 2px 0 20px;cursor:pointer;font-size:13.5px}#deskl .dklyr input{width:17px;height:17px;margin:0;flex:none}#deskl .dklyr.off{opacity:.55;cursor:default}" +
@@ -94,6 +97,10 @@
     col.innerHTML =
       '<section class="dksec dktree" aria-labelledby="deskl-h"><div class="dkhd"><button type="button" class="dkcol" data-dkcard="tree" aria-expanded="true" aria-controls="desk-tree" aria-label="Fold Saved data layers">▾</button><h2 id="deskl-h">Saved data layers</h2><button type="button" class="dkadd" data-dk="newf" title="Make a folder for layers, data sets, reports and places">+ Folder</button>' +
         '</div><div class="dkbody" id="desk-tree"></div></section>' +
+      /* Layers (owner 21 Dec 2026, the Google Earth left panel: "Places" over "Layers"): every map layer switch the page has, by
+         section, with a box per section; the same switches as Overlays and Weather on the toolbar (a projection: nothing copied) */
+      '<section class="dksec dkly" aria-labelledby="deskl-lyh"><div class="dkhd"><button type="button" class="dkcol" data-dkcard="ly" aria-expanded="true" aria-controls="desk-ly" aria-label="Fold Layers">▾</button><h2 id="deskl-lyh">Layers</h2><span class="dkn" id="deskl-lyn"></span></div>' +
+        '<div class="dkbody" id="desk-ly"><input type="search" class="dklyq" placeholder="Find a layer" aria-label="Find a map layer" autocomplete="off"><div class="dklylist"></div></div></section>' +
       '<button type="button" class="dkstrip" data-dk="unfold" aria-label="Open the Saved layers panel" title="Open Saved data layers"><b aria-hidden="true">›</b><span>Saved layers</span></button>';
     /* the flood picture ticks and their opacity slider in the data set list are switched by the Layers panel's own listener
        (index.html), which no longer hears them once the list is in this column: hand them to the same functions */
@@ -108,7 +115,9 @@
     });
     col.addEventListener("change", function (e) {
       var t = e.target, k = t && t.getAttribute && t.getAttribute("data-dkly");
-      if (k != null && W.OSAP_PLACES && W.OSAP_PLACES.setLayer) { W.OSAP_PLACES.setLayer(k, t.checked); lySoon(); }
+      if (k != null && W.OSAP_PLACES && W.OSAP_PLACES.setLayer) { W.OSAP_PLACES.setLayer(k, t.checked); lySoon(); return; }
+      var gk = t && t.getAttribute && t.getAttribute("data-dklygall");
+      if (gk != null) lyGroup(gk, t.checked);
     });
     col.addEventListener("input", function (e) { if (e.target.classList && e.target.classList.contains("dklyq")) { lyq = e.target.value.trim().toLowerCase().slice(0, 60); lyPaint(); } });
     col.addEventListener("click", function (e) {
@@ -171,12 +180,24 @@
       var rows = by[g].filter(function (x) { return !lyq || (x.name + " " + g).toLowerCase().indexOf(lyq) >= 0; }); if (!rows.length) return "";
       var c = by[g].filter(function (x) { return x.on; }).length, open = !!lyq || op[g] === 1 || (op[g] !== 0 && c > 0);
       var lk = by[g].every(function (x) { return x.locked; });
-      return '<div class="dklyg"' + (lk ? " data-osap-locked" : "") + '><button type="button" class="dklyh" data-dklyg="' + escH(g) + '" aria-expanded="' + open + '"><span class="dka" aria-hidden="true">' + (open ? "▾" : "▸") + "</span>" + escH(g) + '<span class="dkc' + (c ? " on" : "") + '">' + (c ? c + " on" : by[g].length) + "</span></button>" +
+      /* the section's box: ticked when every layer it can turn on is on, a dash when some are (set after the paint) */
+      var can = by[g].filter(function (x) { return !x.off; }), cOn = can.filter(function (x) { return x.on; }).length;
+      return '<div class="dklyg"' + (lk ? " data-osap-locked" : "") + '><div class="dklyhw"><input type="checkbox" class="dklygb" data-dklygall="' + escH(g) + '" aria-label="' + escH(g) + ': all on or off"' +
+        (can.length && cOn === can.length ? " checked" : "") + (cOn && cOn < can.length ? " data-mixed" : "") + (can.length ? "" : " disabled") + ">" +
+        '<button type="button" class="dklyh" data-dklyg="' + escH(g) + '" aria-expanded="' + open + '"><span class="dka" aria-hidden="true">' + (open ? "▾" : "▸") + "</span>" + escH(g) + '<span class="dkc' + (c ? " on" : "") + '">' + (c ? c + " on" : by[g].length) + "</span></button></div>" +
         (open ? rows.map(function (x) {
           return '<label class="dklyr' + (x.off ? " off" : "") + '"' + (x.locked ? " data-osap-locked" : "") + (x.off ? ' title="Not in your plan"' : "") + '><input type="checkbox" data-dkly="' + escH(x.key) + '"' + (x.on ? " checked" : "") + (x.off ? " disabled" : "") + "><span>" + escH(x.name) + "</span>" + (x.off ? '<span class="dkt">plan</span>' : "") + "</label>";
         }).join("") + (g === "Satellite imagery" ? fxOp(rows) : "") : "") + "</div>";
     }).join("");
     box.innerHTML = html || '<p class="obs">' + (lyq ? "No map layer by that name." : "The map layers are still loading.") + "</p>";
+    Array.prototype.forEach.call(box.querySelectorAll("[data-mixed]"), function (b) { b.indeterminate = true; });
+  }
+  /* a section's box: every layer in it that the plan opens, on or off together (one at a time, through the switch itself) */
+  function lyGroup(g, on) {
+    if (!W.OSAP_PLACES || !W.OSAP_PLACES.layers || !W.OSAP_PLACES.setLayer) return;
+    W.OSAP_PLACES.layers().filter(function (x) { return x.section === g && !x.locked && !x.off && x.on !== on; })
+      .forEach(function (x) { W.OSAP_PLACES.setLayer(x.key, on); });
+    lySoon();
   }
   /* one opacity slider for the satellite flood and fire pictures, while one of them is on (the data set list's own is hidden here) */
   function fxOp(rows) {
@@ -265,7 +286,7 @@
     if (sec) {
       if (sec.classList.contains("dkshut")) cardSet(part === "ds" ? "ds" : part === "ly" ? "ly" : "tree", false);
       sec.classList.remove("dkflash"); void sec.offsetWidth; sec.classList.add("dkflash");
-      var t = sec.querySelector(part === "ds" ? "#ml-ds input,#ml-ds button" : "#plc button,#plc input");
+      var t = sec.querySelector(part === "ds" ? "#ml-ds input,#ml-ds button" : part === "ly" ? ".dklyq" : "#plc button,#plc input");
       if (t) t.focus({ preventScroll: true });
     }
     return true;
@@ -301,7 +322,7 @@
     on: function () { return active; },
     set: function (on) { setPref(on ? "" : "off"); check(); },
     fold: fold,
-    shown: function (part) { return active && !root.classList.contains("deskfold") && (part === "ds" || part === "tree" || !part); },
+    shown: function (part) { return active && !root.classList.contains("deskfold") && (part === "ly" || part === "tree" || !part); },
     show: show
   };
   (function wait(n) {
