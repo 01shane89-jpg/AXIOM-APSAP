@@ -1,6 +1,9 @@
 // Beta tester codes (owner 2026-10-18: "I need full unlock access codes for my beta testers"). The owner makes a code in
 // Settings > Users; a signed-in account that enters it gets Full until the code's end date or until the owner turns it off.
-// Each code works once. Only a hash of the code is stored (netlify/functions/osap-codes.mjs keeps the records in Netlify
+// Each code works once, and only for the account the owner picked from the existing users when making it (Shane
+// 2026-10-27: "Have the email it's for field only populate from the existing users"), so a forwarded code is no use to
+// anyone else. Codes made before that have no account and still go to the first account that uses them. Only a hash of
+// the code is stored (netlify/functions/osap-codes.mjs keeps the records in Netlify
 // Blobs), so the store never holds a usable code, and nothing about codes is in the public repo. The grant is
 // app_metadata.osap_beta on the account, which tools/owner.mjs planOf() reads; the Stripe webhook keeps it (tools/stripe.mjs applyPlan).
 const ALPHA = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // 32 letters and digits, without 0/O and 1/I, so a code reads out loud
@@ -40,12 +43,27 @@ export function endOf(day, now = Date.now()) {
 /* store: { getWithMetadata(key, {type:"json"}) -> {data, etag} | null, setJSON(key, value, {onlyIfNew|onlyIfMatch}) ->
    {modified}, list() -> {blobs: [{key}]}, get(key, {type:"json"}) } (Netlify Blobs) */
 
-/** Makes a code. Returns the code (shown to the owner once) and its record. */
-export async function makeCode(store, { note, until }, now = Date.now(), rand = rnd) {
+/** The existing account with this email (any case), from the Identity admin API, or null. Codes are made only for an
+    account that is already there: the owner picks it from the Users list, and this check stops anything else. */
+export async function findAccount(identity, email) {
+  const want = String(email || "").trim().toLowerCase();
+  if (!want || want.length > 254 || !/^[^\s@]+@[^\s@]+$/.test(want)) return null;
+  for (let page = 1; page <= 50; page++) {
+    const batch = await identity.listUsers({ page, perPage: 100 });
+    const u = batch.find((x) => String(x.email || "").toLowerCase() === want);
+    if (u) return u.id && u.email ? { uid: String(u.id), email: String(u.email) } : null;
+    if (batch.length < 100) return null;
+  }
+  return null;
+}
+/** Makes a code for one existing account, forUser {uid, email} (the caller has checked the account exists). Returns the
+    code (shown to the owner once) and its record. */
+export async function makeCode(store, { note, until }, forUser, now = Date.now(), rand = rnd) {
+  if (!forUser || !forUser.uid || !forUser.email) throw new Error("Pick the account the code is for.");
   const { blobs } = await store.list();
   if (blobs.length >= MAX_CODES) throw new Error("There are already " + MAX_CODES + " codes. Turn off old ones first.");
   const code = newCode(rand), id = await codeId(code);
-  const rec = { id, note: String(note || "").trim().slice(0, 80), last4: code.slice(-4), made: new Date(now).toISOString(), until: endOf(until, now), usedBy: null, usedAt: null, off: false };
+  const rec = { id, note: String(note || "").trim().slice(0, 80), last4: code.slice(-4), made: new Date(now).toISOString(), until: endOf(until, now), forUid: String(forUser.uid), forEmail: String(forUser.email), usedBy: null, usedAt: null, off: false };
   const r = await store.setJSON(id, rec, { onlyIfNew: true });
   if (r && r.modified === false) throw new Error("Try again.");
   return { code, rec };
@@ -56,14 +74,14 @@ export async function listCodes(store) {
   const recs = await Promise.all(blobs.map((b) => store.get(b.key, { type: "json" })));
   return recs.filter(Boolean).sort((a, b) => String(b.made).localeCompare(String(a.made)));
 }
-/** Uses a code for an account. The same answer for a code that never existed, was used, was turned off or has ended, so a
-    guess learns nothing. Single use holds under two tries at once: the write only lands on the record as it was read. */
+/** Uses a code for an account. The same answer for a code that never existed, was used, was turned off, has ended or is
+    for another account, so a guess learns nothing. Single use holds under two tries at once: the write only lands on the record as it was read. */
 export async function redeemCode(store, code, user, now = Date.now()) {
   const bad = new Error("That code is not valid, or it was already used.");
   if (normalise(code).length !== 12) throw bad;
   const id = await codeId(code), got = await store.getWithMetadata(id, { type: "json" });
   const rec = got && got.data;
-  if (!rec || rec.off || rec.usedBy || (rec.until && Date.parse(rec.until) <= now)) throw bad;
+  if (!rec || rec.off || rec.usedBy || (rec.until && Date.parse(rec.until) <= now) || (rec.forUid && rec.forUid !== String(user.id))) throw bad;
   const next = { ...rec, usedBy: { uid: user.id, email: user.email || "" }, usedAt: new Date(now).toISOString() };
   const r = await store.setJSON(id, next, got.etag ? { onlyIfMatch: got.etag } : {});
   if (r && r.modified === false) throw bad;
@@ -99,7 +117,7 @@ export async function turnOffCode(store, ids, id) {
 /** A record as the owner's list shows it: the note, the code's last four characters, dates and who used it. */
 export function codeRow(rec, now = Date.now()) {
   const state = rec.off ? "off" : rec.until && Date.parse(rec.until) <= now ? "ended" : rec.usedBy ? "in use" : "not used yet";
-  return { id: rec.id, note: rec.note || "", last4: rec.last4 || "", made: rec.made, until: rec.until, usedBy: rec.usedBy ? rec.usedBy.email : null, usedAt: rec.usedAt, state };
+  return { id: rec.id, note: rec.note || "", forEmail: rec.forEmail || null, last4: rec.last4 || "", made: rec.made, until: rec.until, usedBy: rec.usedBy ? rec.usedBy.email : null, usedAt: rec.usedAt, state };
 }
 /** One line about a code for the admin audit log: never the code, only its last four characters, its note and its end. */
 export function codeDetail(rec) {

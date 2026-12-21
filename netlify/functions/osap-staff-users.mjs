@@ -2,7 +2,8 @@
 // file only carries it out). Server to server only: the team site sends
 //   Authorization: Bearer <OSAP_STAFF_TOKEN>
 //   POST { cmd: "list",    actor }                         every account (tools/owner.mjs userRow) and every code (codeRow)
-//   POST { cmd: "mkcode",  actor, op, note, until }        a new beta tester code, returned once
+//   POST { cmd: "mkcode",  actor, op, for, note, until }   a new beta tester code for one existing account (for = its email
+//                                                          from "list"), returned once; only that account can use it
 //   POST { cmd: "offcode", actor, op, id }                 turn a code off; takes Full away from the account that used it
 //   POST { cmd: "log",     actor }                         audit records (owner: all; ops: its own)
 // actor = { role: "owner" | "ops", email } is the person signed in on the team site. Unset or short token = 503 for everyone
@@ -12,7 +13,7 @@ import { admin } from "@netlify/identity";
 import { getStore } from "@netlify/blobs";
 import { tierOfRoles } from "../../tools/tiers.mjs";
 import { isOwner, userRow } from "../../tools/owner.mjs";
-import { makeCode, listCodes, turnOffCode, codeRow, codeDetail } from "../../tools/codes.mjs";
+import { makeCode, findAccount, listCodes, turnOffCode, codeRow, codeDetail } from "../../tools/codes.mjs";
 import { tokenOk, TOKEN_MIN } from "../../tools/ceo_metrics.mjs";
 import { auditKey, opKey } from "../../tools/support.mjs";
 import { StaffError, STAFF_TOKEN_ENV, staffActor, authorizeStaff, staffLog, viewKey, staffAudit } from "../../tools/staff_users.mjs";
@@ -80,8 +81,11 @@ export default async (req) => {
       const until = b.until == null || b.until === "" ? null : String(b.until);
       authorizeStaff(actor, "mkcode", { until, now });
       const note = String(b.note || "").trim().slice(0, 80);
+      if (!String(b.for || "").trim()) throw new StaffError(400, "Pick the account the code is for.");
+      const forUser = await findAccount(identity(), b.for);
+      if (!forUser) throw new StaffError(400, "There is no account with that email. Refresh the list and pick one.");
       await writeAudit(audit, staffAudit(actor, "code-make", { detail: "code for " + (note || "(no note)") + ", ends " + (until || "never"), result: "started", op: b.op, now }));
-      const { code, rec } = await makeCode(codesFor(), { note, until }, now);
+      const { code, rec } = await makeCode(codesFor(), { note, until }, forUser, now);
       const row = codeRow(rec, now);
       await writeAudit(audit, staffAudit(actor, "code-make", { detail: codeDetail(rec), result: "done", op: b.op }));
       // a repeat of the same op gets the row back, never the code: the code is shown once
