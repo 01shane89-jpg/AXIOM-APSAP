@@ -88,6 +88,7 @@ export function buildKb(sections, features) {
     });
   }
   for (const f of (features && features.features) || []) {
+    if (f.retired) continue; // a feature that left the app (tools/qa_features.mjs) is not something the help chat may point to
     const text = f.name + ". Where: " + f.where + ".";
     if (mentionsLocked(text)) { droppedLocked++; continue; }
     const tools = Object.keys(TOOL_TIER).filter((n) => new RegExp("(^|[^\\w])" + n + "([^\\w]|$)").test(f.where));

@@ -876,6 +876,37 @@ export const KB = {
    "text": "Claim ledger and source traceability. Where: Report details > Source traceability."
   },
   {
+   "id": "f:news-godeeper",
+   "src": "feature",
+   "title": "Go deeper (a story in layers, connections)",
+   "area": "News and reports",
+   "tier": "mid",
+   "tools": [
+    "Today"
+   ],
+   "text": "Go deeper (a story in layers, connections). Where: Today > Story coverage > a story; or Report details > Part of a story."
+  },
+  {
+   "id": "f:news-sharetrail",
+   "src": "feature",
+   "title": "Share this trail (story trail picture)",
+   "area": "News and reports",
+   "tier": "mid",
+   "tools": [],
+   "text": "Share this trail (story trail picture). Where: Go deeper > Share this trail."
+  },
+  {
+   "id": "f:news-replevel",
+   "src": "feature",
+   "title": "Reporting level (spikes against normal)",
+   "area": "News and reports",
+   "tier": "mid",
+   "tools": [
+    "Today"
+   ],
+   "text": "Reporting level (spikes against normal). Where: Today > Reporting level, under the daily summary."
+  },
+  {
    "id": "f:news-daily",
    "src": "feature",
    "title": "Daily country summary (AI) with source check",
@@ -980,13 +1011,13 @@ export const KB = {
   {
    "id": "f:tabs-et",
    "src": "feature",
-   "title": "ET tab (UFO/UAP reports)",
+   "title": "UFO and UAP reports",
    "area": "Data sets and tabs",
    "tier": "mid",
    "tools": [
     "Data sets"
    ],
-   "text": "ET tab (UFO/UAP reports). Where: Data sets > ET."
+   "text": "UFO and UAP reports. Where: Data sets > UFO and UAP reports."
   },
   {
    "id": "f:tabs-bills",
@@ -1004,9 +1035,9 @@ export const KB = {
    "area": "Data sets and tabs",
    "tier": "mid",
    "tools": [
-    "Data sets"
+    "Today"
    ],
-   "text": "Economy and trade data. Where: Data sets > Economy."
+   "text": "Economy and trade data. Where: Today > pick a country > Economy."
   },
   {
    "id": "f:tabs-risk",
@@ -1088,6 +1119,15 @@ export const KB = {
    "text": "Resizable, dockable and floating side panels (computer). Where: Grip on a side panel."
   },
   {
+   "id": "f:map-deskleft",
+   "src": "feature",
+   "title": "Left column on a computer (folder tree, Map layers, Data sets)",
+   "area": "Map screen",
+   "tier": "free",
+   "tools": [],
+   "text": "Left column on a computer (folder tree, Map layers, Data sets). Where: Any map screen 1200 px wide or more (not on phones)."
+  },
+  {
    "id": "f:map-symbols",
    "src": "feature",
    "title": "NATO 2525D symbols and event pins",
@@ -1165,9 +1205,11 @@ export const KB = {
    "area": "Weather and hazards",
    "tier": "mid",
    "tools": [
-    "Weather"
+    "Weather",
+    "Area",
+    "Plans"
    ],
-   "text": "Airport weather (METAR/TAF). Where: Weather > Airports."
+   "text": "Airport weather (METAR/TAF). Where: Plans > Weather brief (or Area > Weather brief), Observed now."
   },
   {
    "id": "f:wx-flood",
@@ -1267,17 +1309,6 @@ export const KB = {
     "Overlays"
    ],
    "text": "Drones and drone reporting. Where: Overlays > Drones."
-  },
-  {
-   "id": "f:ov-transit",
-   "src": "feature",
-   "title": "Live public transport (buses, trains, ferries)",
-   "area": "Overlays",
-   "tier": "mid",
-   "tools": [
-    "Overlays"
-   ],
-   "text": "Live public transport (buses, trains, ferries). Where: Overlays > Transport."
   },
   {
    "id": "f:ov-cams",
@@ -1396,20 +1427,20 @@ export const KB = {
    "area": "Overlays",
    "tier": "mid",
    "tools": [
-    "Overlays"
+    "Today"
    ],
-   "text": "Your sky (satellites overhead). Where: Overlays > Space."
+   "text": "Your sky (satellites overhead). Where: Today > Tools > Your sky."
   },
   {
    "id": "f:ov-clear",
    "src": "feature",
-   "title": "Clear map and folded layer list",
+   "title": "Clear map",
    "area": "Overlays",
    "tier": "free",
    "tools": [
-    "Overlays"
+    "Data sets"
    ],
-   "text": "Clear map and folded layer list. Where: Overlays > Clear map."
+   "text": "Clear map. Where: Data sets > Clear map."
   },
   {
    "id": "f:tool-measure",
@@ -1540,6 +1571,29 @@ export const KB = {
     "Point"
    ],
    "text": "Photo and video check (metadata, sun and shadow, frames). Where: Point > Check a photo or video."
+  },
+  {
+   "id": "f:tool-seenit",
+   "src": "feature",
+   "title": "Seen it before? (has this photo run before)",
+   "area": "Map tools",
+   "tier": "free",
+   "tools": [
+    "Today",
+    "Search"
+   ],
+   "text": "Seen it before? (has this photo run before). Where: Today > Tools > Seen it before?; Search; Photo check > Seen it before?."
+  },
+  {
+   "id": "f:tool-skyline",
+   "src": "feature",
+   "title": "Skyline match (where the horizon fits the terrain)",
+   "area": "Map tools",
+   "tier": "mid",
+   "tools": [
+    "Point"
+   ],
+   "text": "Skyline match (where the horizon fits the terrain). Where: Point > Check a photo or video > Skyline."
   },
   {
    "id": "f:tool-watch",
