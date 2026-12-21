@@ -581,7 +581,7 @@
       box.innerHTML = '<div class="tdwrap"><div id="td-head"></div><section id="td-news" class="tdcard tdq" aria-label="Search the news"></section>' +
         '<div id="td-body"></div>' +
         '<section id="td-daily" class="tdcard" aria-label="Daily summary" hidden></section><section id="td-asia" class="tdcard" aria-label="Asia security" hidden></section>' +
-        '<h2 class="tdband">OSAP finds</h2><div class="tdfinds"><section id="td-quiet" class="tdcard" aria-label="Nobody\'s reporting this" hidden></section><section id="td-spike" class="tdcard" aria-label="Reporting level" hidden></section><section id="td-attn" class="tdcard" aria-label="What the news is missing" hidden></section><section id="td-cover" class="tdcard" aria-label="Story coverage" hidden></section></div>' +
+        '<h2 class="tdband">OSAP finds</h2><div class="tdfinds"><section id="td-conv" class="tdcard" aria-label="Signals converging" hidden></section><section id="td-quiet" class="tdcard" aria-label="Nobody\'s reporting this" hidden></section><section id="td-spike" class="tdcard" aria-label="Reporting level" hidden></section><section id="td-attn" class="tdcard" aria-label="What the news is missing" hidden></section><section id="td-cover" class="tdcard" aria-label="Story coverage" hidden></section></div>' +
         '<h2 class="tdband">Tools</h2><div class="tdtools"><section id="td-seen" class="tdcard" aria-label="Seen it before?" hidden></section><section id="td-ask" class="tdcard" aria-label="Ask about this country" hidden></section><section id="td-sky" class="tdcard" aria-label="Your sky" hidden></section><section id="td-hva" class="tdcard" aria-label="Home vs abroad" hidden></section></div>' +
         '<div id="td-foot"></div></div>';
       if (window.OSAP_NEWSQ) window.OSAP_NEWSQ.mount(box.querySelector("#td-news"), CC, countryName()); else box.querySelector("#td-news").hidden = true;
@@ -594,6 +594,8 @@
       /* Asia security shortcuts (assets/osap-asiasec.js): on an Asian country, one tap to jets scrambled and ADIZ, the
          Thailand–Cambodia border tab and the South China Sea; hidden elsewhere */
       if (window.OSAP_ASIASECQ) window.OSAP_ASIASECQ.mount(box.querySelector("#td-asia"), CC, countryName());
+      /* Signals converging (assets/osap-converge.js): automatic proposals where separate feeds report in one area within hours; hidden when there are none */
+      if (window.OSAP_CONVERGE) window.OSAP_CONVERGE.mount(box.querySelector("#td-conv"), CC, countryName());
       /* Reporting level (assets/osap-spikes.js): this country's headlines against its normal level, and spikes elsewhere */
       if (window.OSAP_SPIKESQ) window.OSAP_SPIKESQ.mount(box.querySelector("#td-spike"), CC, countryName());
       /* Story coverage (assets/osap-coverage.js): which outlets carried each story, and the blindspots; its own box, like the summary */
