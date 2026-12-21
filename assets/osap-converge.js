@@ -11,6 +11,10 @@
      report view with their SHA-256 record fingerprint. The card's own fingerprint is a SHA-256 of the rule version and its members.
    - Free and keyless: it reads only what the page already holds (this country's records, the open-data feeds, the hazard and
      navigation-warning files) plus, once per Today visit, the public live-drones file the Live drones overlay reads.
+   - Locked features (tools/locked.mjs) stay locked: it reads only the public position fields of the live-drones file (never the
+     owner-only orbit flags a.pat / a.ev, trackday, aircraft or ships gone quiet, radar, GPS interference or seismic blasts), and
+     a locked data set's records (Chinese, Russian, Iranian presence) exist on the page only for the owner, so only the owner's
+     cards can contain them. Cards are built on the device and never written to a data file.
    - Runs on this device. Read-only: it never changes a record, a claim status or a layer. "Dismiss" only hides a card on this device.
    Pure rule: OSAP_CONVERGE.detect(signals, options), tested in tests/converge.test.mjs. */
 (function () {
