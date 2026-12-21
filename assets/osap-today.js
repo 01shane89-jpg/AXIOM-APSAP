@@ -910,5 +910,7 @@
       awayAt = 0;
     });
   }
-  (function wait(n) { if (window.TSAP && window.TSAP.records) start(); else if (n < 200) setTimeout(function () { wait(n + 1); }, 50); })(0);
+  /* the loading cover waits for Today on a Today start (assets/osap-start.js): let it go once Today is drawn, or is not opening */
+  function letGo() { var h = window.OSAP_BOOT_TODAY; window.OSAP_BOOT_TODAY = null; if (h) h(); }
+  (function wait(n) { if (window.TSAP && window.TSAP.records) { try { start(); } finally { letGo(); } } else if (n < 200) setTimeout(function () { wait(n + 1); }, 50); else letGo(); })(0);
 })();
