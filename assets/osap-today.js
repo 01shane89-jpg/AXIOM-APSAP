@@ -421,13 +421,13 @@
     for (var i = 0; i < L.length; i++) { var st = L[i] && m.get(L[i]); if (st && (!best || st.n > best.n)) best = st; }
     return best;
   }
-  /* the most-carried story leads: stories that Story coverage holds, with a report in the last day, go first by how many
-     outlets carried them (its count, not Today's own grouping, which sees only the headlines on this page); the rest keep
-     their order */
+  /* the most-carried story leads (owner 2026-12-21: a 2-outlet story led over 10- and 7-outlet ones because only stories with a
+     report in the last day were ranked): every story goes by how many outlets carried it, Story coverage's count where it
+     holds the story (its 72-hour window, not Today's own grouping, which sees only the headlines on this page), else Today's
+     own source count; ties go to more separate voices, then the newest first order */
   function covSort(out) {
-    var now = Date.now();
-    out.forEach(function (s, i) { s.i = i; s.cov = covOf(s); var d = s.cov && Date.parse(String(s.cov.d || "").slice(0, 16) + ":00Z"); s.covN = s.cov && isFinite(d) && now - d <= 864e5 ? s.cov.n : 0; });
-    return out.sort(function (a, b) { return b.covN - a.covN || a.i - b.i; });
+    out.forEach(function (s, i) { s.i = i; s.cov = covOf(s); s.covN = s.cov ? s.cov.n : (s.n || 1); s.covV = s.cov && s.cov.v > 0 ? s.cov.v : s.covN; });
+    return out.sort(function (a, b) { return b.covN - a.covN || b.covV - a.covV || a.i - b.i; });
   }
   function covHtml(c) {
     var k = c.k || {}, n = c.n, parts = [], h = '<span class="tdcov"><span class="tdcovb" aria-hidden="true">';
@@ -452,10 +452,24 @@
     if (!storiesAsked) { storiesAsked = true; requestAnimationFrame(function () { setTimeout(function () { storiesOk = true; if (open) render(); }, 300); }); }
     return true;
   }
+  /* Sort menu on Top stories (owner 2026-12-21): most reported (the default: covSort), newest first or oldest first by each
+     story's latest report. The choice is kept on this device (localStorage "osap-today-sort"); the first story leads either way. */
+  var SORT_KEY = "osap-today-sort", SORTS = [["most", "Most reported"], ["new", "Newest first"], ["old", "Oldest first"]];
+  function sortWay() { var v = lsGet(SORT_KEY); return v === "new" || v === "old" ? v : "most"; }
+  function sortStories(S) {
+    var w = sortWay(); if (w === "most") return S;
+    var t = function (s) { return isFinite(s.ms) ? s.ms : -Infinity; };
+    return S.slice().sort(function (a, b) { return (w === "new" ? t(b) - t(a) : t(a) - t(b)) || (a.i || 0) - (b.i || 0); });
+  }
+  function sortHtml() {
+    var w = sortWay();
+    return '<label class="tdsort"><span class="tdvh">Sort stories</span><select data-tdsort aria-label="Sort stories">' +
+      SORTS.map(function (o) { return '<option value="' + o[0] + '"' + (o[0] === w ? " selected" : "") + ">" + o[1] + "</option>"; }).join("") + "</select></label>";
+  }
   function storiesHtml() {
     if (storiesLater()) return '<section class="tdcard tdnews" aria-busy="true"><div class="tdh"><h2>Top stories</h2><span class="tdcount"></span></div><p class="tdmore">Gathering top stories…</p></section>';
-    var S = stories(), w = window.ASAP_NEWS, E = window.OSAP_EMPTY, now = Date.now();
-    var h = '<section class="tdcard tdnews"><div class="tdh"><h2>Top stories</h2><span class="tdcount">' + (w && w.asof && S.some(function (x) { return x.rec && x.rec.news; }) ? "news read " + esc(when(w.asof)) + (E ? E.ageNote(w.asof, 120) : "") : "") + "</span></div>";
+    var S = sortStories(stories()), w = window.ASAP_NEWS, E = window.OSAP_EMPTY, now = Date.now();
+    var h = '<section class="tdcard tdnews"><div class="tdh"><h2>Top stories</h2><span class="tdcount">' + (w && w.asof && S.some(function (x) { return x.rec && x.rec.news; }) ? "news read " + esc(when(w.asof)) + (E ? E.ageNote(w.asof, 120) : "") : "") + "</span>" + (S.length > 1 ? sortHtml() : "") + "</div>";
     /* no headline for this country in the last 24 hours: say so, and offer its older items and nearby countries' news
        (assets/osap-empty.js) instead of a blank card or an old list presented as today's */
     var newest = -Infinity;
@@ -496,7 +510,7 @@
       /* the outlet's own picture, loaded through OSAP's server (assets/osap-pic.js) so the outlet never sees the reader, small and lazy: a fixed 96 x 72 box, so the list does not
          move as pictures arrive, and a picture that fails leaves the empty box. Stories without one keep the full width. */
       var h = "", pic = window.OSAP_PIC ? window.OSAP_PIC(s.pic || (s.rec && s.rec.thumb) || "") : "", st = STATUS[s.status] || STATUS.event, url = safeUrl(s.url);
-      h += '<article class="tdst' + (pic ? " haspic" : " nopic") + (lead ? " tdlead" : "") + '"' + (isFinite(s.nms) ? ' data-new="' + s.nms + '"' : "") + '>' +
+      h += '<article class="tdst' + (pic ? " haspic" : " nopic") + (lead ? " tdlead" : "") + '"' + (isFinite(s.nms) ? ' data-new="' + s.nms + '"' : "") + (isFinite(s.ms) ? ' data-ms="' + s.ms + '"' : "") + '>' +
         '<span class="tdpic">' + locHtml(s, lead) + (pic ? '<img src="' + esc(pic) + '" alt="" width="' + (lead ? 640 : 96) + '" height="' + (lead ? 360 : 72) + '" loading="' + (lead ? "eager" : "lazy") + '" decoding="async" fetchpriority="' + (lead ? "high" : "low") + '" referrerpolicy="no-referrer" onerror="this.style.visibility=\'hidden\'">' : "") + "</span>" +
         '<div class="tdstb">' + (s.rec ? '<button type="button" class="tdsth" data-rec="' + esc(s.rec.id) + '">' + esc(s.title) + "</button>"
           : url ? '<a class="tdsth" href="' + esc(url) + '" target="_blank" rel="noopener noreferrer">' + esc(s.title) + "</a>" : '<span class="tdsth">' + esc(s.title) + "</span>") +
@@ -623,7 +637,12 @@
     if (window.OSAP_CPICK && window.OSAP_CPICK.today) window.OSAP_CPICK.today();
     /* front page: the stories in the wide column, warnings and the country's quick facts in the rail beside them */
     var body = '<div class="tdcols"><div class="tdcol tdc3">' + (MY() ? MY().cardHtml(CC) : "") + storiesHtml() + newHtml() + "</div><div class=\"tdcol tdc2\">" + alertsHtml() + weatherHtml() + keyDatesHtml() + (window.OSAP_ECON ? window.OSAP_ECON.cardHtml(CC) : "") + (window.OSAP_RISK ? window.OSAP_RISK.cardHtml(CC) : "") + "</div></div>";
-    var bodyEl = box.querySelector("#td-body"); if (bodyEl.getAttribute("data-h") !== body) { bodyEl.innerHTML = body; bodyEl.setAttribute("data-h", body); }
+    /* a re-draw while the sort menu has focus gives the focus back to the new menu (keyboard and screen-reader users stay put) */
+    var bodyEl = box.querySelector("#td-body"); if (bodyEl.getAttribute("data-h") !== body) {
+      var sf = document.activeElement && document.activeElement.hasAttribute && document.activeElement.hasAttribute("data-tdsort");
+      bodyEl.innerHTML = body; bodyEl.setAttribute("data-h", body);
+      if (sf) { var sq = bodyEl.querySelector("[data-tdsort]"); if (sq) sq.focus(); }
+    }
     box.querySelector("#td-foot").innerHTML = '<footer class="tdfoot"><div class="tdhome" role="group" aria-label="Open the app on"><span>Each time the app opens, start on</span><button type="button" data-home="today" aria-pressed="' + (home === "today") + '">Today</button>' +
       '<button type="button" data-home="map" aria-pressed="' + (home === "map") + '">Map</button></div>' +
       "<p>A summary of public sources held in the app. Reports are the sources' claims and are not verified unless marked; tap any line for the full report with its source link and SHA-256 record fingerprint. " +
@@ -678,6 +697,7 @@
     ".tdtop{display:flex;align-items:center;gap:10px;flex-wrap:wrap;position:sticky;top:0;z-index:2;background:var(--bg,var(--surface));padding:8px 0;border-bottom:1px solid var(--line);margin-bottom:12px}" +
     ".tdbrand{display:flex;flex-direction:column;flex:1;min-width:150px}.tdbrand b{font-size:22px;line-height:1.1}" +
     ".tdcc select{font:inherit;font-size:15px;min-height:40px;max-width:60vw;padding:4px 8px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--ink)}" +
+    ".tdsort select{min-height:32px;font-size:12px;padding:3px 6px;max-width:100%}@media (pointer:coarse){.tdsort select{min-height:40px;font-size:14px}}" +
     ".tdvh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}" +
     ".tdloc[aria-pressed=true]{border-color:#1a73e8;color:#1a73e8}:root[data-map=grey] .tdloc[aria-pressed=true],:root[data-map=dark] .tdloc[aria-pressed=true]{border-color:#8ab4f8;color:#8ab4f8}.tdmap,.tdloc,.tdlink,.tdhome button,.tdplaces button{font:inherit;cursor:pointer;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:6px;min-height:40px;padding:6px 12px}" +
     /* the account chip and the Settings gear, at the end of the header row */
@@ -780,6 +800,7 @@
       b = t.closest("[data-home]"); if (b) { lsSet(HOME_KEY, b.getAttribute("data-home")); render(); }
     });
     box.addEventListener("change", function (e) {
+      if (e.target.hasAttribute("data-tdsort")) { lsSet(SORT_KEY, e.target.value); render(); var q = box.querySelector("[data-tdsort]"); if (q) q.focus(); return; }
       if (e.target.hasAttribute("data-tdreg")) { var X = window.OSAP_WX; if (e.target.value !== "" && X && X.chooseRegion && X.chooseRegion(CC, +e.target.value)) { wxSel = 0; render(); } return; }
       if (e.target.id !== "td-cc") return;
       var cc = e.target.value; if (!cc || cc === CC) return;
