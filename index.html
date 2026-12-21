@@ -1632,12 +1632,13 @@ if (window.OSAP_SYM) Array.prototype.forEach.call(document.querySelectorAll("[da
      Platform with the site's own key, which licenses them for a paid product, or none without a key */
   function esriTiles(svc, q) { var u = window.OSAP_ESRI ? window.OSAP_ESRI(svc) : ""; return u && q ? u + (u.indexOf("?") < 0 ? "?" : "&") + q : u; }
   var ESRI_IMG = esriTiles("World_Imagery", "blankTile=false");
+  var STREETS_STYLE = "https://tiles.openfreemap.org/styles/liberty", HYB_STYLE = STREETS_STYLE;
   var BASES = {
     grey: { name: "Gray", note: "Plain OpenStreetMap map with no labels, follows the light or dark theme" },
     /* drawn on the device from OpenFreeMap's OpenStreetMap vector tiles so every name can be shown in English (see VectorBase);
        if the drawing engine cannot start, the plain OpenStreetMap tiles (names in local script) stand in */
     streets: { name: "Streets", note: "OpenStreetMap: roads, towns and names, labeled in English, over light shading of the hills",
-      vector: "https://tiles.openfreemap.org/styles/liberty", url: "https://tile.openstreetmap.org/{z}/{x}/{y}.png", max: 19, hill: 0.25,
+      vector: STREETS_STYLE, url: "https://tile.openstreetmap.org/{z}/{x}/{y}.png", max: 19, hill: 0.25,
       attr: STREETS_ATTR + ', hill shading: <a href="https://registry.opendata.aws/terrain-tiles/" target="_blank" rel="noopener noreferrer">Terrain Tiles on AWS</a>' },
     topo: { name: "Topographic", note: "OpenTopoMap: relief, rivers and roads", url: window.OSAP_HOST("topo"), max: 17,
       attr: 'Map style &copy; <a href="https://opentopomap.org" target="_blank" rel="noopener noreferrer">OpenTopoMap</a> (CC-BY-SA)' },
@@ -1649,13 +1650,13 @@ if (window.OSAP_SYM) Array.prototype.forEach.call(document.querySelectorAll("[da
     sat: { name: "Satellite", note: "Esri World Imagery (Maxar and others): sharp aerial and satellite photos, about 30 to 60 cm in most cities and towns. Zooms in as far as the pictures go, then enlarges the closest one (image dates vary by place)",
       url: ESRI_IMG, max: 20, zmax: 20, deep: 1, lic: "restricted",
       attr: 'Imagery &copy; Esri, Maxar, Earthstar Geographics and the GIS user community' },
-    hybrid: { name: "Hybrid", note: "The same sharp imagery with borders, place names and roads on top",
+    hybrid: { name: "Hybrid", note: "The same sharp imagery with borders, roads and place names in English on top",
       url: ESRI_IMG, max: 20, zmax: 20, deep: 1, lic: "restricted",
       /* the Location Platform has no Reference services (404 with the key, 2026-10-29): the sold version takes the same labels
          as Esri's plain imagery-labels tiles (512 pixels) instead */
       labels: window.OSAP_SOLD ? [window.OSAP_ESRI_STATIC ? window.OSAP_ESRI_STATIC("arcgis/imagery/labels") : ""] : [esriTiles("Reference/World_Transportation"), esriTiles("Reference/World_Boundaries_and_Places")],
       labelSize: window.OSAP_SOLD ? 512 : 256,
-      attr: 'Imagery and labels &copy; Esri, Maxar, Earthstar Geographics, HERE, Garmin and the GIS user community' },
+      attr: 'Imagery &copy; Esri, Maxar, Earthstar Geographics, HERE, Garmin and the GIS user community' },
     /* Esri World Imagery (Clarity): the same providers with less colour processing, and often a different capture date */
     clarity: { name: "Satellite, second look", note: "Esri World Imagery (Clarity): often a different or newer picture of the same place, less color-processed. Can look hazier",
       url: window.OSAP_SOLD ? "" : "https://clarity.maptiles.arcgis.com/arcgis/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}?blankTile=false", max: 20, zmax: 20, deep: 1, lic: "restricted",
@@ -1799,7 +1800,17 @@ if (window.OSAP_SYM) Array.prototype.forEach.call(document.querySelectorAll("[da
     return st;
   }
   /* Esri's styles (o.esri) come already labelled in English (OSAP_ESRI_STYLE asks for language=en) and are drawn as Esri made them */
-  function styleFor(o, st) { if (o.esri) return st; st = o.plain ? plainStyle(st) : englishStyle(st); return o.hill ? hillStyle(st, typeof o.hill === "number" ? o.hill : 0) : st; }
+  /* labelsOnly: names, roads and borders only, for laying over imagery (Hybrid): no land colours, no points of interest or
+     house numbers (the picture shows what is there) */
+  function labelStyle(st) {
+    st.layers = (st.layers || []).filter(function (l) {
+      var sl = l["source-layer"];
+      if (sl === "poi" || sl === "housenumber") return false;
+      return l.type === "symbol" || (l.type === "line" && (sl === "transportation" || sl === "boundary"));
+    });
+    return st;
+  }
+  function styleFor(o, st) { if (o.esri) return st; st = o.plain ? plainStyle(st) : englishStyle(st); if (o.labelsOnly) st = labelStyle(st); return o.hill ? hillStyle(st, typeof o.hill === "number" ? o.hill : 0) : st; }
   function getStyle(u) { return fetch(u).then(function (r) { if (!r.ok) throw new Error("style " + r.status); return r.json(); }); }
   var VectorBase = L.Layer.extend({
     PAD: 0.15,
@@ -1809,14 +1820,14 @@ if (window.OSAP_SYM) Array.prototype.forEach.call(document.querySelectorAll("[da
       if (u === this._styleUrl) return;
       var self = this, map = this._map; this._styleUrl = u;
       if (!map || !this._gl) return;
-      getStyle(u).then(function (st) { if (self._map === map && self._gl && self._styleUrl === u) self._gl.setStyle(styleFor(self.options, st)); }).catch(function () {});
+      getStyle(u).then(function (st) { if (self._map === map && self._gl && self._styleUrl === u) { st = styleFor(self.options, st); self._st = JSON.stringify(st); self._gl.setStyle(st); map.fire("osapvbase"); } }).catch(function () {});
     },
     onAdd: function (map) {
       var self = this;
       if (/[?&]watchscan=1(&|$)/.test(location.search)) return;   /* hidden watch-check copies never show their map (see above) */
       this._box = L.DomUtil.create("div", "leaflet-layer leaflet-zoom-animated osap-vbase" + (this.options.className ? " " + this.options.className : ""));
       this._box.style.position = "absolute"; this._box.style.zIndex = 0; this._box.style.pointerEvents = "none";
-      var tp = map.getPane("tilePane"); tp.insertBefore(this._box, tp.firstChild);
+      var tp = map.getPane(this.options.pane || "tilePane"); tp.insertBefore(this._box, tp.firstChild);
       map.on("move zoom resize viewreset", this._update, this);
       map.on("zoomanim", this._anim, this);
       this._update();
@@ -1827,7 +1838,9 @@ if (window.OSAP_SYM) Array.prototype.forEach.call(document.querySelectorAll("[da
       Promise.all([loadMapLibre(), getStyle(this._styleUrl)])
         .then(function (a) {
           if (self._map !== map || !self._box || self._gl) return;
-          self._gl = new a[0].Map({ container: self._box, style: styleFor(self.options, a[1]), interactive: false, attributionControl: false,
+          var st = styleFor(self.options, a[1]);
+          self._st = JSON.stringify(st);   /* the 3D view draws the same style (glStyle) */
+          self._gl = new a[0].Map({ container: self._box, style: st, interactive: false, attributionControl: false,
             center: [0, 0], zoom: 0, fadeDuration: 0, maxZoom: 22,
             /* the engine follows the 2D map exactly. Left to itself it keeps the world filling its box: zoomed out (World
                view, zoom 2-3) it moved its centre toward the equator and zoomed in when the box was taller than the world, so
@@ -1852,6 +1865,7 @@ if (window.OSAP_SYM) Array.prototype.forEach.call(document.querySelectorAll("[da
           gl.on("webglcontextrestored", function () { clearTimeout(self._lostT); });
           cv.setAttribute("data-osap-base", "1");
           self._update();
+          map.fire("osapvbase");   /* an open 3D view picks the drawn map up */
         })
         .catch(function () { if (self._map === map) self._fail(); });
     },
@@ -1875,11 +1889,16 @@ if (window.OSAP_SYM) Array.prototype.forEach.call(document.querySelectorAll("[da
       L.DomUtil.remove(this._box); this._box = null;
     },
     /* for the 3D view, which draws plain tiles: the OpenStreetMap tiles of the same map (unless the stand-in already is them) */
-    rasterTwin: function () { return this._fb || !this.options.fallback ? null : { url: this.options.fallback, max: this.options.max, size: this.options.tileSize || 256, attr: this.options.twinAttr || "&copy; OpenStreetMap contributors" }; },
+    /* the style the engine draws, for the 3D view to draw the same map with the same (English) names; null until it is
+       drawing, or when the plain tiles stand in */
+    glStyle: function () { return this._gl && this._st && !this._fb ? JSON.parse(this._st) : null; },
+    rasterTwin: function () { return this._fb || typeof this.options.fallback !== "string" || !this.options.fallback ? null : { url: this.options.fallback, max: this.options.max, size: this.options.tileSize || 256, attr: this.options.twinAttr || "&copy; OpenStreetMap contributors" }; },
     /* no engine (old phone, no WebGL, offline before the style was saved): the plain OpenStreetMap tiles instead */
     _fail: function () {
       if (this._fb || !this.options.fallback) return;
       if (this._box) this._box.style.visibility = "hidden";
+      /* a layer made by the caller (Hybrid's Esri labels) */
+      if (typeof this.options.fallback === "function") { this._fb = this.options.fallback().addTo(this._map); return; }
       var big = this.options.tileSize === 512;   /* Esri's plain tiles are 512 pixels: one level down in Leaflet's 256-pixel count */
       this._fb = L.tileLayer(this.options.fallback, { maxNativeZoom: this.options.max, maxZoom: this._map.getMaxZoom(), attribution: "",
         tileSize: big ? 512 : 256, zoomOffset: big ? -1 : 0, minNativeZoom: big ? 1 : 0,
@@ -1909,6 +1928,44 @@ if (window.OSAP_SYM) Array.prototype.forEach.call(document.querySelectorAll("[da
     }
   });
   window.OSAP_ENGLISH_STYLE = englishStyle;
+
+  /* a still picture of the English Streets map, for printed maps (the Medical plan): the area whose top-left corner is world
+     pixel c0 at Leaflet zoom z, Wd x Ht CSS pixels, drawn K times sharper. Resolves a canvas, or null when the engine, the
+     style or the tiles do not come (the caller then uses its plain tiles). One picture at a time, so a print that asks for
+     several never holds more than one drawing context */
+  var renderQ = Promise.resolve();
+  window.OSAP_RENDER_EN = function (z, c0, Wd, Ht, K) {
+    var r = renderQ.then(function () { return renderEn(z, c0, Wd, Ht, K); });
+    renderQ = r.catch(function () {});
+    return r;
+  };
+  window.OSAP_RENDER_EN.attr = "Map © OpenFreeMap, OpenMapTiles, OpenStreetMap contributors";
+  function renderEn(z, c0, Wd, Ht, K) {
+    return Promise.all([loadMapLibre(), getStyle(STREETS_STYLE)]).then(function (a) {
+      return new Promise(function (ok) {
+        var box = document.createElement("div"), m = null, done = false, tiles = false;
+        box.style.cssText = "position:fixed;left:-20000px;top:0;width:" + Wd + "px;height:" + Ht + "px;pointer-events:none";
+        document.body.appendChild(box);
+        var n = 256 * Math.pow(2, z), cx = c0[0] + Wd / 2, cy = c0[1] + Ht / 2;
+        var lng = cx / n * 360 - 180, lat = Math.atan(Math.sinh(Math.PI * (1 - 2 * cy / n))) * 180 / Math.PI;
+        function end(cv) {
+          if (done) return; done = true; clearTimeout(t);
+          var out = null;
+          if (cv && tiles) { out = document.createElement("canvas"); out.width = cv.width; out.height = cv.height; out.getContext("2d").drawImage(cv, 0, 0); }
+          try { if (m) m.remove(); } catch (e) {}
+          box.remove(); ok(out);
+        }
+        var t = setTimeout(function () { end(null); }, 25000);
+        try {
+          m = new a[0].Map({ container: box, style: englishStyle(a[1]), interactive: false, attributionControl: false, center: [lng, lat], zoom: Math.max(0, z - 1),
+            pixelRatio: K, fadeDuration: 0, canvasContextAttributes: { preserveDrawingBuffer: true }, transformConstrain: function (c, zz) { return { center: c, zoom: zz }; } });
+        } catch (e) { end(null); return; }
+        m.on("data", function (e) { if (e.tile) tiles = true; });
+        m.on("error", function () {});
+        m.once("idle", function () { end(m.getCanvas()); });
+      });
+    }).catch(function () { return null; });
+  }
   baseLayer = new VectorBase(GREY[isDark() ? "dark" : "light"], { plain: true, className: "basefilter", fallback: OSM_TILES, max: 19, fbClass: "osap-greyfb",
     attribution: OFM_ATTR });   /* added by setBase below only when Grey is the chosen map, so another choice never loads the engine */
 
@@ -2007,8 +2064,11 @@ if (window.OSAP_SYM) Array.prototype.forEach.call(document.querySelectorAll("[da
         new (b.deep ? DeepTiles : L.TileLayer)(url, { maxNativeZoom: b.max, maxZoom: zmax, subdomains: "abc", attribution: b.attr, crossOrigin: false })).addTo(map);
       altBase.bringToBack();
       var big = b.labelSize === 512;
-      if (b.labels) hybLabels = L.layerGroup(b.labels.filter(Boolean).map(function (u) { return L.tileLayer(u, { pane: "hybpane", maxNativeZoom: Math.min(b.max, 19), maxZoom: zmax,
-        tileSize: big ? 512 : 256, zoomOffset: big ? -1 : 0, minNativeZoom: big ? 1 : 0 }); })).addTo(map);
+      var esriLabels = function () { return L.layerGroup(b.labels.filter(Boolean).map(function (u) { return L.tileLayer(u, { pane: "hybpane", maxNativeZoom: Math.min(b.max, 19), maxZoom: zmax,
+        tileSize: big ? 512 : 256, zoomOffset: big ? -1 : 0, minNativeZoom: big ? 1 : 0 }); })); };
+      /* the names over the imagery are drawn in English from OpenFreeMap (labels only, commercial use allowed with credit), as
+         on Streets; Esri's reference labels, which put the local script first (Thai in Thailand), stand in if that cannot start */
+      if (b.labels) hybLabels = new VectorBase(HYB_STYLE, { pane: "hybpane", labelsOnly: true, fallback: esriLabels, attribution: STREETS_ATTR }).addTo(map);
     }
   }
   map.createPane("fldpane"); map.getPane("fldpane").style.zIndex = 430; map.getPane("fldpane").style.pointerEvents = "none";
