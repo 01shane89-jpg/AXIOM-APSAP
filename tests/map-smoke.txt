@@ -95,6 +95,7 @@ tests/unlocated_smoke.mjs
 tests/space_smoke.mjs
 tests/yoursky_smoke.mjs
 tests/cf_layout_smoke.mjs
+tests/cf_back_smoke.mjs
 tests/cf_history_range_smoke.mjs
 tests/cf_datasets_smoke.mjs
 tests/violence_history_smoke.mjs
