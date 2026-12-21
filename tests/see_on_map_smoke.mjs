@@ -21,14 +21,14 @@ const browser = process.env.BROWSER === "webkit" ? await webkit.launch() : await
 const SHOT = process.env.SHOT || "";
 let fails = 0;
 function ok(c, m) { console.log((c ? "PASS " : "FAIL ") + m); if (!c) fails++; }
-async function open(phone) {
+async function open(phone, hash = "#th/timeline", vp) {
   const ctx = await browser.newContext(phone ? { serviceWorkers: "block", viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: SHOT ? 2 : 1 }
-    : { serviceWorkers: "block", viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 });
+    : { serviceWorkers: "block", viewport: vp || { width: 1440, height: 900 }, deviceScaleFactor: 1 });
   await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.abort());
   /* Today as the start page (tips stay off under a test browser) */
   await ctx.addInitScript(() => { try { sessionStorage.setItem("osap-today", "1"); } catch (e) {} });
   const p = await ctx.newPage(); const errors = []; p.on("pageerror", (e) => errors.push(e.message));
-  await p.goto(base + "#th/timeline", { waitUntil: "domcontentloaded" });
+  await p.goto(base + hash, { waitUntil: "domcontentloaded" });
   await p.waitForFunction(() => window.TSAP && window.TSAP.records && window.TSAP.records.length > 0 && window.OSAP_TODAY, null, { timeout: 90000 });
   await p.waitForTimeout(1500);
   /* the ring is drawn on the map's canvas: count the circles in the See on map pane */
@@ -119,6 +119,34 @@ const inView = (id) => {
     }
   }
   ok(!errors.length, "desktop: no page errors" + (errors.length ? ": " + errors[0] : ""));
+  await ctx.close();
+}
+{ /* World page, desktop (QA note 20 Dec 2026, World > Timeline on a 1280 x 551 Windows screen: "I clicked See on map and nothing
+     happened"): a story there names no place but came from one country's coverage, so the map goes to that country and says so */
+  const { ctx, p, errors } = await open(false, "#ww/timeline", { width: 1280, height: 551 });
+  const s = await p.evaluate(() => { const r = window.TSAP.records.find((x) => x.news && (x.lat == null || !isFinite(x.lat)) && x.scc); return r ? { id: r.id, cc: r.scc } : null; });
+  ok(!!s, "world: a news story with no place carries its country" + (s ? " (" + s.cc + ")" : ""));
+  if (s) {
+    await p.evaluate((id) => { if (window.OSAP_TODAY.isOpen()) window.OSAP_TODAY.hide(); window.TSAP.setView("timeline"); window.TSAP.select(id, true); }, s.id);
+    await p.waitForTimeout(1200);
+    const btn = p.locator("#tl-pkg .pkghead [data-seemap]");
+    ok(await btn.count() === 1, "world: the report shows the See on map button");
+    if (await btn.count()) {
+      ok(/No exact place/.test(await btn.getAttribute("title")), "world: its title says it shows the story's country");
+      const z0 = await p.evaluate(() => { __asapMap.setView([20, 0], 2, { animate: false }); return __asapMap.getZoom(); });
+      await btn.click(); await p.waitForTimeout(1500);
+      const v = await p.evaluate((cc) => { const b = window.ASAP_WORLD.find((w) => w.id === cc).bounds, c = [(b[0][0] + b[1][0]) / 2, (b[0][1] + b[1][1]) / 2];
+        return { inView: __asapMap.getBounds().contains(c), z: __asapMap.getZoom() }; }, s.cc);
+      ok(v.inView && v.z > z0, `world: the map moved to the story's country (zoom ${z0} -> ${v.z})`);
+      ok(await p.evaluate(() => /No exact place given/.test((document.querySelector(".leaflet-popup .qcard") || {}).textContent || "")), "world: the info box says no exact place, showing the country");
+      ok(await p.evaluate(() => !document.getElementById("tl-pkg").hidden), "world: the report stays open");
+    }
+  }
+  /* a World story with neither a place nor a country has nothing to show, so no button */
+  ok(await p.evaluate(() => { const r = window.TSAP.records.find((x) => (x.lat == null || !isFinite(x.lat)) && !x.scc && !x.xcc); if (!r) return true;
+    window.TSAP.select(r.id, true); return new Promise((res) => setTimeout(() => res(!document.querySelector("#tl-pkg:not([hidden]) .pkghead [data-seemap]")), 900)); }),
+    "world: no See on map button when a story has no place and no country");
+  ok(!errors.length, "world: no page errors" + (errors.length ? ": " + errors[0] : ""));
   await ctx.close();
 }
 await browser.close(); server.close();
