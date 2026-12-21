@@ -14,7 +14,7 @@
      3D view as they are when it opens. Tapping one shows its popup; "Show in 2D" goes back and opens it there. Display only:
      nothing here writes to records, and your marks stay in this browser.
    - A north arrow sits on its own in the top-left corner of the 2D map (the flat map is always north-up), so a screenshot of
-     the map shows north.
+     the map shows north. Under it a "Tilt" button opens the 3D view, so the view angle is one tap from the flat map.
    - The scale bar (2D: bottom right, clear of the Legend; 3D: bottom left) follows the Measure unit (km, mi or nm, remembered on this device as
      "osap-meas-unit"); tap it to change the unit. */
 (function () {
@@ -188,6 +188,22 @@
     onAdd: function () { var d = L.DomUtil.create("div", "o3n-ctl leaflet-control"); d.innerHTML = NORTH; return d; }
   });
   new NorthCtl().addTo(map);
+  /* a Tilt button right under the north arrow: the flat map cannot tilt, so it opens the 3D view at your saved angle, where
+     the Tilt slider, two fingers dragged up or down, or right-drag set the view angle and Flat looks straight down again.
+     Shane 2026-11-07: "I want to be able to adjust the angle of view on the map". With the classic controls the "3D" button
+     there does the same, so this one shows with the toolbar only. */
+  var TILT_ICON = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 19h18l-4-9H7z"/><path d="M7.5 15h9M9 12h6" opacity=".55"/><path d="M12 3v4M10 5l2-2 2 2"/></svg>';
+  var TiltCtl = L.Control.extend({
+    options: { position: "topleft" },
+    onAdd: function () {
+      var d = L.DomUtil.create("div", "o3t-ctl leaflet-control");
+      d.innerHTML = '<button type="button" title="Tilt the map: opens the 3D view at your view angle" aria-label="Tilt the map (3D view)">' + TILT_ICON + "<span>Tilt</span></button>";
+      L.DomEvent.disableClickPropagation(d); L.DomEvent.disableScrollPropagation(d);
+      d.firstChild.addEventListener("click", function (e) { e.preventDefault(); open3d(); });
+      return d;
+    }
+  });
+  new TiltCtl().addTo(map);
   function drawScale() {
     var s = map.getSize(), y = s.y / 2, a = map.containerPointToLatLng([s.x / 2 - 50, y]), b = map.containerPointToLatLng([s.x / 2 + 50, y]);
     var h = scaleHtml(map.distance(a, b) / 100, scaleMax());
@@ -551,7 +567,8 @@
       '<button type="button" class="o3-b o3-ex" title="Relief: how strongly hills and valleys are raised"></button>' +
       '<button type="button" class="o3-b o3-bld" title="3D buildings (Overture Maps). They appear when you zoom in close; gray ones have no recorded height and are drawn at an estimate" aria-label="3D buildings">' + BLD_ICON + "</button>" +
       '<button type="button" class="o3-crb" aria-expanded="false" aria-label="Map credits" title="Map credits">i</button></div>' +
-      '<div class="o3-tilt"><label>Tilt <input type="range" min="0" max="85" step="1" aria-label="View angle (tilt)"></label><output></output></div>' +
+      '<div class="o3-tilt"><label>Tilt <input type="range" min="0" max="85" step="1" aria-label="View angle (tilt)"></label><output></output>' +
+      '<button type="button" class="o3-flat" title="Look straight down, keeping the way the view faces">Flat</button></div>' +
       '<div class="o3-cr" hidden></div>' +
       '<div class="o3s o3-scale" role="button" tabindex="0" title="Map scale. Tap to change the unit (km, mi, nm)"></div>';
     ["click", "dblclick", "mousedown", "pointerdown", "touchstart", "wheel", "contextmenu", "keydown"].forEach(function (t) { box.addEventListener(t, function (e) { e.stopPropagation(); }); });
@@ -680,6 +697,7 @@
       });
       tilt.addEventListener("input", function () { gl.setPitch(+tilt.value); });
       tilt.addEventListener("change", function () { savePrefs({ pitch: +tilt.value }); });
+      box.querySelector(".o3-flat").addEventListener("click", function () { gl.easeTo({ pitch: 0, duration: 500 }); });
       box.querySelector(".o3-cmp").addEventListener("click", function () { gl.easeTo({ bearing: 0, pitch: 0, duration: 600 }); });
       /* turn buttons: 15° a press, from where the view faces now (a turn still easing counts from where it will end) */
       var bTo = null;
@@ -914,6 +932,13 @@
     "#o3d .o3-bld{display:flex;align-items:center;justify-content:center;color:#adb5bd}#o3d .o3-bld.on{color:#fff;background:#1c7ed6}" +
     "#o3d .o3-tilt{position:absolute;left:8px;bottom:38px;z-index:2;display:flex;align-items:center;gap:6px;background:rgba(20,24,28,.86);color:#f1f3f5;border-radius:10px;padding:6px 10px;font:600 12.5px/1 system-ui,sans-serif}" +
     "#o3d .o3-tilt label{display:flex;align-items:center;gap:8px}#o3d .o3-tilt input{width:130px;accent-color:#15aabf;margin:0;height:28px}#o3d .o3-tilt output{min-width:30px;text-align:right;font-variant-numeric:tabular-nums}" +
+    "#o3d .o3-flat{height:32px;min-width:44px;margin-left:4px;border:0;border-radius:8px;background:#343a40;color:#f1f3f5;font:600 12.5px/1 system-ui,sans-serif;cursor:pointer;padding:0 10px}" +
+    "#o3d .o3-flat:active{background:#0b7285}#o3d .o3-flat:focus-visible{outline:2px solid #4dabf7;outline-offset:1px}" +
+    /* the flat map's Tilt button, under the north arrow (toolbar layout only; the classic controls have their own 3D button) */
+    ".o3t-ctl{display:none}html.atak #map .o3t-ctl{display:block}" +
+    ".o3t-ctl button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;width:44px;height:44px;padding:0;border:0;border-radius:8px;background:rgba(255,255,255,.9);color:#212529;box-shadow:0 1px 4px rgba(0,0,0,.25);cursor:pointer;font:700 10px/1 system-ui,sans-serif}" +
+    ".o3t-ctl button:focus-visible{outline:2px solid #1a73e8;outline-offset:2px}" +
+    "html[data-map=dark] .o3t-ctl button,html[data-map=grey] .o3t-ctl button{background:rgba(20,24,28,.85);color:#e9ecef}" +
     "#o3d .o3-scale{position:absolute;left:8px;bottom:84px;z-index:2}" +
     "#o3d .o3-crb{width:22px;height:22px;border-radius:50%;border:0;background:rgba(255,255,255,.85);color:#212529;font:italic 700 13px/22px Georgia,serif;cursor:pointer;padding:0}" +
     "#o3d .o3-cr{position:absolute;left:62px;right:70px;top:8px;z-index:3;background:rgba(255,255,255,.95);color:#343a40;border-radius:6px;padding:5px 8px;font:11px/1.35 system-ui,sans-serif}#o3d .o3-cr[hidden]{display:none}" +
@@ -931,7 +956,7 @@
     "#o3d .o3-nr{color:#868e96}#o3d .o3-bn{font-size:11.5px;color:#868e96;overflow-wrap:anywhere}" +
     "#o3d .o3-pop h3{font-size:14px;margin:4px 0}#o3d .o3-pop p{margin:6px 0}#o3d .o3-pop .o3-pc .atk-pb{display:none}" +
     "#o3d .o3-go{margin-top:6px;min-height:34px;padding:0 12px;border:0;border-radius:8px;background:#0b7285;color:#fff;font:600 13px/1 system-ui,sans-serif;cursor:pointer}" +
-    "@media (max-width:700px){#o3d .o3-tilt{padding:6px 8px;gap:4px}#o3d .o3-tilt label{gap:6px}#o3d .o3-tilt input{width:84px}}";
+    "@media (max-width:700px){#o3d .o3-tilt{padding:6px 8px;gap:4px}#o3d .o3-tilt label{gap:6px}#o3d .o3-tilt input{width:76px}#o3d .o3-flat{padding:0 8px}}";
   D.head.appendChild(st);
 
   /* turn the map: to a heading (to: true) or by some degrees from where it faces now. The flat map cannot turn, so the
