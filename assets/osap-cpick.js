@@ -62,7 +62,7 @@
       if (o.disabled && !o.value) return;
       var v = o.value, g = o.parentNode && o.parentNode.tagName === "OPTGROUP" ? o.parentNode : null;
       if (!EN.has(o)) EN.set(o, o.textContent);
-      var kind = /^cf:/.test(v) ? "conflict" : /^st:/.test(v) ? "state" : v.charAt(0) === "@" ? "action" : "country";
+      var kind = /^cf(sub)?:/.test(v) ? "conflict" : /^st:/.test(v) ? "state" : v.charAt(0) === "@" ? "action" : "country";
       var name = bare(o.textContent), en = bare(EN.get(o)), c = kind === "country" ? english(v) : null;
       var terms = [name], codes = [];
       if (en && en !== name) terms.push(en);

@@ -7734,7 +7734,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
         return '<div class="dsgrp">' + esc(g[0]) + "</div>" + g[1].map(function (x, i) {
           var box = x.view ? '<span class="dsnobox" title="A view of its own, not a map data set"></span>' :
             '<label class="dstick" title="Show ' + esc(x.name) + ' on the map"><input type="checkbox" data-ds="' + esc(x.id) + '"' + (DS[x.id] ? " checked" : "") + ' aria-label="Show ' + esc(x.name) + ' on the map"></label>';
-          return (nat && i === fi ? dxRows : "") + '<div class="dsrow">' + box + '<button type="button" class="dsname" data-dsopen="' + esc(x.id) + '" aria-pressed="' + (x.id === openId) + '" title="Open ' + esc(x.name) + '">' +
+          return (nat && i === fi ? dxRows : "") + '<div class="dsrow">' + box + '<button type="button" class="dsname" data-dsopen="' + esc(x.id) + '" aria-pressed="' + (x.id === openId) + '" title="' + (cfOpen && x.id === openId ? "Close " + esc(x.name) + ", back to " + esc(C.name) : "Open " + esc(x.name)) + '">' +
             "<span>" + esc(x.name) + "</span></button></div>";
         }).join("") + (nat && fi >= g[1].length ? dxRows : "") + xs.filter(function (x) { return x.group === g[0]; }).map(function (x) {
           /* a view other modules add to a group (History of violence): its map tick and its name, which opens its window */

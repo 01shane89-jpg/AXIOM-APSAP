@@ -80,6 +80,10 @@
     "#cf-rail .cfpick{margin:0 0 4px;color:var(--ink)}#cf-rail .cfpick button{font:inherit;color:var(--accent);background:none;border:0;padding:0;cursor:pointer;text-decoration:underline}" +
     "#cf-rail #cf-layers-x:empty{display:none}#cf-rail #cf-layers-x{margin:8px 0 4px;padding-top:8px;border-top:1px solid var(--line-soft)}#cf-rail #cf-layers-x h4{font-size:12px;margin:0 0 4px;color:var(--muted)}",
     "@media (max-width:640px){#cf-rail .cfk{grid-template-columns:repeat(2,minmax(0,1fr))}}",
+    // the way back to the country (cf-back), and the open conflict's Data sets row closing it when tapped again
+    "#cf-back{font:inherit;font-size:13px;font-weight:600;color:var(--accent);background:none;border:1px solid var(--line);border-radius:999px;padding:3px 10px 3px 8px;margin-right:8px;cursor:pointer;white-space:nowrap;vertical-align:middle}",
+    "#cf-back:hover,#cf-back:focus-visible{border-color:var(--accent);background:var(--surface2)}#cf-back[hidden]{display:none}html.phone #cf-back{font-size:12px;padding:2px 8px 2px 6px;margin-right:6px}",
+    "#ml-ds .dsname[aria-pressed=true][data-dsopen^='cf-']::after{content:'\\2715';font-size:13px}",
     // analyst review: status tags and the confirm / reject buttons of the review queue
     ".tag.vok{border-color:#1F8A4C!important;color:#1F8A4C!important;font-weight:600}.tag.vno{border-color:var(--bad,#C0392B)!important;color:var(--bad,#C0392B)!important}.tag.vsent{border-style:dashed!important}" +
     "#cf-rail .cfrv{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:5px 0 0}#cf-rail .cfrv button,#cf-rail .cfrv select{font:inherit;font-size:12px;padding:3px 9px;min-height:28px;border:1px solid var(--line);border-radius:4px;background:var(--surface);color:var(--ink);cursor:pointer}" +
@@ -638,7 +642,9 @@
       var ph = D.getElementById("ph-view");
       if (ph && !ph.querySelector('option[value="cf-' + c.id + '"]')) { var o = D.createElement("option"); o.value = "cf-" + c.id; o.textContent = c.short || c.name; ph.insertBefore(o, ph.options[2] || null); }
     });
-    hideAbsorbed();
+    hideAbsorbed(); syncBack();
+    var pc = D.getElementById("ph-country");
+    if (pc && !pc.__cfsub) { pc.__cfsub = 1; pc.addEventListener("change", onPicker, true); }
   }
   function addMenu() {
     var cseg = D.getElementById("country-seg"); if (!cseg || cseg.querySelector(".cdrop.cfdrop") || !IDX) return;
@@ -679,6 +685,62 @@
     if ((String(q) ? "?" + q : "") === location.search) location.reload();
   }
 
+  /* ---------- the way back to the country (owner 2026-10-20: hard to move between the Deep South view and plain Thailand) ----------
+     While a conflict tab is open: a "‹ Thailand" link sits before the header title, and the country picker names the tab as a
+     sub-area of its country ("Thailand › Deep South"). Picking the plain country in the picker, tapping the link, or tapping the
+     open conflict's row in Data sets again closes the tab and gives back the view that was open before it; picking a sub-area
+     opens that tab. */
+  function leave() {
+    if (!active) return;
+    var m = absorbed(), ok = function (v) { return v && !/^cf-/.test(v) && !m[v]; };
+    var v = saved && ok(saved.view) ? saved.view : "timeline";
+    var b = D.querySelector('#view-seg button[data-view="' + v + '"]') ||
+      Array.prototype.filter.call(D.querySelectorAll("#view-seg button[data-view]"), function (x) { return ok(x.getAttribute("data-view")) && x.style.display !== "none"; })[0];
+    if (b) b.click(); else deactivate();
+    if (active) deactivate();
+    syncBack();
+  }
+  function syncBack() {
+    var h1 = D.getElementById("hdr-title"), bk = D.getElementById("cf-back");
+    if (h1 && !bk) {
+      bk = D.createElement("button"); bk.type = "button"; bk.id = "cf-back";
+      bk.addEventListener("click", function (e) { e.preventDefault(); e.stopPropagation(); leave(); });
+      h1.parentNode.insertBefore(bk, h1);
+    }
+    if (bk) {
+      var n = cname(cc()); bk.hidden = !active;
+      bk.textContent = "\u2039 " + n; bk.title = "Back to the " + n + " view"; bk.setAttribute("aria-label", "Back to the " + n + " view");
+    }
+    var pc = D.getElementById("ph-country"); if (!pc) return;
+    var here = conflictsHere(), c = cc(), co = pc.querySelector('option[value="' + c + '"]');
+    Array.prototype.forEach.call(pc.querySelectorAll("option.cfsub"), function (o) { if (!here.some(function (x) { return o.value === "cfsub:" + x.id; })) o.remove(); });
+    if (!co) return;
+    var after = co;
+    here.forEach(function (x) {
+      var o = pc.querySelector('option.cfsub[value="cfsub:' + x.id + '"]');
+      if (!o) { o = D.createElement("option"); o.className = "cfsub"; o.value = "cfsub:" + x.id; }
+      o.textContent = cname(c) + " \u203A " + (x.short || x.name);
+      if (after.nextSibling !== o) after.parentNode.insertBefore(o, after.nextSibling);
+      after = o;
+    });
+    var want = active && pc.querySelector('option.cfsub[value="cfsub:' + active + '"]') ? "cfsub:" + active : c;
+    var wo = pc.querySelector('option[value="' + want + '"]');
+    // the picker button over the drop-down (assets/osap-cpick.js) relabels on a "selected" attribute change; a value set alone
+    // fires nothing
+    // with no tab open only a stale sub-area is put back to the country: a US state (st:CO) or other choice stays as it is
+    if (!active && !/^cfsub:/.test(pc.value)) wo = null;
+    if (wo && pc.value !== want) { Array.prototype.forEach.call(pc.querySelectorAll("option[selected]"), function (o) { o.defaultSelected = false; }); wo.defaultSelected = true; pc.value = want; }
+  }
+  D.addEventListener("click", function (e) {
+    var o = active && e.target.closest && e.target.closest('#ml-ds [data-dsopen="cf-' + active + '"]'); if (!o) return;
+    e.preventDefault(); e.stopImmediatePropagation(); leave();
+  }, true);
+  function onPicker(e) {
+    var pc = e.target, v = pc.value;
+    if (/^cfsub:/.test(v)) { e.stopImmediatePropagation(); var id = v.slice(6); if (active !== id) activate(id); syncBack(); return; }
+    if (v === cc() && active) { e.stopImmediatePropagation(); leave(); }
+  }
+
   /* ---------- switching in and out ---------- */
   function onSeg(e) {
     var b = e.target.closest && e.target.closest("button[data-view]"); if (!b) return;
@@ -691,7 +753,8 @@
     if (back) Array.prototype.forEach.call(D.querySelectorAll("#view-seg button"), function (x) { x.setAttribute("aria-selected", x === b ? "true" : "false"); });
   }
   function activate(id) {
-    var c = byId(id); if (!c) return;
+    // only this country's conflicts open here; another country's opens on its own page (open())
+    var c = byId(id); if (!c || !conflictsHere().some(function (x) { return x.id === id; })) return;
     var seg = D.getElementById("view-seg"), h1 = D.getElementById("hdr-title"), src = D.getElementById("hdr-src");
     if (!active) {
       var sel = seg.querySelector('button[aria-selected="true"]');
@@ -713,6 +776,7 @@
       if (active !== id) return;
       rail().innerHTML = '<div class="sec"><h2>' + esc(c.name) + '</h2><p class="cfbad">This conflict’s data could not be loaded (' + esc(e.message) + "). It is written by the refresh job; try again after the next refresh.</p></div>";
     });
+    syncBack();
     D.dispatchEvent(new Event("osap:view"));
   }
   function deactivate() {
@@ -724,7 +788,7 @@
       if (h1) h1.textContent = saved.h1; if (src) src.textContent = saved.src;
       try { history.replaceState(null, "", location.pathname + location.search + "#" + (cc() === "th" ? "" : cc() + "/") + saved.view); } catch (e) {}
     }
-    saved = null;
+    saved = null; syncBack();
   }
   function rail() {
     var r = D.getElementById("cf-rail");
@@ -1293,7 +1357,11 @@
     (W.OSAP_CONFLICTS ? Promise.resolve() : load("data/live/conflicts/index.js")).then(function () {
       IDX = W.OSAP_CONFLICTS; if (!IDX) return;
       addTabs(); addMenu();
-      var v = hashView(), m = absorbed(); if (/^cf-/.test(v) && byId(v.slice(3))) activate(v.slice(3)); else if (m[v] || m[D.documentElement.getAttribute("data-view")]) activate(m[v] || m[D.documentElement.getAttribute("data-view")]);
+      var v = hashView(), m = absorbed(), here = conflictsHere().map(function (x) { return "cf-" + x.id; });
+      /* the country chips and picker keep the open tab in the address when they switch country: a conflict that is not this
+         country's opens the country's own view instead (owner 2026-10-20: Malaysia showed Thailand's Deep South) */
+      if (/^cf-/.test(v) && here.indexOf(v) < 0) { try { history.replaceState(null, "", location.pathname + location.search + "#" + (cc() === "th" ? "" : cc() + "/") + "timeline"); } catch (e) {} v = "timeline"; }
+      if (/^cf-/.test(v) && byId(v.slice(3))) activate(v.slice(3)); else if (m[v] || m[D.documentElement.getAttribute("data-view")]) activate(m[v] || m[D.documentElement.getAttribute("data-view")]);
       // anything that still opens a taken-over layer (an alert, a saved link, the timeline) opens its conflict tab instead
       new MutationObserver(function () { var l = D.documentElement.getAttribute("data-view"), mm = absorbed(); if (mm[l] && active !== mm[l]) activate(mm[l]); })
         .observe(D.documentElement, { attributes: true, attributeFilter: ["data-view"] });
