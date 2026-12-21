@@ -334,6 +334,7 @@
 ["w1532364480",6.40361,-72.55638,"co",{"name":"PUESTO DE SALUD  SAN MATEO","amenity":"clinic","healthcare":"clinic","healthcare:speciality":"general","operator":"HOSPITAL SAN ANTONIO SOATA","operator:type":"public/government","opening_hours":"24/7"}],
 ["w1548741292",7.66369,-72.22305,"ve",{"name":"Ambulatorio de San Josecito","amenity":"clinic","healthcare":"hospital"}],
 ["w1561483549",7.08847,-73.08999,"co",{"name":"Puesto de Salud Jose A. Morales","amenity":"clinic","healthcare":"clinic","healthcare:speciality":"general"}],
+["w1577313250",7.91774,-72.44221,"ve",{"name":"CDI Daniel Carias","amenity":"clinic","healthcare":"community_health_worker","addr:city":"Parroquia Pedro María Ureña"}],
 ["w174859728",7.88163,-72.4972,"co",{"name":"Clínica Peñaranda","amenity":"hospital","emergency":"no"}],
 ["w199733866",7.60154,-72.60013,"co",{"amenity":"hospital"}],
 ["w204837487",6.01567,-73.67383,"co",{"name":"Hospital Regional de Vélez","amenity":"hospital","healthcare":"hospital","healthcare:speciality":"paediatrics;emergency;surgery;gynaecology;internal;maternity;general;radiology","emergency":"yes","operator":"Gobernación de Santander","operator:type":"government","contact:phone":"+57 607 6852973","website":"http://hospitalregionalvelez.gov.co/","contact:website":"https://www.esehospitalvelez-santander.gov.co/","addr:street":"Calle 11","addr:city":"Vélez"}],
