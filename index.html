@@ -431,7 +431,7 @@ html.briefing .noprint{display:none!important}html.briefing .bpage{box-shadow:no
    military reference in one column (two grid columns left the pages after the short column half empty) */
 html.briefing,html.briefing body{background:#fff!important}html.briefing .bpage.bmilref .bcols{display:block}}
 /* on touch screens an open brief or report is the page itself: the map and panels behind it are taken out of rendering and the report scrolls as the document, so pinch-zooming it stays cheap (zooming a fixed overlay over the live map ran iPhone Safari out of memory, which reloads the page back to the map) */
-@media screen and (hover:none),screen and (max-width:700px){html.briefing body>*:not(#brief):not(.bmeasure){display:none!important}html.briefing:root,html.briefing:root body{height:auto!important;overflow:visible!important}html.briefing #brief{position:relative;inset:auto;min-height:100vh;overflow:visible}}
+@media screen and (hover:none) and (max-width:767px),screen and (max-width:700px){html.briefing body>*:not(#brief):not(.bmeasure){display:none!important}html.briefing:root,html.briefing:root body{height:auto!important;overflow:visible!important}html.briefing #brief{position:relative;inset:auto;min-height:100vh;overflow:visible}}
 .bpage.breport{margin-top:14px}.breport .radv{border:1px solid #999;border-left-width:5px;padding:4px 8px;margin:8px 0}.breport .radv h3{margin:0 0 2px}.breport .radvl{font-size:1.15em}.breport .radvt{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0}.breport .radvi{border:1px solid #bbb;border-radius:3px;padding:0 5px;font-size:.92em}.breport .rdraft{margin:4px 0}
 .breport .rgrid{display:grid;grid-template-columns:1fr 1fr;gap:4px 14px}.breport .rgrid p{margin:0 0 3px}.breport .rgrid h4{margin:4px 0 1px;font-size:1em;color:#12324a}.breport .rnew{border-left:3px solid #2f6f9f;padding-left:6px}
 .breport .rt{display:inline-block;min-width:62px;text-align:center;padding:0 4px;border-radius:3px;font-weight:600;font-size:.92em;color:#111}
@@ -466,9 +466,9 @@ html.briefing,html.briefing body{background:#fff!important}html.briefing .bpage.
 .srcline{margin-left:auto;font-size:11.5px;color:var(--muted)}
 
 .shell{display:grid;grid-template-columns:1fr 372px;gap:0}
-@media (max-width:920px){.shell{grid-template-columns:1fr}}
+@media (max-width:767px){.shell{grid-template-columns:1fr}}
 #map{width:100%;height:calc(100svh - 64px);min-height:430px;background:var(--surface2)}
-@media (max-width:920px){#map{height:60svh;min-height:340px}}
+@media (max-width:767px){#map{height:60svh;min-height:340px}}
 /* a long-press on the map opens the action ring, not the iPhone Copy / Look Up / Translate bubble over a nearby label;
    text fields and pop-up text stay selectable */
 #map{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
@@ -478,7 +478,7 @@ html.briefing,html.briefing body{background:#fff!important}html.briefing .bpage.
   overflow-y:auto; max-height:calc(100svh - 64px);
   padding-block:0 28px; padding-inline:16px;
 }
-@media (max-width:920px){.rail{border-left:none;border-top:1px solid var(--line);max-height:none}}
+@media (max-width:767px){.rail{border-left:none;border-top:1px solid var(--line);max-height:none}}
 
 .sec{padding-block:16px;border-bottom:1px solid var(--line-soft)}
 .sec:last-child{border-bottom:none}
@@ -786,7 +786,7 @@ header .viewtabs button.stub[aria-selected="true"]{color:var(--ink)}
 .brand{display:inline-flex;align-items:center;gap:8px;font-family:"IBM Plex Mono",monospace;font-size:10.5px;font-weight:600;letter-spacing:.14em;color:var(--accent);text-transform:uppercase}
 #map{height:calc(100svh - var(--hdr-h,64px))}
 .rail{max-height:calc(100svh - var(--hdr-h,64px))}html:not(.phone) .rail{box-sizing:border-box}
-@media (max-width:920px){#map{height:60svh}.rail{max-height:none}}
+@media (max-width:767px){#map{height:60svh}.rail{max-height:none}}
 .tlf{display:grid;grid-template-columns:auto 1fr;gap:5px 9px;align-items:center;font-size:11.5px;color:var(--muted)}
 .tlf .mini{width:100%;min-width:0;box-sizing:border-box}
 .tlscope{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 8px}.tlscope[hidden]{display:none}.tlscope .obs{font-size:11.5px}
@@ -886,7 +886,7 @@ html.phone .rvlist{overflow:visible;padding:8px 0 12px}
 .shell.rv-list .rv>.pcol{display:none}
 /* narrower desktops keep both panels beside the map, a little narrower; Details starts folded to its strip in Split view */
 @media (max-width:1279px){.shell{--rvw:330px;--railw:330px}}
-@media (max-width:920px){.shell:not(.rv-split):not(.rv-list),.shell.rv-split,.shell.rv-list{grid-template-columns:1fr}.pcol{display:none!important}.shell.rv-col .rv>:not(.pcol),.shell.rail-col .rail>:not(.pcol){display:revert!important}}
+@media (max-width:767px){.shell:not(.rv-split):not(.rv-list),.shell.rv-split,.shell.rv-list{grid-template-columns:1fr}.pcol{display:none!important}.shell.rv-col .rv>:not(.pcol),.shell.rail-col .rail>:not(.pcol){display:revert!important}}
 html.phone .pcol{display:none!important}
 .fsctl a{font-size:17px;line-height:30px;text-decoration:none;color:var(--ink);background:var(--surface)}
 html.mapfull header,html.mapfull .rail,html.mapfull #rv,html.mapfull #rail-handle{display:none!important}
