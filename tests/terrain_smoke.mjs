@@ -523,6 +523,28 @@ function chmTiff() {
   const ph = await p.evaluate(() => { const e = document.getElementById("terrain"), r = e.firstElementChild.getBoundingClientRect(); return { top: r.top, h: r.height, vh: innerHeight, vis: window.OSAP_TERRAIN_ANALYSIS.state().stats.visible_pct }; });
   ok(ph.top >= ph.vh * 0.45 && ph.vis > 30, "phone: the panel takes the bottom half and the map stays usable above it " + JSON.stringify(ph));
   if (OUT) await p.screenshot({ path: OUT + "/terrain-phone.png" });
+  /* a way out (owner 2026-11-07 "no way to exit from viewshed"): the X Close button is on screen; closing leaves a bar on the
+     map to open the panel again or clear the result; Clear takes everything off; Esc closes the panel; a pick can be cancelled */
+  const xb = await p.evaluate(() => { const r = document.querySelector('#terrain [data-ts="close"]').getBoundingClientRect(); return { l: r.left, r: r.right, t: r.top, b: r.bottom, txt: document.querySelector('#terrain [data-ts="close"]').textContent }; });
+  ok(xb.l >= 0 && xb.r <= 360 && xb.t >= 0 && xb.b <= 740 && /\u2715\s*Close/.test(xb.txt), "phone: the X Close button is on screen " + JSON.stringify(xb));
+  await p.tap('#terrain [data-ts="close"]'); await p.waitForTimeout(200);
+  const ch = await p.evaluate(() => { const c = document.querySelector(".vschip"); return { panel: !document.getElementById("terrain").hidden, chip: !!c && !c.hidden, txt: c ? c.textContent : "", img: !!document.querySelector(".leaflet-vspane-pane img.vsimg") }; });
+  ok(!ch.panel && ch.chip && /Terrain viewshed on the map/.test(ch.txt) && /Open/.test(ch.txt) && /Clear/.test(ch.txt) && ch.img, "phone: Close hides the panel; the result stays with a bar to Open or Clear it " + JSON.stringify(ch));
+  if (OUT) await p.screenshot({ path: OUT + "/terrain-phone-closed.png" });
+  await p.tap('.vschip [data-vschip="open"]'); await p.waitForTimeout(200);
+  ok(await p.evaluate(() => !document.getElementById("terrain").hidden && document.querySelector(".vschip").hidden), "phone: Open on the bar brings the panel back");
+  await p.keyboard.press("Escape"); await p.waitForTimeout(150);
+  ok(await p.evaluate(() => document.getElementById("terrain").hidden && !document.querySelector(".vschip").hidden), "phone/keyboard: Esc closes the panel");
+  await p.tap('.vschip [data-vschip="clear"]'); await p.waitForTimeout(200);
+  ok(await p.evaluate(() => !document.querySelector(".leaflet-vspane-pane img") && window.OSAP_TERRAIN_ANALYSIS.state().marks === 0 && document.querySelector(".vschip").hidden && document.getElementById("terrain").hidden), "phone: Clear on the bar takes the viewshed off the map and the bar goes");
+  await p.evaluate(() => { window.OSAP_TERRAIN_ANALYSIS.open(); document.querySelector('#terrain [data-ts="pick"]').click(); }); await p.waitForTimeout(200);
+  const hn = await p.evaluate(() => { const h = document.querySelector(".vshint"); return { hint: !!h && !h.hidden, cancel: !!(h && h.querySelector('[data-vshint="cancel"]')) }; });
+  ok(hn.hint && hn.cancel, "phone: picking a point shows the tap hint with Cancel " + JSON.stringify(hn));
+  await p.tap('.vshint [data-vshint="cancel"]'); await p.waitForTimeout(200);
+  ok(await p.evaluate(() => !document.getElementById("terrain").hidden && document.querySelector(".vshint").hidden && !window.OSAP_TERRAIN_ANALYSIS.state().obs), "phone: Cancel stops picking and brings the panel back, nothing set");
+  await p.evaluate(() => document.querySelector('#terrain [data-ts="pick"]').click()); await p.waitForTimeout(150);
+  await p.keyboard.press("Escape"); await p.waitForTimeout(150);
+  ok(await p.evaluate(() => !document.getElementById("terrain").hidden && document.querySelector(".vshint").hidden), "phone/keyboard: Esc cancels a pick");
   ok(errors.length === 0, "phone: no page errors " + JSON.stringify(errors.slice(0, 3)));
   await ctx.close();
 }
