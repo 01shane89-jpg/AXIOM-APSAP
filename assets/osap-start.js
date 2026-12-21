@@ -38,6 +38,10 @@
   cover();
   var was = null;
   try { was = sessionStorage.getItem("osap-today"); if (was == null) { sessionStorage.setItem("osap-today", homeMap() ? "0" : "1"); } } catch (e) { return; }
+  /* opening on Today: the loading cover stays up until Today is drawn (assets/osap-today.js lets it go), so it fades straight
+     into Today instead of showing the bare map for a moment and then Today popping over it (owner 2026-11-05: "it flashes in
+     and out for a sec") */
+  try { if (sessionStorage.getItem("osap-today") === "1" && window.OSAP_BOOT && window.OSAP_BOOT.hold) window.OSAP_BOOT_TODAY = window.OSAP_BOOT.hold(); } catch (e) {}
   /* 3. "Use my location" (assets/osap-locate.js): when it is on, a fresh open with no country in the link starts on the
         person's own country (and US state), remembered as codes only in localStorage "osap-loc"; osap-locate.js then checks
         the live position once ("osap-loc-go") and moves the app if they have crossed a border since. */

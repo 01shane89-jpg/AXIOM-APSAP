@@ -811,13 +811,13 @@ export const KB = {
   {
    "id": "f:news-timeline",
    "src": "feature",
-   "title": "Master timeline and Alerts tab",
+   "title": "Timeline and Alerts tab",
    "area": "News and reports",
    "tier": "free",
    "tools": [
     "Reports"
    ],
-   "text": "Master timeline and Alerts tab. Where: Reports list > Timeline, Alerts."
+   "text": "Timeline and Alerts tab. Where: Reports list > Timeline, Alerts."
   },
   {
    "id": "f:news-detail",
