@@ -3,7 +3,7 @@
      its buttons press the page's own controls (Layers, Measure, Draw area, Watch, My work with What's new, Layout (not on a phone),
      Full screen), which stay in the page but out of sight, so nothing about how they work changes;
    - long-press anywhere on the map (right-click with a mouse) for a radial menu at that point: Measure from here, Route from
-     here, Drop a point, Save as NAI/TAI, Watch this area, Plans (Medical plan, Evacuate from here, DZSO sheet here, Site survey here or Dive plan here), Find LZ, Copy the grid;
+     here, Drop a point, Save as NAI/TAI, Watch this area, Plans (Medical plan, Evacuate from here, DZSO sheet here, Site survey here, Range survey here, Range card here or Dive plan here), Find LZ, Copy the grid;
    - a readout strip along the bottom of the map: the grid of the map centre (or the mouse), your own position when
      "Use my location" is on, a camera that saves a picture of the map with its grid, time and credits (assets/osap-mapshot.js,
      loaded on the first press), and a lock-on-me button that keeps the map on you until you pan it away;
@@ -122,7 +122,7 @@
        planning graphics kept on the map (assets/osap-draw.js) */
     ["draw", "Draw", I.pen, "Draw on the map for planning: lines, phase lines, boundaries, arrows, objectives, areas, range rings, sectors of fire, labels and control measure points"],
     /* every planning tool in one drop-down (owner 2026-11-01): medical, evacuation, flight, landing and drop zones, comms, terrain, weather */
-    ["plans", "Plans", I.plans, "Plans: medical plan, hospital assessment, dive plan, evacuation, flight plan, landing zones, DZSO, site survey, comms, terrain analysis, weather brief"],
+    ["plans", "Plans", I.plans, "Plans: medical plan, hospital assessment, dive plan, evacuation, flight plan, landing zones, DZSO, site survey, range survey, range card, comms, terrain analysis, weather brief"],
     /* its own button (owner 2026-10-02): the plan for the drawn area, or from the map centre when nothing is drawn */
     ["medplan", "Med plan", I.medic, "Medical plan: receiving hospitals, evacuation times and routes for the drawn area or the map center"],
     /* its own button next to Med plan (owner 2026-10-03, EPE decision 1): ways out from one point, with the analyst's P/A/C/E roles */
@@ -310,6 +310,9 @@
       [null, "Airborne"],
       ["dzso", "Drop zone (DZSO)", true],
       ["survey", "Site survey (DZ, HLZ, airfield)", true],
+      [null, "Ranges"],
+      ["range", "Range survey and SDZ", true],
+      ["rcard", "Range card", true],
       [null, "Comms and ground"],
       ["comms", "Comms planning", !!(cb && !cb.hidden), onView("comms")],
       ["terrain", "Terrain analysis (viewshed, line of sight)", !!W.OSAP_TERRAIN_ANALYSIS],
@@ -351,6 +354,8 @@
     else if (k === "lz") areaTool("lz");
     else if (k === "dzso") dzsoGo({});
     else if (k === "survey") surveyGo({});
+    else if (k === "range") rangeGo({ mode: "survey" });
+    else if (k === "rcard") rangeGo({ mode: "card" });
     else if (k === "dive") diveGo({});
     else if (k === "terrain") W.OSAP_TERRAIN_ANALYSIS.open();
     else if (k === "wxbrief") W.OSAP_WX.brief();
@@ -665,8 +670,22 @@
     D.head.appendChild(sc);
   }
   W.OSAP_DIVE_GO = diveGo;
+  /* the range survey (SDZ) and range card live in assets/osap-range.js, fetched the first time Plans > Range survey / Range card,
+     long-press > Plans, the Area menu or My places opens it. opts: { mode: "survey" | "card", at, id, name } */
+  var rgWait = null;
+  function rangeGo(opts) {
+    function go(Z) { Z.open(opts || {}); }
+    if (W.OSAP_RANGE && W.OSAP_RANGE.open) { go(W.OSAP_RANGE); return; }
+    if (rgWait) { rgWait.push(go); return; } rgWait = [go];
+    var sc = D.createElement("script"); sc.src = "assets/osap-range.js";
+    sc.onload = function () { var f = rgWait; rgWait = null; if (W.OSAP_RANGE && W.OSAP_RANGE.open) f.forEach(function (g) { g(W.OSAP_RANGE); }); };
+    sc.onerror = function () { rgWait = null; sc.remove(); toast("The range survey could not load. Check the connection."); };
+    D.head.appendChild(sc);
+  }
+  W.OSAP_RANGE_GO = rangeGo;
   (W.OSAP_AREA_TOOLS = W.OSAP_AREA_TOOLS || []).push({ id: "dive", label: "Dive plan (Navy dive tables)", point: true, run: function () { diveGo({}); } });
   (W.OSAP_AREA_TOOLS = W.OSAP_AREA_TOOLS || []).push({ id: "survey", label: "Site survey (DZ, HLZ, airfield)", point: true, run: function () { surveyGo({}); } });
+  (W.OSAP_AREA_TOOLS = W.OSAP_AREA_TOOLS || []).push({ id: "range", label: "Range survey and SDZ", point: true, run: function () { rangeGo({ mode: "survey" }); } });
   (W.OSAP_AREA_TOOLS = W.OSAP_AREA_TOOLS || []).push({ id: "dzso", label: "Drop zone (DZSO)", point: true, run: function () { dzsoGo({}); } });
   (W.OSAP_AREA_TOOLS = W.OSAP_AREA_TOOLS || []).push({ id: "lz", label: "Landing zones", run: function () { lzLoad(function (Z) { Z.area(); }); } });
 
@@ -680,7 +699,7 @@
   /* a tenth button, Clear, only while a map tool has something on the map */
   function radNow() { return clrDrawn().length ? RAD.concat([["clear", "Clear", I.x]]) : RAD; }
   function plansOpen(r, ll) {
-    var items = (W.OSAP_MEDPLAN ? [["medplan", "Med plan from here"]] : []).concat(W.OSAP_MEDPLAN && W.OSAP_MEDPLAN.hospital ? [["hosp", "Hospital assessment here"]] : [], [["evac", "Evacuate from here"], ["dzso", "DZSO sheet here"], ["survey", "Site survey here"], ["dive", "Dive plan here"], ["dwrings", "Range rings here"]], W.OSAP_WX && W.OSAP_WX.briefAt ? [["wxbrief", "Weather brief here"]] : []);
+    var items = (W.OSAP_MEDPLAN ? [["medplan", "Med plan from here"]] : []).concat(W.OSAP_MEDPLAN && W.OSAP_MEDPLAN.hospital ? [["hosp", "Hospital assessment here"]] : [], [["evac", "Evacuate from here"], ["dzso", "DZSO sheet here"], ["survey", "Site survey here"], ["range", "Range survey here"], ["rcard", "Range card here"], ["dive", "Dive plan here"], ["dwrings", "Range rings here"]], W.OSAP_WX && W.OSAP_WX.briefAt ? [["wxbrief", "Weather brief here"]] : []);
     pop.innerHTML = items.map(function (it) { return '<button type="button" role="menuitem" data-pk="' + it[0] + '">' + esc(it[1]) + "</button>"; }).join("");
     pop.hidden = false; pop._for = "plans"; pop._ll = ll;
     /* under the Plans button, kept inside the map */
@@ -741,6 +760,9 @@
     else if (k === "dzso") dzsoGo({ at: P });
     /* site survey (DZ, HLZ or airfield worksheet) centred on this point */
     else if (k === "survey") surveyGo({ at: P });
+    /* range survey (SDZ) or range card with this point as the firing position */
+    else if (k === "range") rangeGo({ mode: "survey", at: P });
+    else if (k === "rcard") rangeGo({ mode: "card", at: P });
     /* dive plan and dive medical plan for a dive site at this point */
     else if (k === "dive") diveGo({ at: P });
     /* one-page weather brief for this point and 25 km around it (assets/osap-weather.js) */

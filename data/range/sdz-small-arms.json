@@ -1,0 +1,28 @@
+{
+  "schema": "osap-sdz/1",
+  "source": {
+    "title": "USMC Range Safety Pocket Guide, Version 2.4 (August 2017), Chapter 4 small arms surface danger zone tables",
+    "excerpts": "MCO 3570.1C Range Safety (30 January 2012), joint with DA PAM 385-63 Range Safety",
+    "url": "https://quanticoshootingclub.com/sites/default/files/PDF%20FILES/USMC%20Range%20Safety%20Pocket%20Guide%20Version%202.4%20Aug%202017.pdf",
+    "doctrine": "DA PAM 385-63 Range Safety (16 April 2014), chapter 4, tables 4-1 to 4-23; https://home.army.mil/knox/application/files/1316/7768/3533/DA_Pam_385-63_Range_Safety_20140416.pdf",
+    "release": "US government publications, public",
+    "read": "2026-11-07, earth/water rows read twice from the guide's text, both reads agreed",
+    "dispersion": "Standard dispersion 5 degrees; may be reduced to 2 degrees for static fire from fixed positions, precision fire from stationary positions, or tripod/vehicle mounts with locked traverse and elevation, when the risk management worksheet approved by the range control officer says so (DA PAM 385-63 para 4-1d).",
+    "not_included": "Steel/concrete target rows (bigger ricochet figures), altitude rows, the batwing ricochet construction (Dist Y, Dist W, angles P and Q are shown as read but not drawn), explosive projectiles, other calibres. Use the table for those.",
+    "authority": "OSAP reads the table; it does not approve an SDZ. Range control approves the SDZ for a range."
+  },
+  "cols": ["x", "y", "w", "a", "p", "q", "vh"],
+  "col_names": { "x": "Distance X (m)", "y": "Distance Y (m)", "w": "Distance W (m)", "a": "Area A (m)", "p": "Angle P (deg)", "q": "Angle Q (deg)", "vh": "Ricochet vertical hazard (m)" },
+  "weapons": [
+    { "id": "9-m882", "cal": "9mm", "n": "9mm Ball M882 (pistol, SMG)", "table": "4-4", "media": "earth/water", "x": 1800, "y": 1077, "w": 158, "a": 100, "p": 23.10, "q": 15.80, "vh": 93 },
+    { "id": "556-m193", "cal": "5.56mm", "n": "5.56mm Ball M193", "table": "4-7", "media": "earth/water", "x": 3100, "y": 2004, "w": 458, "a": 100, "p": 35.20, "q": 23.10, "vh": 319 },
+    { "id": "556-m855", "cal": "5.56mm", "n": "5.56mm Ball M855 (M4, M16, M249)", "table": "4-7", "media": "earth/water", "x": 3437, "y": 2029, "w": 462, "a": 100, "p": 34.20, "q": 22.40, "vh": 325 },
+    { "id": "556-m856", "cal": "5.56mm", "n": "5.56mm Tracer M856", "table": "4-7", "media": "earth/water", "x": 3089, "y": 1607, "w": 355, "a": 100, "p": 32.80, "q": 23.20, "vh": 261 },
+    { "id": "762-m80", "cal": "7.62mm", "n": "7.62mm Ball M80 / M59, Tracer M62 / M276 (M240)", "table": "4-9", "media": "earth/water", "x": 4100, "y": 4073, "w": 1461, "a": 100, "p": 43.54, "q": 38.90, "vh": 706 },
+    { "id": "762-m118", "cal": "7.62mm", "n": "7.62mm Special Ball M118", "table": "4-9", "media": "earth/water", "x": 5288, "y": 4800, "w": 1545, "a": 100, "p": 43.81, "q": 38.73, "vh": 752 },
+    { "id": "50-m33", "cal": ".50 cal", "n": ".50 cal Ball M33, Tracer M17 (M2)", "table": "4-12", "media": "earth/water", "x": 6500, "y": 5211, "w": 1652, "a": 100, "p": 38.19, "q": 63.35, "vh": 901 },
+    { "id": "50-api", "cal": ".50 cal", "n": ".50 cal API M8 / M2, M20", "table": "4-12", "media": "earth/water", "x": 6100, "y": 5142, "w": 1659, "a": 100, "p": 40.80, "q": 69.60, "vh": 904 },
+    { "id": "12g-slug", "cal": "12 gauge", "n": "12 gauge slug, shot larger than 7 1/2", "table": "4-1", "media": "earth/water", "x": 1073, "y": 710, "w": 125, "a": 100, "p": 21.96, "q": 33.34, "vh": 136 },
+    { "id": "12g-shot", "cal": "12 gauge", "n": "12 gauge shot 7 1/2, 8, 9", "table": "4-1", "media": "earth/water", "x": 275, "y": null, "w": null, "a": null, "p": null, "q": null, "vh": null }
+  ]
+}

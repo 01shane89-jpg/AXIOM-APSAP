@@ -283,6 +283,22 @@ const click = (p, sel, timeout) => p.waitForSelector(sel, { state: "attached", t
     await click(p, '#srv [data-sv="pdf"]');
   });
   await p.evaluate(() => { const c = document.querySelector('#srv [data-sv="close"]'); if (c) c.click(); });
+  /* the range survey with its SDZ and the range card on the same record (assets/osap-range.js) */
+  await check("range", "Range survey (SDZ)", p, async () => {
+    await p.evaluate(() => window.OSAP_RANGE_GO({ mode: "survey", at: [14.9, 100.7], name: "PDF test range" }));
+    await p.waitForFunction(() => window.OSAP_RANGE && window.OSAP_RANGE.isOpen && window.OSAP_RANGE.isOpen() && window.OSAP_RANGE.state().tableLoaded, null, { timeout: 20000 });
+    await p.fill('#rng [data-o="surveyor"]', "Test surveyor, range NCO"); await p.dispatchEvent('#rng [data-o="surveyor"]', "change");
+    await p.fill('#rng [data-o="remarks"]', "A long remark about the range that should wrap inside its table cell and not run off the page. ".repeat(4)); await p.dispatchEvent('#rng [data-o="remarks"]', "change");
+    await click(p, '#rng [data-rg="tadd"][data-k="tgt"]');
+    await click(p, '#rng [data-rg="pdf"]');
+  });
+  await check("rangecard", "Range card", p, async () => {
+    await click(p, '#rng [data-rg="mode"][data-m="card"]');
+    await p.fill('#rng [data-o="weapon"]', "M240B"); await p.dispatchEvent('#rng [data-o="weapon"]', "change");
+    await click(p, '#rng [data-rg="tadd"][data-k="trp"]'); await click(p, '#rng [data-rg="tadd"][data-k="dead"]');
+    await click(p, '#rng [data-rg="pdf"]');
+  });
+  await p.evaluate(() => { const c = document.querySelector('#rng [data-rg="close"]'); if (c) c.click(); });
   await check("commsplan", "Comms plan (PACE)", p, async () => {
     await p.evaluate(() => document.querySelector('#view-seg [data-view="comms"]').click());
     await p.waitForFunction(() => window.OSAP_COMMSPLAN && document.querySelector(".cptabs"), null, { timeout: 20000 });

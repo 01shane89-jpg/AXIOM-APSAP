@@ -337,6 +337,9 @@ tests/dz_ground_evac_smoke.mjs
 # Site survey (DZ, HLZ, airfield): Plans / Area entries, Surveyed vs From sources, obstacles on the approach, save in My places,
 # map handles, PDF, DZ shared with the DZSO sheet, HLZ finder hand-over (assets/osap-survey.js)
 tests/survey_smoke.mjs
+# Range survey and range card: Plans / long-press / Area entries, SDZ from the table, what is mapped inside it, magnetic limits,
+# no SDZ without figures, save in My places, line of sight to TRPs, survey and card PDFs, phone (assets/osap-range.js)
+tests/range_smoke.mjs
 # Dive plan and dive medical plan: Plans / long-press / Area entries, Navy table reading, repetitive dive, marine forecast
 # calls, chambers (military/civilian and hours only where tagged), DAN lines, save, PDF, tables unreachable, phone (assets/osap-dive.js)
 tests/dive_smoke.mjs
