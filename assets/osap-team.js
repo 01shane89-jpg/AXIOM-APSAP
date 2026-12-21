@@ -26,6 +26,14 @@
      current state published under it, and a final sealed "moved" note under the old key (no new key inside), readable only by
      old members. The owner then sends the new links to those who stay.
    - Plan: creating or joining a team needs the Full plan (tools/tiers.mjs FEATURES.team); the owner always has Full.
+   - Safety check-in (opt-in, 2026-10-24): a member with an editor link can choose to take part, then tap "I'm safe" or
+     "Need help". The check-in is a sealed event under the team's key (its own name per device, so a newer one replaces the
+     older), carrying only the call sign, the state and the time, plus the position only if the member ticked "Include my
+     position" (asked from the browser at that tap, rounded to about 10 m, never kept on the device). Nothing is sent until
+     the member opts in and taps. Stopping sends a last "stopped" check-in so the old one leaves the lead's map. The team's
+     owner (the lead) sees each member's latest check-in in the team panel and, with a position, on the map (friend-frame
+     symbols, call sign labels, hollow after 6 hours). Anyone holding the team link could open check-ins, as with any team
+     item; OSAP's server never sees them. Viewers cannot check in: a check-in is signed with the team's signing key.
    - Relay content is hostile data: messages and events are size-capped, signatures and ids checked, payloads capped when
      unpacked, unit names and stores checked. Keys and links are never logged.
    window.OSAP_TEAM {open, create, join, syncNow, rekey, leave, status, list, wsHtml, syncHtml, core}. */
@@ -158,8 +166,28 @@
     }, Promise.resolve()).then(function () { return by; });
   }
 
+  /* safety check-ins: what a member sends, and what is taken from what came in. State "off" means the member stopped. */
+  var CI_STATES = ["safe", "help", "off"], CI_OLD = 6 * 3600000, CI_KEEP = 7 * 86400000;
+  function rnd(x) { return Math.round(x * 1e4) / 1e4; }
+  function okPos(lat, lon) { return typeof lat === "number" && typeof lon === "number" && isFinite(lat) && isFinite(lon) && Math.abs(lat) <= 90 && Math.abs(lon) <= 180; }
+  function checkinNote(call, state, at, pos) {
+    var n = { type: "checkin", v: 1, call: cleanCall(call), s: state, at: at };
+    if (state !== "off" && pos && okPos(+pos.lat, +pos.lon)) { n.lat = rnd(+pos.lat); n.lon = rnd(+pos.lon); }
+    return n;
+  }
+  function readCheckin(p, now) {
+    if (!C.plain(p) || p.type !== "checkin" || CI_STATES.indexOf(p.s) < 0) return null;
+    var at = +p.at; if (!isFinite(at) || at > now + 600000 || at < now - CI_KEEP) return null;
+    var o = { call: cleanCall(p.call) || "?", s: p.s, at: at };
+    if (p.s !== "off" && okPos(p.lat, p.lon)) { o.lat = rnd(p.lat); o.lon = rnd(p.lon); }
+    return o;
+  }
+  /* the symbol for a check-in on the lead's map */
+  function checkinSym(ci, now) { return now - ci.at > CI_OLD ? "tm_old" : ci.s === "help" ? "tm_help" : "tm_safe"; }
+
   var core = { encode: encode, decode: decode, viewerCode: viewerCode, linkFor: linkFor, newMaterial: newMaterial, teamKeys: teamKeys, cleanCall: cleanCall, cleanName: cleanName,
     stampBy: stampBy, capCheck: capCheck, movedNote: movedNote, isMoved: isMoved, shareText: shareText, localText: localText, okUnits: okUnits, pickSigned: pickSigned,
+    checkinNote: checkinNote, readCheckin: readCheckin, checkinSym: checkinSym, CI_OLD: CI_OLD,
     CAP: CAP, NBT: NBT, MAX_EVENT: MAX_EVENT, MAX_OPEN: MAX_OPEN, CALL_MAX: CALL_MAX };
 
   /* ================= the page ================= */
@@ -281,9 +309,9 @@
       return busy[id];
     }
     function run(t) {
-      var mat = decode(t.code), K, T, st, R = {}, fetched = {}, now = Date.now(), reached = 0, members = [], moved = false, memTag;
-      return teamKeys(mat).then(function (k) { K = k; return Promise.all([tags(K), C.dtag(K, "member/" + devId())]); }).then(function (x) {
-        T = x[0]; memTag = x[1];
+      var mat = decode(t.code), K, T, st, R = {}, fetched = {}, now = Date.now(), reached = 0, members = [], moved = false, memTag, ciTag, checkins = [];
+      return teamKeys(mat).then(function (k) { K = k; return Promise.all([tags(K), C.dtag(K, "member/" + devId()), C.dtag(K, "checkin/" + devId())]); }).then(function (x) {
+        T = x[0]; memTag = x[1]; ciTag = x[2];
         return Promise.all([loadState(K.pk), fetchAll(K)]);
       }).then(function (x) {
         st = x[0];
@@ -299,6 +327,7 @@
               Object.keys(S).forEach(function (uk) { if (C.newer(S[uk], R[uk])) R[uk] = S[uk]; });
             } else if (d === T.moved && isMoved(p)) moved = p.to === "case" ? "case" : true;
             else if (p.type === "member" && d !== memTag && typeof p.call === "string" && members.length < 60) members.push({ call: cleanCall(p.call) || "?", at: +p.at || 0 });
+            else if (p.type === "checkin" && checkins.length < 60) { var ci = readCheckin(p, now); if (ci) { ci.mine = d === ciTag; checkins.push(ci); } }
           });
         }));
       }).then(function () {
@@ -341,7 +370,8 @@
             return saveState(st).then(function () {
               var msg = !okR ? "The relays did not take this device's changes" + (res[0] && res[0].why ? " (" + res[0].why + ")" : "") + ". OSAP will try again." : "";
               LAST[t.id] = { at: Date.now(), ok: okR > 0, relays: okR, of: relays().length, sent: P.out.length, size: P.cap.total, full: P.cap.full && t.role === "e", big: P.big,
-                members: members.sort(function (a, b) { return b.at - a.at; }), changes: ch, msg: msg };
+                members: members.sort(function (a, b) { return b.at - a.at; }), checkins: checkins.sort(function (a, b) { return b.at - a.at; }), changes: ch, msg: msg };
+              seenHelp(t, checkins);
               sigs[t.id] = wsSig(t.ws);
               edit(t.id, function (x) { x.last = LAST[t.id].at; });
               if (ch.live) bar(ch.live);
@@ -436,8 +466,107 @@
         }).then(function (res) { told = res.some(function (r) { return r && r.ok >= 1; }); }, function () { told = false; });
       }).then(function () { return leave(id); }).then(function () { return { case: cs, told: told }; });
     }
+    /* ---------- safety check-in: opt-in, editors only, sent at once (not waiting for the next sync) ---------- */
+    function where() {
+      return new Promise(function (res) {
+        var g = navigator.geolocation; if (!g) { res(null); return; }
+        g.getCurrentPosition(function (p) { res({ lat: p.coords.latitude, lon: p.coords.longitude }); }, function () { res(null); }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 });
+      });
+    }
+    function checkIn(id, state) {
+      var t = team(id);
+      if (!t || t.closed) return Promise.reject(new Error("This team is closed."));
+      if (t.role !== "e") return Promise.reject(new Error("Viewer links cannot check in: a check-in is signed with the team's signing key, which only editor links carry."));
+      if (CI_STATES.indexOf(state) < 0) return Promise.reject(new Error("bad state"));
+      if (state !== "off" && !(t.safe && t.safe.on)) return Promise.reject(new Error("Turn on safety check-ins for this team first."));
+      var wantPos = state !== "off" && !!(t.safe && t.safe.pos), pos = null, K, now;
+      return (wantPos ? where() : Promise.resolve(null)).then(function (p) {
+        pos = p; return teamKeys(decode(t.code));
+      }).then(function (k) { K = k; return C.dtag(K, "checkin/" + devId()); }).then(function (tag) {
+        now = Date.now();
+        var note = checkinNote(t.call, state, now, pos);
+        return C.seal(K, tag, note).then(function (s) { return C.event(K, tag, s, Math.max(Math.floor(now / 1000), (sentAt[tag] || 0) + 1)); }).then(function (ev) {
+          return Promise.all(relays().map(function (u) { return C.relayPub(u, [ev], WAIT); })).then(function (res) {
+            if (!res.some(function (r) { return r && r.ok >= 1; })) throw new Error("The relays did not take the check-in. Check the connection and tap again.");
+            sentAt[tag] = ev.created_at;
+            edit(id, function (x) { x.safe = Object.assign({}, x.safe || {}, { last: { s: state, at: now, pos: !!note.lat } }); if (state === "off") x.safe.on = false; });
+            var L = LAST[id], me = { call: note.call || "?", s: state, at: now, mine: true };
+            if (note.lat != null) { me.lat = note.lat; me.lon = note.lon; }
+            if (L) L.checkins = [me].concat((L.checkins || []).filter(function (c) { return !c.mine; }));
+            paintMap(); render();
+            return { state: state, at: now, pos: note.lat != null, posAsked: wantPos };
+          });
+        });
+      });
+    }
+    /* the lead is told once per page when a member asks for help (a help check-in under 6 hours old) */
+    var helpSeen = {};
+    function seenHelp(t, list) {
+      if (!t.owner) return;
+      list.forEach(function (c) {
+        var k = t.id + "|" + c.call;
+        if (c.s === "help" && !c.mine && Date.now() - c.at < CI_OLD && helpSeen[k] !== c.at) toast(c.call + " asked for help (team " + t.name + ")");
+        helpSeen[k] = c.at;
+      });
+      paintMap();
+    }
+
+    /* ---------- the lead's map: each member's latest check-in with a position. The pop-up stays a pop-up (data-keep-pop): it
+       is the team's own message, not a report, so it does not open in the Report panel. ---------- */
+    var ciLayer = null, ciMk = {};
+    function stateWord(s) { return s === "help" ? "NEEDS HELP" : s === "off" ? "stopped checking in" : "SAFE"; }
+    /* markers are kept by team and call sign and changed in place, so a sync while the lead has a pop-up open does not close it */
+    function paintMap() {
+      var map = W.__asapMap, Lf = W.L; if (!map || !Lf) return;
+      if (!map.getPane("tmsafepane")) { map.createPane("tmsafepane"); map.getPane("tmsafepane").style.zIndex = 675; }
+      if (!ciLayer) ciLayer = Lf.layerGroup().addTo(map);
+      var now = Date.now(), S = W.OSAP_SYM, want = {};
+      cfg().teams.forEach(function (t) {
+        if (!t.owner || t.closed || (t.safe && t.safe.map === false)) return;
+        ((LAST[t.id] || {}).checkins || []).forEach(function (c) {
+          if (c.s === "off" || c.lat == null) return;
+          var id = t.id + "|" + c.call, k = checkinSym(c, now), lab = c.call + " " + (c.s === "help" ? "HELP" : "SAFE") + " " + ago(c.at), sig = [k, lab, c.lat, c.lon].join("|");
+          var pop = '<div data-keep-pop><b>' + esc(c.call) + "</b> · " + esc(stateWord(c.s)) + "<br>" + esc(when(c.at)) + " (" + esc(ago(c.at)) + ")<br>Team " + esc(t.name) + '<br><span style="color:var(--muted)">Your team member\'s own check-in, sent from their device; not a report. Hollow after 6 hours.</span></div>';
+          want[id] = 1;
+          var m = ciMk[id];
+          if (m && m.__sig === sig) return;
+          var icon = S && S.tag ? S.tag(k, lab, { cls: "tmci tmci-" + c.s }) : Lf.divIcon({ className: "tmci tmci-" + c.s, html: "<b>" + esc(lab) + "</b>" });
+          if (m) { m.setLatLng([c.lat, c.lon]); m.setIcon(icon); m.setPopupContent(pop); }
+          else { m = ciMk[id] = Lf.marker([c.lat, c.lon], { icon: icon, pane: "tmsafepane", keyboard: false, title: c.call, lgk: "tmsafe", lgl: "Team check-in" }).bindPopup(pop).addTo(ciLayer); }
+          m.__sig = sig;
+        });
+      });
+      Object.keys(ciMk).forEach(function (id) { if (!want[id]) { ciLayer.removeLayer(ciMk[id]); delete ciMk[id]; } });
+    }
+    function ciHtml(t) {
+      var L = LAST[t.id] || {}, sf = t.safe || {}, h = '<h3>Safety check-in</h3><div data-tm-ci>';
+      if (t.role !== "e") return h + '<p class="obs">Viewer links cannot check in: a check-in is signed with the team\'s signing key, which only editor links carry.</p></div>';
+      if (!sf.on) {
+        h += (t.owner ? "<p>Your own check-ins are off. Members who turn theirs on show below, and on your map when they include a position.</p>" :
+          "<p>Off. If you turn it on, you can tap <b>I'm safe</b> or <b>Need help</b> and the team's owner sees your call sign, the state and the time (on their map if you include your position). Nothing is sent until you tap.</p>") +
+          '<label class="tmchk"><input type="checkbox" data-tm-ci-pos' + (sf.pos ? " checked" : "") + "> Include my position with each check-in (asked only when you tap, rounded to about 10 m, not kept on this device)</label>" +
+          '<div class="mvbtns"><button type="button" class="refresh" data-tm-ci-on>Turn on safety check-ins</button></div>';
+      } else {
+        var last = sf.last && sf.last.s !== "off" ? "Your last check-in: <b>" + esc(stateWord(sf.last.s)) + "</b> " + esc(ago(sf.last.at)) + " (" + esc(when(sf.last.at)) + ")" + (sf.last.pos ? ", with position." : ", no position.") : "You have not checked in yet.";
+        h += '<div class="mvbtns tmci-btns"><button type="button" class="refresh tmci-safe" data-tm-ci="safe">I\'m safe</button><button type="button" class="tmci-hb" data-tm-ci="help">Need help</button></div>' +
+          '<p class="obs" data-tm-ci-last>' + last + "</p>" +
+          '<label class="tmchk"><input type="checkbox" data-tm-ci-pos' + (sf.pos ? " checked" : "") + "> Include my position (asked only when you tap, rounded to about 10 m)</label>" +
+          '<p><button type="button" class="mvlink" data-tm-ci-stop>Stop checking in</button> <i class="obs">(sends a last "stopped" check-in so yours leaves the map)</i></p>';
+      }
+      if (t.owner) {
+        var list = (L.checkins || []).filter(function (c) { return !c.mine; }), now = Date.now();
+        h += "<p><b>Team check-ins</b> (only members who turned it on)</p>" + (list.length ? "<ul data-tm-ci-list>" + list.map(function (c) {
+          return '<li class="tmci-row tmci-' + esc(c.s) + (now - c.at > CI_OLD ? " tmci-old" : "") + '"><span><b>' + esc(c.call) + "</b> " + esc(stateWord(c.s)) + '<i class="obs">' + esc(ago(c.at)) + " · " + esc(when(c.at)) + (c.s === "off" ? "" : c.lat != null ? " · on the map" : " · no position sent") + "</i></span>" +
+            (c.lat != null && c.s !== "off" ? '<button type="button" data-tm-ci-go="' + c.lat + "," + c.lon + '">Show</button>' : "") + "</li>";
+        }).join("") + "</ul>" : '<p class="obs">No check-ins yet. They show here after the next sync.</p>') +
+          '<label class="tmchk"><input type="checkbox" data-tm-ci-map' + (sf.map === false ? "" : " checked") + "> Show check-ins with a position on my map</label>";
+      }
+      return h + '<p class="obs">A check-in is sealed with the team\'s key like the team\'s items: anyone holding this team\'s link could open it, and OSAP\'s server never sees it. Only call signs are used.</p></div>';
+    }
+
     function leave(id) {
       var t = team(id); if (!t) return Promise.resolve();
+      if (t.safe && t.safe.on && t.role === "e" && !t.closed) checkIn(id, "off").then(null, function () {});
       var d = decode(t.code), c = cfg();
       c.teams = c.teams.filter(function (x) { return x.id !== id; }); saveCfg(c);
       delete LAST[id];
@@ -550,6 +679,7 @@
             (t.role === "v" ? '<p class="obs" data-tm-ro>You joined with a viewer link: you can see the team\'s items but cannot add or change them. Changes you make in this workspace stay on this device.</p>' : "") +
             (mem ? "<p>Editors seen: " + mem + "</p>" : "") +
             '<div class="mvbtns"><button type="button" class="refresh" data-tm-now' + (busy[t.id] ? " disabled" : "") + ">Sync now</button>" + (isAct || !wsName(t.ws) ? "" : '<button type="button" data-tm-sw>Open the team workspace</button>') + "</div>" +
+            ciHtml(t) +
             "<h3>Invite</h3>" +
             (t.role === "e" ? "<p>Editor link: can see, add, change and delete the team's items.</p>" + linkBox("e", t.code) : "") +
             "<p>Viewer link: can see the team's items, cannot change them.</p>" + linkBox("v", viewerCode(t.code)) +
@@ -582,7 +712,7 @@
     function val(sel) { var i = box.querySelector(sel); return i ? i.value : ""; }
     function fail(e) { say(String(e && e.message || e).slice(0, 200)); }
     D.addEventListener("click", function (e) {
-      var t = e.target, b = t.closest ? t.closest("[data-tm-share],[data-tm-open],[data-tm-list],[data-tm-paste-open],[data-tm-reload],[data-tm-later]") : null;
+      var t = e.target, b = t.closest ? t.closest("[data-tm-share],[data-tm-open],[data-tm-list],[data-tm-paste-open],[data-tm-reload],[data-tm-later],[data-tm-safe]") : null;
       if (b) {
         if (b.hasAttribute("data-tm-share")) openP("create", b.getAttribute("data-tm-share"));
         else if (b.hasAttribute("data-tm-open")) openP("team", b.getAttribute("data-tm-open"));
@@ -590,6 +720,7 @@
         else if (b.hasAttribute("data-tm-list")) openP("list");
         else if (b.hasAttribute("data-tm-reload")) W.location.reload();
         else if (b.hasAttribute("data-tm-later")) b.closest("#teambar").hidden = true;
+        else if (b.hasAttribute("data-tm-safe")) { var sid = b.getAttribute("data-tm-safe"); b.disabled = true; checkIn(sid, "safe").then(function () { toast("Checked in: SAFE"); render(); }, function (er) { toast(String(er && er.message || er).slice(0, 160)); }).then(function () { b.disabled = false; }); }
         return;
       }
       if (!box.contains(t)) return;
@@ -620,6 +751,20 @@
       }
       if (!tm) return;
       if (t.closest("[data-tm-now]")) { syncTeam(tm.id); return; }
+      if (t.closest("[data-tm-ci-pos]")) { var pc = t.closest("[data-tm-ci-pos]").checked; edit(tm.id, function (x) { x.safe = Object.assign({}, x.safe || {}, { pos: pc }); }); return; }
+      if (t.closest("[data-tm-ci-map]")) { var mc = t.closest("[data-tm-ci-map]").checked; edit(tm.id, function (x) { x.safe = Object.assign({}, x.safe || {}, { map: mc }); }); paintMap(); return; }
+      if (t.closest("[data-tm-ci-on]")) { var pb = box.querySelector("[data-tm-ci-pos]"), po = !!(pb && pb.checked); edit(tm.id, function (x) { x.safe = Object.assign({}, x.safe || {}, { on: true, pos: po }); }); UI.ok = "Safety check-ins are on for this team. Tap I'm safe or Need help when you want to check in."; UI.msg = ""; render(); return; }
+      if ((b = t.closest("[data-tm-ci-go]"))) { var ll = b.getAttribute("data-tm-ci-go").split(",").map(Number); closeP(); if (W.__asapMap) W.__asapMap.setView(ll, Math.max(W.__asapMap.getZoom(), 13)); return; }
+      if ((b = t.closest("[data-tm-ci],[data-tm-ci-stop]"))) {
+        var cs = b.hasAttribute("data-tm-ci-stop") ? "off" : b.getAttribute("data-tm-ci");
+        if (cs === "help" && !confirm("Send \"Need help\" to the team's owner with your call sign" + (tm.safe && tm.safe.pos ? " and position" : "") + "?")) return;
+        UI.ok = cs === "off" ? "Stopping…" : "Sending your check-in…"; UI.msg = ""; render();
+        checkIn(tm.id, cs).then(function (r) {
+          UI.ok = cs === "off" ? "Safety check-ins are off for this team." : "Checked in: " + stateWord(cs) + ", " + when(r.at) + (r.pos ? ", with position." : r.posAsked ? ". The position could not be found, so it was sent without one." : ".");
+          toast(cs === "off" ? "Check-ins off" : "Checked in: " + stateWord(cs)); render();
+        }, fail);
+        return;
+      }
       if (t.closest("[data-tm-sw]")) { if (W.OSAP_WS) W.OSAP_WS.switchTo(tm.ws); return; }
       if ((b = t.closest("[data-tm-copy]"))) { var k = b.getAttribute("data-tm-copy"); copy(linkFor(base(), k === "e" ? tm.code : viewerCode(tm.code)), k === "e" ? "Editor link" : "Viewer link"); return; }
       if (t.closest("[data-tm-setcall]")) { var c3 = cleanCall(val("[data-tm-call]")); if (!c3) { say("Type a call sign (up to 24 characters, not an email address)."); return; } edit(tm.id, function (x) { x.call = c3; }); put("osap-team-call", c3); UI.ok = "Call sign saved. It is shown on items you add from now on."; UI.msg = ""; render(); return; }
@@ -657,7 +802,8 @@
     function syncHtml(inTeam) {
       var L = cfg().teams;
       return '<section class="tmsy" data-tm-sync>' + (inTeam ? "" : "<h3>Team workspaces</h3>") +
-        (L.length ? "<ul>" + L.map(function (t) { return "<li><span><b>" + esc(t.name) + '</b> <i class="obs">' + esc(roleTxt(t)) + " · " + esc(wsName(t.ws) || "workspace deleted") + " · " + esc(t.closed ? movedTxt(t) : stateTxt(t)) + '</i></span><button type="button" data-tm-open="' + esc(t.id) + '">Open</button></li>'; }).join("") + "</ul>"
+        (L.length ? "<ul>" + L.map(function (t) { return "<li><span><b>" + esc(t.name) + '</b> <i class="obs">' + esc(roleTxt(t)) + " · " + esc(wsName(t.ws) || "workspace deleted") + " · " + esc(t.closed ? movedTxt(t) : stateTxt(t)) + '</i></span>' +
+          (t.safe && t.safe.on && t.role === "e" && !t.closed ? '<button type="button" class="refresh" data-tm-safe="' + esc(t.id) + '">I\'m safe</button>' : "") + '<button type="button" data-tm-open="' + esc(t.id) + '">Open</button></li>'; }).join("") + "</ul>"
           : '<p class="obs">No teams on this device. Share a workspace from My work &gt; Workspaces, or join with a link you were sent.</p>') +
         (allowed() ? '<div class="mvbtns"><button type="button" data-tm-paste-open>Join a team with a link or code</button></div>' : '<p class="obs">' + esc(UPGRADE) + "</p>") + "</section>";
     }
@@ -673,7 +819,8 @@
       "#teamdlg .mvwarn{border-left:3px solid #e8590c;padding:2px 10px}#teamdlg .mvlink{background:none;border:none;color:#1c7ed6;text-decoration:underline;cursor:pointer;font:inherit;padding:0}" +
       "#teamdlg .tmlink{display:flex;gap:6px;margin:4px 0 8px}#teamdlg .tmlink input{flex:1;min-width:0;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:14px}#teamdlg .tmlink button{flex:none}" +
       "#teamdlg .tmcap{display:flex;align-items:center;gap:8px;margin:6px 0}#teamdlg .tmbar{flex:1;height:8px;border-radius:4px;background:var(--surface2);overflow:hidden}#teamdlg .tmbar i{display:block;height:100%;background:#1c7ed6}" +
-      "#teamdlg .tmchk{display:flex;gap:8px;align-items:center;margin:6px 0;min-height:40px}#teamdlg .mvnote summary{cursor:pointer;font-weight:600;padding:6px 0}" +
+      "#teamdlg .tmchk{display:flex;gap:8px;align-items:center;margin:6px 0;min-height:40px}#teamdlg .tmci-btns button{min-height:48px;font-weight:600;padding:0 18px}" +
+      "#teamdlg .tmci-hb{border:2px solid #c92a2a;color:#c92a2a;background:var(--surface)}#teamdlg .tmci-row.tmci-help b{color:#c92a2a}#teamdlg .tmci-row.tmci-old{opacity:.65}#teamdlg .mvnote summary{cursor:pointer;font-weight:600;padding:6px 0}" +
       "#teamdlg ul,.tmsy ul{list-style:none;margin:4px 0;padding:0}#teamdlg li,.tmsy li{display:flex;align-items:center;gap:6px;padding:5px 0;border-top:1px solid var(--line-soft)}#teamdlg li>span,.tmsy li>span{flex:1;min-width:0;overflow-wrap:anywhere}" +
       "#teamdlg li i,.tmsy li i{font-style:normal;font-size:12px;display:block}.tmsy li button{min-height:38px}" +
       ".tmws{display:flex;align-items:center;gap:8px;margin:8px 0;padding:8px 10px;border:1px solid var(--line);border-radius:8px}.tmws>span{flex:1;min-width:0;overflow-wrap:anywhere}.tmws i{font-style:normal;font-size:12px;display:block}.tmws button{flex:none;min-height:38px}" +
@@ -682,7 +829,7 @@
     D.head.appendChild(css);
 
     W.OSAP_TEAM = { open: openP, close: closeP, create: create, join: join, syncNow: syncTeam, syncAll: syncAll, rekey: rekey, leave: leave, list: function () { return cfg().teams.map(function (t) { return { id: t.id, name: t.name, role: t.role, owner: !!t.owner, ws: t.ws, call: t.call, closed: !!t.closed }; }); },
-      status: function (id) { return { busy: !!busy[id], last: LAST[id] || null }; }, teamOf: function (ws) { var t = teamOfWs(ws); return t ? { id: t.id, name: t.name, role: t.role, closed: !!t.closed } : null; }, toCase: toCase,
+      status: function (id) { return { busy: !!busy[id], last: LAST[id] || null }; }, teamOf: function (ws) { var t = teamOfWs(ws); return t ? { id: t.id, name: t.name, role: t.role, closed: !!t.closed } : null; }, toCase: toCase, checkIn: checkIn, checkins: function (id) { return ((LAST[id] || {}).checkins || []).slice(); },
       link: function (id, kind) { var t = team(id), c = !t ? "" : kind === "e" ? (t.role === "e" ? t.code : "") : viewerCode(t.code); return c ? linkFor(base(), c) : ""; },
       wsHtml: wsHtml, tag: tag, syncHtml: function () { return syncHtml(false); }, allowed: allowed, core: core,
       /* the workspace side of a team sync, for team cases (assets/osap-cases.js): which stores are shared, a workspace's shared
