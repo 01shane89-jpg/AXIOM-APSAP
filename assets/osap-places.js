@@ -213,7 +213,14 @@
     return out;
   }
   /* switch a filed layer or data set on or off with its own control (the module's own listener does the rest) */
+  /* a Map overlays switch (not Weather, not the flood and fire pictures of the data set list) needs the Overlays plan, like the
+     toolbar's Overlays button: the tree asks before turning one on */
+  function lyPaid(el) {
+    if (!el || !el.closest("#ml-panel") || el.closest("#ml-extra, #ml-wx, #ml-ds")) return true;
+    return !(W.OSAP_TIER && W.OSAP_TIER.tool) || W.OSAP_TIER.tool("overlays");
+  }
   function setRef(x, on) {
+    if (x.kind === "ly" && on && !lyPaid(x.el)) return;
     if (x.kind === "ly") { if (x.el && x.el.isConnected && !x.el.disabled && x.el.checked !== !!on) x.el.click(); }
     else if (x.kind === "ds" && W.OSAP_DATASETS) W.OSAP_DATASETS.set(x.id, !!on);
   }
@@ -1026,7 +1033,7 @@
        assets/osap-draw.js) so what is saved lands in the folder the analyst picks */
     folderOptions: function (cur) { return folderOpts(read(), cur || ""); }, folderName: function (fid) { var f = byId(read())[fid]; return f ? f.name : ""; },
     /* switch a map layer by its tree key with its own switch (the desktop column's Map layers list) */
-    setLayer: function (key, on) { var x = layerRows().filter(function (r) { return r.key === key; })[0]; if (x && !x.el.disabled && x.el.checked !== !!on) x.el.click(); return !!x; }, layers: function () { return layerRows().map(function (x) { return { key: x.key, name: x.name, section: x.section, on: !!x.el.checked, off: !!x.el.disabled, locked: x.locked }; }); },
+    setLayer: function (key, on) { var x = layerRows().filter(function (r) { return r.key === key; })[0]; if (x && on && !lyPaid(x.el)) return false; if (x && !x.el.disabled && x.el.checked !== !!on) x.el.click(); return !!x; }, layers: function () { return layerRows().map(function (x) { return { key: x.key, name: x.name, section: x.section, on: !!x.el.checked, off: !!x.el.disabled, locked: x.locked }; }); },
     move: function (key, fid, from) { moveItem(key, fid, from); }, addRef: addRef, removeRef: removeRef, setColor: setColor, colorOf: colorOf, MAX_DEPTH: MAX_DEPTH,
     remove: function (id) { delFolder(id, false); },
     /* delete one saved item (pt:, rt:, ai: ... key) with the Undo bar, and undo it while the bar shows */
