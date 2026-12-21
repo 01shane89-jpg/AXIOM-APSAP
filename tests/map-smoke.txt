@@ -22,6 +22,8 @@ tests/area_proof_smoke.mjs
 tests/webpush.test.mjs
 # the plan's locked data files are not asked for (Free and Mid get no 402); Thailand's files load only for Thailand
 tests/locked_requests_smoke.mjs
+# signed out at iPad size: only the sign-in screen is built (no app script runs, no owner-only file asked for); signing in opens the app behind "Please wait while your data loads"
+tests/signin_first_smoke.mjs
 # opening the app never shows Today and then loads again over a tap on Go to map (run-out sign-in, new release)
 tests/start_reload_smoke.mjs
 # the first open on a device starts on World; returning users keep their last country (owner 2026-11-15)

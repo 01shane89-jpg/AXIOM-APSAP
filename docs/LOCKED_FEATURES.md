@@ -19,7 +19,7 @@ The code's copy of this list is `tools/locked.mjs`, and `tests/locked.test.mjs` 
 - **Pictures of the screen.** A QA note's screenshot leaves every owner-only pane, panel, legend line and pop-up out (`LOCKED_HIDE` in `assets/osap-tier.js`). The map picture (camera on the map's readout strip, `assets/osap-mapshot.js`) uses the same list: an owner-only layer is in the picture only on an account that can show it (the server sent it the layer), with a red "Owner-only layers shown. Do not share or publish." line in the caption and a "Leave out owner-only layers" box; for anyone else the list is always left out. The picture is made on the device and sent nowhere. `tests/mapshot_smoke.mjs` checks both.
 - **Data is sealed before it leaves the job.** Each locked job encrypts its outputs and state with the owner key (`tools/seal_owner.mjs`, format `tools/seal_lib.mjs`). The repository, its `live-*` branches and GitHub Pages are public, so they only ever hold ciphertext. The public half of the key is `tools/owner-key.json`. The private half exists only as `OSAP_OWNER_KEY`, in the Netlify environment and in the GitHub Actions secrets.
 - **Serving.** `netlify/edge-functions/osap-locked.js` serves `/locked/<branch>/<file>` and the locked app files, and `netlify/edge-functions/osap-data.js` serves the locked `data/` paths. Both open files for the owner only.
-- **The page.** A locked app file is never sent to anyone else, so its layer, tools, Watch alerts and pop-ups never appear for them. The service worker never saves locked files (`OWNER_ONLY` in `sw.js`).
+- **The page.** A locked app file is never sent to anyone else, so its layer, tools, Watch alerts and pop-ups never appear for them. The service worker never saves locked files (`OWNER_ONLY` in `sw.js`). `index.html` loads each locked app file with `OSAP_LOCKED_TAG("assets/…")`, never a plain `<script src>` tag, so a signed-out start (which shows only the sign-in screen) never asks for one, not even through the browser's look-ahead (21 Dec 2026, `tests/signin_first_smoke.mjs`).
 - **Not used in public outputs.** The public Sensor picture beside strike reports no longer pairs GPS interference or ships gone quiet with reports. The open-data layer no longer carries OSAP's own GPS interference map. Today cards, share pictures and reels must not use locked features.
 
 ## The list
@@ -121,7 +121,7 @@ These are under the "more than awareness" rule. owner will rule on each one befo
 ## Adding a locked feature
 
 1. Add an entry to `LOCKED` in `tools/locked.mjs` and a row to the table above.
-2. Add its app files to `config.path` in `netlify/edge-functions/osap-locked.js` and to `OWNER_ONLY` in `sw.js`. Leave them out of `PRECACHE`.
+2. Add its app files to `config.path` in `netlify/edge-functions/osap-locked.js` and to `OWNER_ONLY` in `sw.js`. Leave them out of `PRECACHE`. In `index.html` load them with `<script>OSAP_LOCKED_TAG("assets/<file>.js")</script>`, not a plain tag (`tests/locked.test.mjs` checks).
 3. Have its job seal every file it publishes. Run `node tools/seal_owner.mjs <files>` and `--check` before the push, and `--open --drop` on its earlier output.
 4. Have the page fetch its data from `locked/<branch>/<file>`, never from raw.githubusercontent.com.
 5. Run `node tests/locked.test.mjs`.
