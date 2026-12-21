@@ -466,13 +466,17 @@
     return '<label class="tdsort"><span class="tdvh">Sort stories</span><select data-tdsort aria-label="Sort stories">' +
       SORTS.map(function (o) { return '<option value="' + o[0] + '"' + (o[0] === w ? " selected" : "") + ">" + o[1] + "</option>"; }).join("") + "</select></label>";
   }
+  var toolsAsked = {};
   function storiesHtml() {
     if (storiesLater()) return '<section class="tdcard tdnews" aria-busy="true"><div class="tdh"><h2>Top stories</h2><span class="tdcount"></span></div><p class="tdmore">Gathering top stories…</p></section>';
     var S = sortStories(stories()), w = window.ASAP_NEWS, E = window.OSAP_EMPTY, now = Date.now();
     TOOLS.S = S; S.forEach(function (x, i) { x.ti = i; });
     /* Go deeper's and the claim ledgers' files for the open country, so each story shows its tools (World loads per story, on a press) */
-    if (CC !== "ww" && window.OSAP_THREADSQ) window.OSAP_THREADSQ.load(CC, function () { if (open) renderSoon(); });
-    if (CC !== "ww" && window.OSAP_LEDGERQ) window.OSAP_LEDGERQ.load(CC, function () { if (open) renderSoon(); });
+    /* asked once per country: load() answers at once when the file is already in (or failed), and a redraw from that answer
+       came straight back here, so Today redrew itself every 60 ms for as long as it was open on a country, which left a phone
+       no time to answer a tap (owner 2026-12-21: "No buttons work at all"; tests/today_render_loop_smoke.mjs) */
+    if (CC !== "ww" && window.OSAP_THREADSQ && !toolsAsked["t" + CC]) { toolsAsked["t" + CC] = 1; window.OSAP_THREADSQ.load(CC, function () { if (open) renderSoon(); }); }
+    if (CC !== "ww" && window.OSAP_LEDGERQ && !toolsAsked["l" + CC]) { toolsAsked["l" + CC] = 1; window.OSAP_LEDGERQ.load(CC, function () { if (open) renderSoon(); }); }
     var h = '<section class="tdcard tdnews"><div class="tdh"><h2>Top stories</h2><span class="tdcount">' + (w && w.asof && S.some(function (x) { return x.rec && x.rec.news; }) ? "news read " + esc(when(w.asof)) + (E ? E.ageNote(w.asof, 120) : "") : "") + "</span>" + (S.length > 1 ? sortHtml() : "") + "</div>";
     /* no headline for this country in the last 24 hours: say so, and offer its older items and nearby countries' news
        (assets/osap-empty.js) instead of a blank card or an old list presented as today's */
