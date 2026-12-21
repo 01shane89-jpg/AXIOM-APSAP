@@ -299,7 +299,7 @@
   }
   /* the panel's Clear, and the map's Clear tool results (assets/osap-atak.js): every unsaved result off the map; saved viewsheds
      stay. From the map, a closed panel stays closed (render() would bring it back); open() paints it afresh next time */
-  function clearAll(ext) { RUN++; if (ac) ac.abort(); engineCancel(); if (ext) pickEnd(); ST.res = null; ST.grid = null; ST.obs = null; ST.busy = ""; ST.err = ""; ST.los = null; ST.slope = null; ST.slopeAt = null; ST.line = { pts: [], x: null, len: 0 }; clearMap(); if (ext ? isOpen() : el) render(); }
+  function clearAll(ext) { RUN++; if (ac) ac.abort(); engineCancel(); if (ext) pickEnd(); ST.res = null; ST.grid = null; ST.obs = null; ST.busy = ""; ST.err = ""; ST.los = null; ST.slope = null; ST.slopeAt = null; ST.line = { pts: [], x: null, len: 0 }; clearMap(); if (ext ? isOpen() : el) render(); if (typeof chip === "function") chip(); }
   function clearMap() {
     lay.clearLayers(); losLay.clearLayers(); if (typeof lnMarks !== "undefined") lnMarks.clearLayers(); if (typeof corLay !== "undefined") corClear(); img = null; hzLine = null; obsMark = null; ring = null;
     if (imgUrl) { URL.revokeObjectURL(imgUrl); imgUrl = null; }
@@ -375,7 +375,7 @@
   function render() {
     var c = ensure().firstElementChild, o = ST.obs, r = ST.res && ST.res.res, g = ST.grid, R0 = rev();
     var h = '<div class="chead"><h2 id="terrain-h">' + title() + ' <span class="tag" tabindex="0" title="Worked out on this device from open elevation data' + (S.trees && S.mode !== "los" && S.mode !== "slope" ? " and estimated tree heights" : "") + ' by fixed rules. Not AI, not a survey and not analyst-approved.">' + (S.trees && S.mode !== "los" && S.mode !== "slope" ? "Terrain + trees" : "Terrain only") + "</span></h2>" +
-      (W.OSAP_SPLIT ? W.OSAP_SPLIT.btn() : "") + '<button type="button" class="x" data-ts="close" aria-label="Close terrain analysis">Close</button></div>';
+      (W.OSAP_SPLIT ? W.OSAP_SPLIT.btn() : "") + '<button type="button" class="x" data-ts="close" aria-label="Close terrain analysis">&#x2715; Close</button></div>';
     h += '<div class="seg tsm" role="group" aria-label="Terrain tool">' + MODES.map(function (m) { return '<button type="button" data-mode="' + m[0] + '" aria-pressed="' + (S.mode === m[0]) + '">' + m[1] + "</button>"; }).join("") + "</div>";
     if (S.mode === "los") { c.innerHTML = h + renderLine(); el.hidden = false; extras(c); return; }
     if (S.mode === "slope") { c.innerHTML = h + renderSlope(); el.hidden = false; return; }
@@ -724,10 +724,43 @@
     else if (ST.obs) calc();
   }
   var hintEl = null;
+  /* top left under the north arrow, clear of the loading pill and the right-hand toolbar; the tap-the-map hint, with a Cancel
+     so a pick is never a trap (owner 2026-11-07: "no way to exit from viewshed") */
   function hint(t) {
     if (!t) { if (hintEl) hintEl.hidden = true; return; }
-    if (!hintEl) { hintEl = D.createElement("div"); hintEl.style.cssText = "position:absolute;left:50%;top:10px;transform:translateX(-50%);z-index:1000;background:#0b7285;color:#fff;padding:6px 12px;border-radius:16px;font-size:13px;box-shadow:0 1px 4px rgba(0,0,0,.4);pointer-events:none"; map.getContainer().appendChild(hintEl); }
-    hintEl.textContent = t; hintEl.hidden = false;
+    if (!hintEl) {
+      hintEl = D.createElement("div"); hintEl.className = "vshint"; hintEl.setAttribute("role", "status");
+      hintEl.style.cssText = "position:absolute;left:10px;top:48px;z-index:1002;background:#0b7285;color:#fff;padding:4px 6px 4px 12px;border-radius:16px;font-size:13px;box-shadow:0 1px 4px rgba(0,0,0,.4);display:flex;gap:8px;align-items:center;max-width:calc(100% - 84px);box-sizing:border-box";
+      hintEl.innerHTML = '<span></span><button type="button" data-vshint="cancel" style="font:inherit;font-size:12.5px;border:1px solid #fff;background:transparent;color:#fff;border-radius:12px;padding:2px 10px;min-height:28px;cursor:pointer">Cancel</button>';
+      if (L.DomEvent) { L.DomEvent.disableClickPropagation(hintEl); L.DomEvent.disableScrollPropagation(hintEl); }
+      hintEl.addEventListener("click", function (e) { if (e.target.closest("[data-vshint]")) pickCancel(); });
+      map.getContainer().appendChild(hintEl);
+    }
+    hintEl.firstChild.textContent = t; hintEl.hidden = false; chip();
+  }
+  /* stop picking a point: back to the panel, nothing changed */
+  function pickCancel() { pickEnd(); if (el && el.hidden) { el.hidden = false; render(); } chip(); }
+  /* a result left on the map with the panel closed: a small bar to open the panel again or clear it off the map */
+  var chipEl = null;
+  function onMap() { return lay.getLayers().length + losLay.getLayers().length + lnMarks.getLayers().length + corLay.getLayers().length > 0; }
+  function chip() {
+    var show = !!el && el.hidden && !ST.arm && onMap();
+    if (!show) { if (chipEl) chipEl.hidden = true; return; }
+    if (!chipEl) {
+      chipEl = D.createElement("div"); chipEl.className = "vschip"; chipEl.setAttribute("role", "group"); chipEl.setAttribute("aria-label", "Terrain analysis on the map");
+      chipEl.style.cssText = "position:absolute;left:10px;top:48px;z-index:1002;background:var(--surface,#fff);color:var(--ink,#111);border:2px solid #0b7285;padding:3px 4px 3px 10px;border-radius:16px;font-size:13px;box-shadow:0 1px 4px rgba(0,0,0,.4);display:flex;gap:6px;align-items:center;white-space:nowrap;max-width:calc(100% - 84px);box-sizing:border-box";
+      var bs = "font:inherit;font-size:12.5px;border:1px solid var(--line,#bbb);background:var(--surface,#fff);color:inherit;border-radius:12px;padding:2px 10px;min-height:28px;cursor:pointer";
+      chipEl.innerHTML = '<span style="overflow:hidden;text-overflow:ellipsis"></span><button type="button" data-vschip="open" style="' + bs + '">Open</button>' +
+        '<button type="button" data-vschip="clear" style="' + bs + ';background:#0b7285;border-color:#0b7285;color:#fff;font-weight:600" aria-label="Clear terrain analysis from the map">&#x2715; Clear</button>';
+      if (L.DomEvent) { L.DomEvent.disableClickPropagation(chipEl); L.DomEvent.disableScrollPropagation(chipEl); }
+      chipEl.addEventListener("click", function (e) {
+        var b = e.target.closest("[data-vschip]"); if (!b) return;
+        if (b.getAttribute("data-vschip") === "open") open(); else clearAll(true);
+        chip();
+      });
+      map.getContainer().appendChild(chipEl);
+    }
+    chipEl.firstChild.textContent = title() + " on the map"; chipEl.hidden = false;
   }
 
   /* ---------- calculate ---------- */
@@ -1235,8 +1268,14 @@
   drawSaved(); setTimeout(paintList, 0);
 
   /* ---------- open, close, API ---------- */
-  function open() { ensure(); if (S.mode === "los") drawLinePts(); else drawObserver(); render(); }
-  function close() { pickEnd(); RUN++; if (ac) ac.abort(); engineCancel(); ST.busy = ""; if (el) el.hidden = true; }
+  function open() { ensure(); if (S.mode === "los") drawLinePts(); else drawObserver(); render(); chip(); }
+  function close() { pickEnd(); RUN++; if (ac) ac.abort(); engineCancel(); ST.busy = ""; if (el) el.hidden = true; chip(); }
+  /* Esc: stop picking a point, otherwise close the panel (what it drew stays, with the bar to clear it) */
+  D.addEventListener("keydown", function (e) {
+    if (e.key !== "Escape" || e.defaultPrevented) return;
+    if (ST.arm) { e.preventDefault(); pickCancel(); return; }
+    if (el && !el.hidden && !(e.target && e.target.matches && e.target.matches("[data-vsrenin]"))) { e.preventDefault(); close(); }
+  });
   function isOpen() { return !!el && !el.hidden; }
   function viewshedAt(P) { if (S.mode !== "vs") setMode("vs"); open(); pickEnd(); setObs(P[0], P[1]); render(); calc(); }
   function reverseAt(P) { if (S.mode !== "rev") setMode("rev"); open(); pickEnd(); setObs(P[0], P[1]); render(); calc(); }
