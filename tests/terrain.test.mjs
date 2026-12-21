@@ -141,5 +141,40 @@ const idx = (g, eM, nM) => (g.half - Math.round(nM / g.cell)) * g.n + g.half + M
   ok(Number.isNaN(VS.slope(h, 1)[idx(h, 30, 0)]), "slope: next to a gap in the data it is unknown (NaN)");
 }
 
+/* 9. trees (Shane 2026-11-07): a 20 m high wood 600-900 m east on flat ground. With trees on, ground behind the wood is
+      "hidden by trees" (class 4, not terrain-masked), ground in front and the wood's own near edge stay visible, a tall enough
+      target shows over the tops, and trees off gives the bare-ground answer. The observer's own cell is never counted. */
+{
+  const g = grid(100, 30, () => 100), n = g.n;
+  g.V = new Float32Array(n * n);
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const e = (i - g.half) * 30; if (e >= 600 && e <= 900) g.V[j * n + i] = 20; }
+  g.V[g.half * n + g.half] = 30;   /* a tree on the observer's own cell */
+  const off = VS.viewshed(g, { obsH: 1.7, tgtH: 1.7, radius_m: 2500 });
+  ok(off.stats.trees === 0 && off.cls[idx(g, 1500, 0)] === VS.VIS, "trees off: the wood is ignored, ground 1.5 km east visible");
+  const on = VS.viewshed(g, { obsH: 1.7, tgtH: 1.7, radius_m: 2500, trees: true });
+  ok(on.cls[idx(g, 300, 0)] === VS.VIS && on.cls[idx(g, -1500, 0)] === VS.VIS, "trees on: ground in front of the wood and to the west visible (the observer's own tree does not blind it)");
+  ok(on.cls[idx(g, 600, 0)] === VS.VIS, "trees on: the near edge of the wood is visible");
+  ok(on.cls[idx(g, 1500, 0)] === VS.VEG && on.cls[idx(g, 2400, 0)] === VS.VEG, "trees on: ground behind the wood is hidden by trees (class 4)");
+  ok(on.stats.trees > 0 && on.stats.masked === 0 && on.stats.trees_pct > 5, "trees on: stats count hidden by trees apart from terrain-masked (" + on.stats.trees_pct.toFixed(1) + "%)");
+  ok(near(on.blockD[idx(g, 2400, 0)], 600, 45), "trees on: blocked at the wood's near edge, about 600 m (" + Math.round(on.blockD[idx(g, 2400, 0)]) + " m)");
+  /* from 101.7 m over a 120 m tree top at 600 m: at 2,400 m the line is at 101.7 + 18.3 x 4 = 174.9 m, so a 80 m mast (180 m) shows */
+  const mast = VS.viewshed(g, { obsH: 1.7, tgtH: 80, radius_m: 2500, trees: true });
+  ok(mast.cls[idx(g, 2400, 0)] === VS.VIS, "trees on: an 80 m mast 2.4 km away shows over the tree tops");
+  /* terrain still wins: a 60 m ridge at 1.2 km behind the wood is terrain-masked further out, not "trees" */
+  const g2 = grid(100, 30, (e) => (e >= 1200 && e <= 1230 ? 160 : 100)); g2.V = g.V;
+  const both = VS.viewshed(g2, { obsH: 1.7, tgtH: 1.7, radius_m: 2500, trees: true });
+  ok(both.cls[idx(g2, 1000, 0)] === VS.VEG && both.cls[idx(g2, 2000, 0)] === VS.MASK, "trees on: behind a ridge is terrain-masked even with trees in front");
+  /* line of sight: blocked by trees only, then by the ground */
+  const l1 = VS.los(g, [g.half, g.half], [g.half + 60, g.half], { hA: 1.7, hB: 1.7, trees: true });
+  ok(l1.los === "BLOCKED" && l1.byTrees && near(l1.blockD, 600, 30), "line of sight: blocked by the trees about 600 m out, byTrees (" + JSON.stringify({ los: l1.los, by: l1.byTrees, d: Math.round(l1.blockD) }) + ")");
+  const l0 = VS.los(g, [g.half, g.half], [g.half + 60, g.half], { hA: 1.7, hB: 1.7 });
+  ok(l0.los === "CLEAR", "line of sight: trees off, clear");
+  const l2 = VS.los(g2, [g2.half, g2.half], [g2.half + 60, g2.half], { hA: 1.7, hB: 1.7, trees: true });
+  ok(l2.los === "BLOCKED" && !l2.byTrees, "line of sight: the ridge blocks too, so not byTrees");
+  /* the quick first pass carries the trees */
+  const c = VS.coarsen(g, 3);
+  ok(c.V && c.V.length === c.E.length && VS.viewshed(c, { obsH: 1.7, tgtH: 1.7, radius_m: 2500, trees: true }).stats.trees > 0, "coarsen keeps the tree heights");
+}
+
 console.log(fails ? fails + " failed" : "all passed");
 process.exit(fails ? 1 : 0);

@@ -20,7 +20,14 @@
    No data: once a ray has crossed ground with no elevation value, a point beyond is UNKNOWN unless the known ground already
    hides it (unknown ground can only hide more). A point with no value itself is UNKNOWN. Unknown is never "not visible".
 
-   Classes: 0 outside the range, 1 visible, 2 terrain-masked, 3 unknown (no elevation data).
+   Trees (Shane 2026-11-07, "in terrain viewshed we need to account for vegetation"): the grid may carry V, the height of the
+   trees standing on each cell in metres (0 where there are none). With o.trees on, ground + trees blocks the view, while the
+   target stays at ground + target height (someone under the trees is hidden by the trees in front of them, not by the
+   crown of their own cell). The observer's own cell is never sampled, so the observer is not buried in its own tree.
+   A point hidden only because of trees (the bare ground would let it be seen) is class 4, "hidden by trees", so the
+   picture keeps terrain and trees apart.
+
+   Classes: 0 outside the range, 1 visible, 2 terrain-masked, 3 unknown (no elevation data), 4 hidden by trees.
 
    Lowest height seen (minH, radar coverage, 2026-11-30): for every cell inside the range, the lowest height above the ground
    (or the sea) at which a target there is in line of sight, from the same rays: the steepest ground angle so far, a, gives
@@ -29,7 +36,9 @@
 (function (root) {
   "use strict";
   var R_EARTH = 6371008.8;
-  var OUT = 0, VIS = 1, MASK = 2, UNK = 3;
+  var OUT = 0, VIS = 1, MASK = 2, UNK = 3, VEG = 4;
+  /* tree height at fractional cell (x, y): bilinear, 0 off the grid or with no trees */
+  function vAt(V, n, x, y) { if (!V) return 0; var v = sample(V, n, x, y); return v > 0 ? v : 0; }
 
   function drop(d, o) { return o.curvature ? d * d / (2 * R_EARTH) * (1 - (o.k || 0)) : 0; }
   /* bilinear ground height at fractional cell (x, y); NaN when any corner has no value or the point is off the grid */
@@ -43,10 +52,10 @@
   }
   function rowScale(rowM, y) { var n = rowM.length, iy = Math.max(0, Math.min(n - 1, Math.round(y))); return rowM[iy]; }
 
-  /* g: { E, n, rowM }; o: { obsH, tgtH, radius_m, curvature, k, rays (return per-ray samples) }
+  /* g: { E, n, rowM, V (optional tree heights) }; o: { obsH, tgtH, radius_m, curvature, k, rays (return per-ray samples), trees }
      returns { cls, blockD, obsMax, horizon, Z0, stats } */
   function viewshed(g, o) {
-    var E = g.E, n = g.n, rowM = g.rowM, h = (n - 1) >> 1, c = h, N = n * n;
+    var E = g.E, n = g.n, rowM = g.rowM, h = (n - 1) >> 1, c = h, N = n * n, V = o.trees && g.V ? g.V : null;
     var Zg = E[c * n + c];
     if (!(Zg === Zg)) throw new Error("No elevation at the observer point.");
     var Z0 = Zg + (+o.obsH || 0), tgtH = +o.tgtH || 0, R = +o.radius_m || Infinity;
@@ -66,7 +75,7 @@
     for (var r = 0; r < edge.length; r++) {
       var ex = edge[r][0] - c, ey = edge[r][1] - c, steps = Math.max(Math.abs(ex), Math.abs(ey));
       var len = Math.sqrt(ex * ex + ey * ey) / steps;   /* cells travelled per step */
-      var maxS = -Infinity, dMax = NaN, zMax = NaN, unk = false, lastVis = 0, lastVisXY = null, ray = rays ? [] : null;
+      var maxS = -Infinity, maxT = -Infinity, dMax = NaN, zMax = NaN, unk = false, lastVis = 0, lastVisXY = null, ray = rays ? [] : null;
       for (var s = 1; s <= steps; s++) {
         var fx = c + ex * s / steps, fy = c + ey * s / steps;
         var d = len * s * (mid + rowScale(rowM, fy)) / 2;
@@ -77,21 +86,22 @@
         if (ray) ray.push(d, z);
         if (!(z === z)) { unk = true; if (mine) { cls[k2] = UNK; blockD[k2] = NaN; obsMax[k2] = zMax; minH[k2] = NaN; } continue; }
         var dr = drop(d, o), st = (z + tgtH - dr - Z0) / d, cl;
-        if (st >= maxS) cl = unk ? UNK : VIS; else cl = MASK;
-        if (mine) { cls[k2] = cl; blockD[k2] = cl === MASK ? dMax : NaN; obsMax[k2] = zMax; minH[k2] = unk ? NaN : maxS === -Infinity ? 0 : Math.max(0, maxS * d + Z0 + dr - z); }
+        if (st >= maxS) cl = unk ? UNK : VIS; else cl = V && st >= maxT ? VEG : MASK;
+        if (mine) { cls[k2] = cl; blockD[k2] = cl === MASK || cl === VEG ? dMax : NaN; obsMax[k2] = zMax; minH[k2] = unk ? NaN : maxS === -Infinity ? 0 : Math.max(0, maxS * d + Z0 + dr - z); }
         if (cl === VIS) { lastVis = d; lastVisXY = [fx, fy]; }
         var sg = (z - dr - Z0) / d;
+        if (V) { if (sg > maxT) maxT = sg; z += vAt(V, n, fx, fy); sg = (z - dr - Z0) / d; }
         if (sg > maxS) { maxS = sg; dMax = d; zMax = z; }
       }
       horizon.push({ az: (Math.atan2(ex, -ey) * 180 / Math.PI + 360) % 360, d: lastVis, x: lastVisXY ? lastVisXY[0] : c, y: lastVisXY ? lastVisXY[1] : c, maxAngle: Math.atan(maxS) * 180 / Math.PI, dMax: dMax });
       if (rays) rays.push(ray);
     }
-    var v = 0, m = 0, u = 0;
-    for (var p = 0; p < N; p++) { var x = cls[p]; if (x === VIS) v++; else if (x === MASK) m++; else if (x === UNK) u++; }
-    var inside = v + m + u;
+    var v = 0, m = 0, u = 0, t = 0;
+    for (var p = 0; p < N; p++) { var x = cls[p]; if (x === VIS) v++; else if (x === MASK) m++; else if (x === UNK) u++; else if (x === VEG) t++; }
+    var inside = v + m + u + t;
     return {
       cls: cls, blockD: blockD, obsMax: obsMax, minH: minH, horizon: horizon, rays: rays, Z0: Z0, Zg: Zg,
-      stats: { cells: inside, visible: v, masked: m, unknown: u, visible_pct: inside ? v / inside * 100 : 0, unknown_pct: inside ? u / inside * 100 : 0 }
+      stats: { cells: inside, visible: v, masked: m, unknown: u, trees: t, visible_pct: inside ? v / inside * 100 : 0, unknown_pct: inside ? u / inside * 100 : 0, trees_pct: inside ? t / inside * 100 : 0 }
     };
   }
 
@@ -102,7 +112,9 @@
     var dx = b[0] - a[0], dy = b[1] - a[1], cellsLen = Math.sqrt(dx * dx + dy * dy);
     var steps = Math.max(2, Math.ceil(cellsLen * 2));
     var scale = (rowScale(rowM, a[1]) + rowScale(rowM, b[1])) / 2, D = cellsLen * scale, samples = [];
-    for (var s = 0; s <= steps; s++) { var t = s / steps, z = sample(E, n, a[0] + dx * t, a[1] + dy * t); samples.push({ d: D * t, z: z, nodata: !(z === z) }); }
+    /* trees within a cell of either end are the ends' own (someone standing in the wood): not counted, as in the viewshed */
+    var V = o.trees && g.V ? g.V : null;
+    for (var s = 0; s <= steps; s++) { var t = s / steps, z = sample(E, n, a[0] + dx * t, a[1] + dy * t), q = { d: D * t, z: z, nodata: !(z === z) }; if (V && t * cellsLen >= 1 && (1 - t) * cellsLen >= 1) q.v = vAt(V, n, a[0] + dx * t, a[1] + dy * t); samples.push(q); }
     return losAlong(samples, o);
   }
   /* Line of sight along a sampled line: samples [{ d (metres from A), z (ground, NaN = no value) }], the first at A and the
@@ -111,28 +123,31 @@
   function losAlong(samples, o) {
     var last = samples.length - 1, D = samples[last].d, zA = samples[0].z, zB = samples[last].z;
     var ZA = zA + (+o.hA || 0), ZB = zB + (+o.hB || 0) - drop(D, o);
-    var out = { dist: D, zA: zA, zB: zB, ZA: ZA, ZB: ZB + drop(D, o), maxZ: NaN, maxD: NaN, los: "CLEAR", blockD: NaN, samples: samples };
+    var out = { dist: D, zA: zA, zB: zB, ZA: ZA, ZB: ZB + drop(D, o), maxZ: NaN, maxD: NaN, los: "CLEAR", blockD: NaN, byTrees: false, samples: samples }, ground = false;
     if (!(zA === zA) || !(zB === zB)) out.los = "UNKNOWN";
     var unk = false;
     for (var s = 1; s < last; s++) {
       var z = samples[s].z, d = samples[s].d;
       if (!(z === z)) { unk = true; continue; }
       if (!(z <= out.maxZ)) { out.maxZ = z; out.maxD = d; }
-      var line = ZA + (ZB - ZA) * (D ? d / D : 0);
-      if (z - drop(d, o) > line && out.los !== "BLOCKED") { out.los = "BLOCKED"; out.blockD = d; }
+      var line = ZA + (ZB - ZA) * (D ? d / D : 0), dz = drop(d, o);
+      if (z - dz > line) ground = true;
+      if (z + (samples[s].v || 0) - dz > line && out.los !== "BLOCKED") { out.los = "BLOCKED"; out.blockD = d; }
     }
+    /* blocked, but the bare ground alone would clear: the trees are what is in the way */
+    out.byTrees = out.los === "BLOCKED" && !ground;
     if (out.los === "CLEAR" && unk) out.los = "UNKNOWN";
     return out;
   }
 
   /* every other few cells: a quick first picture before the full grid (the progressive pass) */
   function coarsen(g, f) {
-    var n = g.n, h = (n - 1) >> 1, hc = Math.floor(h / f), nc = hc * 2 + 1, E = new Float32Array(nc * nc), rowM = new Float32Array(nc);
+    var n = g.n, h = (n - 1) >> 1, hc = Math.floor(h / f), nc = hc * 2 + 1, E = new Float32Array(nc * nc), rowM = new Float32Array(nc), V = g.V ? new Float32Array(nc * nc) : null;
     for (var j = 0; j < nc; j++) {
       var sj = h + (j - hc) * f; rowM[j] = g.rowM[sj] * f;
-      for (var i = 0; i < nc; i++) E[j * nc + i] = g.E[sj * n + h + (i - hc) * f];
+      for (var i = 0; i < nc; i++) { E[j * nc + i] = g.E[sj * n + h + (i - hc) * f]; if (V) V[j * nc + i] = g.V[sj * n + h + (i - hc) * f]; }
     }
-    return { E: E, n: nc, rowM: rowM, f: f };
+    return { E: E, n: nc, rowM: rowM, f: f, V: V };
   }
 
   /* Slope in degrees at every cell: the height difference across +-k cells east-west and north-south (the same method as the
@@ -151,7 +166,7 @@
     return out;
   }
 
-  var API = { viewshed: viewshed, los: los, losAlong: losAlong, slope: slope, sample: sample, coarsen: coarsen, drop: drop, R_EARTH: R_EARTH, OUT: OUT, VIS: VIS, MASK: MASK, UNK: UNK, version: "osap-viewshed/1" };
+  var API = { viewshed: viewshed, los: los, losAlong: losAlong, slope: slope, sample: sample, coarsen: coarsen, drop: drop, R_EARTH: R_EARTH, OUT: OUT, VIS: VIS, MASK: MASK, UNK: UNK, VEG: VEG, version: "osap-viewshed/1" };
   root.OSAP_VS = API;
   if (typeof module !== "undefined" && module.exports) module.exports = API;
 })(typeof self !== "undefined" ? self : this);
