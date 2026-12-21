@@ -62,6 +62,11 @@ async function run3d(name, p, errors, libs, openSel, early) {
   await p.evaluate(() => { const t = document.querySelector("#o3d .o3-tilt input"); t.value = "20"; t.dispatchEvent(new Event("input", { bubbles: true })); t.dispatchEvent(new Event("change", { bubbles: true })); });
   await p.waitForTimeout(200);
   ok(Math.round(await p.evaluate(() => window.OSAP_3D.gl.getPitch())) === 20, name + ": tilt slider sets the view angle");
+  // Flat looks straight down and keeps the way the view faces (Shane 2026-11-07)
+  await p.evaluate(() => window.OSAP_3D.gl.jumpTo({ bearing: 40, pitch: 50 }));
+  await p.click("#o3d .o3-flat"); await p.waitForTimeout(700); await p.waitForFunction(() => !window.OSAP_3D.gl.isMoving(), null, { timeout: 5000 }).catch(() => {});
+  const fl0 = await p.evaluate(() => ({ p: window.OSAP_3D.gl.getPitch(), b: window.OSAP_3D.gl.getBearing() }));
+  ok(fl0.p < 0.5 && Math.abs(fl0.b - 40) < 0.5, name + ": Flat looks straight down and keeps the way the view faces " + JSON.stringify(fl0));
   // compass
   await p.evaluate(() => { const gl = window.OSAP_3D.gl; gl.jumpTo({ bearing: 70, pitch: 50 }); });
   await p.waitForTimeout(100);
@@ -133,6 +138,12 @@ async function run3d(name, p, errors, libs, openSel, early) {
   ok(await shown(p, '#atk-pop [data-pk="3d"]'), "phone: 3D in the map toolbar's View menu");
   await p.keyboard.press("Escape"); await p.waitForTimeout(150);
   ok(!(await shown(p, ".o3dctl")), "phone: classic 3D button hidden in toolbar mode");
+  // the Tilt button under the north arrow opens the 3D view, where the angle can be set (Shane 2026-11-07)
+  const tb = await p.evaluate(() => { const t = document.querySelector(".o3t-ctl button"), n = document.querySelector(".o3n-ctl"); if (!t || !n) return null; const a = t.getBoundingClientRect(), b = n.getBoundingClientRect(); return { below: a.top >= b.bottom - 0.5 && Math.abs(a.left - b.left) < 4, w: a.width, h: a.height }; });
+  ok(tb && tb.below && tb.w >= 44 && tb.h >= 44, "phone: a Tilt button sits under the north arrow, big enough to tap " + JSON.stringify(tb));
+  await p.click(".o3t-ctl button");
+  ok(await p.waitForFunction(() => window.OSAP_3D.isOpen() && window.OSAP_3D.gl, null, { timeout: 30000 }).then(() => true).catch(() => false), "phone: the Tilt button opens the 3D view");
+  await p.evaluate(() => window.OSAP_3D.close()); await p.waitForTimeout(300);
   if (OUT) await p.screenshot({ path: OUT + "/phone-2d.png" });
   await run3d("phone", p, errors, libs, "view3d", early);
   await ctx.close();
@@ -141,6 +152,7 @@ async function run3d(name, p, errors, libs, openSel, early) {
 {
   const { ctx, p, errors, libs, early } = await open({ viewport: { width: 1400, height: 900 } }, true);
   ok(await shown(p, ".o3dctl a"), "desktop classic: 3D button on the map");
+  ok(!(await shown(p, ".o3t-ctl button")), "desktop classic: no second (Tilt) button beside the classic 3D button");
   await run3d("desktop", p, errors, libs, ".o3dctl a", early);
   await ctx.close();
 }
