@@ -17,7 +17,7 @@
   var W = window, D = document, KEY = "osap-protect";
   var RELAY = [
     "tile.openstreetmap.org", "tiles.openfreemap.org", "server.arcgisonline.com", "services.arcgisonline.com",
-    "clarity.maptiles.arcgis.com", "ibasemaps-api.arcgis.com", "basemaps-api.arcgis.com", "ic.imagery1.arcgis.com",
+    "clarity.maptiles.arcgis.com", "metadata.maptiles.arcgis.com", "ibasemaps-api.arcgis.com", "basemaps-api.arcgis.com", "ic.imagery1.arcgis.com",
     "basemapstyles-api.arcgis.com", "static-map-tiles-api.arcgis.com", "cdn.arcgis.com", ".tile.opentopomap.org", "tiles.maps.eox.at",
     "gibs.earthdata.nasa.gov", "cyberjapandata.gsi.go.jp", "service.pdok.nl", "wmts.geo.admin.ch", "data.geopf.fr", "tms-pnoa-ma.idee.es", "mapsneu.wien.gv.at", "wmts.nlsc.gov.tw", "imagery.nationalmap.gov", "s3.amazonaws.com", "storage.googleapis.com",
     "tiles.mapterhorn.com", "download.mapterhorn.com", "nowcoast.noaa.gov",
