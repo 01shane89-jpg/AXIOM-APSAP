@@ -196,7 +196,12 @@ const DEFS = {
   la_bomb:    [U, "40", "110606", "Incident: bombing or IED", "Link analysis"],
   la_shoot:   [U, "40", "110400", "Incident: shooting or armed attack", "Link analysis"],
   la_seize:   [U, "40", "131500", "Incident: seizure, arrest or raid (law enforcement operation)", "Link analysis"],
-  la_place:   [U, "25", "131300", "District named in the same reports (point of interest)", "Link analysis", { monoColor: "#6d4c41" }]
+  la_place:   [U, "25", "131300", "District named in the same reports (point of interest)", "Link analysis", { monoColor: "#6d4c41" }],
+  // safety check-ins in a team workspace (assets/osap-team.js): the team's own members, so the friend frame. Shown only to the
+  // team's lead, only for members who chose to check in, labelled with call signs.
+  tm_safe:    ["3", "11", "110300", "Team member checked in safe", "Team check-ins"],
+  tm_help:    ["3", "11", "110300", "Team member asked for help", "Team check-ins", { fillColor: "#ff6b6b" }],
+  tm_old:     ["3", "11", "110300", "Team member check-in more than 6 hours old", "Team check-ins", { fill: false }]
 };
 
 // the user-chosen sides (assets/osap-sides.js): side letter -> [2525D identity, plain words]. Unknown is the base symbol.
@@ -349,10 +354,16 @@ const RUNTIME = `
     for (var i = 0; i < SX.length; i++) if (SX[i][0].test(t)) return SX[i][1];
     return null;
   };
+  /* the same words always give the same symbol, and every redraw (a period change, a data set ticked) asks again for each
+     record, so each text is classified once per page */
+  var CLS = new Map();
   S.classify = function () {
-    var t = Array.prototype.slice.call(arguments).filter(Boolean).join(" ");
-    for (var i = 0; i < RX.length; i++) if (RX[i][0].test(t)) return RX[i][1];
-    return "a_incident";
+    var t = Array.prototype.slice.call(arguments).filter(Boolean).join(" "), k = CLS.get(t);
+    if (k) return k;
+    k = "a_incident";
+    for (var i = 0; i < RX.length; i++) if (RX[i][0].test(t)) { k = RX[i][1]; break; }
+    if (CLS.size > 20000) CLS.clear();
+    CLS.set(t, k); return k;
   };
   S.svg = function (k) { return (S.d[k] || S.d.pr_site)[0]; };
   /* legend rows for the given keys, in plain words, grouped; the frame key comes first */

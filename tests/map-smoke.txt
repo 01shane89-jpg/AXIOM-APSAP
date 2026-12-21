@@ -157,6 +157,8 @@ tests/signout_smoke.mjs
 tests/sync_smoke.mjs
 # team workspace: share from Workspaces, join by viewer and editor links, viewer read-only, forged events refused, new team links
 tests/team_smoke.mjs
+# team safety check-in: opt-in only, call signs only, position only when ticked, lead's map, viewers refused, stop
+tests/team_checkin_smoke.mjs
 # team shared cases: lead, analyst and viewer accounts, invites, sealed sync, removal and new key, server refusals
 tests/cases_smoke.mjs
 # moving a team-link team to a team case: owner only, same workspace, link members told, items keep who added them

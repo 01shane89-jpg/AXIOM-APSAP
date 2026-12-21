@@ -1,7 +1,8 @@
 // Team workspace (assets/osap-team.js) core: team links and codes (the secret after "#", editor and viewer kinds, typos and
 // bad keys refused), the viewer link has no signing key and a viewer cannot make an event a member's device will take,
 // BIP-340 signature checks (assets/osap-sync.js verify / checkEvent), call sign stamping on items, the 2 MB cap, the "moved"
-// note that closes an old key without carrying the new one, and the checks on what comes in from a relay.
+// note that closes an old key without carrying the new one, the checks on what comes in from a relay, and safety check-ins
+// (call sign only, position only when given and rounded, hostile check-ins refused).
 // Run: node tests/team.test.mjs
 import { createRequire } from "node:module";
 const req = createRequire(import.meta.url);
@@ -136,6 +137,28 @@ ok(!sh.includes('"ph"'), "a point's photo count is not shared");
 const back = JSON.parse(T.localText("osap-atak-pts", sh, JSON.stringify([{ id: "a", ph: 3 }])));
 ok(back[0].ph === 3 && !("ph" in back[1]), "and is put back from this device's copy");
 ok(T.shareText("osap-aoi", "[1]") === "[1]", "other stores pass unchanged");
+
+// ---------- safety check-ins ----------
+{
+  const now = Date.UTC(2026, 9, 24, 9, 0);
+  const n = T.checkinNote("RAVEN 2", "safe", now, null);
+  ok(n.type === "checkin" && n.call === "RAVEN 2" && n.s === "safe" && n.at === now && !("lat" in n) && !("lon" in n), "a check-in without position carries only call sign, state and time", n);
+  ok(Object.keys(n).sort().join() === "at,call,s,type,v", "and nothing else", Object.keys(n));
+  const p = T.checkinNote("RAVEN 2", "help", now, { lat: 6.5432178, lon: 101.2345678 });
+  ok(p.lat === 6.5432 && p.lon === 101.2346, "a position is rounded to about 10 m", p);
+  ok(!("lat" in T.checkinNote("RAVEN 2", "off", now, { lat: 6, lon: 101 })), "a stopped check-in never carries a position");
+  ok(T.checkinNote("me@example.com", "safe", now).call === "", "an email address is never used as a call sign");
+  ok(T.readCheckin(p, now).s === "help" && T.readCheckin(p, now).lat === 6.5432, "a good check-in is read");
+  ok(T.readCheckin({ type: "checkin", s: "safe", at: now, call: "x@y.z" }, now).call === "?", "an email in a check-in that came in is not shown");
+  ok(T.readCheckin({ type: "checkin", s: "dead", at: now, call: "A" }, now) === null, "an unknown state is refused");
+  ok(T.readCheckin({ type: "checkin", s: "safe", at: now + 3600000, call: "A" }, now) === null, "a check-in from the future is refused");
+  ok(T.readCheckin({ type: "checkin", s: "safe", at: now - 8 * 86400000, call: "A" }, now) === null, "a check-in over 7 days old is dropped");
+  ok(!("lat" in T.readCheckin({ type: "checkin", s: "safe", at: now, call: "A", lat: 200, lon: 5 }, now)), "an impossible position is dropped");
+  ok(!("lat" in T.readCheckin({ type: "checkin", s: "safe", at: now, call: "A", lat: "6", lon: "101" }, now)), "a position that is not numbers is dropped");
+  ok(T.readCheckin({ type: "checkin", s: "safe", at: now, call: "<img src=x onerror=alert(1)>".repeat(3) }, now).call.length <= T.CALL_MAX, "a long call sign is cut to 24 characters");
+  ok(T.readCheckin({ type: "member", s: "safe", at: now }, now) === null && T.readCheckin(null, now) === null, "other notes are not check-ins");
+  ok(T.checkinSym({ s: "safe", at: now }, now) === "tm_safe" && T.checkinSym({ s: "help", at: now }, now) === "tm_help" && T.checkinSym({ s: "help", at: now - T.CI_OLD - 1 }, now) === "tm_old", "symbols: safe, help, hollow after 6 hours");
+}
 
 console.log(fails ? fails + " failed" : "all passed");
 process.exit(fails ? 1 : 0);

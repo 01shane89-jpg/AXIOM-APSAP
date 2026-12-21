@@ -210,6 +210,12 @@
         "Each item is merged on its own and the newest change wins. Changes from the team show when OSAP opens, or press " + b("Show them") + ".",
         "With a viewer link you can see the team's items but cannot change them; that is enforced by the team's keys, not only by the buttons. Your own changes stay on your device.",
         "Photos and the hidden areas are never shared. A team holds about 2 MB; when it is full OSAP says so, and new changes wait until you delete items the team no longer needs."]) +
+      "<h3>Safety check-in</h3>" +
+      ul(["It is off until you turn it on. In the team panel press " + b("Turn on safety check-ins") + ", then tap " + b("I'm safe") + " or " + b("Need help") + " whenever you want to check in. Once it is on, the Teams list in " + b("Sync my devices") + " also has an " + b("I'm safe") + " button.",
+        "A check-in carries your call sign, the state and the time. Your position goes only if you tick " + b("Include my position") + ": the browser asks for it at that tap, it is rounded to about 10 m, and it is not kept on your device.",
+        "The team's owner sees each member's latest check-in in the team panel and, with a position, on the map as a blue friend symbol (red when help is asked, hollow after 6 hours). The owner is told when someone asks for help.",
+        b("Stop checking in") + " sends a last check-in saying you stopped, so yours leaves the owner's map. Viewer links cannot check in.",
+        "Check-ins are locked with the team key like the team's items: anyone holding the team's link could read them, and OSAP's server never sees them."]) +
       "<h3>Remove someone</h3>" +
       ul(["A link cannot be taken back. The owner (who made the team) presses " + b("Make new team links") + ": OSAP makes a new team key, copies the team's items to it and closes the old key with a note that the team has moved.",
         "Send the new links to the members who stay. Whoever does not get one keeps what they had, but sees nothing new and cannot add to the team.",
