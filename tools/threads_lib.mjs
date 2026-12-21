@@ -23,7 +23,9 @@ export const TSCHEMA = "osap-threads/1";
 export const STOCK = new Set(["dead", "death", "die", "found", "kill", "least", "people", "state", "man", "woman", "one", "two", "three", "year", "old", "new", "after", "say"]);
 /** do two threads' distinctive-word counts (Map word -> n) share a word that is more than a stock word? */
 export const sharesEventWord = (a, b) => [...a.keys()].some((x) => b.has(x) && !STOCK.has(x));
-export const MERGE = 0.3, MERGE_W = 0.4, MAX_THREADS = 12, MAX_ROWS = 100, MAX_NAMES = 10, MAX_LINKS = 5;
+// MAX_THREADS a country: 30 (was 12; owner 2026-12-21: every Today story gets Go deeper and Claim trail). Measured 21 Dec:
+// news_stories 112 s locally (66 s in CI at 12) inside the 6-minute step, claim_ledger 41 s inside its 4; US file 160 -> 286 KB.
+export const MERGE = 0.3, MERGE_W = 0.4, MAX_THREADS = 30, MAX_ROWS = 100, MAX_NAMES = 10, MAX_LINKS = 5;
 const sha = (s) => crypto.createHash("sha256").update(s).digest("hex");
 
 /* crude stems so "flights"/"flight", "suspends"/"suspended" meet; never shorter than four letters */
