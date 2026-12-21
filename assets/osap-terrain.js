@@ -688,7 +688,7 @@
   }
   var hintEl = null;
   /* top left under the north arrow, clear of the loading pill and the right-hand toolbar; the tap-the-map hint, with a Cancel
-     so a pick is never a trap (Shane 2026-11-07: "no way to exit from viewshed") */
+     so a pick is never a trap (owner 2026-11-07: "no way to exit from viewshed") */
   function hint(t) {
     if (!t) { if (hintEl) hintEl.hidden = true; return; }
     if (!hintEl) {

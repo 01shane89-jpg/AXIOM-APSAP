@@ -454,7 +454,7 @@ const tapLos = (p, ll) => p.evaluate((ll) => window.OSAP_TERRAIN_ANALYSIS.losTo(
   const ph = await p.evaluate(() => { const e = document.getElementById("terrain"), r = e.firstElementChild.getBoundingClientRect(); return { top: r.top, h: r.height, vh: innerHeight, vis: window.OSAP_TERRAIN_ANALYSIS.state().stats.visible_pct }; });
   ok(ph.top >= ph.vh * 0.45 && ph.vis > 30, "phone: the panel takes the bottom half and the map stays usable above it " + JSON.stringify(ph));
   if (OUT) await p.screenshot({ path: OUT + "/terrain-phone.png" });
-  /* a way out (Shane 2026-11-07 "no way to exit from viewshed"): the X Close button is on screen; closing leaves a bar on the
+  /* a way out (owner 2026-11-07 "no way to exit from viewshed"): the X Close button is on screen; closing leaves a bar on the
      map to open the panel again or clear the result; Clear takes everything off; Esc closes the panel; a pick can be cancelled */
   const xb = await p.evaluate(() => { const r = document.querySelector('#terrain [data-ts="close"]').getBoundingClientRect(); return { l: r.left, r: r.right, t: r.top, b: r.bottom, txt: document.querySelector('#terrain [data-ts="close"]').textContent }; });
   ok(xb.l >= 0 && xb.r <= 360 && xb.t >= 0 && xb.b <= 740 && /\u2715\s*Close/.test(xb.txt), "phone: the X Close button is on screen " + JSON.stringify(xb));
