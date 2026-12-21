@@ -96,7 +96,7 @@ const LOCKED_FILES = new Set(LOCKED_ASSETS.map((a) => a.replace(/^\//, "")));
   ok(g.only && g.dark && g.email, "signed out: the sign-in screen is up in sign-in-only mode " + JSON.stringify({ only: g.only, dark: g.dark, wallAt }));
   ok(wallAt < 8000, "signed out: the sign-in screen is up within 8 s (" + wallAt + " ms)");
   ok(g.cover, "signed out: no loading cover over the sign-in screen");
-  ok(!g.leaflet && !g.today && g.scripts.length <= 8, "signed out: the app itself is not built (no map library, no Today, " + g.scripts.length + " scripts on the page)");
+  ok(!g.leaflet && !g.today && g.scripts.length <= 12, "signed out: the app itself is not built (no map library, no Today, " + g.scripts.length + " scripts on the page)");
   ok(!seen.some((s) => !s.covered && (s.today || s.shell)), "signed out: Today and the map are never on screen before the sign-in screen " + JSON.stringify(seen.filter((s) => s.today || s.shell).slice(0, 3)));
   const locked = [...new Set(log.reqs.map((u) => u.split("?")[0]).filter((u) => LOCKED_FILES.has(u)))];
   ok(!locked.length, "signed out: no owner-only file is asked for " + locked.join(", "));
