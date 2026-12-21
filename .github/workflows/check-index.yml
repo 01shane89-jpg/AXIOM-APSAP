@@ -370,6 +370,8 @@ jobs:
       - run: node tests/dzso.test.mjs
       # site survey geometry: ends, corners, corridors, n:1 clearance (assets/osap-survey.js)
       - run: node tests/survey.test.mjs
+      # range survey and range card: mils and degrees, true and magnetic, the cone SDZ sketch, the published SDZ table rows (assets/osap-range.js, data/range/sdz-small-arms.json)
+      - run: node tests/range.test.mjs
       # dive plan: US Navy Diving Manual Rev 7 tables read cell by cell, the manual's worked examples and rules (assets/osap-dive.js)
       - run: node tests/dive.test.mjs
       - run: node tests/osm_reader.test.mjs

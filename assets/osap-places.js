@@ -38,10 +38,10 @@
   "use strict";
   var W = window, D = document, L = W.L, map = W.__asapMap;
   if (!L || !map || W.OSAP_PLACES || /[?&]watchscan=1(&|$)/.test(location.search)) return;
-  var KEY = "osap-places", RKEY = "osap-routes", FKEY = "osap-flights", AKEY = "osap-aoi", SKEY = "osap-shapes", VKEY = "osap-viewsheds", UKEY = "osap-rulers", DWKEY = "osap-draw", SVKEY = "osap-surveys", MAX_FOLDERS = 200, MAX_DEPTH = 20, MAX_REFS = 12;
+  var KEY = "osap-places", RKEY = "osap-routes", FKEY = "osap-flights", AKEY = "osap-aoi", SKEY = "osap-shapes", VKEY = "osap-viewsheds", UKEY = "osap-rulers", DWKEY = "osap-draw", SVKEY = "osap-surveys", RGKEY = "osap-ranges", MAX_FOLDERS = 200, MAX_DEPTH = 20, MAX_REFS = 12;
   var KCOL = ["#2b8a3e", "#ae3ec9", "#d6336c", "#0c8599", "#f08c00", "#5f3dc4", "#a61e4d", "#495057"];
   var KCNAME = ["Green", "Purple", "Pink", "Teal", "Orange", "Violet", "Wine", "Grey"];
-  var KIND = { pt: "Point", rt: "Route", ai: "Area", sh: "Shape", ru: "Ruler", dw: "Drawing", vs: "Viewshed", dz: "Drop zone", fl: "Flight plan", sv: "Site survey", ly: "Map layer", ds: "Data set", rp: "Report", ar: "Archive report" };
+  var KIND = { pt: "Point", rt: "Route", ai: "Area", sh: "Shape", ru: "Ruler", dw: "Drawing", vs: "Viewshed", dz: "Drop zone", fl: "Flight plan", sv: "Site survey", rg: "Range", ly: "Map layer", ds: "Data set", rp: "Report", ar: "Archive report" };
   /* kinds whose on/off box lives here (the hide list); routes and viewsheds keep their own switch; drop zones and flight plans none */
   var HIDE_RE = /^(pt|ai|sh|ru|dw):[\w-]{1,60}$/, KEY_RE = /^(pt|rt|dz|fl|ai|sh|ru|vs|sv|dw|ly|ds|rp|ar):[\w-]{1,60}$/, ORDER = "lydsrparptaishrudwrtvsdzflsv";
   /* references to things that are not the analyst's own map items (owner 13 Dec 2026, desktop layout sketch: "the user makes their
@@ -129,6 +129,8 @@
     viewsheds().forEach(function (v) { out.push({ key: "vs:" + v.id, kind: "vs", id: v.id, name: v.name || "Viewshed", on: v.on !== false, at: [v.observer.lat, v.observer.lon] }); });
     /* site surveys (assets/osap-survey.js, "osap-surveys"), read from storage since that file loads only when a survey is opened */
     arrOf(SVKEY).forEach(function (x) { if (x && typeof x.id === "string" && x.g && Array.isArray(x.g.c)) out.push({ key: "sv:" + x.id, kind: "sv", id: x.id, name: x.name || "Site survey", cc: x.cc, at: x.g.c, svKind: x.kind }); });
+    /* range surveys and range cards (assets/osap-range.js, "osap-ranges"), read from storage the same way */
+    arrOf(RGKEY).forEach(function (x) { if (x && typeof x.id === "string" && Array.isArray(x.fp)) out.push({ key: "rg:" + x.id, kind: "rg", id: x.id, name: x.name || "Range", cc: x.cc, at: x.fp, rgMode: x.mode }); });
     (Array.isArray(fl) ? fl : []).forEach(function (p) { if (p && typeof p.id === "string") out.push({ key: "fl:" + p.id, kind: "fl", id: p.id, name: p.name || "Flight plan", plan: p, at: p.pts && p.pts[0] ? [p.pts[0].lat, p.pts[0].lon] : null }); });
     return out.concat(refItems()).filter(function (x) { return /^[\w-]{1,60}$/.test(x.id); });
   }
@@ -416,8 +418,8 @@
       if (REF_RE.test(x.key)) return refRow(x, vis, on, fid, box2, l);
       return '<li class="pli"><div class="plr' + (on && vis !== false ? "" : " dim") + '">' + box2 +
         (fc && /^(rt|ai|sh|ru)$/.test(x.kind) ? '<span class="plsw" style="background:' + fc + '" title="Colour from the folder"></span>' : x.kind === "rt" || ((x.kind === "ru" || x.kind === "dw") && /^#[0-9a-f]{6}$/i.test(x.color || "")) ? '<span class="plsw" style="background:' + x.color + '"></span>' : "") +
-        '<span class="pln">' + esc(x.name) + (others.length ? ' <span class="plk plalso" title="The same item, also filed in: ' + esc(others.map(function (f) { return (byId(s)[f] || {}).name || ""; }).join(", ")) + '">also in ' + others.length + " more</span>" : "") + ' <span class="plk">' + (x.kind === "sh" && x.line ? "Line" : x.kind === "sv" ? ({ dz: "DZ", hlz: "HLZ", lz: "LZ / airfield" }[x.svKind] || "Site") + " survey" : x.kind === "dw" && x.dwType ? esc(x.dwType) : KIND[x.kind]) + (away ? " · " + esc(String(x.cc).toUpperCase()) : "") + "</span></span>" +
-        '<button type="button" data-plgo="' + esc(x.key) + '">' + (x.kind === "dz" || x.kind === "fl" || x.kind === "sv" ? "Open" : "Go to") + "</button>" +
+        '<span class="pln">' + esc(x.name) + (others.length ? ' <span class="plk plalso" title="The same item, also filed in: ' + esc(others.map(function (f) { return (byId(s)[f] || {}).name || ""; }).join(", ")) + '">also in ' + others.length + " more</span>" : "") + ' <span class="plk">' + (x.kind === "sh" && x.line ? "Line" : x.kind === "sv" ? ({ dz: "DZ", hlz: "HLZ", lz: "LZ / airfield" }[x.svKind] || "Site") + " survey" : x.kind === "rg" ? (x.rgMode === "card" ? "Range card" : "Range survey") : x.kind === "dw" && x.dwType ? esc(x.dwType) : KIND[x.kind]) + (away ? " · " + esc(String(x.cc).toUpperCase()) : "") + "</span></span>" +
+        '<button type="button" data-plgo="' + esc(x.key) + '">' + (x.kind === "dz" || x.kind === "fl" || x.kind === "sv" || x.kind === "rg" ? "Open" : "Go to") + "</button>" +
         (STORE[x.kind] ? '<button type="button" class="pldel" data-pldel="' + esc(x.key) + '" aria-label="Delete ' + esc(x.name) + '" title="Delete ' + esc(x.name) + ' (you can undo)">' + BIN + "</button>" : "") +
         '<select data-plmv="' + esc(x.key) + '" data-plfrom="' + esc(fid || "") + '" aria-label="Move ' + esc(x.name) + ' to a folder" title="Move to a folder, or also put it in another">' + folderOpts(s, fid || "") +
         refOpts(s, l, fid) + "</select></div></li>";
@@ -536,6 +538,7 @@
   function goTo(key) {
     var x = items().filter(function (i) { return i.key === key; })[0]; if (!x) return;
     if (x.kind === "sv") { if (W.OSAP_SURVEY_GO) W.OSAP_SURVEY_GO({ id: x.id }); closeIfFull(); return; }
+    if (x.kind === "rg") { if (W.OSAP_RANGE_GO) W.OSAP_RANGE_GO({ id: x.id }); closeIfFull(); return; }
     if (x.kind === "dz") { if (W.OSAP_DZSO_GO) W.OSAP_DZSO_GO({ id: x.id, at: x.at, name: x.name }); closeIfFull(); return; }
     if (x.kind === "fl") {
       if (!W.OSAP_FLIGHT_GO) return; W.OSAP_FLIGHT_GO({});
@@ -599,12 +602,12 @@
   }
 
   /* ---------- deleting a saved item (owner 15 Dec 2026: "need to be able to deleted these if i want") ----------
-     A point, route, area, shape, ruler, drawing, viewshed, drop zone, flight plan or site survey is deleted from its own store (the
+     A point, route, area, shape, ruler, drawing, viewshed, drop zone, flight plan, site survey or range record is deleted from its own store (the
      module that made it reads that store each time and redraws on "osap:places"), and its places in folders go with it. For 10
      seconds an Undo bar at the top of the tree puts it back where it was; a point's photos are only let go once that time is up.
      Folders keep their own Delete folder (More… menu, asks first, nothing inside is deleted). Map layers, data sets and reports in a
      folder are references: "Take out of this folder" removes them, never the layer itself. */
-  var STORE = { pt: "osap-atak-pts", rt: RKEY, dz: "osap-dz", fl: FKEY, ai: AKEY, sh: SKEY, ru: UKEY, dw: DWKEY, vs: VKEY, sv: SVKEY }, UNDO_MS = 10000, gone = null;
+  var STORE = { pt: "osap-atak-pts", rt: RKEY, dz: "osap-dz", fl: FKEY, ai: AKEY, sh: SKEY, ru: UKEY, dw: DWKEY, vs: VKEY, sv: SVKEY, rg: RGKEY }, UNDO_MS = 10000, gone = null;
   var BIN = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>';
   function storeTold(kind) { if (kind === "rt") D.dispatchEvent(new Event("osap:routes")); }
   function delItem(key) {
@@ -709,7 +712,7 @@
   function geomOf(x) {
     var o = [];
     function pt(a) { if (isLL(a)) o.push({ g: "Point", P: [a] }); }
-    if (x.kind === "pt" || x.kind === "vs" || x.kind === "sv" || x.kind === "fl") pt(x.at);
+    if (x.kind === "pt" || x.kind === "vs" || x.kind === "sv" || x.kind === "rg" || x.kind === "fl") pt(x.at);
     else if (x.kind === "dz") pt(Array.isArray(x.at) ? x.at : x.at && [x.at.lat, x.at.lon]);
     else if (x.kind === "rt") { var ln = Array.isArray(x.r.line) && x.r.line.length > 1 ? x.r.line : x.r.wps.map(function (w) { return [w.lat, w.lon]; }); ln = ln.filter(isLL); if (ln.length > 1) o.push({ g: "LineString", P: ln, col: x.color }); }
     else if (x.kind === "ai" || x.kind === "sh") { var P = x.pts.filter(isLL); if (P.length > (x.line ? 1 : 2)) o.push({ g: x.line ? "LineString" : "Polygon", P: P }); }
