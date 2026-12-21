@@ -354,6 +354,7 @@ jobs:
       - run: node tests/relevance_sample.test.mjs
       - run: node tests/relevance_cyber.test.mjs
       - run: node tests/relevance_theft.test.mjs
+      - run: node tests/relevance_sport_sections.test.mjs
       - run: node tests/social_replies.test.mjs
       - run: node tests/social_pulse.test.mjs
       - run: node tests/comms.test.mjs
