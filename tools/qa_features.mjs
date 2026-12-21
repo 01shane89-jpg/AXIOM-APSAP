@@ -163,7 +163,7 @@ export const QA_FEATURES = {
   {
    "id": "news-timeline",
    "area": "News and reports",
-   "name": "Master timeline and Alerts tab",
+   "name": "Timeline and Alerts tab",
    "tier": "free",
    "where": "Reports list > Timeline, Alerts",
    "check": "Reports in time order for the period; alert count matches the list."

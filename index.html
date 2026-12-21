@@ -1246,7 +1246,7 @@ html.phone .leaflet-control-attribution{font-size:9px;line-height:1.3}
       </div>
     </div>
     <div class="sec">
-      <h2>Master timeline</h2>
+      <h2>Timeline</h2>
       <p class="sub">Every record from the working layers, newest first. Click one to open its report.</p>
       <div class="tlscope" id="tl-scope" role="group" aria-label="What the timeline covers" hidden><span class="obs">Covers</span><button type="button" class="refresh" data-scope="topic" aria-pressed="true"></button><button type="button" class="refresh" data-scope="all" aria-pressed="false"></button></div>
       <div class="tlf">
@@ -1454,6 +1454,104 @@ if (window.OSAP_SYM) Array.prototype.forEach.call(document.querySelectorAll("[da
   if (window.matchMedia && matchMedia("(pointer: coarse)").matches) L.Canvas.prototype.options.tolerance = 14;
   /* views drawn before the map legend exists queue their key here; the legend control takes the queue over (see "the legend on the map") */
   if (!window.OSAP_LEGEND) window.OSAP_LEGEND = { q: {}, set: function (id, html, home) { this.q[id] = [html, home]; } };
+  /* ---------- smooth zoom with the mouse wheel, the touchpad and the + / - buttons ----------
+     Leaflet's own wheel zoom jumps whole levels (two at a time for some mice), throws away any wheel turn made while the
+     last quarter-second jump is still running, and stretches the base map until the jump ends and then redraws it, so
+     zooming came in steps and pops (owner 2026-12-21: "zooming in and out on the map needs to be seamless"). Here each turn
+     of the wheel moves a target level, and the map glides toward it a frame at a time, the way a two-finger pinch already
+     works on a touch screen, keeping the place under the pointer still. One notch of a mouse wheel is one level, and
+     notches turned during a glide add to it. A touchpad pinch or scroll follows the fingers, and when the fingers stop the
+     map settles on the nearest whole level (leaning a little the way it was going, so a stop just short of halfway goes on).
+     The map therefore still comes to rest on a whole level, as every layer's zoom rules and the tile pictures expect.
+     Anything else that moves the map (a drag, a search jump, a fly-to) first finishes the glide at its target level. */
+  (function () {
+    var TAU = 70;                         /* ms: how quickly the glide closes on its target */
+    var PINCH = 1 / (100 * Math.LN2);     /* a ctrl-wheel (touchpad pinch) delta of 100 is a factor e in scale (Chrome, Edge, Safari) */
+    var SCROLL = 1 / 100;                 /* a plain touchpad scroll: 100 px is one level */
+    var SETTLE = 160;                     /* ms with no touchpad input before the map settles on a whole level */
+    var H = L.Map.ScrollWheelZoom.prototype, removeHooks0 = H.removeHooks;
+    function rest(t, dir) { return Math.round(t + 0.1 * dir); }
+    L.Map.ScrollWheelZoom.include({
+      removeHooks: function () { this.finish(); return removeHooks0.call(this); },
+      _onWheelScroll: function (e) {
+        L.DomEvent.stop(e);
+        var map = this._map, px = e.deltaY * (e.deltaMode === 1 ? 20 : e.deltaMode === 2 ? 60 : 1);
+        if (!px || !map._loaded) return;
+        var notch = !e.ctrlKey && (e.deltaMode !== 0 || Math.abs(px) >= 50);
+        var at = map.options.scrollWheelZoom === "center" ? map.getSize().divideBy(2) : map.mouseEventToContainerPoint(e);
+        this.glide(notch ? (px < 0 ? 1 : -1) : -px * (e.ctrlKey ? PINCH : SCROLL), at, notch);
+      },
+      /* move the target by dz levels around the container point at; whole = a notch or a button (lands on a whole level) */
+      glide: function (dz, at, whole) {
+        var map = this._map;
+        if (!this._on) {
+          if (map._animatingZoom) map._onZoomTransitionEnd();
+          map._stop();
+          this._on = true; this._z = this._target = map.getZoom(); this._t = 0;
+          map._moveStart(true, false);
+        }
+        this._at = L.point(at); this._ll = map.containerPointToLatLng(this._at);
+        this._dir = dz > 0 ? 1 : -1;
+        var t = whole ? Math.round(this._target) + dz : this._target + dz;
+        this._target = Math.max(map.getMinZoom(), Math.min(map.getMaxZoom(), t));
+        clearTimeout(this._settleT);
+        this._settled = whole;
+        if (!whole) this._settleT = setTimeout(L.Util.bind(this._settle, this), SETTLE);
+        if (!this._raf) this._raf = L.Util.requestAnimFrame(this._step, this);
+      },
+      _settle: function () {
+        var map = this._map; this._settled = true;
+        this._target = Math.max(map.getMinZoom(), Math.min(map.getMaxZoom(), rest(this._target, this._dir)));
+        if (!this._raf) this._raf = L.Util.requestAnimFrame(this._step, this);
+      },
+      _step: function (now) {
+        this._raf = null; if (!this._on) return;
+        now = now || Date.now();
+        var dt = this._t ? Math.min(64, now - this._t) : 16, z = this._z; this._t = now;
+        z += (this._target - z) * (1 - Math.exp(-dt / TAU));
+        if (Math.abs(this._target - z) < 0.004) z = this._target;
+        this._moveTo(z);
+        if (z !== this._target) this._raf = L.Util.requestAnimFrame(this._step, this);
+        else if (this._settled) this._end();
+        else this._t = 0;   /* caught up with the fingers: wait for more input or the settle */
+      },
+      _moveTo: function (z) {
+        var map = this._map; this._z = z;
+        var c = map.unproject(map.project(this._ll, z).subtract(this._at.subtract(map.getSize().divideBy(2))), z);
+        map._move(map._limitCenter(c, z, map.options.maxBounds), z);
+      },
+      _end: function () {
+        if (!this._on) return;
+        this._on = false; clearTimeout(this._settleT);
+        if (this._raf) { L.Util.cancelAnimFrame(this._raf); this._raf = null; }
+        this._map._moveEnd(true);
+      },
+      /* jump straight to where the glide was going and end it */
+      finish: function () {
+        if (!this._on) return;
+        if (!this._settled) { this._settled = true; this._target = Math.max(this._map.getMinZoom(), Math.min(this._map.getMaxZoom(), rest(this._target, this._dir))); }
+        if (this._z !== this._target) this._moveTo(this._target);
+        this._end();
+      },
+      gliding: function () { return !!this._on; }
+    });
+    /* a drag, a search jump or a fly-to starting mid-glide: the glide ends first at its target level */
+    var stop0 = L.Map.prototype._stop;
+    L.Map.prototype._stop = function () {
+      var h = this.scrollWheelZoom;
+      if (h && h._on && !h._ending) { h._ending = true; try { h.finish(); } finally { h._ending = false; } }
+      return stop0.apply(this, arguments);
+    };
+    /* the + / - buttons glide one level about the middle of the map too (Shift: three levels, as before) */
+    var zoomIn0 = L.Map.prototype.zoomIn, zoomOut0 = L.Map.prototype.zoomOut;
+    function viaGlide(map, dz, opts) {
+      var h = map.scrollWheelZoom;
+      if (!h || !h.glide || !map._loaded || (opts && opts.animate === false) || !map._zoomAnimated) return false;
+      h.glide(dz, map.getSize().divideBy(2), true); return true;
+    }
+    L.Map.prototype.zoomIn = function (d, o) { d = d || this.options.zoomDelta || 1; return viaGlide(this, d, o) ? this : zoomIn0.call(this, d, o); };
+    L.Map.prototype.zoomOut = function (d, o) { d = d || this.options.zoomDelta || 1; return viaGlide(this, -d, o) ? this : zoomOut0.call(this, d, o); };
+  })();
   /* the map pans round the globe without end: see "the map wraps round the globe" just below */
   var map = L.map("map", { center: [14.6, 101], zoom: 6, minZoom: 2, maxZoom: 13, preferCanvas: true });
   /* ---------- the map wraps round the globe ----------
@@ -1900,6 +1998,9 @@ if (window.OSAP_SYM) Array.prototype.forEach.call(document.querySelectorAll("[da
       var c = map.getCenter();
       /* Leaflet counts 256 px tiles, MapLibre 512 px ones: one level apart */
       this._gl.jumpTo({ center: [c.lng, c.lat], zoom: Math.max(0, map.getZoom() - 1), bearing: 0, pitch: 0 });
+      /* during a smooth zoom (see "smooth zoom with the mouse wheel" above) the box moves now, so the picture is drawn now
+         too: left to its own next frame, the base map would trail the overlays by a frame and shimmer under them */
+      if (map.scrollWheelZoom && map.scrollWheelZoom._on && this._gl.redraw) this._gl.redraw();
     },
     _anim: function (e) {
       var map = this._map; if (!map || !this._box) return;
@@ -3976,7 +4077,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
 
   /* ---------- layers ---------- */
   var LAYERS = [
-    { id: "timeline", name: "Timeline", title: "Master timeline" },
+    { id: "timeline", name: "Timeline", title: "Timeline" },
     { id: "alerts", name: "Alerts", title: "Alerts" },
     { id: "flood", name: "Flood", title: "Flood", live: true },
     { id: "border", name: "Border", title: "Border security", live: true },
@@ -7848,6 +7949,8 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
 
   function setView(v, fromLoad) {
     if (!LBY[v]) v = "flood";
+    /* Comms and Route are paid tools: every door that opens their view asks the plan (OSAP_TIER.tool), as their toolbar buttons do */
+    if ((v === "comms" || v === "route") && window.OSAP_TIER && window.OSAP_TIER.tool && !window.OSAP_TIER.tool(v, !!fromLoad)) { if (!fromLoad) return; v = "flood"; }
     if (v === current) return;
     dsHintGone = null;
     /* Route is a map tool, not a data set: opening it, or going back from it, keeps the map where the analyst left it
@@ -10620,7 +10723,8 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
   window.ASAP_PHONE = {
     on: on,
     sheet: function (box) {
-      if (!on()) return false;
+      /* a report drawn into a full page (Today's report page, #td-rp data-page) is already full screen: no sheet */
+      if (!on() || box.hasAttribute("data-page")) return false;
       if (open && open !== box) unmount();
       if (box.parentNode !== document.body) { home = document.createComment("pkg"); box.parentNode.replaceChild(home, box); document.body.appendChild(box); }
       open = box; box.classList.add("pkgsheet"); box.scrollTop = 0; back.hidden = false;
