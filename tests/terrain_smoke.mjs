@@ -437,6 +437,75 @@ const tapLos = (p, ll) => p.evaluate((ll) => window.OSAP_TERRAIN_ANALYSIS.losTo(
   await ctx.close();
 }
 
+/* ---------- trees: made-up tree heights through OSAP's relay (/px) ----------
+   A wood 20 m tall between 100.480 and 100.486 E (about 1.5 to 2.1 km west of the observer), served as a small uint16 GeoTIFF in
+   centimetres like the Meta / WRI file, in byte ranges. With Include trees on, ground beyond the wood is "hidden by trees" and
+   the line of sight there is blocked by trees; switching it off gives the bare-ground answer again with nothing downloaded. */
+function chmTiff() {
+  const W0 = 100.45, N0 = 13.80, PX = 1 / 4000, w = 400, h = 400, data = Buffer.alloc(w * h * 2);
+  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const lon = W0 + (i + 0.5) * PX; data.writeUInt16LE(lon >= 100.480 && lon <= 100.486 ? 2000 : 0, (j * w + i) * 2); }
+  const tags = [];   /* [tag, type, count, values] ; types: 3 SHORT, 4 LONG, 12 DOUBLE */
+  tags.push([256, 3, 1, [w]], [257, 3, 1, [h]], [258, 3, 1, [16]], [259, 3, 1, [1]], [262, 3, 1, [1]], [273, 4, 1, [0]], [277, 3, 1, [1]], [278, 3, 1, [h]], [279, 4, 1, [data.length]], [284, 3, 1, [1]], [339, 3, 1, [1]],
+    [33550, 12, 3, [PX, PX, 0]], [33922, 12, 6, [0, 0, 0, W0, N0, 0]], [34735, 3, 12, [1, 1, 0, 2, 1024, 0, 1, 2, 2048, 0, 1, 4326]]);
+  const size = { 3: 2, 4: 4, 12: 8 }, ifdLen = 2 + tags.length * 12 + 4, extra = [];
+  let off = 8 + ifdLen;
+  const ifd = Buffer.alloc(ifdLen); ifd.writeUInt16LE(tags.length, 0);
+  tags.forEach(([t, ty, c, v], k) => {
+    const b = 2 + k * 12; ifd.writeUInt16LE(t, b); ifd.writeUInt16LE(ty, b + 2); ifd.writeUInt32LE(c, b + 4);
+    const buf = Buffer.alloc(size[ty] * c); v.forEach((x, q) => ty === 3 ? buf.writeUInt16LE(x, q * 2) : ty === 4 ? buf.writeUInt32LE(x, q * 4) : buf.writeDoubleLE(x, q * 8));
+    if (buf.length <= 4) buf.copy(ifd, b + 8); else { ifd.writeUInt32LE(off, b + 8); extra.push(buf); off += buf.length; }
+  });
+  const dataOff = off, head = Buffer.alloc(8); head.write("II", 0); head.writeUInt16LE(42, 2); head.writeUInt32LE(8, 4);
+  /* strip offset (tag 273, the 6th entry) */
+  ifd.writeUInt32LE(dataOff, 2 + 5 * 12 + 8);
+  return Buffer.concat([head, ifd, ...extra, data]);
+}
+{
+  const { ctx, p, errors } = await open({ viewport: { width: 1366, height: 860 } });
+  const TIF = chmTiff(); let px = 0; const asked = [];
+  await ctx.route(/\/px\?u=/, (r) => {
+    const u = decodeURIComponent(new URL(r.request().url()).searchParams.get("u") || ""); asked.push(u);
+    if (!/dataforgood-fb-data\.s3\.amazonaws\.com\/forests\/v1\/alsgedi_global_v6_float_epsg4326_v3_10deg\/meta_chm_lat=20\.0_lon=100\.0_median\.tif$/.test(u)) return r.fulfill({ status: 404, body: "" });
+    px++;
+    const m = /bytes=(\d+)-(\d*)/.exec(r.request().headers().range || "");
+    if (!m) return r.fulfill({ status: 200, contentType: "image/tiff", body: TIF });
+    const a = +m[1], b = Math.min(TIF.length - 1, m[2] ? +m[2] : TIF.length - 1);
+    return r.fulfill({ status: 206, contentType: "image/tiff", headers: { "Content-Range": `bytes ${a}-${b}/${TIF.length}`, "Accept-Ranges": "bytes" }, body: TIF.subarray(a, b + 1) });
+  });
+  await p.evaluate((c) => { window.__asapMap.setView(c, 13); window.OSAP_TERRAIN_ANALYSIS.viewshedAt(c); }, C0);
+  await settled(p);
+  let st = await p.evaluate(() => window.OSAP_TERRAIN_ANALYSIS.state());
+  ok(st.settings.trees === true, "trees: Include trees is on by default");
+  ok(!st.err && st.stats.trees > 0 && st.stats.trees_pct > 2, "trees: ground behind the wood is hidden by trees (" + (st.stats.trees_pct || 0).toFixed(1) + "% of the area) " + (st.err || ""));
+  ok(asked.every((u) => /meta_chm_lat=20\.0_lon=100\.0_median\.tif$/.test(u)) && px > 0, "trees: one Meta / WRI file asked for, through the relay, in byte ranges (" + px + " requests)");
+  const txt = await p.evaluate(() => document.getElementById("terrain").textContent);
+  ok(/Vegetation:\s*INCLUDED, an ESTIMATE/.test(txt) && /Meta \/ WRI/.test(txt) && /2009.2020/.test(txt) && /half the tree height/.test(txt) && /season/.test(txt) && /Buildings:\s*NOT MODELED/.test(txt) && /Hidden by trees/.test(txt), "trees: the result says trees are included as an estimate, the source and years, half height on satellite elevation, the season, buildings not modeled, and the key has Hidden by trees");
+  ok(/Terrain \+ trees/.test(await p.evaluate(() => document.querySelector("#terrain .chead").textContent)), "trees: the panel heading tag says Terrain + trees");
+  const west = [13.75, 100.4700];
+  let L2 = await tapLos(p, west);
+  const card = await p.evaluate(() => (document.querySelector(".leaflet-popup .vslos") || {}).textContent || "");
+  ok(L2.los === "BLOCKED" && /Blocking trees/.test(card) && /Trees: included \(estimate\)/.test(card), "trees: line of sight 3.2 km west is blocked by the wood, and the card says trees: " + card.replace(/\s+/g, " ").slice(0, 160));
+  const east = await tapLos(p, [13.75, 100.5350]);
+  await p.waitForTimeout(300);
+  const eCard = await p.evaluate(() => { const c = [...document.querySelectorAll(".leaflet-popup .vslos")].pop(); return c ? c.textContent : ""; });
+  ok(east.los === "BLOCKED" && /Blocking terrain/.test(eCard), "trees: east is still blocked by the ridge (terrain), not trees " + JSON.stringify(east) + " " + eCard.replace(/\s+/g, " ").slice(200, 330));
+  const before = px;
+  await p.click("#ts-trees"); await p.waitForTimeout(300); await settled(p);
+  st = await p.evaluate(() => window.OSAP_TERRAIN_ANALYSIS.state());
+  L2 = await tapLos(p, west);
+  ok(st.settings.trees === false && !st.stats.trees && L2.los === "CLEAR" && px === before, "trees: switched off, the bare-ground answer (west clear) with nothing downloaded again");
+  ok(/Urban\/vegetation obstruction:\s*NOT MODELED \(Include trees is off\)/.test(await p.evaluate(() => document.getElementById("terrain").textContent)), "trees: switched off, the result says so");
+  await p.click("#ts-trees"); await p.waitForTimeout(300); await settled(p);
+  st = await p.evaluate(() => window.OSAP_TERRAIN_ANALYSIS.state());
+  ok(st.stats.trees > 0 && px === before, "trees: back on, from the heights already loaded");
+  if (OUT) await p.screenshot({ path: OUT + "/terrain-trees.png" });
+  /* a saved viewshed records that trees were in it */
+  const rec = await p.evaluate(() => { const b = document.querySelector('#terrain [data-ts="save"]'); if (b) b.click(); return new Promise((r) => setTimeout(() => { try { const all = JSON.parse(localStorage.getItem("osap-viewsheds") || "[]"); r(all[all.length - 1] || null); } catch (e) { r(null); } }, 300)); });
+  ok(!rec || (rec.urban_vegetation === "trees included (estimate), buildings not modeled" && rec.trees && rec.trees.licence === "CC BY 4.0" && rec.panel.trees === true), "trees: a saved viewshed records trees included, the source and licence " + JSON.stringify(rec && { uv: rec.urban_vegetation, t: rec.trees }));
+  ok(errors.length === 0, "trees: no page errors " + JSON.stringify(errors.slice(0, 3)));
+  await ctx.close();
+}
+
 /* ---------- phone, 360 px: the ring with Terrain; the panel in half screen ---------- */
 {
   const { ctx, p, errors } = await open({ viewport: { width: 360, height: 740 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
