@@ -200,22 +200,30 @@ srv.close();
 {
   const C = await import("../tools/codes.mjs"), { memoryStore } = await import("./codes_store.mjs");
   const st = memoryStore(), now = Date.parse("2026-10-18T12:00:00Z");
-  const { code, rec } = await C.makeCode(st, { note: "Tester A", until: "2026-12-31" }, now);
+  const { code, rec } = await C.makeCode(st, { note: "Tester A", until: "2026-12-31" }, { uid: "u1", email: "a@x" }, now);
   ok(/^OSAP-[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}$/.test(code), "a code looks like OSAP-XXXX-XXXX-XXXX, without 0, O, 1 or I: " + code);
   ok(!JSON.stringify([...st.m]).includes(code.slice(5)) && !JSON.stringify([...st.m]).includes(C.normalise(code)), "the store holds only the code's hash, never the code");
   ok(rec.until === "2026-12-31T23:59:59.000Z" && rec.last4 === code.slice(-4), "the end date is the end of that day, Zulu");
+  let other = null; try { await C.redeemCode(st, code, { id: "u9", email: "a@x" }, now); } catch (e) { other = e.message; }
   const used = await C.redeemCode(st, code.toLowerCase().replace(/-/g, " "), { id: "u1", email: "a@x" }, now);
   ok(used.usedBy.uid === "u1", "a code works typed in lower case with spaces");
   let again = null; try { await C.redeemCode(st, code, { id: "u2", email: "b@x" }, now); } catch (e) { again = e.message; }
   let fake = null; try { await C.redeemCode(st, "OSAP-AAAA-BBBB-CCCC", { id: "u2" }, now); } catch (e) { fake = e.message; }
   ok(again && again === fake, "a used code and a made-up code get the same answer: " + again);
-  const two = await C.makeCode(st, { note: "race" }, now);
-  const race = await Promise.allSettled([C.redeemCode(st, two.code, { id: "u3" }, now), C.redeemCode(st, two.code, { id: "u4" }, now)]);
+  ok(other === again, "a code for one account does not work for another account, even one that gives the same email");
+  let none = null; try { await C.makeCode(st, { note: "no account" }, null, now); } catch (e) { none = e.message; }
+  ok(/Pick the account/.test(none || ""), "a code cannot be made without picking an account");
+  const legacy = C.newCode(), lid = await C.codeId(legacy);
+  await st.setJSON(lid, { id: lid, note: "before the lock", last4: legacy.slice(-4), made: "2026-10-18T00:00:00.000Z", until: null, usedBy: null, usedAt: null, off: false });
+  ok((await C.redeemCode(st, legacy, { id: "u7", email: "f@x" }, now)).usedBy.uid === "u7", "a code made before the lock still works once, for the first account");
+  await st.delete(lid);
+  const two = await C.makeCode(st, { note: "race" }, { uid: "u3", email: "c@x" }, now);
+  const race = await Promise.allSettled([C.redeemCode(st, two.code, { id: "u3" }, now), C.redeemCode(st, two.code, { id: "u3" }, now)]);
   ok(race.filter((r) => r.status === "fulfilled").length === 1, "two people using the same code at once: only one gets it");
-  const late = await C.makeCode(st, { until: "2026-10-20" }, now);
+  const late = await C.makeCode(st, { until: "2026-10-20" }, { uid: "u5", email: "d@x" }, now);
   let ended = null; try { await C.redeemCode(st, late.code, { id: "u5" }, Date.parse("2026-10-21T00:00:00Z")); } catch (e) { ended = e.message; }
   ok(ended === again, "a code past its end date does not work");
-  const off = await C.makeCode(st, {}, now); await C.revokeCode(st, off.rec.id);
+  const off = await C.makeCode(st, {}, { uid: "u6", email: "e@x" }, now); await C.revokeCode(st, off.rec.id);
   let offd = null; try { await C.redeemCode(st, off.code, { id: "u6" }, now); } catch (e) { offd = e.message; }
   ok(offd === again, "a code turned off does not work");
   let past = null; try { C.endOf("2026-10-01", now); } catch (e) { past = e.message; }

@@ -1,14 +1,15 @@
 // Beta tester codes (tools/codes.mjs). The owner makes, lists and turns off codes; any signed-in account uses one.
 //   GET                          owner: every code (note, last four characters, dates, who used it)
-//   POST {make:{note,until}}     owner: a new code, returned once
+//   POST {make:{for,note,until}} owner: a new code for one existing account (for = its email, picked from the Users list),
+//                                returned once
 //   POST {off:id}                owner: turns a code off, and takes Full away from the account that used it
-//   POST {use:code}              any signed-in account: Full until the code's end date
+//   POST {use:code}              the account the code is for: Full until the code's end date
 // Records are in the Netlify Blobs store "osap-codes", keyed by the code's hash. Codes are never logged. The owner's make and
 // off are also written to the admin audit log (Blobs "osap-admin", tools/support.mjs auditRecord).
 import { admin } from "@netlify/identity";
 import { getStore } from "@netlify/blobs";
 import { isOwner } from "../../tools/owner.mjs";
-import { makeCode, listCodes, redeemCode, turnOffCode, codeRow, codeDetail } from "../../tools/codes.mjs";
+import { makeCode, findAccount, listCodes, redeemCode, turnOffCode, codeRow, codeDetail } from "../../tools/codes.mjs";
 import { auditRecord, auditKey } from "../../tools/support.mjs";
 
 const json = (o, status = 200) => Response.json(o, { status, headers: { "cache-control": "no-store" } });
@@ -18,6 +19,9 @@ let auditFor = () => getStore({ name: "osap-admin", consistency: "strong" });
 export function useStore(f) { storeFor = f; }
 /** tests only: a stand-in for the admin audit store */
 export function useAuditStore(f) { auditFor = f; }
+let identity = () => admin;
+/** tests only: a stand-in for the Identity admin API */
+export function useIdentity(f) { identity = f; }
 const rand = () => Array.from(globalThis.crypto.getRandomValues(new Uint8Array(6)), (b) => b.toString(16).padStart(2, "0")).join("");
 /* The owner's code changes go into the same append-only audit log as Support and the team site's Users page
    (Blobs store "osap-admin"). A failed audit write does not undo the change, but it is reported in the function log. */
@@ -47,20 +51,23 @@ export default async (req) => {
   try {
     if (b.use != null) {
       const rec = await redeemCode(store, String(b.use), me);
-      const fresh = await admin.getUser(me.id);
-      await admin.updateUser(me.id, { app_metadata: { ...(fresh.appMetadata || {}), osap_beta: { id: rec.id, until: rec.until, at: rec.usedAt } } });
+      const fresh = await identity().getUser(me.id);
+      await identity().updateUser(me.id, { app_metadata: { ...(fresh.appMetadata || {}), osap_beta: { id: rec.id, until: rec.until, at: rec.usedAt } } });
       console.log("osap code used", rec.id.slice(0, 8), me.id);
       return json({ ok: true, until: rec.until });
     }
     if (!owner) return json({ error: "owner only" }, 403);
     if (b.make) {
-      const { code, rec } = await makeCode(store, b.make);
+      if (!String(b.make.for || "").trim()) throw new Error("Pick the account the code is for.");
+      const forUser = await findAccount(identity(), b.make.for);
+      if (!forUser) throw new Error("There is no account with that email. Refresh the list and pick one.");
+      const { code, rec } = await makeCode(store, b.make, forUser);
       await audit({ actor, cmd: "code-make", target: null, detail: codeDetail(rec), result: "done" });
       console.log("osap code made", rec.id.slice(0, 8));
       return json({ code, row: codeRow(rec) });
     }
     if (b.off != null) {
-      const { rec, cleared } = await turnOffCode(store, admin, String(b.off));
+      const { rec, cleared } = await turnOffCode(store, identity(), String(b.off));
       await audit({ actor, cmd: "code-off", target: rec.usedBy, detail: codeDetail(rec) + (cleared ? ", Full taken away" : ""), result: "done" });
       console.log("osap code off", rec.id.slice(0, 8));
       return json({ row: codeRow(rec) });
