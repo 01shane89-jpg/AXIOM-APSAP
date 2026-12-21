@@ -2361,9 +2361,21 @@ if (window.OSAP_SYM) Array.prototype.forEach.call(document.querySelectorAll("[da
         .then(function (j) { var l = (j && j.items) || []; l.forEach(function (p) { p.ak = ak; }); PRD[ak] = l; fin(l); }, function () { fin([]); });
     }
     function loadCnp(cb) { loadGen("cn", cb); }
+    /* the hand-researched list (Philippines only, HASPR): data/cnpresence/hand/<cc>.json, sealed for the owner key like the rest
+       of the presence data (tools/locked.mjs "presence"), so it is asked for only when the locked key loaded */
+    var HAND = [], HANDW = null;
+    function loadHand(cb) {
+      if (!HASPR[cc] || !window.OSAP_PRESENCE) return cb([]);
+      if (HANDW === true) return cb(HAND);
+      if (HANDW) return void HANDW.push(cb);
+      HANDW = [cb];
+      function fin(l) { var w = HANDW; HAND = l; HANDW = true; w.forEach(function (f) { f(l); }); }
+      fetch("data/cnpresence/hand/" + cc + ".json").then(function (r) { return r.ok ? r.json() : { items: [] }; })
+        .then(function (j) { fin((j && j.items) || []); }, function () { fin([]); });
+    }
     function draw() {
       prLayer.clearLayers();
-      if (D && ST.pr) (D.presence || []).forEach(function (p) {
+      if (ST.pr) HAND.forEach(function (p) {
         L.marker([p.lat, p.lon], { pane: "terpane", keyboard: false, title: p.name, icon: osapSym(PRSYM[p.kind] || (p.domain === "sea" ? "pr_site" : "pr_commerce"), { text: "CN", cls: p.state === "current" || p.state === "unclear" ? "" : "old" }) || L.divIcon({ className: "", iconSize: [20, 16], iconAnchor: [10, 8],
           html: '<div class="prpin' + (p.domain === "sea" ? " s" : "") + (p.state === "current" || p.state === "unclear" ? "" : " o") + '">CN</div>' }) })
           .bindPopup(prPop(p), { maxWidth: 340 }).addTo(prLayer);
@@ -2392,7 +2404,7 @@ if (window.OSAP_SYM) Array.prototype.forEach.call(document.querySelectorAll("[da
     function note(k) {
       if (!D) return failed ? "No terrain or flashpoint file for this country yet." : "Loads when switched on.";
       var n = { active: 0, elevated: 0, latent: 0 }; D.flashpoints.forEach(function (f) { n[f.level]++; });
-      if (k === "pr") { var P = D.presence || []; return P.length ? P.filter(function (p) { return p.domain === "sea"; }).length + " at sea, " + P.filter(function (p) { return p.domain === "land"; }).length + " on land. Faded pins are past, canceled or proposed." : "None recorded for this country."; }
+      if (k === "pr") { var P = HAND; return P.length ? P.filter(function (p) { return p.domain === "sea"; }).length + " at sea, " + P.filter(function (p) { return p.domain === "land"; }).length + " on land. Faded pins are past, canceled or proposed." : "None recorded for this country."; }
       return D.terrain.length + " terrain features, " + D.flashpoints.length + " flashpoints (" + n.active + " active, " + n.elevated + " elevated, " + n.latent + " latent), as of " + D.asof + ".";
     }
     function sync() {
@@ -2403,12 +2415,12 @@ if (window.OSAP_SYM) Array.prototype.forEach.call(document.querySelectorAll("[da
       /* presence pins are owner only (tools/locked.mjs "presence"): never on without the locked key */
       if (k === "pr" && !window.OSAP_PRESENCE) on = false;
       ST[k] = !!on; try { localStorage.setItem("osap-terrain", JSON.stringify(ST)); } catch (e) {}
-      load(function () {
+      load(function () { loadHand(function () {
         draw(); sync();
         if (ST.ter) terLayer.addTo(map); else map.removeLayer(terLayer);
         if (ST.fp) fpLayer.addTo(map); else map.removeLayer(fpLayer);
         if (ST.pr) prLayer.addTo(map); else map.removeLayer(prLayer);
-      });
+      }); });
       sync();
     }
     function rows() {
@@ -2437,7 +2449,7 @@ if (window.OSAP_SYM) Array.prototype.forEach.call(document.querySelectorAll("[da
       load: function (cb) {
         var hand = HASPR[cc] ? null : [], gen = null;
         function done() { if (hand && gen) cb(hand.concat(gen)); }
-        if (!hand) load(function () { hand = (D && D.presence) || []; done(); });
+        if (!hand) loadHand(function (l) { hand = l; done(); });
         loadCnp(function (l) { gen = l; done(); });
       },
       loadActor: loadGen,
@@ -5545,7 +5557,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
       '<div class="sec"><p class="obs">Map: blue = U.S. taking part, amber = other, faded = completed.</p></div>';
   }
   /* Chinese presence: held features, coast guard and militia at sea; state-linked companies, loans, POGO hubs and spying
-     cases on land (the hand-researched list in data/terrain/<cc>.js, Philippines only), plus for every country the generated
+     cases on land (the hand-researched list in data/cnpresence/hand/<cc>.json, Philippines only), plus for every country the generated
      records in data/cnpresence/<cc>.json: Chinese-funded projects (AidData), Chinese-run ports (OpenStreetMap) and PRC-linked
      organisations on U.S. restricted lists. Each pin opens a pop-up with its source; listed organisations at one city share a pin,
      and those with no known city are listed without one. */
