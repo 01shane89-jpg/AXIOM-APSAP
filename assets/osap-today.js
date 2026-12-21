@@ -421,7 +421,7 @@
     for (var i = 0; i < L.length; i++) { var st = L[i] && m.get(L[i]); if (st && (!best || st.n > best.n)) best = st; }
     return best;
   }
-  /* the most-carried story leads (Shane 21 Dec: a 2-outlet story led over 10- and 7-outlet ones because only stories with a
+  /* the most-carried story leads (owner 2026-12-21: a 2-outlet story led over 10- and 7-outlet ones because only stories with a
      report in the last day were ranked): every story goes by how many outlets carried it, Story coverage's count where it
      holds the story (its 72-hour window, not Today's own grouping, which sees only the headlines on this page), else Today's
      own source count; ties go to more separate voices, then the newest first order */

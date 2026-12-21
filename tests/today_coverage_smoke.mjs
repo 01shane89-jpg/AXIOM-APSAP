@@ -2,7 +2,7 @@
 // When Story coverage's file for the open country is in (window.OSAP_STORIES, data/live/stories/<cc>.js), a Top story whose link
 // is one of a coverage story's links shows that story's bar: how many outlets carried it, at most how many separate voices,
 // the state / public / private split, and the earliest report OSAP holds (a date-only time says so). The most-carried story
-// leads, even when its newest report is over a day old and a 2-outlet story is fresher (Shane 21 Dec, Okinawa: a 2-outlet story
+// leads, even when its newest report is over a day old and a 2-outlet story is fresher (owner 2026-12-21, Okinawa: a 2-outlet story
 // led over 10- and 7-outlet ones); a story with no match keeps its plain line. Nothing scrolls sideways on a phone and the
 // page throws nothing. External hosts are blocked. Run from the repo root: node tests/today_coverage_smoke.mjs   (needs playwright)
 import { createServer } from "node:http";
