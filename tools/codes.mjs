@@ -1,6 +1,6 @@
 // Beta tester codes (owner 2026-10-18: "I need full unlock access codes for my beta testers"). The owner makes a code in
 // Settings > Users; a signed-in account that enters it gets Full until the code's end date or until the owner turns it off.
-// Each code works once, and only for the account the owner picked from the existing users when making it (Shane
+// Each code works once, and only for the account the owner picked from the existing users when making it (owner
 // 2026-10-27: "Have the email it's for field only populate from the existing users"), so a forwarded code is no use to
 // anyone else. Codes made before that have no account and still go to the first account that uses them. Only a hash of
 // the code is stored (netlify/functions/osap-codes.mjs keeps the records in Netlify
