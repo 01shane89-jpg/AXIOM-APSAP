@@ -662,7 +662,7 @@
       Q.shooting = false; if (r) { Q.shot = r.url; Q.lockedOut = r.lockedOut; }
       open("qa");
     });
-    if (!Q.feats) qaApi({ cmd: "features" }).then(function (j) { UI.qaFeats = Q.feats = j.features || []; render(); }, function () { Q.feats = []; render(); });
+    if (!Q.feats) qaApi({ cmd: "features" }).then(function (j) { UI.qaFeats = Q.feats = (j.features || []).filter(function (f) { return !f.retired; }); /* retired: left the app, kept on the list for old ticks */ render(); }, function () { Q.feats = []; render(); });
   }
   function qaHtml() {
     var Q = UI.qa || {}, c = Q.ctx || {}, dis = UI.busy ? " disabled" : "";
@@ -1625,6 +1625,11 @@
     need: function (f) { return (CFG && CFG.rules && CFG.rules.features && CFG.rules.features[f]) || null; },
     /* the plan a toolbar tool ("tool", its data-atk) or a data set ("set", its id) needs when this plan lacks it, else "" (osap-findall.js) */
     needs: function (kind, id) { var n = kind === "set" ? needSet(id) : needTool(id); return locked(n) ? n : ""; },
+    /* One lock for every door (audit 21 Dec 2026: the locks sat on the toolbar buttons only, so the long-press ring, Reports, the
+       Route panel and the DZSO and Dive sheets opened Mid and Full tools without the plan). A door calls this with the tool's
+       toolbar id (tools/tiers.mjs TOOLS) before it opens the tool: true when this plan has it (and off the Netlify site, where there
+       is no paywall), else false and the plans sheet opens naming the plan (quiet: no sheet). A sign only, like every lock here. */
+    tool: function (k, quiet) { var n = needTool(k); if (!locked(n)) return true; if (!quiet) open("plans", "That needs the " + name(n) + " plan."); return false; },
   };
   if (D.readyState === "loading") D.addEventListener("DOMContentLoaded", start); else start();
 })();

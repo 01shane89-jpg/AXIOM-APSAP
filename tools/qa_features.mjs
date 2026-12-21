@@ -2,11 +2,12 @@
 // Every OSAP feature a tester can check, grouped by area, with the plan tools/tiers.mjs says opens it. The owner-only locked
 // features (tools/locked.mjs, docs/LOCKED_FEATURES.md) are left out on purpose; tests/qa_notes.test.mjs checks none slip in.
 // Feature ids never change once published: the team site keys its ticks and triage on them, and QA notes carry them.
+// A feature that leaves the app keeps its entry with "retired" (a date): the note form and the help chat skip it.
 // Served only to staff (netlify/functions/osap-qa.mjs): in the QA note form, and server to server to the team site.
 export const QA_FEATURES = {
  "schema": "osap-qa-features/1",
- "updated": "2026-12-06",
- "about": "Every OSAP feature a tester can check, by area, with the plan it needs. The owner-only locked features (docs/LOCKED_FEATURES.md) are left out on purpose. tier = the plan tools/tiers.mjs says opens it (a data file it does not name needs Mid); a lower plan should see a lock that opens the plans sheet. Feature ids never change once published: the team site keys ticks and notes on them. Shown to staff in the QA note form (netlify/functions/osap-qa.mjs) and on the team site's QA page.",
+ "updated": "2026-12-21",
+ "about": "Every OSAP feature a tester can check, by area, with the plan it needs. The owner-only locked features (docs/LOCKED_FEATURES.md) are left out on purpose. tier = the plan tools/tiers.mjs says opens it (a data file it does not name needs Mid); a lower plan should see a lock that opens the plans sheet. Feature ids never change once published (a feature that left the app stays listed with retired set, so old ticks and notes keep their name): the team site keys ticks and notes on them. Shown to staff in the QA note form (netlify/functions/osap-qa.mjs) and on the team site's QA page.",
  "features": [
   {
    "id": "acct-signup",
@@ -163,7 +164,7 @@ export const QA_FEATURES = {
   {
    "id": "news-timeline",
    "area": "News and reports",
-   "name": "Master timeline and Alerts tab",
+   "name": "Timeline and Alerts tab",
    "tier": "free",
    "where": "Reports list > Timeline, Alerts",
    "check": "Reports in time order for the period; alert count matches the list."
@@ -215,6 +216,30 @@ export const QA_FEATURES = {
    "tier": "full",
    "where": "Report details > Source traceability",
    "check": "Disputed stories show who said what first, who repeated it, and follow-ups; no true/false ruling."
+  },
+  {
+   "id": "news-godeeper",
+   "area": "News and reports",
+   "name": "Go deeper (a story in layers, connections)",
+   "tier": "mid",
+   "where": "Today > Story coverage > a story; or Report details > Part of a story",
+   "check": "Layers open (what happened, why, officials, who is affected, next); outlets and links match; a connection opens its story with a trail back."
+  },
+  {
+   "id": "news-sharetrail",
+   "area": "News and reports",
+   "name": "Share this trail (story trail picture)",
+   "tier": "mid",
+   "where": "Go deeper > Share this trail",
+   "check": "Phone-sized picture shows the earliest report OSAP holds, repeats, denials and sources; it saves and shares."
+  },
+  {
+   "id": "news-replevel",
+   "area": "News and reports",
+   "name": "Reporting level (spikes against normal)",
+   "tier": "mid",
+   "where": "Today > Reporting level, under the daily summary",
+   "check": "Levels show for the country; Free sees the Mid lock that opens the plans sheet."
   },
   {
    "id": "news-daily",
@@ -299,9 +324,9 @@ export const QA_FEATURES = {
   {
    "id": "tabs-et",
    "area": "Data sets and tabs",
-   "name": "ET tab (UFO/UAP reports)",
+   "name": "UFO and UAP reports",
    "tier": "mid",
-   "where": "Data sets > ET",
+   "where": "Data sets > UFO and UAP reports",
    "check": "Cases list loads and map pins match."
   },
   {
@@ -317,8 +342,8 @@ export const QA_FEATURES = {
    "area": "Data sets and tabs",
    "name": "Economy and trade data",
    "tier": "mid",
-   "where": "Data sets > Economy",
-   "check": "Figures load with source and date."
+   "where": "Today > pick a country > Economy",
+   "check": "Currency, staple food and fuel prices and inflation load with source and date."
   },
   {
    "id": "tabs-risk",
@@ -385,6 +410,14 @@ export const QA_FEATURES = {
    "check": "Dock left/right, float, reset; size kept on this device."
   },
   {
+   "id": "map-deskleft",
+   "area": "Map screen",
+   "name": "Left column on a computer (folder tree, Map layers, Data sets)",
+   "tier": "free",
+   "where": "Any map screen 1200 px wide or more (not on phones)",
+   "check": "Folders and their boxes turn layers on and off; folding keeps the map width; locked layers never listed."
+  },
+  {
    "id": "map-symbols",
    "area": "Map screen",
    "name": "NATO 2525D symbols and event pins",
@@ -445,8 +478,8 @@ export const QA_FEATURES = {
    "area": "Weather and hazards",
    "name": "Airport weather (METAR/TAF)",
    "tier": "mid",
-   "where": "Weather > Airports",
-   "check": "Latest METAR/TAF show with time; decoded text matches."
+   "where": "Plans > Weather brief (or Area > Weather brief), Observed now",
+   "check": "The nearest airfield's METAR is decoded with its time and age; a TAF in force is named; none within range says so."
   },
   {
    "id": "wx-flood",
@@ -525,8 +558,9 @@ export const QA_FEATURES = {
    "area": "Overlays",
    "name": "Live public transport (buses, trains, ferries)",
    "tier": "mid",
-   "where": "Overlays > Transport",
-   "check": "Vehicles move in cities that have feeds."
+   "where": "Retired: no live public transport layer in the app",
+   "check": "Nothing to check; kept so old ticks and notes keep their name.",
+   "retired": "2026-12-21"
   },
   {
    "id": "ov-cams",
@@ -613,16 +647,16 @@ export const QA_FEATURES = {
    "area": "Overlays",
    "name": "Your sky (satellites overhead)",
    "tier": "mid",
-   "where": "Overlays > Space",
-   "check": "Passes list for the place and time; times in Zulu and local."
+   "where": "Today > Tools > Your sky",
+   "check": "Newest satellite picture around you and the next passes; times in Zulu and local."
   },
   {
    "id": "ov-clear",
    "area": "Overlays",
-   "name": "Clear map and folded layer list",
+   "name": "Clear map",
    "tier": "free",
-   "where": "Overlays > Clear map",
-   "check": "Clears every overlay at once; nothing stays stuck on the map."
+   "where": "Data sets > Clear map",
+   "check": "Takes every data set off the map at once; nothing stays stuck on the map."
   },
   {
    "id": "tool-measure",
@@ -719,6 +753,22 @@ export const QA_FEATURES = {
    "tier": "mid",
    "where": "Point > Check a photo or video",
    "check": "Metadata reads; shadow bearing gives times; video frame capture works; nothing uploads."
+  },
+  {
+   "id": "tool-seenit",
+   "area": "Map tools",
+   "name": "Seen it before? (has this photo run before)",
+   "tier": "free",
+   "where": "Today > Tools > Seen it before?; Search; Photo check > Seen it before?",
+   "check": "A picture that ran in the news is matched with its first appearance and link; a new picture says no match."
+  },
+  {
+   "id": "tool-skyline",
+   "area": "Map tools",
+   "name": "Skyline match (where the horizon fits the terrain)",
+   "tier": "mid",
+   "where": "Point > Check a photo or video > Skyline",
+   "check": "Trace the skyline; proposed spots appear on the map as proposals, not answers."
   },
   {
    "id": "tool-watch",

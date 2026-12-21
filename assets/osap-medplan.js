@@ -1361,6 +1361,8 @@
   /* open({ at: [lat, lon] }) plans from that point as the point of injury; open({ centre: true }) from the map centre;
      open() for the drawn area, or the map centre when no area is drawn. A point plan searches as an area 70 km across would. */
   function open(opts) {
+    /* every door asks the plan (Reports, the Dive and DZSO sheets, the long-press ring; the toolbar button is locked already) */
+    if (W.OSAP_TIER && W.OSAP_TIER.tool && !W.OSAP_TIER.tool("medplan")) return;
     opts = opts && typeof opts === "object" && !opts.type ? opts : {};
     var a = A(), P = opts.at || opts.centre ? null : a && a.area && a.area();
     style();
@@ -3257,6 +3259,21 @@
     if (B.url) for (var tx = Math.floor(c0[0] / TS); tx <= Math.floor((c0[0] + Wd) / TS); tx++)
       for (var ty = Math.floor(c0[1] / TS); ty <= Math.floor((c0[1] + Ht) / TS); ty++)
         (function (tx, ty) { jobs.push(tileImg(tz, tx, ty, B.url).then(function (r) { return { im: r && r.im, alt: r && r.alt, x: tx * TS - c0[0], y: ty * TS - c0[1] }; })); })(tx, ty);
+    /* a satellite map carries its imagery's capture date (assets/osap-imgdate.js) along the bottom, burned into the picture
+       so the PDF and the PowerPoint both keep it */
+    var I = W.OSAP_IMGDATE, dated = Promise.resolve(""), dateTxt = "";
+    if (focus && focus.tile && I && I.kindOf(focus.tile)) {
+      var nn = 256 * Math.pow(2, z), cx = c0[0] + Wd / 2, cy = c0[1] + Ht / 2;
+      dated = Promise.race([I.caption(focus.tile, Math.atan(Math.sinh(Math.PI * (1 - 2 * cy / nn))) * 180 / Math.PI, cx / nn * 360 - 180, z),
+        new Promise(function (r) { setTimeout(function () { r("Imagery date not available (no answer in time)"); }, 10000); })]).catch(function () { return "Imagery date not available"; });
+    }
+    function dateLine() {
+      if (!dateTxt) return;
+      g.font = "700 10.5px system-ui, sans-serif"; g.textAlign = "right";
+      var t = dateTxt; if (g.measureText(t).width > Wd - 20) t = t.replace(/ \(.*\)$/, "");
+      var tw = g.measureText(t).width + 12; g.fillStyle = "rgba(255,255,255,.88)"; g.fillRect(Wd - tw, Ht - 33, tw, 17);
+      g.fillStyle = "#111"; g.fillText(t, Wd - 6, Ht - 20);
+    }
     function attrTxt() { return B.attrib || (alt ? "Map data © OpenStreetMap contributors, Esri" : "Map data © OpenStreetMap contributors"); }
     function overlays() {
       var mpp = 156543.03392 * Math.cos(s.o[0] * Math.PI / 180) / Math.pow(2, z);
@@ -3287,13 +3304,15 @@
       g.textAlign = "center"; g.fillStyle = "rgba(255,255,255,.85)"; g.fillRect(Wd - 30, 6, 24, 30); g.fillStyle = "#111"; g.font = "700 12px system-ui, sans-serif"; g.fillText("N", Wd - 18, 16);
       g.beginPath(); g.moveTo(Wd - 18, 20); g.lineTo(Wd - 23, 33); g.lineTo(Wd - 13, 33); g.closePath(); g.fill();
     }
-    return Promise.all(jobs).then(function (tiles) {
+    return Promise.all([Promise.all(jobs), dated]).then(function (rr) {
+      var tiles = rr[0];
       g.fillStyle = "#eef0f2"; g.fillRect(0, 0, Wd, Ht);
       var got = tiles.filter(function (t) { return t.im; });
       got.forEach(function (t) { g.drawImage(t.im, t.x, t.y, TS, TS); });
       alt = got.some(function (t) { return t.alt; });
-      overlays();
-      try { return { url: cv.toDataURL("image/png"), base: got.length > 0, z: z, miss: tiles.length - got.length, alt: alt, esri: !!B.esri && got.length > 0 }; }
+      dateTxt = got.length ? rr[1] : "";
+      overlays(); dateLine();
+      try { return { url: cv.toDataURL("image/png"), base: got.length > 0, z: z, miss: tiles.length - got.length, alt: alt, esri: !!B.esri && got.length > 0, date: dateTxt }; }
       catch (e) {
         /* a tile without CORS taints the canvas: draw the plan without the basemap */
         g.setTransform(K, 0, 0, K, 0, 0); g.fillStyle = "#eef0f2"; g.fillRect(0, 0, Wd, Ht); overlays();
@@ -3627,7 +3646,7 @@
     var main = one(dim.mw, dim.mh, { items: its(near, true), pts: pts(near) });
     var inset = far.length ? one(dim.iw, dim.ih, { items: its(far, false), pts: pts(far) }) : one(dim.iw, dim.ih, { items: its(d.fac, false), pts: pts(d.fac), out: 3 });
     return Promise.all([main, inset]).then(function (r) {
-      function cap(m) { return (m.sat ? "Satellite imagery (Esri World Imagery)" : m.esri ? "Esri street map" : m.base ? "OpenStreetMap" : "No basemap could be loaded") + ", north up, zoom " + m.z + (m.miss ? ", " + m.miss + " squares missing" : ""); }
+      function cap(m) { return (m.sat ? "Satellite imagery (Esri World Imagery" + (m.date ? "; " + m.date.replace(/ \(.*\)$/, "") : "") + ")" : m.esri ? "Esri street map" : m.base ? "OpenStreetMap" : "No basemap could be loaded") + ", north up, zoom " + m.z + (m.miss ? ", " + m.miss + " squares missing" : ""); }
       return { main: { url: r[0].url, cap: cap(r[0]) }, inset: { url: r[1].url, cap: cap(r[1]), kind: far.length ? "far" : "area", far: far.map(function (x) { return x.n; }) } };
     });
   }

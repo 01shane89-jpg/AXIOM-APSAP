@@ -241,7 +241,7 @@
     else if (k === "area") {
       var has = areaOn();
       /* the area tools are always listed, so they can be found before anything is drawn; picking one with no shape asks for the shape first */
-      popOpen(b, [["lasso", "Lasso"], ["poly", "Polygon"], ["circle", "Circle"], ["rect", "Square"], null, ["sum", "Summarize area"]].concat((W.OSAP_AREA_TOOLS || []).filter(function (x) { return x.id !== "med"; }).map(function (x) { return [x.id, x.label]; }),
+      popOpen(b, [["lasso", "Lasso"], ["poly", "Polygon"], ["circle", "Circle"], ["rect", "Square"], null, ["sum", "Summarize area"]].concat((W.OSAP_AREA_TOOLS || []).filter(function (x) { return x.id !== "med" && !x.point; }).map(function (x) { return [x.id, x.label]; }),
         has ? [null, ["edit", "Edit shape"], ["save", "Save shape (or NAI/TAI)"], ["clear", "Delete shape"]] : []));
     }
     else if (k === "medplan") {
@@ -595,6 +595,7 @@
      opts: { at: [lat, lon], how } sets the origin */
   var epeWait = null;
   function epeGo(opts) {
+    if (W.OSAP_TIER && W.OSAP_TIER.tool && !W.OSAP_TIER.tool("evac")) return;
     function go(E) { E.open(opts || {}); setTimeout(paintTools, 60); }
     if (W.OSAP_EPE) { go(W.OSAP_EPE); return; }
     if (epeWait) { epeWait.push(go); return; } epeWait = [go];
@@ -719,7 +720,10 @@
     var f = ring.querySelector("[data-rk]"); if (f) f.focus({ preventScroll: true });
   }
   function ringClose() { ring.hidden = true; ringLL = null; if (ringMark) map.removeLayer(ringMark); }
+  /* the ring's actions that are paid tools: each asks the plan first (OSAP_TIER.tool), as their toolbar buttons do */
+  var RING_NEED = { route: "route", pin: "point", nai: "area", watch: "watch", medplan: "medplan", evac: "evac" };
   function act(k, ll) {
+    if (RING_NEED[k] && W.OSAP_TIER && W.OSAP_TIER.tool && !W.OSAP_TIER.tool(RING_NEED[k])) return;
     var P = [ll.lat, L.Util.wrapNum(ll.lng, [-180, 180], true)];
     if (k === "measure") { if (W.OSAP_MEASURE) { W.OSAP_MEASURE.on(true); W.OSAP_MEASURE.set([P], false); toast("Measuring from here: tap the next point"); setTimeout(paintTools, 30); } }
     else if (k === "route") { if (W.OSAP_ROUTE_SEED) W.OSAP_ROUTE_SEED([P]); }

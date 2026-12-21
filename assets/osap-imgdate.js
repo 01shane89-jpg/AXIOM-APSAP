@@ -5,13 +5,20 @@
      the strip says the date is not published. The answer is kept per place and zoom, and asked again only after the map stops.
    - Daily satellite: the NASA MODIS day the tiles are drawn for (yesterday, as index.html asks GIBS).
    - Sentinel-2 cloudless (Satellite or Offline map without Esri): 2016, one mosaic for the world.
-   - Esri Clarity, or anything the metadata cannot answer: "date not published", said plainly; never a guess.
+   - Esri Clarity ("Satellite, second look"): its own metadata service, World_Imagery_Clarity_Metadata on
+     metadata.maptiles.arcgis.com (fields SRC_DATE, NICE_DESC, MinMapLevel, MaxMapLevel; CORS "*"; read from a GitHub runner on
+     2026-11-07: Bangkok zoom 17 = 29 Oct 2017, DigitalGlobe WorldView-3).
+   - Anything the metadata cannot answer: "date not published", said plainly; never a guess.
+   - Printed and PDF maps (DZSO sheet, evacuation package, site survey, area report, medical plan slide) carry the same date
+     on the map itself: OSAP_IMGDATE.caption(tileUrl, lat, lon, zoom) gives the line, OSAP_IMGDATE.tag/fill write it into an
+     SVG <text data-imgdate> before the print is made (owner 7 Nov 2026: "date of imagery at the bottom of every satellite map").
    - Maps that are not pictures (Gray, Streets, Topographic, Sea floor, the Esri vector maps): no imagery item at all.
    The sold version's Esri imagery comes through its own key; the public metadata service is not asked there. */
 (function () {
   "use strict";
   var W = window, D = document;
   var ID_URL = "https://services.arcgisonline.com/arcgis/rest/services/World_Imagery/MapServer/identify";
+  var CL_URL = "https://metadata.maptiles.arcgis.com/arcgis/rest/services/World_Imagery_Clarity_Metadata/MapServer/identify";
   var MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
   var cache = {}, T = 0, seq = 0, el = null, last = "";
   function map() { return W.__asapMap; }
@@ -24,7 +31,7 @@
     if (id === "daily") return { k: "daily" };
     if (/Sentinel-2 cloudless/i.test(note) && (id === "sat" || id === "offline")) return { k: "s2" };
     if (id === "offline") return { k: "s2" };
-    if (id === "clarity") return { k: "none", src: "Esri Clarity" };
+    if (id === "clarity") return W.OSAP_SOLD ? { k: "none", src: "Esri Clarity" } : { k: "clarity" };
     /* Sharpest aerial lays government photos over the same Esri picture; the strip gives the Esri picture's date */
     if (id === "sat" || id === "hybrid" || id === "aerial") return W.OSAP_SOLD ? { k: "none", src: "Esri" } : { k: "esri" };
     return null;
@@ -57,27 +64,33 @@
     var hit = (res || []).filter(function (r) { var a = r.attributes || {}; return +a.MinMapLevel <= z && z <= +a.MaxMapLevel; });
     return hit.sort(function (a, b) { return (+b.attributes.DrawOrder || 0) - (+a.attributes.DrawOrder || 0); })[0] || null;
   }
-  function askEsri() {
-    var m = map(); if (!m) return;
-    var c = m.getCenter(), z = m.getZoom(), lat = Math.round(c.lat * 50) / 50, lon = Math.round(L.Util.wrapNum(c.lng, [-180, 180], true) * 50) / 50;
-    var key = lat + "," + lon + "," + Math.min(19, Math.round(z));
-    if (cache[key]) { paintEsri(cache[key]); return; }
-    var my = ++seq, d = 0.01;
-    var u = ID_URL + "?f=json&geometryType=esriGeometryPoint&sr=4326&layers=all&tolerance=0&returnGeometry=false&geometry=" + lon + "," + lat +
+  /* one capture-date answer for a point and zoom: Promise of { date, src, res } (date "" when none is published) */
+  function lookup(clar, lat, lon, z) {
+    lat = Math.round(lat * 50) / 50; lon = Math.round((((lon + 180) % 360 + 360) % 360 - 180) * 50) / 50;
+    var key = (clar ? "c" : "e") + lat + "," + lon + "," + Math.min(19, Math.round(z));
+    if (cache[key]) return cache[key];
+    var d = 0.01;
+    var u = (clar ? CL_URL : ID_URL) + "?f=json&geometryType=esriGeometryPoint&sr=4326&layers=" + (clar ? "visible" : "all") + "&tolerance=0&returnGeometry=false&geometry=" + lon + "," + lat +
       "&mapExtent=" + (lon - d) + "," + (lat - d) + "," + (lon + d) + "," + (lat + d) + "&imageDisplay=256,256,96";
     var ctl = W.AbortController ? new AbortController() : null, to = setTimeout(function () { if (ctl) ctl.abort(); }, 8000);
-    fetch(u, ctl ? { signal: ctl.signal, credentials: "omit", referrerPolicy: "no-referrer" } : { credentials: "omit" })
+    var pr = cache[key] = fetch(u, ctl ? { signal: ctl.signal, credentials: "omit", referrerPolicy: "no-referrer" } : { credentials: "omit" })
       .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
       .then(function (j) {
-        clearTimeout(to); if (my !== seq) return;
-        var p = pick(j && j.results, z), a = p ? p.attributes : null;
-        var out = { date: esriDate(a), src: a ? String(a.SOURCE || a.SOURCE_INFO || "Esri").slice(0, 40) : "Esri", res: a && a["RESOLUTION (M)"] };
-        cache[key] = out; paintEsri(out);
-      })
-      .catch(function () { clearTimeout(to); if (my === seq) show("date not available", "Esri", "Esri's imagery dates could not be reached just now."); });
+        clearTimeout(to); if (!j || j.error) throw new Error("no answer");
+        var p = pick(j.results, z), a = p ? p.attributes : null;
+        return { date: esriDate(a), src: a ? String(a.SOURCE || a.NICE_DESC || a.SOURCE_INFO || "Esri").slice(0, 40) : "Esri", res: a && (a["RESOLUTION (M)"] || a.SRC_RES) };
+      }, function (e) { clearTimeout(to); throw e; });
+    pr.catch(function () { delete cache[key]; });
+    return pr;
   }
-  function paintEsri(o) {
-    if (o.date) show("current to " + o.date, o.src, "Capture date of the picture at the map centre, from Esri World Imagery's metadata" + (o.res ? " (" + o.res + " m per pixel)" : "") + ". Pictures nearby can be older or newer.");
+  function askEsri(clar) {
+    var m = map(); if (!m) return;
+    var c = m.getCenter(), my = ++seq;
+    lookup(clar, c.lat, L.Util.wrapNum(c.lng, [-180, 180], true), m.getZoom()).then(function (o) { if (my === seq) paintEsri(o, clar); },
+      function () { if (my === seq) show("date not available", clar ? "Esri Clarity" : "Esri", "Esri's imagery dates could not be reached just now."); });
+  }
+  function paintEsri(o, clar) {
+    if (o.date) show("current to " + o.date, o.src, "Capture date of the picture at the map centre, from Esri World Imagery" + (clar ? " (Clarity)" : "") + "'s metadata" + (o.res ? " (" + o.res + " m per pixel)" : "") + ". Pictures nearby can be older or newer.");
     else show("date not published", o.src, "At this zoom Esri shows a mosaic with no single capture date. Zoom in for the date of the picture.");
   }
   function paint() {
@@ -87,7 +100,7 @@
     if (k.k === "daily") { var y = new Date(Date.now() - 864e5); show("current to " + fmt(y.getUTCFullYear(), y.getUTCMonth() + 1, y.getUTCDate()), "NASA MODIS", "NASA MODIS Terra true color for this UTC day, worldwide."); return; }
     if (k.k === "s2") { show("from 2016", "Sentinel-2 cloudless", "One cloud-free mosaic of 2016 Sentinel-2 pictures for the whole world."); return; }
     if (k.k === "none") { show("date not published", k.src, "This imagery does not publish its capture dates."); return; }
-    clearTimeout(T); T = setTimeout(askEsri, 700);
+    clearTimeout(T); T = setTimeout(function () { askEsri(k.k === "clarity"); }, 700);
   }
   var css = D.createElement("style");
   css.textContent = "#atk-bar .atk-img{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 8px;border-left:1px solid rgba(255,255,255,.18)}#atk-bar .atk-img[hidden]{display:none}" +
@@ -101,5 +114,49 @@
     m.on("layeradd", function (e) { if (e.layer && e.layer instanceof L.TileLayer) { clearTimeout(T); setTimeout(paint, 50); } });
     paint();
   })(0);
-  W.OSAP_IMGDATE = { paint: paint, _pick: pick, _date: esriDate };
+  /* ---------- printed maps ---------- */
+  /* which date source a tile address has */
+  function kindOf(u) {
+    u = String(u || "");
+    if (/clarity\.maptiles\.arcgis\.com/i.test(u)) return "clarity";
+    if (/World_Imagery/i.test(u)) return /ibasemaps-api|token=/i.test(u) || W.OSAP_SOLD ? "sold" : "esri";
+    if (/gibs\.earthdata\.nasa\.gov/i.test(u)) return "gibs";
+    if (/s2cloudless/i.test(u)) return "s2";
+    return "";
+  }
+  /* one line for a printed map whose tiles come from address u, drawn at zoom z around lat, lon; "" when u is not imagery */
+  function caption(u, lat, lon, z) {
+    var k = kindOf(u);
+    if (!k) return Promise.resolve("");
+    if (k === "s2") { var y = /s2cloudless-((?:19|20)\d\d)_/i.exec(u); y = y ? y[1] : "2016";
+      return Promise.resolve("Imagery from " + y + " (Sentinel-2 cloudless mosaic; no date per place)"); }
+    if (k === "gibs") { var m = /(\d{4})-(\d{2})-(\d{2})/.exec(u);
+      return Promise.resolve(m ? "Imagery current to " + fmt(+m[1], +m[2], +m[3]) + " (NASA MODIS)" : "Imagery date not published (NASA MODIS)"); }
+    if (k === "sold") return Promise.resolve("Imagery date not published (Esri)");
+    return lookup(k === "clarity", lat, lon, z).then(function (o) {
+      return o.date ? "Imagery current to " + o.date + " at the map centre (" + o.src + (k === "clarity" ? ", Esri Clarity" : ", Esri World Imagery") + ")"
+        : "Imagery date not published at this scale (" + o.src + ")";
+    }, function () { return "Imagery date not available (Esri did not answer)"; });
+  }
+  function tag(u, lat, lon, z) { return JSON.stringify({ u: u, la: lat, lo: lon, z: z }).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;"); }
+  /* write the line into every [data-imgdate] element under root; never waits more than 10 s */
+  function fill(root) {
+    if (!root || !root.querySelectorAll) return Promise.resolve();
+    var els = Array.prototype.slice.call(root.querySelectorAll("[data-imgdate]"));
+    var all = Promise.all(els.map(function (e) {
+      var o; try { o = JSON.parse(e.getAttribute("data-imgdate")); } catch (x) { return null; }
+      return caption(o.u, o.la, o.lo, o.z).then(function (t) { e.textContent = t; e.removeAttribute("data-imgdate"); });
+    }));
+    return Promise.race([all, new Promise(function (ok) { setTimeout(ok, 10000); })]).then(function () {
+      els.forEach(function (e) { if (e.hasAttribute("data-imgdate")) { e.textContent = "Imagery date not available (no answer in time)"; e.removeAttribute("data-imgdate"); } });
+    });
+  }
+  /* the SVG line itself, for a printed map Wd wide whose bottom is at y */
+  function svgLine(u, lat, lon, z, x, y, o) {
+    if (!kindOf(u)) return "";
+    o = o || {};
+    return '<text x="' + x + '" y="' + y + '" text-anchor="end" font-size="' + (o.fs || 9) + '" font-weight="700" font-family="system-ui,sans-serif" fill="' + (o.fill || "#fff") + '" stroke="' + (o.stroke || "#000") +
+      '" stroke-width="2" paint-order="stroke" data-imgdate="' + tag(u, lat, lon, z) + '">Imagery date: reading…</text>';
+  }
+  W.OSAP_IMGDATE = { paint: paint, caption: caption, fill: fill, tag: tag, svgLine: svgLine, kindOf: kindOf, _pick: pick, _date: esriDate };
 })();
