@@ -138,7 +138,8 @@
      filed layer is the same switch, found again by its own data-* attribute. A row the server did not send (an owner-only layer
      for an account without access, assets/osap-tier.js and netlify/edge-functions/osap-locked.js) has no switch on this page, so
      the reference is kept but nothing is listed: the lock stays server-side and the tree never names it. */
-  var LY_SKIP = "#ml-ds,#ml-disp,.mlnav,#ml-locked-open";
+  /* #atk-back: the Tactical toolbar switch (classic mode's way back) is a control, not a map layer (feature audit 21 Dec 2026) */
+  var LY_SKIP = "#ml-ds,#ml-disp,.mlnav,#ml-locked-open,#atk-back";
   var LY_LOCKED = "#ml-locked,#ml-elint,#ml-rfi,#ml-gnss,#ml-dark,#ml-airdark,#ml-quiet,#ml-ugf,[data-rhb],[data-elb],#satpl,#radarcov,[data-osap-locked]";
   var LY_LOCKED_ATTR = /^data-(rfi|gnss|dark|airdark|quieton|ugfon)$/;
   /* the keys those switches get (layerRows): a filed one is known locked even on a page where the owner-only rows never loaded */
@@ -166,7 +167,9 @@
     var seen = {}, out = [];
     Array.prototype.forEach.call(D.querySelectorAll("#ml-panel input[type=checkbox], #ml-extra input[type=checkbox], #ml-wx input[type=checkbox]"), function (i) {
       /* a layer's own switch is a Map overlays row (label.mlrow); filters inside a layer (ship kinds, Fit to view) are not layers */
-      if (i.closest(LY_SKIP) || !i.closest("label.mlrow") || out.some(function (o) { return o.el === i; })) return;
+      /* a row that is hidden on its own (not inside a folded section) stands in for a switch shown elsewhere: Infrastructure's
+         Power plants row while the power grid section has its own (assets/osap-infra.js here()), so it is not listed twice */
+      if (i.closest(LY_SKIP) || !i.closest("label.mlrow") || i.closest("label.mlrow").hasAttribute("hidden") || out.some(function (o) { return o.el === i; })) return;
       var a = Array.prototype.filter.call(i.attributes, function (x) { return /^data-/.test(x.name); })[0];
       var base = a ? slug(a.name.slice(5) + "-" + a.value) : "t-" + slug(rowName(i));
       if (!base || base === "t-") return;
