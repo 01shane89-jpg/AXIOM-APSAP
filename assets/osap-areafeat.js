@@ -28,7 +28,9 @@
     var z = sizeOf(P);
     h += '<p style="margin:4px 0 8px"><b>Drawn area</b>' + (z ? " \u00b7 " + esc(z) : "") + '<span class="mlkey" style="display:block;margin-top:2px">The map and the list show only what is inside it.</span></p>';
     h += btn("sum", "Summarize area", "A short summary of everything inside it, with its sources");
-    var tools = (W.OSAP_AREA_TOOLS || []).filter(function (x) { return x && x.id && x.id !== "med" && x.label; });
+    /* point tools (Dive plan, Site survey, Drop zone: point: true) need no shape and live in Plans and the long-press ring, so
+       the Area card lists only what acts on the drawn area (feature audit 21 Dec 2026: the Area menu repeated them) */
+    var tools = (W.OSAP_AREA_TOOLS || []).filter(function (x) { return x && x.id && x.id !== "med" && !x.point && x.label; });
     if (tools.length) h += "<h3>Area tools</h3>" + tools.map(function (x) { return '<button type="button" class="rfitem" data-af="' + esc(x.id) + '">' + esc(x.label) + "</button>"; }).join("");
     h += "<h3>Shape</h3>" + '<div style="display:flex;flex-wrap:wrap;gap:6px">' +
       '<button type="button" class="mlbtn2" data-af="save">Save (shape, NAI or TAI)</button>' +
