@@ -250,5 +250,16 @@ t("Arabic مسيرة next to a strike is a drone, not a march (Sudan SITREP, 20 
   // no strike word: left alone ("the march of the economy")
   assert.equal(protectTerms("مسيرة الاقتصاد السوداني في عام"), "مسيرة الاقتصاد السوداني في عام");
 });
+t("Sudan's army is not the DR Congo's, and HDK beside Sudan is the RSF (Sudan SITREP, 22 Dec 2026)", () => {
+  const camp = "استهداف معسكر دريج بنيالا يسفر عن مقتل 10 افراد ويخلف 17 جريحا نتيجة استهداف طائرة مسيرة تتبع للقوات المسلحة";
+  assert.match(termMissing(camp, "Targeting of the Drieg Nyala camp resulting in 10 deaths and 17 injuries as a result of targeting an FARDC drone"), /not the DR Congo/);
+  assert.equal(termMissing(camp, "Strike on Dreig camp in Nyala by an armed forces drone kills 10 and wounds 17"), "");
+  assert.equal(termMissing("القوات المسلحة في الكونغو تصد هجوما", "The FARDC repels an attack"), "", "the Congo is named");
+  const tr = "Sudan'da ordu HDK'ye ait İHA'ları düşürürken insani kriz derinleşiyor";
+  assert.match(protectTerms(tr), /ordu RSF'ye ait/);
+  assert.match(termMissing(tr, "Sudan's military shoots down KDF drone, humanitarian crisis deepens"), /RSF/);
+  assert.equal(termMissing(tr, "Sudan's army shoots down RSF drones as humanitarian crisis deepens"), "");
+  assert.equal(protectTerms("HDK eş sözcüsü Diyarbakır'da konuştu"), "HDK eş sözcüsü Diyarbakır'da konuştu", "the party in Türkiye is left alone");
+});
 
 console.log(ok + " passed");
