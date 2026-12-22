@@ -11,6 +11,7 @@ import { readFile } from "node:fs/promises";
 import { extname, join, normalize } from "node:path";
 import { chromium } from "playwright";
 import { lockedAsset } from "../tools/locked.mjs";
+import { PRICES, BUSINESS } from "../tools/tiers.mjs";
 import { TERMS_VERSION } from "../tools/terms.mjs"; // every account here has agreed to the Terms, so OSAP opens without the Terms screen
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".json": "application/json", ".png": "image/png", ".svg": "image/svg+xml", ".webmanifest": "application/manifest+json" };
 const root = process.cwd();
@@ -143,6 +144,7 @@ const state = (p) => p.evaluate(() => ({
   locked: Array.prototype.map.call(document.querySelectorAll("#atk-tools [data-tier-need]"), (b) => (b.hasAttribute("data-o3d") ? "3d" : b.getAttribute("data-atk"))),
 }));
 const wall = (p) => p.evaluate(() => { const d = document.getElementById("tierdlg"); return d && !d.hidden ? { cls: d.className, text: d.textContent, x: !!d.querySelector(".x") } : null; });
+const asked = (p) => p.evaluate(() => { const d = document.querySelector("#tierdlg .trasked"); return d ? { h: d.querySelector("h3").textContent, price: d.querySelector(".trprice").textContent, text: d.textContent, links: [...d.querySelectorAll("a")].map((a) => [a.href, a.target, a.rel].join("|")) } : null; });
 const get = (p, path) => p.evaluate((u) => fetch(u, { credentials: "same-origin" }).then((r) => r.status), path);
 
 // 1. GitHub Pages (no gate): nothing changes
@@ -857,6 +859,11 @@ env.STRIPE_SECRET_KEY = "sk_test_planlink"; env.STRIPE_PRICE_FULL = "price_full_
 {
   const { ctx, p, errors } = await open("", "?plan=full&src=li-1");
   ok(/Sign in to OSAP/.test(((await wall(p)) || {}).text || "") && JSON.parse(await p.evaluate(() => localStorage.getItem("osap-plan-link")) || "{}").src === "li-1", "plan link signed out: the sign-in screen, with the link kept on the device");
+  const sign = await asked(p);
+  ok(sign && sign.h === "OSAP Full" && sign.price === PRICES.full && /news archive back to April 2013/.test(sign.text), "plan link signed out: the sign-in screen names the plan, its price from tools/tiers.mjs and what it opens " + JSON.stringify(sign));
+  ok(sign && sign.links.length === 1 && sign.links[0] === "https://axiom-intelligence-systems.com/claim-trail/issue-01.html|_blank|noopener noreferrer", "plan link signed out: one sample trail to read without an account, in a new tab");
+  await p.click('#tierdlg [data-tr="signup"]'); ok((await asked(p) || {}).h === "OSAP Full", "plan link signed out: the plan stays named while making an account");
+  await p.click('#tierdlg [data-tr="signin"]');
   await p.fill('#tierdlg input[name="email"]', "free@test"); await p.fill('#tierdlg input[name="password"]', PW["free@test"]);
   await Promise.all([p.waitForEvent("load", { timeout: 15000 }).catch(() => null), p.click('#tierdlg button[type="submit"]')]);
   await p.waitForTimeout(6000);
@@ -865,6 +872,20 @@ env.STRIPE_SECRET_KEY = "sk_test_planlink"; env.STRIPE_PRICE_FULL = "price_full_
   await p.reload(); await p.waitForTimeout(6000);
   ok(!/followed a link/.test(((await wall(p)) || {}).text || "") && (await p.evaluate(() => localStorage.getItem("osap-plan-link"))) === null, "plan link: a link kept more than 3 days is dropped");
   ok(errors.length === 0, "plan link signed out: no page errors " + errors.join(" | "));
+  await ctx.close();
+}
+// The other plan links on the sign-in screen (2026-12-22): Mid and Team name their own price; no link (or an unknown plan) keeps the usual screen
+for (const [q, h, price] of [["?plan=mid&src=ct01", "OSAP Mid", PRICES.mid], ["?plan=team&src=t1", "OSAP Team", `US$${BUSINESS.team.seat.year} a seat a year or US$${BUSINESS.team.seat.month} a seat a month, ${BUSINESS.team.minSeats} seats or more`], ["", null], ["?plan=gold", null]]) {
+  const { ctx, p, errors } = await open("", q);
+  const s = await asked(p), t = ((await wall(p)) || {}).text || "";
+  ok(h ? s && s.h === h && s.price === price && !/See beyond the headlines/.test(t) : !s && /See beyond the headlines/.test(t), "sign-in screen for " + (q || "no link") + ": " + (h ? "names " + h + " and its price " : "the usual screen ") + JSON.stringify(s));
+  if (h === "OSAP Team") {
+    await p.fill('#tierdlg input[name="email"]', "free@test"); await p.fill('#tierdlg input[name="password"]', PW["free@test"]);
+    await Promise.all([p.waitForEvent("load", { timeout: 15000 }).catch(() => null), p.click('#tierdlg button[type="submit"]')]);
+    await p.waitForTimeout(6000);
+    ok(/Team and organization/.test(((await wall(p)) || {}).text || ""), "team link: after signing in, the team plans open");
+  }
+  ok(errors.length === 0, "sign-in screen for " + (q || "no link") + ": no page errors " + errors.join(" | "));
   await ctx.close();
 }
 // Store app (Google Play, 2026-12-20): the Android app opens /index.html?osap_app=play. Inside it nothing can be bought:

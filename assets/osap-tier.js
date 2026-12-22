@@ -28,12 +28,14 @@
      scripts rewrite the address to the view they open (osap-start.js, the tab router), which would lose it */
   var EMAIL_LINK = /(?:^|[#&])(confirmation|recovery)_token=([^&]+)/.exec(location.hash || "");
   if (EMAIL_LINK) try { history.replaceState(null, "", location.pathname + location.search); } catch (e) { /* keep the address */ }
-  /* Plan links (2026-12-17, owner: "double down on all media platforms and methods to get paid"): ?plan=mid|full, with an
+  /* Plan links (2026-12-17, owner: "double down on all media platforms and methods to get paid"): ?plan=mid|full|team, with an
      optional &src=<tag> naming the post, issue or page the link was in. The ask is kept on this device for 3 days, through
      making an account, the confirmation email (often opened in a new tab) and the Terms, and then the plans open with that
      plan's button ready. Nothing is bought on its own: the person still presses the button and finishes Stripe's checkout.
      The tag goes with that checkout (netlify/functions/stripe-checkout.mjs, tools/stripe.mjs srcTag) so sales can be
-     counted by link. A tag is a short lowercase word, never a person. */
+     counted by link. A tag is a short lowercase word, never a person.
+     Signed out, the sign-in screen says what the link was for: the plan, its price (tools/tiers.mjs), what it opens, and one
+     finished sample trail anyone can read without an account (askedPlan below; owner 2026-12-22, CEO brief). */
   /* Store apps (Google Play, 2026-12-20; owner 2026-12-19 "yes to both": the store apps are sign-in only and plans are sold
      on the website, never in the app). The Android app opens /index.html?osap_app=play (android/twa-manifest.json startUrl),
      and Chrome gives the app's first page the referrer android-app://com.axiomintelligencesystems.osap. The mark is kept for
@@ -50,7 +52,7 @@
   if (STORE_Q) try { var qs0 = new URLSearchParams(location.search); qs0.delete("osap_app"); history.replaceState(null, "", location.pathname + (String(qs0) ? "?" + qs0 : "") + location.hash); } catch (e) { /* keep the address */ }
   var STORE_NOTE = "Plans can't be bought in this app.";
   var K_PLINK = "osap-plan-link", PLINK_DAYS = 3;
-  var PLINK = STORE ? null : /[?&]plan=(mid|full)(?:&|$)/.exec(location.search);
+  var PLINK = STORE ? null : /[?&]plan=(mid|full|team)(?:&|$)/.exec(location.search);
   if (PLINK) try {
     var qp = new URLSearchParams(location.search), tag = String(qp.get("src") || "").trim().toLowerCase();
     localStorage.setItem(K_PLINK, JSON.stringify({ t: PLINK[1], src: /^[a-z0-9][a-z0-9-]{0,31}$/.test(tag) ? tag : null, at: Date.now() }));
@@ -335,7 +337,7 @@
     var h = '<div class="cbox">' + (wall ? '<div class="trbrand"><img src="assets/logo-cover.webp" alt=""><span>AXIOM OSAP</span></div>' : "") + '<div class="chead"><h2 id="tr-h">' + title + "</h2>" + (stay ? "" : '<button type="button" class="x" aria-label="Close">&times;</button>') + "</div>" +
       '<p class="trmsg" role="status"' + (UI.msg ? "" : " hidden") + ">" + esc(UI.msg) + "</p>";
     /* the first screen a new visitor sees: what OSAP is, then what an account costs (early access: Full free, tools/owner.mjs) */
-    if (wall && (UI.mode === "signin" || UI.mode === "signup")) h += '<p class="trpitch">See beyond the headlines. Every report in OSAP links back to its source, on one map of every country.</p>' +
+    if (wall && (UI.mode === "signin" || UI.mode === "signup")) h += (askedPlan() || '<p class="trpitch">See beyond the headlines. Every report in OSAP links back to its source, on one map of every country.</p>') +
       (CFG.early ? '<p class="trsoon" role="note"><b>Early access: Full is free for every account until paid plans open.</b> No card needed.</p>' : "") +
       (UI.mode === "signin" ? "<p>Sign in, or create a free account with your email.</p>" : "");
     if (terms) {
@@ -423,6 +425,23 @@
     if (wall && W.OSAP_REVIEWS) W.OSAP_REVIEWS.wall(BOX.querySelector("#tr-reviews"));
     var f = BOX.querySelector("input:not([hidden])"); if (f && UI.mode !== "plans") { if (f.value && UI.mode !== "newpw") f = BOX.querySelector('input[type="password"]') || f; f.focus(); }
   }
+  /* on the sign-in screen, for someone who came by a plan link: what they came for, before the form asks who they are. The
+     price is the one the server gives (CFG.rules, tools/tiers.mjs), so it can never differ from the plans sheet. */
+  var SAMPLE = "https://axiom-intelligence-systems.com/claim-trail/issue-01.html";
+  var ASKED = {
+    mid: "Opens the claim ledger with its \"how many voices\" count, the reporting trail behind a story, the reporting data sets and the map tools.",
+    full: "Everything in Mid, plus the news archive back to April 2013, the planning tools, written summaries and reports, and push alerts to your phone.",
+    team: "Full for every seat, plus team alert areas, an activity log, and an admin who decides who is in.",
+  };
+  function askedPlan() {
+    var r = planLink(), R = CFG.rules || {}; if (!r) return "";
+    var T = R.business && R.business.team;
+    var price = r.t === "team" ? (T ? "US$" + T.seat.year + " a seat a year or US$" + T.seat.month + " a seat a month, " + T.minSeats + " seats or more" : "") : (R.prices && R.prices[r.t]) || "";
+    if (!price) return "";
+    return '<div class="trasked"><h3>OSAP ' + esc(r.t === "team" ? "Team" : name(r.t)) + '</h3><p class="trprice">' + esc(price) + "</p><p>" + esc(ASKED[r.t]) + "</p>" +
+      '<p><a href="' + SAMPLE + '" target="_blank" rel="noopener noreferrer">Read a finished trail first</a> (no account needed)</p></div>' +
+      '<p class="obs">After you sign in, this plan is ready to choose. Nothing is charged until you finish checkout.</p>';
+  }
   /* the sign-in screen: the gate is on and nobody is signed in, so nothing on the page can load */
   function isWall() { return !!CFG && !CFG.signedIn; }
   /* a plan link kept on this device (above): once signed in and agreed to the Terms, the plans open with that plan ready,
@@ -430,13 +449,14 @@
   function planLink() {
     if (STORE) return null;
     var r = lGet(K_PLINK);
-    if (!r || (r.t !== "mid" && r.t !== "full") || !(Date.now() - Number(r.at) < PLINK_DAYS * 86400000)) { if (r) lSet(K_PLINK, null); return null; }
+    if (!r || !ASKED[r.t] || !(Date.now() - Number(r.at) < PLINK_DAYS * 86400000)) { if (r) lSet(K_PLINK, null); return null; }
     return r;
   }
   function showPlanLink() {
     if (!CFG || !CFG.signedIn || needTerms() || UI.recover) return false;
     var r = planLink(); if (!r) return false;
     lSet(K_PLINK, null);
+    if (r.t === "team") { if (CFG.seat) return false; open("plans"); UI.mode = "team"; TM.data = null; TM.cases = null; render(); loadTeam(); return true; }
     if (rank(r.t) <= rank(tier())) return false;
     UI.src = r.src || null;
     open("plans", "You followed a link to the " + name(r.t) + " plan. Its button is below. Nothing is charged until you finish Stripe's checkout.");
@@ -1428,6 +1448,7 @@
       "#tierdlg.trwall .trbtns button[data-tr=forgot]{flex:1 1 100%;background:none;border:none;box-shadow:none;color:var(--accent,#1c5d99);text-decoration:underline;text-underline-offset:2px;cursor:pointer}" +
       /* Delete my account: the one red button, as the erase screen's is */
       "#tierdlg form[data-tr-form=delete] button.primary[type=submit]{background:#c92a2a;border-color:#c92a2a;color:#fff}" +
+      "#tierdlg .trasked{border:1px solid var(--line,rgba(127,127,127,.35));border-left:4px solid var(--accent,#1c5d99);border-radius:6px;padding:8px 12px;margin:6px 0 8px}#tierdlg .trasked h3{margin:0;font-size:17px}#tierdlg .trasked p{margin:4px 0;line-height:1.4}#tierdlg .trasked p:last-child{margin:0}#tierdlg .trasked a{display:inline-block;padding:10px 0;font-weight:600}" +
       "#tierdlg .trpitch{font-size:15px;font-weight:600;line-height:1.4;margin:6px 0 8px}" +
       /* daily summaries are on Full: on a plan without them the Today page leaves out the box rather than saying none was built */
       "html[data-osap-tier=free] .tddaily,html[data-osap-tier=mid] .tddaily{display:none!important}" +
