@@ -29,6 +29,12 @@ export async function actionsToken() {
   return tokCache;
 }
 export const WEBPUSH_API = process.env.WEBPUSH_API || "https://osap.axiom-intelligence-systems.com/api/osap-webpush";
+// Where an alert's link opens OSAP: the company's own address. Until 2026-12-22 every alert opened the old github.io copy, which
+// names a personal account in the address bar and sends the reader on through two more addresses before the story.
+export const LIVE = "https://osap.axiom-intelligence-systems.com/";
+/** The same link for OSAP's own notifications: relative to the installed app ("./?wopen=...#ph/timeline"). A service worker from
+    before 2026-12-22 only knows the two old addresses and opens the front page for any other, but every version follows "./". */
+export function appLink(u) { const s = String(u || ""); return s.startsWith(LIVE) ? "./" + s.slice(LIVE.length) : s; }
 export async function fetchList() {
   // PUSH_LIST: a local test list (the flash loop's test run on a feature branch), checked like the server's; never set on main
   if (process.env.PUSH_LIST) {

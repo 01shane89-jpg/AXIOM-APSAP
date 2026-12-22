@@ -12,7 +12,7 @@
    - Live feeds (ThaiWater, GISTDA) are never cached here; the page handles their failure itself.
    - Map tiles from other hosts: cached as they are viewed, capped at MAX_TILES entries. Tiles a person saved for offline use
      (assets/osap-offline.js) live in their own cache, OFFLINE, which is read first and never trimmed. */
-const VERSION = "a877c4dcd307";
+const VERSION = "5388ca727fda";
 const SHELL = "asap-shell-" + VERSION, TILES = "asap-tiles", MAX_TILES = 1500, OFFLINE = "osap-offline";
 // A phone on a slow connection opens from its saved copies rather than waiting: feed files wait at most DATA_WAIT ms and the
 // page itself PAGE_WAIT ms for the network; the network copy keeps downloading and is used on the next open.
@@ -969,8 +969,8 @@ self.addEventListener("fetch", (e) => {
 });
 // OSAP's own push alerts (2026-11-08, tools/webpush.mjs, netlify/functions/osap-webpush.mjs): the push check sends
 // { t: title, b: text, u: link, g: tag, f: 1 for a flash alert }, encrypted for this device only. A link into the app is opened
-// in this app (the old github.io address included), anything else is not followed. The text is a notice about a report, shown as sent.
-const PUSH_BASES = ["https://01shane89-jpg.github.io/AXIOM-APSAP/", "https://axiom-osap.netlify.app/"];
+// in this app (the two older addresses included), anything else is not followed. The text is a notice about a report, shown as sent.
+const PUSH_BASES = ["https://osap.axiom-intelligence-systems.com/", "https://01shane89-jpg.github.io/AXIOM-APSAP/", "https://axiom-osap.netlify.app/"];
 self.addEventListener("push", (e) => {
   let d = {};
   try { d = e.data ? e.data.json() : {}; } catch (x) { d = { b: e.data ? e.data.text() : "" }; }

@@ -796,6 +796,8 @@ header .viewtabs button.stub[aria-selected="true"]{color:var(--ink)}
 .tlrow:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
 .tlt{font-family:"IBM Plex Mono",monospace;font-size:10.5px;color:var(--muted);font-variant-numeric:tabular-nums}
 .tln{font-size:13px;line-height:1.35}
+/* news headlines in bold (owner 2026-12-22); other lists keep plain titles, where bold marks new items */
+#news-top .tln,#news-full .tln{font-weight:700}
 .tlm{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin-top:2px}
 .tls{font-size:11px;color:var(--muted)}
 .chip{font-family:"IBM Plex Mono",monospace;font-size:9.5px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;padding:1px 5px;border-radius:2px;border:1px solid var(--line);color:var(--muted);white-space:nowrap}
