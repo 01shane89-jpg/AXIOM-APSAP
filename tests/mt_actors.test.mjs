@@ -91,6 +91,11 @@ t("Bengali, Greek, Spanish, Portuguese, Vietnamese (11 Dec additions)", () => {
   assert.equal(actorLost("Quốc hội Israel xúc tiến cuộc điều tra", "The Israeli Knesset pushes for an investigation"), "");
   assert.equal(actorLost("ΗΠΑ: Καταιγίδα πλημμύρισε τους δρόμους του Λος Άντζελες", "Storm flooded streets of Los Angeles"), "", "a dropped place label is not a changed actor");
 });
+t("the Hausa are not the Houthis (Sudan SITREP, 22 Dec 2026)", () => {
+  const o = "سقوط قتلى واصابات في اشتباكات قبلية بين الهوسا ومكونات محلية في مدينة الروصيرص";
+  assert.match(actorLost(o, "Deaths and injuries in tribal clashes between Houthis and local components in the city of Rusayris"), /Hausa/);
+  assert.equal(actorLost(o, "Deaths and injuries in tribal clashes between Hausa and local groups in Roseires"), "");
+});
 console.log(ok + " passed");
 // actors a translation ADDS ("Iran says it fired" for "tankers hit by projectiles") and denuncia read as "denies": run here so
 // the required-lines job runs them without a workflow change (the merge bot cannot merge workflow edits)

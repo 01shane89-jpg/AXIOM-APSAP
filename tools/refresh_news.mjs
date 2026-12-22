@@ -284,7 +284,9 @@ const all = [...new Set(Object.values(items).flat())];
 // The model translates about 400 texts a run and the cache holds 6,000, so with every country's outlets the order matters:
 // headlines of the original 28 areas first, then every other headline (newest first). Summaries are not translated: outlet text
 // is never stored (tools/outlet_text.mjs), and an English summary is still read below for relevance and places.
-const FIRST = new Set([...Object.keys(FIPS), "oki"]), areaOf = new Map();
+// Sudan goes with them (22 Dec 2026 SITREP): its war is read mostly from Arabic outlets, a few dozen headlines a day, and 65 of the
+// week's 86 Arabic Sudan headlines were still untranslated because they waited behind the whole newest-first list.
+const FIRST = new Set([...Object.keys(FIPS), "oki", "sd"]), areaOf = new Map();
 for (const [cc, list] of Object.entries(items)) for (const i of list) if (!areaOf.has(i) || FIRST.has(cc)) areaOf.set(i, cc);
 const first = (i) => FIRST.has(areaOf.get(i)) || !!i._pair;   // home vs abroad editions too: a few dozen headlines a run
 const ord = [...all].sort((a, b) => (first(b) - first(a)) || (b.date > a.date ? 1 : b.date < a.date ? -1 : 0));
