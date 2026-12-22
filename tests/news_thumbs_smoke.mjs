@@ -116,6 +116,9 @@ await p.waitForFunction(() => document.querySelector("#news-top"), null, { timeo
 await p.waitForTimeout(800);
 const nt = await p.evaluate(() => { const rows = [...document.querySelectorAll("#news-top .tlrow")]; return { n: rows.length, pic: rows.filter((r) => r.querySelector("img.ytthumb")).length }; });
 ok(nt.n > 0 && nt.pic > 0, `News tab Top stories show pictures (${nt.pic} of ${nt.n})`);
+// headlines in bold, the source line under them not (owner 2026-12-22), in Top stories and in the full list
+const bold = await p.evaluate(() => { const w = (s) => [...document.querySelectorAll(s)].map((e) => +getComputedStyle(e).fontWeight); return { top: w("#news-top .tln"), full: w("#news-full .tln"), src: w("#news-top .tls") }; });
+ok(bold.top.length > 0 && bold.full.length > 0 && bold.top.concat(bold.full).every((w) => w === 700) && bold.src.every((w) => w === 400), `News tab headlines are bold, their source lines are not (${bold.top.length} top, ${bold.full.length} in the full list)`);
 if (process.env.SHOTS && nt.n) { await p.evaluate(() => document.querySelector("#news-top").scrollIntoView()); await p.waitForTimeout(600); await p.screenshot({ path: process.env.SHOTS + "/news-tab.png" }); }
 ok(errors.length === 0, "no page errors" + (errors.length ? ": " + errors.join(" | ") : ""));
 await ctx.close(); await browser.close(); server.close();
