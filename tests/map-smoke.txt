@@ -8,6 +8,8 @@ tests/locate_smoke.mjs
 tests/state_history_smoke.mjs
 tests/lock_smoke.mjs
 tests/tier_smoke.mjs
+# one lock for every door: the long-press ring, Reports, the Route panel, Overlays and the folder tree ask the plan like the toolbar
+tests/tier_doors_smoke.mjs
 # previews open signed in for the owner only, carried from the live site (tools/preview_pass.mjs); everyone else still signs in
 tests/preview_pass_smoke.mjs
 # the paid path end to end: a Free account buys through checkout (Stripe stand-in), the webhook switches the plan on, paid data opens at once; leaving checkout or cancelling
@@ -20,6 +22,8 @@ tests/area_proof_smoke.mjs
 tests/webpush.test.mjs
 # the plan's locked data files are not asked for (Free and Mid get no 402); Thailand's files load only for Thailand
 tests/locked_requests_smoke.mjs
+# signed out at iPad size: only the sign-in screen is built (no app script runs, no owner-only file asked for); signing in opens the app behind "Please wait while your data loads"
+tests/signin_first_smoke.mjs
 # opening the app never shows Today and then loads again over a tap on Go to map (run-out sign-in, new release)
 tests/start_reload_smoke.mjs
 # the first open on a device starts on World; returning users keep their last country (owner 2026-11-15)
@@ -119,6 +123,8 @@ tests/newimg_smoke.mjs
 tests/whatchanged_smoke.mjs
 tests/plumes_smoke.mjs
 tests/keydates_smoke.mjs
+# the time zone chip in the header: Zulu, local and UTC offset of the open area (assets/osap-clock.js)
+tests/clock_smoke.mjs
 tests/coverage_smoke.mjs
 # Asia security shortcuts on Today: jets scrambled and ADIZ, the Thailand–Cambodia border tab, South China Sea (assets/osap-asiasec.js)
 tests/asiasec_smoke.mjs
@@ -361,6 +367,12 @@ tests/today_cpick_smoke.mjs
 tests/today_new_dedupe_smoke.mjs
 # Today's Warnings and alerts card: a warning an agency sends once per zone shows once, summaries end on a whole word, source under each heading (2026-12-20)
 tests/today_alerts_smoke.mjs
+# Today on a country settles once drawn and a phone can still tap: it redrew itself every 60 ms (owner 2026-12-21: "No buttons work at all")
+tests/today_render_loop_smoke.mjs
+# Today gets newer data: its Refresh button, and by itself after 30 minutes away (QA note 2026-12-21: "Data is not refreshing")
+tests/today_refresh_smoke.mjs
+# a Today story opens as a full-page report; on World it lists the outlets behind the count (owner and QA note 2026-12-21)
+tests/today_report_page_smoke.mjs
 tests/press_smoke.mjs
 # hold to confirm for actions that cannot be undone, button to progress for long jobs, still logo and real bar on the loading screen (assets/osap-hold.js)
 tests/hold_smoke.mjs
@@ -436,6 +448,12 @@ tests/popup_size_smoke.mjs
 tests/help_smoke.mjs
 # the desktop layout: folder tree, Map layers and Data sets in a left column; folder boxes; locked layers never listed (owner 2026-12-13)
 tests/desk_layout_smoke.mjs
+# Feature audit leftovers: Area menu keeps only shape tools, folder tree lists real map layers once
+tests/tidy_leftovers_smoke.mjs
+# the Layers pane under the folder tree (Google Earth style left panel): every map layer by section, section boxes, find (owner 2026-12-21)
+tests/layers_pane_smoke.mjs
+# the picture layer stack: each picture in its own pane under the shapes and pins, order and opacity from the Layers pane, kept (owner 2026-12-21)
+tests/layer_stack_smoke.mjs
 # imagery date in the readout strip: Esri capture date, NASA day, 2016 mosaic, plainly unknown (owner 2026-12-13)
 tests/imgdate_smoke.mjs
 # Master timeline Layer, Record and Source lists built from the records, sources grouped by source type (owner 2026-12-14)
@@ -444,3 +462,6 @@ tests/tl_filter_lists_smoke.mjs
 tests/popdock_smoke.mjs
 # open at a section when the Analyst Workstation asks (?ax=, assets/osap-axopen.js); locked sections only when their file was sent
 tests/axopen_smoke.mjs
+tests/zoom_smooth_smoke.mjs
+# the Free plan's one full trail a day (tools/trail_day.mjs, assets/osap-threads.js loadDay): one open, every other locked
+tests/trail_day_smoke.mjs

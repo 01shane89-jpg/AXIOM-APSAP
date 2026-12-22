@@ -94,6 +94,10 @@
     ["sitrep", "My work", "Situation report", "The open tab or all reports in the period, to print or save as PDF",
       function () { return !!(W.OSAP_WORK && W.OSAP_WORK.open) || "Not available for this view"; }, function () { W.OSAP_WORK.open("export"); }]
   ];
+  /* the reports that are paid tools, by their id in tools/tiers.mjs TOOLS. Each tool also asks the plan itself; asked here first so
+     a plan without it sees the plans, not "Draw an area first", and the list says which plan each one needs */
+  var NEED = { osir: "osir", rbuild: "rbuild", rbsnip: "rbuild", sitrep: "mine", medplan: "medplan" };
+  function lockOf(id) { var T = W.OSAP_TIER; return NEED[id] && T && T.needs ? T.needs("tool", NEED[id]) : ""; }
   function find(id) { return LIST.filter(function (r) { return r[0] === id; })[0]; }
   function ready(r) { try { return r[4](); } catch (e) { return "Not available right now"; } }
 
@@ -103,7 +107,8 @@
     LIST.forEach(function (r) { if (!by[r[1]]) { by[r[1]] = []; groups.push(r[1]); } by[r[1]].push(r); });
     return groups.map(function (g) {
       return '<div class="tprg"><div class="tplbl">' + esc(g) + "</div>" + by[g].map(function (r) {
-        var ok = ready(r);
+        var ok = ready(r), lk = lockOf(r[0]);
+        if (lk) return '<button type="button" role="menuitem" data-tp="@rep:' + r[0] + '" title="' + esc(r[3]) + '"><b>' + esc(r[2]) + ' <i class="tpplan">' + esc(lk.charAt(0).toUpperCase() + lk.slice(1)) + "</i></b><span>" + esc(r[3]) + "</span></button>";
         if (ok === true) return '<button type="button" role="menuitem" data-tp="@rep:' + r[0] + '" title="' + esc(r[3]) + '"><b>' + esc(r[2]) + "</b><span>" + esc(r[3]) + "</span></button>";
         if (r[6]) return '<button type="button" role="menuitem" class="tpoff" data-tp="@rep:' + r[0] + '" title="' + esc(r[3]) + '"><b>' + esc(r[2]) + "</b><span>" + esc(ok) + "</span></button>";
         return '<div class="tpoff" role="menuitem" aria-disabled="true" title="' + esc(r[3]) + '"><b>' + esc(r[2]) + "</b><span>" + esc(ok) + "</span></div>";
@@ -112,6 +117,7 @@
   }
   function run(id) {
     var r = find(id); if (!r) return false;
+    if (lockOf(id)) { W.OSAP_TIER.tool(NEED[id]); return false; }
     if (ready(r) === true) { r[5](); return true; }
     if (r[6]) r[6]();
     return false;

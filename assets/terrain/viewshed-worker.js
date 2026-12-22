@@ -1,5 +1,5 @@
 /* AXIOM OSAP viewshed worker: runs the terrain engine (viewshed-engine.js) off the page so the map never freezes.
-   Messages in:  { cmd: "grid", gid, E, n, rowM }                        keep this elevation grid (one at a time)
+   Messages in:  { cmd: "grid", gid, E, n, rowM, V }                     keep this elevation grid (one at a time; V = tree heights)
                  { cmd: "run", gid, rid, o, coarse }                     viewshed on the kept grid; coarse = the quick first pass factor
                  { cmd: "los", gid, rid, a, b, o }                       line of sight between two grid points
                  { cmd: "slope", gid, rid, k }                           slope in degrees at every cell (+-k cells)
@@ -11,7 +11,7 @@ var G = null;
 self.onmessage = function (e) {
   var m = e.data || {};
   try {
-    if (m.cmd === "grid") { G = { gid: m.gid, E: m.E, n: m.n, rowM: m.rowM }; return; }
+    if (m.cmd === "grid") { G = { gid: m.gid, E: m.E, n: m.n, rowM: m.rowM, V: m.V || null }; return; }
     if (!G || G.gid !== m.gid) { self.postMessage({ rid: m.rid, error: "stale" }); return; }
     if (m.cmd === "run") {
       if (m.coarse > 1) {

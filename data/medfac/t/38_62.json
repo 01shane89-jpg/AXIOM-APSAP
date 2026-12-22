@@ -4,7 +4,7 @@
 ["n5272992824",39.08013,63.58959,"tm",{"name":"Saglyk Öýi","amenity":"clinic","addr:city":"Turkmenabat"}],
 ["n7207608685",38.93707,63.5725,"tm",{"name":"Lukmançylyk Merkezi","name:en":"Medical Center","amenity":"clinic","healthcare":"clinic","healthcare:speciality":"general","addr:street":"Arkadag şaýoly","addr:city":"Turkmenabat"}],
 ["n7314923385",39.07589,63.59226,"tm",{"name":"Çagalar Hassahanasy","name:en":"Childrens Hospital","amenity":"hospital","healthcare":"hospital","healthcare:speciality":"paediatrics","addr:city":"Turkmenabat"}],
-["r8263836",39.533,63.82412,"uz",{"name":"Qorako‘l kasalxonasi","amenity":"hospital","addr:housenumber":"1","addr:street":"Ulug'bek ko'chasi"}],
+["r8263836",39.53302,63.82419,"uz",{"name":"Qorako‘l kasalxonasi","amenity":"hospital","addr:housenumber":"1","addr:street":"Ulug'bek ko'chasi"}],
 ["w1164331410",39.61463,63.46436,"uz",{"aeroway":"helipad"}],
 ["w1167657191",39.53556,63.89788,"uz",{"aeroway":"helipad"}],
 ["w1167657192",39.53506,63.89741,"uz",{"aeroway":"helipad"}],

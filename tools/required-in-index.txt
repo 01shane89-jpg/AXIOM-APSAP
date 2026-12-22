@@ -42,6 +42,7 @@
 <script src="assets/osap-team-activity.js"></script>
 <script src="assets/osap-usage.js"></script>
 <script src="assets/osap-health.js"></script>
+<script src="assets/osap-clock.js"></script>
 <script src="assets/osap-ds-review.js"></script>
 <script src="assets/osap-heat.js"></script>
 <script src="assets/osap-sides.js"></script>
@@ -73,7 +74,7 @@
 <script src="assets/osap-tools.js"></script>
 <script src="assets/osap-drones.js"></script>
 <script src="assets/osap-traffic.js"></script>
-<script src="assets/osap-airdark.js"></script>
+<script>OSAP_LOCKED_TAG("assets/osap-airdark.js")</script>
 
 # loading cover and the per-country data loader
 <div id="osap-boot"
@@ -184,8 +185,8 @@ data-ev-tlr="1"
 # Population density overlay in Map overlays (claude/population-density)
 <script src="assets/osap-pop.js"></script>
 <script src="assets/osap-sat.js"></script>
-<script src="assets/osap-planes-lib.js"></script>
-<script src="assets/osap-satplanes.js"></script>
+<script>OSAP_LOCKED_TAG("assets/osap-planes-lib.js")</script>
+<script>OSAP_LOCKED_TAG("assets/osap-satplanes.js")</script>
 <script src="assets/osap-satradar.js"></script>
 <script src="assets/osap-newimg.js"></script>
 <script src="assets/osap-plumes.js"></script>
@@ -225,16 +226,16 @@ offline: { name: "Offline map"
 # terrain analysis: viewshed and line of sight (claude/terrain-viewshed)
 <script src="assets/osap-terrain.js"></script>
 # radar coverage and blind spots (claude/radar-coverage)
-<script src="assets/osap-radarcov.js"></script>
+<script>OSAP_LOCKED_TAG("assets/osap-radarcov.js")</script>
 data-terrain-open
 id="ml-viewsheds"
 
 # the map pans round the globe without end; drawings follow onto the world copy in view (claude/map-wrap-globe)
 /* ---------- the map wraps round the globe ----------
 L.Polyline.prototype._projectLatlngs = function (lls, result, pxb) {
-<script src="assets/osap-gnss.js"></script>
+<script>OSAP_LOCKED_TAG("assets/osap-gnss.js")</script>
 # ships gone quiet near chokepoints (claude/dark-ships)
-<script src="assets/osap-darkships.js"></script>
+<script>OSAP_LOCKED_TAG("assets/osap-darkships.js")</script>
 <script src="assets/osap-choke.js"></script>
 <script src="assets/osap-warngeo.js"></script>
 <script src="assets/osap-grade.js"></script>

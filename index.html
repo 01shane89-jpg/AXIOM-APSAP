@@ -1,5 +1,45 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta http-equiv="content-language" content="en"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#12324a"><link rel="icon" href="favicon.ico" sizes="48x48"><link rel="icon" type="image/png" sizes="32x32" href="assets/icons/favicon-32.png"><link rel="icon" type="image/png" sizes="16x16" href="assets/icons/favicon-16.png"><link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="OSAP"><meta name="apple-mobile-web-app-status-bar-style" content="default"><script src="assets/osap-carry.js"></script><script>/* AXIOM OSAP: an account is needed to use OSAP (owner 2026-10-18), and only the Netlify site can check it: the GitHub Pages copy sends people there at once. assets/osap-tier.js does the same for a page served from an old cache. Saved work stays with the old address, so assets/osap-carry.js (just above) carries it across first and makes the move itself (owner 2026-11-04); this line moves the page when that file could not run. */if(/\.github\.io$/.test(location.hostname)&&!(window.OSAP_CARRY&&window.OSAP_CARRY.handled))location.replace("https://axiom-osap.netlify.app/"+(location.search?location.search+"&":"?")+"from=pages"+location.hash);</script><script src="assets/osap-protect.js"></script><script src="assets/osap-pic.js"></script><script src="assets/osap-leave.js"></script><script src="assets/osap-install.js"></script>
+<html lang="en"><head><meta charset="utf-8"><meta http-equiv="content-language" content="en"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#12324a"><link rel="icon" href="favicon.ico" sizes="48x48"><link rel="icon" type="image/png" sizes="32x32" href="assets/icons/favicon-32.png"><link rel="icon" type="image/png" sizes="16x16" href="assets/icons/favicon-16.png"><link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="OSAP"><meta name="apple-mobile-web-app-status-bar-style" content="default"><script src="assets/osap-carry.js"></script><script>/* AXIOM OSAP: an account is needed to use OSAP (owner 2026-10-18), and only the Netlify site can check it: the GitHub Pages copy sends people there at once. assets/osap-tier.js does the same for a page served from an old cache. Saved work stays with the old address, so assets/osap-carry.js (just above) carries it across first and makes the move itself (owner 2026-11-04); this line moves the page when that file could not run. */if(/\.github\.io$/.test(location.hostname)&&!(window.OSAP_CARRY&&window.OSAP_CARRY.handled))location.replace("https://axiom-osap.netlify.app/"+(location.search?location.search+"&":"?")+"from=pages"+location.hash);</script><script src="assets/osap-protect.js"></script><script src="assets/osap-pic.js"></script><script src="assets/osap-leave.js"></script><script src="assets/osap-install.js"></script><script>/* SIGN-IN FIRST (owner 2026-12-21, iPad: "the first sign-in felt glitchy"). Signed out on the Netlify site (a "dark" start, the
+same test as assets/osap-datagate.js) the page used to read all of its ~220 scripts (about 2.4 MB) behind the sign-in screen,
+asking for files the gate refuses (401) and owner-only files (404), and Today showed and took taps for several seconds before the
+sign-in screen came up. Now, right after the hand-off from the old address (assets/osap-carry.js, which must run first: tests/carry_smoke.mjs) and the page's first helpers, the rest of this page is put inside an inert <template>: nothing in it runs or
+is fetched, and as no script here holds the page up, the browser's look-ahead never fetches what is in it either. Only what the
+sign-in screen needs is loaded (in order, not holding the page up), and it takes the app's own styles from the template. Signing
+in reloads the page (assets/osap-tier.js), which then starts normally behind a "Please wait while your data loads" cover.
+tests/signin_first_smoke.mjs */(function () {
+  var W = window, D = document, dark = false;
+  /* owner-only app files (tools/locked.mjs LOCKED_ASSETS) are written in by this, not plain tags, so the browser's look-ahead
+     never asks for them on a start that does not run them; the server still answers 404 to everyone but the owner and named grants */
+  W.OSAP_LOCKED_TAG = function (src) { if (!W.OSAP_SIGNIN_ONLY) D.write('<script src="' + src + '"><\/script>'); };
+  try {
+    if (!localStorage.getItem("osap-auth")) {
+      var g = localStorage.getItem("osap-gated"), h = location.hostname || "";
+      var site = /^https:$/.test(location.protocol) && !/\.github\.io$/.test(h) && !/^(localhost|127\.|0\.0\.0\.0|\[::1\])/.test(h);
+      dark = g === "1" || (g !== "0" && site);
+    }
+  } catch (e) { /* no storage: the page starts as before */ }
+  if (!dark) return;
+  W.OSAP_SIGNIN_ONLY = true;
+  D.title = "AXIOM OSAP";
+  try { var th = localStorage.getItem("tfw-theme"); if (th === "grey" || th === "dark") D.documentElement.setAttribute("data-map", th); } catch (e) {}
+  D.write('<template id="osap-signin-rest">');
+  ["assets/osap-datagate.js", "assets/osap-press.js", "assets/osap-hold.js", "assets/osap-tier.js", "assets/osap-reviews.js"].forEach(function (src) {
+    var s = D.createElement("script"); s.src = src; s.async = false; D.head.appendChild(s);
+  });
+  D.addEventListener("DOMContentLoaded", function () {
+    var t = D.getElementById("osap-signin-rest");
+    if (t && t.content) Array.prototype.forEach.call(t.content.querySelectorAll('style, link[rel="stylesheet"]'), function (x) { D.head.appendChild(x.cloneNode(true)); });
+    /* the sign-in screen did not come up (no connection, or its files did not load): say so, with a way to try again */
+    setTimeout(function () {
+      var b = D.getElementById("tierdlg"); if (b && !b.hidden && b.firstChild) return;
+      var m = D.createElement("div"); m.id = "osap-signin-fail"; m.setAttribute("role", "alert");
+      m.style.cssText = "position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:24px;text-align:center;font:15px/1.4 system-ui,sans-serif;background:#DEE3E9;color:#141B23";
+      m.innerHTML = '<b>OSAP could not reach its sign-in.</b><span>Check the connection, then try again.</span><button type="button" style="font:inherit;min-height:44px;padding:8px 18px;border-radius:6px;border:0;background:#1D5A86;color:#fff">Try again</button>';
+      m.querySelector("button").onclick = function () { location.reload(); };
+      D.body.appendChild(m);
+    }, 15000);
+  });
+})();</script>
 <title>AXIOM OSAP</title>
 <!-- link previews (LinkedIn, X, Slack, WhatsApp, iMessage). Without these, LinkedIn titled the shared link with the first <h1>
      on the page, the Flood view's "Flood" (20 Nov 2026). The card is assets/og-card.jpg, 1200x630; URLs must be absolute. -->
@@ -56,7 +96,11 @@
   var th = "light"; try { th = localStorage.getItem("tfw-theme") || "light"; } catch (e) {}
   if (th === "grey" || th === "dark") document.documentElement.setAttribute("data-map", th);
   /* the cover always reads the app's name, whichever country is opening (owner, 2026-09-27) */
-  function label() { t.textContent = "Loading AXIOM OSAP"; }
+  /* except on the start right after signing in on the sign-in screen (assets/osap-tier.js firstOpen): a short "please wait"
+     that stays up until the page and its first data have loaded (the load event), so the map does not fill in piece by piece
+     behind a lifted cover (owner 2026-12-21). The cover's own 15 s cap still applies. */
+  var first = false; try { first = sessionStorage.getItem("osap-first-open") === "1"; sessionStorage.removeItem("osap-first-open"); } catch (e) {}
+  function label() { t.textContent = first ? "Please wait while your data loads…" : "Loading AXIOM OSAP"; }
   label();
   /* the progress bar (owner 2026-12-18, in place of the spinning coin): the page reads its scripts one after another and the
      cover lifts once the open view is built, part way through them, so the share of that many scripts read so far is real
@@ -87,6 +131,7 @@
   };
   /* never leave the page covered if something fails while it builds */
   timer = setTimeout(function () { lift(true); }, 15000);
+  if (first && document.readyState !== "complete") { var letGo = window.OSAP_BOOT.hold(); window.addEventListener("load", function () { setTimeout(letGo, 150); }); }
 })();
 </script>
 <!-- sync my devices: writes changes from another device before any feature reads its store (assets/osap-sync.js) -->
@@ -384,7 +429,7 @@ html.briefing .noprint{display:none!important}html.briefing .bpage{box-shadow:no
    military reference in one column (two grid columns left the pages after the short column half empty) */
 html.briefing,html.briefing body{background:#fff!important}html.briefing .bpage.bmilref .bcols{display:block}}
 /* on touch screens an open brief or report is the page itself: the map and panels behind it are taken out of rendering and the report scrolls as the document, so pinch-zooming it stays cheap (zooming a fixed overlay over the live map ran iPhone Safari out of memory, which reloads the page back to the map) */
-@media screen and (hover:none),screen and (max-width:700px){html.briefing body>*:not(#brief):not(.bmeasure){display:none!important}html.briefing:root,html.briefing:root body{height:auto!important;overflow:visible!important}html.briefing #brief{position:relative;inset:auto;min-height:100vh;overflow:visible}}
+@media screen and (hover:none) and (max-width:767px),screen and (max-width:700px){html.briefing body>*:not(#brief):not(.bmeasure){display:none!important}html.briefing:root,html.briefing:root body{height:auto!important;overflow:visible!important}html.briefing #brief{position:relative;inset:auto;min-height:100vh;overflow:visible}}
 .bpage.breport{margin-top:14px}.breport .radv{border:1px solid #999;border-left-width:5px;padding:4px 8px;margin:8px 0}.breport .radv h3{margin:0 0 2px}.breport .radvl{font-size:1.15em}.breport .radvt{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0}.breport .radvi{border:1px solid #bbb;border-radius:3px;padding:0 5px;font-size:.92em}.breport .rdraft{margin:4px 0}
 .breport .rgrid{display:grid;grid-template-columns:1fr 1fr;gap:4px 14px}.breport .rgrid p{margin:0 0 3px}.breport .rgrid h4{margin:4px 0 1px;font-size:1em;color:#12324a}.breport .rnew{border-left:3px solid #2f6f9f;padding-left:6px}
 .breport .rt{display:inline-block;min-width:62px;text-align:center;padding:0 4px;border-radius:3px;font-weight:600;font-size:.92em;color:#111}
@@ -419,9 +464,9 @@ html.briefing,html.briefing body{background:#fff!important}html.briefing .bpage.
 .srcline{margin-left:auto;font-size:11.5px;color:var(--muted)}
 
 .shell{display:grid;grid-template-columns:1fr 372px;gap:0}
-@media (max-width:920px){.shell{grid-template-columns:1fr}}
+@media (max-width:767px){.shell{grid-template-columns:1fr}}
 #map{width:100%;height:calc(100svh - 64px);min-height:430px;background:var(--surface2)}
-@media (max-width:920px){#map{height:60svh;min-height:340px}}
+@media (max-width:767px){#map{height:60svh;min-height:340px}}
 /* a long-press on the map opens the action ring, not the iPhone Copy / Look Up / Translate bubble over a nearby label;
    text fields and pop-up text stay selectable */
 #map{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
@@ -431,7 +476,7 @@ html.briefing,html.briefing body{background:#fff!important}html.briefing .bpage.
   overflow-y:auto; max-height:calc(100svh - 64px);
   padding-block:0 28px; padding-inline:16px;
 }
-@media (max-width:920px){.rail{border-left:none;border-top:1px solid var(--line);max-height:none}}
+@media (max-width:767px){.rail{border-left:none;border-top:1px solid var(--line);max-height:none}}
 
 .sec{padding-block:16px;border-bottom:1px solid var(--line-soft)}
 .sec:last-child{border-bottom:none}
@@ -739,7 +784,7 @@ header .viewtabs button.stub[aria-selected="true"]{color:var(--ink)}
 .brand{display:inline-flex;align-items:center;gap:8px;font-family:"IBM Plex Mono",monospace;font-size:10.5px;font-weight:600;letter-spacing:.14em;color:var(--accent);text-transform:uppercase}
 #map{height:calc(100svh - var(--hdr-h,64px))}
 .rail{max-height:calc(100svh - var(--hdr-h,64px))}html:not(.phone) .rail{box-sizing:border-box}
-@media (max-width:920px){#map{height:60svh}.rail{max-height:none}}
+@media (max-width:767px){#map{height:60svh}.rail{max-height:none}}
 .tlf{display:grid;grid-template-columns:auto 1fr;gap:5px 9px;align-items:center;font-size:11.5px;color:var(--muted)}
 .tlf .mini{width:100%;min-width:0;box-sizing:border-box}
 .tlscope{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 8px}.tlscope[hidden]{display:none}.tlscope .obs{font-size:11.5px}
@@ -839,7 +884,7 @@ html.phone .rvlist{overflow:visible;padding:8px 0 12px}
 .shell.rv-list .rv>.pcol{display:none}
 /* narrower desktops keep both panels beside the map, a little narrower; Details starts folded to its strip in Split view */
 @media (max-width:1279px){.shell{--rvw:330px;--railw:330px}}
-@media (max-width:920px){.shell:not(.rv-split):not(.rv-list),.shell.rv-split,.shell.rv-list{grid-template-columns:1fr}.pcol{display:none!important}.shell.rv-col .rv>:not(.pcol),.shell.rail-col .rail>:not(.pcol){display:revert!important}}
+@media (max-width:767px){.shell:not(.rv-split):not(.rv-list),.shell.rv-split,.shell.rv-list{grid-template-columns:1fr}.pcol{display:none!important}.shell.rv-col .rv>:not(.pcol),.shell.rail-col .rail>:not(.pcol){display:revert!important}}
 html.phone .pcol{display:none!important}
 .fsctl a{font-size:17px;line-height:30px;text-decoration:none;color:var(--ink);background:var(--surface)}
 html.mapfull header,html.mapfull .rail,html.mapfull #rv,html.mapfull #rail-handle{display:none!important}
@@ -1246,7 +1291,7 @@ html.phone .leaflet-control-attribution{font-size:9px;line-height:1.3}
       </div>
     </div>
     <div class="sec">
-      <h2>Master timeline</h2>
+      <h2>Timeline</h2>
       <p class="sub">Every record from the working layers, newest first. Click one to open its report.</p>
       <div class="tlscope" id="tl-scope" role="group" aria-label="What the timeline covers" hidden><span class="obs">Covers</span><button type="button" class="refresh" data-scope="topic" aria-pressed="true"></button><button type="button" class="refresh" data-scope="all" aria-pressed="false"></button></div>
       <div class="tlf">
@@ -1454,6 +1499,104 @@ if (window.OSAP_SYM) Array.prototype.forEach.call(document.querySelectorAll("[da
   if (window.matchMedia && matchMedia("(pointer: coarse)").matches) L.Canvas.prototype.options.tolerance = 14;
   /* views drawn before the map legend exists queue their key here; the legend control takes the queue over (see "the legend on the map") */
   if (!window.OSAP_LEGEND) window.OSAP_LEGEND = { q: {}, set: function (id, html, home) { this.q[id] = [html, home]; } };
+  /* ---------- smooth zoom with the mouse wheel, the touchpad and the + / - buttons ----------
+     Leaflet's own wheel zoom jumps whole levels (two at a time for some mice), throws away any wheel turn made while the
+     last quarter-second jump is still running, and stretches the base map until the jump ends and then redraws it, so
+     zooming came in steps and pops (owner 2026-12-21: "zooming in and out on the map needs to be seamless"). Here each turn
+     of the wheel moves a target level, and the map glides toward it a frame at a time, the way a two-finger pinch already
+     works on a touch screen, keeping the place under the pointer still. One notch of a mouse wheel is one level, and
+     notches turned during a glide add to it. A touchpad pinch or scroll follows the fingers, and when the fingers stop the
+     map settles on the nearest whole level (leaning a little the way it was going, so a stop just short of halfway goes on).
+     The map therefore still comes to rest on a whole level, as every layer's zoom rules and the tile pictures expect.
+     Anything else that moves the map (a drag, a search jump, a fly-to) first finishes the glide at its target level. */
+  (function () {
+    var TAU = 70;                         /* ms: how quickly the glide closes on its target */
+    var PINCH = 1 / (100 * Math.LN2);     /* a ctrl-wheel (touchpad pinch) delta of 100 is a factor e in scale (Chrome, Edge, Safari) */
+    var SCROLL = 1 / 100;                 /* a plain touchpad scroll: 100 px is one level */
+    var SETTLE = 160;                     /* ms with no touchpad input before the map settles on a whole level */
+    var H = L.Map.ScrollWheelZoom.prototype, removeHooks0 = H.removeHooks;
+    function rest(t, dir) { return Math.round(t + 0.1 * dir); }
+    L.Map.ScrollWheelZoom.include({
+      removeHooks: function () { this.finish(); return removeHooks0.call(this); },
+      _onWheelScroll: function (e) {
+        L.DomEvent.stop(e);
+        var map = this._map, px = e.deltaY * (e.deltaMode === 1 ? 20 : e.deltaMode === 2 ? 60 : 1);
+        if (!px || !map._loaded) return;
+        var notch = !e.ctrlKey && (e.deltaMode !== 0 || Math.abs(px) >= 50);
+        var at = map.options.scrollWheelZoom === "center" ? map.getSize().divideBy(2) : map.mouseEventToContainerPoint(e);
+        this.glide(notch ? (px < 0 ? 1 : -1) : -px * (e.ctrlKey ? PINCH : SCROLL), at, notch);
+      },
+      /* move the target by dz levels around the container point at; whole = a notch or a button (lands on a whole level) */
+      glide: function (dz, at, whole) {
+        var map = this._map;
+        if (!this._on) {
+          if (map._animatingZoom) map._onZoomTransitionEnd();
+          map._stop();
+          this._on = true; this._z = this._target = map.getZoom(); this._t = 0;
+          map._moveStart(true, false);
+        }
+        this._at = L.point(at); this._ll = map.containerPointToLatLng(this._at);
+        this._dir = dz > 0 ? 1 : -1;
+        var t = whole ? Math.round(this._target) + dz : this._target + dz;
+        this._target = Math.max(map.getMinZoom(), Math.min(map.getMaxZoom(), t));
+        clearTimeout(this._settleT);
+        this._settled = whole;
+        if (!whole) this._settleT = setTimeout(L.Util.bind(this._settle, this), SETTLE);
+        if (!this._raf) this._raf = L.Util.requestAnimFrame(this._step, this);
+      },
+      _settle: function () {
+        var map = this._map; this._settled = true;
+        this._target = Math.max(map.getMinZoom(), Math.min(map.getMaxZoom(), rest(this._target, this._dir)));
+        if (!this._raf) this._raf = L.Util.requestAnimFrame(this._step, this);
+      },
+      _step: function (now) {
+        this._raf = null; if (!this._on) return;
+        now = now || Date.now();
+        var dt = this._t ? Math.min(64, now - this._t) : 16, z = this._z; this._t = now;
+        z += (this._target - z) * (1 - Math.exp(-dt / TAU));
+        if (Math.abs(this._target - z) < 0.004) z = this._target;
+        this._moveTo(z);
+        if (z !== this._target) this._raf = L.Util.requestAnimFrame(this._step, this);
+        else if (this._settled) this._end();
+        else this._t = 0;   /* caught up with the fingers: wait for more input or the settle */
+      },
+      _moveTo: function (z) {
+        var map = this._map; this._z = z;
+        var c = map.unproject(map.project(this._ll, z).subtract(this._at.subtract(map.getSize().divideBy(2))), z);
+        map._move(map._limitCenter(c, z, map.options.maxBounds), z);
+      },
+      _end: function () {
+        if (!this._on) return;
+        this._on = false; clearTimeout(this._settleT);
+        if (this._raf) { L.Util.cancelAnimFrame(this._raf); this._raf = null; }
+        this._map._moveEnd(true);
+      },
+      /* jump straight to where the glide was going and end it */
+      finish: function () {
+        if (!this._on) return;
+        if (!this._settled) { this._settled = true; this._target = Math.max(this._map.getMinZoom(), Math.min(this._map.getMaxZoom(), rest(this._target, this._dir))); }
+        if (this._z !== this._target) this._moveTo(this._target);
+        this._end();
+      },
+      gliding: function () { return !!this._on; }
+    });
+    /* a drag, a search jump or a fly-to starting mid-glide: the glide ends first at its target level */
+    var stop0 = L.Map.prototype._stop;
+    L.Map.prototype._stop = function () {
+      var h = this.scrollWheelZoom;
+      if (h && h._on && !h._ending) { h._ending = true; try { h.finish(); } finally { h._ending = false; } }
+      return stop0.apply(this, arguments);
+    };
+    /* the + / - buttons glide one level about the middle of the map too (Shift: three levels, as before) */
+    var zoomIn0 = L.Map.prototype.zoomIn, zoomOut0 = L.Map.prototype.zoomOut;
+    function viaGlide(map, dz, opts) {
+      var h = map.scrollWheelZoom;
+      if (!h || !h.glide || !map._loaded || (opts && opts.animate === false) || !map._zoomAnimated) return false;
+      h.glide(dz, map.getSize().divideBy(2), true); return true;
+    }
+    L.Map.prototype.zoomIn = function (d, o) { d = d || this.options.zoomDelta || 1; return viaGlide(this, d, o) ? this : zoomIn0.call(this, d, o); };
+    L.Map.prototype.zoomOut = function (d, o) { d = d || this.options.zoomDelta || 1; return viaGlide(this, -d, o) ? this : zoomOut0.call(this, d, o); };
+  })();
   /* the map pans round the globe without end: see "the map wraps round the globe" just below */
   var map = L.map("map", { center: [14.6, 101], zoom: 6, minZoom: 2, maxZoom: 13, preferCanvas: true });
   /* ---------- the map wraps round the globe ----------
@@ -1900,6 +2043,9 @@ if (window.OSAP_SYM) Array.prototype.forEach.call(document.querySelectorAll("[da
       var c = map.getCenter();
       /* Leaflet counts 256 px tiles, MapLibre 512 px ones: one level apart */
       this._gl.jumpTo({ center: [c.lng, c.lat], zoom: Math.max(0, map.getZoom() - 1), bearing: 0, pitch: 0 });
+      /* during a smooth zoom (see "smooth zoom with the mouse wheel" above) the box moves now, so the picture is drawn now
+         too: left to its own next frame, the base map would trail the overlays by a frame and shimmer under them */
+      if (map.scrollWheelZoom && map.scrollWheelZoom._on && this._gl.redraw) this._gl.redraw();
     },
     _anim: function (e) {
       var map = this._map; if (!map || !this._box) return;
@@ -2361,9 +2507,21 @@ if (window.OSAP_SYM) Array.prototype.forEach.call(document.querySelectorAll("[da
         .then(function (j) { var l = (j && j.items) || []; l.forEach(function (p) { p.ak = ak; }); PRD[ak] = l; fin(l); }, function () { fin([]); });
     }
     function loadCnp(cb) { loadGen("cn", cb); }
+    /* the hand-researched list (Philippines only, HASPR): data/cnpresence/hand/<cc>.json, sealed for the owner key like the rest
+       of the presence data (tools/locked.mjs "presence"), so it is asked for only when the locked key loaded */
+    var HAND = [], HANDW = null;
+    function loadHand(cb) {
+      if (!HASPR[cc] || !window.OSAP_PRESENCE) return cb([]);
+      if (HANDW === true) return cb(HAND);
+      if (HANDW) return void HANDW.push(cb);
+      HANDW = [cb];
+      function fin(l) { var w = HANDW; HAND = l; HANDW = true; w.forEach(function (f) { f(l); }); }
+      fetch("data/cnpresence/hand/" + cc + ".json").then(function (r) { return r.ok ? r.json() : { items: [] }; })
+        .then(function (j) { fin((j && j.items) || []); }, function () { fin([]); });
+    }
     function draw() {
       prLayer.clearLayers();
-      if (D && ST.pr) (D.presence || []).forEach(function (p) {
+      if (ST.pr) HAND.forEach(function (p) {
         L.marker([p.lat, p.lon], { pane: "terpane", keyboard: false, title: p.name, icon: osapSym(PRSYM[p.kind] || (p.domain === "sea" ? "pr_site" : "pr_commerce"), { text: "CN", cls: p.state === "current" || p.state === "unclear" ? "" : "old" }) || L.divIcon({ className: "", iconSize: [20, 16], iconAnchor: [10, 8],
           html: '<div class="prpin' + (p.domain === "sea" ? " s" : "") + (p.state === "current" || p.state === "unclear" ? "" : " o") + '">CN</div>' }) })
           .bindPopup(prPop(p), { maxWidth: 340 }).addTo(prLayer);
@@ -2392,7 +2550,7 @@ if (window.OSAP_SYM) Array.prototype.forEach.call(document.querySelectorAll("[da
     function note(k) {
       if (!D) return failed ? "No terrain or flashpoint file for this country yet." : "Loads when switched on.";
       var n = { active: 0, elevated: 0, latent: 0 }; D.flashpoints.forEach(function (f) { n[f.level]++; });
-      if (k === "pr") { var P = D.presence || []; return P.length ? P.filter(function (p) { return p.domain === "sea"; }).length + " at sea, " + P.filter(function (p) { return p.domain === "land"; }).length + " on land. Faded pins are past, canceled or proposed." : "None recorded for this country."; }
+      if (k === "pr") { var P = HAND; return P.length ? P.filter(function (p) { return p.domain === "sea"; }).length + " at sea, " + P.filter(function (p) { return p.domain === "land"; }).length + " on land. Faded pins are past, canceled or proposed." : "None recorded for this country."; }
       return D.terrain.length + " terrain features, " + D.flashpoints.length + " flashpoints (" + n.active + " active, " + n.elevated + " elevated, " + n.latent + " latent), as of " + D.asof + ".";
     }
     function sync() {
@@ -2403,12 +2561,12 @@ if (window.OSAP_SYM) Array.prototype.forEach.call(document.querySelectorAll("[da
       /* presence pins are owner only (tools/locked.mjs "presence"): never on without the locked key */
       if (k === "pr" && !window.OSAP_PRESENCE) on = false;
       ST[k] = !!on; try { localStorage.setItem("osap-terrain", JSON.stringify(ST)); } catch (e) {}
-      load(function () {
+      load(function () { loadHand(function () {
         draw(); sync();
         if (ST.ter) terLayer.addTo(map); else map.removeLayer(terLayer);
         if (ST.fp) fpLayer.addTo(map); else map.removeLayer(fpLayer);
         if (ST.pr) prLayer.addTo(map); else map.removeLayer(prLayer);
-      });
+      }); });
       sync();
     }
     function rows() {
@@ -2437,7 +2595,7 @@ if (window.OSAP_SYM) Array.prototype.forEach.call(document.querySelectorAll("[da
       load: function (cb) {
         var hand = HASPR[cc] ? null : [], gen = null;
         function done() { if (hand && gen) cb(hand.concat(gen)); }
-        if (!hand) load(function () { hand = (D && D.presence) || []; done(); });
+        if (!hand) loadHand(function (l) { hand = l; done(); });
         loadCnp(function (l) { gen = l; done(); });
       },
       loadActor: loadGen,
@@ -3640,7 +3798,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
 <script src="data/basemap/world-outlines.js"></script>
 <!-- end of the free feeds left out when signed out -->
 <!-- Chinese, Russian and Iranian presence (assets/osap-presence.js): locked, owner only; 404 for everyone else, so the data sets below are not offered -->
-<script src="assets/osap-presence.js"></script>
+<script>OSAP_LOCKED_TAG("assets/osap-presence.js")</script>
 <script>
 /* ================= AXIOM TSAP: layer switcher, shared timeline, source traceability =================
    Every flood and border item the page already carries is normalised into one record shape
@@ -3964,7 +4122,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
 
   /* ---------- layers ---------- */
   var LAYERS = [
-    { id: "timeline", name: "Timeline", title: "Master timeline" },
+    { id: "timeline", name: "Timeline", title: "Timeline" },
     { id: "alerts", name: "Alerts", title: "Alerts" },
     { id: "flood", name: "Flood", title: "Flood", live: true },
     { id: "border", name: "Border", title: "Border security", live: true },
@@ -4600,12 +4758,16 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
   /* SEE ON MAP (owner 2026-11-26: "I want a see on map button for the stories when viewing from the today window"). On a phone the
      report sheet covers the map, so the button closes the sheet, drops the panel to its bar, flies to the story and rings its point;
      the small info box there has "Full details" to open the report again. A point is ringed even when its data set is not drawn.
-     A story with no place given shows its country instead, and the info box says so. On a desktop the report stays open beside
+     A story with no place given shows its country instead (on the World page, the country whose coverage carried it), and the
+     info box says so on a phone and a desktop alike. On a desktop the report stays open beside
      the map. The ring fades after 8 seconds. */
+  /* the country a story with no place falls back to: a cross-border copy's own country, a World page story's country, else this page's */
+  function seeCc(r) { var cc = r.xcc || r.scc; return cc && CBY[cc] && CBY[cc].bounds ? cc : null; }
   function seeBtn(r) {
     var has = r.lat != null && isFinite(r.lat) && isFinite(r.lon);
-    var cc = r.xcc && CBY[r.xcc] ? r.xcc : null;
-    if (!has && !(cc ? CBY[cc].bounds : C && C.bounds)) return "";
+    var cc = seeCc(r);
+    /* on the World page the whole world is already in view, so a story with no place and no country has nothing to show */
+    if (!has && !cc && (C.global || !(C && C.bounds))) return "";
     return '<button type="button" class="pkgsee" data-seemap="1" title="' + (has ? "Show this story's place on the map" : "No exact place given: shows " + esc(cName(cc || CC)) + " on the map") + '">' +
       '<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5" fill="none" stroke="currentColor" stroke-width="2"/></svg>' +
       "<span>See on map</span></button>";
@@ -4647,9 +4809,10 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
       } else mapCenterOn(ll, z);
       return;
     }
-    var cc = r.xcc && CBY[r.xcc] ? r.xcc : null, b = L.latLngBounds(cc ? CBY[cc].bounds : C.bounds);
+    var cc = seeCc(r), b = L.latLngBounds(cc ? CBY[cc].bounds : C.bounds);
     map.fitBounds(b, { padding: [10, 10] });
-    if (phone) setTimeout(function () {
+    /* the info box says why the map shows a whole country, on a desktop as well as a phone */
+    setTimeout(function () {
       L.popup({ maxWidth: 240, className: "qpop", autoPan: false }).setLatLng(b.getCenter()).setContent(
         '<div class="pop qcard" data-keep-pop="1"><div class="tier">No exact place given</div><h3>' + esc(r.title.length > 160 ? r.title.slice(0, 157) + "\u2026" : r.title) + "</h3>" +
         '<p class="obs">The source names no place for this story, so the map shows ' + esc(cName(cc || CC)) + ".</p>" +
@@ -5540,7 +5703,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
       '<div class="sec"><p class="obs">Map: blue = U.S. taking part, amber = other, faded = completed.</p></div>';
   }
   /* Chinese presence: held features, coast guard and militia at sea; state-linked companies, loans, POGO hubs and spying
-     cases on land (the hand-researched list in data/terrain/<cc>.js, Philippines only), plus for every country the generated
+     cases on land (the hand-researched list in data/cnpresence/hand/<cc>.json, Philippines only), plus for every country the generated
      records in data/cnpresence/<cc>.json: Chinese-funded projects (AidData), Chinese-run ports (OpenStreetMap) and PRC-linked
      organisations on U.S. restricted lists. Each pin opens a pop-up with its source; listed organisations at one city share a pin,
      and those with no known city are listed without one. */
@@ -6641,7 +6804,10 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
         thumb: /^https:\/\/i\.ytimg\.com\/vi\/[\w-]{11}\/[a-z]+\.jpg$/.test(i.thumb || "") ? i.thumb : undefined, st: i.st || undefined,
         /* the outlet's own picture (its feed's thumbnail or the article's og:image), linked, never stored */
         img: layer === "news" && /^https:\/\/[^\s<>"']{8,600}$/.test(i.img || "") && !shared[i.img] ? i.img : undefined,
-        leftOut: layer === "social" && i.left_out ? String(i.left_out) : undefined };
+        leftOut: layer === "social" && i.left_out ? String(i.left_out) : undefined,
+        /* on the World page every story comes from one country's coverage (i.cc): See on map shows that country when the story names
+           no place (QA note 20 Dec 2026: "I clicked See on map and nothing happened"; the whole world was already in view) */
+        scc: C.global && i.cc && CBY[i.cc] && CBY[i.cc].bounds ? i.cc : undefined };
       if (i.ai) {
         rec.cat = "Official video transcript"; rec.aiTr = String(i.ai);
         rec.derived = ["AI generated transcript (" + i.ai + ", " + String(i.at || "").replace("T", " ") + "Z) of " + (i.account || "the body") + "'s own video" +
@@ -7828,6 +7994,8 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
 
   function setView(v, fromLoad) {
     if (!LBY[v]) v = "flood";
+    /* Comms and Route are paid tools: every door that opens their view asks the plan (OSAP_TIER.tool), as their toolbar buttons do */
+    if ((v === "comms" || v === "route") && window.OSAP_TIER && window.OSAP_TIER.tool && !window.OSAP_TIER.tool(v, !!fromLoad)) { if (!fromLoad) return; v = "flood"; }
     if (v === current) return;
     dsHintGone = null;
     /* Route is a map tool, not a data set: opening it, or going back from it, keeps the map where the analyst left it
@@ -8051,13 +8219,18 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
   /* Refresh now: fetch every feed file fresh (past the browser cache and the offline copy), then reload, which also asks
      USGS, Open-Meteo and GDACS live. Feeds whose publishers do not let a browser read them come from the refresh job's
      newest snapshot. (Starting that job from the page would need a GitHub key in the page, which a public page cannot hold.) */
-  function rvRefresh() {
+  /* still: asked again just before the reload; a refresh nobody pressed for does not take the page away from someone who has
+     started something meanwhile (the fetched files are saved either way). Today's Refresh and its return after time away use this
+     too (assets/osap-today.js). */
+  function rvRefresh(still) {
+    if (typeof still !== "function") still = null;
     var b = document.getElementById("rv-refresh"); if (b) { b.disabled = true; b.textContent = "Fetching…"; }
     var files = Array.prototype.map.call(document.querySelectorAll('script[src^="data/live/"], script[src^="data/history/"]'), function (x) { return x.getAttribute("src").split("?")[0]; });
-    var go = function () { try { sessionStorage.setItem("osap-refreshed", String(Date.now())); } catch (e) {} if (window.OSAP_BOOT) window.OSAP_BOOT.show(CC, "Refreshing", C.name); location.reload(); };
+    var gone = false, go = function () { if (gone) return; gone = true; if (still && !still()) { if (b) { b.disabled = false; b.textContent = "Refresh now"; } return; } try { sessionStorage.setItem("osap-refreshed", String(Date.now())); } catch (e) {} if (window.OSAP_BOOT) window.OSAP_BOOT.show(CC, "Refreshing", C.name); location.reload(); };
     var t = setTimeout(go, 15000);
     Promise.all(files.map(function (f) { return fetch(f + "?fresh=" + Date.now(), { cache: "no-store" }).catch(function () {}); })).then(function () { clearTimeout(t); go(); });
   }
+  window.OSAP_REFRESH = rvRefresh;
   /* each feed, where it came from and when */
   var FEEDN = { ASAP_NEWS: "Local news", ASAP_SOCIAL: "Social media", ASAP_WARN: "Weather warnings", ASAP_STORMS: "Tropical cyclones", ASAP_WXF: "Weather forecast",
     ASAP_ADV: "U.S. travel advisory", ASAP_RW: "ReliefWeb reports", ASAP_TSU: "Tsunami bulletins", ASAP_VOLC: "Volcanoes", ASAP_IODA: "Internet outages",
@@ -10600,7 +10773,8 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
   window.ASAP_PHONE = {
     on: on,
     sheet: function (box) {
-      if (!on()) return false;
+      /* a report drawn into a full page (Today's report page, #td-rp data-page) is already full screen: no sheet */
+      if (!on() || box.hasAttribute("data-page")) return false;
       if (open && open !== box) unmount();
       if (box.parentNode !== document.body) { home = document.createComment("pkg"); box.parentNode.replaceChild(home, box); document.body.appendChild(box); }
       open = box; box.classList.add("pkgsheet"); box.scrollTop = 0; back.hidden = false;
@@ -10654,7 +10828,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
 <script src="assets/osap-keydates.js"></script>
 <script src="assets/osap-yoursky.js"></script>
 <!-- Nobody's reporting this (assets/osap-quiet.js, rules quiet-v1): before Today, which mounts its card -->
-<script src="assets/osap-quiet.js"></script>
+<script>OSAP_LOCKED_TAG("assets/osap-quiet.js")</script>
 <script src="assets/osap-empty.js"></script>
 <!-- Seen it before? (assets/osap-seenit.js): before Today, which mounts its card -->
 <script src="assets/osap-seenit.js"></script>
@@ -10673,6 +10847,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
 <!-- anonymous feature use counts, signed in only (assets/osap-usage.js, tools/usage.mjs) -->
 <script src="assets/osap-usage.js"></script>
 <script src="assets/osap-health.js"></script>
+<script src="assets/osap-clock.js"></script>
 <script src="assets/osap-ds-review.js"></script>
 <script src="assets/osap-heat.js"></script>
 <script src="assets/osap-sides.js"></script>
@@ -10707,15 +10882,15 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
 <script src="assets/osap-drones.js"></script>
 <script src="assets/osap-traffic.js"></script>
 <!-- aircraft gone quiet mid-flight near hot spots, from the live air sweep (rules airdark-v2, tools/airdark_lib.mjs) -->
-<script src="assets/osap-airdark.js"></script>
-<script src="assets/osap-darkfleet.js"></script>
+<script>OSAP_LOCKED_TAG("assets/osap-airdark.js")</script>
+<script>OSAP_LOCKED_TAG("assets/osap-darkfleet.js")</script>
 <!-- tip and cue: satellite passes over a gone-dark aircraft or ship (rules tipcue-v1): locked, owner only; 404 for everyone else -->
-<script src="assets/osap-tipcue-lib.js"></script>
-<script src="assets/osap-tipcue.js"></script>
+<script>OSAP_LOCKED_TAG("assets/osap-tipcue-lib.js")</script>
+<script>OSAP_LOCKED_TAG("assets/osap-tipcue.js")</script>
 <!-- Answer key of known switch-offs (assets/osap-answerkey.js, rules answerkey-v1): locked, owner only; 404 for everyone else -->
-<script src="assets/osap-answerkey.js"></script>
+<script>OSAP_LOCKED_TAG("assets/osap-answerkey.js")</script>
 <!-- Multi-sensor agreement (assets/osap-msscore.js, rules msscore-v1): locked, owner only; 404 for everyone else -->
-<script src="assets/osap-msscore.js"></script>
+<script>OSAP_LOCKED_TAG("assets/osap-msscore.js")</script>
 <!-- Airspace and sea warnings drawn as shapes (Map overlays): NGA navigational warnings, FAA TFRs, EASA conflict zone bulletins -->
 <script src="assets/osap-warngeo.js"></script>
 <script src="assets/osap-airspace.js"></script>
@@ -10745,6 +10920,8 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
 <script src="assets/osap-places.js"></script>
 <!-- desktop layout: Saved layers (the My places folder tree, which can hold map layers, data sets and saved reports) over Data sets, in a column on the left of the map on wide screens (assets/osap-desk.js) -->
 <script src="assets/osap-desk.js"></script>
+<!-- the picture layer stack: each picture layer (tiles, image overlays) in a pane of its own, faded and ordered from the Layers pane (assets/osap-stack.js) -->
+<script src="assets/osap-stack.js"></script>
 <!-- Map display options in Map overlays: map scale, saved point names, grouping, points of interest (assets/osap-display.js) -->
 <script src="assets/osap-display.js"></script>
 <!-- Map overlays: a find box, section chips and folding headings (assets/osap-mlfold.js) -->
@@ -10794,25 +10971,25 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
 <!-- Satellite before/after (Area menu and Map overlays > Satellite imagery): Sentinel-2 passes and NASA daily true color -->
 <script src="assets/osap-sat.js"></script>
 <!-- Planes in the air in a Sentinel-2 pass (Satellite before/after > Planes in the air): the colour bands are taken up to a second apart -->
-<script src="assets/osap-planes-lib.js"></script>
-<script src="assets/osap-planes-proof.js"></script>
-<script src="assets/osap-satplanes.js"></script>
-<script src="assets/osap-planeref-lib.js"></script>
-<script src="assets/osap-planeref.js"></script>
+<script>OSAP_LOCKED_TAG("assets/osap-planes-lib.js")</script>
+<script>OSAP_LOCKED_TAG("assets/osap-planes-proof.js")</script>
+<script>OSAP_LOCKED_TAG("assets/osap-satplanes.js")</script>
+<script>OSAP_LOCKED_TAG("assets/osap-planeref-lib.js")</script>
+<script>OSAP_LOCKED_TAG("assets/osap-planeref.js")</script>
 <!-- North Korea UGFs as published by CSIS and 38 North (assets/osap-ugf.js): locked, geoint group; 404 for everyone else -->
-<script src="assets/osap-ugf.js"></script>
+<script>OSAP_LOCKED_TAG("assets/osap-ugf.js")</script>
 <!-- Possible explosions on seismometers (assets/osap-seis.js, rules seis-v1): locked, owner only; 404 for everyone else -->
-<script src="assets/osap-seis.js"></script>
+<script>OSAP_LOCKED_TAG("assets/osap-seis.js")</script>
 <!-- A day of military aircraft tracks (assets/osap-trackday.js, trackday-v1): locked, owner only; 404 for everyone else -->
-<script src="assets/osap-trackday.js"></script>
+<script>OSAP_LOCKED_TAG("assets/osap-trackday.js")</script>
 <!-- Identity tricks (assets/osap-idtricks.js, rules idtrick-v1): locked, owner only; 404 for everyone else -->
-<script src="assets/osap-idtricks.js"></script>
+<script>OSAP_LOCKED_TAG("assets/osap-idtricks.js")</script>
 <!-- Traffic thinning (assets/osap-thinning.js, rules thinning-v1): locked, owner only; 404 for everyone else -->
-<script src="assets/osap-thinning.js"></script>
+<script>OSAP_LOCKED_TAG("assets/osap-thinning.js")</script>
 <!-- Exercise warnings as cues (assets/osap-exercues.js, rules exercue-v1): locked, owner only; 404 for everyone else -->
-<script src="assets/osap-exercues.js"></script>
+<script>OSAP_LOCKED_TAG("assets/osap-exercues.js")</script>
 <!-- GPS jammer locator (assets/osap-jamloc.js, rules jamloc-v1): locked, owner only; 404 for everyone else -->
-<script src="assets/osap-jamloc.js"></script>
+<script>OSAP_LOCKED_TAG("assets/osap-jamloc.js")</script>
 <!-- Radar (Sentinel-1, NISAR) and land change alerts (OPERA DIST-ALERT) in Satellite before/after: NASA CMR dates + GIBS pictures -->
 <script src="assets/osap-satradar.js"></script>
 <script src="assets/osap-newimg.js"></script>
@@ -10835,9 +11012,9 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
 <script src="assets/osap-case-crypto.js"></script>
 <script src="assets/osap-cases.js"></script>
 <!-- GPS interference map from aircraft accuracy reports (Map overlays > Live aircraft; tools/gnss.mjs) -->
-<script src="assets/osap-gnss.js"></script>
+<script>OSAP_LOCKED_TAG("assets/osap-gnss.js")</script>
 <!-- ships gone quiet near chokepoints, AIS gaps and position jumps (Map overlays > Ships; tools/darkships_lib.mjs) -->
-<script src="assets/osap-darkships.js"></script>
+<script>OSAP_LOCKED_TAG("assets/osap-darkships.js")</script>
 <script src="assets/osap-choke.js"></script>
 <!-- economic stress signals: the Economy card on Today and a page in the Country brief (data/live/econ, refreshed daily) -->
 <script src="assets/osap-econ.js"></script>
@@ -10857,17 +11034,17 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
 <!-- terrain analysis: viewshed and line of sight (Map overlays > Elevation and terrain analysis, long-press > Terrain) -->
 <script src="assets/osap-terrain.js"></script>
 <!-- radar coverage and blind spots: long-press > Terrain > Radar coverage from here, and the possible radar emitter pop-up -->
-<script src="assets/osap-radarcov.js"></script>
+<script>OSAP_LOCKED_TAG("assets/osap-radarcov.js")</script>
 <!-- where a radar likely sits (emitter pop-up) and the best radar spots (long-press > Terrain), owner and named grants only -->
-<script src="assets/osap-radarsite.js"></script>
+<script>OSAP_LOCKED_TAG("assets/osap-radarsite.js")</script>
 <!-- the Details panel follows the feature in use (a feature fills its card; holds nothing itself) -->
 <script src="assets/osap-railfeat.js"></script>
 <!-- the Area card in the Details panel / phone sheet: the panel follows the Area tool (owner 18 Dec 2026) -->
 <script src="assets/osap-areafeat.js"></script>
 <!-- MASINT section in one place (top of Map overlays, MASINT button on the map): owner and named grants only, 404 for everyone else -->
-<script src="assets/osap-radarhub.js"></script>
+<script>OSAP_LOCKED_TAG("assets/osap-radarhub.js")</script>
 <!-- a possible radar emitter's history and patterns (its pop-up's History and patterns button): owner and named grants only, 404 for everyone else -->
-<script src="assets/osap-rfihist.js"></script>
+<script>OSAP_LOCKED_TAG("assets/osap-rfihist.js")</script>
 <!-- open at a section when the Analyst Workstation asks (?ax=today|geoint|imint|elint|masint); locked sections only if their file was sent -->
 <script src="assets/osap-axopen.js"></script>
 <!-- a new deploy reloads the page at once only if it has not been touched yet; otherwise when it is next put away, never under a finger -->

@@ -21,14 +21,14 @@ const browser = process.env.BROWSER === "webkit" ? await webkit.launch() : await
 const SHOT = process.env.SHOT || "";
 let fails = 0;
 function ok(c, m) { console.log((c ? "PASS " : "FAIL ") + m); if (!c) fails++; }
-async function open(phone) {
+async function open(phone, hash = "#th/timeline", vp) {
   const ctx = await browser.newContext(phone ? { serviceWorkers: "block", viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: SHOT ? 2 : 1 }
-    : { serviceWorkers: "block", viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 });
+    : { serviceWorkers: "block", viewport: vp || { width: 1440, height: 900 }, deviceScaleFactor: 1 });
   await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.abort());
   /* Today as the start page (tips stay off under a test browser) */
   await ctx.addInitScript(() => { try { sessionStorage.setItem("osap-today", "1"); } catch (e) {} });
   const p = await ctx.newPage(); const errors = []; p.on("pageerror", (e) => errors.push(e.message));
-  await p.goto(base + "#th/timeline", { waitUntil: "domcontentloaded" });
+  await p.goto(base + hash, { waitUntil: "domcontentloaded" });
   await p.waitForFunction(() => window.TSAP && window.TSAP.records && window.TSAP.records.length > 0 && window.OSAP_TODAY, null, { timeout: 90000 });
   await p.waitForTimeout(1500);
   /* the ring is drawn on the map's canvas: count the circles in the See on map pane */
@@ -63,16 +63,17 @@ const inView = (id) => {
   ok(!!s, "phone: found a located story" + (s && !s.today ? " (not on Today, opened directly)" : " on Today"));
   if (s) {
     await openStory(p, s);
-    const btn = p.locator(".pkgsheet .pkghead [data-seemap]");
+    /* from Today the report opens as Today's full report page (owner 2026-12-21), elsewhere as the phone's sheet */
+    const btn = p.locator(".pkgsheet .pkghead [data-seemap], #td-page:not([hidden]) .pkghead [data-seemap]");
     ok(await btn.count() === 1, "phone: the report shows one See on map button");
     if (await btn.count()) {
-      const order = await p.evaluate(() => Array.from(document.querySelector(".pkgsheet .pkghead").children).map((e) => e.className || e.tagName).join(","));
+      const order = await p.evaluate(() => Array.from(document.querySelector(".pkgsheet .pkghead, #td-page:not([hidden]) .pkghead").children).map((e) => e.className || e.tagName).join(","));
       ok(/pkgsee.*osh.*x/.test(order), "phone: header reads See on map, Share, Close (" + order + ")");
       const bb = await btn.boundingBox();
       ok(bb && bb.height >= 36 && bb.x + bb.width <= 390, `phone: the button is at least 36 px tall and on screen (${bb && Math.round(bb.height)} px)`);
       if (SHOT) await p.screenshot({ path: SHOT + "-phone-report.png" });
       await btn.tap(); await p.waitForTimeout(1500);
-      ok(await p.evaluate(() => !document.querySelector(".pkgsheet:not([hidden])") && document.getElementById("pkg-back").hidden), "phone: the report sheet and its backdrop closed");
+      ok(await p.evaluate(() => !document.querySelector(".pkgsheet:not([hidden]), #td-page:not([hidden])") && document.getElementById("pkg-back").hidden), "phone: the report (sheet or Today's report page) and its backdrop closed");
       ok(await p.evaluate(() => document.documentElement.getAttribute("data-sheet") === "bar"), "phone: the panel dropped to its bar");
       const v = await p.evaluate(inView, s.id);
       ok(v.ok, `phone: the story's point is in the map that can be seen (${Math.round(v.x)},${Math.round(v.y)}; map ${Math.round(v.top)}-${Math.round(v.bot)})`);
@@ -107,6 +108,13 @@ const inView = (id) => {
   const s = await p.evaluate(pickToday);
   if (s) {
     await openStory(p, s);
+    /* from Today the report opens as Today's full report page first (owner 2026-12-21); its See on map moves it beside the map */
+    if (s.today) {
+      const pb = p.locator("#td-page:not([hidden]) .pkghead [data-seemap]");
+      ok(await pb.count() === 1, "desktop: Today's report page shows the See on map button");
+      if (await pb.count()) { await pb.click(); await p.waitForTimeout(1200); }
+      ok(await p.evaluate(() => document.getElementById("td-page").hidden && !window.OSAP_TODAY.isOpen() && !document.getElementById("tl-pkg").hidden), "desktop: it leaves the report page for the map, the report beside it");
+    }
     const btn = p.locator("#tl-pkg .pkghead [data-seemap]");
     ok(await btn.count() === 1, "desktop: the report shows the See on map button");
     if (await btn.count()) {
@@ -119,6 +127,37 @@ const inView = (id) => {
     }
   }
   ok(!errors.length, "desktop: no page errors" + (errors.length ? ": " + errors[0] : ""));
+  await ctx.close();
+}
+{ /* World page, desktop (QA note 20 Dec 2026, World > Timeline on a 1280 x 551 Windows screen: "I clicked See on map and nothing
+     happened"): a story there names no place but came from one country's coverage, so the map goes to that country and says so */
+  const { ctx, p, errors } = await open(false, "#ww/timeline", { width: 1280, height: 551 });
+  const s = await p.evaluate(() => { const r = window.TSAP.records.find((x) => x.news && (x.lat == null || !isFinite(x.lat)) && x.scc); return r ? { id: r.id, cc: r.scc } : null; });
+  ok(!!s, "world: a news story with no place carries its country" + (s ? " (" + s.cc + ")" : ""));
+  if (s) {
+    await p.evaluate((id) => { if (window.OSAP_TODAY.isOpen()) window.OSAP_TODAY.hide(); window.TSAP.setView("timeline"); window.TSAP.select(id, true); }, s.id);
+    await p.waitForTimeout(1200);
+    const btn = p.locator("#tl-pkg .pkghead [data-seemap]");
+    ok(await btn.count() === 1, "world: the report shows the See on map button");
+    if (await btn.count()) {
+      ok(/No exact place/.test(await btn.getAttribute("title")), "world: its title says it shows the story's country");
+      const z0 = await p.evaluate(() => { __asapMap.setView([20, 0], 2, { animate: false }); return __asapMap.getZoom(); });
+      await btn.click(); await p.waitForTimeout(1500);
+      /* the basemap country list has no entry for some covered countries (21 Dec 2026: a Myanmar story, "mm", crashed the test on
+         .bounds); then check against the info box the app opened over the country it chose */
+      const v = await p.evaluate((cc) => { const w = window.ASAP_WORLD.find((x) => x.id === cc), q = __asapMap._popup && __asapMap._popup.getLatLng(), b = w && w.bounds,
+          c = b ? [(b[0][0] + b[1][0]) / 2, (b[0][1] + b[1][1]) / 2] : q ? [q.lat, q.lng] : [999, 999];
+        return { inView: __asapMap.getBounds().contains(c), z: __asapMap.getZoom() }; }, s.cc);
+      ok(v.inView && v.z > z0, `world: the map moved to the story's country (zoom ${z0} -> ${v.z})`);
+      ok(await p.evaluate(() => /No exact place given/.test((document.querySelector(".leaflet-popup .qcard") || {}).textContent || "")), "world: the info box says no exact place, showing the country");
+      ok(await p.evaluate(() => !document.getElementById("tl-pkg").hidden), "world: the report stays open");
+    }
+  }
+  /* a World story with neither a place nor a country has nothing to show, so no button */
+  ok(await p.evaluate(() => { const r = window.TSAP.records.find((x) => (x.lat == null || !isFinite(x.lat)) && !x.scc && !x.xcc); if (!r) return true;
+    window.TSAP.select(r.id, true); return new Promise((res) => setTimeout(() => res(!document.querySelector("#tl-pkg:not([hidden]) .pkghead [data-seemap]")), 900)); }),
+    "world: no See on map button when a story has no place and no country");
+  ok(!errors.length, "world: no page errors" + (errors.length ? ": " + errors[0] : ""));
   await ctx.close();
 }
 await browser.close(); server.close();

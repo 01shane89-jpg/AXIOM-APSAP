@@ -100,7 +100,9 @@ const outline = (p) => p.evaluate(() => { const ps = [...document.querySelectorA
   // My places: listed with its own on/off box, which takes it off the map
   await p.evaluate(() => window.OSAP_PLACES.open()); await p.waitForTimeout(200);
   ok(/Shape 1/.test(await p.textContent("#plc")), "places: the saved shape is in My places");
-  await p.evaluate((id) => { const b = document.querySelector('#plc [data-pli="ai:' + id + '"]'); b.click(); }, back[1].id); await p.waitForTimeout(200);
+  await p.evaluate((id) => { const b = document.querySelector('#plc [data-pli="ai:' + id + '"]'); b.click(); }, back[1].id);
+  // the map redraws after the untick; on a busy runner 200 ms was not always enough (21 Dec 2026: failed then passed on #1326 and #1330), so wait for it, up to 5 s
+  await p.waitForFunction(() => ![...document.querySelectorAll(".aoilbl")].some((x) => /Shape 1/.test(x.textContent)), null, { timeout: 5000 }).catch(() => {});
   ok(await p.evaluate(() => ![...document.querySelectorAll(".aoilbl")].some((x) => /Shape 1/.test(x.textContent))), "places: unticking it takes the shape off the map");
   await p.evaluate((id) => { document.querySelector('#plc [data-pli="ai:' + id + '"]').click(); window.OSAP_PLACES.close(); }, back[1].id); await p.waitForTimeout(200);
   ok(errors.length === 0, "desktop shapes: no page errors " + errors.join(" | "));
@@ -147,7 +149,8 @@ const outline = (p) => p.evaluate(() => { const ps = [...document.querySelectorA
   // My places: listed as a Ruler with an on/off box
   await p.evaluate(() => window.OSAP_PLACES.open()); await p.waitForTimeout(200);
   ok(await p.evaluate((id) => !!document.querySelector('#plc [data-pli="ru:' + id + '"]') && /Clinic to road\s*Ruler/.test(document.getElementById("plc").textContent), id), "places: the ruler is in My places as a Ruler with an on/off box");
-  await p.click(`#plc [data-pli="ru:${id}"]`); await p.waitForTimeout(200);
+  await p.click(`#plc [data-pli="ru:${id}"]`);
+  await p.waitForFunction(() => !document.querySelector(".rulbl"), null, { timeout: 5000 }).catch(() => {});
   ok(await p.evaluate(() => !document.querySelector(".rulbl")), "places: unticking it takes the ruler off the map");
   await p.click(`#plc [data-pli="ru:${id}"]`); await p.waitForTimeout(200);
   ok(await p.evaluate(() => !!document.querySelector(".rulbl")), "places: ticking it brings it back");

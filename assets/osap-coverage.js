@@ -69,6 +69,7 @@
     // the blindspot kind filter: a wrapping row of small chips with the same selected look
     ".cvtabs.cvkinds{flex-wrap:wrap;gap:6px;padding:0;background:none;border:0;border-radius:0}" +
     ".cvtabs .cvsm{flex:0 1 auto;min-height:30px;padding:3px 10px;font-weight:500;font-size:12.5px;border-color:var(--line);background:var(--surface)}" +
+    ".cvday{margin:8px 0 0;font-size:15px}" +
     ".cvlist{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,420px),1fr));gap:0 18px}" +
     ".cvlist>li{padding:8px 0;border-top:1px solid var(--line-soft,var(--line));font-size:13.5px;line-height:1.4;overflow-wrap:anywhere;min-width:0}" +
     ".cvt{font-weight:600;text-decoration:none;color:var(--ink)}.cvt:hover{text-decoration:underline}" +
@@ -100,8 +101,8 @@
     var k = s.k || {}, o = s.o || {}, parts = [];
     ["state", "public", "other"].forEach(function (x) { if (k[x]) parts.push('<span class="cvdot cvk-' + x + '"></span>' + k[x] + " " + (x === "other" ? "private or independent" : x === "state" ? "state media" : "public")); });
     var where = [];
-    /* World: each story is told against its own country */
-    if (CC === "ww" && s.cc) { var cn = cName(s.cc); if (o.dom) where.push(o.dom + " in " + esc(cn)); if (o.out) where.push(o.out + " elsewhere"); if (o.unk) where.push(o.unk + " not placed");
+    /* World, and the day's trail wherever it shows: each story is told against its own country */
+    if ((CC === "ww" || s.day) && s.cc) { var cn = cName(s.cc); if (o.dom) where.push(o.dom + " in " + esc(cn)); if (o.out) where.push(o.out + " elsewhere"); if (o.unk) where.push(o.unk + " not placed");
       return esc(cn) + " · " + parts.join(" ") + (where.length ? " · " + where.join(", ") : ""); }
     if (o.dom) where.push(o.dom + " in " + esc(NAME));
     if (o.out) where.push(o.out + " elsewhere");
@@ -158,6 +159,17 @@
     });
     linksP.then(done);
   }
+  /* one line for each outlet that carried a story: also read by Today's full-page report (assets/osap-today.js pageOpen) */
+  function srcRows(s) {
+    return (s.src || []).map(function (r) {
+      /* [outlet, kind, home, outlet's country, date, link, headline, machine translated, country inferred] */
+      var ru = safeUrl(r[5]), place = r[3] ? cName(r[3]) + (r[8] ? " (placed by where its stories are filed)" : "") : "country not known";
+      return "<li>" + (ru ? '<a href="' + esc(ru) + '" target="_blank" rel="noopener noreferrer">' + esc(r[0]) + "</a>" : esc(r[0])) +
+        ' <span class="cvo">· ' + esc(KIND[r[1]] || "") + (r[1] === "state" ? " (a claim)" : "") + " · " + esc(place) + " · " + esc(when(r[4])) + "</span>" +
+        (r[6] && r[6] !== s.t ? '<div class="cvo">' + esc(txt(r[6])) + (r[7] ? " (machine translated)" : "") + "</div>" : r[7] ? '<div class="cvo">Machine translated headline</div>' : "") +
+        (W.OSAP_OUTLETFACTSQ ? W.OSAP_OUTLETFACTSQ.html(r[5]) : "") + "</li>";
+    }).join("") + (s.srcMore ? '<li class="cvo">and ' + s.srcMore + " more: open " + esc(cName(s.cc)) + " for the full list</li>" : "");
+  }
   function storyHtml(s) {
     var u = safeUrl(s.u), b = s.b && BLIND[s.b], t = txt(s.t);
     var h = "<li>" + (u ? '<a class="cvt" href="' + esc(u) + '" target="_blank" rel="noopener noreferrer">' + esc(t) + "</a>" : '<span class="cvt">' + esc(t) + "</span>");
@@ -168,14 +180,7 @@
     if (th) h += '<button type="button" class="cvdeep" data-cvdeep="' + esc(th.id) + '">Go deeper</button>';
     var sp = spRefs(cardLinks(s.src, s.u));
     h += spBtn("s" + s.id, sp) + spPanel("s" + s.id, sp);
-    h += '<details class="cvsrc" data-cvid="' + esc(s.id) + '"' + (open[s.id] ? " open" : "") + "><summary>Who carried it</summary><ul>" + (s.src || []).map(function (r) {
-      /* [outlet, kind, home, outlet's country, date, link, headline, machine translated, country inferred] */
-      var ru = safeUrl(r[5]), place = r[3] ? cName(r[3]) + (r[8] ? " (placed by where its stories are filed)" : "") : "country not known";
-      return "<li>" + (ru ? '<a href="' + esc(ru) + '" target="_blank" rel="noopener noreferrer">' + esc(r[0]) + "</a>" : esc(r[0])) +
-        ' <span class="cvo">· ' + esc(KIND[r[1]] || "") + (r[1] === "state" ? " (a claim)" : "") + " · " + esc(place) + " · " + esc(when(r[4])) + "</span>" +
-        (r[6] && r[6] !== s.t ? '<div class="cvo">' + esc(txt(r[6])) + (r[7] ? " (machine translated)" : "") + "</div>" : r[7] ? '<div class="cvo">Machine translated headline</div>' : "") +
-        (W.OSAP_OUTLETFACTSQ ? W.OSAP_OUTLETFACTSQ.html(r[5]) : "") + "</li>";
-    }).join("") + (s.srcMore ? '<li class="cvo">and ' + s.srcMore + " more: open " + esc(cName(s.cc)) + " for the full list</li>" : "") + '</ul><div class="cvo">Record fingerprint (SHA-256 of the links): ' + esc(String(s.fp || "").slice(0, 16)) + "…</div></details></li>";
+    h += '<details class="cvsrc" data-cvid="' + esc(s.id) + '"' + (open[s.id] ? " open" : "") + "><summary>Who carried it</summary><ul>" + srcRows(s) + '</ul><div class="cvo">Record fingerprint (SHA-256 of the links): ' + esc(String(s.fp || "").slice(0, 16)) + "…</div></details></li>";
     return h;
   }
   /* a story thread: one event however it was worded, with what the layers hold and the button that opens them */
@@ -199,6 +204,12 @@
     if (view === "top") return threads() || L.filter(function (s) { return !s.b; });
     return L.filter(function (s) { return s.b && (!bsel || s.b === bsel); });
   }
+  /* the Free plan's one full trail a day (assets/osap-threads.js loadDay): the same card and Go deeper button a story has on Mid */
+  function dayHtml() {
+    var Q = W.OSAP_THREADSQ, d = Q && Q.day && Q.day(); if (!d) return "";
+    return '<h3 class="cvday">Today\'s full trail</h3><p class="tdobs">One story a day, followed from its earliest report on every plan. ' + (d.day === new Date().toISOString().slice(0, 10) ? "" : "From " + esc(d.day) + ". ") + "A new one comes after 00:00Z.</p>" +
+      '<ul class="cvlist">' + threadHtml(Object.assign({}, d.threads[0], { cc: d.cc, day: 1 })).replace('data-cvdeep="', 'data-cvcc="' + esc(d.cc) + '" data-cvdeep="') + "</ul>";
+  }
   function locked() { var T = W.OSAP_TIER; return !!(T && T.on && T.on() && T.allows && !T.allows("mid")); }
   function render() {
     if (!el) return;
@@ -206,7 +217,7 @@
     if (!S) {
       h += "</div>";
       if (state < 2) h += '<p class="tdobs">Loading…</p>';
-      else if (locked()) h += '<p class="tdobs">Story coverage is part of the Mid plan.</p>' + (W.OSAP_TIER && W.OSAP_TIER.open ? '<button type="button" class="cvmore" data-cvplans>See plans</button>' : "");
+      else if (locked()) h += dayHtml() + '<p class="tdobs">Story coverage and the trail of every other story are part of the Mid plan.</p>' + (W.OSAP_TIER && W.OSAP_TIER.open ? '<button type="button" class="cvmore" data-cvplans>See plans</button>' : "");
       else h += '<p class="tdobs">Story coverage for ' + esc(NAME) + " has not been built yet. It is made by the next news refresh.</p>";
       el.innerHTML = h; el.hidden = false; return;
     }
@@ -234,6 +245,13 @@
     el.innerHTML = h; el.hidden = false;
     if (W.OSAP_SPACE) Array.prototype.forEach.call(el.querySelectorAll("details.ospx[open]"), W.OSAP_SPACE.fill);
   }
+  /* the plan can arrive after the refused file does (the first visit after signing in): asked again when it does (osap-plan) */
+  function askDay() {
+    var Q = W.OSAP_THREADSQ; if (state < 2 || data() || !locked()) return;
+    render();
+    if (Q && Q.loadDay && !Q.day()) Q.loadDay(function (d) { if (d) { render(); try { W.dispatchEvent(new Event("osap-trail-day")); } catch (e) {} } });
+  }
+  W.addEventListener("osap-plan", function () { if (el) askDay(); });
   function load() {
     if (state) return; state = 1;
     var s = D.createElement("script");
@@ -241,6 +259,7 @@
     s.async = true;
     s.onload = s.onerror = function () {
       s.remove(); state = 2; render();
+      askDay();
       // then which cards carry a strike report, for the Sensor picture button
       if (data()) loadLinks(function () { if (W.OSAP_CF_LINKS) render(); });
       // then the threads, for Go deeper: Most covered switches to them when they are in
@@ -274,10 +293,10 @@
         W.OSAP_CONFLICT_TABS.open(cid, c0);
       }
       else if (t.hasAttribute("data-cvledger") && W.OSAP_LEDGERQ) W.OSAP_LEDGERQ.open(CC, "");
-      else if (t.hasAttribute("data-cvdeep") && W.OSAP_THREADSQ) W.OSAP_THREADSQ.open(CC, t.getAttribute("data-cvdeep"));
+      else if (t.hasAttribute("data-cvdeep") && W.OSAP_THREADSQ) W.OSAP_THREADSQ.open(t.getAttribute("data-cvcc") || CC, t.getAttribute("data-cvdeep"));
     });
     el.addEventListener("toggle", function (e) { var d = e.target; if (d.classList && d.classList.contains("cvsrc")) open[d.getAttribute("data-cvid")] = d.open; }, true);
     render(); load();
   }
-  W.OSAP_COVERAGEQ = { mount: mount };
+  W.OSAP_COVERAGEQ = { mount: mount, rows: srcRows };
 })();

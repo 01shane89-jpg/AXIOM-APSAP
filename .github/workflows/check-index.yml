@@ -354,6 +354,7 @@ jobs:
       - run: node tests/relevance_sample.test.mjs
       - run: node tests/relevance_cyber.test.mjs
       - run: node tests/relevance_theft.test.mjs
+      - run: node tests/relevance_sport_sections.test.mjs
       - run: node tests/social_replies.test.mjs
       - run: node tests/social_pulse.test.mjs
       - run: node tests/comms.test.mjs
@@ -446,6 +447,8 @@ jobs:
       # sold-version switch: non-commercial sources come out in one step (tools/nc_strip.mjs)
       - run: node tests/nc_strip.test.mjs
       - run: node tests/stories.test.mjs
+      # the Free plan's one full trail a day (tools/trail_day.mjs)
+      - run: node tests/trail_day.test.mjs
       # Top stories topic rules: cyberattacks, breaches and spy agencies count (index.html NTOP; the CIA breach, 24 Nov 2026)
       - run: node tests/top_stories_rules.test.mjs
       - run: node tests/outlet_facts.test.mjs
