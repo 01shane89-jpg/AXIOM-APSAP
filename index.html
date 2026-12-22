@@ -6138,7 +6138,9 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
       ['Source: Japan Meteorological Agency website (<a href="https://www.jma.go.jp/">https://www.jma.go.jp/</a>): typhoon positions and forecast tracks, earthquakes and warnings. Shown as received; OSAP is not a Japanese Government product.'],
       ['Tropical cyclone warnings: U.S. Navy Joint Typhoon Warning Center (JTWC). Tsunami bulletins: NOAA Pacific Tsunami Warning Center.'],
       ['Weather forecast, marine forecast and air quality: <a href="https://open-meteo.com/">Open-Meteo.com</a> (CC BY 4.0). Air quality contains modified Copernicus Atmosphere Monitoring Service information.'],
-      ['Earthquakes: U.S. Geological Survey (USGS); Indonesia&rsquo;s <a href="https://www.bmkg.go.id/">BMKG</a>; Thai Meteorological Department.'],
+      ['Earthquakes: U.S. Geological Survey (USGS); Indonesia&rsquo;s <a href="https://www.bmkg.go.id/">BMKG</a>; Thai Meteorological Department. Shaking areas: drawn by OSAP from USGS ShakeMap (public domain).'],
+      ['Plate boundaries and trenches: <a href="https://github.com/fraxen/tectonicplates">PB2002</a>, Bird, P. (2003), doi:10.1029/2001GC000252, GeoJSON by Hugo Ahlenius, Nordpil, <a href="https://opendatacommons.org/licenses/by/1-0/">ODC-By 1.0</a>; joined and thinned by OSAP.'],
+      ['Fault lines: <a href="https://github.com/GEMScienceTools/gem-global-active-faults">GEM Global Active Faults Database</a>, Styron, R. and Pagani, M. (2020), doi:10.1177/8755293020944182, <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>; thinned by OSAP. <a href="data/quake/faults.json">OSAP&rsquo;s changed copy</a> is shared under the same licence.'],
       ['Disaster alerts: <a href="https://www.gdacs.org/">GDACS</a> (European Commission JRC and UN OCHA). Natural events: NASA EONET.'],
       ['Warnings: Hong Kong Observatory (DATA.GOV.HK); Taiwan NCDR (Open Government Data License, Taiwan 1.0); MET Malaysia via data.gov.my (CC BY 4.0); China National Meteorological Centre; India NDMA SACHET; Australian Bureau of Meteorology.'],
       ['metservice'],
@@ -7709,7 +7711,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
      whenever the data set changes, and on start. The base map choice stays. */
   /* elevation shading (data-hs, data-lidar) and country borders (data-bd) belong with the base map, so they stay on across tabs */
   function extrasOff() {
-    document.querySelectorAll(".mlpanel input[type=checkbox]:not([data-ds]):not([data-dsx]):not([data-hs]):not([data-bd]):not([data-pop]):not([data-lidar]):not([data-tl]):not([data-satg]):not([data-rl]):not([data-rhx]), input[data-ter]").forEach(function (i) {
+    document.querySelectorAll(".mlpanel input[type=checkbox]:not([data-ds]):not([data-dsx]):not([data-hs]):not([data-bd]):not([data-pop]):not([data-lidar]):not([data-tl]):not([data-satg]):not([data-rl]):not([data-eq]):not([data-rhx]), input[data-ter]").forEach(function (i) {
       if (!i.checked) return;
       i.checked = false; i.dispatchEvent(new Event("change", { bubbles: true }));
     });
@@ -7919,7 +7921,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
   /* Map overlays in a fixed, sensible order whatever order the modules add their sections in (owner 2026-10-01: organised so
      it is intuitive): infrastructure first (communications, power: owner could not find them lower down), then terrain, roads and movement, aircraft, then your own marking (country sides,
      boundaries), then display options. Sections not named here stay where their module put them. */
-  var ML_ORDER = [["#ml-infra"], [null, /embass|evacuat/i], ["#ml-cams"], ["#ml-elev"], [null, /^Terrain/], ["#ml-pop"], ["#ml-sat"], ["#ml-ref"], ["#mob-sec", /^Ground movement/], ["#ml-air", /^Live aircraft/], [null, /^Ships|^Shipping|^Live ships/], ["#ml-warn", /^Airspace and sea warnings/], ["#ml-asp", /^Restricted airspace/],
+  var ML_ORDER = [["#ml-infra"], [null, /embass|evacuat/i], ["#ml-cams"], ["#ml-elev"], [null, /^Terrain/], ["#ml-pop"], ["#ml-sat"], ["#ml-ref"], ["#ml-quake"], ["#mob-sec", /^Ground movement/], ["#ml-air", /^Live aircraft/], [null, /^Ships|^Shipping|^Live ships/], ["#ml-warn", /^Airspace and sea warnings/], ["#ml-asp", /^Restricted airspace/],
     [null, /boundar/i], ["#ml-sides", /^Country sides/], ["#ml-heat", /^Dense points/], ["#ml-disp", /^Map display/]];
   function mlArrange() {
     var pan = document.getElementById("ml-panel"), base = pan && pan.querySelector(".mlbase"), ex = document.getElementById("ml-extra");
@@ -11003,6 +11005,8 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
 <script src="assets/osap-newimg.js"></script>
 <!-- Land, sea and night lights (Map overlays): NASA night lights by date, 10 m land cover by year, nautical seamarks -->
 <script src="assets/osap-reflayers.js"></script>
+<!-- Earthquakes (Map overlays): how hard the ground shook (USGS ShakeMap), fault lines, plate boundaries and trenches (tools/shake_lib.mjs, tools/build_faults.mjs) -->
+<script>window.OSAP_LATER("assets/osap-quake.js");</script>
 <!-- Pollution plumes (Map overlays > Satellite imagery): Sentinel-5P NO2 / SO2 daily from NASA GIBS, with 30 days earlier to compare -->
 <script src="assets/osap-plumes.js"></script>
 <!-- LiDAR hillshade and LiDAR coverage (Map overlays > Elevation and terrain analysis), LiDAR heights for Terrain analysis -->

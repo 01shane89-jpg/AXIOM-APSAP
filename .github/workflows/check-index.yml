@@ -94,6 +94,8 @@ jobs:
       - run: node tests/seismic.test.mjs
       # radiation near nuclear sites (tools/rad_lib.mjs, rules rad-v1)
       - run: node tests/rad.test.mjs
+      # how hard the ground shook, faults and plate boundaries (tools/shake_lib.mjs rules shake-v1, tools/build_faults.mjs)
+      - run: node tests/shake.test.mjs
       # possible radar emitters from Sentinel-1 RFI flags (tools/rfi_lib.mjs, rules rfi-v1)
       - run: node tests/rfi.test.mjs
       - run: node tests/rfi_refs.test.mjs

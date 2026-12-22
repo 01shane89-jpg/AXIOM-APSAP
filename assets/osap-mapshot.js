@@ -306,7 +306,8 @@
     if (info.glMissing) notes.push({ t: "Left out: the street map (it could not be read on this device).", c: "#ffd43b" });
     var noteLines = [];
     notes.forEach(function (n) { pr.font = fNote(n.b); wrap(pr, n.t, textW, 2).forEach(function (l) { noteLines.push({ t: l, c: n.c, b: n.b }); }); });
-    pr.font = fCred; var cred = wrap(pr, "Map data: " + (info.credits || "OpenStreetMap contributors"), textW, 3);
+    pr.font = fCred; var cred = wrap(pr, "Map data: " + (info.credits || "OpenStreetMap contributors"), textW, 12); /* in full: several licences need the credit on the picture, so the band grows instead */
+    info.credShown = cred.join(" ");
     var l1 = Math.round(19 * f), l2 = Math.round(15 * f), l3 = Math.round(14 * f), top = Math.round(10 * f);
     var body = l1 * rows + Math.round(4 * f) + noteLines.length * l2 + cred.length * l3;
     var band = Math.max(top + body + Math.round(8 * f), Math.round(60 * f));
@@ -378,7 +379,7 @@
       '<a class="msh-b' + (share ? "" : " pri") + '" data-msh="save" href="' + url + '" download="' + esc(info.file + ext) + '">Save picture</a>' +
       "</div>");
     card.__url = res.blob ? url : null; card.__file = file; card.__info = info;
-    W.__mapshot = { tiles: info.tiles, grid: info.grid, zulu: info.zulu, local: info.local, credits: info.credits, blocked: info.blocked, locked: info.locked, left: info.left,
+    W.__mapshot = { tiles: info.tiles, grid: info.grid, zulu: info.zulu, local: info.local, credits: info.credits, credShown: info.credShown, blocked: info.blocked, locked: info.locked, left: info.left,
       w: info.w, h: info.h, file: info.file + ext, type: res.blob ? res.blob.type : "", size: res.blob ? res.blob.size : 0, share: share, url: url };
     var f = card.querySelector(".msh-b.pri"); if (f) f.focus();
   }
