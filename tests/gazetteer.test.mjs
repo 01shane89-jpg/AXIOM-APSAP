@@ -35,17 +35,30 @@ const cities = [
   row("Bandar Abbas", 27.186, 56.281, "PPLA", "IR", "11", 530000),
   row("Lincoln", 40.8, -96.667, "PPLA", "US", "NE", 290000),
   row("Riffa", 26.13, 50.555, "PPL", "BH", "17", 110000),
+  // Sudan, SITREP 22 Dec 2026: GeoNames' spellings differ from the newsrooms'
+  row("Dongola", 19.18, 30.48, "PPLA", "SD", "43", 56000), row("El Obeid", 13.18, 30.22, "PPLA", "SD", "56", 390000),
+  row("Al Qadarif", 14.03, 35.38, "PPLA", "SD", "39", 360000), row("Ad-Damazin", 11.79, 34.36, "PPLA", "SD", "42", 186000),
+  row("Kutum", 14.2, 24.67, "PPL", "SD", "55", 35000), row("Al-Junaynah", 13.45, 22.45, "PPLA", "SD", "47", 163000),
 ].join("\n");
 const admin = ["US.UT\tUtah\tUtah\t1", "US.HI\tHawaii\tHawaii\t2", "US.TX\tTexas\tTexas\t3", "US.IL\tIllinois\tIllinois\t4",
   "FR.11\tIle-de-France\tIle-de-France\t5", "TH.40\tBangkok\tBangkok\t6", "KR.11\tSeoul\tSeoul\t7", "KR.10\tBusan\tBusan\t8",
   "UA.14\tDonetsk Oblast\tDonetsk Oblast\t9", "CD.12\tIturi\tIturi\t10", "PH.40\tAgusan del Sur\tAgusan del Sur\t11",
-  "MX.15\tMéxico\tMexico\t12", "US.FL\tFlorida\tFlorida\t13", "US.DC\tWashington, D.C.\tWashington, D.C.\t14", "IR.26\tTehran\tTehran\t15", "BH.16\tCapital\tCapital\t16", "BH.17\tSouthern\tSouthern\t17"].join("\n");
+  "MX.15\tMéxico\tMexico\t12", "US.FL\tFlorida\tFlorida\t13", "US.DC\tWashington, D.C.\tWashington, D.C.\t14", "IR.26\tTehran\tTehran\t15", "BH.16\tCapital\tCapital\t16", "BH.17\tSouthern\tSouthern\t17",
+  "SD.43\tNorthern State\tNorthern State\t18", "SD.56\tNorth Kordofan\tNorth Kordofan\t19", "SD.39\tAl Qadarif\tAl Qadarif\t20", "SD.42\tBlue Nile\tBlue Nile\t21",
+  "SD.55\tNorthern Darfur\tNorthern Darfur\t22", "SD.47\tWestern Darfur\tWestern Darfur\t23"].join("\n");
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), "gz-")), txt = path.join(dir, "cities15000.txt"), zip = path.join(dir, "c.zip");
 fs.writeFileSync(txt, cities + "\n");
 spawnSync("zip", ["-qj", zip, txt]);
 const gz = await loadGazetteer(async (u) => (/cities15000/.test(u) ? fs.readFileSync(zip) : Buffer.from(admin)));
 
 const cases = [
+  ["Two civilians killed in drone bombing of Giraf market, Northern Kordofan", "sd", "North Kordofan"],   // was pinned in Northern State
+  ["Northern troops advance on the capital", "sd", null],
+  ["Flood in Northern State", "sd", "Northern State"],
+  ["Nine killed in drone strikes in West Darfur", "sd", "Western Darfur"],
+  ["Drone attacks on El Gedaref target SAF HQ", "sd", "Al Qadarif"],
+  ["Drone attacks on Dammazin, Karmek and Qisan", "sd", "Ad-Damazin"],
+  ["Fighting near El Geneina", "sd", "Al-Junaynah"],
   // a region spelled like its own country in the local language (México state) is never read for the country's name
   ["Decomisan 620 kilos de cocaína con destino a México", "mx", null],
   ["Balacera en Toluca deja tres heridos, informa México", "mx", "Toluca"],
