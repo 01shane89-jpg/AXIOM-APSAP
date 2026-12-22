@@ -22,6 +22,11 @@
 // feature in that group, including ones added later (owner 2026-12-04: "analyst A can have access to all radar work",
 // "Anything geoint she has access to"). GRANTABLE limits what can be handed out this way; everything else stays owner-only
 // whatever a role or the variable says. A new locked feature must state its groups (tests/locked.test.mjs checks).
+// Everything at once (owner 2026-12-22: "yes turn on all locked features for her", for the owner's own assistant account): the
+// grant word "all" (Identity role "locked:all", or "all" in OSAP_LOCKED_GRANTS) opens every locked feature except NOT_IN_ALL,
+// including ones added later. It is still named access: it never makes the account the owner, so admin pages, other accounts,
+// codes and plans stay the owner's, the owner-only free sources (licence: the owner's own unsold account only) stay off, and
+// the owner's registers (dark fleet, rainbow reference) are read-only for it: their decision records stay the owner's.
 // Adding a feature: add it here, to docs/LOCKED_FEATURES.md, to the edge function's path list when it has app files, and seal
 // its job outputs with tools/seal_owner.mjs. tests/locked.test.mjs checks the pieces agree.
 
@@ -190,11 +195,16 @@ export const LOCKED = [
     and aircraft gone quiet; 2026-12-04: all radar work and anything GEOINT). */
 export const GRANT_GROUPS = ["radar", "geoint"];
 export const GRANT_SINGLE = ["airdark"];
+/** Never opened by "all": a licence switch for the owner's own unsold account, not a feature (docs/LOCKED_FEATURES.md). */
+export const NOT_IN_ALL = ["ownerfree"];
+/** The feature ids "all" stands for: every locked feature but NOT_IN_ALL (read when asked, so a feature added later is in). */
+export const allIds = () => LOCKED.map((f) => f.id).filter((id) => !NOT_IN_ALL.includes(id));
 /** Every feature id that can be granted by name: the grantable groups' members plus the single ones. */
 export const GRANTABLE = [...new Set([...LOCKED.filter((f) => (f.groups || []).some((g) => GRANT_GROUPS.includes(g))).map((f) => f.id), ...GRANT_SINGLE])];
-/** The feature ids one grant word stands for ("rfi", "radar", "geoint"), limited to GRANTABLE. */
+/** The feature ids one grant word stands for ("rfi", "radar", "geoint", "all"), limited to GRANTABLE (or allIds() for "all"). */
 export function grantIds(word) {
   const w = String(word || "").trim().toLowerCase();
+  if (w === "all") return allIds();
   if (GRANT_GROUPS.includes(w)) return LOCKED.filter((f) => (f.groups || []).includes(w)).map((f) => f.id);
   return GRANTABLE.includes(w) ? [w] : [];
 }
@@ -206,9 +216,12 @@ export const LOCKED_BRANCHES = Object.keys(LIVE_FILES);
 /** Is <branch>/<file> a locked live file (the only things /locked/ will fetch)? */
 export function lockedLive(branch, file) { return !!(LIVE_FILES[branch] && LIVE_FILES[branch].has(file)); }
 /** Is this site path ("data/…" or "/data/…") locked data? */
-export function lockedData(p) {
+export function lockedData(p) { return !!dataFeatureOf(p); }
+/** The locked feature a data path belongs to ("data/…" or "/data/…"), or null. */
+export function dataFeatureOf(p) {
   const rel = String(p).replace(/^\/+/, "");
-  return LOCKED.some((f) => (f.data || []).some((re) => re.test(rel)));
+  const f = LOCKED.find((x) => (x.data || []).some((re) => re.test(rel)));
+  return f ? f.id : null;
 }
 /** Is this site path ("assets/…" or "/assets/…") a locked app file? */
 export function lockedAsset(p) { return LOCKED_ASSETS.includes(String(p).replace(/^\/+/, "").replace(/[?#].*$/, "")); }
@@ -222,6 +235,16 @@ export function featureOf(p) {
     if (m && ((f.live || {})[m[1]] || []).includes(m[2])) return f.id;
   }
   return null;
+}
+/** Did the owner grant this account "all" (role locked:all, or "all" on its OSAP_LOCKED_GRANTS line)? For server tools that were
+    owner-only and are opened to "all" alone, not to feature or group grants (the pass check on demand). */
+export function grantedAll(u, grantsVar) {
+  if (!u) return false;
+  if ([].concat((u.app_metadata || u.appMetadata || {}).roles || []).some((r) => String(r) === "locked:all")) return true;
+  const email = u.email && (u.confirmed_at || u.confirmedAt) ? String(u.email).trim().toLowerCase() : "";
+  if (!email) return false;
+  return String(grantsVar || "").split(";").some((part) => { const i = part.indexOf(":");
+    return i > 0 && part.slice(0, i).trim().toLowerCase() === email && part.slice(i + 1).split(/[\s,+]+/).some((w) => w.trim().toLowerCase() === "all"); });
 }
 /** The features a signed-in Identity user (as /.netlify/identity/user returns it) has been granted by name: roles
     "locked:<id or group>", or their confirmed email in OSAP_LOCKED_GRANTS. Only GRANTABLE ids count. */

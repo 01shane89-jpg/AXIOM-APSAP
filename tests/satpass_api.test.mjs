@@ -21,6 +21,14 @@ const logs = []; const log0 = console.log; const quiet = async (f) => { console.
 /* ---------- who may use it ---------- */
 who = OTHER; ok((await quiet(() => fn(req("POST", good)))).status === 404 && gh.length === 0, "a signed-in non-owner gets Not found and starts nothing");
 who = null; ok((await quiet(() => fn(req("GET", null, "?rid=0123456789ab")))).status === 404 && gh.length === 0, "signed out: Not found");
+/* "all" (tools/locked.mjs grantedAll) opens it; a geoint grant (planes layer) does not */
+who = { id: "u-geo", email: "g@example.com", confirmed_at: "2026-01-01", app_metadata: { roles: ["locked:geoint"] } }; gh = [];
+ok((await quiet(() => fn(req("POST", good)))).status === 404 && gh.length === 0, "a geoint grant gets Not found and starts nothing");
+who = { id: "u-all", email: "assistant@example.test", confirmed_at: "2026-01-01", app_metadata: { roles: ["locked:all"] } }; gh = [];
+const ra = await quiet(() => fn(req("POST", good)));
+ok(ra.status === 202 && gh.length === 1, "an account with locked:all can start a check", ra.status);
+ok(logs.some((l) => /locked\.granted_open/.test(l) && /u-all/.test(l) && !/assistant@/.test(l)), "and it is logged by account id, never by email");
+gh = [];
 who = OWNER;
 
 /* ---------- starting a job ---------- */

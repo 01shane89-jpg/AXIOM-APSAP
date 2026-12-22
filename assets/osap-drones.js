@@ -9,7 +9,7 @@
 (function () {
   "use strict";
   var W = window, D = document;
-  var URL_ = "https://raw.githubusercontent.com/01shane89-jpg/AXIOM-APSAP/live-drones/drones.json", ORBITS_URL = "locked/live-drones/orbits.json", PROOF_URL = "locked/live-drones/orbits-proof.json", PROOF = null;
+  var URL_ = "https://raw.githubusercontent.com/01shane89-jpg/AXIOM-APSAP/live-drones/drones.json", ORBITS_URL = "locked/live-drones/orbits.json", PROOF_URL = "locked/live-drones/orbits-proof.json", PROOF = null, ORB_NO = false;
   var EVERY = 60e3, STALE = 20 * 60e3, LSK = "osap-air";
   var ON = lsGet() || { uav: false, mil: false }, DATA = null, ERR = "", FP = {}, map = null, grp = null, timer = null, busy = false, M = {};
 
@@ -40,11 +40,13 @@
       clearTimeout(t);
       if (!j || j.schema !== "osap-live-air/1" || !Array.isArray(j.ac)) throw new Error("unexpected file");
       return Promise.all(j.ac.map(function (a) { return sha256(canon(a)).then(function (h) { FP[a.hex] = h; }); })).then(orbits).then(function () { DATA = j; ERR = ""; });
-      /* the orbit and racetrack finder is owner-only (tools/locked.mjs): served by netlify/edge-functions/osap-locked.js to the
-         owner's account alone (404 for everyone else), and only asked for when the page knows it is the owner */
+      /* the orbit and racetrack finder is locked (tools/locked.mjs): served by netlify/edge-functions/osap-locked.js to the owner
+         and to an account granted it by name (404 for everyone else; the server decides). Asked for by a signed-in page; after a
+         404 this page stops asking until it is reloaded */
       function orbits() {
-        if (!(W.OSAP_TIER && W.OSAP_TIER.owner && W.OSAP_TIER.owner())) return null;
-        return fetch(ORBITS_URL, { cache: "no-store", credentials: "same-origin" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (o) {
+        var T = W.OSAP_TIER, mine = T && T.owner && T.owner();
+        if (!mine && (ORB_NO || !(T && T.signedIn && T.signedIn()))) return null;
+        return fetch(ORBITS_URL, { cache: "no-store", credentials: "same-origin" }).then(function (r) { if (r.status === 404 && !mine) ORB_NO = true; return r.ok ? r.json() : null; }).then(function (o) {
           if (o && o.schema === "osap-orbits/1" && o.pat) j.ac.forEach(function (a) { if (o.pat[a.hex]) a.pat = o.pat[a.hex]; });
         }, function () {}).then(function () {
           // planted case (tools/milpat_proof.mjs): recorded orbits replayed through today's rule each run, red if not flagged

@@ -8,14 +8,16 @@
 // positions or reasons.
 import { getStore } from "@netlify/blobs";
 import { isOwner } from "../../tools/owner.mjs";
+import { grantsOf } from "../../tools/locked.mjs";
 import { list, readLog, run, RefError } from "../../tools/planeref.mjs";
 
 const MAX_BODY = 400000;
 const json = (o, status = 200) => Response.json(o, { status, headers: { "cache-control": "no-store" } });
 let storeFor = () => getStore({ name: "osap-planeref", consistency: "strong" });
 let ownersCsv = () => (typeof Netlify !== "undefined" ? Netlify.env.get("OSAP_OWNERS") : process.env.OSAP_OWNERS);
-/** tests only: a stand-in for Netlify Blobs and for the owners list */
-export function useStore(f, owners) { storeFor = f; if (owners !== undefined) ownersCsv = () => owners; }
+let grantsCsv = () => (typeof Netlify !== "undefined" ? Netlify.env.get("OSAP_LOCKED_GRANTS") : process.env.OSAP_LOCKED_GRANTS);
+/** tests only: a stand-in for Netlify Blobs, for the owners list and for OSAP_LOCKED_GRANTS */
+export function useStore(f, owners, grants) { storeFor = f; if (owners !== undefined) ownersCsv = () => owners; if (grants !== undefined) grantsCsv = () => grants; }
 let whoFor = async (req) => {
   const auth = req.headers.get("authorization");
   if (!auth || !/^Bearer\s+\S+$/.test(auth)) return null;
@@ -27,7 +29,12 @@ export function useWho(f) { whoFor = f; }
 
 export default async (req) => {
   const u = await whoFor(req);
-  if (!u || !u.id || !isOwner(u, ownersCsv())) return json({ error: "Not found." }, 404);
+  if (!u || !u.id) return json({ error: "Not found." }, 404);
+  /* the owner, or an account granted "planeref" by name (tools/locked.mjs, e.g. "all"): that account may READ the register, but
+     its commands and decision records stay the owner's (owner 2026-12-22, the assistant account), so it gets 404 on a command */
+  const owner = isOwner(u, ownersCsv());
+  if (!owner && !(req.method === "GET" && grantsOf(u, grantsCsv()).has("planeref"))) return json({ error: "Not found." }, 404);
+  if (!owner) console.log(JSON.stringify({ event: "locked.granted_open", feature: "planeref", account: u.id, path: "register (read)" }));
   const store = storeFor(), actor = { uid: u.id };
   let cmd = req.method;
   try {

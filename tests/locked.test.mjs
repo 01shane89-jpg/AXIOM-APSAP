@@ -6,7 +6,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
-import { LOCKED, LOCKED_ASSETS, GRANTABLE, GRANT_GROUPS, grantIds, lockedLive, lockedData, lockedAsset, featureOf, grantsOf } from "../tools/locked.mjs";
+import { LOCKED, LOCKED_ASSETS, GRANTABLE, GRANT_GROUPS, allIds, NOT_IN_ALL, grantedAll, dataFeatureOf, grantIds, lockedLive, lockedData, lockedAsset, featureOf, grantsOf } from "../tools/locked.mjs";
 import { isOwner as isOwnerFn } from "../tools/owner.mjs";
 import { seal, b64u, isSealed } from "../tools/seal_lib.mjs";
 import { sealFiles, openFiles, loadOwnerPriv, OWNER_PUB } from "../tools/seal_owner.mjs";
@@ -88,6 +88,8 @@ const USERS = {
   granted: { id: "acct-g", email: "Granted@Example.com", confirmed_at: "2026-01-01", app_metadata: { roles: [] } },
   byrole: { id: "acct-r", email: "role@example.com", confirmed_at: "2026-01-01", app_metadata: { roles: ["locked:airdark", "locked:gnss", "locked:*"] } },
   grantunconfirmed: { id: "acct-u", email: "pending@example.com", app_metadata: { roles: [] } },
+  all: { id: "acct-a", email: "assistant@example.com", confirmed_at: "2026-01-01", app_metadata: { roles: ["locked:all"] } },
+  allrolefull: { id: "acct-af", email: "x@example.com", confirmed_at: "2026-01-01", app_metadata: { roles: ["full", "locked:al"] } },
 };
 const env = { OSAP_OWNER_KEY: PRIV, OSAP_OWNERS: "listed@example.com, listed2@example.com",
   OSAP_LOCKED_GRANTS: "granted@example.com: rfi radarcov airdark gnss darkships; pending@example.com: rfi" };
@@ -186,6 +188,15 @@ const gg = grantsOf({ email: "c@example.com", confirmed_at: "2026-01-01", app_me
 ok(JSON.stringify([...gg].sort()) === JSON.stringify(["airdark", "hub", "radarcov", "rfi", "satplanes", "ugf"]), "a grant of 'radar geoint airdark' covers every radar and GEOINT feature and aircraft gone quiet, never gnss or quiet");
 ok(grantsOf({ email: "r@example.com", confirmed_at: "2026-01-01", app_metadata: { roles: ["locked:geoint"] } }, "").has("satplanes"), "the Identity role locked:geoint works the same way");
 LOCKED.push({ id: "radar-future", groups: ["radar"], assets: [], live: {} });
+const ga = grantsOf(USERS.all, ""), ALL = allIds();
+ok(ALL.every((id) => ga.has(id)) && ga.size === ALL.length && ALL.length === LOCKED.length - NOT_IN_ALL.length && ga.has("radar-future"), "locked:all grants every locked feature, one added later included (" + ALL.length + ")");
+ok(!ga.has("ownerfree") && NOT_IN_ALL.includes("ownerfree"), "locked:all never opens the owner's free sources (licence: the owner's own unsold account only)");
+ok(grantsOf({ email: "z@example.com", confirmed_at: "2026-01-01" }, "z@example.com: all").size === ALL.length, "\"all\" in OSAP_LOCKED_GRANTS works the same way");
+ok(grantsOf(USERS.allrolefull, "").size === 0 && grantsOf(USERS.full, "").size === 0, "a misspelt role or a paid plan grants nothing");
+ok(!isOwnerFn(USERS.all, env.OSAP_OWNERS), "locked:all never makes the account the owner");
+ok(grantedAll(USERS.all, "") && grantedAll({ email: "Z@example.com", confirmed_at: "2026-01-01" }, "z@example.com: radar all") && !grantedAll(USERS.granted, env.OSAP_LOCKED_GRANTS)
+  && !grantedAll({ email: "z@example.com" }, "z@example.com: all") && !grantedAll(USERS.allrolefull, ""), "grantedAll: role or line, confirmed email only, never a group grant");
+ok(dataFeatureOf("/data/cnpresence/th.json") === "presence" && dataFeatureOf("data/live/news.js") === null, "data paths map to their locked feature");
 const fut = grantIds("radar").includes("radar-future") && grantsOf({ email: "c@example.com", confirmed_at: "2026-01-01" }, "c@example.com: radar").has("radar-future");
 LOCKED.pop();
 ok(fut, "a radar feature added later is covered by an existing 'radar' grant without touching the grant");
@@ -219,6 +230,17 @@ if (dataGate) {
   ok(lockedData("data/rupresence/vn.json") && lockedData("data/irpresence/index.json") && OWNER_ONLY.some((r) => r.test("/data/cnpresence/th.json")), "every presence folder is locked data the service worker never caches");
   const g = await dataGate(req("/data/live/gnss/latest.json", "owner"), {});
   ok(g && g.status === 200 && (await g.text()) === GNSS, "the owner gets the GPS interference data opened");
+  // "all" (owner 2026-12-22, the owner's assistant account): every locked data set, still not the owner
+  upstream.length = 0;
+  const ap = await dataGate(req("/data/cnpresence/th.json", "all"), {});
+  ok(ap && ap.status === 200 && (await ap.text()) === GNSS && /no-store/.test(ap.headers.get("cache-control")), "an account with locked:all gets the presence data opened, never cached");
+  const ag = await dataGate(req("/data/live/gnss/latest.json", "all"), {});
+  ok(ag && ag.status === 200 && (await ag.text()) === GNSS, "an account with locked:all gets the GPS interference data opened");
+  for (const [who, tok] of [["a Full paying account", "full"], ["a radar and aircraft grant", "granted"], ["a misspelt role (locked:al)", "allrolefull"]]) {
+    upstream.length = 0;
+    const r = await dataGate(req("/data/cnpresence/th.json", tok), {});
+    ok(r && r.status === 404 && upstream.length === 0, who + ": presence data still 404 and not fetched");
+  }
   const pub = await dataGate(req("/data/live/news.js", "full"), {});
   ok(pub === undefined, "public data still goes straight to the proxy for a signed-in account");
 }
