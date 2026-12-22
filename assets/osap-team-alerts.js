@@ -25,7 +25,7 @@
     st.textContent = "#tierdlg .tmalist{list-style:none;margin:6px 0 8px;padding:0}#tierdlg .tmalist>li{border:1px solid var(--line,#c5ced8);border-radius:6px;padding:8px 12px;margin:0 0 8px;overflow-wrap:anywhere}" +
       "#tierdlg .tmarow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:6px}#tierdlg .tmarow .refresh{min-height:44px;font-size:14px;padding:8px 14px;border-radius:6px}" +
       "#tierdlg .tmarow label.trcheck{min-height:44px;align-items:center;margin:0}#tierdlg .tmarow label.trcheck input{margin-top:0}#tierdlg .tmarow .tmadel{margin-left:auto;color:#b42318}" +
-      "#tierdlg .tmalist .tmamsg{margin:6px 0 0}:root[data-theme=dark] #tierdlg .tmarow .tmadel{color:#fda29b}@media (prefers-color-scheme:dark){:root:not([data-theme=light]) #tierdlg .tmarow .tmadel{color:#fda29b}}";
+      "#tierdlg .tmalist .tmamsg{margin:6px 0 0}#tierdlg .tmaproof:empty{display:none}#tierdlg .tmabad{color:#b42318}:root[data-theme=dark] #tierdlg .tmabad{color:#fda29b}@media (prefers-color-scheme:dark){:root:not([data-theme=light]) #tierdlg .tmabad{color:#fda29b}}:root[data-theme=dark] #tierdlg .tmarow .tmadel{color:#fda29b}@media (prefers-color-scheme:dark){:root:not([data-theme=light]) #tierdlg .tmarow .tmadel{color:#fda29b}}";
     D.head.appendChild(st);
   }
   /* the status line: in the row it is about when that row is on screen, else under the block's heading */
@@ -81,10 +81,30 @@
     }
     return h + claimsHtml(d, mine, dis);
   }
+  /* when the claim watch last proved it can still fire (tools/claim_proof.mjs, run daily by .github/workflows/proof-claim.yml):
+     a made-up story is replayed through the real ledger builder and push job. A failed self-test is said in red, because then a
+     quiet claim proves nothing. undefined = not asked yet, null = none. */
+  var PROOF;
+  function day(iso) { var d = new Date(iso); return isNaN(d) ? "" : d.getUTCDate() + " " + "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" ")[d.getUTCMonth()] + " " + d.getUTCFullYear(); }
+  function proofLine() {
+    var p = PROOF;
+    if (!p || p.schema !== "osap-claim-proof/1" || !day(p.at)) return "";
+    if (p.ok) return "Claim alerts last proved on " + esc(day(p.at)) + ": a test story's new official line, dispute, changed figure and quiet spell each raise one alert, and an unrelated report raises none.";
+    return '<b class="tmabad">Claim alert self-test failed on ' + esc(day(p.at)) + ":</b> changes around a test story no longer raise the right alerts, so a quiet claim proves nothing." +
+      (p.last_ok && day(p.last_ok) ? " Last proved on " + esc(day(p.last_ok)) + "." : "");
+  }
+  function loadProof() {
+    PROOF = null;
+    fetch("data/live/claim-proof.json", { cache: "no-cache" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (o) {
+      PROOF = o && typeof o === "object" ? o : null;
+      Array.prototype.forEach.call(D.querySelectorAll("#tierdlg .tmaproof"), function (el) { el.innerHTML = proofLine(); });
+    }).catch(function () {});
+  }
   /* pinned claims: sources' claims the team follows, never findings */
   function claimsHtml(d, mine, dis) {
     var cl = d.claims || [];
     var h = "<h3>Team claim watch</h3><p>Claims your team follows from a claim ledger. Switch on alerts to hear when a new official line, a dispute, a changed figure or a quiet spell shows up. Every alert is the sources' claims, never a verdict.</p>";
+    h += '<p class="obs tmaproof" role="status">' + proofLine() + "</p>";
     if (!cl.length) return h + '<p class="obs">No claims followed yet. Open a claim ledger (Go deeper > Claim ledger, or Today > Story coverage > Claim ledgers) and press "Follow this claim with my team".</p>';
     return h + '<ul class="tmalist">' + cl.map(function (x) {
       var on = mine.indexOf(x.id) >= 0;
@@ -113,6 +133,7 @@
   function paint() { css(); Array.prototype.forEach.call(D.querySelectorAll("#tierdlg .tmalerts"), function (el) { el.setAttribute("data-filled", "1"); el.innerHTML = html(); }); }
   function load(team) {
     S.team = team; S.err = "";
+    if (PROOF === undefined) loadProof();
     return api(null, "?team=" + encodeURIComponent(team)).then(function (j) { S.data = j; S.at = Date.now(); }, function (e) { S.err = e.message; }).then(paint);
   }
   function cmd(body, busy, done, about) {
