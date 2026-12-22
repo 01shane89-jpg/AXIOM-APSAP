@@ -48,7 +48,8 @@ const picked = await p.evaluate((WP) => {
   return { id, cc };
 }, WP);
 await p.evaluate(() => window.dispatchEvent(new Event("osap-trail-day")));
-await p.waitForFunction(() => document.querySelector(".tdnews .tdst .cvsubl"), null, { timeout: 15000 }).catch(() => {});
+// wait for this story's own redraw: on a day when another top story really is on a subscription site, its label is already there
+await p.waitForFunction((WP) => [...document.querySelectorAll(".tdnews .tdst")].some((a) => a.querySelector(".cvsubl") && (a.querySelector(".tdsrcl") || {}).href === WP), WP, { timeout: 15000 }).catch(() => {});
 const read = (sel) => p.evaluate((sel) => [...document.querySelectorAll(sel)].map((x) => ({ tag: (x.querySelector(".cvsubl .cvsubt") || {}).textContent || "", open: (x.querySelector(".cvopen") || {}).textContent || "", href: (x.querySelector(".cvopen") || {}).href || "",
   src: (x.querySelector(".tdsrcl, a.tdsth, a.cvt") || {}).href || "", rel: (x.querySelector(".cvopen") || {}).rel || "" })), sel);
 const top = await read(".tdnews .tdst"), g = top.filter((x) => x.src === WP);
