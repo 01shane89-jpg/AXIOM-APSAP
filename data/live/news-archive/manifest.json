@@ -1,4 +1,4 @@
-{"schema":"osap-news-archive/1/manifest","rules":"newsarc-v1","collection":"osap","asof":"2026-12-22T00:10:24Z","first":"2026-09-28","last":"2026-11-23","n":1467033,"days":[
+{"schema":"osap-news-archive/1/manifest","rules":"newsarc-v1","collection":"osap","asof":"2026-12-22T00:24:42Z","first":"2026-09-28","last":"2026-11-23","n":1467033,"days":[
 {"d":"2026-09-28","n":5539,"sha256":"fa6c85f7216ba3a936ad0961e8981ef009c92d78c0bec28edecc858f69337432","bytes":587441,"archived_at":"2026-12-13T06:27:10Z","source":{"kind":"git-history","commit":"f0ff4b0b4906"},"tag":"newsarc-2026-09-28"},
 {"d":"2026-09-29","n":8556,"sha256":"e9e6db8a7f861f8295be4d876e214327ec84f57782a314066aad1e03af15fa51","bytes":947648,"archived_at":"2026-12-13T06:27:10Z","source":{"kind":"git-history","commit":"b563c84ac353"},"tag":"newsarc-2026-09-28"},
 {"d":"2026-09-30","n":10027,"sha256":"063f9c855ea5a4d99d27b24d94629ed4c6a44c886f4a176dd2d1e7486e2ba0b8","bytes":1156232,"archived_at":"2026-12-13T06:27:10Z","source":{"kind":"git-history","commit":"7a518a5e2543"},"tag":"newsarc-2026-09-28"},
