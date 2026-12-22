@@ -465,3 +465,5 @@ tests/axopen_smoke.mjs
 tests/zoom_smooth_smoke.mjs
 # Named in this report on the full-page report: names, counts, every report naming one, decisions, locked line on Mid (owner 2026-12-21)
 tests/entities_report_smoke.mjs
+# the Free plan's one full trail a day (tools/trail_day.mjs, assets/osap-threads.js loadDay): one open, every other locked
+tests/trail_day_smoke.mjs

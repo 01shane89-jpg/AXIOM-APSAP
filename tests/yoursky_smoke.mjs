@@ -57,9 +57,9 @@ async function today(opts = {}) {
   await ctx.addInitScript(() => {
     try { localStorage.setItem("osap-home", "today"); } catch (e) {}
     // the picture reader is checked in its own tests: here it answers with a flat canvas, and says which pass it was given
-    const hook = () => { if (!window.OSAP_SAT) return setTimeout(hook, 50);
-      window.OSAP_SAT.render = (pass, bb, w, h) => { window.__skyRender = { key: pass.key, bb, w, h }; const c = document.createElement("canvas"); c.width = w; c.height = h; c.getContext("2d").fillRect(0, 0, w, h); return Promise.resolve({ canvas: c, filled: 1, clip: 0, bands: false }); }; };
-    hook();
+    // set the moment the reader is defined: after a reload the card starts by itself, and a timer that looks for the reader can come too late
+    let sat; const render = (pass, bb, w, h) => { window.__skyRender = { key: pass.key, bb, w, h }; const c = document.createElement("canvas"); c.width = w; c.height = h; c.getContext("2d").fillRect(0, 0, w, h); return Promise.resolve({ canvas: c, filled: 1, clip: 0, bands: false }); };
+    Object.defineProperty(window, "OSAP_SAT", { configurable: true, get: () => sat, set: (v) => { sat = v; if (v) v.render = render; } });
   });
   const p = await ctx.newPage(); const errors = []; p.on("pageerror", (e) => errors.push(e.message));
   await p.goto(base + "#th/timeline", { waitUntil: "domcontentloaded" });
@@ -105,6 +105,9 @@ const done = (p) => p.waitForFunction(() => { const s = window.OSAP_SKYQ.state()
   await p.waitForFunction(() => window.OSAP_TODAY && window.OSAP_SKYQ && window.__asapMap, null, { timeout: 60000 });
   await p.evaluate(() => { if (!window.OSAP_TODAY.isOpen()) window.OSAP_TODAY.show(); });
   await done(p);
+  // the settling map can start the card again just after it was done, which takes its picture away until the new one is read: wait
+  // for the picture on the map's place (a card that never gets there still fails below)
+  await p.waitForFunction(() => { const s = window.OSAP_SKYQ.state(), m = window.__asapMap.getCenter(); return s.step === "done" && s.drawn && Math.abs(s.pt.la - m.lat) <= 0.05 && Math.abs(s.pt.lo - m.lng) <= 0.05; }, null, { timeout: 30000 }).catch(() => {});
   // the map can still be settling after a reload (seen 0.01 to 0.02 apart): the card must be on the map's place within about 5 km, not exactly
   const again = await p.evaluate(() => { const s = window.OSAP_SKYQ.state(), m = window.__asapMap.getCenter(); return { step: s.step, drawn: s.drawn, pt: s.pt, la: Math.round(m.lat * 100) / 100, lo: Math.round(m.lng * 100) / 100 }; });
   ok(again.step === "done" && again.drawn && /Sentinel-2C/.test(await card(p)) && Math.abs(again.pt.la - again.la) <= 0.05 && Math.abs(again.pt.lo - again.lo) <= 0.05, "after a reload the card runs again by itself, on the map's place (" + JSON.stringify(again) + ")");
