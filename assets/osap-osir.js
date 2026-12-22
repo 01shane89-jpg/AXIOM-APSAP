@@ -426,7 +426,10 @@
     BOX.querySelector("#os-note").textContent = "Opening " + ((W.OSAP_COUNTRIES || []).filter(function (c) { return c.id === cc; })[0] || { name: cc }).name + "; this window comes back when it has loaded.";
     location.hash = "#" + (cc === "th" ? "" : cc + "/") + "timeline";
   }
+  /* the OSIR is a Full plan tool (tools/tiers.mjs TOOLS osir, owner 2026-12-21) */
+  function planOk(quiet) { return !(W.OSAP_TIER && W.OSAP_TIER.tool) || W.OSAP_TIER.tool("osir", quiet); }
   function open(pre) {
+    if (!planOk()) return false;
     if (!W.TSAP || !W.OSAP_TLREPORT || !W.OSAP_TLREPORT.data) return false;
     css();
     if (!BOX) {
@@ -689,7 +692,7 @@
     var p = null;
     try { p = JSON.parse(sessionStorage.getItem(PEND) || "null"); sessionStorage.removeItem(PEND); } catch (e) {}
     /* on a slow device the country's records can arrive well after the page: keep trying for a minute, as open() refuses until they are in */
-    if (p && p.cc === W.TSAP.country && Date.now() - p.t < 300000) (function again(n) { if (!open({ from: p.from, to: p.to, scope: "", region: "" }) && n < 60) setTimeout(function () { again(n + 1); }, 1000); })(0);
+    if (p && planOk(true) && p.cc === W.TSAP.country && Date.now() - p.t < 300000) (function again(n) { if (!open({ from: p.from, to: p.to, scope: "", region: "" }) && n < 60) setTimeout(function () { again(n + 1); }, 1000); })(0);
   }
   (function wait(i) { if (W.TSAP && W.OSAP_TLREPORT && W.OSAP_TIME) setTimeout(resume, 2500); else if (i < 720) setTimeout(function () { wait(i + 1); }, 250); })(0);
   W.OSAP_OSIR = { open: open, close: close, _state: function () { return S; }, _build: build };

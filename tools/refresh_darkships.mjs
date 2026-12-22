@@ -18,7 +18,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { RULES, SCHEMA, TRACK, AREA, GRADE, BOXES, boxArea, emptyState, sweepBox, sweepContext, keepEvents, landMask, toFix } from "./darkships_lib.mjs";
-import { SOURCES, MAX_BYTES, covers, fromDigitraffic, fromAishub, fromStations, mergeFeatures } from "./ais_sources.mjs";
+import { SOURCES, OPENWATERS_OWNER, MAX_BYTES, covers, fromDigitraffic, fromAishub, fromStations, mergeFeatures } from "./ais_sources.mjs";
 import { SANC_SCHEMA, SANC_SOURCE, SANC_MAX_AGE_H, SANC_MAX_BYTES, parseSdnVessels, sanctionsMatcher } from "./vessel_sanctions.mjs";
 import { usable, COMMERCIAL } from "./nc_strip.mjs";
 import * as idtricks from "./idtricks_lib.mjs";
@@ -48,10 +48,14 @@ const now = Date.now();
 // (and listed) until it has one.
 const OWNER_ONLY_SWEEP = env("OWNER_ONLY_SWEEP") !== "0";
 const only = env("DARKSHIPS_SOURCES") ? new Set(env("DARKSHIPS_SOURCES").split(",").map((x) => x.trim())) : null;
-const allowed = (OWNER_ONLY_SWEEP ? SOURCES : usable(SOURCES)).filter((x) => !only || only.has(x.id));
+// Open Waters is off on the owner's account too until it gives a written OK (OPENWATERS_OWNER, tools/ais_sources.mjs; 20 Dec 2026)
+const owOff = (x) => x.id === "openwaters" && !OPENWATERS_OWNER;
+const ruled = OWNER_ONLY_SWEEP ? SOURCES : usable(SOURCES);
+const allowed = ruled.filter((x) => (!only || only.has(x.id)) && !owOff(x));
 const srcs = SOURCES.filter((x) => !only || only.has(x.id)).map((x) => {
   const r = { id: x.id, name: x.name, url: x.url, lic: x.lic, credit: x.credit, link: x.link, nc: x.nc };
-  if (!allowed.includes(x)) Object.assign(r, { ok: false, skipped: "sold", error: "not used in the sold version (personal use only)" });
+  if (!ruled.includes(x)) Object.assign(r, { ok: false, skipped: "sold", error: "not used in the sold version (personal use only)" });
+  else if (owOff(x)) Object.assign(r, { ok: false, skipped: "off", error: "switched off: no written OK from Open Waters yet (20 Dec 2026)" });
   else if (x.key && !x.keyOptional && !env(x.key)) Object.assign(r, { ok: false, skipped: "no key", error: "no key yet" });
   return r;
 });

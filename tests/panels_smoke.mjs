@@ -1,7 +1,8 @@
 // Headless check of the side panels you can size and move on a computer (assets/osap-panels.js):
 // the default layout is unchanged; dragging the Details edge makes it wider and the map narrower; the grip's menu docks Details
 // on the left; Reports floats over the map and leaves its column; a map window (Evac plan) widens, docks left, floats, moves
-// and shrinks by its corner; every choice survives a reload; Reset puts each back; a phone and a narrow window get none of it.
+// and shrinks by its corner; every choice survives a reload; Reset puts each back; a phone and a window under 768 px get none of it; an
+// iPad in portrait (810 px, touch) gets the panels.
 // Run from the repo root: node tests/panels_smoke.mjs   (needs the playwright package and Chromium; OUT=dir saves screenshots)
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
@@ -166,7 +167,8 @@ async function openEvac(p) {
 }
 
 // ---------- a phone and a narrow window: untouched, even with choices stored ----------
-for (const [w, h, name] of [[390, 844, "phone"], [860, 900, "narrow window"]]) {
+// (a narrow window is under 768 px: from 768 px, an iPad included, the page has the desktop panels, owner 21 Dec 2026)
+for (const [w, h, name] of [[390, 844, "phone"], [740, 900, "narrow window"]]) {
   const ctx = await browser.newContext({ serviceWorkers: "block", viewport: { width: w, height: h }, isMobile: w < 700, hasTouch: w < 700 });
   /* the classic desktop layout: the desktop layout's left column (assets/osap-desk.js) has its own test, tests/desk_layout_smoke.mjs */
   await ctx.addInitScript(() => { try { localStorage.setItem("osap-desk", "off"); } catch (e) {} });
@@ -181,6 +183,18 @@ for (const [w, h, name] of [[390, 844, "phone"], [860, 900, "narrow window"]]) {
   ok(w < 700 ? e.x === 0 && e.w === w : e.x + e.w === w, `${name}: the map window sits where it always did (${e.x}+${e.w})`);
   ok(errors.length === 0, name + ": no page errors" + (errors.length ? ": " + errors.join(" | ") : ""));
   await shot(p, "panels-" + name.replace(/ /g, "-"));
+  await ctx.close();
+}
+// ---------- an iPad in portrait (touch): the desktop panels, Details beside the map ----------
+{
+  const ctx = await browser.newContext({ serviceWorkers: "block", viewport: { width: 810, height: 1080 }, isMobile: true, hasTouch: true });
+  await ctx.addInitScript(() => { try { localStorage.setItem("osap-desk", "off"); localStorage.setItem("osap-home", "map"); } catch (e) {} });
+  await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.abort());
+  const p = await ctx.newPage(); const errors = []; p.on("pageerror", (e) => errors.push(e.message));
+  await p.goto(base + "#kp/timeline", { waitUntil: "domcontentloaded" }); await ready(p);
+  const g = await p.evaluate(() => { const c = document.documentElement.classList, m = document.getElementById("map").getBoundingClientRect(), r = document.querySelector(".rail").getBoundingClientRect(); return { pnl: c.contains("pnl"), phone: c.contains("phone"), side: r.left >= m.right - 2 }; });
+  ok(g.pnl && !g.phone && g.side, "iPad portrait: desktop panels, Details beside the map " + JSON.stringify(g));
+  ok(errors.length === 0, "iPad portrait: no page errors" + (errors.length ? ": " + errors.join(" | ") : ""));
   await ctx.close();
 }
 await browser.close(); server.close();

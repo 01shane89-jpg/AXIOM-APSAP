@@ -25,6 +25,8 @@ let CC = process.env.CC || "", best = -1;
 if (!CC) for (const f of files) for (const l of read(f.slice(0, -3)).ledgers) { const s = l.thread ? l.rows.length + (l.sensor.length ? 1000 : 0) : -1; if (s > best) { best = s; CC = f.slice(0, -3); } }
 if (!CC || !files.includes(CC + ".js")) { console.log("SKIP: no ledger built from the stored data"); await rm(tmp, { recursive: true, force: true }); process.exit(0); }
 const FILE = read(CC), LG = FILE.ledgers.filter((l) => l.thread).sort((a, b) => (b.sensor.length > 0) - (a.sensor.length > 0) || b.rows.length - a.rows.length)[0] || FILE.ledgers[0];
+const FM_FL = FILE.ledgers.find((l) => l.figs && l.figs.length), FM_KIND = FM_FL ? FM_FL.figs[0][0] : "";
+const FM_S = "Since 18 Dec 2026, of 50 stories OSAP followed that gave a test figure in two or more reports, the latest was higher than the first in 13, lower in 6 and the same in 31.";
 const BODY = fs.readFileSync(`${tmp}/ledger/${CC}.js`, "utf8");
 const PF = { rules: "paper-v1", p: { [LG.id]: [["un-news", "UN statement", "Test document title for the smoke check", "https://news.un.org/en/story/test", String(LG.d0), 0, ["word", "other"], ["word"], 1], ["x", "k", "Bad link", "javascript:alert(1)", String(LG.d0), 0, [], [], 0]] } };
 console.log("country " + CC + ", ledger " + LG.id + " (" + LG.rows.length + " rows, " + LG.dn + " days, thread " + (LG.thread || "none") + ")");
@@ -44,6 +46,9 @@ async function start(opts, home) {
   await ctx.route(new RegExp("/data/live/ledger/" + CC + "\\.js(\\?|$)"), (r) => r.fulfill({ contentType: "text/javascript", body: BODY }));
   // Possible source documents (paper-v1): a fixture proposal for the ledger under test, with one bad link that must never show
   await ctx.route(new RegExp("/data/live/papers/" + CC + "\\.js(\\?|$)"), (r) => r.fulfill({ contentType: "text/javascript", body: "window.OSAP_PAPERS=window.OSAP_PAPERS||{};window.OSAP_PAPERS[" + JSON.stringify(CC) + "]=" + JSON.stringify(PF) + ";" }));
+  // figmove.js from a fixture from the start: the page loads it once, on the first ledger with figures, and since 21 Dec the
+  // busiest ledger (opened first) has figures, so a route added later never served and the live sentence showed instead
+  await ctx.route(/\/data\/live\/figmove\.js(\?|$)/, (r) => r.fulfill({ contentType: "text/javascript", body: "window.OSAP_FIGMOVE=" + JSON.stringify({ rules: "figmove-v1", s: FM_KIND ? { [FM_KIND]: FM_S } : {} }) + ";" }));
   await ctx.addInitScript(OWN_TEXT);
   await ctx.addInitScript((h) => { try { localStorage.setItem("osap-home", h); } catch (e) {} }, home);
   const p = await ctx.newPage(); const errors = []; p.on("pageerror", (e) => errors.push(e.message));
@@ -105,8 +110,7 @@ const shot = async (p, name) => { if (OUT) { fs.mkdirSync(OUT, { recursive: true
     const FL = FILE.ledgers.find((l) => l.figs && l.figs.length);
     if (!FL) console.log("SKIP how first numbers move: no ledger with figures in " + CC);
     else {
-      const kind = FL.figs[0][0], S = "Since 18 Dec 2026, of 50 stories OSAP followed that gave a test figure in two or more reports, the latest was higher than the first in 13, lower in 6 and the same in 31.";
-      await ctx.route(/\/data\/live\/figmove\.js(\?|$)/, (r) => r.fulfill({ contentType: "text/javascript", body: "window.OSAP_FIGMOVE=" + JSON.stringify({ rules: "figmove-v1", s: { [kind]: S } }) + ";" }));
+      const S = FM_S;
       await p.evaluate(([cc, id]) => window.OSAP_LEDGERQ.open(cc, id), [CC, FL.id]);
       await p.waitForFunction(() => document.querySelector("#ldv .ldfm"), null, { timeout: 20000 }).catch(() => {});
       const fm = await p.evaluate(() => (document.querySelector("#ldv .ldfm") || {}).textContent || "");

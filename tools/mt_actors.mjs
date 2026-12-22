@@ -76,6 +76,8 @@ export const ACTORS = [
   ["ar", a("دعم السريع"), /\bRSF\b|Rapid Support/i, "RSF (الدعم السريع)"],
   // Sudan's former prime minister: "حمدوك يعلن المجاعة" came out as "Hamad declares famine" (Radio Dabanga, 19 Dec 2026 SITREP)
   ["ar", a("حمدوك"), /Hamdo+k|Hamdouk/i, "Hamdok (حمدوك)"],
+  // The Hausa, a people in Sudan's Blue Nile: "بين الهوسا ومكونات محلية" came out as "between Houthis and local components" (22 Dec 2026)
+  ["ar", a("هوسا"), /Hausa/i, "the Hausa (الهوسا)"],
   ["ar", a("حشد الشعبي"), /\bPMF\b|\bPMU\b|Popular Mobili[sz]ation|Hashd/i, "PMF (الحشد الشعبي)"],
   ["ar", a("قسد"), /\bSDF\b|Syrian Democratic Forces/i, "SDF (قسد)"],
   ["ar", a("انتقالي"), /Transitional|\bSTC\b/i, "Southern Transitional Council (الانتقالي)"],

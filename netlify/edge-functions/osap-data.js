@@ -28,6 +28,9 @@ export const TWINS = [
   { branch: "live-ownerfree-cams", max: 240 * 3600e3 },
   { branch: "live-ownerfree-infra", max: 240 * 3600e3 },
 ];
+// The entity index (tools/refresh_entities.mjs): built every hour onto its own branch, so its 65 files never swell main. The branch is
+// public, so they are sealed for the owner key there and only this gate, which checks for the Full plan first, opens them.
+const ENTITIES = /^data\/live\/entities\/(_index|[0-3][0-9a-f])\.json$/;
 const TWIN_KEEP = 300e3;
 let twinM = { at: 0, by: new Map(), per: {} };
 async function readManifest(t) {
@@ -111,6 +114,14 @@ export default async (req, context) => {
       status: 402,
       headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store", "x-osap-tier-needed": need, "x-osap-tier": who.tier },
     });
+  }
+  const ent = !ownerOnly && ENTITIES.exec(rel);
+  if (ent) {
+    const headers = { "content-type": TYPES.json, "cache-control": "private, no-store", "x-osap-tier": who.tier };
+    const r = await fetch(RAW + "live-entities/" + ent[1] + ".json").catch(() => null);
+    if (!r || !r.ok) return new Response(r && r.status === 404 ? "not found" : "upstream error", { status: r && r.status === 404 ? 404 : 502, headers });
+    const plain = await openForTier(await r.text(), await ownerKey()).catch(() => null);
+    return plain ? new Response(plain, { headers }) : new Response("cannot open", { status: 500, headers });
   }
   const up = await fetch(ORIGIN + "/" + rel.split("/").map(encodeURIComponent).join("/") + url.search, { headers: { accept: req.headers.get("accept") || "*/*" } });
   const ext = (rel.match(/\.([a-z0-9]+)$/i) || [])[1] || "";

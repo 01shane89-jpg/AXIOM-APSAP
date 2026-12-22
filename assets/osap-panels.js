@@ -21,7 +21,7 @@
   function dock(id) { var d = ST[id] && ST[id].dock; return d === "left" || d === "float" ? d : "right"; }
   function num(v) { return typeof v === "number" && isFinite(v) ? v : null; }
   /* on a computer: not the phone layout and wide enough for panels beside the map */
-  function desk() { return !root.classList.contains("phone") && W.innerWidth > 920; }
+  function desk() { return !root.classList.contains("phone") && W.innerWidth >= 768; }
   var shell = D.querySelector(".shell");
   if (!shell) return;
 

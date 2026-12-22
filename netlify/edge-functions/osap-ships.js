@@ -11,6 +11,7 @@
 //   GET /api/ships?bbox=minLat,minLon,maxLat,maxLon        ->  Open Waters /v1/vessels GeoJSON
 //   GET /api/ships?track=MMSI[&from=2026-11-28T00:00:00Z]  ->  Open Waters /v1/vessels/MMSI/track
 import { isOwner } from "../../tools/owner.mjs";
+import { OPENWATERS_OWNER } from "../../tools/ais_sources.mjs";
 
 const API = "https://ais.openwaters.io/v1/vessels";
 const UA = "AXIOM-OSAP/1.0 (ship traffic layer; +https://osap.axiom-intelligence-systems.com)";
@@ -57,8 +58,9 @@ export default async (req) => {
   const token = (Netlify.env.get("OPENWATERS_TOKEN") || "").trim();
   if (!token) return reply("no token", 503); // the page then asks Open Waters itself
   const who = await signedIn(req);
-  // the paid version needs Open Waters' paid plan first; the owner's own unsold account is not the paid version
-  if (Netlify.env.get("OSAP_COMMERCIAL") === "true" && !(who && who.owner)) return reply("not in the sold version", 503);
+  // the paid version needs Open Waters' paid plan first. The owner's own account was let through from 16 Dec 2026; since 20 Dec
+  // 2026 it is not either, until Open Waters gives a written OK (OPENWATERS_OWNER, tools/ais_sources.mjs)
+  if (Netlify.env.get("OSAP_COMMERCIAL") === "true" && !(who && who.owner && OPENWATERS_OWNER)) return reply("not in the sold version", 503);
   if (!who) return reply("sign in", 401);
   const hit = cache.get(url);
   if (hit && Date.now() - hit.at < KEEP) return reply(hit.body, 200);

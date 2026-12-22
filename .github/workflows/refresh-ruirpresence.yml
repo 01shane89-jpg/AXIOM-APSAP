@@ -39,9 +39,18 @@ jobs:
         env:
           OSAP_OWNER_KEY: ${{ secrets.OSAP_OWNER_KEY }}
         run: node tools/seal_owner.mjs --open --drop data/rupresence data/irpresence
+      # the hand-checked sites (tools/presence-sites.json) are sealed for the owner key too (owner 22 Dec 2026): opened for this run
+      # only and put back sealed right after the build, so the plain list is never committed. Without the secret the build fails
+      # with a clear message instead of running without them.
+      - name: Open the hand-checked sites
+        env:
+          OSAP_OWNER_KEY: ${{ secrets.OSAP_OWNER_KEY }}
+        run: node tools/seal_owner.mjs --open tools/presence-sites.json
       - name: Read listed organisations and sites abroad
         timeout-minutes: 25
-        run: node tools/refresh_ruirpresence.mjs
+        run: |
+          node tools/refresh_ruirpresence.mjs
+          git checkout -- tools/presence-sites.json && node tools/seal_owner.mjs --check tools/presence-sites.json
       - name: Park test output on a preview-data branch
         if: ${{ github.ref != 'refs/heads/main' }}
         run: |

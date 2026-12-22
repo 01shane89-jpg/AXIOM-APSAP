@@ -6,6 +6,7 @@
 // its own. No network. Run after tools/news_index.mjs.
 // It also writes the story threads (tools/threads_lib.mjs, "Go deeper"): data/live/threads/<cc>.js (window.OSAP_THREADS), every
 // headline of one event in layers, with the names it mentions and the other headlines (any country) that name them.
+// And the Free plan's one full trail a day (tools/trail_day.mjs): data/live/trail-day.js (window.OSAP_TRAIL_DAY).
 //   STORIES_IX (default data/live/news-index), STORIES_OUT (default data/live/stories), THREADS_OUT (default data/live/threads),
 //   STORIES_HOURS (default 72), STORIES_FACTCHECKS (default data/live/factchecks.js)
 import fs from "node:fs";
@@ -15,11 +16,13 @@ import { prepChecks, factMatch, figures } from "./factcheck_lib.mjs";
 import { ccsInText } from "./geo_cc.mjs";
 import { compileRelevance } from "./topics_lib.mjs";
 import { WW, PER_COUNTRY, worldStories, worldNews } from "./world_lib.mjs";
+import { dayTrail } from "./trail_day.mjs";
 import { loadPics, cachedPic } from "./news_pics.mjs";
 
 const IX = process.env.STORIES_IX || "data/live/news-index", OUT = process.env.STORIES_OUT || "data/live/stories";
 const FC = process.env.STORIES_FACTCHECKS || "data/live/factchecks.js";
 const TOUT = process.env.THREADS_OUT || (/stories\/?$/.test(OUT) ? OUT.replace(/stories\/?$/, "threads") : OUT.replace(/\/?$/, "-threads"));
+const DAY = process.env.TRAIL_DAY || (/stories\/?$/.test(OUT) ? OUT.replace(/stories\/?$/, "trail-day.js") : OUT.replace(/\/?$/, "-trail-day.js"));
 const H = Number(process.env.STORIES_HOURS || HOURS), END = process.env.STORIES_END ? Date.parse(process.env.STORIES_END) : Date.now();
 const stamp = new Date(END).toISOString().slice(0, 16).replace("T", " ") + "Z";
 const HEAD = /^(?:window\.\w+=window\.\w+\|\|\{\};)?window\.\w+(?:\["[^"]+"\])?=/;
@@ -128,6 +131,10 @@ for (const [cc, c] of built) {
   fs.mkdirSync(TOUT, { recursive: true });
   fs.writeFileSync(TOUT + "/" + WW + ".js", "window.OSAP_THREADS=" + JSON.stringify({ schema: TSCHEMA, asof: stamp, method: TMETHOD, cc: WW, hours: H, threads: [] }) + ";\n");
   tw.add(WW + ".js");
+  // one full trail a day for the Free plan: one of the threads just written, the same one until 00:00Z
+  let prev = null; try { prev = readJs(DAY); } catch (e) {}
+  const one = dayTrail(prev, world.stories, (cc) => (built.get(cc) || {}).threads || [], END, { asof: stamp, method: TMETHOD, hours: H });
+  if (one) { fs.writeFileSync(DAY, "window.OSAP_TRAIL_DAY=" + JSON.stringify(one).replace(/<\//g, "<\\/") + ";\n"); console.log(`stories: trail of the day ${one.day} ${one.cc}:${one.threads[0].id}, ${one.threads[0].r} reports`); }
   const NEWS = process.env.STORIES_NEWS || "data/live/news";
   const newsOf = (cc) => { try { return (readJs(NEWS + "/" + cc + ".js").items || {})[cc] || []; } catch (e) { return []; } };
   // a lead headline that has left its country's snapshot keeps the outlet's picture from the picture cache or the history

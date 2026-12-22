@@ -30,6 +30,7 @@ import { SCORE, SCORE_KEEP, scorecard, scoreDue, scoreLine } from "./rfi_score.m
 import { proofStep, proofLine } from "./rfi_proof.mjs";
 import { ccsAt } from "./geo_cc.mjs";
 import { SOURCE as AIS_SOURCE } from "./darkships_lib.mjs";
+import { OPENWATERS_OWNER } from "./ais_sources.mjs";
 import { usable } from "./nc_strip.mjs";
 
 const [OUT, PREV] = process.argv.slice(2);
@@ -239,7 +240,9 @@ state.sea = keepSea(state.sea, seaFlags(firstSea ? state.scenes.filter((x) => Da
 const seaInSites = markSites(state.sea, sites);
 const OW_TOKEN = (process.env.OPENWATERS_TOKEN || "").trim(), AIS_EVENTS = num(process.env.AIS_EVENTS, 6), aisBudget = { tracks: num(process.env.AIS_TRACKS, 40) };
 let aisDone = 0, aisErr = "", aisTok = OW_TOKEN ? "used" : "none";
-const aisOk = usable([AIS_SOURCE]).length > 0;
+// off since 20 Dec 2026: this job's output is owner-only (locked "rfi"), and Open Waters is switched off on the owner's account until
+// it gives a written OK (OPENWATERS_OWNER, tools/ais_sources.mjs). Events keep any AIS check they already had; no new ones are made.
+const aisOk = OPENWATERS_OWNER && usable([AIS_SOURCE]).length > 0;
 async function owGet(p) {
   for (let k = 0; k < 2; k++) {
     const r = await fetch("https://ais.openwaters.io" + p, { headers: { "user-agent": "AXIOM-OSAP/1.0 (situational awareness; radar heard at sea; https://osap.axiom-intelligence-systems.com)", accept: "application/json",

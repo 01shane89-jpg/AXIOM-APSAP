@@ -22,6 +22,8 @@ tests/area_proof_smoke.mjs
 tests/webpush.test.mjs
 # the plan's locked data files are not asked for (Free and Mid get no 402); Thailand's files load only for Thailand
 tests/locked_requests_smoke.mjs
+# signed out at iPad size: only the sign-in screen is built (no app script runs, no owner-only file asked for); signing in opens the app behind "Please wait while your data loads"
+tests/signin_first_smoke.mjs
 # opening the app never shows Today and then loads again over a tap on Go to map (run-out sign-in, new release)
 tests/start_reload_smoke.mjs
 # the first open on a device starts on World; returning users keep their last country (owner 2026-11-15)
@@ -121,7 +123,11 @@ tests/newimg_smoke.mjs
 tests/whatchanged_smoke.mjs
 tests/plumes_smoke.mjs
 tests/keydates_smoke.mjs
+# the time zone chip in the header: Zulu, local and UTC offset of the open area (assets/osap-clock.js)
+tests/clock_smoke.mjs
 tests/coverage_smoke.mjs
+# a story linked to a subscription site says so on Top stories, its report page and Story coverage, and names an open outlet (assets/osap-readable.js)
+tests/today_readable_smoke.mjs
 # Asia security shortcuts on Today: jets scrambled and ADIZ, the Thailand–Cambodia border tab, South China Sea (assets/osap-asiasec.js)
 tests/asiasec_smoke.mjs
 # Go deeper: a story in layers, its timeline and connections (assets/osap-threads.js)
@@ -224,6 +230,7 @@ tests/news_archive_smoke.mjs
 tests/archive_section_smoke.mjs
 # Sort (newest, most relevant, oldest) and the Filter sheet in news search, identical headlines folded (2026-12-04)
 tests/news_filter_smoke.mjs
+tests/news_readable_smoke.mjs
 tests/news_speed_smoke.mjs
 tests/neighbour_redraw_smoke.mjs
 tests/grid_smoke.mjs
@@ -317,6 +324,8 @@ tests/terrain_smoke.mjs
 tests/lidar_smoke.mjs
 tests/terrain_layers_smoke.mjs
 tests/ref_layers_smoke.mjs
+# Earthquakes in Overlays: ground shaking (USGS ShakeMap), fault lines, plate boundaries and trenches (assets/osap-quake.js)
+tests/quake_smoke.mjs
 tests/selected_contrast_smoke.mjs
 tests/event_pin_smoke.mjs
 tests/layout_list_smoke.mjs
@@ -363,6 +372,12 @@ tests/today_cpick_smoke.mjs
 tests/today_new_dedupe_smoke.mjs
 # Today's Warnings and alerts card: a warning an agency sends once per zone shows once, summaries end on a whole word, source under each heading (2026-12-20)
 tests/today_alerts_smoke.mjs
+# Today on a country settles once drawn and a phone can still tap: it redrew itself every 60 ms (owner 2026-12-21: "No buttons work at all")
+tests/today_render_loop_smoke.mjs
+# Today gets newer data: its Refresh button, and by itself after 30 minutes away (QA note 2026-12-21: "Data is not refreshing")
+tests/today_refresh_smoke.mjs
+# a Today story opens as a full-page report; on World it lists the outlets behind the count (owner and QA note 2026-12-21)
+tests/today_report_page_smoke.mjs
 tests/press_smoke.mjs
 # hold to confirm for actions that cannot be undone, button to progress for long jobs, still logo and real bar on the loading screen (assets/osap-hold.js)
 tests/hold_smoke.mjs
@@ -453,5 +468,9 @@ tests/popdock_smoke.mjs
 # open at a section when the Analyst Workstation asks (?ax=, assets/osap-axopen.js); locked sections only when their file was sent
 tests/axopen_smoke.mjs
 tests/zoom_smooth_smoke.mjs
+# Named in this report on the full-page report: names, counts, every report naming one, decisions, locked line on Mid (owner 2026-12-21)
+tests/entities_report_smoke.mjs
+# the Free plan's one full trail a day (tools/trail_day.mjs, assets/osap-threads.js loadDay): one open, every other locked
+tests/trail_day_smoke.mjs
 # the Terms, Privacy and Refund pages fit a 390 px phone; Privacy tables become one card per row there, ordinary tables on desktop
 tests/legal_pages_phone_smoke.mjs
