@@ -9,17 +9,29 @@
 //   node tools/seal_tier.mjs --open <dir>...   open the files sealed for the tier key under these folders, in place, so a job
 //                                              can read its earlier output; needs OSAP_TIER_KEY. Without it the files stay
 //                                              sealed and the job reads them as missing (it starts afresh, nothing breaks).
+//   node tools/seal_tier.mjs --out <dir>=<path>   seal the files under <dir> (a job's drafts, kept as a run artifact anyone can
+//                                              download) when the same names under <path> are paid files
+//   node tools/seal_tier.mjs --verify          say whether OSAP_TIER_KEY is here and is the private half of tools/tier-key.json
+//                                              (prints fingerprints of the public half only)
 // A file rebuilt with the same content keeps its earlier sealed copy (the envelope's "h"), so jobs commit only real changes.
 // Sealing needs no secret, so a job can always lock; only the gate and the jobs given the secret can open.
 import fs from "node:fs";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
 import { seal, open, isSealed, envelope, contentHash, fingerprint, unb64u } from "./seal_lib.mjs";
+import { jobKey, tierPrint } from "./tier_read.mjs";
 import { TIER_SEALED } from "./tiers.mjs";
 
 const ROOT = process.cwd();
 const args = process.argv.slice(2);
 const CHECK = args.includes("--check"), OPEN = args.includes("--open");
+if (args.includes("--verify")) {
+  const k = jobKey(), want = tierPrint();
+  if (!k) { console.error("seal_tier --verify: OSAP_TIER_KEY is " + (process.env.OSAP_TIER_KEY ? "set but is not a readable key" : "not set")); process.exit(1); }
+  if (want && k.fp !== want) { console.error(`seal_tier --verify: OSAP_TIER_KEY (public half ${k.fp}) does not match tools/tier-key.json (${want})`); process.exit(1); }
+  console.log(want ? `seal_tier --verify: OSAP_TIER_KEY matches tools/tier-key.json (${want})` : `seal_tier --verify: OSAP_TIER_KEY is readable, public half ${k.fp}; tools/tier-key.json has no key yet`);
+  process.exit(0);
+}
 const PUB = JSON.parse(fs.readFileSync(path.join(ROOT, "tools/tier-key.json"), "utf8")).pub;
 // no key yet: nothing may be sealed (a file sealed for no key, or a key the gate lacks, shows as an empty data set)
 if (!PUB) {
@@ -75,5 +87,17 @@ async function sealAll() {
   } else console.log(`seal_tier: ${sealedN} sealed, ${keptN} unchanged (earlier sealed copy kept)`);
 }
 
-if (OPEN) await openAll(args.filter((a) => !a.startsWith("--")));
+async function sealOut(spec) {
+  const [dir, as] = spec.split("="); let n = 0;
+  for (const f of fs.existsSync(dir) ? fs.readdirSync(dir) : []) {
+    if (!f.endsWith(".js") || !isTierPath(`${as}/${f}`)) continue;   // spend-<k>.json beside the drafts holds only a cost
+    const buf = fs.readFileSync(path.join(dir, f));
+    if (isSealed(buf.subarray(0, 32).toString("latin1"))) continue;
+    fs.writeFileSync(path.join(dir, f), await seal(buf, [PUB], `${as}/${f}`)); n++;
+  }
+  console.log(`seal_tier --out: ${n} sealed in ${dir}`);
+}
+
+if (args.includes("--out")) await sealOut(args[args.indexOf("--out") + 1]);
+else if (OPEN) await openAll(args.filter((a) => !a.startsWith("--")));
 else await sealAll();

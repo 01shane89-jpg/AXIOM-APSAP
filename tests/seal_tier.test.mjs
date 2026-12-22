@@ -41,7 +41,7 @@ const k = await subtle.generateKey({ name: "ECDH", namedCurve: "P-256" }, true, 
 const TPUB = b64u(await subtle.exportKey("spki", k.publicKey)), TPRIV = b64u(await subtle.exportKey("pkcs8", k.privateKey));
 const D = fs.mkdtempSync(path.join(os.tmpdir(), "seal-tier-"));
 fs.mkdirSync(path.join(D, "tools"));
-for (const f of ["seal_tier.mjs", "seal_lib.mjs", "tiers.mjs"]) fs.copyFileSync(path.join(ROOT, "tools", f), path.join(D, "tools", f));
+for (const f of ["seal_tier.mjs", "seal_lib.mjs", "tier_read.mjs", "tiers.mjs"]) fs.copyFileSync(path.join(ROOT, "tools", f), path.join(D, "tools", f));
 // the scratch copy seals the presence folders, whatever the repository's own list holds today
 fs.writeFileSync(path.join(D, "tools/tiers.mjs"), fs.readFileSync(path.join(ROOT, "tools/tiers.mjs"), "utf8").replace(/export const TIER_SEALED = \[[^\]]*\];/, "export const TIER_SEALED = [/^data\\/(cnpresence|rupresence|irpresence)\\//];"));
 fs.writeFileSync(path.join(D, "tools/tier-key.json"), JSON.stringify({ pub: TPUB }));
