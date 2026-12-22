@@ -1,4 +1,4 @@
-window.OSAP_BILLS_IX={"asof":"2026-12-22 19:58Z","congress":119,"rows":[
+window.OSAP_BILLS_IX={"asof":"2026-12-22 22:06Z","congress":119,"rows":[
 ["hr1","H.R. 1","An act to provide for reconciliation pursuant to title II of H. Con. Res. 14.","One Big Beautiful Bill Act","law","2025-07-04","Became Public Law No: 119-21."],
 ["hr2","H.R. 2","Reserved for the Speaker.","","intro","2025-01-03",""],
 ["hr3","H.R. 3","Reserved for the Speaker.","","intro","2025-01-03",""],
@@ -2151,7 +2151,7 @@ window.OSAP_BILLS_IX={"asof":"2026-12-22 19:58Z","congress":119,"rows":[
 ["hr2156","H.R. 2156","Fair Access to Agriculture Disaster Programs Act","","committee","2025-03-14","Referred to the Subcommittee on General Farm Commodities, Risk Management, and Credit."],
 ["hr2157","H.R. 2157","To provide that members of the Armed Forces performing services in Kenya, Mali, Burkina Faso, and Chad shall be entitled to tax benefits in the same manner as if such services were performed in a com…","","committee","2025-03-14","Referred to the House Committee on Ways and Means."],
 ["hr2158","H.R. 2158","Countering Transnational Repression Act of 2025","","committee","2025-03-14","Ordered to be Reported by Voice Vote."],
-["hr2159","H.R. 2159","Count the Crimes to Cut Act","","passed-both","2026-12-18","Passed Senate without amendment by Unanimous Consent."],
+["hr2159","H.R. 2159","Count the Crimes to Cut Act","","passed-both","2026-12-18","Message on Senate action sent to the House."],
 ["hr2160","H.R. 2160","Maintaining and Enhancing Hydroelectricity and River Restoration Act","","committee","2025-03-14","Referred to the House Committee on Ways and Means."],
 ["hr2161","H.R. 2161","Human-Animal Chimera Prohibition Act of 2025","","committee","2025-03-14","Referred to the House Committee on the Judiciary."],
 ["hr2162","H.R. 2162","Honey Integrity Act","","committee","2025-03-14","Referred to the House Committee on Energy and Commerce."],
