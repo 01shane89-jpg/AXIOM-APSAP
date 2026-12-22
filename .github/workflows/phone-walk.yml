@@ -1,0 +1,74 @@
+# The phone walk (rules phonewalk-v1, tools/phone_walk.mjs, owner 22 Dec 2026): after every deploy, a short walk on the live site at
+# an ordinary phone's size and speed. The keeper (refresh-keeper.yml) starts it, within about 15 minutes, for each new build.json commit.
+# Red: one message to the OSAP health channel (ntfy, tools/health.json) and one comment on the pull request merged last before
+# the deploy, so the thread that shipped it fixes it or puts the old version back.
+# It needs the walk's own Free account in the repository secrets WALK_EMAIL and WALK_PASSWORD (docs/PHONE_WALK.md). Without them
+# only the signed-out part runs and the run is red with that reason, never a quiet pass.
+# "proof" shows the alarm can ring: the build of 21 Dec 2026 that froze phones must come out red on the settle step, and this
+# copy must pass. It runs on pull requests that touch the walk, and weekly.
+name: Phone walk
+run-name: Phone walk ${{ inputs.commit || github.event_name }}
+on:
+  workflow_dispatch:
+    inputs:
+      commit:
+        description: The deployed commit (build.json) this walk is for
+        required: false
+        default: ""
+  schedule:
+    - cron: "23 5 * * 3" # Wednesday 14:23 Tokyo: the proof
+  pull_request:
+    paths: [tools/phone_walk.mjs, .github/workflows/phone-walk.yml]
+permissions:
+  contents: read
+  pull-requests: write
+concurrency:
+  group: phone-walk-${{ github.event.pull_request.number || github.event_name }}
+  cancel-in-progress: false
+jobs:
+  walk:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          sparse-checkout: tools
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+      - run: npm install --no-save --no-audit --no-fund playwright@1 && npx playwright install --with-deps chromium
+      - name: Walk the live site
+        env:
+          WALK_EMAIL: ${{ secrets.WALK_EMAIL }}
+          WALK_PASSWORD: ${{ secrets.WALK_PASSWORD }}
+          OUT: walk.json
+        run: node tools/phone_walk.mjs
+      - name: Say so
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: node tools/phone_walk_alert.mjs walk.json
+  proof:
+    if: github.event_name != 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+      - run: npm install --no-save --no-audit --no-fund playwright@1 && npx playwright install --with-deps chromium
+      - name: The build that froze phones on 21 Dec 2026 must turn the walk red
+        run: |
+          git fetch -q --depth=1 origin 58c6bcbc8499c69f8a187eb7dca9972dce95bf02
+          git worktree add -q --detach ../frozen FETCH_HEAD
+          DIR=../frozen OUT=frozen.json node tools/phone_walk.mjs || true
+          node -e '
+            const r = require("./frozen.json").rows.find((x) => /settles/.test(x.step));
+            if (!r || r.pass) { console.log("RED: the walk did not catch the frozen page, so it cannot be trusted"); process.exit(1); }
+            console.log("caught:", r.detail);'
+      - name: This copy must pass
+        run: DIR=. node tools/phone_walk.mjs

@@ -138,6 +138,14 @@ jobs:
                 fi
               done
             fi
+            # the phone walk (phone-walk.yml): once for each new deploy, told by the commit in the live site's build.json
+            live=$(curl -fsS -m 20 https://osap.axiom-intelligence-systems.com/build.json | jq -r '.commit // empty' || true)
+            if printf '%s' "$live" | grep -qE '^[0-9a-f]{40}$'; then
+              walked=$(gh run list --workflow phone-walk.yml --event workflow_dispatch --limit 30 --json displayTitle --jq "[.[]|select(.displayTitle|endswith(\"$live\"))]|length" || echo 1)
+              if [ "$walked" = "0" ]; then
+                gh workflow run phone-walk.yml --ref main -f commit="$live" && echo "$(date -u +%H:%MZ) started the phone walk for ${live::8}" || echo "$(date -u +%H:%MZ) could not start the phone walk"
+              fi
+            fi
             # data health: alert on the ntfy health channel when the published data has stopped (never fails the keeper)
             timeout 90 node tools/health.mjs watch || echo "$(date -u +%H:%MZ) health check did not finish"
             [ $(( $(date +%s) + 900 )) -lt "$end" ] || break

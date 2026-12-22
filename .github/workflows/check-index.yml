@@ -40,6 +40,8 @@ jobs:
       - run: node tests/zonetime.test.mjs
       # auto-merge (tools/auto_merge.mjs, .github/workflows/auto-merge.yml): only green, clean, non-draft PRs on main with no open merge-order note
       - run: node tests/auto_merge.test.mjs
+      # the phone walk's alert after a deploy (tools/phone_walk_alert.mjs): which pull request it names, when it stays quiet
+      - run: node tests/phone_walk_alert.test.mjs
       # the paywall (tools/tiers.mjs, netlify/): what each plan opens, the edge gate, the plan role a payment sets
       - run: npm ci --prefix netlify --no-audit --no-fund
       - run: node tests/tier.test.mjs
