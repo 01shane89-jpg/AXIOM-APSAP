@@ -48,7 +48,8 @@ const picked = await p.evaluate((WP) => {
   return { id, cc };
 }, WP);
 await p.evaluate(() => window.dispatchEvent(new Event("osap-trail-day")));
-await p.waitForFunction(() => document.querySelector(".tdnews .tdst .cvsubl"), null, { timeout: 15000 }).catch(() => {});
+// wait for the picked story's own label: the day's headlines can already hold another subscription link, whose label is there before the list is drawn again
+await p.waitForFunction((u) => [...document.querySelectorAll(".tdnews .tdst")].some((x) => (x.querySelector(".tdsrcl") || {}).href === u && x.querySelector(".cvsubl")), WP, { timeout: 15000 }).catch(() => {});
 const read = (sel) => p.evaluate((sel) => [...document.querySelectorAll(sel)].map((x) => ({ tag: (x.querySelector(".cvsubl .cvsubt") || {}).textContent || "", open: (x.querySelector(".cvopen") || {}).textContent || "", href: (x.querySelector(".cvopen") || {}).href || "",
   src: (x.querySelector(".tdsrcl, a.tdsth, a.cvt") || {}).href || "", rel: (x.querySelector(".cvopen") || {}).rel || "" })), sel);
 const top = await read(".tdnews .tdst"), g = top.filter((x) => x.src === WP);
