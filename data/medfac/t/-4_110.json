@@ -8,9 +8,9 @@
 ["n7150292285",-2.78565,111.5733,"id",{"name":"PUSKESMAS KUMPAI BATU ATAS","amenity":"hospital","healthcare":"hospital","operator":"ANGGA","operator:type":"public"}],
 ["n9774227100",-2.66798,111.71008,"id",{"name":"Posyandu","amenity":"clinic","healthcare":"clinic","operator":"Posyandu"}],
 ["w1243476927",-2.18486,111.42765,"id",{"aeroway":"helipad"}],
-["w319558176",-2.7057,111.67336,"id",{"name":"Bandar Udara Iskandar","name:en":"Iskandar Airport","operator":"Unit Penyelenggara Bandar Udara","phone":"+62 532 21338","addr:street":"Jl. Iskandar, Pangkalan Bun, Kel. Pasir Panjang, Kec. Arut Selatan, Kab. Kotawaringin Barat, Kalimantan Tengah, 74117","aeroway":"aerodrome","icao":"WAGI","iata":"PKN","aerodrome:type":"regional"}],
-["w419160688",-2.69173,111.63151,"id",{"name":"RSUD Sultan Imanudin Pangkalanbun","amenity":"hospital","healthcare":"hospital","healthcare:speciality":"general","emergency":"yes","addr:housenumber":"17","addr:street":"Jl. Sutan Syahrir","addr:city":"Kotawaringin Barat"}],
-["w420449271",-2.66918,111.66378,"id",{"name":"Puskesmas Natai Palingkau","amenity":"hospital","healthcare":"hospital"}],
+["w319558176",-2.70581,111.67345,"id",{"name":"Bandar Udara Iskandar","name:en":"Iskandar Airport","operator":"Unit Penyelenggara Bandar Udara","phone":"+62 532 21338","addr:street":"Jl. Iskandar, Pangkalan Bun, Kel. Pasir Panjang, Kec. Arut Selatan, Kab. Kotawaringin Barat, Kalimantan Tengah, 74117","aeroway":"aerodrome","icao":"WAGI","iata":"PKN","aerodrome:type":"regional"}],
+["w419160688",-2.69174,111.63153,"id",{"name":"RSUD Sultan Imanudin Pangkalanbun","amenity":"hospital","healthcare":"hospital","healthcare:speciality":"general","emergency":"yes","addr:housenumber":"17","addr:street":"Jl. Sutan Syahrir","addr:city":"Kotawaringin Barat"}],
+["w420449271",-2.66922,111.6638,"id",{"name":"Puskesmas Natai Palingkau","amenity":"hospital","healthcare":"hospital"}],
 ["w421201158",-2.70063,111.6449,"id",{"name":"Puskesmas Madurejo","amenity":"clinic","healthcare":"clinic"}],
 ["w582679175",-2.3115,110.74332,"id",{"name":"POSKESDES GAHANG","amenity":"hospital","healthcare":"hospital","healthcare:speciality":"community"}],
 ["w582679179",-2.31162,110.7428,"id",{"name":"PUSTU GAHANG","amenity":"hospital","healthcare":"hospital","healthcare:speciality":"general"}]]
