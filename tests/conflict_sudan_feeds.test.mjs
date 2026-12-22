@@ -81,4 +81,9 @@ assert.ok(fits("نزوح 225 شخصا من مدينة القضارف بشرق ا
     "DRC: RSF denounces suspension of TV5MONDE for 78 days and demands the lifting of sanction",
     "Due to the war, Sudan is asking FIFA for an exceptional qualification period for World Cup 2030."]) assert.ok(!fits(t, false, NX.terms), "leave out: " + t);
 }
+// 22 Dec 2026 SITREP: the Kassala gold mine collapse (an accident) entered the war tab seven times, with 30 to 43 dead
+for (const t of ["35 miners killed, 9 injured in mine collapse in eastern Sudan", "Sudan: 35 miners killed in Kassala shaft collapse",
+  "43 قتيلاً في انهيار منجم للذهب في السودان"]) assert.ok(!fits(t, true), "an accident, not the war: " + t);
+assert.ok(fits("Drone strike causes gold mine collapse in South Darfur, 12 killed", true), "a strike on a mine is the war");
+assert.ok(fits("Airstrikes kill 15 civilians in South Darfur localities, gold mines", true));
 console.log("conflict Sudan feeds ok");

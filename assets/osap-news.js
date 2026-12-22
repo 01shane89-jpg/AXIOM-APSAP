@@ -21,6 +21,10 @@
      Relevance is a ranking of the source headlines only (words in the English headline, the whole phrase, data set words,
      the outlet's own feed over a search result, how many outlets carry it, how new it is), never a judgment that it is true.
      The sort is remembered on this device; filters last for the session.
+   - Subscription sites (owner 2026-12-22, a search gave only a Washington Post link he could not read): a headline whose link is on
+     a site that asks most readers for a subscription is marked "May need a subscription", and under it are listed up to ALTS other
+     outlets whose headline looks like the same story (assets/osap-readable.js: headline words only, within 48 hours), English
+     headlines first, with a web search for the same story. A folded repeat leads with a copy on an open site when there is one.
    - More: a link to the same words in Bing News, for reporting the pool does not hold. It leaves the app.
    Only news that matters to an analyst or a security team is in the pool (tools/relevance.json).
    Every line is a source's headline with its outlet, time and link, not a verified report. */
@@ -172,7 +176,10 @@
     list.forEach(function (x) {
       var l = x.r[5] || "", k = hkey(x), g = by[k] || (l && links[l]);
       if (g) {
-        g.n++; if (x.r[4] && g.outs.indexOf(x.r[4]) < 0) g.outs.push(x.r[4]);
+        g.n++;
+        /* a copy on an open site leads over one on a subscription site */
+        if (gated(g.r[5]) && !gated(l)) { g.r = x.r; g.ms = dms(x); g.outs = [x.r[4]].concat(g.outs.filter(function (o) { return o !== x.r[4]; })); }
+        else if (x.r[4] && g.outs.indexOf(x.r[4]) < 0) g.outs.push(x.r[4]);
         x.ccs.forEach(function (c) { if (g.ccs.indexOf(c) < 0) g.ccs.push(c); });
         x.tp.forEach(function (t) { if (t && g.tp.indexOf(t) < 0) g.tp.push(t); });
         if (l) links[l] = g; by[k] = g; return;
@@ -182,6 +189,8 @@
     });
     return out;
   }
+  function RD() { return window.OSAP_READABLE; }
+  function gated(u) { return !!(RD() && RD().gated(u)); }
   function isSearch(x) { return String(x.r[7] || "").indexOf("s") >= 0; }
   function passes(x, skip) {
     var fl = String(x.r[7] || "");
@@ -201,6 +210,7 @@
     for (var j = 0; j < tws.length && hit < 3; j++) if (tws[j].test(t)) hit++;
     s += hit;
     if (!isSearch(x)) s += 1;
+    if (!gated(x.r[5])) s += 1;   /* a page anyone can open, before one behind a subscription */
     if (x.outs && x.outs.length > 1) s += Math.min(2, (x.outs.length - 1) * 0.5);
     var age = (Date.now() - dms(x)) / 864e5;
     s -= isFinite(age) ? Math.max(0, Math.min(age, 30)) * 0.4 : 12;
@@ -215,6 +225,39 @@
     var sc = list.map(function (x, i) { return { x: x, s: relScore(x, terms, ph, tws), i: i }; });
     sc.sort(function (a, b) { return b.s - a.s || a.i - b.i; });
     return sc.map(function (o) { return o.x; });
+  }
+  /* ---------- the same story at outlets anyone can open, for the subscription-site rows on screen ----------
+     Worked out after the list is drawn and in short slices, so typing and scrolling never wait for it; the rows then fill in. */
+  var ALTS = 3, SLICE = 12, Q = { key: "", m: null, pos: 0, t: 0 };
+  function altsFor(list) {
+    var t = list.filter(function (x) { return gated(x.r[5]); }), key = t.map(function (x) { return x.r[5]; }).sort().join(" ");
+    if (key !== Q.key) {
+      Q.key = key; Q.pos = 0;
+      Q.m = t.length ? RD().matcher(t.map(function (x) { return { id: x.r[5], title: txt(x.r[2]), link: x.r[5], ms: dms(x) }; })) : null;
+    }
+    if (Q.m && !S.busy && Q.pos < S.rows.length && !Q.t) Q.t = setTimeout(altStep, 30);
+  }
+  function altStep() {
+    Q.t = 0; if (!Q.m || S.busy) return;   /* the draw after the next day of the index arrives starts it again */
+    var end = Date.now() + SLICE;
+    do { for (var i = 0; i < 200 && Q.pos < S.rows.length; i++, Q.pos++) { var x = S.rows[Q.pos]; Q.m.scan(x, txt(x.r[2]), x.r[5], dms(x)); } }
+    while (Q.pos < S.rows.length && Date.now() < end);
+    if (Q.pos < S.rows.length) Q.t = setTimeout(altStep, 0); else draw();
+  }
+  function altHtml(x) {
+    if (!Q.m) return "";
+    var web = '<a class="nqaltw" href="https://www.bing.com/news/search?q=' + encodeURIComponent(txt(x.r[2]).trim().slice(0, 160)) +
+      '" target="_blank" rel="noopener noreferrer">Look for this story on the web ↗</a>';
+    if (Q.pos < S.rows.length) return '<div class="nqalt"><p class="nqaltl">Looking for other outlets on this story…</p>' + web + "</div>";
+    var tr = function (h) { return String(h.row.r[7] || "").indexOf("m") >= 0; }, f = Q.m.found(x.r[5]);
+    f = f.filter(function (h) { return !tr(h); }).concat(f.filter(tr));   /* English pages first, each group best match first */
+    if (!f.length) return '<div class="nqalt"><p class="nqaltl">No matching headline from another outlet in the days searched.</p>' + web + "</div>";
+    return '<div class="nqalt"><p class="nqaltl" title="Matched by headline words within 48 hours; not checked by a person">Looks like the same story at other outlets' +
+      (f.length > ALTS ? " (" + ALTS + " of " + f.length + ")" : "") + ":</p>" + f.slice(0, ALTS).map(function (h) {
+      var r = h.row.r;
+      return '<a class="nqalta" href="' + esc(safeUrl(r[5])) + '" target="_blank" rel="noopener noreferrer"><b>' + esc(r[4]) + "</b> " + esc(txt(r[2])) +
+        (tr(h) ? ' <span class="nqalso">(translated headline)</span>' : "") + (String(r[7] || "").indexOf("g") >= 0 ? ' <span class="nqalso">(state media)</span>' : "") + "</a>";
+    }).join("") + web + "</div>";
   }
   function webUrl() {
     var q = S.q.trim();
@@ -240,7 +283,7 @@
   function watchName() { var t = topicOf(); return [t ? t.name : "", S.q.trim()].filter(Boolean).join(" ").slice(0, 40); }
   function canWatch() { return S.cc && S.cc !== "ww" && window.OSAP_WATCH && window.OSAP_WATCH.openWords && window.OSAP_WATCH.country === S.cc; }
   function row(x, all) {
-    var r = x.r, url = safeUrl(r[5]), w = when(r[1]), fl = r[7] || "";
+    var r = x.r, url = safeUrl(r[5]), w = when(r[1]), fl = r[7] || "", sub = gated(r[5]);
     /* the countries it is filed under: all of them when searching every country, else only the others it names */
     var where = (all ? x.ccs : x.ccs.filter(function (c) { return c !== S.cc; })).slice(0, 3).map(cName);
     return '<article class="nqrow"><a class="nqh" href="' + esc(url) + '" target="_blank" rel="noopener noreferrer">' + esc(txt(r[2])) + "</a>" +
@@ -249,7 +292,9 @@
       '<span class="nqsub">' + esc(r[4]) + also(x) + (where.length && !all ? " · " + esc(where.join(", ")) : "") + " · " + esc(w.txt) + "</span>" +
       '<span class="nqtags">' + (all ? where.map(function (c) { return '<span class="tdtag nqcctag">' + esc(c) + "</span>"; }).join("") : "") +
       '<span class="tdtag unv">' + (fl.indexOf("s") >= 0 ? "News search result" : "Unverified report") + "</span>" +
-      (fl.indexOf("g") >= 0 ? '<span class="tdtag claim">State media</span>' : "") + (fl.indexOf("m") >= 0 ? '<span class="tdtag mt">Machine translated</span>' : "") + "</span></article>";
+      (fl.indexOf("g") >= 0 ? '<span class="tdtag claim">State media</span>' : "") + (fl.indexOf("m") >= 0 ? '<span class="tdtag mt">Machine translated</span>' : "") +
+      (sub ? '<span class="tdtag nqsubt" title="This site asks most readers for a subscription; some let a few articles through">May need a subscription</span>' : "") + "</span>" +
+      (sub ? altHtml(x) : "") + "</article>";
   }
   /* a folded line names the other outlets that carry the same headline (or says how often one outlet filed it) */
   function also(x) {
@@ -394,6 +439,7 @@
   function draw0() {
     if (!S.el) return;
     var box = S.el.querySelector(".nqres"); if (!box) return;
+    if (Q.t) { clearTimeout(Q.t); Q.t = 0; }
     var R0 = results(), h = "", total = S.man ? counted(S.days.length) : 0, done = S.man ? counted(S.loaded) : 0;
     if (R0 === null) {
       drawBar(null, 0);
@@ -420,6 +466,7 @@
     if (S.man && S.man.relevance && S.man.relevance.left_out) h += '<p class="nqnote">Only security, politics, crime, disaster, health and economic news is searched: ' +
       S.man.relevance.left_out.toLocaleString() + " sport, celebrity and lifestyle headlines of the last " + total + " days are left out (they stay in Local news).</p>";
     var left = S.shown;
+    altsFor(R.slice(0, left).concat((wide || []).slice(0, Math.max(0, left - R.length))));
     R.slice(0, left).forEach(function (x) { h += row(x, W() === "all"); });
     left -= Math.min(left, R.length);
     if (wide && wide.length) {
@@ -535,7 +582,10 @@
     ".nqopts{display:flex;flex-wrap:wrap;gap:6px}.nqsheet .nqopts button{font:inherit;font-size:13px;min-height:40px;padding:3px 12px;border:1px solid var(--line);border-radius:20px;background:transparent;color:var(--ink);cursor:pointer}" +
     ".nqsheet .nqopts button[aria-pressed=true]{background:var(--ink);color:var(--surface);border-color:var(--ink)}.nqsheet .nqopts button:disabled{opacity:.45;cursor:not-allowed}" +
     ".nqn{font-size:11.5px;opacity:.75;margin-left:2px}.nqsfoot{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;border-top:1px solid var(--line-soft,var(--line));padding-top:10px;position:sticky;bottom:0;z-index:2;background:var(--surface);margin:0 -12px -10px;padding:10px 12px calc(10px + env(safe-area-inset-bottom,0px));border-radius:0 0 10px 10px}" +
-    ".nqsfoot .tdmap{min-height:44px}.nqalso{color:var(--muted)}";
+    ".nqsfoot .tdmap{min-height:44px}.nqalso{color:var(--muted)}" +
+    ".nqsubt{font-weight:600}.nqalt{margin:4px 0 2px;padding:2px 0 2px 10px;border-left:3px solid var(--line);font-size:13.5px;line-height:1.4}.nqaltl{margin:0;font-size:12.5px;color:var(--muted)}" +
+    ".nqalta,.nqaltw{display:block;padding:5px 0;color:var(--ink);text-decoration:none;overflow-wrap:anywhere}.nqalta:hover,.nqaltw:hover{text-decoration:underline}.nqaltw{color:var(--accent,var(--ink))}" +
+    "@media (pointer:coarse){.nqalta,.nqaltw{padding:10px 0;min-height:40px;box-sizing:border-box}}";
   var st = document.createElement("style"); st.textContent = CSS; document.head.appendChild(st);
   /* open a data set's headlines from elsewhere on Today (assets/osap-asiasec.js): where "all" searches every country */
   function pick(topic, where) {
