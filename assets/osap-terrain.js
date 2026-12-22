@@ -1062,6 +1062,7 @@
 
   /* ---------- the long-press ring's Terrain list ---------- */
   function menu(P) {
+    if (W.OSAP_TIER && W.OSAP_TIER.tool && !W.OSAP_TIER.tool("terrain")) return;
     var extra = (W.OSAP_TERRAIN_TOOLS || []).filter(function (t) { return t && t.id && t.label && typeof t.run === "function"; });
     var h = '<div class="vsmenu" data-keep-pop><div class="h">Terrain</div><button type="button" data-vm="vs">Viewshed from here</button><button type="button" data-vm="rv">Reverse viewshed to here</button>' +
       '<button type="button" data-vm="lo">Line of sight from here</button><button type="button" data-vm="el">Elevation here</button>' +
@@ -1268,7 +1269,7 @@
   drawSaved(); setTimeout(paintList, 0);
 
   /* ---------- open, close, API ---------- */
-  function open() { ensure(); if (S.mode === "los") drawLinePts(); else drawObserver(); render(); chip(); }
+  function open() { if (W.OSAP_TIER && W.OSAP_TIER.tool && !W.OSAP_TIER.tool("terrain")) return; ensure(); if (S.mode === "los") drawLinePts(); else drawObserver(); render(); chip(); }
   function close() { pickEnd(); RUN++; if (ac) ac.abort(); engineCancel(); ST.busy = ""; if (el) el.hidden = true; chip(); }
   /* Esc: stop picking a point, otherwise close the panel (what it drew stays, with the bar to clear it) */
   D.addEventListener("keydown", function (e) {
@@ -1283,6 +1284,7 @@
   function losFrom(P) { if (S.mode !== "los") setMode("los"); open(); lineReset([[P[0], P[1]]]); render(); pickStart("pickB"); }
   /* a line or path (Measure's Profile): two points give A to B, more give the elevation profile along the path */
   function line(pts) {
+    if (W.OSAP_TIER && W.OSAP_TIER.tool && !W.OSAP_TIER.tool("terrain")) return;
     pts = (pts || []).filter(function (p) { return p && p.length >= 2; });
     if (pts.length < 2) return;
     if (S.mode !== "los") setMode("los"); open(); pickEnd(); lineReset(pts); render(); return calcLine();

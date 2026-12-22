@@ -327,7 +327,7 @@
   var WHAT = {
     free: "The map for every country, search, weather, warnings, floods, earthquakes and storms, headline news with source links, one full reporting trail a day, and Protected mode.",
     mid: "Everything in Free, plus the claim ledger with its \"how many voices\" count, the reporting data sets (conflict, border, insurgency, crime, health, infrastructure, transport, social media), the map overlays, history, and Route, Area, Point, Watch and 3D.",
-    full: "Everything in Mid, plus the news archive back to April 2013, Med plan, Evac and Comms planning, push alerts to your phone, My work, the Report builder (SITREP) and OSIR, AI area summaries and reports, daily and event summaries, claims and captures, and the crisis-response reference data (embassies, airports, seaports, hospitals and crossings).",
+    full: "Everything in Mid, plus the news archive back to April 2013, Med plan, Evac and Comms planning, the landing zone finder, terrain analysis, push alerts to your phone, My work, the Report builder (SITREP) and OSIR, AI area summaries and reports, daily and event summaries, claims and captures, and the crisis-response reference data (embassies, airports, seaports, hospitals and crossings).",
   };
   function render() {
     if (!BOX || BOX.hidden) return;
@@ -1587,6 +1587,8 @@
        Route panel and the DZSO and Dive sheets opened Mid and Full tools without the plan). A door calls this with the tool's
        toolbar id (tools/tiers.mjs TOOLS) before it opens the tool: true when this plan has it (and off the Netlify site, where there
        is no paywall), else false and the plans sheet opens naming the plan (quiet: no sheet). A sign only, like every lock here. */
+    /* a planning tool the menus leave out for everyone but the owner (tools/tiers.mjs MENU_HIDDEN); false where there is no paywall */
+    menuHidden: function (k) { return !!(CFG && !CFG.owner && (CFG.rules.menuHidden || []).indexOf(k) >= 0); },
     tool: function (k, quiet) { var n = needTool(k); if (!locked(n)) return true; if (!quiet) open("plans", "That needs the " + name(n) + " plan."); return false; },
   };
   if (D.readyState === "loading") D.addEventListener("DOMContentLoaded", start); else start();
