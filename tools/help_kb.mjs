@@ -449,7 +449,7 @@ export const KB = {
     "Reports",
     "My work"
    ],
-   "text": "Tap Reports for every report OSAP makes: country brief, country report, daily summary, weather brief, 5-day weather chart and detailed weather, night illumination, timeline report, area summary, medical plan, route plan and situation report. A grayed entry says what to do first, for example Draw an area first or Plan a route first. Each report opens as a page with one Export PDF button. It opens the print dialog: choose Save as PDF and A4 or Letter. Every page carries the report's title, when it was exported (Zulu and local time), Page X of Y and, where any part is AI generated, a note saying so; source links stay clickable in the PDF. Intelligence brief (PowerPoint) : pick the country, a region (the whole country, one province or the drawn area), a topic and the dates, then Make PowerPoint. The deck is built on your device and downloads; nothing is sent anywhere. OSAP writes no judgments: the bottom line is a machine count, and every slide that needs one carries a red NEEDS ANALYST REVIEW box. OSIR (Open Source Intelligence Report) : a printable report in OSIR format, with every source and its SHA-256 fingerprint. Daily brief (PDF) and Area brief (PDF) make today's summary, or the last 24 hours inside the drawn area, as a PDF in one tap. TAK package : workspaces in My work , the Route tab, evacuation plans, the medical plan and landing zones can be saved as a TAK data package (.zip) that opens in ATAK and WinTAK, markers and areas included. The country brief ends with the country's Key dates : every holiday, election, religious date and anniversary of the past 7 and next 60 days, with its source."
+   "text": "Tap Reports for every report OSAP makes: country brief, country report, daily summary, weather brief, 5-day weather chart and detailed weather, night illumination, timeline report, area summary, medical plan, route plan and situation report. A grayed entry says what to do first, for example Draw an area first or Plan a route first. Each report opens as a page with one Export PDF button. It opens the print dialog: choose Save as PDF and A4 or Letter. Every page carries the report's title, when it was exported (Zulu and local time), Page X of Y and, where any part is AI generated, a note saying so; source links stay clickable in the PDF. Intelligence brief (PowerPoint) : pick the country, a region (the whole country, one province or the drawn area), a topic and the dates, then Make PowerPoint. The deck is built on your device and downloads; nothing is sent anywhere. OSAP writes no judgments: the bottom line is a machine count, and every slide that needs one carries a red NEEDS ANALYST REVIEW box. OSIR (Open Source Intelligence Report) : a printable report in OSIR format (Full plan), with every source and its SHA-256 fingerprint. Daily brief (PDF) and Area brief (PDF) make today's summary, or the last 24 hours inside the drawn area, as a PDF in one tap. TAK package : workspaces in My work , the Route tab, evacuation plans, the medical plan and landing zones can be saved as a TAK data package (.zip) that opens in ATAK and WinTAK, markers and areas included. The country brief ends with the country's Key dates : every holiday, election, religious date and anniversary of the past 7 and next 60 days, with its source."
   },
   {
    "id": "g:reports:1",
@@ -463,7 +463,7 @@ export const KB = {
     "Area",
     "My work"
    ],
-   "text": "Turns your clips into a finished SITREP. Open it from Reports , Report builder (SITREP). Sandbox : the open workspace's map snips and sources. Draw a box, circle or lasso with Area and pick Snip to report (in the Area menu or in Reports), or press Snip drawn area or Snip this view in the builder. Saved items from My work can be added as sources. A snip is data, not a screenshot: the area, the base map and every item inside it, each with its title, link, publisher, times, claim status and SHA-256 fingerprint. Its map is drawn with a north arrow, scale bar, a key that lists only the symbols shown, a lat/long grid, the as-of time and the base map credit. Re-render snips the same area with today's data as a new version and keeps the old one. New SITREP starts the product: header, BLUF, situation, key judgments (each with a likelihood word, a separate confidence level and citations), figures, gaps, outlook and numbered sources. Cite a source as [S1], a figure as [F1] and one item on it as [F1.I3]. Data statistics counts what the product cites: items, sources, dates and source types. QC check runs fixed rules as you write, with no AI. A block stops Export PDF unless you give a reason, which is printed in the product; warnings must be acknowledged. Each export is a numbered version with its SHA-256 in the QC annex. Nothing in the builder changes a report, a claim status or a grade. A snip is a reference, not evidence."
+   "text": "Turns your clips into a finished SITREP (Full plan). Open it from Reports , Report builder (SITREP). Sandbox : the open workspace's map snips and sources. Draw a box, circle or lasso with Area and pick Snip to report (in the Area menu or in Reports), or press Snip drawn area or Snip this view in the builder. Saved items from My work can be added as sources. A snip is data, not a screenshot: the area, the base map and every item inside it, each with its title, link, publisher, times, claim status and SHA-256 fingerprint. Its map is drawn with a north arrow, scale bar, a key that lists only the symbols shown, a lat/long grid, the as-of time and the base map credit. Re-render snips the same area with today's data as a new version and keeps the old one. New SITREP starts the product: header, BLUF, situation, key judgments (each with a likelihood word, a separate confidence level and citations), figures, gaps, outlook and numbered sources. Cite a source as [S1], a figure as [F1] and one item on it as [F1.I3]. Data statistics counts what the product cites: items, sources, dates and source types. QC check runs fixed rules as you write, with no AI. A block stops Export PDF unless you give a reason, which is printed in the product; warnings must be acknowledged. Each export is a numbered version with its SHA-256 in the QC annex. Nothing in the builder changes a report, a claim status or a grade. A snip is a reference, not evidence."
   },
   {
    "id": "g:settings:0",
@@ -811,13 +811,13 @@ export const KB = {
   {
    "id": "f:news-timeline",
    "src": "feature",
-   "title": "Master timeline and Alerts tab",
+   "title": "Timeline and Alerts tab",
    "area": "News and reports",
    "tier": "free",
    "tools": [
     "Reports"
    ],
-   "text": "Master timeline and Alerts tab. Where: Reports list > Timeline, Alerts."
+   "text": "Timeline and Alerts tab. Where: Reports list > Timeline, Alerts."
   },
   {
    "id": "f:news-detail",
@@ -874,6 +874,37 @@ export const KB = {
    "tier": "full",
    "tools": [],
    "text": "Claim ledger and source traceability. Where: Report details > Source traceability."
+  },
+  {
+   "id": "f:news-godeeper",
+   "src": "feature",
+   "title": "Go deeper (a story in layers, connections)",
+   "area": "News and reports",
+   "tier": "mid",
+   "tools": [
+    "Today"
+   ],
+   "text": "Go deeper (a story in layers, connections). Where: Today > Story coverage > a story; or Report details > Part of a story."
+  },
+  {
+   "id": "f:news-sharetrail",
+   "src": "feature",
+   "title": "Share this trail (story trail picture)",
+   "area": "News and reports",
+   "tier": "mid",
+   "tools": [],
+   "text": "Share this trail (story trail picture). Where: Go deeper > Share this trail."
+  },
+  {
+   "id": "f:news-replevel",
+   "src": "feature",
+   "title": "Reporting level (spikes against normal)",
+   "area": "News and reports",
+   "tier": "mid",
+   "tools": [
+    "Today"
+   ],
+   "text": "Reporting level (spikes against normal). Where: Today > Reporting level, under the daily summary."
   },
   {
    "id": "f:news-daily",
@@ -980,13 +1011,13 @@ export const KB = {
   {
    "id": "f:tabs-et",
    "src": "feature",
-   "title": "ET tab (UFO/UAP reports)",
+   "title": "UFO and UAP reports",
    "area": "Data sets and tabs",
    "tier": "mid",
    "tools": [
     "Data sets"
    ],
-   "text": "ET tab (UFO/UAP reports). Where: Data sets > ET."
+   "text": "UFO and UAP reports. Where: Data sets > UFO and UAP reports."
   },
   {
    "id": "f:tabs-bills",
@@ -1004,9 +1035,9 @@ export const KB = {
    "area": "Data sets and tabs",
    "tier": "mid",
    "tools": [
-    "Data sets"
+    "Today"
    ],
-   "text": "Economy and trade data. Where: Data sets > Economy."
+   "text": "Economy and trade data. Where: Today > pick a country > Economy."
   },
   {
    "id": "f:tabs-risk",
@@ -1088,6 +1119,15 @@ export const KB = {
    "text": "Resizable, dockable and floating side panels (computer). Where: Grip on a side panel."
   },
   {
+   "id": "f:map-deskleft",
+   "src": "feature",
+   "title": "Left column on a computer (folder tree, Map layers, Data sets)",
+   "area": "Map screen",
+   "tier": "free",
+   "tools": [],
+   "text": "Left column on a computer (folder tree, Map layers, Data sets). Where: Any map screen 1200 px wide or more (not on phones)."
+  },
+  {
    "id": "f:map-symbols",
    "src": "feature",
    "title": "NATO 2525D symbols and event pins",
@@ -1165,9 +1205,11 @@ export const KB = {
    "area": "Weather and hazards",
    "tier": "mid",
    "tools": [
-    "Weather"
+    "Weather",
+    "Area",
+    "Plans"
    ],
-   "text": "Airport weather (METAR/TAF). Where: Weather > Airports."
+   "text": "Airport weather (METAR/TAF). Where: Plans > Weather brief (or Area > Weather brief), Observed now."
   },
   {
    "id": "f:wx-flood",
@@ -1267,17 +1309,6 @@ export const KB = {
     "Overlays"
    ],
    "text": "Drones and drone reporting. Where: Overlays > Drones."
-  },
-  {
-   "id": "f:ov-transit",
-   "src": "feature",
-   "title": "Live public transport (buses, trains, ferries)",
-   "area": "Overlays",
-   "tier": "mid",
-   "tools": [
-    "Overlays"
-   ],
-   "text": "Live public transport (buses, trains, ferries). Where: Overlays > Transport."
   },
   {
    "id": "f:ov-cams",
@@ -1396,20 +1427,20 @@ export const KB = {
    "area": "Overlays",
    "tier": "mid",
    "tools": [
-    "Overlays"
+    "Today"
    ],
-   "text": "Your sky (satellites overhead). Where: Overlays > Space."
+   "text": "Your sky (satellites overhead). Where: Today > Tools > Your sky."
   },
   {
    "id": "f:ov-clear",
    "src": "feature",
-   "title": "Clear map and folded layer list",
+   "title": "Clear map",
    "area": "Overlays",
    "tier": "free",
    "tools": [
-    "Overlays"
+    "Data sets"
    ],
-   "text": "Clear map and folded layer list. Where: Overlays > Clear map."
+   "text": "Clear map. Where: Data sets > Clear map."
   },
   {
    "id": "f:tool-measure",
@@ -1540,6 +1571,29 @@ export const KB = {
     "Point"
    ],
    "text": "Photo and video check (metadata, sun and shadow, frames). Where: Point > Check a photo or video."
+  },
+  {
+   "id": "f:tool-seenit",
+   "src": "feature",
+   "title": "Seen it before? (has this photo run before)",
+   "area": "Map tools",
+   "tier": "free",
+   "tools": [
+    "Today",
+    "Search"
+   ],
+   "text": "Seen it before? (has this photo run before). Where: Today > Tools > Seen it before?; Search; Photo check > Seen it before?."
+  },
+  {
+   "id": "f:tool-skyline",
+   "src": "feature",
+   "title": "Skyline match (where the horizon fits the terrain)",
+   "area": "Map tools",
+   "tier": "mid",
+   "tools": [
+    "Point"
+   ],
+   "text": "Skyline match (where the horizon fits the terrain). Where: Point > Check a photo or video > Skyline."
   },
   {
    "id": "f:tool-watch",

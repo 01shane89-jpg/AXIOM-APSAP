@@ -33,6 +33,9 @@ const doc = read("docs/LOCKED_FEATURES.md");
 ok(LOCKED_ASSETS.every((a) => doc.includes(path.basename(a))), "docs/LOCKED_FEATURES.md names every locked app file");
 ok(LOCKED.every((f) => Object.entries(f.live || {}).every(([b]) => doc.includes(b))), "and every locked live branch");
 ok(LOCKED.every((f) => (f.jobs || []).every((j) => fs.existsSync(j) && read(j).includes("seal_owner.mjs") && read(j).includes("secrets.OSAP_OWNER_KEY"))), "every locked job seals its output and opens its earlier state with the owner key");
+// the page writes locked app files in (index.html OSAP_LOCKED_TAG), never as plain tags the browser's look-ahead asks for signed out
+const idx = read("index.html");
+ok(LOCKED_ASSETS.every((a) => !idx.includes('<script src="' + a.replace(/^\//, "") + '"></script>')), "index.html has no plain script tag for a locked app file (OSAP_LOCKED_TAG writes them)");
 // nothing public asks GitHub for a locked file directly
 const scan = ["index.html", ...fs.readdirSync("assets").filter((f) => f.endsWith(".js")).map((f) => "assets/" + f)];
 const direct = [];
@@ -209,6 +212,9 @@ if (dataGate) {
   }
   const pr = await dataGate(req("/data/cnpresence/th.json", "owner"), {});
   ok(pr && pr.status === 200 && (await pr.text()) === GNSS, "the owner gets the presence data opened");
+  ok(lockedData("data/cnpresence/hand/ph.json"), "the hand-researched presence list is locked data");
+  const terr = fs.readdirSync("data/terrain").filter((f) => f.endsWith(".js") && /"presence(_note)?"\s*:/.test(fs.readFileSync(path.join("data/terrain", f), "utf8")));
+  ok(!terr.length, "no public terrain file carries a presence list: " + terr.join(", "));
   ok(lockedData("data/rupresence/vn.json") && lockedData("data/irpresence/index.json") && OWNER_ONLY.some((r) => r.test("/data/cnpresence/th.json")), "every presence folder is locked data the service worker never caches");
   const g = await dataGate(req("/data/live/gnss/latest.json", "owner"), {});
   ok(g && g.status === 200 && (await g.text()) === GNSS, "the owner gets the GPS interference data opened");

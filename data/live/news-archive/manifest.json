@@ -1,4 +1,4 @@
-{"schema":"osap-news-archive/1/manifest","rules":"newsarc-v1","collection":"osap","asof":"2026-12-20T00:30:49Z","first":"2026-09-28","last":"2026-11-21","n":1392561,"days":[
+{"schema":"osap-news-archive/1/manifest","rules":"newsarc-v1","collection":"osap","asof":"2026-12-21T00:33:40Z","first":"2026-09-28","last":"2026-11-22","n":1421474,"days":[
 {"d":"2026-09-28","n":5539,"sha256":"fa6c85f7216ba3a936ad0961e8981ef009c92d78c0bec28edecc858f69337432","bytes":587441,"archived_at":"2026-12-13T06:27:10Z","source":{"kind":"git-history","commit":"f0ff4b0b4906"},"tag":"newsarc-2026-09-28"},
 {"d":"2026-09-29","n":8556,"sha256":"e9e6db8a7f861f8295be4d876e214327ec84f57782a314066aad1e03af15fa51","bytes":947648,"archived_at":"2026-12-13T06:27:10Z","source":{"kind":"git-history","commit":"b563c84ac353"},"tag":"newsarc-2026-09-28"},
 {"d":"2026-09-30","n":10027,"sha256":"063f9c855ea5a4d99d27b24d94629ed4c6a44c886f4a176dd2d1e7486e2ba0b8","bytes":1156232,"archived_at":"2026-12-13T06:27:10Z","source":{"kind":"git-history","commit":"7a518a5e2543"},"tag":"newsarc-2026-09-28"},
@@ -53,5 +53,6 @@
 {"d":"2026-11-18","n":48752,"sha256":"f3c9df49c241be2a21b9a291ff53290da9f2b747101cf30a9363803a685611f5","bytes":6148125,"archived_at":"2026-12-17T00:02:02Z","source":{"kind":"news-index"},"tag":"newsarc-2026-11-18"},
 {"d":"2026-11-19","n":48915,"sha256":"5ae90b97daf1f0fd8a846cc99c0634799ad34e949ac024379c9c9114c8539636","bytes":6156304,"archived_at":"2026-12-18T00:47:43Z","source":{"kind":"news-index"},"tag":"newsarc-2026-11-19"},
 {"d":"2026-11-20","n":44570,"sha256":"0d4c2edd68918c6345fc8e30c5c46704550caf707713b97c0567747f49666588","bytes":5609500,"archived_at":"2026-12-19T00:11:32Z","source":{"kind":"news-index"},"tag":"newsarc-2026-11-20"},
-{"d":"2026-11-21","n":29824,"sha256":"2eb768d9a0f38c5a131f224aca867a4abbb8f4b2fae124fcc2ade5918bd1b025","bytes":3812958,"archived_at":"2026-12-20T00:17:17Z","source":{"kind":"news-index"},"tag":"newsarc-2026-11-21"}
+{"d":"2026-11-21","n":29824,"sha256":"2eb768d9a0f38c5a131f224aca867a4abbb8f4b2fae124fcc2ade5918bd1b025","bytes":3812958,"archived_at":"2026-12-20T00:17:17Z","source":{"kind":"news-index"},"tag":"newsarc-2026-11-21"},
+{"d":"2026-11-22","n":28913,"sha256":"59c9e6b4f412d4034a8cb53c8170699aa78560a824de93efcb17d6e7f0227a78","bytes":3673439,"archived_at":"2026-12-21T00:15:01Z","source":{"kind":"news-index"},"tag":"newsarc-2026-11-22"}
 ]}

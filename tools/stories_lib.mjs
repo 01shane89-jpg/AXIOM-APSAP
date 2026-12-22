@@ -12,6 +12,7 @@
 import crypto from "node:crypto";
 import { words, unent } from "./daily_lib.mjs";
 import { buildThreads } from "./threads_lib.mjs";
+import { voices } from "./voices_lib.mjs";
 
 export const SCHEMA = "osap-stories/1";
 export const HOURS = 72, MAX_STORIES = 40, MAX_BLIND = 15, MIN_BLIND = 3;
@@ -172,6 +173,10 @@ function near(lead, side) {
 }
 
 /** Build one country's stories. reps: reports filed under or naming cc; book: outletBook(); named(text) -> country ids in text. */
+function vOf(src, facts) {
+  const v = voices(src.map((r) => ({ outlet: r.outlet, kind: r.kind, ms: r.ms, link: r.link, title: r.title })), facts || null);
+  return { v: v.n, vs: v.st };
+}
 export function buildCountry(cc, reps, book, named, opt = {}) {
   const end = opt.end || Date.now(), from = end - (opt.hours || HOURS) * 36e5;
   const ms = (d) => Date.parse(String(d).slice(0, 16) + "Z");
@@ -215,6 +220,9 @@ export function buildCountry(cc, reps, book, named, opt = {}) {
     const links = src.map((r) => r.link).sort();
     out.push({ id: sha(links.join("\n")).slice(0, 12), t: lead.title, u: lead.link, s: lead.outlet, d0: g.items[0].date, d: g.items[g.items.length - 1].date,
       n: src.length, k, o, b, fp: sha(JSON.stringify(links)),
+      // how many separate voices can sit behind those outlets (tools/voices_lib.mjs, an upper bound): v = at most this many,
+      // vs of them state media. Today's coverage bar shows it beside the outlet count (owner 2026-12-21, Today step two).
+      ...vOf(src, opt.facts),
       // [outlet, kind, home, outlet's country, date, link, its headline, machine translated 1/0, country inferred 1/0]
       src: src.sort((a, b2) => (a.ms - b2.ms)).map((r) => [r.outlet, r.kind, r.home, r.occ || "", r.date, r.link, r.title, /m/.test(r.flags) ? 1 : 0, r.how === "inferred" ? 1 : 0]) });
   }

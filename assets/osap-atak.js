@@ -241,7 +241,7 @@
     else if (k === "area") {
       var has = areaOn();
       /* the area tools are always listed, so they can be found before anything is drawn; picking one with no shape asks for the shape first */
-      popOpen(b, [["lasso", "Lasso"], ["poly", "Polygon"], ["circle", "Circle"], ["rect", "Square"], null, ["sum", "Summarize area"]].concat((W.OSAP_AREA_TOOLS || []).filter(function (x) { return x.id !== "med"; }).map(function (x) { return [x.id, x.label]; }),
+      popOpen(b, [["lasso", "Lasso"], ["poly", "Polygon"], ["circle", "Circle"], ["rect", "Square"], null, ["sum", "Summarize area"]].concat((W.OSAP_AREA_TOOLS || []).filter(function (x) { return x.id !== "med" && !x.point; }).map(function (x) { return [x.id, x.label]; }),
         has ? [null, ["edit", "Edit shape"], ["save", "Save shape (or NAI/TAI)"], ["clear", "Delete shape"]] : []));
     }
     else if (k === "medplan") {
@@ -419,7 +419,7 @@
     /* a picture of the map with the grid, Zulu and local time and the map credits under it (assets/osap-mapshot.js) */
     '<button type="button" class="atk-ic" data-sb="shot" title="Save a picture of the map" aria-label="Save a picture of the map">' + I.cam + "</button>" +
     /* the local time and military zone letter at that grid, beside Zulu (assets/osap-zonetime.js) */
-    '<span class="atk-tm" hidden><b class="atk-lt"></b><span class="atk-zt"></span></span>' +
+    '<span class="atk-tm" hidden><b class="atk-lt"></b><span class="atk-off"></span><span class="atk-zt"></span></span>' +
     '<span class="atk-me" hidden><b class="atk-k">Me</b> <span class="atk-mv"></span></span>' +
     '<button type="button" class="atk-ic atk-lock" data-sb="lock" aria-pressed="false" title="Lock the map on my position" aria-label="Lock the map on my position">' + I.lock + "</button>";
   L.DomEvent.disableClickPropagation(strip); L.DomEvent.disableScrollPropagation(strip);
@@ -444,7 +444,7 @@
     if (h) strip.querySelector(".atk-mv").textContent = fmtPt(h.lat, h.lon) + (h.acc ? " ±" + (h.acc >= 1000 ? (h.acc / 1000).toFixed(1) + " km" : Math.round(h.acc) + " m") : "");
     var lk = strip.querySelector(".atk-lock"); lk.setAttribute("aria-pressed", String(locked)); lk.classList.toggle("on", locked);
   }
-  /* "22:04G 15:04Z": the local clock at the grid with its zone letter, then Zulu. At a point on UTC itself, Zulu alone.
+  /* "22:04G UTC+7 15:04Z": the local clock at the grid with its zone letter, then Zulu. At a point on UTC itself, Zulu alone.
      The tooltip gives the offset and how the zone was found (time zone map, or nautical zone at sea). */
   function paintTime(p) {
     var T = W.OSAP_ZTIME, el = strip.querySelector(".atk-tm");
@@ -453,6 +453,9 @@
     el.hidden = false;
     lt.hidden = c.utc === "UTC";
     lt.textContent = c.local;
+    /* the UTC offset beside the zone letter, "12:01G UTC+7 05:01Z" (owner 21 Oct: a time zone indicator, "UTC +/- also");
+       a zone with no letter already shows its offset in the local time, and a point on UTC shows Zulu alone */
+    var off = el.querySelector(".atk-off"); off.textContent = c.letter && c.utc !== "UTC" ? c.utc : ""; off.hidden = !off.textContent;
     el.querySelector(".atk-zt").textContent = c.zulu;
     el.title = c.why + ": " + (c.letter ? c.letter + " (" + c.utc + ")" : c.utc) + (c.day ? ", " + (c.day > 0 ? "the day after" : "the day before") + " the UTC date" : "") + ". Zulu = UTC.";
   }
@@ -595,6 +598,7 @@
      opts: { at: [lat, lon], how } sets the origin */
   var epeWait = null;
   function epeGo(opts) {
+    if (W.OSAP_TIER && W.OSAP_TIER.tool && !W.OSAP_TIER.tool("evac")) return;
     function go(E) { E.open(opts || {}); setTimeout(paintTools, 60); }
     if (W.OSAP_EPE) { go(W.OSAP_EPE); return; }
     if (epeWait) { epeWait.push(go); return; } epeWait = [go];
@@ -719,7 +723,10 @@
     var f = ring.querySelector("[data-rk]"); if (f) f.focus({ preventScroll: true });
   }
   function ringClose() { ring.hidden = true; ringLL = null; if (ringMark) map.removeLayer(ringMark); }
+  /* the ring's actions that are paid tools: each asks the plan first (OSAP_TIER.tool), as their toolbar buttons do */
+  var RING_NEED = { route: "route", pin: "point", nai: "area", watch: "watch", medplan: "medplan", evac: "evac" };
   function act(k, ll) {
+    if (RING_NEED[k] && W.OSAP_TIER && W.OSAP_TIER.tool && !W.OSAP_TIER.tool(RING_NEED[k])) return;
     var P = [ll.lat, L.Util.wrapNum(ll.lng, [-180, 180], true)];
     if (k === "measure") { if (W.OSAP_MEASURE) { W.OSAP_MEASURE.on(true); W.OSAP_MEASURE.set([P], false); toast("Measuring from here: tap the next point"); setTimeout(paintTools, 30); } }
     else if (k === "route") { if (W.OSAP_ROUTE_SEED) W.OSAP_ROUTE_SEED([P]); }
@@ -947,7 +954,7 @@
     /* Weather shows the weather section of the Layers panel alone */
     "#atk-om[data-mode=weather] .atk-s-ov,#atk-om[data-mode=weather] #ml-panel>:not(#ml-extra),#atk-om[data-mode=weather] #ml-extra>:not(#ml-wx),#atk-om[data-mode=weather] #ml-wx>.mlh:first-child{display:none!important}" +
     "html.atak #map #atk-tools,html.atak #map #atk-bar{display:flex}#atk-tools,#atk-bar,#atk-cross,#atk-ring[hidden],#atk-om[hidden],#atk-pop[hidden]{display:none}" +
-    "@media (pointer:coarse){html.atak #map .leaflet-control-zoom{display:none}}" +
+    "html.phone.atak #map .leaflet-control-zoom{display:none}" +
     "html.atak #map .leaflet-bottom{bottom:30px}html.atak #map{-webkit-touch-callout:none}" +
     /* toolbar */
     "#atk-tools{position:absolute;right:0;top:0;z-index:1000;flex-direction:column;align-items:stretch;top:8px;right:8px;margin:0!important;background:rgba(20,24,28,.86);border-radius:10px;padding:3px;box-shadow:0 2px 10px rgba(0,0,0,.35);max-height:calc(100% - 46px);box-sizing:border-box;pointer-events:auto}" +
@@ -968,7 +975,7 @@
     "#atk-bar{position:absolute;left:0;right:0;bottom:0;z-index:1000;margin:0!important;height:30px;align-items:center;gap:2px;padding:0 4px 0 6px;background:rgba(20,24,28,.86);color:#e9eef2;font:12px/1 'IBM Plex Mono',ui-monospace,monospace;box-sizing:border-box;white-space:nowrap;overflow:hidden}" +
     "#atk-bar button{border:0;background:none;color:inherit;font:inherit;cursor:pointer;height:30px;padding:0 6px;border-radius:5px}#atk-bar button:hover{background:rgba(255,255,255,.1)}" +
     "#atk-bar .atk-pos{flex:0 1 auto;overflow:hidden;text-overflow:ellipsis;text-align:left}#atk-bar .atk-k{font:700 10px system-ui,sans-serif;text-transform:uppercase;letter-spacing:.06em;color:#8fd3e0;margin-right:2px}" +
-    "#atk-bar .atk-tm{flex:0 0 auto;padding:0 8px 0 4px;border-left:1px solid rgba(255,255,255,.18)}#atk-bar .atk-tm[hidden]{display:none}#atk-bar .atk-lt{font-weight:700;color:#ffd43b;margin-right:6px}" +
+    "#atk-bar .atk-tm{flex:0 0 auto;padding:0 8px 0 4px;border-left:1px solid rgba(255,255,255,.18)}#atk-bar .atk-tm[hidden]{display:none}#atk-bar .atk-lt{font-weight:700;color:#ffd43b;margin-right:6px}#atk-bar .atk-off{font-size:.86em;opacity:.8;margin-right:6px}#atk-bar .atk-off[hidden]{display:none}" +
     "#atk-bar .atk-me{flex:0 1 auto;overflow:hidden;text-overflow:ellipsis;margin-left:auto;padding-left:8px;border-left:1px solid rgba(255,255,255,.18)}#atk-bar .atk-me .atk-k{color:#74c0fc}" +
     "#atk-bar .atk-ic{display:flex;flex:0 0 auto;align-items:center;justify-content:center;width:34px;padding:0}#atk-bar .atk-ic svg{width:17px;height:17px}#atk-bar .atk-lock{margin-left:auto}#atk-bar .atk-me:not([hidden])+.atk-lock{margin-left:0}" +
     "#atk-bar .atk-lock.on{background:#1a73e8;color:#fff}" +

@@ -7,7 +7,7 @@
 export const PX_HOSTS = [
   // base maps and overlays
   "tile.openstreetmap.org", "tiles.openfreemap.org", "server.arcgisonline.com", "services.arcgisonline.com",
-  "clarity.maptiles.arcgis.com", "ibasemaps-api.arcgis.com", "basemaps-api.arcgis.com", "ic.imagery1.arcgis.com",
+  "clarity.maptiles.arcgis.com", "metadata.maptiles.arcgis.com", "ibasemaps-api.arcgis.com", "basemaps-api.arcgis.com", "ic.imagery1.arcgis.com",
   // the Esri maps drawn from the site's ArcGIS key (assets/osap-sold.js OSAP_ESRI_STYLE / OSAP_ESRI_STATIC): the style, its
   // plain-tile stand-in and the style's sprite on cdn.arcgis.com (missing until 2026-12-20, so in protected mode every Esri
   // map and the Hybrid labels were blank: owner, iPhone Safari, "ESRI maps are not loading")
@@ -27,10 +27,14 @@ export const PX_HOSTS = [
   // photo picture (Wikimedia), and the live layers read from this repository's live-* branches (air, radiation, aviation weather,
   // drones, picture prints)
   "planetarycomputer.microsoft.com", "cmr.earthdata.nasa.gov", "upload.wikimedia.org", "raw.githubusercontent.com",
+  // tree heights for Terrain analysis (assets/terrain/canopy.js): the Meta / WRI canopy height files, a bucket with no CORS,
+  // so every page (not only protected mode) reads them through the relay
+  "dataforgood-fb-data.s3.amazonaws.com",
 ];
 export const PX_PATHS = { "s3.amazonaws.com": "/elevation-tiles-prod/", "storage.googleapis.com": "/global-surface-water/", "maps.mail.ru": "/osm/tools/overpass/", "www.jma.go.jp": "/bosai/jmatile/",
   "planetarycomputer.microsoft.com": "/api/", "cmr.earthdata.nasa.gov": "/search/", "upload.wikimedia.org": "/wikipedia/commons/",
-  "raw.githubusercontent.com": "/01shane89-jpg/AXIOM-APSAP/", "cdn.arcgis.com": "/sharing/rest/content/items/" };
+  "raw.githubusercontent.com": "/01shane89-jpg/AXIOM-APSAP/", "cdn.arcgis.com": "/sharing/rest/content/items/",
+  "dataforgood-fb-data.s3.amazonaws.com": "/forests/v1/alsgedi_global_v6_float_epsg4326_v3_10deg/" };
 
 export function pxAllowed(u) {
   let url;

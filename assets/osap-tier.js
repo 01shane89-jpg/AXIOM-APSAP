@@ -322,9 +322,9 @@
 
   /* ---------- Settings > Plan and sign-in ---------- */
   var WHAT = {
-    free: "The map for every country, search, weather, warnings, floods, earthquakes and storms, and headline news with source links.",
-    mid: "Everything in Free, plus every reporting data set (conflict, border, insurgency, crime, health, infrastructure, transport, social media), every map overlay, history, and Route, Area, Point, Watch and 3D.",
-    full: "Everything in Mid, plus Med plan, Evac and Comms planning, push alerts to your phone, My work, AI area summaries and reports, daily and event summaries, claims and captures, and the crisis-response reference data (embassies, airports, seaports, hospitals and crossings).",
+    free: "The map for every country, search, weather, warnings, floods, earthquakes and storms, headline news with source links, one full reporting trail a day, and Protected mode.",
+    mid: "Everything in Free, plus the claim ledger with its \"how many voices\" count, the reporting data sets (conflict, border, insurgency, crime, health, infrastructure, transport, social media), the map overlays, history, and Route, Area, Point, Watch and 3D.",
+    full: "Everything in Mid, plus the news archive back to April 2013, Med plan, Evac and Comms planning, push alerts to your phone, My work, the Report builder (SITREP) and OSIR, AI area summaries and reports, daily and event summaries, claims and captures, and the crisis-response reference data (embassies, airports, seaports, hospitals and crossings).",
   };
   function render() {
     if (!BOX || BOX.hidden) return;
@@ -457,7 +457,7 @@
   var SORT_KEY = "osap.users.sort", PLAN_RANK = { full: 4, team: 3, mid: 2, free: 1 };
   var COLS = {
     users: [["email", "Email"], ["plan", "Plan"], ["lastSeen", "Last used"], ["lastSignIn", "Last sign-in"], ["joined", "Joined"], ["confirmed", "Confirmed"], ["terms", "Terms agreed"]],
-    codes: [["note", "For"], ["last4", "Code ends in"], ["made", "Made"], ["until", "Ends"], ["usedBy", "Used by"], ["state", "State"]]
+    codes: [["forEmail", "For"], ["note", "Note"], ["last4", "Code ends in"], ["made", "Made"], ["until", "Ends"], ["usedBy", "Used by"], ["state", "State"]]
   };
   var CODE_STATE = { "in use": 4, "not used yet": 3, ended: 2, off: 1 };
   function sortVal(t, k, r) {
@@ -467,7 +467,7 @@
       if (k === "confirmed") return r.confirmed ? 1 : 0;
       return r[k] || null; /* ISO times sort as text */
     }
-    if (k === "note" || k === "usedBy" || k === "last4") return String(r[k] || "").toLowerCase() || null;
+    if (k === "forEmail" || k === "note" || k === "usedBy" || k === "last4") return String(r[k] || "").toLowerCase() || null;
     if (k === "until") return r.until || "9999"; /* no end sorts as the latest end */
     if (k === "state") return CODE_STATE[r.state] || 0;
     return r[k] || null;
@@ -498,7 +498,7 @@
     if (!COLS[t] || !COLS[t].some(function (c) { return c[0] === k; })) return;
     var st = sortState(t);
     /* text columns start A to Z; dates, plans and states start newest or highest first */
-    var first = (k === "email" || k === "note" || k === "usedBy" || k === "last4") ? "asc" : "desc";
+    var first = (k === "email" || k === "forEmail" || k === "note" || k === "usedBy" || k === "last4") ? "asc" : "desc";
     UI.sort[t] = { k: k, d: st && st.k === k ? (st.d === "asc" ? "desc" : "asc") : first };
     lSet(SORT_KEY, UI.sort);
     render();
@@ -515,17 +515,25 @@
       }).join("") + "</tbody></table></div>" +
       '<div class="trbtns"><button type="button" class="refresh" data-tr="users">Refresh</button></div>' + codesHtml();
   }
+  /* the account a new code is for: only existing accounts from the Users list, never a typed email (owner 2026-10-27) */
+  function forHtml() {
+    var us = ((UI.users && UI.users.users) || []).filter(function (r) { return r.email && !r.owner; })
+      .sort(function (a, b) { return String(a.email).localeCompare(String(b.email)); });
+    if (!us.length) return '<form data-tr-form="mkcode"><p class="obs">No accounts to make a code for yet. Ask your tester to create an account, then press Refresh.</p>';
+    return '<form data-tr-form="mkcode"><label>Email it is for<select name="for" required><option value="">Pick an account</option>' +
+      us.map(function (r) { return '<option value="' + esc(r.email) + '">' + esc(r.email) + (r.confirmed ? "" : " (not confirmed yet)") + "</option>"; }).join("") + "</select></label>";
+  }
   /* beta tester codes: made here, shown once, each works for one account; turning one off takes Full away again */
   function codesHtml() {
-    var c = UI.codes, h = "<h3>Beta tester codes</h3><p>A code gives one account Full, until the end date you pick (or until you turn it off). The person signs in, then types the code in Settings &gt; Plan and sign-in.</p>" +
-      '<form data-tr-form="mkcode"><label>Who it is for (only you see this)<input name="note" maxlength="80" autocomplete="off"></label>' +
+    var c = UI.codes, h = "<h3>Beta tester codes</h3><p>A code gives one account Full, until the end date you pick (or until you turn it off). It works only for the account you pick, so the person creates an account first, then types the code in Settings &gt; Plan and sign-in.</p>" +
+      forHtml() + '<label>Note (optional, only you see this)<input name="note" maxlength="80" autocomplete="off"></label>' +
       '<label>Ends (leave empty for no end)<input type="date" name="until"></label><div class="trbtns"><button type="submit" class="refresh primary"' + (UI.busy ? " disabled" : "") + ">Make a code</button></div></form>";
     if (UI.newCode) h += '<div class="trnewcode"><p>New code, shown only now. Copy it and send it to your tester:</p><p><code>' + esc(UI.newCode) + '</code> <button type="button" class="refresh" data-tr="copy">Copy</button></p></div>';
     if (!c) return h + '<p class="obs">Loading the codes…</p>';
     if (!c.codes.length) return h + '<p class="obs">No codes yet.</p>';
     return h + '<div class="trusers"><table>' + headRow("codes", "<th></th>") + "<tbody>" +
       sorted("codes", c.codes).map(function (r) {
-        return "<tr><td>" + esc(r.note || "") + "</td><td>…" + esc(r.last4) + "</td><td>" + fmt(r.made) + "</td><td>" + (r.until ? esc(String(r.until).slice(0, 10)) : "no end") + "</td><td>" + esc(r.usedBy || "") +
+        return "<tr><td>" + esc(r.forEmail || "any account") + "</td><td>" + esc(r.note || "") + "</td><td>…" + esc(r.last4) + "</td><td>" + fmt(r.made) + "</td><td>" + (r.until ? esc(String(r.until).slice(0, 10)) : "no end") + "</td><td>" + esc(r.usedBy || "") +
           "</td><td>" + esc(r.state) + "</td><td>" + (r.state === "off" ? "" : '<button type="button" class="refresh" data-tr-off="' + esc(r.id) + '">Turn off</button>') + "</td></tr>";
       }).join("") + "</tbody></table></div>";
   }
@@ -589,7 +597,7 @@
       Q.shooting = false; if (r) { Q.shot = r.url; Q.lockedOut = r.lockedOut; }
       open("qa");
     });
-    if (!Q.feats) qaApi({ cmd: "features" }).then(function (j) { UI.qaFeats = Q.feats = j.features || []; render(); }, function () { Q.feats = []; render(); });
+    if (!Q.feats) qaApi({ cmd: "features" }).then(function (j) { UI.qaFeats = Q.feats = (j.features || []).filter(function (f) { return !f.retired; }); /* retired: left the app, kept on the list for old ticks */ render(); }, function () { Q.feats = []; render(); });
   }
   function qaHtml() {
     var Q = UI.qa || {}, c = Q.ctx || {}, dis = UI.busy ? " disabled" : "";
@@ -1186,11 +1194,15 @@
     /* the plan's data rules are kept for the next start (assets/osap-datagate.js), which then skips what the plan cannot open */
     return session().then(account).then(function (j) { CFG = j; if (W.OSAP_DATA) W.OSAP_DATA.save(j); draw(); return j; });
   }
+  /* the start right after signing in on the sign-in screen: the loading cover reads "Please wait while your data loads" and
+     stays up until the page's files are in, so the map does not fill in piece by piece (owner 2026-12-21; index.html, the
+     cover's script, reads and clears this mark) */
+  function firstOpen() { sSet("osap-first-open", "1"); }
   function signedIn(msg) {
     var was = isWall() || STARTED_OUT;
     return refreshPlan().then(function () {
       /* coming from the sign-in screen nothing has loaded yet: start again signed in */
-      if (was && CFG.signedIn) { UI.busy = true; say(msg + " Opening OSAP…"); setTimeout(function () { location.reload(); }, 600); return; }
+      if (was && CFG.signedIn) { UI.busy = true; say(msg + " Opening OSAP…"); firstOpen(); setTimeout(function () { location.reload(); }, 600); return; }
       var t = UI.after; UI.after = null; UI.mode = "plans"; UI.busy = false;
       if (t && rank(t) > rank(tier())) { say(msg); buy(t); return; }
       /* a plan already paid for: reload so the page loads that plan's data */
@@ -1237,7 +1249,7 @@
     }
     if (k === "mkcode") {
       UI.busy = true; UI.newCode = null; say("Making a code…");
-      codesApi({ make: { note: f.note.value, until: f.until.value } }).then(function (j) { UI.busy = false; UI.newCode = j.code; UI.msg = ""; loadCodes(); }).catch(fail);
+      codesApi({ make: { for: f.for ? f.for.value : "", note: f.note.value, until: f.until.value } }).then(function (j) { UI.busy = false; UI.newCode = j.code; UI.msg = ""; loadCodes(); }).catch(fail);
       return;
     }
     UI.busy = true; say(k === "signup" ? "Creating your account…" : k === "newpw" ? "Saving your password…" : "Signing in…");
@@ -1374,7 +1386,7 @@
     return jsonPost("/verify", { token: decodeURIComponent(m[2]), type: rec ? "recovery" : "signup" }).then(function (t) {
       if (!keep(t)) throw new Error("no token");
       markSignIn();
-      if (!rec && isWall()) { location.reload(); return true; }
+      if (!rec && isWall()) { firstOpen(); location.reload(); return true; }
       /* a reset link signs in for one purpose: the new password. Kept for this tab, so a reload asks again. */
       if (rec) { UI.recover = true; sSet(K_NEWPW, "1"); }
       return refreshPlan().catch(function () {}).then(function () { if (rec) open("newpw"); else open("plans", "Email confirmed. You are signed in."); return true; });
@@ -1544,6 +1556,11 @@
     need: function (f) { return (CFG && CFG.rules && CFG.rules.features && CFG.rules.features[f]) || null; },
     /* the plan a toolbar tool ("tool", its data-atk) or a data set ("set", its id) needs when this plan lacks it, else "" (osap-findall.js) */
     needs: function (kind, id) { var n = kind === "set" ? needSet(id) : needTool(id); return locked(n) ? n : ""; },
+    /* One lock for every door (audit 21 Dec 2026: the locks sat on the toolbar buttons only, so the long-press ring, Reports, the
+       Route panel and the DZSO and Dive sheets opened Mid and Full tools without the plan). A door calls this with the tool's
+       toolbar id (tools/tiers.mjs TOOLS) before it opens the tool: true when this plan has it (and off the Netlify site, where there
+       is no paywall), else false and the plans sheet opens naming the plan (quiet: no sheet). A sign only, like every lock here. */
+    tool: function (k, quiet) { var n = needTool(k); if (!locked(n)) return true; if (!quiet) open("plans", "That needs the " + name(n) + " plan."); return false; },
   };
   if (D.readyState === "loading") D.addEventListener("DOMContentLoaded", start); else start();
 })();

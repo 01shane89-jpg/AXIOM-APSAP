@@ -2673,7 +2673,12 @@
     map.on("moveend", function () { if (gridOn()) gridSoon(); if (ON.warn && LYR.warn) { map.removeLayer(LYR.warn); LYR.warn = warnLayer(opOf("warn", 0.8)).addTo(map); } });
     setInterval(function () { if (ON.radar && LYR.radar) { map.removeLayer(LYR.radar); LYR.radar = LBYK.radar.make(opOf("radar", 0.75)).addTo(map); } }, 10 * 60 * 1000);
     legendDraw();
-    W.OSAP_WX = { radarLayer: radarLayer, region: region, brief: openBrief, briefAt: briefAt, easy: openEasy, report: openReport, chart: openChart,
+    W.OSAP_WX = { radarLayer: radarLayer, region: region,
+      /* which weather layer a map picture belongs to ("radar", "ir", "temp" ...), for the Layers pane's stack (assets/osap-stack.js) */
+      layerOf: function (l) {
+        function inside(g) { if (g === l) return true; if (!g || !g.eachLayer || g === map) return false; var f = false; g.eachLayer(function (c) { if (!f && inside(c)) f = true; }); return f; }
+        for (var k in LYR) if (LYR[k] && inside(LYR[k])) return k; return null;
+      }, brief: openBrief, briefAt: briefAt, easy: openEasy, report: openReport, chart: openChart,
       /* for the Today card: the chosen province or spot (null for the whole country or a drawn area), the province list, and choosing one */
       placePoint: function (c) { var pl = place(c, lsGet("asap-area-" + c)); return pl.k === "reg" ? { name: pl.n, lat: pl.la, lon: pl.lo } : pl.k === "spot" ? { name: pl.name, lat: pl.lat, lon: pl.lon } : null; },
       regions: function (c, cb) { var l = regsFor(c); if (!l) loadRegs(c, cb); return l ? l.map(function (r) { return r[0]; }) : null; },

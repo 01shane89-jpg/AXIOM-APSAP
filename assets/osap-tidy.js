@@ -1,7 +1,7 @@
 /* AXIOM OSAP: a tidier screen (owner 2026-09-29: "remove any redundancy").
    - One place to choose what to see: the Overlays panel (Tools column). The tab menu at the top (phone) and the tab row
      (desktop) are gone from sight; they stay in the page because the rest of the app presses them. The header title names
-     the open view and opens Overlays when tapped.
+     the open view (a plain label since 2026-12-21; the Data sets button opens Data sets).
    - One country picker on every screen size: the phone's grouped menu replaces the desktop's rows of region buttons, and
      "Add a country to this map" is its last entry. The activity-dot explanation moves into the picker's tooltip.
    - Reports is one menu listing every report OSAP makes (assets/osap-reports.js), in place of a row of buttons. Settings is a
@@ -21,20 +21,15 @@
   function phone() { return root.classList.contains("phone"); }
   function press(sel) { var b = q(sel); if (b) { b.click(); return true; } return false; }
 
-  /* ---------- the view: Overlays is where it is chosen ---------- */
-  function openOverlays() {
-    if (press('#atk-tools [data-atk="datasets"]') && root.classList.contains("atak")) return;
-    var mb = q(".mlctl .mlbtn"); if (mb && mb.getAttribute("aria-expanded") !== "true") mb.click();
-  }
+  /* ---------- the view's name ---------- */
+  /* The header title is a plain label naming the open view (owner 2026-12-21: it was also a tap target with a caret that
+     opened Data sets, the same panel the Data sets toolbar button opens; one door is enough). The view's source line
+     folds into the title's tooltip, so the header stays one row on a desktop. */
   var title = q("#hdr-title");
   if (title) {
-    title.setAttribute("role", "button"); title.tabIndex = 0;
-    title.addEventListener("click", openOverlays);
-    /* the view's source line folds into the title's tooltip, so the header stays one row on a desktop */
     var src = q("#hdr-src");
-    var tip = function () { var t = src ? src.textContent.trim() : ""; title.title = (t ? "Sources: " + t + ". " : "") + "Tap to change what you see (opens Data sets)"; };
+    var tip = function () { var t = src ? src.textContent.trim() : ""; if (t) title.title = "Sources: " + t; else title.removeAttribute("title"); };
     tip(); if (src && W.MutationObserver) new MutationObserver(tip).observe(src, { childList: true, characterData: true, subtree: true });
-    title.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openOverlays(); } });
   }
 
   /* ---------- one country picker ---------- */
@@ -360,7 +355,6 @@
     "html.tidy #view-seg,html.tidy #ph-view,html.tidy #hdr-src,html.tidy #country-seg,html.tidy #credits-btn,html.tidy #brief-btn,html.tidy #report-btn,html.tidy #tlrep-btn{display:none!important}" +
     /* the data sets note (top of the list sheet): thumb-sized buttons */
     "html.phone.tidy .dshint button{min-height:40px}html.phone.tidy .dshint .dsx{min-width:40px}" +
-    "html.tidy #hdr-title{cursor:pointer}html.tidy #hdr-title::after{content:' \\25BE';font-size:.7em;color:var(--muted)}" +
     /* no flood line under the header; the list header loses its own read time and refresh */
     "html.tidy #hdr-live{display:none!important}html.tidy .rvhead .rvfresh{display:none!important}" +
     /* one country picker on the desktop too */
@@ -403,7 +397,7 @@
     "#tidy-pop [data-tp]{display:flex;flex-direction:column;align-items:flex-start;gap:1px;text-align:left;font:inherit;font-size:14px;background:none;border:0;border-radius:6px;padding:8px 10px;color:var(--ink);cursor:pointer;min-height:40px}" +
     "#tidy-pop [data-tp]:hover,#tidy-pop [data-tp]:focus-visible{background:var(--accent-soft,rgba(0,0,0,.06))}#tidy-pop [data-tp] span{font-size:12px;color:var(--muted)}" +
     "#tidy-pop .tplbl{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);padding:4px 10px 4px}#tidy-pop .tpset{display:flex;flex-direction:column;gap:6px}#tidy-pop #theme-seg{display:flex!important;margin:0 10px 4px}#tidy-pop{min-width:250px}" +
-    "#tidy-pop.tprep{box-sizing:border-box;max-height:calc(100vh - 16px);overflow:auto;display:block}#tidy-pop .tprg{break-inside:avoid;padding-bottom:4px}#tidy-pop .tprg [data-tp],#tidy-pop .tprg .tpoff{width:100%}" +
+    "#tidy-pop .tpplan{font:700 11px/1.5 inherit;font-style:normal;border:1px solid var(--line,#ccc);border-radius:8px;padding:0 6px;margin-left:4px;color:var(--muted)}#tidy-pop.tprep{box-sizing:border-box;max-height:calc(100vh - 16px);overflow:auto;display:block}#tidy-pop .tprg{break-inside:avoid;padding-bottom:4px}#tidy-pop .tprg [data-tp],#tidy-pop .tprg .tpoff{width:100%}" +
     "#tidy-pop .tpoff{display:flex;flex-direction:column;align-items:flex-start;gap:1px;text-align:left;font-size:14px;padding:8px 10px;min-height:40px;border-radius:6px;color:var(--muted)}#tidy-pop .tpoff b{font-weight:600}#tidy-pop .tpoff span{font-size:12px;font-style:italic}" +
     "@media (min-width:760px) and (min-height:500px){#tidy-pop.tprep{column-count:2;column-gap:8px;width:min(620px,calc(100vw - 16px))}}" +
     "#tidy-pop .tphd{font:700 12px/1.2 system-ui,-apple-system,sans-serif;color:var(--ink);padding:10px 10px 2px;margin-top:4px;border-top:1px solid var(--line)}#tidy-pop .tphd:first-child{border-top:0;margin-top:0;padding-top:4px}" +

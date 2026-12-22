@@ -29,6 +29,8 @@ ok(F.every((f) => f.area && f.name && f.where && f.check), "every feature has an
 const LOCKED_WORDS = /emitter|\brfi\b|triangulat|jamming|gps interference|gone quiet|dark.?ship|orbit|racetrack|planes in sentinel|nobody.s reporting|radar coverage|blind spot|nisar|l-band/i;
 ok(F.every((f) => !LOCKED_WORDS.test([f.id, f.name, f.where, f.check].join(" "))), "no owner-only locked feature is on the checklist");
 ok(F.every((f) => !LOCKED.some((l) => l.id === f.id)), "no checklist id is a locked feature id");
+ok(F.every((f) => !("retired" in f) || /^\d{4}-\d{2}-\d{2}$/.test(f.retired)), "a retired feature carries the date it left the app");
+for (const id of ["acct-signup", "tabs-et", "tabs-econ", "wx-metar", "ov-space", "ov-clear", "ov-transit", "news-claimtrail"]) ok(ids.includes(id), "published feature id kept: " + id);
 
 /* ---------- roles ---------- */
 const qaU = { id: "u-qa", email: "qa@x.io", confirmed_at: C, app_metadata: { roles: ["qa"] } };

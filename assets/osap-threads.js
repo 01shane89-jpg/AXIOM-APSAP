@@ -30,6 +30,7 @@
   };
   var ORDER = ["what", "why", "said", "impact", "next"];
   var KEY = "osap-thread-links";
+  var DAY = null, dayState = 0, dayWait = [];
   var files = {}, waiting = {}, box = null, trail = [], tab = "parts", nameSel = "";
 
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
@@ -66,13 +67,32 @@
     s.onload = s.onerror = function () {
       s.remove();
       var v = W.OSAP_THREADS;
-      files[cc] = v && v.cc === cc && Array.isArray(v.threads) ? v : 2;
+      files[cc] = v && v.cc === cc && Array.isArray(v.threads) ? v : DAY && DAY.cc === cc ? DAY : 2;
       W.OSAP_THREADS = prev && prev !== v ? prev : v;
       var l = waiting[cc] || []; waiting[cc] = [];
       l.forEach(function (fn) { try { fn(get(cc)); } catch (e) { setTimeout(function () { throw e; }); } });
     };
     D.head.appendChild(s);
   }
+  /* One full trail a day on the Free plan (tools/trail_day.mjs, owner 2026-12-21): data/live/trail-day.js holds one story's thread.
+     It stands in for its country's file, which the server refuses to Free, so Go deeper, the trail on the map and Share work on it
+     unchanged; every other story still needs Mid. Never loaded on a plan that has the threads. */
+  function planLocked() { var T = W.OSAP_TIER; return !!(T && T.on && T.on() && T.allows && !T.allows("mid")); }
+  function loadDay(done) {
+    if (dayState === 2 || !planLocked()) { if (done) done(DAY); return; }
+    if (done) dayWait.push(done);
+    if (dayState) return; dayState = 1;
+    var s = D.createElement("script"); s.src = "data/live/trail-day.js?t=" + Math.floor(Date.now() / 6e5); s.async = true;
+    s.onload = s.onerror = function () {
+      s.remove(); dayState = 2;
+      var v = W.OSAP_TRAIL_DAY;
+      if (v && /^[a-z]{2,3}$/.test(v.cc || "") && Array.isArray(v.threads) && v.threads.length === 1 && Array.isArray(v.threads[0].rows)) { DAY = v; if (!get(v.cc) && files[v.cc] !== 1) files[v.cc] = v; }
+      var l = dayWait; dayWait = []; l.forEach(function (fn) { fn(DAY); });
+    };
+    D.head.appendChild(s);
+  }
+  /** true when this plan lacks the trail: the threads are Mid, except the day's one */
+  function lockedFor(cc, id) { return planLocked() && !(DAY && DAY.cc === cc && DAY.threads[0].id === id); }
   function find(cc, id) { var f = get(cc); if (!f) return null; for (var i = 0; i < f.threads.length; i++) if (f.threads[i].id === id) return f.threads[i]; return null; }
   /** the thread holding a story (by any of its links), for a story card that wants a Go deeper button */
   function ofLinks(cc, links) {
@@ -279,7 +299,7 @@
     var top = trail[trail.length - 1], t = top && find(top.cc, top.id), f = top && get(top.cc);
     var p = box.querySelector(".thp"), body = "";
     if (!t) {
-      body = '<p class="thnote">' + (top && files[top.cc] === 1 ? "Loading…" : "This story is no longer in the last 72 hours of news, or its file could not be read.") + "</p>";
+      body = top && lockedFor(top.cc, top.id) ? '<p class="thnote">This story\'s trail is part of the Mid plan. The Free plan opens one full trail a day.</p>' : '<p class="thnote">' + (top && files[top.cc] === 1 ? "Loading…" : "This story is no longer in the last 72 hours of news, or its file could not be read.") + "</p>";
     } else if (tab === "parts") body = partsHtml(t);
     else if (tab === "dev") body = devHtml(t);
     else if (tab === "conn") body = connHtml(t, top.cc);
@@ -319,7 +339,8 @@
     else if (b.hasAttribute("data-thback")) { trail = trail.slice(0, +b.getAttribute("data-thback") + 1); tab = "parts"; nameSel = ""; render(); }
     else if (b.hasAttribute("data-thgo")) {
       var m = String(b.getAttribute("data-thgo")).split(":");
-      if (m.length === 2) { trail.push({ cc: m[0], id: m[1] }); tab = "parts"; nameSel = ""; render(); load(m[0], function () { render(); }); }
+      if (m.length === 2 && lockedFor(m[0], m[1])) { close(); W.OSAP_TIER.open(); }
+      else if (m.length === 2) { trail.push({ cc: m[0], id: m[1] }); tab = "parts"; nameSel = ""; render(); load(m[0], function () { render(); }); }
     } else if (b.hasAttribute("data-thmark") && top) {
       var li = b.closest("li"), link = li && li.getAttribute("data-link"), v = b.getAttribute("data-thmark");
       var cur = noteOf(top.cc + ":" + top.id, nameSel, link), title = li && li.querySelector(".tht") ? li.querySelector(".tht").textContent : "";
@@ -349,5 +370,5 @@
     box.remove(); box = null; D.removeEventListener("keydown", onKey); trail = [];
     if (back && back.focus) try { back.focus(); } catch (e) {}
   }
-  W.OSAP_THREADSQ = { load: load, get: get, find: find, ofLinks: ofLinks, open: open, close: close, isOpen: function () { return !!box; }, PART: PART, notes: notes, _t: { fewWords: fewWords, stemsOf: stemsOf } };
+  W.OSAP_THREADSQ = { load: load, loadDay: loadDay, day: function () { return DAY; }, lockedFor: lockedFor, get: get, find: find, ofLinks: ofLinks, open: open, close: close, isOpen: function () { return !!box; }, PART: PART, notes: notes, _t: { fewWords: fewWords, stemsOf: stemsOf } };
 })();

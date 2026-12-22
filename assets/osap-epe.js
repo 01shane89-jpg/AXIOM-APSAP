@@ -1175,7 +1175,8 @@
     w.document.open(); w.document.write(printHtml(pk)); w.document.close();
     /* the map squares load first (up to 12 s), so the print engine never draws the map before them */
     var hs = Array.prototype.map.call(w.document.querySelectorAll ? w.document.querySelectorAll("svg image") : [], function (i) { return i.getAttribute("href"); }).filter(function (h) { return /^https?:/.test(h || ""); });
-    Promise.race([Promise.all(hs.map(function (h) { return new Promise(function (r) { var im = new Image(); im.onload = im.onerror = function () { r(); }; im.src = h; }); })), new Promise(function (r) { setTimeout(r, 12000); })])
+    Promise.all([Promise.race([Promise.all(hs.map(function (h) { return new Promise(function (r) { var im = new Image(); im.onload = im.onerror = function () { r(); }; im.src = h; }); })), new Promise(function (r) { setTimeout(r, 12000); })]),
+      W.OSAP_IMGDATE ? W.OSAP_IMGDATE.fill(w.document) : null])
       .then(function () { setTimeout(function () { W.OSAP_PDF.print({ title: "Evacuation route package: " + pk.name, root: w.document.body, win: w }); }, 300); });
   }
 
@@ -2341,6 +2342,8 @@
     g += '<rect x="' + (Wd - 34) + '" y="6" width="28" height="44" rx="3" fill="#fff" fill-opacity=".88"/><path d="M' + (Wd - 26) + " 44 L" + (Wd - 20) + " 24 L" + (Wd - 14) + ' 44 Z" fill="#111"/><text x="' + (Wd - 24) + '" y="20" font-size="12" font-weight="700">N</text>' +
       '<rect x="8" y="' + (Ht - 34) + '" width="' + (px + 72).toFixed(1) + '" height="24" rx="3" fill="#fff" fill-opacity=".88"/><path d="M14 ' + (Ht - 16) + " h" + px.toFixed(1) + " M14 " + (Ht - 21) + " v10 M" + (14 + px).toFixed(1) + " " + (Ht - 21) + ' v10" stroke="#111" stroke-width="2" fill="none"/><text x="' + (20 + px).toFixed(1) + '" y="' + (Ht - 13) + '" font-size="11">' + (L1 >= 1000 ? L1 / 1000 + " km" : L1 + " m") + "</text>" +
       (T.attr ? '<text x="' + (Wd - 6) + '" y="' + (Ht - 6) + '" text-anchor="end" font-size="8.5" fill="#fff" stroke="#000" stroke-width="2" paint-order="stroke">' + E(T.attr) + "</text>" : "");
+    /* the imagery's capture date (assets/osap-imgdate.js), written in by OSAP_IMGDATE.fill before printing */
+    if (T.url && W.OSAP_IMGDATE) { var unpx = function (x, y, nn) { return [Math.atan(Math.sinh(Math.PI * (1 - 2 * y / nn))) * 180 / Math.PI, x / nn * 360 - 180]; }; var cc = unpx(c0[0] + Wd / 2, c0[1] + Ht / 2, 256 * Math.pow(2, z)); g += W.OSAP_IMGDATE.svgLine(T.url, cc[0], cc[1], z, Wd - 6, Ht - 18); }
     /* legend of what is on this map, and the numbered tags that had no room for their name */
     var lg = [], kinds = {};
     /* each kind's swatch is the color it is drawn in (the first one's, when the analyst gave them different colors) */
