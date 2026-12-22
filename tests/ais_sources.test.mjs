@@ -1,6 +1,6 @@
 // OSAP's own ship sources for ships gone quiet (tools/ais_sources.mjs): licences, sold-version filter, parsers, merging.
 // Run from the repo root: node tests/ais_sources.test.mjs   (no network)
-import { SOURCES, covers, fromDigitraffic, fromAishub, mergeFeatures } from "../tools/ais_sources.mjs";
+import { SOURCES, OPENWATERS_OWNER, covers, fromDigitraffic, fromAishub, mergeFeatures } from "../tools/ais_sources.mjs";
 import { BOXES, toFix, emptyState, sweepBox } from "../tools/darkships_lib.mjs";
 
 let fails = 0;
@@ -69,6 +69,19 @@ ok(m.length === 2 && m.find((f) => f.properties.mmsi === "636000001").properties
   ok(ev === 0 && Object.keys(st.boxes.t.v).length === 1, "merge: two sources hearing one ship give one ship and no jump");
   const again = JSON.stringify(st); sweepBox(st, BOX, mergeFeatures([[feat("636000009", 11, 50.6, t - 5 * MIN + 20e3, "aishub")]]), t);
   ok(JSON.parse(again).boxes.t.v["636000009"].n === st.boxes.t.v["636000009"].n, "merge: a report already held changes nothing when delivered again (idempotent)");
+}
+
+// Open Waters switched off on the owner's account (20 Dec 2026: no written OK from Open Waters yet). Negative case: every place the
+// owner's account could reach Open Waters reads the one switch, and the switch is off.
+{
+  const { readFileSync } = await import("node:fs");
+  const rd = (f) => readFileSync(f, "utf8");
+  ok(OPENWATERS_OWNER === false, "Open Waters is off on the owner's account (OPENWATERS_OWNER false)");
+  ok(/!\(who && who\.owner && OPENWATERS_OWNER\)\) return reply\("not in the sold version", 503\)/.test(rd("netlify/edge-functions/osap-ships.js")), "ship relay: the owner is refused in the sold version while it is off");
+  ok(/const owOff = \(x\) => x\.id === "openwaters" && !OPENWATERS_OWNER;/.test(rd("tools/refresh_darkships.mjs")) && /&& !owOff\(x\)\)/.test(rd("tools/refresh_darkships.mjs")), "ships gone quiet: the owner's sweep leaves Open Waters out");
+  ok(/for \(const a of OPENWATERS_OWNER \? AOIS\.filter/.test(rd("tools/s1_snap.mjs")), "radar-pass snapshots: no Open Waters box request");
+  ok(/const aisOk = OPENWATERS_OWNER && usable\(\[AIS_SOURCE\]\)/.test(rd("tools/refresh_rfi.mjs")), "radar heard at sea: no new Open Waters AIS check");
+  ok(/if \(W\.OSAP_SOLD \|\| W\.OSAP_OWNER_FREE\) \{/.test(rd("assets/osap-traffic.js")), "app ship layer: the owner's browser never asks Open Waters directly");
 }
 
 console.log(fails ? fails + " FAILED" : "all passed");
