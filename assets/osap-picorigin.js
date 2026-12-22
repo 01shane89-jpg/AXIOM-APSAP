@@ -82,7 +82,7 @@
     if (days < 730) return Math.round(days / 30.44) + " months";
     return Math.floor(days / 365.25) + " years";
   }
-  var CORE = { urlDate: urlDate, storyMs: storyMs, fileAge: fileAge, summary: summary, fmtDay: fmtDay, span: span, OLD_DAYS: OLD_DAYS, SAME_DAYS: SAME_DAYS };
+  var CORE = { urlDate: urlDate, storyMs: storyMs, fileAge: fileAge, summary: summary, fmtDay: fmtDay, span: span, okUrl: okUrl, OLD_DAYS: OLD_DAYS, SAME_DAYS: SAME_DAYS };
   if (typeof module === "object" && module.exports) module.exports = CORE;
   if (!W || !W.document) return;
 
@@ -92,7 +92,8 @@
   var SRC = W.OSAP_PRINTS_URL || "https://raw.githubusercontent.com/01shane89-jpg/AXIOM-APSAP/" + BRANCH + "/";
   var files = {};
   function esc(x) { return String(x == null ? "" : x).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
-  function okUrl(u) { return typeof u === "string" && /^https:\/\/[^\s<>"']{8,600}$/i.test(u); }
+  /* up to 2,000 characters: a Thai headline in an MSN link is percent-encoded and passes 600, which hid the check (22 Dec 2026) */
+  function okUrl(u) { return typeof u === "string" && /^https:\/\/[^\s<>"']{8,2000}$/i.test(u); }
   function host(u) { var m = /^https?:\/\/(?:www\.)?([^\/?#:]+)/i.exec(String(u || "")); return m ? m[1].toLowerCase() : ""; }
   function getJson(p) {
     /* kept for 10 minutes: the job rewrites these files once an hour */
