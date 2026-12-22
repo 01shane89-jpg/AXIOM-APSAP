@@ -39,3 +39,15 @@ for (const kind of ["ok", "off"]) {
   let ch = 0; for (const a of H[0][kind]) if (H[1][kind].some((b) => L.km(a.f.la, a.f.lo, b.f.la, wrap(b.f.lo + 250 / (111.32 * Math.cos((b.f.la * Math.PI) / 180)))) < 60)) ch++;
   console.log(`  odd/even ${kind}: ${H[0][kind].length}+${H[1][kind].length}, paired ${pr.length} (chance ${ch}), gap median ${q(pr.map((p) => p.d), 0.5).toFixed(1)} p90 ${q(pr.map((p) => p.d), 0.9).toFixed(1)}, inside ${pr.length ? Math.round((100 * pr.filter((p) => p.in).length) / pr.length) : "-"}%`);
 }
+// step 2 (22 Dec): the off fixes that are NOT a neighbour's shown fix (none within 10 km), one per 10 km, as extra placed points;
+// their ellipses scaled by s to find the width that holds ~78% on odd/even (two noisy fixes)
+const fresh = (R) => { const out = []; for (const o of R.off.slice().sort((a, b) => b.s.hits - a.s.hits)) { if (R.ok.some((k) => L.km(o.f.la, o.f.lo, k.f.la, k.f.lo) <= 10) || out.some((k) => L.km(o.f.la, o.f.lo, k.f.la, k.f.lo) <= 10)) continue; out.push(o); } return out; };
+const N = fresh(A);
+console.log(`  new points: ${N.length} (median a ${q(N.map((o) => o.f.a), 0.5)}); radars any band ${key(N, refs.radars)}; large airports ${key(N, afs)}`);
+const N0 = fresh(H[0]), N1 = fresh(H[1]);
+for (const sc of [1, 1.25, 1.5, 2]) {
+  const pr = []; for (const a of N0) { let bd = 1e9, bb = null; for (const b of N1.concat(H[1].ok)) { const d = L.km(a.f.la, a.f.lo, b.f.la, b.f.lo); if (d < bd) { bd = d; bb = b; } } if (bb && bd < 60) pr.push({ d: bd, in: inEll({ ...a.f, a: a.f.a * sc, b: a.f.b * sc }, bb.f.la, bb.f.lo), w: a.f.a * sc <= 53 }); }
+  let ch = 0; for (const a of N0) if (N1.concat(H[1].ok).some((b) => L.km(a.f.la, a.f.lo, b.f.la, wrap(b.f.lo + 250 / (111.32 * Math.cos((b.f.la * Math.PI) / 180)))) < 60)) ch++;
+  const kept = pr.filter((p) => p.w);
+  console.log(`  new odd/even x${sc}: ${N0.length}+${N1.length}, paired ${pr.length} (chance ${ch}), gap median ${q(pr.map((p) => p.d), 0.5).toFixed(1)}, inside ${pr.length ? Math.round((100 * pr.filter((p) => p.in).length) / pr.length) : "-"}%; under a 53 cap ${kept.length} inside ${kept.length ? Math.round((100 * kept.filter((p) => p.in).length) / kept.length) : "-"}%`);
+}
