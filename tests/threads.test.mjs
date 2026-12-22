@@ -10,7 +10,7 @@ import os from "node:os";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
 import { buildCountry, outletBook } from "../tools/stories_lib.mjs";
-import { nameBook, partOf, stem, connect, MAX_LINKS, sharesEventWord, STOCK } from "../tools/threads_lib.mjs";
+import { nameBook, partOf, stem, connect, MAX_LINKS, sharesEventWord, STOCK, PROC } from "../tools/threads_lib.mjs";
 
 const END = Date.parse("2026-11-14T05:00:00Z");
 const at = (h) => new Date(END - h * 36e5).toISOString().slice(0, 16);
@@ -35,6 +35,9 @@ assert.equal(sharesEventWord(M({ least: 2, state: 2, gunmen: 1 }), M({ inec: 2, 
 assert.equal(sharesEventWord(M({ found: 2, dead: 2, stab: 2 }), M({ ethiopian: 2, found: 2, dead: 2 })), false, "'found dead' twice is two stories");
 assert.equal(sharesEventWord(M({ minority: 3, eisenkot: 2 }), M({ minority: 1, emergency: 2 })), true, "an event's own word still joins");
 assert.equal(sharesEventWord(M({ dead: 2, plateau: 3 }), M({ plateau: 1, dead: 1 })), true, "a stock word beside an event word still joins");
+
+assert.ok(PROC.has(stem("passes")) && PROC.has(stem("passed")) && PROC.has(stem("approved")) && !PROC.has("chip"));
+assert.equal(sharesEventWord(M({ college: 3, bill: 3, send: 2 }), M({ chip: 3, bill: 3, send: 2 })), false, "two bills passed and sent are two stories");
 
 // names
 const titles = [
@@ -122,4 +125,22 @@ assert.equal(tf.cc, "xx"); assert.equal(tf.schema, "osap-threads/1"); assert.ok(
 assert.ok(/not AI/.test(tf.method), "the file says how threads are made");
 assert.ok(!("threads" in sf), "the story file stays as it was");
 fs.rmSync(dir, { recursive: true, force: true });
+// two laws on their way through the same chamber are two threads (22 Dec 2026: the top U.S. story, "House passes bill to curb AI
+// chip smuggling", opened a trail titled "Senate passes landmark college sports bill, sending it to Trump")
+{
+  const law = [
+    ["Home Daily", "Senate passes landmark college sports bill, sending it to Trump", 9], ["Home Post", "Senate passes landmark college sports bill, sending it to Trump", 8.9],
+    ["Home Times", "Congress approves sweeping overhaul of college sports, sending it to Trump", 8.5], ["Far Herald", "What the college sports overhaul changes", 5],
+    ["Home Daily", "House passes bill to curb chip smuggling", 4], ["Home Post", "House passes bill to curb chip smuggling", 4], ["Far Courier", "Congress approves chip export bill, sending it to Trump", 3.8],
+    ["Home Times", "House sends crackdown on chip smuggling to Trump", 3.5], ["Far Herald", "Congress sends water pipeline bill to Trump after veto", 3],
+  ].map(([o, t, h]) => rep(o, t, h));
+  // the leader's name is in many of the country's headlines, as it is in life, so it says nothing about one law
+  const talk = Array.from({ length: 50 }, (_, i) => rep("Home Post", "Trump speaks about topic" + i + " in place" + i, 2 + (i % 40)));
+  const L = buildCountry("xx", [...bg, ...talk, ...law], ob, (t) => (/\bXland\b/.test(t) ? ["xx"] : []), { end: END, names: names2 }).threads;
+  const sport = L.find((t) => t.rows.some((r) => /college/.test(r[6]))), chip = L.find((t) => t.rows.some((r) => /chip/.test(r[6])));
+  assert.ok(sport && chip && sport !== chip, "each law has its own thread");
+  assert.deepEqual([sport.r, chip.r], [4, 4], "each keeps its own reports, told in other words too");
+  assert.ok(!sport.rows.some((r) => /chip|pipeline/.test(r[6])) && !chip.rows.some((r) => /college|pipeline/.test(r[6])), "and none of another law's");
+}
+
 console.log("threads test: all passed");
