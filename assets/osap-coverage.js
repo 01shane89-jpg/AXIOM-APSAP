@@ -73,6 +73,7 @@
     ".cvlist{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,420px),1fr));gap:0 18px}" +
     ".cvlist>li{padding:8px 0;border-top:1px solid var(--line-soft,var(--line));font-size:13.5px;line-height:1.4;overflow-wrap:anywhere;min-width:0}" +
     ".cvt{font-weight:600;text-decoration:none;color:var(--ink)}.cvt:hover{text-decoration:underline}" +
+    ".cvsubl{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;margin:4px 0 0}.cvopen{display:inline-flex;align-items:center;min-height:26px;font-size:12.5px;font-weight:600;color:var(--accent,#1f5f99)}" +
     ".cvbar{display:flex;height:7px;border-radius:4px;overflow:hidden;margin:5px 0 3px;background:var(--line)}.cvbar i{display:block;height:100%}" +
     ".cvk-state{background:#c2410c}.cvk-public{background:#2f6db5}.cvk-other{background:#7a8594}" +
     ".cvmeta{display:block;font-size:12px;color:var(--muted)}.cvmeta b{color:var(--ink);font-weight:600}" +
@@ -159,13 +160,24 @@
     });
     linksP.then(done);
   }
+  /* a link on a site that asks most readers for a subscription says so, and a story led by one names another outlet that carried it
+     (assets/osap-readable.js; owner 2026-12-22). The order, counts and fingerprints stay as built. Also read by osap-today.js */
+  function subTag(u) {
+    var Q = W.OSAP_READABLE; if (!Q || !u || !Q.gated(u)) return "";
+    return '<span class="tdtag cvsubt" title="This site asks most readers for a subscription; some let a few articles through">May need a subscription</span>';
+  }
+  function openAt(rows, u, title) {
+    var Q = W.OSAP_READABLE, r = Q && Q.openRow ? Q.openRow(rows, u, title) : null; if (!r) return "";
+    return '<a class="cvopen" href="' + esc(safeUrl(r[5])) + '" target="_blank" rel="noopener noreferrer" title="' + esc(txt(r[6])) + '">Also at ' + esc(r[0]) + (r[1] === "state" ? " (state media)" : "") + (r[7] ? " (translated headline)" : "") + " ↗</a>";
+  }
+  function subLine(rows, u, title) { var t = subTag(u); return t ? '<span class="cvsubl">' + t + openAt(rows, u, title) + "</span>" : ""; }
   /* one line for each outlet that carried a story: also read by Today's full-page report (assets/osap-today.js pageOpen) */
   function srcRows(s) {
     return (s.src || []).map(function (r) {
       /* [outlet, kind, home, outlet's country, date, link, headline, machine translated, country inferred] */
       var ru = safeUrl(r[5]), place = r[3] ? cName(r[3]) + (r[8] ? " (placed by where its stories are filed)" : "") : "country not known";
       return "<li>" + (ru ? '<a href="' + esc(ru) + '" target="_blank" rel="noopener noreferrer">' + esc(r[0]) + "</a>" : esc(r[0])) +
-        ' <span class="cvo">· ' + esc(KIND[r[1]] || "") + (r[1] === "state" ? " (a claim)" : "") + " · " + esc(place) + " · " + esc(when(r[4])) + "</span>" +
+        ' <span class="cvo">· ' + esc(KIND[r[1]] || "") + (r[1] === "state" ? " (a claim)" : "") + " · " + esc(place) + " · " + esc(when(r[4])) + "</span>" + (subTag(ru) ? " " + subTag(ru) : "") +
         (r[6] && r[6] !== s.t ? '<div class="cvo">' + esc(txt(r[6])) + (r[7] ? " (machine translated)" : "") + "</div>" : r[7] ? '<div class="cvo">Machine translated headline</div>' : "") +
         (W.OSAP_OUTLETFACTSQ ? W.OSAP_OUTLETFACTSQ.html(r[5]) : "") + "</li>";
     }).join("") + (s.srcMore ? '<li class="cvo">and ' + s.srcMore + " more: open " + esc(cName(s.cc)) + " for the full list</li>" : "");
@@ -173,7 +185,7 @@
   function storyHtml(s) {
     var u = safeUrl(s.u), b = s.b && BLIND[s.b], t = txt(s.t);
     var h = "<li>" + (u ? '<a class="cvt" href="' + esc(u) + '" target="_blank" rel="noopener noreferrer">' + esc(t) + "</a>" : '<span class="cvt">' + esc(t) + "</span>");
-    h += bar(s) + '<span class="cvmeta"><b>' + plural(s.n, "outlet") + "</b> · " + split(s) + "</span>";
+    h += subLine(s.src, u, t) + bar(s) + '<span class="cvmeta"><b>' + plural(s.n, "outlet") + "</b> · " + split(s) + "</span>";
     h += '<span class="cvmeta">' + esc(s.s || "") + (ago(ms(s.d)) ? " · latest " + esc(ago(ms(s.d))) : "") + "</span>";
     if (b) h += '<span class="cvb" tabindex="0" title="' + esc(b[1]) + '">' + esc(b[0]) + "</span>";
     var th = W.OSAP_THREADSQ && W.OSAP_THREADSQ.ofLinks(CC, (s.src || []).map(function (r) { return r[5]; }));
@@ -190,7 +202,7 @@
     var order = ["what", "why", "said", "impact", "next"];
     parts.sort(function (a, b) { return order.indexOf(a[0]) - order.indexOf(b[0]); });
     var h = '<li class="cvth">' + (u ? '<a class="cvt" href="' + esc(u) + '" target="_blank" rel="noopener noreferrer">' + esc(txt(t.t)) + "</a>" : '<span class="cvt">' + esc(txt(t.t)) + "</span>");
-    h += bar(t) + '<span class="cvmeta"><b>' + plural(t.n, "outlet") + "</b>, " + plural(t.r, "report") + " · " + split(t) + "</span>";
+    h += subLine(t.rows, u, txt(t.t)) + bar(t) + '<span class="cvmeta"><b>' + plural(t.n, "outlet") + "</b>, " + plural(t.r, "report") + " · " + split(t) + "</span>";
     h += '<span class="cvmeta">' + (ago(ms(t.d)) ? "latest " + esc(ago(ms(t.d))) : "") + (ago(ms(t.d0)) ? " · first " + esc(ago(ms(t.d0))) : "") + "</span>";
     if (parts.length) h += '<span class="cvmeta cvparts">' + parts.map(function (p) { return esc(p[1]) + " <b>" + p[2] + "</b>"; }).join(" · ") + "</span>";
     if (t.names && t.names.length) h += '<span class="cvmeta">Names: ' + esc(t.names.slice(0, 5).map(function (n) { return n[0]; }).join(", ")) + "</span>";
@@ -298,5 +310,5 @@
     el.addEventListener("toggle", function (e) { var d = e.target; if (d.classList && d.classList.contains("cvsrc")) open[d.getAttribute("data-cvid")] = d.open; }, true);
     render(); load();
   }
-  W.OSAP_COVERAGEQ = { mount: mount, rows: srcRows };
+  W.OSAP_COVERAGEQ = { mount: mount, rows: srcRows, subLine: subLine };
 })();

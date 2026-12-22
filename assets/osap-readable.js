@@ -1,21 +1,22 @@
 /* AXIOM OSAP: readable sources for a story behind a subscription (owner 2026-12-22: a search for the Red Cross headquarters sale
    gave one Washington Post link he could not read, while other outlets carried the story). Used by news search on Today
-   (assets/osap-news.js). Two parts, both read-only and both worked out on this device from headlines already loaded:
+   (assets/osap-news.js), Top stories (assets/osap-today.js) and Story coverage (assets/osap-coverage.js). Three parts, all read-only and all worked out on this device from headlines already loaded:
    - gated(url): true when the link is on a site known to ask most readers for a subscription. It goes by the link's site, not the
      outlet's name, so a Washington Post story republished on MSN is not marked. Many of these sites let a few articles through,
      so the app says "may need a subscription", never "locked". A site missing from the list is simply not marked.
    - matcher(): finds headlines on other sites that look like the same story: published within HOURS of it, sharing at least NEED
      telling words, and enough of the wording once common words count for little. It compares headline words only, so a story told
      in other words is missed and a near neighbor can slip in: the app says "looks like the same story", and an analyst decides.
+   - openRow(): for a story OSAP has already grouped, the closest headline on a site not marked.
    Nothing here gets round a subscription: it only points to other outlets' own open pages. */
 (function (root) {
   "use strict";
   var GATED = ("washingtonpost.com nytimes.com wsj.com barrons.com ft.com bloomberg.com economist.com theatlantic.com newyorker.com wired.com " +
     "foreignaffairs.com foreignpolicy.com bostonglobe.com latimes.com chicagotribune.com inquirer.com startribune.com dallasnews.com " +
     "houstonchronicle.com sfchronicle.com seattletimes.com ajc.com baltimoresun.com thebaltimorebanner.com stltoday.com " +
-    "thetimes.com thetimes.co.uk telegraph.co.uk theaustralian.com.au smh.com.au theage.com.au afr.com theglobeandmail.com " +
+    "thetimes.com thetimes.co.uk telegraph.co.uk theaustralian.com.au smh.com.au theage.com.au watoday.com.au brisbanetimes.com.au afr.com theglobeandmail.com " +
     "haaretz.com scmp.com asia.nikkei.com nikkei.com caixinglobal.com theinformation.com puck.news statnews.com " +
-    "lemonde.fr lefigaro.fr mediapart.fr lesechos.fr spiegel.de faz.net sueddeutsche.de handelsblatt.com nzz.ch letemps.ch").split(" ");
+    "lemonde.fr lefigaro.fr mediapart.fr liberation.fr lesechos.fr spiegel.de faz.net zeit.de sueddeutsche.de handelsblatt.com nzz.ch letemps.ch").split(" ");
   var SET = {}; GATED.forEach(function (d) { SET[d] = 1; });
   function host(u) { var m = /^https?:\/\/([^\/?#:]+)/i.exec(String(u || "")); return m ? m[1].toLowerCase().replace(/^www\./, "") : ""; }
   function gated(u) {
@@ -82,5 +83,21 @@
     }
     return { scan: scan, found: found, size: function () { return Object.keys(T).length; } };
   }
-  root.OSAP_READABLE = { gated: gated, matcher: matcher, words: words, host: host, HOURS: HOURS };
+  /* One story already grouped by OSAP (Story coverage, Go deeper): its rows are [outlet, kind, home, country, date, link, headline,
+     machine translated]. For a lead link that is gated, the row on another site whose headline is closest to the lead's: English
+     before machine translated, then other outlets before state media, then most shared words. A row sharing fewer than PAIR telling
+     words is not offered: a group can hold a neighboring report. */
+  var PAIR = 3;
+  function openRow(rows, link, title) {
+    if (!gated(link)) return null;
+    var w = {}, best = null; words(title).forEach(function (x) { w["$" + x] = 1; });
+    (rows || []).forEach(function (r) {
+      if (!r || !/^https?:\/\//i.test(String(r[5] || "")) || gated(r[5]) || host(r[5]) === host(link)) return;
+      var n = words(r[6]).filter(function (x) { return w["$" + x]; }).length; if (n < PAIR) return;
+      var s = (r[7] ? 0 : 1000) + (r[1] === "state" ? 0 : 100) + n;
+      if (!best || s > best.s) best = { s: s, r: r };
+    });
+    return best && best.r;
+  }
+  root.OSAP_READABLE = { gated: gated, openRow: openRow, matcher: matcher, words: words, host: host, HOURS: HOURS };
 })(typeof window !== "undefined" ? window : globalThis);
