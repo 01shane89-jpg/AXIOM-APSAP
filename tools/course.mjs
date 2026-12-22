@@ -20,7 +20,7 @@ export const COURSE = [
   { id: "a3-reading", n: 3, title: "Read what you see", tier: "mid", mins: "1:34", about: "Reported and Observed, whose claim it is, approximate places, figures as given, the record fingerprint and Zulu time.", ready: false },
   { id: "b1-trail", n: 4, title: "Follow a story back through the reporting", tier: "mid", mins: "1:58", about: "Go deeper, All reports, Check it, Play on the map and the claim ledger.", ready: false },
   { id: "b4-area", n: 5, title: "Summarize and watch an area", tier: "mid", mins: "1:14", about: "Draw an area, Summarize this area, and a Watch that tells you when a new report lands there.", ready: false },
-  { id: "c2-report", n: 6, title: "Build a SITREP", tier: "mid", mins: "1:37", about: "Snip an area, write the product, pass the QC check and export a numbered PDF.", ready: false },
+  { id: "c2-report", n: 6, title: "Build a SITREP", tier: "full", mins: "1:37", about: "Snip an area, write the product, pass the QC check and export a numbered PDF.", ready: false },
 ];
 
 const ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
