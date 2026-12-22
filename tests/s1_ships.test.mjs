@@ -97,7 +97,7 @@ ok(k2 && k2.aoi === "korea" && k2.v["440000001"] && k2.cells.includes("138:516")
   const fakeFetch = async (u) => { asked.push(u); return { ok: true, json: async () => ({ type: "FeatureCollection", features: [] }) }; };
   const st3 = { s1plan: { at: T, p: { korea: [{ t: T, rel: 54, dir: "ascending" }], taiwan: [{ t: T + 5 * 36e5, rel: 105, dir: "descending" }] } } };
   await s1Snap(st3, [], T, [], fakeFetch, {});
-  ok(asked.length === 1 && asked[0].endsWith("?bbox=34,128.6,35.3,130"), "Open Waters is asked only for areas with a pass due, latitude first: " + JSON.stringify(asked));
+  ok(asked.length === 0, "Open Waters is never asked while it is switched off on the owner's account (OPENWATERS_OWNER false, 20 Dec 2026): " + JSON.stringify(asked));
 }
 
 // planted case
