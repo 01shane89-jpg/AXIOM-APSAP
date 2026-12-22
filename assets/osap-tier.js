@@ -258,7 +258,8 @@
     var t = e.target, el = t.closest && t.closest("[data-tier-need]");
     if (!el) return;
     e.preventDefault(); e.stopPropagation(); if (e.stopImmediatePropagation) e.stopImmediatePropagation();
-    open("plans", "That needs the " + name(el.getAttribute("data-tier-need")) + " plan.");
+    var need = el.getAttribute("data-tier-need");
+    open("plans", "That needs the " + name(need) + " plan.", need, "unlocks that tool");
   }
 
   /* ---------- Stripe checkout ---------- */
@@ -389,11 +390,12 @@
       }).join("") + "</div>";
       else {
       if (soon) h += soonHtml("Paid plans");
-      h += '<div class="trplans">' + TIERS.map(function (t) {
-        var cur = t === me, up = rank(t) > rank(me);
-        if (up && !payOn(t)) return '<div class="trplan"><h3>' + esc(name(t)) + "</h3>" + (CFG.rules.prices && CFG.rules.prices[t] ? '<p class="trprice">' + esc(CFG.rules.prices[t]) + "</p>" : "") + "<p>" + esc(WHAT[t]) + "</p>" +
+      var need = UI.need && rank(UI.need) > rank(me) ? UI.need : null;
+      h += '<div class="trplans' + (need ? " hasneed" : "") + '">' + TIERS.map(function (t) {
+        var cur = t === me, up = rank(t) > rank(me), nd = t === need ? " need" : "", ndTag = nd ? " <i>" + esc(UI.needWhy || "the plan you need") + "</i>" : "";
+        if (up && !payOn(t)) return '<div class="trplan' + nd + '"><h3>' + esc(name(t)) + ndTag + "</h3>" + (CFG.rules.prices && CFG.rules.prices[t] ? '<p class="trprice">' + esc(CFG.rules.prices[t]) + "</p>" : "") + "<p>" + esc(WHAT[t]) + "</p>" +
           '<button type="button" class="refresh" disabled>Opens soon</button></div>';
-        return '<div class="trplan' + (cur ? " cur" : "") + '"><h3>' + esc(name(t)) + (cur ? " <i>" + (CFG.seat ? "your plan, through your team" : "your plan") + "</i>" : "") + "</h3>" + (CFG.rules.prices && CFG.rules.prices[t] ? '<p class="trprice">' + esc(CFG.rules.prices[t]) + "</p>" : "") + "<p>" + esc(WHAT[t]) + "</p>" +
+        return '<div class="trplan' + (cur ? " cur" : "") + nd + '"><h3>' + esc(name(t)) + (cur ? " <i>" + (CFG.seat ? "your plan, through your team" : "your plan") + "</i>" : "") + ndTag + "</h3>" + (CFG.rules.prices && CFG.rules.prices[t] ? '<p class="trprice">' + esc(CFG.rules.prices[t]) + "</p>" : "") + "<p>" + esc(WHAT[t]) + "</p>" +
           (up && me === "free" && !trial && yearOn(t) ? '<div class="trbtns trpay"><button type="button" class="refresh primary" data-tr-buy="' + t + '" data-tr-period="year" aria-label="Choose ' + esc(name(t)) + ', paid yearly"' + dis + ">Yearly</button>" +
             '<button type="button" class="refresh" data-tr-buy="' + t + '" aria-label="Choose ' + esc(name(t)) + ', paid monthly"' + dis + ">Monthly</button></div>" :
           up ? '<button type="button" class="refresh primary" data-tr-buy="' + t + '"' + dis + ">" + (trial ? "Try " + esc(name(t)) + " " + trial + " days free" : (me === "free" ? "Choose " : "Switch to ") + esc(name(t))) + "</button>" : "") + "</div>";
@@ -439,7 +441,7 @@
     lSet(K_PLINK, null);
     if (rank(r.t) <= rank(tier())) return false;
     UI.src = r.src || null;
-    open("plans", "You followed a link to the " + name(r.t) + " plan. Its button is below. Nothing is charged until you finish Stripe's checkout.");
+    open("plans", "You followed a link to the " + name(r.t) + " plan. Its button is below. Nothing is charged until you finish Stripe's checkout.", r.t, "the plan in your link");
     return true;
   }
   /* signed in but not yet agreed to this version of the Terms (tools/terms.mjs): OSAP waits on the Terms screen until then */
@@ -1176,13 +1178,15 @@
       '<div class="trbtns"><button type="button" class="refresh primary" data-tr="' + (last ? "tourdone" : "tournext") + '">' + (last ? "Start using OSAP" : "Next") + "</button>" +
       (i ? '<button type="button" class="refresh" data-tr="tourback">Back</button>' : "") + "</div>";
   }
-  function open(mode, msg) {
+  /* need/why: the plan the person came for (a locked tool, a plan link). Its card is marked, and on a phone it comes first,
+     so its buttons are in view without scrolling past the plan they already have (nightly review 2026-12-19). */
+  function open(mode, msg, need, why) {
     if (!CFG) return;
     if (!BOX) {
       BOX = D.createElement("div"); BOX.id = "tierdlg"; BOX.hidden = true; BOX.setAttribute("role", "dialog"); BOX.setAttribute("aria-modal", "true"); BOX.setAttribute("aria-labelledby", "tr-h");
       BOX.addEventListener("click", onClick); BOX.addEventListener("submit", onSubmit); BOX.addEventListener("change", onTeamInput); BOX.addEventListener("input", onTeamInput); D.body.appendChild(BOX);
     }
-    UI.mode = mode || "plans"; UI.msg = msg || "";
+    UI.mode = mode || "plans"; UI.msg = msg || ""; UI.need = need || null; UI.needWhy = why || "";
     if (UI.recover) UI.mode = "newpw";
     else if (isWall() && UI.mode !== "signup") UI.mode = "signin";
     else if (needTerms()) UI.mode = "terms";
@@ -1411,7 +1415,9 @@
       "#tierdlg .trmsg{background:var(--surface2);border-left:3px solid #1c7ed6;padding:6px 10px;margin:8px 0}" +
       "#tierdlg .trplans{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:10px 0}" +
       "#tierdlg .trplan{border:1px solid var(--line,rgba(127,127,127,.35));border-radius:6px;padding:8px 10px;display:flex;flex-direction:column;gap:6px}" +
-      "#tierdlg .trplan.cur{border-color:#1c7ed6}#tierdlg .trplan h3{margin:0;font-size:15px}#tierdlg .trplan h3 i{font-size:11px;font-weight:400;color:var(--muted)}" +
+      "#tierdlg .trplan.cur{border-color:#1c7ed6}#tierdlg .trplans.hasneed .trplan.cur{border-color:var(--line,rgba(127,127,127,.35))}#tierdlg .trplan.need{border:2px solid #1c7ed6;padding:7px 9px}" +
+      "@media (max-width:520px){#tierdlg .trplans{grid-template-columns:1fr}#tierdlg .trplan.need{order:-1}#tierdlg .trplan.cur{order:1}}" +
+      "#tierdlg .trplan h3{margin:0;font-size:15px}#tierdlg .trplan h3 i{font-size:11px;font-weight:400;color:var(--muted)}" +
       "#tierdlg .trplan .trpay{margin:0}#tierdlg .trplan .trpay button.refresh{flex:1 1 0;padding:8px 6px}#tierdlg .trplan p{margin:0;flex:1}#tierdlg .trplan p.trprice{flex:0;font-weight:700}#tierdlg .trplan button{min-height:40px}" +
       "#tierdlg form{display:flex;flex-direction:column;gap:8px;margin-top:8px}#tierdlg label{display:flex;flex-direction:column;gap:3px;font-weight:600}" +
       /* 16px: iPhone zooms the page into any smaller box it focuses */
