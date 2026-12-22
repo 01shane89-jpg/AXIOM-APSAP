@@ -26,6 +26,7 @@ const PRECACHE = [
 "./",
 "index.html",
 "manifest.webmanifest",
+"assets/osap-readable.js",
 "assets/osap-news.js",
 "assets/osap-daily.js",
 "assets/osap-threads.js",

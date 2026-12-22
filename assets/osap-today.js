@@ -588,6 +588,13 @@
   /* Who carried it: the outlets behind the coverage count, each with its headline and link (Story coverage's own list,
      assets/osap-coverage.js). The page said "40 outlets" and then "Related reports (0)" on World, whose records hold one
      headline a story, so the count had nothing behind it (QA note 2026-12-21). Folded, so the report stays near the top. */
+  /* the story's own link is on a subscription site: say so, and name another outlet that carried it (assets/osap-readable.js),
+     from Story coverage's list for the story and from the reports Today grouped into it */
+  function subHtml(s) {
+    var Q = window.OSAP_COVERAGEQ, G = window.OSAP_READABLE, u = safeUrl(s.url); if (!Q || !Q.subLine || !G || !G.gated(u)) return "";
+    var rows = (s.links || []).map(function (l) { var r = recByUrl(l); return r && [r.src ? outlet(r.src.name) : "", r.src && /State media/.test(r.src.kind || "") ? "state" : "other", "", "", "", l, r.title, r.orig ? 1 : 0]; });
+    return Q.subLine(((s.cov && s.cov.src) || []).concat(rows.filter(function (r) { return r && r[0]; })), u, s.title);
+  }
   function carriedHtml(c) {
     var Q = window.OSAP_COVERAGEQ, n = c && c.src ? c.src.length : 0; if (!Q || !Q.rows || !n) return "";
     return '<details class="cvsrc tdpgsrc"><summary>Who carried it: ' + (c.n > n ? n + " of " + c.n : n) + " outlets</summary><ul>" + Q.rows(c) + "</ul></details>";
@@ -620,7 +627,7 @@
     var top = page.querySelector(".tdpgtop");
     /* a grouped story's headline is the story's; the report below is its first outlet's, under that outlet's own words */
     var rec = (T.records || []).filter(function (r) { return r.id === id; })[0], own = s && rec && String(rec.title || "").trim() !== String(s.title || "").trim();
-    top.innerHTML = s ? (own ? '<h1 class="tdpgh">' + esc(s.title) + "</h1>" : "") + (s.cov ? covHtml(s.cov) : "") + (isFinite(s.ti) ? toolsHtml(s, s.ti) : "") + carriedHtml(s.cov) +
+    top.innerHTML = s ? (own ? '<h1 class="tdpgh">' + esc(s.title) + "</h1>" : "") + (s.cov ? covHtml(s.cov) : "") + subHtml(s) + (isFinite(s.ti) ? toolsHtml(s, s.ti) : "") + carriedHtml(s.cov) +
       (own ? '<p class="tdpgfrom">One outlet\'s report on this story:</p>' : "") : "";
     top.hidden = !top.innerHTML;
     var rp = page.querySelector("#td-rp"); rp.hidden = false;
@@ -642,7 +649,7 @@
         '<span class="tdsub">' + (s.ev && !s.cov ? "<b>" + s.n + " sources</b>: " : "") + esc(s.src) + (isFinite(s.ms) ? " · " + esc(ago(s.ms) || when(s.ms)) : "") + "</span>" +
         '<span class="tdtags">' + (MY() ? MY().newTag(CC, s.nms) : "") + '<span class="tdtag ' + st[1] + '">' + st[0] + "</span>" + (s.state ? '<span class="tdtag claim">State media</span>' : "") +
         (s.mt ? '<span class="tdtag mt">Machine translated</span>' : "") + (s.xb ? '<span class="tdtag xb">Across the border</span>' : "") +
-        (url && s.rec ? '<a class="tdsrcl" href="' + esc(url) + '" target="_blank" rel="noopener noreferrer">Source ↗</a>' : "") + "</span>" +
+        (url && s.rec ? '<a class="tdsrcl" href="' + esc(url) + '" target="_blank" rel="noopener noreferrer">Source ↗</a>' : "") + "</span>" + subHtml(s) +
         (isFinite(s.ti) ? toolsHtml(s, s.ti) : "") + "</div></article>";
       return h;
   }

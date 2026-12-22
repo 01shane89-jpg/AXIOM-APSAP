@@ -465,6 +465,8 @@ jobs:
       # related-story match rules: the "Happy Water" case (assets/osap-relmatch.js)
       - run: node tests/relmatch.test.mjs
       - run: node tests/news_index_relevance.test.mjs
+      # subscription sites in news search: which links are marked, which other headlines count as the same story (assets/osap-readable.js)
+      - run: node tests/readable.test.mjs
       # the pool never writes a day after now: misdated feed rows are dated when first seen or left out (tools/news_index.mjs)
       - run: node tests/news_index_future.test.mjs
       # sync my devices: BIP-340 signing vectors, sync codes, sealing and the item-by-item merge

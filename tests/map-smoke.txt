@@ -126,6 +126,8 @@ tests/keydates_smoke.mjs
 # the time zone chip in the header: Zulu, local and UTC offset of the open area (assets/osap-clock.js)
 tests/clock_smoke.mjs
 tests/coverage_smoke.mjs
+# a story linked to a subscription site says so on Top stories, its report page and Story coverage, and names an open outlet (assets/osap-readable.js)
+tests/today_readable_smoke.mjs
 # Asia security shortcuts on Today: jets scrambled and ADIZ, the Thailand–Cambodia border tab, South China Sea (assets/osap-asiasec.js)
 tests/asiasec_smoke.mjs
 # Go deeper: a story in layers, its timeline and connections (assets/osap-threads.js)
@@ -228,6 +230,7 @@ tests/news_archive_smoke.mjs
 tests/archive_section_smoke.mjs
 # Sort (newest, most relevant, oldest) and the Filter sheet in news search, identical headlines folded (2026-12-04)
 tests/news_filter_smoke.mjs
+tests/news_readable_smoke.mjs
 tests/news_speed_smoke.mjs
 tests/neighbour_redraw_smoke.mjs
 tests/grid_smoke.mjs
