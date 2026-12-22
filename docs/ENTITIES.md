@@ -32,8 +32,12 @@ Measured 21 Dec 2026 on 1,240,791 headlines, read by the assistant that built it
 - Matches drawn at random (what a reader meets): about 196 of 200 right.
 - Entities drawn at random (rare names weigh as much as common ones): about 186 of 200 right, before the wrong names found in that reading were removed.
 
+- Family names alone (Rubio, Modi, Macron), added 22 Dec 2026 as a hand-kept list because the 90% rule missed them: they link 23,000 more headlines, and 99 of 100 drawn at random were right.
+
+A person is on the list only while they hold the office. Somebody who has left it (Netanyahu, Viktor Orbán) is not named by the panel, however often the news names them.
+
 What would make it lie: a short name that is also a family name, a club or another country's body ("Barrett", "Sturm", "Congress" in India); a foreign-language word that is also a name; a machine-translated headline that changes the name. Counts cover headlines, not article text, so they are a floor.
 
 ## When something is wrong
 
-Add the name to `drop`, `skip` or `local` in `tools/entities_extra.json`, run `node --max-old-space-size=8000 tools/build_entities.mjs`, and run `node tests/entity_reports.test.mjs`. Rebuild the list when governments change. The job fails, and leaves the last good index up, if it reads too little, names too few entities or misses its planted headline.
+Add the name to `drop`, `skip` or `local` (a family name: the word beside it that means somebody else, under `surname`) in `tools/entities_extra.json`, run `node --max-old-space-size=8000 tools/build_entities.mjs`, and run `node tests/entity_reports.test.mjs`. Rebuild the list when governments change. The job fails, and leaves the last good index up, if it reads too little, names too few entities or misses its planted headline.

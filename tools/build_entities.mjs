@@ -4,7 +4,7 @@
 //
 // Source: Wikidata (CC0), current countries, straits and seas, large cities, armed groups, armed forces, intelligence agencies,
 // intergovernmental organisations, arms makers, military aircraft and missiles, and people ONLY by the public office they hold
-// now (head of state or government, foreign or defence minister). No private people: tests/entity_lib.test.mjs refuses any
+// now (head of state or government, foreign or defence minister). No private people: tests/entity_reports.test.mjs refuses any
 // other kind of person. Each record keeps its Wikidata id and the day it was read.
 //
 // Names are checked against OSAP's own headlines (data/live/news-index) before they are kept, because a wrong name silently
@@ -12,6 +12,7 @@
 //   - a name two entities claim is dropped from both, unless it is the main name of exactly one of them
 //   - a name that is also an ordinary word (seen in lower case in the headlines) is dropped
 //   - a family name alone is kept only when at least 90% of the first names seen before it are that person's
+//     (or it is hand-kept in tools/entities_extra.json, with the words beside it that mean somebody else)
 //   - an ambiguous name counts only in a report filed under its own country (Jordan, Georgia, "Congress"): tools/entities_extra.json
 import fs from "node:fs";
 import { createHash } from "node:crypto";
@@ -141,7 +142,7 @@ const TITLES = /^(President|Premier|Chancellor|Minister|Secretary|King|Queen|Pri
 const places = new Set([...by.values()].filter((e) => e.kind === "place" && e.name).flatMap((e) => L.words(e.name).map((x) => x.w)));
 let list = [...by.values()].filter((e) => e.name && !EXTRA.skip.includes(e.name)).map((e) => {
   const al = new Set([...(e.alt || []), ...(e.lang || []), ...(EXTRA.aliases[e.name] || [])].filter((n) => n !== e.name && ((EXTRA.aliases[e.name] || []).includes(n) || keepName(e, n, false))));
-  if (e.kind === "person") { const f = family(e); if (f) al.add(f); }
+  if (e.kind === "person") { const f = family(e); if (f) al.add(f); if (EXTRA.surname[e.name]) al.add(EXTRA.surname[e.name][0]); }
   // a body's name cut to one word is a family name, a football club or somebody else's army ("Barrett", "Sturm", "Bundesheer"):
   // kept only when a person listed it, or, for a body with one home country, in that country's own reports
   const own = [];
@@ -153,7 +154,7 @@ const owner = new Map();
 for (const x of list) for (const n of [x.e.name, ...x.al]) { const k = n.toLowerCase(); (owner.get(k) || owner.set(k, []).get(k)).push(x); }
 for (const [k, xs] of owner) {
   if (xs.length < 2) continue;
-  const hand = xs.filter((x) => (EXTRA.aliases[x.e.name] || []).some((n) => n.toLowerCase() === k)), main = xs.filter((x) => x.e.name.toLowerCase() === k);
+  const hand = xs.filter((x) => [...(EXTRA.aliases[x.e.name] || []), ...(EXTRA.surname[x.e.name] || []).slice(0, 1)].some((n) => n.toLowerCase() === k)), main = xs.filter((x) => x.e.name.toLowerCase() === k);
   const win = hand.length === 1 ? hand[0] : main.length === 1 ? main[0] : main.find((x) => x.e.group === "Country" || EXTRA.first[x.e.name] === x.e.q) || null;
   // two bodies with the same proper name (Russia's and Azerbaijan's Foreign Intelligence Service): each is read only in its own country's reports
   if (!win && main.length > 1) for (const x of main) { if (x.e.cc.length) x.own.push(x.e.name); else x.gone = true; }
@@ -162,9 +163,9 @@ for (const [k, xs] of owner) {
 list = list.filter((x) => !x.gone);
 // names that count only in a report filed under the entity's own country (Jordan, Georgia; "Congress" in the United States)
 for (const { e } of list) if (EXTRA.kind[e.name]) [e.kind, e.group] = EXTRA.kind[e.name];
-const localOf = (e, own) => { const l = [...own, ...(EXTRA.ambiguous.includes(e.name) ? [e.name] : []), ...(EXTRA.local[e.name] || [])]; return l.length && e.cc.length ? { local: l } : {}; };
+const localOf = (e, own) => { const l = [...own, ...(EXTRA.ambiguous.includes(e.name) ? [e.name] : []), ...(EXTRA.local[e.name] || []), ...(e.kind === "person" && EXTRA.surname_home[e.name] ? [EXTRA.surname_home[e.name]] : [])]; return l.length && e.cc.length ? { local: l } : {}; };
 const read = new Date().toISOString().slice(0, 10);
-let entities = list.map(({ e, al, own }) => ({ id: "ent:wd:" + e.q, name: e.name, kind: e.kind, group: e.group, cc: e.cc, ...(e.office ? { office: e.office } : {}), ...localOf(e, own), ...(EXTRA.not[e.name] ? { not: EXTRA.not[e.name] } : {}),
+let entities = list.map(({ e, al, own }) => ({ id: "ent:wd:" + e.q, name: e.name, kind: e.kind, group: e.group, cc: e.cc, ...(e.office ? { office: e.office } : {}), ...localOf(e, own), ...(EXTRA.not[e.name] ? { not: EXTRA.not[e.name] } : {}), ...(EXTRA.surname[e.name]?.length > 1 ? { but: { [EXTRA.surname[e.name][0]]: EXTRA.surname[e.name].slice(1) } } : {}),
   aliases: [...al].sort(), src: "https://www.wikidata.org/wiki/" + e.q, read }));
 // OSAP's own Deep South reference list keeps its ids; an entity Wikidata has too is not listed twice
 const ds = JSON.parse(fs.readFileSync("source/thailand/deepsouth-entities.json", "utf8")).entities, have = new Set(entities.flatMap((e) => [e.name, ...e.aliases].map((n) => n.toLowerCase())));
@@ -180,4 +181,5 @@ entities = entities.filter((e) => seen.has(e.id) || e.kind === "person" || e.kin
 fs.mkdirSync("data/entities", { recursive: true });
 fs.writeFileSync(OUT, JSON.stringify({ schema: "osap-entity-catalogue/1", rules: L.RULES, read, licence: "Wikidata, CC0", entities }).replace(/\{"id"/g, '\n{"id"') + "\n");
 if (process.env.ENT_CACHE) fs.writeFileSync(CACHE + "/seen.txt", [...seen].sort((a, b) => b[1] - a[1]).map(([id, n]) => n + "\t" + M.byId.get(id).kind + "\t" + M.byId.get(id).name + "\t" + M.byId.get(id).aliases.filter(latin).join("|")).join("\n"));
+for (const n of [...Object.keys(EXTRA.surname), ...Object.keys(EXTRA.surname_home)]) if (!entities.some((e) => e.kind === "person" && e.name === n)) console.log("surname: nobody on the list is called " + n);
 console.log(rows.length + " headlines read; " + entities.length + " entities kept: " + JSON.stringify(entities.reduce((o, e) => ({ ...o, [e.kind]: (o[e.kind] || 0) + 1 }), {})));

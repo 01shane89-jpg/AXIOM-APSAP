@@ -45,8 +45,10 @@
       return !c.own || (c.e.cc || []).some(function (c) { return (ccs || []).indexOf(c) >= 0; });
     }
     function find(text, ccs) {
-      text = String(text || ""); var hits = new Map(), spans = [], W = words(text), caps = text === text.toUpperCase(), i, j, k, l, c;
+      text = String(text || ""); var hits = new Map(), spans = [], W = words(text), caps = text === text.toUpperCase(), i, j, k, l, c, no;
       function hit(c, a, b) { spans.push([a, b]); if (!hits.has(c.e.id)) hits.set(c.e.id, { id: c.e.id, as: c.n, at: a }); }
+      /* word n is one of the listed words, with nothing but a space or a hyphen between word b and the one before it */
+      function beside(no, n, b) { return b > 0 && b < W.length && no.indexOf(W[n].w) >= 0 && /^[\s\-\u2010-\u2014]{1,3}$/.test(text.slice(W[b - 1].b, W[b].a)); }
       for (i = 0; i < W.length; i++) {
         l = first.get(W[i].w.toLowerCase()); if (!l) continue;
         for (j = 0; j < l.length; j++) {
@@ -60,7 +62,9 @@
           }
           if (k < c.ws.length || !allowed(c, ccs)) continue;
           /* "Arkansas Supreme Court" is not the Supreme Court: a short home name with a name in front of it is some other body */
-          if (c.own && i && c.e.name !== c.n && /^\p{Lu}/u.test(W[i - 1].w) && !/^(US|The|A|S)$/.test(W[i - 1].w) && /^\s$/.test(text.slice(W[i - 1].b, W[i].a))) continue;
+          if (c.own && i && c.e.name !== c.n && /^\p{Lu}/u.test(W[i - 1].w) && !/^(US|The|A|S|PM|President|Presidente|Premier|Minister)$/.test(W[i - 1].w) && /^\s$/.test(text.slice(W[i - 1].b, W[i].a))) continue;
+          /* "Karina Milei" and "Mahama Ayariga" are not the presidents: words listed as meaning somebody else when they stand next to a family name */
+          no = c.e.but && c.e.but[c.n]; if (no && (beside(no, i - 1, i) || beside(no, i + c.ws.length, i + c.ws.length))) continue;
           hit(c, W[i].a, W[i + c.ws.length - 1].b); i += c.ws.length - 1; break;
         }
       }

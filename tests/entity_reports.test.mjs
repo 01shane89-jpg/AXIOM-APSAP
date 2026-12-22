@@ -41,6 +41,14 @@ F("Arkansas Supreme Court suspends its chief justice", names("Arkansas"), ["us"]
 F("Dan 35 años de cárcel en EU a un hombre", [], ["mx"]);
 F("La EU aprueba el pacto", ["European Union"], ["es2"]);
 F("Actress Marlyne Barrett dies; Sturm Graz win; Type 2 diabetes; George and Jill marry", []);
+F("PM Modi meets Rubio on Friday", ["Narendra Modi", "Marco Rubio"]);
+F("Karina Milei speaks at the rally", []);
+F("Javier Milei speaks at the rally", ["Javier Milei"]);
+F("Mahama Ayariga urges assemblies to hire", []);
+F("Rally for Mahama. Ayariga stays away", ["John Mahama"]);
+F("PM Albanese defends the trip", ["Anthony Albanese"], ["au"]);
+F("Francesca Albanese speaks at the rally", [], ["au"]);
+F("Albanese speaks at the rally", [], ["it"]);
 F("Local baker Jane Exampleperson wins a prize", []);
 
 /* ---------- suggestions: proposals, and never a possibly private person ---------- */
