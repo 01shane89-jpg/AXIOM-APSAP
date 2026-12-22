@@ -25,6 +25,8 @@ export const DATA = [
   // these files for the owner alone, whatever the plan, and they are sealed for the owner key; the rule stays so the gate sees them
   [/^data\/(cnpresence|rupresence|irpresence)\//, "full"],
   [/^data\/live\/daily(\/|\.js$)/, "full"],
+  // the entity catalogue and which reports name each entity (FEATURES.entities below)
+  [/^data\/(entities|live\/entities)\//, "full"],
   [/^source\/sof\//, "full"],
   // Free: the map itself, the country picker, weather, warnings and headline news
   [/^data\/(basemap|places)\//, "free"],
@@ -65,7 +67,9 @@ export const SETS_DEFAULT = "mid";
 // ask: Ask about this country (netlify/functions/osap-ask.mjs), which the server checks itself; it answers from the daily
 // summary's sources, a Full data file.
 // archive: searching the long-term news archive past the 30-day index (netlify/functions/osap-news-archive.mjs; owner 2026-12-13 chose Full)
-export const FEATURES = { team: "full", ask: "full", archive: "full" };
+// entities: the entities named in a report and every report that names one (assets/osap-entities.js; owner 2026-12-21: "this is a
+// full only feature"). The data files are Full in DATA above, and netlify/functions/osap-entities.mjs checks the plan itself.
+export const FEATURES = { team: "full", ask: "full", archive: "full", entities: "full" };
 // Push alerts (netlify/functions/osap-push.mjs, assets/osap-push.js): how many push watches each plan may keep on OSAP's server.
 // Free and Mid have none (owner 2026-12-03: push alerts are Full); Mid keeps the Watch tool inside the app. The refresh job (tools/push_watches.mjs) checks each watch with only the
 // data its plan opens, so a push never carries what the plan cannot see in the app.

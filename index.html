@@ -4980,6 +4980,8 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
       '<p class="pkgd">' + esc(String(r.detail || "").trim()) + "</p>" + readHtml(r, s) +
       (r.th ? '<details><summary>Thai original</summary><span class="th">' + esc(r.th) + "</span></details>" : "") +
       (r.orig ? '<details open data-orig="1"><summary>' + esc(r.origLang || "Original") + ' original</summary><span class="th">' + esc(r.orig) + "</span>" + heldHtml(r.held) + "</details>" : "") +
+      /* on the full page: who and what the report names, and every report naming each (assets/osap-entities.js, Full plan); filled after opening */
+      (boxId === "td-rp" && window.OSAP_ENTITIES ? '<section class="entp" data-named="1" hidden></section>' : "") +
       '<dl class="pkgdl">' +
         "<dt>What</dt><dd>" + esc(r.cat) + (r.target ? '<span class="sub">Target: ' + esc(r.target) + "</span>" : "") + "</dd>" +
         (r.killed != null || r.injured != null ? "<dt>Casualties</dt><dd>" + (r.killed != null ? r.killed + " killed" : "Deaths not stated") +
@@ -5053,6 +5055,8 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
       gdp.hidden = false;
       gdp.querySelector("[data-pkgdeepgo]").addEventListener("click", function () { window.OSAP_THREADSQ.open(CC, t.id); });
     });
+    var nmd = box.querySelector("[data-named]");
+    if (nmd) window.OSAP_ENTITIES.fill(nmd, r, CC);
     var pob = box.querySelector("[data-picorigin]");
     if (pob) window.OSAP_PICORIGIN.fill(pob, { link: r.url, img: r.img, date: r.ts });
     var sbb = box.querySelector("[data-satband]");
@@ -10834,6 +10838,9 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
 <script src="assets/osap-seenit.js"></script>
 <!-- Where this picture ran before (assets/osap-picorigin.js): under a news report's picture, earlier uses OSAP holds and the file's date -->
 <script src="assets/osap-picorigin.js"></script>
+<!-- Named in this report (assets/osap-entities.js, rules assets/osap-entity-lib.js): the entities a full-page report names and every report naming each, Full plan -->
+<script src="assets/osap-entity-lib.js"></script>
+<script src="assets/osap-entities.js"></script>
 <script src="assets/osap-today.js"></script>
 <!-- Archive: the long-term news archive as its own section, Boolean search over every sealed day since Apr 2013 (assets/osap-archive.js, ?v=2 of /api/news-archive) -->
 <script src="assets/osap-archive.js"></script>
