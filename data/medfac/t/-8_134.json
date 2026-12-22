@@ -36,7 +36,7 @@
 ["n11521221096",-6.30477,134.89983,"id",{"name":"Puskesmas Rawat Inap Penambulai","amenity":"hospital","healthcare":"hospital","emergency":"yes","addr:street":"Kepulauan Aru","addr:city":"Warabal","addr:postcode":"97662"}],
 ["n11521252805",-6.02741,134.38451,"id",{"name":"Posyandu Maririmar","amenity":"hospital","healthcare":"hospital","addr:street":"Kepulauan Aru","addr:city":"Maririmar","addr:postcode":"97662"}],
 ["n11548478215",-6.3204,134.70486,"id",{"name":"Ruang Bersalin Basada","amenity":"hospital","healthcare":"hospital","addr:street":"Kepulauan Aru","addr:city":"Basada","addr:postcode":"97662"}],
-["w1234245876",-6.81184,134.37035,"id",{"name":"Puskesmas Rawat Inap Meror","amenity":"hospital","healthcare":"hospital","emergency":"yes","addr:city":"Meror","addr:postcode":"97662"}],
+["w1234245876",-6.81188,134.37037,"id",{"name":"Puskesmas Rawat Inap Meror","amenity":"hospital","healthcare":"hospital","emergency":"yes","addr:city":"Meror","addr:postcode":"97662"}],
 ["w1235117115",-6.28475,134.44299,"id",{"name":"Puskesmas Lorang","amenity":"hospital","healthcare":"hospital","emergency":"no","addr:street":"Kepulauan Aru","addr:city":"Lorang","addr:postcode":"97662"}],
-["w1239781358",-6.85956,134.14695,"id",{"name":"Pustu Dosimar","amenity":"clinic","addr:street":"Kepulauan Aru","addr:city":"Dosimar","addr:postcode":"97662"}],
+["w1239781358",-6.85955,134.14696,"id",{"name":"Pustu Dosimar","amenity":"clinic","addr:street":"Kepulauan Aru","addr:city":"Dosimar","addr:postcode":"97662"}],
 ["w550109060",-6.0661,134.27397,"id",{"name":"Bandar Udara Benjina","aeroway":"aerodrome","icao":"WAPK","iata":"BJK"}]]
