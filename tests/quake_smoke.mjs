@@ -5,7 +5,7 @@
 // explains it; the pop-up and the rows fit a phone.
 // Run from the repo root: node tests/quake_smoke.mjs   (needs the playwright package and Chromium; OUT=dir saves screenshots)
 import { createServer } from "node:http";
-import { readFile } from "node:fs/promises";
+import { readFile, writeFile } from "node:fs/promises";
 import { extname, join, normalize } from "node:path";
 import { chromium } from "playwright";
 const OUT = process.env.OUT || "";
@@ -77,6 +77,9 @@ async function desktop() {
   await view(p, 9, 126, 8); await p.waitForTimeout(700);
   ok((await eqs(p, "taps")).includes("tap:faults"), "from zoom 7 a fault can be tapped");
   ok(/fault|Moves|movement/i.test(await popOf(p, "taps", "tap:faults")) && /CC BY-SA 4\.0/.test(await popOf(p, "taps", "tap:faults")), "fault pop-up names the kind, source and licence");
+  // the credit line is what saved and shared map pictures copy (assets/osap-mapshot.js): the licences ask for it there
+  const cred = () => p.evaluate(() => Object.entries(window.__asapMap.attributionControl._attributions).filter((x) => x[1] > 0).map((x) => x[0]).join(" "));
+  ok(/GEM Global Active Faults/.test(await cred()) && /licenses\/by-sa\/4\.0/.test(await cred()) && /Ahlenius, Nordpil/.test(await cred()) && /USGS ShakeMap/.test(await cred()), "the map's credit line names each source and links its licence");
   ok(/goes under the|Between the/.test(await popOf(p, "taps", "tap:plates")), "plate pop-up names the plates");
   await view(p, 9, 126, 3); await p.waitForTimeout(500);
   ok((await eqs(p, "faults")).length === 0 && /Zoom in/.test(await st(p, "faults")), "zoomed out, faults are off and the row says zoom in");
@@ -86,6 +89,7 @@ async function desktop() {
   await load(p);
   ok((await p.evaluate(() => document.querySelectorAll("#ml-quake input[data-eq]:checked").length)) === 3 && (await eqs(p, "dots")).length === 2, "and after a reload, with the chosen period");
   for (const k of ["shake", "plates", "faults"]) await tick(p, k, false);
+  ok(!/GEM|Nordpil|ShakeMap/.test(await cred()), "switched off, their credits leave the line");
   ok(await p.evaluate(() => Object.values(window.OSAP_QUAKE.layers()).every((g) => !window.__asapMap.hasLayer(g))), "switching off takes everything off the map");
   ok(errors.length === 0, "desktop: no page errors " + errors.join(" | "));
   await ctx.close();
@@ -108,6 +112,12 @@ async function phone() {
   await p.evaluate(() => { const x = document.querySelector("#atk-om .atk-x, #atk-om [aria-label^=Close]"); if (x) x.click(); const l = window.OSAP_QUAKE.layers().dots.getLayers().find((x) => x.eq === "dot:main"); window.__asapMap.setView(l.getLatLng(), 7, { animate: false }); l.openPopup(); }); await p.waitForTimeout(900);
   if (OUT) await p.screenshot({ path: OUT + "/quake-phone.png" });
   ok(await p.evaluate(() => { const t = document.querySelector(".eqpop .eqt"); if (!t) return false; const r = t.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth + 1 && t.scrollWidth <= t.clientWidth + 1; }), "phone: the shaking table fits the screen");
+  await tick(p, "plates", true); await tick(p, "faults", true); await p.waitForTimeout(1500);
+  await p.evaluate(() => { window.__mapshot = null; window.__asapMap.closePopup(); document.querySelector('#atk-bar [data-sb="shot"]').click(); });
+  await p.waitForFunction(() => window.__mapshot, null, { timeout: 60000 }).catch(() => {});
+  const shown = await p.evaluate(() => (window.__mapshot || {}).credShown || "");
+  ok(/GEM Global Active Faults \(CC BY-SA 4\.0, changed\)/.test(shown) && /Nordpil \(ODC-By 1\.0, changed\)/.test(shown) && !shown.includes("…"), "phone: a saved map picture carries the full credit and licences: " + shown);
+  if (OUT) { const u = await p.evaluate(async () => { const b = await (await fetch(window.__mapshot.url)).blob(); return await new Promise((r) => { const f = new FileReader(); f.onload = () => r(f.result.split(",")[1]); f.readAsDataURL(b); }); }); await writeFile(OUT + "/quake-phone-picture.png", Buffer.from(u, "base64")); }
   ok(errors.length === 0, "phone: no page errors " + errors.join(" | "));
   await ctx.close();
 }

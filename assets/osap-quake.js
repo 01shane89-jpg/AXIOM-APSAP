@@ -44,6 +44,11 @@
   function lvl(x) { return Math.max(1, Math.min(10, Math.round(x))); }
   function roman(x) { var n = lvl(x); return MMI[n] ? MMI[n][0] + " " + MMI[n][1].toLowerCase() : n < 2 ? "I not felt" : "II to III weak"; }
   function a(u, t) { return '<a href="' + esc(u) + '" target="_blank" rel="noopener noreferrer">' + t + "</a>"; }
+  /* the credit each layer puts on the map's own credit line while it is on; saved and shared map pictures copy that line, so
+     the credit and licence travel with the picture (ODC-By 1.0 and CC BY-SA 4.0 ask for that) */
+  var CRED = { shake: a("https://earthquake.usgs.gov/data/shakemap/", "USGS ShakeMap"),
+    plates: "Plates: " + a("https://github.com/fraxen/tectonicplates", "Bird 2003, H. Ahlenius, Nordpil") + " (" + a("https://opendatacommons.org/licenses/by/1-0/", "ODC-By 1.0") + ", changed)",
+    faults: "Faults: " + a("https://github.com/GEMScienceTools/gem-global-active-faults", "GEM Global Active Faults") + " (" + a("https://creativecommons.org/licenses/by-sa/4.0/", "CC BY-SA 4.0") + ", changed)" };
   function shown() { var t0 = Date.now() - st.days * 864e5; return ((DATA && DATA.events) || []).filter(function (e) { return Date.parse(e.t) >= t0; }); }
 
   /* ---------- shaking ---------- */
@@ -96,12 +101,12 @@
     var k = PK[f.properties.k], n = (GEO.plates && GEO.plates.names) || {}, p = String(f.properties.p).split("-"), A = n[p[0]] || p[0], B = n[p[1]] || p[1];
     return '<div class="pop eqpop"><div class="tier">Plate boundary</div><h3>' + esc(k[1]) + "</h3><p>" +
       (f.properties.k === "sub" ? "The " + esc(B) + " plate goes under the " + esc(A) + " plate." : "Between the " + esc(A) + " and " + esc(B) + " plates.") + "</p>" +
-      '<p class="obs">Drawn from a world model, accurate to a few kilometers or worse. Source: ' + a("https://github.com/fraxen/tectonicplates", "Bird (2003) PB2002, by Hugo Ahlenius, Nordpil") + " (ODC-By 1.0)</p></div>";
+      '<p class="obs">Drawn from a world model, accurate to a few kilometers or worse. Source: ' + a("https://github.com/fraxen/tectonicplates", "Bird (2003) PB2002, by Hugo Ahlenius, Nordpil") + " (" + a("https://opendatacommons.org/licenses/by/1-0/", "ODC-By 1.0") + "), joined and thinned by OSAP.</p></div>";
   }
   function faultPop(f) {
     var p = f.properties, k = FK[p.k] || FK.o;
     return '<div class="pop eqpop"><div class="tier">Active fault</div><h3>' + esc(p.n || "Unnamed fault") + "</h3><p>" + esc(k[1]) + (p.r ? "<br>Moves about " + esc(p.r) + " mm a year on average" : "") + "</p>" +
-      '<p class="obs">A mapped fault, not a sign that it caused any one earthquake. ' + esc(NOTE.faults) + '</p><p class="obs">Source: ' + a("https://github.com/GEMScienceTools/gem-global-active-faults", "GEM Global Active Faults") + " (CC BY-SA 4.0), catalogue " + esc(p.c) + "</p></div>";
+      '<p class="obs">A mapped fault, not a sign that it caused any one earthquake. ' + esc(NOTE.faults) + '</p><p class="obs">Source: ' + a("https://github.com/GEMScienceTools/gem-global-active-faults", "GEM Global Active Faults") + " by Styron and Pagani, 2020 (" + a("https://creativecommons.org/licenses/by-sa/4.0/", "CC BY-SA 4.0") + "), thinned by OSAP, catalogue " + esc(p.c) + "</p></div>";
   }
   /* the lines of one file by way of moving, each over a white edge so they read on satellite pictures and dark maps */
   function drawLines(id) {
@@ -241,7 +246,7 @@
     map.getPane("shakepane").style.opacity = "0.55";
     ["faultspane", "platespane"].forEach(function (p) { map.getPane(p).style.pointerEvents = "none"; });
     R = { shake: L.svg({ pane: "shakepane" }), dots: L.svg({ pane: "shakept" }), taps: L.svg({ pane: "faulttap" }), faults: L.canvas({ pane: "faultspane" }), plates: L.canvas({ pane: "platespane" }) };
-    ["shake", "dots", "plates", "faults", "taps"].forEach(function (k) { G[k] = L.layerGroup(); });
+    ["shake", "dots", "plates", "faults", "taps"].forEach(function (k) { G[k] = L.layerGroup([], { attribution: CRED[k] || null }); });
     map.on("moveend zoomend", moved);
     D.addEventListener("visibilitychange", function () { if (!D.hidden && st.on.shake) load(); });
     ROWS.forEach(function (r) { if (st.on[r[0]]) run(r[0]); }); panel();

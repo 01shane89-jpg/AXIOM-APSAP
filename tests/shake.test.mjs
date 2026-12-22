@@ -86,6 +86,7 @@ const file = (n) => JSON.parse(readFileSync("data/quake/" + n + ".json", "utf8")
 {
   const P = file("plates"), F = file("faults"), good = (f) => f.geometry.type === "LineString" && f.geometry.coordinates.length > 1 && f.geometry.coordinates.every((q) => Math.abs(q[0]) <= 180 && Math.abs(q[1]) <= 90);
   ok(P.lic === "ODC-By 1.0" && F.lic === "CC BY-SA 4.0" && /Bird/.test(P.src) && /GEM/.test(F.src), "both files carry their source and licence");
+  ok([P, F].every((j) => /^https:\/\/(opendatacommons|creativecommons)\.org\/licenses\//.test(j.licUrl) && /doi:/.test(j.cite) && /^Changed by/.test(j.changes)) && /same licence/.test(F.changes), "both files link the licence, cite the paper and say what was changed");
   ok(P.features.every((f) => good(f) && /^(sub|ocb|ccb|osr|crb|otf|ctf)$/.test(f.properties.k) && f.properties.p.split("-").every((c) => P.names[c])), "every plate boundary has a kind and two named plates (" + P.features.length + ")");
   ok(F.features.length > 9000 && F.features.every((f) => good(f) && /^[rnso]$/.test(f.properties.k) && f.properties.c !== "Bird 2003"), "every fault has a kind; the plate boundaries are not in it twice (" + F.features.length + ")");
   // the plate on top is on the left of a trench line: step a little to the left and it must be the known side

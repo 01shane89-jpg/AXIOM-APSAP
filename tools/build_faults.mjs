@@ -49,7 +49,7 @@ const line = (properties, c) => ({ type: "Feature", properties, geometry: { type
     else out.push(cur = { k, pb, c: c.slice() });
   }
   const names = Object.fromEntries((await load(SRC.names)).features.map((f) => [f.properties.Code, f.properties.PlateName]).sort());
-  write("plates.json", { src: "Bird (2003) PB2002, GeoJSON by Hugo Ahlenius, Nordpil", lic: "ODC-By 1.0", url: "https://github.com/fraxen/tectonicplates", names }, out.map((o) => {
+  write("plates.json", { src: "Bird (2003) PB2002, GeoJSON by Hugo Ahlenius, Nordpil", lic: "ODC-By 1.0", licUrl: "https://opendatacommons.org/licenses/by/1-0/", cite: "Bird, P. (2003), doi:10.1029/2001GC000252", changes: "Changed by AXIOM OSAP: short steps joined into lines, points thinned to about 1 km, some trench lines turned round", url: "https://github.com/fraxen/tectonicplates", names }, out.map((o) => {
     // PB2002 names the plate on the left of the line first; "/" means the second goes under the first, "\" the first under the
     // second. Lines of the second sort are turned round, so the plate that stays on top is always on the left
     const [a, b] = o.pb.split(/[-/\\]/), flip = o.k === "sub" && o.pb.includes("\\");
@@ -62,7 +62,7 @@ const line = (properties, c) => ({ type: "Feature", properties, geometry: { type
 {
   const kind = (s) => { s = String(s || ""); return /^(Reverse|Blind|Subduction|Sinistral-Reverse|Dextral-Reverse)/.test(s) ? "r" : /^Normal/.test(s) ? "n" : /^(Dextral|Sinistral|Strike)/.test(s) ? "s" : "o"; };
   const fs_ = (await load(SRC.faults)).features.filter((f) => f.properties.catalog_name !== "Bird 2003" && f.geometry && f.geometry.type === "LineString" && f.geometry.coordinates.length > 1);
-  write("faults.json", { src: "GEM Global Active Faults Database (Styron and Pagani, 2020)", lic: "CC BY-SA 4.0", url: "https://github.com/GEMScienceTools/gem-global-active-faults" }, fs_.map((f) => {
+  write("faults.json", { src: "GEM Global Active Faults Database (Styron and Pagani, 2020)", lic: "CC BY-SA 4.0", licUrl: "https://creativecommons.org/licenses/by-sa/4.0/", cite: "Styron, R. and Pagani, M. (2020), doi:10.1177/8755293020944182", changes: "Changed by AXIOM OSAP: points thinned to about 200 m, most columns and the Bird 2003 lines left out. This file is shared under the same licence", url: "https://github.com/GEMScienceTools/gem-global-active-faults" }, fs_.map((f) => {
     const p = f.properties, o = { k: kind(p.slip_type), c: p.catalog_name }, slip = parseFloat((/^\(([\d.]+)/.exec(p.net_slip_rate || "") || [])[1]), n = String(p.name || "").trim();
     if (n && !/^(unnamed|unknown|none|null|\d+)$/i.test(n)) o.n = n.slice(0, 80);
     if (slip > 0) o.r = Math.round(slip * 100) / 100;
