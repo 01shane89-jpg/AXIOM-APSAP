@@ -10,6 +10,7 @@
 import { AOIS, AIS_WIN_MIN, SNAP_WIN_MIN, SNAP_KEEP_H, PLAN_EVERY_H, planPasses, snapAdd } from "./s1_ships.mjs";
 import { search } from "./s1_scenes.mjs";
 import { toFix, coverage } from "./darkships_lib.mjs";
+import { OPENWATERS_OWNER } from "./ais_sources.mjs";
 
 export const OW_API = "https://ais.openwaters.io/v1/vessels";
 
@@ -26,7 +27,8 @@ export async function s1Snap(state, features, now, cells, fetchFn = fetch, owHea
   // Open Waters areas: one box request per area while one of its passes is due (minLat,minLon,maxLat,maxLon)
   const extra = {}, win = (SNAP_WIN_MIN + AIS_WIN_MIN) * 60e3, plan = state.s1plan.p || {};
   let owErr = null;
-  for (const a of AOIS.filter((a) => a[3] === "openwaters")) {
+  // off since 20 Dec 2026 until Open Waters gives a written OK (OPENWATERS_OWNER, tools/ais_sources.mjs): those areas get no snapshot
+  for (const a of OPENWATERS_OWNER ? AOIS.filter((a) => a[3] === "openwaters") : []) {
     if (!(plan[a[0]] || []).some((ps) => Math.abs(now - ps.t) <= win)) continue;
     try {
       const [w, s, e, n] = a[2], r = await fetchFn(`${OW_API}?bbox=${s},${w},${n},${e}`, { headers: owHeaders, signal: AbortSignal.timeout(30000) });
