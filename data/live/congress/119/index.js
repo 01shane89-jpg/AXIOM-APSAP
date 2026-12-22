@@ -1,4 +1,4 @@
-window.OSAP_BILLS_IX={"asof":"2026-12-22 17:14Z","congress":119,"rows":[
+window.OSAP_BILLS_IX={"asof":"2026-12-22 19:22Z","congress":119,"rows":[
 ["hr1","H.R. 1","An act to provide for reconciliation pursuant to title II of H. Con. Res. 14.","One Big Beautiful Bill Act","law","2025-07-04","Became Public Law No: 119-21."],
 ["hr2","H.R. 2","Reserved for the Speaker.","","intro","2025-01-03",""],
 ["hr3","H.R. 3","Reserved for the Speaker.","","intro","2025-01-03",""],
@@ -11847,7 +11847,7 @@ window.OSAP_BILLS_IX={"asof":"2026-12-22 17:14Z","congress":119,"rows":[
 ["s274","S. 274","Next of Kin Collections Protection Act of 2025","","intro","2025-01-28","Read twice and referred to the Committee on Veterans' Affairs."],
 ["s275","S. 275","Veterans’ Assuring Critical Care Expansions to Support Servicemembers (ACCESS) Act of 2025","","reported","2025-01-28","Committee on Veterans' Affairs. Ordered to be reported with an amendment in the nature of a substitute favorably."],
 ["s276","S. 276","Personalized Care Act of 2025","","intro","2025-01-28","Read twice and referred to the Committee on Finance."],
-["s277","S. 277","A bill to release a Federal reversionary interest and convey mineral interests in Chester County, Tennessee, and for other purposes.","","passed-s","2026-12-15","Held at the desk."],
+["s277","S. 277","A bill to release a Federal reversionary interest and convey mineral interests in Chester County, Tennessee, and for other purposes.","","passed-both","2026-12-21","Motion to reconsider laid on the table Agreed to without objection."],
 ["s278","S. 278","Kids Off Social Media Act","","reported","2025-06-30","Placed on Senate Legislative Calendar under General Orders. Calendar No. 108."],
 ["s279","S. 279","Tim’s Act","","intro","2025-01-28","Read twice and referred to the Committee on Homeland Security and Governmental Affairs."],
 ["s280","S. 280","Global Health, Empowerment and Rights Act","","intro","2025-01-28","Read twice and referred to the Committee on Foreign Relations."],
@@ -16238,7 +16238,7 @@ window.OSAP_BILLS_IX={"asof":"2026-12-22 17:14Z","congress":119,"rows":[
 ["s4665","S. 4665","BANNED in Latin America Act","","reported","2026-07-27","Placed on Senate Legislative Calendar under General Orders. Calendar No. 514."],
 ["s4666","S. 4666","Respect Tribal IDs Act of 2026","","intro","2026-06-02","Read twice and referred to the Committee on the Judiciary."],
 ["s4667","S. 4667","Open Courts Act of 2026","","intro","2026-06-02","Read twice and referred to the Committee on the Judiciary."],
-["s4668","S. 4668","Protect College Sports Act of 2026","","passed-both","2026-12-15","Senate agreed to the House amendments to S. 4668 by Yea-Nay Vote. 71 - 27. Record Vote Number: 333."],
+["s4668","S. 4668","Protect College Sports Act of 2026","","passed-both","2026-12-15","Message on Senate action sent to the House."],
 ["s4669","S. 4669","A bill to exempt stinger-steered combinations from a requirement to include warning flags on projecting loads.","","intro","2026-06-03","Read twice and referred to the Committee on Commerce, Science, and Transportation."],
 ["s4670","S. 4670","Enhanced Alerts for Missing Loved Ones with Disabilities Act of 2026","","intro","2026-06-03","Read twice and referred to the Committee on the Judiciary."],
 ["s4671","S. 4671","Federal Firearms Licensee Protection Act of 2026","","intro","2026-06-03","Read twice and referred to the Committee on the Judiciary."],
