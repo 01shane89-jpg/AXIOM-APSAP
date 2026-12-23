@@ -30,6 +30,18 @@ export async function genVapid() {
   const kp = await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true, ["sign", "verify"]);
   return { pub: b64u(await crypto.subtle.exportKey("raw", kp.publicKey)), priv: await crypto.subtle.exportKey("jwk", kp.privateKey) };
 }
+/* OSAP's own signing key pair, from its private store (Netlify Blobs "osap-webpush", key "vapid"); made on first use */
+export async function vapidFrom(store) {
+  const have = await store.get("vapid", { type: "json" }).catch(() => null);
+  if (have && have.pub && have.priv) return have;
+  const v = await genVapid();
+  // two first calls at once must agree on one key: write only if still empty, then read back what won
+  await store.setJSON("vapid", v, { onlyIfNew: true }).catch(() => null);
+  return (await store.get("vapid", { type: "json" }).catch(() => null)) || v;
+}
+/* Subscriptions the browser maker's push service has said are gone (404/410), so the device can be told and repaired the next
+   time OSAP opens there. Only a SHA-256 of the endpoint is the key: the store holds no address anyone could send to. */
+export async function goneKey(endpoint) { return "gone/" + b64u(await crypto.subtle.digest("SHA-256", te.encode(String(endpoint)))); }
 /* the Authorization header for one push service (RFC 8292): a 12-hour ES256 token for the endpoint's origin */
 export async function vapidAuth(endpoint, vapid, now = Date.now(), sub = "mailto:support@axiom-intelligence-systems.com") {
   const aud = new URL(endpoint).origin;
