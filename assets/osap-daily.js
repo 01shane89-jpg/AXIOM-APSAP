@@ -288,8 +288,15 @@
       '<button type="button" class="refresh" data-dlprint>Export PDF</button></div>';
     el.innerHTML = h;
   }
+  /* the styles of this file, print rules included, once. Printing needs them too: Reports > Daily brief (PDF) can run in a visit
+     where Today never opened, and without them the PDF held the map screen instead of the brief (found 2026-12-23) */
+  function style() {
+    if (D.getElementById("dl-css")) return;
+    var st = D.createElement("style"); st.id = "dl-css"; st.textContent = CSS; D.head.appendChild(st);
+  }
   function printIt() {
     var d = day(); if (!d) return;
+    style();
     var p = D.getElementById("dl-print"); if (!p) { p = D.createElement("div"); p.id = "dl-print"; D.body.appendChild(p); }
     var ai = d.method === "ai", b = d.basis || {};
     var cite = function (rs) { return (rs || []).length ? " [" + rs.join("][") + "]" : ""; };
@@ -337,7 +344,7 @@
   function mount(box, cc, name) {
     if (CC && CC !== cc) { state = 0; sel = 0; fresh = 0; }
     el = box; CC = cc; NAME = name || cc; el.classList.add("tddaily"); el.hidden = true;
-    if (!D.getElementById("dl-css")) { var st = D.createElement("style"); st.id = "dl-css"; st.textContent = CSS; D.head.appendChild(st); }
+    style();
     el.addEventListener("click", function (e) {
       var t = e.target.closest && e.target.closest("[data-dlprint]"); if (t) { e.preventDefault(); printIt(); return; }
       if (e.target.closest && e.target.closest("[data-dlfresh]")) { e.preventDefault(); fresh = 0; loadFresh(); return; }
