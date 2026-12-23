@@ -149,6 +149,9 @@ await p.context().close();
 p = await visit({ have: null, topic: "" });
 ok((await p.evaluate(() => window.OSAP_PUSH.heal())) === "skip", "a device that never set up push alerts is not asked about");
 
+await p.context().close(); p = await visit({ have: null });
+ok((await p.evaluate(() => { window.OSAP_PROTECT = Object.assign({}, window.OSAP_PROTECT, { on: () => true }); return window.OSAP_PUSH.heal(); })) === "skip" && (await saved())[0].wp.endpoint === ep(3), "in Protected mode nothing is renewed");
+
 // 5. deleting a watch
 await p.context().close(); p = await visit({ have: ep(3) });
 down = true; await p.evaluate(() => window.OSAP_WATCH.open()); await click(p, '#watchdlg [data-w-del="wdev001"]'); await p.waitForTimeout(1500);
