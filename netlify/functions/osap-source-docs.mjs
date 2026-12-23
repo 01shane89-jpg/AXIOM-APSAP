@@ -82,4 +82,5 @@ export default async (req) => {
   console.log(`source-docs search: ${collections.map((c) => c.id + " " + c.state + " " + c.total).join(", ")}, ${deps.now() - t0} ms`);
   return json({ rules: RULES, words, from: o.from, to: o.to, collections });
 };
-export const config = { path: "/api/source-docs" };
+// and before any of this runs, Netlify itself holds one address to 60 requests a minute, across every copy of this function
+export const config = { path: "/api/source-docs", rateLimit: { windowLimit: 60, windowSize: 60, aggregateBy: ["ip", "domain"] } };

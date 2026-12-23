@@ -12,6 +12,10 @@
 // Left out on purpose: court dockets and insider-trading forms (EDGAR 3, 4, 5, 144), whose captions and filers name private people.
 import { lookup as dnsLookup } from "node:dns/promises";
 import { createHash } from "node:crypto";
+import http from "node:http";
+import https from "node:https";
+import zlib from "node:zlib";
+import { Readable } from "node:stream";
 import { checkable, privateAddr } from "./link_health.mjs";
 import { SEC_UA } from "./sec_ua.mjs";
 
@@ -43,11 +47,26 @@ export function decode(s) {
 }
 /** A web page or filing as plain text: blocks become line breaks, scripts, styles and the hidden iXBRL header are dropped. */
 export function htmlText(h) {
-  return decode(String(h).replace(/<!--[\s\S]*?-->/g, " ").replace(/<(script|style|noscript|template|svg|ix:header)\b[\s\S]*?<\/\1\s*>/gi, " ")
-    .replace(/<\/?(?:p|div|br|li|ul|ol|tr|table|h[1-6]|section|article|header|footer|blockquote|dd|dt|hr)\b[^>]*>/gi, "\n").replace(/<\/t[dh]\s*>/gi, " \u00b7 ").replace(/<[^>]*>/g, ""))
+  let s = cut(String(h), /<!--/g, () => /-->/g);
+  s = cut(s, /<(script|style|noscript|template|svg|ix:header)\b/gi, (m) => new RegExp("</" + m[1] + "\\s*>", "gi"));
+  // a "<" with no ">" after it is text: cut off here, so the tag patterns below never search a hostile page to its end again and again
+  const last = s.lastIndexOf(">") + 1, rest = s.slice(last);
+  return (decode(s.slice(0, last)
+    .replace(/<\/?(?:p|div|br|li|ul|ol|tr|table|h[1-6]|section|article|header|footer|blockquote|dd|dt|hr)\b[^>]*>/gi, "\n").replace(/<\/t[dh]\s*>/gi, " \u00b7 ").replace(/<[^>]*>/g, "")) + decode(rest))
     .replace(/\r/g, "").replace(/[ \t\u00a0\u200b]+/g, " ").replace(/ *\n */g, "\n").replace(/\n{2,}/g, "\n\n").trim();
 }
-export const titleOf = (h) => { const m = /<title[^>]*>([\s\S]*?)<\/title>/i.exec(String(h).slice(0, 2e5)); return m ? decode(m[1]).replace(/<[^>]*>/g, "").replace(/\s+/g, " ").trim().slice(0, 300) : ""; };
+// what lies between an opening and its closing mark, taken out in one pass; an opening that never closes is left as it is
+function cut(s, open, close) {
+  const dead = new Set(); let out = "", at = 0, m;
+  while ((m = open.exec(s))) {
+    const k = (m[1] || "").toLowerCase(); if (dead.has(k)) continue;
+    const c = close(m); c.lastIndex = open.lastIndex; const e = c.exec(s);
+    if (!e) { dead.add(k); continue; }
+    out += s.slice(at, m.index) + " "; at = open.lastIndex = c.lastIndex;
+  }
+  return out + s.slice(at);
+}
+export const titleOf = (h) => { const m = /<title[^>]{0,200}>([\s\S]{0,1000}?)<\/title>/i.exec(String(h).slice(0, 2e5)); return m ? decode(m[1]).replace(/<[^>]*>/g, "").replace(/\s+/g, " ").trim().slice(0, 300) : ""; };
 
 /** Some PDFs (Word exports, as the U.S. House's transcripts are) store joined letters under the wrong character: "tesƟmony",
  *  "leŌ", "wriƩen". Put back only next to a lower-case letter, so a real capital Ō in a name stays. */
@@ -186,26 +205,63 @@ export async function searchOne(id, o, deps = {}) {
 /* ---------- reading one document ---------- */
 // a "prove you are human" or access page answers 200 with no document in it: say so instead of reporting "words not found"
 const WALL = /<title[^>]*>[^<]{0,120}(request access|just a moment|access denied|attention required|are you a robot|captcha|verify you are human)[^<]{0,120}<\/title>/i;
+// some sites answer 200 with a "not found" page: that is not a document without the words
+const GONE = /^\W*(404\b|(error|page|document|file) not found|not found\b)|\b(page|document|file) (not found|cannot be found|can.t be found|no longer exists)\b/i;
 const no = (why, extra) => ({ ok: false, why, ...(extra || {}) });
+const CLOSED = "OSAP does not open this address. Use a public web address that starts with https.";
+/** An address OSAP must not connect to: the private, local and cloud-metadata ranges of tools/link_health.mjs, and any IPv6
+ *  address outside the public range or carrying an IPv4 one inside it (6to4, Teredo). */
+export function closedAddr(a) {
+  a = String(a || "").toLowerCase();
+  return privateAddr(a) || (a.includes(":") && (!/^[23][0-9a-f]{3}:/.test(a) || /^2002:/.test(a) || /^2001:0{0,4}:/.test(a)));
+}
+/**
+ * GET over a connection made only to an address that was checked. The name is looked up once, inside the connection itself, and
+ * the socket goes to exactly those addresses: a DNS answer that changes between a check and the request cannot move it to a
+ * private one. Redirects are not followed here (readDoc checks each one). Returns a Response, its body decoded and still a stream.
+ */
+export function pinnedGet(u, { headers, signal, lookup, request } = {}) {
+  const url = new URL(u), find = lookup || ((h) => dnsLookup(h, { all: true, verbatim: true })), send = request || (url.protocol === "http:" ? http : https).request;
+  return new Promise((done, fail) => {
+    const guard = (host, opts, cb) => { Promise.resolve().then(() => find(host)).then((l) => {
+      const all = (l || []).map((x) => ({ address: x.address, family: x.family || (String(x.address).includes(":") ? 6 : 4) }));
+      if (!all.length || all.some((x) => closedAddr(x.address))) return cb(Object.assign(new Error("closed address"), { code: "ECLOSED" }));
+      if (opts && opts.all) cb(null, all); else cb(null, all[0].address, all[0].family);
+    }, (e) => cb(Object.assign(new Error("not found"), { code: (e && e.code) || "ENOTFOUND" }))); };
+    // agent: false, a fresh connection each time: a kept one was opened for an earlier look-up
+    const q = send(url, { method: "GET", headers: { ...headers, "accept-encoding": "gzip, br" }, signal, lookup: guard, agent: false }, (m) => {
+      const h = new Headers(); for (const [k, v] of Object.entries(m.headers)) if (v != null) h.set(k, Array.isArray(v) ? v.join(", ") : v);
+      const enc = String(m.headers["content-encoding"] || "").toLowerCase(), z = /^(x-)?gzip$/.test(enc) ? zlib.createGunzip() : enc === "br" ? zlib.createBrotliDecompress() : enc === "deflate" ? zlib.createInflate() : null;
+      let b = m; if (z) { m.on("error", (e) => z.destroy(e)); z.on("close", () => m.destroy()); b = m.pipe(z); }
+      const empty = m.statusCode === 204 || m.statusCode === 205 || m.statusCode === 304; if (empty) m.resume();
+      done(new Response(empty ? null : Readable.toWeb(b), { status: m.statusCode, headers: h }));
+    });
+    q.on("error", fail); q.end();
+  });
+}
+const READS = /^(text\/|application\/(pdf|x-pdf|octet-stream|json|xml|xhtml\+xml|[\w.+-]+\+(xml|json))\b|binary\/octet-stream)/;
 /** Fetches one public address (the same address rules as tools/link_health.mjs, checked again on every redirect) and returns
  *  { ok: true, url, title, type, sha256, bytes, pages: [text] } or { ok: false, why, code? }. deps: { pdf (required to
  *  read a PDF: buf -> { pages: [text], title }), fetch, lookup } */
 export async function readDoc(u, deps = {}) {
-  const get = deps.fetch || fetch, lookup = deps.lookup || ((h) => dnsLookup(h, { all: true, verbatim: true }));
-  let url = checkable(u); if (!url) return no("OSAP does not open this address. Use a public web address that starts with https.");
+  const lookup = deps.lookup || ((h) => dnsLookup(h, { all: true, verbatim: true })), get = deps.fetch || ((x, o) => pinnedGet(x, { ...o, lookup }));
+  const signal = AbortSignal.timeout(READ_MS);   // one limit for the whole reading, redirects and download included
+  let url = checkable(u); if (!url) return no(CLOSED);
   for (let hop = 0; hop <= MAX_HOPS; hop++) {
     let ad; try { ad = await lookup(url.hostname); } catch { return no("The site could not be found."); }
-    if (!ad || !ad.length || ad.some((x) => privateAddr(x.address || x))) return no("OSAP does not open this address. Use a public web address that starts with https.");
+    if (!ad || !ad.length || ad.some((x) => closedAddr(x.address || x))) return no(CLOSED);
     const sec = /(^|\.)sec\.gov$/i.test(url.hostname);
-    let r; try { r = await get(url.href, { redirect: "manual", headers: { "user-agent": sec ? SEC_UA : UA, accept: "text/html,application/pdf,application/json,text/plain,*/*;q=0.5" }, signal: AbortSignal.timeout(READ_MS) }); }
-    catch { return no("The site did not answer in time."); }
+    let r; try { r = await get(url.href, { redirect: "manual", headers: { "user-agent": sec ? SEC_UA : UA, accept: "text/html,application/pdf,application/json,text/plain,*/*;q=0.5" }, signal }); }
+    catch (e) { return no(e && e.code === "ECLOSED" ? CLOSED : "The site did not answer in time."); }
     const code = r.status, drop = () => { try { r.body && r.body.cancel(); } catch {} };
     if (code >= 300 && code < 400) { const loc = r.headers.get("location"); drop(); let n; try { n = new URL(loc, url); } catch { return no("The site sent a bad redirect.", { code }); } url = checkable(n.href); if (!url) return no("The page moved to an address OSAP does not open.", { code }); continue; }
     if (code < 200 || code >= 300) { drop(); return no(code === 404 || code === 410 ? "The site says this document is not there." : code === 401 || code === 403 || code === 429 ? "The site does not let OSAP read it." : "The site answered with an error.", { code }); }
+    const type = String(r.headers.get("content-type") || "").toLowerCase().trim();
+    if (type && !READS.test(type)) { drop(); return no("OSAP reads web pages, text files and PDFs. This is another kind of file."); }   // before a byte of it is loaded
     if (+(r.headers.get("content-length") || 0) > MAX_DOC) { drop(); return no("The document is too large to read here."); }
     let buf; try { buf = await body(r); } catch { return no("The document did not finish loading."); }
     if (!buf) return no("The document is too large to read here.");
-    const sha256 = createHash("sha256").update(buf).digest("hex"), type = String(r.headers.get("content-type") || "").toLowerCase(), base = { ok: true, url: url.href, sha256, bytes: buf.length };
+    const sha256 = createHash("sha256").update(buf).digest("hex"), base = { ok: true, url: url.href, sha256, bytes: buf.length };
     if (buf.subarray(0, 1024).includes("%PDF-")) {
       let p; try { p = await deps.pdf(buf); } catch { return no("This PDF could not be read."); }
       if (!p.pages.some((x) => /\p{L}{3}/u.test(x))) return no("This PDF is a scan with no text in it, so OSAP cannot search its words.", { sha256 });
@@ -216,6 +272,7 @@ export async function readDoc(u, deps = {}) {
     const cs = (/charset=["']?([\w-]+)/.exec(type) || /<meta[^>]+charset=["']?([\w-]+)/i.exec(buf.subarray(0, 4096).toString("latin1")) || [])[1] || "utf-8";
     let s; try { s = new TextDecoder(cs).decode(buf); } catch { s = buf.toString("utf8"); }
     if (WALL.test(s.slice(0, 2e4))) return no("The site does not let OSAP read it.");
+    if (/html|xml/.test(type) && GONE.test(titleOf(s))) return no("The site says this document is not there.");
     const html = /html|xml/.test(type) || /<html|<body|<p[ >]/i.test(s.slice(0, 5000)), t = html ? htmlText(s) : s;
     if (!/\p{L}{3}/u.test(t)) return no("The page came back with no text in it.");
     return { ...base, type: html ? "page" : "text", title: html ? titleOf(s) : "", pages: [t] };

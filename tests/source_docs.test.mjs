@@ -3,7 +3,9 @@
 // Run from the repo root: node tests/source_docs.test.mjs   (needs npm ci --prefix netlify for the PDF reader)
 import { createRequire } from "node:module";
 import { readFileSync } from "node:fs";
-import { parseWords, passages, htmlText, unjoin, hostKind, edgarItems, fedregItems, govinfoItems, hansardItems, searchOne, readDoc, acrossFilings, COLLECTIONS, MAX_DOC } from "../tools/source_docs_lib.mjs";
+import { createServer, request as httpRequest } from "node:http";
+import { gzipSync } from "node:zlib";
+import { parseWords, passages, htmlText, unjoin, hostKind, edgarItems, fedregItems, govinfoItems, hansardItems, searchOne, readDoc, pinnedGet, closedAddr, acrossFilings, COLLECTIONS, MAX_DOC } from "../tools/source_docs_lib.mjs";
 import handler, { useDeps, pdfPages, PER_MIN } from "../netlify/functions/osap-source-docs.mjs";
 let fails = 0, n = 0;
 function ok(c, m) { n++; if (!c) fails++; console.log((c ? "PASS " : "FAIL ") + m); }
@@ -43,6 +45,33 @@ const loop = []; ok(!(await readDoc("https://a.example.com/", { lookup: PUB, fet
 ok(!(await readDoc("https://a.example.com/", { lookup: PUB, fetch: async () => html("<title>Request Access</title>") })).ok, "a wall page is 'not read', never 'words not found'");
 ok(!(await readDoc("https://a.example.com/", { lookup: PUB, fetch: async () => html("x", { headers: { "content-type": "text/html", "content-length": String(MAX_DOC + 1) } }) })).ok, "a file over the size limit is refused");
 const d404 = await readDoc("https://a.example.com/", { lookup: PUB, fetch: async () => new Response("no", { status: 404 }) }); ok(!d404.ok && d404.why, "a missing page says why");
+// addresses that must never be reached, by what a name resolves to
+const CLOSED = ["127.0.0.1", "10.1.2.3", "172.16.0.1", "192.168.1.1", "169.254.169.254", "100.100.100.200", "0.0.0.0", "224.0.0.1", "::1", "::", "fd00:ec2::254", "fe80::1", "::ffff:169.254.169.254", "::7f00:1", "64:ff9b::a9fe:a9fe", "2002:7f00:1::", "2001:0:7f00:1::", "junk"];
+got = 0; const shut = []; for (const a of CLOSED) { const d = await readDoc("https://a.example.com/", { fetch: never, lookup: async () => [{ address: a }] }); if (d.ok || !closedAddr(a)) shut.push(a); }
+ok(!shut.length && got === 0, "private, local, carrier and cloud-metadata addresses, IPv4 and IPv6, are refused before a request " + JSON.stringify(shut));
+ok(!closedAddr("93.184.216.34") && !closedAddr("2606:2800:220:1:248:1893:25c8:1946"), "public IPv4 and IPv6 addresses are open");
+got = 0; const names = { "a.example.com": "93.184.216.34", "b.example.com": "169.254.169.254" }; let asks = 0;
+ok(!(await readDoc("https://a.example.com/", { lookup: async (h) => [{ address: names[h] }], fetch: async () => { asks++; return new Response(null, { status: 302, headers: { location: "https://b.example.com/latest/meta-data" } }); } })).ok && asks === 1, "a redirect to a public name that points at the metadata address is refused");
+// the connection itself, against a real server on this computer: DNS that changes after the check
+let hits = 0; const srv = createServer((q, r) => { hits++; if (q.url === "/bomb") { r.writeHead(200, { "content-type": "text/html", "content-encoding": "gzip" }); return r.end(gzipSync(Buffer.alloc(MAX_DOC + 1024, 97))); } r.writeHead(200, { "content-type": "text/html", "content-encoding": "gzip" }); r.end(gzipSync(page)); }).listen(0, "127.0.0.1"); await new Promise((d) => srv.once("listening", d));
+const port = srv.address().port; let turn = 0;
+const rebind = await readDoc("http://a.example.com/", { lookup: async () => [{ address: turn++ ? "127.0.0.1" : "93.184.216.34" }], fetch: (u, o) => pinnedGet(u, { ...o, lookup: async () => [{ address: "127.0.0.1" }] }) });
+ok(!rebind.ok && /does not open this address/.test(rebind.why) && hits === 0, "DNS that turns private after the check: the connection itself refuses, nothing is reached");
+let turn2 = 0; const rebind2 = await readDoc("http://a.example.com/", { lookup: async () => [{ address: turn2++ ? "127.0.0.1" : "93.184.216.34" }] });
+ok(!rebind2.ok && /does not open this address/.test(rebind2.why) && turn2 === 2 && hits === 0, "the same with the fetch OSAP really uses");
+let used = null; pinnedGet("http://a.example.com/", { lookup: async () => [{ address: "93.184.216.34" }], request: (u, o) => { o.lookup("a.example.com", { all: true }, (e, l) => { used = l; }); return { on() {}, end() {} }; } }); await new Promise((d) => setTimeout(d, 5));
+ok(used && used.length === 1 && used[0].address === "93.184.216.34", "the connection goes to exactly the address that was checked");
+// the size limit counts what comes out of compression; only this test sends the request to the local server
+const local = (u, o) => pinnedGet(u, { ...o, lookup: PUB, request: (x, q, cb) => httpRequest({ host: "127.0.0.1", port, path: x.pathname, headers: q.headers, signal: q.signal, agent: false }, cb) });
+const zip = await readDoc("http://a.example.com/", { lookup: PUB, fetch: local }), bomb = await readDoc("http://a.example.com/bomb", { lookup: PUB, fetch: local });
+ok(zip.ok && passages(zip.pages, ["Megaspeed"]).total === 1, "a compressed page is read"); ok(!bomb.ok && /too large/.test(bomb.why), "a small file that unpacks past the size limit is refused"); srv.closeAllConnections(); srv.close();
+const alive = setInterval(() => {}, 50), slow = pinnedGet("http://a.example.com/", { lookup: () => new Promise(() => {}), signal: AbortSignal.timeout(30) }).then(() => 0, () => 1); ok(await slow === 1, "a site that never answers is cut off by the time limit"); clearInterval(alive);
+let read = 0; const zipFile = await readDoc("https://a.example.com/x.zip", { lookup: PUB, fetch: async () => new Response(new ReadableStream({ pull(c) { read++; c.enqueue(new Uint8Array(1024)); } }, { highWaterMark: 0 }), { headers: { "content-type": "application/zip" } }) });
+ok(!zipFile.ok && /another kind of file/.test(zipFile.why) && read === 0, "another file type is refused before any of it is loaded");
+ok(!(await readDoc("https://a.example.com/", { lookup: PUB, fetch: async () => html("<title>Page Not Found | GovInfo</title><p>Sorry, nothing.</p>") })).ok && (await readDoc("https://a.example.com/", { lookup: PUB, fetch: async () => html("<title>Missing persons: 404 cases</title><p>Some text.</p>") })).ok, "a not-found page sent as if it were fine is 'not read', never 'words not found'");
+// a page built to make the reader slow
+const t1 = Date.now(); for (const bit of ["<!--", "<script", "<", "<p ", "<title>"]) { const x = bit.repeat(4e5); htmlText(x); } ok(Date.now() - t1 < 4000, "a page of unclosed marks does not stall the reader (" + (Date.now() - t1) + " ms)");
+ok(htmlText("a<!-- x --><SCRIPT>bad()</script >b <style>c</style> 1 < 2") === "a b 1 < 2", "comments, scripts and styles go; a lone < stays");
 // a two-page PDF, read with the real PDF reader
 function pdf(texts) {
   const o = ["<</Type/Catalog/Pages 2 0 R>>", `<</Type/Pages/Kids[${texts.map((_, i) => 4 + i * 2 + " 0 R").join(" ")}]/Count ${texts.length}>>`, "<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>"];
