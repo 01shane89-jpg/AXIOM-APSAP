@@ -93,8 +93,8 @@
     /* the Area menu's tools: picked through the Area button, so a shape is asked for first when one is needed */
     var ab = bar && bar.querySelector('[data-atk="area"]');
     if (ab && !ab.hidden) (W.OSAP_AREA_TOOLS || []).forEach(function (t) {
-      if (!t || !t.id || !t.label || t.id === "med") return;
-      out.push({ k: "area", grp: "Tools", id: t.id, name: t.id === "lz" ? "LZ finder (landing zones)" : t.label, sub: "Area menu", words: syn(t.id), el: ab, need: ab.getAttribute("data-tier-need") || tier("tool", "area") });
+      if (!t || !t.id || !t.label || t.id === "med" || (W.OSAP_TIER && W.OSAP_TIER.menuHidden && W.OSAP_TIER.menuHidden(t.id))) return;
+      out.push({ k: "area", grp: "Tools", id: t.id, name: t.id === "lz" ? "LZ finder (landing zones)" : t.label, sub: "Area menu", words: syn(t.id), el: ab, need: tier("tool", t.id) || ab.getAttribute("data-tier-need") || tier("tool", "area") });
     });
     if (W.OSAP_SKYQ && W.OSAP_TODAY && W.OSAP_TODAY.show) out.push({ k: "fn", grp: "Tools", id: "yoursky", name: "Your sky", sub: "The newest satellite picture around you and when the next one is due", words: syn("yoursky"), run: function () {
       W.OSAP_TODAY.show(); setTimeout(function () { var b = document.getElementById("td-sky"); if (b && b.scrollIntoView) b.scrollIntoView({ block: "start", behavior: "smooth" }); }, 200); } });

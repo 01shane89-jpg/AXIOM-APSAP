@@ -96,15 +96,17 @@
   ];
   /* the reports that are paid tools, by their id in tools/tiers.mjs TOOLS. Each tool also asks the plan itself; asked here first so
      a plan without it sees the plans, not "Draw an area first", and the list says which plan each one needs */
-  var NEED = { osir: "osir", rbuild: "rbuild", rbsnip: "rbuild", sitrep: "mine", medplan: "medplan" };
+  var NEED = { osir: "osir", rbuild: "rbuild", rbsnip: "rbuild", sitrep: "mine", medplan: "medplan", seatransit: "sea" };
   function lockOf(id) { var T = W.OSAP_TIER; return NEED[id] && T && T.needs ? T.needs("tool", NEED[id]) : ""; }
+  /* left out of the menus for everyone but the owner (tools/tiers.mjs MENU_HIDDEN) */
+  function shownList() { var T = W.OSAP_TIER; return LIST.filter(function (r) { return !(NEED[r[0]] && T && T.menuHidden && T.menuHidden(NEED[r[0]])); }); }
   function find(id) { return LIST.filter(function (r) { return r[0] === id; })[0]; }
   function ready(r) { try { return r[4](); } catch (e) { return "Not available right now"; } }
 
   /* the menu body: entries in groups; data-tp="@rep:<id>" is run by run() (the menu's own click handler hands it over) */
   function menuHtml() {
     var groups = [], by = {};
-    LIST.forEach(function (r) { if (!by[r[1]]) { by[r[1]] = []; groups.push(r[1]); } by[r[1]].push(r); });
+    shownList().forEach(function (r) { if (!by[r[1]]) { by[r[1]] = []; groups.push(r[1]); } by[r[1]].push(r); });
     return groups.map(function (g) {
       return '<div class="tprg"><div class="tplbl">' + esc(g) + "</div>" + by[g].map(function (r) {
         var ok = ready(r), lk = lockOf(r[0]);
@@ -122,5 +124,5 @@
     if (r[6]) r[6]();
     return false;
   }
-  W.OSAP_REPORTS = { menuHtml: menuHtml, run: run, list: function () { return LIST.map(function (r) { var ok = ready(r); return { id: r[0], group: r[1], name: r[2], ready: ok === true, hint: ok === true ? "" : ok }; }); } };
+  W.OSAP_REPORTS = { menuHtml: menuHtml, run: run, list: function () { return shownList().map(function (r) { var ok = ready(r); return { id: r[0], group: r[1], name: r[2], ready: ok === true, hint: ok === true ? "" : ok }; }); } };
 })();
