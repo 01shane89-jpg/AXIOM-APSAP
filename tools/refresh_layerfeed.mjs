@@ -11,7 +11,7 @@
 // Rebuildable at any time from those files; holds nothing of its own. No network. Run after tools/news_index.mjs.
 import fs from "node:fs";
 import { fileURLToPath } from "node:url";
-import { compile, selfCheck, pick } from "./issue_lib.mjs";
+import { compile, selfCheck, pick, isOwn } from "./issue_lib.mjs";
 
 const DAYS = Number(process.env.LAYERFEED_DAYS || 30), PER_LAYER = Number(process.env.LAYERFEED_PER_LAYER || 40);
 const IX = "data/live/news-index", OUT = "data/live/layerfeed";
@@ -41,7 +41,7 @@ for (const f of fs.readdirSync(IX).filter((f) => /^\d{4}-\d{2}-\d{2}\.js$/.test(
     for (const s of SETS) {
       if (!ccs.some((c) => s.from.includes(c))) continue;
       if (r[1] >= dayAgo) s.read++;
-      if (!s.wrong.length && s.rule(r[2] + " \n " + (r[3] || ""))) s.rows.push(r);
+      if (!s.wrong.length && s.rule(r[2] + " \n " + (r[3] || ""), isOwn(s, r[0]))) s.rows.push(r);
     }
     if (!r[9]) continue;
     for (const cc of ccs) {

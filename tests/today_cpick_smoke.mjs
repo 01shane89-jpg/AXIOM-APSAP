@@ -88,6 +88,15 @@ const label = (p) => p.evaluate(() => document.querySelector("#td-cpick .cpk-l")
   const { ctx, p, errors } = await open({ viewport: { width: 1440, height: 900 } });
   ok(await vis(p, "#td-cpick") && !(await vis(p, "#td-cc")), "desktop: the search button is in Today's header");
   const cc0 = await sel(p);
+  /* Today's header changing between the press and the release (it does while the app loads) must not lose the click: the button
+     stays until the release, and the header is drawn again after the search closes */
+  const at = await p.locator("#td-cpick").boundingBox();
+  await p.mouse.move(at.x + at.width / 2, at.y + at.height / 2); await p.mouse.down();
+  await p.evaluate(() => { document.getElementById("td-head").setAttribute("data-h", "changed"); window.OSAP_TODAY.refresh(); }); await p.waitForTimeout(300);
+  await p.mouse.up(); await p.waitForTimeout(200);
+  ok(await vis(p, "#tdcpk-pan"), "desktop: a header change in the middle of a click still opens the search");
+  await p.keyboard.press("Escape");
+  ok(await p.waitForFunction(() => document.getElementById("td-head").getAttribute("data-h") !== "changed", null, { timeout: 5000 }).then(() => true, () => false), "desktop: the header is drawn again afterwards");
   await p.click("#td-cpick"); await p.waitForTimeout(200);
   const r = await p.evaluate(() => { const b = document.getElementById("td-cpick").getBoundingClientRect(), q = document.getElementById("tdcpk-pan").getBoundingClientRect(); return { bb: b.bottom, pt: q.top, w: q.width, h: q.height }; });
   ok(r.pt >= r.bb && r.pt - r.bb < 12 && r.w < 800, `desktop: the search drops down under the button (${Math.round(r.pt)} under ${Math.round(r.bb)}, ${Math.round(r.w)}x${Math.round(r.h)})`);

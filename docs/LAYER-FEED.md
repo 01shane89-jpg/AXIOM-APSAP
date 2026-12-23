@@ -54,6 +54,9 @@ match. `tools/refresh_layerfeed.mjs` runs it on every news refresh, into the sam
 - The panel says when the last check ran, how many headlines it read and what it holds. A rule that fails its own planted headlines,
   a check with nothing to read and a check that has not run for 3 hours each say so there. The first two also turn data health amber
   (`tools/health.json`, one row per set).
+- A set can read its neighbors' press without filing their domestic news: with `place`, a neighbor's headline must name somewhere in
+  this country, and with `elsewhere`, this country's own press is left out when it is about another country. Cambodia, Myanmar and
+  Laos use both; Thailand's set covers all four countries on purpose.
 - To add one: an entry in `tools/issue_sets.json`, a row in `tools/health.json`, then
   `node tools/issue_backfill.mjs <id> <folder of archive days>`. `tests/issue_sets.test.mjs` checks the entry.
 - Limits: a search engine can list an old story under a new date, several reports can be about one event, and the rule reads

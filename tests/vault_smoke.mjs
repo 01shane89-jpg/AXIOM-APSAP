@@ -84,7 +84,7 @@ await p.fill("#vault-p1", PASS); await p.fill("#vault-p2", PASS); await p.select
 await p.evaluate(() => document.querySelector('#vaultdlg [data-v="pass"]').click());
 await p.waitForFunction(() => window.OSAP_VAULT.state() === "open", null, { timeout: 20000 }).catch(() => {});
 ok(await p.evaluate(() => window.OSAP_VAULT.state() === "open"), "set up with a passphrase");
-ok(await p.evaluate(() => !/ZQX|correct horse/.test(localStorage.getItem("osap-vault"))), "the lock's settings hold neither saved work nor the passphrase");
+ok(await p.evaluate(() => !/ZQX(POINT|NOTE|ROUTE|WATCH|SYNCCODE)|correct horse/.test(localStorage.getItem("osap-vault"))), "the lock's settings hold neither saved work nor the passphrase");
 
 // ---------- 2. lock ----------
 await Promise.all([p.waitForEvent("load", { timeout: 30000 }).catch(() => {}), p.evaluate(() => document.querySelector('#vaultdlg [data-v="lock"]').click())]);
@@ -92,7 +92,10 @@ await p.waitForFunction(() => document.getElementById("vaultscr") && /locked/.te
 ok(await p.evaluate(() => !!document.getElementById("vaultscr") && !!document.getElementById("vault-pass")), "after Lock now the lock screen is up, asking for the passphrase");
 await p.waitForTimeout(1500);
 let k = await kept();
-const plainHits = Object.entries(k.ls).filter(([, v]) => /ZQX/.test(v || "")).map(([x]) => x);
+// whole markers here too: the lock's settings (osap-vault) hold random bytes as letters, and on 23 Dec 2026 they spelled "ZQX",
+// which failed five checks with nothing leaked. Every saved value in SEED carries one of these words.
+const PLAIN = /ZQX(POINT|NOTE|ROUTE|WATCH|SYNCCODE)/;
+const plainHits = Object.entries(k.ls).filter(([, v]) => PLAIN.test(v || "")).map(([x]) => x);
 ok(!plainHits.length, "no localStorage value holds saved work", plainHits);
 ok(!Object.keys(k.ls).some((x) => x.startsWith("~v~")), "nothing is left set aside");
 ok(k.photo == null, "the photo is not in plain storage", k.dbs);
@@ -104,7 +107,7 @@ const vault = await p.evaluate(async () => new Promise((ok) => { const r = index
 ok(vault.includes("ls") && vault.includes("db:osap-points") && vault.includes("db:osap-sync"), "the encrypted copies are there", vault);
 const syncPlain = await p.evaluate(async () => new Promise((ok) => { indexedDB.databases().then((a) => { if (!a.some((d) => d.name === "osap-sync")) return ok(null);
   const r = indexedDB.open("osap-sync"); r.onsuccess = () => { const d = r.result; if (!d.objectStoreNames.contains("kv")) return ok(null); const g = d.transaction("kv").objectStore("kv").get("state"); g.onsuccess = () => ok(JSON.stringify(g.result || null)); }; }); }));
-ok(!/ZQX/.test(syncPlain || ""), "the sync copy is not in plain storage");
+ok(!/ZQX(POINT|NOTE|ROUTE|WATCH|SYNC)/.test(syncPlain || ""), "the sync copy is not in plain storage");
 const boxText = await p.evaluate(async () => new Promise((ok) => { const r = indexedDB.open("osap-vault"); r.onsuccess = () => { const g = r.result.transaction("box").objectStore("box").get("ls"); g.onsuccess = () => ok(new TextDecoder().decode(g.result.ct)); }; }));
 // whole markers only: the ciphertext is random bytes, so a 3-letter "ZQX" turns up in it now and then by chance
 ok(!/ZQX(POINT|NOTE|ROUTE|WATCH|SYNCCODE)/.test(boxText), "the encrypted copy does not read as plain text");
@@ -114,7 +117,7 @@ await p.fill("#vault-pass", "wrong passphrase!!"); await p.evaluate(() => docume
 await p.waitForFunction(() => /not the one/.test(document.getElementById("vaultscr").textContent), null, { timeout: 30000 }).catch(() => {});
 ok(/not the one/.test(await p.evaluate(() => document.getElementById("vaultscr").textContent)), "a wrong passphrase is refused plainly");
 k = await kept();
-ok(!Object.values(k.ls).some((v) => /ZQX/.test(v || "")) && k.photo == null, "and changes nothing");
+ok(!Object.values(k.ls).some((v) => PLAIN.test(v || "")) && k.photo == null, "and changes nothing");
 await p.fill("#vault-pass", PASS);
 await Promise.all([p.waitForEvent("load", { timeout: 40000 }).catch(() => {}), p.evaluate(() => document.querySelector("#vaultscr button").click())]);
 ok(await waitOpen(p), "the right passphrase unlocks and the app opens"); await p.waitForTimeout(1000);
@@ -134,7 +137,7 @@ await p.goto(base, { waitUntil: "domcontentloaded" });
 const cut = await waitLocked(p);
 k = await kept();
 ok(cut, "a lock cut short is finished at the next open");
-ok(!Object.values(k.ls).some((v) => /ZQX/.test(v || "")) && !Object.keys(k.ls).some((x) => x.startsWith("~v~")), "with nothing left in plain storage");
+ok(!Object.values(k.ls).some((v) => PLAIN.test(v || "")) && !Object.keys(k.ls).some((x) => x.startsWith("~v~")), "with nothing left in plain storage");
 await p.waitForSelector("#vault-pass", { timeout: 20000 });
 await p.fill("#vault-pass", PASS);
 await Promise.all([p.waitForEvent("load", { timeout: 40000 }).catch(() => {}), p.evaluate(() => document.querySelector("#vaultscr button").click())]);
@@ -150,7 +153,7 @@ await p.evaluate(() => localStorage.setItem("osap-vault-away", String(Date.now()
 await p.goto(base, { waitUntil: "domcontentloaded" });
 ok(await waitLocked(p), "opening OSAP after 20 minutes away (lock after 15) finds it locked");
 k = await kept();
-ok(!Object.values(k.ls).some((v) => /ZQX/.test(v || "")), "and saved work is not in plain storage");
+ok(!Object.values(k.ls).some((v) => PLAIN.test(v || "")), "and saved work is not in plain storage");
 await p.waitForSelector("#vault-pass", { timeout: 20000 });
 await p.fill("#vault-pass", PASS);
 await Promise.all([p.waitForEvent("load", { timeout: 40000 }).catch(() => {}), p.evaluate(() => document.querySelector("#vaultscr button").click())]);

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import { compileRelevance } from "../tools/topics_lib.mjs";
 import { actorCountryAdded, cutOff } from "../tools/ai_lines.mjs";
-import { briefFresh, buildRules, buildWorld, validateAi, stripInlineCites, cluster, softSection, unent, fromRow, fingerprint, aiQueue, shardQueue, takeShardDay, overclaims, dropOverclaims } from "../tools/daily_lib.mjs";
+import { briefFresh, briefSrc, tabSrc, scrubDay, buildRules, buildWorld, validateAi, stripInlineCites, cluster, softSection, unent, fromRow, fingerprint, aiQueue, shardQueue, takeShardDay, overclaims, dropOverclaims } from "../tools/daily_lib.mjs";
 
 const R = compileRelevance(JSON.parse(fs.readFileSync("tools/relevance.json", "utf8")));
 const end = Date.parse("2026-09-28T01:00:00Z");
@@ -195,6 +195,29 @@ t("a country brief's watch points are carried only while the brief is 30 days ol
   assert.equal(briefFresh("2026-09-26", Date.parse("2026-11-19T03:00:00Z")), false);
   assert.equal(briefFresh("2026-11-01", Date.parse("2026-11-19T03:00:00Z")), true);
   assert.equal(briefFresh("2027-01-01", Date.parse("2026-11-19T03:00:00Z")), false);
+});
+t("a country brief line carries the reports its watch point cites, apart from the day's numbered sources", () => {
+  const b = { as_of: "2026-09-20", sources: [{ title: "Old base", url: "https://brief/0", publisher: "Base" }, { title: "Border shut", url: "https://brief/1", publisher: "Paper (state news agency)", date: "2026-09-19" }, { title: "Bad", url: "javascript:alert(1)" }],
+    threat: { watch_points: ["Watch the border", "Watch the vote", "third, not shown"], watch_src: [[1, 1, 2, 9], []] } };
+  const x = buildRules({ ...inp, brief: b }, R), w = x.watch.filter((l) => l.from === "brief");
+  assert.deepEqual(w[0].src, [{ title: "Border shut", outlet: "Paper (state news agency)", url: "https://brief/1", date: "2026-09-19", flags: "g" }], "cited once; an unsafe link and a missing source are left out");
+  assert.equal(w[1].src, undefined, "a point that cites nothing claims nothing");
+  assert.ok(!x.refs.some((r) => /^https:\/\/brief\//.test(r.url)), "never among the sources the AI drafts and Ask read as today's");
+  assert.deepEqual(briefSrc({ threat: { watch_points: ["x"] } }, 0), []); assert.deepEqual(briefSrc(null, 0), []);
+});
+t("a conflict tab line carries recent reports from its 7 days, one per outlet", () => {
+  const it = (n, date, o = {}) => ({ title: "Report " + n, link: "https://t/" + n, date, outlet: "Outlet " + n, cc: "xx", ...o });
+  const cf = { name: "Border war", items: [it(1, "2026-09-10T08:00"), it(2, "2026-09-26T08:00"), it(3, "2026-09-27T08:00", { state: 1 }), it(3, "2026-09-27T08:00"), it(4, "2026-09-25T08:00"), it(5, "2026-09-24T08:00"), it(8, "2026-09-27T10:00", { title: "Telegram post by Air Force (Telegram)", outlet: "Air Force (Telegram)" }), it(9, "2026-09-26T07:00", { outlet: "Outlet 2" }), it(6, "2026-09-27T09:00", { link: "ftp://x" }), it(7, "2027-09-27T09:00")] };
+  const s = tabSrc(cf, end);
+  assert.deepEqual(s.map((r) => r.url), ["https://t/3", "https://t/2", "https://t/4"], "newest first, one per outlet, no Telegram stubs, none older than 7 days, future dated or unlinked");
+  assert.equal(s[0].flags, "g");
+  const w = buildRules({ ...inp, conflicts: [{ id: "bw", name: "Border war", stats: { reports: { d1: 1, d7: 4 } }, src: s }] }, R).watch.find((l) => l.from === "conflict");
+  assert.equal(w.src.length, 3); assert.equal(w.refs.length, 0);
+  assert.deepEqual(tabSrc({ items: [] }, end), []);
+});
+t("a watch line source whose translation now fails the guard goes back to its original words", () => {
+  const day = { method: "rules", refs: [], bluf: [], events: [], watch: [{ from: "conflict", text: "x", refs: [], src: [{ title: "The 1980s were a time of great success for the band.", orig: "น้ำท่วมใหญ่ในกรุงเทพ", outlet: "A", url: "https://a/9", flags: "m" }] }] };
+  assert.equal(scrubDay(day), 1); assert.equal(day.watch[0].src[0].title, "น้ำท่วมใหญ่ในกรุงเทพ");
 });
 t("a refreshed brief's watch points are dated by watch_asof, not by its as_of", () => {
   const b = (as_of, watch_asof) => ({ as_of, researched: "2026-08-01", threat: { watch_points: ["Watch the border"], watch_asof } });
