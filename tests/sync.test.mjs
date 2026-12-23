@@ -37,6 +37,16 @@ ok(!sealed.includes("bucket") && !atob(sealed.slice(2)).includes("bucket"), "pay
 const ev = await C.event(K, d0, sealed, 1790000000);
 ok(ev.kind === 30078 && ev.pubkey === K.pk && /^[0-9a-f]{64}$/.test(ev.id) && /^[0-9a-f]{128}$/.test(ev.sig) && ev.tags[0][1] === d0, "event is a signed kind 30078 with its bucket name");
 
+// hidden countries come from assets/osap-lock.js (none since the United States was unhidden 2026-10-18); device sync passes
+// that list, Team workspace and team cases keep the default, the United States
+ok(C.nosyncFor([]).indexOf("asap-area-us") < 0 && !C.hidden({ cc: "us" }, []), "nothing hidden: US points and drawn areas sync");
+let u0 = C.split(JSON.stringify([{ id: "p1", cc: "us", n: "Home" }]), []);
+ok(u0["[p1"] && u0["[p1"].n === "Home", "a point saved on the US map is a sync unit (Shane 2026-11-05: places not reaching the phone)");
+const U0 = C.unitsOf([{ id: "ws-aaaa1", name: "Default" }], () => ({ "osap-atak-pts": JSON.stringify([{ id: "p1", cc: "us" }]), "asap-area-us": "[[1,2],[3,4],[5,6]]" }), () => true, []);
+ok(U0["S|ws-aaaa1|osap-atak-pts|[p1"] && U0["S|ws-aaaa1|asap-area-us|"], "device sync with nothing hidden: the US point and drawn area are units");
+ok(C.nosyncFor(["kp"]).indexOf("asap-area-kp") >= 0 && C.hidden({ cc: "KP" }, ["kp"]) && !C.hidden({ cc: "us" }, ["kp"]), "a country the lock hides: its drawn areas and items stay on the device");
+ok(C.hidden({ cc: "us" }) && C.NOSYNC.indexOf("asap-area-us") >= 0, "the default (Team workspace, team cases) still keeps the US items back");
+
 // units: split and join
 const pts = [{ id: "p1", n: "A", lat: 1, lon: 2, cc: "th" }, { id: "p2", n: "B", cc: "us" }, { id: "p3", n: "C" }];
 let u = C.split(JSON.stringify(pts));
