@@ -27,13 +27,16 @@ p.on("pageerror", (e) => errs.push(e.message));
 await p.goto(base + "#th/timeline");
 await p.waitForFunction(() => window.ASAP_HIST && window.ASAP_HIST.th && window.TSAP && window.TSAP.records.length, null, { timeout: 90000 });
 await p.waitForTimeout(3000);
-const r = await p.evaluate(() => {
+const r = await p.evaluate(async () => {
   const n = window.TSAP.records.filter((x) => x.news).length, t0 = performance.now();
   window.TSAP.setView("news");
-  return { n, ms: Math.round(performance.now() - t0), top: !!document.getElementById("news-top"), stories: document.querySelectorAll("#news-top li, #news-top .ntop, #news-top article").length };
+  const shown = Math.round(performance.now() - t0);
+  /* the list is drawn first and its ranking fills in after it, so the time counts until the ranked stories are there */
+  while (!document.querySelector("#news-top .tlrow") && performance.now() - t0 < 60000) await new Promise((z) => setTimeout(z, 20));
+  return { n, shown, ms: Math.round(performance.now() - t0), top: document.querySelectorAll("#news-top .tlrow").length };
 });
 ok(r.n > 1000, `Thailand has ${r.n} news records with the history loaded`);
-ok(r.top, "Top stories drawn");
+ok(r.top > 0, `Top stories drawn (${r.top}), the tab itself in ${r.shown} ms`);
 ok(r.ms <= BUDGET, `News tab drawn in ${r.ms} ms (budget ${BUDGET} ms)`);
 ok(!errs.length, "no page errors " + errs.join("; "));
 await browser.close(); server.close();

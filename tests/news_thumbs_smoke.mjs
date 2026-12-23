@@ -112,7 +112,7 @@ if (process.env.SHOTS) { await p.evaluate(() => { const t = document.getElementB
 // the News tab's Top stories
 await p.evaluate(() => window.OSAP_TODAY.hide && window.OSAP_TODAY.hide());
 await p.evaluate(() => window.TSAP.setView("news"));
-await p.waitForFunction(() => document.querySelector("#news-top"), null, { timeout: 60000 });
+await p.waitForFunction(() => document.querySelector("#news-top .tlrow"), null, { timeout: 60000 });
 await p.waitForTimeout(800);
 const nt = await p.evaluate(() => { const rows = [...document.querySelectorAll("#news-top .tlrow")]; return { n: rows.length, pic: rows.filter((r) => r.querySelector("img.ytthumb")).length }; });
 ok(nt.n > 0 && nt.pic > 0, `News tab Top stories show pictures (${nt.pic} of ${nt.n})`);

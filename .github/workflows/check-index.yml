@@ -363,6 +363,8 @@ jobs:
       - run: node tests/conflict_figures.test.mjs
       # Sudan war tab sources and matching (tools/conflicts.json sudan feeds, conflict_lib conflictFits/itemLang): Sudan kept, South Sudan left out
       - run: node tests/conflict_sudan_feeds.test.mjs
+      # a bare country name does not file its court cases, weather and politics under a war (Beirut port indictments, 23 Dec 2026)
+      - run: node tests/conflict_broad.test.mjs
       - run: node tests/social_relevance.test.mjs
       - run: node tests/relevance_sample.test.mjs
       - run: node tests/relevance_cyber.test.mjs

@@ -58,4 +58,12 @@ console.log("PASS event kinds"); n++;
 assert.equal(RM.dupKey("Klang port seize cow meat, halal certificate questionable", "Astro AWANI"), RM.dupKey("Klang port seize cow meat halal certificate questionable ", "Astro  AWANI"));
 assert.notEqual(RM.dupKey("Klang port seize cow meat", "Astro AWANI"), RM.dupKey("Klang port seize cow meat", "The Star"));
 console.log("PASS duplicate headlines from one source are one entry"); n++;
+/* the quick no (canMatch) never drops a pair the full check would list: every mix of place, day and up to two shared words */
+{ const G = Object.keys(RM.GENERIC)[0], texts = ["Rangers seize 'Happy Water' " + G, "Flood hits a hospital after an earthquake " + G, "Border checkpoint reopens"];
+  let tried = 0;
+  for (const sh of [[], [G], ["happy"], [G, "happy"], ["happy", "water"]]) for (const a of texts) for (const b of texts) for (const near of [true, false]) for (const d of [null, 0, 3, 10, 60]) {
+    const m = RM.strength(sh, a, b); tried++;
+    if (RM.enough(m, near, d) || (d != null && RM.enoughSocial(m, near, d))) assert.ok(RM.canMatch(sh, near), JSON.stringify([sh, a, b, near, d]));
+  }
+  console.log(`PASS the quick check never drops a match (${tried} mixes)`); n++; }
 console.log(`all ${n} passed`);
