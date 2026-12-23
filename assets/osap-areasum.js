@@ -51,7 +51,7 @@
       if (!a.inPeriod(r)) return;
       if (!inside(r.lat, r.lon)) { if (r.lat == null) nolocIn++; return; }
       items.push({ rec: r, id: r.id, title: r.title, orig: r.orig || "", detail: r.detail || "", when: a.fmtTs(r), t: ms(r.issued || r.ts), src: r.src ? r.src.name : "", url: r.url || "",
-        kind: r.social ? "social" : r.news ? "news" : "record", layer: a.layerName(r.layer), place: [r.place, r.prov].filter(Boolean).join(", "),
+        kind: r.social ? "social" : r.lf ? "feed" : r.news ? "news" : "record", layer: a.layerName(r.layer), place: [r.place, r.prov].filter(Boolean).join(", "),
         sev: r.sev || 0, killed: r.killed, injured: r.injured, status: a.status(r) });
     });
     /* reports with no map location (most news and social posts) count when they name a place that the located items inside the
@@ -67,7 +67,7 @@
       var m = nameRe.exec(r.title + " " + String(r.detail || "").slice(0, 400)); if (!m) return;
       nolocIn--;
       items.push({ rec: r, id: r.id, title: r.title, orig: r.orig || "", detail: r.detail || "", when: a.fmtTs(r), t: ms(r.issued || r.ts), src: r.src ? r.src.name : "", url: r.url || "",
-        kind: r.social ? "social" : r.news ? "news" : "record", layer: a.layerName(r.layer), place: "", named: names[m[2].toLowerCase()],
+        kind: r.social ? "social" : r.lf ? "feed" : r.news ? "news" : "record", layer: a.layerName(r.layer), place: "", named: names[m[2].toLowerCase()],
         sev: r.sev || 0, killed: r.killed, injured: r.injured, status: a.status(r) });
     });
     a.neighbours().forEach(function (r) {
@@ -94,9 +94,10 @@
     function cite(it) { if (!it) return ""; if (!refOf[it.id]) { refs.push(it); refOf[it.id] = refs.length; } return "[" + refOf[it.id] + "]"; }
     var I = g.items, out = [];
     if (!I.length) return { paras: [], refs: refs };
-    var kinds = { record: 0, news: 0, social: 0, open: 0, neighbour: 0 }, srcs = {};
+    var kinds = { record: 0, feed: 0, news: 0, social: 0, open: 0, neighbour: 0 }, srcs = {};
     I.forEach(function (it) { kinds[it.kind]++; if (it.src) srcs[it.src] = 1; });
     var parts = [kinds.record ? plural(kinds.record, "official or other record") : "", kinds.news ? plural(kinds.news, "news report") : "",
+      kinds.feed ? plural(kinds.feed, "headline") + " sorted here automatically and not reviewed" : "",
       kinds.social ? plural(kinds.social, "social media post") + " (unverified)" : "", kinds.open ? plural(kinds.open, "open-data item") : "",
       kinds.neighbour ? plural(kinds.neighbour, "report") + " from neighboring countries' pages" : ""].filter(Boolean);
     var named = I.filter(function (it) { return it.named; }).length;
@@ -110,11 +111,14 @@
     if (topL.length) out.push("Most of it is " + topL.map(function (l) { return l.toLowerCase() + " (" + lay[l] + ")"; }).join(", ") + "." +
       (topP.length ? " The places named most often are " + topP.map(function (p) { return p + " (" + pl[p] + ")"; }).join(", ") + "." : ""));
     /* trend: the last 7 days against the 7 before, when the period reaches that far back */
-    var now = Date.now(), w1 = 0, w2 = 0;
-    I.forEach(function (it) { if (!isFinite(it.t)) return; var d = (now - it.t) / 864e5; if (d >= 0 && d < 7) w1++; else if (d >= 7 && d < 14) w2++; });
+    /* OSAP keeps only the newest automatic headlines of a layer, and a tab's news is read a few days at a time: older weeks look
+       emptier than they were, so those items never make a trend (g.newsShort: the news read does not cover both weeks) */
+    var now = Date.now(), w1 = 0, w2 = 0, left = 0;
+    I.forEach(function (it) { if (!isFinite(it.t)) return; if (it.kind === "feed" || (it.kind === "news" && g.newsShort)) { left++; return; } var d = (now - it.t) / 864e5; if (d >= 0 && d < 7) w1++; else if (d >= 7 && d < 14) w2++; });
     if (w1 + w2 >= 4) out.push(w1 > w2 * 1.5 ? "Reporting is rising: " + w1 + " items in the last 7 days against " + w2 + " the week before."
       : w2 > w1 * 1.5 ? "Reporting is falling: " + w1 + " items in the last 7 days against " + w2 + " the week before."
       : "Reporting is steady: " + w1 + " items in the last 7 days and " + w2 + " the week before.");
+    else if (left) out.push("No trend is given: " + plural(left, "headline") + " here " + (left === 1 ? "comes" : "come") + " from a list that keeps or has read only the newest, so the week before would look quieter than it was.");
     /* the largest automatic event groups */
     var ev = g.events.slice().sort(function (x, y) { return y.n - x.n || y.t - x.t; }).slice(0, 3);
     if (ev.length) out.push("The largest groups of reports about one incident: " + ev.map(function (e) {
@@ -172,7 +176,7 @@
   }
   function aiInput(refs, max) {
     return refs.slice(0, max || MAX_AI_IN).map(function (it, i) {
-      var k = it.kind === "social" ? "social post, unverified" : it.kind === "open" ? "open data" : it.kind === "neighbour" ? "neighboring country's report" : it.kind === "news" ? "news" : "record";
+      var k = it.kind === "social" ? "social post, unverified" : it.kind === "open" ? "open data" : it.kind === "neighbour" ? "neighboring country's report" : it.kind === "news" ? "news" : it.kind === "feed" ? "automatic headline, not reviewed" : "record";
       return "[" + (i + 1) + "] " + it.when + " | " + it.src + " (" + k + ") | " + clip(it.title, 200) + (it.detail ? " | " + clip(it.detail, 220) : "");
     }).join("\n");
   }
@@ -237,7 +241,7 @@
     var a = A(); if (!spec && (!a || !a.area())) return;
     style();
     var box = document.getElementById(boxId || "rv-pkg"); if (!box) return;
-    var g = spec ? { items: spec.items || [], events: spec.events || [], nolocIn: 0, period: spec.period || "the period shown", where: spec.where, about: spec.about, placeWhere: spec.placeWhere } : gather(), au = automatic(g), refs = au.refs.slice();
+    var g = spec ? { items: spec.items || [], events: spec.events || [], nolocIn: 0, period: spec.period || "the period shown", where: spec.where, about: spec.about, placeWhere: spec.placeWhere, newsShort: !!spec.newsShort } : gather(), au = automatic(g), refs = au.refs.slice();
     /* the numbered list: what the Automatic text cites first, then the rest, newest first, up to MAX_REFS */
     var seen = {}; refs.forEach(function (it) { seen[it.id] = 1; });
     g.items.slice().sort(function (x, y) { return (y.t || 0) - (x.t || 0); }).forEach(function (it) { if (!seen[it.id] && refs.length < MAX_REFS) { seen[it.id] = 1; refs.push(it); } });

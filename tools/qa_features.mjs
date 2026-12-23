@@ -1056,7 +1056,7 @@ export const QA_FEATURES = {
    "name": "Report builder (SITREP), snip to report, situation report",
    "tier": "full",
    "where": "Reports > Products, My work",
-   "check": "Snips land in the builder; export works."
+   "check": "Snips land in the builder; Make sitrep on a data set tab opens a one-page draft; export works."
   },
   {
    "id": "set-display",
