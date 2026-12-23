@@ -985,6 +985,7 @@
       esc(i.outlet || "") + (i.via === "search" ? "" : "") + " · " + when(i.date) + (i.geo ? " · " + esc(i.geo.n) + (i.geo.p === "province" ? " (place given only to region; pin at its center)" : i.geo.p === "country" ? " (only the country is named; pin at its capital)" : i.geo.p === "area" ? AREA_TXT : i.geo.p === "site" ? " (named site)" : "") : "") +
       (i.nc ? ' · <span title="Found through a service whose terms are non-commercial">nc</span>' : "") + "</div>" +
       (i.tab && i.summary ? '<div class="cfm">' + esc(i.summary.length > 280 ? i.summary.slice(0, 277) + "…" : i.summary) + "</div>" : "") +
+      (window.OSAP_FOLLOW ? window.OSAP_FOLLOW.btn({ u: i.link, t: t, s: i.outlet, d: i.date, own: i.tab ? 1 : 0 }) : "") +
       '<div class="fp" title="SHA-256 fingerprint of this record: ' + esc(i.fp || "") + '">SHA-256 ' + esc((i.fp || "").slice(0, 16)) + "…</div>";
   }
   // the other reports of the same incident: each keeps its own link

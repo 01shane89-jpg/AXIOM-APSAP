@@ -38,7 +38,7 @@
       h += '<ol class="asksrc">' + (r.sources || []).map(function (s) {
         var u = safeUrl(s.url);
         return '<li id="ask-src-' + s.n + '" value="' + s.n + '">' + (u ? '<a href="' + esc(u) + '" target="_blank" rel="noopener noreferrer">' + esc(s.headline) + "</a>" : esc(s.headline)) +
-          ' <span class="tdobs">' + esc(s.outlet) + (s.time ? " · " + esc(s.time.replace("T", " ")) + "Z" : "") + " · " + esc(s.kind) + "</span></li>";
+          ' <span class="tdobs">' + esc(s.outlet) + (s.time ? " · " + esc(s.time.replace("T", " ")) + "Z" : "") + " · " + esc(s.kind) + "</span> " + (window.OSAP_FOLLOW ? window.OSAP_FOLLOW.btn({ u: s.url, t: s.headline, s: s.outlet, d: s.time }) : "") + "</li>";
       }).join("") + "</ol>";
     }
     if (r.note) h += '<p class="tdobs">' + esc(r.note) + "</p>";

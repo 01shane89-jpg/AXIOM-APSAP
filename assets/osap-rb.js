@@ -414,7 +414,7 @@
         return '<tr id="rbr-F' + n + "-" + esc(it.no) + '"><td class="kn"><span class="arpno">F' + n + "." + esc(it.no) + '</span></td><td><div class="kt">' + (u ? '<a href="' + esc(u) + '" target="_blank" rel="noopener noreferrer">' + esc(it.title) + "</a>" : esc(it.title)) + "</div>" +
           '<div class="km"><span class="rbt ' + (it.stype === "sensor" ? "ob" : "cl") + '">' + esc(it.status) + "</span> " + esc([it.src || host(u), LBL[it.stype] || "", it.layer].filter(Boolean).join(" · ")) + "</div>" +
           '<div class="kw"><b>Published</b> ' + esc(it.pub ? dual(it.pub) : it.when || "not stated") + " · <b>Captured</b> " + esc(C.dtg(c.captured)) + " · <b>Where</b> " + esc(it.lat != null ? grid(it.lat, it.lon) : "not mapped") + (u ? "" : " · <b>No link:</b> listed on the OSAP map") + "</div>" +
-          '<div class="fpx">SHA-256 ' + esc(it.fp || "not available") + "</div></td></tr>";
+          '<div class="fpx">SHA-256 ' + esc(it.fp || "not available") + "</div>" + (W.OSAP_FOLLOW ? W.OSAP_FOLLOW.btn({ u: u, t: it.title, s: it.src || host(u), d: it.pub ? new Date(it.pub).toISOString() : it.when, own: it.stype === "sensor" ? 1 : 0 }) : "") + "</td></tr>";
       }).join("");
       return '<figure class="rbpf" id="rbr-F' + n + '"><div class="arpfig">' + d.html + "<aside><h4>Key</h4>" + d.legend + "</aside></div>" +
         "<figcaption><b>Figure " + n + ".</b> " + esc(f.caption || c.caption) + '<br><span class="rbcm">Data as of ' + esc(C.dtg(c.dataAsOf || c.captured)) + " · snipped " + esc(C.dtg(c.captured)) + (c.period ? " · period " + esc(c.period) : "") +
@@ -425,7 +425,7 @@
     var srcs = p.srcs.length ? '<ol class="rbsp">' + p.srcs.map(function (s, i) {
       var u = C.safeUrl(s.url);
       return '<li id="rbr-S' + (i + 1) + '"><b>[S' + (i + 1) + "]</b> " + (u ? '<a href="' + esc(u) + '" target="_blank" rel="noopener noreferrer">' + esc(s.title) + "</a>" : esc(s.title)) + " · " + esc(s.src || host(u) || "Publisher not stated") +
-        " · " + esc(LBL[s.stype] || "Type not stated") + (s.grade ? " · grade " + esc(s.grade) : "") + "<br><span class=\"rbcm\">Published " + esc(s.pub ? dual(s.pub) : "not stated") + " · captured " + esc(dual(s.cap)) + (u ? "" : " · " + esc(s.nolink || "no link")) + " · SHA-256 " + esc(s.fp || "not available") + "</span></li>";
+        " · " + esc(LBL[s.stype] || "Type not stated") + (s.grade ? " · grade " + esc(s.grade) : "") + "<br><span class=\"rbcm\">Published " + esc(s.pub ? dual(s.pub) : "not stated") + " · captured " + esc(dual(s.cap)) + (u ? "" : " · " + esc(s.nolink || "no link")) + " · SHA-256 " + esc(s.fp || "not available") + "</span> " + (W.OSAP_FOLLOW ? W.OSAP_FOLLOW.btn({ u: u, t: s.title, s: s.src || host(u), d: s.pub ? new Date(s.pub).toISOString() : "", own: s.stype === "sensor" ? 1 : 0 }) : "") + "</li>";
     }).join("") + "</ol>" : '<p class="bm">No standalone sources; every source is listed with its figure.</p>';
     var annex = '<section class="rbannex"><h3>Annex A. Analytic standards</h3><table class="tlrkt rbscale"><thead><tr><th>Likelihood (ICD 203)</th><th>Range</th></tr></thead><tbody>' +
       C.LIKELIHOOD.map(function (l) { return "<tr><td>" + esc(l[1]) + "</td><td>" + esc(l[2]) + "</td></tr>"; }).join("") + "</tbody></table>" +

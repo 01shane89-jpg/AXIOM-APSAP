@@ -83,7 +83,7 @@ export const KB = {
    "title": "News and stories on Today",
    "tier": "free",
    "tools": [],
-   "text": "Under the daily summary, Today has cards that help you see what is being reported and by whom. Each line is an outlet's own headline and link; OSAP does not judge whether a story is true. Daily summary : the key events of the last 24 hours, with every source. Pick World in the country list for the most reported stories of every country. Reporting level : the country's headline count for the last 24 hours against its normal level and typical range, with the last 15 days, and every country and data set that is spiking now. A spike is a count of headlines, not of events: a prompt to look, not a finding. Story coverage : the stories of the last 72 hours that two or more outlets carried, how many carried each, who owns them (state media, public broadcasters, private or independent outlets) and where they are based. Most covered lists the biggest stories; Go deeper opens every headline about one event, however it was worded. Blindspots (in Story coverage): stories only state media carried, stories this country's state media did not carry, and stories only outlets elsewhere carried. A blindspot means no matching headline was found in the outlets OSAP reads, not that the story went unreported. Risk equivalent : OSAP's own rating for the country and its major cities, levels 1 Minimal to 5 Extreme, in five categories (security and conflict, crime, health and medical, natural hazards now, infrastructure and services). It is worked out every 6 hours from open indicators, each with its points and source. It is not an official rating: the U.S. State Department advisory is never an input and stays in its own box in the country report. Top stories and New since your last visit list the newest reports for the country. Open a report and press Read the full article to read it at the outlet; OSAP shows the headline only, because the article's text belongs to the outlet. Publishers whose open licence allows it (such as The Conversation and GOV.UK) show Read it here : the whole article, unedited and credited, with its licence and a link to the original. When the news search finds little, Search older days looks further back than the last few days."
+   "text": "Under the daily summary, Today has cards that help you see what is being reported and by whom. Each line is an outlet's own headline and link; OSAP does not judge whether a story is true. Daily summary : the key events of the last 24 hours, with every source. Pick World in the country list for the most reported stories of every country. Reporting level : the country's headline count for the last 24 hours against its normal level and typical range, with the last 15 days, and every country and data set that is spiking now. A spike is a count of headlines, not of events: a prompt to look, not a finding. Story coverage : the stories of the last 72 hours that two or more outlets carried, how many carried each, who owns them (state media, public broadcasters, private or independent outlets) and where they are based. Most covered lists the biggest stories; Go deeper opens every headline about one event, however it was worded. Follow the trail is on every report. Open a report, or press the button where it is listed: the original is one tap away, then who else carried it ( Go deeper and the claim ledger, Mid plan) and the document behind it. When there is no trail it says so and why. Reports > Source documents lists every document you read, with its passage and your note, and the official documents OSAP found beside the country's stories. Follow it to the source , in Go deeper and in a claim ledger, takes you from headlines to the document they talk about. Search company filings, U.S. rules and notices, the U.S. Congress and its committees' own sites, hearing transcripts, U.S. Justice Department releases and the UK Parliament, or paste any address. OSAP shows the passages with your words and the page in a PDF, and can count the same words in a company's other reports. Then you record what the document says next to the headline. That is your own reading: a document shows what it says and does not settle the claim by itself. Blindspots (in Story coverage): stories only state media carried, stories this country's state media did not carry, and stories only outlets elsewhere carried. A blindspot means no matching headline was found in the outlets OSAP reads, not that the story went unreported. Risk equivalent : OSAP's own rating for the country and its major cities, levels 1 Minimal to 5 Extreme, in five categories (security and conflict, crime, health and medical, natural hazards now, infrastructure and services). It is worked out every 6 hours from open indicators, each with its points and source. It is not an official rating: the U.S. State Department advisory is never an input and stays in its own box in the country report. Top stories and New since your last visit list the newest reports for the country. Open a report and press Read the full article to read it at the outlet; OSAP shows the headline only, because the article's text belongs to the outlet. Publishers whose open licence allows it (such as The Conversation and GOV.UK) show Read it here : the whole article, unedited and credited, with its licence and a link to the original. When the news search finds little, Search older days looks further back than the last few days."
   },
   {
    "id": "g:tabs:0",
@@ -160,7 +160,7 @@ export const KB = {
    "tools": [
     "Measure"
    ],
-   "text": "Tap Measure , then tap the map to add numbered points. Drag a point to move it. Each leg shows its distance and true bearing. Tap point 1 again (with 3 or more points) to close the shape and get its area. On a phone the card is a bar at the bottom: tap the unit to change it, ↶ to undo, ▴ for the full card, × to close. The full card lists every leg (true, magnetic and back bearing), every point's grid, and units km, mi, nm or mils. Plan route sends the points to Route. Profile shows the ground between the points (see Terrain analysis)."
+   "text": "Tap Measure , then tap the map to add numbered points. Drag a point to move it. Each leg shows its distance and true bearing. Tap point 1 again (with 3 or more points) to close the shape and get its area. On a phone the card is a bar at the bottom: tap the unit to change it, ↶ to undo, ▴ for the full card, × to close. On a computer or tablet the box starts small. Drag it by its top row to move it off your line, and press Details for the full card. The full card lists every leg (true, magnetic and back bearing), every point's grid, and units km, mi, nm or mils. Plan route sends the points to Route. Profile shows the ground between the points (see Terrain analysis)."
   },
   {
    "id": "g:route:0",
@@ -874,6 +874,38 @@ export const KB = {
    "tier": "full",
    "tools": [],
    "text": "Claim ledger and source traceability. Where: Report details > Source traceability."
+  },
+  {
+   "id": "f:news-trail",
+   "src": "feature",
+   "title": "Follow the trail (on every report)",
+   "area": "News and reports",
+   "tier": "free",
+   "tools": [
+    "Today"
+   ],
+   "text": "Follow the trail (on every report). Where: Any report: the Follow the trail section when it is open, or the Follow the trail button where it is listed (Today, Local news, News search, Story coverage, conflict tabs, area summary, printed reports)."
+  },
+  {
+   "id": "f:news-source-docs",
+   "src": "feature",
+   "title": "Source documents (every document in one place)",
+   "area": "News and reports",
+   "tier": "free",
+   "tools": [
+    "My work",
+    "Reports"
+   ],
+   "text": "Source documents (every document in one place). Where: Reports > Source documents; My work > Source documents; or All source documents in Follow the trail."
+  },
+  {
+   "id": "f:news-source",
+   "src": "feature",
+   "title": "Follow it to the source (read the document behind a headline)",
+   "area": "News and reports",
+   "tier": "mid",
+   "tools": [],
+   "text": "Follow it to the source (read the document behind a headline). Where: Claim ledger > Follow it to the source; or Go deeper on a story > Follow it to the source."
   },
   {
    "id": "f:news-godeeper",

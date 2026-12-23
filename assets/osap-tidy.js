@@ -140,7 +140,7 @@
     if (LOC) h += '<label class="tpchk"><input type="checkbox" data-tset="loc"' + (LOC.on() ? " checked" : "") + '> Use my location<span>Kept on this device only</span></label>';
     /* protected mode: the page contacts no outside service itself; maps, weather and search go through OSAP (assets/osap-protect.js) */
     if (W.OSAP_PROTECT) h += '<label class="tpchk"><input type="checkbox" data-tset="protect"' + (W.OSAP_PROTECT.on() ? " checked" : "") + '> Protected mode<span>' +
-      "Outside services never see this device: maps, weather and search go through OSAP. Cameras, sync, push and AI download stay off. Reloads OSAP</span></label>";
+      "Outside services never see this device: maps, weather and search go through OSAP. Cameras, sync, push alerts and AI download stop (push has to be set up again after). Reloads OSAP</span></label>";
     /* what is protected by default, what Protected mode adds, what OSAP keeps and what it cannot hide (assets/osap-safety.js) */
     if (W.OSAP_SAFETY && W.OSAP_SAFETY.identity) h += '<button type="button" role="menuitem" data-tp="@identity">How OSAP protects your identity</button>';
     /* saving maps and data on this device for use with no signal (assets/osap-offline.js) */

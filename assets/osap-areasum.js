@@ -226,7 +226,7 @@
       '<span class="tln">' + esc(it.title) + "</span>" + (it.orig && window.OSAP_ORIG ? window.OSAP_ORIG.html(it.orig, it.origLang, it.title) : "") +
       '<span class="tls">' + esc([it.src, it.status, it.note, it.named ? "not mapped; mentions " + it.named : ""].filter(Boolean).join(" · ")) + "</span>" +
       '<span class="asbtns">' + (u ? '<a href="' + esc(u) + '" target="_blank" rel="noopener noreferrer">' + (it.kind === "social" ? "Post" : "Source") + "</a>" : '<span class="obs">No link</span>') +
-      (it.rec ? '<button type="button" class="refresh" data-as-rec="' + esc(it.rec.id) + '">Open report</button>' : it.href ? '<a class="refresh" href="' + esc(it.href) + '">Open in ' + esc(A().countryName(it.cc)) + "</a>" : "") + "</span>" +
+      (it.rec ? '<button type="button" class="refresh" data-as-rec="' + esc(it.rec.id) + '">Open report</button>' : it.href ? '<a class="refresh" href="' + esc(it.href) + '">Open in ' + esc(A().countryName(it.cc)) + "</a>" : "") + (window.OSAP_FOLLOW ? window.OSAP_FOLLOW.btn({ u: it.url, t: it.title, s: it.src, d: (it.rec && it.rec.ts) || it.when, c: it.cc, own: it.rec && !it.rec.news && it.rec.layer !== "news" && it.rec.layer !== "social" ? 1 : 0 }) : "") + "</span>" +
       '<span class="asfp">' + (it.rec || it.fp ? "Record" : "Listing") + ' fingerprint <code class="fp" data-asfp="' + i + '">computing…</code></span></li>';
   }
   var CSS = ".asum .asp{margin:0 0 8px;line-height:1.5}.asum .asref{text-decoration:none;font-size:.85em;vertical-align:1px}.asum ol.asrefs{margin:6px 0 0;padding-left:22px}" +

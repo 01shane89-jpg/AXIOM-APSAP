@@ -67,10 +67,12 @@ const item = (p) => p.evaluate(() => { const e = document.querySelector("#atk-ba
   it = await item(p);
   ok(it && /^Imagery date not available · Esri$/.test(it.text), "Esri unreachable: said plainly (" + (it && it.text) + ")");
   esriDown = false;
+  const gibs = []; p.on("request", (r) => { if (/gibs\.earthdata\.nasa\.gov.*TrueColor/.test(r.url())) gibs.push(r.url()); });
   await p.evaluate(() => window.OSAP_BASEMAP.set("daily")); await p.waitForTimeout(900);
   it = await item(p);
   const y = new Date(Date.now() - 864e5), want = String(y.getUTCDate()).padStart(2, "0") + " " + ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][y.getUTCMonth()] + " " + y.getUTCFullYear();
-  ok(it && it.text === "Imagery current to " + want + " · NASA MODIS", "Daily satellite: yesterday's UTC date (" + (it && it.text) + ")");
+  ok(it && it.text === "Imagery current to " + want + " · NASA VIIRS", "Daily satellite: yesterday's UTC date (" + (it && it.text) + ")");
+  ok(gibs.length > 0 && gibs.every((u) => u.includes("/VIIRS_NOAA20_CorrectedReflectance_TrueColor/default/" + y.toISOString().slice(0, 10) + "/")), "Daily satellite asks NASA for NOAA-20 tiles of that day (" + (gibs[0] || "none") + ")");
   const hasCl = await p.evaluate(() => window.OSAP_BASEMAP.list().some((x) => x.id === "clarity"));
   if (hasCl) {
     await p.evaluate(() => { window.OSAP_BASEMAP.set("clarity"); window.__asapMap.setView([13.7563, 100.5018], 17, { animate: false }); }); await p.waitForTimeout(1800);
