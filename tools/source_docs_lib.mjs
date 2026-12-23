@@ -1,0 +1,418 @@
+// Follow a claim to its source document (rules srcdoc-v1), the pure parts plus the guarded fetch. Owner 2026-12-23: "we need to
+// change OSAP's rules to be able to follow the actual claim trail" and "make sure that this ability goes into the OSAP software so
+// a human can use it". Used by netlify/functions/osap-source-docs.mjs; the page is assets/osap-source-docs.js.
+//
+// A claim trail made of headlines stops at what outlets said a document says. This lets an analyst, by hand:
+//   1. search official collections for the document (COLLECTIONS: company filings, U.S. rules and notices, Congress and its
+//      committees, hearing transcripts by others, UK Parliament);
+//   2. open one, or any public address they paste, and see only the passages that hold their words, with the page number in a PDF;
+//   3. record what they read. That record is the analyst's own reading and stays on the page side; nothing here rates a claim.
+// What comes back is a pointer plus short passages, never the whole document, with the SHA-256 of the bytes read and the time, so
+// a reading can be checked against the same version later. A document is the record it is: it does not settle the claim by itself.
+//
+// Left out on purpose: court dockets and insider-trading forms (EDGAR 3, 4, 5, 144), whose captions and filers name private people.
+import { lookup as dnsLookup } from "node:dns/promises";
+import { createHash } from "node:crypto";
+import http from "node:http";
+import https from "node:https";
+import zlib from "node:zlib";
+import { Readable } from "node:stream";
+import { checkable, privateAddr } from "./link_health.mjs";
+import { SEC_UA } from "./sec_ua.mjs";
+
+export const RULES = "srcdoc-v1";
+export const MAX_Q = 120, PER = 8, SEARCH_MS = 9000, READ_MS = 15000, MAX_DOC = 25 * 1024 * 1024, MAX_HOPS = 4;
+export const MAX_PASSAGES = 30, SPAN = 320, MAX_PASSAGE = 1400;
+const UA = "Mozilla/5.0 (compatible; OSAP-source-check/1.0)";
+const DAY = /^\d{4}-\d{2}-\d{2}$/;
+
+/* ---------- words ---------- */
+/** The analyst's words: "quoted phrases" stay whole. At most 6, each 2 to 60 characters; null when none is usable. */
+export function parseWords(q) {
+  const s = String(q || "").replace(/[\u201c\u201d]/g, '"').replace(/[\u0000-\u001f]/g, " ").slice(0, MAX_Q), out = [];
+  for (const m of s.matchAll(/"([^"]+)"|([^\s"]+)/g)) {
+    const w = (m[1] || m[2]).replace(/[()[\]{}<>\\:*?^~|]/g, " ").replace(/\s+/g, " ").trim().slice(0, 60);
+    if ((w.match(/[\p{L}\p{N}]/gu) || []).length >= 2 && !out.some((x) => x.toLowerCase() === w.toLowerCase())) out.push(w);
+  }
+  return out.length ? out.slice(0, 6) : null;
+}
+const asQuery = (words) => words.map((w) => (/[^\p{L}\p{N}]/u.test(w) ? '"' + w + '"' : w)).join(" ");
+
+/* ---------- text and passages ---------- */
+const ENT = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " ", rsquo: "\u2019", lsquo: "\u2018", rdquo: "\u201d", ldquo: "\u201c", mdash: "\u2014", ndash: "\u2013", hellip: "\u2026", sect: "\u00a7", pound: "\u00a3", euro: "\u20ac" };
+export function decode(s) {
+  return String(s).replace(/&(?:#(\d{1,7})|#x([0-9a-f]{1,6})|([a-z]{2,8}));/gi, (m, d, h, n) => {
+    if (n) return ENT[n.toLowerCase()] ?? m;
+    const c = d ? +d : parseInt(h, 16); return c > 0 && c <= 0x10ffff && !(c >= 0xd800 && c <= 0xdfff) ? String.fromCodePoint(c) : " ";
+  });
+}
+/** A web page or filing as plain text: blocks become line breaks, scripts, styles and the hidden iXBRL header are dropped. */
+export function htmlText(h) {
+  let s = cut(String(h), /<!--/g, () => /-->/g);
+  s = cut(s, /<(script|style|noscript|template|svg|ix:header)\b/gi, (m) => new RegExp("</" + m[1] + "\\s*>", "gi"));
+  // a "<" with no ">" after it is text: cut off here, so the tag patterns below never search a hostile page to its end again and again
+  const last = s.lastIndexOf(">") + 1, rest = s.slice(last);
+  return (decode(s.slice(0, last)
+    .replace(/<\/?(?:p|div|br|li|ul|ol|tr|table|h[1-6]|section|article|header|footer|blockquote|dd|dt|hr)\b[^>]*>/gi, "\n").replace(/<\/t[dh]\s*>/gi, " \u00b7 ").replace(/<[^>]*>/g, "")) + decode(rest))
+    .replace(/\r/g, "").replace(/[ \t\u00a0\u200b]+/g, " ").replace(/ *\n */g, "\n").replace(/\n{2,}/g, "\n\n").trim();
+}
+// what lies between an opening and its closing mark, taken out in one pass; an opening that never closes is left as it is
+function cut(s, open, close) {
+  const dead = new Set(); let out = "", at = 0, m;
+  while ((m = open.exec(s))) {
+    const k = (m[1] || "").toLowerCase(); if (dead.has(k)) continue;
+    const c = close(m); c.lastIndex = open.lastIndex; const e = c.exec(s);
+    if (!e) { dead.add(k); continue; }
+    out += s.slice(at, m.index) + " "; at = open.lastIndex = c.lastIndex;
+  }
+  return out + s.slice(at);
+}
+export const titleOf = (h) => { const m = /<title[^>]{0,200}>([\s\S]{0,1000}?)<\/title>/i.exec(String(h).slice(0, 2e5)); return m ? decode(m[1]).replace(/<[^>]*>/g, "").replace(/\s+/g, " ").trim().slice(0, 300) : ""; };
+
+/** The documents a web page links to: its PDF links, with the words of the link. Up to 20, each once, public https addresses only. */
+export function docLinks(h, base) {
+  const out = [], seen = new Set(), s = String(h);
+  for (const m of s.matchAll(/<a\b[^>]{0,600}?\bhref\s*=\s*(?:"([^"]{1,1000})"|'([^']{1,1000})')[^>]{0,600}>/gi)) {
+    let u; try { u = new URL(decode(m[1] || m[2]), base); } catch { continue; }
+    u.hash = ""; if (u.protocol !== "https:" || !/\.pdf$/i.test(u.pathname) || seen.has(u.href)) continue; seen.add(u.href);
+    const at = m.index + m[0].length, end = s.slice(at, at + 600).search(/<\/a/i); let name = u.pathname.split("/").pop(); try { name = decodeURIComponent(name); } catch { /* kept as it is */ }
+    const t = end < 0 ? "" : decode(s.slice(at, at + end).replace(/<[^>]*>/g, " ")).replace(/\s+/g, " ").trim();
+    out.push({ u: u.href, t: (/^(here|link|read more|pdf|download|view)?\.?$/i.test(t) ? name : t + " (" + name + ")").slice(0, 200) }); if (out.length >= 20) break;
+  }
+  return out;
+}
+
+/** Some PDFs (Word exports, as the U.S. House's transcripts are) store joined letters under the wrong character: "tesƟmony",
+ *  "leŌ", "wriƩen". Put back only next to a lower-case letter, so a real capital Ō in a name stays. */
+export function unjoin(s) {
+  return String(s).replace(/[\ufb00-\ufb06]/g, (c) => c.normalize("NFKC")).replace(/(?<=\p{Ll})[\u019f\u01a9\u014c]|[\u019f\u01a9](?=\p{Ll})/gu, (c) => ({ "\u019f": "ti", "\u01a9": "tt", "\u014c": "ft" })[c]);
+}
+const reEsc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+/** Matches a word at a word start in any case ("subpoena" finds "Subpoenas"); a phrase across line breaks and curly quotes. */
+export function wordRe(w) {
+  const body = w.split(/\s+/).map((x) => reEsc(x).replace(/['\u2019]/g, "['\u2019]")).join("\\s+");
+  return new RegExp("(?<![\\p{L}\\p{N}])" + body, "giu");
+}
+/**
+ * The passages of a document that hold the analyst's words. pages: [text] (one entry for a web page, one per page of a PDF).
+ * Returns { counts: { word: n }, total, passages: [{ page, text, words }] }: passages holding the most different words first,
+ * then in document order. Overlapping passages are joined, up to MAX_PASSAGE characters.
+ */
+export function passages(pages, words, max = MAX_PASSAGES) {
+  const counts = Object.fromEntries(words.map((w) => [w, 0])), out = [];
+  pages.forEach((text, pi) => {
+    const hits = [];
+    for (const w of words) for (const m of text.matchAll(wordRe(w))) { counts[w]++; hits.push([m.index, m.index + m[0].length, w]); }
+    hits.sort((a, b) => a[0] - b[0]);
+    let cur = null;
+    const push = () => { if (cur) out.push(clip(text, cur, pi)); cur = null; };
+    for (const [a, b, w] of hits) {
+      const s = Math.max(0, a - SPAN), e = Math.min(text.length, b + SPAN);
+      if (cur && s <= cur.e && e - cur.s <= MAX_PASSAGE) { cur.e = e; cur.w.add(w); }
+      else { push(); cur = { s, e, w: new Set([w]) }; }
+    }
+    push();
+  });
+  const order = out.map((p, i) => ({ p, i })).sort((x, y) => y.p.words.length - x.p.words.length || x.i - y.i);
+  return { counts, total: out.length, passages: order.slice(0, max).map((x) => x.p) };
+}
+// start and end a passage at a sentence or line end when one is near, and mark a cut with an ellipsis
+function clip(text, c, pi) {
+  let { s, e } = c;
+  if (s > 0) { const m = /(?:[.!?]["\u201d\u2019)]?\s+|\n)(?=\S)/.exec(text.slice(s, s + SPAN / 2)); if (m) s += m.index + m[0].length; else { while (s < e && /\S/.test(text[s])) s++; } }
+  if (e < text.length) { const tail = text.slice(e - SPAN / 2, e), k = Math.max(tail.lastIndexOf(". "), tail.lastIndexOf(".\n"), tail.lastIndexOf("\n\n")); if (k >= 0) e = e - tail.length + k + 1; else { while (e > s && /\S/.test(text[e - 1])) e--; } }
+  const t = text.slice(s, e).replace(/\s+/g, " ").trim();
+  return { page: pi + 1, text: (c.s > 0 && s === c.s ? "\u2026 " : "") + t + (e < text.length && !/[.!?]["\u201d\u2019)]?$/.test(t) ? " \u2026" : ""), words: [...c.w] };
+}
+
+/* ---------- whose address is it ---------- */
+/** A plain label for a host. "official" means a government, parliament, court, regulator or intergovernmental address by its
+ *  domain; it says whose site it is, never that what it says is so. */
+export function hostKind(u) {
+  let h; try { h = new URL(u).hostname.toLowerCase(); } catch { return "unknown"; }
+  if (/(^|\.)(gov|mil|int)$/.test(h) || /(^|\.)(gov|gob|gub|gouv|gov?t|go|gc|mil|parliament|admin|bund)\.[a-z]{2}$/.test(h) || /\.(gov|gob|gouv|go|govt|parliament|mil)\.[a-z]{2}$/.test(h) ||
+    /(^|\.)(europa\.eu|un\.org|iaea\.org|parliament\.uk|gouv\.fr|bund\.de|bundestag\.de|admin\.ch|canada\.ca|icj-cij\.org|worldbank\.org|imf\.org)$/.test(h)) return "official";
+  return "other";
+}
+
+/* ---------- the collections ---------- */
+const d10 = (d) => String(d || "").slice(0, 10);
+const txt = (s, n = 300) => decode(String(s || "").replace(/<[^>]*>/g, "")).replace(/\s+/g, " ").trim().slice(0, n);
+const PRIVATE_FORMS = /^(3|4|5|144)(\/A)?$/;
+/** EDGAR hits -> items; "Acme Corp (ACME) (CIK 0000123456)" -> "Acme Corp (ACME)" */
+export function edgarItems(j) {
+  const seen = new Set(), out = [];
+  for (const h of (j && j.hits && j.hits.hits) || []) {
+    const s = h._source || {}, adsh = String(s.adsh || ""), cik = String((s.ciks || [])[0] || "").replace(/^0+/, ""), file = String(h._id || "").split(":")[1] || "";
+    if (!/^\d{10}-\d{2}-\d{6}$/.test(adsh) || !/^\d+$/.test(cik) || !/^[\w.\-]+\.(html?|txt|pdf)$/i.test(file) || PRIVATE_FORMS.test(s.form || "")) continue;
+    const u = `https://www.sec.gov/Archives/edgar/data/${cik}/${adsh.replace(/-/g, "")}/${file}`;
+    if (seen.has(u)) continue; seen.add(u);
+    const who = txt((s.display_names || [])[0], 120).replace(/\s*\(CIK \d+\)\s*$/, "").replace(/\s+/g, " ");
+    out.push({ title: who + ": " + txt(s.form, 20) + (s.file_type && s.file_type !== s.form ? ", " + txt(s.file_type, 30) : ""), kind: "Company filing", who, date: d10(s.file_date),
+      u, read: u, cik, note: s.period_ending ? "Period or event date " + d10(s.period_ending) : "" });
+  }
+  return out;
+}
+export function fedregItems(j) {
+  return ((j && j.results) || []).filter((r) => r && /^https:\/\/www\.federalregister\.gov\//.test(r.html_url || "")).map((r) => {
+    const n = String(r.document_number || ""), d = d10(r.publication_date);
+    // the Federal Register site turns automatic readers away; GovInfo, the government's own publisher, serves the same text
+    return { title: txt(r.title), kind: "U.S. " + txt(r.type || "notice", 40).toLowerCase(), who: ((r.agencies || []).map((a) => a && (a.name || a.raw_name)).filter(Boolean).map((x) => txt(x, 80)).join(", ")).slice(0, 200), date: d,
+      u: r.html_url, read: /^[\w-]+$/.test(n) && DAY.test(d) ? `https://www.govinfo.gov/content/pkg/FR-${d}/html/${n}.htm` : r.html_url, note: txt(r.excerpts || r.abstract, 400) };
+  });
+}
+// these five together are a query GovInfo answers (checked live 23 Dec 2026); with PLAW, GAOREPORTS and DCPD added it answers 500
+const GI = { CREC: "Congressional Record", CHRG: "Congressional hearing", CRPT: "Congressional report", CPRT: "Committee print", BILLS: "Bill text" };
+export function govinfoItems(j) {
+  return ((j && j.results) || []).filter((r) => r && GI[r.collectionCode] && /^[\w.-]+$/.test(r.packageId || "") && (!r.granuleId || /^[\w.-]+$/.test(r.granuleId))).map((r) => {
+    const g = r.granuleId || r.packageId;
+    return { title: txt(r.title), kind: GI[r.collectionCode], who: txt((r.governmentAuthor || []).join(", "), 200), date: d10(r.dateIssued),
+      u: "https://www.govinfo.gov/app/details/" + r.packageId + (r.granuleId ? "/" + r.granuleId : ""), read: `https://www.govinfo.gov/content/pkg/${r.packageId}/html/${g}.htm`, note: "" };
+  });
+}
+export function hansardItems(j) {
+  const out = [], seen = new Set();
+  for (const [k, kind] of [["Contributions", "UK Parliament, spoken"], ["WrittenStatements", "UK written statement"], ["WrittenAnswers", "UK written answer"]]) for (const r of (j && j[k]) || []) {
+    const id = String(r.DebateSectionExtId || ""), d = d10(r.SittingDate), house = r.House === "Lords" ? "Lords" : "Commons";
+    if (!/^[0-9A-Fa-f-]{8,40}$/.test(id) || !DAY.test(d)) continue;
+    const c = /^[0-9A-Fa-f-]{8,40}$/.test(r.ContributionExtId || "") ? r.ContributionExtId : "", key = id + c; if (seen.has(key)) continue; seen.add(key);
+    out.push({ title: txt(r.DebateSection) || kind, kind, who: txt(r.AttributedTo || r.MemberName, 160), date: d,
+      u: `https://hansard.parliament.uk/${house}/${d}/debates/${id}/x${c ? "#contribution-" + c : ""}`, read: `https://hansard-api.parliament.uk/debates/debate/${id}.json`, note: txt(r.ContributionTextFull || r.ContributionText, 500) });
+  }
+  return out;
+}
+/* ---------- the Congress committees' own sites, and transcripts by others (owner 2026-12-23: what a trail needs and OSAP can't get
+   from inside is built so it can). GovInfo publishes a hearing months later; a committee posts its letters, testimony and interview
+   transcripts within days. These committees' sites run software with an open search of their own (checked live 23 Dec 2026). */
+export const COMMITTEES = {
+  "democrats-foreignaffairs.house.gov": "House Foreign Affairs, minority", "homeland.house.gov": "House Homeland Security", "waysandmeans.house.gov": "House Ways and Means", "intelligence.house.gov": "House Intelligence",
+  "www.appropriations.senate.gov": "Senate Appropriations", "www.banking.senate.gov": "Senate Banking", "www.budget.senate.gov": "Senate Budget", "www.commerce.senate.gov": "Senate Commerce", "www.energy.senate.gov": "Senate Energy",
+  "www.epw.senate.gov": "Senate Environment and Public Works", "www.finance.senate.gov": "Senate Finance", "www.hsgac.senate.gov": "Senate Homeland Security", "www.indian.senate.gov": "Senate Indian Affairs",
+  "www.intelligence.senate.gov": "Senate Intelligence", "www.jec.senate.gov": "Joint Economic Committee", "www.sbc.senate.gov": "Senate Small Business",
+};
+const low = (s) => String(s).toLowerCase().normalize("NFKD").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+const hits = (title, words) => { const t = " " + low(title) + " "; return words.filter((w) => t.includes(" " + low(w))).length; };
+/** One committee site's answer (its files or its pages) -> items. Only links on that same site are kept. */
+export function committeeItems(host, j) {
+  const out = [];
+  for (const r of Array.isArray(j) ? j : []) {
+    const file = !!(r && r.source_url), u = String((r && (r.source_url || r.url)) || ""); let h; try { h = new URL(u); } catch { continue; }
+    if (h.protocol !== "https:" || h.hostname !== host || (file && !/\.(pdf|txt|html?)$/i.test(h.pathname))) continue;
+    const title = txt(typeof r.title === "string" ? r.title : r.title && r.title.rendered).replace(/_/g, " "); if (!title) continue;
+    const m = /\/(20\d\d)\/(\d\d)\//.exec(h.pathname);
+    out.push({ title, kind: file ? "Committee document" : "Committee page", who: COMMITTEES[host], date: DAY.test(d10(r.date)) ? d10(r.date) : m ? m[1] + "-" + m[2] : "", u, read: u,
+      note: file ? "The date is when the committee posted it." : "Open it to see the documents it links to." });
+  }
+  return out;
+}
+const inRange = (d, o) => !d || ((!o.from || d >= o.from.slice(0, d.length)) && (!o.to || d <= o.to.slice(0, d.length)));
+async function committees(o, get) {
+  const q = encodeURIComponent(asQuery(o.words).replace(/"/g, "")), asks = [];
+  for (const h of Object.keys(COMMITTEES)) asks.push([h, `https://${h}/wp-json/wp/v2/media?search=${q}&per_page=10&_fields=date,title,source_url`], [h, `https://${h}/wp-json/wp/v2/search?search=${q}&per_page=10&_fields=title,url`]);
+  const bad = new Set(), seen = new Set(), items = [];
+  await Promise.all(asks.map(async ([h, u]) => {
+    try { const r = await get(u, { headers: { ...J, "user-agent": UA }, signal: AbortSignal.timeout(SEARCH_MS) }); if (!r.ok) throw 0; const j = await r.json(); if (!Array.isArray(j)) throw 0; items.push(...committeeItems(h, j)); } catch { bad.add(h); }
+  }));
+  const all = Object.keys(COMMITTEES).length; if (bad.size === all) return { fail: true };
+  const list = items.filter((x) => inRange(x.date, o) && !seen.has(x.u) && seen.add(x.u));
+  const rank = (x) => hits(x.title, o.words) * 2 + (/transcript|testimony|interview/i.test(x.title) ? 1 : 0) + (x.kind === "Committee document" ? 1 : 0);
+  list.sort((a, b) => rank(b) - rank(a) || (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
+  return { items: list, total: list.length, partial: bad.size ? "Did not answer, so not searched: " + [...bad].map((h) => COMMITTEES[h]).sort().join(", ") + "." : "" };
+}
+const TP = "https://www.techpolicy.press/sitemap-1.xml"; let tpAt = 0, tpList = null;
+/** Pages of a site list whose address says "transcript" -> [{ u, title, day }] */
+export function transcriptList(xml) {
+  return [...String(xml).matchAll(/<loc>\s*(https:\/\/www\.techpolicy\.press\/([a-z0-9-]{1,240})\/)\s*<\/loc>\s*(?:<lastmod>([^<]{0,40})<\/lastmod>)?/g)].filter((m) => /(^|-)transcript(-|$)/.test(m[2]))
+    .map((m) => ({ u: m[1], title: (m[2][0].toUpperCase() + m[2].slice(1)).replace(/-/g, " "), day: d10(m[3]) }));
+}
+async function transcripts(o, get, now) {
+  if (!tpList || now - tpAt > 36e5) {
+    const r = await get(TP, { headers: { "user-agent": UA }, signal: AbortSignal.timeout(SEARCH_MS) }); if (!r.ok) return { fail: true };
+    const l = transcriptList(await r.text()); if (!l.length) return { fail: true }; tpList = l; tpAt = now;
+  }
+  const list = tpList.map((x) => [hits(x.title, o.words), x]).filter((x) => x[0]).sort((a, b) => b[0] - a[0] || (a[1].day < b[1].day ? 1 : -1));
+  return { total: list.length, items: list.map(([, x]) => ({ title: x.title, kind: "Unofficial transcript", who: "Tech Policy Press", date: "", u: x.u, read: x.u, note: "Typed up by a publisher, not by the committee: check a quote against the video or the official record. Matched by the words in its title, any of yours." })) };
+}
+/* The Justice Department's national press releases: the government's own account of a charge, plea or settlement (issue 3 of Claim
+   Trail had to open one outside OSAP). Its open search reads titles only. The 94 district offices' releases are left out: most name
+   private people in local cases, the same reason court dockets are left out. */
+const DOJ = "https://www.justice.gov/api/v1/press_releases.json?", DOJ_MAX = 50;
+const titled = (title, words) => { const t = low(title); return words.flatMap((w) => low(w).split(" ")).every((w) => t.includes(w)); };
+export function justiceItems(j, words) {
+  const out = [], seen = new Set();
+  for (const r of (j && Array.isArray(j.results) && j.results) || []) {
+    const u = String((r && r.url) || ""), title = txt(r && r.title), day = new Date(+(r && r.date) * 1000);
+    if (!/^https:\/\/www\.justice\.gov\/opa\/pr\/[\w-]+$/.test(u) || !title || seen.has(u) || !titled(title, words)) continue;
+    seen.add(u);
+    out.push({ title, kind: "Justice Department release", who: "U.S. Department of Justice", date: isNaN(day) ? "" : d10(day.toISOString()), u, read: u, note: "The government's account. A charge is an accusation, not a finding of guilt." });
+  }
+  return out;
+}
+async function justice(o, get) {
+  const p = new URLSearchParams({ "parameters[title]": asQuery(o.words).replace(/"/g, ""), pagesize: String(DOJ_MAX), sort: "date", direction: "DESC", fields: "title,url,date" });
+  const r = await get(DOJ + p, { headers: { ...J, "user-agent": UA }, signal: AbortSignal.timeout(SEARCH_MS) }); if (!r.ok) return { fail: true };
+  const j = await r.json(); if (!j || !Array.isArray(j.results)) return { fail: true };
+  // the search ignores a filter it does not know and answers with every release: that is a failure, not "nothing found"
+  if (j.results.length && !j.results.some((r) => titled(txt(r && r.title), o.words))) return { fail: true };
+  const n = +(((j.metadata || {}).resultset || {}).count) || 0, items = justiceItems(j, o.words).filter((x) => inRange(x.date, o));
+  return { items, total: items.length, partial: n > DOJ_MAX ? "Only the newest " + DOJ_MAX + " of " + n.toLocaleString("en-US") + " matching releases were read. Add a word to narrow it." : "" };
+}
+const J = { accept: "application/json" };
+// each: request({ words, from, to, key }) -> [url, init]; parse(json) -> { items, total }
+export const COLLECTIONS = {
+  edgar: { name: "Company filings (U.S. SEC EDGAR)", covers: "Quarterly and annual reports, event reports and exhibits filed by companies listed in the U.S., full text since 2001",
+    request: ({ words, from, to }) => ["https://efts.sec.gov/LATEST/search-index?" + new URLSearchParams({ q: asQuery(words), ...(from || to ? { dateRange: "custom", startdt: from || "2001-01-01", enddt: to || "2100-01-01" } : {}) }), { headers: { ...J, "user-agent": SEC_UA } }],
+    parse: (j) => ({ items: edgarItems(j), total: +((j.hits && j.hits.total && j.hits.total.value) || 0) }) },
+  fedreg: { name: "U.S. rules and notices (Federal Register)", covers: "Rules, trade blacklist additions, notices and presidential documents since 1994",
+    request: ({ words, from, to }) => { const p = new URLSearchParams({ "conditions[term]": asQuery(words), per_page: "20", order: "relevance" }); if (from) p.set("conditions[publication_date][gte]", from); if (to) p.set("conditions[publication_date][lte]", to); return ["https://www.federalregister.gov/api/v1/documents.json?" + p, { headers: { ...J, "user-agent": UA } }]; },
+    parse: (j) => ({ items: fedregItems(j), total: +j.count || 0 }) },
+  congress: { name: "U.S. Congress (GovInfo)", covers: "The Congressional Record, published hearing transcripts, committee reports and prints, and bills. A hearing transcript is often published months after the hearing",
+    request: ({ words, from, to, key }) => ["https://api.govinfo.gov/search", { method: "POST", headers: { ...J, "content-type": "application/json", "x-api-key": key || "DEMO_KEY", "user-agent": UA },
+      body: JSON.stringify({ query: asQuery(words) + (from || to ? ` AND publishdate:range(${from || "1994-01-01"},${to || "2100-01-01"})` : "") + " AND collection:(" + Object.keys(GI).join(" OR ") + ")", pageSize: 20, offsetMark: "*", sorts: [{ field: "relevancy", sortOrder: "DESC" }] }) }],
+    parse: (j) => ({ items: govinfoItems(j), total: +j.count || 0 }) },
+  committees: { name: "Congress committees' own sites", covers: "Letters, testimony, interview transcripts and pages posted by " + Object.keys(COMMITTEES).length + " of the House and Senate committee sites; the others have no search OSAP can use. A document is found by its title, a page by its text",
+    run: committees },
+  justice: { name: "U.S. Justice Department", covers: "National press releases on charges, pleas and settlements, found by the words in their title (all of yours). District offices' releases are not searched", run: justice },
+  transcripts: { name: "Hearing transcripts by others (Tech Policy Press)", covers: "Unofficial transcripts of hearings and speeches on technology, found by the words in their title. All dates are searched", run: transcripts },
+  hansard: { name: "UK Parliament (Hansard)", covers: "What was said in the Commons and the Lords, and written statements and answers",
+    request: ({ words, from, to }) => { const p = new URLSearchParams({ "queryParameters.searchTerm": asQuery(words), "queryParameters.take": "20" }); if (from) p.set("queryParameters.startDate", from); if (to) p.set("queryParameters.endDate", to); return ["https://hansard-api.parliament.uk/search.json?" + p, { headers: { ...J, "user-agent": UA } }]; },
+    parse: (j) => ({ items: hansardItems(j), total: (+j.TotalContributions || 0) + (+j.TotalWrittenStatements || 0) + (+j.TotalWrittenAnswers || 0) }) },
+};
+/** One collection searched: { id, name, covers, state: "ok"|"failed"|"busy", total, items, why? }. A failure is said, never shown as "none". */
+export async function searchOne(id, o, deps = {}) {
+  const C = COLLECTIONS[id], get = deps.fetch || fetch, base = { id, name: C.name, covers: C.covers, total: 0, items: [] };
+  if (C.run) {
+    let x; try { x = await C.run(o, get, (deps.now || Date.now)()); } catch { x = { fail: true }; }
+    return x.fail ? { ...base, state: "failed", why: "The collection did not answer." } : { ...base, state: "ok", total: x.total, items: x.items.slice(0, PER), ...(x.partial ? { partial: x.partial } : {}) };
+  }
+  const [url, init] = C.request(o);
+  for (let k = 0; k < 3; k++) {   // EDGAR answers the first search after a quiet spell with an error, twice at once: asked again after a pause
+    if (k) await new Promise((ok) => setTimeout(ok, (deps.pause ?? 500) * k));
+    try {
+      const r = await get(url, { ...init, signal: AbortSignal.timeout(SEARCH_MS) });
+      if (r.status === 429) return { ...base, state: "busy", why: "This collection's hourly limit is used up. Try again later." };
+      if (r.status >= 500 && k < 2) continue;
+      if (!r.ok) return { ...base, state: "failed", why: "The collection answered with an error (" + r.status + ")." };
+      const x = C.parse(await r.json());
+      return { ...base, state: "ok", total: Math.max(x.total, x.items.length), items: x.items.slice(0, PER) };
+    } catch { if (k) return { ...base, state: "failed", why: "The collection did not answer in time." }; }
+  }
+  return { ...base, state: "failed", why: "The collection answered with an error." };
+}
+
+/* ---------- reading one document ---------- */
+// a "prove you are human" or access page answers 200 with no document in it: say so instead of reporting "words not found"
+const WALL = /<title[^>]*>[^<]{0,120}(request access|just a moment|access denied|attention required|are you a robot|captcha|verify you are human)[^<]{0,120}<\/title>/i;
+// some sites answer 200 with a "not found" page: that is not a document without the words
+const GONE = /^\W*(404\b|(error|page|document|file) not found|not found\b)|\b(page|document|file) (not found|cannot be found|can.t be found|no longer exists)\b/i;
+const no = (why, extra) => ({ ok: false, why, ...(extra || {}) });
+const CLOSED = "OSAP does not open this address. Use a public web address that starts with https.";
+/** An address OSAP must not connect to: the private, local and cloud-metadata ranges of tools/link_health.mjs, and any IPv6
+ *  address outside the public range or carrying an IPv4 one inside it (6to4, Teredo). */
+export function closedAddr(a) {
+  a = String(a || "").toLowerCase();
+  return privateAddr(a) || (a.includes(":") && (!/^[23][0-9a-f]{3}:/.test(a) || /^2002:/.test(a) || /^2001:0{0,4}:/.test(a)));
+}
+/**
+ * GET over a connection made only to an address that was checked. The name is looked up once, inside the connection itself, and
+ * the socket goes to exactly those addresses: a DNS answer that changes between a check and the request cannot move it to a
+ * private one. Redirects are not followed here (readDoc checks each one). Returns a Response, its body decoded and still a stream.
+ */
+export function pinnedGet(u, { headers, signal, lookup, request } = {}) {
+  const url = new URL(u), find = lookup || ((h) => dnsLookup(h, { all: true, verbatim: true })), send = request || (url.protocol === "http:" ? http : https).request;
+  return new Promise((done, fail) => {
+    const guard = (host, opts, cb) => { Promise.resolve().then(() => find(host)).then((l) => {
+      const all = (l || []).map((x) => ({ address: x.address, family: x.family || (String(x.address).includes(":") ? 6 : 4) }));
+      if (!all.length || all.some((x) => closedAddr(x.address))) return cb(Object.assign(new Error("closed address"), { code: "ECLOSED" }));
+      if (opts && opts.all) cb(null, all); else cb(null, all[0].address, all[0].family);
+    }, (e) => cb(Object.assign(new Error("not found"), { code: (e && e.code) || "ENOTFOUND" }))); };
+    // agent: false, a fresh connection each time: a kept one was opened for an earlier look-up
+    const q = send(url, { method: "GET", headers: { ...headers, "accept-encoding": "gzip, br" }, signal, lookup: guard, agent: false }, (m) => {
+      const h = new Headers(); for (const [k, v] of Object.entries(m.headers)) if (v != null) h.set(k, Array.isArray(v) ? v.join(", ") : v);
+      const enc = String(m.headers["content-encoding"] || "").toLowerCase(), z = /^(x-)?gzip$/.test(enc) ? zlib.createGunzip() : enc === "br" ? zlib.createBrotliDecompress() : enc === "deflate" ? zlib.createInflate() : null;
+      let b = m; if (z) { m.on("error", (e) => z.destroy(e)); z.on("close", () => m.destroy()); b = m.pipe(z); }
+      const empty = m.statusCode === 204 || m.statusCode === 205 || m.statusCode === 304; if (empty) m.resume();
+      done(new Response(empty ? null : Readable.toWeb(b), { status: m.statusCode, headers: h }));
+    });
+    q.on("error", fail); q.end();
+  });
+}
+const READS = /^(text\/|application\/(pdf|x-pdf|octet-stream|json|xml|xhtml\+xml|[\w.+-]+\+(xml|json))\b|binary\/octet-stream)/;
+/** Fetches one public address (the same address rules as tools/link_health.mjs, checked again on every redirect) and returns
+ *  { ok: true, url, title, type, sha256, bytes, pages: [text] } or { ok: false, why, code? }. deps: { pdf (required to
+ *  read a PDF: buf -> { pages: [text], title }), fetch, lookup } */
+export async function readDoc(u, deps = {}) {
+  const lookup = deps.lookup || ((h) => dnsLookup(h, { all: true, verbatim: true })), get = deps.fetch || ((x, o) => pinnedGet(x, { ...o, lookup }));
+  const signal = AbortSignal.timeout(READ_MS);   // one limit for the whole reading, redirects and download included
+  let url = checkable(u); if (!url) return no(CLOSED);
+  for (let hop = 0; hop <= MAX_HOPS; hop++) {
+    let ad; try { ad = await lookup(url.hostname); } catch { return no("The site could not be found."); }
+    if (!ad || !ad.length || ad.some((x) => closedAddr(x.address || x))) return no(CLOSED);
+    const sec = /(^|\.)sec\.gov$/i.test(url.hostname);
+    let r; try { r = await get(url.href, { redirect: "manual", headers: { "user-agent": sec ? SEC_UA : UA, accept: "text/html,application/pdf,application/json,text/plain,*/*;q=0.5" }, signal }); }
+    catch (e) { return no(e && e.code === "ECLOSED" ? CLOSED : "The site did not answer in time."); }
+    const code = r.status, drop = () => { try { r.body && r.body.cancel(); } catch {} };
+    if (code >= 300 && code < 400) { const loc = r.headers.get("location"); drop(); let n; try { n = new URL(loc, url); } catch { return no("The site sent a bad redirect.", { code }); } url = checkable(n.href); if (!url) return no("The page moved to an address OSAP does not open.", { code }); continue; }
+    if (code < 200 || code >= 300) { drop(); return no(code === 404 || code === 410 ? "The site says this document is not there." : code === 401 || code === 403 || code === 429 ? "The site does not let OSAP read it." : "The site answered with an error.", { code }); }
+    const type = String(r.headers.get("content-type") || "").toLowerCase().trim();
+    if (type && !READS.test(type)) { drop(); return no("OSAP reads web pages, text files and PDFs. This is another kind of file."); }   // before a byte of it is loaded
+    if (+(r.headers.get("content-length") || 0) > MAX_DOC) { drop(); return no("The document is too large to read here."); }
+    let buf; try { buf = await body(r); } catch { return no("The document did not finish loading."); }
+    if (!buf) return no("The document is too large to read here.");
+    const sha256 = createHash("sha256").update(buf).digest("hex"), base = { ok: true, url: url.href, sha256, bytes: buf.length };
+    if (buf.subarray(0, 1024).includes("%PDF-")) {
+      let p; try { p = await deps.pdf(buf); } catch { return no("This PDF could not be read."); }
+      if (!p.pages.some((x) => /\p{L}{3}/u.test(x))) return no("This PDF is a scan with no text in it, so OSAP cannot search its words.", { sha256 });
+      return { ...base, type: "pdf", title: txt(p.title), pages: p.pages.map(unjoin) };
+    }
+    if (/json/.test(type)) { const h = hansardDoc(buf.toString("utf8")); return h ? { ...base, type: "transcript", ...h } : no("This address holds data, not a document."); }
+    if (type && !/html|text|xml/.test(type)) return no("OSAP reads web pages, text files and PDFs. This is another kind of file.");
+    const cs = (/charset=["']?([\w-]+)/.exec(type) || /<meta[^>]+charset=["']?([\w-]+)/i.exec(buf.subarray(0, 4096).toString("latin1")) || [])[1] || "utf-8";
+    let s; try { s = new TextDecoder(cs).decode(buf); } catch { s = buf.toString("utf8"); }
+    if (WALL.test(s.slice(0, 2e4))) return no("The site does not let OSAP read it.");
+    if (/html|xml/.test(type) && GONE.test(titleOf(s))) return no("The site says this document is not there.");
+    const html = /html|xml/.test(type) || /<html|<body|<p[ >]/i.test(s.slice(0, 5000)), t = html ? htmlText(s) : s;
+    if (!/\p{L}{3}/u.test(t)) return no("The page came back with no text in it.");
+    return { ...base, type: html ? "page" : "text", title: html ? titleOf(s) : "", pages: [t], links: html ? docLinks(s, url.href) : [] };
+  }
+  return no("Too many redirects.");
+}
+async function body(r) {
+  if (!r.body || !r.body.getReader) { const b = Buffer.from(await r.arrayBuffer()); return b.length > MAX_DOC ? null : b; }
+  const rd = r.body.getReader(), parts = []; let n = 0;
+  for (;;) { const { done, value } = await rd.read(); if (done) break; n += value.length; if (n > MAX_DOC) { try { rd.cancel(); } catch {} return null; } parts.push(value); }
+  return Buffer.concat(parts);
+}
+/** A Hansard debate as text, each contribution with who said it. */
+export function hansardDoc(s) {
+  let j; try { j = JSON.parse(s); } catch { return null; }
+  const O = j && j.Overview; if (!O || !Array.isArray(j.Items)) return null;
+  const lines = []; const walk = (d) => { for (const i of d.Items || []) { const t = htmlText(i.Value || ""); if (t) lines.push((i.AttributedTo ? txt(i.AttributedTo, 160) + ": " : "") + t); } for (const c of d.ChildDebates || []) walk(c); }; walk(j);
+  return { title: txt(O.Title) + ", " + txt(O.House, 20) + ", " + d10(O.Date), pages: [lines.join("\n\n")] };
+}
+
+/* ---------- the same words across a company's reports ---------- */
+export const MAX_FILINGS = 8;
+const REPORTS = /^(10-K|10-Q|20-F|40-F|10-KT|10-QT)(\/A)?$/;
+/** data.sec.gov submissions -> the newest annual and quarterly reports */
+export function reportList(j, n = MAX_FILINGS) {
+  const r = (j && j.filings && j.filings.recent) || {}, cik = String((j && j.cik) || "").replace(/^0+/, ""), out = [];
+  for (let i = 0; i < (r.form || []).length && out.length < n; i++) {
+    if (!REPORTS.test(r.form[i]) || !/^\d{10}-\d{2}-\d{6}$/.test(r.accessionNumber[i]) || !/^[\w.\-]+\.(html?|txt)$/i.test(r.primaryDocument[i] || "")) continue;
+    out.push({ form: r.form[i], date: d10(r.filingDate[i]), period: d10((r.reportDate || [])[i]), u: `https://www.sec.gov/Archives/edgar/data/${cik}/${r.accessionNumber[i].replace(/-/g, "")}/${r.primaryDocument[i]}` });
+  }
+  return out;
+}
+/** What a company's own reports say, and when they start saying it: how often each word is in each of its newest reports.
+ *  { ok, who, rows: [{ form, date, period, u, ok, counts?, sha256?, why? }] }. A report that could not be read says so: it is
+ *  never shown as one without the words. */
+export async function acrossFilings(cik, words, deps = {}) {
+  if (!/^\d{1,10}$/.test(String(cik))) return no("That is not a company OSAP can look up.");
+  const get = deps.fetch || fetch;
+  let j; try { const r = await get("https://data.sec.gov/submissions/CIK" + String(cik).padStart(10, "0") + ".json", { headers: { ...J, "user-agent": SEC_UA }, signal: AbortSignal.timeout(SEARCH_MS) }); if (!r.ok) return no("The company's list of filings could not be read.", { code: r.status }); j = await r.json(); }
+  catch { return no("The company's list of filings did not load in time."); }
+  const list = reportList(j), rows = new Array(list.length); let i = 0;
+  // three at a time: the SEC asks for fewer than 10 requests a second
+  await Promise.all([0, 1, 2].map(async () => { while (i < list.length) { const k = i++, d = await readDoc(list[k].u, deps); rows[k] = d.ok ? { ...list[k], ok: true, counts: passages(d.pages, words, 0).counts, sha256: d.sha256 } : { ...list[k], ok: false, why: d.why }; } }));
+  return { ok: true, who: txt(j.name, 120), rows };
+}

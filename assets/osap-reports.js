@@ -53,6 +53,10 @@
     ["medcountry", "Country", "Country medical overview", "The country's medical picture on one report: health system, hospital levels, referral hospitals with capabilities, blood, evacuation airfields and ports, chambers, gaps, every source with its SHA-256",
       function () { return !!W.OSAP_MEDCOUNTRY || "Not available"; }, function () { W.OSAP_MEDCOUNTRY.open(); }],
 
+    /* every document behind the reports: those read on this device, and those OSAP proposes beside the country's stories (assets/osap-source-docs.js library) */
+    ["sources", "Country", "Source documents", "Every document behind the reports in one place: those you read, with the passage and your note, and official documents OSAP found beside this country's stories",
+      function () { return !!W.OSAP_FOLLOW || "Not available"; }, function () { W.OSAP_FOLLOW.library(); }],
+
     ["timeline", "On screen now", "Timeline report", "Chronology, key events, map and sources for the period and topic shown",
       function () { return !!(W.OSAP_TLREPORT && W.OSAP_TLREPORT.eligible()) || "Needs at least 3 dated reports in the period; widen the period"; },
       function () { W.OSAP_TLREPORT.open(); }],
