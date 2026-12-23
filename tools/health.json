@@ -20,6 +20,7 @@
       "regions": { "series": "russia-ukraine.heat.series", "keys": { "ua": "Ukraine (government-held)", "occ": "Ukraine (occupied)", "ru": "Russia" }, "days": 2 } },
     { "id": "dense", "file": "data/live/x/feeds.js", "name": "Open-data feeds", "maxMin": 120, "key": true },
     { "id": "flood", "file": "data/thailand/flood-live-snapshot.js", "name": "Thai flood gauges", "maxMin": 120, "stamp": "built" },
+    { "id": "nasaflood", "gibs": "VIIRS_Combined_Flood_3-Day", "name": "Satellite flood map (NASA)", "maxMin": 4320 },
     { "id": "air", "file": "data/live/air-quality.js", "name": "Air quality", "maxMin": 90 },
     { "id": "tsunami", "file": "data/live/tsunami.js", "name": "Tsunami", "maxMin": 90 },
     { "id": "volcano", "file": "data/live/volcano.js", "name": "Volcanoes", "maxMin": 90, "count": "items" },
