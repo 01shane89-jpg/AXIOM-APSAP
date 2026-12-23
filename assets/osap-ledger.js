@@ -64,6 +64,9 @@
     var n = plainTxt(note).slice(0, NOTE_MAX);
     out.push("ANALYST NOTE (the analyst's own words, not a finding)");
     out.push(n || "(none)");
+    /* the source documents the analyst read by hand (assets/osap-source-docs.js): their reading, never the ledger's */
+    var sr = W && W.OSAP_SOURCE && l ? W.OSAP_SOURCE.lines(l.id) : [];
+    if (sr.length) { out.push("SOURCE DOCUMENTS READ (the analyst's own reading; a document shows what it says and does not settle the claim)"); out.push.apply(out, sr.slice(0, 4)); if (sr.length > 4) out.push("- and " + (sr.length - 4) + " more on the analyst's device"); }
     out.push("");
     out.push("CLAIM TRAIL (sources' claims as reported, not verified; OSAP does not rate claims true or false)");
     out.push(plainTxt(l && l.t).slice(0, 300) + (l && /^https?:\/\//i.test(String(l.u || "")) ? " " + String(l.u).slice(0, 300) : ""));
@@ -255,6 +258,8 @@
     /* Gap meter (assets/osap-gap.js, rules gap-v1): an official line that names something an instrument measures, beside the reading */
     if (W.OSAP_GAP) H += W.OSAP_GAP.html(cc, l);
     H += papersHtml(cc, l);
+    /* Follow it to the source (assets/osap-source-docs.js): the documents the analyst opened by hand, and what each one says */
+    if (W.OSAP_SOURCE) { var sn = W.OSAP_SOURCE.readings(l.id).length; H += section("The source itself", sn ? plural(sn, "reading") : null, "Headlines say what an outlet says a document says. Search official documents or paste an address, read the passage, and record what it says next to the headline. Your own reading, kept beside the trail and never counted in it.", W.OSAP_SOURCE.html(l.id)); }
     H += section("Deny or dispute", plural(l.nd, "headline"), "Headlines with words like deny, reject, false or no evidence. This is a word match, not a judgment: read each one in full to see who disputes what.",
       dis.length ? capped(dis, l, "ldd", "dis", 6) : "<p>No headline in this story denies or disputes it in words OSAP matches. That does not mean nobody did.</p>");
     var figs = (l.figs || []).map(function (fg) {
@@ -334,7 +339,7 @@
         '<p class="ldm">' + [k.state ? k.state + " state media" : "", k.public ? k.public + " public" : "", k.other ? k.other + " private or independent" : ""].filter(Boolean).join(", ").replace(/.$/, "$& · ") + esc(when(l.d0)) + " to " + esc(when(l.d)) + "</p>" +
         '<p class="ldwarn">Claims as reported, not verified. OSAP does not rate claims true or false. Officials\' lines and government figures are their claims.</p>' +
         (l.thread && W.OSAP_THREADSQ ? '<button type="button" class="ldbtn" data-ldgo="' + esc(l.thread) + '">Go deeper</button>' : '<p class="ldm">This story has left the 72-hour Story coverage window. OSAP keeps following it here.</p>') +
-        (cur.list ? '<button type="button" class="ldbtn" data-ldlist>All ledgers</button>' : "") + saveHtml() + pinHtml();
+        (W.OSAP_SOURCE ? '<button type="button" class="ldbtn" data-srcopen>Follow it to the source</button>' : "") + (cur.list ? '<button type="button" class="ldbtn" data-ldlist>All ledgers</button>' : "") + saveHtml() + pinHtml();
       body = ledgerHtml(cur.cc, l, f);
     }
     p.innerHTML = '<div class="ldbar"><div class="ldkick">Claim ledger</div><button type="button" class="ldx" data-ldclose aria-label="Close">×</button></div><div class="ldtop">' + top + "</div>" +
@@ -401,6 +406,7 @@
     var b = box.querySelector(".ldbody"), pp = box.querySelector(".ldp"); if (b) b.scrollTop = 0; if (pp) { pp.scrollTop = 0; pp.classList.remove("ldscr"); }
     var l = id && find(cc, id); if (l && l.sensor && l.sensor.length && !W.OSAP_CF_SENSORS) loadSensors().then(function () { if (box && cur && cur.id === l.id) render(); });
     if (l && !(W.OSAP_PAPERS && W.OSAP_PAPERS[cc])) loadPapers(cc).then(function () { if (box && cur && cur.id === l.id && W.OSAP_PAPERS && W.OSAP_PAPERS[cc]) render(); });
+    if (l) loadSource(function () { W.OSAP_SOURCE.adopt("th:" + l.thread, l.id); if (box && cur && cur.id === l.id) render(); });
     if (l && l.figs && l.figs.length && !W.OSAP_FIGMOVE) loadFigMove().then(function () { if (box && cur && cur.id === l.id) render(); });
     if (l && (l.rows || []).some(function (r) { return INCW.test(String(r[5] || "")); })) loadIncLinks(function () { if (box && cur && cur.id === l.id) render(); });
   }
@@ -414,6 +420,17 @@
     incP.then(function () { if (W.OSAP_INCLINKS) W.OSAP_INCLINKS.load(done); });
   }
   D.addEventListener("osap-inclinks", function () { if (box && cur) render(); });
+  /* Follow it to the source (assets/osap-source-docs.js), fetched when a ledger opens or Go deeper asks for it */
+  var srcP = null;
+  function loadSource(done) {
+    if (!srcP) srcP = new Promise(function (ok) {
+      if (W.OSAP_SOURCE) return ok();
+      var s = D.createElement("script"); s.src = "assets/osap-source-docs.js"; s.async = true; s.onload = s.onerror = function () { s.remove(); if (!W.OSAP_SOURCE) srcP = null; ok(); }; D.head.appendChild(s);
+    });
+    srcP.then(function () { if (W.OSAP_SOURCE) done(); });
+  }
+  function openSource(l) { W.OSAP_SOURCE.open({ key: l.id, title: txt(l.t), rows: (l.rows || []).map(function (r) { return [0, 0, 0, 0, 0, txt(r[5])]; }), seeds: l.w, d0: l.d0, d: l.d }); }
+  D.addEventListener("osap-source", function () { if (box && cur && cur.id) render(); });
   function onClick(e) {
     var b = e.target.closest && e.target.closest("button");
     if (!b) { if (e.target === box) close(); return; }
@@ -423,6 +440,7 @@
     else if (b.hasAttribute("data-ldxhide")) { hide(b.getAttribute("data-ldxhide")); render(); }
     else if (b.hasAttribute("data-ldsave")) saveTrail();
     else if (b.hasAttribute("data-ldpin")) pinClaim();
+    else if (b.hasAttribute("data-srcopen") && W.OSAP_SOURCE) { var sl = cur && find(cur.cc, cur.id); if (sl) openSource(sl); }
     else if (b.hasAttribute("data-ldall")) { allOpen = b.getAttribute("data-ldall") || false; render(); }
     else if (b.hasAttribute("data-ldgo") && W.OSAP_THREADSQ) { var cc = cur.cc, tid = b.getAttribute("data-ldgo"); close(); W.OSAP_THREADSQ.open(cc, tid); }
     else if (b.hasAttribute("data-ldcf") && W.OSAP_CONFLICT_TABS) {
@@ -457,6 +475,16 @@
   D.addEventListener("click", function (e) {
     var b = e.target.closest && e.target.closest("[data-thledger]"); if (!b) return;
     var m = String(b.getAttribute("data-thledger")).split(":"); if (m.length === 2) open(m[0], m[1]);
+  });
+  /* the same step from Go deeper, for a story with or without a ledger; its readings move to the ledger if one opens later */
+  D.addEventListener("click", function (e) {
+    var b = e.target.closest && e.target.closest("[data-thsource]"); if (!b || !W.OSAP_THREADSQ) return;
+    var m = String(b.getAttribute("data-thsource")).split(":"), t = m.length === 2 && W.OSAP_THREADSQ.find(m[0], m[1]); if (!t) return;
+    var l = forThread(m[0], m[1]);
+    loadSource(function () {
+      if (l) { W.OSAP_SOURCE.adopt("th:" + t.id, l.id); return openSource(l); }
+      W.OSAP_SOURCE.open({ key: "th:" + t.id, title: txt(t.t), rows: (t.rows || []).map(function (r) { return [0, 0, 0, 0, 0, txt(r[6])]; }), seeds: t.w, d0: t.d0, d: t.d });
+    });
   });
   /* a team claim alert's link: ?ldopen=<cc>:<ledger id> opens that ledger once the page is up; used once, then dropped */
   function openFromLink() {
