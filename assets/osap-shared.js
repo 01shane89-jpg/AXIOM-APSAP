@@ -1,4 +1,4 @@
-/* AXIOM OSAP: opening a link someone shared (assets/osap-share.js makes them; owner 2026-12-23: "I sent this link to Cenia and it
+/* AXIOM OSAP: opening a link someone shared (assets/osap-share.js makes them; owner 2026-12-23: "I sent this link to [a teammate] and it
    doesn't work"). Signed out, the server gives out no data, so the page found no story and said it had "dropped out of OSAP's
    current feed", which was not true. Now:
    - signed out: the story's headline, outlet, date and a button to the original stand above the sign-in form, and the story

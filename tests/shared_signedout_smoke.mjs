@@ -1,4 +1,4 @@
-// Headless check of a shared story link opened by someone who is signed out (owner 23 Dec 2026: "I sent this link to Cenia and it
+// Headless check of a shared story link opened by someone who is signed out (owner 23 Dec 2026: "I sent this link to [a teammate] and it
 // doesn't work"). The server gives out no data without an account, so the page found no story and said it had "dropped out of OSAP's
 // current feed" over the sign-in screen, which was not true. Now (assets/osap-shared.js, netlify/functions/osap-shared-story.mjs):
 //  1. never signed in: the story's headline, outlet and a link to the original stand above the sign-in form, nothing says it is gone,
