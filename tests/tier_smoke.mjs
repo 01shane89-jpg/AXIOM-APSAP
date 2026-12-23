@@ -204,6 +204,19 @@ gate = true;
   ok(!/confirmation_token/.test(await p.evaluate(() => location.href)), "confirmation link: the token is taken out of the address");
   await ctx.close();
 }
+// 2c. the link opened where another account was signed in (owner 2026-12-23: a new Free account confirmed in a browser where
+// the owner was signed in kept the owner's QA button): the page starts again for the new account, nothing of the first stays
+{
+  const { ctx, p, errors } = await open("tok-owner", "#confirmation_token=conf-free");
+  await p.waitForTimeout(6000);
+  const s = await state(p), d = await wall(p);
+  const r = await p.evaluate(() => ({ fab: !!document.getElementById("osap-qa-fab"), owner: !!(window.OSAP_TIER && window.OSAP_TIER.owner && window.OSAP_TIER.owner()),
+    qa: window.OSAP_TIER && window.OSAP_TIER.qa(), staff: window.OSAP_TIER && window.OSAP_TIER.staff(), acct: window.OSAP_TIER && window.OSAP_TIER.account() }));
+  ok(s.tier === "free" && !r.fab && !r.owner && !r.qa && !r.staff, "confirmation link over the owner's sign-in: Free, no QA button, no owner or staff tools " + JSON.stringify({ s, r }));
+  ok(!!d && /Email confirmed\. You are signed in\./.test(d.text), "confirmation link over another sign-in: says the email is confirmed after the restart");
+  ok(errors.length === 0, "confirmation link over another sign-in: no page errors " + errors.join(" | "));
+  await ctx.close();
+}
 // 3. a Free account
 {
   const { ctx, p, errors } = await open("tok-free");

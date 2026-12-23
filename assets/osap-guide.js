@@ -131,6 +131,7 @@
       ul(["Tap " + b("Measure") + ", then tap the map to add numbered points. Drag a point to move it.",
         "Each leg shows its distance and true bearing. Tap point 1 again (with 3 or more points) to close the shape and get its area.",
         "On a phone the card is a bar at the bottom: tap the unit to change it, " + b("↶") + " to undo, " + b("▴") + " for the full card, " + b("×") + " to close.",
+        "On a computer or tablet the box starts small. Drag it by its top row to move it off your line, and press " + b("Details") + " for the full card.",
         "The full card lists every leg (true, magnetic and back bearing), every point's grid, and units km, mi, nm or mils.",
         b("Plan route") + " sends the points to Route. " + b("Profile") + " shows the ground between the points (see Terrain analysis)."]) },
 
@@ -333,6 +334,7 @@
         "A snip is data, not a screenshot: the area, the base map and every item inside it, each with its title, link, publisher, times, claim status and SHA-256 fingerprint. Its map is drawn with a north arrow, scale bar, a key that lists only the symbols shown, a lat/long grid, the as-of time and the base map credit. " + b("Re-render") + " snips the same area with today's data as a new version and keeps the old one.",
         b("New SITREP") + " starts the product: header, BLUF, situation, key judgments (each with a likelihood word, a separate confidence level and citations), figures, gaps, outlook and numbered sources. Cite a source as [S1], a figure as [F1] and one item on it as [F1.I3]. " + b("Data statistics") + " counts what the product cites: items, sources, dates and source types.",
         b("QC check") + " runs fixed rules as you write, with no AI. A block stops " + b("Export PDF") + " unless you give a reason, which is printed in the product; warnings must be acknowledged. Each export is a numbered version with its SHA-256 in the QC annex.",
+        b("Make sitrep") + ", beside Summarize on a data set tab, starts a one-page sitrep from that tab: its headlines in the period shown, its researched records, and a light map of the ones with a position. Untick what does not belong, correct a translation, say whose words they are, then " + b("Export PDF") + ". It is information only, with no judgments, and it prints how many days of news were read and how old the newest record is.",
         "Nothing in the builder changes a report, a claim status or a grade. A snip is a reference, not evidence."]) },
 
     { id: "settings", t: "Settings", h:

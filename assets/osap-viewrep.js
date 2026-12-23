@@ -13,10 +13,11 @@
   "use strict";
   if (/[?&](watchscan|wopen)=/.test(location.search)) return;
   var D = document, PAGE = 8, MAX_DAYS_AUTO = 14, MORE_DAYS = 7, MAX_POOL_SUM = 60;
+  var LOCKED_TABS = ["presence", "cnpresence", "rupresence", "irpresence"];   /* owner-only data: never in something made to be shared */
   var SKIP = { timeline: 1, alerts: 1, news: 1, social: 1, opendata: 1 };
   /* the preview page carries every day inline; keep them before the news search reads and frees them */
   var PRE = {}; try { Object.keys(window.OSAP_NEWSIX_DAY || {}).forEach(function (d) { PRE[d] = window.OSAP_NEWSIX_DAY[d]; }); } catch (e) {}
-  var S = { man: null, rows: [], loaded: 0, want: 1, busy: false, err: "", shown: PAGE, q: "", view: "", el: null };
+  var S = { man: null, rows: [], loaded: 0, want: 1, busy: false, err: "", shown: PAGE, q: "", view: "", el: null, bad: {} };
 
   function A() { return window.TSAP && window.TSAP.areaApi; }
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
@@ -73,7 +74,7 @@
       S.loaded++; S.busy = false; if (S.loaded > S.want) S.want = S.loaded; ensure();
     };
     if (PRE[day] || (window.OSAP_NEWSIX_DAY && window.OSAP_NEWSIX_DAY[day])) take();
-    else script("data/live/news-index/" + encodeURIComponent(day) + ".js" + bust(), take, function () { S.loaded++; S.busy = false; S.err = "One day (" + day + ") could not be read; the others are listed."; ensure(); });
+    else script("data/live/news-index/" + encodeURIComponent(day) + ".js" + bust(), take, function () { S.bad[day] = 1; S.loaded++; S.busy = false; S.err = "One day (" + day + ") could not be read; the others are listed."; ensure(); });
   }
   /* the open tab's reports: tagged with the tab, filed under the open country, inside the page's period, matching the filter words */
   function results() {
@@ -132,7 +133,8 @@
     if (!on) return;
     if (v !== S.view) {
       S.view = v; S.shown = PAGE; S.q = "";
-      el.innerHTML = '<div class="vrhead"><h2>Reports: ' + esc(a.viewName(v)) + '</h2><button type="button" class="refresh" data-vr="sum" title="A short summary of this tab\'s records and reports, written on this device on request">Summarize</button></div>' +
+      el.innerHTML = '<div class="vrhead"><h2>Reports: ' + esc(a.viewName(v)) + '</h2><span class="vrbtns"><button type="button" class="refresh" data-vr="sum" title="A short summary of this tab\'s records and reports, written on this device on request">Summarize</button>' +
+        (window.OSAP_DSSIT && LOCKED_TABS.indexOf(v) < 0 ? '<button type="button" class="refresh" data-vr="sit" title="A one-page sitrep from this tab\'s reports, dates and map: you choose what goes in, then export the PDF">Make sitrep</button>' : "") + "</span></div>" +
         '<p class="obs">News headlines on this tab\'s topic filed under ' + esc(a.ccName()) + ", newest first, in the period shown. What each outlet reports, not verified; each links to its source.</p>" +
         '<input type="search" class="vrq" placeholder="Filter these reports" aria-label="Filter these reports" maxlength="100">' +
         '<div class="vrres" aria-live="polite"></div><div class="sec rvpkg vrsum" id="vr-sum" hidden></div>';
@@ -145,6 +147,27 @@
     if (k === "more") { S.shown += 20; draw(); }
     else if (k === "older") { S.want = Math.min(S.loaded + MORE_DAYS, S.man.days.length); ensure(); }
     else if (k === "sum") summarise("vr-sum");
+    else if (k === "sit" && window.OSAP_DSSIT) window.OSAP_DSSIT.start(b);
+  }
+  /* read every day of news inside the page's period (the sitrep's coverage must be whole, or say it is not).
+     step(read, want) as it goes; answers { read, want, from, to, older, rows } for the open tab */
+  function readPeriod(step) {
+    var a = A(), v = S.view;
+    function inP(d) { return a.inPeriodDate(d + "T00:00") || a.inPeriodDate(d + "T12:00") || a.inPeriodDate(d + "T23:59"); }
+    return new Promise(function (ok) {
+      var t0 = Date.now(), last = 0, seen = -1, T = setInterval(function () {
+        if (S.view !== v) { clearInterval(T); ok(null); return; }
+        if (S.loaded !== seen) { seen = S.loaded; last = Date.now(); }
+        if (!S.man) { if ((S.err && !S.busy) || Date.now() - t0 > 20000) { clearInterval(T); ok({ read: 0, want: 0, from: "", to: "", older: false, noIndex: true, rows: [] }); } return; }
+        var days = S.man.days.map(function (x) { return x.d; }), want = days.filter(inP), end = want.length ? days.indexOf(want[want.length - 1]) + 1 : 0;
+        if (step) step(want.filter(function (d) { return days.indexOf(d) < S.loaded; }).length, want.length);
+        if (S.loaded < end && Date.now() - last < 30000) { if (!S.busy) { S.want = Math.max(S.want, end); ensure(); } return; }
+        clearInterval(T);
+        var got = want.filter(function (d) { return days.indexOf(d) < S.loaded && !S.bad[d]; }), oldest = days[days.length - 1];
+        var before = oldest && inP(new Date(Date.parse(oldest) - 864e5).toISOString().slice(0, 10));
+        ok({ read: got.length, want: want.length, from: want[want.length - 1] || "", to: want[0] || "", older: !!before, rows: results().map(function (x) { return x.r; }) });
+      }, 120);
+    });
   }
   var qT = 0;
   function onInput(e) { if (!e.target.classList.contains("vrq")) return; clearTimeout(qT); qT = setTimeout(function () { S.q = e.target.value; S.shown = PAGE; draw(); }, 200); }
@@ -158,9 +181,11 @@
   }
   function recItem(a, r) {
     return { rec: r, id: r.id, title: r.title, orig: r.orig || "", detail: r.detail || "", when: a.fmtTs(r), t: ms(r.issued || r.ts), src: r.src ? r.src.name : "", url: r.url || "",
-      kind: r.social ? "social" : r.news ? "news" : "record", layer: a.layerName(r.layer), place: [r.place, r.prov].filter(Boolean).join(", "),
+      kind: r.social ? "social" : r.lf ? "feed" : r.news ? "news" : "record", layer: a.layerName(r.layer), place: [r.place, r.prov].filter(Boolean).join(", "),
       sev: r.sev || 0, killed: r.killed, injured: r.injured, status: a.status(r) };
   }
+  /* true until the news read so far reaches back two weeks: a week-on-week count needs both weeks */
+  function newsShort() { var d = S.man && S.loaded && S.man.days[Math.min(S.loaded, S.man.days.length) - 1]; return !d || d.d > new Date(Date.now() - 14 * 864e5).toISOString().slice(0, 10); }
   function summarise(boxId) {
     var a = A(), S2 = window.OSAP_AREASUM; if (!a || !S2) return;
     var v = S.view, name = a.viewName(v), cn = a.ccName();
@@ -168,7 +193,7 @@
       var recs = (a.viewRecords() || []).filter(function (r) { return r && !r.sof && r.title && a.inPeriod(r); }).map(function (r) { return recItem(a, r); });
       var seen = {}; recs.forEach(function (i) { if (i.url) seen[i.url] = 1; });
       var pool = poolItems(results().filter(function (x) { return !seen[x.r[5]]; }));
-      S2.open(boxId, { items: recs.concat(pool), title: "Summary: " + name, sub: cn + " · " + name, where: "on the " + name + " tab for " + cn, about: name + " in " + cn, period: a.periodLabel() });
+      S2.open(boxId, { items: recs.concat(pool), title: "Summary: " + name, sub: cn + " · " + name, where: "on the " + name + " tab for " + cn, about: name + " in " + cn, period: a.periodLabel(), newsShort: newsShort() });
       var bx = D.getElementById(boxId); if (bx && bx.scrollIntoView) bx.scrollIntoView({ behavior: "smooth", block: "nearest" });
     };
     /* the summary reads the reports already loaded; read up to MAX_DAYS_AUTO days first if the tab has none yet */
@@ -202,7 +227,7 @@
     bar.addEventListener("click", function (e) { if (e.target.closest && e.target.closest("[data-vrcf]")) cfSummarise(); });
   }
 
-  var CSS = "#vr .vrhead{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap}#vr h2{margin:0}" +
+  var CSS = "#vr .vrhead{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap}#vr h2{margin:0}#vr .vrbtns{display:flex;gap:6px;flex-wrap:wrap}" +
     "#vr .vrq{width:100%;box-sizing:border-box;font:inherit;font-size:16px;min-height:40px;padding:4px 10px;margin:4px 0;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--ink)}" +
     "#vr .vrstat{font-size:12.5px;margin:4px 0}#vr ol.vrl{list-style:none;margin:0;padding:0}#vr ol.vrl li{display:flex;flex-direction:column;gap:1px;padding:6px 0;border-top:1px solid var(--line-soft,var(--line))}" +
     "#vr .vrh{font-weight:600;font-size:13.5px;color:var(--ink);text-decoration:none;overflow-wrap:anywhere}#vr .vrh:hover{text-decoration:underline}" +
@@ -220,5 +245,5 @@
   watchCf();
   /* the manifest tells which tabs have reports; show once it is read */
   var t0 = setInterval(function () { if (A()) { clearInterval(t0); later(); } }, 100);
-  window.OSAP_VIEWREP = { show: show, summarise: summarise, _results: results, _state: S };
+  window.OSAP_VIEWREP = { show: show, summarise: summarise, readPeriod: readPeriod, _results: results, _state: S };
 })();

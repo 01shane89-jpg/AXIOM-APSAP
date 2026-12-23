@@ -22,6 +22,10 @@ for (const s of cfg.sets) {
 assert.ok(selfCheck({ ...cfg.sets[0], strong: [], subject: ["zzz"] }).length, "a rule that cannot fire fails its check");
 assert.ok(selfCheck({ ...cfg.sets[0], check: { no: ["x"] } }).length, "a set with no planted headline fails its check");
 assert.equal(compile({ strong: ["scam cent"] })("The descam centre"), false, "words match at the start of a word only");
+// a set with "place": a neighbor's headline must name this country, the country's own press must not be about somewhere else
+{ const r = compile({ strong: ["scam cent"], place: ["Zedland"], elsewhere: ["Wyland"] });
+  assert.deepEqual([r("Scam centre raided"), r("Wyland scam centre raided"), r("Wyland returns Zedland scam centre staff"), r("Scam centre raided", false), r("Zedland scam centre raided", false)], [true, false, true, false, true]);
+  assert.ok(selfCheck({ strong: ["scam cent"], place: ["Zedland"], check: { yes: ["Scam centre raided"], no: ["Rain"] } }).length, "a set with \"place\" also proves how it treats a neighbor's news"); }
 
 const set = { id: "zz-scam", cc: "zz", layer: "scam", name: "Scam compounds", from: ["zz", "yy"], days: 90, max: 50, strong: ["scam cent"], subject: ["scam"], action: ["raid"],
   exclude: ["exam"], check: { yes: ["Scam centre raided"], no: ["Rain alert"] } };
@@ -53,6 +57,9 @@ assert.equal(q[0].c, "yy", "a neighbor's headline names its country"); assert.de
 assert.deepEqual(a.feed.items.filter((i) => i.l === "crime").map((i) => i.u), ["https://z/4"], "a filed headline is not repeated in another layer");
 assert.deepEqual([a.feed.sets.scam.state, a.feed.sets.scam.n, a.feed.sets.scam.read, a.feed.setsok], ["ok", 3, 5, ["scam"]]);
 // nothing found: the file is still written and says how much was read
+const p1 = run([row("yy", iso(0.1), "Scam centre raided", "https://y/5"), row("yy", iso(0.1), "Zedland scam centre raided", "https://y/6"), row("zz", iso(0.2), "Wyland scam centre raided", "https://z/7"), row("zz", iso(0.3), "Scam centre emptied", "https://z/8")],
+  { ...set, place: ["Zedland"], elsewhere: ["Wyland"], check: { ...set.check, neighbor: { yes: ["Zedland scam centre"], no: ["Scam centre"] } } }, [{ l: "scam", q: 1, c: "yy", d: iso(40), t: "Scam centre in an earlier neighbor report", s: "Old", u: "https://y/old" }]);
+assert.deepEqual(p1.feed.items.filter((i) => i.q).map((i) => i.u).sort(), ["https://y/6", "https://z/8"], "the refresh applies place and elsewhere, to carried reports too");
 const b = run([row("zz", iso(0.1), "Rain alert", "https://z/9", "weather")], set);
 assert.deepEqual([b.code, b.feed.sets.scam.state, b.feed.sets.scam.n, b.feed.sets.scam.read], [0, "ok", 0, 1]);
 // nothing to read, and a rule that fails its planted headline: both are failures, and earlier reports stay

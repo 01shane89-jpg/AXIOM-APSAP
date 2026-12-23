@@ -12,7 +12,7 @@
    Buttons: Share (the device's share menu, Web Share API), Copy message, Copy link, Save report (PDF), Save picture. Nothing leaves the device unless the user picks a share target; OSAP stores nothing about it.
    It never changes a record, an event, a claim status or a summary. The map picture uses OpenStreetMap tiles, greyed, when the
    browser may draw them into a picture, otherwise the packaged Natural Earth outlines (data/basemap/world-outlines.js).
-   Opening a shared link whose story has since dropped out of the feed shows a short note instead of the watch-alert message. */
+   Opening a shared link whose story has since dropped out of the feed shows the story's headline and its original (assets/osap-shared.js) instead of the watch-alert message. */
 (function () {
   "use strict";
   var LIVE = "https://osap.axiom-intelligence-systems.com/";
@@ -32,7 +32,27 @@
   function base() { return /\.netlify\.app$|^osap\.axiom-intelligence-systems\.com$/.test(location.hostname) ? location.origin + location.pathname : LIVE; }
   /* th: the headline's words hashed (headlineWords + titleHash in index.html), so the link still finds the story after a refresh
      re-lists it under a new address or date (owner 2026-12-20: a story shared to a teammate "dropped out of the feed") */
-  function deepLink(key, cc, th) { return base() + "?wopen=" + encodeURIComponent(key) + (th ? "&t=" + th : "") + "&s=1#" + (cc === "th" ? "" : cc + "/") + "timeline"; }
+  /* u and d: the article's address hashed (storyLinkKey in index.html) and the day it is filed under, so the server can still find
+     the story for someone who is signed out, or once it has left the feed (assets/osap-shared.js). ev: the link names one of an
+     event's reports */
+  function deepLink(key, cc, x, ev) {
+    x = x || {};
+    return base() + "?wopen=" + encodeURIComponent(key) + (x.t ? "&t=" + x.t : "") + (x.u ? "&u=" + x.u : "") + (x.d ? "&d=" + x.d : "") + (ev ? "&e=1" : "") + "&s=1#" + (cc === "th" ? "" : cc + "/") + "timeline";
+  }
+  function urlKey(u) {
+    if (!/^https?:\/\//i.test(String(u || ""))) return "";
+    try {
+      var x = new URL(u), q = [];
+      x.searchParams.forEach(function (v, k) { if (!/^(utm_|fbclid|gclid|ocid|cmpid|seo_visit|at_|ref$|rss$|src$)/i.test(k)) q.push(k + "=" + v); });
+      return fnv(x.hostname.replace(/^(www|amp|m)\./, "") + x.pathname.replace(/\/(amp(\.html)?)?\/?$/, "") + (q.length ? "?" + q.sort().join("&") : ""));
+    } catch (e) { return ""; }
+  }
+  /* news reports only: that is all the server looks through. An untranslated report's stand-in headline ("Thai report from X, not
+     translated yet") is the same for many stories, so it is never hashed */
+  function marks(r) {
+    var d = String(r.ts || "").slice(0, 10), news = r.layer === "news";
+    return { t: r.untr ? "" : titleKey(r.title), u: news ? urlKey(r.url) : "", d: news && /^\d{4}-\d{2}-\d{2}$/.test(d) ? d : "" };
+  }
   function fnv(s) {
     var h1 = 0x811c9dc5, h2 = 0x01000193;
     for (var i = 0; i < s.length; i++) { var c = s.charCodeAt(i); h1 = Math.imul(h1 ^ c, 16777619); h2 = Math.imul(h2 ^ c, 2246822519); }
@@ -70,7 +90,7 @@
     var when = row(box, "When"), where = row(box, "Where"), ver = row(box, "Verified?"), url = safeUrl(r.url);
     var status = ver ? ver.main + (ver.subs[0] ? ", " + ver.subs[0].replace(/\. No analyst has confirmed it\.?$/, "") : "") : "";
     var src = (r.src && r.src.name) || "Source not named", whenT = when ? when.main : String(r.ts || "");
-    var link = deepLink(recKey(r), pageCC(), titleKey(r.title));
+    var link = deepLink(recKey(r), pageCC(), marks(r));
     var lines = [r.title, src + (whenT ? " · " + whenT : "")];
     if (where && where.main && where.main !== "Not stated") lines.push("Where: " + where.main);
     lines.push("Reported, not verified." + (status ? " OSAP status: " + status + "." : ""));
@@ -88,13 +108,13 @@
   }
   function eventData(box) {
     var title = clean((box.querySelector(".pkgt") || {}).textContent), when = row(box, "When"), where = row(box, "Where");
-    var members = [], local = [], key = null, cc = pageCC();
+    var members = [], local = [], key = null, mk0 = null, cc = pageCC();
     Array.prototype.forEach.call(box.querySelectorAll(".evlist .evm"), function (m) {
       var a = m.querySelector('.evbtns a[target="_blank"]'), rb = m.querySelector("[data-ev-rec]"), xa = m.querySelector('a[href*="wopen="]');
       var src = clean((m.querySelector(".tls") || {}).textContent).split(" · ")[0];
       var r = rb ? byId(rb.getAttribute("data-ev-rec")) : null;
       members.push({ source: src, title: clean((m.querySelector(".tln") || {}).textContent), when: clean((m.querySelector(".tlt") || {}).textContent), url: a ? safeUrl(a.getAttribute("href")) : "", rec: r });
-      if (r) { local.push(r); if (!key) key = recKey(r); }
+      if (r) { local.push(r); if (!key) { key = recKey(r); mk0 = marks(r); } }
       else if (xa && !key) {
         var h = xa.getAttribute("href"), mk = /[?&]wopen=([^&#]+)/.exec(h), mh = /#([a-z]{2,3})\//.exec(h);
         if (mk) { key = decodeURIComponent(mk[1]); cc = mh ? mh[1] : "th"; }
@@ -141,7 +161,7 @@
     if (pts.length) pts.slice().sort(function (a, b) { return (PRANK[b.prec] || 2) - (PRANK[a.prec] || 2); })[0].main = true;
     return {
       kind: "event", title: title, text: lines.join("\n"),
-      ev: { members: members, refs: refs, blocks: blocks, tag: tagT, note: note, nsrc: nsrc, when: when && when.main ? when.main : "", where: where && !/^No report/.test(where.main) ? where.main : "" }, link: key ? deepLink(key, cc) : base() + "#" + (cc === "th" ? "" : cc + "/") + "timeline",
+      ev: { members: members, refs: refs, blocks: blocks, tag: tagT, note: note, nsrc: nsrc, when: when && when.main ? when.main : "", where: where && !/^No report/.test(where.main) ? where.main : "" }, link: key ? deepLink(key, cc, mk0, true) : base() + "#" + (cc === "th" ? "" : cc + "/") + "timeline",
       pic: { head: title, sub: "Event · " + members.length + " reports · " + nsrc + " sources" + (when && when.main ? " · " + when.main : ""),
         where: where && !/^No report/.test(where.main) ? where.main : "", tag: "Reported, not verified", tag2: tagT ? "Summary: " + tagT : "", pts: pts }
     };
@@ -883,13 +903,7 @@
     window.alert = mine;
     setTimeout(function () { if (window.alert === mine) window.alert = A; }, 60000);
   }
-  function gone() {
-    var n = document.createElement("div"); n.className = "oshgone"; n.setAttribute("role", "status");
-    n.innerHTML = '<span>This shared story has dropped out of OSAP\'s current feed, which keeps recent reports only. The message you were sent has the link to the original.</span><button type="button" aria-label="Close">×</button>';
-    document.body.appendChild(n);
-    n.querySelector("button").addEventListener("click", function () { n.remove(); });
-    setTimeout(function () { if (n.parentNode) n.remove(); }, 15000);
-  }
+  function gone() { if (window.OSAP_SHARED) window.OSAP_SHARED.missing(); }
 
   var st = document.createElement("style");
   st.textContent = ".pkghead .osh{margin-left:auto;display:inline-flex;align-items:center;gap:4px;font:inherit;font-size:12px;font-weight:600;color:var(--accent,#1d5a86);background:none;border:1px solid var(--line,#c5ced8);border-radius:14px;padding:2px 9px;cursor:pointer}" +
@@ -907,8 +921,6 @@
     "html.phone .oshas label{padding:8px 0}.oshrep{margin:2px 0 6px}" +
     ".oshbtns{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 4px}.oshbtns .oshgo{font-weight:700}" +
     ".oshmsg:empty{display:none}" +
-    ".oshgone{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:100003;max-width:min(560px,calc(100vw - 32px));display:flex;gap:10px;align-items:flex-start;background:var(--ink,#141b23);color:var(--surface,#fff);padding:10px 14px;border-radius:6px;font-size:13px;box-shadow:0 6px 20px rgba(0,0,0,.35)}" +
-    ".oshgone button{background:none;border:none;color:inherit;font-size:18px;line-height:1;cursor:pointer}" +
     "@media (max-width:700px){#oshdlg{padding:0}.oshbox{border-radius:0;min-height:100%}}";
   document.head.appendChild(st);
 })();
