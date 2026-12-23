@@ -38,13 +38,15 @@ const picked = await p.evaluate((WP) => {
   // stories of one headline each, not the grouped ones at the top, so the record's own link is the story's
   const S = [...document.querySelectorAll(".tdnews .tdst")].filter((a) => !/ sources/.test(a.textContent) && window.OSAP_READABLE.words(a.querySelector(".tdsth").textContent).length >= 4).map((a) => a.querySelector("[data-rec]")).filter(Boolean), R = window.TSAP.records;
   const id = S[0].dataset.rec, r = R.find((x) => x.id === id), other = R.find((x) => x.id === S[1].dataset.rec), T = r.title;
-  const now = Date.now(), d = new Date(now - 2 * 36e5).toISOString().slice(0, 16), cc = "us", was = r.url;
+  const now = Date.now(), d = new Date(now - 2 * 36e5).toISOString().slice(0, 16), cc = "us";
   const row = (o, u, h, kind = "other") => [o, kind, "dom", "us", d, u, h, 0, 0];
   window.OSAP_STORIES = { schema: "osap-stories/1", cc, hours: 72, outlets: 5, reports: 5, asof: d, sides: {}, stories: [
     { id: "s1", t: T, u: WP, s: "Washington Post", d0: d, d, n: 41, v: 4, vs: 1, k: { state: 1, public: 0, other: 40 }, o: { dom: 41, out: 0, unk: 0 },
-      src: [row("Washington Post", WP, T), row("New York Times", "https://www.nytimes.com/a", T), row("State Wire", "https://state.example/a", T, "state"), row("Straits Times", "https://www.straitstimes.com/a", T + ", report says"), row("Outlet R", was, "x")] },
-    { id: "s2", t: other.title, u: other.url, s: "Open", d0: d, d, n: 2, v: 2, vs: 0, k: { state: 0, public: 0, other: 2 }, o: { dom: 2, out: 0, unk: 0 }, src: [row("Open", "https://open.example/a", other.title)] }] };
+      src: [row("Washington Post", WP, T), row("New York Times", "https://www.nytimes.com/a", T), row("State Wire", "https://state.example/a", T, "state"), row("Straits Times", "https://www.straitstimes.com/a", T + ", report says"), row("Outlet R", "https://outlet-r.example/a", "x")] },
+    // the second story gets an open link too: the day's own second story can itself be on a subscription site
+    { id: "s2", t: other.title, u: "https://open.example/a", s: "Open", d0: d, d, n: 2, v: 2, vs: 0, k: { state: 0, public: 0, other: 2 }, o: { dom: 2, out: 0, unk: 0 }, src: [row("Open", "https://open.example/a", other.title)] }] };
   r.url = WP; if (r.src) r.src.url = WP;
+  other.url = "https://open.example/a"; if (other.src) other.src.url = other.url;
   return { id, cc };
 }, WP);
 await p.evaluate(() => window.dispatchEvent(new Event("osap-trail-day")));
@@ -55,7 +57,9 @@ const read = (sel) => p.evaluate((sel) => [...document.querySelectorAll(sel)].ma
 const top = await read(".tdnews .tdst"), g = top.filter((x) => x.src === WP);
 ok(g.length === 1 && g[0].tag === "May need a subscription", "Top stories marks the story linked to a subscription site: " + JSON.stringify(g));
 ok(g[0] && g[0].open === "Also at Straits Times ↗" && g[0].href === "https://www.straitstimes.com/a" && /noopener/.test(g[0].rel), "and names an open outlet, not the other subscription site or state media");
-ok(top.every((x) => !x.tag || /washingtonpost|nytimes|wsj|bloomberg|latimes|inquirer|ajc|chronicle|seattletimes|startribune/.test(x.src)), "a story on an open site has no label");
+// which sites count is OSAP_READABLE's own list (checked by readable.test.mjs): a short copy here went red on days a story came from a site it left out
+const openSites = await p.evaluate((us) => us.filter((u) => !window.OSAP_READABLE.gated(u)), top.map((x) => x.src)), o2 = top.filter((x) => x.src === "https://open.example/a");
+ok(openSites.includes("https://open.example/a") && o2.every((x) => !x.tag) && top.every((x) => !x.tag || !openSites.includes(x.src)), "a story on an open site has no label");
 if (process.env.SHOTS) { await p.evaluate(() => document.querySelector(".tdnews .cvsubl").scrollIntoView({ block: "center" })); await p.waitForTimeout(200); await p.screenshot({ path: process.env.SHOTS + "/readable-top.png" }); }
 const sx = await p.evaluate(() => { const t = document.getElementById("today"); return t.scrollWidth - t.clientWidth; });
 ok(sx <= 1, `nothing scrolls sideways on a phone (${sx} px)`);
