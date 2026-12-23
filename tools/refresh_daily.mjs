@@ -27,7 +27,7 @@ import { compileRelevance } from "./topics_lib.mjs";
 import { makeJudge } from "./ground_judge.mjs";
 import { readPaid, unreadable } from "./tier_read.mjs";
 import { retryDropped, RUN_CAP as RETRY_CAP } from "./ground_retry.mjs";
-import { buildRules, buildWorld, validateAiFull, fromRow, fromConflict, fingerprint, scrubDay, dropOverclaims, groundDay, groundCtx, softSection, aiQueue, shardQueue, SCHEMA, WW } from "./daily_lib.mjs";
+import { buildRules, buildWorld, validateAiFull, fromRow, fromConflict, fingerprint, scrubDay, dropOverclaims, groundDay, groundCtx, softSection, aiQueue, shardQueue, tabSrc, SCHEMA, WW } from "./daily_lib.mjs";
 
 // What Claude has already cost today. Two records, the larger wins: the country files' newest days (each Claude draft records
 // its tokens and cost) and the index's running total, which also counts calls whose draft was thrown away (no valid citation).
@@ -110,9 +110,10 @@ if (!rowsN) console.error("daily: no news-index rows found for " + days.join(", 
 const CONF = JSON.parse(fs.readFileSync("tools/conflicts.json", "utf8")).conflicts, confByCc = {}, confAll = [];
 for (const c of CONF) {
   const d = readWin(`data/live/conflicts/${c.id}.js`, "OSAP_CF"), cf = d && d[c.id]; if (!cf) continue;
-  confAll.push({ id: c.id, name: c.short || c.name, stats: cf.stats, cc: c.countries[0] });
+  const src = tabSrc(cf, end);
+  confAll.push({ id: c.id, name: c.short || c.name, stats: cf.stats, cc: c.countries[0], src });
   (cf.items || []).forEach((i) => { if (i.cc && i.link) add(i.cc, fromConflict(i, cf)); });
-  c.countries.forEach((cc) => (confByCc[cc] = confByCc[cc] || []).push({ id: c.id, name: c.short || c.name, stats: cf.stats }));
+  c.countries.forEach((cc) => (confByCc[cc] = confByCc[cc] || []).push({ id: c.id, name: c.short || c.name, stats: cf.stats, src }));
 }
 const WARN = readJs("data/live/warnings.js") || {}, ADV = readJs("data/live/advisories.js") || {}, AIW = readJs("data/live/aiwatch.js") || {};
 // the country list: every area with a data folder, named from the world list
