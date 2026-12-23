@@ -1,6 +1,6 @@
 // Unit checks of the auto-merge decision (tools/auto_merge.mjs): only PRs that meet the ready bar merge on their own.
 // Run from the repo root: node tests/auto_merge.test.mjs
-import { decide, orderNotes, codeCommitsMissing, needsDispatch } from "../tools/auto_merge.mjs";
+import { decide, orderNotes, codeCommitsMissing, needsDispatch, express, holdsQueue, EXPRESS_HOURS } from "../tools/auto_merge.mjs";
 let fails = 0;
 function ok(c, m) { console.log((c ? "PASS " : "FAIL ") + m); if (!c) fails++; }
 const REPO = "o/r";
@@ -53,6 +53,20 @@ const botMerge = { author: { login: "github-actions[bot]" }, commit: { message: 
 ok(needsDispatch(pr(), [], botMerge), "the bot's own update with no checks yet: start Check index.html on it");
 ok(!needsDispatch(pr(), green, botMerge), "checks already on the updated head: no second start");
 ok(!needsDispatch(pr(), [], { author: { login: "01shane89-jpg" }, commit: { message: "Merge branch 'main' into claude/x" } }), "a person's own update starts its checks itself: no dispatch");
+
+// express lane (express-v1, 23 Dec 2026 CEO brief)
+const YES = "Owner approved: 22 Dec 2026, \"Action your suggestions from the morning brief\"", LBL = [{ name: "express lane" }], CARD = ["assets/osap-tier.js", "tests/tier.test.mjs"];
+ok(express(pr({ labels: LBL, body: YES }), CARD).on, "label, the owner's yes and a money-path file: in the lane");
+ok(express(pr({ labels: LBL, body: "Decision.\n- **Owner approved:** 22 Dec 2026, sign-in card" }), ["netlify/functions/stripe-checkout.mjs"]).on, "the approval line may be bold or in a list");
+ok(!express(pr({ body: YES }), CARD).on, "no label: not in the lane");
+ok(!express(pr({ labels: LBL }), CARD).on, "label without the owner's yes: not in the lane");
+ok(!express(pr({ labels: LBL, body: "Owner approved:" }), CARD).on, "an empty approval line is not a yes");
+ok(!express(pr({ labels: LBL, body: YES }), ["assets/osap-news.js"]).on, "approved, but nothing on the money path: not in the lane");
+ok(holdsQueue([], 1) && holdsQueue(["map-smoke still running", "mergeable_state unstable"], 1), "checks running: the others wait");
+ok(holdsQueue(decide(pr(), green, open, REPO, codeCommitsMissing(mainSince)).why, 1), "behind main: the others wait, so its update is the last one");
+ok(!holdsQueue(["map-smoke failure"], 1) && !holdsQueue(["mergeable_state dirty"], 1) && !holdsQueue(["draft"], 1) && !holdsQueue(["label hold"], 1), "red, in conflict, draft or on hold: the others go on");
+ok(!holdsQueue(["map-smoke still running"], EXPRESS_HOURS + 0.1) && !holdsQueue([], null), "after EXPRESS_HOURS, or when the time is not known, the others go on");
+ok(!decide(pr({ labels: LBL, body: YES }), [...green, run("probe-x", "failure")], open, REPO).merge, "the lane never lets a red PR merge");
 
 console.log(fails ? `${fails} FAILED` : "all passed");
 process.exit(fails ? 1 : 0);

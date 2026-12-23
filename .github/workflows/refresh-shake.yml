@@ -1,0 +1,40 @@
+name: Refresh earthquake shaking
+
+# How hard the ground shook (tools/refresh_shake.mjs, rules shake-v1 in tools/shake_lib.mjs): every 30 minutes, the USGS list of
+# earthquakes of magnitude 5 and up with a ShakeMap from the last 30 days (public domain, no key) is read once, and the ShakeMap
+# of each new or revised one. shake.json is written to the live-shake branch, one commit replaced each time so the branch never
+# grows. The page (assets/osap-quake.js) reads it from raw.githubusercontent.com. Nothing is committed to main.
+on:
+  schedule:
+    - cron: "4,34 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: refresh-shake-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  shake:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 20
+      - name: Read and publish
+        env:
+          # main publishes to live-shake, the page's source; a test run on any other branch publishes to live-shake-test
+          TARGET: ${{ github.ref == 'refs/heads/main' && 'live-shake' || 'live-shake-test' }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          mkdir -p /tmp/shake/prev
+          git fetch -q --depth=1 origin "$TARGET" 2>/dev/null && git archive FETCH_HEAD | tar -x -C /tmp/shake/prev 2>/dev/null || true
+          node tools/refresh_shake.mjs /tmp/shake/out /tmp/shake/prev
+          git worktree add -q --detach /tmp/shakewt
+          cd /tmp/shakewt && git checkout -q --orphan shake && git rm -rfq . 2>/dev/null; cp /tmp/shake/out/shake.json . && git add shake.json &&
+            git commit -qm "Earthquake shaking $(date -u +%FT%H:%MZ)" && git push -q -f origin "HEAD:refs/heads/$TARGET"

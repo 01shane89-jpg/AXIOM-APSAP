@@ -6,7 +6,7 @@
 // Served only to staff (netlify/functions/osap-qa.mjs): in the QA note form, and server to server to the team site.
 export const QA_FEATURES = {
  "schema": "osap-qa-features/1",
- "updated": "2026-12-21",
+ "updated": "2026-12-22",
  "about": "Every OSAP feature a tester can check, by area, with the plan it needs. The owner-only locked features (docs/LOCKED_FEATURES.md) are left out on purpose. tier = the plan tools/tiers.mjs says opens it (a data file it does not name needs Mid); a lower plan should see a lock that opens the plans sheet. Feature ids never change once published (a feature that left the app stays listed with retired set, so old ticks and notes keep their name): the team site keys ticks and notes on them. Shown to staff in the QA note form (netlify/functions/osap-qa.mjs) and on the team site's QA page.",
  "features": [
   {
@@ -514,6 +514,14 @@ export const QA_FEATURES = {
    "check": "Monitors load with readings and time."
   },
   {
+   "id": "ov-quake",
+   "area": "Overlays",
+   "name": "Earthquakes (ground shaking, fault lines, plate boundaries)",
+   "tier": "mid",
+   "where": "Toolbar > Overlays > Earthquakes",
+   "check": "Shaking areas show in color round recent strong earthquakes; tapping one gives the strongest shaking on land and the USGS link; trench teeth and fault lines draw and can be tapped; the legend explains every color."
+  },
+  {
    "id": "ov-infra",
    "area": "Overlays",
    "name": "Infrastructure (power grid, data centers, sites, bridges)",
@@ -886,17 +894,17 @@ export const QA_FEATURES = {
    "id": "plan-seatransit",
    "area": "Plans",
    "name": "Sea transit medevac assessment and RCC",
-   "tier": "free",
+   "tier": "full",
    "where": "Plans > Sea transit medevac",
-   "check": "Assessment builds for a point at sea; rescue center listed. Plan check: tools/tiers.mjs sets no lock on this one; note it if it should be Full like Med plan."
+   "check": "Assessment builds for a point at sea; rescue center listed. Not in any menu except on the owner's account (23 Dec 2026)."
   },
   {
    "id": "plan-dive",
    "area": "Plans",
    "name": "Dive plan and dive medical plan (Navy tables)",
-   "tier": "free",
+   "tier": "full",
    "where": "Plans > Dive plan",
-   "check": "Table values match the Navy tables; chamber listed. Plan check: tools/tiers.mjs sets no lock on this one; note it if it should be Full like Med plan."
+   "check": "Table values match the Navy tables; chamber listed. Not in any menu except on the owner's account (23 Dec 2026)."
   },
   {
    "id": "plan-evac",
@@ -910,33 +918,33 @@ export const QA_FEATURES = {
    "id": "plan-flight",
    "area": "Plans",
    "name": "Flight plan (airborne)",
-   "tier": "free",
+   "tier": "full",
    "where": "Plans > Flight plan",
-   "check": "Aircraft picker; legs and times compute. Plan check: tools/tiers.mjs sets no lock on this one; note it if it should be Full like Med plan."
+   "check": "Aircraft picker; legs and times compute. Not in any menu except on the owner's account (23 Dec 2026)."
   },
   {
    "id": "plan-lz",
    "area": "Plans",
    "name": "Landing zone finder",
-   "tier": "free",
+   "tier": "full",
    "where": "Plans > Landing zones",
-   "check": "LZs found near the point; size and slope figures; aircraft that fit. Plan check: tools/tiers.mjs sets no lock on this one; note it if it should be Full like Med plan."
+   "check": "LZs found near the point; size and slope figures; aircraft that fit. Free and Mid see the plans sheet instead."
   },
   {
    "id": "plan-dzso",
    "area": "Plans",
    "name": "Drop zone (DZSO sheet, DZ edit on map)",
-   "tier": "free",
+   "tier": "full",
    "where": "Plans > Drop zone (DZSO)",
-   "check": "DZ handles move; sheet fills; hazards listed. Plan check: tools/tiers.mjs sets no lock on this one; note it if it should be Full like Med plan."
+   "check": "DZ handles move; sheet fills; hazards listed. Not in any menu except on the owner's account (23 Dec 2026)."
   },
   {
    "id": "plan-survey",
    "area": "Plans",
    "name": "Site survey (DZ, HLZ, airfield)",
-   "tier": "free",
+   "tier": "full",
    "where": "Plans > Site survey",
-   "check": "Survey form fills from the map; print works. Plan check: tools/tiers.mjs sets no lock on this one; note it if it should be Full like Med plan."
+   "check": "Survey form fills from the map; print works. Not in any menu except on the owner's account (23 Dec 2026)."
   },
   {
    "id": "plan-comms",
@@ -950,9 +958,9 @@ export const QA_FEATURES = {
    "id": "plan-terrain",
    "area": "Plans",
    "name": "Terrain analysis (viewshed, line of sight)",
-   "tier": "free",
+   "tier": "full",
    "where": "Plans > Terrain analysis",
-   "check": "Viewshed draws; line-of-sight profile right; works on conflict tabs. Plan check: tools/tiers.mjs sets no lock on this one; note it if it should be Full like Med plan."
+   "check": "Viewshed draws; line-of-sight profile right; works on conflict tabs. Free and Mid see the plans sheet instead."
   },
   {
    "id": "plan-wxbrief",

@@ -21,8 +21,16 @@ export const TSCHEMA = "osap-threads/1";
 // a South African footballer and an Ethiopian athlete "found dead"; "Gunmen kill at least 72 in Plateau State" joined "INEC
 // sends election materials to states" on "state"). Stems, as stem() makes them.
 export const STOCK = new Set(["dead", "death", "die", "found", "kill", "least", "people", "state", "man", "woman", "one", "two", "three", "year", "old", "new", "after", "say"]);
-/** do two threads' distinctive-word counts (Map word -> n) share a word that is more than a stock word? */
-export const sharesEventWord = (a, b) => [...a.keys()].some((x) => b.has(x) && !STOCK.has(x));
+// words of making a law, which every bill, vote and act carries: headlines that share only these are not one event (22 Dec 2026:
+// "House passes bill to curb AI chip smuggling" joined "Senate passes landmark college sports bill, sending it to Trump" on
+// "bill" and "send", and so did a Colorado water bill, Colombia's tax overhaul and the defense bill). The subject joins them.
+export const PROC = new Set(("bill bills law laws act acts legislation legislature lawmaker lawmakers senate senator senators house congress parliament " +
+  "measure measures reform reforms overhaul package amendment pass passes passed passing passage approve approves approved approval vote votes voted voting " +
+  "send sends sending sent sign signs signed clear clears cleared advance advances advanced adopt adopts adopted final landmark sweeping unanimous unanimously desk").split(" ").map(stem));
+/** a word that can tie a headline to one event: neither a stock word nor a word of making a law */
+export const eventWord = (x) => !STOCK.has(x) && !PROC.has(x);
+/** do two threads' distinctive-word counts (Map word -> n) share a word that is more than a stock word or a word of making a law? */
+export const sharesEventWord = (a, b) => [...a.keys()].some((x) => b.has(x) && eventWord(x));
 // MAX_THREADS a country: 30 (was 12; owner 2026-12-21: every Today story gets Go deeper and Claim trail). Measured 21 Dec:
 // news_stories 112 s locally (66 s in CI at 12) inside the 6-minute step, claim_ledger 41 s inside its 4; US file 160 -> 286 KB.
 export const MERGE = 0.3, MERGE_W = 0.4, MAX_THREADS = 30, MAX_ROWS = 100, MAX_NAMES = 10, MAX_LINKS = 5;
@@ -168,7 +176,13 @@ export function buildThreads(R, groups, names, opt = {}) {
     ix.forEach((i) => S[i].forEach((x) => { if (rare(x)) c.set(x, (c.get(x) || 0) + 1); }));
     return [...c].filter(([, n]) => n >= Math.max(min, ix.length * share)).sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1)).slice(0, cap).map(([x]) => x);
   }
-  function grow(t, words, anchor) {
+  // what the seed story is about: words a good share of its headlines carry, bar the words of making a law. They may be common in
+  // the country's news that day ("chip" in China's), but not among its most common (its own name, its leader)
+  function subject(ix) {
+    const c = new Map(); ix.forEach((i) => S[i].forEach((x) => c.set(x, (c.get(x) || 0) + 1)));
+    return new Set([...c].filter(([x, n]) => n >= Math.max(1, ix.length * 0.4) && !PROC.has(x) && (df.get(x) || 0) <= Math.max(cut, N * 0.1)).map(([x]) => x));
+  }
+  function grow(t, words, anchor, subj) {
     const W = new Set(words), A = new Set(anchor);
     // a sharp word: rare in the country's news, or one this event already holds a good share of (a big event's own words,
     // "ground stop" on the day of the ground stop, are common only because of the event)
@@ -181,7 +195,8 @@ export function buildThreads(R, groups, names, opt = {}) {
       // the seed story's own sharp words, two of them, or one with two more of the event's words: stock words of the news
       // ("arrested", "drug", "court") join any crime or court story, and the thread must not drift from where it started
       let n = 0, sh = 0; for (const x of S[i]) if (W.has(x)) { n++; if (A.has(x) && sharp.has(x)) sh++; }
-      if (sh >= 2 || (n >= 3 && sh >= 1)) { owner[i] = t.n; t.ix.push(i); }
+      // and one word must say what the seed story is about, not only that a bill was passed and sent (PROC)
+      if ((sh >= 2 || (n >= 3 && sh >= 1)) && [...S[i]].some((x) => subj.has(x))) { owner[i] = t.n; t.ix.push(i); }
     }
   }
   for (const sd of seeds) {
@@ -189,11 +204,11 @@ export function buildThreads(R, groups, names, opt = {}) {
     if (free.length < sd.ix.length / 2) continue; // mostly taken by a bigger thread already
     const t = { n: threads.length, ix: [] };
     free.forEach((i) => { owner[i] = t.n; t.ix.push(i); });
-    const c0 = core(t.ix, 0.4, 1, 8);
-    grow(t, c0, c0);
+    const c0 = core(t.ix, 0.4, 1, 8), about = subject(t.ix);
+    grow(t, c0, c0, about);
     // once more with the words the joined headlines share, still anchored on the seed's own words
     const c1 = [...new Set([...c0, ...core(t.ix, 0.2, 3, 8)])].slice(0, 12);
-    grow(t, c1, c0);
+    grow(t, c1, c0, about);
     t.words = c1;
     threads.push(t);
   }
