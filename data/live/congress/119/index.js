@@ -1,4 +1,4 @@
-window.OSAP_BILLS_IX={"asof":"2026-12-23 20:26Z","congress":119,"rows":[
+window.OSAP_BILLS_IX={"asof":"2026-12-23 20:40Z","congress":119,"rows":[
 ["hr1","H.R. 1","An act to provide for reconciliation pursuant to title II of H. Con. Res. 14.","One Big Beautiful Bill Act","law","2025-07-04","Became Public Law No: 119-21."],
 ["hr2","H.R. 2","Reserved for the Speaker.","","intro","2025-01-03",""],
 ["hr3","H.R. 3","Reserved for the Speaker.","","intro","2025-01-03",""],
@@ -17350,7 +17350,7 @@ window.OSAP_BILLS_IX={"asof":"2026-12-23 20:26Z","congress":119,"rows":[
 ["s5777","S. 5777","DIPLOMA Act","","intro","2026-11-19","Read twice and referred to the Committee on Health, Education, Labor, and Pensions."],
 ["s5778","S. 5778","Military Family Diaper Assistance Act","","intro","2026-11-19","Read twice and referred to the Committee on Armed Services."],
 ["s5779","S. 5779","Preeclampsia Prevention for Military Moms Act","","intro","2026-11-19","Read twice and referred to the Committee on Armed Services."],
-["s5780","S. 5780","A bill to designate the facility of the United States Postal Service located at 501 West Memorial Drive in Muncie, Indiana, as the \"Officer Blake A. Reynolds Post Office Building\".","","passed-s","2026-12-18","Passed Senate without amendment by Unanimous Consent."],
+["s5780","S. 5780","A bill to designate the facility of the United States Postal Service located at 501 West Memorial Drive in Muncie, Indiana, as the \"Officer Blake A. Reynolds Post Office Building\".","","passed-s","2026-12-18","Held at the desk."],
 ["s5781","S. 5781","Locality Pay Fairness and Improvement Act","","intro","2026-11-19","Read twice and referred to the Committee on Homeland Security and Governmental Affairs."],
 ["s5782","S. 5782","PROTOCOL Act","","intro","2026-11-19","Read twice and referred to the Committee on Commerce, Science, and Transportation."],
 ["s5783","S. 5783","BUPE for Recovery Act","","intro","2026-11-19","Read twice and referred to the Committee on the Judiciary."],
