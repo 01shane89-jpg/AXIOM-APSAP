@@ -6,6 +6,8 @@
 // secret of the same name (the refresh jobs open their earlier output before they rebuild it).
 //   node tools/seal_tier.mjs                   seal every plain file under TIER_SEALED in place (run just before `git add`)
 //   node tools/seal_tier.mjs --check           change nothing; fail if a TIER_SEALED file is plain
+//   node tools/seal_tier.mjs --check --not-yet   the same, but a TIER_SEALED entry with no sealed file at all only warns: it was
+//                                              just added and the next job that commits seals it. One sealed file, and all must be
 //   node tools/seal_tier.mjs --open <dir>...   open the files sealed for the tier key under these folders, in place, so a job
 //                                              can read its earlier output; needs OSAP_TIER_KEY. Without it the files stay
 //                                              sealed and the job reads them as missing (it starts afresh, nothing breaks).
@@ -67,12 +69,16 @@ async function openAll(dirs) {
 }
 
 async function sealAll() {
-  const want = await fingerprint(PUB), problems = [];
+  const want = await fingerprint(PUB), files = filesUnder(["data", "source"]).filter(isTierPath);
+  const sealedNow = (rel) => { const fd = fs.openSync(path.join(ROOT, rel), "r"), b = Buffer.alloc(32); fs.readSync(fd, b, 0, 32, 0); fs.closeSync(fd); return isSealed(b.toString("latin1")); };
+  const notYet = args.includes("--not-yet") ? TIER_SEALED.filter((r) => { const m = files.filter((rel) => r.test(rel)); return m.length && !m.some(sealedNow); }) : [];
+  if (CHECK) for (const r of notYet) console.warn("seal_tier --check: not sealed yet, the next job that commits seals it: " + r);
+  const problems = [];
   let sealedN = 0, keptN = 0;
-  for (const rel of filesUnder(["data", "source"]).filter(isTierPath)) {
+  for (const rel of files) {
     const f = path.join(ROOT, rel), buf = fs.readFileSync(f);
     if (isSealed(buf.subarray(0, 32).toString("latin1"))) continue;
-    if (CHECK) { problems.push(rel); continue; }
+    if (CHECK) { if (!notYet.some((r) => r.test(rel))) problems.push(rel); continue; }
     const h = await contentHash(rel, buf), old = committed(rel), env = old && envelope(old);
     if (env && env.h === h && env.r.length === 1 && env.r[0].f === want) { fs.writeFileSync(f, old); keptN++; continue; }
     fs.writeFileSync(f, await seal(buf, [PUB], rel));
@@ -83,7 +89,7 @@ async function sealAll() {
       console.error("seal_tier --check: paid-plan data is readable in the public repository (run node tools/seal_tier.mjs):\n  " + problems.slice(0, 40).join("\n  ") + (problems.length > 40 ? "\n  … " + (problems.length - 40) + " more" : ""));
       process.exit(1);
     }
-    console.log("seal_tier --check: paid-plan data is sealed");
+    console.log(notYet.length ? "seal_tier --check: everything else is sealed" : "seal_tier --check: paid-plan data is sealed");
   } else console.log(`seal_tier: ${sealedN} sealed, ${keptN} unchanged (earlier sealed copy kept)`);
 }
 
