@@ -9,8 +9,22 @@ in reloads the page (assets/osap-tier.js), which then starts normally behind a "
 tests/signin_first_smoke.mjs */(function () {
   var W = window, D = document, dark = false;
   /* owner-only app files (tools/locked.mjs LOCKED_ASSETS) are written in by this, not plain tags, so the browser's look-ahead
-     never asks for them on a start that does not run them; the server still answers 404 to everyone but the owner and named grants */
-  W.OSAP_LOCKED_TAG = function (src) { if (!W.OSAP_SIGNIN_ONLY) D.write('<script src="' + src + '"><\/script>'); };
+     never asks for them on a start that does not run them; the server still answers 404 to everyone but the owner and named grants.
+     A written tag holds the page up until its answer is back, and one after another those answers kept the start busy for seconds
+     (weekly speed run 23 Dec 2026). So the first tag asks the server about all the others at once (HEAD: the answer without the
+     file; LOCKED_AHEAD is the same list as the tags, in page order: tests/locked.test.mjs). A tag the server has already answered
+     404 is left out; every other tag is written in its usual place, as before (tests/locked_ahead_smoke.mjs). */
+  var LOCKED_AHEAD = "presence quiet airdark darkfleet tipcue-lib tipcue answerkey msscore planes-lib planes-proof satplanes planeref-lib planeref ugf seis trackday idtricks thinning exercues jamloc gnss darkships radarcov radarsite radarhub rfihist".split(" "), missing = null;
+  W.OSAP_LOCKED_TAG = function (src) {
+    if (W.OSAP_SIGNIN_ONLY || (missing && missing[src])) return;
+    D.write('<script src="' + src + '"><\/script>');
+    if (missing) return;
+    missing = {};
+    LOCKED_AHEAD.forEach(function (n) {
+      var s = "assets/osap-" + n + ".js";
+      if (s !== src) fetch(s, { method: "HEAD", cache: "no-store" }).then(function (r) { if (r.status === 404) missing[s] = true; }, function () { /* no answer: the tag asks itself */ });
+    });
+  };
   try {
     if (!localStorage.getItem("osap-auth")) {
       var g = localStorage.getItem("osap-gated"), h = location.hostname || "";
