@@ -60,19 +60,24 @@
   /* how strongly two reports are tied by their words.
      shared: words both have (already without the words common to many records); a, b: the two reports' texts.
      Returns { str, kind ("same" | "clash" | ""), kindName, pairs, why } */
+  var last = null, lastKinds = null; /* one report is compared with thousands of others: its own kinds are read once */
   function strength(shared, a, b) {
     var set = {}; shared.forEach(function (w) { set[w] = 1; });
     var str = 0; shared.forEach(function (w) { str += GENERIC[w] ? 0.5 : 1; });
     var pa = pairs(a, set), pb = pairs(b, set), np = 0, pn = [];
     Object.keys(pa).forEach(function (p) { if (pb[p]) { var ws = p.split(" "); if (!(GENERIC[ws[0]] && GENERIC[ws[1]])) { np++; pn.push(p); } } });
     str += np * 1.5;
-    var ka = kinds(a), kb = kinds(b), same = ka.filter(function (k) { return kb.indexOf(k) >= 0; });
+    if (last !== a || !lastKinds) { lastKinds = kinds(a); last = a; }
+    var ka = lastKinds, kb = kinds(b), same = ka.filter(function (k) { return kb.indexOf(k) >= 0; });
     var close = !same.length && ka.some(function (k) { return (NEAR_KIND[k] || []).some(function (n) { return kb.indexOf(n) >= 0; }); });
     var kind = same.length ? "same" : ka.length && kb.length && !close ? "clash" : "";
     /* a broad kind (politics, weather...) says less than a narrow one (drugs, quake) */
     if (kind === "same") str += BROAD[same[0]] && same.every(function (k) { return BROAD[k]; }) ? 0.5 : 1;
     return { str: str, kind: kind, kindName: same[0] || "", pairs: pn, why: kind === "same" ? "both " + same[0] + " reports" : "" };
   }
+  /* a quick no before the slower word-by-word check: not nearby, enough() and enoughSocial() both need a strength of 2, and with
+     no shared word, or one that counts half, strength() can reach 1.5 at most (the word, plus 1 for the same kind of event) */
+  function canMatch(shared, near) { return !!near || shared.length > 1 || (shared.length === 1 && !GENERIC[shared[0]]); }
   /* enough to list: other reports (news, records, open data) */
   function enough(m, near, dt) {
     if (near && dt != null && dt <= 3) return true;              /* close in place and time: the Report's own "nearby" rule */
@@ -88,7 +93,7 @@
   function dupKey(title, src) {
     return String(src || "").toLowerCase().replace(/\s+/g, " ").trim() + "|" + String(title || "").toLowerCase().replace(/[^0-9a-zÀ-ɏ฀-๿぀-ヿ一-鿿가-힯]+/g, " ").trim();
   }
-  var api = { kinds: kinds, strength: strength, enough: enough, enoughSocial: enoughSocial, dupKey: dupKey, GENERIC: GENERIC };
+  var api = { kinds: kinds, strength: strength, canMatch: canMatch, enough: enough, enoughSocial: enoughSocial, dupKey: dupKey, GENERIC: GENERIC };
   if (typeof window !== "undefined") window.OSAP_RELMATCH = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
 })();
