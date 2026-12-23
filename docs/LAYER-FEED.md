@@ -37,6 +37,32 @@ On the page (`index.html`, `addLayerFeed()`):
 - A layer with automatic reports but no researched file gets an empty layer definition, so it opens like any other layer.
   A layer an area hides on purpose (`AREA_NAMES` set to `null`) stays hidden.
 
+## Issue data sets (23 Dec 2026)
+
+Shane, 23 Dec 2026: countries with a specific issue "get their own data set that will continue to auto update". The general
+sort above is too loose for that (Thailand's scam layer held exam fraud and a transport website outage beside scam compounds).
+
+An issue data set is one entry in `tools/issue_sets.json`: the country and layer it belongs to, the countries whose headlines it
+reads (a compound across the border is still Thailand's subject), its own word rule, and headlines the rule must and must not
+match. `tools/refresh_layerfeed.mjs` runs it on every news refresh, into the same `data/live/layerfeed/<cc>.js` file (`q: 1`).
+
+- It replaces the general sort for that layer, and keeps 90 days. The index holds about 30, so earlier matches are carried from the
+  last file and tested against the rule again on every run. `tools/issue_backfill.mjs` reads the days before that from the news
+  archive once, into `tools/issue_seed/<id>.json`.
+- On the page the reports are "Reported, not yet checked": their own list, their own checkbox and their own count, never part of the
+  researched figures, bars or places. They never clear the researched record's STALE mark; only a researched record does.
+- The panel says when the last check ran, how many headlines it read and what it holds. A rule that fails its own planted headlines,
+  a check with nothing to read and a check that has not run for 3 hours each say so there. The first two also turn data health amber
+  (`tools/health.json`, one row per set).
+- To add one: an entry in `tools/issue_sets.json`, a row in `tools/health.json`, then
+  `node tools/issue_backfill.mjs <id> <folder of archive days>`. `tests/issue_sets.test.mjs` checks the entry.
+- Limits: a search engine can list an old story under a new date, several reports can be about one event, and the rule reads
+  headlines only.
+
+For every researched layer, not only these: a period with no researched record shows a dash and "Nothing collected in this period"
+instead of zeros, and automatic reports no longer make the layer look fresh. Until this change Thailand's live gauge refresh also
+removed every automatic report and other live record from the page; it now replaces only its own gauge and rain records.
+
 ## Why not AI, and why not write into `data/layers/`
 
 - GitHub Models cannot be used from the runners, so there is no model to extract fields. Word rules are explainable and
