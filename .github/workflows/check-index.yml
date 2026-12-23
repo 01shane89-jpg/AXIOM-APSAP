@@ -150,6 +150,9 @@ jobs:
       # long-term news archive (tools/news_archive_lib.mjs, tools/news_archive.mjs, netlify/functions/osap-news-archive.mjs): sealed days
       # never replaced, SHA-256 checked, Full plan only, paid mode and hidden areas, paging, earliest report OSAP holds
       - run: node tests/news_archive.test.mjs
+      # the story behind a shared link, shown without an account (tools/shared_story_lib.mjs, netlify/functions/osap-shared-story.mjs, rules
+      # shared-v1): page and server hashes agree, headline, outlet, date and link only, no non-commercial, hidden, social or locked record
+      - run: node tests/shared_story.test.mjs
       # GDELT article links in the archive (tools/gdelt_lib.mjs, tools/gdelt_archive.mjs): formats, conflict events only, headline from the link, both collections searched, GDELT named, Wayback link
       - run: node tests/gdelt_archive.test.mjs
       # the archive's word index (tools/news_wix_lib.mjs, tools/news_wix.mjs, ?v=2 in netlify/functions/osap-news-archive.mjs): Boolean
