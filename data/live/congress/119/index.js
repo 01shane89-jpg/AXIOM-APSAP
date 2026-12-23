@@ -1,4 +1,4 @@
-window.OSAP_BILLS_IX={"asof":"2026-12-23 16:23Z","congress":119,"rows":[
+window.OSAP_BILLS_IX={"asof":"2026-12-23 18:26Z","congress":119,"rows":[
 ["hr1","H.R. 1","An act to provide for reconciliation pursuant to title II of H. Con. Res. 14.","One Big Beautiful Bill Act","law","2025-07-04","Became Public Law No: 119-21."],
 ["hr2","H.R. 2","Reserved for the Speaker.","","intro","2025-01-03",""],
 ["hr3","H.R. 3","Reserved for the Speaker.","","intro","2025-01-03",""],
@@ -13357,7 +13357,7 @@ window.OSAP_BILLS_IX={"asof":"2026-12-23 16:23Z","congress":119,"rows":[
 ["s1784","S. 1784","MAPS Act","","passed-s","2026-12-17","Held at the desk."],
 ["s1785","S. 1785","No Handouts for Drug Advertisements Act","","intro","2025-05-15","Read twice and referred to the Committee on Finance."],
 ["s1786","S. 1786","One Stop Shop for Small Business Licensing Act of 2025","","intro","2025-05-15","Read twice and referred to the Committee on Small Business and Entrepreneurship."],
-["s1787","S. 1787","Dolores River National Conservation Area and Special Management Area Act","","passed-s","2026-12-18","Passed Senate without amendment by Unanimous Consent."],
+["s1787","S. 1787","Dolores River National Conservation Area and Special Management Area Act","","passed-s","2026-12-18","Held at the desk."],
 ["s1788","S. 1788","Civilian Conservation Center Enhancement Act of 2025","","intro","2025-05-15","Read twice and referred to the Committee on Agriculture, Nutrition, and Forestry."],
 ["s1789","S. 1789","Training and Nutrition Stability Act of 2025","","intro","2025-05-15","Read twice and referred to the Committee on Agriculture, Nutrition, and Forestry."],
 ["s1790","S. 1790","State Border Security Assistance Act","","intro","2025-05-15","Read twice and referred to the Committee on Homeland Security and Governmental Affairs."],
