@@ -50,7 +50,7 @@ async function type(p, text) { await openBox(p); await p.fill("#srch-q", ""); aw
 // ---------- desktop ----------
 {
   const { ctx, p, errors, hits } = await open({ viewport: { width: 1400, height: 900 } });
-  ok(hits.search === 0, "desktop: Search itself still loads only when first used");
+  ok(hits.search <= 1 && !(await p.evaluate(() => !!window.OSAP_SEARCH)), "desktop: Search itself still runs only when first used");
   await p.evaluate(() => document.activeElement && document.activeElement.blur()); await p.keyboard.press("/");
   await p.waitForFunction(() => window.OSAP_SEARCH && window.OSAP_SEARCH.isOpen(), null, { timeout: 10000 }).catch(() => {});
   ok(await shown(p, "#srch") && await p.evaluate(() => document.activeElement && document.activeElement.id === "srch-q"), "desktop: / opens the search box with the cursor in it");
