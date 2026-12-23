@@ -190,6 +190,7 @@
     if (b) h += '<span class="cvb" tabindex="0" title="' + esc(b[1]) + '">' + esc(b[0]) + "</span>";
     var th = W.OSAP_THREADSQ && W.OSAP_THREADSQ.ofLinks(CC, (s.src || []).map(function (r) { return r[5]; }));
     if (th) h += '<button type="button" class="cvdeep" data-cvdeep="' + esc(th.id) + '">Go deeper</button>';
+    if (W.OSAP_FOLLOW) h += " " + W.OSAP_FOLLOW.btn({ u: u, t: t, s: s.s, d: s.d, c: CC, l: (s.src || []).map(function (r) { return r[5]; }) });
     var sp = spRefs(cardLinks(s.src, s.u));
     h += spBtn("s" + s.id, sp) + spPanel("s" + s.id, sp);
     h += '<details class="cvsrc" data-cvid="' + esc(s.id) + '"' + (open[s.id] ? " open" : "") + "><summary>Who carried it</summary><ul>" + srcRows(s) + '</ul><div class="cvo">Record fingerprint (SHA-256 of the links): ' + esc(String(s.fp || "").slice(0, 16)) + "…</div></details></li>";
@@ -207,7 +208,7 @@
     if (parts.length) h += '<span class="cvmeta cvparts">' + parts.map(function (p) { return esc(p[1]) + " <b>" + p[2] + "</b>"; }).join(" · ") + "</span>";
     if (t.names && t.names.length) h += '<span class="cvmeta">Names: ' + esc(t.names.slice(0, 5).map(function (n) { return n[0]; }).join(", ")) + "</span>";
     var sp = spRefs(cardLinks(t.rows, t.u));
-    return h + '<button type="button" class="cvdeep" data-cvdeep="' + esc(t.id) + '">Go deeper</button>' + spBtn("t" + t.id, sp) + spPanel("t" + t.id, sp) + "</li>";
+    return h + '<button type="button" class="cvdeep" data-cvdeep="' + esc(t.id) + '">Go deeper</button> ' + (W.OSAP_FOLLOW ? W.OSAP_FOLLOW.btn({ u: u, t: txt(t.t), s: t.s, d: t.d0, c: CC }) : "") + spBtn("t" + t.id, sp) + spPanel("t" + t.id, sp) + "</li>";
   }
   function ledgers() { var Q = W.OSAP_LEDGERQ; return Q && CC !== "ww" ? Q.list(CC) : []; }
   function threads() { var Q = W.OSAP_THREADSQ, f = Q && Q.get(CC); return f && f.threads && f.threads.length ? f.threads : null; }

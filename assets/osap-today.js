@@ -536,19 +536,24 @@
     return d.threads[0].rows.some(function (r) { return L[r[5]]; }) ? d : null;
   }
   window.addEventListener("osap-trail-day", function () { if (open) renderSoon(); });
-  function toolsHtml(s, i) {
-    var Q = window.OSAP_THREADSQ; if (!Q) return "";
+  /* Follow the trail (assets/osap-followtrail.js), on every story with or without a grouped one: its original, who else carried it and
+     the document behind it. The full page report carries the same section in the report itself, so the button is left out there. */
+  function followHtml(s) {
+    return window.OSAP_FOLLOW ? window.OSAP_FOLLOW.btn({ u: s.url, t: s.title, s: s.src, d: isFinite(s.ms) ? new Date(s.ms).toISOString() : "", c: storyCc(s) || CC, l: storyLinks(s) }, "tdtool") : "";
+  }
+  function toolsHtml(s, i, page) {
+    var Q = window.OSAP_THREADSQ, fl = page ? "" : followHtml(s); if (!Q) return "";
     var dy = dayOf(s), cc = dy ? dy.cc : storyCc(s), lk = midLocked() && !dy, th = dy ? dy.threads[0] : lk ? null : threadOf(s);
     // a plan without the threads: the buttons still show, marked Mid, on a story more than one outlet carried
     var later = !th && (lk ? (s.cov ? s.cov.n : s.n || 1) >= 2 : CC === "ww" && cc && !Q.get(cc));
-    if (!th && !later) return '<span class="tdacts"><span class="tdactsno">' + (!lk && !Q.get(cc) && CC !== "ww" ? "Loading Go deeper and Claim trail…" : noToolsWhy(s)) + "</span></span>";
+    if (!th && !later) return '<span class="tdacts"><span class="tdactsno">' + (!lk && !Q.get(cc) && CC !== "ww" ? "Loading Go deeper and Claim trail…" : noToolsWhy(s)) + "</span>" + fl + "</span>";
     var L = window.OSAP_LEDGERQ, ld = th && L && L.forThread ? L.forThread(cc, th.id) : null, mid = lk ? ' <span class="tdmid">Mid</span>' : "";
     var b = function (k, label, tip) { return '<button type="button" class="tdtool" data-tdtool="' + k + '" data-tdi="' + i + '" title="' + esc(tip) + '">' + label + mid + "</button>"; };
     return '<span class="tdacts" role="group" aria-label="Tools for this story">' +
       b("deep", "Go deeper", "The story in layers: what happened, why, what officials say, who is affected, what happens next, Check it, and every outlet's headline.") +
       (window.OSAP_TRAILMAP ? b("map", "Claim trail", "Play this story's reporting trail on the map: each outlet lights up when it published, where it is based. Claims, never a verdict.") : "") +
       (window.OSAP_TRAIL ? b("share", "Share this trail", "A phone-sized picture of the reporting trail: the earliest report OSAP holds, who repeated it, headlines that deny or dispute it, and the sources.") : "") +
-      (ld ? b("ledger", "Claim ledger", "This story followed for up to 30 days: who repeated it, the official line, denials and figures that changed. Claims, never a verdict.") : "") +
+      (ld ? b("ledger", "Claim ledger", "This story followed for up to 30 days: who repeated it, the official line, denials and figures that changed. Claims, never a verdict.") : "") + fl +
       "</span>";
   }
   /* why a story has no tools: one outlet so far, or (several outlets) it is not among the most-carried stories Go deeper follows
@@ -566,7 +571,7 @@
     var cc = dy ? dy.cc : storyCc(s);
     Q.load(cc, function () {
       var th = dy ? dy.threads[0] : threadOf(s);
-      if (!th) { var p = btn.parentNode; if (p) p.innerHTML = '<span class="tdactsno">' + esc(noToolsWhy(s)) + "</span>"; return; }
+      if (!th) { var p = btn.parentNode; if (p) p.innerHTML = '<span class="tdactsno">' + esc(noToolsWhy(s)) + "</span>" + followHtml(s); return; }
       if (k === "deep") Q.open(cc, th.id);
       else if (k === "map" && window.OSAP_TRAILMAP) { pageClose(true); hide(); window.OSAP_TRAILMAP.open(cc, th.id); }
       else if (k === "share" && window.OSAP_TRAIL) window.OSAP_TRAIL.share(cc, th.id, btn);
@@ -627,7 +632,7 @@
     var top = page.querySelector(".tdpgtop");
     /* a grouped story's headline is the story's; the report below is its first outlet's, under that outlet's own words */
     var rec = (T.records || []).filter(function (r) { return r.id === id; })[0], own = s && rec && String(rec.title || "").trim() !== String(s.title || "").trim();
-    top.innerHTML = s ? (own ? '<h1 class="tdpgh">' + esc(s.title) + "</h1>" : "") + (s.cov ? covHtml(s.cov) : "") + subHtml(s) + (isFinite(s.ti) ? toolsHtml(s, s.ti) : "") + carriedHtml(s.cov) +
+    top.innerHTML = s ? (own ? '<h1 class="tdpgh">' + esc(s.title) + "</h1>" : "") + (s.cov ? covHtml(s.cov) : "") + subHtml(s) + (isFinite(s.ti) ? toolsHtml(s, s.ti, true) : "") + carriedHtml(s.cov) +
       (own ? '<p class="tdpgfrom">One outlet\'s report on this story:</p>' : "") : "";
     top.hidden = !top.innerHTML;
     var rp = page.querySelector("#td-rp"); rp.hidden = false;

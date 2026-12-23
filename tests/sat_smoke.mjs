@@ -159,6 +159,13 @@ const AREA = [[50.40, 30.45], [50.50, 30.45], [50.50, 30.60], [50.40, 30.60]];
   log.gibs = [];
   await p.selectOption('#ml-sat select[data-satg="layer"]', "MODIS_Terra_CorrectedReflectance_TrueColor"); await p.waitForTimeout(1200);
   ok(log.gibs.length > 0 && log.gibs.every((u) => /MODIS_Terra_/.test(u)), "sensor picker switches to MODIS Terra");
+  // Terra stopped on 1 Dec 2026: a later day shows its last full one, and says so; a satellite still flying gets the day back
+  log.gibs = [];
+  await p.evaluate(() => window.OSAP_SAT.setGibsDate("2026-12-20")); await p.waitForTimeout(1200);
+  ok(log.gibs.length > 0 && log.gibs.every((u) => u.includes("/2026-11-30/")) && (await p.inputValue('#ml-sat input[data-satg="date"]')) === "2026-11-30", "a stopped satellite shows its last full day, and the day box says so (" + (log.gibs[0] || "none") + ")");
+  log.gibs = [];
+  await p.evaluate(() => window.OSAP_SAT.setGibsLayer("VIIRS_NOAA20_CorrectedReflectance_TrueColor")); await p.waitForTimeout(1200);
+  ok(log.gibs.length > 0 && log.gibs.every((u) => /VIIRS_NOAA20_.*\/2026-12-20\//.test(u)), "back on NOAA-20 the chosen day returns");
   // a data set change does not switch it off (reference imagery, like Population)
   await p.evaluate(() => { const i = document.querySelector("#ml-ds input[data-ds]"); if (i) i.click(); }); await p.waitForTimeout(1000);
   ok(await p.evaluate(() => window.OSAP_SAT.state().gibs), "NASA daily stays on after a data set change");

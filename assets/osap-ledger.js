@@ -20,7 +20,7 @@
    for the whole team on OSAP's server; members who switch its alerts on are told when the record around it changes (a new
    official line, a first dispute, a changed figure, the story going quiet or coming back; tools/claim_watch_lib.mjs). Shown
    only when signed in; the server decides who is on a team. A link ?ldopen=<cc>:<ledger id> (the alert's tap) opens a ledger.
-   API: window.OSAP_LEDGERQ { load(cc, done), get(cc), forThread(cc, threadId), list(cc), open(cc, id), close(), isOpen(), _t } */
+   API: window.OSAP_LEDGERQ { source(done(ok)), papers(cc), paperRows(cc, ledger), load(cc, done), get(cc), forThread(cc, threadId), list(cc), open(cc, id), close(), isOpen(), _t } */
 (function () {
   "use strict";
   var ROLE = { f: "First report OSAP holds", r: "First from this outlet", d: "Denies or disputes (word match)", o: "Official's line (a claim)", n: "Gives a figure", s: "Strike report on a conflict tab" };
@@ -406,7 +406,7 @@
     var b = box.querySelector(".ldbody"), pp = box.querySelector(".ldp"); if (b) b.scrollTop = 0; if (pp) { pp.scrollTop = 0; pp.classList.remove("ldscr"); }
     var l = id && find(cc, id); if (l && l.sensor && l.sensor.length && !W.OSAP_CF_SENSORS) loadSensors().then(function () { if (box && cur && cur.id === l.id) render(); });
     if (l && !(W.OSAP_PAPERS && W.OSAP_PAPERS[cc])) loadPapers(cc).then(function () { if (box && cur && cur.id === l.id && W.OSAP_PAPERS && W.OSAP_PAPERS[cc]) render(); });
-    if (l) loadSource(function () { W.OSAP_SOURCE.adopt("th:" + l.thread, l.id); if (box && cur && cur.id === l.id) render(); });
+    if (l) loadSource(function (ok) { if (!ok) return; W.OSAP_SOURCE.adopt("th:" + l.thread, l.id); if (box && cur && cur.id === l.id) render(); });
     if (l && l.figs && l.figs.length && !W.OSAP_FIGMOVE) loadFigMove().then(function () { if (box && cur && cur.id === l.id) render(); });
     if (l && (l.rows || []).some(function (r) { return INCW.test(String(r[5] || "")); })) loadIncLinks(function () { if (box && cur && cur.id === l.id) render(); });
   }
@@ -427,9 +427,9 @@
       if (W.OSAP_SOURCE) return ok();
       var s = D.createElement("script"); s.src = "assets/osap-source-docs.js"; s.async = true; s.onload = s.onerror = function () { s.remove(); if (!W.OSAP_SOURCE) srcP = null; ok(); }; D.head.appendChild(s);
     });
-    srcP.then(function () { if (W.OSAP_SOURCE) done(); });
+    srcP.then(function () { done(!!W.OSAP_SOURCE); });
   }
-  function openSource(l) { W.OSAP_SOURCE.open({ key: l.id, title: txt(l.t), rows: (l.rows || []).map(function (r) { return [0, 0, 0, 0, 0, txt(r[5])]; }), seeds: l.w, d0: l.d0, d: l.d }); }
+  function openSource(cc, l) { W.OSAP_SOURCE.open({ key: l.id, rep: { c: cc, u: l.u, t: txt(l.t), d: l.d0 }, title: txt(l.t), rows: (l.rows || []).map(function (r) { return [0, 0, 0, 0, 0, txt(r[5])]; }), seeds: l.w, d0: l.d0, d: l.d }); }
   D.addEventListener("osap-source", function () { if (box && cur && cur.id) render(); });
   function onClick(e) {
     var b = e.target.closest && e.target.closest("button");
@@ -440,7 +440,7 @@
     else if (b.hasAttribute("data-ldxhide")) { hide(b.getAttribute("data-ldxhide")); render(); }
     else if (b.hasAttribute("data-ldsave")) saveTrail();
     else if (b.hasAttribute("data-ldpin")) pinClaim();
-    else if (b.hasAttribute("data-srcopen") && W.OSAP_SOURCE) { var sl = cur && find(cur.cc, cur.id); if (sl) openSource(sl); }
+    else if (b.hasAttribute("data-srcopen") && W.OSAP_SOURCE) { var sl = cur && find(cur.cc, cur.id); if (sl) openSource(cur.cc, sl); }
     else if (b.hasAttribute("data-ldall")) { allOpen = b.getAttribute("data-ldall") || false; render(); }
     else if (b.hasAttribute("data-ldgo") && W.OSAP_THREADSQ) { var cc = cur.cc, tid = b.getAttribute("data-ldgo"); close(); W.OSAP_THREADSQ.open(cc, tid); }
     else if (b.hasAttribute("data-ldcf") && W.OSAP_CONFLICT_TABS) {
@@ -481,9 +481,10 @@
     var b = e.target.closest && e.target.closest("[data-thsource]"); if (!b || !W.OSAP_THREADSQ) return;
     var m = String(b.getAttribute("data-thsource")).split(":"), t = m.length === 2 && W.OSAP_THREADSQ.find(m[0], m[1]); if (!t) return;
     var l = forThread(m[0], m[1]);
-    loadSource(function () {
-      if (l) { W.OSAP_SOURCE.adopt("th:" + t.id, l.id); return openSource(l); }
-      W.OSAP_SOURCE.open({ key: "th:" + t.id, title: txt(t.t), rows: (t.rows || []).map(function (r) { return [0, 0, 0, 0, 0, txt(r[6])]; }), seeds: t.w, d0: t.d0, d: t.d });
+    loadSource(function (ok) {
+      if (!ok) return;
+      if (l) { W.OSAP_SOURCE.adopt("th:" + t.id, l.id); return openSource(m[0], l); }
+      W.OSAP_SOURCE.open({ key: "th:" + t.id, rep: { c: m[0], u: t.u, t: txt(t.t), d: t.d0 }, title: txt(t.t), rows: (t.rows || []).map(function (r) { return [0, 0, 0, 0, 0, txt(r[6])]; }), seeds: t.w, d0: t.d0, d: t.d });
     });
   });
   /* a team claim alert's link: ?ldopen=<cc>:<ledger id> opens that ledger once the page is up; used once, then dropped */
@@ -499,6 +500,6 @@
     })();
   }
   if (D.readyState === "loading") D.addEventListener("DOMContentLoaded", openFromLink); else openFromLink();
-  W.OSAP_LEDGERQ = { load: load, get: get, getX: getX, list: list, find: find, forThread: forThread, open: open, close: close, isOpen: function () { return !!box; },
+  W.OSAP_LEDGERQ = { source: loadSource, papers: loadPapers, paperRows: paperRows, load: load, get: get, getX: getX, list: list, find: find, forThread: forThread, open: open, close: close, isOpen: function () { return !!box; },
     state: function () { return cur ? { cc: cur.cc, id: cur.id } : null; }, _t: T };
 })();

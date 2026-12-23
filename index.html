@@ -1813,9 +1813,9 @@ if (window.OSAP_SYM) Array.prototype.forEach.call(document.querySelectorAll("[da
     aerial: { name: "Sharpest aerial", note: "Government aerial photos where a country publishes them openly, 8 to 50 cm: Netherlands, Switzerland, France, Spain, Austria, Japan and Taiwan" + (ESRI_IMG ? "" : ", and the United States (NAIP)") + ". Often sharper and newer than Satellite. Zoom in to street level to see them; the satellite picture fills in everywhere else",
       url: ESRI_IMG || window.OSAP_HOST("sat"), max: ESRI_IMG ? 20 : 14, zmax: 21, deep: ESRI_IMG ? 1 : 0, aerial: 1, lic: "open government licences (see Sources)",
       attr: ESRI_IMG ? 'Imagery &copy; Esri, Maxar, Earthstar Geographics and the GIS user community' : '<a href="https://s2maps.eu" target="_blank" rel="noopener noreferrer">Sentinel-2 cloudless</a> by EOX (Contains modified Copernicus Sentinel data 2016), CC BY 4.0' },
-    daily: { name: "Daily satellite", note: "NASA MODIS true color from yesterday, worldwide (about 250 m): smoke, storms, flood water and cloud as they were",
-      url: "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/MODIS_Terra_CorrectedReflectance_TrueColor/default/{date}/GoogleMapsCompatible_Level9/{z}/{y}/{x}.jpg", max: 9, lic: "public domain",
-      attr: "NASA Worldview / GIBS, MODIS Terra corrected reflectance" },
+    daily: { name: "Daily satellite", note: "NASA VIIRS true color from yesterday, worldwide (about 250 m): smoke, storms, flood water and cloud as they were",
+      url: "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/VIIRS_NOAA20_CorrectedReflectance_TrueColor/default/{date}/GoogleMapsCompatible_Level9/{z}/{y}/{x}.jpg", max: 9, lic: "public domain",
+      attr: "NASA Worldview / GIBS, VIIRS NOAA-20 corrected reflectance" },
     /* GEBCO, the General Bathymetric Chart of the Oceans (IHO and IOC of UNESCO): the published global grid of sea floor depth
        and land height (about 450 m), shaded relief, through GEBCO's own WMS (drawn by BODC). Keyless; credit asked for; the
        grid is in the public domain. Not for navigation (GEBCO's disclaimer). Added 2026-11-18 (owner: more base maps) */
@@ -4835,7 +4835,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
       '<div class="pop qcard"' + (keep ? ' data-keep-pop="1"' : "") + '><div class="tier">' + esc(LBY[r.layer].name + " · " + r.type + " · " + st[0]) + "</div><h3>" + esc(r.title.length > 160 ? r.title.slice(0, 157) + "…" : r.title) + "</h3>" +
       '<p class="obs">' + esc([fmtTs(r), [r.place, r.prov].filter(Boolean).join(", "), r.src.name].filter(Boolean).join(" · ")) + "</p>" +
       '<button type="button" class="full" data-full="' + esc(r.id) + '" data-box="' + esc(boxId || "") + '">Full details</button>' +
-      (webUrl(r.url) ? " " + outA(webUrl(r.url), (r.news || r.lf ? "Read article" : "Original") + ' <span aria-hidden="true">\u2197</span>', "qsrc") : "") + "</div>").openOn(map);
+      (webUrl(r.url) ? " " + outA(webUrl(r.url), (r.news || r.lf ? "Read article" : "Original") + ' <span aria-hidden="true">\u2197</span>', "qsrc") : "") + " " + followBtn(r) + "</div>").openOn(map);
   }
   document.addEventListener("click", function (e) {
     var b = e.target.closest && e.target.closest("button[data-full]"); if (!b) return;
@@ -4971,7 +4971,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
         return '<div class="relrow">' + open +
           '<span class="tlt">' + esc([m.kind, m.when].filter(Boolean).join(" · ")) + '</span><span class="tln">' + esc(m.t) + "</span>" +
           '<span class="tlm"><span class="tls">' + esc([m.src, m.why].filter(Boolean).join(" · ")) + "</span></span>" + (m.rec ? "</button>" : m.xhref ? "</a>" : "</div>") +
-          (m.url && /^https?:\/\//.test(m.url) ? '<a class="rellink" href="' + esc(m.url) + '" target="_blank" rel="noopener noreferrer">' + ((m.rec && m.rec.social) || /^Social/.test(m.kind) ? "Post" : "Source") + "</a>" : "") + "</div>";
+          (m.url && /^https?:\/\//.test(m.url) ? '<a class="rellink" href="' + esc(m.url) + '" target="_blank" rel="noopener noreferrer">' + ((m.rec && m.rec.social) || /^Social/.test(m.kind) ? "Post" : "Source") + "</a>" : "") + (!m.rec && m.url && window.OSAP_FOLLOW ? window.OSAP_FOLLOW.btn({ u: m.url, t: m.t, s: m.src, c: CC }) : "") + "</div>";
       }).join("") + "</div>";
   }
   /* every source in one list, grouped by where it came from: social posts first, then news, official and other records,
@@ -4986,6 +4986,9 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
       (list.length ? G.filter(function (g) { return g[2].length; }).map(function (g) { return '<h4 class="relh" data-relg="' + g[0] + '">' + g[1] + " (" + g[2].length + ")</h4>" + relRows(g[2]); }).join("")
         : '<h4 class="relh">Other reports (0)</h4><p class="obs">No other report shares enough words, place or time with this one.</p>');
   }
+  /* a record as Follow the trail reads it (assets/osap-followtrail.js). own: a sensor's or an office's own record, not a news story or a post */
+  function repOf(r) { return { u: webUrl(r.url) || "", t: r.title, s: r.src && r.src.name, d: r.ts, c: r.xcc || r.scc || CC, own: r.news || r.lf || r.layer === "news" || r.layer === "social" ? 0 : 1 }; }
+  function followBtn(r) { return window.OSAP_FOLLOW ? window.OSAP_FOLLOW.btn(repOf(r)) : ""; }
   function select(id, fly, boxId) {
     var r = byId[id]; if (!r) { if (/^x:/.test(String(id))) xaOpen(id, boxId); return; }
     if (fly === false && !fullNext && window.ASAP_PHONE && window.ASAP_PHONE.on()) {
@@ -5012,9 +5015,9 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
       '<h3 class="pkgt">' + esc(r.title) + "</h3>" +
       '<div class="pkgchips">' + chip("l-" + r.layer, (LBY[r.layer] || { name: r.layer }).name) + chip("t-" + r.type, r.type) +
         chip("st", st[0]) + chip("sev" + r.sev, ["", "Low", "Medium", "High"][r.sev] + " severity") + "</div>" +
-      /* this report's story trail (Go deeper, assets/osap-threads.js), filled after opening when the report is one of a grouped story's */
-      (window.OSAP_THREADSQ && (r.news || r.layer === "social") && webUrl(r.url) ? '<p class="pkgdeep" data-pkgdeep="1" hidden></p>' : "") +
       '<p class="pkgd">' + esc(String(r.detail || "").trim()) + "</p>" + readHtml(r, s) +
+      /* Follow the trail, on every report: who else carried it and the document behind it, or plainly why there is no trail (assets/osap-followtrail.js) */
+      (window.OSAP_FOLLOW ? '<section data-pkgdeep="1" aria-label="Follow the trail"></section>' : "") +
       (r.th ? '<details><summary>Thai original</summary><span class="th">' + esc(r.th) + "</span></details>" : "") +
       (r.orig ? '<details open data-orig="1"><summary>' + esc(r.origLang || "Original") + ' original</summary><span class="th">' + esc(r.orig) + "</span>" + heldHtml(r.held) + "</details>" : "") +
       /* on the full page: who and what the report names, and every report naming each (assets/osap-entities.js, Full plan); filled after opening */
@@ -5091,17 +5094,9 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
     var smb = box.querySelector("[data-seemap]");
     if (smb) smb.addEventListener("click", function () { seeOnMap(r, boxId); });
     /* a report opened from Local news, Top stories or the map gets the same Go deeper trail as its story's card (QA note 19 Dec 2026:
-       "I'm not able to check which stories are connected to this one or see the trail"): the story file for this country is read once,
-       and the button shows only when this report's link is one of a grouped story's reports */
+       "I'm not able to check which stories are connected to this one or see the trail"); every other report says why it has none */
     var gdp = box.querySelector("[data-pkgdeep]");
-    if (gdp) window.OSAP_THREADSQ.load(CC, function () {
-      var t = window.OSAP_THREADSQ.ofLinks(CC, [r.url]);
-      if (!t || !gdp.isConnected) return;
-      var n = +t.n || 0;
-      gdp.innerHTML = "Part of a story " + (n > 1 ? n + " outlets carried" : "OSAP follows") + ': <b>' + esc(t.t || "") + '</b>. <button type="button" class="pkgsat" data-pkgdeepgo="' + esc(t.id) + '">Go deeper: the trail and connections</button>';
-      gdp.hidden = false;
-      gdp.querySelector("[data-pkgdeepgo]").addEventListener("click", function () { window.OSAP_THREADSQ.open(CC, t.id); });
-    });
+    if (gdp) window.OSAP_FOLLOW.fill(gdp, repOf(r));
     var nmd = box.querySelector("[data-named]");
     if (nmd) window.OSAP_ENTITIES.fill(nmd, r, CC);
     var pob = box.querySelector("[data-picorigin]");
@@ -6208,7 +6203,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
       ['Sharpest aerial base map (government aerial photos, cleared for a paid product with credit): Netherlands <a href="https://www.pdok.nl/">PDOK Luchtfoto</a> (Beeldmateriaal Nederland, CC BY 4.0); Switzerland &copy; Data: <a href="https://www.swisstopo.admin.ch/">swisstopo</a> SWISSIMAGE (free geodata OGD); France <a href="https://geoservices.ign.fr/">IGN</a> BD ORTHO (Licence Ouverte Etalab 2.0); Spain PNOA cedido por &copy; <a href="https://www.ign.es/">Instituto Geogr&aacute;fico Nacional</a> (CC BY 4.0 scne.es); Austria <a href="https://basemap.at/">basemap.at</a> Orthofoto (CC BY 4.0); Japan <a href="https://maps.gsi.go.jp/development/ichiran.html">GSI</a> seamless aerial photos (GSI content terms, PDL 1.0); Taiwan <a href="https://maps.nlsc.gov.tw/">NLSC</a> orthophoto (Open Government Data License 1.0); United States <a href="https://www.fsa.usda.gov/programs-and-services/aerial-photography/imagery-programs/naip-imagery/">NAIP</a> (USDA, via USGS The National Map, public domain; only where the base underneath is not Esri).'],
       ['Esri maps (Navigation, Esri Streets, Esri Topographic, Outdoor, Terrain, Oceans, gray canvases, human geography, the OpenStreetMap-based Open Basemaps and the other Esri looks): <a href="https://developers.arcgis.com/rest/basemap-styles/">ArcGIS Basemap Styles service</a> and Static Basemap Tiles service, &copy; Esri and its data providers (Open Basemaps: &copy; OpenStreetMap contributors, ODbL). License: ArcGIS Location Platform, through the site\'s own API key (cleared for a paid product).'],
       ['Streets hill shading: <a href="https://registry.opendata.aws/terrain-tiles/">Terrain Tiles on AWS</a> (Mapzen; SRTM, GMTED, ETOPO1 and national elevation data).'],
-      ['Daily satellite base map: NASA MODIS Terra corrected reflectance via <a href="https://www.earthdata.nasa.gov/gibs">NASA GIBS</a> (public domain).'],
+      ['Daily satellite base map: NASA VIIRS (NOAA-20) corrected reflectance via <a href="https://www.earthdata.nasa.gov/gibs">NASA GIBS</a> (public domain).'],
       ['Flood history: &copy; EC JRC / Google, <a href="https://global-surface-water.appspot.com/">Global Surface Water</a> 1984 to 2021 (Pekel et al., Nature 2016), CC BY 4.0.'],
       ['Road closures: <a href="https://www.nzta.govt.nz/">NZ Transport Agency Waka Kotahi</a> (CC BY 4.0); <a href="https://www.bison-fute.gouv.fr/">Bison Futé</a> / DIR, Ministère de la Transition écologique (Licence Ouverte 2.0); <a href="https://www.mainroads.wa.gov.au/">Main Roads Western Australia</a> (CC BY 4.0); <a href="https://www.drivebc.ca/">DriveBC</a>, Province of British Columbia (Open Government Licence – British Columbia); <a href="https://www.digitraffic.fi/">Fintraffic Digitraffic</a> (CC BY 4.0). Shown as each agency published them.'],
       ['Satellite imagery, fire detections and flood extent: NASA <a href="https://www.earthdata.nasa.gov/eosdis/science-system-description/eosdis-components/gibs">GIBS</a>, <a href="https://firms.modaps.eosdis.nasa.gov/">FIRMS</a> and the LANCE flood products (VIIRS VCDWD; MODIS MCDWD for days before 24 Jun 2025).'],
@@ -7247,9 +7242,11 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
   if (!map.getPane("satpane")) { map.createPane("satpane"); map.getPane("satpane").style.zIndex = 390; map.getPane("satpane").style.pointerEvents = "none"; }
   function satDay(n) { var d = new Date(Date.now() - n * 864e5); return d.toISOString().slice(0, 10); }
   var satDate = satDay(1);
+  /* Suomi NPP stopped on 2 Nov 2026 and Terra on 1 Dec 2026, both for good. One layer without the day blanks the whole WMS picture,
+     so only name satellites that still fly here */
   var satL = {
-    tc: L.tileLayer.wms(GIBS, { layers: "VIIRS_SNPP_CorrectedReflectance_TrueColor", format: "image/jpeg", version: "1.3.0", TIME: satDate, pane: "satpane", opacity: 0.85, maxZoom: 13, attribution: "NASA GIBS" }),
-    fire: L.tileLayer.wms(GIBS, { layers: "VIIRS_NOAA20_Thermal_Anomalies_375m_All,VIIRS_SNPP_Thermal_Anomalies_375m_All", format: "image/png", transparent: true, version: "1.3.0", TIME: satDate, pane: "tlpane", maxZoom: 13, attribution: "NASA FIRMS / GIBS" })
+    tc: L.tileLayer.wms(GIBS, { layers: "VIIRS_NOAA20_CorrectedReflectance_TrueColor", format: "image/jpeg", version: "1.3.0", TIME: satDate, pane: "satpane", opacity: 0.85, maxZoom: 13, attribution: "NASA GIBS" }),
+    fire: L.tileLayer.wms(GIBS, { layers: "VIIRS_NOAA20_Thermal_Anomalies_375m_All,VIIRS_NOAA21_Thermal_Anomalies_375m_All", format: "image/png", transparent: true, version: "1.3.0", TIME: satDate, pane: "tlpane", maxZoom: 13, attribution: "NASA FIRMS / GIBS" })
   };
   function satHtml() {
     var opts = ""; for (var i = 1; i <= 10; i++) { var d = satDay(i); opts += '<option value="' + d + '"' + (d === satDate ? " selected" : "") + ">" + esc(fmtD(d)) + "</option>"; }
@@ -7582,7 +7579,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
     var nh = '<div class="sec"><h2>Fire and flood from satellites</h2><p class="obs">NASA\'s fire data needs a personal NASA key to load here, so these open the agencies\' own viewers at this area.</p><ul class="note">' +
       '<li><a href="https://firms.modaps.eosdis.nasa.gov/map/#d:24hrs;@' + cx.toFixed(2) + "," + cy.toFixed(2) + ',6.0z" target="_blank" rel="noopener noreferrer">NASA FIRMS active fires, last 24 hours</a></li>' +
       '<li><a href="https://worldview.earthdata.nasa.gov/?v=' + [b[0][1], b[0][0], b[1][1], b[1][0]].join(",") +
-        '&l=Reference_Labels_15m,Reference_Features_15m,Coastlines_15m,VIIRS_NOAA20_Thermal_Anomalies_375m_All,VIIRS_SNPP_Thermal_Anomalies_375m_All,VIIRS_SNPP_CorrectedReflectance_TrueColor" target="_blank" rel="noopener noreferrer">NASA Worldview satellite imagery with fire detections</a></li>' +
+        '&l=Reference_Labels_15m,Reference_Features_15m,Coastlines_15m,VIIRS_NOAA20_Thermal_Anomalies_375m_All,VIIRS_NOAA21_Thermal_Anomalies_375m_All,VIIRS_NOAA20_CorrectedReflectance_TrueColor" target="_blank" rel="noopener noreferrer">NASA Worldview satellite imagery with fire detections</a></li>' +
       '<li><a href="https://www.gdacs.org/" target="_blank" rel="noopener noreferrer">GDACS global disaster alerts (floods, cyclones, earthquakes)</a></li></ul></div>';
     nh = satHtml() + nh;
     railO.innerHTML = '<div class="sec"><div class="banner" style="margin:0"><b>Live feeds, not verified.</b> GDACS alert levels and air quality are model estimates, warnings are the agencies\' statements, and USGS earthquake solutions can be revised. ' +
@@ -10439,7 +10436,8 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
         "<dt>Reported by</dt><dd>" + esc(r.src.name) + (r.src.kind ? '<span class="sub">' + esc(r.src.kind) + "</span>" : "") + "</dd></dl>" +
       '<p class="note">A reference copy from ' + esc(cName(r.xcc)) + "'s page. It is what the source reports, not confirmed. The full report, its fingerprint and related stories are on that page.</p>" +
       '<p class="xalinks">' + (/^https?:\/\//.test(r.url || "") ? '<a class="refresh" href="' + esc(r.url) + '" target="_blank" rel="noopener noreferrer">Open the source</a> ' : "") +
-        '<a class="refresh" href="' + esc(xbHref(r)) + '">Open in ' + esc(cName(r.xcc)) + "</a></p>";
+        '<a class="refresh" href="' + esc(xbHref(r)) + '">Open in ' + esc(cName(r.xcc)) + "</a></p>" + (window.OSAP_FOLLOW ? '<section data-pkgdeep="1" aria-label="Follow the trail"></section>' : "");
+    if (window.OSAP_FOLLOW) window.OSAP_FOLLOW.fill(box.querySelector("[data-pkgdeep]"), repOf(r));
     box.querySelector(".pkghead .x").addEventListener("click", function () { box.hidden = true; });
     if (hasLL(r) && boxId !== "rv-pkg") map.panTo([r.lat, r.lon]);
   }
@@ -10688,7 +10686,8 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
   var raf = 0;
   box.addEventListener("mousemove", function (e) {
     if (raf) return;
-    raf = requestAnimationFrame(function () { raf = 0; box.style.cursor = hitAt(e) ? "pointer" : ""; });
+    /* a map tool waiting for a tap sets its own cursor (crosshair), which mapCenterOn and the pop-up path read: leave it alone */
+    raf = requestAnimationFrame(function () { raf = 0; if (/^(pointer)?$/.test(box.style.cursor)) box.style.cursor = hitAt(e) ? "pointer" : ""; });
   }, true);
 })();
 </script>
@@ -10962,6 +10961,8 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
 <script src="assets/osap-trailmap.js"></script>
 <script src="assets/osap-gap.js"></script>
 <script src="assets/osap-ledger.js"></script>
+<!-- Follow the trail on every report, and every source document in one place (assets/osap-followtrail.js) -->
+<script src="assets/osap-followtrail.js"></script>
 <script src="assets/osap-outletfacts.js"></script>
 <!-- in-app reader for open-licence articles (The Conversation, GOV.UK), data/live/fulltext/ from tools/refresh_fulltext.mjs -->
 <script src="assets/osap-reader.js"></script>
