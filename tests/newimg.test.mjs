@@ -45,7 +45,7 @@ ok(SR.length === 1 && SR[0].sat === "Sentinel-2C" && SR[0].res === "10 m" && SR[
 
 // NASA daily rows
 const now = Date.parse("2026-11-08T11:00:00Z"), DR = T.dailyRows(now);
-ok(DR.length === 9 && DR.filter((r) => r.partial).length === 3 && DR[0].day === "2026-11-08" && DR.every((r) => /NOAA-20|NOAA-21|MODIS Terra/.test(r.sat)), "daily: VIIRS NOAA-20, NOAA-21 and MODIS Terra for today (filling in) and the 2 days before");
+ok(DR.length === 9 && DR.filter((r) => r.partial).length === 3 && DR[0].day === "2026-11-08" && DR.every((r) => /NOAA-20|NOAA-21|MODIS Aqua/.test(r.sat)), "daily: VIIRS NOAA-20, NOAA-21 and MODIS Aqua for today (filling in) and the 2 days before");
 ok(DR.every((r) => /^https:\/\/gibs\.earthdata\.nasa\.gov\/wmts\/epsg3857\/best\/\w+\/default\/\d{4}-\d{2}-\d{2}\/GoogleMapsCompatible_Level9\/\{z\}\/\{y\}\/\{x\}\.jpg$/.test(r.tiles)), "daily tile addresses");
 
 // merged list

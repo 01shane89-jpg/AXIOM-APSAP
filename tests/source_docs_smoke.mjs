@@ -22,8 +22,9 @@ const SEC = "https://www.sec.gov/Archives/edgar/data/1045810/x/nvda.htm", PDF = 
 const RES = { rules: "srcdoc-v1", collections: [
   { id: "edgar", name: "Company filings (U.S. SEC EDGAR)", covers: "Reports", state: "ok", total: 1, items: [{ title: "NVIDIA CORP (NVDA): 10-Q", kind: "Company filing", who: "NVIDIA CORP", date: "2026-12-09", u: SEC, read: SEC, cik: "1045810", note: "" }] },
   { id: "fedreg", name: "U.S. rules and notices (Federal Register)", covers: "Rules since 1994", state: "ok", total: 0, items: [] },
+  { id: "committees", name: "Congress committees' own sites", covers: "Sites", state: "ok", total: 0, items: [], partial: "Did not answer, so not searched: Senate Banking." },
   { id: "congress", name: "U.S. Congress (GovInfo)", covers: "Record", state: "busy", why: "This collection's hourly limit is used up. Try again later.", total: 0, items: [] }] };
-const DOC = (u, type) => ({ rules: "srcdoc-v1", ok: true, url: u, host: "official", title: "Hearing <img src=x onerror=window.__xss=1>", type, n_pages: type === "pdf" ? 183 : null, bytes: 9, sha256: "ab".repeat(32), read_at: "2026-12-23T08:00:00.000Z", words: ["Nvidia", "Megaspeed"], counts: { Nvidia: 2, Megaspeed: 1 }, total: 1,
+const DOC = (u, type) => ({ rules: "srcdoc-v1", ok: true, url: u, host: "official", title: "Hearing <img src=x onerror=window.__xss=1>", type, n_pages: type === "pdf" ? 183 : null, bytes: 9, sha256: "ab".repeat(32), read_at: "2026-12-23T08:00:00.000Z", links: type === "html" ? [{ u: PDF, t: "The transcript (hearing.pdf)" }] : [], words: ["Nvidia", "Megaspeed"], counts: { Nvidia: 2, Megaspeed: 1 }, total: 1,
   passages: [{ page: 61, text: "We have terminated our business with Megaspeed <b>&amp;</b> Nvidia has received a grand jury subpoena.", words: ["Nvidia", "Megaspeed"] }] });
 let mode = "ok", asked = [];
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".json": "application/json", ".png": "image/png", ".svg": "image/svg+xml", ".webp": "image/webp" };
@@ -73,10 +74,13 @@ const shot = async (p, n) => { if (OUT) await p.screenshot({ path: join(OUT, n +
   await shot(p, "1-open"); await p.click("[data-srcfind]");
   ok(await until(p, "NVIDIA CORP"), "results show by collection"); let t = await text(p);
   ok(/Nothing found with these words and dates/.test(t) && /Not searched: This collection's hourly limit/.test(t), "an empty collection and one that could not be searched are told apart");
+  ok(/Did not answer, so not searched: Senate Banking/.test(t), "a committee site that did not answer is named");
   await shot(p, "2-results"); await p.click("[data-srcread]");
   ok(await until(p, "terminated our business"), "Read it here shows the passage"); t = await text(p);
   ok(/Nvidia: 2 times/.test(t) && /<b>&amp;<\/b>/.test(t) && !(await p.evaluate(() => window.__xss)) && await p.evaluate(() => document.querySelectorAll("#srcv mark").length) === 2, "words are counted and marked, and the document's own markup is shown as text");
   await p.click("[data-srcco]"); ok(await until(p, "Not read: The site did not answer in time"), "the company's other reports: counts, and one that was not read says so"); await shot(p, "3-read");
+  // a document the page links to is one press away
+  await p.click("[data-srclink]"); ok(await until(p, "The transcript \\(hearing.pdf\\)[\\s\\S]*PDF page 61"), "a PDF the page links to opens here");
   // a PDF by its address
   await p.fill("#src-u", PDF); await p.click("[data-srcpaste]"); ok(await until(p, "PDF page 61"), "a pasted PDF address shows the page");
   await p.click("[data-srcsave]"); ok(await until(p, "Choose what the document says"), "nothing is chosen for the analyst");

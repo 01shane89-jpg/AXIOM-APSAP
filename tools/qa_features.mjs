@@ -218,6 +218,22 @@ export const QA_FEATURES = {
    "check": "Disputed stories show who said what first, who repeated it, and follow-ups; no true/false ruling."
   },
   {
+   "id": "news-trail",
+   "area": "News and reports",
+   "name": "Follow the trail (on every report)",
+   "tier": "free",
+   "where": "Any report: the Follow the trail section when it is open, or the Follow the trail button where it is listed (Today, Local news, News search, Story coverage, conflict tabs, area summary, printed reports)",
+   "check": "The original opens in one tap; a report in a followed story offers Go deeper and its claim ledger; one that is not says plainly why there is no trail; a story file that could not be read says so instead of no trail; on Free the trail and the document search are marked Mid."
+  },
+  {
+   "id": "news-source-docs",
+   "area": "News and reports",
+   "name": "Source documents (every document in one place)",
+   "tier": "free",
+   "where": "Reports > Source documents; My work > Source documents; or All source documents in Follow the trail",
+   "check": "Documents you read are listed with the passage, your note and a link; search narrows the list; Open its trail goes back to the report; official documents OSAP proposes for the country are marked as machine proposals; Mid only for those."
+  },
+  {
    "id": "news-source",
    "area": "News and reports",
    "name": "Follow it to the source (read the document behind a headline)",
@@ -1064,7 +1080,7 @@ export const QA_FEATURES = {
    "name": "Report builder (SITREP), snip to report, situation report",
    "tier": "full",
    "where": "Reports > Products, My work",
-   "check": "Snips land in the builder; export works."
+   "check": "Snips land in the builder; Make sitrep on a data set tab opens a one-page draft; export works."
   },
   {
    "id": "set-display",
