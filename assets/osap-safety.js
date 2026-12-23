@@ -43,7 +43,7 @@
       "<p>OSAP asks for little, keeps your work on your device, and can stand between you and the services it uses. It cannot make you anonymous. This is what it does and does not do.</p>" +
       "<h3>From the start</h3><ul>" +
       "<li><b>An email is all you give.</b> An account is an email and a password. OSAP does not ask for your name, phone number or employer to open one.</li>" +
-      "<li><b>Your work stays on your device.</b> Saved points, photos, areas, routes, notes and plans are not sent to OSAP unless you turn on a feature that shares them, such as team cases, team alert areas, push alerts or sync.</li>" +
+      "<li><b>Your work stays on your device.</b> Saved points, photos, areas, routes, notes and plans are not sent to OSAP unless you turn on a feature that shares them, such as team cases, team alert areas, push alerts or sync. If you sync, signing in with your password on a new device can turn sync on there and bring your synced work.</li>" +
       "<li><b>No ads and no trackers.</b> OSAP counts how often each feature is used, without recording who used it.</li>" +
       "<li><b>Your exact position is not sent to OSAP.</b> Use my location works out your country on this device. The map then opens where you are, so the map services see that area unless Protected mode is on.</li>" +
       "<li><b>News pictures come through OSAP's server</b>, so an outlet does not see you until you open its story.</li>" +
@@ -53,7 +53,7 @@
         '<div class="sb"><button type="button" class="pri" data-safe="protect">Turn on Protected mode</button></div><p class="sn" style="margin-top:8px">OSAP reloads. Traffic cameras, sync and the AI download stop working while it is on. Push alerts to this device stop, and you set them up again if you turn it off.</p>') + "</div>" +
       "<p>With it on, OSAP's server fetches those for you. The services see OSAP, not your address. Set it on each device you use.</p>" +
       "<h3>What OSAP keeps about you</h3><ul>" +
-      "<li><b>Your account:</b> email, a scrambled form of your password, your plan, when you agreed to the terms, and when you signed up, last signed in and last used OSAP. OSAP's owner, operations manager and support staff can see account details, never your password or the work saved on your device.</li>" +
+      "<li><b>Your account:</b> email, a scrambled form of your password, your plan, when you agreed to the terms, and when you signed up, last signed in and last used OSAP. If you sync your devices, it can also hold your sync code, locked with your password. OSAP's owner, operations manager and support staff can see account details, never your password or the work saved on your device.</li>" +
       "<li><b>Visit logs:</b> the company that hosts OSAP logs the internet address, time and page or file requested for each visit, for a short time.</li>" +
       "<li><b>Payment:</b> if you buy a plan, Stripe collects your payment details. OSAP gets your subscription status, never your card number.</li>" +
       "<li><b>Questions to the AI:</b> what you ask in Help or about a country can go to Anthropic, the AI company that writes the answer, without your email. OSAP does not save the question.</li>" +
