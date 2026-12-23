@@ -294,7 +294,7 @@
       '<span class="tdtag unv">' + (fl.indexOf("s") >= 0 ? "News search result" : "Unverified report") + "</span>" +
       (fl.indexOf("g") >= 0 ? '<span class="tdtag claim">State media</span>' : "") + (fl.indexOf("m") >= 0 ? '<span class="tdtag mt">Machine translated</span>' : "") +
       (sub ? '<span class="tdtag nqsubt" title="This site asks most readers for a subscription; some let a few articles through">May need a subscription</span>' : "") + "</span>" +
-      (sub ? altHtml(x) : "") + "</article>";
+      (sub ? altHtml(x) : "") + (window.OSAP_FOLLOW ? window.OSAP_FOLLOW.btn({ u: r[5], t: txt(r[2]), s: r[4], d: r[1], c: x.ccs.indexOf(S.cc) >= 0 ? S.cc : x.ccs[0] }) : "") + "</article>";
   }
   /* a folded line names the other outlets that carry the same headline (or says how often one outlet filed it) */
   function also(x) {
@@ -417,7 +417,7 @@
       (safeUrl(x.wayback) ? '<a class="tdtag" href="' + esc(safeUrl(x.wayback)) + '" target="_blank" rel="noopener noreferrer" title="The Wayback Machine copy nearest this date, if one was saved">Archived copy</a>' : "") +
       (fl.indexOf("g") >= 0 ? '<span class="tdtag claim">State media</span>' : "") +
       (fl.indexOf("m") >= 0 ? '<span class="tdtag mt">Machine translated</span>' : "") +
-      '<span class="tdtag" title="SHA-256 of this archived record (rules newsarc-v1), sealed ' + esc(x.archived_at || "") + '">#' + esc(String(x.sha256 || "").slice(0, 10)) + "</span></span></article>";
+      '<span class="tdtag" title="SHA-256 of this archived record (rules newsarc-v1), sealed ' + esc(x.archived_at || "") + '">#' + esc(String(x.sha256 || "").slice(0, 10)) + "</span></span>" + (window.OSAP_FOLLOW ? window.OSAP_FOLLOW.btn({ u: x.link, t: txt(x.title), s: x.outlet, d: x.date, c: (x.cc || []).indexOf(S.cc) >= 0 ? S.cc : (x.cc || [])[0] }) : "") + "</article>";
   }
   function arcHtml() {
     var ab = A.about, span = ab && ab.first ? " (" + ab.first + " to " + ab.last + ")" : "", n = A.rows.length;

@@ -198,7 +198,7 @@
     var u = safeUrl(link), here = cur && cur.r && cur.r.url === link, rec = !here && held(link);
     return '<li class="entr"><a href="' + esc(u) + '" target="_blank" rel="noopener noreferrer">' + esc(title) + ' <span aria-hidden="true">↗</span></a><span class="ents">' + esc(outlet) + (ccs.length ? " · " + esc(ccs.slice(0, 3).map(cName).join(", ")) : "") + " · " + esc(utc(date)) + "</span>" +
       '<span class="entf">' + (here ? '<span class="entt">the report you are reading</span>' : "") + (flags.indexOf("g") >= 0 ? '<span class="entt">State media</span>' : "") + (flags.indexOf("m") >= 0 ? '<span class="entt">Machine translated</span>' : "") + (extra || "") +
-      (rec ? '<button type="button" class="entl" data-entrec="' + esc(rec.id) + '">Open in OSAP</button>' : "") + "</span></li>";
+      (rec ? '<button type="button" class="entl" data-entrec="' + esc(rec.id) + '">Open in OSAP</button>' : "") + (here ? "" : (window.OSAP_FOLLOW ? window.OSAP_FOLLOW.btn({ u: link, t: title, s: outlet, d: date, c: ccs[0] }) : "")) + "</span></li>";
   }
   function draw() {
     if (!V || !view) return;

@@ -60,6 +60,8 @@ tests/osir_smoke.mjs
 tests/incident_dedup_smoke.mjs
 # one story that came in twice (a headline and the layer feed's or a conflict tab's copy of it) is one timeline item and one alert (index.html storyDedup)
 tests/story_dedup_smoke.mjs
+# a self-updating issue data set (Thailand scam compounds): reports apart from the researched record, empty periods, failed checks
+tests/issue_sets_smoke.mjs
 tests/share_link_smoke.mjs
 # incident summaries drafted by the model on the runner shown in full on key-event rows (data/live/evsum_ai.js)
 tests/evsum_ai_smoke.mjs
@@ -141,6 +143,10 @@ tests/trailmap_smoke.mjs
 # Claim ledger: a disputed story followed for up to 30 days, from Go deeper and Story coverage (assets/osap-ledger.js)
 tests/ledger_smoke.mjs
 tests/gap_smoke.mjs
+# Follow it to the source: search, read a passage and record it, from a claim ledger and Go deeper (assets/osap-source-docs.js)
+tests/source_docs_smoke.mjs
+# Follow the trail on every report, and every source document in one place (assets/osap-followtrail.js)
+tests/followtrail_smoke.mjs
 # Same story in other languages: AI proposals beside a claim ledger, never counted in it (assets/osap-ledger.js, data/live/ledger-x)
 tests/xlang_smoke.mjs
 # Claims and incident records: proposals and analyst links in a claim ledger, and the Iran tab's shipping incident records (assets/osap-incident-links.js)
