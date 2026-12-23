@@ -74,7 +74,9 @@ export function docLinks(h, base) {
   const out = [], seen = new Set(), s = String(h);
   for (const m of s.matchAll(/<a\b[^>]{0,600}?\bhref\s*=\s*(?:"([^"]{1,1000})"|'([^']{1,1000})')[^>]{0,600}>/gi)) {
     let u; try { u = new URL(decode(m[1] || m[2]), base); } catch { continue; }
-    u.hash = ""; if (u.protocol !== "https:" || !/\.pdf$/i.test(u.pathname) || seen.has(u.href)) continue; seen.add(u.href);
+    u.hash = ""; if (u.protocol === "http:" && u.host === new URL(base).host) u.protocol = "https:"; // docs.house.gov writes its own links as http
+    if (u.host === "docs.house.gov" && /-(Bio|TTF)-/i.test(u.pathname)) continue; // a witness's biography and disclosure form: personal details, not testimony
+    if (u.protocol !== "https:" || !/\.pdf$/i.test(u.pathname) || seen.has(u.href)) continue; seen.add(u.href);
     const at = m.index + m[0].length, end = s.slice(at, at + 600).search(/<\/a/i); let name = u.pathname.split("/").pop(); try { name = decodeURIComponent(name); } catch { /* kept as it is */ }
     const t = end < 0 ? "" : decode(s.slice(at, at + end).replace(/<[^>]*>/g, " ")).replace(/\s+/g, " ").trim();
     out.push({ u: u.href, t: (/^(here|link|read more|pdf|download|view)?\.?$/i.test(t) ? name : t + " (" + name + ")").slice(0, 200) }); if (out.length >= 20) break;
@@ -235,6 +237,32 @@ async function committees(o, get) {
   list.sort((a, b) => rank(b) - rank(a) || (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
   return { items: list, total: list.length, partial: bad.size ? "Did not answer, so not searched: " + [...bad].map(committeeName).sort().join(", ") + "." : "" };
 }
+/* The House's own document repository: every committee's newest meetings, each page holding the witness statements. */
+export const HOUSE = { AG: "Agriculture", AP: "Appropriations", AS: "Armed Services", BA: "Financial Services", BU: "Budget", ED: "Education and Workforce", FA: "Foreign Affairs", GO: "Oversight", HA: "House Administration", HM: "Homeland Security",
+  IF: "Energy and Commerce", IG: "Intelligence", II: "Natural Resources", JU: "Judiciary", PW: "Transportation and Infrastructure", RU: "Rules", SM: "Small Business", SY: "Science, Space, and Technology", VR: "Veterans' Affairs", WM: "Ways and Means", ZS: "Select Committee on the Chinese Communist Party" };
+const houseMem = new Map();
+/** One House committee's meeting feed -> [{ u, title, part, day }]; null when it is not that feed */
+export function houseMeetings(xml) {
+  const s = String(xml); if (!/<channel>[\s\S]{0,400}Meeting Feed/.test(s)) return null;
+  return s.split("<item>").slice(1).map((x) => {
+    x = x.slice(0, 6000); const id = (/ByEvent\.aspx\?EventID=(\d{1,9})</.exec(x) || [])[1], what = decode((/<description>([^<]{0,2000})</.exec(x) || [])[1] || ""), day = (/Meeting Date: \w+, (\w+ \d{1,2}, \d{4})/.exec(what) || [])[1] || "";
+    return { u: id ? "https://docs.house.gov/Committee/Calendar/ByEvent.aspx?EventID=" + id : "", title: txt((/<title>([^<]{1,1000})</.exec(x) || [])[1]), part: txt(what.split(/<br/i)[0], 120), day: dayOf(day) };
+  }).filter((x) => x.u && x.title);
+}
+async function houseDocs(o, get, now) {
+  const bad = [], all = [], codes = Object.keys(HOUSE);
+  await Promise.all(codes.map(async (c) => {
+    let m = houseMem.get(c);
+    if (!m || now - m.at > 36e5) try {
+      const r = await get(`https://docs.house.gov/Committee/RSS.ashx?Code=${c}00`, { headers: { "user-agent": UA }, signal: AbortSignal.timeout(SEARCH_MS) }), l = r.ok ? houseMeetings(await r.text()) : null; if (!l) throw 0;
+      m = { at: now, l }; houseMem.set(c, m);
+    } catch { bad.push(HOUSE[c]); return; }
+    for (const x of m.l) all.push([hits(x.title + " " + x.part, o.words), { title: x.title, kind: "House committee meeting", who: "House " + HOUSE[c] + (/subcommittee/i.test(x.part) ? ", " + x.part : ""), date: x.day, u: x.u, read: x.u, note: "Open it for the witness statements and other papers posted for the meeting. It may have been moved or canceled." }]);
+  }));
+  if (bad.length === codes.length) return { fail: true };
+  const seen = new Set(), list = all.filter(([n, x]) => n && inRange(x.date, o) && !seen.has(x.u) && seen.add(x.u)).sort((a, b) => b[0] - a[0] || (a[1].date < b[1].date ? 1 : -1));
+  return { total: list.length, items: list.map(([, x]) => x), partial: bad.length ? "Did not answer, so not searched: " + bad.sort().join(", ") + "." : "" };
+}
 const TP = "https://www.techpolicy.press/sitemap-1.xml"; let tpAt = 0, tpList = null;
 /** Pages of a site list whose address says "transcript" -> [{ u, title, day }] */
 export function transcriptList(xml) {
@@ -288,6 +316,7 @@ export const COLLECTIONS = {
     parse: (j) => ({ items: govinfoItems(j), total: +j.count || 0 }) },
   committees: { name: "Congress committees' own sites", covers: "Letters, testimony, interview transcripts and pages posted by " + COMMITTEE_COUNT + " of the House and Senate committee sites; the others have no search OSAP can use. A document is found by its title, a page by its text",
     run: committees },
+  house: { name: "House committee meetings (docs.house.gov)", covers: "Upcoming and past meetings of " + Object.keys(HOUSE).length + " House committees, with their witness statements. Only each committee's newest 25 or so, found by the words in their title, any of yours", run: houseDocs },
   justice: { name: "U.S. Justice Department", covers: "National press releases on charges, pleas and settlements, found by the words in their title (all of yours). District offices' releases are not searched", run: justice },
   transcripts: { name: "Hearing transcripts by others (Tech Policy Press)", covers: "Unofficial transcripts of hearings and speeches on technology, found by the words in their title. All dates are searched", run: transcripts },
   hansard: { name: "UK Parliament (Hansard)", covers: "What was said in the Commons and the Lords, and written statements and answers",
