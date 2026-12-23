@@ -171,6 +171,8 @@ assert.equal(new Set(ids).size, ids.length, "duplicate feed id");
 for (const f of C.feeds) {
   // a feed is either a file on main or (published on its own branch) a raw.githubusercontent.com address, never both
   if (f.url) { assert.ok(!f.file, f.id + ": url or file, not both"); assert.match(f.url, /^https:\/\/raw\.githubusercontent\.com\/01shane89-jpg\/AXIOM-APSAP\/live-[a-z]+\//, f.id + ": url on a live- branch"); }
+  // or a map layer read straight from NASA, named by its layer
+  else if (f.gibs) { assert.ok(!f.file, f.id + ": gibs or file, not both"); assert.match(f.gibs, /^[A-Za-z0-9_-]+$/, f.id + ": NASA layer name"); }
   else assert.ok(/^data\//.test(f.file), f.id + ": file under data/");
   assert.ok(f.maxMin > 0, f.id + ": maxMin");
 }
@@ -436,4 +438,27 @@ console.log("health tests passed");
   assert.ok(rf && rf.regions && rf.regions.series === "russia-ukraine.heat.series" && Object.keys(rf.regions.keys).join() === "ua,occ,ru", "Russia-Ukraine heat counts are watched by region");
   assert.match(fs.readFileSync(new URL("../assets/osap-health.js", import.meta.url), "utf8"), /f\.zero && f\.zero\.length\) why = f\.zero\.slice\(0, 3\)/);
   console.log("regional silent zero checks passed");
+}
+
+// a NASA map layer that readers load straight from NASA is watched by the newest day NASA lists (the MODIS flood map ended on
+// 16 Dec 2026 and sat blank for a week with every feed green). Answers as NASA gave them on 23 Dec 2026.
+{
+  const { gibsLastDay } = await import("../tools/health_lib.mjs");
+  const dom = (d) => "<Domains><DimensionDomain><ows:Identifier>time</ows:Identifier><Domain>" + d + "</Domain><Size>1</Size></DimensionDomain></Domains>";
+  assert.equal(gibsLastDay(dom("2026-12-10/2026-12-16/P1D")), "2026-12-16");
+  assert.equal(gibsLastDay(dom("2026-12-10/2026-12-14/P1D,2026-12-16/2026-12-23/P1D")), "2026-12-23", "a gap in the middle: the newest day counts");
+  assert.equal(gibsLastDay(dom("")), null, "no days in the window");
+  assert.equal(gibsLastDay("<html>error</html>"), null);
+  const C = JSON.parse(fs.readFileSync(new URL("../tools/health.json", import.meta.url), "utf8")), f = C.feeds.find((x) => x.id === "nasaflood");
+  assert.ok(f && f.gibs, "the satellite flood map is watched");
+  const page = fs.readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  assert.ok(page.includes('"_Combined_Flood_3-Day/default/"') && f.gibs === "VIIRS_Combined_Flood_3-Day", "the layer watched is the one the page draws");
+  const at = (last, now) => evaluate({ asof: new Date(now).toISOString(), feeds: [{ id: f.id, name: f.name, key: !!f.key, maxMin: f.maxMin, asof: last + "T00:00:00.000Z" }] }, C, now);
+  assert.equal(at("2026-12-22", Date.parse("2026-12-23T23:50:00Z")).state, "ok", "yesterday's map is there: nothing to say");
+  assert.equal(at("2026-12-16", Date.parse("2026-12-18T23:50:00Z")).state, "ok", "a day late is not yet an ending");
+  const ev = at("2026-12-16", Date.parse("2026-12-19T00:20:00Z"));
+  assert.equal(ev.state, "amber", "the MODIS ending would have been named on 19 Dec");
+  assert.match(ev.ui.line, /Satellite flood map \(NASA\) last updated/);
+  assert.equal(ev.alerts.length, 0, "no phone alert on its own");
+  console.log("NASA map layer checks passed");
 }

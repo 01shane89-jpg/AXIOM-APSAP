@@ -22,6 +22,12 @@ export function stampOf(text, field = "asof") {
   return t ? new Date(t).toISOString() : null;
 }
 
+// the newest day in a NASA GIBS "domains" answer (<Domain>2026-12-10/2026-12-16/P1D,2026-12-18</Domain>) -> "2026-12-18" or null
+export function gibsLastDay(xml) {
+  const m = /<Domain>([^<]*)<\/Domain>/.exec(String(xml || "")), d = m && m[1].match(/\d{4}-\d\d-\d\d/g);
+  return d ? d.sort().pop() : null;
+}
+
 // a source's name for the failing list: the warnings file names its sources by agency (PAGASA, EMERCOM), with the country
 // code, and the keeper's outage note showed them as "?" until 13 Nov 2026; a source with no name at all shows its address's host
 function srcName(s) {
