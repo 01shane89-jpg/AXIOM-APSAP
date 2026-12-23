@@ -1,6 +1,7 @@
 // Headless check of hidden areas (assets/osap-lock.js): while locked the United States is left out of the whole app (an address
 // naming it or one of its states opens the default view, no US files are fetched, no picker or state entries, no US cameras, no
 // US-only reports in the news pool); Settings > Hidden areas opens; once this app session is unlocked the United States is back.
+// As the app ships, with no area hidden, Hidden areas is in neither Settings nor Find all.
 // Run from the repo root: node tests/lock_smoke.mjs   (needs the playwright package and Chromium)
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
@@ -9,10 +10,11 @@ import { chromium } from "playwright";
 import { UNLOCK, OWNER_PUB } from "./lock_seed.mjs";
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".json": "application/json", ".png": "image/png", ".svg": "image/svg+xml" };
 const root = process.cwd();
+let asShipped = false;   // true: the app is served exactly as it ships, with no area hidden (part 7)
 const server = createServer(async (req, res) => {
   const path = normalize(decodeURIComponent(new URL(req.url, "http://x").pathname)).replace(/^([/\\])+/, "") || "index.html";
   // no area is hidden in the real app now (the US is a normal country); the test hides the US so the hidden-area machinery stays checked
-  if (path === "assets/osap-lock.js") { res.writeHead(200, { "Content-Type": "text/javascript" }); res.end((await readFile(join(root, path), "utf8")).replace("var HIDDEN = [];", 'var HIDDEN = ["us"];')); return; }
+  if (path === "assets/osap-lock.js" && !asShipped) { res.writeHead(200, { "Content-Type": "text/javascript" }); res.end((await readFile(join(root, path), "utf8")).replace("var HIDDEN = [];", 'var HIDDEN = ["us"];')); return; }
   try { const body = await readFile(join(root, path)); res.writeHead(200, { "Content-Type": TYPES[extname(path)] || "application/octet-stream" }); res.end(body); }
   catch { res.writeHead(404); res.end(); }
 }).listen(0, "127.0.0.1");
@@ -97,6 +99,19 @@ for (const [ahead, want] of [[3600e3, true], [-1000, false]]) {
   await ctx.addInitScript(() => { try { sessionStorage.setItem("osap-lock-open", "1"); } catch (e) {} });
   const p = await ctx.newPage(); await p.goto(base + "#us/timeline"); await p.waitForTimeout(4000);
   ok(await p.evaluate(() => !window.OSAP_LOCK.isOpen() && window.TSAP.country !== "us"), "an unlock flag with no owner device stays locked");
+  await ctx.close();
+}
+// 7. the app as it ships: while no area is hidden, neither Settings nor Find all lists Hidden areas; both do once one is
+for (const ship of [true, false]) {
+  asShipped = ship;
+  const { ctx, p, errors } = await open("#ww/timeline", false);
+  const s = await p.evaluate(async () => {
+    document.querySelector('[data-tidy="set"]').click();
+    const menu = [...document.querySelectorAll("[data-tp]")].map((b) => b.getAttribute("data-tp"));
+    return { n: window.OSAP_LOCK.list().length, guide: menu.includes("@guide"), lock: menu.includes("@lock"), find: window.OSAP_FINDALL.match("hidden areas", 20).some((x) => x.name === "Hidden areas") };
+  });
+  ok(s.guide && s.lock === !ship && s.find === !ship && s.n === (ship ? 0 : 1), (ship ? "as shipped: not in Settings or Find all " : "an area hidden: in Settings and Find all ") + JSON.stringify(s));
+  ok(errors.length === 0, "no page errors " + errors.join(" | "));
   await ctx.close();
 }
 await browser.close(); server.close();

@@ -421,6 +421,8 @@
     }
     /* shown reviews under the sign-in form (assets/osap-reviews.js) */
     if (wall) h += '<div id="tr-reviews"></div>';
+    /* Google Play Misleading Claims policy (rejection 23 Dec 2026): an easy-to-see line that OSAP is not a government app */
+    h += '<p class="trlegal trgov">AXIOM OSAP is an independent app from Axiom Intelligence Systems LLC. It is not a government app and does not represent any government entity. Government information in OSAP links to its official source.</p>';
     h += '<p class="trlegal"><a href="terms.html" target="_blank" rel="noopener noreferrer">Terms</a> · <a href="privacy.html" target="_blank" rel="noopener noreferrer">Privacy</a> · <a href="refunds.html" target="_blank" rel="noopener noreferrer">Refunds</a></p>';
     BOX.className = wall ? "trwall" : "";
     BOX.innerHTML = h + "</div>";
