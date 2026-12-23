@@ -1,4 +1,4 @@
-window.OSAP_BILLS_IX={"asof":"2026-12-23 00:22Z","congress":119,"rows":[
+window.OSAP_BILLS_IX={"asof":"2026-12-23 04:37Z","congress":119,"rows":[
 ["hr1","H.R. 1","An act to provide for reconciliation pursuant to title II of H. Con. Res. 14.","One Big Beautiful Bill Act","law","2025-07-04","Became Public Law No: 119-21."],
 ["hr2","H.R. 2","Reserved for the Speaker.","","intro","2025-01-03",""],
 ["hr3","H.R. 3","Reserved for the Speaker.","","intro","2025-01-03",""],
@@ -12097,7 +12097,7 @@ window.OSAP_BILLS_IX={"asof":"2026-12-23 00:22Z","congress":119,"rows":[
 ["s524","S. 524","Coast Guard Authorization Act of 2025","","passed-s","2025-03-05","Held at the Desk"],
 ["s525","S. 525","A bill to transfer the functions, duties, responsibilities, assets, liabilities, orders, determinations, rules, regulations, permits, grants, loans, contracts, agreements, certificates, licenses, and…","","intro","2025-02-11","Read twice and referred to the Committee on Foreign Relations."],
 ["s526","S. 526","Pharmacy Benefit Manager Transparency Act of 2025","","intro","2025-02-11","Read twice and referred to the Committee on Commerce, Science, and Transportation."],
-["s527","S. 527","Prescription Pricing for the People Act of 2025","","passed-s","2026-12-18","Passed Senate without amendment by Unanimous Consent."],
+["s527","S. 527","Prescription Pricing for the People Act of 2025","","passed-s","2026-12-18","Held at the desk."],
 ["s528","S. 528","GLRI Act of 2026","","passed-s","2026-09-29","Held at the desk."],
 ["s529","S. 529","Capping Prescription Costs Act of 2025","","intro","2025-02-11","Read twice and referred to the Committee on Health, Education, Labor, and Pensions."],
 ["s530","S. 530","WEST Act of 2025","","intro","2025-02-11","Read twice and referred to the Committee on Energy and Natural Resources. (text: CR S862)"],
@@ -12886,7 +12886,7 @@ window.OSAP_BILLS_IX={"asof":"2026-12-23 00:22Z","congress":119,"rows":[
 ["s1313","S. 1313","No Union Time on the Taxpayer's Dime Act","","intro","2025-04-07","Read twice and referred to the Committee on Homeland Security and Governmental Affairs."],
 ["s1314","S. 1314","Travel Trailer and Camper Tax Parity Act","","intro","2025-04-07","Read twice and referred to the Committee on Finance."],
 ["s1315","S. 1315","A bill to amend the Internal Revenue Code of 1986 to provide a refundable credit for certain home accessibility improvements.","","intro","2025-04-07","Read twice and referred to the Committee on Finance."],
-["s1316","S. 1316","Strong Communities Act of 2025","","passed-s","2026-12-19","Passed Senate with an amendment by Voice Vote."],
+["s1316","S. 1316","Strong Communities Act of 2025","","passed-s","2026-12-19","Held at the desk."],
 ["s1317","S. 1317","Safeguarding American Education From Foreign Control Act","","intro","2025-04-07","Read twice and referred to the Committee on Health, Education, Labor, and Pensions."],
 ["s1318","S. 1318","Fallen Servicemembers Religious Heritage Restoration Act","","passed-both","2026-04-29","Motion to proceed to consideration of the House message to accompany S. 1318 rejected in Senate by Yea-Nay Vote. 47 - 52. Record Vote Number: 164."],
 ["s1319","S. 1319","Pecos Watershed Protection Act","","intro","2025-04-08","Committee on Energy and Natural Resources Subcommittee on Public Lands, Forests, and Mining. Hearings held. With printed Hearing: S.Hrg. 119-237."],
