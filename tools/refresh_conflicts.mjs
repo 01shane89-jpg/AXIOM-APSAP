@@ -431,7 +431,12 @@ for (const c of LIST) {
   const { fresh, status } = collected[c.id];
   const prev = readCf(c.id) || {};
   const byLink = new Map();
-  for (const i of prev.items || []) if (i && i.link) byLink.set(i.link, i);
+  // a conflict whose bare country name now needs more ("broad" in tools/conflicts.json): reports kept before that rule
+  // ("broad_since") are read again by their headline, the only text kept; later ones were read with their summary when they came in
+  const refit = c.broad && c.broad_since ? conflictFits(c) : null, noFit = (i) => refit && String(i.first_seen || "") < c.broad_since && !refit([i.title, i.title_en].filter(Boolean).join(" "));
+  let unfit = 0;
+  for (const i of prev.items || []) if (i && i.link) { if (noFit(i)) unfit++; else byLink.set(i.link, i); }
+  if (unfit) console.log(c.id + ": " + unfit + " earlier reports left out, only the country's name tied them to the conflict");
   // an outlet's own copy of a report beats a search copy of the same link (tools/conflict_lib.mjs mergeReport)
   for (const i of fresh) byLink.set(i.link, mergeReport(byLink.get(i.link), i, stamp));
   let items = [...byLink.values()].filter((i) => i.date && i.date >= cutoffOf(c) && i.date <= new Date(NOW + 36e5).toISOString().slice(0, 16))
