@@ -1,4 +1,4 @@
-window.OSAP_BILLS_IX={"asof":"2026-12-23 14:02Z","congress":119,"rows":[
+window.OSAP_BILLS_IX={"asof":"2026-12-23 14:10Z","congress":119,"rows":[
 ["hr1","H.R. 1","An act to provide for reconciliation pursuant to title II of H. Con. Res. 14.","One Big Beautiful Bill Act","law","2025-07-04","Became Public Law No: 119-21."],
 ["hr2","H.R. 2","Reserved for the Speaker.","","intro","2025-01-03",""],
 ["hr3","H.R. 3","Reserved for the Speaker.","","intro","2025-01-03",""],
@@ -13589,7 +13589,7 @@ window.OSAP_BILLS_IX={"asof":"2026-12-23 14:02Z","congress":119,"rows":[
 ["s2016","S. 2016","Chugach Alaska Land Exchange Oil Spill Recovery Act of 2025","","reported","2026-09-17","Placed on Senate Legislative Calendar under General Orders. Calendar No. 636."],
 ["s2017","S. 2017","S Corporation Modernization Act of 2025","","intro","2025-06-10","Read twice and referred to the Committee on Finance."],
 ["s2018","S. 2018","A bill to modify certain limitations and exclusions regarding defense articles and requirements regarding security assistance and sales with respect to the Republic of Cyprus.","","reported","2025-10-30","Placed on Senate Legislative Calendar under General Orders. Calendar No. 234."],
-["s2019","S. 2019","TRAPS Act","","passed-s","2026-12-20","Passed Senate with an amendment by Unanimous Consent."],
+["s2019","S. 2019","TRAPS Act","","passed-s","2026-12-20","Held at the desk."],
 ["s2020","S. 2020","FAIR Act","","intro","2025-06-11","Read twice and referred to the Committee on Commerce, Science, and Transportation."],
 ["s2021","S. 2021","Close the Round-Tripping Loophole Act","","intro","2025-06-11","Read twice and referred to the Committee on Finance."],
 ["s2022","S. 2022","Tribal Tax and Investment Reform Act of 2025","","intro","2025-06-11","Read twice and referred to the Committee on Finance."],
@@ -16416,7 +16416,7 @@ window.OSAP_BILLS_IX={"asof":"2026-12-23 14:02Z","congress":119,"rows":[
 ["s4843","S. 4843","Enhancing Mental Health and Suicide Prevention Through Campus Planning Act","","intro","2026-06-18","Read twice and referred to the Committee on Health, Education, Labor, and Pensions."],
 ["s4844","S. 4844","PFAS Alternatives Act","","intro","2026-06-18","Read twice and referred to the Committee on Health, Education, Labor, and Pensions."],
 ["s4845","S. 4845","Protect Our Polls Act","","intro","2026-06-18","Read twice and referred to the Committee on the Judiciary."],
-["s4846","S. 4846","TAAP Act","","passed-s","2026-12-18","Passed Senate without amendment by Unanimous Consent."],
+["s4846","S. 4846","TAAP Act","","passed-s","2026-12-18","Held at the desk."],
 ["s4847","S. 4847","Summer for All Act","","intro","2026-06-22","Read twice and referred to the Committee on Health, Education, Labor, and Pensions."],
 ["s4848","S. 4848","Farming Opportunities Training and Outreach Grant Program Reauthorization Act of 2026","","intro","2026-06-22","Read twice and referred to the Committee on Agriculture, Nutrition, and Forestry."],
 ["s4849","S. 4849","State and Local Election Security Act of 2026","","intro","2026-06-22","Read twice and referred to the Committee on Rules and Administration."],
