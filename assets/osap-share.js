@@ -364,6 +364,7 @@
   function relItems(box) {
     var out = [], soc = [], seen = {};
     function add(o, list) { var k = o.rec ? "r" + o.rec.id : o.url || o.title; if (!k || seen[k]) return; seen[k] = 1; list.push(o); }
+    if (box.osapRelated) box.osapRelated(); /* a report shared before its related list is ready: finish it now, so none are left out */
     var pane = box.querySelector('.pkgpane[data-pane="rel"]');
     if (pane) Array.prototype.forEach.call(pane.querySelectorAll(".relrow"), function (rw) {
       var b = rw.querySelector("[data-id]"), a = rw.querySelector("a.rellink"), rec = b ? byId(b.getAttribute("data-id")) : null;
