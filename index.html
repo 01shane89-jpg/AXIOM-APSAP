@@ -9,8 +9,13 @@ in reloads the page (assets/osap-tier.js), which then starts normally behind a "
 tests/signin_first_smoke.mjs */(function () {
   var W = window, D = document, dark = false;
   /* owner-only app files (tools/locked.mjs LOCKED_ASSETS) are written in by this, not plain tags, so the browser's look-ahead
-     never asks for them on a start that does not run them; the server still answers 404 to everyone but the owner and named grants */
-  W.OSAP_LOCKED_TAG = function (src) { if (!W.OSAP_SIGNIN_ONLY) D.write('<script src="' + src + '"><\/script>'); };
+     never asks for them on a start that does not run them; the server still answers 404 to everyone but the owner and named grants.
+     A written tag holds the page up until its file is in, so one after another they kept the owner's header (the gear, Reports,
+     the account) and everything after it waiting for seconds (owner 24 Dec 2026: "takes about 10 sec to completely load the top
+     ribbon"). So all of them are asked for together, further down here, and each tag then takes the copy already on its way. A file
+     the server has refused is left out. tests/locked_ahead_smoke.mjs; tests/locked.test.mjs keeps LOCKED_AHEAD equal to the tags. */
+  var LOCKED_AHEAD = "presence quiet airdark darkfleet tipcue-lib tipcue answerkey msscore planes-lib planes-proof satplanes planeref-lib planeref ugf seis trackday idtricks thinning exercues jamloc gnss darkships radarcov radarsite radarhub rfihist".split(" "), missing = {};
+  W.OSAP_LOCKED_TAG = function (src) { if (!W.OSAP_SIGNIN_ONLY && !missing[src]) D.write('<script src="' + src + '"><\/script>'); };
   try {
     if (!localStorage.getItem("osap-auth")) {
       var g = localStorage.getItem("osap-gated"), h = location.hostname || "";
@@ -18,7 +23,14 @@ tests/signin_first_smoke.mjs */(function () {
       dark = g === "1" || (g !== "0" && site);
     }
   } catch (e) { /* no storage: the page starts as before */ }
-  if (!dark) return;
+  if (!dark) {
+    LOCKED_AHEAD.forEach(function (n) {
+      var l = D.createElement("link"), src = "assets/osap-" + n + ".js";
+      l.rel = "preload"; l.as = "script"; l.href = src; l.onerror = function () { missing[src] = true; };
+      D.head.appendChild(l);
+    });
+    return;
+  }
   W.OSAP_SIGNIN_ONLY = true;
   D.title = "AXIOM OSAP";
   try { var th = localStorage.getItem("tfw-theme"); if (th === "grey" || th === "dark") D.documentElement.setAttribute("data-map", th); } catch (e) {}

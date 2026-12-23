@@ -24,6 +24,8 @@ tests/webpush.test.mjs
 tests/locked_requests_smoke.mjs
 # signed out at iPad size: only the sign-in screen is built (no app script runs, no owner-only file asked for); signing in opens the app behind "Please wait while your data loads"
 tests/signin_first_smoke.mjs
+# owner-only app files are asked for together, run in page order for the owner, and never run for anyone else (index.html LOCKED_AHEAD)
+tests/locked_ahead_smoke.mjs
 tests/sync_signin_smoke.mjs
 # opening the app never shows Today and then loads again over a tap on Go to map (run-out sign-in, new release)
 tests/start_reload_smoke.mjs
