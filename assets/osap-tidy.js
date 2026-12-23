@@ -162,8 +162,9 @@
     /* tips that suggest a tool now and then, and the tour of the toolbar (assets/osap-tips.js) */
     if (W.OSAP_TIPS) h += '<label class="tpchk"><input type="checkbox" data-tset="tips"' + (W.OSAP_TIPS.on() ? " checked" : "") + '> Show tips<span>Suggests a tool now and then</span></label>' +
       tourItem();
-    /* areas hidden from everyone but the owner, unlocked with Face ID (assets/osap-lock.js) */
-    if (W.OSAP_LOCK) h += '<button type="button" role="menuitem" data-tp="@lock">Hidden areas</button>';
+    /* areas hidden from everyone but the owner, unlocked with Face ID (assets/osap-lock.js); listed only while an area is hidden
+       (none since 18 Oct 2026; owner 2026-12-23: "we dont need this do we?") */
+    if (W.OSAP_LOCK && W.OSAP_LOCK.list().length) h += '<button type="button" role="menuitem" data-tp="@lock">Hidden areas</button>';
     /* the paywall's plans and sign-in, only on the Netlify site (assets/osap-tier.js) */
     if (W.OSAP_TIER && W.OSAP_TIER.on()) {
       /* who is signed in and the plan, so the way to upgrade is plain here too (owner 2026-12-06) */

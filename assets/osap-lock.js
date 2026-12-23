@@ -15,6 +15,7 @@
      owners' public keys, so only an owner device's private key reads them. While unlocked, that key is also kept in IndexedDB
      ("osap-lock") as a CryptoKey that cannot be exported, with the unlock's end time; the service worker (sw.js, unseal())
      uses it to open the sealed files on their way to the page. Lock now, or the end of the unlock, removes it.
+   - Settings and Find all list "Hidden areas" only while HIDDEN names a country. It is empty since 18 Oct 2026, so nobody sees it.
    Loaded first, before any script reads the address: a locked hidden country in the address is replaced by the default view. */
 (function () {
   "use strict";
