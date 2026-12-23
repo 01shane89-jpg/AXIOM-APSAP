@@ -763,7 +763,9 @@
     /* not while the country search is open over Today (assets/osap-cpick.js): a new drop-down would close it. Today now opens
        while the app is still loading, so the plan chip and the like can arrive a moment after someone taps the country */
     var cpOpen = document.getElementById("tdcpk-pan"); cpOpen = !!(cpOpen && !cpOpen.hidden);
-    if (head.getAttribute("data-h") !== hh) { if (cpOpen) setTimeout(renderSoon, 1000); else { head.innerHTML = hh; head.setAttribute("data-h", hh); } }
+    /* nor between a press on the header and its release: the button pressed would be gone, and the tap lost with it */
+    var pressing = Date.now() - headPress < 2000;
+    if (head.getAttribute("data-h") !== hh) { if (cpOpen || pressing) setTimeout(renderSoon, cpOpen ? 1000 : 300); else { head.innerHTML = hh; head.setAttribute("data-h", hh); } }
     /* type to find a country, like the map's header (assets/osap-cpick.js; owner 2026-12-18): the drop-down stays the source of
        truth and its "change" below still opens the pick */
     if (window.OSAP_CPICK && window.OSAP_CPICK.today) window.OSAP_CPICK.today();
@@ -785,6 +787,12 @@
     box.scrollTop = y;
   }
   var rs = 0;
+  /* when a press on Today's header began, 0 once it is released (a release never seen counts for two seconds at most) */
+  var headPress = 0;
+  function headPressEnd() { if (headPress) setTimeout(function () { headPress = 0; }, 0); }
+  document.addEventListener("pointerdown", function (e) { headPress = e.target.closest && e.target.closest("#td-head") ? Date.now() : 0; }, true);
+  document.addEventListener("pointercancel", headPressEnd, true);
+  document.addEventListener("click", headPressEnd, true);
   function renderSoon() { clearTimeout(rs); rs = setTimeout(render, 60); }
   function go(v) {
     hide();
