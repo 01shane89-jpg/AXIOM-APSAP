@@ -95,7 +95,7 @@ export default async (req, context) => {
   if (ownerOnly && !who.owner) return new Response("not found", { status: 404, headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" } });
   if (!who.signedIn) {
     // the public fingerprint of the key this gate holds ("none" when it has none), so a check from outside can tell that the key here is
-    // the one the files are sealed for (tools/tier-key.json) before any file is sealed. It opens nothing.
+    // the one the files are sealed for (tools/tier-key.json) before any file is sealed. It opens nothing. The value is read when a deploy starts, so a changed key shows after the next deploy.
     const tk = await tierKey();
     return new Response("/* osap-locked: sign in to use OSAP */\n", {
       status: 401,
