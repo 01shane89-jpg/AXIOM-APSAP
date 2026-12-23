@@ -4,3 +4,5 @@ tests/unit_list.test.mjs
 tests/small_fix.test.mjs
 tests/hold_watch.test.mjs
 tests/bundle_merge.test.mjs
+# the area each US weather warning covers (tools/warn_areas.mjs)
+tests/warn_areas.test.mjs

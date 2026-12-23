@@ -493,3 +493,5 @@ tests/trail_day_smoke.mjs
 tests/legal_pages_phone_smoke.mjs
 # the Measure box opens small, drags by its top row and stays inside the map (assets/osap-measure.js)
 tests/measure_box_smoke.mjs
+# a US weather warning reaches a watch on the area it covers (tools/warn_areas.mjs)
+tests/warn_areas_smoke.mjs

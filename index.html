@@ -6742,10 +6742,22 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
     for (var k = 0; k < by.length; k++) if (by[k][0].test(s)) return by[k][1];
     return "language";
   }
+  /* the area each warning covers, where the agency gives one (tools/warn_areas.mjs, the US so far): added to the warnings already
+     listed, by link, and the ones past the list's newest 30 join it while they are in force, so an area watch misses none */
+  function warnAreas(list) {
+    var A = (window.ASAP_WARNAREA || {})[CC]; if (!A || !A.items) return list;
+    var by = {}, had = {}, first = list[0] || {}, now = Date.now();
+    A.items.forEach(function (a) { by[a.u] = a.g || (a.z || []).reduce(function (o, z) { return o.concat(A.zones[z] || []); }, []); });
+    list = list.map(function (i) { had[i.link] = 1; return by[i.link] ? L.extend({}, i, { rings: by[i.link] }) : i; });
+    var feed = ((window.ASAP_WARN.feeds || []).filter(function (f) { return f.cc === CC && f.ok; })[0]) || { agency: first.agency, url: first.feed };
+    return !feed.agency ? list : list.concat(A.items.filter(function (a) { return !had[a.u] && !(a.x && Date.parse(a.x + "Z") <= now); }).map(function (a) {
+      return { title: a.t, summary: a.s, date: a.d, link: a.u, severity: a.v, agency: feed.agency, lang: "en", feed: feed.url, title_en: a.t, summary_en: a.s, mt: null, rings: by[a.u] };
+    }));
+  }
   /* World: every country's severe and extreme warnings (all of them, about 800 at a time, would bury the rest) */
   function warnItems() {
     var w = window.ASAP_WARN; if (!w || !w.items) return [];
-    if (!C.global) return w.items[CC] || [];
+    if (!C.global) return warnAreas(w.items[CC] || []);
     var out = []; Object.keys(w.items).forEach(function (k) { (w.items[k] || []).forEach(function (i) { if (/extreme|severe|特別警報/i.test(i.title + " " + i.severity)) out.push(i); }); });
     return out;
   }
@@ -6767,12 +6779,21 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
         title: en + (sen && sen !== en && !ep.untr ? ": " + warnClip(sen, 140) : ""), detail: sen || "", untr: ep.untr || undefined,
         orig: ep.orig, origLang: ep.lang, held: ep.held || undefined, derived: [ep.note, ep.untr ? "" : mtNote(i)].filter(Boolean).join(" ") || undefined,
         ts: i.date || (w ? w.asof.slice(0, 10) : ""), tsLabel: i.date ? i.date.replace("T", " ") + "Z" : "", place: "", prov: "", lat: null, lon: null, prec: "none",
-        sev: /extreme|severe|特別警報/i.test(i.title + " " + i.severity) ? 3 : 2, src: s, url: i.link || i.feed, issued: i.date, recorded: w ? w.asof : "" });
+        sev: /extreme|severe|特別警報/i.test(i.title + " " + i.severity) ? 3 : 2, src: s, url: i.link || i.feed, issued: i.date, recorded: w ? w.asof : "", rings: i.rings && i.rings.length ? i.rings : undefined });
     });
     R.sort(function (a, b) { return a.ts < b.ts ? 1 : (a.ts > b.ts ? -1 : 0); });
     if (window.TSAP) window.TSAP.records = R;
   }
   addWarnRecords();
+  /* the areas are asked for at once, before the page's load event, when a check needs them (a hidden check copy, a watch on this
+     map, an opened alert); otherwise once the page is up, so they never slow the first screen */
+  if (CC === "us" && LBY.weather && /^https?:$/.test(location.protocol)) (function () {
+    var src = "data/live/warn-areas/us.js", now = SCAN_COPY || /[?&](wopen|wshow)=/.test(location.search);
+    try { now = now || JSON.parse(localStorage.getItem("asap-watches") || "[]").some(function (w) { return w.cc === CC && w.on !== false; }); } catch (e) {}
+    if (!now) { window.OSAP_LATER(src, addWarnRecords); return; }
+    var s = document.createElement("script"); s.async = true; s.src = src; s.onload = addWarnRecords;
+    document.body.appendChild(s);
+  })();
   /* agencies whose free feeds may not be used in a paid product: a link to their own warnings page instead of the feed.
      BoM's free warning feeds are "not for commercial use" (removed 2026-10-17; a Registered User Services licence would bring them back) */
   var WARN_LINKS = { au: { name: "Bureau of Meteorology: current warnings", url: "https://www.bom.gov.au/australia/warnings/",
@@ -9820,10 +9841,36 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
       return re.test(txt);
     })[0] || "";
   }
+  /* does an official warning's area (flat [lat, lon, ...] rings, simplified to about 2 km) touch a watched area: one holds a corner
+     of the other, their edges cross, or they come within W_NEAR degrees (about 3 km), so the simplifying never loses a warning */
+  var W_NEAR = 0.03;
+  function ringsTouch(rings, area) {
+    var a0 = 90, a1 = -90, o0 = 540, o1 = -540, k = Math.max(0.2, Math.cos((area[0] || [0])[0] * Math.PI / 180));
+    area.forEach(function (p) { a0 = Math.min(a0, p[0]); a1 = Math.max(a1, p[0]); o0 = Math.min(o0, p[1]); o1 = Math.max(o1, p[1]); });
+    function toSeg(p, a, b) {   /* squared distance, longitude scaled to the latitude */
+      var x = (p[1] - a[1]) * k, y = p[0] - a[0], dx = (b[1] - a[1]) * k, dy = b[0] - a[0], n = dx * dx + dy * dy, t = n ? Math.max(0, Math.min(1, (x * dx + y * dy) / n)) : 0;
+      return (x - t * dx) * (x - t * dx) + (y - t * dy) * (y - t * dy);
+    }
+    function side(a, b, c) { return (b[1] - a[1]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[1] - a[1]); }
+    return rings.some(function (f) {
+      return [0, 360, -360].some(function (turn) {
+        var q = [], b0 = 90, b1 = -90, c0 = 540, c1 = -540;
+        for (var i = 0; i < f.length; i += 2) { var p = [f[i], f[i + 1] + turn]; q.push(p); b0 = Math.min(b0, p[0]); b1 = Math.max(b1, p[0]); c0 = Math.min(c0, p[1]); c1 = Math.max(c1, p[1]); }
+        if (b0 > a1 + W_NEAR || b1 < a0 - W_NEAR || c0 > o1 + W_NEAR / k || c1 < o0 - W_NEAR / k) return false;
+        if (area.some(function (p) { return inPoly(p[0], p[1], q); }) || q.some(function (p) { return inPoly(p[0], p[1], area); })) return true;
+        for (var m = 0, n = area.length - 1; m < area.length; n = m++) for (var u = 0, v = q.length - 1; u < q.length; v = u++) {
+          var A = area[n], B = area[m], C1 = q[v], D = q[u];
+          if (side(A, B, C1) * side(A, B, D) < 0 && side(C1, D, A) * side(C1, D, B) < 0) return true;
+          if (Math.min(toSeg(A, C1, D), toSeg(C1, A, B)) <= W_NEAR * W_NEAR) return true;
+        }
+        return false;
+      });
+    });
+  }
   function wMatch(w, r) {
     if (w.layers && w.layers.length && w.layers.indexOf(r.layer) < 0) return false;
     if ((r.sev || 1) < (w.minSev || 1)) return false;
-    if (w.area) { if (!hasLL(r) || !inPoly(r.lat, r.lon, w.area)) return false; }
+    if (w.area) { if (hasLL(r) ? !inPoly(r.lat, r.lon, w.area) : !(r.rings && ringsTouch(r.rings, w.area))) return false; }
     if (!wWordsHit(w, r)) return false;
     if (w.conf === "ied" && !wIedOk(r)) return false;
     var t = evMs(r).ms;
@@ -9835,7 +9882,8 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
     R.forEach(function (r) {
       if (!wMatch(w, r)) return;
       /* copies of one story (a headline and the layer feed's copy of it, same link) share one alert group, so one story sends one alert */
-      var k = rk(r), v = EV_ON ? evOfRec(r) : null, sk = storyKey(r);
+      /* a warning that touches the watched area is its own alert: grouped with a warning for somewhere else, it would be taken as already sent */
+      var k = rk(r), v = EV_ON && !(w.area && r.rings) ? evOfRec(r) : null, sk = storyKey(r);
       /* for flash alerts (tools/flash_lib.mjs): how many different sources carry the event, and whether one of them is an
          official statement or an instrument reading rather than news or social media (an outlet's own social account is media) */
       var mem = v ? v.m : [r], off = mem.some(function (x) { return (x.type === "claim" || x.type === "observation") && !x.news && !x.social; }) ? 1 : 0;
