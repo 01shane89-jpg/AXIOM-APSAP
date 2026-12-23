@@ -11,7 +11,7 @@
   if (/[?&]watchscan=1(&|$)/.test(location.search)) return;
   var G = window.OSAP_GEO, map = window.__asapMap;
   if (!G || !map || !window.L) return;
-  var UKEY = "osap-meas-unit", phoneMq = window.matchMedia("(max-width: 700px)"), S = { on: false, more: !phoneMq.matches, pts: [], closed: false, unit: "km", mils: false, fmt: "mgrs", hover: null, down: null, dragging: false };
+  var UKEY = "osap-meas-unit", phoneMq = window.matchMedia("(max-width: 700px)"), S = { on: false, more: false, off: null, pts: [], closed: false, unit: "km", mils: false, fmt: "mgrs", hover: null, down: null, dragging: false };
   try { var u0 = JSON.parse(localStorage.getItem(UKEY) || "null"); if (u0) { if (G.UNITS[u0.unit]) S.unit = u0.unit; S.mils = !!u0.mils; if (/^(mgrs|dec|dms)$/.test(u0.fmt)) S.fmt = u0.fmt; } } catch (e) {}
   /* other tools that show distances (the drawn area's size label, saved NAI/TAI labels) listen for "osap-meas-unit" */
   function keep() { try { localStorage.setItem(UKEY, JSON.stringify({ unit: S.unit, mils: S.mils, fmt: S.fmt })); } catch (e) {} try { window.dispatchEvent(new Event("osap-meas-unit")); } catch (e) {} }
@@ -39,8 +39,11 @@
     if (corner && card.parentNode !== corner) { if (phone) corner.insertBefore(card, corner.firstChild); else corner.appendChild(card); }
     card.classList.toggle("mdock", phone);
   }
+  /* on a wider screen the card starts as a small box (total, bearing, Save) so the line stays in view: Details opens the rest,
+     and the box drags by its top row (or the arrow keys on its handle). S.off is how far it was moved from its home corner */
+  var GRIP = '<button type="button" class="mgrip" aria-label="Move the Measure box: drag, or use the arrow keys" title="Drag to move"><svg viewBox="0 0 10 16" width="10" height="16" aria-hidden="true"><g fill="currentColor"><circle cx="2.5" cy="3" r="1.3"/><circle cx="7.5" cy="3" r="1.3"/><circle cx="2.5" cy="8" r="1.3"/><circle cx="7.5" cy="8" r="1.3"/><circle cx="2.5" cy="13" r="1.3"/><circle cx="7.5" cy="13" r="1.3"/></g></svg></button>';
   place();
-  function onMq() { S.more = !phoneMq.matches; place(); if (S.on) ui(); }
+  function onMq() { S.more = false; place(); if (S.on) ui(); }
   if (phoneMq.addEventListener) phoneMq.addEventListener("change", onMq); else if (phoneMq.addListener) phoneMq.addListener(onMq);
 
   /* ---------- sums ---------- */
@@ -112,7 +115,19 @@
         '<button type="button" class="mx" data-m="off" aria-label="Close measure">×</button></div>';
       fit(); return;
     }
-    h = '<div class="mhd"><b>Measure</b><span>' + (phone ? '<button type="button" class="mx" data-mo="1" aria-expanded="true" aria-label="Fold to a bar">▾</button>' : "") +
+    card.classList.toggle("mslim", !phone && !S.more);
+    if (!phone && !S.more) {
+      card.innerHTML = '<div class="mhd">' + GRIP + '<div class="msum" aria-live="polite">' + (!P.length ? '<span class="mtip">Tap the map to add points</span>' :
+        esc(G.fmtDist(tot, S.unit)) + (L0.length === 1 ? " · " + esc(brg(L0[0].t)) + (S.mils ? "" : "T") : "") + (S.closed ? " · " + esc(G.fmtArea(G.area(P), S.unit)) : "")) + "</div>" +
+        '<button type="button" class="mx" data-m="off" aria-label="Close measure">×</button></div>' +
+        (P.length && !S.closed ? '<p class="mptr" aria-live="off"></p>' : "") +
+        '<div class="mbtns"><button type="button" data-mcu="1" title="Change units">' + S.unit + "</button>" +
+        '<button type="button" data-m="undo"' + (P.length ? "" : " disabled") + ">Undo</button>" +
+        (P.length >= 2 && window.OSAP_RULERS ? '<button type="button" data-m="save" class="pri" title="Keep this line on the map as a named ruler (in My places, with an on/off box)">Save</button>' : "") +
+        '<button type="button" data-mo="1" aria-expanded="false">Details</button></div>';
+      fit(); hoverUi(); return;
+    }
+    h = '<div class="mhd">' + (phone ? "" : GRIP) + '<b>Measure</b><span>' + '<button type="button" class="mx" data-mo="1" aria-expanded="true" aria-label="' + (phone ? "Fold to a bar" : "Show less") + '">' + (phone ? "▾" : "▴") + "</button>" +
       '<button type="button" class="mx" data-m="off" aria-label="Close measure">×</button></span></div>';
     h += '<div class="mrow" role="group" aria-label="Units">' + ["km", "mi", "nm"].map(function (u) { return '<button type="button" data-mu="' + u + '" aria-pressed="' + (S.unit === u) + '">' + u + "</button>"; }).join("") +
       '<button type="button" data-mm="1" aria-pressed="' + S.mils + '" title="Bearings in NATO mils (6400 to a circle)">mils</button></div>';
@@ -121,15 +136,12 @@
       h += '<div class="mtot"><div><span>' + (S.closed ? "Perimeter" : "Distance") + "</span><b>" + esc(G.fmtDist(tot, S.unit)) + "</b></div>" +
         (S.closed ? "<div><span>Area</span><b>" + esc(G.fmtArea(G.area(P), S.unit)) + "</b></div>" : "") +
         (L0.length === 1 ? "<div><span>Bearing</span><b>" + esc(brg(L0[0].t)) + (S.mils ? "" : "T") + "</b></div>" : "") + "</div>";
-      if (!phone) h += '<button type="button" class="mmore" data-mo="1" aria-expanded="' + S.more + '">' + (S.more ? "Hide legs and points" : "Show legs and points (" + P.length + ")") + "</button>";
-      if (S.more) {
       if (L0.length) h += '<table class="mlegs"><thead><tr><th>Leg</th><th>Distance</th><th>True</th><th>Mag</th><th>Back</th></tr></thead><tbody>' +
         L0.map(function (g) { return "<tr><td>" + (g.i + 1) + "–" + (g.j + 1) + "</td><td>" + esc(G.fmtDist(g.m, S.unit)) + "</td><td>" + esc(brg(g.t)) + "</td><td>" + esc(brg(g.mag)) + "</td><td>" + esc(brg(g.back)) + "</td></tr>"; }).join("") + "</tbody></table>";
       h += '<div class="mrow mfmt" role="group" aria-label="Position format">' + [["mgrs", "MGRS"], ["dec", "Lat/lon"], ["dms", "DMS"]].map(function (f) { return '<button type="button" data-mf="' + f[0] + '" aria-pressed="' + (S.fmt === f[0]) + '">' + f[1] + "</button>"; }).join("") + "</div>";
       h += '<ol class="mpts">' + P.map(function (p, i) { return '<li><span class="mn">' + (i + 1) + '</span><code>' + esc(pos(p)) + '</code><button type="button" data-mc="' + i + '" title="Copy">Copy</button><button type="button" data-md="' + i + '" aria-label="Remove point ' + (i + 1) + '">×</button></li>'; }).join("") + "</ol>";
       var d0 = G.decl(P[0][0], P[0][1]);
       h += '<p class="mnote">Ellipsoid distances (WGS 84). Magnetic from ' + G.MODEL + ": declination " + esc(declTxt(d0)) + " at point 1. Back = bearing to return along the leg.</p>";
-      }
     }
     h += '<p class="mptr" aria-live="off"></p>';
     var bt = '<div class="mbtns">' +
@@ -150,13 +162,53 @@
     fit();
     hoverUi();
   }
-  /* the card stops above the map's Legend (bottom left) so neither covers the other */
+  /* in its home corner the card stops above the map's Legend (bottom left) so neither covers the other; once moved it may use
+     the height of the map, and is kept whole inside it, clear of the side toolbar and the grid readout */
+  function rect(el) { var q = el && el.getBoundingClientRect(); return q && q.width && q.height ? q : null; }
   function fit() {
+    card.style.transform = ""; card.parentNode.classList.toggle("measmoved", !!S.off && !phoneMq.matches);
     if (phoneMq.matches) { card.style.maxHeight = S.more ? Math.max(160, Math.floor(map.getSize().y * 0.5)) + "px" : ""; lift(); return; }
-    var mr = map.getContainer().getBoundingClientRect(), cr = card.getBoundingClientRect(), lg = map.getContainer().querySelector(".leaflet-bottom.leaflet-left");
-    var bottom = mr.bottom - 8; if (lg) { var lr = lg.getBoundingClientRect(); if (lr.height && lr.left < cr.right) bottom = Math.min(bottom, lr.top - 6); }
-    card.style.maxHeight = Math.max(140, Math.floor(bottom - cr.top)) + "px";
+    card.style.marginBottom = ""; card.style.width = "";
+    var mr = map.getContainer().getBoundingClientRect(), cr = card.getBoundingClientRect();
+    if (!S.off) {
+      var lr = rect(map.getContainer().querySelector(".leaflet-bottom.leaflet-left")), bottom = mr.bottom - 8;
+      if (lr && lr.left < cr.right) bottom = Math.min(bottom, lr.top - 6);
+      card.style.maxHeight = Math.max(140, Math.floor(bottom - cr.top)) + "px"; return;
+    }
+    var b = bounds(mr);
+    card.style.maxHeight = Math.max(140, Math.floor(b.bottom - b.top)) + "px"; cr = card.getBoundingClientRect();
+    var x = Math.max(b.left - cr.left, Math.min(b.right - cr.right, S.off[0])), y = Math.max(b.top - cr.top, Math.min(b.bottom - cr.bottom, S.off[1]));
+    card.style.transform = "translate(" + Math.round(x) + "px," + Math.round(y) + "px)";
+    return [x, y];
   }
+  function bounds(mr) {
+    var b = { left: mr.left + 6, top: mr.top + 6, right: mr.right - 6, bottom: mr.bottom - 6 };
+    var tb = rect(document.getElementById("atk-tools")), bar = rect(document.getElementById("atk-bar"));
+    if (tb && tb.left > mr.left + mr.width / 2) b.right = Math.min(b.right, tb.left - 6);
+    if (bar && bar.top > mr.top + mr.height / 2) b.bottom = Math.min(b.bottom, bar.top - 6);
+    return b;
+  }
+  /* moving the box: by its top row with a mouse, pen or finger, or with the arrow keys on the handle */
+  var mv = null;
+  card.addEventListener("pointerdown", function (e) {
+    var t = e.target;
+    if (phoneMq.matches || !e.isPrimary || (e.pointerType === "mouse" && e.button !== 0) || !t.closest || !t.closest(".mhd") || t.closest("button:not(.mgrip)")) return;
+    mv = { id: e.pointerId, x: e.clientX, y: e.clientY, o: S.off || [0, 0], go: false };
+    try { card.setPointerCapture(e.pointerId); } catch (x) {}
+  });
+  card.addEventListener("pointermove", function (e) {
+    if (!mv || e.pointerId !== mv.id) return;
+    var dx = e.clientX - mv.x, dy = e.clientY - mv.y;
+    if (!mv.go && Math.abs(dx) + Math.abs(dy) < 4) return;
+    mv.go = true; card.classList.add("mdrag"); S.off = [mv.o[0] + dx, mv.o[1] + dy]; fit();
+  });
+  function drop(e) { if (!mv || e.pointerId !== mv.id) return; if (mv.go) S.off = fit() || S.off; mv = null; card.classList.remove("mdrag"); }
+  card.addEventListener("pointerup", drop); card.addEventListener("pointercancel", drop);
+  card.addEventListener("keydown", function (e) {
+    var d = { ArrowLeft: [-20, 0], ArrowRight: [20, 0], ArrowUp: [0, -20], ArrowDown: [0, 20] }[e.key];
+    if (!d || phoneMq.matches || !e.target.closest || !e.target.closest(".mgrip")) return;
+    e.preventDefault(); e.stopPropagation(); var o = S.off || [0, 0]; S.off = [o[0] + d[0], o[1] + d[1]]; S.off = fit() || S.off;
+  });
   /* on a narrow map the credits line runs the full width along the bottom; with no Legend under it the docked bar would sit
      behind the credits, so lift the bar above them whenever the two would overlap */
   var attr = map.getContainer().querySelector(".leaflet-control-attribution");
@@ -180,11 +232,14 @@
     var el = card.querySelector(".mptr"), P = S.pts, show = S.on && S.hover;
     if (el) {
       var hv = "";
-      if (show) {
+      if (!S.more) {   /* the small box: only the distance on from the last point, in a line that is always there so the box keeps its size */
+        if (show && P.length && !S.closed) { var is = G.inverse(P[P.length - 1], S.hover); hv = "+ " + G.fmtDist(is.m, S.unit) + " " + brg(is.b1) + (S.mils ? "" : "T") + " to pointer"; }
+        el.textContent = hv || "\u00a0";
+      } else if (show) {
         hv = "Pointer " + pos(S.hover);
         if (P.length && !S.closed) { var iv = G.inverse(P[P.length - 1], S.hover); hv += " · " + G.fmtDist(iv.m, S.unit) + " " + brg(iv.b1) + (S.mils ? "" : "T") + " from " + P.length; }
       }
-      el.textContent = hv; el.hidden = !hv;
+      if (S.more) { el.textContent = hv; el.hidden = !hv; }
     }
     if (show && P.length && !S.closed) { hvLine.setLatLngs(G.path(P[P.length - 1], S.hover, 50)); if (!map.hasLayer(hvLine)) hvLine.addTo(map); }
     else if (map.hasLayer(hvLine)) map.removeLayer(hvLine);
@@ -202,7 +257,7 @@
     else window.prompt("Copy:", t);
   }
   card.addEventListener("click", function (e) {
-    var b = e.target.closest && e.target.closest("button"); if (!b) return;
+    var b = e.target.closest && e.target.closest("button"); if (!b || b.classList.contains("mgrip")) return;
     var k = b.getAttribute("data-m");
     if (b.hasAttribute("data-mu")) { S.unit = b.getAttribute("data-mu"); keep(); }
     else if (b.hasAttribute("data-mcu")) { var us = ["km", "mi", "nm"]; S.unit = us[(us.indexOf(S.unit) + 1) % 3]; keep(); }
@@ -224,6 +279,7 @@
 
   /* ---------- turning it on and taking taps ---------- */
   function setOn(on) {
+    if (on && !S.on) S.more = false;   /* always opens small; it stays where it was last put until the page is reloaded */
     S.on = on; S.hover = null;
     btn.setAttribute("aria-pressed", String(on)); btn.classList.toggle("on", on);
     map.getContainer().classList.toggle("measuring", on);
@@ -277,12 +333,14 @@
   st.textContent = ".measctl a{display:flex!important;align-items:center;justify-content:center;color:var(--ink);background:var(--surface)}.leaflet-bar.measctl a.on{background:var(--accent)!important;color:var(--on-accent,#fff)!important}" +
     "#map.measuring,#map.measuring .leaflet-interactive{cursor:crosshair}" +
     ".meascard{background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:6px;box-shadow:0 1px 6px rgba(0,0,0,.3);padding:8px 10px;width:300px;max-width:calc(100vw - 80px);max-height:52vh;overflow:auto;font-size:12.5px;line-height:1.4;clear:both}" +
+    ".meascard.mslim{width:auto;min-width:210px;max-width:300px;padding:4px 8px 7px 4px}.meascard.mslim .mhd{margin:0}.meascard.mslim .mbtns,.meascard.mslim .mptr{margin:2px 0 0 4px}.meascard.mslim .mbtns{flex-wrap:nowrap}" +
+    ".meascard:not(.mdock) .mhd{cursor:move;touch-action:none;user-select:none;-webkit-user-select:none}.meascard .mhd>b{flex:1}.meascard .mgrip{background:none;border:0;color:var(--muted);cursor:move;touch-action:none;min-width:24px;min-height:32px;padding:0;display:flex;align-items:center;justify-content:center}" +
+    ".leaflet-top.measmoved{z-index:1001}.meascard.mdrag{box-shadow:0 4px 14px rgba(0,0,0,.4)}" +
     ".meascard[hidden]{display:none}.meascard .mhd{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}.meascard .mhd b{font-size:14px}" +
     ".meascard .mx{font-size:20px;line-height:1;background:none;border:0;color:var(--ink);cursor:pointer;min-width:32px;min-height:32px}" +
     ".meascard .mrow{display:flex;gap:4px;flex-wrap:wrap;margin:0 0 6px}.meascard .mrow button,.meascard .mbtns button{font:inherit;font-size:12px;font-weight:600;border:1px solid var(--line);background:var(--surface2,var(--surface));color:var(--ink);border-radius:4px;padding:4px 8px;min-height:30px;cursor:pointer}" +
     ".meascard .mrow button[aria-pressed=true]{background:var(--accent);color:var(--on-accent,#fff);border-color:var(--accent)}.meascard .mbtns{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}.meascard .mbtns button[disabled]{opacity:.45;cursor:default}" +
     ".meascard .mbtns .pri{background:var(--accent);color:var(--on-accent,#fff);border-color:var(--accent)}" +
-    ".meascard .mmore{font:inherit;font-size:12px;background:none;border:0;color:var(--accent);padding:2px 0 6px;cursor:pointer;text-decoration:underline}" +
     ".meascard .mtot{display:flex;gap:10px;flex-wrap:wrap;margin:2px 0 6px}.meascard .mtot span{display:block;font-size:11px;color:var(--muted)}.meascard .mtot b{font:600 16px/1.2 'IBM Plex Mono',monospace}" +
     ".meascard table{width:100%;border-collapse:collapse;font:11.5px 'IBM Plex Mono',monospace;margin-bottom:6px}.meascard th{text-align:left;font:600 10.5px system-ui,sans-serif;color:var(--muted)}.meascard td,.meascard th{padding:2px 3px;border-top:1px solid var(--line-soft,var(--line))}" +
     ".meascard ol.mpts{list-style:none;margin:0;padding:0}.meascard ol.mpts li{display:flex;align-items:center;gap:4px;padding:2px 0;border-top:1px solid var(--line-soft,var(--line))}" +

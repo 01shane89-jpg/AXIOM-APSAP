@@ -483,3 +483,5 @@ tests/entities_report_smoke.mjs
 tests/trail_day_smoke.mjs
 # the Terms, Privacy and Refund pages fit a 390 px phone; Privacy tables become one card per row there, ordinary tables on desktop
 tests/legal_pages_phone_smoke.mjs
+# the Measure box opens small, drags by its top row and stays inside the map (assets/osap-measure.js)
+tests/measure_box_smoke.mjs

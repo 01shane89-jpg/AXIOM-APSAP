@@ -10689,7 +10689,8 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
   var raf = 0;
   box.addEventListener("mousemove", function (e) {
     if (raf) return;
-    raf = requestAnimationFrame(function () { raf = 0; box.style.cursor = hitAt(e) ? "pointer" : ""; });
+    /* a map tool waiting for a tap sets its own cursor (crosshair), which mapCenterOn and the pop-up path read: leave it alone */
+    raf = requestAnimationFrame(function () { raf = 0; if (/^(pointer)?$/.test(box.style.cursor)) box.style.cursor = hitAt(e) ? "pointer" : ""; });
   }, true);
 })();
 </script>
