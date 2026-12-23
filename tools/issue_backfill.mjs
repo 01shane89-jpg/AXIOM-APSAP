@@ -6,7 +6,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import zlib from "node:zlib";
-import { compile, selfCheck, pick } from "./issue_lib.mjs";
+import { compile, selfCheck, pick, isOwn } from "./issue_lib.mjs";
 const [, , id, dir] = process.argv;
 const s = JSON.parse(fs.readFileSync(new URL("./issue_sets.json", import.meta.url), "utf8")).sets.find((x) => x.id === id);
 if (!s || !dir) { console.error("usage: node tools/issue_backfill.mjs <set id> <folder>"); process.exit(1); }
@@ -14,7 +14,7 @@ const wrong = selfCheck(s); if (wrong.length) { console.error(wrong.join("\n"));
 const rule = compile(s), rows = [];
 for (const f of fs.readdirSync(dir).filter((f) => /^news-\d{4}-\d\d-\d\d\.json\.gz$/.test(f)))
   for (const r of JSON.parse(zlib.gunzipSync(fs.readFileSync(path.join(dir, f)))).rows)
-    if (String(r[0]).split(",").some((c) => s.from.includes(c)) && r[5] && rule(r[2] + " \n " + (r[3] || ""))) rows.push(r);
+    if (String(r[0]).split(",").some((c) => s.from.includes(c)) && r[5] && rule(r[2] + " \n " + (r[3] || ""), isOwn(s, r[0]))) rows.push(r);
 const items = pick(s, rows, [], () => null, Date.now());
 fs.mkdirSync(new URL("./issue_seed/", import.meta.url), { recursive: true });
 fs.writeFileSync(new URL("./issue_seed/" + id + ".json", import.meta.url), "[\n" + items.map((i) => JSON.stringify(i)).join(",\n") + "\n]\n");
