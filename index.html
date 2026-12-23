@@ -6165,6 +6165,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
     if (e) e.preventDefault();
     creditsEl.innerHTML = '<div class="cbox"><div class="chead"><h2 id="credits-h">Credits and data sources</h2><button type="button" class="x" aria-label="Close">&times;</button></div>' +
       '<p class="obs">AXIOM OSAP gathers public information. Each item keeps a link to where it came from. The sources below are credited as their terms ask.</p>' +
+      '<p class="obs"><strong>Not a government app.</strong> AXIOM OSAP is an independent app from Axiom Intelligence Systems LLC. It does not represent, and is not endorsed by, any government entity. Information from government agencies (for example USGS, NOAA, NASA, the U.S. Department of State and CDC) links to the agency&rsquo;s own page.</p>' +
       CREDITS.map(function (g) {
         return "<h3>" + g[0] + "</h3><ul>" + g[1].map(function (x) {
           return x[0] === "metservice" ? '<li>New Zealand weather warnings: MetService, under its <a href="https://about.metservice.com/our-data-access-policy">Open Access data policy</a>:<blockquote>' + esc(METSERVICE) + "</blockquote></li>" : "<li>" + x[0] + "</li>";
