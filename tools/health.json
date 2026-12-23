@@ -47,6 +47,7 @@
     { "id": "osirdraft", "file": "data/live/osirdraft.js", "name": "OSIR analyst sections (AI draft)", "maxMin": 480 },
     { "id": "digest", "file": "data/live/digest.js", "name": "Report digests (AI draft)", "maxMin": 480 },
     { "id": "cf-suggest", "file": "data/live/conflicts/suggest.js", "name": "Incident record suggestions (AI draft)", "maxMin": 480 },
+    { "id": "issue-th", "file": "data/live/layerfeed/th.js", "name": "Self-updating data set: Thailand scam compounds", "maxMin": 180, "count": "setsok" },
     { "id": "news-index", "file": "data/live/news-index.js", "name": "News search index", "maxMin": 120 },
     { "id": "stories", "file": "data/live/stories.js", "name": "Story coverage", "maxMin": 120 },
     { "id": "spikes", "file": "data/live/spikes.js", "name": "Reporting spikes", "maxMin": 120 },
