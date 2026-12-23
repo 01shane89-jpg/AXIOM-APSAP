@@ -2,7 +2,7 @@
 // Usage: node tests/health.test.mjs
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import { parseStamp, stampOf, sourcesOf, countOf, freshSources, evaluate, decide, lastAnnounced, fpTag, ago } from "../tools/health_lib.mjs";
+import { parseStamp, stampOf, sourcesOf, countOf, freshSources, newestOf, evaluate, decide, lastAnnounced, fpTag, ago } from "../tools/health_lib.mjs";
 
 const NOW = Date.parse("2026-09-28T12:00:00Z");
 const iso = (minAgo) => new Date(NOW - minAgo * 60000).toISOString();
@@ -131,6 +131,9 @@ assert.equal(ev.ui.line, "RW has no data; the last refresh was 45 min ago.");
     { asof: iso(10), feeds: [feed("quakes", 500), feed("news", 200), feed("warnings", 8), feed("storms", null)] },
     { asof: iso(500), feeds: [feed("quakes", 510), feed("news", 505)] },
     { asof: iso(45), feeds: [feed("quakes", 50), feed("news", 50), minor("rw", null)] },
+    { asof: iso(10), feeds: fresh.concat(minor("volcano", 10, { newest: "2026-09-07", newestDays: 12 })) },
+    { asof: iso(10), feeds: fresh.concat(minor("volcano", 10, { newest: "2026-09-16", newestDays: 12 })) },
+    { asof: iso(10), feeds: fresh.concat(minor("flash", 10, { fresh: 1, freshMin: 3, freshHours: 6 })) },
   ];
   for (const h of cases) {
     const a = appEval(Object.assign({ amberMin: 40, downMin: 60 }, h), NOW), b = evaluate(h, cfg, NOW).ui;
@@ -138,6 +141,23 @@ assert.equal(ev.ui.line, "RW has no data; the last refresh was 45 min ago.");
     assert.equal(a.line, b.line);
     assert.equal(a.short, b.short);
   }
+}
+
+// a list fetched on time whose newest report is weeks old (Smithsonian weekly volcano report, 23 Dec 2026): amber, named, no alert
+assert.equal(newestOf({ items: [{ date: "2026-09-02" }, { date: "2026-09-09T10:00Z" }, { date: "" }, {}] }, "items", "date", NOW), "2026-09-09");
+assert.equal(newestOf({ items: [{ date: "2026-09-02" }, { date: "2027-01-01" }] }, "items", "date", NOW), "2026-09-02"); // a future day can't hide it
+assert.equal(newestOf({ items: [] }, "items", "date", NOW), null);
+assert.equal(newestOf(null, "items", "date", NOW), null);
+const volc = (newest) => ({ asof: iso(10), feeds: fresh.concat(minor("volcano", 10, { name: "Volcanoes", newest, newestDays: 12 })) });
+ev = evaluate(volc("2026-09-07"), cfg, NOW);
+assert.equal(ev.state, "amber");
+assert.deepEqual(ev.alerts, []);
+assert.equal(ev.ui.line, "Volcanoes has no new report since 2026-09-07; everything else is fresh.");
+assert.equal(evaluate(volc("2026-09-16"), cfg, NOW).state, "ok");   // 12 days old: one late weekly report is normal
+assert.equal(evaluate(volc("2026-09-15"), cfg, NOW).state, "amber"); // 13 days
+{
+  const V = JSON.parse(fs.readFileSync(new URL("../tools/health.json", import.meta.url), "utf8")).feeds.find((f) => f.id === "volcano");
+  assert.deepEqual(V.newest, { field: "date", days: 12 });
 }
 
 // what to send, given the last health message in the channel

@@ -23,7 +23,7 @@
     { "id": "nasaflood", "gibs": "VIIRS_Combined_Flood_3-Day", "name": "Satellite flood map (NASA)", "maxMin": 4320 },
     { "id": "air", "file": "data/live/air-quality.js", "name": "Air quality", "maxMin": 90 },
     { "id": "tsunami", "file": "data/live/tsunami.js", "name": "Tsunami", "maxMin": 90 },
-    { "id": "volcano", "file": "data/live/volcano.js", "name": "Volcanoes", "maxMin": 90, "count": "items" },
+    { "id": "volcano", "file": "data/live/volcano.js", "name": "Volcanoes", "maxMin": 90, "count": "items", "newest": { "field": "date", "days": 12 } },
     { "id": "outages", "file": "data/live/outages.js", "name": "Internet outages", "maxMin": 90 },
     { "id": "outbreaks", "file": "data/live/outbreaks.js", "name": "Disease outbreaks", "maxMin": 90 },
     { "id": "maritime", "file": "data/live/maritime.js", "name": "Maritime security", "maxMin": 90 },
