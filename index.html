@@ -330,7 +330,8 @@ tests/signin_first_smoke.mjs */(function () {
   function flush(dl) {
     var t0 = Date.now(), i = 0;
     /* pieces already taken off the page need no tag (they are tagged again if they come back) */
-    do { var x = pend[i++]; if (x && x.isConnected !== false) tag(x); } while (i < pend.length && (dl && dl.timeRemaining ? dl.timeRemaining() > 2 : Date.now() - t0 < 12));
+    /* at most 12 ms a turn, even when the browser offers its full 50 ms: a tap that lands in a turn waits for all of it (23 Dec 2026) */
+    do { var x = pend[i++]; if (x && x.isConnected !== false) tag(x); } while (i < pend.length && Date.now() - t0 < 12 && !(dl && dl.timeRemaining && dl.timeRemaining() <= 2));
     pend = pend.slice(i); sched = false;
     if (pend.length) { sched = true; (window.requestIdleCallback || setTimeout)(flush); }
   }
