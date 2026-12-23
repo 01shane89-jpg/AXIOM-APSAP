@@ -113,7 +113,7 @@ else {
     app.on("web-contents-created", (_e, wc) => harden(wc));
     createWindow();
     // The wrapper keeps itself current (update.js); the site inside updates on its own.
-    startUpdates(() => BrowserWindow.getAllWindows()[0] || null);
+    startUpdates(() => BrowserWindow.getAllWindows()[0] || null, APP.origin);
     app.on("activate", () => { if (BrowserWindow.getAllWindows().length === 0) createWindow(); });
   });
   app.on("window-all-closed", () => { if (process.platform !== "darwin") app.quit(); });

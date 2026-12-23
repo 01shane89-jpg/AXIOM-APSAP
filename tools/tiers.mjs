@@ -80,7 +80,10 @@ export const SETS_DEFAULT = "mid";
 // archive: searching the long-term news archive past the 30-day index (netlify/functions/osap-news-archive.mjs; owner 2026-12-13 chose Full)
 // entities: the entities named in a report and every report that names one (assets/osap-entities.js; owner 2026-12-21: "this is a
 // full only feature"). The data files are Full in DATA above, and netlify/functions/osap-entities.mjs checks the plan itself.
-export const FEATURES = { team: "full", ask: "full", archive: "full", entities: "full" };
+// sources: Follow it to the source (assets/osap-source-docs.js, netlify/functions/osap-source-docs.mjs; owner 2026-12-23): searching
+// official documents behind a claim and reading the passage. Mid, like the claim ledgers it is opened from ("Mid = check whether
+// it's true", CEO brief 23 Dec); the function checks the plan itself.
+export const FEATURES = { team: "full", ask: "full", archive: "full", entities: "full", sources: "mid" };
 // Push alerts (netlify/functions/osap-push.mjs, assets/osap-push.js): how many push watches each plan may keep on OSAP's server.
 // Free and Mid have none (owner 2026-12-03: push alerts are Full); Mid keeps the Watch tool inside the app. The refresh job (tools/push_watches.mjs) checks each watch with only the
 // data its plan opens, so a push never carries what the plan cannot see in the app.

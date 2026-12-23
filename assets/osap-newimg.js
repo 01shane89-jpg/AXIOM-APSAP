@@ -13,7 +13,7 @@
      * HLS (Harmonized Landsat Sentinel-2), 30 m, daily: the granule dates and cloud % come from NASA CMR (keyless search),
        the pictures from NASA GIBS (HLS_L30 / HLS_S30 Nadir BRDF-Adjusted Reflectance). NASA data, no restriction on use.
        GIBS publishes HLS a few days after the pass.
-     * NASA daily true color, about 250 m: GIBS VIIRS (NOAA-20, NOAA-21) and MODIS Terra, one world picture a day; offered as
+     * NASA daily true color, about 250 m: GIBS VIIRS (NOAA-20, NOAA-21) and MODIS Aqua, one world picture a day; offered as
        buttons below the scene list for today (still filling in) and the past two days.
      * Sentinel-1 radar, 30 m (sees through cloud and at night): the pass dates come from NASA CMR (OPERA_L2_RTC-S1_V1 granules
        at the middle of the map, keyless), the pictures from NASA GIBS (OPERA Radiometric Terrain Corrected SAR backscatter, false
@@ -64,7 +64,8 @@
     opera: { tag: "Open (NASA + Copernicus)", tip: "NASA/JPL OPERA product, no restriction on use; made from Copernicus Sentinel-1 data (free and open, commercial use allowed with credit)", url: "https://www.jpl.nasa.gov/go/opera/products/rtc-product/" }
   };
   var DAILY = [["VIIRS_NOAA20_CorrectedReflectance_TrueColor", "VIIRS NOAA-20"], ["VIIRS_NOAA21_CorrectedReflectance_TrueColor", "VIIRS NOAA-21"],
-    ["VIIRS_SNPP_CorrectedReflectance_TrueColor", "VIIRS Suomi NPP"], ["MODIS_Terra_CorrectedReflectance_TrueColor", "MODIS Terra"], ["MODIS_Aqua_CorrectedReflectance_TrueColor", "MODIS Aqua"]];
+    /* Suomi NPP (2 Nov 2026) and Terra (1 Dec 2026) have stopped for good */
+    ["MODIS_Aqua_CorrectedReflectance_TrueColor", "MODIS Aqua"]];
   function isoDay(ms) { return new Date(ms).toISOString().slice(0, 10); }
   function isoT(ms) { return new Date(ms).toISOString().slice(0, 19) + "Z"; }
   function r5(v) { return Math.round(v * 1e5) / 1e5; }
@@ -181,8 +182,7 @@
     var out = [];
     [0, 1, 2].forEach(function (k) {
       var day = isoDay(now - k * DAY);
-      DAILY.forEach(function (g, i) {
-        if (i === 2 || i === 4) return; /* Suomi NPP (often late) and Aqua left out to keep the choice short */
+      DAILY.forEach(function (g) {
         out.push({ id: "daily:" + g[0] + ":" + day, src: "daily", t: Date.parse(day + "T12:00:00Z"), day: day, sat: g[1] + " daily", res: "250 m", cloud: null, lic: "nasa",
           scene: g[0] + " " + day, via: "NASA GIBS", link: "https://worldview.earthdata.nasa.gov/?l=" + g[0] + "&t=" + day, partial: k === 0,
           tiles: GIBS + g[0] + "/default/" + day + "/GoogleMapsCompatible_Level9/{z}/{y}/{x}.jpg", nz: 9 });

@@ -45,9 +45,30 @@ function canSelfInstall() {
   return process.platform === "win32" || (process.platform === "linux" && !!process.env.APPIMAGE);
 }
 
+// Protected mode (the site's assets/osap-protect.js, kept in the page's localStorage): the person asked that no outside
+// service sees this computer, and the update feed is on GitHub. So each check first asks the OSAP page, and goes ahead only on
+// a clear "off". On, or not known yet (the page still loading, the offline page, another address), nothing is fetched: on
+// waits for the next round, not known asks again in a minute.
+const RETRY_MS = 60 * 1000;
+async function protectedMode(win, appOrigin) {
+  try {
+    if (!win || win.isDestroyed() || win.webContents.isLoading() || new URL(win.webContents.getURL()).origin !== appOrigin) return null;
+    const v = await win.webContents.executeJavaScript('(function(){try{return localStorage.getItem("osap-protect")==="1"?"on":"off"}catch(e){return ""}})()');
+    return v === "on" ? true : v === "off" ? false : null;
+  } catch { return null; }
+}
+/** check() only when Protected mode is known to be off; answers whether it ran */
+async function guarded(check, getWindow, appOrigin, again = (f) => setTimeout(f, RETRY_MS)) {
+  const on = await protectedMode(getWindow(), appOrigin);
+  if (on === null) { again(() => guarded(check, getWindow, appOrigin, again)); return false; }
+  if (on) { log("not checked: Protected mode is on"); return false; }
+  await check();
+  return true;
+}
+
 function log(msg) { console.log(`OSAP update: ${msg}`); }
 
-function startSelfInstall(getWindow) {
+function startSelfInstall(getWindow, appOrigin) {
   const { autoUpdater } = require("electron-updater");
   autoUpdater.logger = null;
   autoUpdater.autoDownload = true;
@@ -74,11 +95,12 @@ function startSelfInstall(getWindow) {
     if (r.response === 0) setImmediate(() => autoUpdater.quitAndInstall(false, true));
   });
   const check = () => autoUpdater.checkForUpdates().catch(() => {});
-  setTimeout(check, FIRST_CHECK_MS);
-  setInterval(check, EVERY_MS);
+  const go = () => guarded(check, getWindow, appOrigin);
+  setTimeout(go, FIRST_CHECK_MS);
+  setInterval(go, EVERY_MS);
 }
 
-function startNotifyOnly(getWindow) {
+function startNotifyOnly(getWindow, appOrigin) {
   // A version the person said "Not now" to is not offered again; the next one is.
   const seenFile = path.join(app.getPath("userData"), "update-dismissed.txt");
   const dismissed = () => { try { return fs.readFileSync(seenFile, "utf8").trim(); } catch { return ""; } };
@@ -107,17 +129,18 @@ function startNotifyOnly(getWindow) {
       log(`check failed: ${e && e.message ? e.message : e}`);
     } finally { busy = false; }
   };
-  setTimeout(check, FIRST_CHECK_MS);
-  setInterval(check, EVERY_MS);
+  const go = () => guarded(check, getWindow, appOrigin);
+  setTimeout(go, FIRST_CHECK_MS);
+  setInterval(go, EVERY_MS);
 }
 
 // Called once the app is ready. Does nothing when running from source (npm start), in the build smoke test, or with
 // OSAP_NO_UPDATE=1, unless OSAP_UPDATE_URL names a test feed.
-function startUpdates(getWindow) {
+function startUpdates(getWindow, appOrigin) {
   if (process.env.OSAP_NO_UPDATE === "1" || process.env.OSAP_SMOKE === "1") return;
   if (!app.isPackaged && !process.env.OSAP_UPDATE_URL) return;
-  if (canSelfInstall()) startSelfInstall(getWindow);
-  else startNotifyOnly(getWindow);
+  if (canSelfInstall()) startSelfInstall(getWindow, appOrigin);
+  else startNotifyOnly(getWindow, appOrigin);
 }
 
-module.exports = { startUpdates, newer, feedVersion, downloadFile, canSelfInstall };
+module.exports = { startUpdates, newer, feedVersion, downloadFile, canSelfInstall, protectedMode, guarded };

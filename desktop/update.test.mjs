@@ -4,7 +4,7 @@ import { createRequire } from "node:module";
 import assert from "node:assert/strict";
 const require = createRequire(import.meta.url);
 require.cache[require.resolve("electron")] = { exports: { app: {}, dialog: {}, shell: {}, net: {} } };
-const { newer, feedVersion, downloadFile } = require("./update.js");
+const { newer, feedVersion, downloadFile, guarded } = require("./update.js");
 
 let n = 0;
 const t = (name, fn) => { fn(); n++; console.log(`PASS ${name}`); };
@@ -35,4 +35,12 @@ t("downloadFile picks the installer for this computer", () => {
   assert.equal(downloadFile("win32", "x64"), "AXIOM-OSAP-Windows.exe");
   assert.equal(downloadFile("linux", "x64"), "AXIOM-OSAP-Linux.deb");
 });
+// Protected mode: nothing is fetched unless the OSAP page clearly says it is off
+const page = (v, url = "https://osap.test/", loading = false) => ({ isDestroyed: () => false, webContents: { isLoading: () => loading, getURL: () => url, executeJavaScript: async () => v } });
+for (const [name, win, runs, asks] of [["off: checks", page("off"), 1, 0], ["on: no check, no early retry", page("on"), 0, 0], ["storage unreadable: no check, asks again", page(""), 0, 1],
+  ["page still loading: no check, asks again", page("off", "https://osap.test/", true), 0, 1], ["offline page: no check, asks again", page("off", "file:///offline.html"), 0, 1], ["no window: no check, asks again", null, 0, 1]]) {
+  let ran = 0, again = 0;
+  await guarded(async () => { ran++; }, () => win, "https://osap.test", () => { again++; });
+  t("Protected mode " + name, () => assert.deepEqual([ran, again], [runs, asks]));
+}
 console.log(`all ${n} passed`);

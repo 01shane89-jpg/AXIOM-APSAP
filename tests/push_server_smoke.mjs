@@ -211,6 +211,30 @@ ok(/Area check last proved on 18 Dec 2026: a test report placed inside a watched
 await p.evaluate((s) => document.querySelector(s).click(), "#watchdlg [data-push-stop]"); await p.waitForTimeout(800);
 ok((await pageStore.get("watches")).watches.length === 0, "Stop push alerts removes it from the server");
 ok(/Status:\s*Off\./.test(await p.evaluate(() => document.querySelector("#watchdlg .wnotif").textContent)), "and the status turns Off");
+
+// ---------- 4b. Protected mode ----------
+/* this device's push stops: its subscription is cancelled, its watch leaves the server, another device's stays, and none can be set up */
+await p.evaluate((s) => document.querySelector(s).click(), "#watchdlg [data-push-send]");
+await p.waitForFunction(() => /Status:\s*On\./.test((document.querySelector("#watchdlg .wnotif") || {}).textContent || ""), null, { timeout: 10000 }).catch(() => {});
+{ const o = await pageStore.get("watches"); o.watches.push({ ...o.watches[0], id: "wother999", topic: "osap-otherdevice0000000001" }); await pageStore.setJSON("watches", o); }
+ok(!(await p.evaluate(() => window.OSAP_PUSH.stopHere())) && (await pageStore.get("watches")).watches.length === 2, "Protected mode off: nothing is stopped");
+const stopped = await p.evaluate(async () => {
+  window.OSAP_PROTECT = Object.assign({}, window.OSAP_PROTECT, { on: () => true });
+  window.__unsub = 0; if (!window.PushManager) window.PushManager = function () {};
+  Object.defineProperty(navigator, "serviceWorker", { configurable: true, value: { getRegistration: () => Promise.resolve({ pushManager: { getSubscription: () => Promise.resolve({ unsubscribe: () => { window.__unsub++; return Promise.resolve(true); } }) } }) } });
+  const good = window.OSAP_TIER.token; window.OSAP_TIER.token = () => Promise.resolve(null);
+  const signedOut = await window.OSAP_PUSH.stopHere(); window.OSAP_TIER.token = good;
+  const r = await window.OSAP_PUSH.stopHere(), again = await window.OSAP_PUSH.stopHere();
+  return { signedOut, r, again, unsub: window.__unsub, local: JSON.parse(localStorage.getItem("asap-watches")).length, team: await window.OSAP_PUSH.channel().then(() => "", (e) => e.message) };
+});
+const left = (await pageStore.get("watches")).watches.map((w) => w.id).join();
+ok(!stopped.signedOut && stopped.r && !stopped.again, "Protected mode on: a stop that could not finish is tried again, and a finished one is not repeated");
+ok(stopped.unsub >= 1 && left === "wother999", "this device's subscription is cancelled and only its own watch leaves the server (" + left + ")");
+ok(stopped.local === 1, "the watch itself stays in this browser");
+ok(/Protected mode is on/.test(stopped.team), "team alerts cannot be set up on this device meanwhile");
+await p.evaluate(() => window.OSAP_PUSH.open("wpage123")); await p.waitForTimeout(500);
+ok(await p.evaluate(() => { const b = document.querySelector("#watchdlg .pushbox"); return /push alerts are off on this device/.test(b.textContent) && !b.querySelector("[data-push-send],[data-push-web]"); }), "the panel says push is off and offers nothing to send");
+await pageStore.setJSON("watches", { v: 1, watches: [] });
 ok(!errors.length, "no page errors" + (errors.length ? ": " + errors.join(" | ") : ""));
 
 // ---------- 5. OSAP's own notifications ----------

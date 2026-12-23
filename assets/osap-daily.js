@@ -193,10 +193,15 @@
   }
   var ADV_URL = "https://travel.state.gov/content/travel/en/traveladvisories/traveladvisories.html";
   var GO_HINT = { tab: "Open the conflict tab and its reports", url: "Open the source", brief: "Open the country brief", list: "Show the reports" };
+  /* a key event as one report: its first source, matched to a story by any of its sources' links */
+  function eventFollow(e, d) {
+    var L = (e.refs || []).map(function (n) { return d.refs[n - 1]; }).filter(Boolean), r = L[0]; if (!r || !W.OSAP_FOLLOW) return "";
+    return W.OSAP_FOLLOW.btn({ u: r.url, t: r.title || e.text, s: r.outlet, d: e.when, c: d.cc, l: L.map(function (x) { return x.url; }) });
+  }
   function repRow(r) {
     var u = safeUrl(r.url), meta = esc(r.outlet || r.source || "") + (r.date || r.ts ? " · " + esc(when(r.date || r.ts, true)) : "");
     return "<li>" + (u ? '<a href="' + esc(u) + '" target="_blank" rel="noopener noreferrer">' + esc(r.title) + "</a>" : esc(r.title)) + '<span class="dlmeta">' + meta +
-      (/g/.test(r.flags || "") ? " · official or state media, a claim" : "") + (/m/.test(r.flags || "") ? " · machine translated" : "") + "</span>" + (r.orig && window.OSAP_ORIG ? window.OSAP_ORIG.html(r.orig, "", r.title) : "") + "</li>";
+      (/g/.test(r.flags || "") ? " · official or state media, a claim" : "") + (/m/.test(r.flags || "") ? " · machine translated" : "") + "</span>" + (r.orig && window.OSAP_ORIG ? window.OSAP_ORIG.html(r.orig, "", r.title) : "") + (window.OSAP_FOLLOW ? window.OSAP_FOLLOW.btn({ u: r.url, t: r.title, s: r.outlet || r.source, d: r.date || r.ts, c: r.cc }) : "") + "</li>";
   }
   function watchReports(w, d) {
     var L = (w.refs || []).map(function (n) { return d.refs[n - 1]; }).filter(Boolean), note = "";
@@ -264,7 +269,7 @@
     if (kevOpen == null) kevOpen = !!(W.matchMedia && W.matchMedia("(min-width:761px)").matches);
     h += '<div class="dlcols"><div>' + (nev ? '<details class="dlkev"' + (kevOpen ? " open" : "") + '><summary class="dllbl">Key events (' + nev + ")</summary>" : '<p class="dllbl">Key events</p>') + (nev ? '<ul class="dlev">' + d.events.map(function (e) {
       return "<li><b>" + esc(e.text) + "</b>" + refs(e.refs, d) + '<span class="dlmeta">' + (e.where ? esc(e.where) + " · " : "") + (e.n > 1 ? e.n + " outlets: " : "") + esc(e.outlets.join(", ")) + " · " + esc(when(e.when, false)) +
-        (e.claim ? " · state media or official, a claim" : e.some_state ? " · includes state media" : "") + (e.mt ? " · machine translated" : "") + (e.conflict ? " · " + esc(e.conflict) : "") + "</span>" + dgHtml(e, d) + "</li>";
+        (e.claim ? " · state media or official, a claim" : e.some_state ? " · includes state media" : "") + (e.mt ? " · machine translated" : "") + (e.conflict ? " · " + esc(e.conflict) : "") + "</span>" + dgHtml(e, d) + eventFollow(e, d) + "</li>";
     }).join("") + "</ul></details>" : '<p class="dlsub">No analyst-relevant reports in the window.</p>') + "</div>";
     h += '<div><p class="dllbl">What to watch</p><ul class="dlw">' + (watchList(d) || '<li class="dlsub">Nothing flagged.</li>') + "</ul></div></div>";
     h += '<div class="dlfoot"><span>From ' + (b.reports || 0) + " report" + (b.reports === 1 ? "" : "s") + " by " + (b.outlets || 0) + " outlet" + (b.outlets === 1 ? "" : "s") +
@@ -273,8 +278,15 @@
       '<button type="button" class="refresh" data-dlprint>Export PDF</button></div>';
     el.innerHTML = h;
   }
+  /* the styles of this file, print rules included, once. Printing needs them too: Reports > Daily brief (PDF) can run in a visit
+     where Today never opened, and without them the PDF held the map screen instead of the brief (found 2026-12-23) */
+  function style() {
+    if (D.getElementById("dl-css")) return;
+    var st = D.createElement("style"); st.id = "dl-css"; st.textContent = CSS; D.head.appendChild(st);
+  }
   function printIt() {
     var d = day(); if (!d) return;
+    style();
     var p = D.getElementById("dl-print"); if (!p) { p = D.createElement("div"); p.id = "dl-print"; D.body.appendChild(p); }
     var ai = d.method === "ai", b = d.basis || {};
     var cite = function (rs) { return (rs || []).length ? " [" + rs.join("][") + "]" : ""; };
@@ -321,7 +333,7 @@
   function mount(box, cc, name) {
     if (CC && CC !== cc) { state = 0; sel = 0; fresh = 0; }
     el = box; CC = cc; NAME = name || cc; el.classList.add("tddaily"); el.hidden = true;
-    if (!D.getElementById("dl-css")) { var st = D.createElement("style"); st.id = "dl-css"; st.textContent = CSS; D.head.appendChild(st); }
+    style();
     el.addEventListener("click", function (e) {
       var t = e.target.closest && e.target.closest("[data-dlprint]"); if (t) { e.preventDefault(); printIt(); return; }
       if (e.target.closest && e.target.closest("[data-dlfresh]")) { e.preventDefault(); fresh = 0; loadFresh(); return; }

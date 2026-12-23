@@ -4,6 +4,7 @@
 // US Letter:
 //   - lays the page out at the printable width with print styles and fails on anything inside the report that runs past the
 //     right edge or is cut off inside a scrolling box (tables, maps, long links);
+//   - fails when any other part of the app shows on paper beside the report, or the report itself does not;
 //   - renders the PDF with Chromium and checks the running header (report title, "Exported" with Zulu time) and footer
 //     ("Page 1 of N") are on the pages, that no page is blank apart from the header and footer, and that the PDF holds a live
 //     link annotation for the report's source links (every distinct http link printed, within 5 percent);
@@ -105,6 +106,15 @@ function measure(width) {
   const links = new Set([...rt.querySelectorAll("a[href^='http']")].filter((a) => a.getClientRects().length && getComputedStyle(a).visibility !== "hidden").map((a) => a.href));
   return { width: Math.round(r0.width), bad: [...new Set(bad)], links: links.size, hrefs: [...links] };
 }
+/* what prints besides the report: every part of the page outside the report that still has a box under print styles (the Daily
+   brief printed the map screen until 2026-12-23, when its print rules were not on the page yet) */
+function strays() {
+  const rt = document.querySelector("[data-pdf-root]"); if (!rt) return ["no report on the page"];
+  const box = (e) => { const r = e.getBoundingClientRect(); return e.getClientRects().length > 0 && r.width > 1 && r.height > 1 && getComputedStyle(e).visibility !== "hidden"; };
+  const out = box(rt) ? [] : ["the report itself is hidden"];
+  for (const e of document.body.children) if (!e.contains(rt) && !rt.contains(e) && box(e)) out.push(e.tagName.toLowerCase() + (e.id ? "#" + e.id : e.className ? "." + String(e.className).trim().split(/\s+/)[0] : ""));
+  return out;
+}
 function pdfText(file) { try { return execFileSync("pdftotext", ["-layout", file, "-"], { maxBuffer: 1 << 28 }).toString(); } catch { return ""; } }
 /* pages that carry a picture (a map or screenshot), from poppler's pdfimages */
 function pdfImagePages(file) { try { return new Set(execFileSync("pdfimages", ["-list", file], { maxBuffer: 1 << 26 }).toString().split("\n").slice(2).map((l) => +l.trim().split(/\s+/)[0]).filter(Boolean)); } catch { return new Set(); } }
@@ -121,6 +131,10 @@ async function check(id, name, p, trigger, opt) {
   if (!got) { ok(false, name + ": Export PDF did not start an export"); return; }
   const info = await p.evaluate(() => window.__pdfInfo);
   ok(/^OSAP |^OSIR|^osap/i.test(info.file) || opt.file && opt.file.test(info.file), `${name}: file name "${info.file}"`);
+  await p.emulateMedia({ media: "print" });
+  const stray = await p.evaluate(strays);
+  await p.emulateMedia({ media: null });
+  ok(!stray.length, `${name}: only the report prints, not the app around it` + (stray.length ? ": " + stray.slice(0, 5).join(", ") : ""));
   const vp = p.viewportSize();
   for (const [paper, w, h] of PAPERS) {
     const land = info.landscape, pw = land ? h : w, mx = land ? 14 : 24;
@@ -161,13 +175,15 @@ const click = (p, sel, timeout) => p.waitForSelector(sel, { state: "attached", t
 // ---------- Thailand: country brief and report, timeline, daily, weather, illumination, area, situation report, guide ----------
 {
   const { ctx, p, errors } = await open("#th/timeline");
+  /* first, in a visit where Today has not opened: the one-tap brief may not lean on anything Today puts on the page */
+  ok(await p.evaluate(() => !document.getElementById("dl-css")), "Today has not opened yet, so the daily summary's styles are not on the page");
+  await check("dailybrief", "Daily brief, one tap", p, async () => { await p.evaluate(() => window.OSAP_REPORTS.run("dailybrief")); });
   await check("brief", "Country brief and report", p, async () => { await click(p, "#brief-btn"); await click(p, "#brief-print"); }, { minLinks: 5 });
   await p.evaluate(() => { const b = document.getElementById("brief-close"); if (b) b.click(); });
   await check("timeline", "Timeline report", p, async () => { await p.evaluate(() => window.OSAP_TLREPORT.open()); await click(p, "#tlr-print"); }, { minLinks: 5 });
   await p.evaluate(() => { const b = document.getElementById("tlr-close"); if (b) b.click(); });
   await check("daily", "Daily summary", p, async () => { await p.evaluate(() => window.OSAP_TODAY.show()); await click(p, "[data-dlprint]"); });
   await p.evaluate(() => { if (window.OSAP_TODAY.isOpen()) document.querySelector(".tdmap").click(); });
-  await check("dailybrief", "Daily brief, one tap", p, async () => { await p.evaluate(() => window.OSAP_REPORTS.run("dailybrief")); });
   await check("wxbrief", "Weather brief", p, async () => { await p.evaluate(() => window.OSAP_WX.brief()); await click(p, "#brief #wxb-page", 60000); await click(p, '#brief [data-wxb="print"]'); });
   await check("wxreport", "Detailed weather report", p, async () => { await p.evaluate(() => window.OSAP_WX.report()); await click(p, "#brief #wxr-page", 60000); await click(p, '#brief [data-wxb="print"]'); });
   await check("wxchart", "5-day weather chart", p, async () => { await p.evaluate(() => window.OSAP_WX.chart()); await click(p, "#brief #wxc-page", 60000); await click(p, '#brief [data-wxb="print"]'); });

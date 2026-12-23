@@ -116,7 +116,7 @@
         '<span class="tlm"><span class="tls">' + n(p.replies) + " replies · " + n(p.likes) + " likes · " + n(p.reposts) + " reposts" + (top ? " · mostly: " + E(top[1].toLowerCase()) : "") +
         ((a.terms || []).length ? " · words: " + E(a.terms.slice(0, 4).map(function (x) { return x[0]; }).join(", ")) : "") + "</span></span>" +
         (a.scored ? bar([["Positive", t.positive, "sspos"], ["Neutral", t.neutral, "ssneu"], ["Negative", t.negative, "ssneg"]]) : "") +
-        (u ? '<a class="rellink" href="' + E(u) + '" target="_blank" rel="noopener noreferrer">Post</a>' : "") + "</div>";
+        (u ? '<a class="rellink" href="' + E(u) + '" target="_blank" rel="noopener noreferrer">Post</a>' : "") + (window.OSAP_FOLLOW ? window.OSAP_FOLLOW.btn({ u: p.link, t: p.title, s: p.account, d: p.date }) : "") + "</div>";
     }).join("") + "</div>";
     return h + '<p class="obs">' + NO_COMMENTS.YouTube + " Telegram comments are read from Telegram's public comments widget, which shows the newest 50 per post; channels without comments show none.</p></div>";
   }
