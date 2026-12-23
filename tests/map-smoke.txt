@@ -63,6 +63,8 @@ tests/story_dedup_smoke.mjs
 # a self-updating issue data set (Thailand scam compounds): reports apart from the researched record, empty periods, failed checks
 tests/issue_sets_smoke.mjs
 tests/share_link_smoke.mjs
+# a shared link opened signed out shows the story's headline and its original above the sign-in form, and opens the story after signing in
+tests/shared_signedout_smoke.mjs
 # incident summaries drafted by the model on the runner shown in full on key-event rows (data/live/evsum_ai.js)
 tests/evsum_ai_smoke.mjs
 # report digests reach the Report card, tagged AI generated, shown as text

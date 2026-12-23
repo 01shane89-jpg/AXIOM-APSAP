@@ -23,7 +23,7 @@ tests/signin_first_smoke.mjs */(function () {
   D.title = "AXIOM OSAP";
   try { var th = localStorage.getItem("tfw-theme"); if (th === "grey" || th === "dark") D.documentElement.setAttribute("data-map", th); } catch (e) {}
   D.write('<template id="osap-signin-rest">');
-  ["assets/osap-datagate.js", "assets/osap-press.js", "assets/osap-hold.js", "assets/osap-tier.js", "assets/osap-reviews.js"].forEach(function (src) {
+  ["assets/osap-datagate.js", "assets/osap-press.js", "assets/osap-hold.js", "assets/osap-shared.js", "assets/osap-tier.js", "assets/osap-reviews.js"].forEach(function (src) {
     var s = D.createElement("script"); s.src = src; s.async = false; D.head.appendChild(s);
   });
   D.addEventListener("DOMContentLoaded", function () {
@@ -160,6 +160,7 @@ tests/signin_first_smoke.mjs */(function () {
      open, the page reloads there so the new release's start-up chooses the country (the service worker reload near the end).
      OSAP_SW0 is the release that served this page, to tell a new one that took over before the page finished loading -->
 <script>try { if (sessionStorage.getItem("osap-today") == null) window.OSAP_OPENED_AT = location.hash; window.OSAP_SW0 = navigator.serviceWorker && navigator.serviceWorker.controller; } catch (e) { /* no session storage */ }</script>
+<script src="assets/osap-shared.js"></script>
 <script src="assets/osap-tier.js"></script>
 <script src="assets/osap-start.js"></script>
 <script>
@@ -9906,7 +9907,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
   function findByKey(k, th) {
     var r = R.filter(function (x) { return rk(x) === k; })[0] || R.filter(function (x) { return x.__aka && x.__aka.indexOf(k) >= 0; })[0];
     if (r || !th) return r || null;
-    var m = R.filter(function (x) { var t = headlineWords(x.title); return t && titleHash(t) === th; });
+    var m = R.filter(function (x) { var t = x.untr ? "" : headlineWords(x.title); return t && titleHash(t) === th; });
     m.sort(function (a, b) { return (a.layer === "news" ? 0 : 1) - (b.layer === "news" ? 0 : 1) || (a.ts < b.ts ? 1 : a.ts > b.ts ? -1 : 0); });
     return m[0] || null;
   }
@@ -10273,11 +10274,15 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
     var fresh = wRun(); if (fresh.length) { wNotify(fresh); wToast(fresh); }
     wBadge();
     var q = new URLSearchParams(location.search), ok = q.get("wopen"), ws = q.get("wshow"), th = q.get("t");
-    if (ok || ws) {
+    /* signed out, the server gives out no data, so no story could be found: the address keeps the link and the story opens after
+       signing in (owner 2026-12-23: a shared link said its story had "dropped out" to someone who was only signed out) */
+    if (ok || ws) (window.OSAP_TIER && window.OSAP_TIER.ready ? window.OSAP_TIER.ready : Promise.resolve()).then(function () {
+      if (window.OSAP_TIER && window.OSAP_TIER.on() && !window.OSAP_TIER.signedIn()) return;
       try { history.replaceState(null, "", location.pathname + location.hash); } catch (e) {}
+      if (ok && window.OSAP_SHARED) window.OSAP_SHARED.opened();
       if (ok) wOpenHit(ok, CC, th && /^[a-z0-9]{2,20}$/.test(th) ? th : null);
       if (ws) wShowArea(wLoad().filter(function (w) { return w.id === ws; })[0]);
-    }
+    });
     /* the page's own country was just checked with what it loaded; the other watched countries are checked shortly after */
     if (xaStale().length) setTimeout(function () { wScanAll(); }, 1000);
     else if (wLoad().some(function (w) { return w.cc !== CC && w.on !== false; }) || (EV_ON && xbStale().length)) setTimeout(function () { wScanAll(); }, 8000);
