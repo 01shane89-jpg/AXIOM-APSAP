@@ -39,7 +39,7 @@ On the page (`index.html`, `addLayerFeed()`):
 
 ## Issue data sets (23 Dec 2026)
 
-Shane, 23 Dec 2026: countries with a specific issue "get their own data set that will continue to auto update". The general
+Owner, 23 Dec 2026: countries with a specific issue "get their own data set that will continue to auto update". The general
 sort above is too loose for that (Thailand's scam layer held exam fraud and a transport website outage beside scam compounds).
 
 An issue data set is one entry in `tools/issue_sets.json`: the country and layer it belongs to, the countries whose headlines it
