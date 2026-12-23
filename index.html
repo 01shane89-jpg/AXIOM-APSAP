@@ -9814,6 +9814,27 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
     });
     return out;
   }
+  /* how many of this map's reports from the last week a watch matches; when none do, the one setting that shuts them out: which
+     single setting, taken off, would let the most reports through. A watch that can match nothing used to be saved without a
+     word and then stayed silent for good (2026-12-22). */
+  function wCount(w) {
+    function n(o) { return wMatches(L.extend({ area: w.area || null, layers: w.layers || [], kw: w.kw || [], q: w.q || null, minSev: w.minSev || 1, conf: w.conf || null }, o)).length; }
+    var out = { n: n({}), all: n({ area: null, layers: [], kw: [], q: null, minSev: 1, conf: null }), why: "", without: 0 };
+    if (out.n || !out.all) return out;
+    [["severity", (w.minSev || 1) > 1, { minSev: 1 }], ["area", !!w.area, { area: null }], ["categories", !!(w.layers && w.layers.length), { layers: [] }], ["words", !!(w.q || (w.kw && w.kw.length)), { kw: [], q: null }]].forEach(function (t) {
+      if (!t[1]) return;
+      var k = n(t[2]); if (k > out.without) { out.without = k; out.why = t[0]; }
+    });
+    return out;
+  }
+  function wCountText(c) {
+    var days = "the last " + W_RECENT_DAYS + " days", num = function (x) { return x.toLocaleString("en-US"); };
+    if (!c.all) return "No reports on this map from " + days + " to check it against.";
+    if (c.n) return "Matches " + num(c.n) + " of " + num(c.all) + " report" + (c.all === 1 ? "" : "s") + " on this map from " + days + ".";
+    var tip = { severity: "Most news stories are marked Low, so a higher severity leaves them out. With any severity it would match ", area: "Most news stories have no map location, so an area leaves them out. Without the area it would match ",
+      categories: "With any category it would match ", words: "Without the words it would match " }[c.why];
+    return "Matches none of the " + num(c.all) + " reports on this map from " + days + ", so it may stay silent. " + (tip ? tip + num(c.without) + "." : "Its settings together leave everything out: try removing one or two.");
+  }
   /* checks this page's own country; returns the new hits. The first check of a new watch only notes what is already there. */
   function wRun() {
     wLoad();
@@ -9946,6 +9967,12 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
     }).then(function (r) { clearTimeout(t); return r.filter(function (x) { return x.name && isFinite(x.lat) && isFinite(x.lon) && Math.abs(x.lat) <= 90; }).slice(0, 6); },
       function (e) { clearTimeout(t); throw e; });
   }
+  /* a saved watch on this country that matches nothing on the map now says so in the list */
+  function wZero(w) {
+    if (w.cc !== CC) return "";
+    var c = null; try { c = wCount(w); } catch (e) {}
+    return c && c.all && !c.n ? '<br><span class="wqerr" data-w-zero>' + esc(wCountText(c)) + "</span>" : "";
+  }
   function wOpen(e) {
     if (e && e.preventDefault) e.preventDefault();
     wLoad();
@@ -9990,6 +10017,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
             "<li>Each word matches the start of a word in the title, text, original-language text or place, so bomb also finds bombing.</li>" +
             "<li>Draft Boolean builds a search from your description with OSAP's word rules, not an AI model. Check it before saving.</li></ul></details></fieldset>" +
         '<label>Severity <select id="w-sev" class="mini"><option value="1">Any severity</option><option value="2">Medium or high</option><option value="3">High only</option></select></label>' +
+        '<p id="w-count" class="obs" role="status"></p>' +
         '<p class="obs">Counts reports dated in the last ' + W_RECENT_DAYS + " days. What is already there when you save is noted, not announced; only later arrivals are hits.</p>" +
         (window.OSAP_PUSH ? '<label class="wpushnext"><input type="checkbox" id="w-pushnext"' + (lsGet("osap-w-pushnext", true) === false ? "" : " checked") + '> <span>Then set up alerts to this phone <span class="obs">(push alerts reach a closed app or a locked phone; Full plan)</span></span></label>' : "") +
         '<button type="submit" class="refresh primary">Save watch</button></form>' +
@@ -9997,7 +10025,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
         var cn = (CBY[w.cc] || {}).name || w.cc, nNew = hitsLoad().filter(function (h) { return h.w === w.id && !h.read; }).length;
         return '<div class="wrow"><div><b>' + esc(w.name) + "</b>" + (w.on === false ? ' <span class="chip">paused</span>' : "") + (nNew ? ' <span class="abadge new">' + nNew + " new</span>" : "") +
           '<div class="obs">' + esc(cn + " · " + (w.aoi ? w.aoi.label : w.area ? "drawn area" : "whole country") + " · " + (w.layers && w.layers.length ? w.layers.map(function (id) { return LBY[id] ? LBY[id].name : id; }).join(", ") : "any category") + " · " + lvlName(w.minSev) + (wWordsText(w) ? " · words: " + wWordsText(w) : "") + (w.conf === "ied" ? " · confirmed IED reports only" : "")) +
-          "<br>" + (w.checked ? "Last checked " + esc(window.OSAP_TIME.dualT(w.checked, { date: true })) : "Not checked yet") + "</div></div>" +
+          "<br>" + (w.checked ? "Last checked " + esc(window.OSAP_TIME.dualT(w.checked, { date: true })) : "Not checked yet") + wZero(w) + "</div></div>" +
           '<div class="wbtns">' + (w.area ? '<button type="button" class="refresh" data-w-show="' + esc(w.id) + '">Show</button>' : "") +
           '<button type="button" class="refresh" data-w-pause="' + esc(w.id) + '">' + (w.on === false ? "Resume" : "Pause") + "</button>" +
           '<button type="button" class="refresh" data-w-del="' + esc(w.id) + '">Delete</button></div></div>';
@@ -10083,9 +10111,17 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
       return { area: ao ? ao.pts : a && a.value === "drawn" && AREA ? AREA : a && a.value === "place" && WPLACE ? wPlaceArea() : null, layers: any.checked ? [] : Array.prototype.map.call(wEl.querySelectorAll('[name="w-cat"]:checked'), function (c) { return c.value; }),
         kw: words.kw || [], q: words.q || null, minSev: +wEl.querySelector("#w-sev").value || 1, conf: null };
     }
+    /* as the form changes: how many recent reports on this map the watch would match now, and a warning when there are none */
+    var wCountEl = wEl.querySelector("#w-count");
+    function wCountShow(words) {
+      if (words.err) { wCountEl.textContent = ""; return; }
+      var c = null; try { c = wCount(wFormWatch(words)); } catch (e) {}
+      wCountEl.innerHTML = !c ? "" : c.all && !c.n ? '<span class="wqerr">' + esc(wCountText(c)) + "</span>" : esc(wCountText(c));
+    }
     /* as the words change: say how they are read, and how many recent reports on this map the watch would match now */
     function wQcheck() {
       var v = wKwEl.value.trim(), words = wWordsOf();
+      wCountShow(words);
       if (!v) { wQmsg.innerHTML = ""; return; }
       if (words.err) { wQmsg.innerHTML = '<span class="wqerr">Check the search: ' + esc(words.err) + ".</span>"; return; }
       var n = 0; try { n = wMatches(wFormWatch(words)).length; } catch (e) {}
@@ -10094,6 +10130,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
     }
     function wQsoon() { clearTimeout(wQt); wQt = setTimeout(wQcheck, 250); }
     wKwEl.addEventListener("input", wQsoon);
+    wQsoon();
     wEl.querySelector("#wform").addEventListener("change", function (e) { if (e.target && e.target.id !== "w-qp") wQsoon(); });
     var wQp = wEl.querySelector("#w-qp");
     if (wQp) wQp.addEventListener("change", function () {
@@ -10248,7 +10285,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
   window.addEventListener("storage", function (e) { if (e.key === WH_KEY || e.key === W_KEY) wBadge(); });
   /* the push check (tools/push_watches.mjs) opens this page headless and asks it which reports a watch matches, so pushes and the
      in-app Watch follow the same rules; assets/osap-push.js adds Push to phone to the Watch dialog */
-  window.OSAP_WATCH = { country: CC, matches: function (w) { return wMatches({ area: w.area || null, layers: w.layers || [], kw: w.kw || [], q: w.q || null, minSev: w.minSev || 1, conf: w.conf || null }); }, words: wKwList,
+  window.OSAP_WATCH = { country: CC, count: function (w) { if (!w || w.cc !== CC) return null; var c = wCount(w); c.text = wCountText(c); return c; }, matches: function (w) { return wMatches({ area: w.area || null, layers: w.layers || [], kw: w.kw || [], q: w.q || null, minSev: w.minSev || 1, conf: w.conf || null }); }, words: wKwList,
     open: function () { wOpen(); }, list: function () { return wLoad(); }, countryName: cName,
     /* a new watch for words searched elsewhere (Search the news on Today, assets/osap-news.js, when it finds little or nothing):
        the whole country, any category, the words already in the Words box for the analyst to check and save. Nothing is saved

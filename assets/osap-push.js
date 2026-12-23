@@ -158,6 +158,11 @@
     return '<a href="' + NTFY + "/" + esc(t) + '" target="_blank" rel="noopener noreferrer">Open ' + esc(t) + " in ntfy</a>";
   }
 
+  /* a watch that matches none of this map's reports from the last week says so before it is sent: it may never push anything */
+  function zeroLine(w) {
+    var c = null; try { c = window.OSAP_WATCH.count && window.OSAP_WATCH.count(w); } catch (e) {}
+    return c && c.all && !c.n ? '<p class="wqerr" data-push-zero>' + esc(c.text) + "</p>" : "";
+  }
   /* the Push to phone panel, drawn inside the Watch dialog */
   function panel(id, note) {
     var w = byId(id), el = dlg(); if (!w || !el) return;
@@ -185,7 +190,7 @@
       '<span class="obs">(the web app alerts while its tab is open)</span></p>' +
       '<p>In ntfy tap <b>+</b> and enter <code class="pushtopic">' + esc(t) + '</code> <button type="button" class="refresh" data-push-copy>Copy</button><br>' + subLinks(t) +
       (WEB ? "" : ' · <button type="button" class="refresh" data-push-test>Send a test alert</button> <span class="obs" id="push-test-out"></span>') + "</p></details>" +
-      "<h3>2. Send this watch to OSAP</h3>" +
+      "<h3>2. Send this watch to OSAP</h3>" + zeroLine(w) +
       '<p><label><input type="checkbox" data-push-brief' + (inBrief(id) ? " checked" : "") + "> In my morning brief</label> " +
       '<span class="obs">Once a day, from 0600 your time, one alert sums up the countries your push watches are on: what matched in the last 24 hours' +
       (LIM && LIM.plan === "full" ? ", with the top line of OSAP's daily summary" : "") + ".</span></p>" +
