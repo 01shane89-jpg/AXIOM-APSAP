@@ -1,8 +1,16 @@
 name: Paid-plan key check
 # Says whether the Actions secret OSAP_TIER_KEY is there and is the private half of tools/tier-key.json, before any paid file is
-# sealed (tools/seal_tier.mjs --verify). Prints only the fingerprint of the public half. Run by hand from the Actions tab.
+# sealed (tools/seal_tier.mjs --verify). Prints only the fingerprint of the public half. Run by hand from the Actions tab, and on
+# every pull request that changes the key or what is sealed, so files are never sealed for a key the jobs do not hold.
 on:
   workflow_dispatch:
+  pull_request:
+    paths:
+      - tools/tier-key.json
+      - tools/tiers.mjs
+      - tools/seal_tier.mjs
+      - tools/tier_read.mjs
+      - .github/workflows/tier-key-check.yml
 
 permissions:
   contents: read
