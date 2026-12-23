@@ -71,6 +71,9 @@ async function desktop() {
   await p.waitForTimeout(1200);
   const sum = await p.evaluate(() => document.getElementById("vr-sum").innerText);
   ok(/not reviewed/.test(sum) && !/Reporting is rising/.test(sum), "Summarize names automatic headlines as not reviewed and claims no rise from a list that keeps only the newest" + (/not reviewed/.test(sum) && !/rising/.test(sum) ? "" : ": " + sum.slice(0, 700)));
+  /* the first draft ticks only as many stories as one page holds. The tab's own automatic headlines come from the live data files, so on a
+     busy news day they pushed the planted stories off the page: keep the newest 3, so the result does not depend on the day's news */
+  await p.evaluate(() => { const a = window.TSAP.areaApi.records(); a.filter((r) => r.lf && r.layer === "scam").sort((x, y) => (x.ts < y.ts ? 1 : -1)).slice(3).forEach((r) => a.splice(a.indexOf(r), 1)); });
   const before = await p.evaluate(() => JSON.stringify(window.TSAP.areaApi.records().map((r) => [r.id, r.title, r.type])));
   await p.click('#vr [data-vr="sit"]'); await draft(p);
   const d = await p.evaluate(() => { const x = window.OSAP_RB.current(), t = document.querySelector(".dsprev").innerText; return { tpl: x.tpl, ds: x.ds, t, h: document.querySelector(".dsprev article").offsetHeight, xss: window.__xss, imgs: document.querySelectorAll(".dsprev img, .dslist img").length, sec: [...document.querySelectorAll(".dsprev h2")].map((h) => h.textContent), call: document.querySelectorAll(".dsprev svg.dsmap").length }; });
