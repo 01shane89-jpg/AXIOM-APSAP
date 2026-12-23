@@ -222,6 +222,9 @@ const tapLos = (p, ll) => p.evaluate((ll) => window.OSAP_TERRAIN_ANALYSIS.losTo(
   /* Measure: Profile shows for a line, gives A to B for two points and the path profile for three */
   await p.evaluate(() => window.OSAP_TERRAIN_ANALYSIS.close());
   await p.evaluate((pts) => { window.OSAP_MEASURE.on(true); window.OSAP_MEASURE.set(pts, false); }, [west, east]); await p.waitForTimeout(200);
+  /* the Measure box opens small on a wide screen: Profile is under Details */
+  const details = () => p.click('#meas-card [data-mo][aria-expanded="false"]');
+  await details();
   ok(await p.evaluate(() => !!document.querySelector('#meas-card [data-m="profile"]')), "measure: a two-point line has a Profile button");
   await p.click('#meas-card [data-m="profile"]');
   await p.waitForFunction(() => { const s = window.OSAP_TERRAIN_ANALYSIS.state(); return !s.busy && (s.line.result || s.err); }, null, { timeout: 30000 });
@@ -229,6 +232,7 @@ const tapLos = (p, ll) => p.evaluate((ll) => window.OSAP_TERRAIN_ANALYSIS.losTo(
   ok(st.line.result && st.line.result.los === "BLOCKED" && Math.abs(st.line.result.total_m - 7040) < 120, "measure: Profile on two points is the line of sight A to B (" + (st.line.result && st.line.result.los + ", " + Math.round(st.line.result.total_m) + " m") + ")");
   await p.evaluate(() => window.OSAP_TERRAIN_ANALYSIS.close());
   await p.evaluate((pts) => { window.OSAP_MEASURE.on(true); window.OSAP_MEASURE.set(pts, false); }, [west, C0, east]); await p.waitForTimeout(200);
+  if (await p.$('#meas-card [data-mo][aria-expanded="false"]')) await details();
   await p.click('#meas-card [data-m="profile"]');
   await p.waitForFunction(() => { const s = window.OSAP_TERRAIN_ANALYSIS.state(); return !s.busy && (s.line.result || s.err); }, null, { timeout: 30000 });
   st = await p.evaluate(() => window.OSAP_TERRAIN_ANALYSIS.state());

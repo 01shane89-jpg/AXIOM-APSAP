@@ -131,6 +131,7 @@
       ul(["Tap " + b("Measure") + ", then tap the map to add numbered points. Drag a point to move it.",
         "Each leg shows its distance and true bearing. Tap point 1 again (with 3 or more points) to close the shape and get its area.",
         "On a phone the card is a bar at the bottom: tap the unit to change it, " + b("↶") + " to undo, " + b("▴") + " for the full card, " + b("×") + " to close.",
+        "On a computer or tablet the box starts small. Drag it by its top row to move it off your line, and press " + b("Details") + " for the full card.",
         "The full card lists every leg (true, magnetic and back bearing), every point's grid, and units km, mi, nm or mils.",
         b("Plan route") + " sends the points to Route. " + b("Profile") + " shows the ground between the points (see Terrain analysis)."]) },
 
