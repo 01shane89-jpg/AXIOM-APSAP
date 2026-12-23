@@ -130,7 +130,9 @@ tests/signin_first_smoke.mjs */(function () {
     show: function (cc, what, name) { el.hidden = false; el.classList.remove("gone"); label(); if (fill) { shown = 0; fill.style.transition = "none"; fill.style.transform = "scaleX(0)"; } want = false; leaving = true; clearTimeout(timer); timer = setTimeout(function () { leaving = false; lift(true); }, 20000); }
   };
   /* never leave the page covered if something fails while it builds */
-  timer = setTimeout(function () { lift(true); }, 15000);
+  /* a new device that signing in has just turned sync on for (assets/osap-sync.js joinFirst) waits for the relays too */
+  var joining = false; try { joining = sessionStorage.getItem("osap-sync-join") === "1"; } catch (e) {}
+  timer = setTimeout(function () { lift(true); }, joining ? 30000 : 15000);
   if (first && document.readyState !== "complete") { var letGo = window.OSAP_BOOT.hold(); window.addEventListener("load", function () { setTimeout(letGo, 150); }); }
 })();
 </script>
