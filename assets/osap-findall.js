@@ -151,7 +151,7 @@
     /* installing OSAP as an app on this device (assets/osap-install.js) */
     if (W.OSAP_INSTALL && !W.OSAP_INSTALL.installed()) add("install", "Install OSAP as an app", "Its own icon and window, works offline", function () { W.OSAP_INSTALL.open(); });
     if (W.OSAP_GUIDE) add("guide", "User guide", "How to use OSAP, offline and printable", function () { W.OSAP_GUIDE.open(); });
-    if (W.OSAP_LOCK) add("lock", "Hidden areas", "Settings", function () { W.OSAP_LOCK.open(); });
+    if (W.OSAP_LOCK && W.OSAP_LOCK.list().length) add("lock", "Hidden areas", "Settings", function () { W.OSAP_LOCK.open(); });
     if (T && T.on && T.on()) add("plan", "Plan and sign-in", "Your plan, sign in or out", function () { T.open(); });
     if (W.OSAP_REVIEWS && W.OSAP_REVIEWS.on()) add("reviews", "Reviews", "Read reviews of OSAP, or leave one", function () { W.OSAP_REVIEWS.open(); });
     if (W.OSAP_COMMISSION && W.OSAP_COMMISSION.on()) add("commission", "Commission a report", "Send your questions on one claim for review", function () { W.OSAP_COMMISSION.open(); });
