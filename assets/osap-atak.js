@@ -387,12 +387,12 @@
   });
   /* Search places lives in assets/osap-search.js, run the first time the magnifying glass is pressed */
   var srchLoading = false;
-  /* its file (about 7 KB) is fetched ahead in an idle moment, not run, so the first press does not wait on the network behind the
-     page's own late downloads (weekly speed run 23 Dec 2026) */
-  (W.requestIdleCallback || setTimeout)(function () {
-    if (W.OSAP_SEARCH) return;
-    var l = D.createElement("link"); l.rel = "preload"; l.as = "script"; l.href = "assets/osap-search.js"; D.head.appendChild(l);
-  });
+  /* its file (about 7 KB) is fetched ahead at low priority, not run, so the first press does not wait on the network. Asked for
+     now, not in an idle moment: on a phone the first idle moment comes seconds later, just as people start to tap (weekly speed
+     run 23 Dec 2026) */
+  (function () {
+    var l = D.createElement("link"); l.rel = "preload"; l.as = "script"; l.href = "assets/osap-search.js"; l.fetchPriority = "low"; D.head.appendChild(l);
+  })();
   function search() {
     var S = W.OSAP_SEARCH;
     if (S) { if (S.isOpen()) S.close(); else S.open(); return; }
