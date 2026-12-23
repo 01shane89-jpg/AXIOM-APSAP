@@ -50,6 +50,8 @@ tests/draw_planning_smoke.mjs
 tests/area_report_smoke.mjs
 # the report builder: map snip with its sources, SITREP, QC check before export (assets/osap-rb.js)
 tests/report_builder_smoke.mjs
+# Make sitrep on a data set tab: one page from its reports and map, researched records apart from headlines, nothing owner-only (assets/osap-dssit.js)
+tests/dataset_sitrep_smoke.mjs
 # sold version: no tile.openstreetmap.org or Esri request once assets/osap-sold.js says true
 tests/sold_mode_smoke.mjs
 # the Esri maps the site's key can use: folded under one "Esri maps" line, English style with the key, 512 px stand-in (index.html ESRI_GROUPS)
@@ -63,6 +65,8 @@ tests/story_dedup_smoke.mjs
 # a self-updating issue data set (Thailand scam compounds): reports apart from the researched record, empty periods, failed checks
 tests/issue_sets_smoke.mjs
 tests/share_link_smoke.mjs
+# a shared link opened signed out shows the story's headline and its original above the sign-in form, and opens the story after signing in
+tests/shared_signedout_smoke.mjs
 # incident summaries drafted by the model on the runner shown in full on key-event rows (data/live/evsum_ai.js)
 tests/evsum_ai_smoke.mjs
 # report digests reach the Report card, tagged AI generated, shown as text

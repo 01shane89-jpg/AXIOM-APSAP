@@ -403,7 +403,7 @@
     var h = '<div class="cbox">' + (wall ? '<div class="trbrand"><img src="assets/logo-cover.webp" alt=""><span>AXIOM OSAP</span></div>' : "") + '<div class="chead"><h2 id="tr-h">' + title + "</h2>" + (stay ? "" : '<button type="button" class="x" aria-label="Close">&times;</button>') + "</div>" +
       '<p class="trmsg" role="status"' + (UI.msg ? "" : " hidden") + ">" + esc(UI.msg) + "</p>";
     /* the first screen a new visitor sees: what OSAP is, then what an account costs (early access: Full free, tools/owner.mjs) */
-    if (wall && (UI.mode === "signin" || UI.mode === "signup")) h += (askedPlan() || '<p class="trpitch">See beyond the headlines. Every report in OSAP links back to its source, on one map of every country.</p>') +
+    if (wall && (UI.mode === "signin" || UI.mode === "signup")) h += '<div id="tr-shared"></div>' + (askedPlan() || '<p class="trpitch">See beyond the headlines. Every report in OSAP links back to its source, on one map of every country.</p>') +
       (CFG.early ? '<p class="trsoon" role="note"><b>Early access: Full is free for every account until paid plans open.</b> No card needed.</p>' : "") +
       (UI.mode === "signin" ? "<p>Sign in, or create a free account with your email.</p>" : "");
     if (terms) {
@@ -491,8 +491,9 @@
     h += '<p class="trlegal"><a href="terms.html" target="_blank" rel="noopener noreferrer">Terms</a> · <a href="privacy.html" target="_blank" rel="noopener noreferrer">Privacy</a> · <a href="refunds.html" target="_blank" rel="noopener noreferrer">Refunds</a></p>';
     BOX.className = wall ? "trwall" : "";
     BOX.innerHTML = h + "</div>";
+    if (wall && W.OSAP_SHARED) W.OSAP_SHARED.wall(BOX.querySelector("#tr-shared")); /* the story a shared link names */
     if (wall && W.OSAP_REVIEWS) W.OSAP_REVIEWS.wall(BOX.querySelector("#tr-reviews"));
-    var f = BOX.querySelector("input:not([hidden])"); if (f && UI.mode !== "plans") { if (f.value && UI.mode !== "newpw") f = BOX.querySelector('input[type="password"]') || f; f.focus(); }
+    var f = BOX.querySelector("input:not([hidden])"); if (f && UI.mode !== "plans") { if (f.value && UI.mode !== "newpw") f = BOX.querySelector('input[type="password"]') || f; f.focus({ preventScroll: !!BOX.querySelector(".shcard") }); /* a shared story above the form stays in view */ }
   }
   /* on the sign-in screen, for someone who came by a plan link: what they came for, before the form asks who they are. The
      price is the one the server gives (CFG.rules, tools/tiers.mjs), so it can never differ from the plans sheet. */
@@ -1471,17 +1472,31 @@
     }
   }
   /* links in Identity's emails come back with a token in the address: confirm the account, or set a new password */
+  /* the page started for one account and an email link then signed in another (owner 2026-12-23: a new Free account opened
+     its confirmation link in a browser where a staff account was signed in, and kept that account's QA button). The page is
+     started again for the new account, so nothing set up for the first one (QA button, owner tools, locked layers) stays. */
+  var K_SWITCHED = "osap-email-switched";
   function fromEmail() {
+    var sw = sGet(K_SWITCHED); sSet(K_SWITCHED, null);
     var m = EMAIL_LINK; EMAIL_LINK = null;
-    if (!m) return Promise.resolve(false);
-    var rec = m[1] === "recovery";
+    if (!m) {
+      if (sw === "signup" && CFG && CFG.signedIn) { open("plans", "Email confirmed. You are signed in."); return Promise.resolve(true); }
+      return Promise.resolve(false);
+    }
+    var rec = m[1] === "recovery", was = CFG && CFG.signedIn ? String(CFG.email || "") : "";
     return jsonPost("/verify", { token: decodeURIComponent(m[2]), type: rec ? "recovery" : "signup" }).then(function (t) {
       if (!keep(t)) throw new Error("no token");
       markSignIn();
       if (!rec && isWall()) { firstOpen(); location.reload(); return true; }
       /* a reset link signs in for one purpose: the new password. Kept for this tab, so a reload asks again. */
       if (rec) { UI.recover = true; sSet(K_NEWPW, "1"); }
-      return refreshPlan().catch(function () {}).then(function () { if (rec) open("newpw"); else open("plans", "Email confirmed. You are signed in."); return true; });
+      return refreshPlan().catch(function () {}).then(function () {
+        if (was && !(CFG && CFG.signedIn && String(CFG.email || "") === was)) {
+          sSet(K_SWITCHED, rec ? "recovery" : "signup"); UI.busy = true; firstOpen();
+          if (W.OSAP_BOOT) W.OSAP_BOOT.show(); location.reload(); return true;
+        }
+        if (rec) open("newpw"); else open("plans", "Email confirmed. You are signed in."); return true;
+      });
     }, function (err) {
       var why = err && err.status === 0 ? err.message : rec ? "That reset link has expired or was already used. Type your email, then choose Forgot password for a new one."
         : "That confirmation link has expired or was already used. If you confirmed already, sign in.";
