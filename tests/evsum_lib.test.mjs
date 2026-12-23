@@ -1,6 +1,6 @@
 // Unit test of the figure, name and death checks on event-summary drafts (tools/evsum_lib.mjs): a draft may only give figures its reports give.
 // Run: node tests/evsum_lib.test.mjs
-import { unsupportedFigures, unsupportedNames, unsupportedDeaths, normCites, figureContext, flashpointTerms, termsRegex, countryWord } from "../tools/evsum_lib.mjs";
+import { unsupportedFigures, unsupportedNames, unsupportedDeaths, normCites, figureContext, flashpointTerms, termsRegex, flashpointMentions, mentionLine, countryWord } from "../tools/evsum_lib.mjs";
 let fails = 0;
 function ok(c, m) { console.log((c ? "PASS " : "FAIL ") + m); if (!c) fails++; }
 const input = [
@@ -61,6 +61,17 @@ ok(unsupportedFigures(draft("Outlets reported on October 8 [1]."), [{ n: 1, time
   ok(termsRegex([]) === null, "no terms: no regex");
   ok(eq(flashpointTerms("Gaza Strip"), ["Gaza"]) && termsRegex(["Gaza"]).test("IDF strike in Gaza City"), "Gaza Strip still matches 'Gaza' alone ('Strip' is generic)");
   ok(termsRegex(flashpointTerms("Government–SDF line (Aleppo to Deir ez-Zor)")).test("Gas pipeline explosion in Deir Ezzor"), "a name's inner hyphen is optional: Deir Ezzor");
+}
+/* ---------- flashpoint mention counts (23 Dec 2026: Yala read 2 reports in 30 days, counted over the newest 30 reports only) ---------- */
+{
+  const fp = [{ name: "Bannang Sata and Than To (Yala)", level: "active", last_reported: "2026-09-19" }, { name: "Strait of Hormuz", level: "latent" }];
+  const reports = Array.from({ length: 60 }, (_, i) => ({ title: i % 4 ? "Border fence talks" : "Rangers hurt in Yala", text: "", ts: `2026-12-${String(1 + (i % 22)).padStart(2, "0")}T0${i % 10}:00` }));
+  const m = flashpointMentions(fp, reports);
+  ok(m.length === 1 && m[0].hits.length === 15, "every report of the window is counted, not a sample");
+  ok(m[0].hits.every((r, i, a) => !i || a[i - 1].ts >= r.ts), "newest first");
+  const line = mentionLine(m[0], 30);
+  ok(line === "15 reports in the past 30 days mention \u201cyala\u201d, the newest on " + m[0].hits[0].ts.slice(0, 10) + ". Curated level: active; the curated notes' latest incident is 2026-09-19.", "the line tells the newest report from the curated notes' date: " + line);
+  ok(/^1 report in the past 30 days mentions \u201chormuz\u201d, on 2026-12-02\. Curated level: latent\.$/.test(mentionLine(flashpointMentions(fp, [{ title: "Hormuz traffic", ts: "2026-12-02T01:00" }])[0], 30)), "one report, no curated date");
 }
 if (fails) { console.log(fails + " failed"); process.exit(1); }
 console.log("all passed");

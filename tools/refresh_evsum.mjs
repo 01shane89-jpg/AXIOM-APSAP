@@ -22,7 +22,7 @@ import path from "node:path";
 import crypto from "node:crypto";
 import { createRequire } from "node:module";
 import { gateway, parseJsonReply } from "./ai_gateway.mjs";
-import { unsupportedFigures, unsupportedNames, unsupportedDeaths, normCites, figureContext, flashpointTerms, termsRegex } from "./evsum_lib.mjs";
+import { unsupportedFigures, unsupportedNames, unsupportedDeaths, normCites, figureContext, flashpointMentions, mentionLine } from "./evsum_lib.mjs";
 
 const OUT = "data/live/evsum.js", OUT_AI = "data/live/evsum_ai.js", PROMPT_V = "evsum/2";
 const AI_ONLY = !!process.env.EVSUM_AI_ONLY, AI_PER_RUN = +(process.env.EVSUM_AI_PER_RUN || 40), AI_BUDGET_MS = +(process.env.EVSUM_AI_BUDGET_MIN || 45) * 60e3,
@@ -379,7 +379,8 @@ const oldW = (() => { try { const t = fs.readFileSync(WOUT, "utf8"); return JSON
 const ucdp = loadWin("data/live/ucdp.js", "ASAP_UCDP");
 const STRONG = /\b(attack\w*|clash\w*|fighting|militar\w*|troops?|soldiers?|army|armed|militants?|insurgen\w*|rebels?|separatists?|jihadi\w*|missiles?|drone strikes?|airstrikes?|air strikes?|shelling|artillery|bomb\w*|explosions?|ied|ambush\w*|gunmen|gunfire|shot dead|killed|ceasefire|truce|offensive|warships?|coast guard|incursions?|hostages?|kidnap\w*|displaced|refugees?|coup|junta|curfew|martial law|border (clash|dispute|tension|closure)\w*)\b/i;
 const SEC_LAYERS = /^(insurgency|border|conflict|security|military|maritime|terror|unrest)/;
-function watchInputs(cc) {
+// all: every report of the window, for counting mentions; otherwise the WATCH_INPUTS most conflict-related ones, for the model and the list
+function watchInputs(cc, all) {
   const cut = Date.now() - WATCH_DAYS * 864e5, seen = new Set(), out = [];
   const add = (r, score) => { const k = (r.url || r.title).toLowerCase(); if (!r.title || seen.has(k)) return; seen.add(k); r.score = score; out.push(r); };
   (recent[cc] || []).forEach((r) => {
@@ -394,7 +395,7 @@ function watchInputs(cc) {
   const uc = loadWin(`data/live/ucdp/${cc}.js`, "ASAP_UCDP_CC");
   ((uc && uc.items) || (ucdp && ucdp.items) || []).filter((u) => (u.ccs || []).includes(cc) && Date.parse(u.date) >= cut).slice(-8)
     .forEach((u) => add({ source: "UCDP candidate events (Uppsala)", title: `${u.type} violence ${u.where}${u.adm1 ? ", " + u.adm1 : ""}: ${u.best} deaths (best estimate)`, text: u.headline || "", url: ucdp.src || "", ts: u.date }, 3));
-  return out.sort((a, b) => b.score - a.score || String(b.ts).localeCompare(String(a.ts))).slice(0, WATCH_INPUTS)
+  return out.sort((a, b) => b.score - a.score || String(b.ts).localeCompare(String(a.ts))).slice(0, all ? out.length : WATCH_INPUTS)
     .sort((a, b) => String(b.ts).localeCompare(String(a.ts)));
 }
 const WSYSTEM = [
@@ -463,22 +464,21 @@ for (const cc of due) {
 }
 // Plain lists (no AI) for every conflict country without an AI list: the curated flashpoints that recent reports mention, with
 // those reports, and the latest conflict-related reports. Nothing is inferred; rebuilt on every run because it costs nothing.
-// flashpoint name words (tools/evsum_lib.mjs flashpointTerms): place names, never generic, prefix or country words
-function plainWatch(cc, D, reps) {
+// flashpoint name words (tools/evsum_lib.mjs flashpointTerms, flashpointMentions): place names, never generic, prefix or country words
+// reps: the numbered list the reader sees; all: every report of the window, which the mention counts are made from. (The counts were
+// made from reps until 23 Dec 2026: on a busy country its 30 reports cover less than a day, so Yala read "2 reports in the past 30
+// days" the day after attacks there.) Each flashpoint's newest reports join the list, so its numbers open onto them.
+function plainWatch(cc, D, reps, all) {
   const fps = (D.flashpoints || []).slice(0, 30), LV = { active: 3, elevated: 2, latent: 1 };
-  const items = fps.map((f, fi) => {
-    const terms = flashpointTerms(f.name), re = termsRegex(terms);
-    const hits = re ? reps.map((r, i) => (re.test(r.title + " " + (r.text || "")) ? i + 1 : 0)).filter(Boolean) : [];
-    const found = re ? [...new Set(reps.flatMap((r) => (String(r.title + " " + (r.text || "")).match(new RegExp(re.source, "gi")) || []).map((x) => x.toLowerCase())))] : [];
-    return { f, fi, hits, found };
-  }).filter((x) => x.hits.length).sort((a, b) => b.hits.length - a.hits.length || (LV[b.f.level] || 0) - (LV[a.f.level] || 0)).slice(0, 6)
+  const refs = reps.slice(), at = (r) => { let k = refs.indexOf(r); if (k < 0) k = refs.push(r) - 1; return k + 1; };
+  const items = flashpointMentions(fps, all)
+    .sort((a, b) => b.hits.length - a.hits.length || (LV[b.f.level] || 0) - (LV[a.f.level] || 0)).slice(0, 6)
     .map((x) => ({ title: clean(x.f.name, 120), where: clean(x.f.zone, 160), kind: "flashpoint", method: "extract",
-      why: `${x.hits.length} report${x.hits.length === 1 ? "" : "s"} in the past ${WATCH_DAYS} days ${x.hits.length === 1 ? "mentions" : "mention"} ${x.found.slice(0, 4).map((w) => "“" + w + "”").join(", ")}. Curated level: ${x.f.level}` +
-        (x.f.last_reported ? `, last reported ${x.f.last_reported}` : "") + ".", watch: [], reports: x.hits.slice(0, 8), flashpoints: [x.fi + 1] }));
-  return { cc, name: D.name, made: stamp, method: "extract", prompt: "plainwatch/1", empty: !reps.length,
+      why: mentionLine(x, WATCH_DAYS), watch: [], reports: x.hits.slice(0, 8).map(at), flashpoints: [x.fi + 1] }));
+  return { cc, name: D.name, made: stamp, method: "extract", prompt: "plainwatch/2", empty: !reps.length,
     note: reps.length ? "Matched by place and name words only, so a report may mention a place for another reason." : "Too little recent reporting in OSAP for this country.",
     items, latest: reps.map((r, i) => ({ i, s: r.score || 0, ts: String(r.ts) })).sort((a, b) => b.s - a.s || b.ts.localeCompare(a.ts)).slice(0, 6).map((x) => x.i + 1),
-    refs: reps.map((r, i) => ({ n: i + 1, source: r.source, title: clean(r.title, 240), url: /^https?:\/\//.test(r.url) ? r.url : "", ts: r.ts })),
+    refs: refs.map((r, i) => ({ n: i + 1, source: r.source, title: clean(r.title, 240), url: /^https?:\/\//.test(r.url) ? r.url : "", ts: r.ts })),
     fps: fps.map((f, i) => ({ n: i + 1, id: f.id, name: f.name, level: f.level, lat: f.lat, lon: f.lon })) };
 }
 let wPlain = 0;
@@ -486,7 +486,7 @@ for (const cc of TERR) {
   if (areas[cc] && areas[cc].method !== "extract" && !areas[cc].empty) continue;
   if (!recent[cc] && areas[cc]) continue; // not scanned this run: keep the last list
   const T = loadWin(`data/terrain/${cc}.js`, "OSAP_TERRAIN"), D = T && T[cc]; if (!D) continue;
-  areas[cc] = plainWatch(cc, D, watchInputs(cc)); wPlain++;
+  areas[cc] = plainWatch(cc, D, watchInputs(cc), watchInputs(cc, true)); wPlain++;
 }
 res.day = day;
 fs.writeFileSync(OUT, "window.OSAP_EVSUM=" + JSON.stringify(res) + ";\n");
