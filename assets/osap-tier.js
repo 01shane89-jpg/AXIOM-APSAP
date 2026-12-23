@@ -1472,17 +1472,31 @@
     }
   }
   /* links in Identity's emails come back with a token in the address: confirm the account, or set a new password */
+  /* the page started for one account and an email link then signed in another (owner 2026-12-23: a new Free account opened
+     its confirmation link in a browser where a staff account was signed in, and kept that account's QA button). The page is
+     started again for the new account, so nothing set up for the first one (QA button, owner tools, locked layers) stays. */
+  var K_SWITCHED = "osap-email-switched";
   function fromEmail() {
+    var sw = sGet(K_SWITCHED); sSet(K_SWITCHED, null);
     var m = EMAIL_LINK; EMAIL_LINK = null;
-    if (!m) return Promise.resolve(false);
-    var rec = m[1] === "recovery";
+    if (!m) {
+      if (sw === "signup" && CFG && CFG.signedIn) { open("plans", "Email confirmed. You are signed in."); return Promise.resolve(true); }
+      return Promise.resolve(false);
+    }
+    var rec = m[1] === "recovery", was = CFG && CFG.signedIn ? String(CFG.email || "") : "";
     return jsonPost("/verify", { token: decodeURIComponent(m[2]), type: rec ? "recovery" : "signup" }).then(function (t) {
       if (!keep(t)) throw new Error("no token");
       markSignIn();
       if (!rec && isWall()) { firstOpen(); location.reload(); return true; }
       /* a reset link signs in for one purpose: the new password. Kept for this tab, so a reload asks again. */
       if (rec) { UI.recover = true; sSet(K_NEWPW, "1"); }
-      return refreshPlan().catch(function () {}).then(function () { if (rec) open("newpw"); else open("plans", "Email confirmed. You are signed in."); return true; });
+      return refreshPlan().catch(function () {}).then(function () {
+        if (was && !(CFG && CFG.signedIn && String(CFG.email || "") === was)) {
+          sSet(K_SWITCHED, rec ? "recovery" : "signup"); UI.busy = true; firstOpen();
+          if (W.OSAP_BOOT) W.OSAP_BOOT.show(); location.reload(); return true;
+        }
+        if (rec) open("newpw"); else open("plans", "Email confirmed. You are signed in."); return true;
+      });
     }, function (err) {
       var why = err && err.status === 0 ? err.message : rec ? "That reset link has expired or was already used. Type your email, then choose Forgot password for a new one."
         : "That confirmation link has expired or was already used. If you confirmed already, sign in.";

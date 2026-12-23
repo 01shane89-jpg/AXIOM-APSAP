@@ -1,5 +1,7 @@
 import json, sys, collections
-cc = sys.argv[1]; name = sys.argv[2]
+# Usage: python3 tools/build_country.py <cc> <Name> [<layer> <asof>] | python3 tools/write_layers.py
+# With a layer and the date it was researched, only that layer is built, so the country's other layers keep their own "Collected" date.
+cc = sys.argv[1]; name = sys.argv[2]; only, asof = (sys.argv[3:5] if len(sys.argv) > 4 else (None, "2026-09-26"))
 ev = json.load(open(f"source/countries/{cc}.json"))
 BASE = {l: json.load(open(f"source/thailand/{l}.cfg.json")) for l in ["insurgency","crime","scam","aml","weather","infra","transport","safety","health"]}
 BASE["flood"] = {"color": "--rain", "kinds": {
@@ -67,6 +69,7 @@ for e in ev:
   by[e["layer"]].append(e)
 out = []
 for lid, es in by.items():
+  if only and lid != only: continue
   B = BASE[lid]; kinds = json.loads(json.dumps(B["kinds"]))
   if "other" not in kinds: kinds["other"] = {"label": "Other", "color": "--muted", "sev": 1, "counted": True}
   for k in kinds.values(): k.setdefault("counted", not k.get("violent"))
@@ -74,7 +77,7 @@ for lid, es in by.items():
   kc = collections.Counter(e["kind"] if e["kind"] in kinds else "other" for e in es)
   top = [k for k, _ in kc.most_common() if k not in ("other", "statistics")][:3]
   srcs = collections.Counter(e["srcname"] for e in es)
-  cfg = {"asof": "2026-09-26", "color": COL.get(lid, B.get("color", "--muted")),
+  cfg = {"asof": asof, "color": COL.get(lid, B.get("color", "--muted")),
     "srcline": "Sourced reporting · " + ", ".join(s for s, _ in srcs.most_common(3)),
     "bounds": BOUNDS[cc], "unit": "records", "unitShort": "Records",
     "chartTitle": "Records by month", "chartSub": "Records in this layer by month. Hover a bar for deaths.",
