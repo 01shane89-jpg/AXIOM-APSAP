@@ -1070,7 +1070,7 @@ html.phone .leaflet-control-attribution{font-size:9px;line-height:1.3}
       <div class="ctl"><input type="checkbox" id="lyr-gauge" checked><label for="lyr-gauge">Live river gauges<span class="hint">Telemetry stations, hourly</span></label></div>
       <div class="ctl sub2" style="padding-left:24px"><input type="checkbox" id="lyr-allg"><label for="lyr-allg" style="font-size:12px">Include gauges well below bank</label></div>
       <div class="ctl"><input type="checkbox" id="lyr-rain" checked><label for="lyr-rain">Rain in the last 24 h<span class="hint">Stations above 60 mm</span></label></div>
-      <div class="ctl"><input type="checkbox" id="lyr-flood" checked><label for="lyr-flood">Satellite water detection<span class="hint">NASA MODIS, 3-day composite</span></label></div>
+      <div class="ctl"><input type="checkbox" id="lyr-flood" checked><label for="lyr-flood">Satellite water detection<span class="hint">NASA VIIRS, 3-day composite (MODIS before 24 Jun 2025)</span></label></div>
       <div class="seg" role="group" aria-label="Satellite composite date">
         <button type="button" id="fd1" aria-pressed="true">to yesterday</button>
         <button type="button" id="fd2" aria-pressed="false">a day earlier</button>
@@ -1097,10 +1097,9 @@ html.phone .leaflet-control-attribution{font-size:9px;line-height:1.3}
       <div class="lg msyml"><span class="msw" data-sym="i_watert"><span class="sw" style="background:var(--util);border-radius:3px"></span></span><div>Water works in the flood footprint</div></div>
       <div class="lg"><span class="sw" style="background:var(--over);opacity:.45"></span><div>Subdistrict by an overflowing gauge</div></div>
       <div class="lg"><span class="sw" style="background:var(--sat-water);opacity:.45"></span><div>Subdistrict with satellite-seen water</div></div>
-      <div class="lg" style="margin-top:8px"><span class="sw" style="background:#FA1E24"></span><div>Flood (MODIS)<span class="d">Water where the sensor does not normally see any</span></div></div>
-      <div class="lg"><span class="sw" style="background:#FFFF00"></span><div>Recurring flood</div></div>
-      <div class="lg"><span class="sw" style="background:#32D2F5"></span><div>Surface water</div></div>
-      <div class="lg"><span class="sw" style="background:#AFAFAF;opacity:.35"></span><div>No clear view<span class="d">Cloud covered the whole 3-day window</span></div></div>
+      <div class="lg" style="margin-top:8px"><span class="sw" style="background:#FF1744"></span><div>Flood (satellite)<span class="d">Water where the sensor does not normally see any</span></div></div>
+      <div class="lg"><span class="sw" style="background:#FFA600;opacity:.7"></span><div>Seasonal flood<span class="d">NASA calls this recurring flood</span></div></div>
+      <div class="lg"><span class="sw" style="background:#969696;opacity:.35"></span><div>No clear view<span class="d">Cloud covered the whole 3-day window</span></div></div>
     </div>
 
     <div class="sec">
@@ -1152,7 +1151,7 @@ html.phone .leaflet-control-attribution{font-size:9px;line-height:1.3}
       <ul class="src">
         <li><a href="https://www.thaiwater.net/" target="_blank" rel="noopener noreferrer">thaiwater.net &mdash; national water-level, rainfall and warning feeds (HII)</a></li>
         <li><a href="https://gistdaportal.gistda.or.th/arcgis/rest/services/app/admin_poly/MapServer" target="_blank" rel="noopener noreferrer">GISTDA subdistrict boundaries with household and population counts</a></li>
-        <li><a href="https://worldview.earthdata.nasa.gov/?l=MODIS_Combined_Flood_3-Day" target="_blank" rel="noopener noreferrer">NASA LANCE MCDWD flood product</a></li>
+        <li><a href="https://worldview.earthdata.nasa.gov/?l=VIIRS_Combined_Flood_3-Day" target="_blank" rel="noopener noreferrer">NASA LANCE VIIRS flood product (VCDWD)</a></li>
         <li><a href="https://openfreemap.org/" target="_blank" rel="noopener noreferrer">OpenFreeMap basemap (OpenStreetMap data)</a></li>
         <li><a href="https://www.nationthailand.com/news/general/40071481" target="_blank" rel="noopener noreferrer">Sri Racha evacuation and Pattaya port closure, 25 Sep</a></li>
         <li><a href="https://www.nationthailand.com/news/general/40071476" target="_blank" rel="noopener noreferrer">ONWR water situation and eastern watch, 25 Sep</a></li>
@@ -2164,7 +2163,7 @@ if (window.OSAP_SYM) Array.prototype.forEach.call(document.querySelectorAll("[da
   map.createPane("fldhpane"); map.getPane("fldhpane").style.zIndex = 425; map.getPane("fldhpane").style.pointerEvents = "none";
   /* Both flood sources are re-coloured in the browser (both hosts send Access-Control-Allow-Origin: *), checked on 2026-10-05 from a
      runner (tools/probe_flood.sh). As published they swamped the map:
-     - NASA MODIS flood (MCDWD) paints "insufficient data" (cloud over all 3 days) solid grey #AFAFAF; over central Thailand that was
+     - NASA flood map (VIIRS VCDWD, and MODIS MCDWD before it: same colors, checked 2026-12-23) paints "insufficient data" (cloud over all 3 days) solid grey #AFAFAF; over central Thailand that was
        61 to 95% of every tile, so at 60% the whole country went grey and the real flood pixels (well under 1%) were lost in it.
        Kept: flood (#FA1E24) strong red; recurring (seasonal) flood (#FFFF00) amber; cloud a faint grey so "not seen" still shows;
        normal water (#32D2F5) dropped, the base map already has rivers and lakes.
@@ -2172,6 +2171,13 @@ if (window.OSAP_SYM) Array.prototype.forEach.call(document.querySelectorAll("[da
        same red as flooding now. Re-coloured to one soft violet whose strength follows how often the spot was wet; permanent water
        (90% and up) is kept faint for the same reason as normal water above.
      Display only: the tiles are read, re-coloured and drawn; nothing is stored. A tile the browser may not read draws blank. */
+  /* NASA ended the MODIS flood map on 16 Dec 2026: every later day answers 404, so both flood layers were blank until 23 Dec. The
+     VIIRS map (NOAA-20 and NOAA-21) replaces it: same 3-day window, 250 m grid and colors. GIBS holds VIIRS for every day from
+     24 Jun 2025, so older days still come from MODIS. tools/health.json "nasaflood" watches the newest day NASA has. */
+  function floodUrl(day) {
+    return "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/" + (day < "2025-06-24" ? "MODIS" : "VIIRS") + "_Combined_Flood_3-Day/default/" + day +
+      "/GoogleMapsCompatible_Level9/{z}/{y}/{x}.png";
+  }
   var FLD_KEY = {
     now: function (d) {
       for (var i = 0; i < d.length; i += 4) {
@@ -2211,9 +2217,9 @@ if (window.OSAP_SYM) Array.prototype.forEach.call(document.querySelectorAll("[da
     }
   });
   var FLOODX = {
-    now: { name: "Flooding now", short: "Satellite flood map, last 3 days", note: "NASA MODIS flood map, 3 days to yesterday, worldwide. Red = flood water, amber = seasonal flood. Satellite-derived and approximate (about 250 m); faint gray = cloud hid the ground all 3 days, so flooding there is not seen.",
-      layer: function () { return new KeyedTiles("https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/MODIS_Combined_Flood_3-Day/default/" + new Date(Date.now() - 864e5).toISOString().slice(0, 10) + "/GoogleMapsCompatible_Level9/{z}/{y}/{x}.png",
-        { pane: "fldpane", rekey: FLD_KEY.now, maxNativeZoom: 9, maxZoom: 13, opacity: fldOp("now"), attribution: "NASA LANCE MODIS flood product (MCDWD) via GIBS" }); } },
+    now: { name: "Flooding now", short: "Satellite flood map, last 3 days", note: "NASA VIIRS flood map, 3 days to yesterday, worldwide. Red = flood water, amber = seasonal flood. Satellite-derived and approximate (about 250 m); faint gray = cloud hid the ground all 3 days, so flooding there is not seen.",
+      layer: function () { return new KeyedTiles(floodUrl(new Date(Date.now() - 864e5).toISOString().slice(0, 10)),
+        { pane: "fldpane", rekey: FLD_KEY.now, maxNativeZoom: 9, maxZoom: 13, opacity: fldOp("now"), attribution: "NASA LANCE VIIRS flood product (VCDWD) via GIBS" }); } },
     hist: { name: "Flood history", short: "How often each place has flooded, 1984 to 2021", note: "How often each spot was under water, 1984 to 2021 (JRC Global Surface Water, 30 m Landsat). Pale violet = rarely under water, deeper violet = often; rivers and lakes that are always wet are kept faint.",
       layer: function () { return new KeyedTiles("https://storage.googleapis.com/global-surface-water/tiles2021/occurrence/{z}/{x}/{y}.png",
         { pane: "fldhpane", rekey: FLD_KEY.hist, maxNativeZoom: 13, maxZoom: 13, opacity: ML.op, attribution: "&copy; EC JRC / Google, Global Surface Water (CC BY 4.0)" }); } },
@@ -2621,16 +2627,14 @@ if (window.OSAP_SYM) Array.prototype.forEach.call(document.querySelectorAll("[da
   function buildFlood() {
   if (floodBuilt) return;
   floodBuilt = true;
-  /* ---------- satellite raster: NASA MODIS 3-day flood composite, live from GIBS ----------
+  /* ---------- satellite raster: NASA 3-day flood composite (floodUrl), live from GIBS ----------
      Until 14 Nov 2026 this drew tiles packaged from the 24 and 25 Sep composites, so the layer still showed September's flooding
      in November, as if it were now (owner, filming the flood reel). It now asks GIBS for the composite ending on the day shown,
      yesterday (UTC) unless a past day is picked, re-coloured in the browser like Data sets > Flooding now (FLD_KEY.now,
      KeyedTiles). The buttons and the date box name the day they draw. */
   var FD = function (k) { return new Date(Date.now() - k * 864e5).toISOString().slice(0, 10); };
-  var fdUrl = function (day) { return "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/MODIS_Combined_Flood_3-Day/default/" + day +
-    "/GoogleMapsCompatible_Level9/{z}/{y}/{x}.png"; };
-  var floodLayer = new KeyedTiles(fdUrl(FD(1)), { rekey: FLD_KEY.now, maxNativeZoom: 9, minZoom: 5, maxZoom: 13,
-    opacity: 1, pane: "floodpane", attribution: "NASA LANCE MODIS flood product (MCDWD) via GIBS" }).addTo(map);
+  var floodLayer = new KeyedTiles(floodUrl(FD(1)), { rekey: FLD_KEY.now, maxNativeZoom: 9, minZoom: 5, maxZoom: 13,
+    opacity: 1, pane: "floodpane", attribution: "NASA LANCE flood product (VIIRS VCDWD; MODIS MCDWD before 24 Jun 2025) via GIBS" }).addTo(map);
   /* back-dating (owner, 14 Nov 2026: "show the data when the flood was actually happening"): GIBS keeps every day's composite,
      so the layer can show any past day: the Sep 2026 flood button, a date box, and a custom reporting period, whose end day it
      follows, so a view of 21 to 25 Sep shows that week's satellite water with that week's reports */
@@ -2643,7 +2647,7 @@ if (window.OSAP_SYM) Array.prototype.forEach.call(document.querySelectorAll("[da
     if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || day > FD(1) || day < "2021-01-01") day = FD(1);
     fdb.forEach(function (b, i) { b.setAttribute("aria-pressed", day === (i === 2 ? SEP : FD(i + 1)) ? "true" : "false"); });
     fdIn.value = day;
-    floodLayer.setUrl(fdUrl(day));
+    floodLayer.setUrl(floodUrl(day));
   }
   fdb[0].addEventListener("click", function () { setDay(FD(1)); });
   fdb[1].addEventListener("click", function () { setDay(FD(2)); });
@@ -5605,7 +5609,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
   var railF = document.getElementById("rail-flood"), railB = document.getElementById("rail-border");
   var h1 = document.getElementById("hdr-title"), live = document.getElementById("hdr-live"), srcline = document.getElementById("hdr-src");
   var rail = document.querySelector(".rail");
-  var SRCLINE = { flood: "thaiwater.net · NASA MODIS · GISTDA · OpenFreeMap",
+  var SRCLINE = { flood: "thaiwater.net · NASA VIIRS · GISTDA · OpenFreeMap",
                   border: "Sourced reporting · OpenStreetMap · GISTDA · NASA FIRMS",
                   alerts: "Rules run over every record in this build",
                   timeline: R.length + " records · " + srcIds.length + " sources" };
@@ -6172,7 +6176,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
       ['Daily satellite base map: NASA MODIS Terra corrected reflectance via <a href="https://www.earthdata.nasa.gov/gibs">NASA GIBS</a> (public domain).'],
       ['Flood history: &copy; EC JRC / Google, <a href="https://global-surface-water.appspot.com/">Global Surface Water</a> 1984 to 2021 (Pekel et al., Nature 2016), CC BY 4.0.'],
       ['Road closures: <a href="https://www.nzta.govt.nz/">NZ Transport Agency Waka Kotahi</a> (CC BY 4.0); <a href="https://www.bison-fute.gouv.fr/">Bison Futé</a> / DIR, Ministère de la Transition écologique (Licence Ouverte 2.0); <a href="https://www.mainroads.wa.gov.au/">Main Roads Western Australia</a> (CC BY 4.0); <a href="https://www.drivebc.ca/">DriveBC</a>, Province of British Columbia (Open Government Licence – British Columbia); <a href="https://www.digitraffic.fi/">Fintraffic Digitraffic</a> (CC BY 4.0). Shown as each agency published them.'],
-      ['Satellite imagery, fire detections and flood extent: NASA <a href="https://www.earthdata.nasa.gov/eosdis/science-system-description/eosdis-components/gibs">GIBS</a>, <a href="https://firms.modaps.eosdis.nasa.gov/">FIRMS</a> and LANCE MODIS flood product (MCDWD).'],
+      ['Satellite imagery, fire detections and flood extent: NASA <a href="https://www.earthdata.nasa.gov/eosdis/science-system-description/eosdis-components/gibs">GIBS</a>, <a href="https://firms.modaps.eosdis.nasa.gov/">FIRMS</a> and the LANCE flood products (VIIRS VCDWD; MODIS MCDWD for days before 24 Jun 2025).'],
       ['Restricted airspace (free version only): &copy; <a href="https://www.openaip.net/">OpenAIP</a>, <a href="https://creativecommons.org/licenses/by-nc/4.0/">CC BY-NC 4.0</a> (non-commercial). Permanent areas from published aeronautical information, not NOTAMs; not for navigation.'],
       ['Map software: <a href="https://leafletjs.com/">Leaflet</a> &copy; Volodymyr Agafonkin and contributors (BSD-2-Clause).']]],
     ["Weather, hazards and forecasts", [

@@ -2034,7 +2034,7 @@
       lic: "Open-Meteo, CC BY 4.0", legend: function () { return ramp(LEG.temp); } },
     { k: "aq", name: "Air quality (US AQI)", grp: "Air", grid: true, note: "Open-Meteo / Copernicus CAMS model air quality at the chosen time. A model, not sensor readings.", op: 0.55,
       lic: "Open-Meteo, CC BY 4.0; contains modified Copernicus CAMS information", legend: function () { return cats(LEG.aq.cats); } },
-    { k: "fnow", name: "Flooding now", grp: "Flooding", mirror: "now", note: "NASA MODIS 3-day flood map (the same layer as under Flooding above).", lic: "NASA LANCE MODIS via GIBS, public domain",
+    { k: "fnow", name: "Flooding now", grp: "Flooding", mirror: "now", note: "NASA VIIRS 3-day flood map (the same layer as under Flooding above).", lic: "NASA LANCE VIIRS via GIBS, public domain",
       legend: function () { return cats([["#ff1744", "flood water"], ["rgba(255,166,0,.7)", "seasonal flood"], ["rgba(150,150,150,.35)", "cloud, not seen"]]); } },
     { k: "fhist", name: "Flood history", grp: "Flooding", mirror: "hist", note: "How often each spot was under water, 1984 to 2021 (JRC Global Surface Water).", lic: "EC JRC / Google, CC BY 4.0",
       legend: function () { return '<span class="wxramp" style="background:linear-gradient(90deg,rgba(149,109,235,.2),rgba(115,80,235,.6),rgba(80,50,235,.75))"></span><span class="wxrl"><span>rarely wet</span><span>often wet</span></span>'; } },
