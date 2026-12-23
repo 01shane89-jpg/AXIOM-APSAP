@@ -3,7 +3,7 @@
    - Esri World Imagery (Satellite, Hybrid, and Sharpest aerial's base): the capture date of the picture under the map centre at this
      zoom, from Esri's own World Imagery metadata (the identify service of the same map). Low zooms show a mosaic without a date:
      the strip says the date is not published. The answer is kept per place and zoom, and asked again only after the map stops.
-   - Daily satellite: the NASA MODIS day the tiles are drawn for (yesterday, as index.html asks GIBS).
+   - Daily satellite: the NASA VIIRS day the tiles are drawn for (yesterday, as index.html asks GIBS).
    - Sentinel-2 cloudless (Satellite or Offline map without Esri): 2016, one mosaic for the world.
    - Esri Clarity ("Satellite, second look"): its own metadata service, World_Imagery_Clarity_Metadata on
      metadata.maptiles.arcgis.com (fields SRC_DATE, NICE_DESC, MinMapLevel, MaxMapLevel; CORS "*"; read from a GitHub runner on
@@ -97,7 +97,7 @@
     if (!bar()) return;
     var k = kind();
     if (!k) { hide(); return; }
-    if (k.k === "daily") { var y = new Date(Date.now() - 864e5); show("current to " + fmt(y.getUTCFullYear(), y.getUTCMonth() + 1, y.getUTCDate()), "NASA MODIS", "NASA MODIS Terra true color for this UTC day, worldwide."); return; }
+    if (k.k === "daily") { var y = new Date(Date.now() - 864e5); show("current to " + fmt(y.getUTCFullYear(), y.getUTCMonth() + 1, y.getUTCDate()), "NASA VIIRS", "NASA VIIRS (NOAA-20) true color for this UTC day, worldwide."); return; }
     if (k.k === "s2") { show("from 2016", "Sentinel-2 cloudless", "One cloud-free mosaic of 2016 Sentinel-2 pictures for the whole world."); return; }
     if (k.k === "none") { show("date not published", k.src, "This imagery does not publish its capture dates."); return; }
     clearTimeout(T); T = setTimeout(function () { askEsri(k.k === "clarity"); }, 700);
@@ -131,7 +131,7 @@
     if (k === "s2") { var y = /s2cloudless-((?:19|20)\d\d)_/i.exec(u); y = y ? y[1] : "2016";
       return Promise.resolve("Imagery from " + y + " (Sentinel-2 cloudless mosaic; no date per place)"); }
     if (k === "gibs") { var m = /(\d{4})-(\d{2})-(\d{2})/.exec(u);
-      return Promise.resolve(m ? "Imagery current to " + fmt(+m[1], +m[2], +m[3]) + " (NASA MODIS)" : "Imagery date not published (NASA MODIS)"); }
+      return Promise.resolve(m ? "Imagery current to " + fmt(+m[1], +m[2], +m[3]) + " (NASA VIIRS)" : "Imagery date not published (NASA VIIRS)"); }
     if (k === "sold") return Promise.resolve("Imagery date not published (Esri)");
     return lookup(k === "clarity", lat, lon, z).then(function (o) {
       return o.date ? "Imagery current to " + o.date + " at the map centre (" + o.src + (k === "clarity" ? ", Esri Clarity" : ", Esri World Imagery") + ")"
