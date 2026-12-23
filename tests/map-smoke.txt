@@ -143,6 +143,8 @@ tests/trailmap_smoke.mjs
 # Claim ledger: a disputed story followed for up to 30 days, from Go deeper and Story coverage (assets/osap-ledger.js)
 tests/ledger_smoke.mjs
 tests/gap_smoke.mjs
+# Follow it to the source: search, read a passage and record it, from a claim ledger and Go deeper (assets/osap-source-docs.js)
+tests/source_docs_smoke.mjs
 # Same story in other languages: AI proposals beside a claim ledger, never counted in it (assets/osap-ledger.js, data/live/ledger-x)
 tests/xlang_smoke.mjs
 # Claims and incident records: proposals and analyst links in a claim ledger, and the Iran tab's shipping incident records (assets/osap-incident-links.js)

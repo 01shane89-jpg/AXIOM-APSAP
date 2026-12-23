@@ -218,6 +218,14 @@ export const QA_FEATURES = {
    "check": "Disputed stories show who said what first, who repeated it, and follow-ups; no true/false ruling."
   },
   {
+   "id": "news-source",
+   "area": "News and reports",
+   "name": "Follow it to the source (read the document behind a headline)",
+   "tier": "mid",
+   "where": "Claim ledger > Follow it to the source; or Go deeper on a story > Follow it to the source",
+   "check": "Search finds documents by collection and says when a collection could not be searched; Read it here shows the passages with the PDF page; a saved reading shows in the ledger and in the saved trail; no true/false ruling."
+  },
+  {
    "id": "news-godeeper",
    "area": "News and reports",
    "name": "Go deeper (a story in layers, connections)",
