@@ -25,7 +25,7 @@
     if (!l || !l.length) return '<div><h4>' + esc(title) + '</h4><p class="hvn">None in these days.</p></div>';
     return '<div><h4>' + esc(title) + "</h4><ul>" + l.map(function (e) {
       var u = safeUrl(e[1]), t = esc(e[0]);
-      return "<li>" + (u ? '<a href="' + esc(u) + '" target="_blank" rel="noopener noreferrer">' + t + "</a>" : t) + (home && e[3] ? ' <span class="hvmt">machine translated</span><span class="hvo" lang="">' + esc(e[3]) + "</span>" : "") + "</li>";
+      return "<li>" + (u ? '<a href="' + esc(u) + '" target="_blank" rel="noopener noreferrer">' + t + "</a>" : t) + (home && e[3] ? ' <span class="hvmt">machine translated</span><span class="hvo" lang="">' + esc(e[3]) + "</span>" : "") + (window.OSAP_FOLLOW ? " " + window.OSAP_FOLLOW.btn({ u: u, t: e[0] }) : "") + "</li>";
     }).join("") + "</ul></div>";
   }
   function rowsHtml(p, H, list, side) {

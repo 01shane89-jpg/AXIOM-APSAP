@@ -1,0 +1,107 @@
+// Follow the trail on every report, and every source document in one place (assets/osap-followtrail.js, assets/osap-source-docs.js
+// library) in a real browser. The threads, ledger and proposed documents of one country are fixtures; the reports are the page's own. Checks:
+//   an open report carries the section; a report in a followed story offers Go deeper and its ledger; one that is not says why, and
+//   a story file that could not be read is never "no trail"; the button on lists and the phone's map card opens the same section;
+//   a reading made for a report shows on it, in the library and in its story once one holds it; the library searches, says what is
+//   a machine proposal and leads back to the report; on Free nothing Mid opens; Escape closes one layer; printed reports carry no
+//   button on paper; on a phone nothing runs off the side; page text is shown as text. OUT=dir saves screenshots.
+// Run from the repo root: node tests/followtrail_smoke.mjs  (playwright, Chromium)
+import { createServer } from "node:http";
+import { readFile } from "node:fs/promises";
+import { extname, join, normalize } from "node:path";
+import { chromium } from "playwright";
+const OUT = process.env.OUT || "", root = process.cwd();
+let fails = 0; function ok(c, m) { console.log((c ? "PASS " : "FAIL ") + m); if (!c) fails++; }
+const LID = "ldg-0123456789ab", TID = "9e7493c08f0c", U = (i) => "https://news.example.com/" + i, DAY = new Date().toISOString().slice(0, 10), DOCU = "https://records.example.gov/doc.pdf";
+const HEADS = ["Nvidia cuts ties with Megaspeed after chip diversion claims", "Megaspeed helped move Nvidia chips to China, panel hears"];
+const LEDGER = { schema: "osap-ledger/1", rules: "ledger-v1", asof: DAY + " 10:00Z", method: "fixture", cc: "us", days: 30, ledgers: [{ id: LID, t: HEADS[0], u: U(0), w: ["megaspe", "nvidia"], born: DAY + " 00:00Z", thread: TID, d0: DAY + "T01:18", d: DAY + "T03:13",
+  n: 2, r: 2, k: { state: 0, public: 0, other: 2 }, countries: 1, nd: 0, no: 1, dn: 1, days: [[DAY, 2, 2, 1, 0]], rows: [0, 1, 7].map((i) => ["Outlet " + i, "other", "us", DAY + "T01:18", U(i), HEADS[i] || "Older headline kept by the ledger", 0, "f"]), figs: [], sensor: [], fp: "0".repeat(64) }] };
+const THREADS = { schema: "osap-threads/1", asof: DAY + " 10:00Z", method: "fixture", cc: "us", hours: 72, threads: [{ id: TID, t: HEADS[0], u: U(0), s: "Outlet 0", d0: DAY + "T01:18", d: DAY + "T03:13", n: 2, r: 2, k: { state: 0, public: 0, other: 2 }, o: { dom: 2, out: 0, unk: 0 }, w: ["megaspe"], fp: "0".repeat(64),
+  rows: HEADS.map((h, i) => ["Outlet " + i, "other", "dom", "us", DAY + "T01:18", U(i), h, 0, 0]), parts: [], dev: [], names: [], links: [] }] };
+const PAPERS = { us: { schema: "osap-papers/1", rules: "paper-v1", cc: "us", p: { [LID]: [["us-congress", "vote record", "Hearing <img src=x onerror=window.__xss=1> on chip exports", DOCU, DAY + "T12:00", 0, ["chip"], [], 1]] } } };
+const TYPES = { ".html": "text/html", ".js": "text/javascript", ".json": "application/json", ".png": "image/png", ".svg": "image/svg+xml", ".webp": "image/webp" };
+const server = createServer(async (req, res) => {
+  const path = normalize(decodeURIComponent(new URL(req.url, "http://x").pathname)).replace(/^([/\\])+/, "") || "index.html";
+  try { const b = await readFile(join(root, path)); res.writeHead(200, { "Content-Type": TYPES[extname(path)] || "application/octet-stream" }); res.end(b); } catch { res.writeHead(404); res.end(); }
+}).listen(0, "127.0.0.1");
+await new Promise((r) => server.once("listening", r));
+const base = `http://127.0.0.1:${server.address().port}/`, browser = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {});
+async function start(opts, bad) {
+  const ctx = await browser.newContext({ serviceWorkers: "block", ...opts });
+  await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.abort());
+  const js = (re, name, o) => ctx.route(re, (r) => (bad ? r.fulfill({ status: 500, body: "" }) : r.fulfill({ contentType: "text/javascript", body: "window." + name + "=" + JSON.stringify(o) + ";" })));
+  await js(/\/data\/live\/ledger\/us\.js/, "OSAP_LEDGER", LEDGER); await js(/\/data\/live\/threads\/us\.js/, "OSAP_THREADS", THREADS); await js(/\/data\/live\/papers\/us\.js/, "OSAP_PAPERS", PAPERS);
+  await ctx.addInitScript(() => { try { localStorage.setItem("osap-home", "map"); } catch (e) {} });
+  const p = await ctx.newPage(), errors = []; p.on("pageerror", (e) => errors.push(e.message));
+  await p.goto(base + "#us/news", { waitUntil: "domcontentloaded" });
+  await p.waitForFunction(() => window.OSAP_FOLLOW && window.TSAP && window.TSAP.records.some((r) => r.news), null, { timeout: 90000 });
+  return { ctx, p, errors };
+}
+const until = (p, re, s) => p.waitForFunction(([q, r]) => new RegExp(r).test((document.querySelector(q) || {}).textContent || ""), [s, re], { timeout: 15000 }).then(() => true, () => false);
+const text = (p, s) => p.evaluate((q) => (document.querySelector(q) || {}).textContent || "", s);
+const shot = async (p, n) => { if (OUT) await p.screenshot({ path: join(OUT, n + ".png") }); };
+const openNews = (p) => p.evaluate(() => { const r = window.TSAP.records.find((x) => x.news && x.url); window.TSAP.select(r.id, true); return r.url; });
+const open = (p, o) => p.evaluate((x) => window.OSAP_FOLLOW.open(x), o);
+const reading = (p, k, o) => p.evaluate(([k, o]) => { const s = JSON.parse(localStorage.getItem("osap-srcread") || "{}"); (s[k] = s[k] || []).push(o); localStorage.setItem("osap-srcread", JSON.stringify(s)); }, [k, o]);
+const SEC = "#tl-pkg [data-pkgdeep]";
+{
+  const { ctx, p, errors } = await start({ viewport: { width: 1300, height: 900 } });
+  await openNews(p);
+  ok(await until(p, "Who else carried it[\\s\\S]*No trail yet[\\s\\S]*The document behind it[\\s\\S]*Follow it to the source", SEC), "an open report carries the section and says there is no trail yet");
+  await p.evaluate((s) => document.querySelector(s).scrollIntoView({ block: "center" }), SEC); await shot(p, "1-report");
+  // the source step from a report no story holds
+  await p.click(SEC + " [data-flwsrc]"); await p.waitForSelector("#srcv");
+  ok((await p.inputValue("#src-s")).length > 2 && await p.inputValue("#src-from") !== "", "the source step opens with the report's own words and dates"); await p.keyboard.press("Escape");
+  // a record that is a source's own, and one without a link
+  await open(p, { u: "https://usgs.example.gov/q", t: "M 5.1", s: "USGS", d: DAY, c: "us", own: 1 }); ok(await until(p, "the source's own record", "#flwv"), "a source's own record says it has no chain of outlets"); await p.keyboard.press("Escape");
+  await open(p, { u: "", t: "No link", c: "us" }); ok(await until(p, "published no web link", "#flwv") && await p.evaluate(() => !document.querySelector("#flwv .flwa")), "a report without a link says so"); await p.keyboard.press("Escape");
+  await open(p, { u: U(3), t: "World story", c: "ww" }); ok(await until(p, "country by country", "#flwv"), "a report under no country says so"); await p.keyboard.press("Escape");
+  // a followed story
+  await reading(p, "rp:" + U(1), { v: "diff", u: DOCU, t: "Hearing transcript", d: DAY, c: HEADS[1], q: "We <b>ended</b> the contract", n: "Differs on who acted", at: DAY + "T09:00:00Z", rep: { c: "us", u: U(1), t: HEADS[1], s: "Outlet 1", d: DAY } });
+  await open(p, { u: U(1), t: HEADS[1], s: "Outlet 1", d: DAY + "T01:18", c: "us" });
+  ok(await until(p, "2 outlets carried[\\s\\S]*Hearing transcript[\\s\\S]*Differs on who acted", "#flwv"), "a followed story: its size, and the document read for this report"); await shot(p, "2-sheet");
+  ok(await p.evaluate((l) => { const s = JSON.parse(localStorage.getItem("osap-srcread")); return Object.keys(s).join() === l && s[l].length === 1; }, LID), "the reading moved to the story's ledger, once");
+  await p.click("#flwv [data-flwledger]"); ok(await until(p, "The source itself[\\s\\S]*Hearing transcript", "#ldv") && !(await p.$("#flwv")), "Claim ledger opens the ledger, with the reading"); await p.keyboard.press("Escape");
+  await open(p, { u: U(0), t: HEADS[0], c: "us" }); await p.click("#flwv [data-pkgdeepgo]"); ok(await until(p, "Nvidia cuts ties", "#thv"), "Go deeper opens the story"); await p.keyboard.press("Escape");
+  await open(p, { u: U(7), t: "Older", c: "us" }); ok(await until(p, "Part of a story", "#flwv") && await p.evaluate(() => !!document.querySelector("#flwv [data-flwledger]") && !document.querySelector("#flwv [data-pkgdeepgo]")), "a report past 72 hours is still found in its ledger");
+  // the library
+  await p.click("#flwv [data-flwlib]"); ok(await until(p, "Hearing transcript[\\s\\S]*on chip exports", "#srclib") && !(await p.$("#flwv")), "All source documents lists the one read and the one OSAP proposes");
+  let t = await text(p, "#srclib"); ok(/machine proposal/i.test(t) && /<b>ended<\/b>/.test(t) && !(await p.$("#srclib img")) && !(await p.evaluate(() => window.__xss)), "a proposal is called one, and markup in a document is shown as text"); await shot(p, "3-library");
+  await p.fill("#srclib-q", "who acted"); t = await text(p, "#srclib .srclist"); ok(/1 of 1/.test(t) && !/on chip exports/.test(t), "search looks in the notes"); await p.fill("#srclib-q", "zzz"); ok(/None of them matches/.test(await text(p, "#srclib .srclist")), "no match says so"); await p.fill("#srclib-q", "");
+  await p.click("#srclib [data-libgo]"); ok(await until(p, "Megaspeed helped move[\\s\\S]*Hearing transcript", "#flwv"), "Open its trail goes back to the report"); await p.keyboard.press("Escape");
+  await p.evaluate(() => window.OSAP_FOLLOW.library()); await p.waitForSelector("#srclib [data-liblg]"); await p.click("#srclib [data-liblg]"); ok(await until(p, "Nvidia cuts ties", "#ldv"), "a proposed document opens the ledger it sits beside"); await p.keyboard.press("Escape");
+  ok((await readFile("assets/osap-reports.js", "utf8")).includes(`["sources", "Country", "Source documents"`), "Reports has Source documents");
+  // a list row's button opens the section and nothing else
+  await p.evaluate(() => { const d = document.createElement("div"); d.id = "row"; d.style.cssText = "position:fixed;top:0;left:0;z-index:99999;background:#fff"; d.innerHTML = window.OSAP_FOLLOW.btn({ u: "javascript:alert(1)", t: '"><img src=x onerror=window.__xss=1>', s: "X", d: "2026-12-01", c: "us" }); d.addEventListener("click", () => { window.__row = 1; }); document.body.appendChild(d); });
+  await p.click("#row [data-follow]"); ok(await until(p, "published no web link", "#flwv") && !(await p.evaluate(() => window.__xss || window.__row)), "a list button opens only the section, and a bad link or markup does nothing"); await p.keyboard.press("Escape");
+  await p.emulateMedia({ media: "print" }); ok(await p.evaluate(() => getComputedStyle(document.querySelector("#row [data-follow]")).display === "none"), "on paper the button is not printed"); await p.emulateMedia({ media: "screen" }); await p.evaluate(() => document.getElementById("row").remove());
+  // over a view that covers the page, Go deeper comes up on top
+  await p.evaluate((u) => { const d = document.createElement("div"); d.id = "cover"; d.style.cssText = "position:fixed;inset:0;z-index:100001;background:#fff"; d.innerHTML = window.OSAP_FOLLOW.btn({ u, t: "x", c: "us" }); document.body.appendChild(d); }, U(0));
+  await p.click("#cover [data-follow]"); await p.waitForSelector("#flwv [data-pkgdeepgo]"); await p.click("#flwv [data-pkgdeepgo]");
+  ok(await p.evaluate(() => !!document.elementFromPoint(650, 100).closest("#thv")), "from a report that covers the page, Go deeper opens above it"); await p.keyboard.press("Escape"); await p.evaluate(() => document.getElementById("cover").remove());
+  // Free: the words say Mid, and nothing Mid opens
+  await p.evaluate(() => { window.__plans = 0; window.OSAP_TIER = { on: () => true, allows: (t) => t === "free", open: () => { window.__plans++; } }; });
+  await open(p, { u: U(9), t: "Another", d: DAY, c: "us" }); ok(await until(p, "part of the Mid plan[\\s\\S]*Follow it to the sourceMid", "#flwv"), "on Free the section says the trail is Mid, not that there is none");
+  await p.click("#flwv [data-flwsrc]"); ok(await p.evaluate(() => window.__plans === 1 && !document.getElementById("srcv")), "on Free the source step opens the plans");
+  await p.evaluate(() => window.OSAP_FOLLOW.library()); ok(await until(p, "Hearing transcript[\\s\\S]*Part of the Mid plan", "#srclib") && !/on chip exports/.test(await text(p, "#srclib")), "on Free the library keeps your own documents and names the Mid part"); await p.keyboard.press("Escape");
+  ok(!errors.length, "no page errors " + JSON.stringify(errors)); await ctx.close();
+}
+{
+  const { ctx, p, errors } = await start({ viewport: { width: 1300, height: 900 } }, true);
+  await openNews(p); ok(await until(p, "could not read this country's story file[\\s\\S]*does not mean nobody did", SEC) && !/No trail/.test(await text(p, SEC)), "a story file that could not be read is not called no trail");
+  await p.evaluate(() => window.OSAP_FOLLOW.library()); ok(await until(p, "None yet[\\s\\S]*holds no list of proposed documents", "#srclib"), "an empty library says how to add a document");
+  ok(!errors.length, "unread files: no page errors " + JSON.stringify(errors)); await ctx.close();
+}
+{
+  const { ctx, p, errors } = await start({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 });
+  const card = await p.evaluate(() => { const r = window.TSAP.records.find((x) => x.news && x.lat != null); if (!r) return "none"; window.TSAP.select(r.id, false); return document.querySelector(".qcard [data-follow]") ? "yes" : document.querySelector(".qcard") ? "no" : "not on the map"; });
+  ok(card !== "no", "phone: the map card has the button (" + card + ")");
+  await openNews(p); await until(p, "The document behind it", SEC); await p.evaluate((s) => document.querySelector(s).scrollIntoView({ block: "center" }), SEC); await shot(p, "p1-report");
+  await reading(p, "rp:" + U(1), { v: "same", u: "https://records.example.gov/" + "long".repeat(40), t: "Statement " + "W".repeat(90), c: HEADS[1], at: DAY, rep: { c: "us", u: U(1), t: HEADS[1] } });
+  await open(p, { u: U(1), t: HEADS[1], s: "Outlet 1", d: DAY + "T01:18", c: "us" }); await until(p, "Statement", "#flwv"); await shot(p, "p2-sheet");
+  const fit = (s) => p.evaluate((q) => { const b = document.querySelector(q); return [b.scrollWidth - b.clientWidth, Math.min(...[...b.querySelectorAll("button")].map((x) => x.getBoundingClientRect().height)), document.documentElement.scrollWidth]; }, s);
+  let f = await fit("#flwv .flwbody"); ok(f[0] <= 0 && f[1] >= 44 && f[2] <= 390, "phone: the sheet fits " + JSON.stringify(f));
+  await p.click("#flwv [data-flwlib]"); await until(p, "on chip exports", "#srclib"); await shot(p, "p3-library"); f = await fit("#srclib .srcbody"); ok(f[0] <= 0 && f[1] >= 36 && f[2] <= 390, "phone: the library fits " + JSON.stringify(f));
+  ok(!errors.length, "phone: no page errors " + JSON.stringify(errors)); await ctx.close();
+}
+await browser.close(); server.close(); console.log(fails ? fails + " failed" : "all passed"); process.exit(fails ? 1 : 0);

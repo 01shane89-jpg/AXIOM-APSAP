@@ -87,7 +87,7 @@
       /* [headline, outlet, link, date, flags] */
       var u = safeUrl(r[2]), f = String(r[4] || "");
       return "<li>" + (u ? '<a href="' + esc(u) + '" target="_blank" rel="noopener noreferrer">' + esc(txt(r[0])) + "</a>" : esc(txt(r[0]))) +
-        ' <span class="spo">· ' + esc(r[1] || "") + (f.indexOf("g") >= 0 ? " (state media, a claim)" : "") + " · " + esc(when(r[3])) + (f.indexOf("m") >= 0 ? " · machine translated" : "") + "</span></li>";
+        ' <span class="spo">· ' + esc(r[1] || "") + (f.indexOf("g") >= 0 ? " (state media, a claim)" : "") + " · " + esc(when(r[3])) + (f.indexOf("m") >= 0 ? " · machine translated" : "") + "</span> " + (window.OSAP_FOLLOW ? window.OSAP_FOLLOW.btn({ u: r[2], t: txt(r[0]), s: r[1], d: r[3], c: key.charAt(0) === "c" ? key.slice(2) : "" }) : "") + "</li>";
     }).join("") + "</ul></details>";
   }
   function row(S, kind, id, p) {
