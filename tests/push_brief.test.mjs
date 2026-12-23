@@ -55,6 +55,14 @@ t("Full brief: daily top line marked AI generated, watch digest, Zulu and local 
   assert.ok(!/Old event/.test(m.message));
   assert.equal(m.click, LIVE + "#"); assert.equal(m.priority, 3);
 });
+t("a watch with no match at all in 7 days is named, so a silent watch is not taken for a quiet place", () => {
+  const br = (o) => B.compose({ topic: T1, tz: "UTC", watches: [W({ id: "w1" }), W({ id: "w2", cc: "kh", name: "Too narrow" }), W({ id: "w9", cc: "kh", name: "Not checked" })] }, { matches: o, now, live: LIVE }).message;
+  const m = br(matches);
+  assert.match(m, /Watch "Too narrow" matched nothing in 7 days\. If you expected reports, open Watch in OSAP and widen it\./);
+  assert.ok(!/Border" matched nothing/.test(m), "a watch with matches is not named");
+  assert.ok(!/Not checked" matched nothing/.test(m), "a watch this run could not check is not said to match nothing");
+  assert.ok(!/matched nothing/.test(br({ ...matches, w2: [M("d", 3, "2026-10-19T22:00Z", 1, "Old")] })), "older matches this week are enough");
+});
 t("Mid brief never carries the Full-only daily summary", () => {
   const ch = { topic: T1, tz: "Asia/Bangkok", watches: [W({ plan: "mid" })] };
   const m = B.compose(ch, { matches, names: { th: "Thailand" }, daily, now, live: LIVE });
