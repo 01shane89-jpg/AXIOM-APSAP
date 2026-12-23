@@ -131,6 +131,10 @@ ok(gid === 0 && GG.n === 4 && GG.m[0][3] === "https://one.example/a1" && GG.m[0]
 ok(meta.groups === 1 && meta.stories === 4 && meta.done === flat.n, "index summary: groups, stories, how far compared");
 const s2 = P.summary(GG, "https://three.example/a2", "2026-12-02T10:00");
 ok(s2 && s2.earliest[2] === "Outlet One" && s2.earlier.length === 1, "page summary on the published group: earliest use Outlet One, 12 days before");
+// a Thai headline in an MSN link is percent-encoded and can pass 600 characters: the report still gets its check
+const thai = "https://www.msn.com/th-th/news/other/" + encodeURIComponent("ก".repeat(80)) + "/ar-AA2k5pUs";
+ok(thai.length > 600 && P.okUrl(thai), "a long percent-encoded link is accepted (" + thai.length + " characters)");
+ok(!P.okUrl("http://a.example/x12345678") && !P.okUrl("https://a.example/\"onload=x") && !P.okUrl("https://a.example/" + "x".repeat(2100)), "plain http, quotes and endless links are still refused");
 fs.rmSync(dir, { recursive: true, force: true });
 
 console.log(fails ? fails + " FAILED" : "all passed");

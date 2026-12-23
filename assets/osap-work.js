@@ -468,8 +468,11 @@
   var box = document.createElement("div");
   box.id = "wk"; box.hidden = true; box.setAttribute("role", "dialog"); box.setAttribute("aria-modal", "true"); box.setAttribute("aria-labelledby", "wk-h");
   var TABS = [["new", "What's new"], ["trends", "Trends"], ["mine", "My work"], ["export", "Export"]];
+  function workOk() { return !(window.OSAP_TIER && window.OSAP_TIER.tool) || window.OSAP_TIER.tool("mine"); }
   function openWk(tab) {
     /* My work (saved reports) and My places live in the side panel on the left of the map now */
+    /* My work and its Export tab are Full (tools/tiers.mjs TOOLS mine), whichever door opens them; What's new and Trends are not */
+    if ((tab === "mine" || tab === "export") && !workOk()) return;
     if (tab === "mine") { if (WK.open) closeWk(); dockOpen("mine"); return; }
     if (WK.tab === "mine") WK.tab = "new";
     WK.open = true; WK.tab = tab || WK.tab; box.hidden = false; renderTab();
@@ -604,7 +607,7 @@
     if (!b) return;
     if (b.classList.contains("x")) { closeWk(); return; }
     var a;
-    if ((a = b.getAttribute("data-wk-tab"))) { if (a === "mine") openWk("mine"); else { WK.tab = a; renderTab(); } }
+    if ((a = b.getAttribute("data-wk-tab"))) { if (a === "mine" || a === "export") openWk(a); else { WK.tab = a; renderTab(); } }
     else if ((a = b.getAttribute("data-wk-open"))) openRecordKey(a);
     else if ((a = b.getAttribute("data-wk-unit"))) { WK.unit = a; renderTab(); }
     else if ((a = b.getAttribute("data-wk-f"))) { WK.savedF = a; renderTab(); }
@@ -805,6 +808,7 @@
       var p = b.getAttribute("data-p"), cur = WORK.items[k] || {};
       if (p === "note") { var an = d.querySelector(".wkanl"); an.hidden = false; an.querySelector("textarea").focus(); return; }
       if (p === "report" && window.OSAP_RB) {
+        if (window.OSAP_TIER && window.OSAP_TIER.tool && !window.OSAP_TIER.tool("rbuild")) return;
         b.disabled = true;
         window.OSAP_RB.sendRecord(rr).then(function (res) {
           b.disabled = false;

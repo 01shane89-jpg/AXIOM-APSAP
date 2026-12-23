@@ -28,12 +28,14 @@
      scripts rewrite the address to the view they open (osap-start.js, the tab router), which would lose it */
   var EMAIL_LINK = /(?:^|[#&])(confirmation|recovery)_token=([^&]+)/.exec(location.hash || "");
   if (EMAIL_LINK) try { history.replaceState(null, "", location.pathname + location.search); } catch (e) { /* keep the address */ }
-  /* Plan links (2026-12-17, owner: "double down on all media platforms and methods to get paid"): ?plan=mid|full, with an
+  /* Plan links (2026-12-17, owner: "double down on all media platforms and methods to get paid"): ?plan=mid|full|team, with an
      optional &src=<tag> naming the post, issue or page the link was in. The ask is kept on this device for 3 days, through
      making an account, the confirmation email (often opened in a new tab) and the Terms, and then the plans open with that
      plan's button ready. Nothing is bought on its own: the person still presses the button and finishes Stripe's checkout.
      The tag goes with that checkout (netlify/functions/stripe-checkout.mjs, tools/stripe.mjs srcTag) so sales can be
-     counted by link. A tag is a short lowercase word, never a person. */
+     counted by link. A tag is a short lowercase word, never a person.
+     Signed out, the sign-in screen says what the link was for: the plan, its price (tools/tiers.mjs), what it opens, and one
+     finished sample trail anyone can read without an account (askedPlan below; owner 2026-12-22, CEO brief). */
   /* Store apps (Google Play, 2026-12-20; owner 2026-12-19 "yes to both": the store apps are sign-in only and plans are sold
      on the website, never in the app). The Android app opens /index.html?osap_app=play (android/twa-manifest.json startUrl),
      and Chrome gives the app's first page the referrer android-app://com.axiomintelligencesystems.osap. The mark is kept for
@@ -50,7 +52,7 @@
   if (STORE_Q) try { var qs0 = new URLSearchParams(location.search); qs0.delete("osap_app"); history.replaceState(null, "", location.pathname + (String(qs0) ? "?" + qs0 : "") + location.hash); } catch (e) { /* keep the address */ }
   var STORE_NOTE = "Plans can't be bought in this app.";
   var K_PLINK = "osap-plan-link", PLINK_DAYS = 3;
-  var PLINK = STORE ? null : /[?&]plan=(mid|full)(?:&|$)/.exec(location.search);
+  var PLINK = STORE ? null : /[?&]plan=(mid|full|team)(?:&|$)/.exec(location.search);
   if (PLINK) try {
     var qp = new URLSearchParams(location.search), tag = String(qp.get("src") || "").trim().toLowerCase();
     localStorage.setItem(K_PLINK, JSON.stringify({ t: PLINK[1], src: /^[a-z0-9][a-z0-9-]{0,31}$/.test(tag) ? tag : null, at: Date.now() }));
@@ -323,7 +325,8 @@
     var t = e.target, el = t.closest && t.closest("[data-tier-need]");
     if (!el) return;
     e.preventDefault(); e.stopPropagation(); if (e.stopImmediatePropagation) e.stopImmediatePropagation();
-    open("plans", "That needs the " + name(el.getAttribute("data-tier-need")) + " plan.");
+    var need = el.getAttribute("data-tier-need");
+    open("plans", "That needs the " + name(need) + " plan.", need, "unlocks that tool");
   }
 
   /* ---------- Stripe checkout ---------- */
@@ -387,9 +390,9 @@
 
   /* ---------- Settings > Plan and sign-in ---------- */
   var WHAT = {
-    free: "The map for every country, search, weather, warnings, floods, earthquakes and storms, headline news with source links, and Protected mode.",
+    free: "The map for every country, search, weather, warnings, floods, earthquakes and storms, headline news with source links, one full reporting trail a day, and Protected mode.",
     mid: "Everything in Free, plus the claim ledger with its \"how many voices\" count, the reporting data sets (conflict, border, insurgency, crime, health, infrastructure, transport, social media), the map overlays, history, and Route, Area, Point, Watch and 3D.",
-    full: "Everything in Mid, plus the news archive back to April 2013, Med plan, Evac and Comms planning, push alerts to your phone, My work, AI area summaries and reports, daily and event summaries, claims and captures, and the crisis-response reference data (embassies, airports, seaports, hospitals and crossings).",
+    full: "Everything in Mid, plus the news archive back to April 2013, Med plan, Evac and Comms planning, the landing zone finder, terrain analysis, push alerts to your phone, My work, the Report builder (SITREP) and OSIR, AI area summaries and reports, daily and event summaries, claims and captures, and the crisis-response reference data (embassies, airports, seaports, hospitals and crossings).",
   };
   function render() {
     if (!BOX || BOX.hidden) return;
@@ -400,7 +403,7 @@
     var h = '<div class="cbox">' + (wall ? '<div class="trbrand"><img src="assets/logo-cover.webp" alt=""><span>AXIOM OSAP</span></div>' : "") + '<div class="chead"><h2 id="tr-h">' + title + "</h2>" + (stay ? "" : '<button type="button" class="x" aria-label="Close">&times;</button>') + "</div>" +
       '<p class="trmsg" role="status"' + (UI.msg ? "" : " hidden") + ">" + esc(UI.msg) + "</p>";
     /* the first screen a new visitor sees: what OSAP is, then what an account costs (early access: Full free, tools/owner.mjs) */
-    if (wall && (UI.mode === "signin" || UI.mode === "signup")) h += '<p class="trpitch">See beyond the headlines. Every report in OSAP links back to its source, on one map of every country.</p>' +
+    if (wall && (UI.mode === "signin" || UI.mode === "signup")) h += (askedPlan() || '<p class="trpitch">See beyond the headlines. Every report in OSAP links back to its source, on one map of every country.</p>') +
       (CFG.early ? '<p class="trsoon" role="note"><b>Early access: Full is free for every account until paid plans open.</b> No card needed.</p>' : "") +
       (UI.mode === "signin" ? "<p>Sign in, or create a free account with your email.</p>" : "");
     if (terms) {
@@ -454,11 +457,12 @@
       }).join("") + "</div>";
       else {
       if (soon) h += soonHtml("Paid plans");
-      h += '<div class="trplans">' + TIERS.map(function (t) {
-        var cur = t === me, up = rank(t) > rank(me);
-        if (up && !payOn(t)) return '<div class="trplan"><h3>' + esc(name(t)) + "</h3>" + (CFG.rules.prices && CFG.rules.prices[t] ? '<p class="trprice">' + esc(CFG.rules.prices[t]) + "</p>" : "") + "<p>" + esc(WHAT[t]) + "</p>" +
+      var need = UI.need && rank(UI.need) > rank(me) ? UI.need : null;
+      h += '<div class="trplans' + (need ? " hasneed" : "") + '">' + TIERS.map(function (t) {
+        var cur = t === me, up = rank(t) > rank(me), nd = t === need ? " need" : "", ndTag = nd ? " <i>" + esc(UI.needWhy || "the plan you need") + "</i>" : "";
+        if (up && !payOn(t)) return '<div class="trplan' + nd + '"><h3>' + esc(name(t)) + ndTag + "</h3>" + (CFG.rules.prices && CFG.rules.prices[t] ? '<p class="trprice">' + esc(CFG.rules.prices[t]) + "</p>" : "") + "<p>" + esc(WHAT[t]) + "</p>" +
           '<button type="button" class="refresh" disabled>Opens soon</button></div>';
-        return '<div class="trplan' + (cur ? " cur" : "") + '"><h3>' + esc(name(t)) + (cur ? " <i>" + (CFG.seat ? "your plan, through your team" : "your plan") + "</i>" : "") + "</h3>" + (CFG.rules.prices && CFG.rules.prices[t] ? '<p class="trprice">' + esc(CFG.rules.prices[t]) + "</p>" : "") + "<p>" + esc(WHAT[t]) + "</p>" +
+        return '<div class="trplan' + (cur ? " cur" : "") + nd + '"><h3>' + esc(name(t)) + (cur ? " <i>" + (CFG.seat ? "your plan, through your team" : "your plan") + "</i>" : "") + ndTag + "</h3>" + (CFG.rules.prices && CFG.rules.prices[t] ? '<p class="trprice">' + esc(CFG.rules.prices[t]) + "</p>" : "") + "<p>" + esc(WHAT[t]) + "</p>" +
           (up && me === "free" && !trial && yearOn(t) ? '<div class="trbtns trpay"><button type="button" class="refresh primary" data-tr-buy="' + t + '" data-tr-period="year" aria-label="Choose ' + esc(name(t)) + ', paid yearly"' + dis + ">Yearly</button>" +
             '<button type="button" class="refresh" data-tr-buy="' + t + '" aria-label="Choose ' + esc(name(t)) + ', paid monthly"' + dis + ">Monthly</button></div>" :
           up ? '<button type="button" class="refresh primary" data-tr-buy="' + t + '"' + dis + ">" + (trial ? "Try " + esc(name(t)) + " " + trial + " days free" : (me === "free" ? "Choose " : "Switch to ") + esc(name(t))) + "</button>" : "") + "</div>";
@@ -482,11 +486,30 @@
     }
     /* shown reviews under the sign-in form (assets/osap-reviews.js) */
     if (wall) h += '<div id="tr-reviews"></div>';
+    /* Google Play Misleading Claims policy (rejection 23 Dec 2026): an easy-to-see line that OSAP is not a government app */
+    h += '<p class="trlegal trgov">AXIOM OSAP is an independent app from Axiom Intelligence Systems LLC. It is not a government app and does not represent any government entity. Government information in OSAP links to its official source.</p>';
     h += '<p class="trlegal"><a href="terms.html" target="_blank" rel="noopener noreferrer">Terms</a> · <a href="privacy.html" target="_blank" rel="noopener noreferrer">Privacy</a> · <a href="refunds.html" target="_blank" rel="noopener noreferrer">Refunds</a></p>';
     BOX.className = wall ? "trwall" : "";
     BOX.innerHTML = h + "</div>";
     if (wall && W.OSAP_REVIEWS) W.OSAP_REVIEWS.wall(BOX.querySelector("#tr-reviews"));
     var f = BOX.querySelector("input:not([hidden])"); if (f && UI.mode !== "plans") { if (f.value && UI.mode !== "newpw") f = BOX.querySelector('input[type="password"]') || f; f.focus(); }
+  }
+  /* on the sign-in screen, for someone who came by a plan link: what they came for, before the form asks who they are. The
+     price is the one the server gives (CFG.rules, tools/tiers.mjs), so it can never differ from the plans sheet. */
+  var SAMPLE = "https://axiom-intelligence-systems.com/claim-trail/issue-01.html";
+  var ASKED = {
+    mid: "Opens the claim ledger with its \"how many voices\" count, the reporting trail behind a story, the reporting data sets and the map tools.",
+    full: "Everything in Mid, plus the news archive back to April 2013, the planning tools, written summaries and reports, and push alerts to your phone.",
+    team: "Full for every seat, plus team alert areas, an activity log, and an admin who decides who is in.",
+  };
+  function askedPlan() {
+    var r = planLink(), R = CFG.rules || {}; if (!r) return "";
+    var T = R.business && R.business.team;
+    var price = r.t === "team" ? (T ? "US$" + T.seat.year + " a seat a year or US$" + T.seat.month + " a seat a month, " + T.minSeats + " seats or more" : "") : (R.prices && R.prices[r.t]) || "";
+    if (!price) return "";
+    return '<div class="trasked"><h3>OSAP ' + esc(r.t === "team" ? "Team" : name(r.t)) + '</h3><p class="trprice">' + esc(price) + "</p><p>" + esc(ASKED[r.t]) + "</p>" +
+      '<p><a href="' + SAMPLE + '" target="_blank" rel="noopener noreferrer">Read a finished trail first</a> (no account needed)</p></div>' +
+      '<p class="obs">After you sign in, this plan is ready to choose. Nothing is charged until you finish checkout.</p>';
   }
   /* the sign-in screen: the gate is on and nobody is signed in, so nothing on the page can load */
   function isWall() { return !!CFG && !CFG.signedIn; }
@@ -495,16 +518,17 @@
   function planLink() {
     if (STORE) return null;
     var r = lGet(K_PLINK);
-    if (!r || (r.t !== "mid" && r.t !== "full") || !(Date.now() - Number(r.at) < PLINK_DAYS * 86400000)) { if (r) lSet(K_PLINK, null); return null; }
+    if (!r || !ASKED[r.t] || !(Date.now() - Number(r.at) < PLINK_DAYS * 86400000)) { if (r) lSet(K_PLINK, null); return null; }
     return r;
   }
   function showPlanLink() {
     if (!CFG || !CFG.signedIn || needTerms() || UI.recover) return false;
     var r = planLink(); if (!r) return false;
     lSet(K_PLINK, null);
+    if (r.t === "team") { if (CFG.seat) return false; open("plans"); UI.mode = "team"; TM.data = null; TM.cases = null; render(); loadTeam(); return true; }
     if (rank(r.t) <= rank(tier())) return false;
     UI.src = r.src || null;
-    open("plans", "You followed a link to the " + name(r.t) + " plan. Its button is below. Nothing is charged until you finish Stripe's checkout.");
+    open("plans", "You followed a link to the " + name(r.t) + " plan. Its button is below. Nothing is charged until you finish Stripe's checkout.", r.t, "the plan in your link");
     return true;
   }
   /* signed in but not yet agreed to this version of the Terms (tools/terms.mjs): OSAP waits on the Terms screen until then */
@@ -1241,13 +1265,15 @@
       '<div class="trbtns"><button type="button" class="refresh primary" data-tr="' + (last ? "tourdone" : "tournext") + '">' + (last ? "Start using OSAP" : "Next") + "</button>" +
       (i ? '<button type="button" class="refresh" data-tr="tourback">Back</button>' : "") + "</div>";
   }
-  function open(mode, msg) {
+  /* need/why: the plan the person came for (a locked tool, a plan link). Its card is marked, and on a phone it comes first,
+     so its buttons are in view without scrolling past the plan they already have (nightly review 2026-12-19). */
+  function open(mode, msg, need, why) {
     if (!CFG) return;
     if (!BOX) {
       BOX = D.createElement("div"); BOX.id = "tierdlg"; BOX.hidden = true; BOX.setAttribute("role", "dialog"); BOX.setAttribute("aria-modal", "true"); BOX.setAttribute("aria-labelledby", "tr-h");
       BOX.addEventListener("click", onClick); BOX.addEventListener("submit", onSubmit); BOX.addEventListener("change", onTeamInput); BOX.addEventListener("input", onTeamInput); D.body.appendChild(BOX);
     }
-    UI.mode = mode || "plans"; UI.msg = msg || "";
+    UI.mode = mode || "plans"; UI.msg = msg || ""; UI.need = need || null; UI.needWhy = why || "";
     if (UI.recover) UI.mode = "newpw";
     else if (isWall() && UI.mode !== "signup") UI.mode = "signin";
     else if (needTerms()) UI.mode = "terms";
@@ -1477,7 +1503,9 @@
       "#tierdlg .trmsg{background:var(--surface2);border-left:3px solid #1c7ed6;padding:6px 10px;margin:8px 0}" +
       "#tierdlg .trplans{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:10px 0}" +
       "#tierdlg .trplan{border:1px solid var(--line,rgba(127,127,127,.35));border-radius:6px;padding:8px 10px;display:flex;flex-direction:column;gap:6px}" +
-      "#tierdlg .trplan.cur{border-color:#1c7ed6}#tierdlg .trplan h3{margin:0;font-size:15px}#tierdlg .trplan h3 i{font-size:11px;font-weight:400;color:var(--muted)}" +
+      "#tierdlg .trplan.cur{border-color:#1c7ed6}#tierdlg .trplans.hasneed .trplan.cur{border-color:var(--line,rgba(127,127,127,.35))}#tierdlg .trplan.need{border:2px solid #1c7ed6;padding:7px 9px}" +
+      "@media (max-width:520px){#tierdlg .trplans{grid-template-columns:1fr}#tierdlg .trplan.need{order:-1}#tierdlg .trplan.cur{order:1}}" +
+      "#tierdlg .trplan h3{margin:0;font-size:15px}#tierdlg .trplan h3 i{font-size:11px;font-weight:400;color:var(--muted)}" +
       "#tierdlg .trplan .trpay{margin:0}#tierdlg .trplan .trpay button.refresh{flex:1 1 0;padding:8px 6px}#tierdlg .trplan p{margin:0;flex:1}#tierdlg .trplan p.trprice{flex:0;font-weight:700}#tierdlg .trplan button{min-height:40px}" +
       "#tierdlg form{display:flex;flex-direction:column;gap:8px;margin-top:8px}#tierdlg label{display:flex;flex-direction:column;gap:3px;font-weight:600}" +
       /* 16px: iPhone zooms the page into any smaller box it focuses */
@@ -1494,6 +1522,7 @@
       "#tierdlg.trwall .trbtns button[data-tr=forgot]{flex:1 1 100%;background:none;border:none;box-shadow:none;color:var(--accent,#1c5d99);text-decoration:underline;text-underline-offset:2px;cursor:pointer}" +
       /* Delete my account: the one red button, as the erase screen's is */
       "#tierdlg form[data-tr-form=delete] button.primary[type=submit]{background:#c92a2a;border-color:#c92a2a;color:#fff}" +
+      "#tierdlg .trasked{border:1px solid var(--line,rgba(127,127,127,.35));border-left:4px solid var(--accent,#1c5d99);border-radius:6px;padding:8px 12px;margin:6px 0 8px}#tierdlg .trasked h3{margin:0;font-size:17px}#tierdlg .trasked p{margin:4px 0;line-height:1.4}#tierdlg .trasked p:last-child{margin:0}#tierdlg .trasked a{display:inline-block;padding:10px 0;font-weight:600}" +
       "#tierdlg .trpitch{font-size:15px;font-weight:600;line-height:1.4;margin:6px 0 8px}" +
       /* daily summaries are on Full: on a plan without them the Today page leaves out the box rather than saying none was built */
       "html[data-osap-tier=free] .tddaily,html[data-osap-tier=mid] .tddaily{display:none!important}" +
@@ -1629,6 +1658,8 @@
        Route panel and the DZSO and Dive sheets opened Mid and Full tools without the plan). A door calls this with the tool's
        toolbar id (tools/tiers.mjs TOOLS) before it opens the tool: true when this plan has it (and off the Netlify site, where there
        is no paywall), else false and the plans sheet opens naming the plan (quiet: no sheet). A sign only, like every lock here. */
+    /* a planning tool the menus leave out for everyone but the owner (tools/tiers.mjs MENU_HIDDEN); false where there is no paywall */
+    menuHidden: function (k) { return !!(CFG && !CFG.owner && (CFG.rules.menuHidden || []).indexOf(k) >= 0); },
     tool: function (k, quiet) { var n = needTool(k); if (!locked(n)) return true; if (!quiet) open("plans", "That needs the " + name(n) + " plan."); return false; },
   };
   if (D.readyState === "loading") D.addEventListener("DOMContentLoaded", start); else start();

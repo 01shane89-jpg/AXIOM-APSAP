@@ -182,6 +182,9 @@ const shot = (p, n) => p.screenshot({ path: process.env.SHOT_DIR ? process.env.S
   const renew = await p.evaluate(() => { const e = document.querySelector("#tierdlg .trrenew"); return e ? { t: e.textContent, links: [...e.querySelectorAll("a")].map((a) => a.getAttribute("href")).join() } : null; });
   ok(renew && /renew automatically/.test(renew.t) && /until you cancel/.test(renew.t) && /Cancel online at any time/.test(renew.t) && /14 days/.test(renew.t) && renew.links === "terms.html,refunds.html",
     "payments live: the auto-renewal terms and how to cancel sit beside the Choose buttons, with the Terms and Refund links " + JSON.stringify(renew));
+  // the plan the locked tool needs is marked (and on a phone sorted first), the plan already held is not (2026-12-19)
+  const marked = await p.evaluate(() => [...document.querySelectorAll("#tierdlg .trplan.need h3")].map((e) => e.textContent).join("|"));
+  ok(marked === "Full unlocks that tool", "the Full card is marked as the plan that unlocks the tool, and only it " + JSON.stringify(marked));
   await shot(p, "paid-plans");
 
   // 2. choose Full: Stripe's checkout opens for this account and the Full monthly price

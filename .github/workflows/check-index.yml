@@ -20,7 +20,9 @@ concurrency:
 jobs:
   required-lines:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    # was 5: a normal run now takes 3 to 4.5 minutes, so one slow package mirror (tools/ci_install_ffmpeg.sh, 3 min 17 s on
+    # 22 Dec 2026) cancelled the job before most of its tests ran, and that script's own retries could never happen
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -34,12 +36,18 @@ jobs:
       - run: node tools/seal_hidden.mjs --check --skip-live
       - run: node tests/seal.test.mjs
       # paid plans (TIER_SEALED in tools/tiers.mjs): their files must be sealed for the tier key, never plain, in the public repository
-      - run: node tools/seal_tier.mjs --check
       - run: node tests/seal_tier.test.mjs
+      - run: node tests/tier_read.test.mjs
+      # a folder newly added to TIER_SEALED may still be all plain: the next job that commits seals it (a pull request with the sealed
+      # files would conflict with the jobs that rewrite them all day). Once one file is sealed, all must be; tier-key-check.yml
+      # checks main every 6 hours without that allowance
+      - run: node tools/seal_tier.mjs --check --not-yet
       # local time and military zone letter at the map readout's grid (assets/osap-zonetime.js, data/basemap/tz-zones.json)
       - run: node tests/zonetime.test.mjs
       # auto-merge (tools/auto_merge.mjs, .github/workflows/auto-merge.yml): only green, clean, non-draft PRs on main with no open merge-order note
       - run: node tests/auto_merge.test.mjs
+      # the phone walk's alert after a deploy (tools/phone_walk_alert.mjs): which pull request it names, when it stays quiet
+      - run: node tests/phone_walk_alert.test.mjs
       # the paywall (tools/tiers.mjs, netlify/): what each plan opens, the edge gate, the plan role a payment sets
       - run: npm ci --prefix netlify --no-audit --no-fund
       - run: node tests/tier.test.mjs
@@ -94,6 +102,8 @@ jobs:
       - run: node tests/seismic.test.mjs
       # radiation near nuclear sites (tools/rad_lib.mjs, rules rad-v1)
       - run: node tests/rad.test.mjs
+      # how hard the ground shook, faults and plate boundaries (tools/shake_lib.mjs rules shake-v1, tools/build_faults.mjs)
+      - run: node tests/shake.test.mjs
       # possible radar emitters from Sentinel-1 RFI flags (tools/rfi_lib.mjs, rules rfi-v1)
       - run: node tests/rfi.test.mjs
       - run: node tests/rfi_refs.test.mjs
@@ -261,6 +271,9 @@ jobs:
       - run: node tests/airdark_proof.test.mjs
       # did it choose to go quiet? tests, a proposed grade and the area while quiet (tools/airdark_assess.mjs, owner only)
       - run: node tests/airdark_assess.test.mjs
+      # Named in this report (assets/osap-entity-lib.js, tools/entity_index_lib.mjs, netlify/functions/osap-entities.mjs): name rules, no
+      # possibly private person listed, Full plan only at the gate, no locked input, decisions per account with records
+      - run: node tests/entity_reports.test.mjs
       # Dark fleet register (tools/darkfleet.mjs, netlify/functions/osap-darkfleet.mjs): owner only, reasons, decision records
       - run: node tests/darkfleet.test.mjs
       # rainbow reference database (tools/planeref.mjs, netlify/functions/osap-planeref.mjs): owner only, reasons, decision records, look-alikes
@@ -406,8 +419,12 @@ jobs:
       - run: node tests/flash_news.test.mjs
       # flash planted case (tools/flash_proof.mjs; CEO rules 16 Dec 2026): case file, planted items, a broken rule goes red
       - run: node tests/flash_proof.test.mjs
+      # an alert opens OSAP at the company's address, or inside the installed app: the real push job and service worker code are run
+      - run: node tests/push_links.test.mjs
       # area change alerts planted case (tools/area_proof.mjs; CEO rules 16 Dec 2026): case file, area, a broken area check goes red
       - run: node tests/area_proof.test.mjs
+      # team claim watch planted case (tools/claim_proof.mjs; CEO rules 16 Dec 2026): replayed through the real programs, broken copies go red
+      - run: node tests/claim_proof.test.mjs
       - run: node tests/terrain.test.mjs
       - run: node tests/terrain_layers.test.mjs
       - run: node tests/facility_intel.test.mjs
@@ -447,6 +464,8 @@ jobs:
       # sold-version switch: non-commercial sources come out in one step (tools/nc_strip.mjs)
       - run: node tests/nc_strip.test.mjs
       - run: node tests/stories.test.mjs
+      # the Free plan's one full trail a day (tools/trail_day.mjs)
+      - run: node tests/trail_day.test.mjs
       # Top stories topic rules: cyberattacks, breaches and spy agencies count (index.html NTOP; the CIA breach, 24 Nov 2026)
       - run: node tests/top_stories_rules.test.mjs
       - run: node tests/outlet_facts.test.mjs
@@ -460,6 +479,8 @@ jobs:
       # related-story match rules: the "Happy Water" case (assets/osap-relmatch.js)
       - run: node tests/relmatch.test.mjs
       - run: node tests/news_index_relevance.test.mjs
+      # subscription sites in news search: which links are marked, which other headlines count as the same story (assets/osap-readable.js)
+      - run: node tests/readable.test.mjs
       # the pool never writes a day after now: misdated feed rows are dated when first seen or left out (tools/news_index.mjs)
       - run: node tests/news_index_future.test.mjs
       # sync my devices: BIP-340 signing vectors, sync codes, sealing and the item-by-item merge
@@ -504,6 +525,11 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
+      # the page tests read the real daily summaries, which are sealed in the repository (tools/seal_tier.mjs). Opened only in this
+      # runner's copy; without the secret (a fork's pull request) they stay sealed and the tests that read them fail
+      - run: node tools/seal_tier.mjs --open data/live/daily
+        env:
+          OSAP_TIER_KEY: ${{ secrets.OSAP_TIER_KEY }}
       - run: npm install --no-save --no-audit --no-fund playwright@1
       # Ubuntu's package servers sometimes fail to resolve on the runner (PR #712, 11 Nov: three runs lost before any test, and
       # each apt attempt then hung about 13 minutes). Skip apt when the runner image already has what is needed; otherwise try
@@ -551,6 +577,11 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
+      # the page tests read the real daily summaries, which are sealed in the repository (tools/seal_tier.mjs). Opened only in this
+      # runner's copy; without the secret (a fork's pull request) they stay sealed and the tests that read them fail
+      - run: node tools/seal_tier.mjs --open data/live/daily
+        env:
+          OSAP_TIER_KEY: ${{ secrets.OSAP_TIER_KEY }}
       - run: npm install --no-save --no-audit --no-fund playwright@1
       # Ubuntu's package servers sometimes fail to resolve on the runner (PR #712, 11 Nov: three runs lost before any test, and
       # each apt attempt then hung about 13 minutes). Skip apt when the runner image already has what is needed; otherwise try

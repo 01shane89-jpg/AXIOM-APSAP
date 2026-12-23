@@ -798,6 +798,8 @@ header .viewtabs button.stub[aria-selected="true"]{color:var(--ink)}
 .tlrow:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
 .tlt{font-family:"IBM Plex Mono",monospace;font-size:10.5px;color:var(--muted);font-variant-numeric:tabular-nums}
 .tln{font-size:13px;line-height:1.35}
+/* news headlines in bold (owner 2026-12-22); other lists keep plain titles, where bold marks new items */
+#news-top .tln,#news-full .tln{font-weight:700}
 .tlm{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin-top:2px}
 .tls{font-size:11px;color:var(--muted)}
 .chip{font-family:"IBM Plex Mono",monospace;font-size:9.5px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;padding:1px 5px;border-radius:2px;border:1px solid var(--line);color:var(--muted);white-space:nowrap}
@@ -4982,6 +4984,8 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
       '<p class="pkgd">' + esc(String(r.detail || "").trim()) + "</p>" + readHtml(r, s) +
       (r.th ? '<details><summary>Thai original</summary><span class="th">' + esc(r.th) + "</span></details>" : "") +
       (r.orig ? '<details open data-orig="1"><summary>' + esc(r.origLang || "Original") + ' original</summary><span class="th">' + esc(r.orig) + "</span>" + heldHtml(r.held) + "</details>" : "") +
+      /* on the full page: who and what the report names, and every report naming each (assets/osap-entities.js, Full plan); filled after opening */
+      (boxId === "td-rp" && window.OSAP_ENTITIES ? '<section class="entp" data-named="1" hidden></section>' : "") +
       '<dl class="pkgdl">' +
         "<dt>What</dt><dd>" + esc(r.cat) + (r.target ? '<span class="sub">Target: ' + esc(r.target) + "</span>" : "") + "</dd>" +
         (r.killed != null || r.injured != null ? "<dt>Casualties</dt><dd>" + (r.killed != null ? r.killed + " killed" : "Deaths not stated") +
@@ -5055,6 +5059,8 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
       gdp.hidden = false;
       gdp.querySelector("[data-pkgdeepgo]").addEventListener("click", function () { window.OSAP_THREADSQ.open(CC, t.id); });
     });
+    var nmd = box.querySelector("[data-named]");
+    if (nmd) window.OSAP_ENTITIES.fill(nmd, r, CC);
     var pob = box.querySelector("[data-picorigin]");
     if (pob) window.OSAP_PICORIGIN.fill(pob, { link: r.url, img: r.img, date: r.ts });
     var sbb = box.querySelector("[data-satband]");
@@ -6136,7 +6142,9 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
       ['Source: Japan Meteorological Agency website (<a href="https://www.jma.go.jp/">https://www.jma.go.jp/</a>): typhoon positions and forecast tracks, earthquakes and warnings. Shown as received; OSAP is not a Japanese Government product.'],
       ['Tropical cyclone warnings: U.S. Navy Joint Typhoon Warning Center (JTWC). Tsunami bulletins: NOAA Pacific Tsunami Warning Center.'],
       ['Weather forecast, marine forecast and air quality: <a href="https://open-meteo.com/">Open-Meteo.com</a> (CC BY 4.0). Air quality contains modified Copernicus Atmosphere Monitoring Service information.'],
-      ['Earthquakes: U.S. Geological Survey (USGS); Indonesia&rsquo;s <a href="https://www.bmkg.go.id/">BMKG</a>; Thai Meteorological Department.'],
+      ['Earthquakes: U.S. Geological Survey (USGS); Indonesia&rsquo;s <a href="https://www.bmkg.go.id/">BMKG</a>; Thai Meteorological Department. Shaking areas: drawn by OSAP from USGS ShakeMap (public domain).'],
+      ['Plate boundaries and trenches: <a href="https://github.com/fraxen/tectonicplates">PB2002</a>, Bird, P. (2003), doi:10.1029/2001GC000252, GeoJSON by Hugo Ahlenius, Nordpil, <a href="https://opendatacommons.org/licenses/by/1-0/">ODC-By 1.0</a>; joined and thinned by OSAP.'],
+      ['Fault lines: <a href="https://github.com/GEMScienceTools/gem-global-active-faults">GEM Global Active Faults Database</a>, Styron, R. and Pagani, M. (2020), doi:10.1177/8755293020944182, <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>; thinned by OSAP. <a href="data/quake/faults.json">OSAP&rsquo;s changed copy</a> is shared under the same licence.'],
       ['Disaster alerts: <a href="https://www.gdacs.org/">GDACS</a> (European Commission JRC and UN OCHA). Natural events: NASA EONET.'],
       ['Warnings: Hong Kong Observatory (DATA.GOV.HK); Taiwan NCDR (Open Government Data License, Taiwan 1.0); MET Malaysia via data.gov.my (CC BY 4.0); China National Meteorological Centre; India NDMA SACHET; Australian Bureau of Meteorology.'],
       ['metservice'],
@@ -6159,6 +6167,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
     if (e) e.preventDefault();
     creditsEl.innerHTML = '<div class="cbox"><div class="chead"><h2 id="credits-h">Credits and data sources</h2><button type="button" class="x" aria-label="Close">&times;</button></div>' +
       '<p class="obs">AXIOM OSAP gathers public information. Each item keeps a link to where it came from. The sources below are credited as their terms ask.</p>' +
+      '<p class="obs"><strong>Not a government app.</strong> AXIOM OSAP is an independent app from Axiom Intelligence Systems LLC. It does not represent, and is not endorsed by, any government entity. Information from government agencies (for example USGS, NOAA, NASA, the U.S. Department of State and CDC) links to the agency&rsquo;s own page.</p>' +
       CREDITS.map(function (g) {
         return "<h3>" + g[0] + "</h3><ul>" + g[1].map(function (x) {
           return x[0] === "metservice" ? '<li>New Zealand weather warnings: MetService, under its <a href="https://about.metservice.com/our-data-access-policy">Open Access data policy</a>:<blockquote>' + esc(METSERVICE) + "</blockquote></li>" : "<li>" + x[0] + "</li>";
@@ -7707,7 +7716,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
      whenever the data set changes, and on start. The base map choice stays. */
   /* elevation shading (data-hs, data-lidar) and country borders (data-bd) belong with the base map, so they stay on across tabs */
   function extrasOff() {
-    document.querySelectorAll(".mlpanel input[type=checkbox]:not([data-ds]):not([data-dsx]):not([data-hs]):not([data-bd]):not([data-pop]):not([data-lidar]):not([data-tl]):not([data-satg]):not([data-rl]):not([data-rhx]), input[data-ter]").forEach(function (i) {
+    document.querySelectorAll(".mlpanel input[type=checkbox]:not([data-ds]):not([data-dsx]):not([data-hs]):not([data-bd]):not([data-pop]):not([data-lidar]):not([data-tl]):not([data-satg]):not([data-rl]):not([data-eq]):not([data-rhx]), input[data-ter]").forEach(function (i) {
       if (!i.checked) return;
       i.checked = false; i.dispatchEvent(new Event("change", { bubbles: true }));
     });
@@ -7917,7 +7926,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
   /* Map overlays in a fixed, sensible order whatever order the modules add their sections in (owner 2026-10-01: organised so
      it is intuitive): infrastructure first (communications, power: owner could not find them lower down), then terrain, roads and movement, aircraft, then your own marking (country sides,
      boundaries), then display options. Sections not named here stay where their module put them. */
-  var ML_ORDER = [["#ml-infra"], [null, /embass|evacuat/i], ["#ml-cams"], ["#ml-elev"], [null, /^Terrain/], ["#ml-pop"], ["#ml-sat"], ["#ml-ref"], ["#mob-sec", /^Ground movement/], ["#ml-air", /^Live aircraft/], [null, /^Ships|^Shipping|^Live ships/], ["#ml-warn", /^Airspace and sea warnings/], ["#ml-asp", /^Restricted airspace/],
+  var ML_ORDER = [["#ml-infra"], [null, /embass|evacuat/i], ["#ml-cams"], ["#ml-elev"], [null, /^Terrain/], ["#ml-pop"], ["#ml-sat"], ["#ml-ref"], ["#ml-quake"], ["#mob-sec", /^Ground movement/], ["#ml-air", /^Live aircraft/], [null, /^Ships|^Shipping|^Live ships/], ["#ml-warn", /^Airspace and sea warnings/], ["#ml-asp", /^Restricted airspace/],
     [null, /boundar/i], ["#ml-sides", /^Country sides/], ["#ml-heat", /^Dense points/], ["#ml-disp", /^Map display/]];
   function mlArrange() {
     var pan = document.getElementById("ml-panel"), base = pan && pan.querySelector(".mlbase"), ex = document.getElementById("ml-extra");
@@ -8221,13 +8230,18 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
   /* Refresh now: fetch every feed file fresh (past the browser cache and the offline copy), then reload, which also asks
      USGS, Open-Meteo and GDACS live. Feeds whose publishers do not let a browser read them come from the refresh job's
      newest snapshot. (Starting that job from the page would need a GitHub key in the page, which a public page cannot hold.) */
-  function rvRefresh() {
+  /* still: asked again just before the reload; a refresh nobody pressed for does not take the page away from someone who has
+     started something meanwhile (the fetched files are saved either way). Today's Refresh and its return after time away use this
+     too (assets/osap-today.js). */
+  function rvRefresh(still) {
+    if (typeof still !== "function") still = null;
     var b = document.getElementById("rv-refresh"); if (b) { b.disabled = true; b.textContent = "Fetching…"; }
     var files = Array.prototype.map.call(document.querySelectorAll('script[src^="data/live/"], script[src^="data/history/"]'), function (x) { return x.getAttribute("src").split("?")[0]; });
-    var go = function () { try { sessionStorage.setItem("osap-refreshed", String(Date.now())); } catch (e) {} if (window.OSAP_BOOT) window.OSAP_BOOT.show(CC, "Refreshing", C.name); location.reload(); };
+    var gone = false, go = function () { if (gone) return; gone = true; if (still && !still()) { if (b) { b.disabled = false; b.textContent = "Refresh now"; } return; } try { sessionStorage.setItem("osap-refreshed", String(Date.now())); } catch (e) {} if (window.OSAP_BOOT) window.OSAP_BOOT.show(CC, "Refreshing", C.name); location.reload(); };
     var t = setTimeout(go, 15000);
     Promise.all(files.map(function (f) { return fetch(f + "?fresh=" + Date.now(), { cache: "no-store" }).catch(function () {}); })).then(function () { clearTimeout(t); go(); });
   }
+  window.OSAP_REFRESH = rvRefresh;
   /* each feed, where it came from and when */
   var FEEDN = { ASAP_NEWS: "Local news", ASAP_SOCIAL: "Social media", ASAP_WARN: "Weather warnings", ASAP_STORMS: "Tropical cyclones", ASAP_WXF: "Weather forecast",
     ASAP_ADV: "U.S. travel advisory", ASAP_RW: "ReliefWeb reports", ASAP_TSU: "Tsunami bulletins", ASAP_VOLC: "Volcanoes", ASAP_IODA: "Internet outages",
@@ -10803,6 +10817,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
 <script src="assets/osap-grade.js"></script>
 <script src="assets/osap-pdf.js"></script>
 <script src="assets/osap-work.js"></script>
+<script src="assets/osap-readable.js"></script>
 <script src="assets/osap-news.js"></script>
 <script src="assets/osap-daily.js"></script>
 <script src="assets/osap-threads.js"></script>
@@ -10831,6 +10846,9 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
 <script src="assets/osap-seenit.js"></script>
 <!-- Where this picture ran before (assets/osap-picorigin.js): under a news report's picture, earlier uses OSAP holds and the file's date -->
 <script src="assets/osap-picorigin.js"></script>
+<!-- Named in this report (assets/osap-entities.js, rules assets/osap-entity-lib.js): the entities a full-page report names and every report naming each, Full plan -->
+<script src="assets/osap-entity-lib.js"></script>
+<script src="assets/osap-entities.js"></script>
 <script src="assets/osap-today.js"></script>
 <!-- Archive: the long-term news archive as its own section, Boolean search over every sealed day since Apr 2013 (assets/osap-archive.js, ?v=2 of /api/news-archive) -->
 <script src="assets/osap-archive.js"></script>
@@ -10844,6 +10862,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
 <!-- anonymous feature use counts, signed in only (assets/osap-usage.js, tools/usage.mjs) -->
 <script src="assets/osap-usage.js"></script>
 <script src="assets/osap-health.js"></script>
+<script src="assets/osap-clock.js"></script>
 <script src="assets/osap-ds-review.js"></script>
 <script src="assets/osap-heat.js"></script>
 <script src="assets/osap-sides.js"></script>
@@ -10991,6 +11010,8 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
 <script src="assets/osap-newimg.js"></script>
 <!-- Land, sea and night lights (Map overlays): NASA night lights by date, 10 m land cover by year, nautical seamarks -->
 <script src="assets/osap-reflayers.js"></script>
+<!-- Earthquakes (Map overlays): how hard the ground shook (USGS ShakeMap), fault lines, plate boundaries and trenches (tools/shake_lib.mjs, tools/build_faults.mjs) -->
+<script>window.OSAP_LATER("assets/osap-quake.js");</script>
 <!-- Pollution plumes (Map overlays > Satellite imagery): Sentinel-5P NO2 / SO2 daily from NASA GIBS, with 30 days earlier to compare -->
 <script src="assets/osap-plumes.js"></script>
 <!-- LiDAR hillshade and LiDAR coverage (Map overlays > Elevation and terrain analysis), LiDAR heights for Terrain analysis -->

@@ -42,6 +42,7 @@
 <script src="assets/osap-team-activity.js"></script>
 <script src="assets/osap-usage.js"></script>
 <script src="assets/osap-health.js"></script>
+<script src="assets/osap-clock.js"></script>
 <script src="assets/osap-ds-review.js"></script>
 <script src="assets/osap-heat.js"></script>
 <script src="assets/osap-sides.js"></script>
@@ -265,3 +266,11 @@ var sbb = box.querySelector("[data-satband]");
 <script src="assets/osap-picorigin.js"></script>
 class="pkgpo" data-picorigin="1"
 window.OSAP_PICORIGIN.fill(pob, { link: r.url, img: r.img, date: r.ts });
+
+# Named in this report: entities on the full-page report and every report naming each (assets/osap-entities.js), 21 Dec 2026
+<script src="assets/osap-entity-lib.js"></script>
+<script src="assets/osap-entities.js"></script>
+if (nmd) window.OSAP_ENTITIES.fill(nmd, r, CC);
+
+# Earthquakes in Map overlays: ground shaking, fault lines, plate boundaries (assets/osap-quake.js), 22 Dec 2026
+<script>window.OSAP_LATER("assets/osap-quake.js");</script>

@@ -7,18 +7,22 @@ import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
+import { isSealed } from "./seal_lib.mjs";
 
 const FILE = join(dirname(fileURLToPath(import.meta.url)), "presence-sites.json");
 const fp = (...p) => createHash("sha256").update(p.join("|")).digest("hex");
 const STATES = new Set(["current", "past", "cancelled", "proposed", "unclear"]);
 export const CURATED_SOURCE = {
   name: "Military and dual-use sites abroad, hand-checked (each record cites its public sources)", org: "OSAP research from official statements and named outlets",
-  lic: "OSAP summary; each record links its sources", url: "https://github.com/01shane89-jpg/AXIOM-APSAP/blob/main/tools/presence-sites.json",
+  lic: "OSAP summary; each record links its sources",
 };
 
 /** Reads and checks the file. Throws on a record that breaks the rules, so a bad edit fails the job instead of shipping. */
 export function readCurated(file = FILE) {
-  const j = JSON.parse(readFileSync(file, "utf8"));
+  const txt = readFileSync(file, "utf8");
+  /* sealed for the owner key (locked feature "presence", owner 22 Dec 2026): the refresh jobs open it with OSAP_OWNER_KEY first */
+  if (isSealed(txt.slice(0, 32))) throw new Error("presence-sites.json is sealed for the owner key: open it first with OSAP_OWNER_KEY set (node tools/seal_owner.mjs --open tools/presence-sites.json)");
+  const j = JSON.parse(txt);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(j.reviewed || "")) throw new Error("presence-sites.json: reviewed date (YYYY-MM-DD) required");
   const ids = new Set();
   for (const s of j.sites || []) {

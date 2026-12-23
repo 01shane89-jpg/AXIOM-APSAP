@@ -100,6 +100,11 @@ const KEEP = [
   [/(?<![\p{L}\p{N}])ВСУ(?![\p{L}\p{N}])/gu, "Ukrainian Armed Forces", UA_FORCES_EN, "Ukrainian Armed Forces (ВСУ)"],
   [/(?<![\p{L}\p{N}])ЗСУ(?![\p{L}\p{N}])/gu, "Ukrainian Armed Forces", UA_FORCES_EN, "Ukrainian Armed Forces (ЗСУ)"],
   [/(?<![\p{L}\p{N}])ВС\s?(?:РФ|России)(?![\p{L}\p{N}])/gu, null, /\bRussia|\bRF\b/i, "Russian Armed Forces (ВС РФ)"],
+  // 2026-12-22, Sudan SITREP. القوات المسلحة ("the armed forces", in Sudan the army) came out as "an FARDC drone", the DR Congo's
+  // army; checked, not rewritten, and left alone when the original names the Congo. Turkish HDK (Hızlı Destek Kuvvetleri, the
+  // Rapid Support Forces) came out as "KDF"; only beside Sudan, since HDK is also a party in Türkiye.
+  [/^(?![\s\S]*كونغو)[\s\S]*قوات المسلحة/g, null, /^(?![\s\S]*\bFARDC\b)/, "the armed forces (القوات المسلحة), not the DR Congo's"],
+  [/(?<=\bSudan[\s\S]*)\bHDK\b|\bHDK\b(?=[\s\S]*\bSudan)/g, "RSF", /\bRSF\b|Rapid Support|\bHDK\b/i, "RSF (HDK)"],
 ];
 // Iraq and Syria named in the English when the original names neither (Newtalk's 伊, Iran, read as "Iraqi forces" and
 // "Syria"; Korean 이란 as "Iraq"; a Croatian "Russians fired on a school" as "a Syrian attack"). Measured on the stored

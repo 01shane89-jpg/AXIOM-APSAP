@@ -66,8 +66,12 @@
     return sha(JSON.stringify({ title: it.title, source: it.src, time: it.when, url: it.url }));
   }
   function countryLabel() { var a = A(), cc = W.TSAP && W.TSAP.country; try { return cc ? a.countryName(cc).replace(/^\S+\s/, "") : ""; } catch (e) { return cc || ""; } }
+  /* Report builder is a Full plan tool (tools/tiers.mjs TOOLS rbuild, owner 2026-12-21): every way in asks the plan first. Reports
+     already saved on this device stay there, untouched, and open again with the plan */
+  function planOk() { return !(W.OSAP_TIER && W.OSAP_TIER.tool) || W.OSAP_TIER.tool("rbuild"); }
   /* snip the drawn area: returns a promise of the new clip, or null with the reason toasted */
   function snipArea(opts) {
+    if (!planOk()) return Promise.resolve(null);
     opts = opts || {};
     var a = A(), ar = AR();
     if (!a || !ar) { toast("The map is still loading."); return Promise.resolve(null); }
@@ -94,6 +98,7 @@
   }
   /* the current map view as a box, drawn as the area (the analyst asked for it), then snipped */
   function snipView() {
+    if (!planOk()) return Promise.resolve(null);
     var map = W.__asapMap, a = A();
     if (!map || !a) { toast("The map is still loading."); return Promise.resolve(null); }
     var bb = map.getBounds(), n = bb.getNorth(), s = bb.getSouth(), e = bb.getEast(), w = bb.getWest();
@@ -181,6 +186,7 @@
   function isOpen() { return !!(el && !el.hidden && el.querySelector(".rb")); }
   function busyTyping() { var f = D.activeElement; return !!(f && el && el.contains(f) && /^(INPUT|TEXTAREA|SELECT)$/.test(f.tagName)); }
   function open(opts) {
+    if (!planOk()) return false;
     opts = opts || {};
     el = D.getElementById("brief"); if (!el) return false;
     if (!el.__rb) { el.__rb = 1; el.addEventListener("click", onClick); el.addEventListener("input", onInput); el.addEventListener("change", onChange);
@@ -546,6 +552,7 @@
   /* answers a promise of { product, ref, added } or null; the product is the one open in the builder, else the newest
      draft, else a new SITREP. A source already in the product is not added twice (same SHA-256, else same link). */
   function sendRecord(r) {
+    if (!planOk()) return Promise.resolve(null);
     if (!r || !r.title) return Promise.resolve(null);
     ST = load();
     var now = Date.now(), p = (CUR && prod(CUR)) || (ui().cur && prod(ui().cur)) || ST.products[0] || null;

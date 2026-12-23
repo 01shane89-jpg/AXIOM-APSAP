@@ -300,6 +300,11 @@ const sweep = async (envx) => {
   ok(j && j.srcs.length === 1 && j.srcs[0].skipped === "sold" && j.srcs[0].ok === false, "sold version: Open Waters is listed as skipped (personal use only), never asked");
   ok(marker === "sold" && /::warning::Ships gone quiet is OFF/.test(r.stdout), "sold version: the workflow marker is written and the log carries a warning, not a quiet green 0");
 }
+{ // the owner's own sweep (OWNER_ONLY_SWEEP on, the default): Open Waters is switched off there too since 20 Dec 2026 (no written OK)
+  const { r, j } = await sweep({ OSAP_COMMERCIAL: "true", DARKSHIPS_SOURCES: "openwaters" });
+  ok(r.status === 0 && j && j.off && j.srcs.length === 1 && j.srcs[0].skipped === "off" && j.srcs[0].ok === false && /written OK/.test(j.srcs[0].error) && j.boxes.every((b) => !b.ok),
+    "owner sweep: Open Waters is listed as switched off (no written OK yet), never asked, and the layer says off: " + (r.stderr || "").slice(0, 200));
+}
 { // AISHub without a key is skipped and said so; with nothing else allowed the layer is off, not a quiet 0
   const { r, j } = await sweep({ OSAP_COMMERCIAL: "true", DARKSHIPS_SOURCES: "aishub" });
   ok(r.status === 0 && j && j.off && j.srcs[0].id === "aishub" && j.srcs[0].skipped === "no key" && /aishub skipped \(no key\)/.test(r.stdout), "AISHub without AISHUB_KEY: skipped, listed, never asked");

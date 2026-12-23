@@ -23,11 +23,11 @@ const browser = await chromium.launch(process.env.CHROME ? { executablePath: pro
 let fails = 0;
 function ok(c, m) { console.log((c ? "PASS " : "FAIL ") + m); if (!c) fails++; }
 
-async function open(tier) {
+async function open(tier, owner = false) {
   const ctx = await browser.newContext({ serviceWorkers: "block", viewport: { width: 1440, height: 900 } });
   await ctx.addInitScript(() => { try { localStorage.setItem("osap-home", "map"); localStorage.setItem("osap-auth", JSON.stringify({ access_token: "tok", refresh_token: "tok", until: Date.now() + 36e5 })); } catch (e) {} });
   await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.abort());
-  const acct = { gate: true, signedIn: true, uid: "u1", email: "tester@example.com", tier, owner: false, staff: null, qa: null, terms: { version: 999, accepted: true, at: "2026-12-21T00:00:00Z" }, rules: { ...rulesForPage(), course: null }, stripe: null };
+  const acct = { gate: true, signedIn: true, uid: "u1", email: "tester@example.com", tier, owner, staff: null, qa: null, terms: { version: 999, accepted: true, at: "2026-12-21T00:00:00Z" }, rules: { ...rulesForPage(), course: null }, stripe: null };
   await ctx.route(/\/api\/osap-account/, (r) => r.fulfill({ contentType: "application/json", body: JSON.stringify(acct) }));
   await ctx.route(/\/\.netlify\/identity\//, (r) => r.fulfill({ contentType: "application/json", body: JSON.stringify({ id: "u1", email: acct.email, app_metadata: { roles: [tier] }, access_token: "tok", refresh_token: "tok", expires_in: 3600 }) }));
   const p = await ctx.newPage();
@@ -48,6 +48,7 @@ async function ring(p, label) {
   await p.locator(`#atk-ring button:has-text("${label}")`).first().click();
 }
 async function ringPlans(p, pk) { await ring(p, "Plans"); await p.locator(`#atk-pop [data-pk="${pk}"]`).click({ timeout: 5000 }); }
+async function plans(p, k) { await p.locator('#atk-tools [data-atk="plans"]').click(); await p.locator(`#atk-pop [data-pk="${k}"]`).first().click({ timeout: 5000 }); }
 async function report(p, label) { await p.locator("#tidy-rep").click(); await p.locator(`#tidy-pop button:has-text("${label}")`).first().click({ timeout: 5000 }); }
 
 // [door, the plan its tool needs, how to press it, what shows when the tool opened]
@@ -59,10 +60,17 @@ const DOORS = [
   ["ring > Plans > Med plan", "full", (p) => ringPlans(p, "medplan"), "#medplan"],
   ["ring > Plans > Evacuate", "full", (p) => ringPlans(p, "evac"), "#epe"],
   ["Reports > Medical plan", "full", (p) => report(p, "Medical plan"), "#medplan"],
+  // finished products are Full (owner 21 Dec 2026, plan tier review)
+  ["Reports > Report builder", "full", (p) => report(p, "Report builder"), "#brief .rb, #brief[class*=rb], #brief [data-rb]"],
+  ["Reports > OSIR", "full", async (p) => { await p.waitForFunction(() => window.OSAP_TLREPORT && window.OSAP_TLREPORT.data, null, { timeout: 30000 }); await report(p, "OSIR"); }, "#osirdlg"],
+  ["Reports > Situation report", "full", (p) => report(p, "Situation report"), "#wk"],
   ["Overlays > Communications infrastructure", "full", async (p) => { await p.locator('#atk-tools [data-atk="overlays"]').click(); await p.locator("[data-infra-comms]").click({ timeout: 5000 }); }, "html[data-view=comms] #hdr-title"],
   // My places is Full (owner 21 Dec 2026, "Keep all of My places Full"): on a computer it opens in the left column's tree card
   ["Draw card > My places", "full", async (p) => { await p.locator('#atk-tools [data-atk="draw"]').click(); await p.locator('[data-dw-k="places"]').click({ timeout: 5000 }); }, "#deskl .dktree:not(.dklock) #plc"],
   ["Overlays > My places", "full", async (p) => { await p.locator('#atk-tools [data-atk="overlays"]').click(); await p.locator("[data-mk-places]").first().click({ timeout: 5000 }); }, "#deskl .dktree:not(.dklock) #plc"],
+  // every planning tool is Full (owner 23 Dec 2026, CEO brief)
+  ["Plans > Landing zones", "full", (p) => plans(p, "lz"), "#atk-pop [data-pk=lasso]"],
+  ["Plans > Terrain analysis", "full", (p) => plans(p, "terrain"), "#terrain"],
   ["Route panel > Plan an evacuation", "full", async (p) => { await p.locator('#atk-tools [data-atk="route"]').click(); await p.locator('[data-rt="epe"]').click({ timeout: 5000 }); }, "#epe"],
 ];
 const RANK = { free: 0, mid: 1, full: 2 };
@@ -80,6 +88,24 @@ for (const tier of ["free", "mid", "full"]) {
     ok(!t.errors.length, `${tier}: ${door}: no page errors` + (t.errors.length ? " (" + t.errors[0] + ")" : ""));
     await t.ctx.close();
   }
+}
+
+// the Report builder's other doors, called as the page calls them: snip to report, Send to report on a saved report, and the
+// Export tab of My work. A plan without them makes no clip, no report and no export; What's new stays open to every plan
+for (const tier of ["free", "mid"]) {
+  const t = await open(tier);
+  const r = await t.p.evaluate(async () => {
+    const before = JSON.stringify(window.OSAP_RB.store());
+    const rec = { id: "x1", title: "Test report", url: "https://example.org/a", ts: "2026-12-21T00:00:00Z" };
+    const out = [await window.OSAP_RB.sendRecord(rec), await window.OSAP_RB.snipArea(), await window.OSAP_RB.snipView(), window.OSAP_RB.open(), window.OSAP_OSIR.open()];
+    window.OSAP_WORK.open("new");
+    return { none: out.every((x) => !x), same: before === JSON.stringify(window.OSAP_RB.store()) };
+  });
+  ok(r.none && r.same && await sheet(t.p), `${tier}: send, snip, open and OSIR do nothing without the plan ` + JSON.stringify(r));
+  await t.p.evaluate(() => { const x = document.querySelector("#tierdlg .x"); if (x) x.click(); });
+  await t.p.locator('#wk [data-wk-tab="export"]').click({ timeout: 5000 }); await t.p.waitForTimeout(400);
+  ok(await sheet(t.p) && !(await t.p.evaluate(() => /Export/.test((document.querySelector("#wk [aria-selected=true], #wk [aria-pressed=true]") || {}).textContent || ""))), `${tier}: the Export tab opens the plans sheet and What's new stays`);
+  await t.ctx.close();
 }
 
 // the left column's folder tree turns on a Map overlays switch only for a plan with Overlays (Mid); Weather stays free
@@ -113,6 +139,25 @@ for (const tier of ["free", "mid", "full"]) {
     await t.p.locator("#deskl .dklk [data-dk=plans]").click(); await t.p.waitForTimeout(600);
     ok(await sheet(t.p), `${tier}: See plans in the tree card opens the plans sheet`);
   }
+  await t.ctx.close();
+}
+// the five field planning tools: in no menu for anyone but the owner, still opened by a saved plan on Full, and refused by the
+// tool itself on Mid (owner 23 Dec 2026: hide them, keep them for me)
+const FIVE = ["dive", "flight", "dzso", "survey", "sea"];
+for (const [who, tier, owner] of [["mid", "mid", false], ["full", "full", false], ["owner", "full", true]]) {
+  const t = await open(tier, owner);
+  const r = await t.p.evaluate((five) => {
+    const labels = { dive: /dive plan/i, flight: /flight plan/i, dzso: /dzso/i, survey: /site survey/i, sea: /sea transit/i };
+    const texts = { plans: window.OSAP_ATAK.menuTools().map((x) => x.name), reports: window.OSAP_REPORTS.list().map((x) => JSON.stringify(x)) };
+    return { plans: five.filter((k) => texts.plans.some((s) => labels[k].test(s))), reports: texts.reports.some((s) => labels.sea.test(s)) };
+  }, FIVE);
+  await ring(t.p, "Plans"); const rg = await t.p.evaluate(() => [...document.querySelectorAll("#atk-pop [data-pk]")].map((b) => b.dataset.pk)); await t.p.keyboard.press("Escape");
+  const inRing = ["dive", "dzso", "survey"].filter((k) => rg.includes(k));
+  if (owner) ok(r.plans.length === 5 && r.reports && inRing.length === 3, "owner: all five field tools are still in Plans, Reports and the ring " + JSON.stringify([r, rg]));
+  else ok(!r.plans.length && !r.reports && !inRing.length && rg.includes("evac"), `${who}: the five field tools are in no menu ` + JSON.stringify([r, rg]));
+  await t.p.evaluate(() => window.OSAP_SEATRANSIT.open()); await t.p.waitForTimeout(800);
+  ok((await sheet(t.p)) === (who === "mid"), who === "mid" ? "mid: sea transit opened directly shows the plans sheet" : `${who}: sea transit opened directly works`);
+  ok(!t.errors.length, `${who}: no page errors ${t.errors.join("; ")}`);
   await t.ctx.close();
 }
 await browser.close(); server.close();

@@ -113,8 +113,9 @@ jobs:
             # one is already waiting. Airfield weather (refresh-avwx.yml, about 1.5 min a run) the same way: its "every 20 min"
             # schedule fired at 01:15Z and not again by 08:45Z on 24 Nov 2026, so the late-job restart below (at most every 2 h,
             # and only once it is 220 min late) left METARs, issued hourly, about 4 h old in the Weather view.
+            # Earthquake shaking (refresh-shake.yml, under a minute a run) too: a strong earthquake's first map is revised within the hour.
             if [ $(( round % 2 )) = 1 ]; then
-              for wf in refresh-rad.yml refresh-avwx.yml; do
+              for wf in refresh-rad.yml refresh-avwx.yml refresh-shake.yml; do
                 rq=$(( $(gh run list --workflow $wf --branch main --status queued --json createdAt --jq "[.[]|select(.createdAt > \"$since\")]|length" || echo 1) + $(gh run list --workflow $wf --branch main --status pending --json createdAt --jq "[.[]|select(.createdAt > \"$since\")]|length" || echo 1) ))
                 if [ "$rq" = "0" ]; then
                   gh workflow run $wf --ref main && echo "$(date -u +%H:%MZ) started $wf" || echo "$(date -u +%H:%MZ) could not start $wf"
@@ -137,6 +138,14 @@ jobs:
                   echo "$(date -u +%H:%MZ) $wf is behind schedule; a run was started in the last 2 h, not starting another"
                 fi
               done
+            fi
+            # the phone walk (phone-walk.yml): once for each new deploy, told by the commit in the live site's build.json
+            live=$(curl -fsS -m 20 https://osap.axiom-intelligence-systems.com/build.json | jq -r '.commit // empty' || true)
+            if printf '%s' "$live" | grep -qE '^[0-9a-f]{40}$'; then
+              walked=$(gh run list --workflow phone-walk.yml --event workflow_dispatch --limit 30 --json displayTitle --jq "[.[]|select(.displayTitle|endswith(\"$live\"))]|length" || echo 1)
+              if [ "$walked" = "0" ]; then
+                gh workflow run phone-walk.yml --ref main -f commit="$live" && echo "$(date -u +%H:%MZ) started the phone walk for ${live::8}" || echo "$(date -u +%H:%MZ) could not start the phone walk"
+              fi
             fi
             # data health: alert on the ntfy health channel when the published data has stopped (never fails the keeper)
             timeout 90 node tools/health.mjs watch || echo "$(date -u +%H:%MZ) health check did not finish"

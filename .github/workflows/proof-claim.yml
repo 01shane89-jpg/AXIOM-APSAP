@@ -1,0 +1,53 @@
+name: Prove claim alerts can fire
+
+# Planted case for Team claim watch (tools/claim_proof.mjs; CEO rules 16 Dec 2026, item 1: every detector gets a known positive
+# replayed through the real rule on a schedule, and no flag means the job goes red). Every day a made-up story is replayed step by
+# step through the real claim ledger builder (tools/claim_ledger.mjs) and the real push job (tools/push_watches.mjs), with a
+# stand-in for ntfy on the runner: a new official line, the first dispute, a changed figure and a quiet spell must each raise one
+# alert, and an unrelated report, a repeat look and a ledger that stopped being rebuilt must raise none. Nothing is sent.
+# The result goes to data/live/claim-proof.json on main (one small commit a day; data commits start no Netlify build,
+# tools/netlify_ignore.mjs), which the Team claim watch block reads for "Claim alerts last proved on <day>". When the case does
+# not fire, the result is still committed (the block then says so in red) and the last step goes red.
+# Team claim watch is not a locked feature; the case and the result are public and name no real person.
+on:
+  schedule:
+    - cron: "2 23 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: proof-claim-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  proof:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 20
+      - name: Replay the planted case
+        id: proof
+        run: |
+          mkdir -p data/live
+          if node tools/claim_proof.mjs tools/claim_proof_case.json data/live/claim-proof.json; then echo "fired=1" >> "$GITHUB_OUTPUT"; else echo "fired=0" >> "$GITHUB_OUTPUT"; fi
+          test -s data/live/claim-proof.json
+      # main only: a test run on a branch prints the result and commits nothing
+      - name: Commit the result
+        if: ${{ github.ref == 'refs/heads/main' }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          node tools/seal_hidden.mjs  # hidden areas (tools/hidden-areas.json) are sealed before anything is committed
+          git add data/live/claim-proof.json
+          git commit -qm "Claim watch planted case $(date -u +'%Y-%m-%d %H:%MZ')"
+          git checkout -- .
+          bash tools/push_rebase.sh main theirs 4
+      - name: Planted case fired
+        run: |
+          if [ "${{ steps.proof.outputs.fired }}" != "1" ]; then echo "::error::Claim watch planted case did not fire: a change around a followed claim no longer raises the right alert, or a quiet step raises one (see the Replay step)."; exit 1; fi
+          echo "Planted case fired."
