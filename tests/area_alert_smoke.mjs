@@ -129,6 +129,30 @@ async function open(opts, { searchDown = false } = {}) {
   ok(await p.evaluate(() => !document.getElementById("watchdlg").hidden && !document.getElementById("map").classList.contains("area-drawing")), "a cancelled drawing opens the dialog again");
   await p.keyboard.press("Escape");
 
+  // 3b. a watch that would match nothing says so before it is saved, in the list, and on the Push to phone panel
+  await p.evaluate(() => window.OSAP_WATCH.open());
+  await p.waitForSelector("#w-count");
+  await p.check('[name="w-area"][value="country"]');
+  await p.waitForFunction(() => /^Matches [\d,]+ of [\d,]+ report/.test(document.querySelector("#w-count").textContent), null, { timeout: 8000 }).catch(() => {});
+  ok(/^Matches [\d,]+ of [\d,]+ report/.test(await p.textContent("#w-count")) && !(await p.$("#w-count .wqerr")), "the form counts what the watch matches now, with no words typed: " + (await p.textContent("#w-count")));
+  await p.fill("#w-kw", "zzqxnotaword");
+  await p.waitForFunction(() => document.querySelector("#w-count .wqerr"), null, { timeout: 8000 }).catch(() => {});
+  ok(/^Matches none of the [\d,]+ reports .* Without the words it would match [\d,]+\.$/.test(await p.textContent("#w-count")), "a watch that matches nothing is warned about, with the setting that does it: " + (await p.textContent("#w-count")));
+  // severity: a made-up check on the page's own records, so it does not depend on the day's news
+  const sv = await p.evaluate(() => { const R = window.TSAP.records, was = R.map((r) => r.sev); R.forEach((r) => { r.sev = 1; });
+    const c = window.OSAP_WATCH.count({ cc: window.OSAP_WATCH.country, minSev: 3 }), other = window.OSAP_WATCH.count({ cc: "tw", minSev: 3 }); R.forEach((r, i) => { r.sev = was[i]; }); return { c, other }; });
+  ok(sv.c.n === 0 && sv.c.why === "severity" && sv.c.without === sv.c.all && /marked Low/.test(sv.c.text), "High only with nothing marked High names severity as the reason");
+  ok(sv.other === null, "another country's watch is not judged on this map's reports");
+  await p.check("#w-pushnext");
+  await p.click('#wform button[type="submit"]');
+  await p.waitForSelector("[data-push-zero]", { timeout: 15000 }).catch(() => {});
+  ok(!!(await p.$("[data-push-zero]")), "Push to phone repeats the warning before the watch is sent");
+  await p.evaluate(() => window.OSAP_WATCH.open());
+  const zr = await p.evaluate(() => { const L = window.OSAP_WATCH.list().filter((w) => w.cc === window.OSAP_WATCH.country), want = L.filter((w) => !window.OSAP_WATCH.matches(w).length).length;
+    return { want, got: document.querySelectorAll("[data-w-zero]").length, last: !!document.querySelector(".wlist .wrow:last-child [data-w-zero]") }; });
+  ok(zr.last && zr.got === zr.want, `the list marks every saved watch that matches nothing, and only those (${zr.got} of ${zr.want})`);
+  await p.keyboard.press("Escape");
+
   // 4. Search's "Alert me here"
   await p.evaluate(() => window.OSAP_WATCH.openNear({ name: "Songkhla", lat: 7.1898, lon: 100.5954, src: "OpenStreetMap via Photon" }, 5));
   await p.waitForSelector("#w-pq");
