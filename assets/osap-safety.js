@@ -50,7 +50,7 @@
       "<li><b>A warning before higher-risk sites.</b> OSAP stops you before a link to a site in China, Russia, Iran, North Korea, Belarus or Syria that it recognizes, and offers an archived copy instead.</li></ul>" +
       '<h3>What Protected mode adds</h3><div class="sbox"><p>On this device, Protected mode is <b class="' + (on ? 'sok">on' : 'sbad">off') + "</b>." +
       (on ? " You can turn it off in Settings.</p>" : " Until you turn it on, the map, weather, search and routing services see this device's internet address and the area or words you ask for.</p>" +
-        '<div class="sb"><button type="button" class="pri" data-safe="protect">Turn on Protected mode</button></div><p class="sn" style="margin-top:8px">OSAP reloads. Traffic cameras, sync and the AI download stop working while it is on.</p>') + "</div>" +
+        '<div class="sb"><button type="button" class="pri" data-safe="protect">Turn on Protected mode</button></div><p class="sn" style="margin-top:8px">OSAP reloads. Traffic cameras, sync and the AI download stop working while it is on. Push alerts to this device stop, and you set them up again if you turn it off.</p>') + "</div>" +
       "<p>With it on, OSAP's server fetches those for you. The services see OSAP, not your address. Set it on each device you use.</p>" +
       "<h3>What OSAP keeps about you</h3><ul>" +
       "<li><b>Your account:</b> email, a scrambled form of your password, your plan, when you agreed to the terms, and when you signed up, last signed in and last used OSAP. OSAP's owner, operations manager and support staff can see account details, never your password or the work saved on your device.</li>" +
@@ -62,8 +62,8 @@
       "<li><b>Your address from OSAP itself.</b> Protected mode hides you from the map and search services, not from OSAP or its host. A VPN or Tor Browser does that.</li>" +
       "<li><b>That you use OSAP.</b> Your internet provider, workplace network or VPN provider can see that this device connects to it.</li>" +
       "<li><b>You, on sites you open.</b> A source link takes you to that site, and it sees your address, even with Protected mode on.</li>" +
-      "<li><b>Push alerts.</b> They travel through your browser maker's or ntfy's service. Ones you already set up can keep arriving with Protected mode on, so stop them if that is a risk.</li>" +
-      "<li><b>The Windows, Mac or Linux program's update check.</b> It contacts GitHub directly, even with Protected mode on. OSAP in a browser does not do this.</li>" +
+      "<li><b>Push alerts.</b> They travel through your browser maker's or ntfy's service. Turning Protected mode on stops the ones sent to this device. Team alerts sent to the ntfy app go on until you switch them off on the team screen, and the ntfy app itself is outside OSAP.</li>" +
+      "<li><b>Older Windows, Mac or Linux programs.</b> The desktop program looks for updates on GitHub. From version 0.1.3 it does not while Protected mode is on, so turn the mode off now and then to get updates. Older versions still do.</li>" +
       "<li><b>Legal requests.</b> If the law requires it, OSAP may have to hand over what it holds.</li></ul>" +
       '<p>Full detail: <a href="privacy.html" target="_blank" rel="noopener noreferrer">Privacy Policy</a>.</p>' +
       '<div class="sb"><button type="button" data-safe="tips">Steps to stay hidden</button><button type="button" data-safe="close">Close</button></div>';
@@ -149,7 +149,7 @@
     D.head.appendChild(st2);
     offerEl = D.createElement("div"); offerEl.id = "protoffer"; offerEl.setAttribute("role", "region"); offerEl.setAttribute("aria-label", "Protected mode");
     offerEl.innerHTML = "<p><b>Keep map services from seeing you?</b> Right now the map, imagery and place search services see this device's address and the area you look at. " +
-      "Protected mode has OSAP fetch them for you instead. You can change it any time in Settings.</p>" +
+      "Protected mode has OSAP fetch them for you instead. Cameras, sync and push alerts stop on this device while it is on. You can change it any time in Settings.</p>" +
       '<div class="sb"><button type="button" data-po="more">Learn more</button><button type="button" data-po="no">Not now</button><button type="button" class="pri" data-po="on">Turn on</button></div>';
     offerEl.addEventListener("click", function (e) {
       var b = e.target.closest && e.target.closest("[data-po]"); if (!b) return;

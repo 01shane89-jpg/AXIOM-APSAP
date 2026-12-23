@@ -87,9 +87,35 @@
   function iosBrowser() { return /iP(hone|ad|od)/.test(navigator.userAgent) && !(window.navigator.standalone || (window.matchMedia && matchMedia("(display-mode: standalone)").matches)); }
   function webState() { return !webCan() ? (iosBrowser() ? "ios" : "none") : Notification.permission === "denied" ? "denied" : WEB ? "on" : "off"; }
   function u8(s) { var b = atob(s.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((s.length + 3) % 4)), o = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) o[i] = b.charCodeAt(i); return o; }
+  /* Protected mode (assets/osap-protect.js) promises that push is off on this device (owner 2026-12-23). The page's policy only
+     stops this page's own requests: a subscription made earlier kept its line to the browser maker's service open, and OSAP's
+     server kept sending. So with it on nothing can be set up here, and once per turning-on this device's subscription is
+     cancelled and its watches (those sending to this device's channel, never another device's) are taken off the server's push
+     list. The watches themselves stay in this browser. A step that fails (offline, signed out) is tried again at the next open.
+     Team alerts sent to the ntfy app are the member's own choice on the team screen and are not touched here. */
+  var OFF_KEY = "osap-push-protected", STOPPING = false;
+  function prot() { return !!(window.OSAP_PROTECT && window.OSAP_PROTECT.on()); }
+  function dropSub() {
+    if (!("serviceWorker" in navigator) || !("PushManager" in window)) return Promise.resolve();
+    return navigator.serviceWorker.getRegistration().then(function (reg) { return reg ? reg.pushManager.getSubscription() : null; })
+      .then(function (sub) { return sub ? sub.unsubscribe() : true; }).then(function (ok) { if (ok === false) throw new Error("still subscribed"); });
+  }
+  function stopHere() {
+    if (!prot()) { if (lsGet(OFF_KEY, 0)) { try { localStorage.removeItem(OFF_KEY); } catch (e) {} } return Promise.resolve(false); }
+    if (STOPPING || lsGet(OFF_KEY, 0)) return Promise.resolve(false);
+    STOPPING = true;
+    var t = lsGet(T_KEY, "");   /* read, never made here: with saved work locked the name is not in reach, so try at a later open */
+    return dropSub().then(function () { WEB = null; if (!t) return false;
+      return call("GET").then(function (o) {
+        took(o);
+        return LIST.filter(function (w) { return w.topic === t; }).reduce(function (p, w) { return p.then(function () { return call("DELETE", null, w.id).then(took); }); }, Promise.resolve());
+      }).then(function () { lsSet(OFF_KEY, 1); return true; });
+    }).catch(function () { return false; }).then(function (r) { STOPPING = false; return r; });
+  }
+
   /* the existing subscription, or (ask: true, from a tap) permission and a new one; resolves to the subscription JSON or null */
   function webSub(ask) {
-    if (!webCan()) return Promise.resolve(null);
+    if (!webCan() || prot()) return Promise.resolve(null);
     var perm = ask && Notification.permission === "default" ? Notification.requestPermission() : Promise.resolve(Notification.permission);
     return Promise.resolve(perm).then(function (p) {
       if (p !== "granted") return null;
@@ -161,6 +187,13 @@
   /* the Push to phone panel, drawn inside the Watch dialog */
   function panel(id, note) {
     var w = byId(id), el = dlg(); if (!w || !el) return;
+    if (prot()) {
+      el.innerHTML = '<div class="cbox pushbox" data-id="' + esc(id) + '"><div class="chead"><button type="button" class="refresh" data-push-back>Back</button><h2 id="watch-h">Push to phone</h2>' +
+        '<button type="button" class="x" aria-label="Close" data-push-close>&times;</button></div><p><b>Protected mode is on, so push alerts are off on this device.</b></p>' +
+        "<p>Push alerts travel through your browser maker's or ntfy's service, which would see this device. This watch still checks while OSAP is open. To use push, turn Protected mode off in Settings, then send the watch to OSAP again.</p></div>";
+      var x0 = el.querySelector("[data-push-close]"); if (x0) x0.focus();
+      return;
+    }
     var st = status(w), t = topic(), where = (w.aoi && w.aoi.label ? w.aoi.label + " in " : w.area ? "a drawn area in " : "all of ") + cName(w.cc);
     var what = [where, w.layers && w.layers.length ? w.layers.join(", ") : "any category", ["", "any severity", "medium or high", "high only"][w.minSev || 1]]
       .concat(w.q ? ["words: " + w.q] : w.kw && w.kw.length ? ["words: " + w.kw.join(", ")] : []).join(" · ");
@@ -201,7 +234,7 @@
       '<details class="wlimits"><summary>Who can see it, and the limits</summary><ul>' +
         "<li>The watch is kept on OSAP's server in your account's own list, readable only by your account and OSAP's own refresh job. It is not in OSAP's public project files, and no other account can see it.</li>" +
         "<li>OSAP's own notifications are encrypted for this device and pass through your browser maker's push service (Google, Apple, Mozilla or Microsoft), which cannot read them. " +
-        "If you also use ntfy, ntfy.sh carries those alerts, so it sees them, and anyone who knows the channel name can read them: keep the name to yourself, and keep private details out of a watch. Protected mode turns push off.</li>" +
+        "If you also use ntfy, ntfy.sh carries those alerts, so it sees them, and anyone who knows the channel name can read them: keep the name to yourself, and keep private details out of a watch. Turning Protected mode on stops push on this device and takes its watches off this list.</li>" +
         "<li>Push watches come with the Mid plan (up to 5) and the Full plan (up to 25). Each is checked with the data your plan opens, so an alert never carries what your plan cannot see in OSAP.</li>" +
         "<li>The morning brief is sent once a day on the first check after 0600 in the time zone of the device that sent the watch, and is skipped if OSAP cannot check by 1100.</li>" +
         "<li>The first check only notes what is already there; only later arrivals are sent. Editing the watch here does not change the pushed copy: send it again.</li>" +
@@ -303,6 +336,9 @@
   window.OSAP_PUSH = { open: function (id) { if (!byId(id)) return; webSub(false).then(function () { loadList(function () { panel(id); }); }); },
     /* this device's alert channel for team alert areas (assets/osap-team-alerts.js): OSAP's own notifications when the browser
        allows them (asked here, from the person's own tap), and the ntfy channel, which is used alone where they are not */
-    channel: function () { return webSub(true).then(function (wp) { return { topic: topic(), wp: wp || undefined, ntfy: wp && !ntfyToo() ? false : undefined, tz: myTz() }; }); } };
-  if (!/[?&]watchscan=1(&|$)/.test(location.search)) { if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", hook); else hook(); }
+    channel: function () { if (prot()) return Promise.reject(new Error("Protected mode is on, so alerts cannot be set up on this device. Turn it off in Settings first.")); return webSub(true).then(function (wp) { return { topic: topic(), wp: wp || undefined, ntfy: wp && !ntfyToo() ? false : undefined, tz: myTz() }; }); },
+    /* tests: Protected mode's stop, run now */
+    stopHere: stopHere };
+  if (!/[?&]watchscan=1(&|$)/.test(location.search)) { if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", hook); else hook();
+    window.addEventListener("osap-plan", function () { stopHere(); }); setTimeout(stopHere, 8000); }
 })();
