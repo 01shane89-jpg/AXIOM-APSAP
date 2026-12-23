@@ -1093,7 +1093,7 @@ export const QA_FEATURES = {
   {
    "id": "set-protect",
    "area": "Settings and safety",
-   "name": "Protected mode, Lock my saved work, Staying hidden online",
+   "name": "Protected mode, How OSAP protects your identity, Lock my saved work, Staying hidden online",
    "tier": "free",
    "where": "Settings > Staying secure",
    "check": "Lock asks for the passcode; protected mode hides what it says."
