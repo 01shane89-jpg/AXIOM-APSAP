@@ -129,6 +129,8 @@ jobs:
       - run: node tests/papers.test.mjs
       # Follow it to the source: official documents searched and read beside a claim, SSRF guard, plan check (tools/source_docs_lib.mjs, rules srcdoc-v1)
       - run: node tests/source_docs.test.mjs
+      # Follow the trail: what every report says about who else carried it, and that every list of reports carries the button (assets/osap-followtrail.js)
+      - run: node tests/followtrail.test.mjs
       # Claims and incident records: the incident registry (tools/incident_registry_lib.mjs, incidents-v1), machine proposals between claims and
       # records (assets/osap-incident-match.js, imatch-v1) and the analyst's owner-only link decisions (tools/claim_link_lib.mjs)
       - run: node tests/incident_registry.test.mjs
