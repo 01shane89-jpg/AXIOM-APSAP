@@ -480,5 +480,13 @@ console.log("health tests passed");
   assert.equal(ev.state, "amber", "the MODIS ending would have been named on 19 Dec");
   assert.match(ev.ui.line, /Satellite flood map \(NASA\) last updated/);
   assert.equal(ev.alerts.length, 0, "no phone alert on its own");
+  // every NASA layer watched is one the app still draws, and there is room for its normal lag (up to 3 days: 6-day limit)
+  const app = page + fs.readdirSync(new URL("../assets/", import.meta.url)).filter((n) => n.endsWith(".js")).map((n) => fs.readFileSync(new URL("../assets/" + n, import.meta.url), "utf8")).join("\n");
+  const G = C.feeds.filter((x) => x.gibs);
+  assert.ok(G.length >= 8, "the NASA layers shown by default are watched");
+  for (const g of G) {
+    assert.ok(app.includes(g.gibs.replace(/^VIIRS(?=_Combined_Flood)/, "")), g.id + ": the app draws " + g.gibs);
+    assert.ok(g.maxMin >= 4320 && !g.key && (g.level === undefined || g.level > 0), g.id + ": day-long limits, badge only");
+  }
   console.log("NASA map layer checks passed");
 }

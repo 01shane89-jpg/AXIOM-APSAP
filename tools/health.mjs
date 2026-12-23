@@ -119,9 +119,11 @@ function eachBehind(f, codes) {
 async function build() {
   const feeds = [], srcLists = [];
   let prevHealth = null; try { prevHealth = JSON.parse(fs.readFileSync("data/live/health.json", "utf8")); } catch (e) {}
+  // all NASA layers are asked at once, so a silent NASA costs one time limit, not one per layer
+  const gibs = Object.fromEntries(cfg.feeds.filter((f) => f.gibs).map((f) => [f.id, gibsStamp(f, prevHealth)]));
   for (const f of cfg.feeds) {
     const row = { id: f.id, name: f.name, key: !!f.key, maxMin: f.maxMin || cfg.defaultMaxMin, asof: null };
-    if (f.gibs) { row.asof = await gibsStamp(f, prevHealth); feeds.push(row); continue; }
+    if (f.gibs) { row.asof = await gibs[f.id]; feeds.push(row); continue; }
     if (f.url) { const t = await remoteText(f); row.asof = t ? stampOf(t, f.stamp || "asof") : null; feeds.push(row); continue; }
     let text = null;
     try { text = fs.readFileSync(f.file, "utf8"); } catch (e) {}
