@@ -149,10 +149,8 @@ const inView = (id) => {
          .bounds); then check against the info box the app opened over the country it chose */
       const v = await p.evaluate((cc) => { const w = window.ASAP_WORLD.find((x) => x.id === cc), q = __asapMap._popup && __asapMap._popup.getLatLng(), b = w && w.bounds,
           c = b ? [(b[0][0] + b[1][0]) / 2, (b[0][1] + b[1][1]) / 2] : q ? [q.lat, q.lng] : [999, 999];
-        return { inView: __asapMap.getBounds().contains(c), z: __asapMap.getZoom(), off: Math.abs(__asapMap.getCenter().lng - c[1]) }; }, s.cc);
-      /* a country as wide as Russia already fills the screen at zoom 2 (23 Dec 2026: the first story was Russian, "zoom 2 -> 2"), so
-         there the map proves it moved by its center: from longitude 0 to the country's middle */
-      ok(v.inView && (v.z > z0 || (v.z === z0 && v.off < 10)), `world: the map moved to the story's country (zoom ${z0} -> ${v.z}, center ${v.off.toFixed(0)} degrees off its middle)`);
+        return { inView: __asapMap.getBounds().contains(c), z: __asapMap.getZoom() }; }, s.cc);
+      ok(v.inView && v.z > z0, `world: the map moved to the story's country (zoom ${z0} -> ${v.z})`);
       ok(await p.evaluate(() => /No exact place given/.test((document.querySelector(".leaflet-popup .qcard") || {}).textContent || "")), "world: the info box says no exact place, showing the country");
       ok(await p.evaluate(() => !document.getElementById("tl-pkg").hidden), "world: the report stays open");
     }
