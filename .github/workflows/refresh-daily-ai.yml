@@ -121,6 +121,8 @@ jobs:
           OSAP_LOCAL_LLM: http://127.0.0.1:8080
           OSAP_LOCAL_MODEL: ${{ steps.pick.outputs.file }} (${{ steps.pick.outputs.licence }}, on-runner)
           DAILY_CONTINUE: "1"
+          # opens the daily summaries once they are sealed (tools/seal_tier.mjs); unset, plain files read as before
+          OSAP_TIER_KEY: ${{ secrets.OSAP_TIER_KEY }}
           DAILY_SHARD: ${{ matrix.shard }}
           DAILY_OUT: out/daily
           DAILY_AI_PER_RUN: ${{ github.event_name == 'pull_request' && '2' || '60' }}
@@ -134,6 +136,9 @@ jobs:
       - name: Model server log (tail)
         if: ${{ always() }}
         run: tail -15 llm.log || true
+      - name: Seal the drafts (a run artifact can be downloaded by anyone)
+        if: ${{ always() }}
+        run: node tools/seal_tier.mjs --out out/daily=data/live/daily
       - name: Keep the drafts for the merge job
         if: ${{ always() }}
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -164,6 +169,9 @@ jobs:
           path: out/daily
           merge-multiple: true
       - name: Merge the drafts and rewrite the index
+        env:
+          # opens the daily summaries once they are sealed (tools/seal_tier.mjs); unset, plain files read as before
+          OSAP_TIER_KEY: ${{ secrets.OSAP_TIER_KEY }}
         run: |
           node tools/daily_merge.mjs out/daily
           DAILY_REINDEX=1 DAILY_SPEND_DIR=out/daily node tools/refresh_daily.mjs
@@ -176,6 +184,7 @@ jobs:
         if: ${{ github.ref == 'refs/heads/main' }}
         run: |
           node tools/seal_hidden.mjs  # hidden areas (tools/hidden-areas.json) are sealed before anything is committed
+          node tools/seal_tier.mjs  # paid-plan files (TIER_SEALED in tools/tiers.mjs), once the key is in place
           if git diff --quiet -- data/live/daily.js data/live/daily; then echo "no change"; exit 0; fi
           git config user.name "asap-ai-refresh[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"

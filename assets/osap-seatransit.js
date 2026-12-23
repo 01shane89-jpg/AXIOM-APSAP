@@ -497,6 +497,7 @@
     return el;
   }
   function open(opts) {
+    if (W.OSAP_TIER && W.OSAP_TIER.tool && !W.OSAP_TIER.tool("sea")) return;
     opts = opts || {}; style();
     if (opts.at && isFinite(opts.at[0]) && P.wps.length === 0) P.wps.push({ n: "Start", lat: +opts.at[0].toFixed(5), lon: +opts.at[1].toFixed(5) });
     var el = box(); render(); el.hidden = false;

@@ -43,11 +43,15 @@ export const DATA = [
 
 // Paid files sealed in the public repository for the server's tier key (tools/seal_tier.mjs, tools/tier-key.json; owner
 // 2026-11-08 "Lock the paid files"): only the edge gate opens them, for a plan that allows them. Every path here must be Mid or
-// Full above (tests/tier.test.mjs checks). Done folder by folder, each with its jobs: the presence data sets first.
-// Empty until owner's key is in Netlify and GitHub and its public half is in tools/tier-key.json: files sealed for a key the
-// gate does not hold show as empty data sets. (The presence data sets were to go first; they became owner-only on 20 Dec 2026,
-// sealed for the owner key instead: tools/locked.mjs "presence".)
-export const TIER_SEALED = [];
+// Full above (tests/tier.test.mjs checks). Done folder by folder, each with its jobs.
+// Only once the gate and the jobs hold the key (tools/seal_tier.mjs --verify, the gate's x-osap-tier-key header): a file sealed for
+// a key the gate lacks cannot be shown to anyone. The presence data sets, first in the 8 Nov plan, became owner-only on 20 Dec 2026
+// (tools/locked.mjs "presence").
+export const TIER_SEALED = [
+  // the daily country summaries (owner 23 Dec 2026, CEO brief: finish sealing, these first). Their index, data/live/daily.js,
+  // holds only counts and methods and stays plain: jobs, health and the team pages read it
+  /^data\/live\/daily\//,
+];
 
 // Toolbar tools (data-atk in assets/osap-atak.js). A tool not listed is free.
 export const TOOLS = {
@@ -58,7 +62,14 @@ export const TOOLS = {
   // owner 2026-12-21 (plan tier review): making a finished product is Full. rbuild: Report builder (SITREP) and snip to report
   // (assets/osap-rb.js); osir: the OSIR (assets/osap-osir.js). Not toolbar buttons: their doors ask OSAP_TIER.tool()
   rbuild: "full", osir: "full",
+  // owner 2026-12-23 (CEO brief, "action all"): the planning tools that were still open on Free are planning too, so Full. dive:
+  // Dive plan; flight: Flight plan; dzso: Drop zone; survey: Site survey; sea: Sea transit medevac; lz: Landing zones; terrain:
+  // Terrain analysis (its engine still serves the tools that use it, such as Comms planning)
+  dive: "full", flight: "full", dzso: "full", survey: "full", sea: "full", lz: "full", terrain: "full",
 };
+// Planning tools left out of the menus for everyone but the owner (owner 2026-12-23, same brief: hide them, keep them for me).
+// Nothing is deleted: a saved plan still opens from My places. Shown wherever there is no paywall.
+export const MENU_HIDDEN = ["dive", "flight", "dzso", "survey", "sea"];
 // Data sets (the ids in Data sets). A data set not listed needs SETS_DEFAULT.
 export const SETS = { news: "free", alerts: "free", flood: "free", hazards: "free", weather: "free", timeline: "free", presence: "full", rupresence: "full", irpresence: "full" };
 export const SETS_DEFAULT = "mid";
@@ -136,6 +147,6 @@ export function tierOfRoles(roles) {
 /** What the page needs to draw its locks (no secrets). data is DATA as [pattern, tier] strings, so the page can leave out the
  *  files the plan cannot open instead of asking for each and being refused (assets/osap-datagate.js applies them like tierOfPath). */
 export function rulesForPage() {
-  return { tiers: TIERS, names: NAMES, prices: PRICES, trialDays: TRIAL_DAYS, business: BUSINESS, launch: LAUNCH, tools: TOOLS, sets: SETS, setsDefault: SETS_DEFAULT, features: FEATURES, push: PUSH,
+  return { tiers: TIERS, names: NAMES, prices: PRICES, trialDays: TRIAL_DAYS, business: BUSINESS, launch: LAUNCH, tools: TOOLS, menuHidden: MENU_HIDDEN, sets: SETS, setsDefault: SETS_DEFAULT, features: FEATURES, push: PUSH,
     data: DATA.map(([re, t]) => [re.source, t]), dataDefault: DATA_DEFAULT };
 }

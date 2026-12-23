@@ -141,6 +141,8 @@
     /* protected mode: the page contacts no outside service itself; maps, weather and search go through OSAP (assets/osap-protect.js) */
     if (W.OSAP_PROTECT) h += '<label class="tpchk"><input type="checkbox" data-tset="protect"' + (W.OSAP_PROTECT.on() ? " checked" : "") + '> Protected mode<span>' +
       "Outside services never see this device: maps, weather and search go through OSAP. Cameras, sync, push and AI download stay off. Reloads OSAP</span></label>";
+    /* what is protected by default, what Protected mode adds, what OSAP keeps and what it cannot hide (assets/osap-safety.js) */
+    if (W.OSAP_SAFETY && W.OSAP_SAFETY.identity) h += '<button type="button" role="menuitem" data-tp="@identity">How OSAP protects your identity</button>';
     /* saving maps and data on this device for use with no signal (assets/osap-offline.js) */
     if (W.OSAP_OFFLINE || W.OSAP_MOVE || W.OSAP_VAULT || W.OSAP_SYNC || W.OSAP_AI) h += hd("Data and devices");
     if (W.OSAP_OFFLINE) h += '<button type="button" role="menuitem" data-tp="@off">Offline maps and data</button>';
@@ -162,8 +164,9 @@
     /* tips that suggest a tool now and then, and the tour of the toolbar (assets/osap-tips.js) */
     if (W.OSAP_TIPS) h += '<label class="tpchk"><input type="checkbox" data-tset="tips"' + (W.OSAP_TIPS.on() ? " checked" : "") + '> Show tips<span>Suggests a tool now and then</span></label>' +
       tourItem();
-    /* areas hidden from everyone but the owner, unlocked with Face ID (assets/osap-lock.js) */
-    if (W.OSAP_LOCK) h += '<button type="button" role="menuitem" data-tp="@lock">Hidden areas</button>';
+    /* areas hidden from everyone but the owner, unlocked with Face ID (assets/osap-lock.js); listed only while an area is hidden
+       (none since 18 Oct 2026; owner 2026-12-23: "we dont need this do we?") */
+    if (W.OSAP_LOCK && W.OSAP_LOCK.list().length) h += '<button type="button" role="menuitem" data-tp="@lock">Hidden areas</button>';
     /* the paywall's plans and sign-in, only on the Netlify site (assets/osap-tier.js) */
     if (W.OSAP_TIER && W.OSAP_TIER.on()) {
       /* who is signed in and the plan, so the way to upgrade is plain here too (owner 2026-12-06) */
@@ -259,6 +262,7 @@
     else if (sel === "@move") { if (W.OSAP_MOVE) W.OSAP_MOVE.open(); }
     else if (sel === "@vault") { if (W.OSAP_VAULT) W.OSAP_VAULT.open(); }
     else if (sel === "@safe") { if (W.OSAP_SAFETY) W.OSAP_SAFETY.open(); }
+    else if (sel === "@identity") { if (W.OSAP_SAFETY) W.OSAP_SAFETY.identity(); }
     else if (sel === "@wipe") { if (W.OSAP_WIPE) W.OSAP_WIPE.open(); }
     else if (sel === "@sync") { if (W.OSAP_SYNC) W.OSAP_SYNC.open(); }
     else if (sel === "@ai") { if (W.OSAP_AI) W.OSAP_AI.open(); }

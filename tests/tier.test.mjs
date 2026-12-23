@@ -38,6 +38,8 @@ ok(SETS.flood === "free" && SETS.news === "free" && !SETS.border && SETS_DEFAULT
 ok(/US\$50 a year/.test(PRICES.mid) && /US\$100 a year/.test(PRICES.full), "the plans sheet shows Full at US$100 a year and Mid at US$50");
 ok(TOOLS.overlays === "mid" && TOOLS.mine === "full" && !TOOLS.today && !TOOLS.weather, "toolbar: Today and Weather free, Overlays Mid, My work Full");
 ok(TOOLS.rbuild === "full" && TOOLS.osir === "full" && rulesForPage().tools.rbuild === "full" && rulesForPage().tools.osir === "full", "the Report builder (SITREP) and OSIR are Full, and the page is told so");
+ok(["dive", "flight", "dzso", "survey", "sea", "lz", "terrain"].every((k) => TOOLS[k] === "full"), "every planning tool is Full (owner 23 Dec 2026)");
+ok(rulesForPage().menuHidden.length === 5 && rulesForPage().menuHidden.every((k) => TOOLS[k] === "full") && !["lz", "terrain", "medplan", "evac", "comms"].some((k) => rulesForPage().menuHidden.includes(k)), "five field tools are left out of the menus; landing zones, terrain, Med plan, Evac and Comms stay");
 ok(["route", "area", "point", "watch", "3d"].every((k) => TOOLS[k] === "mid") && ["medplan", "evac", "comms"].every((k) => TOOLS[k] === "full"), "Mid sees and maps; Med plan, Evac and Comms planning are Full");
 ok(PUSH.free === 0 && PUSH.mid === 0 && PUSH.full > 0, "push alerts are Full only");
 
@@ -85,13 +87,13 @@ const kp = await subtle.generateKey({ name: "ECDH", namedCurve: "P-256" }, true,
 const PUB = b64u(await subtle.exportKey("spki", kp.publicKey)), PRIV = b64u(await subtle.exportKey("pkcs8", kp.privateKey));
 const other = await subtle.generateKey({ name: "ECDH", namedCurve: "P-256" }, true, ["deriveBits"]);
 const OTHER = b64u(await subtle.exportKey("spki", other.publicKey));
-const key = await loadTierKey(PRIV, PUB);
+const key = await loadTierKey(PRIV);
 const plain = "window.OSAP_TEST=" + JSON.stringify({ a: "ข้อมูล", n: [1, 2, 3] }) + ";\n";
 const sealed = await seal(plain, [PUB], "data/infra/th/test.js");
 ok(dec(await openForTier(sealed, key)) === plain, "a file sealed for the tier key opens on the server, byte for byte");
 ok((await openForTier(await seal(plain, [OTHER], "x"), key)) === null, "a file sealed only for another key (the owner's hidden areas) is not opened");
 ok((await openForTier(plain, key)) === null, "a plain file is left as it is");
-ok((await loadTierKey("", PUB)) === null, "no key set: nothing is opened");
+ok((await loadTierKey("")) === null, "no key set: nothing is opened");
 
 /* ---------- the plan role a payment sets (Stripe's webhook reads the event: tests/stripe.test.mjs) ---------- */
 const p1 = { uid: "user-1", tier: "mid", subscription: "sub_1", status: "active", at: "2026-10-17T03:00:00Z" };
@@ -123,7 +125,7 @@ const srv = http.createServer((q, s) => {
 });
 await new Promise((r) => srv.listen(0, r));
 const BASE = "http://127.0.0.1:" + srv.address().port;
-const env = { OSAP_DATA_ORIGIN: BASE + "/AXIOM-APSAP", OSAP_TIER_KEY: PRIV, OSAP_TIER_PUB: PUB, OSAP_EARLY_ACCESS: "off" }; // early access (tools/owner.mjs) off: these checks are about the paid plans
+const env = { OSAP_DATA_ORIGIN: BASE + "/AXIOM-APSAP", OSAP_TIER_KEY: PRIV, OSAP_EARLY_ACCESS: "off" }; // early access (tools/owner.mjs) off: these checks are about the paid plans
 globalThis.Netlify = { env: { get: (k) => env[k] } };
 const gate = (await import("../netlify/edge-functions/osap-data.js")).default;
 const ask = (p, tok) => gate(new Request(BASE + p, { headers: tok ? { cookie: "a=b; nf_jwt=" + tok } : {} }));

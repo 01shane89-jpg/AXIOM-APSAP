@@ -36,12 +36,18 @@ jobs:
       - run: node tools/seal_hidden.mjs --check --skip-live
       - run: node tests/seal.test.mjs
       # paid plans (TIER_SEALED in tools/tiers.mjs): their files must be sealed for the tier key, never plain, in the public repository
-      - run: node tools/seal_tier.mjs --check
       - run: node tests/seal_tier.test.mjs
+      - run: node tests/tier_read.test.mjs
+      # a folder newly added to TIER_SEALED may still be all plain: the next job that commits seals it (a pull request with the sealed
+      # files would conflict with the jobs that rewrite them all day). Once one file is sealed, all must be; tier-key-check.yml
+      # checks main every 6 hours without that allowance
+      - run: node tools/seal_tier.mjs --check --not-yet
       # local time and military zone letter at the map readout's grid (assets/osap-zonetime.js, data/basemap/tz-zones.json)
       - run: node tests/zonetime.test.mjs
       # auto-merge (tools/auto_merge.mjs, .github/workflows/auto-merge.yml): only green, clean, non-draft PRs on main with no open merge-order note
       - run: node tests/auto_merge.test.mjs
+      # the phone walk's alert after a deploy (tools/phone_walk_alert.mjs): which pull request it names, when it stays quiet
+      - run: node tests/phone_walk_alert.test.mjs
       # the paywall (tools/tiers.mjs, netlify/): what each plan opens, the edge gate, the plan role a payment sets
       - run: npm ci --prefix netlify --no-audit --no-fund
       - run: node tests/tier.test.mjs
@@ -357,6 +363,8 @@ jobs:
       - run: node tests/conflict_figures.test.mjs
       # Sudan war tab sources and matching (tools/conflicts.json sudan feeds, conflict_lib conflictFits/itemLang): Sudan kept, South Sudan left out
       - run: node tests/conflict_sudan_feeds.test.mjs
+      # a bare country name does not file its court cases, weather and politics under a war (Beirut port indictments, 23 Dec 2026)
+      - run: node tests/conflict_broad.test.mjs
       - run: node tests/social_relevance.test.mjs
       - run: node tests/relevance_sample.test.mjs
       - run: node tests/relevance_cyber.test.mjs
@@ -519,6 +527,11 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
+      # the page tests read the real daily summaries, which are sealed in the repository (tools/seal_tier.mjs). Opened only in this
+      # runner's copy; without the secret (a fork's pull request) they stay sealed and the tests that read them fail
+      - run: node tools/seal_tier.mjs --open data/live/daily
+        env:
+          OSAP_TIER_KEY: ${{ secrets.OSAP_TIER_KEY }}
       - run: npm install --no-save --no-audit --no-fund playwright@1
       # Ubuntu's package servers sometimes fail to resolve on the runner (PR #712, 11 Nov: three runs lost before any test, and
       # each apt attempt then hung about 13 minutes). Skip apt when the runner image already has what is needed; otherwise try
@@ -566,6 +579,11 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
+      # the page tests read the real daily summaries, which are sealed in the repository (tools/seal_tier.mjs). Opened only in this
+      # runner's copy; without the secret (a fork's pull request) they stay sealed and the tests that read them fail
+      - run: node tools/seal_tier.mjs --open data/live/daily
+        env:
+          OSAP_TIER_KEY: ${{ secrets.OSAP_TIER_KEY }}
       - run: npm install --no-save --no-audit --no-fund playwright@1
       # Ubuntu's package servers sometimes fail to resolve on the runner (PR #712, 11 Nov: three runs lost before any test, and
       # each apt attempt then hung about 13 minutes). Skip apt when the runner image already has what is needed; otherwise try

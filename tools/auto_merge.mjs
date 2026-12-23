@@ -19,6 +19,17 @@
 //     "do not merge", "never merge" and "hold this" always stop it; "after #N", "stacked on #N", "depends on #N"
 //     stop it until every #N named there is merged or closed.
 //
+// Express lane (23 Dec 2026 CEO brief, owner "action all"; rules express-v1): an owner-approved change on the way to paying
+// goes first, and nothing else merges until it lands. Reason: 22 Dec #1369 (the sign-in card) was approved at 1030 Tokyo and
+// merged at 1601, because smaller PRs kept landing ahead of it and sent it back through its checks.
+//   - A PR is in the lane when ALL hold: the label "express lane"; a line "Owner approved: <when and what the owner said>"
+//     in its body; at least one changed file on the money path (MONEY below: sign-in, plans, checkout, team and billing).
+//     A label without the other two changes nothing and is reported.
+//   - The lane changes the order only. The PR still needs every condition above.
+//   - It never blocks the queue for nothing: the others go on when the lane PR is a draft, on hold, in conflict, red, or
+//     has been in the lane for more than EXPRESS_HOURS. Two PRs in the lane go oldest number first.
+//   - To switch the lane off: remove the label. Merges made by hand are not held by it.
+//
 // GitHub does not start other workflows from a merge made with the workflow token, so after merging this dispatches
 // "Set sw.js VERSION" and "Check index.html" on main by hand (both have workflow_dispatch).
 //
@@ -51,6 +62,33 @@ export function orderNotes(body) {
     for (const n of s.matchAll(/#(\d+)/g)) waitsOn.add(+n[1]);
   }
   return { hard, waitsOn: [...waitsOn] };
+}
+
+// ---- express lane (express-v1) ----
+export const EXPRESS_LABEL = /^express lane$/i;
+export const EXPRESS_HOURS = 4;
+const APPROVED = /^[ \t>*_-]*Owner approved:[*_]*[ \t]*\S.{9,}$/im;
+// what a customer meets between arriving and paying: sign-in, plans, checkout, teams and billing
+export const MONEY = [
+  /^assets\/osap-tier\.js$/,
+  /^tools\/(tiers|stripe|teams|owner)\.mjs$/,
+  /^netlify\/functions\/(stripe-[\w-]+|osap-account|osap-teams|osap-codes?|identity-[\w-]+)\.mjs$/,
+  /^(terms|refunds|reset)\.html$/,
+];
+// Is this PR in the lane? files = changed paths. Returns { on, why } (why: what is missing when the label is there).
+export function express(pr, files) {
+  if (!(pr.labels || []).some((l) => EXPRESS_LABEL.test(l.name))) return { on: false, why: [] };
+  const why = [];
+  if (!APPROVED.test(String(pr.body || ""))) why.push('no "Owner approved:" line in the body');
+  if (!(files || []).some((f) => MONEY.some((r) => r.test(f)))) why.push("no changed file on the money path");
+  return { on: why.length === 0, why };
+}
+// Does a lane PR still hold the others? why = its decide() reasons, hours = time since it got the label (null = unknown).
+// Waiting for checks, for GitHub to work out mergeability, or for its thread to bring it up to date holds them; anything
+// that needs a person or a fix lets them go on.
+export function holdsQueue(why, hours) {
+  if (hours == null || hours > EXPRESS_HOURS) return false;
+  return why.every((w) => w.startsWith(BEHIND) || / (still running|missing)$/.test(w) || /^mergeable_state (unknown|blocked|behind|unstable)$/.test(w));
 }
 
 // The decision for one PR. pr = pulls/N JSON; runs = check runs on the head; state(n) = "open"|"closed"|"merged".
@@ -106,8 +144,31 @@ async function main() {
   const named = new Set(list.json.flatMap((p) => orderNotes(p.body).waitsOn).filter((n) => !cache.has(n)));
   for (const n of named) { const r = await api("/issues/" + n); if (r.ok) cache.set(n, r.json.state); } // a merged PR is "closed"
   let merged = 0, failed = 0, waiting = 0;
-  for (const p0 of list.json.sort((a, b) => a.number - b.number)) {
+  // the express lane first; every other PR waits while one of them holds the queue
+  const lane = new Map(); // number -> hours since the label
+  for (const p of list.json.filter((p) => (p.labels || []).some((l) => EXPRESS_LABEL.test(l.name)))) {
+    const files = [];
+    for (let page = 1; page <= 10; page++) {
+      const r = await api(`/pulls/${p.number}/files?per_page=100&page=${page}`);
+      if (!r.ok) break;
+      files.push(...r.json.flatMap((f) => [f.filename, f.previous_filename].filter(Boolean)));
+      if (r.json.length < 100) break;
+    }
+    const x = express(p, files);
+    if (!x.on) { console.log(`#${p.number} has the express label but is not in the lane: ${x.why.join("; ")}`); continue; }
+    let at = null;
+    for (let page = 1; page <= 10; page++) {
+      const r = await api(`/issues/${p.number}/events?per_page=100&page=${page}`);
+      if (!r.ok) break;
+      for (const e of r.json) if (e.event === "labeled" && EXPRESS_LABEL.test(e.label?.name || "")) at = Date.parse(e.created_at);
+      if (r.json.length < 100) break;
+    }
+    lane.set(p.number, at ? (Date.now() - at) / 36e5 : null);
+  }
+  let heldBy = null;
+  for (const p0 of list.json.sort((a, b) => lane.has(b.number) - lane.has(a.number) || a.number - b.number)) {
     if (merged >= max) break;
+    if (heldBy && !lane.has(p0.number)) { console.log(`#${p0.number} waits: #${heldBy} is in the express lane`); continue; }
     if (p0.draft) { console.log(`#${p0.number} skip: draft`); continue; }
     let pr = (await api("/pulls/" + p0.number)).json;
     if (pr.mergeable_state === "unknown") { await new Promise((r) => setTimeout(r, 5000)); pr = (await api("/pulls/" + p0.number)).json; } // GitHub computes it on the first ask
@@ -122,6 +183,11 @@ async function main() {
     // compare lists at most 250 commits; past that (or if it fails) count it as behind, the safe side
     const missing = !cmp.ok || cmp.json.total_commits > (cmp.json.commits || []).length ? ["(more than the compare API lists)"] : codeCommitsMissing(cmp.json.commits);
     let d = decide(pr, runs, state, repo, missing);
+    if (lane.has(pr.number)) {
+      const h = lane.get(pr.number), holds = !d.merge && holdsQueue(d.why, h);
+      if (holds) heldBy = heldBy || pr.number;
+      console.log(`#${pr.number} is in the express lane${h == null ? "" : ` (${h.toFixed(1)} h)`}${d.merge ? "" : holds ? ": the others wait for it" : ": it needs a fix or has waited too long, so the others go on"}`);
+    }
     if (!d.merge && !pr.draft && pr.head?.repo?.full_name === repo && !missing.length) {
       const head = (await api(`/commits/${pr.head.sha}`)).json;
       if (needsDispatch(pr, runs, head)) {

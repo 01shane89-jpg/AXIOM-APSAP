@@ -132,7 +132,7 @@ export const KB = {
     "My work",
     "Reports"
    ],
-   "text": "Top to bottom, the toolbar holds:. Today : weather, alerts and top stories for the country. Search : find a place, or type an MGRS, UTM or lat/long grid. Grids work with no signal. Tap a result for Save as point , Route to here or Copy grid. Search finds more than places: a country by name or code ( Estonia or ee opens it), a tool ( Med plan , Evac , LZ finder , Flight plan , Terrain analysis ), a report ( OSIR , PowerPoint ), a data set (it goes on the map) or a setting ( Dark map , miles , Offline maps ). Everyday words work too: hospital finds Med plan, night finds Dark map. The last row searches the news. On a computer press / or Ctrl+K ( Cmd+K on a Mac) to start typing, the arrow keys and Enter to pick, Esc to close. Data sets : the reporting topics, such as conflict, crime, natural disasters, public safety and news. Tick a set to show it on the map; tap its name to open its list. Clear map takes everything off. Weather : radar, satellite rain, cloud, wind, temperature, air quality, cyclones and warnings. Model time looks ahead up to 72 hours. Open forecasts and warnings opens the full weather view, with the one-page brief, the detailed report and the 5-day chart (a military-style chart: night and day halves, winds, crosswind on a runway you pick, density and pressure altitude, sun, moon, illumination and mission impacts hour by hour). Overlays : map layers that are not reports: infrastructure (communications, power plants of every fuel, the grid, data centers, airfields, ports, dams, submarine cables, railways, bridges and tunnels, water and sewage works, telephone exchanges, government sites, prisons, border crossings, police and fire stations, refineries and pipelines, roads), embassies and evacuation points, elevation and terrain analysis, key terrain, aircraft and ships, borders, and your own marks. Airspace and sea warnings (in Overlays, after Ships): Sea warnings draws the navigational warnings in force worldwide (NGA broadcast warnings) as hatched areas, circles, tracks and points, colored by what they warn of; Airspace draws US temporary flight restrictions (FAA) and EASA conflict zone bulletins (as country outlines). Tap a shape for the warning's id, issuer, times (UTC and local), the original text and a link to the source. Airspace coverage is partial (no other country's NOTAMs), shapes are read from text and may be wrong, and none of it is for navigation. Earthquakes (in Overlays, after Land, sea and night lights): How hard the ground shook colors the area round each earthquake of magnitude 5 and up in the last 30 days by shaking intensity, from USGS ShakeMap; tap it for the strongest shaking on land, what each color means and the USGS impact alert. It is a model estimate that USGS revises for days, not a damage report. Plate boundaries and trenches and Fault lines show the geology underneath: purple where the ground is pushed together, red where it pulls apart, green where it slides past. Teeth on a trench point to the plate on top. No fault line does not mean no fault. At the top of Overlays, Find a layer narrows the panel to what you type (ships, power, borders), and a chip for each section jumps straight to it, with how many of its switches are on. Tap a section's heading to fold it away; Fold all and Open all do every section. What you fold stays folded on this device. Base map : Gray, Streets, Topographic, Satellite, Hybrid, Sentinel-2 cloudless, Daily satellite and Offline map. Streets are labeled in English. View : a drop-down for how the map looks: Grid lines, Crosshair , 3D terrain, the Compass , Layout (on a computer: Map only, Map and list, or List) and Full screen. Grid and Crosshair (in View): MGRS grid lines that get finer as you zoom in, and a cross on the map center with its grid. 3D (in View): tilt and turn the map over real ground. Tap the compass for north-up and flat, 2D to go back. Compass (in View, or tap the north arrow (top left of the map). On a phone it shows the way you face, true and magnetic, and a cone on your location dot; Heading up turns the map to the way you face and North up turns it back. On any device it gives the bearing and distance from you (or the map center) to the map center or the mouse pointer, in degrees or mils. Plans : every planning tool in one drop-down. Medical: Medical plan ( Med plan ), Hospital assessment , Sea transit medevac. Movement: Evacuation plan (Evac) , Flight plan (airborne) , Landing zones (HLZ finder). Airborne: Drop zone (DZSO) , Site survey. Comms and ground: Comms planning ( Comms ), Terrain analysis. And the Weather brief. The button lights while the medical plan, Evac or Comms planning is open. Measure , Route , Area , Point and Watch : each has its own section below. Point also offers Check a photo or video. My work : opens on the left of the map with My places (your saved map items in folders) and your saved reports and notes; What's new, Trends and Export are on its top row. Reports (phone) or the Reports button in the header: every printable report OSAP makes. Full (in View): full-screen map. Press Esc on a keyboard to leave."
+   "text": "Top to bottom, the toolbar holds:. Today : weather, alerts and top stories for the country. Search : find a place, or type an MGRS, UTM or lat/long grid. Grids work with no signal. Tap a result for Save as point , Route to here or Copy grid. Search finds more than places: a country by name or code ( Estonia or ee opens it), a tool ( Med plan , Evac , LZ finder , Flight plan , Terrain analysis ), a report ( OSIR , PowerPoint ), a data set (it goes on the map) or a setting ( Dark map , miles , Offline maps ). Everyday words work too: hospital finds Med plan, night finds Dark map. The last row searches the news. On a computer press / or Ctrl+K ( Cmd+K on a Mac) to start typing, the arrow keys and Enter to pick, Esc to close. Data sets : the reporting topics, such as conflict, crime, natural disasters, public safety and news. Tick a set to show it on the map; tap its name to open its list. Clear map takes everything off. Weather : radar, satellite rain, cloud, wind, temperature, air quality, cyclones and warnings. Model time looks ahead up to 72 hours. Open forecasts and warnings opens the full weather view, with the one-page brief, the detailed report and the 5-day chart (a military-style chart: night and day halves, winds, crosswind on a runway you pick, density and pressure altitude, sun, moon, illumination and mission impacts hour by hour). Overlays : map layers that are not reports: infrastructure (communications, power plants of every fuel, the grid, data centers, airfields, ports, dams, submarine cables, railways, bridges and tunnels, water and sewage works, telephone exchanges, government sites, prisons, border crossings, police and fire stations, refineries and pipelines, roads), embassies and evacuation points, elevation and terrain analysis, key terrain, aircraft and ships, borders, and your own marks. Airspace and sea warnings (in Overlays, after Ships): Sea warnings draws the navigational warnings in force worldwide (NGA broadcast warnings) as hatched areas, circles, tracks and points, colored by what they warn of; Airspace draws US temporary flight restrictions (FAA) and EASA conflict zone bulletins (as country outlines). Tap a shape for the warning's id, issuer, times (UTC and local), the original text and a link to the source. Airspace coverage is partial (no other country's NOTAMs), shapes are read from text and may be wrong, and none of it is for navigation. Earthquakes (in Overlays, after Land, sea and night lights): How hard the ground shook colors the area round each earthquake of magnitude 5 and up in the last 30 days by shaking intensity, from USGS ShakeMap; tap it for the strongest shaking on land, what each color means and the USGS impact alert. It is a model estimate that USGS revises for days, not a damage report. Plate boundaries and trenches and Fault lines show the geology underneath: purple where the ground is pushed together, red where it pulls apart, green where it slides past. Teeth on a trench point to the plate on top. No fault line does not mean no fault. At the top of Overlays, Find a layer narrows the panel to what you type (ships, power, borders), and a chip for each section jumps straight to it, with how many of its switches are on. Tap a section's heading to fold it away; Fold all and Open all do every section. What you fold stays folded on this device. Base map : Gray, Streets, Topographic, Satellite, Hybrid, Sentinel-2 cloudless, Daily satellite and Offline map. Streets are labeled in English. View : a drop-down for how the map looks: Grid lines, Crosshair , 3D terrain, the Compass , Layout (on a computer: Map only, Map and list, or List) and Full screen. Grid and Crosshair (in View): MGRS grid lines that get finer as you zoom in, and a cross on the map center with its grid. 3D (in View): tilt and turn the map over real ground. Tap the compass for north-up and flat, 2D to go back. Compass (in View, or tap the north arrow (top left of the map). On a phone it shows the way you face, true and magnetic, and a cone on your location dot; Heading up turns the map to the way you face and North up turns it back. On any device it gives the bearing and distance from you (or the map center) to the map center or the mouse pointer, in degrees or mils. Plans : every planning tool in one drop-down. Medical: Medical plan ( Med plan ), Hospital assessment. Movement: Evacuation plan (Evac) , Landing zones (HLZ finder). Comms and ground: Comms planning ( Comms ), Terrain analysis. And the Weather brief. The button lights while the medical plan, Evac or Comms planning is open. Measure , Route , Area , Point and Watch : each has its own section below. Point also offers Check a photo or video. My work : opens on the left of the map with My places (your saved map items in folders) and your saved reports and notes; What's new, Trends and Export are on its top row. Reports (phone) or the Reports button in the header: every printable report OSAP makes. Full (in View): full-screen map. Press Esc on a keyboard to leave."
   },
   {
    "id": "g:ring:0",
@@ -523,7 +523,7 @@ export const KB = {
    "title": "Staying secure",
    "tier": "free",
    "tools": [],
-   "text": "For users who must keep their device and their work private. Each is in Settings, under the gear. Protected mode : off until you turn it on. The page then contacts no outside service itself: maps, weather and search go through OSAP's own server, so those services never see your device. Traffic cameras, sync, push and the AI download stay off. Turning it on reloads OSAP. Lock my saved work : keeps your saved points, photos, areas, routes, watches, workspaces and plans encrypted on this device whenever OSAP is locked. Unlocking needs Face ID, Touch ID or Windows Hello, or a passphrase where the device cannot give those. Staying hidden online : plain advice on hiding who and where you are while using OSAP, and a check of where OSAP's server sees your device connecting from. Erase this device : press and hold Hold to erase until it fills, and it erases everything OSAP keeps in this browser. Let go early and nothing happens. Opening OSAP with #panic on the end of the address shows the same confirm screen at once. Nothing is erased without that hold. Sign out erases this device too: it first offers Save a copy (a file locked with your passphrase, opened again with Move to another device), then Hold to sign out and erase."
+   "text": "For users who must keep their device and their work private. Each is in Settings, under the gear. Protected mode : off until you turn it on. The page then contacts no outside service itself: maps, weather and search go through OSAP's own server, so those services never see your device. Traffic cameras, sync, push and the AI download stay off. Turning it on reloads OSAP. Lock my saved work : keeps your saved points, photos, areas, routes, watches, workspaces and plans encrypted on this device whenever OSAP is locked. Unlocking needs Face ID, Touch ID or Windows Hello, or a passphrase where the device cannot give those. How OSAP protects your identity : what is protected from the start, what Protected mode adds, what OSAP keeps about your account, and what it cannot hide. Staying hidden online : plain advice on hiding who and where you are while using OSAP, and a check of where OSAP's server sees your device connecting from. Erase this device : press and hold Hold to erase until it fills, and it erases everything OSAP keeps in this browser. Let go early and nothing happens. Opening OSAP with #panic on the end of the address shows the same confirm screen at once. Nothing is erased without that hold. Sign out erases this device too: it first offers Save a copy (a file locked with your passphrase, opened again with Move to another device), then Hold to sign out and erase."
   },
   {
    "id": "g:tips:0",
@@ -1765,7 +1765,7 @@ export const KB = {
    "src": "feature",
    "title": "Sea transit medevac assessment and RCC",
    "area": "Plans",
-   "tier": "free",
+   "tier": "full",
    "tools": [
     "Plans"
    ],
@@ -1776,7 +1776,7 @@ export const KB = {
    "src": "feature",
    "title": "Dive plan and dive medical plan (Navy tables)",
    "area": "Plans",
-   "tier": "free",
+   "tier": "full",
    "tools": [
     "Plans"
    ],
@@ -1798,7 +1798,7 @@ export const KB = {
    "src": "feature",
    "title": "Flight plan (airborne)",
    "area": "Plans",
-   "tier": "free",
+   "tier": "full",
    "tools": [
     "Plans"
    ],
@@ -1809,7 +1809,7 @@ export const KB = {
    "src": "feature",
    "title": "Landing zone finder",
    "area": "Plans",
-   "tier": "free",
+   "tier": "full",
    "tools": [
     "Plans"
    ],
@@ -1820,7 +1820,7 @@ export const KB = {
    "src": "feature",
    "title": "Drop zone (DZSO sheet, DZ edit on map)",
    "area": "Plans",
-   "tier": "free",
+   "tier": "full",
    "tools": [
     "Plans"
    ],
@@ -1831,7 +1831,7 @@ export const KB = {
    "src": "feature",
    "title": "Site survey (DZ, HLZ, airfield)",
    "area": "Plans",
-   "tier": "free",
+   "tier": "full",
    "tools": [
     "Plans"
    ],
@@ -1851,7 +1851,7 @@ export const KB = {
    "src": "feature",
    "title": "Terrain analysis (viewshed, line of sight)",
    "area": "Plans",
-   "tier": "free",
+   "tier": "full",
    "tools": [
     "Plans"
    ],
@@ -2040,13 +2040,13 @@ export const KB = {
   {
    "id": "f:set-protect",
    "src": "feature",
-   "title": "Protected mode, Lock my saved work, Staying hidden online",
+   "title": "Protected mode, How OSAP protects your identity, Lock my saved work, Staying hidden online",
    "area": "Settings and safety",
    "tier": "free",
    "tools": [
     "Settings"
    ],
-   "text": "Protected mode, Lock my saved work, Staying hidden online. Where: Settings > Staying secure."
+   "text": "Protected mode, How OSAP protects your identity, Lock my saved work, Staying hidden online. Where: Settings > Staying secure."
   },
   {
    "id": "f:set-erase",

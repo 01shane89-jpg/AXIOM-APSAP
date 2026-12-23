@@ -9,6 +9,7 @@
 //   node tools/health.mjs test    Same reading, then posts one "[test]" message with the current state to the channel and reads
 //                                 it back (refresh-flood.yml only=health-test). Test messages never count as an alert.
 //   Env: HEALTH_DRY=1 prints instead of posting; HEALTH_SITE / HEALTH_TOPIC override tools/health.json (tests).
+import { readPaid } from "./tier_read.mjs";
 import fs from "node:fs";
 import vm from "node:vm";
 import { stampOf, sourcesOf, countOf, freshSources, regionZeros, behindOf, evaluate, decide, lastAnnounced, fpTag, updateSeen, quietSources, cronsOf, jobLimitMin, jobLimitFor, cronGapMin, lateJobs, jobStarted, askRunning, stepOutcomes } from "./health_lib.mjs";
@@ -91,7 +92,7 @@ function eachBehind(f, codes) {
     let stamp = null;
     try {
       const box = { window: {} };
-      vm.runInNewContext(fs.readFileSync(`${E.dir}/${cc}.js`, "utf8"), box, { timeout: 5000 });
+      vm.runInNewContext(readPaid(`${E.dir}/${cc}.js`), box, { timeout: 5000 });
       const o = Object.values(box.window)[0], x = o && o[cc], d = x && x[E.days] && x[E.days][0];
       stamp = d ? String(E.stamp.split(".").reduce((v, k) => (v == null ? v : v[k]), d) || "") || null : null;
     } catch (e) {}

@@ -894,17 +894,17 @@ export const QA_FEATURES = {
    "id": "plan-seatransit",
    "area": "Plans",
    "name": "Sea transit medevac assessment and RCC",
-   "tier": "free",
+   "tier": "full",
    "where": "Plans > Sea transit medevac",
-   "check": "Assessment builds for a point at sea; rescue center listed. Plan check: tools/tiers.mjs sets no lock on this one; note it if it should be Full like Med plan."
+   "check": "Assessment builds for a point at sea; rescue center listed. Not in any menu except on the owner's account (23 Dec 2026)."
   },
   {
    "id": "plan-dive",
    "area": "Plans",
    "name": "Dive plan and dive medical plan (Navy tables)",
-   "tier": "free",
+   "tier": "full",
    "where": "Plans > Dive plan",
-   "check": "Table values match the Navy tables; chamber listed. Plan check: tools/tiers.mjs sets no lock on this one; note it if it should be Full like Med plan."
+   "check": "Table values match the Navy tables; chamber listed. Not in any menu except on the owner's account (23 Dec 2026)."
   },
   {
    "id": "plan-evac",
@@ -918,33 +918,33 @@ export const QA_FEATURES = {
    "id": "plan-flight",
    "area": "Plans",
    "name": "Flight plan (airborne)",
-   "tier": "free",
+   "tier": "full",
    "where": "Plans > Flight plan",
-   "check": "Aircraft picker; legs and times compute. Plan check: tools/tiers.mjs sets no lock on this one; note it if it should be Full like Med plan."
+   "check": "Aircraft picker; legs and times compute. Not in any menu except on the owner's account (23 Dec 2026)."
   },
   {
    "id": "plan-lz",
    "area": "Plans",
    "name": "Landing zone finder",
-   "tier": "free",
+   "tier": "full",
    "where": "Plans > Landing zones",
-   "check": "LZs found near the point; size and slope figures; aircraft that fit. Plan check: tools/tiers.mjs sets no lock on this one; note it if it should be Full like Med plan."
+   "check": "LZs found near the point; size and slope figures; aircraft that fit. Free and Mid see the plans sheet instead."
   },
   {
    "id": "plan-dzso",
    "area": "Plans",
    "name": "Drop zone (DZSO sheet, DZ edit on map)",
-   "tier": "free",
+   "tier": "full",
    "where": "Plans > Drop zone (DZSO)",
-   "check": "DZ handles move; sheet fills; hazards listed. Plan check: tools/tiers.mjs sets no lock on this one; note it if it should be Full like Med plan."
+   "check": "DZ handles move; sheet fills; hazards listed. Not in any menu except on the owner's account (23 Dec 2026)."
   },
   {
    "id": "plan-survey",
    "area": "Plans",
    "name": "Site survey (DZ, HLZ, airfield)",
-   "tier": "free",
+   "tier": "full",
    "where": "Plans > Site survey",
-   "check": "Survey form fills from the map; print works. Plan check: tools/tiers.mjs sets no lock on this one; note it if it should be Full like Med plan."
+   "check": "Survey form fills from the map; print works. Not in any menu except on the owner's account (23 Dec 2026)."
   },
   {
    "id": "plan-comms",
@@ -958,9 +958,9 @@ export const QA_FEATURES = {
    "id": "plan-terrain",
    "area": "Plans",
    "name": "Terrain analysis (viewshed, line of sight)",
-   "tier": "free",
+   "tier": "full",
    "where": "Plans > Terrain analysis",
-   "check": "Viewshed draws; line-of-sight profile right; works on conflict tabs. Plan check: tools/tiers.mjs sets no lock on this one; note it if it should be Full like Med plan."
+   "check": "Viewshed draws; line-of-sight profile right; works on conflict tabs. Free and Mid see the plans sheet instead."
   },
   {
    "id": "plan-wxbrief",
@@ -1093,7 +1093,7 @@ export const QA_FEATURES = {
   {
    "id": "set-protect",
    "area": "Settings and safety",
-   "name": "Protected mode, Lock my saved work, Staying hidden online",
+   "name": "Protected mode, How OSAP protects your identity, Lock my saved work, Staying hidden online",
    "tier": "free",
    "where": "Settings > Staying secure",
    "check": "Lock asks for the passcode; protected mode hides what it says."

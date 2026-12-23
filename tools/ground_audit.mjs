@@ -5,6 +5,7 @@
 // OSAP_LOCAL_LLM or ANTHROPIC_API_KEY as for the summaries) and counts how many second drafts pass every check: the recovered rate.
 // Read-only: it changes no file except the --json report.
 import fs from "node:fs";
+import { readPaid } from "./tier_read.mjs";
 import { groundLines, groundStats } from "./ground.mjs";
 import { groundCtx } from "./daily_lib.mjs";
 import { retryDropped } from "./ground_retry.mjs";
@@ -18,7 +19,7 @@ const DIR = "data/live/daily", date = arg("--date"), show = +arg("--show") || 0;
 const tot = { countries: 0, /* country-days */ lines: 0, traced: 0, flagged: 0, dropped: 0, kinds: {}, emptied: 0 };
 const samples = [];
 for (const f of fs.readdirSync(DIR).filter((f) => f.endsWith(".js")).sort()) {
-  const w = {}; try { new Function("window", fs.readFileSync(`${DIR}/${f}`, "utf8"))(w); } catch (e) { continue; }
+  const w = {}; try { new Function("window", readPaid(`${DIR}/${f}`))(w); } catch (e) { continue; }
   const doc = w.OSAP_DAILY && Object.values(w.OSAP_DAILY)[0]; if (!doc || !doc.days) continue;
   for (const d of doc.days.filter((x, i) => (process.argv.includes("--all") ? true : date ? x.date === date : i === 0))) {
   if (!d || d.method !== "ai") continue;
