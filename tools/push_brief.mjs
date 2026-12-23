@@ -111,6 +111,9 @@ export function compose(ch, opts) {
     }
     if (byCc[cc].length > PER_PLACE_WATCHES) s += `\n+${byCc[cc].length - PER_PLACE_WATCHES} more watch${byCc[cc].length - PER_PLACE_WATCHES === 1 ? "" : "es"} here in OSAP.`;
     if (!any) { s += "\nNo new reports matched your watches in the last 24 h."; quiet++; }
+    // the matches cover 7 days: a watch with none at all may have settings nothing can pass, so the phone says so (2026-12-22)
+    for (const w of byCc[cc].slice(0, PER_PLACE_WATCHES))
+      if (Array.isArray(matches[w.id]) && !matches[w.id].length) s += `\nWatch "${one(w.name, 40)}" matched nothing in 7 days. If you expected reports, open Watch in OSAP and widen it.`;
     if (bytes(head + body + s + tail) > BRIEF_MAX_BYTES - 60) { cut++; continue; }
     body += s;
   }
