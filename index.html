@@ -4864,16 +4864,37 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
   var rDF = null, rDFn = -1;
   /* the words a record is matched by: an untranslated report's own words, not the plain line standing in for its headline */
   function rText(o) { return o.untr ? String(o.orig || "") : o.title + " " + String(o.detail || "").slice(0, 240); }
-  function rCommon() {
-    if (rDFn === R.length) return rDF;
-    rDF = {}; rDFn = R.length;
-    R.forEach(function (o) { Object.keys(rTok(rText(o))).forEach(function (w) { rDF[w] = (rDF[w] || 0) + 1; }); });
-    var cut = Math.max(8, R.length * 0.02);
-    Object.keys(rDF).forEach(function (w) { if (rDF[w] <= cut) delete rDF[w]; });
-    return rDF;
+  /* work over a long list a little at a time, giving the screen back between pieces, so a tap is answered first and the phone
+     never stops responding (owner 2026-12-23: opening a story held a phone for 1.2 to 1.7 s, Local news for 2 to 2.5 s).
+     alive() is asked before each piece: false (the reader moved on) stops the work and done is not called */
+  function inSlices(n, one, alive, done) {
+    var i = 0;
+    (function go() {
+      if (!alive()) return;
+      var t = performance.now();
+      while (i < n) { one(i++); if (performance.now() - t > 10) { setTimeout(go, 0); return; } }
+      done();
+    })();
   }
-  function relatedStories(r) {
-    var common = rCommon(), mineText = rText(r) + " " + (r.place || "") + " " + (r.prov || ""), mine = rTok(mineText), RM = window.OSAP_RELMATCH;
+  function rCommonJob() {
+    var n = R.length, df = {};
+    return { n: rDFn === n ? 0 : n, one: function (i) { Object.keys(rTok(rText(R[i]))).forEach(function (w) { df[w] = (df[w] || 0) + 1; }); },
+      end: function () {
+        if (rDFn === n) return;
+        var cut = Math.max(8, n * 0.02);
+        Object.keys(df).forEach(function (w) { if (df[w] <= cut) delete df[w]; });
+        rDF = df; rDFn = n;
+      } };
+  }
+  function runJob(j) { for (var i = 0; i < j.n; i++) j.one(i); return j.end(); }
+  function relatedStories(r) { runJob(rCommonJob()); return runJob(relatedJob(r)); }
+  /* the same answer as relatedStories(r), worked out in pieces after the report is on screen */
+  function relatedLater(r, alive, done) {
+    var c = rCommonJob();
+    inSlices(c.n, c.one, alive, function () { c.end(); var j = relatedJob(r); inSlices(j.n, j.one, alive, function () { done(j.end()); }); });
+  }
+  function relatedJob(r) {
+    var common = rDF, mineText = rText(r) + " " + (r.place || "") + " " + (r.prov || ""), mine = rTok(mineText), RM = window.OSAP_RELMATCH;
     Object.keys(common).forEach(function (w) { delete mine[w]; });
     var t0 = Date.parse(String(r.ts).slice(0, 10)), hasLL = r.lat != null && isFinite(r.lat), out = [];
     function score(title, text, ts, lat, lon, place) {
@@ -4882,6 +4903,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
       var d = hasLL && lat != null && isFinite(lat) ? km(r, { lat: lat, lon: lon }) : null;
       var near = d != null ? d <= 50 : !!(r.place && place && place === r.place);
       if (dt != null && dt > (shared.length >= 3 ? 90 : 30)) return null;
+      if (!RM.canMatch(shared, near)) return null;
       /* how much the shared words are worth (osap-relmatch.js): loose news words count half, names and the same kind of event more */
       var w = RM.strength(shared, mineText, title + " " + String(text || "").slice(0, 240));
       if (!RM.enough(w, near, dt)) return null;
@@ -4897,6 +4919,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
       var h = rMs(o), dh = isFinite(h0) && isFinite(h) ? (h - h0) / 36e5 : null, dd = dh == null ? null : Math.abs(dh) / 24;
       var d = hasLL && o.lat != null && isFinite(o.lat) ? km(r, { lat: o.lat, lon: o.lon }) : null, near = d != null ? d <= 50 : !!(r.place && o.place && o.place === r.place);
       if (dd == null || dd > 14) return null;
+      if (!RM.canMatch(shared, near)) return null;
       /* one loose word ("water") within three days was enough before (owner 2026-11-08, "Happy Water"): never now */
       var w = RM.strength(shared, mineText, rText(o));
       if (!RM.enoughSocial(w, near, dd)) return null;
@@ -4904,7 +4927,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
       var ago = Math.abs(dh) < 1 ? "within the hour of this report" : Math.abs(dh) < 48 ? Math.round(Math.abs(dh)) + " h " + (dh > 0 ? "after" : "before") + " this report" : Math.round(dd) + " days " + (dh > 0 ? "after" : "before") + " this report";
       return { s: s, h: h, why: [shared.length ? "shares " + shared.slice(0, 4).join(", ") : "", w.why, d != null ? Math.round(d) + " km away" : near ? "same place" : "", ago].filter(Boolean).join(" · ") };
     }
-    R.forEach(function (o) {
+    function oneRec(o) {
       if (o === r || o.id === r.id) return;
       if (o.social) {
         var ms = scoreSoc(o); if (ms) soc.push({ s: ms.s, h: ms.h, why: ms.why, rec: o, t: o.title, when: fmtTs(o), src: o.src ? o.src.name : "", url: o.url, kind: "Social media, unverified" });
@@ -4912,19 +4935,24 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
       }
       var m = score(o.untr ? o.orig : o.title, o.untr ? "" : o.detail, o.ts, o.lat, o.lon, o.place); if (!m) return;
       out.push({ s: m.s, why: m.why, rec: o, t: o.title, when: fmtTs(o), src: o.src ? o.src.name : "", url: o.url, kind: LBY[o.layer] ? LBY[o.layer].name : o.layer });
-    });
+    }
     var X = typeof xMine === "function" ? xMine() : null, FD = typeof xFeeds === "function" ? xFeeds() : {};
-    if (X) X.items.forEach(function (i) {
+    function oneOpen(i) {
       var f = FD[i.f] || {}; var m = score(i.t, i.x, i.d, i.la, i.lo, ""); if (!m) return;
       out.push({ s: m.s, why: m.why, t: i.t, when: i.d ? (i.d.length > 10 ? window.OSAP_TIME.asofT(i.d) : fmtD(i.d.slice(0, 10))) : "", src: f.name || "", url: i.u, kind: f.cat || "Open data" });
-    });
+    }
     /* reports and posts from the neighbouring countries' pages that this device has read */
-    (typeof XR !== "undefined" ? XR : []).forEach(function (o) {
+    function oneNear(o) {
       var kc = flagOf(o.xcc) + " " + cName(o.xcc), src = o.src ? o.src.name : "";
       if (o.social) { var ms = scoreSoc(o); if (ms) soc.push({ s: ms.s, h: ms.h, why: ms.why, t: o.title, when: fmtTs(o), src: src, url: o.url, kind: "Social media, unverified", xcc: o.xcc, xhref: xbHref(o) }); return; }
       var m = score(o.title, "", o.ts, o.lat, o.lon, o.place); if (!m) return;
       out.push({ s: m.s, why: m.why, t: o.title, when: fmtTs(o), src: src, url: o.url, kind: kc + (LBY[o.layer] ? " · " + LBY[o.layer].name : ""), xcc: o.xcc, xhref: xbHref(o) });
-    });
+    }
+    var A = R.slice(), B = X ? X.items : [], N = typeof XR !== "undefined" ? XR.slice() : [];
+    return { n: A.length + B.length + N.length, one: function (i) {
+      if (i < A.length) oneRec(A[i]); else if (i < A.length + B.length) oneOpen(B[i - A.length]); else oneNear(N[i - A.length - B.length]);
+    }, end: relEnd };
+    function relEnd() {
     /* anything close in place and time counts too (the Report's own "Related records" rule), even with no shared words */
     var have = {}; out.forEach(function (m) { if (m.rec) have[m.rec.id] = 1; });
     related(r).forEach(function (o) {
@@ -4938,6 +4966,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
     var res = once(out.sort(function (a, b) { return b.s - a.s; })).slice(0, 40);
     res.social = once(soc.sort(function (a, b) { return b.s - a.s || b.h - a.h; })).slice(0, 20);
     return res;
+    }
   }
   /* a record's time in ms: feed times without a zone are UTC ("2026-09-26T17:59"); date-only times count from midnight UTC */
   function rMs(o) {
@@ -4977,13 +5006,13 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
     /* a feed source's address can be the first article it was seen with: the source row then links the outlet's home page */
     if (su && su === ru) su = su.replace(/^(https?:\/\/[^\/?#]+).*$/i, "$1/");
     /* the outlet's picture loads through OSAP's server (assets/osap-pic.js), never from the outlet; picHref keeps its own address for the link */
-    var rel = related(r), rs = relatedStories(r), picHref = r.img || r.thumb, pic = (window.OSAP_PIC ? window.OSAP_PIC(picHref) : "");
+    var rel = related(r), picHref = r.img || r.thumb, pic = (window.OSAP_PIC ? window.OSAP_PIC(picHref) : "");
     var box = document.getElementById(boxId || "tl-pkg");
     box.hidden = false;
     box.innerHTML =
       '<div class="pkghead"><h2>Report</h2>' + seeBtn(r) + '<button type="button" class="x" aria-label="Close">×</button></div>' +
-      '<div class="pkgtabs" role="tablist"><button type="button" role="tab" data-pkgtab="rep" aria-selected="true">Report</button><button type="button" role="tab" data-pkgtab="rel" aria-selected="false">Related reports (' + (rs.length + rs.social.length) + ")</button></div>" +
-      '<div class="pkgpane" data-pane="rel" hidden>' + relatedHtml(rs) + "</div>" +
+      '<div class="pkgtabs" role="tablist"><button type="button" role="tab" data-pkgtab="rep" aria-selected="true">Report</button><button type="button" role="tab" data-pkgtab="rel" aria-selected="false">Related reports</button></div>' +
+      '<div class="pkgpane" data-pane="rel" hidden><p class="obs" role="status">Looking for related reports\u2026</p></div>' +
       '<div class="pkgpane" data-pane="rep">' +
       (pic ? '<figure class="pkgpic"><a href="' + esc(ru || webUrl(picHref)) + '" target="_blank" rel="noopener noreferrer"><img src="' + esc(pic) + '" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.closest(\'figure\').remove()"></a>' +
         "<figcaption>Picture: " + esc(s.name) + ", linked from its " + (r.thumb ? "video" : "news feed") + ", not stored by OSAP. It may not show this exact event.</figcaption></figure>" : "") +
@@ -5045,6 +5074,16 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
       }).join("") + "</div>" : '<p class="obs">Nothing within 25 km and 30 days.</p>') +
       '<p class="obs" style="margin-top:6px">Related means close in place and time. It is not a claim that the records are connected.</p></div>';
     if (!FP[r.id]) fingerprint(r).then(function (h) { Array.prototype.forEach.call(box.querySelectorAll('code[data-fp="' + r.id + '"]'), function (c) { c.textContent = h; }); });
+    /* the report first, then what it relates to. box.osapRelated finishes at once for a caller that needs the list now (Share) */
+    var relPane = box.querySelector('.pkgpane[data-pane="rel"]'), relTab = box.querySelector('[data-pkgtab="rel"]'), relDone = false;
+    function relFill(rs) {
+      if (relDone || !relPane.isConnected) return;
+      relDone = true; relPane.innerHTML = relatedHtml(rs); relTab.textContent = "Related reports (" + (rs.length + rs.social.length) + ")";
+      /* only the related list: "Related records" on the report itself is wired below */
+      Array.prototype.forEach.call(relPane.querySelectorAll(".pkgrel button.tlrow"), function (b) { b.addEventListener("click", function () { select(b.getAttribute("data-id"), true, boxId); }); });
+    }
+    box.osapRelated = function () { if (!relDone && relPane.isConnected) relFill(relatedStories(r)); };
+    setTimeout(function () { relatedLater(r, function () { return !relDone && relPane.isConnected; }, relFill); }, 30);
     box.querySelector(".pkghead .x").addEventListener("click", function () { box.hidden = true; });
     Array.prototype.forEach.call(box.querySelectorAll("[data-pkgtab]"), function (t) {
       t.addEventListener("click", function () {
@@ -6942,27 +6981,33 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
     cn: "China|Chinese|Beijing", tw: "Taiwan\\w*|Taipei", kp: "North Korea\\w*|Pyongyang|DPRK", kr: "South Korea\\w*|Seoul", jp: "Japan\\w*|Tokyo", oki: "Okinawa\\w*|Naha",
     mn: "Mongolia\\w*|Ulaanbaatar", au: "Australia\\w*", nz: "New Zealand\\w*|Kiwis?", pg: "Papua New Guinea|PNG|Port Moresby", "in": "India|Indian|New Delhi", pk: "Pakistan\\w*|Islamabad",
     np: "Nepal\\w*|Kathmandu", bt: "Bhutan\\w*|Thimphu", bd: "Bangladesh\\w*|Dhaka", lk: "Sri Lanka\\w*|Colombo", mv: "Maldiv\\w*|Mal[eé]" };
-  function newsRank(recs) {
+  /* a job of n pieces (inSlices): first every headline's words, then every headline's score */
+  function newsJob(recs) {
     var w = window.ASAP_NEWS, asof = w && w.asof ? new Date(w.asof.replace(" ", "T").replace(/Z?$/, "Z")).getTime() : Date.now();
     var here = new RegExp("\\b(" + (NDEM[CC] || C.name) + ")\\b", "i");
     var others = R.filter(function (r) { return r.social && inPeriod(r); });
-    var all = recs.concat(others).map(function (r) { var w = nWords(r.title); return { r: r, words: w, nw: Object.keys(w).length, outlet: r.src.name }; });
+    var src = recs.concat(others), all = [], ranked = [];
     /* which stories share each headline word: a story can only match one that shares two words or more with it (nSame), so
        only those are compared, in the same order as before (comparing every pair took seconds on a phone for a big country) */
     var byW = Object.create(null);
-    all.forEach(function (o, j) { for (var k in o.words) (byW[k] || (byW[k] = [])).push(j); });
+    function read(j) {
+      var r = src[j], w = nWords(r.title), n = 0;
+      for (var k in w) { n++; (byW[k] || (byW[k] = [])).push(j); }
+      all.push({ r: r, words: w, nw: n, outlet: r.src.name });
+    }
     /* nearCnt[j]: how many words story j shares with the story last passed to near(), so nSame's test is made from that count
        (the same sum: shared words, and shared over all the words of both) without walking both word lists again */
-    var nearCnt = null;
+    var nearCnt = new Uint16Array(src.length), seen = [];
     function near(i) {
-      var cnt = Object.create(null), out = [];
-      for (var k in all[i].words) { var l = byW[k]; for (var q = 0; q < l.length; q++) { var j = l[q]; if (j !== i && (cnt[j] = (cnt[j] || 0) + 1) === 2) out.push(j); } }
-      nearCnt = cnt;
+      var cnt = nearCnt, out = [], z;
+      for (z = 0; z < seen.length; z++) cnt[seen[z]] = 0;
+      seen = [];
+      for (var k in all[i].words) { var l = byW[k]; for (var q = 0; q < l.length; q++) { var j = l[q]; if (j === i) continue; if (++cnt[j] === 1) seen.push(j); else if (cnt[j] === 2) out.push(j); } }
       return out.sort(function (a, b) { return a - b; });
     }
     function sameNear(me, j) { var n = nearCnt[j], u = me.nw + all[j].nw - n; return n >= 2 && n / Math.max(1, u) >= 0.3; }
-    return recs.map(function (r, i) {
-      var me = all[i], why = [], score = 0;
+    function rate(i) {
+      var r = recs[i], me = all[i], why = [], score = 0;
       var topics = NTOP.filter(function (t) { return t[1].test(r.title); }).map(function (t) { return t[0]; });
       if (topics.length) { score += 3 + Math.min(2, topics.length - 1); why.push(topics.join(", ") + " +" + (3 + Math.min(2, topics.length - 1))); }
       else {
@@ -6979,15 +7024,16 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
       if (/State media/.test(r.src.kind || "")) { score += 1; why.push("state outlet +1"); }
       var t = new Date(String(r.issued || r.ts).replace(" ", "T") + (/Z$|[+-]\d\d:?\d\d$/.test(r.issued || "") ? "" : "Z")).getTime();
       if (!isNaN(t) && asof - t < 12 * 36e5) { score += 1; why.push("last 12 hours +1"); }
-      return { r: r, score: score, routine: false, why: why, topics: topics, also: also };
-    });
+      return { r: r, score: score, routine: false, why: why, topics: topics, also: also, words: me.words };
+    }
+    return { n: src.length + recs.length, one: function (i) { if (i < src.length) read(i); else ranked.push(rate(i - src.length)); }, end: function () { return ranked; } };
   }
   /* one line per story: the best-scored headline stands for the others that carry it */
   /* max: only the first max stories are wanted. A story's place depends only on the stories before it, so stopping there gives
      the same first max; comparing every ranked headline with every other one took about 5 s on a phone (Thailand, News tab) */
   function topStories(recs, rank, max) {
-    var ranked = (rank || newsRank(recs)).filter(function (x) { return x.score >= 5; }).sort(function (a, b) { return b.score - a.score || (a.r.ts < b.r.ts ? 1 : -1); });
-    var out = [], used = {}, W = ranked.map(function (x) { return nWords(x.r.title); });
+    var ranked = (rank || runJob(newsJob(recs))).filter(function (x) { return x.score >= 5; }).sort(function (a, b) { return b.score - a.score || (a.r.ts < b.r.ts ? 1 : -1); });
+    var out = [], used = {}, W = ranked.map(function (x) { return x.words; });
     ranked.forEach(function (x, i) {
       if (used[x.r.id] || out.length >= (max || Infinity)) return;
       var mw = W[i];
@@ -6997,17 +7043,26 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
     return out;
   }
   var newsAll = false;
+  /* the card is drawn at once with the list still to come; rankNews() fills it in pieces */
   function topHtml(recs) {
-    var ranked = newsRank(recs), routine = ranked.filter(function (x) { return x.routine; }).length, top = topStories(recs, ranked, 12);
-    return '<div class="sec" id="news-top"><h2>Top stories</h2><p class="obs">Ranked by fixed rules at each refresh (topic, how many outlets carry it, outlet type, recency); the points are shown on each story. ' +
-      routine + " sport, entertainment or advertising headline" + (routine === 1 ? "" : "s") + " left out.</p>" +
-      (top.length ? '<div class="tllist">' + top.map(function (x) {
+    return '<div class="sec" id="news-top"><h2>Top stories</h2><p class="obs">Ranked by fixed rules at each refresh (topic, how many outlets carry it, outlet type, recency); the points are shown on each story.<span id="news-left"></span></p>' +
+      '<div id="news-rank" style="min-height:50vh"><p class="obs" role="status">Ranking ' + recs.length + " headlines\u2026</p></div>" +
+      '<p><button type="button" class="refresh" id="news-all" aria-expanded="' + newsAll + '">' + (newsAll ? "Hide the full list" : "Show all " + recs.length + " headlines") + "</button></p></div>";
+  }
+  function rankNews(recs) {
+    var el = document.getElementById("news-rank"), job = newsJob(recs); if (!el) return;
+    setTimeout(function () { inSlices(job.n, job.one, function () { return el.isConnected; }, function () {
+      var h = rankedHtml(recs, job.end()); el.style.minHeight = ""; el.innerHTML = h.list; document.getElementById("news-left").textContent = h.left;
+    }); }, 30);
+  }
+  function rankedHtml(recs, ranked) {
+    var routine = ranked.filter(function (x) { return x.routine; }).length, top = topStories(recs, ranked, 12);
+    return { left: " " + routine + " sport, entertainment or advertising headline" + (routine === 1 ? "" : "s") + " left out.", list: (top.length ? '<div class="tllist">' + top.map(function (x) {
         var pic = (window.OSAP_PIC ? window.OSAP_PIC(x.r.img) : "");
         return '<button type="button" class="tlrow' + (pic ? " hasthumb" : "") + '" data-openrec="' + esc(x.r.id) + '">' + (pic ? '<img class="ytthumb" src="' + esc(pic) + '" alt="" loading="lazy" decoding="async" fetchpriority="low" referrerpolicy="no-referrer" width="96" height="54" onerror="this.style.visibility=\'hidden\'">' : "") + '<span class="tlt">' + esc(fmtTs(x.r)) + ' · <b>' + x.score + " pts</b></span><span class=\"tln\">" + esc(x.r.title) + "</span>" +
           '<span class="tlm"><span class="tls">' + esc(x.r.src.name) + (x.also.length ? " · also " + esc(x.also.slice(0, 3).join(", ")) + (x.also.length > 3 ? " +" + (x.also.length - 3) : "") : "") +
           (x.r.orig ? " · machine translation" : "") + '</span><span class="tls">' + esc(x.why.join(" · ")) + "</span></span></button>";
-      }).join("") + "</div>" : '<p class="obs">No headline reaches 5 points in this period.</p>') +
-      '<p><button type="button" class="refresh" id="news-all">' + (newsAll ? "Hide the full list" : "Show all " + recs.length + " headlines") + "</button></p></div>";
+      }).join("") + "</div>" : '<p class="obs">No headline reaches 5 points in this period.</p>') };
   }
   /* nothing filed for this country in the last 24 hours: say so and offer nearby countries' news (assets/osap-empty.js) */
   function newsGap(list) {
@@ -7061,8 +7116,12 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
   function showNews() {
     railO.innerHTML = feedList("ASAP_NEWS", "news", "news", "Local news", "Filled by the GitHub job every 15 minutes once the app is hosted.",
       "Headlines from national outlets' news feeds. Non-English headlines are machine translations; the original is in each report. State media is marked as its government's statements.");
-    var b = document.getElementById("news-all");
-    if (b) b.addEventListener("click", function () { newsAll = !newsAll; showNews(); });
+    var recs = R.filter(function (r) { return r.news; }).filter(inPeriod), b = document.getElementById("news-all");
+    if (b) b.addEventListener("click", function () {
+      newsAll = !newsAll; document.getElementById("news-full").hidden = !newsAll;
+      b.textContent = newsAll ? "Hide the full list" : "Show all " + recs.length + " headlines"; b.setAttribute("aria-expanded", String(newsAll));
+    });
+    rankNews(recs);
   }
 
   /* ---------- further free sources (15-minute snapshots, data/live): advisories, tsunami, volcanoes, outbreaks, displacement,

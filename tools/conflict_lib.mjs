@@ -59,11 +59,24 @@ export function itemLang(lang, title) {
   return letters && arabic / letters > 0.5 ? "ar" : lang;
 }
 
+// Words for an attack itself, not only its aftermath: with them a bare place ("Strike on Beirut kills three") is enough. Left out:
+// "explosion", "killed" or "raid" alone, which court cases, crime and police stories use as well.
+const HURT = "(?:kill|dead|death|die[ds]|injur|wound|casualt)";
+export const ATTACK_TERMS = ["air ?strikes?", "air raids?", "drones?", "missiles?", "rockets?", "shell(?:s|ed|ing)", "artillery", "warplanes?",
+  "strikes? (?:on|in|near|hits?|kills?)", "explosions? (?:rocks?|hits?|heard|shakes?|near)", "blasts? (?:rocks?|hits?|heard|shakes?|near)",
+  "blast\\p{L}*(?=.*" + HURT + ")", "explo\\p{L}*(?=.*" + HURT + ")", "bomb\\p{L}*(?=.*" + HURT + ")", "strike\\p{L}*(?=.*" + HURT + ")", "hit(?=.*" + HURT + ")",
+  "killed(?=.*(?:blast|explo|bomb|strike))", "dead(?=.*(?:blast|explo|bomb|strike))", "injured(?=.*(?:blast|explo|bomb|strike))", "wounded(?=.*(?:blast|explo|bomb|strike))",
+  "غارة", "غارات", "قصف", "مسيرة", "مسيّرة", "صاروخ", "صواريخ", "انفجار(?=.*(?:قتيل|قتلى|جرحى|جريح|شهيد|شهداء|مقتل|يهز))", "(?:قتيل|قتلى|جرحى|جريح|شهيد|شهداء|مقتل)(?=.*انفجار)"];
+
 // Does a report belong to conflict c? It needs a security word (or one of the conflict's "strong" terms), one of the conflict's
 // terms (unless the feed is "all": every item is about this conflict), and none of its "exclude" words. A regional outlet that
 // also covers a neighbour (Radio Tamazuj: Sudan and South Sudan) carries its own narrower "terms", used in place of the
 // conflict's, so a neighbour's story that only names the country in passing is left out.
+// "broad" terms are a bare country or capital that also heads court cases, weather and party politics (23 Dec 2026: Beirut port
+// indictments were filed under Israel–Hezbollah). A report with only those needs one of the conflict's "ties" (the other side, the
+// contested area) or an attack word (ATTACK_TERMS), and none of its "broad_not" words.
 export function conflictFits(c) {
+  const broad = termRe(c.broad), ties = termRe([...(c.ties || []), ...ATTACK_TERMS]), broadNot = termRe(c.broad_not);
   const terms = termRe(c.terms), excl = termRe(c.exclude), strong = termRe(c.strong), own = new Map();
   return (text, all, feedTerms) => {
     if (!text) return false;
@@ -75,7 +88,8 @@ export function conflictFits(c) {
       if (!own.has(k)) own.set(k, termRe(feedTerms));
       return own.get(k).test(text);
     }
-    return !!(terms && terms.test(text));
+    if (terms && terms.test(text)) return true;
+    return !!(broad && broad.test(text) && ties.test(text) && !(broadNot && broadNot.test(text)));
   };
 }
 
