@@ -2,7 +2,7 @@
    trail" and "make sure that this ability goes into the OSAP software so a human can use it"). A trail made of headlines stops at
    what outlets said a document says. Here an analyst goes on to the document, by hand, in three steps:
      1. Find it: search company filings, U.S. rules and notices, the U.S. Congress and its committees' own
-        sites, hearing transcripts and the UK Parliament, or paste any address.
+        sites, hearing transcripts, U.S. Justice Department releases and the UK Parliament, or paste any address.
      2. Read it: OSAP opens the document and shows only the passages that hold the analyst's words, with the page in a PDF. For a
         company it can also count the same words in its other reports, to see when it started saying it.
      3. Record it: the analyst marks what the document says next to the headline, with the passage and a note.

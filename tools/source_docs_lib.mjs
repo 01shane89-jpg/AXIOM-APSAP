@@ -233,6 +233,30 @@ async function transcripts(o, get, now) {
   const list = tpList.map((x) => [hits(x.title, o.words), x]).filter((x) => x[0]).sort((a, b) => b[0] - a[0] || (a[1].day < b[1].day ? 1 : -1));
   return { total: list.length, items: list.map(([, x]) => ({ title: x.title, kind: "Unofficial transcript", who: "Tech Policy Press", date: "", u: x.u, read: x.u, note: "Typed up by a publisher, not by the committee: check a quote against the video or the official record. Matched by the words in its title, any of yours." })) };
 }
+/* The Justice Department's national press releases: the government's own account of a charge, plea or settlement (issue 3 of Claim
+   Trail had to open one outside OSAP). Its open search reads titles only. The 94 district offices' releases are left out: most name
+   private people in local cases, the same reason court dockets are left out. */
+const DOJ = "https://www.justice.gov/api/v1/press_releases.json?", DOJ_MAX = 50;
+const titled = (title, words) => { const t = low(title); return words.flatMap((w) => low(w).split(" ")).every((w) => t.includes(w)); };
+export function justiceItems(j, words) {
+  const out = [], seen = new Set();
+  for (const r of (j && Array.isArray(j.results) && j.results) || []) {
+    const u = String((r && r.url) || ""), title = txt(r && r.title), day = new Date(+(r && r.date) * 1000);
+    if (!/^https:\/\/www\.justice\.gov\/opa\/pr\/[\w-]+$/.test(u) || !title || seen.has(u) || !titled(title, words)) continue;
+    seen.add(u);
+    out.push({ title, kind: "Justice Department release", who: "U.S. Department of Justice", date: isNaN(day) ? "" : d10(day.toISOString()), u, read: u, note: "The government's account. A charge is an accusation, not a finding of guilt." });
+  }
+  return out;
+}
+async function justice(o, get) {
+  const p = new URLSearchParams({ "parameters[title]": asQuery(o.words).replace(/"/g, ""), pagesize: String(DOJ_MAX), sort: "date", direction: "DESC", fields: "title,url,date" });
+  const r = await get(DOJ + p, { headers: { ...J, "user-agent": UA }, signal: AbortSignal.timeout(SEARCH_MS) }); if (!r.ok) return { fail: true };
+  const j = await r.json(); if (!j || !Array.isArray(j.results)) return { fail: true };
+  // the search ignores a filter it does not know and answers with every release: that is a failure, not "nothing found"
+  if (j.results.length && !j.results.some((r) => titled(txt(r && r.title), o.words))) return { fail: true };
+  const n = +(((j.metadata || {}).resultset || {}).count) || 0, items = justiceItems(j, o.words).filter((x) => inRange(x.date, o));
+  return { items, total: items.length, partial: n > DOJ_MAX ? "Only the newest " + DOJ_MAX + " of " + n.toLocaleString("en-US") + " matching releases were read. Add a word to narrow it." : "" };
+}
 const J = { accept: "application/json" };
 // each: request({ words, from, to, key }) -> [url, init]; parse(json) -> { items, total }
 export const COLLECTIONS = {
@@ -248,6 +272,7 @@ export const COLLECTIONS = {
     parse: (j) => ({ items: govinfoItems(j), total: +j.count || 0 }) },
   committees: { name: "Congress committees' own sites", covers: "Letters, testimony, interview transcripts and pages posted by " + Object.keys(COMMITTEES).length + " of the House and Senate committee sites; the others have no search OSAP can use. A document is found by its title, a page by its text",
     run: committees },
+  justice: { name: "U.S. Justice Department", covers: "National press releases on charges, pleas and settlements, found by the words in their title (all of yours). District offices' releases are not searched", run: justice },
   transcripts: { name: "Hearing transcripts by others (Tech Policy Press)", covers: "Unofficial transcripts of hearings and speeches on technology, found by the words in their title. All dates are searched", run: transcripts },
   hansard: { name: "UK Parliament (Hansard)", covers: "What was said in the Commons and the Lords, and written statements and answers",
     request: ({ words, from, to }) => { const p = new URLSearchParams({ "queryParameters.searchTerm": asQuery(words), "queryParameters.take": "20" }); if (from) p.set("queryParameters.startDate", from); if (to) p.set("queryParameters.endDate", to); return ["https://hansard-api.parliament.uk/search.json?" + p, { headers: { ...J, "user-agent": UA } }]; },
