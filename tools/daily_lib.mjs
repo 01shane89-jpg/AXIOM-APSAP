@@ -78,6 +78,30 @@ export function briefFresh(asof, end) {
   return Number.isFinite(t) && end - t <= BRIEF_MAX_DAYS * 864e5 && t - end <= 864e5;
 }
 
+// WHAT TO WATCH LINES AND THEIR SOURCES (23 Dec 2026, ready-to-sell check 3): country brief and conflict tab lines named no source,
+// though the brief holds the reports each watch point cites and the tab holds its reports. They ride on the line itself (w.src), not
+// in the day's numbered refs: refs are what the AI drafts, Ask and the source check read as "today's sources", and a brief's
+// source can be weeks old. Rows have the shape of a ref without a number, so the page draws them the same way.
+export const WATCH_SRC_MAX = 4, TAB_SRC_MAX = 3;
+const STATE_PUB = /\bstate[- ](news|media|broadcaster|agency|television|tv|radio|owned|run)\b|\bgovernment\b|\bministry\b/i;
+/** the sources brief watch point i cites (threat.watch_src holds positions in brief.sources) */
+export function briefSrc(b, i) {
+  const ids = ((b && b.threat && b.threat.watch_src) || [])[i], seen = new Set();
+  return (Array.isArray(ids) ? ids : []).map((k) => ((b && b.sources) || [])[k])
+    .filter((s) => s && /^https?:\/\//i.test(String(s.url || "")) && !seen.has(s.url) && seen.add(s.url)).slice(0, WATCH_SRC_MAX)
+    .map((s) => ({ title: String(s.title || s.url), outlet: String(s.publisher || ""), url: s.url, date: String(s.date || ""), flags: STATE_PUB.test(s.publisher || "") ? "g" : undefined }));
+}
+/** recent reports behind a conflict tab's line: of the 7 days it counts, the newest from each of up to three outlets. Telegram posts are
+ *  left out: the tab holds no text for them ("Telegram post by ..."), so the row would say nothing, and one busy channel filled all three. */
+export function tabSrc(cf, end) {
+  const iso = (ms) => new Date(ms).toISOString().slice(0, 16), from = iso(end - 7 * 864e5), to = iso(end), seen = new Set();
+  return ((cf && cf.items) || []).filter((i) => i && /^https?:\/\//i.test(String(i.link || ""))).map((i) => trustMt({ ...fromConflict(i, cf), cc: i.cc }))
+    .filter((i) => i.title && i.date >= from && i.date <= to && !/\(Telegram\)$/i.test(i.outlet)).sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0))
+    .filter((i) => !seen.has(i.outlet) && seen.add(i.outlet)).slice(0, TAB_SRC_MAX)
+    .map((i) => ({ title: i.title, orig: i.orig || undefined, outlet: i.outlet, url: i.url, date: i.date, flags: i.flags || undefined, cc: i.cc }));
+}
+const withSrc = (line, src) => (src && src.length ? { ...line, src } : line);
+
 // build the rules summary for one country. input: { cc, name, end (ms), items (reports), warnings, advisory, conflicts, flashpoints, brief }
 export function buildRules(inp, R) {
   const end = inp.end, from = end - 24 * 36e5;
@@ -120,7 +144,7 @@ export function buildRules(inp, R) {
   const watch = [], wref = (i) => ref(i, MAX_REFS + MAX_WATCH_REFS);
   (inp.conflicts || []).forEach((c) => {
     const s = c.stats && c.stats.reports; if (!s) return;
-    watch.push({ from: "conflict", text: `${c.name}: ${s.d1 || 0} report${s.d1 === 1 ? "" : "s"} in the last day, ${s.d7 || 0} in 7 days on the conflict tab.`, refs: [], tab: c.id });
+    watch.push(withSrc({ from: "conflict", text: `${c.name}: ${s.d1 || 0} report${s.d1 === 1 ? "" : "s"} in the last day, ${s.d7 || 0} in 7 days on the conflict tab.`, refs: [], tab: c.id }, c.src));
   });
   // a flashpoint carries the reports that mention it (resolved from the watch list by refresh_daily.mjs), newest first, so the
   // line opens onto them and Print lists them as sources
@@ -143,7 +167,7 @@ export function buildRules(inp, R) {
   // window's end, so a stale draft (all 160 briefs were dated 26 Sep 2026 on 19 Nov) is never shown as today's "What to watch".
   // A refreshed brief (tools/refresh_briefs.mjs) dates its watch points apart (watch_asof); its as_of can move for other updates.
   const wDate = b && b.threat && (b.threat.watch_asof || b.researched || b.as_of);
-  if (b && b.threat && Array.isArray(b.threat.watch_points) && briefFresh(wDate, end)) b.threat.watch_points.slice(0, 2).forEach((t) => watch.push({ from: "brief", text: String(t), refs: [], asof: wDate }));
+  if (b && b.threat && Array.isArray(b.threat.watch_points) && briefFresh(wDate, end)) b.threat.watch_points.slice(0, 2).forEach((t, i) => watch.push(withSrc({ from: "brief", text: String(t), refs: [], asof: wDate }, briefSrc(b, i))));
   const out = { schema: SCHEMA, cc: inp.cc, name: inp.name, date: new Date(end).toISOString().slice(0, 10), window: { from: iso(end - win * 36e5) + "Z", to: iso(end) + "Z", hours: win },
     method: "rules", bluf, events, watch, refs,
     basis: { reports: items.length, outlets: new Set(items.map((i) => i.outlet)).size, events: groups.length, conflict: items.filter((i) => i.via === "conflict").length, left_out: inp._soft || 0 },
@@ -168,13 +192,14 @@ export function trustMt(i, now) {
 export function scrubDay(d, now) {
   if (!d || !Array.isArray(d.refs)) return 0;
   const bad = [];
-  for (const r of d.refs) {
+  // a watch line's own sources (w.src) are headlines too; they have no number, so no AI line can cite one
+  for (const r of [...d.refs, ...(d.watch || []).flatMap((w) => (w && w.src) || [])]) {
     if (!/m/.test(r.flags || "") || !r.orig) continue;
     const t = trustMt(r, now);
     if (t.mt_rejected) { bad.push({ n: r.n, en: r.title, orig: r.orig }); r.title = r.orig; delete r.orig; r.flags = t.flags; r.mt_rejected = true; }
   }
   if (!bad.length) return 0;
-  const nums = new Set(bad.map((b) => b.n));
+  const nums = new Set(bad.map((b) => b.n).filter(Boolean));
   const swap = (p) => { if (p && p.text) for (const b of bad) for (const en of [b.en, b.en.replace(/[.\s]+$/, "")]) if (en) p.text = p.text.split(en).join(b.orig); };
   for (const sec of ["events", "rules_bluf", "watch"]) (d[sec] || []).forEach(swap);
   if (d.method === "ai") {
@@ -340,7 +365,7 @@ export function buildWorld(inp, R) {
   // the conflict tabs with the most reports in the last day; each line opens its tab (in its first country)
   const watch = (inp.conflicts || []).filter((c) => c.stats && c.stats.reports && c.stats.reports.d1)
     .sort((a, b) => b.stats.reports.d1 - a.stats.reports.d1).slice(0, 4).map((c) => { const s = c.stats.reports;
-      return { from: "conflict", text: `${c.name}: ${s.d1} report${s.d1 === 1 ? "" : "s"} in the last day, ${s.d7 || 0} in 7 days on the conflict tab.`, refs: [], tab: c.id, cc: c.cc }; });
+      return withSrc({ from: "conflict", text: `${c.name}: ${s.d1} report${s.d1 === 1 ? "" : "s"} in the last day, ${s.d7 || 0} in 7 days on the conflict tab.`, refs: [], tab: c.id, cc: c.cc }, c.src); });
   const out = { schema: SCHEMA, cc: WW, name: inp.name || "World", date: new Date(end).toISOString().slice(0, 10), window: { from: iso(from) + "Z", to: iso(end) + "Z", hours: 24 },
     method: "rules", bluf, events, watch, refs,
     basis: { reports, outlets: outlets.size, events: events.length, countries: countries.size, conflict: 0, left_out: 0 }, gaps: [] };
