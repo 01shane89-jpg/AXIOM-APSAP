@@ -132,7 +132,9 @@ const inView = (id) => {
 { /* World page, desktop (QA note 20 Dec 2026, World > Timeline on a 1280 x 551 Windows screen: "I clicked See on map and nothing
      happened"): a story there names no place but came from one country's coverage, so the map goes to that country and says so */
   const { ctx, p, errors } = await open(false, "#ww/timeline", { width: 1280, height: 551 });
-  const s = await p.evaluate(() => { const r = window.TSAP.records.find((x) => x.news && (x.lat == null || !isFinite(x.lat)) && x.scc); return r ? { id: r.id, cc: r.scc } : null; });
+  const s = await p.evaluate(() => { /* a country that spans the map (Russia, 23 Dec 2026) fits at the zoom this starts from, so it cannot show that the map moved */
+    const wide = (cc) => { const w = window.ASAP_WORLD.find((x) => x.id === cc), b = w && w.bounds; return !!b && Math.abs(b[1][1] - b[0][1]) > 90; };
+    const r = window.TSAP.records.find((x) => x.news && (x.lat == null || !isFinite(x.lat)) && x.scc && !wide(x.scc)); return r ? { id: r.id, cc: r.scc } : null; });
   ok(!!s, "world: a news story with no place carries its country" + (s ? " (" + s.cc + ")" : ""));
   if (s) {
     await p.evaluate((id) => { if (window.OSAP_TODAY.isOpen()) window.OSAP_TODAY.hide(); window.TSAP.setView("timeline"); window.TSAP.select(id, true); }, s.id);
