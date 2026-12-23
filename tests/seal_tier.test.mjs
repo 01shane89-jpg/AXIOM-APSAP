@@ -41,7 +41,7 @@ const k = await subtle.generateKey({ name: "ECDH", namedCurve: "P-256" }, true, 
 const TPUB = b64u(await subtle.exportKey("spki", k.publicKey)), TPRIV = b64u(await subtle.exportKey("pkcs8", k.privateKey));
 const D = fs.mkdtempSync(path.join(os.tmpdir(), "seal-tier-"));
 fs.mkdirSync(path.join(D, "tools"));
-for (const f of ["seal_tier.mjs", "seal_lib.mjs", "tiers.mjs"]) fs.copyFileSync(path.join(ROOT, "tools", f), path.join(D, "tools", f));
+for (const f of ["seal_tier.mjs", "seal_lib.mjs", "tier_read.mjs", "tiers.mjs"]) fs.copyFileSync(path.join(ROOT, "tools", f), path.join(D, "tools", f));
 // the scratch copy seals the presence folders, whatever the repository's own list holds today
 fs.writeFileSync(path.join(D, "tools/tiers.mjs"), fs.readFileSync(path.join(ROOT, "tools/tiers.mjs"), "utf8").replace(/export const TIER_SEALED = \[[^\]]*\];/, "export const TIER_SEALED = [/^data\\/(cnpresence|rupresence|irpresence)\\//];"));
 fs.writeFileSync(path.join(D, "tools/tier-key.json"), JSON.stringify({ pub: TPUB }));
@@ -64,10 +64,10 @@ const env1 = envelope(get("data/cnpresence/th.json"));
 ok(env1.r.length === 1 && env1.r[0].f === (await fingerprint(TPUB)), "sealed for the tier key only");
 
 // the gate opens it with the private half
-const key = await loadTierKey(TPRIV, TPUB);
+const key = await loadTierKey(TPRIV);
 ok(new TextDecoder().decode(await openForTier(get("data/cnpresence/th.json"), key)) === PAID, "the edge gate's opener reads it back, byte for byte");
-const key2 = await loadTierKey(TPRIV);
-ok(key2 && key2.pub === TPUB && new TextDecoder().decode(await openForTier(get("data/cnpresence/th.json"), key2)) === PAID, "with only OSAP_TIER_KEY set (no public half), the gate works out the public key and opens it");
+const key2 = await loadTierKey(TPRIV, "a stale public half");
+ok(key2 && key2.pub === TPUB && new TextDecoder().decode(await openForTier(get("data/cnpresence/th.json"), key2)) === PAID, "a stale public half given beside it changes nothing: the fingerprint comes from the private key");
 
 // a job: open earlier output, rebuild the same content, seal again: the committed sealed copy is kept (no churn)
 git("add", "-A"); git("-c", "user.email=t@t", "-c", "user.name=t", "commit", "-q", "-m", "1");

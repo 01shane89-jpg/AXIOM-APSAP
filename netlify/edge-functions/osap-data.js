@@ -4,7 +4,7 @@
 // minutes, so a data refresh never needs a Netlify deploy). A Mid or Full file is fetched here only for a signed-in user
 // whose Identity roles allow it (the Stripe webhook sets them), and opened when it is sealed for the server's tier key.
 // Anyone else gets 402 with a body that runs nothing when loaded as a script.
-import { tierOfPath, tierOfRoles, allows } from "../../tools/tiers.mjs";
+import { tierOfPath, tierOfRoles, allows, TIER_SEALED } from "../../tools/tiers.mjs";
 import { loadTierKey, openForTier } from "../../tools/tier_open.mjs";
 import { earlyAccess, planOf, isOwner } from "../../tools/owner.mjs";
 import { lockedData } from "../../tools/locked.mjs";
@@ -57,7 +57,7 @@ export function _resetTwins() { twinM = { at: 0, by: new Map(), per: {} }; } // 
 
 const ORIGIN = (Netlify.env.get("OSAP_DATA_ORIGIN") || "https://01shane89-jpg.github.io/AXIOM-APSAP").replace(/\/+$/, "");
 let keyP = null;
-const tierKey = () => (keyP = keyP || loadTierKey(Netlify.env.get("OSAP_TIER_KEY"), Netlify.env.get("OSAP_TIER_PUB")).catch(() => null));
+const tierKey = () => (keyP = keyP || loadTierKey(Netlify.env.get("OSAP_TIER_KEY")).catch(() => null));
 // owner-only data (tools/locked.mjs), sealed for the owner key, whose private half is OSAP_OWNER_KEY
 let ownerKeyP = null;
 const ownerKey = () => (ownerKeyP = ownerKeyP || loadTierKey(Netlify.env.get("OSAP_OWNER_KEY")).catch(() => null));
@@ -94,9 +94,12 @@ export default async (req, context) => {
   const ownerOnly = lockedData(rel);
   if (ownerOnly && !who.owner) return new Response("not found", { status: 404, headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" } });
   if (!who.signedIn) {
+    // the public fingerprint of the key this gate holds ("none" when it has none), so a check from outside can tell that the key here is
+    // the one the files are sealed for (tools/tier-key.json) before any file is sealed. It opens nothing. The value is read when a deploy starts, so a changed key shows after the next deploy.
+    const tk = await tierKey();
     return new Response("/* osap-locked: sign in to use OSAP */\n", {
       status: 401,
-      headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store", "x-osap-tier-needed": need },
+      headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store", "x-osap-tier-needed": need, "x-osap-tier-key": tk ? tk.fp : "none" },
     });
   }
   // the owner's own unsold account: the full copy of a file the paid version strips (free sources on the owner's account)
@@ -132,7 +135,9 @@ export default async (req, context) => {
   if (head.startsWith("/*osap-sealed:v1 ")) {
     const plain = await openForTier(new TextDecoder().decode(buf), await (ownerOnly ? ownerKey() : tierKey())).catch(() => null);
     if (plain) return new Response(plain, { headers });
-    if (ownerOnly) return new Response("cannot open", { status: 500, headers });
+    // sealed for a key this gate lacks: an error the page can show, not a file that runs nothing and reads as an empty data set.
+    // Hidden areas' files (sealed for the owner's devices, opened by the service worker) still pass as they are
+    if (ownerOnly || TIER_SEALED.some((r) => r.test(rel))) return new Response("cannot open", { status: 500, headers: { ...headers, "cache-control": "no-store" } });
   }
   return new Response(buf, { headers });
 };

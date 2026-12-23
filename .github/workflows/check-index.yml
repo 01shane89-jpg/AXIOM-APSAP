@@ -38,6 +38,8 @@ jobs:
       # paid plans (TIER_SEALED in tools/tiers.mjs): their files must be sealed for the tier key, never plain, in the public repository
       - run: node tools/seal_tier.mjs --check
       - run: node tests/seal_tier.test.mjs
+      - run: node tests/tier_read.test.mjs
+      - run: node tools/seal_tier.mjs --check
       # local time and military zone letter at the map readout's grid (assets/osap-zonetime.js, data/basemap/tz-zones.json)
       - run: node tests/zonetime.test.mjs
       # auto-merge (tools/auto_merge.mjs, .github/workflows/auto-merge.yml): only green, clean, non-draft PRs on main with no open merge-order note

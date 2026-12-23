@@ -34,7 +34,7 @@ let deps = {
 export function useDeps(d) { deps = { ...deps, ...d }; }
 
 let keyP = null;
-const tierKey = () => (keyP = keyP || loadTierKey(env("OSAP_TIER_KEY"), env("OSAP_TIER_PUB")).catch(() => null));
+const tierKey = () => (keyP = keyP || loadTierKey(env("OSAP_TIER_KEY")).catch(() => null));
 // a daily file: "window.OSAP_DAILY=window.OSAP_DAILY||{};window.OSAP_DAILY["cc"]={...};" (sealed when paid data is locked)
 async function dailyOf(cc) {
   const r = await deps.fetchData(ORIGIN() + "/data/live/daily/" + cc + ".js");
