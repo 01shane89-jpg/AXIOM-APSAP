@@ -1,0 +1,17 @@
+{
+  "schema": "osap-issue-sets/1",
+  "note": "Issue data sets: a country's researched layer on one named problem that keeps itself current between research passes (docs/LAYER-FEED.md, owner 23 Dec 2026). tools/refresh_layerfeed.mjs reads the news pool on every news refresh and files matching headlines under that layer as 'Reported, not yet checked'. They never count and never clear the layer's STALE mark. Adding a country or an issue is one entry here and one row in tools/health.json. Fields: id, cc (the country the layer opens in), layer, name, from (countries whose headlines are read; a scam compound over the border is still this layer's subject), days and max (what is kept), strong (one of these is enough), subject and action (one of each is needed), exclude (rules a headline out), check (headlines the rule must and must not match, run before every refresh: a rule that fails its own check stops filing and shows as failed). A word matches at the start of a word, any case; Thai words match anywhere.",
+  "sets": [
+    {
+      "id": "th-scam", "cc": "th", "layer": "scam", "name": "Scam compounds", "from": ["th", "kh", "mm", "la"], "days": 90, "max": 600,
+      "strong": ["scam cent", "scam compound", "scam hub", "scam den", "scam factor", "scam cit", "scam syndicate", "scam park", "scam base", "scam site", "scam industr", "scam operation", "scam enabler", "scam kingpin", "scam worker", "scam traffick", "cyberscam", "cyber scam", "cyber-scam", "fraud factor", "fraud compound", "KK Park", "Shwe Kokko", "Prince Group", "Prince Holding", "Huione", "ศูนย์สแกม", "ฐานสแกมเมอร์", "เคเคปาร์ค"],
+      "subject": ["scam", "online fraud", "call cent", "call-cent", "แก๊งคอลเซ็นเตอร์", "สแกมเมอร์", "สแกม"],
+      "action": ["raid", "rescue", "repatriat", "deport", "sanction", "jail", "sentence", "extradit", "traffick", "bust", "crackdown", "crack down", "flee", "fled", "handed back", "undocumented", "compound", "border", "Myanmar", "Burm", "Cambodia", "Lao", "Myawaddy", "Mae Sot", "Poipet", "Sihanoukville", "Golden Triangle", "Tachileik", "ทลาย", "บุก", "ช่วยเหลือ", "ส่งกลับ", "ชายแดน", "เมียนมา", "กัมพูชา", "ปอยเปต", "เมียวดี"],
+      "exclude": ["passport", "exam ", "exams", "lottery", "school", "scholarship", "love scam", "romance", "gold shop"],
+      "check": {
+        "yes": ["Laos Detains More Than 1,000 Suspects in Bokeo Online Scam Crackdown", "Thai raid foils cross-border cable ruse powering Myanmar scam centre", "ทบ. ลงพื้นที่ชายแดน จ.ตาก พบฐานสแกมเมอร์ แตกทัพจาก ‘เคเคปาร์ค’", "Myanmar court jails 18 Thais for up to 27 years over scams"],
+        "no": ["Prime Minister says he will prosecute local exam fraud", "Rain alert across provinces", "Australian Prime Minister urges government to tackle cyber attacks", "TH-AI passport auction scam"]
+      }
+    }
+  ]
+}

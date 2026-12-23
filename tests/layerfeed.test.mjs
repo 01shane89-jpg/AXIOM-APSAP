@@ -30,7 +30,9 @@ fs.mkdirSync(path.join(dir, "data/live/layerfeed"), { recursive: true });
 fs.writeFileSync(path.join(dir, "data/live/layerfeed/zz.js"), "stale");
 fs.mkdirSync(path.join(dir, "data/live/news"), { recursive: true });
 fs.writeFileSync(path.join(dir, "data/live/news/ki.js"), "window.ASAP_NEWS={};\n");
-const run = () => execFileSync("node", [tool], { cwd: dir, encoding: "utf8" });
+// the issue data sets have their own test (tests/issue_sets.test.mjs)
+fs.writeFileSync(path.join(dir, "sets.json"), '{"sets":[]}');
+const run = () => execFileSync("node", [tool], { cwd: dir, encoding: "utf8", env: { ...process.env, ISSUE_SETS: path.join(dir, "sets.json") } });
 run();
 const read = (cc) => { const w = {}; new Function("window", fs.readFileSync(path.join(dir, "data/live/layerfeed", cc + ".js"), "utf8"))(w); return w.OSAP_LAYERFEED; };
 const ng = read("ng");

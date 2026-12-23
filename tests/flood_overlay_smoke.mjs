@@ -1,6 +1,6 @@
 // Headless check of the satellite flood layers (index.html FLD_KEY / KeyedTiles, Data sets > Natural disasters) in the Grey theme.
 // Made-up tiles in the hosts' own colours stand in for the network (checked from a runner 2026-10-05, tools/probe_flood.sh):
-// NASA MODIS flood with cloud grey #AFAFAF over most of the tile, flood red, recurring-flood yellow and normal-water cyan; JRC
+// NASA flood map (VIIRS; same colours as the MODIS one it replaced) with cloud grey #AFAFAF over most of the tile, flood red, recurring-flood yellow and normal-water cyan; JRC
 // occurrence in its red-to-blue, alpha = occurrence. Checks: cloud is only a faint tint, normal water is dropped, flood stays strong
 // red, history is violet (never flood red) and drawn under flooding now, and the weather legend is readable on the Grey theme.
 // LIVE=1 uses the real hosts instead and prints what each pane draws over central Thailand (for a runner; outside hosts allowed).
@@ -43,7 +43,7 @@ if (!LIVE) {
   await mk.close();
   await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => {
     const u = r.request().url(); asked.push(u);
-    const k = u.includes("MODIS_Combined_Flood") ? "now" : u.includes("global-surface-water") ? "hist" : null;
+    const k = /(VIIRS|MODIS)_Combined_Flood/.test(u) ? "now" : u.includes("global-surface-water") ? "hist" : null;
     if (k) r.fulfill({ status: 200, contentType: "image/png", headers: { "Access-Control-Allow-Origin": "*" }, body: T[k] }); else r.abort();
   });
 }
@@ -90,7 +90,14 @@ ok(H.z < N.z, "flood history sits under flooding now (" + H.z + " < " + N.z + ")
 if (!LIVE) {
   ok(N.red > 0 && N.amber > 0, "flood stays strong red and seasonal flood amber");
   ok(H.violet > 0, "history draws violet");
-  ok(asked.some((u) => u.includes("MODIS_Combined_Flood_3-Day")) && asked.some((u) => u.includes("global-surface-water/tiles2021/occurrence")), "asks NASA GIBS and JRC for the tiles");
+  ok(asked.some((u) => u.includes("VIIRS_Combined_Flood_3-Day")) && !asked.some((u) => u.includes("MODIS_Combined_Flood")) && asked.some((u) => u.includes("global-surface-water/tiles2021/occurrence")), "asks NASA GIBS and JRC for the tiles");
+}
+// Thailand's flood view, back-dated: VIIRS from 24 Jun 2025 (its first unbroken day at NASA), MODIS before it
+{
+  const at = (d) => p.evaluate((d) => { const i = document.getElementById("fd-date"); i.value = d; i.dispatchEvent(new Event("change", { bubbles: true })); return window.OSAP_FLOODSAT ? window.OSAP_FLOODSAT() : ""; }, d);
+  const sep = await at("2026-09-25"), first = await at("2025-06-24"), old = await at("2025-06-23");
+  ok(/VIIRS_Combined_Flood_3-Day\/default\/2026-09-25\//.test(sep) && /VIIRS_Combined_Flood_3-Day\/default\/2025-06-24\//.test(first), "recent past days come from VIIRS");
+  ok(/MODIS_Combined_Flood_3-Day\/default\/2025-06-23\//.test(old), "days before VIIRS still come from MODIS (" + old.slice(46, 90) + ")");
 }
 // legend readable on Grey: contrast of the legend's notes against its own background
 const leg = await p.evaluate(() => {

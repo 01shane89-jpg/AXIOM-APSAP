@@ -1072,7 +1072,7 @@ html.phone .leaflet-control-attribution{font-size:9px;line-height:1.3}
       <div class="ctl"><input type="checkbox" id="lyr-gauge" checked><label for="lyr-gauge">Live river gauges<span class="hint">Telemetry stations, hourly</span></label></div>
       <div class="ctl sub2" style="padding-left:24px"><input type="checkbox" id="lyr-allg"><label for="lyr-allg" style="font-size:12px">Include gauges well below bank</label></div>
       <div class="ctl"><input type="checkbox" id="lyr-rain" checked><label for="lyr-rain">Rain in the last 24 h<span class="hint">Stations above 60 mm</span></label></div>
-      <div class="ctl"><input type="checkbox" id="lyr-flood" checked><label for="lyr-flood">Satellite water detection<span class="hint">NASA MODIS, 3-day composite</span></label></div>
+      <div class="ctl"><input type="checkbox" id="lyr-flood" checked><label for="lyr-flood">Satellite water detection<span class="hint">NASA VIIRS, 3-day composite (MODIS before 24 Jun 2025)</span></label></div>
       <div class="seg" role="group" aria-label="Satellite composite date">
         <button type="button" id="fd1" aria-pressed="true">to yesterday</button>
         <button type="button" id="fd2" aria-pressed="false">a day earlier</button>
@@ -1099,10 +1099,9 @@ html.phone .leaflet-control-attribution{font-size:9px;line-height:1.3}
       <div class="lg msyml"><span class="msw" data-sym="i_watert"><span class="sw" style="background:var(--util);border-radius:3px"></span></span><div>Water works in the flood footprint</div></div>
       <div class="lg"><span class="sw" style="background:var(--over);opacity:.45"></span><div>Subdistrict by an overflowing gauge</div></div>
       <div class="lg"><span class="sw" style="background:var(--sat-water);opacity:.45"></span><div>Subdistrict with satellite-seen water</div></div>
-      <div class="lg" style="margin-top:8px"><span class="sw" style="background:#FA1E24"></span><div>Flood (MODIS)<span class="d">Water where the sensor does not normally see any</span></div></div>
-      <div class="lg"><span class="sw" style="background:#FFFF00"></span><div>Recurring flood</div></div>
-      <div class="lg"><span class="sw" style="background:#32D2F5"></span><div>Surface water</div></div>
-      <div class="lg"><span class="sw" style="background:#AFAFAF;opacity:.35"></span><div>No clear view<span class="d">Cloud covered the whole 3-day window</span></div></div>
+      <div class="lg" style="margin-top:8px"><span class="sw" style="background:#FF1744"></span><div>Flood (satellite)<span class="d">Water where the sensor does not normally see any</span></div></div>
+      <div class="lg"><span class="sw" style="background:#FFA600;opacity:.7"></span><div>Seasonal flood<span class="d">NASA calls this recurring flood</span></div></div>
+      <div class="lg"><span class="sw" style="background:#969696;opacity:.35"></span><div>No clear view<span class="d">Cloud covered the whole 3-day window</span></div></div>
     </div>
 
     <div class="sec">
@@ -1154,7 +1153,7 @@ html.phone .leaflet-control-attribution{font-size:9px;line-height:1.3}
       <ul class="src">
         <li><a href="https://www.thaiwater.net/" target="_blank" rel="noopener noreferrer">thaiwater.net &mdash; national water-level, rainfall and warning feeds (HII)</a></li>
         <li><a href="https://gistdaportal.gistda.or.th/arcgis/rest/services/app/admin_poly/MapServer" target="_blank" rel="noopener noreferrer">GISTDA subdistrict boundaries with household and population counts</a></li>
-        <li><a href="https://worldview.earthdata.nasa.gov/?l=MODIS_Combined_Flood_3-Day" target="_blank" rel="noopener noreferrer">NASA LANCE MCDWD flood product</a></li>
+        <li><a href="https://worldview.earthdata.nasa.gov/?l=VIIRS_Combined_Flood_3-Day" target="_blank" rel="noopener noreferrer">NASA LANCE VIIRS flood product (VCDWD)</a></li>
         <li><a href="https://openfreemap.org/" target="_blank" rel="noopener noreferrer">OpenFreeMap basemap (OpenStreetMap data)</a></li>
         <li><a href="https://www.nationthailand.com/news/general/40071481" target="_blank" rel="noopener noreferrer">Sri Racha evacuation and Pattaya port closure, 25 Sep</a></li>
         <li><a href="https://www.nationthailand.com/news/general/40071476" target="_blank" rel="noopener noreferrer">ONWR water situation and eastern watch, 25 Sep</a></li>
@@ -2166,7 +2165,7 @@ if (window.OSAP_SYM) Array.prototype.forEach.call(document.querySelectorAll("[da
   map.createPane("fldhpane"); map.getPane("fldhpane").style.zIndex = 425; map.getPane("fldhpane").style.pointerEvents = "none";
   /* Both flood sources are re-coloured in the browser (both hosts send Access-Control-Allow-Origin: *), checked on 2026-10-05 from a
      runner (tools/probe_flood.sh). As published they swamped the map:
-     - NASA MODIS flood (MCDWD) paints "insufficient data" (cloud over all 3 days) solid grey #AFAFAF; over central Thailand that was
+     - NASA flood map (VIIRS VCDWD, and MODIS MCDWD before it: same colors, checked 2026-12-23) paints "insufficient data" (cloud over all 3 days) solid grey #AFAFAF; over central Thailand that was
        61 to 95% of every tile, so at 60% the whole country went grey and the real flood pixels (well under 1%) were lost in it.
        Kept: flood (#FA1E24) strong red; recurring (seasonal) flood (#FFFF00) amber; cloud a faint grey so "not seen" still shows;
        normal water (#32D2F5) dropped, the base map already has rivers and lakes.
@@ -2174,6 +2173,13 @@ if (window.OSAP_SYM) Array.prototype.forEach.call(document.querySelectorAll("[da
        same red as flooding now. Re-coloured to one soft violet whose strength follows how often the spot was wet; permanent water
        (90% and up) is kept faint for the same reason as normal water above.
      Display only: the tiles are read, re-coloured and drawn; nothing is stored. A tile the browser may not read draws blank. */
+  /* NASA ended the MODIS flood map on 16 Dec 2026: every later day answers 404, so both flood layers were blank until 23 Dec. The
+     VIIRS map (NOAA-20 and NOAA-21) replaces it: same 3-day window, 250 m grid and colors. GIBS holds VIIRS for every day from
+     24 Jun 2025, so older days still come from MODIS. tools/health.json "nasaflood" watches the newest day NASA has. */
+  function floodUrl(day) {
+    return "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/" + (day < "2025-06-24" ? "MODIS" : "VIIRS") + "_Combined_Flood_3-Day/default/" + day +
+      "/GoogleMapsCompatible_Level9/{z}/{y}/{x}.png";
+  }
   var FLD_KEY = {
     now: function (d) {
       for (var i = 0; i < d.length; i += 4) {
@@ -2213,9 +2219,9 @@ if (window.OSAP_SYM) Array.prototype.forEach.call(document.querySelectorAll("[da
     }
   });
   var FLOODX = {
-    now: { name: "Flooding now", short: "Satellite flood map, last 3 days", note: "NASA MODIS flood map, 3 days to yesterday, worldwide. Red = flood water, amber = seasonal flood. Satellite-derived and approximate (about 250 m); faint gray = cloud hid the ground all 3 days, so flooding there is not seen.",
-      layer: function () { return new KeyedTiles("https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/MODIS_Combined_Flood_3-Day/default/" + new Date(Date.now() - 864e5).toISOString().slice(0, 10) + "/GoogleMapsCompatible_Level9/{z}/{y}/{x}.png",
-        { pane: "fldpane", rekey: FLD_KEY.now, maxNativeZoom: 9, maxZoom: 13, opacity: fldOp("now"), attribution: "NASA LANCE MODIS flood product (MCDWD) via GIBS" }); } },
+    now: { name: "Flooding now", short: "Satellite flood map, last 3 days", note: "NASA VIIRS flood map, 3 days to yesterday, worldwide. Red = flood water, amber = seasonal flood. Satellite-derived and approximate (about 250 m); faint gray = cloud hid the ground all 3 days, so flooding there is not seen.",
+      layer: function () { return new KeyedTiles(floodUrl(new Date(Date.now() - 864e5).toISOString().slice(0, 10)),
+        { pane: "fldpane", rekey: FLD_KEY.now, maxNativeZoom: 9, maxZoom: 13, opacity: fldOp("now"), attribution: "NASA LANCE VIIRS flood product (VCDWD) via GIBS" }); } },
     hist: { name: "Flood history", short: "How often each place has flooded, 1984 to 2021", note: "How often each spot was under water, 1984 to 2021 (JRC Global Surface Water, 30 m Landsat). Pale violet = rarely under water, deeper violet = often; rivers and lakes that are always wet are kept faint.",
       layer: function () { return new KeyedTiles("https://storage.googleapis.com/global-surface-water/tiles2021/occurrence/{z}/{x}/{y}.png",
         { pane: "fldhpane", rekey: FLD_KEY.hist, maxNativeZoom: 13, maxZoom: 13, opacity: ML.op, attribution: "&copy; EC JRC / Google, Global Surface Water (CC BY 4.0)" }); } },
@@ -2623,16 +2629,14 @@ if (window.OSAP_SYM) Array.prototype.forEach.call(document.querySelectorAll("[da
   function buildFlood() {
   if (floodBuilt) return;
   floodBuilt = true;
-  /* ---------- satellite raster: NASA MODIS 3-day flood composite, live from GIBS ----------
+  /* ---------- satellite raster: NASA 3-day flood composite (floodUrl), live from GIBS ----------
      Until 14 Nov 2026 this drew tiles packaged from the 24 and 25 Sep composites, so the layer still showed September's flooding
      in November, as if it were now (owner, filming the flood reel). It now asks GIBS for the composite ending on the day shown,
      yesterday (UTC) unless a past day is picked, re-coloured in the browser like Data sets > Flooding now (FLD_KEY.now,
      KeyedTiles). The buttons and the date box name the day they draw. */
   var FD = function (k) { return new Date(Date.now() - k * 864e5).toISOString().slice(0, 10); };
-  var fdUrl = function (day) { return "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/MODIS_Combined_Flood_3-Day/default/" + day +
-    "/GoogleMapsCompatible_Level9/{z}/{y}/{x}.png"; };
-  var floodLayer = new KeyedTiles(fdUrl(FD(1)), { rekey: FLD_KEY.now, maxNativeZoom: 9, minZoom: 5, maxZoom: 13,
-    opacity: 1, pane: "floodpane", attribution: "NASA LANCE MODIS flood product (MCDWD) via GIBS" }).addTo(map);
+  var floodLayer = new KeyedTiles(floodUrl(FD(1)), { rekey: FLD_KEY.now, maxNativeZoom: 9, minZoom: 5, maxZoom: 13,
+    opacity: 1, pane: "floodpane", attribution: "NASA LANCE flood product (VIIRS VCDWD; MODIS MCDWD before 24 Jun 2025) via GIBS" }).addTo(map);
   /* back-dating (owner, 14 Nov 2026: "show the data when the flood was actually happening"): GIBS keeps every day's composite,
      so the layer can show any past day: the Sep 2026 flood button, a date box, and a custom reporting period, whose end day it
      follows, so a view of 21 to 25 Sep shows that week's satellite water with that week's reports */
@@ -2645,7 +2649,7 @@ if (window.OSAP_SYM) Array.prototype.forEach.call(document.querySelectorAll("[da
     if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || day > FD(1) || day < "2021-01-01") day = FD(1);
     fdb.forEach(function (b, i) { b.setAttribute("aria-pressed", day === (i === 2 ? SEP : FD(i + 1)) ? "true" : "false"); });
     fdIn.value = day;
-    floodLayer.setUrl(fdUrl(day));
+    floodLayer.setUrl(floodUrl(day));
   }
   fdb[0].addEventListener("click", function () { setDay(FD(1)); });
   fdb[1].addEventListener("click", function () { setDay(FD(2)); });
@@ -3735,7 +3739,7 @@ if (window.OSAP_SYM) Array.prototype.forEach.call(document.querySelectorAll("[da
 <script>
 /* Per-country data. Only the country being opened is loaded (switching country reloads the page), which keeps
    startup from fetching every country's layers. Written by tools/country_loader.py; do not edit by hand. */
-window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3},"af":{"border":25,"crime":2,"flood":5,"health":3,"infra":2,"insurgency":8,"safety":6,"transport":3,"weather":2},"ag":{"health":1,"safety":1},"al":{"aml":2,"flood":1,"safety":1},"am":{"border":2,"safety":3},"ao":{"flood":1,"infra":1,"transport":1},"ar":{"aml":1,"border":5,"crime":1,"health":1,"infra":1,"insurgency":1,"safety":1},"at":{"aml":1,"crime":1,"infra":1,"safety":1},"au":{"aml":6,"border":5,"crime":8,"flood":3,"health":5,"infra":7,"insurgency":6,"safety":1,"scam":6,"transport":6,"weather":4},"az":{"border":3,"infra":1},"ba":{"border":1,"infra":1},"bb":{"aml":1,"health":1,"safety":1,"weather":1},"bd":{"aml":4,"border":8,"crime":6,"flood":4,"health":11,"infra":4,"insurgency":3,"safety":7,"scam":5,"transport":5,"weather":3},"be":{"aml":2,"crime":1,"infra":1,"insurgency":2,"safety":1,"transport":1,"weather":1},"bf":{"border":2,"insurgency":3,"safety":2},"bg":{"border":3,"crime":1,"infra":1,"safety":1},"bh":{"border":10},"bj":{"border":1,"safety":3},"bn":{"aml":5,"border":4,"crime":16,"flood":3,"health":11,"infra":7,"safety":7,"scam":5,"transport":7,"weather":6},"bo":{"aml":1,"crime":3,"infra":1,"safety":2,"transport":1},"br":{"aml":4,"crime":8,"transport":1},"bs":{"crime":1,"safety":1,"transport":1},"bt":{"border":1,"crime":2,"flood":5,"health":2,"infra":2,"safety":4,"scam":1,"transport":2,"weather":3},"by":{"border":3,"infra":1},"bz":{"border":1},"ca":{"aml":1,"border":1,"health":1,"infra":1,"insurgency":1,"safety":2,"transport":1,"weather":2},"cd":{"health":14,"insurgency":7,"transport":3},"cf":{"health":1,"safety":2},"cg":{"safety":4},"ch":{"aml":1,"border":1,"safety":3},"ci":{"flood":3,"safety":1,"transport":5},"cl":{"aml":1,"border":1,"crime":1,"flood":1,"health":1,"infra":1,"safety":2},"cm":{"insurgency":8,"safety":3,"transport":2},"cn":{"aml":6,"border":9,"crime":6,"flood":5,"health":1,"infra":5,"safety":5,"scam":7,"transport":1,"weather":3},"co":{"aml":1,"border":2,"crime":3,"health":2,"infra":2,"insurgency":3,"safety":7},"cr":{"border":2,"crime":2,"flood":1,"health":2,"insurgency":1,"safety":1,"weather":1},"cu":{"border":4,"crime":1,"health":1,"infra":5,"transport":2},"cy":{"border":1,"infra":2,"insurgency":2},"de":{"aml":2,"border":5,"crime":2,"health":3,"infra":2,"insurgency":2,"safety":3,"transport":2,"weather":4},"dj":{"safety":3,"weather":1},"dk":{"aml":1,"border":3,"infra":1,"transport":1},"dm":{"aml":1,"health":1},"do":{"border":2,"health":1,"safety":2,"transport":1},"dz":{"border":1,"safety":4,"transport":1,"weather":1},"ec":{"aml":2,"border":3,"crime":3,"insurgency":2,"weather":1},"ee":{"border":3,"crime":1},"eg":{"border":7,"crime":3,"infra":1,"safety":2,"transport":2,"weather":1},"eh":{"border":2,"transport":1},"es":{"aml":2,"border":7,"flood":1,"health":1,"infra":1,"safety":4,"scam":1,"transport":1,"weather":2},"et":{"flood":1,"insurgency":7,"safety":1,"transport":1},"fi":{"border":4,"health":1,"infra":1,"scam":1},"fj":{"border":2,"crime":7,"flood":1,"health":5,"infra":1,"transport":1,"weather":4},"fm":{"border":1,"weather":3},"fr":{"aml":1,"border":3,"crime":3,"flood":2,"health":3,"infra":5,"insurgency":1,"safety":10,"transport":2,"weather":3},"gb":{"aml":2,"border":3,"crime":2,"health":2,"infra":1,"insurgency":2,"safety":1,"scam":2,"transport":1,"weather":2},"gd":{"health":1,"safety":1},"ge":{"border":1,"safety":1,"transport":2,"weather":1},"gh":{"flood":4,"safety":1,"weather":1},"gn":{"safety":6,"transport":1},"gr":{"aml":2,"border":5,"insurgency":1,"safety":2,"weather":1},"gt":{"crime":1,"insurgency":1,"safety":2,"transport":3},"gw":{"health":1,"safety":4},"gy":{"aml":1,"border":2,"infra":1},"hn":{"aml":1,"insurgency":2,"safety":1},"hr":{"border":1,"safety":1},"ht":{"crime":2,"insurgency":7,"transport":3},"hu":{"aml":1,"border":2,"crime":1,"infra":2,"safety":2,"transport":1,"weather":1},"id":{"aml":5,"border":3,"crime":6,"flood":4,"health":2,"infra":2,"insurgency":5,"safety":4,"scam":7,"transport":3,"weather":2},"ie":{"aml":2,"border":2,"flood":1,"infra":1},"il":{"border":10},"in":{"aml":5,"border":7,"crime":2,"flood":4,"health":3,"infra":2,"insurgency":5,"safety":4,"scam":7,"transport":3,"weather":4},"iq":{"aml":1,"border":6,"insurgency":4},"ir":{"border":6,"insurgency":1,"safety":5},"is":{"border":1,"safety":2},"it":{"aml":2,"border":5,"crime":1,"flood":1},"jm":{"aml":1,"border":1,"crime":1,"flood":1,"health":1,"safety":1},"jo":{"border":8,"infra":1,"safety":1,"weather":1},"jp":{"aml":4,"border":8,"crime":1,"flood":2,"health":6,"infra":2,"safety":6,"scam":9,"transport":2,"weather":6},"ke":{"crime":1,"flood":5,"insurgency":2,"safety":3},"kg":{"aml":1,"border":1,"safety":1},"kh":{"aml":3,"border":11,"crime":7,"flood":3,"health":5,"infra":1,"safety":5,"scam":16,"transport":5,"weather":4},"ki":{"border":4,"crime":1},"kp":{"aml":7,"border":28,"crime":8,"flood":5,"health":4,"infra":3,"safety":3,"scam":3,"transport":3,"weather":5},"kr":{"aml":7,"border":11,"crime":7,"flood":8,"health":9,"infra":12,"safety":9,"scam":8,"transport":17,"weather":7},"kw":{"border":8,"infra":3},"kz":{"border":1,"crime":3,"safety":2,"transport":2},"la":{"aml":4,"border":3,"crime":6,"flood":10,"health":5,"infra":5,"safety":3,"scam":13,"transport":8,"weather":3},"lb":{"border":10,"insurgency":2},"lc":{"aml":1,"safety":1},"li":{"infra":1,"safety":1},"lk":{"aml":4,"border":5,"crime":13,"flood":7,"health":6,"infra":1,"insurgency":1,"safety":5,"scam":8,"transport":4,"weather":7},"lt":{"border":6},"lu":{"aml":2,"border":1},"lv":{"border":3,"crime":1,"infra":1,"safety":1},"ly":{"crime":2,"flood":1,"infra":2,"insurgency":4,"safety":4},"ma":{"border":5,"flood":1,"safety":1},"mc":{"aml":2,"insurgency":1},"md":{"aml":1,"border":1,"infra":1,"insurgency":1,"safety":1,"transport":1},"me":{"aml":1,"border":1,"transport":1},"mg":{"safety":1,"weather":7},"mh":{"border":4,"health":1,"infra":3},"mk":{"crime":1,"infra":1,"weather":1},"ml":{"border":1,"insurgency":6},"mm":{"aml":2,"border":6,"crime":6,"flood":5,"health":5,"infra":2,"insurgency":21,"safety":4,"scam":3,"transport":5,"weather":3},"mn":{"aml":7,"border":8,"crime":7,"flood":5,"health":8,"infra":3,"safety":10,"scam":3,"transport":5,"weather":8},"mr":{"border":1,"crime":1,"infra":1},"mt":{"border":2},"mv":{"aml":5,"border":3,"crime":5,"flood":2,"health":3,"infra":4,"insurgency":1,"safety":9,"scam":1,"transport":10,"weather":1},"mw":{"flood":1,"health":1,"weather":1},"mx":{"aml":2,"border":1,"crime":1,"health":3,"insurgency":3,"safety":3,"transport":2,"weather":2},"my":{"aml":19,"border":12,"crime":21,"flood":8,"health":11,"infra":9,"insurgency":6,"safety":15,"scam":15,"transport":11,"weather":10},"mz":{"flood":2,"health":1,"infra":1,"insurgency":1,"weather":2},"ne":{"insurgency":7},"ng":{"crime":3,"health":4,"insurgency":11,"safety":1},"ni":{"aml":1,"border":1,"insurgency":1,"safety":2},"nl":{"border":1,"flood":1,"health":1,"transport":1},"no":{"aml":1,"border":2,"infra":3,"safety":2},"np":{"aml":5,"border":9,"crime":7,"flood":13,"health":4,"infra":3,"insurgency":1,"safety":4,"scam":5,"transport":8,"weather":4},"nr":{"border":3,"crime":1},"nz":{"aml":3,"border":7,"crime":14,"flood":9,"health":6,"infra":6,"insurgency":2,"safety":9,"scam":6,"transport":10,"weather":9},"oki":{"aml":6,"border":15,"crime":18,"flood":4,"health":10,"infra":3,"safety":9,"scam":11,"transport":4,"weather":6},"om":{"border":6,"safety":1},"pa":{"border":2,"infra":1,"weather":1},"pe":{"border":1,"crime":2,"insurgency":1,"safety":3,"transport":1,"weather":1},"pg":{"aml":5,"border":7,"crime":11,"flood":1,"health":5,"infra":5,"insurgency":11,"safety":11,"scam":4,"transport":1,"weather":7},"ph":{"aml":7,"border":9,"crime":7,"flood":6,"health":14,"infra":6,"insurgency":10,"safety":7,"scam":7,"transport":7,"weather":6},"pk":{"aml":4,"border":7,"crime":4,"flood":4,"health":4,"infra":3,"insurgency":10,"safety":3,"scam":5,"transport":3,"weather":2},"pl":{"aml":2,"border":2,"infra":4,"insurgency":1,"safety":1},"ps":{"border":1,"health":1,"insurgency":7},"pt":{"border":1,"crime":2,"flood":2,"safety":1},"pw":{"border":8,"weather":1},"py":{"border":1,"crime":2},"qa":{"border":8,"infra":1},"ro":{"aml":1,"border":4,"infra":3,"safety":1,"transport":1},"rs":{"border":2,"infra":3,"safety":3},"ru":{"aml":3,"border":10,"crime":1,"infra":1,"safety":1},"sa":{"border":9,"infra":3},"sb":{"border":8,"crime":1,"health":1,"safety":2,"weather":1},"sd":{"border":1,"health":4,"insurgency":13},"se":{"aml":1,"border":1,"infra":1,"safety":1,"transport":1},"sg":{"aml":12,"border":8,"crime":15,"flood":3,"health":8,"infra":3,"insurgency":4,"safety":11,"scam":14,"transport":13,"weather":8},"si":{"weather":1},"sk":{"infra":1,"weather":1},"sn":{"health":1,"safety":6},"so":{"border":1,"flood":1,"insurgency":7,"safety":1,"weather":2},"sr":{"aml":1},"ss":{"border":1,"insurgency":5},"sv":{"crime":2,"flood":1,"health":1,"insurgency":1,"safety":1,"weather":1},"sy":{"aml":1,"border":4,"infra":1,"insurgency":7,"safety":2},"td":{"border":3,"flood":1,"insurgency":3,"safety":1},"tg":{"border":1,"insurgency":2,"transport":1},"th":{"aml":42,"crime":42,"health":44,"infra":15,"insurgency":95,"safety":39,"scam":48,"transport":42,"weather":42},"tj":{"safety":5},"tl":{"aml":3,"border":10,"crime":8,"flood":8,"health":10,"infra":6,"insurgency":4,"safety":7,"scam":11,"transport":12,"weather":5},"tn":{"crime":6,"flood":1},"to":{"crime":10,"health":6,"infra":2,"safety":2,"weather":2},"tr":{"aml":1,"crime":4,"insurgency":3,"safety":3,"scam":1},"tt":{"aml":2,"safety":1},"tv":{"border":3,"infra":2},"tw":{"aml":5,"border":16,"crime":6,"flood":8,"health":7,"infra":5,"safety":6,"scam":6,"transport":7,"weather":7},"tz":{"flood":1,"health":1,"safety":1,"transport":1},"ua":{"aml":6,"border":2,"infra":4,"insurgency":5,"transport":3},"ug":{"health":7,"transport":1,"weather":1},"us":{"aml":3,"border":3,"crime":1,"flood":1,"health":2,"weather":1},"uy":{"aml":1,"health":1},"uz":{"crime":1,"safety":5,"transport":1},"ve":{"aml":1,"border":5,"health":2,"safety":6,"transport":2},"vn":{"aml":3,"border":5,"crime":12,"flood":7,"health":6,"infra":3,"safety":6,"scam":8,"transport":6,"weather":5},"vu":{"border":6,"crime":1,"safety":8,"transport":2,"weather":6},"ws":{"crime":4,"health":2},"xk":{"border":2,"insurgency":1,"safety":1},"ye":{"border":2,"flood":1,"health":1,"insurgency":3},"za":{"crime":4,"flood":1,"safety":1,"transport":1,"weather":4},"zm":{"health":3,"safety":5},"zw":{"transport":5}},"sof":["ad","ae","af","ag","al","am","ao","ar","at","au","az","ba","bb","bd","be","bf","bg","bh","bi","bj","bn","bo","br","bs","bt","bw","by","bz","ca","cd","cf","cg","ch","ci","cl","cm","cn","co","cr","cu","cv","cy","cz","de","dj","dk","dm","do","dz","ec","ee","eg","eh","er","es","et","fi","fj","fm","fr","ga","gb","gd","ge","gh","gm","gn","gq","gr","gt","gw","gy","hn","hr","ht","hu","id","ie","il","in","iq","ir","is","it","jm","jo","jp","ke","kg","kh","ki","km","kn","kp","kr","kw","kz","la","lb","lc","li","lk","lr","ls","lt","lu","lv","ly","ma","mc","md","me","mg","mh","mk","ml","mm","mn","mr","mt","mu","mv","mw","mx","my","mz","na","ne","ng","ni","nl","no","np","nr","nz","oki","om","pa","pe","pg","ph","pk","pl","ps","pt","pw","py","qa","ro","rs","ru","rw","sa","sb","sc","sd","se","sg","si","sk","sl","sm","sn","so","sr","ss","st","sv","sy","sz","td","tg","th","tj","tl","tm","tn","to","tr","tt","tv","tw","tz","ua","ug","us","uy","uz","vc","ve","vn","vu","ws","xk","ye","za","zm","zw"],"brief":["ad","ae","af","ag","al","ar","at","au","ba","bb","bd","be","bf","bg","bh","bn","bo","br","bs","bt","by","bz","ca","cd","ch","cl","cm","cn","co","cr","cu","cy","cz","de","dk","dm","do","dz","ec","ee","eg","es","et","fi","fj","fm","fr","gb","gd","gn","gr","gt","gw","gy","hn","hr","ht","hu","id","ie","il","in","iq","ir","is","it","jm","jo","jp","ke","kh","ki","kn","kp","kr","kw","kz","la","lb","lc","li","lk","lt","lu","lv","ly","ma","mc","md","me","mg","mh","mk","ml","mm","mn","mt","mv","mx","my","mz","ne","ng","ni","nl","no","np","nr","nz","oki","om","pa","pe","pg","ph","pk","pl","pt","pw","py","qa","ro","rs","ru","sa","sb","sd","se","sg","si","sk","sm","sn","so","sr","ss","sv","sy","td","th","tl","tn","to","tr","tt","tv","tw","ua","ug","us","uy","vc","ve","vn","vu","ws","xk","ye","za","zm"]};
+window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3},"af":{"border":25,"crime":2,"flood":5,"health":3,"infra":2,"insurgency":8,"safety":6,"transport":3,"weather":2},"ag":{"health":1,"safety":1},"al":{"aml":2,"flood":1,"safety":1},"am":{"border":2,"safety":3},"ao":{"flood":1,"infra":1,"transport":1},"ar":{"aml":1,"border":5,"crime":1,"health":1,"infra":1,"insurgency":1,"safety":1},"at":{"aml":1,"crime":1,"infra":1,"safety":1},"au":{"aml":6,"border":5,"crime":8,"flood":3,"health":5,"infra":7,"insurgency":6,"safety":1,"scam":6,"transport":6,"weather":4},"az":{"border":3,"infra":1},"ba":{"border":1,"infra":1},"bb":{"aml":1,"health":1,"safety":1,"weather":1},"bd":{"aml":4,"border":8,"crime":6,"flood":4,"health":11,"infra":4,"insurgency":3,"safety":7,"scam":5,"transport":5,"weather":3},"be":{"aml":2,"crime":1,"infra":1,"insurgency":2,"safety":1,"transport":1,"weather":1},"bf":{"border":2,"insurgency":3,"safety":2},"bg":{"border":3,"crime":1,"infra":1,"safety":1},"bh":{"border":10},"bj":{"border":1,"safety":3},"bn":{"aml":5,"border":4,"crime":16,"flood":3,"health":11,"infra":7,"safety":7,"scam":5,"transport":7,"weather":6},"bo":{"aml":1,"crime":3,"infra":1,"safety":2,"transport":1},"br":{"aml":4,"crime":8,"transport":1},"bs":{"crime":1,"safety":1,"transport":1},"bt":{"border":1,"crime":2,"flood":5,"health":2,"infra":2,"safety":4,"scam":1,"transport":2,"weather":3},"by":{"border":3,"infra":1},"bz":{"border":1},"ca":{"aml":1,"border":1,"health":1,"infra":1,"insurgency":1,"safety":2,"transport":1,"weather":2},"cd":{"health":14,"insurgency":7,"transport":3},"cf":{"health":1,"safety":2},"cg":{"safety":4},"ch":{"aml":1,"border":1,"safety":3},"ci":{"flood":3,"safety":1,"transport":5},"cl":{"aml":1,"border":1,"crime":1,"flood":1,"health":1,"infra":1,"safety":2},"cm":{"insurgency":8,"safety":3,"transport":2},"cn":{"aml":6,"border":9,"crime":6,"flood":5,"health":1,"infra":5,"safety":5,"scam":7,"transport":1,"weather":3},"co":{"aml":1,"border":2,"crime":3,"health":2,"infra":2,"insurgency":3,"safety":7},"cr":{"border":2,"crime":2,"flood":1,"health":2,"insurgency":1,"safety":1,"weather":1},"cu":{"border":4,"crime":1,"health":1,"infra":5,"transport":2},"cy":{"border":1,"infra":2,"insurgency":2},"de":{"aml":2,"border":5,"crime":2,"health":3,"infra":2,"insurgency":2,"safety":3,"transport":2,"weather":4},"dj":{"safety":3,"weather":1},"dk":{"aml":1,"border":3,"infra":1,"transport":1},"dm":{"aml":1,"health":1},"do":{"border":2,"health":1,"safety":2,"transport":1},"dz":{"border":1,"safety":4,"transport":1,"weather":1},"ec":{"aml":2,"border":3,"crime":3,"insurgency":2,"weather":1},"ee":{"border":3,"crime":1},"eg":{"border":7,"crime":3,"infra":1,"safety":2,"transport":2,"weather":1},"eh":{"border":2,"transport":1},"es":{"aml":2,"border":7,"flood":1,"health":1,"infra":1,"safety":4,"scam":1,"transport":1,"weather":2},"et":{"flood":1,"insurgency":7,"safety":1,"transport":1},"fi":{"border":4,"health":1,"infra":1,"scam":1},"fj":{"border":2,"crime":7,"flood":1,"health":5,"infra":1,"transport":1,"weather":4},"fm":{"border":1,"weather":3},"fr":{"aml":1,"border":3,"crime":3,"flood":2,"health":3,"infra":5,"insurgency":1,"safety":10,"transport":2,"weather":3},"gb":{"aml":2,"border":3,"crime":2,"health":2,"infra":1,"insurgency":2,"safety":1,"scam":2,"transport":1,"weather":2},"gd":{"health":1,"safety":1},"ge":{"border":1,"safety":1,"transport":2,"weather":1},"gh":{"flood":4,"safety":1,"weather":1},"gn":{"safety":6,"transport":1},"gr":{"aml":2,"border":5,"insurgency":1,"safety":2,"weather":1},"gt":{"crime":1,"insurgency":1,"safety":2,"transport":3},"gw":{"health":1,"safety":4},"gy":{"aml":1,"border":2,"infra":1},"hn":{"aml":1,"insurgency":2,"safety":1},"hr":{"border":1,"safety":1},"ht":{"crime":2,"insurgency":7,"transport":3},"hu":{"aml":1,"border":2,"crime":1,"infra":2,"safety":2,"transport":1,"weather":1},"id":{"aml":5,"border":3,"crime":6,"flood":4,"health":2,"infra":2,"insurgency":5,"safety":4,"scam":7,"transport":3,"weather":2},"ie":{"aml":2,"border":2,"flood":1,"infra":1},"il":{"border":10},"in":{"aml":5,"border":7,"crime":2,"flood":4,"health":3,"infra":2,"insurgency":5,"safety":4,"scam":7,"transport":3,"weather":4},"iq":{"aml":1,"border":6,"insurgency":4},"ir":{"border":6,"insurgency":1,"safety":5},"is":{"border":1,"safety":2},"it":{"aml":2,"border":5,"crime":1,"flood":1},"jm":{"aml":1,"border":1,"crime":1,"flood":1,"health":1,"safety":1},"jo":{"border":8,"infra":1,"safety":1,"weather":1},"jp":{"aml":4,"border":8,"crime":1,"flood":2,"health":6,"infra":2,"safety":6,"scam":9,"transport":2,"weather":6},"ke":{"crime":1,"flood":5,"insurgency":2,"safety":3},"kg":{"aml":1,"border":1,"safety":1},"kh":{"aml":3,"border":11,"crime":7,"flood":3,"health":5,"infra":1,"safety":5,"scam":16,"transport":5,"weather":4},"ki":{"border":4,"crime":1},"kp":{"aml":7,"border":28,"crime":8,"flood":5,"health":4,"infra":3,"safety":3,"scam":3,"transport":3,"weather":5},"kr":{"aml":7,"border":11,"crime":7,"flood":8,"health":9,"infra":12,"safety":9,"scam":8,"transport":17,"weather":7},"kw":{"border":8,"infra":3},"kz":{"border":1,"crime":3,"safety":2,"transport":2},"la":{"aml":4,"border":3,"crime":6,"flood":10,"health":5,"infra":5,"safety":3,"scam":13,"transport":8,"weather":3},"lb":{"border":10,"insurgency":2},"lc":{"aml":1,"safety":1},"li":{"infra":1,"safety":1},"lk":{"aml":4,"border":5,"crime":13,"flood":7,"health":6,"infra":1,"insurgency":1,"safety":5,"scam":8,"transport":4,"weather":7},"lt":{"border":6},"lu":{"aml":2,"border":1},"lv":{"border":3,"crime":1,"infra":1,"safety":1},"ly":{"crime":2,"flood":1,"infra":2,"insurgency":4,"safety":4},"ma":{"border":5,"flood":1,"safety":1},"mc":{"aml":2,"insurgency":1},"md":{"aml":1,"border":1,"infra":1,"insurgency":1,"safety":1,"transport":1},"me":{"aml":1,"border":1,"transport":1},"mg":{"safety":1,"weather":7},"mh":{"border":4,"health":1,"infra":3},"mk":{"crime":1,"infra":1,"weather":1},"ml":{"border":1,"insurgency":6},"mm":{"aml":2,"border":6,"crime":6,"flood":5,"health":5,"infra":2,"insurgency":21,"safety":4,"scam":3,"transport":5,"weather":3},"mn":{"aml":7,"border":8,"crime":7,"flood":5,"health":8,"infra":3,"safety":10,"scam":3,"transport":5,"weather":8},"mr":{"border":1,"crime":1,"infra":1},"mt":{"border":2},"mv":{"aml":5,"border":3,"crime":5,"flood":2,"health":3,"infra":4,"insurgency":1,"safety":9,"scam":1,"transport":10,"weather":1},"mw":{"flood":1,"health":1,"weather":1},"mx":{"aml":2,"border":1,"crime":1,"health":3,"insurgency":3,"safety":3,"transport":2,"weather":2},"my":{"aml":19,"border":12,"crime":21,"flood":8,"health":11,"infra":9,"insurgency":6,"safety":15,"scam":15,"transport":11,"weather":10},"mz":{"flood":2,"health":1,"infra":1,"insurgency":1,"weather":2},"ne":{"insurgency":7},"ng":{"crime":3,"health":4,"insurgency":11,"safety":1},"ni":{"aml":1,"border":1,"insurgency":1,"safety":2},"nl":{"border":1,"flood":1,"health":1,"transport":1},"no":{"aml":1,"border":2,"infra":3,"safety":2},"np":{"aml":5,"border":9,"crime":7,"flood":13,"health":4,"infra":3,"insurgency":1,"safety":4,"scam":5,"transport":8,"weather":4},"nr":{"border":3,"crime":1},"nz":{"aml":3,"border":7,"crime":14,"flood":9,"health":6,"infra":6,"insurgency":2,"safety":9,"scam":6,"transport":10,"weather":9},"oki":{"aml":6,"border":15,"crime":18,"flood":4,"health":10,"infra":3,"safety":9,"scam":11,"transport":4,"weather":6},"om":{"border":6,"safety":1},"pa":{"border":2,"infra":1,"weather":1},"pe":{"border":1,"crime":2,"insurgency":1,"safety":3,"transport":1,"weather":1},"pg":{"aml":5,"border":7,"crime":11,"flood":1,"health":5,"infra":5,"insurgency":11,"safety":11,"scam":4,"transport":1,"weather":7},"ph":{"aml":7,"border":9,"crime":7,"flood":6,"health":14,"infra":6,"insurgency":10,"safety":7,"scam":7,"transport":7,"weather":6},"pk":{"aml":4,"border":7,"crime":4,"flood":4,"health":4,"infra":3,"insurgency":10,"safety":3,"scam":5,"transport":3,"weather":2},"pl":{"aml":2,"border":2,"infra":4,"insurgency":1,"safety":1},"ps":{"border":1,"health":1,"insurgency":7},"pt":{"border":1,"crime":2,"flood":2,"safety":1},"pw":{"border":8,"weather":1},"py":{"border":1,"crime":2},"qa":{"border":8,"infra":1},"ro":{"aml":1,"border":4,"infra":3,"safety":1,"transport":1},"rs":{"border":2,"infra":3,"safety":3},"ru":{"aml":3,"border":10,"crime":1,"infra":1,"safety":1},"sa":{"border":9,"infra":3},"sb":{"border":8,"crime":1,"health":1,"safety":2,"weather":1},"sd":{"border":1,"health":4,"insurgency":13},"se":{"aml":1,"border":1,"infra":1,"safety":1,"transport":1},"sg":{"aml":12,"border":8,"crime":15,"flood":3,"health":8,"infra":3,"insurgency":4,"safety":11,"scam":14,"transport":13,"weather":8},"si":{"weather":1},"sk":{"infra":1,"weather":1},"sn":{"health":1,"safety":6},"so":{"border":1,"flood":1,"insurgency":7,"safety":1,"weather":2},"sr":{"aml":1},"ss":{"border":1,"insurgency":5},"sv":{"crime":2,"flood":1,"health":1,"insurgency":1,"safety":1,"weather":1},"sy":{"aml":1,"border":4,"infra":1,"insurgency":7,"safety":2},"td":{"border":3,"flood":1,"insurgency":3,"safety":1},"tg":{"border":1,"insurgency":2,"transport":1},"th":{"aml":42,"crime":42,"health":44,"infra":15,"insurgency":95,"safety":39,"scam":86,"transport":42,"weather":42},"tj":{"safety":5},"tl":{"aml":3,"border":10,"crime":8,"flood":8,"health":10,"infra":6,"insurgency":4,"safety":7,"scam":11,"transport":12,"weather":5},"tn":{"crime":6,"flood":1},"to":{"crime":10,"health":6,"infra":2,"safety":2,"weather":2},"tr":{"aml":1,"crime":4,"insurgency":3,"safety":3,"scam":1},"tt":{"aml":2,"safety":1},"tv":{"border":3,"infra":2},"tw":{"aml":5,"border":16,"crime":6,"flood":8,"health":7,"infra":5,"safety":6,"scam":6,"transport":7,"weather":7},"tz":{"flood":1,"health":1,"safety":1,"transport":1},"ua":{"aml":6,"border":2,"infra":4,"insurgency":5,"transport":3},"ug":{"health":7,"transport":1,"weather":1},"us":{"aml":3,"border":3,"crime":1,"flood":1,"health":2,"weather":1},"uy":{"aml":1,"health":1},"uz":{"crime":1,"safety":5,"transport":1},"ve":{"aml":1,"border":5,"health":2,"safety":6,"transport":2},"vn":{"aml":3,"border":5,"crime":12,"flood":7,"health":6,"infra":3,"safety":6,"scam":8,"transport":6,"weather":5},"vu":{"border":6,"crime":1,"safety":8,"transport":2,"weather":6},"ws":{"crime":4,"health":2},"xk":{"border":2,"insurgency":1,"safety":1},"ye":{"border":2,"flood":1,"health":1,"insurgency":3},"za":{"crime":4,"flood":1,"safety":1,"transport":1,"weather":4},"zm":{"health":3,"safety":5},"zw":{"transport":5}},"sof":["ad","ae","af","ag","al","am","ao","ar","at","au","az","ba","bb","bd","be","bf","bg","bh","bi","bj","bn","bo","br","bs","bt","bw","by","bz","ca","cd","cf","cg","ch","ci","cl","cm","cn","co","cr","cu","cv","cy","cz","de","dj","dk","dm","do","dz","ec","ee","eg","eh","er","es","et","fi","fj","fm","fr","ga","gb","gd","ge","gh","gm","gn","gq","gr","gt","gw","gy","hn","hr","ht","hu","id","ie","il","in","iq","ir","is","it","jm","jo","jp","ke","kg","kh","ki","km","kn","kp","kr","kw","kz","la","lb","lc","li","lk","lr","ls","lt","lu","lv","ly","ma","mc","md","me","mg","mh","mk","ml","mm","mn","mr","mt","mu","mv","mw","mx","my","mz","na","ne","ng","ni","nl","no","np","nr","nz","oki","om","pa","pe","pg","ph","pk","pl","ps","pt","pw","py","qa","ro","rs","ru","rw","sa","sb","sc","sd","se","sg","si","sk","sl","sm","sn","so","sr","ss","st","sv","sy","sz","td","tg","th","tj","tl","tm","tn","to","tr","tt","tv","tw","tz","ua","ug","us","uy","uz","vc","ve","vn","vu","ws","xk","ye","za","zm","zw"],"brief":["ad","ae","af","ag","al","ar","at","au","ba","bb","bd","be","bf","bg","bh","bn","bo","br","bs","bt","by","bz","ca","cd","ch","cl","cm","cn","co","cr","cu","cy","cz","de","dk","dm","do","dz","ec","ee","eg","es","et","fi","fj","fm","fr","gb","gd","gn","gr","gt","gw","gy","hn","hr","ht","hu","id","ie","il","in","iq","ir","is","it","jm","jo","jp","ke","kh","ki","kn","kp","kr","kw","kz","la","lb","lc","li","lk","lt","lu","lv","ly","ma","mc","md","me","mg","mh","mk","ml","mm","mn","mt","mv","mx","my","mz","ne","ng","ni","nl","no","np","nr","nz","oki","om","pa","pe","pg","ph","pk","pl","pt","pw","py","qa","ro","rs","ru","sa","sb","sd","se","sg","si","sk","sm","sn","so","sr","ss","sv","sy","td","th","tl","tn","to","tr","tt","tv","tw","ua","ug","us","uy","vc","ve","vn","vu","ws","xk","ye","za","zm"]};
 (function () {
   var M = window.OSAP_COUNTRY_FILES, h = (location.hash || "").replace("#", "").split("/");
   var cc = h.length > 1 && /^[a-z]{2,3}$/.test(h[0]) ? h[0] : "th", src = [];
@@ -4040,7 +4044,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
       detail: (odd ? "The gauge's height reading, " + (s.d || 0).toFixed(2) + " m over the bank, is not believable (likely a gauge or datum error): check the gauge. " : "") +
               "Telemetry reading " + (s.msl != null ? s.msl.toFixed(2) + " m MSL" : "") + (s.b ? ", " + s.b : "") +
               (s.ag ? ". Gauge operated by " + dot(s.ag) : "."),
-      ts: s.t, place: s.a, prov: s.p, lat: s.lat, lon: s.lon, prec: "exact", live: true,
+      ts: s.t, place: s.a, prov: s.p, lat: s.lat, lon: s.lon, prec: "exact", live: true, fl: true,
       val: odd ? 0 : s.d || 0, sev: odd ? 1 : s.d >= 2 ? 3 : (s.d >= 0.5 ? 2 : 1), src: SOURCES.hii, url: "https://www.thaiwater.net/",
       issued: s.t, recorded: BUILT, operator: s.ag });
   });
@@ -4048,7 +4052,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
     add({ layer: "flood", type: "observation", cat: "Heavy rain (24 h)",
       title: Math.round(r.mm) + " mm of rain in 24 h" + (r.a ? ", " + r.a : ""),
       detail: dot("Rain station " + (r.n || "")) + " Last hour " + (r.h1 || 0).toFixed(1) + " mm.",
-      ts: r.t, place: r.a, prov: r.p, lat: r.lat, lon: r.lon, prec: "exact", live: true,
+      ts: r.t, place: r.a, prov: r.p, lat: r.lat, lon: r.lon, prec: "exact", live: true, fl: true,
       val: r.mm, sev: r.mm >= 250 ? 3 : 2, src: SOURCES.hii, url: "https://www.thaiwater.net/", issued: r.t, recorded: BUILT });
   });
   }
@@ -5459,19 +5463,41 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
   function monthKey(ts) { return String(ts).slice(0, 7); }
   /* newest record date for the layer, with STALE (> 60 days) and SPARSE (< 3 records) flags (QA-016, QA-017) */
   function freshness(recs, D) {
+    /* automatic reports never make a researched record look current: they are not part of it */
+    if (!D.auto) recs = recs.filter(function (r) { return !r.lf; });
     if (!recs.length) return "";
     var newest = recs.reduce(function (m, r) { return r.ts > m ? r.ts : m; }, "");
     var age = Math.floor(Date.now() / DAY) - dnum(newest);
     var nd = new Date(newest.slice(0, 10) + "T00:00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
     var cd = new Date(D.asof + "T00:00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
-    return '<p class="fresh">Collected ' + esc(cd) + " \u00b7 newest record " + esc(nd) + " (" + age + (age === 1 ? " day" : " days") + " old)" +
+    return '<p class="fresh">Collected ' + esc(cd) + " \u00b7 newest " + (D.auto ? "" : "researched ") + "record " + esc(nd) + " (" + age + (age === 1 ? " day" : " days") + " old)" +
       (age > 60 ? ' <span class="badge stale" title="Newest record is more than 60 days old">STALE</span>' : "") +
       (recs.length < 3 ? ' <span class="badge sparse" title="Fewer than 3 records: treat as a sample, not a picture">SPARSE</span>' : "") + "</p>";
+  }
+  /* an issue data set (tools/issue_sets.json) says when it last looked, how much it read and what it holds, so a run that found
+     nothing, read nothing or never happened is on the page and not mistaken for a quiet period */
+  function issueLine(lid) {
+    var F = window.OSAP_LAYERFEED, s = F && F.cc === CC && F.sets && F.sets[lid];
+    if (!s) return "";
+    var age = Date.now() - Date.parse(String(F.asof).replace(" ", "T")), late = !(age < 3 * 36e5);
+    var names = (s.from || []).map(function (c) { return CBY[c] ? CBY[c].name : c.toUpperCase(); });
+    var where = names.length > 1 ? names.slice(0, -1).join(", ") + " and " + names[names.length - 1] : names[0] || "";
+    var bad = s.state === "failed" ? "The last check could not run: its matching rule failed its own test. Reports below are from earlier checks."
+      : s.state !== "ok" ? "The last check had no headlines to read. An empty list here does not mean nothing happened."
+      : late ? "No check has finished in the last 3 hours, so newer reports may be missing." : "";
+    return '<p class="fresh" id="cl-issue"><b>Updates itself.</b> Last checked ' + esc(window.OSAP_TIME.asofT(F.asof)) + " \u00b7 " + (+s.read || 0).toLocaleString() + " headlines read from " + esc(where) + " in the day before \u00b7 " +
+      (s.n ? s.n.toLocaleString() + (s.n === 1 ? " report" : " reports") + " in " + s.days + " days, newest " + esc(fmtD(String(s.newest).slice(0, 10))) : "nothing matched in " + s.days + " days") + "." +
+      (bad ? ' <span class="badge stale">' + (late && s.state === "ok" ? "CHECK LATE" : "NOT WORKING") + "</span> " + bad : "") + "</p>";
   }
   function showCurated(lid) {
     curId = lid;
     var D = TD[lid], recsAll = R.filter(function (r) { return r.layer === lid; }), recs = recsAll.filter(inPeriod);
     var vis = recs.filter(function (r) { return !curOff[lid + ":" + r.kind]; });
+    /* the checked record and the automatic reports are counted and listed apart */
+    var isAuto = function (r) { return r.lf && !D.auto; }, own = recs.filter(function (r) { return !isAuto(r); }), ownAll = recsAll.filter(function (r) { return !isAuto(r); });
+    var autoN = recs.length - own.length, autoAll = recsAll.length - ownAll.length;
+    /* no record in this period is a gap in collection, not a count of zero */
+    var none = !own.length && ownAll.length > 0;
     /* live Deep South reports (r.ds) are machine-sorted leads: shown, never counted */
     var viol = recs.filter(function (r) { return !r.ds && !r.lf && (kindOf(r).violent || kindOf(r).counted); });
     var sum = function (a, k) { return a.reduce(function (n, r) { return n + (r[k] || 0); }, 0); };
@@ -5479,8 +5505,8 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
     var since = lastV ? dnum(D.asof) - dnum(lastV) : null;
     /* month buckets */
     var months = {}, mk = [];
-    recs.forEach(function (r) { var k = monthKey(r.ts); if (!months[k]) months[k] = { n: 0, k: 0 }; if (!r.ds && (kindOf(r).violent || kindOf(r).counted)) { months[k].n++; months[k].k += r[D.tableField || "killed"] || 0; } });
-    if (recs.length) {
+    recs.forEach(function (r) { var k = monthKey(r.ts); if (!months[k]) months[k] = { n: 0, k: 0 }; if (!r.ds && !isAuto(r) && (kindOf(r).violent || kindOf(r).counted)) { months[k].n++; months[k].k += r[D.tableField || "killed"] || 0; } });
+    if (own.length) {
       var y = +D.from.slice(0, 4), m = +D.from.slice(5, 7), ey = +D.asof.slice(0, 4), em = +D.asof.slice(5, 7);
       while (y < ey || (y === ey && m <= em)) { mk.push(y + "-" + ("0" + m).slice(-2)); m++; if (m > 12) { m = 1; y++; } }
     }
@@ -5502,7 +5528,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
     }).join("");
     /* districts */
     var dist = {};
-    (D.tableAll ? recs : viol).forEach(function (r) { if (r.lat == null) return; var k = (D.byProvince ? (r.prov || "Unknown") : (r.district || r.place || "Unknown")) + "|" + (D.byProvince ? (r.country || "") : (r.prov || "")); var o = dist[k] || (dist[k] = { n: 0, k: 0, r: r }); o.n++; o.k += r[D.tableField || "killed"] || 0; });
+    (D.tableAll ? own : viol).forEach(function (r) { if (r.lat == null) return; var k = (D.byProvince ? (r.prov || "Unknown") : (r.district || r.place || "Unknown")) + "|" + (D.byProvince ? (r.country || "") : (r.prov || "")); var o = dist[k] || (dist[k] = { n: 0, k: 0, r: r }); o.n++; o.k += r[D.tableField || "killed"] || 0; });
     var drows = Object.keys(dist).sort(function (a, b) { return dist[b].n - dist[a].n || dist[b].k - dist[a].k; }).slice(0, 10).map(function (k) {
       var p = k.split("|");
       return '<tr data-id="' + dist[k].r.id + '"><td>' + esc(p[0]) + '<span class="sub">' + esc(p[1]) + '</span></td><td class="n">' + dist[k].n + '</td><td class="n">' + (D.tableField === "amount_thb" ? fmtBaht(dist[k].k).replace(" baht", "") : dist[k].k.toLocaleString()) + "</td></tr>";
@@ -5527,12 +5553,14 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
                   (since == null ? "\u2014" : since);
           if ((kp.type === "sum" || kp.type === "max") && kp.money) v = fmtBaht(v).replace(" baht", "");
           else if (typeof v === "number") v = v.toLocaleString();
-          return '<div class="kpi"><div class="v' + (kp.hot ? " hot" : "") + '">' + v + '</div><div class="k">' + esc(kp.label) + "</div></div>";
+          if (none && kp.type !== "assets") v = '<span title="Nothing collected in this period">\u2013</span>';
+          return '<div class="kpi"><div class="v' + (kp.hot && !none ? " hot" : "") + '">' + v + '</div><div class="k">' + esc(kp.label) + "</div></div>";
         }).join("") +
-      "</div>" + (D.status ? '<div class="banner">' + D.status + "</div>" : "") + freshness(recsAll, D) +
-      '<p class="fresh">Reporting period: ' + esc(periodLabel()) + " · " + recs.length + " of " + recsAll.length + " records" +
-      (recs.length < recsAll.length ? hiddenNote(recsAll.length - recs.length, true) : "") + "</p></div>" +
-      '<div class="sec"><h2>' + esc(D.chartTitle || "Incidents by month") + '</h2><p class="sub">' + esc(D.chartSub || "Violent incidents in this record. Hover a bar for deaths.") + '</p><div class="mbars">' + bars + "</div></div>" +
+      "</div>" + (none ? '<p class="fresh" id="cl-none"><b>Nothing collected in this period.</b> This does not mean nothing happened: no researched record here is dated in it.</p>' : "") + (D.status ? '<div class="banner">' + D.status + "</div>" : "") + freshness(recsAll, D) + issueLine(lid) +
+      '<p class="fresh">Reporting period: ' + esc(periodLabel()) + " · " + own.length + " of " + ownAll.length + (D.auto ? "" : " researched") + " records" +
+      (autoAll ? " \u00b7 " + autoN + " of " + autoAll + " reported, not yet checked (never in the counts)" : "") +
+      (recs.length < recsAll.length ? "." + hiddenNote(recsAll.length - recs.length, true) : "") + "</p></div>" +
+      '<div class="sec"><h2>' + esc(D.chartTitle || "Incidents by month") + '</h2><p class="sub">' + esc(D.chartSub || "Violent incidents in this record. Hover a bar for deaths.") + '</p>' + (bars ? '<div class="mbars">' + bars + "</div>" : '<p class="obs">Nothing collected in this period.</p>') + "</div>" +
       '<div class="sec"><h2>Map layers</h2>' + kinds + "</div>" +
       (drows ? '<div class="sec"><h2>' + (D.byProvince ? "By place" : "By district") + '</h2><div class="tw"><table class="reg"><thead><tr><th>' + (D.byProvince ? "Province or area" : "District") + '</th><th>' + esc(D.unitShort || "Incidents") + '</th><th>' + esc(D.tableLabel || "Killed") + '</th></tr></thead><tbody>' + drows + "</tbody></table></div></div>" : "") +
       (D.assets ? '<div class="sec"><h2>Key assets</h2><p class="sub">Reference points from public sources, shown as rings. Not events, and no status is implied.</p>' +
@@ -5540,10 +5568,12 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
         '<div class="tw"><table class="reg"><thead><tr><th>Asset</th><th>Type</th></tr></thead><tbody>' +
         D.assets.map(function (a, i) { return '<tr data-asset="' + i + '"><td>' + esc(a.title) + '<span class="sub">' + esc(a.prov || "") + "</span></td><td>" + esc(a.asset_type || "") + "</td></tr>"; }).join("") +
         "</tbody></table></div></div>" : "") +
-      '<div class="sec"><h2>Records</h2><p class="sub">' + vis.length + " shown, newest first. Click one for its report.</p>" + '<div class="tllist" id="cl-list"></div></div>' +
+      '<div class="sec"><h2>' + (autoAll ? "Researched records" : "Records") + '</h2><p class="sub">' + vis.filter(function (r) { return !isAuto(r); }).length + " shown, newest first. Click one for its report.</p>" + '<div class="tllist" id="cl-list"></div></div>' +
+      (autoN ? '<div class="sec"><h2>Reported, not yet checked</h2><p class="sub">Headlines filed here by machine from their words. Nobody has opened or checked them, several can be about one event, and a search engine can list an old story under a new date.</p>' +
+        '<div class="tllist" id="cl-auto"></div></div>' : "") +
       '<div class="sec"><h2>How to read this</h2><div class="note">' + (D.notes || []).map(function (n) { return "<p>" + n + "</p>"; }).join("") + "</div></div>" +
       '<div class="sec"><h2>Sources</h2><ul class="alwait">' + srcs + "</ul></div>";
-    var list = railC.querySelector("#cl-list");
+    var list = railC.querySelector("#cl-list"), alist = railC.querySelector("#cl-auto"), nAuto = 0, AUTO_ROWS = 30;
     if (lid === "weather") wxWire(railC);
     curLayer.clearLayers(); CM = {};
     /* the map key for this layer sits on the map (the checkboxes in the panel stay as filters) */
@@ -5591,10 +5621,17 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
       d.innerHTML = '<span class="tlt">' + esc(fmtTs(r)) + "</span>" + '<span class="tln">' + esc(r.title) + "</span>" +
         '<span class="tlm">' + chip("k", kindOf(r).label) + (r.killed ? chip("sev3", r.killed + " killed") : "") +
         (r.injured ? chip("", r.injured + " injured") : "") + (r.arrested ? chip("", r.arrested + " arrested") : "") +
-        (r.people ? chip("", r.people.toLocaleString() + " people") : "") + (r.amount_thb ? chip("", fmtBaht(r.amount_thb)) : "") + measures(r).slice(0, 2).map(function (m) { return chip("", m); }).join("") + '<span class="tls">' + esc([r.district, r.prov].filter(Boolean).join(", ")) + "</span></span>";
+        (r.people ? chip("", r.people.toLocaleString() + " people") : "") + (r.amount_thb ? chip("", fmtBaht(r.amount_thb)) : "") + measures(r).slice(0, 2).map(function (m) { return chip("", m); }).join("") + '<span class="tls">' + (isAuto(r) ? esc(r.src.name) + (r.prov || r.place ? " \u00b7 " : "") : "") + esc([r.district || (isAuto(r) ? r.place : ""), r.prov].filter(Boolean).join(", ")) + "</span></span>";
       d.addEventListener("click", function () { select(r.id, true, "cl-pkg"); });
-      list.appendChild(d);
+      if (!isAuto(r)) { list.appendChild(d); return; }
+      if (++nAuto > AUTO_ROWS) d.hidden = true;
+      alist.appendChild(d);
     });
+    if (nAuto > AUTO_ROWS) {
+      var more = document.createElement("button"); more.type = "button"; more.className = "refresh"; more.textContent = "Show all " + nAuto;
+      more.addEventListener("click", function () { Array.prototype.forEach.call(alist.children, function (x) { x.hidden = false; }); more.remove(); });
+      alist.parentNode.appendChild(more);
+    }
     Array.prototype.forEach.call(railC.querySelectorAll("input[data-k]"), function (cb) {
       cb.addEventListener("change", function () { curOff[lid + ":" + cb.getAttribute("data-k")] = !cb.checked; showCurated(lid); });
     });
@@ -5607,7 +5644,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
   var railF = document.getElementById("rail-flood"), railB = document.getElementById("rail-border");
   var h1 = document.getElementById("hdr-title"), live = document.getElementById("hdr-live"), srcline = document.getElementById("hdr-src");
   var rail = document.querySelector(".rail");
-  var SRCLINE = { flood: "thaiwater.net · NASA MODIS · GISTDA · OpenFreeMap",
+  var SRCLINE = { flood: "thaiwater.net · NASA VIIRS · GISTDA · OpenFreeMap",
                   border: "Sourced reporting · OpenStreetMap · GISTDA · NASA FIRMS",
                   alerts: "Rules run over every record in this build",
                   timeline: R.length + " records · " + srcIds.length + " sources" };
@@ -6174,7 +6211,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
       ['Daily satellite base map: NASA VIIRS (NOAA-20) corrected reflectance via <a href="https://www.earthdata.nasa.gov/gibs">NASA GIBS</a> (public domain).'],
       ['Flood history: &copy; EC JRC / Google, <a href="https://global-surface-water.appspot.com/">Global Surface Water</a> 1984 to 2021 (Pekel et al., Nature 2016), CC BY 4.0.'],
       ['Road closures: <a href="https://www.nzta.govt.nz/">NZ Transport Agency Waka Kotahi</a> (CC BY 4.0); <a href="https://www.bison-fute.gouv.fr/">Bison Futé</a> / DIR, Ministère de la Transition écologique (Licence Ouverte 2.0); <a href="https://www.mainroads.wa.gov.au/">Main Roads Western Australia</a> (CC BY 4.0); <a href="https://www.drivebc.ca/">DriveBC</a>, Province of British Columbia (Open Government Licence – British Columbia); <a href="https://www.digitraffic.fi/">Fintraffic Digitraffic</a> (CC BY 4.0). Shown as each agency published them.'],
-      ['Satellite imagery, fire detections and flood extent: NASA <a href="https://www.earthdata.nasa.gov/eosdis/science-system-description/eosdis-components/gibs">GIBS</a>, <a href="https://firms.modaps.eosdis.nasa.gov/">FIRMS</a> and LANCE MODIS flood product (MCDWD).'],
+      ['Satellite imagery, fire detections and flood extent: NASA <a href="https://www.earthdata.nasa.gov/eosdis/science-system-description/eosdis-components/gibs">GIBS</a>, <a href="https://firms.modaps.eosdis.nasa.gov/">FIRMS</a> and the LANCE flood products (VIIRS VCDWD; MODIS MCDWD for days before 24 Jun 2025).'],
       ['Restricted airspace (free version only): &copy; <a href="https://www.openaip.net/">OpenAIP</a>, <a href="https://creativecommons.org/licenses/by-nc/4.0/">CC BY-NC 4.0</a> (non-commercial). Permanent areas from published aeronautical information, not NOTAMs; not for navigation.'],
       ['Map software: <a href="https://leafletjs.com/">Leaflet</a> &copy; Volodymyr Agafonkin and contributors (BSD-2-Clause).']]],
     ["Weather, hazards and forecasts", [
@@ -7339,6 +7376,8 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
     var used = {}; Object.keys(TD).forEach(function (lid) { TD[lid].events.forEach(function (e) { if (e.src) used[e.src] = 1; }); });
     /* Deep South links are records only in Thailand (addDeepSouth); elsewhere that file loads after the start, so it is not used here */
     if (CC === "th") (window.ASAP_DS && window.ASAP_DS.items || []).forEach(function (i) { if (i.link) used[i.link] = 1; });
+    /* on a researched layer these get a kind of their own, so its checkbox, counts and bars never mix the two */
+    Object.keys(TD).forEach(function (lid) { if (!TD[lid].auto && TD[lid].kinds) TD[lid].kinds.auto = { label: "Reported, not yet checked", color: "--muted", sev: 1 }; });
     (F.items || []).forEach(function (i) {
       if (!i.u || used[i.u] || !LBY[i.l] || LBY[i.l].sof) return;
       used[i.u] = 1;
@@ -7346,12 +7385,12 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
       var s = src("lf-" + String(i.s || "unknown").toLowerCase().replace(/[^a-z0-9]+/g, "-"), i.s || "Unknown outlet",
         /g/.test(fl) ? "State media or government (its own statements)" : /s/.test(fl) ? "News search result" : "News outlet", "F",
         "Headline from the news pool, sorted into this layer automatically. Not assessed." + (/n/.test(fl) ? " Non-commercial terms." : ""), i.u);
-      add({ layer: i.l, type: /g/.test(fl) ? "claim" : "report", cat: "Automatic report (not reviewed)", kind: "other", live: true, lf: true,
+      add({ layer: i.l, type: /g/.test(fl) ? "claim" : "report", cat: i.q ? "Reported, not yet checked" : "Automatic report (not reviewed)", kind: TD[i.l] && !TD[i.l].auto ? "auto" : "other", live: true, lf: true,
         title: unent(i.t), detail: "", orig: i.o ? unent(i.o) : "", origLang: "",
         derived: ["Sorted into this layer by machine from the headline's words; not reviewed by an analyst and not counted in the layer's totals.",
           /m/.test(fl) ? "Headline machine translated." : "",
           g ? "Placed at " + g[0] + (g[3] === "province" ? " (the rough center of the region)" : " (the town center, approximate)") + " because the text names it." : "Not placed: the text names no place the news job could match."].filter(Boolean).join(" "),
-        ts: i.d, tsLabel: i.d ? String(i.d).replace("T", " ") + "Z" : "", place: g ? g[0] : "", prov: "",
+        ts: i.d, tsLabel: i.d ? String(i.d).replace("T", " ") + "Z" : "", place: g ? g[0] : "", prov: i.c && CBY[i.c] ? CBY[i.c].name : "",
         lat: g ? g[1] : null, lon: g ? g[2] : null, prec: g ? (g[3] === "province" ? "province" : "approx") : "none", sev: 1,
         src: s, url: i.u, issued: i.d, recorded: F.asof });
     });
@@ -9210,7 +9249,9 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
 
   renderRules(); evaluate(); badge();
   window.TSAP_liveRefreshed = function () {
-    R = R.filter(function (r) { if (r.live) { delete byId[r.id]; r.src.n--; return false; } return true; });
+    /* only the gauge and rain records are rebuilt here. Until 23 Dec 2026 every live record went (r.live), so in Thailand the first
+       gauge refresh removed the automatic reports, news, earthquakes, warnings and Deep South reports from every layer */
+    R = R.filter(function (r) { if (r.fl) { delete byId[r.id]; r.src.n--; return false; } return true; });
     BUILT = LIVE.built || BUILT;
     addLiveFlood();
     R.sort(function (a, b) { return a.ts < b.ts ? 1 : (a.ts > b.ts ? -1 : 0); });
