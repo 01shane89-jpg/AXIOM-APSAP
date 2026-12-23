@@ -118,7 +118,7 @@
     /* headlines: lettered squares, the first few with a box saying what the headline is */
     var LT = C.dsLetters(ds).filter(function (l) { if (!inBox(l, ds.box)) return false; l.q = F.px(l.la, l.lo); return l.q[0] >= 0 && l.q[0] <= MW && l.q[1] >= 0 && l.q[1] <= MH; });
     /* a square on top of a circle moves to the circle's edge, so both can be read */
-    LT.forEach(function (l) { G.forEach(function (g) { if (Math.hypot(g.x - l.q[0], g.y - l.q[1]) < g.r + 4) l.q = [g.x + g.r + 3, Math.max(8, g.y - g.r - 3)]; }); });
+    LT.forEach(function (l) { G.forEach(function (g) { if (Math.hypot(g.x - l.q[0], g.y - l.q[1]) < g.r + 4) l.q = [Math.max(8, g.x - g.r - 3), Math.max(8, g.y - g.r - 3)]; }); });
     LT.forEach(function (l) { taken.push([l.q[0] - 7, l.q[1] - 7, l.q[0] + 7, l.q[1] + 7]); });
     var lg = [];
     if (G.length) lg.push(function (y) { return '<circle cx="15" cy="' + (y - 3) + '" r="6" fill="#f2d34b" stroke="#16181d"/>' + txt(27, y, (ds.auto ? "Records" : "Researched records") + " (how many)"); });
