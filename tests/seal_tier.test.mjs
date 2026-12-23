@@ -55,11 +55,17 @@ git("init", "-q"); git("-c", "user.email=t@t", "-c", "user.name=t", "commit", "-
 
 let r = run(["--check"]);
 ok(r.code !== 0 && /cnpresence\/th\.json/.test(r.out), "--check fails while a paid file is plain, naming it");
+r = run(["--check", "--not-yet"]);
+ok(r.code === 0 && /not sealed yet/.test(r.out), "--check --not-yet: a folder just added, with nothing sealed in it, only warns");
 r = run([]);
 ok(r.code === 0 && /2 sealed/.test(r.out), "sealing locks the two paid files");
 ok(!get("data/cnpresence/th.json").includes("SECRET-SITE-NAME") && envelope(get("data/cnpresence/th.json")), "the sealed file holds none of the content");
 ok(get("data/live/news.js") === FREE, "a free file is left plain");
 ok(run(["--check"]).code === 0, "--check passes once sealed");
+put("data/cnpresence/new.json", PAID);
+r = run(["--check", "--not-yet"]);
+ok(r.code !== 0 && /cnpresence\/new\.json/.test(r.out), "--check --not-yet still fails once a folder holds sealed files and one plain file is added");
+fs.rmSync(path.join(D, "data/cnpresence/new.json"));
 const env1 = envelope(get("data/cnpresence/th.json"));
 ok(env1.r.length === 1 && env1.r[0].f === (await fingerprint(TPUB)), "sealed for the tier key only");
 
