@@ -5,7 +5,7 @@ import { createRequire } from "node:module";
 import { readFileSync } from "node:fs";
 import { createServer, request as httpRequest } from "node:http";
 import { gzipSync } from "node:zlib";
-import { parseWords, passages, htmlText, unjoin, hostKind, edgarItems, fedregItems, govinfoItems, hansardItems, searchOne, readDoc, committeeItems, committeeRows, COMMITTEE_PAGES, HOUSE, houseMeetings, transcriptList, docLinks, COMMITTEES, pinnedGet, closedAddr, acrossFilings, COLLECTIONS, MAX_DOC } from "../tools/source_docs_lib.mjs";
+import { parseWords, countWords, passages, htmlText, unjoin, hostKind, edgarItems, fedregItems, govinfoItems, hansardItems, searchOne, readDoc, committeeItems, committeeRows, COMMITTEE_PAGES, HOUSE, houseMeetings, transcriptList, docLinks, COMMITTEES, pinnedGet, closedAddr, acrossFilings, COLLECTIONS, MAX_DOC } from "../tools/source_docs_lib.mjs";
 import handler, { useDeps, pdfPages, PER_MIN } from "../netlify/functions/osap-source-docs.mjs";
 let fails = 0, n = 0;
 function ok(c, m) { n++; if (!c) fails++; console.log((c ? "PASS " : "FAIL ") + m); }
@@ -15,6 +15,9 @@ const PUB = async () => [{ address: "93.184.216.34" }], html = (s, o = {}) => ne
 ok(JSON.stringify(parseWords('Megaspeed “grand jury” megaspeed a')) === '["Megaspeed","grand jury"]' && parseWords(" a ! ") === null, "words: phrases stay whole, repeats and single letters go, nothing usable is null");
 // text and passages
 const page = "<html><head><title>Q&amp;A</title><script>var Megaspeed=1</script></head><body><p>First line about chips.</p><p>The company received a grand&nbsp;jury subpoena about Megaspeed.</p></body></html>";
+const gj = countWords("grand jury"), G = passages(["WAIVER OF TRIAL BY JURY. A grand total.", "A grand\njury subpoena."], gj), G0 = passages(["WAIVER OF TRIAL BY JURY."], gj);
+ok(gj.join("|") === "grand jury|grand|jury" && G0.counts["grand jury"] === 0 && G0.counts.jury === 1 && G.counts["grand jury"] === 1 && G.passages[0].page === 2, "two words side by side are also counted as a phrase: \"trial by jury\" is not a grand jury, and the phrase comes first");
+ok(countWords('Megaspeed "grand jury"').join("|") === "Megaspeed|grand jury" && countWords('one two three four five').length === 5 && countWords("a !") === null, "quoted phrases and long lists get no added phrase");
 const P = passages([htmlText(page)], ["Megaspeed", "grand jury", "export"]);
 ok(P.counts.Megaspeed === 1 && P.counts["grand jury"] === 1 && P.counts.export === 0 && P.total === 1 && /subpoena/.test(P.passages[0].text), "passages: words in scripts do not count, a phrase is found across a hard space, an absent word is 0");
 const far = passages(["Megaspeed " + "x. ".repeat(600) + "Megaspeed subpoena", "nothing", "subpoena"], ["Megaspeed", "subpoena"]);

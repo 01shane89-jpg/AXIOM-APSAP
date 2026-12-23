@@ -36,6 +36,13 @@ export function parseWords(q) {
   }
   return out.length ? out.slice(0, 6) : null;
 }
+/** The words to count inside a document. Two to four words typed side by side without quotes are counted as one phrase too, first:
+ *  "grand" and "jury" can each be in a report ("TRIAL BY JURY") that never says "grand jury" (found on a real filing, 23 Dec 2026). */
+export function countWords(q) {
+  const words = parseWords(q); if (!words) return null;
+  const runs = String(q).replace(/[\u201c\u201d]/g, '"').slice(0, MAX_Q).split(/"[^"]*"|"/).map((r) => (parseWords(r) || []).join(" ")).filter((r) => { const n = r.split(" ").length; return n > 1 && n < 5; });
+  return [...new Set([...runs, ...words])];
+}
 const asQuery = (words) => words.map((w) => (/[^\p{L}\p{N}]/u.test(w) ? '"' + w + '"' : w)).join(" ");
 
 /* ---------- text and passages ---------- */

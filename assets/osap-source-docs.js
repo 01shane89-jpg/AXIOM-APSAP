@@ -122,6 +122,8 @@
     ".srcv table{width:100%;border-collapse:collapse;font-size:12.5px}.srcv th,.srcv td{padding:5px 6px;border-top:1px solid var(--line-soft,var(--line,#ddd));text-align:left;white-space:normal}.srcv summary{padding:10px 0;cursor:pointer}.srcv .srctw{overflow-x:auto}";
   function css() { if (!D.getElementById("srcv-css")) { var s = D.createElement("style"); s.id = "srcv-css"; s.textContent = CSS; D.head.appendChild(s); } }
   function blank() { return { v: "", q: "", raw: "", pg: "", n: "" }; }
+  function name(w) { return /\s/.test(w) ? "\u201c" + w + "\u201d" : w; } // a phrase is shown in quotes, so it can't be taken for its words
+  function apart(w) { return w.filter(function (x) { return !/\s/.test(x); }).length > 1 ? "Each word is counted on its own, so two words can both be here and never stand together. Only a phrase in quotes is counted as a phrase." : ""; }
   function hl(text, words) {
     var h = esc(text); if (!words || !words.length) return h;
     var alt = words.map(function (w) { return esc(w).replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/\s+/g, "\\s+"); }).join("|");
@@ -160,7 +162,7 @@
     else {
       out = '<p><b><a href="' + esc(safeUrl(m.u || j.url)) + '" target="_blank" rel="noopener noreferrer">' + esc(m.title || j.title || hostOf(j.url)) + "</a></b></p>" +
         '<p class="srcm">' + esc([hostOf(j.url), j.host === "official" ? "a government, parliament or international body's site" : "not a government site", j.n_pages ? plural(j.n_pages, "PDF page") : ""].filter(Boolean).join(" · ")) + "</p>" +
-        "<p>" + (j.words || []).map(function (w) { var n = (j.counts || {})[w] || 0; return "<b>" + esc(w) + "</b>: " + (n ? plural(n, "time") : "not found"); }).join(" · ") + "</p>";
+        "<p>" + (j.words || []).map(function (w) { var n = (j.counts || {})[w] || 0; return "<b>" + esc(name(w)) + "</b>: " + (n ? plural(n, "time") : "not found"); }).join(" · ") + "</p>" + (apart(j.words || []) ? '<p class="srcm">' + apart(j.words) + "</p>" : "");
       if (!j.total) out += "<p>None of these words is in the text OSAP could read. Try the words the document itself would use before you record that it does not mention the claim.</p>";
       out += '<label for="src-w">Look for other words in this document (put "quotes" around a phrase)</label><input type="text" id="src-w" maxlength="120" value="' + esc(S.w) + '"><button type="button" class="srcb" data-srcagain>Look again</button>' +
         (m.cik ? '<button type="button" class="srcb" data-srcco="' + esc(m.cik) + '"' + (S.run.co ? " disabled" : "") + ">" + (S.run.co ? "Reading its other reports…" : "Same words in this company's other reports") + "</button>" : "") + errHtml("co") + coHtml();
@@ -174,9 +176,9 @@
   function coHtml() {
     var c = S.co; if (!c) return ""; if (!c.ok) return '<p class="srcerr">' + esc(c.why) + "</p>";
     var w = c.words || [];
-    return "<h4>" + esc(c.who) + ': the same words in its newest reports</h4><div class="srctw"><table><thead><tr><th>Report</th><th>Filed</th>' + w.map(function (x) { return "<th>" + esc(x) + "</th>"; }).join("") + "</tr></thead><tbody>" +
+    return "<h4>" + esc(c.who) + ': the same words in its newest reports</h4><div class="srctw"><table><thead><tr><th>Report</th><th>Filed</th>' + w.map(function (x) { return "<th>" + esc(name(x)) + "</th>"; }).join("") + "</tr></thead><tbody>" +
       (c.rows || []).map(function (r) { return '<tr><td><a href="' + esc(safeUrl(r.u)) + '" target="_blank" rel="noopener noreferrer">' + esc(r.form) + "</a></td><td>" + esc(r.date) + "</td>" + (r.ok ? w.map(function (x) { return "<td>" + (r.counts[x] || 0) + "</td>"; }).join("") : '<td colspan="' + w.length + '">Not read: ' + esc(r.why) + "</td>") + "</tr>"; }).join("") +
-      '</tbody></table></div><p class="srcm">Main documents of its annual and quarterly reports, without exhibits. A zero means these words are absent, not that the company said nothing on the subject.</p>';
+      '</tbody></table></div><p class="srcm">Main documents of its annual and quarterly reports, without exhibits. A zero means these words are absent, not that the company said nothing on the subject. ' + apart(w) + "</p>";
   }
   function pasteHtml() { return '<label for="src-u">Address of a document you already found (web page, text or PDF)</label><input type="url" id="src-u" inputmode="url" autocomplete="off" placeholder="https://" value="' + esc(S.u) + '"><button type="button" class="srcb" data-srcpaste>Read this address</button>'; }
   function recHtml() {
@@ -220,7 +222,7 @@
     if (why) { S.err.rec = why; draw(); return; }
     var m = d.meta || {}, q = r.q.trim();
     l.push({ v: r.v, u: safeUrl(m.u || (j.ok && j.url) || d.asked), t: plain(m.title || j.title || hostOf(d.asked)).slice(0, 300), d: String(m.date || "").slice(0, 10), c: plain(S.heads[S.c]).slice(0, 300), q: q.slice(0, 1500), typed: q && plain(q) !== plain(r.raw) ? 1 : 0,
-      pg: plain(r.pg).slice(0, 12), n: r.n.trim().slice(0, 600), w: (j.words || []).slice(0, 6), h: j.ok ? String(j.sha256 || "") : "", at: (j.ok && j.read_at) || new Date().toISOString(), rep: S.o.rep || null });
+      pg: plain(r.pg).slice(0, 12), n: r.n.trim().slice(0, 600), w: (j.words || []).slice(0, 8), h: j.ok ? String(j.sha256 || "") : "", at: (j.ok && j.read_at) || new Date().toISOString(), rep: S.o.rep || null });
     if (!store(S.o.key, l)) { S.err.rec = "Not saved: this device's storage is full."; draw(); return; }
     /* cleared in the page too, or keep() would read the old text back */
     S.rec = blank(); S.saved = "Reading saved."; ["src-q", "src-pg", "src-n"].forEach(function (id) { var e = D.getElementById(id); if (e) e.value = ""; }); var c = box.querySelector("input[name=src-v]:checked"); if (c) c.checked = false;
