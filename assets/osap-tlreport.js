@@ -617,7 +617,7 @@
       '<div class="hd">' + (u ? '<a href="' + esc(u) + '" target="_blank" rel="noopener noreferrer">' + esc(r.title) + "</a>" : esc(r.title)) + "</div>" +
       (meta ? '<div class="mt">' + esc(meta) + "</div>" : "") +
       '<div class="mt">' + stChip(r.type) + " Source [" + srcNo + "] " + esc(r.src.name) + (u ? " · " + esc(host(u)) : "") + "</div>" +
-      '<div class="fp">SHA-256 <span data-tlfp="' + esc(r.id) + '">' + esc(fp || "computing…") + "</span></div></div></div>";
+      '<div class="fp">SHA-256 <span data-tlfp="' + esc(r.id) + '">' + esc(fp || "computing…") + "</span></div>" + (window.OSAP_FOLLOW ? window.OSAP_FOLLOW.btn({ u: u, t: r.title, s: r.src.name, d: r.ts, own: r.news || r.layer === "news" || r.layer === "social" ? 0 : 1 }) : "") + "</div></div>";
   }
 
   /* ---------- key events, one list in date order: those reported by two or more sources and the rule-picked single

@@ -69,7 +69,7 @@ export default async (req) => {
     if (!d.ok) { console.log(`source-docs open: not read${d.code ? " " + d.code : ""}`); return json({ rules: RULES, ok: false, why: d.why, words }); }
     const f = passages(d.pages, words);
     console.log(`source-docs open: ${d.type}, ${d.bytes} bytes, ${f.total} passages, ${deps.now() - t0} ms`);
-    return json({ rules: RULES, ok: true, url: d.url, host: hostKind(d.url), title: d.title, type: d.type, n_pages: d.type === "pdf" ? d.pages.length : null, bytes: d.bytes, sha256: d.sha256, read_at: new Date(d.at).toISOString(), words, ...f });
+    return json({ rules: RULES, ok: true, url: d.url, host: hostKind(d.url), title: d.title, type: d.type, n_pages: d.type === "pdf" ? d.pages.length : null, bytes: d.bytes, sha256: d.sha256, read_at: new Date(d.at).toISOString(), links: d.links || [], words, ...f });
   }
   if (p.has("company")) {
     const x = await acrossFilings(p.get("company"), words, deps);

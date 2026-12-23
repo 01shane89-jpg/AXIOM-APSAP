@@ -261,7 +261,7 @@
       '<div class="km">' + stChip(it) + " " + esc([kind, it.src].filter(Boolean).join(" · ")) + (it.ik && INC_LBL[it.ik] ? " · " + esc(INC_LBL[it.ik].replace(/ \(reported\)$/, "")) : "") + "</div>" +
       (it.killed != null || it.injured != null ? '<div class="kw">Casualty figures as the source gives them: ' + esc([it.killed != null ? it.killed + " killed" : "", it.injured != null ? it.injured + " injured" : ""].filter(Boolean).join(", ")) + " (claim)</div>" : "") +
       '<div class="kw"><b>Where:</b> ' + esc(where(it)) + "</div>" +
-      '<div class="fpx">' + (it.rec ? "Record" : "Listing") + ' SHA-256 <span data-arpfp="' + esc(it.no) + '">computing…</span></div></td></tr>';
+      '<div class="fpx">' + (it.rec ? "Record" : "Listing") + ' SHA-256 <span data-arpfp="' + esc(it.no) + '">computing…</span></div>' + (window.OSAP_FOLLOW ? window.OSAP_FOLLOW.btn({ u: u, t: it.title, s: it.src, d: (it.rec && it.rec.ts) || it.when, c: it.cc, own: it.rec && !it.rec.news && it.rec.layer !== "news" && it.rec.layer !== "social" ? 1 : 0 }) : "") + "</td></tr>";
   }
   function objRow(it) {
     var u = safeUrl(it.url), s = S();

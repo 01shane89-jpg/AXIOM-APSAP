@@ -5,7 +5,7 @@ import { createRequire } from "node:module";
 import { readFileSync } from "node:fs";
 import { createServer, request as httpRequest } from "node:http";
 import { gzipSync } from "node:zlib";
-import { parseWords, passages, htmlText, unjoin, hostKind, edgarItems, fedregItems, govinfoItems, hansardItems, searchOne, readDoc, pinnedGet, closedAddr, acrossFilings, COLLECTIONS, MAX_DOC } from "../tools/source_docs_lib.mjs";
+import { parseWords, passages, htmlText, unjoin, hostKind, edgarItems, fedregItems, govinfoItems, hansardItems, searchOne, readDoc, committeeItems, transcriptList, docLinks, COMMITTEES, pinnedGet, closedAddr, acrossFilings, COLLECTIONS, MAX_DOC } from "../tools/source_docs_lib.mjs";
 import handler, { useDeps, pdfPages, PER_MIN } from "../netlify/functions/osap-source-docs.mjs";
 let fails = 0, n = 0;
 function ok(c, m) { n++; if (!c) fails++; console.log((c ? "PASS " : "FAIL ") + m); }
@@ -91,16 +91,31 @@ const REAL = globalThis.fetch; globalThis.fetch = async () => { throw new Error(
 const net = async (u) => { fetches++; return /example\.com/.test(u) ? html(page) : js({ results: [], count: 0, hits: { hits: [] } }); };
 process.env.OSAP_EARLY_ACCESS = "off"; useDeps({ who: async () => who, fetch: net, lookup: PUB });
 const call = (qs, o) => quiet(async () => { const r = await handler(new Request("https://osap.test/api/source-docs" + qs, o)); return { s: r.status, j: await r.json() }; });
-let r = await call(""); ok(r.s === 200 && r.j.need === "mid" && r.j.collections.length === 4, "anyone may ask which collections there are");
+let r = await call(""); ok(r.s === 200 && r.j.need === "mid" && r.j.collections.length === 6, "anyone may ask which collections there are");
 ok((await call("?q=Megaspeed")).s === 401, "signed out: 401"); who = ME.free;
 ok((await call("?q=Megaspeed")).s === 402 && (await call("?open=https://a.example.com/&q=x1")).s === 402 && (await call("?company=1&q=x1")).s === 402 && fetches === 0, "the Free plan: 402 on search, reading and company check, and nothing was fetched");
 who = ME.mid; ok((await call("?q=a")).s === 400 && (await call("?q=Megaspeed", { method: "POST" })).s === 405, "no usable word: 400; only GET");
-r = await call("?q=Secretword&from=2026-10-01&to=bad"); ok(r.s === 200 && r.j.collections.length === 4 && r.j.from === "2026-10-01" && r.j.to === "", "Mid searches every collection; a bad date is dropped");
+r = await call("?q=Secretword&from=2026-10-01&to=bad"); ok(r.s === 200 && r.j.collections.length === 6 && r.j.from === "2026-10-01" && r.j.to === "", "Mid searches every collection; a bad date is dropped");
 r = await call("?open=" + encodeURIComponent("https://a.example.com/secretpath") + "&q=Megaspeed"); ok(r.j.ok && r.j.total === 1 && r.j.host === "other" && !("pages" in r.j), "a document comes back as passages, never whole");
 r = await call("?open=https://10.0.0.1/&q=Megaspeed"); ok(r.s === 200 && r.j.ok === false && r.j.why && !("total" in r.j), "an unread document carries no count");
 ok(!/secret|Megaspeed|example\.com/i.test(logs.join("\n")), "the log holds no searched word and no address");
 let last; for (let i = 0; i <= PER_MIN; i++) last = await call("?q=zz"); ok(last.s === 429, "more than " + PER_MIN + " a minute: 429"); globalThis.fetch = REAL;
 ok(!(await acrossFilings("12x", ["a1"], { fetch: never })).ok, "a company number must be digits");
+
+// the committees' own sites, transcripts by others, and the documents a page links to
+const FA = "democrats-foreignaffairs.house.gov", PDFU = `https://${FA}/wp-content/uploads/2026/12/Teter-TI_Redacted.pdf`;
+const ci = committeeItems(FA, [{ date: "2026-12-07T10:00", title: { rendered: "Teter TI_Redacted &#038; more" }, source_url: PDFU }, { title: "A page", url: `https://${FA}/2026/11/x/` }, { title: "Elsewhere", url: "https://evil.example.com/" }, { title: "", url: `https://${FA}/y/` }, { title: "Photo", source_url: `https://${FA}/a.jpg` }]);
+ok(ci.length === 2 && ci[0].title === "Teter TI Redacted & more" && ci[0].date === "2026-12-07" && ci[0].kind === "Committee document" && ci[1].date === "2026-11", "a committee site's files and pages, only on that site, never a picture or an unnamed page");
+const site = (fn) => ({ fetch: async (u) => fn(new URL(u)), now: () => 1e13 });
+const cs1 = await searchOne("committees", { words: ["Teter"], from: "2026-11-30", to: "2026-12-31" }, site((u) => (u.hostname === "www.banking.senate.gov" ? new Response("", { status: 500 }) : js(u.hostname !== FA ? [] : /media/.test(u.pathname) ? [{ date: "2026-12-07T10:00", title: { rendered: "Teter" }, source_url: PDFU }, { date: "2025-01-07T10:00", title: { rendered: "Teter old" }, source_url: `https://${FA}/old.pdf` }] : [{ title: "On Teter", url: `https://${FA}/2026/12/on/` }]))));
+ok(cs1.state === "ok" && cs1.items.map((x) => x.title).join() === "Teter,On Teter" && /Senate Banking/.test(cs1.partial) && !/House/.test(cs1.partial), "documents first, dates kept to, and a committee that did not answer is named");
+ok((await searchOne("committees", { words: ["x1"] }, site(() => { throw new Error("down"); }))).state === "failed" && Object.keys(COMMITTEES).every((h) => /\.(house|senate)\.gov$/.test(h)), "no committee answered: failed, not empty");
+const XML = "<url><loc>https://www.techpolicy.press/transcript-of-nvidia-ceo-testimony/</loc>\n<lastmod>2026-12-04T01:00Z</lastmod></url><url><loc>https://www.techpolicy.press/an-essay-on-nvidia/</loc></url><url><loc>https://evil.example.com/transcript-nvidia/</loc></url>";
+ok((await searchOne("transcripts", { words: ["Nvidia"] }, site(() => new Response("", { status: 500 })))).state === "failed", "the transcript list could not be read: failed, not empty");
+const ts = await searchOne("transcripts", { words: ["Nvidia", "Megaspeed"] }, site(() => new Response(XML))); ok(transcriptList(XML).length === 1 && ts.items.length === 1 && ts.items[0].title === "Transcript of nvidia ceo testimony" && /not by the committee/.test(ts.items[0].note), "a transcript by others is found by any of the words and called unofficial");
+const dl = docLinks('<a class="x" href="/up/A%20b.pdf">here</a><a href="https://x.example.com/c.pdf#p2"><b>The</b> letter</a><a href="/up/A%20b.pdf">again</a><a href="http://x.example.com/d.pdf">d</a><a href="javascript:x.pdf">e</a><a href="/page">f</a>', "https://a.example.gov/n/");
+ok(dl.length === 2 && dl[0].u === "https://a.example.gov/up/A%20b.pdf" && dl[0].t === "A b.pdf" && dl[1].t === "The letter (c.pdf)", "a page's linked PDFs, once each, https only");
+const tl0 = Date.now(); docLinks("<a href=".repeat(3e5), "https://a.example.gov/"); docLinks("<a ".repeat(3e5), "https://a.example.gov/"); ok(Date.now() - tl0 < 4000, "a hostile page of links stays quick");
 
 // the page's own parts
 const S = createRequire(import.meta.url)("../assets/osap-source-docs.js");

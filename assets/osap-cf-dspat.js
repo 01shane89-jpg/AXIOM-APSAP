@@ -135,7 +135,7 @@
     else h += '<p class="cfm">Loading the tracker…</p>';
     var live = groups(items().filter(function (i) { return fam(i) === "talks" || i.kind === "peace_talks"; })).slice(0, 6);
     if (live.length) h += "<details><summary>Latest peace-talk reports on this tab (" + live.length + ")</summary><ol class=\"cfl\">" + live.map(function (g) { var i = g.lead;
-      return '<li><a href="' + url(i.link) + '" target="_blank" rel="noopener noreferrer">' + esc(i.title_en || i.title) + '</a><div class="cfm">' + esc(i.outlet || "") + " · " + day(i.date) + "</div>" + origOf(i) + "</li>"; }).join("") + "</ol></details>";
+      return '<li><a href="' + url(i.link) + '" target="_blank" rel="noopener noreferrer">' + esc(i.title_en || i.title) + '</a><div class="cfm">' + esc(i.outlet || "") + " · " + day(i.date) + "</div>" + origOf(i) + (window.OSAP_FOLLOW ? " " + window.OSAP_FOLLOW.btn({ u: i.link, t: i.title_en || i.title, s: i.outlet, d: i.date }) : "") + "</li>"; }).join("") + "</ol></details>";
     return h;
   }
 

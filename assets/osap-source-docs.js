@@ -1,7 +1,8 @@
 /* AXIOM OSAP · Follow it to the source (owner 2026-12-23: "we need to change OSAPs rules to be able to follow the actual claim
    trail" and "make sure that this ability goes into the OSAP software so a human can use it"). A trail made of headlines stops at
    what outlets said a document says. Here an analyst goes on to the document, by hand, in three steps:
-     1. Find it: search company filings, U.S. rules and notices, the U.S. Congress and the UK Parliament, or paste any address.
+     1. Find it: search company filings, U.S. rules and notices, the U.S. Congress and its committees' own
+        sites, hearing transcripts and the UK Parliament, or paste any address.
      2. Read it: OSAP opens the document and shows only the passages that hold the analyst's words, with the page in a PDF. For a
         company it can also count the same words in its other reports, to see when it started saying it.
      3. Record it: the analyst marks what the document says next to the headline, with the passage and a note.
@@ -11,7 +12,10 @@
    that could not be opened is never shown as one that does not mention the claim. A reading stays on this device until the
    analyst saves the trail (My work or a team case), marked as theirs; nothing in the ledger, its counts or its fingerprint changes.
    Server: netlify/functions/osap-source-docs.mjs (rules srcdoc-v1), which checks sign-in and the plan. Every value is text.
-   API: window.OSAP_SOURCE { open({ key, title, rows, seeds, d0, d }), close(), isOpen(), readings(key), adopt(from, to), html(key), lines(key), _t }
+   library() is every source document in one place (owner 2026-12-23: "All source documents should always be easy to find in OSAP"):
+   the documents read on this device, for any report, and the official documents OSAP proposes beside the open country's stories.
+   API: window.OSAP_SOURCE { open({ key, rep, title, rows, seeds, d0, d }), library(), close(), isOpen(), readings(key), all(),
+   adopt(from, to), list(key), html(key), lines(key), _t }; rep is the report a reading belongs to (assets/osap-followtrail.js)
    Event: "osap-source" on document after a reading is saved or removed. */
 (function () {
   "use strict";
@@ -61,18 +65,19 @@
   function readings(k) { var l = all()[k]; return Array.isArray(l) ? l.filter(function (r) { return r && SAYS[r.v] && safeUrl(r.u); }) : []; }
   function store(k, l) { var o = all(); if (l.length) o[k] = l; else delete o[k]; try { localStorage.setItem(KEY, JSON.stringify(o)); } catch (e) { return false; } D.dispatchEvent(new CustomEvent("osap-source")); return true; }
   /* readings made in Go deeper follow the story into its ledger */
-  function adopt(from, to) { var a = readings(from); if (!a.length || from === to) return; store(to, readings(to).concat(a).slice(0, MAX_PER)) && store(from, []); }
+  function adopt(from, to) { var a = readings(from), b = readings(to), n = MAX_PER - b.length; if (!a.length || from === to || n <= 0) return; store(to, b.concat(a.slice(0, n))) && store(from, a.slice(n)); }
   function readingHtml(r, i) {
-    return '<li class="srcr"><span class="srcv srcv-' + r.v + '">' + esc(SAYS[r.v]) + '</span> <a href="' + esc(safeUrl(r.u)) + '" target="_blank" rel="noopener noreferrer">' + esc(r.t || hostOf(r.u)) + "</a>" +
+    return '<li class="srcr"><span class="srcvd srcv-' + r.v + '">' + esc(SAYS[r.v]) + '</span> <a href="' + esc(safeUrl(r.u)) + '" target="_blank" rel="noopener noreferrer">' + esc(r.t || hostOf(r.u)) + "</a>" +
       '<span class="srcm">' + esc([r.d, hostOf(r.u), r.pg ? "PDF page " + r.pg : ""].filter(Boolean).join(" · ")) + "</span>" +
       (r.q ? "<blockquote>" + esc(r.q) + "</blockquote>" + (r.typed ? '<span class="srcm">Passage typed or edited by you, not as OSAP read it.</span>' : "") : "") +
       (r.n ? "<p><b>Your note:</b> " + esc(r.n) + "</p>" : "") + '<span class="srcm">Next to the headline: ' + esc(r.c || "") + "</span>" +
       (i == null ? "" : '<button type="button" class="srcb" data-srcdel="' + i + '">Remove</button>') + "</li>";
   }
+  function list(k) { css(); return '<ul class="srcl srcin">' + readings(k).map(function (r) { return readingHtml(r); }).join("") + "</ul>"; }
   /* inside a claim ledger: the readings, and the way in */
   function html(k) {
     css(); var l = readings(k);
-    return '<div class="srcin">' + (l.length ? '<ul class="srcl">' + l.map(function (r) { return readingHtml(r); }).join("") + "</ul>" : "<p>No source document read yet. The trail so far is what outlets said.</p>") +
+    return '<div class="srcin">' + (l.length ? list(k) : "<p>No source document read yet. The trail so far is what outlets said.</p>") +
       '<button type="button" class="srcb srcp" data-srcopen>Follow it to the source</button></div>';
   }
   function lines(k) { return readings(k).map(line); }
@@ -102,19 +107,19 @@
   function company(cik) { keep(); go("co", new URLSearchParams({ company: cik, q: S.w || S.q }).toString(), function (j) { S.co = j; }); }
 
   /* ---------- the view ---------- */
-  var CSS = ".srcin{font-size:13.5px}.srcl{list-style:none;margin:0 0 8px;padding:0}.srcr{padding:8px 0;border-top:1px solid var(--line-soft,var(--line,#ddd));overflow-wrap:anywhere}.srcr a{font-weight:600;color:inherit}.srcr p{margin:4px 0}" +
-    ".srcm{display:block;font-size:12px;color:var(--muted,#555);overflow-wrap:anywhere}.srcin blockquote,#srcv blockquote{margin:6px 0;padding:6px 10px;border-left:3px solid var(--accent,#1D5A86);background:var(--surface2,#f4f4f4);font-size:13px;line-height:1.45}" +
-    ".srcv{display:inline-block;margin-right:4px;padding:1px 8px;border:1px solid var(--line,#ccc);border-radius:10px;font-size:12px;font-weight:700}.srcv-diff{border-color:#dc2626}.srcv-more{border-color:#d97706}.srcv-same{border-color:#15803d}" +
+  var CSS = ".srcin{font-size:13.5px}.srcl{list-style:none;margin:0 0 8px;padding:0}.srcr{padding:8px 0;border-top:1px solid var(--line-soft,var(--line,#ddd));overflow-wrap:anywhere}.srcr a{font-weight:600;color:inherit;text-decoration:underline}.srclist{margin-top:16px}.srcr p{margin:4px 0}" +
+    ".srcm{display:block;font-size:12px;color:var(--muted,#555);overflow-wrap:anywhere}.srcin blockquote,.srcv blockquote{margin:6px 0;padding:6px 10px;border-left:3px solid var(--accent,#1D5A86);background:var(--surface2,#f4f4f4);font-size:13px;line-height:1.45}" +
+    ".srcvd{display:inline-block;margin-right:4px;padding:1px 8px;border:1px solid var(--line,#ccc);border-radius:10px;font-size:12px;font-weight:700}.srcv-diff{border-color:#dc2626}.srcv-more{border-color:#d97706}.srcv-same{border-color:#15803d}" +
     ".srcb{display:inline-flex;align-items:center;min-height:36px;margin:6px 6px 0 0;padding:4px 12px;font:inherit;font-size:13px;font-weight:600;border:1px solid var(--line,#ccc);border-radius:6px;background:var(--surface,#fff);color:var(--ink,#111);cursor:pointer}.srcb[disabled]{opacity:.55;cursor:default}" +
     ".srcp{border-color:var(--accent,#1D5A86);background:var(--accent-soft,#D6E3EE);font-weight:700}" +
-    "#srcv{position:fixed;inset:0;z-index:6003;display:flex;justify-content:center;background:rgba(0,0,0,.45)}#srcv .srcbox{display:flex;flex-direction:column;width:min(100%,920px);height:100%;max-height:var(--app-h,100%);background:var(--surface,#fff);color:var(--ink,#111);box-shadow:0 0 30px rgba(0,0,0,.35)}" +
-    "#srcv .srctop{flex:0 0 auto;display:flex;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid var(--line,#ccc)}#srcv h2{flex:1 1 auto;margin:0;font-size:17px}#srcv .srcx{min-width:40px;min-height:40px;font-size:22px;line-height:1;background:none;border:1px solid var(--line,#ccc);border-radius:6px;color:var(--ink,#111);cursor:pointer}" +
-    "#srcv .srcbody{flex:1 1 auto;overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:12px 14px 32px;font-size:13.5px;line-height:1.45}#srcv section{margin:0 0 20px}#srcv h3{margin:0 0 4px;font-size:15px}#srcv h4{margin:12px 0 2px;font-size:13.5px}#srcv p{margin:4px 0}" +
-    "#srcv .srcwarn{margin:0 0 14px;padding:6px 10px;border-left:3px solid #b45309;background:var(--surface2,#f4f4f4);font-size:12.5px}" +
-    "#srcv label{display:block;margin:8px 0 2px;font-size:12.5px;font-weight:600}#srcv input[type=text],#srcv input[type=url],#srcv input[type=date],#srcv select,#srcv textarea{display:block;width:100%;box-sizing:border-box;min-height:38px;padding:6px 8px;font:inherit;font-size:16px;border:1px solid var(--line,#ccc);border-radius:6px;background:var(--surface,#fff);color:var(--ink,#111)}" +
-    "#srcv .srcrow{display:grid;grid-template-columns:1fr 1fr;gap:10px}#srcv .srcchip{min-height:32px;margin:4px 4px 0 0;padding:2px 10px;font:inherit;font-size:12.5px;border:1px solid var(--line,#ccc);border-radius:14px;background:var(--surface,#fff);color:var(--ink,#111);cursor:pointer}" +
-    "#srcv .srcerr{color:var(--ink,#111);font-weight:600;border-left:3px solid #dc2626;padding-left:8px}#srcv .srcdoc{padding:10px 12px;border:1px solid var(--line,#ccc);border-radius:8px}#srcv mark{background:#fde68a;color:#111;padding:0 1px}#srcv fieldset{margin:8px 0 0;padding:0;border:0}#srcv legend{font-size:12.5px;font-weight:600;padding:0}#srcv .srcopt{display:flex;align-items:center;gap:8px;min-height:34px;margin:0;font-size:13.5px;font-weight:400}#srcv code{overflow-wrap:anywhere}" +
-    "#srcv table{width:100%;border-collapse:collapse;font-size:12.5px}#srcv th,#srcv td{padding:5px 6px;border-top:1px solid var(--line-soft,var(--line,#ddd));text-align:left;white-space:normal}#srcv summary{padding:10px 0;cursor:pointer}#srcv .srctw{overflow-x:auto}";
+    ".srcv{position:fixed;inset:0;z-index:100012;display:flex;justify-content:center;background:rgba(0,0,0,.45)}.srcv .srcbox{display:flex;flex-direction:column;width:min(100%,920px);height:100%;max-height:var(--app-h,100%);background:var(--surface,#fff);color:var(--ink,#111);box-shadow:0 0 30px rgba(0,0,0,.35)}" +
+    ".srcv .srctop{flex:0 0 auto;display:flex;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid var(--line,#ccc)}.srcv h2{flex:1 1 auto;margin:0;font-size:17px}.srcv .srcx{min-width:40px;min-height:40px;font-size:22px;line-height:1;background:none;border:1px solid var(--line,#ccc);border-radius:6px;color:var(--ink,#111);cursor:pointer}" +
+    ".srcv .srcbody{flex:1 1 auto;overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:12px 14px 32px;font-size:13.5px;line-height:1.45}.srcv section{margin:0 0 20px}.srcv h3{margin:0 0 4px;font-size:15px}.srcv h4{margin:12px 0 2px;font-size:13.5px}.srcv p{margin:4px 0}" +
+    ".srcv .srcwarn{margin:0 0 14px;padding:6px 10px;border-left:3px solid #b45309;background:var(--surface2,#f4f4f4);font-size:12.5px}" +
+    ".srcv label{display:block;margin:8px 0 2px;font-size:12.5px;font-weight:600}.srcv input[type=text],.srcv input[type=url],.srcv input[type=date],.srcv select,.srcv textarea{display:block;width:100%;box-sizing:border-box;min-height:38px;padding:6px 8px;font:inherit;font-size:16px;border:1px solid var(--line,#ccc);border-radius:6px;background:var(--surface,#fff);color:var(--ink,#111)}" +
+    ".srcv .srcrow{display:grid;grid-template-columns:1fr 1fr;gap:10px}.srcv .srcchip{min-height:32px;margin:4px 4px 0 0;padding:2px 10px;font:inherit;font-size:12.5px;border:1px solid var(--line,#ccc);border-radius:14px;background:var(--surface,#fff);color:var(--ink,#111);cursor:pointer}" +
+    ".srcv .srcerr{color:var(--ink,#111);font-weight:600;border-left:3px solid #dc2626;padding-left:8px}.srcv .srcdoc{padding:10px 12px;border:1px solid var(--line,#ccc);border-radius:8px}.srcv mark{background:#fde68a;color:#111;padding:0 1px}.srcv fieldset{margin:8px 0 0;padding:0;border:0}.srcv legend{font-size:12.5px;font-weight:600;padding:0}.srcv .srcopt{display:flex;align-items:center;gap:8px;min-height:34px;margin:0;font-size:13.5px;font-weight:400}.srcv code{overflow-wrap:anywhere}" +
+    ".srcv table{width:100%;border-collapse:collapse;font-size:12.5px}.srcv th,.srcv td{padding:5px 6px;border-top:1px solid var(--line-soft,var(--line,#ddd));text-align:left;white-space:normal}.srcv summary{padding:10px 0;cursor:pointer}.srcv .srctw{overflow-x:auto}";
   function css() { if (!D.getElementById("srcv-css")) { var s = D.createElement("style"); s.id = "srcv-css"; s.textContent = CSS; D.head.appendChild(s); } }
   function blank() { return { v: "", q: "", raw: "", pg: "", n: "" }; }
   function hl(text, words) {
@@ -136,7 +141,7 @@
     if (!S.res) return "";
     return (S.res.collections || []).map(function (c, ci) {
       var n = c.items.length;
-      return "<h4>" + esc(c.name) + "</h4>" + (c.state !== "ok" ? '<p class="srcerr">Not searched: ' + esc(c.why) + "</p>" : n ? '<p class="srcm">' + (c.total > n ? "The first " + n + " of about " + c.total : plural(n, "document")) + '</p><ul class="srcl">' + c.items.map(function (it, i) { return itemHtml(it, ci + ":" + i); }).join("") + "</ul>"
+      return "<h4>" + esc(c.name) + "</h4>" + (c.partial ? '<p class="srcm">' + esc(c.partial) + "</p>" : "") + (c.state !== "ok" ? '<p class="srcerr">Not searched: ' + esc(c.why) + "</p>" : n ? '<p class="srcm">' + (c.total > n ? "The first " + n + " of about " + c.total : plural(n, "document")) + '</p><ul class="srcl">' + c.items.map(function (it, i) { return itemHtml(it, ci + ":" + i); }).join("") + "</ul>"
         : '<p class="srcm">Nothing found with these words and dates. ' + esc(c.covers) + ".</p>");
     }).join("");
   }
@@ -161,6 +166,7 @@
         (m.cik ? '<button type="button" class="srcb" data-srcco="' + esc(m.cik) + '"' + (S.run.co ? " disabled" : "") + ">" + (S.run.co ? "Reading its other reports…" : "Same words in this company's other reports") + "</button>" : "") + errHtml("co") + coHtml();
       if (j.total) out += "<h4>" + (j.passages.length < j.total ? "The first " + j.passages.length + " of " + plural(j.total, "passage") : plural(j.total, "passage")) + "</h4>" +
         j.passages.map(function (p, i) { return "<blockquote>" + hl(p.text, j.words) + '<span class="srcm">' + (j.type === "pdf" ? "PDF page " + p.page + " (a number printed on the page can differ)" : "") + '</span><button type="button" class="srcb" data-srcuse="' + i + '">Use this passage</button></blockquote>'; }).join("");
+      if ((j.links || []).length) out += "<h4>Documents this page links to</h4>" + '<ul class="srcl">' + j.links.map(function (x, i) { return '<li class="srcr"><a href="' + esc(safeUrl(x.u)) + '" target="_blank" rel="noopener noreferrer">' + esc(x.t) + '</a><button type="button" class="srcb" data-srclink="' + i + '">Read it here</button></li>'; }).join("") + "</ul>";
       out += '<p class="srcm">Read ' + esc(String(j.read_at || "").slice(0, 16).replace("T", " ")) + "Z. Fingerprint of the file (SHA-256): <code>" + esc(j.sha256) + "</code>. Text taken from a PDF can lose letters or pick up line numbers: check a quote against the page before you publish it.</p>";
     }
     return h + '<div class="srcdoc">' + out + "</div>" + pasteHtml() + errHtml("read");
@@ -214,7 +220,7 @@
     if (why) { S.err.rec = why; draw(); return; }
     var m = d.meta || {}, q = r.q.trim();
     l.push({ v: r.v, u: safeUrl(m.u || (j.ok && j.url) || d.asked), t: plain(m.title || j.title || hostOf(d.asked)).slice(0, 300), d: String(m.date || "").slice(0, 10), c: plain(S.heads[S.c]).slice(0, 300), q: q.slice(0, 1500), typed: q && plain(q) !== plain(r.raw) ? 1 : 0,
-      pg: plain(r.pg).slice(0, 12), n: r.n.trim().slice(0, 600), w: (j.words || []).slice(0, 6), h: j.ok ? String(j.sha256 || "") : "", at: (j.ok && j.read_at) || new Date().toISOString() });
+      pg: plain(r.pg).slice(0, 12), n: r.n.trim().slice(0, 600), w: (j.words || []).slice(0, 6), h: j.ok ? String(j.sha256 || "") : "", at: (j.ok && j.read_at) || new Date().toISOString(), rep: S.o.rep || null });
     if (!store(S.o.key, l)) { S.err.rec = "Not saved: this device's storage is full."; draw(); return; }
     /* cleared in the page too, or keep() would read the old text back */
     S.rec = blank(); S.saved = "Reading saved."; ["src-q", "src-pg", "src-n"].forEach(function (id) { var e = D.getElementById(id); if (e) e.value = ""; }); var c = box.querySelector("input[name=src-v]:checked"); if (c) c.checked = false;
@@ -227,6 +233,7 @@
     else if (has("data-srcfind")) find();
     else if (has("data-srcadd")) { el = D.getElementById("src-s"); var w = get("data-srcadd"); if ((" " + el.value.toLowerCase() + " ").indexOf(" " + w.toLowerCase() + " ") < 0) el.value = (el.value.trim() + " " + w).trim(); keep(); el.focus(); }
     else if (has("data-srcread")) { var p = get("data-srcread").split(":"), it = S.res.collections[+p[0]].items[+p[1]]; keep(); S.w = S.q; el = D.getElementById("src-w"); if (el) el.value = S.w; read(it.read || it.u, it); }
+    else if (has("data-srclink")) { var lk = S.doc.j.links[+get("data-srclink")]; read(lk.u, { u: lk.u, title: lk.t }); }
     else if (has("data-srcpaste")) { keep(); read(S.u, {}); }
     else if (has("data-srcagain")) read(S.doc.asked, S.doc.meta);
     else if (has("data-srcco")) company(get("data-srcco"));
@@ -235,6 +242,67 @@
     else if (has("data-srcdel")) { var l = readings(S.o.key); l.splice(+get("data-srcdel"), 1); S.saved = store(S.o.key, l) ? "Reading removed." : ""; draw(); }
     else if (has("data-srcplan")) { var n = S.need; close(); W.OSAP_TIER.open(n === "signin" ? "in" : "plans"); }
   }
+  /* ---------- every source document in one place ---------- */
+  var lib = null, libQ = "", libBack = null;
+  /** every reading on this device, newest first: [{ k: the story's key, r: the reading }] */
+  function every() {
+    var out = []; Object.keys(all()).forEach(function (k) { readings(k).forEach(function (r) { out.push({ k: k, r: r }); }); });
+    return out.sort(function (a, b) { return String(b.r.at || "").localeCompare(String(a.r.at || "")); });
+  }
+  function libCc() { return (W.TSAP && W.TSAP.country) || ""; }
+  function libName(cc) { try { return W.TSAP.areaApi.countryName(cc); } catch (e) { return String(cc || "").toUpperCase(); } }
+  /* the documents OSAP proposes beside the open country's claim ledgers, each once, with the stories it sits beside */
+  function proposed(cc) {
+    var Q = W.OSAP_LEDGERQ, m = {}, out = []; if (!Q || !Q.paperRows) return out;
+    Q.list(cc).forEach(function (l) { Q.paperRows(cc, l).forEach(function (p) { if (!m[p.u]) out.push(m[p.u] = { p: p, by: [] }); m[p.u].by.push(l); }); });
+    return out.sort(function (a, b) { return a.p.date < b.p.date ? 1 : -1; });
+  }
+  function libDraw() {
+    if (!lib) return;
+    var cc = libCc(), P = W.OSAP_TIER, locked = !!(P && P.on && P.on() && P.allows && !P.allows("mid")), mine = every(), q = libQ.trim().toLowerCase().split(/\s+/).filter(Boolean);
+    var hit = function (parts) { var t = parts.join(" ").toLowerCase(); return q.every(function (w) { return t.indexOf(w) >= 0; }); };
+    var a = mine.filter(function (x) { var r = x.r, p = r.rep || {}; return hit([r.t, r.u, r.d, r.c, r.q, r.n, SAYS[r.v], p.t, p.s, p.c ? libName(p.c) : ""]); });
+    var h = "<section><h3>Documents you read</h3>" + (!mine.length ? "<p>None yet. Open any report, press <b>Follow the trail</b>, then <b>Follow it to the source</b>. Each document you record is listed here with a link to it.</p>" :
+      '<p class="srcm">' + (q.length ? a.length + " of " : "") + plural(mine.length, "document reading") + ", newest first. Kept on this device.</p>" + (a.length ? '<ul class="srcl">' + a.map(function (x) {
+        return readingHtml(x.r).replace(/<\/li>$/, "") + '<button type="button" class="srcb" data-libgo="' + mine.indexOf(x) + '">Open its trail</button></li>'; }).join("") + "</ul>" : "<p>None of them matches these words.</p>")) + "</section>";
+    h += "<section><h3>Official documents OSAP found" + (cc && cc !== "ww" ? ": " + esc(libName(cc)) : "") + "</h3>";
+    if (!cc || cc === "ww") h += "<p>These are listed country by country. Open a country to see its documents.</p>";
+    else if (locked) h += "<p>Part of the Mid plan, with the claim ledgers they sit beside.</p>" + '<button type="button" class="srcb" data-libplan>See plans</button>';
+    else if (lib.osapBusy) h += '<p role="status">Loading…</p>';
+    else {
+      var all2 = proposed(cc), b = all2.filter(function (x) { return hit([x.p.title, x.p.kind, x.p.u, x.p.date].concat(x.by.map(function (l) { return plain(l.t); }))); });
+      h += '<p class="srcm">Official records, statements and research dated close to a story OSAP follows here and sharing its words. A machine proposal by fixed rules: a document may relate, and that does not show the story rests on it.</p>' +
+        (!(W.OSAP_PAPERS && W.OSAP_PAPERS[cc]) ? "<p>OSAP holds no list of proposed documents for this country right now. That does not mean no document exists.</p>" : !all2.length ? "<p>None of the official records OSAP reads matches a story here right now. That does not mean no document exists.</p>" : !b.length ? "<p>None of them matches these words.</p>" :
+          '<ul class="srcl">' + b.map(function (x) {
+            return '<li class="srcr"><a href="' + esc(safeUrl(x.p.u)) + '" target="_blank" rel="noopener noreferrer">' + esc(x.p.title) + '</a><span class="srcm">' + esc([x.p.kind, x.p.date.slice(0, 10), hostOf(x.p.u)].filter(Boolean).join(" · ")) + "</span>" +
+              x.by.map(function (l) { return '<span class="srcm">Beside: ' + esc(plain(l.t)) + '</span><button type="button" class="srcb" data-liblg="' + esc(l.id) + '">Open the claim ledger</button>'; }).join("") + "</li>"; }).join("") + "</ul>");
+    }
+    lib.querySelector(".srclist").innerHTML = h + "</section>";
+  }
+  function library() {
+    libClose(); css(); libBack = D.activeElement; libQ = "";
+    lib = D.createElement("div"); lib.id = "srclib"; lib.className = "srcv"; lib.setAttribute("role", "dialog"); lib.setAttribute("aria-modal", "true"); lib.setAttribute("aria-label", "Source documents");
+    lib.innerHTML = '<div class="srcbox"><div class="srctop"><h2>Source documents</h2><button type="button" class="srcx" aria-label="Close">×</button></div><div class="srcbody"><p class="srcwarn">A document shows what it says. It does not settle a claim by itself.</p>' +
+      '<label for="srclib-q">Find a document: its title, a passage, your note, the headline or the site</label><input type="text" id="srclib-q" maxlength="120" autocomplete="off"><div class="srclist"></div></div></div>';
+    lib.addEventListener("click", libClick); lib.querySelector("input").addEventListener("input", function (e) { libQ = e.target.value; libDraw(); });
+    D.body.appendChild(lib); W.addEventListener("keydown", libKey, true);
+    var cc = libCc(), Q = W.OSAP_LEDGERQ, me = lib;
+    if (cc && cc !== "ww" && Q && Q.papers) { lib.osapBusy = true; Q.load(cc, function () { Q.papers(cc).then(function () { me.osapBusy = false; if (lib === me) libDraw(); }); }); }
+    libDraw(); lib.querySelector(".srcx").focus();
+  }
+  function libClose() { if (!lib) return; lib.remove(); lib = null; W.removeEventListener("keydown", libKey, true); if (libBack && libBack.focus && D.contains(libBack)) try { libBack.focus(); } catch (e) {} }
+  function libKey(e) { if (lib && !box && e.key === "Escape") { e.preventDefault(); e.stopImmediatePropagation(); libClose(); } }
+  function libClick(e) {
+    var b = e.target.closest && e.target.closest("button"); if (!b) { if (e.target === lib) libClose(); return; }
+    if (b.classList.contains("srcx")) libClose();
+    else if (b.hasAttribute("data-libplan")) { libClose(); W.OSAP_TIER.open("plans"); }
+    else if (b.hasAttribute("data-liblg")) { var id = b.getAttribute("data-liblg"); libClose(); W.OSAP_LEDGERQ.open(libCc(), id); }
+    else if (b.hasAttribute("data-libgo")) {
+      var x = every()[+b.getAttribute("data-libgo")]; if (!x || !W.OSAP_FOLLOW) return;
+      var p = x.r.rep || {}; libClose(); W.OSAP_FOLLOW.open({ k: x.k, u: p.u, t: p.t || x.r.c, s: p.s, d: p.d, c: p.c, own: p.own });
+    }
+  }
+  D.addEventListener("osap-source", libDraw);
   function onKey(e) {
     if (!box) return;
     if (e.key === "Escape") { e.preventDefault(); e.stopImmediatePropagation(); close(); }
@@ -246,11 +314,11 @@
     [o.title].concat((o.rows || []).map(function (r) { return r[5]; })).forEach(function (h) { h = plain(h); if (h && !seen[h] && heads.length < 40) { seen[h] = 1; heads.push(h); } });
     /* a filing or a transcript often comes before the reports about it, and a rule or a hearing record after them */
     S = { o: o, sug: sug, heads: heads, c: 0, q: (names.length ? names.slice(0, 2) : sug.slice(0, 2)).map(function (x) { return x.w; }).join(" "), from: shift(o.d0, -90), to: [shift(o.d, 30), new Date().toISOString().slice(0, 10)].sort()[0], u: "", w: "", res: null, doc: null, co: null, rec: blank(), run: {}, err: {}, need: "", saved: "", jump: "" };
-    box = D.createElement("div"); box.id = "srcv"; box.setAttribute("role", "dialog"); box.setAttribute("aria-modal", "true"); box.setAttribute("aria-label", "Follow it to the source");
+    box = D.createElement("div"); box.id = "srcv"; box.className = "srcv"; box.setAttribute("role", "dialog"); box.setAttribute("aria-modal", "true"); box.setAttribute("aria-label", "Follow it to the source");
     box.innerHTML = '<div class="srcbox"><div class="srctop"><h2>Follow it to the source</h2><button type="button" class="srcx" data-srcclose aria-label="Close">×</button></div><div class="srcbody"></div></div>';
     box.addEventListener("click", onClick); D.body.appendChild(box); W.addEventListener("keydown", onKey, true);
     draw(); box.querySelector(".srcx").focus();
   }
   function close() { if (!box) return; box.remove(); box = null; S = null; W.removeEventListener("keydown", onKey, true); if (back && back.focus && D.contains(back)) try { back.focus(); } catch (e) {} }
-  W.OSAP_SOURCE = { open: open, close: close, isOpen: function () { return !!box; }, readings: readings, adopt: adopt, html: html, lines: lines, _t: T };
+  W.OSAP_SOURCE = { library: library, all: every, list: list, open: open, close: close, isOpen: function () { return !!box; }, readings: readings, adopt: adopt, html: html, lines: lines, _t: T };
 })();

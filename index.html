@@ -4831,7 +4831,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
       '<div class="pop qcard"' + (keep ? ' data-keep-pop="1"' : "") + '><div class="tier">' + esc(LBY[r.layer].name + " · " + r.type + " · " + st[0]) + "</div><h3>" + esc(r.title.length > 160 ? r.title.slice(0, 157) + "…" : r.title) + "</h3>" +
       '<p class="obs">' + esc([fmtTs(r), [r.place, r.prov].filter(Boolean).join(", "), r.src.name].filter(Boolean).join(" · ")) + "</p>" +
       '<button type="button" class="full" data-full="' + esc(r.id) + '" data-box="' + esc(boxId || "") + '">Full details</button>' +
-      (webUrl(r.url) ? " " + outA(webUrl(r.url), (r.news || r.lf ? "Read article" : "Original") + ' <span aria-hidden="true">\u2197</span>', "qsrc") : "") + "</div>").openOn(map);
+      (webUrl(r.url) ? " " + outA(webUrl(r.url), (r.news || r.lf ? "Read article" : "Original") + ' <span aria-hidden="true">\u2197</span>', "qsrc") : "") + " " + followBtn(r) + "</div>").openOn(map);
   }
   document.addEventListener("click", function (e) {
     var b = e.target.closest && e.target.closest("button[data-full]"); if (!b) return;
@@ -4967,7 +4967,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
         return '<div class="relrow">' + open +
           '<span class="tlt">' + esc([m.kind, m.when].filter(Boolean).join(" · ")) + '</span><span class="tln">' + esc(m.t) + "</span>" +
           '<span class="tlm"><span class="tls">' + esc([m.src, m.why].filter(Boolean).join(" · ")) + "</span></span>" + (m.rec ? "</button>" : m.xhref ? "</a>" : "</div>") +
-          (m.url && /^https?:\/\//.test(m.url) ? '<a class="rellink" href="' + esc(m.url) + '" target="_blank" rel="noopener noreferrer">' + ((m.rec && m.rec.social) || /^Social/.test(m.kind) ? "Post" : "Source") + "</a>" : "") + "</div>";
+          (m.url && /^https?:\/\//.test(m.url) ? '<a class="rellink" href="' + esc(m.url) + '" target="_blank" rel="noopener noreferrer">' + ((m.rec && m.rec.social) || /^Social/.test(m.kind) ? "Post" : "Source") + "</a>" : "") + (!m.rec && m.url && window.OSAP_FOLLOW ? window.OSAP_FOLLOW.btn({ u: m.url, t: m.t, s: m.src, c: CC }) : "") + "</div>";
       }).join("") + "</div>";
   }
   /* every source in one list, grouped by where it came from: social posts first, then news, official and other records,
@@ -4982,6 +4982,9 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
       (list.length ? G.filter(function (g) { return g[2].length; }).map(function (g) { return '<h4 class="relh" data-relg="' + g[0] + '">' + g[1] + " (" + g[2].length + ")</h4>" + relRows(g[2]); }).join("")
         : '<h4 class="relh">Other reports (0)</h4><p class="obs">No other report shares enough words, place or time with this one.</p>');
   }
+  /* a record as Follow the trail reads it (assets/osap-followtrail.js). own: a sensor's or an office's own record, not a news story or a post */
+  function repOf(r) { return { u: webUrl(r.url) || "", t: r.title, s: r.src && r.src.name, d: r.ts, c: r.xcc || r.scc || CC, own: r.news || r.lf || r.layer === "news" || r.layer === "social" ? 0 : 1 }; }
+  function followBtn(r) { return window.OSAP_FOLLOW ? window.OSAP_FOLLOW.btn(repOf(r)) : ""; }
   function select(id, fly, boxId) {
     var r = byId[id]; if (!r) { if (/^x:/.test(String(id))) xaOpen(id, boxId); return; }
     if (fly === false && !fullNext && window.ASAP_PHONE && window.ASAP_PHONE.on()) {
@@ -5008,9 +5011,9 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
       '<h3 class="pkgt">' + esc(r.title) + "</h3>" +
       '<div class="pkgchips">' + chip("l-" + r.layer, (LBY[r.layer] || { name: r.layer }).name) + chip("t-" + r.type, r.type) +
         chip("st", st[0]) + chip("sev" + r.sev, ["", "Low", "Medium", "High"][r.sev] + " severity") + "</div>" +
-      /* this report's story trail (Go deeper, assets/osap-threads.js), filled after opening when the report is one of a grouped story's */
-      (window.OSAP_THREADSQ && (r.news || r.layer === "social") && webUrl(r.url) ? '<p class="pkgdeep" data-pkgdeep="1" hidden></p>' : "") +
       '<p class="pkgd">' + esc(String(r.detail || "").trim()) + "</p>" + readHtml(r, s) +
+      /* Follow the trail, on every report: who else carried it and the document behind it, or plainly why there is no trail (assets/osap-followtrail.js) */
+      (window.OSAP_FOLLOW ? '<section data-pkgdeep="1" aria-label="Follow the trail"></section>' : "") +
       (r.th ? '<details><summary>Thai original</summary><span class="th">' + esc(r.th) + "</span></details>" : "") +
       (r.orig ? '<details open data-orig="1"><summary>' + esc(r.origLang || "Original") + ' original</summary><span class="th">' + esc(r.orig) + "</span>" + heldHtml(r.held) + "</details>" : "") +
       /* on the full page: who and what the report names, and every report naming each (assets/osap-entities.js, Full plan); filled after opening */
@@ -5087,17 +5090,9 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
     var smb = box.querySelector("[data-seemap]");
     if (smb) smb.addEventListener("click", function () { seeOnMap(r, boxId); });
     /* a report opened from Local news, Top stories or the map gets the same Go deeper trail as its story's card (QA note 19 Dec 2026:
-       "I'm not able to check which stories are connected to this one or see the trail"): the story file for this country is read once,
-       and the button shows only when this report's link is one of a grouped story's reports */
+       "I'm not able to check which stories are connected to this one or see the trail"); every other report says why it has none */
     var gdp = box.querySelector("[data-pkgdeep]");
-    if (gdp) window.OSAP_THREADSQ.load(CC, function () {
-      var t = window.OSAP_THREADSQ.ofLinks(CC, [r.url]);
-      if (!t || !gdp.isConnected) return;
-      var n = +t.n || 0;
-      gdp.innerHTML = "Part of a story " + (n > 1 ? n + " outlets carried" : "OSAP follows") + ': <b>' + esc(t.t || "") + '</b>. <button type="button" class="pkgsat" data-pkgdeepgo="' + esc(t.id) + '">Go deeper: the trail and connections</button>';
-      gdp.hidden = false;
-      gdp.querySelector("[data-pkgdeepgo]").addEventListener("click", function () { window.OSAP_THREADSQ.open(CC, t.id); });
-    });
+    if (gdp) window.OSAP_FOLLOW.fill(gdp, repOf(r));
     var nmd = box.querySelector("[data-named]");
     if (nmd) window.OSAP_ENTITIES.fill(nmd, r, CC);
     var pob = box.querySelector("[data-picorigin]");
@@ -10435,7 +10430,8 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
         "<dt>Reported by</dt><dd>" + esc(r.src.name) + (r.src.kind ? '<span class="sub">' + esc(r.src.kind) + "</span>" : "") + "</dd></dl>" +
       '<p class="note">A reference copy from ' + esc(cName(r.xcc)) + "'s page. It is what the source reports, not confirmed. The full report, its fingerprint and related stories are on that page.</p>" +
       '<p class="xalinks">' + (/^https?:\/\//.test(r.url || "") ? '<a class="refresh" href="' + esc(r.url) + '" target="_blank" rel="noopener noreferrer">Open the source</a> ' : "") +
-        '<a class="refresh" href="' + esc(xbHref(r)) + '">Open in ' + esc(cName(r.xcc)) + "</a></p>";
+        '<a class="refresh" href="' + esc(xbHref(r)) + '">Open in ' + esc(cName(r.xcc)) + "</a></p>" + (window.OSAP_FOLLOW ? '<section data-pkgdeep="1" aria-label="Follow the trail"></section>' : "");
+    if (window.OSAP_FOLLOW) window.OSAP_FOLLOW.fill(box.querySelector("[data-pkgdeep]"), repOf(r));
     box.querySelector(".pkghead .x").addEventListener("click", function () { box.hidden = true; });
     if (hasLL(r) && boxId !== "rv-pkg") map.panTo([r.lat, r.lon]);
   }
@@ -10958,6 +10954,8 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
 <script src="assets/osap-trailmap.js"></script>
 <script src="assets/osap-gap.js"></script>
 <script src="assets/osap-ledger.js"></script>
+<!-- Follow the trail on every report, and every source document in one place (assets/osap-followtrail.js) -->
+<script src="assets/osap-followtrail.js"></script>
 <script src="assets/osap-outletfacts.js"></script>
 <!-- in-app reader for open-licence articles (The Conversation, GOV.UK), data/live/fulltext/ from tools/refresh_fulltext.mjs -->
 <script src="assets/osap-reader.js"></script>
