@@ -1,4 +1,4 @@
-window.OSAP_BILLS_IX={"asof":"2026-12-23 11:51Z","congress":119,"rows":[
+window.OSAP_BILLS_IX={"asof":"2026-12-23 11:59Z","congress":119,"rows":[
 ["hr1","H.R. 1","An act to provide for reconciliation pursuant to title II of H. Con. Res. 14.","One Big Beautiful Bill Act","law","2025-07-04","Became Public Law No: 119-21."],
 ["hr2","H.R. 2","Reserved for the Speaker.","","intro","2025-01-03",""],
 ["hr3","H.R. 3","Reserved for the Speaker.","","intro","2025-01-03",""],
@@ -7357,7 +7357,7 @@ window.OSAP_BILLS_IX={"asof":"2026-12-23 11:51Z","congress":119,"rows":[
 ["hr7362","H.R. 7362","Form 5500 Filing Simplification Act","","committee","2026-02-04","Ordered to be Reported (Amended) by the Yeas and Nays: 22 - 12."],
 ["hr7363","H.R. 7363","ICE Out of Our Faces Act","","committee","2026-02-04","Referred to the Subcommittee on Border Security and Enforcement."],
 ["hr7364","H.R. 7364","Kamisha’s Law","","committee","2026-02-04","Referred to the House Committee on the Judiciary."],
-["hr7365","H.R. 7365","To designate the facility of the United States Postal Service located at 1225 Kempsville Road in Virginia Beach, Virginia, as the \"Colonel Edward Shames Post Office Building\".","","passed-both","2026-12-18","Passed Senate without amendment by Unanimous Consent."],
+["hr7365","H.R. 7365","To designate the facility of the United States Postal Service located at 1225 Kempsville Road in Virginia Beach, Virginia, as the \"Colonel Edward Shames Post Office Building\".","","president","2026-12-22","Presented to President."],
 ["hr7366","H.R. 7366","Dietary Supplement Regulatory Uniformity Act","","committee","2026-02-04","Referred to the House Committee on Energy and Commerce."],
 ["hr7367","H.R. 7367","TANF Hygiene Access Act","","committee","2026-02-04","Referred to the House Committee on Energy and Commerce."],
 ["hr7368","H.R. 7368","Riley Gaines Act","","committee","2026-02-04","Referred to the House Committee on the Judiciary."],
@@ -8991,7 +8991,7 @@ window.OSAP_BILLS_IX={"asof":"2026-12-23 11:51Z","congress":119,"rows":[
 ["hr8996","H.R. 8996","Rental Housing Investment Act","","committee","2026-05-21","Referred to the House Committee on Ways and Means."],
 ["hr8997","H.R. 8997","Right to Representation Act","","committee","2026-05-21","Referred to the House Committee on Ways and Means."],
 ["hr8998","H.R. 8998","Researching Innovative Shipbuilding and Next-Generation Transit Infrastructure for Durable and Efficient Systems","","committee","2026-05-21","Referred to the House Committee on Transportation and Infrastructure."],
-["hr8999","H.R. 8999","To designate the facility of the United States Postal Service located at 324 Washington Avenue, Suite 1 in Grand Haven, Michigan, as the \"Ell Thomas Simantz Post Office Building\".","","passed-both","2026-12-18","Message on Senate action sent to the House."],
+["hr8999","H.R. 8999","To designate the facility of the United States Postal Service located at 324 Washington Avenue, Suite 1 in Grand Haven, Michigan, as the \"Ell Thomas Simantz Post Office Building\".","","president","2026-12-22","Presented to President."],
 ["hr9000","H.R. 9000","SCREEN for Type 1 Diabetes Act of 2026","","committee","2026-05-21","Referred to the House Committee on Energy and Commerce."],
 ["hr9001","H.R. 9001","Veterans Hearing Aid Improvement Act of 2026","","committee","2026-05-21","Referred to the Subcommittee on Health."],
 ["hr9002","H.R. 9002","SURS Extension Act","","committee","2026-05-21","Referred to the Committee on Energy and Commerce, and in addition to the Committee on Ways and Means, for a period to be subsequently determined by the Speaker…"],
@@ -9562,7 +9562,7 @@ window.OSAP_BILLS_IX={"asof":"2026-12-23 11:51Z","congress":119,"rows":[
 ["hr9567","H.R. 9567","Preserving Our Constitution Act of 2026","","committee","2026-06-30","Referred to the House Committee on the Judiciary."],
 ["hr9568","H.R. 9568","HUSTLE Act","","committee","2026-06-30","Referred to the House Committee on Ways and Means."],
 ["hr9569","H.R. 9569","Making Condos Safer and Affordable Act of 2026","","committee","2026-06-30","Referred to the House Committee on Financial Services."],
-["hr9570","H.R. 9570","To designate the facility of the United States Postal Service located at 117 West Lovett Street in Charlotte, Michigan, as the \"Francis C. Flaherty Post Office Building\".","","passed-both","2026-12-18","Message on Senate action sent to the House."],
+["hr9570","H.R. 9570","To designate the facility of the United States Postal Service located at 117 West Lovett Street in Charlotte, Michigan, as the \"Francis C. Flaherty Post Office Building\".","","president","2026-12-22","Presented to President."],
 ["hr9571","H.R. 9571","Living Wage for Federal Contractors Act","","committee","2026-07-02","Referred to the Committee on Education and Workforce, and in addition to the Committee on Oversight and Government Reform, for a period to be subsequently dete…"],
 ["hr9572","H.R. 9572","BUFFER Act","","committee","2026-07-02","Referred to the House Committee on Agriculture."],
 ["hr9573","H.R. 9573","Housing Opportunities and Preservation Enhancement Act of 2026","","committee","2026-07-02","Referred to the House Committee on Ways and Means."],
