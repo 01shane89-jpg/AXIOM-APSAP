@@ -43,11 +43,15 @@ export const DATA = [
 
 // Paid files sealed in the public repository for the server's tier key (tools/seal_tier.mjs, tools/tier-key.json; owner
 // 2026-11-08 "Lock the paid files"): only the edge gate opens them, for a plan that allows them. Every path here must be Mid or
-// Full above (tests/tier.test.mjs checks). Done folder by folder, each with its jobs: the presence data sets first.
-// Empty until owner's key is in Netlify and GitHub and its public half is in tools/tier-key.json: files sealed for a key the
-// gate does not hold show as empty data sets. (The presence data sets were to go first; they became owner-only on 20 Dec 2026,
-// sealed for the owner key instead: tools/locked.mjs "presence".)
-export const TIER_SEALED = [];
+// Full above (tests/tier.test.mjs checks). Done folder by folder, each with its jobs.
+// Only once the gate and the jobs hold the key (tools/seal_tier.mjs --verify, the gate's x-osap-tier-key header): a file sealed for
+// a key the gate lacks cannot be shown to anyone. The presence data sets, first in the 8 Nov plan, became owner-only on 20 Dec 2026
+// (tools/locked.mjs "presence").
+export const TIER_SEALED = [
+  // the daily country summaries (owner 23 Dec 2026, CEO brief: finish sealing, these first). Their index, data/live/daily.js,
+  // holds only counts and methods and stays plain: jobs, health and the team pages read it
+  /^data\/live\/daily\//,
+];
 
 // Toolbar tools (data-atk in assets/osap-atak.js). A tool not listed is free.
 export const TOOLS = {
