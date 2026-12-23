@@ -1,4 +1,4 @@
-// Headless check of the TAK-style draw and ruler additions (Shane 2026-10-31, comparing OSAP with the TAK draw sheet and ruler):
+// Headless check of the TAK-style draw and ruler additions (owner 2026-10-31, comparing OSAP with the TAK draw sheet and ruler):
 //  - Draw area: ten one-tap colour swatches (outline and fill together), fill opacity up to 100%, solid / dashed / dotted lines,
 //    picked while drawing (the shape being drawn takes the look at once) or later under Style;
 //  - Save keeps the drawn shape as a plain Shape (not only NAI/TAI), one record with its look, editable in its form, carried by
@@ -100,7 +100,9 @@ const outline = (p) => p.evaluate(() => { const ps = [...document.querySelectorA
   // My places: listed with its own on/off box, which takes it off the map
   await p.evaluate(() => window.OSAP_PLACES.open()); await p.waitForTimeout(200);
   ok(/Shape 1/.test(await p.textContent("#plc")), "places: the saved shape is in My places");
-  await p.evaluate((id) => { const b = document.querySelector('#plc [data-pli="ai:' + id + '"]'); b.click(); }, back[1].id); await p.waitForTimeout(200);
+  await p.evaluate((id) => { const b = document.querySelector('#plc [data-pli="ai:' + id + '"]'); b.click(); }, back[1].id);
+  // the map redraws after the untick; on a busy runner 200 ms was not always enough (21 Dec 2026: failed then passed on #1326 and #1330), so wait for it, up to 5 s
+  await p.waitForFunction(() => ![...document.querySelectorAll(".aoilbl")].some((x) => /Shape 1/.test(x.textContent)), null, { timeout: 5000 }).catch(() => {});
   ok(await p.evaluate(() => ![...document.querySelectorAll(".aoilbl")].some((x) => /Shape 1/.test(x.textContent))), "places: unticking it takes the shape off the map");
   await p.evaluate((id) => { document.querySelector('#plc [data-pli="ai:' + id + '"]').click(); window.OSAP_PLACES.close(); }, back[1].id); await p.waitForTimeout(200);
   ok(errors.length === 0, "desktop shapes: no page errors " + errors.join(" | "));
@@ -121,7 +123,7 @@ const outline = (p) => p.evaluate(() => { const ps = [...document.querySelectorA
   let list = await p.evaluate(() => window.OSAP_RULERS.all());
   ok(list.length === 1 && list[0].name === "Ruler 1" && list[0].pts.length === 2 && list[0].cc === "th", "measure: Save keeps one ruler record " + JSON.stringify(list[0]));
   ok(await p.evaluate(() => !window.OSAP_MEASURE.state().pts.length && !document.getElementById("ruldlg").hidden), "measure: Measure closes and the ruler's details open");
-  // a ruler like Shane's TAK one: 14.79488,100.66941 to 14.79279,100.66934, 757 ft at 182 T
+  // a ruler like owner's TAK one: 14.79488,100.66941 to 14.79279,100.66934, 757 ft at 182 T
   const id = await p.evaluate(() => { localStorage.setItem("osap-rulers", "[]"); return window.OSAP_RULERS.save([[14.79488, 100.66941], [14.79279, 100.66934]], false); });
   await p.evaluate((id) => window.OSAP_RULERS.open(id), id); await p.waitForTimeout(200);
   const sheet = await p.textContent("#ruldlg");
@@ -147,7 +149,8 @@ const outline = (p) => p.evaluate(() => { const ps = [...document.querySelectorA
   // My places: listed as a Ruler with an on/off box
   await p.evaluate(() => window.OSAP_PLACES.open()); await p.waitForTimeout(200);
   ok(await p.evaluate((id) => !!document.querySelector('#plc [data-pli="ru:' + id + '"]') && /Clinic to road\s*Ruler/.test(document.getElementById("plc").textContent), id), "places: the ruler is in My places as a Ruler with an on/off box");
-  await p.click(`#plc [data-pli="ru:${id}"]`); await p.waitForTimeout(200);
+  await p.click(`#plc [data-pli="ru:${id}"]`);
+  await p.waitForFunction(() => !document.querySelector(".rulbl"), null, { timeout: 5000 }).catch(() => {});
   ok(await p.evaluate(() => !document.querySelector(".rulbl")), "places: unticking it takes the ruler off the map");
   await p.click(`#plc [data-pli="ru:${id}"]`); await p.waitForTimeout(200);
   ok(await p.evaluate(() => !!document.querySelector(".rulbl")), "places: ticking it brings it back");

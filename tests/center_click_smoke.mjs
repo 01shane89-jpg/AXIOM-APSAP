@@ -1,4 +1,4 @@
-// Headless check that choosing an item centers the map on it (Shane 2026-11-08: "when i click on an item it doesnt center the map
+// Headless check that choosing an item centers the map on it (owner 2026-11-08: "when i click on an item it doesnt center the map
 // on that item"). Before: a click on a report's map point opened the report but left the map where it was; pop-up items only nudged
 // into view. Checks: on a desktop, a real mouse click on a report point off to the side brings it to the middle of the map (zoom
 // kept); on a phone, a tap brings it to the middle of the map above the bottom sheet; a pop-up opened by code (a list row, a tool)
@@ -23,6 +23,9 @@ async function open(phone) {
   const ctx = await browser.newContext(phone ? { serviceWorkers: "block", viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 1 }
     : { serviceWorkers: "block", viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 });
   await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.abort());
+  /* the classic layout: this test measures the map at full width; the desktop layout's left column and folded Reports list
+     (assets/osap-desk.js) have their own test, tests/desk_layout_smoke.mjs */
+  await ctx.addInitScript(() => { try { localStorage.setItem("osap-desk", "off"); } catch (e) {} });
   /* the report data sets drawn on the map (a first open shows none) */
   await ctx.addInitScript(() => { try { localStorage.setItem("osap-mapsets-th", JSON.stringify(["insurgency", "crime", "scam", "safety", "transport", "infra", "protest", "politics", "health", "migration", "weather"])); } catch (e) {} });
   const p = await ctx.newPage(); const errors = []; p.on("pageerror", (e) => errors.push(e.message));

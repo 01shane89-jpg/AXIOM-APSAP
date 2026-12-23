@@ -30,13 +30,13 @@
    "src": "https://pw.usembassy.gov/medical-assistance/",
    "srcname": "U.S. Embassy Koror",
    "coord_basis": "OpenStreetMap node/6139820921",
-   "fp": "72f741b6edd8bbe6905e5017b30cfe6765e656cc69da36c2c48333172be5d2c7",
+   "fp": "5a0836662d6d42374464cfc94a02f48b5a89ba06faf2d7984b57ded26ac83aaf",
    "web": "https://pw.usembassy.gov",
    "phone": "(680) 587-2920",
    "phone_after_hours": "680-750-8821 775",
    "phone_src": "https://pw.usembassy.gov/",
    "phone_srcname": "the post's own website",
-   "phone_asof": "2026-11-26"
+   "phone_asof": "2026-12-09"
   }
  ],
  "airports": [
@@ -157,5 +157,5 @@
   "posts": "Researched list, filled from OpenStreetMap office=diplomatic country=US (ODbL); phone numbers as published on each post's own website, else as tagged in OpenStreetMap",
   "crossings": "OpenStreetMap barrier=border_control (ODbL), one point per crossing"
  },
- "evac_asof": "2026-11-26"
+ "evac_asof": "2026-12-09"
 }

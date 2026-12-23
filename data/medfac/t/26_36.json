@@ -11,11 +11,11 @@
 ["w1543914829",27.40778,36.48063,"sa",{"aeroway":"helipad"}],
 ["w330753966",26.5558,37.94797,"sa",{"aeroway":"helipad"}],
 ["w488326333",26.25819,36.44111,"sa",{"name":"Alwajh General Hospital","amenity":"hospital","operator":"MOH"}],
-["w849385441",27.40739,36.48116,"sa",{"name":"مستشفى اشواق العام","amenity":"hospital"}],
+["w849385441",27.40696,36.48146,"sa",{"name":"مستشفى اشواق العام","amenity":"hospital"}],
 ["w849394758",26.44677,37.206,"sa",{"aeroway":"helipad"}],
-["w849416927",26.19373,36.48343,"sa",{"name":"مطار الوجه المحلي","name:en":"Al Wajh Domestic Airport","aeroway":"aerodrome","icao":"OEWJ","iata":"EJH","wikidata":"Q2672939"}],
+["w849416927",26.19412,36.47981,"sa",{"name":"مطار الوجه المحلي","name:en":"Al Wajh Domestic Airport","aeroway":"aerodrome","icao":"OEWJ","iata":"EJH","wikidata":"Q2672939"}],
 ["w849433926",26.54719,36.43904,"sa",{"aeroway":"helipad"}],
 ["w849463097",26.66582,37.90626,"sa",{"aeroway":"helipad"}],
 ["w849463098",26.66583,37.90589,"sa",{"aeroway":"helipad"}],
 ["w849477807",26.74878,37.86432,"sa",{"aeroway":"helipad"}],
-["w852984624",26.55537,37.94882,"sa",{"amenity":"hospital","healthcare":"hospital"}]]
+["w852984624",26.55539,37.94882,"sa",{"amenity":"hospital","healthcare":"hospital"}]]

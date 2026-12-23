@@ -57,7 +57,7 @@ async function open(ctx, hash = "#th/timeline") {
 }
 // what is drawn: tile canvases in the population pane, and the colours in the bands of the first finished one
 const drawn = (p) => p.evaluate(() => {
-  const pane = window.__asapMap.getPane("poppane"), cs = pane ? [...pane.querySelectorAll("canvas")] : [];
+  const pane = (document.querySelector("[data-stk].leaflet-poppane-pane") || window.__asapMap.getPane("poppane")), cs = pane ? [...pane.querySelectorAll("canvas")] : [];
   const c = cs.find((c) => c.complete) || null, px = [];
   if (c) { const g = c.getContext("2d"); [32, 96, 160, 224].forEach((y) => px.push([...g.getImageData(128, y, 1, 1).data])); }
   return { n: cs.length, px, legend: (document.body.innerHTML.match(/Population density, (\d{4})/) || [])[1] || "", perkm: /People per km²/.test(document.body.innerHTML) };
@@ -97,7 +97,7 @@ const om = (p) => p.evaluate(() => window.OSAP_ATAK.overlays("overlays")).then((
   await p.evaluate(() => { const i = document.querySelector("#ml-ds input[data-ds]"); if (i) i.click(); }); await p.waitForTimeout(1200);
   ok((await drawn(p)).n > 0 && await p.isChecked("#ml-pop input[data-pop]"), "stays on after a data set change");
   await p.evaluate(() => { location.hash = "#ua/cf-russia-ukraine"; }); await p.waitForTimeout(3000);
-  const vis = await p.evaluate(() => { const pn = window.__asapMap.getPane("poppane"); return pn ? getComputedStyle(pn).visibility + "/" + getComputedStyle(pn).display : "none"; });
+  const vis = await p.evaluate(() => { const pn = (document.querySelector("[data-stk].leaflet-poppane-pane") || window.__asapMap.getPane("poppane")); return pn ? getComputedStyle(pn).visibility + "/" + getComputedStyle(pn).display : "none"; });
   ok(vis === "visible/block", "shows on a conflict tab (" + vis + ")");
   ok(errors.length === 0, "no page errors " + errors.join(" | "));
   await p.close();

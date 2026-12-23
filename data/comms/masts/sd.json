@@ -1,4 +1,4 @@
-{"cc":"sd","at":"2026-11-12T12:01:12Z","base":"2026-11-12T11:59:24Z","m":[
+{"cc":"sd","at":"2026-12-11T04:06:41Z","base":"2026-12-11T04:04:18Z","m":[
 ["n10008174460",19.16338,32.56127,{"man_made":"communications_tower"}],
 ["n10026996627",15.45371,32.39049,{"man_made":"communications_tower","tower:type":"communication"}],
 ["n10032962579",13.0867,29.21742,{"man_made":"communications_tower","tower:type":"communication"}],
@@ -221,6 +221,11 @@
 ["n14276633871",18.83633,32.2573,{"man_made":"communications_tower","tower:type":"communication"}],
 ["n14362969449",17.87581,30.85216,{"man_made":"mast","tower:type":"communication"}],
 ["n14366441378",15.57118,32.54767,{"man_made":"communications_tower","tower:type":"communication"}],
+["n14378733829",15.5976,32.56906,{"communication:mobile_phone":"yes","man_made":"communications_tower","tower:type":"communication"}],
+["n14382086939",15.60785,32.61956,{"communication:mobile_phone":"yes","man_made":"communications_tower","tower:type":"communication"}],
+["n14382908383",15.60913,32.61384,{"communication:mobile_phone":"yes","man_made":"communications_tower","tower:type":"communication"}],
+["n14398864830",15.48873,32.55233,{"communication:mobile_phone":"yes","man_made":"communications_tower","tower:type":"communication"}],
+["n14405539821",15.62224,32.43526,{"communication:mobile_phone":"yes","man_made":"communications_tower","tower:type":"communication"}],
 ["n1886217655",19.32083,33.49607,{"communication:mobile_phone":"yes","man_made":"communications_tower","tower:type":"communication"}],
 ["n1886979466",13.52291,30.32038,{"man_made":"tower","tower:type":"communication"}],
 ["n1887743780",13.01865,31.8681,{"man_made":"tower","tower:type":"communication"}],
@@ -895,5 +900,6 @@
 ["w1454375450",15.66619,32.56415,{"man_made":"tower","tower:type":"communication"}],
 ["w1465803360",15.7218,32.59936,{"man_made":"tower","tower:type":"communication"}],
 ["w1471579174",11.00379,29.71624,{"man_made":"communications_tower"}],
-["w1576989840",15.60045,32.42529,{"man_made":"tower","tower:type":"communication"}]
+["w1576989840",15.60045,32.42529,{"man_made":"tower","tower:type":"communication"}],
+["w1579988403",13.21423,30.28564,{"man_made":"tower","tower:construction":"lattice","tower:type":"communication"}]
 ]}

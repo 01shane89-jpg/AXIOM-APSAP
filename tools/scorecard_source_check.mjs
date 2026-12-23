@@ -1,8 +1,8 @@
-// Scorecard for the AI source check (tools/ground.mjs), the first of the measured feature scorecards Shane approved on
+// Scorecard for the AI source check (tools/ground.mjs), the first of the measured feature scorecards owner approved on
 // 5 Dec 2026 (daily briefing, part 2): how often the AI lines of the daily summaries trace to their sources, how many were
 // flagged or dropped, how many dropped lines a second draft recovered, and how much of the work Claude's judge saw.
 // Internal: kept in the private Blobs store "ceo-metrics" (netlify/functions/ceo-scorecards.mjs) and shown only on the
-// owner-only /team dashboard. Each card carries at least one number chosen to embarrass us (Shane's rule), with why it matters.
+// owner-only /team dashboard. Each card carries at least one number chosen to embarrass us (owner's rule), with why it matters.
 // Pure: reads the daily summary documents it is given (data/live/daily/<cc>.js as published) and the numbers each day already
 // recorded when it was made (day.ground, day.retries). It never re-judges or rewrites a line.
 

@@ -4,7 +4,7 @@
 // Rules: the capital statement with the best rank (preferred over normal; deprecated and ended ones skipped), then the lowest
 // Wikidata id, so the result is the same on every run. OSAP's own codes that are not ISO get a fixed entry (OKI below).
 import { writeFileSync } from "node:fs";
-const UA = "AXIOM-OSAP capitals snapshot (+https://github.com/01shane89-jpg/AXIOM-APSAP)";
+const UA = "AXIOM-OSAP capitals snapshot (+https://osap.axiom-intelligence-systems.com/)";
 const Q = `SELECT ?iso ?cap ?capLabel ?coord ?rank WHERE {
   ?c wdt:P297 ?iso; p:P36 ?st. ?st ps:P36 ?cap; wikibase:rank ?rank. FILTER(?rank != wikibase:DeprecatedRank)
   FILTER NOT EXISTS { ?st pq:P582 ?end }

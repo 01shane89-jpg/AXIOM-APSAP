@@ -20,6 +20,7 @@
     ".ohp .hk,.ohp .ohl.down{color:var(--bad,#C0392B)}.ohp .ha,.ohp .ohl.amber{color:var(--warn,#B7800F)}" +
     ".ohb .ohx{text-transform:none;letter-spacing:0;font-weight:500;max-width:46vw;overflow:hidden;text-overflow:ellipsis}" +
     "@media (max-width:1599px){#osap-health .ohx{display:none}}.ohp p{margin:6px 0}.ohp a{color:inherit}.ohp .obs{color:var(--muted);font-size:11.5px}" +
+    "header.ohp-on{z-index:1250}" +
     ".ohp{max-height:calc(100vh - 120px);overflow-y:auto;overscroll-behavior:contain}.ohq{margin:6px 0}" +
     ".ohq summary{cursor:pointer;padding:6px 0;min-height:24px}.ohq summary .obs{font-weight:400}";
   document.head.appendChild(css);
@@ -78,6 +79,9 @@
       else if (ref - t > max * 60000) why = "last updated " + ago(now - t) + " ago";
       else if (f.src && f.src.ok + f.src.fail >= 4 && f.src.fail > f.src.ok) why = f.src.fail + " of " + (f.src.ok + f.src.fail) + " sources failing";
       else if (f.minItems > 0 && typeof f.n === "number" && f.n < f.minItems) why = f.n + " items";
+      else if (f.behind && f.behind.n > 0) why = f.behind.n + " of " + f.behind.of + " countries behind (" + f.behind.list.join(", ") + (f.behind.n > f.behind.list.length ? ", …" : "") + ")";
+      /* one region of a job that counts by region sits at 0 (health_lib regionZeros, zeroWhy) */
+      else if (f.zero && f.zero.length) why = f.zero.slice(0, 3).map(function (x) { return x.name + " at 0 for " + x.days + " days (last above 0 on " + x.last + ")"; }).join(", ") + (f.zero.length > 3 ? " and " + (f.zero.length - 3) + " more" : "");
       if (why) probs.push({ name: f.name || f.id, why: why, key: !!f.key });
     });
     /* a scheduled data job past its limit (health_lib lateJobs) is named like a late minor feed: amber, never a phone alert */
@@ -195,9 +199,13 @@
     var cur = panel && panel.parentNode;
     if (open === undefined) open = !(panel && cur === w);
     if (panel) { if (cur && cur.firstChild) cur.firstChild.setAttribute("aria-expanded", "false"); panel.remove(); panel = null; panelOf = ""; }
+    /* the header is a stacking context (sticky, z-index 900) and the map's tool rail (#atk-tools, z-index 1000) sits above it,
+       so a panel opened from the header badge went under the rail on phones. Lift the header only while its panel is open. */
+    var hdrs = document.querySelectorAll("header.ohp-on"); for (var i = 0; i < hdrs.length; i++) hdrs[i].classList.remove("ohp-on");
     if (open && w) {
       panel = document.createElement("div"); panel.className = "ohp"; panel.setAttribute("role", "dialog"); panel.setAttribute("aria-label", "Data health");
-      w.appendChild(panel); panelOf = w.id; w.firstChild.setAttribute("aria-expanded", "true"); fillPanel();
+      w.appendChild(panel); panelOf = w.id;
+      var hd = w.closest && w.closest("header"); if (hd) hd.classList.add("ohp-on"); w.firstChild.setAttribute("aria-expanded", "true"); fillPanel();
       /* keep the panel on screen: shift it left when the badge sits near the right edge */
       var r = panel.getBoundingClientRect(), over = r.right - (window.innerWidth - 8);
       if (over > 0) panel.style.left = -Math.min(over, r.left - 8) + "px";

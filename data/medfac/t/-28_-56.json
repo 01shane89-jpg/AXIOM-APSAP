@@ -207,7 +207,7 @@
 ["w1282564627",-26.52843,-55.25831,"py",{"name":"Meza Ruiz","amenity":"clinic","healthcare":"clinic"}],
 ["w1282661282",-26.53421,-55.25755,"py",{"name":"Maria Auxilladora","amenity":"clinic","healthcare":"clinic","healthcare:speciality":"gynaecology;paediatrics;surgery"}],
 ["w1377893871",-27.18448,-54.10618,"ar",{"name":"Aeroestación Yabotí","aeroway":"aerodrome","aerodrome:type":"regional"}],
-["w1429350655",-27.27554,-55.83539,"py",{"name":"GRAN HOSPITAL DEL SUR","amenity":"hospital","healthcare":"hospital","healthcare:speciality":"general","emergency":"yes","operator":"www.mspbs.gov.py","operator:type":"public/government"}],
+["w1429350655",-27.27554,-55.83539,"py",{"name":"GRAN HOSPITAL DEL SUR","amenity":"hospital","healthcare":"hospital","healthcare:speciality":"general","emergency":"yes","operator":"www.mspbs.gov.py","operator:type":"public/government","addr:street":"Acceso al Gran Hospital del Sur","addr:city":"Encarnación"}],
 ["w1447927162",-26.21449,-55.9394,"py",{"name":"USF Pindo´i","amenity":"clinic","healthcare":"clinic"}],
 ["w1447928255",-26.32558,-55.86153,"py",{"name":"USF: Asentamiento 11 de Mayo - Nucleo 2","amenity":"clinic","healthcare":"clinic"}],
 ["w146355091",-27.38365,-55.89035,"ar",{"name":"Parque de la Salud \"Doctor Ramón Madariaga\"","healthcare":"hospital","addr:city":"Posadas","addr:postcode":"N3300"}],

@@ -6,6 +6,8 @@ name: Refresh picture prints
 # live-prints branch as one commit replaced each time, so the branch never grows history. The page reads it from
 # raw.githubusercontent.com. Nothing is committed to main. Stories from hidden areas (tools/hidden-areas.json) are left out by
 # the job itself, so this branch never needs sealing.
+# The same run groups stories whose pictures match (tools/prints_reuse.mjs, files under u/) for "Where this picture ran" on a
+# news report (assets/osap-picorigin.js); comparing is capped at PRINTS_REUSE_MINUTES a run and carries on next run.
 on:
   schedule:
     - cron: "41 * * * *"
@@ -49,4 +51,4 @@ jobs:
           node tools/refresh_prints.mjs /tmp/pr/out /tmp/pr/prev
           git worktree add -q --detach /tmp/prwt
           cd /tmp/prwt && git checkout -q --orphan prints && git rm -rfq . 2>/dev/null || true
-          cp -r /tmp/pr/out/. . && git add index.json state.json p r && git commit -qm "Picture prints $(date -u +%FT%H:%MZ)" && git push -q -f origin "HEAD:refs/heads/$TARGET"
+          cp -r /tmp/pr/out/. . && git add index.json state.json p r u && git commit -qm "Picture prints $(date -u +%FT%H:%MZ)" && git push -q -f origin "HEAD:refs/heads/$TARGET"

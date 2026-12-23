@@ -18,6 +18,7 @@
 ["w1250873746",-11.34927,40.35765,"mz",{"amenity":"hospital","healthcare":"hospital"}],
 ["w1251570616",-10.76319,40.47082,"mz",{"aeroway":"helipad"}],
 ["w1276568782",-10.34139,40.17981,"tz",{"name":"Mtwara Airport","aeroway":"aerodrome","icao":"HTMT","iata":"MYW","wikidata":"Q1432100"}],
+["w1589676426",-10.26804,40.19806,"tz",{"aeroway":"helipad"}],
 ["w361883965",-10.59319,40.50775,"mz",{"name":"Sala de Partos de Quionga","amenity":"clinic","healthcare":"clinic"}],
 ["w361884386",-10.59317,40.50791,"mz",{"name":"Consultórios","amenity":"clinic","healthcare":"clinic"}],
 ["w361884450",-10.59292,40.50781,"mz",{"name":"Serviço de Saúde de Quionga","amenity":"clinic","healthcare":"clinic","operator":"MISAU","operator:type":"public"}],

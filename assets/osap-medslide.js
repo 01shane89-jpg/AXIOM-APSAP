@@ -1,4 +1,4 @@
-/* AXIOM OSAP: the medical plan as one landscape briefing slide (Shane 2026-11-04: "can you have the medplan feature be able to
+/* AXIOM OSAP: the medical plan as one landscape briefing slide (owner 2026-11-04: "can you have the medplan feature be able to
    format a medplan briefing slide like this?", with a sample slide).
    assets/osap-medplan.js hands over the plan as plain data (OSAP_MEDSLIDE.open(data, maps, onClose)): the receiving
    facilities it picked, their road routes, drive and air times, and the sourced contacts. This file lays them out on one

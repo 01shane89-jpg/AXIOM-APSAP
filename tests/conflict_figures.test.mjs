@@ -21,5 +21,10 @@ for (const [t, k, i] of [
   ["Strike kills at least 7 in Kharkiv", 7, null],
   ["Attack wounds 12 soldiers near border", null, 12],
   ["2.5 tonnes of explosives seized; 3 dead", 3, null],
+  // an age is not a toll (Russia–Ukraine tab, 18 Dec 2026: read as 86 killed and 77 injured)
+  ["Russian Strike Kills 86-Year-Old Man in Kharkiv Region", null, null],
+  ["Russian forces drop aerial bomb on central Sloviansk in morning attack, injuring 77-year-old woman – photo", null, null],
+  ["Russian attack on Zaporizhzhia kills 1, injures 3, including 5-year-old child", 1, 3],
+  ["Drone kills 2, a 12 year old among them", 2, null],
 ]) assert.deepEqual([figure(t, KILLED), figure(t, INJURED)], [k, i], t);
 console.log("conflict casualty figures ok");

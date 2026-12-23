@@ -78,6 +78,7 @@ const rep = (o) => Object.assign({ kind: "drone", title: "Drone strike hits depo
 ok(X.eligible(rep({})), "a placed drone strike gets the check");
 ok(!X.eligible(rep({ geo: { la: 35.7, lo: 51.4, p: "province" } })), "a province pin does not");
 ok(!X.eligible(rep({ kind: "talks" })), "talks do not");
+ok(!X.eligible(rep({ geo: { la: 26.57, lo: 56.25, p: "area", n: "Strait of Hormuz", r: 100 } })), "an unlocated report (only a strait is named) does not");
 ok(!X.eligible(rep({ title: "Qatar condemns drone strike" })), "a reaction headline does not");
 const u = t.urls(35.68912, 51.38977, Z("2026-10-09T00:00Z"), NOW);
 ok(/bbox=51\.389,35\.688,51\.391,35\.69&/.test(u.s2), "only the rounded pin is sent (" + u.s2.slice(u.s2.indexOf("bbox"), u.s2.indexOf("&datetime")) + ")");

@@ -1,7 +1,7 @@
 // Unit test for the live air traffic relay (netlify/edge-functions/osap-air.js), no network: fetch and Netlify.env are stubbed.
 // Usage: node tests/air_live.test.mjs
 import assert from "node:assert/strict";
-import handler, { circle, config } from "../netlify/edge-functions/osap-air.js";
+import handler, { circle, config, _t } from "../netlify/edge-functions/osap-air.js";
 
 assert.equal(config.path, "/api/air");
 const Q = (s) => new URLSearchParams(s);
@@ -15,7 +15,12 @@ globalThis.Netlify = { env: { get: (k) => env[k] } };
 const NOW = Date.now();
 globalThis.fetch = async (u, o) => {
   u = String(u); calls.push(u);
-  if (u.includes("/.netlify/identity/user")) return new Response("{}", { status: o.headers.authorization === "Bearer good" ? 200 : 401 });
+  if (u.includes("/.netlify/identity/user")) {
+    const a = o.headers.authorization;
+    if (a === "Bearer owner") return Response.json({ id: "o", email: "boss@example.com", confirmed_at: "2026-01-01", app_metadata: { roles: ["owner"] } });
+    if (a === "Bearer staff" || a === "Bearer staff2") return Response.json({ id: "s", email: "staff@example.com", confirmed_at: "2026-01-01", app_metadata: { roles: ["support", "qa", "locked:radar"] } });
+    return new Response("{}", { status: a === "Bearer good" ? 200 : 401 });
+  }
   assert.ok(!o.headers.cookie && !o.headers.authorization, "nothing about the user is passed on");
   const id = u.includes("adsb.fi") ? "fi" : "lol";
   if (mode[id] === 429) return new Response("", { status: 429 });
@@ -68,4 +73,20 @@ assert.equal(r.status, 502); assert.match((await r.json()).error, /adsb\.lol HTT
 env = { OSAP_COMMERCIAL: "true" }; mode = {}; calls = [];
 j = await (await handler(req("lat=50&lon=10&nm=100"))).json();
 assert.equal(j.src.id, "lol"); assert.ok(!calls.some((u) => /adsb\.fi/.test(u)), "sold: adsb.fi not asked");
+// sold version, staff and granted accounts are not the owner: still no non-commercial source (negative case)
+calls = [];
+j = await (await handler(req("lat=51&lon=10&nm=100", "staff"))).json();
+assert.equal(j.src.id, "lol"); assert.ok(!calls.some((u) => /adsb\.fi/.test(u)), "sold: staff and named access never get adsb.fi");
+// sold version, the owner's own unsold account: adsb.fi is asked again (free sources on the owner's account)
+_t.busy.clear(); calls = [];
+j = await (await handler(req("lat=52&lon=10&nm=100", "owner"))).json();
+assert.equal(j.src.id, "fi"); assert.ok(calls.some((u) => /adsb\.fi/.test(u)), "sold: the owner gets adsb.fi");
+// the owner's answer is cached apart: the next ordinary account asking the same circle gets adsb.lol, never the owner's copy
+calls = [];
+j = await (await handler(req("lat=52&lon=10&nm=100"))).json();
+assert.equal(j.src.id, "lol", "an owner's cached answer never reaches another account");
+// with OSAP_OWNERS (no role), a confirmed listed email is the owner too
+env = { OSAP_COMMERCIAL: "true", OSAP_OWNERS: "staff@example.com" }; calls = [];
+j = await (await handler(req("lat=53&lon=10&nm=100", "staff2"))).json();
+assert.equal(j.src.id, "fi", "OSAP_OWNERS counts as the owner");
 console.log("air live relay tests passed");

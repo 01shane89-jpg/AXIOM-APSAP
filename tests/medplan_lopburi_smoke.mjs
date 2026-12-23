@@ -1,4 +1,4 @@
-// Medical plan from Lop Buri (Shane 2026-12-06: "Ananda mahidol is actually probably a trauma 2 minus hospital. Why doesn't
+// Medical plan from Lop Buri (owner 2026-12-06: "Ananda mahidol is actually probably a trauma 2 minus hospital. Why doesn't
 // it show up as the primary?" and "I don't see bumrungrad as an option"). Reads the real stored data; live hosts are cut
 // off and road times are a fixed straight-line estimate. Checks: (1) Bumrungrad, a documented referral centre 119 km away,
 // is in the plan's hospital list beside the nearest far hospitals; a hospital across the country is not; (2) major trauma's

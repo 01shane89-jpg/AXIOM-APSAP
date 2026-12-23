@@ -22,7 +22,7 @@ const FROM = opt("--from", conf.since), TO = opt("--to", new Date().toISOString(
 const WPS = args.flatMap((a, i) => (a === "--wp" ? [args[i + 1]] : [])).map((x) => { const [path, page] = x.split("::"); return { path, page: page || "timeline" }; });
 const OUT = "tools/conflict_extras/" + id + "-history.json";
 
-const places = JSON.parse(fs.readFileSync("tools/conflict_extras/" + id + "-places.json", "utf8")).places.map(([name, , , , lat, lon, , , o]) => ({ name, lat, lon, aliases: (o && o.aliases) || [], weak: !!(o && o.weak) }));
+const places = JSON.parse(fs.readFileSync("tools/conflict_extras/" + id + "-places.json", "utf8")).places.map(([name, , , , lat, lon, , , o]) => ({ name, lat, lon, aliases: (o && o.aliases) || [], weak: !!(o && o.weak), area_km: (o && o.area_km) || 0 }));
 const site = siteMatcher(places);
 const gz = await loadGazetteer();
 const nSmall = await addSmallPlaces(gz, conf.countries, undefined, process.env.GEONAMES_CACHE || "");

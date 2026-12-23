@@ -1,4 +1,4 @@
-/* AXIOM OSAP: site survey for a drop zone (DZ), a helicopter landing zone (HLZ) or a landing zone / airfield (Shane 2026-10-31:
+/* AXIOM OSAP: site survey for a drop zone (DZ), a helicopter landing zone (HLZ) or a landing zone / airfield (owner 2026-10-31:
    "Do we have DZ, HLZ, Airfield survey tool?").
    One worksheet per site, kept as one record in this browser (localStorage "osap-surveys") and filed in My places like the
    other saved work. The worksheet's sections follow the fields of the standard survey worksheets (the US Air Force drop zone
@@ -476,7 +476,7 @@
     });
     h += secPhotos();
     h += '<h3>Delete</h3><p>' + (ST.saved ? '<button type="button" data-sv="del">Delete this survey</button> <span class="obs">Removes the survey only' + (r.kind === "dz" ? "; the drop zone stays for the DZSO sheet and flight planner" : "") + ". Photos stay as map points.</span>" : '<span class="obs">Not saved yet.</span>') + "</p>";
-    h += '<p class="obs">Sources: elevation from OSAP\'s terrain sources (AWS Terrain Tiles and others listed); obstacles and aeroways &copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors (ODbL), only what is mapped; declination WMM2025. Heights marked assumed are planning heights by kind. Ground truth is what the surveyor records.</p>';
+    h += '<p class="obs">Sources: elevation from OSAP\'s terrain sources (AWS Terrain Tiles and others listed); obstacles and aeroways &copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a> contributors (ODbL), only what is mapped; declination WMM2025. Heights marked assumed are planning heights by kind. Ground truth is what the surveyor records.</p>';
     box.innerHTML = h; box.scrollTop = sc;
     Array.prototype.forEach.call(box.querySelectorAll("[data-thumb]"), function (c) { if (W.OSAP_POINTS && W.OSAP_POINTS.thumbs) W.OSAP_POINTS.thumbs(c, c.getAttribute("data-thumb")); });
   }
@@ -494,7 +494,7 @@
     if (O) {
       h += '<p class="obs">' + (cur ? "" : "<b>For an earlier shape: press Refresh from sources.</b> ") + O.n + " mapped in and round the site" + (K.appr ? " and along " + K.appr + " m approach and departure corridors (" + K.ratio + ":1 check, heights above the site's ground)" : "") + "; " + esc(O.via || "") + ", " + esc(stamp(O.at)) + ".</p>";
       if (O.items.length) h += '<div class="tw"><table><thead><tr><th>Obstacle</th><th>Height</th><th>Where</th><th>Source</th></tr></thead><tbody>' + O.items.slice(0, 30).map(function (it) {
-        return "<tr><td>" + esc((OB[it.k] || OB.bldg).n + (it.name ? ": " + it.name : "")) + "</td><td>" + it.h + " m" + (it.hAssumed ? " (assumed)" : "") + "</td><td" + (it.bad || it.rank >= 3 ? ' class="bad"' : "") + ">" + esc(it.where) + '</td><td><a href="' + esc(it.url) + '" target="_blank" rel="noopener">OSM</a></td></tr>';
+        return "<tr><td>" + esc((OB[it.k] || OB.bldg).n + (it.name ? ": " + it.name : "")) + "</td><td>" + it.h + " m" + (it.hAssumed ? " (assumed)" : "") + "</td><td" + (it.bad || it.rank >= 3 ? ' class="bad"' : "") + ">" + esc(it.where) + '</td><td><a href="' + esc(it.url) + '" target="_blank" rel="noopener noreferrer">OSM</a></td></tr>';
       }).join("") + "</tbody></table></div>" + (O.items.length > 30 ? '<p class="obs">' + (O.items.length - 30) + " more on the map.</p>" : "");
       if (O.aero.length) h += '<p class="obs"><b>Mapped aeroways within 2 km:</b> ' + O.aero.map(function (a) { return esc(a.kind + (a.ref ? " " + a.ref : "") + (a.name ? " " + a.name : "") + (a.len ? ", " + a.len + " m" : "") + (a.wid ? " x " + a.wid + " m" : "") + (a.surface ? ", " + a.surface : "") + (a.hd != null ? ", " + dir3(a.hd) + "°" : "") + ", " + fmtM(a.m) + " away"); }).join("; ") + "</p>";
     }
@@ -517,7 +517,7 @@
     var r = ST.r, g = r.g, K = KINDS[r.kind], Wd = 640, Hd = 420, pad = 18, ext = Math.max(g.len_m / 2 + Math.max(K.appr / 3, 100), g.wid_m);
     return { Wd: Wd, Hd: Hd, pad: pad, ext: ext, s: Math.min((Wd - 2 * pad) / (2 * ext), (Hd - 2 * pad) / (2 * ext)) };
   }
-  /* satellite imagery under the diagram (Shane 2026-11-04, iPhone: "No map populating here"): Esri World Imagery, else the
+  /* satellite imagery under the diagram (owner 2026-11-04, iPhone: "No map populating here"): Esri World Imagery, else the
      free Sentinel-2 cloudless mosaic, each tile fetched and embedded as a data: picture so the print engine (iOS Safari's
      included) never draws the page before the map arrives and needs no network while printing. A tile that cannot be
      fetched (no CORS, offline) falls back to its web address; no imagery at all leaves the plain background, said in the caption.
@@ -544,10 +544,12 @@
         .then(function (bl) { return new Promise(function (ok, no) { var fr = new FileReader(); fr.onload = function () { ok(fr.result); }; fr.onerror = no; fr.readAsDataURL(bl); }); })
         .then(function (d) { clearTimeout(tm); t.d = d; }, function () { clearTimeout(tm); });
     }
-    return Promise.all(T.map(one)).then(function () {
+    /* the imagery's capture date (assets/osap-imgdate.js) for the line along the bottom of the diagram */
+    var dated = W.OSAP_IMGDATE ? Promise.race([W.OSAP_IMGDATE.caption(url, g.c[0], g.c[1], z), new Promise(function (r) { setTimeout(function () { r("Imagery date not available (no answer in time)"); }, 10000); })]) : Promise.resolve("");
+    return Promise.all([Promise.all(T.map(one)), dated]).then(function (rr) {
       var got = T.filter(function (t) { return t.d; }).length;
       if (!got && !T.length) return { svg: "", src: "" };
-      return { svg: T.map(function (t) { return '<image href="' + esc(t.d || t.u) + '" x="' + t.x + '" y="' + t.y + '" width="' + t.w + '" height="' + t.h + '" preserveAspectRatio="none"/>'; }).join(""), src: src, got: got, n: T.length };
+      return { svg: T.map(function (t) { return '<image href="' + esc(t.d || t.u) + '" x="' + t.x + '" y="' + t.y + '" width="' + t.w + '" height="' + t.h + '" preserveAspectRatio="none"/>'; }).join(""), src: src, date: rr[1] || "", got: got, n: T.length };
     });
   }
   function diagram(img) {
@@ -570,6 +572,7 @@
     var bar = [50, 100, 200, 250, 500, 1000, 2000].filter(function (m) { return m * s <= Wd / 4; }).pop() || 50;
     out += '<rect x="' + (pad - 6) + '" y="' + (Hd - pad - 20) + '" width="' + (bar * s + 12).toFixed(1) + '" height="28" rx="3" fill="#fff" fill-opacity=".85"/><line x1="' + pad + '" y1="' + (Hd - pad) + '" x2="' + (pad + bar * s).toFixed(1) + '" y2="' + (Hd - pad) + '" stroke="#333" stroke-width="3"/><text x="' + pad + '" y="' + (Hd - pad - 6) + '">' + fmtM(bar) + "</text>";
     if (sat) out += '<text x="' + (Wd - 6) + '" y="' + (Hd - 6) + '" text-anchor="end" font-size="8.5" fill="#fff" stroke="#000" stroke-width="2" paint-order="stroke">' + esc(img.src) + "</text>";
+    if (sat && img.date) out += '<text x="' + (Wd - 6) + '" y="' + (Hd - 18) + '" text-anchor="end" font-size="9" font-weight="700" fill="#fff" stroke="#000" stroke-width="2" paint-order="stroke">' + esc(img.date) + "</text>";
     return out + "</svg>";
   }
   function printSheet(img) {

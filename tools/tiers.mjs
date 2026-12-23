@@ -1,4 +1,4 @@
-// OSAP subscription tiers (paywall thread, Shane 2026-10-17: "a free portion and then a mid portion and the full version").
+// OSAP subscription tiers (paywall thread, owner 2026-10-17: "a free portion and then a mid portion and the full version").
 // One list, read by the Netlify edge gate (netlify/edge-functions/osap-data.js), the account function
 // (netlify/functions/osap-account.mjs) and, through that function, the page (assets/osap-tier.js).
 // The page only shows locks; the edge gate is what refuses a file. On GitHub Pages there is no gate and everything stays open.
@@ -6,10 +6,10 @@
 export const TIERS = ["free", "mid", "full"];
 export const NAMES = { free: "Free", mid: "Mid", full: "Full" };
 // Shown on the plans sheet. Proposed 2026-10-17; the charge itself is whatever the Stripe price says, so change both together.
-// Shane 2026-10-18: "start at 100$/year for full access and tier the rest off that with a 14 day free trial". The prices
+// owner 2026-10-18: "start at 100$/year for full access and tier the rest off that with a 14 day free trial". The prices
 // charged are set in Stripe (docs/STRIPE.md); these are the US-dollar prices shown.
 export const PRICES = { free: "US$0, free account", mid: "US$50 a year or US$5 a month", full: "US$100 a year or US$10 a month" };
-// Shane 2026-12-04: "remove the free trial". 0 = no trial: buy buttons say "Choose Mid/Full" and no trial line is shown.
+// owner 2026-12-04: "remove the free trial". 0 = no trial: buy buttons say "Choose Mid/Full" and no trial line is shown.
 export const TRIAL_DAYS = 0;
 export const DATA_DEFAULT = "mid";
 
@@ -21,9 +21,12 @@ export const DATA = [
   // the bundle AXIOM Analyst Work Station imports (tools/axiom_bundle.mjs)
   [/^data\/axiom\//, "full"],
   // Chinese, Russian and Iranian presence for every country (tools/refresh_cnpresence.mjs, refresh_ruirpresence.mjs;
-  // Shane 2026-10-31: "Full only please")
+  // owner 2026-10-31: "Full only please"). Since 20 Dec 2026 owner only (tools/locked.mjs "presence"): the edge gate answers
+  // these files for the owner alone, whatever the plan, and they are sealed for the owner key; the rule stays so the gate sees them
   [/^data\/(cnpresence|rupresence|irpresence)\//, "full"],
   [/^data\/live\/daily(\/|\.js$)/, "full"],
+  // the entity catalogue and which reports name each entity (FEATURES.entities below)
+  [/^data\/(entities|live\/entities)\//, "full"],
   [/^source\/sof\//, "full"],
   // Free: the map itself, the country picker, weather, warnings and headline news
   [/^data\/(basemap|places)\//, "free"],
@@ -31,24 +34,38 @@ export const DATA = [
   [/^data\/thailand\/(flood-live-snapshot|flood-exposure|province-alerts)\.js$/, "free"],
   [/^data\/live\/(news|news-index|wx-forecast|warnings|advisories|quakes|national-quakes|tsunami|storms|gdacs|volcano|eonet)\.js$/, "free"],
   [/^data\/live\/(news|news-index)\//, "free"],
+  // one full reporting trail a day (tools/trail_day.mjs, owner 2026-12-21): this file holds one story's thread and no more; every
+  // other trail (data/live/threads/<cc>.js) stays Mid
+  [/^data\/live\/trail-day\.js$/, "free"],
   [/^data\/live\/(health|social-relevance|translation-cache(?:-fast|-news)?)\.json$/, "free"],
   [/^source\/countries\//, "free"],
 ];
 
-// Paid files sealed in the public repository for the server's tier key (tools/seal_tier.mjs, tools/tier-key.json; Shane
+// Paid files sealed in the public repository for the server's tier key (tools/seal_tier.mjs, tools/tier-key.json; owner
 // 2026-11-08 "Lock the paid files"): only the edge gate opens them, for a plan that allows them. Every path here must be Mid or
 // Full above (tests/tier.test.mjs checks). Done folder by folder, each with its jobs: the presence data sets first.
-// Empty until Shane's key is in Netlify and GitHub and its public half is in tools/tier-key.json: files sealed for a key the
-// gate does not hold show as empty data sets. Then the presence data sets go first: /^data\/(cnpresence|rupresence|irpresence)\//
+// Empty until owner's key is in Netlify and GitHub and its public half is in tools/tier-key.json: files sealed for a key the
+// gate does not hold show as empty data sets. (The presence data sets were to go first; they became owner-only on 20 Dec 2026,
+// sealed for the owner key instead: tools/locked.mjs "presence".)
 export const TIER_SEALED = [];
 
 // Toolbar tools (data-atk in assets/osap-atak.js). A tool not listed is free.
 export const TOOLS = {
-  // Shane 2026-12-03 ("we need to adjust what is available in mid"): Mid is seeing everything, Full is planning and acting, so
+  // owner 2026-12-03 ("we need to adjust what is available in mid"): Mid is seeing everything, Full is planning and acting, so
   // Med plan, Evac and Comms are Full, and push alerts (PUSH below) too
   overlays: "mid", route: "mid", area: "mid", point: "mid", watch: "mid", "3d": "mid",
   medplan: "full", evac: "full", comms: "full", mine: "full",
+  // owner 2026-12-21 (plan tier review): making a finished product is Full. rbuild: Report builder (SITREP) and snip to report
+  // (assets/osap-rb.js); osir: the OSIR (assets/osap-osir.js). Not toolbar buttons: their doors ask OSAP_TIER.tool()
+  rbuild: "full", osir: "full",
+  // owner 2026-12-23 (CEO brief, "action all"): the planning tools that were still open on Free are planning too, so Full. dive:
+  // Dive plan; flight: Flight plan; dzso: Drop zone; survey: Site survey; sea: Sea transit medevac; lz: Landing zones; terrain:
+  // Terrain analysis (its engine still serves the tools that use it, such as Comms planning)
+  dive: "full", flight: "full", dzso: "full", survey: "full", sea: "full", lz: "full", terrain: "full",
 };
+// Planning tools left out of the menus for everyone but the owner (owner 2026-12-23, same brief: hide them, keep them for me).
+// Nothing is deleted: a saved plan still opens from My places. Shown wherever there is no paywall.
+export const MENU_HIDDEN = ["dive", "flight", "dzso", "survey", "sea"];
 // Data sets (the ids in Data sets). A data set not listed needs SETS_DEFAULT.
 export const SETS = { news: "free", alerts: "free", flood: "free", hazards: "free", weather: "free", timeline: "free", presence: "full", rupresence: "full", irpresence: "full" };
 export const SETS_DEFAULT = "mid";
@@ -56,15 +73,18 @@ export const SETS_DEFAULT = "mid";
 // Like every lock on the page it is a sign only: a team's data never passes through OSAP's server.
 // ask: Ask about this country (netlify/functions/osap-ask.mjs), which the server checks itself; it answers from the daily
 // summary's sources, a Full data file.
-export const FEATURES = { team: "full", ask: "full" };
+// archive: searching the long-term news archive past the 30-day index (netlify/functions/osap-news-archive.mjs; owner 2026-12-13 chose Full)
+// entities: the entities named in a report and every report that names one (assets/osap-entities.js; owner 2026-12-21: "this is a
+// full only feature"). The data files are Full in DATA above, and netlify/functions/osap-entities.mjs checks the plan itself.
+export const FEATURES = { team: "full", ask: "full", archive: "full", entities: "full" };
 // Push alerts (netlify/functions/osap-push.mjs, assets/osap-push.js): how many push watches each plan may keep on OSAP's server.
-// Free and Mid have none (Shane 2026-12-03: push alerts are Full); Mid keeps the Watch tool inside the app. The refresh job (tools/push_watches.mjs) checks each watch with only the
+// Free and Mid have none (owner 2026-12-03: push alerts are Full); Mid keeps the Watch tool inside the app. The refresh job (tools/push_watches.mjs) checks each watch with only the
 // data its plan opens, so a push never carries what the plan cannot see in the app.
 export const PUSH = { free: 0, mid: 0, full: 25 };
 // all accounts' push watches together, the most one refresh job checks (oldest kept first)
 export const PUSH_TOTAL = 3000;
 
-// Team, Organisation and the paid pilot (Shane 2026-10-25, the approved 90-day launch plan). These are ways to pay, not more
+// Team, Organisation and the paid pilot (owner 2026-10-25, the approved 90-day launch plan). These are ways to pay, not more
 // tiers: every seat holder gets Full, for as long as the team has paid (tools/teams.mjs, netlify/functions/osap-teams.mjs).
 // US dollars, before the launch offer. Stripe charges exactly these (tools/stripe.mjs writes them into each checkout).
 //   team   US$39 a seat a month or US$390 a seat a year, 3 seats at least
@@ -123,6 +143,6 @@ export function tierOfRoles(roles) {
 /** What the page needs to draw its locks (no secrets). data is DATA as [pattern, tier] strings, so the page can leave out the
  *  files the plan cannot open instead of asking for each and being refused (assets/osap-datagate.js applies them like tierOfPath). */
 export function rulesForPage() {
-  return { tiers: TIERS, names: NAMES, prices: PRICES, trialDays: TRIAL_DAYS, business: BUSINESS, launch: LAUNCH, tools: TOOLS, sets: SETS, setsDefault: SETS_DEFAULT, features: FEATURES, push: PUSH,
+  return { tiers: TIERS, names: NAMES, prices: PRICES, trialDays: TRIAL_DAYS, business: BUSINESS, launch: LAUNCH, tools: TOOLS, menuHidden: MENU_HIDDEN, sets: SETS, setsDefault: SETS_DEFAULT, features: FEATURES, push: PUSH,
     data: DATA.map(([re, t]) => [re.source, t]), dataDefault: DATA_DEFAULT };
 }

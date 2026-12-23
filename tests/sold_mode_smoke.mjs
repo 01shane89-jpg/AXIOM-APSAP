@@ -24,8 +24,13 @@ const browser = await chromium.launch({ executablePath: process.env.CHROME || un
 let failed = 0;
 const check = (ok, m) => { console.log((ok ? "PASS " : "FAIL ") + m); if (!ok) failed++; };
 
-async function run(sold, hosts) {
-  const page = await browser.newPage({ viewport: { width: 1200, height: 800 }, serviceWorkers: "block" });
+// owner: undefined = signed out; "owner" = signed in, the server sends assets/osap-ownerfree.js; "other" = signed in, 404
+async function run(sold, hosts, owner) {
+  const ctx = await browser.newContext({ viewport: { width: 1200, height: 800 }, serviceWorkers: "block" });
+  if (owner) await ctx.addCookies([{ name: "nf_jwt", value: "tok-" + owner, url: base }]);
+  const page = await ctx.newPage();
+  let ownerAsked = 0;
+  await page.route("**/assets/osap-ownerfree.js", (r) => { ownerAsked++; return owner === "owner" ? r.fulfill({ contentType: "text/javascript", body: readFileSync("assets/osap-ownerfree.js", "utf8") }) : r.fulfill({ status: 404, body: "not found" }); });
   const errors = [], osm = [], esri = [], esriLp = [], eox = [], otm = [], rtr = [], own = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => {
@@ -55,8 +60,8 @@ async function run(sold, hosts) {
   await page.waitForTimeout(2500);
   await page.evaluate(() => window.OSAP_BASEMAP.set("sat"));
   await page.waitForTimeout(2500);
-  await page.close();
-  return { flag, bases, hs, routers, osm: osm.length, esri: esri.length, esriLp: esriLp.length, eox: eox.length, otm: otm.length, rtr: rtr.length, own: own.length, errors };
+  await ctx.close();
+  return { ownerAsked, flag, bases, hs, routers, osm: osm.length, esri: esri.length, esriLp: esriLp.length, eox: eox.length, otm: otm.length, rtr: rtr.length, own: own.length, errors };
 }
 
 const normal = await run(false), sold = await run(true), soldOwn = await run(true, OWN);
@@ -85,6 +90,15 @@ check(soldEsri.bases.indexOf("sat") >= 0 && soldEsri.bases.indexOf("hybrid") >= 
 check(soldEsri.esriLp > 0 && soldEsri.esriLp === soldEsri.esri && soldEsri.eox === 0,
   "sold app with an Esri key: every Esri request goes to the Location Platform with the key (" + soldEsri.esriLp + " of " + soldEsri.esri + "), no EOX (" + soldEsri.eox + ")");
 check(!soldEsri.errors.length, "sold app with an Esri key: no page errors " + soldEsri.errors.slice(0, 3).join(" | "));
+/* free sources on the owner's account (assets/osap-ownerfree.js): the server decides; the page only asks when signed in */
+const ownerFree = await run(true, {}, "owner"), otherSigned = await run(true, {}, "other");
+check(sold.ownerAsked === 0 && normal.ownerAsked === 0, "signed out, or the free version: the owner file is never asked for");
+check(otherSigned.ownerAsked >= 1 && otherSigned.flag === true && otherSigned.osm === 0 && otherSigned.eox === 0 && otherSigned.otm === 0 && otherSigned.esri === 0 && otherSigned.rtr === 0,
+  "sold app, signed in, not the owner (404): still the paid version, no free host asked (asked " + otherSigned.ownerAsked + ", flag " + otherSigned.flag + ", routers " + otherSigned.rtr + ", osm " + otherSigned.osm + ", eox " + otherSigned.eox + ", otm " + otherSigned.otm + ", esri " + otherSigned.esri + ")");
+check(!otherSigned.errors.length, "sold app, signed in, not the owner: no page errors " + otherSigned.errors.slice(0, 3).join(" | "));
+check(ownerFree.flag === false && ownerFree.osm > 0 && ownerFree.otm > 0 && ownerFree.esri > 0 && ["sat", "hybrid"].every((k) => ownerFree.bases.indexOf(k) >= 0) && ownerFree.routers.every(Boolean),
+  "sold app, the owner's account: the free hosts are back (osm " + ownerFree.osm + ", topo " + ownerFree.otm + ", esri " + ownerFree.esri + "; routers " + ownerFree.routers.join(", ") + ")");
+check(!ownerFree.errors.length, "sold app, the owner's account: no page errors " + ownerFree.errors.slice(0, 3).join(" | "));
 await browser.close();
 server.close();
 console.log(failed ? failed + " failed" : "all passed");

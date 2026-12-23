@@ -1,4 +1,4 @@
-/* AXIOM OSAP · Share this trail (Shane 2026-11-18: build what the Instagram data favors; OSAP's brand is following the reporting
+/* AXIOM OSAP · Share this trail (owner 2026-11-18: build what the Instagram data favors; OSAP's brand is following the reporting
    trail, and posts had 0 shares). One tap in Go deeper (assets/osap-threads.js) makes a vertical picture (1080 x 1920, a phone
    story) of one story's reporting trail and hands it to the device's share menu, or saves it where there is none:
      the first report OSAP holds (outlet, owner, base, time, headline), who repeated it and when, the headlines that deny or
@@ -167,7 +167,7 @@
       function whoShort(r) { return r.outlet + (r.cc ? " · " + cName(r.cc) : "") + (r.kind === "state" ? " · state media, a claim" : r.kind === "public" ? " · public broadcaster" : ""); }
       // first report
       if (m.first) {
-        y = head(C.first, "FIRST REPORT OSAP HOLDS", y + 10);
+        y = head(C.first, "EARLIEST REPORT OSAP HOLDS", y + 10);
         y = line(zulu(m.first.t) + " · " + who(m.first), "600 30px " + FONT, C.ink, y, 2);
         y = line("“" + m.first.head + "”" + (m.first.mt ? " (machine translated)" : ""), "400 32px " + FONT, C.ink, y + 4, 4);
         y = line(host(m.first.link), "500 26px " + FONT, C.muted, y + 2, 1) + 22 + G;

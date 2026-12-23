@@ -1,5 +1,5 @@
 // Headless check that the vector base map (index.html VectorBase: the Grey map and the Esri maps, drawn by the MapLibre engine
-// behind the 2D map) stays exactly under the 2D map zoomed right out. Shane 2026-11-15: at the World view the country borders
+// behind the 2D map) stays exactly under the 2D map zoomed right out. owner 2026-11-15: at the World view the country borders
 // sat south-east of the coastlines, because the engine kept the world filling its box: it moved its centre toward the equator
 // and, when the box was taller than the world, zoomed in, while the 2D map and every overlay stayed where they were.
 // The style is a stand-in (a plain background, served here) so the check needs no network; what is compared is where the engine

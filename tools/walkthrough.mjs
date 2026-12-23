@@ -172,7 +172,7 @@ const SCENES = [
     await k.caption("Today opens each time you start OSAP", "Weather, warnings, top stories, a daily summary and what is new since your last visit.");
     await k.wait(5000);
     await k.caption("Pick any country from the list at the top", "A red or orange dot means raised recent activity: an automatic count, not a threat rating.");
-    await k.glide(await k.el("#td-cc")); await k.wait(1500); await p.keyboard.press("Escape"); await k.wait(800);
+    await k.glide(await k.el("#td-cpick")); await k.wait(1500); await p.keyboard.press("Escape"); await k.wait(800);
     await k.caption("The daily summary and top stories", "Each item links back to its source, with Zulu and local time.");
     await k.wheel(450, 3, 1500, 0.5, 0.45);
     await k.caption("Economy, key dates and travel advisories", "Every figure names its source. Government figures are marked as claims.");
@@ -180,8 +180,8 @@ const SCENES = [
     await k.caption("Search the news from the box at the top", "Quotes keep a phrase together; a minus sign leaves a word out.");
     await k.wheel(-3000, 1, 1500);
     await k.type("#nq-q", "flood -sport"); await k.wait(1200); await p.keyboard.press("Enter"); await k.wait(3500);
-    await k.caption("Open map takes you to the map");
-    await k.press("Open map"); await k.wait(4000);
+    await k.caption("Go to map takes you to the map");
+    await k.press("Go to map"); await k.wait(4000);
   }],
   ["map-screen", "The map screen", "Reports, details and the toolbar", { z: 6, at: [13.2, 101.0], list: true }, async ({ k, p }) => {
     await k.caption("The map: the open country's reporting, in NATO symbols", "The toolbar runs down the right; the grid of the map centre runs along the bottom.");

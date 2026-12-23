@@ -90,7 +90,7 @@ ok(await A.p.evaluate(() => !document.querySelector("#atk-tools [data-atk=team]"
 await A.p.click("#wsdlg [data-tm-share]");
 await A.p.waitForSelector("#teamdlg:not([hidden]) [data-tm-make]");
 await A.p.fill("#teamdlg [data-tm-name]", "Ops North");
-await A.p.fill("#teamdlg [data-tm-call]", "shane@example.com");
+await A.p.fill("#teamdlg [data-tm-call]", "owner@example.com");
 await A.p.click("[data-tm-make]");
 ok(/not an email/.test(await A.p.textContent("#teamdlg")) && await A.p.evaluate(() => !localStorage.getItem("osap-team")), "an email address is refused as a call sign");
 await A.p.fill("#teamdlg [data-tm-call]", "RAVEN 1");

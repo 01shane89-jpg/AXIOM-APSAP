@@ -41,4 +41,4 @@
 ["w823903835",7.94175,-80.77596,"pa",{"name":"Hospital Sergio Nuñez","amenity":"hospital","healthcare":"hospital","addr:street":"Avenida Central","addr:city":"Ocú"}],
 ["w842734288",7.98313,-80.43269,"pa",{"name":"Centro de Salud de Monagrillo","amenity":"clinic"}],
 ["w908171703",7.92423,-80.39281,"pa",{"name":"Hospital Regional de Azuero Anita Moreno","amenity":"hospital","wikidata":"Q23004913"}],
-["w978529545",7.53474,-80.04331,"pa",{"name":"Aeropuerto Capitán Justiniano Montenegro","website":"https://aeronautica.gob.pa/","aeroway":"aerodrome","icao":"MPPD","iata":"PDM"}]]
+["w978529545",7.53474,-80.04331,"pa",{"name":"Aeropuerto Capitán Justiniano Montenegro","name:en":"Captain Justiniani Montenegro Airport","website":"https://aeronautica.gob.pa/","aeroway":"aerodrome","icao":"MPPD","iata":"PDM","wikidata":"Q19931167"}]]

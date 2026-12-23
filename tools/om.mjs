@@ -1,4 +1,4 @@
-// Open-Meteo in the sold version (Shane 2026-12-03: buy Open-Meteo's commercial plan). The free API is for non-commercial use
+// Open-Meteo in the sold version (owner 2026-12-03: buy Open-Meteo's commercial plan). The free API is for non-commercial use
 // only, so once OSAP is sold (assets/osap-sold.js OSAP_SOLD) the app asks OSAP's own relay (netlify/edge-functions/osap-om.js,
 // /api/om/<host>/<path>) and the relay asks Open-Meteo's customer servers with the site's key (OPEN_METEO_KEY), which never
 // reaches the browser. Self-hosting Open-Meteo (its open-source server on NOAA/DWD/ECMWF open data) works the same way: set

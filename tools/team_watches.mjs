@@ -1,4 +1,4 @@
-// Team alert areas (thread "Make Team plan worth its price", Shane 2026-12-06 "Add your recommended ration": team-only value so
+// Team alert areas (thread "Make Team plan worth its price", owner 2026-12-06 "Add your recommended ration": team-only value so
 // a Team seat is worth more than Full on its own). A team admin keeps watch areas for the whole team on OSAP's server; each
 // member switches alerts on for the areas they want, to their own phone, and the push job (tools/push_watches.mjs, through
 // netlify/functions/osap-push.mjs) sends new matching reports to every member who did.
@@ -16,7 +16,7 @@
 // A team watch area is a notice about public reports, the same as a personal one: never a finding. Locked features
 // (tools/locked.mjs) are never a team watch's layer.
 //
-// Team claim watch (2026-12-07, weekly firsts, Shane picked it): any member pins a claim ledger (tools/claim_ledger.mjs) for the
+// Team claim watch (2026-12-07, weekly firsts, owner picked it): any member pins a claim ledger (tools/claim_ledger.mjs) for the
 // whole team; each member switches its alerts on or off like an area, and the push job (tools/claim_watch_lib.mjs, rules
 // cwatch-v1) tells them when the evidence around that claim changes: a new official line, a first dispute, a changed figure,
 // the story going quiet or coming back. Unpinning is for the member who pinned it or an admin. A pin is a pointer to a public
@@ -79,7 +79,7 @@ export function cleanWatch(w) {
       return [Math.round(la * 1e4) / 1e4, Math.round(lo * 1e4) / 1e4];
     });
   }
-  // a locked feature is never a team watch's layer (tools/locked.mjs; Shane's lock rule 2026-12-01)
+  // a locked feature is never a team watch's layer (tools/locked.mjs; owner's lock rule 2026-12-01)
   const layers = Array.isArray(w.layers) ? [...new Set(w.layers.filter((x) => typeof x === "string" && /^[a-z0-9_-]{1,30}$/.test(x) && !LOCKED_IDS.has(x)))].slice(0, MAX_LAYERS) : [];
   const kw = Array.isArray(w.kw) ? [...new Set(w.kw.map((x) => clean(x, 60)).filter(Boolean))].slice(0, MAX_WORDS) : [];
   const q = w.q == null ? "" : clean(w.q, Q_MAX + 1);

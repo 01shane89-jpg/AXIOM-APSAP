@@ -22,7 +22,7 @@
 ["w39970180",63.18286,14.63517,"se",{"name":"Östersunds Sjukhus","healthcare":"hospital","emergency":"yes","operator":"Region Jämtland Härjedalen","operator:type":"state_primary_health_care"}],
 ["w515968517",63.19143,14.63071,"se",{"name":"Ambulanshelikopter - Östersund","aeroway":"helipad","surface":"asphalt","wikidata":"Q62143"}],
 ["w73541121",63.12732,14.80789,"se",{"name":"Optands flygfält","website":"https://optand.nu/","aeroway":"aerodrome","icao":"ESNM","wikidata":"Q10728116"}],
-["w73541286",63.19414,14.50241,"se",{"name":"Åre Östersund Airport","name:en":"Åre Östersund Airport","operator":"Swedish Civil Aviation Administration","operator:type":"government","aeroway":"aerodrome","icao":"ESNZ","iata":"OSD","aerodrome:type":"military/public","wikidata":"Q1433305"}],
+["w73541286",63.19414,14.50241,"se",{"name":"Åre Östersund Airport","name:en":"Åre Östersund Airport","operator":"Swedavia","operator:type":"government","aeroway":"aerodrome","icao":"ESNZ","iata":"OSD","aerodrome:type":"military/public","wikidata":"Q1433305"}],
 ["w761270541",63.73857,15.45999,"se",{"name":"Hallviken Airfield","aeroway":"aerodrome","icao":"ESNA","wikidata":"Q10516453"}],
 ["w837562703",63.8589,15.54687,"se",{"amenity":"hospital","healthcare":"hospital","addr:housenumber":"58"}],
 ["w837562704",63.85916,15.5473,"se",{"amenity":"hospital","healthcare":"hospital","addr:housenumber":"60"}],

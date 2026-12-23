@@ -35,17 +35,30 @@ const cities = [
   row("Bandar Abbas", 27.186, 56.281, "PPLA", "IR", "11", 530000),
   row("Lincoln", 40.8, -96.667, "PPLA", "US", "NE", 290000),
   row("Riffa", 26.13, 50.555, "PPL", "BH", "17", 110000),
+  // Sudan, SITREP 22 Dec 2026: GeoNames' spellings differ from the newsrooms'
+  row("Dongola", 19.18, 30.48, "PPLA", "SD", "43", 56000), row("El Obeid", 13.18, 30.22, "PPLA", "SD", "56", 390000),
+  row("Al Qadarif", 14.03, 35.38, "PPLA", "SD", "39", 360000), row("Ad-Damazin", 11.79, 34.36, "PPLA", "SD", "42", 186000),
+  row("Kutum", 14.2, 24.67, "PPL", "SD", "55", 35000), row("Al-Junaynah", 13.45, 22.45, "PPLA", "SD", "47", 163000),
 ].join("\n");
 const admin = ["US.UT\tUtah\tUtah\t1", "US.HI\tHawaii\tHawaii\t2", "US.TX\tTexas\tTexas\t3", "US.IL\tIllinois\tIllinois\t4",
   "FR.11\tIle-de-France\tIle-de-France\t5", "TH.40\tBangkok\tBangkok\t6", "KR.11\tSeoul\tSeoul\t7", "KR.10\tBusan\tBusan\t8",
   "UA.14\tDonetsk Oblast\tDonetsk Oblast\t9", "CD.12\tIturi\tIturi\t10", "PH.40\tAgusan del Sur\tAgusan del Sur\t11",
-  "MX.15\tMéxico\tMexico\t12", "US.FL\tFlorida\tFlorida\t13", "US.DC\tWashington, D.C.\tWashington, D.C.\t14", "IR.26\tTehran\tTehran\t15", "BH.16\tCapital\tCapital\t16", "BH.17\tSouthern\tSouthern\t17"].join("\n");
+  "MX.15\tMéxico\tMexico\t12", "US.FL\tFlorida\tFlorida\t13", "US.DC\tWashington, D.C.\tWashington, D.C.\t14", "IR.26\tTehran\tTehran\t15", "BH.16\tCapital\tCapital\t16", "BH.17\tSouthern\tSouthern\t17",
+  "SD.43\tNorthern State\tNorthern State\t18", "SD.56\tNorth Kordofan\tNorth Kordofan\t19", "SD.39\tAl Qadarif\tAl Qadarif\t20", "SD.42\tBlue Nile\tBlue Nile\t21",
+  "SD.55\tNorthern Darfur\tNorthern Darfur\t22", "SD.47\tWestern Darfur\tWestern Darfur\t23"].join("\n");
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), "gz-")), txt = path.join(dir, "cities15000.txt"), zip = path.join(dir, "c.zip");
 fs.writeFileSync(txt, cities + "\n");
 spawnSync("zip", ["-qj", zip, txt]);
 const gz = await loadGazetteer(async (u) => (/cities15000/.test(u) ? fs.readFileSync(zip) : Buffer.from(admin)));
 
 const cases = [
+  ["Two civilians killed in drone bombing of Giraf market, Northern Kordofan", "sd", "North Kordofan"],   // was pinned in Northern State
+  ["Northern troops advance on the capital", "sd", null],
+  ["Flood in Northern State", "sd", "Northern State"],
+  ["Nine killed in drone strikes in West Darfur", "sd", "Western Darfur"],
+  ["Drone attacks on El Gedaref target SAF HQ", "sd", "Al Qadarif"],
+  ["Drone attacks on Dammazin, Karmek and Qisan", "sd", "Ad-Damazin"],
+  ["Fighting near El Geneina", "sd", "Al-Junaynah"],
   // a region spelled like its own country in the local language (México state) is never read for the country's name
   ["Decomisan 620 kilos de cocaína con destino a México", "mx", null],
   ["Balacera en Toluca deja tres heridos, informa México", "mx", "Toluca"],
@@ -185,7 +198,8 @@ for (const [t, cc, want, prec] of [
   const conf2 = { countries: ["ir", "us", "bh"], place_countries: ["ir", "bh"], parties: ["Iran", "United States", "Israel"] };
   for (const [title, want, prec] of [
     ["US strikes boats off Bandar Abbas in the Strait of Hormuz", "Bandar Abbas", "approx"],
-    ["IRGC seizes tanker in the Strait of Hormuz", "Strait of Hormuz", "site"],
+    // only the strait is named: unlocated (p "area", a whole area), never a site pin (Claim Trail issue 1, 2026-12-14)
+    ["IRGC seizes tanker in the Strait of Hormuz", "Strait of Hormuz", "area"],
     ["Explosions heard on Keshm island", "Qeshm Island", "site"],
     // place_countries: a town in a party's own country (Lincoln, Tucker, Surprise in the US) is not read out of a headline
     ["USS Lincoln heads back to the Gulf as Tucker Carlson warns of a surprise attack", null],
@@ -193,6 +207,29 @@ for (const [t, cc, want, prec] of [
     const i = { title }; placeConflictReport(gz, i, conf2, site2);
     const ok = (i.geo ? i.geo.n : null) === want && (!want || i.geo.p === prec); if (!ok) bad++;
     console.log(ok ? "ok  " : "FAIL", "report:", JSON.stringify(title), "->", i.geo ? i.geo.n + " " + i.geo.p : null);
+  }
+  // the unlocated placement carries the area's radius and says so; a report pinned on the strait under v4 is re-placed as an area
+  {
+    const i = { title: "IRGC seizes tanker in the Strait of Hormuz" }; placeConflictReport(gz, i, conf2, site2);
+    const ok = i.geo && i.geo.p === "area" && i.geo.b === "area" && i.geo.r === 100 && i.geo.la === 26.57; if (!ok) bad++;
+    console.log(ok ? "ok  " : "FAIL", "an area placement has b area and the default 100 km radius", JSON.stringify(i.geo));
+    const s3 = siteMatcher([{ name: "Bab el-Mandeb", lat: 12.6, lon: 43.33, aliases: ["Bab el-Mandeb"], weak: true, area_km: 60 }]);
+    const r3 = s3.weak("Houthis claim attack on ship in Bab el-Mandeb");
+    const ok3 = !s3("Houthis claim attack on ship in Bab el-Mandeb") && r3 && r3.prec === "area" && r3.r === 60 && /unlocated/.test(r3.basis); if (!ok3) bad++;
+    console.log(ok3 ? "ok  " : "FAIL", "a weak site is never a strong match; its area keeps its own radius (60 km)");
+    const old4 = { title: "IRGC seizes tanker in the Strait of Hormuz", geo: { n: "Strait of Hormuz", la: 26.57, lo: 56.25, p: "site", b: "site" }, geo_c: 4 };
+    placeConflictReport(gz, old4, conf2, site2);
+    const ok4 = old4.geo.p === "area" && old4.geo_c === PLACE_V && PLACE_V >= 5; if (!ok4) bad++;
+    console.log(ok4 ? "ok  " : "FAIL", "a v4 strait site pin is re-placed as unlocated under v" + PLACE_V);
+    // "Hormuz" alone is not one of the strait's names: the new rules give nothing, and the old strait pin must not stay a point
+    const old5 = { title: "CENTCOM says 4,500 ships have transited Hormuz", geo: { n: "Strait of Hormuz", la: 26.57, lo: 56.25, p: "site", b: "site" }, geo_c: 5 };
+    placeConflictReport(gz, old5, conf2, site2);
+    const ok5 = old5.geo && old5.geo.p === "area" && old5.geo.r === 100 && old5.geo_c === PLACE_V; if (!ok5) bad++;
+    console.log(ok5 ? "ok  " : "FAIL", "a kept older pin on the strait (text says only \"Hormuz\") becomes the unlocated area", JSON.stringify(old5.geo));
+    const keep = { title: "Explosion reported", geo: { n: "Qeshm Island", la: 26.85, lo: 55.9, p: "site", b: "site" }, geo_c: 5 };
+    placeConflictReport(gz, keep, conf2, site2);
+    const ok6 = keep.geo.p === "site" && keep.geo.n === "Qeshm Island"; if (!ok6) bad++;
+    console.log(ok6 ? "ok  " : "FAIL", "a kept pin on a real site (Qeshm Island) stays a site");
   }
   // already placed under the current rules: left alone (placement runs once per rule version)
   const done = { title: "Iran claims strike on US radar on Jebel Dukhan", geo: { n: "Elsewhere", la: 0, lo: 0 }, geo_c: PLACE_V };

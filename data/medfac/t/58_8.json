@@ -1,5 +1,5 @@
 [["n1042033508",59.2,8.08667,"no",{"name":"Fyresdal Airfield","website":"https://airparc.com/","aeroway":"aerodrome","icao":"ENFY","aerodrome:type":"airfield","wikidata":"Q6516666"}],
-["n1042033559",59.2981,9.13273,"no",{"name":"Lunde flystripe Nome","name:en":"Lunde Nome Airfield","operator":"Lunde flyklubb","aeroway":"aerodrome","icao":"ENLU","aerodrome:type":"gliding"}],
+["n1042033559",59.2981,9.13273,"no",{"name":"Lunde flystripe Nome","name:en":"Lunde Nome Airfield","operator":"Lunde flyklubb","aeroway":"aerodrome","icao":"ENLU","aerodrome:type":"gliding","wikidata":"Q11987000"}],
 ["n10830397620",58.46755,8.75364,"no",{"name":"Arendal helikopterplass, Sykehuset","aeroway":"heliport"}],
 ["n3120232243",59.92193,9.96445,"no",{"name":"Modum ambulansestasjon","emergency":"ambulance_station","operator":"Vestre Viken HF"}],
 ["n3131735222",59.44847,9.07565,"no",{"amenity":"clinic"}],

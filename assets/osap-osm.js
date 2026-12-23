@@ -3,6 +3,8 @@
    one after another. Probed 2026-10-28 from GitHub runners (tools/probe_power.sh): Postpass answered every Thailand view in
    0.2 to 8 s; overpass-api.de refused (406), maps.mail.ru answered one view in 20 to 30 s and 504'd on the rest, kumi.systems and
    private.coffee never answered. So a feature that asks Overpass alone often gets nothing.
+   maps.mail.ru (VK, Russia) is no longer asked from the browser (2026-12-16 user privacy audit): it would see the user's IP
+   address next to the exact area being searched.
    - OSAP_OSM.query({ sql, ql, signal, ppMs, opMs }) -> Promise of { elements, via, at } (at: the data's time when known): Postpass when there is SQL, else or on failure
      each Overpass server with the Overpass QL. Elements are always Overpass-shaped: lines as ways with geometry [{lat, lon}],
      points with center (and lat/lon for nodes), areas as a closed way or a relation with outer/inner member rings.
@@ -15,7 +17,7 @@
   "use strict";
   var W = window;
   var POSTPASS = "https://postpass.geofabrik.de/api/interpreter";
-  var OVERPASS = ["https://overpass-api.de/api/interpreter", "https://maps.mail.ru/osm/tools/overpass/api/interpreter",
+  var OVERPASS = ["https://overpass-api.de/api/interpreter",
     "https://overpass.private.coffee/api/interpreter", "https://overpass.kumi.systems/api/interpreter"];
   var COOL = 600000, H = {};
   function host(u) { return u.split("/")[2]; }

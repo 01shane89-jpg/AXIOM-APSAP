@@ -19,7 +19,7 @@
 ["w1443362620",-17.80324,18.57932,"na",{"name":"Yinsu Clinic","amenity":"clinic","healthcare":"clinic"}],
 ["w226632787",-17.62755,18.61461,"na",{"name":"Lutheran Medical Services","amenity":"clinic","healthcare":"clinic","addr:city":"Nkurenkuru"}],
 ["w227396478",-17.91605,19.76788,"na",{"name":"Rundu Intermediate Hospital","amenity":"hospital","healthcare":"hospital","emergency":"yes","phone":"+264 66 265500","addr:street":"Eugene Kakururu Street","addr:city":"Rundu","addr:postcode":"19001","opening_hours":"24/7"}],
-["w227488192",-17.95688,19.71947,"na",{"name":"Rundu Airport","operator":"Namibia Airports Company","aeroway":"aerodrome","icao":"FYRU","iata":"NDU","wikidata":"Q851733"}],
+["w227488192",-17.95688,19.71947,"na",{"name":"Rundu Airport","operator":"Namibia Airports Company","phone":"+264 (0) 66 255 462","aeroway":"aerodrome","icao":"FYRU","iata":"NDU","wikidata":"Q851733"}],
 ["w314717588",-17.85881,19.35733,"na",{"name":"Bunya Health Centre","amenity":"hospital","healthcare":"hospital"}],
 ["w363651137",-17.61245,18.62298,"ao",{"amenity":"clinic","healthcare":"clinic","osap:withheld":"1"}],
 ["w804846756",-17.66538,18.23168,"na",{"name":"Mpungu Health Centre","amenity":"clinic","healthcare":"clinic"}],

@@ -8,7 +8,7 @@ import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
 import { extname, join, normalize } from "node:path";
 import { chromium } from "playwright";
-import { PX_HOSTS, PX_PATHS, pxAllowed } from "../tools/px.mjs";
+import { PX_HOSTS, PX_PATHS, pxAllowed, pxReferer } from "../tools/px.mjs";
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".json": "application/json", ".png": "image/png", ".svg": "image/svg+xml", ".css": "text/css", ".woff2": "font/woff2" };
 const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg==", "base64");
 const root = process.cwd();
@@ -84,13 +84,22 @@ async function open(protect, home) {
   ok(/var PATHS = (\{[^}]*\})/.test(src) && JSON.stringify(JSON.parse(/var PATHS = (\{[^}]*\})/.exec(src)[1])) === JSON.stringify(PX_PATHS), "the bucket paths match");
   ok(pxAllowed("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/3/2/1"), "a listed tile host is relayed");
   ok(pxAllowed("https://a.tile.opentopomap.org/3/2/1.png"), "a listed sub-host is relayed");
+  /* the Esri maps from the site's key: style, plain tiles and the style's sprite (owner 2026-12-20, iPhone Safari: blank) */
+  ok(pxAllowed("https://basemapstyles-api.arcgis.com/arcgis/rest/services/styles/v2/styles/arcgis/navigation?language=en&token=x")
+    && pxAllowed("https://static-map-tiles-api.arcgis.com/arcgis/rest/services/static-basemap-tiles-service/v1/arcgis/navigation/static/tile/3/2/1?token=x")
+    && pxAllowed("https://cdn.arcgis.com/sharing/rest/content/items/63c47b7177f946b49902c24129b87252/resources/sprites/sprite.json"), "the Esri maps' styles, plain tiles and sprites are relayed");
+  ok(!pxAllowed("https://cdn.arcgis.com/other/x"), "only the content items path of cdn.arcgis.com is relayed");
+  /* those Esri services refuse the key without the site's address: the relay names OSAP's site, and only to Esri */
+  ok(pxReferer("https://basemapstyles-api.arcgis.com/arcgis/rest/services/styles/v2/styles/arcgis/navigation", "https://osap.axiom-intelligence-systems.com") === "https://osap.axiom-intelligence-systems.com/", "the relay names OSAP's site to Esri");
+  ok(pxReferer("https://tile.openstreetmap.org/1/1/1.png", "https://osap.axiom-intelligence-systems.com") === null && pxReferer("https://arcgis.com.evil.example/x", "https://osap.axiom-intelligence-systems.com") === null && pxReferer("https://basemaps-api.arcgis.com/x", "http://127.0.0.1:8888") === null, "no address is named to any other host, or from a plain http copy");
   /* every OpenStreetMap source OSAP_OSM (assets/osap-osm.js) asks, Postpass first: else the LZ finder, power lines, cameras
      and the rest find nothing in protected mode */
   ok(pxAllowed("https://postpass.geofabrik.de/api/interpreter") && pxAllowed("https://maps.mail.ru/osm/tools/overpass/api/interpreter"), "Postpass and every Overpass server are relayed");
   ok(!pxAllowed("https://maps.mail.ru/other/"), "only the Overpass path of maps.mail.ru is relayed");
+  ok(pxAllowed("https://raw.githubusercontent.com/01shane89-jpg/AXIOM-APSAP/live-rad/rad.json") && pxAllowed("https://upload.wikimedia.org/wikipedia/commons/thumb/a/ab/x.jpg/320px-x.jpg") && pxAllowed("https://planetarycomputer.microsoft.com/api/stac/v1/search") && pxAllowed("https://cmr.earthdata.nasa.gov/search/granules.json"), "the live layers, craft photos and newest-imagery searches are relayed (16 Dec 2026 audit)");
   for (const u of ["http://tile.openstreetmap.org/1/1/1.png", "https://evil.example/?tile.openstreetmap.org", "https://tile.openstreetmap.org.evil.example/1/1/1.png",
     "https://tile.opentopomap.org.evil/1", "https://user:pw@tile.openstreetmap.org/1/1/1.png", "https://tile.openstreetmap.org:8443/1/1/1.png",
-    "https://s3.amazonaws.com/other-bucket/x", "https://ntfy.sh/topic", "https://nos.lol/", "https://huggingface.co/x", "javascript:alert(1)", "not a url"])
+    "https://s3.amazonaws.com/other-bucket/x", "https://raw.githubusercontent.com/someone/else/main/x.js", "https://planetarycomputer.microsoft.com/other", "https://ntfy.sh/topic", "https://nos.lol/", "https://huggingface.co/x", "javascript:alert(1)", "not a url"])
     ok(!pxAllowed(u), "not relayed: " + u);
 }
 

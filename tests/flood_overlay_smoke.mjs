@@ -59,7 +59,7 @@ await p.waitForTimeout(LIVE ? 12000 : 2500);
 const stats = await p.evaluate(() => {
   const out = {};
   for (const pane of ["fldpane", "fldhpane"]) {
-    const P = window.__asapMap.getPane(pane), cs = [...P.querySelectorAll("canvas")];
+    const P = document.querySelector("[data-stk].leaflet-" + pane + "-pane") || window.__asapMap.getPane(pane), cs = [...P.querySelectorAll("canvas")];
     const s = { tiles: cs.length, n: 0, clear: 0, red: 0, amber: 0, grey: 0, greyMaxA: 0, violet: 0, redHue: 0, cyan: 0, other: 0, z: +P.style.zIndex };
     for (const c of cs) {
       let d; try { d = c.getContext("2d").getImageData(0, 0, c.width, c.height).data; } catch (e) { continue; }

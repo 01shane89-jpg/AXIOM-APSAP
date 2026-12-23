@@ -51,14 +51,14 @@ const fail = (st) => Promise.resolve({ ok: false, status: st, json: () => Promis
 for (const bad of [() => fail(503), () => json({ error: "x" })]) {
   const { O, calls } = load((h) => h === "postpass.geofabrik.de" ? bad() : h === "overpass-api.de" ? json({ elements: [], remark: "runtime error: Query ran out of memory" }) : json({ elements: [{ type: "node", id: 1 }] }));
   const r = JSON.parse(JSON.stringify(await O.query({ sql: "SELECT 1", ql: "[out:json];" })));
-  assert.deepEqual([r.via, r.elements.length, calls.map((c) => c.host).join()], ["maps.mail.ru", 1, "postpass.geofabrik.de,overpass-api.de,maps.mail.ru"]);
+  assert.deepEqual([r.via, r.elements.length, calls.map((c) => c.host).join()], ["overpass.private.coffee", 1, "postpass.geofabrik.de,overpass-api.de,overpass.private.coffee"]);
   const h = O.health();
-  assert.equal(h["postpass.geofabrik.de"].fail, 1); assert.equal(h["overpass-api.de"].fail, 1); assert.equal(h["maps.mail.ru"].ok, 1);
+  assert.equal(h["postpass.geofabrik.de"].fail, 1); assert.equal(h["overpass-api.de"].fail, 1); assert.equal(h["overpass.private.coffee"].ok, 1);
   assert.deepEqual([...O.dark()].sort(), ["overpass-api.de", "postpass.geofabrik.de"]);
   // the failed Overpass server goes to the back next time
   calls.length = 0;
   await O.query({ ql: "[out:json];" });
-  assert.equal(calls[0].host, "maps.mail.ru");
+  assert.equal(calls[0].host, "overpass.private.coffee");
 }
 // ---------- everything busy: "busy"; everything down: the errors; aborted: AbortError ----------
 {

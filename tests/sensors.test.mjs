@@ -19,6 +19,7 @@ const rep = { kind: "drone", date: "2026-11-17T22:42", fp: FP, geo: { la: 26.16,
 ok(eligible(rep), "a drone strike pinned at a town is checked");
 ok(!eligible({ ...rep, kind: "talks" }) && !eligible({ ...rep, kind: "legal" }), "talks and court news are never checked");
 ok(!eligible({ ...rep, geo: { la: 26, lo: 50, p: "country" } }) && !eligible({ ...rep, geo: { la: 26, lo: 50, p: "province" } }), "a country or province pin is never checked");
+ok(!eligible({ ...rep, geo: { la: 26.57, lo: 56.25, p: "area", n: "Strait of Hormuz", r: 100 } }), "an unlocated report (names only a sea area or strait) is never paired with heat");
 ok(!eligible({ ...rep, fp: "x" }), "a report without a fingerprint is not checked");
 ok(!eligible({ ...rep, title: "Qatar condemns continued attacks on Bahrain" }) && !eligible({ ...rep, title: "Senator grills Navy secretary on cost of war" }) && eligible({ ...rep, title: "Drone strike hits radar site" }), "reaction headlines are not events");
 

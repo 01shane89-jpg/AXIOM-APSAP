@@ -9,7 +9,7 @@ import { tierOfPath, tierOfRoles, allows, TOOLS, PUSH, SETS, SETS_DEFAULT, PRICE
 import { seal, b64u } from "../tools/seal_lib.mjs";
 import { loadTierKey, openForTier } from "../tools/tier_open.mjs";
 import { applyPlan } from "../tools/stripe.mjs";
-import { isOwner, userRow, planOf, earlyAccess } from "../tools/owner.mjs";
+import { isOwner, userRow, planOf, earlyAccess, lastSignInOf, signInPatch } from "../tools/owner.mjs";
 import { TERMS_VERSION, termsAccepted, termsFromSignup, termsRecord } from "../tools/terms.mjs";
 
 let fails = 0;
@@ -37,6 +37,9 @@ ok(allows("full", "mid") && allows("mid", "free") && !allows("free", "mid") && !
 ok(SETS.flood === "free" && SETS.news === "free" && !SETS.border && SETS_DEFAULT === "mid", "data sets: News, Alerts, Flood and Hazards free, the rest Mid");
 ok(/US\$50 a year/.test(PRICES.mid) && /US\$100 a year/.test(PRICES.full), "the plans sheet shows Full at US$100 a year and Mid at US$50");
 ok(TOOLS.overlays === "mid" && TOOLS.mine === "full" && !TOOLS.today && !TOOLS.weather, "toolbar: Today and Weather free, Overlays Mid, My work Full");
+ok(TOOLS.rbuild === "full" && TOOLS.osir === "full" && rulesForPage().tools.rbuild === "full" && rulesForPage().tools.osir === "full", "the Report builder (SITREP) and OSIR are Full, and the page is told so");
+ok(["dive", "flight", "dzso", "survey", "sea", "lz", "terrain"].every((k) => TOOLS[k] === "full"), "every planning tool is Full (owner 23 Dec 2026)");
+ok(rulesForPage().menuHidden.length === 5 && rulesForPage().menuHidden.every((k) => TOOLS[k] === "full") && !["lz", "terrain", "medplan", "evac", "comms"].some((k) => rulesForPage().menuHidden.includes(k)), "five field tools are left out of the menus; landing zones, terrain, Med plan, Evac and Comms stay");
 ok(["route", "area", "point", "watch", "3d"].every((k) => TOOLS[k] === "mid") && ["medplan", "evac", "comms"].every((k) => TOOLS[k] === "full"), "Mid sees and maps; Med plan, Evac and Comms planning are Full");
 ok(PUSH.free === 0 && PUSH.mid === 0 && PUSH.full > 0, "push alerts are Full only");
 
@@ -84,13 +87,13 @@ const kp = await subtle.generateKey({ name: "ECDH", namedCurve: "P-256" }, true,
 const PUB = b64u(await subtle.exportKey("spki", kp.publicKey)), PRIV = b64u(await subtle.exportKey("pkcs8", kp.privateKey));
 const other = await subtle.generateKey({ name: "ECDH", namedCurve: "P-256" }, true, ["deriveBits"]);
 const OTHER = b64u(await subtle.exportKey("spki", other.publicKey));
-const key = await loadTierKey(PRIV, PUB);
+const key = await loadTierKey(PRIV);
 const plain = "window.OSAP_TEST=" + JSON.stringify({ a: "ข้อมูล", n: [1, 2, 3] }) + ";\n";
 const sealed = await seal(plain, [PUB], "data/infra/th/test.js");
 ok(dec(await openForTier(sealed, key)) === plain, "a file sealed for the tier key opens on the server, byte for byte");
 ok((await openForTier(await seal(plain, [OTHER], "x"), key)) === null, "a file sealed only for another key (the owner's hidden areas) is not opened");
 ok((await openForTier(plain, key)) === null, "a plain file is left as it is");
-ok((await loadTierKey("", PUB)) === null, "no key set: nothing is opened");
+ok((await loadTierKey("")) === null, "no key set: nothing is opened");
 
 /* ---------- the plan role a payment sets (Stripe's webhook reads the event: tests/stripe.test.mjs) ---------- */
 const p1 = { uid: "user-1", tier: "mid", subscription: "sub_1", status: "active", at: "2026-10-17T03:00:00Z" };
@@ -122,7 +125,7 @@ const srv = http.createServer((q, s) => {
 });
 await new Promise((r) => srv.listen(0, r));
 const BASE = "http://127.0.0.1:" + srv.address().port;
-const env = { OSAP_DATA_ORIGIN: BASE + "/AXIOM-APSAP", OSAP_TIER_KEY: PRIV, OSAP_TIER_PUB: PUB, OSAP_EARLY_ACCESS: "off" }; // early access (tools/owner.mjs) off: these checks are about the paid plans
+const env = { OSAP_DATA_ORIGIN: BASE + "/AXIOM-APSAP", OSAP_TIER_KEY: PRIV, OSAP_EARLY_ACCESS: "off" }; // early access (tools/owner.mjs) off: these checks are about the paid plans
 globalThis.Netlify = { env: { get: (k) => env[k] } };
 const gate = (await import("../netlify/edge-functions/osap-data.js")).default;
 const ask = (p, tok) => gate(new Request(BASE + p, { headers: tok ? { cookie: "a=b; nf_jwt=" + tok } : {} }));
@@ -134,6 +137,10 @@ r = await ask("/data/infra/th/power.js");
 ok(r.status === 401, "signed out: Mid data is refused with 401");
 r = await ask("/data/infra/th/power.js", "tok-free");
 ok(r.status === 402, "Free plan: Mid data is refused");
+// one full trail a day (tools/trail_day.mjs): Free gets that one file; every country's trails, coverage and ledgers are refused
+ok((await ask("/data/live/trail-day.js", "tok-free")) === undefined, "Free plan: the day's one trail goes on to the plain proxy");
+ok((await ask("/data/live/trail-day.js")).status === 401, "signed out: the day's trail is refused with 401");
+for (const p of ["threads/us.js", "threads/rs.js", "stories/ww.js", "ledger/us.js"]) ok((await ask("/data/live/" + p, "tok-free")).status === 402, "Free plan: data/live/" + p + " is still refused");
 r = await ask("/data/infra/th/power.js", "forged.jwt.token");
 ok(r.status === 401, "a token Identity does not accept is treated as signed out");
 r = await ask("/data/infra/th/power.js", "tok-mid");
@@ -151,10 +158,10 @@ ok(r && r.status === 400, "a path that climbs out of data/ is refused");
 
 /* ---------- the owner's Users list ---------- */
 ok(isOwner({ email: "a@x", app_metadata: { roles: ["owner"] } }, ""), "the owner role makes an account the owner");
-ok(isOwner({ email: "Shane@X", confirmed_at: "2026-10-18T00:00:00Z", app_metadata: {} }, "x@y, shane@x"), "a confirmed email in OSAP_OWNERS is the owner");
-ok(!isOwner({ email: "shane@x", app_metadata: {} }, "shane@x"), "an unconfirmed email in OSAP_OWNERS is not (anyone can sign up with any email)");
-ok(!isOwner({ email: "b@x", confirmed_at: "x", app_metadata: { roles: ["full"] } }, "shane@x") && !isOwner(null, "shane@x"), "everyone else is not the owner");
-ok(planOf({ email: "Shane@X", confirmed_at: "2026-10-18T00:00:00Z", app_metadata: { roles: [] } }, "shane@x", tierOfRoles) === "full", "the owner set by OSAP_OWNERS has Full, with no paid role");
+ok(isOwner({ email: "owner@X", confirmed_at: "2026-10-18T00:00:00Z", app_metadata: {} }, "x@y, owner@x"), "a confirmed email in OSAP_OWNERS is the owner");
+ok(!isOwner({ email: "owner@x", app_metadata: {} }, "owner@x"), "an unconfirmed email in OSAP_OWNERS is not (anyone can sign up with any email)");
+ok(!isOwner({ email: "b@x", confirmed_at: "x", app_metadata: { roles: ["full"] } }, "owner@x") && !isOwner(null, "owner@x"), "everyone else is not the owner");
+ok(planOf({ email: "owner@X", confirmed_at: "2026-10-18T00:00:00Z", app_metadata: { roles: [] } }, "owner@x", tierOfRoles) === "full", "the owner set by OSAP_OWNERS has Full, with no paid role");
 {
   const E = (o) => (k) => o[k];
   ok(earlyAccess(E({})) && earlyAccess(E({ OSAP_EARLY_ACCESS: "on" })), "early access: on until OSAP_EARLY_ACCESS=off");
@@ -165,8 +172,8 @@ ok(planOf({ email: "Shane@X", confirmed_at: "2026-10-18T00:00:00Z", app_metadata
   ok(planOf(null, "", tierOfRoles, true) === "free", "early access: signed out stays Free (the gate still asks for an account)");
   ok(userRow(free, tierOfRoles, "").tier === "free", "early access: the owner's Users list shows each account's own plan");
 }
-ok(planOf({ email: "a@x", app_metadata: { roles: ["owner"] } }, "", tierOfRoles) === "full" && planOf({ email: "b@x", confirmed_at: "x", app_metadata: { roles: ["mid"] } }, "shane@x", tierOfRoles) === "mid" && planOf(null, "shane@x", tierOfRoles) === "free", "everyone else has what their roles give");
-ok(userRow({ email: "shane@x", confirmedAt: "x", appMetadata: { roles: [] } }, tierOfRoles, "shane@x").tier === "full" && userRow({ email: "shane@x", confirmedAt: "x", appMetadata: { roles: [] } }, tierOfRoles, "shane@x").owner, "the Users list shows the OSAP_OWNERS owner as owner on Full");
+ok(planOf({ email: "a@x", app_metadata: { roles: ["owner"] } }, "", tierOfRoles) === "full" && planOf({ email: "b@x", confirmed_at: "x", app_metadata: { roles: ["mid"] } }, "owner@x", tierOfRoles) === "mid" && planOf(null, "owner@x", tierOfRoles) === "free", "everyone else has what their roles give");
+ok(userRow({ email: "owner@x", confirmedAt: "x", appMetadata: { roles: [] } }, tierOfRoles, "owner@x").tier === "full" && userRow({ email: "owner@x", confirmedAt: "x", appMetadata: { roles: [] } }, tierOfRoles, "owner@x").owner, "the Users list shows the OSAP_OWNERS owner as owner on Full");
 ok(userRow({ email: "t@x", confirmedAt: "x", appMetadata: { roles: [], osap_seat: { team: "T1", until: "2999-01-01T00:00:00Z" } } }, tierOfRoles, "").team === true && userRow({ email: "t@x", confirmedAt: "x", appMetadata: { roles: [], osap_seat: { team: "T1", until: "2000-01-01T00:00:00Z" } } }, tierOfRoles, "").team === false, "the Users list marks an open team seat as Team, and a lapsed one not");
 /* ---------- the Terms (tools/terms.mjs): a ticked box, recorded by the server ---------- */
 ok(termsAccepted({ app_metadata: {} }) === null && termsAccepted(null) === null, "no record: not agreed");
@@ -180,6 +187,16 @@ const row = userRow({ id: "u1", email: "b@x", createdAt: "2026-10-01T00:00:00Z",
   appMetadata: { roles: ["mid"], osap_seen: "2026-10-18T02:00:00Z", osap_plan: { sub: "sub_1" } }, userMetadata: { full_name: "B" } }, tierOfRoles);
 ok(JSON.stringify(Object.keys(row).sort()) === '["confirmed","email","joined","lastSeen","lastSignIn","owner","team","terms","tier"]' && row.tier === "mid" && row.team === false && row.terms === null && row.lastSeen === "2026-10-18T02:00:00Z",
   "a Users row holds only email, times, plan, the team-seat mark, the Terms date and the owner mark (no ids, names or payment details)");
+// last sign-in: Identity never saves last_sign_in_at, so OSAP's own osap_signin is used; empty stays null ("not recorded")
+ok(lastSignInOf({ appMetadata: { osap_signin: "2026-12-13T04:00:00.000Z" } }) === "2026-12-13T04:00:00.000Z" && lastSignInOf({ app_metadata: {} }) === null && lastSignInOf({}) === null,
+  "last sign-in comes from OSAP's own record, and is null when nothing was kept");
+ok(lastSignInOf({ lastSignInAt: "2026-12-01T00:00:00Z", appMetadata: { osap_signin: "2026-12-13T04:00:00.000Z" } }) === "2026-12-13T04:00:00.000Z" && lastSignInOf({ last_sign_in_at: "2026-12-14T00:00:00Z", app_metadata: { osap_signin: "2026-12-13T04:00:00.000Z" } }) === "2026-12-14T00:00:00Z" && lastSignInOf({ appMetadata: { osap_signin: "junk" } }) === null,
+  "the newer of Identity's time and OSAP's is shown; a value that is not a time is ignored");
+ok(userRow({ email: "s@x", appMetadata: { roles: [], osap_signin: "2026-12-13T04:00:00.000Z" } }, tierOfRoles, "").lastSignIn === "2026-12-13T04:00:00.000Z" && userRow({ email: "n@x", appMetadata: { roles: [] } }, tierOfRoles, "").lastSignIn === null,
+  "the Users row shows OSAP's recorded sign-in");
+const NOW = Date.parse("2026-12-13T04:00:00Z");
+ok(JSON.stringify(signInPatch({}, NOW)) === '{"osap_signin":"2026-12-13T04:00:00.000Z"}' && signInPatch({ osap_signin: "2026-12-13T03:59:30.000Z" }, NOW) === null && !!signInPatch({ osap_signin: "2026-12-13T03:58:00.000Z" }, NOW) && !!signInPatch(null, NOW),
+  "a reported sign-in writes only the time, at most once a minute");
 const list = (await import("../netlify/functions/osap-users.mjs")).default;
 const askList = (tok) => list(new Request(BASE + "/api/osap-users", { headers: tok ? { authorization: "Bearer " + tok } : {} }));
 ok((await askList()).status === 401 && (await askList("forged")).status === 401, "Users list: signed out or a forged token gets 401");
@@ -190,22 +207,30 @@ srv.close();
 {
   const C = await import("../tools/codes.mjs"), { memoryStore } = await import("./codes_store.mjs");
   const st = memoryStore(), now = Date.parse("2026-10-18T12:00:00Z");
-  const { code, rec } = await C.makeCode(st, { note: "Tester A", until: "2026-12-31" }, now);
+  const { code, rec } = await C.makeCode(st, { note: "Tester A", until: "2026-12-31" }, { uid: "u1", email: "a@x" }, now);
   ok(/^OSAP-[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}$/.test(code), "a code looks like OSAP-XXXX-XXXX-XXXX, without 0, O, 1 or I: " + code);
   ok(!JSON.stringify([...st.m]).includes(code.slice(5)) && !JSON.stringify([...st.m]).includes(C.normalise(code)), "the store holds only the code's hash, never the code");
   ok(rec.until === "2026-12-31T23:59:59.000Z" && rec.last4 === code.slice(-4), "the end date is the end of that day, Zulu");
+  let other = null; try { await C.redeemCode(st, code, { id: "u9", email: "a@x" }, now); } catch (e) { other = e.message; }
   const used = await C.redeemCode(st, code.toLowerCase().replace(/-/g, " "), { id: "u1", email: "a@x" }, now);
   ok(used.usedBy.uid === "u1", "a code works typed in lower case with spaces");
   let again = null; try { await C.redeemCode(st, code, { id: "u2", email: "b@x" }, now); } catch (e) { again = e.message; }
   let fake = null; try { await C.redeemCode(st, "OSAP-AAAA-BBBB-CCCC", { id: "u2" }, now); } catch (e) { fake = e.message; }
   ok(again && again === fake, "a used code and a made-up code get the same answer: " + again);
-  const two = await C.makeCode(st, { note: "race" }, now);
-  const race = await Promise.allSettled([C.redeemCode(st, two.code, { id: "u3" }, now), C.redeemCode(st, two.code, { id: "u4" }, now)]);
+  ok(other === again, "a code for one account does not work for another account, even one that gives the same email");
+  let none = null; try { await C.makeCode(st, { note: "no account" }, null, now); } catch (e) { none = e.message; }
+  ok(/Pick the account/.test(none || ""), "a code cannot be made without picking an account");
+  const legacy = C.newCode(), lid = await C.codeId(legacy);
+  await st.setJSON(lid, { id: lid, note: "before the lock", last4: legacy.slice(-4), made: "2026-10-18T00:00:00.000Z", until: null, usedBy: null, usedAt: null, off: false });
+  ok((await C.redeemCode(st, legacy, { id: "u7", email: "f@x" }, now)).usedBy.uid === "u7", "a code made before the lock still works once, for the first account");
+  await st.delete(lid);
+  const two = await C.makeCode(st, { note: "race" }, { uid: "u3", email: "c@x" }, now);
+  const race = await Promise.allSettled([C.redeemCode(st, two.code, { id: "u3" }, now), C.redeemCode(st, two.code, { id: "u3" }, now)]);
   ok(race.filter((r) => r.status === "fulfilled").length === 1, "two people using the same code at once: only one gets it");
-  const late = await C.makeCode(st, { until: "2026-10-20" }, now);
+  const late = await C.makeCode(st, { until: "2026-10-20" }, { uid: "u5", email: "d@x" }, now);
   let ended = null; try { await C.redeemCode(st, late.code, { id: "u5" }, Date.parse("2026-10-21T00:00:00Z")); } catch (e) { ended = e.message; }
   ok(ended === again, "a code past its end date does not work");
-  const off = await C.makeCode(st, {}, now); await C.revokeCode(st, off.rec.id);
+  const off = await C.makeCode(st, {}, { uid: "u6", email: "e@x" }, now); await C.revokeCode(st, off.rec.id);
   let offd = null; try { await C.redeemCode(st, off.code, { id: "u6" }, now); } catch (e) { offd = e.message; }
   ok(offd === again, "a code turned off does not work");
   let past = null; try { C.endOf("2026-10-01", now); } catch (e) { past = e.message; }
@@ -228,5 +253,11 @@ ok(html.includes("if(/\\.github\\.io$/.test(location.hostname)&&!(window.OSAP_CA
 ok(tierJs.includes('+ "from=pages" +'), "osap-tier.js marks the move too, so the Netlify site can say to add the home-screen icon again");
 ok(/const FRESH = \[[^\]]*osap-tier\\\.js/.test(sw), "sw.js asks the network first for the sign-in code, so an email link never runs an old copy");
 
+ok(/markSignIn\(\); return signedIn\("Signed in\."\)/.test(tierJs) && /keep\(u\); markSignIn\(\)/.test(tierJs) && /if \(!keep\(t\)\) throw new Error\("no token"\);\s*markSignIn\(\);/.test(tierJs),
+  "osap-tier.js marks a sign-in after a password, a new account and an email link");
+ok(!/grant_type: "refresh_token"[^\n]*markSignIn/.test(tierJs) && (tierJs.match(/markSignIn\(\)/g) || []).length === 4,
+  "a token renewal never marks a sign-in (one definition, three callers)");
+ok(/function fmtSignIn\(t\) \{ return t \? fmt\(t\) : "not recorded"; \}/.test(tierJs) && /fmtSignIn\(r\.lastSignIn\)/.test(tierJs) && /fmtSignIn\(a\.lastSignIn\)/.test(tierJs),
+  "Users and support lookup say \"not recorded\", not \"never\", for a sign-in OSAP has no record of");
 console.log(fails ? fails + " FAILED" : "all passed");
 process.exit(fails ? 1 : 0);

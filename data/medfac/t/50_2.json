@@ -100,7 +100,6 @@
 ["n1483514763",50.33077,3.46013,"fr",{"aeroway":"helipad"}],
 ["n1637604220",50.75462,3.86357,"be",{"name":"Geraardsbergen Overboelare","operator":"Zweefvliegclub Phoenix","aeroway":"aerodrome","icao":"EBGG","wikidata":"Q16896290"}],
 ["n1716009144",51.25543,3.89101,"nl",{"name":"Zweefvliegveld Axel","contact:website":"https://www.ezac.nl","aeroway":"aerodrome","aerodrome:type":"gliding"}],
-["n1724006039",51.6564,3.92835,"nl",{"name":"Admiraal De Ruyter Ziekenhuis","amenity":"hospital","healthcare":"hospital","emergency":"no","website":"https://www.adrz.nl/","addr:housenumber":"2","addr:street":"Koning Gustaafweg","addr:city":"Zierikzee","addr:postcode":"4301NP"}],
 ["n2060740021",50.44791,3.42505,"fr",{"name":"Clinique psychiatrique","amenity":"hospital","healthcare":"hospital","emergency":"no"}],
 ["n2107160457",50.53302,2.80773,"fr",{"name":"Centre Hospitalier La Bassée","amenity":"hospital","healthcare":"hospital"}],
 ["n2111320571",50.73622,3.73755,"be",{"name":"Clinique Leroy","amenity":"clinic","website":"https://www.cliniqueleroy.com/","addr:housenumber":"1","addr:street":"Place"}],

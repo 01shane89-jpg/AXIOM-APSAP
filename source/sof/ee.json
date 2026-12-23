@@ -30,12 +30,12 @@
    "src": "https://www.wikidata.org/entity/Q5369970",
    "srcname": "Wikidata",
    "coord_basis": "OpenStreetMap node/10633411728",
-   "fp": "37797176f6a7b5f92d2a77e15495476a983114b3cb521aaff3db266dfd99260d",
+   "fp": "8f2867e419dddb4f39b8f81bb0ecb93d1e611a19bee0fbad6bf87884e407043d",
    "phone": "(372) 668-8100",
    "phone_after_hours": "+372 668-8100",
    "phone_src": "https://ee.usembassy.gov/",
    "phone_srcname": "the post's own website",
-   "phone_asof": "2026-11-26"
+   "phone_asof": "2026-12-09"
   }
  ],
  "airports": [
@@ -518,6 +518,27 @@
  ],
  "crossings": [
   {
+   "id": "sof:ee:xing:node-255121569",
+   "name": "Šumilkino",
+   "local_name": "МАПП «Шумилкино»",
+   "hours": null,
+   "modes": [
+    "car",
+    "motorcycle",
+    "bicycle"
+   ],
+   "access_note": null,
+   "operator": null,
+   "lat": 57.644866,
+   "lon": 27.387335,
+   "prec": "exact",
+   "coord_basis": "OpenStreetMap",
+   "src": "https://www.openstreetmap.org/node/255121569",
+   "srcname": "OpenStreetMap (ODbL), barrier=border_control",
+   "asof": "2026-12-09",
+   "fp": "5e76535dc2bc4d122d1ec8fa714c02d7d9518cd219e5c039dfbc6452d1076108"
+  },
+  {
    "id": "sof:ee:xing:node-4928452186",
    "name": "Шумилкино (TIR)",
    "local_name": null,
@@ -531,61 +552,8 @@
    "coord_basis": "OpenStreetMap",
    "src": "https://www.openstreetmap.org/node/4928452186",
    "srcname": "OpenStreetMap (ODbL), barrier=border_control",
-   "asof": "2026-11-26",
-   "fp": "d28289a2837c310511ff5a78eea1a0b78d605e260328bc802e4733725e803edb"
-  },
-  {
-   "id": "sof:ee:xing:relation-10361621",
-   "name": "Koidula border checkpoint",
-   "local_name": "Koidula",
-   "hours": "24/7",
-   "modes": null,
-   "access_note": null,
-   "operator": null,
-   "lat": 57.835529,
-   "lon": 27.595506,
-   "prec": "exact",
-   "coord_basis": "OpenStreetMap",
-   "src": "https://www.openstreetmap.org/relation/10361621",
-   "srcname": "OpenStreetMap (ODbL), barrier=border_control",
-   "asof": "2026-11-26",
-   "fp": "4f77d60ea1c1c8118c5837cff7f7366dbc1bb0c25d39291222092929bb021d0b"
-  },
-  {
-   "id": "sof:ee:xing:relation-10361622",
-   "name": "Kunichina Gora border checkpoint",
-   "local_name": "МАПП «Куничина Гора»",
-   "hours": "24/7",
-   "modes": null,
-   "access_note": null,
-   "operator": null,
-   "lat": 57.832627,
-   "lon": 27.595904,
-   "prec": "exact",
-   "coord_basis": "OpenStreetMap",
-   "src": "https://www.openstreetmap.org/relation/10361622",
-   "srcname": "OpenStreetMap (ODbL), barrier=border_control",
-   "asof": "2026-11-26",
-   "fp": "ecad1d53760dd436c0f4f78022c81763b674f14916a12ffbe6a881a834df8e72"
-  },
-  {
-   "id": "sof:ee:xing:relation-10361707",
-   "name": "Shumilkino Road Border Crossing",
-   "local_name": "МАПП Шумилкино",
-   "hours": "24/7",
-   "modes": [
-    "bicycle"
-   ],
-   "access_note": null,
-   "operator": null,
-   "lat": 57.644612,
-   "lon": 27.38567,
-   "prec": "exact",
-   "coord_basis": "OpenStreetMap",
-   "src": "https://www.openstreetmap.org/relation/10361707",
-   "srcname": "OpenStreetMap (ODbL), barrier=border_control",
-   "asof": "2026-11-26",
-   "fp": "87c9cf3a20aff753e7132dd6004ab777fdd3fb4e6a06ca01a7fba5b098985d02"
+   "asof": "2026-12-09",
+   "fp": "11684e369689c91610db67778c01b39cf3bd792a7753cdadb3d01751afca1d06"
   },
   {
    "id": "sof:ee:xing:way-1309223660",
@@ -603,32 +571,30 @@
    "coord_basis": "OpenStreetMap",
    "src": "https://www.openstreetmap.org/way/1309223660",
    "srcname": "OpenStreetMap (ODbL), barrier=border_control",
-   "asof": "2026-11-26",
-   "fp": "15c4dbcbb4faf948bd9c474bd87aaa7ed303d7b8496c21e4e431e61e3b1fbee3"
+   "asof": "2026-12-09",
+   "fp": "3a2e8c00bcb72c7c42ec31a3b092290805fa53bad1149bcb9f4fe8066dde8dc8"
   },
   {
-   "id": "sof:ee:xing:way-495683897",
-   "name": "Luhamaa",
-   "local_name": null,
-   "hours": "24/7",
-   "modes": [
-    "bicycle"
-   ],
+   "id": "sof:ee:xing:way-358594957",
+   "name": "Kunichina Gora border checkpoint",
+   "local_name": "МАПП «Куничина Гора»",
+   "hours": null,
+   "modes": null,
    "access_note": null,
    "operator": null,
-   "lat": 57.642319,
-   "lon": 27.375169,
+   "lat": 57.832389,
+   "lon": 27.596757,
    "prec": "exact",
    "coord_basis": "OpenStreetMap",
-   "src": "https://www.openstreetmap.org/way/495683897",
+   "src": "https://www.openstreetmap.org/way/358594957",
    "srcname": "OpenStreetMap (ODbL), barrier=border_control",
-   "asof": "2026-11-26",
-   "fp": "fb557e3b4ffbf80767c0bd169808d5d2e7949b41c240a35d524bbcdf5ce1d680"
+   "asof": "2026-12-09",
+   "fp": "2850c208f34423884cd37d5b3416d8a0acd8c8df51dc6acea11023eeb88c643b"
   }
  ],
  "evac_sources": {
   "posts": "Researched list, filled from OpenStreetMap office=diplomatic country=US (ODbL); phone numbers as published on each post's own website, else as tagged in OpenStreetMap",
   "crossings": "OpenStreetMap barrier=border_control (ODbL), one point per crossing"
  },
- "evac_asof": "2026-11-26"
+ "evac_asof": "2026-12-09"
 }

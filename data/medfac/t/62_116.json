@@ -2,8 +2,8 @@
 ["n5882299773",62.38255,117.02138,"ru",{"aeroway":"aerodrome"}],
 ["n6903906621",62.15633,117.65359,"ru",{"name":"Центральная районная поликлиника","amenity":"clinic","healthcare":"clinic"}],
 ["w1290401824",62.47689,117.53826,"ru",{"aeroway":"aerodrome"}],
-["w1543031856",62.18618,116.77232,"ru",{"name":"Тойбохойская сельская участковая больница","amenity":"hospital","healthcare":"hospital"}],
+["w1543031856",62.18618,116.77238,"ru",{"name":"Тойбохойская сельская участковая больница","amenity":"hospital","healthcare":"hospital"}],
 ["w161961702",62.48341,117.50142,"ru",{"amenity":"hospital"}],
-["w161963682",62.1857,117.63542,"ru",{"name":"Аэродром Сунтар","name:en":"Suntar Airport","operator":"Russian Air Force","aeroway":"aerodrome","icao":"UENS","iata":"SUY","aerodrome:type":"military","wikidata":"Q7641676"}],
-["w738249916",62.16547,117.67827,"ru",{"amenity":"hospital","healthcare":"hospital"}],
+["w161963682",62.18569,117.63563,"ru",{"name":"Аэродром Сунтар","name:en":"Suntar Airport","operator":"Russian Air Force","aeroway":"aerodrome","icao":"UENS","iata":"SUY","aerodrome:type":"military","wikidata":"Q7641676"}],
+["w738249916",62.16548,117.67825,"ru",{"amenity":"hospital","healthcare":"hospital"}],
 ["w936929264",62.36911,116.64512,"ru",{"name":"Больница","amenity":"hospital","healthcare":"hospital"}]]

@@ -1,4 +1,4 @@
-/* AXIOM OSAP · Bills in Congress (Shane 2026-11-27, "So now OSAP can track all the bills going through congress?" ... "Yes add
+/* AXIOM OSAP · Bills in Congress (owner 2026-11-27, "So now OSAP can track all the bills going through congress?" ... "Yes add
    it"). Every bill and resolution of the current U.S. Congress, found by number, name or initials, with the steps it has taken.
    Data: the Library of Congress bill status files on govinfo (U.S. Government work, keyless), read every two hours by
    tools/refresh_congress.mjs into data/live/congress/<congress>/:
@@ -97,7 +97,7 @@
     if (/conres$/.test(type)) return [["Introduced", true], ["Committee", r >= 1], ["Passed the " + H, mine], ["Passed the " + O, other]];
     return [["Introduced", true], ["Committee", r >= 1], ["Passed the " + H, mine], ["Passed the " + O, other], ["To the President", r >= 5], ["Law", stage === "law"]];
   }
-  /* ---------- the money trail (Shane 2026-11-28, "Also have a trail of beneficiaries from such a bill") ----------
+  /* ---------- the money trail (owner 2026-11-28, "Also have a trail of beneficiaries from such a bill") ----------
      Linked public records only, never cause: lobbying reports that name the bill (data/live/congress/<congress>/lobby.json,
      tools/refresh_billlobby.mjs) and committee money to its sponsor and cosponsors this cycle (data/live/congress/money.json,
      tools/refresh_billmoney.mjs). Organizations only: no lobbyist and no individual donor is ever named. Every member is shown
@@ -243,7 +243,7 @@
       "</dl>" +
       "<h4>Steps so far</h4>" + (steps.length ? '<ol class="bil-steps">' + steps.map(function (s) { return '<li><span class="bil-d">' + esc(s[0]) + "</span> " + esc(s[1]) + "</li>"; }).join("") + "</ol>" : "<p>No steps yet.</p>") +
       trail(b) +
-      '<p class="bil-btns"><a class="bil-b" href="' + esc(b.u) + '" target="_blank" rel="noopener">Open on Congress.gov</a><a class="bil-b" href="' + esc(b.u) + '/text" target="_blank" rel="noopener">Read the text</a></p>';
+      '<p class="bil-btns"><a class="bil-b" href="' + esc(b.u) + '" target="_blank" rel="noopener noreferrer">Open on Congress.gov</a><a class="bil-b" href="' + esc(b.u) + '/text" target="_blank" rel="noopener noreferrer">Read the text</a></p>';
   }
   /* the money trail on a card: subjects always; lobbying and committee money after one tap */
   function trail(b) {
@@ -264,18 +264,18 @@
       '<ul class="bil-tr">' + L.rows.map(function (r) {
         return "<li><b>" + esc(r.client) + "</b>" + (r.firm && r.firm !== r.client ? ", through " + esc(r.firm) : r.firm ? " (in-house)" : "") +
           '<span class="bil-trm">' + esc(r.when) + (r.amt != null ? " · " + usd(r.amt) + " for the whole report" : " · under the reporting threshold") +
-          ' · <a href="' + esc(r.url) + '" target="_blank" rel="noopener">The report</a></span></li>';
+          ' · <a href="' + esc(r.url) + '" target="_blank" rel="noopener noreferrer">The report</a></span></li>';
       }).join("") + "</ul>" +
       '<p class="bil-off">A report\'s amount covers every issue on it that quarter, not this bill alone, and a report does not say whether the lobbying was for or against. Lobbyists\' own names are left out.</p>';
     h += "<h5>Committee money to its sponsor and cosponsors" + (M.cycle ? ", " + (M.cycle - 1) + "-" + String(M.cycle).slice(2) : "") + "</h5>";
     if (M.sponsor) {
       var p = M.sponsor;
       h += '<p><b>Sponsor: ' + esc(p.nm) + "</b> (" + esc(p.tag) + ") received " + usd(p.total) + " from " + p.nc + " committee" + (p.nc === 1 ? "" : "s") + " this cycle." +
-        (p.url ? ' <a href="' + esc(p.url) + '" target="_blank" rel="noopener">On FEC.gov</a>' : "") + "</p>" +
+        (p.url ? ' <a href="' + esc(p.url) + '" target="_blank" rel="noopener noreferrer">On FEC.gov</a>' : "") + "</p>" +
         (p.top.length ? '<ul class="bil-tr">' + p.top.map(function (t) { return "<li><b>" + esc(t.nm) + "</b>" + (t.org && t.org !== t.nm ? ", of " + esc(t.org) : "") + '<span class="bil-trm">' + esc(t.kind) + " · " + usd(t.amt) + "</span></li>"; }).join("") + "</ul>" : "");
     } else h += '<p class="bil-off">' + (M.noSponsor ? "The sponsor has no committee money on file this cycle." : "This bill's record does not carry the members' ids yet, so their committee money cannot be matched. It arrives with the next bill status update.") + "</p>";
     if (M.cos.length) h += '<p class="bil-cos-h">' + M.cos.length + " current cosponsor" + (M.cos.length === 1 ? "" : "s") + ", committee money received this cycle:</p>" +
-      '<ul class="bil-cos">' + M.cos.map(function (c) { return "<li>" + (c.url ? '<a href="' + esc(c.url) + '" target="_blank" rel="noopener">' + esc(c.nm) + "</a>" : esc(c.nm)) + " (" + esc(c.tag) + ") " + usd(c.total) + "</li>"; }).join("") + "</ul>";
+      '<ul class="bil-cos">' + M.cos.map(function (c) { return "<li>" + (c.url ? '<a href="' + esc(c.url) + '" target="_blank" rel="noopener noreferrer">' + esc(c.nm) + "</a>" : esc(c.nm)) + " (" + esc(c.tag) + ") " + usd(c.total) + "</li>"; }).join("") + "</ul>";
     if (M.miss) h += '<p class="bil-off">' + M.miss + " cosponsor" + (M.miss === 1 ? " has" : "s have") + " no committee money on file this cycle.</p>";
     return h + '<p class="bil-off">Direct gifts from PACs, party and other committees, from FEC filings. They are not tied to this or any bill, and money from individual people is not included.</p>';
   }

@@ -15,7 +15,6 @@
 ["n14127789581",49.47787,4.57927,"fr",{"name":"Cabinet infirmier","amenity":"clinic","healthcare":"clinic","phone":"+33 3 24 71 84 34","addr:housenumber":"33","addr:street":"Place Charlemagne"}],
 ["n150670306",49.2249,5.67768,"fr",{"name":"3ème Régiment d'hélicoptères de combat","aeroway":"helipad","military":"airfield"}],
 ["n4165251397",49.13123,4.52839,"fr",{"name":"Maison de Santé","amenity":"clinic","healthcare":"clinic"}],
-["n5001871150",49.50846,5.93491,"lu",{"name":"Ketterhill","amenity":"clinic","phone":"+3524882881","website":"https://www.ketterthill.lu/","opening_hours":"Mo-Fr 06:30-10:30"}],
 ["n5068658040",48.71459,4.59271,"fr",{"amenity":"clinic","healthcare":"clinic"}],
 ["n5619630577",48.72877,4.59097,"fr",{"name":"Luce DELCOURT","amenity":"clinic","healthcare":"clinic"}],
 ["n5725910001",48.97374,5.51096,"fr",{"name":"Maison de Santé","amenity":"clinic","healthcare":"clinic","healthcare:speciality":"general;kinesitherapy","website":"https://www.lacroixsurmeuse.fr/la-sante-commune-de-lacroix-sur-meuse","addr:housenumber":"7BIS","addr:street":"Rue des Bôts"}],

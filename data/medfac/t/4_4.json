@@ -36,7 +36,6 @@
 ["n9418754854",5.53096,5.74015,"ng",{"name":"Romee Eye Clinic","amenity":"clinic"}],
 ["r11160458",5.61793,5.18671,"ng",{"name":"Escravos Airport","aeroway":"aerodrome","icao":"DNES","wikidata":"Q18353981"}],
 ["r18943304",5.35505,5.35036,"ng",{"name":"Forcados Terminal Airport","aeroway":"aerodrome","icao":"DNFD"}],
-["w1014086801",5.52805,5.75957,"ng",{"amenity":"hospital","healthcare":"hospital"}],
 ["w1151595864",5.51822,5.7343,"ng",{"name":"Central Hospital Warri","amenity":"hospital","healthcare":"hospital","emergency":"yes","operator":"Warri South LGA","operator:type":"government","addr:street":"Mabiaku Road","addr:city":"Warri","addr:postcode":"320242","wikidata":"Q574593"}],
 ["w1184338064",4.69219,5.57383,"ng",{"amenity":"hospital","healthcare":"hospital"}],
 ["w1184338065",4.69253,5.57374,"ng",{"amenity":"hospital","healthcare":"hospital"}],

@@ -14,6 +14,7 @@
 <script src="assets/osap-tier.js"></script>
 <script src="assets/osap-datagate.js"></script>
 <script src="assets/osap-press.js"></script>
+<script src="assets/osap-hold.js"></script>
 <script src="assets/vendor/leaflet-1.9.4.js"></script>
 <script src="assets/osap-symbols.js"></script>
 <script src="assets/osap-boolq.js"></script>
@@ -41,6 +42,7 @@
 <script src="assets/osap-team-activity.js"></script>
 <script src="assets/osap-usage.js"></script>
 <script src="assets/osap-health.js"></script>
+<script src="assets/osap-clock.js"></script>
 <script src="assets/osap-ds-review.js"></script>
 <script src="assets/osap-heat.js"></script>
 <script src="assets/osap-sides.js"></script>
@@ -72,7 +74,7 @@
 <script src="assets/osap-tools.js"></script>
 <script src="assets/osap-drones.js"></script>
 <script src="assets/osap-traffic.js"></script>
-<script src="assets/osap-airdark.js"></script>
+<script>OSAP_LOCKED_TAG("assets/osap-airdark.js")</script>
 
 # loading cover and the per-country data loader
 <div id="osap-boot"
@@ -103,6 +105,7 @@ window.TSAP.areaApi
 
 # tidy screen: one view chooser (Overlays), one country picker, Reports/Settings menus (claude/ui-cleanup)
 <script src="assets/osap-tidy.js"></script>
+<script src="assets/osap-cpick.js"></script>
 <script src="assets/osap-install.js"></script>
 <script src="assets/osap-findall.js"></script>
 <script src="assets/osap-reviews.js"></script>
@@ -182,8 +185,8 @@ data-ev-tlr="1"
 # Population density overlay in Map overlays (claude/population-density)
 <script src="assets/osap-pop.js"></script>
 <script src="assets/osap-sat.js"></script>
-<script src="assets/osap-planes-lib.js"></script>
-<script src="assets/osap-satplanes.js"></script>
+<script>OSAP_LOCKED_TAG("assets/osap-planes-lib.js")</script>
+<script>OSAP_LOCKED_TAG("assets/osap-satplanes.js")</script>
 <script src="assets/osap-satradar.js"></script>
 <script src="assets/osap-newimg.js"></script>
 <script src="assets/osap-plumes.js"></script>
@@ -215,22 +218,24 @@ data-ev-tlr="1"
 <script src="assets/osap-guide.js"></script>
 # tips, the tour and "Show me in the app": Settings > Show tips / Take the tour (claude/tips-and-tour)
 <script src="assets/osap-tips.js"></script>
+# help chat: answers from the user guide, buttons only open and point (assets/osap-help.js, netlify/functions/osap-help.mjs)
+<script src="assets/osap-help.js"></script>
 <script src="assets/osap-i18n.js"></script>
 offline: { name: "Offline map"
 
 # terrain analysis: viewshed and line of sight (claude/terrain-viewshed)
 <script src="assets/osap-terrain.js"></script>
 # radar coverage and blind spots (claude/radar-coverage)
-<script src="assets/osap-radarcov.js"></script>
+<script>OSAP_LOCKED_TAG("assets/osap-radarcov.js")</script>
 data-terrain-open
 id="ml-viewsheds"
 
 # the map pans round the globe without end; drawings follow onto the world copy in view (claude/map-wrap-globe)
 /* ---------- the map wraps round the globe ----------
 L.Polyline.prototype._projectLatlngs = function (lls, result, pxb) {
-<script src="assets/osap-gnss.js"></script>
+<script>OSAP_LOCKED_TAG("assets/osap-gnss.js")</script>
 # ships gone quiet near chokepoints (claude/dark-ships)
-<script src="assets/osap-darkships.js"></script>
+<script>OSAP_LOCKED_TAG("assets/osap-darkships.js")</script>
 <script src="assets/osap-choke.js"></script>
 <script src="assets/osap-warngeo.js"></script>
 <script src="assets/osap-grade.js"></script>
@@ -250,10 +255,22 @@ transformConstrain: function (c, z) { return { center: c, zoom: z }; } });
 if (layer === "social" && window.ASAP_TRANSCRIPTS && window.ASAP_TRANSCRIPTS.items) cur = cur.concat(window.ASAP_TRANSCRIPTS.items[CC] || []);
 
 # a new release taking over during a fresh open reloads at the address the app opened at, so its own start-up picks the country
-# (Shane 2026-12-03, a user opening on Thailand until they killed the app; tests/home_country_smoke.mjs section 13)
+# (owner 2026-12-03, a user opening on Thailand until they killed the app; tests/home_country_smoke.mjs section 13)
 if (sessionStorage.getItem("osap-today") == null) window.OSAP_OPENED_AT = location.hash;
 sessionStorage.removeItem("osap-today"); sessionStorage.removeItem("osap-loc-go"); history.replaceState(null, "", location.pathname + location.search + at);
 if (had && window.OSAP_SW0 && navigator.serviceWorker.controller !== window.OSAP_SW0) changed();
 # Sentinel-2 band views from a report: See this place from space (assets/osap-sat.js openAt), 4 Dec 2026
 class="pkgsat" data-satband="1"
 var sbb = box.querySelector("[data-satband]");
+# Where this picture ran before, under a news report's picture (assets/osap-picorigin.js), 14 Dec 2026
+<script src="assets/osap-picorigin.js"></script>
+class="pkgpo" data-picorigin="1"
+window.OSAP_PICORIGIN.fill(pob, { link: r.url, img: r.img, date: r.ts });
+
+# Named in this report: entities on the full-page report and every report naming each (assets/osap-entities.js), 21 Dec 2026
+<script src="assets/osap-entity-lib.js"></script>
+<script src="assets/osap-entities.js"></script>
+if (nmd) window.OSAP_ENTITIES.fill(nmd, r, CC);
+
+# Earthquakes in Map overlays: ground shaking, fault lines, plate boundaries (assets/osap-quake.js), 22 Dec 2026
+<script>window.OSAP_LATER("assets/osap-quake.js");</script>

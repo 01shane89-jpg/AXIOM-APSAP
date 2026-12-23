@@ -1,4 +1,4 @@
-/* AXIOM OSAP: Map display options, in Map overlays (Layers), the last section, under Dense points (Shane 2026-10-31: "Maybe some
+/* AXIOM OSAP: Map display options, in Map overlays (Layers), the last section, under Dense points (owner 2026-10-31: "Maybe some
    layer options", with a picture of a phone map app's Layers switches: map scale, contact labels, clustering, points of interest,
    traffic). Each switch is remembered on this device (localStorage "osap-display"); none of them changes any saved record.
    - Map scale: the scale bar (assets/osap-3d.js, bottom right, on the flat map and the 3D view). On by default.

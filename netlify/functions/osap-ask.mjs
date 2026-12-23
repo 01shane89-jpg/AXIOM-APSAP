@@ -2,9 +2,9 @@
 //   GET                    { on, model, label, perUser }: whether answers are switched on (ANTHROPIC_API_KEY set in Netlify)
 //   POST {cc, q}           signed in, with the plan tools/tiers.mjs FEATURES.ask names: an answer from that country's daily
 //                          summary sources only, every sentence cited, labelled a draft. Not saved anywhere.
-// Off until the owner adds ANTHROPIC_API_KEY to the Netlify environment (Shane 2026-11-18): until then POST answers 503 and the
+// Off until the owner adds ANTHROPIC_API_KEY to the Netlify environment (owner 2026-11-18): until then POST answers 503 and the
 // rest of OSAP is unchanged. OSAP_ASK_DAILY_CAP sets the site's questions a day (default tools/ask_lib.mjs ASK_DAILY_CAP).
-// Shane added the key on 23 Nov 2026 (Production context only, so deploy previews stay off). Netlify reads a new environment
+// owner added the key on 23 Nov 2026 (Production context only, so deploy previews stay off). Netlify reads a new environment
 // variable only at the next deploy, which is why the change that added this line went out with "[deploy now]".
 // Logs carry the country, counts and timings only: never the question, the sources or the answer, never the key.
 import Anthropic from "@anthropic-ai/sdk";
@@ -34,7 +34,7 @@ let deps = {
 export function useDeps(d) { deps = { ...deps, ...d }; }
 
 let keyP = null;
-const tierKey = () => (keyP = keyP || loadTierKey(env("OSAP_TIER_KEY"), env("OSAP_TIER_PUB")).catch(() => null));
+const tierKey = () => (keyP = keyP || loadTierKey(env("OSAP_TIER_KEY")).catch(() => null));
 // a daily file: "window.OSAP_DAILY=window.OSAP_DAILY||{};window.OSAP_DAILY["cc"]={...};" (sealed when paid data is locked)
 async function dailyOf(cc) {
   const r = await deps.fetchData(ORIGIN() + "/data/live/daily/" + cc + ".js");

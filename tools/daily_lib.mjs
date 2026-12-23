@@ -283,7 +283,7 @@ export function groundDay(d, sink) {
   return b.dropped.length + w.dropped.length;
 }
 // ---------- World ("ww") ----------
-// The World daily summary (Shane 2026-11-16: "a daily summary for world just like the ones for countries"). Same schema, same
+// The World daily summary (owner 2026-11-16: "a daily summary for world just like the ones for countries"). Same schema, same
 // page and same Export PDF as a country's, so nothing on the page is new. Its key events are not grouped again from the whole pool
 // (24,000 headlines a day split one story into many); they are the stories every country's Story coverage already groups
 // (data/live/stories/<cc>.js, tools/stories_lib.mjs), counted on the outlets that carried each one in the 24 hours, ranked by
@@ -351,7 +351,7 @@ export function buildWorld(inp, R) {
 
 export function fingerprint(d) { const { fp, made, ...rest } = d; return sha256(rest); }
 
-// Which countries get an AI draft of their top lines, in order (Shane 2026-11-18 "close the gap": every country, not only the
+// Which countries get an AI draft of their top lines, in order (owner 2026-11-18 "close the gap": every country, not only the
 // priority ones). World and the originally researched areas, and the countries with an active conflict tab, come first as
 // before; then every other country with sources, most reported first. A retry later the same day (skipDone) leaves out the
 // countries already drafted today, so each retry reaches further down the list instead of redrafting the same ones.

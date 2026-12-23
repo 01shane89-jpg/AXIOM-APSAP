@@ -1,0 +1,22 @@
+{
+ "schema": "osap-claim-proof-case/1",
+ "id": "ph-ferry-luntian-claim",
+ "note": "Planted case for Team claim watch. A constructed ferry grounding that never happened, on a reserved .invalid host with outlets named as test outlets. START is the story as a Go deeper thread, which the ledger builder must turn into a claim ledger. Each STEP then adds one report (or none) at an hour after the start, and says which alert must go out: official, dispute, figure, quiet, or none. The hours are moved to each run. Used by tools/claim_proof.mjs only; never shown in the app.",
+ "cc": "ph",
+ "words": ["ferry", "luntian", "shoal", "kalumpit"],
+ "start": [
+  { "h": 0, "outlet": "Planted test outlet A", "title": "Ferry Luntian runs aground on Kalumpit shoal, 3 missing" },
+  { "h": 1, "outlet": "Planted test outlet B", "title": "Ferry Luntian stuck on Kalumpit shoal with 4 missing" },
+  { "h": 2, "outlet": "Planted test outlet C", "title": "Tugs reach ferry Luntian on Kalumpit shoal" }
+ ],
+ "steps": [
+  { "h": 3, "expect": [], "what": "the first look is noted and nobody is alerted" },
+  { "h": 5, "add": { "outlet": "Planted test outlet D", "title": "Ministry says new ferry terminal opens next month" }, "expect": [], "what": "a report about another story alerts nobody" },
+  { "h": 7, "add": { "outlet": "Planted test outlet E", "title": "Coast guard statement: ferry Luntian was off its route near Kalumpit shoal" }, "expect": ["official"], "what": "a new official line is alerted" },
+  { "h": 9, "add": { "outlet": "Planted test outlet F", "title": "Owner denies ferry Luntian was off its route at Kalumpit shoal" }, "expect": ["dispute"], "what": "the first dispute is alerted" },
+  { "h": 11, "add": { "outlet": "Planted test outlet G", "title": "Ferry Luntian on Kalumpit shoal: 7 missing" }, "expect": ["figure"], "what": "a changed figure is alerted" },
+  { "h": 12, "expect": [], "what": "the same record looked at again alerts nobody twice" },
+  { "h": 20, "stale": true, "expect": [], "what": "a ledger that has not been rebuilt for hours is not compared, and the push job goes red" },
+  { "h": 85, "expect": ["quiet"], "what": "three days with no report is alerted as quiet" }
+ ]
+}

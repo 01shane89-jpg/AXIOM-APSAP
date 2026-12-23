@@ -33,7 +33,7 @@
        resolution and accuracy from Esri's metadata layers. Show lays one on the map; Compare lays a second one on the left of a
        swipe line. Licence: Esri's terms do not plainly cover a paid product, so like Planetary Computer it is left out of the
        sold version (OSAP_SOLD), and it carries "Powered by Esri" and the provider credit on the map.
-   - What changed here (Shane 2026-11-20, "Do all of that"): under the sharp pictures, one button compares each dated Wayback
+   - What changed here (owner 2026-11-20, "Do all of that"): under the sharp pictures, one button compares each dated Wayback
      picture with the one before it over a small square at the listed point (rules chg-v1, see the pure helpers), lists each
      pair as Large / Some / Little change with the share of the square, and Show where lays the two on the swipe with the
      differing cells outlined. Read in this browser from the same tiles; a pointer to look, never a finding.
@@ -270,7 +270,7 @@
   }
 
   /* ---------- What changed here: compare the dated Wayback pictures at one point (rules "chg-v1") ----------
-     (Shane 2026-11-20, "Do all of that": the third map feature.) A small square of ground around the point (CH_PX pixels at
+     (owner 2026-11-20, "Do all of that": the third map feature.) A small square of ground around the point (CH_PX pixels at
      zoom CH_Z, about 190 m across at the equator) is cut from each dated picture and compared with the picture before it, in
      cells of CH_BS pixels (about 10 m). Each cell's brightness and its edge density (roads, walls, vehicles, craters) are
      scaled to the whole square first, so a brighter or hazier picture, another sensor or another season does not count as

@@ -273,7 +273,7 @@
 ["w298777484",45.24464,19.80871,"rs",{"name":"Дом здравља „Вршачка”","amenity":"clinic","healthcare":"clinic","addr:housenumber":"28","addr:street":"Вршачка"}],
 ["w301914808",44.27742,19.89545,"rs",{"aeroway":"helipad"}],
 ["w301914809",44.27684,19.89626,"rs",{"name":"болница Ваљево","name:en":"Hospital Valjevo","amenity":"hospital"}],
-["w301914810",44.27696,19.89126,"rs",{"name":"Општа болница Ваљево","amenity":"hospital","healthcare":"hospital","operator:type":"government","phone":"+38114295295","website":"http://www.obvaljevo.rs/"}],
+["w301914810",44.27699,19.89132,"rs",{"name":"Општа болница Ваљево","amenity":"hospital","healthcare":"hospital","operator:type":"government","phone":"+38114295295","website":"http://www.obvaljevo.rs/"}],
 ["w304436975",44.27949,19.88063,"rs",{"aeroway":"helipad"}],
 ["w304682987",44.27349,19.88739,"rs",{"name":"Дом здравља Ваљево","name:en":"Dom zdravlja Valjevo","amenity":"clinic","healthcare":"clinic","emergency":"yes","operator:type":"government","phone":"+381143150038","website":"http://www.dzvaljevo.rs/"}],
 ["w305143080",45.36818,19.80225,"rs",{"name":"Дом здравља Ченеј","amenity":"hospital","healthcare":"hospital"}],

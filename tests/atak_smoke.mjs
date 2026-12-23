@@ -22,6 +22,8 @@ const settle = (p, ms = 3500) => p.waitForTimeout(ms);
 const shown = (p, s) => p.evaluate((s) => { const e = document.querySelector(s); return !!e && !e.hidden && getComputedStyle(e).display !== "none" && e.getClientRects().length > 0; }, s);
 async function open(opts) {
   const ctx = await browser.newContext({ serviceWorkers: "block", ...opts });
+  /* the classic desktop layout: the desktop layout's left column (assets/osap-desk.js) has its own test, tests/desk_layout_smoke.mjs */
+  await ctx.addInitScript(() => { try { localStorage.setItem("osap-desk", "off"); } catch (e) {} });
   const errors = [];
   await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.abort());
   await ctx.addInitScript(() => { try { if (localStorage.getItem("osap-medplan-open") === null) localStorage.setItem("osap-medplan-open", JSON.stringify({ conop: 1, pic: 1, val: 1, pst: 1, pstmore: 1, gh: 1, fac: 1, rt: 1, ems: 1, air: 1, oc: 1, thr: 1, wx: 1, unit: 1, src: 1 })); if (localStorage.getItem("osap-medplan-layers") === null) localStorage.setItem("osap-medplan-layers", "[\"oh\"]"); localStorage.setItem("osap-home", "map"); } catch (e) {} });
@@ -51,6 +53,13 @@ const ringBtn = (p, k) => p.click(`#atk-ring [data-rk="${k}"]`);
   const tb = await p.evaluate(() => { const r = document.getElementById("atk-tools").getBoundingClientRect(), m = document.getElementById("map").getBoundingClientRect(); return { w: r.width, right: m.right - r.right, top: r.top - m.top, h: r.height, mh: m.height }; });
   ok(tb.w <= 56 && tb.right < 12, "phone: toolbar is slim and on the right edge " + JSON.stringify(tb));
   ok(tb.h <= tb.mh - 30, "phone: toolbar fits inside the map above the readout");
+  // 9 Dec 2026: the toolbar's foot covered the map credits ("i") button on phones, so the map's licence credits could not be opened
+  ok(await p.evaluate(() => { const a = document.querySelector("#map .leaflet-control-attribution"), t = document.getElementById("atk-tools").getBoundingClientRect();
+    if (!a) return true; const r = a.getBoundingClientRect(), e = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return t.bottom <= r.top && !!e && !!e.closest(".leaflet-control-attribution"); }), "phone: the map credits button is clear of the toolbar and can be tapped");
+  // and its pop-out menus were 94% opaque, so the data-set hint, legend and scale read through the menu text
+  await p.click('#atk-tools [data-atk="view"]'); await p.waitForTimeout(150);
+  ok(await shown(p, "#atk-pop") && await p.evaluate(() => /^rgb\(/.test(getComputedStyle(document.getElementById("atk-pop")).backgroundColor)), "phone: toolbar menus are solid, nothing reads through them");
+  await p.keyboard.press("Escape"); await p.waitForTimeout(100);
   const rd = await p.textContent("#atk-bar .atk-v");
   ok(/^\d{1,2}[C-X] [A-Z]{2} \d{5} \d{5}$/.test(rd), "phone: readout shows an MGRS grid: " + rd);
   // the local time and military zone letter at the grid, beside Zulu (assets/osap-zonetime.js): Thailand is G (UTC+7)
@@ -114,7 +123,7 @@ const ringBtn = (p, k) => p.click(`#atk-ring [data-rk="${k}"]`);
   await p.click('#atk-tools [data-atk="datasets"]'); await p.waitForTimeout(200);
   ok(await p.evaluate(() => [...document.querySelectorAll("#atk-om #ml-ds input")].filter((i) => i.offsetParent !== null).length > 3), "phone: Data sets lists the data sets");
   ok(await p.evaluate(() => { const g = document.querySelector("#atk-marks"); return g.offsetParent === null && ![...document.querySelectorAll("#atk-om #ml-panel > :not(#ml-ds)")].some((e) => e.offsetParent !== null); }), "phone: Data sets shows no map layers or marks");
-  // natural disasters: flooding and fires are data sets, ticked here and cleared by Clear map (Shane 2026-10-01)
+  // natural disasters: flooding and fires are data sets, ticked here and cleared by Clear map (owner 2026-10-01)
   ok(await p.evaluate(() => { const t = document.querySelector("#atk-om #ml-ds").textContent; return /Natural disasters/.test(t) && /Flooding now/.test(t) && /Fires now/.test(t) && /Earthquakes and hazards/.test(t); }), "phone: Data sets > Natural disasters lists Flooding now, Fires now and earthquakes");
   await p.click('#atk-om #ml-ds .dsx:has([data-fx="now"])'); await p.waitForTimeout(200);
   ok(await p.evaluate(() => document.querySelector('#ml-ds [data-fx="now"]').checked && /\b1\b/.test(document.querySelector("#ml-ds .dscount").textContent)), "phone: ticking Flooding now puts it on the map and counts it");

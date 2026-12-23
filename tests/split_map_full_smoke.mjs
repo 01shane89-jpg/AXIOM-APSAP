@@ -1,7 +1,9 @@
-// Headless check of the docked window's Map / Half / Full stops on a large screen (assets/osap-split.js; Shane 19 Nov 2026:
+// Headless check of the docked window's Map / Half / Full stops on a large screen (assets/osap-split.js; owner 19 Nov 2026:
 // "full screen view isnt actually full screen"), with the evacuation planner as the window: Map folds it to a small pill at
 // the bottom middle of the map, so nothing covers the side and the toolbar stays at the right edge; Full covers the whole window;
 // Half stays the top half on the right. Routers and other hosts are blocked.
+// At this 1280 px window the desktop layout (assets/osap-desk.js, 1200 px and wider) puts the Saved layers column on the left
+// and the rail on the right, so the map itself is only about 620 px wide: Half is measured against the window, not the map.
 // Run from the repo root: node tests/split_map_full_smoke.mjs   (needs the playwright package and Chromium; OUT=dir saves screenshots)
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
@@ -28,7 +30,7 @@ const errors = [], p = await ctx.newPage(); p.on("pageerror", (e) => errors.push
 await p.goto(base + "#th", { waitUntil: "domcontentloaded" });
 await p.waitForFunction(() => window.TSAP && window.OSAP_EPE_GO, null, { timeout: 60000 }); await p.waitForTimeout(2000);
 await p.evaluate(() => { if (window.OSAP_TODAY && window.OSAP_TODAY.isOpen()) document.querySelector(".tdmap").click(); });
-/* Map only, as on Shane's screen */
+/* Map only, as on owner's screen */
 await p.evaluate(() => { const b = document.querySelector('#rv-seg [data-rv-mode="map"]'); if (b) b.click(); }); await p.waitForTimeout(500);
 await p.evaluate(() => window.OSAP_EPE_GO({ at: [14.810428, 100.696287], how: "test" }));
 await p.waitForFunction(() => window.OSAP_EPE && !document.getElementById("epe").hidden, null, { timeout: 20000 });
@@ -41,14 +43,14 @@ const press = async (t) => { await p.click('#epe .osheet-h .osh-b button:text-is
 
 await press("Half");
 let g = await geo();
-ok(g.stop === "half" && g.w.r >= g.m.r - 2 && g.w.w < g.m.w * 0.6 && g.w.b < 640 * 0.75, "Half: the right side of the map (" + Math.round(g.w.w) + " px wide)");
+ok(g.stop === "half" && g.w.r >= g.m.r - 2 && g.w.r >= 1280 - 2 && g.w.w < 1280 * 0.6 && g.w.l > g.m.l && g.w.b < 640 * 0.75, "Half: the right side of the map, less than 60% of the window (" + Math.round(g.w.l) + "-" + Math.round(g.w.r) + " px, map " + Math.round(g.m.l) + "-" + Math.round(g.m.r) + ")");
 
 await press("Map");
 g = await geo();
 if (OUT) await p.screenshot({ path: OUT + "/split-map.png" });
 ok(g.stop === "min", "Map is chosen");
 ok(g.w.h < 70 && g.w.w < 520, "Map folds the panel to a small bar (" + Math.round(g.w.w) + " x " + Math.round(g.w.h) + ")");
-ok(Math.abs((g.w.l + g.w.r) / 2 - (g.m.l + g.m.r) / 2) < 4 && g.w.b <= 640 && g.w.t > 640 - 90, "at the bottom middle of the map, out of the way of the labels (Shane 19 Nov: \"this is in the way\")");
+ok(Math.abs((g.w.l + g.w.r) / 2 - (g.m.l + g.m.r) / 2) < 4 && g.w.b <= 640 && g.w.t > 640 - 90, "at the bottom middle of the map, out of the way of the labels (owner 19 Nov: \"this is in the way\")");
 ok(g.w.w <= 320 && g.w.h <= 40, "a small pill (" + Math.round(g.w.w) + " x " + Math.round(g.w.h) + ")");
 ok(g.cov === "0px" && !g.cover, "covering no side of the map, so the toolbar stays at the edge (--osplit-r " + g.cov + ")");
 ok(await p.evaluate(() => getComputedStyle(document.querySelector("#epe .osheet-h .osh-b")).display === "none" && !!document.querySelector("#epe .osheet-h .osh-x").offsetWidth && /Evacuation/.test(document.querySelector("#epe .osheet-h .osh-t").textContent)), "the pill holds the name and close only");
@@ -59,7 +61,7 @@ ok(g.stop === "half", "a tap on the name brings the panel back (" + g.stop + ")"
 await press("Full");
 g = await geo();
 if (OUT) await p.screenshot({ path: OUT + "/split-full.png" });
-ok(g.stop === "full" && g.w.l <= 1 && g.w.t <= 1 && g.w.r >= 1280 - 2, "Full covers the whole window, edge to edge (Shane 19 Nov, \"legit full screen\") (" + Math.round(g.w.l) + "-" + Math.round(g.w.r) + " vs " + Math.round(g.m.l) + "-" + Math.round(g.m.r) + ")");
+ok(g.stop === "full" && g.w.l <= 1 && g.w.t <= 1 && g.w.r >= 1280 - 2, "Full covers the whole window, edge to edge (owner 19 Nov, \"legit full screen\") (" + Math.round(g.w.l) + "-" + Math.round(g.w.r) + " vs " + Math.round(g.m.l) + "-" + Math.round(g.m.r) + ")");
 ok(g.w.b >= 640 - 2, "down to the bottom of the window");
 
 await press("Map");
@@ -73,3 +75,4 @@ ok(al === "min" && g.stop === "min", "stop(el, \"map\") folds it to Map (" + al 
 ok(!errors.length, "no page errors" + (errors.length ? ": " + errors.slice(0, 3).join(" | ") : ""));
 await browser.close(); server.close();
 console.log(fails ? fails + " FAILED" : "ALL PASS");
+process.exit(fails ? 1 : 0); // a FAIL line must fail the run (it printed FAIL and still passed in map-smoke until 16 Dec)

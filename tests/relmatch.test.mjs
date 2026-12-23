@@ -1,5 +1,5 @@
 // Unit test for the related-story match rules (assets/osap-relmatch.js), no browser, no network.
-// Case: Shane 2026-11-08 shared "Rangers seize 'Happy Water'" (Bangkok Post; a drug seizure on the Mekong at Tha Uthen, Nakhon
+// Case: owner 2026-11-08 shared "Rangers seize 'Happy Water'" (Bangkok Post; a drug seizure on the Mekong at Tha Uthen, Nakhon
 // Phanom). Its "Connected stories" were a Malaysian beef seizure, a Cambodian rain forecast, a flash flood, a water shortage and
 // polluted river water, all on the one word "water" or "seize". The Matichon Ubon drug haul was the one good match.
 // The words each pair shares are found the way index.html rTok() does (words of 4+ letters, not numbers, minus its stop words).
@@ -32,7 +32,7 @@ function check(other, social, want, label) {
   assert.equal(got, want, `${label}: expected ${want ? "a match" : "no match"} (${JSON.stringify(RM.strength(shared(happy, other), happy, other))})`);
   console.log("PASS " + label + (want ? " (kept)" : " (dropped)")); n++;
 }
-/* the eight items Shane was sent */
+/* the eight items owner was sent */
 check("Foreign man arrested over Thai ID fraud after 12-year investigation", false, false, "Thaiger ID fraud");
 check("Ubal arrests two big drugs shipments, 4 suspects, seize 10.4 million pills in the water of Bhut-Bunditrik", false, true, "Matichon Ubon drug haul");
 check("Klang port seize cow meat, halal certificate questionable", true, false, "Astro AWANI beef seizure");

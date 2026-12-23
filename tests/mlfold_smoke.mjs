@@ -84,6 +84,22 @@ const height = (p) => p.evaluate(() => document.querySelector("#atk-om .atk-omb"
   ok(/^\d+ on$/.test(await p.getAttribute("#ml-infra > .mlh", "data-on") || ""), "the Infrastructure heading counts what is on");
   ok(await p.evaluate(() => /\d/.test(document.querySelector('#atk-om .mlchips [data-mlgo="' + document.getElementById("ml-infra").getAttribute("data-mlsec") + '"]').textContent)), "and so does its chip");
   await box.uncheck(); await p.waitForTimeout(300);
+  // Turn off all layers (QA note, 6 Dec 2026): shown only while a layer is on; turns off layers from two sections, Data sets untouched
+  const offBtn = p.locator("#atk-om .mlnav [data-mloff]");
+  const ds0 = await p.evaluate(() => [...document.querySelectorAll("#ml-ds input[type=checkbox]")].filter((i) => i.checked).length);
+  const before0 = await p.evaluate(() => window.OSAP_ALLLAYERS.onNow().length);
+  ok(before0 === 0 && !(await offBtn.isVisible()), "Turn off all layers is hidden when no layer is on (ship kinds, trails and keys are not layers)", await p.evaluate(() => window.OSAP_ALLLAYERS.onNow()));
+  const opts0 = await p.evaluate(() => [...document.querySelectorAll("#ml-panel .trkinds input:checked, #ml-panel .trsub input:checked")].length);
+  await box.check(); await p.locator("#ml-sea input[type=checkbox]").first().check(); await p.waitForTimeout(400);
+  const n1 = await p.evaluate(() => window.OSAP_ALLLAYERS.onNow().length);
+  ok(n1 >= 2 && await offBtn.isVisible() && new RegExp("\\(" + n1 + "\\)").test(await offBtn.textContent()), "Turn off all layers shows with how many are on", { n1, t: await offBtn.textContent() });
+  await offBtn.click();
+  await p.waitForFunction(() => !window.OSAP_ALLLAYERS.state().busy && window.OSAP_ALLLAYERS.onNow().length === 0, null, { timeout: 30000 });
+  ok(!(await box.isChecked()) && !(await p.locator("#ml-sea input[type=checkbox]").first().isChecked()), "Turn off all layers turned both off");
+  ok(!(await offBtn.isVisible()), "and the button goes once nothing is on");
+  ok(await p.evaluate(() => [...document.querySelectorAll("#ml-ds input[type=checkbox]")].filter((i) => i.checked).length) === ds0, "Data sets are left as they were", ds0);
+  ok(await p.evaluate(() => [...document.querySelectorAll("#ml-panel .trkinds input:checked, #ml-panel .trsub input:checked")].length) === opts0, "ship kinds and trail options are left as they were", opts0);
+  ok(/turned off\./.test(await p.textContent("#atk-om .mlallnote")), "it says what it did", await p.textContent("#atk-om .mlallnote"));
   // Settings headings
   await p.keyboard.press("Escape");
   await p.evaluate(() => document.getElementById("tidy-set").click()); await p.waitForTimeout(300);

@@ -24,7 +24,7 @@ function ok(c, m) { console.log((c ? "PASS " : "FAIL ") + m); if (!c) fails++; }
 
 const PARA = '<p class="obs" style="margin:4px 0">Flagged on 3 of 8 passes that listened here, on 3 days. The grade says how often it repeats and how independent the looks are, never what it is or who runs it. <a href="https://example.org/x">Record</a></p>';
 const LONG = PARA.repeat(30);
-// data-keep-pop keeps each one a map pop-up (not moved into the Details panel), as in the Map layout of Shane's screenshot
+// data-keep-pop keeps each one a map pop-up (not moved into the Details panel), as in the Map layout of owner's screenshot
 const SHAPES = {
   boldtag: '<div class="pop rfipop" data-keep-pop="1"><b>Possible emitter</b> <span class="rfitag">C band, about 5.4 GHz</span>' + LONG + '<button type="button" class="last">Radar coverage from here</button></div>',
   tierh3: '<div class="pop" data-keep-pop="1"><div class="tier">Tropical cyclone</div><h3>Typhoon test</h3>' + LONG + '<button type="button" class="last">Open</button></div>',

@@ -90,9 +90,11 @@ const waitPic = (p, fn) => p.waitForFunction(fn, null, { timeout: 20000 }).catch
   // color infrared: NIR 0.5 of 0.5 -> 255, red 0.04 of 0.3 -> 34, green 0.07 of 0.3 -> 60
   log.cog = [];
   await p.selectOption('#satba select[data-sat="view"]', "cir");
-  await waitPic(p, () => { const c = document.querySelector('#satba [data-pic="after"] canvas'); if (!c) return false; const d = c.getContext("2d").getImageData(c.width >> 1, c.height >> 1, 1, 1).data; return d[0] > 200; });
+  // both dates redraw on their own; wait for each, not just the newer one (18 Dec 2026: the check read the older picture before
+  // it had redrawn and failed with the newer one already right, [255,34,60])
+  await waitPic(p, () => ["after", "before"].every((k) => { const c = document.querySelector('#satba [data-pic="' + k + '"] canvas'); if (!c) return false; const d = c.getContext("2d").getImageData(c.width >> 1, c.height >> 1, 1, 1).data; return d[0] > 200; }));
   const cir = await mid(p, "after"), cirB = await mid(p, "before");
-  ok(near(cir, [255, 34, 60]) && near(cirB, [255, 34, 60]), "color infrared: plants bright red on both dates " + JSON.stringify(cir));
+  ok(near(cir, [255, 34, 60]) && near(cirB, [255, 34, 60]), "color infrared: plants bright red on both dates " + JSON.stringify(cir) + " and " + JSON.stringify(cirB));
   ok(["B08.tif", "B04.tif", "B03.tif"].every((f) => log.cog.includes(f)) && !log.cog.includes("TCI.tif"), "color infrared reads B08, B04, B03 next to TCI.tif");
   ok(/B08 · B04 · B03/.test(await p.textContent("#satba")) && /Healthy plants show bright red/.test(await p.textContent("#satba .vgood")), "the window names the bands and says what the view is good for");
   ok(await p.evaluate(() => /Sentinel-2 color infrared, after/.test(document.querySelector('#satba [data-pic="after"] canvas').getAttribute("aria-label"))), "picture labeled with the view for screen readers");

@@ -1,6 +1,6 @@
 // Headless check that "Ask about this country" (assets/osap-ask.js) shows on Today when the plan arrives after the card is
 // mounted. When the app opened on Today, Today mounted the card before assets/osap-tier.js had the plan, so OSAP_TIER.on() was
-// false and the card stayed hidden for good: on 24 Nov 2026 Shane could not find Ask. The page here holds only the card and a
+// false and the card stayed hidden for good: on 24 Nov 2026 owner could not find Ask. The page here holds only the card and a
 // stand-in OSAP_TIER whose plan arrives 400 ms after mounting; api/osap-ask answers { on: true }. Checks: the card is hidden
 // before the plan, shows its question box after; with no server (OSAP_TIER.on() stays false) it stays hidden and asks nothing;
 // on World it asks nothing. External hosts are blocked.

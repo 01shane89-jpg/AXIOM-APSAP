@@ -34,13 +34,13 @@
    "src": "https://www.wikidata.org/entity/Q105583801",
    "srcname": "Wikidata",
    "coord_basis": "OpenStreetMap way/197660740",
-   "fp": "368187bbe43b79f8fc295edc652581345c8c79628f773ad695d5a158899c3e78",
+   "fp": "57fdc080c95d5ad464b02585fd132bd5b4e5fe070bf083961d9e1f5b0de7ac95",
    "web": "https://do.usembassy.gov",
    "phone": "(809) 567-7775",
    "phone_after_hours": "(809) 567-7775",
    "phone_src": "https://do.usembassy.gov/",
    "phone_srcname": "the post's own website",
-   "phone_asof": "2026-11-26"
+   "phone_asof": "2026-12-09"
   },
   {
    "id": "sof:do:post:u-s-consular-agent-bavaro-punta-cana",
@@ -59,8 +59,8 @@
    "phone": "(809) 552-8990",
    "phone_src": "https://www.openstreetmap.org/node/12247170780",
    "phone_srcname": "OpenStreetMap (ODbL), as tagged on the post",
-   "phone_asof": "2026-11-26",
-   "fp": "8e2e2e9b361723b2a96a3f673d059d72a790e0826077cf4ccc4342b095c23c39"
+   "phone_asof": "2026-12-09",
+   "fp": "41f93326f60c54ebd5473d4099f74bd397c3ddec86be8ab04f119d1b5ef77325"
   }
  ],
  "airports": [
@@ -667,8 +667,8 @@
    "coord_basis": "OpenStreetMap",
    "src": "https://www.openstreetmap.org/node/2040771999",
    "srcname": "OpenStreetMap (ODbL), barrier=border_control",
-   "asof": "2026-11-26",
-   "fp": "0f7648a51561b708f9b517cee927026a057a366018247a345ccb61bb1cb62898"
+   "asof": "2026-12-09",
+   "fp": "65969057ba0499bbc5f0307839819ab4e2ab18b33160351a9692ebfb159fec4f"
   },
   {
    "id": "sof:do:xing:node-330935496",
@@ -687,8 +687,8 @@
    "coord_basis": "OpenStreetMap",
    "src": "https://www.openstreetmap.org/node/330935496",
    "srcname": "OpenStreetMap (ODbL), barrier=border_control",
-   "asof": "2026-11-26",
-   "fp": "5de210af289d9341ded91a28f9d15e21881e7debdb748a50c7c480cdcb7db458"
+   "asof": "2026-12-09",
+   "fp": "8af18e76a8f2a2b8618721cd07462df5f0cdf77576fda09d83567801ee7c0b60"
   },
   {
    "id": "sof:do:xing:node-330935648",
@@ -707,8 +707,8 @@
    "coord_basis": "OpenStreetMap",
    "src": "https://www.openstreetmap.org/node/330935648",
    "srcname": "OpenStreetMap (ODbL), barrier=border_control",
-   "asof": "2026-11-26",
-   "fp": "adfd0203fe3e83033a060e11b77dd196eb549cbd40a29805c6bc1a3c23acf00e"
+   "asof": "2026-12-09",
+   "fp": "47a9fdab069623748d1c4d6e81422e2160351aeb59c2d30a669b4a45d2c88fbc"
   },
   {
    "id": "sof:do:xing:node-614558469",
@@ -724,8 +724,8 @@
    "coord_basis": "OpenStreetMap",
    "src": "https://www.openstreetmap.org/node/614558469",
    "srcname": "OpenStreetMap (ODbL), barrier=border_control",
-   "asof": "2026-11-26",
-   "fp": "37166113471536a370ed42272f3fbb2ed7bf558a43ce327db9b83e5c50864bf2"
+   "asof": "2026-12-09",
+   "fp": "91aa1564a500374e631a717f1bd2239779544ad24bd1603b73e9b0bddaf0d129"
   },
   {
    "id": "sof:do:xing:node-620011993",
@@ -741,8 +741,8 @@
    "coord_basis": "OpenStreetMap",
    "src": "https://www.openstreetmap.org/node/620011993",
    "srcname": "OpenStreetMap (ODbL), barrier=border_control",
-   "asof": "2026-11-26",
-   "fp": "b536caa2414dd4a5d9227332cfc84cc612dd09fa7c916393d5306589683e33b2"
+   "asof": "2026-12-09",
+   "fp": "240318757bdd7add50075620d46cccfab3b6f1f69e273e338c25b9ff231557ff"
   },
   {
    "id": "sof:do:xing:way-1552375981",
@@ -758,13 +758,13 @@
    "coord_basis": "OpenStreetMap",
    "src": "https://www.openstreetmap.org/way/1552375981",
    "srcname": "OpenStreetMap (ODbL), barrier=border_control",
-   "asof": "2026-11-26",
-   "fp": "8f04531875e32be1d54df187319b61c9599d81d3f1effec6b851430b919a21f2"
+   "asof": "2026-12-09",
+   "fp": "262acb0943fed5fd501b3ba44f1b9fc63bc81e647f82065624151dd184fc2149"
   }
  ],
  "evac_sources": {
   "posts": "Researched list, filled from OpenStreetMap office=diplomatic country=US (ODbL); phone numbers as published on each post's own website, else as tagged in OpenStreetMap",
   "crossings": "OpenStreetMap barrier=border_control (ODbL), one point per crossing"
  },
- "evac_asof": "2026-11-26"
+ "evac_asof": "2026-12-09"
 }

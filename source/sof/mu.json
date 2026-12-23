@@ -39,8 +39,8 @@
    "phone_after_hours": "(230) 202 4400",
    "phone_src": "https://mu.usembassy.gov/",
    "phone_srcname": "the post's own website",
-   "phone_asof": "2026-11-26",
-   "fp": "cee84fe332bd38016bfb14f25c0236bc19619b534bfcfda56541fce8541cc9d9"
+   "phone_asof": "2026-12-09",
+   "fp": "0d43455ace3bcdaccb7a75dde7e846fa74a32806d5f4fda904676696b62b7120"
   }
  ],
  "airports": [
@@ -358,8 +358,8 @@
    "coord_basis": "OpenStreetMap",
    "src": "https://www.openstreetmap.org/node/13011847618",
    "srcname": "OpenStreetMap (ODbL), barrier=border_control",
-   "asof": "2026-11-26",
-   "fp": "e47dbe1284d37c25db8aa6b31eb21d5b549f92b4c2cd13504bfec036f7328284"
+   "asof": "2026-12-09",
+   "fp": "a4ef4a4727e804ac6c8bda8273a0a342722fd750280425929bb439c88fa2f6de"
   },
   {
    "id": "sof:mu:xing:node-13011847623",
@@ -375,13 +375,13 @@
    "coord_basis": "OpenStreetMap",
    "src": "https://www.openstreetmap.org/node/13011847623",
    "srcname": "OpenStreetMap (ODbL), barrier=border_control",
-   "asof": "2026-11-26",
-   "fp": "fcc89aa94cf90ccf7ddc846bb3202dfc6cbf40e48ec5e1bcf392987793655b66"
+   "asof": "2026-12-09",
+   "fp": "60d13bd87605794f34688dd5c562735fd5b70256d3cae93239be710952d0274f"
   }
  ],
  "evac_sources": {
   "posts": "Researched list, filled from OpenStreetMap office=diplomatic country=US (ODbL); phone numbers as published on each post's own website, else as tagged in OpenStreetMap",
   "crossings": "OpenStreetMap barrier=border_control (ODbL), one point per crossing"
  },
- "evac_asof": "2026-11-26"
+ "evac_asof": "2026-12-09"
 }

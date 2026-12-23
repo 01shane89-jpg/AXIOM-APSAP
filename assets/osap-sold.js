@@ -62,7 +62,7 @@ window.OSAP_ESRI = function (svc) {
    plain tiles (the Static Basemap Tiles service) for the 3D view and for a phone that cannot draw the vector map. Both use the
    site's ArcGIS Location Platform key (OSAP_ESRI_KEY), which the Netlify build writes for the free and the sold version alike;
    with no key (GitHub Pages, a local copy) both are "" and those maps are left out. The styles the key can use were read from
-   Esri's styles/self service with the key on 2026-10-29 (Shane: "Add all the esri maps that are available in my API account"). */
+   Esri's styles/self service with the key on 2026-10-29 (owner: "Add all the esri maps that are available in my API account"). */
 (function () {
   function key() { var k = (window.OSAP_SOLD_HOSTS || {}).esriKey; return typeof k === "string" && /^[A-Za-z0-9._-]{20,600}$/.test(k) ? k : ""; }
   function okPath(p) { return /^(arcgis|open)\/[a-z-]+(\/[a-z-]+)?$/.test(String(p)); }

@@ -11,7 +11,7 @@
 ["w1463599348",5.85951,-57.14895,"gy",{"name":"Skeldon Airport","addr:street":"Airport Road","aeroway":"aerodrome","icao":"SYSK","iata":"SKM"}],
 ["w1463763336",5.56834,-57.77524,"gy",{"name":"Ebini Airport","aeroway":"aerodrome","icao":"SYEB","wikidata":"Q17363866"}],
 ["w338433588",5.85518,-56.88771,"sr",{"amenity":"clinic","healthcare":"clinic"}],
-["w463460609",4.82537,-57.28097,"sr",{"name":"Avanavero Airstrip","operator":"Luchtvaartdienst Suriname","aeroway":"aerodrome","icao":"SMVO","aerodrome:type":"public"}],
+["w463460609",4.82537,-57.28097,"sr",{"name":"Avanavero Airstrip","operator":"Luchtvaartdienst Suriname","aeroway":"aerodrome","icao":"SMVO","aerodrome:type":"public","wikidata":"Q16836012"}],
 ["w463464545",5.86556,-56.32773,"sr",{"name":"Totness Airstrip","operator":"Luchtvaartdienst Suriname","aeroway":"aerodrome","icao":"SMCO","iata":"TOT","aerodrome:type":"public","wikidata":"Q7828361"}],
 ["w463638050",5.35059,-56.36189,"sr",{"name":"Donderskamp Airstrip","operator":"Luchtvaartdienst Suriname","aeroway":"aerodrome","icao":"SMDK","aerodrome:type":"public","wikidata":"Q1656364"}],
 ["w498975906",5.84201,-56.67139,"sr",{"name":"Wageningen Airstrip","name:en":"Wageningen Airstrip","aeroway":"aerodrome","icao":"SMWA","iata":"AGI","wikidata":"Q7959511"}],

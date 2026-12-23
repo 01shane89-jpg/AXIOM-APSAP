@@ -28,3 +28,14 @@ export function zhCombinedCountLost(orig, en) {
   if (air && sea) return "";
   return air ? "the ships" : sea ? "the aircraft" : "the aircraft and ships";
 }
+
+// A Chinese "do not" (勿, 切勿, 不要, 不得, 不准, 毋, 別再/别再) the English drops: CNA's 籲川普勿延遲軍售, "urge Trump not to delay
+// arms sales", came back as "Urge Trump to Delay Arms Sales" (SITREP gap 17 Dec 2026), the opposite of the original. Only these
+// prohibitive markers are read (a bare 不 is in too many words); 不得不, "have to", is not one. Returns the marker, or "".
+const NEG_ZH = /切勿|(?<!不)不得(?!不)|不要|不准|勿|毋|別再|别再/;
+const NEG_EN = /\b(?:not|no|never|nor|without|against|avoid|refrain|stop|halt|ban|bar|forbid|prohibit|oppose|refuse|reject)\b|n't\b|\bcannot\b/i;
+export function zhNegationLost(orig, en) {
+  const m = NEG_ZH.exec(String(orig || ""));
+  if (!m || !HAN.test(orig)) return "";
+  return NEG_EN.test(String(en || "")) ? "" : m[0];
+}

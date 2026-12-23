@@ -66,9 +66,9 @@
     place();
     if (busy) kick();
   }
-  /* The "No data sets on the map yet" note (index.html .dshint) sits at the top left of the map; on a first open the label landed
-     on top of it and covered its Choose data sets button (design review, 20 Nov 2026). While the note shows, the label moves to
-     just below it. */
+  /* The "No data sets on the map yet" note (index.html .dshint) once sat at the top left of the map and the label covered its
+     button (design review, 20 Nov 2026). Since 18 Dec 2026 the note lives in the Details panel, never on the map, so this finds
+     nothing and the label stays at the top; kept so a note put back on the map could never be covered. */
   function place() {
     var h = mapEl.querySelector(".dshint"), top = 8;
     if (h && !h.hidden && h.getClientRects().length) {

@@ -47,7 +47,7 @@
   function strikes() {
     if (!data || !data.items) return [];
     return data.items.filter(function (i) {
-      if (!i.geo || i.geo.la == null || i.geo.p === "province" || i.geo.p === "country" || !inP(i.date)) return false;
+      if (!i.geo || i.geo.la == null || i.geo.p === "province" || i.geo.p === "country" || i.geo.p === "area" || !inP(i.date)) return false;
       if (!HIT_KIND.test(String(i.kind || ""))) return false;
       // the headline must name the target: a summary often lists air defence or depots in passing
       return TARGET.test([i.title_en, i.title].filter(Boolean).join(" "));
@@ -160,7 +160,7 @@
   }
   function strikePop(i) {
     return "<b>Reported strike on a military target</b>" +
-      '<div><a class="cft" href="' + url(i.link) + '" target="_blank" rel="noopener noreferrer">' + esc(i.title_en || i.title) + "</a></div>" +
+      '<div><a class="cft" href="' + url(i.link) + '" target="_blank" rel="noopener noreferrer">' + esc(i.title_en || i.title) + "</a>" + (window.OSAP_ORIG ? window.OSAP_ORIG.ofItem(i) : "") + "</div>" +
       '<div class="cfm">' + esc(String(i.outlet || "").replace(/\s*\(via [^)]*\)$/, "")) + " · " + day(i.date) + (i.state ? ' <span class="tag claim" title="A party to the conflict said this">Claim</span>' : "") + "</div>" +
       '<div class="cfm">Placed at ' + esc((i.geo && i.geo.n) || "the place the report names") + ", which may be the nearest town rather than the target. Reported, not verified.</div>" +
       (i.fp ? '<div class="fp" title="SHA-256 fingerprint of this report: ' + esc(i.fp) + '">SHA-256 ' + esc(i.fp.slice(0, 16)) + "…</div>" : "");

@@ -1,4 +1,4 @@
-// North Korea underground facilities (UGF) source list, schema "osap-ugf/1" (Shane 2026-12-06: "Reference all of CSIS data and
+// North Korea underground facilities (UGF) source list, schema "osap-ugf/1" (owner 2026-12-06: "Reference all of CSIS data and
 // 42North data for the known UGFs in North Korea and put those on the map. But keep that one locked to me and my team").
 // The plain list is never in this public repository: tools/build_ugf.mjs reads it from outside the checkout, checks it with
 // validate() below, and writes assets/osap-ugf-data.js sealed for the owner key (tools/seal_owner.mjs). Only the edge

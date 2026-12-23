@@ -16,7 +16,7 @@
 // the back, tools/daily_lib.mjs shardQueue) and DAILY_OUT=<dir> copies each country file it drafted there; DAILY_REINDEX=1,
 // after tools/daily_merge.mjs has put the shards' drafts in place, rewrites data/live/daily.js from the country files and
 // drafts nothing.
-// Claude (Shane 2026-11-23): with ANTHROPIC_API_KEY and "anthropic" first in OSAP_AI_ORDER, the drafts come from Claude Haiku 5.5
+// Claude (owner 2026-11-23): with ANTHROPIC_API_KEY and "anthropic" first in OSAP_AI_ORDER, the drafts come from Claude Haiku 5.5
 // (tools/ai_gateway.mjs) up to DAILY_ANTHROPIC_CAP_USD a UTC day (default 1.00; a shard may spend its share of what is left).
 // Today's spend is counted from the country files themselves (each AI draft records its provider, model, tokens and cost),
 // so every run and shard sees the same total. Past the cap, or if Claude fails, the free providers carry on.
@@ -25,6 +25,7 @@ import fs from "node:fs";
 import { gateway, parseJsonReply, anthropicCost } from "./ai_gateway.mjs";
 import { compileRelevance } from "./topics_lib.mjs";
 import { makeJudge } from "./ground_judge.mjs";
+import { readPaid, unreadable } from "./tier_read.mjs";
 import { retryDropped, RUN_CAP as RETRY_CAP } from "./ground_retry.mjs";
 import { buildRules, buildWorld, validateAiFull, fromRow, fromConflict, fingerprint, scrubDay, dropOverclaims, groundDay, groundCtx, softSection, aiQueue, shardQueue, SCHEMA, WW } from "./daily_lib.mjs";
 
@@ -37,7 +38,7 @@ function anthropicSpentToday(dir, day) {
     if (i.date === day) idx = +(i.ai && i.ai.claude && i.ai.claude.spent_today_usd) || 0; } catch (e) {}
   try {
     for (const f of fs.readdirSync(dir).filter((f) => /^[a-z]{2,3}\.js$/.test(f))) {
-      const t = fs.readFileSync(`${dir}/${f}`, "utf8"), d0 = (/"days":\[(\{.*?"date":"(\d{4}-\d{2}-\d{2})")/.exec(t) || [])[2];
+      const t = readPaid(`${dir}/${f}`), d0 = (/"days":\[(\{.*?"date":"(\d{4}-\d{2}-\d{2})")/.exec(t) || [])[2];
       if (d0 !== day || !/"provider":"anthropic"/.test(t)) continue;
       try { const w = {}; new Function("window", t)(w); const x = Object.values(w.OSAP_DAILY || {})[0]?.days?.[0];
         if (x && x.date === day && x.provider === "anthropic") usd += x.cost_usd ?? anthropicCost(x.model, { input_tokens: x.tokens?.in, output_tokens: x.tokens?.out }); } catch (e) {}
@@ -52,6 +53,10 @@ const REINDEX = !!process.env.DAILY_REINDEX, SHARD = process.env.DAILY_SHARD || 
 const AI_PER_RUN = REINDEX ? 0 : +(process.env.DAILY_AI_PER_RUN || 45);
 const AI_BUDGET_MS = +(process.env.DAILY_AI_BUDGET_MIN || 0) * 60e3;
 const CAP_USD = Math.max(0, +(process.env.DAILY_ANTHROPIC_CAP_USD ?? 1));
+// The country files are sealed once the paid-plan key is in place (tools/seal_tier.mjs). A run that cannot open them would take
+// the kept days as missing and write files without them, so it stops here and changes nothing.
+const SHUT = unreadable(DIR);
+if (SHUT.length) { console.error(`daily: ${SHUT.length} country files are sealed and this step cannot open them (is OSAP_TIER_KEY set?); nothing changed`); process.exit(1); }
 const SPENT = anthropicSpentToday(DIR, new Date(process.env.DAILY_END ? Date.parse(process.env.DAILY_END) : Date.now()).toISOString().slice(0, 10));
 const SPENT_USD = Math.max(SPENT.files, SPENT.index);
 const SHARD_N = (/^\d+\/(\d+)$/.exec(process.env.DAILY_SHARD || "") || [, 1])[1];
@@ -72,7 +77,7 @@ const stamp = new Date().toISOString().slice(0, 16).replace("T", " ") + "Z";
 // headline or summary can itself contain "window." and "=" (one Pakistan item carried page script text and broke the whole pool).
 const JS_HEAD = /^(?:window\.\w+=window\.\w+\|\|\{\};)?window\.\w+(?:\["[^"]+"\])?=/;
 const readJs = (f) => { try { const t = fs.readFileSync(f, "utf8"); return JSON.parse(t.slice(t.match(JS_HEAD)[0].length).trim().replace(/;$/, "")); } catch (e) { return null; } };
-const readWin = (f, v) => { try { const w = {}; new Function("window", fs.readFileSync(f, "utf8"))(w); return w[v]; } catch (e) { return null; } };
+const readWin = (f, v) => { try { const w = {}; new Function("window", readPaid(f))(w); return w[v]; } catch (e) { return null; } };
 
 const oldIdx = readJs(INDEX) || {};
 // a day already built is built again only to retry the AI step, and at most every 3 hours

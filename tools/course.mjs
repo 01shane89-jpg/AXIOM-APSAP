@@ -1,11 +1,11 @@
-// The OSAP course: short video lessons, each tied to the plan of the feature it teaches (Shane 2026-12-07: "we can include
+// The OSAP course: short video lessons, each tied to the plan of the feature it teaches (owner 2026-12-07: "we can include
 // those with mid and full and team according to what features the plan includes"; card 2026-12-07 14:37Z: "Intro free,
 // rest by feature" = lesson 1 is free for everyone, every other lesson needs Mid at least, and Full when what it teaches needs Full).
 // One list, read by the edge gate (netlify/edge-functions/osap-course.js), the account function (rules for the page) and the
 // user guide's Course section (assets/osap-guide.js). The guide only shows locks; the gate is what refuses a video.
 // Lessons are public material: no owner-only feature (tools/locked.mjs) may appear in one, and the planning tools waiting on
 // the lock ruling (docs/LOCKED_FEATURES.md) stay out until they are ruled on.
-// ready: false until the lesson is reviewed and OK'd (Shane 2026-12-07: Kelsea reviews them). A lesson that is not ready is
+// ready: false until the lesson is reviewed and OK'd (owner 2026-12-07: the ops lead reviews them). A lesson that is not ready is
 // listed as coming soon and its video answers 404 for everyone but the owner.
 // The video files are not in the repository (they would bloat every clone): they sit on the GitHub release named below, and
 // the gate streams them to an account whose plan allows the lesson. OSAP_COURSE_ORIGIN overrides where they are fetched from.
@@ -20,7 +20,7 @@ export const COURSE = [
   { id: "a3-reading", n: 3, title: "Read what you see", tier: "mid", mins: "1:34", about: "Reported and Observed, whose claim it is, approximate places, figures as given, the record fingerprint and Zulu time.", ready: false },
   { id: "b1-trail", n: 4, title: "Follow a story back through the reporting", tier: "mid", mins: "1:58", about: "Go deeper, All reports, Check it, Play on the map and the claim ledger.", ready: false },
   { id: "b4-area", n: 5, title: "Summarize and watch an area", tier: "mid", mins: "1:14", about: "Draw an area, Summarize this area, and a Watch that tells you when a new report lands there.", ready: false },
-  { id: "c2-report", n: 6, title: "Build a SITREP", tier: "mid", mins: "1:37", about: "Snip an area, write the product, pass the QC check and export a numbered PDF.", ready: false },
+  { id: "c2-report", n: 6, title: "Build a SITREP", tier: "full", mins: "1:37", about: "Snip an area, write the product, pass the QC check and export a numbered PDF.", ready: false },
 ];
 
 const ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;

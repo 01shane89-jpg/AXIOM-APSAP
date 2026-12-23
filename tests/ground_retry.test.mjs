@@ -1,4 +1,4 @@
-// Retry, not repair (tools/retry_once.mjs, tools/ground_retry.mjs, Shane 2026-11-24): a line the source check drops is written once
+// Retry, not repair (tools/retry_once.mjs, tools/ground_retry.mjs, owner 2026-11-24): a line the source check drops is written once
 // more from the sources it cited, and published only if the new one passes every check. Stand-in model, no network.
 // Run: node tests/ground_retry.test.mjs
 import assert from "node:assert/strict";

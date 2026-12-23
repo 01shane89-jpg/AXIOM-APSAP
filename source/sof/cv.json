@@ -35,8 +35,8 @@
    "phone_after_hours": "(+238) 260 8900",
    "phone_src": "https://cv.usembassy.gov/",
    "phone_srcname": "the post's own website",
-   "phone_asof": "2026-11-26",
-   "fp": "48acba80e33c928b7ef3ddedb515107893d79b656348f9c9139cc5c5867929c6"
+   "phone_asof": "2026-12-09",
+   "fp": "f8e74e29aff948633b39c19eb89adabfd81c222bfe43c64dad049f2e0f284d84"
   }
  ],
  "airports": [
@@ -311,5 +311,5 @@
   "posts": "Researched list, filled from OpenStreetMap office=diplomatic country=US (ODbL); phone numbers as published on each post's own website, else as tagged in OpenStreetMap",
   "crossings": "OpenStreetMap barrier=border_control (ODbL), one point per crossing"
  },
- "evac_asof": "2026-11-26"
+ "evac_asof": "2026-12-09"
 }

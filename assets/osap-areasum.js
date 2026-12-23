@@ -50,7 +50,7 @@
     a.records().forEach(function (r) {
       if (!a.inPeriod(r)) return;
       if (!inside(r.lat, r.lon)) { if (r.lat == null) nolocIn++; return; }
-      items.push({ rec: r, id: r.id, title: r.title, detail: r.detail || "", when: a.fmtTs(r), t: ms(r.issued || r.ts), src: r.src ? r.src.name : "", url: r.url || "",
+      items.push({ rec: r, id: r.id, title: r.title, orig: r.orig || "", detail: r.detail || "", when: a.fmtTs(r), t: ms(r.issued || r.ts), src: r.src ? r.src.name : "", url: r.url || "",
         kind: r.social ? "social" : r.news ? "news" : "record", layer: a.layerName(r.layer), place: [r.place, r.prov].filter(Boolean).join(", "),
         sev: r.sev || 0, killed: r.killed, injured: r.injured, status: a.status(r) });
     });
@@ -66,7 +66,7 @@
       if (r.lat != null && isFinite(r.lat) || !a.inPeriod(r)) return;
       var m = nameRe.exec(r.title + " " + String(r.detail || "").slice(0, 400)); if (!m) return;
       nolocIn--;
-      items.push({ rec: r, id: r.id, title: r.title, detail: r.detail || "", when: a.fmtTs(r), t: ms(r.issued || r.ts), src: r.src ? r.src.name : "", url: r.url || "",
+      items.push({ rec: r, id: r.id, title: r.title, orig: r.orig || "", detail: r.detail || "", when: a.fmtTs(r), t: ms(r.issued || r.ts), src: r.src ? r.src.name : "", url: r.url || "",
         kind: r.social ? "social" : r.news ? "news" : "record", layer: a.layerName(r.layer), place: "", named: names[m[2].toLowerCase()],
         sev: r.sev || 0, killed: r.killed, injured: r.injured, status: a.status(r) });
     });
@@ -219,7 +219,7 @@
   function refRow(it, i) {
     var u = safeUrl(it.url), k = it.kind === "social" ? "Social media, unverified" : it.kind === "open" ? it.layer : it.kind === "neighbour" ? A().countryName(it.cc) : it.layer;
     return '<li id="asref-' + (i + 1) + '" class="asitem"><span class="tlt">' + esc([k, it.when].filter(Boolean).join(" · ")) + "</span>" +
-      '<span class="tln">' + esc(it.title) + "</span>" +
+      '<span class="tln">' + esc(it.title) + "</span>" + (it.orig && window.OSAP_ORIG ? window.OSAP_ORIG.html(it.orig, it.origLang, it.title) : "") +
       '<span class="tls">' + esc([it.src, it.status, it.note, it.named ? "not mapped; mentions " + it.named : ""].filter(Boolean).join(" · ")) + "</span>" +
       '<span class="asbtns">' + (u ? '<a href="' + esc(u) + '" target="_blank" rel="noopener noreferrer">' + (it.kind === "social" ? "Post" : "Source") + "</a>" : '<span class="obs">No link</span>') +
       (it.rec ? '<button type="button" class="refresh" data-as-rec="' + esc(it.rec.id) + '">Open report</button>' : it.href ? '<a class="refresh" href="' + esc(it.href) + '">Open in ' + esc(A().countryName(it.cc)) + "</a>" : "") + "</span>" +

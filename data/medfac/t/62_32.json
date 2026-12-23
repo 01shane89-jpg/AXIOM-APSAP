@@ -6,8 +6,8 @@
 ["n7344543018",63.72318,33.9926,"ru",{"name":"ФАП","amenity":"clinic","healthcare":"clinic","addr:housenumber":"8","addr:street":"Центральная улица","addr:city":"Волдозеро","addr:postcode":"186420"}],
 ["n8739952330",63.99135,33.57218,"ru",{"name":"ФАП","amenity":"clinic","healthcare":"clinic"}],
 ["w1210828480",62.08446,32.38736,"ru",{"aeroway":"helipad"}],
-["w487669394",63.96292,32.01284,"ru",{"amenity":"clinic"}],
+["w487669394",63.96292,32.01283,"ru",{"amenity":"clinic"}],
 ["w490377208",63.55712,32.0382,"ru",{"amenity":"clinic","addr:housenumber":"4","addr:street":"Советская улица"}],
-["w491112024",62.71539,32.75378,"ru",{"amenity":"hospital"}],
+["w491112024",62.71568,32.75403,"ru",{"amenity":"hospital"}],
 ["w491633219",62.07935,32.35751,"ru",{"name":"Детская поликлиника","amenity":"clinic","addr:housenumber":"3","addr:street":"улица Шельшакова"}],
-["w491635778",62.07583,32.35584,"ru",{"amenity":"hospital"}]]
+["w491635778",62.07567,32.35575,"ru",{"amenity":"hospital"}]]

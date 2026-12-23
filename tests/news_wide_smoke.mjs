@@ -1,4 +1,4 @@
-// Headless check of the worldwide fallback in news search on Today (assets/osap-news.js, Shane 2026-12-03: a user searched a
+// Headless check of the worldwide fallback in news search on Today (assets/osap-news.js, owner 2026-12-03: a user searched a
 // topic outside their countries, got nothing and took it for no coverage). On a stand-in index: in Thailand, "ferry" (filed only
 // under Vietnam and the Philippines) shows "Nothing filed under Thailand" and those headlines with their countries, and the
 // countries found with one-tap Add to My countries; Add pins the country (then offers Open) and changes no record; with 5 pinned
@@ -55,7 +55,7 @@ async function open(vp, theme) {
   await p.goto(base, { waitUntil: "domcontentloaded" });
   await p.waitForFunction(() => window.OSAP_TODAY && window.OSAP_NEWSQ && window.OSAP_MYCC, null, { timeout: 60000 }); await p.waitForTimeout(2500);
   await p.evaluate(() => { if (!window.OSAP_TODAY.isOpen()) window.OSAP_TODAY.show(); }); await p.waitForTimeout(800);
-  if (await p.evaluate(() => (document.querySelector("#td-cc") || {}).value !== "th")) { await p.selectOption("#td-cc", "th"); await p.waitForTimeout(1500); }
+  if (await p.evaluate(() => (document.querySelector("#td-cc") || {}).value !== "th")) { await p.selectOption("#td-cc", "th", { force: true }); await p.waitForTimeout(1500); }
   await p.waitForSelector("#nq-q", { timeout: 15000 });
   return { ctx, p };
 }

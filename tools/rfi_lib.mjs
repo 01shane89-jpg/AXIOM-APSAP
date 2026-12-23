@@ -180,6 +180,9 @@ export function findSites(scenes, now = Date.now()) {
         const c = cells.get(k);
         if (!c || c.op.has(pk[si])) return;
         c.op.add(pk[si]); c.o++;
+        const g = pk[si].slice(0, -10); // hist-v1: the time one pass of each orbit came over this cell (the same orbit repeats it)
+        if (!c.gt) c.gt = new Map();
+        if (!c.gt.has(g)) c.gt.set(g, s.t);
         if (Date.parse(s.t) >= cut) c.ro++; else c.bo++;
       });
     }
@@ -263,7 +266,7 @@ export function findSites(scenes, now = Date.now()) {
       area: hull(pts).map((q) => [Math.round(q[0] * 1e3) / 1e3, Math.round(q[1] * 1e3) / 1e3]),
       st, hits: c.h, looks: c.o, ring: Math.round(ring * 100) / 100, days: c.days.size, geo: c.geo.size, recent: [c.rh, c.ro], base: [c.bh, c.bo], psd: c.psd,
       sats: [...bySat.values()].sort((a, b) => (a[0] < b[0] ? -1 : 1)),
-      first: ev[ev.length - 1].s.t, last: ev[0].s.t, since, act: ac.act, back: st === "new" ? undefined : ac.back,
+      first: ev[ev.length - 1].s.t, last: ev[0].s.t, since, act: ac.act, back: st === "new" ? undefined : ac.back, hist: history(c, now),
       passes: ev.slice(0, MAX_PASSES).map((e) => ({ t: e.s.t, id: e.s.id, sat: e.s.sat, dir: e.s.dir, rel: e.s.rel, sw: SW_NAMES[e.sw], psd: e.psd })),
     });
   }
@@ -311,6 +314,34 @@ export function activity(c, ev, now = Date.now(), gaps = new Set()) {
   return { act: act.join(""), back };
 }
 
+/** hist-v1 (owner 14 Dec 2026, "review historics and look for patterns regarding a detected signal"): every pass that listened
+ *  at a site's strongest cell in the window, flagged or not, so the owner's history panel (assets/osap-rfihist.js) can lay them
+ *  out by date, weekday, orbit and on/off spell. Written to the sealed rfi-hist.json, not rfi.json, so the map's file stays small.
+ *  Returns { d: the day the window starts in "YYYY-MM-DD" (WINDOW_D + 1 days to today), g: [[sat, dir, rel, "HH:MM" UTC]] one per orbit that looked, in the order
+ *  first seen, l: one 3-character entry per pass, oldest first: the day (base 36, 2 characters, days after d) and the orbit
+ *  ("a" for g[0], "b" for g[1]...; capital = flagged) }. Sentinel-1 is sun-synchronous: an orbit crosses a place at the same
+ *  time every time, so "time of day" is the orbit's time (dawn or dusk local), never a measured switch-on time. Orbits past 26
+ *  at one cell are left out (none seen; a cell is crossed by a handful). c: the cell (op, hp, gt). */
+export const HIST = "hist-v1";
+export function history(c, now = Date.now()) {
+  // from the day the window starts in (part of it is in the window), so every pass that counts in looks is here: WINDOW_D + 1 days
+  const DAY = 864e5, d0 = Math.floor((now - WINDOW_D * DAY) / DAY), gi = new Map(), g = [], rows = [];
+  for (const k of c.op) {
+    const key = k.slice(0, -10), day = k.slice(-10), i = Math.floor(Date.parse(day + "T00:00:00Z") / DAY) - d0;
+    if (!(i >= 0 && i <= WINDOW_D)) continue;
+    if (!gi.has(key)) {
+      if (g.length >= 26) continue;
+      const m = /T(\d\d:\d\d)/.exec((c.gt && c.gt.get(key)) || "");
+      gi.set(key, g.length);
+      g.push([key.slice(0, 3), key.slice(3, 4), Number(key.slice(4)), m ? m[1] : ""]);
+    }
+    rows.push([i, gi.get(key), c.hp.has(k)]);
+  }
+  rows.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  const l = rows.map((r) => r[0].toString(36).padStart(2, "0") + String.fromCharCode((r[2] ? 65 : 97) + r[1])).join("");
+  return { d: new Date(d0 * DAY).toISOString().slice(0, 10), g, l };
+}
+
 /** days in the window (before the last `skipD` days) on which far fewer scenes were read than usual (under HOLE_SHARE of the
  *  median day): Sentinel-1 data missing there, not quiet transmitters. Oldest first, "YYYY-MM-DD". */
 export function holes(scenes, now = Date.now(), skipD = 1) {
@@ -324,7 +355,7 @@ export function holes(scenes, now = Date.now(), skipD = 1) {
   return out;
 }
 
-// ---------- cov-v1: where Sentinel-1 looked at all (Shane 6 Dec: nothing in the South China Sea, where its imaging modes never go)
+// ---------- cov-v1: where Sentinel-1 looked at all (owner 6 Dec: nothing in the South China Sea, where its imaging modes never go)
 // A blank map can mean "no transmitter" or "never looked". Every pass of the window marks the COV_RES-degree cells its footprint
 // covers (once per pass); the map shades cells no pass covered, and lighter those covered by fewer than COV_FEW passes, so an
 // empty sea reads as unwatched, not as quiet. One character a cell, rows from 90 S up, columns from 180 W east:
@@ -375,7 +406,7 @@ export function coverage(scenes, now = Date.now()) {
 // the transmitters Sentinel-1 hears mostly stay put. A site that moved is outvoted by its recent lines or gets no fix.
 export const FIX = "fix-v2", LINE_KEEP_D = 365;
 export const BURST_MS = 2750, FIX_E_MIN = 50, FIX_AL = 60, FIX_SA = 6, FIX_SC = 15, FIX_EPS = 0.05, FIX_HALF = 80, FIX_BOOT = 24, FIX_MIN = 5, FIX_LINES = 8, FIX_PASS_LINES = 40;
-// cal-v1 (8 Dec 2026, Shane 7 Dec "lets get our math realy dialed in"): the 95 % ellipse was too tight. Fitting each site from odd
+// cal-v1 (8 Dec 2026, owner 7 Dec "lets get our math realy dialed in"): the 95 % ellipse was too tight. Fitting each site from odd
 // days and from even days apart (private 90-day rebuild), the other half's fix fell inside the first half's ellipse for only 56 %
 // of 18 pairs at FIX_K 1.5. At FIX_K 2 with FIX_MAX_A 53 (the same 40 km cut, scaled, so the same sites stay placed) it held for
 // 93 % of 15 pairs; 156 sites placed against 158, La Dole and Weissfluhgipfel unchanged at 2.5 and 5.3 km. Small samples: re-check
@@ -432,7 +463,7 @@ export function fixSite(site, lines, opt = {}) {
     if (!o || l.e > o.l.e) best.set(l.pk, { l, X, Y, eu, ev });
   }
   const L = [...best.values()];
-  // fd-v1 (Shane 7 Dec "make this more comprehensive"): opt.diag, when given, is filled with why the site has or lacks a fix:
+  // fd-v1 (owner 7 Dec "make this more comprehensive"): opt.diag, when given, is filled with why the site has or lacks a fix:
   // lines per look, the smallest angle two looks' lines cross at, the widest pass-to-pass scatter of one look's lines, the
   // ellipse it came to and how far the best point fell from the flagged area. Distances and counts only, never a position
   const D = opt.diag;
@@ -534,7 +565,7 @@ function nearArea(s, la, lo, tol) {
   return false;
 }
 
-/** pass lines for the map (Shane 6 Dec: "switch on the lines as the satellite is passing so I can see the actual overlap"): every
+/** pass lines for the map (owner 6 Dec: "switch on the lines as the satellite is passing so I can see the actual overlap"): every
  *  pass whose standout burst line runs near the site (the same reach fixSite counts, the strongest line of each pass), oldest
  *  first, the newest FIX_PASS_LINES, placed or not, so an unplaced site shows why its lines do not cross yet.
  *  [[lo1, la1, lo2, la2, "YYYY-MM-DDTHH:MMZ", sat, look (dir + rel orbit), excess]] */
@@ -651,4 +682,14 @@ export function hull(pts) {
 export function prune(scenes, now = Date.now()) {
   const from = now - (WINDOW_D + 1) * 864e5, seen = new Set();
   return scenes.filter((s) => Date.parse(s.t) >= from && !seen.has(s.id) && seen.add(s.id)).sort((a, b) => (a.t < b.t ? 1 : -1));
+}
+
+// SILENT ZERO (locked-layers audit, 12-13 Dec 2026): hours since the newest scene in the window when that is past maxH (the run
+// should go red), else null. Sentinel-1 scenes reach the window every few hours (4 to 8 h old at each run, 9-12 Dec 2026).
+export const NEWEST_MAX_H = 24;
+export function newestTooOld(newest, now, maxH = NEWEST_MAX_H) {
+  const t = newest ? Date.parse(newest) : NaN;
+  if (!Number.isFinite(t) || !(maxH > 0)) return null;
+  const h = (now - t) / 36e5;
+  return h > maxH ? h : null;
 }

@@ -290,8 +290,14 @@ function main() {
   function around(lat, lon, r) { var dl = r / 111320, dn = r / (111320 * Math.max(0.1, Math.cos(lat * DEG))); return [lat - dl, lon - dn, lat + dl, lon + dn]; }
 
   /* ---------- measured coverage shards ---------- */
+  /* Ookla Open Data is CC BY-NC-SA 4.0 (non-commercial), so the sold version (assets/osap-sold.js) neither has the tiles
+     (tools/nc_strip.mjs takes data/comms/cov out) nor asks for them, and says why instead of "could not be loaded" */
+  var COV_SOLD = "Measured coverage is off in the paid version: Ookla's open speed-test data is for non-commercial use only";
   function covIndex() {
     if (S.covIdx) return S.covIdx;
+    /* the owner's own unsold account (assets/osap-ownerfree.js) asks: the server serves it the sealed full copy that
+       .github/workflows/refresh-ownerfree.yml keeps (netlify/edge-functions/osap-data.js), and a 404 when there is none yet */
+    if (W.OSAP_SOLD) { S.covErr = COV_SOLD; paintStatus(); return Promise.reject(new Error(COV_SOLD)); }
     var c = withTimeout(30000);
     S.covIdx = fetch(COV + "index.json", c ? { signal: c.signal } : {}).then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
       .then(function (j) { S.cov = j; S.covErr = ""; paintSources(); return j; }, function (e) { S.covIdx = null; S.covErr = "Measured coverage could not be loaded"; paintStatus(); throw e; });
@@ -1063,7 +1069,7 @@ function main() {
     var c = S.cov;
     el.innerHTML = 'Sources: masts and towers, <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap contributors</a> (ODbL) via Geofabrik Postpass or Overpass, read live. ' +
       'Measured coverage, <a href="https://github.com/teamookla/ookla-open-data" target="_blank" rel="noopener noreferrer">Speedtest by Ookla Global Fixed and Mobile Network Performance Maps</a>' +
-      (c ? ", " + E((c.periods || []).join(" and ")) : "") + " (CC BY-NC-SA 4.0, non-commercial). " +
+      (c ? ", " + E((c.periods || []).join(" and ")) : "") + " (CC BY-NC-SA 4.0, non-commercial" + (W.OSAP_SOLD ? ", so not in the paid version" : "") + "). " +
       'Coverage by network, <a href="https://opencellid.org" target="_blank" rel="noopener noreferrer">OpenCelliD</a> (CC BY-SA 4.0), ' + OCID_AT + ' copy published as PMTiles by the UN Smart Maps group on Source Cooperative; network names from the MCC-MNC list (cavoq/mcc-mnc-list, from Wikipedia, CC BY-SA 4.0). ' +
       "Terrain, AWS Terrain Tiles (SRTM, GMTED and others, about 30 to 90 m). Worked out in this browser; a planning aid, not a record.";
   }

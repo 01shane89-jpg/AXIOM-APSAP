@@ -1,0 +1,102 @@
+[
+ {
+  "name": "gulf-a380",
+  "scene": "LC08_L2SP_162042_20261125_02_T1",
+  "w": 48,
+  "h": 48,
+  "planes": 1,
+  "x0": 1931,
+  "y0": 3076,
+  "note": "UAE9N A388 FL380 455 kt track 296, contrail"
+ },
+ {
+  "name": "gulf-a350",
+  "scene": "LC08_L2SP_162042_20261125_02_T1",
+  "w": 48,
+  "h": 48,
+  "planes": 1,
+  "x0": 1998,
+  "y0": 3107,
+  "note": "ETD11B A35K FL315 478 kt track 296"
+ },
+ {
+  "name": "doha-b789-climb",
+  "scene": "LC08_L2SP_162042_20261125_02_T1",
+  "w": 48,
+  "h": 48,
+  "planes": 1,
+  "x0": 675,
+  "y0": 6033,
+  "note": "QTR62R B789 3,550 ft 263 kt track 338"
+ },
+ {
+  "name": "doha-b77w",
+  "scene": "LC08_L2SP_162042_20261125_02_T1",
+  "w": 48,
+  "h": 48,
+  "planes": 1,
+  "x0": 553,
+  "y0": 5612,
+  "note": "QTR38A B77W 7,175 ft 312 kt track 001"
+ },
+ {
+  "name": "doha-a359",
+  "scene": "LC08_L2SP_162042_20261125_02_T1",
+  "w": 48,
+  "h": 48,
+  "planes": 1,
+  "x0": 1144,
+  "y0": 5949,
+  "note": "QTR47P A359 6,975 ft 275 kt track 088"
+ },
+ {
+  "name": "still-1",
+  "scene": "LC08_L2SP_162042_20261125_02_T1",
+  "w": 48,
+  "h": 48,
+  "planes": 0,
+  "x0": 714,
+  "y0": 4242,
+  "note": "compact object bright in every band (ship or platform)"
+ },
+ {
+  "name": "still-2",
+  "scene": "LC08_L2SP_162042_20261125_02_T1",
+  "w": 48,
+  "h": 48,
+  "planes": 0,
+  "x0": 2473,
+  "y0": 4181,
+  "note": "compact object bright in every band"
+ },
+ {
+  "name": "still-3",
+  "scene": "LC08_L2SP_162042_20261125_02_T1",
+  "w": 48,
+  "h": 48,
+  "planes": 0,
+  "x0": 6697,
+  "y0": 4876,
+  "note": "compact object bright in every band"
+ },
+ {
+  "name": "still-4",
+  "scene": "LC08_L2SP_162042_20261125_02_T1",
+  "w": 48,
+  "h": 48,
+  "planes": 0,
+  "x0": 4298,
+  "y0": 6220,
+  "note": "compact object bright in every band"
+ },
+ {
+  "name": "still-5",
+  "scene": "LC08_L2SP_162042_20261125_02_T1",
+  "w": 48,
+  "h": 48,
+  "planes": 0,
+  "x0": 594,
+  "y0": 3782,
+  "note": "compact object bright in every band"
+ }
+]

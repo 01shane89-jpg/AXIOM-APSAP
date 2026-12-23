@@ -1,4 +1,4 @@
-// Morocco's medical data package (Shane 2026-11-15: "Build out robust med plan data package for Morocco"): the records
+// Morocco's medical data package (owner 2026-11-15: "Build out robust med plan data package for Morocco"): the records
 // tools/build_ma_medical.py writes into source/sof/ma.json and eh.json from source/morocco/medical-2026.json. Checks: every
 // Ministry hospital carries its list source, every inferred capability points at a quoted decree text with its URL and
 // SHA-256, positions come only from a matched OpenStreetMap hospital (never a town centre), psychiatric and oncology centres

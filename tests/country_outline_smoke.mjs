@@ -52,7 +52,7 @@ for (const [vn, vo] of Object.entries(VIEWS)) for (const theme of ["light", "gre
   ok(r.ts.length === 1 && r.ts[0].w <= 1.2 && !!r.ts[0].dash && r.ts[0].c.toLowerCase() === r.acc.toLowerCase(), tag + ": a fine dashed line on the territorial sea limit (" + JSON.stringify(r.ts) + ")");
   ok(!errors.length, tag + ": no page errors" + (errors.length ? " (" + errors[0] + ")" : ""));
   if (OUT) {
-    const om = p.getByRole("button", { name: "Open map" }).first();
+    const om = p.getByRole("button", { name: "Go to map" }).first();
     if (await om.isVisible().catch(() => false)) { await om.click(); await p.waitForTimeout(4000); }
     await p.screenshot({ path: `${OUT}/country-outline-${vn}-${theme}.png` });
   }

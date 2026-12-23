@@ -30,13 +30,13 @@
    "src": "https://www.wikidata.org/entity/Q53564198",
    "srcname": "Wikidata",
    "coord_basis": "OpenStreetMap way/138152397",
-   "fp": "c95442ac9311dededc0311802791fba747a2b1ccc37aeeb3222bbc2358b1d5e8",
+   "fp": "c010c0b21b93fa2f9142f36e77b1fe58215c992c3ee5e9a0ea44f05c238a05d0",
    "web": "https://mt.usembassy.gov",
    "phone": "(+356) 2561-4000",
    "phone_after_hours": "(+356) 2561-4000",
    "phone_src": "https://mt.usembassy.gov/",
    "phone_srcname": "the post's own website",
-   "phone_asof": "2026-11-26"
+   "phone_asof": "2026-12-09"
   }
  ],
  "airports": [
@@ -244,5 +244,5 @@
   "posts": "Researched list, filled from OpenStreetMap office=diplomatic country=US (ODbL); phone numbers as published on each post's own website, else as tagged in OpenStreetMap",
   "crossings": "OpenStreetMap barrier=border_control (ODbL), one point per crossing"
  },
- "evac_asof": "2026-11-26"
+ "evac_asof": "2026-12-09"
 }

@@ -111,6 +111,7 @@ ok(await blockHas(A.p, /Shared\. Each person/), "the admin shares the watch with
 ok(/Lop Buri base.*drawn area.*words: drone.*Added by Lead/.test(await block(A.p)), "the area shows what it watches and who added it");
 await A.p.check('#tierdlg .tmalerts input[data-ta="alert"]');
 ok(await blockHas(A.p, /will alert this device/), "the admin switches its alerts on for this device");
+ok(await A.p.evaluate(() => /will alert this device/.test((document.querySelector("#tierdlg .tmalist > li .tmamsg") || {}).textContent || "")), "the alerts message shows in the area's own row, where the tap was");
 ok(/Alerts on for 1 person/.test(await block(A.p)), "the admin sees how many people have its alerts on");
 ok(!(await A.p.$('#tierdlg .tmalerts [data-ta="share"]')) && /All your saved watches are shared/.test(await block(A.p)), "a watch already shared is not offered again");
 let job = await alertsFor(TS, WS);
@@ -144,6 +145,10 @@ await teamPage(Ph.p);
 await blockHas(Ph.p, /Lop Buri base/);
 if (process.env.SHOT) { await Ph.p.evaluate(() => document.querySelector("#tierdlg .tmalerts").scrollIntoView()); await Ph.p.screenshot({ path: process.env.SHOT + "-phone.png" }); await A.p.evaluate(() => document.querySelector("#tierdlg .tmalerts").scrollIntoView()); await A.p.screenshot({ path: process.env.SHOT + "-desk.png" }); }
 ok(await Ph.p.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1 && document.querySelector("#tierdlg .cbox").getBoundingClientRect().right <= window.innerWidth + 1), "phone width: the team screen with its alert areas fits");
+// each area is a row: its buttons are touch size, and Remove for the team is the row's last button, apart from Add to my Watch
+const row = await Ph.p.evaluate(() => { const li = document.querySelector("#tierdlg .tmalist > li"); if (!li) return null; const bs = [...li.querySelectorAll(".tmarow .refresh")], a = li.querySelector('[data-ta="local"]').getBoundingClientRect(), r = li.querySelector('[data-ta="remove"]'), rr = r && r.getBoundingClientRect();
+  return { list: getComputedStyle(li).listStyleType, minH: Math.min(...bs.map((b) => b.getBoundingClientRect().height)), last: bs[bs.length - 1] === r, gap: rr ? (rr.top >= a.bottom - 1 || rr.left - a.right >= 12) : false }; });
+ok(row && row.list === "none" && row.minH >= 44 && row.last && row.gap, "phone width: each area is a row with 44 px buttons and Remove for the team set apart " + JSON.stringify(row));
 await Ph.ctx.close();
 
 // 5. removed from the team: the member's alerts stop

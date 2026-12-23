@@ -201,7 +201,7 @@
     if (!S.news.length) return '<p class="pwr-m">No outage headlines for this country in the last ' + DAYS + " days.</p>";
     return '<ul class="pwr-news">' + S.news.slice(0, 25).map(function (r) {
       var u = safeUrl(r[5]), when = String(r[1] || "").replace("T", " ").slice(5, 16);
-      return "<li>" + (u ? '<a href="' + esc(u) + '" target="_blank" rel="noopener noreferrer">' + esc(r[2] || r[3]) + "</a>" : esc(r[2] || r[3])) +
+      return "<li>" + (u ? '<a href="' + esc(u) + '" target="_blank" rel="noopener noreferrer">' + esc(r[2] || r[3]) + "</a>" : esc(r[2] || r[3])) + (r[2] && r[3] && window.OSAP_ORIG ? window.OSAP_ORIG.html(r[3], "", r[2]) : "") +
         '<span class="pwr-m">' + esc(r[4] || "") + " · " + esc(when) + "Z</span></li>";
     }).join("") + "</ul>" + (S.news.length > 25 ? '<p class="pwr-m">' + (S.news.length - 25) + " more in the news search.</p>" : "") +
       '<p class="pwr-m">Headlines from the news pool, not verified reports.</p>';

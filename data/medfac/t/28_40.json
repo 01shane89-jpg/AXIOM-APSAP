@@ -12,11 +12,11 @@
 ["n10239542169",29.96222,40.19449,"sa",{"name":"غسيل الكلى","amenity":"hospital","healthcare":"hospital"}],
 ["n10239582538",29.9667,40.19657,"sa",{"name":"التموين الطبي","amenity":"hospital","healthcare":"hospital"}],
 ["n10240338895",29.96692,40.18967,"sa",{"name":"مستشفى النساء والولادة والاطفال","amenity":"hospital","healthcare":"hospital"}],
-["r1907918",29.78283,40.09997,"sa",{"name":"مطار الجوف","name:en":"Al-Jawf Domestic Airport","aeroway":"aerodrome","icao":"OESK","iata":"AJF","aerodrome:type":"military/public","wikidata":"Q2875755"}],
-["w111493491",29.77924,40.11953,"sa",{"aeroway":"helipad"}],
-["w111493495",29.78058,40.12029,"sa",{"aeroway":"helipad"}],
+["r1907918",29.78261,40.10055,"sa",{"name":"مطار الجوف","name:en":"Al-Jawf Domestic Airport","aeroway":"aerodrome","icao":"OESK","iata":"AJF","aerodrome:type":"military/public","wikidata":"Q2875755"}],
+["w111493491",29.77923,40.11953,"sa",{"aeroway":"helipad"}],
+["w111493495",29.78059,40.12029,"sa",{"aeroway":"helipad"}],
 ["w111508288",29.78679,40.0791,"sa",{"aeroway":"helipad"}],
-["w1121505322",29.79405,40.04597,"sa",{"amenity":"hospital","healthcare":"hospital"}],
+["w1121505322",29.79371,40.04582,"sa",{"amenity":"hospital","healthcare":"hospital"}],
 ["w1233263910",29.94012,40.1877,"sa",{"aeroway":"helipad"}],
-["w341111338",29.9859,40.21085,"sa",{"name":"مستوصف السوق والمطر","amenity":"hospital"}],
-["w628505870",29.94016,40.18755,"sa",{"name":"مستشفى الملك عبدالعزيز التخصصي","amenity":"hospital","healthcare":"hospital"}]]
+["w341111338",29.98589,40.21084,"sa",{"name":"مستوصف السوق والمطر","amenity":"hospital"}],
+["w628505870",29.9402,40.18777,"sa",{"name":"مستشفى الملك عبدالعزيز التخصصي","amenity":"hospital","healthcare":"hospital"}]]

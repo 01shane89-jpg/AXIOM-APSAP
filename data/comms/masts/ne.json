@@ -1,4 +1,4 @@
-{"cc":"ne","at":"2026-11-10T11:57:14Z","base":"2026-11-10T11:52:05Z","m":[
+{"cc":"ne","at":"2026-12-09T04:15:06Z","base":"2026-12-09T04:13:54Z","m":[
 ["n10017005557",13.24995,2.73848,{"communication:gsm-r":"yes","communication:mobile_phone":"yes","ele":"20","man_made":"tower","material":"metal","name":"Réseau","tower:construction":"lattice","tower:type":"communication"}],
 ["n10051086077",13.52271,2.10069,{"man_made":"tower","tower:construction":"lattice","tower:type":"communication"}],
 ["n10064548677",17.28808,7.84079,{"man_made":"tower","tower:type":"communication"}],
@@ -146,7 +146,7 @@
 ["n6241159165",14.821,4.78219,{"man_made":"mast","name":"Edir","tower:type":"communication"}],
 ["n6241175896",15.10796,8.85874,{"man_made":"mast","name":"Takoukou","tower:type":"communication"}],
 ["n6241175929",13.16521,2.52319,{"man_made":"tower","name":"Koboday","tower:type":"communication"}],
-["n6241175930",14.27618,5.77239,{"man_made":"mast","name":"Tama","tower:type":"communication"}],
+["n6241175930",14.27754,5.77242,{"man_made":"mast","name":"Tama","tower:type":"communication"}],
 ["n6241175936",14.02831,2.85833,{"man_made":"mast","name":"Fandou Beri","tower:type":"communication"}],
 ["n6241216890",14.48159,3.66331,{"man_made":"mast","name":"Dinkilmi","tower:construction":"lattice_steel","tower:type":"communication"}],
 ["n6241216899",13.76329,2.26839,{"man_made":"mast","name":"Tondigamey","tower:type":"communication"}],
@@ -245,6 +245,7 @@
 ["w1325633832",13.73868,6.48164,{"man_made":"tower","tower:type":"communication"}],
 ["w1476688205",15.32494,7.25095,{"man_made":"tower","tower:type":"communication"}],
 ["w1575119952",16.72635,7.45362,{"man_made":"tower","tower:type":"communication"}],
+["w1581835954",14.07099,5.67286,{"man_made":"communications_tower"}],
 ["w570738880",13.90094,4.07025,{"man_made":"tower","tower:construction":"lattice","tower:type":"communication"}],
 ["w659725444",14.20804,0.92797,{"man_made":"tower","tower:type":"communication"}],
 ["w868460409",13.7949,1.63868,{"man_made":"tower","tower:type":"communication"}],

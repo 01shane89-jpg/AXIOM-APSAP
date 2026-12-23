@@ -64,8 +64,10 @@ jobs:
       - name: Strip non-commercial sources (sold version only)
         if: ${{ vars.OSAP_COMMERCIAL == 'true' }}
         run: node tools/nc_strip.mjs data/comms
+      # a month with no new quarter still commits when the strip took something out (13 Dec 2026: the tiles built on 3 Nov
+      # stayed on main and in the paid version after OSAP_COMMERCIAL came on, because "up to date" skipped this step)
       - name: Commit on main
-        if: ${{ github.ref == 'refs/heads/main' && env.SKIP != '1' }}
+        if: ${{ github.ref == 'refs/heads/main' && (env.SKIP != '1' || vars.OSAP_COMMERCIAL == 'true') }}
         run: |
           git add -A data/comms/cov
           if git diff --cached --quiet; then echo "no change"; exit 0; fi

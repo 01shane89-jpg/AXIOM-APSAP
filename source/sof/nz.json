@@ -30,13 +30,13 @@
    "src": "https://travel.state.gov/content/travel/en/international-travel/International-Travel-Country-Information-Pages/NewZealand.html",
    "srcname": "travel.state.gov New Zealand country information",
    "coord_basis": "https://en.wikipedia.org/wiki/Embassy_of_the_United_States,_Wellington",
-   "fp": "3971ffe3ca7c14e1d3029e4e4f2b20c470f682a7141f5f118ac0235786886675",
+   "fp": "35178b4e3a6814906a0970a09a6b737692bdfa8b2e59f5f09daa9a4f628fd86a",
    "web": "https://nz.usembassy.gov",
    "phone": "64 4 462 6000",
    "phone_after_hours": "(64) (9) 303 2724",
    "phone_src": "https://nz.usembassy.gov/",
    "phone_srcname": "the post's own website",
-   "phone_asof": "2026-11-26"
+   "phone_asof": "2026-12-09"
   },
   {
    "id": "sof:nz:post:u-s-consulate-general-auckland",
@@ -51,12 +51,12 @@
    "src": "https://travel.state.gov/content/travel/en/international-travel/International-Travel-Country-Information-Pages/NewZealand.html",
    "srcname": "travel.state.gov New Zealand country information",
    "coord_basis": "OpenStreetMap node/6620337465",
-   "fp": "3f204a13abfad5c0e8e21cd58afa9daa57d67de6d5aa3e43b09f5747dcc7928b",
+   "fp": "81aa92f8d35b3e1feb4f660ae049872da383475bb6f1a222cf76d50e4784bf27",
    "web": "https://nz.usembassy.gov/",
    "phone": "+64 9 303 2724",
    "phone_src": "https://www.openstreetmap.org/node/6620337465",
    "phone_srcname": "OpenStreetMap (ODbL), as tagged on the post",
-   "phone_asof": "2026-11-26"
+   "phone_asof": "2026-12-09"
   }
  ],
  "airports": [
@@ -385,8 +385,8 @@
    "coord_basis": "OpenStreetMap",
    "src": "https://www.openstreetmap.org/way/101956052",
    "srcname": "OpenStreetMap (ODbL), barrier=border_control",
-   "asof": "2026-11-26",
-   "fp": "405ca03d2b5a0f04b18e03a1c2c76ee86820480bf58939b7a391f7b86d75dc17"
+   "asof": "2026-12-09",
+   "fp": "f5e608051d0d31a440de865ffb5d631cc116e15cda42bf2d3916429f41a0194f"
   },
   {
    "id": "sof:nz:xing:way-156937968",
@@ -402,8 +402,8 @@
    "coord_basis": "OpenStreetMap",
    "src": "https://www.openstreetmap.org/way/156937968",
    "srcname": "OpenStreetMap (ODbL), barrier=border_control",
-   "asof": "2026-11-26",
-   "fp": "0ec406a71a5d9a8775385510d5af389cd0c1eb07d01e9e780004ebb198a0ebcf"
+   "asof": "2026-12-09",
+   "fp": "bd062602989e0def7b7c75b1b958d69f8dc0780a93130dcd30fe5e16d49a8fbc"
   },
   {
    "id": "sof:nz:xing:way-362034053",
@@ -419,8 +419,8 @@
    "coord_basis": "OpenStreetMap",
    "src": "https://www.openstreetmap.org/way/362034053",
    "srcname": "OpenStreetMap (ODbL), barrier=border_control",
-   "asof": "2026-11-26",
-   "fp": "effaffd666a51135ad2a78e554227f904919fb481243a32c5aaadee00a05b1f7"
+   "asof": "2026-12-09",
+   "fp": "2352e4505b57cbe5798415555b723ff95ccd1ae48dd53f21b3f736726933a724"
   },
   {
    "id": "sof:nz:xing:way-366071763",
@@ -436,8 +436,8 @@
    "coord_basis": "OpenStreetMap",
    "src": "https://www.openstreetmap.org/way/366071763",
    "srcname": "OpenStreetMap (ODbL), barrier=border_control",
-   "asof": "2026-11-26",
-   "fp": "11928c7f834a7f6af88f3ae81e4ba03b848b02ba478b5f8d5d96a670a36905b3"
+   "asof": "2026-12-09",
+   "fp": "e69e545b17d614c251401e841ee26a0fc86716aa075f0269acb31845590ff674"
   },
   {
    "id": "sof:nz:xing:way-531457296",
@@ -453,8 +453,8 @@
    "coord_basis": "OpenStreetMap",
    "src": "https://www.openstreetmap.org/way/531457296",
    "srcname": "OpenStreetMap (ODbL), barrier=border_control",
-   "asof": "2026-11-26",
-   "fp": "6b8966de1ad21b5d7168202a06ccdc79cdf78b3b45a9396dd71bbd67c0ce034f"
+   "asof": "2026-12-09",
+   "fp": "7e3a729e0f84f52d0b4fa2023213eee51bf43945af473cf2510ca09cd33da0c2"
   },
   {
    "id": "sof:nz:xing:way-908338680",
@@ -470,13 +470,13 @@
    "coord_basis": "OpenStreetMap",
    "src": "https://www.openstreetmap.org/way/908338680",
    "srcname": "OpenStreetMap (ODbL), barrier=border_control",
-   "asof": "2026-11-26",
-   "fp": "8edd9ffec09e6b96b46ee1a47699c1bd9c4ac6268e4bc3eb347a150bb6fef95b"
+   "asof": "2026-12-09",
+   "fp": "d2655f776f85130863081772f253ee2256ced9dec7c21ac9b76d20e946190644"
   }
  ],
  "evac_sources": {
   "posts": "Researched list, filled from OpenStreetMap office=diplomatic country=US (ODbL); phone numbers as published on each post's own website, else as tagged in OpenStreetMap",
   "crossings": "OpenStreetMap barrier=border_control (ODbL), one point per crossing"
  },
- "evac_asof": "2026-11-26"
+ "evac_asof": "2026-12-09"
 }

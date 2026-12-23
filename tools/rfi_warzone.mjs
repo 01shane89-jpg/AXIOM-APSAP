@@ -1,4 +1,4 @@
-// wz-v2 (was wz-v1): possible radar emitters inside an active war zone are shown coarse and late (Shane, 7 Dec 2026, "tools, not targets";
+// wz-v2 (was wz-v1): possible radar emitters inside an active war zone are shown coarse and late (owner, 7 Dec 2026, "tools, not targets";
 // wz-v2 same day, "as close as possible on the rings": rings of 15 km or more on a 0.1-degree grid, never tighter;
 // OSAP builds tools for understanding an area, not target lists, locked or not). Inside a zone the radar job writes only what it
 // would have shown WAR_DELAY_D days ago, as a ring of at least WAR_RING_KM centred on a WAR_GRID-degree grid point: no fix (no
@@ -62,7 +62,7 @@ export function coarse(s, zone, asOf) {
   return {
     id: "rfi-wz-" + zone + "-" + la.toFixed(3) + "_" + lo.toFixed(3), la, lo, r: Math.max(WAR_RING_KM, Math.round(s.r || 0)),
     st: s.st === "new" ? "recurring" : s.st, hits: s.hits, looks: s.looks, days: s.days, geo: s.geo, sats: s.sats,
-    first: s.first, last: s.last, act: s.act, cf: s.cf, wz: { z: zone, asOf, delay: WAR_DELAY_D },
+    first: s.first, last: s.last, act: s.act, hist: s.hist, cf: s.cf, wz: { z: zone, asOf, delay: WAR_DELAY_D },
   };
 }
 

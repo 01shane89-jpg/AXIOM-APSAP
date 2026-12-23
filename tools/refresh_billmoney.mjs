@@ -9,7 +9,7 @@ import path from "node:path";
 import { execFileSync } from "node:child_process";
 import { readCommittees, addGifts, readMembers, memberRecords, cycleOf, TOP_N } from "./billmoney_lib.mjs";
 
-const UA = "AXIOM-OSAP/1.0 (open-source situational awareness; +https://01shane89-jpg.github.io/AXIOM-APSAP/)";
+const UA = "AXIOM-OSAP/1.0 (open-source situational awareness; +https://osap.axiom-intelligence-systems.com/)";
 const EVERY_H = 20, FEC = "https://www.fec.gov/files/bulk-downloads/";
 const MEMBERS = "https://unitedstates.github.io/congress-legislators/legislators-current.json";
 const OUT = "data/live/congress/money.json", now = new Date(), cycle = cycleOf(now), yy = String(cycle).slice(2);

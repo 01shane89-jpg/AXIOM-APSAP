@@ -34,12 +34,12 @@
    "src": "https://www.wikidata.org/entity/Q105550345",
    "srcname": "Wikidata",
    "coord_basis": "OpenStreetMap node/6617641001",
-   "fp": "6dadd65b104d32977d6d0743d2396d4d4eba9663eadf1236dff3ab5c4e115939",
+   "fp": "935028d6cb0356a300e525b842014f5aef057938ff1efed5bf65b6e3a555a92f",
    "web": "https://bs.usembassy.gov/embassy/nassau/",
    "phone": "242-322-1181",
    "phone_src": "https://www.openstreetmap.org/node/6617641001",
    "phone_srcname": "OpenStreetMap (ODbL), as tagged on the post",
-   "phone_asof": "2026-11-26"
+   "phone_asof": "2026-12-09"
   },
   {
    "id": "sof:bs:post:embassy-of-the-united-states-of-america-nassau",
@@ -54,12 +54,12 @@
    "src": "https://www.wikidata.org/entity/Q137722584",
    "srcname": "Wikidata",
    "coord_basis": "city centre (GeoNames); the post's own position is not in Wikidata",
-   "fp": "ac276645942726b3828f701d3f6396518fa97126e4d10ad160d5cae5bed45c19",
+   "fp": "da9003e2a47711096c8cc137c6b17a42e88e1f5082b9d61ed8068b7118a06180",
    "phone": "242-461-5025",
    "phone_after_hours": "242-461-5025",
    "phone_src": "https://bs.usembassy.gov/",
    "phone_srcname": "the post's own website",
-   "phone_asof": "2026-11-26"
+   "phone_asof": "2026-12-09"
   }
  ],
  "airports": [
@@ -377,13 +377,13 @@
    "coord_basis": "OpenStreetMap",
    "src": "https://www.openstreetmap.org/node/7214177134",
    "srcname": "OpenStreetMap (ODbL), barrier=border_control",
-   "asof": "2026-11-26",
-   "fp": "e82b0cfcb444417aab65d6d79db6c7e96678d8448ed330258979590ad1b6e9ed"
+   "asof": "2026-12-09",
+   "fp": "951d8eb69224d6349f058a7d89e9cd578868ce3cd12609b9ecac209ce6ea209d"
   }
  ],
  "evac_sources": {
   "posts": "Researched list, filled from OpenStreetMap office=diplomatic country=US (ODbL); phone numbers as published on each post's own website, else as tagged in OpenStreetMap",
   "crossings": "OpenStreetMap barrier=border_control (ODbL), one point per crossing"
  },
- "evac_asof": "2026-11-26"
+ "evac_asof": "2026-12-09"
 }

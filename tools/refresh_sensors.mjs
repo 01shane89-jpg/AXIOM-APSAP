@@ -116,7 +116,7 @@ for (const [id, list] of Object.entries(items)) {
 // repository; dark ships and radiation from their live branches (raw.githubusercontent.com). A source that cannot be read is
 // named in pic_src and the pairings an earlier run made are kept.
 const LIVE = "https://raw.githubusercontent.com/01shane89-jpg/AXIOM-APSAP/";
-// The GPS interference map and ships gone quiet are owner-only (tools/locked.mjs, Shane 2026-12-01), so this public picture no
+// The GPS interference map and ships gone quiet are owner-only (tools/locked.mjs, owner 2026-12-01), so this public picture no
 // longer pairs them with reports: psrc.gnss stays empty and "ais" is not read.
 const picSrc = [], psrc = { gnss: {} };
 psrc.ioda = readJs("data/live/outages.js"); picSrc.push({ id: "ioda", ok: !!(psrc.ioda && psrc.ioda.items), asof: psrc.ioda && psrc.ioda.asof || "" });

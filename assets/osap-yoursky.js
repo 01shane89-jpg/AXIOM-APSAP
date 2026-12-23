@@ -1,4 +1,4 @@
-/* AXIOM OSAP · Your sky ("wow" pick 2 of 3, Shane 2026-11-27): for the place you are (or the place on the map), the newest clear
+/* AXIOM OSAP · Your sky ("wow" pick 2 of 3, owner 2026-11-27): for the place you are (or the place on the map), the newest clear
    Sentinel-2 picture of the ground around it, when Sentinel-2 (picture) and Sentinel-1 (radar) are next expected overhead, and how
    many reconnaissance or imaging satellites cross the country in the next 12 hours. Most people do not know a free 10 m picture of
    their own street is taken every few days, or when the next one is due.
@@ -162,7 +162,8 @@
     ".tdsky ul{list-style:none;margin:0;padding:0}.tdsky li{padding:6px 0;border-top:1px solid var(--line-soft,var(--line));font-size:13px;line-height:1.45;overflow-wrap:anywhere}.tdsky li:first-child{border-top:0;padding-top:0}" +
     ".tdsky .ysk{display:block;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.03em;color:var(--muted)}" +
     ".tdsky .ysb{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 0}.tdsky .ysb button{font:inherit;font-size:13px;font-weight:600;min-height:40px;padding:4px 12px;border:1px solid var(--accent,#1D5A86);border-radius:6px;background:var(--surface);color:var(--ink);cursor:pointer}" +
-    ".tdsky .ysb button.ysp{background:var(--accent,#1D5A86);color:#fff}" +
+    /* a fixed dark blue, not the theme accent: Grey and Dark make the accent light, and white text on it fell to 1.8:1 */
+    ".tdsky .ysb button.ysp{background:#1D5A86;color:#fff;border-color:#1D5A86}" +
     ".tdsky .ysfoot{font-size:11.5px;color:var(--muted);margin:8px 0 0;line-height:1.45}.tdsky .ysintro{font-size:13px;margin:6px 0 0;line-height:1.45}";
   function css() { if (D.getElementById("ysky-css")) return; var s = D.createElement("style"); s.id = "ysky-css"; s.textContent = CSS; D.head.appendChild(s); }
 

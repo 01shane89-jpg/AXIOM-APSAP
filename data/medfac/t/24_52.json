@@ -102,7 +102,7 @@
 ["w447734835",24.08554,53.49818,"ae",{"name":"Al Marfa Hospital","name:en":"Al Marfa Hospital","amenity":"hospital","emergency":"yes"}],
 ["w451860961",24.06835,52.97224,"ae",{"aeroway":"helipad"}],
 ["w498899339",24.7808,52.56004,"ae",{"name":"مطار أرزنه","name:en":"Arzanah Airport","aeroway":"aerodrome","icao":"OMAR","aerodrome:type":"private","wikidata":"Q12691712"}],
-["w717944174",25.67728,52.41555,"qa",{"aeroway":"aerodrome"}],
+["w717944174",25.6772,52.41564,"qa",{"aeroway":"aerodrome"}],
 ["w739060104",24.08539,53.49806,"ae",{"name":"Mirfa Hospital","amenity":"hospital","healthcare":"hospital","healthcare:speciality":"general;psychiatry;chiropractic;paediatrics;dentistry;ophthalmology;orthopaedics;gynaecology;emergency;surgery;cardiology;oncology;dermatology;internal;radiology;community;dialysis;orthodontics;biolog","emergency":"yes","operator":"Abu Dhabi Health Athourity","operator:type":"public"}],
 ["w954310361",24.8619,53.07787,"ae",{"name":"مطار جزيرة زركوه","name:en":"Zirku Airport","aeroway":"aerodrome","icao":"OMAZ","aerodrome:type":"private","wikidata":"Q16904573"}],
 ["w954318369",25.13839,52.87464,"ae",{"name":"مطار جزيرة داس","name:en":"Das Island Airport","aeroway":"aerodrome","icao":"OMAS","aerodrome:type":"private","wikidata":"Q12692396"}]]

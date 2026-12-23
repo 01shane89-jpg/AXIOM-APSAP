@@ -7,7 +7,7 @@
 import fs from "node:fs";
 import { SCHEMA, hostOf, siteForms, factsOf } from "./outlet_facts_lib.mjs";
 
-const UA = "OSAP-outlet-facts/1.0 (https://github.com/01shane89-jpg/AXIOM-APSAP)";
+const UA = "OSAP-outlet-facts/1.0 (+https://osap.axiom-intelligence-systems.com/)";
 const OUT = process.env.FACTS_OUT || "data/outlet-facts.js", MIN = Number(process.env.FACTS_MIN || 2);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 async function get(url, opt = {}, tries = 4) {

@@ -1,4 +1,4 @@
-/* AXIOM OSAP: saved points stay readable when the map is zoomed out (Shane 2026-10-27: "if I zoom out like this, i want the map
+/* AXIOM OSAP: saved points stay readable when the map is zoomed out (owner 2026-10-27: "if I zoom out like this, i want the map
    items to resize so they dont overlap").
    - The analyst's saved points (assets/osap-atak.js, pane "atakpane") shrink as the map zooms out: full size from zoom 11,
      then 80 %, 65 % and 50 %. Below zoom 9 their name labels are hidden; pointing at a symbol shows its name again.

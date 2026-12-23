@@ -1,10 +1,10 @@
-/* AXIOM OSAP: intelligence brief as a PowerPoint deck (Shane 2026-10-19: "yes, and have the option to choose the date range and
+/* AXIOM OSAP: intelligence brief as a PowerPoint deck (owner 2026-10-19: "yes, and have the option to choose the date range and
    topic/region").
    Reports > Intelligence brief (PowerPoint) opens a small window: country, region (the whole country, one province the records
    name, or the drawn area), topic (the same Covers list as the Timeline report) and dates. "Make PowerPoint" builds the deck in
    the browser and downloads it; nothing is sent anywhere and nothing is changed.
    - The content comes from the Timeline report (window.OSAP_TLREPORT.data): the same records, key events (fixed rules, no AI),
-     map and counts. The layout follows the Deep South briefs Shane approved on 2026-10-16: green UNCLASSIFIED // OPEN SOURCE
+     map and counts. The layout follows the Deep South briefs owner approved on 2026-10-16: green UNCLASSIFIED // OPEN SOURCE
      banners, formal titles, a BOTTOM LINE bar and a "How to read this" key on analysis slides, the map with OSAP's own key,
      key-event numbers that match the map, and annexes that cite every record with its link and SHA-256 fingerprint.
    - OSAP writes no judgments. The bottom line is a machine count; the Key judgments and Gaps slides are frames for the analyst.
@@ -262,14 +262,22 @@
     S.busy = kind; draw();
     var note = function (t, bad) { var n = BOX.querySelector("#ib-note"); if (n) { n.textContent = t; n.className = "ibn" + (bad ? " bad" : ""); } };
     note(kind === "pdf" ? "Making the PDF…" : "Making the deck: loading the PowerPoint maker…");
+    /* button to progress (assets/osap-press.js): the pressed button shows the stage and how many of the parts are ready */
+    var bid = kind === "pdf" ? "#ib-pdf" : "#ib-go", pb = BOX.querySelector(bid);
+    var pg = pb && W.OSAP_PROGRESS ? W.OSAP_PROGRESS(pb) : null, parts = 0;
+    var part = function (x) { parts++; if (pg) pg.step(0.05 + 0.55 * parts / 4, "Gathering " + parts + " of 4…"); return x; };
+    if (pg) pg.step(0.05, "Gathering 0 of 4…");
     var logo = (D.querySelector(".brand .logo") || {}).src || "assets/logo.png", name = fileName(d);
-    Promise.all([kind === "pdf" ? null : loadLib(), fingerprints(d.recs), d.map ? svgPng(d.map.svg, 1800) : Promise.resolve(null), filePng(logo)]).then(function (got) {
+    Promise.all([Promise.resolve(kind === "pdf" ? null : loadLib()).then(part), Promise.resolve(fingerprints(d.recs)).then(part), (d.map ? svgPng(d.map.svg, 1800) : Promise.resolve(null)).then(part), Promise.resolve(filePng(logo)).then(part)]).then(function (got) {
       note("Making the " + (kind === "pdf" ? "PDF" : "deck") + ": writing " + slideCount(d) + " slides…");
+      if (pg) pg.step(0.7, "Writing " + slideCount(d) + " slides…");
       var pres = deck(d, { fp: got[1], map: got[2], logo: got[3], Pres: kind === "pdf" ? HtmlPres : null });
       if (kind === "pdf") { pages(pres, name); return name + ".pdf"; }
+      if (pg) pg.step(0.9, "Saving the file…");
       return pres.writeFile({ fileName: name + ".pptx", compression: true });
     }).then(function (file) {
       S.busy = false; draw();
+      if (W.OSAP_PROGRESS) W.OSAP_PROGRESS.flash(BOX.querySelector(bid), kind === "pdf" ? "Pages open" : "Downloaded");
       note(kind === "pdf" ? "The slides are open as pages. Choose Print / Save as PDF and pick Save as PDF; the file name is " + file + ". The red NEEDS ANALYST REVIEW boxes stay in a PDF, so review the judgments first or use the PowerPoint to edit them." :
         "Downloaded " + file + ". Open it in PowerPoint, Keynote or Google Slides; delete each red NEEDS ANALYST REVIEW box once you have reviewed that slide.");
     }).catch(function (e) {

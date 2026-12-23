@@ -1,5 +1,5 @@
 // Headless check that data sets ticked in Data sets show on a conflict tab, and that the weather legend follows the flood layers.
-// Shane 2026-10-27 (Haiti, Haiti gang war tab, 90 d): Border, Insurgency and History of violence ticked, nothing on the map;
+// owner 2026-10-27 (Haiti, Haiti gang war tab, 90 d): Border, Insurgency and History of violence ticked, nothing on the map;
 // and the Weather legend (Flooding now, Flood history) stayed on the map with both flood rows unticked.
 // Causes: assets/osap-conflicts.js hid every map pane but its own list while a conflict tab was open, which took in tlpane, where
 // every data set draws; Data sets > History of violence (assets/osap-cf-history.js) never drew while a conflict tab was open; and
@@ -58,7 +58,7 @@ const openCf = async (p, id) => {
   await p.evaluate((id) => document.querySelector('#view-seg [data-view="cf-' + id + '"]').click(), id);
   await p.waitForFunction(() => document.documentElement.getAttribute("data-cf") && document.querySelector("#cf-rail input[type=checkbox]"), null, { timeout: 20000 });
   await p.waitForTimeout(1500);
-  // as in Shane's screenshot: none of the tab's own map layers on
+  // as in owner's screenshot: none of the tab's own map layers on
   await p.evaluate(() => { for (let k = 0, i; k < 30 && (i = document.querySelector("#cf-rail input[type=checkbox]:checked")); k++) i.click(); });
   await p.waitForTimeout(1500);
 };
@@ -130,7 +130,7 @@ for (const [cc, id] of [["th", "thailand-deep-south"], ["ua", "russia-ukraine"]]
 }
 
 // ---------- 4: an open data set can be left, and its "not on the map" note goes once answered ----------
-// Shane 2026-10-27 (Utah, Earthquakes and hazards): the box unticked, the row stayed chosen, and the note stayed after Clear map
+// owner 2026-10-27 (Utah, Earthquakes and hazards): the box unticked, the row stayed chosen, and the note stayed after Clear map
 {
   const { ctx, p, errors } = await page("ht");
   const hint = () => p.evaluate(() => { const h = document.querySelector(".dshint"); return h && !h.hidden ? h.textContent : ""; });

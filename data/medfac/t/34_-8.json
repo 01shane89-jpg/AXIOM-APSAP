@@ -34,7 +34,7 @@
 ["n7571651896",34.00763,-6.52947,"ma",{"name":"Cabinet Dr Siham BENALI OUMJOUD","amenity":"hospital","healthcare":"hospital","healthcare:speciality":"general","operator":"Dr Siham BENALI OUMJOUD","operator:type":"private","website":"https://cabinet-docteur-siham-benali-oumjoud.business.site/website/cabinet-docteur-siham-benali-oumjoud/","addr:housenumber":"134","addr:street":"HAY ENNASSER","addr:city":"Sidi Allal El Bahraoui ⵙⵉⴷⵉ ⵄⵍⵍⴰⵍ ⴰⴱⵃⵔⴰⵡⵉ سيدي علال البحراوي"}],
 ["n8741474717",34.03451,-6.82367,"ma",{"name":"مصحة طب الأعين الشيخ مول العينين","amenity":"clinic","healthcare":"clinic","phone":"+212 5 37 88 27 96"}],
 ["r3255895",34.05117,-6.74836,"ma",{"name":"Aéroport de Rabat-Salé ⴰⵣⴰⴳⵯⵣ ⵏ ⵕⴱⴰⵟ ⵙⵍⴰ مطار الرباط سلا","name:en":"Rabat Salé Airport","operator":"Airports of Morocco مطارات المغرب","operator:type":"public","aeroway":"aerodrome","icao":"GMME","iata":"RBA","aerodrome:type":"public","wikidata":"Q1432573"}],
-["r8527056",34.2903,-6.61079,"ma",{"name":"Kenitra Air Base ⴰⵍⵓⴳⵏ ⴰⴳⵏⵡⴰⵏ ⵏ ⵇⵏⵉⵟⵕⴰ قاعدة القنيطرة الجوية","name:en":"Kenitra Air Base","aeroway":"aerodrome","icao":"GMMP","iata":"NNA"}],
+["r8527056",34.2903,-6.61079,"ma",{"name":"Kenitra Air Base ⴰⵍⵓⴳⵏ ⴰⴳⵏⵡⴰⵏ ⵏ ⵇⵏⵉⵟⵕⴰ قاعدة القنيطرة الجوية","name:en":"Kenitra Air Base","aeroway":"aerodrome","icao":"GMMY","iata":"NNA","wikidata":"Q2876099"}],
 ["w1094763689",34.26089,-6.56297,"ma",{"name":"Moulay Hassan","amenity":"hospital","healthcare":"hospital"}],
 ["w1101772585",34.12088,-6.74043,"ma",{"name":"Centre De Sante Bouknadel","amenity":"hospital","healthcare":"hospital"}],
 ["w1104464770",34.01068,-6.86198,"ma",{"amenity":"hospital","healthcare":"hospital"}],

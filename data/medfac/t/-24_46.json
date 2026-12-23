@@ -11,6 +11,7 @@
 ["w1182013741",-23.35218,47.60662,"mg",{"name":"Centre Hospitalier de Référence de District Niveau II Vangaindrano","amenity":"hospital","healthcare":"hospital","operator:type":"public"}],
 ["w1236108221",-22.40316,46.16221,"mg",{"aeroway":"helipad"}],
 ["w1395959601",-22.24454,47.73936,"mg",{"name":"Hopitaly Salfa Ankaramalaza","amenity":"hospital","healthcare":"hospital","operator":"FLM","operator:type":"religious"}],
+["w1590515974",-23.5506,47.35567,"mg",{"name":"Ampitafa","amenity":"hospital","website":"https://biashara.cybo.com/MG-biz/ampitafa_1Y","addr:city":"Fandria"}],
 ["w182816292",-22.80526,47.81914,"mg",{"name":"Aéroport de Farafangana","aeroway":"aerodrome","icao":"FMSG","iata":"RVA","wikidata":"Q934242"}],
 ["w190602042",-22.40648,46.16461,"mg",{"name":"Aérodrome d'Ihosy","name:en":"Ihosy Airport","aeroway":"aerodrome","icao":"FMSI","iata":"IHO","wikidata":"Q20451277"}],
 ["w800688236",-22.34069,47.85267,"mg",{"name":"Henintsoa","amenity":"hospital","healthcare":"hospital","emergency":"yes"}],

@@ -1,4 +1,4 @@
-// The medical plan as one landscape briefing slide (assets/osap-medslide.js), Shane 2026-11-04. Reads OSAP's real stored data
+// The medical plan as one landscape briefing slide (assets/osap-medslide.js), owner 2026-11-04. Reads OSAP's real stored data
 // round Lop Buri, Thailand (data/medfac, data/sof/th.js, data/hospitals/th); live hosts are cut off, road routes are a fixed
 // estimate and satellite tiles a test picture. Checks: the plan has a Briefing slide button; the slide lists each receiving
 // facility with a numbered red cross, its grid and phones, in the same order as the table; the planner's details (logos,
@@ -84,7 +84,7 @@ ok(s0.rows.every((r) => r[4] === "UNVALIDATED"), "air time reads UNVALIDATED wit
 ok(s0.rows.every((r) => /km/.test(r[2]) && /min/.test(r[3])), "distance and ground time on every row", s0.rows);
 ok(s0.sw === s0.rows.length, "each ground time has its route colour");
 ok(s0.fits, "the left column fits the page", s0.font);
-ok(tiles > 0 && /Satellite imagery \(Esri World Imagery\)[^.]*\. Inset: Satellite imagery/.test(s0.caps), "both maps are drawn on satellite imagery", { tiles, caps: s0.caps.slice(-200) });
+ok(tiles > 0 && /Satellite imagery \(Esri World Imagery(; [^)]*)?\)[^.]*\. Inset: Satellite imagery/.test(s0.caps), "both maps are drawn on satellite imagery", { tiles, caps: s0.caps.slice(-200) });
 ok(/EMS/.test(s0.con) || /International SOS|TRICARE/.test(s0.con), "the contacts line carries OSAP's sourced contacts", s0.con);
 ok(Math.abs(s0.w - 960) < 2 && Math.abs(s0.h - 720) < 2, "the slide is 10 x 7.5 inches", [s0.w, s0.h]);
 await p.screenshot({ path: join(OUT, "medslide-default.png"), fullPage: false });

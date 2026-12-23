@@ -57,6 +57,12 @@ assert.equal(figureIn("At least 12 people killed in strike", "killed"), 12);
 assert.equal(figureIn("Twenty-two civilians killed and 10 abducted", "killed"), 22);
 assert.equal(figureIn("Clash death toll rises to six, 15 injured", "killed"), 6);
 assert.equal(figureIn("Clash death toll rises to six, 15 injured", "injured"), 15);
+// thousands as most of Europe writes them: "1.770" is one thousand seven hundred and seventy, not 770 (Barič, 12 Dec 2026)
+assert.equal(figureIn("BLOG: 11 people died, more than 1.770 injured due to explosions in the factory", "injured"), 1770);
+assert.equal(figureIn("Explosions in Baric: 11 people died, more than 1.700 injured", "injured"), 1700);
+assert.equal(figureIn("Over 1\u00a0300 people injured in blasts", "injured"), 1300);
+assert.equal(figureIn("Toll rises: 1.234.567 people displaced", "displaced"), 1234567);
+assert.equal(figureIn("More than 1,772 injured", "injured"), 1772);
 assert.equal(figureIn("Over 1,200 people evacuated as typhoon nears", "displaced"), 1200);
 assert.equal(figureIn("2025 deaths recorded on roads", "killed"), 0, "a year is not a count");
 assert.equal(figureIn("Police arrest 15 in raid", "arrested"), 0);

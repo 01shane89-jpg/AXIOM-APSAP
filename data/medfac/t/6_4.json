@@ -112,7 +112,7 @@
 ["w1431020703",7.7639,4.47634,"ng",{"name":"MKO Abiola international Airport","aeroway":"aerodrome"}],
 ["w1452950618",7.1816,4.70361,"ng",{"amenity":"hospital","healthcare":"hospital"}],
 ["w1460121108",6.34197,5.62083,"ng",{"name":"Gift Hospital","amenity":"hospital","healthcare":"hospital","opening_hours":"24/7"}],
-["w1515200482",7.44016,5.76261,"ng",{"name":"Ireti Medical Clinic","amenity":"clinic","healthcare":"clinic","opening_hours":"Mo-Sa: 24/7"}],
+["w1515200482",7.44015,5.76261,"ng",{"name":"Ireti Medical Clinic","amenity":"clinic","healthcare":"clinic","opening_hours":"Mo-Sa: 24/7"}],
 ["w1551142673",7.67739,4.4566,"ng",{"name":"Redeemers University Health Centre","amenity":"clinic","healthcare":"clinic"}],
 ["w1560754294",7.64702,4.19009,"ng",{"name":"Toluwani Medical Center","amenity":"clinic","healthcare":"clinic","opening_hours":"24/7"}],
 ["w1560754295",6.3724,5.6142,"ng",{"name":"Mount Gilead Hospital","amenity":"hospital","healthcare":"hospital","opening_hours":"24/7"}],

@@ -7,6 +7,7 @@ import path from "node:path";
 import { execFileSync, spawnSync } from "node:child_process";
 import { b64u, envelope, fingerprint } from "../tools/seal_lib.mjs";
 import { TIER_SEALED, tierOfPath } from "../tools/tiers.mjs";
+import { lockedData } from "../tools/locked.mjs";
 import { loadTierKey, openForTier } from "../tools/tier_open.mjs";
 
 const { subtle } = globalThis.crypto;
@@ -23,7 +24,8 @@ ok(sealedReal.every((p) => ["mid", "full"].includes(tierOfPath(p))), `every TIER
 // files sealed for a key the gate does not hold show as empty data sets, so nothing is sealed until the key is set
 ok(TIER_SEALED.length === 0 || !!JSON.parse(fs.readFileSync(path.join(ROOT, "tools/tier-key.json"), "utf8")).pub, "paths are sealed only once tools/tier-key.json holds the key");
 const presence = real.filter((p) => /^data\/(cnpresence|rupresence|irpresence)\//.test(p));
-ok(TIER_SEALED.length > 0 || presence.every((p) => !fs.readFileSync(path.join(ROOT, p), "latin1").startsWith("/*osap-sealed:v1 ")), `while TIER_SEALED is empty, no presence file is sealed (${presence.length} checked)`);
+// the presence data sets are owner-only since 20 Dec 2026 (tools/locked.mjs "presence"): sealed for the OWNER key, never the tier key
+ok(presence.every((p) => lockedData(p)) && !presence.some((p) => TIER_SEALED.some((r) => r.test(p))), `the presence files are owner-only data, not tier-sealed (${presence.length} checked)`);
 
 // 2. the public key in the repository is a real P-256 key, and the matching private half is nowhere in the repository
 const PUB = JSON.parse(fs.readFileSync(path.join(ROOT, "tools/tier-key.json"), "utf8")).pub;
@@ -39,7 +41,7 @@ const k = await subtle.generateKey({ name: "ECDH", namedCurve: "P-256" }, true, 
 const TPUB = b64u(await subtle.exportKey("spki", k.publicKey)), TPRIV = b64u(await subtle.exportKey("pkcs8", k.privateKey));
 const D = fs.mkdtempSync(path.join(os.tmpdir(), "seal-tier-"));
 fs.mkdirSync(path.join(D, "tools"));
-for (const f of ["seal_tier.mjs", "seal_lib.mjs", "tiers.mjs"]) fs.copyFileSync(path.join(ROOT, "tools", f), path.join(D, "tools", f));
+for (const f of ["seal_tier.mjs", "seal_lib.mjs", "tier_read.mjs", "tiers.mjs"]) fs.copyFileSync(path.join(ROOT, "tools", f), path.join(D, "tools", f));
 // the scratch copy seals the presence folders, whatever the repository's own list holds today
 fs.writeFileSync(path.join(D, "tools/tiers.mjs"), fs.readFileSync(path.join(ROOT, "tools/tiers.mjs"), "utf8").replace(/export const TIER_SEALED = \[[^\]]*\];/, "export const TIER_SEALED = [/^data\\/(cnpresence|rupresence|irpresence)\\//];"));
 fs.writeFileSync(path.join(D, "tools/tier-key.json"), JSON.stringify({ pub: TPUB }));
@@ -62,10 +64,10 @@ const env1 = envelope(get("data/cnpresence/th.json"));
 ok(env1.r.length === 1 && env1.r[0].f === (await fingerprint(TPUB)), "sealed for the tier key only");
 
 // the gate opens it with the private half
-const key = await loadTierKey(TPRIV, TPUB);
+const key = await loadTierKey(TPRIV);
 ok(new TextDecoder().decode(await openForTier(get("data/cnpresence/th.json"), key)) === PAID, "the edge gate's opener reads it back, byte for byte");
-const key2 = await loadTierKey(TPRIV);
-ok(key2 && key2.pub === TPUB && new TextDecoder().decode(await openForTier(get("data/cnpresence/th.json"), key2)) === PAID, "with only OSAP_TIER_KEY set (no public half), the gate works out the public key and opens it");
+const key2 = await loadTierKey(TPRIV, "a stale public half");
+ok(key2 && key2.pub === TPUB && new TextDecoder().decode(await openForTier(get("data/cnpresence/th.json"), key2)) === PAID, "a stale public half given beside it changes nothing: the fingerprint comes from the private key");
 
 // a job: open earlier output, rebuild the same content, seal again: the committed sealed copy is kept (no churn)
 git("add", "-A"); git("-c", "user.email=t@t", "-c", "user.name=t", "commit", "-q", "-m", "1");

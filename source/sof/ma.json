@@ -34,13 +34,13 @@
    "src": "https://ma.usembassy.gov/",
    "srcname": "U.S. mission website (not opened: usembassy.gov refuses research tools)",
    "coord_basis": "OpenStreetMap way/590853699",
-   "fp": "807a1304dd813df8a1d3038e26eaf2ba59f17dadb43046d9c813eb793d476e4a",
+   "fp": "7911ebcdf60ebb03aa7688768efbe160901701d04cdeadaae0aeda60af70d2d9",
    "web": "https://ma.usembassy.gov",
    "phone": "(212) 0537 637 200",
    "phone_after_hours": "(212) 05-37-63-72-00",
    "phone_src": "https://ma.usembassy.gov/",
    "phone_srcname": "the post's own website",
-   "phone_asof": "2026-11-26"
+   "phone_asof": "2026-12-09"
   },
   {
    "id": "sof:ma:post:u-s-consulate-general-casablanca",
@@ -55,12 +55,12 @@
    "src": "https://ma.usembassy.gov/",
    "srcname": "U.S. mission website (not opened: usembassy.gov refuses research tools)",
    "coord_basis": "OpenStreetMap node/12909722015",
-   "fp": "b74955adaca85248682c171c0a786d9f7d6652ddfde9d93ef9db461111982688",
+   "fp": "9e34ca5a9c20685caa2c5dcbd4ef45574ade06209b2fd33f207ede2005d3693e",
    "web": "https://ma.usembassy.gov/embassy-consulate/casablanca/",
    "phone": "+212 522 26 45 50",
    "phone_src": "https://www.openstreetmap.org/node/12909722015",
    "phone_srcname": "OpenStreetMap (ODbL), as tagged on the post",
-   "phone_asof": "2026-11-26"
+   "phone_asof": "2026-12-09"
   }
  ],
  "airports": [
@@ -11097,8 +11097,8 @@
    "coord_basis": "OpenStreetMap",
    "src": "https://www.openstreetmap.org/node/11459938575",
    "srcname": "OpenStreetMap (ODbL), barrier=border_control",
-   "asof": "2026-11-26",
-   "fp": "cbc7f54971af49ccaf85f7fb1d3f615c59c880124927b492295d9bacee6716ba"
+   "asof": "2026-12-09",
+   "fp": "4e53ff2b8043234f30ca69146c5b27f52397e7129008c2a53644a4b498ae9a07"
   },
   {
    "id": "sof:ma:xing:node-12521015556",
@@ -11114,8 +11114,8 @@
    "coord_basis": "OpenStreetMap",
    "src": "https://www.openstreetmap.org/node/12521015556",
    "srcname": "OpenStreetMap (ODbL), barrier=border_control",
-   "asof": "2026-11-26",
-   "fp": "94bb96d82735e28135d247a5338359e13d39c22bbacfac3f319ec3fce627fecf"
+   "asof": "2026-12-09",
+   "fp": "ae4d2a2ac88d7b90f2b4c312556de1a103d64a3b150b4425ce4e5757a7d7eab1"
   },
   {
    "id": "sof:ma:xing:node-13196962853",
@@ -11131,8 +11131,8 @@
    "coord_basis": "OpenStreetMap",
    "src": "https://www.openstreetmap.org/node/13196962853",
    "srcname": "OpenStreetMap (ODbL), barrier=border_control",
-   "asof": "2026-11-26",
-   "fp": "171876383fef63877e4e943187e2aa59c15bdb7ac13ea4345ccd08fb09b941bc"
+   "asof": "2026-12-09",
+   "fp": "e5bc994de21f76ab4e80b74fbb1c2e86b6974adf154ea95771ca104102efd0a5"
   },
   {
    "id": "sof:ma:xing:node-13236295327",
@@ -11148,8 +11148,8 @@
    "coord_basis": "OpenStreetMap",
    "src": "https://www.openstreetmap.org/node/13236295327",
    "srcname": "OpenStreetMap (ODbL), barrier=border_control",
-   "asof": "2026-11-26",
-   "fp": "34311e0e302d6b6cc9695b5d9fe53757dcaec2017d3855b8f176e9f28cb341de"
+   "asof": "2026-12-09",
+   "fp": "0a0b5b8fadd2008a60b5989ea78e1643d5c89daf1ad9a0db11c559fe9628784f"
   },
   {
    "id": "sof:ma:xing:node-1789424208",
@@ -11165,8 +11165,8 @@
    "coord_basis": "OpenStreetMap",
    "src": "https://www.openstreetmap.org/node/1789424208",
    "srcname": "OpenStreetMap (ODbL), barrier=border_control",
-   "asof": "2026-11-26",
-   "fp": "36caa775eb441728a9ec6b457c35f2e65e89ec8bca4db717993f557f8c863ff0"
+   "asof": "2026-12-09",
+   "fp": "aaa3636bd883e75054a234e277d9232b70fc87300b7f27ccfc8f1ae3cb03ff3c"
   },
   {
    "id": "sof:ma:xing:node-2040026555",
@@ -11186,8 +11186,8 @@
    "coord_basis": "OpenStreetMap",
    "src": "https://www.openstreetmap.org/node/2040026555",
    "srcname": "OpenStreetMap (ODbL), barrier=border_control",
-   "asof": "2026-11-26",
-   "fp": "a6151d42accef1a6f9ae457c5dac264413297dabfa650998ac96e8f30bb59785"
+   "asof": "2026-12-09",
+   "fp": "9d84b38d0f0fba4d2b5731751ca85f1c2f326e24cc3e432e89dfde1811366635"
   },
   {
    "id": "sof:ma:xing:node-60174198",
@@ -11208,8 +11208,8 @@
    "coord_basis": "OpenStreetMap",
    "src": "https://www.openstreetmap.org/node/60174198",
    "srcname": "OpenStreetMap (ODbL), barrier=border_control",
-   "asof": "2026-11-26",
-   "fp": "16728b89e0ca8168643709d3c26e6eec6d0022e9b4b3cbee06780d333ff7b759"
+   "asof": "2026-12-09",
+   "fp": "b5320cffbb966d9abe459d9e3848b29b4e166244cf10e1c6707c8ed173500f51"
   },
   {
    "id": "sof:ma:xing:node-8397844997",
@@ -11225,8 +11225,8 @@
    "coord_basis": "OpenStreetMap",
    "src": "https://www.openstreetmap.org/node/8397844997",
    "srcname": "OpenStreetMap (ODbL), barrier=border_control",
-   "asof": "2026-11-26",
-   "fp": "a1ce3d75807604e9c30ae9709a61f171045631a85009ffab6bd4dffe1ed818c2"
+   "asof": "2026-12-09",
+   "fp": "b7b39bd691fd3b48a1fc5e4a99a5046633962cc3c6cc108d39136982bee6c056"
   },
   {
    "id": "sof:ma:xing:way-1580277834",
@@ -11242,15 +11242,15 @@
    "coord_basis": "OpenStreetMap",
    "src": "https://www.openstreetmap.org/way/1580277834",
    "srcname": "OpenStreetMap (ODbL), barrier=border_control",
-   "asof": "2026-11-26",
-   "fp": "df07a4e29d1635a882ac20b25357fb7456ee5004220ed6431616d8ca769ef931"
+   "asof": "2026-12-09",
+   "fp": "d2bd5e9e04e05b6dc018941886252b04279cbc6fa1129f7de7cbc24be2343008"
   }
  ],
  "evac_sources": {
   "posts": "Researched list, filled from OpenStreetMap office=diplomatic country=US (ODbL); phone numbers as published on each post's own website, else as tagged in OpenStreetMap",
   "crossings": "OpenStreetMap barrier=border_control (ODbL), one point per crossing"
  },
- "evac_asof": "2026-11-26",
+ "evac_asof": "2026-12-09",
  "airfields": [
   {
    "ident": "GMAD",

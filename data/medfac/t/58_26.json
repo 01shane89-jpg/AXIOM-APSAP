@@ -38,8 +38,8 @@
 ["w229050752",59.35564,26.98052,"ee",{"name":"Kiviõli polikliinik","amenity":"hospital","addr:housenumber":"36","addr:street":"Keskpuiestee","addr:city":"Kiviõli","addr:postcode":"43122"}],
 ["w229226425",58.05881,26.49593,"ee",{"emergency":"ambulance_station","addr:housenumber":"1b","addr:street":"Tartu mnt","addr:city":"Otepää","addr:postcode":"67404"}],
 ["w243707795",59.81633,26.36185,"ee",{"aeroway":"helipad"}],
-["w287831333",58.74421,27.8081,"ru",{"name":"Гдовская центральная районная больница","official_name":"ГБУЗ ПО «Гдовская районная больница»","amenity":"hospital","healthcare":"hospital","healthcare:speciality":"general;adult;paediatric;trauma;emergency;surgery;","phone":"+7 81131 21403","addr:full":"Псковская область,г.Гдов, ул. Белоцерковец, д.33"}],
-["w288889198",58.73468,27.83341,"ru",{"name":"Гдов","aeroway":"aerodrome"}],
+["w287831333",58.74421,27.80784,"ru",{"name":"Гдовская центральная районная больница","official_name":"ГБУЗ ПО «Гдовская районная больница»","amenity":"hospital","healthcare":"hospital","healthcare:speciality":"general;adult;paediatric;trauma;emergency;surgery;","phone":"+7 81131 21403","addr:full":"Псковская область,г.Гдов, ул. Белоцерковец, д.33"}],
+["w288889198",58.73484,27.83321,"ru",{"name":"Гдов","aeroway":"aerodrome"}],
 ["w30227340",58.36327,26.68158,"ee",{"name":"Psühhiaatriakliinik","amenity":"clinic","healthcare":"clinic","healthcare:speciality":"psychiatry;dermatology","phone":"+372 7318 701","website":"https://www.kliinikum.ee/psyhhiaatriakliinik/","addr:housenumber":"31","addr:street":"Raja","addr:city":"Tartu","addr:postcode":"50417"}],
 ["w30233618",58.37242,26.7193,"ee",{"name":"Tartu kiirabi","emergency":"ambulance_station","website":"https://tartu.kiirabi.ee/","addr:housenumber":"18","addr:street":"Riia","addr:city":"Tartu","addr:postcode":"51010"}],
 ["w30235401",58.3724,26.71971,"ee",{"name":"Tartu kiirabi","emergency":"ambulance_station","website":"https://tartu.kiirabi.ee/","addr:housenumber":"18/1","addr:street":"Riia","addr:city":"Tartu","addr:postcode":"51010"}],
@@ -54,6 +54,6 @@
 ["w776319440",58.36327,26.68132,"ee",{"amenity":"hospital","healthcare":"hospital"}],
 ["w843573149",58.38162,26.73096,"ee",{"name":"Raatuse Tervisekeskus","amenity":"clinic","healthcare":"clinic","website":"https://www.raatusetk.ee/","addr:housenumber":"21","addr:street":"Raatuse","addr:city":"Tartu","addr:postcode":"50603"}],
 ["w916416720",58.3723,26.71952,"ee",{"emergency":"ambulance_station"}],
-["w93723250",58.74383,27.80935,"ru",{"name":"Поликлиника","amenity":"clinic","healthcare":"clinic","addr:housenumber":"33","addr:street":"улица Белоцерковец","addr:district":"Гдовский муниципальный округ","addr:city":"Гдов","addr:postcode":"181600"}],
+["w93723250",58.74382,27.80938,"ru",{"name":"Поликлиника","amenity":"clinic","healthcare":"clinic","addr:housenumber":"33","addr:street":"улица Белоцерковец","addr:district":"Гдовский муниципальный округ","addr:city":"Гдов","addr:postcode":"181600"}],
 ["w953574590",59.3357,26.37651,"ee",{"name":"Rakvere haigla","amenity":"hospital","healthcare":"hospital","emergency":"yes","operator:type":"public","phone":"+372 322 9010","website":"https://www.rh.ee/","addr:housenumber":"1","addr:street":"Lõuna põik","addr:city":"Rakvere","addr:postcode":"44316"}],
 ["w969808551",59.03558,27.77409,"ru",{"aeroway":"helipad"}]]

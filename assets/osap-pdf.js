@@ -1,4 +1,4 @@
-/* AXIOM OSAP: one way to export any report as a PDF (Shane 2026-10-25: "Any report from OSAP needs to be able to be exported as
+/* AXIOM OSAP: one way to export any report as a PDF (owner 2026-10-25: "Any report from OSAP needs to be able to be exported as
    a PDF. And perfectly formatted." and "Preserve the source hyperlinks in the reports").
    Every report's "Export PDF" button calls OSAP_PDF.print({ title, root, ... }). It uses the browser's own print engine, so the
    PDF keeps real text and live links, needs no key, account or server, and works offline:
@@ -186,7 +186,7 @@
 
   /* ---------- the PDF made on the device itself ----------
      An app opened from the iPhone or iPad Home Screen gets no print sheet at all (print() does nothing), so Export PDF there
-     sent people to Safari (Shane 2026-12-06: "clicking export does nothing"). The report is now drawn page by page on the
+     sent people to Safari (owner 2026-12-06: "clicking export does nothing"). The report is now drawn page by page on the
      device (html2canvas, loaded only when needed) into a real PDF file: A4, the same running header and footer, page breaks
      that keep table rows, figures, maps and headings whole, and every source link still a link you can tap in the PDF. The
      file then goes to the share sheet (Save to Files, Mail, AirDrop, Print), or opens on its own. It is a picture of each page,
@@ -373,7 +373,7 @@
       set("<b>Your PDF is ready.</b><p style=\"margin:6px 0 10px\">" + esc(info.pages + (info.pages === 1 ? " page" : " pages") + ", A4, source links kept. ") +
         (share ? "Share it to save it to Files, mail it or print it." : "Open it, then save or share it from there.") + "</p>" +
         (share ? '<button type="button" class="refresh primary" data-pdfx="share" style="min-height:40px;margin-right:6px">Share or save PDF</button>' : "") +
-        '<a class="refresh' + (share ? "" : " primary") + '" data-pdfx="open" href="' + url + '" download="' + esc(info.file) + '" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;min-height:40px;margin-right:6px;padding:0 12px;text-decoration:none">Open PDF</a>' +
+        '<a class="refresh' + (share ? "" : " primary") + '" data-pdfx="open" href="' + url + '" download="' + esc(info.file) + '" target="_blank" rel="noopener noreferrer" style="display:inline-flex;align-items:center;min-height:40px;margin-right:6px;padding:0 12px;text-decoration:none">Open PDF</a>' +
         '<button type="button" class="refresh" data-pdfx="close" style="min-height:40px">Close</button>');
       box.__file = file; box.__info = info;
       W.__pdfMade = { pages: info.pages, cuts: info.cuts, links: info.links, size: info.blob.size, file: info.file, share: share, blob: info.blob };
@@ -437,7 +437,7 @@
     }
     win.addEventListener("afterprint", me.done);
     /* print() runs inside the tap itself, never after a timer: Safari on iPhone and iPad drops a print() that is not part of
-       the tap, so the button looked dead (Shane 2026-11-21: "Export to pdf in the weather brief is not responding"). The
+       the tap, so the button looked dead (owner 2026-11-21: "Export to pdf in the weather brief is not responding"). The
        print rules above are plain style changes, which the browser applies when it lays the page out for printing. */
     var opened = false, onBefore = function () { opened = true; };
     win.addEventListener("beforeprint", onBefore); win.addEventListener("afterprint", onBefore);

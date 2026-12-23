@@ -3,7 +3,7 @@
 ["n7686337490",25.13695,40.4895,"sa",{"name":"مركز صحي النخيل","amenity":"clinic"}],
 ["w1232722549",24.84393,40.45327,"sa",{"aeroway":"helipad"}],
 ["w1237626219",24.7786,40.29246,"sa",{"aeroway":"helipad"}],
-["w295600307",24.10906,41.03535,"sa",{"name":"Pump Station 10 Airport","aeroway":"aerodrome","icao":"OEPJ","aerodrome:type":"private"}],
+["w295600307",24.11318,41.03569,"sa",{"name":"Pump Station 10 Airport","aeroway":"aerodrome","icao":"OEPJ","aerodrome:type":"private"}],
 ["w681841629",25.95851,40.3656,"sa",{"amenity":"hospital","healthcare":"hospital"}],
-["w830011072",24.09014,40.48251,"sa",{"name":"مركز صحي حزرة الجديد","amenity":"hospital","healthcare":"hospital","operator":"وزارة الصحة السعودية","operator:type":"government"}],
+["w830011072",24.09014,40.4825,"sa",{"name":"مركز صحي حزرة الجديد","amenity":"hospital","healthcare":"hospital","operator":"وزارة الصحة السعودية","operator:type":"government"}],
 ["w830013714",24.08446,40.47708,"sa",{"name":"مركز صحي قرية حزرة","amenity":"hospital","healthcare":"hospital","operator":"وزارة الصحة","operator:type":"government"}]]

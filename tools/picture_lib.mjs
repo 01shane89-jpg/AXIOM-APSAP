@@ -4,7 +4,7 @@
 //   - GPS interference: the report's 1-degree cell in the GPS interference map (tools/gnss.mjs) for the report's UTC day, shown
 //     only when that cell was judged (at least `min` aircraft-hours) and graded low, medium or high.
 //   - Ships (AIS): ships gone quiet, reappearing or jumping position (tools/darkships_lib.mjs, dark-v1) within AIS_KM of the
-//     report's pin, from AIS_BEFORE_H before to AIS_AFTER_H after it. Only the 14 chokepoint boxes are watched.
+//     report's pin, from AIS_BEFORE_H before to AIS_AFTER_H after it. Only the chokepoint boxes are watched.
 //   - Radiation: a watched nuclear site (tools/rad_lib.mjs, rad-v1) within RAD_KM of the pin, with what its nearby open sensors
 //     read when the check ran. Only for reports newer than RAD_FRESH_H, since readings are current, not historical.
 //   - Internet: an IODA outage signal for the report's country (data/live/outages.js) that overlaps the report's time by NET_H.

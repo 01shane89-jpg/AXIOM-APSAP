@@ -45,6 +45,8 @@ const many = Array.from({ length: 10 }, (_, i) => ({ alert: "Green", name: "fire
 ok(L.hazards(L.hazardEvents({ gdacs: many })).score === 15, "ten green GDACS alerts give 15 points, not 50");
 ok(L.hazards(L.hazardEvents({ gdacs: [{ alert: "Red", name: "TC" }] })).score === 60, "a red GDACS alert gives 60");
 ok(L.hazards(L.hazardEvents({ warnings: Array.from({ length: 5 }, () => ({ severity: "Extreme", title: "w" })) })).score === 45, "official warnings capped at 45");
+const dup = { id: "DR-1018545-23", alert: "Orange", name: "Drought", url: "https://www.gdacs.org/report.aspx?eventid=1018545&episodeid=23&eventtype=DR" };
+ok(L.hazards(L.hazardEvents({ gdacs: [dup, Object.assign({}, dup, { lat: 1 }), Object.assign({}, dup, { id: "DR-2" })] })).score === 70, "one GDACS event listed at two points counts once (21 Dec: Singapore read Moderate from one drought counted twice)");
 ok(L.hazards([]).score === 0 && L.hazards([], false).score === null, "no event in force scores 0; hazard feeds unread scores nothing");
 ok(L.hazards(L.hazardEvents({ quakes: [{ mag: 5.9, place: "x", time: 0 }, { mag: 7.1, place: "y", time: 0 }] })).score === 50, "earthquakes below M6 ignored, M7+ 50");
 

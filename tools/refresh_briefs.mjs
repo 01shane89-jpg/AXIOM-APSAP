@@ -1,4 +1,4 @@
-// Country brief refresh (Shane 2026-11-20: "we can't afford to have stuck data. Ever"). Rules in tools/brief_lib.mjs; run by
+// Country brief refresh (owner 2026-11-20: "we can't afford to have stuck data. Ever"). Rules in tools/brief_lib.mjs; run by
 // .github/workflows/refresh-briefs.yml, or by hand with Node 18+ from the repo root:
 //   node tools/refresh_briefs.mjs plan               Lists the briefs due (last check BRIEF_DUE_DAYS or more ago, oldest first) and
 //                                                    splits them into shards for the workflow's matrix (GITHUB_OUTPUT "shards").
@@ -12,6 +12,7 @@
 // BRIEFS_NOW (ISO, tests), OSAP_LOCAL_LLM + OSAP_LOCAL_MODEL, OSAP_AI_ORDER.
 // A country whose draft failed (no model answer, reply not JSON) is written with "error" and its brief is left as it was and still
 // due, so the next run tries again; a country with no reports in OSAP is still checked, and what has gone stale is taken off.
+import { readPaid, unreadable } from "./tier_read.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import { gateway, parseJsonReply } from "./ai_gateway.mjs";
@@ -27,7 +28,7 @@ export function readBrief(cc, dir = BRIEF_DIR) {
   if (!t.startsWith("window.ASAP_BRIEF")) return null;   // a sealed hidden-area brief (tools/seal_hidden.mjs) is never read here
   try { const w = {}; new Function("window", t)(w); return (w.ASAP_BRIEF || {})[cc] || null; } catch (e) { return null; }
 }
-const readWin = (f, v) => { try { const w = {}; new Function("window", fs.readFileSync(f, "utf8"))(w); return w[v]; } catch (e) { return null; } };
+const readWin = (f, v) => { try { const w = {}; new Function("window", readPaid(f))(w); return w[v]; } catch (e) { return null; } };
 const listBriefs = () => fs.readdirSync(BRIEF_DIR).filter((f) => /^[a-z]{2,3}\.js$/.test(f)).map((f) => f.slice(0, -3)).sort();
 
 function plan() {
@@ -43,6 +44,9 @@ function plan() {
 
 async function draft(list) {
   const AI = gateway({ githubModel: process.env.BRIEFS_MODEL || "openai/gpt-4.1-mini" });
+  // sealed summaries this step cannot open would read as "no reports", and the briefs would be stamped as checked against nothing
+  const shut = unreadable("data/live/daily");
+  if (shut.length) throw new Error(`${shut.length} daily summaries are sealed and this step cannot open them (is OSAP_TIER_KEY set?)`);
   const budget = +(process.env.BRIEFS_BUDGET_MIN || 0) * 60e3, t0 = Date.now();
   fs.mkdirSync(OUT, { recursive: true });
   let made = 0, quiet = 0, failed = 0, stopped = "";

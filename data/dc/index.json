@@ -1,29 +1,31 @@
 {
  "v": 1,
- "at": "2026-12-07T03:46Z",
+ "at": "2026-12-21T03:45Z",
  "sources": {
   "osm": {
    "name": "OpenStreetMap",
    "lic": "ODbL",
    "link": "https://www.openstreetmap.org/copyright",
-   "ok": true,
-   "at": "2026-12-07T03:46Z",
-   "n": 5011
+   "ok": false,
+   "at": "2026-12-14T03:51Z",
+   "n": 5022,
+   "err": "Unexpected token '<', \"<?xml vers\"... is not valid JSON",
+   "tried": "2026-12-21T03:45Z"
   },
   "wd": {
    "name": "Wikidata",
    "lic": "CC0",
    "link": "https://www.wikidata.org/wiki/Q671224",
    "ok": true,
-   "at": "2026-12-07T03:46Z",
-   "n": 91
+   "at": "2026-12-21T03:45Z",
+   "n": 93
   },
   "epochdc": {
    "name": "Epoch AI, Frontier Data Centers",
    "lic": "CC BY 4.0",
    "link": "https://epoch.ai/data/data-centers",
    "ok": true,
-   "at": "2026-12-07T03:46Z",
+   "at": "2026-12-21T03:45Z",
    "n": 101
   },
   "epochgpu": {
@@ -31,13 +33,13 @@
    "lic": "CC BY 4.0",
    "link": "https://epoch.ai/data/gpu-clusters",
    "ok": true,
-   "at": "2026-12-07T03:46Z",
+   "at": "2026-12-21T03:45Z",
    "n": 185
   }
  },
  "countries": {
   "ae": [
-   21,
+   20,
    3,
    0
   ],
@@ -87,7 +89,7 @@
    0
   ],
   "be": [
-   38,
+   39,
    0,
    0
   ],
@@ -142,7 +144,7 @@
    0
   ],
   "cn": [
-   278,
+   279,
    7,
    2
   ],
@@ -167,7 +169,7 @@
    0
   ],
   "de": [
-   314,
+   315,
    10,
    0
   ],
@@ -222,7 +224,7 @@
    1
   ],
   "gb": [
-   301,
+   300,
    6,
    1
   ],
@@ -267,7 +269,7 @@
    0
   ],
   "in": [
-   76,
+   77,
    2,
    0
   ],
@@ -287,12 +289,12 @@
    1
   ],
   "it": [
-   80,
+   82,
    6,
    0
   ],
   "jp": [
-   145,
+   148,
    17,
    0
   ],
@@ -382,7 +384,7 @@
    0
   ],
   "my": [
-   41,
+   42,
    4,
    1
   ],
@@ -577,7 +579,7 @@
    0
   ],
   "us": [
-   2007,
+   2010,
    129,
    14
   ],

@@ -6,7 +6,7 @@ const text = (html) => String(html || "").replace(/<script[\s\S]*?<\/script>|<st
 const num = (m) => (m ? +m[1] : 0);
 // Each reader's version: a page read with an older version is read again (tools/refresh_news.mjs), so a fixed reader also
 // corrects the items it read before. 2: singular counts ("1 official ship"), 21 Nov 2026.
-export const ADAPTER_V = { "mnd-pla": 2 };
+export const ADAPTER_V = { "mnd-pla": 3 };
 export const ADAPTERS = {
   // Taiwan Ministry of National Defense, daily "PLA activities in the waters and airspace around Taiwan" (English page).
   // The counts are the ministry's statement (a government claim), copied as printed.
@@ -22,7 +22,13 @@ export const ADAPTERS = {
     const pl = (n, w) => n + " " + w + (n === 1 ? "" : "s");
     const parts = [air + " PLA aircraft" + (adiz ? " (" + adiz + " into the ADIZ or across the median line)" : ""), pl(ships, "PLAN ship"), pl(official, "official ship")];
     if (balloons) parts.push(balloons + " balloon" + (balloons > 1 ? "s" : ""));
+    // v3 (SITREP gap 16 Dec 2026): the zones the statement names, and the ministry's own track map (the picture that shows the
+    // aircraft types and tracks; the page text gives counts only). The map is linked, not copied.
+    const zones = [...new Set([...body.matchAll(/\b(northern|north-eastern|northeastern|eastern|south-eastern|southeastern|southern|south-western|southwestern|western|central|north-western|northwestern)\s+ADIZ\b/gi)].map((m) => m[1].toLowerCase().replace("-", "") + " ADIZ"))];
+    if (/median line/i.test(body)) zones.push("median line");
+    const mapm = html.match(/src="((?:https:\/\/www\.mnd\.gov\.tw)?\/NewUpload\/[^"]*air_activities[^"]*\.(?:jpe?g|png))"/i);
+    const map = mapm ? (mapm[1].startsWith("/") ? "https://www.mnd.gov.tw" + mapm[1] : mapm[1]) : "";
     return { title: "Taiwan MND: " + parts.join(", ") + " detected around Taiwan", summary: (win ? win.trim() + ". " : "") + body.trim().slice(0, 380),
-      counts: { aircraft: air, adiz, ships, official, balloons } };
+      counts: { aircraft: air, adiz, ships, official, balloons, ...(zones.length ? { zones } : {}), ...(map ? { map } : {}) } };
   },
 };

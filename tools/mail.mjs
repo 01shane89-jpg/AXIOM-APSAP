@@ -1,4 +1,4 @@
-// OSAP's own email (Shane 2026-12-08: team invites "should be automatic", from support@, "one email to each that is the generic
+// OSAP's own email (owner 2026-12-08: team invites "should be automatic", from support@, "one email to each that is the generic
 // welcome and instructions"). The only email OSAP sends itself is the team invite; Stripe (Link) sends receipts, Netlify
 // Identity sends sign-up and password emails.
 //

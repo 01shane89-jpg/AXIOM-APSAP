@@ -30,12 +30,12 @@
    "src": "https://travel.state.gov/content/travel/en/international-travel/International-Travel-Country-Information-Pages/Australia.html",
    "srcname": "travel.state.gov Australia country information",
    "coord_basis": "https://en.wikipedia.org/wiki/Embassy_of_the_United_States,_Canberra",
-   "fp": "a9571395d65181cbdbc23772a3130cace84a49fdb3a32ee24c248623dbccf066",
+   "fp": "c404b0de7991c062270224db693093aecacf29ad6f4b9518fea3129d0a798786",
    "web": "https://au.usembassy.gov/",
    "phone": "(02) 6214-5600",
    "phone_src": "https://au.usembassy.gov/",
    "phone_srcname": "the post's own website",
-   "phone_asof": "2026-11-26"
+   "phone_asof": "2026-12-09"
   },
   {
    "id": "sof:au:post:u-s-consulate-general-sydney",
@@ -66,12 +66,12 @@
    "src": "https://travel.state.gov/content/travel/en/international-travel/International-Travel-Country-Information-Pages/Australia.html",
    "srcname": "travel.state.gov Australia country information",
    "coord_basis": "OpenStreetMap node/2105067353",
-   "fp": "807d16791349a727c0ba365c4e8a041a5feefa5056b99c232d4d379927be3e27",
+   "fp": "39d0ecfd3e625b12ce3d7f9de69a18896213e97bdc35da2c5ee5152ef1b4a9f4",
    "web": "https://au.usembassy.gov/melbourne/",
    "phone": "1300 139 399",
    "phone_src": "https://au.usembassy.gov/melbourne/",
    "phone_srcname": "the post's own website",
-   "phone_asof": "2026-11-26"
+   "phone_asof": "2026-12-09"
   },
   {
    "id": "sof:au:post:u-s-consulate-general-perth",
@@ -86,12 +86,12 @@
    "src": "https://travel.state.gov/content/travel/en/international-travel/International-Travel-Country-Information-Pages/Australia.html",
    "srcname": "travel.state.gov Australia country information",
    "coord_basis": "OpenStreetMap node/6617609190",
-   "fp": "03976a41743d2ccbb7a0a942f44d2fb63436c8dc00639f2ca067a6cf1a9cb2e0",
+   "fp": "f1c7c59022f759a52a05d72cd50043fc062e7f213514d5d7be43c971e61971cb",
    "web": "https://au.usembassy.gov/perth/",
    "phone": "02 7908 7456",
    "phone_src": "https://au.usembassy.gov/perth/",
    "phone_srcname": "the post's own website",
-   "phone_asof": "2026-11-26"
+   "phone_asof": "2026-12-09"
   }
  ],
  "airports": [
@@ -930,8 +930,8 @@
    "coord_basis": "OpenStreetMap",
    "src": "https://www.openstreetmap.org/node/3353511732",
    "srcname": "OpenStreetMap (ODbL), barrier=border_control",
-   "asof": "2026-11-26",
-   "fp": "c299ba366ef5072bc0fd23ac5caef8079757fd6151ecb8ae142ad6df4943e9b2"
+   "asof": "2026-12-09",
+   "fp": "b3b281510e689b69c364414f34b2d37afd7847416de844ca1ba851d6c7ee1200"
   },
   {
    "id": "sof:au:xing:node-7331487645",
@@ -947,8 +947,8 @@
    "coord_basis": "OpenStreetMap",
    "src": "https://www.openstreetmap.org/node/7331487645",
    "srcname": "OpenStreetMap (ODbL), barrier=border_control",
-   "asof": "2026-11-26",
-   "fp": "d12d8438c26add5327b29d06fc1b887fd6b8d0afa28a7f3de4e0900730d4dc17"
+   "asof": "2026-12-09",
+   "fp": "70e632f15c11a1d37f1628172b39dd94e371e303b17fa07b10081b86303e6a5f"
   },
   {
    "id": "sof:au:xing:node-9946389785",
@@ -964,8 +964,8 @@
    "coord_basis": "OpenStreetMap",
    "src": "https://www.openstreetmap.org/node/9946389785",
    "srcname": "OpenStreetMap (ODbL), barrier=border_control",
-   "asof": "2026-11-26",
-   "fp": "303de5ebd64f068227c8ff1d5cd1d20a38b8bf50c3fa8df840dbc23baa782745"
+   "asof": "2026-12-09",
+   "fp": "43fc4230648320a37498b59b97a0d68bc27ff3c9a93ac032183418e0629d562e"
   },
   {
    "id": "sof:au:xing:way-388344182",
@@ -981,8 +981,8 @@
    "coord_basis": "OpenStreetMap",
    "src": "https://www.openstreetmap.org/way/388344182",
    "srcname": "OpenStreetMap (ODbL), barrier=border_control",
-   "asof": "2026-11-26",
-   "fp": "72646679ddb12925c8061b438cdf525b1d70319dd78ce3a7ef68ef1c2ac35845"
+   "asof": "2026-12-09",
+   "fp": "7a14fa50a472708335ca8e4cfa65a070866ecd4d008dbf24bc8c4cc983b2c971"
   },
   {
    "id": "sof:au:xing:way-967996021",
@@ -998,13 +998,13 @@
    "coord_basis": "OpenStreetMap",
    "src": "https://www.openstreetmap.org/way/967996021",
    "srcname": "OpenStreetMap (ODbL), barrier=border_control",
-   "asof": "2026-11-26",
-   "fp": "7d4af493c33ca9b8a09d3e4fd21c1c0e2f9908c941587fa79c2fe58685c2bc74"
+   "asof": "2026-12-09",
+   "fp": "63fc2d384d9e8e474dea92fff1c0fc43605443fe36a6b49ed3e90ac4afd083fb"
   }
  ],
  "evac_sources": {
   "posts": "Researched list, filled from OpenStreetMap office=diplomatic country=US (ODbL); phone numbers as published on each post's own website, else as tagged in OpenStreetMap",
   "crossings": "OpenStreetMap barrier=border_control (ODbL), one point per crossing"
  },
- "evac_asof": "2026-11-26"
+ "evac_asof": "2026-12-09"
 }

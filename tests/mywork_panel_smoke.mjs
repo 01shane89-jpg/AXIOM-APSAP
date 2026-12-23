@@ -1,4 +1,4 @@
-// Headless check of the My work side panel (assets/osap-work.js #mywk, Shane 2026-11-01: "I want My places to be combined with
+// Headless check of the My work side panel (assets/osap-work.js #mywk, owner 2026-11-01: "I want My places to be combined with
 // My work and I want it to open to the left of the map. Make it a drop down."):
 // - the toolbar's My work button drops the panel down on the LEFT edge of the map, inside the map, clear of the toolbar, with
 //   the map still in view beside it on a desktop; pressed again it closes; Escape closes it;
@@ -47,6 +47,9 @@ const pressMine = (p) => p.click('#atk-tools [data-atk="mine"]');
 
 for (const vp of [{ width: 1400, height: 900, tag: "desktop" }, { width: 390, height: 844, tag: "phone", mobile: true }]) {
   const ctx = await browser.newContext({ serviceWorkers: "block", viewport: { width: vp.width, height: vp.height }, isMobile: !!vp.mobile, hasTouch: !!vp.mobile });
+  /* the classic desktop layout, where My places sits in this panel; the desktop layout's left column holds it instead and has its
+     own test (tests/desk_layout_smoke.mjs) */
+  await ctx.addInitScript(() => { try { localStorage.setItem("osap-desk", "off"); } catch (e) {} });
   await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.abort());
   await ctx.addInitScript(() => { try { localStorage.setItem("osap-home", "map"); } catch (e) {} });
   let { p, errors } = await open(ctx);

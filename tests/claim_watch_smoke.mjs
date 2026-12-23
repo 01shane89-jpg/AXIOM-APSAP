@@ -20,7 +20,7 @@ const meta = {}; for (const t in users) meta[users[t].id] = { roles: [], osap_te
 meta[users["tok-solo"].id] = { roles: ["full"], osap_terms: { version: TERMS_VERSION, at: "2026-10-01T00:00:00Z" } };   // a Full account with no team: the claim ledger opens, a team pin does not
 const ALIAS = {}; let mint = 0;
 const asUser = (w) => ({ id: w.id, email: w.email, created_at: "2026-10-01T00:00:00Z", confirmed_at: "2026-10-01T00:05:00Z", app_metadata: meta[w.id] });
-let base = "";
+let base = "", PROOF = { schema: "osap-claim-proof/1", at: "2026-12-22T23:02:00.000Z", ok: true, last_ok: "2026-12-22T23:02:00.000Z", checks: [] };
 async function file(res, p) {
   try { const body = await readFile(join(root, p)); res.writeHead(200, { "Content-Type": TYPES[extname(p)] || "application/octet-stream" }); res.end(body); }
   catch { res.writeHead(404); res.end(); }
@@ -50,6 +50,7 @@ const server = createServer(async (req, res) => {
   if (p === "api/osap-teams") return send(res, await TEAMS(R));
   if (p === "api/osap-cases") return send(res, await CASES(R));
   if (p === "api/osap-team-watches") return send(res, await TW(R));
+  if (p === "data/live/claim-proof.json") { res.writeHead(200, { "content-type": "application/json" }); res.end(JSON.stringify(PROOF)); return; }
   if (/^(data|source)\//.test(p)) { const r = await GATE(R); if (r) return send(res, r); return file(res, p); }
   return file(res, p);
 }).listen(0, "127.0.0.1");
@@ -126,6 +127,7 @@ await A.p.evaluate(() => window.OSAP_LEDGERQ.close());
 // 3. the team screen lists it; Alert me puts a claim watch in the push job's list
 await teamPage(A.p);
 ok(await blockHas(A.p, /Team claim watch.*Pinned by Lead/), "the team screen lists the followed claim and who pinned it");
+ok(await blockHas(A.p, /Claim alerts last proved on 22 Dec 2026/), "the block says when claim alerts last proved able to fire (tools/claim_proof.mjs)");
 await A.p.check('#tierdlg .tmalerts input[data-ta="alert"][data-id^="tc"]');
 ok(await blockHas(A.p, /Changes around this claim will alert this device/), "Alert me switches the claim's alerts on for this device");
 let job = (await alertsFor(TS, WS)).filter((w) => w.kind === "claim");
@@ -145,9 +147,11 @@ ok(!/ldopen=/.test(await L.p.evaluate(() => location.search)), "the link's param
 // 5. phone width, then unpin
 await L.p.evaluate(() => window.OSAP_LEDGERQ.close());
 await L.ctx.close();
+PROOF = { ...PROOF, at: "2026-12-23T23:02:00.000Z", ok: false };
 const Ph = await open("tok-adm", { width: 375, height: 760 });
 await teamPage(Ph.p);
 await blockHas(Ph.p, /Team claim watch/);
+ok(await blockHas(Ph.p, /self-test failed on 23 Dec 2026.*Last proved on 22 Dec 2026/), "a failed self-test is said plainly, with the last day it worked");
 if (process.env.SHOT) { await Ph.p.evaluate(() => document.querySelector("#tierdlg .tmalerts").scrollIntoView()); await Ph.p.screenshot({ path: process.env.SHOT + "-phone.png" }); }
 ok(await Ph.p.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1 && document.querySelector("#tierdlg .cbox").getBoundingClientRect().right <= window.innerWidth + 1), "phone width: the team screen with Team claim watch fits");
 await Ph.p.evaluate(() => { window.confirm = () => true; });

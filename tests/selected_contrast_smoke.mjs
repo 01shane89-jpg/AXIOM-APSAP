@@ -1,5 +1,5 @@
 // Headless check that selected / active buttons and tabs stay readable in every theme (Light, Grey, Dark) on an iPhone-sized
-// screen. Shane's report 2026-10-04: in Dark, Terrain's "Full window", the selected tool tab and "High detail" turned near-white
+// screen. owner's report 2026-10-04: in Dark, Terrain's "Full window", the selected tool tab and "High detail" turned near-white
 // with the light text still on them, so the label vanished.
 // For each theme it opens the planning panels (Terrain analysis and its long-press Terrain menu and line of sight card, LZ
 // finder, Medical plan, Evacuation planner, Route, Comms planning) and, for every visible button or tab, measures the contrast
@@ -66,6 +66,8 @@ function audit(sel) {
 
 async function page(theme) {
   const ctx = await browser.newContext({ serviceWorkers: "block", viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2, colorScheme: theme === "light" ? "light" : "dark" });
+  /* the map start screen (Today's footer): this test works on the map, and the app opens on Today since 2026-12-19 */
+  await ctx.addInitScript(() => { try { if (!localStorage.getItem("osap-home")) localStorage.setItem("osap-home", JSON.stringify("map")); } catch (e) {} });
   await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.abort());
   await ctx.addInitScript((t) => { try { localStorage.setItem("tfw-theme", t); } catch (e) {} }, theme);
   const p = await ctx.newPage();
@@ -77,7 +79,11 @@ async function page(theme) {
   await p.evaluate(() => ["assets/osap-lz.js", "assets/osap-epe.js"].forEach((u) => { const s = document.createElement("script"); s.src = u; document.head.appendChild(s); }));
   await p.waitForFunction(() => window.OSAP_LZ && window.OSAP_EPE, null, { timeout: 30000 });
   await p.waitForTimeout(2500);
-  await p.evaluate(() => { if (window.OSAP_TODAY && window.OSAP_TODAY.isOpen()) document.querySelector(".tdmap").click(); });
+  /* Today, the front door since 2026-12-19: its buttons, with Use my location shown as on */
+  await p.evaluate(() => window.OSAP_TODAY.show()); await p.waitForFunction(() => window.OSAP_TODAY.isOpen() && document.querySelector("#td-sky .ysp"), null, { timeout: 30000 }).catch(() => {});
+  await p.waitForTimeout(1500);
+  await check(p, theme, "Today", ["#today"]);
+  await p.evaluate(() => window.OSAP_TODAY.hide());
   ok(await p.evaluate((t) => document.documentElement.getAttribute("data-map") === t, theme), theme + ": theme applied");
   return { ctx, p, errors };
 }

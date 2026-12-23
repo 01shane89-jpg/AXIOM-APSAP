@@ -97,7 +97,7 @@ ok(fs.capabilities["ed.24_7"].status === "reported", "merging never changes the 
 
 // ---------- hospital websites ----------
 const { build, PERSON, strictOk, update } = await import("../tools/build_hospital_web.mjs");
-/* Shane 2026-10-04 ("this is not accurate"): the quote must show the service itself; these are real quotes from the 2026-10-04 read */
+/* owner 2026-10-04 ("this is not accurate"): the quote must show the service itself; these are real quotes from the 2026-10-04 read */
 ok(!strictOk("ed.basic", "\u0e15\u0e31\u0e49\u0e07\u0e2d\u0e22\u0e39\u0e48\u0e14\u0e49\u0e32\u0e19\u0e2b\u0e19\u0e49\u0e32\u0e2d\u0e32\u0e04\u0e32\u0e23\u0e01\u0e34\u0e15\u0e15\u0e34\u0e27\u0e31\u0e12\u0e19\u0e32 (\u0e2d\u0e38\u0e1a\u0e31\u0e15\u0e34\u0e40\u0e2b\u0e15\u0e38\u0e41\u0e25\u0e30\u0e09\u0e38\u0e01\u0e40\u0e09\u0e34\u0e19) \u0e28\u0e39\u0e19\u0e22\u0e4c\u0e01\u0e32\u0e23\u0e41\u0e1e\u0e17\u0e22\u0e4c") &&
   strictOk("ed.basic", "\u0e2b\u0e49\u0e2d\u0e07\u0e09\u0e38\u0e01\u0e40\u0e09\u0e34\u0e19\u0e40\u0e1b\u0e34\u0e14\u0e15\u0e25\u0e2d\u0e14 24 \u0e0a\u0e31\u0e48\u0e27\u0e42\u0e21\u0e07") && strictOk("ed.basic", "Emergency Department, Floor 1"),
   "strict check: a building named after the emergency department is not one; an emergency room open 24 hours is");

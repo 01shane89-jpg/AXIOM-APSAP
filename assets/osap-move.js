@@ -1,4 +1,4 @@
-/* Move to another device (Shane 2026-10-02: "OSAP accounts. I want to be able to save my data from one device to another").
+/* Move to another device (owner 2026-10-02: "OSAP accounts. I want to be able to save my data from one device to another").
    No account and no server: everything the analyst has saved on this device goes into one file locked with a passphrase they
    choose, which they carry to the other device themselves (AirDrop, Files, email, the Share button) and open there.
    - What moves: every OSAP store in this browser (map points, drawn areas, NAI/TAI, routes, imported shapes, every workspace,

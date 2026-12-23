@@ -1,4 +1,4 @@
-// Headless check of the analyst's own colors in the evacuation planner (assets/osap-epe.js; Shane 19 Nov 2026: "i want to be
+// Headless check of the analyst's own colors in the evacuation planner (assets/osap-epe.js; owner 19 Nov 2026: "i want to be
 // able to customize the colors of the map items..ie the corridor, phase lines, etc"): a color per item and per folder in the
 // Folders tree, an item's own color over its folder's, kept with the plan across a reload, carried into the CONOP map and the
 // KMZ (lines, areas, routes and point icons), the x puts the usual color back, and a stored color that is not #rrggbb is ignored.

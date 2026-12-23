@@ -95,7 +95,7 @@
 ["w768960182",-14.15354,-75.70846,"pe",{"amenity":"hospital","healthcare":"hospital"}],
 ["w770741081",-14.07793,-75.72448,"pe",{"name":"Ica Medic","amenity":"clinic","healthcare":"clinic"}],
 ["w776814100",-14.64609,-75.05961,"pe",{"name":"Centro de Salud El Ingenio","amenity":"clinic","operator":"Gobierno Regional","phone":"+51 956992673","addr:street":"Avenida Francisco Bolognesi"}],
-["w777296450",-14.06528,-75.72132,"pe",{"name":"Centro de salud Acomayo","amenity":"clinic","operator":"Gobierno Regional","phone":"+51 56 221438","addr:street":"Amautas"}],
+["w777296450",-14.06528,-75.72132,"pe",{"name":"Centro de Salud Acomayo","amenity":"clinic","healthcare":"clinic","operator":"Gobierno Regional","operator:type":"government","phone":"+51 56 221438","addr:street":"Amautas"}],
 ["w807312563",-15.36634,-75.15711,"pe",{"name":"Clinica Medicos Salud","amenity":"clinic"}],
 ["w807399998",-15.3664,-75.16644,"pe",{"name":"Hospital Maria Reiche","amenity":"hospital","healthcare":"hospital"}],
 ["w807646076",-15.36239,-75.16128,"pe",{"amenity":"clinic","healthcare":"clinic","osap:withheld":"1"}],

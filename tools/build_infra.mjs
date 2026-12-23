@@ -45,7 +45,7 @@ import { ccsAt, ccFromA2, ccFromA3, ccFromName, COUNTRIES } from "./geo_cc.mjs";
 
 const OUT = process.env.INFRA_OUT || "data/infra", DEBUG = !!process.env.INFRA_DEBUG;
 const ONLY = process.env.INFRA_ONLY ? new Set(process.env.INFRA_ONLY.split(",")) : null;
-const UA = "Mozilla/5.0 (X11; Linux x86_64) AXIOM-OSAP infrastructure snapshot (+https://github.com/01shane89-jpg/AXIOM-APSAP)";
+const UA = "Mozilla/5.0 (X11; Linux x86_64) AXIOM-OSAP infrastructure snapshot (+https://osap.axiom-intelligence-systems.com/)";
 const WDQS = "https://query.wikidata.org/sparql";
 const OA = "https://davidmegginson.github.io/ourairports-data/";
 const WRI = "https://raw.githubusercontent.com/wri/global-power-plant-database/master/output_database/global_power_plant_database.csv";

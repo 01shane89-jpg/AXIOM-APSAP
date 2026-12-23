@@ -15,7 +15,7 @@
 import fs from "node:fs";
 import { parseFeed } from "./feedparse.mjs";
 import { bingDate, isBing } from "./news_date.mjs";
-import { termRe, isSecurity, classify, figure, KILLED, INJURED, sha256, shrink, fcKm2, KIND_NAMES, staleSearchResult } from "./conflict_lib.mjs";
+import { conflictFits, itemLang, classify, figure, KILLED, INJURED, sha256, shrink, fcKm2, KIND_NAMES, staleSearchResult, mergeReport } from "./conflict_lib.mjs";
 import { ccsAt } from "./geo_cc.mjs";
 import { zonesFront } from "./front_zones.mjs";
 import { tgItems } from "./tg_preview.mjs";
@@ -25,7 +25,12 @@ import { dropSuspectMt } from "./mt_guard.mjs";
 const PROBE = process.env.PROBE === "1", ONLY = (process.env.CONFLICTS || "").split(",").filter(Boolean);
 const TIMEOUT = 25000, KEEP_DAYS = 180, CAP = 900, UCDP_DAYS = 400, OUT = "data/live/conflicts";
 const stamp = new Date().toISOString().slice(0, 16).replace("T", " ") + "Z", NOW = Date.now();
-const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0 Safari/537.36 (AXIOM-OSAP conflict refresh; +https://01shane89-jpg.github.io/AXIOM-APSAP/)";
+const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0 Safari/537.36 (AXIOM-OSAP conflict refresh; +https://osap.axiom-intelligence-systems.com/)";
+// Some publishers turn away a browser-style user agent from a data-centre address but serve OSAP's plain, honest name
+// (The Guardian answers HTTP 403 to the line above and 200 to this one; seen in the 16 Dec 2026 SITREP gaps).
+const UA_PLAIN = "AXIOM-OSAP conflict refresh (+https://osap.axiom-intelligence-systems.com/)";
+const PLAIN_UA_HOST = /(^|\.)theguardian\.com$/i;
+const uaFor = (url) => { try { return PLAIN_UA_HOST.test(new URL(url).hostname) ? UA_PLAIN : UA; } catch (e) { return UA; } };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const iso = (d) => { const t = new Date(d); return isNaN(t) ? "" : t.toISOString().slice(0, 16); };
 const errMsg = (e) => (e.name === "AbortError" ? "timed out" : String(e.cause?.code || e.message || e).slice(0, 160));
@@ -47,7 +52,7 @@ const readCf = (id) => {
 async function get(url, accept, asBuf) {
   const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), TIMEOUT);
   try {
-    const r = await fetch(url, { signal: ctl.signal, redirect: "follow", headers: { "user-agent": UA, accept: accept || "application/rss+xml, application/xml, text/xml, */*" } });
+    const r = await fetch(url, { signal: ctl.signal, redirect: "follow", headers: { "user-agent": uaFor(url), accept: accept || "application/rss+xml, application/xml, text/xml, */*" } });
     if (!r.ok) throw new Error("HTTP " + r.status);
     return asBuf ? Buffer.from(await r.arrayBuffer()) : await r.text();
   } finally { clearTimeout(t); }
@@ -58,7 +63,7 @@ const HTTP_CACHE_FILE = OUT + "/_http.json";
 let httpCache = {};
 try { httpCache = JSON.parse(fs.readFileSync(HTTP_CACHE_FILE, "utf8")); } catch (e) {}
 async function getIfChanged(url, accept) {
-  const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), TIMEOUT), v = httpCache[url] || {}, h = { "user-agent": UA, accept: accept || "*/*" };
+  const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), TIMEOUT), v = httpCache[url] || {}, h = { "user-agent": uaFor(url), accept: accept || "*/*" };
   if (v.etag) h["if-none-match"] = v.etag;
   if (v.lm) h["if-modified-since"] = v.lm;
   try {
@@ -120,9 +125,9 @@ async function feedItems(url, search, tg) {
 }
 const collected = {};   // id -> { fresh, status }
 for (const c of LIST) {
-  const terms = termRe(c.terms), excl = termRe(c.exclude), strong = termRe(c.strong), status = [], fresh = [];
-  // "strong" terms (optional) name the conflict so plainly that a report is kept without a violence word (a strait, a blockade, the war's own talks)
-  const fits = (text, all) => !!text && (isSecurity(text) || !!(strong && strong.test(text))) && (all || (terms && terms.test(text))) && !(excl && excl.test(text));
+  const status = [], fresh = [];
+  // which reports belong to this conflict (tools/conflict_lib.mjs conflictFits; a feed may carry its own "terms")
+  const fits = conflictFits(c);
   // the news step's items for each country of the conflict
   for (const cc of c.countries) {
     const items = news(cc);
@@ -133,6 +138,21 @@ for (const c of LIST) {
         ...(i.geo && i.geo.la != null ? { geo: { n: i.geo.n, la: i.geo.la, lo: i.geo.lo, p: i.geo.p || "approx" } } : {}), feed: "news:" + cc }));
     fresh.push(...kept);
     status.push({ id: "news:" + cc, source: "National outlets of " + cc.toUpperCase() + " (news step)", ok: true, n: items.length, kept: kept.length });
+  }
+  // "news_extra": neighbours' and regional outlets that report the war too (Anadolu, Asharq Al-Awsat, Mada Masr...). Their rows
+  // are read with the conflict's own stricter "terms" only, so a word the region shares ("RSF" is also Reporters Without
+  // Borders, "Sudan" also South Sudan) does not pull their other news in.
+  const NX = c.news_extra;
+  if (NX && NX.countries) for (const cc of NX.countries) {
+    if (c.countries.includes(cc)) continue;
+    const items = news(cc);
+    const kept = items.filter((i) => fits([i.title, i.summary, i.title_en, i.summary_en].filter(Boolean).join(" "), false, NX.terms))
+      .map((i) => ({ title: i.title, summary: (i.summary || "").slice(0, 300), date: i.date, link: i.link, outlet: i.outlet, lang: i.lang, via: "news step", cc,
+        ...(i.title_en && i.title_en !== i.title ? { title_en: i.title_en } : {}), ...(i.summary_en && i.summary_en !== i.summary ? { summary_en: i.summary_en.slice(0, 400) } : {}),
+        ...(i.mt ? { mt: i.mt } : {}), ...(i.state ? { state: true } : {}), ...(i.nc ? { nc: true } : {}), ...(i.img ? { img: i.img } : {}),
+        feed: "news:" + cc }));
+    fresh.push(...kept);
+    status.push({ id: "news:" + cc, source: "Outlets of " + cc.toUpperCase() + " (news step, " + c.short + " terms only)", ok: true, n: items.length, kept: kept.length });
   }
   // a Telegram channel (type "telegram", channel name only) is read through its public web preview
   const srcs = [...(c.feeds || []).map((f) => f.type === "telegram" ? { ...f, id: f.id || "tg-" + f.channel, outlet: f.outlet || "@" + f.channel, url: "https://t.me/s/" + f.channel, search: false, tg: f.channel } : { ...f, search: false }),
@@ -146,7 +166,7 @@ for (const c of LIST) {
     try {
       const raw = await feedItems(f.url, f.search, f.tg), kept = [];
       for (const i of raw.slice(0, 60)) {
-        if (!fits(i.title + " " + i.summary, f.all)) continue;
+        if (!fits(i.title + " " + i.summary, f.all, f.terms)) continue;
         const link = f.search ? unwrap(i.link) : i.link;
         if (!/^https?:\/\//.test(link || "")) continue;
         // an undated item cannot be placed in time, unless the feed is marked date_from_link and its link carries the day (/2026/11/16/)
@@ -392,7 +412,7 @@ const SITES = {};
 function sitesOf(c) {
   if (c.id in SITES) return SITES[c.id];
   let list = [];
-  try { list = JSON.parse(fs.readFileSync("tools/conflict_extras/" + c.id + "-places.json", "utf8")).places.map(([name, , , , lat, lon, , , o]) => ({ name, lat, lon, aliases: (o && o.aliases) || [], weak: !!(o && o.weak) })); } catch (e) {}
+  try { list = JSON.parse(fs.readFileSync("tools/conflict_extras/" + c.id + "-places.json", "utf8")).places.map(([name, , , , lat, lon, , , o]) => ({ name, lat, lon, aliases: (o && o.aliases) || [], weak: !!(o && o.weak), area_km: (o && o.area_km) || 0 })); } catch (e) {}
   return (SITES[c.id] = list.some((x) => x.aliases.length) && siteMatcher ? siteMatcher(list) : null);
 }
 if (!PROBE) {
@@ -412,7 +432,8 @@ for (const c of LIST) {
   const prev = readCf(c.id) || {};
   const byLink = new Map();
   for (const i of prev.items || []) if (i && i.link) byLink.set(i.link, i);
-  for (const i of fresh) { const o = byLink.get(i.link); byLink.set(i.link, { ...(o || {}), ...i, first_seen: (o && o.first_seen) || stamp }); }
+  // an outlet's own copy of a report beats a search copy of the same link (tools/conflict_lib.mjs mergeReport)
+  for (const i of fresh) byLink.set(i.link, mergeReport(byLink.get(i.link), i, stamp));
   let items = [...byLink.values()].filter((i) => i.date && i.date >= cutoffOf(c) && i.date <= new Date(NOW + 36e5).toISOString().slice(0, 16))
     .sort((a, b) => (b.date > a.date ? 1 : -1)).slice(0, c.cap || CAP);
   // an old story that a search listed with a fresh date (its link or its own text dates it earlier) is left out
@@ -422,6 +443,8 @@ for (const c of LIST) {
   // a kept report's machine translation passes today's guard (tools/mt_guard.mjs) again: one that fails is dropped, with the
   // casualty figures read from it, and not asked for again (on 2026-11-16 conflict tabs carried "10 killed" headlines whose
   // originals give no count)
+  // a feed declared English sometimes posts in Arabic (Sudan War Monitor): such a headline is marked Arabic so it is translated
+  for (const i of items) i.lang = itemLang(i.lang, i.title);
   let mtDrop = 0;
   for (const i of items) if (i.mt && i.title_en && dropSuspectMt(i)) { if (!i.title_en) i.mt_rejected = true; mtDrop++; }
   if (mtDrop) console.log(c.id + ": " + mtDrop + " stored machine translations failed the guard; their original headlines are used");

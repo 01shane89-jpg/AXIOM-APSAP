@@ -40,7 +40,7 @@ ok(A.best([A.makeAsset(Object.assign({}, base, { status: "UNAVAILABLE" }), NOW)]
 let L = A.upsert([], a); L = A.upsert(L, Object.assign({}, a, { status: "UNAVAILABLE" }));
 ok(L.length === 1 && L[0].status === "UNAVAILABLE", "the same aircraft is replaced, not added twice");
 
-/* the documented air medical services (Shane 2026-10-06): each entry sourced, quoted, an institutional number only, and its
+/* the documented air medical services (owner 2026-10-06): each entry sourced, quoted, an institutional number only, and its
    SHA-256 record fingerprint matching its content */
 const { createHash } = await import("node:crypto");
 const canon = (o) => Array.isArray(o) ? "[" + o.map(canon).join(",") + "]" : o && typeof o === "object" ? "{" + Object.keys(o).sort().map((k) => JSON.stringify(k) + ":" + canon(o[k])).join(",") + "}" : JSON.stringify(o);

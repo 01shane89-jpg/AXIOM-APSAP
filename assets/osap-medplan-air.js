@@ -112,7 +112,7 @@
     return b;
   }
 
-  /* air medical services documented by a government or the service's own published page, per country (Shane 2026-10-06:
+  /* air medical services documented by a government or the service's own published page, per country (owner 2026-10-06:
      "We NEED to know about air medevac"). A documented service is not an aircraft for this mission: it is who to ask and how,
      with the source's own words. It never competes with the road; only an aircraft the planner records as CONFIRMED does.
      Published institutional numbers only. fp: SHA-256 of the entry's canonical JSON (keys sorted, fp left out), checked by

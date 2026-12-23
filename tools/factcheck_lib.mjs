@@ -1,5 +1,5 @@
 // Go deeper > Check it: the pure parts (no files, no network), shared by tools/refresh_factchecks.mjs, tools/news_stories.mjs and
-// tests/factcheck.test.mjs. Shane 2026-11-14: "Can we add a fact check to news reports?" Agreed plan: show what a reader needs to
+// tests/factcheck.test.mjs. owner 2026-11-14: "Can we add a fact check to news reports?" Agreed plan: show what a reader needs to
 // check a story for themselves, never OSAP's own true or false:
 //   1. published fact-checks by fact-checking outlets whose words overlap the story (factMatch), each marked "may relate";
 //   2. where reports give different figures (killed, injured, missing, displaced, arrested), the figures side by side (figures);
@@ -80,7 +80,7 @@ export function factMatch(t, prepped, opt = {}) {
     // a check from the days of the event itself needs one word fewer
     // a check from the days of the event itself, on a name central to the story (in at least 15% of its reports), needs one word fewer
     const near = p.ms >= Date.parse(t.d0) - 2 * 864e5 && p.ms <= Date.parse(t.d) + 2 * 864e5 && sn.some((x) => (C.get(x) || 0) >= Math.max(2, (t.r || 0) * 0.15)) ? 1 : 0;
-    // one shared name always needs two more of the event's words (Shane 2026-11-15): a check on the same person is often about
+    // one shared name always needs two more of the event's words (owner 2026-11-15): a check on the same person is often about
     // another claim (a Lula video check on his Manila visit)
     if (SPORT.test(p.c[5] || p.c[2])) continue;
     if (!((sn.length && out >= Math.max(people <= 1 ? 2 : 1, (people >= 2 ? 1 : strong ? 2 : 3) - near)) || (sw.filter((x) => !inName.has(x) && !own.has(x)).length >= 4 && sw.filter((x) => !inName.has(x) && !own.has(x) && x.length >= 5).length >= 3))) continue;
@@ -93,7 +93,8 @@ export function factMatch(t, prepped, opt = {}) {
 const NUM = { sixty: 60, seventy: 70, eighty: 80, ninety: 90, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12, thirteen: 13,
   fourteen: 14, fifteen: 15, sixteen: 16, seventeen: 17, eighteen: 18, nineteen: 19, twenty: 20, thirty: 30, forty: 40, fifty: 50 };
 const TENS = "twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety", ONES = "one|two|three|four|five|six|seven|eight|nine";
-const N_ = "(\\d{1,3}(?:,\\d{3})+|\\d+|(?:" + TENS + ")[- ](?:" + ONES + ")|" + Object.keys(NUM).join("|") + ")";
+// thousands written with a comma (1,770), or with a point or a no-break space as most of Europe writes them (1.770, 1 770)
+const N_ = "(\\d{1,3}(?:,\\d{3})+|\\d{1,3}(?:[.\\u00a0\\u202f]\\d{3})+(?![.,]?\\d)|\\d+|(?:" + TENS + ")[- ](?:" + ONES + ")|" + Object.keys(NUM).join("|") + ")";
 const WHO = "(?:(?:more than|over|at least|nearly|almost|about|around|some|up to)\\s+)?";
 const NOUN = "(?:\\s+(?:people|persons|civilians|soldiers|troops|migrants|children|students|workers|passengers|miners|villagers|tourists|residents|fishermen|police(?:men)?|officers|militants|rebels|others))?";
 const BE = "(?:\\s+(?:are|were|have been|has been|feared|reported|confirmed|now))*";
@@ -104,7 +105,7 @@ export const FIG = [
   ["displaced", "displaced or evacuated", new RegExp("(?<![\\w-])" + WHO + N_ + NOUN + BE + "\\s+(?:displaced|evacuated|homeless|fled|flee)\\b", "i")],
   ["arrested", "arrested or detained", new RegExp("(?<![\\w-])" + WHO + N_ + NOUN + BE + "\\s+(?:arrested|detained|held|in custody)\\b", "i")],
 ];
-const val = (s) => { const k = String(s).toLowerCase(), c = k.split(/[- ]/); return c.length === 2 && NUM[c[0]] && NUM[c[1]] ? NUM[c[0]] + NUM[c[1]] : NUM[k] || Number(k.replace(/,/g, "")); };
+const val = (s) => { const k = String(s).toLowerCase(), c = k.split(/[- ]/); return c.length === 2 && NUM[c[0]] && NUM[c[1]] ? NUM[c[0]] + NUM[c[1]] : NUM[k] || Number(k.replace(/[,.\u00a0\u202f]/g, "")); };
 /** the number of a kind a headline gives, or 0 */
 export function figureIn(title, kind) {
   const f = FIG.find((x) => x[0] === kind); if (!f) return 0;
@@ -112,7 +113,7 @@ export function figureIn(title, kind) {
     const m = String(title).match(rx); if (!m) continue;
     const v = val(m[1]);
     // a year ("2025 deaths") or a phone-sized number is not a count
-    if (!isFinite(v) || v <= 0 || v > 5e6 || (/^(19|20)\d\d$/.test(m[1]) && !/,/.test(m[1]))) continue;
+    if (!isFinite(v) || v <= 0 || v > 5e6 || (/^(19|20)\d\d$/.test(m[1]) && !/[,.\u00a0\u202f]/.test(m[1]))) continue;
     return v;
   }
   return 0;
@@ -123,7 +124,9 @@ export function figureIn(title, kind) {
  *  so a headline counts only when it has two of the event's own words that are not casualty words (words: thread.w, stemmed)
  *  and, where most of the thread's reports name one place or body (names: thread.names, [name, count]), names it too. */
 const CASUALTY = new Set(stems("dead deadly death deaths die died kill killed killing injured injury wounded hurt missing leave leaves left people least several one two three four five six seven eight nine ten dozen dozens hundred hundreds toll rise rises evacuated displaced arrested detained").values());
-export function figures(rows, words, names) {
+export function figures(rows, words, names, opt) {
+  // opt.all (How first numbers move, tools/figmove_lib.mjs): every kind two or more reports give, the same number or not, all of them
+  const all = !!(opt && opt.all);
   const out = [], W = [...new Set(words || [])].filter((x) => !CASUALTY.has(x));
   const lead = (names || []).filter(([, c]) => c >= rows.length * 0.4).map(([x]) => x);
   const own = rows.map((r) => {
@@ -133,9 +136,9 @@ export function figures(rows, words, names) {
   for (const [kind, label] of FIG) {
     const l = [];
     rows.forEach((r, i) => { const v = own[i] && figureIn(r[6], kind); if (v) l.push([v, i]); });
-    if (new Set(l.map((x) => x[0])).size < 2) continue;
+    if (all ? l.length < 2 : new Set(l.map((x) => x[0])).size < 2) continue;
     l.sort((a, b) => (rows[a[1]][4] < rows[b[1]][4] ? -1 : rows[a[1]][4] > rows[b[1]][4] ? 1 : a[1] - b[1]));
-    out.push([kind, label, l.slice(0, 12)]);
+    out.push([kind, label, all ? l : l.slice(0, 12)]);
   }
   return out;
 }

@@ -86,7 +86,15 @@ if (existsSync(new URL("index.json", dir))) {
   ok(cells.some((x) => x[0] === c[0] && x[1] === c[1]), "central Bangkok has measured tests");
   const ocean = L.cell(-45, -130);
   ok(!ix.n[L.shardOf(ocean[0], ocean[1])], "the South Pacific has no shard");
-} else ok(false, "data/comms/cov/index.json is missing");
+} else {
+  /* the sold version takes the Ookla tiles (CC BY-NC-SA 4.0) off main (tools/nc_strip.mjs, refresh-comms.yml), so with no
+     files the shard format is checked on a made-up shard: central Bangkok's cell and its east neighbour, bands 3 and 1 */
+  console.log("data/comms/cov is not on this branch (taken out in the sold version): checking the shard format only");
+  const q = L.shardOf(c[0], c[1]), S = 1 << (14 - 7), i0 = (c[1] % S) * S + (c[0] % S);
+  const cells = L.decodeShard(q, [i0 * 4 + 3, 4 + 1 - 3]);
+  ok(cells.length === 2 && cells[0][0] === c[0] && cells[0][1] === c[1] && cells[0][2] === 3, "a made-up shard decodes to central Bangkok's cell, band 3");
+  ok(cells[1][0] === c[0] + 1 && cells[1][1] === c[1] && cells[1][2] === 1, "the next code is its east neighbour, band 1");
+}
 
 console.log(fails ? fails + " failed" : "all passed");
 process.exit(fails ? 1 : 0);

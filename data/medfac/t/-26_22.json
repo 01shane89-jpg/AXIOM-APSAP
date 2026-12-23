@@ -5,7 +5,6 @@
 ["n1735282250",-25.8755,23.96234,"za",{"name":"Tosca Airstrip","aeroway":"aerodrome"}],
 ["n2387566494",-25.60851,22.85639,"za",{"name":"Watersend Airstrip","aeroway":"aerodrome"}],
 ["w1228812779",-25.29003,23.47174,"bw",{"name":"Riverside North Airstrip","aeroway":"aerodrome"}],
-["w1229893793",-25.47404,23.74749,"za",{"name":"Dorchester Farm Airstrip","aeroway":"aerodrome"}],
-["w1229895735",-25.71914,23.78965,"za",{"name":"Sandhurst Airstrip","aeroway":"aerodrome","icao":"FASA"}],
-["w1283452096",-25.98575,23.51798,"za",{"amenity":"clinic"}],
+["w1229895735",-25.71891,23.79107,"za",{"name":"Sandhurst Airstrip","aeroway":"aerodrome","icao":"FASA"}],
+["w1283452096",-25.98576,23.51798,"za",{"amenity":"clinic"}],
 ["w334100494",-25.26967,23.27652,"bw",{"name":"Werda Clinic","amenity":"clinic","healthcare":"clinic"}]]

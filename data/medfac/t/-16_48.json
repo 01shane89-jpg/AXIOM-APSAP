@@ -6,7 +6,7 @@
 ["n13385819723",-14.22197,49.80851,"mg",{"name":"INFIRMERIE","amenity":"hospital","healthcare":"hospital"}],
 ["n2972034196",-14.54008,48.68971,"mg",{"name":"Ankaizina Airport","aeroway":"aerodrome","icao":"FMNB","iata":"WBE","wikidata":"Q63849908"}],
 ["n2973628311",-15.04615,49.31639,"mg",{"name":"Matsoandakana","aeroway":"aerodrome"}],
-["n3735854306",-15.43764,49.68975,"mg",{"name":"Maroantsetra Airport","aeroway":"aerodrome","icao":"FMNR","iata":"WMN"}],
+["n3735854306",-15.43764,49.68975,"mg",{"name":"Maroantsetra Airport","aeroway":"aerodrome","icao":"FMNR","iata":"WMN","wikidata":"Q6772274"}],
 ["n9684949304",-15.82774,48.82891,"mg",{"name":"Hopitaly Vaovao Mahafaly","amenity":"hospital","healthcare":"hospital","operator:type":"religious"}],
 ["w1186446100",-15.43774,49.73318,"mg",{"name":"CHRD Maroantsetra","amenity":"hospital","healthcare":"hospital","operator:type":"public"}],
 ["w1187379523",-15.83968,48.82784,"mg",{"name":"Hopitaly Be","amenity":"hospital","healthcare":"hospital","operator:type":"public"}],

@@ -1,4 +1,4 @@
-/* AXIOM OSAP: Country medical overview (Reports > Country > Country medical overview; Shane 2026-11-15 "I want a country
+/* AXIOM OSAP: Country medical overview (Reports > Country > Country medical overview; owner 2026-11-15 "I want a country
    medical overview report feature"). One printable report on a whole country's medical picture, for every country, built
    only from data OSAP already holds (no AI, no live fetch past OSAP's own files):
      - OSAP's researched list (data/sof/<cc>.js, through the hospital data layer): hospitals with their official designation
@@ -26,7 +26,7 @@
   function n0(x) { return (+x || 0).toLocaleString("en-US"); }
   function srcLink(u, name, sha) {
     var s = safeUrl(u);
-    return (s ? '<a href="' + esc(s) + '" target="_blank" rel="noopener">' + esc(clip(name || s, 90)) + "</a>" : esc(name || "no link")) +
+    return (s ? '<a href="' + esc(s) + '" target="_blank" rel="noopener noreferrer">' + esc(clip(name || s, 90)) + "</a>" : esc(name || "no link")) +
       (sha ? ' <code class="mcofp" title="SHA-256 ' + esc(sha) + '">' + esc(short(sha)) + "</code>" : "");
   }
 

@@ -1,0 +1,55 @@
+name: Refresh exercise warning cues
+
+# Exercise warnings as watch cues (tools/refresh_exercues.mjs, rules exercue-v1 in tools/exercues_lib.mjs, owner 16 Dec 2026,
+# idea 6 of 7): every hour, the military warnings in OSAP's public warnings file (data/live/warnings-geo.json: NAVAREA /
+# HYDROPAC / HYDROLANT and other coordinators' warnings, FAA TFRs) active now or in the next 48 h, with which watched areas they
+# touch, and the aircraft and ships flagged as gone quiet near one that was active then. exercues.json goes to the
+# live-exercues branch, one commit replaced each time so the branch never grows. Nothing is committed to main.
+# OWNER-ONLY (tools/locked.mjs "exercues"): the gone-quiet inputs are sealed for the owner key and opened only inside this job;
+# the file it writes is sealed (tools/seal_owner.mjs) before it is pushed, so the public branch holds only ciphertext. The
+# owner's page reads it through netlify/edge-functions/osap-locked.js (/locked/live-exercues/exercues.json).
+# Planted case (exercues_lib.mjs proof): stand-in warnings and events must match exactly; when it fails the file is still
+# published (with no event cues) and the last step goes red.
+on:
+  schedule:
+    - cron: "57 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: refresh-exercues-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  exercues:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 20
+      - name: Build and publish
+        env:
+          # main publishes to live-exercues, the page's source; a test run on any other branch publishes to live-exercues-test
+          TARGET: ${{ github.ref == 'refs/heads/main' && 'live-exercues' || 'live-exercues-test' }}
+          OSAP_OWNER_KEY: ${{ secrets.OSAP_OWNER_KEY }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          mkdir -p /tmp/ex/air /tmp/ex/sea
+          git fetch -q --depth=1 origin live-air 2>/dev/null && git archive FETCH_HEAD dark.json | tar -x -C /tmp/ex/air 2>/dev/null || true
+          git fetch -q --depth=1 origin live-ais 2>/dev/null && git archive FETCH_HEAD darkships.json | tar -x -C /tmp/ex/sea 2>/dev/null || true
+          node tools/seal_owner.mjs --open --drop /tmp/ex/air /tmp/ex/sea
+          EX_GEO=data/live/warnings-geo.json EX_AIR=/tmp/ex/air/dark.json EX_SEA=/tmp/ex/sea/darkships.json node tools/refresh_exercues.mjs /tmp/ex/out
+          node tools/seal_owner.mjs /tmp/ex/out/exercues.json
+          node tools/seal_owner.mjs --check /tmp/ex/out/exercues.json
+          git worktree add -q --detach /tmp/exwt
+          cd /tmp/exwt && git checkout -q --orphan exercues && git rm -rfq . 2>/dev/null; cp /tmp/ex/out/exercues.json . && git add exercues.json &&
+            git commit -qm "Exercise warning cues $(date -u +%FT%H:%MZ)" && git push -q -f origin "HEAD:refs/heads/$TARGET"
+      - name: Planted case fired
+        run: |
+          if [ -f /tmp/ex/out/proof-failed ]; then echo "::error::Exercise warning cues planted case did not fire: $(cat /tmp/ex/out/proof-failed)"; exit 1; fi
+          echo "Planted case fired."

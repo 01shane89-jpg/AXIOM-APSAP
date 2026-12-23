@@ -1,7 +1,7 @@
 // Country brief refresh (tools/refresh_briefs.mjs, .github/workflows/refresh-briefs.yml). Rules kept apart so tests can load them.
 //
 // The 160 country briefs (data/brief/<cc>.js, window.ASAP_BRIEF[cc], schema osap-brief/1) were researched once, on 26-27 Sep 2026,
-// and nothing refreshed them (Shane 2026-11-20: "we can't afford to have stuck data. Ever"). The researched text stays as the
+// and nothing refreshed them (owner 2026-11-20: "we can't afford to have stuck data. Ever"). The researched text stays as the
 // background, with its own sources and its own date ("researched"). Each refresh reads the last 7 days of OSAP's own daily
 // summaries for the country (data/live/daily/<cc>.js: the reports most outlets carried, each with its outlet and link) and asks
 // the AI gateway for what is NEW against that background:

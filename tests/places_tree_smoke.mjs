@@ -1,4 +1,4 @@
-// Headless check of the My places layer tree (assets/osap-places.js, Shane 2026-11-20: a Google Earth-style tree where "a folder
+// Headless check of the My places layer tree (assets/osap-places.js, owner 2026-11-20: a Google Earth-style tree where "a folder
 // should organize objects, not own the underlying geographic data"):
 // - one saved item in two folders is one record, listed in both; taking it out of one leaves it in the other; deleting a folder
 //   never deletes the item and never doubles a reference

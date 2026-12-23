@@ -55,7 +55,7 @@
 ["n3339906977",8.44114,-13.16958,"sl",{"name":"COMMUNITY CLINIC","amenity":"clinic"}],
 ["n3341831443",8.48351,-13.24653,"sl",{"name":"DENTAL CLINIC","amenity":"clinic","healthcare":"clinic"}],
 ["n3341855623",8.49048,-13.22632,"sl",{"name":"MABELL HEALTH CENTER","amenity":"clinic","healthcare":"clinic"}],
-["n3341883760",8.40831,-13.14684,"sl",{"name":"MAYEMIE M.C.H POST (Maternal Child & Health Post)","amenity":"clinic"}],
+["n3341883760",8.40831,-13.14684,"sl",{"name":"Mayemie Maternal Child & Health Post","amenity":"clinic","healthcare":"clinic"}],
 ["n3341969369",8.4077,-13.15273,"sl",{"name":"HEALTH POST-UPPER ALLEN TOWN","amenity":"clinic"}],
 ["n3342039261",8.48166,-13.21855,"sl",{"name":"GINER HALL COMMUNITY HOSPITAL","amenity":"clinic"}],
 ["n3342113914",8.47201,-13.19771,"sl",{"name":"ARAB EGYPT CLINIC","amenity":"clinic"}],

@@ -30,13 +30,13 @@
    "src": "https://mh.usembassy.gov/health-alert-u-s-embassy-majuro-marshall-islands-august-27-2026/",
    "srcname": "U.S. Embassy Majuro",
    "coord_basis": "OpenStreetMap way/315534022",
-   "fp": "cc09a69f48e96bc04f6488bd1cc364d9d640a44047c61cb3c6891a52622684b6",
+   "fp": "9a25c673d48faa150574f3ac4aa90b236c82be21c776773d91b88b8e7a835c0f",
    "web": "https://mh.usembassy.gov",
    "phone": "+692-247-4011",
    "phone_after_hours": "+692-247-4011",
    "phone_src": "https://mh.usembassy.gov/",
    "phone_srcname": "the post's own website",
-   "phone_asof": "2026-11-26"
+   "phone_asof": "2026-12-09"
   }
  ],
  "airports": [
@@ -359,5 +359,5 @@
   "posts": "Researched list, filled from OpenStreetMap office=diplomatic country=US (ODbL); phone numbers as published on each post's own website, else as tagged in OpenStreetMap",
   "crossings": "OpenStreetMap barrier=border_control (ODbL), one point per crossing"
  },
- "evac_asof": "2026-11-26"
+ "evac_asof": "2026-12-09"
 }

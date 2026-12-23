@@ -1,4 +1,4 @@
-// User support (Shane 2026-12-03: "a user admin page for me and my team so we can assist users in any issues they are having").
+// User support (owner 2026-12-03: "a user admin page for me and my team so we can assist users in any issues they are having").
 // Approved proposal, the same day: the owner and a small support team help people with their accounts, nothing more.
 //
 // Who may do what is decided here, on the server, for every request (netlify/functions/osap-admin.mjs passes in the
@@ -25,7 +25,7 @@
 //
 // Comps are app_metadata.osap_comp = { tier, until (ISO or null = no end), by: { uid, role }, at }. tools/owner.mjs planOf()
 // reads them (compActive), so every gate (data, Ask, push, cases) sees the comp. A paid plan the account also has is kept.
-import { isOwner, compActive } from "./owner.mjs";
+import { isOwner, compActive, lastSignInOf } from "./owner.mjs";
 export { compActive };
 
 export const AUDIT = "osap-admin-audit/1";
@@ -91,7 +91,7 @@ export function lookupRow(u, plan, ownersCsv, now = Date.now()) {
     confirmedAt: u.confirmed_at || u.confirmedAt || null,
     confirmationSent: u.confirmation_sent_at || u.confirmationSentAt || null,
     recoverySent: u.recovery_sent_at || u.recoverySentAt || null,
-    lastSignIn: u.last_sign_in_at || u.lastSignInAt || null,
+    lastSignIn: lastSignInOf(u),
     lastSeen: m.osap_seen || null,
     signIn: m.provider || u.provider || "email",
     plan,

@@ -15,10 +15,10 @@
 ["w126754200",62.89533,40.79865,"ru",{"aeroway":"helipad"}],
 ["w1318101036",62.89117,41.75642,"ru",{"aeroway":"helipad"}],
 ["w1318101299",63.00793,41.55252,"ru",{"aeroway":"helipad"}],
-["w1489121700",63.60719,40.51601,"ru",{"name":"ФАП","amenity":"hospital","healthcare":"hospital","addr:housenumber":"11А","addr:street":"Кирпичная улица"}],
+["w1489121700",63.60717,40.51601,"ru",{"name":"ФАП","amenity":"hospital","healthcare":"hospital","addr:housenumber":"11А","addr:street":"Кирпичная улица"}],
 ["w176225322",62.93693,40.13503,"ru",{"aeroway":"helipad"}],
-["w266116358",63.60753,40.51686,"ru",{"name":"Амбулатория","amenity":"hospital","healthcare":"hospital","addr:housenumber":"11А","addr:street":"Кирпичная улица","addr:city":"Самодед"}],
+["w266116358",63.6075,40.51665,"ru",{"name":"Амбулатория","amenity":"hospital","healthcare":"hospital","addr:housenumber":"11А","addr:street":"Кирпичная улица","addr:city":"Самодед"}],
 ["w333255888",62.71143,40.19217,"ru",{"aeroway":"helipad"}],
 ["w367094966",63.51081,41.89598,"ru",{"name":"Медпункт","amenity":"clinic"}],
-["w422385316",62.72265,40.50747,"ru",{"name":"Аэродром Плесецк","name:en":"Plesetsk","aeroway":"aerodrome","military":"airfield","wikidata":"Q2478048"}],
+["w422385316",62.72453,40.5049,"ru",{"name":"Аэродром Плесецк","name:en":"Plesetsk","aeroway":"aerodrome","military":"airfield","wikidata":"Q2478048"}],
 ["w851434316",63.37101,40.34586,"ru",{"name":"ФАП","amenity":"hospital","healthcare":"hospital","addr:housenumber":"5"}]]

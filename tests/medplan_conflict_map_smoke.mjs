@@ -1,4 +1,4 @@
-// Headless check that the Medical plan draws on the map inside a conflict tab (Shane 2026-10-20: from the Thailand Deep South
+// Headless check that the Medical plan draws on the map inside a conflict tab (owner 2026-10-20: from the Thailand Deep South
 // tab a plan near Lop Buri built but drew nothing, because the tab hides every map pane it does not list). Overpass, OSRM and
 // the rest are answered by the fixed test data of tests/medplan_sea_smoke.mjs.
 // Run from the repo root: node tests/medplan_conflict_map_smoke.mjs   (needs the playwright package and Chromium)

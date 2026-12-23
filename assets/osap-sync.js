@@ -1,4 +1,4 @@
-/* AXIOM OSAP: sync my devices (Shane 2026-10-04: "the PC does not have my saved places synced"; picked "Relay sync" 2026-10-16).
+/* AXIOM OSAP: sync my devices (owner 2026-10-04: "the PC does not have my saved places synced"; picked "Relay sync" 2026-10-16).
    Keeps what the analyst saves the same on each of their own devices, with no account, no key and no server of ours.
    - Pairing: the first device makes a sync code (19 random Crockford base32 characters and a check character, about 95 bits).
      The analyst types it on the other device. Everything else comes from the code: HKDF-SHA-256 gives an AES-256-GCM key,

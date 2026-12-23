@@ -1,0 +1,1 @@
+window.OSAP_CLAIM_LINKS={"schema":"osap-claim-links/1","asof":"","decisions":0,"by":{},"inc":{},"note":"Links an analyst made between a claim and an incident record. A link says both are about one incident; it does not make the claim or the record's account true."};

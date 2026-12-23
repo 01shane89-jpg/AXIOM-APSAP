@@ -1,4 +1,4 @@
-// Headline changes (Shane 27 Nov 2026, from the OSINT Framework comparison): when an outlet changes the headline of a story
+// Headline changes (owner 27 Nov 2026, from the OSINT Framework comparison): when an outlet changes the headline of a story
 // OSAP already holds, the old headline, the time OSAP last saw it and the time it first saw the new one are kept with the item
 // in its history (tools/history.mjs), and tools/dense_edits.mjs lists the recent changes. Only the headlines and the link are
 // kept, never the article text. A changed headline is often a normal update as a story develops (a live page, a toll that

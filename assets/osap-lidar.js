@@ -298,7 +298,7 @@
       if (!on && L_HS) { map.removeLayer(L_HS); L_HS = null; }
     } else {
       if (on && !L_COV) {
-        L_COV = new COVL({ zIndex: 7, opacity: 0.85, maxZoom: 20, maxNativeZoom: 16, attribution: 'LiDAR coverage: <a href="https://mapterhorn.com/coverage/" target="_blank" rel="noopener noreferrer">Mapterhorn</a>' }).addTo(map);
+        L_COV = new COVL({ zIndex: 7, className: "osap-lidar-cov", opacity: 0.85, maxZoom: 20, maxNativeZoom: 16, attribution: 'LiDAR coverage: <a href="https://mapterhorn.com/coverage/" target="_blank" rel="noopener noreferrer">Mapterhorn</a>' }).addTo(map);
         L_COV.on("tileerror", note);
       }
       if (!on && L_COV) { map.removeLayer(L_COV); L_COV = null; }

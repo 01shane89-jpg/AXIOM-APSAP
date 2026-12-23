@@ -177,7 +177,7 @@ const om = async (p, want) => {
   const { ctx, p, errors, queries, pp } = await open({ viewport: { width: 1360, height: 860 } }, "", "remark1", "down");
   await p.evaluate(() => { window.__asapMap.setView([13.75, 100.5], 10, { animate: false }); window.OSAP_POWER.set("lines", true); }); await p.waitForTimeout(1500);
   const r = await p.evaluate(() => window.OSAP_OSM.query({ ql: "[out:json];node(1);out;" }).then((j) => j.via, (e) => "fail " + e.message));
-  ok(r === "maps.mail.ru", "order: the server that just failed is tried after the ones that answered (" + r + ")");
+  ok(r === "overpass.private.coffee", "order: the server that just failed is tried after the ones that answered (" + r + ")");
   ok(pp.length === 1, "order: SQL-less queries never go to Postpass (" + pp.length + ")");
   ok(errors.length === 0, "order: no page errors " + errors.join(" | "));
   await ctx.close();

@@ -6,6 +6,7 @@
 const { app, BrowserWindow, shell, session, Menu } = require("electron");
 const path = require("node:path");
 const fs = require("node:fs");
+const { startUpdates } = require("./update");
 
 // The one place the app's address lives. OSAP_URL overrides it for testing a preview or a local server.
 // The Netlify site is the only one that can sign people in; the old GitHub Pages copy redirects there, and that
@@ -111,6 +112,8 @@ else {
     ]));
     app.on("web-contents-created", (_e, wc) => harden(wc));
     createWindow();
+    // The wrapper keeps itself current (update.js); the site inside updates on its own.
+    startUpdates(() => BrowserWindow.getAllWindows()[0] || null);
     app.on("activate", () => { if (BrowserWindow.getAllWindows().length === 0) createWindow(); });
   });
   app.on("window-all-closed", () => { if (process.platform !== "darwin") app.quit(); });

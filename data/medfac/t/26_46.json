@@ -4,8 +4,8 @@
 ["n7343502722",26.3675,47.2392,"sa",{"name":"مركز صحي شوية","amenity":"clinic"}],
 ["n7343510426",26.3685,47.2372,"sa",{"name":"مركز إسعاف","emergency":"ambulance_station"}],
 ["n7405503367",27.54541,47.28258,"sa",{"name":"مركز صحي الشيط","amenity":"clinic"}],
-["w1541083903",27.01077,47.41896,"sa",{"aeroway":"aerodrome"}],
-["w315588555",26.59048,47.03975,"sa",{"aeroway":"aerodrome","military":"airfield"}],
-["w597070217",27.46564,47.94437,"sa",{"aeroway":"aerodrome"}],
+["w1541083903",27.01065,47.41829,"sa",{"aeroway":"aerodrome"}],
+["w315588555",26.58861,47.04134,"sa",{"aeroway":"aerodrome","military":"airfield"}],
+["w597070217",27.46572,47.94505,"sa",{"aeroway":"aerodrome"}],
 ["w957466370",27.01933,47.06829,"sa",{"name":"مستشفى الرفيعة العام","amenity":"hospital","healthcare":"hospital"}],
 ["w957466371",27.56125,47.70916,"sa",{"name":"مستشفى قرية العليا العام","amenity":"hospital","healthcare":"hospital"}]]

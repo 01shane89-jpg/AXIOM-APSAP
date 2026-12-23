@@ -4,7 +4,7 @@
 O="https://01shane89-jpg.github.io"
 probe() {
   local u="$1" h
-  h=$(curl -sS -m 40 -L -D - -o /tmp/p.bin -w 'time %{time_total}s\n' -H "Origin: $O" -H "Accept-Encoding: gzip" --compressed -A "AXIOM-OSAP/1.0 (+https://01shane89-jpg.github.io/AXIOM-APSAP/)" "$u" 2>&1)
+  h=$(curl -sS -m 40 -L -D - -o /tmp/p.bin -w 'time %{time_total}s\n' -H "Origin: $O" -H "Accept-Encoding: gzip" --compressed -A "AXIOM-OSAP/1.0 (+https://osap.axiom-intelligence-systems.com/)" "$u" 2>&1)
   echo "=== $u"
   echo "$h" | grep -iE "^HTTP/|access-control-allow-origin|content-type|ratelimit|retry-after|^time" | tr -d '\r'
   echo "bytes: $(wc -c < /tmp/p.bin 2>/dev/null)"

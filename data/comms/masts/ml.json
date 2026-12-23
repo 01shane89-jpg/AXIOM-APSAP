@@ -1,4 +1,4 @@
-{"cc":"ml","at":"2026-11-08T11:13:26Z","base":"2026-11-08T11:12:09Z","m":[
+{"cc":"ml","at":"2026-12-09T03:51:00Z","base":"2026-12-09T03:49:32Z","m":[
 ["n10026988621",15.10446,-2.21434,{"man_made":"mast","tower:type":"communication"}],
 ["n10053851040",15.17393,-2.0149,{"man_made":"tower","tower:type":"communication"}],
 ["n10072463626",15.11556,-2.21554,{"man_made":"tower","tower:construction":"lattice","tower:type":"communication"}],
@@ -203,6 +203,7 @@
 ["n14247403340",13.9604,-5.35535,{"man_made":"tower","tower:type":"communication"}],
 ["n14247403344",13.95925,-5.35849,{"man_made":"tower","tower:type":"communication"}],
 ["n14247491588",13.96055,-5.36215,{"man_made":"tower","tower:type":"communication"}],
+["n14454845844",12.69405,-8.09289,{"communication:radio":"yes","man_made":"mast","tower:type":"communication"}],
 ["n1840726405",16.65202,-3.24499,{"man_made":"mast","material":"steel","tower:construction":"freestanding","tower:type":"communication"}],
 ["n1895677344",15.15184,-2.94885,{"man_made":"mast","material":"steel","tower:construction":"lattice","tower:type":"communication"}],
 ["n1908744619",15.40007,-9.37659,{"man_made":"tower","tower:type":"communication"}],

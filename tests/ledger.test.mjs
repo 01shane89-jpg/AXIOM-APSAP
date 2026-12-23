@@ -167,5 +167,25 @@ const L = build(seed, reps, { thread: "aaaaaaaaaaaa", sensorOf: (u) => strike[u]
   ok(T.trailText(null, "").includes("ANALYST NOTE") && T.trailText(L, "").includes("\n(none)\n"), "no ledger or no note does not throw");
 }
 
+// a news-search time (a date stamped 23:59, or a relative time read across time zones) can sit hours before the event: it is never
+// the first report OSAP holds while a report with the outlet's own time exists (Barič, 12 Dec 2026: three 23:59 rows on 11 Dec)
+{
+  const R = [
+    Object.assign(rep("S1", "2026-11-19T23:59", "Corvette Merkur sank, outlet says", "https://s1.example/1"), { approx: true }),
+    Object.assign(rep("S2", "2026-11-19T23:59", "Russia denies corvette Merkur sank", "https://s2.example/1"), { approx: true }),
+    rep("A", "2026-11-20T10:00", "Ukraine says drones sank corvette Merkur", "https://a.example/1"),
+    rep("B", "2026-11-20T11:00", "Corvette Merkur sinking: Kyiv says drones", "https://b.example/1"),
+  ];
+  const G = build(seed, R, {});
+  const f = G.rows.filter((r) => /f/.test(r[7]));
+  ok(f.length === 1 && f[0][0] === "A", "a search-dated report is not the first report OSAP holds when a timed one exists (" + f.map((r) => r[0]) + ")");
+  ok(/r/.test(G.rows[0][7]) && /r/.test(G.rows[1][7]) && G.rows[0][0] === "S1", "search-dated reports stay in the ledger, in time order, as each outlet's first headline");
+  ok(G.d0 === "2026-11-20T10:00" && G.n === 4, "the ledger starts at the first timed report and still counts every outlet (" + G.d0 + ", " + G.n + ")");
+  ok(/d/.test(G.rows[1][7]), "a search-dated denial is still marked deny or dispute");
+  const all = build(seed, R.slice(0, 2), {});
+  ok(/f/.test(all.rows[0][7]) && all.rows[0][0] === "S1", "when every report is search-dated, the earliest one is still the first report OSAP holds");
+  ok(build(seed, R.slice().reverse(), {}).fp === G.fp, "same reports in another order, same fingerprint");
+}
+
 console.log(`${n - fails} of ${n} passed`);
 process.exit(fails ? 1 : 0);

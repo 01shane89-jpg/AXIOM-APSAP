@@ -23,7 +23,11 @@ const base = `http://127.0.0.1:${server.address().port}/`;
 const CC = process.env.CC || "ua";
 const file = await readFile(join(root, `data/live/threads/${CC}.js`), "utf8").then((t) => { const w = {}; new Function("window", t)(w); return w.OSAP_THREADS; }).catch(() => null);
 if (!file || !file.threads || !file.threads.length) { console.log("SKIP: no stored story threads for " + CC); server.close(); process.exit(0); }
-const TH = file.threads.slice().sort((a, b) => (b.rows || []).length - (a.rows || []).length)[0];
+// the biggest story whose earliest report has a home country (the label sits on that report's dot; an outlet with no home
+// country has no dot, as the earliest Ukraine report on 18 Dec 2026, The New Indian Express, had), else the biggest story
+const t0 = (t) => (t.rows || []).filter((r) => Array.isArray(r) && isFinite(Date.parse(String(r[4] || "").slice(0, 16) + "Z"))).sort((a, b) => Date.parse(String(a[4]).slice(0, 16) + "Z") - Date.parse(String(b[4]).slice(0, 16) + "Z"))[0];
+const BIG = file.threads.slice().sort((a, b) => (b.rows || []).length - (a.rows || []).length);
+const TH = BIG.find((t) => { const r = t0(t); return r && r[3]; }) || BIG[0];
 const T = (await import("node:module")).createRequire(import.meta.url)("../assets/osap-trailmap.js");
 const FIRSTS = T.playModel(TH, {}, null, file).firsts;
 // the tie case (two outlets in the story's first minute, as in the live data on 21 Nov 2026), run whatever the live data holds:
@@ -55,7 +59,7 @@ async function start(opts, threadsFile) {
   ok(await p.evaluate(() => !window.OSAP_THREADSQ.isOpen() && !!document.querySelector("#trm") && !document.querySelector("#trm").hidden), "Go deeper closes and the player opens on the map");
   ok(s0.reports > 1 && s0.placed > 0 && FIRSTS >= 1 && s0.frame.reports === FIRSTS && s0.drawn === FIRSTS, "at the start only the report(s) of the first minute are out (" + FIRSTS + "; " + JSON.stringify(s0) + ")");
   const tips = await p.evaluate(() => [...document.querySelectorAll(".leaflet-tooltip")].map((t) => t.textContent));
-  ok(tips.length === 1 && (FIRSTS > 1 ? tips[0] === "First report OSAP holds: " + FIRSTS + " outlets, same minute" : tips[0] === "First report OSAP holds"), "the first report is labeled on the map, once, and a same-minute tie says so " + JSON.stringify(tips));
+  ok(tips.length === 1 && (FIRSTS > 1 ? tips[0] === "Earliest report OSAP holds: " + FIRSTS + " outlets, same minute" : tips[0] === "Earliest report OSAP holds"), "the first report is labeled on the map, once, and a same-minute tie says so " + JSON.stringify(tips));
   await p.evaluate(() => window.OSAP_TRAILMAP.seek(1)); await p.waitForTimeout(300);
   const s1 = await p.evaluate(() => window.OSAP_TRAILMAP.state());
   const dots = s1.dots;
@@ -105,7 +109,7 @@ async function start(opts, threadsFile) {
   const t0 = await p.evaluate(() => window.OSAP_TRAILMAP.state());
   ok(TIEFIRSTS >= 2 && t0.reports === s0reports + 1 && t0.frame.reports === TIEFIRSTS && t0.drawn === TIEFIRSTS, "tie: every report of the first minute is out at the start (" + TIEFIRSTS + "; " + JSON.stringify(t0) + ")");
   const tips = await p.evaluate(() => [...document.querySelectorAll(".leaflet-tooltip")].map((t) => t.textContent));
-  ok(tips.length === 1 && tips[0] === "First report OSAP holds: " + TIEFIRSTS + " outlets, same minute", "tie: one label, and it says the first minute has " + TIEFIRSTS + " outlets " + JSON.stringify(tips));
+  ok(tips.length === 1 && tips[0] === "Earliest report OSAP holds: " + TIEFIRSTS + " outlets, same minute", "tie: one label, and it says the first minute has " + TIEFIRSTS + " outlets " + JSON.stringify(tips));
   // expected gold dots: the page's own model for the tie file (first reports with a home country, not colored as a dispute)
   const gold = await p.evaluate((id) => { let n = 0; window.__asapMap.eachLayer((l) => { if (l instanceof window.L.CircleMarker && l.options.fillColor === "#f59e0b") n++; }); return n; });
   const want = await p.evaluate(([th, f]) => window.OSAP_TRAILMAP._t.playModel(th, window.OSAP_CAPITALS.caps, window.OSAP_TRAIL.DISPUTE, f).reports.filter((r) => r.role === "first" && r.ll && !r.dispute).length, [TIEFILE.threads.filter((t) => t.id === TH.id)[0], TIEFILE]);

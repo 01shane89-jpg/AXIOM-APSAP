@@ -1,4 +1,4 @@
-// Retry, not repair (Shane 2026-11-24): the one-attempt pattern shared by the AI summary retry (tools/ground_retry.mjs) and the
+// Retry, not repair (owner 2026-11-24): the one-attempt pattern shared by the AI summary retry (tools/ground_retry.mjs) and the
 // headline translation retry. A failed AI output is never edited in place; a fresh one is drafted once, and it is used only when it
 // passes the same checks the first one failed. Every attempt yields a record, kept or not, with no text in it:
 //   { at (UTC, to the minute), prompt (its version), model, provider, ok, why (when it failed) }

@@ -1,4 +1,4 @@
-/* AXIOM OSAP: saved rulers (Shane 2026-10-31, comparing with the TAK ruler: "Do have something like this?").
+/* AXIOM OSAP: saved rulers (owner 2026-10-31, comparing with the TAK ruler: "Do have something like this?").
    A measurement made with the Measure tool (assets/osap-measure.js) can be kept on the map as a ruler: Save in the Measure card
    turns the line into one saved record with a name and a colour. It stays on the map with its distance (and, for a single leg,
    its true bearing) on a label; a tap on the line or the label opens its details:

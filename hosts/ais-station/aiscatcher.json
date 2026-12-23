@@ -1,0 +1,22 @@
+{
+  "config": "aiscatcher",
+  "version": 1,
+  "receiver": [
+    { "input": "rtlsdr", "rtlsdr": { "tuner": "auto", "rtlagc": true } }
+  ],
+  "server": [
+    { "port": 8100, "station": "OSAP station" }
+  ],
+  "sharing": false,
+  "http": [
+    {
+      "url": "https://osap.axiom-intelligence-systems.com/api/ais-ingest",
+      "userpwd": "STATION_ID:STATION_KEY",
+      "stationid": "STATION_ID",
+      "protocol": "AISCATCHER",
+      "interval": 60,
+      "gzip": true,
+      "response": false
+    }
+  ]
+}

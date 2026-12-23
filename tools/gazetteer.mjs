@@ -24,7 +24,7 @@ async function fetchBuf(url, ms = 60000) {
 // Words that are also place names but far more often ordinary words in a headline.
 const STOP = new Set(["police", "mobile", "split", "nice", "reading", "bath", "hope", "union", "university", "independence", "liberty", "victory",
   "progress", "unity", "concord", "industry", "commerce", "enterprise", "opportunity", "republic", "federal", "central", "national", "capital",
-  "north", "south", "east", "west", "centre", "center", "island", "islands", "city", "state", "regional", "general", "president", "media",
+  "north", "south", "east", "west", "northern", "southern", "eastern", "western", "centre", "center", "island", "islands", "city", "state", "regional", "general", "president", "media",
   "sale", "male", "best", "mango", "banana", "batman", "man", "gay", "rich", "along", "bar", "bay", "cork", "deal", "march", "may", "june", "july",
   "august", "orange", "gold", "golden", "silver", "royal", "grand", "delta", "sierra", "santa", "san", "saint", "port", "fort", "lake", "river",
   // weather and hazard words that are also town names (Hurricane, Utah; Storm Lake; Flood, Virginia)
@@ -42,6 +42,23 @@ const STOP = new Set(["police", "mobile", "split", "nice", "reading", "bath", "h
 // Accents folded, so a region spelled like its own country in the local language ("México" state, "Panamá" province) is not
 // read when a text names the country: Spanish headlines saying "México" were pinned on the State of Mexico (audit 2026-11-14).
 const fold = (s) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+// Newsroom spellings of places GeoNames lists under another one, by country: [the GeoNames name, lower case, then the spellings
+// headlines use]. 22 Dec 2026 SITREP: "West Darfur", "Gedaref", "Damazin" and "Zalingei" placed nothing, and "Northern Kordofan"
+// was pinned in Northern State, 700 km away, because "Northern" alone was read as that state's short name.
+const SPELLINGS = {
+  sd: [
+    ["northern darfur", "North Darfur"], ["southern darfur", "South Darfur"], ["western darfur", "West Darfur"], ["eastern darfur", "East Darfur"],
+    ["north kordofan", "Northern Kordofan"], ["southern kordofan", "South Kordofan"], ["west kordofan", "Western Kordofan"],
+    ["al jazirah", "Gezira", "El Gezira", "Al-Jazirah"],
+    ["al qadarif", "Gedaref", "El Gedaref", "Al-Gedaref", "Gadarif", "Gadaref", "Al-Qadarif", "Qadarif", "Al-Qadarf", "Qadarf"],
+    ["ad-damazin", "Damazin", "Ed Damazin", "El Damazin", "Al-Damazin", "Dammazin"],
+    ["er roseires", "Roseires", "El Roseires", "Al-Roseires", "Rosseires", "Ruseires", "Rusayris"],
+    ["al-junaynah", "Geneina", "El Geneina", "El-Geneina", "Al-Geneina"], ["zalinjay", "Zalingei"],
+    ["el fasher", "El-Fasher", "Al-Fashir", "Al Fashir", "Al-Fasher"], ["el obeid", "El-Obeid", "Al-Obeid"],
+    ["el daein", "El-Daein", "Ed Daein", "Al-Daein"], ["ghubaysh", "Ghubeish", "Ghubaish"], ["an nuhud", "En Nahud", "El Nahud", "Al-Nahud"],
+    ["wad medani", "Wad Madani"], ["babanusah", "Babanusa"], ["kabkabiyah", "Kabkabiya"],
+  ],
+};
 const COUNTRY_NAMES = new Set(COUNTRIES.map((c) => fold(c.name)));
 const isCountryName = (k) => COUNTRY_NAMES.has(fold(k));
 
@@ -85,6 +102,10 @@ export function loadGazetteer(get = fetchBuf) {
       // both "Kharkiv Oblast" (always the region) and the bare "Kharkiv" (the region unless a town of that name is its seat)
       const suf = /\s+(Province|Region|Governorate|State|Oblast|District|Division|Prefecture|Department)$/i;
       for (const n of new Set([f[1], f[2], f[1].replace(suf, ""), f[2].replace(suf, "")])) put(f[0] === "JP.47" ? "oki" : cc, n, p);
+    }
+    for (const [cc, list] of Object.entries(SPELLINGS)) for (const [base, ...others] of list) {
+      const p = byCc[cc] && byCc[cc].get(base);
+      if (p) for (const n of others) if (!byCc[cc].has(n.toLowerCase())) put(cc, n, p);
     }
     const idx = {};
     for (const [cc, m] of Object.entries(byCc)) {
@@ -131,17 +152,26 @@ export function metonymOnly(text, name) {
 // Named sites of one conflict (tools/conflict_extras/<id>-places.json entries that list aliases): a text that names one is placed
 // on that site, before any town. sites: [{ name, lat, lon, aliases: [..] }]. Returns { name, lat, lon, prec: "site", kind, basis } or null.
 // A site marked weak (a strait, a sea area) is used only when the text names no town or region ("tanker hit off Fujairah in the
-// Strait of Hormuz" stays at Fujairah): the matcher's .weak(text) gives those.
+// Strait of Hormuz" stays at Fujairah): the matcher's .weak(text) gives those. A weak site is a whole area, not a position: a text
+// placed only by one is UNLOCATED (prec "area", with the area's centre and radius r in km so it can be drawn as a shaded area and
+// listed beside the map). It is never drawn as a point and never used by point pairing (satellite heat, strike zones, image
+// checks): every "Strait of Hormuz" claim on one pin read as forty reports at one spot (Claim Trail issue 1, 2026-12-14).
+export const AREA_KM = 100;   // radius of a weak site's area when its places file gives none
 export function siteMatcher(sites) {
   const all = (sites || []).filter((x) => x && isFinite(x.lat) && isFinite(x.lon) && (x.aliases || []).length).map((x) => ({ ...x,
     re: new RegExp("(?<![\\p{L}\\p{N}])(?:" + x.aliases.map((a) => String(a).replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/[\s-]+/g, "[\\s-]+")).join("|") + ")(?![\\p{L}\\p{N}])", "iu") }));
   const find = (list) => (text) => {
     const t = stripDatelines(text || ""); let best = null, at = Infinity;
     for (const x of list) { const m = x.re.exec(t); if (m && m.index < at) { at = m.index; best = x; } }
-    return best ? { name: best.name, lat: +(+best.lat).toFixed(5), lon: +(+best.lon).toFixed(5), prec: "site", kind: "site", basis: "A named site of this conflict (curated list), named in the text" } : null;
+    if (!best) return null;
+    if (best.weak) return { name: best.name, lat: +(+best.lat).toFixed(5), lon: +(+best.lon).toFixed(5), prec: "area", kind: "area", r: +best.area_km > 0 ? +best.area_km : AREA_KM,
+      basis: "Only a sea area or strait is named, with no position in it: unlocated, shown as the whole area" };
+    return { name: best.name, lat: +(+best.lat).toFixed(5), lon: +(+best.lon).toFixed(5), prec: "site", kind: "site", basis: "A named site of this conflict (curated list), named in the text" };
   };
   const strong = find(all.filter((x) => !x.weak)), weak = find(all.filter((x) => x.weak));
   strong.weak = weak;
+  // the area a weak site's own name gives (for a pin an older rule put on it: tools/gazetteer.mjs placeConflictReport)
+  strong.areaOf = (name) => { const x = all.find((y) => y.weak && y.name === name); return x ? weak(x.aliases[0]) : null; };
   return strong;
 }
 // Last resort for a conflict tab: a text that names exactly one of the given countries (and no town or region placed it) is shown
@@ -159,9 +189,12 @@ export function placeCountry(gz, text, ccs, skip = []) {
 export const partyCcs = (parties) => (parties || []).map((p) => ccFromName(p)).filter(Boolean);
 // Placement of one conflict report (tools/refresh_conflicts.mjs). PLACE_V is the rule version kept on each report as geo_c:
 // 1 towns and regions, 2 with villages, 3 (2026-11-16) with named sites first, government stand-ins skipped and the
-// one-country fallback, 4 (2026-11-16) with place_countries and more stop words. A report placed under an older version is placed once more under the new one; a pin the new rules no
-// longer give is kept unless its name was only a government stand-in ("Tehran says").
-export const PLACE_V = 4;
+// one-country fallback, 4 (2026-11-16) with place_countries and more stop words, 5 (2026-12-14) a weak site (a strait, a sea
+// area) gives an unlocated area (p "area"), not a site pin, 6 (2026-12-14) a kept older pin on a weak site becomes that area too
+// ("Hormuz" alone is not one of the strait's names, so v5 kept 37 such strait pins as points). A report placed under an older version is placed once more under the new one; a pin the new rules no
+// longer give is kept unless its name was only a government stand-in ("Tehran says"). 7 (2026-12-22) with SPELLINGS (Sudan) and
+// no region read from a bare "Northern" or "Western".
+export const PLACE_V = 7;
 export function placeConflictReport(gz, item, conf, site) {
   const small = !!(gz && gz.__small), v = small ? PLACE_V : 1, i = item;
   if (!gz || (i.geo_c || 0) >= v) return { changed: false };
@@ -172,7 +205,12 @@ export function placeConflictReport(gz, item, conf, site) {
   const pc = conf.place_countries || conf.countries;
   let p = (site && site(text)) || placeIn(gz, text, pc) || (site && site.weak && site.weak(text));
   if (!p) p = placeCountry(gz, text, pc, partyCcs(conf.parties));
-  if (p) i.geo = { n: p.name, la: p.lat, lo: p.lon, p: p.prec, b: p.kind === "small" ? "gazetteer-small" : p.kind === "site" ? "site" : p.kind === "country" ? "country" : "gazetteer" };
+  if (p) i.geo = { n: p.name, la: p.lat, lo: p.lon, p: p.prec, b: p.kind === "small" ? "gazetteer-small" : p.kind === "site" ? "site" : p.kind === "area" ? "area" : p.kind === "country" ? "country" : "gazetteer",
+    ...(p.kind === "area" ? { r: p.r } : {}) };
+  else if (i.geo && i.geo.p === "site" && site && site.areaOf && site.areaOf(i.geo.n)) {
+    // a pin an older rule put on a site that is now a whole area (a strait): unlocated, never kept as a point
+    const a = site.areaOf(i.geo.n); i.geo = { n: a.name, la: a.lat, lo: a.lon, p: "area", b: "area", r: a.r };
+  }
   else if (i.geo && metonymOnly(text, i.geo.n)) delete i.geo;
   i.geo_c = v;
   const after = i.geo ? i.geo.n + "@" + i.geo.la + "," + i.geo.lo : "";

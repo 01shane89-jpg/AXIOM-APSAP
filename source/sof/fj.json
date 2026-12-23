@@ -30,12 +30,12 @@
    "coord_basis": "OpenStreetMap node/2115183227",
    "src": "https://fj.usembassy.gov/u-s-embassy-suva/",
    "srcname": "U.S. Embassy in Fiji, Kiribati, Nauru and Tuvalu",
-   "fp": "e9552fefc22e426a32158f0f05c282caa624234742e88756e4e53f6702924b9e",
+   "fp": "b3c30e4ceb250da31c4a42ec82d40ca6a5c3f4cd8e5b82a3fd60291e8318560a",
    "web": "https://fj.usembassy.gov/embassy/suva/",
    "phone": "+679 331 4466",
    "phone_src": "https://www.openstreetmap.org/node/2115183227",
    "phone_srcname": "OpenStreetMap (ODbL), as tagged on the post",
-   "phone_asof": "2026-11-26"
+   "phone_asof": "2026-12-09"
   }
  ],
  "airports": [
@@ -731,5 +731,5 @@
   "posts": "Researched list, filled from OpenStreetMap office=diplomatic country=US (ODbL); phone numbers as published on each post's own website, else as tagged in OpenStreetMap",
   "crossings": "OpenStreetMap barrier=border_control (ODbL), one point per crossing"
  },
- "evac_asof": "2026-11-26"
+ "evac_asof": "2026-12-09"
 }

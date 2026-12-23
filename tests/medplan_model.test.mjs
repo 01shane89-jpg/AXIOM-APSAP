@@ -165,7 +165,7 @@ ok(c1.casualty.label === "Major trauma" && c1.status === "WARNING" && c1.poi ===
   "phase 6: the CONOP reads status, POI, ground, air, stabilization, definitive, P and A lines and the route flag from the record");
 ok(c1.critical_gaps.join() === "Blood availability,Emergency operating theater,Receiving hospital acceptance,Air MEDEVAC provider: none documented for this country in OSAP; ask the national emergency number and International SOS", "phase 6: critical gaps at the definitive care, acceptance and air: " + c1.critical_gaps.join(", "));
 ok(c1.air_asset === "No air medevac service documented for this country in OSAP" && c1.air_documented === null, "air: with no documented service the CONOP says so, never blank");
-/* Shane 2026-10-06 ("We NEED to know about air medevac"): a documented air medical service names who to call and how, stays
+/* owner 2026-10-06 ("We NEED to know about air medevac"): a documented air medical service names who to call and how, stays
    NOT CONFIRMED, never competes with the road, and is named in the gaps, the provider check and the picture */
 const SKY = { id: "th-niem-sky-doctor", provider: "Thai Sky Doctor (National Institute for Emergency Medicine, NIEM)", request: "Call 1669, Thailand's emergency medical number, and ask for Sky Doctor air transport",
   phone: "1669", missions: "Scene pickup by helicopter", src: "https://thailand.go.th/issue-focus-detail/001_07_002-2", srcname: "THAILAND.GO.TH", fp: "abc" };
@@ -186,8 +186,8 @@ ok(/^Plan data complete: /.test(c3.critical_gaps[0]) && c3.status === "BLOCKING"
 const cA = M.conop(M.build(input({ aircraft: [AC], now: "2026-10-03T20:00:00.000Z" })), "cat.major_trauma");
 ok(cA.air === "CONFIRMED" && cA.air_asset === "Test Air Ambulance (H145)" && !cA.critical_gaps.includes("Air MEDEVAC provider") && cA.alternate_route === "NOT LOOKED FOR", "phase 6: a confirmed aircraft shows as confirmed and leaves the gaps");
 
-/* Shane 2026-10-04: a stabilization stop when the first MTF is beyond the golden hour, and documented alternate MTFs; nothing
-   short of credible documentation is either (Shane 2026-10-02) */
+/* owner 2026-10-04: a stabilization stop when the first MTF is beyond the golden hour, and documented alternate MTFs; nothing
+   short of credible documentation is either (owner 2026-10-02) */
 const SH = { id: "TH-OSM-n12", name: "Sena Hospital", lat: 14.82, lon: 100.7, caps: { "ed.basic": "yes" } };
 const ALT = { id: "TH-OSM-n7", name: "Other Regional Hospital", lat: 14.5, lon: 100.6, caps: { "ed.24_7": "yes", "cc.icu": "yes" } };
 const pStab = M.build(input({ categories: [{ id: "cat.major_trauma", label: "Major trauma", rows: [
@@ -207,7 +207,7 @@ const pNo = M.build(input({ categories: [{ id: "cat.major_trauma", label: "Major
 const cNo = M.conop(pNo, "cat.major_trauma");
 ok(pNo.stabilization_facilities.length === 0 && by(pNo, "stabilization").level === "warning" && cNo.stabilization === null && cNo.stabilization_gap && cNo.critical_gaps.includes("No stabilization stop documented inside the golden hour") && pNo.casualty_profiles[0].gaps.join() === "secondary,tertiary",
   "stabilization: with none documented inside the golden hour, the record, validation and CONOP say so and nothing is put in");
-// ---------- hospital records not read (Shane 2026-10-09: a phone near Bangkok showed RED and "no destination") ----------
+// ---------- hospital records not read (owner 2026-10-09: a phone showed RED and "no destination") ----------
 {
   const none = { categories: [{ id: "cat.major_trauma", label: "Major trauma", rows: [{ role: "primary", state: "gap" }, { role: "secondary", state: "gap" }, { role: "tertiary", state: "gap" }] }], routes: [] };
   const hf = [{ name: "Official hospital records (HA Thailand open data)", error: "no answer in 60 s" }];

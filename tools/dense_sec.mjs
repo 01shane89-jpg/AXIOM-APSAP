@@ -6,7 +6,7 @@
 //   companies disclose under other items are left out rather than guessed at, because those 8-Ks also carry boilerplate
 //   "cybersecurity incident" risk language.
 // EDGAR is U.S. Government public-domain data. The SEC asks every automated client to declare who it is in the User-Agent
-// (company and contact address) and to stay under 10 requests a second; Shane chose the company support@ address on 27 Nov.
+// (company and contact address) and to stay under 10 requests a second; owner chose the company support@ address on 27 Nov.
 // Only companies are named (8-K filers are registrants); no officer or signatory names are read.
 import { feed, run, sleep } from "./dense_lib.mjs";
 

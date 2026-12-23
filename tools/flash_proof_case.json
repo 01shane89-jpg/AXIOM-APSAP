@@ -1,0 +1,15 @@
+{
+ "schema": "osap-flash-proof-case/1",
+ "id": "ph-marawi-2023-12-03",
+ "note": "Known positive: the 3 Dec 2023 bombing at a Catholic Mass in the Mindanao State University gym, Marawi, as two wire services headlined it that morning (wording as recalled, close to the originals). Negatives: a violence word used for something else, one source each, which must never flash. Dates are moved to a few minutes before each run; links are on a reserved .invalid host. Used by tools/flash_proof.mjs only; never shown in the app.",
+ "cc": "ph",
+ "geo": { "n": "Marawi", "la": 7.9986, "lo": 124.2928, "p": "city" },
+ "positive": [
+  { "outlet": "Reuters", "ago": 14, "title": "Bomb blast at Catholic Mass in southern Philippines kills four", "summary": "An explosion tore through a Catholic Mass in a university gymnasium in Marawi city on Sunday, killing at least four people and wounding dozens, officials said." },
+  { "outlet": "Associated Press", "ago": 9, "title": "Bomb explodes during Catholic Mass in southern Philippines, killing at least 4 and wounding dozens", "summary": "A bomb exploded during a Catholic Mass in a university gymnasium in Marawi in the southern Philippines on Sunday, killing at least four people, officials said." }
+ ],
+ "negative": [
+  { "outlet": "Philstar", "ago": 12, "title": "Cyber attack hits state health insurer's member records", "summary": "The state health insurer said a ransomware attack disrupted its systems and some member records may have been exposed." },
+  { "outlet": "GMA News", "ago": 11, "title": "Senators clash over the proposed national budget bill", "summary": "Senators clashed over allocations in the proposed national budget during plenary debates on Monday." }
+ ]
+}

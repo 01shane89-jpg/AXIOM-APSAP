@@ -9,9 +9,10 @@
 //   node tools/health.mjs test    Same reading, then posts one "[test]" message with the current state to the channel and reads
 //                                 it back (refresh-flood.yml only=health-test). Test messages never count as an alert.
 //   Env: HEALTH_DRY=1 prints instead of posting; HEALTH_SITE / HEALTH_TOPIC override tools/health.json (tests).
+import { readPaid } from "./tier_read.mjs";
 import fs from "node:fs";
 import vm from "node:vm";
-import { stampOf, sourcesOf, countOf, evaluate, decide, lastAnnounced, fpTag, updateSeen, quietSources, cronsOf, jobLimitMin, jobLimitFor, cronGapMin, lateJobs, jobStarted, askRunning, stepOutcomes } from "./health_lib.mjs";
+import { stampOf, sourcesOf, countOf, freshSources, regionZeros, behindOf, evaluate, decide, lastAnnounced, fpTag, updateSeen, quietSources, cronsOf, jobLimitMin, jobLimitFor, cronGapMin, lateJobs, jobStarted, askRunning, stepOutcomes } from "./health_lib.mjs";
 
 const cfg = JSON.parse(fs.readFileSync(new URL("./health.json", import.meta.url), "utf8"));
 const SITE = (process.env.HEALTH_SITE || cfg.site).replace(/\/?$/, "/");
@@ -82,6 +83,24 @@ async function jobs(prev) {
   return { at: new Date().toISOString().slice(0, 19) + "Z", list };
 }
 
+// a feed with one file per country (tools/health.json "each"): every country the index lists must have its own file whose
+// newest entry (each.days[0], each.stamp) is within each.maxMin. The index alone can be fresh while a country's file is not.
+function eachBehind(f, codes) {
+  const E = f.each, files = [];
+  for (const cc of codes) {
+    if (!/^[a-z]{2,3}$/.test(cc)) continue;
+    let stamp = null;
+    try {
+      const box = { window: {} };
+      vm.runInNewContext(readPaid(`${E.dir}/${cc}.js`), box, { timeout: 5000 });
+      const o = Object.values(box.window)[0], x = o && o[cc], d = x && x[E.days] && x[E.days][0];
+      stamp = d ? String(E.stamp.split(".").reduce((v, k) => (v == null ? v : v[k]), d) || "") || null : null;
+    } catch (e) {}
+    files.push({ cc, stamp });
+  }
+  return behindOf(files, E.maxMin);
+}
+
 async function build() {
   const feeds = [], srcLists = [];
   for (const f of cfg.feeds) {
@@ -100,6 +119,12 @@ async function build() {
         if (src) row.src = src;
         for (const k of ["sources", "feeds"]) { let v = obj && obj[k]; if (v && !Array.isArray(v) && typeof v === "object") v = Object.values(v); if (Array.isArray(v)) { srcLists.push({ feed: f.id, sources: v }); break; } }
         if (f.count) { const n = countOf(obj, f.count); if (n != null) { row.n = n; row.minItems = f.minItems || 1; } }
+        if (f.fresh) { const c = freshSources(obj, Date.parse(row.asof), f.fresh.hours); if (c != null) { row.fresh = c; row.freshMin = f.fresh.min; row.freshHours = f.fresh.hours; } }
+        if (f.each && obj && obj[f.each.list]) row.behind = eachBehind(f, Object.keys(obj[f.each.list]));
+        if (f.regions) {
+          const ser = String(f.regions.series).split(".").reduce((v, k) => (v == null ? v : v[k]), obj);
+          if (Array.isArray(ser)) row.zero = regionZeros(ser, f.regions.keys, new Date().toISOString().slice(0, 10), f.regions.days || 2);
+        }
         if (obj === null) row.asof = null;
       } catch (e) {}
     }

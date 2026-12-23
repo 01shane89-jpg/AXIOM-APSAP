@@ -119,6 +119,7 @@
 ["w1511710916",47.83865,25.92859,"ro",{"aeroway":"helipad"}],
 ["w1526331097",47.55493,25.88951,"ro",{"name":"Spitalul Orășenesc Gura Humorului","amenity":"hospital","healthcare":"hospital","emergency":"yes"}],
 ["w1566621665",47.82166,24.43433,"ro",{"amenity":"hospital","healthcare":"hospital"}],
+["w1592151943",47.15499,25.8415,"ro",{"amenity":"clinic","healthcare":"clinic"}],
 ["w171469878",46.30765,25.30135,"ro",{"name":"Spitalul Municipal Odorheiu Secuiesc","amenity":"hospital","healthcare":"hospital","emergency":"yes","website":"http://hospital-odorhei.ro/","addr:city":"Odorheiu Secuiesc","addr:postcode":"535600"}],
 ["w172709948",46.54479,24.58143,"ro",{"name":"Clinica de Recuperare RegenMed","amenity":"clinic","healthcare":"clinic","healthcare:speciality":"cardiology;recovery;orthopaedics","opening_hours":"Mo-Fr 08:00-20:00; Sa 08:00-14:00"}],
 ["w172709960",46.54507,24.58184,"ro",{"name":"Centrul medical LOTUS Life","amenity":"clinic","healthcare":"clinic","healthcare:speciality":"gastroenterology;cardiology;internal;dermatology;radiology;endocrinology","phone":"+40721232232","addr:housenumber":"46","addr:street":"Strada Verii","addr:city":"Târgu Mureș","addr:postcode":"540083","opening_hours":"Mo-Fr 08:00-20:00"}],

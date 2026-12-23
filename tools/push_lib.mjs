@@ -29,6 +29,12 @@ export async function actionsToken() {
   return tokCache;
 }
 export const WEBPUSH_API = process.env.WEBPUSH_API || "https://osap.axiom-intelligence-systems.com/api/osap-webpush";
+// Where an alert's link opens OSAP: the company's own address. Until 2026-12-22 every alert opened the old github.io copy, which
+// names a personal account in the address bar and sends the reader on through two more addresses before the story.
+export const LIVE = "https://osap.axiom-intelligence-systems.com/";
+/** The same link for OSAP's own notifications: relative to the installed app ("./?wopen=...#ph/timeline"). A service worker from
+    before 2026-12-22 only knows the two old addresses and opens the front page for any other, but every version follows "./". */
+export function appLink(u) { const s = String(u || ""); return s.startsWith(LIVE) ? "./" + s.slice(LIVE.length) : s; }
 export async function fetchList() {
   // PUSH_LIST: a local test list (the flash loop's test run on a feature branch), checked like the server's; never set on main
   if (process.env.PUSH_LIST) {
@@ -104,4 +110,26 @@ export function validate(w) {
     ? { kind: "claim", ledger: String(w.ledger), title: cleanText(w.title, 160) } : null;
   if (w.kind === "claim" && !claim) return { error: "a claim watch the server does not make" };
   return { watch: { id, ...(claim || {}), name, cc: w.cc, area, layers, kw, ...(q ? { q } : {}), minSev, ...(conf ? { conf } : {}), topic, plan, ...(tz ? { tz } : {}), ...(brief === false ? { brief } : {}), ...(flash ? { flash: true } : {}), ...(wp ? { wp } : {}), ...(ntfy === false ? { ntfy } : {}) } };
+}
+
+// SILENT ZERO for alerts (9 Dec 2026 CEO brief, nightly audit 10 Dec): a push check can run green and still check nothing (its
+// list unreadable, every page failing, one country's page failing run after run), and an empty phone then reads as a quiet area.
+// STALE_H: hours a watch may go unchecked before the job goes red (a run every 15 to 35 minutes, so several misses in a row).
+export const STALE_H = 6;
+// -> { watch id: ms since it has gone unchecked } for the watches this run could not check (no matches list), keeping the first
+//    miss time; a watch checked this run, or no longer on the list, drops out
+export function missedFor(list, matches, prev, now) {
+  const out = {};
+  for (const w of list || []) if (!(matches && matches[w.id])) out[w.id] = prev && Number.isFinite(prev[w.id]) ? prev[w.id] : now;
+  return out;
+}
+// -> reasons (plain lines, watch ids and counts only) the run counts as a silent zero; [] when the run did its job
+export function silentZero(list, scan, miss, now, h = STALE_H) {
+  const why = [];
+  if (!list || !list.length) return why;
+  const bad = (scan.failed || 0) + (scan.empty || 0);
+  if (!scan.pages && bad) why.push(`no page could be checked (${scan.failed || 0} failed, ${scan.empty || 0} held no reports)`);
+  const late = Object.entries(miss || {}).filter(([, t]) => now - t >= h * 36e5).map(([id]) => id);
+  if (late.length) why.push(`${late.length} watch(es) unchecked for ${h}+ h: ${late.slice(0, 8).join(", ")}${late.length > 8 ? ", ..." : ""}`);
+  return why;
 }

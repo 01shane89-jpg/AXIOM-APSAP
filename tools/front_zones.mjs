@@ -24,6 +24,10 @@ function circle(lat, lon, rKm, n = 24) {
   return ring;
 }
 
+export function areaNames(id) {
+  try { return new Set(JSON.parse(fs.readFileSync("tools/conflict_extras/" + id + "-places.json", "utf8")).places.filter((x) => x[8] && x[8].weak).map((x) => x[0])); }
+  catch (e) { return new Set(); }
+}
 export function zonesFront(c, s, items, stamp, now = Date.now()) {
   const days = s.days || 14, since = new Date(now - days * 864e5).toISOString().slice(0, 16);
   const [[south, west], [north, east]] = c.bounds;
@@ -31,16 +35,21 @@ export function zonesFront(c, s, items, stamp, now = Date.now()) {
   // 1. strike zones from placed reports
   // hand-curated earlier reports (`backfill`: date-only web-search titles) count too, so zones exist before the feeds caught up
   let bf = [];
+  // places that are whole areas (a strait, a sea area: "weak" in tools/conflict_extras/<id>-places.json): a report that names only
+  // one is unlocated (tools/gazetteer.mjs siteMatcher) and is never part of a strike zone
+  const AREAS = areaNames(c.id);
   if (s.backfill) { try { bf = JSON.parse(fs.readFileSync(s.backfill, "utf8")); } catch (e) { bf = []; } }
   const BK = { strike: "airstrike", missile: "missile", drone: "drone" };
   const pool = (items || []).concat(bf.filter((r) => BK[r.kind] && r.lat != null && r.url).map((r) => ({ kind: BK[r.kind], date: String(r.t).slice(0, 16), title: r.title, link: r.url,
-    outlet: r.source, geo: { la: r.lat, lo: r.lon, n: r.place }, backfill: true, fp: sha256({ link: r.url, title: r.title, date: String(r.t).slice(0, 16), outlet: r.source }) })));
+    outlet: r.source, geo: { la: r.lat, lo: r.lon, n: r.site || r.place, p: AREAS.has(r.site || r.place) ? "area" : r.prec || "" }, backfill: true, fp: sha256({ link: r.url, title: r.title, date: String(r.t).slice(0, 16), outlet: r.source }) })));
   const seen = new Set(), zs = [];
   for (const i of pool) {
     if (seen.has(i.link)) continue; seen.add(i.link);
     // a live report counts only when its headline names the place it was pinned to (a dateline such as "TEHRAN, Sep. 27" is not where a strike was)
     // a pin only to a whole country (one-country fallback) is not a strike place
     if (i.geo && i.geo.p === "country") continue;
+    // nor is a report that names only a sea area or strait (unlocated, tools/gazetteer.mjs siteMatcher)
+    if (i.geo && i.geo.p === "area") continue;
     // a pin on a named site of this conflict was placed by the site's own names (aliases), not by its listed name
     if (!i.backfill && i.geo && i.geo.n && i.geo.p !== "site") {
       const head = (i.title_en || "") + " " + (i.title || ""), pl = String(i.geo.n).split(",")[0];

@@ -1,4 +1,4 @@
-/* AXIOM OSAP: dive plan and dive medical plan (Shane 2026-11-04: "a dive planning tool that utilizes the navy dive tables",
+/* AXIOM OSAP: dive plan and dive medical plan (owner 2026-11-04: "a dive planning tool that utilizes the navy dive tables",
    with a dive medical plan; decompression schedules included in the first version).
    One sheet for a dive site:
    - the site: grid (MGRS), dive date and time, the site's altitude (the diver's own), shore or boat entry;
@@ -176,7 +176,7 @@
   }
   /* OSAP's own sourced chamber list (data/dive/chambers.json): chambers read from the facility's page, a government list or a
      medical journal, each with its source. OpenStreetMap misses chambers inside a hospital mapped only as a hospital (Bangkok
-     Hospital Pattaya, Shane 2026-11-21), so the dive medical plan reads both. */
+     Hospital Pattaya, owner 2026-11-21), so the dive medical plan reads both. */
   var CD = null, CDp = null;
   function chamberDir() {
     if (CD) return Promise.resolve(CD);
@@ -457,7 +457,7 @@
     var d = String(t.dial || t.n || "").replace(/[^+\d]/g, "");
     return (print || !d ? esc(t.n) : '<a href="tel:' + esc(d) + '">' + esc(t.n) + "</a>") + (t.label ? ' <span class="obs">(' + esc(t.label) + ")</span>" : "");
   }
-  function linkHtml(u, t, print) { return print ? esc(t) + " " + esc(u) : '<a href="' + esc(u) + '" target="_blank" rel="noopener">' + esc(t) + "</a>"; }
+  function linkHtml(u, t, print) { return print ? esc(t) + " " + esc(u) : '<a href="' + esc(u) + '" target="_blank" rel="noopener noreferrer">' + esc(t) + "</a>"; }
   var BASIS = { facility: "the facility's own page", government_list: "a government list", journal: "a medical journal article (no current hours or phone in it)" };
   function chNameHtml(c, print) {
     var h = "<b>" + esc(c.name) + "</b>" + (c.local ? "<br>" + esc(c.local) : "") + (c.place ? "<br>" + esc(c.place) : "") + (c.op && c.op !== c.name ? '<br><span class="obs">Operator: ' + esc(c.op) + "</span>" : "");
@@ -550,8 +550,8 @@
   function ctHtml(print) {
     if (!CT) return '<p class="obs">Loading…</p>';
     return '<div class="tw"><table><thead><tr><th>Who</th><th>Line</th><th>Number</th><th>Source</th></tr></thead><tbody>' + CT.dan.map(function (c) {
-      return "<tr><td>" + esc(c.org) + "</td><td>" + esc(c.line) + (c.note ? '<br><span class="obs">' + esc(c.note) + "</span>" : "") + "</td><td><b>" + (print ? esc(c.tel) : '<a href="tel:' + esc(c.tel.replace(/[^+\d]/g, "")) + '">' + esc(c.tel) + "</a>") + "</b></td><td>" + (print ? esc(c.src) : '<a href="' + esc(c.src) + '" target="_blank" rel="noopener">page</a>') + "</td></tr>";
-    }).join("") + "</tbody></table></div>" + '<p class="obs">' + esc(CT.about) + " " + esc(CT.more.text) + ": " + (print ? esc(CT.more.src) : '<a href="' + esc(CT.more.src) + '" target="_blank" rel="noopener">DAN contacts</a>') + ". Local EMS, hospitals and sea rescue (RCC): open the medical plan here.</p>";
+      return "<tr><td>" + esc(c.org) + "</td><td>" + esc(c.line) + (c.note ? '<br><span class="obs">' + esc(c.note) + "</span>" : "") + "</td><td><b>" + (print ? esc(c.tel) : '<a href="tel:' + esc(c.tel.replace(/[^+\d]/g, "")) + '">' + esc(c.tel) + "</a>") + "</b></td><td>" + (print ? esc(c.src) : '<a href="' + esc(c.src) + '" target="_blank" rel="noopener noreferrer">page</a>') + "</td></tr>";
+    }).join("") + "</tbody></table></div>" + '<p class="obs">' + esc(CT.about) + " " + esc(CT.more.text) + ": " + (print ? esc(CT.more.src) : '<a href="' + esc(CT.more.src) + '" target="_blank" rel="noopener noreferrer">DAN contacts</a>') + ". Local EMS, hospitals and sea rescue (RCC): open the medical plan here.</p>";
   }
 
   /* ---------- PDF ---------- */

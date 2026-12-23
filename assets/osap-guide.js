@@ -1,4 +1,4 @@
-/* AXIOM OSAP: the user guide (Shane 2026-10-04: "We need a user guide").
+/* AXIOM OSAP: the user guide (owner 2026-10-04: "We need a user guide").
    - Opened from Settings (the gear) > "User guide". One full-screen page: contents, a find box, then short sections written
      for a phone, top to bottom in the order an analyst meets the app. Each section names the buttons exactly as the app
      labels them, so the guide must change with the app: a renamed button means a line here changes too.
@@ -26,7 +26,7 @@
   var S = [
     { id: "start", t: "Getting started", h:
       "<p>OSAP shows public reporting, weather and reference data for one country at a time, on a map and in lists. It works on a phone, a tablet or a computer, and keeps working with no signal once you have saved what you need.</p>" +
-      fig("today", "Today: weather, alerts and top stories") +
+      fig("today", "Today: the start screen") +
       "<h3>Pick a country</h3>" +
       ul(["Use the country list at the top. Countries are grouped by region.",
         "A red or orange dot beside a country means high or raised recent activity. It is an automatic count from worldwide feeds, not a threat rating.",
@@ -36,10 +36,10 @@
         "On a phone it is the small chip beside the gear. It always names the period in force.",
         "When reports are hidden by the period, the list says how many and offers " + b("Show all") + "."]) +
       "<h3>Today</h3>" +
-      ul(["OSAP opens on the map, with a small card offering Today for the country on screen (tick " + b("Don't show this again") + " to stop it). To start on Today every time, pick " + b("Today") + " under " + b("Each time the app opens, start on") + " at the foot of Today. Today shows the weather, warnings and alerts, top stories, a daily summary and what is new since your last visit.",
+      ul(["Today opens each time you start the app. Today shows the weather, warnings and alerts, top stories, a daily summary and what is new since your last visit.",
         b("Economy") + " shows the currency against the U.S. dollar (30 days and a year), staple food and fuel prices where WFP reports markets, and inflation, each with a small trend line and a link to its source. Inflation is the government's own figure, marked " + b("Official claim") + ". A " + b("Watch") + " flag means a figure moved fast (currency down more than 10% in 30 days or 30% in a year, a staple food or fuel price up more than 20% in a month); such moves often come before unrest, but a flag is a computed signal, not an assessment. " + b("Full detail in the country brief") + " opens the brief with a page of all the figures.",
         "Search the news from the box at the top. Use quotes to keep a phrase together and a minus sign to leave a word out.",
-        "Tap " + b("Open map") + " to go to the map. To start on the map every time, pick " + b("Map") + " at the foot of Today.",
+        "Tap the blue " + b("Go to map") + " button at the top to go to the map. To start on the map every time, pick " + b("Map") + " at the foot of Today.",
         b("Key dates") + " lists the next three dates that matter in the country: public holidays, elections and referendums, religious periods (Ramadan, Eid, Christmas, Easter, Diwali, Lunar New Year, Songkran and others) and anniversaries of its deadliest days of violence in UCDP's record. Each says why it matters, links its source and is marked " + b("Official") + " (a government holiday list), " + b("Claimed") + " (a reported election schedule) or " + b("Computed") + " (worked out from a calendar or a record). Dates are the local day, with the time that day starts in Zulu. " + b("Show all") + " opens the full list for the past 7 and next 60 days in the country brief.",
         "When a country has no news in the last 24 hours, " + b("Top stories") + " says so and gives the time of the newest item. Tap " + b("Newest older items") + " to see them, or " + b("News from nearby countries") + " for the latest from its neighbors and the same region. A card showing old data gives its age in gray, for example (17 days old).",
         "The OSAP logo at the top left brings you back to Today."]) +
@@ -97,13 +97,14 @@
         b("Weather") + ": radar, satellite rain, cloud, wind, temperature, air quality, cyclones and warnings. " + b("Model time") + " looks ahead up to 72 hours. " + b("Open forecasts and warnings") + " opens the full weather view, with the one-page brief, the detailed report and the " + b("5-day chart") + " (a military-style chart: night and day halves, winds, crosswind on a runway you pick, density and pressure altitude, sun, moon, illumination and mission impacts hour by hour).",
         b("Overlays") + ": map layers that are not reports: infrastructure (communications, power plants of every fuel, the grid, data centers, airfields, ports, dams, submarine cables, railways, bridges and tunnels, water and sewage works, telephone exchanges, government sites, prisons, border crossings, police and fire stations, refineries and pipelines, roads), embassies and evacuation points, elevation and terrain analysis, key terrain, aircraft and ships, borders, and your own marks. Under " + b("Live aircraft") + ", " + b("GPS interference (last 24 h)") + " shades 1° cells where many aircraft reported poor GPS accuracy (yellow low, orange medium, red high; faint green normal); tap a cell for its counts and period. It is inferred from aircraft reports: an empty cell means too few aircraft to judge, not no jamming, and it does not detect spoofing.",
         b("Airspace and sea warnings") + " (in Overlays, after Ships): " + b("Sea warnings") + " draws the navigational warnings in force worldwide (NGA broadcast warnings) as hatched areas, circles, tracks and points, colored by what they warn of; " + b("Airspace") + " draws US temporary flight restrictions (FAA) and EASA conflict zone bulletins (as country outlines). Tap a shape for the warning's id, issuer, times (UTC and local), the original text and a link to the source. Airspace coverage is partial (no other country's NOTAMs), shapes are read from text and may be wrong, and none of it is for navigation.",
+        b("Earthquakes") + " (in Overlays, after Land, sea and night lights): " + b("How hard the ground shook") + " colors the area round each earthquake of magnitude 5 and up in the last 30 days by shaking intensity, from USGS ShakeMap; tap it for the strongest shaking on land, what each color means and the USGS impact alert. It is a model estimate that USGS revises for days, not a damage report. " + b("Plate boundaries and trenches") + " and " + b("Fault lines") + " show the geology underneath: purple where the ground is pushed together, red where it pulls apart, green where it slides past. Teeth on a trench point to the plate on top. No fault line does not mean no fault.",
         "At the top of Overlays, " + b("Find a layer") + " narrows the panel to what you type (ships, power, borders), and a chip for each section jumps straight to it, with how many of its switches are on. Tap a section's heading to fold it away; " + b("Fold all") + " and " + b("Open all") + " do every section. What you fold stays folded on this device.",
         b("Base map") + ": Gray, Streets, Topographic, Satellite, Hybrid, Sentinel-2 cloudless, Daily satellite and Offline map. Streets are labeled in English.",
         b("View") + ": a drop-down for how the map looks: " + b("Grid") + " lines, " + b("Crosshair") + ", " + b("3D") + " terrain, the " + b("Compass") + ", " + b("Layout") + " (on a computer: Map only, Map and list, or List) and " + b("Full") + " screen.",
         b("Grid") + " and " + b("Crosshair") + " (in View): MGRS grid lines that get finer as you zoom in, and a cross on the map center with its grid.",
         b("3D") + " (in View): tilt and turn the map over real ground. Tap the compass for north-up and flat, " + b("2D") + " to go back.",
         b("Compass") + " (in View, or tap the north arrow (top left of the map). On a phone it shows the way you face, true and magnetic, and a cone on your location dot; " + b("Heading up") + " turns the map to the way you face and " + b("North up") + " turns it back. On any device it gives the bearing and distance from you (or the map center) to the map center or the mouse pointer, in degrees or mils.",
-        b("Plans") + ": every planning tool in one drop-down. Medical: " + b("Medical plan") + " (" + b("Med plan") + "), " + b("Hospital assessment") + ", " + b("Sea transit medevac") + ". Movement: " + b("Evacuation plan (Evac)") + ", " + b("Flight plan (airborne)") + ", " + b("Landing zones (HLZ finder)") + ". Airborne: " + b("Drop zone (DZSO)") + ", " + b("Site survey") + ". Comms and ground: " + b("Comms planning") + " (" + b("Comms") + "), " + b("Terrain analysis") + ". And the " + b("Weather brief") + ". The button lights while the medical plan, Evac or Comms planning is open.",
+        b("Plans") + ": every planning tool in one drop-down. Medical: " + b("Medical plan") + " (" + b("Med plan") + "), " + b("Hospital assessment") + ". Movement: " + b("Evacuation plan (Evac)") + ", " + b("Landing zones (HLZ finder)") + ". Comms and ground: " + b("Comms planning") + " (" + b("Comms") + "), " + b("Terrain analysis") + ". And the " + b("Weather brief") + ". The button lights while the medical plan, Evac or Comms planning is open.",
         b("Measure") + ", " + b("Route") + ", " + b("Area") + ", " + b("Point") + " and " + b("Watch") + ": each has its own section below. " + b("Point") + " also offers " + b("Check a photo or video") + ".",
         b("My work") + ": opens on the left of the map with My places (your saved map items in folders) and your saved reports and notes; What's new, Trends and Export are on its top row.",
         b("Reports") + " (phone) or the " + b("Reports") + " button in the header: every printable report OSAP makes.",
@@ -178,7 +179,7 @@
         "On iPhone and iPad, notifications only work from the Home Screen app."]) +
       "<h3>Alerts when OSAP is closed</h3>" +
       ul(["On a saved watch, tap " + b("Push to phone") + ", then " + b("Allow notifications") + ". Alerts then come from OSAP itself, with no other app. On iPhone and iPad, add OSAP to the Home Screen first (Safari, Share, Add to Home Screen) and open it from that icon.",
-        "Tick " + b("Flash alerts only") + " for serious events only, then press " + b("Send to OSAP") + ". OSAP checks it within about a minute of new data arriving.",
+        "Tick " + b("Flash alerts only") + " for reported attacks, deaths and hazards only, then press " + b("Send to OSAP") + ". OSAP checks it within about a minute of new data arriving.",
         "Prefer the free ntfy app, or want both? Open " + b("Or use the free ntfy app") + " in the same panel.",
         "The watch is kept in your account on OSAP's server, not in public. An alert is a notice about a report, not a finding."]) },
 
@@ -321,11 +322,11 @@
         "A grayed entry says what to do first, for example " + b("Draw an area first") + " or " + b("Plan a route first") + ".",
         "Each report opens as a page with one " + b("Export PDF") + " button. It opens the print dialog: choose " + b("Save as PDF") + " and A4 or Letter. Every page carries the report's title, when it was exported (Zulu and local time), " + b("Page X of Y") + " and, where any part is AI generated, a note saying so; source links stay clickable in the PDF.",
         b("Intelligence brief (PowerPoint)") + ": pick the country, a region (the whole country, one province or the drawn area), a topic and the dates, then " + b("Make PowerPoint") + ". The deck is built on your device and downloads; nothing is sent anywhere. OSAP writes no judgments: the bottom line is a machine count, and every slide that needs one carries a red " + b("NEEDS ANALYST REVIEW") + " box.",
-        b("OSIR (Open Source Intelligence Report)") + ": a printable report in OSIR format, with every source and its SHA-256 fingerprint. " + b("Daily brief (PDF)") + " and " + b("Area brief (PDF)") + " make today's summary, or the last 24 hours inside the drawn area, as a PDF in one tap.",
+        b("OSIR (Open Source Intelligence Report)") + ": a printable report in OSIR format (Full plan), with every source and its SHA-256 fingerprint. " + b("Daily brief (PDF)") + " and " + b("Area brief (PDF)") + " make today's summary, or the last 24 hours inside the drawn area, as a PDF in one tap.",
         b("TAK package") + ": workspaces in " + b("My work") + ", the Route tab, evacuation plans, the medical plan and landing zones can be saved as a TAK data package (.zip) that opens in ATAK and WinTAK, markers and areas included.",
         "The country brief ends with the country's " + b("Key dates") + ": every holiday, election, religious date and anniversary of the past 7 and next 60 days, with its source."]) +
       "<h3>Report builder</h3>" +
-      ul(["Turns your clips into a finished SITREP. Open it from " + b("Reports") + ", " + b("Report builder (SITREP)") + ".",
+      ul(["Turns your clips into a finished SITREP (Full plan). Open it from " + b("Reports") + ", " + b("Report builder (SITREP)") + ".",
         b("Sandbox") + ": the open workspace's map snips and sources. Draw a box, circle or lasso with " + b("Area") + " and pick " + b("Snip to report") + " (in the Area menu or in Reports), or press " + b("Snip drawn area") + " or " + b("Snip this view") + " in the builder. Saved items from " + b("My work") + " can be added as sources.",
         "A snip is data, not a screenshot: the area, the base map and every item inside it, each with its title, link, publisher, times, claim status and SHA-256 fingerprint. Its map is drawn with a north arrow, scale bar, a key that lists only the symbols shown, a lat/long grid, the as-of time and the base map credit. " + b("Re-render") + " snips the same area with today's data as a new version and keeps the old one.",
         b("New SITREP") + " starts the product: header, BLUF, situation, key judgments (each with a likelihood word, a separate confidence level and citations), figures, gaps, outlook and numbered sources. Cite a source as [S1], a figure as [F1] and one item on it as [F1.I3]. " + b("Data statistics") + " counts what the product cites: items, sources, dates and source types.",
@@ -372,7 +373,7 @@
       ul([b("Protected mode") + ": off until you turn it on. The page then contacts no outside service itself: maps, weather and search go through OSAP's own server, so those services never see your device. Traffic cameras, sync, push and the AI download stay off. Turning it on reloads OSAP.",
         b("Lock my saved work") + ": keeps your saved points, photos, areas, routes, watches, workspaces and plans encrypted on this device whenever OSAP is locked. Unlocking needs Face ID, Touch ID or Windows Hello, or a passphrase where the device cannot give those.",
         b("Staying hidden online") + ": plain advice on hiding who and where you are while using OSAP, and a check of where OSAP's server sees your device connecting from.",
-        b("Erase this device") + ": after one confirm (" + b("Erase now") + "), erases everything OSAP keeps in this browser. Opening OSAP with #panic on the end of the address shows the same confirm screen at once. Nothing is erased without that tap."]) },
+        b("Erase this device") + ": press and hold " + b("Hold to erase") + " until it fills, and it erases everything OSAP keeps in this browser. Let go early and nothing happens. Opening OSAP with #panic on the end of the address shows the same confirm screen at once. Nothing is erased without that hold. " + b("Sign out") + " erases this device too: it first offers " + b("Save a copy") + " (a file locked with your passphrase, opened again with Move to another device), then " + b("Hold to sign out and erase") + "."]) },
 
     { id: "tips", t: "Tips and the tour", h:
       ul(["Now and then a small " + b("Tip") + " at the foot of the screen suggests a tool, chosen by what you are doing: after you draw an area it suggests " + b("Area summary") + "; on Today it points out " + b("Story coverage") + "; otherwise a tool you have not used yet.",
@@ -380,6 +381,7 @@
         "Tips never cover an open window, plan or menu, never come while you are tapping or typing, and come a few times a visit at most. They keep coming until you turn them off: close a tip with its " + b("×") + ", press " + b("Turn off tips") + ", or untick " + b("Show tips") + " in Settings. Once off they stay off on this device. To turn them back on, tick " + b("Show tips") + " in Settings or press " + b("Turn tips on") + " below.",
         b("Take the tour") + " in Settings rings each toolbar button in turn and says what it is for. Most sections of this guide have " + b("Show me in the app") + ", which does the same for that feature.",
         "What you have seen and used is kept on this device only, never sent anywhere.",
+        b("Help") + " (bottom right on a computer, the round " + b("?") + " beside the toolbar on a phone) answers how to find or use a part of OSAP, from this guide only and within your plan. Its buttons point you to a tool, open this guide or show the plans; it never changes your data or settings, and it does not answer about the news. Answers are AI generated where AI is switched on; otherwise it shows the matching parts of this guide. Your question is sent to OSAP's server to answer and is not saved. " + b("−") + " makes it small again.",
         b("Your tour") + ", below, ticks off each tour step you have seen. " + b("Resume") + " picks up at the first step you have not seen, and you can tap any step to start there. A " + b("Show me in the app") + " button you have used shows a tick."]) +
       '<div class="gtour" data-gtour></div>' },
 
@@ -389,6 +391,11 @@
         "Labels: " + b("Observed") + " is an instrument reading, " + b("Reported") + " is a statement or news report that has not been confirmed.",
         "Government figures are claims too. Outlets tagged " + b("State media") + " carry a government's own statements.",
         "Figures such as casualties are shown as reported by the source."]) +
+      "<h3>Prove it stopped before you call it dark</h3>" +
+      ul(["Silence is not a finding. When something that usually reports stops showing up, the first question is whether it really stopped or whether we just stopped hearing it.",
+        "Before OSAP calls anything dark, it checks whether that thing is still reporting somewhere else. If it is, it did not stop, and OSAP says so.",
+        "A gap can be a source that is down, a slow update or a place nobody covers. OSAP shows those as gaps in what it holds, not as a choice someone made.",
+        "Use the same habit yourself: before you read meaning into a missing report, look for it in another source."]) +
       "<h3>Source links</h3>" +
       ul(["Each report links to the original. Open it to read the source in full.",
         b("Machine translated") + " means OSAP translated the headline; check the original for the exact words."]) +
@@ -584,5 +591,7 @@
     D.head.appendChild(css);
   }
 
-  W.OSAP_GUIDE = { open: open, close: close, isOpen: function () { return !!box && !box.hidden; }, sections: function () { return S.map(function (s) { return { id: s.id, title: s.t }; }); } };
+  W.OSAP_GUIDE = { open: open, close: close, isOpen: function () { return !!box && !box.hidden; }, sections: function () { return S.map(function (s) { return { id: s.id, title: s.t }; }); },
+    /* the sections with their text, read by tools/build_help_kb.mjs to build the help chat's guide extracts (tools/help_kb.json) */
+    content: function () { return S.map(function (s) { return { id: s.id, title: s.t, html: s.h }; }); } };
 })();

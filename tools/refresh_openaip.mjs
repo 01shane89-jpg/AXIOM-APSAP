@@ -1,5 +1,5 @@
 // Permanent restricted, danger and prohibited airspace (and military reserved areas, ADIZs, alert and warning areas) from OpenAIP,
-// for Map overlays. Added 27 Nov 2026 from the OSINT Framework comparison (Shane: "Add those four").
+// for Map overlays. Added 27 Nov 2026 from the OSINT Framework comparison (owner: "Add those four").
 //   Source  OpenAIP country exports (<cc>_asp.geojson). The API needs an account, but www.openaip.net/data/exports publishes every
 //           export as a presigned download link (24 h) without one; this job reads that page and downloads the links it lists.
 //   Licence OpenAIP data is CC BY-NC 4.0: non-commercial, so every file written here is tagged nc (source.nc) and the sold

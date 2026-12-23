@@ -2,7 +2,7 @@
    decides whether those shared words are enough to call the reports "related", so the rule can be tested on its own
    (tests/relmatch.test.mjs).
 
-   Why (Shane 2026-11-08, "Rangers seize 'Happy Water'", a drug seizure on the Mekong): the connected stories were a beef seizure
+   Why (owner 2026-11-08, "Rangers seize 'Happy Water'", a drug seizure on the Mekong): the connected stories were a beef seizure
    in Malaysia, a Cambodian rain forecast, a flood, a water shortage and polluted river water. They matched on one word, "water"
    or "seize". Now:
    - news words that turn up in every kind of story (seize, arrest, water, river...) count half;

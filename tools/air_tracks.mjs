@@ -89,13 +89,15 @@ export function nearestAirfield(g, la, lo) {
   return best ? [best.a[2], best.a[3], +best.d.toFixed(1)] : null;
 }
 
-// distance in nm to the nearest airfield of any kept type (for tools/airdark_lib.mjs); Infinity when none within about 60 nm
-export function airfieldNm(g, la, lo) {
+// distance in nm to the nearest airfield of rank maxRank or better (0 large, 1 medium, 2 small airport, 3 heliport or seaplane
+// base; default any kept type) looked for within about maxNm (default 60); Infinity when none is that close
+export function airfieldNm(g, la, lo, maxRank = 3, maxNm = 60) {
   if (!g) return null;
   let best = Infinity;
-  for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) {
+  const rl = Math.max(1, Math.ceil(maxNm / 60)), ro = Math.min(180, Math.max(1, Math.ceil(maxNm / (60 * Math.max(0.05, Math.cos((la * Math.PI) / 180))))));
+  for (let i = -rl; i <= rl; i++) for (let j = -ro; j <= ro; j++) {
     const lon = Math.floor(lo) + j, k = Math.floor(la) + i + "_" + (((lon + 180) % 360 + 360) % 360 - 180);
-    for (const a of g.get(k) || []) { const d = nm(la, lo, a[0], a[1]); if (d < best) best = d; }
+    for (const a of g.get(k) || []) { if (a[4] > maxRank) continue; const d = nm(la, lo, a[0], a[1]); if (d < best) best = d; }
   }
   return best;
 }

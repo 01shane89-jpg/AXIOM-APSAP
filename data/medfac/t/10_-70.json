@@ -139,7 +139,7 @@
 ["w466172996",10.16222,-68.00691,"ve",{"name":"Módulo de El Palotal","amenity":"hospital","healthcare":"hospital"}],
 ["w539941727",10.28643,-68.00276,"ve",{"name":"Hospital Dr. Rafael González Plaza","amenity":"hospital","healthcare":"hospital","healthcare:speciality":"emergency;paediatrics;cardiology;gynaecology"}],
 ["w701728267",11.93608,-69.81219,"ve",{"name":"Aeropuerto de Adícora","aeroway":"aerodrome","icao":"SVAD"}],
-["w815953467",11.39451,-69.67919,"ve",{"name":"Hospital Universitario de Coro","amenity":"hospital","healthcare":"hospital"}],
+["w815953467",11.39451,-69.67919,"ve",{"name":"Hospital Universitario Doctor Alfredo van Grieken","amenity":"hospital","healthcare":"hospital"}],
 ["w832433600",10.03024,-69.25324,"ve",{"name":"Clinica IDB","amenity":"clinic","healthcare":"clinic"}],
 ["w958068594",10.27869,-68.75524,"ve",{"name":"Aeropuerto Subteniente Nestor Arias","aeroway":"aerodrome","icao":"SVSP","iata":"SNF","wikidata":"Q12695173"}],
 ["w96026559",10.06466,-69.3655,"ve",{"name":"IVSS Hospital Dr. Pastor Oropeza","amenity":"hospital","healthcare":"hospital","operator":"Instituto Venezolano de los Seguros Sociales","operator:type":"government"}],

@@ -117,7 +117,7 @@ async function run3d(name, p, errors, libs, openSel, early) {
   // clear of the grid strip
   const clear = await p.evaluate(() => { const s = document.querySelector(".leaflet-bottom .o3s").getBoundingClientRect(), b = document.getElementById("atk-bar"); if (!b) return true; const r = b.getBoundingClientRect(); return s.bottom <= r.top + 0.5; });
   ok(clear, "phone: scale bar sits above the grid strip");
-  // the open Legend (bottom left, nearly full width on a phone) never sits under the scale bar (bottom right); Shane 2026-10-23
+  // the open Legend (bottom left, nearly full width on a phone) never sits under the scale bar (bottom right); owner 2026-10-23
   const lgOv = async () => p.evaluate(() => { const a = document.querySelector(".leaflet-bottom .o3s").getBoundingClientRect(), g = document.querySelector(".lgctl").getBoundingClientRect(); return a.left < g.right && a.right > g.left && a.top < g.bottom && a.bottom > g.top; });
   const lvl = async () => p.evaluate(() => { const a = document.querySelector(".leaflet-bottom .o3s").getBoundingClientRect(), g = document.querySelector(".lgctl").getBoundingClientRect(); return Math.abs(a.bottom - g.bottom) <= 1; });
   if (await p.$(".lgctl .lgbtn")) {

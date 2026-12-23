@@ -36,13 +36,13 @@
    "src": "https://travel.state.gov/content/travel/en/international-travel/International-Travel-Country-Information-Pages/Timor-Leste.html",
    "srcname": "travel.state.gov country information page",
    "coord_basis": "OpenStreetMap way/130770595",
-   "fp": "182f5a1c60e740cb9074287ddae68c96e029936d22c514cd742225a291ab8252",
+   "fp": "fcde7d99c37d2fb9ddfbcffd4805748dbf884e61bc5c399256f7cf84c3446175",
    "web": "https://tl.usembassy.gov",
    "phone": "+670 330 2400",
    "phone_after_hours": "+670 330 2400",
    "phone_src": "https://tl.usembassy.gov/",
    "phone_srcname": "the post's own website",
-   "phone_asof": "2026-11-26"
+   "phone_asof": "2026-12-09"
   }
  ],
  "airports": [
@@ -251,8 +251,8 @@
    "coord_basis": "OpenStreetMap",
    "src": "https://www.openstreetmap.org/node/1783173607",
    "srcname": "OpenStreetMap (ODbL), barrier=border_control",
-   "asof": "2026-11-26",
-   "fp": "3e511b8f77cd5516de1a5cef34ece85f87573049f3b4c3c60376868fbb26d6ec"
+   "asof": "2026-12-09",
+   "fp": "3ca28ca887e50c747c302d12d22bc31bccdffb8d1f924b676c972f70c863538e"
   },
   {
    "id": "sof:tl:xing:way-658027880",
@@ -268,13 +268,13 @@
    "coord_basis": "OpenStreetMap",
    "src": "https://www.openstreetmap.org/way/658027880",
    "srcname": "OpenStreetMap (ODbL), barrier=border_control",
-   "asof": "2026-11-26",
-   "fp": "f3097ba70f0279e2941989975071802f613dc41ed534a81584b9ebd087b34b96"
+   "asof": "2026-12-09",
+   "fp": "cf5d701ccbc6ee310b2a5894b8b78da66207d1365c9f61d4d38c58f2e72bfe36"
   }
  ],
  "evac_sources": {
   "posts": "Researched list, filled from OpenStreetMap office=diplomatic country=US (ODbL); phone numbers as published on each post's own website, else as tagged in OpenStreetMap",
   "crossings": "OpenStreetMap barrier=border_control (ODbL), one point per crossing"
  },
- "evac_asof": "2026-11-26"
+ "evac_asof": "2026-12-09"
 }

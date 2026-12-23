@@ -2,9 +2,9 @@
 ["n1222136861",16.13869,47.83522,"ye",{"name":"الوحدة الصحية حجر الصيعر","name:en":"Al Wahdah as Sihhiyah Hajar as Say`ar","amenity":"clinic","healthcare":"clinic"}],
 ["n1222542432",16.13514,47.23138,"ye",{"name":"الوحدة الصحية العبر","name:en":"Al Wahdah as Sihhiyah al `Abr","amenity":"clinic","healthcare":"clinic"}],
 ["n7542306074",16.96441,47.01851,"sa",{"name":"مركز إسعاف الوديعة","emergency":"ambulance_station"}],
-["r13740136",17.46657,47.12149,"sa",{"name":"مطار شرورة المحلي","name:en":"Sharurah Domestic Airport","operator":"General Authority Of Civil Aviation","operator:type":"government","aeroway":"aerodrome","icao":"OESH","iata":"SHW","wikidata":"Q2876026"}],
+["r13740136",17.46662,47.11938,"sa",{"name":"مطار شرورة المحلي","name:en":"Sharurah Domestic Airport","operator":"General Authority Of Civil Aviation","operator:type":"government","aeroway":"aerodrome","icao":"OESH","iata":"SHW","wikidata":"Q2876026"}],
 ["w1101850382",17.2058,47.10103,"sa",{"aeroway":"helipad"}],
 ["w1177916829",17.53303,47.05409,"sa",{"aeroway":"helipad"}],
 ["w1211263019",17.49453,47.0953,"sa",{"name":"مركز الهلال الأحمر","emergency":"ambulance_station","operator":"Minstry Of Healthy","addr:city":"شرورة"}],
-["w963933022",17.47895,47.103,"sa",{"name":"المستشفى العسكري","amenity":"hospital","healthcare":"hospital"}],
-["w963933023",17.48528,47.10184,"sa",{"name":"مستشفى شرورة العام","amenity":"hospital","healthcare":"hospital"}]]
+["w963933022",17.479,47.10332,"sa",{"name":"المستشفى العسكري","amenity":"hospital","healthcare":"hospital"}],
+["w963933023",17.48506,47.10172,"sa",{"name":"مستشفى شرورة العام","amenity":"hospital","healthcare":"hospital"}]]

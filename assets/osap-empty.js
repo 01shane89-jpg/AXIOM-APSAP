@@ -96,7 +96,7 @@
       var i = s.indexOf("{"), j = s.lastIndexOf("}");
       var J = JSON.parse(s.slice(i, j + 1));
       return ((J.items || {})[cc] || []).map(function (x) {
-        return { cc: cc, title: txt(x.title_en || x.title), outlet: String(x.outlet || "").replace(/\s*\(via [^)]*\)$/, ""), ms: msOf(x.date), url: safeUrl(x.link) };
+        return { cc: cc, title: txt(x.title_en || x.title), orig: window.OSAP_ORIG ? window.OSAP_ORIG.ofItem(x) : "", outlet: String(x.outlet || "").replace(/\s*\(via [^)]*\)$/, ""), ms: msOf(x.date), url: safeUrl(x.link) };
       }).filter(function (x) { return x.title && isFinite(x.ms); });
     }).catch(function () { return null; });
   }
@@ -119,8 +119,8 @@
       if (!all.length) h += '<p class="oe-oldh">' + (failed === res.length ? "Nearby news could not be read just now" + (navigator.onLine === false ? " (offline)." : ".") : "No headlines are held for these countries either.") + "</p>";
       h += all.slice(0, 10).map(function (x) {
         var m = esc(cname(x.cc)) + (x.outlet ? " · " + esc(x.outlet) : "") + " · " + esc(age(x.ms)) + " ago";
-        return x.url ? '<a class="oe-row" href="' + esc(x.url) + '" target="_blank" rel="noopener noreferrer"><span class="oe-t">' + esc(x.title) + ' ↗</span><span class="oe-m">' + m + "</span></a>"
-          : '<span class="oe-row"><span class="oe-t">' + esc(x.title) + '</span><span class="oe-m">' + m + "</span></span>";
+        return x.url ? '<a class="oe-row" href="' + esc(x.url) + '" target="_blank" rel="noopener noreferrer"><span class="oe-t">' + esc(x.title) + ' ↗</span><span class="oe-m">' + m + "</span></a>" + x.orig
+          : '<span class="oe-row"><span class="oe-t">' + esc(x.title) + '</span><span class="oe-m">' + m + "</span></span>" + x.orig;
       }).join("");
       if (got.length) h += '<div class="oe-open">Open the country:' + got.map(function (c) { return '<button type="button" data-oe-go="' + esc(c) + '">' + esc(cname(c)) + "</button>"; }).join("") + "</div>";
       h += '<p class="oe-oldh">Headlines are the outlets\' own claims, not verified.</p>';

@@ -5,7 +5,8 @@
    - long-press anywhere on the map (right-click with a mouse) for a radial menu at that point: Measure from here, Route from
      here, Drop a point, Save as NAI/TAI, Watch this area, Plans (Medical plan, Evacuate from here, DZSO sheet here, Site survey here or Dive plan here), Find LZ, Copy the grid;
    - a readout strip along the bottom of the map: the grid of the map centre (or the mouse), your own position when
-     "Use my location" is on, and a lock-on-me button that keeps the map on you until you pan it away;
+     "Use my location" is on, a camera that saves a picture of the map with its grid, time and credits (assets/osap-mapshot.js,
+     loaded on the first press), and a lock-on-me button that keeps the map on you until you pan it away;
    - one Overlay Manager sheet holding the data sets, the page's own Layers panel, your marks and saved areas.
    The Today and news screens are untouched. "Classic controls" in the Overlay Manager puts the old buttons back.
    Dropped points are the analyst's own marks, kept in this browser only (localStorage "osap-atak-pts"), never records.
@@ -49,6 +50,7 @@
     nai: ic('<rect x="3.5" y="5.5" width="17" height="13" rx="1" stroke-dasharray="3.2 2.2"/><path d="M8 15V9l4 6V9M15 9v6"/>'),
     medic: ic('<path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6z"/>'),
     copy: ic('<rect x="8" y="8" width="12" height="12" rx="1.5"/><path d="M16 8V5.5A1.5 1.5 0 0 0 14.5 4h-9A1.5 1.5 0 0 0 4 5.5v9A1.5 1.5 0 0 0 5.5 16H8"/>'),
+    cam: ic('<path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.5"/>'),
     lock: ic('<circle cx="12" cy="12" r="3.2" fill="currentColor"/><circle cx="12" cy="12" r="7.5"/><path d="M12 1.5v3M12 19.5v3M1.5 12h3M19.5 12h3"/>'),
     x: ic('<path d="M6 6l12 12M18 6 6 18"/>'),
     pen: ic('<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>'),
@@ -72,7 +74,8 @@
     var b = areaEl.querySelector('[data-area="' + k + '"]');
     /* a shape just drawn stays in Edit shape (Save, Delete, Style, Done) and that panel has no Summarise area: finish editing first */
     if (!b && k !== "edit") { var dn = areaEl.querySelector('[data-area="done"]'); if (dn) { dn.click(); b = areaEl.querySelector('[data-area="' + k + '"]'); } }
-    if (!b && /^(lasso|poly|circle|rect|edit)$/.test(k)) { press(areaEl.querySelector('[data-area="open"]')); b = areaEl.querySelector('[data-area="' + k + '"]'); }
+    /* the open Area control lists Clear area too: Delete from the menu or the Area card works after editing is finished */
+    if (!b && /^(lasso|poly|circle|rect|edit|clear)$/.test(k)) { press(areaEl.querySelector('[data-area="open"]')); b = areaEl.querySelector('[data-area="' + k + '"]'); }
     if (b) b.click();
   }
   function areaOn() { var A = W.TSAP && W.TSAP.areaApi; return !!(A && A.area && A.area()); }
@@ -91,14 +94,14 @@
   }
 
   /* ---------- the toolbar ---------- */
-  /* the toolbar in groups, top to bottom, with a thin line between groups (Shane 2026-09-30: easy and intuitive to find):
+  /* the toolbar in groups, top to bottom, with a thin line between groups (owner 2026-09-30: easy and intuitive to find):
        Home:   Today (the start screen; the header logo opens it too)
        Find:   Search
        Show:   Data sets (reporting topics), Weather, Overlays (map layers, your marks), Base map
        Map:    View, a drop-down for Grid, Crosshair (osap-grid.js), 3D (osap-3d.js), Compass, Layout and Full screen
        Tools:  Measure, Route, Area (draw, summarise, NAI/TAI), Plans, Point, Watch
        Yours:  My work, Reports (phone)
-     2026-11-01 (Shane picked "One Plans drop-down", thread "Make hidden features easier to find"): the toolbar was 21 buttons
+     2026-11-01 (owner picked "One Plans drop-down", thread "Make hidden features easier to find"): the toolbar was 21 buttons
      and ran off a phone and a 1366 laptop. Med plan, Evac and Comms moved into the Plans drop-down with every other planning
      tool (several were only reachable from inside another tool), and Grid, Crosshair, 3D, Layout and Full into View. Those
      buttons stay in the DOM, hidden by CSS (FOLDED below), so other modules that add or paint them, the paywall locks and the
@@ -115,16 +118,16 @@
     ["measure", "Measure", I.ruler, "Measure distance, bearing and area"],
     ["route", "Route", I.route, "Plan a route on roads or in a straight line"],
     ["area", "Area", I.area, "Draw an area to filter the map, summarize it or save it as an NAI/TAI"],
-    /* its own button (Shane 2026-11-07: "I need to be able to draw on the map ie add shapes and items for planning purposes"):
+    /* its own button (owner 2026-11-07: "I need to be able to draw on the map ie add shapes and items for planning purposes"):
        planning graphics kept on the map (assets/osap-draw.js) */
     ["draw", "Draw", I.pen, "Draw on the map for planning: lines, phase lines, boundaries, arrows, objectives, areas, range rings, sectors of fire, labels and control measure points"],
-    /* every planning tool in one drop-down (Shane 2026-11-01): medical, evacuation, flight, landing and drop zones, comms, terrain, weather */
-    ["plans", "Plans", I.plans, "Plans: medical plan, hospital assessment, dive plan, evacuation, flight plan, landing zones, DZSO, site survey, comms, terrain analysis, weather brief"],
-    /* its own button (Shane 2026-10-02): the plan for the drawn area, or from the map centre when nothing is drawn */
+    /* every planning tool in one drop-down (owner 2026-11-01): medical, evacuation, flight, landing and drop zones, comms, terrain, weather */
+    ["plans", "Plans", I.plans, "Plans: medical plan, hospital assessment, evacuation, landing zones, comms, terrain analysis, weather brief"],
+    /* its own button (owner 2026-10-02): the plan for the drawn area, or from the map centre when nothing is drawn */
     ["medplan", "Med plan", I.medic, "Medical plan: receiving hospitals, evacuation times and routes for the drawn area or the map center"],
-    /* its own button next to Med plan (Shane 2026-10-03, EPE decision 1): ways out from one point, with the analyst's P/A/C/E roles */
+    /* its own button next to Med plan (owner 2026-10-03, EPE decision 1): ways out from one point, with the analyst's P/A/C/E roles */
     ["evac", "Evac", I.evac, "Evacuation plan: ground routes from one point to the embassy, airports, airfields and seaport, with your P/A/C/E roles"],
-    /* its own button next to Evac (Shane 2026-10-09): opens the Comms planning view (PACE, coverage, links, networks,
+    /* its own button next to Evac (owner 2026-10-09): opens the Comms planning view (PACE, coverage, links, networks,
        equipment, status); Map overlays > Infrastructure > Communications infrastructure still opens it too */
     ["comms", "Comms", I.radio, "Comms planning: PACE plan, phone coverage, radio links, networks, equipment and status"],
     ["point", "Point", I.pin, "Add a point with a name, a note and photos"],
@@ -238,7 +241,7 @@
     else if (k === "area") {
       var has = areaOn();
       /* the area tools are always listed, so they can be found before anything is drawn; picking one with no shape asks for the shape first */
-      popOpen(b, [["lasso", "Lasso"], ["poly", "Polygon"], ["circle", "Circle"], ["rect", "Square"], null, ["sum", "Summarize area"]].concat((W.OSAP_AREA_TOOLS || []).filter(function (x) { return x.id !== "med"; }).map(function (x) { return [x.id, x.label]; }),
+      popOpen(b, [["lasso", "Lasso"], ["poly", "Polygon"], ["circle", "Circle"], ["rect", "Square"], null, ["sum", "Summarize area"]].concat((W.OSAP_AREA_TOOLS || []).filter(function (x) { return x.id !== "med" && !x.point; }).map(function (x) { return [x.id, x.label]; }),
         has ? [null, ["edit", "Edit shape"], ["save", "Save shape (or NAI/TAI)"], ["clear", "Delete shape"]] : []));
     }
     else if (k === "medplan") {
@@ -277,6 +280,8 @@
       var cur = q("#rv-seg [aria-pressed=true]") || q("#rv-seg .on"), mode = cur ? cur.getAttribute("data-rv-mode") : "";
       it.push(null, [null, "Layout"], ["map", "Map only", mode === "map"], ["split", "Map and list", mode === "split"], ["list", "List", mode === "list"]);
     }
+    /* the desktop layout's left column (assets/osap-desk.js): Saved layers over Data sets, wide screens only */
+    if (W.OSAP_DESK && W.OSAP_DESK.can && W.OSAP_DESK.can()) it.push(null, [null, "Desktop"], ["desk", "Saved layers panel on the left", W.OSAP_DESK.on()]);
     it.push(null, ["full", "Full screen", root.classList.contains("mapfull")]);
     return it;
   }
@@ -286,9 +291,13 @@
     else if (k === "compass") { if (W.OSAP_COMPASS.isOpen && W.OSAP_COMPASS.isOpen()) W.OSAP_COMPASS.close(); else W.OSAP_COMPASS.open(); }
     else if (k === "map" || k === "split" || k === "list") press('#rv-seg [data-rv-mode="' + k + '"]');
     else if (k === "full") press('#atk-tools [data-atk="full"]');
+    else if (k === "desk" && W.OSAP_DESK) W.OSAP_DESK.set(!W.OSAP_DESK.on());
     setTimeout(paintTools, 60);
   }
   /* the Plans list: [id, label, shown?, on?]; the old doors (ring > Plans, Route, Area, Reports) stay as they were */
+  /* planning tools: the plan each needs and which the menus leave out (tools/tiers.mjs TOOLS and MENU_HIDDEN, owner 2026-12-23) */
+  function may(k) { return !(W.OSAP_TIER && W.OSAP_TIER.tool && !W.OSAP_TIER.tool(k)); }
+  function menuHid(k) { return !!(W.OSAP_TIER && W.OSAP_TIER.menuHidden && W.OSAP_TIER.menuHidden(k)); }
   function planList() {
     var mp = D.getElementById("medplan"), ep = D.getElementById("epe"), cb = bar.querySelector('[data-atk="comms"]');
     return [
@@ -311,7 +320,19 @@
       ["wxbrief", "Weather brief", !!(W.OSAP_WX && W.OSAP_WX.brief)],
       [null, "Map drawing"],
       ["draw", "Draw planning graphics (lines, areas, range rings, labels)", !!W.OSAP_DRAW, !!(W.OSAP_DRAW && W.OSAP_DRAW.isOpen())]
-    ].filter(function (x) { return x[0] === null || x[2]; });
+    ].filter(function (x) { return x[0] === null || (x[2] && !menuHid(x[0])); });
+  }
+  /* one of the Area menu's choices, from the menu or from the Area card in the Details panel / phone sheet (assets/osap-areafeat.js) */
+  function areaPick(k) {
+    /* area tools from other modules (a medical plan): W.OSAP_AREA_TOOLS = [{ id, label, run, point }, ...] */
+    var at = (W.OSAP_AREA_TOOLS || []).filter(function (x) { return x && x.id === k; })[0];
+    var run = at ? function () { if (typeof at.run === "function") at.run(); } : k === "sum" ? function () { areaPress("sum"); } : null;
+    /* a tool marked point: true (the medical plan) runs without a shape, from the map centre */
+    if (run && !areaOn() && !(at && at.point)) { areaWait(run, at ? at.label : "Summarize area"); return; }
+    if (run) run();
+    /* Save keeps the drawn shape as a plain Shape with its look; its form also offers NAI and TAI (assets/osap-aoi.js) */
+    else if (k === "save") { if (W.OSAP_AOI && W.OSAP_AOI.saveDrawn) W.OSAP_AOI.saveDrawn(); else press("[data-aoi-save]"); } else areaPress(k);
+    setTimeout(paintTools, 30);
   }
   function planItems() {
     var it = planList().map(function (x) { return x[0] === null ? x : [x[0], x[1], !!x[3]]; });
@@ -330,7 +351,7 @@
     else if (k === "hosp") W.OSAP_MEDPLAN.hospital({ pick: true });
     else if (k === "sea") W.OSAP_SEATRANSIT.open();
     else if (k === "flight") flightGo({});
-    else if (k === "lz") areaTool("lz");
+    else if (k === "lz") { if (may("lz")) areaTool("lz"); }
     else if (k === "dzso") dzsoGo({});
     else if (k === "survey") surveyGo({});
     else if (k === "dive") diveGo({});
@@ -348,17 +369,7 @@
       if (k === "_esri" || k === "_back") basemapPop(bar.querySelector('[data-atk="basemap"]'), k === "_esri");
       else if (W.OSAP_BASEMAP) W.OSAP_BASEMAP.set(k);
     }
-    else if (f === "area") {
-      /* area tools from other modules (a medical plan): W.OSAP_AREA_TOOLS = [{ id, label, run, point }, ...] */
-      var at = (W.OSAP_AREA_TOOLS || []).filter(function (x) { return x && x.id === k; })[0];
-      var run = at ? function () { if (typeof at.run === "function") at.run(); } : k === "sum" ? function () { areaPress("sum"); } : null;
-      /* a tool marked point: true (the medical plan) runs without a shape, from the map centre */
-      if (run && !areaOn() && !(at && at.point)) { areaWait(run, at ? at.label : "Summarize area"); return; }
-      if (run) run();
-      /* Save keeps the drawn shape as a plain Shape with its look; its form also offers NAI and TAI (assets/osap-aoi.js) */
-      else if (k === "save") { if (W.OSAP_AOI && W.OSAP_AOI.saveDrawn) W.OSAP_AOI.saveDrawn(); else press("[data-aoi-save]"); } else areaPress(k);
-      setTimeout(paintTools, 30);
-    }
+    else if (f === "area") areaPick(k);
     else if (f === "layout") press('#rv-seg [data-rv-mode="' + k + '"]');
     else if (f === "mine") press('[data-wk-btn="' + k + '"]');
     else if (f === "point") {
@@ -385,6 +396,16 @@
     sc.onerror = function () { srchLoading = false; sc.remove(); toast("Search could not load. Check the connection."); };
     D.head.appendChild(sc);
   }
+  /* Map picture lives in assets/osap-mapshot.js, fetched the first time the camera on the readout strip is pressed */
+  var shotLoading = false;
+  function mapShot() {
+    if (W.OSAP_MAPSHOT) { W.OSAP_MAPSHOT.take(); return; }
+    if (shotLoading) return; shotLoading = true;
+    var sc = D.createElement("script"); sc.src = "assets/osap-mapshot.js";
+    sc.onload = function () { shotLoading = false; if (W.OSAP_MAPSHOT) W.OSAP_MAPSHOT.take(); };
+    sc.onerror = function () { shotLoading = false; sc.remove(); toast("Map picture could not load. Check the connection."); };
+    D.head.appendChild(sc);
+  }
   /* "Tap the map to place it": the next tap on the map (within 30 s) is the point, not a report under the finger */
   var armTap = 0;
   mapEl.addEventListener("click", function (e) {
@@ -398,8 +419,10 @@
   var strip = D.createElement("div"); strip.id = "atk-bar"; strip.className = "leaflet-control";
   strip.innerHTML = '<button type="button" class="atk-pos" data-sb="fmt" title="Tap to switch between MGRS, decimal degrees and degrees-minutes-seconds"><b class="atk-k">Center</b> <span class="atk-v"></span></button>' +
     '<button type="button" class="atk-ic" data-sb="copy" title="Copy this grid" aria-label="Copy this grid">' + I.copy + "</button>" +
+    /* a picture of the map with the grid, Zulu and local time and the map credits under it (assets/osap-mapshot.js) */
+    '<button type="button" class="atk-ic" data-sb="shot" title="Save a picture of the map" aria-label="Save a picture of the map">' + I.cam + "</button>" +
     /* the local time and military zone letter at that grid, beside Zulu (assets/osap-zonetime.js) */
-    '<span class="atk-tm" hidden><b class="atk-lt"></b><span class="atk-zt"></span></span>' +
+    '<span class="atk-tm" hidden><b class="atk-lt"></b><span class="atk-off"></span><span class="atk-zt"></span></span>' +
     '<span class="atk-me" hidden><b class="atk-k">Me</b> <span class="atk-mv"></span></span>' +
     '<button type="button" class="atk-ic atk-lock" data-sb="lock" aria-pressed="false" title="Lock the map on my position" aria-label="Lock the map on my position">' + I.lock + "</button>";
   L.DomEvent.disableClickPropagation(strip); L.DomEvent.disableScrollPropagation(strip);
@@ -424,7 +447,7 @@
     if (h) strip.querySelector(".atk-mv").textContent = fmtPt(h.lat, h.lon) + (h.acc ? " ±" + (h.acc >= 1000 ? (h.acc / 1000).toFixed(1) + " km" : Math.round(h.acc) + " m") : "");
     var lk = strip.querySelector(".atk-lock"); lk.setAttribute("aria-pressed", String(locked)); lk.classList.toggle("on", locked);
   }
-  /* "22:04G 15:04Z": the local clock at the grid with its zone letter, then Zulu. At a point on UTC itself, Zulu alone.
+  /* "22:04G UTC+7 15:04Z": the local clock at the grid with its zone letter, then Zulu. At a point on UTC itself, Zulu alone.
      The tooltip gives the offset and how the zone was found (time zone map, or nautical zone at sea). */
   function paintTime(p) {
     var T = W.OSAP_ZTIME, el = strip.querySelector(".atk-tm");
@@ -433,6 +456,9 @@
     el.hidden = false;
     lt.hidden = c.utc === "UTC";
     lt.textContent = c.local;
+    /* the UTC offset beside the zone letter, "12:01G UTC+7 05:01Z" (owner 21 Oct: a time zone indicator, "UTC +/- also");
+       a zone with no letter already shows its offset in the local time, and a point on UTC shows Zulu alone */
+    var off = el.querySelector(".atk-off"); off.textContent = c.letter && c.utc !== "UTC" ? c.utc : ""; off.hidden = !off.textContent;
     el.querySelector(".atk-zt").textContent = c.zulu;
     el.title = c.why + ": " + (c.letter ? c.letter + " (" + c.utc + ")" : c.utc) + (c.day ? ", " + (c.day > 0 ? "the day after" : "the day before") + " the UTC date" : "") + ". Zulu = UTC.";
   }
@@ -464,6 +490,7 @@
     var k = b.getAttribute("data-sb");
     if (k === "fmt") { fmt = FMTS[(FMTS.indexOf(fmt) + 1) % FMTS.length]; lsSet(K_FMT, fmt); paintStrip(); }
     else if (k === "copy") { var p = readPt(); copy(fmtPt(p[0], p[1])); }
+    else if (k === "shot") mapShot();
     else if (k === "lock") {
       if (locked) { locked = false; paintStrip(); return; }
       locked = true;
@@ -528,7 +555,7 @@
         var PX = W.OSAP_POINTS;
         d.innerHTML = "<b>" + esc(p.n) + "</b> <span class=\"obs\">" + (typeof p.addedBy === "string" && p.addedBy ? "added by " + esc(p.addedBy.slice(0, 24)) + (+p.addedAt > 0 && W.OSAP_TIME ? ", " + esc(W.OSAP_TIME.dualT(+p.addedAt, { date: true })) : "") : "your own mark") + "</span>" + (p.sym && W.OSAP_MSYM && W.OSAP_MSYM.valid(p.sym) ? '<p class="obs atk-psym">' + esc(W.OSAP_MSYM.label(p.sym)) + "</p>" : "") + (p.note ? '<p class="atk-note">' + esc(p.note) + "</p>" : "") + (typeof p.az === "number" ? '<p class="atk-paz">Facing <b>' + esc(("00" + Math.round(p.az) % 360).slice(-3)) + "\u00b0 " + (p.azRef === "true" ? "true" : "magnetic") + "</b> \u00b7 " + Math.round(p.az * 6400 / 360) % 6400 + " mils" + (p.azEd ? " (corrected)" : "") + (p.acc ? ' <span class="obs">GPS \u00b1' + esc(p.acc) + " m</span>" : "") + "</p>" : "") + (PX && p.ph ? '<div class="atk-pph"></div>' : "") + "<code>" + esc(fmtPt(p.lat, p.lon, "mgrs")) + "</code><code>" + esc(fmtPt(p.lat, p.lon, "dd")) + "</code>" +
           '<p class="obs">Dropped ' + esc(new Date(p.t).toISOString().slice(0, 16).replace("T", " ")) + "Z. Kept in this browser only; not a report.</p>" +
-          '<div class="atk-pb">' + (PX ? '<button type="button" data-pp="edit">Edit, photos</button>' : "") + '<button type="button" data-pp="measure">Measure from</button><button type="button" data-pp="route">Route from</button><button type="button" data-pp="routeto">Route to</button>' + (W.OSAP_MEDPLAN ? '<button type="button" data-pp="medplan">Medical plan here</button>' : "") + (W.OSAP_PHOTOCHECK && W.OSAP_PHOTOCHECK.open ? '<button type="button" data-pp="photo">Check a photo here</button>' : "") + '<button type="button" data-pp="dzso">DZSO sheet</button>' + '<button type="button" data-pp="copy">Copy</button><button type="button" data-pp="del">Remove</button></div>';
+          '<div class="atk-pb">' + (PX ? '<button type="button" data-pp="edit">Edit, photos</button>' : "") + '<button type="button" data-pp="measure">Measure from</button><button type="button" data-pp="route">Route from</button><button type="button" data-pp="routeto">Route to</button>' + (W.OSAP_MEDPLAN ? '<button type="button" data-pp="medplan">Medical plan here</button>' : "") + (W.OSAP_PHOTOCHECK && W.OSAP_PHOTOCHECK.open ? '<button type="button" data-pp="photo">Check a photo here</button>' : "") + (menuHid("dzso") ? "" : '<button type="button" data-pp="dzso">DZSO sheet</button>') + '<button type="button" data-pp="copy">Copy</button><button type="button" data-pp="del">Remove</button></div>';
         d.addEventListener("click", function (e) {
           var b = e.target.closest("[data-pp]"); if (!b) return; var k = b.getAttribute("data-pp");
           map.closePopup();
@@ -574,6 +601,7 @@
      opts: { at: [lat, lon], how } sets the origin */
   var epeWait = null;
   function epeGo(opts) {
+    if (W.OSAP_TIER && W.OSAP_TIER.tool && !W.OSAP_TIER.tool("evac")) return;
     function go(E) { E.open(opts || {}); setTimeout(paintTools, 60); }
     if (W.OSAP_EPE) { go(W.OSAP_EPE); return; }
     if (epeWait) { epeWait.push(go); return; } epeWait = [go];
@@ -596,6 +624,7 @@
   function acReady() { return W.OSAP_DZ && W.OSAP_DZ.aircraftReady ? W.OSAP_DZ.aircraftReady() : Promise.resolve(); }
   var flWait = null;
   function flightGo(opts) {
+    if (!may("flight")) return;
     function go(F) { F.open(opts || {}); }
     if (W.OSAP_FLIGHT) { go(W.OSAP_FLIGHT); return; }
     if (flWait) { flWait.push(go); return; } flWait = [go];
@@ -609,6 +638,7 @@
      Area > Drop zone (DZSO) is used. opts: { at: [lat, lon], name, id } */
   var dzWait = null;
   function dzsoGo(opts) {
+    if (!may("dzso")) return;
     function go(Z) { Z.open(opts || {}); }
     if (W.OSAP_DZSO && W.OSAP_DZSO.open) { go(W.OSAP_DZSO); return; }
     if (dzWait) { dzWait.push(go); return; } dzWait = [go];
@@ -622,6 +652,7 @@
      the Area menu, the DZSO sheet, the HLZ finder or My places opens it. opts: { kind, at, id, dz, dzId, name, size, finder } */
   var svWait = null;
   function surveyGo(opts) {
+    if (!may("survey")) return;
     function go(Z) { Z.open(opts || {}); }
     if (W.OSAP_SURVEY && W.OSAP_SURVEY.open) { go(W.OSAP_SURVEY); return; }
     if (svWait) { svWait.push(go); return; } svWait = [go];
@@ -635,6 +666,7 @@
      Plans > Dive plan, long-press > Plans > Dive plan here or the Area menu opens it. opts: { at, name, id } */
   var dvWait = null;
   function diveGo(opts) {
+    if (!may("dive")) return;
     function go(Z) { Z.open(opts || {}); }
     if (W.OSAP_DIVE && W.OSAP_DIVE.open) { go(W.OSAP_DIVE); return; }
     if (dvWait) { dvWait.push(go); return; } dvWait = [go];
@@ -647,7 +679,7 @@
   (W.OSAP_AREA_TOOLS = W.OSAP_AREA_TOOLS || []).push({ id: "dive", label: "Dive plan (Navy dive tables)", point: true, run: function () { diveGo({}); } });
   (W.OSAP_AREA_TOOLS = W.OSAP_AREA_TOOLS || []).push({ id: "survey", label: "Site survey (DZ, HLZ, airfield)", point: true, run: function () { surveyGo({}); } });
   (W.OSAP_AREA_TOOLS = W.OSAP_AREA_TOOLS || []).push({ id: "dzso", label: "Drop zone (DZSO)", point: true, run: function () { dzsoGo({}); } });
-  (W.OSAP_AREA_TOOLS = W.OSAP_AREA_TOOLS || []).push({ id: "lz", label: "Landing zones", run: function () { lzLoad(function (Z) { Z.area(); }); } });
+  (W.OSAP_AREA_TOOLS = W.OSAP_AREA_TOOLS || []).push({ id: "lz", label: "Landing zones", run: function () { if (may("lz")) lzLoad(function (Z) { Z.area(); }); } });
 
   /* ---------- the radial menu ---------- */
   var RAD = [
@@ -659,7 +691,7 @@
   /* a tenth button, Clear, only while a map tool has something on the map */
   function radNow() { return clrDrawn().length ? RAD.concat([["clear", "Clear", I.x]]) : RAD; }
   function plansOpen(r, ll) {
-    var items = (W.OSAP_MEDPLAN ? [["medplan", "Med plan from here"]] : []).concat(W.OSAP_MEDPLAN && W.OSAP_MEDPLAN.hospital ? [["hosp", "Hospital assessment here"]] : [], [["evac", "Evacuate from here"], ["dzso", "DZSO sheet here"], ["survey", "Site survey here"], ["dive", "Dive plan here"], ["dwrings", "Range rings here"]], W.OSAP_WX && W.OSAP_WX.briefAt ? [["wxbrief", "Weather brief here"]] : []);
+    var items = (W.OSAP_MEDPLAN ? [["medplan", "Med plan from here"]] : []).concat(W.OSAP_MEDPLAN && W.OSAP_MEDPLAN.hospital ? [["hosp", "Hospital assessment here"]] : [], [["evac", "Evacuate from here"], ["dzso", "DZSO sheet here"], ["survey", "Site survey here"], ["dive", "Dive plan here"], ["dwrings", "Range rings here"]].filter(function (x) { return !menuHid(x[0]); }), W.OSAP_WX && W.OSAP_WX.briefAt ? [["wxbrief", "Weather brief here"]] : []);
     pop.innerHTML = items.map(function (it) { return '<button type="button" role="menuitem" data-pk="' + it[0] + '">' + esc(it[1]) + "</button>"; }).join("");
     pop.hidden = false; pop._for = "plans"; pop._ll = ll;
     /* under the Plans button, kept inside the map */
@@ -698,7 +730,10 @@
     var f = ring.querySelector("[data-rk]"); if (f) f.focus({ preventScroll: true });
   }
   function ringClose() { ring.hidden = true; ringLL = null; if (ringMark) map.removeLayer(ringMark); }
+  /* the ring's actions that are paid tools: each asks the plan first (OSAP_TIER.tool), as their toolbar buttons do */
+  var RING_NEED = { route: "route", pin: "point", nai: "area", watch: "watch", medplan: "medplan", evac: "evac", lz: "lz" };
   function act(k, ll) {
+    if (RING_NEED[k] && W.OSAP_TIER && W.OSAP_TIER.tool && !W.OSAP_TIER.tool(RING_NEED[k])) return;
     var P = [ll.lat, L.Util.wrapNum(ll.lng, [-180, 180], true)];
     if (k === "measure") { if (W.OSAP_MEASURE) { W.OSAP_MEASURE.on(true); W.OSAP_MEASURE.set([P], false); toast("Measuring from here: tap the next point"); setTimeout(paintTools, 30); } }
     else if (k === "route") { if (W.OSAP_ROUTE_SEED) W.OSAP_ROUTE_SEED([P]); }
@@ -926,7 +961,7 @@
     /* Weather shows the weather section of the Layers panel alone */
     "#atk-om[data-mode=weather] .atk-s-ov,#atk-om[data-mode=weather] #ml-panel>:not(#ml-extra),#atk-om[data-mode=weather] #ml-extra>:not(#ml-wx),#atk-om[data-mode=weather] #ml-wx>.mlh:first-child{display:none!important}" +
     "html.atak #map #atk-tools,html.atak #map #atk-bar{display:flex}#atk-tools,#atk-bar,#atk-cross,#atk-ring[hidden],#atk-om[hidden],#atk-pop[hidden]{display:none}" +
-    "@media (pointer:coarse){html.atak #map .leaflet-control-zoom{display:none}}" +
+    "html.phone.atak #map .leaflet-control-zoom{display:none}" +
     "html.atak #map .leaflet-bottom{bottom:30px}html.atak #map{-webkit-touch-callout:none}" +
     /* toolbar */
     "#atk-tools{position:absolute;right:0;top:0;z-index:1000;flex-direction:column;align-items:stretch;top:8px;right:8px;margin:0!important;background:rgba(20,24,28,.86);border-radius:10px;padding:3px;box-shadow:0 2px 10px rgba(0,0,0,.35);max-height:calc(100% - 46px);box-sizing:border-box;pointer-events:auto}" +
@@ -940,16 +975,16 @@
     "#atk-tools .atk-fold{min-height:28px;color:#9fb3c1;border-bottom:1px solid rgba(255,255,255,.12);border-radius:7px 7px 0 0;margin-bottom:2px}" +
     "#atk-tools.folded{padding:2px}#atk-tools.folded .atk-list{display:none}#atk-tools.folded .atk-fold{border:0;min-height:40px;width:36px;border-radius:8px;margin:0}" +
     "#atk-tools .atk-n{position:absolute;top:2px;right:3px;min-width:16px;padding:0 4px;border-radius:8px;background:#e8590c;color:#fff;font:700 9.5px/16px system-ui,sans-serif}#atk-tools .atk-n.n2{background:#495057}" +
-    "#atk-pop{position:absolute;z-index:1001;display:flex;flex-direction:column;min-width:170px;max-height:calc(100% - 42px);overflow-y:auto;padding:4px;background:rgba(20,24,28,.94);border-radius:9px;box-shadow:0 4px 14px rgba(0,0,0,.4)}" +
+    "#atk-pop{position:absolute;z-index:1001;display:flex;flex-direction:column;min-width:170px;max-height:calc(100% - 42px);overflow-y:auto;padding:4px;background:#14181c;border-radius:9px;box-shadow:0 4px 14px rgba(0,0,0,.4)}" +
     "#atk-pop button{text-align:left;padding:10px 12px;border:0;border-radius:6px;background:none;color:#e9eef2;font:500 14px/1.2 system-ui,-apple-system,sans-serif;cursor:pointer}#atk-pop button:hover,#atk-pop button.on{background:#0b7285;color:#fff}#atk-pop hr{border:0;border-top:1px solid rgba(255,255,255,.14);margin:3px 4px}" +
     "#atk-pop .atk-ph{padding:8px 12px 2px;color:#9fb0bd;font:600 11px/1.2 system-ui,-apple-system,sans-serif;text-transform:uppercase;letter-spacing:.05em}" +
     /* readout strip */
     "#atk-bar{position:absolute;left:0;right:0;bottom:0;z-index:1000;margin:0!important;height:30px;align-items:center;gap:2px;padding:0 4px 0 6px;background:rgba(20,24,28,.86);color:#e9eef2;font:12px/1 'IBM Plex Mono',ui-monospace,monospace;box-sizing:border-box;white-space:nowrap;overflow:hidden}" +
     "#atk-bar button{border:0;background:none;color:inherit;font:inherit;cursor:pointer;height:30px;padding:0 6px;border-radius:5px}#atk-bar button:hover{background:rgba(255,255,255,.1)}" +
     "#atk-bar .atk-pos{flex:0 1 auto;overflow:hidden;text-overflow:ellipsis;text-align:left}#atk-bar .atk-k{font:700 10px system-ui,sans-serif;text-transform:uppercase;letter-spacing:.06em;color:#8fd3e0;margin-right:2px}" +
-    "#atk-bar .atk-tm{flex:0 0 auto;padding:0 8px 0 4px;border-left:1px solid rgba(255,255,255,.18)}#atk-bar .atk-tm[hidden]{display:none}#atk-bar .atk-lt{font-weight:700;color:#ffd43b;margin-right:6px}" +
+    "#atk-bar .atk-tm{flex:0 0 auto;padding:0 8px 0 4px;border-left:1px solid rgba(255,255,255,.18)}#atk-bar .atk-tm[hidden]{display:none}#atk-bar .atk-lt{font-weight:700;color:#ffd43b;margin-right:6px}#atk-bar .atk-off{font-size:.86em;opacity:.8;margin-right:6px}#atk-bar .atk-off[hidden]{display:none}" +
     "#atk-bar .atk-me{flex:0 1 auto;overflow:hidden;text-overflow:ellipsis;margin-left:auto;padding-left:8px;border-left:1px solid rgba(255,255,255,.18)}#atk-bar .atk-me .atk-k{color:#74c0fc}" +
-    "#atk-bar .atk-ic{display:flex;align-items:center;justify-content:center;width:34px;padding:0}#atk-bar .atk-ic svg{width:17px;height:17px}#atk-bar .atk-lock{margin-left:auto}#atk-bar .atk-me:not([hidden])+.atk-lock{margin-left:0}" +
+    "#atk-bar .atk-ic{display:flex;flex:0 0 auto;align-items:center;justify-content:center;width:34px;padding:0}#atk-bar .atk-ic svg{width:17px;height:17px}#atk-bar .atk-lock{margin-left:auto}#atk-bar .atk-me:not([hidden])+.atk-lock{margin-left:0}" +
     "#atk-bar .atk-lock.on{background:#1a73e8;color:#fff}" +
     "html.atak #atk-cross{display:block;position:absolute;left:50%;top:50%;width:22px;height:22px;margin:-11px 0 0 -11px;z-index:640;pointer-events:none;opacity:0;transition:opacity .25s}#atk-cross.show{opacity:.85}" +
     "#atk-cross::before,#atk-cross::after{content:'';position:absolute;background:#0b7285;box-shadow:0 0 0 1px rgba(255,255,255,.8)}#atk-cross::before{left:10px;top:0;width:2px;height:22px}#atk-cross::after{top:10px;left:0;height:2px;width:22px}" +
@@ -989,7 +1024,7 @@
     ".atk-mk code{font:11.5px 'IBM Plex Mono',monospace;color:var(--muted)}.atk-dot{display:inline-block;width:9px;height:9px;background:#15aabf;transform:rotate(45deg);border:1.5px solid #fff;box-shadow:0 0 0 1px #15aabf}" +
     ".atk-sw{display:flex;gap:8px;align-items:flex-start;cursor:pointer}.atk-sw input{margin-top:2px}" +
     "@media (max-width:700px){#atk-om{left:0;right:0;top:auto;width:auto;max-height:55%;border-radius:12px 12px 0 0;box-shadow:0 -4px 18px rgba(0,0,0,.3)}" +
-    "#atk-tools{top:6px;right:6px}#atk-tools button{width:50px;min-height:44px}#atk-tools .atk-fold{min-height:26px}}" +
+    "#atk-tools{top:6px;right:6px;max-height:calc(100% - 76px)}#atk-tools button{width:50px;min-height:44px}#atk-tools .atk-fold{min-height:26px}}" +
     "#atk-tools.more::after{content:'';position:absolute;left:3px;right:3px;bottom:3px;height:26px;border-radius:0 0 8px 8px;pointer-events:none;background:linear-gradient(rgba(20,24,28,0),rgba(20,24,28,.95) 70%)}" +
     "#atk-tools.more::before{content:'';position:absolute;z-index:1;left:50%;bottom:9px;width:7px;height:7px;margin-left:-5px;border:solid #e9eef2;border-width:0 2px 2px 0;transform:rotate(45deg);pointer-events:none}" +
     "@media (max-width:700px) and (max-height:760px){#atk-tools button{min-height:40px}}";
@@ -1025,7 +1060,7 @@
     viewItems().forEach(function (x) { if (x && x[0]) out.push({ id: x[0], name: x[1], menu: "View", run: function () { viewRun(x[0]); } }); });
     return out;
   }
-  W.OSAP_ATAK = { menuTools: menuTools, on: on, mode: setMode, ring: function (lat, lon) { ringOpen(L.latLng(lat, lon)); }, close: ringClose, overlays: omOpen, points: ptsHere, fmt: fmtPt, toast: toast,
+  W.OSAP_ATAK = { menuTools: menuTools, on: on, areaPick: areaPick, mode: setMode, ring: function (lat, lon) { ringOpen(L.latLng(lat, lon)); }, close: ringClose, overlays: omOpen, points: ptsHere, fmt: fmtPt, toast: toast,
     /* the readout's position format ("mgrs", "dd" or "dms"): read with no argument, set from Settings with one */
     posFmt: function (f) { if (f && FMTS.indexOf(f) >= 0) { fmt = f; lsSet(K_FMT, f); paintStrip(); } return fmt; },
     /* the grid beside saved points: read with no argument, switch with one (Map overlays > Map display) */
