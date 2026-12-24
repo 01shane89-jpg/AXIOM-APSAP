@@ -78,7 +78,7 @@ const shot = async (p, n) => { if (OUT) await p.screenshot({ path: join(OUT, n +
   await shot(p, "2-results"); await p.click("[data-srcread]");
   ok(await until(p, "terminated our business"), "Read it here shows the passage"); t = await text(p);
   ok(/Nvidia: 2 times/.test(t) && /<b>&amp;<\/b>/.test(t) && !(await p.evaluate(() => window.__xss)) && await p.evaluate(() => document.querySelectorAll("#srcv mark").length) === 2, "words are counted and marked, and the document's own markup is shown as text");
-  await p.click("[data-srcco]"); ok(await until(p, "Not read: The site did not answer in time"), "the company's other reports: counts, and one that was not read says so"); await shot(p, "3-read");
+  await p.click("[data-srcco]"); ok(await until(p, "Not read: The site did not answer in time"), "the company's other reports: counts, and one that was not read says so"); ok(await until(p, "Each word is counted on its own"), "the counts say that words are counted one by one"); await shot(p, "3-read");
   // a document the page links to is one press away
   await p.click("[data-srclink]"); ok(await until(p, "The transcript \\(hearing.pdf\\)[\\s\\S]*PDF page 61"), "a PDF the page links to opens here");
   // a PDF by its address

@@ -12,7 +12,7 @@
 import { getDocumentProxy, extractText, getMeta } from "unpdf";
 import { planOf, earlyAccess } from "../../tools/owner.mjs";
 import { tierOfRoles, allows, FEATURES } from "../../tools/tiers.mjs";
-import { RULES, COLLECTIONS, parseWords, searchOne, readDoc, passages, hostKind, acrossFilings } from "../../tools/source_docs_lib.mjs";
+import { RULES, COLLECTIONS, parseWords, countWords, searchOne, readDoc, passages, hostKind, acrossFilings } from "../../tools/source_docs_lib.mjs";
 
 const env = (k) => (typeof Netlify !== "undefined" ? Netlify.env.get(k) : process.env[k]);
 const json = (o, status = 200) => Response.json(o, { status, headers: { "cache-control": "no-store" } });
@@ -60,7 +60,7 @@ export default async (req) => {
   const me = await deps.who(req);
   if (!me) return json({ error: "Sign in to search source documents.", need }, 401);
   if (!allows(planOf(me, env("OSAP_OWNERS"), tierOfRoles, earlyAccess(env)), need)) return json({ error: "Following a claim to its source needs the Mid plan.", need }, 402);
-  const words = parseWords(p.get("q"));
+  const words = (p.has("open") || p.has("company") ? countWords : parseWords)(p.get("q"));
   if (!words) return json({ error: "Give at least one word of 2 or more letters." }, 400);
   if (tooMany(String(me.id || me.email || ""))) return json({ error: "That is a lot of searches in one minute. Wait a moment and try again." }, 429);
   const t0 = deps.now();

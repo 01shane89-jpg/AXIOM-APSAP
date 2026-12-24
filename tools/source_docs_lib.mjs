@@ -36,6 +36,13 @@ export function parseWords(q) {
   }
   return out.length ? out.slice(0, 6) : null;
 }
+/** The words to count inside a document. Two to four words typed side by side without quotes are counted as one phrase too, first:
+ *  "grand" and "jury" can each be in a report ("TRIAL BY JURY") that never says "grand jury" (found on a real filing, 23 Dec 2026). */
+export function countWords(q) {
+  const words = parseWords(q); if (!words) return null;
+  const runs = String(q).replace(/[\u201c\u201d]/g, '"').slice(0, MAX_Q).split(/"[^"]*"|"/).map((r) => (parseWords(r) || []).join(" ")).filter((r) => { const n = r.split(" ").length; return n > 1 && n < 5; });
+  return [...new Set([...runs, ...words])];
+}
 const asQuery = (words) => words.map((w) => (/[^\p{L}\p{N}]/u.test(w) ? '"' + w + '"' : w)).join(" ");
 
 /* ---------- text and passages ---------- */
@@ -74,7 +81,9 @@ export function docLinks(h, base) {
   const out = [], seen = new Set(), s = String(h);
   for (const m of s.matchAll(/<a\b[^>]{0,600}?\bhref\s*=\s*(?:"([^"]{1,1000})"|'([^']{1,1000})')[^>]{0,600}>/gi)) {
     let u; try { u = new URL(decode(m[1] || m[2]), base); } catch { continue; }
-    u.hash = ""; if (u.protocol !== "https:" || !/\.pdf$/i.test(u.pathname) || seen.has(u.href)) continue; seen.add(u.href);
+    u.hash = ""; if (u.protocol === "http:" && u.host === new URL(base).host) u.protocol = "https:"; // docs.house.gov writes its own links as http
+    if (u.host === "docs.house.gov" && /-(Bio|TTF)-/i.test(u.pathname)) continue; // a witness's biography and disclosure form: personal details, not testimony
+    if (u.protocol !== "https:" || !/\.pdf$/i.test(u.pathname) || seen.has(u.href)) continue; seen.add(u.href);
     const at = m.index + m[0].length, end = s.slice(at, at + 600).search(/<\/a/i); let name = u.pathname.split("/").pop(); try { name = decodeURIComponent(name); } catch { /* kept as it is */ }
     const t = end < 0 ? "" : decode(s.slice(at, at + end).replace(/<[^>]*>/g, " ")).replace(/\s+/g, " ").trim();
     out.push({ u: u.href, t: (/^(here|link|read more|pdf|download|view)?\.?$/i.test(t) ? name : t + " (" + name + ")").slice(0, 200) }); if (out.length >= 20) break;
@@ -190,6 +199,21 @@ export const COMMITTEES = {
   "www.epw.senate.gov": "Senate Environment and Public Works", "www.finance.senate.gov": "Senate Finance", "www.hsgac.senate.gov": "Senate Homeland Security", "www.indian.senate.gov": "Senate Indian Affairs",
   "www.intelligence.senate.gov": "Senate Intelligence", "www.jec.senate.gov": "Joint Economic Committee", "www.sbc.senate.gov": "Senate Small Business",
 };
+// four more, each with a search page of its own kind (checked live 23 Dec 2026): a news-feed search, and one page layout three Senate sites share
+export const COMMITTEE_PAGES = { "oversight.house.gov": "House Oversight", "www.foreign.senate.gov": "Senate Foreign Relations", "www.judiciary.senate.gov": "Senate Judiciary", "www.armed-services.senate.gov": "Senate Armed Services" };
+const committeeName = (h) => COMMITTEES[h] || COMMITTEE_PAGES[h], COMMITTEE_COUNT = Object.keys(COMMITTEES).length + Object.keys(COMMITTEE_PAGES).length;
+const dayOf = (t) => { const m = /^(\d\d)\.(\d\d)\.(\d{4})$/.exec(t); if (m) return `${m[3]}-${m[1]}-${m[2]}`; const d = Date.parse(/\d:\d\d/.test(t) ? t : t + " UTC"); return t && isFinite(d) ? new Date(d).toISOString().slice(0, 10) : ""; };
+/** A committee's search page or news feed -> the rows committeeItems takes; null when the page is not the one known here */
+export function committeeRows(host, body) {
+  const s = String(body), feed = host === "oversight.house.gov", part = (x, re) => txt((re.exec(x) || [])[1]);
+  if (!(feed ? /<rss\b[\s\S]*<channel>/ : /SearchResults__(summary|list)/).test(s)) return null;
+  return s.split(feed ? "<item>" : /<li class="SearchResults__item">/).slice(1).map((x) => {
+    x = x.slice(0, 6000);
+    const u = feed ? part(x, /<link>([^<]{1,600})<\/link>/) : decode((/<a\b[^>]{0,300}\bhref="([^"]{1,600})"/.exec(x) || [])[1] || ""), t = feed ? part(x, /<title>([^<]{1,600})<\/title>/) : part(x, /<h2\b[^>]{0,200}>([^<]{1,600})<\/h2>/);
+    const file = /\/download\/|[?&]download=1/.test(u), name = /^https?:|^[A-Z]:\\/.test(t) ? u.split("?")[0].split("/").pop() : t; // an unnamed file is listed by its address
+    return { date: dayOf(feed ? part(x, /<pubDate>([^<]{1,60})</) : part(x, /Heading--time[^>]{0,60}>([^<]{1,60})</)), title: name.replace(/[-_]+(?=\S)/g, name === t ? "$&" : " "), [file ? "source_url" : "url"]: u };
+  });
+}
 const low = (s) => String(s).toLowerCase().normalize("NFKD").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
 const hits = (title, words) => { const t = " " + low(title) + " "; return words.filter((w) => t.includes(" " + low(w))).length; };
 /** One committee site's answer (its files or its pages) -> items. Only links on that same site are kept. */
@@ -197,10 +221,10 @@ export function committeeItems(host, j) {
   const out = [];
   for (const r of Array.isArray(j) ? j : []) {
     const file = !!(r && r.source_url), u = String((r && (r.source_url || r.url)) || ""); let h; try { h = new URL(u); } catch { continue; }
-    if (h.protocol !== "https:" || h.hostname !== host || (file && !/\.(pdf|txt|html?)$/i.test(h.pathname))) continue;
+    if (h.protocol !== "https:" || h.hostname !== host || (file && !/\.(pdf|txt|html?)$/i.test(h.pathname) && !COMMITTEE_PAGES[host])) continue;
     const title = txt(typeof r.title === "string" ? r.title : r.title && r.title.rendered).replace(/_/g, " "); if (!title) continue;
     const m = /\/(20\d\d)\/(\d\d)\//.exec(h.pathname);
-    out.push({ title, kind: file ? "Committee document" : "Committee page", who: COMMITTEES[host], date: DAY.test(d10(r.date)) ? d10(r.date) : m ? m[1] + "-" + m[2] : "", u, read: u,
+    out.push({ title, kind: file ? "Committee document" : "Committee page", who: committeeName(host), date: DAY.test(d10(r.date)) ? d10(r.date) : m ? m[1] + "-" + m[2] : "", u, read: u,
       note: file ? "The date is when the committee posted it." : "Open it to see the documents it links to." });
   }
   return out;
@@ -209,15 +233,42 @@ const inRange = (d, o) => !d || ((!o.from || d >= o.from.slice(0, d.length)) && 
 async function committees(o, get) {
   const q = encodeURIComponent(asQuery(o.words).replace(/"/g, "")), asks = [];
   for (const h of Object.keys(COMMITTEES)) asks.push([h, `https://${h}/wp-json/wp/v2/media?search=${q}&per_page=10&_fields=date,title,source_url`], [h, `https://${h}/wp-json/wp/v2/search?search=${q}&per_page=10&_fields=title,url`]);
+  for (const h of Object.keys(COMMITTEE_PAGES)) asks.push([h, h === "oversight.house.gov" ? `https://${h}/?s=${q}&feed=rss2` : `https://${h}/search?q=${q}`]);
   const bad = new Set(), seen = new Set(), items = [];
   await Promise.all(asks.map(async ([h, u]) => {
-    try { const r = await get(u, { headers: { ...J, "user-agent": UA }, signal: AbortSignal.timeout(SEARCH_MS) }); if (!r.ok) throw 0; const j = await r.json(); if (!Array.isArray(j)) throw 0; items.push(...committeeItems(h, j)); } catch { bad.add(h); }
+    try { const r = await get(u, { headers: { ...(COMMITTEES[h] ? J : {}), "user-agent": UA }, signal: AbortSignal.timeout(SEARCH_MS) }); if (!r.ok) throw 0; const j = COMMITTEES[h] ? await r.json() : committeeRows(h, await r.text()); if (!Array.isArray(j)) throw 0; items.push(...committeeItems(h, j)); } catch { bad.add(h); }
   }));
-  const all = Object.keys(COMMITTEES).length; if (bad.size === all) return { fail: true };
+  if (bad.size === COMMITTEE_COUNT) return { fail: true };
   const list = items.filter((x) => inRange(x.date, o) && !seen.has(x.u) && seen.add(x.u));
   const rank = (x) => hits(x.title, o.words) * 2 + (/transcript|testimony|interview/i.test(x.title) ? 1 : 0) + (x.kind === "Committee document" ? 1 : 0);
   list.sort((a, b) => rank(b) - rank(a) || (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
-  return { items: list, total: list.length, partial: bad.size ? "Did not answer, so not searched: " + [...bad].map((h) => COMMITTEES[h]).sort().join(", ") + "." : "" };
+  return { items: list, total: list.length, partial: bad.size ? "Did not answer, so not searched: " + [...bad].map(committeeName).sort().join(", ") + "." : "" };
+}
+/* The House's own document repository: every committee's newest meetings, each page holding the witness statements. */
+export const HOUSE = { AG: "Agriculture", AP: "Appropriations", AS: "Armed Services", BA: "Financial Services", BU: "Budget", ED: "Education and Workforce", FA: "Foreign Affairs", GO: "Oversight", HA: "House Administration", HM: "Homeland Security",
+  IF: "Energy and Commerce", IG: "Intelligence", II: "Natural Resources", JU: "Judiciary", PW: "Transportation and Infrastructure", RU: "Rules", SM: "Small Business", SY: "Science, Space, and Technology", VR: "Veterans' Affairs", WM: "Ways and Means", ZS: "Select Committee on the Chinese Communist Party" };
+const houseMem = new Map();
+/** One House committee's meeting feed -> [{ u, title, part, day }]; null when it is not that feed */
+export function houseMeetings(xml) {
+  const s = String(xml); if (!/<channel>[\s\S]{0,400}Meeting Feed/.test(s)) return null;
+  return s.split("<item>").slice(1).map((x) => {
+    x = x.slice(0, 6000); const id = (/ByEvent\.aspx\?EventID=(\d{1,9})</.exec(x) || [])[1], what = decode((/<description>([^<]{0,2000})</.exec(x) || [])[1] || ""), day = (/Meeting Date: \w+, (\w+ \d{1,2}, \d{4})/.exec(what) || [])[1] || "";
+    return { u: id ? "https://docs.house.gov/Committee/Calendar/ByEvent.aspx?EventID=" + id : "", title: txt((/<title>([^<]{1,1000})</.exec(x) || [])[1]), part: txt(what.split(/<br/i)[0], 120), day: dayOf(day) };
+  }).filter((x) => x.u && x.title);
+}
+async function houseDocs(o, get, now) {
+  const bad = [], all = [], codes = Object.keys(HOUSE);
+  await Promise.all(codes.map(async (c) => {
+    let m = houseMem.get(c);
+    if (!m || now - m.at > 36e5) try {
+      const r = await get(`https://docs.house.gov/Committee/RSS.ashx?Code=${c}00`, { headers: { "user-agent": UA }, signal: AbortSignal.timeout(SEARCH_MS) }), l = r.ok ? houseMeetings(await r.text()) : null; if (!l) throw 0;
+      m = { at: now, l }; houseMem.set(c, m);
+    } catch { bad.push(HOUSE[c]); return; }
+    for (const x of m.l) all.push([hits(x.title + " " + x.part, o.words), { title: x.title, kind: "House committee meeting", who: "House " + HOUSE[c] + (/subcommittee/i.test(x.part) ? ", " + x.part : ""), date: x.day, u: x.u, read: x.u, note: "Open it for the witness statements and other papers posted for the meeting. It may have been moved or canceled." }]);
+  }));
+  if (bad.length === codes.length) return { fail: true };
+  const seen = new Set(), list = all.filter(([n, x]) => n && inRange(x.date, o) && !seen.has(x.u) && seen.add(x.u)).sort((a, b) => b[0] - a[0] || (a[1].date < b[1].date ? 1 : -1));
+  return { total: list.length, items: list.map(([, x]) => x), partial: bad.length ? "Did not answer, so not searched: " + bad.sort().join(", ") + "." : "" };
 }
 const TP = "https://www.techpolicy.press/sitemap-1.xml"; let tpAt = 0, tpList = null;
 /** Pages of a site list whose address says "transcript" -> [{ u, title, day }] */
@@ -270,8 +321,9 @@ export const COLLECTIONS = {
     request: ({ words, from, to, key }) => ["https://api.govinfo.gov/search", { method: "POST", headers: { ...J, "content-type": "application/json", "x-api-key": key || "DEMO_KEY", "user-agent": UA },
       body: JSON.stringify({ query: asQuery(words) + (from || to ? ` AND publishdate:range(${from || "1994-01-01"},${to || "2100-01-01"})` : "") + " AND collection:(" + Object.keys(GI).join(" OR ") + ")", pageSize: 20, offsetMark: "*", sorts: [{ field: "relevancy", sortOrder: "DESC" }] }) }],
     parse: (j) => ({ items: govinfoItems(j), total: +j.count || 0 }) },
-  committees: { name: "Congress committees' own sites", covers: "Letters, testimony, interview transcripts and pages posted by " + Object.keys(COMMITTEES).length + " of the House and Senate committee sites; the others have no search OSAP can use. A document is found by its title, a page by its text",
+  committees: { name: "Congress committees' own sites", covers: "Letters, testimony, interview transcripts and pages posted by " + COMMITTEE_COUNT + " of the House and Senate committee sites; the others have no search OSAP can use. A document is found by its title, a page by its text",
     run: committees },
+  house: { name: "House committee meetings (docs.house.gov)", covers: "Upcoming and past meetings of " + Object.keys(HOUSE).length + " House committees, with their witness statements. Only each committee's newest 25 or so, found by the words in their title, any of yours", run: houseDocs },
   justice: { name: "U.S. Justice Department", covers: "National press releases on charges, pleas and settlements, found by the words in their title (all of yours). District offices' releases are not searched", run: justice },
   transcripts: { name: "Hearing transcripts by others (Tech Policy Press)", covers: "Unofficial transcripts of hearings and speeches on technology, found by the words in their title. All dates are searched", run: transcripts },
   hansard: { name: "UK Parliament (Hansard)", covers: "What was said in the Commons and the Lords, and written statements and answers",
