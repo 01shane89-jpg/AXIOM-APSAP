@@ -12,12 +12,12 @@ tests/signin_first_smoke.mjs */(function () {
      never asks for them on a start that does not run them; the server still answers 404 to everyone but the owner and named grants.
      A written tag holds the page up until its file is in, so one after another they kept the owner's header (the gear, Reports,
      the account) and everything after it waiting for seconds (owner 24 Dec 2026: "takes about 10 sec to completely load the top
-     ribbon"). So once one of these files has been sent, all the later ones are asked for together, and each tag then takes
-     the copy already on its way. An account that is sent none asks exactly as before: asked for together there too, the refusals
-     let the page's late work land under the first taps (Search 310 to 838 ms on a phone, speed run 24 Dec 2026).
+     ribbon"). So once the first of these files has been answered, sent or refused, all the later ones are asked for together: a tag
+     whose file is sent takes the copy already on its way, and a tag whose file is refused is not written, so it holds nothing up
+     (one after another, the refusals made switching country on a phone about 0.4 s slower, speed run 23 Dec 2026).
      tests/locked_ahead_smoke.mjs; tests/locked.test.mjs keeps LOCKED_AHEAD equal to the tags. */
   var LOCKED_AHEAD = "presence quiet airdark darkfleet tipcue-lib tipcue answerkey msscore planes-lib planes-proof satplanes planeref-lib planeref ugf seis trackday idtricks thinning exercues jamloc gnss darkships radarcov radarsite radarhub rfihist".split(" "), missing = {}, asked = false;
-  /* a tag's file came: ask for all the later ones now, once */
+  /* a tag's file came, or was refused: ask for all the later ones now, once */
   W.OSAP_LOCKED_GOT = function (tag) {
     if (asked) return; asked = true;
     var all = LOCKED_AHEAD.map(function (n) { return "assets/osap-" + n + ".js"; });
@@ -28,7 +28,7 @@ tests/signin_first_smoke.mjs */(function () {
     });
   };
   W.OSAP_LOCKED_TAG = function (src) {
-    if (!W.OSAP_SIGNIN_ONLY && !missing[src]) D.write('<script src="' + src + '" onload="OSAP_LOCKED_GOT(this)"><\/script>');
+    if (!W.OSAP_SIGNIN_ONLY && !missing[src]) D.write('<script src="' + src + '" onload="OSAP_LOCKED_GOT(this)" onerror="OSAP_LOCKED_GOT(this)"><\/script>');
   };
   try {
     if (!localStorage.getItem("osap-auth")) {
