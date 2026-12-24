@@ -316,10 +316,15 @@ tests/signin_first_smoke.mjs */(function () {
   }
   var pend = [], sched = false;
   /* tags the added pieces while the browser is idle, a few at a time, so a long list never blocks a tap or a map move */
+  var lastTap = 0;
+  addEventListener("pointerdown", function () { lastTap = Date.now(); }, { capture: true, passive: true });
   function flush(dl) {
     var t0 = Date.now(), i = 0;
+    /* a finger just came down: the answer to that tap is drawn first, the tags follow (23 Dec 2026) */
+    if (t0 - lastTap < 400) { setTimeout(function () { (window.requestIdleCallback || setTimeout)(flush); }, 400); return; }
     /* pieces already taken off the page need no tag (they are tagged again if they come back) */
-    do { var x = pend[i++]; if (x && x.isConnected !== false) tag(x); } while (i < pend.length && (dl && dl.timeRemaining ? dl.timeRemaining() > 2 : Date.now() - t0 < 12));
+    /* at most 8 ms a turn, even when the browser offers its full 50 ms: a tap that lands in a turn waits for all of it (23 Dec 2026) */
+    do { var x = pend[i++]; if (x && x.isConnected !== false) tag(x); } while (i < pend.length && Date.now() - t0 < 8 && !(dl && dl.timeRemaining && dl.timeRemaining() <= 2));
     pend = pend.slice(i); sched = false;
     if (pend.length) { sched = true; (window.requestIdleCallback || setTimeout)(flush); }
   }
