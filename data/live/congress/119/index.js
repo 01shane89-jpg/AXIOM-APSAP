@@ -1,4 +1,4 @@
-window.OSAP_BILLS_IX={"asof":"2026-12-24 01:16Z","congress":119,"rows":[
+window.OSAP_BILLS_IX={"asof":"2026-12-24 03:27Z","congress":119,"rows":[
 ["hr1","H.R. 1","An act to provide for reconciliation pursuant to title II of H. Con. Res. 14.","One Big Beautiful Bill Act","law","2025-07-04","Became Public Law No: 119-21."],
 ["hr2","H.R. 2","Reserved for the Speaker.","","intro","2025-01-03",""],
 ["hr3","H.R. 3","Reserved for the Speaker.","","intro","2025-01-03",""],
@@ -12923,7 +12923,7 @@ window.OSAP_BILLS_IX={"asof":"2026-12-24 01:16Z","congress":119,"rows":[
 ["s1350","S. 1350","A bill to modify the boundaries of the Talladega National Forest, and for other purposes.","","passed-s","2026-12-15","Held at the desk."],
 ["s1351","S. 1351","Sister City Transparency Act","","intro","2025-04-08","Read twice and referred to the Committee on Foreign Relations."],
 ["s1352","S. 1352","Public Service Freedom to Negotiate Act of 2025","","intro","2025-04-08","Read twice and referred to the Committee on Health, Education, Labor, and Pensions."],
-["s1353","S. 1353","A bill to extend the authority for modifications to the Second Division Memorial in the District of Columbia.","","passed-both","2026-12-16","Message on Senate action sent to the House."],
+["s1353","S. 1353","A bill to extend the authority for modifications to the Second Division Memorial in the District of Columbia.","","president","2026-12-21","Presented to President."],
 ["s1354","S. 1354","Tennessee Valley Authority Salary Transparency Act","","intro","2025-04-08","Read twice and referred to the Committee on Environment and Public Works."],
 ["s1355","S. 1355","REPAIR Act of 2025","","intro","2025-04-08","Read twice and referred to the Committee on Environment and Public Works."],
 ["s1356","S. 1356","TICKER Act","","intro","2025-04-08","Read twice and referred to the Committee on Banking, Housing, and Urban Affairs."],
