@@ -1,0 +1,1446 @@
+{
+ "schema": "osap-incidents/1",
+ "rules": "incidents-v1",
+ "asof": "2026-12-14 10:00Z",
+ "note": "Each record is the source's own account of an incident (time, position, ship type, class and text as the source gives them), kept after the source drops it from its list. Not verified by OSAP and not an analyst judgement. A ship is named only when the source names it.",
+ "sources": [
+  {
+   "src": "ukmto",
+   "name": "UKMTO (UK Maritime Trade Operations)",
+   "lic": "Contains public sector information licensed under the Open Government Licence v3.0 (UKMTO)",
+   "nc": false
+  }
+ ],
+ "incidents": [
+  {
+   "id": "inc-ukmto-2026-241",
+   "src": "ukmto",
+   "ref": "UKMTO 241",
+   "source": "UKMTO (UK Maritime Trade Operations)",
+   "lic": "Contains public sector information licensed under the Open Government Licence v3.0 (UKMTO)",
+   "nc": false,
+   "link": "https://www.ukmto.org/recent-incidents",
+   "at": "2026-12-14T00:05",
+   "at_basis": "incident",
+   "listed": "2026-12-14T00:05",
+   "late": false,
+   "lat": 26.25,
+   "lon": 56.55,
+   "pos_basis": "as the source gives it",
+   "where": "Strait of Hormuz",
+   "class": "Attack",
+   "vessel": {
+    "type": "tanker",
+    "name": null,
+    "name_basis": "the source names no ship"
+   },
+   "text": "UKMTO WARNING 241-26 - ATTACK Incident Date: 14 Dec 2026 Incident Time: 0005UTC UKMTO has received a report of an incident 11NM northeast of Limah, Oman. A tanker on an outbound transit of the Strait of Hormuz was struck on the starboard side by an unknown projectile causing a fire onboard. No casualties are reported at this time. Environmental impact is unknown at this time. Vessels are advised to transit with caution and report any suspicious activity to UKMTO, whilst authorities investigate.",
+   "ccs": [
+    "om",
+    "ae",
+    "ir"
+   ],
+   "fp": "5e903c4ba154d8a34494c060b8d86a4eb20af180a470c59a03e787957da5fde7",
+   "first_seen": "2026-12-14T11:23",
+   "last_seen": "2026-12-24T13:17",
+   "on_list": true,
+   "versions": [
+    {
+     "fp": "5e903c4ba154d8a34494c060b8d86a4eb20af180a470c59a03e787957da5fde7",
+     "seen": "2026-12-14T11:23",
+     "class": "Attack"
+    }
+   ]
+  },
+  {
+   "id": "inc-ukmto-2026-240",
+   "src": "ukmto",
+   "ref": "UKMTO 240",
+   "source": "UKMTO (UK Maritime Trade Operations)",
+   "lic": "Contains public sector information licensed under the Open Government Licence v3.0 (UKMTO)",
+   "nc": false,
+   "link": "https://www.ukmto.org/recent-incidents",
+   "at": "2026-12-11T15:35",
+   "at_basis": "incident",
+   "listed": "2026-12-11T15:35",
+   "late": true,
+   "lat": 26.3833,
+   "lon": 56.4,
+   "pos_basis": "as the source gives it",
+   "where": "Strait of Hormuz",
+   "class": "Attack",
+   "vessel": {
+    "type": "tanker",
+    "name": null,
+    "name_basis": "the source names no ship"
+   },
+   "text": "UKMTO WARNING 240-26 - ATTACK Incident Date: 11 Dec 2026 Incident Time: 1535UTC UKMTO has received a time-late report of an incident 15NM northeast of Khasab, Oman. A Tanker has been struck on the port side by an unknown projectile whilst transiting outbound in the Strait of Hormuz. All crew are reported safe and accounted for. No environmental impact has been reported. Vessels are advised to transit with caution and report any suspicious activity to UKMTO, whilst authorities investigate.",
+   "ccs": [
+    "om",
+    "ae",
+    "ir"
+   ],
+   "fp": "d0d5aa8e653dfe99761cdd13e3c5340ff134cae7a5434bd34de3c44b2a873f0f",
+   "first_seen": "2026-12-14T11:23",
+   "last_seen": "2026-12-24T13:17",
+   "on_list": true,
+   "versions": [
+    {
+     "fp": "d0d5aa8e653dfe99761cdd13e3c5340ff134cae7a5434bd34de3c44b2a873f0f",
+     "seen": "2026-12-14T11:23",
+     "class": "Attack"
+    }
+   ]
+  },
+  {
+   "id": "inc-ukmto-2026-239",
+   "src": "ukmto",
+   "ref": "UKMTO 239",
+   "source": "UKMTO (UK Maritime Trade Operations)",
+   "lic": "Contains public sector information licensed under the Open Government Licence v3.0 (UKMTO)",
+   "nc": false,
+   "link": "https://www.ukmto.org/recent-incidents",
+   "at": "2026-12-11T07:30",
+   "at_basis": "listed",
+   "listed": "2026-12-11T07:30",
+   "late": false,
+   "lat": 11.9333,
+   "lon": 44.4833,
+   "pos_basis": "as the source gives it",
+   "where": "Gulf of Aden",
+   "class": "Attack",
+   "vessel": {
+    "type": "tanker",
+    "name": null,
+    "name_basis": "the source names no ship"
+   },
+   "text": "UKMTO has received a report from the CSO that a Tanker was approached by one small skiff with 5 persons onboard whilst transiting the Gulf of Aden 60NM south west of Aden. The small skiff fired several shots towards the Tanker and the Armed Security Team were deployed and returned fired resulting in the skiff departing the scene. Military authorities in the area are responding to the incident and providing assistance. The CSO of the vessel has reported that the crew and vessel are safe. Vessels are advised to transit with caution and report any suspicious activity to UKMTO.",
+   "ccs": [
+    "ye",
+    "dj"
+   ],
+   "fp": "f98129bdec6faac7a47f1f35109758ccd81d2c9976e023400bfead6b91bb017e",
+   "first_seen": "2026-12-14T11:23",
+   "last_seen": "2026-12-24T13:17",
+   "on_list": true,
+   "versions": [
+    {
+     "fp": "f98129bdec6faac7a47f1f35109758ccd81d2c9976e023400bfead6b91bb017e",
+     "seen": "2026-12-14T11:23",
+     "class": "Attack"
+    }
+   ]
+  },
+  {
+   "id": "inc-ukmto-2026-238",
+   "src": "ukmto",
+   "ref": "UKMTO 238",
+   "source": "UKMTO (UK Maritime Trade Operations)",
+   "lic": "Contains public sector information licensed under the Open Government Licence v3.0 (UKMTO)",
+   "nc": false,
+   "link": "https://www.ukmto.org/recent-incidents",
+   "at": "2026-12-08T05:40",
+   "at_basis": "incident",
+   "listed": "2026-12-08T08:49",
+   "late": false,
+   "lat": 14.7833,
+   "lon": 53.6167,
+   "pos_basis": "as the source gives it",
+   "where": "Gulf of Aden",
+   "class": "Attack",
+   "vessel": {
+    "type": "cargo",
+    "name": null,
+    "name_basis": "the source names no ship"
+   },
+   "text": "UKMTO WARNING 238-26 Incident Date: 08 Dec 2026 Incident time: 0540 UTC Source: Master UKMTO has received a report of an incident 103NM southeast of Nishtun, Yemen. The Master of a cargo vessel reports they were approached by one small craft, red in colour with 6 POB. The small craft opened fire on the vessel whilst attempting to approach in position 14° 47’N 053° 37’E. The small craft departed the area in a northerly direction following return fire from the onboard armed security team. All the crew are safe and no damage reported. Vessels are advised to transit with caution and report any suspicious activity to UKMTO, whilst authorities investigate.",
+   "ccs": [],
+   "fp": "030e867fe612f4d649b4c2f6cfb16bf39046f72208580e613ed71b3726dd00f7",
+   "first_seen": "2026-12-14T11:23",
+   "last_seen": "2026-12-24T13:17",
+   "on_list": true,
+   "versions": [
+    {
+     "fp": "030e867fe612f4d649b4c2f6cfb16bf39046f72208580e613ed71b3726dd00f7",
+     "seen": "2026-12-14T11:23",
+     "class": "Attack"
+    }
+   ]
+  },
+  {
+   "id": "inc-ukmto-2026-237",
+   "src": "ukmto",
+   "ref": "UKMTO 237",
+   "source": "UKMTO (UK Maritime Trade Operations)",
+   "lic": "Contains public sector information licensed under the Open Government Licence v3.0 (UKMTO)",
+   "nc": false,
+   "link": "https://www.ukmto.org/recent-incidents",
+   "at": "2026-12-07T20:06",
+   "at_basis": "listed",
+   "listed": "2026-12-07T20:06",
+   "late": false,
+   "lat": 26.35,
+   "lon": 56.3167,
+   "pos_basis": "as the source gives it",
+   "where": "Strait of Hormuz",
+   "class": "Attack",
+   "vessel": {
+    "type": "tanker",
+    "name": null,
+    "name_basis": "the source names no ship"
+   },
+   "text": "UKMTO has received a report of an incident 9NM northeast of Khasab, Oman. An LNG Tanker has been struck by an unknown projectile while transiting the Strait of Hormuz outbound. The LNG tanker hassuffered a fire onboard which has not yet been fully contained. The crew have been reported as safe and well and there is no report of environmental impact. Vessels are advised to transit with caution and report any suspicious activity to UKMTO, whilst authorities investigate.",
+   "ccs": [
+    "om",
+    "ae",
+    "ir"
+   ],
+   "fp": "86b477ca936fde4a1b46e496b6f08ae9423370a3a94c5cd8e777c7e085bbe0e6",
+   "first_seen": "2026-12-14T11:23",
+   "last_seen": "2026-12-24T13:17",
+   "on_list": true,
+   "versions": [
+    {
+     "fp": "86b477ca936fde4a1b46e496b6f08ae9423370a3a94c5cd8e777c7e085bbe0e6",
+     "seen": "2026-12-14T11:23",
+     "class": "Attack"
+    }
+   ]
+  },
+  {
+   "id": "inc-ukmto-2026-236",
+   "src": "ukmto",
+   "ref": "UKMTO 236",
+   "source": "UKMTO (UK Maritime Trade Operations)",
+   "lic": "Contains public sector information licensed under the Open Government Licence v3.0 (UKMTO)",
+   "nc": false,
+   "link": "https://www.ukmto.org/recent-incidents",
+   "at": "2026-12-07T09:15",
+   "at_basis": "incident",
+   "listed": "2026-12-07T15:32",
+   "late": false,
+   "lat": 26.3919,
+   "lon": 56.2389,
+   "pos_basis": "as the source gives it",
+   "where": "Strait of Hormuz",
+   "class": "Attack",
+   "vessel": {
+    "type": "tanker",
+    "name": null,
+    "name_basis": "the source names no ship"
+   },
+   "text": "UKMTO WARNING 236-26 - ATTACK Incident Date: 07 Dec 2026 Incident Time: 0915UTC Source: Company Security Officer UKMTO has received a report of an incident within the Strait of Hormuz. The Company Security Officer for a Tanker reports being struck by an unknown projectile. There is no reported environmental impact or damage to the vessel at the time of this report. The crew are reported as safe. Vessels are advised to transit with caution and report any suspicious activity to UKMTO, whilst authorities investigate.",
+   "ccs": [
+    "om",
+    "ae",
+    "ir"
+   ],
+   "fp": "86e218bbbc2477de916a99cdc40759d367af655e614362a2bffe676b2f4f1be7",
+   "first_seen": "2026-12-14T11:23",
+   "last_seen": "2026-12-24T13:17",
+   "on_list": true,
+   "versions": [
+    {
+     "fp": "86e218bbbc2477de916a99cdc40759d367af655e614362a2bffe676b2f4f1be7",
+     "seen": "2026-12-14T11:23",
+     "class": "Attack"
+    }
+   ]
+  },
+  {
+   "id": "inc-ukmto-2026-235",
+   "src": "ukmto",
+   "ref": "UKMTO 235",
+   "source": "UKMTO (UK Maritime Trade Operations)",
+   "lic": "Contains public sector information licensed under the Open Government Licence v3.0 (UKMTO)",
+   "nc": false,
+   "link": "https://www.ukmto.org/recent-incidents",
+   "at": "2026-12-06T16:00",
+   "at_basis": "listed",
+   "listed": "2026-12-06T16:00",
+   "late": false,
+   "lat": 24.9833,
+   "lon": 56.9167,
+   "pos_basis": "as the source gives it",
+   "where": "Gulf of Oman",
+   "class": "Advisory",
+   "vessel": {
+    "type": "tanker",
+    "name": null,
+    "name_basis": "the source names no ship"
+   },
+   "text": "UKMTO has received a report of a maritime security incident involving an LPG tanker and military forces. There are no reported casualties. Damage assessment and environmental impact are unknown at time of report. Vessels are advised to consider the latest maritime security information and maintain awareness of the evolving operational environment. Authorities are aware and relevant investigations remain ongoing",
+   "ccs": [
+    "om",
+    "ae",
+    "ir"
+   ],
+   "fp": "ff3d46ca6a9c3f5368114d38821ad97c2618dedb76d14a4cb50783d87bbc3cbc",
+   "first_seen": "2026-12-14T11:23",
+   "last_seen": "2026-12-24T13:17",
+   "on_list": true,
+   "versions": [
+    {
+     "fp": "ff3d46ca6a9c3f5368114d38821ad97c2618dedb76d14a4cb50783d87bbc3cbc",
+     "seen": "2026-12-14T11:23",
+     "class": "Advisory"
+    }
+   ]
+  },
+  {
+   "id": "inc-ukmto-2026-234",
+   "src": "ukmto",
+   "ref": "UKMTO 234",
+   "source": "UKMTO (UK Maritime Trade Operations)",
+   "lic": "Contains public sector information licensed under the Open Government Licence v3.0 (UKMTO)",
+   "nc": false,
+   "link": "https://www.ukmto.org/recent-incidents",
+   "at": "2026-12-06T11:58",
+   "at_basis": "listed",
+   "listed": "2026-12-06T11:58",
+   "late": false,
+   "lat": 25.4167,
+   "lon": 56.6,
+   "pos_basis": "as the source gives it",
+   "where": "Gulf of Oman",
+   "class": "Attack",
+   "vessel": {
+    "type": "tanker",
+    "name": null,
+    "name_basis": "the source names no ship"
+   },
+   "text": "UKMTO has received a report of an incident 13NM east of Khor Fakkan, UAE. The Company Security Officer reported that a Tanker was struck by an unknown projectile whilst at anchor. All crew are safe and accounted for and no environmental impact has been reported. Vessels are advised to transit with caution and report any suspicious activity to UKMTO, whilst authorities investigate.",
+   "ccs": [
+    "ae",
+    "om",
+    "ir"
+   ],
+   "fp": "f0708d07dfd357ac3326b9a104d2ce53afb1e9963fe6ecec6697a9f0bc9324bc",
+   "first_seen": "2026-12-14T11:23",
+   "last_seen": "2026-12-24T13:17",
+   "on_list": true,
+   "versions": [
+    {
+     "fp": "f0708d07dfd357ac3326b9a104d2ce53afb1e9963fe6ecec6697a9f0bc9324bc",
+     "seen": "2026-12-14T11:23",
+     "class": "Attack"
+    }
+   ]
+  },
+  {
+   "id": "inc-ukmto-2026-233",
+   "src": "ukmto",
+   "ref": "UKMTO 233",
+   "source": "UKMTO (UK Maritime Trade Operations)",
+   "lic": "Contains public sector information licensed under the Open Government Licence v3.0 (UKMTO)",
+   "nc": false,
+   "link": "https://www.ukmto.org/recent-incidents",
+   "at": "2026-12-05T12:05",
+   "at_basis": "listed",
+   "listed": "2026-12-05T12:05",
+   "late": false,
+   "lat": 25.1333,
+   "lon": 56.5333,
+   "pos_basis": "as the source gives it",
+   "where": "Gulf of Oman",
+   "class": "Suspicious Activity",
+   "vessel": {
+    "type": "tanker",
+    "name": null,
+    "name_basis": "the source names no ship"
+   },
+   "text": "UKMTO has received a report of an incident 10NM east of Fujairah, UAE. The verified report stated that a Tanker has been involved in a maritime security incident whilst at anchor. The condition of the vessel and crew are unknown at present. No environmental impact has been reported. Update 001: UKMTO has reclassified this incident as an Attack following a verified report from military authorities. 3 Crew members have been evacuated to hospital. Vessels are advised to transit with caution and report any suspicious activity to UKMTO, whilst authorities investigate Vessels are advised to transit with caution and report any suspicious activity to UKMTO, whilst authorities investigate.",
+   "ccs": [
+    "ae",
+    "om",
+    "ir"
+   ],
+   "fp": "44edcedc933c4d625f12b8e0513afc9fd3820a73c78f0e1871d94990338b0c78",
+   "first_seen": "2026-12-14T11:23",
+   "last_seen": "2026-12-24T13:17",
+   "on_list": true,
+   "versions": [
+    {
+     "fp": "44edcedc933c4d625f12b8e0513afc9fd3820a73c78f0e1871d94990338b0c78",
+     "seen": "2026-12-14T11:23",
+     "class": "Suspicious Activity"
+    }
+   ]
+  },
+  {
+   "id": "inc-ukmto-2026-232",
+   "src": "ukmto",
+   "ref": "UKMTO 232",
+   "source": "UKMTO (UK Maritime Trade Operations)",
+   "lic": "Contains public sector information licensed under the Open Government Licence v3.0 (UKMTO)",
+   "nc": false,
+   "link": "https://www.ukmto.org/recent-incidents",
+   "at": "2026-12-05T09:48",
+   "at_basis": "listed",
+   "listed": "2026-12-05T09:48",
+   "late": true,
+   "lat": 25.6,
+   "lon": 56.65,
+   "pos_basis": "as the source gives it",
+   "where": "Gulf of Oman",
+   "class": "Attack",
+   "vessel": {
+    "type": "other",
+    "name": null,
+    "name_basis": "the source names no ship"
+   },
+   "text": "UKMTO has received a time-late report of an incident 15NM east of Dibba, UAE. Military authorities have reported that a Tanker was struck by unknown projectile whilst at anchor. Condition of the vessel and crew are unknown at present time. No environmental impact has been reported. Vessels are advised to transit with caution and report any suspicious activity to UKMTO, whilst authorities investigate.",
+   "ccs": [
+    "ae",
+    "om",
+    "ir"
+   ],
+   "fp": "46de62f4363c15b62ee1cd216f331e13d6853fda47aa17af45fc2ab2e4e93888",
+   "first_seen": "2026-12-14T11:23",
+   "last_seen": "2026-12-24T13:17",
+   "on_list": true,
+   "versions": [
+    {
+     "fp": "46de62f4363c15b62ee1cd216f331e13d6853fda47aa17af45fc2ab2e4e93888",
+     "seen": "2026-12-14T11:23",
+     "class": "Attack"
+    }
+   ]
+  },
+  {
+   "id": "inc-ukmto-2026-231",
+   "src": "ukmto",
+   "ref": "UKMTO 231",
+   "source": "UKMTO (UK Maritime Trade Operations)",
+   "lic": "Contains public sector information licensed under the Open Government Licence v3.0 (UKMTO)",
+   "nc": false,
+   "link": "https://www.ukmto.org/recent-incidents",
+   "at": "2026-12-05T08:24",
+   "at_basis": "listed",
+   "listed": "2026-12-05T08:24",
+   "late": false,
+   "lat": 25.2167,
+   "lon": 56.6833,
+   "pos_basis": "as the source gives it",
+   "where": "Gulf of Oman",
+   "class": "Attack",
+   "vessel": {
+    "type": "tanker",
+    "name": null,
+    "name_basis": "the source names no ship"
+   },
+   "text": "UKMTO has received a report of an incident 18NM east of Fujairah, United Arab Emirates. The CSO hasreported the Tanker was struck by an unknown projectile which caused a fire, but has since been extinguished. All crew are safe and accounted for and no environmental impact has been reported. Vessels are advised to transit with caution and report any suspicious activity to UKMTO, whilst authorities investigate.",
+   "ccs": [
+    "ae",
+    "om",
+    "ir"
+   ],
+   "fp": "dceb9abc0564d7e8061c0f964b437eb8e4822f40c133e8615afa9fa5b91f4661",
+   "first_seen": "2026-12-14T11:23",
+   "last_seen": "2026-12-24T13:17",
+   "on_list": true,
+   "versions": [
+    {
+     "fp": "dceb9abc0564d7e8061c0f964b437eb8e4822f40c133e8615afa9fa5b91f4661",
+     "seen": "2026-12-14T11:23",
+     "class": "Attack"
+    }
+   ]
+  },
+  {
+   "id": "inc-ukmto-2026-230",
+   "src": "ukmto",
+   "ref": "UKMTO 230",
+   "source": "UKMTO (UK Maritime Trade Operations)",
+   "lic": "Contains public sector information licensed under the Open Government Licence v3.0 (UKMTO)",
+   "nc": false,
+   "link": "https://www.ukmto.org/recent-incidents",
+   "at": "2026-12-04T11:00",
+   "at_basis": "listed",
+   "listed": "2026-12-04T11:00",
+   "late": false,
+   "lat": 25.15,
+   "lon": 56.5167,
+   "pos_basis": "as the source gives it",
+   "where": "Gulf of Oman",
+   "class": "Attack",
+   "vessel": {
+    "type": "tanker",
+    "name": null,
+    "name_basis": "the source names no ship"
+   },
+   "text": "UKMTO has received a report of an incident 9NM east of Fujairah, UAE. The Company Security Officer reported the Tanker experiencing a fire in the engine room, the cause of the fire is unconfirmed at this time. Reports indicate that some crew members have sustained injuries and local authorities are providing assistance as required. There is no report of environmental impact at this time. Update – 001: UKMTO has reclassified this incident as an Attack following a verified report that the fire was caused by an unknown projectile. Vessels are advised to transit with caution and report any suspicious activity to UKMTO, whilst authorities investigate.",
+   "ccs": [
+    "ae",
+    "om",
+    "ir"
+   ],
+   "fp": "a50a97d05e6157ac3e84a06a8e7910f6b3262eefdbf6eae16bc7b9e7badad21c",
+   "first_seen": "2026-12-14T11:23",
+   "last_seen": "2026-12-24T13:17",
+   "on_list": true,
+   "versions": [
+    {
+     "fp": "a50a97d05e6157ac3e84a06a8e7910f6b3262eefdbf6eae16bc7b9e7badad21c",
+     "seen": "2026-12-14T11:23",
+     "class": "Attack"
+    }
+   ]
+  },
+  {
+   "id": "inc-ukmto-2026-229",
+   "src": "ukmto",
+   "ref": "UKMTO 229",
+   "source": "UKMTO (UK Maritime Trade Operations)",
+   "lic": "Contains public sector information licensed under the Open Government Licence v3.0 (UKMTO)",
+   "nc": false,
+   "link": "https://www.ukmto.org/recent-incidents",
+   "at": "2026-12-02T13:00",
+   "at_basis": "listed",
+   "listed": "2026-12-02T13:00",
+   "late": false,
+   "lat": 26.5667,
+   "lon": 56.4833,
+   "pos_basis": "as the source gives it",
+   "where": "Strait of Hormuz",
+   "class": "Attack",
+   "vessel": {
+    "type": "tanker",
+    "name": null,
+    "name_basis": "the source names no ship"
+   },
+   "text": "UKMTO has received a verified report of an incident involving an LNG Tanker struck by an unknown projectile whilst transiting outbound the Strait of Hormuz. Crew are reported safe. Damage assessment and environmental impact unknown at present. Vessels are advised to transit with caution and report any suspicious activity to UKMTO.",
+   "ccs": [
+    "om",
+    "ir",
+    "ae"
+   ],
+   "fp": "030530685cb5ae8daa5cd5c50b576f26ad148581616c52096f89eed9ba7dfc86",
+   "first_seen": "2026-12-14T11:23",
+   "last_seen": "2026-12-24T13:17",
+   "on_list": true,
+   "versions": [
+    {
+     "fp": "030530685cb5ae8daa5cd5c50b576f26ad148581616c52096f89eed9ba7dfc86",
+     "seen": "2026-12-14T11:23",
+     "class": "Attack"
+    }
+   ]
+  },
+  {
+   "id": "inc-ukmto-2026-227",
+   "src": "ukmto",
+   "ref": "UKMTO 227",
+   "source": "UKMTO (UK Maritime Trade Operations)",
+   "lic": "Contains public sector information licensed under the Open Government Licence v3.0 (UKMTO)",
+   "nc": false,
+   "link": "https://www.ukmto.org/recent-incidents",
+   "at": "2026-11-28T23:00",
+   "at_basis": "incident",
+   "listed": "2026-11-28T23:00",
+   "late": true,
+   "lat": 25.6833,
+   "lon": 56.45,
+   "pos_basis": "as the source gives it",
+   "where": "Strait of Hormuz",
+   "class": "Attack",
+   "vessel": {
+    "type": "tug",
+    "name": null,
+    "name_basis": "the source names no ship"
+   },
+   "text": "UKMTO WARNING 227-26 - ATTACK Incident Date: 28 Nov 2026 Incident Time: 2300UTC UKMTO has received a time-late report of an incident 10NM northeast of Dibba, United Arab Emirates. A Tug has been struck on the port side by an unknown projectile in the Strait of Hormuz. No casualties or environmental impact have been reported at this time. Vessels are advised to transit with caution and report any suspicious activity to UKMTO, whilst authorities investigate.",
+   "ccs": [
+    "om",
+    "ae",
+    "ir"
+   ],
+   "fp": "4f1e17012be92eb72a503fb9e2dec2f500cacdd0c25364950ad9a5ebc8e463b4",
+   "first_seen": "2026-12-14T11:23",
+   "last_seen": "2026-12-24T13:17",
+   "on_list": true,
+   "versions": [
+    {
+     "fp": "4f1e17012be92eb72a503fb9e2dec2f500cacdd0c25364950ad9a5ebc8e463b4",
+     "seen": "2026-12-14T11:23",
+     "class": "Attack"
+    }
+   ]
+  },
+  {
+   "id": "inc-ukmto-2026-226",
+   "src": "ukmto",
+   "ref": "UKMTO 226",
+   "source": "UKMTO (UK Maritime Trade Operations)",
+   "lic": "Contains public sector information licensed under the Open Government Licence v3.0 (UKMTO)",
+   "nc": false,
+   "link": "https://www.ukmto.org/recent-incidents",
+   "at": "2026-11-28T21:00",
+   "at_basis": "incident",
+   "listed": "2026-11-28T21:00",
+   "late": true,
+   "lat": 26.1333,
+   "lon": 56.55,
+   "pos_basis": "as the source gives it",
+   "where": "Strait of Hormuz",
+   "class": "Attack",
+   "vessel": {
+    "type": "tanker",
+    "name": null,
+    "name_basis": "the source names no ship"
+   },
+   "text": "UKMTO WARNING 226-26 - ATTACK Incident Date: 28 Nov 2026 Incident Time: 2100UTC UKMTO has received a time-late report of an incident 13NM northeast of Limah, Oman. A Tanker has been struck on the port side by an unknown projectile whilst transiting outbound in the Strait of Hormuz. No casualties or environmental impact have been reported at this time. Vessels are advised to transit with caution and report any suspicious activity to UKMTO, whilst authorities investigate.",
+   "ccs": [
+    "om",
+    "ae",
+    "ir"
+   ],
+   "fp": "b663d89bdade715bed454720f439673fc34d376575de026798ee8faeea2c4eba",
+   "first_seen": "2026-12-14T11:23",
+   "last_seen": "2026-12-24T13:17",
+   "on_list": true,
+   "versions": [
+    {
+     "fp": "b663d89bdade715bed454720f439673fc34d376575de026798ee8faeea2c4eba",
+     "seen": "2026-12-14T11:23",
+     "class": "Attack"
+    }
+   ]
+  },
+  {
+   "id": "inc-ukmto-2026-225",
+   "src": "ukmto",
+   "ref": "UKMTO 225",
+   "source": "UKMTO (UK Maritime Trade Operations)",
+   "lic": "Contains public sector information licensed under the Open Government Licence v3.0 (UKMTO)",
+   "nc": false,
+   "link": "https://www.ukmto.org/recent-incidents",
+   "at": "2026-11-28T06:30",
+   "at_basis": "incident",
+   "listed": "2026-11-28T06:30",
+   "late": false,
+   "lat": 12.9333,
+   "lon": 48.7667,
+   "pos_basis": "as the source gives it",
+   "where": "Gulf of Aden",
+   "class": "Hijack",
+   "vessel": {
+    "type": "cargo",
+    "name": null,
+    "name_basis": "the source names no ship"
+   },
+   "text": "UKMTO WARNING 225-26 - HIJACK Incident Date:28 Nov 2026 Incident Time:0630UTC Source: Master UKMTO has received a report of an incident 64NM southwest of BALHAF Yemen. The Master of a cargo ship reports being boarded by armed unauthorised persons in position 12°55N 048°04E at 0630UTC. The unauthorised persons are in command of the vessel. Authorities have been informed. Update-001. UKMTO has been informed the unauthorised persons have vacated the vessel. The crew are safe and the vessel is proceeding to its next port of call. Vessels are advised to transit with caution and report any suspicious activity to UKMTO, whilst authorities investigate. Vessels are advised to transit with caution and",
+   "ccs": [
+    "ye"
+   ],
+   "fp": "e5087a03c6e219cb283646e447ce32556c4da99125534dbd41908c6e49c58217",
+   "first_seen": "2026-12-14T11:23",
+   "last_seen": "2026-12-24T13:17",
+   "on_list": true,
+   "versions": [
+    {
+     "fp": "e5087a03c6e219cb283646e447ce32556c4da99125534dbd41908c6e49c58217",
+     "seen": "2026-12-14T11:23",
+     "class": "Hijack"
+    }
+   ]
+  },
+  {
+   "id": "inc-ukmto-2026-228",
+   "src": "ukmto",
+   "ref": "UKMTO 228",
+   "source": "UKMTO (UK Maritime Trade Operations)",
+   "lic": "Contains public sector information licensed under the Open Government Licence v3.0 (UKMTO)",
+   "nc": false,
+   "link": "https://www.ukmto.org/recent-incidents",
+   "at": "2026-11-27T20:18",
+   "at_basis": "incident",
+   "listed": "2026-11-30T14:20",
+   "late": true,
+   "lat": 26.3183,
+   "lon": 56.2367,
+   "pos_basis": "as the source gives it",
+   "where": "Strait of Hormuz",
+   "class": "Attack",
+   "vessel": {
+    "type": "tanker",
+    "name": null,
+    "name_basis": "the source names no ship"
+   },
+   "text": "UKMTO WARNING 228-26 - ATTACK Incident Date: 27 Nov 26 Incident Time: 2018UTC UKMTO has received a time-late report of an incident 6NM north of Khasab, Oman. A Tanker was struck by an unknown projectile during an outbound transit of the Strait of Hormuz. No casualties or environmental impact have been reported at this time. Vessels are advised to transit with caution and report any suspicious activity to UKMTO, whilst authorities investigate.",
+   "ccs": [
+    "om",
+    "ae",
+    "ir"
+   ],
+   "fp": "228e4e9a092a745bde802b3b57e0e925c3b547de6b00ca7d6c8dd879c0472d1e",
+   "first_seen": "2026-12-14T11:23",
+   "last_seen": "2026-12-24T13:17",
+   "on_list": true,
+   "versions": [
+    {
+     "fp": "228e4e9a092a745bde802b3b57e0e925c3b547de6b00ca7d6c8dd879c0472d1e",
+     "seen": "2026-12-14T11:23",
+     "class": "Attack"
+    }
+   ]
+  },
+  {
+   "id": "inc-ukmto-2026-224",
+   "src": "ukmto",
+   "ref": "UKMTO 224",
+   "source": "UKMTO (UK Maritime Trade Operations)",
+   "lic": "Contains public sector information licensed under the Open Government Licence v3.0 (UKMTO)",
+   "nc": false,
+   "link": "https://www.ukmto.org/recent-incidents",
+   "at": "2026-11-26T12:00",
+   "at_basis": "listed",
+   "listed": "2026-11-26T12:00",
+   "late": false,
+   "lat": 24.7167,
+   "lon": 57.2,
+   "pos_basis": "as the source gives it",
+   "where": "Gulf of Oman",
+   "class": "Advisory",
+   "vessel": {
+    "type": "cargo",
+    "name": null,
+    "name_basis": "the source names no ship"
+   },
+   "text": "UKMTO has received a report of an incident involving a cargo vessel and military forces in the Gulf of Oman. Vessels are advised to consider the latest maritime security information and maintain awareness of the evolving operational environment. Authorities are aware and relevant investigation remain ongoing.",
+   "ccs": [
+    "om",
+    "ae",
+    "ir"
+   ],
+   "fp": "9be0dea90f5c49d0bfd050d0e857210f88bbd05188bdb9eba6c0ad24ec4023c6",
+   "first_seen": "2026-12-14T11:23",
+   "last_seen": "2026-12-24T13:17",
+   "on_list": true,
+   "versions": [
+    {
+     "fp": "9be0dea90f5c49d0bfd050d0e857210f88bbd05188bdb9eba6c0ad24ec4023c6",
+     "seen": "2026-12-14T11:23",
+     "class": "Advisory"
+    }
+   ]
+  },
+  {
+   "id": "inc-ukmto-2026-222",
+   "src": "ukmto",
+   "ref": "UKMTO 222",
+   "source": "UKMTO (UK Maritime Trade Operations)",
+   "lic": "Contains public sector information licensed under the Open Government Licence v3.0 (UKMTO)",
+   "nc": false,
+   "link": "https://www.ukmto.org/recent-incidents",
+   "at": "2026-11-25T22:54",
+   "at_basis": "listed",
+   "listed": "2026-11-25T22:54",
+   "late": false,
+   "lat": 25.4167,
+   "lon": 54.2,
+   "pos_basis": "as the source gives it",
+   "where": "Southern Arabian Gulf",
+   "class": "Suspicious Activity",
+   "vessel": {
+    "type": "tanker",
+    "name": null,
+    "name_basis": "the source names no ship"
+   },
+   "text": "UKMTO has received a report of an incident 50NM west of Dubai, UAE. The Master of a tanker, has reported an explosion caused by an unknown projectile in close proximity to the tanker. The crew are safe and are accounted for and there is no damage reported to the tanker or environmental impact. Vessels are advised to transit with caution and report any suspicious activity to UKMTO, whilst authorities investigate.",
+   "ccs": [
+    "ae",
+    "ir"
+   ],
+   "fp": "227883091b9a43fae9a4e63eeb3205468e2ac077d1b66a81712860dc063f62f9",
+   "first_seen": "2026-12-14T11:23",
+   "last_seen": "2026-12-24T13:17",
+   "on_list": true,
+   "versions": [
+    {
+     "fp": "227883091b9a43fae9a4e63eeb3205468e2ac077d1b66a81712860dc063f62f9",
+     "seen": "2026-12-14T11:23",
+     "class": "Suspicious Activity"
+    }
+   ]
+  },
+  {
+   "id": "inc-ukmto-2026-223",
+   "src": "ukmto",
+   "ref": "UKMTO 223",
+   "source": "UKMTO (UK Maritime Trade Operations)",
+   "lic": "Contains public sector information licensed under the Open Government Licence v3.0 (UKMTO)",
+   "nc": false,
+   "link": "https://www.ukmto.org/recent-incidents",
+   "at": "2026-11-25T13:00",
+   "at_basis": "listed",
+   "listed": "2026-11-25T13:00",
+   "late": false,
+   "lat": 26.1,
+   "lon": 56.55,
+   "pos_basis": "as the source gives it",
+   "where": "Strait of Hormuz",
+   "class": "Attack",
+   "vessel": {
+    "type": "other",
+    "name": null,
+    "name_basis": "the source names no ship"
+   },
+   "text": "UKMTO has received a report of an incident 18NM east of Khasab, Oman. Local authorities have reported that an outbound tanker has been struck by an unknown projectile whilst transiting the Strait of Hormuz. The crew are accounted for and there is no report of environmental impact at this time. Vessels are advised to transit with caution and report any suspicious activity to UKMTO, whilst authorities investigate.",
+   "ccs": [
+    "om",
+    "ae",
+    "ir"
+   ],
+   "fp": "e4f3dcc7c4dc23a7e4d3ac4e1f9140cf61e088af2060ee61d6b982369920fa85",
+   "first_seen": "2026-12-14T11:23",
+   "last_seen": "2026-12-24T13:17",
+   "on_list": true,
+   "versions": [
+    {
+     "fp": "e4f3dcc7c4dc23a7e4d3ac4e1f9140cf61e088af2060ee61d6b982369920fa85",
+     "seen": "2026-12-14T11:23",
+     "class": "Attack"
+    }
+   ]
+  },
+  {
+   "id": "inc-ukmto-2026-221",
+   "src": "ukmto",
+   "ref": "UKMTO 221",
+   "source": "UKMTO (UK Maritime Trade Operations)",
+   "lic": "Contains public sector information licensed under the Open Government Licence v3.0 (UKMTO)",
+   "nc": false,
+   "link": "https://www.ukmto.org/recent-incidents",
+   "at": "2026-11-22T20:42",
+   "at_basis": "incident",
+   "listed": "2026-11-22T20:42",
+   "late": true,
+   "lat": 26.4139,
+   "lon": 56.5178,
+   "pos_basis": "as the source gives it",
+   "where": "Strait of Hormuz",
+   "class": "Attack",
+   "vessel": {
+    "type": "tanker",
+    "name": null,
+    "name_basis": "the source names no ship"
+   },
+   "text": "UKMTO WARNING 121-26 - ATTACK Incident Date: 22 Nov 26 Incident Time: 2042UTC UKMTO has received a time-late report of an incident in the Strait of Hormuz. The verified report stated that a tanker was struck by unknown projectile whilst transiting eastbound. The tanker continued their transit and all crew have been accounted for. Damage assessment and environmental impact unknown at present. Vessels are advised to transit with caution and report any suspicious activity to UKMTO, whilst authorities investigate.",
+   "ccs": [
+    "om",
+    "ae",
+    "ir"
+   ],
+   "fp": "cf62155ff3d7c822f60779cdcc155307f98c66c609ccaa343f98bf1b6fb386bb",
+   "first_seen": "2026-12-14T11:23",
+   "last_seen": "2026-12-24T13:17",
+   "on_list": true,
+   "versions": [
+    {
+     "fp": "cf62155ff3d7c822f60779cdcc155307f98c66c609ccaa343f98bf1b6fb386bb",
+     "seen": "2026-12-14T11:23",
+     "class": "Attack"
+    }
+   ]
+  },
+  {
+   "id": "inc-ukmto-2026-220",
+   "src": "ukmto",
+   "ref": "UKMTO 220",
+   "source": "UKMTO (UK Maritime Trade Operations)",
+   "lic": "Contains public sector information licensed under the Open Government Licence v3.0 (UKMTO)",
+   "nc": false,
+   "link": "https://www.ukmto.org/recent-incidents",
+   "at": "2026-11-22T20:32",
+   "at_basis": "incident",
+   "listed": "2026-11-22T20:32",
+   "late": true,
+   "lat": 26.4139,
+   "lon": 56.5178,
+   "pos_basis": "as the source gives it",
+   "where": "Strait of Hormuz",
+   "class": "Attack",
+   "vessel": {
+    "type": "tanker",
+    "name": null,
+    "name_basis": "the source names no ship"
+   },
+   "text": "UKMTO WARNING 220-26 - ATTACK Incident Date: 22 Nov 26 Incident Time: 2032UTC UKMTO has received a time-late report of an incident in the Strait of Hormuz. The verified report stated that a tanker was struck by unknown projectile whilst transiting eastbound. The tanker continued their transit and all crew have been accounted for. Damage assessment and environmental impact unknown at present. Vessels are advised to transit with caution and report any suspicious activity to UKMTO, whilst authorities investigate.",
+   "ccs": [
+    "om",
+    "ae",
+    "ir"
+   ],
+   "fp": "ea6bcb6a14cac96e0c762457a5f23aaa3599251db9362a901cec826d37476dc3",
+   "first_seen": "2026-12-14T11:23",
+   "last_seen": "2026-12-24T13:17",
+   "on_list": true,
+   "versions": [
+    {
+     "fp": "ea6bcb6a14cac96e0c762457a5f23aaa3599251db9362a901cec826d37476dc3",
+     "seen": "2026-12-14T11:23",
+     "class": "Attack"
+    }
+   ]
+  },
+  {
+   "id": "inc-ukmto-2026-219",
+   "src": "ukmto",
+   "ref": "UKMTO 219",
+   "source": "UKMTO (UK Maritime Trade Operations)",
+   "lic": "Contains public sector information licensed under the Open Government Licence v3.0 (UKMTO)",
+   "nc": false,
+   "link": "https://www.ukmto.org/recent-incidents",
+   "at": "2026-11-22T20:25",
+   "at_basis": "incident",
+   "listed": "2026-11-22T20:25",
+   "late": true,
+   "lat": 26.4139,
+   "lon": 56.5178,
+   "pos_basis": "as the source gives it",
+   "where": "Strait of Hormuz",
+   "class": "Attack",
+   "vessel": {
+    "type": "tanker",
+    "name": null,
+    "name_basis": "the source names no ship"
+   },
+   "text": "UKMTO WARNING 219-26-UPDATE 001 Incident Date: 22 Nov 26 Incident Time: 2025UTC This warning is being re-issued to reflect previously reported incident being reclassified as three separate attacks. UKMTO has received a time-late report of an incident in the Strait of Hormuz. The verified report stated that a tanker was struck by unknown projectile whilst transiting eastbound. The tanker continued their transit and all crew have been accounted for. Damage assessment and environmental impact unknown at present. Vessels are advised to transit with caution and report any suspicious activity to UKMTO, whilst authorities investigate.",
+   "ccs": [
+    "om",
+    "ae",
+    "ir"
+   ],
+   "fp": "805d1904191a97c0e0b195ca05304fb74720f921fd76e38ce48f3db46c6e5c58",
+   "first_seen": "2026-12-14T11:23",
+   "last_seen": "2026-12-24T13:17",
+   "on_list": true,
+   "versions": [
+    {
+     "fp": "805d1904191a97c0e0b195ca05304fb74720f921fd76e38ce48f3db46c6e5c58",
+     "seen": "2026-12-14T11:23",
+     "class": "Attack"
+    }
+   ]
+  },
+  {
+   "id": "inc-ukmto-2026-217",
+   "src": "ukmto",
+   "ref": "UKMTO 217",
+   "source": "UKMTO (UK Maritime Trade Operations)",
+   "lic": "Contains public sector information licensed under the Open Government Licence v3.0 (UKMTO)",
+   "nc": false,
+   "link": "https://www.ukmto.org/recent-incidents",
+   "at": "2026-11-22T14:25",
+   "at_basis": "incident",
+   "listed": "2026-11-22T14:25",
+   "late": false,
+   "lat": 24.3833,
+   "lon": 60.9167,
+   "pos_basis": "as the source gives it",
+   "where": "Gulf of Oman",
+   "class": "Advisory",
+   "vessel": {
+    "type": "tanker",
+    "name": null,
+    "name_basis": "the source names no ship"
+   },
+   "text": "UKMTO ADVISORY - 217-26 Incident Date: 22 Nov 2026 Incident Time: 1425UTC UKMTO have received a report of an incident involving a tanker and military forces in the Gulf of Oman. Vessels are advised to consider the latest maritime security information and maintain awareness of the evolving operational environment. Authorities are aware and relevant investigations remain ongoing.",
+   "ccs": [
+    "ir",
+    "pk"
+   ],
+   "fp": "9490f111af61a81191f24af51e40d9bf085dd9d2fa770e389bd41e2ceb8af9b6",
+   "first_seen": "2026-12-14T11:23",
+   "last_seen": "2026-12-24T13:17",
+   "on_list": true,
+   "versions": [
+    {
+     "fp": "9490f111af61a81191f24af51e40d9bf085dd9d2fa770e389bd41e2ceb8af9b6",
+     "seen": "2026-12-14T11:23",
+     "class": "Advisory"
+    }
+   ]
+  },
+  {
+   "id": "inc-ukmto-2026-218",
+   "src": "ukmto",
+   "ref": "UKMTO 218",
+   "source": "UKMTO (UK Maritime Trade Operations)",
+   "lic": "Contains public sector information licensed under the Open Government Licence v3.0 (UKMTO)",
+   "nc": false,
+   "link": "https://www.ukmto.org/recent-incidents",
+   "at": "2026-11-22T10:26",
+   "at_basis": "listed",
+   "listed": "2026-11-22T10:26",
+   "late": true,
+   "lat": 25.6167,
+   "lon": 56.65,
+   "pos_basis": "as the source gives it",
+   "where": "Gulf of Oman",
+   "class": "Attack",
+   "vessel": {
+    "type": "merchant",
+    "name": null,
+    "name_basis": "the source names no ship"
+   },
+   "text": "UKMTO has received a time-late report of an incident 23NM northeast of Khor Fakkan, UAE. A Bulk Carrier was struck on the Port side by an unknown projectile whilst anchored at Dibba OPL. A fire was reported onboard the vessel but no casualties have been reported at this time. Vessels are advised to transit with caution and report any suspicious activity to UKMTO, whilst authorities investigate.",
+   "ccs": [
+    "ae",
+    "om",
+    "ir"
+   ],
+   "fp": "8f6109c4597a6f67662821dfd28f3ffc7001354a7963ee977288b3ea63724eb1",
+   "first_seen": "2026-12-14T11:23",
+   "last_seen": "2026-12-24T13:17",
+   "on_list": true,
+   "versions": [
+    {
+     "fp": "8f6109c4597a6f67662821dfd28f3ffc7001354a7963ee977288b3ea63724eb1",
+     "seen": "2026-12-14T11:23",
+     "class": "Attack"
+    }
+   ]
+  },
+  {
+   "id": "inc-ukmto-2026-216",
+   "src": "ukmto",
+   "ref": "UKMTO 216",
+   "source": "UKMTO (UK Maritime Trade Operations)",
+   "lic": "Contains public sector information licensed under the Open Government Licence v3.0 (UKMTO)",
+   "nc": false,
+   "link": "https://www.ukmto.org/recent-incidents",
+   "at": "2026-11-21T05:50",
+   "at_basis": "incident",
+   "listed": "2026-11-21T05:50",
+   "late": false,
+   "lat": 26.2333,
+   "lon": 56.5667,
+   "pos_basis": "as the source gives it",
+   "where": "Strait of Hormuz",
+   "class": "Attack",
+   "vessel": {
+    "type": "tanker",
+    "name": null,
+    "name_basis": "the source names no ship"
+   },
+   "text": "UKMTO WARNING 216-26 - ATTACK Incident Date: 21 Nov 2026 Incident Time: 0550UTC UKMTO has received a report of an incident 17NM east of Khasab, Oman. A Tanker transiting outbound in the Strait of Hormuz has been hit in the engine room by an unknown projectile. There are no reported casualties at this time. Environmental impact is currently unconfirmed. Vessels are advised to transit with caution and report any suspicious activity to UKMTO, whilst authorities investigate.",
+   "ccs": [
+    "om",
+    "ae",
+    "ir"
+   ],
+   "fp": "cfef3cd391a554425f78747883ee9a4995bd7b9c84b71f34470e88de1bc54909",
+   "first_seen": "2026-12-14T11:23",
+   "last_seen": "2026-12-24T13:17",
+   "on_list": true,
+   "versions": [
+    {
+     "fp": "cfef3cd391a554425f78747883ee9a4995bd7b9c84b71f34470e88de1bc54909",
+     "seen": "2026-12-14T11:23",
+     "class": "Attack"
+    }
+   ]
+  },
+  {
+   "id": "inc-ukmto-2026-215",
+   "src": "ukmto",
+   "ref": "UKMTO 215",
+   "source": "UKMTO (UK Maritime Trade Operations)",
+   "lic": "Contains public sector information licensed under the Open Government Licence v3.0 (UKMTO)",
+   "nc": false,
+   "link": "https://www.ukmto.org/recent-incidents",
+   "at": "2026-11-21T05:00",
+   "at_basis": "incident",
+   "listed": "2026-11-21T05:00",
+   "late": false,
+   "lat": 26.3756,
+   "lon": 56.3269,
+   "pos_basis": "as the source gives it",
+   "where": "Strait of Hormuz",
+   "class": "Attack",
+   "vessel": {
+    "type": "tanker",
+    "name": null,
+    "name_basis": "the source names no ship"
+   },
+   "text": "UKMTO WARNING 215-26 - ATTACK Incident Date 21 Nov 2026 Incident Time: 0500UTC UKMTO has received a report of an incident 11NM north of Khasab, Oman. A Tanker transiting outbound in the Strait of Hormuz has been hit on the stern by an unknown projectile. There are no reported casualties at this time. Environmental impact is currently unconfirmed. Vessels are advised to transit with caution and report any suspicious activity to UKMTO, whilst authorities investigate.",
+   "ccs": [
+    "om",
+    "ae",
+    "ir"
+   ],
+   "fp": "dd0e9504581e8c36e0dfaa2a7159f5d8dc4cf15e65f5d9b38caf64abc970f3a7",
+   "first_seen": "2026-12-14T11:23",
+   "last_seen": "2026-12-24T13:17",
+   "on_list": true,
+   "versions": [
+    {
+     "fp": "dd0e9504581e8c36e0dfaa2a7159f5d8dc4cf15e65f5d9b38caf64abc970f3a7",
+     "seen": "2026-12-14T11:23",
+     "class": "Attack"
+    }
+   ]
+  },
+  {
+   "id": "inc-ukmto-2026-214",
+   "src": "ukmto",
+   "ref": "UKMTO 214",
+   "source": "UKMTO (UK Maritime Trade Operations)",
+   "lic": "Contains public sector information licensed under the Open Government Licence v3.0 (UKMTO)",
+   "nc": false,
+   "link": "https://www.ukmto.org/recent-incidents",
+   "at": "2026-11-20T15:00",
+   "at_basis": "incident",
+   "listed": "2026-11-20T15:00",
+   "late": false,
+   "lat": 26.3333,
+   "lon": 56.2667,
+   "pos_basis": "as the source gives it",
+   "where": "Strait of Hormuz",
+   "class": "Attack",
+   "vessel": {
+    "type": "tanker",
+    "name": null,
+    "name_basis": "the source names no ship"
+   },
+   "text": "UKMTO WARNING 214-26 - ATTACK Incident Date: 20 Nov 2026 Incident Time: 1500UTC UKMTO has received a report of an incident 8NM north of Khasab, Oman. A Tanker on an outbound transit of the Strait of Hormuz has been struck on the port bow by an unknown projectile. The CSO has reported a fire onboard the vessel. No casualties have been reported at this time. No environmental impact reported. Vessels are advised to transit with caution and report any suspicious activity to UKMTO, whilst authorities investigate.",
+   "ccs": [
+    "om",
+    "ae",
+    "ir"
+   ],
+   "fp": "9ccf60fd06dc974b2fd49055d1616c49ba437a0c2c1288e3433ce68acec71e00",
+   "first_seen": "2026-12-14T11:23",
+   "last_seen": "2026-12-24T13:17",
+   "on_list": true,
+   "versions": [
+    {
+     "fp": "9ccf60fd06dc974b2fd49055d1616c49ba437a0c2c1288e3433ce68acec71e00",
+     "seen": "2026-12-14T11:23",
+     "class": "Attack"
+    }
+   ]
+  },
+  {
+   "id": "inc-ukmto-2026-213",
+   "src": "ukmto",
+   "ref": "UKMTO 213",
+   "source": "UKMTO (UK Maritime Trade Operations)",
+   "lic": "Contains public sector information licensed under the Open Government Licence v3.0 (UKMTO)",
+   "nc": false,
+   "link": "https://www.ukmto.org/recent-incidents",
+   "at": "2026-11-20T11:02",
+   "at_basis": "incident",
+   "listed": "2026-11-20T11:02",
+   "late": false,
+   "lat": 12.9833,
+   "lon": 48.6833,
+   "pos_basis": "as the source gives it",
+   "where": "Gulf of Aden",
+   "class": "Suspicious Activity",
+   "vessel": {
+    "type": "cargo",
+    "name": null,
+    "name_basis": "the source names no ship"
+   },
+   "pos_check": {
+    "says": "95NM southwest of Al Mukalla",
+    "text_lat": 13.41,
+    "text_lon": 47.973,
+    "off_nm": 49,
+    "agrees": false
+   },
+   "text": "UKMTO WARNING 213-26 - SUSPICIOUS ACTIVITY Incident Date: 20 Nov 2026 Incident Time: 1102UTC UKMTO has received a report of an incident 95NM southwest of Al Mukalla, Yemen. A Bulk Carrier travelling eastbound in the IRTC was approached on the port side by a dark blue skiff with 6 unidentified, armed persons on board. Four shots were fired in quick succession from the skiff and warning shots were returned by the armed security team onboard the Bulk Carrier. The skiff has moved away and the Bulk Carrier is continuing its voyage. The Master has reported no damage to the vessel and no injuries to any crew members. Vessels are advised to transit with caution and report any suspicious activity to",
+   "ccs": [
+    "ye"
+   ],
+   "fp": "81538a82e118bf5eb09a6714bdeae3b78fb9e5254cff1c4e99d63e613a14b616",
+   "first_seen": "2026-12-14T11:23",
+   "last_seen": "2026-12-24T13:17",
+   "on_list": true,
+   "versions": [
+    {
+     "fp": "81538a82e118bf5eb09a6714bdeae3b78fb9e5254cff1c4e99d63e613a14b616",
+     "seen": "2026-12-14T11:23",
+     "class": "Suspicious Activity"
+    }
+   ]
+  },
+  {
+   "id": "inc-ukmto-2026-212",
+   "src": "ukmto",
+   "ref": "UKMTO 212",
+   "source": "UKMTO (UK Maritime Trade Operations)",
+   "lic": "Contains public sector information licensed under the Open Government Licence v3.0 (UKMTO)",
+   "nc": false,
+   "link": "https://www.ukmto.org/recent-incidents",
+   "at": "2026-11-18T22:25",
+   "at_basis": "listed",
+   "listed": "2026-11-18T22:25",
+   "late": true,
+   "lat": 26.3167,
+   "lon": 56.2667,
+   "pos_basis": "as the source gives it",
+   "where": "Strait of Hormuz",
+   "class": "Attack",
+   "vessel": {
+    "type": "tanker",
+    "name": null,
+    "name_basis": "the source names no ship"
+   },
+   "text": "UKMTO has received a time-late report of an incident 6NM north of Khasab, Oman. A tanker was struck by an unknown projectile in the engine room while transiting outbound through the Strait of Hormuz. The crew are safe and accounted for. Damage assessment, and environmental impact are unknown at the time of this report. Vessels are advised to transit with caution and report any suspicious activity to UKMTO, whilst authorities investigate.",
+   "ccs": [
+    "om",
+    "ae",
+    "ir"
+   ],
+   "fp": "5d2816d315419ed534cf6aefb3b492f9467c6af2645c0a544142183b7c2929ed",
+   "first_seen": "2026-12-14T11:23",
+   "last_seen": "2026-12-24T13:17",
+   "on_list": true,
+   "versions": [
+    {
+     "fp": "5d2816d315419ed534cf6aefb3b492f9467c6af2645c0a544142183b7c2929ed",
+     "seen": "2026-12-14T11:23",
+     "class": "Attack"
+    }
+   ]
+  },
+  {
+   "id": "inc-ukmto-2026-211",
+   "src": "ukmto",
+   "ref": "UKMTO 211",
+   "source": "UKMTO (UK Maritime Trade Operations)",
+   "lic": "Contains public sector information licensed under the Open Government Licence v3.0 (UKMTO)",
+   "nc": false,
+   "link": "https://www.ukmto.org/recent-incidents",
+   "at": "2026-11-18T09:50",
+   "at_basis": "listed",
+   "listed": "2026-11-18T09:50",
+   "late": true,
+   "lat": 26.4167,
+   "lon": 56.3167,
+   "pos_basis": "as the source gives it",
+   "where": "Strait of Hormuz",
+   "class": "Attack",
+   "vessel": {
+    "type": "tanker",
+    "name": null,
+    "name_basis": "the source names no ship"
+   },
+   "text": "UKMTO WARNING 211-26 - UKMTO has received a time-late report of an incident 13NM north of Khasab, Oman. Local authorities report a tanker was struck by an unknown projectile within the Strait of Hormuz. A fire occurred onboard, which has since been extinguished. Search and rescue efforts are underway for a missing crew member, currently unaccounted for. Vessel damage assessment and environmental impact are unknown at the time of this report. Vessels are advised to transit with caution and report any suspicious activity to UKMTO.",
+   "ccs": [
+    "om",
+    "ae",
+    "ir"
+   ],
+   "fp": "ec4d9ae712d83de736be798a41f2d4d7f6479cbcf531c0fcb0ea90db5ebc4174",
+   "first_seen": "2026-12-14T11:23",
+   "last_seen": "2026-12-24T13:17",
+   "on_list": true,
+   "versions": [
+    {
+     "fp": "ec4d9ae712d83de736be798a41f2d4d7f6479cbcf531c0fcb0ea90db5ebc4174",
+     "seen": "2026-12-14T11:23",
+     "class": "Attack"
+    }
+   ]
+  },
+  {
+   "id": "inc-ukmto-2026-210",
+   "src": "ukmto",
+   "ref": "UKMTO 210",
+   "source": "UKMTO (UK Maritime Trade Operations)",
+   "lic": "Contains public sector information licensed under the Open Government Licence v3.0 (UKMTO)",
+   "nc": false,
+   "link": "https://www.ukmto.org/recent-incidents",
+   "at": "2026-11-17T14:09",
+   "at_basis": "listed",
+   "listed": "2026-11-17T14:09",
+   "late": false,
+   "lat": 13.6667,
+   "lon": 48.5,
+   "pos_basis": "as the source gives it",
+   "where": "Gulf of Aden",
+   "class": "Attempted Boarding",
+   "vessel": {
+    "type": "cargo",
+    "name": null,
+    "name_basis": "the source names no ship"
+   },
+   "text": "UKMTO WARNING 210-26: UKMTO has received a report of an incident 50NM southwest of Al Mukalla, Yemen. Local authorities reported a Cargo vessel being approached by small skiff with weapons and ladders onboard. The unauthorised personnel attempted to board the Cargo vessel but the Armed Security Team onboard fired a warning shot at the small craft which forced them to alter course back to be mothership. Vessels are advised to transit with caution and report any suspicious activity to UKMTO, whilst authorities investigate.",
+   "ccs": [
+    "ye"
+   ],
+   "fp": "f06c536ded1bdcb3d7ba9ae84cfea94f238637a3b8c970fe8589943760dcec3f",
+   "first_seen": "2026-12-14T11:23",
+   "last_seen": "2026-12-24T13:17",
+   "on_list": true,
+   "versions": [
+    {
+     "fp": "f06c536ded1bdcb3d7ba9ae84cfea94f238637a3b8c970fe8589943760dcec3f",
+     "seen": "2026-12-14T11:23",
+     "class": "Attempted Boarding"
+    }
+   ]
+  },
+  {
+   "id": "inc-ukmto-2026-208",
+   "src": "ukmto",
+   "ref": "UKMTO 208",
+   "source": "UKMTO (UK Maritime Trade Operations)",
+   "lic": "Contains public sector information licensed under the Open Government Licence v3.0 (UKMTO)",
+   "nc": false,
+   "link": "https://www.ukmto.org/recent-incidents",
+   "at": "2026-11-16T19:00",
+   "at_basis": "listed",
+   "listed": "2026-11-16T19:00",
+   "late": false,
+   "lat": 26.3833,
+   "lon": 56.2667,
+   "pos_basis": "as the source gives it",
+   "where": "Strait of Hormuz",
+   "class": "Attack",
+   "vessel": {
+    "type": "tanker",
+    "name": null,
+    "name_basis": "the source names no ship"
+   },
+   "text": "UKMTO WARNING 208-226. UKMTO has received a report of an incident 7NM north of Khasab, Oman. A third-party has reported an attack involving a tanker transiting the Strait of Hormuz, disabling the vessel and resulting in an engine room fire. The crew have been reported safe. Damage assessment, and environmental impact are unknown at the time of this report. UPDATE 001-170745Z: UKMTO has received reports from a maritime security agency that the vessel sustained a second strike, which caused a fired onboard. The crew are currently unaccounted for, and damage assessment is unknown at present. Vessels are advised to transit with caution and report any suspicious activity to UKMTO, whilst authorit",
+   "ccs": [
+    "om",
+    "ae",
+    "ir"
+   ],
+   "fp": "048b121bc476fa00fdbd00b1c94ddc9548200b25e1385b301d6d5bfa5743d558",
+   "first_seen": "2026-12-14T11:23",
+   "last_seen": "2026-12-24T13:17",
+   "on_list": true,
+   "versions": [
+    {
+     "fp": "048b121bc476fa00fdbd00b1c94ddc9548200b25e1385b301d6d5bfa5743d558",
+     "seen": "2026-12-14T11:23",
+     "class": "Attack"
+    }
+   ]
+  },
+  {
+   "id": "inc-ukmto-2026-207",
+   "src": "ukmto",
+   "ref": "UKMTO 207",
+   "source": "UKMTO (UK Maritime Trade Operations)",
+   "lic": "Contains public sector information licensed under the Open Government Licence v3.0 (UKMTO)",
+   "nc": false,
+   "link": "https://www.ukmto.org/recent-incidents",
+   "at": "2026-11-16T07:08",
+   "at_basis": "listed",
+   "listed": "2026-11-16T07:08",
+   "late": false,
+   "lat": 26.3192,
+   "lon": 56.5667,
+   "pos_basis": "as the source gives it",
+   "where": "Strait of Hormuz",
+   "class": "Attack",
+   "vessel": {
+    "type": "tanker",
+    "name": null,
+    "name_basis": "the source names no ship"
+   },
+   "text": "UKMTO has received a report of an incident in the Strait of Hormuz. The Company Security Officer of a Tanker has reported the vessel being struck by an unknown projectile whilst transiting outbound. This resulted in a fire in the engine room. No casualties have been reported and all crew have been accounted for. Damage assessment and environmental impact unknown at present. Vessels are advised to transit with caution and report any suspicious activity to UKMTO, whilst authorities investigate.",
+   "ccs": [
+    "om",
+    "ae",
+    "ir"
+   ],
+   "fp": "62fa67a3c0e2a1e409d0a215f6181c9b252b7e3c1bcdc453985c6509a928c952",
+   "first_seen": "2026-12-14T11:23",
+   "last_seen": "2026-12-24T13:17",
+   "on_list": true,
+   "versions": [
+    {
+     "fp": "62fa67a3c0e2a1e409d0a215f6181c9b252b7e3c1bcdc453985c6509a928c952",
+     "seen": "2026-12-14T11:23",
+     "class": "Attack"
+    }
+   ]
+  },
+  {
+   "id": "inc-ukmto-2026-206",
+   "src": "ukmto",
+   "ref": "UKMTO 206",
+   "source": "UKMTO (UK Maritime Trade Operations)",
+   "lic": "Contains public sector information licensed under the Open Government Licence v3.0 (UKMTO)",
+   "nc": false,
+   "link": "https://www.ukmto.org/recent-incidents",
+   "at": "2026-11-16T03:30",
+   "at_basis": "incident",
+   "listed": "2026-11-16T03:30",
+   "late": false,
+   "lat": 12.0333,
+   "lon": 61.7833,
+   "pos_basis": "as the source gives it",
+   "where": "Indian Ocean Basin",
+   "class": "Suspicious Activity",
+   "vessel": {
+    "type": "tanker",
+    "name": null,
+    "name_basis": "the source names no ship"
+   },
+   "text": "UKMTO WARNING 206-26 - SUSPICIOUS ACTIVITY Incident Date: 16 Nov 26 Incident Time: 0330UTC UKMTO has received a report of an incident 430NM east of Socotra, Yemen. The Master of a tanker has reported being approached by a possible mothership and skiff in position 1202N 06147E. Four armed persons were sighted onboard the skiff, with a ladder also visible. Vessels are advised to transit with caution and report any suspicious activity to UKMTO, whilst authorities investigate.",
+   "ccs": [],
+   "fp": "75bd165c77c8c312c2aab6e267e9bc6a1c3840155be430d58342115f01787183",
+   "first_seen": "2026-12-14T11:23",
+   "last_seen": "2026-12-24T13:17",
+   "on_list": true,
+   "versions": [
+    {
+     "fp": "75bd165c77c8c312c2aab6e267e9bc6a1c3840155be430d58342115f01787183",
+     "seen": "2026-12-14T11:23",
+     "class": "Suspicious Activity"
+    }
+   ]
+  },
+  {
+   "id": "inc-ukmto-2026-205",
+   "src": "ukmto",
+   "ref": "UKMTO 205",
+   "source": "UKMTO (UK Maritime Trade Operations)",
+   "lic": "Contains public sector information licensed under the Open Government Licence v3.0 (UKMTO)",
+   "nc": false,
+   "link": "https://www.ukmto.org/recent-incidents",
+   "at": "2026-11-15T02:00",
+   "at_basis": "listed",
+   "listed": "2026-11-15T02:00",
+   "late": false,
+   "lat": 26.3167,
+   "lon": 55.9167,
+   "pos_basis": "as the source gives it",
+   "where": "Southern Arabian Gulf",
+   "class": "Attack",
+   "vessel": {
+    "type": "tanker",
+    "name": null,
+    "name_basis": "the source names no ship"
+   },
+   "text": "UKMTO is aware of a report by Indian Shipping Authorities of an attack on a Tanker while transiting through the Arabian Gulf eastbound prior to entering the Strait of Hormuz. The crew are accounted for and safe. Damage assessment and environmental impact are unknown at time of report. Vessels are advised to transit with caution and report any suspicious activity to UKMTO.",
+   "ccs": [
+    "om",
+    "ae",
+    "ir"
+   ],
+   "fp": "90f9868013a69ea2b59ffb4089ba36dfdd5cf1bd86a5fa0f0716b823ba83dbd3",
+   "first_seen": "2026-12-14T11:23",
+   "last_seen": "2026-12-24T13:17",
+   "on_list": true,
+   "versions": [
+    {
+     "fp": "90f9868013a69ea2b59ffb4089ba36dfdd5cf1bd86a5fa0f0716b823ba83dbd3",
+     "seen": "2026-12-14T11:23",
+     "class": "Attack"
+    }
+   ]
+  }
+ ]
+}
