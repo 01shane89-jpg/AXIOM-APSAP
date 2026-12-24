@@ -1,0 +1,1 @@
+window.OSAP_NEWSIX_DAY=window.OSAP_NEWSIX_DAY||{};window.OSAP_NEWSIX_DAY["2025-10-14"]=[["nr","2025-10-14T02:13","Incumbent President David Adeang re-elected as president of Nauru for second term","","China Daily Global Edition (via Bing News search)","https://global.chinadaily.com.cn/a/202510/14/WS68ed9086a310f735438b4c21.html","","st","",""]];
