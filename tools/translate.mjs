@@ -82,6 +82,8 @@ export function forget(text, lang) { delete cache[key(decodeEntities(text), lang
 // items: [{ text, lang }] -> [{ en, tool }] (en null when not translated). English and empty texts pass through.
 // opts.model === false skips the local model (there is no other service since 2026-10-17, so nothing is translated).
 // opts.verify: false skips the Claude check; an object is passed to tools/mt_verify.mjs verifyPairs (tests: { key, client, state }).
+// opts.until (ms, Date.now() clock): the model stops by then and what it has not reached waits for the next run, so a job with a
+// time limit still gets to write its files (tools/refresh_news.mjs). The checks on what was translated always run.
 export async function translateAll(items, opts = {}) {
   const orig = items, runStart = Date.now();   // English passes through exactly as given
   items = items.map((it) => ({ ...it, text: it.text ? decodeEntities(it.text) : it.text }));
@@ -100,9 +102,9 @@ export async function translateAll(items, opts = {}) {
   if (opts.model !== false) {
     const state = (k) => cache[key(items[k].text, items[k].lang)] || {};
     const fresh = todo.filter((k) => !state(k).rejected), again = todo.filter((k) => state(k).rejected && !state(k).beam);
-    const bad = fresh.length ? localModel(items, fresh, out) : [];
+    const bad = fresh.length ? localModel(items, fresh, out, null, opts.until) : [];
     const retry = [...again, ...bad].slice(0, MT_BEAM_LIMIT);
-    if (retry.length) localModel(items, retry, out, { MT_BEAM: "4" });
+    if (retry.length) localModel(items, retry, out, { MT_BEAM: "4" }, opts.until);
   }
   if (opts.verify !== false && process.env.MT_VERIFY !== "0") await claudeCheck(items, out, opts.verify || {}, runStart);
   // held: { en, why } for a text whose only translation gave an actor to someone else (tools/mt_guard.mjs heldLine)
@@ -147,11 +149,15 @@ const MT_DIR = process.env.MT_DIR || path.join(os.homedir(), ".cache/osap-mt/mad
 const MT_LIMIT = Number(process.env.MT_LIMIT || 400), MT_BEAM_LIMIT = Number(process.env.MT_BEAM_LIMIT || 80);
 // Hand the untranslated texts to the model in one batch; a missing model or any failure leaves them for the fallback.
 // beam: { MT_BEAM: "4" } for the second pass over rejected texts. Returns the texts whose translation was rejected.
-function localModel(items, todo, out, beam) {
+// until: see translateAll. Under MT_MIN seconds left, the model is not started (loading it alone takes several).
+const MT_MIN = 20;
+function localModel(items, todo, out, beam, until) {
   if (process.env.MT === "0" || !fs.existsSync(path.join(MT_DIR, "model.bin"))) { console.log("MADLAD-400: model not installed, skipping"); return []; }
-  const pick = todo.slice(0, MT_LIMIT), t0 = Date.now();
+  const pick = todo.slice(0, MT_LIMIT), t0 = Date.now(), left = until ? Math.floor((until - t0) / 1000) : Infinity;
+  if (left < MT_MIN) { console.log("MADLAD-400" + (beam ? " (beam search)" : "") + ": no time left this run, " + todo.length + " texts left for the next run"); return []; }
+  const budget = String(Math.min(Number(process.env.MT_BUDGET || (beam ? 120 : 300)), left));
   const r = spawnSync(process.env.PYTHON || "python", ["tools/mt/madlad.py"], { input: JSON.stringify({ items: pick.map((k) => ({ ...items[k], text: prepareForModel(items[k].text, items[k].lang) })) }),
-    encoding: "utf8", maxBuffer: 64 * 1024 * 1024, timeout: 12 * 60 * 1000, env: { MT_BUDGET: beam ? "120" : "300", ...process.env, MT_DIR, MT_SCORES: "1", ...(beam || {}) } });
+    encoding: "utf8", maxBuffer: 64 * 1024 * 1024, timeout: 12 * 60 * 1000, env: { ...process.env, MT_BUDGET: budget, MT_DIR, MT_SCORES: "1", ...(beam || {}) } });
   if (r.status !== 0) { console.error("MADLAD-400 failed:", (r.stderr || r.error || "").toString().slice(-600)); return []; }
   let res, scores; try { ({ out: res, scores = [] } = JSON.parse(r.stdout)); } catch (e) { console.error("MADLAD-400 returned unreadable output"); return []; }
   let n = 0, bad = [], unsure = 0;

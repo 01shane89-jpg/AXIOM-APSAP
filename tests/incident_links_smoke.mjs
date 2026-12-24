@@ -1,6 +1,6 @@
 // Claims and incident records in a real browser (assets/osap-incident-links.js, assets/osap-incident-match.js; decisions by
 // tools/claim_link_lib.mjs). A fixture claim ledger for Iran carries claims an analyst paired by hand for Claim Trail issue 1;
-// the incident registry is the repository's own data/live/incidents/maritime.js. Checks:
+// the incident registry is a saved copy up to 14 Dec 2026 (tests/fixtures/incidents_2026-12-14.json). Checks:
 //   the ledger shows "Incident records it may describe" with machine proposals (labelled so), the UKMTO credit line, and no link
 //   the page made by itself; "Same incident" opens a prefilled owner issue whose decision block passes the job's own check;
 //   once the job has recorded a link, the ledger shows "Linked by the analyst" with a Take back button and the proposal is gone;
@@ -18,11 +18,13 @@ const OUT = process.env.OUT || "";
 let fails = 0;
 function ok(c, m) { console.log((c ? "PASS " : "FAIL ") + m); if (!c) fails++; }
 const root = process.cwd();
-if (!fs.existsSync(join(root, "data/live/incidents/maritime.js"))) { console.log("SKIP: no incident registry (node tools/incident_registry.mjs)"); process.exit(0); }
-const W = {}; new Function("window", fs.readFileSync(join(root, "data/live/incidents/maritime.js"), "utf8"))(W);
-const REG = W.OSAP_INCIDENTS, byRef = (ref) => REG.incidents.find((r) => r.ref === ref);
+// The registry's UKMTO records of 14 Nov to 14 Dec 2026 (copied 24 Dec), served in place of the live file, with the page's
+// date set to the same day. The live file moves on: on 24 Dec new attacks pushed UKMTO 240 past the 25 newest records the Iran tab
+// lists, and this test went red on every PR with nothing broken.
+const REG = JSON.parse(fs.readFileSync(join(root, "tests/fixtures/incidents_2026-12-14.json"), "utf8")), NOW = "2026-12-14T12:00:00Z";
+const REG_JS = "window.OSAP_INCIDENTS=" + JSON.stringify(REG) + ";\n";
+const byRef = (ref) => REG.incidents.find((r) => r.ref === ref);
 const inc208 = byRef("UKMTO 208"), inc240 = byRef("UKMTO 240");
-if (!inc208 || !inc240) { console.log("SKIP: the registry no longer holds UKMTO 208 and 240"); process.exit(0); }
 const LID = "ldg-0123456789ab", C1 = "https://www.irna.ir/fixture/1", C2 = "https://www.aa.com.tr/fixture/2", C3 = "https://example.com/fixture/3";
 const LEDGER = { schema: "osap-ledger/1", rules: "ledger-v1", asof: "2026-12-14 10:00Z", method: "fixture", cc: "ir", days: 30, ledgers: [{
   id: LID, t: "Iran says tankers hit mines in Hormuz", u: C1, w: ["tanker", "mine"], born: "2026-11-16 00:00Z", thread: "", d0: "2026-11-17T12:18", d: "2026-12-12T10:13",
@@ -47,6 +49,8 @@ const browser = await chromium.launch(process.env.CHROME ? { executablePath: pro
 const ctx = await browser.newContext({ serviceWorkers: "block", viewport: { width: 1400, height: 900 } });
 await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.abort());
 await ctx.route(/\/data\/live\/ledger\/ir\.js(\?|$)/, (r) => r.fulfill({ contentType: "text/javascript", body: LEDGER_JS }));
+await ctx.clock.setFixedTime(NOW);
+await ctx.route(/\/data\/live\/incidents\/maritime\.js(\?|$)/, (r) => r.fulfill({ contentType: "text/javascript", body: REG_JS }));
 await ctx.route(/\/data\/live\/incidents\/links\.js(\?|$)/, (r) => r.fulfill({ contentType: "text/javascript", body: LINKS }));
 await ctx.addInitScript(() => {
   try { localStorage.setItem("osap-home", "map"); localStorage.setItem("asap-period", JSON.stringify({ p: "all" })); localStorage.removeItem("osap-cil-sent"); } catch (e) {}
