@@ -1,6 +1,6 @@
 {
  "schema": "osap-flash-proof/1",
- "at": "2026-12-23T22:54:12.131Z",
+ "at": "2026-12-24T15:16:50.621Z",
  "case": "ph-marawi-2023-12-03",
  "ok": true,
  "checks": [
@@ -39,8 +39,16 @@
   {
    "ok": true,
    "what": "planted negative 2 is not a flash"
+  },
+  {
+   "ok": true,
+   "what": "the planted follow-up is matched as one serious event with two or more sources"
+  },
+  {
+   "ok": true,
+   "what": "a follow-up to an event first reported over a day ago is not a flash"
   }
  ],
- "ms": 15556,
- "last_ok": "2026-12-23T22:54:12.131Z"
+ "ms": 13746,
+ "last_ok": "2026-12-24T15:16:50.621Z"
 }
