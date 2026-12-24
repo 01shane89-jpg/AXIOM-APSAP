@@ -36,7 +36,7 @@ ok(LOCKED.every((f) => (f.jobs || []).every((j) => fs.existsSync(j) && read(j).i
 // the page writes locked app files in (index.html OSAP_LOCKED_TAG), never as plain tags the browser's look-ahead asks for signed out
 const idx = read("index.html");
 ok(LOCKED_ASSETS.every((a) => !idx.includes('<script src="' + a.replace(/^\//, "") + '"></script>')), "index.html has no plain script tag for a locked app file (OSAP_LOCKED_TAG writes them)");
-// the first of those tags asks for all the others together (LOCKED_AHEAD); a tag missing from that list would hold the page up again
+// once one is sent, all the later ones are asked for together (LOCKED_AHEAD); a tag missing from that list would hold the page up again
 const tags = [...idx.matchAll(/<script>OSAP_LOCKED_TAG\("([^"]+)"\)<\/script>/g)].map((m) => m[1]);
 const ahead = ((/LOCKED_AHEAD = "([^"]+)"\.split/.exec(idx) || [])[1] || "").split(" ").map((n) => `assets/osap-${n}.js`);
 ok(tags.length > 0 && tags.join() === ahead.join(), "index.html LOCKED_AHEAD lists every OSAP_LOCKED_TAG file, in page order");
