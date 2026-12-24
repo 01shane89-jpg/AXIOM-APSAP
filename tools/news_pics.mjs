@@ -6,6 +6,7 @@
 // Used by tools/refresh_news.mjs (country news) and tools/world_pictures.mjs (the World list).
 import fs from "node:fs";
 import { pageDate } from "./news_pagedate.mjs";
+import { pool } from "./pool.mjs";
 
 export const PICS = process.env.NEWS_PICS || "data/live/news-pics.json";
 const KEEP_HIT = 30, KEEP_MISS = 2, MAX = 40000;
@@ -68,17 +69,15 @@ export function savePics(cache, file = PICS, today = new Date()) {
   return rows.length;
 }
 // read the pages of these items (each { link, img? }) that have no picture yet, newest first, at most max pages, 16 at a time;
-// a picture found or a miss goes into the cache. Returns { cached, read, found }.
-export async function fillPics(list, cache, max, today = new Date()) {
+// a picture found or a miss goes into the cache. No page is started after until (tools/pool.mjs); those wait for the next run.
+// Returns { cached, read, found }.
+export async function fillPics(list, cache, max, today = new Date(), until = Infinity) {
   const day = today.toISOString().slice(0, 10);
   let cached = 0, found = 0;
   const lack = [...new Set(list.filter((i) => i && !i.img && /^https:\/\//.test(i.link || "")))];
   const todo = [];
   for (const i of lack) { const c = cachedPic(cache, i.link, today); if (c) { i.img = c; cached++; } else if (c === undefined) todo.push(i); }
   const need = todo.sort((a, b) => (b.date > a.date ? 1 : b.date < a.date ? -1 : 0)).slice(0, max);
-  for (let k = 0; k < need.length; k += 16) {
-    const res = await Promise.all(need.slice(k, k + 16).map((i) => ogImage(i.link)));
-    res.forEach((u, j) => { const i = need[k + j]; cache.set(i.link, [u || "", day]); if (u) { i.img = u; found++; } });
-  }
-  return { cached, read: need.length, found };
+  const read = await pool(need, 16, async (i) => { const u = await ogImage(i.link); cache.set(i.link, [u || "", day]); if (u) { i.img = u; found++; } }, until);
+  return { cached, read, found };
 }
