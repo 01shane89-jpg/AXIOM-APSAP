@@ -1,4 +1,4 @@
-window.OSAP_BILLS_IX={"asof":"2026-12-24 03:35Z","congress":119,"rows":[
+window.OSAP_BILLS_IX={"asof":"2026-12-24 05:44Z","congress":119,"rows":[
 ["hr1","H.R. 1","An act to provide for reconciliation pursuant to title II of H. Con. Res. 14.","One Big Beautiful Bill Act","law","2025-07-04","Became Public Law No: 119-21."],
 ["hr2","H.R. 2","Reserved for the Speaker.","","intro","2025-01-03",""],
 ["hr3","H.R. 3","Reserved for the Speaker.","","intro","2025-01-03",""],
@@ -2151,7 +2151,7 @@ window.OSAP_BILLS_IX={"asof":"2026-12-24 03:35Z","congress":119,"rows":[
 ["hr2156","H.R. 2156","Fair Access to Agriculture Disaster Programs Act","","committee","2025-03-14","Referred to the Subcommittee on General Farm Commodities, Risk Management, and Credit."],
 ["hr2157","H.R. 2157","To provide that members of the Armed Forces performing services in Kenya, Mali, Burkina Faso, and Chad shall be entitled to tax benefits in the same manner as if such services were performed in a com…","","committee","2025-03-14","Referred to the House Committee on Ways and Means."],
 ["hr2158","H.R. 2158","Countering Transnational Repression Act of 2025","","committee","2025-03-14","Ordered to be Reported by Voice Vote."],
-["hr2159","H.R. 2159","Count the Crimes to Cut Act","","passed-both","2026-12-18","Message on Senate action sent to the House."],
+["hr2159","H.R. 2159","Count the Crimes to Cut Act","","president","2026-12-22","Presented to President."],
 ["hr2160","H.R. 2160","Maintaining and Enhancing Hydroelectricity and River Restoration Act","","committee","2025-03-14","Referred to the House Committee on Ways and Means."],
 ["hr2161","H.R. 2161","Human-Animal Chimera Prohibition Act of 2025","","committee","2025-03-14","Referred to the House Committee on the Judiciary."],
 ["hr2162","H.R. 2162","Honey Integrity Act","","committee","2025-03-14","Referred to the House Committee on Energy and Commerce."],
@@ -7605,7 +7605,7 @@ window.OSAP_BILLS_IX={"asof":"2026-12-24 03:35Z","congress":119,"rows":[
 ["hr7610","H.R. 7610","To amend the Internal Revenue Code of 1986 to establish a credit for adult child caregivers.","","committee","2026-02-20","Referred to the House Committee on Ways and Means."],
 ["hr7611","H.R. 7611","Protecting Puppies from Sharia Act","","committee","2026-02-20","Referred to the House Committee on Oversight and Government Reform."],
 ["hr7612","H.R. 7612","End Sanctuary Cities Act of 2026","","committee","2026-02-20","Referred to the House Committee on the Judiciary."],
-["hr7613","H.R. 7613","ROTOR Act","","passed-both","2026-12-10","Motion to reconsider laid on the table Agreed to without objection."],
+["hr7613","H.R. 7613","ROTOR Act","","president","2026-12-22","Presented to President."],
 ["hr7614","H.R. 7614","To direct the Architect of the Capitol to install an adult changing room in the Library of Congress and the Capitol Visitor Center.","","committee","2026-02-20","Referred to the Subcommittee on Economic Development, Public Buildings, and Emergency Management."],
 ["hr7615","H.R. 7615","RELIEF Act","","committee","2026-02-20","Referred to the House Committee on Ways and Means."],
 ["hr7616","H.R. 7616","Transatlantic Academic Security and Risk Mitigation Act","","committee","2026-02-20","Ordered to be Reported by the Yeas and Nays: 27 - 19."],
