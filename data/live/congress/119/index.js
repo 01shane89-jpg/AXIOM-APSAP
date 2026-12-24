@@ -1,4 +1,4 @@
-window.OSAP_BILLS_IX={"asof":"2026-12-24 05:44Z","congress":119,"rows":[
+window.OSAP_BILLS_IX={"asof":"2026-12-24 07:51Z","congress":119,"rows":[
 ["hr1","H.R. 1","An act to provide for reconciliation pursuant to title II of H. Con. Res. 14.","One Big Beautiful Bill Act","law","2025-07-04","Became Public Law No: 119-21."],
 ["hr2","H.R. 2","Reserved for the Speaker.","","intro","2025-01-03",""],
 ["hr3","H.R. 3","Reserved for the Speaker.","","intro","2025-01-03",""],
@@ -189,7 +189,7 @@ window.OSAP_BILLS_IX={"asof":"2026-12-24 05:44Z","congress":119,"rows":[
 ["hr194","H.R. 194","Venue Named Under Exception Act","","committee","2025-01-03","Referred to the House Committee on the Judiciary."],
 ["hr195","H.R. 195","CBP Relocation Act","","committee","2025-01-03","Referred to the Subcommittee on Oversight, Investigations, and Accountability."],
 ["hr196","H.R. 196","Family and Small Business Taxpayer Protection Act","","committee","2025-01-03","Referred to the House Committee on Ways and Means."],
-["hr197","H.R. 197","Lake Winnibigoshish Land Exchange Act of 2025","","passed-both","2026-12-17","Message on Senate action sent to the House."],
+["hr197","H.R. 197","Lake Winnibigoshish Land Exchange Act of 2025","","president","2026-12-22","Presented to President."],
 ["hr198","H.R. 198","SERVE Our Communities Act","","committee","2025-01-03","Referred to the House Committee on the Judiciary."],
 ["hr199","H.R. 199","Implementing DOGE Act","","committee","2025-01-03","Referred to the House Committee on Appropriations."],
 ["hr200","H.R. 200","Federal Freeze Act","","committee","2025-01-03","Referred to the House Committee on Oversight and Government Reform."],
@@ -3179,7 +3179,7 @@ window.OSAP_BILLS_IX={"asof":"2026-12-24 05:44Z","congress":119,"rows":[
 ["hr3184","H.R. 3184","PFAS Alternatives Act","","committee","2025-05-05","Referred to the Subcommittee on Water Resources and Environment."],
 ["hr3185","H.R. 3185","Personnel Integrity in Veterans Affairs Act of 2025","","committee","2025-05-05","Subcommittee Hearings Held"],
 ["hr3186","H.R. 3186","Universal Savings Account Act of 2025","","committee","2025-05-05","Referred to the House Committee on Ways and Means."],
-["hr3187","H.R. 3187","To require the Secretary of Agriculture to convey a parcel of property of the Forest Service to Perry County, Arkansas, and for other purposes.","","passed-both","2026-12-17","Message on Senate action sent to the House."],
+["hr3187","H.R. 3187","To require the Secretary of Agriculture to convey a parcel of property of the Forest Service to Perry County, Arkansas, and for other purposes.","","president","2026-12-22","Presented to President."],
 ["hr3188","H.R. 3188","Migratory Bird Protection Act of 2025","","committee","2025-05-05","Referred to the House Committee on Natural Resources."],
 ["hr3189","H.R. 3189","Albatross and Petrel Conservation Act of 2025","","committee","2025-05-05","Referred to the Committee on Natural Resources, and in addition to the Committee on Foreign Affairs, for a period to be subsequently determined by the Speaker,…"],
 ["hr3190","H.R. 3190","BRAVE Burma Act","","passed-h","2026-02-09","Received in the Senate and Read twice and referred to the Committee on Foreign Relations."],
