@@ -34,9 +34,23 @@ export function serious(m) {
   return STRONG.test(txt) || TAKEOVER.test(txt) || (WEAK.test(txt) && (MANY.test(txt) || ARMED.test(txt)));
 }
 
-/* serious, and either an official source or at least two different sources */
-export function isFlash(m) {
-  if (!serious(m)) return false;
+/* A flash is news of something that has just been reported. m.t0 is the time of the earliest report OSAP holds of the event, so a
+   visit, a charge or a rising toll that joins an event from yesterday is not a flash however serious the headline sounds (CEO rules
+   16 Dec 2026, item 12). On 24 Dec 2026, 154 events on nine country pages (Ukraine, Iran, Israel, Sudan, the US and others) passed
+   the rest of the flash rule; the earliest report of 120 of them was more than 6 hours old. Such a match still goes out as an
+   ordinary alert on a watch that takes every report.
+   m.t0d = 1: the report gives a day and no hour (t0 is then noon UTC of that day), so it counts as fresh while that UTC day lasts.
+   No usable t0: age cannot be judged, and the rest of the rule decides alone. */
+export const FRESH_H = 6;
+export function freshEvent(m, now = Date.now()) {
+  const t = m && m.t0 != null ? +m.t0 : NaN;
+  if (!isFinite(t) || t <= 0) return true;
+  return now - t <= (m.t0d ? 12 : FRESH_H) * 36e5;
+}
+
+/* serious, first reported within FRESH_H hours, and either an official source or at least two different sources */
+export function isFlash(m, now = Date.now()) {
+  if (!serious(m) || !freshEvent(m, now)) return false;
   return !!m.off || (+m.ns || 1) >= 2;
 }
 

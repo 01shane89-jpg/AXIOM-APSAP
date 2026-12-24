@@ -9841,7 +9841,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
       var mem = v ? v.m : [r], off = mem.some(function (x) { return (x.type === "claim" || x.type === "observation") && !x.news && !x.social; }) ? 1 : 0;
       out.push({ k: k, gk: v ? v.id : sk ? "s:" + sk : k, sk: sk, t: (v ? v.head.title : r.title).slice(0, 200), rt: String(r.title || "").slice(0, 200), rsrc: r.src ? r.src.name : "", word: wWordsWhich(w, r), ts: r.issued || r.ts, sev: v ? v.sev : r.sev, layer: r.layer,
         src: v ? evSrcTxt(v) : r.src.name, st: (STATE[r.type] || [r.type])[0], url: r.url || "", grp: v ? v.m.length : 0, place: r.place || "",
-        ns: v ? v.srcs.length : 1, off: off, t0: v ? v.t0.ms : (r.__t && r.__t.ms) || null });
+        ns: v ? v.srcs.length : 1, off: off, t0: v ? v.t0.ms : (r.__t && r.__t.ms) || null, t0d: (v ? v.t0.day : r.__t && r.__t.day) ? 1 : 0 });
     });
     return out;
   }

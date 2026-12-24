@@ -8,7 +8,9 @@
 // data exactly as the push check opens it (index.html?watchscan=1, network cut off), window.OSAP_WATCH.matches() lists what a
 // watch on that country matches, and flash_lib.isFlash() decides, as tools/push_watches.mjs does. The case passes only when:
 //   - every planted positive is matched and grouped into ONE event carried by two or more sources, and that event is a flash;
-//   - every planted negative (a violence word used for something else, one source) is matched and is NOT a flash.
+//   - every planted negative (a violence word used for something else, one source) is matched and is NOT a flash;
+//   - the planted follow-up (two outlets on one event first reported more than a day ago, the newest report minutes old) is matched
+//     as ONE serious event with two sources and is NOT a flash, because only its age rules it out (flash_lib.freshEvent).
 // The second check keeps the proof honest the other way: a rule that flags everything would also "fire".
 //
 // Flash alerts are not a locked feature (they are a notice about reports, situational awareness only), so the case and the result
@@ -46,7 +48,7 @@ export const stamp = (ms) => new Date(ms).toISOString().slice(0, 16);
     `ago` minutes before now. Links are on a reserved .invalid host, so a planted item can never be mistaken for a real report. */
 export function plantedItems(fx, now = Date.now()) {
   const one = (p, i, kind) => plantItem(p, `${kind}/${i}`, fx.geo, now);
-  return { pos: fx.positive.map((p, i) => one(p, i, "pos")), neg: (fx.negative || []).map((p, i) => one(p, i, "neg")) };
+  return { pos: fx.positive.map((p, i) => one(p, i, "pos")), neg: (fx.negative || []).map((p, i) => one(p, i, "neg")), old: (fx.followup || []).map((p, i) => one(p, i, "old")) };
 }
 /** One planted headline as a news item (also used by tools/area_proof.mjs). p.geo, when given, wins over the case's geo. */
 export function plantItem(p, id, geo, now = Date.now()) {
@@ -75,6 +77,12 @@ export function judge(ms, planted) {
     add(a.length, `page matched planted negative ${i + 1}`);
     add(a.length && !a.some((m) => isFlash(m)), `planted negative ${i + 1} is not a flash`);
   });
+  if ((planted.old || []).length) {
+    const old = planted.old.map((it) => byUrl(it.link)), all = old.flat();
+    add(old.every((a) => a.length) && new Set(all.map((m) => m.gk)).size === 1 && all.every((m) => (+m.ns || 1) >= 2 && serious(m)),
+      "the planted follow-up is matched as one serious event with two or more sources");
+    add(all.length && !all.some((m) => isFlash(m)), "a follow-up to an event first reported over a day ago is not a flash");
+  }
   return { ok: checks.every((c) => c.ok), checks };
 }
 
@@ -102,8 +110,8 @@ function serve(root, newsCc, addItems) {
 /** Open the country page with the planted items and return OSAP_WATCH.matches() for a watch on the whole country, or, when
     `watches` (a list of watch rules) is given, one matches() list per watch, in order (tools/area_proof.mjs). */
 export async function runPage(fx, planted, root = ROOT, watches) {
-  const { chromium } = loadPlaywright();
-  const srv = await serve(root, fx.cc, planted.pos.concat(planted.neg)), port = srv.address().port;
+  const { chromium } = loadPlaywright(), laid = planted.pos.concat(planted.neg, planted.old || []);
+  const srv = await serve(root, fx.cc, laid), port = srv.address().port;
   const opts = {}, chrome = process.env.CHROME_PATH || ["/usr/bin/google-chrome", "/opt/pw-browsers/chromium"].find((p) => fs.existsSync(p));
   if (chrome) opts.executablePath = chrome;
   const browser = await chromium.launch(opts);
@@ -111,7 +119,7 @@ export async function runPage(fx, planted, root = ROOT, watches) {
     const ctx = await browser.newContext({ serviceWorkers: "block" }), LEAFLET = path.join(root, "assets/vendor/leaflet-1.9.4.js");
     await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => (/leaflet(\.min)?\.js$/.test(r.request().url()) && fs.existsSync(LEAFLET)
       ? r.fulfill({ status: 200, contentType: "text/javascript", body: fs.readFileSync(LEAFLET, "utf8") }) : r.abort()));
-    const p = await ctx.newPage(), urls = new Set(planted.pos.concat(planted.neg).map((i) => i.link));
+    const p = await ctx.newPage(), urls = new Set(laid.map((i) => i.link));
     await p.goto(`http://127.0.0.1:${port}/index.html?watchscan=1#` + (fx.cc === "th" ? "" : fx.cc + "/") + "timeline", { timeout: 60000 });
     await p.waitForFunction(() => window.OSAP_WATCH && window.TSAP, null, { timeout: 60000 });
     // wait until every planted item is a record (the news lane loads after the page), at most 60 s, then let the count settle
