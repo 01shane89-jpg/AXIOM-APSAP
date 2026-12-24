@@ -3,7 +3,9 @@
    - Pairing: the first device makes a sync code (19 random Crockford base32 characters and a check character, about 95 bits).
      The analyst types it on the other device. Everything else comes from the code: HKDF-SHA-256 gives an AES-256-GCM key,
      a Nostr signing key and a key for the event names. The code is kept on the device (localStorage "osap-sync") and is never
-     sent anywhere.
+     sent anywhere in the clear. Signed in to OSAP, the analyst may also keep it on the account, sealed with a key made from
+     their password (assets/osap-tier.js syncLink, owner 2026-12-21): signing in with the password on a new device then turns
+     sync on there, and the first sync runs behind the loading cover (joinFirst below).
    - Transport: free public Nostr relays (NIP-01 websockets). Each device posts the merged state as encrypted "application
      data" events (kind 30078, NIP-78), one per bucket, signed BIP-340 with the key from the code. A relay keeps only the
      newest event per bucket, so a device that opens later still finds the latest state; the two devices never need to be on
@@ -609,9 +611,10 @@
     /* ---------- when to sync ---------- */
     var timer = null, poll = null;
     function soon(ms, why) { clearTimeout(timer); timer = setTimeout(function () { syncNow(why); }, ms); }
+    var joining = false;
     function start() {
       if (!cfg() || poll) return;
-      soon(2500, "open");
+      if (!joining) soon(2500, "open");
       poll = setInterval(function () {
         if (D.visibilityState !== "visible" || busy) return;
         if (localSig() !== lastSig) soon(1500, "change");
@@ -631,6 +634,30 @@
       var dev = core.hex(rand(8));
       put(CFG, JSON.stringify({ v: 1, code: c, dev: dev, name: devName(), since: Date.now(), made: !!first }));
       return dropState().then(function () { last = { at: 0, ok: false, msg: "", devices: [] }; lastSig = ""; start(); return syncNow("pair"); });
+    }
+    /* turned on by signing in on a new device (assets/osap-tier.js syncLink, the code kept on the account and opened with the
+       password; owner 2026-12-21): the first sync runs at once while the loading cover stays up, and when it brings saved work
+       for the open workspace the page starts once more (still covered) to write it, so the map opens with that work on it.
+       The cover's own cap (index.html) still lifts it if the relays do not answer. */
+    function joinFirst() {
+      var j = null; try { j = sessionStorage.getItem("osap-sync-join"); sessionStorage.removeItem("osap-sync-join"); } catch (e) {}
+      if (j !== "1" || !cfg()) return;
+      joining = true;
+      var letGo = W.OSAP_BOOT && W.OSAP_BOOT.hold ? W.OSAP_BOOT.hold() : function () {}, tries = 0;
+      (function go() {
+        /* a new device has no workspace list until assets/osap-ws.js makes one */
+        if (!reg() && tries++ < 50) { setTimeout(go, 100); return; }
+        syncNow("join").then(function (x) {
+          joining = false;
+          if (x && x.changes && x.changes.live) {
+            try { sessionStorage.setItem(AUTO, String(Date.now())); sessionStorage.setItem(MSG, "Your saved work from your other devices is here"); sessionStorage.setItem("osap-first-open", "1"); } catch (e) {}
+            if (W.OSAP_BOOT && W.OSAP_BOOT.show) W.OSAP_BOOT.show();
+            W.location.reload(); return;
+          }
+          if (x && x.ok) W.addEventListener("load", function () { setTimeout(function () { toast("Sync is on for this device"); }, 700); });
+          letGo();
+        }, function () { joining = false; letGo(); });
+      })();
     }
     function off() { stop(); del(CFG); del(PEND); return dropState().then(function () { last = { at: 0, ok: false, msg: "", devices: [] }; render(); }); }
 
@@ -652,7 +679,7 @@
           : UI.join ? '<label class="mvf">Sync code from your other device<input data-sy-in autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX-XXXX-XXXX-XXXX"></label>' +
             "<p class=\"obs\">What is saved here is kept and joined with what your other device has. Where the same item was changed on both, the other device's version is kept.</p>" +
             '<div class="mvbtns"><button type="button" class="refresh" data-sy-join>Start syncing</button><button type="button" data-sy-cancel>Cancel</button></div>'
-          : "<p>Keep your saved points, areas, routes, shapes, watches, plans and workspaces the same on your phone and computer. No account: a sync code you type once links your devices.</p>" +
+          : "<p>Keep your saved points, areas, routes, shapes, watches, plans and workspaces the same on your phone and computer. A sync code you type once links your devices; signed in, you can also keep it on your account, locked with your password.</p>" +
             '<div class="mvbtns"><button type="button" class="refresh" data-sy-new>Start on this device</button><button type="button" data-sy-havecode>I have a code</button></div>';
       } else {
         var state = busy ? "Syncing…" : !last.at ? "Waiting to sync…" : last.ok ? "Synced " + ago(last.at) + " (" + when(last.at) + ")." : last.msg || "Not synced yet.";
@@ -662,6 +689,7 @@
           (devs ? "<p>Other devices on this code:</p><ul>" + devs + "</ul>" : last.ok ? '<p class="obs">No other device has synced with this code yet.</p>' : "") +
           '<div class="mvbtns"><button type="button" class="refresh" data-sy-now' + (busy ? " disabled" : "") + '>Sync now</button><button type="button" data-sy-show>' + (UI.show ? "Hide code" : "Show code to add a device") + "</button></div>" +
           (UI.show ? '<p class="sycode" data-sy-code>' + esc(showCode(c.code)) + '</p><div class="mvbtns"><button type="button" data-sy-copy>Copy code</button></div>' : "") +
+          acctHtml() +
           '<p><button type="button" class="mvlink" data-sy-off>Turn off sync on this device</button></p>';
       }
       box.innerHTML = '<div class="cbox"><div class="chead"><h2 id="sync-h">Sync my devices</h2><button type="button" class="x" aria-label="Close">&times;</button></div>' +
@@ -673,6 +701,25 @@
         "<p>Stays on each device: photos, map and device settings, offline maps, and the hidden areas.</p>" +
         "<p>Your data is locked with AES-256-GCM before it leaves the device, using a key made from the sync code, and passed through free public Nostr relays. The relays see scrambled data, its size, when it changes and the device's internet address, but cannot read or change it. The relays promise nothing, so keep a backup with Move to another device.</p></details></div>";
     }
+    /* signed in to OSAP: keep the code on the account, locked with the password, so signing in on a new device turns sync on
+       there by itself (assets/osap-tier.js syncSave; owner 2026-12-21) */
+    function acctHtml() {
+      var T = W.OSAP_TIER;
+      if (!T || !T.syncSave || !T.signedIn || !T.signedIn()) return "";
+      return '<details class="mvnote" data-sy-acct' + (UI.acct ? " open" : "") + '><summary>Turn sync on by itself when you sign in on a new device</summary>' +
+        "<p>Your OSAP account keeps a copy of this code, locked with your password, which only your password opens; OSAP's servers cannot read it. Signing in with your password on a new device then turns sync on there and brings your saved work before the map opens. After a password reset, save it here again.</p>" +
+        '<form data-sy-acctf><label class="mvf">Your OSAP password<input type="password" name="pw" autocomplete="current-password" required style="text-transform:none;letter-spacing:0"></label>' +
+        '<div class="mvbtns"><button type="submit" class="refresh"' + (UI.acctBusy ? " disabled" : "") + '>Save to my account</button><button type="button" data-sy-forget' + (UI.acctBusy ? " disabled" : "") + '>Remove it from my account</button></div></form>' +
+        (UI.acctMsg ? '<p class="mvmsg" role="status">' + esc(UI.acctMsg) + "</p>" : "") + "</details>";
+    }
+    function acctSay(t) { UI.acctBusy = false; UI.acct = true; UI.acctMsg = t; render(); }
+    box.addEventListener("submit", function (e) {
+      var f = e.target.closest && e.target.closest("[data-sy-acctf]"); if (!f) return;
+      e.preventDefault();
+      if (UI.acctBusy || !W.OSAP_TIER) return;
+      var pw = f.pw.value; UI.acctBusy = true; UI.acct = true; UI.acctMsg = "Saving…"; render();
+      W.OSAP_TIER.syncSave(pw).then(function () { acctSay("Saved. Sign in with your password on a new device and sync turns on there by itself."); }, function (err) { acctSay(String(err && err.message || err)); });
+    });
     function say(t) { UI.msg = t; render(); }
     function copy(t) { if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(function () { toast("Sync code copied"); }, function () {}); }
     box.addEventListener("click", function (e) {
@@ -689,6 +736,11 @@
       }
       if (t.closest("[data-sy-copy]")) { var cc = UI.made || (cfg() && cfg().code); if (cc) copy(showCode(cc)); return; }
       if (t.closest("[data-sy-show]")) { UI.show = !UI.show; render(); return; }
+      if (t.closest("[data-sy-forget]") && !UI.acctBusy && W.OSAP_TIER && W.OSAP_TIER.syncForget) {
+        UI.acctBusy = true; UI.acct = true; UI.acctMsg = "Removing…"; render();
+        W.OSAP_TIER.syncForget().then(function () { acctSay("Removed. Your account no longer keeps the code; this device still syncs."); }, function (err) { acctSay(String(err && err.message || err)); });
+        return;
+      }
       if (t.closest("[data-sy-now]")) { syncNow("button"); return; }
       if (t.closest("[data-sy-off]")) {
         if (!confirm("Turn off sync on this device? What is saved here stays. To sync again, type the code from your other device.")) return;
@@ -723,6 +775,7 @@
     } catch (e) {}
 
     W.OSAP_SYNC = { open: openP, close: closeP, now: syncNow, status: function () { return { on: !!cfg(), busy: !!busy, last: last, pending: pending() }; }, pair: pair, start: start, off: off, core: core };
+    joinFirst();
     start();
   }
 

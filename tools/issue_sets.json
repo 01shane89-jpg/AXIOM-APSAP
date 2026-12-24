@@ -1,0 +1,59 @@
+{
+  "schema": "osap-issue-sets/1",
+  "note": "Issue data sets: a country's researched layer on one named problem that keeps itself current between research passes (docs/LAYER-FEED.md, owner 23 Dec 2026). tools/refresh_layerfeed.mjs reads the news pool on every news refresh and files matching headlines under that layer as 'Reported, not yet checked'. They never count and never clear the layer's STALE mark. Adding a country or an issue is one entry here and one row in tools/health.json. Fields: id, cc (the country the layer opens in), layer, name, from (countries whose headlines are read; a scam compound over the border is still this layer's subject), days and max (what is kept), strong (one of these is enough), subject and action (one of each is needed), exclude (rules a headline out), place and elsewhere (optional: a neighbor's headline must name a place in this country; this country's own press counts unless it names somewhere else and no place here), check (headlines the rule must and must not match, and the same for a neighbor's headlines, run before every refresh: a rule that fails its own check stops filing and shows as failed). A word matches at the start of a word, any case; Thai words match anywhere.",
+  "sets": [
+    {
+      "id": "th-scam", "cc": "th", "layer": "scam", "name": "Scam compounds", "from": ["th", "kh", "mm", "la"], "days": 90, "max": 600,
+      "strong": ["scam cent", "scam compound", "scam hub", "scam den", "scam factor", "scam cit", "scam syndicate", "scam park", "scam base", "scam site", "scam industr", "scam operation", "scam enabler", "scam kingpin", "scam worker", "scam traffick", "cyberscam", "cyber scam", "cyber-scam", "fraud factor", "fraud compound", "KK Park", "Shwe Kokko", "Prince Group", "Prince Holding", "Huione", "ศูนย์สแกม", "ฐานสแกมเมอร์", "เคเคปาร์ค"],
+      "subject": ["scam", "online fraud", "call cent", "call-cent", "แก๊งคอลเซ็นเตอร์", "สแกมเมอร์", "สแกม"],
+      "action": ["raid", "rescue", "repatriat", "deport", "sanction", "jail", "sentence", "extradit", "traffick", "bust", "crackdown", "crack down", "flee", "fled", "handed back", "undocumented", "compound", "border", "Myanmar", "Burm", "Cambodia", "Lao", "Myawaddy", "Mae Sot", "Poipet", "Sihanoukville", "Golden Triangle", "Tachileik", "ทลาย", "บุก", "ช่วยเหลือ", "ส่งกลับ", "ชายแดน", "เมียนมา", "กัมพูชา", "ปอยเปต", "เมียวดี"],
+      "exclude": ["passport", "exam ", "exams", "lottery", "school", "scholarship", "love scam", "romance", "gold shop"],
+      "check": {
+        "yes": ["Laos Detains More Than 1,000 Suspects in Bokeo Online Scam Crackdown", "Thai raid foils cross-border cable ruse powering Myanmar scam centre", "ทบ. ลงพื้นที่ชายแดน จ.ตาก พบฐานสแกมเมอร์ แตกทัพจาก ‘เคเคปาร์ค’", "Myanmar court jails 18 Thais for up to 27 years over scams"],
+        "no": ["Prime Minister says he will prosecute local exam fraud", "Rain alert across provinces", "Australian Prime Minister urges government to tackle cyber attacks", "TH-AI passport auction scam"]
+      }
+    },
+    {
+      "id": "kh-scam", "cc": "kh", "layer": "scam", "name": "Scam compounds", "from": ["kh", "mm", "la", "th"], "days": 90, "max": 600,
+      "strong": ["scam cent", "scam compound", "scam hub", "scam den", "scam factor", "scam cit", "scam syndicate", "scam park", "scam base", "scam site", "scam industr", "scam operation", "scam enabler", "scam kingpin", "scam worker", "scam traffick", "cyberscam", "cyber scam", "cyber-scam", "fraud factor", "fraud compound", "ศูนย์สแกม", "ฐานสแกมเมอร์", "Prince Group", "Prince Holding", "Huione"],
+      "subject": ["scam", "online fraud", "cyber fraud", "telecom fraud", "call cent", "call-cent", "แก๊งคอลเซ็นเตอร์", "สแกม"],
+      "action": ["raid", "rescue", "repatriat", "deport", "expel", "sanction", "jail", "sentence", "convict", "extradit", "traffick", "bust", "crackdown", "crack down", "cracks down", "cracked down", "arrest", "detain", "seize", "suppress", "hand over", "hands over", "handed over", "demolish", "freeze", "froze", "compound", "casino", "site", "hotel", "villa", "ทลาย", "บุก", "จับ", "ช่วยเหลือ", "ส่งกลับ", "ส่งตัว"],
+      "exclude": ["passport", "exam ", "exams", "lottery", "school", "scholarship", "love scam", "romance", "gold shop", "Telegram"],
+      "place": ["Cambodia", "Khmer", "Phnom Penh", "Poipet", "Paiwit", "Sihanouk", "Bavet", "Ba Vi", "Bawit", "Svay Rieng", "Koh Kong", "Kandal", "Banteay Meanchey", "Pailin", "Chrey Thom", "O'Smach", "Prince Group", "Prince Holding", "Huione", "กัมพูชา", "ปอยเปต", "สีหนุวิลล์", "เขมร"],
+      "elsewhere": ["Myanmar", "Burm", "KK Park", "Shwe Kokko", "Myawaddy", "Tachileik", "Payathonzu", "Three Pagodas", "Shan State", "Karen State", "Kayin", "Kokang", "Laukkai", "Yangon", "Laos", "Lao ", "Thai", "Bangkok", "Mae Sot", "Chiang", "ไทย", "Vietnam", "Indonesia", "Malaysia", "Philippin", "Singapore"],
+      "check": {
+        "yes": ["Over 1,000 Online Scam Compounds Busted in 17 Months – Cambodian Authorities", "Police arrest 6 suspects in two online fraud sites", "Cambodia expels 46 South Koreans to their home country after arrested for Online Scam"],
+        "no": ["Myanmar sends back 254 Chinese to their homeland but leaves behind 827 Thai Scammers", "How to protect your personal data from 10 scams on Telegram", "Rain alert across provinces"],
+        "neighbor": {"yes": ["193 Thais deported from Cambodia, 18 wanted for scams", "Cambodia revokes licences of 18 casinos linked to Prince Group"], "no": ["Myanmar sentences 18 Thais to 27 years in prison over scams", "Police arrest call-centre gang in Bangkok"]}
+      }
+    },
+    {
+      "id": "mm-scam", "cc": "mm", "layer": "scam", "name": "Scam compounds", "from": ["mm", "kh", "la", "th"], "days": 90, "max": 600,
+      "strong": ["scam cent", "scam compound", "scam hub", "scam den", "scam factor", "scam cit", "scam syndicate", "scam park", "scam base", "scam site", "scam industr", "scam operation", "scam enabler", "scam kingpin", "scam worker", "scam traffick", "cyberscam", "cyber scam", "cyber-scam", "fraud factor", "fraud compound", "ศูนย์สแกม", "ฐานสแกมเมอร์", "KK Park", "Shwe Kokko"],
+      "subject": ["scam", "online fraud", "cyber fraud", "telecom fraud", "call cent", "call-cent", "แก๊งคอลเซ็นเตอร์", "สแกม"],
+      "action": ["raid", "rescue", "repatriat", "deport", "expel", "sanction", "jail", "sentence", "convict", "extradit", "traffick", "bust", "crackdown", "crack down", "cracks down", "cracked down", "arrest", "detain", "seize", "suppress", "hand over", "hands over", "handed over", "demolish", "freeze", "froze", "compound", "casino", "site", "hotel", "villa", "ทลาย", "บุก", "จับ", "ช่วยเหลือ", "ส่งกลับ", "ส่งตัว"],
+      "exclude": ["passport", "exam ", "exams", "lottery", "school", "scholarship", "love scam", "romance", "gold shop", "Telegram"],
+      "place": ["Myanmar", "Burm", "KK Park", "Shwe Kokko", "Myawaddy", "Tachileik", "Payathonzu", "Three Pagodas", "Shan State", "Karen State", "Kayin", "Kokang", "Laukkai", "Yangon", "Mandalay", "PyinOoLwin", "Pyin Oo Lwin", "Lashio", "Muse ", "Wa State", "DKBA", "เมียนมา", "พม่า", "เคเคปาร์ค", "เมียวดี", "ท่าขี้เหล็ก", "ชเวโก๊กโก่", "พญาตองซู"],
+      "elsewhere": ["Cambodia", "Laos", "Lao ", "Thai", "Bangkok", "Mae Sot", "Chiang", "ไทย", "Vietnam", "Indonesia", "Malaysia", "Philippin", "Singapore"],
+      "check": {
+        "yes": ["Over 100 Chinese Nationals Arrested in Shan State Online Scam Raid", "50 illegal buildings remain to be demolished in Shwe Kokko’s second zone", "2 More Chinese Scam Syndicates Raided on Military-Linked Land in Yangon"],
+        "no": ["Lured into an online scam network, an African man spent almost a year in Cambodia trying to go home", "Myanmar Foreign Minister thanks Laos for its support"],
+        "neighbor": {"yes": ["Internet Cable Found Running to Myanmar Scam Compound", "ทบ. ลงพื้นที่ชายแดน จ.ตาก พบฐานสแกมเมอร์ แตกทัพจาก ‘เคเคปาร์ค’"], "no": ["Laos arrests 40 Thai Scammers", "Cambodia Police arrest 20 foreigners for online scams in Phnom Penh"]}
+      }
+    },
+    {
+      "id": "la-scam", "cc": "la", "layer": "scam", "name": "Scam compounds", "from": ["la", "kh", "mm", "th"], "days": 90, "max": 600,
+      "strong": ["scam cent", "scam compound", "scam hub", "scam den", "scam factor", "scam cit", "scam syndicate", "scam park", "scam base", "scam site", "scam industr", "scam operation", "scam enabler", "scam kingpin", "scam worker", "scam traffick", "cyberscam", "cyber scam", "cyber-scam", "fraud factor", "fraud compound", "ศูนย์สแกม", "ฐานสแกมเมอร์", "Kings Romans"],
+      "subject": ["scam", "online fraud", "cyber fraud", "telecom fraud", "call cent", "call-cent", "แก๊งคอลเซ็นเตอร์", "สแกม"],
+      "action": ["raid", "rescue", "repatriat", "deport", "expel", "sanction", "jail", "sentence", "convict", "extradit", "traffick", "bust", "crackdown", "crack down", "cracks down", "cracked down", "arrest", "detain", "seize", "suppress", "hand over", "hands over", "handed over", "demolish", "freeze", "froze", "compound", "casino", "site", "hotel", "villa", "ทลาย", "บุก", "จับ", "ช่วยเหลือ", "ส่งกลับ", "ส่งตัว"],
+      "exclude": ["passport", "exam ", "exams", "lottery", "school", "scholarship", "love scam", "romance", "gold shop", "Telegram"],
+      "place": ["Laos", "Lao ", "Vientiane", "Bokeo", "Golden Triangle", "Kings Romans", "Boten", "Champasak", "Savannakhet", "Tonpheung", "ลาว", "เวียงจันทน์", "บ่อแก้ว", "สามเหลี่ยมทองคำ"],
+      "elsewhere": ["Cambodia", "Myanmar", "Burm", "Thai", "Bangkok", "Mae Sot", "Chiang", "ไทย", "Vietnam", "Indonesia", "Malaysia", "Philippin", "Singapore"],
+      "check": {
+        "yes": ["Laos Detains More Than 1,000 Suspects in Bokeo Online Scam Crackdown", "Police Raid Scam Hub in Vientiane, Arrest 27 Foreign Nationals"],
+        "no": ["Laos roundup: hydropower plant opens", "US anti-scam bill could raise pressure on Cambodia over scam compounds"],
+        "neighbor": {"yes": ["Laos arrests 40 Thai Scammers", "27 Thai Scammers Arrested in Laos, Nearly 900 Others In Jail in Myanmar"], "no": ["28 Filipinos freed from alleged scam operation in Laoag; 4 Chinese nationals nabbed", "Myanmar sentences 18 Thais to 27 years in prison over scams"]}
+      }
+    }
+  ]
+}

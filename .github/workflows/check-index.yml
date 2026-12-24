@@ -127,6 +127,10 @@ jobs:
       - run: node tests/figmove.test.mjs
       # The paper behind the headline: official records and research proposed beside a ledger, machine proposals, never findings (tools/papers_lib.mjs, rules paper-v1)
       - run: node tests/papers.test.mjs
+      # Follow it to the source: official documents searched and read beside a claim, SSRF guard, plan check (tools/source_docs_lib.mjs, rules srcdoc-v1)
+      - run: node tests/source_docs.test.mjs
+      # Follow the trail: what every report says about who else carried it, and that every list of reports carries the button (assets/osap-followtrail.js)
+      - run: node tests/followtrail.test.mjs
       # Claims and incident records: the incident registry (tools/incident_registry_lib.mjs, incidents-v1), machine proposals between claims and
       # records (assets/osap-incident-match.js, imatch-v1) and the analyst's owner-only link decisions (tools/claim_link_lib.mjs)
       - run: node tests/incident_registry.test.mjs
@@ -146,6 +150,9 @@ jobs:
       # long-term news archive (tools/news_archive_lib.mjs, tools/news_archive.mjs, netlify/functions/osap-news-archive.mjs): sealed days
       # never replaced, SHA-256 checked, Full plan only, paid mode and hidden areas, paging, earliest report OSAP holds
       - run: node tests/news_archive.test.mjs
+      # the story behind a shared link, shown without an account (tools/shared_story_lib.mjs, netlify/functions/osap-shared-story.mjs, rules
+      # shared-v1): page and server hashes agree, headline, outlet, date and link only, no non-commercial, hidden, social or locked record
+      - run: node tests/shared_story.test.mjs
       # GDELT article links in the archive (tools/gdelt_lib.mjs, tools/gdelt_archive.mjs): formats, conflict events only, headline from the link, both collections searched, GDELT named, Wayback link
       - run: node tests/gdelt_archive.test.mjs
       # the archive's word index (tools/news_wix_lib.mjs, tools/news_wix.mjs, ?v=2 in netlify/functions/osap-news-archive.mjs): Boolean
@@ -313,6 +320,9 @@ jobs:
       - run: node tests/places_deepsouth.test.mjs
       - run: node tests/places_areas.test.mjs
       - run: node tests/view_reports.test.mjs
+      # automatic layer reports and the self-updating issue data sets (tools/refresh_layerfeed.mjs, tools/issue_sets.json)
+      - run: node tests/layerfeed.test.mjs
+      - run: node tests/issue_sets.test.mjs
       - run: node tests/sat.test.mjs
       # Sentinel-2 band views: band files, view pixels on fixed scales, color ramps, view from a report's words, passes round a report's day
       - run: node tests/satbands.test.mjs
@@ -334,6 +344,8 @@ jobs:
       - run: node tests/ground_retry.test.mjs
       - run: node tests/brief_refresh.test.mjs
       - run: node tests/newimg.test.mjs
+      # no live layer asks NASA for a satellite that has stopped (Terra, Suomi NPP)
+      - run: node tests/gibs_ended.test.mjs
       - run: node tests/whatchanged.test.mjs
       - run: node tests/skyline.test.mjs
       - run: node tests/trailmap.test.mjs

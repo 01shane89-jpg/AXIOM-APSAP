@@ -113,6 +113,8 @@
     ".dlwbtn{all:unset;box-sizing:border-box;display:block;width:100%;cursor:pointer;border-radius:4px;padding:2px 22px 2px 2px;margin:-2px;position:relative}.dlwbtn:hover{background:var(--surface2,rgba(127,127,127,.09))}" +
     ".dlwbtn:focus-visible{outline:2px solid var(--accent,#1f5f99);outline-offset:1px}.dlwarr{position:absolute;right:4px;top:2px;color:var(--accent,#1f5f99);font-weight:700}" +
     ".dlwrep{list-style:none;margin:6px 0 2px;padding:0 0 0 10px;border-left:2px solid var(--line)}.dlwrep li{padding:4px 0;font-size:13px}.dlwrep a{font-weight:600}" +
+    ".dlsrcb{all:unset;box-sizing:border-box;cursor:pointer;display:inline-block;margin:2px 0 0;padding:3px 2px;font-size:12.5px;font-weight:600;color:var(--accent,#1f5f99);border-radius:4px}.dlsrcb:hover{text-decoration:underline}" +
+    ".dlsrcb:focus-visible{outline:2px solid var(--accent,#1f5f99);outline-offset:1px}@media (pointer:coarse){.dlsrcb{padding:10px 8px 10px 2px;min-height:40px}}" +
     ".dlg{font:600 10.5px/1.5 inherit;color:var(--muted);background:none;border:1px solid var(--line);border-radius:999px;padding:0 7px;margin-left:6px;cursor:pointer;vertical-align:1px}" +
     ".dlg.fl{color:var(--ink);border-color:var(--l2,#C2792B);border-width:1.5px}.dlg:focus-visible{outline:2px solid var(--accent,#1f5f99);outline-offset:1px}" +
     "@media (pointer:coarse){.dlg{min-height:24px;padding:2px 9px}}" +
@@ -193,10 +195,23 @@
   }
   var ADV_URL = "https://travel.state.gov/content/travel/en/traveladvisories/traveladvisories.html";
   var GO_HINT = { tab: "Open the conflict tab and its reports", url: "Open the source", brief: "Open the country brief", list: "Show the reports" };
+  /* a key event as one report: its first source, matched to a story by any of its sources' links */
+  function eventFollow(e, d) {
+    var L = (e.refs || []).map(function (n) { return d.refs[n - 1]; }).filter(Boolean), r = L[0]; if (!r || !W.OSAP_FOLLOW) return "";
+    return W.OSAP_FOLLOW.btn({ u: r.url, t: r.title || e.text, s: r.outlet, d: e.when, c: d.cc, l: L.map(function (x) { return x.url; }) });
+  }
   function repRow(r) {
     var u = safeUrl(r.url), meta = esc(r.outlet || r.source || "") + (r.date || r.ts ? " · " + esc(when(r.date || r.ts, true)) : "");
     return "<li>" + (u ? '<a href="' + esc(u) + '" target="_blank" rel="noopener noreferrer">' + esc(r.title) + "</a>" : esc(r.title)) + '<span class="dlmeta">' + meta +
-      (/g/.test(r.flags || "") ? " · official or state media, a claim" : "") + (/m/.test(r.flags || "") ? " · machine translated" : "") + "</span>" + (r.orig && window.OSAP_ORIG ? window.OSAP_ORIG.html(r.orig, "", r.title) : "") + "</li>";
+      (/g/.test(r.flags || "") ? " · official or state media, a claim" : "") + (/m/.test(r.flags || "") ? " · machine translated" : "") + "</span>" + (r.orig && window.OSAP_ORIG ? window.OSAP_ORIG.html(r.orig, "", r.title) : "") + (window.OSAP_FOLLOW ? window.OSAP_FOLLOW.btn({ u: r.url, t: r.title, s: r.outlet || r.source, d: r.date || r.ts, c: r.cc }) : "") + "</li>";
+  }
+  /* a country brief or conflict tab line carries its own sources (tools/daily_lib.mjs briefSrc, tabSrc): the line opens the brief or
+     the tab, and this second button unfolds the reports behind it. Summaries built before 23 Dec 2026 have none and show no button. */
+  function srcOf(w) { return (w.src || []).filter(function (r) { return r && safeUrl(r.url); }); }
+  function srcBtn(w, i) {
+    var n = srcOf(w).length, o = !!openW[i]; if (!n) return "";
+    return '<button type="button" class="dlsrcb" data-dlsrc="' + i + '" aria-expanded="' + o + '">' + (w.from === "conflict" ? n + " recent report" + (n === 1 ? "" : "s") : n + " source" + (n === 1 ? "" : "s")) +
+      ' <span aria-hidden="true">' + (o ? "▾" : "▸") + "</span></button>" + (o ? '<ul class="dlwrep">' + srcOf(w).map(repRow).join("") + "</ul>" : "");
   }
   function watchReports(w, d) {
     var L = (w.refs || []).map(function (n) { return d.refs[n - 1]; }).filter(Boolean), note = "";
@@ -216,10 +231,10 @@
         : f ? '<span class="dlfrom">' + esc(f + extra) + "</span>" : "";
       var wt = w.from === "ai" ? ct(w.text) : w.text;
       var gc = w.from === "ai" ? gChip(w, d, "w" + i) : "";
-      if (!go) return "<li>" + lab + esc(wt) + refs(w.refs, d) + gc + "</li>";
+      if (!go) return "<li>" + lab + esc(wt) + refs(w.refs, d) + gc + srcBtn(w, i) + "</li>";
       return '<li class="dlwgo' + (open ? " open" : "") + '"><button type="button" class="dlwbtn" data-dlw="' + i + '" title="' + GO_HINT[go] + '"' + (go === "list" ? ' aria-expanded="' + !!open + '"' : "") + ">" +
         lab.replace(' tabindex="0"', "") + esc(wt) + '<span class="dlwarr" aria-hidden="true">' + (go === "list" ? (open ? "▾" : "▸") : go === "url" ? "↗" : "›") + "</span></button>" +
-        (go === "list" ? "" : refs(w.refs, d)) + gc + (open ? watchReports(w, d) : "") + "</li>";
+        (go === "list" ? "" : refs(w.refs, d)) + gc + (open ? watchReports(w, d) : "") + (go === "list" ? "" : srcBtn(w, i)) + "</li>";
     }).join("");
   }
   function watchTap(i) {
@@ -264,7 +279,7 @@
     if (kevOpen == null) kevOpen = !!(W.matchMedia && W.matchMedia("(min-width:761px)").matches);
     h += '<div class="dlcols"><div>' + (nev ? '<details class="dlkev"' + (kevOpen ? " open" : "") + '><summary class="dllbl">Key events (' + nev + ")</summary>" : '<p class="dllbl">Key events</p>') + (nev ? '<ul class="dlev">' + d.events.map(function (e) {
       return "<li><b>" + esc(e.text) + "</b>" + refs(e.refs, d) + '<span class="dlmeta">' + (e.where ? esc(e.where) + " · " : "") + (e.n > 1 ? e.n + " outlets: " : "") + esc(e.outlets.join(", ")) + " · " + esc(when(e.when, false)) +
-        (e.claim ? " · state media or official, a claim" : e.some_state ? " · includes state media" : "") + (e.mt ? " · machine translated" : "") + (e.conflict ? " · " + esc(e.conflict) : "") + "</span>" + dgHtml(e, d) + "</li>";
+        (e.claim ? " · state media or official, a claim" : e.some_state ? " · includes state media" : "") + (e.mt ? " · machine translated" : "") + (e.conflict ? " · " + esc(e.conflict) : "") + "</span>" + dgHtml(e, d) + eventFollow(e, d) + "</li>";
     }).join("") + "</ul></details>" : '<p class="dlsub">No analyst-relevant reports in the window.</p>') + "</div>";
     h += '<div><p class="dllbl">What to watch</p><ul class="dlw">' + (watchList(d) || '<li class="dlsub">Nothing flagged.</li>') + "</ul></div></div>";
     h += '<div class="dlfoot"><span>From ' + (b.reports || 0) + " report" + (b.reports === 1 ? "" : "s") + " by " + (b.outlets || 0) + " outlet" + (b.outlets === 1 ? "" : "s") +
@@ -273,8 +288,15 @@
       '<button type="button" class="refresh" data-dlprint>Export PDF</button></div>';
     el.innerHTML = h;
   }
+  /* the styles of this file, print rules included, once. Printing needs them too: Reports > Daily brief (PDF) can run in a visit
+     where Today never opened, and without them the PDF held the map screen instead of the brief (found 2026-12-23) */
+  function style() {
+    if (D.getElementById("dl-css")) return;
+    var st = D.createElement("style"); st.id = "dl-css"; st.textContent = CSS; D.head.appendChild(st);
+  }
   function printIt() {
     var d = day(); if (!d) return;
+    style();
     var p = D.getElementById("dl-print"); if (!p) { p = D.createElement("div"); p.id = "dl-print"; D.body.appendChild(p); }
     var ai = d.method === "ai", b = d.basis || {};
     var cite = function (rs) { return (rs || []).length ? " [" + rs.join("][") + "]" : ""; };
@@ -286,7 +308,8 @@
       "<h2>Key events</h2><ol>" + (d.events || []).map(function (e) { return "<li><b>" + esc(e.text) + "</b>" + cite(e.refs) + '<div class="pm">' + (e.where ? esc(e.where) + " · " : "") + esc(e.outlets.join(", ")) + " · " + esc(when(e.when)) + (e.claim ? " · state media or official, a claim" : e.some_state ? " · includes state media" : "") + (e.mt ? " · machine translated" : "") + "</div>" +
         (function (x) { return x ? '<div class="dg">(AI generated digest of [' + x.n + "], draft, not analyst-approved) " + esc(x.g.what) + (x.g.where ? " (" + esc(x.g.where) + ")" : "") + "</div>" : ""; })(digestOf(e, d)) + "</li>"; }).join("") + "</ol>" +
       "<h2>What to watch</h2><ul>" + (d.ai_watch || []).map(function (w) { return "<li>(AI generated) " + esc(ct(w.text)) + cite(w.refs) + gp(w) + "</li>"; }).join("") +
-      (d.watch || []).filter(function (w) { return briefOk(w, d); }).map(function (w) { return "<li>" + esc((FROM[w.from] ? FROM[w.from] + (w.from === "brief" && w.asof ? " of " + w.asof + ", AI draft" : "") + ": " : "") + w.text) + cite(w.refs) + "</li>"; }).join("") + "</ul>" +
+      (d.watch || []).filter(function (w) { return briefOk(w, d); }).map(function (w) { return "<li>" + esc((FROM[w.from] ? FROM[w.from] + (w.from === "brief" && w.asof ? " of " + w.asof + ", AI draft" : "") + ": " : "") + w.text) + cite(w.refs) +
+        srcOf(w).map(function (r) { return '<div class="pm">' + (w.from === "conflict" ? "Recent report: " : "Source: ") + esc(r.outlet) + (r.date ? ", " + esc(when(r.date)) : "") + ": " + esc(r.title) + (/g/.test(r.flags || "") ? " (official or state media: a claim)" : "") + (/m/.test(r.flags || "") ? " (machine translated)" : "") + " · " + esc(r.url) + "</div>"; }).join("") + "</li>"; }).join("") + "</ul>" +
       "<h2>Sources</h2><ol>" + d.refs.map(function (r) { return '<li class="pm">' + esc(r.outlet) + ", " + esc(when(r.date)) + ": " + esc(r.title) + (/g/.test(r.flags || "") ? " (official or state media: a claim)" : "") + (/m/.test(r.flags || "") ? " (machine translated)" : "") + " · " + esc(r.url) + "</li>"; }).join("") + "</ol>" +
       '<p class="pm">From ' + (b.reports || 0) + " reports by " + (b.outlets || 0) + " outlets. Situational awareness only: reports are the sources' claims and are not verified; statements by any government, including figures, are its claims. " +
       ((d.gaps || []).length ? "Gaps: " + esc(d.gaps.join(" ")) + " " : "") + "SHA-256 " + esc(d.fp || "") + "</p>";
@@ -321,11 +344,13 @@
   function mount(box, cc, name) {
     if (CC && CC !== cc) { state = 0; sel = 0; fresh = 0; }
     el = box; CC = cc; NAME = name || cc; el.classList.add("tddaily"); el.hidden = true;
-    if (!D.getElementById("dl-css")) { var st = D.createElement("style"); st.id = "dl-css"; st.textContent = CSS; D.head.appendChild(st); }
+    style();
     el.addEventListener("click", function (e) {
       var t = e.target.closest && e.target.closest("[data-dlprint]"); if (t) { e.preventDefault(); printIt(); return; }
       if (e.target.closest && e.target.closest("[data-dlfresh]")) { e.preventDefault(); fresh = 0; loadFresh(); return; }
       var gb = e.target.closest && e.target.closest("[data-dlg]"); if (gb) { e.preventDefault(); var k = gb.getAttribute("data-dlg"); openG[k] = !openG[k]; render(); var nb = el.querySelector('[data-dlg="' + k + '"]'); if (nb) nb.focus(); return; }
+      var sb = e.target.closest && e.target.closest("[data-dlsrc]");
+      if (sb) { e.preventDefault(); var si = +sb.getAttribute("data-dlsrc"); openW[si] = !openW[si]; render(); var sn = el && el.querySelector('[data-dlsrc="' + si + '"]'); if (sn) sn.focus(); return; }
       var g = e.target.closest && e.target.closest("[data-dlw]"); if (g && !(e.target.closest("a, .aitag") && e.target !== g)) { e.preventDefault(); watchTap(+g.getAttribute("data-dlw")); }
     });
     el.addEventListener("toggle", function (e) { if (e.target.classList && e.target.classList.contains("dlkev")) kevOpen = e.target.open; }, true);

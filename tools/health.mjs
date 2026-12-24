@@ -12,7 +12,7 @@
 import { readPaid } from "./tier_read.mjs";
 import fs from "node:fs";
 import vm from "node:vm";
-import { stampOf, sourcesOf, countOf, freshSources, regionZeros, behindOf, evaluate, decide, lastAnnounced, fpTag, updateSeen, quietSources, cronsOf, jobLimitMin, jobLimitFor, cronGapMin, lateJobs, jobStarted, askRunning, stepOutcomes } from "./health_lib.mjs";
+import { gibsLastDay, stampOf, sourcesOf, countOf, freshSources, newestOf, regionZeros, behindOf, evaluate, decide, lastAnnounced, fpTag, updateSeen, quietSources, cronsOf, jobLimitMin, jobLimitFor, cronGapMin, lateJobs, jobStarted, askRunning, stepOutcomes } from "./health_lib.mjs";
 
 const cfg = JSON.parse(fs.readFileSync(new URL("./health.json", import.meta.url), "utf8"));
 const SITE = (process.env.HEALTH_SITE || cfg.site).replace(/\/?$/, "/");
@@ -23,6 +23,21 @@ const NTFY = "https://ntfy.sh/";
 // raw.githubusercontent.com) carry a "url" in tools/health.json instead of a "file": their time stamp is read from there.
 async function remoteText(f) {
   try { const r = await get(f.url + (f.url.includes("?") ? "&" : "?") + "t=" + Date.now(), 20000); return r.ok ? await r.text() : null; } catch (e) { return null; }
+}
+
+// NASA map layers the app's readers load straight from NASA (tools/health.json "gibs": the layer's name, "level": its zoom set, 9 unless given). No job of ours touches
+// them, so nothing noticed when NASA ended the MODIS flood map on 16 Dec 2026 and the layer sat blank for a week. The stamp is
+// the start of the newest day NASA lists; when NASA does not answer, the last reading is kept and ages past the limit by itself.
+async function gibsStamp(f, prev) {
+  const day = (k) => new Date(Date.now() - k * 864e5).toISOString().slice(0, 10);
+  const base = process.env.HEALTH_GIBS || "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/1.0.0/";
+  try {
+    const r = await get(`${base}${f.gibs}/default/GoogleMapsCompatible_Level${f.level || 9}/all/${day(30)}--${day(0)}.xml`, 20000);
+    const last = r.ok ? gibsLastDay(await r.text()) : null;
+    if (last) return last + "T00:00:00.000Z";
+  } catch (e) {}
+  const old = ((prev && prev.feeds) || []).find((x) => x.id === f.id);
+  return (old && old.asof) || null;
 }
 
 // every scheduled workflow's last successful run on main (tools/health_lib.mjs lateJobs); asked at most hourly, else the last
@@ -103,8 +118,12 @@ function eachBehind(f, codes) {
 
 async function build() {
   const feeds = [], srcLists = [];
+  let prevHealth = null; try { prevHealth = JSON.parse(fs.readFileSync("data/live/health.json", "utf8")); } catch (e) {}
+  // all NASA layers are asked at once, so a silent NASA costs one time limit, not one per layer
+  const gibs = Object.fromEntries(cfg.feeds.filter((f) => f.gibs).map((f) => [f.id, gibsStamp(f, prevHealth)]));
   for (const f of cfg.feeds) {
     const row = { id: f.id, name: f.name, key: !!f.key, maxMin: f.maxMin || cfg.defaultMaxMin, asof: null };
+    if (f.gibs) { row.asof = await gibs[f.id]; feeds.push(row); continue; }
     if (f.url) { const t = await remoteText(f); row.asof = t ? stampOf(t, f.stamp || "asof") : null; feeds.push(row); continue; }
     let text = null;
     try { text = fs.readFileSync(f.file, "utf8"); } catch (e) {}
@@ -120,6 +139,7 @@ async function build() {
         for (const k of ["sources", "feeds"]) { let v = obj && obj[k]; if (v && !Array.isArray(v) && typeof v === "object") v = Object.values(v); if (Array.isArray(v)) { srcLists.push({ feed: f.id, sources: v }); break; } }
         if (f.count) { const n = countOf(obj, f.count); if (n != null) { row.n = n; row.minItems = f.minItems || 1; } }
         if (f.fresh) { const c = freshSources(obj, Date.parse(row.asof), f.fresh.hours); if (c != null) { row.fresh = c; row.freshMin = f.fresh.min; row.freshHours = f.fresh.hours; } }
+        if (f.newest) { const d = newestOf(obj, f.count, f.newest.field); if (d) { row.newest = d; row.newestDays = f.newest.days; } }
         if (f.each && obj && obj[f.each.list]) row.behind = eachBehind(f, Object.keys(obj[f.each.list]));
         if (f.regions) {
           const ser = String(f.regions.series).split(".").reduce((v, k) => (v == null ? v : v[k]), obj);
@@ -137,7 +157,6 @@ async function build() {
   const up = updateSeen(seen, srcLists, today);
   if (up.changed) { fs.mkdirSync("data/live", { recursive: true }); fs.writeFileSync(SEEN, JSON.stringify({ about: "tools/health.mjs: per source, first listed, last listed, last ok answer, last day with items", seen: up.seen }) + "\n"); }
   const quiet = quietSources(up.seen, today);
-  let prevHealth = null; try { prevHealth = JSON.parse(fs.readFileSync("data/live/health.json", "utf8")); } catch (e) {}
   const jb = await jobs(prevHealth && prevHealth.jobs);
   const asof = new Date().toISOString().slice(0, 19) + "Z";
   const steps = stepOutcomes(prevHealth && prevHealth.steps, process.env.STEP_OUTCOMES, asof, run);
