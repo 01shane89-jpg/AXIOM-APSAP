@@ -1,4 +1,4 @@
-window.OSAP_BILLS_IX={"asof":"2026-12-23 22:49Z","congress":119,"rows":[
+window.OSAP_BILLS_IX={"asof":"2026-12-24 00:51Z","congress":119,"rows":[
 ["hr1","H.R. 1","An act to provide for reconciliation pursuant to title II of H. Con. Res. 14.","One Big Beautiful Bill Act","law","2025-07-04","Became Public Law No: 119-21."],
 ["hr2","H.R. 2","Reserved for the Speaker.","","intro","2025-01-03",""],
 ["hr3","H.R. 3","Reserved for the Speaker.","","intro","2025-01-03",""],
@@ -7265,7 +7265,7 @@ window.OSAP_BILLS_IX={"asof":"2026-12-23 22:49Z","congress":119,"rows":[
 ["hr7270","H.R. 7270","Stop Identity Fraud and Identity Theft Act of 2026","","committee","2026-01-27","Referred to the Committee on Oversight and Government Reform, and in addition to the Committees on Financial Services, and Energy and Commerce, for a period to…"],
 ["hr7271","H.R. 7271","Evan Anzoo Memorial Act","","committee","2026-01-27","Referred to the House Committee on Foreign Affairs."],
 ["hr7272","H.R. 7272","Pipeline Cybersecurity Preparedness Act","","committee","2026-01-27","Forwarded by Subcommittee to Full Committee by Voice Vote."],
-["hr7273","H.R. 7273","NASA Authorization Act","","passed-both","2026-12-18","Passed Senate without amendment by Unanimous Consent."],
+["hr7273","H.R. 7273","NASA Authorization Act","","president","2026-12-22","Presented to President."],
 ["hr7274","H.R. 7274","Federal Acquisition Security Council Improvement Act of 2026","","committee","2026-01-30","Ordered to be Reported (Amended) by the Yeas and Nays: 40 - 1."],
 ["hr7275","H.R. 7275","Aviation Weather Safety Improvement Act","","committee","2026-01-30","Referred to the Subcommittee on Aviation."],
 ["hr7276","H.R. 7276","To impose a 30 percent duty on sheep products and lamb products from Australia or New Zealand.","","committee","2026-01-30","Referred to the House Committee on Ways and Means."],
