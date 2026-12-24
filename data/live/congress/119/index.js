@@ -1,4 +1,4 @@
-window.OSAP_BILLS_IX={"asof":"2026-12-24 14:40Z","congress":119,"rows":[
+window.OSAP_BILLS_IX={"asof":"2026-12-24 16:48Z","congress":119,"rows":[
 ["hr1","H.R. 1","An act to provide for reconciliation pursuant to title II of H. Con. Res. 14.","One Big Beautiful Bill Act","law","2025-07-04","Became Public Law No: 119-21."],
 ["hr2","H.R. 2","Reserved for the Speaker.","","intro","2025-01-03",""],
 ["hr3","H.R. 3","Reserved for the Speaker.","","intro","2025-01-03",""],
@@ -11880,7 +11880,7 @@ window.OSAP_BILLS_IX={"asof":"2026-12-24 14:40Z","congress":119,"rows":[
 ["s274","S. 274","Next of Kin Collections Protection Act of 2025","","intro","2025-01-28","Read twice and referred to the Committee on Veterans' Affairs."],
 ["s275","S. 275","Veterans’ Assuring Critical Care Expansions to Support Servicemembers (ACCESS) Act of 2025","","reported","2025-01-28","Committee on Veterans' Affairs. Ordered to be reported with an amendment in the nature of a substitute favorably."],
 ["s276","S. 276","Personalized Care Act of 2025","","intro","2025-01-28","Read twice and referred to the Committee on Finance."],
-["s277","S. 277","A bill to release a Federal reversionary interest and convey mineral interests in Chester County, Tennessee, and for other purposes.","","passed-both","2026-12-21","Motion to reconsider laid on the table Agreed to without objection."],
+["s277","S. 277","A bill to release a Federal reversionary interest and convey mineral interests in Chester County, Tennessee, and for other purposes.","","president","2026-12-22","Presented to President."],
 ["s278","S. 278","Kids Off Social Media Act","","reported","2025-06-30","Placed on Senate Legislative Calendar under General Orders. Calendar No. 108."],
 ["s279","S. 279","Tim’s Act","","intro","2025-01-28","Read twice and referred to the Committee on Homeland Security and Governmental Affairs."],
 ["s280","S. 280","Global Health, Empowerment and Rights Act","","intro","2025-01-28","Read twice and referred to the Committee on Foreign Relations."],
@@ -13117,7 +13117,7 @@ window.OSAP_BILLS_IX={"asof":"2026-12-24 14:40Z","congress":119,"rows":[
 ["s1511","S. 1511","Affordable Housing Bond Enhancement Act","","intro","2025-04-29","Committee on Banking, Housing, and Urban Affairs. Hearings held."],
 ["s1512","S. 1512","Protecting Military Servicemembers Data from Foreign Adversaries Act of 2025","","intro","2025-04-29","Read twice and referred to the Committee on Commerce, Science, and Transportation."],
 ["s1513","S. 1513","Lower Elwha Klallam Tribe Project Lands Restoration Act","","reported","2026-09-14","Placed on Senate Legislative Calendar under General Orders. Calendar No. 554."],
-["s1514","S. 1514","Quinault Indian Nation Land Transfer Act","","passed-both","2026-12-21","Motion to reconsider laid on the table Agreed to without objection."],
+["s1514","S. 1514","Quinault Indian Nation Land Transfer Act","","president","2026-12-22","Presented to President."],
 ["s1515","S. 1515","Affordable Housing Credit Improvement Act of 2025","","intro","2025-04-29","Read twice and referred to the Committee on Finance."],
 ["s1516","S. 1516","Cahokia Mounds Mississippian Culture Study Act","","reported","2026-07-23","Placed on Senate Legislative Calendar under General Orders. Calendar No. 478."],
 ["s1517","S. 1517","BE GONE Act","","intro","2025-04-29","Read twice and referred to the Committee on the Judiciary."],
