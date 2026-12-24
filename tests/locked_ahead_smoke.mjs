@@ -1,6 +1,6 @@
 // Headless check of how the page asks for the owner-only app files (index.html OSAP_LOCKED_TAG and LOCKED_AHEAD, 24 Dec 2026).
 // Each written tag used to hold the page up until its own file came, one after another, so the owner's header (the gear,
-// Reports, the account) came seconds late. Now all of them are asked for together at the start and each tag takes the copy on
+// Reports, the account) came seconds late. Now the first tag asks for all the others together and each tag takes the copy on
 // its way. With stand-in files (no owner-only code is read or run here), sent with the server's own headers:
 //   - the owner: the files are asked for together and all run in page order while the page is still being read;
 //   - an account without access: each is asked about once, together, and none runs;
