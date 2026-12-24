@@ -38,6 +38,8 @@ jobs:
       # paid plans (TIER_SEALED in tools/tiers.mjs): their files must be sealed for the tier key, never plain, in the public repository
       - run: node tests/seal_tier.test.mjs
       - run: node tests/tier_read.test.mjs
+      # the jobs that read the claim trails and ledgers, once those are sealed: same output with the key, a stop without it
+      - run: node tests/trails_sealed.test.mjs
       # a folder newly added to TIER_SEALED may still be all plain: the next job that commits seals it (a pull request with the sealed
       # files would conflict with the jobs that rewrite them all day). Once one file is sealed, all must be; tier-key-check.yml
       # checks main every 6 hours without that allowance
@@ -181,6 +183,9 @@ jobs:
       - run: node tests/team_watches.test.mjs
       # team claim watch (tools/claim_watch_lib.mjs, rules cwatch-v1): first look noted only, each change told once, no verdict words
       - run: node tests/claim_watch.test.mjs
+        env:
+          # reads one real claim ledger, also once they are sealed (tools/seal_tier.mjs)
+          OSAP_TIER_KEY: ${{ secrets.OSAP_TIER_KEY }}
       # team activity log (tools/team_activity.mjs): admins only, all three sources, call signs not emails, safe CSV
       - run: node tests/team_activity.test.mjs
       # user support for the owner and support staff (tools/support.mjs, netlify/functions/osap-admin.mjs): roles, privacy,
@@ -539,9 +544,9 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
-      # the page tests read the real daily summaries, which are sealed in the repository (tools/seal_tier.mjs). Opened only in this
+      # the page tests read the real daily summaries, claim trails and ledgers, which are (or will be) sealed in the repository (tools/seal_tier.mjs). Opened only in this
       # runner's copy; without the secret (a fork's pull request) they stay sealed and the tests that read them fail
-      - run: node tools/seal_tier.mjs --open data/live/daily
+      - run: node tools/seal_tier.mjs --open data/live/daily data/live/threads data/live/ledger
         env:
           OSAP_TIER_KEY: ${{ secrets.OSAP_TIER_KEY }}
       - run: npm install --no-save --no-audit --no-fund playwright@1
@@ -591,9 +596,9 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
-      # the page tests read the real daily summaries, which are sealed in the repository (tools/seal_tier.mjs). Opened only in this
+      # the page tests read the real daily summaries, claim trails and ledgers, which are (or will be) sealed in the repository (tools/seal_tier.mjs). Opened only in this
       # runner's copy; without the secret (a fork's pull request) they stay sealed and the tests that read them fail
-      - run: node tools/seal_tier.mjs --open data/live/daily
+      - run: node tools/seal_tier.mjs --open data/live/daily data/live/threads data/live/ledger
         env:
           OSAP_TIER_KEY: ${{ secrets.OSAP_TIER_KEY }}
       - run: npm install --no-save --no-audit --no-fund playwright@1
