@@ -17,19 +17,25 @@ import { compileRelevance, relevance } from "./topics_lib.mjs";
 import { eligible } from "./sensor_lib.mjs";
 import { COMMERCIAL } from "./nc_strip.mjs";
 import { voices } from "./voices_lib.mjs";
+import { readPaid, unreadable } from "./tier_read.mjs";
 
 const IX = process.env.LEDGER_IX || "data/live/news-index", TH = process.env.LEDGER_THREADS || "data/live/threads";
 const OUT = process.env.LEDGER_OUT || "data/live/ledger", STATE = OUT.replace(/\/?$/, "") + "-state.json";
 const END = process.env.LEDGER_END ? Date.parse(process.env.LEDGER_END) : Date.now();
 const stamp = new Date(END).toISOString().slice(0, 16).replace("T", " ") + "Z";
 const HEAD = /^(?:window\.\w+=window\.\w+\|\|\{\};)?window\.\w+(?:\["[^"]+"\])?=/;
-const readJs = (f) => { const t = fs.readFileSync(f, "utf8"); return JSON.parse(t.slice(t.match(HEAD)[0].length).trim().replace(/;$/, "")); };
+const readJs = (f) => { const t = readPaid(f); return JSON.parse(t.slice(t.match(HEAD)[0].length).trim().replace(/;$/, "")); };
 const ms = (d) => Date.parse(String(d || "").slice(0, 16) + "Z");
 const t0 = Date.now();
 const METHOD = "A ledger follows one disputed story (reports that give different figures, or headlines that deny or dispute it) for up to " + DAYS +
   " days of the headlines OSAP reads, past the 72 hours of Go deeper. A headline joins when it shares the story's distinctive words, the same rule as Go deeper, and reports after more than 3 days of silence are left out as likely another event. " +
   "Officials' lines are matched by their words (says, ministry, spokesperson ...) and are their claims. \"Deny or dispute\" is a fixed word match, figures are read from headlines by fixed rules, and strike reports come from the conflict tabs. " +
   "All of it is machine word matching, not AI and not an analyst: a report can be missed or wrongly joined, and an event that repeats (daily strikes on one city) can join reports of separate days. OSAP does not rate claims true or false.";
+
+// Story files sealed for the paid plans (tools/seal_tier.mjs) that this step cannot open would read as no stories, and the ledgers
+// would lose reports or be removed, so it stops here and changes nothing.
+const shut = unreadable(TH);
+if (shut.length) { console.error(`ledger: ${shut.length} story files are sealed and this step cannot open them (is OSAP_TIER_KEY set?); nothing changed`); process.exit(1); }
 
 // 1. the stories to follow: the seeds kept from earlier runs, and every qualifying thread now in the window
 let state = { seeds: [] };

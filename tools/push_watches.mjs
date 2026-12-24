@@ -25,6 +25,7 @@ import { createRequire } from "node:module";
 import { fetchList, actionsToken, WEBPUSH_API, LIVE, appLink, missedFor, silentZero } from "./push_lib.mjs";
 import { rulesForPage } from "./tiers.mjs";
 import * as BRIEF from "./push_brief.mjs";
+import { readPaid } from "./tier_read.mjs";
 import { isFlash, upgradeOf, wanted, lagMin, median } from "./flash_lib.mjs";
 import { findLedger, changes, remember, compose, ledgerAgeH, claimSilent, LEDGER_STALE_H, RULES as CWATCH } from "./claim_watch_lib.mjs";
 
@@ -293,7 +294,7 @@ const ledgerFiles = {};
 function ledgerFile(cc) {
   if (cc in ledgerFiles) return ledgerFiles[cc];
   let f;
-  try { const t = fs.readFileSync(`data/live/ledger/${cc}.js`, "utf8"); f = JSON.parse(t.slice(t.indexOf("=") + 1).trim().replace(/;\s*$/, "")); } catch (e) { f = undefined; }
+  try { const t = readPaid(`data/live/ledger/${cc}.js`); f = JSON.parse(t.slice(t.indexOf("=") + 1).trim().replace(/;\s*$/, "")); } catch (e) { f = undefined; }
   return (ledgerFiles[cc] = f && Array.isArray(f.ledgers) ? f : undefined);
 }
 function ledgerLink(cc, id) { return LIVE + "?ldopen=" + encodeURIComponent(cc + ":" + id) + "#" + (cc === "th" ? "" : cc + "/") + "timeline"; }

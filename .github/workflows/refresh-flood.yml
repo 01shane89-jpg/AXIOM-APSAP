@@ -221,6 +221,9 @@ jobs:
       - name: Build the claim ledgers
         if: ${{ (!inputs.only && inputs.lane != 'fast') || inputs.only == 'news' || inputs.only == 'topics' }}
         timeout-minutes: 4
+        env:
+          # opens the claim trails and ledgers once they are sealed (tools/seal_tier.mjs); unset, plain files read as before
+          OSAP_TIER_KEY: ${{ secrets.OSAP_TIER_KEY }}
         run: node tools/claim_ledger.mjs
         continue-on-error: true
       # How first numbers move (tools/figmove.mjs, rules figmove-v1): OSAP's own record of how each story's first death toll,
@@ -230,6 +233,9 @@ jobs:
       - name: Count how first numbers move
         if: ${{ (!inputs.only && inputs.lane != 'fast') || inputs.only == 'news' || inputs.only == 'topics' }}
         timeout-minutes: 2
+        env:
+          # opens the claim trails and ledgers once they are sealed (tools/seal_tier.mjs); unset, plain files read as before
+          OSAP_TIER_KEY: ${{ secrets.OSAP_TIER_KEY }}
         run: node tools/figmove.mjs
         continue-on-error: true
       # The paper behind the headline (tools/papers.mjs, rules paper-v1): beside each claim ledger just built, the official records,
@@ -238,6 +244,9 @@ jobs:
       - name: Propose the documents behind the claim ledgers
         if: ${{ (!inputs.only && inputs.lane != 'fast') || inputs.only == 'news' || inputs.only == 'topics' }}
         timeout-minutes: 3
+        env:
+          # opens the claim trails and ledgers once they are sealed (tools/seal_tier.mjs); unset, plain files read as before
+          OSAP_TIER_KEY: ${{ secrets.OSAP_TIER_KEY }}
         run: node tools/papers.mjs
         continue-on-error: true
       # Same story in other languages (tools/ledger_xlang.mjs, rules xmatch-v1): AI proposals beside each claim ledger, headlines in
@@ -265,6 +274,8 @@ jobs:
         env:
           VOYAGE_API_KEY: ${{ secrets.VOYAGE_API_KEY }}
           XLANG_DAILY_TOKENS: ${{ vars.XLANG_DAILY_TOKENS }}
+          # opens the claim trails and ledgers once they are sealed (tools/seal_tier.mjs); unset, plain files read as before
+          OSAP_TIER_KEY: ${{ secrets.OSAP_TIER_KEY }}
         run: node tools/ledger_xlang.mjs
         continue-on-error: true
       - name: Keep the headline vectors

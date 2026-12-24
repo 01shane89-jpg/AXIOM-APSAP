@@ -2,6 +2,7 @@
 // quiet and back, a ledger that leaves the follow, no verdict words in OSAP's own text, headline text cleaned, a real ledger file.
 // Run from the repo root: node tests/claim_watch.test.mjs
 import fs from "node:fs";
+import { readPaid } from "../tools/tier_read.mjs";
 import { snapshot, changes, remember, compose, findLedger, ledgerAgeH, claimSilent, LEDGER_STALE_H, RULES, QUIET_H } from "../tools/claim_watch_lib.mjs";
 
 let fails = 0;
@@ -85,7 +86,7 @@ ok(lateC.length === 1 && /1 claim watch\(es\) unchecked for 6\+ h: wc89abcdef/.t
 const files = fs.readdirSync("data/live/ledger").filter((f) => f.endsWith(".js"));
 let real = null, file = null;
 for (const f of files) {
-  const t = fs.readFileSync("data/live/ledger/" + f, "utf8"), o = JSON.parse(t.slice(t.indexOf("=") + 1).trim().replace(/;\s*$/, ""));
+  const t = readPaid("data/live/ledger/" + f), o = JSON.parse(t.slice(t.indexOf("=") + 1).trim().replace(/;\s*$/, ""));
   if (o.ledgers && o.ledgers.length) { file = o; real = o.ledgers[0]; break; }
 }
 ok(!!real && findLedger(file, real.id) === real && findLedger(file, "ldg-000000000000") === null && findLedger(file, "../x") === null, "a real ledger file: found by id; a missing or bad id is null");

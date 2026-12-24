@@ -73,6 +73,9 @@ jobs:
       # network's own label (earthquake, explosion, quarry blast); OSAP never labels an event itself.
       - name: Pair strike reports with satellite heat
         if: ${{ inputs.only != 'probe-conflicts' && inputs.only != 'history' && inputs.only != 'sites' && inputs.only != 'probe-sites' }}
+        env:
+          # opens the claim trails and ledgers once they are sealed (tools/seal_tier.mjs); unset, plain files read as before
+          OSAP_TIER_KEY: ${{ secrets.OSAP_TIER_KEY }}
         run: node tools/refresh_sensors.mjs
         timeout-minutes: 6
         continue-on-error: true
