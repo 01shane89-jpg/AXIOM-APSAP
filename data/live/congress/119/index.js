@@ -1,4 +1,4 @@
-window.OSAP_BILLS_IX={"asof":"2026-12-24 17:14Z","congress":119,"rows":[
+window.OSAP_BILLS_IX={"asof":"2026-12-24 19:19Z","congress":119,"rows":[
 ["hr1","H.R. 1","An act to provide for reconciliation pursuant to title II of H. Con. Res. 14.","One Big Beautiful Bill Act","law","2025-07-04","Became Public Law No: 119-21."],
 ["hr2","H.R. 2","Reserved for the Speaker.","","intro","2025-01-03",""],
 ["hr3","H.R. 3","Reserved for the Speaker.","","intro","2025-01-03",""],
@@ -12865,7 +12865,7 @@ window.OSAP_BILLS_IX={"asof":"2026-12-24 17:14Z","congress":119,"rows":[
 ["s1259","S. 1259","Manifest Modernization Act of 2025","","intro","2025-04-02","Read twice and referred to the Committee on Finance."],
 ["s1260","S. 1260","Rural Housing Service Reform Act of 2025","","intro","2025-04-02","Read twice and referred to the Committee on Banking, Housing, and Urban Affairs."],
 ["s1261","S. 1261","CONNECT for Health Act of 2025","","intro","2025-04-02","Read twice and referred to the Committee on Finance."],
-["s1262","S. 1262","A bill to require the Secretary of Agriculture to release a reversionary interest in certain land in the Black River State Forest in Millston, Wisconsin, and for other purposes.","","passed-both","2026-12-21","Motion to reconsider laid on the table Agreed to without objection."],
+["s1262","S. 1262","A bill to require the Secretary of Agriculture to release a reversionary interest in certain land in the Black River State Forest in Millston, Wisconsin, and for other purposes.","","president","2026-12-22","Presented to President."],
 ["s1263","S. 1263","Operational Security Act of 2025","","intro","2025-04-02","Read twice and referred to the Committee on Homeland Security and Governmental Affairs. (text: CR S2141-2142: 2)"],
 ["s1264","S. 1264","Mental and Physical Health Care Comorbidities Act of 2025","","intro","2025-04-02","Read twice and referred to the Committee on Finance."],
 ["s1265","S. 1265","USTR Inspector General Act of 2025","","intro","2025-04-02","Read twice and referred to the Committee on Finance."],
