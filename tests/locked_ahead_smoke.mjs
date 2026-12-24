@@ -1,9 +1,9 @@
 // Headless check of how the page asks for the owner-only app files (index.html OSAP_LOCKED_TAG and LOCKED_AHEAD, 24 Dec 2026).
 // Each written tag used to hold the page up until its own file came, one after another, so the owner's header (the gear,
-// Reports, the account) came seconds late. Now, once one file has been sent, all the later ones are asked for together
-// and each tag takes the copy on its way. With stand-in files (no owner-only code is read or run here), sent with the server's own headers:
+// Reports, the account) came seconds late. Now, once the first file has been answered (sent or refused), all the later ones are
+// asked for together; each tag takes the copy on its way, and a tag whose file is refused holds nothing up. With stand-in files (no owner-only code is read or run here), sent with the server's own headers:
 //   - the owner: the files are asked for together and all run in page order while the page is still being read;
-//   - an account without access: each is asked about once, one at a time as before, and none runs;
+//   - an account without access: the refusals are asked for together too, and none runs;
 //   - named access to one file: that one runs, the others do not.
 // The server decides each request, as before; tests/signin_first_smoke.mjs checks that a signed-out start asks for none.
 // Run from the repo root: node tests/locked_ahead_smoke.mjs   (needs playwright and Chromium)
@@ -56,8 +56,9 @@ ok(TAGS.length > 10, `${TAGS.length} owner-only files are written in by the page
 }
 {
   const r = await start(() => false);
-  ok(r.got.join() === TAGS.join(), `no access: each file is asked about once, in page order (${r.got.length})`);
-  ok(r.most === 1, `no access: one at a time, as before (${r.most})`);
+  // a tag the page reaches before its refusal is in asks for its own file, so a file can be asked about twice
+  ok(new Set(r.got).size === TAGS.length && r.got.length <= TAGS.length * 2, `no access: every file is asked about, none more than twice (${r.got.length})`);
+  ok(r.most > 3, `no access: together, not one after another (${r.most} at a time)`);
   ok(r.ran.length === 0 && r.gear, "no access: none runs, and the header is complete");
 }
 {
