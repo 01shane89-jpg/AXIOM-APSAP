@@ -463,6 +463,8 @@ jobs:
       # retry, not repair: one fresh Claude translation of a rejected headline, used only if it passes both checks
       - run: node tests/mt_retry.test.mjs
       - run: node tests/translate_keep.test.mjs
+      # the local news job stops reading pictures and translating in time to write what it has
+      - run: node tests/news_time_budget.test.mjs
       - run: node tests/mt_confidence.test.mjs
       - run: node tests/mt_cache_lanes.test.mjs
       - run: node tests/mt_prepare.test.mjs
