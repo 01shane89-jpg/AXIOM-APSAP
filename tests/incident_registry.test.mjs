@@ -160,5 +160,15 @@ ok(Object.keys(linksInForce([]).by).length === 0, "no decisions, no links: propo
   const g3 = merge(g2, [], "2026-12-16T15:00:00Z");
   ok(g3.incidents.every((x) => !x.superseded_by), "a feed outage (nothing listed) marks nothing superseded");
 }
+// SITREP gap 24 Dec 2026: UKMTO 259 listed at 21.15N 48.9333E (the Saudi desert) for "32NM southeast of Al Faw"
+{
+  const t259 = "UKMTO has received a time-late report of an incident 32NM southeast of Al Faw, Iraq. The Master of a Tanker has reported being struck on the starboard side by two unknown projectiles.";
+  const r = fromAsam(U("UKMTO 259", "2026-12-21", "0945 UTC", 21.15, 48.9333, "tanker", "Attack", t259, "Northern Arabian Gulf"));
+  ok(r && r.lat === 21.15, "UKMTO 259: the source's position is kept as given");
+  ok(r && r.pos_check && r.pos_check.agrees === false && r.pos_check.off_nm > 400, "UKMTO 259: a position in the Saudi desert is flagged against the text");
+  ok(posCheck(t259, 29.6, 48.9).agrees === true, "Al Faw read: a northern Gulf position 32 NM southeast agrees");
+  ok(posCheck("an incident 30NM southeast of Al-Faw, Iraq.", 29.4367, 48.8894).agrees === true, "\"Al-Faw\" with a hyphen is the same place");
+  ok(posCheck("an incident 35NM northwest of Jizan, Saudi Arabia.", 17.3, 42.1333).agrees === true, "Jizan reference read (UKMTO 260 agrees)");
+}
 console.log(`${n - fails} of ${n} incident checks passed`);
 if (fails) process.exit(1);

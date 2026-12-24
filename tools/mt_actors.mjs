@@ -79,6 +79,8 @@ export const ACTORS = [
   // The Hausa, a people in Sudan's Blue Nile: "بين الهوسا ومكونات محلية" came out as "between Houthis and local components" (22 Dec 2026)
   ["ar", a("هوسا"), /Hausa/i, "the Hausa (الهوسا)"],
   ["ar", a("حشد الشعبي"), /\bPMF\b|\bPMU\b|Popular Mobili[sz]ation|Hashd/i, "PMF (الحشد الشعبي)"],
+  // the short form, only in quotation marks (الحشد is also "the crowd"): Asharq Al-Awsat's «الحشد» came out as "Al-Qaeda" (24 Dec 2026)
+  ["ar", /[«"“]الحشد[»"”]/u, /\bPMF\b|\bPMU\b|Popular Mobili[sz]ation|Hashd/i, "PMF («الحشد»)"],
   ["ar", a("قسد"), /\bSDF\b|Syrian Democratic Forces/i, "SDF (قسد)"],
   ["ar", a("انتقالي"), /Transitional|\bSTC\b/i, "Southern Transitional Council (الانتقالي)"],
   ["ar", a("مجلس القيادة الرئاسي|المجلس الرئاسي"), /Presidential (?:Leadership |Command )?Council|\bPLC\b/i, "Presidential Leadership Council (المجلس الرئاسي)"],
