@@ -262,4 +262,38 @@ t("Sudan's army is not the DR Congo's, and HDK beside Sudan is the RSF (Sudan SI
   assert.equal(protectTerms("HDK eş sözcüsü Diyarbakır'da konuştu"), "HDK eş sözcüsü Diyarbakır'da konuştu", "the party in Türkiye is left alone");
 });
 
+t("Israel's Prime Minister Eisenkot is not Eisenhower (Iran war SITREP, 24 Dec 2026)", () => {
+  for (const o of ["ترامب يستبعد هجوما جديدا ضد إيران بعد لقاء آيزنكوت", "ترامب: سأدعم آيزينكوت إذا قرر اتخاذ إجراء ضد حماس", "아이젠코트, 美중부사령관과 회동…이란 문제 논의",
+    "Επικοινωνία Άιζενκοτ με τον Πρόεδρο Χριστοδουλίδη", "Първи протест срещу правителството на Айзенкот", "Ајзенкот: Израелската армија нема да се повлече", "川普首會晤艾森科特",
+    "ট্রাম্পের সঙ্গে আইজেনকটের প্রথম বৈঠক", "आइजेनकोटसँग भेटपछि ट्रम्पले भने", "\"ไอเซนคอต\" ถึงสหรัฐฯ", "ნეთანიაჰუ ეიზენკოტის მთავრობის დამხობისკენ"]) {
+    assert.match(protectTerms(o), /Eisenkot/, o);
+    assert.match(termMissing(o, "Trump rules out an attack after meeting Eisenhower"), /Eisenkot/, o);
+    assert.equal(termMissing(o, "Trump rules out an attack after meeting Eisenkot"), "", o);
+  }
+  const hr = "Eisenkotova vlada odobrila 3.000 novih stanova";
+  assert.equal(protectTerms(hr), hr, "a Latin spelling is checked, not rewritten");
+  assert.match(termMissing(hr, "Eisenhower's cabinet approves 3,000 new flats"), /Eisenkot/);
+  assert.match(termMissing("Polizisten bei Protest gegen Eisenkot-Regierung verletzt", "Policemen injured during protest against Iron Throat government"), /Eisenkot/);
+  assert.equal(termMissing("Ajzenkot: Nećemo stajati skrštenih ruku", "Ajzenkot: We will not stand idly by"), "");
+  assert.equal(termMissing("حاملة الطائرات أيزنهاور تصل", "The aircraft carrier Eisenhower arrives"), "", "the carrier Eisenhower is left alone");
+});
+t("Dhi Qar, two tankers, and names or roles the original does not give (Iran war SITREP, 24 Dec 2026)", () => {
+  const dq = "طهران تتهم واشنطن بشن هجوم ذي قار... ورضائي يتوعد بالرد";
+  assert.match(protectTerms(dq), /Dhi Qar/);
+  assert.match(termMissing(dq, "Tehran accuses Washington of launching Dajr al-Qar attack"), /Dhi Qar/);
+  assert.equal(termMissing(dq, "Tehran accuses Washington of the Dhi Qar attack"), "");
+  const tk = "«الحرس الثوري»: ناقلتان انفجرتا بألغام في مضيق هرمز";
+  assert.match(protectTerms(tk), /two tankers/);
+  assert.match(termMissing(tk, "Revolutionary Guard: two carriers exploded with mines in the Strait of Hormuz"), /tankers/);
+  assert.equal(termMissing(tk, "Revolutionary Guard: two tankers exploded on mines in the Strait of Hormuz"), "");
+  const oil = "اندلاع حريق بناقلتين نفط في مضيق هرمز";
+  assert.match(protectTerms(oil), /ناقلتين نفط/, "the cargo is named: left alone");
+  assert.match(protectTerms("بحرية إيران: ناقلتان اشتعلتا شرق هرمز"), /two tankers/, "هرمز is already written Hormuz when this entry runs");
+  assert.equal(protectTerms("تدمير ناقلتين للجند"), "تدمير ناقلتين للجند", "troop carriers are left alone");
+  assert.match(termMissing("العراق: استهداف أميركي لقيادي في «الحشد» وإيرانيين", "Iraq: American Targets Al-Qaeda Leader and Iranians"), /al-Qaeda/);
+  assert.equal(termMissing("الكويت تحبط مخططين لتنظيمي داعش والقاعدة", "Kuwait foils two ISIS and Al-Qaeda plots"), "");
+  assert.match(termMissing("کشته شدن سه ایرانی بر اثر انفجار یک خودرو در جنوب عراق", "Three Iranian soldiers were killed in a car bomb attack"), /does not say soldiers/);
+  assert.equal(termMissing("کشته شدن سه سرباز ایرانی", "Three Iranian soldiers killed"), "");
+});
+
 console.log(ok + " passed");
