@@ -6280,7 +6280,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
       ['Plate boundaries and trenches: <a href="https://github.com/fraxen/tectonicplates">PB2002</a>, Bird, P. (2003), doi:10.1029/2001GC000252, GeoJSON by Hugo Ahlenius, Nordpil, <a href="https://opendatacommons.org/licenses/by/1-0/">ODC-By 1.0</a>; joined and thinned by OSAP.'],
       ['Fault lines: <a href="https://github.com/GEMScienceTools/gem-global-active-faults">GEM Global Active Faults Database</a>, Styron, R. and Pagani, M. (2020), doi:10.1177/8755293020944182, <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>; thinned by OSAP. <a href="data/quake/faults.json">OSAP&rsquo;s changed copy</a> is shared under the same licence.'],
       ['Disaster alerts: <a href="https://www.gdacs.org/">GDACS</a> (European Commission JRC and UN OCHA). Natural events: NASA EONET.'],
-      ['Warnings: Hong Kong Observatory (DATA.GOV.HK); Taiwan NCDR (Open Government Data License, Taiwan 1.0); MET Malaysia via data.gov.my (CC BY 4.0); China National Meteorological Centre; India NDMA SACHET; Australian Bureau of Meteorology.'],
+      ['Warnings: Hong Kong Observatory (DATA.GOV.HK); Taiwan NCDR and township boundaries, Ministry of the Interior (Open Government Data License, Taiwan 1.0); MET Malaysia via data.gov.my (CC BY 4.0); China National Meteorological Centre; India NDMA SACHET; Australian Bureau of Meteorology.'],
       ['metservice'],
       ['Thai river gauges and rain: ThaiWater, Hydro-Informatics Institute. Flood and boundary services: GISTDA. Volcanic activity: Smithsonian Global Volcanism Program weekly report.']]],
     ["Security, health and travel", [
@@ -6787,7 +6787,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
     for (var k = 0; k < by.length; k++) if (by[k][0].test(s)) return by[k][1];
     return "language";
   }
-  /* the area each warning covers, where the agency gives one (tools/warn_areas.mjs, the US so far): added to the warnings already
+  /* the area each warning covers, where the agency gives one (tools/warn_areas.mjs: the US, Japan and Taiwan): added to the warnings already
      listed, by link, and the ones past the list's newest 30 join it while they are in force, so an area watch misses none */
   function warnAreas(list) {
     var A = (window.ASAP_WARNAREA || {})[CC]; if (!A || !A.items) return list;
@@ -6796,7 +6796,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
     list = list.map(function (i) { had[i.link] = 1; return by[i.link] ? L.extend({}, i, { rings: by[i.link] }) : i; });
     var feed = ((window.ASAP_WARN.feeds || []).filter(function (f) { return f.cc === CC && f.ok; })[0]) || { agency: first.agency, url: first.feed };
     return !feed.agency ? list : list.concat(A.items.filter(function (a) { return !had[a.u] && !(a.x && Date.parse(a.x + "Z") <= now); }).map(function (a) {
-      return { title: a.t, summary: a.s, date: a.d, link: a.u, severity: a.v, agency: feed.agency, lang: "en", feed: feed.url, title_en: a.t, summary_en: a.s, mt: null, rings: by[a.u] };
+      return { title: a.o || a.t, summary: a.o ? a.os : a.s, date: a.d, link: a.u, severity: a.v, agency: feed.agency, lang: a.l || "en", feed: feed.url, title_en: a.t, summary_en: a.s, mt: a.m || null, rings: by[a.u] };
     }));
   }
   /* World: every country's severe and extreme warnings (all of them, about 800 at a time, would bury the rest) */
@@ -6832,8 +6832,8 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
   addWarnRecords();
   /* the areas are asked for at once, before the page's load event, when a check needs them (a hidden check copy, a watch on this
      map, an opened alert); otherwise once the page is up, so they never slow the first screen */
-  if (CC === "us" && LBY.weather && /^https?:$/.test(location.protocol)) (function () {
-    var src = "data/live/warn-areas/us.js", now = SCAN_COPY || /[?&](wopen|wshow)=/.test(location.search);
+  if (/^(us|jp|oki|tw)$/.test(CC) && LBY.weather && /^https?:$/.test(location.protocol)) (function () {
+    var src = "data/live/warn-areas/" + CC + ".js", now = SCAN_COPY || /[?&](wopen|wshow)=/.test(location.search);
     try { now = now || JSON.parse(localStorage.getItem("asap-watches") || "[]").some(function (w) { return w.cc === CC && w.on !== false; }); } catch (e) {}
     if (!now) { window.OSAP_LATER(src, addWarnRecords); return; }
     var s = document.createElement("script"); s.async = true; s.src = src; s.onload = addWarnRecords;

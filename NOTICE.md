@@ -55,6 +55,8 @@ Some feeds are only free for non-commercial use. They are marked `"nc": true` in
 | MetService NZ CAP warnings | NZ weather warnings | Free to use with attribution | [terms](https://about.metservice.com/our-data-access-policy) |
 | NDMA SACHET CAP feed (India) | India warnings | Terms unclear; treat as non-commercial until permission is given | [terms](https://sachet.ndma.gov.in/) |
 | Taiwan NCDR CAP alerts | Taiwan warnings | Free to use with attribution | [terms](https://data.gov.tw/license) |
+| Taiwan township boundaries, Ministry of the Interior (`tools/warn_shapes/tw.json`, via taiwan-atlas, MIT) | The area each Taiwan warning covers | Open Government Data License, Taiwan 1.0: attribution | [data.gov.tw 7441](https://data.gov.tw/dataset/7441) |
+| Japan Meteorological Agency warning areas (`tools/warn_shapes/jp.json`) | The area each Japan warning covers | Free to use with attribution | [terms](https://www.jma.go.jp/jma/en/copyright.html) |
 | Hong Kong Observatory warnings API | Hong Kong warnings | Free to use with attribution | [terms](https://data.gov.hk/en/terms-and-conditions) |
 | China National Meteorological Centre alarms | China warnings | Terms unclear; treat as non-commercial until permission is given | [terms](https://www.nmc.cn) |
 | MET Malaysia via data.gov.my | Malaysia warnings | Free to use with attribution | [terms](https://data.gov.my/terms-of-use) |
