@@ -7,7 +7,7 @@
 import { tierOfPath, tierOfRoles, allows, TIER_SEALED } from "../../tools/tiers.mjs";
 import { loadTierKey, openForTier } from "../../tools/tier_open.mjs";
 import { earlyAccess, planOf, isOwner } from "../../tools/owner.mjs";
-import { lockedData } from "../../tools/locked.mjs";
+import { dataFeatureOf, grantsOf } from "../../tools/locked.mjs";
 import { embargoed, embargoResponse } from "../../tools/embargo.mjs";
 
 // Free sources on the owner's account (docs/LOCKED_FEATURES.md; tools/owner_twin.mjs): a data file the paid version strips of its
@@ -73,7 +73,10 @@ async function tierOf(req, fresh) {
   if (!fresh && hit && hit.until > Date.now()) return { ...hit.v, recheck: Date.now() - hit.at > 1000 };
   const r = await fetch(new URL("/.netlify/identity/user", req.url), { headers: { authorization: "Bearer " + decodeURIComponent(m[1]) } }).catch(() => null);
   const u = r && r.ok ? await r.json().catch(() => null) : null;
-  const v = { tier: planOf(u, Netlify.env.get("OSAP_OWNERS"), tierOfRoles, earlyAccess((k) => Netlify.env.get(k))), signedIn: !!u, owner: isOwner(u, Netlify.env.get("OSAP_OWNERS")) };
+  const owner = isOwner(u, Netlify.env.get("OSAP_OWNERS"));
+  // named access (tools/locked.mjs grantsOf): the locked features this account was granted, never the owner's other rights
+  const v = { tier: planOf(u, Netlify.env.get("OSAP_OWNERS"), tierOfRoles, earlyAccess((k) => Netlify.env.get(k))), signedIn: !!u, owner,
+    grants: [...(u && !owner ? grantsOf(u, Netlify.env.get("OSAP_LOCKED_GRANTS")) : [])], id: (u && u.id) || null };
   if (seen.size > 500) seen.clear();
   seen.set(m[1], { until: Date.now() + 60000, at: Date.now(), v });
   return v;
@@ -90,9 +93,14 @@ export default async (req, context) => {
   if (!need) return;
   let who = await tierOf(req);
   if (who.recheck && who.signedIn && need !== "free" && !allows(who.tier, need)) who = await tierOf(req, true);
-  // owner-only data (tools/locked.mjs): 404 for everyone else, whatever their plan, as if the file were not there
-  const ownerOnly = lockedData(rel);
-  if (ownerOnly && !who.owner) return new Response("not found", { status: 404, headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" } });
+  // locked data (tools/locked.mjs): 404 for everyone but the owner and an account granted that feature by name, whatever
+  // their plan, as if the file were not there
+  const feature = dataFeatureOf(rel), ownerOnly = !!feature;
+  if (ownerOnly && !who.owner) {
+    if (!(who.grants || []).includes(feature)) return new Response("not found", { status: 404, headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" } });
+    // the access log for named access: account id and feature, never the email, the path's country or the content
+    console.log(JSON.stringify({ event: "locked.granted_open", feature, account: who.id, path: "data" }));
+  }
   if (!who.signedIn) {
     // the public fingerprint of the key this gate holds ("none" when it has none), so a check from outside can tell that the key here is
     // the one the files are sealed for (tools/tier-key.json) before any file is sealed. It opens nothing. The value is read when a deploy starts, so a changed key shows after the next deploy.

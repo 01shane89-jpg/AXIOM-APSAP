@@ -70,4 +70,17 @@ ok((await call("GET")).j.entries.length === 2, "lost key list rebuilt from the r
 // 11. a crash between the entry write and its log copy: the next read writes the copy
 const key = "l/air:73a001/" + String(6).padStart(8, "0"); store.m.delete(key);
 await call("GET"); ok(store.m.has(key), "missed decision copy rewritten on the next read");
+// 12. "all" (tools/locked.mjs; owner 2026-12-22, the owner's assistant account): may READ the register, never command it
+{
+  const ALLACC = { id: "u-all", email: "assistant@example.test", confirmed_at: "2026-01-01", app_metadata: { roles: ["locked:all"] } };
+  const before = store.m.size, log0 = console.log; console.log = () => {};
+  who = ALLACC;
+  const g = await call("GET"), p = await call("POST", { cmd: "note", op: "op-all-00001", key: "x", reason: "test" });
+  who = { ...ALLACC, id: "u-near", app_metadata: { roles: ["locked:al", "full"] } };
+  const n = await call("GET");
+  console.log = log0; who = OWNER;
+  ok(g.status === 200, "an account with locked:all reads the register", g.status);
+  ok(p.status === 404 && store.m.size === before, "but its commands get Not found and nothing is written", [p.status, store.m.size - before]);
+  ok(n.status === 404, "a misspelt role (locked:al) still gets Not found", n.status);
+}
 console.log(fails ? fails + " FAILED" : "ALL PASS"); process.exit(fails ? 1 : 0);
