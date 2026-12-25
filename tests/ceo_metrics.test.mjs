@@ -91,6 +91,7 @@ ok(snap.stripe.connected && snap.stripe.mode === "live" && snap.stripe.subs.payi
 ok(calls.every((c) => c.method === "GET") && calls.some((c) => /subscriptions\?.*status=all/.test(c.url)), "Stripe is only read (GET), never written");
 ok(snap.users.connected && snap.users.total === 4 && snap.users.owner_accounts === 1, "Identity read, owner left out");
 ok(snap.ask.today === 7 && snap.claude.spent_usd === 0.1078, "Ask count and Claude spend read");
+ok(snap.buyers.connected === false && dailyRow(snap).buyers === null, "teams not read: no buyers count, not zero");
 const noKey = await snapshot({ get: () => "", fetchImpl: fakeFetch, listUsers, askStore: ask, now });
 ok(noKey.stripe.connected === false && /not set/.test(noKey.stripe.why), "no Stripe key: says not connected, not zero");
 const down = await snapshot({ get: (k) => env[k], fetchImpl: async () => new Response("", { status: 500 }), listUsers: async () => { throw new Error("identity down"); }, askStore: ask, now });
