@@ -449,6 +449,12 @@
         : '<p class="obs">You are using the Free plan. Sign in to use a plan you have paid for.</p>';
       /* early access (tools/owner.mjs earlyAccess): every account has Full until paid plans open */
       if (CFG.signedIn && CFG.early && !CFG.owner) h += '<p class="trsoon" role="note"><b>Early access: Full is free for every account until paid plans open.</b> When they open, you can keep Full by choosing a plan, or carry on with Free.</p>';
+      /* a payment test account (tools/test_accounts.mjs): on the test copy it pays with a test card and can be reset; elsewhere it cannot pay */
+      if (CFG.signedIn && CFG.test) h += CFG.stripe && CFG.stripe.test
+        ? '<div class="trnewcode" role="note"><p><b>Payment test account.</b> Payments here use Stripe\'s test mode: pay with the card 4242 4242 4242 4242, any future date and any CVC. No money moves, and test payments are never counted as customers.</p>' +
+          '<p>Reset when a run is done: it cancels this account\'s test payments, removes its test team and deletes the account, so the next run starts again at sign-up with the same email.</p>' +
+          '<div class="trbtns"><button type="button" class="refresh" data-tr="testreset"' + dis + ">Reset test account</button></div></div>"
+        : '<p class="trsoon" role="note"><b>Payment test account.</b> It cannot pay real money on this site. Test payments on the test copy of OSAP.</p>';
       if (UI.sw && CFG.signedIn) h += switchHtml();
       var trial = CFG.rules.trialDays || 0, soon = TIERS.some(function (t) { return rank(t) > rank(me) && !payOn(t); });
       if (STORE) h += '<p class="obs trstore">' + STORE_NOTE + "</p>" + '<div class="trplans">' + TIERS.map(function (t) {
@@ -600,7 +606,7 @@
     return "<p>" + u.count + (u.count === 1 ? " account" : " accounts") + (st ? "" : ", most recently active first") + ". Choose a column heading to sort by it. Times are Zulu. Last used is updated at most once an hour.</p>" +
       '<div class="trusers"><table>' + headRow("users") + "<tbody>" +
       sorted("users", u.users).map(function (r) {
-        return "<tr><td>" + esc(r.email) + (r.owner ? " <i>owner</i>" : "") + "</td><td>" + esc(r.team ? "Team" : name(r.tier)) + "</td><td>" + fmt(r.lastSeen) + "</td><td>" + fmtSignIn(r.lastSignIn) +
+        return "<tr><td>" + esc(r.email) + (r.owner ? " <i>owner</i>" : "") + "</td><td>" + esc(r.team ? "Team" : name(r.tier)) + (r.test ? " <i>test</i>" : "") + "</td><td>" + fmt(r.lastSeen) + "</td><td>" + fmtSignIn(r.lastSignIn) +
           "</td><td>" + fmt(r.joined) + "</td><td>" + (r.confirmed ? "yes" : "no") + "</td><td>" + (r.terms ? fmt(r.terms) : "not yet") + "</td></tr>";
       }).join("") + "</tbody></table></div>" +
       '<div class="trbtns"><button type="button" class="refresh" data-tr="users">Refresh</button></div>' + codesHtml();
@@ -1459,6 +1465,16 @@
       /* the same answer whether or not the email has an account, so the screen does not tell who uses OSAP */
       var sent = function () { UI.busy = false; say("If " + UI.email + " has an account, a reset link is on its way. Open it on this device; it signs you in and asks for a new password."); };
       jsonPost("/recover", { email: UI.email }).then(sent, function (err) { if (err && (err.status === 404 || err.status === 422)) sent(); else fail(err); });
+      return;
+    }
+    if (k === "testreset") {
+      if (!W.confirm("Reset this test account? Its test payments are canceled, its test team is removed and the account is deleted. You then sign up again.")) return;
+      UI.busy = true; say("Resetting…");
+      session().then(function (a) {
+        if (!a) throw new Error("Sign in first.");
+        return fetch("api/osap-test-reset", { method: "POST", headers: { authorization: "Bearer " + a.access_token, "content-type": "application/json" }, body: JSON.stringify({ confirm: "RESET" }), cache: "no-store" });
+      }).then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok) throw new Error(j.error || "The reset did not finish (" + r.status + ")."); return j; }); })
+        .then(function () { forget(); say("Reset. Sign up again with the same email to start the next run. Reloading…"); setTimeout(function () { location.reload(); }, 1500); }, fail);
       return;
     }
     if (k === "signout") {

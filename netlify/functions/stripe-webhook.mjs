@@ -7,6 +7,7 @@ import { getStore } from "@netlify/blobs";
 import { verifyStripeSignature, planFromStripeEvent, teamFromStripeEvent, applyPlan, seatReplacesPlan, stripeEnv } from "../../tools/stripe.mjs";
 import { applyBilling, writeSeats } from "../../tools/teams.mjs";
 import { reportFromStripeEvent, markPaid } from "../../tools/report_requests.mjs";
+import { eventCounts } from "../../tools/test_accounts.mjs";
 
 let identity = () => admin, teamStore = () => getStore({ name: "osap-teams", consistency: "strong" });
 let reportStore = () => getStore({ name: "osap-report-requests", consistency: "strong" });
@@ -32,6 +33,9 @@ export default async (req) => {
     console.log("osap report (stripe)", rp.id, rec ? "paid" : "no change", ev.id || "");
     return new Response("ok", { status: 200 });
   }
+  // a sandbox payment changes an account or a team only when a payment test account made it (tools/test_accounts.mjs):
+  // Identity and the team store are shared with the live site, so anyone else's sandbox payment must not turn a plan on
+  if (!eventCounts(ev)) { console.log("osap stripe sandbox event ignored", ev.type || "", ev.id || ""); return new Response("ignored", { status: 200 }); }
   const te = teamFromStripeEvent(ev);
   if (te) {
     const res = await applyBilling(teamStore(), te);

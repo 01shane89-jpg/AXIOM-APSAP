@@ -12,6 +12,7 @@ import { staffRole } from "../../tools/support.mjs";
 import { qaRole } from "../../tools/qa_notes.mjs";
 import { TERMS_VERSION, termsAccepted, termsFromSignup, termsRecord } from "../../tools/terms.mjs";
 import { embargoed, embargoResponse } from "../../tools/embargo.mjs";
+import { isTestAccount } from "../../tools/test_accounts.mjs";
 
 export default async (req, context) => {
   // places under U.S. embargo (tools/embargo.mjs): no account answer, so the page cannot sign in there
@@ -21,7 +22,7 @@ export default async (req, context) => {
     const b = await req.clone().json().catch(() => ({}));
     return b && b.offer ? answerOffer(req, b.offer) : accept(req);
   }
-  let tier = "free", email = null, uid = null, signedIn = false, owner = false, beta = null, staff = null, qa = null, seat = null, notice = null, offer = null, terms = { version: TERMS_VERSION, accepted: false, at: null };
+  let tier = "free", email = null, uid = null, signedIn = false, owner = false, beta = null, staff = null, qa = null, test = false, seat = null, notice = null, offer = null, terms = { version: TERMS_VERSION, accepted: false, at: null };
   const early = earlyAccess((k) => Netlify.env.get(k));
   const auth = req.headers.get("authorization");
   if (auth && /^Bearer\s+\S+$/.test(auth)) {
@@ -32,6 +33,7 @@ export default async (req, context) => {
       owner = isOwner(u, Netlify.env.get("OSAP_OWNERS"));
       staff = staffRole(u, Netlify.env.get("OSAP_OWNERS")); // shows the Support button only; every support call is checked again
       qa = qaRole(u, Netlify.env.get("OSAP_OWNERS")); // shows the QA note button only; netlify/functions/osap-qa.mjs checks every call
+      test = isTestAccount(u, (k) => Netlify.env.get(k)); // a payment test account (tools/test_accounts.mjs): the page offers its reset
       if (betaActive(u.app_metadata)) beta = { until: u.app_metadata.osap_beta.until || null };
       // a paid seat on a team (tools/teams.mjs), so the page can say Team rather than Full (owner 2026-12-07)
       if (seatActive(u.app_metadata)) seat = { team: u.app_metadata.osap_seat.team, until: u.app_metadata.osap_seat.until };
@@ -62,7 +64,7 @@ export default async (req, context) => {
   // the way to pay (tools/stripe.mjs): which plans it sells, never a key
   const st = stripeEnv((k) => Netlify.env.get(k));
   return Response.json({
-    gate: true, signedIn, uid, email, tier, owner, staff, qa, beta, early, seat, notice, offer, terms, rules: { ...rulesForPage(), course: courseForPage() },
+    gate: true, signedIn, uid, email, tier, owner, staff, qa, test, beta, early, seat, notice, offer, terms, rules: { ...rulesForPage(), course: courseForPage() },
     stripe: st.ok ? { test: st.test, prices: { mid: !!st.prices.mid, full: !!st.prices.full }, yearly: { mid: st.all.mid.length > 1, full: st.all.full.length > 1 } } : null,
   }, { headers: { "cache-control": "no-store" } });
 };
