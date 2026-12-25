@@ -194,6 +194,8 @@
       .catch(function () { delete scache[f]; return { err: true }; });
     scache[f].then(cb);
   }
+  /* no file for this country: which kind of empty (assets/osap-empty.js) */
+  function notHeld(cc) { var f = fileOf(cc), t = "No military reference is held for this country yet. It is refreshed once a week."; return W.OSAP_EMPTY ? W.OSAP_EMPTY.held(f, "The military reference", (cache[f] || {}).err, t) : '<p class="bm">' + t + "</p>"; }
   function link(url, text) { return url ? '<a href="' + esc(url) + '" target="_blank" rel="noopener noreferrer">' + text + "</a>" : text; }
   function fpTag(fp) { return fp ? ' <code class="mrfp" title="SHA-256 fingerprint of this record: ' + esc(fp) + '">' + esc(String(fp).slice(0, 8)) + "</code>" : ""; }
   var CLAIM = '<span class="mrtag" title="A source claim: what the source publishes, not checked by OSAP or an analyst">Source claim</span>';
@@ -301,7 +303,7 @@
     if (!el) return;
     load(cc, function (M) {
       if (el.hidden || !el.querySelector(".bpage") || el.querySelector("#milref")) return;
-      var html = M ? briefHtml(M, name) : '<article class="bpage bmilref" id="milref"><header><div><b>AXIOM OSAP</b> · Military reference (open sources)</div></header><p class="bm">No military reference is held for this country yet (the weekly refresh writes it).</p></article>';
+      var html = M ? briefHtml(M, name) : '<article class="bpage bmilref" id="milref"><header><div><b>AXIOM OSAP</b> · Military reference (open sources)</div></header>' + notHeld(cc) + '</article>';
       var box = D.createElement("div"); box.innerHTML = html;
       /* after the country report: the brief and the economic page stay first (the key dates follow it on their own pages) */
       var art = box.firstChild, rep = el.querySelector("#report");

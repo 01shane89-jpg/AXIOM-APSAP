@@ -7159,7 +7159,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
     var nw = -Infinity; list.forEach(function (r) { var t = window.OSAP_TIME.parseT(r.tsLabel || ""); if (isFinite(t) && t > nw) nw = t; });
     return Date.now() - nw <= 864e5 ? "" : window.OSAP_EMPTY.newsHtml({ cc: CC, name: C.name, newest: nw > 0 ? nw : NaN, olderN: 0 });
   }
-  function feedList(key, layer, flag, title, empty, note) {
+  function feedList(key, layer, flag, title, file, note) {
     var w = window[key], recsAll = R.filter(function (r) { return r[flag]; }), recs = recsAll.filter(inPeriod);
     sofLayer.clearLayers(); sofM = {};
     recs.forEach(function (r) {
@@ -7171,7 +7171,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
     });
     var srcs = w && (w.sources || []).filter(function (s) { return s.cc === CC || s.cc === "*"; });
     var head = '<div class="sec"><div class="banner" style="margin:0"><b>Unverified reports.</b> ' + note + "</div></div>";
-    if (!w) return head + '<div class="sec"><h2>' + title + '</h2><p class="obs"><span class="badge stale">NO DATA</span> ' + empty + "</p></div>";
+    if (!w) return head + '<div class="sec"><h2>' + title + '</h2>' + whyEmpty(w, { topic: title, by: title, file: file }) + "</div>";
     return head + '<div class="sec"><h2>' + title + '</h2><p class="obs"><span class="badge stale">SNAPSHOT</span> ' + esc(window.OSAP_TIME.asofT(w.asof)) + " · every 15 min · " +
       (srcs.length ? srcs.map(function (s) { return esc(s.source) + (s.ok ? " (" + s.n + ")" : ' <span class="badge stale">' + (s.skipped ? "NOT SET UP" : "FAILED") + "</span>"); }).join(", ") : "no source set up for this area") + "</p>" +
       '<p class="obs">' + recs.length + " in " + esc(periodLabel()) + ", " + recs.filter(function (r) { return r.lat != null; }).length + " placed on the map by a place name." +
@@ -7187,10 +7187,11 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
         return '<button type="button" class="tlrow' + (pic ? " hasthumb" : "") + '" data-openrec="' + esc(r.id) + '">' + (pic ? '<img class="ytthumb" src="' + esc(pic) + '" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" width="96" height="54" onerror="this.style.visibility=\'hidden\'">' : "") + '<span class="tlt">' + esc(fmtTs(r)) + (r.thumb ? " · video" : "") + "</span><span class=\"tln\">" + esc(r.title) + "</span>" +
           '<span class="tlm"><span class="tls">' + esc(r.src.name) + (r.aiTr ? " · official video transcript" : "") + (r.orig ? (r.untr ? " · in " : " · machine translation from ") + esc(r.origLang) : "") + (r.place ? " · " + esc(r.place) : "") + (r.leftOut ? " · left out (" + esc(r.leftOut) + ")" : "") + "</span>" +
             (r.aiTr ? ' <span class="aitag" title="Transcript of the official video, AI-generated (' + esc(r.aiTr) + '). The speaker\'s claim, not verified." tabindex="0">AI generated</span>' : "") + "</span></button>";
-      }).join("") + "</div>" : '<p class="obs">Nothing in this period.</p>') + "</div></div>";
+      }).join("") + "</div>" : whyEmpty(w, { what: (layer === "news" ? "headline" : "post") + " for " + C.name + " in this period", topic: title, by: title, file: file, from: srcs.filter(function (s) { return !s.skipped; }),
+        cant: srcs.length ? "" : "No source is set up for this area yet." })) + "</div></div>";
   }
   function showSocial() {
-    var html = feedList("ASAP_SOCIAL", "social", "social", "Social media", "Filled by the GitHub job every 15 minutes once the app is hosted.",
+    var html = feedList("ASAP_SOCIAL", "social", "social", "Social media", "data/live/social/" + CC + ".js",
       "Posts from official and established accounts only (disaster agencies, police, militaries, ministries, news desks) on Bluesky, Telegram, Mastodon and YouTube. Every post is that account's claim. Videos open on YouTube.");
     /* By platform and Replies tabs (assets/osap-socialstats.js) */
     var SS = window.OSAP_SOCSTATS;
@@ -7204,7 +7205,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
     });
   }
   function showNews() {
-    railO.innerHTML = feedList("ASAP_NEWS", "news", "news", "Local news", "Filled by the GitHub job every 15 minutes once the app is hosted.",
+    railO.innerHTML = feedList("ASAP_NEWS", "news", "news", "Local news", "data/live/news/" + CC + ".js",
       "Headlines from national outlets' news feeds. Non-English headlines are machine translations; the original is in each report. State media is marked as its government's statements.");
     var recs = R.filter(function (r) { return r.news; }).filter(inPeriod), b = document.getElementById("news-all");
     if (b) b.addEventListener("click", function () {
@@ -7592,15 +7593,17 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
   }
   function showSanctions() {
     sofLayer.clearLayers(); sofM = {};
-    var S1 = window.ASAP_SANC, se = sancFor(), hits = [];
+    var S1 = window.ASAP_SANC, S2 = window.ASAP_SANC_CC, se = sancFor(), hits = [];
+    /* the country's own list is a second file: without it "0 listed" and "no match" would be false */
+    var got = S1 && (C.global || !S1.split || (S2 && S2.items));
     R.forEach(function (r) { var m = sancMatches(r); if (m.length) hits.push([r, m]); });
     var cnt = { person: 0, entity: 0, vessel: 0, aircraft: 0 }; se.forEach(function (e) { cnt[e.t] = (cnt[e.t] || 0) + 1; });
-    var sh = '<div class="sec"><h2>U.S. sanctions (OFAC SDN list)</h2><p class="obs">' + snapBadge(S1) + "</p>" + (!S1 ? whyEmpty(S1, { topic: "U.S. sanctions", by: "OFAC", file: "data/live/sanctions.js" }) : "") + (S1 ? '<p class="obs">' + se.length + " listed with an address in " + esc(C.name) + ": " +
+    var sh = '<div class="sec"><h2>U.S. sanctions (OFAC SDN list)</h2><p class="obs">' + snapBadge(S1) + "</p>" + (!got ? whyEmpty(null, { topic: "U.S. sanctions", by: "OFAC's list for " + C.name, file: "data/live/sanctions/" + CC + ".js" }) : "") + (got ? '<p class="obs">' + se.length + " listed with an address in " + esc(C.name) + ": " +
       [["person", "person", "people"], ["entity", "entity", "entities"], ["vessel", "vessel", "vessels"], ["aircraft", "aircraft", "aircraft"]].map(function (k) {
         return cnt[k[0]] + " " + (cnt[k[0]] === 1 ? k[1] : k[2]); }).join(", ") + ".</p>" +
       '<h3 style="margin:8px 0 2px;font-size:13px">Name matches in this area\'s records</h3>' + (hits.length ? '<ul class="note">' + hits.slice(0, 20).map(function (h) {
         return '<li><a href="#" data-openrec="' + esc(h[0].id) + '">' + esc(h[0].title.slice(0, 90)) + "</a>: " + esc(h[1].map(function (e) { return e.n + " (" + e.p + ")"; }).join("; ")) + "</li>"; }).join("") + "</ul>"
-        : '<p class="obs">No record names a listed person or company.</p>') +
+        : whyEmpty(S1, { what: "record naming a listed person or company", topic: "Name matches", by: "OFAC list against this area's records", file: "data/live/sanctions.js" })) +
       '<input type="search" id="sanc-q" class="mini" placeholder="Search the list for ' + esc(C.name) + '" style="width:100%;margin-top:6px"><div id="sanc-r"></div>' : "") +
       '<p class="note" style="margin-top:6px">A name match is not an identity match: different people and firms share names. Check the OFAC entry before relying on it.</p></div>';
     railO.innerHTML = SEC_BANNER + sh;

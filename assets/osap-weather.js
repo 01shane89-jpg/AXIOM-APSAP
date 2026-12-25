@@ -1257,12 +1257,13 @@
     return o;
   }
   /* observed now: the nearest airfield's METAR, decoded, and whether a TAF is in force, in one short paragraph, so the model brief starts from what is being reported */
+  function avNone(ref) { return W.OSAP_EMPTY ? W.OSAP_EMPTY.why({ cant: "No airfield within " + AV_FAR + " km of " + ref.name + " sends weather reports (METAR or TAF), so there is no observation to show." }) : ""; }
   function briefObs(ref, tz) {
     var A = ST.av && ST.av.key === avRefKey(ref) ? ST.av : null, h = '<h3>Observed now, nearest airfield (METAR via NOAA AWC)</h3>';
     if (!A || A.busy) return h + '<p class="bm">Reading the nearest airfield reports…</p>';
     if (A.err) return h + '<p class="bm">Airfield reports could not be loaded (' + esc(A.err) + ").</p>";
     var s = A.list[0];
-    if (!s) return h + '<p class="bm">No airfield with a METAR or TAF within ' + AV_FAR + " km of " + esc(ref.name) + ".</p>";
+    if (!s) return h + avNone(ref);
     var m = s.m, f = s.f, old = m && Date.now() - m.t > 2 * 36e5;
     return h + '<p class="bm wxbobs"><b>' + esc(s.id) + "</b> " + esc(s.n || "") + ", " + Math.round(s.km) + " km " + bearing(ref.lat, ref.lon, s.la, s.lo) + " of " + esc(ref.name) +
       (A.far ? " (nearest; none within " + AV_NEAR + " km)" : "") + (m && m.cat ? ' <span class="avcat" style="background:' + (CATC[m.cat] || "#666") + '">' + esc(m.cat) + "</span>" : "") +
@@ -1869,7 +1870,7 @@
     if (!A) return "";
     if (A.busy) return '<div class="avwx"><p class="obs">Reading the nearest airfield reports…</p></div>';
     if (A.err) return '<div class="avwx"><p class="obs"><span class="badge stale">FAILED</span> Airfield reports could not be loaded (' + esc(A.err) + ").</p></div>";
-    if (!A.list.length) return '<div class="avwx"><p class="obs">No airfield with a METAR or TAF within ' + AV_FAR + " km of " + esc(ref.name) + ".</p></div>";
+    if (!A.list.length) return '<div class="avwx">' + avNone(ref) + "</div>";
     if (compact) {
       /* the chart page: one airfield in two columns, so the page still prints on one sheet; its source goes in the footer */
       var c = A.list[0], cm = c.m, cf = c.f;

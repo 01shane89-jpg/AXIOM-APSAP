@@ -64,6 +64,8 @@
         if (W.OSAP_TODAY && W.OSAP_TODAY.isOpen && W.OSAP_TODAY.isOpen() && W.OSAP_TODAY.refresh) W.OSAP_TODAY.refresh();
       });
   }
+  /* no file for this country: which kind of empty (assets/osap-empty.js) */
+  function notHeld(cc) { var f = fileOf(cc), t = "No risk rating is held for this country yet. Ratings are made every 6 hours."; return W.OSAP_EMPTY ? W.OSAP_EMPTY.held(f, "The risk rating", (cache[f] || {}).err, t) : '<p class="bm">' + t + "</p>"; }
   function link(url, text) { var u = safeUrl(url); return u ? '<a href="' + esc(u) + '" target="_blank" rel="noopener noreferrer">' + text + "</a>" : text; }
   function tag() { return '<span class="rktag" title="' + esc(TAG_TIP) + '" tabindex="0">Derived equivalent</span>'; }
   var NOTE = "Derived by OSAP from open data with a fixed formula, modeled on commercial five-level country and city ratings. " +
@@ -77,7 +79,7 @@
     var h = '<section class="tdcard rkcard" aria-label="Risk equivalent"><div class="tdh"><h2>Risk equivalent</h2>';
     if (!c || c.state !== 2) return h + '</div><p class="tdobs">Loading…</p></section>';
     var R = c.data;
-    if (!R) return h + '</div><p class="tdobs">No risk rating is held for this country yet (the 6-hourly refresh writes them).</p></section>';
+    if (!R) return h + '</div>' + notHeld(cc) + '</section>';
     h += tag() + '<span class="tdcount">computed ' + esc(T().asofT(R.asof)) + (W.OSAP_EMPTY ? W.OSAP_EMPTY.ageNote(R.asof, 1440) : "") + "</span></div>";
     h += isPartial(R.overall) ? '<div class="rkhead">' + obadge(R.overall) + '<span class="tdt"> ' + esc(partialText(R.overall).replace(/^Partial: /, "")) + ", so no overall level</span></div>"
       : '<div class="rkhead">' + badge(R.overall.level) + '<span class="tdt"> overall, score ' + esc(num(R.overall.score)) + " of 100</span></div>";
@@ -154,7 +156,7 @@
     if (!el) return;
     load(cc, function (R) {
       if (el.hidden || !el.querySelector(".bpage") || el.querySelector("#risk")) return;
-      var html = R ? briefHtml(R, name) : '<article class="bpage brisk" id="risk"><header><div><b>AXIOM OSAP</b> · Risk rating equivalent</div></header><p class="bm">No risk rating is held for this country yet.</p></article>';
+      var html = R ? briefHtml(R, name) : '<article class="bpage brisk" id="risk"><header><div><b>AXIOM OSAP</b> · Risk rating equivalent</div></header>' + notHeld(cc) + '</article>';
       var rep = el.querySelector("#report"), box = D.createElement("div"); box.innerHTML = html;
       var art = box.firstChild;
       if (rep) rep.parentNode.insertBefore(art, rep); else el.appendChild(art);
