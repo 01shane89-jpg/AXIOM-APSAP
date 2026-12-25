@@ -102,7 +102,7 @@ await A.p.evaluate(() => window.OSAP_TIER.open());
 ok(/What a team seat adds to Full: team alert areas that reach every member who turns them on, a team activity log, and an admin who decides who is in/.test(await dlg(A.p)), "the plans screen says what a team seat adds to Full");
 await A.p.evaluate((a) => localStorage.setItem("asap-watches", JSON.stringify([{ id: "wsmoke1", name: "Lop Buri base", cc: "th", area: a, layers: [], kw: ["drone"], minSev: 1, on: true, created: Date.now() }])), AREA);
 await teamPage(A.p);
-ok(await blockHas(A.p, /Team alert areas.*No team alert areas yet/), "the team screen has a Team alert areas block, empty at first");
+ok(await blockHas(A.p, /Team alert areas.*No team alert area is set up yet, so nothing is being looked for/), "the team screen has a Team alert areas block, empty at first");
 ok(/Share one of my watches/.test(await block(A.p)) && /Lop Buri base \(/.test(await block(A.p)), "the admin is offered their own saved watch to share");
 
 // 2. the admin shares it and switches its alerts on

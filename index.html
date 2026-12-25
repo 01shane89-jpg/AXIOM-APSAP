@@ -1420,6 +1420,8 @@ if (window.OSAP_SYM) Array.prototype.forEach.call(document.querySelectorAll("[da
   if (b && b.charAt(0) === "-") b = getComputedStyle(document.documentElement).getPropertyValue(b).trim();
   if (b) el.outerHTML = OSAP_SYM.sw(k, b); else el.innerHTML = OSAP_SYM.svg(k);
 });</script>
+<!-- Which kind of empty (looked, couldn't look, not in your plan): one wording for every screen (assets/osap-empty.js), before the first list is drawn -->
+<script src="assets/osap-empty.js"></script>
 <script>/* Thailand's flood files, only when Thailand opens (OSAP_WRITE, near the top) */ window.OSAP_WRITE("th");</script>
 <script>
 (function () {
@@ -2206,15 +2208,18 @@ if (window.OSAP_SYM) Array.prototype.forEach.call(document.querySelectorAll("[da
       "/GoogleMapsCompatible_Level9/{z}/{y}/{x}.png";
   }
   var FLD_KEY = {
+    /* returns what the tile holds: marked flood pixels and pixels where cloud hid the ground (floodState) */
     now: function (d) {
+      var wet = 0, cloud = 0;
       for (var i = 0; i < d.length; i += 4) {
         var r = d[i], g = d[i + 1], b = d[i + 2], a = d[i + 3];
         if (a < 128) { d[i + 3] = 0; continue; }
-        if (r > 200 && g < 90 && b < 90) { d[i] = 255; d[i + 1] = 23; d[i + 2] = 68; d[i + 3] = 255; }
-        else if (r > 200 && g > 200 && b < 90) { d[i] = 255; d[i + 1] = 166; d[i + 2] = 0; d[i + 3] = 175; }
-        else if (Math.abs(r - g) < 12 && Math.abs(g - b) < 12 && r > 120) { d[i] = d[i + 1] = d[i + 2] = 150; d[i + 3] = 30; }
+        if (r > 200 && g < 90 && b < 90) { d[i] = 255; d[i + 1] = 23; d[i + 2] = 68; d[i + 3] = 255; wet++; }
+        else if (r > 200 && g > 200 && b < 90) { d[i] = 255; d[i + 1] = 166; d[i + 2] = 0; d[i + 3] = 175; wet++; }
+        else if (Math.abs(r - g) < 12 && Math.abs(g - b) < 12 && r > 120) { d[i] = d[i + 1] = d[i + 2] = 150; d[i + 3] = 30; cloud++; }
         else d[i + 3] = 0;
       }
+      return { wet: wet, cloud: cloud / (d.length / 4) };
     },
     hist: function (d) {
       for (var i = 0; i < d.length; i += 4) {
@@ -2233,7 +2238,7 @@ if (window.OSAP_SYM) Array.prototype.forEach.call(document.querySelectorAll("[da
       c.width = c.height = 256;
       img.crossOrigin = "anonymous";
       img.onload = function () {
-        try { var g = c.getContext("2d", { willReadFrequently: true }); g.drawImage(img, 0, 0, 256, 256); var px = g.getImageData(0, 0, 256, 256); key(px.data); g.putImageData(px, 0, 0); }
+        try { var g = c.getContext("2d", { willReadFrequently: true }); g.drawImage(img, 0, 0, 256, 256); var px = g.getImageData(0, 0, 256, 256); c._saw = key(px.data) || {}; g.putImageData(px, 0, 0); }
         catch (e) { c.width = c.width; }
         c.complete = true; done(null, c);
       };
@@ -2254,14 +2259,44 @@ if (window.OSAP_SYM) Array.prototype.forEach.call(document.querySelectorAll("[da
       layer: function () { return L.tileLayer.wms("https://gibs.earthdata.nasa.gov/wms/epsg3857/best/wms.cgi", { layers: "VIIRS_NOAA20_Thermal_Anomalies_375m_All", format: "image/png", transparent: true,
         version: "1.3.0", TIME: new Date(Date.now() - 864e5).toISOString().slice(0, 10), pane: "fldpane", maxZoom: 13, opacity: ML.op, attribution: "NASA FIRMS / GIBS" }); } }
   };
-  var fldOn = {};
+  var fldOn = {}, fldWhy = {};
+  /* a satellite layer that is on but draws nothing says which kind of empty it is (assets/osap-empty.js), under its row in Data
+     sets and in the map legend: the tiles did not come, cloud hid the ground, the view is too wide to tell, or it was read and is clear */
+  function floodState(k) {
+    var ly = fldOn[k], y = Date.now() - 864e5, day = new Date(y).toISOString().slice(0, 10), h = "", E = window.OSAP_EMPTY;
+    if (ly && E && k !== "hist") {
+      var fire = k === "fire", name = fire ? "NASA satellite heat map" : "NASA flood map", n = 0, bad = 0, wet = 0, cloud = 0, blind = 0;
+      Object.keys(ly._tiles).forEach(function (id) {
+        var t = ly._tiles[id]; if (!t.current || !t.loaded) return;
+        n++; if (t.el._bad) { bad++; return; }
+        if (t.el._saw && t.el._saw.wet != null) { wet += t.el._saw.wet; cloud += t.el._saw.cloud; } else blind++;
+      });
+      var o = { what: "flood water in this map view", topic: fire ? "Satellite heat detections" : "Satellite flood map", maxMin: 4320 }, good = n - bad;
+      if (n && bad === n) o.src = [{ name: name + " for " + day, ok: false }];
+      else if (n && bad) { o.src = [{ name: "the rest of this view", asof: y }, { name: bad + " of " + n + " map squares did not load", ok: false }]; if (fire) o.what = "complete heat picture"; }
+      else if (good && !fire && !wet && !blind) {
+        if (map.getZoom() < 8) o.cant = "This view is too wide for the flood map to show a small flood. Zoom in to check a place.";
+        else if (cloud / good > 0.95) o.cant = "Cloud hid the ground in this whole view on all three days the flood map covers, so flooding here would not be seen.";
+        else o.src = [{ name: name, asof: y }].concat(cloud / good > 0.05 ? [{ name: Math.round(cloud / good * 100) + "% of this view, hidden by cloud", ok: false }] : []);
+      }
+      if (o.src || o.cant) h = E.why(o);
+    }
+    if (h === (fldWhy[k] || "")) return;
+    fldWhy[k] = h;
+    if (window.OSAP_LEGEND) window.OSAP_LEGEND.set("fldwhy-" + k, h ? "<b>" + esc(FLOODX[k].name) + "</b>" + h : "", null);
+    document.dispatchEvent(new CustomEvent("osap:floodstate", { detail: { id: k } }));
+  }
   /* every way a satellite layer goes on or off (its tick, Clear map, a tab change) says so, so the weather legend and the
      ticks elsewhere follow it (owner 2026-10-27: the flood legend stayed after Clear map) */
   function setFlood(k, on) {
     var was = !!ML[k];
     ML[k] = !!on; mlSet();
-    if (on && !fldOn[k]) fldOn[k] = FLOODX[k].layer().addTo(map);
-    if (!on && fldOn[k]) { map.removeLayer(fldOn[k]); delete fldOn[k]; }
+    if (on && !fldOn[k]) {
+      fldOn[k] = FLOODX[k].layer();
+      fldOn[k].on("tileerror", function (e) { if (e.tile) e.tile._bad = true; }).on("load", function () { floodState(k); });
+      fldOn[k].addTo(map);
+    }
+    if (!on && fldOn[k]) { map.removeLayer(fldOn[k]); delete fldOn[k]; floodState(k); }
     if (was !== !!on) document.dispatchEvent(new CustomEvent("osap:floodx", { detail: { id: k, on: !!on } }));
   }
   function setOpacity(v) { ML.op = v; mlSet(); Object.keys(fldOn).forEach(function (k) { fldOn[k].setOpacity(fldOp(k)); }); }
@@ -2408,7 +2443,7 @@ if (window.OSAP_SYM) Array.prototype.forEach.call(document.querySelectorAll("[da
   window.ASAP_MAPLAYERS = { panel: function () { return document.getElementById("ml-extra"); } };
   /* satellite disaster layers (flooding now, flood history, fires now) for the Data sets list's Natural disasters group */
   window.OSAP_DISASTERX = {
-    list: function () { return Object.keys(FLOODX).map(function (k) { return { id: k, name: FLOODX[k].name, short: FLOODX[k].short, note: FLOODX[k].note, on: !!ML[k] }; }); },
+    list: function () { return Object.keys(FLOODX).map(function (k) { return { id: k, name: FLOODX[k].name, short: FLOODX[k].short, note: FLOODX[k].note, on: !!ML[k], why: fldWhy[k] || "" }; }); },
     set: function (k, on) { if (FLOODX[k]) setFlood(k, on); },
     opacity: function () { return ML.op; },
     /* the desktop layout's Data sets column (assets/osap-desk.js) holds the flood ticks and their opacity outside this panel */
@@ -2942,7 +2977,8 @@ if (window.OSAP_SYM) Array.prototype.forEach.call(document.querySelectorAll("[da
         (w.th ? '<details><summary>Thai original</summary><span class="th">' + esc(w.th) + "</span></details>" : "");
       wl.appendChild(d);
     });
-    if (!fresh.length) wl.innerHTML = '<p class="sub">No flood or heavy-rain warning in the last 3 days.</p>';
+    if (!fresh.length) wl.innerHTML = window.OSAP_EMPTY.why({ what: "flood or heavy-rain warning for Thailand in the last 3 days", topic: "Flood and heavy-rain warnings",
+      file: "data/thailand/flood-live-snapshot.js", src: [{ name: "ThaiWater gauges and warnings", asof: LIVE.built }] });
 
     var nPow = POWER.filter(function (o) { return o.g === "power"; }).length;
     var nCare = POWER.filter(function (o) { return o.g === "care"; }).length;
@@ -5429,7 +5465,9 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
       d.addEventListener("click", function () { SEEN[a.key] = 1; lsSet("tsap-alert-seen", SEEN); openRec(r.id); });
       list.appendChild(d);
     });
-    if (!ALERTS.length) list.innerHTML = '<p class="obs">No rule is firing with the current settings.</p>';
+    if (!ALERTS.length) list.innerHTML = window.OSAP_EMPTY.why({ what: "alert from your rules in this period", topic: "Alerts",
+      cant: RULES.some(function (ru) { return ru.on; }) ? "" : "Every alert rule is switched off, so nothing is being checked. Switch one on below.",
+      src: [["ASAP_WARN", "official weather warnings"], ["ASAP_STORMS", "tropical cyclones"], ["ASAP_GDACS", "disaster alerts"], ["ASAP_QUAKES", "earthquakes"]].map(function (x) { var g = window[x[0]]; return { name: x[1], ok: !!g, asof: g && g.asof }; }) });
   }
   /* on a phone the report opens as a sheet over the current tab, so closing it goes back to the same list */
   function openRec(id) { if (!(window.ASAP_PHONE && window.ASAP_PHONE.on())) setView("timeline"); select(id, true); }
@@ -6308,7 +6346,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
   }
   function useSnapshotQuakes() {
     var s = window.ASAP_QUAKES;
-    if (s && s.features) { HZ.q = s.features; HZ.qFrom = "snapshot " + window.OSAP_TIME.asofT(s.asof); } else { HZ.q = null; HZ.qFrom = ""; }
+    if (s && s.features) { HZ.q = s.features; HZ.qAt = s.asof; HZ.qFrom = "snapshot " + window.OSAP_TIME.asofT(s.asof); } else { HZ.q = null; HZ.qAt = null; HZ.qFrom = ""; }
   }
   /* earthquakes in this area become Public safety observations, so they reach Timeline and Alerts */
   function addQuakeRecords() {
@@ -6392,7 +6430,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
     var aqUrl = AQAPI + "?latitude=" + pts.map(function (p) { return p.lat.toFixed(3); }).join(",") + "&longitude=" + pts.map(function (p) { return p.lon.toFixed(3); }).join(",") +
       "&current=us_aqi,pm2_5,pm10&timezone=GMT";
     Promise.all([
-      hzFetch(USGS).then(function (g) { HZ.q = quakesFromGeo(g); HZ.qFrom = "live " + window.OSAP_TIME.dualT(Date.now(), { date: true }); HZ.qErr = ""; },
+      hzFetch(USGS).then(function (g) { HZ.q = quakesFromGeo(g); HZ.qFrom = "live " + window.OSAP_TIME.dualT(Date.now(), { date: true }); HZ.qAt = Date.now(); HZ.qErr = ""; },
         function (e) { HZ.qErr = e.message; useSnapshotQuakes(); }),
       /* World has no posts and its "center" is open ground in West Africa: no air-quality reading rather than a meaningless one */
       C.global ? Promise.resolve(useSnapshotAQ()) : hzFetch(aqUrl).then(function (j) {
@@ -6463,6 +6501,13 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
   /* GDACS's event-list API now takes one event type per request, and droughts alone are ~3 MB, so the page no longer asks it
      directly: tools/refresh_feeds.mjs reads it into data/live/gdacs.js every 15 minutes (every 2 minutes in a flash window). */
   function pullGdacs() { return Promise.resolve(); }
+  /* an empty section says which kind of empty it is, in one wording (assets/osap-empty.js). g: the feed's file as loaded (or
+     undefined); o.by: the source's name when the feed keeps no status list, o.from: the statuses that bear on this section */
+  function whyEmpty(g, o) {
+    var st = o.from || (g && g.status) || [];
+    if (!o.src) o.src = g && st.length ? st.map(function (x) { return { name: x.source || x.agency || x.area || x.name, ok: x.ok, asof: g.asof }; }) : [{ name: o.by, ok: !!g, asof: g && g.asof }];
+    return window.OSAP_EMPTY.why(o);
+  }
   function gdacsHtml() {
     var g = window.ASAP_GDACS, evs = gdacsEvents().filter(function (e) { return e.current || inPeriodDate(gdDate(e.to || e.from)); });
     var col = { Red: "#c62828", Orange: "#e07b00", Green: "#3a9d4a" };
@@ -6477,11 +6522,11 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
         '<p class="obs">' + esc([e.severity, gdWhen(e)].filter(Boolean).join(" · ")) + '</p><p class="obs"><a href="' + esc(e.url) + '" target="_blank" rel="noopener noreferrer">GDACS report</a></p></div>', { maxWidth: 320 });
       sofLayer.addLayer(m); sofM["gd:" + i] = m;
     });
-    return '<div class="sec"><h2>Disaster alerts (GDACS)</h2><p class="obs">' + (g ? (g.live ? '<span class="badge live">LIVE</span> read from GDACS ' : '<span class="badge stale">SNAPSHOT</span> ') + esc(window.OSAP_TIME.asofT(g.asof)) + (g.live ? "" : " · every 15 min" + (GD_ERR ? " (live request " + GD_ERR + ")" : "")) : '<span class="badge stale">NO DATA</span> Filled by the GitHub job every 15 minutes once the app is hosted.') + "</p>" +
-      (g ? (evs.length ? '<div class="tllist">' + evs.map(function (e, i) {
+    return '<div class="sec"><h2>Disaster alerts (GDACS)</h2><p class="obs">' + (g ? (g.live ? '<span class="badge live">LIVE</span> read from GDACS ' : '<span class="badge stale">SNAPSHOT</span> ') + esc(window.OSAP_TIME.asofT(g.asof)) + (g.live ? "" : " · every 15 min" + (GD_ERR ? " (live request " + GD_ERR + ")" : "")) : "") + "</p>" +
+      (evs.length ? '<div class="tllist">' + evs.map(function (e, i) {
         return '<button type="button" class="tlrow" data-sof="gd:' + i + '"><span class="tln"><b style="color:' + (col[e.alert] || "#888") + '">●</b> ' + esc((GD_TYPE[e.type] || [e.type])[0] + (e.name ? " " + e.name : "")) + "</span>" +
           '<span class="tlm"><span class="tls">' + esc([e.alert ? e.alert + " alert" : "", e.severity, gdWhen(e), e.current && !gdFuture(e) ? "current" : ""].filter(Boolean).join(" · ")) + "</span></span></button>";
-      }).join("") + "</div>" : '<p class="obs">No GDACS alert for ' + esc(C.name) + " in this period.</p>") : "") +
+      }).join("") + "</div>" : whyEmpty(g, { what: "GDACS alert for " + C.name + " in this period", topic: "Disaster alerts", by: "GDACS", file: "data/live/gdacs.js" })) +
       '<p class="note" style="margin-top:6px">Cyclone tracks are drawn as dashed lines. Alert levels (green, orange, red) are GDACS\'s modeled impact estimates, shown as claims.</p></div>';
   }
   function reliefHtml() {
@@ -6618,11 +6663,12 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
   function stormHtml() {
     var s = window.ASAP_STORMS, list = stormsHere();
     var head = '<div class="sec"><h2>Tropical cyclones</h2>';
-    if (!s) return head + '<p class="obs"><span class="badge stale">NO DATA</span> Filled by the GitHub job every 15 minutes once the app is hosted.</p></div>';
+    var none = { what: "active tropical cyclone within 500 km of " + C.name, topic: "Tropical cyclones", by: "JMA, JTWC and GDACS", file: "data/live/storms.js" };
+    if (!s) return head + whyEmpty(s, none) + "</div>";
     var failed = (s.status || []).filter(function (x) { return !x.ok; });
     var out = head + '<p class="obs"><span class="badge stale">SNAPSHOT</span> ' + esc(window.OSAP_TIME.asofT(s.asof)) + " · every 15 min · " + (s.status || []).map(function (x) {
       return esc(x.source) + (x.ok ? "" : ' <span class="badge stale">FAILED</span>'); }).join(", ") + "</p>";
-    if (!list.length) return out + '<p class="obs">No active tropical cyclone within 500 km of ' + esc(C.name) + " in the latest JMA, JTWC or GDACS products.</p></div>";
+    if (!list.length) return out + whyEmpty(s, none) + "</div>";
     list.forEach(function (st, si) {
       out += '<div class="stcard"><h3 style="margin:8px 0 2px">' + esc(st.name || "Tropical cyclone") + "</h3>";
       st.products.forEach(function (p) {
@@ -6655,8 +6701,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
   function wxHtml() {
     var f = window.ASAP_WXF, pts = f && f.points ? (f.points[CC] || []) : [];
     var head = '<div class="sec" id="wx-fc"><h2>Weather forecast, next 7 days</h2>';
-    if (!f) return head + '<p class="obs"><span class="badge stale">NO DATA</span> Filled by the GitHub job every 15 minutes once the app is hosted.</p></div>';
-    if (!pts.length) return head + '<p class="obs">No forecast point for ' + esc(C.name) + ".</p></div>";
+    if (!pts.length) return head + whyEmpty(f, { topic: "The 7-day forecast", by: "Open-Meteo", file: "data/live/wx-forecast.js", cant: f ? "No forecast point is set up for " + C.name + "." : "" }) + "</div>";
     var p = pts[Math.min(wxPick, pts.length - 1)];
     return head + '<p class="obs"><span class="badge stale">SNAPSHOT</span> ' + esc(window.OSAP_TIME.asofT(f.asof)) + " · every 15 min · Open-Meteo</p>" +
       (pts.length > 1 ? '<p><label class="obs" for="wx-pt">Place </label><select id="wx-pt">' + pts.map(function (x, i) { return '<option value="' + i + '"' + (x === p ? " selected" : "") + ">" + esc(x.name) + "</option>"; }).join("") + "</select></p>" : "") +
@@ -6778,21 +6823,22 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
   var WARN_LINKS = { au: { name: "Bureau of Meteorology: current warnings", url: "https://www.bom.gov.au/australia/warnings/",
     why: "Australia's official warnings are on the Bureau of Meteorology's own site; its terms do not allow OSAP to copy them in." } };
   function warnHtml() {
-    var w = window.ASAP_WARN, feeds = w && w.feeds ? w.feeds.filter(function (f) { return f.cc === CC; }) : [];
+    var w = window.ASAP_WARN, feeds = w && w.feeds ? w.feeds.filter(function (f) { return C.global || f.cc === CC; }) : [];   /* World reads every country's feed */
     var list = warnItems().filter(function (i) { return inPeriodDate(i.date); });
     var head = '<div class="sec"><h2>Official weather warnings</h2>';
-    if (!w) return head + '<p class="obs"><span class="badge stale">NO DATA</span> Filled by the GitHub job every 15 minutes once the app is hosted.</p></div>';
+    var none = { what: (C.global ? "severe or extreme weather warning" : "weather warning for " + C.name) + " in this period", topic: "Official weather warnings", by: "National weather agencies", file: "data/live/warnings.js", from: feeds };
+    if (!w) return head + whyEmpty(w, none) + "</div>";
     var wl = WARN_LINKS[CC];
-    if (!feeds.length && wl) return head + '<p class="obs">' + esc(wl.why) + ' <a href="' + esc(wl.url) + '" target="_blank" rel="noopener noreferrer">' + esc(wl.name) + "</a></p></div>";
-    if (!feeds.length) return head + '<p class="obs">No machine-readable warning feed is set up for ' + esc(C.name) + " yet. Check the national weather agency's own site.</p></div>";
-    return head + '<p class="obs"><span class="badge stale">SNAPSHOT</span> ' + esc(window.OSAP_TIME.asofT(w.asof)) + " · every 15 min · " + feeds.map(function (f) {
-        return esc(f.agency) + (f.ok ? " (" + f.n + ")" : ' <span class="badge stale">FEED FAILED</span>'); }).join(", ") + "</p>" +
+    if (!feeds.length && wl) return head + window.OSAP_EMPTY.why({ cant: wl.why }) + '<p class="obs"><a href="' + esc(wl.url) + '" target="_blank" rel="noopener noreferrer">' + esc(wl.name) + "</a></p></div>";
+    if (!feeds.length) return head + window.OSAP_EMPTY.why({ cant: "No warning feed OSAP can read is set up for " + C.name + " yet. Check the national weather agency's own site." }) + "</div>";
+    return head + '<p class="obs"><span class="badge stale">SNAPSHOT</span> ' + esc(window.OSAP_TIME.asofT(w.asof)) + " · every 15 min · " + (C.global ? feeds.length + " national feeds" + (feeds.some(function (f) { return !f.ok; }) ? ', <span class="badge stale">' + feeds.filter(function (f) { return !f.ok; }).length + " FAILED</span>" : "") : feeds.map(function (f) {
+        return esc(f.agency) + (f.ok ? " (" + f.n + ")" : ' <span class="badge stale">FEED FAILED</span>'); }).join(", ")) + "</p>" +
       (list.length ? '<ul class="note">' + list.slice(0, 20).map(function (i) {
         var en = i.title_en || i.title, sen = i.summary_en || i.summary;
         return '<li><a href="' + esc(i.link || i.feed) + '" target="_blank" rel="noopener noreferrer">' + esc(en) + "</a>" + (sen && sen !== en ? " " + esc(sen.slice(0, 200)) : "") +
           ' <span class="obs">' + esc([i.date ? window.OSAP_TIME.asofT(i.date) : "", i.agency].filter(Boolean).join(" · ")) + "</span>" +
           (i.mt ? '<details><summary class="obs">' + (i.mt === "untranslated" ? "Untranslated" : "Machine translation (" + esc(i.mt) + ")") + ", original " + esc(LANGN[i.lang] || i.lang) + '</summary><span class="th">' + esc(i.title + (i.summary ? " — " + i.summary : "")) + "</span></details>" : "") + "</li>";
-      }).join("") + "</ul>" : '<p class="obs">No warning in this period.</p>') + "</div>";
+      }).join("") + "</ul>" : whyEmpty(w, none)) + "</div>";
   }
 
   /* ---------- local news: GDELT and national outlets (15-minute snapshot, headlines machine-translated in the job) ----------
@@ -7170,7 +7216,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
 
   /* ---------- further free sources (15-minute snapshots, data/live): advisories, tsunami, volcanoes, outbreaks, displacement,
      internet outages, maritime security, sanctions. Every item is its publisher's statement or an automated signal. ---------- */
-  function snapBadge(g) { return g ? '<span class="badge stale">SNAPSHOT</span> ' + esc(window.OSAP_TIME.asofT(g.asof)) + (window.OSAP_EMPTY ? window.OSAP_EMPTY.ageNote(g.asof, 360) : "") + " · every 15 min" : '<span class="badge stale">NO DATA</span> Filled by the GitHub job every 15 minutes once the app is hosted.'; }
+  function snapBadge(g) { return g ? '<span class="badge stale">SNAPSHOT</span> ' + esc(window.OSAP_TIME.asofT(g.asof)) + (window.OSAP_EMPTY ? window.OSAP_EMPTY.ageNote(g.asof, 360) : "") + " · every 15 min" : ""; }   /* no file: the section's whyEmpty() says why */
   /* World takes every country's items */
   function hasCC(x) { return C.global || (x.ccs || []).indexOf(CC) >= 0; }
   function fmtN(v) { return v == null ? "–" : Math.round(v).toLocaleString("en-GB"); }
@@ -7226,9 +7272,10 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
         '</p><p class="obs"><a href="' + esc(t.link || "https://www.tsunami.gov/") + '" target="_blank" rel="noopener noreferrer">Bulletin</a></p></div>', { maxWidth: 320 });
       sofLayer.addLayer(m); sofM["tsu:" + i] = m;
     });
-    return '<div class="sec"><h2>Tsunami bulletins (NOAA PTWC)</h2><p class="obs">' + snapBadge(T) + "</p>" + (T ? (list.length ? '<div class="tllist">' + list.map(function (t, i) {
+    return '<div class="sec"><h2>Tsunami bulletins (NOAA PTWC)</h2><p class="obs">' + snapBadge(T) + "</p>" + (list.length ? '<div class="tllist">' + list.map(function (t, i) {
       return '<button type="button" class="tlrow" data-sof="tsu:' + i + '"><span class="tln">' + esc(t.title) + '</span><span class="tlm"><span class="tls">' + esc(t.date.replace("T", " ") + "Z · " + t.summary.slice(0, 90)) + "</span></span></button>";
-    }).join("") + "</div>" : '<p class="obs">No tsunami bulletin near ' + esc(C.name) + " in this period (kept 30 days).</p>") : "") +
+    }).join("") + "</div>" : whyEmpty(T, { what: "tsunami bulletin near " + C.name + " in this period", topic: "Tsunami bulletins", file: "data/live/tsunami.js", by: "NOAA tsunami warning centers", note: "Bulletins are kept 30 days.",
+        src: T && T.status ? T.status.map(function (x) { return { name: /PHEB/.test(x.feed) ? "Pacific Tsunami Warning Center" : /PAAQ/.test(x.feed) ? "National Tsunami Warning Center" : "NOAA tsunami feed", ok: x.ok, asof: T.asof }; }) : null })) +
       '<p class="note">Bulletins are the warning center\'s statements. National agencies issue the local warnings.</p></div>';
   }
   function volcHtml() {
@@ -7244,25 +7291,28 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
         '</p><p class="obs"><a href="' + esc(v.link) + '" target="_blank" rel="noopener noreferrer">' + (v.via && v.via !== "GVP weekly report" ? "Source" : "Weekly report") + "</a></p></div>", { maxWidth: 340 });
       sofLayer.addLayer(m); sofM["vo:" + i] = m;
     });
-    return '<div class="sec"><h2>Volcanic activity (' + (V && V.fallback ? "NASA EONET and ash SIGMETs; Smithsonian report unavailable" : "Smithsonian weekly report") + ')</h2><p class="obs">' + snapBadge(V) + "</p>" + (old ? '<p class="obs">The newest Smithsonian report OSAP can get is dated ' + esc(newest) + ". Activity since then is not shown here.</p>" : "") + (V ? (list.length ? '<div class="tllist">' + list.map(function (v, i) {
+    return '<div class="sec"><h2>Volcanic activity (' + (V && V.fallback ? "NASA EONET and ash SIGMETs; Smithsonian report unavailable" : "Smithsonian weekly report") + ')</h2><p class="obs">' + snapBadge(V) + "</p>" + (old && list.length ? '<p class="obs">The newest Smithsonian report OSAP can get is dated ' + esc(newest) + ". Activity since then is not shown here.</p>" : "") + (list.length ? '<div class="tllist">' + list.map(function (v, i) {
       return '<button type="button" class="tlrow" data-sof="vo:' + i + '"><span class="tln">▲ ' + esc(v.volcano) + '</span><span class="tlm"><span class="tls">' + esc(v.report) + "</span></span></button>";
-    }).join("") + "</div>" : '<p class="obs">No volcano in ' + esc(C.name) + " is in " + (old ? "that report" : "this week's report") + ".</p>") : "") +
+    }).join("") + "</div>" : whyEmpty(V, { what: "volcano in " + C.name + (V && V.fallback ? " with reported activity" : " in this week's report"), topic: "Volcanic activity", by: V && V.fallback ? "NASA EONET and ash warnings" : "Smithsonian weekly report", file: "data/live/volcano.js",
+        cant: old ? "The newest Smithsonian report OSAP can get is dated " + newest + ", so activity since then is not covered. It named no volcano in " + C.name + "." : "",
+        note: V && V.fallback ? "The Smithsonian weekly report itself is not available, so quieter volcanoes may be missing." : "" })) +
       '<p class="note">A weekly digest of observatories\' reports, not real time. Always shown, whatever the period.</p></div>';
   }
   function whoHtml() {
     var W = window.ASAP_WHO, list = W ? (W.items || []).filter(function (w) { return hasCC(w) && inPeriodDate(w.date); }) : [];
-    return '<div class="sec"><h2>Disease outbreak notices (WHO)</h2><p class="obs">' + snapBadge(W) + "</p>" + (W ? (list.length ? '<ul class="note">' + list.map(function (w) {
+    return '<div class="sec"><h2>Disease outbreak notices (WHO)</h2><p class="obs">' + snapBadge(W) + "</p>" + (list.length ? '<ul class="note">' + list.map(function (w) {
       return '<li><a href="' + esc(w.link) + '" target="_blank" rel="noopener noreferrer">' + esc(w.title) + '</a> <span class="obs">' + esc(w.date) + "</span></li>"; }).join("") + "</ul>"
-      : '<p class="obs">No WHO outbreak notice naming ' + esc(C.name) + " in this period.</p>") : "") +
+      : whyEmpty(W, { what: "WHO outbreak notice naming " + C.name + " in this period", topic: "Disease outbreak notices", by: "WHO Disease Outbreak News", file: "data/live/outbreaks.js" })) +
       '<p class="note">WHO statements, usually based on the government\'s notification. ' + (LBY.health ? "Each is also a Public health record." : "") + "</p></div>";
   }
   function dispHtml() {
     var U = window.ASAP_UNHCR, d = U && U.items ? U.items[CC] : null, h = d && d.hosted, o = d && d.origin;
+    if (!h && !o) d = null;   /* a country with no figures is kept in the file as an empty entry */
     return '<div class="sec"><h2>Displacement (UNHCR statistics)</h2><p class="obs">' + snapBadge(U) + "</p>" + (d ? '<table class="reg cond"><tr><th>' + esc(String(d.year || "")) + '</th><th>People</th></tr>' +
       (h ? '<tr><td>Refugees hosted in ' + esc(C.name) + '</td><td class="n">' + fmtN(h.refugees) + '</td></tr><tr><td>Asylum seekers hosted</td><td class="n">' + fmtN(h.asylum_seekers) +
         '</td></tr><tr><td>Internally displaced (UNHCR count)</td><td class="n">' + fmtN(h.idps) + '</td></tr><tr><td>Stateless</td><td class="n">' + fmtN(h.stateless) + "</td></tr>" : "") +
       (o ? '<tr><td>Refugees from ' + esc(C.name) + ' abroad</td><td class="n">' + fmtN(o.refugees) + '</td></tr><tr><td>Asylum seekers from ' + esc(C.name) + '</td><td class="n">' + fmtN(o.asylum_seekers) + "</td></tr>" : "") +
-      "</table>" : (U ? '<p class="obs">No UNHCR figures for ' + esc(C.name) + ".</p>" : "")) +
+      "</table>" : whyEmpty(U, { what: "UNHCR figures for " + C.name, topic: "UNHCR figures", by: "UNHCR Refugee Data Finder", file: "data/live/displacement.js", maxMin: 2880 })) +
       '<p class="note" style="margin-top:6px">Mid-year or end-year figures reported to UNHCR, largely by governments; claims, and often out of date. "–" means not reported. <a href="https://www.unhcr.org/refugee-statistics/" target="_blank" rel="noopener noreferrer">UNHCR Refugee Data Finder</a>.</p></div>';
   }
   /* NASA GIBS imagery on the main map: WMS image tiles, no key. The claude.ai viewer may block them; the hosted app loads them. */
@@ -7423,7 +7473,6 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
   addLayerFeed();
   function nqHtml() {
     var N = window.ASAP_NQ, list = N ? (N.items || []).filter(function (q) { return hasCC(q) && inPeriodDate(q.time); }).sort(function (a, b) { return a.time < b.time ? 1 : -1; }) : [];
-    if (!N) return "";
     list.forEach(function (q, i) {
       var m = osapMark([q.lat, q.lon], "a_quake", { pane: "tlpane", radius: Math.max(4, (q.mag - 1.5) * 3), color: "#5d4037", weight: 1.5, fillColor: "#8d6e63", fillOpacity: 0.35, lgk: "eqo" });
       m.bindPopup('<div class="pop"><div class="tier">Earthquake · ' + esc(q.agency) + " · " + esc(window.OSAP_TIME.asofT(q.time)) + "</div><h3>M" + q.mag.toFixed(1) + " " + esc(q.place) + '</h3><p class="obs">' +
@@ -7431,16 +7480,15 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
         '</p><p class="obs"><a href="' + esc(q.link) + '" target="_blank" rel="noopener noreferrer">' + esc(q.agency) + "</a></p></div>", { maxWidth: 320 });
       sofLayer.addLayer(m); sofM["nq:" + i] = m;
     });
-    var bad = (N.status || []).filter(function (s) { return !s.ok; }).map(function (s) { return s.agency; });
+    var bad = ((N && N.status) || []).filter(function (s) { return !s.ok; }).map(function (s) { return s.agency; });
     return '<div class="sec"><h2>Earthquakes from national agencies</h2><p class="obs">' + snapBadge(N) + (bad.length ? " · failed: " + esc(bad.join(", ")) : "") + "</p>" +
       (list.length ? '<div class="tllist">' + list.slice(0, 25).map(function (q, i) {
         return '<button type="button" class="tlrow" data-sof="nq:' + i + '"><span class="tln">M' + q.mag.toFixed(1) + " · " + esc(q.place) + '</span><span class="tlm"><span class="tls">' + esc(q.agency + " · " + q.time.replace("T", " ") + "Z") + "</span></span></button>";
-      }).join("") + "</div>" : '<p class="obs">None from JMA, BMKG or TMD for ' + esc(C.name) + " in this period.</p>") +
+      }).join("") + "</div>" : whyEmpty(N, { what: "earthquake near " + C.name + " from these agencies in this period", topic: "Earthquakes from national agencies", by: "JMA, BMKG and TMD", file: "data/live/national-quakes.js" })) +
       '<p class="note">JMA, BMKG and TMD catalogs catch small local quakes USGS misses. Magnitudes use each agency\'s scale, so the same quake can differ from USGS.</p></div>';
   }
   function eonetHtml() {
     var E = window.ASAP_EONET, list = E ? (E.items || []).filter(hasCC) : [];
-    if (!E) return "";
     list.forEach(function (e, i) {
       if (e.track) sofLayer.addLayer(L.polyline(e.track, { pane: "tlpane", color: "#00838f", weight: 2, opacity: 0.8 })
         .bindPopup('<div class="pop"><div class="tier">Track · ' + esc(e.cat) + " · NASA EONET</div><h3>" + esc(e.title) + '</h3><p class="obs">Positions NASA EONET logged for this event, latest ' + esc(window.OSAP_TIME.asofT(e.last.date)) +
@@ -7452,29 +7500,26 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
     });
     return '<div class="sec"><h2>Open natural events (NASA EONET)</h2><p class="obs">' + snapBadge(E) + "</p>" + (list.length ? '<div class="tllist">' + list.map(function (e, i) {
       return '<button type="button" class="tlrow" data-sof="eo:' + i + '"><span class="tln">' + esc(e.title) + '</span><span class="tlm"><span class="tls">' + esc([e.cat, e.last.mag, e.last.date.slice(0, 10)].filter(Boolean).join(" · ")) + "</span></span></button>";
-    }).join("") + "</div>" : '<p class="obs">No open event in or near ' + esc(C.name) + ".</p>") +
+    }).join("") + "</div>" : whyEmpty(E, { what: "open event in or near " + C.name, topic: "Open natural events", by: "NASA EONET", file: "data/live/eonet.js" })) +
       '<p class="note">Open storms, wildfires, volcanoes and floods cataloged by NASA from JTWC, fire and volcano sources. Storm tracks are solid teal lines. Observations, not warnings.</p></div>';
   }
   function ifrcHtml() {
     var I = window.ASAP_IFRC, list = I ? (I.items || []).filter(function (e) { return hasCC(e) && inPeriodDate(e.start); }) : [];
-    if (!I) return "";
     return '<div class="sec"><h2>Red Cross Red Crescent emergencies (IFRC GO)</h2><p class="obs">' + snapBadge(I) + "</p>" + (list.length ? '<ul class="note">' + list.slice(0, 12).map(function (e) {
       return '<li><a href="' + esc(e.link) + '" target="_blank" rel="noopener noreferrer">' + esc(e.name) + '</a> <span class="obs">' + esc([e.type, e.start, e.affected ? num0(e.affected) + " affected (IFRC figure)" : "",
         e.appeals.map(function (a) { return a.type + " " + a.code; }).join(", ")].filter(Boolean).join(" · ")) + "</span></li>"; }).join("") + "</ul>"
-      : '<p class="obs">No IFRC emergency for ' + esc(C.name) + " in this period.</p>") +
+      : whyEmpty(I, { what: "IFRC emergency for " + C.name + " in this period", topic: "Red Cross Red Crescent emergencies", by: "IFRC GO", file: "data/live/ifrc.js" })) +
       '<p class="note">IFRC and national society figures are their claims, often early estimates.</p></div>';
   }
   function num0(v) { return Math.round(v).toLocaleString("en-GB"); }
   function cdcHtml() {
     var D = window.ASAP_CDC, list = D ? (D.items || []).filter(hasCC) : [];
-    if (!D) return "";
     return '<div class="sec"><h2>Travel health notices (U.S. CDC)</h2><p class="obs">' + snapBadge(D) + "</p>" + (list.length ? '<ul class="note">' + list.map(function (x) {
       return '<li><a href="' + esc(x.link) + '" target="_blank" rel="noopener noreferrer">' + esc(x.title) + '</a> <span class="obs">' + esc(x.date) + "</span></li>"; }).join("") + "</ul>"
-      : '<p class="obs">No current CDC notice names ' + esc(C.name) + ".</p>") + '<p class="note">Current notices, whatever the period. ' + (LBY.health ? "Each is also a Public health record." : "") + "</p></div>";
+      : whyEmpty(D, { what: "current CDC notice naming " + C.name, topic: "Travel health notices", by: "U.S. CDC", file: "data/live/cdc.js" })) + '<p class="note">Current notices, whatever the period. ' + (LBY.health ? "Each is also a Public health record." : "") + "</p></div>";
   }
   function navwHtml() {
     var W = window.ASAP_NAVW, list = W ? (W.items || []).filter(hasCC) : [];
-    if (!W) return "";
     var col = { "missile or rocket": "#c62828", "military exercise": "#e07b00", navigation: "#1565c0" };
     list.forEach(function (w, i) {
       if (!w.pos.length) return;
@@ -7485,12 +7530,17 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
     });
     return '<div class="sec"><h2>Navigational warnings in force</h2><p class="obs">' + snapBadge(W) + "</p>" + (list.length ? '<div class="tllist">' + list.slice(0, 25).map(function (w, i) {
       return '<button type="button" class="tlrow" data-sof="nw:' + i + '"><span class="tln"><b style="color:' + (col[w.kind] || "#1565c0") + '">●</b> ' + esc(w.id + " · " + w.kind) + '</span><span class="tlm"><span class="tls">' + esc(w.text.slice(0, 100)) + "</span></span></button>";
-    }).join("") + "</div>" : '<p class="obs">No navigational warning in force near ' + esc(C.name) + ".</p>") +
+    }).join("") + "</div>" : whyEmpty(W, { what: "navigational warning in force near " + C.name, topic: "Navigational warnings", by: "NGA and the NAVAREA coordinators", file: "data/live/navwarnings.js" })) +
       '<p class="note">Warnings as broadcast by NGA and the NAVAREA coordinators (AMSA, Japan Coast Guard, UKHO), including rocket-launch, missile and live-firing areas. Areas are drawn from the coordinates in the text; always read the text.</p></div>';
   }
   function ucdpHtml() {
     var U = window.ASAP_UCDP, list = U ? ucdpFull().filter(function (e) { return hasCC(e) && inPeriodDate(e.date); }) : [];
-    if (!U) return "";
+    if (!list.length) {
+      /* the data set comes out monthly, about a month behind: a period that starts after its newest event was never covered */
+      var last = ucdpFull().concat((U && U.items) || []).reduce(function (a, e) { return e.date > a ? e.date : a; }, "");
+      return '<div class="sec"><h2>Conflict events (UCDP candidate data)</h2><p class="obs">' + snapBadge(U) + "</p>" + whyEmpty(U, { what: "UCDP conflict event for " + C.name + " in this period", topic: "UCDP conflict events", by: "UCDP candidate data", file: "data/live/ucdp.js",
+        cant: last && PR.from && PR.from > last ? "UCDP publishes about a month behind and its newest event is dated " + last + ", so this period is not covered yet. Choose a longer period to see earlier events." : "" }) + "</div>";
+    }
     var deaths = list.reduce(function (s, e) { return s + e.best; }, 0);
     return '<div class="sec"><h2>Conflict events (UCDP candidate data)</h2><p class="obs">' + snapBadge(U) + " · monthly, about a month behind</p>" +
       '<p class="obs">' + list.length + (list.length === 1 ? " event" : " events") + " in this period, " + deaths + (deaths === 1 ? " death" : " deaths") + " (UCDP best estimates)." + (list.length ? " Each is a record in " + esc((LBY.insurgency || LBY.border || LBY.safety || {}).name || "the map") + "." : "") + "</p>" +
@@ -7509,10 +7559,10 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
   function showCyber() {
     sofLayer.clearLayers(); sofM = {};
     var I = window.ASAP_IODA, o = I && I.items ? I.items[CC] : null;
-    var ih = '<div class="sec"><h2>Internet outages (IODA)</h2><p class="obs">' + snapBadge(I) + "</p>" + (o ? '<p class="obs">' + (o.events ? "<b>" + o.events + " outage signal" + (o.events > 1 ? "s" : "") + "</b> for " + esc(C.name) : "No outage signal for " + esc(C.name)) +
+    var ih = '<div class="sec"><h2>Internet outages (IODA)</h2><p class="obs">' + snapBadge(I) + "</p>" + (o && o.events ? '<p class="obs"><b>' + o.events + " outage signal" + (o.events > 1 ? "s" : "") + "</b> for " + esc(C.name) +
       " since " + esc(fmtD(I.from)) + (o.note ? " (" + esc(o.note) + ")" : "") + ".</p>" + (o.list && o.list.length ? '<table class="reg cond"><tr><th>Start (UTC)</th><th>Length</th><th>Signal</th></tr>' + o.list.map(function (x) {
         return "<tr><td>" + esc(x.start.replace("T", " ")) + '</td><td class="n">' + (x.minutes != null ? x.minutes + " min" : "–") + "</td><td>" + esc([x.source, x.region].filter(Boolean).join(" · ")) + "</td></tr>"; }).join("") + "</table>" : "")
-      : (I ? '<p class="obs">No IODA signal recorded for ' + esc(C.name) + ".</p>" : "")) +
+      : whyEmpty(I, { what: "internet outage signal for " + C.name + (I && I.from ? " since " + fmtD(I.from) : ""), topic: "Internet outages", by: "IODA", file: "data/live/outages.js" })) +
       '<p class="note" style="margin-top:6px">Automated detection from routing, active probing and traffic telescopes. A drop can be a power cut, a cable fault or a shutdown; IODA does not say which. <a href="https://ioda.inetintel.cc.gatech.edu/country/' + esc((CC === "oki" ? "JP" : CC.toUpperCase())) + '" target="_blank" rel="noopener noreferrer">IODA dashboard</a>.</p></div>';
     railO.innerHTML = SEC_BANNER + ih;
   }
@@ -7529,13 +7579,14 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
     var marad = M ? (M.marad || []).filter(function (x) { return !x.ccs.length || hasCC(x); }) : [];
     var ms = M && M.status ? M.status.filter(function (s) { return !s.ok; }) : [];
     var mh = '<div class="sec"><h2>Maritime security</h2><p class="obs">' + snapBadge(M) + (ms.length ? ' · <span class="obs">failed: ' + esc(ms.map(function (s) { return s.source; }).join(", ")) + "</span>" : "") + "</p>" +
-      (M ? '<h3 style="margin:8px 0 2px;font-size:13px">Incidents at sea (NGA ASAM, UKMTO, IMB PRC, ReCAAP ISC), ' + asam.length + " in this period</h3>" + (asam.length ? '<div class="tllist">' + asam.slice(0, 30).map(function (a, i) {
+      ('<h3 style="margin:8px 0 2px;font-size:13px">Incidents at sea (NGA ASAM, UKMTO, IMB PRC, ReCAAP ISC), ' + asam.length + " in this period</h3>" + (asam.length ? '<div class="tllist">' + asam.slice(0, 30).map(function (a, i) {
         return '<button type="button" class="tlrow" data-sof="as:' + i + '"><span class="tln">' + esc((a.hostility || "Incident") + (a.victim ? " · " + a.victim : "")) + '</span><span class="tlm"><span class="tls">' + esc(a.date + " · " + a.text.slice(0, 90)) + "</span></span></button>";
-      }).join("") + "</div>" : '<p class="obs">None near ' + esc(C.name) + ".</p>") +
+      }).join("") + "</div>" : whyEmpty(M, { what: "incident at sea near " + C.name + " in this period", topic: "Incidents at sea", by: "NGA, UKMTO and ReCAAP", file: "data/live/maritime.js",
+        from: M && M.status ? M.status.filter(function (x) { return x.source !== "MARAD MSCI"; }) : null })) +
       (marad.length ? '<h3 style="margin:8px 0 2px;font-size:13px">U.S. maritime advisories (MARAD)</h3><ul class="note">' + marad.slice(0, 8).map(function (x) {
         return '<li><a href="' + esc(x.link) + '" target="_blank" rel="noopener noreferrer">' + esc(x.title) + "</a></li>"; }).join("") + "</ul>" : "") +
-      ((M.recaap || []).length ? '<h3 style="margin:8px 0 2px;font-size:13px">ReCAAP ISC alerts and reports</h3><ul class="note">' + M.recaap.slice(0, 8).map(function (x) {
-        return '<li><a href="' + esc(x.link) + '" target="_blank" rel="noopener noreferrer">' + esc(x.title) + "</a></li>"; }).join("") + "</ul>" : "") : "") +
+      (((M && M.recaap) || []).length ? '<h3 style="margin:8px 0 2px;font-size:13px">ReCAAP ISC alerts and reports</h3><ul class="note">' + M.recaap.slice(0, 8).map(function (x) {
+        return '<li><a href="' + esc(x.link) + '" target="_blank" rel="noopener noreferrer">' + esc(x.title) + "</a></li>"; }).join("") + "</ul>" : "")) +
       '<p class="note" style="margin-top:6px">Reports from ships, navies and reporting centers; positions are approximate and events unverified.</p></div>';
     railO.innerHTML = SEC_BANNER + navwHtml() + mh;
   }
@@ -7544,7 +7595,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
     var S1 = window.ASAP_SANC, se = sancFor(), hits = [];
     R.forEach(function (r) { var m = sancMatches(r); if (m.length) hits.push([r, m]); });
     var cnt = { person: 0, entity: 0, vessel: 0, aircraft: 0 }; se.forEach(function (e) { cnt[e.t] = (cnt[e.t] || 0) + 1; });
-    var sh = '<div class="sec"><h2>U.S. sanctions (OFAC SDN list)</h2><p class="obs">' + snapBadge(S1) + "</p>" + (S1 ? '<p class="obs">' + se.length + " listed with an address in " + esc(C.name) + ": " +
+    var sh = '<div class="sec"><h2>U.S. sanctions (OFAC SDN list)</h2><p class="obs">' + snapBadge(S1) + "</p>" + (!S1 ? whyEmpty(S1, { topic: "U.S. sanctions", by: "OFAC", file: "data/live/sanctions.js" }) : "") + (S1 ? '<p class="obs">' + se.length + " listed with an address in " + esc(C.name) + ": " +
       [["person", "person", "people"], ["entity", "entity", "entities"], ["vessel", "vessel", "vessels"], ["aircraft", "aircraft", "aircraft"]].map(function (k) {
         return cnt[k[0]] + " " + (cnt[k[0]] === 1 ? k[1] : k[2]); }).join(", ") + ".</p>" +
       '<h3 style="margin:8px 0 2px;font-size:13px">Name matches in this area\'s records</h3>' + (hits.length ? '<ul class="note">' + hits.slice(0, 20).map(function (h) {
@@ -7588,20 +7639,20 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
     }
     var big = qs.filter(function (q) { return q.mag >= 4.5; }).length;
     var qh = '<div class="sec"><h2>Earthquakes, magnitude 2.5 and up, last 7 days</h2><p class="obs">' + state(HZ.qFrom, HZ.qErr) + "</p>" +
-      (HZ.q ? '<p class="obs">' + qs.length + " in or near " + esc(C.name) + (qs.length ? ", " + big + " at 4.5 or above" : "") + ". " +
+      (HZ.q && qs.length ? '<p class="obs">' + qs.length + " in or near " + esc(C.name) + (qs.length ? ", " + big + " at 4.5 or above" : "") + ". " +
         (LBY.safety ? "Each one is also a Public safety record, so it shows in Timeline and can raise an alert." : "") + "</p>" : "") +
       (qs.length ? '<div class="tllist">' + qs.slice(0, 40).map(function (q) {
         return '<button type="button" class="tlrow" data-sof="q:' + esc(q.id) + '"><span class="tln">M' + q.mag.toFixed(1) + " · " + esc(q.place) + "</span>" +
           '<span class="tlm"><span class="tls">' + esc(new Date(q.time).toISOString().slice(0, 16).replace("T", " ")) + "Z · depth " + (q.depth != null ? Math.round(q.depth) + " km" : "?") +
           (q.tsunami ? " · tsunami flag" : "") + (q.alert ? " · PAGER " + esc(q.alert) : "") + "</span></span></button>";
-      }).join("") + "</div>" : "") + "</div>";
+      }).join("") + "</div>" : window.OSAP_EMPTY.why({ what: "earthquake of magnitude 2.5 or more in or near " + C.name + " in this period", topic: "Earthquakes", src: [{ name: "USGS", ok: !!HZ.q, asof: HZ.qAt }] })) + "</div>";
     var gh = gdacsHtml(), wh = warnHtml();
     var ah = '<div class="sec"><h2>Air quality now</h2><p class="obs">' + state(HZ.aqFrom, HZ.aqErr) + "</p>" +
       (HZ.aq ? '<table class="reg cond"><tr><th>Place</th><th>US AQI</th><th>PM2.5</th><th>PM10</th></tr>' + HZ.aq.map(function (p, i) {
         var band = p.us_aqi != null ? aqiBand(p.us_aqi) : null;
         return '<tr data-sof="aq:' + i + '" style="cursor:pointer"><td>' + esc(p.name) + '</td><td class="n">' + (band ? '<b style="color:' + band[2] + '">' + Math.round(p.us_aqi) + "</b> " + esc(band[1]) : "–") +
           '</td><td class="n">' + (p.pm2_5 != null ? p.pm2_5.toFixed(0) : "–") + '</td><td class="n">' + (p.pm10 != null ? p.pm10.toFixed(0) : "–") + "</td></tr>";
-      }).join("") + "</table>" : "") +
+      }).join("") + "</table>" : window.OSAP_EMPTY.why({ topic: "Air quality", src: [{ name: "Open-Meteo", ok: false }], cant: C.global ? "Air quality is read for single places, so there is no reading for the whole world. Open a country to see it." : "" })) +
       '<p class="note" style="margin-top:6px">A model estimate (Copernicus CAMS via Open-Meteo) at the U.S. posts, not a station reading. PM values in µg/m³.</p></div>';
     var b = C.bounds, cy = (b[0][0] + b[1][0]) / 2, cx = (b[0][1] + b[1][1]) / 2;
     var nh = '<div class="sec"><h2>Fire and flood from satellites</h2><p class="obs">NASA\'s fire data needs a personal NASA key to load here, so these open the agencies\' own viewers at this area.</p><ul class="note">' +
@@ -8007,7 +8058,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
     /* the satellite layers are map pictures, not reports: a tick and a name with what it shows, no list to open */
     var dxRows = dx.map(function (x) {
       return '<label class="dsrow dsx"><span class="dstick"><input type="checkbox" data-fx="' + esc(x.id) + '"' + (x.on ? " checked" : "") + '></span>' +
-        '<span class="dsname dsxname" title="' + esc(x.note) + '"><span>' + esc(x.name) + "<i>" + esc(x.short || x.note) + "</i></span></span></label>";
+        '<span class="dsname dsxname" title="' + esc(x.note) + '"><span>' + esc(x.name) + "<i>" + esc(x.short || x.note) + "</i></span></span></label>" + (x.on && x.why ? '<div class="dswhy">' + x.why + "</div>" : "");
     }).join("") + (dx.some(function (x) { return x.on; }) ? '<label class="mlop dsxop">Opacity <input type="range" min="0.1" max="1" step="0.05" value="' + DX.opacity() + '" id="ml-op"><output id="ml-opv">' + Math.round(DX.opacity() * 100) + "%</output></label>" : "");
     rows.forEach(function (x) { grp[dsGroupOf(x.id)][1].push(x); });
     var tl = tabs.filter(function (x) { return x.id === "timeline"; })[0];
@@ -8122,6 +8173,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
   document.addEventListener("osap:period", function () { dsStamp++; dsSync(); });
   /* a satellite layer switched from elsewhere (the Weather panel, Clear map): its tick and the count follow */
   document.addEventListener("osap:floodx", function () { setTimeout(dsUi, 0); });
+  document.addEventListener("osap:floodstate", function () { setTimeout(dsUi, 0); });
   /* conflict tabs hide the note; tabs merged into a conflict tab drop out of the list once the conflicts code has run */
   new MutationObserver(function () { dsUi(); }).observe(document.documentElement, { attributes: true, attributeFilter: ["data-cf"] });
   setTimeout(dsUi, 1500);
@@ -10004,6 +10056,12 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
     var c = null; try { c = wCount(w); } catch (e) {}
     return c && c.all && !c.n ? '<br><span class="wqerr" data-w-zero>' + esc(wCountText(c)) + "</span>" : "";
   }
+  /* no hits: which watches were checked, and up to when; a paused or never-checked watch has looked at nothing */
+  function wNoHits() {
+    var on = WATCHES.filter(function (w) { return w.on !== false; });
+    return window.OSAP_EMPTY.why({ what: "new report matching your watches", topic: "Your watches", maxMin: 1440, src: on.map(function (w) { return { name: w.name, ok: !!w.checked, asof: w.checked }; }),
+      cant: !WATCHES.length ? "No watch is saved yet, so there are no hits to show." : !on.length ? "Every watch is paused, so nothing is being checked." : on.some(function (w) { return w.checked; }) ? "" : "Your watches have not been checked yet. Each is checked when its country is opened." });
+  }
   function wOpen(e) {
     if (e && e.preventDefault) e.preventDefault();
     wLoad();
@@ -10060,13 +10118,13 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
           '<div class="wbtns">' + (w.area ? '<button type="button" class="refresh" data-w-show="' + esc(w.id) + '">Show</button>' : "") +
           '<button type="button" class="refresh" data-w-pause="' + esc(w.id) + '">' + (w.on === false ? "Resume" : "Pause") + "</button>" +
           '<button type="button" class="refresh" data-w-del="' + esc(w.id) + '">Delete</button></div></div>';
-      }).join("") + "</div>" : '<p class="obs">No watches yet.</p>') +
+      }).join("") + "</div>" : window.OSAP_EMPTY.why({ cant: "No watch is saved yet, so nothing is being looked for. Save one above." })) +
       '<h3>Recent hits</h3>' + (hs.length ? '<div class="whits">' + hs.map(function (h) {
         var cn = (CBY[h.cc] || {}).name || h.cc, t = window.OSAP_TIME.parseT(h.ts), when = isFinite(t) ? window.OSAP_TIME.dualT(t, { date: true, tz: window.OSAP_TZMAP[h.cc] }) : String(h.ts || "").slice(0, 10);
         return '<button type="button" class="tlrow' + (h.read ? "" : " new") + '" data-w-openhit="' + esc(h.k) + '" data-w-cc="' + esc(h.cc) + '"><span class="tlt">' + esc(when) + (h.read ? "" : ' <b class="newtag">NEW</b>') + "</span>" +
           '<span class="tln">' + esc(h.t) + "</span>" +
           '<span class="tlm">' + chip("rule", h.wn + " · " + cn) + chip("sev" + (h.sev || 1), ["", "Low", "Medium", "High"][h.sev || 1]) + (h.grp ? chip("evauto", h.grp + " reports, grouped") : chip("t-x", h.st || "")) + '<span class="tls">' + esc(h.src) + "</span></span></button>";
-      }).join("") + '</div><p><button type="button" class="refresh" data-w-read>Mark all read</button> <button type="button" class="refresh" data-w-clear>Clear the list</button></p>' : '<p class="obs">Nothing new yet.</p>') +
+      }).join("") + '</div><p><button type="button" class="refresh" data-w-read>Mark all read</button> <button type="button" class="refresh" data-w-clear>Clear the list</button></p>' : wNoHits()) +
       "</div>";
     wEl.hidden = false; wPre = "";
     var any = wEl.querySelector("#w-anycat");
@@ -11011,7 +11069,6 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
 <script src="assets/osap-yoursky.js"></script>
 <!-- Nobody's reporting this (assets/osap-quiet.js, rules quiet-v1): before Today, which mounts its card -->
 <script>OSAP_LOCKED_TAG("assets/osap-quiet.js")</script>
-<script src="assets/osap-empty.js"></script>
 <!-- Seen it before? (assets/osap-seenit.js): before Today, which mounts its card -->
 <script src="assets/osap-seenit.js"></script>
 <!-- Where this picture ran before (assets/osap-picorigin.js): under a news report's picture, earlier uses OSAP holds and the file's date -->

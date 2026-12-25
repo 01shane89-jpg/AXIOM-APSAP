@@ -1,0 +1,474 @@
+{
+ "index.html": [
+  "No ReliefWeb report for",
+  "No clear view",
+  "No country report has been researched for this area yet.",
+  "No data sets on the map yet",
+  "No exact place given",
+  "No headline reaches 5 points in this period.",
+  "No item matches for",
+  "No link",
+  "No live outage feed exists for Thailand that is reachable from outside the country &mdash; P",
+  "No marine forecast at this point. It is probably inland: pan the map so its center is over t",
+  "No match.",
+  "No open, keyless source publishes border incidents in real time. Each incident here was take",
+  "No other report shares enough words, place or time with this one.",
+  "No places found for",
+  "No post from the official and news accounts OSAP reads matches this report yet.",
+  "No record names a listed person or company.",
+  "None announced in this data.",
+  "None in this data.",
+  "Nothing collected in this period.",
+  "Nothing here is a finding.",
+  "Nothing here is confirmed.",
+  "Nothing in this period.",
+  "Nothing in this reporting period (",
+  "Nothing within 25 km and 30 days."
+ ],
+ "assets/osap-3d.js": [
+  "No name, use, height or floors are recorded for this building in the open building data.",
+  "Nothing more is recorded in OpenStreetMap here."
+ ],
+ "assets/osap-analyst.js": [
+  "No entity is named in the reports of this period yet",
+  "No links of your own yet. Record links in the Links tab (with a confidence and your basis) a",
+  "No search or find reports placed to a",
+  "None yet. Add photos to a point (Edit, photos). They stay on this device, unchanged, with thei",
+  "None yet. Save a report from its card (My work), or write your own with",
+  "None yet. Use",
+  "Nothing in particular",
+  "Nothing in this period.",
+  "Nothing to propose in this period"
+ ],
+ "assets/osap-aoi.js": [
+  "None yet. Draw an area on the map, then tap Save."
+ ],
+ "assets/osap-archive.js": [
+  "Nothing in the six weeks after."
+ ],
+ "assets/osap-areafeat.js": [
+  "No area drawn yet. Draw one to filter the map and the list to it, summarize it or save it as"
+ ],
+ "assets/osap-areareport.js": [
+  "No report inside the area for",
+  "None for",
+  "Nothing in this report is confirmed."
+ ],
+ "assets/osap-areasum.js": [
+  "No link",
+  "Nothing with a map location lies inside the drawn area for"
+ ],
+ "assets/osap-atak.js": [
+  "No data sets on this tab."
+ ],
+ "assets/osap-bills.js": [
+  "No bill matches",
+  "No lobbying report filed since the",
+  "No steps yet."
+ ],
+ "assets/osap-cf-iran.js": [
+  "No ground front line.",
+  "No overall death toll later than March was found in public reporting; the later figures are",
+  "No reports of this kind in the chosen period.",
+  "None in the chosen period. Choose All to see them."
+ ],
+ "assets/osap-cf-russia-ukraine.js": [
+  "No region is under an air-raid alert."
+ ],
+ "assets/osap-commission.js": [
+  "No requests yet."
+ ],
+ "assets/osap-comms.js": [
+  "No radio or TV broadcast tower is mapped within 60 km.",
+  "No stretch without any sign of coverage."
+ ],
+ "assets/osap-commsplan.js": [
+  "No IODA outage signal for",
+  "No problem found in these checks."
+ ],
+ "assets/osap-conflicts.js": [
+  "No data yet for this conflict.",
+  "No reports in this period with these filters.",
+  "No suggestion: code it yourself"
+ ],
+ "assets/osap-coverage.js": [
+  "No open sensor reading is paired with"
+ ],
+ "assets/osap-daily.js": [
+  "No analyst-relevant reports in the window.",
+  "No daily summary has been built for",
+  "No report OSAP holds is linked to this line.",
+  "Nothing flagged."
+ ],
+ "assets/osap-dive.js": [
+  "No decompression stops. No-stop limit at",
+  "No forecast for the dive time",
+  "No forecast read yet.",
+  "No phone in OpenStreetMap",
+  "No phone in the source: call the hospital, or DAN (below)",
+  "No recompression chamber is known within 500 km of this site",
+  "No schedule in the tables:"
+ ],
+ "assets/osap-ds-review.js": [
+  "Nothing here."
+ ],
+ "assets/osap-dssit.js": [
+  "No headlines on this tab in this period.",
+  "None printed.",
+  "None stated."
+ ],
+ "assets/osap-dzso.js": [
+  "No named hospital in OSAP\\",
+  "No road router answered ("
+ ],
+ "assets/osap-econ.js": [
+  "No WFP market price data for this country. WFP monitors markets in about 90 countries, mostl",
+  "No World Bank or IMF inflation figure for this country.",
+  "No economic figures are held for this country yet (the daily refresh writes them).",
+  "No economic figures are held for this country yet.",
+  "No watch flag: no figure moved past the thresholds below."
+ ],
+ "assets/osap-entities.js": [
+  "No headline of the last 30 days names it. This report names it in its text.",
+  "Nothing on the list has that name."
+ ],
+ "assets/osap-epe.js": [
+  "No U.S. embassy or consulate within 50 km of the line.",
+  "No air or sea node OSAP holds or OpenStreetMap maps inside the corridor. That is not proof t",
+  "No bridge, tunnel, ferry, level crossing, junction or border post mapped along the road legs",
+  "No control measures yet: add checkpoints, phase lines, extraction points and areas under Eva",
+  "No corridor",
+  "No corridor for this route: nothing is drawn round the line, and the printout and CONOP say",
+  "No hospital mapped within",
+  "No option has the P role in this package: showing",
+  "No places found for",
+  "No report OSAP holds inside the corridor. No report is not a clearance: unknown.",
+  "No route has the P (primary) role yet, so this CONOP follows OSAP\\",
+  "None in the data OSAP holds",
+  "None yet.",
+  "None yet. Points can be dragged on the map to move them."
+ ],
+ "assets/osap-et.js": [
+  "No UFO or UAP headline",
+  "None in this period.",
+  "None on file for"
+ ],
+ "assets/osap-evac.js": [
+  "None in the reference data near this point."
+ ],
+ "assets/osap-evsum.js": [
+  "No recent report in OSAP names one of the curated flashpoints.",
+  "No watch list for this country yet. Lists are drafted once a day for the countries with key"
+ ],
+ "assets/osap-flight.js": [
+  "No wind"
+ ],
+ "assets/osap-guide.js": [
+  "No alerts arrive.",
+  "Nothing in the guide matches that."
+ ],
+ "assets/osap-health.js": [
+  "No new data for"
+ ],
+ "assets/osap-homeabroad.js": [
+  "No country or subject takes a clearly bigger share of one edition than the other in these da",
+  "None in these days."
+ ],
+ "assets/osap-incident-links.js": [
+  "No incident record in these waters in the last",
+  "No incident record is close enough in time and place to any claim kept in this ledger. That"
+ ],
+ "assets/osap-install.js": [
+  "No install option? The browser may already have OSAP installed, or it may not support apps:"
+ ],
+ "assets/osap-keydates.js": [
+  "No holiday, election, religious date or anniversary is held for the next",
+  "Nothing held for the next",
+  "Nothing in the past"
+ ],
+ "assets/osap-ledger.js": [
+  "No disputed story is being followed for",
+  "No headline in this story denies or disputes it in words OSAP matches. That does not mean no",
+  "No headline in this story reports an official",
+  "No open sensor reading is paired with",
+  "No other outlet in the rows kept.",
+  "None of the official records or research OSAP reads matches this story. That does not mean no",
+  "None of these reports is a strike report on a conflict tab, so no sensor reading is paired wit"
+ ],
+ "assets/osap-lidar.js": [
+  "No color:"
+ ],
+ "assets/osap-lz.js": [
+  "No open, flat ground of"
+ ],
+ "assets/osap-medcountry.js": [
+  "No blood service researched or mapped.",
+  "No hospitals in OSAP\\",
+  "No official designation found",
+  "No researched statement on the health system yet.",
+  "None documented",
+  "None mapped in OpenStreetMap.",
+  "None recorded.",
+  "None researched."
+ ],
+ "assets/osap-medplan.js": [
+  "No Primary, Secondary or Tertiary documented by a credible source. The closest hospital abov",
+  "No U.S. post listed for",
+  "No aircraft recorded: air times in this plan are potential only.",
+  "No airport with scheduled service in OSAP\\",
+  "No alternate routes (",
+  "No blood bank or donation center within 200 km in OpenStreetMap. This does not mean there is",
+  "No blood bank within 200 km in OpenStreetMap",
+  "No decompression chamber within 500 km in OpenStreetMap",
+  "No documented alternate",
+  "No flags",
+  "No flags from the routes, forecast, aircraft or data dates (not a clearance).",
+  "No grid: not on the map",
+  "No hospital found near the point of injury to route to; see section 2.",
+  "No hospital in reach has a documented or assessed trauma level.",
+  "No hospital in reach states neurosurgery in OpenStreetMap or OSAP\\",
+  "No hospital is inside the golden hour",
+  "No hospital is listed because the lookup failed",
+  "No hospital near here has the needed trauma care documented by a credible source, so no plan",
+  "No hospital with a drive time yet.",
+  "No hospital with a known capability within",
+  "No hospital within",
+  "No hospitals picked yet.",
+  "No hyperbaric or recompression chamber within 500 km in OpenStreetMap. This does not mean th",
+  "No planner has checked this hospital on this device. Until one does, whether anything can be",
+  "No published phone",
+  "No published phone in",
+  "No road route (",
+  "No road router answered (",
+  "No road starts here.",
+  "No routes: the hospital lookup failed.",
+  "No source states:",
+  "No sourced hospital in a nearby country",
+  "None for this country",
+  "None identified in OSAP\\",
+  "None in OpenStreetMap within",
+  "None in OpenStreetMap.",
+  "None in OpenStreetMap. Pick an HLZ on open, level ground and survey it.",
+  "None of the hospitals listed here states a blood bank; most do not publish it. Confirm blood a"
+ ],
+ "assets/osap-medslide.js": [
+  "No contacts added",
+  "No receiving facility in this plan",
+  "No receiving facility is documented for this plan. See the plan"
+ ],
+ "assets/osap-milref.js": [
+  "No SIPRI arms transfer record is held for this country yet (the weekly refresh writes it).",
+  "No military reference is held for this country yet (the weekly refresh writes it).",
+  "No report filed.",
+  "None in the register for these years.",
+  "Nothing reported either way."
+ ],
+ "assets/osap-milsym.js": [
+  "No icon matches “",
+  "No symbol matches “"
+ ],
+ "assets/osap-mobility.js": [
+  "No-go: too steep",
+  "No-go: water"
+ ],
+ "assets/osap-move.js": [
+  "No account and no server: your saved data goes into one file locked with your passphrase, an"
+ ],
+ "assets/osap-mycountries.js": [
+  "No country matches",
+  "None chosen yet. Type a name below."
+ ],
+ "assets/osap-nav.js": [
+  "No turns listed for this route"
+ ],
+ "assets/osap-newimg.js": [
+  "No sharp pictures listed here."
+ ],
+ "assets/osap-news.js": [
+  "No headlines match these filters.",
+  "No matching headline from another outlet in the days searched.",
+  "Nothing on this in the archive either."
+ ],
+ "assets/osap-offline.js": [
+  "No map saved for",
+  "No terrain saved for",
+  "Nothing yet."
+ ],
+ "assets/osap-osir.js": [
+  "No record in these dates meets the rules for a key event (a clash, strike, closure, agreemen"
+ ],
+ "assets/osap-pdf.js": [
+  "No print dialog opened."
+ ],
+ "assets/osap-photocheck.js": [
+  "No GPS position in the file. Most phones only add one when location is on for the camera, an",
+  "No metadata found. That is normal: social media, chat apps and screenshots strip it. It says",
+  "No place yet: use the map center, tap the map or the photo\\",
+  "No time that day: shadows never point that way there, or only with the sun under half a degr"
+ ],
+ "assets/osap-power.js": [
+  "No outage headlines for this country in the last"
+ ],
+ "assets/osap-preview.js": [
+  "No points match this filter yet.",
+  "No street imagery",
+  "No street pictures here, and satellite needs a connection.",
+  "Nothing OSAP holds lies within 2 km of this point along the route (the Route tab\\"
+ ],
+ "assets/osap-push.js": [
+  "No account and no key.",
+  "No other app and no account: your phone shows alerts from OSAP itself."
+ ],
+ "assets/osap-radiation.js": [
+  "No Safecast sensor reports within 100 km, so OSAP has no open reading here."
+ ],
+ "assets/osap-rb.js": [
+  "No figures. Add a snip from the sandbox.",
+  "No items yet: add a snip or a source.",
+  "No link:",
+  "No product yet",
+  "No snips yet. Draw a box on the map and tap Snip to report, or Snip this view.",
+  "No standalone sources; every source is listed with its figure."
+ ],
+ "assets/osap-reviews.js": [
+  "No reviews shown yet.",
+  "No reviews yet."
+ ],
+ "assets/osap-risk.js": [
+  "No data",
+  "No overall level: a category with no data, or with only part of its data, is unknown, not ca",
+  "No risk rating is held for this country yet (the 6-hourly refresh writes them).",
+  "No risk rating is held for this country yet."
+ ],
+ "assets/osap-route.js": [
+  "No elevation for this route.",
+  "No evacuation route:",
+  "No places found for",
+  "No route.",
+  "No waypoints yet. Tap the map, search above, or type a position.",
+  "None (set a speed below)",
+  "None mapped in OpenStreetMap along this route.",
+  "Nothing the app holds lies within"
+ ],
+ "assets/osap-safety.js": [
+  "No ads and no trackers.",
+  "No setting makes anyone invisible: a VPN provider sees what its network carried, and a phone"
+ ],
+ "assets/osap-sat.js": [
+  "No passes"
+ ],
+ "assets/osap-seatransit.js": [
+  "No hospital in OSAP\\",
+  "No positions logged yet. Log a position (or use this device\\",
+  "No sourced rescue contact in OSAP yet for:",
+  "No waypoints yet. Tap",
+  "None documented within",
+  "None read."
+ ],
+ "assets/osap-seenit.js": [
+  "Nothing to match"
+ ],
+ "assets/osap-sides.js": [
+  "No country marked yet."
+ ],
+ "assets/osap-socialstats.js": [
+  "No English posts to score.",
+  "No hashtag or word rose or faded enough to show.",
+  "No hashtag used by three or more sampled posts.",
+  "No indicator words in the last 24 h.",
+  "No listed theme words in the replies read.",
+  "No posts with replies are kept for",
+  "No sampled post has named",
+  "No social posts are kept for this country yet.",
+  "No word used by three or more replies.",
+  "No word used by three or more sampled posts."
+ ],
+ "assets/osap-source-docs.js": [
+  "No source document read yet. The trail so far is what outlets said.",
+  "None of the official records OSAP reads matches a story here right now. That does not mean no",
+  "None of them matches these words.",
+  "None of these words is in the text OSAP could read. Try the words the document itself would us",
+  "None yet. Open any report, press",
+  "Nothing found with these words and dates."
+ ],
+ "assets/osap-space.js": [
+  "No Sentinel pass over the pin is listed since",
+  "No pass is expected in the next"
+ ],
+ "assets/osap-spikes.js": [
+  "No country or data set is above its normal level in the last",
+  "No headlines for"
+ ],
+ "assets/osap-survey.js": [
+  "No photos attached.",
+  "No satellite imagery could be loaded for the diagram (offline or the imagery service did not",
+  "None recorded yet."
+ ],
+ "assets/osap-sync.js": [
+  "No other device has synced with this code yet."
+ ],
+ "assets/osap-team-activity.js": [
+  "Nothing recorded yet."
+ ],
+ "assets/osap-team.js": [
+  "No teams on this device. Share a workspace from My work &gt; Workspaces, or join with a link"
+ ],
+ "assets/osap-terrain.js": [
+  "No elevation data along the path.",
+  "No elevation data here."
+ ],
+ "assets/osap-threads.js": [
+  "No other headline in the last",
+  "No person, body, place or system in these headlines is named often enough elsewhere to follo",
+  "No published fact-check OSAP reads shares this story"
+ ],
+ "assets/osap-tidy.js": [
+  "No reports for this view."
+ ],
+ "assets/osap-tier.js": [
+  "No account has that email.",
+  "No accounts to make a code for yet. Ask your tester to create an account, then press Refresh",
+  "No card needed.",
+  "No codes yet.",
+  "No end date",
+  "No payment can be taken yet, so nobody is charged.",
+  "No screenshot this time (the screen could not be drawn).",
+  "Nothing yet."
+ ],
+ "assets/osap-tlreport.js": [
+  "No record in these dates meets the rules for a key event (a clash, strike, closure, agreemen",
+  "Nothing in this report is confirmed."
+ ],
+ "assets/osap-today.js": [
+  "No headlines are held for this area yet. Per-country news is being added area by area; the O",
+  "Nothing new since you last looked."
+ ],
+ "assets/osap-viewrep.js": [
+  "No reports on this tab\\"
+ ],
+ "assets/osap-weather.js": [
+  "No TAF in force.",
+  "No airfield with a METAR or TAF within",
+  "No forecast hours for this day.",
+  "No hourly forecast returned.",
+  "No place called &ldquo;",
+  "No recent METAR from this airfield.",
+  "No recent METAR.",
+  "No reporting airfield within",
+  "No-go:"
+ ],
+ "assets/osap-wipe.js": [
+  "Nothing of yours is saved on this device, only settings and copies of maps and data."
+ ],
+ "assets/osap-work.js": [
+  "No dated reports in this range",
+  "No saved items or notes for this country on this device.",
+  "No source defaults yet.",
+  "Nothing here yet. Open any report and use ☆ Save, Mark reviewed, Add note or Grade.",
+  "Nothing new since your last visit."
+ ],
+ "assets/osap-ws.js": [
+  "None yet.",
+  "Nothing saved in this workspace yet. Drop a point, draw an area, save a route or import a KML fil"
+ ]
+}
