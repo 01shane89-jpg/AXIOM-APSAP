@@ -610,6 +610,12 @@ jobs:
           # stopped and tried again.
           # tools/push_rebase.sh also keeps a pruned file pruned when this run changed it (modify/delete).
           bash tools/push_rebase.sh main theirs 5
+      # The claim trails and ledgers just built, sealed for the paid plans' key, onto their own one-commit branch (tools/paid_branch.mjs),
+      # beside the copies on main. No continue-on-error: an empty, stale or unsealed build is never published and turns the run red.
+      - name: Publish the sealed claim trails and ledgers
+        if: ${{ !cancelled() && ((!inputs.only && inputs.lane != 'fast') || inputs.only == 'news') }}
+        timeout-minutes: 5
+        run: node tools/paid_branch.mjs publish live-paid-trails
       # Answer and close the analyst-decision issues this run read: accepted ones only once the commit that records them is pushed,
       # refused ones (with the reason) either way. Main only: a test run on a branch never touches the issues.
       - name: Answer and close analyst-decision issues
@@ -803,6 +809,7 @@ jobs:
         if: ${{ steps.any.outputs.n != '0' }}
         env:
           PUSH_TEST: ${{ inputs.only == 'push-test' && '1' || '' }}
+          OSAP_PAID_BRANCH: ${{ github.ref == 'refs/heads/main' && 'live-paid-trails' || '' }}
           # opens the daily summaries once they are sealed (tools/seal_tier.mjs); unset, plain files read as before
           OSAP_TIER_KEY: ${{ secrets.OSAP_TIER_KEY }}
         run: |
