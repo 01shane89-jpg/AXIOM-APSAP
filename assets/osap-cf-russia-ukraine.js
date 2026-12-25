@@ -78,7 +78,7 @@
 
   function html(api) {
     var X = (window.OSAP_CF_EXTRA || {})[ID];
-    if (!X) return '<div class="sec cfua"><h2>Alerts, heat and claims</h2><p class="note">Not collected yet: the refresh job has not written this file.</p></div>';
+    if (!X) return '<div class="sec cfua"><h2>Alerts, heat and claims</h2>' + (window.OSAP_EMPTY ? window.OSAP_EMPTY.why({ file: FILE, topic: "Alerts, heat and claims", src: [{ name: "The file of alerts, heat and claims", ok: false }] }) : "") + "</div>";
     var h = '<div class="sec cfua"><h2>Alerts, heat and claims</h2><p class="src">Read ' + T(X.asof) + ". None of this is a verified event.</p>";
     var al = X.alerts;
     if (al) {
@@ -86,7 +86,7 @@
       var day = al.log.filter(function (e) { return e.on && (Date.now() - new Date(e.at + "Z")) < 864e5; }).length;
       h += "<h3>Air-raid alerts now</h3><div class=\"kpis\"><div class=\"kpi\"><div class=\"v" + (on.length ? " hot" : "") + '">' + on.length + '</div><div class="k">Regions under alert now</div></div>' +
         '<div class="kpi"><div class="v">' + day + '</div><div class="k">Alerts declared, past 24 h</div></div></div>' +
-        (on.length ? "<table>" + on.map(function (r) { return "<tr><td>" + E(r.en) + '</td><td class="n">' + (r.since ? "since " + T(r.since) : "start time not given") + "</td></tr>"; }).join("") + "</table>" : '<p class="note">No region is under an air-raid alert.</p>') +
+        (on.length ? "<table>" + on.map(function (r) { return "<tr><td>" + E(r.en) + '</td><td class="n">' + (r.since ? "since " + T(r.since) : "start time not given") + "</td></tr>"; }).join("") + "</table>" : (window.OSAP_EMPTY ? window.OSAP_EMPTY.why({ what: "region under an air-raid alert, apart from the standing ones", topic: "Air-raid alerts", src: [{ name: "Ukraine's official alert system", asof: al.read || X.asof }] }) : "")) +
         (stand.length ? '<p class="src">Standing alerts (unchanged for over 30 days, occupied areas): ' + E(stand.map(function (r) { return r.en; }).join(", ")) + ".</p>" : "") +
         '<div class="ctl"><input type="checkbox" id="cfua-al" data-cfua="alerts"' + (ST.alerts ? " checked" : "") + '><label for="cfua-al">Air-raid alerts</label></div>' +
         '<p class="src">' + A(al.home, al.source) + ". " + E(al.claim) + " The job reads it every 15 minutes, so short alerts can be missed.</p>";

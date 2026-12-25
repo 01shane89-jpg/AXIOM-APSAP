@@ -15,13 +15,11 @@
   "No other report shares enough words, place or time with this one.",
   "No places found for",
   "No post from the official and news accounts OSAP reads matches this report yet.",
-  "No record names a listed person or company.",
   "None announced in this data.",
   "None in this data.",
   "Nothing collected in this period.",
   "Nothing here is a finding.",
   "Nothing here is confirmed.",
-  "Nothing in this period.",
   "Nothing in this reporting period (",
   "Nothing within 25 km and 30 days."
  ],
@@ -72,9 +70,6 @@
   "No reports of this kind in the chosen period.",
   "None in the chosen period. Choose All to see them."
  ],
- "assets/osap-cf-russia-ukraine.js": [
-  "No region is under an air-raid alert."
- ],
  "assets/osap-commission.js": [
   "No requests yet."
  ],
@@ -87,8 +82,6 @@
   "No problem found in these checks."
  ],
  "assets/osap-conflicts.js": [
-  "No data yet for this conflict.",
-  "No reports in this period with these filters.",
   "No suggestion: code it yourself"
  ],
  "assets/osap-coverage.js": [
@@ -96,7 +89,6 @@
  ],
  "assets/osap-daily.js": [
   "No analyst-relevant reports in the window.",
-  "No daily summary has been built for",
   "No report OSAP holds is linked to this line.",
   "Nothing flagged."
  ],
@@ -124,8 +116,6 @@
  "assets/osap-econ.js": [
   "No WFP market price data for this country. WFP monitors markets in about 90 countries, mostl",
   "No World Bank or IMF inflation figure for this country.",
-  "No economic figures are held for this country yet (the daily refresh writes them).",
-  "No economic figures are held for this country yet.",
   "No watch flag: no figure moved past the thresholds below."
  ],
  "assets/osap-entities.js": [
@@ -155,10 +145,6 @@
  ],
  "assets/osap-evac.js": [
   "None in the reference data near this point."
- ],
- "assets/osap-evsum.js": [
-  "No recent report in OSAP names one of the curated flashpoints.",
-  "No watch list for this country yet. Lists are drafted once a day for the countries with key"
  ],
  "assets/osap-flight.js": [
   "No wind"
@@ -258,7 +244,6 @@
  ],
  "assets/osap-milref.js": [
   "No SIPRI arms transfer record is held for this country yet (the weekly refresh writes it).",
-  "No military reference is held for this country yet (the weekly refresh writes it).",
   "No report filed.",
   "None in the register for these years.",
   "Nothing reported either way."
@@ -306,9 +291,6 @@
   "No place yet: use the map center, tap the map or the photo\\",
   "No time that day: shadows never point that way there, or only with the sun under half a degr"
  ],
- "assets/osap-power.js": [
-  "No outage headlines for this country in the last"
- ],
  "assets/osap-preview.js": [
   "No points match this filter yet.",
   "No street imagery",
@@ -318,9 +300,6 @@
  "assets/osap-push.js": [
   "No account and no key.",
   "No other app and no account: your phone shows alerts from OSAP itself."
- ],
- "assets/osap-radiation.js": [
-  "No Safecast sensor reports within 100 km, so OSAP has no open reading here."
  ],
  "assets/osap-rb.js": [
   "No figures. Add a snip from the sandbox.",
@@ -336,9 +315,7 @@
  ],
  "assets/osap-risk.js": [
   "No data",
-  "No overall level: a category with no data, or with only part of its data, is unknown, not ca",
-  "No risk rating is held for this country yet (the 6-hourly refresh writes them).",
-  "No risk rating is held for this country yet."
+  "No overall level: a category with no data, or with only part of its data, is unknown, not ca"
  ],
  "assets/osap-route.js": [
   "No elevation for this route.",
@@ -379,7 +356,6 @@
   "No listed theme words in the replies read.",
   "No posts with replies are kept for",
   "No sampled post has named",
-  "No social posts are kept for this country yet.",
   "No word used by three or more replies.",
   "No word used by three or more sampled posts."
  ],
@@ -394,10 +370,6 @@
  "assets/osap-space.js": [
   "No Sentinel pass over the pin is listed since",
   "No pass is expected in the next"
- ],
- "assets/osap-spikes.js": [
-  "No country or data set is above its normal level in the last",
-  "No headlines for"
  ],
  "assets/osap-survey.js": [
   "No photos attached.",
@@ -440,7 +412,6 @@
   "Nothing in this report is confirmed."
  ],
  "assets/osap-today.js": [
-  "No headlines are held for this area yet. Per-country news is being added area by area; the O",
   "Nothing new since you last looked."
  ],
  "assets/osap-viewrep.js": [
@@ -448,7 +419,6 @@
  ],
  "assets/osap-weather.js": [
   "No TAF in force.",
-  "No airfield with a METAR or TAF within",
   "No forecast hours for this day.",
   "No hourly forecast returned.",
   "No place called &ldquo;",
