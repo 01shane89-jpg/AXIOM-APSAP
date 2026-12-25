@@ -53,6 +53,16 @@ export const TIER_SEALED = [
   /^data\/live\/daily\//,
 ];
 
+// Paid folders published sealed on a branch of their own (tools/paid_branch.mjs), because they change too often to be kept sealed on
+// main (coordinator 25 Dec 2026, under the owner's 23 Dec go to finish sealing). The edge gate reads a file there while the branch's
+// build is fresh, and otherwise the copy on main. For now main still holds the open copy too: this is the side-by-side step. To go
+// back, empty this list; the jobs and the gate then use main alone.
+export const PAID_BRANCHES = [
+  { branch: "live-paid-trails", dirs: ["data/live/threads", "data/live/ledger"] },
+];
+/** the branch that holds a path, or null */
+export const paidBranchOf = (rel) => (PAID_BRANCHES.find((b) => b.dirs.some((d) => rel.startsWith(d + "/") && /^[a-z]{2,3}\.js$/.test(rel.slice(d.length + 1)))) || {}).branch || null;
+
 // Toolbar tools (data-atk in assets/osap-atak.js). A tool not listed is free.
 export const TOOLS = {
   // owner 2026-12-03 ("we need to adjust what is available in mid"): Mid is seeing everything, Full is planning and acting, so

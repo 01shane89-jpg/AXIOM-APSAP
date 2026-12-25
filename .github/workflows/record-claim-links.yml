@@ -33,6 +33,11 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 20
+      # the claim trails and ledgers from their sealed branch (tools/paid_branch.mjs); if it cannot be read, the copies on main are used
+      - name: Fetch the sealed claim trails and ledgers
+        run: node tools/paid_branch.mjs restore live-paid-trails "$RUNNER_TEMP/paid" && echo "OSAP_PAID_DIR=$RUNNER_TEMP/paid" >> "$GITHUB_ENV"
+        timeout-minutes: 4
+        continue-on-error: true
       # The job's own token reads the owner's decision issues; it is never logged.
       - name: Record decisions and rebuild the projection
         env:
