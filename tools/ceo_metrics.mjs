@@ -142,11 +142,13 @@ export function claudeSpendFromDaily(js, today) {
  */
 export function dailyRow(snap) {
   const s = snap.stripe && snap.stripe.connected ? snap.stripe : null, u = snap.users && snap.users.connected ? snap.users : null;
+  const b = snap.buyers && snap.buyers.connected ? snap.buyers : null; // counts only: the history never holds an account
   return {
     d: snap.at.slice(0, 10),
     mrr_usd: s ? s.subs.mrr_usd : null, paying: s ? s.subs.paying : null, trialing: s ? s.subs.trialing : null,
     mid: s ? s.subs.by_plan.mid.monthly + s.subs.by_plan.mid.yearly : null,
     full: s ? s.subs.by_plan.full.monthly + s.subs.by_plan.full.yearly : null,
+    buyers: b ? b.buyers : null, buyers_monthly_usd: b ? b.monthly_usd : null, buyers_tagged: b ? b.tagged : null, buyers_disagree: b ? b.disagreements.length : null,
     users: u ? u.total : null, active_1d: u ? u.active_1d : null, active_7d: u ? u.active_7d : null,
     ask: snap.ask && snap.ask.connected ? snap.ask.today : null,
     claude_usd: snap.claude && snap.claude.connected ? snap.claude.spent_usd : null,
