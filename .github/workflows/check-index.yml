@@ -50,6 +50,8 @@ jobs:
       - run: node tests/zonetime.test.mjs
       # auto-merge (tools/auto_merge.mjs, .github/workflows/auto-merge.yml): only green, clean, non-draft PRs on main with no open merge-order note
       - run: node tests/auto_merge.test.mjs
+      # new unit tests go in tests/unit.txt, not here: a small fix that edits a workflow file can neither ride in a bundle nor be merged by the bot
+      - run: node tools/run_unit_list.mjs
       # the phone walk's alert after a deploy (tools/phone_walk_alert.mjs): which pull request it names, when it stays quiet
       - run: node tests/phone_walk_alert.test.mjs
       # the paywall (tools/tiers.mjs, netlify/): what each plan opens, the edge gate, the plan role a payment sets
