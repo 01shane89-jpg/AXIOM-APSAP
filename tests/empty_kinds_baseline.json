@@ -123,13 +123,9 @@
   "Nothing on the list has that name."
  ],
  "assets/osap-epe.js": [
-  "No U.S. embassy or consulate within 50 km of the line.",
-  "No air or sea node OSAP holds or OpenStreetMap maps inside the corridor. That is not proof t",
-  "No bridge, tunnel, ferry, level crossing, junction or border post mapped along the road legs",
   "No control measures yet: add checkpoints, phase lines, extraction points and areas under Eva",
   "No corridor",
   "No corridor for this route: nothing is drawn round the line, and the printout and CONOP say",
-  "No hospital mapped within",
   "No option has the P role in this package: showing",
   "No places found for",
   "No report OSAP holds inside the corridor. No report is not a clearance: unknown.",
@@ -139,8 +135,6 @@
   "None yet. Points can be dragged on the map to move them."
  ],
  "assets/osap-et.js": [
-  "No UFO or UAP headline",
-  "None in this period.",
   "None on file for"
  ],
  "assets/osap-evac.js": [
@@ -161,15 +155,12 @@
   "None in these days."
  ],
  "assets/osap-incident-links.js": [
-  "No incident record in these waters in the last",
   "No incident record is close enough in time and place to any claim kept in this ledger. That"
  ],
  "assets/osap-install.js": [
   "No install option? The browser may already have OSAP installed, or it may not support apps:"
  ],
  "assets/osap-keydates.js": [
-  "No holiday, election, religious date or anniversary is held for the next",
-  "Nothing held for the next",
   "Nothing in the past"
  ],
  "assets/osap-ledger.js": [
@@ -366,10 +357,6 @@
   "None of these words is in the text OSAP could read. Try the words the document itself would us",
   "None yet. Open any report, press",
   "Nothing found with these words and dates."
- ],
- "assets/osap-space.js": [
-  "No Sentinel pass over the pin is listed since",
-  "No pass is expected in the next"
  ],
  "assets/osap-survey.js": [
   "No photos attached.",

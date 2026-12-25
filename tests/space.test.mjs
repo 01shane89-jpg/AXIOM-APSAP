@@ -6,6 +6,10 @@ import { readFileSync } from "node:fs";
 import vm from "node:vm";
 const ctx = { Math, JSON, Date, Promise, String, Object, Array, isFinite, setTimeout, clearTimeout, document: null };
 ctx.window = ctx;
+// its "nothing listed" messages come from the shared file, which only needs a page to hang its style on
+ctx.document = { createElement: () => ({}), head: { appendChild() {} }, addEventListener() {}, getElementById: () => null };
+vm.runInNewContext(readFileSync("assets/osap-empty.js", "utf8"), ctx);
+ctx.document = null;
 vm.runInNewContext(readFileSync("assets/osap-space.js", "utf8"), ctx);
 const X = ctx.OSAP_SPACE, t = X._t;
 let fails = 0;
@@ -69,6 +73,8 @@ ok(/Next expected passes/.test(html) && /space-v1/.test(html) && /not a picture 
 ok(/radar, cloud does not matter/.test(html) && /Seen 3 times on this 10-day track/.test(html), "radar and track counts are said");
 ok(!/forecast not read/.test(html), "forecast read: no failure note");
 ok(/could not be read/.test(t.draw(t.build(Z("2026-11-15T10:00Z"), NOW, null, null, null))), "both pass lists failing says so");
+{ const h = t.draw(t.build(Z("2026-11-17T10:00Z"), NOW, { features: [] }, null, null));
+  ok(/data-empty="down"/.test(h) && /Not checked: Sentinel-1/.test(h) && !/data-empty="none"/.test(h), "one pass list failing is named, and an empty other list is not \"nothing passed\""); }
 // a hostile value from a source is escaped (only numbers and dates are shown; a satellite name comes from a fixed pattern)
 const evil = t.s2Rows({ features: [{ properties: { platform: "<img src=x>", datetime: "2026-11-10T07:00Z" } }] });
 ok(evil.length === 0, "an unknown platform is dropped, never drawn");
