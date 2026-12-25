@@ -22,6 +22,17 @@ ok(!isFlash({ sev: 1, ns: 2, t: "2 suspects in Viernes killing arrested" }), "an
 ok(!isFlash({ sev: 1, ns: 2, t: "MP passed away at 63" }), "a death from illness or old age is not a flash");
 ok(!isFlash(null), "no match is not flash");
 
+// official weather warnings: the agency's highest severity or a fast hazard, not every "Severe" notice (25 Dec 2026)
+{
+  const w = (...t) => ({ sev: 3, off: 1, ns: 1, t: t[0].split(" | ")[1], wx: { only: 1, t } });
+  for (const t of ["Severe | Flood Warning issued December 25 at 6:52AM CST by NWS", "Severe | Avalanche warning of Danger Level Orange over Kullu", "Severe | Heavy Freezing Spray Warning issued December 25", "Severe | Storm Warning issued December 25",
+    "Severe | Dense Fog is possible to occur at many places over Basti", "Severe | Hurricane Watch issued August 2", "Extreme | Tornado Watch issued May 2"]) ok(!isFlash(w(t)), "not a flash: " + t.slice(0, 60));
+  for (const t of ["Extreme | Tornado Warning issued May 2", "Severe | Flash Flood Warning issued May 2", "Severe | Tsunami Warning", "Severe | 暴風雪特別警報", "extreme | Continuous rain", "Severe | Snowstorm emergency warning: Tsugaru"]) ok(isFlash(w(t)), "a flash: " + t);
+  ok(isFlash({ ...w("Severe | Flood Warning issued"), ns: 3, t: "Floods kill 12 in Kentucky", wx: { only: 0, t: ["Severe | Flood Warning issued"] } }), "a flood warning in a news event: the news wording decides");
+  ok(!isFlash({ ...w("Severe | Flood Warning issued"), ns: 3, t: "River to crest on Sunday", wx: { only: 0, t: ["Severe | Flood Warning issued"] } }), "and routine news beside a routine warning is not a flash");
+  ok(!isFlash({ ...w("Severe | Flash Flood Warning issued"), t0: 1 }), "an old warning is not a flash either");
+}
+
 // word traps, one ordinary death, armed takeovers (15 Dec 2026; hand check in daily-briefing/actions-2026-12-09/flash-serious-check-2026-12-15.md)
 ok(!serious({ t: "UK accuses Russia of launching major cyber-attack on energy sector" }), "a cyber attack is not a flash");
 ok(!serious({ t: "Saved the life of a 14-year-old boy who had three heart attacks" }), "a heart attack is not a flash");

@@ -28,6 +28,10 @@ function image(b) {
   const u = raw ? raw[1].replace(/&amp;/g, "&").trim() : "";
   return /^https:\/\/[^\s<>"]+$/i.test(u) && u.length < 600 && !/(pixel|spacer|1x1|blank|feedburner\.com\/~r|doubleclick)/i.test(u) ? u : "";
 }
+export const decodeText = (s) => decode(s);
+/** Does the answer hold a feed at all (RSS, Atom, RDF or CAP)? An address that starts to answer with a web page or a site map would
+ *  otherwise read as a feed with no items, so a source that is broken looks like a quiet one (India's warnings, 3 to 25 Dec 2026). */
+export const isFeed = (body) => /<(?:[a-z]+:)?(rss|feed|rdf|alert)\b/i.test(String(body).replace(/<!--[\s\S]*?-->/g, "").slice(0, 4000));
 // opt.image: also return the item's own picture link (the news job asks for it; other jobs' items stay as they were)
 export function parseFeed(xml, opt) {
   const blocks = xml.match(/<(item|entry)\b[\s\S]*?<\/\1>/gi) || [];
