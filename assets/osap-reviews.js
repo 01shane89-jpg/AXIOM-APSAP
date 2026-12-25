@@ -176,7 +176,7 @@
   var started = Date.now(), lastInput = Date.now(), askedThisVisit = false, TOAST = null;
   ["pointerdown", "keydown", "wheel", "touchstart"].forEach(function (k) { D.addEventListener(k, function () { lastInput = Date.now(); }, { capture: true, passive: true }); });
   /* anything open that the user is working in: a window, a plan, a tool's card, the long-press ring, Settings */
-  var BUSY = '[id$="dlg"],.osplit,#medplan,#epe,#lz-card,#meas-card,#atk-ring,#atk-pop,#tidy-pop,#ibpv,#guidedlg,#kd-sheet,#revdlg';
+  var BUSY = '[id$="dlg"],.osplit,#medplan,#epe,#lz-card,#meas-card,#atk-ring,#atk-pop,#tidy-pop,#ibpv,#guidedlg,#kd-sheet,#revdlg,#whyask';
   function busy() {
     if (D.visibilityState === "hidden") return true;
     return Array.prototype.some.call(D.querySelectorAll(BUSY), function (el) { return !el.hidden && (el.offsetWidth > 0 || el.offsetHeight > 0) && getComputedStyle(el).visibility !== "hidden"; });
@@ -197,7 +197,7 @@
     D.body.appendChild(TOAST);
   }
   function tick(soon) {
-    if (askedThisVisit || TOAST) return;
+    if (askedThisVisit || TOAST || (W.OSAP_WHY && W.OSAP_WHY.asked())) return; /* one ask a visit (assets/osap-why.js) */
     var st = lGet(K_ASK);
     if (!signedIn() || !due(st, Date.now())) return;
     if ((!soon && (Date.now() - started < 150e3 || Date.now() - lastInput < 15e3)) || busy()) return;
@@ -242,6 +242,8 @@
   W.OSAP_REVIEWS = {
     on: function () { var t = T(); return !!(t && t.on && t.on()); },
     open: open, wall: wall,
+    /* a window or tool is open: the one question waits too (assets/osap-why.js) */
+    busy: busy,
     /* the ask's rules, for tests */
     rules: { note: note, due: due, later: later, dayOf: dayOf },
     /* tests: the check that runs every 20 s, without the wait at the start of a visit and after the last tap */

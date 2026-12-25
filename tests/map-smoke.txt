@@ -190,6 +190,8 @@ tests/claim_watch_smoke.mjs
 tests/team_activity_smoke.mjs
 # anonymous feature use counts: a Free account's batch is stored as plan + counts only, the owner sends nothing (assets/osap-usage.js)
 tests/usage_smoke.mjs
+# the one question (assets/osap-why.js): off draws nothing; on, asked once, skip or answer, never over an open window; the owner reads and deletes
+tests/why_ask_smoke.mjs
 tests/gnss_smoke.mjs
 # ships gone quiet near chokepoints, AIS gaps and position jumps (assets/osap-darkships.js)
 tests/darkships_smoke.mjs

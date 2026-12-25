@@ -110,6 +110,7 @@ window.TSAP.areaApi
 <script src="assets/osap-install.js"></script>
 <script src="assets/osap-findall.js"></script>
 <script src="assets/osap-reviews.js"></script>
+<script src="assets/osap-why.js"></script>
 <script src="assets/osap-panels.js"></script>
 setSheet: function (s)
 refresh: function () { dsUi(); }

@@ -493,6 +493,7 @@
     BOX.innerHTML = h + "</div>";
     if (wall && W.OSAP_SHARED) W.OSAP_SHARED.wall(BOX.querySelector("#tr-shared")); /* the story a shared link names */
     if (wall && W.OSAP_REVIEWS) W.OSAP_REVIEWS.wall(BOX.querySelector("#tr-reviews"));
+    if (UI.mode === "users" && W.OSAP_WHY) W.OSAP_WHY.list(BOX.querySelector("#tr-why")); /* what people came to do */
     var f = BOX.querySelector("input:not([hidden])"); if (f && UI.mode !== "plans") { if (f.value && UI.mode !== "newpw") f = BOX.querySelector('input[type="password"]') || f; f.focus({ preventScroll: !!BOX.querySelector(".shcard") }); /* a shared story above the form stays in view */ }
   }
   /* on the sign-in screen, for someone who came by a plan link: what they came for, before the form asks who they are. The
@@ -603,7 +604,7 @@
         return "<tr><td>" + esc(r.email) + (r.owner ? " <i>owner</i>" : "") + "</td><td>" + esc(r.team ? "Team" : name(r.tier)) + "</td><td>" + fmt(r.lastSeen) + "</td><td>" + fmtSignIn(r.lastSignIn) +
           "</td><td>" + fmt(r.joined) + "</td><td>" + (r.confirmed ? "yes" : "no") + "</td><td>" + (r.terms ? fmt(r.terms) : "not yet") + "</td></tr>";
       }).join("") + "</tbody></table></div>" +
-      '<div class="trbtns"><button type="button" class="refresh" data-tr="users">Refresh</button></div>' + codesHtml();
+      '<div class="trbtns"><button type="button" class="refresh" data-tr="users">Refresh</button></div><div id="tr-why"></div>' + codesHtml();
   }
   /* the account a new code is for: only existing accounts from the Users list, never a typed email (owner 2026-10-27) */
   function forHtml() {
