@@ -32,3 +32,8 @@ jobs:
         run: node tools/seal_tier.mjs --verify
       - if: ${{ github.event_name != 'pull_request' }}
         run: node tools/seal_tier.mjs --check
+      # the paid files kept on a branch of their own: all sealed, all open with the key, and built in the last 3 hours
+      - if: ${{ github.event_name != 'pull_request' }}
+        env:
+          OSAP_TIER_KEY: ${{ secrets.OSAP_TIER_KEY }}
+        run: node tools/paid_branch.mjs check live-paid-trails

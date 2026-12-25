@@ -40,6 +40,8 @@ jobs:
       - run: node tests/tier_read.test.mjs
       # the jobs that read the claim trails and ledgers, once those are sealed: same output with the key, a stop without it
       - run: node tests/trails_sealed.test.mjs
+      # paid files on a sealed branch of their own (tools/paid_branch.mjs): never published open, empty or stale; the gate refuses who may not read
+      - run: node tests/paid_branch.test.mjs
       # a folder newly added to TIER_SEALED may still be all plain: the next job that commits seals it (a pull request with the sealed
       # files would conflict with the jobs that rewrite them all day). Once one file is sealed, all must be; tier-key-check.yml
       # checks main every 6 hours without that allowance
@@ -48,6 +50,8 @@ jobs:
       - run: node tests/zonetime.test.mjs
       # auto-merge (tools/auto_merge.mjs, .github/workflows/auto-merge.yml): only green, clean, non-draft PRs on main with no open merge-order note
       - run: node tests/auto_merge.test.mjs
+      # new unit tests go in tests/unit.txt, not here: a small fix that edits a workflow file can neither ride in a bundle nor be merged by the bot
+      - run: node tools/run_unit_list.mjs
       # the phone walk's alert after a deploy (tools/phone_walk_alert.mjs): which pull request it names, when it stays quiet
       - run: node tests/phone_walk_alert.test.mjs
       # the paywall (tools/tiers.mjs, netlify/): what each plan opens, the edge gate, the plan role a payment sets
