@@ -66,6 +66,12 @@ jobs:
         run: node tools/conflict_extras.mjs
         timeout-minutes: 4
         continue-on-error: true
+      # the claim trails and ledgers from their sealed branch (tools/paid_branch.mjs); if it cannot be read, the copies on main are used
+      - name: Fetch the sealed claim trails and ledgers
+        if: ${{ inputs.only != 'probe-conflicts' && inputs.only != 'history' && inputs.only != 'sites' && inputs.only != 'probe-sites' }}
+        run: node tools/paid_branch.mjs restore live-paid-trails "$RUNNER_TEMP/paid" && echo "OSAP_PAID_DIR=$RUNNER_TEMP/paid" >> "$GITHUB_ENV"
+        timeout-minutes: 4
+        continue-on-error: true
       # Sensor check (tools/refresh_sensors.mjs, rules tools/sensor_lib.mjs "sensor-v1"): NASA FIRMS VIIRS heat detections near
       # each strike report, in place and time, shown beside the report as "may relate", never as a confirmation. FIRMS is read
       # at most every 3 hours (open files, no key); the other runs pair new reports with the detections already kept.

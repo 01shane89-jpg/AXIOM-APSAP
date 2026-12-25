@@ -4,7 +4,7 @@
 // minutes, so a data refresh never needs a Netlify deploy). A Mid or Full file is fetched here only for a signed-in user
 // whose Identity roles allow it (the Stripe webhook sets them), and opened when it is sealed for the server's tier key.
 // Anyone else gets 402 with a body that runs nothing when loaded as a script.
-import { tierOfPath, tierOfRoles, allows, TIER_SEALED } from "../../tools/tiers.mjs";
+import { tierOfPath, tierOfRoles, allows, TIER_SEALED, paidBranchOf } from "../../tools/tiers.mjs";
 import { loadTierKey, openForTier } from "../../tools/tier_open.mjs";
 import { earlyAccess, planOf, isOwner } from "../../tools/owner.mjs";
 import { lockedData } from "../../tools/locked.mjs";
@@ -55,6 +55,29 @@ async function twinFiles() {
 }
 export function _resetTwins() { twinM = { at: 0, by: new Map(), per: {} }; } // for tests/ownerfree_twin.test.mjs
 
+// Paid folders kept sealed on a branch of their own (tools/tiers.mjs PAID_BRANCHES, tools/paid_branch.mjs). The branch's manifest and
+// a small sealed probe say when it was built and that this gate's key opens it; both are read at most every 5 minutes.
+const PAID_FRESH = 3 * 3600e3;
+let paidB = new Map();
+async function paidState(branch) {
+  const had = paidB.get(branch);
+  if (had && Date.now() - had.at < TWIN_KEEP) return had;
+  const get = (f) => fetch(RAW + branch + "/" + f, { cache: "no-store" }).then((r) => (r.ok ? r.text() : null)).catch(() => null);
+  const [mt, probe] = await Promise.all([get("_manifest.json"), get("_probe.js")]);
+  let m = null; try { m = JSON.parse(mt); } catch (e) { /* no branch, or not readable now */ }
+  const plain = probe ? await openForTier(probe, await tierKey()).catch(() => null) : null;
+  const built = m && m.schema === "osap-paid/1" ? Date.parse(m.built) : NaN;
+  const s = { at: Date.now(), built: Number.isFinite(built) ? built : 0, opens: !!plain && new TextDecoder().decode(plain) === "osap-paid-probe\n" };
+  paidB.set(branch, s);
+  return s;
+}
+/** a paid file from its sealed branch, opened; null when it is not there or cannot be opened. An open file on the branch is never served. */
+async function fromPaidBranch(branch, rel) {
+  const r = await fetch(RAW + branch + "/" + rel.split("/").map(encodeURIComponent).join("/"), { cache: "no-store" }).catch(() => null);
+  return r && r.ok ? openForTier(await r.text(), await tierKey()).catch(() => null) : null;
+}
+export function _resetPaid() { paidB = new Map(); } // for tests/paid_branch.test.mjs
+
 const ORIGIN = (Netlify.env.get("OSAP_DATA_ORIGIN") || "https://01shane89-jpg.github.io/AXIOM-APSAP").replace(/\/+$/, "");
 let keyP = null;
 const tierKey = () => (keyP = keyP || loadTierKey(Netlify.env.get("OSAP_TIER_KEY")).catch(() => null));
@@ -97,9 +120,11 @@ export default async (req, context) => {
     // the public fingerprint of the key this gate holds ("none" when it has none), so a check from outside can tell that the key here is
     // the one the files are sealed for (tools/tier-key.json) before any file is sealed. It opens nothing. The value is read when a deploy starts, so a changed key shows after the next deploy.
     const tk = await tierKey();
+    // for a file kept on a sealed branch: whether this gate can open that branch and when it was built, so that is provable from outside too
+    const pb = paidBranchOf(rel), ps = pb ? await paidState(pb) : null;
     return new Response("/* osap-locked: sign in to use OSAP */\n", {
       status: 401,
-      headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store", "x-osap-tier-needed": need, "x-osap-tier-key": tk ? tk.fp : "none" },
+      headers: { ...(ps ? { "x-osap-paid-branch": ps.built ? (ps.opens ? "opens" : "cannot open") + " " + new Date(ps.built).toISOString() : "none" } : {}), "content-type": "text/plain; charset=utf-8", "cache-control": "no-store", "x-osap-tier-needed": need, "x-osap-tier-key": tk ? tk.fp : "none" },
     });
   }
   // the owner's own unsold account: the full copy of a file the paid version strips (free sources on the owner's account)
@@ -126,9 +151,15 @@ export default async (req, context) => {
     const plain = await openForTier(await r.text(), await ownerKey()).catch(() => null);
     return plain ? new Response(plain, { headers }) : new Response("cannot open", { status: 500, headers });
   }
+  // while its build is fresh the sealed branch comes first; a stalled job leaves the copy on main
+  const paid = !ownerOnly && paidBranchOf(rel), fromPaid = (plain) => new Response(plain, { headers: { "content-type": TYPES.js, "cache-control": "private, no-cache", "x-osap-tier": who.tier, "x-osap-from": paid } });
+  const fresh = paid ? await paidState(paid).then((s) => s.opens && Date.now() - s.built < PAID_FRESH) : false;
+  if (fresh) { const plain = await fromPaidBranch(paid, rel); if (plain) return fromPaid(plain); }
   const up = await fetch(ORIGIN + "/" + rel.split("/").map(encodeURIComponent).join("/") + url.search, { headers: { accept: req.headers.get("accept") || "*/*" } });
   const ext = (rel.match(/\.([a-z0-9]+)$/i) || [])[1] || "";
   const headers = { "content-type": up.headers.get("content-type") || TYPES[ext.toLowerCase()] || "application/octet-stream", "cache-control": ownerOnly ? "private, no-store" : "private, no-cache", "x-osap-tier": who.tier };
+  // no copy on main: the branch's last good build, however old (the page shows each file's own time)
+  if (up.status === 404 && paid && !fresh) { const plain = await fromPaidBranch(paid, rel); if (plain) return fromPaid(plain); }
   if (!up.ok) return new Response(up.status === 404 ? "not found" : "upstream " + up.status, { status: up.status, headers });
   const buf = new Uint8Array(await up.arrayBuffer());
   const head = new TextDecoder().decode(buf.subarray(0, 32));
