@@ -19,7 +19,7 @@ import { splitByCountry } from "./split_country.mjs";
 import { wireElsewhere } from "./wire_elsewhere.mjs";
 import { stripOutletText } from "./outlet_text.mjs";
 import { dedupeStories } from "./news_dedupe.mjs";
-import { itemDate, bingDate, isBing } from "./news_date.mjs";
+import { itemDate, bingDate, isBing, firstItems } from "./news_date.mjs";
 import { US_STATES, stateQuery } from "./us_states.mjs";
 import { itemLang } from "./conflict_lib.mjs";
 
@@ -115,7 +115,7 @@ async function readFeed(f) {
     if (f.search && !(await robotsAllow(f.url))) throw new Error("robots.txt does not allow this search");
     const body = await (bodies[f.url] = bodies[f.url] || getFeed(f.url, !!f.plainUa));
     // html: an agency's news list on a web page (links matching f.match), read like a feed
-    const list = (f.html ? parseList(body, f.url, f.match) : parseFeed(body, { image: true })).slice(0, f.max || 25).map((i) => {
+    const list = firstItems(f.html ? parseList(body, f.url, f.match) : parseFeed(body, { image: true }), f.max || 25).map((i) => {
       const link = f.search ? unwrap(i.link) : i.link;
       let outlet = f.outlet;
       if (f.search) { try { outlet = (i.source || new URL(link).hostname.replace(/^www\./, "")) + " (via Bing News search)"; } catch (e) {} }

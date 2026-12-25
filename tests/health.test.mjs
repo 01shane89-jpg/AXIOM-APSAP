@@ -276,6 +276,10 @@ console.log("health tests passed");
   // a source that gives its newest item's date is judged at once
   const nw = updateSeen({}, [{ feed: "news", sources: [{ source: "Frozen", url: "f", ok: true, n: 0, newest: "2026-08-08T03:00" }, { source: "Fine", url: "g", ok: true, n: 0, newest: "2026-11-18T03:00" }] }], day(20)).seen;
   assert.deepEqual(quietSources(nw, day(20)).map((x) => x.why), ["answers, but its newest item is from 2026-08-08"], "a frozen feed shows on its first check");
+  // one outlet listed for three countries under one address: judged by its newest item anywhere, in any order
+  const reg = (l) => updateSeen({}, [{ feed: "news", sources: l.map(([cc, newest]) => ({ source: "Regional", cc, url: "r", ok: true, n: 1, newest })) }], day(20)).seen;
+  assert.equal(quietSources(reg([["la", "2026-11-19T03:00"], ["kh", "2026-10-02T03:00"], ["mm", "2026-11-18T03:00"], ["kp", "2026-09-01T03:00"]]), day(20)).length, 0);
+  assert.equal(quietSources(reg([["la", "2026-10-02T03:00"], ["kh", "2026-09-02T03:00"]]), day(20))[0].days, quietSources(reg([["kh", "2026-09-02T03:00"], ["la", "2026-10-02T03:00"]]), day(20))[0].days);
   // a source the feed stopped listing is dropped from the quiet list at once and forgotten after 30 days
   const gone = updateSeen(seen, [{ feed: "news", sources: [] }], day(13)).seen;
   assert.equal(quietSources(gone, day(13)).length, 0);
