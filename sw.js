@@ -985,6 +985,12 @@ self.addEventListener("push", (e) => {
   e.waitUntil(self.registration.showNotification(title, { body: String(d.b || "").slice(0, 700), tag: d.g ? "osap-" + String(d.g).slice(0, 60) : undefined,
     renotify: !!d.g, requireInteraction: !!d.f, icon: "assets/icons/icon-192.png", badge: "assets/icons/icon-192.png", data: { url: u } }));
 });
+// The browser replaced or ended this device's sign-up for notifications: alerts sent to the old one no longer arrive. Only the
+// signed-in page may change the watches on OSAP's server, so say it here; opening OSAP renews the sign-up (assets/osap-push.js).
+self.addEventListener("pushsubscriptionchange", (e) => {
+  e.waitUntil(self.registration.showNotification("Open OSAP to keep your alerts coming", { body: "This device's sign-up for alerts changed. Opening OSAP renews it.",
+    tag: "osap-renew", requireInteraction: true, icon: "assets/icons/icon-192.png", badge: "assets/icons/icon-192.png", data: { url: "./" } }).catch(() => {}));
+});
 // Watch notifications (shown by the page, or pushed above): a tap focuses an open OSAP window on the hit, or opens one.
 self.addEventListener("notificationclick", (e) => {
   e.notification.close();
