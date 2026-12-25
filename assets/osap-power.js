@@ -180,7 +180,7 @@
       var today = new Date().toISOString().slice(0, 10);
       var days = ((W.OSAP_NEWSIX || {}).days || []).filter(function (d) { return d && d.d <= today; }).slice(0, DAYS).map(function (d) { return d.d; });
       if (!days.length) { S.newsBusy = false; S.newsErr = "The news index has not been built yet."; paint(); return; }
-      var left = days.length;
+      var left = S.newsDays = days.length;
       days.forEach(function (day) {
         var take = function () {
           (((W.OSAP_NEWSIX_DAY || {})[day]) || []).forEach(function (r) {
@@ -197,8 +197,8 @@
   /* no headline: a day of the news index that did not load is named, so a gap is not read as a quiet week (assets/osap-empty.js) */
   function none() {
     if (!W.OSAP_EMPTY) return "";
-    var src = [{ name: "OSAP's news pool", asof: (W.OSAP_NEWSIX || {}).asof, ok: S.newsMiss < DAYS }];
-    if (S.newsMiss) src.push({ name: S.newsMiss + " of " + DAYS + " days that did not load", ok: false });
+    var src = [{ name: "OSAP's news pool", asof: (W.OSAP_NEWSIX || {}).asof, ok: S.newsMiss < S.newsDays }];
+    if (S.newsMiss) src.push({ name: S.newsMiss + " of " + S.newsDays + " days that did not load", ok: false });
     return W.OSAP_EMPTY.why({ what: "outage headline for this country in the last " + DAYS + " days", topic: "Outage headlines", file: "data/live/news-index.js", src: src, note: "This reads headlines, not power meters: an outage nobody reported is not here." });
   }
   function newsHtml() {

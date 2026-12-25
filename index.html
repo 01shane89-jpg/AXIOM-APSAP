@@ -7191,7 +7191,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
         cant: srcs.length ? "" : "No source is set up for this area yet." })) + "</div></div>";
   }
   function showSocial() {
-    var html = feedList("ASAP_SOCIAL", "social", "social", "Social media", "data/live/social.js",
+    var html = feedList("ASAP_SOCIAL", "social", "social", "Social media", "data/live/social/" + CC + ".js",
       "Posts from official and established accounts only (disaster agencies, police, militaries, ministries, news desks) on Bluesky, Telegram, Mastodon and YouTube. Every post is that account's claim. Videos open on YouTube.");
     /* By platform and Replies tabs (assets/osap-socialstats.js) */
     var SS = window.OSAP_SOCSTATS;
@@ -7593,10 +7593,12 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
   }
   function showSanctions() {
     sofLayer.clearLayers(); sofM = {};
-    var S1 = window.ASAP_SANC, se = sancFor(), hits = [];
+    var S1 = window.ASAP_SANC, S2 = window.ASAP_SANC_CC, se = sancFor(), hits = [];
+    /* the country's own list is a second file: without it "0 listed" and "no match" would be false */
+    var got = S1 && (C.global || !S1.split || (S2 && S2.items));
     R.forEach(function (r) { var m = sancMatches(r); if (m.length) hits.push([r, m]); });
     var cnt = { person: 0, entity: 0, vessel: 0, aircraft: 0 }; se.forEach(function (e) { cnt[e.t] = (cnt[e.t] || 0) + 1; });
-    var sh = '<div class="sec"><h2>U.S. sanctions (OFAC SDN list)</h2><p class="obs">' + snapBadge(S1) + "</p>" + (!S1 ? whyEmpty(S1, { topic: "U.S. sanctions", by: "OFAC", file: "data/live/sanctions.js" }) : "") + (S1 ? '<p class="obs">' + se.length + " listed with an address in " + esc(C.name) + ": " +
+    var sh = '<div class="sec"><h2>U.S. sanctions (OFAC SDN list)</h2><p class="obs">' + snapBadge(S1) + "</p>" + (!got ? whyEmpty(null, { topic: "U.S. sanctions", by: "OFAC's list for " + C.name, file: "data/live/sanctions/" + CC + ".js" }) : "") + (got ? '<p class="obs">' + se.length + " listed with an address in " + esc(C.name) + ": " +
       [["person", "person", "people"], ["entity", "entity", "entities"], ["vessel", "vessel", "vessels"], ["aircraft", "aircraft", "aircraft"]].map(function (k) {
         return cnt[k[0]] + " " + (cnt[k[0]] === 1 ? k[1] : k[2]); }).join(", ") + ".</p>" +
       '<h3 style="margin:8px 0 2px;font-size:13px">Name matches in this area\'s records</h3>' + (hits.length ? '<ul class="note">' + hits.slice(0, 20).map(function (h) {

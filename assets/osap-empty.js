@@ -141,8 +141,8 @@
     var cc = o.cc, has = isFinite(o.newest);
     var h = '<div class="oe-empty" data-oe-cc="' + esc(cc) + '" role="status"><p class="oe-msg"><b>' +
       (has ? "No new reporting for " + esc(o.name) + " in the last 24 h." : "No reporting is held for " + esc(o.name) + " yet.") + "</b>" +
-      '<span class="oe-sub">' + (has ? "Newest item: " + esc(when(o.newest)) + " (" + esc(age(o.newest)) + " ago)." : "None of the outlets the app reads has filed a headline for it.") +
-      "</span></p><div class=\"oe-acts\">" +
+      (has ? '<span class="oe-sub">Newest item: ' + esc(when(o.newest)) + " (" + esc(age(o.newest)) + " ago).</span>" : "") +
+      "</p><div class=\"oe-acts\">" +
       (o.olderN ? '<button type="button" data-oe="old" aria-expanded="' + !!openOld[cc] + '">Newest older items (' + o.olderN + ")</button>" : "") +
       '<button type="button" data-oe="near" aria-expanded="' + !!openNear[cc] + '">News from nearby countries</button></div>' +
       (o.olderN ? '<div class="oe-old"' + (openOld[cc] ? "" : " hidden") + '><p class="oe-oldh">Older than 24 hours, newest first.</p>' + (o.olderHtml || "") + "</div>" : "") +
