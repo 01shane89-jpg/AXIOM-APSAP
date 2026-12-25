@@ -143,6 +143,14 @@ async function pages(p) {
   ok(/No-go: unsafe/.test(b.text) && (/No-go: thunderstorms/.test(b.text) || /Hover or tap a cell in the Weather view/.test(b.text)) && !/\bR: /.test(b.text), "brief legend and thresholds in words");
   const bp = await pages(p);
   ok(bp[0] === 1 && bp[1] === 1, "brief still prints on one page (A4 " + bp[0] + ", Letter " + bp[1] + ")");
+/* and with nothing listed and half the sources down: the longest "which kind of empty" message (assets/osap-empty.js) */
+  await p.click('[data-wxb="close"]');
+  await p.evaluate(() => { const now = new Date().toISOString(); window.ASAP_WARN = { asof: now, items: {}, feeds: [{ cc: "th", agency: "Thai Meteorological Department", ok: false }] };
+    window.ASAP_STORMS = { asof: now, storms: [], status: [{ source: "JMA", ok: false }] }; window.ASAP_GDACS = { asof: now, events: [] }; window.OSAP_WX.brief(); });
+  await p.waitForSelector("#wxb-page table.wxm", { timeout: 60000 });
+  const why = await p.evaluate(() => { const w = document.querySelector("#wxb-page .oe-why"); return w ? w.textContent : ""; }), tall = await p.evaluate(() => document.querySelector("#wxb-page .oe-why").offsetHeight), wp = await pages(p);
+  ok(tall <= 60, "and takes a few lines of the brief's small print, not a tenth of the page (" + tall + " px)");
+  ok(/look everywhere/.test(why) && wp[0] === 1 && wp[1] === 1, "brief with sources down says so and still prints on one page (A4 " + wp[0] + ", Letter " + wp[1] + ")");
   await p.click('[data-wxb="close"]');
   ok(!errors.length, "no page errors" + (errors.length ? ": " + errors.join(" | ") : ""));
   await ctx.close();

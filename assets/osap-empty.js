@@ -34,6 +34,8 @@
     ".oe-why{border-left:3px solid var(--line);padding:4px 0 4px 10px;margin:6px 0;font-size:13px;line-height:1.45;color:var(--ink);overflow-wrap:anywhere}" +
     ".oe-why b{font-weight:600}.oe-why .oe-chk{display:block;color:var(--muted);font-size:12px;margin-top:2px}" +
     ".oe-why[data-empty=down]{border-left-color:var(--near,#c77700)}.oe-why[data-empty=locked]{border-left-style:dashed}" +
+    /* in a printed brief: the page's own small print, two lines rather than four, so a one-page brief stays one page */
+    ".bpage .oe-why{font-size:inherit;line-height:inherit;margin:2px 0;padding:0 0 0 6px;border-left-width:2px;color:#111}.bpage .oe-why .oe-chk{display:inline;font-size:inherit;color:#555;margin:0}" +
     ".oe-age{color:var(--muted);font-weight:400;font-size:.92em;white-space:nowrap}";
   document.head.appendChild(css);
 
