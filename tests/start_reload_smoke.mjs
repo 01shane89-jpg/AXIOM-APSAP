@@ -7,7 +7,9 @@
 //      once after it, and Go to map then stays on the map with no further load;
 //   2. run-out sign-in that cannot be renewed: no second load, and the cover still lifts at once (not after its 15 s cap);
 //   3. new release: the cover is back up before the reload, and after it Go to map stays on the map; also when the release
-//      is found while the page is still loading.
+//      is found while the page is still loading;
+//   5. new release while the person is already using the app: no reload, and the hidden frame that hands over to it saves
+//      nothing to their downloads (owner 2026-12-25: opening a story also downloaded manifest.webmanifest).
 // Netlify Identity is a stand-in; the account function is the real one. External hosts are blocked.
 // Run from the repo root: node tests/start_reload_smoke.mjs   (needs playwright, Chromium, and npm ci --prefix netlify)
 import { createServer } from "node:http";
@@ -16,7 +18,7 @@ import { tmpdir } from "node:os";
 import { extname, join, normalize } from "node:path";
 import { chromium, devices } from "playwright";
 import { TERMS_VERSION } from "../tools/terms.mjs"; // every account here has agreed to the Terms, so OSAP opens without the Terms screen
-const TYPES = { ".html": "text/html", ".js": "text/javascript", ".json": "application/json", ".png": "image/png", ".webp": "image/webp", ".svg": "image/svg+xml", ".webmanifest": "application/manifest+json" };
+const TYPES = { ".html": "text/html", ".js": "text/javascript", ".json": "application/json", ".png": "image/png", ".webp": "image/webp", ".svg": "image/svg+xml", ".webmanifest": "application/octet-stream" /* as the live site sends it */ };
 const root = process.cwd();
 const users = { "tok-full": { id: "u3", email: "full@test", roles: ["full"] } };
 let base = "", renew = "ok", swVer = "v1", netlify = true;
@@ -164,6 +166,35 @@ await newRelease("new release found while the page loads", 6000);
     return isUp();
   });
   ok(up === true, "leaving: done() and a released hold after show() leave the cover up");
+  await ctx.close();
+}
+// 5. a new release found while the page loads, with the person already using the app: the page must not reload under them, and the
+//    hidden frame that makes the browser hand over must not save a file (it used to open the manifest, which did). A request the
+//    old copy is still busy with after the load keeps the new one waiting, so the frame is always needed here.
+{
+  netlify = false;
+  const ctx = await chromium.launchPersistentContext(await mkdtemp(join(tmpdir(), "osap-sw-")), { ...exe, ...devices["Pixel 7"] });
+  await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.abort());
+  await ctx.route(/\/slow-picture\.png/, async (r) => { await new Promise((ok) => setTimeout(ok, /busy/.test(r.request().url()) ? 15000 : 6000)); r.fulfill({ status: 404, body: "" }); });
+  await ctx.addInitScript({ content: WATCH });
+  swVer = "v1";
+  let p = await ctx.newPage();
+  await p.goto(base);
+  await p.waitForFunction(() => !!navigator.serviceWorker.controller, null, { timeout: 30000 });
+  await p.waitForTimeout(3000); await p.close();
+  swVer = "v2";
+  await ctx.addInitScript({ content: `document.addEventListener("DOMContentLoaded", () => { if (window.top === window) { const i = new Image(); i.src = "slow-picture.png"; document.body.appendChild(i); addEventListener("load", () => fetch("slow-picture.png?busy=1").catch(() => {})); } });` });
+  p = await ctx.newPage();
+  const saved = []; p.on("download", (d) => saved.push(d.suggestedFilename()));
+  const frame = p.waitForRequest(/[?&]handover=1/, { timeout: 40000 }).then(() => true, () => false);
+  await p.goto(base);
+  await p.keyboard.press("Shift"); // the person is using the app
+  const used = await frame;
+  await p.waitForTimeout(3000);
+  ok(used, "new release while in use: the hidden update frame is loaded");
+  ok(!saved.length, "new release while in use: nothing is saved to the person's downloads (" + (saved.join(", ") || "none") + ")");
+  ok((await loads(p)) === 1, "new release while in use: the page is not reloaded under them (" + (await loads(p)) + " loads)");
+  ok((await p.locator('iframe[title="update check"]').count()) === 0, "new release while in use: the hidden frame is taken away again");
   await ctx.close();
 }
 await browser.close(); server.close();
