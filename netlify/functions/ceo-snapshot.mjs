@@ -9,6 +9,7 @@ import { isOwner, planOf, earlyAccess } from "../../tools/owner.mjs";
 import { stripeEnv, MANAGED_API_VERSION } from "../../tools/stripe.mjs";
 import { priceIds, stripeSubsSummary, stripeMoneySummary, usersSummary, claudeSpendFromDaily, dailyRow, upsertHistory,
   readInsights, IG_ACCOUNT_METRICS, IG_MEDIA_METRICS, pickIgToken, needsRefresh, redactIg } from "../../tools/ceo_metrics.mjs";
+import { buyersLine, provesItself } from "../../tools/buyers.mjs";
 import { rollUp, NAMES as USAGE_NAMES, BASIS as USAGE_BASIS, STORE as USAGE_STORE } from "../../tools/usage.mjs";
 
 const DAILY_JS = "https://01shane89-jpg.github.io/AXIOM-APSAP/data/live/daily.js";
@@ -17,7 +18,9 @@ const MAX_PAGES = 20; // 2,000 rows a list at most, inside the function's time l
 async function stripeList(key, path, params, fetchImpl) {
   const rows = []; let after = null;
   for (let p = 0; p < MAX_PAGES; p++) {
-    const q = new URLSearchParams({ limit: "100", ...params }); if (after) q.set("starting_after", after);
+    const q = new URLSearchParams({ limit: "100" });
+    for (const [k, v] of Object.entries(params)) for (const x of [].concat(v)) q.append(k, x);
+    if (after) q.set("starting_after", after);
     const r = await fetchImpl("https://api.stripe.com/v1/" + path + "?" + q, { headers: { authorization: "Bearer " + key, "stripe-version": MANAGED_API_VERSION } });
     if (!r.ok) throw new Error("Stripe " + path + " answered " + r.status);
     const j = await r.json(); rows.push(...(j.data || []));
@@ -81,8 +84,31 @@ export async function instagram({ get, fetchImpl, secrets, now }) {
   } catch (e) { return { connected: false, why: String(e.message).split(token).join("***") }; }
 }
 
+/** Every team record in the "osap-teams" store. A record that cannot be read fails the whole read: a missing team would be a
+    false disagreement. */
+export async function allTeams(store) {
+  const { blobs } = await store.list({ prefix: "t/" });
+  return Promise.all(blobs.map(async (b) => { const t = await store.get(b.key, { type: "json" }); if (!t) throw new Error("a team record could not be read"); return t; }));
+}
+
+/** Tonight's buyers line (tools/buyers.mjs). Anything unread means no count at all, never a zero. */
+async function buyers({ env, get, fetchImpl, users, teamStore, now }) {
+  if (!env.ok) return { connected: false, why: "Stripe is not set up on this site" };
+  if (env.test) return { connected: false, why: "this site holds a Stripe test key" };
+  if (!users) return { connected: false, why: "the accounts could not be read" };
+  if (!teamStore) return { connected: false, why: "the teams could not be read" };
+  if (!provesItself(now)) return { connected: false, why: "the planted test buyer was not counted correctly" };
+  const [subs, charges, disputes, teams] = await Promise.all([
+    stripeList(env.key, "subscriptions", { status: "all", "expand[]": ["data.customer", "data.discounts", "data.latest_invoice"] }, fetchImpl),
+    stripeList(env.key, "charges", { "expand[]": ["data.customer", "data.balance_transaction"] }, fetchImpl),
+    stripeList(env.key, "disputes", {}, fetchImpl), allTeams(teamStore)]);
+  if (!subs.complete || !charges.complete || !disputes.complete) return { connected: false, why: "Stripe holds more rows than one run reads" };
+  return { connected: true, ...buyersLine({ subs: subs.rows, charges: charges.rows, disputes: disputes.rows, users, teams },
+    { owners: get("OSAP_OWNERS"), tests: get("OSAP_TEST_ACCOUNTS"), company: get("OSAP_COMPANY_ACCOUNTS"), prices: env.all }, now) };
+}
+
 /** Builds one snapshot. Every dependency is passed in, so tests run it with fakes. */
-export async function snapshot({ get, fetchImpl = fetch, listUsers, askStore, secrets = null, usageStore = null, now = Date.now() }) {
+export async function snapshot({ get, fetchImpl = fetch, listUsers, askStore, secrets = null, usageStore = null, teamStore = null, now = Date.now() }) {
   const at = new Date(now).toISOString(), today = at.slice(0, 10), snap = { at };
   const env = stripeEnv(get);
   if (!env.ok) snap.stripe = { connected: false, why: "STRIPE_SECRET_KEY or the price ids are not set on this site" };
@@ -93,11 +119,15 @@ export async function snapshot({ get, fetchImpl = fetch, listUsers, askStore, se
     snap.stripe = { connected: true, mode: env.test ? "test" : "live", subs: stripeSubsSummary(subs.rows, priceIds(get), now),
       money: stripeMoneySummary(txns.rows, now), complete: subs.complete && txns.complete };
   } catch (e) { snap.stripe = { connected: false, why: String(e.message || e).slice(0, 160) }; }
+  let accounts = null;
   try {
     const owners = get("OSAP_OWNERS"), early = earlyAccess(get), users = [];
     for (let page = 1; page <= 50; page++) { const b = await listUsers({ page, perPage: 100 }); users.push(...b); if (b.length < 100) break; }
+    accounts = users;
     snap.users = { connected: true, early_access: early, ...usersSummary(users, { isOwner: (u) => isOwner(u, owners), planOf: (u) => planOf(u, owners, tierOfRoles, early) }, now) };
   } catch (e) { snap.users = { connected: false, why: String(e.message || e).slice(0, 160) }; }
+  try { snap.buyers = await buyers({ env, get, fetchImpl, users: accounts, teamStore, now }); }
+  catch (e) { snap.buyers = { connected: false, why: String(e.message || e).slice(0, 160) }; }
   try {
     const n = (await askStore.get("count/" + today, { type: "json" })) || { n: 0 };
     snap.ask = { connected: true, today: Number(n.n) || 0, basis: "Questions answered by Ask about this country today (UTC)." };
@@ -126,7 +156,7 @@ export default async () => {
   const store = getStore({ name: "ceo-metrics", consistency: "strong" });
   const snap = await snapshot({ get: (k) => Netlify.env.get(k), listUsers: (o) => admin.listUsers(o),
     askStore: getStore({ name: "osap-ask", consistency: "strong" }), secrets: getStore({ name: "ceo-secrets", consistency: "strong" }),
-    usageStore: getStore({ name: USAGE_STORE, consistency: "strong" }) });
+    usageStore: getStore({ name: USAGE_STORE, consistency: "strong" }), teamStore: getStore({ name: "osap-teams", consistency: "strong" }) });
   await save(store, snap);
   return new Response("ok");
 };
