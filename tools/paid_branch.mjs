@@ -4,7 +4,8 @@
 // each time, like live-entities. Which folders go to which branch: PAID_BRANCHES in tools/tiers.mjs.
 //   node tools/paid_branch.mjs publish <branch>        seal the branch's folders from this checkout and replace the branch. Needs
 //                                                      no key. Stops with an error, and leaves the branch as it was, when a folder
-//                                                      is empty, stale or has lost most of its files, or a file is not sealed
+//                                                      is empty, stale or has lost most of its files, or a file is not sealed.
+//                                                      PAID_SRC: read the folders from there instead of this checkout
 //   node tools/paid_branch.mjs restore <branch> <dir>  put the branch's files, still sealed, under <dir>; a job then reads them with
 //                                                      OSAP_PAID_DIR=<dir> and the key (tools/tier_read.mjs paidPath, readPaid)
 //   node tools/paid_branch.mjs place <branch>          put the branch's files, still sealed, where this checkout would hold them, for
@@ -74,7 +75,7 @@ async function publish(branch) {
   if (!pub) throw new Error("tools/tier-key.json has no key");
   const W = fs.mkdtempSync(path.join(os.tmpdir(), "paid-"));
   try {
-    const prev = restore(target, path.join(W, "prev")), m = await pack(branch, path.join(W, "out"), { pub, prev });
+    const prev = restore(target, path.join(W, "prev")), m = await pack(branch, path.join(W, "out"), { cwd: process.env.PAID_SRC || process.cwd(), pub, prev });
     // two lanes can finish out of order: an older build never replaces a newer one
     if (prev && Date.parse(prev.built) > Date.parse(m.built)) { console.log(`paid branch: ${target} already holds a newer build (${prev.built}); left as it is`); return; }
     const wt = path.join(W, "wt"), who = ["-c", "user.name=github-actions[bot]", "-c", "user.email=41898282+github-actions[bot]@users.noreply.github.com"];

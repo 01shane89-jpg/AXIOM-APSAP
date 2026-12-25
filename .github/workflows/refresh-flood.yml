@@ -587,6 +587,11 @@ jobs:
       - name: Strip non-commercial sources (sold version only)
         if: ${{ vars.OSAP_COMMERCIAL == 'true' }}
         run: node tools/nc_strip.mjs data/live data/history
+      # The trails and ledgers just built, copied aside for the publish step below: while main still holds an older open copy, replaying
+      # this run's commit onto main takes the files out of this checkout.
+      - name: Keep the built claim trails and ledgers for publishing
+        if: ${{ !cancelled() && ((!inputs.only && inputs.lane != 'fast') || inputs.only == 'news' || inputs.only == 'topics') }}
+        run: mkdir -p "$RUNNER_TEMP/paid-src/data/live" && cp -r data/live/threads data/live/ledger "$RUNNER_TEMP/paid-src/data/live/" || echo "::warning::a folder was not built; the publish step says which"
       # Only main commits snapshots; a run on a feature branch is a test and must not add data to the branch.
       - name: Commit if a snapshot changed
         id: commit
@@ -617,7 +622,7 @@ jobs:
       - name: Publish the sealed claim trails and ledgers
         if: ${{ !cancelled() && ((!inputs.only && inputs.lane != 'fast') || inputs.only == 'news' || inputs.only == 'topics') }}
         timeout-minutes: 5
-        run: node tools/paid_branch.mjs publish live-paid-trails
+        run: PAID_SRC="$RUNNER_TEMP/paid-src" node tools/paid_branch.mjs publish live-paid-trails
       # Answer and close the analyst-decision issues this run read: accepted ones only once the commit that records them is pushed,
       # refused ones (with the reason) either way. Main only: a test run on a branch never touches the issues.
       - name: Answer and close analyst-decision issues

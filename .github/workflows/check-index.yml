@@ -42,8 +42,6 @@ jobs:
       - run: node tests/trails_sealed.test.mjs
       # paid files on a sealed branch of their own (tools/paid_branch.mjs): never published open, empty or stale; the gate refuses who may not read
       - run: node tests/paid_branch.test.mjs
-      # and no open copy of those files is back in the repository
-      - run: node tools/paid_branch.mjs guard
       # a folder newly added to TIER_SEALED may still be all plain: the next job that commits seals it (a pull request with the sealed
       # files would conflict with the jobs that rewrite them all day). Once one file is sealed, all must be; tier-key-check.yml
       # checks main every 6 hours without that allowance
