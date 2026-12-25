@@ -38,6 +38,12 @@
     S.ctx.layer.addLayer(m); S.ctx.put("et:" + key, m);
     return m;
   }
+  /* nothing to list: which kind of empty (assets/osap-empty.js) */
+  function none(what, src, note) {
+    var D = window.OSAP_ET;
+    return window.OSAP_EMPTY ? window.OSAP_EMPTY.why({ what: what, topic: "UFO and UAP reports", file: "data/live/et.js", note: note,
+      src: src.length ? src.map(function (s) { return { name: s.name, ok: s.ok, asof: D.asof }; }) : [{ name: "The file of reports", ok: !!D, asof: D && D.asof }] }) : "";
+  }
   function render() {
     var ctx = S.ctx, D = window.OSAP_ET, rail = ctx.rail;
     if (document.documentElement.getAttribute("data-view") !== "et") return;
@@ -49,9 +55,9 @@
       '<button type="button" class="mini" data-etw="0" aria-pressed="' + !S.world + '">' + E(ctx.name) + "</button>" +
       '<button type="button" class="mini" data-etw="1" aria-pressed="' + S.world + '">Whole world</button>' +
       '<label class="obs" style="display:flex;align-items:center;gap:4px"><input type="checkbox" data-etc' + (S.cases ? " checked" : "") + "> Notable past cases</label></div></div>";
+    if (D) D.sources = D.sources || [];
     if (!D) {
-      rail.innerHTML = head + '<div class="sec"><h2>UFO and UAP reports</h2><p class="obs">' + (S.failed ? '<span class="badge stale">NO DATA</span> The ET data file could not be loaded. It is written by the GitHub job every 15 minutes once the app is hosted.'
-        : "Loading…") + "</p></div>";
+      rail.innerHTML = head + '<div class="sec"><h2>UFO and UAP reports</h2><p class="obs">' + (S.failed ? "" : "Loading…") + "</p>" + (S.failed ? none("", []) : "") + "</div>";
       return;
     }
     var mine = function (x) { return S.world || inCountry(x); };
@@ -89,12 +95,12 @@
       (news.length ? '<div class="tllist">' + news.slice(0, 120).map(function (x, i) {
         return '<button type="button" class="tlrow"' + (x.geo ? ' data-sof="et:n' + i + '"' : ' data-etlink="' + E(safeUrl(x.link)) + '"') + '><span class="tlt">' + E(when(x.date)) + '</span><span class="tln">' + E(x.title) + "</span>" +
           '<span class="tlm"><span class="tls">' + E(x.outlet) + (x.geo ? " · " + E(x.geo.name) : "") + (S.world && x.cc && x.cc.length ? " · " + E(x.cc.join(", ").toUpperCase()) : "") + "</span></span></button>";
-      }).join("") + "</div>" : '<p class="obs">No UFO or UAP headline ' + E(where) + " in this period." + (S.world ? "" : " Try Whole world.") + "</p>") + "</div>";
+      }).join("") + "</div>" : none("UFO or UAP headline " + where + " in this period", D.sources.filter(function (s) { return s.id === "news"; }), S.world ? "" : "Try Whole world.")) + "</div>";
     var oh = '<div class="sec"><h2>Official releases and records</h2><p class="obs">' + off.length + " in " + E(ctx.periodLabel()) + ". U.S. War Department, AARO and FOIA document reporting; mostly worldwide in scope.</p>" +
       (off.length ? '<div class="tllist">' + off.slice(0, 40).map(function (x, i) {
         return '<button type="button" class="tlrow"' + (x.geo ? ' data-sof="et:o' + i + '"' : ' data-etlink="' + E(safeUrl(x.link)) + '"') + '><span class="tlt">' + E(when(x.date)) + '</span><span class="tln">' + E(x.title) + "</span>" +
           '<span class="tlm"><span class="tls">' + E(x.agency) + (x.kind === "foia" ? " · reporting on released documents" : " · official statement (claim)") + (x.geo ? " · " + E(x.geo.name) : "") + "</span></span></button>";
-      }).join("") + "</div>" : '<p class="obs">None in this period.</p>') +
+      }).join("") + "</div>" : none("official release " + where + " in this period", D.sources.filter(function (s) { return s.id !== "news"; }))) +
       '<ul class="note" style="margin-top:6px">' + (D.links || []).map(function (l) {
         return '<li><a href="' + E(safeUrl(l.url)) + '" target="_blank" rel="noopener noreferrer">' + E(l.name) + "</a>: " + E(l.note) + "</li>"; }).join("") + "</ul>" +
       '<p class="note">These sites refuse automated reading, so they open in the browser instead.</p></div>';
