@@ -66,7 +66,7 @@
 "tests/radar_backup_smoke.mjs": 21,
 "tests/opendata_figures_smoke.mjs": 6,
 "tests/pop_smoke.mjs": 32,
-"tests/warn_areas_smoke.mjs": 12,
+"tests/warn_areas_smoke.mjs": 16,
 "tests/warngeo_smoke.mjs": 24,
 "tests/sat_smoke.mjs": 20,
 "tests/satbands_smoke.mjs": 45,

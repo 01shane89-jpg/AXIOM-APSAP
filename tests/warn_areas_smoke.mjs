@@ -3,6 +3,7 @@
 //    it, and within its named zone, and never one far away, in the wrong category or with words it does not hold;
 //  - two warnings for different places are separate alerts for an area watch; a warning already over is not added;
 //  - a warning past the list's newest 30 is still found, and a whole-country watch gets each warning once;
+//  - on Japan's map a warning in Japanese past the newest 30 shows its English title, keeps the original and matches by area;
 //  - with no area file the page works as before and area watches simply get no warnings.
 // Run from the repo root: node tests/warn_areas_smoke.mjs   (needs playwright and Chromium)
 import { createServer } from "node:http";
@@ -16,13 +17,16 @@ const it = (n, o) => ({ t: "Planted Storm Warning " + n, s: "Area: Test " + n + 
 const box = (a, b, c, d) => [a, b, a, d, c, d, c, b];
 const file = { asof: "x", zones: { "county/XXC001": [box(40, -100, 41, -99)] }, items: [
   it("shape", { g: [box(35, -98, 36, -97)] }), it("next", { g: [box(35, -96.9, 36, -96)] }), it("zone", { z: ["county/XXC001"] }), it("over", { g: [box(35, -98, 36, -97)], x: iso(-0.5) }), it("noarea", { z: [] }) ] };
+const JU = "https://www.jma.go.jp/bosai/warning/?osap=planted-", JP = { asof: "x", zones: { "020010": [box(40, 140, 41, 141)] }, items: [
+  { t: "Snowstorm warning: Tsugaru (Aomori)", s: "", o: "青森県暴風（雪）警報・注意報", os: "暴風雪に警戒してください。", l: "ja", m: "untranslated", d: iso(-1), u: JU + "snow#area_code=020000", v: "", x: "", z: ["020010"] }] };
 const listed = { title: "Planted Storm Warning shape", summary: "Area: Test shape.", date: iso(-1), link: U + "shape.cap", severity: "Severe", agency: "US National Weather Service (severe and extreme alerts)", lang: "en", feed: "https://api.weather.gov/", mt: null };
 const server = createServer(async (req, res) => {
   const p = normalize(decodeURIComponent(new URL(req.url, "http://x").pathname)).replace(/^([/\\])+/, "") || "index.html";
   try {
     let b;
     if (p === "data/live/warn-areas/us.js") { if (!AREAS) throw 0; b = "(window.ASAP_WARNAREA=window.ASAP_WARNAREA||{}).us=" + JSON.stringify(file); }
-    else if (p === "data/live/warnings.js") b = "window.ASAP_WARN=" + JSON.stringify({ asof: iso(0).replace("T", " ") + "Z", feeds: [{ cc: "us", agency: listed.agency, url: listed.feed, ok: true, n: 1 }], items: { us: [listed] } });
+    else if (p === "data/live/warn-areas/jp.js") b = "(window.ASAP_WARNAREA=window.ASAP_WARNAREA||{}).jp=" + JSON.stringify(JP);
+    else if (p === "data/live/warnings.js") b = "window.ASAP_WARN=" + JSON.stringify({ asof: iso(0).replace("T", " ") + "Z", feeds: [{ cc: "us", agency: listed.agency, url: listed.feed, ok: true, n: 1 }, { cc: "jp", agency: "Japan Meteorological Agency", url: "https://www.data.jma.go.jp/", ok: true, n: 0 }], items: { us: [listed], jp: [] } });
     else b = await readFile(join(root, p));
     res.writeHead(200, { "Content-Type": TYPES[extname(p)] || "application/octet-stream" }); res.end(b);
   } catch { res.writeHead(404); res.end(); }
@@ -33,13 +37,14 @@ let fails = 0; const ok = (c, m) => { console.log((c ? "PASS " : "FAIL ") + m); 
 const sq = (la, lo, d) => [[la - d, lo - d], [la - d, lo + d], [la + d, lo + d], [la + d, lo - d]];
 const W = { inside: { area: sq(35.5, -97.5, 0.05) }, edge: { area: sq(36, -97.5, 0.1) }, round: { area: sq(35.5, -97.5, 3) }, strip: { area: [[34, -97.51], [34, -97.49], [37, -97.49], [37, -97.51]] }, zone: { area: sq(40.5, -99.5, 0.05) },
   near: { area: sq(36.06, -97.5, 0.04) }, far: { area: sq(36.5, -97.5, 0.05) }, turn: { area: sq(35.5, -97.5 + 360, 0.05) }, cat: { area: sq(35.5, -97.5, 0.05), layers: ["seismic"] }, word: { area: sq(35.5, -97.5, 0.05), kw: ["tsunami"] }, all: {} };
-async function run() {
+async function run(cc = "us") {
   const ctx = await browser.newContext({ serviceWorkers: "block" }); await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.abort());
   const p = await ctx.newPage(), errors = []; p.on("pageerror", (e) => errors.push(e.message));
-  await p.goto(`http://127.0.0.1:${server.address().port}/index.html?watchscan=1#us/timeline`, { waitUntil: "load", timeout: 90000 });
+  await p.goto(`http://127.0.0.1:${server.address().port}/index.html?watchscan=1#${cc}/timeline`, { waitUntil: "load", timeout: 90000 });
   await p.waitForFunction(() => window.OSAP_WATCH && window.TSAP, null, { timeout: 60000 });
   const r = await p.evaluate((W) => Object.fromEntries(Object.entries(W).map(([k, w]) => [k, window.OSAP_WATCH.matches(w).filter((m) => /planted-/.test(m.url)).map((m) => ({ n: m.url.replace(/.*planted-|\.cap/g, ""), gk: m.gk, k: m.k }))])), W);
-  await ctx.close(); return { r, errors, names: (k) => r[k].map((x) => x.n).sort().join() };
+  const jp = cc === "jp" && await p.evaluate(() => { const x = window.TSAP.records.find((r) => /planted-snow/.test(r.url)), m = (a) => window.OSAP_WATCH.matches({ area: [[a, 140.4], [a, 140.6], [a + 0.1, 140.6], [a + 0.1, 140.4]] }).filter((m) => /planted-/.test(m.url)).map((m) => m.t); return { t: x && x.title, orig: x && x.orig, lang: x && x.origLang, sev: x && x.sev, here: m(40.5), far: m(38) }; });
+  await ctx.close(); return { r, errors, jp, names: (k) => r[k].map((x) => x.n).sort().join() };
 }
 let x = await run();
 ok(x.names("inside") === "shape", "a watch inside a warning's shape gets it, and not the next warning (" + x.names("inside") + ")");
@@ -52,6 +57,9 @@ ok(x.names("turn") === "shape", "an area drawn on the next copy of the world map
 ok(!x.names("far") && !x.names("cat") && !x.names("word"), "nothing for a watch 50 km away, another category, or words the warning does not hold");
 ok(x.names("all") === "next,noarea,shape,zone", "a whole-country watch gets each warning once (" + x.names("all") + ")");
 ok(!x.errors.length, "no page errors" + (x.errors.length ? ": " + x.errors.join(" | ") : ""));
+x = await run("jp");
+ok(/^Snowstorm warning: Tsugaru \(Aomori\)$/.test(x.jp.t) && /青森県/.test(x.jp.orig) && x.jp.lang === "Japanese" && x.jp.sev === 2, "Japan: the English title shows and the Japanese original is kept (" + JSON.stringify(x.jp.t) + ")");
+ok(x.jp.here.length === 1 && !x.jp.far.length && !x.errors.length, "Japan: a watch on the city gets it, one 250 km away does not");
 AREAS = false; x = await run();
 ok(!x.names("inside") && x.names("all") === "shape" && !x.errors.length, "without the area file the page works as before");
 await browser.close(); server.close();

@@ -6,9 +6,10 @@
 import fs from "node:fs";
 import { translateAll, saveCache } from "./translate.mjs";
 import { parseFeed } from "./feedparse.mjs";
-import { nwsItems, writeAreas } from "./warn_areas.mjs";
+import { nwsItems, writeAreas, writeCoded } from "./warn_areas.mjs";
+import { jma, ncdr } from "./warn_coded.mjs";
 
-const TIMEOUT = 30000, PER_AREA = 30;
+const TIMEOUT = 30000, PER_AREA = 30, MAX_CODED = 150;
 const stamp = new Date().toISOString().slice(0, 16).replace("T", " ") + "Z";
 // sold version (OSAP_COMMERCIAL, tools/nc_strip.mjs): feeds tagged nc (MeteoAlarm) are not asked at all
 import { usable } from "./nc_strip.mjs";
@@ -167,13 +168,15 @@ const IPMA_AREA = { AVR: "Aveiro", BJA: "Beja", BRG: "Braga", BGC: "Bragança", 
 const json = (b) => JSON.parse(String(b).trim().replace(/^[\w.$]+\(/, "").replace(/\);?$/, ""));
 function iso(d) { const t = new Date(d); return isNaN(t) ? "" : t.toISOString().slice(0, 16); }
 
-const status = [], items = {};
+const status = [], items = {}, coded = {};
 const bodies = new Map();   // one fetch per URL: the WMO file serves many countries
 for (const f of feeds) {
   try {
     let list;
     if (f.type === "dpcit") list = await dpcIt(f);
     else if (f.type === "chmicap") list = await chmiCap(f);
+    else if (f.type === "jma") list = await jma(f, getText);
+    else if (f.type === "ncdr") list = await ncdr(f, getText);
     else {
       if (!bodies.has(f.url)) bodies.set(f.url, getText(f.url));
       const body = await bodies.get(f.url);
@@ -190,8 +193,9 @@ for (const f of feeds) {
     list = list.map((i) => ({ ...i, date: iso(i.date) })).sort((a, b) => (b.date > a.date ? 1 : -1));
     // areas: every alert goes to its own file with the area it covers, not only the newest PER_AREA; a failure there never costs the list
     if (f.areas) {
-      try { await writeAreas(list, stamp, getText); } catch (e) { console.error("warn-areas: " + e.message); }
-      list = list.map(({ geom, zones, until, ...i }) => i);
+      if (f.type === "nws") { try { await writeAreas(list, stamp, getText); } catch (e) { console.error("warn-areas: " + e.message); } }
+      else coded[f.cc] = list.filter((i) => i.zones).slice(0, MAX_CODED).map((i) => ({ ...i, lang: f.lang }));   // written below, once translated
+      list = list.map(({ geom, zones, rings, until, ...i }) => i);
     }
     list = list.slice(0, PER_AREA);
     (items[f.cc] = items[f.cc] || []).push(...list.map((i) => ({ ...i, agency: f.agency, lang: f.lang, feed: f.url })));
@@ -201,15 +205,17 @@ for (const f of feeds) {
   }
 }
 for (const cc of Object.keys(items)) items[cc] = items[cc].sort((a, b) => (b.date > a.date ? 1 : -1)).slice(0, PER_AREA);
-const all = Object.values(items).flat();
+const all = Object.values(items).flat().concat(Object.values(coded).flat());
 const tr = await translateAll(all.flatMap((i) => [{ text: i.title, lang: i.lang }, { text: i.summary, lang: i.lang }]));
 all.forEach((i, n) => {
   const a = tr[2 * n], b = tr[2 * n + 1];
-  i.title_en = a.en; i.summary_en = b.en; i.mt = /^en\b/i.test(i.lang) ? null : (a.tool || b.tool || "untranslated");
+  // a title the feed's own codes give in English (tools/warn_coded.mjs) is not a translation
+  i.title_en = i.title_en || a.en; i.summary_en = b.en; i.mt = /^en\b/i.test(i.lang) ? null : (a.tool || b.tool || "untranslated");
   if (i.mt && a.en === i.title && (!i.summary || b.en === i.summary)) i.mt = null;   // already English under another label
 });
 saveCache();
 if (!status.some((s) => s.ok)) { console.error("every warning feed failed"); status.forEach((s) => console.error(" ", s.agency, s.error)); process.exit(1); }
 fs.mkdirSync("data/live", { recursive: true });
 fs.writeFileSync("data/live/warnings.js", "window.ASAP_WARN=" + JSON.stringify({ asof: stamp, feeds: status, items }).replace(/<\//g, "<\\/") + ";\n");
+for (const [cc, list] of Object.entries(coded)) try { writeCoded(cc, list, stamp); } catch (e) { console.error("warn-areas: " + cc + " " + e.message); }
 status.forEach((s) => console.log(s.ok ? "ok  " : "FAIL", s.cc, s.agency, s.ok ? s.n + " items" : s.error));
