@@ -9,6 +9,7 @@
     { "id": "quakes", "file": "data/live/quakes.js", "name": "Earthquakes (USGS)", "maxMin": 90, "key": true, "count": "features" },
     { "id": "gdacs", "file": "data/live/gdacs.js", "name": "Disaster alerts (GDACS)", "maxMin": 90, "key": true, "count": "events" },
     { "id": "warnings", "file": "data/live/warnings.js", "name": "Weather warnings", "maxMin": 90, "key": true, "count": "items" },
+    { "id": "warnareas", "file": "data/live/warn-areas/us.js", "name": "Areas of US weather warnings", "maxMin": 90 },
     { "id": "news", "file": "data/live/news.js", "name": "Local news", "maxMin": 90, "key": true, "count": "items", "fresh": { "hours": 2, "min": 150 } },
     { "id": "et", "file": "data/live/et.js", "name": "ET: UFO and UAP reports", "maxMin": 150 },
     { "id": "social", "file": "data/live/social.js", "name": "Official social accounts", "maxMin": 150, "key": true, "count": "items" },
