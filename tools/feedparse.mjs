@@ -67,6 +67,9 @@ function numDate(t) {
   if (m) return (+m[3] - 543) + "-" + String(TH_MONTHS.indexOf(m[2]) + 1).padStart(2, "0") + "-" + m[1].padStart(2, "0");
   return "";
 }
+/** The day in an article's own address ("/2026/12/19/19627.html"), or "". It is the outlet's date for that article; a day printed
+ *  near the link on a list page can belong to the item beside it. */
+export const linkDay = (link) => { const m = /\/(20\d\d)\/(\d\d)\/(\d\d)\//.exec(String(link || "")); return m && +m[2] >= 1 && +m[2] <= 12 && +m[3] >= 1 && +m[3] <= 31 ? m[1] + "-" + m[2] + "-" + m[3] : ""; };
 export function parseList(html, base, match) {
   const re = new RegExp(match, "i"), byHref = new Map(), hits = [];
   for (const m of String(html).matchAll(/<a\b([^>]*)>([\s\S]{0,1500}?)<\/a>/gi)) {
@@ -83,7 +86,7 @@ export function parseList(html, base, match) {
     const next = hits.slice(k + 1).find((x) => x.link !== h.link), tail = decode(String(html).slice(h.end, Math.min(h.end + 800, next ? next.at : h.end + 800)));
     const o = byHref.get(h.link) || { link: h.link, texts: [], date: "" };
     o.texts.push(...h.texts);
-    if (!o.date) o.date = pageDate(h.full + " " + h.texts.join(" ")) || pageDate(tail);
+    if (!o.date) o.date = linkDay(h.link) || pageDate(h.full + " " + h.texts.join(" ")) || pageDate(tail);
     byHref.set(h.link, o);
   });
   return [...byHref.values()].map((o) => {
