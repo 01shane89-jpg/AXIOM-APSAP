@@ -150,6 +150,8 @@
     s.onload = s.onerror = function () { wstate = 2; var q = wcbs; wcbs = []; q.forEach(function (f) { f(); }); };
     document.head.appendChild(s);
   }
+  /* which kind of empty (assets/osap-empty.js) */
+  function none(o) { o.topic = "Watch lists"; o.file = WFILE; return window.OSAP_EMPTY ? window.OSAP_EMPTY.why(o) : ""; }
   var LVC = { active: "#c62828", elevated: "#ef6c00", latent: "#b8860b" };
   function wcite(text, a) {
     return esc(text).replace(/\[(R|F)(\d+)\]/g, function (m, k, n) {
@@ -173,8 +175,8 @@
     dlg.addEventListener("click", function (e) { if (e.target === dlg || (e.target.classList && e.target.classList.contains("x"))) close(); });
     wload(function () {
       var W = window.OSAP_AIWATCH, a = W && W.areas && W.areas[CC], body = "";
-      if (!W) body = '<p class="obs">The watch lists could not be loaded.</p>';
-      else if (!a) body = '<p class="obs">No watch list for this country yet. Lists are drafted once a day for the countries with key terrain and flashpoints.</p>';
+      if (!W) body = none({ src: [{ name: "The watch lists", ok: false }] });
+      else if (!a) body = none({ cant: "No watch list for this country yet. Lists are drafted once a day for the countries with key terrain and flashpoints." });
       else if (a.empty) body = '<p class="obs">' + esc(a.note || "Too little recent reporting to draft a list.") + "</p>";
       else {
         var wai = a.method === "ai";
@@ -190,7 +192,7 @@
               (linked ? '<p class="aiwlinks">Curated: ' + linked + "</p>" : "") +
               (f0 ? '<button type="button" class="refresh" data-aiw-ll="' + f0.lat + "," + f0.lon + '">Show on map</button>' : "") + "</div>";
           }).join("") +
-          (!a.items.length ? '<p class="obs">No recent report in OSAP names one of the curated flashpoints.</p>' : "") +
+          (!a.items.length ? none({ what: "recent report in OSAP naming one of the curated flashpoints", maxMin: 2880, src: [{ name: "OSAP's reports", asof: W.asof }] }) : "") +
           (a.latest && a.latest.length ? '<h5 class="evsh">Latest conflict-related reports</h5><ul>' + a.latest.map(function (n) { var r = a.refs[n - 1]; if (!r) return ""; var u = safeUrl(r.url);
             return "<li>" + esc(r.source) + " · " + esc(T().asofT(String(r.ts || "").replace("T", " ").slice(0, 16))) + " · " + (u ? '<a href="' + esc(u) + '" target="_blank" rel="noopener noreferrer">' + esc(r.title) + "</a>" : esc(r.title)) + " " + (window.OSAP_FOLLOW ? window.OSAP_FOLLOW.btn({ u: r.url, t: r.title, s: r.source, d: r.ts }) : "") + "</li>"; }).join("") + "</ul>" : "") +
           '<details class="evsfrom"><summary>Reports drawn on (' + a.refs.length + ")</summary><ol>" + a.refs.map(function (r) {

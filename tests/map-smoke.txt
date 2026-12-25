@@ -495,3 +495,5 @@ tests/legal_pages_phone_smoke.mjs
 tests/measure_box_smoke.mjs
 # every hazard and alert screen says which kind of empty it is: looked, couldn't look, or not in your plan (owner 2026-12-25)
 tests/empty_kinds_smoke.mjs
+# and the news, social, conflict, sanctions, economy, risk, power and daily summary screens (owner 2026-12-25)
+tests/empty_kinds_data_smoke.mjs

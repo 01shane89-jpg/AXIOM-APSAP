@@ -1037,7 +1037,7 @@
   }
   function render(c) {
     var d = cur.data = (W.OSAP_CF || {})[c.id], f = cur.front = (W.OSAP_FRONT || {})[c.id] || null, r = rail();
-    if (!d) { r.innerHTML = '<div class="sec"><h2>' + esc(c.name) + '</h2><p class="cfbad">No data yet for this conflict.</p></div>'; return; }
+    if (!d) { r.innerHTML = '<div class="sec"><h2>' + esc(c.name) + '</h2>' + (W.OSAP_EMPTY ? W.OSAP_EMPTY.why({ file: "data/live/conflicts/" + c.id + ".js", topic: c.name, src: [{ name: "This conflict's file", ok: false }] }) : "") + "</div>"; return; }
     mergeTabs(c, d);
     var st = d.stats || {}, u30 = st.ucdp30 || {}, h = [];
     h.push('<div class="sec"><h2>' + esc(c.name) + "</h2>");
@@ -1113,7 +1113,7 @@
       h.push('<p class="cfm cfcount">' + num(gs.length) + (gs.length !== it.length ? " incidents from " + num(it.length) + " reports" : " reports") + ", newest first</p>");
       if (it.length) h.push('<p><button type="button" class="refresh" data-cfprint="1" title="Print or save as PDF every report in this list, with the filters shown">Export PDF (' + num(gs.length) + ")</button>" +
         (F.vs === "confirmed" && codedN() ? ' <button type="button" class="refresh" data-cfcsv="1" title="Download the coded incident records of this tab (CSV, ACLED-like columns). Fatalities are as reported; actors are as attributed.">Download incident record (' + num(codedN()) + ")</button>" : "") + "</p>");
-      if (!it.length) h.push('<p class="cfm">No reports in this period with these filters.</p>');
+      if (!it.length) h.push(W.OSAP_EMPTY ? W.OSAP_EMPTY.why({ what: "report in this period with these filters", topic: "Reports", maxMin: d.auto ? 2880 : 360, src: [{ name: d.auto ? "UCDP" : "this conflict's sources", asof: d.asof }], note: d.auto ? "UCDP publishes about a month behind." : "" }) : "");
       h.push('<ol class="cfl">' + gs.slice(0, lim).map(function (g, k) { var i = g.lead; return '<li data-k="' + k + '">' + vsHtml(g) + repHtml(i) + alsoHtml(g) + (i.geo ? ' <span class="cfm"><button type="button" data-cfgo="' + k + '">Show on map</button></span>' : "") + reviewHtml(g, k) + matchHtml(g, k) + sensorHtml(g) + spaceHtml(g) + "</li>"; }).join("") + "</ol>");
       if (gs.length > lim) h.push('<button type="button" class="refresh more" data-cfmore="1">Show ' + Math.min(60, gs.length - lim) + " more</button>");
       else if (F.days > 90 && needOlder() && cur.data.older.items) h.push(cur.data._olderP ? '<p class="cfm">Loading older reports…</p>' :

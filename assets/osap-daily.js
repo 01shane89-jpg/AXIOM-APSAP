@@ -265,7 +265,7 @@
   function render() {
     if (!el) return;
     var all = W.OSAP_DAILY && W.OSAP_DAILY[CC], d = day();
-    if (!d) { el.hidden = state !== 2 ? true : false; if (state === 2) el.innerHTML = '<div class="dlhead"><h2>Daily summary</h2></div><p class="dlsub">No daily summary has been built for ' + esc(NAME) + " yet. The refresh job builds one each day after 0000Z.</p>"; return; }
+    if (!d) { el.hidden = state !== 2 ? true : false; if (state === 2) el.innerHTML = '<div class="dlhead"><h2>Daily summary</h2></div>' + (W.OSAP_EMPTY ? W.OSAP_EMPTY.why({ file: "data/live/daily/" + CC + ".js", topic: "Daily summaries", cant: "No daily summary could be read for " + NAME + ". One is built each day after 0000Z." }) : ""); return; }
     el.hidden = false;
     var b = d.basis || {}, ai = d.method === "ai";
     var old = staleH();

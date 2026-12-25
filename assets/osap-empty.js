@@ -108,6 +108,12 @@
       " An empty list here does not mean nothing is happening." + note);
   }
 
+  /* one file per country, asked for on its own (economy, risk, military reference): not in the plan, a read that failed, or none
+     made for this country yet. err: the loader's error text ("HTTP 404" is a file that does not exist) */
+  function held(file, topic, err, none) {
+    return why({ file: file, topic: topic, cant: err && !/\b404\b/.test(err) ? topic + " could not be read just now (" + err + ")." : none });
+  }
+
   /* nearby countries: the map's own neighbours (outline boxes that touch), then the nearest in the same picker region */
   function nearby(cc, max) {
     max = max || 5;
@@ -135,8 +141,8 @@
     var cc = o.cc, has = isFinite(o.newest);
     var h = '<div class="oe-empty" data-oe-cc="' + esc(cc) + '" role="status"><p class="oe-msg"><b>' +
       (has ? "No new reporting for " + esc(o.name) + " in the last 24 h." : "No reporting is held for " + esc(o.name) + " yet.") + "</b>" +
-      '<span class="oe-sub">' + (has ? "Newest item: " + esc(when(o.newest)) + " (" + esc(age(o.newest)) + " ago)." : "None of the outlets the app reads has filed a headline for it.") +
-      "</span></p><div class=\"oe-acts\">" +
+      (has ? '<span class="oe-sub">Newest item: ' + esc(when(o.newest)) + " (" + esc(age(o.newest)) + " ago).</span>" : "") +
+      "</p><div class=\"oe-acts\">" +
       (o.olderN ? '<button type="button" data-oe="old" aria-expanded="' + !!openOld[cc] + '">Newest older items (' + o.olderN + ")</button>" : "") +
       '<button type="button" data-oe="near" aria-expanded="' + !!openNear[cc] + '">News from nearby countries</button></div>' +
       (o.olderN ? '<div class="oe-old"' + (openOld[cc] ? "" : " hidden") + '><p class="oe-oldh">Older than 24 hours, newest first.</p>' + (o.olderHtml || "") + "</div>" : "") +
@@ -208,5 +214,5 @@
     }
   });
 
-  window.OSAP_EMPTY = { why: why, kindOf: function (o) { return kindOf(o).kind; }, newsHtml: newsHtml, nearby: nearby, ageNote: ageNote, DAY: DAY };
+  window.OSAP_EMPTY = { why: why, held: held, kindOf: function (o) { return kindOf(o).kind; }, newsHtml: newsHtml, nearby: nearby, ageNote: ageNote, DAY: DAY };
 })();
