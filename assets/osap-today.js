@@ -495,7 +495,7 @@
       var inDay = function (s) { return isFinite(s.ms) && now - s.ms <= E.DAY; }, older = S.filter(function (s) { return !inDay(s); });
       h += E.newsHtml({ cc: CC, name: countryName(), newest: newest > 0 ? newest : NaN, olderHtml: older.map(storyHtml).join(""), olderN: older.length });
       S = S.filter(inDay);
-    } else if (!S.length) h += '<p class="tdobs">No headlines are held for this area yet. Per-country news is being added area by area; the Open data tab has the global feeds.</p>';
+    } else if (!S.length) h += E ? E.why({ topic: "Headlines", file: "data/live/news/" + CC + ".js", cant: "No headlines have loaded for this area. The Open data tab has the global feeds." }) : "";
     /* the first story leads, larger, as on a news front page */
     h += S.map(function (s, i) { return storyHtml(s, i === 0); }).join("");
     h += '<div class="tdlinks"><button type="button" class="tdlink" data-go="news">All local news</button><button type="button" class="tdlink" data-go="timeline">Timeline</button></div></section>';

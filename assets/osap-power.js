@@ -171,7 +171,7 @@
   function bust() { return "?t=" + Math.floor(Date.now() / 6e5); }
   function loadNews() {
     if (S.news || S.newsBusy) return;
-    S.newsBusy = true; S.newsErr = ""; paint();
+    S.newsBusy = true; S.newsErr = ""; S.newsMiss = 0; paint();
     var c = cc(), rows = [];
     var fin = function () { S.newsBusy = false; rows.sort(function (a, b) { return String(b[1]).localeCompare(String(a[1])); }); S.news = rows; paint(); };
     var man = function (ok) { if (W.OSAP_NEWSIX && W.OSAP_NEWSIX.days) ok(); else script("data/live/news-index.js" + bust(), ok, function () { S.newsBusy = false; S.newsErr = "The news index could not be read just now."; paint(); }); };
@@ -190,15 +190,22 @@
           if (--left === 0) fin();
         };
         if (W.OSAP_NEWSIX_DAY && W.OSAP_NEWSIX_DAY[day]) take();
-        else script("data/live/news-index/" + encodeURIComponent(day) + ".js" + bust(), take, function () { if (--left === 0) fin(); });
+        else script("data/live/news-index/" + encodeURIComponent(day) + ".js" + bust(), take, function () { S.newsMiss++; if (--left === 0) fin(); });
       });
     });
   }
+  /* no headline: a day of the news index that did not load is named, so a gap is not read as a quiet week (assets/osap-empty.js) */
+  function none() {
+    if (!W.OSAP_EMPTY) return "";
+    var src = [{ name: "OSAP's news pool", asof: (W.OSAP_NEWSIX || {}).asof, ok: S.newsMiss < DAYS }];
+    if (S.newsMiss) src.push({ name: S.newsMiss + " of " + DAYS + " days that did not load", ok: false });
+    return W.OSAP_EMPTY.why({ what: "outage headline for this country in the last " + DAYS + " days", topic: "Outage headlines", file: "data/live/news-index.js", src: src, note: "This reads headlines, not power meters: an outage nobody reported is not here." });
+  }
   function newsHtml() {
     if (S.newsBusy) return '<p class="pwr-m">Reading the news pool…</p>';
-    if (S.newsErr) return '<p class="pwr-m">' + esc(S.newsErr) + "</p>";
+    if (S.newsErr) return W.OSAP_EMPTY ? W.OSAP_EMPTY.why({ file: "data/live/news-index.js", topic: "Outage headlines", cant: S.newsErr }) : esc(S.newsErr);
     if (!S.news) return "";
-    if (!S.news.length) return '<p class="pwr-m">No outage headlines for this country in the last ' + DAYS + " days.</p>";
+    if (!S.news.length) return none();
     return '<ul class="pwr-news">' + S.news.slice(0, 25).map(function (r) {
       var u = safeUrl(r[5]), when = String(r[1] || "").replace("T", " ").slice(5, 16);
       return "<li>" + (u ? '<a href="' + esc(u) + '" target="_blank" rel="noopener noreferrer">' + esc(r[2] || r[3]) + "</a>" : esc(r[2] || r[3])) + (r[2] && r[3] && window.OSAP_ORIG ? window.OSAP_ORIG.html(r[3], "", r[2]) : "") +

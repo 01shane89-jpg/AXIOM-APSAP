@@ -108,6 +108,12 @@
       " An empty list here does not mean nothing is happening." + note);
   }
 
+  /* one file per country, asked for on its own (economy, risk, military reference): not in the plan, a read that failed, or none
+     made for this country yet. err: the loader's error text ("HTTP 404" is a file that does not exist) */
+  function held(file, topic, err, none) {
+    return why({ file: file, topic: topic, cant: err && !/\b404\b/.test(err) ? topic + " could not be read just now (" + err + ")." : none });
+  }
+
   /* nearby countries: the map's own neighbours (outline boxes that touch), then the nearest in the same picker region */
   function nearby(cc, max) {
     max = max || 5;
@@ -208,5 +214,5 @@
     }
   });
 
-  window.OSAP_EMPTY = { why: why, kindOf: function (o) { return kindOf(o).kind; }, newsHtml: newsHtml, nearby: nearby, ageNote: ageNote, DAY: DAY };
+  window.OSAP_EMPTY = { why: why, held: held, kindOf: function (o) { return kindOf(o).kind; }, newsHtml: newsHtml, nearby: nearby, ageNote: ageNote, DAY: DAY };
 })();
