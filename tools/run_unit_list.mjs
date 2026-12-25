@@ -1,6 +1,6 @@
 // Runs every test named in tests/unit.txt, one after another, and fails when any of them fails or is missing.
-// Why a list and not a step in .github/workflows/check-index.yml: the merge bot's token may not touch workflow files, so a fix that
-// added its own step there could never ride in a bundle (tools/bundle_merge.mjs) or be merged by the bot at all.
+// Why a list and not a step in .github/workflows/check-index.yml: a fix that changes a workflow file cannot ride in a bundle
+// (tools/bundle_merge.mjs) and crosses alone, only because it added its own test there.
 // Run: node tools/run_unit_list.mjs
 import { readFileSync, existsSync } from "node:fs";
 import { spawnSync } from "node:child_process";
