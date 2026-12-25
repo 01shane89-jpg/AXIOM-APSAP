@@ -66,7 +66,7 @@ jobs:
         run: node tools/conflict_extras.mjs
         timeout-minutes: 4
         continue-on-error: true
-      # the claim trails and ledgers from their sealed branch (tools/paid_branch.mjs); if it cannot be read, the copies on main are used
+      # the claim trails and ledgers from their sealed branch (tools/paid_branch.mjs); if it cannot be read, no claim link or sensor pairing changes
       - name: Fetch the sealed claim trails and ledgers
         if: ${{ inputs.only != 'probe-conflicts' && inputs.only != 'history' && inputs.only != 'sites' && inputs.only != 'probe-sites' }}
         run: node tools/paid_branch.mjs restore live-paid-trails "$RUNNER_TEMP/paid" && echo "OSAP_PAID_DIR=$RUNNER_TEMP/paid" >> "$GITHUB_ENV"

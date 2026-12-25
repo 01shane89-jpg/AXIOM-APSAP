@@ -188,6 +188,7 @@ jobs:
       # team alert areas (tools/team_watches.mjs): roles, team isolation, locked layers refused, alerts only while seats are open
       - run: node tests/team_watches.test.mjs
       # team claim watch (tools/claim_watch_lib.mjs, rules cwatch-v1): first look noted only, each change told once, no verdict words
+      - run: node tools/paid_branch.mjs place live-paid-trails
       - run: node tests/claim_watch.test.mjs
         env:
           # reads one real claim ledger, also once they are sealed (tools/seal_tier.mjs)
@@ -552,8 +553,9 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
-      # the page tests read the real daily summaries, claim trails and ledgers, which are (or will be) sealed in the repository (tools/seal_tier.mjs). Opened only in this
+      # the page tests read the real daily summaries, claim trails and ledgers, which are sealed (tools/seal_tier.mjs; the last two on their own branch, tools/paid_branch.mjs). Opened only in this
       # runner's copy; without the secret (a fork's pull request) they stay sealed and the tests that read them fail
+      - run: node tools/paid_branch.mjs place live-paid-trails
       - run: node tools/seal_tier.mjs --open data/live/daily data/live/threads data/live/ledger
         env:
           OSAP_TIER_KEY: ${{ secrets.OSAP_TIER_KEY }}
@@ -604,8 +606,9 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
-      # the page tests read the real daily summaries, claim trails and ledgers, which are (or will be) sealed in the repository (tools/seal_tier.mjs). Opened only in this
+      # the page tests read the real daily summaries, claim trails and ledgers, which are sealed (tools/seal_tier.mjs; the last two on their own branch, tools/paid_branch.mjs). Opened only in this
       # runner's copy; without the secret (a fork's pull request) they stay sealed and the tests that read them fail
+      - run: node tools/paid_branch.mjs place live-paid-trails
       - run: node tools/seal_tier.mjs --open data/live/daily data/live/threads data/live/ledger
         env:
           OSAP_TIER_KEY: ${{ secrets.OSAP_TIER_KEY }}
