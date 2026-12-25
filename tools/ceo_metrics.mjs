@@ -72,15 +72,18 @@ export function stripeSubsSummary(subs, prices, now = Date.now()) {
   return out;
 }
 
+const OWN_MONEY = /^(payout|topup)/; // also payout_cancel, payout_failure, topup_reversal
+
 /**
  * Balance transactions (what actually moved: charges, refunds, Stripe's fees) to money per UTC day and 30-day totals.
  * gross = charges and payments; refunds are negative; net = after Stripe's fees. USD only.
+ * Moving our own money between Stripe and the bank (payouts, top-ups) is neither income nor a cost, so it is left out.
  */
 export function stripeMoneySummary(txns, now = Date.now()) {
   const days = {}, t30 = { gross_usd: 0, refunds_usd: 0, fees_usd: 0, net_usd: 0, charges: 0, refunds: 0 };
   const since = now - 30 * DAY;
   for (const t of txns || []) {
-    if (String(t.currency || "usd").toLowerCase() !== "usd") continue;
+    if (String(t.currency || "usd").toLowerCase() !== "usd" || OWN_MONEY.test(t.type || "")) continue;
     const at = (Number(t.created) || 0) * 1000; if (!at) continue;
     const d = new Date(at).toISOString().slice(0, 10), row = (days[d] ||= { gross_usd: 0, refunds_usd: 0, fees_usd: 0, net_usd: 0 });
     const amt = (Number(t.amount) || 0) / 100, fee = (Number(t.fee) || 0) / 100, net = (Number(t.net) || 0) / 100;
