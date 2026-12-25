@@ -89,7 +89,10 @@ export async function jmaRead(getText, { now = Date.now() } = {}) {
   console.log(`warn-areas: jp ${keys.length} warnings in force, ${read} bulletins read, ${failed} failed`);
   if (!Object.keys(latest).length) console.log("::warning::warn-areas: no warning bulletin in the Japan feed, so its format may have changed");
   const out = keys.map((k) => { const o = st[k], top = Math.max(...o.on.map(([n]) => jmaKind(n).rank));
-    return { title: o.t, title_en: jmaTitle(o.on, k.slice(3), S), summary: o.s, date: o.d, link: o.u, severity: ["", "", "Severe", "Extreme"][top], zones: [...new Set(o.on.map(([, a]) => a))] }; });
+    // the bulletin's one line only repeats this ("in Kaetsu and Sado, beware of storms"), and the translator turned its place names into
+    // other places (25 Dec 2026: Kaetsu became Shimane), so the English comes from the codes alone and the Japanese is kept
+    const en = jmaTitle(o.on, k.slice(3), S);
+    return { title: o.t, title_en: en, summary_en: en, mt: "OSAP wording from the agency's warning and area codes", summary: o.s, date: o.d, link: o.u, severity: ["", "", "Severe", "Extreme"][top], zones: [...new Set(o.on.map(([, a]) => a))] }; });
   return out.concat(jmaInfo(feed));
 }
 /** the newest explanatory bulletins (heavy snow expected, tornado watch), as listed; they name no area codes, so they have no area */
