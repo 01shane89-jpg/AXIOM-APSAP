@@ -6,6 +6,7 @@
 "tests/tier_smoke.mjs": 312,
 "tests/paid_path_smoke.mjs": 60,
 "tests/push_server_smoke.mjs": 13,
+"tests/push_device_smoke.mjs": 18,
 "tests/webpush.test.mjs": 0,
 "tests/locked_requests_smoke.mjs": 122,
 "tests/signin_first_smoke.mjs": 30,
