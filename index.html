@@ -10277,8 +10277,13 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
       }
       wOpen(); return; }
     if (t.hasAttribute("data-w-perm")) { Notification.requestPermission().then(function () { wOpen(); }); return; }
-    if ((id = t.getAttribute("data-w-del"))) { if (!confirm("Delete this watch and its hits?")) return; wLoad(); WATCHES = WATCHES.filter(function (w) { return w.id !== id; }); wSave();
-      lsSet(WH_KEY, hitsLoad().filter(function (h) { return h.w !== id; })); var s = lsGet(WS_KEY, {}) || {}; delete s[id]; lsSet(WS_KEY, s); wBadge(); wShowArea(null); wOpen(); return; }
+    if ((id = t.getAttribute("data-w-del"))) { if (!confirm("Delete this watch and its hits?")) return;
+      /* its push copy on OSAP's server is stopped first (assets/osap-push.js): deleted only here, it would go on alerting with nothing left to stop it from */
+      (window.OSAP_PUSH && window.OSAP_PUSH.drop ? window.OSAP_PUSH.drop(id) : Promise.resolve()).then(function () {
+        wLoad(); WATCHES = WATCHES.filter(function (w) { return w.id !== id; }); wSave();
+        lsSet(WH_KEY, hitsLoad().filter(function (h) { return h.w !== id; })); var s = lsGet(WS_KEY, {}) || {}; delete s[id]; lsSet(WS_KEY, s); wBadge(); wShowArea(null); wOpen();
+      }, function (er) { alert("Not deleted: its push alerts could not be stopped just now. " + (er && er.message || "") + " Try again in a minute."); });
+      return; }
     if ((id = t.getAttribute("data-w-pause"))) { wLoad(); WATCHES.forEach(function (w) { if (w.id === id) w.on = w.on === false; }); wSave(); wOpen(); return; }
     if ((id = t.getAttribute("data-w-show"))) { var w0 = wLoad().filter(function (w) { return w.id === id; })[0]; if (!w0) return;
       if (w0.cc !== CC) { if (window.OSAP_BOOT) window.OSAP_BOOT.show(w0.cc, "", cName(w0.cc)); location.href = "./?wshow=" + encodeURIComponent(id) + "#" + (w0.cc === "th" ? "" : w0.cc + "/") + "timeline"; return; }

@@ -37,3 +37,6 @@ jobs:
         env:
           OSAP_TIER_KEY: ${{ secrets.OSAP_TIER_KEY }}
         run: node tools/paid_branch.mjs check live-paid-trails
+      # and the repository itself holds no open copy of them (the refresh takes any out before it commits)
+      - if: ${{ github.event_name != 'pull_request' }}
+        run: node tools/paid_branch.mjs guard
