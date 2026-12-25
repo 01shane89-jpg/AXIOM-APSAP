@@ -170,12 +170,14 @@ await newRelease("new release found while the page loads", 6000);
 }
 // 5. a new release found while the page loads, with the person already using the app: the page must not reload under them, and the
 //    hidden frame that makes the browser hand over must not save a file (it used to open the manifest, which did). A request the
-//    old copy is still busy with after the load keeps the new one waiting, so the frame is always needed here.
+//    old copy is busy with from the page's first moment until then keeps the new one waiting, so the frame is always needed here
+//    (started only at the load, a fast machine could hand over just before it).
 {
   netlify = false;
   const ctx = await chromium.launchPersistentContext(await mkdtemp(join(tmpdir(), "osap-sw-")), { ...exe, ...devices["Pixel 7"] });
   await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.abort());
-  await ctx.route(/\/slow-picture\.png/, async (r) => { await new Promise((ok) => setTimeout(ok, /busy/.test(r.request().url()) ? 15000 : 6000)); r.fulfill({ status: 404, body: "" }); });
+  let tell; const seen = new Promise((ok) => { tell = ok; }); // the busy request ends once the frame was asked for, however slow this machine is
+  await ctx.route(/\/slow-picture\.png/, async (r) => { await (/busy/.test(r.request().url()) ? seen : new Promise((ok) => setTimeout(ok, 6000))); r.fulfill({ status: 404, body: "" }).catch(() => {}); });
   await ctx.addInitScript({ content: WATCH });
   swVer = "v1";
   let p = await ctx.newPage();
@@ -183,15 +185,17 @@ await newRelease("new release found while the page loads", 6000);
   await p.waitForFunction(() => !!navigator.serviceWorker.controller, null, { timeout: 30000 });
   await p.waitForTimeout(3000); await p.close();
   swVer = "v2";
-  await ctx.addInitScript({ content: `document.addEventListener("DOMContentLoaded", () => { if (window.top === window) { const i = new Image(); i.src = "slow-picture.png"; document.body.appendChild(i); addEventListener("load", () => fetch("slow-picture.png?busy=1").catch(() => {})); } });` });
+  await ctx.addInitScript({ content: `document.addEventListener("DOMContentLoaded", () => { if (window.top === window) { const i = new Image(); i.src = "slow-picture.png"; document.body.appendChild(i); } });
+    if (window.top === window) fetch("/slow-picture.png?busy=1").catch(() => {});` });
   p = await ctx.newPage();
   const saved = []; p.on("download", (d) => saved.push(d.suggestedFilename()));
   const frame = p.waitForRequest(/[?&]handover=1/, { timeout: 40000 }).then(() => true, () => false);
   await p.goto(base);
   await p.keyboard.press("Shift"); // the person is using the app
-  const used = await frame;
+  const used = await frame, workers = await p.evaluate(async () => { const g = await navigator.serviceWorker.getRegistration(); return ["installing", "waiting", "active"].map((k) => k + " " + (g[k] ? g[k].state : "none")).join(", "); });
+  tell();
   await p.waitForTimeout(3000);
-  ok(used, "new release while in use: the hidden update frame is loaded");
+  ok(used, "new release while in use: the hidden update frame is loaded (" + workers + ")");
   ok(!saved.length, "new release while in use: nothing is saved to the person's downloads (" + (saved.join(", ") || "none") + ")");
   ok((await loads(p)) === 1, "new release while in use: the page is not reloaded under them (" + (await loads(p)) + " loads)");
   ok((await p.locator('iframe[title="update check"]').count()) === 0, "new release while in use: the hidden frame is taken away again");
