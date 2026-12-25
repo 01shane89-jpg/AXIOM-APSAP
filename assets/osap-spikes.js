@@ -97,6 +97,8 @@
       '<span class="spmeta">' + plural(p.n, "headline") + " in the last 24 h · normal " + num(p.exp) + " (range " + num(p.lo) + "–" + num(p.hi) + ") · " + (p.x != null ? p.x.toFixed(1) : "–") + "× normal</span>" + why(S, key, p) + "</li>";
   }
   function locked() { var T = W.OSAP_TIER; return !!(T && T.on && T.on() && T.allows && !T.allows("mid")); }
+  /* nothing to list: which kind of empty (assets/osap-empty.js); the levels are rebuilt with each news refresh */
+  function none(S, what) { return W.OSAP_EMPTY ? W.OSAP_EMPTY.why({ what: what, topic: "Reporting level", file: "data/live/spikes.js", src: [{ name: "OSAP's news pool", asof: S.asof }] }) : ""; }
   var shown = 8;
   function render() {
     if (!el) return;
@@ -115,13 +117,13 @@
         '<div class="spcmp">' + badge(p.lvl) + " " + esc(NAME) + "<br>" + cmpText(p) + "</div>" + chart(S, p) + "</div>";
       if (p.lvl === "below") h += '<p class="tdobs">Fewer headlines than normal. This is more often a feed outage at OSAP\'s end than a quiet day: check Data health.</p>';
       if (p.top && p.top.length) h += why(S, "c:" + CC, p);
-    } else if (CC !== "ww") h += '<p class="tdobs">No headlines for ' + esc(NAME) + " in OSAP's news pool in the last " + esc(S.base + 1) + " days.</p>";
+    } else if (CC !== "ww") h += none(S, "headline for " + NAME + " in OSAP's news pool in the last " + (S.base + 1) + " days");
     /* this country's own data sets that are up */
     var mine = Object.keys(S.datasets || {}).filter(function (id) { var s = S.sets[id], q = S.datasets[id]; return s && s[1] && s[1].indexOf(CC) >= 0 && (q.lvl === "spike" || q.lvl === "above"); });
     if (mine.length) h += '<div class="sph3">' + esc(NAME) + " data sets above normal</div>" + '<ul class="splist">' + mine.map(function (id) { return row(S, "s", id, S.datasets[id]); }).join("") + "</ul>";
     var F = (S.flagged || []).filter(function (f) { return !(f[0] === "c" && f[1] === CC) && !(f[0] === "s" && mine.indexOf(f[1]) >= 0); });
     h += '<div class="sph3">Above normal now, worldwide (' + F.length + ")</div>";
-    if (!F.length) h += '<p class="tdobs">No country or data set is above its normal level in the last ' + esc(S.hours) + " hours.</p>";
+    if (!F.length) h += none(S, "country or data set above its normal level in the last " + S.hours + " hours");
     else h += '<ul class="splist">' + F.slice(0, shown).map(function (f) { return row(S, f[0], f[1], (f[0] === "c" ? S.countries : S.datasets)[f[1]]); }).join("") + "</ul>" +
       (F.length > shown ? '<button type="button" class="spmore" data-spmore>Show ' + Math.min(8, F.length - shown) + " more of " + F.length + "</button>" : "");
     h += '<div class="spfoot"><p>A spike is a prompt to look, not a finding: open the headlines and judge them yourself.</p>' +

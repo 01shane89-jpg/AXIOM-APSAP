@@ -104,7 +104,7 @@ const om = async (p, want) => {
   ok(await p.evaluate(() => { const s = document.getElementById("pwr-sec"), h = s.parentElement; return h.id === "ml-infra" ? !h.hidden : /Infrastructure/.test(s.textContent); }), "desktop: under an Infrastructure heading");
   await p.evaluate(() => { const d = document.querySelector("#pwr-sec .pwr-out"); d.open = true; }); await p.waitForTimeout(1500);
   const news = await p.evaluate(() => document.querySelector("#pwr-sec [data-pwrnews]").textContent);
-  ok(/Headlines from the news pool|No outage headlines/.test(news), "desktop: outage reports read from the news pool: " + news.slice(0, 90));
+  ok(/Headlines from the news pool|No outage headline/.test(news), "desktop: outage reports read from the news pool: " + news.slice(0, 90));
   await p.evaluate(() => window.__asapMap.setView([13.75, 100.5], 6, { animate: false }));
   await p.check('#pwr-sec input[data-pwr="lines"]'); await p.waitForTimeout(1200);
   g = await grid(p);
