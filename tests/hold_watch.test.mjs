@@ -19,13 +19,13 @@ ok(act("Hold until: #1 merged\nHold until: checks green", { merged: () => true }
 
 // a person's decision never clears, whatever else is true
 const all = { merged: () => true, checks: true, heldMin: 1e6 };
-for (const b of ["Hold until: Shane approves the wording", "Hold until: the owner says yes", "Hold until: #1400 merged and Shane's OK", "Hold until: checks green, then Kelsea reads it",
+for (const b of ["Hold until: Alex approves the wording", "Hold until: the owner says yes", "Hold until: #1400 merged and Alex's OK", "Hold until: checks green, then Robin reads it",
   "Hold until: wording approval", "Hold until: decision card answered", "Hold until: the legal answer", "Hold until: it feels right", "Hold until:", "", "On hold for now.", "Hold until: #1400", "Hold until: after #1400 merged or so"]) {
   const a = act(b, all);
   ok(b === "Hold until: #1400" ? a === "clear" : a === "flag", `"${b}" -> ${a}`);
 }
 ok(holdAction(parseHold("Hold until: #1400 merged", true), facts(all)).act === "flag", 'a body that also says "do not merge" is never cleared');
-ok(act("Hold until: Shane approves", { flagged: true, ...{} }) === "wait" && act("Hold until: Shane approves", { draft: true }) === "wait", "flagged once only, and never on a draft");
+ok(act("Hold until: Alex approves", { flagged: true, ...{} }) === "wait" && act("Hold until: Alex approves", { draft: true }) === "wait", "flagged once only, and never on a draft");
 
 // one pass against a stand-in for GitHub
 function world(prs, merged = []) {
@@ -43,7 +43,7 @@ function world(prs, merged = []) {
 }
 const P = (number, body, o = {}) => ({ number, title: "T" + number, body, draft: false, labels: [{ name: "hold" }], head: { repo: { full_name: "o/r" }, sha: "s" + number }, html_url: "u", ...o });
 {
-  const a = P(10, "Hold until: #9 merged"), b = P(11, "Hold until: Shane approves the wording"), d = P(12, "Hold until: Shane approves", { draft: true }), e = P(13, "Hold until: #9 merged", { head: { repo: { full_name: "x/fork" }, sha: "s" } });
+  const a = P(10, "Hold until: #9 merged"), b = P(11, "Hold until: Alex approves the wording"), d = P(12, "Hold until: Alex approves", { draft: true }), e = P(13, "Hold until: #9 merged", { head: { repo: { full_name: "x/fork" }, sha: "s" } });
   const w = world([a, b, d, e], [9]);
   await w.run();
   ok(w.calls.filter((c) => c.startsWith("DELETE")).join() === "DELETE /issues/10/labels/hold" && !a.labels.length, "only #10's label is taken off, and the same run sees it gone");

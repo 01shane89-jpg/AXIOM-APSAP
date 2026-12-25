@@ -13,7 +13,8 @@
 export const FLAG_MIN = 30;
 export const HOLD = /^(hold|on hold)$/i;
 const LINE = /^[\s>*_-]*Hold until:[*_]*[ \t]*(.*)$/gim;
-const PERSON = /\b(shane|kelsea|cenia|hank|owner'?s?|he|she|they|his|her|approv\w*|decid\w*|decision|say-?so|sign-?off|wording|reads?|reviews?|answers?|picks?|chooses?|confirms?|go-?ahead|ok(ay)?s?|yes|ethics|legal|lawyer|attorney)\b/i;
+// Only for the words of the flag: a line this does not match but cannot be read in full (a name, say) is kept for a person just the same.
+const PERSON = /\b(owner'?s?|he|she|they|his|her|approv\w*|decid\w*|decision|say-?so|sign-?off|wording|reads?|reviews?|answers?|picks?|chooses?|confirms?|go-?ahead|ok(ay)?s?|yes|ethics|legal|lawyer|attorney)\b/i;
 
 /** What a body's hold waits for: { parts: [{ kind: "merged", n } | { kind: "checks" } | { kind: "time", at }], person, text }.
  *  person = why only a person can take it off, or null. */
