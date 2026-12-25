@@ -10,3 +10,6 @@ _site/
 netlify/node_modules/
 android/project/
 out/briefs/
+# paid files kept only on their own sealed branch (PAID_BRANCHES in tools/tiers.mjs)
+data/live/threads/
+data/live/ledger/

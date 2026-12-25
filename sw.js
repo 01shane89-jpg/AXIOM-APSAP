@@ -12,7 +12,7 @@
    - Live feeds (ThaiWater, GISTDA) are never cached here; the page handles their failure itself.
    - Map tiles from other hosts: cached as they are viewed, capped at MAX_TILES entries. Tiles a person saved for offline use
      (assets/osap-offline.js) live in their own cache, OFFLINE, which is read first and never trimmed. */
-const VERSION = "68af19c86796";
+const VERSION = "9062d32cde81";
 const SHELL = "asap-shell-" + VERSION, TILES = "asap-tiles", MAX_TILES = 1500, OFFLINE = "osap-offline";
 // A phone on a slow connection opens from its saved copies rather than waiting: feed files wait at most DATA_WAIT ms and the
 // page itself PAGE_WAIT ms for the network; the network copy keeps downloading and is used on the next open.
@@ -984,6 +984,12 @@ self.addEventListener("push", (e) => {
   const title = String(d.t || "OSAP alert").slice(0, 120);
   e.waitUntil(self.registration.showNotification(title, { body: String(d.b || "").slice(0, 700), tag: d.g ? "osap-" + String(d.g).slice(0, 60) : undefined,
     renotify: !!d.g, requireInteraction: !!d.f, icon: "assets/icons/icon-192.png", badge: "assets/icons/icon-192.png", data: { url: u } }));
+});
+// The browser replaced or ended this device's sign-up for notifications: alerts sent to the old one no longer arrive. Only the
+// signed-in page may change the watches on OSAP's server, so say it here; opening OSAP renews the sign-up (assets/osap-push.js).
+self.addEventListener("pushsubscriptionchange", (e) => {
+  e.waitUntil(self.registration.showNotification("Open OSAP to keep your alerts coming", { body: "This device's sign-up for alerts changed. Opening OSAP renews it.",
+    tag: "osap-renew", requireInteraction: true, icon: "assets/icons/icon-192.png", badge: "assets/icons/icon-192.png", data: { url: "./" } }).catch(() => {}));
 });
 // Watch notifications (shown by the page, or pushed above): a tap focuses an open OSAP window on the hit, or opens one.
 self.addEventListener("notificationclick", (e) => {
