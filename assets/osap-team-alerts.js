@@ -33,6 +33,8 @@
   function onScreen(d) { return !!S.about && !!d && ((d.watches || []).some(function (x) { return x.id === S.about; }) || (d.claims || []).some(function (x) { return x.id === S.about; })); }
 
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  /* an empty list says it has looked at nothing, in the wording every screen uses (assets/osap-empty.js) */
+  function why(t) { return W.OSAP_EMPTY ? W.OSAP_EMPTY.why({ cant: t }) : '<p class="obs">' + esc(t) + "</p>"; }
   function lsGet(k, d) { try { var v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }
   function lsSet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } }
   function opId() { var b = new Uint8Array(12); W.crypto.getRandomValues(b); return "tw-" + Array.prototype.map.call(b, function (x) { return ("0" + x.toString(16)).slice(-2); }).join(""); }
@@ -63,7 +65,7 @@
     if (!d) return h + (S.err ? "" : '<p class="obs">Loading the team\'s alert areas…</p>');
     if (!d.open) h += '<p class="obs">Alerts go out while the team\'s seats are paid. The areas are kept until then.</p>';
     var mine = d.mine || [];
-    if (!d.watches.length) h += '<p class="obs">No team alert areas yet.' + (d.role === "admin" ? " Share one of your saved watches below." : " An admin can add them.") + "</p>";
+    if (!d.watches.length) h += why("No team alert area is set up yet, so nothing is being looked for." + (d.role === "admin" ? " Share one of your saved watches below." : " An admin can add them."));
     else h += "<ul class=\"tmalist\">" + d.watches.map(function (x) {
       var on = mine.indexOf(x.id) >= 0;
       return "<li><b>" + esc(x.name) + "</b> <span class=\"obs\">" + esc(what(x)) + (x.by ? ". Added by " + esc(x.by) : "") + (d.role === "admin" && x.on != null ? ". Alerts on for " + x.on + (x.on === 1 ? " person" : " people") : "") + ".</span>" +
@@ -105,7 +107,7 @@
     var cl = d.claims || [];
     var h = "<h3>Team claim watch</h3><p>Claims your team follows from a claim ledger. Switch on alerts to hear when a new official line, a dispute, a changed figure or a quiet spell shows up. Every alert is the sources' claims, never a verdict.</p>";
     h += '<p class="obs tmaproof" role="status">' + proofLine() + "</p>";
-    if (!cl.length) return h + '<p class="obs">No claims followed yet. Open a claim ledger (Go deeper > Claim ledger, or Today > Story coverage > Claim ledgers) and press "Follow this claim with my team".</p>';
+    if (!cl.length) return h + why('No claim is followed yet, so nothing is being looked for. Open a claim ledger (Go deeper > Claim ledger, or Today > Story coverage > Claim ledgers) and press "Follow this claim with my team".');
     return h + '<ul class="tmalist">' + cl.map(function (x) {
       var on = mine.indexOf(x.id) >= 0;
       return "<li><b>" + esc(x.title) + "</b> <span class=\"obs\">" + esc(cName(x.cc)) + (x.by ? ". Pinned by " + esc(x.by) : "") + (d.role === "admin" && x.on != null ? ". Alerts on for " + x.on + (x.on === 1 ? " person" : " people") : "") + ".</span>" +

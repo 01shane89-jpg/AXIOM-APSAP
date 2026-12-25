@@ -7,6 +7,14 @@
      asked, and kept in memory for the visit.
    - Stale data: ageNote() gives a muted "(17 days old)" for an as-of time that is older than a limit, so a card never presents
      an old snapshot as current.
+   - Which kind of empty (owner 2026-12-25, CEO brief): why() is the one wording for every screen, list or map layer that has
+     nothing to show. There are three kinds, and it works out which from the feed itself, so a screen cannot claim it looked
+     when it did not:
+       none    "We looked and found nothing."  every source was read, recently: what was checked and up to when
+       down    "We couldn't look."             a source is missing, failed, ended or too old ("everywhere" when only some are)
+       locked  "You can't see this yet."       the plan does not include the file, or signed out
+     The box carries data-empty="none|down|locked"; tests/empty_kinds.test.mjs fails on an empty message written without it.
+     Owner-only features (tools/locked.mjs) must never be passed here: their screens stay absent, with no message at all.
    Read-only: it never changes a record. Every headline is a source's claim, shown with its outlet, time and link. */
 (function () {
   "use strict";
@@ -23,6 +31,11 @@
     ".oe-row{display:block;padding:6px 0;border-top:1px solid var(--line-soft,var(--line));color:var(--ink);text-decoration:none;font-size:13px;overflow-wrap:anywhere}" +
     ".oe-row:first-child{border-top:0}.oe-row:hover .oe-t{text-decoration:underline}.oe-m{display:block;font-size:12px;color:var(--muted)}" +
     ".oe-open{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px;font-size:12px;color:var(--muted)}" +
+    ".oe-why{border-left:3px solid var(--line);padding:4px 0 4px 10px;margin:6px 0;font-size:13px;line-height:1.45;color:var(--ink);overflow-wrap:anywhere}" +
+    ".oe-why b{font-weight:600}.oe-why .oe-chk{display:block;color:var(--muted);font-size:12px;margin-top:2px}" +
+    ".oe-why[data-empty=down]{border-left-color:var(--near,#c77700)}.oe-why[data-empty=locked]{border-left-style:dashed}" +
+    /* in a printed brief: the page's own small print, two lines rather than four, so a one-page brief stays one page */
+    ".bpage .oe-why{font-size:inherit;line-height:inherit;margin:2px 0;padding:0 0 0 6px;border-left-width:2px;color:#111}.bpage .oe-why .oe-chk{display:inline;font-size:inherit;color:#555;margin:0}" +
     ".oe-age{color:var(--muted);font-weight:400;font-size:.92em;white-space:nowrap}";
   document.head.appendChild(css);
 
@@ -52,6 +65,47 @@
     var ms = msOf(asof);
     if (!isFinite(ms) || Date.now() - ms <= (limitMin || 360) * 6e4) return "";
     return ' <span class="oe-age">(' + esc(age(ms)) + " old)</span>";
+  }
+
+  /* ---------- which kind of empty ----------
+     o: { what:   what was looked for, finishing "No ...": "tsunami bulletin near Japan in this period"
+          topic:  the subject alone, for the other two kinds: "Tsunami bulletins"
+          src:    the sources read: [{ name, ok (default true), asof (default o.asof) }]
+          asof:   when they were last read (any stamp OSAP_TIME reads, or ms)
+          file:   the data file, to tell "not in your plan" from "did not load"
+          maxMin: older than this many minutes counts as not looked (default 180: the feeds are read every 15 minutes)
+          cant:   a plain sentence when nothing could be looked at whatever the sources say ("No warning feed is set up for ...")
+          note:   one more plain sentence }
+     All of it is plain text and escaped here. */
+  var HEAD = { none: "We looked and found nothing.", down: "We couldn't look.", part: "We couldn't look everywhere.", locked: "You can't see this yet." };
+  var PLAN = { free: "Free", mid: "Mid", full: "Full" };
+  function names(l) { var n = l.map(function (x) { return x.name; }).filter(function (x, i, a) { return x && a.indexOf(x) === i; }); return n.slice(0, 5).join(", ") + (n.length > 5 ? " and " + (n.length - 5) + " more" : ""); }
+  function kindOf(o) {
+    var G = window.OSAP_DATA, max = (o.maxMin || 180) * 6e4, now = Date.now();
+    if (o.file && G && G.ok && !G.ok(o.file)) return { kind: "locked", out: !!(G.dark && G.dark()), need: G.need ? G.need(o.file) : "" };
+    if (o.cant) return { kind: "down", good: [], bad: [] };
+    var good = [], bad = [];
+    (o.src || []).forEach(function (x) {
+      var ms = msOf(x.asof != null ? x.asof : o.asof), y = { name: x.name, ms: ms, failed: x.ok === false };
+      (x.ok !== false && isFinite(ms) && now - ms <= max ? good : bad).push(y);
+    });
+    return { kind: good.length && !bad.length ? "none" : "down", good: good, bad: bad };
+  }
+  function box(kind, head, text, chk) {
+    return '<div class="oe-why" data-empty="' + kind + '"><b>' + esc(head) + "</b> " + esc(text) + (chk ? ' <span class="oe-chk">' + esc(chk) + "</span>" : "") + "</div>";
+  }
+  function why(o) {
+    var k = kindOf(o), topic = o.topic || "This", note = o.note ? " " + o.note : "";
+    if (k.kind === "locked") return box("locked", HEAD.locked, k.out ? "Sign in to see it: " + topic + "." : topic + " come" + (/s$/.test(topic) ? "" : "s") + " with the " + (PLAN[k.need] || "Mid") + " plan (Settings > Plan).");
+    if (o.cant) return box("down", HEAD.down, o.cant + note);
+    /* "up to" is the oldest of the reads, never the newest: that is how far everything was checked */
+    var upto = k.good.length ? when(Math.min.apply(null, k.good.map(function (x) { return x.ms; }))) : "";
+    var last = k.bad.filter(function (x) { return isFinite(x.ms) && !x.failed; }).map(function (x) { return x.ms; });
+    if (k.kind === "none") return box("none", HEAD.none, "No " + o.what + "." + note, "Checked: " + names(k.good) + ", up to " + upto + ".");
+    if (k.good.length) return box("down", HEAD.part, "No " + o.what + " in what OSAP could read, but part of it is missing, so do not take this as all clear." + note,
+      "Checked: " + names(k.good) + ", up to " + upto + ". Not checked: " + names(k.bad) + ".");
+    return box("down", HEAD.down, topic + ": " + (!k.bad.length ? "nothing has loaded." : last.length ? "the last good read of " + names(k.bad) + " was " + when(Math.min.apply(null, last)) + ", too long ago to rely on." : names(k.bad) + " could not be read.") +
+      " An empty list here does not mean nothing is happening." + note);
   }
 
   /* nearby countries: the map's own neighbours (outline boxes that touch), then the nearest in the same picker region */
@@ -154,5 +208,5 @@
     }
   });
 
-  window.OSAP_EMPTY = { newsHtml: newsHtml, nearby: nearby, ageNote: ageNote, DAY: DAY };
+  window.OSAP_EMPTY = { why: why, kindOf: function (o) { return kindOf(o).kind; }, newsHtml: newsHtml, nearby: nearby, ageNote: ageNote, DAY: DAY };
 })();

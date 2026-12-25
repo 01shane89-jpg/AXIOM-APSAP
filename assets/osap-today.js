@@ -254,6 +254,16 @@
     return out;
   }
   var ADVC = { 1: "tdl1", 2: "tdl2", 3: "tdl3", 4: "tdl4" };
+  /* no alert listed: what was read, up to when, and what was not (assets/osap-empty.js), so a feed that is down is never read as calm */
+  function alertsNone(other) {
+    var w = window.ASAP_WARN, g = window.ASAP_GDACS, s = window.ASAP_STORMS, q = window.ASAP_QUAKES, C0 = window.OSAP_EMPTY;
+    if (!C0) return "";
+    var fs = w && w.feeds ? w.feeds.filter(function (f) { return CC === "ww" || f.cc === CC; }) : [];
+    return C0.why({ what: (other ? "other " : "") + "official warning or live hazard for this area in the last 3 days", topic: "Warnings and alerts",
+      cant: window.OSAP_XF || recs().length ? "" : "The feeds have not loaded yet.", note: "Check the national weather agency's own site as well.",
+      src: (fs.length ? fs.map(function (f) { return { name: f.agency, ok: f.ok, asof: w.asof }; }) : [{ name: w ? "national weather warnings (no feed OSAP can read is set up here)" : "national weather warnings", ok: false }])
+        .concat([["GDACS", g], ["tropical cyclones", s], ["USGS earthquakes", q]].map(function (x) { return { name: x[0], ok: !!x[1] && !(x[1].status || []).some(function (y) { return !y.ok; }), asof: x[1] && x[1].asof }; })) });
+  }
   function alertsHtml() {
     var a = window.ASAP_ADV && window.ASAP_ADV.items ? window.ASAP_ADV.items[CC] : null, G = alertGroups();
     var h = '<section class="tdcard"><div class="tdh"><h2>Warnings and alerts</h2><span class="tdcount">' + (G.length ? G.reduce(function (s, g) { return s + g.n; }, 0) + " in the last 3 days" : "") + "</span></div>";
@@ -262,8 +272,7 @@
       h += '<a class="tdadv ' + (ADVC[a.level] || "") + '" href="' + esc(link) + '" target="_blank" rel="noopener noreferrer"><span class="tdlvl">Level ' + esc(a.level) + "</span><span><b>" + esc(a.level_text || "") + "</b>" +
         (a.place && a.title && !/^Level/.test(a.title) ? " · " + esc(a.title.replace(/\s*-\s*Level.*$/, "")) : "") + '<br><span class="tdsub">U.S. State Department travel advisory, a government statement' + (a.date ? ", issued " + esc(a.date) : "") + "</span></span></a>";
     }
-    if (!G.length) h += '<p class="tdobs">' + (a ? "No other" : "No") + " official warning or live hazard has been reported for this area in the last 3 days" +
-      (window.OSAP_XF || recs().length ? "." : " (the feeds have not loaded yet).") + " Check the national weather agency's own site as well.</p>";
+    if (!G.length) h += alertsNone(!!a);
     /* a warning feed whose snapshot is old is named with its age, so "nothing reported" is not read as current */
     var EM = window.OSAP_EMPTY, late = EM ? [["ASAP_WARN", "Official warnings"], ["ASAP_GDACS", "Disaster alerts"], ["ASAP_ADV", "Travel advisories"]].filter(function (x) {
       return window[x[0]] && EM.ageNote(window[x[0]].asof, 180); }) : [];

@@ -495,3 +495,5 @@ tests/legal_pages_phone_smoke.mjs
 tests/measure_box_smoke.mjs
 # a US weather warning reaches a watch on the area it covers (tools/warn_areas.mjs)
 tests/warn_areas_smoke.mjs
+# every hazard and alert screen says which kind of empty it is: looked, couldn't look, or not in your plan (owner 2026-12-25)
+tests/empty_kinds_smoke.mjs
