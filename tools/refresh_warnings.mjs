@@ -5,9 +5,10 @@
 // Exit codes: 0 = at least one feed worked, 1 = every feed failed (the old file is left untouched).
 import fs from "node:fs";
 import { translateAll, saveCache } from "./translate.mjs";
-import { parseFeed } from "./feedparse.mjs";
+import { parseFeed, isFeed } from "./feedparse.mjs";
 import { nwsItems, writeAreas, writeCoded } from "./warn_areas.mjs";
 import { jma, ncdr } from "./warn_coded.mjs";
+import { sachet } from "./warn_sachet.mjs";
 
 const TIMEOUT = 30000, PER_AREA = 30, MAX_CODED = 150;
 const stamp = new Date().toISOString().slice(0, 16).replace("T", " ") + "Z";
@@ -177,9 +178,11 @@ for (const f of feeds) {
     else if (f.type === "chmicap") list = await chmiCap(f);
     else if (f.type === "jma") list = await jma(f, getText);
     else if (f.type === "ncdr") list = await ncdr(f, getText);
+    else if (f.type === "sachet") list = await sachet(f, getText);
     else {
       if (!bodies.has(f.url)) bodies.set(f.url, getText(f.url));
       const body = await bodies.get(f.url);
+      if (!f.type && !isFeed(body)) throw new Error("answers, but not with a feed");
       list = f.type === "capinfo" ? capInfo(body, f) : f.type === "lvgmc" ? lvgmc(body, f) : f.type ? ADAPT[f.type](json(body), f) : parseFeed(body);
     }
     // tz: an agency that prints local time with no zone ("2026-09-29 14:27:00"), e.g. "+08:00"
@@ -198,7 +201,7 @@ for (const f of feeds) {
       list = list.map(({ geom, zones, rings, until, ...i }) => i);
     }
     list = list.slice(0, PER_AREA);
-    (items[f.cc] = items[f.cc] || []).push(...list.map((i) => ({ ...i, agency: f.agency, lang: f.lang, feed: f.url })));
+    (items[f.cc] = items[f.cc] || []).push(...list.map((i) => ({ ...i, agency: f.agency, lang: i.lang || f.lang, feed: f.url })));
     status.push({ cc: f.cc, agency: f.agency, url: f.url, ok: true, n: list.length });
   } catch (e) {
     status.push({ cc: f.cc, agency: f.agency, url: f.url, ok: false, error: e.name === "AbortError" ? "timed out" : e.message });
