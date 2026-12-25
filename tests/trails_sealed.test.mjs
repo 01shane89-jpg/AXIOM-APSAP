@@ -84,6 +84,26 @@ for (const [f, tools] of Object.entries(JOBS)) {
   const steps = fs.readFileSync(path.join(".github/workflows", f), "utf8").split(/\n(?= {6}- )/);
   for (const t of tools) { const s = steps.filter((x) => new RegExp("^[^#\\n]*node tools/" + t + "\\.mjs", "m").test(x) && !/PROBE=1/.test(x)); ok(s.length && s.every((x) => /OSAP_TIER_KEY: \$\{\{ secrets\.OSAP_TIER_KEY \}\}/.test(x)), `${f}: the ${t} step has the key`); }
 }
+// 5. World's daily summary, from every country's story coverage: the same from sealed files the job restored (OSAP_PAID_DIR)
+{
+  const SD = path.join(live, "stories"), PD = path.join(T, "paid"), W = path.join(live, "daily/ww.js");
+  if (!fs.existsSync(path.join(T, "data/layers"))) fs.mkdirSync(path.join(T, "data/layers")); // a partial checkout
+  r = run("news_stories"); const made = fs.readdirSync(SD).filter((f) => /^[a-z]{2,3}\.js$/.test(f));
+  ok(r.code === 0 && made.includes(fx.cc + ".js"), "story coverage is made from the planted reports");
+  const day = { DAILY_ONLY: "ww", DAILY_FORCE: "1", DAILY_END: END, ANTHROPIC_API_KEY: "" };
+  const world = () => { const t = fs.existsSync(W) ? fs.readFileSync(W, "utf8") : ""; fs.rmSync(path.join(live, "daily"), { recursive: true, force: true }); fs.rmSync(path.join(live, "daily.js"), { force: true }); return t.replace(/"(asof|made)":\s*"[^"]*"/g, ""); };
+  world(); r = run("refresh_daily", "", day); const plain = world();
+  ok(r.code === 0 && plain.includes(reps[0].title.slice(0, 20)), "plain story coverage: World's summary names the planted story");
+  fs.mkdirSync(path.join(PD, "data/live/stories"), { recursive: true });
+  for (const f of made) fs.writeFileSync(path.join(PD, "data/live/stories", f), await seal(fs.readFileSync(path.join(SD, f)), [A.pub], "data/live/stories/" + f));
+  fs.rmSync(SD, { recursive: true });
+  r = run("refresh_daily", A.pk, { ...day, OSAP_PAID_DIR: PD }); ok(r.code === 0 && world() === plain, "sealed story coverage, nothing on main, with the key: the same summary");
+  const G = (...a) => spawnSync("git", ["-c", "user.name=t", "-c", "user.email=t@example.com", ...a], { encoding: "utf8" }), RM = path.join(T, "remote.git");
+  fs.writeFileSync(path.join(PD, "_manifest.json"), '{"schema":"osap-paid/1"}\n'); G("init", "-q", "--bare", RM); G("init", "-q", PD); G("-C", PD, "add", "-A"); G("-C", PD, "commit", "-qm", "x"); G("-C", PD, "push", "-q", RM, "HEAD:refs/heads/live-paid-trails");
+  G("init", "-q", T); G("-C", T, "remote", "add", "origin", RM);
+  r = run("refresh_daily", A.pk, { ...day, OSAP_PAID_DIR: "", GITHUB_ACTIONS: "true" }); ok(r.code === 0 && world() === plain, "and the same when the tool fetches the branch itself on a runner");
+  r = run("refresh_daily", "", { ...day, OSAP_PAID_DIR: PD }); ok(r.code === 1 && /nothing changed/.test(r.out) && !world(), "without the key: stops and writes no summary");
+}
 fs.rmSync(T, { recursive: true, force: true });
 console.log(fails ? `${fails} failed` : "all passed");
 process.exit(fails ? 1 : 0);

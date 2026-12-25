@@ -591,7 +591,7 @@ jobs:
       # this run's commit onto main takes the files out of this checkout.
       - name: Keep the built claim trails and ledgers for publishing
         if: ${{ !cancelled() && ((!inputs.only && inputs.lane != 'fast') || inputs.only == 'news' || inputs.only == 'topics') }}
-        run: mkdir -p "$RUNNER_TEMP/paid-src/data/live" && cp -r data/live/threads data/live/ledger "$RUNNER_TEMP/paid-src/data/live/" || echo "::warning::a folder was not built; the publish step says which"
+        run: mkdir -p "$RUNNER_TEMP/paid-src/data/live" && cp -r data/live/threads data/live/ledger data/live/stories "$RUNNER_TEMP/paid-src/data/live/" || echo "::warning::a folder was not built; the publish step says which"
       # Only main commits snapshots; a run on a feature branch is a test and must not add data to the branch.
       - name: Commit if a snapshot changed
         id: commit

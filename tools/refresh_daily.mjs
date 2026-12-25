@@ -21,11 +21,15 @@
 // Today's spend is counted from the country files themselves (each AI draft records its provider, model, tokens and cost),
 // so every run and shard sees the same total. Past the cap, or if Claude fails, the free providers carry on.
 import fs from "node:fs";
+import path from "node:path";
+import os from "node:os";
 
 import { gateway, parseJsonReply, anthropicCost } from "./ai_gateway.mjs";
 import { compileRelevance } from "./topics_lib.mjs";
 import { makeJudge } from "./ground_judge.mjs";
-import { readPaid, unreadable } from "./tier_read.mjs";
+import { readPaid, unreadable, paidPath } from "./tier_read.mjs";
+import { restore } from "./paid_branch.mjs";
+import { paidBranchOf } from "./tiers.mjs";
 import { retryDropped, RUN_CAP as RETRY_CAP } from "./ground_retry.mjs";
 import { buildRules, buildWorld, validateAiFull, fromRow, fromConflict, fingerprint, scrubDay, dropOverclaims, groundDay, groundCtx, softSection, aiQueue, shardQueue, tabSrc, SCHEMA, WW } from "./daily_lib.mjs";
 
@@ -76,7 +80,7 @@ const stamp = new Date().toISOString().slice(0, 16).replace("T", " ") + "Z";
 // The data files open with "window.X=" (or "window.X=window.X||{};window.X[\"cc\"]="); only that opening is skipped, because a
 // headline or summary can itself contain "window." and "=" (one Pakistan item carried page script text and broke the whole pool).
 const JS_HEAD = /^(?:window\.\w+=window\.\w+\|\|\{\};)?window\.\w+(?:\["[^"]+"\])?=/;
-const readJs = (f) => { try { const t = fs.readFileSync(f, "utf8"); return JSON.parse(t.slice(t.match(JS_HEAD)[0].length).trim().replace(/;$/, "")); } catch (e) { return null; } };
+const readJs = (f) => { try { const t = readPaid(f); return JSON.parse(t.slice(t.match(JS_HEAD)[0].length).trim().replace(/;$/, "")); } catch (e) { return null; } };
 const readWin = (f, v) => { try { const w = {}; new Function("window", readPaid(f))(w); return w[v]; } catch (e) { return null; } };
 
 const oldIdx = readJs(INDEX) || {};
@@ -131,7 +135,13 @@ for (const cc of only || ccs) {
   if (cc === WW) {
     // every country's Story coverage (tools/news_stories.mjs, run by the same refresh), read only when World is built
     const stories = new Map();
-    for (const f of fs.readdirSync("data/live/stories").filter((f) => /^[a-z]{2,3}\.js$/.test(f) && f !== WW + ".js")) stories.set(f.slice(0, -3), readJs(`data/live/stories/${f}`));
+    // from its sealed branch (tools/paid_branch.mjs), fetched here so every job that builds World has it; if that fails, main's copy
+    let pd = process.env.OSAP_PAID_DIR || "";
+    if (!pd && process.env.GITHUB_ACTIONS) try { const t = fs.mkdtempSync(path.join(os.tmpdir(), "osap-paid-")); if (restore(paidBranchOf("data/live/stories/ww.js"), t)) pd = t; } catch (e) { console.error("daily: the sealed story coverage could not be fetched; using the checkout's copy"); }
+    const SD = paidPath("data/live/stories", pd);
+    const shutS = unreadable(SD); // read as missing, they would leave World without its stories
+    if (shutS.length) { console.error(`daily: ${shutS.length} story coverage files are sealed and this step cannot open them (is OSAP_TIER_KEY set?); nothing changed`); process.exit(1); }
+    for (const f of fs.readdirSync(SD).filter((f) => /^[a-z]{2,3}\.js$/.test(f) && f !== WW + ".js")) stories.set(f.slice(0, -3), readJs(`${SD}/${f}`));
     const d = buildWorld({ end, name: "World", stories, names: Object.fromEntries([...stories.keys()].map((c) => [c, nameOf(c)])), conflicts: confAll }, R);
     d.made = stamp; built[cc] = d; continue;
   }

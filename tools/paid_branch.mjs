@@ -34,7 +34,7 @@ const builtOf = (t) => Date.parse(((/"asof":"(\d{4}-\d\d-\d\d \d\d:\d\d)Z"/.exec
 export function restore(branch, dir, { cwd = process.cwd(), remote = "origin" } = {}) {
   if (!git(["ls-remote", remote, "refs/heads/" + branch], { cwd, timeout: 60000 }).trim()) return null;
   const ref = "refs/paid/" + branch, tar = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "paid-tar-")), "b.tar");
-  git(["fetch", "-q", "--depth=1", "--refmap=", remote, "+refs/heads/" + branch + ":" + ref], { cwd, timeout: 120000 });
+  git(["fetch", "-q", "--depth=1", "--no-write-fetch-head", "--refmap=", remote, "+refs/heads/" + branch + ":" + ref], { cwd, timeout: 120000 });
   git(["archive", "-o", tar, ref], { cwd });
   fs.rmSync(dir, { recursive: true, force: true }); fs.mkdirSync(dir, { recursive: true });
   execFileSync("tar", ["-xf", tar, "-C", dir]); fs.rmSync(path.dirname(tar), { recursive: true, force: true });
@@ -93,6 +93,8 @@ function place(branch) {
   try {
     const m = restore(branch, W); if (!m) throw new Error("there is no branch " + branch);
     for (const d of conf(branch).dirs) {
+      // a folder main still holds too is not on the branch before the first run that publishes it: the checkout's copy is used
+      if (!jsIn(path.join(W, d)).length && (conf(branch).beside || []).includes(d) && jsIn(d).length) continue;
       if (!jsIn(path.join(W, d)).length) throw new Error(`${branch} holds no files in ${d}`);
       fs.rmSync(d, { recursive: true, force: true }); fs.cpSync(path.join(W, d), d, { recursive: true });
     }
@@ -101,7 +103,7 @@ function place(branch) {
 }
 
 /** the files of the paid branches' folders that the repository holds: none, or anyone could read them there */
-export const inRepo = (cwd = process.cwd()) => git(["ls-files", "--", ...PAID_BRANCHES.flatMap((b) => b.dirs)], { cwd }).split("\n").filter(Boolean);
+export const inRepo = (cwd = process.cwd()) => git(["ls-files", "--", ...PAID_BRANCHES.flatMap((b) => b.dirs.filter((d) => !(b.beside || []).includes(d)))], { cwd }).split("\n").filter(Boolean);
 
 async function check(branch) {
   const W = fs.mkdtempSync(path.join(os.tmpdir(), "paid-check-")), key = jobKey();
