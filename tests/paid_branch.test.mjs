@@ -15,7 +15,7 @@ async function pair() {
   const k = await subtle.generateKey({ name: "ECDH", namedCurve: "P-256" }, true, ["deriveBits"]);
   return { pub: b64u(await subtle.exportKey("spki", k.publicKey)), pk: b64u(await subtle.exportKey("pkcs8", k.privateKey)) };
 }
-const A = await pair(), B = await pair(), BR = "live-paid-trails", DIRS = ["data/live/threads", "data/live/ledger"];
+const A = await pair(), B = await pair(), BR = "live-paid-trails", GONE = ["data/live/threads", "data/live/ledger"], DIRS = [...GONE, "data/live/stories"];
 ok(PAID_BRANCHES.some((b) => b.branch === BR && b.dirs.join() === DIRS.join()) && PAID_BRANCHES.every((b) => b.dirs.every((d) => tierOfPath(d + "/us.js") !== "free")), "the trails and ledgers have a branch, and every folder on one is a paid folder");
 ok(paidBranchOf("data/live/threads/us.js") === BR && !paidBranchOf("data/live/trail-day.js") && !paidBranchOf("data/live/threads/../news.js") && !paidBranchOf("data/live/ledger-x/us.js"), "only those folders' country files are read from it");
 
@@ -34,7 +34,7 @@ const files = (b = BR) => git(REMOTE, "ls-tree", "-r", "--name-only", b).trim().
 
 build(1);
 let r = run(["publish", BR]);
-ok(r.code === 0 && files().length === 10 && files().every((f) => f === "_manifest.json" || isSealed(show(f))) && !files().some((f) => show(f).includes("PLAIN-MARK")), "published without the private key: every file on the branch is sealed " + r.out.trim());
+ok(r.code === 0 && files().length === 14 && files().every((f) => f === "_manifest.json" || isSealed(show(f))) && !files().some((f) => show(f).includes("PLAIN-MARK")), "published without the private key: every file on the branch is sealed " + r.out.trim());
 ok(fs.readFileSync(path.join(W, DIRS[0], "us.js"), "utf8").includes("PLAIN-MARK") && git(W, "status", "--porcelain", "tools/tier-key.json") === "", "the job's own files are left as they were");
 const first = head(); build(0);
 r = run(["publish", BR]);
@@ -63,7 +63,7 @@ ok(run(["check", BR]).code === 1 && run(["check", BR], { OSAP_TIER_KEY: B.pk }).
 { // the first run after the open copies leave main: its commit, replayed onto a main that moved on, takes the files out of the checkout
   const src = path.join(T, "src"); for (const d of DIRS) { fs.cpSync(path.join(W, d), path.join(src, d), { recursive: true }); fs.rmSync(path.join(W, d), { recursive: true }); }
   const was = head(); build(0); for (const d of DIRS) { fs.rmSync(path.join(src, d), { recursive: true }); fs.renameSync(path.join(W, d), path.join(src, d)); }
-  r = run(["publish", BR], { PAID_SRC: src }); ok(r.code === 0 && files().length === 10 && files().every((f) => f === "_manifest.json" || isSealed(show(f))), "published from the copy kept aside, with nothing in the checkout"); good = head(); build(0);
+  r = run(["publish", BR], { PAID_SRC: src }); ok(r.code === 0 && files().length === 14 && files().every((f) => f === "_manifest.json" || isSealed(show(f))), "published from the copy kept aside, with nothing in the checkout"); good = head(); build(0);
 }
 const D = path.join(T, "restored"); r = run(["restore", BR, D]);
 ok(r.code === 0 && fs.readdirSync(path.join(D, DIRS[1])).length === 4 && isSealed(fs.readFileSync(path.join(D, DIRS[1], "us.js"), "utf8")), "restore: the files arrive still sealed");
@@ -77,6 +77,14 @@ ok(run(["place", BR], { PATH: process.env.PATH, GIT_CONFIG_COUNT: "1", GIT_CONFI
 ok(run(["guard"]).code === 0, "guard: files that are not in the repository are fine");
 git(W, "add", "-f", DIRS[1] + "/us.js"); r = run(["guard"]); ok(r.code === 1 && /1 paid files are open in the repository/.test(r.out), "guard: red when one is in the repository");
 git(W, "rm", "-q", "--cached", DIRS[1] + "/us.js");
+{ // story coverage is still open on main beside its sealed copy (PAID_BRANCHES beside)
+  const S = DIRS[2]; ok(PAID_BRANCHES.find((b) => b.branch === BR).beside.join() === S, "only story coverage is kept on main beside its sealed copy");
+  git(W, "add", "-f", S + "/us.js"); ok(run(["guard"]).code === 0, "guard: a folder main still holds on purpose is fine"); git(W, "rm", "-q", "--cached", S + "/us.js");
+  const old = path.join(T, "old"); git(T, "clone", "-q", "--branch", BR, REMOTE, old); git(old, "rm", "-rq", S); git(old, "commit", "-qm", "before"); git(old, "push", "-q", "origin", "HEAD:refs/heads/" + BR);
+  build(0); r = run(["place", BR]); ok(r.code === 0 && /PLAIN-MARK/.test(fs.readFileSync(path.join(W, S, "us.js"), "utf8")) && isSealed(fs.readFileSync(path.join(W, DIRS[0], "us.js"), "utf8")), "place: before the first run that publishes it, the checkout's copy of such a folder is used");
+  fs.rmSync(path.join(W, S), { recursive: true }); ok(run(["place", BR]).code === 1, "place: red when neither has it");
+  fs.mkdirSync(path.join(W, S)); build(0); r = run(["publish", BR]); ok(r.code === 0 && files().length === 14, "a folder new on the branch is published with the next build");
+}
 ok(run(["restore", "live-other", D]).code === 1, "a branch that is not on the list is refused");
 
 /* ---------- the edge gate ---------- */
@@ -115,9 +123,9 @@ ok(pub > at(/name: Strip non-commercial sources/) && pub > at(/name: Commit if a
 const commit = y[at(/name: Commit if a snapshot changed/)], park = y[at(/name: Park dense test output/)];
 const keep = at(/name: Keep the built claim trails/);
 ok(keep > at(/name: Strip non-commercial sources/) && keep < at(/name: Commit if a snapshot changed/) && /\|\| echo "::warning::/.test(y[keep]) && /PAID_SRC="\$RUNNER_TEMP\/paid-src"/.test(y[pub]), "the built files are copied aside after the strip and before the commit, published from there, and a missing folder never stops the news commit");
-ok(commit.indexOf("git rm -rq --cached --ignore-unmatch " + DIRS.join(" ")) > 0 && commit.indexOf("git rm -rq --cached") < commit.indexOf("git add ") && !/add -f/.test(commit), "the refresh takes any open copy back out of main before it commits");
-ok(!DIRS.some((d) => new RegExp(d + "[ ;]").test(park)), "a test run's public preview branch holds no open copy");
-ok(DIRS.every((d) => fs.readFileSync(path.join(ROOT, ".gitignore"), "utf8").split("\n").includes(d + "/")), ".gitignore names every folder");
+ok(commit.indexOf("git rm -rq --cached --ignore-unmatch " + GONE.join(" ") + "\n") > 0 && commit.indexOf("git rm -rq --cached") < commit.indexOf("git add ") && !/add -f/.test(commit), "the refresh takes any open copy back out of main before it commits");
+ok(!GONE.some((d) => new RegExp(d + "[ ;]").test(park)), "a test run's public preview branch holds no open copy");
+ok(GONE.every((d) => fs.readFileSync(path.join(ROOT, ".gitignore"), "utf8").split("\n").includes(d + "/")), ".gitignore names every folder");
 fs.rmSync(T, { recursive: true, force: true });
 console.log(fails ? `${fails} failed` : "all passed");
 process.exit(fails ? 1 : 0);

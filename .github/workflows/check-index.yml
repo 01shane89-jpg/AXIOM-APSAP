@@ -556,7 +556,7 @@ jobs:
       # the page tests read the real daily summaries, claim trails and ledgers, which are sealed (tools/seal_tier.mjs; the last two on their own branch, tools/paid_branch.mjs). Opened only in this
       # runner's copy; without the secret (a fork's pull request) they stay sealed and the tests that read them fail
       - run: node tools/paid_branch.mjs place live-paid-trails
-      - run: node tools/seal_tier.mjs --open data/live/daily data/live/threads data/live/ledger
+      - run: node tools/seal_tier.mjs --open data/live/daily data/live/threads data/live/ledger data/live/stories
         env:
           OSAP_TIER_KEY: ${{ secrets.OSAP_TIER_KEY }}
       - run: npm install --no-save --no-audit --no-fund playwright@1
@@ -609,7 +609,7 @@ jobs:
       # the page tests read the real daily summaries, claim trails and ledgers, which are sealed (tools/seal_tier.mjs; the last two on their own branch, tools/paid_branch.mjs). Opened only in this
       # runner's copy; without the secret (a fork's pull request) they stay sealed and the tests that read them fail
       - run: node tools/paid_branch.mjs place live-paid-trails
-      - run: node tools/seal_tier.mjs --open data/live/daily data/live/threads data/live/ledger
+      - run: node tools/seal_tier.mjs --open data/live/daily data/live/threads data/live/ledger data/live/stories
         env:
           OSAP_TIER_KEY: ${{ secrets.OSAP_TIER_KEY }}
       - run: npm install --no-save --no-audit --no-fund playwright@1

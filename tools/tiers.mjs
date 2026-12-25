@@ -57,11 +57,12 @@ export const TIER_SEALED = [
 
 // Paid folders published sealed on a branch of their own (tools/paid_branch.mjs), because they change too often to be kept sealed on
 // main (coordinator 25 Dec 2026, under the owner's 23 Dec go to finish sealing). The edge gate reads a file there while the branch's
-// build is fresh, and otherwise its last good build. Main holds no copy of these folders: .gitignore names them, the refresh takes
+// build is fresh, and otherwise its last good build. Main holds no copy of these folders, but for the ones listed under beside: .gitignore names them, the refresh takes
 // any that is there out again, and `node tools/paid_branch.mjs guard` (tier-key-check.yml, every 6 hours) goes red when one is there. To go back to open
 // copies on main, revert the commit that took them out; the gate reads main again as soon as a copy is there and the branch is old.
 export const PAID_BRANCHES = [
-  { branch: "live-paid-trails", dirs: ["data/live/threads", "data/live/ledger"] },
+  // beside: still kept open on main too, until the live site and the jobs are proven to read the branch (story coverage, 25 Dec 2026)
+  { branch: "live-paid-trails", dirs: ["data/live/threads", "data/live/ledger", "data/live/stories"], beside: ["data/live/stories"] },
 ];
 /** the branch that holds a path, or null */
 export const paidBranchOf = (rel) => (PAID_BRANCHES.find((b) => b.dirs.some((d) => rel.startsWith(d + "/") && /^[a-z]{2,3}\.js$/.test(rel.slice(d.length + 1)))) || {}).branch || null;
