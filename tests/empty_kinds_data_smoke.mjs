@@ -110,6 +110,29 @@ const sanc = (cc) => p.evaluate(async ({ cc, asof }) => {
 }, { cc, asof: st(60) });
 g = await sanc(true); ok(g.kind === "none" && /0 listed/.test(g.text), "sanctions: list read, nobody listed, no name match: " + flat(g.text).slice(0, 160));
 g = await sanc(false); ok(g.kind === "down" && !/0 listed/.test(g.text), "sanctions: the country's list is missing: " + flat(g.text).slice(0, 160));
+// maritime incident records: each reporting list says whether its last read worked
+MODE = { "data/live/incidents/maritime.js": 404 };
+const inc = (R) => p.evaluate(async (R) => {
+  if (!window.OSAP_INCLINKS) await new Promise((r) => { const s = document.createElement("script"); s.src = "assets/osap-incident-links.js"; s.onload = r; document.head.appendChild(s); });
+  await new Promise((r) => window.OSAP_INCLINKS.load(r)); if (R) window.OSAP_INCIDENTS = R;
+  return window.OSAP_INCLINKS.incidentsHtml(["ir"], { days: 30 });
+}, R);
+g = await read(await inc(null)); ok(g.kind === "down" && !/Loading/.test(g.text), "incident records: the file is missing, not loading for ever (" + flat(g.text).slice(0, 110) + ")");
+const reg = (nga, rows) => ({ asof: st(20), lists_asof: st(20), sources: [], incidents: rows || [], lists: [{ source: "NGA ASAM", ok: nga, n: 0 }, { source: "UKMTO", ok: true, n: 5 }] });
+g = await read(await inc(reg(true))); ok(g.kind === "none" && /UKMTO/.test(g.text), "incident records: every list read, none in these waters");
+g = await read(await inc(reg(false))); ok(g.kind === "down" && /Not checked: NGA ASAM/.test(g.text), "incident records: the list that failed is named");
+
+// the UFO and UAP tab
+const rail = (v, set) => p.evaluate(async ({ v, set }) => {
+  for (const [k, x] of Object.entries(set)) { if (x) window[k] = x; else delete window[k]; }
+  const go = (x) => document.querySelector('button[role=tab][data-view="' + x + '"]').click(); go("timeline"); await new Promise((r) => setTimeout(r, 300)); go(v); await new Promise((r) => setTimeout(r, 900));
+  return [...document.querySelectorAll(".rail .sec")].filter((x) => x.offsetParent).map((x) => { const w = x.querySelector(".oe-why"); return { h: (x.querySelector("h2") || {}).textContent || "", kind: w ? w.getAttribute("data-empty") : "", text: w ? w.textContent : "" }; });
+}, { v, set });
+const et = (good) => ({ asof: st(5), news: [], official: [], cases: [], links: [], sources: [{ id: "news", name: "News pool", ok: good }, { id: "war", name: "War Department", ok: true }] });
+for (const [good, want] of [[true, "none"], [false, "down"]]) {
+  const s = (await rail("et", { OSAP_ET: et(good) })).find((x) => /Reports in the news/.test(x.h));
+  ok(s && s.kind === want, `UFO and UAP headlines, pool ${good ? "read" : "failed"}: ${s ? s.kind : "no section"}`);
+}
 ok(!errors.length, "no page errors" + (errors.length ? ": " + errors[0] : ""));
 await browser.close(); server.close();
 console.log(fails ? fails + " FAILED" : "all passed"); process.exit(fails ? 1 : 0);
