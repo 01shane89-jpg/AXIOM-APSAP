@@ -620,6 +620,14 @@
   function clk(ms, tz) { return ms == null || !isFinite(ms) ? "none" : esc(zt(ms, tz).replace(/ \S+$/, "")); }
 
   /* ---------- warnings, cyclones and floods that bear on the region ---------- */
+  /* none listed: say what was read, up to when, and what was not (assets/osap-empty.js) */
+  function hazNone(H) {
+    if (!W.OSAP_EMPTY) return "";
+    var st = W.ASAP_STORMS, g = W.ASAP_GDACS, fs = H.warnFeeds || [];
+    return W.OSAP_EMPTY.why({ what: "warning, cyclone or flood for this region", topic: "Warnings, cyclones and floods",
+      src: (fs.length ? fs.map(function (f) { return { name: f.agency, ok: f.ok, asof: H.warnAsof }; }) : [{ name: "national weather warnings (no feed OSAP can read is set up for this country)", ok: false }])
+        .concat([{ name: "tropical cyclones", ok: !!st && !(st.status || []).some(function (x) { return !x.ok; }), asof: st && st.asof }, { name: "GDACS", ok: !!g, asof: g && g.asof }]) });
+  }
   function hazards(R) {
     var out = { warn: [], storms: [], gdacs: [], pdc: [] }, b = R.bbox, pad = 5;
     function near(lat, lon, km) {
@@ -1207,8 +1215,7 @@
       hz.push("<tr><td>" + esc(i.agency) + "</td><td class=\"w\">" + bl(i.link || i.feed, esc(i.title_en || i.title)) + ' <span class="bm">' + esc(i.date ? W.OSAP_TIME.asofT(i.date) : "") + (i.mt ? ", machine translated" : "") + "</span>" + (W.OSAP_ORIG ? W.OSAP_ORIG.ofItem(i) : "") + "</td></tr>");
     });
     var more = H.gdacs.length + H.pdc.length + H.warn.length - hz.length + H.storms.length;
-    var haz = "<h3>Warnings, cyclones and floods</h3>" + (hz.length ? '<table class="btwo wxhz">' + hz.join("") + "</table>" + (more > 0 ? '<p class="bm">' + more + " more in the Weather view.</p>" : "") : '<p class="bm">None in the app&rsquo;s feeds for this region' +
-      (H.warnFeeds && !H.warnFeeds.length ? " (no machine-readable national warning feed is set up for this country; check its weather agency)" : "") + ".</p>");
+    var haz = "<h3>Warnings, cyclones and floods</h3>" + (hz.length ? '<table class="btwo wxhz">' + hz.join("") + "</table>" + (more > 0 ? '<p class="bm">' + more + " more in the Weather view.</p>" : "") : hazNone(H));
     var fct = "<h3>Forecast at the reference point, " + esc(ref.name) + "</h3>" + fcTable(A, D, true).replace("reg cond wxf", "wxbt wxbf");
     /* upper winds */
     var ub = rs.filter(function (r, i) { return rs.length <= 6 || i % Math.ceil(rs.length / 6) === 0; });
@@ -1444,7 +1451,7 @@
     var p1 = '<p class="bwarn">Model forecast (Open-Meteo), not an official forecast and not observed. Official warnings take precedence. Summary and confidence words are made by fixed rules from the numbers, not by a forecaster or AI. Impact colors use generic planning thresholds, not doctrine. Not analyst-approved.</p>' +
       "<h3>Next 72 hours</h3><p class=\"wxsum\">" + esc(synopsis(A72, D)) + "</p>" +
       "<h3>Next 7 days</h3><p class=\"wxsum\">" + esc(synopsis(A7, D).replace(/^At [^,]+, /, "")) + "</p>" +
-      "<h3>Warnings, cyclones and floods (" + hz.length + ")</h3>" + (hz.length ? '<table class="btwo wxhz">' + hz.join("") + "</table>" : '<p class="bm">None in the app&rsquo;s feeds for this region' + (H.warnFeeds && !H.warnFeeds.length ? " (no machine-readable national warning feed is set up for this country; check its weather agency)" : "") + ".</p>") +
+      "<h3>Warnings, cyclones and floods (" + hz.length + ")</h3>" + (hz.length ? '<table class="btwo wxhz">' + hz.join("") + "</table>" : hazNone(H)) +
       "<h3>" + bl("https://open-meteo.com/", "7-day meteogram at " + esc(ref.name)) + "</h3>" + meteogram(D, 7) +
       "<h3>Impacts at " + esc(ref.name) + ", next 72 hours</h3>" + matrixHtml(A72, D, "wxbm") + legendHtml();
 
