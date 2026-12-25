@@ -398,17 +398,19 @@
     if (!BOX || BOX.hidden) return;
     var dis = UI.busy ? " disabled" : "", me = tier();
     var wall = isWall(), terms = UI.mode === "terms" && needTerms(), stay = wall || UI.recover || terms;
-    var title = terms ? "Terms of Service" : UI.mode === "newpw" ? (UI.recover ? "Choose a new password" : "Change password") : wall ? "Sign in to OSAP" : UI.mode === "users" ? "Users" : UI.mode === "support" ? "Support" : UI.mode === "qa" ? "QA note" : UI.mode === "team" ? "Team and organization" : UI.mode === "teaminvite" ? "You are invited to a team" : UI.mode === "teamtour" ? "Your team" : UI.mode === "teamoffer" ? "Another OSAP plan of yours" : UI.mode === "delete" ? "Delete my account" : "Plan and sign-in";
+    var title = terms ? "Terms of Service" : UI.mode === "newpw" ? (UI.recover ? "Choose a new password" : "Change password") : wall ? (UI.mode === "signup" ? "Create your OSAP account" : "Sign in to OSAP") : UI.mode === "users" ? "Users" : UI.mode === "support" ? "Support" : UI.mode === "qa" ? "QA note" : UI.mode === "team" ? "Team and organization" : UI.mode === "teaminvite" ? "You are invited to a team" : UI.mode === "teamtour" ? "Your team" : UI.mode === "teamoffer" ? "Another OSAP plan of yours" : UI.mode === "delete" ? "Delete my account" : "Plan and sign-in";
     /* the sign-in screen is the first thing people see: the logo and name above the form, as on the loading screen */
-    var h = '<div class="cbox">' + (wall ? '<div class="trbrand"><img src="assets/logo-cover.webp" alt=""><span>AXIOM OSAP</span></div>' : "") + '<div class="chead"><h2 id="tr-h">' + title + "</h2>" + (stay ? "" : '<button type="button" class="x" aria-label="Close">&times;</button>') + "</div>" +
+    var h = '<div class="cbox">' + (wall ? '<div class="trbrand"><img src="assets/logo-cover.webp" alt=""><span>AXIOM OSAP</span></div>' : "") +
+      /* a shared story comes first: it is what the link promised, and the heading belongs to the form under it */
+      (wall && (UI.mode === "signin" || UI.mode === "signup") ? '<div id="tr-shared"></div>' : "") + '<div class="chead"><h2 id="tr-h">' + title + "</h2>" + (stay ? "" : '<button type="button" class="x" aria-label="Close">&times;</button>') + "</div>" +
       '<p class="trmsg" role="status"' + (UI.msg ? "" : " hidden") + ">" + esc(UI.msg) + "</p>";
     /* the first screen a new visitor sees: what OSAP is, then what an account costs (early access: Full free, tools/owner.mjs) */
-    if (wall && (UI.mode === "signin" || UI.mode === "signup")) h += '<div id="tr-shared"></div>' + (askedPlan() || '<p class="trpitch">See beyond the headlines. Every report in OSAP links back to its source, on one map of every country.</p>') +
+    if (wall && (UI.mode === "signin" || UI.mode === "signup")) h += (askedPlan() || '<p class="trpitch">See beyond the headlines. Every report in OSAP links back to its source, on one map of every country.</p>') +
       (CFG.early ? '<p class="trsoon" role="note"><b>Early access: Full is free for every account until paid plans open.</b> No card needed.</p>' : "") +
       (UI.mode === "signin" ? "<p>Sign in, or create a free account with your email.</p>" : "");
     if (terms) {
       h += "<p>Signed in as <b>" + esc(CFG.email || "") + "</b>. Before you go on, please read our " + legalLinks(" and ") + ". You agree to them once, and again only when they change.</p>" +
-        '<form data-tr-form="terms">' + '<label class="trcheck trterms"><input type="checkbox" name="agree" required> I have read and agree to the ' + legalLinks(" and ") + "</label>" +
+        '<form data-tr-form="terms">' + '<label class="trcheck trterms"><input type="checkbox" name="agree" required><span>I have read and agree to the ' + legalLinks(" and ") + "</span></label>" +
         '<div class="trbtns"><button type="submit" class="refresh primary"' + dis + '>Agree and continue</button><button type="button" class="refresh" data-tr="signout"' + dis + ">Sign out</button></div></form>";
     } else if (UI.mode === "users") {
       h += usersHtml();
@@ -430,7 +432,7 @@
       var up = UI.mode === "signup";
       h += '<form data-tr-form="' + UI.mode + '"><label>Email<input type="email" name="email" autocomplete="username" autocapitalize="none" spellcheck="false" required value="' + esc(UI.email || "") + '"></label>' +
         '<label>Password' + (up ? " (at least 8 characters)" : "") + '<input type="password" name="password" minlength="8" autocomplete="' + (up ? "new-password" : "current-password") + '" required></label>' +
-        (up ? '<label class="trcheck trterms"><input type="checkbox" name="agree" required> I have read and agree to the ' + legalLinks(" and ") + "</label>" : "") +
+        (up ? '<label class="trcheck trterms"><input type="checkbox" name="agree" required><span>I have read and agree to the ' + legalLinks(" and ") + "</span></label>" : "") +
         '<div class="trbtns"><button type="submit" class="refresh primary"' + dis + ">" + (up ? "Create account" : "Sign in") + "</button>" +
         '<button type="button" class="refresh" data-tr="' + (up ? "signin" : "signup") + '"' + dis + ">" + (up ? "I have an account" : "Create an account") + "</button>" +
         (up ? "" : '<button type="button" class="refresh" data-tr="forgot"' + dis + ">Forgot password</button>") + (wall ? "" : '<button type="button" class="refresh" data-tr="plans">Back</button>') + "</div></form>";
