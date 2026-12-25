@@ -55,7 +55,9 @@ const cards = await buildScorecards({ fetchImpl: fakeFetch, now });
 const sc = cards.source_check;
 ok(sc.connected && sc.totals.country_days === 3, "the build reads every country the index lists");
 ok(sc.complete === false && sc.files.read === 2 && sc.files.failed.join() === "bad (unreadable),xx (404)", "a missing or unreadable file is named and the card marked incomplete");
-ok(!asked.some((u) => u.includes("..")) && asked.every((u) => u.startsWith("https://01shane89-jpg.github.io/AXIOM-APSAP/data/live/")), "only the public data address is fetched; odd country codes are skipped");
+ok(!asked.some((u) => u.includes("..")) && asked.every((u) => u.startsWith("https://01shane89-jpg.github.io/AXIOM-APSAP/data/live/") ||
+  /^https:\/\/raw\.githubusercontent\.com\/01shane89-jpg\/AXIOM-APSAP\/live-paid-trails\/data\/live\/threads\/[a-z]+\.js$/.test(u)),
+  "only the public data address and the sealed claim trails' branch are fetched; odd country codes are skipped");
 const down = await buildScorecards({ fetchImpl: async () => new Response("", { status: 503 }), now });
 ok(down.source_check.connected === false && /503/.test(down.source_check.why), "index down: says not connected, not zero");
 
