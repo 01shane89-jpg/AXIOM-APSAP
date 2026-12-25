@@ -28,6 +28,10 @@ function image(b) {
   const u = raw ? raw[1].replace(/&amp;/g, "&").trim() : "";
   return /^https:\/\/[^\s<>"]+$/i.test(u) && u.length < 600 && !/(pixel|spacer|1x1|blank|feedburner\.com\/~r|doubleclick)/i.test(u) ? u : "";
 }
+export const decodeText = (s) => decode(s);
+/** Does the answer hold a feed at all (RSS, Atom, RDF or CAP)? An address that starts to answer with a web page or a site map would
+ *  otherwise read as a feed with no items, so a source that is broken looks like a quiet one (India's warnings, 3 to 25 Dec 2026). */
+export const isFeed = (body) => /<(?:[a-z]+:)?(rss|feed|rdf|alert)\b/i.test(String(body).replace(/<!--[\s\S]*?-->/g, "").slice(0, 4000));
 // opt.image: also return the item's own picture link (the news job asks for it; other jobs' items stay as they were)
 export function parseFeed(xml, opt) {
   const blocks = xml.match(/<(item|entry)\b[\s\S]*?<\/\1>/gi) || [];
@@ -67,6 +71,9 @@ function numDate(t) {
   if (m) return (+m[3] - 543) + "-" + String(TH_MONTHS.indexOf(m[2]) + 1).padStart(2, "0") + "-" + m[1].padStart(2, "0");
   return "";
 }
+/** The day in an article's own address ("/2026/12/19/19627.html"), or "". It is the outlet's date for that article; a day printed
+ *  near the link on a list page can belong to the item beside it. */
+export const linkDay = (link) => { const m = /\/(20\d\d)\/(\d\d)\/(\d\d)\//.exec(String(link || "")); return m && +m[2] >= 1 && +m[2] <= 12 && +m[3] >= 1 && +m[3] <= 31 ? m[1] + "-" + m[2] + "-" + m[3] : ""; };
 export function parseList(html, base, match) {
   const re = new RegExp(match, "i"), byHref = new Map(), hits = [];
   for (const m of String(html).matchAll(/<a\b([^>]*)>([\s\S]{0,1500}?)<\/a>/gi)) {
@@ -83,7 +90,7 @@ export function parseList(html, base, match) {
     const next = hits.slice(k + 1).find((x) => x.link !== h.link), tail = decode(String(html).slice(h.end, Math.min(h.end + 800, next ? next.at : h.end + 800)));
     const o = byHref.get(h.link) || { link: h.link, texts: [], date: "" };
     o.texts.push(...h.texts);
-    if (!o.date) o.date = pageDate(h.full + " " + h.texts.join(" ")) || pageDate(tail);
+    if (!o.date) o.date = linkDay(h.link) || pageDate(h.full + " " + h.texts.join(" ")) || pageDate(tail);
     byHref.set(h.link, o);
   });
   return [...byHref.values()].map((o) => {

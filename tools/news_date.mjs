@@ -39,3 +39,13 @@ export function itemDate(raw, f, prev, now = Date.now()) {
   if (date) return { date, seen: false };
   return { date: prev && prev <= soonIso ? prev : nowIso, seen: true };
 }
+/** The first max items of a feed, unless its newest item is further down: then the newest max, newest first. IranWire's feed lists
+ *  its 388 items oldest first, so the first 25 were a month old (25 Dec 2026). A feed in the usual order, a ranked one, and one with
+ *  undated items stay as they are. */
+export function firstItems(list, max) {
+  if (list.length <= max) return list;
+  const at = list.map((i) => Date.parse(i.date)); if (at.some(isNaN)) return list.slice(0, max);
+  const top = (a) => a.reduce((m, t) => Math.max(m, t), 0);
+  if (top(at.slice(max)) <= top(at.slice(0, max))) return list.slice(0, max);
+  return list.map((i, k) => [i, at[k]]).sort((a, b) => b[1] - a[1]).slice(0, max).map((x) => x[0]);
+}

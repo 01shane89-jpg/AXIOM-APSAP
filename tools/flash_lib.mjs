@@ -26,9 +26,22 @@ export const MANY = new RegExp("\\b(death toll|toll rises|casualties|(at least|m
 export const ARMED = /\b(troops|soldiers?|army|military|militar\w+|forces|militants?|rebels?|insurgents?|fighters|gunmen|jihadists?|terrorists?|war|warplanes?|strikes?|drones?|front ?line|checkpoint|convoy|base|camp|border guards?)\b/i;
 export const TAKEOVER = /\b((take|takes|took|taken|taking|seize[sd]?|seizing|gain(s|ed)?|wrest(s|ed)?) (full )?control of|seiz\w* (the )?(town|city|village|capital|airport|port|base|province|district|region|border|crossing|oil field)|captur\w* (the )?(town|city|village|capital|airport|port|base|province|district|region|border|crossing|oil field)|(town|city|village|capital|airport|base|district) (falls?|fell) to|overr(an|un|uns) (the )?(town|city|village|base|positions?))\b/i;
 export const NOT_NOW = /\b(anniversar\w*|memorial|commemorat\w*|remember\w*|years? ago|years? (later|on|after)|months? (later|on)|trial|arrest\w*|sentenc\w*|convict\w*|verdict|court|acquit\w*|inquiry|inquest|recount|drills?|exercises?|rehears\w*|simulat\w*|film|movie|game|match|novel|museum|passed away|funeral|laid to rest|obituar\w*|illness|cancer)\b/i;
+
+/* Official weather warnings (m.wx, index.html wWx). Many agencies file routine notices at their second highest severity: on 25 Dec
+   2026 "Severe" held 22 US river flood warnings, freezing spray and storm warnings for ships, and India's dense fog. Those are not
+   flashes. A warning is one when the agency gives it its highest severity (CAP "Extreme", Japan's emergency
+   warning), or when it is for something that strikes within minutes or hours. A watch means "possible", so it never is. */
+const WX_TOP = /^extreme\b|特別警報|\bemergency warning\b/i;
+const WX_FAST = /\b(tornado|flash flood|tsunami|hurricane|typhoon|tropical cyclone|cyclonic storm|storm surge|extreme wind|dam (break|failure)|debris flow|mudslide|landslide|volcan\w*|cloud ?burst|evacuat\w*)\b/i;
+const WX_POSSIBLE = /\b(watch|outlook|statement)\b/i;
+export const wxUrgent = (t) => { const s = String(t || ""), title = s.slice(s.indexOf(" | ") < 0 ? 0 : s.indexOf(" | ") + 3); return !WX_POSSIBLE.test(title.split(":")[0]) && (WX_TOP.test(s) || WX_FAST.test(title)); };
+
 export function serious(m) {
   if (!m) return false;
-  if ((+m.sev || 1) >= FLASH_SEV) return true;
+  const wx = m.wx && Array.isArray(m.wx.t) ? m.wx : null;
+  if (wx && wx.t.some(wxUrgent)) return true;
+  if (wx && wx.only) return false;
+  if (!wx && (+m.sev || 1) >= FLASH_SEV) return true;
   const txt = [m.t, m.rt].filter(Boolean).join(" ").replace(TRAPS, " ");
   if (NOT_NOW.test(txt)) return false;
   return STRONG.test(txt) || TAKEOVER.test(txt) || (WEAK.test(txt) && (MANY.test(txt) || ARMED.test(txt)));

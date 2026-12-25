@@ -6824,7 +6824,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
         title: en + (sen && sen !== en && !ep.untr ? ": " + warnClip(sen, 140) : ""), detail: sen || "", untr: ep.untr || undefined,
         orig: ep.orig, origLang: ep.lang, held: ep.held || undefined, derived: [ep.note, ep.untr ? "" : mtNote(i)].filter(Boolean).join(" ") || undefined,
         ts: i.date || (w ? w.asof.slice(0, 10) : ""), tsLabel: i.date ? i.date.replace("T", " ") + "Z" : "", place: "", prov: "", lat: null, lon: null, prec: "none",
-        sev: /extreme|severe|特別警報/i.test(i.title + " " + i.severity) ? 3 : 2, src: s, url: i.link || i.feed, issued: i.date, recorded: w ? w.asof : "", rings: i.rings && i.rings.length ? i.rings : undefined });
+        sev: /extreme|severe|特別警報/i.test(i.title + " " + i.severity) ? 3 : 2, warnSev: i.severity || "", src: s, url: i.link || i.feed, issued: i.date, recorded: w ? w.asof : "", rings: i.rings && i.rings.length ? i.rings : undefined });
     });
     R.sort(function (a, b) { return a.ts < b.ts ? 1 : (a.ts > b.ts ? -1 : 0); });
     if (window.TSAP) window.TSAP.records = R;
@@ -9931,6 +9931,14 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
     var t = evMs(r).ms;
     return isFinite(t) && Date.now() - t <= W_RECENT_DAYS * 864e5 && t <= Date.now() + 36e5;
   }
+  /* An agency files routine notices (a river flood warning, fog, freezing spray) at the same top severity as a tornado, so flash
+     alerts need more than the number: the wording of those warnings, and whether warnings are all the event has. Nothing when no
+     warning is at that severity, or when another kind of report is (tools/flash_lib.mjs decides) */
+  function wWx(mem) {
+    var ws = mem.filter(function (x) { return x.warn && x.sev >= 3; });
+    if (!ws.length || mem.some(function (x) { return !x.warn && x.sev >= 3; })) return undefined;
+    return { only: mem.every(function (x) { return x.warn; }) ? 1 : 0, t: ws.slice(0, 5).map(function (x) { return [x.warnSev, x.title.slice(0, 160)].filter(Boolean).join(" | "); }) };
+  }
   /* every report a watch matches on this page now, with its event (the same list the push check reads through OSAP_WATCH) */
   function wMatches(w) {
     var out = [];
@@ -9944,7 +9952,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
       var mem = v ? v.m : [r], off = mem.some(function (x) { return (x.type === "claim" || x.type === "observation") && !x.news && !x.social; }) ? 1 : 0;
       out.push({ k: k, gk: v ? v.id : sk ? "s:" + sk : k, sk: sk, t: (v ? v.head.title : r.title).slice(0, 200), rt: String(r.title || "").slice(0, 200), rsrc: r.src ? r.src.name : "", word: wWordsWhich(w, r), ts: r.issued || r.ts, sev: v ? v.sev : r.sev, layer: r.layer,
         src: v ? evSrcTxt(v) : r.src.name, st: (STATE[r.type] || [r.type])[0], url: r.url || "", grp: v ? v.m.length : 0, place: r.place || "",
-        ns: v ? v.srcs.length : 1, off: off, t0: v ? v.t0.ms : (r.__t && r.__t.ms) || null, t0d: (v ? v.t0.day : r.__t && r.__t.day) ? 1 : 0 });
+        ns: v ? v.srcs.length : 1, off: off, wx: wWx(mem), t0: v ? v.t0.ms : (r.__t && r.__t.ms) || null, t0d: (v ? v.t0.day : r.__t && r.__t.day) ? 1 : 0 });
     });
     return out;
   }

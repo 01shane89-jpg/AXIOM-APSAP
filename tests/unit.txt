@@ -10,3 +10,5 @@ tests/warn_areas.test.mjs
 tests/warn_coded.test.mjs
 # a screen with nothing to show says which kind of empty it is; a new bare blank fails (owner 2026-12-25)
 tests/empty_kinds.test.mjs
+# India's official warnings: the agency's list page and CAP files (tools/warn_sachet.mjs); an answer that is not a feed fails
+tests/warn_sachet.test.mjs
