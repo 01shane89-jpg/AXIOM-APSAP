@@ -55,8 +55,9 @@ export const TIER_SEALED = [
 
 // Paid folders published sealed on a branch of their own (tools/paid_branch.mjs), because they change too often to be kept sealed on
 // main (coordinator 25 Dec 2026, under the owner's 23 Dec go to finish sealing). The edge gate reads a file there while the branch's
-// build is fresh, and otherwise the copy on main. For now main still holds the open copy too: this is the side-by-side step. To go
-// back, empty this list; the jobs and the gate then use main alone.
+// build is fresh, and otherwise its last good build. Main holds no copy of these folders: .gitignore names them, the refresh takes
+// any that comes back out again, and `node tools/paid_branch.mjs guard` fails the checks when one is there. To go back to open
+// copies on main, revert the commit that took them out; the gate reads main again as soon as a copy is there and the branch is old.
 export const PAID_BRANCHES = [
   { branch: "live-paid-trails", dirs: ["data/live/threads", "data/live/ledger"] },
 ];

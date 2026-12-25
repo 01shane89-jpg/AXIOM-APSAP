@@ -67,6 +67,11 @@ const js = (code, env) => spawnSync("node", ["--input-type=module", "-e", code],
 const rd = 'const { readPaid, paidPath } = await import("./tools/tier_read.mjs"); console.log(readPaid(paidPath("data/live/ledger/us.js")));';
 ok(js(rd, { OSAP_TIER_KEY: A.pk }).stdout.includes("PLAIN-MARK"), "a job with the key reads a restored file with nothing on main");
 r = js(rd, {}); ok(r.status !== 0 && !r.stdout.includes("PLAIN-MARK"), "a job without the key stops");
+r = run(["place", BR]); ok(r.code === 0 && DIRS.every((d) => fs.readdirSync(path.join(W, d)).length === 4 && isSealed(fs.readFileSync(path.join(W, d, "us.js"), "utf8"))), "place: the files are where a checkout would hold them, still sealed");
+ok(run(["place", BR], { PATH: process.env.PATH, GIT_CONFIG_COUNT: "1", GIT_CONFIG_KEY_0: "url./nowhere/.insteadOf", GIT_CONFIG_VALUE_0: T + "/" }).code === 1, "place: red when the branch cannot be fetched, so the page tests never run without their data");
+ok(run(["guard"]).code === 0, "guard: files that are not in the repository are fine");
+git(W, "add", "-f", DIRS[1] + "/us.js"); r = run(["guard"]); ok(r.code === 1 && /1 paid files are open in the repository/.test(r.out), "guard: red when one is in the repository");
+git(W, "rm", "-q", "--cached", DIRS[1] + "/us.js");
 ok(run(["restore", "live-other", D]).code === 1, "a branch that is not on the list is refused");
 
 /* ---------- the edge gate ---------- */
@@ -96,11 +101,16 @@ main = {}; r = await ask(P, "full"); ok(r.status === 200 && (await r.text()) ===
 await setBranch(0.2, B.pub); main = { [P.slice(1)]: "from-main" }; r = await ask(P, "full"); ok((await r.text()) === "from-main" && /^cannot open/.test((await ask(P)).headers.get("x-osap-paid-branch")), "a branch sealed for another key is not used, and says so");
 G._resetPaid(); branch = {}; r = await ask(P, "full"); ok((await r.text()) === "from-main" && (await ask(P)).headers.get("x-osap-paid-branch") === "none", "no branch at all: as before");
 main = {}; ok((await ask(P, "full")).status === 404, "nothing anywhere: a 404");
+await setBranch(0.2); { const f = globalThis.fetch; let n = 0; globalThis.fetch = async (u, o) => (String(u).endsWith("/live-paid-trails" + P) && !n++ ? new Response("busy", { status: 503 }) : f(u, o)); r = await ask(P, "full"); ok(r.status === 200 && (await r.text()) === "from-branch", "nothing on main and one failed read of a fresh branch: tried again, not an error"); globalThis.fetch = f; }
 
 /* ---------- the workflow ---------- */
 const y = fs.readFileSync(path.join(ROOT, ".github/workflows/refresh-flood.yml"), "utf8").split(/\n(?= {6}- )/), at = (re) => y.findIndex((s) => re.test(s));
 const pub = at(/paid_branch\.mjs publish live-paid-trails/);
 ok(pub > at(/name: Strip non-commercial sources/) && pub > at(/name: Commit if a snapshot changed/) && !/^ {8}continue-on-error/m.test(y[pub]), "the refresh publishes after the strip and the commit, and a failure there turns the run red");
+const commit = y[at(/name: Commit if a snapshot changed/)], park = y[at(/name: Park dense test output/)];
+ok(commit.indexOf("git rm -rq --cached --ignore-unmatch " + DIRS.join(" ")) > 0 && commit.indexOf("git rm -rq --cached") < commit.indexOf("git add ") && !/add -f/.test(commit), "the refresh takes any open copy back out of main before it commits");
+ok(!DIRS.some((d) => new RegExp(d + "[ ;]").test(park)), "a test run's public preview branch holds no open copy");
+ok(DIRS.every((d) => fs.readFileSync(path.join(ROOT, ".gitignore"), "utf8").split("\n").includes(d + "/")), ".gitignore names every folder");
 fs.rmSync(T, { recursive: true, force: true });
 console.log(fails ? `${fails} failed` : "all passed");
 process.exit(fails ? 1 : 0);

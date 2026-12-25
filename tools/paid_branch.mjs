@@ -7,6 +7,9 @@
 //                                                      is empty, stale or has lost most of its files, or a file is not sealed
 //   node tools/paid_branch.mjs restore <branch> <dir>  put the branch's files, still sealed, under <dir>; a job then reads them with
 //                                                      OSAP_PAID_DIR=<dir> and the key (tools/tier_read.mjs paidPath, readPaid)
+//   node tools/paid_branch.mjs place <branch>          put the branch's files, still sealed, where this checkout would hold them, for
+//                                                      the page tests (then node tools/seal_tier.mjs --open). An error when it cannot
+//   node tools/paid_branch.mjs guard                   fail when the repository holds a file of a paid branch's folders
 //   node tools/paid_branch.mjs check <branch>          fetch the branch and prove every file on it opens with OSAP_TIER_KEY
 // Off main, publish writes to <branch>-test, never to the branch the site reads (PAID_TARGET overrides, for tests).
 // Logs carry counts, times and the public key's fingerprint only.
@@ -84,6 +87,21 @@ async function publish(branch) {
   } finally { fs.rmSync(W, { recursive: true, force: true }); }
 }
 
+function place(branch) {
+  const W = fs.mkdtempSync(path.join(os.tmpdir(), "paid-place-"));
+  try {
+    const m = restore(branch, W); if (!m) throw new Error("there is no branch " + branch);
+    for (const d of conf(branch).dirs) {
+      if (!jsIn(path.join(W, d)).length) throw new Error(`${branch} holds no files in ${d}`);
+      fs.rmSync(d, { recursive: true, force: true }); fs.cpSync(path.join(W, d), d, { recursive: true });
+    }
+    console.log(`paid branch: ${branch} (built ${m.built}) is in place in this checkout, still sealed`);
+  } finally { fs.rmSync(W, { recursive: true, force: true }); }
+}
+
+/** the files of the paid branches' folders that the repository holds: none, or anyone could read them there */
+export const inRepo = (cwd = process.cwd()) => git(["ls-files", "--", ...PAID_BRANCHES.flatMap((b) => b.dirs)], { cwd }).split("\n").filter(Boolean);
+
 async function check(branch) {
   const W = fs.mkdtempSync(path.join(os.tmpdir(), "paid-check-")), key = jobKey();
   try {
@@ -108,7 +126,9 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   try {
     if (cmd === "publish") await publish(branch);
     else if (cmd === "restore") { conf(branch); const m = restore(branch, dir); if (!m) throw new Error("there is no branch " + branch); console.log(`paid branch: ${branch} (built ${m.built}) is in ${dir}, still sealed`); }
+    else if (cmd === "place") place(branch);
+    else if (cmd === "guard") { const f = inRepo(); if (f.length) throw new Error(`${f.length} paid files are open in the repository, first ${f[0]}`); console.log("paid branch: the repository holds no file of the paid branches' folders"); }
     else if (cmd === "check") await check(branch);
-    else throw new Error("say publish, restore or check");
+    else throw new Error("say publish, restore, place, guard or check");
   } catch (e) { console.error("paid branch: " + String(e.stderr || e.message || e).trim().split("\n").pop()); process.exit(1); }
 }
