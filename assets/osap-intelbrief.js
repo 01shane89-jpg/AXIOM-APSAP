@@ -411,6 +411,8 @@
         "#ibpv .ibt,#ibpv .ibs,#ibpv .ibtb{position:absolute;box-sizing:border-box}#ibpv .ibt{display:flex;flex-direction:column;overflow:hidden;line-height:1.2}#ibpv .ibt p{overflow-wrap:anywhere}" +
         "#ibpv .ibtb{border-collapse:collapse;table-layout:fixed;line-height:1.2}#ibpv .ibtb td{overflow:hidden;overflow-wrap:anywhere}#ibpv a{text-decoration:underline}" +
         "@media print{html.ibprint body>*:not(#ibpv){display:none!important}html.ibprint,html.ibprint body{background:#fff!important;overflow:visible!important;height:auto!important}" +
+        /* another report still open behind the deck hides everything but itself on paper (html.briefing in index.html) */
+        "html.ibprint body>#ibpv:not([hidden]){display:block!important}" +
         "html.ibprint #ibpv{position:static;overflow:visible;background:none;padding:0}html.ibprint #ibpv .ibpvb{display:none}html.ibprint #ibpv .ibpvp{display:block;padding:0}" +
         "html.ibprint #ibpv .ibsl,html.ibprint #ibpv .ibnotes{zoom:1!important;box-shadow:none;margin:0}" +
         /* one slide a page: the app's own print margin is cancelled and each slide is a hair under a page high, then breaks */

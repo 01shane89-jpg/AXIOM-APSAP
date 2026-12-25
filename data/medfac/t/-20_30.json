@@ -94,7 +94,7 @@
 ["w1432115283",-18.62833,31.56661,"zw",{"name":"Wedza Rural Hospital","amenity":"hospital","healthcare":"hospital","emergency":"yes","addr:street":"wedza","addr:city":"wedza"}],
 ["w1546998848",-18.15448,31.66984,"zw",{"name":"Kushinga Clinic","amenity":"clinic","healthcare":"hospital","emergency":"no"}],
 ["w1547275293",-18.30321,31.19763,"zw",{"name":"Mahusekwa District Hospital","amenity":"hospital"}],
-["w213485765",-18.18748,31.46918,"zw",{"name":"Marondera Airport","aeroway":"aerodrome","icao":"FVMA"}],
+["w213485765",-18.18748,31.46918,"zw",{"name":"Marondera Airport","aeroway":"aerodrome","icao":"FVMA","wikidata":"Q12693849"}],
 ["w213485772",-19.00884,30.02572,"zw",{"name":"Kwekwe East Airport","aeroway":"aerodrome"}],
 ["w264719969",-19.27593,30.52084,"zw",{"amenity":"hospital"}],
 ["w264880606",-19.99279,31.12604,"zw",{"name":"Gono Clinic","amenity":"clinic"}],

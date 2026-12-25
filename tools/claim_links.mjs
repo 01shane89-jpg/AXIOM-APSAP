@@ -9,11 +9,12 @@ import os from "node:os";
 import path from "node:path";
 import { plan, linksInForce, TITLE } from "./claim_link_lib.mjs";
 import { readIndex, write } from "./capture_lib.mjs";
+import { readPaid, unreadable } from "./tier_read.mjs";
 
 const LEDGER_DIR = process.env.CLAIM_LINKS_LEDGERS || "data/live/ledger", REG = process.env.CLAIM_LINKS_REGISTRY || "data/live/incidents/maritime.js";
 const DEC_DIR = process.env.CLAIM_LINKS_STORE || "data/decisions/claim-links", OUT = process.env.CLAIM_LINKS_OUT || "data/live/incidents/links.js";
 export const REPLIES = path.join(process.env.RUNNER_TEMP || os.tmpdir(), "osap-claim-link-replies.json");
-const readJs = (f) => { const t = fs.readFileSync(f, "utf8"); return JSON.parse(t.slice(t.indexOf("=") + 1).trim().replace(/;\s*$/, "")); };
+const readJs = (f) => { const t = readPaid(f); return JSON.parse(t.slice(t.indexOf("=") + 1).trim().replace(/;\s*$/, "")); };
 
 export function readLedgers(dir = LEDGER_DIR) {
   const m = new Map();
@@ -47,6 +48,9 @@ async function main() {
     const res = await fetch(url, { headers: { authorization: "Bearer " + token, accept: "application/vnd.github+json", "user-agent": "osap-refresh" }, signal: AbortSignal.timeout(20000) });
     if (!res.ok) throw new Error("issues HTTP " + res.status);
     const issues = (await res.json()).filter((i) => String(i.title || "").startsWith(TITLE));
+    // a sealed ledger this step cannot open would read as no such claim, and the owner's decision would be refused and closed
+    const shut = issues.length ? unreadable(LEDGER_DIR) : [];
+    if (shut.length) throw new Error(`${shut.length} claim ledgers are sealed and this step cannot open them (is OSAP_TIER_KEY set?)`);
     const d = plan(issues, owner, { ledgers: readLedgers(), incidents: readIncidents(), prior: readDecisions() }, readIndex(DEC_DIR), recorded);
     write(DEC_DIR, d.records, d.index, { collected: recorded });
     fs.writeFileSync(REPLIES, JSON.stringify(d.replies));

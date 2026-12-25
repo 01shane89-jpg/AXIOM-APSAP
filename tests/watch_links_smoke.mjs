@@ -19,7 +19,7 @@ const server = createServer(async (req, res) => {
     // 2-month-old one that must stay hidden
     const sb = { window: {} }; vm.runInNewContext(await readFile(join(root, path), "utf8"), sb);
     const D = sb.window.OSAP_DAILY.th, d0 = D.days[0], day = String(d0.window.to).slice(0, 10), old = new Date(Date.parse(day) - 60 * 864e5).toISOString().slice(0, 10);
-    d0.watch = (d0.watch || []).filter((w) => w.from !== "brief").concat([{ from: "brief", text: "Whether the border checkpoints reopen.", refs: [], asof: day },
+    d0.watch = (d0.watch || []).filter((w) => w.from !== "brief").concat([{ from: "brief", text: "Whether the border checkpoints reopen.", refs: [], asof: day, src: [{ title: "Checkpoint talks set for Friday", outlet: "Border Paper", url: "https://example.org/talks", date: day }, { title: "No link", outlet: "Bad", url: "javascript:alert(1)", date: day }] },
       { from: "brief", text: "STALE BRIEF CHECK", refs: [], asof: old }]);
     res.writeHead(200, { "Content-Type": "text/javascript" });
     return res.end("window.OSAP_DAILY=window.OSAP_DAILY||{};window.OSAP_DAILY.th=" + JSON.stringify(D) + ";");
@@ -79,6 +79,13 @@ async function pressBtn(p, re, how) {
     const o = await p.evaluate(() => window.__opened);
     ok(o.length === 1 && /^https:\/\/travel\.state\.gov\//.test(o[0]), "the travel advisory opens the State Department page: " + o[0]);
   } else ok(false, "Thailand has a travel advisory line");
+
+  // 23 Dec 2026: a country brief line opened the brief but named none of the reports it rests on
+  const src = () => p.evaluate(() => { const b = [...document.querySelectorAll("#td-daily .dlsrcb")].find((x) => /source/.test(x.textContent)), li = b && b.closest("li");
+    return b && { t: b.textContent.trim(), exp: b.getAttribute("aria-expanded"), links: [...li.querySelectorAll(".dlwrep a")].map((a) => a.href), today: window.OSAP_TODAY.isOpen() }; });
+  const s0 = await src(); ok(s0 && /^1 source/.test(s0.t) && s0.exp === "false" && !s0.links.length, "a country brief line says how many sources it rests on: " + JSON.stringify(s0));
+  await p.evaluate(() => [...document.querySelectorAll("#td-daily .dlsrcb")].find((x) => /source/.test(x.textContent)).click());
+  const s1 = await src(); ok(s1 && s1.exp === "true" && s1.today && s1.links.join() === "https://example.org/talks", "it unfolds them without leaving Today, safe links only: " + JSON.stringify(s1));
 
   await pressBtn(p, "^Conflict tab"); await p.waitForTimeout(1500);
   const cf = await p.evaluate(() => ({ today: window.OSAP_TODAY.isOpen(), cf: document.documentElement.getAttribute("data-cf"), list: !!document.getElementById("cf-list") }));

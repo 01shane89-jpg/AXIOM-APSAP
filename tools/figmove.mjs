@@ -9,16 +9,21 @@
 //   FIGMOVE_THREADS (data/live/threads), FIGMOVE_OUT (data/live/figmove.js), FIGMOVE_END (now)
 import fs from "node:fs";
 import { FSCHEMA, RULES, DAYS, MIN_STORIES, fold, rates, sentence, span } from "./figmove_lib.mjs";
+import { readPaid, unreadable } from "./tier_read.mjs";
 
 const TH = process.env.FIGMOVE_THREADS || "data/live/threads", OUT = process.env.FIGMOVE_OUT || "data/live/figmove.js";
 const STATE = OUT.replace(/\.js$/, "") + "-state.json";
 const END = process.env.FIGMOVE_END ? Date.parse(process.env.FIGMOVE_END) : Date.now();
 const stamp = new Date(END).toISOString().slice(0, 16).replace("T", " ") + "Z";
 const HEAD = /^(?:window\.\w+=window\.\w+\|\|\{\};)?window\.\w+(?:\["[^"]+"\])?=/;
-const readJs = (f) => { const t = fs.readFileSync(f, "utf8"); return JSON.parse(t.slice(t.match(HEAD)[0].length).trim().replace(/;$/, "")); };
+const readJs = (f) => { const t = readPaid(f); return JSON.parse(t.slice(t.match(HEAD)[0].length).trim().replace(/;$/, "")); };
 export const LABEL = { killed: "death toll", injured: "count of injured", missing: "count of missing", displaced: "count of displaced or evacuated", arrested: "count of arrests" };
 const METHOD = "How first numbers move is OSAP's own record, not a forecast. For every story OSAP grouped from three or more outlets, it notes the first figure of each kind (deaths, injured, missing, displaced, arrests) that two or more reports gave and the latest one it holds, read from headlines by fixed rules, then counts how often the latest was higher, lower or the same. " +
   "A rising figure can be new information, a correction or another event wrongly joined, and OSAP reads only the outlets it follows. It rates no outlet or government and does not say any figure is wrong. Machine word matching, no AI.";
+
+// sealed story files this step cannot open would read as no stories
+const shut = unreadable(TH);
+if (shut.length) { console.error(`figmove: ${shut.length} story files are sealed and this step cannot open them (is OSAP_TIER_KEY set?); nothing changed`); process.exit(1); }
 
 let state = { since: stamp, stories: [] };
 try { const s = JSON.parse(fs.readFileSync(STATE, "utf8")); if (s && Array.isArray(s.stories)) state = { since: s.since || stamp, stories: s.stories }; } catch (e) {}

@@ -113,7 +113,7 @@
 ["w1510223784",38.14616,128.60222,"kr",{"aeroway":"helipad"}],
 ["w356863569",38.14541,128.60313,"kr",{"aeroway":"helipad"}],
 ["w356863570",38.14497,128.60275,"kr",{"aeroway":"helipad"}],
-["w44956033",38.05984,128.67054,"kr",{"name":"양양국제공항","name:en":"Yangyang International Airport","operator":"Korea Airport Corporation","website":"www.airport.co.kr/yangyang/main.do","addr:housenumber":"201","addr:street":"공항로","aeroway":"aerodrome","icao":"RKNY","iata":"YNY","wikidata":"Q483469"}],
+["w44956033",38.05984,128.67054,"kr",{"name":"양양국제공항","name:en":"Yangyang International Airport","operator":"한국공항공사","operator:type":"public","website":"www.airport.co.kr/yangyang/main.do","addr:housenumber":"201","addr:street":"공항로","aeroway":"aerodrome","icao":"RKNY","iata":"YNY","wikidata":"Q483469"}],
 ["w468783163",38.0778,128.62741,"kr",{"name":"양양군보건소","name:en":"Yangyang Public Health Center","amenity":"clinic","healthcare":"clinic","healthcare:speciality":"general;community","operator:type":"government","phone":"+82 33 670 2550","website":"http://health.yangyang.go.kr/","addr:housenumber":"9-5","addr:street":"양양로","addr:city":"양양군","addr:province":"강원특별자치도","addr:postcode":"25031"}],
 ["w475623613",38.14209,128.59826,"kr",{"name":"속초공항","name:en":"Sokcho Airport","aeroway":"aerodrome","icao":"RKND","military":"airfield","wikidata":"Q493039"}],
 ["w481417497",38.38943,128.47119,"kr",{"aeroway":"helipad"}],

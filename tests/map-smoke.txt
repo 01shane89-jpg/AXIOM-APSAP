@@ -26,6 +26,8 @@ tests/webpush.test.mjs
 tests/locked_requests_smoke.mjs
 # signed out at iPad size: only the sign-in screen is built (no app script runs, no owner-only file asked for); signing in opens the app behind "Please wait while your data loads"
 tests/signin_first_smoke.mjs
+# owner-only app files are asked for together for an account that is sent them, run in page order, and never run for anyone else (index.html LOCKED_AHEAD)
+tests/locked_ahead_smoke.mjs
 tests/sync_signin_smoke.mjs
 # opening the app never shows Today and then loads again over a tap on Go to map (run-out sign-in, new release)
 tests/start_reload_smoke.mjs
@@ -52,6 +54,8 @@ tests/draw_planning_smoke.mjs
 tests/area_report_smoke.mjs
 # the report builder: map snip with its sources, SITREP, QC check before export (assets/osap-rb.js)
 tests/report_builder_smoke.mjs
+# Make sitrep on a data set tab: one page from its reports and map, researched records apart from headlines, nothing owner-only (assets/osap-dssit.js)
+tests/dataset_sitrep_smoke.mjs
 # sold version: no tile.openstreetmap.org or Esri request once assets/osap-sold.js says true
 tests/sold_mode_smoke.mjs
 # the Esri maps the site's key can use: folded under one "Esri maps" line, English style with the key, 512 px stand-in (index.html ESRI_GROUPS)
@@ -62,7 +66,11 @@ tests/osir_smoke.mjs
 tests/incident_dedup_smoke.mjs
 # one story that came in twice (a headline and the layer feed's or a conflict tab's copy of it) is one timeline item and one alert (index.html storyDedup)
 tests/story_dedup_smoke.mjs
+# a self-updating issue data set (Thailand scam compounds): reports apart from the researched record, empty periods, failed checks
+tests/issue_sets_smoke.mjs
 tests/share_link_smoke.mjs
+# a shared link opened signed out shows the story's headline and its original above the sign-in form, and opens the story after signing in
+tests/shared_signedout_smoke.mjs
 # incident summaries drafted by the model on the runner shown in full on key-event rows (data/live/evsum_ai.js)
 tests/evsum_ai_smoke.mjs
 # report digests reach the Report card, tagged AI generated, shown as text
@@ -143,6 +151,10 @@ tests/trailmap_smoke.mjs
 # Claim ledger: a disputed story followed for up to 30 days, from Go deeper and Story coverage (assets/osap-ledger.js)
 tests/ledger_smoke.mjs
 tests/gap_smoke.mjs
+# Follow it to the source: search, read a passage and record it, from a claim ledger and Go deeper (assets/osap-source-docs.js)
+tests/source_docs_smoke.mjs
+# Follow the trail on every report, and every source document in one place (assets/osap-followtrail.js)
+tests/followtrail_smoke.mjs
 # Same story in other languages: AI proposals beside a claim ledger, never counted in it (assets/osap-ledger.js, data/live/ledger-x)
 tests/xlang_smoke.mjs
 # Claims and incident records: proposals and analyst links in a claim ledger, and the Iran tab's shipping incident records (assets/osap-incident-links.js)
@@ -479,3 +491,5 @@ tests/entities_report_smoke.mjs
 tests/trail_day_smoke.mjs
 # the Terms, Privacy and Refund pages fit a 390 px phone; Privacy tables become one card per row there, ordinary tables on desktop
 tests/legal_pages_phone_smoke.mjs
+# the Measure box opens small, drags by its top row and stays inside the map (assets/osap-measure.js)
+tests/measure_box_smoke.mjs

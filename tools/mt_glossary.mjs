@@ -38,6 +38,7 @@ const UA_FORCES_EN = /^(?![\s\S]*\b(?:USSR|Soviet)\b)[\s\S]*(?:Ukrainian|Ukraine
 const UA_FORCES = /(?<![\p{L}\p{N}])[ВЗ]СУ(?![\p{L}\p{N}])/u;
 const US_EN = /\bU\.\s?S\.?|\bUS(?:A)?\b|\bAmerica|\bUnited States\b/;
 const US_CYR = /США|САЩ|ЗША|Соедин[её]нн\p{L}*\s+Штат|Злучан\p{L}*\s+Штат|Сполучен\p{L}*\s+Штат|америк|Америк|Вашингтон|Пентагон|Трамп|Рубио|Рубіо|Уиткофф|Віткофф|Хегсет|Вэнс|Венс/u;
+const EISENKOT_EN = /\b(?:Ei[sz]|A[ijy]z)enkot/i;
 const KEEP = [
   [/\branjau(?:\s+laut)?\b/gi, "mine", MINE_EN, "mine"],                   // Indonesian, Malay
   [/ทุ่นระเบิด/g, "mine", MINE_EN, "mine"],                                // Thai
@@ -105,6 +106,18 @@ const KEEP = [
   // Rapid Support Forces) came out as "KDF"; only beside Sudan, since HDK is also a party in Türkiye.
   [/^(?![\s\S]*كونغو)[\s\S]*قوات المسلحة/g, null, /^(?![\s\S]*\bFARDC\b)/, "the armed forces (القوات المسلحة), not the DR Congo's"],
   [/(?<=\bSudan[\s\S]*)\bHDK\b|\bHDK\b(?=[\s\S]*\bSudan)/g, "RSF", /\bRSF\b|Rapid Support|\bHDK\b/i, "RSF (HDK)"],
+  // 2026-12-24, Iran war SITREP. Israel's new prime minister, Gadi Eisenkot, came out as "Eisenhower" (247 different stored headlines from
+  // 17 to 24 December, in 20 or so languages), "Eisenstein", "Iron Throat" (German) or "Prime Minister Benjamin Netanyahu" (Korean):
+  // 284 different headlines lost his name. The name is given to the model in Latin letters; case endings (Айзенкота, আইজেনকটের,
+  // 아이젠코트가) are left where they are.
+  [/[آأإا][يی]ز[يی]?ن[كک]وت|איזנקוט|(?:А[йиј]|Э[йи]|Е[йи])зенкот|[ΆΑάα][ιϊΐ]ζενκ[οό]τ|아이젠코트|アイゼンコット|艾森科特|আইজেনকট|आइजेनकोट|ไอเซนคอ[ตท]|ეიზენკოტ/gu, "Eisenkot", EISENKOT_EN, "Eisenkot, Israel's prime minister"],
+  [/\b(?:Ei[sz]enkot|Ajzenkot|Aizenkot)/g, null, EISENKOT_EN, "Eisenkot, Israel's prime minister"],
+  // ذي قار (Dhi Qar, the Iraqi province) came out as "Dajr al-Qar" in 2 of 15 stored lines
+  [/ذي قار(?![\u0600-\u06FF])/g, "Dhi Qar", /\b(?:Dh?[iy]|Th[iy]|Z[iy])[ -]?Qar\b/i, "Dhi Qar (ذي قار)"],
+  // ناقلتان ("two tankers") came out as "two carriers" exploding in the Strait of Hormuz. Only beside a sea or mine word, and
+  // not where the cargo follows (ناقلتي نفط, ناقلتان للغاز): the model reads those right.
+  [/(?<=(?:هرمز|Hormuz|لغم|ألغام|بحري)[\s\S]*)ناقلت(?:ان|ين)(?![\u0600-\u06FF]|\s+(?:ال|لل)?(?:نفط|غاز|بضائع|حاويات|جند))|ناقلت(?:ان|ين)(?![\u0600-\u06FF]|\s+(?:ال|لل)?(?:نفط|غاز|بضائع|حاويات|جند))(?=[\s\S]*(?:هرمز|Hormuz|لغم|ألغام|بحري))/g,
+    "two tankers", /tanker|\bships?\b|vessel|\bLNG\b|(?:oil|gas|bulk|crude) carrier/i, "tankers (ناقلتان)"],
 ];
 // Iraq and Syria named in the English when the original names neither (Newtalk's 伊, Iran, read as "Iraqi forces" and
 // "Syria"; Korean 이란 as "Iraq"; a Croatian "Russians fired on a school" as "a Syrian attack"). Measured on the stored
@@ -159,6 +172,11 @@ const AR_MARCH_CTX = /احتجاج|تظاهر|متظاهر|سلمي|مليوني
 const DRONE_EN = /\bdrones?\b|\bUAVs?\b|unmanned/i;
 export function arDrone(s) { s = String(s || ""); AR_DRONE.lastIndex = 0; return AR_DRONE.test(s) && AR_STRIKE_CTX.test(s) && !AR_MARCH_CTX.test(s); }
 
+// 2026-12-24, Iran war SITREP: a group or a role the original does not name. «الحشد» (Iraq's PMF) came out as "Al-Qaeda Leader" and
+// «يقين» (a fact-check site) as "Iran's Al-Qaeda"; BBC Persian's سه ایرانی (three Iranians) as "three Iranian soldiers".
+const AR_FA = /[\u0600-\u06FF]/;
+const FA_MILITARY = /سرباز|نظامی|نیرو|ارتش|سپاه|پاسدار|رزمنده|تکاور|افسر|بسیج/;
+
 const applies = (s, re, script) => { re.lastIndex = 0; return (!script || script.test(s)) && re.test(s); };
 const hasZone = (s) => ZONES.some(([re, , script]) => applies(s, re, script));
 const hasTerm = (s) => hasZone(s) || arDrone(s) || KEEP.some(([re, en]) => en && applies(s, re));
@@ -183,6 +201,8 @@ export function termMissing(orig, en) {
   for (const [re, , must, lost] of KEEP) if (applies(orig, re) && !must.test(en)) return lost;
   if (arDrone(orig) && !DRONE_EN.test(en)) return "drone (مسيرة)";
   if (UA_FORCES.test(orig) && US_EN.test(en) && !US_CYR.test(orig)) return "Ukrainian Armed Forces (ВСУ), not the United States";
+  if (/\bal[- ]?Qa[ei]da/i.test(en) && AR_FA.test(orig) && !/قاعد/.test(orig)) return "al-Qaeda (the original does not name it)";
+  if (/\bIranian soldiers?\b/i.test(en) && /ایرانی/.test(orig) && !FA_MILITARY.test(orig)) return "Iranians (the original does not say soldiers)";
   if (INTRUDE.test(orig) && /\battack/i.test(en) && !ZH_ATTACK.test(orig) && !/\battack/i.test(orig)) return "attack (the original says an intrusion)";
   if (/ស្ទាក់/.test(orig) && /\brescu/i.test(en) && !/សង្គ្រោះ/.test(orig)) return "rescue (ស្ទាក់ is an intercept)";
   if (SORTIE.test(orig) && /\battack/i.test(en) && !KO_ATTACK.test(orig) && !/\battack/i.test(orig)) return "attack (출격 is a scramble)";

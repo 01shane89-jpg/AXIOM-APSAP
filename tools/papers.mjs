@@ -12,14 +12,19 @@ import { PSCHEMA, RULES, isDocFeed, prepDocs, storyWords, match, docCounts } fro
 import { stems } from "./threads_lib.mjs";
 import { SHARP, SHARP_MIN } from "./ledger_lib.mjs";
 import { COMMERCIAL } from "./nc_strip.mjs";
+import { readPaid, unreadable } from "./tier_read.mjs";
 
 const LG = process.env.PAPERS_LEDGER || "data/live/ledger", XD = process.env.PAPERS_X || "data/live/x";
 const IX = process.env.PAPERS_IX || "data/live/news-index", OUT = process.env.PAPERS_OUT || "data/live/papers";
 const t0 = Date.now(), stamp = new Date().toISOString().slice(0, 16).replace("T", " ") + "Z";
 const HEAD = /^(?:window\.\w+=window\.\w+\|\|\{\};)?window\.\w+(?:\["[^"]+"\])?=/;
-const readJs = (f) => { const t = fs.readFileSync(f, "utf8"); return JSON.parse(t.slice(t.match(HEAD)[0].length).trim().replace(/;$/, "")); };
+const readJs = (f) => { const t = readPaid(f); return JSON.parse(t.slice(t.match(HEAD)[0].length).trim().replace(/;$/, "")); };
 const METHOD = "Official records, statements and research that OSAP reads (vote records, court records, UN and IAEA statements, written ministerial statements, regulators' notices, cyber advisories and filings, research institutes) proposed beside a claim ledger when they are dated close to its reports and share its distinctive words. " +
   "A machine proposal by fixed word rules, not AI and not an analyst: a document may relate to the story; that does not show the story rests on it, and a story can rest on a document OSAP does not read. Open the document.";
+
+// sealed ledgers this step cannot open would read as none, and their proposals would be removed
+const shut = unreadable(LG);
+if (shut.length) { console.error(`papers: ${shut.length} ledger files are sealed and this step cannot open them (is OSAP_TIER_KEY set?); nothing changed`); process.exit(1); }
 
 let meta = {}, globals = {};
 try { const x = readJs(XD + "/feeds.js"); meta = x.feeds || {}; globals = x.globals || {}; } catch (e) { console.error("papers: no feed list:", e.message); }

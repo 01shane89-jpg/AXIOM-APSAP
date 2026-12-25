@@ -1,6 +1,6 @@
 // Flash alerts (tools/flash_lib.mjs, tools/push_watches.mjs, tools/push_lib.mjs validate).
 // Run from the repo root: node tests/flash.test.mjs
-import { isFlash, serious, upgradeOf, wanted, lagMin, median, stepReason } from "../tools/flash_lib.mjs";
+import { isFlash, freshEvent, FRESH_H, serious, upgradeOf, wanted, lagMin, median, stepReason } from "../tools/flash_lib.mjs";
 import { validate, missedFor, silentZero, STALE_H } from "../tools/push_lib.mjs";
 
 let fails = 0;
@@ -39,6 +39,20 @@ ok(serious({ t: "Fighters loyal to former state president take control of the So
 ok(serious({ t: "Rebels seize the town of Walikale" }) && serious({ t: "Army says it captured the city after heavy fighting" }), "seize or capture a town is a flash");
 ok(!serious({ t: "Customs seize 40 kg of cocaine at port" }), "seizing drugs is not a takeover");
 ok(serious({ t: "Gunmen attack police post" }) && serious({ t: "Iran attacks US camp." }), "an attack is still a flash word");
+
+// only an event first reported within the last few hours is a flash (CEO rules 16 Dec 2026, item 12)
+{
+  const at = Date.parse("2026-12-24T13:00:00Z"), h = 36e5, m = { sev: 1, ns: 3, t: "Gunmen attack police post in Yala, killing four" };
+  ok(FRESH_H === 6, "six hours");
+  ok(isFlash({ ...m, t0: at - 10 * 6e4 }, at) && isFlash({ ...m, t0: at - 6 * h }, at), "first reported within six hours: a flash");
+  ok(!isFlash({ ...m, t0: at - 6 * h - 1 }, at) && !isFlash({ ...m, t0: at - 40 * h }, at), "an older event is not a flash, however new its latest report");
+  ok(!isFlash({ sev: 3, off: 1, t0: at - 40 * h }, at), "nor when an official source carries it at the highest severity");
+  ok(isFlash({ ...m, t0: at + h }, at), "a report stamped slightly ahead is new");
+  ok(isFlash({ ...m, t0: Date.parse("2026-12-24T12:00:00Z"), t0d: 1 }, at) && isFlash({ ...m, t0: Date.parse("2026-12-24T12:00:00Z"), t0d: 1 }, Date.parse("2026-12-24T23:59:00Z")), "dated by day only: fresh while that day lasts");
+  ok(!isFlash({ ...m, t0: Date.parse("2026-12-23T12:00:00Z"), t0d: 1 }, at), "dated yesterday by day only: not a flash");
+  ok(freshEvent({}, at) && freshEvent({ t0: null }, at), "no report time: age cannot be judged, the rest of the rule decides");
+  ok(!wanted({ flash: true }, { ...m, t0: Date.now() - 40 * h }) && wanted({}, { ...m, t0: Date.now() - 40 * h }), "a flash-only watch holds it, an ordinary watch still sends it");
+}
 
 // one follow-up when a single-source event is carried by more sources
 const B = "Gunmen attack police post in Yala";

@@ -385,8 +385,14 @@
       else if (k === "grid") { setGrid(!ptGrid()); toast(ptGrid() ? "Points show their grid (MGRS)" : "Points no longer show their grid"); }
     }
   });
-  /* Search places lives in assets/osap-search.js, fetched the first time the magnifying glass is pressed */
+  /* Search places lives in assets/osap-search.js, run the first time the magnifying glass is pressed */
   var srchLoading = false;
+  /* its file (about 7 KB) is fetched ahead, not run, so the first press does not wait on the network. Asked for now, not in an
+     idle moment, and not at low priority: either way it came after every other script of the page, seconds later, just as people
+     start to tap (weekly speed run 24 Dec 2026) */
+  (function () {
+    var l = D.createElement("link"); l.rel = "preload"; l.as = "script"; l.href = "assets/osap-search.js"; D.head.appendChild(l);
+  })();
   function search() {
     var S = W.OSAP_SEARCH;
     if (S) { if (S.isOpen()) S.close(); else S.open(); return; }

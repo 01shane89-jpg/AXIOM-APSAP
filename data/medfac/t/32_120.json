@@ -47,6 +47,7 @@
 ["w1530966334",32.05925,120.38606,"cn",{"name":"新港城医院","amenity":"hospital"}],
 ["w1532184548",32.0039,120.97756,"cn",{"aeroway":"helipad"}],
 ["w153970106",33.42842,120.20523,"cn",{"name":"盐城南洋国际机场","name:en":"Yancheng Nanyang International Airport","aeroway":"aerodrome","icao":"ZSYN","iata":"YNZ","wikidata":"Q5918581"}],
+["w1588711939",32.07001,121.34941,"cn",{"name":"海门区正余镇卫生院","amenity":"hospital","healthcare":"hospital","phone":"0513-82795001","addr:street":"正余镇正余卫生院","addr:district":"海门区","addr:city":"南通市","addr:province":"江苏省","addr:postcode":"226153"}],
 ["w225885023",32.07202,120.97832,"cn",{"name":"南通兴东国际机场","name:en":"Nantong Xingdong International Airport","aeroway":"aerodrome","icao":"ZSNT","iata":"NTG","wikidata":"Q860300"}],
 ["w245443385",32.16552,120.0119,"cn",{"name":"泰兴市人民医院","amenity":"hospital","healthcare":"hospital","emergency":"yes"}],
 ["w245598516",32.16277,120.03829,"cn",{"name":"泰兴市人民医院 新区分院","amenity":"hospital","healthcare":"hospital","operator":"泰兴市人民医院集团","operator:type":"public"}],

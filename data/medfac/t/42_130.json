@@ -170,6 +170,7 @@
 ["w1566726781",42.96968,131.86686,"ru",{"aeroway":"helipad","surface":"paved"}],
 ["w158023034",43.79732,131.98737,"ru",{"name":"Узловая больница на станции Уссурийск","amenity":"hospital","phone":"+74234365449;+74234381486"}],
 ["w1582767591",42.63502,130.47834,"cn",{"name":"敬信镇卫生院","amenity":"hospital","healthcare":"hospital","operator":"珲春市卫生健康委员会","operator:type":"government","addr:district":"珲春市","addr:city":"延边朝鲜族自治州","addr:province":"吉林省","addr:postcode":"133308"}],
+["w1595951088",42.90642,130.50108,"cn",{"name":"杨泡乡卫生院","amenity":"hospital","healthcare":"hospital","operator":"珲春市卫生健康委员会","operator:type":"government","addr:district":"珲春市","addr:city":"延边朝鲜族自治州","addr:province":"吉林省","addr:postcode":"133306"}],
 ["w162093294",43.12363,131.88772,"ru",{"name":"Поликлиника №1","amenity":"clinic","healthcare":"clinic","phone":"+7 423 2407911;+7 423 2407927;+7 423 2407885","addr:housenumber":"7","addr:street":"Уткинская улица","addr:city":"Владивосток","opening_hours":"Mo-Fr 08:00-20:00; Sa 08:00-15:00"}],
 ["w165510181",43.1724,131.9293,"ru",{"amenity":"hospital"}],
 ["w166321384",43.17412,131.93066,"ru",{"name":"Морг","amenity":"hospital","addr:housenumber":"57 с7","addr:street":"Русская улица"}],

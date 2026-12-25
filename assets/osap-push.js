@@ -288,7 +288,7 @@
       "and sends new matching reports from the last 48 hours: one alert per event, up to 3 per check, then a count." +
       (w.area ? '<span class="obs" id="push-areaproof" role="status" style="display:block;margin-top:4px">' + areaProofLine() + "</span>" : "") + "</p>" +
       '<p class="pushflash"><label><input type="checkbox" id="push-flash" data-push-flash' + (flashOf(id) ? " checked" : "") + "> <b>Flash alerts only</b></label><br>" +
-      '<span class="obs">Flash alerts are reported events that pass the OSAP word check for attacks, deaths, explosions, curfews, evacuations and the like, carried by an official source or by two or more different sources. The word check does not judge how serious an event is. ' +
+      '<span class="obs">Flash alerts are reported events that pass the OSAP word check for attacks, deaths, explosions, curfews, evacuations and the like, carried by an official source or by two or more different sources, where the earliest report OSAP holds is no more than 6 hours old. A follow-up to an older event is not a flash. The word check does not judge how serious an event is. ' +
       "They come first, marked FLASH, at ntfy's loudest setting, whether or not this is ticked. Ticked, the watch sends nothing else. A reported event first sent on one source gets one update when more sources report it.</span>" +
       '<span class="obs" id="push-flashproof" role="status" style="display:block;margin-top:4px">' + proofLine() + "</span></p>" +
       '<p><button type="button" class="refresh primary" data-push-send>' + (st !== "off" ? "Send the watch again" : "Send to OSAP") + "</button>" +

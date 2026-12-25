@@ -96,6 +96,12 @@ t("the Hausa are not the Houthis (Sudan SITREP, 22 Dec 2026)", () => {
   assert.match(actorLost(o, "Deaths and injuries in tribal clashes between Houthis and local components in the city of Rusayris"), /Hausa/);
   assert.equal(actorLost(o, "Deaths and injuries in tribal clashes between Hausa and local groups in Roseires"), "");
 });
+t("«الحشد» in quotation marks is Iraq's PMF; without them it is also the crowd (Iran war SITREP, 24 Dec 2026)", () => {
+  const o = "العراق: استهداف أميركي لقيادي في «الحشد» وإيرانيين";
+  assert.match(actorLost(o, "Iraq: American Targets Al-Qaeda Leader and Iranians"), /PMF/);
+  assert.equal(actorLost(o, "Iraq: US strike targets a PMF commander and Iranians"), "");
+  assert.equal(actorLost("قوة الحشد لتأمين استقبال شعبي", "The force of the crowd to secure a popular reception"), "");
+});
 console.log(ok + " passed");
 // actors a translation ADDS ("Iran says it fired" for "tankers hit by projectiles") and denuncia read as "denies": run here so
 // the required-lines job runs them without a workflow change (the merge bot cannot merge workflow edits)

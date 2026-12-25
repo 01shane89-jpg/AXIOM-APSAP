@@ -1,6 +1,6 @@
 [["r16343529",47.48601,84.8881,"kz",{"name":"Zaysan Airport","aeroway":"aerodrome","icao":"UASZ","iata":"SZI","wikidata":"Q4184341"}],
 ["w1018982908",46.88591,85.17211,"cn",{"aeroway":"helipad"}],
-["w1020073884",46.01728,85.65654,"cn",{"aeroway":"aerodrome"}],
+["w1020073884",46.01728,85.65654,"cn",{"name":"Urho Baikouquan Airport","addr:district":"Karamay (克拉玛依)","addr:city":"Orku (Wuerhe) (乌尔禾)","addr:province":"Xinjiang (新疆)","aeroway":"aerodrome","iata":"WRH"}],
 ["w1036008045",46.16315,84.4256,"cn",{"amenity":"hospital","healthcare":"hospital"}],
 ["w1236095581",46.94412,84.684,"cn",{"aeroway":"helipad"}],
 ["w1236095582",46.94454,84.68296,"cn",{"aeroway":"helipad"}],

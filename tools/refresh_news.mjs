@@ -23,6 +23,12 @@ import { itemDate, bingDate, isBing } from "./news_date.mjs";
 import { US_STATES, stateQuery } from "./us_states.mjs";
 import { itemLang } from "./conflict_lib.mjs";
 
+// The run's own clock. The workflow stops this step at 14 minutes, and everything is written at the very end: on 23-24 Dec 2026,
+// 12 of 58 runs were stopped seconds before that, so the news they had read was lost and Local news waited for the next run.
+// Reading pictures and translating are the stages that can wait, so they stop at these points (seconds after the start) and leave
+// the rest for the next run. After the model come the Claude check, placing and writing: about 60 s on those runs.
+const START = Date.now() - process.uptime() * 1000;
+const PICS_BY = START + 1000 * Number(process.env.NEWS_PICS_BY_S || 540), MT_BY = START + 1000 * Number(process.env.NEWS_MT_BY_S || 690);
 const TIMEOUT = 30000, PER_AREA = 40, PER_STATE = 60, GDELT_GAP = Number(process.env.GDELT_GAP_MS || 12000);
 const stamp = new Date().toISOString().slice(0, 16).replace("T", " ") + "Z";
 // GDELT uses FIPS country codes for the outlet's country
@@ -275,7 +281,7 @@ const OG_MAX = Number(process.env.OG_MAX || 400);
   const day = new Date().toISOString().slice(0, 10), flat = Object.entries(items).filter(([k]) => !k.includes(":")).flatMap(([, l]) => l);
   for (const i of flat) if (i.img && i.link) cache.set(i.link, [i.img, day]);
   for (const i of flat) if (!i.img && i.link && seenImg.has(i.link)) i.img = seenImg.get(i.link);
-  const r = await fillPics(flat, cache, OG_MAX);
+  const r = await fillPics(flat, cache, OG_MAX, new Date(), PICS_BY);
   // an outlet's one share card on many articles is not the story's picture (tools/news_pics.mjs dropSharedPics)
   const shared = dropSharedPics(flat);
   console.log("article-page pictures:", r.cached, "from the picture cache,", r.found, "new of", r.read, "pages read;", shared, "site-wide share cards left off; cache", savePics(cache), "links; timing", took(t1));
@@ -293,7 +299,7 @@ const ord = [...all].sort((a, b) => (first(b) - first(a)) || (b.date > a.date ? 
 // English already stored with the history is reused (tools/history.mjs), so a story keeps its translation after the cache drops it
 console.log("translations reused from the history:", seed(storedTranslations("news", Object.keys(items).filter((k) => !k.includes(":")))));
 const t2 = Date.now();
-const tr = await translateAll(ord.map((i) => ({ text: i.title, lang: i.lang })));
+const tr = await translateAll(ord.map((i) => ({ text: i.title, lang: i.lang })), { until: MT_BY });
 console.log("timing: translation", took(t2));
 ord.forEach((i, n) => { i.title_en = tr[n].en; i._t = tr[n].tool; if (tr[n].held && !tr[n].en) i.mt_held = tr[n].held; else delete i.mt_held; });
 all.forEach((i) => {
@@ -387,3 +393,4 @@ splitByCountry("data/live/news.js", "ASAP_NEWS"); // one small file per country 
 try { await updateHistory("news", items, stamp, Object.fromEntries(Object.entries(focus).map(([cc, v]) => [cc, v.history]).filter((e) => e[1]))); } catch (e) { console.error("history not updated:", e.message); }
 status.forEach((s) => console.log(s.ok ? "ok  " : "FAIL", s.cc, s.source, s.ok ? s.n + " items" : s.error));
 console.log("items with a picture:", Object.entries(items).map(([cc, l]) => cc + " " + l.filter((i) => i.img).length + "/" + l.length).join(", "));
+console.log("timing: whole run", ((Date.now() - START) / 1000).toFixed(0) + " s");
