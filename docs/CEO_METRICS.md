@@ -5,11 +5,31 @@ this site and no browser ever calls Stripe.
 
 - `netlify/functions/ceo-snapshot.mjs` runs at minute 17 every hour (Netlify scheduled function, production deploys only).
   It reads, never writes: Stripe subscriptions and balance transactions (GET with `STRIPE_SECRET_KEY`), Netlify Identity
-  accounts (counts only, no emails), today's Ask count (Blobs `osap-ask`) and today's Claude spend as OSAP counts it
+  accounts (counts only; the one exception is a named disagreement, see The buyers line), today's Ask count (Blobs `osap-ask`) and today's Claude spend as OSAP counts it
   (`data/live/daily.js`). It keeps `latest` and one row a UTC day (`history`, two years) in the private Blobs store
   `ceo-metrics`. A source that is not set up or fails is stored as `{ connected: false, why }`, never as zero.
 - `netlify/functions/ceo-metrics.mjs` (`GET /api/ceo-metrics`) returns `{ latest, history }` only with
   `Authorization: Bearer <CEO_METRICS_TOKEN>`. Unset or under 32 characters: 503 for everyone. Wrong: 401.
+
+## The buyers line
+
+`latest.buyers` (`tools/buyers.mjs`) counts people outside the company whose money we have kept: `buyers`, `monthly_usd`,
+`tagged` (how many came through a tagged link), `by_source`, and one row a buyer (Stripe customer id, plan, source, no email).
+Tests, company accounts, refunds, disputes and free codes are left out and counted in `left_out`. If anything cannot be read
+it says `{ connected: false, why }`: no count, never zero. Before every count the job runs a planted set of buyers and refuses
+to report if the answer is wrong.
+
+It also compares Stripe with OSAP's accounts and teams. `agree` is false when any one differs, and `disagreements` names the
+account (its email), what each side says, and whether it is an outside, test or company account. Those emails stay in the private
+store and leave only through the token endpoint; the daily history holds counts alone, and nothing is logged.
+
+| Variable (Functions scope) | Who is left out |
+|---|---|
+| `OSAP_TEST_ACCOUNTS` | emails used for payment tests, comma-separated. Their payments also carry the Stripe metadata `osap_test=1` |
+| `OSAP_COMPANY_ACCOUNTS` | optional: staff who use a private email address, comma-separated |
+
+Company addresses, the owner, accounts with a staff role and everyone on a team the company pays for are left out without a
+list. Team checkouts do not carry a source tag, so a team buyer shows source `none`.
 
 ## Instagram (optional)
 
