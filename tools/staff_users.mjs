@@ -1,5 +1,5 @@
-// The OSAP Users list and beta tester codes on the company team site (Shane 2026-12-08: "i want to be able to manage this
-// list from the ceo suite and kelsea can also see these and manage. also i want to be able to sort these according to the
+// The OSAP Users list and beta tester codes on the company team site (owner 2026-12-08: "i want to be able to manage this
+// list from the ceo suite and tester can also see these and manage. also i want to be able to sort these according to the
 // columns").
 //
 // The team site (axiom-intelligence-systems.com/team, Google sign-in, its own access list) calls
@@ -7,9 +7,9 @@
 // both sites, never in a page or file). The browser never talks to OSAP for this, and without the token nobody gets in
 // (unset or short token = 503, wrong token = 401). The team site says which of its people is asking; this file decides what
 // that person may do:
-//   owner  Shane, on the team site. The same as the owner's in-app list: see every account and code, make a code with any end
+//   owner  owner, on the team site. The same as the owner's in-app list: see every account and code, make a code with any end
 //          date up to two years or none, turn any code off, read the whole audit log.
-//   ops    Kelsea (Ops Manager). See every account and code, make a code that ends within OPS_CODE_DAYS days (an end date is
+//   ops    the ops lead (Ops Manager). See every account and code, make a code that ends within OPS_CODE_DAYS days (an end date is
 //          required), turn a code off unless the owner's account used it, read her own audit records.
 // Nobody here can change a paid plan, a Stripe subscription, a team seat, a role or the owner's account: there is no command
 // for any of that. Locked features are not reachable from here either (no role here is "owner" to tools/owner.mjs isOwner).
@@ -50,11 +50,11 @@ export function authorizeStaff(actor, cmd, { until, now = Date.now(), usedByOwne
     if (!until) throw no("Pick an end date. Codes made from the team site by Ops end within " + OPS_CODE_DAYS + " days.");
     const t = Date.parse(String(until) + "T23:59:59Z");
     if (!(t > now)) throw bad("The end date has passed.");
-    if (t > now + (OPS_CODE_DAYS + 1) * DAY) throw no("Ops can make codes that end within " + OPS_CODE_DAYS + " days. Ask Shane for longer.");
+    if (t > now + (OPS_CODE_DAYS + 1) * DAY) throw no("Ops can make codes that end within " + OPS_CODE_DAYS + " days. Ask owner for longer.");
     return true;
   }
   if (cmd === "offcode") {
-    if (actor.role !== "owner" && usedByOwner) throw no("Only Shane can turn off a code on his own account.");
+    if (actor.role !== "owner" && usedByOwner) throw no("Only owner can turn off a code on his own account.");
     return true;
   }
   throw bad("Unknown command.");

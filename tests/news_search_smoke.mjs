@@ -52,7 +52,7 @@ await p.waitForFunction(() => window.OSAP_TODAY && window.OSAP_NEWSQ, null, { ti
 await p.evaluate(() => { if (!window.OSAP_TODAY.isOpen()) window.OSAP_TODAY.show(); }); await p.waitForTimeout(800);
 const hasUS = await p.evaluate(() => !!document.querySelector('#td-cc option[value="us"]'));
 ok(hasUS, "Today lists the United States");
-await p.selectOption("#td-cc", "us"); await p.waitForTimeout(1200);
+await p.selectOption("#td-cc", "us", { force: true }); await p.waitForTimeout(1200);
 await p.waitForSelector("#nq-q", { timeout: 10000 });
 await p.fill("#nq-q", "outage"); await p.press("#nq-q", "Enter");
 await p.waitForFunction(() => /Searched \d+ of \d+ days/.test((document.querySelector(".nqobs") || {}).textContent || "") && !/reading the next day/.test(document.querySelector(".nqobs").textContent), null, { timeout: 20000 }).catch(() => {});
@@ -71,7 +71,7 @@ ok(R.heads.length === 6 && R.heads.some((h) => /Orange/.test(h)) && !R.heads.som
 /* World (ww) has no headlines filed under it: a search there covers every country without a tap, and offers no "Only World"
    (picking a country reloads the page, so the words are typed again) */
 ok(await p.evaluate(() => !!document.querySelector('#td-cc option[value="ww"]')), "Today lists World");
-await p.selectOption("#td-cc", "ww");
+await p.selectOption("#td-cc", "ww", { force: true });
 await p.waitForFunction(() => window.OSAP_TODAY && window.OSAP_NEWSQ && document.querySelector("#nq-q"), null, { timeout: 60000 }); await p.waitForTimeout(1500);
 await p.fill("#nq-q", "outage"); await p.press("#nq-q", "Enter");
 await p.waitForFunction(() => /Searched \d+ of \d+ days/.test((document.querySelector(".nqobs") || {}).textContent || "") && !/reading the next day/.test(document.querySelector(".nqobs").textContent), null, { timeout: 20000 }).catch(() => {});

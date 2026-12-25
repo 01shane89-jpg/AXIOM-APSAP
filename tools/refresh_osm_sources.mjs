@@ -1,4 +1,4 @@
-// Live OpenStreetMap sources, checked each refresh (Shane 2026-10-28: "Make sure we always have the best data and the most
+// Live OpenStreetMap sources, checked each refresh (owner 2026-10-28: "Make sure we always have the best data and the most
 // complete"). The map's live OSM layers (power lines, cameras, LZ, comms masts, route, med plan...) ask Geofabrik Postpass first
 // and the public Overpass servers after it (assets/osap-osm.js). Nothing stored says when one of those goes dark, so this sends
 // each one a tiny question and writes data/live/osm-sources.js:

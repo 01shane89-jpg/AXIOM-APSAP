@@ -1,4 +1,4 @@
-/* AXIOM OSAP: site survey for a drop zone (DZ), a helicopter landing zone (HLZ) or a landing zone / airfield (Shane 2026-10-31:
+/* AXIOM OSAP: site survey for a drop zone (DZ), a helicopter landing zone (HLZ) or a landing zone / airfield (owner 2026-10-31:
    "Do we have DZ, HLZ, Airfield survey tool?").
    One worksheet per site, kept as one record in this browser (localStorage "osap-surveys") and filed in My places like the
    other saved work. The worksheet's sections follow the fields of the standard survey worksheets (the US Air Force drop zone
@@ -517,7 +517,7 @@
     var r = ST.r, g = r.g, K = KINDS[r.kind], Wd = 640, Hd = 420, pad = 18, ext = Math.max(g.len_m / 2 + Math.max(K.appr / 3, 100), g.wid_m);
     return { Wd: Wd, Hd: Hd, pad: pad, ext: ext, s: Math.min((Wd - 2 * pad) / (2 * ext), (Hd - 2 * pad) / (2 * ext)) };
   }
-  /* satellite imagery under the diagram (Shane 2026-11-04, iPhone: "No map populating here"): Esri World Imagery, else the
+  /* satellite imagery under the diagram (owner 2026-11-04, iPhone: "No map populating here"): Esri World Imagery, else the
      free Sentinel-2 cloudless mosaic, each tile fetched and embedded as a data: picture so the print engine (iOS Safari's
      included) never draws the page before the map arrives and needs no network while printing. A tile that cannot be
      fetched (no CORS, offline) falls back to its web address; no imagery at all leaves the plain background, said in the caption.
@@ -544,10 +544,12 @@
         .then(function (bl) { return new Promise(function (ok, no) { var fr = new FileReader(); fr.onload = function () { ok(fr.result); }; fr.onerror = no; fr.readAsDataURL(bl); }); })
         .then(function (d) { clearTimeout(tm); t.d = d; }, function () { clearTimeout(tm); });
     }
-    return Promise.all(T.map(one)).then(function () {
+    /* the imagery's capture date (assets/osap-imgdate.js) for the line along the bottom of the diagram */
+    var dated = W.OSAP_IMGDATE ? Promise.race([W.OSAP_IMGDATE.caption(url, g.c[0], g.c[1], z), new Promise(function (r) { setTimeout(function () { r("Imagery date not available (no answer in time)"); }, 10000); })]) : Promise.resolve("");
+    return Promise.all([Promise.all(T.map(one)), dated]).then(function (rr) {
       var got = T.filter(function (t) { return t.d; }).length;
       if (!got && !T.length) return { svg: "", src: "" };
-      return { svg: T.map(function (t) { return '<image href="' + esc(t.d || t.u) + '" x="' + t.x + '" y="' + t.y + '" width="' + t.w + '" height="' + t.h + '" preserveAspectRatio="none"/>'; }).join(""), src: src, got: got, n: T.length };
+      return { svg: T.map(function (t) { return '<image href="' + esc(t.d || t.u) + '" x="' + t.x + '" y="' + t.y + '" width="' + t.w + '" height="' + t.h + '" preserveAspectRatio="none"/>'; }).join(""), src: src, date: rr[1] || "", got: got, n: T.length };
     });
   }
   function diagram(img) {
@@ -570,6 +572,7 @@
     var bar = [50, 100, 200, 250, 500, 1000, 2000].filter(function (m) { return m * s <= Wd / 4; }).pop() || 50;
     out += '<rect x="' + (pad - 6) + '" y="' + (Hd - pad - 20) + '" width="' + (bar * s + 12).toFixed(1) + '" height="28" rx="3" fill="#fff" fill-opacity=".85"/><line x1="' + pad + '" y1="' + (Hd - pad) + '" x2="' + (pad + bar * s).toFixed(1) + '" y2="' + (Hd - pad) + '" stroke="#333" stroke-width="3"/><text x="' + pad + '" y="' + (Hd - pad - 6) + '">' + fmtM(bar) + "</text>";
     if (sat) out += '<text x="' + (Wd - 6) + '" y="' + (Hd - 6) + '" text-anchor="end" font-size="8.5" fill="#fff" stroke="#000" stroke-width="2" paint-order="stroke">' + esc(img.src) + "</text>";
+    if (sat && img.date) out += '<text x="' + (Wd - 6) + '" y="' + (Hd - 18) + '" text-anchor="end" font-size="9" font-weight="700" fill="#fff" stroke="#000" stroke-width="2" paint-order="stroke">' + esc(img.date) + "</text>";
     return out + "</svg>";
   }
   function printSheet(img) {

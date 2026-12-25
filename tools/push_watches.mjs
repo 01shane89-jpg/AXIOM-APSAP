@@ -22,15 +22,15 @@ import fs from "node:fs";
 import http from "node:http";
 import path from "node:path";
 import { createRequire } from "node:module";
-import { fetchList, actionsToken, WEBPUSH_API, missedFor, silentZero } from "./push_lib.mjs";
+import { fetchList, actionsToken, WEBPUSH_API, LIVE, appLink, missedFor, silentZero } from "./push_lib.mjs";
 import { rulesForPage } from "./tiers.mjs";
 import * as BRIEF from "./push_brief.mjs";
+import { readPaid } from "./tier_read.mjs";
 import { isFlash, upgradeOf, wanted, lagMin, median } from "./flash_lib.mjs";
 import { findLedger, changes, remember, compose, ledgerAgeH, claimSilent, LEDGER_STALE_H, RULES as CWATCH } from "./claim_watch_lib.mjs";
 
 const STATE = process.env.PUSH_STATE || ".push-state/state.json";
 const NTFY = (process.env.PUSH_NTFY || "https://ntfy.sh").replace(/\/$/, "");
-const LIVE = "https://01shane89-jpg.github.io/AXIOM-APSAP/";
 const TEST = !!process.env.PUSH_TEST, DRY = !!process.env.PUSH_DRY;
 const MAX_AGE_H = +(process.env.PUSH_MAX_AGE_H || 48), PER_WATCH = 3, PER_RUN = +(process.env.PUSH_PER_RUN || 60), KEEP_KEYS = 4000;
 const now = Date.now();
@@ -155,7 +155,7 @@ async function sendWeb(w, msg) {
   try {
     const r = await fetch(WEBPUSH_API, { method: "POST", signal: AbortSignal.timeout(20000),
       headers: { authorization: "Bearer " + (await actionsToken()), "x-osap-caller": "actions", "content-type": "application/json" },
-      body: JSON.stringify({ sends: [{ sub: w.wp, msg: { title: msg.title, body: msg.message, url: msg.click, tag: msg.tag || "", flash: msg.priority >= 5 } }] }) });
+      body: JSON.stringify({ sends: [{ sub: w.wp, msg: { title: msg.title, body: msg.message, url: appLink(msg.click), tag: msg.tag || "", flash: msg.priority >= 5 } }] }) });
     if (!r.ok) { console.log(`push: ${w.id}: OSAP notification HTTP ${r.status}`); return false; }
     const res = ((await r.json()).results || [])[0] || {};
     if (res.gone) { goneNow.add(subKey(w)); console.log(`push: ${w.id}: the device withdrew OSAP's notifications`); }
@@ -294,7 +294,7 @@ const ledgerFiles = {};
 function ledgerFile(cc) {
   if (cc in ledgerFiles) return ledgerFiles[cc];
   let f;
-  try { const t = fs.readFileSync(`data/live/ledger/${cc}.js`, "utf8"); f = JSON.parse(t.slice(t.indexOf("=") + 1).trim().replace(/;\s*$/, "")); } catch (e) { f = undefined; }
+  try { const t = readPaid(`data/live/ledger/${cc}.js`); f = JSON.parse(t.slice(t.indexOf("=") + 1).trim().replace(/;\s*$/, "")); } catch (e) { f = undefined; }
   return (ledgerFiles[cc] = f && Array.isArray(f.ledgers) ? f : undefined);
 }
 function ledgerLink(cc, id) { return LIVE + "?ldopen=" + encodeURIComponent(cc + ":" + id) + "#" + (cc === "th" ? "" : cc + "/") + "timeline"; }

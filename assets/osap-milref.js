@@ -1,4 +1,4 @@
-/* AXIOM OSAP: open military reference for the open country (Shane 2026-10-23: "make OSAP beat all others"; the reference-depth
+/* AXIOM OSAP: open military reference for the open country (owner 2026-10-23: "make OSAP beat all others"; the reference-depth
    gap against paid defence references). Reads data/live/milref/<cc>.json, written once a week by tools/refresh_milref.mjs
    (.github/workflows/refresh-milref.yml):
    - Key figures: military expenditure (SIPRI), armed forces personnel (IISS, The Military Balance) and arms imports and

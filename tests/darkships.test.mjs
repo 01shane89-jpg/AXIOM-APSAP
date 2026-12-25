@@ -295,10 +295,15 @@ const sweep = async (envx) => {
   return { r, j, marker };
 };
 {
-  const { r, j, marker } = await sweep({ OSAP_COMMERCIAL: "true", DARKSHIPS_SOURCES: "openwaters" });
+  const { r, j, marker } = await sweep({ OSAP_COMMERCIAL: "true", OWNER_ONLY_SWEEP: "0", DARKSHIPS_SOURCES: "openwaters" });
   ok(r.status === 0 && j && j.off && j.off.why === "sold" && j.src === null && j.boxes.every((b) => !b.ok), "sold version, Open Waters only: the file says off (why sold), no source, no box read: " + (r.stderr || "").slice(0, 200));
   ok(j && j.srcs.length === 1 && j.srcs[0].skipped === "sold" && j.srcs[0].ok === false, "sold version: Open Waters is listed as skipped (personal use only), never asked");
   ok(marker === "sold" && /::warning::Ships gone quiet is OFF/.test(r.stdout), "sold version: the workflow marker is written and the log carries a warning, not a quiet green 0");
+}
+{ // the owner's own sweep (OWNER_ONLY_SWEEP on, the default): Open Waters is switched off there too since 20 Dec 2026 (no written OK)
+  const { r, j } = await sweep({ OSAP_COMMERCIAL: "true", DARKSHIPS_SOURCES: "openwaters" });
+  ok(r.status === 0 && j && j.off && j.srcs.length === 1 && j.srcs[0].skipped === "off" && j.srcs[0].ok === false && /written OK/.test(j.srcs[0].error) && j.boxes.every((b) => !b.ok),
+    "owner sweep: Open Waters is listed as switched off (no written OK yet), never asked, and the layer says off: " + (r.stderr || "").slice(0, 200));
 }
 { // AISHub without a key is skipped and said so; with nothing else allowed the layer is off, not a quiet 0
   const { r, j } = await sweep({ OSAP_COMMERCIAL: "true", DARKSHIPS_SOURCES: "aishub" });
@@ -311,5 +316,14 @@ const sweep = async (envx) => {
   ok(/b\.nosrc \? "<b>Not watched: no ship source OSAP may use covers this chokepoint yet/.test(src) && /Not watched: " \+ nosrc\.length/.test(src), "page: a chokepoint no usable source covers says not watched, never 0");
 }
 
+{ // the sweep asks non-commercial sources (Open Waters) because its output is owner-only: that must stay true
+  const { GRANTABLE, LOCKED } = await import("../tools/locked.mjs");
+  const f = LOCKED.find((x) => x.id === "darkships");
+  ok(f && !GRANTABLE.includes("darkships") && !(f.groups || []).length, "darkships stays owner-only (not grantable), so its nc sources reach only the owner");
+  const src = readFileSync(new URL("../tools/refresh_darkships.mjs", import.meta.url), "utf8");
+  ok(/OWNER_ONLY_SWEEP \? SOURCES : usable\(SOURCES\)/.test(src), "owner-only sweep asks every source; OWNER_ONLY_SWEEP=0 restores the sold-version rule");
+}
+
 console.log(fails ? fails + " FAILED" : "all passed");
 process.exit(fails ? 1 : 0);
+

@@ -1,4 +1,4 @@
-// Headless check of deleting saved items in the Saved data layers tree (assets/osap-places.js delItem; Shane 15 Dec 2026, of two
+// Headless check of deleting saved items in the Saved data layers tree (assets/osap-places.js delItem; owner 15 Dec 2026, of two
 // saved rows in the desktop column: "need to be able to deleted these if i want"). Desktop (the left column) and phone (My places):
 // - each saved item has a Delete button; pressing it takes the item out of its own store and every folder, and off the map
 // - an Undo bar shows at the top of the tree; Undo puts the item back in its place and its folders

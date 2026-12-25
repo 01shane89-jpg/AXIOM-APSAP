@@ -1,0 +1,42 @@
+{
+ "schema": "osap-claim-proof/1",
+ "at": "2026-12-24T23:10:55.223Z",
+ "case": "ph-ferry-luntian-claim",
+ "ok": true,
+ "checks": [
+  {
+   "ok": true,
+   "what": "the first look is noted and nobody is alerted"
+  },
+  {
+   "ok": true,
+   "what": "a report about another story alerts nobody"
+  },
+  {
+   "ok": true,
+   "what": "a new official line is alerted"
+  },
+  {
+   "ok": true,
+   "what": "the first dispute is alerted"
+  },
+  {
+   "ok": true,
+   "what": "a changed figure is alerted"
+  },
+  {
+   "ok": true,
+   "what": "the same record looked at again alerts nobody twice"
+  },
+  {
+   "ok": true,
+   "what": "a ledger that has not been rebuilt for hours is not compared, and the push job goes red"
+  },
+  {
+   "ok": true,
+   "what": "three days with no report is alerted as quiet"
+  }
+ ],
+ "ms": 3595,
+ "last_ok": "2026-12-24T23:10:55.223Z"
+}

@@ -1,4 +1,4 @@
-/* AXIOM OSAP: auto-proposed links for the analyst workspace's link chart (Shane 2026-10-20: "Can we have the link analysis auto
+/* AXIOM OSAP: auto-proposed links for the analyst workspace's link chart (owner 2026-10-20: "Can we have the link analysis auto
    populate?"). Pure functions, no page access: assets/osap-analyst.js hands in OSAP's own data and draws what comes back.
    What it proposes, all from data the page already holds:
    - an incident for each of the machine's incident candidates (data/live/ds-incidents.json, tools/incident_lib.mjs) placed to a

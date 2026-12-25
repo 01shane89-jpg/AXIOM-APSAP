@@ -179,6 +179,8 @@ await L.p.evaluate((id) => OSAP_CASES.open("case", id), A);
 await L.p.waitForSelector('#casedlg [data-cs-remove="u-view"]', { timeout: 15000 });
 await L.p.fill("#casedlg [data-cs-reason]", "rotated out");
 await click(L, '#casedlg [data-cs-remove="u-view"]');
+/* removing a member is hold to confirm (assets/osap-hold.js): hold the dialog's red button until it fills */
+await L.p.locator('#hlddlg [data-hld="go"]').click({ delay: 1300 });
 await L.p.waitForFunction(() => /Removed/.test(document.getElementById("casedlg").textContent), null, { timeout: 15000 });
 s = await sync(V);
 ok(s && s.gone, "the removed viewer's next sync is refused and says so", s);

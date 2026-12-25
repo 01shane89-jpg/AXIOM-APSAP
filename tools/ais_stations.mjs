@@ -1,4 +1,4 @@
-// OSAP receiver network (16 Dec 2026, Shane: "let's build our own. Look at how marine traffic works and replicate it").
+// OSAP receiver network (16 Dec 2026, owner: "let's build our own. Look at how marine traffic works and replicate it").
 // Volunteer hosts run a cheap radio receiver near the coast with AIS-catcher (free, GPL 3, github.com/jvde-github/AIS-catcher), which
 // posts the ship messages it decodes to OSAP every minute (netlify/functions/osap-ais.mjs, POST /api/ais-ingest). This file holds the
 // rules, with no network, so tests can run them:

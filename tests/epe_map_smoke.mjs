@@ -1,4 +1,4 @@
-// Headless check of the evacuation map (assets/osap-epe.js, Shane 2026-11-05: "Evacuation plan does not have a map. And I
+// Headless check of the evacuation map (assets/osap-epe.js, owner 2026-11-05: "Evacuation plan does not have a map. And I
 // want check points, phase lines, and ground/air extraction points along the way. Need to have options to go one direction or
 // the other... Need evacuation corridor established also. With areas to avoid also plotted"): control measures placed by map
 // taps (checkpoint, phase line, ground and air extraction points, area to avoid, corridor), listed along each option by km,

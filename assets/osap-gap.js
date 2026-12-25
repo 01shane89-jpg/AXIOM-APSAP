@@ -1,4 +1,4 @@
-/* AXIOM OSAP · Gap meter ("wow" pick 3 of 3, Shane 2026-11-27): in a Claim ledger, the official line sits beside what an
+/* AXIOM OSAP · Gap meter ("wow" pick 3 of 3, owner 2026-11-27): in a Claim ledger, the official line sits beside what an
    instrument measured on the same subject, so a reader can see any gap for themselves. What the best reels did by hand (Kharg
    ship counts, Iowa lead monitors, Poland METAR) put on the story by fixed rules.
    Doctrine: OSAP never rules a claim true or false. Each pair says "may relate"; the official line stays a claim; the reading is

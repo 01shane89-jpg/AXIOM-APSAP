@@ -1,4 +1,4 @@
-// World view (Shane 2026-11-15 "start new users in a global view"): the stories and headlines for the "World" area ("ww"),
+// World view (owner 2026-11-15 "start new users in a global view"): the stories and headlines for the "World" area ("ww"),
 // the area a first open of the app starts on. Pure parts (no files, no network), used by tools/news_stories.mjs and
 // tests/world.test.mjs.
 // Nothing new is gathered or judged here. World is a projection of what every country's Story coverage already holds

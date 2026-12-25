@@ -27,7 +27,7 @@ const root = process.cwd();
 const server = createServer(async (req, res) => {
   const path = normalize(decodeURIComponent(new URL(req.url, "http://x").pathname)).replace(/^([/\\])+/, "") || "index.html";
   const m = /^data\/live\/airspace\/(.+)$/.exec(path);
-  if (m) { asked.push(m[1]); if (missing || !FILES[m[1]]) { res.writeHead(404); return res.end(); } res.writeHead(200, { "Content-Type": "application/json" }); return res.end(JSON.stringify(FILES[m[1]])); }
+  if (m) { asked.push(m[1]); if (missing || !FILES[m[1]]) { res.writeHead(missing === 402 ? 402 : 404); return res.end(); } res.writeHead(200, { "Content-Type": "application/json" }); return res.end(JSON.stringify(FILES[m[1]])); }
   try { const body = await readFile(join(root, path)); res.writeHead(200, { "Content-Type": TYPES[extname(path)] || "application/octet-stream" }); res.end(body); }
   catch { res.writeHead(404); res.end(); }
 }).listen(0, "127.0.0.1");
@@ -118,6 +118,20 @@ const popOf = (p, name) => p.evaluate((name) => {
   await view(p, [14.2, 100.9], 7); await p.waitForTimeout(500);
   ok(asked.filter((f) => f === "index.json").length === idxAsks, "no data folder: moving the map within a minute does not ask again");
   ok(errors.length === 0, "no page errors without data " + errors.join(" | "));
+  await ctx.close(); missing = false;
+}
+// ---------- a plan without this data (the data gate answers 402) ----------
+{
+  missing = 402; asked = [];
+  const ctx = await context({ viewport: { width: 1360, height: 860 } });
+  await ctx.addInitScript(() => { try { localStorage.setItem("osap-airspace", "1"); } catch (e) {} });
+  const { p, errors } = await open(ctx);
+  await view(p, [13.9, 100.6], 7);
+  ok(/not included in this plan/.test(await st(p)) && !/HTTP 402/.test(await st(p)), "402: says the layer is not included in this plan: " + (await st(p)));
+  await p.waitForTimeout(2000);
+  const idxAsks = asked.filter((f) => f === "index.json").length;
+  ok(idxAsks >= 1 && idxAsks <= 2, "402: the index is asked for once, not again at once (" + idxAsks + " asks in ~2 s)");
+  ok(errors.length === 0, "no page errors on 402 " + errors.join(" | "));
   await ctx.close(); missing = false;
 }
 // ---------- phone ----------

@@ -1,4 +1,4 @@
-// Headless check that a translated headline's original is one tap away (Shane's 11 Dec 2026 brief rule). A translated Thai news
+// Headless check that a translated headline's original is one tap away (owner's 11 Dec 2026 brief rule). A translated Thai news
 // item is added to Thailand's history; on the timeline, one tap on its row opens the report card with the Thai original already
 // showing (not behind a second tap); the record carries its original for the summaries' source lists (assets/osap-areasum.js).
 // The page throws nothing. External hosts are blocked. Run from the repo root: node tests/mt_original_smoke.mjs (playwright)

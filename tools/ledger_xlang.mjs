@@ -24,6 +24,7 @@ import { XSCHEMA, XRULES, PROFILE, XDAYS, ANCHORS, MIN_POS, CONCURRENCY, DAILY_T
 import { DAYS } from "./ledger_lib.mjs";
 import { outletBook, fromRow } from "./stories_lib.mjs";
 import { COMMERCIAL } from "./nc_strip.mjs";
+import { readPaid, unreadable } from "./tier_read.mjs";
 
 const IX = process.env.XLANG_IX || "data/live/news-index", LG = process.env.XLANG_LEDGERS || "data/live/ledger";
 const OUT = process.env.XLANG_OUT || "data/live/ledger-x", USAGE = OUT.replace(/\/?$/, "") + "-usage.json";
@@ -35,7 +36,7 @@ const num = (v, d) => (String(v ?? "").trim() !== "" && Number.isFinite(+v) && +
 const DAILY = num(process.env.XLANG_DAILY_TOKENS, DAILY_TOKENS), RUN = num(process.env.XLANG_RUN_TOKENS, RUN_TOKENS), MINPOS = num(process.env.XLANG_MIN_POS, MIN_POS);
 const stamp = new Date(END).toISOString().slice(0, 16).replace("T", " ") + "Z";
 const HEAD = /^(?:window\.\w+=window\.\w+\|\|\{\};)?window\.\w+(?:\["[^"]+"\])?=/;
-const readJs = (f) => { const t = fs.readFileSync(f, "utf8"); return JSON.parse(t.slice(t.match(HEAD)[0].length).trim().replace(/;$/, "")); };
+const readJs = (f) => { const t = readPaid(f); return JSON.parse(t.slice(t.match(HEAD)[0].length).trim().replace(/;$/, "")); };
 const ms = (d) => Date.parse(String(d || "").slice(0, 16) + "Z");
 const t0 = Date.now();
 const METHOD = "These headlines were not joined to this ledger by its word rule. An embedding model (AI) placed them close in meaning to this story's reports, " +
@@ -60,6 +61,10 @@ if (!KEY) {
   console.log("ledger-x: off (no VOYAGE_API_KEY secret); no proposals, nothing sent");
   process.exit(0);
 }
+
+// sealed ledgers this step cannot open would read as none, and their proposals would be removed
+const shut = unreadable(LG);
+if (shut.length) { console.error(`ledger-x: ${shut.length} ledger files are sealed and this step cannot open them (is OSAP_TIER_KEY set?); nothing changed`); process.exit(1); }
 
 // 1. the ledgers with a report in the candidates' window
 const fromMs = END - XDAYS * 864e5, ledgers = [];

@@ -12,7 +12,7 @@
    - What it is not: proof of anything. Transponders are switched off or set to stop broadcasting lawfully (routine for many
      military and state flights), they fail, aircraft drop below receivers' line of sight or land at unlisted strips, volunteer
      receivers drop out. Registrations are not shown; call sign and type are as broadcast.
-   - Export for a deep dive (owner deep dives, Shane 15 Dec 2026): the latest file plus dark-history.json, seven days of flags
+   - Export for a deep dive (owner deep dives, owner 15 Dec 2026): the latest file plus dark-history.json, seven days of flags
      and one line per sweep, both through the locked path, saved as one JSON by this browser.
    - Licence: adsb.fi (its own terms, NC) and adsb.lol (ODbL 1.0), as for All air traffic.
    - Choice kept in this browser only (localStorage "osap-airdark"). Nothing is fetched until switched on.
@@ -83,7 +83,7 @@
         (Array.isArray(e.dr) ? '<span class="adk">Guess</span> at its last course and speed it would be near ' + ll(e.dr[0], e.dr[1]) + " (dead reckoning, a guess, dashed line)<br>" : "")) +
       '<span class="adk">Area</span> ' + esc(boxName(e.box)) + ". Receivers were hearing other aircraft at its last position and along that line." +
       (!b && e.dr_heard === false ? " <b>At the last sweep they were not hearing other aircraft where it would be now</b> (grey: a receiver gap), so not hearing it there says little." : "") +
-      (Array.isArray(e.dep) && e.dep[0] ? '<br><span class="adk">Left from</span> near ' + esc(e.dep[1] || e.dep[0]) + " (" + esc(e.dep[0]) + ")" : "") + "</p>" + chkLine(e) + asLine(e) + (W.OSAP_ANSWERKEY && W.OSAP_ANSWERKEY.line ? W.OSAP_ANSWERKEY.line("air", { hex: e.hex }) : "") + (W.OSAP_TIPCUE && W.OSAP_TIPCUE.html ? W.OSAP_TIPCUE.html(e, "air") : "") + (W.OSAP_DARKFLEET && W.OSAP_DARKFLEET.popButton ? W.OSAP_DARKFLEET.popButton(e, "air") : "") +
+      (Array.isArray(e.dep) && e.dep[0] ? '<br><span class="adk">Left from</span> near ' + esc(e.dep[1] || e.dep[0]) + " (" + esc(e.dep[0]) + ")" : "") + "</p>" + chkLine(e) + asLine(e) + (W.OSAP_ANSWERKEY && W.OSAP_ANSWERKEY.line ? W.OSAP_ANSWERKEY.line("air", { hex: e.hex }) : "") + (W.OSAP_MSSCORE && W.OSAP_MSSCORE.lineFor ? W.OSAP_MSSCORE.lineFor("air", e) : "") + (W.OSAP_THINNING && W.OSAP_THINNING.lineFor ? W.OSAP_THINNING.lineFor("air", e.box) : "") + (W.OSAP_EXERCUES && W.OSAP_EXERCUES.lineFor ? W.OSAP_EXERCUES.lineFor("air", e) : "") + (W.OSAP_TIPCUE && W.OSAP_TIPCUE.html ? W.OSAP_TIPCUE.html(e, "air") : "") + (W.OSAP_JAMLOC && W.OSAP_JAMLOC.lineFor ? W.OSAP_JAMLOC.lineFor("air", e) : "") + (W.OSAP_TIPCUE && W.OSAP_TIPCUE.html ? W.OSAP_TIPCUE.html(e, "air") : "") + (W.OSAP_JAMLOC && W.OSAP_JAMLOC.lineFor ? W.OSAP_JAMLOC.lineFor("air", e) : "") + (W.OSAP_DARKFLEET && W.OSAP_DARKFLEET.popButton ? W.OSAP_DARKFLEET.popButton(e, "air") : "") +
       '<p class="obs" style="margin:4px 0;font-size:11px">Possible reasons, not ranked: ' + esc((DATA && DATA.reasons || []).join("; ")) + ". None of them is proof of anything.</p>" +
       '<p class="obs" style="margin:4px 0;font-size:11px">' + trackLink(e) + (trackLink(e) ? " · " : "") + credit() + " Rules " + esc(DATA && DATA.rules) + ".</p></div>";
   }

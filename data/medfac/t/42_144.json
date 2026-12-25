@@ -65,7 +65,7 @@
 ["w629127343",42.97851,144.38684,"jp",{"name":"釧路三慈会病院","amenity":"hospital"}],
 ["w629864963",43.02822,144.39802,"jp",{"name":"釧路孝仁会記念病院","amenity":"hospital","wikidata":"Q11648273"}],
 ["w662525687",43.90523,144.66372,"jp",{"name":"斜里町国民健康保険病院","name:en":"Shari Kokuho Hospital","amenity":"hospital","phone":"+81 152 23 2102","website":"https://www.shari-kokuho.jp/","addr:city":"斜里町","addr:province":"北海道","addr:postcode":"099-4117"}],
-["w662773048",43.85565,144.45996,"jp",{"name":"小清水赤十字病院","name:en":"Koshimizu Red Cross Hospital","amenity":"hospital","phone":"+81 152 62 2121","website":"http://www.phoenix-c.or.jp/~krchp/","addr:housenumber":"3","addr:city":"小清水町","addr:province":"北海道","addr:postcode":"099-3626","wikidata":"Q11462666"}],
+["w662773048",43.85565,144.45996,"jp",{"name":"小清水赤十字病院","name:en":"Koshimizu Red Cross Hospital","amenity":"hospital","phone":"+81 152 62 2121","website":"https://www.phoenix-c.or.jp/~krchp/","addr:housenumber":"3","addr:city":"小清水町","addr:province":"北海道","addr:postcode":"099-3626","wikidata":"Q11462666"}],
 ["w711653084",43.53681,144.96942,"jp",{"name":"中標津脳神経外科","amenity":"clinic","operator":"社会医療法人孝仁会"}],
 ["w717143750",43.99134,145.64514,"ru",{"aeroway":"helipad"}],
 ["w721797934",43.22881,144.32452,"jp",{"name":"鶴居村立鶴居診療所","amenity":"hospital","healthcare":"hospital"}],

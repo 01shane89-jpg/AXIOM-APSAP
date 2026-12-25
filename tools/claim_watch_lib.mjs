@@ -1,4 +1,4 @@
-// Team claim watch (weekly firsts 2026-12-07, Shane picked "Claim watch for teams"): a team seat pins one claim ledger
+// Team claim watch (weekly firsts 2026-12-07, owner picked "Claim watch for teams"): a team seat pins one claim ledger
 // (data/live/ledger/<cc>.js, tools/claim_ledger.mjs, rules ledger-v1) and every member who switches its alerts on is told when
 // the evidence around that claim changes state. Keyword alerts (Dataminr, Meltwater) and claim-repeat finders (Full Fact AI)
 // say "a report mentions X"; this says "the record around this one claim moved": a new official line, the first headline

@@ -1,4 +1,4 @@
-/* AXIOM OSAP · Team activity log (Shane 2026-12-06, Team plan). Fills the "Team activity" block of an admin's team screen
+/* AXIOM OSAP · Team activity log (owner 2026-12-06, Team plan). Fills the "Team activity" block of an admin's team screen
    (assets/osap-tier.js leaves an empty div.tmactivity there): one history of what was decided in the team, its alert areas
    and the cases it links, newest first, with who did it (call sign), in which role, why, and the record's versions, and a CSV
    download for a spreadsheet or an audit. Read only. Loaded when the admin asks for it, not with every redraw.

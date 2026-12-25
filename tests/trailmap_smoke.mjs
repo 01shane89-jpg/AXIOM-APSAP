@@ -23,7 +23,11 @@ const base = `http://127.0.0.1:${server.address().port}/`;
 const CC = process.env.CC || "ua";
 const file = await readFile(join(root, `data/live/threads/${CC}.js`), "utf8").then((t) => { const w = {}; new Function("window", t)(w); return w.OSAP_THREADS; }).catch(() => null);
 if (!file || !file.threads || !file.threads.length) { console.log("SKIP: no stored story threads for " + CC); server.close(); process.exit(0); }
-const TH = file.threads.slice().sort((a, b) => (b.rows || []).length - (a.rows || []).length)[0];
+// the biggest story whose earliest report has a home country (the label sits on that report's dot; an outlet with no home
+// country has no dot, as the earliest Ukraine report on 18 Dec 2026, The New Indian Express, had), else the biggest story
+const t0 = (t) => (t.rows || []).filter((r) => Array.isArray(r) && isFinite(Date.parse(String(r[4] || "").slice(0, 16) + "Z"))).sort((a, b) => Date.parse(String(a[4]).slice(0, 16) + "Z") - Date.parse(String(b[4]).slice(0, 16) + "Z"))[0];
+const BIG = file.threads.slice().sort((a, b) => (b.rows || []).length - (a.rows || []).length);
+const TH = BIG.find((t) => { const r = t0(t); return r && r[3]; }) || BIG[0];
 const T = (await import("node:module")).createRequire(import.meta.url)("../assets/osap-trailmap.js");
 const FIRSTS = T.playModel(TH, {}, null, file).firsts;
 // the tie case (two outlets in the story's first minute, as in the live data on 21 Nov 2026), run whatever the live data holds:

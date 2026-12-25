@@ -4,7 +4,6 @@
 ["n3505968358",30.2863,8.05688,"dz",{"emergency":"ambulance_station"}],
 ["n3505968359",30.28624,8.05674,"dz",{"amenity":"clinic","healthcare":"clinic","healthcare:speciality":"general"}],
 ["n6594771285",30.12628,9.48864,"ly",{"name":"مركز الرعاية الصحية","name:en":"Health Care","amenity":"clinic","healthcare":"clinic","addr:city":"غدامس"}],
-["n9761516599",31.70564,9.25102,"tn",{"name":"مطار البرمة","name:en":"El Borma Airport","aeroway":"aerodrome"}],
 ["r8838872",30.11964,9.49313,"ly",{"name":"مستشفى غدامس","name:en":"Ghadames Hospital","amenity":"hospital","healthcare":"hospital","emergency":"yes","addr:city":"غدامس"}],
 ["w1038871057",30.17596,9.37689,"dz",{"aeroway":"helipad"}],
 ["w1038871058",30.1766,9.37771,"dz",{"aeroway":"helipad"}],

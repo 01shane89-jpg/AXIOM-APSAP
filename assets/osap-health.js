@@ -79,6 +79,9 @@
       else if (ref - t > max * 60000) why = "last updated " + ago(now - t) + " ago";
       else if (f.src && f.src.ok + f.src.fail >= 4 && f.src.fail > f.src.ok) why = f.src.fail + " of " + (f.src.ok + f.src.fail) + " sources failing";
       else if (f.minItems > 0 && typeof f.n === "number" && f.n < f.minItems) why = f.n + " items";
+      else if (f.freshMin > 0 && typeof f.fresh === "number" && f.fresh < f.freshMin) why = "only " + f.fresh + " source" + (f.fresh === 1 ? "" : "s") + " with anything new in " + f.freshHours + " h";
+      /* fetched on time, but the publisher has put out nothing new (health_lib newestOf) */
+      else if (f.newestDays > 0 && f.newest && ref - Date.parse(f.newest) > (f.newestDays + 1) * 864e5) why = "no new report since " + f.newest;
       else if (f.behind && f.behind.n > 0) why = f.behind.n + " of " + f.behind.of + " countries behind (" + f.behind.list.join(", ") + (f.behind.n > f.behind.list.length ? ", …" : "") + ")";
       /* one region of a job that counts by region sits at 0 (health_lib regionZeros, zeroWhy) */
       else if (f.zero && f.zero.length) why = f.zero.slice(0, 3).map(function (x) { return x.name + " at 0 for " + x.days + " days (last above 0 on " + x.last + ")"; }).join(", ") + (f.zero.length > 3 ? " and " + (f.zero.length - 3) + " more" : "");

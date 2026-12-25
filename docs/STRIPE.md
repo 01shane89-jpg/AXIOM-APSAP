@@ -13,10 +13,11 @@ Early access (every signed-in account on Full) ends with `OSAP_EARLY_ACCESS=off`
 |---|---|
 | `STRIPE_SECRET_KEY` | `sk_test_…` (sandbox) or `sk_live_…` (live). Secret: paste straight into Netlify. |
 | `STRIPE_WEBHOOK_SECRET` | `whsec_…` from the webhook endpoint below. Secret. |
-| `STRIPE_PRICE_MID` | `monthly_price_id,yearly_price_id` (the first opens checkout) |
+| `STRIPE_PRICE_MID` | `monthly_price_id,yearly_price_id` (the plan card offers Yearly, then Monthly; a yearly button shows only when a second price is set) |
 | `STRIPE_PRICE_FULL` | `monthly_price_id,yearly_price_id` |
 | `STRIPE_MANAGED` | `on` |
 | `STRIPE_TEAMS` | leave unset; `off` closes team checkout without touching Mid and Full |
+| `STRIPE_CHECKOUT` | leave unset (selling). `off` stops every new purchase: Mid, Full, a move from Mid to Full, and a team's checkout are refused before Stripe is called, and the plans say they are not open right now. People who already pay are not affected: the webhook, Manage or cancel plan, refunds and team seat changes keep working. Netlify applies a changed value on the next deploy (Deploys > Trigger deploy) |
 | `STRIPE_TOS` | leave unset; `on` adds Stripe's own "I agree to the Terms of Service" box to every checkout, as a second record. First set the Terms URL in the Stripe Dashboard (Settings > Public details), or Stripe refuses the checkout |
 
 Sandbox keys go in the **Deploy Previews** context only, so the live site never offers a test checkout. Live keys go in
@@ -58,10 +59,48 @@ Its signing secret is `STRIPE_WEBHOOK_SECRET`.
 
 Nothing to set up in the Stripe catalog: the function (`netlify/functions/osap-teams.mjs`) writes each line's price into the
 Checkout Session from `tools/tiers.mjs` (Team US$39 a seat a month or US$390 a year, 3 seats at least; Organization
-US$12,000 a year for 25 seats plus US$400 a seat; pilot US$2,500 once), with tax code `txcd_10103000`. The launch offer and
+US$12,000 a year for 25 seats plus US$400 a seat; pilot US$2,500 once), with tax code `txcd_10103001` (SaaS,
+business use: teams buy for their company; from 2026-12-17, before that the personal-use code). The personal plans keep
+`txcd_10103000`. Both codes are eligible for Managed Payments; the split changes the US sales tax Stripe works out. The launch offer and
 the pilot credit are one-use coupons made at checkout. The subscription's metadata (`osap_team`, `osap_plan`, `osap_seats`)
 tells the webhook which team paid; seat changes from the team page update the subscription (prorated, invoiced at once).
 Customers manage cards, receipts and canceling at the customer portal link in Settings > Plan.
+
+## Claim Trail Reports (research for hire): Stripe Invoicing, not Managed Payments
+
+A Claim Trail Report is research a person writes for one client, so Stripe treats it as a professional service. Managed
+Payments covers only fully automated digital products and excludes professional services
+(docs.stripe.com/payments/managed-payments/eligibility), so reports are **never** sold through the OSAP checkout or with
+`managed_payments` on. Axiom is the seller of record for them and handles any tax itself (ask the CPA before the first sale;
+Washington B&O applies to service income).
+
+From 2026-12-17 the buyer asks from OSAP (Settings > Commission a report, or `?report=request`; assets/osap-commission.js)
+and the invoice is made by the server (tools/report_requests.mjs, netlify/functions/osap-report-requests.mjs):
+
+1. The buyer, signed in with a confirmed email, sends one claim, up to 5 questions (PIRs) with the decision each supports,
+   area, period, deadline and use, and ticks the limits and the report terms (`REPORT_TERMS_VERSION`). Nothing is charged.
+2. The owner reviews it in the same window: ask for more, decline, or accept with a written scope. Every step is a decision
+   record (actor, from, to, reason, version, time) and the owner's note is shown to the buyer. Accepting is refused past the
+   weekly cap (`OSAP_REPORTS_WEEK`, default 1, owner 2026-12-15).
+3. Accepting makes a Stripe invoice on the standard API (no Managed Payments version header): customer by email (made if
+   none), `collection_method=send_invoice`, `days_until_due` = `OSAP_REPORTS_DAYS_DUE` (default 7), one line of US$1,200
+   (update US$350) with tax code `txcd_20030000`, card + ACH, metadata `axiom_report=<request id>`, `axiom_line`. It is
+   finalized and sent; the buyer pays on Stripe's hosted invoice page, linked from their request. Every call has an
+   idempotency key from the request id, and the record changes only with its etag, so two presses make one invoice. Only
+   ids and amounts go to Stripe, never the claim or the PIR text.
+4. `invoice.paid` (add it to the webhook endpoint's events) moves the request to paid, once per invoice. Work starts then;
+   delivery is 3 business days. The owner marks it delivered. Cancel voids an open invoice; a paid one is refunded by hand.
+5. Fee credit toward OSAP Team or Organization (within 60 days): a one-use coupon for the amount paid, applied by hand on that
+   team's first checkout, until the team page takes a credit code.
+
+No Stripe products are needed for this (the line is an amount with a tax code). Settings > Billing > Invoices: card and ACH
+Direct Debit on, footer "Axiom Intelligence Systems L.L.C., Washington".
+
+**The ethics hold.** Buyers are refused (503) until `OSAP_REPORTS=on`. While held, only the owner can send a request (marked
+test), and accepting is refused unless the Stripe key is a test key, so no live invoice can go out. Before switching it on:
+the written ethics reply covers paid reports, the attorney-reviewed report terms are published at `terms.html#reports` (the
+tick links there), and `invoice.paid` is on the webhook.
+
 
 ## A team seat replaces a personal plan
 

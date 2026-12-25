@@ -1,5 +1,5 @@
 /* AXIOM OSAP · Identity tricks: aircraft and ships whose ID or position does not add up (Map overlays > MASINT > "Identity tricks
-   (spoofing)"). Rules "idtrick-v1" in tools/idtricks_lib.mjs (Shane 16 Dec 2026, idea 2 of 7: "Spoofing is the more common way
+   (spoofing)"). Rules "idtrick-v1" in tools/idtricks_lib.mjs (owner 16 Dec 2026, idea 2 of 7: "Spoofing is the more common way
    to hide now").
    - Data: ids.json on the live-air branch (tools/refresh_air.mjs, every sweep) and on the live-ais branch
      (tools/refresh_darkships.mjs, every sweep), both sealed for the owner and read through /locked/live-air/ids.json and

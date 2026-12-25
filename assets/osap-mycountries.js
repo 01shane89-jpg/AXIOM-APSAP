@@ -1,4 +1,4 @@
-/* AXIOM OSAP: first-run setup, My countries and "new since you last looked" (Shane 2026-10-19).
+/* AXIOM OSAP: first-run setup, My countries and "new since you last looked" (owner 2026-10-19).
    - First-run setup: the first time OSAP opens on a device (no OSAP setting of any kind in localStorage yet) a short sheet
      asks for up to 5 countries (search as you type over the app's own country list) and how the person uses OSAP: Analyst,
      Team in country or Traveller. Skip or Done, it never shows again; Settings > "My countries and setup" opens it again.

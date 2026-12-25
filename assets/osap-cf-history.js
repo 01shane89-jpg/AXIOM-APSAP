@@ -5,13 +5,13 @@
    history/<id>.<years>.js (the events), written weekly by tools/refresh_conflict_history.mjs from the UCDP GED yearly release
    plus the provisional candidate events after it. Nothing is loaded until the layer is switched on; then the year files shown
    load one by one and the map fills in as each arrives.
-   A small red dot per event (Shane 2026-10-20), over a heat map (assets/osap-heat.js) of where events cluster, drawn from each
+   A small red dot per event (owner 2026-10-20), over a heat map (assets/osap-heat.js) of where events cluster, drawn from each
    event's own position (the heat map follows "Heat map when zoomed out" in Layers). The span starts as the page's reporting
    period and follows it; any other span can be picked: all years, the past 12 months, whole years on the sliders, or any From
    and To date. Deaths are UCDP's reported
    estimates (low, best, high), not counts. Each event's SHA-256 fingerprint is computed from its UCDP record when opened.
    Hooks into assets/osap-conflicts.js through window.OSAP_CF_HOOKS (render, clear).
-   The same view for every country (Shane 2026-10-20): data/live/conflicts/history/cc/<cc>.js, every event UCDP placed inside
+   The same view for every country (owner 2026-10-20): data/live/conflicts/history/cc/<cc>.js, every event UCDP placed inside
    the country since 1989, opened from Data sets > Conflict and security > History of violence (window.OSAP_DS_EXTRA, drawn by
    index.html's Data sets list): the tick puts it on the map, the name opens its window (split view, W.OSAP_SPLIT). One
    renderer, two copies (make()): the conflict tab's in #cfh, the country's in #vh. */
@@ -101,7 +101,7 @@
     // a pan that stays inside what was drawn (a pop-up nudging the map, say) needs no redraw: redrawing would close the pop-up;
     // the heat map follows the map by itself, so it is redrawn here only when the view switches between heat and pins
     var drawn = null, hl = null, redrawT = null;
-    /* Shane 2026-10-20: small red dots, one per event, with a heat map under them showing where violence clusters. The heat
+    /* owner 2026-10-20: small red dots, one per event, with a heat map under them showing where violence clusters. The heat
        map follows the Layers setting "Heat map when zoomed out"; the dots are always drawn (the deadliest MAXPINS in view). */
     function heatOn() { return !!(W.OSAP_HEAT && W.OSAP_HEAT.on()); }
     function mode() { return heatOn() ? "both" : "pins"; }
@@ -388,7 +388,7 @@
     }
     function selectAll() { var x = idx(); sel.a = String(x.start).slice(0, 10); sel.b = today(); sel.m = "all"; }
     /* the span starts as the page's reporting period (24 h shows the past 24 hours, All shows every year) and follows it when it
-       changes, until the analyst picks another span here (Shane 2026-10-20: 24 h is meant to be the last 24 hours) */
+       changes, until the analyst picks another span here (owner 2026-10-20: 24 h is meant to be the last 24 hours) */
     var follow = true;
     function selectDefault() { var hs = headerSpan(); if (hs) { sel.a = hs.a; sel.b = hs.b; sel.m = "period"; } else selectAll(); }
     function select(m) {
@@ -506,7 +506,7 @@
   var VH = make({ root: "vh", key: "osap-vh", lg: "vh", pane: "vhpane", more: true,
     home: function () { return null; },
     /* a conflict tab draws its own history when its panel's History of violence is ticked; this one waits underneath
-       until then. Ticked in Data sets with the tab's own switch off, it draws on the tab too (Shane 2026-10-27: Haiti gang war,
+       until then. Ticked in Data sets with the tab's own switch off, it draws on the tab too (owner 2026-10-27: Haiti gang war,
        History of violence ticked in Data sets, nothing on the map) */
     live: function (cid) { return cid === "cc/" + cc() && !(D.documentElement.hasAttribute("data-cf") && CF.isOn() && CF.id()); },
     intro: function (x) { return "Every event UCDP placed in " + esc(x.name) + " (inside the country’s outline as this map draws it), from " + day(x.start) + ", when UCDP’s records begin, to " + day(x.last || x.asof) + "."; },

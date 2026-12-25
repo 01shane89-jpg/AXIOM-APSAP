@@ -12,7 +12,7 @@ let fails = 0;
 function ok(c, m, x) { console.log((c ? "PASS " : "FAIL ") + m + (x === undefined ? "" : " " + JSON.stringify(x))); if (!c) fails++; }
 const store = memoryStore();
 const OWNER = { id: "u-owner", email: "owner@example.test", confirmed_at: "2026-01-01", app_metadata: { roles: ["owner"] } };
-const GEOINT = { id: "u-cenia", email: "analyst@example.test", confirmed_at: "2026-01-01", app_metadata: { roles: ["full"] }, user_metadata: { locked: ["satplanes"], groups: ["geoint"] } };
+const GEOINT = { id: "u-analyst", email: "analyst@example.test", confirmed_at: "2026-01-01", app_metadata: { roles: ["full"] }, user_metadata: { locked: ["satplanes"], groups: ["geoint"] } };
 let who = OWNER; useWho(async () => who); useStore(() => store, "");
 const call = async (method, body, q = "") => { const r = await fn(new Request("https://osap.test/api/osap-planeref" + q, { method, body: body ? JSON.stringify(body) : undefined, headers: { authorization: "Bearer x" } })); return { status: r.status, j: await r.json() }; };
 const ROW = { by: "panel", sensor: "sentinel-2c", item: "S2C_50QPL_20261009_0_L2A", t: "2026-10-09T02:51:26.836Z", lat: 23.1441, lon: 118.8591, rules: "s2planes-g2",

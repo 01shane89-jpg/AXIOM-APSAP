@@ -1,4 +1,4 @@
-// Headless check of the standalone hospital assessment (assets/osap-medplan.js, W.OSAP_MEDPLAN.hospital; Shane 2026-10-29
+// Headless check of the standalone hospital assessment (assets/osap-medplan.js, W.OSAP_MEDPLAN.hospital; owner 2026-10-29
 // "i want stand alone"): one hospital's assessment with no medical plan built. The same fixed test data as
 // tests/medplan_smoke.mjs answers OpenStreetMap, OSRM, Wikidata and Open-Meteo, so the check is the same every run.
 // Checks: a hospital's map-popup button opens its assessment straight away with every section, the sourced trauma level kept
@@ -64,10 +64,10 @@ const OSMX = { elements: [
    an international airport and the U.S. Embassy */
 const SOF = { asof: "2026-09-27", hospitals: [
   { id: "sof:th:hospital:sourced-trauma", name: "Sourced Trauma Centre", city: "Testburi", address: "1 Trauma Way", emergency_24h: null, trauma_level: "Level 2 trauma centre (test)", lat: 13.80, lon: 100.56, src: "https://example.org/trauma", srcname: "Test ministry list" },
-  /* Shane 2026-10-02: only hospitals with a documented trauma level can be picked, so the test country documents three */
+  /* owner 2026-10-02: only hospitals with a documented trauma level can be picked, so the test country documents three */
   { id: "sof:th:hospital:trauma-test", name: "Trauma Test Hospital", city: "Testburi", address: "", emergency_24h: null, trauma_level: "Level 1 trauma centre (test)", lat: 13.70, lon: 100.40, src: "https://example.org/tt", srcname: "Test registry" },
   { id: "sof:th:hospital:far-north", name: "Far North Hospital", city: "Testburi", address: "", emergency_24h: null, trauma_level: "Level 4 trauma centre (test)", lat: 13.80, lon: 100.50, src: "https://example.org/fn", srcname: "Test registry" },
-  /* Shane 2026-10-03: beyond the search radius, a hospital whose own website documents burn, neuro and critical care; the
+  /* owner 2026-10-03: beyond the search radius, a hospital whose own website documents burn, neuro and critical care; the
      wider search finds it when nothing nearer has those documented */
   { id: "sof:th:hospital:distant", name: "Distant Burn Centre", city: "Farburi", address: "", emergency_24h: null, trauma_level: null, lat: 12.60, lon: 100.90, src: "https://en.wikipedia.org/wiki/Test", srcname: "English Wikipedia",
     caps: Object.fromEntries(["ed.24_7", "dx.ct", "cc.icu", "cc.ventilator", "surg.neuro", "spec.burn", "surg.plastic"].map((k) => [k, { src: "https://distant.example.org/" + k, srcname: "Distant Burn Centre website", quote: "Test statement for " + k, asof: "2026-10-03" }])) },

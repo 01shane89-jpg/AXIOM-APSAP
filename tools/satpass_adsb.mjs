@@ -1,4 +1,4 @@
-// Broadcast history around satellite passes over the watch areas (locked "satplanes", the Check this pass panel; Shane 16 Dec 2026).
+// Broadcast history around satellite passes over the watch areas (locked "satplanes", the Check this pass panel; owner 16 Dec 2026).
 //   node tools/satpass_adsb.mjs <prev dir> <out dir>
 // Lists the Sentinel-2 (Element 84 Earth Search) and Landsat 8/9 (Microsoft Planetary Computer) passes over each watch area,
 // groups the scenes of one pass, and for every pass without broadcasts yet cuts that day's adsb.lol history (globe_history,

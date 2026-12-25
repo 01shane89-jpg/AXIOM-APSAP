@@ -117,5 +117,54 @@ ok(bad.clips.length === 1 && bad.products.length === 0, "the store drops unknown
 ok(C.normStore({ schema: "other" }).clips.length === 0, "a foreign store is not read");
 ok(C.safeUrl("javascript:alert(1)") === "" && C.safeUrl("https://a.b/c") === "https://a.b/c", "only http(s) links survive");
 
+// ---------- data set SITREP ("Make sitrep" on a data set tab, owner 2026-12-23) ----------
+{
+  const T = Date.UTC(2026, 11, 23, 5, 0), src = (id, name) => ({ id, name });
+  const recs = [
+    { layer: "scam", type: "event", title: "Shwe Kokko: new sites", ts: "2026-09-18", place: "Shwe Kokko", lat: 16.85, lon: 98.51, prec: "approx", src: src("irr", "The Irrawaddy"), url: "https://irr.example/1", recorded: "2026-09-26" },
+    { layer: "scam", type: "claim", title: "Ministry says sites cleared", ts: "2026-08-02", lat: 1, lon: 1, prec: "none", src: src("min", "Ministry"), url: "https://min.example/2" },
+    { layer: "scam", type: "report", lf: true, title: "Police raid scam house in Prachin Buri", orig: "ตำรวจ", ts: "2026-12-22T06:13", place: "Prachin Buri", lat: 14.05, lon: 101.37, prec: "approx", src: src("lf-a", "Outlet A"), url: "https://a.example/raid" },
+    { layer: "infra", type: "observation", rfi: true, rfiId: "9", kind: "rfi", title: "New possible radar emitter near grid X", ts: "2026-12-22T06:13", lat: 14, lon: 101, prec: "approx", src: src("rfi", "Sentinel-1") },
+    { layer: "presence", type: "report", title: "Port project", ts: "2026-12-22", src: src("p", "P") },
+    { sof: true, title: "A map marker", src: src("m", "M") },
+  ];
+  const pool = [
+    ["th", "2026-12-23T02:20", "Government says no data leaked after transport system crash", "รัฐบาล", "Outlet B", "https://b.example/1", "", "m", "", "scam"],
+    ["th", "2026-12-22T06:13", "Police raid scam house in Prachin Buri", "", "Outlet A", "https://a.example/raid", "", "", "", "scam"],
+    ["th", "2026-12-21T10:00", "Myanmar court jails 18 Thais over online scam", "", "Outlet C (via Bing News search)", "https://c.example/1", "", "s", "", "scam"],
+    ["th", "2026-12-21T09:00", "Court in Myanmar jails 18 Thais for online scams", "", "Outlet D", "https://d.example/1", "", "g", "", "scam"],
+    ["th", "2026-12-20T09:00", "Bad link scam", "", "Outlet E", "javascript:alert(1)", "", "", "", "scam"],
+  ];
+  const mk = () => C.makeDs({ view: "scam", name: "Scam centers", cc: "th", ccName: "Thailand", period: "last 7 days", box: [5, 97, 21, 106], cover: { read: 7, want: 7, from: "2026-12-17", to: "2026-12-23" }, recs, pool,
+    past: [{ layer: "scam", type: "event", title: "Older raid", ts: "2026-07-01", src: src("x", "X"), url: "https://x.example" }, { layer: "scam", rfi: true, title: "radar", ts: "2026-07-01", src: src("rfi", "S") }] }, T);
+  const ds = mk(), R = ds.items.filter((x) => x.id[0] === "R"), H = ds.items.filter((x) => x.id[0] === "H");
+  ok(!/radar|Port project|map marker/i.test(JSON.stringify(ds)) && ds.found.locked === 3, "owner-only records (radar emitters, the presence tabs) and map markers never enter a sitrep");
+  ok(["rfi", "locked", "rfiId"].every((k) => C.dsOwnerOnly({ title: "x", [k]: 1 })) && C.dsOwnerOnly({ title: "x", url: "https://s/locked/live-rfi/a.json" }) && !C.dsOwnerOnly(recs[0]), "the owner-only rule");
+  ok(R.length === 3 && ds.found.recs === 2 && R.every((x) => !/Prachin/.test(x.t)), "a headline sorted in automatically is not a researched record");
+  ok(H.length === 5 && H.filter((x) => /Prachin/.test(x.t)).length === 1, "the layer's copy and the pool's copy of one headline are one item");
+  ok(H.find((x) => /Prachin/.test(x.t)).la === 14.05 && H.find((x) => /Prachin/.test(x.t)).mt, "the one kept has the position and the machine-translation mark");
+  ok(R.find((x) => /Ministry/.test(x.t)).la === null, "prec none is never drawn, whatever coordinates a record carries");
+  const old = R.find((x) => x.past); ok(old && old.on === 0 && C.dsCounts(ds, T).recs === 2, "records dated before the period are offered but not ticked");
+  ok(H.find((x) => /Outlet D/.test(x.src)).g === H.find((x) => /Outlet C/.test(x.src)).id && C.dsLines(ds).news.some((l) => l.all.length === 2), "two outlets' headlines on one story print as one line with both links");
+  ok(H.find((x) => x.src === "Outlet E").url === "", "a link that is not http(s) is dropped");
+  ok(ds.order[0] !== "H1" && H[0].id === "H1", "stories with the tab's own words are ticked before the plain newest");
+  const st2 = C.emptyStore(), p = C.newProduct(st2, "dataset", { title: "Scam centers, Thailand" }, T); p.ds = ds;
+  const au = C.dsAutoText(ds, T); p.blocks.bluf.text = au.bluf; p.blocks.bluf.auto = true; p.blocks.gaps.text = au.gaps; ds.cap = au.cap;
+  ok(p.no === "OSAP-DS-20261223-01" && p.kjs.length === 0, "numbered OSAP-DS, with no key judgments");
+  const ids = (now = T) => C.qc(p, {}, now).map((x) => x.sev[0] + x.id);
+  ok(!ids().some((x) => x[0] === "b"), "a fresh draft has nothing that blocks export: " + ids().join(","));
+  ok(ids().includes("wA12") && ids().includes("wT1") && ids().includes("wC3"), "it warns: automatic wording, unchecked translation, old records");
+  ok(/96 days ago/.test(au.bluf) && !/likely|assess|confidence/i.test(au.bluf + au.gaps), "the draft wording states the age and makes no judgment");
+  p.blocks.bluf.text = "Scam raids will likely rise [H1]."; ok(ids().includes("wI1"), "a likelihood word is flagged: information only");
+  p.blocks.bluf.text = "An outlet said “raids are likely” [" + ds.order[0] + "]."; ok(!ids().includes("wI1"), "a quoted likelihood word is not");
+  const cited = ds.items.find((x) => x.id === ds.order[0]); cited.on = 0; ok(ids().includes("bS1"), "citing a line that was unticked blocks export"); cited.on = 2;
+  ds.cover = { read: 3, want: 7 }; ok(ids().includes("wC1"), "days of news that could not be read are flagged"); ds.cover = { read: 7, want: 7 };
+  const mt = ds.items.find((x) => x.mt && x.on === 2); mt.ok = true; ds.items.filter((x) => x.mt).forEach((x) => { x.ok = true; }); ok(!ids().includes("wT1"), "a checked translation is no longer flagged");
+  const d1 = C.releaseInput(p, {}); ds.pages = 2; ok(C.releaseInput(p, {}) === d1 && ids().includes("wL3"), "the page count warns but is not part of the content hash");
+  cited.t += "!"; ok(C.releaseInput(p, {}) !== d1, "changing a line changes the hash");
+  ds.items.forEach((x) => { x.on = 0; }); p.blocks.bluf.text = "x"; ok(ids().includes("bP1") && C.release(p, {}, { ackWarnings: true }, T).error === "blocked", "nothing ticked: no export");
+  ok(C.normStore({ schema: "osap-rb/1", clips: [], products: [{ id: "a", tpl: "dataset" }, { id: "b", tpl: "dataset", ds: { items: [] } }] }).products.length === 1, "a damaged data set draft is dropped from the store");
+}
+
 console.log(fails ? fails + " FAILED" : "all passed");
 process.exit(fails ? 1 : 0);

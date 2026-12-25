@@ -1,4 +1,4 @@
-/* AXIOM OSAP: report builder core (Shane 2026-11-18, thread "Design the OSAP report builder": "The formatting and
+/* AXIOM OSAP: report builder core (owner 2026-11-18, thread "Design the OSAP report builder": "The formatting and
    quality/completeness needs to be unmatched. Including product rules like north seeking arrow, map scale, legend, source
    referencing per item"). Pure functions, no page access, so the same rules run in the browser and in tests/rb_core.test.mjs.
    What lives here:
@@ -55,7 +55,10 @@
   var TEMPLATES = {
     sitrep: { name: "SITREP", long: "Situation report", code: "SR",
       sections: [["bluf", "Bottom line up front"], ["situation", "Situation"], ["kj", "Key judgments"], ["figs", "Maps and figures"],
-        ["stats", "Data statistics"], ["gaps", "Intelligence gaps"], ["outlook", "Outlook and indicators to watch"], ["sources", "Sources"]] }
+        ["stats", "Data statistics"], ["gaps", "Intelligence gaps"], ["outlook", "Outlook and indicators to watch"], ["sources", "Sources"]] },
+    /* one page made from a data set tab (assets/osap-dssit.js). Information only: no judgments, likelihood or outlook */
+    dataset: { name: "Data set SITREP", long: "Open-source situation report", code: "DS",
+      sections: [["bluf", "Bottom line up front"], ["map", "Map"], ["built", "What this is built from"], ["rec", "From the researched records"], ["gaps", "Gaps"], ["news", "Headlines"]] }
   };
   var LIMITS = { bluf: 700, situation: 6000, block: 4000, kj: 600, title: 140, kjs: 12, figs: 12, sources: 60, crowded: 120, staleH: 24, snipItems: 300 };
 
@@ -88,7 +91,7 @@
     if (!Array.isArray(s.clips)) s.clips = [];
     if (!Array.isArray(s.products)) s.products = [];
     s.clips = s.clips.filter(function (c) { return c && typeof c.id === "string" && (c.kind === "snip" || c.kind === "source"); });
-    s.products = s.products.filter(function (p) { return p && typeof p.id === "string" && TEMPLATES[p.tpl]; });
+    s.products = s.products.filter(function (p) { return p && typeof p.id === "string" && TEMPLATES[p.tpl] && (p.tpl !== "dataset" || (p.ds && Array.isArray(p.ds.items))); });
     return s;
   }
 
@@ -168,7 +171,7 @@
     return out;
   }
 
-  /* ---------- data statistics: fixed counts over everything the product cites from (Shane 2026-11-18: "having data
+  /* ---------- data statistics: fixed counts over everything the product cites from (owner 2026-11-18: "having data
      statistics is always good too"). Items shown on more than one figure count once (same SHA-256, else same link and title). */
   function stats(p, clipsById) {
     var seen = {}, rows = [];
@@ -194,8 +197,197 @@
       from: t0 || null, to: t1 || null, days: dayList, topShare: top, official: byType.official || 0, state: byType["state-media"] || 0, social: byType.social || 0 };
   }
 
+  /* ---------- data set SITREP: one page from one data set tab (owner 2026-12-23) ----------
+     p.ds holds references copied from the tab: R1..Rn are researched records, H1..Hn are headlines (the news pool's, and the
+     ones sorted into the layer automatically, which nobody has reviewed). The two are never counted together. A number belongs
+     to its item for good, so leaving another item out never changes what a citation points at.
+     on: 0 left out, 1 on the map only (researched records), 2 on the page as a line (and on the map where it has a position). */
+  var DS_LIM = { recs: 300, heads: 200, lines: 5, stories: 12, oldDays: 30 };
+  /* anything from an owner-only feature (tools/locked.mjs) stays out, whoever is signed in: a sitrep is made to be shared.
+     Radar emitter records join the ordinary record list on the owner's account, and the presence tabs are owner-only data. */
+  var DS_LOCKED_TABS = ["presence", "cnpresence", "rupresence", "irpresence"];
+  function ownerOnly(r) {
+    if (!r) return true;
+    var id = String((r.src && r.src.id) || "");
+    return !!(r.rfi || r.rfiId || r.locked || r.kind === "rfi" || id === "rfi" || DS_LOCKED_TABS.indexOf(r.layer) >= 0 || /(^|\/)locked\//.test(String(r.url || "")));
+  }
+  function timeOf(s) {
+    s = String(s || ""); var day = /^\d{4}-\d\d-\d\d$/.test(s);
+    var t = Date.parse(/^\d{4}-\d\d-\d\d[T ]\d\d:\d\d$/.test(s) ? s.replace(" ", "T") + "Z" : s);
+    return { ms: isFinite(t) ? t : null, day: day };
+  }
+  function dayTxt(ms) { var d = new Date(+ms), m = MON[d.getUTCMonth()]; return d.getUTCDate() + " " + m[0] + m.slice(1).toLowerCase() + " " + d.getUTCFullYear(); }
+  var STOP = {}; "about after again against amid around been before being could from have into more most near over said says than that their them then there these they this under were what when which while will with would".split(" ").forEach(function (w) { STOP[w] = 1; });
+  function tokens(s) {
+    var o = {}; String(s || "").toLowerCase().split(/[^a-z0-9\u00c0-\u024f]+/).forEach(function (w) { if ((w.length > 3 || /^\d{2,}$/.test(w)) && !STOP[w]) o[w.replace(/(ies|es|s)$/, "")] = 1; });
+    return Object.keys(o);
+  }
+  /* headlines that look like the same story: at least 3 words in common, making up 60% of the shorter one, within 5 days. Only a
+     layout aid: each headline keeps its own number, link and tick, and the analyst can split it off again */
+  function groupStories(heads) {
+    var leads = [];
+    heads.forEach(function (h) {
+      var tk = tokens(h.t), hit = null;
+      for (var i = 0; i < leads.length && !hit; i++) {
+        var L = leads[i], n = tk.filter(function (w) { return L.set[w]; }).length;
+        if (n >= 3 && n / Math.min(tk.length, L.n) >= 0.6 && Math.abs((h.pub || 0) - (L.pub || 0)) <= 5 * 864e5) hit = L;
+      }
+      if (hit) { h.g = hit.id; return; }
+      var set = {}; tk.forEach(function (w) { set[w] = 1; }); leads.push({ id: h.id, set: set, n: Math.max(1, tk.length), pub: h.pub });
+    });
+  }
+  function dsItem(id, o) {
+    var pos = o.lat != null && o.lon != null && isFinite(o.lat) && isFinite(o.lon) && o.prec !== "none";
+    return { id: id, g: "", on: 0, t: str(o.t, 300), t0: str(o.t, 300), o: str(o.o, 400), src: str(o.src, 120), url: safeUrl(o.url), pub: o.time.ms, day: o.time.day, st: str(o.st, 80),
+      la: pos ? +(+o.lat).toFixed(4) : null, lo: pos ? +(+o.lon).toFixed(4) : null, place: str(o.place, 80), kind: str(o.kind, 40), mt: !!o.mt, ok: false, fp: "" };
+  }
+  /* input: { view, name, cc, ccName, period, box:[s,w,n,e], cover:{read,want,failed}, recs: the tab's records, pool: rows of the
+     news pool [cc,date,title,orig,outlet,link,summary,flags] } */
+  function makeDs(input, now) {
+    var recs = [], heads = [], past = [], byKey = {}, collected = 0, skipped = 0, live = 0;
+    function headline(o) {
+      var u = safeUrl(o.url), had = (u && byKey["u" + u]) || byKey["t" + String(o.t).toLowerCase().trim() + "|" + o.src];
+      if (had) {   /* the pool's copy of a headline the layer holds already: keep one, with whatever either knows */
+        if (had.lat == null && o.lat != null) { had.lat = o.lat; had.lon = o.lon; had.prec = o.prec; had.place = o.place; }
+        if (!had.o && o.o) had.o = o.o; had.mt = had.mt || o.mt; if (o.st === "State media") had.st = o.st; return;
+      }
+      heads.push(o); if (u) byKey["u" + u] = o; byKey["t" + String(o.t).toLowerCase().trim() + "|" + o.src] = o;
+    }
+    (input.recs || []).forEach(function (r) {
+      if (!r || !r.title || r.sof) return;
+      if (ownerOnly(r)) { skipped++; return; }
+      var o = { t: r.title, o: r.orig || "", src: r.src ? r.src.name : "", url: r.url, time: timeOf(r.issued || r.ts), lat: r.lat, lon: r.lon, prec: r.prec, place: r.place || r.prov || "", kind: r.kind || "" };
+      if (r.lf || r.news || r.social) {
+        o.mt = !!r.orig; o.st = r.social ? "Social media, unverified" : r.type === "claim" ? "State media" : ""; headline(o); return;
+      }
+      if (r.live) live++;
+      o.st = r.live ? "Automatic feed" : r.type === "claim" ? "Claim, not confirmed" : r.type === "observation" ? "Instrument reading" : "";
+      var c = timeOf(r.recorded).ms; if (c && !r.live) collected = Math.max(collected, c);
+      recs.push(o);
+    });
+    /* researched records dated before the period: offered, never ticked for the analyst, since they are not on the screen */
+    (input.past || []).forEach(function (r) {
+      if (!r || !r.title || r.sof || r.lf || r.news || r.social || r.live) return;
+      if (ownerOnly(r)) { skipped++; return; }
+      var c = timeOf(r.recorded).ms; if (c) collected = Math.max(collected, c);
+      past.push({ t: r.title, o: r.orig || "", src: r.src ? r.src.name : "", url: r.url, time: timeOf(r.issued || r.ts), lat: r.lat, lon: r.lon, prec: r.prec, place: r.place || r.prov || "", kind: r.kind || "", past: true,
+        st: r.type === "claim" ? "Claim, not confirmed" : r.type === "observation" ? "Instrument reading" : "" });
+    });
+    (input.pool || []).forEach(function (r) {
+      var fl = String(r[7] || ""); if (!r[2]) return;
+      headline({ t: r[2], o: r[3] || "", src: r[4], url: r[5], time: timeOf(r[1]), lat: null, lon: null, prec: "none", place: "", kind: "", mt: fl.indexOf("m") >= 0, st: fl.indexOf("g") >= 0 ? "State media" : "" });
+    });
+    function newest(a, b) { return (b.time.ms || 0) - (a.time.ms || 0); }
+    recs.sort(newest); heads.sort(newest); past.sort(newest);
+    var nR = recs.length, nH = heads.length;
+    var R1 = recs.concat(past).slice(0, DS_LIM.recs).map(function (o, i) { var x = dsItem("R" + (i + 1), o); if (o.past) x.past = true; else x.on = i < DS_LIM.lines ? 2 : 1; return x; });
+    var H1 = heads.slice(0, DS_LIM.heads).map(function (o, i) { return dsItem("H" + (i + 1), o); });
+    groupStories(H1);
+    /* what starts ticked: stories whose headline uses a word of the tab's own name first, then the rest, newest first in each.
+       The tab's word list is wide on purpose ("fraud" files an exam scandal under Scam centers), so the plain newest are often off topic */
+    var own = tokens(input.name).filter(function (w) { return !/^(center|centre|public|live|news|data|report)$/.test(w); });
+    function fits(h) { var t = " " + h.t.toLowerCase(); return own.some(function (w) { return t.indexOf(w) >= 0; }); }
+    var leads = H1.filter(function (h) { return !h.g; }), order = leads.filter(fits).concat(leads.filter(function (h) { return !fits(h); })).slice(0, DS_LIM.stories).map(function (h) { return h.id; });
+    H1.forEach(function (h) { if (order.indexOf(h.g || h.id) >= 0) h.on = 2; });
+    var cv = input.cover || {};
+    return { v: 1, view: str(input.view, 40), name: str(input.name, 80), cc: str(input.cc, 8), ccName: str(input.ccName, 80), period: str(input.period, 80), made: now,
+      box: (input.box || []).length === 4 ? input.box.map(function (n) { return +(+n).toFixed(4); }) : null, frame: "items",
+      cover: { read: +cv.read || 0, want: +cv.want || 0, from: str(cv.from, 10), to: str(cv.to, 10), older: !!cv.older }, collected: collected || null, auto: live > 0, order: order, fit: true,
+      found: { recs: nR, heads: nH, past: past.length, locked: skipped }, markers: !!input.markers, cap: "", capAuto: true, pages: 1, items: R1.concat(H1) };
+  }
+  var DS_CITE = /\[([RH]\d{1,3}(?:\s*[,;]\s*[RH]\d{1,3})*)\]/g;
+  function dsCites(text) { var out = []; String(text || "").replace(DS_CITE, function (m, g) { g.split(/\s*[,;]\s*/).forEach(function (r) { out.push(r); }); return m; }); return out; }
+  /* the lines the page prints: researched records one by one, headlines grouped by story */
+  function dsLines(ds) {
+    var rec = [], news = [], by = {};
+    ds.items.forEach(function (it) {
+      if (it.on !== 2) return;
+      if (it.id[0] === "R") { rec.push({ head: it, all: [it] }); return; }
+      var k = it.g || it.id;
+      if (by[k]) by[k].all.push(it); else news.push(by[k] = { head: it, all: [it] });
+    });
+    return { rec: rec, news: news };
+  }
+  /* map letters: one per place a printed headline names */
+  function dsLetters(ds) {
+    var out = [], by = {};
+    dsLines(ds).news.forEach(function (l) {
+      var at = l.all.filter(function (x) { return x.la != null; })[0]; if (!at) return;
+      var k = at.la.toFixed(2) + "," + at.lo.toFixed(2);
+      if (!by[k]) { if (out.length >= 26) return; by[k] = { L: String.fromCharCode(65 + out.length), la: at.la, lo: at.lo, place: at.place, line: l, ids: [] }; out.push(by[k]); }
+      by[k].ids.push(l.head.id);
+    });
+    return out;
+  }
+  function dsCounts(ds, asOf) {
+    var R = ds.items.filter(function (x) { return x.id[0] === "R"; }), H = ds.items.filter(function (x) { return x.id[0] === "H"; });
+    function max(l) { return l.reduce(function (m, x) { return Math.max(m, x.pub || 0); }, 0) || null; }
+    var on = function (x) { return x.on > 0; }, r = R.filter(on), h = H.filter(on), nr = max(r), nh = max(h);
+    return { recs: r.length, recsAll: Math.max(ds.found.recs + (ds.found.past || 0), R.length), past: r.filter(function (x) { return x.past; }).length, heads: h.length, headsAll: Math.max(ds.found.heads, H.length), newRec: nr, newHead: nh,
+      recDays: nr ? Math.max(0, Math.floor((asOf - nr) / 864e5)) : null, headH: nh ? Math.max(0, Math.floor((asOf - nh) / 36e5)) : null,
+      recMapped: r.filter(function (x) { return x.la != null; }).length, headUnplaced: dsLines(ds).news.filter(function (l) { return !l.all.some(function (x) { return x.la != null; }); }).length, stories: dsLines(ds).news.length };
+  }
+  /* a tab that also takes live feeds (quakes, warnings) holds records nobody researched: they are then just called records */
+  function dsWord(ds) { return ds.auto ? "record" : "researched record"; }
+  function pl(n, w) { return n + " " + w + (n === 1 ? "" : "s"); }
+  /* the draft wording, by fixed rules, from counts and the newest headline only. It is replaced as items are ticked until the
+     analyst types in the box */
+  function dsAutoText(ds, asOf) {
+    var c = dsCounts(ds, asOf), L = dsLines(ds).news[0], b = [], g = [];
+    if (L) b.push("Newest headline on this page: \u201c" + L.head.t.replace(/^["\u201c\u201d\s]+|["\u201c\u201d.\s]+$/g, "") + "\u201d (" + dsOutlet(L.head.src) + ") [" + L.head.id + "].");
+    if (c.heads) b.push("This page carries " + pl(c.heads, "headline") + " on " + ds.name.toLowerCase() + " filed under " + ds.ccName + ", as each outlet reports them; none is verified here.");
+    if (c.recs) b.push("It also draws on " + pl(c.recs, dsWord(ds)) + (c.past ? ", " + (c.past === c.recs ? "all" : c.past) + " dated before this period" : "") + ", the newest dated " + (c.newRec ? dayTxt(c.newRec) : "not stated") + (c.recDays > DS_LIM.oldDays ? ", " + c.recDays + " days ago, so it shows what was reported then, not what is happening now." : "."));
+    if (c.heads) g.push("No headline here is independently confirmed in this report.");
+    if (c.recs && c.recDays > DS_LIM.oldDays) g.push("What has changed at the places in the records since " + dayTxt(c.newRec) + " is not known from these records.");
+    if (c.headUnplaced) g.push((c.headUnplaced === c.stories ? "None of the stories below names" : c.headUnplaced + " of the " + c.stories + " stories below do not name") + " a place that could be mapped.");
+    if (c.heads) g.push("Reporting filed only under another country is not counted.");
+    var m = [];
+    if (c.recMapped) m.push("Yellow circles are " + dsWord(ds) + "s; the number is how many records, not sites. " + c.recMapped + " of " + c.recs + " have a position.");
+    if (dsLetters(ds).length) m.push("Blue squares are places this page\u2019s headlines name, not confirmed locations.");
+    if (!m.length) m.push("Nothing on this page has a position to show.");
+    return { bluf: b.join(" "), gaps: g.join("\n"), cap: m.join(" ") };
+  }
+  function dsOutlet(s) { return String(s || "").replace(/\s*\((?:via|from) [^)]*\)\s*$/i, "").replace(/ on MSN$/, "").trim() || "Outlet not stated"; }
+  /* the check for a data set SITREP: information only */
+  var JUDGE = /\b(we (?:assess|judge|believe)|assess(?:es|ed|ment)?|(?:low|moderate|high) confidence|key judg)/i;
+  function qcDataset(p, now) {
+    var out = [], ds = p.ds || { items: [], cover: {}, found: {} }, b = p.blocks || {}, by = {}, lines = dsLines(ds), c = dsCounts(ds, p.asOf);
+    function add(sev, id, where, msg) { out.push({ sev: sev, id: id, where: where, msg: msg }); }
+    function t(k) { return String((b[k] && b[k].text) || "").trim(); }
+    ds.items.forEach(function (x) { by[x.id] = x; });
+    if (!String(p.title || "").trim()) add("block", "H1", "Header", "Give the page a title.");
+    if (!/^OSAP-[A-Z]{2}-\d{8}-\d{2,}$/.test(p.no || "")) add("block", "H2", "Header", "The product number is missing or malformed.");
+    if (!isFinite(p.asOf) || !p.asOf) add("block", "H3", "Header", "Set the as-of time.");
+    else if (p.asOf > now + 5 * 60e3) add("block", "H3", "Header", "The as-of time is in the future.");
+    if (!lines.rec.length && !lines.news.length) add("block", "P1", "Reports", "Tick at least one report to print.");
+    if (!t("bluf")) add("block", "A1", "BLUF", "Write the bottom line: what was reported, by whom.");
+    else {
+      if (b.bluf.auto) add("warn", "A12", "BLUF", "This is still the automatic wording. Say what was reported in your own words, or keep it.");
+      if (t("bluf").length > LIMITS.bluf) add("warn", "A2", "BLUF", "The BLUF runs " + t("bluf").length + " characters; keep it under " + LIMITS.bluf + ".");
+      if (!dsCites(t("bluf")).length) add("warn", "A3", "BLUF", "The BLUF cites nothing. Add a number from the list, such as [H1].");
+    }
+    if (!t("gaps")) add("warn", "A8", "Gaps", "Say what is not known.");
+    [["bluf", "BLUF"], ["gaps", "Gaps"]].forEach(function (k) {
+      dsCites(t(k[0])).forEach(function (r) { if (!by[r] || by[r].on !== 2) add("block", "S1", k[1], "[" + r + "] is not on the page. Tick it, or take the number out."); });
+    });
+    if (Object.keys(b).some(function (k) { return b[k] && b[k].origin === "ai" && !b[k].approved && t(k); })) add("block", "A11", "Text", "AI-drafted text not yet approved by the analyst.");
+    /* information only: open-source situation reports carry no judgments (owner 2026-11-30) */
+    var typed = [["BLUF", t("bluf")], ["Gaps", t("gaps")], ["Map caption", ds.capAuto ? "" : ds.cap]].concat(ds.items.filter(function (x) { return x.on === 2 && x.t !== x.t0; }).map(function (x) { return [x.id, x.t]; }));
+    typed.forEach(function (x) { var quoted = String(x[1] || "").replace(/\u201c[^\u201d]*\u201d|"[^"]*"/g, ""), m = quoted.match(LIK_WORDS) || quoted.match(JUDGE); if (m) add("warn", "I1", x[0], "\u201c" + m[0] + "\u201d reads as a judgment. This page is information only: say who reported it."); });
+    var cv = ds.cover || {};
+    if (cv.want && cv.read < cv.want) add("warn", "C1", "Coverage", "Only " + cv.read + " of " + cv.want + " days of news in this period could be read. The page says so.");
+    if (cv.older) add("warn", "C2", "Coverage", "The period starts before the oldest day of news OSAP keeps, so older headlines are missing. The page says so.");
+    if (c.recs && c.recDays > DS_LIM.oldDays) add("warn", "C3", "Records", "The newest one is " + c.recDays + " days old. The page prints that age.");
+    var mt = ds.items.filter(function (x) { return x.on === 2 && x.mt && !x.ok && x.t === x.t0; });
+    if (mt.length) add("warn", "T1", "Translations", pl(mt.length, "machine-translated line") + " not checked against the original (" + mt.slice(0, 6).map(function (x) { return x.id; }).join(", ") + (mt.length > 6 ? "\u2026" : "") + "). The page marks " + (mt.length === 1 ? "it" : "them") + ".");
+    ds.items.forEach(function (x) { if (x.on !== 2) return; if (!String(x.t || "").trim()) add("block", "S2", x.id, "The line is empty."); if (!x.url) add("warn", "S3", x.id, "No link to the source."); });
+    if (ds.pages > 1) add("warn", "L3", "Length", "This runs to " + ds.pages + " pages. Leave some lines out to keep it to one.");
+    return out;
+  }
+
   /* ---------- the product QC check ---------- */
   function qc(p, clipsById, now) {
+    if (p.tpl === "dataset") return qcDataset(p, now);
     var out = [], T = TEMPLATES[p.tpl] || TEMPLATES.sitrep, refs = refMap(p, clipsById), used = {};
     function add(sev, id, where, msg) { out.push({ sev: sev, id: id, where: where, msg: msg }); }
     function trim(s) { return String(s || "").trim(); }
@@ -308,6 +500,8 @@
     var o = { tpl: p.tpl, no: p.no, title: p.title, handling: p.handling, aoi: p.aoi, author: p.author, asOf: p.asOf,
       blocks: p.blocks, kjs: p.kjs, srcs: p.srcs,
       figs: (p.figs || []).map(function (f) { var c = clipsById[f.clip]; return { caption: f.caption || (c && c.caption) || "", grid: f.grid === "mgrs" ? "mgrs" : "ll", snip: c ? c.digest || snipDigestInput(c) : "" }; }) };
+    /* the page count is a layout reading, not content */
+    if (p.ds) { o.ds = {}; Object.keys(p.ds).forEach(function (k) { if (k !== "pages" && k !== "order" && k !== "fit") o.ds[k] = p.ds[k]; }); }
     return canon(o);
   }
   /* returns the release record, or { error } when the QC check blocks and no override reason is given */
@@ -326,5 +520,6 @@
   return { SCHEMA: SCHEMA, LIKELIHOOD: LIKELIHOOD, CONFIDENCE: CONFIDENCE, SRC_TYPES: SRC_TYPES, TEMPLATES: TEMPLATES, LIMITS: LIMITS,
     lik: lik, conf: conf, srcType: srcType, dtg: dtg, canon: canon, safeUrl: safeUrl, emptyStore: emptyStore, normStore: normStore,
     newProduct: newProduct, newKj: newKj, block: block, makeSnip: makeSnip, snipDigestInput: snipDigestInput, refMap: refMap, cites: cites,
-    qc: qc, qcSummary: qcSummary, stats: stats, releaseInput: releaseInput, release: release };
+    qc: qc, qcSummary: qcSummary, stats: stats, releaseInput: releaseInput, release: release,
+    makeDs: makeDs, dsOwnerOnly: ownerOnly, dsLines: dsLines, dsCounts: dsCounts, dsCites: dsCites, dsAutoText: dsAutoText, dsLetters: dsLetters, dsOutlet: dsOutlet, dsWord: dsWord, dayTxt: dayTxt };
 });

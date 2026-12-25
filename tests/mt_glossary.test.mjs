@@ -233,4 +233,67 @@ t("ВСУ and ЗСУ stay Ukraine's armed forces, not the U.S. or USSR (TASS, In
   assert.equal(termMissing("ВСУшники бежали", "They ran"), "");
   assert.equal(protectTerms("ВСУшники бежали"), "ВСУшники бежали");
 });
+t("Arabic مسيرة next to a strike is a drone, not a march (Sudan SITREP, 20 Dec 2026)", () => {
+  const swm = "قصف مسيرات الجيش على سوقين في نيالا وضربات في زالنجي يخلف عشرات القتلي والمصابين";
+  const dab = "قتلى وجرحى مدنيون في قصف بمسيرة لمعسكر دريج للنازحين في نيالا";
+  assert.match(termMissing(swm, "Bombing of army parades on two markets in Nyala and attacks in Zalingei leave dozens dead and wounded"), /drone/);
+  assert.match(termMissing(dab, "Civilians killed and wounded in shelling of a march to Drieg camp for internally displaced persons in Nyala"), /drone/);
+  assert.equal(termMissing(swm, "Army drone strikes on two markets in Nyala and strikes in Zalingei leave dozens dead and wounded"), "");
+  assert.equal(termMissing(dab, "Civilians killed and wounded in a drone strike on Dreig camp for displaced people in Nyala"), "");
+  assert.match(protectTerms(swm), /قصف drones الجيش/);
+  assert.match(protectTerms(dab), /قصف drone لمعسكر/);
+  assert.match(protectTerms("هجوم بطائرة مسيّرة يستهدف معبر أديكونق بغرب دارفور"), /بطائرة drone يستهدف/);
+  // a march or procession stays a march
+  for (const m of ["مسيرة احتجاجية في الخرطوم للمطالبة بوقف الحرب", "قتلى في تفريق مسيرة سلمية للمتظاهرين", "مسيرة حاشدة في بورتسودان"]) {
+    assert.equal(protectTerms(m), m, m); assert.equal(termMissing(m, "A protest march in Khartoum"), "", m);
+  }
+  // no strike word: left alone ("the march of the economy")
+  assert.equal(protectTerms("مسيرة الاقتصاد السوداني في عام"), "مسيرة الاقتصاد السوداني في عام");
+});
+t("Sudan's army is not the DR Congo's, and HDK beside Sudan is the RSF (Sudan SITREP, 22 Dec 2026)", () => {
+  const camp = "استهداف معسكر دريج بنيالا يسفر عن مقتل 10 افراد ويخلف 17 جريحا نتيجة استهداف طائرة مسيرة تتبع للقوات المسلحة";
+  assert.match(termMissing(camp, "Targeting of the Drieg Nyala camp resulting in 10 deaths and 17 injuries as a result of targeting an FARDC drone"), /not the DR Congo/);
+  assert.equal(termMissing(camp, "Strike on Dreig camp in Nyala by an armed forces drone kills 10 and wounds 17"), "");
+  assert.equal(termMissing("القوات المسلحة في الكونغو تصد هجوما", "The FARDC repels an attack"), "", "the Congo is named");
+  const tr = "Sudan'da ordu HDK'ye ait İHA'ları düşürürken insani kriz derinleşiyor";
+  assert.match(protectTerms(tr), /ordu RSF'ye ait/);
+  assert.match(termMissing(tr, "Sudan's military shoots down KDF drone, humanitarian crisis deepens"), /RSF/);
+  assert.equal(termMissing(tr, "Sudan's army shoots down RSF drones as humanitarian crisis deepens"), "");
+  assert.equal(protectTerms("HDK eş sözcüsü Diyarbakır'da konuştu"), "HDK eş sözcüsü Diyarbakır'da konuştu", "the party in Türkiye is left alone");
+});
+
+t("Israel's Prime Minister Eisenkot is not Eisenhower (Iran war SITREP, 24 Dec 2026)", () => {
+  for (const o of ["ترامب يستبعد هجوما جديدا ضد إيران بعد لقاء آيزنكوت", "ترامب: سأدعم آيزينكوت إذا قرر اتخاذ إجراء ضد حماس", "아이젠코트, 美중부사령관과 회동…이란 문제 논의",
+    "Επικοινωνία Άιζενκοτ με τον Πρόεδρο Χριστοδουλίδη", "Първи протест срещу правителството на Айзенкот", "Ајзенкот: Израелската армија нема да се повлече", "川普首會晤艾森科特",
+    "ট্রাম্পের সঙ্গে আইজেনকটের প্রথম বৈঠক", "आइजेनकोटसँग भेटपछि ट्रम्पले भने", "\"ไอเซนคอต\" ถึงสหรัฐฯ", "ნეთანიაჰუ ეიზენკოტის მთავრობის დამხობისკენ"]) {
+    assert.match(protectTerms(o), /Eisenkot/, o);
+    assert.match(termMissing(o, "Trump rules out an attack after meeting Eisenhower"), /Eisenkot/, o);
+    assert.equal(termMissing(o, "Trump rules out an attack after meeting Eisenkot"), "", o);
+  }
+  const hr = "Eisenkotova vlada odobrila 3.000 novih stanova";
+  assert.equal(protectTerms(hr), hr, "a Latin spelling is checked, not rewritten");
+  assert.match(termMissing(hr, "Eisenhower's cabinet approves 3,000 new flats"), /Eisenkot/);
+  assert.match(termMissing("Polizisten bei Protest gegen Eisenkot-Regierung verletzt", "Policemen injured during protest against Iron Throat government"), /Eisenkot/);
+  assert.equal(termMissing("Ajzenkot: Nećemo stajati skrštenih ruku", "Ajzenkot: We will not stand idly by"), "");
+  assert.equal(termMissing("حاملة الطائرات أيزنهاور تصل", "The aircraft carrier Eisenhower arrives"), "", "the carrier Eisenhower is left alone");
+});
+t("Dhi Qar, two tankers, and names or roles the original does not give (Iran war SITREP, 24 Dec 2026)", () => {
+  const dq = "طهران تتهم واشنطن بشن هجوم ذي قار... ورضائي يتوعد بالرد";
+  assert.match(protectTerms(dq), /Dhi Qar/);
+  assert.match(termMissing(dq, "Tehran accuses Washington of launching Dajr al-Qar attack"), /Dhi Qar/);
+  assert.equal(termMissing(dq, "Tehran accuses Washington of the Dhi Qar attack"), "");
+  const tk = "«الحرس الثوري»: ناقلتان انفجرتا بألغام في مضيق هرمز";
+  assert.match(protectTerms(tk), /two tankers/);
+  assert.match(termMissing(tk, "Revolutionary Guard: two carriers exploded with mines in the Strait of Hormuz"), /tankers/);
+  assert.equal(termMissing(tk, "Revolutionary Guard: two tankers exploded on mines in the Strait of Hormuz"), "");
+  const oil = "اندلاع حريق بناقلتين نفط في مضيق هرمز";
+  assert.match(protectTerms(oil), /ناقلتين نفط/, "the cargo is named: left alone");
+  assert.match(protectTerms("بحرية إيران: ناقلتان اشتعلتا شرق هرمز"), /two tankers/, "هرمز is already written Hormuz when this entry runs");
+  assert.equal(protectTerms("تدمير ناقلتين للجند"), "تدمير ناقلتين للجند", "troop carriers are left alone");
+  assert.match(termMissing("العراق: استهداف أميركي لقيادي في «الحشد» وإيرانيين", "Iraq: American Targets Al-Qaeda Leader and Iranians"), /al-Qaeda/);
+  assert.equal(termMissing("الكويت تحبط مخططين لتنظيمي داعش والقاعدة", "Kuwait foils two ISIS and Al-Qaeda plots"), "");
+  assert.match(termMissing("کشته شدن سه ایرانی بر اثر انفجار یک خودرو در جنوب عراق", "Three Iranian soldiers were killed in a car bomb attack"), /does not say soldiers/);
+  assert.equal(termMissing("کشته شدن سه سرباز ایرانی", "Three Iranian soldiers killed"), "");
+});
+
 console.log(ok + " passed");

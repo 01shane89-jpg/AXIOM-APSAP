@@ -41,10 +41,9 @@ export const KB = {
    "title": "Getting started: Today",
    "tier": "free",
    "tools": [
-    "Today",
     "Watch"
    ],
-   "text": "OSAP opens on the map, with a small card offering Today for the country on screen (tick Don't show this again to stop it). To start on Today every time, pick Today under Each time the app opens, start on at the foot of Today. Today shows the weather, warnings and alerts, top stories, a daily summary and what is new since your last visit. Economy shows the currency against the U.S. dollar (30 days and a year), staple food and fuel prices where WFP reports markets, and inflation, each with a small trend line and a link to its source. Inflation is the government's own figure, marked Official claim. A Watch flag means a figure moved fast (currency down more than 10% in 30 days or 30% in a year, a staple food or fuel price up more than 20% in a month); such moves often come before unrest, but a flag is a computed signal, not an assessment. Full detail in the country brief opens the brief with a page of all the figures. Search the news from the box at the top. Use quotes to keep a phrase together and a minus sign to leave a word out. Tap Open map to go to the map. To start on the map every time, pick Map at the foot of Today. Key dates lists the next three dates that matter in the country: public holidays, elections and referendums, religious periods (Ramadan, Eid, Christmas, Easter, Diwali, Lunar New Year, Songkran and others) and anniversaries of its deadliest days of violence in UCDP's record. Each says why it matters, links its source and is marked Official (a government holiday list), Claimed (a reported election schedule) or Computed (worked out from a calendar or a record). Dates are the local day, with the time that day starts in Zulu. Show all opens the full list for the past 7 and next 60 days in the country brief. When a country has no news in the last 24 hours, Top stories says so and gives the time of the newest item. Tap Newest older items to see them, or News from nearby countries for the latest from its neighbors and the same region. A card showing old data gives its age in gray, for example (17 days old). The OSAP logo at the top left brings you back to Today."
+   "text": "Today opens each time you start the app. Today shows the weather, warnings and alerts, top stories, a daily summary and what is new since your last visit. Economy shows the currency against the U.S. dollar (30 days and a year), staple food and fuel prices where WFP reports markets, and inflation, each with a small trend line and a link to its source. Inflation is the government's own figure, marked Official claim. A Watch flag means a figure moved fast (currency down more than 10% in 30 days or 30% in a year, a staple food or fuel price up more than 20% in a month); such moves often come before unrest, but a flag is a computed signal, not an assessment. Full detail in the country brief opens the brief with a page of all the figures. Search the news from the box at the top. Use quotes to keep a phrase together and a minus sign to leave a word out. Tap the blue Go to map button at the top to go to the map. To start on the map every time, pick Map at the foot of Today. Key dates lists the next three dates that matter in the country: public holidays, elections and referendums, religious periods (Ramadan, Eid, Christmas, Easter, Diwali, Lunar New Year, Songkran and others) and anniversaries of its deadliest days of violence in UCDP's record. Each says why it matters, links its source and is marked Official (a government holiday list), Claimed (a reported election schedule) or Computed (worked out from a calendar or a record). Dates are the local day, with the time that day starts in Zulu. Show all opens the full list for the past 7 and next 60 days in the country brief. When a country has no news in the last 24 hours, Top stories says so and gives the time of the newest item. Tap Newest older items to see them, or News from nearby countries for the latest from its neighbors and the same region. A card showing old data gives its age in gray, for example (17 days old). The OSAP logo at the top left brings you back to Today."
   },
   {
    "id": "g:start:4",
@@ -84,7 +83,7 @@ export const KB = {
    "title": "News and stories on Today",
    "tier": "free",
    "tools": [],
-   "text": "Under the daily summary, Today has cards that help you see what is being reported and by whom. Each line is an outlet's own headline and link; OSAP does not judge whether a story is true. Daily summary : the key events of the last 24 hours, with every source. Pick World in the country list for the most reported stories of every country. Reporting level : the country's headline count for the last 24 hours against its normal level and typical range, with the last 15 days, and every country and data set that is spiking now. A spike is a count of headlines, not of events: a prompt to look, not a finding. Story coverage : the stories of the last 72 hours that two or more outlets carried, how many carried each, who owns them (state media, public broadcasters, private or independent outlets) and where they are based. Most covered lists the biggest stories; Go deeper opens every headline about one event, however it was worded. Blindspots (in Story coverage): stories only state media carried, stories this country's state media did not carry, and stories only outlets elsewhere carried. A blindspot means no matching headline was found in the outlets OSAP reads, not that the story went unreported. Risk equivalent : OSAP's own rating for the country and its major cities, levels 1 Minimal to 5 Extreme, in five categories (security and conflict, crime, health and medical, natural hazards now, infrastructure and services). It is worked out every 6 hours from open indicators, each with its points and source. It is not an official rating: the U.S. State Department advisory is never an input and stays in its own box in the country report. Top stories and New since your last visit list the newest reports for the country. Open a report and press Read the full article to read it at the outlet; OSAP shows the headline only, because the article's text belongs to the outlet. Publishers whose open licence allows it (such as The Conversation and GOV.UK) show Read it here : the whole article, unedited and credited, with its licence and a link to the original. When the news search finds little, Search older days looks further back than the last few days."
+   "text": "Under the daily summary, Today has cards that help you see what is being reported and by whom. Each line is an outlet's own headline and link; OSAP does not judge whether a story is true. Daily summary : the key events of the last 24 hours, with every source. Pick World in the country list for the most reported stories of every country. Reporting level : the country's headline count for the last 24 hours against its normal level and typical range, with the last 15 days, and every country and data set that is spiking now. A spike is a count of headlines, not of events: a prompt to look, not a finding. Story coverage : the stories of the last 72 hours that two or more outlets carried, how many carried each, who owns them (state media, public broadcasters, private or independent outlets) and where they are based. Most covered lists the biggest stories; Go deeper opens every headline about one event, however it was worded. Follow the trail is on every report. Open a report, or press the button where it is listed: the original is one tap away, then who else carried it ( Go deeper and the claim ledger, Mid plan) and the document behind it. When there is no trail it says so and why. Reports > Source documents lists every document you read, with its passage and your note, and the official documents OSAP found beside the country's stories. Follow it to the source , in Go deeper and in a claim ledger, takes you from headlines to the document they talk about. Search company filings, U.S. rules and notices, the U.S. Congress and its committees' own sites, House meeting papers, hearing transcripts, U.S. Justice Department releases and the UK Parliament, or paste any address. OSAP shows the passages with your words and the page in a PDF, and can count the same words in a company's other reports. Then you record what the document says next to the headline. That is your own reading: a document shows what it says and does not settle the claim by itself. Blindspots (in Story coverage): stories only state media carried, stories this country's state media did not carry, and stories only outlets elsewhere carried. A blindspot means no matching headline was found in the outlets OSAP reads, not that the story went unreported. Risk equivalent : OSAP's own rating for the country and its major cities, levels 1 Minimal to 5 Extreme, in five categories (security and conflict, crime, health and medical, natural hazards now, infrastructure and services). It is worked out every 6 hours from open indicators, each with its points and source. It is not an official rating: the U.S. State Department advisory is never an input and stays in its own box in the country report. Top stories and New since your last visit list the newest reports for the country. Open a report and press Read the full article to read it at the outlet; OSAP shows the headline only, because the article's text belongs to the outlet. Publishers whose open licence allows it (such as The Conversation and GOV.UK) show Read it here : the whole article, unedited and credited, with its licence and a link to the original. When the news search finds little, Search older days looks further back than the last few days."
   },
   {
    "id": "g:tabs:0",
@@ -133,7 +132,7 @@ export const KB = {
     "My work",
     "Reports"
    ],
-   "text": "Top to bottom, the toolbar holds:. Today : weather, alerts and top stories for the country. Search : find a place, or type an MGRS, UTM or lat/long grid. Grids work with no signal. Tap a result for Save as point , Route to here or Copy grid. Search finds more than places: a country by name or code ( Estonia or ee opens it), a tool ( Med plan , Evac , LZ finder , Flight plan , Terrain analysis ), a report ( OSIR , PowerPoint ), a data set (it goes on the map) or a setting ( Dark map , miles , Offline maps ). Everyday words work too: hospital finds Med plan, night finds Dark map. The last row searches the news. On a computer press / or Ctrl+K ( Cmd+K on a Mac) to start typing, the arrow keys and Enter to pick, Esc to close. Data sets : the reporting topics, such as conflict, crime, natural disasters, public safety and news. Tick a set to show it on the map; tap its name to open its list. Clear map takes everything off. Weather : radar, satellite rain, cloud, wind, temperature, air quality, cyclones and warnings. Model time looks ahead up to 72 hours. Open forecasts and warnings opens the full weather view, with the one-page brief, the detailed report and the 5-day chart (a military-style chart: night and day halves, winds, crosswind on a runway you pick, density and pressure altitude, sun, moon, illumination and mission impacts hour by hour). Overlays : map layers that are not reports: infrastructure (communications, power plants of every fuel, the grid, data centers, airfields, ports, dams, submarine cables, railways, bridges and tunnels, water and sewage works, telephone exchanges, government sites, prisons, border crossings, police and fire stations, refineries and pipelines, roads), embassies and evacuation points, elevation and terrain analysis, key terrain, aircraft and ships, borders, and your own marks. Airspace and sea warnings (in Overlays, after Ships): Sea warnings draws the navigational warnings in force worldwide (NGA broadcast warnings) as hatched areas, circles, tracks and points, colored by what they warn of; Airspace draws US temporary flight restrictions (FAA) and EASA conflict zone bulletins (as country outlines). Tap a shape for the warning's id, issuer, times (UTC and local), the original text and a link to the source. Airspace coverage is partial (no other country's NOTAMs), shapes are read from text and may be wrong, and none of it is for navigation. At the top of Overlays, Find a layer narrows the panel to what you type (ships, power, borders), and a chip for each section jumps straight to it, with how many of its switches are on. Tap a section's heading to fold it away; Fold all and Open all do every section. What you fold stays folded on this device. Base map : Gray, Streets, Topographic, Satellite, Hybrid, Sentinel-2 cloudless, Daily satellite and Offline map. Streets are labeled in English. View : a drop-down for how the map looks: Grid lines, Crosshair , 3D terrain, the Compass , Layout (on a computer: Map only, Map and list, or List) and Full screen. Grid and Crosshair (in View): MGRS grid lines that get finer as you zoom in, and a cross on the map center with its grid. 3D (in View): tilt and turn the map over real ground. Tap the compass for north-up and flat, 2D to go back. Compass (in View, or tap the north arrow (top left of the map). On a phone it shows the way you face, true and magnetic, and a cone on your location dot; Heading up turns the map to the way you face and North up turns it back. On any device it gives the bearing and distance from you (or the map center) to the map center or the mouse pointer, in degrees or mils. Plans : every planning tool in one drop-down. Medical: Medical plan ( Med plan ), Hospital assessment , Sea transit medevac. Movement: Evacuation plan (Evac) , Flight plan (airborne) , Landing zones (HLZ finder). Airborne: Drop zone (DZSO) , Site survey. Comms and ground: Comms planning ( Comms ), Terrain analysis. And the Weather brief. The button lights while the medical plan, Evac or Comms planning is open. Measure , Route , Area , Point and Watch : each has its own section below. Point also offers Check a photo or video. My work : opens on the left of the map with My places (your saved map items in folders) and your saved reports and notes; What's new, Trends and Export are on its top row. Reports (phone) or the Reports button in the header: every printable report OSAP makes. Full (in View): full-screen map. Press Esc on a keyboard to leave."
+   "text": "Top to bottom, the toolbar holds:. Today : weather, alerts and top stories for the country. Search : find a place, or type an MGRS, UTM or lat/long grid. Grids work with no signal. Tap a result for Save as point , Route to here or Copy grid. Search finds more than places: a country by name or code ( Estonia or ee opens it), a tool ( Med plan , Evac , LZ finder , Flight plan , Terrain analysis ), a report ( OSIR , PowerPoint ), a data set (it goes on the map) or a setting ( Dark map , miles , Offline maps ). Everyday words work too: hospital finds Med plan, night finds Dark map. The last row searches the news. On a computer press / or Ctrl+K ( Cmd+K on a Mac) to start typing, the arrow keys and Enter to pick, Esc to close. Data sets : the reporting topics, such as conflict, crime, natural disasters, public safety and news. Tick a set to show it on the map; tap its name to open its list. Clear map takes everything off. Weather : radar, satellite rain, cloud, wind, temperature, air quality, cyclones and warnings. Model time looks ahead up to 72 hours. Open forecasts and warnings opens the full weather view, with the one-page brief, the detailed report and the 5-day chart (a military-style chart: night and day halves, winds, crosswind on a runway you pick, density and pressure altitude, sun, moon, illumination and mission impacts hour by hour). Overlays : map layers that are not reports: infrastructure (communications, power plants of every fuel, the grid, data centers, airfields, ports, dams, submarine cables, railways, bridges and tunnels, water and sewage works, telephone exchanges, government sites, prisons, border crossings, police and fire stations, refineries and pipelines, roads), embassies and evacuation points, elevation and terrain analysis, key terrain, aircraft and ships, borders, and your own marks. Airspace and sea warnings (in Overlays, after Ships): Sea warnings draws the navigational warnings in force worldwide (NGA broadcast warnings) as hatched areas, circles, tracks and points, colored by what they warn of; Airspace draws US temporary flight restrictions (FAA) and EASA conflict zone bulletins (as country outlines). Tap a shape for the warning's id, issuer, times (UTC and local), the original text and a link to the source. Airspace coverage is partial (no other country's NOTAMs), shapes are read from text and may be wrong, and none of it is for navigation. Earthquakes (in Overlays, after Land, sea and night lights): How hard the ground shook colors the area round each earthquake of magnitude 5 and up in the last 30 days by shaking intensity, from USGS ShakeMap; tap it for the strongest shaking on land, what each color means and the USGS impact alert. It is a model estimate that USGS revises for days, not a damage report. Plate boundaries and trenches and Fault lines show the geology underneath: purple where the ground is pushed together, red where it pulls apart, green where it slides past. Teeth on a trench point to the plate on top. No fault line does not mean no fault. At the top of Overlays, Find a layer narrows the panel to what you type (ships, power, borders), and a chip for each section jumps straight to it, with how many of its switches are on. Tap a section's heading to fold it away; Fold all and Open all do every section. What you fold stays folded on this device. Base map : Gray, Streets, Topographic, Satellite, Hybrid, Sentinel-2 cloudless, Daily satellite and Offline map. Streets are labeled in English. View : a drop-down for how the map looks: Grid lines, Crosshair , 3D terrain, the Compass , Layout (on a computer: Map only, Map and list, or List) and Full screen. Grid and Crosshair (in View): MGRS grid lines that get finer as you zoom in, and a cross on the map center with its grid. 3D (in View): tilt and turn the map over real ground. Tap the compass for north-up and flat, 2D to go back. Compass (in View, or tap the north arrow (top left of the map). On a phone it shows the way you face, true and magnetic, and a cone on your location dot; Heading up turns the map to the way you face and North up turns it back. On any device it gives the bearing and distance from you (or the map center) to the map center or the mouse pointer, in degrees or mils. Plans : every planning tool in one drop-down. Medical: Medical plan ( Med plan ), Hospital assessment. Movement: Evacuation plan (Evac) , Landing zones (HLZ finder). Comms and ground: Comms planning ( Comms ), Terrain analysis. And the Weather brief. The button lights while the medical plan, Evac or Comms planning is open. Measure , Route , Area , Point and Watch : each has its own section below. Point also offers Check a photo or video. My work : opens on the left of the map with My places (your saved map items in folders) and your saved reports and notes; What's new, Trends and Export are on its top row. Reports (phone) or the Reports button in the header: every printable report OSAP makes. Full (in View): full-screen map. Press Esc on a keyboard to leave."
   },
   {
    "id": "g:ring:0",
@@ -161,7 +160,7 @@ export const KB = {
    "tools": [
     "Measure"
    ],
-   "text": "Tap Measure , then tap the map to add numbered points. Drag a point to move it. Each leg shows its distance and true bearing. Tap point 1 again (with 3 or more points) to close the shape and get its area. On a phone the card is a bar at the bottom: tap the unit to change it, ↶ to undo, ▴ for the full card, × to close. The full card lists every leg (true, magnetic and back bearing), every point's grid, and units km, mi, nm or mils. Plan route sends the points to Route. Profile shows the ground between the points (see Terrain analysis)."
+   "text": "Tap Measure , then tap the map to add numbered points. Drag a point to move it. Each leg shows its distance and true bearing. Tap point 1 again (with 3 or more points) to close the shape and get its area. On a phone the card is a bar at the bottom: tap the unit to change it, ↶ to undo, ▴ for the full card, × to close. On a computer or tablet the box starts small. Drag it by its top row to move it off your line, and press Details for the full card. The full card lists every leg (true, magnetic and back bearing), every point's grid, and units km, mi, nm or mils. Plan route sends the points to Route. Profile shows the ground between the points (see Terrain analysis)."
   },
   {
    "id": "g:route:0",
@@ -450,7 +449,7 @@ export const KB = {
     "Reports",
     "My work"
    ],
-   "text": "Tap Reports for every report OSAP makes: country brief, country report, daily summary, weather brief, 5-day weather chart and detailed weather, night illumination, timeline report, area summary, medical plan, route plan and situation report. A grayed entry says what to do first, for example Draw an area first or Plan a route first. Each report opens as a page with one Export PDF button. It opens the print dialog: choose Save as PDF and A4 or Letter. Every page carries the report's title, when it was exported (Zulu and local time), Page X of Y and, where any part is AI generated, a note saying so; source links stay clickable in the PDF. Intelligence brief (PowerPoint) : pick the country, a region (the whole country, one province or the drawn area), a topic and the dates, then Make PowerPoint. The deck is built on your device and downloads; nothing is sent anywhere. OSAP writes no judgments: the bottom line is a machine count, and every slide that needs one carries a red NEEDS ANALYST REVIEW box. OSIR (Open Source Intelligence Report) : a printable report in OSIR format, with every source and its SHA-256 fingerprint. Daily brief (PDF) and Area brief (PDF) make today's summary, or the last 24 hours inside the drawn area, as a PDF in one tap. TAK package : workspaces in My work , the Route tab, evacuation plans, the medical plan and landing zones can be saved as a TAK data package (.zip) that opens in ATAK and WinTAK, markers and areas included. The country brief ends with the country's Key dates : every holiday, election, religious date and anniversary of the past 7 and next 60 days, with its source."
+   "text": "Tap Reports for every report OSAP makes: country brief, country report, daily summary, weather brief, 5-day weather chart and detailed weather, night illumination, timeline report, area summary, medical plan, route plan and situation report. A grayed entry says what to do first, for example Draw an area first or Plan a route first. Each report opens as a page with one Export PDF button. It opens the print dialog: choose Save as PDF and A4 or Letter. Every page carries the report's title, when it was exported (Zulu and local time), Page X of Y and, where any part is AI generated, a note saying so; source links stay clickable in the PDF. Intelligence brief (PowerPoint) : pick the country, a region (the whole country, one province or the drawn area), a topic and the dates, then Make PowerPoint. The deck is built on your device and downloads; nothing is sent anywhere. OSAP writes no judgments: the bottom line is a machine count, and every slide that needs one carries a red NEEDS ANALYST REVIEW box. OSIR (Open Source Intelligence Report) : a printable report in OSIR format (Full plan), with every source and its SHA-256 fingerprint. Daily brief (PDF) and Area brief (PDF) make today's summary, or the last 24 hours inside the drawn area, as a PDF in one tap. TAK package : workspaces in My work , the Route tab, evacuation plans, the medical plan and landing zones can be saved as a TAK data package (.zip) that opens in ATAK and WinTAK, markers and areas included. The country brief ends with the country's Key dates : every holiday, election, religious date and anniversary of the past 7 and next 60 days, with its source."
   },
   {
    "id": "g:reports:1",
@@ -464,7 +463,7 @@ export const KB = {
     "Area",
     "My work"
    ],
-   "text": "Turns your clips into a finished SITREP. Open it from Reports , Report builder (SITREP). Sandbox : the open workspace's map snips and sources. Draw a box, circle or lasso with Area and pick Snip to report (in the Area menu or in Reports), or press Snip drawn area or Snip this view in the builder. Saved items from My work can be added as sources. A snip is data, not a screenshot: the area, the base map and every item inside it, each with its title, link, publisher, times, claim status and SHA-256 fingerprint. Its map is drawn with a north arrow, scale bar, a key that lists only the symbols shown, a lat/long grid, the as-of time and the base map credit. Re-render snips the same area with today's data as a new version and keeps the old one. New SITREP starts the product: header, BLUF, situation, key judgments (each with a likelihood word, a separate confidence level and citations), figures, gaps, outlook and numbered sources. Cite a source as [S1], a figure as [F1] and one item on it as [F1.I3]. Data statistics counts what the product cites: items, sources, dates and source types. QC check runs fixed rules as you write, with no AI. A block stops Export PDF unless you give a reason, which is printed in the product; warnings must be acknowledged. Each export is a numbered version with its SHA-256 in the QC annex. Nothing in the builder changes a report, a claim status or a grade. A snip is a reference, not evidence."
+   "text": "Turns your clips into a finished SITREP (Full plan). Open it from Reports , Report builder (SITREP). Sandbox : the open workspace's map snips and sources. Draw a box, circle or lasso with Area and pick Snip to report (in the Area menu or in Reports), or press Snip drawn area or Snip this view in the builder. Saved items from My work can be added as sources. A snip is data, not a screenshot: the area, the base map and every item inside it, each with its title, link, publisher, times, claim status and SHA-256 fingerprint. Its map is drawn with a north arrow, scale bar, a key that lists only the symbols shown, a lat/long grid, the as-of time and the base map credit. Re-render snips the same area with today's data as a new version and keeps the old one. New SITREP starts the product: header, BLUF, situation, key judgments (each with a likelihood word, a separate confidence level and citations), figures, gaps, outlook and numbered sources. Cite a source as [S1], a figure as [F1] and one item on it as [F1.I3]. Data statistics counts what the product cites: items, sources, dates and source types. QC check runs fixed rules as you write, with no AI. A block stops Export PDF unless you give a reason, which is printed in the product; warnings must be acknowledged. Each export is a numbered version with its SHA-256 in the QC annex. Make sitrep , beside Summarize on a data set tab, starts a one-page sitrep from that tab: its headlines in the period shown, its researched records, and a light map of the ones with a position. Untick what does not belong, correct a translation, say whose words they are, then Export PDF. It is information only, with no judgments, and it prints how many days of news were read and how old the newest record is. Nothing in the builder changes a report, a claim status or a grade. A snip is a reference, not evidence."
   },
   {
    "id": "g:settings:0",
@@ -524,7 +523,7 @@ export const KB = {
    "title": "Staying secure",
    "tier": "free",
    "tools": [],
-   "text": "For users who must keep their device and their work private. Each is in Settings, under the gear. Protected mode : off until you turn it on. The page then contacts no outside service itself: maps, weather and search go through OSAP's own server, so those services never see your device. Traffic cameras, sync, push and the AI download stay off. Turning it on reloads OSAP. Lock my saved work : keeps your saved points, photos, areas, routes, watches, workspaces and plans encrypted on this device whenever OSAP is locked. Unlocking needs Face ID, Touch ID or Windows Hello, or a passphrase where the device cannot give those. Staying hidden online : plain advice on hiding who and where you are while using OSAP, and a check of where OSAP's server sees your device connecting from. Erase this device : after one confirm ( Erase now ), erases everything OSAP keeps in this browser. Opening OSAP with #panic on the end of the address shows the same confirm screen at once. Nothing is erased without that tap. Sign out erases this device too: it first offers Save a copy (a file locked with your passphrase, opened again with Move to another device), then Sign out and erase."
+   "text": "For users who must keep their device and their work private. Each is in Settings, under the gear. Protected mode : off until you turn it on. The page then contacts no outside service itself: maps, weather and search go through OSAP's own server, so those services never see your device. Traffic cameras, sync, push and the AI download stay off. Turning it on reloads OSAP. Lock my saved work : keeps your saved points, photos, areas, routes, watches, workspaces and plans encrypted on this device whenever OSAP is locked. Unlocking needs Face ID, Touch ID or Windows Hello, or a passphrase where the device cannot give those. How OSAP protects your identity : what is protected from the start, what Protected mode adds, what OSAP keeps about your account, and what it cannot hide. Staying hidden online : plain advice on hiding who and where you are while using OSAP, and a check of where OSAP's server sees your device connecting from. Erase this device : press and hold Hold to erase until it fills, and it erases everything OSAP keeps in this browser. Let go early and nothing happens. Opening OSAP with #panic on the end of the address shows the same confirm screen at once. Nothing is erased without that hold. Sign out erases this device too: it first offers Save a copy (a file locked with your passphrase, opened again with Move to another device), then Hold to sign out and erase."
   },
   {
    "id": "g:tips:0",
@@ -812,13 +811,13 @@ export const KB = {
   {
    "id": "f:news-timeline",
    "src": "feature",
-   "title": "Master timeline and Alerts tab",
+   "title": "Timeline and Alerts tab",
    "area": "News and reports",
    "tier": "free",
    "tools": [
     "Reports"
    ],
-   "text": "Master timeline and Alerts tab. Where: Reports list > Timeline, Alerts."
+   "text": "Timeline and Alerts tab. Where: Reports list > Timeline, Alerts."
   },
   {
    "id": "f:news-detail",
@@ -875,6 +874,69 @@ export const KB = {
    "tier": "full",
    "tools": [],
    "text": "Claim ledger and source traceability. Where: Report details > Source traceability."
+  },
+  {
+   "id": "f:news-trail",
+   "src": "feature",
+   "title": "Follow the trail (on every report)",
+   "area": "News and reports",
+   "tier": "free",
+   "tools": [
+    "Today"
+   ],
+   "text": "Follow the trail (on every report). Where: Any report: the Follow the trail section when it is open, or the Follow the trail button where it is listed (Today, Local news, News search, Story coverage, conflict tabs, area summary, printed reports)."
+  },
+  {
+   "id": "f:news-source-docs",
+   "src": "feature",
+   "title": "Source documents (every document in one place)",
+   "area": "News and reports",
+   "tier": "free",
+   "tools": [
+    "My work",
+    "Reports"
+   ],
+   "text": "Source documents (every document in one place). Where: Reports > Source documents; My work > Source documents; or All source documents in Follow the trail."
+  },
+  {
+   "id": "f:news-source",
+   "src": "feature",
+   "title": "Follow it to the source (read the document behind a headline)",
+   "area": "News and reports",
+   "tier": "mid",
+   "tools": [],
+   "text": "Follow it to the source (read the document behind a headline). Where: Claim ledger > Follow it to the source; or Go deeper on a story > Follow it to the source."
+  },
+  {
+   "id": "f:news-godeeper",
+   "src": "feature",
+   "title": "Go deeper (a story in layers, connections)",
+   "area": "News and reports",
+   "tier": "mid",
+   "tools": [
+    "Today"
+   ],
+   "text": "Go deeper (a story in layers, connections). Where: Today > Story coverage > a story; or Report details > Part of a story."
+  },
+  {
+   "id": "f:news-sharetrail",
+   "src": "feature",
+   "title": "Share this trail (story trail picture)",
+   "area": "News and reports",
+   "tier": "mid",
+   "tools": [],
+   "text": "Share this trail (story trail picture). Where: Go deeper > Share this trail."
+  },
+  {
+   "id": "f:news-replevel",
+   "src": "feature",
+   "title": "Reporting level (spikes against normal)",
+   "area": "News and reports",
+   "tier": "mid",
+   "tools": [
+    "Today"
+   ],
+   "text": "Reporting level (spikes against normal). Where: Today > Reporting level, under the daily summary."
   },
   {
    "id": "f:news-daily",
@@ -943,17 +1005,6 @@ export const KB = {
    "text": "Custom topic (your own words and Boolean search). Where: Data sets > custom topic."
   },
   {
-   "id": "f:tabs-presence",
-   "src": "feature",
-   "title": "Chinese, Russian and Iranian presence",
-   "area": "Data sets and tabs",
-   "tier": "full",
-   "tools": [
-    "Data sets"
-   ],
-   "text": "Chinese, Russian and Iranian presence. Where: Data sets > Presence."
-  },
-  {
    "id": "f:tabs-conflict",
    "src": "feature",
    "title": "Conflict tabs (e.g. Thai-Cambodian border, Deep South, Ukraine)",
@@ -992,13 +1043,13 @@ export const KB = {
   {
    "id": "f:tabs-et",
    "src": "feature",
-   "title": "ET tab (UFO/UAP reports)",
+   "title": "UFO and UAP reports",
    "area": "Data sets and tabs",
    "tier": "mid",
    "tools": [
     "Data sets"
    ],
-   "text": "ET tab (UFO/UAP reports). Where: Data sets > ET."
+   "text": "UFO and UAP reports. Where: Data sets > UFO and UAP reports."
   },
   {
    "id": "f:tabs-bills",
@@ -1016,9 +1067,9 @@ export const KB = {
    "area": "Data sets and tabs",
    "tier": "mid",
    "tools": [
-    "Data sets"
+    "Today"
    ],
-   "text": "Economy and trade data. Where: Data sets > Economy."
+   "text": "Economy and trade data. Where: Today > pick a country > Economy."
   },
   {
    "id": "f:tabs-risk",
@@ -1100,6 +1151,15 @@ export const KB = {
    "text": "Resizable, dockable and floating side panels (computer). Where: Grip on a side panel."
   },
   {
+   "id": "f:map-deskleft",
+   "src": "feature",
+   "title": "Left column on a computer (folder tree, Map layers, Data sets)",
+   "area": "Map screen",
+   "tier": "free",
+   "tools": [],
+   "text": "Left column on a computer (folder tree, Map layers, Data sets). Where: Any map screen 1200 px wide or more (not on phones)."
+  },
+  {
    "id": "f:map-symbols",
    "src": "feature",
    "title": "NATO 2525D symbols and event pins",
@@ -1177,9 +1237,11 @@ export const KB = {
    "area": "Weather and hazards",
    "tier": "mid",
    "tools": [
-    "Weather"
+    "Weather",
+    "Area",
+    "Plans"
    ],
-   "text": "Airport weather (METAR/TAF). Where: Weather > Airports."
+   "text": "Airport weather (METAR/TAF). Where: Plans > Weather brief (or Area > Weather brief), Observed now."
   },
   {
    "id": "f:wx-flood",
@@ -1224,6 +1286,17 @@ export const KB = {
     "Overlays"
    ],
    "text": "Radiation and air quality monitors. Where: Overlays."
+  },
+  {
+   "id": "f:ov-quake",
+   "src": "feature",
+   "title": "Earthquakes (ground shaking, fault lines, plate boundaries)",
+   "area": "Overlays",
+   "tier": "mid",
+   "tools": [
+    "Overlays"
+   ],
+   "text": "Earthquakes (ground shaking, fault lines, plate boundaries). Where: Toolbar > Overlays > Earthquakes."
   },
   {
    "id": "f:ov-infra",
@@ -1279,17 +1352,6 @@ export const KB = {
     "Overlays"
    ],
    "text": "Drones and drone reporting. Where: Overlays > Drones."
-  },
-  {
-   "id": "f:ov-transit",
-   "src": "feature",
-   "title": "Live public transport (buses, trains, ferries)",
-   "area": "Overlays",
-   "tier": "mid",
-   "tools": [
-    "Overlays"
-   ],
-   "text": "Live public transport (buses, trains, ferries). Where: Overlays > Transport."
   },
   {
    "id": "f:ov-cams",
@@ -1408,20 +1470,20 @@ export const KB = {
    "area": "Overlays",
    "tier": "mid",
    "tools": [
-    "Overlays"
+    "Today"
    ],
-   "text": "Your sky (satellites overhead). Where: Overlays > Space."
+   "text": "Your sky (satellites overhead). Where: Today > Tools > Your sky."
   },
   {
    "id": "f:ov-clear",
    "src": "feature",
-   "title": "Clear map and folded layer list",
+   "title": "Clear map",
    "area": "Overlays",
    "tier": "free",
    "tools": [
-    "Overlays"
+    "Data sets"
    ],
-   "text": "Clear map and folded layer list. Where: Overlays > Clear map."
+   "text": "Clear map. Where: Data sets > Clear map."
   },
   {
    "id": "f:tool-measure",
@@ -1552,6 +1614,29 @@ export const KB = {
     "Point"
    ],
    "text": "Photo and video check (metadata, sun and shadow, frames). Where: Point > Check a photo or video."
+  },
+  {
+   "id": "f:tool-seenit",
+   "src": "feature",
+   "title": "Seen it before? (has this photo run before)",
+   "area": "Map tools",
+   "tier": "free",
+   "tools": [
+    "Today",
+    "Search"
+   ],
+   "text": "Seen it before? (has this photo run before). Where: Today > Tools > Seen it before?; Search; Photo check > Seen it before?."
+  },
+  {
+   "id": "f:tool-skyline",
+   "src": "feature",
+   "title": "Skyline match (where the horizon fits the terrain)",
+   "area": "Map tools",
+   "tier": "mid",
+   "tools": [
+    "Point"
+   ],
+   "text": "Skyline match (where the horizon fits the terrain). Where: Point > Check a photo or video > Skyline."
   },
   {
    "id": "f:tool-watch",
@@ -1712,7 +1797,7 @@ export const KB = {
    "src": "feature",
    "title": "Sea transit medevac assessment and RCC",
    "area": "Plans",
-   "tier": "free",
+   "tier": "full",
    "tools": [
     "Plans"
    ],
@@ -1723,7 +1808,7 @@ export const KB = {
    "src": "feature",
    "title": "Dive plan and dive medical plan (Navy tables)",
    "area": "Plans",
-   "tier": "free",
+   "tier": "full",
    "tools": [
     "Plans"
    ],
@@ -1745,7 +1830,7 @@ export const KB = {
    "src": "feature",
    "title": "Flight plan (airborne)",
    "area": "Plans",
-   "tier": "free",
+   "tier": "full",
    "tools": [
     "Plans"
    ],
@@ -1756,7 +1841,7 @@ export const KB = {
    "src": "feature",
    "title": "Landing zone finder",
    "area": "Plans",
-   "tier": "free",
+   "tier": "full",
    "tools": [
     "Plans"
    ],
@@ -1767,7 +1852,7 @@ export const KB = {
    "src": "feature",
    "title": "Drop zone (DZSO sheet, DZ edit on map)",
    "area": "Plans",
-   "tier": "free",
+   "tier": "full",
    "tools": [
     "Plans"
    ],
@@ -1778,7 +1863,7 @@ export const KB = {
    "src": "feature",
    "title": "Site survey (DZ, HLZ, airfield)",
    "area": "Plans",
-   "tier": "free",
+   "tier": "full",
    "tools": [
     "Plans"
    ],
@@ -1798,7 +1883,7 @@ export const KB = {
    "src": "feature",
    "title": "Terrain analysis (viewshed, line of sight)",
    "area": "Plans",
-   "tier": "free",
+   "tier": "full",
    "tools": [
     "Plans"
    ],
@@ -1987,13 +2072,13 @@ export const KB = {
   {
    "id": "f:set-protect",
    "src": "feature",
-   "title": "Protected mode, Lock my saved work, Staying hidden online",
+   "title": "Protected mode, How OSAP protects your identity, Lock my saved work, Staying hidden online",
    "area": "Settings and safety",
    "tier": "free",
    "tools": [
     "Settings"
    ],
-   "text": "Protected mode, Lock my saved work, Staying hidden online. Where: Settings > Staying secure."
+   "text": "Protected mode, How OSAP protects your identity, Lock my saved work, Staying hidden online. Where: Settings > Staying secure."
   },
   {
    "id": "f:set-erase",

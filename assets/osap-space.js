@@ -1,4 +1,4 @@
-/* AXIOM OSAP · Check it from space ("Only OSAP" #2, Shane 2026-11-18: build what the Instagram data favors; satellite checks of
+/* AXIOM OSAP · Check it from space ("Only OSAP" #2, owner 2026-11-18: build what the Instagram data favors; satellite checks of
    military claims were the best reels). For one strike report: when Sentinel-2 (10 m picture) and Sentinel-1 (radar, sees through
    cloud and at night) are next expected over its pin, the forecast cloud at each Sentinel-2 pass, the passes already taken since
    the report, and the newest clear pass before it, with buttons that open Newest imagery or Satellite before/after there.

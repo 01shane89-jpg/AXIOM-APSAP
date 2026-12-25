@@ -1,4 +1,4 @@
-// Headless check that a conflict tab and the layers a person switches on stack on the map (Shane 15 Dec 2026: "i am not able to
+// Headless check that a conflict tab and the layers a person switches on stack on the map (owner 15 Dec 2026: "i am not able to
 // have multiple data sets and layers on the map. ie i am trying to layer Russia Ukraine War with the radar layer"). The radar
 // layer's switch stayed on but its map pane was hidden by the conflict tab (assets/osap-conflicts.js CF_SHOW_PANES). Desktop and
 // phone, as a person does it: Data sets > Russia-Ukraine war, then Radar > Possible radar emitters; the emitters (a fixture,

@@ -1,4 +1,4 @@
-// World start (Shane 2026-11-15 "start new users in a global view"): the first open on a new device (no OSAP setting saved) lands
+// World start (owner 2026-11-15 "start new users in a global view"): the first open on a new device (no OSAP setting saved) lands
 // on World ("ww"), the whole
 // map with every country's most-covered stories and the global feeds; a returning user keeps the last country viewed; a link
 // that names a country keeps it; an old bare "#tab" link is still Thailand. World fills a phone screen with no sideways scroll.
@@ -72,7 +72,7 @@ async function open(hash, opt = {}) {
   await ctx.close();
 }
 // 2b. a device that has used OSAP before (a setting saved) but never saved a country opens World too (until 2026-11-29 it
-//     stayed on Thailand, Shane "the opening OSAP on Thailand thing still not fixed")
+//     stayed on Thailand, owner "the opening OSAP on Thailand thing still not fixed")
 {
   const ctx = await browser.newContext({ serviceWorkers: "block" }), page = await ctx.newPage();
   await page.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.abort());

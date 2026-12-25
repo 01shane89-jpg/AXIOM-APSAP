@@ -1,4 +1,4 @@
-// Free sources on the owner's account, part 2 (docs/LOCKED_FEATURES.md, "Free sources on the owner's account"; Shane 16 Dec
+// Free sources on the owner's account, part 2 (docs/LOCKED_FEATURES.md, "Free sources on the owner's account"; owner 16 Dec
 // 2026). The paid version's refresh jobs take non-commercial (nc) records out before they commit (tools/nc_strip.mjs). The
 // owner's account is not sold, so the owner job (.github/workflows/refresh-ownerfree.yml) builds those layers again in its own
 // checkout, with nothing stripped, and this script keeps a sealed copy of every file that holds nc records:

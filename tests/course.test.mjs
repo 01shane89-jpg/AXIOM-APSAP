@@ -17,10 +17,11 @@ ok(new Set(COURSE.map((l) => l.id)).size === COURSE.length, "lesson ids are uniq
 ok(COURSE.every((l) => /^[a-z0-9]+(-[a-z0-9]+)*$/.test(l.id)), "lesson ids are plain (no path characters)");
 ok(COURSE.every((l, i) => l.n === i + 1), "lessons are numbered in order");
 ok(COURSE.every((l) => TIERS.includes(l.tier)), "every lesson names a real plan");
-// Shane's card 2026-12-07 "Intro free, rest by feature": lesson 1 is free, every other lesson needs Mid at least
+// owner's card 2026-12-07 "Intro free, rest by feature": lesson 1 is free, every other lesson needs Mid at least
 ok(COURSE[0].tier === "free", "lesson 1 (the intro) is free");
 ok(COURSE.slice(1).every((l) => l.tier !== "free"), "every lesson after the intro needs a paid plan");
 // a lesson never needs less than the tool it teaches: Area and Watch are Mid (tools/tiers.mjs TOOLS)
+ok(COURSE.find((l) => l.id === "c2-report").tier === TOOLS.rbuild, "the SITREP lesson needs the plan the Report builder needs");
 ok(COURSE.find((l) => l.id === "b4-area").tier === TOOLS.area, "the area and watch lesson needs the plan Area needs");
 // public material: no owner-only feature is taught or named
 const lockedWords = /radar|emitter|jamm|gnss|gps interference|dark ship|dark aircraft|sentinel-1 rfi|triangulat|orbit|underground/i;

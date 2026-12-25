@@ -1,4 +1,4 @@
-// QA notes (Shane 2026-12-06: "give her the ability to put notes or comments on every feature as she QAQCs things").
+// QA notes (owner 2026-12-06: "give her the ability to put notes or comments on every feature as she QAQCs things").
 // A staff tester taps "QA note" in the app, picks the feature from the QA checklist (tools/qa_features.mjs), writes what she
 // found, and the note goes to OSAP's server: never to the public repository, GitHub issues or function logs. The team site's
 // private QA page reads the notes server to server (netlify/functions/osap-qa.mjs, QA_NOTES_TOKEN).
@@ -22,7 +22,7 @@ export const TEXT_MIN = 4, TEXT_MAX = 1000;
 export const NOTES_PER_DAY = 200; // per tester
 export const FEED_MAX = 500;      // the most notes one read returns
 export const KINDS = ["bug", "ux", "question", "works"];
-// One screenshot per note, taken automatically when the tester taps QA (Shane 2026-12-06: "I want the screen shot be
+// One screenshot per note, taken automatically when the tester taps QA (owner 2026-12-06: "I want the screen shot be
 // automatic"): the page draws the visible app into a JPEG (assets/osap-tier.js qaCapture) and sends it as a data: URL.
 export const SHOT_MAX = 2_500_000; // bytes after decoding
 export const SHOT_TYPES = { "image/jpeg": [0xff, 0xd8, 0xff], "image/png": [0x89, 0x50, 0x4e, 0x47], "image/webp": [0x52, 0x49, 0x46, 0x46] };

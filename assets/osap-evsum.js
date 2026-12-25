@@ -103,7 +103,7 @@
           refs.map(function (r) {
             var u = safeUrl(r.url);
             return "<li>" + esc(r.source) + " · " + esc(T().asofT(String(r.ts || ""))) + " · " + (u ? '<a href="' + esc(u) + '" target="_blank" rel="noopener noreferrer">' + esc(r.title) + "</a>" : esc(r.title)) +
-              (r.status ? ' <span class="obs">(' + esc(r.status) + ")</span>" : "") + "</li>";
+              (r.status ? ' <span class="obs">(' + esc(r.status) + ")</span>" : "") + " " + (window.OSAP_FOLLOW ? window.OSAP_FOLLOW.btn({ u: r.url, t: r.title, s: r.source, d: r.ts }) : "") + "</li>";
           }).join("") + "</ol></details>" +
         '<p class="obs">' + (ai ? "Written by a language model (" + esc(s.model || (d && d.model) || "") + ") at " + esc(T().asofT(s.made)) + " from the reports' headlines and summaries only. " +
           "Statements are what the sources said, not confirmed facts; check the originals before relying on it."
@@ -192,10 +192,10 @@
           }).join("") +
           (!a.items.length ? '<p class="obs">No recent report in OSAP names one of the curated flashpoints.</p>' : "") +
           (a.latest && a.latest.length ? '<h5 class="evsh">Latest conflict-related reports</h5><ul>' + a.latest.map(function (n) { var r = a.refs[n - 1]; if (!r) return ""; var u = safeUrl(r.url);
-            return "<li>" + esc(r.source) + " · " + esc(T().asofT(String(r.ts || "").replace("T", " ").slice(0, 16))) + " · " + (u ? '<a href="' + esc(u) + '" target="_blank" rel="noopener noreferrer">' + esc(r.title) + "</a>" : esc(r.title)) + "</li>"; }).join("") + "</ul>" : "") +
+            return "<li>" + esc(r.source) + " · " + esc(T().asofT(String(r.ts || "").replace("T", " ").slice(0, 16))) + " · " + (u ? '<a href="' + esc(u) + '" target="_blank" rel="noopener noreferrer">' + esc(r.title) + "</a>" : esc(r.title)) + " " + (window.OSAP_FOLLOW ? window.OSAP_FOLLOW.btn({ u: r.url, t: r.title, s: r.source, d: r.ts }) : "") + "</li>"; }).join("") + "</ul>" : "") +
           '<details class="evsfrom"><summary>Reports drawn on (' + a.refs.length + ")</summary><ol>" + a.refs.map(function (r) {
             var u = safeUrl(r.url);
-            return "<li>" + esc(r.source) + " · " + esc(T().asofT(String(r.ts || "").replace("T", " ").slice(0, 16))) + " · " + (u ? '<a href="' + esc(u) + '" target="_blank" rel="noopener noreferrer">' + esc(r.title) + "</a>" : esc(r.title)) + "</li>";
+            return "<li>" + esc(r.source) + " · " + esc(T().asofT(String(r.ts || "").replace("T", " ").slice(0, 16))) + " · " + (u ? '<a href="' + esc(u) + '" target="_blank" rel="noopener noreferrer">' + esc(r.title) + "</a>" : esc(r.title)) + " " + (window.OSAP_FOLLOW ? window.OSAP_FOLLOW.btn({ u: r.url, t: r.title, s: r.source, d: r.ts }) : "") + "</li>";
           }).join("") + "</ol></details>" +
           (wai ? '<p class="obs">Written by a language model (' + esc(a.model || W.model) + ") at " + esc(T().asofT(a.made)) + " from headlines and short summaries of the past " + (W.days || 30) +
             " days of reporting OSAP holds for " + esc(a.name) + ", and the curated flashpoints. It is a list of things to keep an eye on, not a forecast or a finding; the curated flashpoints layer is unchanged. " +

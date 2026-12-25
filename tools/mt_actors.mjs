@@ -1,4 +1,4 @@
-// Names that matter (Shane 2026-12-11, "wrong actor = the worst machine translation error"): the armed forces, ministries,
+// Names that matter (owner 2026-12-11, "wrong actor = the worst machine translation error"): the armed forces, ministries,
 // security services, police, armed groups, parties and blocs that news headlines in OSAP's top security languages name by a
 // short form or acronym, with the English a translation must keep. Called from tools/mt_guard.mjs mtSuspect after the glossary
 // (tools/mt_glossary.mjs, which already holds ВСУ, ЗСУ, ВС РФ, 國軍, 海巡, 陸委會, อส. and the rest).
@@ -74,7 +74,13 @@ export const ACTORS = [
   ["ar", a("سرايا القدس|الجهاد الإسلامي"), /Quds Brigades|Saraya al-Quds|Islamic Jihad|\bPIJ\b/i, "Islamic Jihad (سرايا القدس)"],
   ["ar", a("حرس الثوري"), /\bIRGC\b|Revolutionary Guard/i, "IRGC (الحرس الثوري)"],
   ["ar", a("دعم السريع"), /\bRSF\b|Rapid Support/i, "RSF (الدعم السريع)"],
+  // Sudan's former prime minister: "حمدوك يعلن المجاعة" came out as "Hamad declares famine" (Radio Dabanga, 19 Dec 2026 SITREP)
+  ["ar", a("حمدوك"), /Hamdo+k|Hamdouk/i, "Hamdok (حمدوك)"],
+  // The Hausa, a people in Sudan's Blue Nile: "بين الهوسا ومكونات محلية" came out as "between Houthis and local components" (22 Dec 2026)
+  ["ar", a("هوسا"), /Hausa/i, "the Hausa (الهوسا)"],
   ["ar", a("حشد الشعبي"), /\bPMF\b|\bPMU\b|Popular Mobili[sz]ation|Hashd/i, "PMF (الحشد الشعبي)"],
+  // the short form, only in quotation marks (الحشد is also "the crowd"): Asharq Al-Awsat's «الحشد» came out as "Al-Qaeda" (24 Dec 2026)
+  ["ar", /[«"“]الحشد[»"”]/u, /\bPMF\b|\bPMU\b|Popular Mobili[sz]ation|Hashd/i, "PMF («الحشد»)"],
   ["ar", a("قسد"), /\bSDF\b|Syrian Democratic Forces/i, "SDF (قسد)"],
   ["ar", a("انتقالي"), /Transitional|\bSTC\b/i, "Southern Transitional Council (الانتقالي)"],
   ["ar", a("مجلس القيادة الرئاسي|المجلس الرئاسي"), /Presidential (?:Leadership |Command )?Council|\bPLC\b/i, "Presidential Leadership Council (المجلس الرئاسي)"],

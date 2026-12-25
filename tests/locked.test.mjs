@@ -33,6 +33,13 @@ const doc = read("docs/LOCKED_FEATURES.md");
 ok(LOCKED_ASSETS.every((a) => doc.includes(path.basename(a))), "docs/LOCKED_FEATURES.md names every locked app file");
 ok(LOCKED.every((f) => Object.entries(f.live || {}).every(([b]) => doc.includes(b))), "and every locked live branch");
 ok(LOCKED.every((f) => (f.jobs || []).every((j) => fs.existsSync(j) && read(j).includes("seal_owner.mjs") && read(j).includes("secrets.OSAP_OWNER_KEY"))), "every locked job seals its output and opens its earlier state with the owner key");
+// the page writes locked app files in (index.html OSAP_LOCKED_TAG), never as plain tags the browser's look-ahead asks for signed out
+const idx = read("index.html");
+ok(LOCKED_ASSETS.every((a) => !idx.includes('<script src="' + a.replace(/^\//, "") + '"></script>')), "index.html has no plain script tag for a locked app file (OSAP_LOCKED_TAG writes them)");
+// once one is sent, all the later ones are asked for together (LOCKED_AHEAD); a tag missing from that list would hold the page up again
+const tags = [...idx.matchAll(/<script>OSAP_LOCKED_TAG\("([^"]+)"\)<\/script>/g)].map((m) => m[1]);
+const ahead = ((/LOCKED_AHEAD = "([^"]+)"\.split/.exec(idx) || [])[1] || "").split(" ").map((n) => `assets/osap-${n}.js`);
+ok(tags.length > 0 && tags.join() === ahead.join(), "index.html LOCKED_AHEAD lists every OSAP_LOCKED_TAG file, in page order");
 // nothing public asks GitHub for a locked file directly
 const scan = ["index.html", ...fs.readdirSync("assets").filter((f) => f.endsWith(".js")).map((f) => "assets/" + f)];
 const direct = [];
@@ -106,7 +113,7 @@ globalThis.fetch = async (u, o = {}) => {
   if (u.endsWith("/live-rfi/rfi.json")) return new Response(sealedRfi);
   if (u.endsWith("/live-air/dark.json") || u.endsWith("/live-air/dark-history.json")) return new Response(sealedDark);
   if (u.endsWith("/live-air/gnss-state.json") || u.endsWith("/live-ais/darkships.json")) return new Response(sealedRfi);
-  if (u.endsWith("/data/live/gnss/latest.json")) return new Response(sealedGnss);
+  if (u.endsWith("/data/live/gnss/latest.json") || u.endsWith("/data/cnpresence/th.json")) return new Response(sealedGnss);
   return new Response("nf", { status: 404 });
 };
 const LOCK = (await import("../netlify/edge-functions/osap-locked.js")).default;
@@ -139,7 +146,7 @@ const sealedJs = await seal("/* sealed layer */", [PUB], "osap-rfi.js");
 const asset2 = await LOCK(req("/assets/osap-rfi.js", "owner"), { next: async () => new Response(sealedJs) });
 ok((await asset2.text()) === "/* sealed layer */", "a sealed app file is opened for the owner");
 
-/* ---------- named access (Shane 2026-12-03: radar tools + aircraft gone quiet for two named accounts) ---------- */
+/* ---------- named access (owner 2026-12-03: radar tools + aircraft gone quiet for two named accounts) ---------- */
 ok(JSON.stringify([...GRANTABLE].sort()) === JSON.stringify(["airdark", "hub", "radarcov", "rfi", "satplanes", "ugf"]), "only the radar and GEOINT groups and aircraft gone quiet can be granted by name (" + GRANTABLE + ")");
 ok(LOCKED.every((f) => Array.isArray(f.groups)), "every locked feature states its groups, so a new radar or GEOINT feature joins its group's grants on purpose");
 ok(JSON.stringify(grantIds("radar")) === JSON.stringify(["rfi", "radarcov", "hub"]) && JSON.stringify(grantIds("geoint")) === JSON.stringify(["radarcov", "hub", "satplanes", "ugf"]), "radar = emitters + coverage + the hub; geoint = coverage + the hub + Sentinel-2 planes + North Korea UGFs");
@@ -201,6 +208,19 @@ if (dataGate) {
     const r = await dataGate(req("/data/live/gnss/latest.json", tok), {});
     ok(r && r.status === 404 && upstream.length === 0, who + ": the GPS interference data is 404 and not fetched");
   }
+  // the Chinese, Russian and Iranian presence data (owner 20 Dec 2026): owner only, also for a paying Full account and a named grant
+  for (const [who, tok] of [["signed out", null], ["a Full paying account", "full"], ["an account with a named radar and GEOINT grant", "granted"]]) {
+    upstream.length = 0;
+    const r = await dataGate(req("/data/cnpresence/th.json", tok), {});
+    ok(r && r.status === 404 && upstream.length === 0, who + ": the presence data is 404 and not fetched");
+  }
+  const pr = await dataGate(req("/data/cnpresence/th.json", "owner"), {});
+  ok(pr && pr.status === 200 && (await pr.text()) === GNSS, "the owner gets the presence data opened");
+  ok(lockedData("data/cnpresence/hand/ph.json"), "the hand-researched presence list is locked data");
+  ok(isSealed(fs.readFileSync("tools/presence-sites.json", "utf8").slice(0, 32)), "the hand-checked military and dual-use sites list (job input) is sealed for the owner key");
+  const terr = fs.readdirSync("data/terrain").filter((f) => f.endsWith(".js") && /"presence(_note)?"\s*:/.test(fs.readFileSync(path.join("data/terrain", f), "utf8")));
+  ok(!terr.length, "no public terrain file carries a presence list: " + terr.join(", "));
+  ok(lockedData("data/rupresence/vn.json") && lockedData("data/irpresence/index.json") && OWNER_ONLY.some((r) => r.test("/data/cnpresence/th.json")), "every presence folder is locked data the service worker never caches");
   const g = await dataGate(req("/data/live/gnss/latest.json", "owner"), {});
   ok(g && g.status === 200 && (await g.text()) === GNSS, "the owner gets the GPS interference data opened");
   const pub = await dataGate(req("/data/live/news.js", "full"), {});

@@ -1,4 +1,4 @@
-// Who has agreed to the Terms, Privacy Policy and Refund Policy (Shane 2026-12-07: a box users tick, with a record kept).
+// Who has agreed to the Terms, Privacy Policy and Refund Policy (owner 2026-12-07: a box users tick, with a record kept).
 // Every account ticks "I have read and agree" once: at sign-up (assets/osap-tier.js sends it with the new account), or, for an
 // account made before this, the first time it opens OSAP afterwards. The record is app_metadata.osap_terms = { version, at,
 // via }, written only by the server (netlify/functions/osap-account.mjs), so a page cannot change it later. A sign-up's tick

@@ -1,6 +1,6 @@
 // Public records around U.S. Army ammunition plants, registered into the dense open-data run (tools/refresh_dense.mjs).
 // Added 26 Nov 2026: the Iowa Army Ammunition Plant detonation investigation (25 Nov) leaned on outside records that OSAP did
-// not carry. Shane's rule: a source we use from outside becomes an OSAP feed. These are the government's and the courts' own
+// not carry. owner's rule: a source we use from outside becomes an OSAP feed. These are the government's and the courts' own
 // records, shown as records, so a contract action is not a finding of wrongdoing, an enforcement record is what EPA or the state
 // logged, and a court filing holds the parties' allegations.
 // Every source is keyless and public:

@@ -1,4 +1,4 @@
-// Planted case for "Ships gone quiet" (CEO brief 16 Dec 2026, Shane "Action all suggestions"): proof, on every run, that the
+// Planted case for "Ships gone quiet" (CEO brief 16 Dec 2026, owner "Action all suggestions"): proof, on every run, that the
 // live rule can still raise a flag. A quiet rule and a broken rule look the same on a quiet day; this tells them apart.
 //
 // The case (tools/darkships_planted.json.gz, "planted-v1", made by tools/make_darkships_planted.mjs): real Gulf of Finland traffic

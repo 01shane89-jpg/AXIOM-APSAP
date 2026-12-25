@@ -85,7 +85,7 @@ const cover = (p) => p.evaluate(() => {
 }
 
 // ---------- conflict tabs: no Layout button, never a blank column ----------
-// Syria with Details folded to its strip is the screen Shane saw go grey (2026-09-30)
+// Syria with Details folded to its strip is the screen owner saw go grey (2026-09-30)
 for (const [cc, tab, folded] of [["th", "cf-thailand-deep-south"], ["th", "cf-thailand-cambodia"], ["ua", "cf-russia-ukraine"], ["sy", "cf-syria", true]]) {
   const { ctx, p, errors } = await open("#" + cc + "/timeline");
   if (folded) { await p.evaluate(() => window.OSAP_COL("rail", true)); await p.waitForTimeout(300); }

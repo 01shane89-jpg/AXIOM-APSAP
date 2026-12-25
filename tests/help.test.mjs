@@ -16,6 +16,7 @@ function ok(c, m) { console.log((c ? "PASS " : "FAIL ") + m); if (!c) fails++; }
 /* ---------- what it knows ---------- */
 ok(readFileSync("tools/help_kb.mjs", "utf8") === build(), "tools/help_kb.mjs is up to date with the guide and the feature list (node tools/build_help_kb.mjs)");
 const secs = guideSections();
+ok(!buildKb([], { features: [{ id: "gone-x", area: "A", name: "Gone feature", tier: "free", where: "Nowhere", check: "-", retired: "2026-12-21" }] }).chunks.length, "a retired feature never reaches what the help chat knows");
 ok(secs.length > 20 && secs.every((s) => s.id in SECTION_TIER), "every guide section has a plan in SECTION_TIER");
 let threw = false; try { buildKb([{ id: "brand-new", title: "New", html: "<p>Something new and long enough to keep.</p>" }], { features: [] }); } catch (e) { threw = true; }
 ok(threw, "a new guide section without a plan stops the build");

@@ -76,7 +76,7 @@ if (process.argv[1] && import.meta.url.endsWith(process.argv[1].split("/").pop()
     gj = JSON.parse(fs.readFileSync(process.env.GB_FILE, "utf8"));
     if (process.env.GB_META) meta = JSON.parse(fs.readFileSync(process.env.GB_META, "utf8"));
   } else {
-    const r = await fetch(API, { headers: { "user-agent": "OSAP place-list build (github.com/01shane89-jpg/AXIOM-APSAP)" }, signal: AbortSignal.timeout(60000) });
+    const r = await fetch(API, { headers: { "user-agent": "OSAP place-list build (osap.axiom-intelligence-systems.com)" }, signal: AbortSignal.timeout(60000) });
     if (!r.ok) throw new Error("geoBoundaries API " + r.status);
     meta = await r.json(); if (Array.isArray(meta)) meta = meta[0];
     const url = meta.simplifiedGeometryGeoJSON || meta.gjDownloadURL;

@@ -10,7 +10,7 @@
      activities, map graphics, cyberspace), a searchable list of every 2525D function milsymbol can draw
      (assets/osap-milsym-cat.js, built by tools/build_milsym_catalog.mjs), and echelon, mobility, HQ/task force and the
      two sector modifiers. A short row of recently used icons sits on top; the other palettes and plain shapes and pins are
-     one tab away each (Shane 2026-10-31: "more map marker palettes").
+     one tab away each (owner 2026-10-31: "more map marker palettes").
    - milsymbol and the function list load only when the picker opens or a stored point uses a military symbol; the palette
      file loads only when a palette tab opens or a stored point uses one of its icons.
    The icon is the analyst's own mark on their own point: it is not a report and nothing is sent anywhere. */
@@ -35,7 +35,7 @@
   var HQ = [["0", "None"], ["2", "Headquarters"], ["4", "Task force"], ["6", "Task force HQ"], ["1", "Feint or dummy"], ["3", "Feint or dummy HQ"], ["5", "Feint or dummy task force"], ["7", "Feint or dummy task force HQ"]];
   function amp(set) { return set === "10" || set === "11" ? ["Echelon", ECH] : set === "15" ? ["Mobility", MOB] : set === "30" || set === "35" ? ["Towed array", TOW] : null; }
   var SHAPES = ["diamond", "square", "circle", "triangle", "pentagon", "hexagon", "star", "cross", "flag"];
-  /* "medcross": a red cross inside a dark-outlined square, the map sign for a hospital or aid post (Shane 2026-10-29). It is
+  /* "medcross": a red cross inside a dark-outlined square, the map sign for a hospital or aid post (owner 2026-10-29). It is
      drawn inside a frame so it stays a map icon, not the bare protected red cross emblem. Not one of the colour rows. */
   var MEDSHAPES = ["medcross"];
   /* the Medical row above the tabs: the red cross and the 2525D land installation Medical Treatment Facility (Hospital),

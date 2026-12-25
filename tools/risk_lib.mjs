@@ -103,7 +103,12 @@ export function health(I, events) {
 export function hazardEvents(o) {
   const ev = [];
   const green = [];
+  // GDACS's map feed lists one event at several points (each area of a multi-country drought or flood): count each event once
+  const seen = new Set();
   for (const g of o.gdacs || []) {
+    const key = g.id || g.url || g.name;
+    if (key && seen.has(key)) continue;
+    seen.add(key);
     const a = String(g.alert || "").toLowerCase(), e = { k: "gdacs", text: g.name, date: g.from, link: g.url, pts: a === "red" ? 60 : a === "orange" ? 35 : 5 };
     (a === "red" || a === "orange" ? ev : green).push(e);
   }

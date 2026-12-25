@@ -7,6 +7,7 @@
 // link (data/live/news-dates.json, { link: ["YYYY-MM-DDTHH:MM" or "", "YYYY-MM-DD" read] }), so a page is read once.
 // Untrusted page text is only matched against these few patterns, never run.
 import fs from "node:fs";
+import { pool } from "./pool.mjs";
 
 export const DATES = process.env.NEWS_DATES || "data/live/news-dates.json";
 const KEEP_HIT = 30, KEEP_MISS = 2, MAX = 40000;
@@ -79,9 +80,9 @@ export async function fillPageDates(list, cache, max, read, today = new Date()) 
     if (fresh(e, today)) { cached++; if (applyPageDate(i, e[0], now)) moved++; } else todo.push(i);
   }
   const need = todo.sort((a, b) => (b.date > a.date ? 1 : b.date < a.date ? -1 : 0)).slice(0, max);
-  for (let k = 0; k < need.length; k += 16) {
-    const res = await Promise.all(need.slice(k, k + 16).map((i) => read(i.link).then((p) => (p && p.date) || "", () => "")));
-    res.forEach((d, j) => { const i = need[k + j]; cache.set(i.link, [d || "", day]); if (d) { found++; if (applyPageDate(i, d, now)) moved++; } });
-  }
+  await pool(need, 16, async (i) => {
+    const d = await read(i.link).then((p) => (p && p.date) || "", () => "");
+    cache.set(i.link, [d || "", day]); if (d) { found++; if (applyPageDate(i, d, now)) moved++; }
+  });
   return { cached, read: need.length, found, moved };
 }

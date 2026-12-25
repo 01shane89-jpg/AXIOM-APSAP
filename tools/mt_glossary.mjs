@@ -38,6 +38,7 @@ const UA_FORCES_EN = /^(?![\s\S]*\b(?:USSR|Soviet)\b)[\s\S]*(?:Ukrainian|Ukraine
 const UA_FORCES = /(?<![\p{L}\p{N}])[ВЗ]СУ(?![\p{L}\p{N}])/u;
 const US_EN = /\bU\.\s?S\.?|\bUS(?:A)?\b|\bAmerica|\bUnited States\b/;
 const US_CYR = /США|САЩ|ЗША|Соедин[её]нн\p{L}*\s+Штат|Злучан\p{L}*\s+Штат|Сполучен\p{L}*\s+Штат|америк|Америк|Вашингтон|Пентагон|Трамп|Рубио|Рубіо|Уиткофф|Віткофф|Хегсет|Вэнс|Венс/u;
+const EISENKOT_EN = /\b(?:Ei[sz]|A[ijy]z)enkot/i;
 const KEEP = [
   [/\branjau(?:\s+laut)?\b/gi, "mine", MINE_EN, "mine"],                   // Indonesian, Malay
   [/ทุ่นระเบิด/g, "mine", MINE_EN, "mine"],                                // Thai
@@ -82,7 +83,7 @@ const KEEP = [
   // "nuclear-powered satellite". 核搭載 and 核弾頭搭載 are about weapons on board, not the power source (原子力).
   [/核弾頭搭載/g, "carrying nuclear warheads", NUKE_ARMED, "nuclear-armed (核弾頭搭載)"],
   [/核(?:兵器)?搭載/g, "nuclear-armed", NUKE_ARMED, "nuclear-armed (核搭載)"],
-  // 2026-11-26, Taiwan (蕃新聞, flagged by Shane): 九合一選舉 (the nine-in-one local elections) came out as "the elections of
+  // 2026-11-26, Taiwan (蕃新聞, flagged by owner): 九合一選舉 (the nine-in-one local elections) came out as "the elections of
   // September 1" (30 of 32 stored lines lost it: "9-1", "September 1", "28 September"), and 海巡 (Taiwan's Coast Guard) as
   // "Sea, Land and Air Forces", "the Australian Navy" or "the Chinese Navy" (96 of 150). Each changes the event or who acts.
   [/九合一/g, "nine-in-one local", /nine[- ]in[- ]one|9[- ]in[- ]1|local elections?|municipal elections?/i, "nine-in-one local elections (九合一)"],
@@ -100,6 +101,23 @@ const KEEP = [
   [/(?<![\p{L}\p{N}])ВСУ(?![\p{L}\p{N}])/gu, "Ukrainian Armed Forces", UA_FORCES_EN, "Ukrainian Armed Forces (ВСУ)"],
   [/(?<![\p{L}\p{N}])ЗСУ(?![\p{L}\p{N}])/gu, "Ukrainian Armed Forces", UA_FORCES_EN, "Ukrainian Armed Forces (ЗСУ)"],
   [/(?<![\p{L}\p{N}])ВС\s?(?:РФ|России)(?![\p{L}\p{N}])/gu, null, /\bRussia|\bRF\b/i, "Russian Armed Forces (ВС РФ)"],
+  // 2026-12-22, Sudan SITREP. القوات المسلحة ("the armed forces", in Sudan the army) came out as "an FARDC drone", the DR Congo's
+  // army; checked, not rewritten, and left alone when the original names the Congo. Turkish HDK (Hızlı Destek Kuvvetleri, the
+  // Rapid Support Forces) came out as "KDF"; only beside Sudan, since HDK is also a party in Türkiye.
+  [/^(?![\s\S]*كونغو)[\s\S]*قوات المسلحة/g, null, /^(?![\s\S]*\bFARDC\b)/, "the armed forces (القوات المسلحة), not the DR Congo's"],
+  [/(?<=\bSudan[\s\S]*)\bHDK\b|\bHDK\b(?=[\s\S]*\bSudan)/g, "RSF", /\bRSF\b|Rapid Support|\bHDK\b/i, "RSF (HDK)"],
+  // 2026-12-24, Iran war SITREP. Israel's new prime minister, Gadi Eisenkot, came out as "Eisenhower" (247 different stored headlines from
+  // 17 to 24 December, in 20 or so languages), "Eisenstein", "Iron Throat" (German) or "Prime Minister Benjamin Netanyahu" (Korean):
+  // 284 different headlines lost his name. The name is given to the model in Latin letters; case endings (Айзенкота, আইজেনকটের,
+  // 아이젠코트가) are left where they are.
+  [/[آأإا][يی]ز[يی]?ن[كک]وت|איזנקוט|(?:А[йиј]|Э[йи]|Е[йи])зенкот|[ΆΑάα][ιϊΐ]ζενκ[οό]τ|아이젠코트|アイゼンコット|艾森科特|আইজেনকট|आइजेनकोट|ไอเซนคอ[ตท]|ეიზენკოტ/gu, "Eisenkot", EISENKOT_EN, "Eisenkot, Israel's prime minister"],
+  [/\b(?:Ei[sz]enkot|Ajzenkot|Aizenkot)/g, null, EISENKOT_EN, "Eisenkot, Israel's prime minister"],
+  // ذي قار (Dhi Qar, the Iraqi province) came out as "Dajr al-Qar" in 2 of 15 stored lines
+  [/ذي قار(?![\u0600-\u06FF])/g, "Dhi Qar", /\b(?:Dh?[iy]|Th[iy]|Z[iy])[ -]?Qar\b/i, "Dhi Qar (ذي قار)"],
+  // ناقلتان ("two tankers") came out as "two carriers" exploding in the Strait of Hormuz. Only beside a sea or mine word, and
+  // not where the cargo follows (ناقلتي نفط, ناقلتان للغاز): the model reads those right.
+  [/(?<=(?:هرمز|Hormuz|لغم|ألغام|بحري)[\s\S]*)ناقلت(?:ان|ين)(?![\u0600-\u06FF]|\s+(?:ال|لل)?(?:نفط|غاز|بضائع|حاويات|جند))|ناقلت(?:ان|ين)(?![\u0600-\u06FF]|\s+(?:ال|لل)?(?:نفط|غاز|بضائع|حاويات|جند))(?=[\s\S]*(?:هرمز|Hormuz|لغم|ألغام|بحري))/g,
+    "two tankers", /tanker|\bships?\b|vessel|\bLNG\b|(?:oil|gas|bulk|crude) carrier/i, "tankers (ناقلتان)"],
 ];
 // Iraq and Syria named in the English when the original names neither (Newtalk's 伊, Iran, read as "Iraqi forces" and
 // "Syria"; Korean 이란 as "Iraq"; a Croatian "Russians fired on a school" as "a Syrian attack"). Measured on the stored
@@ -144,9 +162,24 @@ const INTRUDE = /侵擾|侵扰|擾台|扰台|擾日|擾我|機擾|机扰|闖入|
 const ZH_ATTACK = /攻|襲|袭|轟炸|轰炸|打擊|打击|擊落|击落|開火|开火|交火|炮擊|炮击|射擊|射击|發射|发射|入侵|侵略|戰爭|战争|爆炸|空爆|砲撃|撃墜/;
 const KO_ATTACK = /공격|습격|공습|타격|피격|테러|폭격|침공|기습|격추|포격|사격|발사|교전|공세|피습|침략|역습|반격/;
 
+// 2026-12-20, Sudan SITREP: Sudan War Monitor's قصف مسيرات الجيش على سوقين في نيالا (army drone strikes on two markets in
+// Nyala) came out as "Bombing of army parades", and Radio Dabanga's قصف بمسيرة لمعسكر دريج (a drone strike on Dreig camp) as
+// "shelling of a march to Drieg camp". In Sudanese and Gulf Arabic مسيرة / مسيّرة is a drone (طائرة مسيرة); it is also a
+// march or procession. Pinned to "drone" only next to a strike or casualty word, and never beside a protest word.
+const AR_DRONE = /(?<![\u0600-\u06FF])(?:ال|[وبل]|بال|وال|لل|وب)?مسي\u0651?ر(?:ة|ات)(?![\u0600-\u06FF])/g;
+const AR_STRIKE_CTX = /قصف|ضرب|هجوم|هجمات|استهدا?ف|غار[ةا]|أسقط|إسقاط|اسقاط|تصد[ىي]|اعتراض|انفجار|قتل|قتلى|جرحى|مصاب|طائر[ةا]|انتحاري|دفاع/;
+const AR_MARCH_CTX = /احتجاج|تظاهر|متظاهر|سلمي|مليوني|حاشد|جماهير|راجل|موكب|العودة|تضامن|شموع|تشييع|كشاف/;
+const DRONE_EN = /\bdrones?\b|\bUAVs?\b|unmanned/i;
+export function arDrone(s) { s = String(s || ""); AR_DRONE.lastIndex = 0; return AR_DRONE.test(s) && AR_STRIKE_CTX.test(s) && !AR_MARCH_CTX.test(s); }
+
+// 2026-12-24, Iran war SITREP: a group or a role the original does not name. «الحشد» (Iraq's PMF) came out as "Al-Qaeda Leader" and
+// «يقين» (a fact-check site) as "Iran's Al-Qaeda"; BBC Persian's سه ایرانی (three Iranians) as "three Iranian soldiers".
+const AR_FA = /[\u0600-\u06FF]/;
+const FA_MILITARY = /سرباز|نظامی|نیرو|ارتش|سپاه|پاسدار|رزمنده|تکاور|افسر|بسیج/;
+
 const applies = (s, re, script) => { re.lastIndex = 0; return (!script || script.test(s)) && re.test(s); };
 const hasZone = (s) => ZONES.some(([re, , script]) => applies(s, re, script));
-const hasTerm = (s) => hasZone(s) || KEEP.some(([re, en]) => en && applies(s, re));
+const hasTerm = (s) => hasZone(s) || arDrone(s) || KEEP.some(([re, en]) => en && applies(s, re));
 const spaced = (en) => (m, ...a) => {
   const at = a[a.length - 2], all = a[a.length - 1], before = all[at - 1] || "", after = all[at + m.length] || "";
   return (before && !/[\s"'“‘(\[«]/.test(before) ? " " : "") + en + (after && !/[\s"'”’)\].,…:;!?»]/.test(after) ? " " : "");
@@ -157,6 +190,7 @@ export function protectTerms(text) {
   if (!hasTerm(s)) return text;
   for (const [re, en, script] of ZONES) if (applies(s, re, script)) s = s.replace(re, spaced(en));
   for (const [re, en] of KEEP) if (en && applies(s, re)) s = s.replace(re, spaced(en));
+  if (arDrone(s)) { AR_DRONE.lastIndex = 0; s = s.replace(AR_DRONE, (m, ...a) => spaced(/ات$/.test(m) ? "drones" : "drone")(m, ...a)); }
   return s;
 }
 
@@ -165,7 +199,10 @@ export function termMissing(orig, en) {
   orig = String(orig || ""); en = String(en || "");
   if (hasZone(orig) && !ZONE_EN(en)) return "air defense identification zone";
   for (const [re, , must, lost] of KEEP) if (applies(orig, re) && !must.test(en)) return lost;
+  if (arDrone(orig) && !DRONE_EN.test(en)) return "drone (مسيرة)";
   if (UA_FORCES.test(orig) && US_EN.test(en) && !US_CYR.test(orig)) return "Ukrainian Armed Forces (ВСУ), not the United States";
+  if (/\bal[- ]?Qa[ei]da/i.test(en) && AR_FA.test(orig) && !/قاعد/.test(orig)) return "al-Qaeda (the original does not name it)";
+  if (/\bIranian soldiers?\b/i.test(en) && /ایرانی/.test(orig) && !FA_MILITARY.test(orig)) return "Iranians (the original does not say soldiers)";
   if (INTRUDE.test(orig) && /\battack/i.test(en) && !ZH_ATTACK.test(orig) && !/\battack/i.test(orig)) return "attack (the original says an intrusion)";
   if (/ស្ទាក់/.test(orig) && /\brescu/i.test(en) && !/សង្គ្រោះ/.test(orig)) return "rescue (ស្ទាក់ is an intercept)";
   if (SORTIE.test(orig) && /\battack/i.test(en) && !KO_ATTACK.test(orig) && !/\battack/i.test(orig)) return "attack (출격 is a scramble)";

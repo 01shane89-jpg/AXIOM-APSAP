@@ -1,4 +1,4 @@
-// Morocco in the Medical plan, from OSAP's own data (Shane 2026-11-15: "Build out robust med plan data package for Morocco
+// Morocco in the Medical plan, from OSAP's own data (owner 2026-11-15: "Build out robust med plan data package for Morocco
 // ... And the route from POI didn't populate"). Reads the real stored OpenStreetMap copy (data/medfac) and OSAP's sourced
 // list (data/sof/ma.js); live hosts are cut off and road times are a fixed straight-line estimate. Checks: a plan in
 // Marrakech draws road routes from the POI even where no hospital fills a plan role (nearest hospitals by road, labelled

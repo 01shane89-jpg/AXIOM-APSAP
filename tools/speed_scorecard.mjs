@@ -1,4 +1,4 @@
-// Speed scorecard (goal, Shane 2026-11-23: beat Dataminr on alerts that are not natural hazards). Reads the flash loop's own
+// Speed scorecard (goal, owner 2026-11-23: beat Dataminr on alerts that are not natural hazards). Reads the flash loop's own
 // logs (.github/workflows/refresh-flash.yml on main) for the last SPEED_HOURS hours and reports, against the targets:
 //   - news: seconds from an outlet's own time to the loop laying the item (tools/flash_news.mjs, "new fast item ... s after");
 //     before the fast news feeds (23 Nov 2026) a news item reached main a median 47 minutes after its outlet's time;

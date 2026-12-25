@@ -1,4 +1,4 @@
-// Claude check of machine translations (Shane 2026-11-23: use the Anthropic key so Claude Haiku 5.5 double-checks the
+// Claude check of machine translations (owner 2026-11-23: use the Anthropic key so Claude Haiku 5.5 double-checks the
 // translated headlines against the original). MADLAD-400 (tools/translate.mjs) keeps inventing facts the rule checks in
 // tools/mt_guard.mjs only catch one pattern at a time: "killed 10" added to a German drone report, Korean amounts off by a
 // factor of 100, 이 대통령 (President Lee) as "Kim Jong Un". This second check asks Claude one question per pair: does the English

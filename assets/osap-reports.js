@@ -1,4 +1,4 @@
-/* AXIOM OSAP: the Reports menu lists every report OSAP makes (Shane 2026-10-01: "Under the reports tab I want all types of
+/* AXIOM OSAP: the Reports menu lists every report OSAP makes (owner 2026-10-01: "Under the reports tab I want all types of
    reports that OSAP makes").
    The Reports button in the header (a map tool on a phone, assets/osap-tidy.js) opens this list. Each report still lives where it
    did before; this file only finds it and opens it the same way its own button does. A report that needs something first (a
@@ -53,6 +53,10 @@
     ["medcountry", "Country", "Country medical overview", "The country's medical picture on one report: health system, hospital levels, referral hospitals with capabilities, blood, evacuation airfields and ports, chambers, gaps, every source with its SHA-256",
       function () { return !!W.OSAP_MEDCOUNTRY || "Not available"; }, function () { W.OSAP_MEDCOUNTRY.open(); }],
 
+    /* every document behind the reports: those read on this device, and those OSAP proposes beside the country's stories (assets/osap-source-docs.js library) */
+    ["sources", "Country", "Source documents", "Every document behind the reports in one place: those you read, with the passage and your note, and official documents OSAP found beside this country's stories",
+      function () { return !!W.OSAP_FOLLOW || "Not available"; }, function () { W.OSAP_FOLLOW.library(); }],
+
     ["timeline", "On screen now", "Timeline report", "Chronology, key events, map and sources for the period and topic shown",
       function () { return !!(W.OSAP_TLREPORT && W.OSAP_TLREPORT.eligible()) || "Needs at least 3 dated reports in the period; widen the period"; },
       function () { W.OSAP_TLREPORT.open(); }],
@@ -94,16 +98,23 @@
     ["sitrep", "My work", "Situation report", "The open tab or all reports in the period, to print or save as PDF",
       function () { return !!(W.OSAP_WORK && W.OSAP_WORK.open) || "Not available for this view"; }, function () { W.OSAP_WORK.open("export"); }]
   ];
+  /* the reports that are paid tools, by their id in tools/tiers.mjs TOOLS. Each tool also asks the plan itself; asked here first so
+     a plan without it sees the plans, not "Draw an area first", and the list says which plan each one needs */
+  var NEED = { osir: "osir", rbuild: "rbuild", rbsnip: "rbuild", sitrep: "mine", medplan: "medplan", seatransit: "sea" };
+  function lockOf(id) { var T = W.OSAP_TIER; return NEED[id] && T && T.needs ? T.needs("tool", NEED[id]) : ""; }
+  /* left out of the menus for everyone but the owner (tools/tiers.mjs MENU_HIDDEN) */
+  function shownList() { var T = W.OSAP_TIER; return LIST.filter(function (r) { return !(NEED[r[0]] && T && T.menuHidden && T.menuHidden(NEED[r[0]])); }); }
   function find(id) { return LIST.filter(function (r) { return r[0] === id; })[0]; }
   function ready(r) { try { return r[4](); } catch (e) { return "Not available right now"; } }
 
   /* the menu body: entries in groups; data-tp="@rep:<id>" is run by run() (the menu's own click handler hands it over) */
   function menuHtml() {
     var groups = [], by = {};
-    LIST.forEach(function (r) { if (!by[r[1]]) { by[r[1]] = []; groups.push(r[1]); } by[r[1]].push(r); });
+    shownList().forEach(function (r) { if (!by[r[1]]) { by[r[1]] = []; groups.push(r[1]); } by[r[1]].push(r); });
     return groups.map(function (g) {
       return '<div class="tprg"><div class="tplbl">' + esc(g) + "</div>" + by[g].map(function (r) {
-        var ok = ready(r);
+        var ok = ready(r), lk = lockOf(r[0]);
+        if (lk) return '<button type="button" role="menuitem" data-tp="@rep:' + r[0] + '" title="' + esc(r[3]) + '"><b>' + esc(r[2]) + ' <i class="tpplan">' + esc(lk.charAt(0).toUpperCase() + lk.slice(1)) + "</i></b><span>" + esc(r[3]) + "</span></button>";
         if (ok === true) return '<button type="button" role="menuitem" data-tp="@rep:' + r[0] + '" title="' + esc(r[3]) + '"><b>' + esc(r[2]) + "</b><span>" + esc(r[3]) + "</span></button>";
         if (r[6]) return '<button type="button" role="menuitem" class="tpoff" data-tp="@rep:' + r[0] + '" title="' + esc(r[3]) + '"><b>' + esc(r[2]) + "</b><span>" + esc(ok) + "</span></button>";
         return '<div class="tpoff" role="menuitem" aria-disabled="true" title="' + esc(r[3]) + '"><b>' + esc(r[2]) + "</b><span>" + esc(ok) + "</span></div>";
@@ -112,9 +123,10 @@
   }
   function run(id) {
     var r = find(id); if (!r) return false;
+    if (lockOf(id)) { W.OSAP_TIER.tool(NEED[id]); return false; }
     if (ready(r) === true) { r[5](); return true; }
     if (r[6]) r[6]();
     return false;
   }
-  W.OSAP_REPORTS = { menuHtml: menuHtml, run: run, list: function () { return LIST.map(function (r) { var ok = ready(r); return { id: r[0], group: r[1], name: r[2], ready: ok === true, hint: ok === true ? "" : ok }; }); } };
+  W.OSAP_REPORTS = { menuHtml: menuHtml, run: run, list: function () { return shownList().map(function (r) { var ok = ready(r); return { id: r[0], group: r[1], name: r[2], ready: ok === true, hint: ok === true ? "" : ok }; }); } };
 })();

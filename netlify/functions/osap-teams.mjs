@@ -54,7 +54,7 @@ export default async (req) => {
       const { seat, ...out } = await mine(S.teams, actor);
       const had = ((me.app_metadata || {}).osap_seat) || null;
       if (JSON.stringify(had) !== JSON.stringify(seat)) await writeSeats(identity(), [{ uid: actor.uid, seat }], onSeat());
-      return json({ ...out, seatChanged: JSON.stringify(had) !== JSON.stringify(seat), payments: payEnv() ? { test: payEnv().test } : null });
+      return json({ ...out, seatChanged: JSON.stringify(had) !== JSON.stringify(seat), payments: payEnv() ? { test: payEnv().test, paused: !payEnv().selling || undefined } : null });
     }
     if (req.method !== "POST") return json({ error: "method not allowed" }, 405);
     const raw = await req.text();
@@ -77,6 +77,8 @@ export default async (req) => {
         console.log("osap team seats", String(b.team).slice(5, 13), pe.test ? "test" : "live", "ok");
         return json({ ok: true, quote: s.quote });
       }
+      // STRIPE_CHECKOUT=off: a new team payment is not opened (seat changes on a paid team above still go through)
+      if (!pe.selling) return json({ error: "Paid plans are not open right now. Nothing was charged.", paused: true }, 503);
       const c = await checkoutFor(S.teams, actor, b.team);
       // paying needs the Terms agreed (tools/terms.mjs), recorded by the server, not said by the page
       if (!termsAccepted(me)) return json({ error: "Agree to the Terms first: reload OSAP and tick the box. Nothing was charged." }, 403);

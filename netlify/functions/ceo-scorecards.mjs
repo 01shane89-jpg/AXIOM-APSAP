@@ -1,4 +1,4 @@
-// The measured feature scorecards for the owner-only /team dashboard (Shane 5 Dec 2026, daily briefing part 2). Once a day,
+// The measured feature scorecards for the owner-only /team dashboard (owner 5 Dec 2026, daily briefing part 2). Once a day,
 // after the daily summaries have run, read the published daily summaries and keep the AI source-check scorecard
 // (tools/scorecard_source_check.mjs), and read the published translation caches and Claude check records for the translation
 // guard scorecard (tools/scorecard_mt.mjs), and read the published story files for the claim trail scorecard
@@ -9,9 +9,17 @@ import { getStore } from "@netlify/blobs";
 import { parseDailyJs, sourceCheckScorecard, scorecardRow } from "../../tools/scorecard_source_check.mjs";
 import { mtScorecard, mtScorecardRow, LANES } from "../../tools/scorecard_mt.mjs";
 import { parseThreadsJs, claimTrailScorecard, claimTrailRow } from "../../tools/scorecard_claim_trail.mjs";
+import { isSealed, loadTierKey, openForTier } from "../../tools/tier_open.mjs";
 import { upsertHistory } from "../../tools/ceo_metrics.mjs";
 
 const BASE = "https://01shane89-jpg.github.io/AXIOM-APSAP/data/live/";
+// the country summaries are paid data, sealed on Pages once the key is in place (tools/seal_tier.mjs); one that cannot be opened is
+// named as unreadable on the card
+const openText = async (t) => {
+  if (!isSealed(t)) return t;
+  const key = await loadTierKey(process.env.OSAP_TIER_KEY).catch(() => null), plain = await openForTier(t, key).catch(() => null);
+  return plain ? new TextDecoder().decode(plain) : "";
+};
 const CONCURRENCY = 12, BUDGET_MS = 20000, MAX_FILES = 400;
 
 /** Builds the cards. fetchImpl and the clock are passed in, so tests run it with fakes. */
@@ -104,7 +112,7 @@ export async function buildSourceCheck({ fetchImpl = fetch, now = Date.now(), bu
       if (Date.now() - t0 > budgetMs) { failed.push(cc + " (time)"); continue; }
       try {
         const r = await fetchImpl(BASE + "daily/" + cc + ".js");
-        const doc = r.ok ? parseDailyJs(await r.text()) : null;
+        const doc = r.ok ? parseDailyJs(await openText(await r.text())) : null;
         if (doc) docs.push(doc); else failed.push(cc + (r.ok ? " (unreadable)" : " (" + r.status + ")"));
       } catch (e) { failed.push(cc + " (fetch)"); }
     }

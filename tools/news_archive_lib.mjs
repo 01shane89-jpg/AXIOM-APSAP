@@ -1,4 +1,4 @@
-// The long-term news archive (rules newsarc-v1; Shane 2026-12-13, "be able to pull reports from years ago").
+// The long-term news archive (rules newsarc-v1; owner 2026-12-13, "be able to pull reports from years ago").
 // The news search index (tools/news_index.mjs) keeps 30 days and deletes each older day file. Before a day is deleted, the refresh
 // job seals it into the archive (tools/news_archive.mjs seal): one gzip file per day, kept as a file on a GitHub release of this
 // repository, never in the repository itself, so the code repository stays the same size. Days that rolled off before the
@@ -200,7 +200,7 @@ export function matches(row, o) {
   const hay = fold(row[2] + " \n " + row[3] + " \n " + row[4]);
   return o.terms.every((x) => hay.includes(x.t) !== x.not);
 }
-/** Whom a row may be shown to: paid mode never shows a non-commercial row, except to the owner's own unsold account (Shane
+/** Whom a row may be shown to: paid mode never shows a non-commercial row, except to the owner's own unsold account (owner
     16 Dec 2026, "Free sources on the owner's account", docs/LOCKED_FEATURES.md); a row filed only under hidden areas only to the owner. */
 export function shownTo(row, { commercial = false, hidden = [], owner = false } = {}) {
   if (commercial && !owner && /n/.test(String(row[7] || ""))) return false;

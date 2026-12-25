@@ -1,4 +1,4 @@
-// Data health panel opened from the header badge stays ON TOP of the map's tool rail on a phone (Shane, iPhone, 14 Dec 2026:
+// Data health panel opened from the header badge stays ON TOP of the map's tool rail on a phone (owner, iPhone, 14 Dec 2026:
 // "The info box is behind the map items"). The header is a stacking context (sticky, z-index 900) and #atk-tools sits at
 // z-index 1000, so assets/osap-health.js lifts the header (class ohp-on) only while its panel is open. 390 px phone, map start
 // screen, external hosts blocked. Run from the repo root: node tests/health_on_top_smoke.mjs   (SHOTS=dir saves a screenshot)
@@ -22,6 +22,8 @@ const health = { v: 1, asof: iso(5), amberMin: 40, downMin: 60,
   feeds: Array.from({ length: 6 }, (_, i) => ({ id: "f" + i, name: "Feed number " + i + " with a long name", key: i < 2, maxMin: 30, asof: iso(120 + i) })),
   quiet: { n: 0, list: [] } };
 const ctx = await br.newContext({ serviceWorkers: "block", viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+/* the map start screen (Today's footer): this test works on the map, and the app opens on Today since 2026-12-19 */
+await ctx.addInitScript(() => { try { if (!localStorage.getItem("osap-home")) localStorage.setItem("osap-home", JSON.stringify("map")); } catch (e) {} });
 await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.abort());
 await ctx.route(/\/data\/live\/health\.json(\?|$)/, (r) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(health) }));
 const p = await ctx.newPage(), errs = []; p.on("pageerror", (e) => errs.push(e.message));

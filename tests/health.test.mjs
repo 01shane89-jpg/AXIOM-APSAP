@@ -2,7 +2,7 @@
 // Usage: node tests/health.test.mjs
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import { parseStamp, stampOf, sourcesOf, countOf, freshSources, evaluate, decide, lastAnnounced, fpTag, ago } from "../tools/health_lib.mjs";
+import { parseStamp, stampOf, sourcesOf, countOf, freshSources, newestOf, evaluate, decide, lastAnnounced, fpTag, ago } from "../tools/health_lib.mjs";
 
 const NOW = Date.parse("2026-09-28T12:00:00Z");
 const iso = (minAgo) => new Date(NOW - minAgo * 60000).toISOString();
@@ -131,6 +131,9 @@ assert.equal(ev.ui.line, "RW has no data; the last refresh was 45 min ago.");
     { asof: iso(10), feeds: [feed("quakes", 500), feed("news", 200), feed("warnings", 8), feed("storms", null)] },
     { asof: iso(500), feeds: [feed("quakes", 510), feed("news", 505)] },
     { asof: iso(45), feeds: [feed("quakes", 50), feed("news", 50), minor("rw", null)] },
+    { asof: iso(10), feeds: fresh.concat(minor("volcano", 10, { newest: "2026-09-07", newestDays: 12 })) },
+    { asof: iso(10), feeds: fresh.concat(minor("volcano", 10, { newest: "2026-09-16", newestDays: 12 })) },
+    { asof: iso(10), feeds: fresh.concat(minor("flash", 10, { fresh: 1, freshMin: 3, freshHours: 6 })) },
   ];
   for (const h of cases) {
     const a = appEval(Object.assign({ amberMin: 40, downMin: 60 }, h), NOW), b = evaluate(h, cfg, NOW).ui;
@@ -138,6 +141,23 @@ assert.equal(ev.ui.line, "RW has no data; the last refresh was 45 min ago.");
     assert.equal(a.line, b.line);
     assert.equal(a.short, b.short);
   }
+}
+
+// a list fetched on time whose newest report is weeks old (Smithsonian weekly volcano report, 23 Dec 2026): amber, named, no alert
+assert.equal(newestOf({ items: [{ date: "2026-09-02" }, { date: "2026-09-09T10:00Z" }, { date: "" }, {}] }, "items", "date", NOW), "2026-09-09");
+assert.equal(newestOf({ items: [{ date: "2026-09-02" }, { date: "2027-01-01" }] }, "items", "date", NOW), "2026-09-02"); // a future day can't hide it
+assert.equal(newestOf({ items: [] }, "items", "date", NOW), null);
+assert.equal(newestOf(null, "items", "date", NOW), null);
+const volc = (newest) => ({ asof: iso(10), feeds: fresh.concat(minor("volcano", 10, { name: "Volcanoes", newest, newestDays: 12 })) });
+ev = evaluate(volc("2026-09-07"), cfg, NOW);
+assert.equal(ev.state, "amber");
+assert.deepEqual(ev.alerts, []);
+assert.equal(ev.ui.line, "Volcanoes has no new report since 2026-09-07; everything else is fresh.");
+assert.equal(evaluate(volc("2026-09-16"), cfg, NOW).state, "ok");   // 12 days old: one late weekly report is normal
+assert.equal(evaluate(volc("2026-09-15"), cfg, NOW).state, "amber"); // 13 days
+{
+  const V = JSON.parse(fs.readFileSync(new URL("../tools/health.json", import.meta.url), "utf8")).feeds.find((f) => f.id === "volcano");
+  assert.deepEqual(V.newest, { field: "date", days: 12 });
 }
 
 // what to send, given the last health message in the channel
@@ -171,6 +191,8 @@ assert.equal(new Set(ids).size, ids.length, "duplicate feed id");
 for (const f of C.feeds) {
   // a feed is either a file on main or (published on its own branch) a raw.githubusercontent.com address, never both
   if (f.url) { assert.ok(!f.file, f.id + ": url or file, not both"); assert.match(f.url, /^https:\/\/raw\.githubusercontent\.com\/01shane89-jpg\/AXIOM-APSAP\/live-[a-z]+\//, f.id + ": url on a live- branch"); }
+  // or a map layer read straight from NASA, named by its layer
+  else if (f.gibs) { assert.ok(!f.file, f.id + ": gibs or file, not both"); assert.match(f.gibs, /^[A-Za-z0-9_-]+$/, f.id + ": NASA layer name"); }
   else assert.ok(/^data\//.test(f.file), f.id + ": file under data/");
   assert.ok(f.maxMin > 0, f.id + ": maxMin");
 }
@@ -436,4 +458,35 @@ console.log("health tests passed");
   assert.ok(rf && rf.regions && rf.regions.series === "russia-ukraine.heat.series" && Object.keys(rf.regions.keys).join() === "ua,occ,ru", "Russia-Ukraine heat counts are watched by region");
   assert.match(fs.readFileSync(new URL("../assets/osap-health.js", import.meta.url), "utf8"), /f\.zero && f\.zero\.length\) why = f\.zero\.slice\(0, 3\)/);
   console.log("regional silent zero checks passed");
+}
+
+// a NASA map layer that readers load straight from NASA is watched by the newest day NASA lists (the MODIS flood map ended on
+// 16 Dec 2026 and sat blank for a week with every feed green). Answers as NASA gave them on 23 Dec 2026.
+{
+  const { gibsLastDay } = await import("../tools/health_lib.mjs");
+  const dom = (d) => "<Domains><DimensionDomain><ows:Identifier>time</ows:Identifier><Domain>" + d + "</Domain><Size>1</Size></DimensionDomain></Domains>";
+  assert.equal(gibsLastDay(dom("2026-12-10/2026-12-16/P1D")), "2026-12-16");
+  assert.equal(gibsLastDay(dom("2026-12-10/2026-12-14/P1D,2026-12-16/2026-12-23/P1D")), "2026-12-23", "a gap in the middle: the newest day counts");
+  assert.equal(gibsLastDay(dom("")), null, "no days in the window");
+  assert.equal(gibsLastDay("<html>error</html>"), null);
+  const C = JSON.parse(fs.readFileSync(new URL("../tools/health.json", import.meta.url), "utf8")), f = C.feeds.find((x) => x.id === "nasaflood");
+  assert.ok(f && f.gibs, "the satellite flood map is watched");
+  const page = fs.readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  assert.ok(page.includes('"_Combined_Flood_3-Day/default/"') && f.gibs === "VIIRS_Combined_Flood_3-Day", "the layer watched is the one the page draws");
+  const at = (last, now) => evaluate({ asof: new Date(now).toISOString(), feeds: [{ id: f.id, name: f.name, key: !!f.key, maxMin: f.maxMin, asof: last + "T00:00:00.000Z" }] }, C, now);
+  assert.equal(at("2026-12-22", Date.parse("2026-12-23T23:50:00Z")).state, "ok", "yesterday's map is there: nothing to say");
+  assert.equal(at("2026-12-16", Date.parse("2026-12-18T23:50:00Z")).state, "ok", "a day late is not yet an ending");
+  const ev = at("2026-12-16", Date.parse("2026-12-19T00:20:00Z"));
+  assert.equal(ev.state, "amber", "the MODIS ending would have been named on 19 Dec");
+  assert.match(ev.ui.line, /Satellite flood map \(NASA\) last updated/);
+  assert.equal(ev.alerts.length, 0, "no phone alert on its own");
+  // every NASA layer watched is one the app still draws, and there is room for its normal lag (up to 3 days: 6-day limit)
+  const app = page + fs.readdirSync(new URL("../assets/", import.meta.url)).filter((n) => n.endsWith(".js")).map((n) => fs.readFileSync(new URL("../assets/" + n, import.meta.url), "utf8")).join("\n");
+  const G = C.feeds.filter((x) => x.gibs);
+  assert.ok(G.length >= 8, "the NASA layers shown by default are watched");
+  for (const g of G) {
+    assert.ok(app.includes(g.gibs.replace(/^VIIRS(?=_Combined_Flood)/, "")), g.id + ": the app draws " + g.gibs);
+    assert.ok(g.maxMin >= 4320 && !g.key && (g.level === undefined || g.level > 0), g.id + ": day-long limits, badge only");
+  }
+  console.log("NASA map layer checks passed");
 }

@@ -1,11 +1,13 @@
-/* AXIOM OSAP · the Details panel follows the feature in use (Shane, 14 Dec 2026: "on the right pannel- it should be displaying
+/* AXIOM OSAP · the Details panel follows the feature in use (owner, 14 Dec 2026: "on the right pannel- it should be displaying
    the details of whatever feature i am currently using. ie i am looking al the radar feature so the right info pannel should be
    displaying the radar details").
    - The right-hand Details panel (.rail) normally shows the open data set (Master timeline, a conflict tab, ...). A feature that
      registers here can take it over while it is in use: its card (#rail-feat) shows at the top of the panel and the data set's
      own sections are hidden (left in place, not rebuilt), with a "Back to <data set>" button.
    - The card goes away when the feature says so (hide), when its Back button is pressed, or when another data set is opened.
-   - Desktop only: on a phone the Details panel sits under the map and the Reports sheet holds the boxes, so show() does nothing.
+   - Phone too (owner, 18 Dec 2026: "The drag up panel should always be the latest tool I was using"): on a phone the Details
+     panel is the drag-up list sheet under the map, so the card takes the sheet and its bar names the tool (index.html label());
+     the sheet keeps the height the analyst left it at, so the map is not covered by a tool being used on it.
    - This file holds no data and names no feature. A feature's own module registers and fills its card, so an owner-only
      feature's card exists only where the server sent that module (osap-locked.js); such a card is marked data-osap-locked,
      which keeps it out of QA screenshots and the public guide.
@@ -15,15 +17,14 @@
   var W = window, D = document, DEFS = {}, ACTIVE = null, sec = null;
   var esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
   function rail() { return D.querySelector(".rail"); }
-  function phone() { return D.documentElement.classList.contains("phone"); }
   function viewName() { var h = D.getElementById("hdr-title"); return h ? h.textContent.replace(/\s+/g, " ").trim() : ""; }
   function box() {
     var r = rail(); if (!r) return null;
     if (sec && sec.parentNode === r) return sec;
     sec = D.createElement("section"); sec.id = "rail-feat"; sec.hidden = true; sec.setAttribute("aria-live", "polite");
     sec.innerHTML = '<div class="rfhead"><h2 class="rft"></h2><button type="button" class="rfback"></button></div><div class="rfbody"></div>';
-    var p = r.querySelector(":scope > .pcol");
-    r.insertBefore(sec, p ? p.nextSibling : r.firstChild);
+    var p = r.querySelector(":scope > .pcol") || D.getElementById("rail-handle");
+    r.insertBefore(sec, p && p.parentNode === r ? p.nextSibling : r.firstChild);
     sec.querySelector(".rfback").addEventListener("click", function () { hide(); });
     return sec;
   }
@@ -38,7 +39,7 @@
   function register(id, def) { if (id && def && typeof def.render === "function") DEFS[id] = def; }
   function show(id) {
     var d = DEFS[id], r = rail(), b = box();
-    if (!d || !r || !b || phone()) return false;
+    if (!d || !r || !b) return false;
     var was = ACTIVE; ACTIVE = id;
     b.toggleAttribute("data-osap-locked", !!d.locked); b.setAttribute("data-feat", id);
     b.hidden = false; r.classList.add("feat-on");
@@ -58,7 +59,7 @@
   /* another data set opened: its sections come back */
   new MutationObserver(function () { if (ACTIVE) hide(); }).observe(D.documentElement, { attributes: true, attributeFilter: ["data-view"] });
   var css = D.createElement("style");
-  css.textContent = ".rail.feat-on>*:not(#rail-feat):not(.pcol){display:none!important}" +
+  css.textContent = ".rail.feat-on>*:not(#rail-feat):not(.pcol):not(#rail-handle){display:none!important}" +
     "#rail-feat[hidden]{display:none}#rail-feat{padding:4px 0 12px}" +
     "#rail-feat .rfhead{display:flex;align-items:center;gap:8px;justify-content:space-between;margin:6px 0 8px}" +
     "#rail-feat .rft{font-size:15px;margin:0}" +

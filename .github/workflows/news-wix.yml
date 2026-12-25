@@ -1,6 +1,6 @@
 name: News archive word index
 
-# The archive's word index (tools/news_wix.mjs, rules wix-v1; Shane 2026-12-13: the archive gets its own section with Boolean
+# The archive's word index (tools/news_wix.mjs, rules wix-v1; owner 2026-12-13: the archive gets its own section with Boolean
 # search, "index first, then the section"). A projection of the sealed days, never a record: each run rebuilds the shards whose
 # days changed (GDELT a year each, OSAP's own a month each), puts each on a locked release of its own (wix-*) and commits
 # data/live/news-archive/wix.json pointing at them. The first runs fill the 13 years (up to 6 shards a run); after that a run

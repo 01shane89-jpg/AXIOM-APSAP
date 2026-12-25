@@ -29,7 +29,7 @@
 ["n11509874787",-5.44849,134.6093,"id",{"name":"Pustu Tasinwaha","amenity":"hospital","healthcare":"hospital","addr:street":"Kepulauan Aru","addr:city":"Tasinwaha","addr:postcode":"97662"}],
 ["n11509888343",-5.53299,134.70205,"id",{"name":"Pustu Selmona","amenity":"hospital","healthcare":"hospital","addr:street":"Kepulauan Aru","addr:city":"Selmona","addr:postcode":"97662"}],
 ["n6244177485",-5.78834,134.21164,"id",{"name":"RSUD Cenderawasih Dobo","amenity":"hospital","healthcare":"hospital","healthcare:speciality":"radiology;pathology;general;internal","emergency":"yes","addr:street":"Jl. Cenderawasih","addr:city":"Dobo","addr:postcode":"97662"}],
-["w1241272185",-4.4102,135.99821,"id",{"aeroway":"aerodrome"}],
-["w350651635",-5.77413,134.20818,"id",{"name":"Bandar Udara Dobo","name:en":"Dobo Airport","operator":"Unit Penyelenggara Bandar Udara Rar Gwamar Dobo","addr:city":"Dobo","addr:postcode":"97662","aeroway":"aerodrome","icao":"WAPD","iata":"DOB","aerodrome:type":"regional"}],
-["w603586333",-4.00471,135.78718,"id",{"name":"Bandar Udara Timepa","name:en":"Timepa Airstrip","aeroway":"aerodrome"}],
-["w608980065",-4.06636,135.79032,"id",{"name":"Modio","aeroway":"aerodrome","icao":"WACT"}]]
+["w1241272185",-4.40811,135.99755,"id",{"aeroway":"aerodrome"}],
+["w350651635",-5.77444,134.20726,"id",{"name":"Bandar Udara Dobo","name:en":"Dobo Airport","operator":"Unit Penyelenggara Bandar Udara Rar Gwamar Dobo","addr:city":"Dobo","addr:postcode":"97662","aeroway":"aerodrome","icao":"WAPD","iata":"DOB","aerodrome:type":"regional"}],
+["w603586333",-4.00465,135.78707,"id",{"name":"Bandar Udara Timepa","name:en":"Timepa Airstrip","aeroway":"aerodrome"}],
+["w608980065",-4.06648,135.78999,"id",{"name":"Modio","aeroway":"aerodrome","icao":"WACT"}]]

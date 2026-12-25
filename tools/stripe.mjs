@@ -1,14 +1,15 @@
-// Stripe, OSAP's checkout for the personal plans (Mid, Full). Live since 2026-12-03; Paddle was removed 2026-12-04 (Shane:
+// Stripe, OSAP's checkout for the personal plans (Mid, Full). Live since 2026-12-03; Paddle was removed 2026-12-04 (owner:
 // "remove paddle from everything. we went with stripe").
-// Shane chose Managed Payments (2026-12-03): Stripe is then the merchant of record and handles sales tax and VAT
+// owner chose Managed Payments (2026-12-03): Stripe is then the merchant of record and handles sales tax and VAT
 // (STRIPE_MANAGED=on, products need an eligible digital tax code such as txcd_10103000). Without it, STRIPE_TAX=on uses
 // Stripe Tax and the LLC stays liable for the tax it collects.
 // Netlify environment: STRIPE_SECRET_KEY (sk_test_… or sk_live_…), STRIPE_WEBHOOK_SECRET (whsec_…),
 // STRIPE_PRICE_MID / STRIPE_PRICE_FULL ("monthly_id,yearly_id": the first opens checkout, the webhook knows them all).
-// Team, Organisation and the paid pilot (tools/teams.mjs) are sold here too, from 2026-12-06 (Shane: "i need the team plan
+// Team, Organisation and the paid pilot (tools/teams.mjs) are sold here too, from 2026-12-06 (owner: "i need the team plan
 // payment set up to be finished"): their prices are written into each Checkout Session from tools/tiers.mjs quote(), so no
 // Stripe price ids need setting up for them, and the subscription's metadata (osap_team, osap_plan, osap_seats) tells the
 // webhook which team paid. STRIPE_TEAMS=off closes team checkout again without touching the personal plans.
+// STRIPE_CHECKOUT=off stops every new purchase (personal and team) while paying customers carry on (stripeEnv selling).
 // Web Crypto and fetch only, so tests run it in Node.
 
 /** The user's new app_metadata: other roles kept, the plan role replaced. An event older than the last one applied is ignored. */
@@ -81,15 +82,32 @@ export function form(obj, pre = "", out = []) {
 }
 
 /** The Checkout Session for one personal plan: a subscription, the user's id on it, Stripe Tax when switched on. */
-export function sessionBody({ price, uid, email, origin, tax, managed, tos }) {
+/** Plan links (2026-12-17): ?plan=full&src=<tag> on an OSAP address opens the plans, and the tag says which post, issue or
+    page the link was in. Only a short lowercase word is kept (letters, digits, dashes): a campaign name, never a person. */
+export function srcTag(s) {
+  const t = String(s == null ? "" : s).trim().toLowerCase();
+  return /^[a-z0-9][a-z0-9-]{0,31}$/.test(t) ? t : null;
+}
+
+/** The price a new checkout opens (2026-12-17, owner approved "yearly price shown first"): STRIPE_PRICE_<TIER> lists the monthly
+    price first and the yearly second (docs/STRIPE.md). "year" takes the second, anything else the first; null when the
+    period asked for is not set up, so nothing is opened at a price the person did not pick. */
+export function checkoutPrice(all, tier, period) {
+  const list = (all && all[tier]) || [];
+  return (period === "year" ? list[1] : list[0]) || null;
+}
+
+export function sessionBody({ price, uid, email, origin, tax, managed, tos, src }) {
   if (managed) tax = false; // Managed Payments works out the tax itself and refuses automatic_tax
+  const tag = srcTag(src); // which plan link sent the buyer, kept on the subscription so sales can be counted by link
+  const meta = tag ? { osap_uid: uid, osap_src: tag } : { osap_uid: uid };
   return {
     mode: "subscription",
     "line_items": [{ price, quantity: 1 }],
     "client_reference_id": uid,
     "customer_email": email || undefined,
-    "subscription_data": { metadata: { osap_uid: uid } },
-    metadata: { osap_uid: uid },
+    "subscription_data": { metadata: meta },
+    metadata: meta,
     "automatic_tax": tax ? { enabled: "true" } : undefined,
     "managed_payments": managed ? { enabled: "true" } : undefined,
     "billing_address_collection": tax || managed ? "required" : undefined,
@@ -110,10 +128,13 @@ export function stripeEnv(get) {
   if (!/^sk_(test|live)_/.test(key) || !(prices.mid || prices.full)) return { ok: false };
   const on = (k) => /^(1|true|yes|on)$/i.test(String(get(k) || ""));
   const teams = !/^(0|false|no|off)$/i.test(String(get("STRIPE_TEAMS") || "").trim());
+  // STRIPE_CHECKOUT=off: no new purchase opens (Mid, Full, a move up, a team's checkout). Anyone who already pays keeps the plan,
+  // and the webhook, the customer portal, cancelling, refunds and team seat changes all keep working. Unset: selling, as before.
+  const selling = !/^(0|false|no|off)$/i.test(String(get("STRIPE_CHECKOUT") || "").trim());
   // STRIPE_TOS=on: Stripe's own "I agree to the Terms of Service" box on its checkout page, a second record of the agreement
   // (it needs the Terms URL set in the Stripe Dashboard, Settings > Public details, or Stripe refuses the checkout)
   const all = (k) => String(get(k) || "").split(",").map((x) => x.trim()).filter(Boolean);
-  return { ok: true, key, test: /^sk_test_/.test(key), prices, all: { mid: all("STRIPE_PRICE_MID"), full: all("STRIPE_PRICE_FULL") }, tax: on("STRIPE_TAX"), managed: on("STRIPE_MANAGED"), teams, tos: on("STRIPE_TOS") };
+  return { ok: true, key, test: /^sk_test_/.test(key), prices, all: { mid: all("STRIPE_PRICE_MID"), full: all("STRIPE_PRICE_FULL") }, tax: on("STRIPE_TAX"), managed: on("STRIPE_MANAGED"), teams, selling, tos: on("STRIPE_TOS") };
 }
 
 /* ---------- changing a personal plan (2026-12-08) ---------- */
@@ -171,8 +192,9 @@ export function upgradeBody(item, price) {
 }
 
 /* ---------- Team, Organisation and paid pilot ---------- */
-// Software as a service; the same eligible Managed Payments tax code as the personal plans
-export const TEAM_TAX_CODE = "txcd_10103000";
+// Software as a service for a business (teams buy for their company): the business-use code, also eligible for Managed
+// Payments. The personal plans keep txcd_10103000 (personal use). Stripe: the business/personal split changes US sales tax.
+export const TEAM_TAX_CODE = "txcd_10103001";
 export const LINE_NAMES = {
   team_month: "OSAP Team seat, monthly", team_year: "OSAP Team seat, yearly",
   org_base: "OSAP Organization, 25 seats, yearly", org_seat: "OSAP Organization extra seat, yearly",
@@ -263,7 +285,7 @@ export function teamFromStripeEvent(ev) {
   return { ...base, kind: "subscription", subscription: o.id || null, status, plan, interval: m.osap_interval === "month" ? "month" : "year", seats,
     periodEnds: endS ? new Date(endS * 1000).toISOString() : null, launch: m.osap_launch === "1", launchBack: m.osap_launch === "0", credit: m.osap_credit === "1" };
 }
-/* ---------- a team seat replaces a personal plan (Shane 2026-12-08: "lets get it cancelled automatically ... this way the
+/* ---------- a team seat replaces a personal plan (owner 2026-12-08: "lets get it cancelled automatically ... this way the
    users have less to do") ---------- */
 // When someone's seat on a paid Team, Organisation or pilot starts, their own Mid or Full is no longer needed: the seat gives
 // Full. OSAP cancels that personal subscription at once and refunds the unused part of what they last paid, in proportion
@@ -303,6 +325,21 @@ export async function retirePersonalPlan(env, u, fetchFn = fetch, now = Date.now
   return cancelAndRefund(env, sub, plan, uid, "team_seat", fetchFn, now);
 }
 const SUB_ID = /^sub_[A-Za-z0-9]+$/;
+/**
+ * Cancel a person's own Mid or Full because they deleted their OSAP account (tools/account_delete.mjs), refunding the unused
+ * days so nobody pays for time they can no longer use. Same checks as retirePersonalPlan: only a live subscription carrying this
+ * user's id, on one of our personal prices, and not a team's. Returns null when there is nothing to cancel.
+ */
+export async function retireForDeletion(env, u, fetchFn = fetch, now = Date.now()) {
+  const uid = u && u.id, m = (u && (u.app_metadata || u.appMetadata)) || {}, p = m.osap_plan;
+  if (!env || !env.ok || !uid || !p || typeof p.subscription !== "string" || !SUB_ID.test(p.subscription)) return null;
+  if (!LIVE.has(p.status) || (p.tier !== "mid" && p.tier !== "full")) return null;
+  const sub = await stripeCall(env, "GET", "/subscriptions/" + p.subscription + "?expand[]=latest_invoice.payments", null, fetchFn);
+  const mine = sub && sub.metadata && sub.metadata.osap_uid === uid && !sub.metadata.osap_team;
+  const plan = planOfSub(sub, env.all || {});
+  if (!mine || !plan || !LIVE.has(sub.status)) return null;
+  return cancelAndRefund(env, sub, plan, uid, "account_deleted", fetchFn, now);
+}
 /** Cancel a live personal subscription at once and refund the unused part of its last paid invoice (keyed, so a repeat does
     nothing twice). sub: as read with expand[]=latest_invoice.payments. Returns { subscription, tier, refunded, currency }. */
 async function cancelAndRefund(env, sub, plan, uid, reason, fetchFn, now) {
@@ -322,7 +359,7 @@ async function cancelAndRefund(env, sub, plan, uid, reason, fetchFn, now) {
   return { subscription: sub.id, tier: plan.tier, refunded, currency: (inv && inv.currency) || "usd" };
 }
 
-/* ---------- a paid plan on another OSAP login (Shane 2026-12-09, morning brief: "when someone joins a team and a paid plan
+/* ---------- a paid plan on another OSAP login (owner 2026-12-09, morning brief: "when someone joins a team and a paid plan
    exists under a different email they've used before, ask them once whether to cancel it") ----------
    A person can hold two OSAP logins: the one that joins the team, and an older one that still pays for Mid or Full. OSAP
    finds those by the confirmed email of the account that joined: Stripe customers with that billing email whose live

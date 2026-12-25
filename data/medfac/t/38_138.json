@@ -94,7 +94,7 @@
 ["w1429166868",38.12813,139.4701,"jp",{"aeroway":"helipad"}],
 ["w220699432",38.08108,139.4456,"jp",{"name":"黒川病院","name:en":"Kurokawa Hospital","amenity":"hospital","emergency":"yes","addr:city":"胎内市"}],
 ["w236408179",38.9095,139.82775,"jp",{"aeroway":"helipad"}],
-["w236421753",38.91698,139.83413,"jp",{"name":"本間医院","amenity":"hospital","healthcare":"hospital","wikidata":"Q97278382"}],
+["w236421753",38.91698,139.83413,"jp",{"name":"本間医院","amenity":"hospital","healthcare":"hospital","emergency":"assembly_point","wikidata":"Q97278382"}],
 ["w244943731",38.90463,139.8398,"jp",{"name":"日本海総合病院酒田医療センター","amenity":"hospital","healthcare":"hospital","wikidata":"Q11508510"}],
 ["w244944407",38.89053,139.8544,"jp",{"name":"日本海総合病院","name:en":"Nihonkai General Hospital","amenity":"hospital","operator":"地方独立行政法人 山形県・酒田市病院機構","phone":"+81 234 26 2001","website":"https://www.nihonkai-hos.jp/hospital/","addr:city":"酒田市","addr:province":"山形県","addr:postcode":"998-8501","wikidata":"Q11508509"}],
 ["w245608734",38.93387,139.84713,"jp",{"name":"健生ふれあいクリニック","amenity":"hospital","emergency":"no"}],

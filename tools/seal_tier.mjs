@@ -1,4 +1,4 @@
-// Lock the paid plans' data files in the public repository (Shane 2026-11-08, "Lock the paid files").
+// Lock the paid plans' data files in the public repository (owner 2026-11-08, "Lock the paid files").
 // The repository and GitHub Pages are public, so a Mid or Full file kept plain there could be read by anyone, around the
 // paywall. Every path in TIER_SEALED (tools/tiers.mjs) is sealed (tools/seal_lib.mjs format) for the server's tier key, whose
 // public half is tools/tier-key.json. The private half lives only in the Netlify environment variable OSAP_TIER_KEY (the edge
@@ -6,20 +6,34 @@
 // secret of the same name (the refresh jobs open their earlier output before they rebuild it).
 //   node tools/seal_tier.mjs                   seal every plain file under TIER_SEALED in place (run just before `git add`)
 //   node tools/seal_tier.mjs --check           change nothing; fail if a TIER_SEALED file is plain
+//   node tools/seal_tier.mjs --check --not-yet   the same, but a TIER_SEALED entry with no sealed file at all only warns: it was
+//                                              just added and the next job that commits seals it. One sealed file, and all must be
 //   node tools/seal_tier.mjs --open <dir>...   open the files sealed for the tier key under these folders, in place, so a job
 //                                              can read its earlier output; needs OSAP_TIER_KEY. Without it the files stay
 //                                              sealed and the job reads them as missing (it starts afresh, nothing breaks).
+//   node tools/seal_tier.mjs --out <dir>=<path>   seal the files under <dir> (a job's drafts, kept as a run artifact anyone can
+//                                              download) when the same names under <path> are paid files
+//   node tools/seal_tier.mjs --verify          say whether OSAP_TIER_KEY is here and is the private half of tools/tier-key.json
+//                                              (prints fingerprints of the public half only)
 // A file rebuilt with the same content keeps its earlier sealed copy (the envelope's "h"), so jobs commit only real changes.
 // Sealing needs no secret, so a job can always lock; only the gate and the jobs given the secret can open.
 import fs from "node:fs";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
 import { seal, open, isSealed, envelope, contentHash, fingerprint, unb64u } from "./seal_lib.mjs";
+import { jobKey, tierPrint } from "./tier_read.mjs";
 import { TIER_SEALED } from "./tiers.mjs";
 
 const ROOT = process.cwd();
 const args = process.argv.slice(2);
 const CHECK = args.includes("--check"), OPEN = args.includes("--open");
+if (args.includes("--verify")) {
+  const k = jobKey(), want = tierPrint();
+  if (!k) { console.error("seal_tier --verify: OSAP_TIER_KEY is " + (process.env.OSAP_TIER_KEY ? "set but is not a readable key" : "not set")); process.exit(1); }
+  if (want && k.fp !== want) { console.error(`seal_tier --verify: OSAP_TIER_KEY (public half ${k.fp}) does not match tools/tier-key.json (${want})`); process.exit(1); }
+  console.log(want ? `seal_tier --verify: OSAP_TIER_KEY matches tools/tier-key.json (${want})` : `seal_tier --verify: OSAP_TIER_KEY is readable, public half ${k.fp}; tools/tier-key.json has no key yet`);
+  process.exit(0);
+}
 const PUB = JSON.parse(fs.readFileSync(path.join(ROOT, "tools/tier-key.json"), "utf8")).pub;
 // no key yet: nothing may be sealed (a file sealed for no key, or a key the gate lacks, shows as an empty data set)
 if (!PUB) {
@@ -55,12 +69,16 @@ async function openAll(dirs) {
 }
 
 async function sealAll() {
-  const want = await fingerprint(PUB), problems = [];
+  const want = await fingerprint(PUB), files = filesUnder(["data", "source"]).filter(isTierPath);
+  const sealedNow = (rel) => { const fd = fs.openSync(path.join(ROOT, rel), "r"), b = Buffer.alloc(32); fs.readSync(fd, b, 0, 32, 0); fs.closeSync(fd); return isSealed(b.toString("latin1")); };
+  const notYet = args.includes("--not-yet") ? TIER_SEALED.filter((r) => { const m = files.filter((rel) => r.test(rel)); return m.length && !m.some(sealedNow); }) : [];
+  if (CHECK) for (const r of notYet) console.warn("seal_tier --check: not sealed yet, the next job that commits seals it: " + r);
+  const problems = [];
   let sealedN = 0, keptN = 0;
-  for (const rel of filesUnder(["data", "source"]).filter(isTierPath)) {
+  for (const rel of files) {
     const f = path.join(ROOT, rel), buf = fs.readFileSync(f);
     if (isSealed(buf.subarray(0, 32).toString("latin1"))) continue;
-    if (CHECK) { problems.push(rel); continue; }
+    if (CHECK) { if (!notYet.some((r) => r.test(rel))) problems.push(rel); continue; }
     const h = await contentHash(rel, buf), old = committed(rel), env = old && envelope(old);
     if (env && env.h === h && env.r.length === 1 && env.r[0].f === want) { fs.writeFileSync(f, old); keptN++; continue; }
     fs.writeFileSync(f, await seal(buf, [PUB], rel));
@@ -71,9 +89,21 @@ async function sealAll() {
       console.error("seal_tier --check: paid-plan data is readable in the public repository (run node tools/seal_tier.mjs):\n  " + problems.slice(0, 40).join("\n  ") + (problems.length > 40 ? "\n  … " + (problems.length - 40) + " more" : ""));
       process.exit(1);
     }
-    console.log("seal_tier --check: paid-plan data is sealed");
+    console.log(notYet.length ? "seal_tier --check: everything else is sealed" : "seal_tier --check: paid-plan data is sealed");
   } else console.log(`seal_tier: ${sealedN} sealed, ${keptN} unchanged (earlier sealed copy kept)`);
 }
 
-if (OPEN) await openAll(args.filter((a) => !a.startsWith("--")));
+async function sealOut(spec) {
+  const [dir, as] = spec.split("="); let n = 0;
+  for (const f of fs.existsSync(dir) ? fs.readdirSync(dir) : []) {
+    if (!f.endsWith(".js") || !isTierPath(`${as}/${f}`)) continue;   // spend-<k>.json beside the drafts holds only a cost
+    const buf = fs.readFileSync(path.join(dir, f));
+    if (isSealed(buf.subarray(0, 32).toString("latin1"))) continue;
+    fs.writeFileSync(path.join(dir, f), await seal(buf, [PUB], `${as}/${f}`)); n++;
+  }
+  console.log(`seal_tier --out: ${n} sealed in ${dir}`);
+}
+
+if (args.includes("--out")) await sealOut(args[args.indexOf("--out") + 1]);
+else if (OPEN) await openAll(args.filter((a) => !a.startsWith("--")));
 else await sealAll();

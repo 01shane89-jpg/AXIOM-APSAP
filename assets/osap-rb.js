@@ -1,4 +1,4 @@
-/* AXIOM OSAP: the report builder (Shane 2026-11-18: "The user/analyst can save reports, data, screen shots from axiom and add
+/* AXIOM OSAP: the report builder (owner 2026-11-18: "The user/analyst can save reports, data, screen shots from axiom and add
    them to a sandbox inside OSAP. This feature will template the product"; "The formatting and quality/completeness needs to be
    unmatched. Including product rules like north seeking arrow, map scale, legend, source referencing per item"; "For maps we
    would need a build in snip tool that can automatically add the snip to the sandbox").
@@ -66,8 +66,12 @@
     return sha(JSON.stringify({ title: it.title, source: it.src, time: it.when, url: it.url }));
   }
   function countryLabel() { var a = A(), cc = W.TSAP && W.TSAP.country; try { return cc ? a.countryName(cc).replace(/^\S+\s/, "") : ""; } catch (e) { return cc || ""; } }
+  /* Report builder is a Full plan tool (tools/tiers.mjs TOOLS rbuild, owner 2026-12-21): every way in asks the plan first. Reports
+     already saved on this device stay there, untouched, and open again with the plan */
+  function planOk() { return !(W.OSAP_TIER && W.OSAP_TIER.tool) || W.OSAP_TIER.tool("rbuild"); }
   /* snip the drawn area: returns a promise of the new clip, or null with the reason toasted */
   function snipArea(opts) {
+    if (!planOk()) return Promise.resolve(null);
     opts = opts || {};
     var a = A(), ar = AR();
     if (!a || !ar) { toast("The map is still loading."); return Promise.resolve(null); }
@@ -94,6 +98,7 @@
   }
   /* the current map view as a box, drawn as the area (the analyst asked for it), then snipped */
   function snipView() {
+    if (!planOk()) return Promise.resolve(null);
     var map = W.__asapMap, a = A();
     if (!map || !a) { toast("The map is still loading."); return Promise.resolve(null); }
     var bb = map.getBounds(), n = bb.getNorth(), s = bb.getSouth(), e = bb.getEast(), w = bb.getWest();
@@ -181,6 +186,7 @@
   function isOpen() { return !!(el && !el.hidden && el.querySelector(".rb")); }
   function busyTyping() { var f = D.activeElement; return !!(f && el && el.contains(f) && /^(INPUT|TEXTAREA|SELECT)$/.test(f.tagName)); }
   function open(opts) {
+    if (!planOk()) return false;
     opts = opts || {};
     el = D.getElementById("brief"); if (!el) return false;
     if (!el.__rb) { el.__rb = 1; el.addEventListener("click", onClick); el.addEventListener("input", onInput); el.addEventListener("change", onChange);
@@ -214,7 +220,7 @@
     return '<section class="rbsb noprint" aria-label="Report sandbox"><h3>Sandbox</h3>' +
       '<p class="rbhint">Snips stay here until you delete them. Each one keeps every item\'s source link, times and SHA-256.</p>' +
       '<div class="rbbtns"><button type="button" class="refresh" data-rba="sniparea">Snip drawn area</button> <button type="button" class="refresh" data-rba="snipview">Snip this view</button></div>' +
-      (snips.length ? '<ul class="rbclips">' + snips.map(function (c) { return clipRow(c, p); }).join("") + "</ul>" : '<p class="obs">No snips yet. Draw a box on the map and tap Snip to report, or Snip this view.</p>') +
+      (snips.length ? '<ul class="rbclips">' + snips.map(function (c) { return clipRow(c, isDs(p) ? null : p); }).join("") + "</ul>" : '<p class="obs">No snips yet. Draw a box on the map and tap Snip to report, or Snip this view.</p>') +
       '<h3>Products</h3><ul class="rbprods">' + ST.products.map(function (x) {
         return '<li><button type="button" class="rbpl' + (p && x.id === p.id ? " on" : "") + '" data-rba="pick" data-p="' + esc(x.id) + '"><b>' + esc(x.title || "Untitled " + C.TEMPLATES[x.tpl].name) + "</b><span>" + esc(x.no) + (x.releases.length ? " · v" + x.releases.length : " · draft") + "</span></button></li>";
       }).join("") + '</ul><button type="button" class="refresh" data-rba="new">New SITREP</button></section>';
@@ -238,7 +244,11 @@
       '<div class="arpfig">' + d.html + "<aside><h4>Key</h4>" + d.legend + "</aside></div>" +
       '<p class="rbcm">' + c.items.length + " items, each cited as [F" + (i + 1) + ".I1], [F" + (i + 1) + ".R1], [F" + (i + 1) + ".M1]… · snipped " + esc(dual(c.captured)) + "</p></li>";
   }
+  /* a data set SITREP (made from a data set tab) has its own editor, page and check: assets/osap-dssit.js */
+  function isDs(p) { return !!(p && p.tpl === "dataset"); }
+  function DS() { return W.OSAP_DSSIT || null; }
   function editorHtml(p) {
+    if (isDs(p)) return DS() ? DS().editor(p) : '<section class="rbed"><p class="obs">The data set sitrep is still loading.</p></section>';
     if (!p) return '<section class="rbed"><h3>No product yet</h3><p class="bm">Start a SITREP, then add snips from the sandbox and write the bottom line. The QC check tells you what is missing before anything exports.</p>' +
       '<button type="button" class="refresh primary" data-rba="new">New SITREP</button></section>';
     var byId = clipsById(), b = p.blocks;
@@ -271,7 +281,8 @@
       (s.warns ? '<label class="rbck"><input type="checkbox" data-rb="ack"> I have read the warnings</label>' : "") +
       (s.pass ? "" : '<label class="rbov">Export anyway: why (recorded in the product)<textarea data-rb="override" rows="2" placeholder="At least 10 characters"></textarea></label>') +
       '<button type="button" class="refresh primary" data-rba="export">Export PDF</button> <span class="rbcm" data-rb-msg></span>' +
-      '<details><summary>Rules this check applies</summary><p class="rbcm">Header: title, product number, as-of DTG, handling line, area, author. Analysis: BLUF (4 sentences, cited); every key judgment has an ICD 203 likelihood word, a confidence level and citations, and no hedging words; gaps and outlook. Sourcing: every citation resolves; every source has a link, publisher type, publish time and SHA-256; figures in the situation are cited. Maps: caption, area, base map credit, capture time, a key that lists exactly the symbols shown, readable density, snips no older than 24 h before the as-of time. AI: no AI-drafted text leaves without analyst approval.</p></details></section>';
+      '<details><summary>Rules this check applies</summary><p class="rbcm">' + (isDs(CUR && prod(CUR)) ? "Header: title, product number, as-of time. Something is ticked. BLUF present and cited; every number in the text is on the page. Information only: words that read as a judgment are flagged. News days read, age of the newest researched record and unchecked machine translations are flagged and printed. Every line has a link. One page." :
+        'Header: title, product number, as-of DTG, handling line, area, author. Analysis: BLUF (4 sentences, cited); every key judgment has an ICD 203 likelihood word, a confidence level and citations, and no hedging words; gaps and outlook. Sourcing: every citation resolves; every source has a link, publisher type, publish time and SHA-256; figures in the situation are cited. Maps: caption, area, base map credit, capture time, a key that lists exactly the symbols shown, readable density, snips no older than 24 h before the as-of time. AI: no AI-drafted text leaves without analyst approval.') + '</p></details></section>';
   }
   function render() {
     if (!el) return;
@@ -279,6 +290,7 @@
     LAST_QC = list;
     el.innerHTML = '<div class="bbar noprint"><button type="button" class="refresh" data-rba="close">Close</button> <span class="obs">Report builder: snips and sources in the sandbox, one product at a time. Kept in this workspace on this device.</span></div>' +
       '<div class="rb arp"><h2 tabindex="-1">Report builder</h2><div class="rbgridl">' + sandboxHtml(p) + editorHtml(p) + (p ? qcHtml(list) : "") + "</div></div>";
+    if (isDs(p) && DS()) DS().after(el, p);
   }
   /* refresh the QC panel only, so typing keeps its place */
   function refreshQc() {
@@ -301,7 +313,8 @@
     var li;
     if (k === "title" || k === "aoi" || k === "author" || k === "handling") p[k] = t.value.slice(0, k === "handling" ? 300 : 140);
     else if (k === "asOf") { var ms = Date.parse(t.value + "Z"); if (isFinite(ms)) p.asOf = ms; }
-    else if (k.indexOf("b.") === 0) { var bk = k.slice(2); p.blocks[bk].text = t.value.slice(0, 6000); if (p.blocks[bk].origin === "ai") p.blocks[bk].approved = false; }
+    else if (isDs(p) && k.indexOf("ds.") === 0) { if (DS()) DS().input(k.slice(3), t, p); }
+    else if (k.indexOf("b.") === 0) { var bk = k.slice(2); if (p.blocks[bk].auto) p.blocks[bk].auto = false; p.blocks[bk].text = t.value.slice(0, 6000); if (p.blocks[bk].origin === "ai") p.blocks[bk].approved = false; }
     else if (k.indexOf("kj.") === 0 && (li = t.closest("[data-kj]"))) { var kj = p.kjs[+li.getAttribute("data-kj")]; if (kj) kj[k.slice(3)] = t.value.slice(0, 1200); }
     else if (k === "fig.grid" && (li = t.closest("[data-fig]"))) { var fg = p.figs[+li.getAttribute("data-fig")]; if (fg) { fg.grid = t.value === "mgrs" ? "mgrs" : "ll"; touch(p); save(); render(); return; } }
     else if (k === "fig.caption" && (li = t.closest("[data-fig]"))) { var f = p.figs[+li.getAttribute("data-fig")]; if (f) f.caption = t.value.slice(0, 400); }
@@ -313,6 +326,7 @@
       if (f2 !== "stype") { s.fp = ""; srcFp(s).then(function (h) { s.fp = h; save(); var m = li.querySelector(".rbcm"); if (m) m.textContent = "Captured " + dual(s.cap) + " · SHA-256 " + (h || "not available in this browser"); refreshQc(); }); }
     }
     touch(p); refreshQc();
+    if (isDs(p) && DS()) DS().changed(el, p);
   }
   function onChange(e) { var k = e.target && e.target.getAttribute && e.target.getAttribute("data-rb"); if (k && /^(kj\.|src\.stype|asOf)/.test(k)) { if (k === "asOf") render(); } }
   function addSource(p, s) {
@@ -336,7 +350,7 @@
     if (act === "sniparea" || act === "snipview") {
       b.disabled = true; b.textContent = "Snipping…";
       return (act === "sniparea" ? snipArea() : snipView()).then(function (c) {
-        if (c) { toast("Snipped " + c.items.length + " items to the report sandbox."); if (p && !p.figs.length) { p.figs.push({ clip: c.id, caption: "" }); touch(p); } }
+        if (c) { toast("Snipped " + c.items.length + " items to the report sandbox."); if (p && !isDs(p) && !p.figs.length) { p.figs.push({ clip: c.id, caption: "" }); touch(p); } }
         open({ product: CUR });
       });
     }
@@ -349,6 +363,7 @@
     }
     if (act === "addfig" && li && p) { p.figs.push({ clip: li.getAttribute("data-clip"), caption: "" }); touch(p); save(); return render(); }
     if (!p) return;
+    if (isDs(p) && act.indexOf("ds-") === 0) { if (DS() && DS().click(act.slice(3), b, p)) { touch(p); save(); render(); } return; }
     if (act === "now") { p.asOf = now; touch(p); return render(); }
     if (act === "addkj") { p.kjs.push(C.newKj(now)); touch(p); return render(); }
     if (act === "delkj" && (li = b.closest("[data-kj]"))) { p.kjs.splice(+li.getAttribute("data-kj"), 1); touch(p); return render(); }
@@ -380,6 +395,7 @@
   function paras(text) { return String(text || "").split(/\n\s*\n|\n/).filter(function (x) { return x.trim(); }).map(function (x) { return '<p class="bm">' + citeHtml(x.trim()) + "</p>"; }).join(""); }
   function originTag(bk) { return bk && bk.origin === "ai" ? ' <span class="aitag">AI generated, approved by the analyst</span>' : ""; }
   function productHtml(p, rel) {
+    if (isDs(p)) return DS() ? DS().page(p, rel) : "";
     var byId = clipsById(), b = p.blocks, T = C.TEMPLATES[p.tpl];
     var head = '<div class="rbhand">' + esc(p.handling) + "</div>" +
       '<header class="rbph"><div><div class="rbpk">' + esc(T.long.toUpperCase()) + " · " + esc(p.no) + " · v" + rel.v + "</div><h1>" + esc(p.title) + "</h1>" +
@@ -398,7 +414,7 @@
         return '<tr id="rbr-F' + n + "-" + esc(it.no) + '"><td class="kn"><span class="arpno">F' + n + "." + esc(it.no) + '</span></td><td><div class="kt">' + (u ? '<a href="' + esc(u) + '" target="_blank" rel="noopener noreferrer">' + esc(it.title) + "</a>" : esc(it.title)) + "</div>" +
           '<div class="km"><span class="rbt ' + (it.stype === "sensor" ? "ob" : "cl") + '">' + esc(it.status) + "</span> " + esc([it.src || host(u), LBL[it.stype] || "", it.layer].filter(Boolean).join(" · ")) + "</div>" +
           '<div class="kw"><b>Published</b> ' + esc(it.pub ? dual(it.pub) : it.when || "not stated") + " · <b>Captured</b> " + esc(C.dtg(c.captured)) + " · <b>Where</b> " + esc(it.lat != null ? grid(it.lat, it.lon) : "not mapped") + (u ? "" : " · <b>No link:</b> listed on the OSAP map") + "</div>" +
-          '<div class="fpx">SHA-256 ' + esc(it.fp || "not available") + "</div></td></tr>";
+          '<div class="fpx">SHA-256 ' + esc(it.fp || "not available") + "</div>" + (W.OSAP_FOLLOW ? W.OSAP_FOLLOW.btn({ u: u, t: it.title, s: it.src || host(u), d: it.pub ? new Date(it.pub).toISOString() : it.when, own: it.stype === "sensor" ? 1 : 0 }) : "") + "</td></tr>";
       }).join("");
       return '<figure class="rbpf" id="rbr-F' + n + '"><div class="arpfig">' + d.html + "<aside><h4>Key</h4>" + d.legend + "</aside></div>" +
         "<figcaption><b>Figure " + n + ".</b> " + esc(f.caption || c.caption) + '<br><span class="rbcm">Data as of ' + esc(C.dtg(c.dataAsOf || c.captured)) + " · snipped " + esc(C.dtg(c.captured)) + (c.period ? " · period " + esc(c.period) : "") +
@@ -409,7 +425,7 @@
     var srcs = p.srcs.length ? '<ol class="rbsp">' + p.srcs.map(function (s, i) {
       var u = C.safeUrl(s.url);
       return '<li id="rbr-S' + (i + 1) + '"><b>[S' + (i + 1) + "]</b> " + (u ? '<a href="' + esc(u) + '" target="_blank" rel="noopener noreferrer">' + esc(s.title) + "</a>" : esc(s.title)) + " · " + esc(s.src || host(u) || "Publisher not stated") +
-        " · " + esc(LBL[s.stype] || "Type not stated") + (s.grade ? " · grade " + esc(s.grade) : "") + "<br><span class=\"rbcm\">Published " + esc(s.pub ? dual(s.pub) : "not stated") + " · captured " + esc(dual(s.cap)) + (u ? "" : " · " + esc(s.nolink || "no link")) + " · SHA-256 " + esc(s.fp || "not available") + "</span></li>";
+        " · " + esc(LBL[s.stype] || "Type not stated") + (s.grade ? " · grade " + esc(s.grade) : "") + "<br><span class=\"rbcm\">Published " + esc(s.pub ? dual(s.pub) : "not stated") + " · captured " + esc(dual(s.cap)) + (u ? "" : " · " + esc(s.nolink || "no link")) + " · SHA-256 " + esc(s.fp || "not available") + "</span> " + (W.OSAP_FOLLOW ? W.OSAP_FOLLOW.btn({ u: u, t: s.title, s: s.src || host(u), d: s.pub ? new Date(s.pub).toISOString() : "", own: s.stype === "sensor" ? 1 : 0 }) : "") + "</li>";
     }).join("") + "</ol>" : '<p class="bm">No standalone sources; every source is listed with its figure.</p>';
     var annex = '<section class="rbannex"><h3>Annex A. Analytic standards</h3><table class="tlrkt rbscale"><thead><tr><th>Likelihood (ICD 203)</th><th>Range</th></tr></thead><tbody>' +
       C.LIKELIHOOD.map(function (l) { return "<tr><td>" + esc(l[1]) + "</td><td>" + esc(l[2]) + "</td></tr>"; }).join("") + "</tbody></table>" +
@@ -464,19 +480,35 @@
       return;
     }
     if (!W.OSAP_PDF) { if (msg) msg.textContent = "The PDF maker is still loading."; return; }
-    btn.disabled = true; btn.textContent = "Preparing…";
+    /* button to progress (assets/osap-press.js): the Export button shows each stage and how far it has got; the product is
+       built off screen while its map tiles load, so the builder stays in view until the print step */
+    var pg = W.OSAP_PROGRESS ? W.OSAP_PROGRESS(btn) : null;
+    var step = function (f, t) { if (pg) pg.step(f, t); else { btn.disabled = true; btn.textContent = t; } };
+    step(0.05, "Sealing the release…");
     sha(C.releaseInput(p, byId)).then(function (h) {
       r.rec.digest = h; p.releases.push(r.rec); p.updated = now;
       if (p.author) setUi({ author: p.author });
       save();
-      el.innerHTML = '<div class="bbar noprint"><button type="button" class="refresh" data-rba="back">Back to the builder</button> <span class="obs">' + esc(p.no) + " v" + r.rec.v + "</span></div>" + productHtml(p, r.rec);
-      VIEW = "print";
-      var back = el.querySelector('[data-rba="back"]'); if (back) back.addEventListener("click", function () { VIEW = "edit"; open({ product: p.id }); });
-      var imgs = [].slice.call(el.querySelectorAll("img.arpt"));
-      var tiles = Promise.all(imgs.map(function (im) { return im.complete ? 0 : new Promise(function (ok) { im.addEventListener("load", ok); im.addEventListener("error", function () { im.style.visibility = "hidden"; ok(); }); }); }));
+      step(0.25, "Laying out the product…");
+      var stage = D.createElement("div"); stage.setAttribute("aria-hidden", "true");
+      stage.style.cssText = "position:fixed;left:-20000px;top:0;width:" + (el.clientWidth || 1000) + "px";
+      stage.innerHTML = productHtml(p, r.rec); D.body.appendChild(stage);
+      var imgs = [].slice.call(stage.querySelectorAll("img.arpt")), left = 0;
+      var tick = function () { left = imgs.filter(function (im) { return !im.complete; }).length; if (imgs.length) step(0.3 + 0.6 * (imgs.length - left) / imgs.length, "Loading map tiles " + (imgs.length - left) + " of " + imgs.length + "…"); };
+      var tiles = Promise.all(imgs.map(function (im) { return im.complete ? 0 : new Promise(function (ok) { im.addEventListener("load", function () { tick(); ok(); }); im.addEventListener("error", function () { im.style.visibility = "hidden"; tick(); ok(); }); }); }));
+      tick();
       return Promise.race([tiles, new Promise(function (ok) { setTimeout(ok, 6000); })]).then(function () {
+        step(1, "Opening print…");
+        el.innerHTML = '<div class="bbar noprint"><button type="button" class="refresh" data-rba="back">Back to the builder</button> <span class="obs">' + esc(p.no) + " v" + r.rec.v + "</span></div>";
+        while (stage.firstChild) el.appendChild(stage.firstChild);
+        stage.remove();
+        VIEW = "print";
+        var back = el.querySelector('[data-rba="back"]'); if (back) back.addEventListener("click", function () { VIEW = "edit"; open({ product: p.id }); });
         return W.OSAP_PDF.print({ title: p.no + " " + (p.title || "SITREP"), root: el.querySelector(".rbp") });
       });
+    }).catch(function (e) {
+      if (pg) pg.fail(); else { btn.disabled = false; btn.textContent = "Export PDF"; }
+      if (msg && msg.isConnected) msg.textContent = "The product could not be made: " + String(e && e.message || e).slice(0, 160);
     });
   }
 
@@ -530,9 +562,10 @@
   /* answers a promise of { product, ref, added } or null; the product is the one open in the builder, else the newest
      draft, else a new SITREP. A source already in the product is not added twice (same SHA-256, else same link). */
   function sendRecord(r) {
+    if (!planOk()) return Promise.resolve(null);
     if (!r || !r.title) return Promise.resolve(null);
     ST = load();
-    var now = Date.now(), p = (CUR && prod(CUR)) || (ui().cur && prod(ui().cur)) || ST.products[0] || null;
+    var now = Date.now(), p = [CUR && prod(CUR), ui().cur && prod(ui().cur)].concat(ST.products).filter(function (x) { return x && !isDs(x); })[0] || null;
     if (!p) { p = C.newProduct(ST, "sitrep", { id: uid("p"), aoi: countryLabel(), author: ui().author || "" }, now); p.kjs.push(C.newKj(now)); ST.products.unshift(p); }
     CUR = p.id; setUi({ cur: CUR });
     var a = A(), fpP = (a && a.fingerprints && a.fingerprints()[r.id]) ? Promise.resolve(a.fingerprints()[r.id]) : (a && a.fingerprint ? Promise.resolve(a.fingerprint(r)).then(null, function () { return ""; }) : Promise.resolve(""));
@@ -549,10 +582,21 @@
     });
   }
 
+  /* a data set tab's reports as a new one-page draft; false when this browser has no room to keep it */
+  function addDataset(ds, opts) {
+    ST = load();
+    var now = Date.now(), p = C.newProduct(ST, "dataset", { id: uid("p"), title: opts.title, aoi: ds.ccName }, now), au = C.dsAutoText(ds, now);
+    p.ds = ds; ["bluf", "gaps"].forEach(function (k) { p.blocks[k].text = au[k]; p.blocks[k].auto = true; }); ds.cap = au.cap;
+    ST.products.unshift(p);
+    if (!save()) { ST.products.shift(); return false; }
+    CUR = p.id; setUi({ cur: CUR });
+    return open({ product: p.id });
+  }
+
   /* ---------- entry points ---------- */
   (W.OSAP_AREA_TOOLS = W.OSAP_AREA_TOOLS || []).push({ id: "rbsnip", label: "Snip to report (map with sources)", run: function () {
     snipArea().then(function (c) { if (c) { toast("Snipped " + c.items.length + " items to the report sandbox."); open(); } });
   } });
-  W.OSAP_RB = { open: open, close: close, sendRecord: sendRecord, toast: toast, snipArea: snipArea, snipView: snipView, rerender: rerender, isOpen: isOpen,
+  W.OSAP_RB = { open: open, close: close, planOk: planOk, addDataset: addDataset, sha: sha, refreshQc: refreshQc, redraw: function () { save(); render(); }, sendRecord: sendRecord, toast: toast, snipArea: snipArea, snipView: snipView, rerender: rerender, isOpen: isOpen,
     store: function () { return ST; }, current: function () { return CUR ? prod(CUR) : null; }, qc: function () { return LAST_QC.slice(); }, _productHtml: productHtml };
 })();

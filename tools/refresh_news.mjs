@@ -7,7 +7,7 @@ import fs from "node:fs";
 import { translateAll, saveCache, seed } from "./translate.mjs";
 import { updateHistory, storedTranslations } from "./history.mjs";
 import { parseFeed, parseList } from "./feedparse.mjs";
-import { loadPics, savePics, fillPics, readPage } from "./news_pics.mjs";
+import { loadPics, savePics, fillPics, readPage, dropSharedPics } from "./news_pics.mjs";
 import { loadDates, saveDates, fillPageDates, indexSearchRows } from "./news_pagedate.mjs";
 import { ADAPTERS, ADAPTER_V } from "./news_adapters.mjs";
 import { getFeed, robotsAllow, unwrap } from "./news_fetch.mjs";
@@ -21,7 +21,14 @@ import { stripOutletText } from "./outlet_text.mjs";
 import { dedupeStories } from "./news_dedupe.mjs";
 import { itemDate, bingDate, isBing } from "./news_date.mjs";
 import { US_STATES, stateQuery } from "./us_states.mjs";
+import { itemLang } from "./conflict_lib.mjs";
 
+// The run's own clock. The workflow stops this step at 14 minutes, and everything is written at the very end: on 23-24 Dec 2026,
+// 12 of 58 runs were stopped seconds before that, so the news they had read was lost and Local news waited for the next run.
+// Reading pictures and translating are the stages that can wait, so they stop at these points (seconds after the start) and leave
+// the rest for the next run. After the model come the Claude check, placing and writing: about 60 s on those runs.
+const START = Date.now() - process.uptime() * 1000;
+const PICS_BY = START + 1000 * Number(process.env.NEWS_PICS_BY_S || 540), MT_BY = START + 1000 * Number(process.env.NEWS_MT_BY_S || 690);
 const TIMEOUT = 30000, PER_AREA = 40, PER_STATE = 60, GDELT_GAP = Number(process.env.GDELT_GAP_MS || 12000);
 const stamp = new Date().toISOString().slice(0, 16).replace("T", " ") + "Z";
 // GDELT uses FIPS country codes for the outlet's country
@@ -36,7 +43,7 @@ const LANG = { English: "en", Thai: "th", Vietnamese: "vi", Khmer: "km", Lao: "l
 // The Guardian turns away the browser-style user agent from a data-centre address (HTTP 403) but serves OSAP's plain,
 // honest name; seen in the 16 Dec 2026 SITREP gaps. Other sites keep the line they already answer.
 const UA_BROWSERLIKE = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0 Safari/537.36 (AXIOM-ASAP hourly refresh)";
-const UA_PLAIN = "AXIOM-ASAP hourly refresh (+https://01shane89-jpg.github.io/AXIOM-APSAP/)";
+const UA_PLAIN = "AXIOM-ASAP hourly refresh (+https://osap.axiom-intelligence-systems.com/)";
 const uaFor = (url) => { try { return /(^|\.)theguardian\.com$/i.test(new URL(url).hostname) ? UA_PLAIN : UA_BROWSERLIKE; } catch (e) { return UA_BROWSERLIKE; } };
 async function get(url, asText) {
   const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), TIMEOUT);
@@ -113,7 +120,9 @@ async function readFeed(f) {
       let outlet = f.outlet;
       if (f.search) { try { outlet = (i.source || new URL(link).hostname.replace(/^www\./, "")) + " (via Bing News search)"; } catch (e) {} }
       // a search returns outlets in any language: a non-Latin headline from an English query is left for the model to detect
-      const lang = f.search && /^en\b/.test(f.lang) && /[^\u0000-\u024F\u1E00-\u1EFF\u2000-\u206F]/.test(i.title) ? "" : f.lang;
+      // a feed declared English that posts an Arabic headline (Sudan War Monitor) is marked Arabic, so it is translated
+      // (tools/conflict_lib.mjs itemLang; the conflict tabs already did this, the news step did not: 19 Dec 2026 SITREP)
+      const lang = f.search && /^en\b/.test(f.lang) && /[^\u0000-\u024F\u1E00-\u1EFF\u2000-\u206F]/.test(i.title) ? "" : itemLang(f.lang, i.title);
       // date_from_link: a list page whose dates are unreliable (a pinned old item shown beside today's date) but whose links carry
       // the publication day, as the Taiwan Affairs Office's ".../t20261216_12830317.htm" do
       const dl = f.date_from_link && /\/t(20\d\d)(\d\d)(\d\d)_\d+\.s?html?$/.exec(link || "");
@@ -272,21 +281,25 @@ const OG_MAX = Number(process.env.OG_MAX || 400);
   const day = new Date().toISOString().slice(0, 10), flat = Object.entries(items).filter(([k]) => !k.includes(":")).flatMap(([, l]) => l);
   for (const i of flat) if (i.img && i.link) cache.set(i.link, [i.img, day]);
   for (const i of flat) if (!i.img && i.link && seenImg.has(i.link)) i.img = seenImg.get(i.link);
-  const r = await fillPics(flat, cache, OG_MAX);
-  console.log("article-page pictures:", r.cached, "from the picture cache,", r.found, "new of", r.read, "pages read; cache", savePics(cache), "links; timing", took(t1));
+  const r = await fillPics(flat, cache, OG_MAX, new Date(), PICS_BY);
+  // an outlet's one share card on many articles is not the story's picture (tools/news_pics.mjs dropSharedPics)
+  const shared = dropSharedPics(flat);
+  console.log("article-page pictures:", r.cached, "from the picture cache,", r.found, "new of", r.read, "pages read;", shared, "site-wide share cards left off; cache", savePics(cache), "links; timing", took(t1));
 }
 const all = [...new Set(Object.values(items).flat())];
 // The model translates about 400 texts a run and the cache holds 6,000, so with every country's outlets the order matters:
 // headlines of the original 28 areas first, then every other headline (newest first). Summaries are not translated: outlet text
 // is never stored (tools/outlet_text.mjs), and an English summary is still read below for relevance and places.
-const FIRST = new Set([...Object.keys(FIPS), "oki"]), areaOf = new Map();
+// Sudan goes with them (22 Dec 2026 SITREP): its war is read mostly from Arabic outlets, a few dozen headlines a day, and 65 of the
+// week's 86 Arabic Sudan headlines were still untranslated because they waited behind the whole newest-first list.
+const FIRST = new Set([...Object.keys(FIPS), "oki", "sd"]), areaOf = new Map();
 for (const [cc, list] of Object.entries(items)) for (const i of list) if (!areaOf.has(i) || FIRST.has(cc)) areaOf.set(i, cc);
 const first = (i) => FIRST.has(areaOf.get(i)) || !!i._pair;   // home vs abroad editions too: a few dozen headlines a run
 const ord = [...all].sort((a, b) => (first(b) - first(a)) || (b.date > a.date ? 1 : b.date < a.date ? -1 : 0));
 // English already stored with the history is reused (tools/history.mjs), so a story keeps its translation after the cache drops it
 console.log("translations reused from the history:", seed(storedTranslations("news", Object.keys(items).filter((k) => !k.includes(":")))));
 const t2 = Date.now();
-const tr = await translateAll(ord.map((i) => ({ text: i.title, lang: i.lang })));
+const tr = await translateAll(ord.map((i) => ({ text: i.title, lang: i.lang })), { until: MT_BY });
 console.log("timing: translation", took(t2));
 ord.forEach((i, n) => { i.title_en = tr[n].en; i._t = tr[n].tool; if (tr[n].held && !tr[n].en) i.mt_held = tr[n].held; else delete i.mt_held; });
 all.forEach((i) => {
@@ -380,3 +393,4 @@ splitByCountry("data/live/news.js", "ASAP_NEWS"); // one small file per country 
 try { await updateHistory("news", items, stamp, Object.fromEntries(Object.entries(focus).map(([cc, v]) => [cc, v.history]).filter((e) => e[1]))); } catch (e) { console.error("history not updated:", e.message); }
 status.forEach((s) => console.log(s.ok ? "ok  " : "FAIL", s.cc, s.source, s.ok ? s.n + " items" : s.error));
 console.log("items with a picture:", Object.entries(items).map(([cc, l]) => cc + " " + l.filter((i) => i.img).length + "/" + l.length).join(", "));
+console.log("timing: whole run", ((Date.now() - START) / 1000).toFixed(0) + " s");

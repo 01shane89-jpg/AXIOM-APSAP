@@ -8,7 +8,7 @@
    2. "Send to OSAP" keeps the watch on OSAP's server (netlify/functions/osap-push.mjs), in the signed-in account's own list,
       where only that account and the refresh job (signed by GitHub itself) can read it. Every Mid and Full account has its
       own push watches, up to its plan's limit (tools/tiers.mjs PUSH; 2026-10-23, personal real-time alerts). Until 2026-10-21
-      the watch went into a public GitHub issue and data/push/watches.json, readable by anyone (Shane 2026-10-20).
+      the watch went into a public GitHub issue and data/push/watches.json, readable by anyone (owner 2026-10-20).
    A push is a notice about a report, never a finding. "Send a test alert" posts one line to the channel from this browser.
    Morning brief (2026-10-24, tools/push_brief.mjs): once a day, from 0600 on this phone's clock (the time zone sent with the
    watch), the channel also gets one brief for the countries its push watches are on. "In my morning brief" leaves a watch out.
@@ -80,16 +80,42 @@
   }
   var LABEL = { on: "Push: on", other: "Push: on (other device)", off: "Push to phone" };
 
-  /* OSAP's own notifications (2026-11-08, Shane: fewer other apps): this device's Web Push subscription, made with OSAP's
+  /* OSAP's own notifications (2026-11-08, owner: fewer other apps): this device's Web Push subscription, made with OSAP's
      public key (netlify/functions/osap-webpush.mjs). On iPhone and iPad it needs OSAP added to the Home Screen first. */
   var WEB = null;   /* this device's subscription as JSON, once made */
   function webCan() { return "serviceWorker" in navigator && "PushManager" in window && "Notification" in window; }
   function iosBrowser() { return /iP(hone|ad|od)/.test(navigator.userAgent) && !(window.navigator.standalone || (window.matchMedia && matchMedia("(display-mode: standalone)").matches)); }
   function webState() { return !webCan() ? (iosBrowser() ? "ios" : "none") : Notification.permission === "denied" ? "denied" : WEB ? "on" : "off"; }
   function u8(s) { var b = atob(s.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((s.length + 3) % 4)), o = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) o[i] = b.charCodeAt(i); return o; }
+  /* Protected mode (assets/osap-protect.js) promises that push is off on this device (owner 2026-12-23). The page's policy only
+     stops this page's own requests: a subscription made earlier kept its line to the browser maker's service open, and OSAP's
+     server kept sending. So with it on nothing can be set up here, and once per turning-on this device's subscription is
+     cancelled and its watches (those sending to this device's channel, never another device's) are taken off the server's push
+     list. The watches themselves stay in this browser. A step that fails (offline, signed out) is tried again at the next open.
+     Team alerts sent to the ntfy app are the member's own choice on the team screen and are not touched here. */
+  var OFF_KEY = "osap-push-protected", STOPPING = false;
+  function prot() { return !!(window.OSAP_PROTECT && window.OSAP_PROTECT.on()); }
+  function dropSub() {
+    if (!("serviceWorker" in navigator) || !("PushManager" in window)) return Promise.resolve();
+    return navigator.serviceWorker.getRegistration().then(function (reg) { return reg ? reg.pushManager.getSubscription() : null; })
+      .then(function (sub) { return sub ? sub.unsubscribe() : true; }).then(function (ok) { if (ok === false) throw new Error("still subscribed"); });
+  }
+  function stopHere() {
+    if (!prot()) { if (lsGet(OFF_KEY, 0)) { try { localStorage.removeItem(OFF_KEY); } catch (e) {} } return Promise.resolve(false); }
+    if (STOPPING || lsGet(OFF_KEY, 0)) return Promise.resolve(false);
+    STOPPING = true;
+    var t = lsGet(T_KEY, "");   /* read, never made here: with saved work locked the name is not in reach, so try at a later open */
+    return dropSub().then(function () { WEB = null; if (!t) return false;
+      return call("GET").then(function (o) {
+        took(o);
+        return LIST.filter(function (w) { return w.topic === t; }).reduce(function (p, w) { return p.then(function () { return call("DELETE", null, w.id).then(took); }); }, Promise.resolve());
+      }).then(function () { lsSet(OFF_KEY, 1); return true; });
+    }).catch(function () { return false; }).then(function (r) { STOPPING = false; return r; });
+  }
+
   /* the existing subscription, or (ask: true, from a tap) permission and a new one; resolves to the subscription JSON or null */
   function webSub(ask) {
-    if (!webCan()) return Promise.resolve(null);
+    if (!webCan() || prot()) return Promise.resolve(null);
     var perm = ask && Notification.permission === "default" ? Notification.requestPermission() : Promise.resolve(Notification.permission);
     return Promise.resolve(perm).then(function (p) {
       if (p !== "granted") return null;
@@ -112,6 +138,39 @@
   /* "Flash alerts only", per watch: this browser's choice, else the pushed copy's */
   function flashOf(id) { var f = lsGet(F_KEY, {}) || {}; if (Object.prototype.hasOwnProperty.call(f, id)) return !!f[id]; var s = onServer(id); return !!(s && s.flash); }
   function setFlash(id, on) { var f = lsGet(F_KEY, {}) || {}; f[id] = !!on; lsSet(F_KEY, f); }
+  /* when the flash rule last proved it can still fire (tools/flash_proof.mjs, run daily by .github/workflows/proof-flash.yml):
+     two outlets' recorded reports of a bombing are replayed through today's page and rule, and word-trap headlines must stay
+     quiet. A failed self-test is said in red, because then a quiet day proves nothing. undefined = not asked yet, null = none. */
+  var PROOF;
+  function day(iso) { var d = new Date(iso); return isNaN(d) ? "" : d.getUTCDate() + " " + "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" ")[d.getUTCMonth()] + " " + d.getUTCFullYear(); }
+  function proofLine() {
+    var p = PROOF;
+    if (!p || p.schema !== "osap-flash-proof/1") return "";
+    if (p.ok) return "Last proved able to fire on " + esc(day(p.at)) + ": two outlets' recorded reports of a bombing, replayed through today's rule, still raise a FLASH.";
+    return '<b style="color:#c62828">Flash self-test failed on ' + esc(day(p.at)) + ":</b> recorded reports of a bombing no longer raise a FLASH, so a quiet channel proves nothing." +
+      (p.last_ok ? " Last proved able to fire on " + esc(day(p.last_ok)) + "." : "");
+  }
+  /* the same for the area check (tools/area_proof.mjs, run daily by .github/workflows/proof-area.yml): a new report inside a
+     watched area must be caught, one outside it and one older than 7 days left out. Shown on watches with an area only. */
+  var AREAPROOF;
+  function areaProofLine() {
+    var p = AREAPROOF;
+    if (!p || p.schema !== "osap-area-proof/1") return "";
+    if (p.ok) return "Area check last proved on " + esc(day(p.at)) + ": a test report placed inside a watched area is caught, and one outside it is left out.";
+    return '<b style="color:#c62828">Area self-test failed on ' + esc(day(p.at)) + ":</b> the area check no longer catches a test report placed inside a watched area, or lets one outside it through, so a quiet area proves nothing." +
+      (p.last_ok ? " Last proved on " + esc(day(p.last_ok)) + "." : "");
+  }
+  function loadProof() {
+    PROOF = null; AREAPROOF = null;
+    fetch("data/live/flash-proof.json", { cache: "no-cache" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (o) {
+      PROOF = o && typeof o === "object" ? o : null;
+      var s = document.getElementById("push-flashproof"); if (s) s.innerHTML = proofLine();
+    }).catch(function () {});
+    fetch("data/live/area-proof.json", { cache: "no-cache" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (o) {
+      AREAPROOF = o && typeof o === "object" ? o : null;
+      var s = document.getElementById("push-areaproof"); if (s) s.innerHTML = areaProofLine();
+    }).catch(function () {});
+  }
   function myTz() { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || undefined; } catch (e) { return undefined; } }
   /* the watch as the push job takes it (tools/push_lib.mjs keeps only these fields) */
   function payload(w) {
@@ -125,9 +184,21 @@
     return '<a href="' + NTFY + "/" + esc(t) + '" target="_blank" rel="noopener noreferrer">Open ' + esc(t) + " in ntfy</a>";
   }
 
+  /* a watch that matches none of this map's reports from the last week says so before it is sent: it may never push anything */
+  function zeroLine(w) {
+    var c = null; try { c = window.OSAP_WATCH.count && window.OSAP_WATCH.count(w); } catch (e) {}
+    return c && c.all && !c.n ? '<p class="wqerr" data-push-zero>' + esc(c.text) + "</p>" : "";
+  }
   /* the Push to phone panel, drawn inside the Watch dialog */
   function panel(id, note) {
     var w = byId(id), el = dlg(); if (!w || !el) return;
+    if (prot()) {
+      el.innerHTML = '<div class="cbox pushbox" data-id="' + esc(id) + '"><div class="chead"><button type="button" class="refresh" data-push-back>Back</button><h2 id="watch-h">Push to phone</h2>' +
+        '<button type="button" class="x" aria-label="Close" data-push-close>&times;</button></div><p><b>Protected mode is on, so push alerts are off on this device.</b></p>' +
+        "<p>Push alerts travel through your browser maker's or ntfy's service, which would see this device. This watch still checks while OSAP is open. To use push, turn Protected mode off in Settings, then send the watch to OSAP again.</p></div>";
+      var x0 = el.querySelector("[data-push-close]"); if (x0) x0.focus();
+      return;
+    }
     var st = status(w), t = topic(), where = (w.aoi && w.aoi.label ? w.aoi.label + " in " : w.area ? "a drawn area in " : "all of ") + cName(w.cc);
     var what = [where, w.layers && w.layers.length ? w.layers.join(", ") : "any category", ["", "any severity", "medium or high", "high only"][w.minSev || 1]]
       .concat(w.q ? ["words: " + w.q] : w.kw && w.kw.length ? ["words: " + w.kw.join(", ")] : []).join(" · ");
@@ -152,27 +223,30 @@
       '<span class="obs">(the web app alerts while its tab is open)</span></p>' +
       '<p>In ntfy tap <b>+</b> and enter <code class="pushtopic">' + esc(t) + '</code> <button type="button" class="refresh" data-push-copy>Copy</button><br>' + subLinks(t) +
       (WEB ? "" : ' · <button type="button" class="refresh" data-push-test>Send a test alert</button> <span class="obs" id="push-test-out"></span>') + "</p></details>" +
-      "<h3>2. Send this watch to OSAP</h3>" +
+      "<h3>2. Send this watch to OSAP</h3>" + zeroLine(w) +
       '<p><label><input type="checkbox" data-push-brief' + (inBrief(id) ? " checked" : "") + "> In my morning brief</label> " +
       '<span class="obs">Once a day, from 0600 your time, one alert sums up the countries your push watches are on: what matched in the last 24 hours' +
       (LIM && LIM.plan === "full" ? ", with the top line of OSAP's daily summary" : "") + ".</span></p>" +
       "<p>Keeps the watch on OSAP's server. OSAP then checks it within about a minute of new data arriving " +
-      "and sends new matching reports from the last 48 hours: one alert per event, up to 3 per check, then a count.</p>" +
+      "and sends new matching reports from the last 48 hours: one alert per event, up to 3 per check, then a count." +
+      (w.area ? '<span class="obs" id="push-areaproof" role="status" style="display:block;margin-top:4px">' + areaProofLine() + "</span>" : "") + "</p>" +
       '<p class="pushflash"><label><input type="checkbox" id="push-flash" data-push-flash' + (flashOf(id) ? " checked" : "") + "> <b>Flash alerts only</b></label><br>" +
-      '<span class="obs">Flash alerts are reported events that pass the OSAP word check for attacks, deaths, explosions, curfews, evacuations and the like, carried by an official source or by two or more different sources. The word check does not judge how serious an event is. ' +
-      "They come first, marked FLASH, at ntfy's loudest setting, whether or not this is ticked. Ticked, the watch sends nothing else. A reported event first sent on one source gets one update when more sources report it.</span></p>" +
+      '<span class="obs">Flash alerts are reported events that pass the OSAP word check for attacks, deaths, explosions, curfews, evacuations and the like, carried by an official source or by two or more different sources, where the earliest report OSAP holds is no more than 6 hours old. A follow-up to an older event is not a flash. The word check does not judge how serious an event is. ' +
+      "They come first, marked FLASH, at ntfy's loudest setting, whether or not this is ticked. Ticked, the watch sends nothing else. A reported event first sent on one source gets one update when more sources report it.</span>" +
+      '<span class="obs" id="push-flashproof" role="status" style="display:block;margin-top:4px">' + proofLine() + "</span></p>" +
       '<p><button type="button" class="refresh primary" data-push-send>' + (st === "on" || st === "other" ? "Send the watch again" : "Send to OSAP") + "</button>" +
       (st === "on" || st === "other" ? ' <button type="button" class="refresh" data-push-stop>Stop push alerts</button>' : "") + ' <span class="obs" id="push-send-out" role="status"></span></p>' +
       '<details class="wlimits"><summary>Who can see it, and the limits</summary><ul>' +
         "<li>The watch is kept on OSAP's server in your account's own list, readable only by your account and OSAP's own refresh job. It is not in OSAP's public project files, and no other account can see it.</li>" +
         "<li>OSAP's own notifications are encrypted for this device and pass through your browser maker's push service (Google, Apple, Mozilla or Microsoft), which cannot read them. " +
-        "If you also use ntfy, ntfy.sh carries those alerts, so it sees them, and anyone who knows the channel name can read them: keep the name to yourself, and keep private details out of a watch. Protected mode turns push off.</li>" +
+        "If you also use ntfy, ntfy.sh carries those alerts, so it sees them, and anyone who knows the channel name can read them: keep the name to yourself, and keep private details out of a watch. Turning Protected mode on stops push on this device and takes its watches off this list.</li>" +
         "<li>Push watches come with the Mid plan (up to 5) and the Full plan (up to 25). Each is checked with the data your plan opens, so an alert never carries what your plan cannot see in OSAP.</li>" +
         "<li>The morning brief is sent once a day on the first check after 0600 in the time zone of the device that sent the watch, and is skipped if OSAP cannot check by 1100.</li>" +
         "<li>The first check only notes what is already there; only later arrivals are sent. Editing the watch here does not change the pushed copy: send it again.</li>" +
         "<li>Alerts are as new as the last refresh plus the sources' own delay. A push is a notice about a report, never a finding: reported, not verified.</li>" +
         "<li>Email or text messages would need an account or a stored address, so they are not offered.</li></ul></details></div>";
     var x = el.querySelector("[data-push-close]"); if (x) x.focus();
+    if (PROOF === undefined) loadProof();
   }
 
   function decorate() {
@@ -267,6 +341,9 @@
   window.OSAP_PUSH = { open: function (id) { if (!byId(id)) return; webSub(false).then(function () { loadList(function () { panel(id); }); }); },
     /* this device's alert channel for team alert areas (assets/osap-team-alerts.js): OSAP's own notifications when the browser
        allows them (asked here, from the person's own tap), and the ntfy channel, which is used alone where they are not */
-    channel: function () { return webSub(true).then(function (wp) { return { topic: topic(), wp: wp || undefined, ntfy: wp && !ntfyToo() ? false : undefined, tz: myTz() }; }); } };
-  if (!/[?&]watchscan=1(&|$)/.test(location.search)) { if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", hook); else hook(); }
+    channel: function () { if (prot()) return Promise.reject(new Error("Protected mode is on, so alerts cannot be set up on this device. Turn it off in Settings first.")); return webSub(true).then(function (wp) { return { topic: topic(), wp: wp || undefined, ntfy: wp && !ntfyToo() ? false : undefined, tz: myTz() }; }); },
+    /* tests: Protected mode's stop, run now */
+    stopHere: stopHere };
+  if (!/[?&]watchscan=1(&|$)/.test(location.search)) { if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", hook); else hook();
+    window.addEventListener("osap-plan", function () { stopHere(); }); setTimeout(stopHere, 8000); }
 })();

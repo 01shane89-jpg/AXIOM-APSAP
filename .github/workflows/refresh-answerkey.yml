@@ -1,6 +1,6 @@
 name: Refresh answer key
 
-# Answer key of known switch-offs (tools/refresh_answerkey.mjs, rules answerkey-v1 in tools/answerkey_lib.mjs, Shane 16 Dec 2026):
+# Answer key of known switch-offs (tools/refresh_answerkey.mjs, rules answerkey-v1 in tools/answerkey_lib.mjs, owner 16 Dec 2026):
 # every hour, the aircraft and ships the sweeps flagged as gone quiet (live-air/dark.json, live-ais/darkships.json) are matched
 # against the hand-kept key of source claims that a named vessel or aircraft turned off or spoofed its AIS / ADS-B
 # (data/locked/answerkey.json), and a tally per proposed grade is kept: how many flagged events, how many on the key. It labels and

@@ -1,4 +1,4 @@
-// Headless check of a report's "Related reports" tab after the match rules moved to assets/osap-relmatch.js (Shane 2026-11-08,
+// Headless check of a report's "Related reports" tab after the match rules moved to assets/osap-relmatch.js (owner 2026-11-08,
 // "Happy Water": social posts matched on one loose word). Opens the first 12 reports of Thailand's Timeline and checks: the tab
 // renders with no page errors; no social post is listed on one shared word alone; no headline is listed twice from one source.
 // Prints how many matches were listed, for before/after comparison. External hosts are blocked.
@@ -30,7 +30,9 @@ const ids = await p.evaluate(() => [...document.querySelectorAll("#tl-list .tlro
 let news = 0, soc = 0, oneWord = [], dups = [];
 for (const id of ids) {
   await p.evaluate((i) => { const b = document.querySelector('#tl-list .tlrow[data-id="' + i + '"]'); b.scrollIntoView(); b.click(); }, id);
-  await p.waitForTimeout(250);
+  await p.waitForTimeout(100);
+  /* the related list fills in after the report is on screen */
+  await p.waitForFunction(() => { const t = document.querySelector('#tl-pkg [data-pkgtab="rel"]'); return t && /\(\d+\)/.test(t.textContent); }, null, { timeout: 15000 });
   const g = await p.evaluate(() => {
     const pane = document.querySelector('#tl-pkg .pkgpane[data-pane="rel"]'); if (!pane) return null;
     const rows = [...pane.querySelectorAll(".relrow")].map((r) => ({ kind: (r.querySelector(".tlt") || {}).textContent || "", t: (r.querySelector(".tln") || {}).textContent || "", s: (r.querySelector(".tls") || {}).textContent || "" }));

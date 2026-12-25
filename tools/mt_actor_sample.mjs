@@ -1,4 +1,4 @@
-// Nightly sample test of the wrong-actor guard (Shane's 11 Dec 2026 brief rule: "wrong actor = worst MT error"; every scorecard
+// Nightly sample test of the wrong-actor guard (owner's 11 Dec 2026 brief rule: "wrong actor = worst MT error"; every scorecard
 // gets a second line, "what would make this number lie?", and for the MT guard that line is this sample's error rate).
 //
 // What it measures: of the translated headlines readers can see now that name an actor on the names-that-matter list

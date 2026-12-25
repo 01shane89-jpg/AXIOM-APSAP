@@ -66,6 +66,7 @@
 ["w1583815761",27.79074,120.63263,"cn",{"name":"瑞安市体育馆停机坪","emergency":"landing_site","aeroway":"helipad"}],
 ["w1583815769",27.86982,121.10832,"cn",{"name":"洞头峡大桥西侧临时起降点","emergency":"landing_site","aeroway":"helipad"}],
 ["w1584322845",27.84754,120.01269,"cn",{"name":"浙江航空应急救援直升机备用备勤点百丈漈景区老北门起降场","aeroway":"helipad"}],
+["w1597182276",27.33704,120.22502,"cn",{"name":"山前街道社区卫生服务中心","amenity":"hospital"}],
 ["w205204321",26.94388,120.07724,"cn",{"name":"水门机场","name:en":"Shuimen Military Airbase","aeroway":"aerodrome","icao":"ZSND","military":"airfield","wikidata":"Q7504768"}],
 ["w472461984",27.94251,120.69188,"cn",{"name":"温州医科大学附属第一医院 南白象新院区","amenity":"hospital","healthcare":"hospital","emergency":"yes","addr:street":"南白象街道上蔡村温医一院","addr:city":"温州市","wikidata":"Q7711812"}],
 ["w553067830",26.89415,120.01969,"cn",{"name":"福宁医院","amenity":"hospital","healthcare":"hospital"}],

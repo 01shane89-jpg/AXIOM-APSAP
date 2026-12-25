@@ -55,7 +55,7 @@ ok(c.by_day.length === 1 && c.by_day[0].d === "2026-12-05" && c.by_day[0].fail_p
 ok(!JSON.stringify(c).includes("Pattani") && !JSON.stringify(c).includes("Hat Yai"), "the card holds counts only, never a headline");
 const empty = mtScorecard([], { today: "2026-12-05" });
 ok(empty.totals.shown === 0 && empty.totals.checked_pct === null && empty.embarrass.every((e) => e.value === null), "no data gives null, never 0% or 100%");
-// held lines by reason (Shane's 12 Dec rule): counted from the cache's held field, with the "floor, not a measure" line
+// held lines by reason (owner's 12 Dec rule): counted from the cache's held field, with the "floor, not a measure" line
 const heldCard = mtScorecard([{ lane: "main", verify: { records: {} }, cache: {
   a: { en: null, rejected: "madlad", held: { en: "Iran says it fired missiles", why: "actor" } },
   b: { en: null, rejected: "madlad", held: { en: "x", why: "country" } },

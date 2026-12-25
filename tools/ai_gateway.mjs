@@ -4,7 +4,7 @@
 //   local:  an open-weight model served on the runner itself (llama-cpp-python's OpenAI-compatible server, started by
 //           .github/workflows/refresh-ai.yml). OSAP_LOCAL_LLM is its base URL, OSAP_LOCAL_MODEL the model's name and file.
 //           Nothing leaves the runner, so no case material goes to an outside service.
-//   anthropic: Claude through Anthropic's API with the owner's key (ANTHROPIC_API_KEY, a repository secret; Shane 2026-11-23
+//   anthropic: Claude through Anthropic's API with the owner's key (ANTHROPIC_API_KEY, a repository secret; owner 2026-11-23
 //           chose Claude Haiku 5.5 for the daily country summaries). Only scripts whose step puts "anthropic" in OSAP_AI_ORDER,
 //           gives the key and sets a spend cap use it. Each call's cost is counted; once anthropicCapUsd is spent the provider is
 //           dropped for the run and the next provider (the free ones) carries on. Called through the official SDK

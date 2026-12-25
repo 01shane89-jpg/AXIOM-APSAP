@@ -183,7 +183,7 @@ const TT = [
   ["cdb", "Caribbean Development Bank", "https://www.caribank.org/", ["https://www.caribank.org/rss.xml"]],
   ["aulablog", "AULA Blog (American University)", "https://aulablog.net/", ["https://aulablog.net/feed/"]],
   ["osw", "OSW Centre for Eastern Studies", "https://www.osw.waw.pl/en", ["https://www.osw.waw.pl/en/rss.xml"]],
-  // open-licence analysis added 2026-11-08 for the sold version (Shane: the paid version must not be light on sources): The Conversation
+  // open-licence analysis added 2026-11-08 for the sold version (owner: the paid version must not be light on sources): The Conversation
   // (CC BY-ND 4.0, republishing guidelines allow pages with ads or behind a paywall), politics and world sections only; Global Voices (CC BY 3.0)
   ["conv-global", "The Conversation (global politics)", "https://theconversation.com/global", ["https://theconversation.com/global/politics/articles.atom"]],
   ["conv-us", "The Conversation US (politics)", "https://theconversation.com/us", ["https://theconversation.com/us/politics/articles.atom"]],

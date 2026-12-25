@@ -1,5 +1,5 @@
 // Unit test for the related-story match rules (assets/osap-relmatch.js), no browser, no network.
-// Case: Shane 2026-11-08 shared "Rangers seize 'Happy Water'" (Bangkok Post; a drug seizure on the Mekong at Tha Uthen, Nakhon
+// Case: owner 2026-11-08 shared "Rangers seize 'Happy Water'" (Bangkok Post; a drug seizure on the Mekong at Tha Uthen, Nakhon
 // Phanom). Its "Connected stories" were a Malaysian beef seizure, a Cambodian rain forecast, a flash flood, a water shortage and
 // polluted river water, all on the one word "water" or "seize". The Matichon Ubon drug haul was the one good match.
 // The words each pair shares are found the way index.html rTok() does (words of 4+ letters, not numbers, minus its stop words).
@@ -32,7 +32,7 @@ function check(other, social, want, label) {
   assert.equal(got, want, `${label}: expected ${want ? "a match" : "no match"} (${JSON.stringify(RM.strength(shared(happy, other), happy, other))})`);
   console.log("PASS " + label + (want ? " (kept)" : " (dropped)")); n++;
 }
-/* the eight items Shane was sent */
+/* the eight items owner was sent */
 check("Foreign man arrested over Thai ID fraud after 12-year investigation", false, false, "Thaiger ID fraud");
 check("Ubal arrests two big drugs shipments, 4 suspects, seize 10.4 million pills in the water of Bhut-Bunditrik", false, true, "Matichon Ubon drug haul");
 check("Klang port seize cow meat, halal certificate questionable", true, false, "Astro AWANI beef seizure");
@@ -58,4 +58,12 @@ console.log("PASS event kinds"); n++;
 assert.equal(RM.dupKey("Klang port seize cow meat, halal certificate questionable", "Astro AWANI"), RM.dupKey("Klang port seize cow meat halal certificate questionable ", "Astro  AWANI"));
 assert.notEqual(RM.dupKey("Klang port seize cow meat", "Astro AWANI"), RM.dupKey("Klang port seize cow meat", "The Star"));
 console.log("PASS duplicate headlines from one source are one entry"); n++;
+/* the quick no (canMatch) never drops a pair the full check would list: every mix of place, day and up to two shared words */
+{ const G = Object.keys(RM.GENERIC)[0], texts = ["Rangers seize 'Happy Water' " + G, "Flood hits a hospital after an earthquake " + G, "Border checkpoint reopens"];
+  let tried = 0;
+  for (const sh of [[], [G], ["happy"], [G, "happy"], ["happy", "water"]]) for (const a of texts) for (const b of texts) for (const near of [true, false]) for (const d of [null, 0, 3, 10, 60]) {
+    const m = RM.strength(sh, a, b); tried++;
+    if (RM.enough(m, near, d) || (d != null && RM.enoughSocial(m, near, d))) assert.ok(RM.canMatch(sh, near), JSON.stringify([sh, a, b, near, d]));
+  }
+  console.log(`PASS the quick check never drops a match (${tried} mixes)`); n++; }
 console.log(`all ${n} passed`);

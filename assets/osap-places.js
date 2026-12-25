@@ -1,9 +1,9 @@
-/* AXIOM OSAP: My places, folders for the analyst's own saved work (Shane 2026-10-29: "I need to be able to save my places and
+/* AXIOM OSAP: My places, folders for the analyst's own saved work (owner 2026-10-29: "I need to be able to save my places and
    routes inside a folder system").
-   - One tree, like Google Earth's My Places: folders inside folders (up to 20 deep, Shane 2026-11-20), each with an on/off box
+   - One tree, like Google Earth's My Places: folders inside folders (up to 20 deep, owner 2026-11-20), each with an on/off box
      that shows or hides everything inside it on the map. Folders can be made, renamed and deleted; deleting one moves what was in
      it up a level, so nothing saved is ever lost by tidying.
-   - Folders organize references, they never own the item (Shane 2026-11-20: "A folder should organize objects, not own the
+   - Folders organize references, they never own the item (owner 2026-11-20: "A folder should organize objects, not own the
      underlying geographic data"): one saved item can sit in several folders at once ("Also put in"), and is still one record in
      its own tool's store. Taking it out of a folder, or deleting the folder, never deletes the item.
    - A folder can carry a colour that the items inside it, and inside its sub-folders, take on the map (routes, NAI/TAI areas,
@@ -20,7 +20,7 @@
      saved routes (assets/osap-route.js, "osap-routes"), drop zones (assets/osap-dz.js, "osap-dz"), saved flight plans
      (assets/osap-flight.js, "osap-flights"), site surveys (assets/osap-survey.js, "osap-surveys"), NAI/TAI areas (assets/osap-aoi.js, "osap-aoi"), imported KML shapes
      (assets/osap-ws.js, "osap-shapes"), saved viewsheds (assets/osap-terrain.js, "osap-viewsheds") and saved rulers
-     (assets/osap-rulers.js, "osap-rulers", 2026-10-31); 2026-10-31 (Shane: "a
+     (assets/osap-rulers.js, "osap-rulers", 2026-10-31); 2026-10-31 (owner: "a
      folder system that will allow me to turn my saved map data on or off and choose what objects have showing on the map"). Only the folders, which item sits in which folder, and what is hidden are kept here,
      in localStorage "osap-places" (one of the Workspace stores in assets/osap-ws.js):
        { v: 2, folders: [{ id, name, parent, col? }], of: { "<kind>:<id>": folderId | [folderId, ...] }, off: { folderId: 1 },
@@ -44,15 +44,24 @@
   var KIND = { pt: "Point", rt: "Route", ai: "Area", sh: "Shape", ru: "Ruler", dw: "Drawing", vs: "Viewshed", dz: "Drop zone", fl: "Flight plan", sv: "Site survey", ly: "Map layer", ds: "Data set", rp: "Report", ar: "Archive report" };
   /* kinds whose on/off box lives here (the hide list); routes and viewsheds keep their own switch; drop zones and flight plans none */
   var HIDE_RE = /^(pt|ai|sh|ru|dw):[\w-]{1,60}$/, KEY_RE = /^(pt|rt|dz|fl|ai|sh|ru|vs|sv|dw|ly|ds|rp|ar):[\w-]{1,60}$/, ORDER = "lydsrparptaishrudwrtvsdzflsv";
-  /* references to things that are not the analyst's own map items (Shane 13 Dec 2026, desktop layout sketch: "the user makes their
+  /* references to things that are not the analyst's own map items (owner 13 Dec 2026, desktop layout sketch: "the user makes their
      own tree and adds the data layers and information/saved places as they see fit"): a map layer switch (ly:), a data set (ds:)
-     or a saved report from My work (rp:), or a report filed from the Archive (ar:, Shane 14 Dec 2026; assets/osap-archive.js keeps
+     or a saved report from My work (rp:), or a report filed from the Archive (ar:, owner 14 Dec 2026; assets/osap-archive.js keeps
      its record). They exist here only while filed in a folder, and are never copied: the layer, the data set and the saved report
      each stay in their own module, which keeps drawing and switching them as before. */
   var REF_RE = /^(ly|ds|rp|ar):/;
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function jget(k, d) { try { var v = JSON.parse(localStorage.getItem(k) || "null"); return v == null ? d : v; } catch (e) { return d; } }
-  function jset(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } }
+  /* false when this browser would not store it. A full store (about 5 MB per site) first lets go of the neighbour-report caches
+     (index.html "asap-xrecs-*", fetched again when needed) and tries once more, as saved points do (assets/osap-atak.js): the
+     analyst's own folders must not lose to a cache (the owner's tree import of 18 Dec 2026 failed on a full store) */
+  function freeCaches() { try { var ks = []; for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (k && k.indexOf("asap-xrecs-") === 0) ks.push(k); } ks.forEach(function (k) { localStorage.removeItem(k); }); } catch (e) {} }
+  function jset(k, v) {
+    var t = JSON.stringify(v);
+    try { localStorage.setItem(k, t); return true; } catch (e) {}
+    freeCaches();
+    try { localStorage.setItem(k, t); return true; } catch (e) { return false; }
+  }
   function toast(t) { if (W.OSAP_ATAK && W.OSAP_ATAK.toast) W.OSAP_ATAK.toast(t); }
   function obj(o) { return o && typeof o === "object" && !Array.isArray(o) ? o : {}; }
 
@@ -91,7 +100,10 @@
   function refs(s, key) { return s.of[key] || []; }
   /* an item shows when at least one folder chain holding it is on (or it sits at the top) */
   function refOn(s, key) { var l = refs(s, key); return !l.length || l.some(function (f) { return folderOn(s, f); }); }
-  function shown(key) { var s = read(); return !s.hide[key] && refOn(s, key); }
+  /* My places is part of the Full plan (tools/tiers.mjs TOOLS.mine, owner 21 Dec 2026 "Keep all of My places Full"): without it the
+     tree cannot be opened, so nothing it hid stays hidden on the map (a plan that lapsed never strands an item off the map) */
+  function mine() { return !(W.OSAP_TIER && W.OSAP_TIER.tool) || W.OSAP_TIER.tool("mine", true); }
+  function shown(key) { if (!mine()) return true; var s = read(); return !s.hide[key] && refOn(s, key); }
   /* a folder's colour, or the nearest one above it */
   function folderCol(s, id) { var by = byId(s), n = 0; while (id && by[id] && n++ < 50) { if (by[id].col) return by[id].col; id = by[id].parent; } return ""; }
   /* the colour an item takes on the map from its folders: the first folder (that is on) with a colour, or "" (its own colour) */
@@ -126,7 +138,8 @@
      filed layer is the same switch, found again by its own data-* attribute. A row the server did not send (an owner-only layer
      for an account without access, assets/osap-tier.js and netlify/edge-functions/osap-locked.js) has no switch on this page, so
      the reference is kept but nothing is listed: the lock stays server-side and the tree never names it. */
-  var LY_SKIP = "#ml-ds,#ml-disp,.mlnav,#ml-locked-open";
+  /* #atk-back: the Tactical toolbar switch (classic mode's way back) is a control, not a map layer (feature audit 21 Dec 2026) */
+  var LY_SKIP = "#ml-ds,#ml-disp,.mlnav,#ml-locked-open,#atk-back";
   var LY_LOCKED = "#ml-locked,#ml-elint,#ml-rfi,#ml-gnss,#ml-dark,#ml-airdark,#ml-quiet,#ml-ugf,[data-rhb],[data-elb],#satpl,#radarcov,[data-osap-locked]";
   var LY_LOCKED_ATTR = /^data-(rfi|gnss|dark|airdark|quieton|ugfon)$/;
   /* the keys those switches get (layerRows): a filed one is known locked even on a page where the owner-only rows never loaded */
@@ -154,7 +167,9 @@
     var seen = {}, out = [];
     Array.prototype.forEach.call(D.querySelectorAll("#ml-panel input[type=checkbox], #ml-extra input[type=checkbox], #ml-wx input[type=checkbox]"), function (i) {
       /* a layer's own switch is a Map overlays row (label.mlrow); filters inside a layer (ship kinds, Fit to view) are not layers */
-      if (i.closest(LY_SKIP) || !i.closest("label.mlrow") || out.some(function (o) { return o.el === i; })) return;
+      /* a row that is hidden on its own (not inside a folded section) stands in for a switch shown elsewhere: Infrastructure's
+         Power plants row while the power grid section has its own (assets/osap-infra.js here()), so it is not listed twice */
+      if (i.closest(LY_SKIP) || !i.closest("label.mlrow") || i.closest("label.mlrow").hasAttribute("hidden") || out.some(function (o) { return o.el === i; })) return;
       var a = Array.prototype.filter.call(i.attributes, function (x) { return /^data-/.test(x.name); })[0];
       var base = a ? slug(a.name.slice(5) + "-" + a.value) : "t-" + slug(rowName(i));
       if (!base || base === "t-") return;
@@ -163,7 +178,7 @@
       out.push({ key: "ly:" + id, id: id, el: i, name: rowName(i), section: rowSection(i), locked: !!i.closest(LY_LOCKED) || !!(a && LY_LOCKED_ATTR.test(a.name)) });
     });
     /* the satellite flood and fire pictures (index.html dxRows) are drawn pictures, not reports: although their ticks sit in the
-       data set list, they are map layers here (Shane 13 Dec 2026: each item lives in one panel, map layers vs data sets) */
+       data set list, they are map layers here (owner 13 Dec 2026: each item lives in one panel, map layers vs data sets) */
     Array.prototype.forEach.call(D.querySelectorAll("#ml-ds input[type=checkbox][data-fx]"), function (i) {
       var id = slug("fx-" + i.getAttribute("data-fx")); if (!id || seen[id]) return; seen[id] = 1;
       out.push({ key: "ly:" + id, id: id, el: i, name: rowName(i), section: "Satellite imagery", locked: false });
@@ -204,7 +219,14 @@
     return out;
   }
   /* switch a filed layer or data set on or off with its own control (the module's own listener does the rest) */
+  /* a Map overlays switch (not Weather, not the flood and fire pictures of the data set list) needs the Overlays plan, like the
+     toolbar's Overlays button: the tree asks before turning one on */
+  function lyPaid(el) {
+    if (!el || !el.closest("#ml-panel") || el.closest("#ml-extra, #ml-wx, #ml-ds")) return true;
+    return !(W.OSAP_TIER && W.OSAP_TIER.tool) || W.OSAP_TIER.tool("overlays");
+  }
   function setRef(x, on) {
+    if (x.kind === "ly" && on && !lyPaid(x.el)) return;
     if (x.kind === "ly") { if (x.el && x.el.isConnected && !x.el.disabled && x.el.checked !== !!on) x.el.click(); }
     else if (x.kind === "ds" && W.OSAP_DATASETS) W.OSAP_DATASETS.set(x.id, !!on);
   }
@@ -337,7 +359,7 @@
     el.addEventListener("click", function (e) { if (e.target === el && !docked()) close(); });
     return el;
   }
-  /* docked: #plc sits in the My work side panel on the left of the map (Shane 2026-11-01: "I want My places to be combined with
+  /* docked: #plc sits in the My work side panel on the left of the map (owner 2026-11-01: "I want My places to be combined with
      My work and I want it to open to the left of the map. Make it a drop down."). The full window is only a fallback for a
      page without My work. */
   function docked() { return !!el && el.classList.contains("pldock"); }
@@ -576,7 +598,7 @@
     map.setView(c, z);
   }
 
-  /* ---------- deleting a saved item (Shane 15 Dec 2026: "need to be able to deleted these if i want") ----------
+  /* ---------- deleting a saved item (owner 15 Dec 2026: "need to be able to deleted these if i want") ----------
      A point, route, area, shape, ruler, drawing, viewshed, drop zone, flight plan or site survey is deleted from its own store (the
      module that made it reads that store each time and redraws on "osap:places"), and its places in folders go with it. For 10
      seconds an Undo bar at the top of the tree puts it back where it was; a point's photos are only let go once that time is up.
@@ -660,6 +682,8 @@
   /* the desktop layout (assets/osap-desk.js) holds the tree in its own column on the left of the page */
   function desk() { return !!(W.OSAP_DESK && W.OSAP_DESK.on && W.OSAP_DESK.on() && el && el.closest && el.closest("#deskl")); }
   function open() {
+    /* every door into My places (Draw card, Point menu, Overlays > Your marks, Route > Saved routes, Save to folder) asks here */
+    if (W.OSAP_TIER && W.OSAP_TIER.tool && !W.OSAP_TIER.tool("mine")) return;
     if (W.OSAP_DESK && W.OSAP_DESK.on && W.OSAP_DESK.on()) { W.OSAP_DESK.show("tree"); if (el) { ui.edit = ""; paint(); } return; }
     if (W.OSAP_WORK && W.OSAP_WORK.dock) { W.OSAP_WORK.dock("places"); return; }
     ensure(); ui.edit = ""; el.hidden = false; paint(); var x = el.querySelector("[data-pl=close]"); if (x) x.focus({ preventScroll: true });
@@ -793,7 +817,7 @@
       (Array.isArray(R[k]) ? R[k] : [R[k]]).forEach(function (f) { if (typeof f === "string" && by[f] && refs(s, k).indexOf(f) < 0) { fileRef(s, k, f); nr++; } });
     });
     (Array.isArray(o.hide) ? o.hide : []).forEach(function (k) { if (HIDE_RE.test(k) && have[k]) s.hide[k] = 1; });
-    write(s);
+    if (!write(s)) throw new Error("this browser's storage for OSAP is full, so nothing was changed.");
     return "Tree imported: " + nf + " folder" + (nf === 1 ? "" : "s") + " added, " + nr + " item" + (nr === 1 ? "" : "s") + " filed" + (miss ? ". " + miss + " item" + (miss === 1 ? " is" : "s are") + " not on this device and were left out (import its workspace first)" : "") + ". Nothing was copied.";
   }
   /* KML in: its Folders become folders under one named after the file; a Placemark OSAP exported (osap_key) for an item this
@@ -817,7 +841,7 @@
     }
     R.pts.forEach(function (x) { one(x, "pt", newP); });
     R.shapes.forEach(function (x) { one(x, "sh", newS); });
-    write(s);
+    if (!write(s)) throw new Error("this browser's storage for OSAP is full, so nothing was changed.");
     var got = W.OSAP_WS.addParsed(newP, newS), kept = {};
     got.pts.concat(got.shapes).forEach(function (x) { kept[x.id] = 1; });
     s = read();
@@ -827,7 +851,7 @@
       if (d.x._vis === false) s.hide[key] = 1;
     });
     var by = byId(s); if (by[top]) s.open[top] = 1;
-    write(s);
+    if (!write(s)) throw new Error("the items came in but this browser's storage for OSAP is full, so they could not be filed in folders.");
     D.dispatchEvent(new Event("osap:points"));
     var nNew = got.pts.length + got.shapes.length, left = newP.length + newS.length - nNew;
     return "Imported " + file + " into My places: " + nNew + " new item" + (nNew === 1 ? "" : "s") + (nr ? ", " + nr + " already here filed (not copied)" : "") + (left ? ", " + left + " left out (saved items are full)" : "") + (R.skipped ? ", " + R.skipped + " without a usable location skipped" : "") + ".";
@@ -842,7 +866,7 @@
   }
 
   /* ---------- Save to folder: map items OSAP made (a medical plan's hospitals and routes, landing zone candidates) ----------
-     (Shane 2026-10-31: "if I made a folder called med plan, can I save all the routes and places in that folder for quick
+     (owner 2026-10-31: "if I made a folder called med plan, can I save all the routes and places in that folder for quick
      reference later?") The tool hands over a set: { title, tool, note, items: [{ type: "pt", name, lat, lon, sym, note } |
      { type: "rt", name, line: [[lat, lon], ...], note }] }. Saving keeps a COPY as the analyst's own saved point or saved route
      (the same stores Point and Route use, so it shows, routes, exports and moves with the workspace like anything saved by
@@ -1013,8 +1037,11 @@
     /* of: as stored (one folder = its id, several = a list) */
     state: function () { var s = read(), p = pack(s); return { folders: s.folders.slice(), of: p.of, off: s.off, hide: s.hide, routesDrawn: rLayer.getLayers().length }; },
     newFolder: newFolder, addOpen: addOpen,
+    /* the folder list as <option>s ("" = My places top level) and a folder's name, for other tools' Save forms (assets/osap-aoi.js,
+       assets/osap-draw.js) so what is saved lands in the folder the analyst picks */
+    folderOptions: function (cur) { return folderOpts(read(), cur || ""); }, folderName: function (fid) { var f = byId(read())[fid]; return f ? f.name : ""; },
     /* switch a map layer by its tree key with its own switch (the desktop column's Map layers list) */
-    setLayer: function (key, on) { var x = layerRows().filter(function (r) { return r.key === key; })[0]; if (x && !x.el.disabled && x.el.checked !== !!on) x.el.click(); return !!x; }, layers: function () { return layerRows().map(function (x) { return { key: x.key, name: x.name, section: x.section, on: !!x.el.checked, off: !!x.el.disabled, locked: x.locked }; }); },
+    setLayer: function (key, on) { var x = layerRows().filter(function (r) { return r.key === key; })[0]; if (x && on && !lyPaid(x.el)) return false; if (x && !x.el.disabled && x.el.checked !== !!on) x.el.click(); return !!x; }, layers: function () { return layerRows().map(function (x) { return { key: x.key, name: x.name, section: x.section, on: !!x.el.checked, off: !!x.el.disabled, locked: x.locked }; }); },
     move: function (key, fid, from) { moveItem(key, fid, from); }, addRef: addRef, removeRef: removeRef, setColor: setColor, colorOf: colorOf, MAX_DEPTH: MAX_DEPTH,
     remove: function (id) { delFolder(id, false); },
     /* delete one saved item (pt:, rt:, ai: ... key) with the Undo bar, and undo it while the bar shows */

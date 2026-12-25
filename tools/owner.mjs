@@ -1,4 +1,4 @@
-// Who is the owner (Shane 2026-10-18: "As the owner I want to see who is using the app"): an Identity account holding the
+// Who is the owner (owner 2026-10-18: "As the owner I want to see who is using the app"): an Identity account holding the
 // "owner" role (set in Netlify > Identity > the user > Roles), or whose confirmed email is listed in the Netlify environment
 // variable OSAP_OWNERS (comma-separated). Only the owner can list accounts (netlify/functions/osap-users.mjs).
 import { betaActive } from "./codes.mjs";
@@ -22,7 +22,7 @@ export function isOwner(u, ownersCsv) {
   const list = String(ownersCsv || "").split(",").map((s) => s.trim().toLowerCase()).filter(Boolean);
   return !!(u.email && (u.confirmed_at || u.confirmedAt) && list.includes(String(u.email).toLowerCase()));
 }
-/** Early access (Shane 2026-11-14, "Early access: Full free"): until paid plans open, every signed-in account has Full.
+/** Early access (owner 2026-11-14, "Early access: Full free"): until paid plans open, every signed-in account has Full.
     It ends with OSAP_EARLY_ACCESS=off in the Netlify environment (set on Production since Stripe went live, 2026-12-03),
     or by setting EARLY_ACCESS to false here. Signed-out
     visitors get nothing more: the sign-in screen still comes first. `get` reads one environment variable. */
@@ -31,7 +31,7 @@ export function earlyAccess(get) {
   if (!EARLY_ACCESS || typeof get !== "function") return false;
   return String(get("OSAP_EARLY_ACCESS") || "").trim().toLowerCase() !== "off";
 }
-/** The plan an account has: the owner always has everything (Shane 2026-10-18: "I want my account [the owner address in OSAP_OWNERS] to be
+/** The plan an account has: the owner always has everything (owner 2026-10-18: "I want my account [the owner address in OSAP_OWNERS] to be
     unlocked fully"), whether the owner is set by role or by OSAP_OWNERS; everyone else has what their roles give, or Full
     while early access is on (`early`, from earlyAccess()). */
 export function planOf(u, ownersCsv, tierOfRoles, early = false) {
@@ -74,7 +74,7 @@ export function userRow(u, tierOfRoles, ownersCsv) {
     lastSeen: m.osap_seen || null,
     tier: planOf(u, ownersCsv, tierOfRoles),
     owner: isOwner(u, ownersCsv),
-    // a paid team seat shows as Team, not Full (Shane 2026-12-07: "thats different")
+    // a paid team seat shows as Team, not Full (owner 2026-12-07: "thats different")
     team: seatActive(m),
     // when this account agreed to the current Terms (tools/terms.mjs), or null: not yet
     terms: (termsAccepted({ app_metadata: m }) || {}).at || null,

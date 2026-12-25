@@ -1,4 +1,4 @@
-/* AXIOM OSAP · Radar and land-change alerts in Satellite before/after (4 Dec 2026, Shane "yes lets get those on osap", the NASA
+/* AXIOM OSAP · Radar and land-change alerts in Satellite before/after (4 Dec 2026, owner "yes lets get those on osap", the NASA
    imaging layers his Earthdata account opened up). A section of the Satellite before/after window (assets/osap-sat.js, #satrad),
    so it works for a drawn area, the map view and a report's "See this place from space":
      * Sentinel-1 radar, C band, 30 m: NASA/JPL OPERA RTC-S1 (radiometric terrain corrected backscatter). Sees through cloud and
@@ -20,7 +20,7 @@
    - A picture as NASA published it, not a finding and not AI. Licences: OPERA products are NASA/JPL, no restriction on use, made
      from Copernicus Sentinel data (credited); NISAR is NASA data, free and open; GIBS imagery services are public.
    - Awareness-grade (30 m / 20 m public imagery, the same as NASA Worldview shows anyone): checked against the locked-features
-     rule (Shane 1 Dec 2026), not locked.
+     rule (owner 1 Dec 2026), not locked.
    API: window.OSAP_SATRADAR { into(el, { area, rep }), src(id), pick(which, day), onMap(which|""), clear(), state(), _t: pure helpers } */
 (function () {
   "use strict";
@@ -150,7 +150,7 @@
   var map = W.__asapMap, Lf = W.L;
   if (!map || !Lf) return;
   /* above the Sentinel-2 before/after pictures (satpane 260, assets/osap-sat.js), or a radar picture laid on the map is hidden under
-     the photo swipe (Shane 7 Dec: "the map didnt change") */
+     the photo swipe (owner 7 Dec: "the map didnt change") */
   map.createPane("satrpane"); map.getPane("satrpane").style.zIndex = 262; map.getPane("satrpane").style.pointerEvents = "none";
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   var KEY = "osap-satradar", P = { src: "s1" };

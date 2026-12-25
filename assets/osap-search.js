@@ -1,5 +1,5 @@
 /* AXIOM OSAP: Search places, from the magnifying glass on the map toolbar (assets/osap-atak.js loads this file the first
-   time the button is pressed, so nothing here costs anything until then).
+   time the button is pressed, and fetches it ahead without running it, so nothing here runs until then).
    - results as you type, from Photon (Komoot, OpenStreetMap), biased to the part of the world the map is showing;
      Open-Meteo's town search (GeoNames) answers instead when Photon does not;
    - an MGRS, UTM or latitude/longitude typed in the box is read on this device (window.OSAP_GEO) and goes straight there;

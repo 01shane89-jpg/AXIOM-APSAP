@@ -168,7 +168,7 @@ jobs:
       # results (data/live/news-index.js and data/live/news-index/<day>.js), which the app's news search reads, and from that index
       # the reporting levels (tools/news_spikes.mjs -> data/live/spikes.js: places with more headlines than normal, on Today)
       # and Home vs abroad (tools/home_abroad.mjs -> data/live/homeabroad.js: an outlet's home edition against its English one).
-      # The long-term news archive (tools/news_archive.mjs, rules newsarc-v1; Shane 2026-12-13 "pull reports from years ago"): each
+      # The long-term news archive (tools/news_archive.mjs, rules newsarc-v1; owner 2026-12-13 "pull reports from years ago"): each
       # index day 29+ days old is sealed into a gzip file on the news-archive-<year> release before the index step below deletes
       # days past 30. Main only (a feature-branch test run must not add to the archive); a sealed day is never replaced. Its own
       # step and limit, so a slow upload never holds up the index.
@@ -192,10 +192,17 @@ jobs:
         # 13 Dec 2026: news_index alone took 606-699 s when it finished, and 9 of the 13 news runs from 07:17Z to 15:53Z hit the
         # 16-minute limit inside it, so News search froze for up to 2.6 hours. 22 minutes gives the build 6 more minutes; the news
         # job's own limit is 62 minutes for this (see timeout-minutes above).
+        # 18 Dec 2026: from 15:28Z on 17 Dec nearly every news run hit the 22-minute limit inside news_index, so News search froze
+        # again. No code or data change caused it. A CPU profile put 957 of 1090 s in the view matching (viewsOf), whose big
+        # word-boundary regexes ran about 100 times slower inside the builder than in a small test: with a 1-2 GB heap, V8 keeps
+        # throwing away their compiled code at each garbage collection and runs them in its slow regex interpreter again.
+        # --no-regexp-tier-up compiles them straight to machine code: the same build took 97 s instead of 1090 s with the same
+        # output. Only news_index gets the flag; the limit stays at 22 minutes.
         timeout-minutes: 22
         run: |
           for s in refresh_topics news_index; do
-            t=$SECONDS; node "tools/$s.mjs" || echo "::warning::$s exited with an error"; echo "step time: $s $((SECONDS - t)) s"
+            f=""; [ "$s" = news_index ] && f="--no-regexp-tier-up"
+            t=$SECONDS; node $f "tools/$s.mjs" || echo "::warning::$s exited with an error"; echo "step time: $s $((SECONDS - t)) s"
           done
         continue-on-error: true
       - name: Build reporting spikes, home vs abroad, layer feed, story coverage and World pictures
@@ -214,7 +221,33 @@ jobs:
       - name: Build the claim ledgers
         if: ${{ (!inputs.only && inputs.lane != 'fast') || inputs.only == 'news' || inputs.only == 'topics' }}
         timeout-minutes: 4
+        env:
+          # opens the claim trails and ledgers once they are sealed (tools/seal_tier.mjs); unset, plain files read as before
+          OSAP_TIER_KEY: ${{ secrets.OSAP_TIER_KEY }}
         run: node tools/claim_ledger.mjs
+        continue-on-error: true
+      # How first numbers move (tools/figmove.mjs, rules figmove-v1): OSAP's own record of how each story's first death toll,
+      # injured, missing, displaced or arrest figure compared with the latest one it holds, from Go deeper's threads just built,
+      # kept 90 days in data/live/figmove-state.json (country, short link hashes, figures; no headline or link), and the base
+      # rates the claim ledger shows beside its figures in data/live/figmove.js. A base rate, never a forecast or a rating.
+      - name: Count how first numbers move
+        if: ${{ (!inputs.only && inputs.lane != 'fast') || inputs.only == 'news' || inputs.only == 'topics' }}
+        timeout-minutes: 2
+        env:
+          # opens the claim trails and ledgers once they are sealed (tools/seal_tier.mjs); unset, plain files read as before
+          OSAP_TIER_KEY: ${{ secrets.OSAP_TIER_KEY }}
+        run: node tools/figmove.mjs
+        continue-on-error: true
+      # The paper behind the headline (tools/papers.mjs, rules paper-v1): beside each claim ledger just built, the official records,
+      # statements and research OSAP reads (the dense run's document feeds in data/live/x/) that may be the document its reports
+      # describe, into data/live/papers/<cc>.js. Machine proposals by fixed word rules, never findings; no AI, no network.
+      - name: Propose the documents behind the claim ledgers
+        if: ${{ (!inputs.only && inputs.lane != 'fast') || inputs.only == 'news' || inputs.only == 'topics' }}
+        timeout-minutes: 3
+        env:
+          # opens the claim trails and ledgers once they are sealed (tools/seal_tier.mjs); unset, plain files read as before
+          OSAP_TIER_KEY: ${{ secrets.OSAP_TIER_KEY }}
+        run: node tools/papers.mjs
         continue-on-error: true
       # Same story in other languages (tools/ledger_xlang.mjs, rules xmatch-v1): AI proposals beside each claim ledger, headlines in
       # any language that an embedding model (Voyage voyage-4, task profile "embedding") places close in meaning to a ledger's
@@ -241,6 +274,8 @@ jobs:
         env:
           VOYAGE_API_KEY: ${{ secrets.VOYAGE_API_KEY }}
           XLANG_DAILY_TOKENS: ${{ vars.XLANG_DAILY_TOKENS }}
+          # opens the claim trails and ledgers once they are sealed (tools/seal_tier.mjs); unset, plain files read as before
+          OSAP_TIER_KEY: ${{ secrets.OSAP_TIER_KEY }}
         run: node tools/ledger_xlang.mjs
         continue-on-error: true
       - name: Keep the headline vectors
@@ -512,11 +547,12 @@ jobs:
           ONLY: ${{ inputs.only }}
         run: |
           node tools/seal_hidden.mjs  # hidden areas (tools/hidden-areas.json) are sealed before anything is committed
+          node tools/seal_tier.mjs  # paid-plan files (TIER_SEALED in tools/tiers.mjs), once the key is in place
           git config user.name "asap-flood-refresh[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git checkout -q --orphan dense-preview-data
           git rm -rqf --cached .
-          for p in data/live/x data/live/news.js data/live/news data/live/news-pics.json data/live/news-dates.json data/live/topics.js data/live/news-index.js data/live/news-index data/live/layerfeed data/live/stories.js data/live/stories data/live/threads data/live/ledger data/live/ledger-state.json data/live/ledger-x data/live/ledger-x-usage.json data/live/spikes.js data/live/homeabroad.js data/live/et.js data/live/social.js data/live/social data/live/replies data/live/warnings.js data/live/deepsouth.js data/live/ds-incidents.json data/captures data/claims data/decisions data/live/translation-cache.json data/live/translation-cache-fast.json data/live/translation-cache-news.json data/live/warnings-geo.json probe-out; do git add -f "$p" 2>/dev/null || true; done
+          for p in data/live/x data/live/news.js data/live/news data/live/news-pics.json data/live/news-dates.json data/live/topics.js data/live/news-index.js data/live/news-index data/live/layerfeed data/live/stories.js data/live/stories data/live/threads data/live/trail-day.js data/live/ledger data/live/ledger-state.json data/live/papers data/live/figmove.js data/live/figmove-state.json data/live/ledger-x data/live/ledger-x-usage.json data/live/spikes.js data/live/homeabroad.js data/live/et.js data/live/social.js data/live/social data/live/replies data/live/warnings.js data/live/deepsouth.js data/live/ds-incidents.json data/captures data/claims data/decisions data/live/translation-cache.json data/live/translation-cache-fast.json data/live/translation-cache-news.json data/live/warnings-geo.json probe-out; do git add -f "$p" 2>/dev/null || true; done
           git commit -qm "Test output ($ONLY) $(date -u +'%Y-%m-%d %H:%MZ')"
           git push -qf origin "HEAD:refs/heads/claude/dense-preview-data$([ "$ONLY" = dense ] || echo "-$ONLY")"
         continue-on-error: true
@@ -533,8 +569,18 @@ jobs:
         # recorded in health.json "steps" (tools/health_lib.mjs stepOutcomes); empty when the step did not run in this lane
         env:
           GITHUB_TOKEN: ${{ github.token }}
+          # opens the daily summaries once they are sealed (tools/seal_tier.mjs); unset, plain files read as before
+          OSAP_TIER_KEY: ${{ secrets.OSAP_TIER_KEY }}
           STEP_OUTCOMES: "Local news=${{ steps.news.outcome }};News search index=${{ steps.newsindex.outcome }};Story coverage and spikes=${{ steps.newsbuilt.outcome }}"
         run: node tools/health.mjs build
+        continue-on-error: true
+      # Free sources on the owner's account (docs/LOCKED_FEATURES.md): the headlines of non-commercial outlets are read above
+      # and taken out by the strip below; first a sealed copy of the news files that hold them goes to live-ownerfree-news, which
+      # osap-data.js serves to the owner's account only. Never changes a working file; a failure here never stops the refresh.
+      - name: Seal the owner's copy of the news before the strip (owner's account only)
+        if: ${{ github.ref == 'refs/heads/main' && vars.OSAP_COMMERCIAL == 'true' && steps.news.outcome == 'success' }}
+        timeout-minutes: 4
+        run: bash tools/owner_twin_publish.sh live-ownerfree-news data/live/news.js data/live/news
         continue-on-error: true
       # sold version only (tools/nc_strip.mjs): with the repository variable OSAP_COMMERCIAL set to true, non-commercial
       # sources are taken out of the files before they are committed
@@ -549,6 +595,7 @@ jobs:
           LANE: ${{ inputs.lane }}
         run: |
           node tools/seal_hidden.mjs  # hidden areas (tools/hidden-areas.json) are sealed before anything is committed
+          node tools/seal_tier.mjs  # paid-plan files (TIER_SEALED in tools/tiers.mjs), once the key is in place
           git add -N data/live data/history $(ls -d data/captures data/claims data/decisions 2>/dev/null)
           if git diff --quiet data/thailand/flood-live-snapshot.js data/live data/history $(ls -d data/captures data/claims data/decisions 2>/dev/null); then echo "no change"; exit 0; fi
           git config user.name "asap-flood-refresh[bot]"
@@ -614,6 +661,7 @@ jobs:
         if: ${{ inputs.only == 'evsum' && github.ref != 'refs/heads/main' }}
         run: |
           node tools/seal_hidden.mjs  # hidden areas (tools/hidden-areas.json) are sealed before anything is committed
+          node tools/seal_tier.mjs  # paid-plan files (TIER_SEALED in tools/tiers.mjs), once the key is in place
           git config user.name "asap-flood-refresh[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git checkout -q --orphan evsum-preview-data
@@ -626,6 +674,7 @@ jobs:
         if: ${{ github.ref == 'refs/heads/main' && inputs.only != 'probe-models' }}
         run: |
           node tools/seal_hidden.mjs  # hidden areas (tools/hidden-areas.json) are sealed before anything is committed
+          node tools/seal_tier.mjs  # paid-plan files (TIER_SEALED in tools/tiers.mjs), once the key is in place
           git add -N data/live/evsum.js data/live/aiwatch.js 2>/dev/null || true
           if git diff --quiet -- data/live/evsum.js data/live/aiwatch.js; then echo "no change"; exit 0; fi
           git config user.name "asap-flood-refresh[bot]"
@@ -662,6 +711,8 @@ jobs:
           DAILY_FORCE: ${{ inputs.only == 'daily' && '1' || '' }}
           # every country now gets an AI draft over the day's retries: no new draft starts after 5 minutes, inside the step's 8
           DAILY_AI_BUDGET_MIN: "5"
+          # opens the daily summaries once they are sealed (tools/seal_tier.mjs); unset, plain files read as before
+          OSAP_TIER_KEY: ${{ secrets.OSAP_TIER_KEY }}
         run: node tools/refresh_daily.mjs
         timeout-minutes: 8
         continue-on-error: true
@@ -669,6 +720,7 @@ jobs:
         if: ${{ inputs.only == 'daily' && github.ref != 'refs/heads/main' }}
         run: |
           node tools/seal_hidden.mjs  # hidden areas (tools/hidden-areas.json) are sealed before anything is committed
+          node tools/seal_tier.mjs  # paid-plan files (TIER_SEALED in tools/tiers.mjs), once the key is in place
           git config user.name "asap-flood-refresh[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git checkout -q --orphan daily-preview-data
@@ -681,6 +733,7 @@ jobs:
         if: ${{ github.ref == 'refs/heads/main' }}
         run: |
           node tools/seal_hidden.mjs  # hidden areas (tools/hidden-areas.json) are sealed before anything is committed
+          node tools/seal_tier.mjs  # paid-plan files (TIER_SEALED in tools/tiers.mjs), once the key is in place
           git add -N data/live/daily.js data/live/daily 2>/dev/null || true
           if git diff --quiet -- data/live/daily.js data/live/daily; then echo "no change"; exit 0; fi
           git config user.name "asap-flood-refresh[bot]"
@@ -750,6 +803,8 @@ jobs:
         if: ${{ steps.any.outputs.n != '0' }}
         env:
           PUSH_TEST: ${{ inputs.only == 'push-test' && '1' || '' }}
+          # opens the daily summaries once they are sealed (tools/seal_tier.mjs); unset, plain files read as before
+          OSAP_TIER_KEY: ${{ secrets.OSAP_TIER_KEY }}
         run: |
           npm install --no-save --no-audit --no-fund playwright-core@1 >/dev/null 2>&1 || true
           node tools/push_watches.mjs

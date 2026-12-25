@@ -1,4 +1,4 @@
-/* AXIOM OSAP: Settings > Install OSAP as an app (Shane 2026-11-07, "how do we make OSAP a downloadable program/application?").
+/* AXIOM OSAP: Settings > Install OSAP as an app (owner 2026-11-07, "how do we make OSAP a downloadable program/application?").
    OSAP is already an installable web app (manifest.webmanifest + sw.js): installed, it has its own icon, opens in its own
    window with no browser bars, works offline from its saved copy and updates itself. Nobody knew, because the only way in
    was the browser's own menu. This puts it one tap away:

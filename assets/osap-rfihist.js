@@ -1,4 +1,4 @@
-/* History and patterns for one possible radar emitter (hist-v1, Shane 14 Dec 2026: "I want to be able to review historics and
+/* History and patterns for one possible radar emitter (hist-v1, owner 14 Dec 2026: "I want to be able to review historics and
    look for patterns regarding a detected signal"). LOCKED like the rest of the radar work (tools/locked.mjs entry rfi): the edge
    function serves this file only to the owner and named radar grants, and its data, rfi-hist.json on the live-rfi branch, is
    sealed for the owner key.

@@ -273,7 +273,7 @@ export function landGrid(j) {
 
 // ---------- the job's areas, tiles, pass plan and AIS snapshots (tools/refresh_s1ships.mjs, tools/refresh_darkships.mjs) ----------
 // Areas the job reads on every new Sentinel-1 pass. ais: the AIS source that listens there (Fintraffic Digitraffic through the
-// ships-gone-quiet job), or null = radar only, AIS not checked (Shane 16 Dec 2026: Taiwan, Korea, Hormuz radar only).
+// ships-gone-quiet job), or null = radar only, AIS not checked (owner 16 Dec 2026: Taiwan, Korea, Hormuz radar only).
 // [id, name, [minLon, minLat, maxLon, maxLat], ais]
 export const AOIS = [
   ["gof_east", "Eastern Gulf of Finland (St Petersburg, Ust-Luga, Primorsk approaches)", [26.8, 59.55, 30.3, 60.45], "fintraffic"],

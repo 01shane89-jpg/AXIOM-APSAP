@@ -2034,7 +2034,7 @@
       lic: "Open-Meteo, CC BY 4.0", legend: function () { return ramp(LEG.temp); } },
     { k: "aq", name: "Air quality (US AQI)", grp: "Air", grid: true, note: "Open-Meteo / Copernicus CAMS model air quality at the chosen time. A model, not sensor readings.", op: 0.55,
       lic: "Open-Meteo, CC BY 4.0; contains modified Copernicus CAMS information", legend: function () { return cats(LEG.aq.cats); } },
-    { k: "fnow", name: "Flooding now", grp: "Flooding", mirror: "now", note: "NASA MODIS 3-day flood map (the same layer as under Flooding above).", lic: "NASA LANCE MODIS via GIBS, public domain",
+    { k: "fnow", name: "Flooding now", grp: "Flooding", mirror: "now", note: "NASA VIIRS 3-day flood map (the same layer as under Flooding above).", lic: "NASA LANCE VIIRS via GIBS, public domain",
       legend: function () { return cats([["#ff1744", "flood water"], ["rgba(255,166,0,.7)", "seasonal flood"], ["rgba(150,150,150,.35)", "cloud, not seen"]]); } },
     { k: "fhist", name: "Flood history", grp: "Flooding", mirror: "hist", note: "How often each spot was under water, 1984 to 2021 (JRC Global Surface Water).", lic: "EC JRC / Google, CC BY 4.0",
       legend: function () { return '<span class="wxramp" style="background:linear-gradient(90deg,rgba(149,109,235,.2),rgba(115,80,235,.6),rgba(80,50,235,.75))"></span><span class="wxrl"><span>rarely wet</span><span>often wet</span></span>'; } },
@@ -2673,7 +2673,12 @@
     map.on("moveend", function () { if (gridOn()) gridSoon(); if (ON.warn && LYR.warn) { map.removeLayer(LYR.warn); LYR.warn = warnLayer(opOf("warn", 0.8)).addTo(map); } });
     setInterval(function () { if (ON.radar && LYR.radar) { map.removeLayer(LYR.radar); LYR.radar = LBYK.radar.make(opOf("radar", 0.75)).addTo(map); } }, 10 * 60 * 1000);
     legendDraw();
-    W.OSAP_WX = { radarLayer: radarLayer, region: region, brief: openBrief, briefAt: briefAt, easy: openEasy, report: openReport, chart: openChart,
+    W.OSAP_WX = { radarLayer: radarLayer, region: region,
+      /* which weather layer a map picture belongs to ("radar", "ir", "temp" ...), for the Layers pane's stack (assets/osap-stack.js) */
+      layerOf: function (l) {
+        function inside(g) { if (g === l) return true; if (!g || !g.eachLayer || g === map) return false; var f = false; g.eachLayer(function (c) { if (!f && inside(c)) f = true; }); return f; }
+        for (var k in LYR) if (LYR[k] && inside(LYR[k])) return k; return null;
+      }, brief: openBrief, briefAt: briefAt, easy: openEasy, report: openReport, chart: openChart,
       /* for the Today card: the chosen province or spot (null for the whole country or a drawn area), the province list, and choosing one */
       placePoint: function (c) { var pl = place(c, lsGet("asap-area-" + c)); return pl.k === "reg" ? { name: pl.n, lat: pl.la, lon: pl.lo } : pl.k === "spot" ? { name: pl.name, lat: pl.lat, lon: pl.lon } : null; },
       regions: function (c, cb) { var l = regsFor(c); if (!l) loadRegs(c, cb); return l ? l.map(function (r) { return r[0]; }) : null; },

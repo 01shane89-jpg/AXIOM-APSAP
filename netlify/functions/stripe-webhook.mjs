@@ -1,16 +1,19 @@
 // Stripe tells the site about subscriptions here (Stripe > Developers > Webhooks, endpoint https://<site>/api/stripe-webhook,
-// events customer.subscription.created/updated/deleted and checkout.session.completed). A verified personal-plan event sets the
+// events customer.subscription.created/updated/deleted, checkout.session.completed and invoice.paid). A verified personal-plan event sets the
 // plan role in Netlify Identity that the edge gate (netlify/edge-functions/osap-data.js) reads; a team's event (metadata
 // osap_team) updates the team (tools/teams.mjs applyBilling) and every member's seat.
 import { admin } from "@netlify/identity";
 import { getStore } from "@netlify/blobs";
 import { verifyStripeSignature, planFromStripeEvent, teamFromStripeEvent, applyPlan, seatReplacesPlan, stripeEnv } from "../../tools/stripe.mjs";
 import { applyBilling, writeSeats } from "../../tools/teams.mjs";
+import { reportFromStripeEvent, markPaid } from "../../tools/report_requests.mjs";
 
 let identity = () => admin, teamStore = () => getStore({ name: "osap-teams", consistency: "strong" });
+let reportStore = () => getStore({ name: "osap-report-requests", consistency: "strong" });
 /** tests only: stand-ins for the Identity admin API and Netlify Blobs */
 export function useIdentity(f) { identity = f; }
 export function useStore(f) { teamStore = f; }
+export function useReportStore(f) { reportStore = f; }
 const ids = (k) => String(Netlify.env.get(k) || "").split(",").map((s) => s.trim()).filter(Boolean);
 
 export default async (req) => {
@@ -22,6 +25,13 @@ export default async (req) => {
   }
   let ev;
   try { ev = JSON.parse(raw); } catch (e) { return new Response("bad json", { status: 400 }); }
+  // a commissioned report's invoice (tools/report_requests.mjs): invoiced -> paid, once
+  const rp = reportFromStripeEvent(ev);
+  if (rp) {
+    const rec = await markPaid(reportStore(), rp);
+    console.log("osap report (stripe)", rp.id, rec ? "paid" : "no change", ev.id || "");
+    return new Response("ok", { status: 200 });
+  }
   const te = teamFromStripeEvent(ev);
   if (te) {
     const res = await applyBilling(teamStore(), te);

@@ -6,7 +6,7 @@
 //  refound: the passes are split by UTC day (odd days, even days). Sites and fixes are built from each half alone, graded (conf-v1),
 //    and looked for in the other half within REFOUND_KM. The share found again, by grade, both ways added up. A half has half the
 //    passes, so these rates read low against the full window; what matters is that they hold or rise, and that High stays above Low.
-//    ex-v1 (Shane 11 Dec 2026: each number gets the one that would show it lying): beside each rate, the same sites moved 250 km
+//    ex-v1 (owner 11 Dec 2026: each number gets the one that would show it lying): beside each rate, the same sites moved 250 km
 //    east and west (chance, the average of the two), and the excess (found again minus chance), a count of real repeats. A rate
 //    can climb only because sites grow denser; the excess cannot.
 //  known: each working in-band radar in the answer key (tools/rfi_refs.mjs, Sentinel-1 can hear it): the distance from it to the

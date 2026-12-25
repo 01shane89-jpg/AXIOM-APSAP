@@ -1,6 +1,7 @@
 // Russia–Ukraine war extras for the conflict tab (run by tools/conflict_extras.mjs). None of this is a report or evidence:
 //  - alerts: Ukraine's air-raid alert state per region, from the public ubilling.net.ua alert API (no key; it relays the official
-//    alert system), with a 7-day log of the changes this job saw. Times in the source are Kyiv time; stored in UTC.
+//    alert system), with a log of the changes this job saw: up to 7 days but at most 1,500 changes, which at
+//    December 2026 alert rates (about 700 a day) is about two days. Times in the source are Kyiv time; stored in UTC.
 //  - heat: NASA FIRMS VIIRS active-fire detections of the past 24 hours in Ukraine and Russia's border regions (public CSV, no key).
 //    A detection is heat seen from orbit; its cause is unknown (strikes, shelling, farm or forest fires, industry).
 //  - losses: the Russian losses claimed each day by Ukraine's General Staff (via russianwarship.rip), kept as a 120-day series.

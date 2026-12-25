@@ -1,7 +1,7 @@
 name: Translation guard, nightly actor sample
 run-name: "Actor sample (${{ github.event_name == 'pull_request' && 'test' || 'nightly' }})"
 
-# Shane's 11 Dec 2026 brief rule: a wrong actor is the worst translation error, and every scorecard says what would make its
+# owner's 11 Dec 2026 brief rule: a wrong actor is the worst translation error, and every scorecard says what would make its
 # number lie. Each night this samples fresh translated headlines that name an actor on the names-that-matter list
 # (tools/mt_actors.mjs), up to 20 a language, and Claude Haiku says whether the English gives each actor to someone else
 # (tools/mt_actor_sample.mjs). Counts only go to data/live/mt-actor-sample.json, read by the MT guard scorecard as its second line.

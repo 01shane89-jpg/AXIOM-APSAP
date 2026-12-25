@@ -38,9 +38,13 @@ const key = (s) => crypto.createHash("sha1").update(String(s)).digest("hex").sli
 const browser = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {});
 async function start(vp) {
   const ctx = await browser.newContext({ serviceWorkers: "block", viewport: vp || { width: 1360, height: 900 } });
+  /* the map start screen (Today's footer): this test works on the map, and the app opens on Today since 2026-12-19 */
+  await ctx.addInitScript(() => { try { if (!localStorage.getItem("osap-home")) localStorage.setItem("osap-home", JSON.stringify("map")); } catch (e) {} });
   await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.abort());
   const logo = await readFile(join(root, "assets/logo.png"));
   await ctx.route(/^https:\/\/(pics|img)\.example\.org\//, (r) => r.fulfill({ contentType: "image/png", body: logo }));
+  // outlet pictures load through OSAP's relay (assets/osap-pic.js, /api/pic?u=...), stood in for here as the outlet would answer
+  await ctx.route(/\/api\/pic\?/, (r) => (/^https:\/\/(pics|img)\.example\.org\//.test(new URL(r.request().url()).searchParams.get("u") || "") ? r.fulfill({ contentType: "image/png", body: logo }) : r.fulfill({ status: 502, body: "" })));
   await ctx.addInitScript((u) => { window.OSAP_PRINTS_URL = u; }, base + "__prints/");
   const p = await ctx.newPage(); const errors = []; p.on("pageerror", (e) => errors.push(e.message));
   await p.goto(base + "#th/timeline", { waitUntil: "domcontentloaded" });

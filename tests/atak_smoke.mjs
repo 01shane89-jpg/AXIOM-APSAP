@@ -123,7 +123,7 @@ const ringBtn = (p, k) => p.click(`#atk-ring [data-rk="${k}"]`);
   await p.click('#atk-tools [data-atk="datasets"]'); await p.waitForTimeout(200);
   ok(await p.evaluate(() => [...document.querySelectorAll("#atk-om #ml-ds input")].filter((i) => i.offsetParent !== null).length > 3), "phone: Data sets lists the data sets");
   ok(await p.evaluate(() => { const g = document.querySelector("#atk-marks"); return g.offsetParent === null && ![...document.querySelectorAll("#atk-om #ml-panel > :not(#ml-ds)")].some((e) => e.offsetParent !== null); }), "phone: Data sets shows no map layers or marks");
-  // natural disasters: flooding and fires are data sets, ticked here and cleared by Clear map (Shane 2026-10-01)
+  // natural disasters: flooding and fires are data sets, ticked here and cleared by Clear map (owner 2026-10-01)
   ok(await p.evaluate(() => { const t = document.querySelector("#atk-om #ml-ds").textContent; return /Natural disasters/.test(t) && /Flooding now/.test(t) && /Fires now/.test(t) && /Earthquakes and hazards/.test(t); }), "phone: Data sets > Natural disasters lists Flooding now, Fires now and earthquakes");
   await p.click('#atk-om #ml-ds .dsx:has([data-fx="now"])'); await p.waitForTimeout(200);
   ok(await p.evaluate(() => document.querySelector('#ml-ds [data-fx="now"]').checked && /\b1\b/.test(document.querySelector("#ml-ds .dscount").textContent)), "phone: ticking Flooding now puts it on the map and counts it");

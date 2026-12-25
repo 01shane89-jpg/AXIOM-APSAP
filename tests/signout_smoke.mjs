@@ -97,7 +97,7 @@ const txt = (pg) => pg.evaluate(() => document.querySelector("#sodlg .wp").textC
   const back = await p.evaluate(async (b) => { const r = await window.OSAP_MOVE.read(new Blob([new Uint8Array(b)]), "zqx-pass-123"); return JSON.stringify(r.keys || r); }, bytes).catch((e) => "ERR " + e.message);
   ok(/ZQXPOINT/.test(back) && /ZQXROUTE/.test(back), "the file opens with the passphrase and holds the saved work");
 
-  await p.click('[data-so="go"]');
+  await p.click('[data-so="go"]', { delay: 1300 }); /* hold to confirm (assets/osap-hold.js) */
   await p.waitForFunction(() => window.__out === 1, null, { timeout: 15000 }).catch(() => {});
   await p.waitForTimeout(6000);
   ok(await p.evaluate(() => window.__out === 1), "Sign out and erase signs out once");
@@ -123,7 +123,7 @@ const txt = (pg) => pg.evaluate(() => document.querySelector("#sodlg .wp").textC
   const t = await txt(p);
   ok(/Nothing of yours is saved on this device/.test(t) && !(await p.$('[data-so="make"]')) && !/Team cases/.test(t), "nothing saved: no save step, and it says so");
   if (OUT) await p.screenshot({ path: OUT + "/signout-empty-desktop.png" });
-  await p.click('[data-so="go"]'); await p.waitForTimeout(6000);
+  await p.click('[data-so="go"]', { delay: 1300 }); await p.waitForTimeout(6000);
   const q = await ctx.newPage(); await q.goto(base + "blank.html");
   const after = await kept(q);
   ok(!after.caches.length && !after.ls.length, "nothing saved: tiles and settings are still erased");

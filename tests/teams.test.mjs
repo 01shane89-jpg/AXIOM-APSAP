@@ -257,9 +257,18 @@ ok(cs && cs.b.get("mode") === "subscription" && cs.b.get("line_items[0][quantity
   "the session charges the team's own 4 monthly seats at US$39, whatever the page sent");
 ok(!cs.b.has("consent_collection[terms_of_service]"), "Stripe's own Terms box is off unless STRIPE_TOS=on");
 ok(cs.b.get("subscription_data[metadata][osap_team]") === FT && cs.b.get("subscription_data[metadata][osap_seats]") === "4" && cs.b.get("discounts[0][coupon]") === "coupon_1", "the team rides on the subscription, with the coupon");
-ok(cs.b.get("line_items[0][price_data][product_data][tax_code]") === "txcd_10103000" && cs.b.get("managed_payments[enabled]") === "true" && !cs.b.has("automatic_tax[enabled]") && cs.version === "2025-03-31.basil", "Managed Payments: tax code, no automatic_tax, the API version it needs");
+ok(cs.b.get("line_items[0][price_data][product_data][tax_code]") === "txcd_10103001" && cs.b.get("managed_payments[enabled]") === "true" && !cs.b.has("automatic_tax[enabled]") && cs.version === "2025-03-31.basil", "Managed Payments: tax code, no automatic_tax, the API version it needs");
 ok(cs.auth === "Bearer sk_test_x" && !JSON.stringify(co2.j).includes("sk_test"), "the key is used to call Stripe and never sent to the page");
 ok((await FS.get("t/" + FT)).status === "unpaid", "opening checkout changes nothing until Stripe says it was paid");
+// STRIPE_CHECKOUT=off: no new team payment opens, before Stripe is asked; the team page is told so
+{
+  fn.useEnv((k) => ({ ...env, STRIPE_SECRET_KEY: "sk_test_x", STRIPE_PRICE_FULL: "price_f", STRIPE_MANAGED: "on", STRIPE_CHECKOUT: "off" })[k]);
+  const n = stripeCalls.length, held = await call("tok-a", { cmd: "checkout", team: FT });
+  ok(held.status === 503 && held.j.paused === true && /not open right now/.test(held.j.error) && stripeCalls.length === n, "function: STRIPE_CHECKOUT=off refuses a team checkout and Stripe is not asked");
+  ok((await call("tok-a")).j.payments.paused === true, "function: the team page is told new payments are paused");
+  fn.useEnv((k) => ({ ...env, STRIPE_SECRET_KEY: "sk_test_x", STRIPE_PRICE_FULL: "price_f", STRIPE_MANAGED: "on" })[k]);
+  ok(!(await call("tok-a")).j.payments.paused, "function: with the setting unset, team payments are open again");
+}
 // a paid team (as billing would record it), then the member joins and holds a seat
 const paidF = await applyBilling(FS, bev(FT, "f1", "active", new Date().toISOString(), 4, { interval: "month", periodEnds: new Date(Date.now() + 30 * DAY).toISOString() }));
 await writeSeats(FID, paidF.seats);

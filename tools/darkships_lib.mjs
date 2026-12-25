@@ -34,7 +34,7 @@
 // gap or jump (`before`) and, for AFTER_H hours, the positions heard after it (`after`, filled in by later sweeps). Points are
 // [lat, lon, ISO time] of real reports; the line between two of them is a straight join, not a measured route. The routes are
 // a projection of the reports Open Waters served (same NC licence) and are rebuilt from scratch when state.json is deleted.
-// dark-v2 (15 Dec 2026, Shane: "say with moderate to high confidence that [it] chose to turn off its transponder and ... give a
+// dark-v2 (15 Dec 2026, owner: "say with moderate to high confidence that [it] chose to turn off its transponder and ... give a
 // likely area"). The dark-v1 candidate above is now checked against the innocent explanations before it is listed as quiet; a
 // candidate any of them explains goes to `explained` with the reasons, never to `quiet`:
 //   - heard_elsewhere: the same MMSI was heard more recently anywhere in the sources' area (it sailed into another box);

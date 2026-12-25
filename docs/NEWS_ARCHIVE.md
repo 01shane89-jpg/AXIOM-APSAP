@@ -1,6 +1,6 @@
 # Long-term news archive (rules newsarc-v1)
 
-Shane, 13 Dec 2026: "be able to pull reports from years ago". The news search index keeps 30 days
+owner, 13 Dec 2026: "be able to pull reports from years ago". The news search index keeps 30 days
 (`tools/news_index.mjs`). The archive keeps every day after that.
 
 ## How it works
@@ -30,14 +30,14 @@ Shane, 13 Dec 2026: "be able to pull reports from years ago". The news search in
   back to when the index began on 28 Sep 2026. It reads each one through the GitHub API at the newest commit before
   the index began cutting it, and seals it with that commit.
 - **Search.** `GET /api/news-archive?q=…` (`netlify/functions/osap-news-archive.mjs`) needs the Full plan
-  (`FEATURES.archive`; Shane chose Full on 13 Dec 2026). Each call reads up to 10 days, newest first or with
+  (`FEATURES.archive`; owner chose Full on 13 Dec 2026). Each call reads up to 10 days, newest first or with
   `order=oldest` for the earliest report OSAP holds, and returns a `next` cursor. In paid mode
   (`OSAP_COMMERCIAL=true`) rows from non-commercial sources are held back and counted. Rows filed only under a
   hidden area go to the owner only. The app offers it under news search once every index day has been searched.
 
 ## GDELT article links (collection "gdelt", back to 1 Apr 2013)
 
-Shane, 13 Dec 2026: "add links to the older files and go back as far as we can".
+owner, 13 Dec 2026: "add links to the older files and go back as far as we can".
 
 - **Source.** The GDELT Project's event files: GDELT 1.0 daily files from 1 Apr 2013 (the first with article links),
   and GDELT 2.0 15-minute files from 19 Feb 2015. GDELT's terms allow commercial use with a citation and a link,
@@ -87,7 +87,7 @@ the next runs rebuild it.
   whole index is about the size of the archive itself (about 6 GB).
 - **Country codes (GDELT revision 2).** The first GDELT seal (rev 1) took actor countries from
   `data/basemap/world-countries.js` alone: 170 countries, none of the 28 Asia-Pacific areas the app researches, so
-  `cc:th` missed GDELT rows about Thailand. Shane chose on 13 Dec 2026 to re-seal. Rev 2 uses every country the app
+  `cc:th` missed GDELT rows about Thailand. owner chose on 13 Dec 2026 to re-seal. Rev 2 uses every country the app
   offers (`tools/geo_cc.mjs`) and seals each day again under its own releases (`gdeltarc-r2-<first day>`), with
   ` rev:2` in the file label. The manifest takes the higher revision and names the rev 1 file it replaces
   (`replaces`: SHA-256, sealed time, release); that file stays locked where it is. The word index rebuilds each year

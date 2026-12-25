@@ -1,4 +1,4 @@
-/* AXIOM OSAP: the analyst workspace (Shane 2026-10-14, thread "Thai southern border": "an analyst workspace that is available
+/* AXIOM OSAP: the analyst workspace (owner 2026-10-14, thread "Thai southern border": "an analyst workspace that is available
    only to me", with an entity database, possible insurgent bed-down locations, "link analysis, timeline, saved reports, saved
    images, saved locations").
    Only a device unlocked with the owner's Face ID (assets/osap-lock.js, Settings > Hidden areas) gets it: there the toolbar gains
@@ -12,7 +12,7 @@
      analyst's own links. Co-mention lines are dashed and say so: being named together is not a relationship. Solid lines are
      the analyst's own judgements, kept apart from the machine ones, each with the analyst's confidence (confirmed solid, probable
      long dashes, suspected short dashes). Organisations and units are labelled boxes with their NATO APP-6 symbol.
-     The chart also fills itself with auto-proposed links (assets/osap-an-auto.js, Shane 2026-10-20 "Can we have the link analysis
+     The chart also fills itself with auto-proposed links (assets/osap-an-auto.js, owner 2026-10-20 "Can we have the link analysis
      auto populate?"): recent incidents from the machine's incident candidates (data/live/ds-incidents.json), the district each
      occurred in, and the reference entities their reports name with an attribution, arrest, casualty or response word beside
      them. They draw in violet dots with an "Auto" tag, each with the sentence and source links it came from, and stay proposals
@@ -32,7 +32,7 @@
    - Add: a bar under the tabs, on every tab (+ Entity, + Link, + Note, + Location), opens the form at the top of the workspace.
    The analyst's entities and links are kept in this browser only (localStorage "osap-an-ent", "osap-an-links", both carried by
    workspaces in assets/osap-ws.js). Nothing is sent anywhere. */
-/* Who gets it: a device unlocked with the owner's Face ID, or, on the Netlify site, the owner's signed-in account (Shane
+/* Who gets it: a device unlocked with the owner's Face ID, or, on the Netlify site, the owner's signed-in account (owner
    2026-10-18: Face ID passkeys belong to the old github.io address, so they cannot unlock on the new one). The account is
    checked by the server (api/osap-account, assets/osap-tier.js), which answers after the page has started. */
 (function (main) {
@@ -40,7 +40,7 @@
   var W = window;
   if (W.OSAP_LOCK && W.OSAP_LOCK.isOpen()) main();
   else if (W.OSAP_TIER && W.OSAP_TIER.ready) W.OSAP_TIER.ready.then(function () { if (W.OSAP_TIER.owner() || inCase()) main(); });
-  /* or a member of a team case whose workspace is open (assets/osap-cases.js, Shane 2026-10-23): the workspace then holds the
+  /* or a member of a team case whose workspace is open (assets/osap-cases.js, owner 2026-10-23): the workspace then holds the
      case's entities and links, synced sealed with its members; the server checked membership when the case was fetched */
   function inCase() { return !!(W.OSAP_CASES && W.OSAP_CASES.activeCase && W.OSAP_CASES.activeCase()); }
 })(function () {
@@ -48,7 +48,7 @@
   var W = window, D = document;
   var K_ENT = "osap-an-ent", K_LINK = "osap-an-links", K_UI = "osap-an-ui", K_REJ = "osap-an-auto-rej";
   var ENT_SRC = "data/thailand/deepsouth-entities.js", AREAS_SRC = "data/places/deepsouth-areas.json", INC_SRC = "data/live/ds-incidents.json";
-  /* which reporting the workspace reads (Shane 2026-11-09, "do what you can"): Thailand keeps the Deep South feed, its
+  /* which reporting the workspace reads (owner 2026-11-09, "do what you can"): Thailand keeps the Deep South feed, its
      reference entity list, incident candidates, district outlines and terrain; every other country uses the reports OSAP
      holds for the selected country (window.TSAP.records, the same records the map and the Master timeline show), with
      places from those reports standing in for districts. The page reloads on a country change, so this is fixed at load. */
@@ -293,7 +293,7 @@
     drawBed();
   }
 
-  /* ---------- Add (Shane 2026-11-08: "in the analyst workspace, I dont see an option to add things") ----------
+  /* ---------- Add (owner 2026-11-08: "in the analyst workspace, I dont see an option to add things") ----------
      One Add bar under the tabs, on every tab: Entity and Link open their forms at the top of the workspace (they used to be
      folded away at the bottom of Entities and Links); Note saves the analyst's own note to My work (assets/osap-work.js
      addNote), so it shows in Saved and on the Timeline; Location hands over to the toolbar's Point menu (assets/osap-atak.js),

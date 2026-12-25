@@ -1,4 +1,4 @@
-// Rainbow reference database (Shane 16 Dec 2026: "create a database of the rainbow reading matched to the actual aircraft. This
+// Rainbow reference database (owner 16 Dec 2026: "create a database of the rainbow reading matched to the actual aircraft. This
 // will enhance identifying type of AC"). Each row: one aircraft the rainbow detector found in a Sentinel-2 pass while it was
 // broadcasting its position (ADS-B), with the detector's measurements and what the aircraft said about itself. OWNER ONLY:
 // netlify/functions/osap-planeref.mjs answers every other account "Not found." (404), and the page scripts are locked assets

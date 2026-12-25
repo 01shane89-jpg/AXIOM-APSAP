@@ -33,7 +33,7 @@ arrives. The app's own build has no meta, so nothing moves until this project ex
 
 Steps 3 to 5 should run back to back (a few minutes).
 
-## Outside the repository (Shane)
+## Outside the repository (owner)
 
 - Esri (ArcGIS Location Platform): add `https://osap.axiom-intelligence-systems.com` to the key's allowed referrers, or the
   Esri base maps stop on the new address.

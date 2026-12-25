@@ -1,4 +1,4 @@
-// User support (Shane 2026-12-03: "a user admin page for me and my team so we can assist users in any issues they are having").
+// User support (owner 2026-12-03: "a user admin page for me and my team so we can assist users in any issues they are having").
 // Approved proposal, the same day: the owner and a small support team help people with their accounts, nothing more.
 //
 // Who may do what is decided here, on the server, for every request (netlify/functions/osap-admin.mjs passes in the

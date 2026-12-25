@@ -1,4 +1,4 @@
-// Headless check of real full screen in the evacuation planner (assets/osap-epe.js; Shane 19 Nov 2026: "i want full screen to
+// Headless check of real full screen in the evacuation planner (assets/osap-epe.js; owner 19 Nov 2026: "i want full screen to
 // be legit full screen", he chose both): Map full screen puts the map over the whole window with an Exit button and folds the
 // planner to its bar; Exit brings the layout back; on a large screen Full makes the planner cover the whole window.
 // Run from the repo root: node tests/epe_fullscreen_smoke.mjs   (needs the playwright package and Chromium)

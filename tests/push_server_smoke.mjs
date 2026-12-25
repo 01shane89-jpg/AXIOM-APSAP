@@ -79,7 +79,7 @@ r = await req("POST", "OWNER", JSON.stringify(W));
 ok(r.status === 200 && (await r.json()).watches.length === 1, "the owner adds a watch");
 ok((await req("POST", "OTHER", JSON.stringify({ ...W, id: "wother1" }))).status === 402, "a Free account cannot add one");
 r = await req("GET", "MID"); j = await r.json();
-ok(r.status === 200 && j.watches.length === 0 && j.max === 0 && j.plan === "mid", "a Mid account reads an empty list, limit 0: push alerts are Full (Shane 2026-12-03)");
+ok(r.status === 200 && j.watches.length === 0 && j.max === 0 && j.plan === "mid", "a Mid account reads an empty list, limit 0: push alerts are Full (owner 2026-12-03)");
 ok((await req("POST", "MID", JSON.stringify({ ...W, id: "wmid001" }))).status === 402, "a Mid account cannot add one");
 r = await req("GET", "FULL"); j = await r.json();
 ok(r.status === 200 && j.watches.length === 0 && j.max === 25 && j.plan === "full", "a Full account does not see the owner's watches; its limit is 25");
@@ -149,6 +149,10 @@ const TYPES = { ".html": "text/html", ".js": "text/javascript", ".json": "applic
 const root = process.cwd();
 const server = createServer(async (rq, rs) => {
   const u = new URL(rq.url, "http://x");
+  // the flash rule's daily self-test result (tools/flash_proof.mjs), as .github/workflows/proof-flash.yml commits it
+  if (u.pathname === "/data/live/flash-proof.json") { rs.writeHead(200, { "content-type": "application/json" }); rs.end(JSON.stringify({ schema: "osap-flash-proof/1", at: "2026-12-17T22:50:00.000Z", ok: true, last_ok: "2026-12-17T22:50:00.000Z", checks: [] })); return; }
+  // the area check's daily self-test result (tools/area_proof.mjs), as .github/workflows/proof-area.yml commits it
+  if (u.pathname === "/data/live/area-proof.json") { rs.writeHead(200, { "content-type": "application/json" }); rs.end(JSON.stringify({ schema: "osap-area-proof/1", at: "2026-12-18T22:56:00.000Z", ok: true, last_ok: "2026-12-18T22:56:00.000Z", checks: [] })); return; }
   if (u.pathname === "/api/osap-webpush") { rs.writeHead(200, { "content-type": "application/json" }); rs.end(JSON.stringify({ key: WP_KEY })); return; }
   if (u.pathname === "/api/osap-push") {
     const chunks = []; for await (const c of rq) chunks.push(c);
@@ -167,7 +171,7 @@ const outside = [];
 await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)/, (x) => { outside.push(x.request().url()); x.abort(); });
 await ctx.addInitScript(() => { try {
   localStorage.setItem("osap-home", "map");
-  localStorage.setItem("asap-watches", JSON.stringify([{ id: "wpage123", name: "Flood watch", cc: "th", area: null, layers: ["flood"], kw: ["flood"], minSev: 1, on: true, created: Date.now() }]));
+  localStorage.setItem("asap-watches", JSON.stringify([{ id: "wpage123", name: "Flood watch", cc: "th", area: [[13.9, 100.4], [13.9, 100.7], [13.6, 100.7], [13.6, 100.4]], layers: ["flood"], kw: ["flood"], minSev: 1, on: true, created: Date.now() }]));
 } catch (e) {} });
 const p = await ctx.newPage(); const errors = []; p.on("pageerror", (x) => errors.push(x.message));
 await p.goto(base + "#th", { waitUntil: "domcontentloaded" });
@@ -198,9 +202,39 @@ ok((await pageStore.get("watches")).watches[0].flash === true, "ticking Flash al
 await p.evaluate(() => document.querySelector("#watchdlg [data-push-flash]").click());
 await p.waitForFunction(() => /Saved: every matching report/.test((document.querySelector("#push-send-out") || {}).textContent || ""), null, { timeout: 10000 }).catch(() => {});
 ok(!(await pageStore.get("watches")).watches[0].flash, "unticking it saves the watch without flash");
+/* the flash rule's daily planted case (tools/flash_proof.mjs): the panel says when it last proved it can still fire */
+await p.waitForFunction(() => /Last proved able to fire on 17 Dec 2026/.test((document.querySelector("#push-flashproof") || {}).textContent || ""), null, { timeout: 10000 }).catch(() => {});
+ok(/Last proved able to fire on 17 Dec 2026: two outlets' recorded reports of a bombing/.test(await p.evaluate(() => (document.querySelector("#push-flashproof") || {}).textContent || "")), "the panel says when flash alerts last proved able to fire");
+/* the area check's daily planted case (tools/area_proof.mjs): a watch on a drawn area also says when its area check last proved itself */
+await p.waitForFunction(() => /Area check last proved on 18 Dec 2026/.test((document.querySelector("#push-areaproof") || {}).textContent || ""), null, { timeout: 10000 }).catch(() => {});
+ok(/Area check last proved on 18 Dec 2026: a test report placed inside a watched area is caught/.test(await p.evaluate(() => (document.querySelector("#push-areaproof") || {}).textContent || "")), "a drawn-area watch's panel says when the area check last proved itself");
 await p.evaluate((s) => document.querySelector(s).click(), "#watchdlg [data-push-stop]"); await p.waitForTimeout(800);
 ok((await pageStore.get("watches")).watches.length === 0, "Stop push alerts removes it from the server");
 ok(/Status:\s*Off\./.test(await p.evaluate(() => document.querySelector("#watchdlg .wnotif").textContent)), "and the status turns Off");
+
+// ---------- 4b. Protected mode ----------
+/* this device's push stops: its subscription is cancelled, its watch leaves the server, another device's stays, and none can be set up */
+await p.evaluate((s) => document.querySelector(s).click(), "#watchdlg [data-push-send]");
+await p.waitForFunction(() => /Status:\s*On\./.test((document.querySelector("#watchdlg .wnotif") || {}).textContent || ""), null, { timeout: 10000 }).catch(() => {});
+{ const o = await pageStore.get("watches"); o.watches.push({ ...o.watches[0], id: "wother999", topic: "osap-otherdevice0000000001" }); await pageStore.setJSON("watches", o); }
+ok(!(await p.evaluate(() => window.OSAP_PUSH.stopHere())) && (await pageStore.get("watches")).watches.length === 2, "Protected mode off: nothing is stopped");
+const stopped = await p.evaluate(async () => {
+  window.OSAP_PROTECT = Object.assign({}, window.OSAP_PROTECT, { on: () => true });
+  window.__unsub = 0; if (!window.PushManager) window.PushManager = function () {};
+  Object.defineProperty(navigator, "serviceWorker", { configurable: true, value: { getRegistration: () => Promise.resolve({ pushManager: { getSubscription: () => Promise.resolve({ unsubscribe: () => { window.__unsub++; return Promise.resolve(true); } }) } }) } });
+  const good = window.OSAP_TIER.token; window.OSAP_TIER.token = () => Promise.resolve(null);
+  const signedOut = await window.OSAP_PUSH.stopHere(); window.OSAP_TIER.token = good;
+  const r = await window.OSAP_PUSH.stopHere(), again = await window.OSAP_PUSH.stopHere();
+  return { signedOut, r, again, unsub: window.__unsub, local: JSON.parse(localStorage.getItem("asap-watches")).length, team: await window.OSAP_PUSH.channel().then(() => "", (e) => e.message) };
+});
+const left = (await pageStore.get("watches")).watches.map((w) => w.id).join();
+ok(!stopped.signedOut && stopped.r && !stopped.again, "Protected mode on: a stop that could not finish is tried again, and a finished one is not repeated");
+ok(stopped.unsub >= 1 && left === "wother999", "this device's subscription is cancelled and only its own watch leaves the server (" + left + ")");
+ok(stopped.local === 1, "the watch itself stays in this browser");
+ok(/Protected mode is on/.test(stopped.team), "team alerts cannot be set up on this device meanwhile");
+await p.evaluate(() => window.OSAP_PUSH.open("wpage123")); await p.waitForTimeout(500);
+ok(await p.evaluate(() => { const b = document.querySelector("#watchdlg .pushbox"); return /push alerts are off on this device/.test(b.textContent) && !b.querySelector("[data-push-send],[data-push-web]"); }), "the panel says push is off and offers nothing to send");
+await pageStore.setJSON("watches", { v: 1, watches: [] });
 ok(!errors.length, "no page errors" + (errors.length ? ": " + errors.join(" | ") : ""));
 
 // ---------- 5. OSAP's own notifications ----------

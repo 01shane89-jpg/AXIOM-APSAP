@@ -1,4 +1,4 @@
-// Headless check that choosing an item centers the map on it (Shane 2026-11-08: "when i click on an item it doesnt center the map
+// Headless check that choosing an item centers the map on it (owner 2026-11-08: "when i click on an item it doesnt center the map
 // on that item"). Before: a click on a report's map point opened the report but left the map where it was; pop-up items only nudged
 // into view. Checks: on a desktop, a real mouse click on a report point off to the side brings it to the middle of the map (zoom
 // kept); on a phone, a tap brings it to the middle of the map above the bottom sheet; a pop-up opened by code (a list row, a tool)
@@ -66,6 +66,9 @@ const where = () => { const c = __asapMap.latLngToContainerPoint(window.__cc.get
     ok(Math.abs(c1[0] - c0[0]) < 0.02 && Math.abs(c1[1] - c0[1]) < 0.02, "desktop: a pop-up opened by code, not a tap on the map, does not move the map");
     /* a map tool waiting for a tap (crosshair): a real click on an item does not move the map */
     const q = await p.evaluate(() => { const mr = __asapMap.getContainer().getBoundingClientRect(), pt = __asapMap.latLngToContainerPoint(window.__tmp.getLatLng()); __asapMap.getContainer().style.cursor = "crosshair"; const c = __asapMap.getCenter(); return { x: pt.x + mr.left, y: pt.y + mr.top, c: [c.lat, c.lng] }; });
+    /* the pointer rests on the item first, as a hand does: the hover cursor (index.html, map clicks) used to replace the crosshair then */
+    await p.mouse.move(q.x, q.y); await p.waitForTimeout(150);
+    ok(await p.evaluate(() => __asapMap.getContainer().style.cursor) === "crosshair", "desktop: moving over an item keeps the armed tool's crosshair");
     await p.mouse.click(q.x, q.y); await p.waitForTimeout(900);
     const c2 = await p.evaluate(() => { const c = __asapMap.getCenter(), open = !!document.querySelector(".leaflet-popup"); __asapMap.removeLayer(window.__tmp); __asapMap.getContainer().style.cursor = ""; return { c: [c.lat, c.lng], open }; });
     ok(Math.abs(c2.c[0] - q.c[0]) < 0.02 && Math.abs(c2.c[1] - q.c[1]) < 0.02, "desktop: with a map tool armed (crosshair), clicking an item does not move the map");

@@ -20,6 +20,7 @@ import { RULES, parseFirms, eligible, addHistory, keepNear, pairReport, km } fro
 import * as seis from "./seismic_lib.mjs";
 import * as pic from "./picture_lib.mjs";
 import { usable } from "./nc_strip.mjs";
+import { readPaid, unreadable } from "./tier_read.mjs";
 
 const DIR = "data/live/conflicts", OUT = DIR + "/sensors.js", STATE = DIR + "/sensors-state.json", SCHEMA = "osap-cf-sensors/1";
 const BASE = "https://firms.modaps.eosdis.nasa.gov/data/active_fire/";
@@ -116,7 +117,7 @@ for (const [id, list] of Object.entries(items)) {
 // repository; dark ships and radiation from their live branches (raw.githubusercontent.com). A source that cannot be read is
 // named in pic_src and the pairings an earlier run made are kept.
 const LIVE = "https://raw.githubusercontent.com/01shane89-jpg/AXIOM-APSAP/";
-// The GPS interference map and ships gone quiet are owner-only (tools/locked.mjs, Shane 2026-12-01), so this public picture no
+// The GPS interference map and ships gone quiet are owner-only (tools/locked.mjs, owner 2026-12-01), so this public picture no
 // longer pairs them with reports: psrc.gnss stays empty and "ais" is not read.
 const picSrc = [], psrc = { gnss: {} };
 psrc.ioda = readJs("data/live/outages.js"); picSrc.push({ id: "ioda", ok: !!(psrc.ioda && psrc.ioda.items), asof: psrc.ioda && psrc.ioda.asof || "" });
@@ -145,10 +146,12 @@ fs.mkdirSync(DIR, { recursive: true });
 fs.writeFileSync(OUT, "window.OSAP_CF_SENSORS=" + JSON.stringify(body).replace(/<\//g, "<\\/") + ";\n");
 // the story links: only reports whose link a Story coverage card carries now, so the file stays small
 const LINKS = DIR + "/sensor-links.js", storyLinks = new Set();
+// sealed story files this step cannot open would read as no stories: the links file is then left as it is
+const shut = ["stories", "threads"].flatMap((sub) => unreadable("data/live/" + sub));
 for (const sub of ["stories", "threads"]) {
   let files = []; try { files = fs.readdirSync("data/live/" + sub).filter((f) => /^[a-z]{2,3}\.js$/.test(f)); } catch (e) {}
   for (const f of files) {
-    const t = (() => { try { return fs.readFileSync(`data/live/${sub}/${f}`, "utf8"); } catch (e) { return ""; } })();
+    const t = (() => { try { return readPaid(`data/live/${sub}/${f}`); } catch (e) { return ""; } })();
     let o = null; try { o = JSON.parse(t.slice(t.indexOf("=") + 1).trim().replace(/;\s*$/, "")); } catch (e) {}
     for (const c of (o && (o.stories || o.threads)) || []) for (const r of c.src || c.rows || []) if (r && typeof r[5] === "string") storyLinks.add(r[5]);
   }
@@ -160,7 +163,8 @@ for (const [id, list] of Object.entries(items)) {
     lk.by[i.link] = [id, i.fp, +i.geo.la.toFixed(4), +i.geo.lo.toFixed(4), String(i.date).slice(0, 16), i.geo.p, i.kind];
   }
 }
-fs.writeFileSync(LINKS, "window.OSAP_CF_LINKS=" + JSON.stringify(lk).replace(/<\//g, "<\\/") + ";\n");
+if (shut.length) console.error(`story links: ${shut.length} story files are sealed and this step cannot open them (is OSAP_TIER_KEY set?); links left as they were`);
+else fs.writeFileSync(LINKS, "window.OSAP_CF_LINKS=" + JSON.stringify(lk).replace(/<\//g, "<\\/") + ";\n");
 fs.writeFileSync(STATE, JSON.stringify({ asof, src, det, hist, sev, seis_asof: sAsof, seis_src: sSrc }) + "\n");
 console.log(`story links: ${Object.keys(lk.by).length} strike reports carried by Story coverage cards`);
 console.log(`sensors ${RULES}: ${elig.length} reports checked, ${paired} with heat nearby, ${Object.values(skipped).reduce((a, b) => a + b, 0)} persistent left out; ` +

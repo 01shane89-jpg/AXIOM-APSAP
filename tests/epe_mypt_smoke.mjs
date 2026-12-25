@@ -1,4 +1,4 @@
-// Headless check of the analyst's own named points in an evacuation plan (assets/osap-epe.js; Shane 19 Nov 2026: "I need to
+// Headless check of the analyst's own named points in an evacuation plan (assets/osap-epe.js; owner 19 Nov 2026: "I need to
 // be able to add custom points in the evacuation plan and name them whatever I want. but they live in the evac plan"):
 // Add point takes any name and a typed grid (MGRS or lat, lon), or the next map tap; the point is kept in that plan only
 // (plan.cm, k "pt"), listed with its grid, renamed in the list, dragged on the map, switched with "Your points", and

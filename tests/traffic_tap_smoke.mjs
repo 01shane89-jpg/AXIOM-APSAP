@@ -1,4 +1,4 @@
-// Headless check that a finger tap on a live aircraft or ship opens its details on a phone. Shane, on an iPhone on the Texas
+// Headless check that a finger tap on a live aircraft or ship opens its details on a phone. owner, on an iPhone on the Texas
 // page, tapped an aircraft and got nothing about it: the aircraft and ships were drawn on one canvas with no pane of its
 // own, which Leaflet puts in the overlay pane, level with the map's own canvas, so the map-click finder in index.html
 // reached the state outline drawn under them first and opened the outline's card instead. Each kind now draws in its own

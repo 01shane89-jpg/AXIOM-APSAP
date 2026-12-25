@@ -10,6 +10,7 @@
 ["n13362159294",-2.72439,33.99042,"tz",{"name":"Simiyu Regional Referral Hospital","amenity":"hospital","healthcare":"hospital"}],
 ["n14279269115",-2.49583,32.90369,"tz",{"name":"Royal Zonal Referral Hospital","amenity":"hospital","healthcare":"hospital","emergency":"yes","website":"https://www.instagram.com/royal_hospitals/"}],
 ["n14340375396",-2.50825,32.90175,"tz",{"name":"OSO Clinics","amenity":"clinic","healthcare":"clinic","healthcare:speciality":"dentistry;optometry;dermatology","phone":"+255 723 110 117","addr:housenumber":"3","addr:street":"Maji Street","addr:city":"Mwanza","opening_hours":"Mo-Sa 08:00-20:00; Su 09:30-14:00"}],
+["n14468915266",-2.51866,32.90166,"tz",{"name":"Manjis Healthcare","amenity":"clinic","healthcare":"clinic","website":"https://manjishealth.com/"}],
 ["n3656994729",-2.51182,32.90873,"tz",{"name":"Bio Health Center","amenity":"clinic","operator":"Private"}],
 ["n3661942817",-2.33442,33.87575,"tz",{"name":"Mkula Hospital","amenity":"hospital","addr:city":"Mkula"}],
 ["n3739113815",-2.71467,32.92248,"tz",{"name":"Bukumbi Hospital","amenity":"hospital"}],

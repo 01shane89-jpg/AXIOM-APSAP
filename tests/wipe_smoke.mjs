@@ -74,7 +74,7 @@ if (inSettings) ok(await p.evaluate(() => !document.getElementById("wipedlg").hi
 
 // ---------- 2. Erase now ----------
 await p.evaluate(() => window.OSAP_WIPE.open());
-await Promise.all([p.waitForURL("about:blank", { timeout: 20000 }).catch(() => {}), p.click('[data-wipe="go"]')]);
+await Promise.all([p.waitForURL("about:blank", { timeout: 20000 }).catch(() => {}), p.click('[data-wipe="go"]', { delay: 1300 })]); /* hold to confirm (assets/osap-hold.js) */
 ok(p.url() === "about:blank", "the page is left blank (" + p.url() + ")");
 const q = await ctx.newPage();
 await q.goto(base + "blank.html");

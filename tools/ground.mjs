@@ -1,4 +1,4 @@
-// Grounding check of AI-written text against its cited sources (Shane 2026-11-24: "How do we account for AI hallucinations in
+// Grounding check of AI-written text against its cited sources (owner 2026-11-24: "How do we account for AI hallucinations in
 // OSAP?" ... "Yes start it"). The daily summaries' AI top lines and watch lines (tools/daily_lib.mjs validateAi) and the answers of
 // "Ask about this country" (tools/ask_lib.mjs checkAnswer) each already cite numbered sources, and a line with no valid source
 // number is dropped. That proved a line cites something, not that what it says is in what it cites. This check reads every

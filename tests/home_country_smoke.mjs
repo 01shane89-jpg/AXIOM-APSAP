@@ -1,4 +1,4 @@
-// Home country (Shane 2026-11-23: "Users complaining that even with countries set their account still defaults to Thailand").
+// Home country (owner 2026-11-23: "Users complaining that even with countries set their account still defaults to Thailand").
 // A fresh open goes, in this order, to: the country a link names ("#kh/timeline"); the person's own country when "Use my
 // location" is on; the last country viewed when it is one of My countries (or when no countries are pinned); else the first of
 // My countries; else World on a device with nothing chosen yet; Thailand only for an older device with settings but no country
@@ -7,7 +7,7 @@
 // link, or the sign-in bookkeeping keys that the sign-in screen saves before the first real open all put people on Thailand
 // even after they had picked their countries.
 // Fixes: #916 (pins and stale last country), #934 (Map start screen), #942 (old default Thailand becomes World once).
-// 2026-12-03 (Shane: a user "still opening on thailand but switching to their countries after they kill the app and open
+// 2026-12-03 (owner: a user "still opening on thailand but switching to their countries after they kill the app and open
 // again"): the first open after a new release runs the start-up from the older release the phone had saved; when the new
 // release took over, the page reloaded keeping the older start-up's country for the rest of that open. Section 13.
 // 2026-11-29: nothing chosen is World on every device and start screen; the Map start screen saves the last country; a plain
@@ -103,7 +103,7 @@ const pins = (p) => J({ pins: p, role: "analyst" });
   await ctx.close();
 }
 // 8. an older device with a real setting but no country ever saved opens World too (until 2026-11-29 it fell back to Thailand
-//    and saved it, Shane "the opening OSAP on Thailand thing still not fixed"), and World is then the saved last country
+//    and saved it, owner "the opening OSAP on Thailand thing still not fixed"), and World is then the saved last country
 {
   const { ctx, s } = await open("", { "osap-theme": J("dark") });
   ok(s.cc === "ww" && s.last === "ww", "an older device with settings but no country ever saved opens World and keeps it (" + s.cc + ", last " + s.last + ")");
@@ -116,7 +116,7 @@ const pins = (p) => J({ pins: p, role: "analyst" });
   await ctx.close();
 }
 // 10. the "Map" start screen (Settings: start on Map) picks the country the same way. Until 2026-11-25 it skipped the choice
-//     altogether, so every open of it was Thailand and saved Thailand as the last country (Shane: "Thailand is still the default")
+//     altogether, so every open of it was Thailand and saved Thailand as the last country (owner: "Thailand is still the default")
 {
   const { ctx, s } = await open("", { "osap-home": J("map"), "osap-setup": "\"done\"", "osap-mycc": pins(["jp"]), "osap-last-cc": J("jp") });
   ok(s.cc === "jp" && s.last === "jp", "Map start screen with My countries Japan opens Japan and keeps it saved (" + s.cc + ", last " + s.last + ")");
@@ -168,7 +168,7 @@ const pins = (p) => J({ pins: p, role: "analyst" });
   await ctx.close();
 }
 // 11. the Thailand that every open before 2026-11-15 saved by default (no My countries) is forgotten once, so those people get
-//     World (Shane 2026-11-26 "thailand is still the default location for users"); a person who then picks Thailand keeps it
+//     World (owner 2026-11-26 "thailand is still the default location for users"); a person who then picks Thailand keeps it
 {
   const { ctx, s } = await open("", { "osap-theme": J("dark"), "osap-last-cc": J("th") });
   ok(s.cc === "ww", "an older device whose saved last country is the old Thailand default, no My countries, opens World (" + s.cc + ")");

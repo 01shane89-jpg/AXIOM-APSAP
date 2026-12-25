@@ -9,7 +9,7 @@ let fails = 0;
 function ok(c, m, x) { console.log((c ? "PASS " : "FAIL ") + m + (x === undefined ? "" : " " + JSON.stringify(x))); if (!c) fails++; }
 const store = memoryStore();
 const OWNER = { id: "u-owner", email: "owner@example.test", confirmed_at: "2026-01-01", app_metadata: { roles: ["owner"] } };
-const GRANTED = { id: "u-cenia", email: "analyst@example.test", confirmed_at: "2026-01-01", app_metadata: { roles: ["full"] }, user_metadata: { locked: ["airdark"] } };
+const GRANTED = { id: "u-analyst", email: "analyst@example.test", confirmed_at: "2026-01-01", app_metadata: { roles: ["full"] }, user_metadata: { locked: ["airdark"] } };
 let who = OWNER; useWho(async () => who); useStore(() => store, "");
 const call = async (method, body, q = "") => { const r = await fn(new Request("https://osap.test/api/osap-darkfleet" + q, { method, body: body ? JSON.stringify(body) : undefined, headers: { authorization: "Bearer x" } })); return { status: r.status, j: await r.json() }; };
 const T = 1_800_000_000;

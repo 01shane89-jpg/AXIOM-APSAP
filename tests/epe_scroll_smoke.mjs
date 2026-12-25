@@ -1,4 +1,4 @@
-// Headless check that the evacuation panel keeps its place (assets/osap-epe.js; Shane 19 Nov 2026: "when I click on anything
+// Headless check that the evacuation panel keeps its place (assets/osap-epe.js; owner 19 Nov 2026: "when I click on anything
 // in the side pannel for evacuation it always snaps me back to the top of the pannel. i want it to keep the same place"):
 // a switch, a button and a select far down the panel redraw it without moving it, on a laptop and on a phone.
 // Run from the repo root: node tests/epe_scroll_smoke.mjs   (needs the playwright package and Chromium)

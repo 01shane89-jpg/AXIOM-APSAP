@@ -1,4 +1,4 @@
-// Headless check of Ground evacuation on the DZSO sheet (assets/osap-dzso.js; Shane 2026-10-27: "see ground evac for the med
+// Headless check of Ground evacuation on the DZSO sheet (assets/osap-dzso.js; owner 2026-10-27: "see ground evac for the med
 // plan from the dz"): road distance and drive time from the PI to each listed hospital and the road route drawn on the map, with
 // the medical plan's own routing (OSAP_MEDPLAN.road in assets/osap-medplan.js). Hospitals come from OSAP's stored copy in
 // data/medfac; the OSRM table and route answers are made up (hospital k is (k + 1) x 5 km and (k + 1) x 6 min by road, except

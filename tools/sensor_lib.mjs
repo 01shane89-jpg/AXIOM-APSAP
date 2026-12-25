@@ -1,4 +1,4 @@
-// Sensor check beside strike reports (competitor board "Only OSAP" #1, Shane 2026-11-18 "what does no one else deliver that OSAP
+// Sensor check beside strike reports (competitor board "Only OSAP" #1, owner 2026-11-18 "what does no one else deliver that OSAP
 // can build?"). The rules, fixed and versioned so every pairing can be explained. Run by tools/refresh_sensors.mjs.
 // What it is: satellite heat detections (VIIRS active fires, NASA FIRMS open 24-hour files, no key) near a conflict tab's report
 // of a strike, in place and time. What it is not: a confirmation. A heat reading can be a crop fire, a flare, a forest fire or a

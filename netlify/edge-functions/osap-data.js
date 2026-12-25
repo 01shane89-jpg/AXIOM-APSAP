@@ -1,34 +1,63 @@
 // The paywall's gate (tools/tiers.mjs): every data and source file the site asks for passes here.
-// Every file needs a signed-in account (Shane 2026-10-18: a login is required to use the app); signed out gets 401.
+// Every file needs a signed-in account (owner 2026-10-18: a login is required to use the app); signed out gets 401.
 // A free file goes on to the plain proxy in netlify.toml (GitHub Pages holds the data, refreshed by the Actions jobs every few
 // minutes, so a data refresh never needs a Netlify deploy). A Mid or Full file is fetched here only for a signed-in user
 // whose Identity roles allow it (the Stripe webhook sets them), and opened when it is sealed for the server's tier key.
 // Anyone else gets 402 with a body that runs nothing when loaded as a script.
-import { tierOfPath, tierOfRoles, allows } from "../../tools/tiers.mjs";
+import { tierOfPath, tierOfRoles, allows, TIER_SEALED } from "../../tools/tiers.mjs";
 import { loadTierKey, openForTier } from "../../tools/tier_open.mjs";
 import { earlyAccess, planOf, isOwner } from "../../tools/owner.mjs";
 import { lockedData } from "../../tools/locked.mjs";
+import { embargoed, embargoResponse } from "../../tools/embargo.mjs";
 
-// Free sources on the owner's account (docs/LOCKED_FEATURES.md; tools/owner_twin.mjs, .github/workflows/refresh-ownerfree.yml):
-// a data file the paid version strips of its non-commercial records has a sealed full copy on the live-ownerfree branch, listed
-// in its _manifest.json. The owner's account gets that copy, opened; everyone else (staff, named access, paying) the public one.
-// A copy older than TWIN_MAX is not used (the public file is fresher than a stalled owner job).
+// Free sources on the owner's account (docs/LOCKED_FEATURES.md; tools/owner_twin.mjs): a data file the paid version strips of its
+// non-commercial records has a sealed full copy on an owner branch, listed in that branch's _manifest.json. The owner's account
+// gets that copy, opened; everyone else (staff, named access, paying) the public one. Branches (who writes them, how old a copy
+// may get before the public file is used instead, because a stalled owner job must never leave the owner on old data):
+//   live-ownerfree        .github/workflows/refresh-ownerfree.yml, daily layers (airspace, UNROCA, PortWatch, Ookla)   72 h
+//   live-ownerfree-fast   .github/workflows/refresh-ownerfree-fast.yml, every 30 min (piracy, nav warnings, alerts)       3 h
+//   live-ownerfree-news   refresh-flood.yml news lane, sealed before the strip (non-commercial outlets' headlines)          3 h
+//   live-ownerfree-cams   refresh-cams.yml, sealed before the strip (camera lists the paid version leaves out)          10 days
+//   live-ownerfree-infra  refresh-infra.yml, sealed before the strip (TeleGeography submarine cables)                    10 days
+// A path in more than one fresh manifest comes from the newest.
 const RAW = "https://raw.githubusercontent.com/01shane89-jpg/AXIOM-APSAP/";
-const TWIN_BRANCH = "live-ownerfree", TWIN_MAX = 72 * 3600e3, TWIN_KEEP = 300e3;
-let twinM = { at: 0, files: new Set() };
-async function twinFiles() {
-  if (Date.now() - twinM.at < TWIN_KEEP) return twinM.files;
-  const r = await fetch(RAW + TWIN_BRANCH + "/_manifest.json", { cache: "no-store" }).catch(() => null);
+export const TWINS = [
+  { branch: "live-ownerfree", max: 72 * 3600e3 },
+  { branch: "live-ownerfree-fast", max: 3 * 3600e3 },
+  { branch: "live-ownerfree-news", max: 3 * 3600e3 },
+  { branch: "live-ownerfree-cams", max: 240 * 3600e3 },
+  { branch: "live-ownerfree-infra", max: 240 * 3600e3 },
+];
+// The entity index (tools/refresh_entities.mjs): built every hour onto its own branch, so its 65 files never swell main. The branch is
+// public, so they are sealed for the owner key there and only this gate, which checks for the Full plan first, opens them.
+const ENTITIES = /^data\/live\/entities\/(_index|[0-3][0-9a-f])\.json$/;
+const TWIN_KEEP = 300e3;
+let twinM = { at: 0, by: new Map(), per: {} };
+async function readManifest(t) {
+  const r = await fetch(RAW + t.branch + "/_manifest.json", { cache: "no-store" }).catch(() => null);
   const m = r && r.ok ? await r.json().catch(() => null) : null;
-  const fresh = m && m.schema === "osap-ownerfree/1" && Array.isArray(m.files) && Date.now() - Date.parse(m.built) < TWIN_MAX;
-  twinM = { at: Date.now(), files: fresh ? new Set(m.files.filter((f) => typeof f === "string")) : r && (r.ok || r.status === 404) ? new Set() : twinM.files };
-  return twinM.files;
+  const built = m ? Date.parse(m.built) : NaN;
+  if (m && m.schema === "osap-ownerfree/1" && Array.isArray(m.files) && Date.now() - built < t.max) return { built, files: m.files.filter((f) => typeof f === "string") };
+  // not there, or too old: nothing from this branch; a network failure keeps what was read last time
+  return r && (r.ok || r.status === 404) ? { built: 0, files: [] } : twinM.per[t.branch] || { built: 0, files: [] };
 }
-export function _resetTwins() { twinM = { at: 0, files: new Set() }; } // for tests/ownerfree_twin.test.mjs
+/** path -> the branch holding the newest fresh owner copy of it */
+async function twinFiles() {
+  if (Date.now() - twinM.at < TWIN_KEEP) return twinM.by;
+  const per = {}, by = new Map(), when = new Map();
+  const got = await Promise.all(TWINS.map((t) => readManifest(t)));
+  TWINS.forEach((t, i) => {
+    per[t.branch] = got[i];
+    for (const f of got[i].files) if (!when.has(f) || got[i].built > when.get(f)) { when.set(f, got[i].built); by.set(f, t.branch); }
+  });
+  twinM = { at: Date.now(), by, per };
+  return by;
+}
+export function _resetTwins() { twinM = { at: 0, by: new Map(), per: {} }; } // for tests/ownerfree_twin.test.mjs
 
 const ORIGIN = (Netlify.env.get("OSAP_DATA_ORIGIN") || "https://01shane89-jpg.github.io/AXIOM-APSAP").replace(/\/+$/, "");
 let keyP = null;
-const tierKey = () => (keyP = keyP || loadTierKey(Netlify.env.get("OSAP_TIER_KEY"), Netlify.env.get("OSAP_TIER_PUB")).catch(() => null));
+const tierKey = () => (keyP = keyP || loadTierKey(Netlify.env.get("OSAP_TIER_KEY")).catch(() => null));
 // owner-only data (tools/locked.mjs), sealed for the owner key, whose private half is OSAP_OWNER_KEY
 let ownerKeyP = null;
 const ownerKey = () => (ownerKeyP = ownerKeyP || loadTierKey(Netlify.env.get("OSAP_OWNER_KEY")).catch(() => null));
@@ -51,9 +80,12 @@ async function tierOf(req, fresh) {
 }
 const TYPES = { js: "text/javascript; charset=utf-8", json: "application/json; charset=utf-8", geojson: "application/geo+json", csv: "text/csv; charset=utf-8" };
 
-export default async (req) => {
+export default async (req, context) => {
   const url = new URL(req.url), rel = decodeURIComponent(url.pathname).replace(/^\/+/, "");
   if (rel.split("/").includes("..")) return new Response("bad path", { status: 400 });
+  // places under U.S. embargo (tools/embargo.mjs): refused before sign-in is checked, whatever the account
+  const banned = embargoed(context && context.geo);
+  if (banned) return embargoResponse(banned, "data");
   const need = tierOfPath(rel);
   if (!need) return;
   let who = await tierOf(req);
@@ -62,14 +94,18 @@ export default async (req) => {
   const ownerOnly = lockedData(rel);
   if (ownerOnly && !who.owner) return new Response("not found", { status: 404, headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" } });
   if (!who.signedIn) {
+    // the public fingerprint of the key this gate holds ("none" when it has none), so a check from outside can tell that the key here is
+    // the one the files are sealed for (tools/tier-key.json) before any file is sealed. It opens nothing. The value is read when a deploy starts, so a changed key shows after the next deploy.
+    const tk = await tierKey();
     return new Response("/* osap-locked: sign in to use OSAP */\n", {
       status: 401,
-      headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store", "x-osap-tier-needed": need },
+      headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store", "x-osap-tier-needed": need, "x-osap-tier-key": tk ? tk.fp : "none" },
     });
   }
   // the owner's own unsold account: the full copy of a file the paid version strips (free sources on the owner's account)
-  if (who.owner && !ownerOnly && (await twinFiles()).has(rel)) {
-    const tw = await fetch(RAW + TWIN_BRANCH + "/" + rel.split("/").map(encodeURIComponent).join("/"), { cache: "no-store" }).catch(() => null);
+  const twinFrom = who.owner && !ownerOnly ? (await twinFiles()).get(rel) : null;
+  if (twinFrom) {
+    const tw = await fetch(RAW + twinFrom + "/" + rel.split("/").map(encodeURIComponent).join("/"), { cache: "no-store" }).catch(() => null);
     const plain = tw && tw.ok ? await openForTier(await tw.text(), await ownerKey()).catch(() => null) : null;
     const ext = (rel.match(/\.([a-z0-9]+)$/i) || [])[1] || "";
     if (plain) return new Response(plain, { headers: { "content-type": TYPES[ext.toLowerCase()] || "application/octet-stream", "cache-control": "private, no-store", "x-osap-owner-twin": "1", "x-osap-tier": who.tier } });
@@ -82,6 +118,14 @@ export default async (req) => {
       headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store", "x-osap-tier-needed": need, "x-osap-tier": who.tier },
     });
   }
+  const ent = !ownerOnly && ENTITIES.exec(rel);
+  if (ent) {
+    const headers = { "content-type": TYPES.json, "cache-control": "private, no-store", "x-osap-tier": who.tier };
+    const r = await fetch(RAW + "live-entities/" + ent[1] + ".json").catch(() => null);
+    if (!r || !r.ok) return new Response(r && r.status === 404 ? "not found" : "upstream error", { status: r && r.status === 404 ? 404 : 502, headers });
+    const plain = await openForTier(await r.text(), await ownerKey()).catch(() => null);
+    return plain ? new Response(plain, { headers }) : new Response("cannot open", { status: 500, headers });
+  }
   const up = await fetch(ORIGIN + "/" + rel.split("/").map(encodeURIComponent).join("/") + url.search, { headers: { accept: req.headers.get("accept") || "*/*" } });
   const ext = (rel.match(/\.([a-z0-9]+)$/i) || [])[1] || "";
   const headers = { "content-type": up.headers.get("content-type") || TYPES[ext.toLowerCase()] || "application/octet-stream", "cache-control": ownerOnly ? "private, no-store" : "private, no-cache", "x-osap-tier": who.tier };
@@ -91,7 +135,9 @@ export default async (req) => {
   if (head.startsWith("/*osap-sealed:v1 ")) {
     const plain = await openForTier(new TextDecoder().decode(buf), await (ownerOnly ? ownerKey() : tierKey())).catch(() => null);
     if (plain) return new Response(plain, { headers });
-    if (ownerOnly) return new Response("cannot open", { status: 500, headers });
+    // sealed for a key this gate lacks: an error the page can show, not a file that runs nothing and reads as an empty data set.
+    // Hidden areas' files (sealed for the owner's devices, opened by the service worker) still pass as they are
+    if (ownerOnly || TIER_SEALED.some((r) => r.test(rel))) return new Response("cannot open", { status: 500, headers: { ...headers, "cache-control": "no-store" } });
   }
   return new Response(buf, { headers });
 };

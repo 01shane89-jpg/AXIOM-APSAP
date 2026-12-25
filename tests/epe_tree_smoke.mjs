@@ -1,4 +1,4 @@
-// Headless check of the evacuation plan's items as a folder tree (assets/osap-epe.js; Shane 19 Nov 2026: "I want the items to be
+// Headless check of the evacuation plan's items as a folder tree (assets/osap-epe.js; owner 19 Nov 2026: "I want the items to be
 // organized by folder ... turn them on or off by groups or individually" and "I need to be able to turn the labels on or off
 // too"): a folder per kind with a show and a label switch, items with their own show and label switches, a master Labels
 // switch, the analyst's own folders that take control measures, points and signals; kept with the plan; KMZ carries all.
@@ -50,7 +50,7 @@ let state;
   if (!s.plan) { await p.click('#epe .epekept [data-ep-open="' + OLD.id + '"]'); s = await st(p); }
   const ids = await p.evaluate(() => { const E = window.OSAP_EPE; return [E.addCm("pl", [[14.55, 100.6], [14.55, 100.9]], "PL BLUE").id, E.addCm("pt", [[14.7, 100.8]], "Rally Bravo").id, E.addCm("pt", [[14.72, 100.7]], "Water point").id, E.addCm("gtas", [[14.75, 100.75]], "Signal 1").id]; });
   await p.waitForTimeout(200);
-  /* Shane 19 Nov: "i dont see an option to turn off the lables...or to put things into folders": both sit at the top of the panel */
+  /* owner 19 Nov: "i dont see an option to turn off the lables...or to put things into folders": both sit at the top of the panel */
   ok(await p.evaluate(() => { const q = document.querySelector("#epe .epequick"), o = document.querySelector("#epe .eposec"); return !!q && !!q.querySelector("[data-ep-lblall]") && !!(q.compareDocumentPosition(o) & 4) && q.getBoundingClientRect().top < 300; }), "a Labels switch and a Folders button sit at the top of the panel, above Origin");
   ok(await p.evaluate(() => !document.querySelector("#epe details.epeshow").open), "the folder tree starts folded");
   await p.click('#epe .epequick [data-ep="folders"]');

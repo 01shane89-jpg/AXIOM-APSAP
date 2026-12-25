@@ -59,6 +59,12 @@ const REF_PLACES = {
   // went unflagged because the place was not on this list)
   "ras al khafji": [28.42, 48.50], "al khafji": [28.42, 48.50], "khafji": [28.42, 48.50], "al basrah": [30.50, 47.81], "basra": [30.50, 47.81],
   "umm qasr": [30.03, 47.95], "kuwait": [29.37, 47.98], "jubail": [27.01, 49.66], "ras laffan": [25.91, 51.58], "kharg": [29.25, 50.31],
+  // SITREP gap 24 Dec 2026: UKMTO 259, "32NM southeast of Al Faw", was listed at 21.15N 48.93E, in the Saudi desert, and went unflagged;
+  // Jizan (UKMTO 260) and the other ports named in the week's reports were missing too
+  "al faw": [29.97, 48.47], "faw": [29.97, 48.47], "jizan": [16.89, 42.54], "jazan": [16.89, 42.54], "jeddah": [21.48, 39.17], "yanbu": [24.09, 38.05],
+  "bushehr": [28.97, 50.83], "doha": [25.29, 51.55], "abu dhabi": [24.52, 54.38],
+  // other spellings UKMTO uses for places already listed
+  "al mukalla": [14.53, 49.13], "al mukha": [13.32, 43.25], "al hudaydah": [14.80, 42.95], "khawr fakkan": [25.34, 56.36], "al jubayl": [27.01, 49.66], "al khasab": [26.18, 56.25],
 };
 const BEARING = { north: 0, northnortheast: 22.5, northeast: 45, eastnortheast: 67.5, east: 90, eastsoutheast: 112.5, southeast: 135, southsoutheast: 157.5,
   south: 180, southsouthwest: 202.5, southwest: 225, westsouthwest: 247.5, west: 270, westnorthwest: 292.5, northwest: 315, northnorthwest: 337.5 };
@@ -66,7 +72,7 @@ const nmBetween = (a, b, c, d) => { const r = Math.PI / 180, x = (d - b) * r * M
 export function posCheck(text, lat, lon) {
   const m = String(text || "").match(/(\d+(?:\.\d+)?)\s*NM\s+((?:north|south|east|west)(?:[\s-]?(?:north|south|east|west)){0,2})\s+(?:of|off(?:\s+the\s+coast\s+of)?)\s+([A-Z][A-Za-z' -]{2,30}?)(?=[,.;]|\s+(?:within|in|off|and|at)\b|$)/i);
   if (!m) return null;
-  const place = m[3].trim().toLowerCase().replace(/^the\s+/, ""), at = REF_PLACES[place], brg = BEARING[m[2].toLowerCase().replace(/[\s-]/g, "")];
+  const place = m[3].trim().toLowerCase().replace(/^the\s+/, "").replace(/-/g, " "), at = REF_PLACES[place], brg = BEARING[m[2].toLowerCase().replace(/[\s-]/g, "")];
   if (!at || brg === undefined || !isFinite(+lat) || !isFinite(+lon)) return null;
   const nm = +m[1], r = Math.PI / 180, tlat = at[0] + (nm / 60) * Math.cos(brg * r), tlon = at[1] + (nm / 60) * Math.sin(brg * r) / Math.cos(at[0] * r);
   const off = nmBetween(+lat, +lon, tlat, tlon);

@@ -3,14 +3,15 @@
       or Today calls window.OSAP_BOOT.done(), so the map never flashes up first. OSAP_BOOT.show(cc, label, name) puts the cover
       back just before the page reloads for another country. The cover also goes by itself after 15 seconds. If the page ships
       its own #osap-boot, that one is used and this cover is not added.
-   2. The start screen: every fresh open of the app lands on the map, with a small offer of Today (Shane 2026-12-07, "open to the
-      map and have a popup on opening that will take them to the today page"; assets/osap-today.js), or on the Today home screen
-      when the person chose Today as the start screen (Today's footer, localStorage "osap-home"), not on the tab that
+   2. The start screen: every fresh open of the app lands on the Today home screen (owner 2026-12-19, "have Axiom open to the
+      today page- but make sure the go to map button is very visible"; assets/osap-today.js), unless the person chose Map as the
+      start screen (Today's footer, localStorage "osap-home"). From 2026-12-07 to 2026-12-19 it opened on the map with a small
+      offer of Today; that offer is gone. Not on the tab that
       was open last time. A fresh open is a new tab or app launch (this tab's sessionStorage has no "osap-today" yet). A link
       that names a country keeps that country; a plain open uses the person's choice: the last country viewed on this device
       (localStorage "osap-last-cc") when it is one of My countries or none are pinned, else the first of My countries
       ("osap-mycc", assets/osap-mycountries.js); with nothing chosen it starts on World ("ww", the whole map,
-      every country's most-covered stories and the global feeds; Shane 2026-11-15, on every device since 2026-11-29). The tab part of the address is dropped. When the user chose "Map" as the start screen, Today does not open but the
+      every country's most-covered stories and the global feeds; owner 2026-11-15, on every device since 2026-11-29). The tab part of the address is dropped. When the user chose "Map" as the start screen, Today does not open but the
       country is picked the same way and the tab is kept.
    Neither applies to alert links (?wopen=) or the hidden scan frames (?watchscan=). */
 (function () {
@@ -31,9 +32,16 @@
   }, true);
   if (/[?&](watchscan|wopen)=/.test(location.search)) return;
   function ls(k) { try { return JSON.parse(localStorage.getItem(k) || "null"); } catch (e) { return null; } }
+  /* Map chosen as the start screen keeps Today closed. Today's footer stores it as JSON ("\"map\""); a bare map (as many headless
+     checks seed it) also keeps Today closed, but only the JSON choice keeps the link's tab below, as before 2026-12-19 */
+  function homeMap() { var v = null; try { v = localStorage.getItem("osap-home"); } catch (e) {} return v === "map" || v === '"map"'; }
   cover();
   var was = null;
-  try { was = sessionStorage.getItem("osap-today"); if (was == null) { sessionStorage.setItem("osap-today", ls("osap-home") === "today" ? "1" : "0"); sessionStorage.setItem("osap-offer", "1"); } } catch (e) { return; }
+  try { was = sessionStorage.getItem("osap-today"); if (was == null) { sessionStorage.setItem("osap-today", homeMap() ? "0" : "1"); } } catch (e) { return; }
+  /* opening on Today: the loading cover stays up until Today is drawn (assets/osap-today.js lets it go), so it fades straight
+     into Today instead of showing the bare map for a moment and then Today popping over it (owner 2026-11-05: "it flashes in
+     and out for a sec") */
+  try { if (sessionStorage.getItem("osap-today") === "1" && window.OSAP_BOOT && window.OSAP_BOOT.hold) window.OSAP_BOOT_TODAY = window.OSAP_BOOT.hold(); } catch (e) {}
   /* 3. "Use my location" (assets/osap-locate.js): when it is on, a fresh open with no country in the link starts on the
         person's own country (and US state), remembered as codes only in localStorage "osap-loc"; osap-locate.js then checks
         the live position once ("osap-loc-go") and moves the app if they have crossed a border since. */
@@ -42,10 +50,10 @@
   if (mine) try { sessionStorage.setItem("osap-loc-go", "1"); } catch (e) {}
   /* the country a fresh open starts on. The page reads a country only from "cc/tab". A link that names a country wins; then
      "Use my location"; then the person's choice: the last country viewed when it is one of My countries, or when none are
-     pinned; otherwise the first of My countries (Shane 2026-11-23 "even with countries set their account still defaults to
+     pinned; otherwise the first of My countries (owner 2026-11-23 "even with countries set their account still defaults to
      Thailand"; "osap-last-cc" is saved on every open, so an open that once fell back to Thailand used to keep them there).
      Nothing chosen is World, on every device, from both start screens (Today and Map), and for an old bare "#tab" link
-     (Shane 2026-11-29 "the opening OSAP on Thailand thing still not fixed": until then a device that had saved any setting
+     (owner 2026-11-29 "the opening OSAP on Thailand thing still not fixed": until then a device that had saved any setting
      but no country, and every Map start screen with no country, still opened on Thailand and then kept it as the last
      country; tests/home_country_smoke.mjs) */
   function startCc() {
@@ -55,7 +63,7 @@
     if (h0.length === 1 && /^[a-z]{2}$/.test(h0[0])) return h0[0];
     last = typeof last === "string" && CCRE.test(last) ? last : "";
     var pins = my && Array.isArray(my.pins) ? my.pins.filter(function (c) { return typeof c === "string" && CCRE.test(c); }) : [];
-    /* once per device (Shane 2026-11-26 and 2026-11-29): a saved last country of Thailand with no My countries is what the old
+    /* once per device (owner 2026-11-26 and 2026-11-29): a saved last country of Thailand with no My countries is what the old
        Thailand default saved (every open before 2026-11-15, and until 2026-11-29 any device with settings but no country), so
        it is not taken as a choice: it becomes World, once. Anyone who then picks Thailand keeps it from the next open on.
        Only where a last country is saved, so a new device stays free of OSAP keys for the first-run setup in
@@ -137,9 +145,8 @@
     var st = document.createElement("style");
     st.textContent = "#osap-boot{position:fixed;inset:0;z-index:300000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#000;color:#9fb3c8;font:13px/1.4 system-ui,-apple-system,sans-serif;transition:opacity .25s}" +
       "#osap-boot.gone{opacity:0;pointer-events:none}" +
-      "#osap-boot img{width:min(46vw,220px);height:auto;animation:osap-rev 2.4s linear infinite}" +
-      "@keyframes osap-rev{from{transform:perspective(800px) rotateY(0)}to{transform:perspective(800px) rotateY(360deg)}}" +
-      "@media (prefers-reduced-motion:reduce){#osap-boot img{animation:none}}";
+      /* the logo stands still (owner 2026-12-18: the spin hesitated and looked cheap) */
+      "#osap-boot img{width:min(46vw,220px);height:auto}";
     document.documentElement.appendChild(st);
     var d = document.createElement("div"), t = null;
     d.id = "osap-boot"; d.setAttribute("role", "status"); d.setAttribute("aria-label", "Loading AXIOM OSAP");

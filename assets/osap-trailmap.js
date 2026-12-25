@@ -1,4 +1,4 @@
-/* AXIOM OSAP · Claim trail on the map (Shane 2026-11-20, "Do all of that": the reporting trail played like a video). From Go
+/* AXIOM OSAP · Claim trail on the map (owner 2026-11-20, "Do all of that": the reporting trail played like a video). From Go
    deeper (assets/osap-threads.js), "Play on the map" plays one story's reporting trail on the map over time: the first report
    OSAP holds lights up first, then every outlet that carried the story lights up at the moment it published, with a thin line
    from the first report, so the analyst watches the story spread across outlets and countries. A slider scrubs to any moment;
@@ -139,7 +139,7 @@
     var Q = W.OSAP_THREADSQ, t = Q && Q.find(cc, id), f = Q && Q.get(cc);
     if (!t) return Promise.resolve(false);
     if (Q.isOpen && Q.isOpen()) Q.close();
-    /* Go deeper is usually opened from Today: go to the map the way Today's own "Open map" does */
+    /* Go deeper is usually opened from Today: go to the map the way Today's own "Go to map" does */
     if (W.OSAP_TODAY && W.OSAP_TODAY.isOpen()) { var om = D.querySelector("#today .tdmap"); if (om) om.click(); else W.OSAP_TODAY.hide(); }
     S.cc = cc; S.id = id; S.err = ""; S.m = null; pause(); lay.clearLayers(); S.drawn = 0;
     ensure(); el.hidden = false; fitBox(); el.innerHTML = '<p class="mut">Loading the map places…</p>';

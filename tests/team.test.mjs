@@ -55,7 +55,7 @@ ok(T.decode(T.encode(mat, "e", "a\u0000b\nc" + "z".repeat(80))).name === "a b c"
 // ---------- call signs ----------
 ok(T.cleanCall("  Raven 2 ") === "Raven 2", "call sign trimmed");
 ok(T.cleanCall("x".repeat(40)).length === 24, "call sign at most 24 characters");
-ok(T.cleanCall("shane@example.com") === "" && T.cleanCall("a@b") === "", "an email address is never taken as a call sign");
+ok(T.cleanCall("owner@example.com") === "" && T.cleanCall("a@b") === "", "an email address is never taken as a call sign");
 ok(T.cleanCall("A\u0007B") === "A B", "control characters are removed");
 
 // ---------- keys, sealing, signing: a viewer cannot publish ----------

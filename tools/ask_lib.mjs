@@ -1,4 +1,4 @@
-// "Ask about this country" (Shane 2026-11-18 chose Claude Haiku 5.5 behind his own Anthropic key): the rules of the answer.
+// "Ask about this country" (owner 2026-11-18 chose Claude Haiku 5.5 behind his own Anthropic key): the rules of the answer.
 // netlify/functions/osap-ask.mjs runs it; assets/osap-ask.js is the box on Today. The rules here, so they can be tested:
 //   - the question: 3 to 300 characters of plain text; nothing else of the user's is sent;
 //   - the sources: only the open country's own daily summary sources (data/live/daily/<cc>.js, the newest day, at most 30

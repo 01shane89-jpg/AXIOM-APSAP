@@ -468,8 +468,11 @@
   var box = document.createElement("div");
   box.id = "wk"; box.hidden = true; box.setAttribute("role", "dialog"); box.setAttribute("aria-modal", "true"); box.setAttribute("aria-labelledby", "wk-h");
   var TABS = [["new", "What's new"], ["trends", "Trends"], ["mine", "My work"], ["export", "Export"]];
+  function workOk() { return !(window.OSAP_TIER && window.OSAP_TIER.tool) || window.OSAP_TIER.tool("mine"); }
   function openWk(tab) {
     /* My work (saved reports) and My places live in the side panel on the left of the map now */
+    /* My work and its Export tab are Full (tools/tiers.mjs TOOLS mine), whichever door opens them; What's new and Trends are not */
+    if ((tab === "mine" || tab === "export") && !workOk()) return;
     if (tab === "mine") { if (WK.open) closeWk(); dockOpen("mine"); return; }
     if (WK.tab === "mine") WK.tab = "new";
     WK.open = true; WK.tab = tab || WK.tab; box.hidden = false; renderTab();
@@ -554,6 +557,7 @@
           '<button type="button" class="refresh" data-wk-tog="reviewed" data-k="' + esc(it.k) + '" aria-pressed="' + !!it.reviewed + '">' + (it.reviewed ? "✓ Reviewed" : "Mark reviewed") + "</button>" +
           '<button type="button" class="refresh" data-wk-del="' + esc(it.k) + '">Remove</button></div></div>';
       }).join("") + "</div>" : '<p class="obs">Nothing here yet. Open any report and use ☆ Save, Mark reviewed, Add note or Grade.</p>') +
+      (window.OSAP_FOLLOW ? '<h3>Source documents</h3><p class="obs">Every document you read behind a report, with its passage and your note, in one place.</p><p class="wkbtns"><button type="button" class="refresh" data-wk-act="sources">Source documents</button></p>' : "") +
       srcDefaultsHtml() +
       (window.OSAP_SEENIT && window.OSAP_SEENIT.open ? '<h3>Seen it before?</h3><p class="obs">See if a photo already ran in the news OSAP has read, and when. Checked on this device.</p><p class="wkbtns"><button type="button" class="refresh" data-wk-act="seenit">Check a photo</button></p>' : "") +
       (window.OSAP_PHOTOCHECK && window.OSAP_PHOTOCHECK.open ? '<h3>Check a photo or video</h3><p class="obs">Read its metadata, check the sun and shadows, step through video frames and search for copies, all on this device.</p><p class="wkbtns"><button type="button" class="refresh" data-wk-act="photo">Check a photo</button></p>' : "") +
@@ -604,13 +608,13 @@
     if (!b) return;
     if (b.classList.contains("x")) { closeWk(); return; }
     var a;
-    if ((a = b.getAttribute("data-wk-tab"))) { if (a === "mine") openWk("mine"); else { WK.tab = a; renderTab(); } }
+    if ((a = b.getAttribute("data-wk-tab"))) { if (a === "mine" || a === "export") openWk(a); else { WK.tab = a; renderTab(); } }
     else if ((a = b.getAttribute("data-wk-open"))) openRecordKey(a);
     else if ((a = b.getAttribute("data-wk-unit"))) { WK.unit = a; renderTab(); }
     else if ((a = b.getAttribute("data-wk-f"))) { WK.savedF = a; renderTab(); }
     else if ((a = b.getAttribute("data-wk-scope"))) { WK.scope = a; renderTab(); }
     else if ((a = b.getAttribute("data-wk-exp"))) { if (a === "sitrep") { var sc = WK.scope || "tab", ua = WK.useArea !== false && !!area(); closeWk(); sitrep(sc, ua); } else exportAs(a, WK.scope || "tab", WK.useArea !== false && !!area()); }
-    else if ((a = b.getAttribute("data-wk-act"))) { if (a === "seen") markAllSeen(); else if (a === "notes-out") exportNotes(); else if (a === "photo" && window.OSAP_PHOTOCHECK) { closeWk(); window.OSAP_PHOTOCHECK.open(); } else if (a === "seenit" && window.OSAP_SEENIT) { closeWk(); window.OSAP_SEENIT.open(); } }
+    else if ((a = b.getAttribute("data-wk-act"))) { if (a === "seen") markAllSeen(); else if (a === "sources" && window.OSAP_FOLLOW) { closeWk(); window.OSAP_FOLLOW.library(); } else if (a === "notes-out") exportNotes(); else if (a === "photo" && window.OSAP_PHOTOCHECK) { closeWk(); window.OSAP_PHOTOCHECK.open(); } else if (a === "seenit" && window.OSAP_SEENIT) { closeWk(); window.OSAP_SEENIT.open(); } }
     else if ((a = b.getAttribute("data-wk-tog"))) {
       var k = b.getAttribute("data-k"), it = WORK.items[k]; if (!it) return;
       var r = recByKey(k);
@@ -635,7 +639,7 @@
   document.addEventListener("keydown", function (e) { if (e.key === "Escape" && WK.open) closeWk(); });
 
   /* ---------- My work side panel ----------
-     (Shane 2026-11-01: "I want My places to be combined with My work and I want it to open to the left of the map. Make it a
+     (owner 2026-11-01: "I want My places to be combined with My work and I want it to open to the left of the map. Make it a
      drop down.") One panel that drops down on the left edge of the map, with two drop-down sections:
        - My places: the folder tree of assets/osap-places.js (#plc, moved in here whole, so folders, tick boxes, Show all /
          Hide all, Move, Go to and Save to folder all work as before);
@@ -739,7 +743,7 @@
     e.stopPropagation(); dockClose();
   });
 
-  /* ---------- Save to folder: a report saved and filed in one of the analyst's folders (assets/osap-places.js, Shane 13 Dec 2026:
+  /* ---------- Save to folder: a report saved and filed in one of the analyst's folders (assets/osap-places.js, owner 13 Dec 2026:
      "how do we save a report to add it to the file tree on the left?"). Choosing a folder here, or dropping a report card on a
      folder, saves the report (as Save does) and files it there; nothing else changes. ---------- */
   function folders() { var P = window.OSAP_PLACES; try { return P && P.state ? P.state().folders : []; } catch (e) { return []; } }
@@ -805,6 +809,7 @@
       var p = b.getAttribute("data-p"), cur = WORK.items[k] || {};
       if (p === "note") { var an = d.querySelector(".wkanl"); an.hidden = false; an.querySelector("textarea").focus(); return; }
       if (p === "report" && window.OSAP_RB) {
+        if (window.OSAP_TIER && window.OSAP_TIER.tool && !window.OSAP_TIER.tool("rbuild")) return;
         b.disabled = true;
         window.OSAP_RB.sendRecord(rr).then(function (res) {
           b.disabled = false;

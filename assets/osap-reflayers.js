@@ -1,4 +1,4 @@
-/* AXIOM OSAP · Land, sea and night lights: reference overlays from official, keyless publishers (Shane 2026-11-18: "Can we
+/* AXIOM OSAP · Land, sea and night lights: reference overlays from official, keyless publishers (owner 2026-11-18: "Can we
    expand out map overlays/base maps?"). Map overlays, own section "Land, sea and night lights" (#ml-ref, after Satellite
    imagery in index.html ML_ORDER). Display layers only: nothing here is a record, a finding or evidence.
    - Night lights by date: NASA Black Marble daily night lights from VIIRS on NOAA-20 (GIBS layer

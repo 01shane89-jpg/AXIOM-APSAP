@@ -96,7 +96,7 @@ ok(CH.chambers.every(c => c.src.length && c.src.every(k => CH.sources[k] && /^ht
 ok(CH.chambers.every(c => BASES.includes(c.basis) && (c.tel || []).every(t => t.n && /^\+?\d{4,15}$/.test(t.dial))), "chamber list: every basis is known and every phone has a dialable form");
 ok(new Set(CH.chambers.map(c => c.id)).size === CH.chambers.length, "chamber list: ids are unique");
 const bph = CH.chambers.find(c => c.id === "th-bph");
-ok(bph && /Bangkok Hospital Pattaya/.test(bph.name) && bph.tel[0].dial === "+6638259986" && CH.sources[bph.src[0]].url === "https://www.bangkokhospital.com/en/pattaya/center-clinic/other/hyperbaric-oxygen-therapy-bph/overview", "chamber list: Bangkok Hospital Pattaya is listed with its own page and phone (Shane 2026-11-21)");
+ok(bph && /Bangkok Hospital Pattaya/.test(bph.name) && bph.tel[0].dial === "+6638259986" && CH.sources[bph.src[0]].url === "https://www.bangkokhospital.com/en/pattaya/center-clinic/other/hyperbaric-oxygen-therapy-bph/overview", "chamber list: Bangkok Hospital Pattaya is listed with its own page and phone (owner 2026-11-21)");
 
 console.log(fails ? fails + " FAILED" : "all passed");
 process.exit(fails ? 1 : 0);

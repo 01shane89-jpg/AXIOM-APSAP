@@ -1,4 +1,4 @@
-/* AXIOM OSAP · Bills in Congress (Shane 2026-11-27, "So now OSAP can track all the bills going through congress?" ... "Yes add
+/* AXIOM OSAP · Bills in Congress (owner 2026-11-27, "So now OSAP can track all the bills going through congress?" ... "Yes add
    it"). Every bill and resolution of the current U.S. Congress, found by number, name or initials, with the steps it has taken.
    Data: the Library of Congress bill status files on govinfo (U.S. Government work, keyless), read every two hours by
    tools/refresh_congress.mjs into data/live/congress/<congress>/:
@@ -97,7 +97,7 @@
     if (/conres$/.test(type)) return [["Introduced", true], ["Committee", r >= 1], ["Passed the " + H, mine], ["Passed the " + O, other]];
     return [["Introduced", true], ["Committee", r >= 1], ["Passed the " + H, mine], ["Passed the " + O, other], ["To the President", r >= 5], ["Law", stage === "law"]];
   }
-  /* ---------- the money trail (Shane 2026-11-28, "Also have a trail of beneficiaries from such a bill") ----------
+  /* ---------- the money trail (owner 2026-11-28, "Also have a trail of beneficiaries from such a bill") ----------
      Linked public records only, never cause: lobbying reports that name the bill (data/live/congress/<congress>/lobby.json,
      tools/refresh_billlobby.mjs) and committee money to its sponsor and cosponsors this cycle (data/live/congress/money.json,
      tools/refresh_billmoney.mjs). Organizations only: no lobbyist and no individual donor is ever named. Every member is shown

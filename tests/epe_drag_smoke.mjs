@@ -1,4 +1,4 @@
-// Headless check of editing an evacuation plan by dragging on the map (assets/osap-epe.js; Shane 19 Nov 2026: "I would like to
+// Headless check of editing an evacuation plan by dragging on the map (assets/osap-epe.js; owner 19 Nov 2026: "I would like to
 // be able to edit items on the map by draging them"): a phase line's and an area's points show round handles after Move
 // points (or a tap on the shape), dragging one with a mouse or a finger moves that point, the shape follows, the grid is
 // said, and it is kept; Done hides the handles; a node on a route drags to a new place, is kept, and the legs either side are

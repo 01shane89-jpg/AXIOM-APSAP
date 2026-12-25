@@ -1,4 +1,4 @@
-// Conflict tabs and the layers a person switches on stack (Shane 15 Dec 2026: the Russia-Ukraine war and the radar emitter layer
+// Conflict tabs and the layers a person switches on stack (owner 15 Dec 2026: the Russia-Ukraine war and the radar emitter layer
 // could not be on the map together). While a conflict tab is open assets/osap-conflicts.js hides every map pane that is not in
 // CF_SHOW_PANES. A pane missing from that list makes its layer vanish on every conflict tab while its switch still says on, so
 // every map pane the app creates must be named either there or below in CF_HIDE_PANES (the page's own marks for the tab it holds

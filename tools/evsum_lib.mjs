@@ -144,3 +144,18 @@ export function termsRegex(terms) {
   // a hyphen inside a name is optional ("Deir ez-Zor" = "Deir Ezzor")
   return new RegExp("\\b(" + terms.map((t) => t.split(/\s+/).map((w) => esc(w).replace(/-/g, "[\\s-]?")).join("[\\s-]+")).join("|") + ")\\b", "i");
 }
+/** which reports name each flashpoint, newest first: [{ f, fi, hits: [report], found: [word] }], only flashpoints with a report */
+export function flashpointMentions(fps, reports) {
+  return (fps || []).map((f, fi) => {
+    const re = termsRegex(flashpointTerms(f.name)); if (!re) return { f, fi, hits: [], found: [] };
+    const all = new RegExp(re.source, "gi"), text = (r) => r.title + " " + (r.text || "");
+    const hits = (reports || []).filter((r) => re.test(text(r))).sort((a, b) => String(b.ts).localeCompare(String(a.ts)));
+    return { f, fi, hits, found: [...new Set(hits.flatMap((r) => (text(r).match(all) || []).map((w) => w.toLowerCase())))] };
+  }).filter((x) => x.hits.length);
+}
+/** the line under a flashpoint: the count, the newest report's day, and what the hand-written notes last recorded, told apart */
+export function mentionLine({ f, hits, found }, days) {
+  const one = hits.length === 1, day = String(hits[0].ts || "").slice(0, 10);
+  return `${hits.length} report${one ? "" : "s"} in the past ${days} days mention${one ? "s" : ""} ${found.slice(0, 4).map((w) => "\u201c" + w + "\u201d").join(", ")}` +
+    (/^\d{4}-\d\d-\d\d$/.test(day) ? (one ? ", on " : ", the newest on ") + day : "") + `. Curated level: ${f.level}` + (f.last_reported ? `; the curated notes' latest incident is ${f.last_reported}` : "") + ".";
+}

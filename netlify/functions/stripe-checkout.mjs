@@ -3,13 +3,19 @@
 // difference charged now), and a move down goes to the customer portal (tools/stripe.mjs planChange).
 // The signed-in user's Identity id rides on the subscription, so
 // the webhook (netlify/functions/stripe-webhook.mjs) knows whose plan to switch on. Card details never reach OSAP.
-import { stripeEnv, sessionBody, form, MANAGED_API_VERSION, livePersonal, planChange, searchQuery, upgradeBody } from "../../tools/stripe.mjs";
+import { stripeEnv, sessionBody, checkoutPrice, form, MANAGED_API_VERSION, livePersonal, planChange, searchQuery, upgradeBody } from "../../tools/stripe.mjs";
 import { termsAccepted } from "../../tools/terms.mjs";
+import { embargoed, embargoResponse } from "../../tools/embargo.mjs";
 
-export default async (req) => {
+export default async (req, context) => {
   if (req.method !== "POST") return new Response("method not allowed", { status: 405 });
+  // places under U.S. embargo (tools/embargo.mjs): no checkout opened
+  const banned = embargoed(context && context.geo);
+  if (banned) return embargoResponse(banned, "json");
   const env = stripeEnv((k) => Netlify.env.get(k));
   if (!env.ok) return Response.json({ error: "Payments are not switched on yet. Nobody was charged." }, { status: 503 });
+  // STRIPE_CHECKOUT=off (tools/stripe.mjs stripeEnv): no new plan and no move up, refused before Stripe is called
+  if (!env.selling) return Response.json({ error: PAUSED, paused: true }, { status: 503 });
   const auth = req.headers.get("authorization");
   if (!auth || !/^Bearer\s+\S+$/.test(auth)) return Response.json({ error: "Sign in first." }, { status: 401 });
   const r = await fetch(new URL("/.netlify/identity/user", req.url), { headers: { authorization: auth } }).catch(() => null);
@@ -51,11 +57,14 @@ export default async (req) => {
     return Response.json({ changed: true, tier: t }, { headers: { "cache-control": "no-store" } });
   }
 
+  // monthly unless the person chose yearly; a yearly ask with no yearly price set up is refused, never billed monthly instead
+  const price = checkoutPrice(env.all, t, b.period === "year" ? "year" : "month");
+  if (!price) return Response.json({ error: "Yearly billing for " + NAME[t] + " is not open yet. Nobody was charged; choose monthly instead." }, { status: 400 });
   const origin = new URL(req.url).origin;
   const res = await fetch("https://api.stripe.com/v1/checkout/sessions", {
     method: "POST",
     headers,
-    body: form(sessionBody({ price: env.prices[t], uid: u.id, email: u.email, origin, tax: env.tax, managed: env.managed, tos: env.tos })),
+    body: form(sessionBody({ price, uid: u.id, email: u.email, origin, tax: env.tax, managed: env.managed, tos: env.tos, src: b.src })),
   }).catch(() => null);
   const j = res ? await res.json().catch(() => ({})) : {};
   if (!res || !res.ok || !j.url) {
@@ -86,4 +95,5 @@ async function liveSubs(u, headers) {
   return out.filter(Boolean);
 }
 
+export const PAUSED = "Paid plans are not open right now. Nobody was charged, and a plan you already have carries on as before.";
 export const config = { path: "/api/stripe-checkout" };

@@ -1,4 +1,4 @@
-// OWNER-ONLY standing radar watch (watch-v1, Shane 2 Dec 2026: "Begin collecting data on the border and on Ream naval base").
+// OWNER-ONLY standing radar watch (watch-v1, owner 2 Dec 2026: "Begin collecting data on the border and on Ream naval base").
 // Every Sentinel-1 scene over a watch area is kept in state.watch past the WINDOW_D days the rest of the layer keeps, so the
 // history keeps growing. Flags inside an area are grouped into spots (SPOT_KM). A spot raises one alert when it is flagged on
 // WATCH_DAYS different days, and another when crossing passes fix it (fix-v1). Possible emitters only: nothing here says what

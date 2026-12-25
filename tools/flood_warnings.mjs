@@ -1,5 +1,5 @@
 // Thailand flood tab's warnings list (data/thailand/flood-live-snapshot.js "warnings"), rebuilt every hourly run so it can never
-// sit on an old event again (Shane, 14 Nov 2026: the list still showed the 26 Sep bulletins while 12 gauges were over the bank).
+// sit on an old event again (owner, 14 Nov 2026: the list still showed the 26 Sep bulletins while 12 gauges were over the bank).
 // Two kinds of entry, each with its own source:
 //   official  Thai Meteorological Department warnings, as published through WMO's alert hub (data/live/warnings.js items.th,
 //             tools/refresh_warnings.mjs), issued in the last WARN_HOURS hours;
@@ -46,7 +46,7 @@ export function buildWarnings({ stations = [], rain = [], over = [], asof = "", 
 export const ageHours = (t, now = Date.now()) => (now - (Date.parse(String(t).slice(0, 16).replace(" ", "T") + "Z") - 7 * 36e5)) / 36e5;
 
 /** Past warnings are kept, not dropped, so a look back at the September 2026 flooding still finds them at their own dates
- *  (Shane, 14 Nov 2026): every bulletin or official warning that has left the current list moves to the archive, newest first,
+ *  (owner, 14 Nov 2026): every bulletin or official warning that has left the current list moves to the archive, newest first,
  *  at most ARCHIVE_MAX. Gauge entries are not archived: they are rebuilt every hour from readings, not issued by anyone. */
 export const ARCHIVE_MAX = 400;
 export function archiveOf(prevWarnings = [], prevArchive = [], current = []) {

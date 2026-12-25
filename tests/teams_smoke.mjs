@@ -141,7 +141,7 @@ ok(!/did not go through/.test(await dlg(A.p)), "the case invite went through as 
 // 4. the member joins and gets Full; the case invite is waiting for them
 const M = await open("tok-mem");
 ok((await M.p.evaluate(() => window.OSAP_TIER.tier())) === "free", "the member starts on Free");
-// the waiting invite opens by itself on sign-in, as a popup with Join team (Shane 2026-12-08)
+// the waiting invite opens by itself on sign-in, as a popup with Join team (owner 2026-12-08)
 ok(await until(M.p, /You are invited to a team.*Your team has added you to Bangkok desk.*nothing for you to pay/) && !!(await M.p.$('#tierdlg [data-tm="accept"]')), "on sign-in the waiting invite opens by itself, with Join team");
 await shot(M.p, "invite-popup");
 await M.p.setViewportSize({ width: 375, height: 760 }); await M.p.waitForTimeout(300); await shot(M.p, "invite-popup-phone");

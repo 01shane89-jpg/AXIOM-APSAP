@@ -93,8 +93,8 @@
     /* the Area menu's tools: picked through the Area button, so a shape is asked for first when one is needed */
     var ab = bar && bar.querySelector('[data-atk="area"]');
     if (ab && !ab.hidden) (W.OSAP_AREA_TOOLS || []).forEach(function (t) {
-      if (!t || !t.id || !t.label || t.id === "med") return;
-      out.push({ k: "area", grp: "Tools", id: t.id, name: t.id === "lz" ? "LZ finder (landing zones)" : t.label, sub: "Area menu", words: syn(t.id), el: ab, need: ab.getAttribute("data-tier-need") || tier("tool", "area") });
+      if (!t || !t.id || !t.label || t.id === "med" || (W.OSAP_TIER && W.OSAP_TIER.menuHidden && W.OSAP_TIER.menuHidden(t.id))) return;
+      out.push({ k: "area", grp: "Tools", id: t.id, name: t.id === "lz" ? "LZ finder (landing zones)" : t.label, sub: "Area menu", words: syn(t.id), el: ab, need: tier("tool", t.id) || ab.getAttribute("data-tier-need") || tier("tool", "area") });
     });
     if (W.OSAP_SKYQ && W.OSAP_TODAY && W.OSAP_TODAY.show) out.push({ k: "fn", grp: "Tools", id: "yoursky", name: "Your sky", sub: "The newest satellite picture around you and when the next one is due", words: syn("yoursky"), run: function () {
       W.OSAP_TODAY.show(); setTimeout(function () { var b = document.getElementById("td-sky"); if (b && b.scrollIntoView) b.scrollIntoView({ block: "start", behavior: "smooth" }); }, 200); } });
@@ -151,9 +151,10 @@
     /* installing OSAP as an app on this device (assets/osap-install.js) */
     if (W.OSAP_INSTALL && !W.OSAP_INSTALL.installed()) add("install", "Install OSAP as an app", "Its own icon and window, works offline", function () { W.OSAP_INSTALL.open(); });
     if (W.OSAP_GUIDE) add("guide", "User guide", "How to use OSAP, offline and printable", function () { W.OSAP_GUIDE.open(); });
-    if (W.OSAP_LOCK) add("lock", "Hidden areas", "Settings", function () { W.OSAP_LOCK.open(); });
+    if (W.OSAP_LOCK && W.OSAP_LOCK.list().length) add("lock", "Hidden areas", "Settings", function () { W.OSAP_LOCK.open(); });
     if (T && T.on && T.on()) add("plan", "Plan and sign-in", "Your plan, sign in or out", function () { T.open(); });
     if (W.OSAP_REVIEWS && W.OSAP_REVIEWS.on()) add("reviews", "Reviews", "Read reviews of OSAP, or leave one", function () { W.OSAP_REVIEWS.open(); });
+    if (W.OSAP_COMMISSION && W.OSAP_COMMISSION.on()) add("commission", "Commission a report", "Send your questions on one claim for review", function () { W.OSAP_COMMISSION.open(); });
     if (T && T.owner && T.owner()) add("users", "Users", "Accounts that use OSAP", function () { T.users(); });
     if (W.OSAP_I18N) {
       add("lang", "Language", "Menus and buttons", function () {

@@ -136,10 +136,12 @@ jobs:
           OSAP_LOCAL_LLM: http://127.0.0.1:8080
           OSAP_LOCAL_MODEL: ${{ steps.pick.outputs.file }} (${{ steps.pick.outputs.licence }}, on-runner)
           DAILY_FORCE: "1"
+          # opens the daily summaries once they are sealed (tools/seal_tier.mjs); unset, plain files read as before
+          OSAP_TIER_KEY: ${{ secrets.OSAP_TIER_KEY }}
           DAILY_ONLY: ${{ inputs.only }}
           DAILY_AI_PER_RUN: ${{ inputs.per_run || '45' }}
           DAILY_AI_BUDGET_MIN: "80"
-          # Claude Haiku 5.5 first when the owner's key is a repository secret (Shane 2026-11-23), up to $1.00 a UTC day across
+          # Claude Haiku 5.5 first when the owner's key is a repository secret (owner 2026-11-23), up to $1.00 a UTC day across
           # every run and shard (tools/refresh_daily.mjs); without the secret, or past the cap, the free providers as before
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           OSAP_AI_ORDER: anthropic,github,local
@@ -157,9 +159,11 @@ jobs:
           OSAP_LOCAL_LLM: http://127.0.0.1:8080
           OSAP_LOCAL_MODEL: ${{ steps.pick.outputs.file }} (${{ steps.pick.outputs.licence }}, on-runner)
           DAILY_CONTINUE: "1"
+          # opens the daily summaries once they are sealed (tools/seal_tier.mjs); unset, plain files read as before
+          OSAP_TIER_KEY: ${{ secrets.OSAP_TIER_KEY }}
           DAILY_AI_PER_RUN: ${{ inputs.per_run || '45' }}
           DAILY_AI_BUDGET_MIN: "15"
-          # Claude Haiku 5.5 first when the owner's key is a repository secret (Shane 2026-11-23), up to $1.00 a UTC day across
+          # Claude Haiku 5.5 first when the owner's key is a repository secret (owner 2026-11-23), up to $1.00 a UTC day across
           # every run and shard (tools/refresh_daily.mjs); without the secret, or past the cap, the free providers as before
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           OSAP_AI_ORDER: anthropic,github,local
@@ -251,6 +255,7 @@ jobs:
         if: ${{ github.ref != 'refs/heads/main' }}
         run: |
           node tools/seal_hidden.mjs  # hidden areas (tools/hidden-areas.json) are sealed before anything is committed
+          node tools/seal_tier.mjs  # paid-plan files (TIER_SEALED in tools/tiers.mjs), once the key is in place
           git config user.name "asap-ai-refresh[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git checkout -q --orphan ai-preview-data
@@ -260,8 +265,12 @@ jobs:
           git push -qf origin HEAD:refs/heads/claude/ai-preview-data-$MODEL_KEY
       - name: Commit the summaries if they changed
         if: ${{ github.ref == 'refs/heads/main' }}
+        env:
+          # opens the daily summaries once they are sealed (tools/seal_tier.mjs); unset, plain files read as before
+          OSAP_TIER_KEY: ${{ secrets.OSAP_TIER_KEY }}
         run: |
           node tools/seal_hidden.mjs  # hidden areas (tools/hidden-areas.json) are sealed before anything is committed
+          node tools/seal_tier.mjs  # paid-plan files (TIER_SEALED in tools/tiers.mjs), once the key is in place
           git add -N data/live/daily.js data/live/daily data/live/evsum_ai.js data/live/osirdraft.js data/live/conflicts/suggest.js data/live/digest.js 2>/dev/null || true
           if git diff --quiet -- data/live/daily.js data/live/daily data/live/evsum_ai.js data/live/osirdraft.js data/live/conflicts/suggest.js data/live/digest.js; then echo "no change"; exit 0; fi
           git config user.name "asap-ai-refresh[bot]"
@@ -276,6 +285,7 @@ jobs:
             m=$(node tools/daily_merge.mjs "$RUNNER_TEMP/main/data/live/daily" || true); echo "$m"
             echo "$m" | grep -q ": [1-9][0-9]* shard drafts taken" && { DAILY_REINDEX=1 node tools/refresh_daily.mjs || echo "could not rewrite the index"; }
           fi
+          node tools/seal_tier.mjs  # again: the merge above wrote summaries in plain
           git add data/live/daily.js data/live/daily
           [ -f data/live/evsum_ai.js ] && git add data/live/evsum_ai.js
           git add data/live/osirdraft.js

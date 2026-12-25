@@ -1,4 +1,4 @@
-// Bangkok's big private hospitals in the Medical plan, from OSAP's own data (Shane 2026-10-29: "for some reason Bumrungrad
+// Bangkok's big private hospitals in the Medical plan, from OSAP's own data (owner 2026-10-29: "for some reason Bumrungrad
 // in Bangkok is never on the list but it's one of the best hospitals in the area"). Reads the real stored OpenStreetMap
 // copy (data/medfac), OSAP's sourced list (data/sof/th.js) and the hospital records (data/hospitals/th); live hosts are
 // cut off and road times are a fixed straight-line estimate. Checks: Bumrungrad's blood bank and operating theatres are

@@ -1,6 +1,6 @@
 name: Check this pass on demand
 
-# Check this pass, on demand (locked "satplanes"; Shane 16 Dec 2026: pull broadcasts for any pass, any day, when the need
+# Check this pass, on demand (locked "satplanes"; owner 16 Dec 2026: pull broadcasts for any pass, any day, when the need
 # arises). Started only by the owner-only function netlify/functions/osap-satpass.mjs (POST /api/osap-satpass) with
 # OSAP_GH_DISPATCH_TOKEN. Cuts that day's adsb.lol history (Open Database License, about 3.4 GB, downloaded, read, deleted)
 # around the requested pass and adds the result to live-satpass/satpass-req.json (newest 40 kept), sealed for the owner key

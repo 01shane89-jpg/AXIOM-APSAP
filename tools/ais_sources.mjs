@@ -1,5 +1,5 @@
 // Ship (AIS) sources for ships gone quiet (tools/refresh_darkships.mjs, rules dark-v1 in tools/darkships_lib.mjs). OSAP's own data
-// path (13 Dec 2026, Shane: "build our own software to meet the need of the ships gone quiet"): the sweep asks each source directly
+// path (13 Dec 2026, owner: "build our own software to meet the need of the ships gone quiet"): the sweep asks each source directly
 // and merges what they hear, so the layer no longer depends on one reseller. Each source states its own licence, credit and area;
 // the sold version only asks the ones whose terms allow commercial use (nc:false; tools/nc_strip.mjs `usable`).
 //
@@ -24,6 +24,13 @@
 //
 // Every source answers with GeoJSON-like features in Open Waters' shape (properties kind, mmsi, seen, sog, cog, nav_status, type,
 // name, flag, imo, source), so tools/darkships_lib.mjs toFix reads them all the same way. Unknown values are left out, never guessed.
+
+/** Open Waters AIS on the owner's own unsold account. OFF since 20 Dec 2026: the owner approved the CEO brief item "Open Waters: no
+ * written OK has arrived. Say the word and the thread switches it off." With false, nothing on the owner's account asks Open
+ * Waters: the ships-gone-quiet sweep (tools/refresh_darkships.mjs), the radar-pass snapshots (tools/s1_snap.mjs), the ship relay
+ * (netlify/edge-functions/osap-ships.js) and the app's ship layer (assets/osap-traffic.js). Set true again only with Open
+ * Waters' written OK on file (licence ledger). The paid version never asks it either way (tools/nc_strip.mjs usable()). */
+export const OPENWATERS_OWNER = false;
 
 export const SOURCES = [
   { id: "digitraffic", name: "Fintraffic Digitraffic AIS", url: "https://www.digitraffic.fi/en/marine-traffic/",

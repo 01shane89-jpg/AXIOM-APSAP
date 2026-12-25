@@ -1,12 +1,13 @@
-// The QA feature checklist (Shane 2026-12-06: "we need a list of all the features so she can check them off as she goes").
+// The QA feature checklist (owner 2026-12-06: "we need a list of all the features so she can check them off as she goes").
 // Every OSAP feature a tester can check, grouped by area, with the plan tools/tiers.mjs says opens it. The owner-only locked
 // features (tools/locked.mjs, docs/LOCKED_FEATURES.md) are left out on purpose; tests/qa_notes.test.mjs checks none slip in.
 // Feature ids never change once published: the team site keys its ticks and triage on them, and QA notes carry them.
+// A feature that leaves the app keeps its entry with "retired" (a date): the note form and the help chat skip it.
 // Served only to staff (netlify/functions/osap-qa.mjs): in the QA note form, and server to server to the team site.
 export const QA_FEATURES = {
  "schema": "osap-qa-features/1",
- "updated": "2026-12-06",
- "about": "Every OSAP feature a tester can check, by area, with the plan it needs. The owner-only locked features (docs/LOCKED_FEATURES.md) are left out on purpose. tier = the plan tools/tiers.mjs says opens it (a data file it does not name needs Mid); a lower plan should see a lock that opens the plans sheet. Feature ids never change once published: the team site keys ticks and notes on them. Shown to staff in the QA note form (netlify/functions/osap-qa.mjs) and on the team site's QA page.",
+ "updated": "2026-12-22",
+ "about": "Every OSAP feature a tester can check, by area, with the plan it needs. The owner-only locked features (docs/LOCKED_FEATURES.md) are left out on purpose. tier = the plan tools/tiers.mjs says opens it (a data file it does not name needs Mid); a lower plan should see a lock that opens the plans sheet. Feature ids never change once published (a feature that left the app stays listed with retired set, so old ticks and notes keep their name): the team site keys ticks and notes on them. Shown to staff in the QA note form (netlify/functions/osap-qa.mjs) and on the team site's QA page.",
  "features": [
   {
    "id": "acct-signup",
@@ -163,7 +164,7 @@ export const QA_FEATURES = {
   {
    "id": "news-timeline",
    "area": "News and reports",
-   "name": "Master timeline and Alerts tab",
+   "name": "Timeline and Alerts tab",
    "tier": "free",
    "where": "Reports list > Timeline, Alerts",
    "check": "Reports in time order for the period; alert count matches the list."
@@ -217,6 +218,54 @@ export const QA_FEATURES = {
    "check": "Disputed stories show who said what first, who repeated it, and follow-ups; no true/false ruling."
   },
   {
+   "id": "news-trail",
+   "area": "News and reports",
+   "name": "Follow the trail (on every report)",
+   "tier": "free",
+   "where": "Any report: the Follow the trail section when it is open, or the Follow the trail button where it is listed (Today, Local news, News search, Story coverage, conflict tabs, area summary, printed reports)",
+   "check": "The original opens in one tap; a report in a followed story offers Go deeper and its claim ledger; one that is not says plainly why there is no trail; a story file that could not be read says so instead of no trail; on Free the trail and the document search are marked Mid."
+  },
+  {
+   "id": "news-source-docs",
+   "area": "News and reports",
+   "name": "Source documents (every document in one place)",
+   "tier": "free",
+   "where": "Reports > Source documents; My work > Source documents; or All source documents in Follow the trail",
+   "check": "Documents you read are listed with the passage, your note and a link; search narrows the list; Open its trail goes back to the report; official documents OSAP proposes for the country are marked as machine proposals; Mid only for those."
+  },
+  {
+   "id": "news-source",
+   "area": "News and reports",
+   "name": "Follow it to the source (read the document behind a headline)",
+   "tier": "mid",
+   "where": "Claim ledger > Follow it to the source; or Go deeper on a story > Follow it to the source",
+   "check": "Search finds documents by collection and says when a collection could not be searched; Read it here shows the passages with the PDF page; a saved reading shows in the ledger and in the saved trail; no true/false ruling."
+  },
+  {
+   "id": "news-godeeper",
+   "area": "News and reports",
+   "name": "Go deeper (a story in layers, connections)",
+   "tier": "mid",
+   "where": "Today > Story coverage > a story; or Report details > Part of a story",
+   "check": "Layers open (what happened, why, officials, who is affected, next); outlets and links match; a connection opens its story with a trail back."
+  },
+  {
+   "id": "news-sharetrail",
+   "area": "News and reports",
+   "name": "Share this trail (story trail picture)",
+   "tier": "mid",
+   "where": "Go deeper > Share this trail",
+   "check": "Phone-sized picture shows the earliest report OSAP holds, repeats, denials and sources; it saves and shares."
+  },
+  {
+   "id": "news-replevel",
+   "area": "News and reports",
+   "name": "Reporting level (spikes against normal)",
+   "tier": "mid",
+   "where": "Today > Reporting level, under the daily summary",
+   "check": "Levels show for the country; Free sees the Mid lock that opens the plans sheet."
+  },
+  {
    "id": "news-daily",
    "area": "News and reports",
    "name": "Daily country summary (AI) with source check",
@@ -265,14 +314,6 @@ export const QA_FEATURES = {
    "check": "AND/OR/NOT words filter as the help text says; topic stays after reload."
   },
   {
-   "id": "tabs-presence",
-   "area": "Data sets and tabs",
-   "name": "Chinese, Russian and Iranian presence",
-   "tier": "full",
-   "where": "Data sets > Presence",
-   "check": "Points load for the country; each has a source; Mid sees a Full lock."
-  },
-  {
    "id": "tabs-conflict",
    "area": "Data sets and tabs",
    "name": "Conflict tabs (e.g. Thai-Cambodian border, Deep South, Ukraine)",
@@ -307,9 +348,9 @@ export const QA_FEATURES = {
   {
    "id": "tabs-et",
    "area": "Data sets and tabs",
-   "name": "ET tab (UFO/UAP reports)",
+   "name": "UFO and UAP reports",
    "tier": "mid",
-   "where": "Data sets > ET",
+   "where": "Data sets > UFO and UAP reports",
    "check": "Cases list loads and map pins match."
   },
   {
@@ -325,8 +366,8 @@ export const QA_FEATURES = {
    "area": "Data sets and tabs",
    "name": "Economy and trade data",
    "tier": "mid",
-   "where": "Data sets > Economy",
-   "check": "Figures load with source and date."
+   "where": "Today > pick a country > Economy",
+   "check": "Currency, staple food and fuel prices and inflation load with source and date."
   },
   {
    "id": "tabs-risk",
@@ -393,6 +434,14 @@ export const QA_FEATURES = {
    "check": "Dock left/right, float, reset; size kept on this device."
   },
   {
+   "id": "map-deskleft",
+   "area": "Map screen",
+   "name": "Left column on a computer (folder tree, Map layers, Data sets)",
+   "tier": "free",
+   "where": "Any map screen 1200 px wide or more (not on phones)",
+   "check": "Folders and their boxes turn layers on and off; folding keeps the map width; locked layers never listed."
+  },
+  {
    "id": "map-symbols",
    "area": "Map screen",
    "name": "NATO 2525D symbols and event pins",
@@ -453,8 +502,8 @@ export const QA_FEATURES = {
    "area": "Weather and hazards",
    "name": "Airport weather (METAR/TAF)",
    "tier": "mid",
-   "where": "Weather > Airports",
-   "check": "Latest METAR/TAF show with time; decoded text matches."
+   "where": "Plans > Weather brief (or Area > Weather brief), Observed now",
+   "check": "The nearest airfield's METAR is decoded with its time and age; a TAF in force is named; none within range says so."
   },
   {
    "id": "wx-flood",
@@ -487,6 +536,14 @@ export const QA_FEATURES = {
    "tier": "mid",
    "where": "Overlays",
    "check": "Monitors load with readings and time."
+  },
+  {
+   "id": "ov-quake",
+   "area": "Overlays",
+   "name": "Earthquakes (ground shaking, fault lines, plate boundaries)",
+   "tier": "mid",
+   "where": "Toolbar > Overlays > Earthquakes",
+   "check": "Shaking areas show in color round recent strong earthquakes; tapping one gives the strongest shaking on land and the USGS link; trench teeth and fault lines draw and can be tapped; the legend explains every color."
   },
   {
    "id": "ov-infra",
@@ -533,8 +590,9 @@ export const QA_FEATURES = {
    "area": "Overlays",
    "name": "Live public transport (buses, trains, ferries)",
    "tier": "mid",
-   "where": "Overlays > Transport",
-   "check": "Vehicles move in cities that have feeds."
+   "where": "Retired: no live public transport layer in the app",
+   "check": "Nothing to check; kept so old ticks and notes keep their name.",
+   "retired": "2026-12-21"
   },
   {
    "id": "ov-cams",
@@ -621,16 +679,16 @@ export const QA_FEATURES = {
    "area": "Overlays",
    "name": "Your sky (satellites overhead)",
    "tier": "mid",
-   "where": "Overlays > Space",
-   "check": "Passes list for the place and time; times in Zulu and local."
+   "where": "Today > Tools > Your sky",
+   "check": "Newest satellite picture around you and the next passes; times in Zulu and local."
   },
   {
    "id": "ov-clear",
    "area": "Overlays",
-   "name": "Clear map and folded layer list",
+   "name": "Clear map",
    "tier": "free",
-   "where": "Overlays > Clear map",
-   "check": "Clears every overlay at once; nothing stays stuck on the map."
+   "where": "Data sets > Clear map",
+   "check": "Takes every data set off the map at once; nothing stays stuck on the map."
   },
   {
    "id": "tool-measure",
@@ -727,6 +785,22 @@ export const QA_FEATURES = {
    "tier": "mid",
    "where": "Point > Check a photo or video",
    "check": "Metadata reads; shadow bearing gives times; video frame capture works; nothing uploads."
+  },
+  {
+   "id": "tool-seenit",
+   "area": "Map tools",
+   "name": "Seen it before? (has this photo run before)",
+   "tier": "free",
+   "where": "Today > Tools > Seen it before?; Search; Photo check > Seen it before?",
+   "check": "A picture that ran in the news is matched with its first appearance and link; a new picture says no match."
+  },
+  {
+   "id": "tool-skyline",
+   "area": "Map tools",
+   "name": "Skyline match (where the horizon fits the terrain)",
+   "tier": "mid",
+   "where": "Point > Check a photo or video > Skyline",
+   "check": "Trace the skyline; proposed spots appear on the map as proposals, not answers."
   },
   {
    "id": "tool-watch",
@@ -844,17 +918,17 @@ export const QA_FEATURES = {
    "id": "plan-seatransit",
    "area": "Plans",
    "name": "Sea transit medevac assessment and RCC",
-   "tier": "free",
+   "tier": "full",
    "where": "Plans > Sea transit medevac",
-   "check": "Assessment builds for a point at sea; rescue center listed. Plan check: tools/tiers.mjs sets no lock on this one; note it if it should be Full like Med plan."
+   "check": "Assessment builds for a point at sea; rescue center listed. Not in any menu except on the owner's account (23 Dec 2026)."
   },
   {
    "id": "plan-dive",
    "area": "Plans",
    "name": "Dive plan and dive medical plan (Navy tables)",
-   "tier": "free",
+   "tier": "full",
    "where": "Plans > Dive plan",
-   "check": "Table values match the Navy tables; chamber listed. Plan check: tools/tiers.mjs sets no lock on this one; note it if it should be Full like Med plan."
+   "check": "Table values match the Navy tables; chamber listed. Not in any menu except on the owner's account (23 Dec 2026)."
   },
   {
    "id": "plan-evac",
@@ -868,33 +942,33 @@ export const QA_FEATURES = {
    "id": "plan-flight",
    "area": "Plans",
    "name": "Flight plan (airborne)",
-   "tier": "free",
+   "tier": "full",
    "where": "Plans > Flight plan",
-   "check": "Aircraft picker; legs and times compute. Plan check: tools/tiers.mjs sets no lock on this one; note it if it should be Full like Med plan."
+   "check": "Aircraft picker; legs and times compute. Not in any menu except on the owner's account (23 Dec 2026)."
   },
   {
    "id": "plan-lz",
    "area": "Plans",
    "name": "Landing zone finder",
-   "tier": "free",
+   "tier": "full",
    "where": "Plans > Landing zones",
-   "check": "LZs found near the point; size and slope figures; aircraft that fit. Plan check: tools/tiers.mjs sets no lock on this one; note it if it should be Full like Med plan."
+   "check": "LZs found near the point; size and slope figures; aircraft that fit. Free and Mid see the plans sheet instead."
   },
   {
    "id": "plan-dzso",
    "area": "Plans",
    "name": "Drop zone (DZSO sheet, DZ edit on map)",
-   "tier": "free",
+   "tier": "full",
    "where": "Plans > Drop zone (DZSO)",
-   "check": "DZ handles move; sheet fills; hazards listed. Plan check: tools/tiers.mjs sets no lock on this one; note it if it should be Full like Med plan."
+   "check": "DZ handles move; sheet fills; hazards listed. Not in any menu except on the owner's account (23 Dec 2026)."
   },
   {
    "id": "plan-survey",
    "area": "Plans",
    "name": "Site survey (DZ, HLZ, airfield)",
-   "tier": "free",
+   "tier": "full",
    "where": "Plans > Site survey",
-   "check": "Survey form fills from the map; print works. Plan check: tools/tiers.mjs sets no lock on this one; note it if it should be Full like Med plan."
+   "check": "Survey form fills from the map; print works. Not in any menu except on the owner's account (23 Dec 2026)."
   },
   {
    "id": "plan-comms",
@@ -908,9 +982,9 @@ export const QA_FEATURES = {
    "id": "plan-terrain",
    "area": "Plans",
    "name": "Terrain analysis (viewshed, line of sight)",
-   "tier": "free",
+   "tier": "full",
    "where": "Plans > Terrain analysis",
-   "check": "Viewshed draws; line-of-sight profile right; works on conflict tabs. Plan check: tools/tiers.mjs sets no lock on this one; note it if it should be Full like Med plan."
+   "check": "Viewshed draws; line-of-sight profile right; works on conflict tabs. Free and Mid see the plans sheet instead."
   },
   {
    "id": "plan-wxbrief",
@@ -1006,7 +1080,7 @@ export const QA_FEATURES = {
    "name": "Report builder (SITREP), snip to report, situation report",
    "tier": "full",
    "where": "Reports > Products, My work",
-   "check": "Snips land in the builder; export works."
+   "check": "Snips land in the builder; Make sitrep on a data set tab opens a one-page draft; export works."
   },
   {
    "id": "set-display",
@@ -1043,7 +1117,7 @@ export const QA_FEATURES = {
   {
    "id": "set-protect",
    "area": "Settings and safety",
-   "name": "Protected mode, Lock my saved work, Staying hidden online",
+   "name": "Protected mode, How OSAP protects your identity, Lock my saved work, Staying hidden online",
    "tier": "free",
    "where": "Settings > Staying secure",
    "check": "Lock asks for the passcode; protected mode hides what it says."

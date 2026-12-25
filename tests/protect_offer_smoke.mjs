@@ -1,4 +1,4 @@
-// Headless check of the one-time Protected mode suggestion (assets/osap-safety.js, Shane 2026-12-16: Protected mode stays
+// Headless check of the one-time Protected mode suggestion (assets/osap-safety.js, owner 2026-12-16: Protected mode stays
 // opt-in, made easy to find). Signed in with Protected mode off: the card shows once; Not now and Learn more are remembered so
 // it never shows again on that device; Turn on switches Protected mode on; signed out, or already on: no card.
 // Run from the repo root: node tests/protect_offer_smoke.mjs   (needs the playwright package and Chromium)

@@ -1,4 +1,4 @@
-/* AXIOM OSAP: flight plan for an airborne operation (Shane 2026-10-27: "set a flight path, ie aircraft type, and where it will
+/* AXIOM OSAP: flight plan for an airborne operation (owner 2026-10-27: "set a flight path, ie aircraft type, and where it will
    fly then land. this one is for an airborne operation"). Opened from the Route tab ("Plan a flight"); loaded on first use.
    - Aircraft: C-130H/J, C-17A, A400M, C-27J, C-295, CN-235, Twin Otter, Caravan, UH-60, CH-47, Mi-17, CV/MV-22 or your own,
      each with a typical published cruise speed, a typical drop speed and a typical range, all of which the analyst can change.
@@ -7,11 +7,11 @@
    - Legs: great-circle lines (OSAP_GEO, WGS 84) with distance in nautical miles, true and magnetic course (WMM 2025), the
      airspeed used (the drop speed on the run-in from the IP to a DZ, cruise elsewhere), leg time and the time at each point in
      Zulu and local. Times run forward from take-off, or back from the time over the first DZ.
-   - Winds (Shane 2026-10-28): none, one wind the analyst sets, or forecast winds aloft (Open-Meteo, keyless; only the leg
+   - Winds (owner 2026-10-28): none, one wind the analyst sets, or forecast winds aloft (Open-Meteo, keyless; only the leg
      middles and dates are sent, when "Get forecast winds" is pressed) at cruise altitude and, on the run-in, at the drop
      altitude over the ground. Each leg then gets the wind, heading true and magnetic and ground speed (the wind triangle), and
      leg times run on ground speed.
-   - The drop (Shane 2026-10-28, "a jumpmaster's" tool): for each DZ, the drift from D = K x A x V with the mean wind from the
+   - The drop (owner 2026-10-28, "a jumpmaster's" tool): for each DZ, the drift from D = K x A x V with the mean wind from the
      ground to the drop altitude (the DZSO sheet's own maths, assets/osap-dzso.js, loaded for it), a computed release point
      (CARP: the PI moved upwind by the drift and back along the run-in by the forward throw), the passes the DZ allows (jumpers a
      door that fit past the PI at the run-in ground speed and exit interval), green and red light times for each pass, and the

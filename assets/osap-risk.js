@@ -1,4 +1,4 @@
-/* AXIOM OSAP: risk rating "equivalents" for the open country and its major cities (Shane 2026-10-24, modelled on Crisis24's
+/* AXIOM OSAP: risk rating "equivalents" for the open country and its major cities (owner 2026-10-24, modelled on Crisis24's
    five-level country and city ratings).
    Reads data/live/risk/<cc>.json, written every 6 hours by tools/refresh_risk.mjs (.github/workflows/refresh-risk.yml) with the
    fixed formula in tools/risk_lib.mjs: five categories (security and conflict, crime, health and medical, natural hazards now,

@@ -27,7 +27,7 @@ const OUT = process.env.MILREF_OUT || "data/live/milref";
 const ONLY = (process.env.MILREF_ONLY || "").split(",").map((s) => s.trim().toLowerCase()).filter(Boolean);
 const NOW = Date.now(), STAMP = new Date(NOW).toISOString().slice(0, 16) + "Z";
 const BUDGET_MS = +(process.env.MILREF_BUDGET_MIN || 45) * 60000;
-const UA = "AXIOM-OSAP military reference refresh (+https://github.com/01shane89-jpg/AXIOM-APSAP)";
+const UA = "AXIOM-OSAP military reference refresh (+https://osap.axiom-intelligence-systems.com/)";
 const WDQ = "https://query.wikidata.org/sparql";
 const log = (...a) => console.log(...a);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));

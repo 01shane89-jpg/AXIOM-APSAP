@@ -1,4 +1,4 @@
-// Retry, not repair (Shane 2026-11-24, "yes" to: "For each flagged item, Claude writes a fresh translation ... from the original
+// Retry, not repair (owner 2026-11-24, "yes" to: "For each flagged item, Claude writes a fresh translation ... from the original
 // source. The same checks then run on the new version. It goes live only if it passes, and otherwise the original stays.").
 // A headline whose machine translation was rejected (tools/mt_guard.mjs rule checks, or the Claude check in tools/mt_verify.mjs)
 // gets ONE fresh English translation from Claude Haiku 5.5, written from the original text only, never by editing the rejected

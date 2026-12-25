@@ -37,6 +37,8 @@ jobs:
       - name: Record decisions and rebuild the projection
         env:
           GITHUB_TOKEN: ${{ github.token }}
+          # opens the claim trails and ledgers once they are sealed (tools/seal_tier.mjs); unset, plain files read as before
+          OSAP_TIER_KEY: ${{ secrets.OSAP_TIER_KEY }}
         run: node tools/claim_links.mjs
         timeout-minutes: 3
       - name: Commit the decisions

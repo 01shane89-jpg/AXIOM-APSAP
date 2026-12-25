@@ -1,4 +1,4 @@
-/* AXIOM OSAP · Where would a radar sit? (Shane 2026-12-06: "narrow down the locations statistically", "how would I visualize the
+/* AXIOM OSAP · Where would a radar sit? (owner 2026-12-06: "narrow down the locations statistically", "how would I visualize the
    best placement of a radar node"). OWNER-ONLY and named grants (tools/locked.mjs, entry "radarcov"); served by the edge function
    osap-locked.js to the owner and the radar and GEOINT groups, 404 to everyone else.
    Two tools, one terrain model:
@@ -165,7 +165,7 @@
     }
     return out;
   }
-  /* wz-v1 (tools/warzones.json, copied here by tools/sync_warzones.mjs; Shane 7 Dec 2026 "tools, not targets"): inside an active
+  /* wz-v1 (tools/warzones.json, copied here by tools/sync_warzones.mjs; owner 7 Dec 2026 "tools, not targets"): inside an active
      war zone neither tool runs. The radar jobs already show only coarse rings there, 30 days late (tools/rfi_warzone.mjs); a
      terrain search for where a radar sits, or the best ground for one, would turn the area into a target list. Same clauses as
      the jobs: inside the outline, edgeKm round it, nearKm east of eastOf (no land mask here, so the sea clause is left out). */
@@ -287,7 +287,7 @@
       lay.addLayer(m);
     });
   }
-  /* look at a spot (Shane 6 Dec: the five spots had no one-tap way to check them): the Satellite map here, Sentinel-2 over the
+  /* look at a spot (owner 6 Dec: the five spots had no one-tap way to check them): the Satellite map here, Sentinel-2 over the
      last 60 days, and Google Earth on the web, for checking by eye (only by eye: Google's terms do not allow automated analysis) */
   function ymd(t) { return new Date(t).toISOString().slice(0, 10); }
   function s2Link(la, lo) {

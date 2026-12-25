@@ -1,6 +1,6 @@
 name: GDELT archive backfill
 
-# GDELT article links into the long-term news archive (tools/gdelt_archive.mjs, collection "gdelt", rules newsarc-v1; Shane
+# GDELT article links into the long-term news archive (tools/gdelt_archive.mjs, collection "gdelt", rules newsarc-v1; owner
 # 2026-12-13 "go back as far as we can"). Each run seals days newest first, from 27 Sep 2026 back to 1 Apr 2013 (the
 # first GDELT records with article links), skipping days already sealed, so hourly runs finish the 13 years in a few days and
 # then find nothing left to do. Revision 2 (13 Dec 2026): every day is sealed again with every country's code (tools/geo_cc.mjs

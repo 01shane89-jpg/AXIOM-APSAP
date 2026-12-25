@@ -28,6 +28,7 @@
 ["w1573915121",42.93531,126.05749,"cn",{"name":"磐石市医院","amenity":"hospital","healthcare":"hospital"}],
 ["w1573934919",42.94317,126.05613,"cn",{"name":"神华医院","amenity":"hospital","healthcare":"hospital"}],
 ["w1581328396",43.25872,126.67146,"cn",{"name":"横道河子乡卫生院","amenity":"hospital","healthcare":"hospital","operator":"桦甸市卫生健康委员会","operator:type":"government","addr:district":"桦甸市","addr:city":"吉林市","addr:province":"吉林省","addr:postcode":"132418"}],
+["w1594637745",42.68386,126.03266,"cn",{"name":"辉南县康达医院","amenity":"hospital","healthcare":"hospital"}],
 ["w727853462",43.84202,126.55489,"cn",{"name":"北华大学附属医院","amenity":"hospital","healthcare":"hospital","emergency":"yes","addr:housenumber":"12","addr:street":"解放中路"}],
 ["w727977738",43.84056,126.55739,"cn",{"name":"吉林市中心医院","amenity":"hospital","healthcare":"hospital","addr:housenumber":"4","addr:street":"南京街","addr:district":"船营区","addr:city":"吉林市","addr:province":"吉林省","addr:postcode":"132011"}],
 ["w733638522",43.82727,126.52546,"cn",{"name":"吉林市中西医结合医院","amenity":"hospital","healthcare":"hospital"}],

@@ -1,4 +1,4 @@
-// Headless check of the Data sets categories after the layout audit (Shane 2026-11-14 "Full cleanup"): the groups and their order,
+// Headless check of the Data sets categories after the layout audit (owner 2026-11-14 "Full cleanup"): the groups and their order,
 // Security signals split into Conflict events, Maritime security, Cyber and internet outages and Sanctions (each its own panel,
 // each opening without a page error), the feed-only topics (Protests and unrest, Politics and elections, Migration and
 // displacement) listed only where the layer feed has reports for them, their pins drawn when ticked, and Cameras in their own

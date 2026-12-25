@@ -54,7 +54,7 @@
 ["r10116327",34.74645,113.66408,"cn",{"name":"郑州市第三人民医院","name:en":"Zhengzhou Third People's Hospital","amenity":"hospital","healthcare":"hospital"}],
 ["r10122736",34.75078,113.6783,"cn",{"name":"郑州第一人民医院","name:en":"Zhengzhou First People's Hospital","amenity":"hospital","healthcare":"hospital"}],
 ["r10126580",34.78658,113.66864,"cn",{"name":"河南省职工医院","name:en":"Henan Provincial Staff Hospital","amenity":"hospital","healthcare":"hospital"}],
-["r10185630",34.73972,113.62264,"cn",{"name":"郑州丰益肛肠医院","amenity":"hospital"}],
+["r10185630",34.73972,113.62264,"cn",{"name":"郑州丰益肛肠医院","amenity":"hospital","healthcare":"hospital"}],
 ["r10246648",34.61397,113.68075,"cn",{"name":"新郑市第三人民医院","amenity":"hospital","healthcare":"hospital"}],
 ["r10246655",34.61356,113.70404,"cn",{"name":"河南省第二人民医院","amenity":"hospital"}],
 ["r10506067",35.23797,113.445,"cn",{"name":"修武县人民医院(城北院区)","name:en":"Xiuwu People's Hospital (Chengbei Branch)","amenity":"hospital"}],

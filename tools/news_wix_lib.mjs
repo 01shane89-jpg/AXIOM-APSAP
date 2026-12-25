@@ -1,4 +1,4 @@
-// The archive's word index (rules wix-v1; Shane 2026-12-13: the archive gets its own section with Boolean search, "index
+// The archive's word index (rules wix-v1; owner 2026-12-13: the archive gets its own section with Boolean search, "index
 // first, then the section"). Pure functions only: the build job (tools/news_wix.mjs), the search function
 // (netlify/functions/osap-news-archive.mjs) and tests/news_wix.test.mjs share them.
 //

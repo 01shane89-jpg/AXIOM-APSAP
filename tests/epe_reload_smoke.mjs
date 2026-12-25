@@ -1,4 +1,4 @@
-// Headless check that an evacuation plan survives a reload (assets/osap-epe.js, assets/osap-atak.js; Shane 19 Nov 2026: "my
+// Headless check that an evacuation plan survives a reload (assets/osap-epe.js, assets/osap-atak.js; owner 19 Nov 2026: "my
 // screen went black and then back on the axiom map no longer has my plan"): Evac open when the page reloads opens again with
 // the plan that was open; Evac closed stays closed; a plan the browser will not keep (storage full) shows a "Not saved" alert,
 // and deleting an old plan saves it at once and clears the alert. Uses tests/data/epe_plan_2026-11-19.json, a real 19 Nov plan.

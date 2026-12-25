@@ -21,7 +21,7 @@ import zlib from "zlib";
 const OUT = process.argv[2] || "avwx-out";
 const LOCAL = process.argv[3] || "";
 const AWC = "https://aviationweather.gov/data/cache/";
-const UA = "AXIOM-OSAP/1.0 (+https://01shane89-jpg.github.io/AXIOM-APSAP/; airfield weather in the Weather view)";
+const UA = "AXIOM-OSAP/1.0 (+https://osap.axiom-intelligence-systems.com/; airfield weather in the Weather view)";
 const CELL = 10, MAX_OBS_H = 6, MAX_BYTES = 60e6;
 export const SCHEMA = "osap-avwx/1";
 

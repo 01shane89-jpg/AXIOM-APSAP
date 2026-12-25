@@ -1,4 +1,4 @@
-// Push to phone watches, kept on OSAP's server instead of the public repository (Shane 2026-10-20, user protection: a push
+// Push to phone watches, kept on OSAP's server instead of the public repository (owner 2026-10-20, user protection: a push
 // watch's name, area, words and ntfy channel used to be readable by anyone in data/push/watches.json and in a GitHub issue).
 // Every paid account keeps its own (2026-10-23, personal real-time alerts): as many as its plan allows (tools/tiers.mjs PUSH).
 // Stored in Netlify Blobs ("osap-push"): the owner's under "watches" (as before), each other account's under "u/<account id>".

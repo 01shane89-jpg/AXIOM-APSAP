@@ -24,6 +24,10 @@ t("Russian: IRGC read as Islamic State, Ukraine's HUR as Russia's GRU, the Feder
   // Macedonian СВР is a police sector, not Russia's SVR: not listed
   assert.equal(actorLost("СВР Битола: Уапсено лицето", "Bitola Police: Person Arrested"), "");
 });
+t("Arabic: Sudan's former prime minister Hamdok written as 'Hamad' (Radio Dabanga, 19 Dec 2026)", () => {
+  assert.match(actorLost("حمدوك يعلن المجاعة ويطلب العون الدولي لإنقاذ الأرواح", "Hamad declares famine and calls for international aid to save lives"), /Hamdok/);
+  assert.equal(actorLost("حمدوك يعلن المجاعة ويطلب العون الدولي لإنقاذ الأرواح", "Hamdok declares famine and calls for international aid to save lives"), "");
+});
 t("Arabic: the Houthis' own strike written as Saudi Arabia's, drones as vehicles, the RSF as 'quick support'", () => {
   assert.match(actorLost("الحوثيون يعلنون استهداف الرياض ولحج بصواريخ باليستية", "Saudi Arabia launches ballistic missiles at Yemen"), /Houthis/);
   assert.equal(actorLost("الحوثيون يعلنون استهداف الرياض ولحج بصواريخ باليستية", "Houthis say they targeted Riyadh and Lahj with ballistic missiles"), "");
@@ -86,6 +90,17 @@ t("Bengali, Greek, Spanish, Portuguese, Vietnamese (11 Dec additions)", () => {
   assert.equal(actorLost("Phương Mỹ Chi và cuộc gặp gỡ", "Phuong My Chi and the meeting"), "", "Mỹ in a name is not the United States");
   assert.equal(actorLost("Quốc hội Israel xúc tiến cuộc điều tra", "The Israeli Knesset pushes for an investigation"), "");
   assert.equal(actorLost("ΗΠΑ: Καταιγίδα πλημμύρισε τους δρόμους του Λος Άντζελες", "Storm flooded streets of Los Angeles"), "", "a dropped place label is not a changed actor");
+});
+t("the Hausa are not the Houthis (Sudan SITREP, 22 Dec 2026)", () => {
+  const o = "سقوط قتلى واصابات في اشتباكات قبلية بين الهوسا ومكونات محلية في مدينة الروصيرص";
+  assert.match(actorLost(o, "Deaths and injuries in tribal clashes between Houthis and local components in the city of Rusayris"), /Hausa/);
+  assert.equal(actorLost(o, "Deaths and injuries in tribal clashes between Hausa and local groups in Roseires"), "");
+});
+t("«الحشد» in quotation marks is Iraq's PMF; without them it is also the crowd (Iran war SITREP, 24 Dec 2026)", () => {
+  const o = "العراق: استهداف أميركي لقيادي في «الحشد» وإيرانيين";
+  assert.match(actorLost(o, "Iraq: American Targets Al-Qaeda Leader and Iranians"), /PMF/);
+  assert.equal(actorLost(o, "Iraq: US strike targets a PMF commander and Iranians"), "");
+  assert.equal(actorLost("قوة الحشد لتأمين استقبال شعبي", "The force of the crowd to secure a popular reception"), "");
 });
 console.log(ok + " passed");
 // actors a translation ADDS ("Iran says it fired" for "tankers hit by projectiles") and denuncia read as "denies": run here so

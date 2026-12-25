@@ -1,6 +1,6 @@
 # Report builder: design note and milestones
 
-Shane, 2026-11-18: analysts have good information but no time to build the product. OSAP should turn clips into a finished,
+owner, 2026-11-18: analysts have good information but no time to build the product. OSAP should turn clips into a finished,
 correctly formatted product, with map rules (north arrow, scale, legend), source referencing per item, a built-in map snip
 tool, and later projects (for example the Iran war) that build the workstation and timeline and suggest leads.
 
@@ -40,9 +40,27 @@ cited (warn); casualty and count figures in the situation are cited (warn).
 Maps: caption, area, base map credit, capture time (block); the key lists exactly the symbols drawn (block); more than 120
 marks, items cut at 300, empty map, snip older than 24 h before the as-of time, figure never cited (warn).
 
+## Data set SITREP ("Make sitrep")
+
+owner, 2026-12-23: "I want to have an option for data sets like this to create a sitrep based on the information in the
+details pane and on the map". The button sits beside Summarize on a data set tab (`assets/osap-viewrep.js`); the draft is a
+second template, `dataset` (`OSAP-DS-…`), with its own editor and one-page layout (`assets/osap-dssit.js`). Rules in
+`assets/osap-rb-core.js`, tested in `tests/rb_core.test.mjs`:
+
+- **Information only.** No key judgments, likelihood or outlook; words that read as a judgment warn (I1).
+- **Two kinds of item, never counted together.** R = records already in the data set; H = headlines, both the news pool's and
+  the ones sorted into the layer automatically (`lf`), which nobody has reviewed.
+- **The whole period is read first**, and the page prints days read of days wanted. Records dated before the period are
+  offered, not ticked. The age of the newest record is printed.
+- **Machine translation** prints with its original and a mark until the analyst corrects it or says it was checked.
+- **Nothing owner-only**, whoever is signed in: `ownerOnly()` drops radar emitter records and the presence tabs, map markers
+  from live lists are not copied, and the button is not shown on those tabs. A new owner-only record type must be added there.
+- Item numbers never change, so a citation cannot come to point at another item; citing an unticked one blocks export (S1).
+- One page: a new draft starts with as many stories as fit; more only warns (L3).
+
 ## Data statistics
 
-Shane, 2026-11-18: "having data statistics is always good too". Section 5 of the SITREP counts what the product cites, each
+owner, 2026-11-18: "having data statistics is always good too". Section 5 of the SITREP counts what the product cites, each
 item once: items, distinct sources, publish-date span, mapped and linked shares, source-type mix, top sources and items per
 day for the last 14 days. QC warns when more than half the items come from one source (D1) or are official or state-media
 claims (D2). Counts describe the reporting, not events, and figures inside reports are never added up.
@@ -50,7 +68,7 @@ claims (D2). Counts describe the reporting, not events, and figures inside repor
 ## Milestones
 
 1. **This PR.** Map snip (drawn area or current view) with north arrow, scale bar, key, lat/long grid, as-of stamp and base
-   credit; sandbox; SITREP template; QC check; versioned PDF export. Default standard: ICD 203/206-style until Shane names
+   credit; sandbox; SITREP template; QC check; versioned PDF export. Default standard: ICD 203/206-style until owner names
    a unit SOP.
 2. **Part 1 (this PR): "Send to report" on every report window story (added once, as a numbered source with its link,
    publisher, times, claim status, grade and SHA-256) and an MGRS grid option per figure (UTM lines in the centre zone,

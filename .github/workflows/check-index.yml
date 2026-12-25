@@ -20,7 +20,9 @@ concurrency:
 jobs:
   required-lines:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    # was 5: a normal run now takes 3 to 4.5 minutes, so one slow package mirror (tools/ci_install_ffmpeg.sh, 3 min 17 s on
+    # 22 Dec 2026) cancelled the job before most of its tests ran, and that script's own retries could never happen
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -34,15 +36,25 @@ jobs:
       - run: node tools/seal_hidden.mjs --check --skip-live
       - run: node tests/seal.test.mjs
       # paid plans (TIER_SEALED in tools/tiers.mjs): their files must be sealed for the tier key, never plain, in the public repository
-      - run: node tools/seal_tier.mjs --check
       - run: node tests/seal_tier.test.mjs
+      - run: node tests/tier_read.test.mjs
+      # the jobs that read the claim trails and ledgers, once those are sealed: same output with the key, a stop without it
+      - run: node tests/trails_sealed.test.mjs
+      # a folder newly added to TIER_SEALED may still be all plain: the next job that commits seals it (a pull request with the sealed
+      # files would conflict with the jobs that rewrite them all day). Once one file is sealed, all must be; tier-key-check.yml
+      # checks main every 6 hours without that allowance
+      - run: node tools/seal_tier.mjs --check --not-yet
       # local time and military zone letter at the map readout's grid (assets/osap-zonetime.js, data/basemap/tz-zones.json)
       - run: node tests/zonetime.test.mjs
       # auto-merge (tools/auto_merge.mjs, .github/workflows/auto-merge.yml): only green, clean, non-draft PRs on main with no open merge-order note
       - run: node tests/auto_merge.test.mjs
+      # the phone walk's alert after a deploy (tools/phone_walk_alert.mjs): which pull request it names, when it stays quiet
+      - run: node tests/phone_walk_alert.test.mjs
       # the paywall (tools/tiers.mjs, netlify/): what each plan opens, the edge gate, the plan role a payment sets
       - run: npm ci --prefix netlify --no-audit --no-fund
       - run: node tests/tier.test.mjs
+      # sanctions block: embargoed places get no page, data, account answer or checkout (tools/embargo.mjs)
+      - run: node tests/embargo.test.mjs
       # Stripe: webhook signature and events, checkout bodies, and plan changes that never open a second subscription
       - run: node tests/stripe.test.mjs
       - run: node tests/mail.test.mjs
@@ -58,7 +70,7 @@ jobs:
       - run: node tests/scorecard_claim_trail.test.mjs
       # owner-only features (tools/locked.mjs, docs/LOCKED_FEATURES.md): deny by default, sealed data, edge functions
       - run: node tests/locked.test.mjs
-      # a day of military aircraft tracks (owner only, trackday-v1, Shane 16 Dec 2026)
+      # a day of military aircraft tracks (owner only, trackday-v1, owner 16 Dec 2026)
       - run: node tests/trackday.test.mjs
       # free sources on the owner's account (assets/osap-ownerfree.js): owner only, never granted, the paid version unchanged
       - run: node tests/ownerfree.test.mjs
@@ -92,6 +104,8 @@ jobs:
       - run: node tests/seismic.test.mjs
       # radiation near nuclear sites (tools/rad_lib.mjs, rules rad-v1)
       - run: node tests/rad.test.mjs
+      # how hard the ground shook, faults and plate boundaries (tools/shake_lib.mjs rules shake-v1, tools/build_faults.mjs)
+      - run: node tests/shake.test.mjs
       # possible radar emitters from Sentinel-1 RFI flags (tools/rfi_lib.mjs, rules rfi-v1)
       - run: node tests/rfi.test.mjs
       - run: node tests/rfi_refs.test.mjs
@@ -111,6 +125,14 @@ jobs:
       - run: node tests/ledger.test.mjs
       # How many voices, really: at most N separate voices behind a ledger's outlets, an upper bound, never a rating (tools/voices_lib.mjs, rules voices-v1)
       - run: node tests/voices.test.mjs
+      # How first numbers move: base rates of how stories' first figures compared with the latest, OSAP's own record, never a forecast (tools/figmove_lib.mjs, rules figmove-v1)
+      - run: node tests/figmove.test.mjs
+      # The paper behind the headline: official records and research proposed beside a ledger, machine proposals, never findings (tools/papers_lib.mjs, rules paper-v1)
+      - run: node tests/papers.test.mjs
+      # Follow it to the source: official documents searched and read beside a claim, SSRF guard, plan check (tools/source_docs_lib.mjs, rules srcdoc-v1)
+      - run: node tests/source_docs.test.mjs
+      # Follow the trail: what every report says about who else carried it, and that every list of reports carries the button (assets/osap-followtrail.js)
+      - run: node tests/followtrail.test.mjs
       # Claims and incident records: the incident registry (tools/incident_registry_lib.mjs, incidents-v1), machine proposals between claims and
       # records (assets/osap-incident-match.js, imatch-v1) and the analyst's owner-only link decisions (tools/claim_link_lib.mjs)
       - run: node tests/incident_registry.test.mjs
@@ -130,6 +152,9 @@ jobs:
       # long-term news archive (tools/news_archive_lib.mjs, tools/news_archive.mjs, netlify/functions/osap-news-archive.mjs): sealed days
       # never replaced, SHA-256 checked, Full plan only, paid mode and hidden areas, paging, earliest report OSAP holds
       - run: node tests/news_archive.test.mjs
+      # the story behind a shared link, shown without an account (tools/shared_story_lib.mjs, netlify/functions/osap-shared-story.mjs, rules
+      # shared-v1): page and server hashes agree, headline, outlet, date and link only, no non-commercial, hidden, social or locked record
+      - run: node tests/shared_story.test.mjs
       # GDELT article links in the archive (tools/gdelt_lib.mjs, tools/gdelt_archive.mjs): formats, conflict events only, headline from the link, both collections searched, GDELT named, Wayback link
       - run: node tests/gdelt_archive.test.mjs
       # the archive's word index (tools/news_wix_lib.mjs, tools/news_wix.mjs, ?v=2 in netlify/functions/osap-news-archive.mjs): Boolean
@@ -148,10 +173,19 @@ jobs:
       - run: node tests/case_vault.test.mjs
       # Team, Organisation and paid pilot (tools/teams.mjs, netlify/functions/osap-teams.mjs): seats, roles, billing events, team checkout refused while closed
       - run: node tests/teams.test.mjs
+      # Delete my account (tools/account_delete.mjs, netlify/functions/osap-delete-account.mjs): own account only, typed DELETE and
+      # email, refused for the owner, a team seat or shared cases, own plan canceled and refunded first, record without email
+      - run: node tests/account_delete.test.mjs
+      # commissioned reports (tools/report_requests.mjs, netlify/functions/osap-report-requests.mjs): PIR request checks, buyer
+      # isolation, ethics hold, owner-only decisions, weekly cap, one invoice per acceptance, paid once per invoice
+      - run: node tests/report_requests.test.mjs
       # team alert areas (tools/team_watches.mjs): roles, team isolation, locked layers refused, alerts only while seats are open
       - run: node tests/team_watches.test.mjs
       # team claim watch (tools/claim_watch_lib.mjs, rules cwatch-v1): first look noted only, each change told once, no verdict words
       - run: node tests/claim_watch.test.mjs
+        env:
+          # reads one real claim ledger, also once they are sealed (tools/seal_tier.mjs)
+          OSAP_TIER_KEY: ${{ secrets.OSAP_TIER_KEY }}
       # team activity log (tools/team_activity.mjs): admins only, all three sources, call signs not emails, safe CSV
       - run: node tests/team_activity.test.mjs
       # user support for the owner and support staff (tools/support.mjs, netlify/functions/osap-admin.mjs): roles, privacy,
@@ -166,6 +200,10 @@ jobs:
       # what happened to each QA note (tools/qa_fixes.mjs, netlify/functions/osap-qa-fixes.mjs): run token writes fixes, team
       # token writes verdicts, live only from GitHub + the live build, Still broken reopens, no locked words reach the tester
       - run: node tests/qa_fixes.test.mjs
+      # no personal names in the public code, docs, tests or workflows (the repo says "owner"); names are compared by hash
+      - run: node tests/no_owner_identity.test.mjs
+      # the GitHub Pages copy serves only data/, source/ and the old address's carry page, never docs, tools or locked files
+      - run: node tests/pages_copy.test.mjs
       # Netlify production deploys come in batches (tools/netlify_ignore.mjs): 15 credits each
       - run: node tests/netlify_ignore.test.mjs
       # road routing in the paid app: OSAP's relay to Esri World routing, in OSRM form, and the true reason with no key
@@ -233,6 +271,10 @@ jobs:
       - run: node tests/air_live.test.mjs
       - run: node tests/ships_relay.test.mjs
       - run: node tests/craftpic.test.mjs
+      # outlet pictures through OSAP's server (netlify/edge-functions/osap-pic.js): outside hosts only, pictures only, nothing of the reader's passed on
+      - run: node tests/picrelay.test.mjs
+      # the "Leaving OSAP" card (assets/osap-leave.js): which links are flagged, look-alikes left alone
+      - run: node tests/leave.test.mjs
       # each aircraft's current flight and where it left from, kept by the air traffic sweep (tools/air_tracks.mjs)
       - run: node tests/air_tracks.test.mjs
       # aircraft gone quiet mid-flight near hot spots (tools/airdark_lib.mjs, rules airdark-v3)
@@ -241,6 +283,9 @@ jobs:
       - run: node tests/airdark_proof.test.mjs
       # did it choose to go quiet? tests, a proposed grade and the area while quiet (tools/airdark_assess.mjs, owner only)
       - run: node tests/airdark_assess.test.mjs
+      # Named in this report (assets/osap-entity-lib.js, tools/entity_index_lib.mjs, netlify/functions/osap-entities.mjs): name rules, no
+      # possibly private person listed, Full plan only at the gate, no locked input, decisions per account with records
+      - run: node tests/entity_reports.test.mjs
       # Dark fleet register (tools/darkfleet.mjs, netlify/functions/osap-darkfleet.mjs): owner only, reasons, decision records
       - run: node tests/darkfleet.test.mjs
       # rainbow reference database (tools/planeref.mjs, netlify/functions/osap-planeref.mjs): owner only, reasons, decision records, look-alikes
@@ -249,8 +294,16 @@ jobs:
       - run: node tests/tipcue.test.mjs
       # Answer key of known switch-offs: source claims and the grade tally (tools/answerkey_lib.mjs, rules answerkey-v1, owner only)
       - run: node tests/answerkey.test.mjs
+      # Multi-sensor agreement: what the other sensors say about one gone-quiet event (tools/msscore_lib.mjs, rules msscore-v1, owner only)
+      - run: node tests/msscore.test.mjs
+      # Traffic thinning: per-area, per-hour baselines and thinning spells (tools/thinning_lib.mjs, rules thinning-v1, owner only)
+      - run: node tests/thinning.test.mjs
+      # Exercise warnings as cues: military warnings as watch cues and near gone-quiet flags (tools/exercues_lib.mjs, rules exercue-v1, owner only)
+      - run: node tests/exercues.test.mjs
       # Identity tricks: same ID in two places, impossible jumps, ID changes (tools/idtricks_lib.mjs, rules idtrick-v1, owner only)
       - run: node tests/idtricks.test.mjs
+      # GPS jammer locator: horizon circles of poor-GPS aircraft (tools/jamloc_lib.mjs, rules jamloc-v1, owner only)
+      - run: node tests/jamloc.test.mjs
       # Nobody's reporting this: sensor flags of two kinds with no headline naming the place (tools/quiet_lib.mjs, rules quiet-v1)
       - run: node tests/quiet.test.mjs
       # possible explosions on seismometers (tools/seis_lib.mjs, rules seis-v1, owner only, MASINT section)
@@ -272,6 +325,9 @@ jobs:
       - run: node tests/places_deepsouth.test.mjs
       - run: node tests/places_areas.test.mjs
       - run: node tests/view_reports.test.mjs
+      # automatic layer reports and the self-updating issue data sets (tools/refresh_layerfeed.mjs, tools/issue_sets.json)
+      - run: node tests/layerfeed.test.mjs
+      - run: node tests/issue_sets.test.mjs
       - run: node tests/sat.test.mjs
       # Sentinel-2 band views: band files, view pixels on fixed scales, color ramps, view from a report's words, passes round a report's day
       - run: node tests/satbands.test.mjs
@@ -293,6 +349,8 @@ jobs:
       - run: node tests/ground_retry.test.mjs
       - run: node tests/brief_refresh.test.mjs
       - run: node tests/newimg.test.mjs
+      # no live layer asks NASA for a satellite that has stopped (Terra, Suomi NPP)
+      - run: node tests/gibs_ended.test.mjs
       - run: node tests/whatchanged.test.mjs
       - run: node tests/skyline.test.mjs
       - run: node tests/trailmap.test.mjs
@@ -320,10 +378,15 @@ jobs:
       - run: node tests/deepsouth_peace.test.mjs
       - run: node tests/deepsouth_kinds.test.mjs
       - run: node tests/conflict_figures.test.mjs
+      # Sudan war tab sources and matching (tools/conflicts.json sudan feeds, conflict_lib conflictFits/itemLang): Sudan kept, South Sudan left out
+      - run: node tests/conflict_sudan_feeds.test.mjs
+      # a bare country name does not file its court cases, weather and politics under a war (Beirut port indictments, 23 Dec 2026)
+      - run: node tests/conflict_broad.test.mjs
       - run: node tests/social_relevance.test.mjs
       - run: node tests/relevance_sample.test.mjs
       - run: node tests/relevance_cyber.test.mjs
       - run: node tests/relevance_theft.test.mjs
+      - run: node tests/relevance_sport_sections.test.mjs
       - run: node tests/social_replies.test.mjs
       - run: node tests/social_pulse.test.mjs
       - run: node tests/comms.test.mjs
@@ -369,8 +432,18 @@ jobs:
       - run: node tests/flash_loop.test.mjs
       # alert speed scorecard: what it reads from the flash loop's log, targets (tools/speed_scorecard.mjs)
       - run: node tests/speed_scorecard.test.mjs
+      # weekly speed run verdict: 15 % and a floor slower is red, a tap that never answered is red (tools/speed_week_lib.mjs)
+      - run: node tests/speed_week.test.mjs
       # fast news in the flash loop: only feeds OSAP already reads, plain OSAP name, polite polling, no copy of a story twice (tools/flash_news.mjs)
       - run: node tests/flash_news.test.mjs
+      # flash planted case (tools/flash_proof.mjs; CEO rules 16 Dec 2026): case file, planted items, a broken rule goes red
+      - run: node tests/flash_proof.test.mjs
+      # an alert opens OSAP at the company's address, or inside the installed app: the real push job and service worker code are run
+      - run: node tests/push_links.test.mjs
+      # area change alerts planted case (tools/area_proof.mjs; CEO rules 16 Dec 2026): case file, area, a broken area check goes red
+      - run: node tests/area_proof.test.mjs
+      # team claim watch planted case (tools/claim_proof.mjs; CEO rules 16 Dec 2026): replayed through the real programs, broken copies go red
+      - run: node tests/claim_proof.test.mjs
       - run: node tests/terrain.test.mjs
       - run: node tests/terrain_layers.test.mjs
       - run: node tests/facility_intel.test.mjs
@@ -390,6 +463,8 @@ jobs:
       # retry, not repair: one fresh Claude translation of a rejected headline, used only if it passes both checks
       - run: node tests/mt_retry.test.mjs
       - run: node tests/translate_keep.test.mjs
+      # the local news job stops reading pictures and translating in time to write what it has
+      - run: node tests/news_time_budget.test.mjs
       - run: node tests/mt_confidence.test.mjs
       - run: node tests/mt_cache_lanes.test.mjs
       - run: node tests/mt_prepare.test.mjs
@@ -410,6 +485,8 @@ jobs:
       # sold-version switch: non-commercial sources come out in one step (tools/nc_strip.mjs)
       - run: node tests/nc_strip.test.mjs
       - run: node tests/stories.test.mjs
+      # the Free plan's one full trail a day (tools/trail_day.mjs)
+      - run: node tests/trail_day.test.mjs
       # Top stories topic rules: cyberattacks, breaches and spy agencies count (index.html NTOP; the CIA breach, 24 Nov 2026)
       - run: node tests/top_stories_rules.test.mjs
       - run: node tests/outlet_facts.test.mjs
@@ -423,6 +500,8 @@ jobs:
       # related-story match rules: the "Happy Water" case (assets/osap-relmatch.js)
       - run: node tests/relmatch.test.mjs
       - run: node tests/news_index_relevance.test.mjs
+      # subscription sites in news search: which links are marked, which other headlines count as the same story (assets/osap-readable.js)
+      - run: node tests/readable.test.mjs
       # the pool never writes a day after now: misdated feed rows are dated when first seen or left out (tools/news_index.mjs)
       - run: node tests/news_index_future.test.mjs
       # sync my devices: BIP-340 signing vectors, sync codes, sealing and the item-by-item merge
@@ -467,6 +546,11 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
+      # the page tests read the real daily summaries, claim trails and ledgers, which are (or will be) sealed in the repository (tools/seal_tier.mjs). Opened only in this
+      # runner's copy; without the secret (a fork's pull request) they stay sealed and the tests that read them fail
+      - run: node tools/seal_tier.mjs --open data/live/daily data/live/threads data/live/ledger
+        env:
+          OSAP_TIER_KEY: ${{ secrets.OSAP_TIER_KEY }}
       - run: npm install --no-save --no-audit --no-fund playwright@1
       # Ubuntu's package servers sometimes fail to resolve on the runner (PR #712, 11 Nov: three runs lost before any test, and
       # each apt attempt then hung about 13 minutes). Skip apt when the runner image already has what is needed; otherwise try
@@ -514,6 +598,11 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
+      # the page tests read the real daily summaries, claim trails and ledgers, which are (or will be) sealed in the repository (tools/seal_tier.mjs). Opened only in this
+      # runner's copy; without the secret (a fork's pull request) they stay sealed and the tests that read them fail
+      - run: node tools/seal_tier.mjs --open data/live/daily data/live/threads data/live/ledger
+        env:
+          OSAP_TIER_KEY: ${{ secrets.OSAP_TIER_KEY }}
       - run: npm install --no-save --no-audit --no-fund playwright@1
       # Ubuntu's package servers sometimes fail to resolve on the runner (PR #712, 11 Nov: three runs lost before any test, and
       # each apt attempt then hung about 13 minutes). Skip apt when the runner image already has what is needed; otherwise try
@@ -539,10 +628,11 @@ jobs:
       - run: BROWSER=webkit node tests/phone_sheet_sideways_smoke.mjs
       # type to find a country on an iPhone: the search opens full screen with the cursor in the box (assets/osap-cpick.js)
       - run: BROWSER=webkit node tests/cpick_smoke.mjs
+      - run: BROWSER=webkit node tests/today_cpick_smoke.mjs
       # Export PDF in an iPhone Home Screen app makes the PDF on the device, in Safari's engine (assets/osap-pdf.js)
       - run: BROWSER=webkit node tests/pdf_make_smoke.mjs
       # a finger tap on a live aircraft or ship opens its details, also on a US state page where the state outline lies under it
       - run: BROWSER=webkit node tests/traffic_tap_smoke.mjs
       # opened with no signal (airplane mode), the app is this release's page, scripts and fonts, not an older saved one, and old
-      # releases do not pile up on the phone (sw.js, Shane 10 Dec 2026)
+      # releases do not pile up on the phone (sw.js, owner 10 Dec 2026)
       - run: BROWSER=webkit node tests/sw_offline_shell_smoke.mjs

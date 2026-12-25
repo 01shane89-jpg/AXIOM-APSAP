@@ -30,7 +30,7 @@
 ["n1423658251",34.0533,131.82151,"jp",{"name":"愛命会泉原病院","amenity":"hospital","operator:type":"private"}],
 ["n1423658261",34.39991,131.381,"jp",{"name":"慈生会萩慈生病院","amenity":"hospital","operator:type":"private","addr:city":"萩市","addr:province":"山口県"}],
 ["n1423658262",34.00877,131.86337,"jp",{"name":"成幸会下松病院","amenity":"hospital","operator:type":"private"}],
-["n1423658265",34.37656,131.18564,"jp",{"name":"成蹊会岡田病院","amenity":"hospital","operator:type":"private"}],
+["n1423658265",34.37656,131.18564,"jp",{"name":"岡田病院","amenity":"hospital","healthcare":"hospital","operator":"成蹊会","operator:type":"private","addr:city":"長門市","addr:province":"山口県"}],
 ["n1423658268",34.04892,131.19176,"jp",{"name":"扶老会扶老会病院","amenity":"hospital","operator:type":"private"}],
 ["n1423658379",34.0707,131.03663,"jp",{"name":"星の里会岡病院","amenity":"hospital"}],
 ["n1423658394",34.16664,131.46107,"jp",{"name":"曙会佐々木外科病院","amenity":"hospital","operator:type":"private"}],

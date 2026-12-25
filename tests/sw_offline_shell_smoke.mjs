@@ -1,4 +1,4 @@
-// Headless check that OSAP opened with no signal shows the CURRENT release, not an older one (Shane 10 Dec 2026: the iPhone in
+// Headless check that OSAP opened with no signal shows the CURRENT release, not an older one (owner 10 Dec 2026: the iPhone in
 // airplane mode showed an old-looking layout with the header's raw Period / Credits / Country brief / theme buttons).
 // A phone that updated keeps the previous release's saved copies until the new release's warm-up finishes, and a phone can stop
 // the worker before that (iOS does). caches.match() looks through the caches oldest first, so the offline page and app files

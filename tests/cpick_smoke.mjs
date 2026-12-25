@@ -1,4 +1,4 @@
-// Headless check of type-to-find in the header's country picker (assets/osap-cpick.js; Shane 2026-12-09: "I want to be able to
+// Headless check of type-to-find in the header's country picker (assets/osap-cpick.js; owner 2026-12-09: "I want to be able to
 // type in a country here so I don't have to scroll through all of them").
 // On a phone (390x844, touch): the drop-down is replaced on screen by a button naming the open country; the header does not
 // scroll sideways; a tap opens a full-screen search with the cursor in the box (so an iPhone raises the keyboard); typing

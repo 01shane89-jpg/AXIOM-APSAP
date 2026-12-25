@@ -22,6 +22,12 @@ export function stampOf(text, field = "asof") {
   return t ? new Date(t).toISOString() : null;
 }
 
+// the newest day in a NASA GIBS "domains" answer (<Domain>2026-12-10/2026-12-16/P1D,2026-12-18</Domain>) -> "2026-12-18" or null
+export function gibsLastDay(xml) {
+  const m = /<Domain>([^<]*)<\/Domain>/.exec(String(xml || "")), d = m && m[1].match(/\d{4}-\d\d-\d\d/g);
+  return d ? d.sort().pop() : null;
+}
+
 // a source's name for the failing list: the warnings file names its sources by agency (PAGASA, EMERCOM), with the country
 // code, and the keeper's outage note showed them as "?" until 13 Nov 2026; a source with no name at all shows its address's host
 function srcName(s) {
@@ -97,6 +103,18 @@ export function countOf(obj, key) {
   return v == null ? 0 : null;
 }
 
+// the newest day (YYYY-MM-DD) any item in a data file's list carries, or null. A day after "now" is a forecast or a typo and is
+// skipped, so it can't hide an old list.
+export function newestOf(obj, key, field, now = Date.now()) {
+  const v = obj && typeof obj === "object" ? obj[key] : null, max = new Date(now + 864e5).toISOString().slice(0, 10);
+  let best = null;
+  for (const x of Array.isArray(v) ? v : []) {
+    const d = String((x && x[field]) || "").slice(0, 10);
+    if (/^\d{4}-\d{2}-\d{2}$/.test(d) && d <= max && (!best || d > best)) best = d;
+  }
+  return best;
+}
+
 const mins = (ms) => Math.round(ms / 60000);
 
 // a feed written as one file per country (tools/health.json "each"): which countries' own newest stamp is older than the limit.
@@ -130,6 +148,9 @@ export function evaluate(health, cfg, now = Date.now()) {
     else if (f.minItems > 0 && typeof f.n === "number" && f.n < f.minItems) why = f.n + " items";
     // runs, answers, holds items, but almost no source has anything new (freshSources above)
     else if (f.freshMin > 0 && typeof f.fresh === "number" && f.fresh < f.freshMin) why = "only " + f.fresh + " source" + (f.fresh === 1 ? "" : "s") + " with anything new in " + f.freshHours + " h";
+    // fetched on time, but the publisher has put out nothing new (23 Dec 2026: the Smithsonian weekly volcano report still ended
+    // on 2 Dec, and the stamp, which is the fetch time, kept calling it fresh; newestOf above)
+    else if (f.newestDays > 0 && f.newest && ref - Date.parse(f.newest) > (f.newestDays + 1) * 864e5) why = "no new report since " + f.newest;
     // fresh index, stale parts: one file per country behind a fresh index (10 Dec 2026: the US daily summary on a phone read
     // 27 Nov while the index was new; build() counts each country's own newest day, behindOf below)
     else if (f.behind && f.behind.n > 0) why = behindWhy(f.behind);
@@ -139,7 +160,7 @@ export function evaluate(health, cfg, now = Date.now()) {
   }
   // a scheduled data job past its limit (lateJobs below) is a stale data set the reader can't see from a feed stamp: it turns the
   // badge amber and is named like a late minor feed, but never sends a phone alert on its own (20 Nov 2026: three jobs sat late
-  // in the panel only, with the badge green; "a quiet panel entry nobody sees" is the stuck data Shane ruled out)
+  // in the panel only, with the badge green; "a quiet panel entry nobody sees" is the stuck data owner ruled out)
   for (const j of lateJobs(health.jobs && health.jobs.list, now, health.jobs && health.jobs.at)) problems.push({ id: "job:" + j.file, name: jobLabel(j.name), why: j.last ? "last updated " + ago(now - Date.parse(j.last)) : "no successful run", key: false, job: true });
   let alerts;
   if (ageMin > downMin) {
@@ -234,7 +255,7 @@ export function decide(ev, last) {
   return last && last.state === "down" ? "ok" : null;
 }
 
-// ---------- operations checks (Shane 2026-11-20: "we can't afford to have stuck data. Ever") ----------
+// ---------- operations checks (owner 2026-11-20: "we can't afford to have stuck data. Ever") ----------
 // Two kinds of stuck data that a feed's own fresh stamp hides. They go in data/live/health.json as "quiet" and "jobs", are listed
 // in the app's data-health panel and read by the nightly run. Quiet sources never change the reader's badge or send a phone
 // alert; a late job turns the badge amber (evaluate above) but sends no phone alert on its own (the key-feed alerts do that).

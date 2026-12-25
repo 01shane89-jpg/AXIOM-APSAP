@@ -71,7 +71,7 @@
     });
     return out;
   }
-  /* BAND VIEWS (Shane 4 Dec 2026, "the additional satellite bands"): standard Sentinel-2 band combinations and indices, drawn in this
+  /* BAND VIEWS (owner 4 Dec 2026, "the additional satellite bands"): standard Sentinel-2 band combinations and indices, drawn in this
      browser from the 16-bit L2A bands on one fixed scale per view, so two dates compare. Every view is a picture of the bands as
      measured, not a finding: a color is a reflectance, not a label. Composites: [R, G, B] bands with the reflectance that is drawn
      full bright. Indices: (a - b) / (a + b) of two bands, drawn on a color ramp (stops [value, [r, g, b]]; two stops at one value
@@ -238,12 +238,15 @@
   function toast(m) { if (W.OSAP_ATAK && W.OSAP_ATAK.toast) W.OSAP_ATAK.toast(m); }
   var KEY = "osap-sat", CLIP = 0.2, LIB = "assets/vendor/geotiff-3.0.5.js", MAX_DEG = 2.5, MAX_TILES = 9;
   var GIBS = "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/";
-  var GLAYERS = [["VIIRS_NOAA20_CorrectedReflectance_TrueColor", "VIIRS NOAA-20"], ["VIIRS_SNPP_CorrectedReflectance_TrueColor", "VIIRS Suomi NPP"],
-    ["VIIRS_NOAA21_CorrectedReflectance_TrueColor", "VIIRS NOAA-21"], ["MODIS_Terra_CorrectedReflectance_TrueColor", "MODIS Terra"], ["MODIS_Aqua_CorrectedReflectance_TrueColor", "MODIS Aqua"]];
+  /* [GIBS id, label, last full day]: a satellite that stopped for good keeps its past days; a later day shows its last one */
+  var GLAYERS = [["VIIRS_NOAA20_CorrectedReflectance_TrueColor", "VIIRS NOAA-20"], ["VIIRS_SNPP_CorrectedReflectance_TrueColor", "VIIRS Suomi NPP (to 1 Nov 2026)", "2026-11-01"],
+    ["VIIRS_NOAA21_CorrectedReflectance_TrueColor", "VIIRS NOAA-21"], ["MODIS_Terra_CorrectedReflectance_TrueColor", "MODIS Terra (to 30 Nov 2026)", "2026-11-30"], ["MODIS_Aqua_CorrectedReflectance_TrueColor", "MODIS Aqua"]];
   var CLOUDS = [[10, "10% or less"], [20, "20% or less"], [50, "50% or less"], [100, "Any cloud"]];
   var P = { mode: "side", maxc: 100, gl: GLAYERS[0][0], gd: "", gon: false, view: "natural" };
   try { var v0 = JSON.parse(localStorage.getItem(KEY) || "null"); if (v0) { if (v0.mode === "swipe" || v0.mode === "side") P.mode = v0.mode; if ([10, 20, 50, 100].indexOf(v0.maxc) >= 0) P.maxc = v0.maxc;
-    if (GLAYERS.some(function (g) { return g[0] === v0.gl; })) P.gl = v0.gl; if (/^\d{4}-\d{2}-\d{2}$/.test(v0.gd || "")) P.gd = v0.gd; P.gon = v0.gon === true; if (viewOf(v0.view).id === v0.view) P.view = v0.view; } } catch (e) {}
+    if (GLAYERS.some(function (g) { return g[0] === v0.gl; })) P.gl = v0.gl; if (/^\d{4}-\d{2}-\d{2}$/.test(v0.gd || "")) P.gd = v0.gd; P.gon = v0.gon === true;
+    /* a saved stopped satellite with no day chosen meant "yesterday": go back to one that still flies */
+    if (!P.gd && GLAYERS.some(function (g) { return g[0] === P.gl && g[2]; })) P.gl = GLAYERS[0][0]; if (viewOf(v0.view).id === v0.view) P.view = v0.view; } } catch (e) {}
   function save() { try { localStorage.setItem(KEY, JSON.stringify(P)); } catch (e) {} }
 
   var map = W.__asapMap, Lf = W.L;
@@ -672,7 +675,8 @@
 
   /* ---------- NASA GIBS daily true colour ---------- */
   var gl = null;
-  function gDate() { return P.gd || isoDay(Date.now() - DAY); }
+  function gEnd() { return (GLAYERS.filter(function (g) { return g[0] === P.gl; })[0] || [])[2] || ""; }
+  function gDate() { var d = P.gd || isoDay(Date.now() - DAY), e = gEnd(); return e && d > e ? e : d; }
   function gibsUrl() { return GIBS + P.gl + "/default/" + gDate() + "/GoogleMapsCompatible_Level9/{z}/{y}/{x}.jpg"; }
   function gibsDraw() {
     if (gl) { map.removeLayer(gl); gl = null; }
