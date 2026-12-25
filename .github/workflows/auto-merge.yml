@@ -4,6 +4,8 @@
 # and checked on top of every code change on main (one merge per run; it brings one waiting PR up to date per run).
 # Runs when "Check index.html" finishes and every 20 minutes as a backstop. It checks out main only (never PR code).
 # An owner-approved change on the way to paying goes first (label "express lane", rules express-v1 in tools/auto_merge.mjs).
+# Small approved fixes cross together three times a day, ahead of each release (tools/bundle_merge.mjs); a hold label comes off by
+# itself when what it waits for has happened, or raises a flag after 30 minutes (tools/hold_watch.mjs). For people: docs/MERGE_BOT.md.
 # To stop one PR: add the label "hold", or write "do not merge" in its body. To stop all: disable this workflow.
 name: Auto-merge green PRs
 on:
@@ -18,6 +20,10 @@ on:
         description: "Decide and print only, merge nothing"
         type: boolean
         default: false
+      bundle_now:
+        description: "Gather a bundle of small fixes now, outside the usual hours"
+        type: boolean
+        default: false
 concurrency:
   group: auto-merge
   cancel-in-progress: false
@@ -26,6 +32,8 @@ permissions:
   pull-requests: write
   checks: read
   actions: write
+  # the red "bundle" mark on the commit of a fix that made a bundle fail
+  statuses: write
   issues: read
 jobs:
   merge:
@@ -37,11 +45,18 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           ref: main
-          sparse-checkout: tools/auto_merge.mjs
+          sparse-checkout: |
+            tools/auto_merge.mjs
+            tools/bundle_merge.mjs
+            tools/small_fix.mjs
+            tools/hold_watch.mjs
+            tools/locked.mjs
+            tools/netlify_ignore.mjs
+            tools/health.json
           sparse-checkout-cone-mode: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
-      - run: node tools/auto_merge.mjs ${{ inputs.dry_run && '--dry-run' || '' }}
+      - run: node tools/auto_merge.mjs ${{ inputs.dry_run && '--dry-run' || '' }} ${{ inputs.bundle_now && '--bundle-now' || '' }}
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

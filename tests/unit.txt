@@ -1,0 +1,6 @@
+# Unit tests the "required-lines" check runs through tools/run_unit_list.mjs, one path a line. Add a new unit test here, not as a
+# step in .github/workflows/check-index.yml: a small fix that edits a workflow file cannot ride in a bundle (docs/MERGE_BOT.md).
+tests/unit_list.test.mjs
+tests/small_fix.test.mjs
+tests/hold_watch.test.mjs
+tests/bundle_merge.test.mjs
