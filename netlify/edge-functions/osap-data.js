@@ -151,15 +151,15 @@ export default async (req, context) => {
     const plain = await openForTier(await r.text(), await ownerKey()).catch(() => null);
     return plain ? new Response(plain, { headers }) : new Response("cannot open", { status: 500, headers });
   }
-  // while its build is fresh the sealed branch comes first; a stalled job leaves the copy on main
+  // while its build is fresh the sealed branch comes first; an old build is still served below, when main holds no copy
   const paid = !ownerOnly && paidBranchOf(rel), fromPaid = (plain) => new Response(plain, { headers: { "content-type": TYPES.js, "cache-control": "private, no-cache", "x-osap-tier": who.tier, "x-osap-from": paid } });
   const fresh = paid ? await paidState(paid).then((s) => s.opens && Date.now() - s.built < PAID_FRESH) : false;
   if (fresh) { const plain = await fromPaidBranch(paid, rel); if (plain) return fromPaid(plain); }
   const up = await fetch(ORIGIN + "/" + rel.split("/").map(encodeURIComponent).join("/") + url.search, { headers: { accept: req.headers.get("accept") || "*/*" } });
   const ext = (rel.match(/\.([a-z0-9]+)$/i) || [])[1] || "";
   const headers = { "content-type": up.headers.get("content-type") || TYPES[ext.toLowerCase()] || "application/octet-stream", "cache-control": ownerOnly ? "private, no-store" : "private, no-cache", "x-osap-tier": who.tier };
-  // no copy on main: the branch's last good build, however old (the page shows each file's own time)
-  if (up.status === 404 && paid && !fresh) { const plain = await fromPaidBranch(paid, rel); if (plain) return fromPaid(plain); }
+  // no copy on main: the branch's last good build, however old (the page shows each file's own time), or a second try
+  if (up.status === 404 && paid) { const plain = await fromPaidBranch(paid, rel); if (plain) return fromPaid(plain); }
   if (!up.ok) return new Response(up.status === 404 ? "not found" : "upstream " + up.status, { status: up.status, headers });
   const buf = new Uint8Array(await up.arrayBuffer());
   const head = new TextDecoder().decode(buf.subarray(0, 32));

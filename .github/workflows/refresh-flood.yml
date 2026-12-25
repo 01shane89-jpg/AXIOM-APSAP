@@ -552,7 +552,7 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git checkout -q --orphan dense-preview-data
           git rm -rqf --cached .
-          for p in data/live/x data/live/news.js data/live/news data/live/news-pics.json data/live/news-dates.json data/live/topics.js data/live/news-index.js data/live/news-index data/live/layerfeed data/live/stories.js data/live/stories data/live/threads data/live/trail-day.js data/live/ledger data/live/ledger-state.json data/live/papers data/live/figmove.js data/live/figmove-state.json data/live/ledger-x data/live/ledger-x-usage.json data/live/spikes.js data/live/homeabroad.js data/live/et.js data/live/social.js data/live/social data/live/replies data/live/warnings.js data/live/deepsouth.js data/live/ds-incidents.json data/captures data/claims data/decisions data/live/translation-cache.json data/live/translation-cache-fast.json data/live/translation-cache-news.json data/live/warnings-geo.json probe-out; do git add -f "$p" 2>/dev/null || true; done
+          for p in data/live/x data/live/news.js data/live/news data/live/news-pics.json data/live/news-dates.json data/live/topics.js data/live/news-index.js data/live/news-index data/live/layerfeed data/live/stories.js data/live/stories data/live/trail-day.js data/live/ledger-state.json data/live/papers data/live/figmove.js data/live/figmove-state.json data/live/ledger-x data/live/ledger-x-usage.json data/live/spikes.js data/live/homeabroad.js data/live/et.js data/live/social.js data/live/social data/live/replies data/live/warnings.js data/live/deepsouth.js data/live/ds-incidents.json data/captures data/claims data/decisions data/live/translation-cache.json data/live/translation-cache-fast.json data/live/translation-cache-news.json data/live/warnings-geo.json probe-out; do git add -f "$p" 2>/dev/null || true; done
           git commit -qm "Test output ($ONLY) $(date -u +'%Y-%m-%d %H:%MZ')"
           git push -qf origin "HEAD:refs/heads/claude/dense-preview-data$([ "$ONLY" = dense ] || echo "-$ONLY")"
         continue-on-error: true
@@ -587,6 +587,11 @@ jobs:
       - name: Strip non-commercial sources (sold version only)
         if: ${{ vars.OSAP_COMMERCIAL == 'true' }}
         run: node tools/nc_strip.mjs data/live data/history
+      # The trails and ledgers just built, copied aside for the publish step below: while main still holds an older open copy, replaying
+      # this run's commit onto main takes the files out of this checkout.
+      - name: Keep the built claim trails and ledgers for publishing
+        if: ${{ !cancelled() && ((!inputs.only && inputs.lane != 'fast') || inputs.only == 'news' || inputs.only == 'topics') }}
+        run: mkdir -p "$RUNNER_TEMP/paid-src/data/live" && cp -r data/live/threads data/live/ledger "$RUNNER_TEMP/paid-src/data/live/" || echo "::warning::a folder was not built; the publish step says which"
       # Only main commits snapshots; a run on a feature branch is a test and must not add data to the branch.
       - name: Commit if a snapshot changed
         id: commit
@@ -596,6 +601,8 @@ jobs:
         run: |
           node tools/seal_hidden.mjs  # hidden areas (tools/hidden-areas.json) are sealed before anything is committed
           node tools/seal_tier.mjs  # paid-plan files (TIER_SEALED in tools/tiers.mjs), once the key is in place
+          # the claim trails and ledgers are paid files on a sealed branch of their own (next step): never committed here
+          git rm -rq --cached --ignore-unmatch data/live/threads data/live/ledger
           git add -N data/live data/history $(ls -d data/captures data/claims data/decisions 2>/dev/null)
           if git diff --quiet data/thailand/flood-live-snapshot.js data/live data/history $(ls -d data/captures data/claims data/decisions 2>/dev/null); then echo "no change"; exit 0; fi
           git config user.name "asap-flood-refresh[bot]"
@@ -611,11 +618,11 @@ jobs:
           # tools/push_rebase.sh also keeps a pruned file pruned when this run changed it (modify/delete).
           bash tools/push_rebase.sh main theirs 5
       # The claim trails and ledgers just built, sealed for the paid plans' key, onto their own one-commit branch (tools/paid_branch.mjs),
-      # beside the copies on main. No continue-on-error: an empty, stale or unsealed build is never published and turns the run red.
+      # the only place they are kept. No continue-on-error: an empty, stale or unsealed build is never published and turns the run red.
       - name: Publish the sealed claim trails and ledgers
-        if: ${{ !cancelled() && ((!inputs.only && inputs.lane != 'fast') || inputs.only == 'news') }}
+        if: ${{ !cancelled() && ((!inputs.only && inputs.lane != 'fast') || inputs.only == 'news' || inputs.only == 'topics') }}
         timeout-minutes: 5
-        run: node tools/paid_branch.mjs publish live-paid-trails
+        run: PAID_SRC="$RUNNER_TEMP/paid-src" node tools/paid_branch.mjs publish live-paid-trails
       # Answer and close the analyst-decision issues this run read: accepted ones only once the commit that records them is pushed,
       # refused ones (with the reason) either way. Main only: a test run on a branch never touches the issues.
       - name: Answer and close analyst-decision issues
