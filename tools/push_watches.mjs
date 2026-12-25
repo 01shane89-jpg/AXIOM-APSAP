@@ -20,12 +20,14 @@
 //      PUSH_BRIEF=0 (no morning briefs), PUSH_DRY=1 (send nothing, print what would be sent; still keeps state), PUSH_NTFY (default https://ntfy.sh), CHROME_PATH.
 import fs from "node:fs";
 import http from "node:http";
+import os from "node:os";
 import path from "node:path";
 import { createRequire } from "node:module";
 import { fetchList, actionsToken, WEBPUSH_API, LIVE, appLink, missedFor, silentZero } from "./push_lib.mjs";
 import { rulesForPage } from "./tiers.mjs";
 import * as BRIEF from "./push_brief.mjs";
-import { readPaid } from "./tier_read.mjs";
+import { readPaid, paidPath } from "./tier_read.mjs";
+import { restore } from "./paid_branch.mjs";
 import { isFlash, upgradeOf, wanted, lagMin, median } from "./flash_lib.mjs";
 import { findLedger, changes, remember, compose, ledgerAgeH, claimSilent, LEDGER_STALE_H, RULES as CWATCH } from "./claim_watch_lib.mjs";
 
@@ -291,10 +293,20 @@ for (const j of jobs) {
 // 2b. team claim watches: what changed around each pinned claim since the last look, one alert per claim, inside the same cap.
 //     The first look only notes the ledger. A country file that cannot be read keeps what was remembered (nothing is called gone).
 const ledgerFiles = {};
+// the ledgers' sealed branch (OSAP_PAID_BRANCH, set by the jobs on main), fetched once and only when a claim watch asks for one; a
+// failed fetch falls back to the checkout's copy, and a ledger found in neither counts as unread
+let paidD = null;
+function paidDir() {
+  if (paidD === null) {
+    paidD = process.env.OSAP_PAID_DIR || "";
+    if (process.env.OSAP_PAID_BRANCH) try { const d = fs.mkdtempSync(path.join(os.tmpdir(), "osap-paid-")); if (restore(process.env.OSAP_PAID_BRANCH, d)) paidD = d; } catch (e) { console.error("push: the ledgers' branch could not be read; using the checkout's copy"); }
+  }
+  return paidD;
+}
 function ledgerFile(cc) {
   if (cc in ledgerFiles) return ledgerFiles[cc];
   let f;
-  try { const t = readPaid(`data/live/ledger/${cc}.js`); f = JSON.parse(t.slice(t.indexOf("=") + 1).trim().replace(/;\s*$/, "")); } catch (e) { f = undefined; }
+  try { const t = readPaid(paidPath(`data/live/ledger/${cc}.js`, paidDir())); f = JSON.parse(t.slice(t.indexOf("=") + 1).trim().replace(/;\s*$/, "")); } catch (e) { f = undefined; }
   return (ledgerFiles[cc] = f && Array.isArray(f.ledgers) ? f : undefined);
 }
 function ledgerLink(cc, id) { return LIVE + "?ldopen=" + encodeURIComponent(cc + ":" + id) + "#" + (cc === "th" ? "" : cc + "/") + "timeline"; }

@@ -41,6 +41,9 @@ export function openPaid(text, { key = jobKey(), want = tierPrint() } = {}) {
   const kek = Buffer.from(hkdfSync("sha256", shared, e, "osap-seal v1", 32));
   return gunzipSync(gcm(gcm(kek, b(r.iv), b(r.w)), b(env.iv), b(env.c))).toString("utf8");
 }
+/** where a paid file is read from: the copy a job restored from its sealed branch (tools/paid_branch.mjs restore, OSAP_PAID_DIR), or
+ *  the checkout when nothing was restored */
+export const paidPath = (rel, dir = process.env.OSAP_PAID_DIR) => (dir && fs.existsSync(`${dir}/${rel}`) ? `${dir}/${rel}` : rel);
 export const readPaid = (file, o) => openPaid(fs.readFileSync(file, "utf8"), o);
 export function unreadable(dir, o) {
   if (!fs.existsSync(dir)) return [];
