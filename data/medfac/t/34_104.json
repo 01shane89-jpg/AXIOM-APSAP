@@ -36,6 +36,8 @@
 ["w1426455639",34.57524,105.71131,"cn",{"name":"天水四零七医院","name:en":"Hospital 407 Tianshui","amenity":"hospital","healthcare":"hospital","website":"http://www.ts407yy.cn/"}],
 ["w1486896862",35.70933,105.03268,"cn",{"aeroway":"helipad"}],
 ["w1576176141",34.74997,105.30102,"cn",{"aeroway":"helipad"}],
+["w1594207824",35.74916,105.4249,"cn",{"name":"老君坡镇卫生院","amenity":"clinic","healthcare":"clinic"}],
+["w1594212020",35.7069,105.35661,"cn",{"name":"太平中心卫生院","amenity":"clinic","healthcare":"clinic"}],
 ["w166831050",35.91798,104.21836,"cn",{"name":"夏官营军民合用机场","name:en":"Lanzhou Air Base","aeroway":"aerodrome","military":"airfield","wikidata":"Q141594970"}],
 ["w232146093",35.94672,104.15608,"cn",{"name":"校医院","amenity":"hospital","healthcare":"hospital"}],
 ["w238871411",34.55935,105.85967,"cn",{"name":"天水麦积山机场","name:en":"Tianshui Maijishan Airport","aeroway":"aerodrome","icao":"ZLTS","iata":"THQ","wikidata":"Q3281145"}],

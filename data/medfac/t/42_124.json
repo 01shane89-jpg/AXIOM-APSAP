@@ -8,6 +8,7 @@
 ["n13705758968",42.03703,125.45372,"cn",{"name":"向阳镇卫生所","healthcare":"hospital"}],
 ["n13786155458",42.29155,125.75776,"cn",{"name":"仁泽骨伤医院","amenity":"hospital","healthcare":"hospital","healthcare:speciality":"orthopaedics"}],
 ["n13817041463",43.88457,125.29474,"cn",{"name":"长春市朝阳区妇幼保健计划生育服务中心","name:en":"Changchun Chaoyang District Maternal and Child Health and Family Planning Service Center","amenity":"clinic","healthcare":"clinic","healthcare:speciality":"gynaecology;paediatrics","operator":"长春市朝阳区卫生健康局","operator:type":"government","addr:housenumber":"225","addr:street":"南昌路","addr:district":"朝阳区","addr:city":"长春市","addr:province":"吉林省"}],
+["n14475459603",42.27586,125.71148,"cn",{"name":"百年传承骨病康复中心","amenity":"hospital","healthcare":"hospital"}],
 ["n1893554749",43.8062,125.20611,"cn",{"name":"Municipal Hospital of Guangshan Rheumatism","amenity":"hospital","healthcare":"hospital"}],
 ["n3010618484",43.87492,125.29854,"cn",{"name":"门诊部","amenity":"clinic","healthcare":"clinic"}],
 ["n3015789240",43.87496,125.29681,"cn",{"name":"急诊急救中心","amenity":"clinic","healthcare":"emergency_ward"}],

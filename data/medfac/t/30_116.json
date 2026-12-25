@@ -180,6 +180,7 @@
 ["w1547836601",31.39726,116.34541,"cn",{"name":"霍山县妇幼保健院","amenity":"hospital","healthcare":"hospital","healthcare:speciality":"gynaecology;paediatrics"}],
 ["w1547899422",31.40121,116.32389,"cn",{"name":"霍山县中医医院","amenity":"hospital","healthcare":"hospital","healthcare:speciality":"traditional_chinese_medicine","emergency":"yes"}],
 ["w1558894360",31.84011,117.95553,"cn",{"name":"骆集村卫生室","amenity":"clinic"}],
+["w1592482977",31.37605,117.21522,"cn",{"name":"庐江金牛航空飞行营地","operator":"大翱DaAo","operator:type":"business","aeroway":"aerodrome","aerodrome:type":"airfield"}],
 ["w182657362",31.98856,116.97362,"cn",{"name":"合肥新桥国际机场","name:en":"Hefei Xinqiao International Airport","aeroway":"aerodrome","icao":"ZSOF","iata":"HFE","aerodrome:type":"international","wikidata":"Q1431445"}],
 ["w239347142",30.74157,117.68652,"cn",{"name":"池州九华山机场","name:en":"Chizhou Jiuhuashan Airport","aeroway":"aerodrome","icao":"ZSJH","iata":"JUH","wikidata":"Q3274565"}],
 ["w262849694",31.84583,117.25799,"cn",{"name":"安徽省精神卫生防治中心","amenity":"hospital","healthcare":"hospital"}],
