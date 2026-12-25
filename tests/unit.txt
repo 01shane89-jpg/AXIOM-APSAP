@@ -4,5 +4,7 @@ tests/unit_list.test.mjs
 tests/small_fix.test.mjs
 tests/hold_watch.test.mjs
 tests/bundle_merge.test.mjs
+# the area each US weather warning covers (tools/warn_areas.mjs)
+tests/warn_areas.test.mjs
 # a screen with nothing to show says which kind of empty it is; a new bare blank fails (owner 2026-12-25)
 tests/empty_kinds.test.mjs

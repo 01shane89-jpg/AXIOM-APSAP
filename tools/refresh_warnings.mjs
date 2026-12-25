@@ -6,6 +6,7 @@
 import fs from "node:fs";
 import { translateAll, saveCache } from "./translate.mjs";
 import { parseFeed } from "./feedparse.mjs";
+import { nwsItems, writeAreas } from "./warn_areas.mjs";
 
 const TIMEOUT = 30000, PER_AREA = 30;
 const stamp = new Date().toISOString().slice(0, 16).replace("T", " ") + "Z";
@@ -24,6 +25,8 @@ async function getText(url) {
 // Agencies that publish JSON instead of RSS/Atom/CAP. Each adapter returns the same shape as parseFeed.
 const strip = (h) => String(h || "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
 const ADAPT = {
+  // US National Weather Service: GeoJSON alerts, with the shape or the zones each one covers (tools/warn_areas.mjs)
+  nws: nwsItems,
   // Hong Kong Observatory warning summary: { WTCSGNL: { name, code, actionCode, issueTime, updateTime, type? }, ... }
   hko: (j) => Object.values(j || {}).filter((w) => w && w.name && w.actionCode !== "CANCEL").map((w) => ({
     title: w.name + (w.type ? " (" + w.type + ")" : ""), summary: w.actionCode ? "Status: " + w.actionCode.toLowerCase() : "",
@@ -182,9 +185,15 @@ for (const f of feeds) {
     // exclude: drop matching items (agencies' test alerts); max_age_days: a feed that keeps old alerts listed shows only recent ones
     if (f.exclude) { const re = new RegExp(f.exclude, "i"); list = list.filter((i) => !re.test(i.title + " " + i.summary)); }
     // a CAP alert past its own expiry time (cap:expires) is over, even while the feed still lists it (MeteoAlarm keeps them)
-    list = list.filter((i) => { const x = Date.parse(i.expires || ""); return isNaN(x) || x > Date.now(); }).map(({ expires, ...i }) => i);
+    list = list.filter((i) => { const x = Date.parse(i.expires || ""); return isNaN(x) || x > Date.now(); }).map(({ expires, ...i }) => (f.areas ? { ...i, until: iso(expires) } : i));
     if (f.max_age_days) { const since = Date.now() - f.max_age_days * 864e5; list = list.filter((i) => Date.parse(i.date) >= since); }
-    list = list.map((i) => ({ ...i, date: iso(i.date) })).sort((a, b) => (b.date > a.date ? 1 : -1)).slice(0, PER_AREA);
+    list = list.map((i) => ({ ...i, date: iso(i.date) })).sort((a, b) => (b.date > a.date ? 1 : -1));
+    // areas: every alert goes to its own file with the area it covers, not only the newest PER_AREA; a failure there never costs the list
+    if (f.areas) {
+      try { await writeAreas(list, stamp, getText); } catch (e) { console.error("warn-areas: " + e.message); }
+      list = list.map(({ geom, zones, until, ...i }) => i);
+    }
+    list = list.slice(0, PER_AREA);
     (items[f.cc] = items[f.cc] || []).push(...list.map((i) => ({ ...i, agency: f.agency, lang: f.lang, feed: f.url })));
     status.push({ cc: f.cc, agency: f.agency, url: f.url, ok: true, n: list.length });
   } catch (e) {
