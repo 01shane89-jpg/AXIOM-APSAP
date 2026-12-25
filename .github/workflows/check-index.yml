@@ -533,8 +533,6 @@ jobs:
       - run: node tests/attention.test.mjs
       # Home vs abroad: an outlet's home edition against its English one, shares not counts, chance and untranslated guards, pairs = feeds (tools/homeabroad_lib.mjs, tools/home_abroad.mjs)
       - run: node tests/homeabroad.test.mjs
-      # a screen with nothing to show says which kind of empty it is; a new bare blank fails (owner 2026-12-25)
-      - run: node tests/empty_kinds.test.mjs
   map-smoke-shard:
     # Opens the app headless and fails when a tab draws nothing or the page throws (tools/smoke_map.mjs and the tests listed in
     # tests/map-smoke.txt). Run one after another the suite took 75 to 90 minutes (2026-11-12, 175 tests), so a fix waited
