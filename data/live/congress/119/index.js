@@ -1,4 +1,4 @@
-window.OSAP_BILLS_IX={"asof":"2026-12-25 05:19Z","congress":119,"rows":[
+window.OSAP_BILLS_IX={"asof":"2026-12-26 08:20Z","congress":119,"rows":[
 ["hr1","H.R. 1","An act to provide for reconciliation pursuant to title II of H. Con. Res. 14.","One Big Beautiful Bill Act","law","2025-07-04","Became Public Law No: 119-21."],
 ["hr2","H.R. 2","Reserved for the Speaker.","","intro","2025-01-03",""],
 ["hr3","H.R. 3","Reserved for the Speaker.","","intro","2025-01-03",""],
@@ -3156,7 +3156,7 @@ window.OSAP_BILLS_IX={"asof":"2026-12-25 05:19Z","congress":119,"rows":[
 ["hr3161","H.R. 3161","Preventing Environmental Hazards Act of 2025","","committee","2025-05-01","Referred to the House Committee on Financial Services."],
 ["hr3162","H.R. 3162","Affordable and Safe Prescription Drug Importation Act of 2025","","committee","2025-05-01","Referred to the House Committee on Energy and Commerce."],
 ["hr3163","H.R. 3163","Military Chaplains Act of 2025","","committee","2025-05-01","Referred to the House Committee on Armed Services."],
-["hr3164","H.R. 3164","Ensuring Community Access to Pharmacist Services Act","","committee","2025-05-01","Ordered to be Reported in the Nature of a Substitute by Voice Vote."],
+["hr3164","H.R. 3164","Ensuring Community Access to Pharmacist Services Act","","committee","2025-05-01","Reported (Amended) by the Committee on Ways and Means. H. Rept. 119-952, Part I."],
 ["hr3165","H.R. 3165","Student Loan Tax Elimination Act","","committee","2025-05-01","Referred to the House Committee on Education and Workforce."],
 ["hr3166","H.R. 3166","Local Food Recycling and Regenerative Opportunities Act","","committee","2025-05-01","Referred to the House Committee on Ways and Means."],
 ["hr3167","H.R. 3167","Noncontiguous Energy Relief and Access Act of 2025","","committee","2025-05-01","Referred to the Subcommittee on Coast Guard and Maritime Transportation."],
@@ -10326,7 +10326,7 @@ window.OSAP_BILLS_IX={"asof":"2026-12-25 05:19Z","congress":119,"rows":[
 ["hr10331","H.R. 10331","Patient Navigation Assistance Act","","committee","2026-09-10","Referred to the House Committee on Energy and Commerce."],
 ["hr10332","H.R. 10332","Sunset Section 230 Act","","committee","2026-09-10","Referred to the House Committee on Energy and Commerce."],
 ["hr10333","H.R. 10333","AACCENT Act","","committee","2026-09-10","Referred to the House Committee on Education and Workforce."],
-["hr10334","H.R. 10334","EFIN Verification Act of 2026","","committee","2026-09-10","Ordered to be Reported in the Nature of a Substitute by the Yeas and Nays: 40 - 0."],
+["hr10334","H.R. 10334","EFIN Verification Act of 2026","","reported","2026-12-24","Placed on the Union Calendar, Calendar No. 828."],
 ["hr10335","H.R. 10335","Restoring Civil Rights Attorney’s Fees Act of 2026","","committee","2026-09-10","Referred to the House Committee on the Judiciary."],
 ["hr10336","H.R. 10336","Dietary Supplement Innovation Act","","committee","2026-09-10","Referred to the House Committee on Energy and Commerce."],
 ["hr10337","H.R. 10337","16 & Up Social Media Act","","committee","2026-09-10","Referred to the House Committee on Energy and Commerce."],
