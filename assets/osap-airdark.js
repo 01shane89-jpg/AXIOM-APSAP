@@ -27,7 +27,7 @@
   var TESTS = [["cov", "A receiver gap"], ["still", "Still transmitting, only its position lost (GPS)"], ["shared", "Something that hit several aircraft at once"],
     ["hot", "A spot where aircraft often go quiet"], ["gnss", "GPS interference measured there"], ["phase", "Landing"], ["back", "Did not keep flying (landed, or not the same aircraft)"]];
   var STW = { pass: "ruled out", fail: "fits", unknown: "not known yet" };
-  var st = { on: false }, DATA = null, ERR = "", map = null, grp = null, timer = null, busy = false;
+  var st = { on: false }, DATA = null, ERR = "", map = null, grp = null, one = null, SEL = "", CROWD = 0, timer = null, busy = false;
   try { var v = JSON.parse(localStorage.getItem(LSK) || "null"); if (v) st.on = v.on === true; } catch (e) {}
   function save() { try { localStorage.setItem(LSK, JSON.stringify(st)); } catch (e) {} }
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
@@ -102,22 +102,51 @@
       var g = L.rectangle([[c[0], c[1]], [c[0] + 1, c[1] + 1]], { pane: "airdarkpane", stroke: false, fillColor: COL.gap, fillOpacity: 0.16, interactive: false });
       g.ad = "gap-cell"; grp.addLayer(g);
     });
-    (DATA.events || []).forEach(function (e) {
-      if (!e || !num(e.lat) || !num(e.lon)) return;
-      var b = e.back, col = b ? COL.back : COL.quiet;
-      var ar = e.assess && e.assess.area, pg = ar && Array.isArray(ar.poly) ? ar.poly.filter(function (p) { return Array.isArray(p) && num(p[0]) && num(p[1]); }) : [];
-      if (pg.length > 2) { var a = L.polygon(pg, { pane: "airdarkpane", color: COL.area, weight: 1.5, dashArray: "3 5", fillColor: COL.area, fillOpacity: 0.06, interactive: false }); a.ad = "area"; grp.addLayer(a); }
-      var lk = ar && Array.isArray(ar.likely_poly) ? ar.likely_poly.filter(function (p) { return Array.isArray(p) && num(p[0]) && num(p[1]); }) : [];
-      if (lk.length > 2) { var l2 = L.polygon(lk, { pane: "airdarkpane", color: COL.area, weight: 1.5, fillColor: COL.area, fillOpacity: 0.22, interactive: false }); l2.ad = "area-likely"; grp.addLayer(l2); }
-      var tr = (Array.isArray(e.trail) ? e.trail : []).filter(function (p) { return Array.isArray(p) && num(p[1]) && num(p[2]); }).map(function (p) { return [p[1], p[2]]; });
-      if (tr.length > 1) { var t = L.polyline(tr, { pane: "airdarkpane", color: COL.trail, weight: 2, opacity: 0.8, interactive: false }); t.ad = "trail"; grp.addLayer(t); }
-      var to = b ? [b.lat, b.lon] : Array.isArray(e.dr) ? e.dr : null;
-      if (to && num(to[0]) && num(to[1])) { var d = L.polyline([[e.lat, e.lon], to], { pane: "airdarkpane", color: col, weight: 2, opacity: 0.85, dashArray: "4 6", interactive: false }); d.ad = b ? "gap" : "dr"; grp.addLayer(d); }
-      var m = L.circleMarker([e.lat, e.lon], { pane: "airdarkpane", radius: 7, color: col, weight: 3, fillColor: "#fff", fillOpacity: 0.7 });
-      m.ad = b ? "back" : "quiet"; m.hex = e.hex;
-      m.bindTooltip((b ? "Reappeared · " : "Gone quiet · ") + esc(e.cs || String(e.hex).toUpperCase()), { direction: "top" });
-      m.bindPopup(function () { return pop(e); }, { maxWidth: 330 }); grp.addLayer(m);
+    // where each could be while quiet: solid shapes in a see-through pane, so any number of overlapping areas stay one pale tint
+    var evs = (DATA.events || []).filter(function (e) { return e && num(e.lat) && num(e.lon); }), C = W.OSAP_CROWD;
+    evs.forEach(function (e) {
+      var a = areas(e);
+      [["poly", "airdarkareapane", "area-fill"], ["likely", "airdarklikelypane", "area-likely-fill"]].forEach(function (k) {
+        if (!a[k[0]]) return;
+        var p = L.polygon(a[k[0]], { pane: k[1], stroke: false, fillColor: COL.area, fillOpacity: 1, interactive: false }); p.ad = k[2]; grp.addLayer(p);
+      });
     });
+    // a crowded view groups neighbours under a count and keeps lines and outlines for the aircraft that is open
+    var pts = evs.map(function (e) { return { la: e.lat, lo: e.lon, e: e }; }), seen = C.inView(pts);
+    CROWD = seen.length > C.LIMIT ? seen.length : 0;
+    if (!CROWD) { evs.forEach(function (e) { detail(e, grp); mark(e); }); return; }
+    C.groups(pts.filter(function (x) { return x.e.hex !== SEL; })).forEach(function (g) {
+      if (g.length === 1) { mark(g[0].e); return; }
+      var back = g.filter(function (x) { return x.e.back; }).length, q = g.length - back;
+      var m = C.marker(g, "airdarkpane", !back ? COL.quiet : !q ? COL.back : "#475569", g.length + " aircraft here: " + q + " gone quiet, " + back + " heard again. Select to zoom in.");
+      m.ad = "group"; m.n = g.length; grp.addLayer(m);
+    });
+    evs.forEach(function (e) { if (e.hex === SEL) mark(e); });
+  }
+  function ring(p) { p = (Array.isArray(p) ? p : []).filter(function (q) { return Array.isArray(q) && num(q[0]) && num(q[1]); }); return p.length > 2 ? p : null; }
+  function areas(e) { var a = (e.assess && e.assess.area) || {}; return { poly: ring(a.poly), likely: ring(a.likely_poly) }; }
+  // one aircraft's area outlines, its flight before and the dashed line to where it would be (or was heard again)
+  function detail(e, g) {
+    var b = e.back, col = b ? COL.back : COL.quiet, a = areas(e);
+    function put(l, k) { l.ad = k; g.addLayer(l); }
+    if (a.poly) put(L.polygon(a.poly, { pane: "airdarkpane", color: COL.area, weight: 1.5, dashArray: "3 5", fill: false, interactive: false }), "area");
+    if (a.likely) put(L.polygon(a.likely, { pane: "airdarkpane", color: COL.area, weight: 1.5, fill: false, interactive: false }), "area-likely");
+    var tr = (Array.isArray(e.trail) ? e.trail : []).filter(function (p) { return Array.isArray(p) && num(p[1]) && num(p[2]); }).map(function (p) { return [p[1], p[2]]; });
+    if (tr.length > 1) put(L.polyline(tr, { pane: "airdarkpane", color: COL.trail, weight: 2, opacity: 0.8, interactive: false }), "trail");
+    var to = b ? [b.lat, b.lon] : Array.isArray(e.dr) ? e.dr : null;
+    if (to && num(to[0]) && num(to[1])) put(L.polyline([[e.lat, e.lon], to], { pane: "airdarkpane", color: col, weight: 2, opacity: 0.85, dashArray: "4 6", interactive: false }), b ? "gap" : "dr");
+  }
+  function mark(e) {
+    var b = e.back, m = L.circleMarker([e.lat, e.lon], { pane: "airdarkpane", radius: 7, color: b ? COL.back : COL.quiet, weight: 3, fillColor: "#fff", fillOpacity: 0.7 });
+    m.ad = b ? "back" : "quiet"; m.hex = e.hex; m.ev = e;
+    m.bindTooltip((b ? "Reappeared · " : "Gone quiet · ") + esc(e.cs || String(e.hex).toUpperCase()), { direction: "top" });
+    m.bindPopup(function () { return pop(e); }, { maxWidth: 330 }); grp.addLayer(m);
+  }
+  // after a move or zoom: regroup, unless that would pull an open pop-up off the map (then when it closes)
+  function moved() {
+    if (!st.on || !DATA || !grp) return;
+    var p = map._popup; if (p && p.isOpen && p.isOpen() && p._source && grp.hasLayer(p._source)) return;
+    draw(); key();
   }
   function status() {
     if (!st.on) return "Off. Switch on to load.";
@@ -157,9 +186,13 @@
     var pr = D.getElementById("ad-proof");
     if (pr) pr.innerHTML = proofLine();
     if (W.OSAP_DARKFLEET && W.OSAP_DARKFLEET.paint) W.OSAP_DARKFLEET.paint(); // the Dark fleet register (owner only) sits under this list
+    key();
+  }
+  function key() {
     if (W.OSAP_LEGEND) W.OSAP_LEGEND.set("airdark", st.on ? "<h3>Aircraft gone quiet mid-flight</h3>" +
-      [[COL.quiet, "Gone quiet (last report; dashed: where it would be)"], [COL.back, "Heard again (dashed: the gap)"], [COL.trail, "Its flight before"], [COL.box, "Hot-spot box (dashed)"], [COL.gap, "Receiver gap at the last sweep (grey: too few other aircraft heard to test)"], [COL.area, "Area while quiet (pink: solid most likely, dashed the furthest it could reach)"]]
-        .map(function (r) { return '<p class="mlkey" style="margin:2px 0"><span style="background:' + r[0] + '"></span>' + esc(r[1]) + "</p>"; }).join("") : "");
+      [[COL.quiet, "Gone quiet (last report; dashed: where it would be)"], [COL.back, "Heard again (dashed: the gap)"], [COL.trail, "Its flight before"], [COL.box, "Hot-spot box (dashed)"], [COL.gap, "Receiver gap at the last sweep (grey: too few other aircraft heard to test)"], [COL.area, "Area while quiet (pink tint, one shade however many overlap; outlines: solid most likely, dashed the furthest it could reach)"]]
+        .map(function (r) { return '<p class="mlkey" style="margin:2px 0"><span style="background:' + r[0] + '"></span>' + esc(r[1]) + "</p>"; }).join("") +
+      (CROWD ? '<p class="mlkey adcrowd" style="margin:2px 0"><b>Crowded view: ' + CROWD + " aircraft.</b> Neighbors are grouped under a count; lines and outlines show only for the aircraft you open. Zoom in to separate them.</p>" : "") : "");
   }
   function load(force) {
     if (busy || !st.on) return; busy = true;
@@ -175,10 +208,12 @@
   function run() {
     if (st.on) {
       if (!map.hasLayer(grp)) grp.addTo(map);
+      if (!map.hasLayer(one)) one.addTo(map);
       load();
       if (!timer) timer = setInterval(function () { if (!D.hidden) load(); }, EVERY);
     } else {
       if (map.hasLayer(grp)) map.removeLayer(grp);
+      one.clearLayers(); SEL = ""; CROWD = 0;
       if (timer) { clearInterval(timer); timer = null; }
     }
     draw(); panel();
@@ -214,7 +249,8 @@
       var b = e.target.closest && e.target.closest("[data-adgo]"); if (!b || !map) return;
       var p = b.getAttribute("data-adgo").split(",").map(Number); if (!(p.length === 2 && isFinite(p[0]) && isFinite(p[1]))) return;
       map.setView(p, Math.max(map.getZoom(), 7));
-      var hx = b.getAttribute("data-adhex"), hit = grp && grp.getLayers().filter(function (l) { return (l.ad === "quiet" || l.ad === "back") && l.hex === hx; });
+      SEL = b.getAttribute("data-adhex"); draw(); // out of its group, so its pop-up can open
+      var hx = SEL, hit = grp && grp.getLayers().filter(function (l) { return (l.ad === "quiet" || l.ad === "back") && l.hex === hx; });
       if (hit && hit.length) hit[0].openPopup();
     });
     panel();
@@ -232,7 +268,11 @@
       "@media (pointer:coarse){#ml-airdark .adlist button{min-height:44px}}";
     D.head.appendChild(css);
     if (!map.getPane("airdarkpane")) { map.createPane("airdarkpane"); map.getPane("airdarkpane").style.zIndex = 666; }
-    grp = L.layerGroup();
+    W.OSAP_CROWD.tint("airdarkareapane", 663, 0.07); W.OSAP_CROWD.tint("airdarklikelypane", 664, 0.1);
+    grp = L.layerGroup(); one = L.layerGroup();
+    // the opened aircraft keeps its lines and outlines until another map item is opened (pop-ups move into the Details panel)
+    map.on("popupopen", function (e) { var x = e.popup && e.popup._source; one.clearLayers(); SEL = ""; if (st.on && x && x.ev && x.hex && grp.hasLayer(x)) { SEL = x.hex; detail(x.ev, one); } });
+    map.on("moveend popupclose", function () { setTimeout(moved, 0); });
     D.addEventListener("visibilitychange", function () { if (!D.hidden && st.on) load(); });
     if (st.on) run(); else panel();
   }

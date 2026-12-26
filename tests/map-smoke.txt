@@ -501,3 +501,5 @@ tests/warn_areas_smoke.mjs
 tests/empty_kinds_smoke.mjs
 # and the news, social, conflict, sanctions, economy, risk, power and daily summary screens (owner 2026-12-25)
 tests/empty_kinds_data_smoke.mjs
+# the "gone quiet" layers stay readable when many flags overlap (made-up positions; owner 2026-12-26)
+tests/watch_crowd_smoke.mjs
