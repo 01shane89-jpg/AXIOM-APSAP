@@ -105,11 +105,9 @@
     // where each could be while quiet: solid shapes in a see-through pane, so any number of overlapping areas stay one pale tint
     var evs = (DATA.events || []).filter(function (e) { return e && num(e.lat) && num(e.lon); }), C = W.OSAP_CROWD;
     evs.forEach(function (e) {
-      var a = areas(e);
-      [["poly", "airdarkareapane", "area-fill"], ["likely", "airdarklikelypane", "area-likely-fill"]].forEach(function (k) {
-        if (!a[k[0]]) return;
-        var p = L.polygon(a[k[0]], { pane: k[1], stroke: false, fillColor: COL.area, fillOpacity: 1, interactive: false }); p.ad = k[2]; grp.addLayer(p);
-      });
+      var a = areas(e), l;
+      if (a.poly) { l = L.polygon(a.poly, { pane: "airdarkareapane", stroke: false, fillColor: COL.area, fillOpacity: 1, interactive: false }); l.ad = "area-fill"; grp.addLayer(l); }
+      if (a.likely) { l = L.polygon(a.likely, { pane: "airdarklikelypane", stroke: false, fillColor: COL.area, fillOpacity: 1, interactive: false }); l.ad = "area-likely-fill"; grp.addLayer(l); }
     });
     // a crowded view groups neighbours under a count and keeps lines and outlines for the aircraft that is open
     var pts = evs.map(function (e) { return { la: e.lat, lo: e.lon, e: e }; }), seen = C.inView(pts);
