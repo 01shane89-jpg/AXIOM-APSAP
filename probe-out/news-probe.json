@@ -1,0 +1,223 @@
+{
+ "at": "2026-12-26T13:26:16.316Z",
+ "results": [
+  {
+   "cc": "bs",
+   "outlet": "Tribune 242",
+   "url": "https://www.tribune242.com/search/?f=rss&t=article&c=news&l=50&s=start_time&sd=desc",
+   "lang": "en",
+   "status": 200,
+   "n": 50,
+   "newest": "2026-12-24T14:22",
+   "last7": 50,
+   "oldest": "2026-12-21T13:40",
+   "undated": 0,
+   "sample": [
+    "Hundreds flock to Fox Hill for annual Festive Giveback",
+    "Junkanoo parade faces weather uncertainty",
+    "Fernander’s settlement amount still unknown after four years",
+    "Cartwright demands ministerial resignations over RTD revelations",
+    "‘I feel like I’m 100!’"
+   ],
+   "ms": 258
+  }
+ ],
+ "agg": [
+  {
+   "cc": "ml",
+   "outlet": "Google News search",
+   "url": "https://news.google.com/rss/search?q=Mali&hl=en&gl=US&ceid=US:en",
+   "status": 200,
+   "final": "https://news.google.com/rss/search?q=Mali&hl=en-US&gl=US&ceid=US:en",
+   "n": 102,
+   "newest": "2026-12-26T13:24",
+   "last7": 28,
+   "oldest": "2026-04-26T07:00",
+   "undated": 0,
+   "sample": [
+    "Burkina Faso, Mali and Niger to join Ecowas: Wat military leader Ibrahim Traoré, Abdouraha",
+    "Sahel junta leaders vow to fight attempts to undermine their alliance as security worsens ",
+    "Burkina Faso, Mali and Niger advance $900 million joint investment bank as Ibrahim Traoré ",
+    "What Celebrity Makeup Artist Mali Boykin Buys at the Drugstore - New York Magazine",
+    "Ukraine arms Mali rebels to hit Russian forces - Washington Post - Yahoo"
+   ],
+   "ms": 673
+  },
+  {
+   "cc": "ml",
+   "outlet": "Bing News search",
+   "url": "https://www.bing.com/news/search?q=Mali&format=rss",
+   "status": 200,
+   "n": 9,
+   "newest": "2026-12-23T12:29",
+   "last7": 3,
+   "oldest": "2026-04-25T07:25",
+   "undated": 0,
+   "sample": [
+    "Ukraine supporting Islamist forces in Mali to target Russian troops, taking war across the",
+    "Sahel junta leaders vow to fight attempts to 'destabilize' their alliance as security wors",
+    "Mali Remains Strategic for Russia Despite Heavy Losses, Investigator Says",
+    "Malian army says it rescued 18 Chinese mining workers abducted by armed group",
+    "A bolder Ukraine targets Russians far from the front lines"
+   ],
+   "ms": 221
+  },
+  {
+   "cc": "so",
+   "outlet": "Google News search",
+   "url": "https://news.google.com/rss/search?q=Somalia&hl=en&gl=US&ceid=US:en",
+   "status": 200,
+   "final": "https://news.google.com/rss/search?q=Somalia&hl=en-US&gl=US&ceid=US:en",
+   "n": 100,
+   "newest": "2026-12-26T13:13",
+   "last7": 54,
+   "oldest": "2026-05-07T07:00",
+   "undated": 0,
+   "sample": [
+    "'The Beyoncé of Somalia' - Ali on world titles and being targeted by al-Shabab - BBC",
+    "UN renews African Union peacekeeping mission in Somalia as funding doubts linger - PBS",
+    "Utah Somali refugees are 'celebrating the holidays in a fear' from Trump order - KUTV",
+    "Ethiopia rejects Somalia’s request to take sides in internal conflict, ex-diplomat says - ",
+    "Somali Speaker warns against foreign-backed parallel administration in country - Hiiraan O"
+   ],
+   "ms": 439
+  },
+  {
+   "cc": "so",
+   "outlet": "Bing News search",
+   "url": "https://www.bing.com/news/search?q=Somalia&format=rss",
+   "status": 200,
+   "n": 12,
+   "newest": "2026-12-25T16:01",
+   "last7": 8,
+   "oldest": "2026-07-16T08:00",
+   "undated": 0,
+   "sample": [
+    "UN renews African Union peacekeeping mission in Somalia as funding doubts linger",
+    "The Beyoncé of Somalia - Ali on world titles and being targeted by al-Shabab",
+    "AUSSOM: What to Know About the African Union Mission in Somalia",
+    "UN Extends African Union Mission in Somalia Through 2027",
+    "US warns deadly Somalia clashes could embolden terrorists as NATO member denies F-16 strik"
+   ],
+   "ms": 226
+  },
+  {
+   "cc": "ht",
+   "outlet": "Google News search",
+   "url": "https://news.google.com/rss/search?q=Haiti&hl=en&gl=US&ceid=US:en",
+   "status": 200,
+   "final": "https://news.google.com/rss/search?q=Haiti&hl=en-US&gl=US&ceid=US:en",
+   "n": 100,
+   "newest": "2026-12-26T13:11",
+   "last7": 52,
+   "oldest": "2026-11-14T03:29",
+   "undated": 0,
+   "sample": [
+    "UN warns that 340,000 people in Haiti need 'urgent assistance' - France 24",
+    "Port-au-Prince’s residents reclaim the Champ de Mars as Tour 2004 lights up - The Haitian ",
+    "El Salvador Says Its Troops Are Turning the Tide in Haiti. Is That True? - Foreign Policy",
+    "Haiti - FLASH : 750 soldiers from Ivory Coast bound for Haiti - HaitiLibre.com",
+    "Haiti And Canada Sign Five-Year Agreement To Expand Healthcare Access For Vulnerable Commu"
+   ],
+   "ms": 416
+  },
+  {
+   "cc": "ht",
+   "outlet": "Bing News search",
+   "url": "https://www.bing.com/news/search?q=Haiti&format=rss",
+   "status": 200,
+   "final": "https://www.bing.com/news/search?q=Haiti&format=rss&brdr=1",
+   "n": 0,
+   "newest": null,
+   "last7": 0,
+   "oldest": null,
+   "undated": 0,
+   "sample": [],
+   "ms": 91,
+   "head": "<!DOCTYPE html><html xml:lang=\"en\" xmlns=http://www.w3.org/1999/xhtml xmlns:Web=http://schemas.live.com/Web><head><meta http-equiv=\"Content-Type\" content=\"text/"
+  },
+  {
+   "cc": "mn",
+   "outlet": "Google News search",
+   "url": "https://news.google.com/rss/search?q=Mongolia&hl=en&gl=US&ceid=US:en",
+   "status": 200,
+   "final": "https://news.google.com/rss/search?q=Mongolia&hl=en-US&gl=US&ceid=US:en",
+   "n": 100,
+   "newest": "2026-12-26T02:03",
+   "last7": 25,
+   "oldest": "2026-07-21T07:00",
+   "undated": 0,
+   "sample": [
+    "What Japan’s Security Restructuring Means for Mongolia - The Diplomat – Asia-Pacific Curre",
+    "China’s West Texas: Inside Inner Mongolia’s 34GW Datacenter Market - SemiAnalysis",
+    "Short-Armed, Bird-Like Dinosaur Unearthed in Mongolia - Sci.News",
+    "The month’s best jazz album: Mongolia finds its first great jazz piano star in Shuteen Erd",
+    "China, Russia and Mongolia vow to resist ‘external interference’ - South China Morning Pos"
+   ],
+   "ms": 466
+  },
+  {
+   "cc": "mn",
+   "outlet": "Bing News search",
+   "url": "https://www.bing.com/news/search?q=Mongolia&format=rss",
+   "status": 200,
+   "n": 10,
+   "newest": "2026-12-24T06:25",
+   "last7": 2,
+   "oldest": "2024-06-23T21:13",
+   "undated": 0,
+   "sample": [
+    "Found in Mongolia in 2002, a Dinosaur Fossil Stayed Sealed in a Plaster Jacket for 15 Year",
+    "Mongolia’s President Says He Will Step Down After Facing Accusations of Corruption",
+    "Mongolia, Russia move to advance Eg River hydropower plant after joint study",
+    "Dinosaur with tiny arms and exceptionally preserved claws reveals unexpected twist in bird",
+    "Mongolia’s lawmakers accept the president’s resignation following corruption accusations"
+   ],
+   "ms": 287
+  },
+  {
+   "cc": "bt",
+   "outlet": "Google News search",
+   "url": "https://news.google.com/rss/search?q=Bhutan&hl=en&gl=US&ceid=US:en",
+   "status": 200,
+   "final": "https://news.google.com/rss/search?q=Bhutan&hl=en-US&gl=US&ceid=US:en",
+   "n": 100,
+   "newest": "2026-12-26T12:55",
+   "last7": 25,
+   "oldest": "2026-03-18T07:00",
+   "undated": 0,
+   "sample": [
+    "Binance is moving some users to a Bhutan company from January 1 - Startup Fortune",
+    "The Young Makers and Artists Putting Bhutanese Craft on the Global Stage - Condé Nast Trav",
+    "Between Buddhism and Blockchain: What Israel Can Learn From Bhutan - Haaretz",
+    "Binance is moving some accounts to a Bhutan company on January 1: what changes - TradingVi",
+    "Bhutan certified malaria-free by WHO - UN News"
+   ],
+   "ms": 474
+  },
+  {
+   "cc": "bt",
+   "outlet": "Bing News search",
+   "url": "https://www.bing.com/news/search?q=Bhutan&format=rss",
+   "status": 200,
+   "n": 9,
+   "newest": "2026-12-26T00:45",
+   "last7": 4,
+   "oldest": "2023-09-18T04:00",
+   "undated": 0,
+   "sample": [
+    "Bhutan’s Mindfulness city",
+    "In Bhutan, ambitious artists and makers are rewriting the narrative on craft",
+    "Binance to move notified users to Bhutan-registered Binance Asia on January 1, 2027",
+    "India reaffirms support for Bhutan's aspirations during meeting with former PM",
+    "Bhutan Is Malaria-Free: How 60 Years Of Efforts Led To A WHO Milestone"
+   ],
+   "ms": 182
+  }
+ ],
+ "cap": {
+  "url": "https://cap-sources.s3.amazonaws.com/",
+  "prefixes": [],
+  "feeds": []
+ }
+}
