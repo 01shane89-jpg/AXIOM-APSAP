@@ -295,5 +295,13 @@ t("Dhi Qar, two tankers, and names or roles the original does not give (Iran war
   assert.match(termMissing("کشته شدن سه ایرانی بر اثر انفجار یک خودرو در جنوب عراق", "Three Iranian soldiers were killed in a car bomb attack"), /does not say soldiers/);
   assert.equal(termMissing("کشته شدن سه سرباز ایرانی", "Three Iranian soldiers killed"), "");
 });
+t("Zhmerynka is not Zhytomyr (Ukraine SITREP, 26 Dec 2026)", () => {
+  const uk = "Війська РФ вдарили по центру Жмеринки: загинув підліток, 18 людей постраждали";
+  assert.match(protectTerms(uk), /Zhmerynka/);
+  assert.match(termMissing(uk, "Russian troops hit the center of Zhytomyr: a teenager was killed, 18 people were injured"), /Zhmerynka/);
+  assert.equal(termMissing(uk, "Russian troops hit the center of Zhmerynka"), "");
+  assert.match(protectTerms("удари по Жмеринці та Слов’янську"), /Zhmerynka/);
+  assert.equal(termMissing("Удар по Житомиру", "Strike on Zhytomyr"), "");
+});
 
 console.log(ok + " passed");

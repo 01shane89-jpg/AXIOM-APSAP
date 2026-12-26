@@ -106,6 +106,8 @@ const KEEP = [
   // Rapid Support Forces) came out as "KDF"; only beside Sudan, since HDK is also a party in Türkiye.
   [/^(?![\s\S]*كونغو)[\s\S]*قوات المسلحة/g, null, /^(?![\s\S]*\bFARDC\b)/, "the armed forces (القوات المسلحة), not the DR Congo's"],
   [/(?<=\bSudan[\s\S]*)\bHDK\b|\bHDK\b(?=[\s\S]*\bSudan)/g, "RSF", /\bRSF\b|Rapid Support|\bHDK\b/i, "RSF (HDK)"],
+  // 2026-12-26, Ukraine SITREP. Жмеринка (Zhmerynka, a rail town in Vinnytsia region) came out as "Zhytomyr", a city 130 km away.
+  [/(?<![\p{L}])Жмерин(?:к|ц)\p{L}*/giu, "Zhmerynka", /Zhmer[iy]nk/i, "Zhmerynka (Жмеринка)"],
   // 2026-12-24, Iran war SITREP. Israel's new prime minister, Gadi Eisenkot, came out as "Eisenhower" (247 different stored headlines from
   // 17 to 24 December, in 20 or so languages), "Eisenstein", "Iron Throat" (German) or "Prime Minister Benjamin Netanyahu" (Korean):
   // 284 different headlines lost his name. The name is given to the model in Latin letters; case endings (Айзенкота, আইজেনকটের,

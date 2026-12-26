@@ -132,8 +132,15 @@ const BETWEEN = "(?:\\s+(?!(?:\\d+|" + WORDS + "|" + CAS + "|and|or|" + OTHER + 
 const AFTER = "(?!\\s+(?:" + OTHER + ")\\b)";
 export const KILLED = new RegExp(NUMS + BETWEEN + "\\s+(?:killed|dead|die[ds]?|slain)\\b|\\bkill(?:s|ed|ing)?\\s+(?:at least\\s+)?" + NUMS + AFTER, "i");
 export const INJURED = new RegExp(NUMS + BETWEEN + "\\s+(?:injured|wounded|hurt)\\b|\\b(?:injur(?:es|ed|ing)|wound(?:s|ed|ing))\\s+(?:at least\\s+)?" + NUMS + AFTER, "i");
+// A total over a period, or of people who are not this event's dead, is not one event's toll (Russia–Ukraine tab, 26 Dec 2026 SITREP):
+// "117 civilians in six months", "95 killed in a year", "59 killed in a week", "this week", "bodies of 251 dead returned", "400 former POWs dead".
+const PERIOD = /\b(?:in|over|during|within|for)\s+(?:(?:a|an|one|the|the past|the last|past|last|\d+|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)\s+){1,2}(?:weeks?|months?|years?)\b|\bthis (?:week|month|year)\b|\bsince (?:the (?:start|beginning)|January|February|March|April|May|June|July|August|September|October|November|December|20\d\d)\b/i;
+// "the deadliest attack in two years" gives one event's toll, not a total
+const RECORD = /\b(?:deadliest|bloodiest|worst|heaviest|biggest|largest|first|highest|most)\b/i;
+const NOT_EVENT = /\b(?:bodies|remains)\b.{0,40}\b(?:return\w*|repatriat\w*|hand(?:ed|s)? over|exchang\w*)|\b(?:return\w*|repatriat\w*|hand(?:ed|s)? over|exchang\w*)\b.{0,40}\b(?:bodies|remains)\b|\bformer (?:Russian |Ukrainian )?(?:POWs?|prisoners of war)\b/i;
 export function figure(text, re) {
   const t = String(text || ""), m = t.match(re); if (!m) return null;
+  if ((PERIOD.test(t) && !RECORD.test(t)) || NOT_EVENT.test(t)) return null;
   if (/\b(?:no|not)\s*$/i.test(t.slice(0, m.index))) return null;
   const raw = (m[1] || m[2] || "").toLowerCase(), n = raw in NUM ? NUM[raw] : +raw;
   return Number.isInteger(n) && n > 0 && n < 1000 ? n : null;
