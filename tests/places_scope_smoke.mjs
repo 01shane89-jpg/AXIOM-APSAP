@@ -103,6 +103,11 @@ ok(await seen() === "hormuz", "still only Hormuz after a zoom", await seen());
 if (OUT) await p.screenshot({ path: OUT + "/scope-area.png" });
 await p.evaluate(() => { window.__asapMap.setView([20, 60], 3, { animate: false }); window.OSAP_PLACES.open(); }); await p.waitForTimeout(500);
 
+// the war tabs hide every map pane they do not know (assets/osap-conflicts.js CF_SHOW_PANES): the box and the layers show there too
+await p.evaluate(() => document.documentElement.setAttribute("data-cf", "iran")); await p.waitForTimeout(200);
+ok(await p.evaluate(() => ["scopepane", "chokepane", "warnpane", "infln", "stk-fx-fire"].every((n) => getComputedStyle(window.__asapMap.getPane(n)).visibility === "visible")), "on a war tab the box and the folder's layers are still visible");
+await p.evaluate(() => document.documentElement.removeAttribute("data-cf"));
+
 // two SITREPs
 await tick("fsudanl");
 ok(await seen() === "hormuz,portsudan", "on from two SITREPs: both areas", await seen());
