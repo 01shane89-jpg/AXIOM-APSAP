@@ -4,10 +4,14 @@ tests/unit_list.test.mjs
 tests/small_fix.test.mjs
 tests/hold_watch.test.mjs
 tests/bundle_merge.test.mjs
+# headlines the news pool carries over are sorted into tabs again when the tab word lists change (tools/view_reports.json)
+tests/news_index_resort.test.mjs
 # the area each US weather warning covers (tools/warn_areas.mjs)
 tests/warn_areas.test.mjs
 # Japan's and Taiwan's weather warnings and the areas they cover (tools/warn_coded.mjs)
 tests/warn_coded.test.mjs
+# outlets read from a web page: the link pattern fits, and a page with no story link is a failure
+tests/news_page_links.test.mjs
 # a screen with nothing to show says which kind of empty it is; a new bare blank fails (owner 2026-12-25)
 tests/empty_kinds.test.mjs
 # India's official warnings: the agency's list page and CAP files (tools/warn_sachet.mjs); an answer that is not a feed fails
