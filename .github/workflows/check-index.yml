@@ -88,6 +88,9 @@ jobs:
       - run: node tests/ugf.test.mjs
       # reviews (tools/reviews.mjs, netlify/functions/osap-reviews.mjs) and when the app asks for one (assets/osap-reviews.js)
       - run: node tests/reviews.test.mjs
+      # one question asked once of accounts outside the company (tools/why_ask.mjs, netlify/functions/osap-why.mjs): off until its exact
+      # words are approved, one ask per account, answers for the owner only, deleted with the account, covered by privacy.html
+      - run: node tests/why_ask.test.mjs
       # sensor check beside strike reports (tools/sensor_lib.mjs, rules sensor-v1)
       - run: node tests/sensors.test.mjs
       # ships gone quiet near chokepoints and AIS position jumps (tools/darkships_lib.mjs, rules dark-v1)

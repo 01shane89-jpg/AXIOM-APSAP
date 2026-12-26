@@ -128,7 +128,7 @@
      sent anywhere: the answer is only kept here (localStorage "osap-protect-offer"). Never on scan or headless pages. ---------- */
   var OFFER = "osap-protect-offer", offerEl = null, offerTries = 0;
   function dialogOpen() {
-    var els = D.querySelectorAll('[aria-modal="true"], [role="dialog"], dialog[open]');
+    var els = D.querySelectorAll('[aria-modal="true"], [role="dialog"], dialog[open], #whyask');
     for (var i = 0; i < els.length; i++) if (els[i].id !== "protoffer" && !els[i].hidden && els[i].getClientRects().length) return true;
     return false;
   }
