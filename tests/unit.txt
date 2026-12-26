@@ -4,6 +4,8 @@ tests/unit_list.test.mjs
 tests/small_fix.test.mjs
 tests/hold_watch.test.mjs
 tests/bundle_merge.test.mjs
+# headlines the news pool carries over are sorted into tabs again when the tab word lists change (tools/view_reports.json)
+tests/news_index_resort.test.mjs
 # the area each US weather warning covers (tools/warn_areas.mjs)
 tests/warn_areas.test.mjs
 # Japan's and Taiwan's weather warnings and the areas they cover (tools/warn_coded.mjs)

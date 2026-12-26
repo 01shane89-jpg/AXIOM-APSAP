@@ -7,6 +7,7 @@
 // news search is used, then the days newest first, showing matches as each day arrives. Rebuildable at any time from those
 // files: it holds nothing of its own. Unchanged days are rewritten byte-identical, so a refresh only changes the recent ones.
 import fs from "node:fs";
+import { createHash } from "node:crypto";
 import { compileTopics, topicsOf, compileRelevance, itemRelevance } from "./topics_lib.mjs";
 import { dropSuspectMt, mtSuspect } from "./mt_guard.mjs";
 import { fixBingDate, bingDate } from "./news_date.mjs";
@@ -33,7 +34,9 @@ const readJs = (f) => { const t = fs.readFileSync(f, "utf8"); return JSON.parse(
 const { topics } = JSON.parse(fs.readFileSync("tools/topics.json", "utf8"));
 const T = compileTopics(topics);
 // the tabs each headline is listed under in the app's Reports section (tools/view_reports.json)
-const V = compileViews(JSON.parse(fs.readFileSync("tools/view_reports.json", "utf8"))), vcount = {};
+const VTXT = fs.readFileSync("tools/view_reports.json", "utf8"), V = compileViews(JSON.parse(VTXT)), vcount = {};
+// which tab word lists the index was last sorted with: when they change, the carried rows are sorted again (below)
+const VRULES = createHash("sha256").update(VTXT).digest("hex").slice(0, 12);
 // Only news that matters to an analyst or a security team in the country goes into the pool (tools/relevance.json);
 // sport, celebrity, entertainment and lifestyle stay in each country's Local news tab and are not searched.
 const REL = compileRelevance(JSON.parse(fs.readFileSync("tools/relevance.json", "utf8")), topics), relN = {}, dropped = [];
@@ -106,12 +109,18 @@ dropped.slice(0, 20).forEach((d) => console.log("  left out:", d.cc, "|", d.why,
 if (process.env.NEWSIX_DROPPED) fs.writeFileSync(process.env.NEWSIX_DROPPED, JSON.stringify(dropped, null, 0));
 // Busy countries keep only their newest headlines in data/history (tools/history.mjs caps each file), which can be a few days'
 // worth. Headlines this index already listed inside the window stay listed when their history copy has rolled off, so a
-// search still covers the full DAYS days. Rows carried over keep the data sets and tabs they were given when first written.
+// search still covers the full DAYS days. Rows carried over keep the data sets they were given when first written (those also read
+// the summary, which is gone). Their tabs need only the headline and those data sets, so when tools/view_reports.json has changed
+// since the last index they are sorted again, once: on 2026-12-26 a corrected list left 25,841 false Flood tags on carried rows,
+// which would have stayed up to DAYS days. Not done on every run, because a million rows take minutes.
 // A headline this run checked and left out (tools/relevance.json) is not carried back from an earlier day, so a fixed word list
 // also clears the days Story coverage and news search already read. Rows that rolled off are not rechecked: their summary,
 // which may be what kept them, is gone.
 const seen = new Set(rows.map((r) => r[5]));
-let carried = 0, recheck = 0, mtDropped = 0, redated = 0;
+let lastRules = "";
+try { lastRules = readJs(OUT).view_rules || ""; } catch (e) {}
+const resort = lastRules !== VRULES;
+let retagged = 0, carried = 0, recheck = 0, mtDropped = 0, redated = 0;
 try {
   for (const f of fs.readdirSync(DIR)) {
     if (!/^\d{4}-\d{2}-\d{2}\.js$/.test(f) || f.slice(0, 10) < cutoff.slice(0, 10)) continue;
@@ -128,6 +137,10 @@ try {
       if (/s/.test(r[7] || "") && !/t/.test(r[7] || "") && /Bing/.test(r[4] || "")) { const d = bingDate(r[1] + ":00Z"); if (d) { r = [...r]; r[1] = d.slice(0, 16); r[7] = String(r[7] || "") + "t"; redated++; } }
       // and its page's own time, once the news step has read it
       if (/s/.test(r[7] || "")) { const pd = cachedDate(PAGE_DATES, r[5]), o = { date: r[1] }; if (pd && applyPageDate(o, pd, NOW)) { r = [...r]; r[1] = o.date; if (!/t/.test(r[7])) r[7] += "t"; redated++; } }
+      if (resort) {
+        const vw = viewsOf(V, r[2] + " \n " + (r[3] || ""), String(r[0]).split(","), String(r[8] || "").split(",").filter(Boolean)).join(",");
+        if (vw !== String(r[9] || "")) { r = [...r]; r[9] = vw; retagged++; }
+      }
       seen.add(r[5]); rows.push(r); carried++;
       String(r[8] || "").split(",").filter(Boolean).forEach((id) => (count[id] = (count[id] || 0) + 1));
       String(r[9] || "").split(",").filter(Boolean).forEach((id) => (vcount[id] = (vcount[id] || 0) + 1));
@@ -136,6 +149,7 @@ try {
 } catch (e) {}
 if (future || futureSeen) console.log(`future dates: ${futureSeen} headlines dated ahead of now were dated when first seen, ${future} with no usable date were left out`);
 if (carried) console.log(`carried over ${carried} headlines already in the index whose history copy has rolled off`);
+if (resort) console.log(`tab word lists changed since the last index: ${retagged} carried headlines moved to other tabs`);
 if (redated) console.log(`search results: ${redated} carried Bing rows moved from Pacific time to UTC`);
 if (mtDropped) console.log(`machine translation: ${mtDropped} carried headlines failed the guard and show their original words`);
 if (recheck) console.log(`relevance: ${recheck} headlines already in the index left out by this run's check`);
@@ -149,7 +163,7 @@ for (const d of days) {
   if (!fs.existsSync(f) || fs.readFileSync(f, "utf8") !== txt) fs.writeFileSync(f, txt);
 }
 for (const f of fs.readdirSync(DIR)) if (/\.js$/.test(f) && !byDay[f.slice(0, -3)]) fs.rmSync(DIR + "/" + f);
-const out = { asof: stamp, days: days.map((d) => ({ d, n: byDay[d].length })), fields: ["cc", "date", "title", "orig", "outlet", "link", "summary", "flags", "topics", "views"],
+const out = { asof: stamp, view_rules: VRULES, days: days.map((d) => ({ d, n: byDay[d].length })), fields: ["cc", "date", "title", "orig", "outlet", "link", "summary", "flags", "topics", "views"],
   flags: { s: "news search result", n: "non-commercial terms", g: "state media", m: "machine translated" },
   topics: T.map((t) => ({ id: t.id, name: t.name, words: (topics.find((x) => x.id === t.id) || {}).words || [], n: count[t.id] || 0, ...(t.cc.size ? { countries: [...t.cc] } : {}) })),
   views: V.map((v) => ({ id: v.id, n: vcount[v.id] || 0 })),
