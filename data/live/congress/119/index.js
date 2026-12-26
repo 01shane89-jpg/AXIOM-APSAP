@@ -1,4 +1,4 @@
-window.OSAP_BILLS_IX={"asof":"2026-12-26 08:20Z","congress":119,"rows":[
+window.OSAP_BILLS_IX={"asof":"2026-12-26 08:28Z","congress":119,"rows":[
 ["hr1","H.R. 1","An act to provide for reconciliation pursuant to title II of H. Con. Res. 14.","One Big Beautiful Bill Act","law","2025-07-04","Became Public Law No: 119-21."],
 ["hr2","H.R. 2","Reserved for the Speaker.","","intro","2025-01-03",""],
 ["hr3","H.R. 3","Reserved for the Speaker.","","intro","2025-01-03",""],
@@ -4985,7 +4985,7 @@ window.OSAP_BILLS_IX={"asof":"2026-12-26 08:20Z","congress":119,"rows":[
 ["hr4990","H.R. 4990","Wildfire Grid Resiliency Act","","committee","2025-08-15","Referred to the House Committee on Science, Space, and Technology."],
 ["hr4991","H.R. 4991","Disarming Felons Act","","committee","2025-08-15","Referred to the House Committee on the Judiciary."],
 ["hr4992","H.R. 4992","FEMA Critical Staffing Act","","committee","2025-08-19","Referred to the Subcommittee on Economic Development, Public Buildings, and Emergency Management."],
-["hr4993","H.R. 4993","Joe Fiandra Access to Home Infusion Act of 2025","","committee","2025-08-19","Ordered to be Reported in the Nature of a Substitute (Amended) by the Yeas and Nays: 41 - 0."],
+["hr4993","H.R. 4993","Joe Fiandra Access to Home Infusion Act of 2025","","reported","2026-12-24","Reported (Amended) by the Committee on Ways and Means. H. Rept. 119-950, Part I."],
 ["hr4994","H.R. 4994","Safe Air on Airplanes Act","","committee","2025-08-19","Referred to the Subcommittee on Aviation."],
 ["hr4995","H.R. 4995","Enduring Welcome Act of 2025","","committee","2025-08-19","Referred to the Committee on Foreign Affairs, and in addition to the Committee on the Judiciary, for a period to be subsequently determined by the Speaker, in …"],
 ["hr4996","H.R. 4996","FORWARD Act","","committee","2025-08-19","Referred to the House Committee on Oversight and Government Reform."],
@@ -8867,7 +8867,7 @@ window.OSAP_BILLS_IX={"asof":"2026-12-26 08:20Z","congress":119,"rows":[
 ["hr8872","H.R. 8872","Preventing Waste, Fraud, and Abuse in TANF Act","","reported","2026-05-29","POSTPONED PROCEEDINGS - Pursuant to clause 1(c) of rule XIX, the Chair announced further proceedings on H.R. 8872 is postponed."],
 ["hr8873","H.R. 8873","Recover COVID Unemployment Fraud in Banks Act","","passed-h","2026-06-29","Received in the Senate and Read twice and referred to the Committee on Finance."],
 ["hr8874","H.R. 8874","Homeland Security Capabilities Preservation Reporting Act of 2026","","passed-h","2026-07-13","Received in the Senate and Read twice and referred to the Committee on Homeland Security and Governmental Affairs."],
-["hr8875","H.R. 8875","Improving Home Dialysis Act of 2026","","committee","2026-05-19","Ordered to be Reported in the Nature of a Substitute by the Yeas and Nays: 28 - 13."],
+["hr8875","H.R. 8875","Improving Home Dialysis Act of 2026","","reported","2026-12-24","Reported (Amended) by the Committee on Ways and Means. H. Rept. 119-951, Part I."],
 ["hr8876","H.R. 8876","Aquatic Invasive Species Control and Prevention Act of 2026","","committee","2026-05-19","Subcommittee Hearings Held"],
 ["hr8877","H.R. 8877","Improving Self-Sufficiency of Families in HUD-Subsidized Housing Act","","committee","2026-05-19","Referred to the House Committee on Financial Services."],
 ["hr8878","H.R. 8878","Incentivizing Local Solutions to Homelessness Act","","committee","2026-05-19","Referred to the House Committee on Financial Services."],
