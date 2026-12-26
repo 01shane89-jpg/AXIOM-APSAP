@@ -9,6 +9,7 @@
 // payment set up to be finished"): their prices are written into each Checkout Session from tools/tiers.mjs quote(), so no
 // Stripe price ids need setting up for them, and the subscription's metadata (osap_team, osap_plan, osap_seats) tells the
 // webhook which team paid. STRIPE_TEAMS=off closes team checkout again without touching the personal plans.
+// STRIPE_CHECKOUT=off stops every new purchase (personal and team) while paying customers carry on (stripeEnv selling).
 // Web Crypto and fetch only, so tests run it in Node.
 
 /** The user's new app_metadata: other roles kept, the plan role replaced. An event older than the last one applied is ignored. */
@@ -127,10 +128,13 @@ export function stripeEnv(get) {
   if (!/^sk_(test|live)_/.test(key) || !(prices.mid || prices.full)) return { ok: false };
   const on = (k) => /^(1|true|yes|on)$/i.test(String(get(k) || ""));
   const teams = !/^(0|false|no|off)$/i.test(String(get("STRIPE_TEAMS") || "").trim());
+  // STRIPE_CHECKOUT=off: no new purchase opens (Mid, Full, a move up, a team's checkout). Anyone who already pays keeps the plan,
+  // and the webhook, the customer portal, cancelling, refunds and team seat changes all keep working. Unset: selling, as before.
+  const selling = !/^(0|false|no|off)$/i.test(String(get("STRIPE_CHECKOUT") || "").trim());
   // STRIPE_TOS=on: Stripe's own "I agree to the Terms of Service" box on its checkout page, a second record of the agreement
   // (it needs the Terms URL set in the Stripe Dashboard, Settings > Public details, or Stripe refuses the checkout)
   const all = (k) => String(get(k) || "").split(",").map((x) => x.trim()).filter(Boolean);
-  return { ok: true, key, test: /^sk_test_/.test(key), prices, all: { mid: all("STRIPE_PRICE_MID"), full: all("STRIPE_PRICE_FULL") }, tax: on("STRIPE_TAX"), managed: on("STRIPE_MANAGED"), teams, tos: on("STRIPE_TOS") };
+  return { ok: true, key, test: /^sk_test_/.test(key), prices, all: { mid: all("STRIPE_PRICE_MID"), full: all("STRIPE_PRICE_FULL") }, tax: on("STRIPE_TAX"), managed: on("STRIPE_MANAGED"), teams, selling, tos: on("STRIPE_TOS") };
 }
 
 /* ---------- changing a personal plan (2026-12-08) ---------- */

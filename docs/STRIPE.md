@@ -17,6 +17,7 @@ Early access (every signed-in account on Full) ends with `OSAP_EARLY_ACCESS=off`
 | `STRIPE_PRICE_FULL` | `monthly_price_id,yearly_price_id` |
 | `STRIPE_MANAGED` | `on` |
 | `STRIPE_TEAMS` | leave unset; `off` closes team checkout without touching Mid and Full |
+| `STRIPE_CHECKOUT` | leave unset (selling). `off` stops every new purchase: Mid, Full, a move from Mid to Full, and a team's checkout are refused before Stripe is called, and the plans say they are not open right now. People who already pay are not affected: the webhook, Manage or cancel plan, refunds and team seat changes keep working. Netlify applies a changed value on the next deploy (Deploys > Trigger deploy) |
 | `STRIPE_TOS` | leave unset; `on` adds Stripe's own "I agree to the Terms of Service" box to every checkout, as a second record. First set the Terms URL in the Stripe Dashboard (Settings > Public details), or Stripe refuses the checkout |
 
 Sandbox keys go in the **Deploy Previews** context only, so the live site never offers a test checkout. Live keys go in

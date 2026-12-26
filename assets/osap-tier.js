@@ -345,7 +345,7 @@
   function buy(t, period) {
     if (STORE) { say(STORE_NOTE); return; }
     if (!CFG.signedIn) { UI.after = t; UI.mode = "signin"; say("Sign in or create an account first, so the plan is yours on every device."); return; }
-    if (!payOn(t)) { say(SOON); return; }
+    if (!payOn(t)) { say(held() ? HELD : SOON); return; }
     UI.busy = true; UI.period = period === "year" ? "year" : null; say(tier() === "free" ? "Opening checkout…" : "Checking your plan…");
     stripeBuy(t);
   }
@@ -357,7 +357,10 @@
      but each buy button says it opens soon, and the page says so plainly instead of offering a trial it cannot start. */
   var SOON = "Paid plans open soon. No payment can be taken yet, so nobody is charged. Everything on the Free plan works now.";
   var ASK = "support@axiom-intelligence-systems.com";
-  function payOn(t) { return !!(CFG.stripe && CFG.stripe.prices && CFG.stripe.prices[t]); }
+  function payOn(t) { return !!(CFG.stripe && !CFG.stripe.paused && CFG.stripe.prices && CFG.stripe.prices[t]); }
+  /* STRIPE_CHECKOUT=off on the server (tools/stripe.mjs): the plans show, nothing new can be bought, plans already paid for carry on */
+  var HELD = "Paid plans are not open right now. Nobody is charged, and a plan you already have carries on as before. Everything on the Free plan works now.";
+  function held() { return !!(CFG.stripe && CFG.stripe.paused); }
   /* the way to pay (netlify/functions/stripe-checkout.mjs): Stripe's own checkout page opens, and coming back with
      ?checkout=done waits for the webhook to switch the plan on */
   /* An account that already pays is never sent to a second checkout (2026-12-08): the server answers "confirm" for Mid to Full,
@@ -383,7 +386,8 @@
       " price at each renewal. You keep one plan and one bill.</p>" +
       '<div class="trbtns"><button type="button" class="refresh primary" data-tr="swyes">Switch to ' + esc(to) + '</button><button type="button" class="refresh" data-tr="swno">Keep ' + esc(f) + "</button></div></div>";
   }
-  function soonHtml(what) {
+  function soonHtml(what, paused) {
+    if (paused || held()) return '<p class="trsoon" role="note"><b>' + esc(what) + " are not open right now.</b> Nobody is charged, and a plan you already have carries on as before.</p>";
     return '<p class="trsoon" role="note"><b>' + esc(what) + " open soon.</b> No payment can be taken yet, so nobody is charged. " +
       'To hear when they open, email <a href="mailto:' + ASK + '?subject=' + encodeURIComponent("OSAP paid plans") + '">' + ASK + "</a>.</p>";
   }
@@ -463,7 +467,7 @@
       h += '<div class="trplans' + (need ? " hasneed" : "") + '">' + TIERS.map(function (t) {
         var cur = t === me, up = rank(t) > rank(me), nd = t === need ? " need" : "", ndTag = nd ? " <i>" + esc(UI.needWhy || "the plan you need") + "</i>" : "";
         if (up && !payOn(t)) return '<div class="trplan' + nd + '"><h3>' + esc(name(t)) + ndTag + "</h3>" + (CFG.rules.prices && CFG.rules.prices[t] ? '<p class="trprice">' + esc(CFG.rules.prices[t]) + "</p>" : "") + "<p>" + esc(WHAT[t]) + "</p>" +
-          '<button type="button" class="refresh" disabled>Opens soon</button></div>';
+          '<button type="button" class="refresh" disabled>' + (held() ? "Not open right now" : "Opens soon") + "</button></div>";
         return '<div class="trplan' + (cur ? " cur" : "") + nd + '"><h3>' + esc(name(t)) + (cur ? " <i>" + (CFG.seat ? "your plan, through your team" : "your plan") + "</i>" : "") + ndTag + "</h3>" + (CFG.rules.prices && CFG.rules.prices[t] ? '<p class="trprice">' + esc(CFG.rules.prices[t]) + "</p>" : "") + "<p>" + esc(WHAT[t]) + "</p>" +
           (up && me === "free" && !trial && yearOn(t) ? '<div class="trbtns trpay"><button type="button" class="refresh primary" data-tr-buy="' + t + '" data-tr-period="year" aria-label="Choose ' + esc(name(t)) + ', paid yearly"' + dis + ">Yearly</button>" +
             '<button type="button" class="refresh" data-tr-buy="' + t + '" aria-label="Choose ' + esc(name(t)) + ', paid monthly"' + dis + ">Monthly</button></div>" :
@@ -1028,8 +1032,8 @@
     if (!CFG.signedIn) return "<p>Sign in first: a team belongs to the account that sets it up.</p>" + '<div class="trbtns"><button type="button" class="refresh primary" data-tr="signin">Sign in</button><button type="button" class="refresh" data-tr="plans">Back</button></div>';
     if (!d) return '<p class="obs">Loading your team…</p>';
     var h = "";
-    var off = !d.payments;
-    if (off) h += soonHtml("Team and organization plans");
+    var paused = !!(d.payments && d.payments.paused), off = !d.payments || paused;
+    if (off) h += soonHtml("Team and organization plans", paused);
     if (d.payments && d.payments.test) h += '<p class="trtest">Test payments: checkout uses the Stripe sandbox. No real card is charged.</p>';
     (d.invites || []).forEach(function (v) {
       h += '<div class="trnewcode"><p>You are invited to the team <b>' + esc(v.name) + "</b>. Joining gives you a seat with Full while the team has paid.</p>" +
@@ -1047,7 +1051,7 @@
         (p.plan === "pilot" ? "" : '<label>Seats<input type="number" name="seats" min="' + B[p.plan].minSeats + '" max="' + B[p.plan].maxSeats + '" value="' + esc(p.seats) + '" required></label>') +
         ((L.plans || []).indexOf(p.plan) >= 0 && d.launchLeft > 0 ? '<label class="trcheck"><input type="checkbox" name="launch"' + (p.launch ? " checked" : "") + "> Launch offer: " + L.percent + "% off the first year for one of the first " + L.customers + " customers (" + d.launchLeft + " left), in return for a short testimonial we may quote.</label>" : "") +
         '<p class="trprice" data-tm-price>' + esc(tmPriceLine(p.plan, p.plan === "team" ? p.interval : p.plan === "org" ? "year" : "once", p.seats, p.launch && d.launchLeft > 0)) + "</p>" +
-        '<div class="trbtns"><button type="submit" class="refresh primary"' + (off ? " disabled" : dis) + ">" + (off ? "Opens soon" : "Set up the team") + "</button><button type=\"button\" class=\"refresh\" data-tr=\"plans\">Back</button></div></form>" +
+        '<div class="trbtns"><button type="submit" class="refresh primary"' + (off ? " disabled" : dis) + ">" + (off ? (paused ? "Not open right now" : "Opens soon") : "Set up the team") + "</button><button type=\"button\" class=\"refresh\" data-tr=\"plans\">Back</button></div></form>" +
         '<p class="obs">Prices are in US dollars, before any sales tax.</p>';
       return h;
     }
@@ -1059,9 +1063,10 @@
     if (admin) {
       if (t.quote && (t.status === "unpaid" || t.status === "ended" || (t.plan === "org" && t.pilot && t.pilot.credit))) {
         h += '<p class="trprice">To pay: ' + usd(t.quote.total) + (t.quote.discount ? " (" + usd(t.quote.subtotal) + " less " + usd(t.quote.discount.cents) + (t.quote.discount.recurIntervals > 1 ? " each month for 12 months" : "") + ")" : "") + "</p>" +
-          '<div class="trbtns">' + (off ? '<button type="button" class="refresh primary" disabled>Payment opens soon</button>' : '<button type="button" class="refresh primary" data-tm="pay"' + dis + ">Pay for the team</button>") + "</div>";
+          '<div class="trbtns">' + (off ? '<button type="button" class="refresh primary" disabled>' + (paused ? "Not open right now" : "Payment opens soon") + "</button>" : '<button type="button" class="refresh primary" data-tm="pay"' + dis + ">Pay for the team</button>") + "</div>";
       }
-      if (!off && (t.status === "active" || t.status === "past_due") && t.plan !== "pilot") h += '<form data-tr-form="tmseats"><label>Seats (Stripe charges or credits the difference now)<input type="number" name="seats" min="' + Math.max(t.used, (CFG.rules.business[t.plan] || {}).minSeats || 1) + '" max="500" value="' + t.seats + '" required></label><div class="trbtns"><button type="submit" class="refresh"' + dis + ">Change seats</button></div></form>";
+      /* seat changes on a paid team carry on while new purchases are paused */
+      if (d.payments && (t.status === "active" || t.status === "past_due") && t.plan !== "pilot") h += '<form data-tr-form="tmseats"><label>Seats (Stripe charges or credits the difference now)<input type="number" name="seats" min="' + Math.max(t.used, (CFG.rules.business[t.plan] || {}).minSeats || 1) + '" max="500" value="' + t.seats + '" required></label><div class="trbtns"><button type="submit" class="refresh"' + dis + ">Change seats</button></div></form>";
       if (t.plan === "pilot" && t.pilot) h += '<form data-tr-form="tmorg"><label>Move to Organization: seats<input type="number" name="seats" min="25" max="500" value="' + Math.max(25, t.used) + '" required></label><div class="trbtns"><button type="submit" class="refresh"' + dis + ">Choose Organization</button></div></form>";
       var linked = (t.cases || []).map(function (id) { var c = (TM.cases || []).filter(function (x) { return x.id === id; })[0]; return { id: id, name: c ? c.name : "a case you no longer lead" }; });
       h += '<h3>Invite</h3><form data-tr-form="tminvite"><label>Email<input type="email" name="email" required autocapitalize="none" spellcheck="false"></label>' +

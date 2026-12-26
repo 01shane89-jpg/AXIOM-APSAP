@@ -310,6 +310,24 @@ const shot = (p, n) => p.screenshot({ path: process.env.SHOT_DIR ? process.env.S
   await ctx.close();
 }
 
+// 8. STRIPE_CHECKOUT=off: nothing new can be bought, before Stripe is called; a plan already paid for keeps working
+{
+  env.STRIPE_CHECKOUT = "off";
+  const calls = nSession + updates.length;
+  const r = await CHECKOUT(new Request(base + "api/stripe-checkout", { method: "POST", headers: { authorization: "Bearer tok-leaver" }, body: '{"tier":"full"}' }));
+  const j = await r.json();
+  ok(r.status === 503 && j.paused === true && /not open right now/.test(j.error) && !j.url && nSession + updates.length === calls, "paused: checkout and a move up are refused before Stripe is asked " + JSON.stringify(j));
+  const live = await deliver(subEvent("customer.subscription.created", "active", "price_full_m", users["tok-buyer"].id));
+  ok(live.status === 200 && (meta[users["tok-buyer"].id].roles || []).includes("full"), "paused: Stripe's events for people who pay still switch their plan");
+  const { ctx, p, errors } = await open("tok-leaver");
+  await p.evaluate(() => window.OSAP_TIER.open()); await p.waitForTimeout(400);
+  const t = await p.evaluate(() => document.getElementById("tierdlg").textContent);
+  ok(/not open right now/.test(t) && !(await p.$('#tierdlg [data-tr-buy]')), "paused: Plan and sign-in says plans are not open right now, with no buy button " + JSON.stringify(t.slice(0, 300)));
+  ok(errors.length === 0, "paused: no page errors " + errors.join(" | "));
+  await ctx.close();
+  delete env.STRIPE_CHECKOUT;
+}
+
 await browser.close(); server.close();
 if (fails) { console.error(fails + " failed"); process.exit(1); }
 console.log("all passed");

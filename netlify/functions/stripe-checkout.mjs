@@ -14,6 +14,8 @@ export default async (req, context) => {
   if (banned) return embargoResponse(banned, "json");
   const env = stripeEnv((k) => Netlify.env.get(k));
   if (!env.ok) return Response.json({ error: "Payments are not switched on yet. Nobody was charged." }, { status: 503 });
+  // STRIPE_CHECKOUT=off (tools/stripe.mjs stripeEnv): no new plan and no move up, refused before Stripe is called
+  if (!env.selling) return Response.json({ error: PAUSED, paused: true }, { status: 503 });
   const auth = req.headers.get("authorization");
   if (!auth || !/^Bearer\s+\S+$/.test(auth)) return Response.json({ error: "Sign in first." }, { status: 401 });
   const r = await fetch(new URL("/.netlify/identity/user", req.url), { headers: { authorization: auth } }).catch(() => null);
@@ -93,4 +95,5 @@ async function liveSubs(u, headers) {
   return out.filter(Boolean);
 }
 
+export const PAUSED = "Paid plans are not open right now. Nobody was charged, and a plan you already have carries on as before.";
 export const config = { path: "/api/stripe-checkout" };
