@@ -41,7 +41,10 @@
   "use strict";
   var W = window, D = document, L = W.L, map = W.__asapMap;
   if (!L || !map || W.OSAP_PLACES || /[?&]watchscan=1(&|$)/.test(location.search)) return;
-  var KEY = "osap-places", RKEY = "osap-routes", FKEY = "osap-flights", AKEY = "osap-aoi", SKEY = "osap-shapes", VKEY = "osap-viewsheds", UKEY = "osap-rulers", DWKEY = "osap-draw", SVKEY = "osap-surveys", MAX_FOLDERS = 200, MAX_DEPTH = 20, MAX_REFS = 12;
+  var KEY = "osap-places", RKEY = "osap-routes", FKEY = "osap-flights", AKEY = "osap-aoi", SKEY = "osap-shapes", VKEY = "osap-viewsheds", UKEY = "osap-rulers", DWKEY = "osap-draw", SVKEY = "osap-surveys", MAX_FOLDERS = 200, MAX_DEPTH = 20;
+  /* one item can be filed in every folder (owner 26 Dec 2026: a SITREP folder for each conflict, all holding the same few map
+     layers and data sets). It was 12, and a tree import dropped the rest without saying so. */
+  var MAX_REFS = MAX_FOLDERS;
   var KCOL = ["#2b8a3e", "#ae3ec9", "#d6336c", "#0c8599", "#f08c00", "#5f3dc4", "#a61e4d", "#495057"];
   var KCNAME = ["Green", "Purple", "Pink", "Teal", "Orange", "Violet", "Wine", "Grey"];
   var KIND = { pt: "Point", rt: "Route", ai: "Area", sh: "Shape", ru: "Ruler", dw: "Drawing", vs: "Viewshed", dz: "Drop zone", fl: "Flight plan", sv: "Site survey", ly: "Map layer", ds: "Data set", rp: "Report", ar: "Archive report" };
