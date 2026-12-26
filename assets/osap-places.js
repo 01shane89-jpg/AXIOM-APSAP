@@ -31,9 +31,12 @@
      asks shown() and redraws on "osap:places"); a saved route or viewshed shows when its own on/off switch (the Route tab's, the
      terrain panel's) and its folders are on. Show all / Hide all at the top set every item's own box at once. Drop zones and
      flight plans are only drawn while open in their own tools, so they have no box here.
+   - A map layer switched on from a folder that has areas shows inside those areas only (owner 26 Dec 2026: "my sitrep map layers
+     turn on for the entire globe"): see "layers kept to a folder's area" below. The same layer's own switch in Map overlays still
+     shows it everywhere.
    Opened from Overlays > Your marks, from Point > My places (folders) on the map toolbar and from Saved routes in the Route tab. These are the analyst's own
    planning marks kept in this browser only: not reports, not evidence; nothing is sent anywhere.
-   window.OSAP_PLACES = { open, close, isOpen, shown(key), folderOf(key), state(), KEY } */
+   window.OSAP_PLACES = { open, close, isOpen, shown(key), folderOf(key), scope(key), state(), KEY } */
 (function () {
   "use strict";
   var W = window, D = document, L = W.L, map = W.__asapMap;
@@ -67,7 +70,7 @@
 
   /* ---------- the store: checked on every read, so a bad copy cannot break the page ---------- */
   function read() {
-    var s = obj(jget(KEY, {})), seen = {}, out = { v: 1, folders: [], of: {}, off: {}, hide: {}, open: {} };
+    var s = obj(jget(KEY, {})), seen = {}, out = { v: 1, folders: [], of: {}, off: {}, hide: {}, open: {}, scope: {} };
     (Array.isArray(s.folders) ? s.folders : []).forEach(function (f) {
       if (!f || !/^f[a-z0-9]{4,24}$/.test(f.id || "") || seen[f.id] || out.folders.length >= MAX_FOLDERS) return;
       seen[f.id] = 1; var g = { id: f.id, name: String(f.name || "Folder").slice(0, 60), parent: typeof f.parent === "string" ? f.parent : "" };
@@ -84,11 +87,16 @@
     });
     ["off", "open"].forEach(function (n) { var o = obj(s[n]); Object.keys(o).forEach(function (k) { if (seen[k] && o[k]) out[n][k] = 1; }); });
     var h = obj(s.hide); Object.keys(h).forEach(function (k) { if (HIDE_RE.test(k) && h[k]) out.hide[k] = 1; });
+    /* the folders a layer was switched on from. One that no longer holds the layer is dropped, but the entry stays (as an empty
+       list) until the layer is off: a layer kept to an area must never fall back to showing the whole world by itself */
+    var sc = obj(s.scope); Object.keys(sc).forEach(function (k) {
+      if (scopable(k) && Array.isArray(sc[k])) out.scope[k] = sc[k].filter(function (f, i, a) { return a.indexOf(f) === i && (out.of[k] || []).indexOf(f) >= 0; });
+    });
     return out;
   }
   function loops(list, f) { var by = {}, n = 0, p = f.parent; list.forEach(function (x) { by[x.id] = x; }); while (p && n++ < 50) { if (p === f.id) return true; p = by[p] ? by[p].parent : ""; } return n >= 50; }
   /* one folder is written as a plain id, as v1 did; more as a list */
-  function pack(s) { var o = {}; Object.keys(s.of).forEach(function (k) { var l = s.of[k]; if (l && l.length) o[k] = l.length === 1 ? l[0] : l.slice(); }); return { v: 2, folders: s.folders, of: o, off: s.off, hide: s.hide, open: s.open }; }
+  function pack(s) { var o = {}; Object.keys(s.of).forEach(function (k) { var l = s.of[k]; if (l && l.length) o[k] = l.length === 1 ? l[0] : l.slice(); }); return { v: 2, folders: s.folders, of: o, off: s.off, hide: s.hide, open: s.open, scope: s.scope }; }
   function write(s) { var ok = jset(KEY, pack(s)); if (!ok) toast("Not saved: this browser's storage for OSAP is full."); changed(); return ok; }
   /* the map tools redraw (points, routes here and in the Route tab), and anything listing places hears of it */
   function changed() { drawRoutes(); if (W.OSAP_ATAK && W.OSAP_ATAK.pts) { W.OSAP_ATAK.pts.draw(); W.OSAP_ATAK.pts.paint(); } D.dispatchEvent(new Event("osap:places")); }
@@ -225,25 +233,164 @@
     if (!el || !el.closest("#ml-panel") || el.closest("#ml-extra, #ml-wx, #ml-ds")) return true;
     return !(W.OSAP_TIER && W.OSAP_TIER.tool) || W.OSAP_TIER.tool("overlays");
   }
-  function setRef(x, on) {
+  function setRef(x, on, fid) {
     if (x.kind === "ly" && on && !lyPaid(x.el)) return;
-    if (x.kind === "ly") { if (x.el && x.el.isConnected && !x.el.disabled && x.el.checked !== !!on) x.el.click(); }
+    if (x.kind === "ly") setLy(x, !!on, fid);
     else if (x.kind === "ds" && W.OSAP_DATASETS) W.OSAP_DATASETS.set(x.id, !!on);
   }
+
+  /* ---------- layers kept to a folder's area (owner 26 Dec 2026) ----------
+     Most map layers are worldwide. Switched on from a folder that has areas (a SITREP folder: Areas beside Map layers), a layer
+     shows only inside the box round those areas, drawn as a dashed line so an empty map outside it is not read as "nothing
+     there". On from two such folders, it shows in both boxes, and switching one folder off leaves the other. A folder with no
+     areas, and a layer's own switch in Map overlays, show it everywhere as before.
+     How: a layer with a map pane to itself has that pane clipped (PANES, and the picture stack's "stk-" panes of
+     assets/osap-stack.js); layers that share a pane are cut by their own module, which asks scope(key) (SHARED:
+     assets/osap-infra.js, osap-evac.js, osap-warngeo.js). A layer in neither list is switched as before, and so is every
+     owner-only one: nothing here loads, names or unlocks those. */
+  var PANES = { "ly:choke-on": "chokepane", "ly:trf-sea": "trafseapane", "ly:trf-air": "trafairpane", "ly:as-on": "asppane", "ly:mm-on": "milpt", "ly:bd-countries": "bdrpane", "ly:rad-on": "radpane", "ly:pwr-lines": "pwrpane", "ly:pwr-subs": "pwrpt" };
+  var STACKED = /^ly:((fx|rl|tl)-[\w-]+|pop-1)$/;
+  var SHARED = /^ly:(inf-(af|port|dam|cable|plant|rail|water|telecom|gov|emg|fuel)|pwr-plants|evac-[a-z]+|wg-(sea|air))$/;
+  function scopable(k) { return !!PANES[k] || STACKED.test(k) || SHARED.test(k); }
+  function paneOfKey(k) { return PANES[k] || (STACKED.test(k) ? "stk-" + k.slice(3) : ""); }
+  /* the areas that belong to a folder: filed in it or in a plain sub-folder of it (one with no layers and no folders of its own,
+     like "Areas"); if it has none, the folder above is asked the same way. Another SITREP's areas are never taken. */
+  function regionOf(s, fid) {
+    var by = byId(s), n = 0, shapes = {};
+    (W.OSAP_AOI && W.OSAP_AOI.all ? W.OSAP_AOI.all() : arrOf(AKEY)).forEach(function (a) { if (a && okPts(a.pts)) shapes["ai:" + a.id] = a.pts; });
+    arrOf(SKEY).forEach(function (x) { if (x && x.kind !== "line" && okPts(x.pts)) shapes["sh:" + x.id] = x.pts; });
+    for (; fid && by[fid] && n++ < 50; fid = by[fid].parent) {
+      var from = [fid].concat(s.folders.filter(function (f) {
+        return f.parent === fid && !s.folders.some(function (g) { return g.parent === f.id; }) && !Object.keys(s.of).some(function (k) { return /^ly:/.test(k) && s.of[k].indexOf(f.id) >= 0; });
+      }).map(function (f) { return f.id; })), so = 90, w = 540, no = -90, e = -540;
+      Object.keys(shapes).forEach(function (k) {
+        if (!(s.of[k] || []).some(function (f) { return from.indexOf(f) >= 0; })) return;
+        shapes[k].forEach(function (p) { so = Math.min(so, p[0]); no = Math.max(no, p[0]); w = Math.min(w, p[1]); e = Math.max(e, p[1]); });
+      });
+      if (no < so) continue;
+      /* a little room round the areas: a tenth of the box, at least a quarter of a degree */
+      var pa = Math.max(0.25, (no - so) * 0.1), po = Math.max(0.25, (e - w) * 0.1);
+      return { fid: fid, name: by[fid].name, box: [Math.max(-85, so - pa), w - po, Math.min(85, no + pa), e + po] };
+    }
+    return null;
+  }
+  function regions(s, key) { return (s.scope[key] || []).map(function (f) { return regionOf(s, f); }).filter(Boolean); }
+  /* null: everywhere. Otherwise the boxes [south, west, north, east] the layer shows in; none ([]) shows nothing */
+  function scope(key) { if (!mine()) return null; var s = read(); return s.scope[key] ? regions(s, key).map(function (r) { return r.box; }) : null; }
+  function inScope(boxes, la, lo) { return !boxes || boxes.some(function (b) { return la >= b[0] && la <= b[2] && lo >= b[1] && lo <= b[3]; }); }
+  /* lines ([[lat, lon], ...] each) cut to the boxes: only the parts inside are left */
+  function cutLines(boxes, lns) {
+    if (!boxes) return lns;
+    var out = [];
+    boxes.forEach(function (b) {
+      var bb = L.bounds([b[1], b[0]], [b[3], b[2]]);
+      lns.forEach(function (ln) {
+        var cur = null;
+        for (var i = 1; i < ln.length; i++) {
+          var a = L.point(ln[i - 1][1], ln[i - 1][0]), z = L.point(ln[i][1], ln[i][0]), c = L.LineUtil.clipSegment(a, z, bb, false, false);
+          if (!c) { cur = null; continue; }
+          if (!cur) { cur = [[c[0].y, c[0].x]]; out.push(cur); }
+          cur.push([c[1].y, c[1].x]);
+          if (!c[1].equals(z)) cur = null;
+        }
+      });
+    });
+    return out;
+  }
+  /* rings ([[lat, lon], ...] each, the outer one first) cut to the boxes: a list of polygons, one per box it reaches */
+  function cutRings(boxes, rings) {
+    if (!boxes) return [rings];
+    return boxes.map(function (b) {
+      var bb = L.bounds([b[1], b[0]], [b[3], b[2]]);
+      return rings.map(function (r) { return L.PolyUtil.clipPolygon(r.map(function (p) { return L.point(p[1], p[0]); }), bb).map(function (p) { return [p.y, p.x]; }); });
+    }).filter(function (p) { return p[0] && p[0].length > 2; }).map(function (p) { return p.filter(function (r) { return r.length > 2; }); });
+  }
+  /* is a layer row on, as this folder sees it? One kept to other folders' areas is not on here */
+  function lyOn(s, key, on, fid) { return !!on && (!s.scope[key] || !fid || s.scope[key].indexOf(fid) >= 0); }
+  var setting = false;
+  function click(i) { if (!i || !i.isConnected || i.disabled) return; setting = true; try { i.click(); } finally { setting = false; } }
+  function setLy(x, on, fid) {
+    var i = x.el; if (!i || !i.isConnected || i.disabled) return;
+    var s = read(), sc = s.scope[x.key];
+    if (on) {
+      if (i.checked && !sc) return;                               /* already on everywhere */
+      if (scopable(x.key) && fid && mine() && regionOf(s, fid)) s.scope[x.key] = (i.checked && sc ? sc : []).filter(function (f) { return f !== fid; }).concat(fid);
+      else delete s.scope[x.key];
+    } else {
+      var left = i.checked && sc && fid ? sc.filter(function (f) { return f !== fid; }) : [];
+      if (left.length) { s.scope[x.key] = left; on = true; } else delete s.scope[x.key];
+    }
+    /* not kept (storage full): leave the layer as it is rather than show it everywhere */
+    if (!jset(KEY, pack(s))) { toast("Not saved: this browser's storage for OSAP is full."); return; }
+    if (i.checked !== on) click(i);
+    scopeChanged();
+  }
+  /* a layer switched by its own box in Map overlays is the worldwide one: it lets go of the folders' areas */
+  D.addEventListener("change", function (e) {
+    var i = e.target; if (setting || !i || i.type !== "checkbox" || !i.closest || !i.closest("#ml-panel, #ml-extra, #ml-wx")) return;
+    var s = read(); if (!Object.keys(s.scope).length) return;
+    var x = layerRows().filter(function (r) { return r.el === i; })[0]; if (!x || !s.scope[x.key]) return;
+    delete s.scope[x.key]; jset(KEY, pack(s)); setTimeout(scopeChanged, 0);
+  }, true);
+  var clipped = {}, scLayer = L.layerGroup().addTo(map);
+  if (!map.getPane("scopepane")) { map.createPane("scopepane"); map.getPane("scopepane").style.zIndex = 454; map.getPane("scopepane").style.pointerEvents = "none"; }
+  /* clip the panes. Layer points move when the zoom changes, so this runs again after each zoom */
+  function clipPanes() {
+    var s = read(), on = mine(), now = {};
+    if (on) Object.keys(s.scope).forEach(function (k) {
+      var n = paneOfKey(k), p = n && map.getPane(n); if (!p) return;
+      now[n] = 1;
+      var d = regions(s, k).map(function (r) {
+        var a = map.latLngToLayerPoint([r.box[2], r.box[1]]), z = map.latLngToLayerPoint([r.box[0], r.box[3]]);
+        return "M" + a.x + " " + a.y + "H" + z.x + "V" + z.y + "H" + a.x + "Z";
+      }).join("");
+      p.style.clipPath = 'path("' + (d || "M0 0Z") + '")';
+    });
+    Object.keys(clipped).forEach(function (n) { if (!now[n] && map.getPane(n)) map.getPane(n).style.clipPath = ""; });
+    clipped = now;
+  }
+  /* the dashed box and its label, for each folder with a layer on; a layer whose folder or areas are gone is switched off */
+  function drawScopes() {
+    scLayer.clearLayers();
+    var s = read(), ks = Object.keys(s.scope); if (!ks.length || !mine()) return;
+    var on = {}, drawn = {}; layerRows().forEach(function (r) { if (r.el.checked) on[r.key] = r; });
+    ks.forEach(function (k) {
+      if (!on[k]) return;
+      var rs = regions(s, k);
+      if (!rs.length) { setLy(on[k], false); return; }
+      rs.forEach(function (r) {
+        if (drawn[r.fid]) return; drawn[r.fid] = 1;
+        var b = r.box, col = folderCol(s, r.fid) || "#0c8599";
+        L.rectangle([[b[0], b[1]], [b[2], b[3]]], { pane: "scopepane", interactive: false, color: col, weight: 1.5, dashArray: "6 5", fill: false }).addTo(scLayer);
+        L.marker([b[2], b[1]], { pane: "scopepane", interactive: false, keyboard: false, o3skip: true, icon: L.divIcon({ className: "", iconSize: [0, 0], html: '<span style="position:absolute;left:0;bottom:3px;white-space:nowrap;background:rgba(20,24,28,.85);color:#fff;border-radius:3px;font:700 11px/15px \'IBM Plex Sans\',sans-serif;padding:1px 6px;border-left:4px solid ' + col + '">' + esc(r.name) + ": folder layers stop at this line</span>" }) }).addTo(scLayer);
+      });
+    });
+  }
+  var scQ = 0;
+  function scopeSoon() { clearTimeout(scQ); scQ = setTimeout(function () { clipPanes(); drawScopes(); }, 80); }
+  function scopeChanged() { clipPanes(); D.dispatchEvent(new Event("osap:scope")); scopeSoon(); }
+  map.on("zoomend viewreset", clipPanes);
+  map.on("moveend", function () { if (Object.keys(read().scope).length) scopeSoon(); });
+  /* a layer's pane can be made after its switch (the picture stack makes one when the first picture arrives) */
+  map.on("layeradd", function (e) { if (!e.layer || !e.layer.options || !e.layer.options.pane || e.layer.options.pane === "scopepane") return; if (e.layer._osapStk || e.layer instanceof L.GridLayer || e.layer instanceof L.Renderer) scopeSoon(); });
+  D.addEventListener("osap:places", scopeChanged);
+
   /* a folder's box sets every layer and data set filed in it and in its sub-folders, one at a time so the map stays usable */
   var applyT = 0;
   function applyFolder(fid) {
     var s = read(), want = [];
     (function walk(id) {
-      Object.keys(s.of).forEach(function (k) { if (/^(ly|ds):/.test(k) && s.of[k].indexOf(id) >= 0) want.push(k); });
+      Object.keys(s.of).forEach(function (k) { if (/^(ly|ds):/.test(k) && s.of[k].indexOf(id) >= 0) want.push([k, id]); });
       s.folders.forEach(function (f) { if (f.parent === id) walk(f.id); });
     })(fid);
     if (!want.length) return;
-    var on = folderOn(s, fid), list = refItems().filter(function (x) { return want.indexOf(x.key) >= 0 && x.on !== on; });
+    var on = folderOn(s, fid), its = {}, list = [];
+    refItems().forEach(function (x) { its[x.key] = x; });
+    want.forEach(function (w) { var x = its[w[0]]; if (x && lyOn(s, w[0], x.on, w[1]) !== on) list.push([x, w[1]]); });
     clearTimeout(applyT);
     (function next(i) {
       if (i >= list.length) { paintSoon(); return; }
-      setRef(list[i], on);
+      setRef(list[i][0], on, list[i][1]);
       applyT = setTimeout(function () { next(i + 1); }, 120);
     })(0);
   }
@@ -411,8 +558,8 @@
     function anyMatch(fid) { return (inF[fid] || []).some(match) || s.folders.some(function (f) { return f.parent === fid && (f.name.toLowerCase().indexOf(q) >= 0 || anyMatch(f.id)); }); }
     function itemRow(x, on, fid) {
       var l = refs(s, x.key), fc = fid ? folderCol(s, fid) : "", others = l.filter(function (f) { return f !== fid; });
-      var vis = HIDE_RE.test(x.key) ? !s.hide[x.key] : x.kind === "rt" ? x.show : x.kind === "vs" || x.kind === "ly" || x.kind === "ds" ? x.on : null, away = x.cc && here && x.cc !== here;
-      var box2 = vis === null ? '<span style="width:18px;flex:none"></span>' : '<input type="checkbox" data-pli="' + esc(x.key) + '"' + (vis ? " checked" : "") + (x.off ? " disabled" : "") + ' aria-label="Show ' + esc(x.name) + ' on the map">';
+      var vis = HIDE_RE.test(x.key) ? !s.hide[x.key] : x.kind === "rt" ? x.show : x.kind === "ly" ? lyOn(s, x.key, x.on, fid) : x.kind === "vs" || x.kind === "ds" ? x.on : null, away = x.cc && here && x.cc !== here;
+      var box2 = vis === null ? '<span style="width:18px;flex:none"></span>' : '<input type="checkbox" data-pli="' + esc(x.key) + '"' + (REF_RE.test(x.key) ? ' data-plin="' + esc(fid || "") + '"' : "") + (vis ? " checked" : "") + (x.off ? " disabled" : "") + ' aria-label="Show ' + esc(x.name) + ' on the map">';
       if (REF_RE.test(x.key)) return refRow(x, vis, on, fid, box2, l);
       return '<li class="pli"><div class="plr' + (on && vis !== false ? "" : " dim") + '">' + box2 +
         (fc && /^(rt|ai|sh|ru)$/.test(x.kind) ? '<span class="plsw" style="background:' + fc + '" title="Colour from the folder"></span>' : x.kind === "rt" || ((x.kind === "ru" || x.kind === "dw") && /^#[0-9a-f]{6}$/i.test(x.color || "")) ? '<span class="plsw" style="background:' + x.color + '"></span>' : "") +
@@ -425,9 +572,9 @@
     /* a filed map layer, data set or saved report: its own switch (or Open for a report), and a menu that files it elsewhere or
        takes it out of this folder; it has no "top" spot, since it is only in the tree while a folder holds it */
     function refRow(x, vis, on, fid, box2, l) {
-      var tag = x.kind === "ly" ? x.section : KIND[x.kind];
+      var tag = x.kind === "ly" ? x.section : KIND[x.kind], only = x.kind === "ly" && vis && s.scope[x.key];
       return '<li class="pli plref"' + (x.locked ? " data-osap-locked" : "") + '><div class="plr' + (on && vis !== false ? "" : " dim") + '">' + box2 +
-        '<span class="pln">' + esc(x.name) + ' <span class="plk">' + esc(tag) + "</span></span>" +
+        '<span class="pln">' + esc(x.name) + ' <span class="plk">' + esc(tag) + "</span>" + (only ? ' <span class="plk" title="Shown only inside this folder\'s areas. To see it everywhere, use its own switch in Map overlays">this area only</span>' : "") + "</span>" +
         (x.kind === "rp" ? '<button type="button" data-plrp="' + esc(x.id) + '">Open</button>' : x.kind === "ar" ? '<button type="button" data-plar="' + esc(x.id) + '">Open</button>' : "") +
         '<select data-plmv="' + esc(x.key) + '" data-plfrom="' + esc(fid || "") + '" aria-label="Move ' + esc(x.name) + ' to another folder or take it out" title="Move to another folder, also put it in one, or take it out of this folder">' +
         folderOpts(s, fid || "").replace(/<option value=""[^>]*>[^<]*<\/option>/, "") + refOpts(s, l, fid, true) + "</select></div></li>";
@@ -439,10 +586,10 @@
         (fid && (l.length > 1 || any) ? '<optgroup label="This folder"><option value="rm:">Take out of this folder</option></optgroup>' : "");
     }
     /* some of what a folder holds is showing and some is not: its box shows a dash (the folder is on, not everything in it) */
-    function visOf(x) { return HIDE_RE.test(x.key) ? !s.hide[x.key] : x.kind === "rt" ? !!x.show : x.kind === "vs" || x.kind === "ly" || x.kind === "ds" ? !!x.on : null; }
+    function visOf(x, id) { return HIDE_RE.test(x.key) ? !s.hide[x.key] : x.kind === "rt" ? !!x.show : x.kind === "ly" ? lyOn(s, x.key, x.on, id) : x.kind === "vs" || x.kind === "ds" ? !!x.on : null; }
     function mixed(fid) {
       var seen = { t: 0, f: 0 };
-      (function walk(id) { (inF[id] || []).forEach(function (x) { var v = visOf(x); if (v === true) seen.t++; else if (v === false) seen.f++; }); s.folders.forEach(function (g) { if (g.parent === id) walk(g.id); }); })(fid);
+      (function walk(id) { (inF[id] || []).forEach(function (x) { var v = visOf(x, id); if (v === true) seen.t++; else if (v === false) seen.f++; }); s.folders.forEach(function (g) { if (g.parent === id) walk(g.id); }); })(fid);
       return seen.t > 0 && seen.f > 0;
     }
     function folderHtml(f, upOn) {
@@ -660,7 +807,7 @@
     if (t.hasAttribute && t.hasAttribute("data-plimp")) { var fl = t.files && t.files[0]; t.value = ""; importTree(fl).then(function (m) { paintTree(); say(m); }); return; }
     if ((k = t.getAttribute("data-plf")) != null) { s = read(); if (t.checked) delete s.off[k]; else s.off[k] = 1; write(s); paintTree(); applyFolder(k); }
     else if ((k = t.getAttribute("data-pli")) != null) {
-      if (REF_RE.test(k)) { var rx = refItems().filter(function (x) { return x.key === k; })[0]; if (rx) setRef(rx, t.checked); paintSoon(); return; }
+      if (REF_RE.test(k)) { var rx = refItems().filter(function (x) { return x.key === k; })[0]; if (rx) setRef(rx, t.checked, t.getAttribute("data-plin") || ""); paintSoon(); return; }
       if (/^rt:/.test(k)) { setRouteShow(k.slice(3), t.checked); paintTree(); return; }
       if (/^vs:/.test(k)) { setVsOn(k.slice(3), t.checked); paintTree(); return; }
       s = read(); if (t.checked) delete s.hide[k]; else s.hide[k] = 1; write(s); paintTree();
@@ -1035,13 +1182,15 @@
     /* folderOf: the first folder an item is in (v1 callers); foldersOf: all of them */
     folderOf: function (key) { return refs(read(), key)[0] || ""; }, foldersOf: function (key) { return refs(read(), key).slice(); },
     /* of: as stored (one folder = its id, several = a list) */
-    state: function () { var s = read(), p = pack(s); return { folders: s.folders.slice(), of: p.of, off: s.off, hide: s.hide, routesDrawn: rLayer.getLayers().length }; },
+    state: function () { var s = read(), p = pack(s); return { folders: s.folders.slice(), of: p.of, off: s.off, hide: s.hide, scope: s.scope, routesDrawn: rLayer.getLayers().length }; },
     newFolder: newFolder, addOpen: addOpen,
     /* the folder list as <option>s ("" = My places top level) and a folder's name, for other tools' Save forms (assets/osap-aoi.js,
        assets/osap-draw.js) so what is saved lands in the folder the analyst picks */
     folderOptions: function (cur) { return folderOpts(read(), cur || ""); }, folderName: function (fid) { var f = byId(read())[fid]; return f ? f.name : ""; },
     /* switch a map layer by its tree key with its own switch (the desktop column's Map layers list) */
     setLayer: function (key, on) { var x = layerRows().filter(function (r) { return r.key === key; })[0]; if (x && on && !lyPaid(x.el)) return false; if (x && !x.el.disabled && x.el.checked !== !!on) x.el.click(); return !!x; }, layers: function () { return layerRows().map(function (x) { return { key: x.key, name: x.name, section: x.section, on: !!x.el.checked, off: !!x.el.disabled, locked: x.locked }; }); },
+    /* where a layer shows: null everywhere, or its folders' boxes; the helpers cut points, lines and shapes to them */
+    scope: scope, inScope: inScope, cutLines: cutLines, cutRings: cutRings, paneScope: function (n) { for (var k in PANES) if (PANES[k] === n) return scope(k); return null; },
     move: function (key, fid, from) { moveItem(key, fid, from); }, addRef: addRef, removeRef: removeRef, setColor: setColor, colorOf: colorOf, MAX_DEPTH: MAX_DEPTH,
     remove: function (id) { delFolder(id, false); },
     /* delete one saved item (pt:, rt:, ai: ... key) with the Undo bar, and undo it while the bar shows */
