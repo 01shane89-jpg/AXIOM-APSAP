@@ -638,5 +638,5 @@
 ["w767634595",27.12102,78.05933,"in",{"name":"PHC Baroli Ahir","amenity":"hospital","healthcare":"hospital","emergency":"yes","operator":"Health ministry of UP","operator:type":"government","addr:street":"Shamsabad Road","addr:city":"Agra","addr:postcode":"283125"}],
 ["w821490772",27.13113,78.42762,"in",{"name":"SubCentre, Mondha","amenity":"clinic","healthcare":"clinic","addr:full":"Near Water Tank, Mondha","addr:district":"Firozabad","addr:postcode":"283203"}],
 ["w939713737",26.5038,78.60455,"in",{"aeroway":"helipad"}],
-["w99514515",27.86091,78.14683,"in",{"aeroway":"aerodrome","icao":"VIAH","iata":"HRH","wikidata":"Q4726560"}],
+["w99514515",27.86153,78.14517,"in",{"aeroway":"aerodrome","icao":"VIAH","iata":"HRH","wikidata":"Q4726560"}],
 ["w99621790",26.29792,78.22725,"in",{"name":"Gwalior Airport","official_name":"Rajmata Vijaya Raje Scindia Air Terminal","aeroway":"aerodrome","icao":"VIGR","iata":"GWL","military":"airfield","wikidata":"Q2247561"}]]

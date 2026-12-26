@@ -47,6 +47,7 @@
 ["n1281188884",22.05093,78.93974,"in",{"name":"District Hospital","amenity":"hospital","healthcare":"hospital","emergency":"yes","addr:city":"Chhindwara"}],
 ["n13671613521",23.07716,78.5052,"in",{"name":"KLM","amenity":"hospital","healthcare":"hospital","healthcare:speciality":"paediatrics"}],
 ["n13671637169",23.07973,78.50273,"in",{"name":"KLN","amenity":"hospital","healthcare":"hospital","healthcare:speciality":"ophthalmology"}],
+["n14426426433",23.83786,79.44461,"in",{"name":"Dr. I C Jain","amenity":"hospital","healthcare":"hospital","healthcare:speciality":"internal","operator":"Mukul","addr:district":"Damoh","addr:city":"Damoh","addr:postcode":"470661"}],
 ["n3534835129",23.32351,79.72903,"in",{"amenity":"hospital","emergency":"yes","operator":"SAIRAMVARMAHOSPITAI","phone":"9000093523","addr:housenumber":"173","addr:city":"MUNUGODU","addr:postcode":"508244"}],
 ["n4476702476",22.00195,78.91754,"in",{"aeroway":"helipad"}],
 ["n4476702478",22.00214,78.91838,"in",{"aeroway":"helipad"}],

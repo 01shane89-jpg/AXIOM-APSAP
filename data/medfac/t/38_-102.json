@@ -55,7 +55,7 @@
 ["w1314277633",38.00069,-101.74768,"us",{"name":"Syracuse-Hamilton County Municipal Airport","operator":"City of Syracuse / Hamilton County","operator:type":"public","aeroway":"aerodrome","wikidata":"Q35308759"}],
 ["w1348032895",39.5929,-101.59265,"us",{"name":"Bursch Airport","aeroway":"aerodrome","wikidata":"Q34963605"}],
 ["w1545710195",39.83543,-100.54126,"us",{"name":"Oberlin Municipal Airport","operator":"City of Oberlin","operator:type":"public","aeroway":"aerodrome","icao":"KOIN","wikidata":"Q35285420"}],
-["w172983016",39.77083,-101.80363,"us",{"name":"Cheyenne County Clinic","amenity":"clinic","healthcare":"clinic"}],
+["w172983017",39.77083,-101.80361,"us",{"name":"Cheyenne County Clinic","amenity":"clinic","healthcare":"clinic","addr:housenumber":"221","addr:street":"West 1st Street","addr:city":"Saint Francis","addr:postcode":"67756"}],
 ["w172983019",39.77142,-101.80335,"us",{"name":"Cheyenne County Hospital","amenity":"hospital","healthcare":"hospital","emergency":"yes","beds":"16","phone":"+1 785 332 2104","website":"https://www.cheyennecountyhospital.com/","addr:housenumber":"210","addr:street":"West 1st Street","addr:city":"Saint Francis","addr:postcode":"67756","opening_hours":"24/7"}],
 ["w447122014",39.81377,-101.0378,"us",{"aeroway":"helipad"}],
 ["w453010980",38.47031,-101.74915,"us",{"name":"Greeley County Hospital","amenity":"hospital","healthcare":"hospital","emergency":"yes","beds":"18","phone":"+1-620-376-4221","website":"https://greeley.health/","addr:housenumber":"506","addr:street":"3rd Street","addr:city":"Tribune","addr:postcode":"67879"}],

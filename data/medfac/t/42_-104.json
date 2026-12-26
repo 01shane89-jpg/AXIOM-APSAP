@@ -42,7 +42,6 @@
 ["w463009838",43.41702,-103.48168,"us",{"name":"Hot Springs Ambulance Service","emergency":"ambulance_station","phone":"+1 605-745-3651","website":"https://hotspringsambulance.com/index.html","addr:housenumber":"1861","addr:street":"Highway 71 South","addr:city":"Hot Springs","addr:postcode":"57747"}],
 ["w544766736",43.87784,-103.45003,"us",{"name":"Mount Rushmore Heliport (Restricted)","operator":"US Government","aeroway":"helipad","surface":"paved"}],
 ["w596107091",43.41772,-103.48076,"us",{"aeroway":"helipad","surface":"concrete"}],
-["w596112418",43.77259,-103.59364,"us",{"name":"Custer Regional Hospital Heliport","operator":"Custer Regional Hospital","aeroway":"helipad","surface":"concrete","wikidata":"Q61724697"}],
 ["w596164396",43.02407,-102.54125,"us",{"name":"Pine Ridge Hospital","amenity":"hospital","healthcare":"hospital","emergency":"yes","beds":"45","operator":"Indian Health Service","phone":"+1 605 867 5131","website":"https://www.ihs.gov/greatplains/healthcarefacilities/pineridge/","addr:street":"East Highway 18","addr:city":"Pine Ridge","addr:postcode":"57770","opening_hours":"24/7"}],
 ["w812698495",42.73619,-102.44414,"us",{"name":"Modisett Airport","operator":"City of Rushville","operator:type":"public","aeroway":"aerodrome","wikidata":"Q35281287"}],
 ["w812974893",42.80614,-102.1777,"us",{"name":"Gordon Municipal Airport","operator":"City of Gordon","operator:type":"public","aeroway":"aerodrome","icao":"KGRN","iata":"GRN","wikidata":"Q34965963"}],

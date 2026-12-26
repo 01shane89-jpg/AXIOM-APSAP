@@ -68,6 +68,7 @@
 ["n14190717149",36.51637,-87.29761,"us",{"name":"CenterWell","amenity":"clinic","healthcare":"clinic"}],
 ["n14256868653",36.15125,-86.67632,"us",{"name":"DOT Physical USA","amenity":"clinic","healthcare":"clinic","healthcare:speciality":"occupational_medicine","operator":"DOT Physical USA","operator:type":"private_for_profit","website":"https://www.dotphysicalnashville.com/","addr:housenumber":"2601","addr:street":"Elm Hill Pike","addr:city":"Nashville","addr:postcode":"37214"}],
 ["n14293802595",37.96084,-87.67547,"us",{"name":"Deaconoss USI Clinic","amenity":"clinic","healthcare":"clinic","operator":"Deaconess","operator:type":"private_for_profit","addr:housenumber":"8600","addr:street":"University Boulevard","addr:city":"Evansville","addr:postcode":"47712"}],
+["n14482045605",36.98874,-86.42999,"us",{"name":"Care First Urgent Care","amenity":"clinic","phone":"+1-270-495-0440","website":"https://www.carefirsturgentcares.com/locations/bowling-green-north-ky/","addr:housenumber":"651","addr:street":"Highway 31W Bypass"}],
 ["n1804305856",37.88339,-87.31636,"us",{"name":"Houston Airport","aeroway":"aerodrome"}],
 ["n305278246",36.37901,-86.41038,"us",{"aeroway":"helipad"}],
 ["n356879642",36.25478,-86.6825,"us",{"name":"TriStar Skyline Madison Campus","amenity":"hospital","healthcare:speciality":"psychiatry","emergency":"no","operator":"TriStar Health","phone":"+1 615 769 5000","website":"https://tristarskylinemadison.com/","addr:housenumber":"500","addr:street":"Hospital Drive","addr:city":"Madison","addr:postcode":"37115"}],

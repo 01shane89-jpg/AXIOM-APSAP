@@ -107,7 +107,7 @@
 ["n7018685789",26.21913,81.24092,"in",{"name":"Sharma Nursing Home, Raebareli","amenity":"clinic","addr:full":"Canal Road","addr:district":"Raebareli","addr:postcode":"229001"}],
 ["n7018689629",26.49524,80.26934,"in",{"name":"Madhav Eye Hospital","amenity":"hospital","healthcare":"hospital","addr:full":"G.T Road , Awadhpuri","addr:district":"Kanpur Nagar","addr:postcode":"208024"}],
 ["n7018689732",26.87838,80.97896,"in",{"name":"Jan Kalyan Eye Hospiyal","amenity":"hospital","healthcare":"hospital","addr:full":"A-1040, Indra Nagar","addr:district":"Lucknow","addr:postcode":"226016"}],
-["n7018809789",26.79513,80.91655,"in",{"name":"Surya Hospital","amenity":"hospital","website":"suryahospital.co.in","addr:full":"Sec-1, LDA Colony, (Near Khazana Market), Kanpur-Lucknow Road","addr:district":"Lucknow","addr:postcode":"226012"}],
+["n7018809789",26.79513,80.91655,"in",{"name":"Surya Hospital","amenity":"hospital","website":"https://suryahospital.co.in/","addr:full":"Sec-1, LDA Colony, (Near Khazana Market), Kanpur-Lucknow Road","addr:district":"Lucknow","addr:postcode":"226012"}],
 ["n7018918767",26.47433,80.35017,"in",{"name":"Bhargava Hospital","amenity":"hospital","addr:full":"15/263, Civil Lines Civil Lines","addr:district":"Kanpur Nagar","addr:postcode":"208001"}],
 ["n7018918774",26.85106,81.00973,"in",{"name":"Modern Pathology and Diagnostic Center","amenity":"clinic","addr:full":"2/17, Vinay Khand, Gomti Nagar","addr:district":"Lucknow","addr:postcode":"226001"}],
 ["n7018918784",26.90243,80.93826,"in",{"name":"Urmil Hospital, Lucknow","amenity":"hospital","addr:full":"Priyadarshani Colony,Sitapur Road","addr:district":"Lucknow","addr:postcode":"226020"}],

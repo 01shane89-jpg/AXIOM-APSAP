@@ -688,6 +688,7 @@
 ["w1567659336",20.68737,77.01086,"in",{"name":"Kalpande Children Hospital","amenity":"hospital","healthcare":"hospital","healthcare:speciality":"paediatrics","emergency":"yes","addr:street":"Balwant Colony, Kaulkhed Road","addr:district":"Akola","addr:city":"Akola","addr:postcode":"444004"}],
 ["w1584095615",20.01962,76.04531,"in",{"amenity":"hospital"}],
 ["w1584358694",20.01984,76.04484,"in",{"amenity":"hospital","healthcare":"hospital"}],
+["w1595896625",20.94447,77.84639,"in",{"name":"gode college","amenity":"hospital","healthcare":"hospital","operator":"pvt","operator:type":"private_non_profit"}],
 ["w163732759",20.93273,77.76054,"in",{"name":"Irvin Hospital","amenity":"hospital","addr:full":"Khaparde Bagicha, Maltekdi, Amravati","addr:district":"Amravati","addr:postcode":"444606"}],
 ["w163740852",20.94477,77.77257,"in",{"name":"PanjabRao Deshmukh Medical College and Hospital","amenity":"hospital","healthcare":"hospital"}],
 ["w506378487",21.8573,76.33463,"in",{"name":"Khandwa Airstrip","aeroway":"aerodrome","icao":"VAKD","wikidata":"Q6400263"}]]

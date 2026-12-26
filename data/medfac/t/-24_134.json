@@ -14,8 +14,10 @@
 ["n1042096900",-23.99917,135.42179,"au",{"name":"Numery Airport","aeroway":"aerodrome","icao":"YNUE"}],
 ["n1042099428",-22.2333,134.58,"au",{"name":"Utopia Station Airport","aeroway":"aerodrome","icao":"YUTS"}],
 ["n2038128947",-22.98598,134.93251,"au",{"name":"Atitjere Health Centre","healthcare":"clinic","operator":"NT Health","operator:type":"government","phone":"+61 8 8956 9778","addr:housenumber":"60","addr:postcode":"0872"}],
-["w208044457",-23.59805,134.51993,"au",{"name":"Ross River Airstrip","aeroway":"aerodrome","icao":"YROV"}],
-["w320804331",-22.05687,134.7895,"au",{"name":"Utopia Airport","aeroway":"aerodrome","icao":"YUTP"}],
-["w446798735",-22.80045,134.4019,"au",{"name":"Alcoota Station Airport","aeroway":"aerodrome"}],
+["w193303693",-22.98598,134.93256,"au",{"name":"Atitjere Health Centre","healthcare":"clinic","operator":"NT Health","operator:type":"government","phone":"+61 8 8956 9778","addr:housenumber":"60","addr:postcode":"0872"}],
+["w208044457",-23.59802,134.51987,"au",{"name":"Ross River Airstrip","aeroway":"aerodrome","icao":"YROV"}],
+["w320804331",-22.05336,134.79075,"au",{"name":"Utopia Airport","aeroway":"aerodrome","icao":"YUTP"}],
+["w446798735",-22.80179,134.40356,"au",{"name":"Alcoota Station Airport","aeroway":"aerodrome"}],
 ["w455259382",-22.45131,134.20971,"au",{"name":"Medical Clinic","amenity":"clinic"}],
-["w508696430",-23.82224,134.96925,"au",{"name":"Ringwood Airport","aeroway":"aerodrome","icao":"YRNW"}]]
+["w508696430",-23.82241,134.96519,"au",{"name":"Ringwood Airport","aeroway":"aerodrome","icao":"YRNW"}],
+["w978940146",-22.80253,134.45423,"au",{"name":"Engawala Health Centre","healthcare":"clinic","operator":"NT Health","operator:type":"government","phone":"+61 8 8956 9944","addr:housenumber":"22"}]]

@@ -9,7 +9,7 @@
 ["n11429541642",44.13026,-103.17448,"us",{"name":"(RC Field) RC PROPBUSTERS - PROPBUSTER FIELD","aeroway":"aerodrome"}],
 ["n13606958638",44.21966,-103.25416,"us",{"name":"Infinity Landing Airport","aeroway":"aerodrome"}],
 ["n14020962032",45.52215,-102.4654,"us",{"name":"Horizon Health Bison","amenity":"clinic","healthcare":"clinic","phone":"+1-605-244-5206","website":"https://www.horizonhealthcare.org/location/bison-community-clinic/","addr:housenumber":"105","addr:street":"Main Street","addr:city":"Bison","addr:postcode":"57620"}],
-["n14400719201",44.07907,-103.22667,"us",{"name":"Optimum mental health","amenity":"clinic","phone":"+1-605-716-3609","website":"http://optimummhp.com","addr:housenumber":"102","addr:street":"Kansas City Street","addr:postcode":"57701"}],
+["n14400719201",44.07907,-103.22667,"us",{"name":"Optimum mental health","amenity":"clinic","phone":"+1-605-716-3609","website":"https://optimummhp.com/","addr:housenumber":"102","addr:street":"Kansas City Street","addr:postcode":"57701"}],
 ["n2958240717",44.66139,-103.85423,"us",{"name":"Belle Fourche Physical Therapy","amenity":"clinic"}],
 ["n2958240718",44.66145,-103.85422,"us",{"name":"Tri-State Chiropractic","amenity":"clinic"}],
 ["n2963937545",44.498,-103.85966,"us",{"name":"Foot & Ankle Clinic","amenity":"clinic","healthcare":"clinic"}],
@@ -86,6 +86,6 @@
 ["w757883435",44.99696,-102.76288,"us",{"aeroway":"helipad"}],
 ["w778628675",44.04886,-103.22234,"us",{"name":"Westhills Village Health Care","amenity":"clinic","healthcare":"clinic","operator":"Westhills Village","operator:type":"private","addr:housenumber":"255","addr:street":"Texas Street","addr:city":"Rapid City","addr:postcode":"57701"}],
 ["w827629361",44.04225,-103.04656,"us",{"name":"Dan's Airport","operator":"Daniel D. Benkert","operator:type":"private","phone":"+1-605-393-2270","addr:housenumber":"15045","addr:street":"Longview Road","addr:city":"Rapid City","addr:postcode":"57703","aeroway":"aerodrome","wikidata":"Q61724764"}],
-["w837289397",44.05676,-103.22506,"us",{"name":"Rapid City Regional Hospital Heliport","operator":"Rapid City Regional Hospital","aeroway":"helipad","surface":"concrete","wikidata":"Q61724766"}],
+["w837289397",44.05676,-103.22506,"us",{"operator":"Rapid City Regional Hospital","aeroway":"helipad","surface":"concrete","wikidata":"Q61724766"}],
 ["w837289398",44.02876,-103.287,"us",{"name":"Shooting Star Ranch Heliport","aeroway":"helipad","surface":"concrete","wikidata":"Q61724763"}],
 ["w837289400",44.22754,-103.77928,"us",{"name":"Dilligaf Heliport","operator":"Dilligaf, Inc.","aeroway":"helipad","surface":"concrete","wikidata":"Q61724742"}]]

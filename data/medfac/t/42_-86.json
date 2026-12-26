@@ -47,6 +47,8 @@
 ["n14341872901",42.97172,-85.93973,"us",{"name":"GrandRapidsENT ear nose throat","amenity":"clinic"}],
 ["n14402617301",42.65404,-84.53136,"us",{"name":"Lansing Urgent Care -Holt","amenity":"clinic","addr:housenumber":"2470","addr:street":"Cedar Street","opening_hours":"Mo-Su 09:00-21:00"}],
 ["n14412612661",42.71815,-84.46806,"us",{"name":"MSU Clinical Center","amenity":"clinic","healthcare":"clinic","phone":"+1-517-353-3000","website":"https://www.healthteam.msu.edu/","addr:housenumber":"804","addr:street":"Service Road","addr:city":"East Lansing","addr:postcode":"48824","opening_hours":"Mo-Fr 07:00-17:30"}],
+["n14433636001",42.9579,-85.49215,"us",{"name":"Corewell Health - Ada Care Center - Midwifery, Lab","amenity":"clinic","addr:housenumber":"7128","addr:street":"Fulton Street East"}],
+["n14434385301",42.71625,-84.46135,"us",{"name":"MSU INTERNAL MEDICINE  AND ENDOCRINOLOGY","amenity":"clinic"}],
 ["n1935786667",42.30776,-84.01436,"us",{"aeroway":"helipad"}],
 ["n1982390985",42.24082,-84.76489,"us",{"aeroway":"helipad"}],
 ["n2519388163",42.96901,-85.66501,"us",{"name":"The Women's Center","healthcare":"hospital"}],

@@ -8,6 +8,8 @@
 ["n13999337601",30.20761,71.475,"pk",{"name":"Hospital","name:en":"clinic of Hakim furqan dorani","amenity":"hospital"}],
 ["n14050504001",30.20765,71.47503,"pk",{"name":"hakim furqan durani","amenity":"clinic","addr:street":"شمس آباد"}],
 ["n14343474964",31.4122,71.01368,"pk",{"name":"Govt Hospital Behal","amenity":"hospital","healthcare":"hospital"}],
+["n14442912865",30.2033,71.45011,"pk",{"name":"Multan General Hospital","amenity":"hospital","healthcare":"hospital"}],
+["n14460029346",30.18754,71.43581,"pk",{"name":"Skinology Laser & Aesthetics","amenity":"clinic","healthcare":"dermatology","phone":"+92 312 4199100","website":"https://skinology.pk","addr:housenumber":"44-E","addr:street":"Building 44-E, Aziz Bhatti Road, Saddar, Multan Cantt","addr:city":"Multan","addr:postcode":"64000","opening_hours":"Mo-Su 11:00-20:00"}],
 ["n1921952412",30.2024,71.46162,"pk",{"name":"Akhter Sultana Memorial Hospital","amenity":"hospital","healthcare":"hospital","addr:street":"Kacheri Rd","addr:city":"ملتان"}],
 ["n1921952448",30.19504,71.44877,"pk",{"name":"عظیم ہسپتال","name:en":"Azeem Hospital","amenity":"hospital","healthcare":"hospital","addr:street":"طارق روڈ","addr:city":"ملتان"}],
 ["n1921952512",30.20167,71.43892,"pk",{"name":"Bodla Eye Care","amenity":"hospital","healthcare":"hospital","addr:city":"ملتان"}],

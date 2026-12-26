@@ -8,7 +8,7 @@
 ["n3622936503",-24.26082,144.43976,"au",{"name":"Isisford Primary Health Centre","amenity":"hospital","healthcare":"hospital","emergency":"yes","phone":"+61 7 4658 8500","addr:street":"Saint Helena Street"}],
 ["n7010146099",-25.39954,145.34782,"au",{"name":"Caranna","aeroway":"aerodrome"}],
 ["n8861748100",-24.42302,145.4634,"au",{"name":"Blackall District Ambulance","emergency":"ambulance_station","operator":"Queensland Ambulance Service"}],
-["w1221387390",-24.25698,144.42252,"au",{"name":"Isisford Airport","aeroway":"aerodrome","iata":"ISI"}],
+["w1221387390",-24.25934,144.4242,"au",{"name":"Isisford Airport","aeroway":"aerodrome","iata":"ISI"}],
 ["w1286151666",-24.42299,145.46339,"au",{"emergency":"ambulance_station","operator":"Queensland Ambulance Service"}],
-["w196975499",-24.423,145.449,"au",{"name":"Blackall Hospital","amenity":"hospital","healthcare":"hospital"}],
-["w238175176",-24.4279,145.43625,"au",{"name":"Blackall Airport","aeroway":"aerodrome","icao":"YBCK","iata":"BKQ","aerodrome:type":"public"}]]
+["w196975499",-24.4228,145.449,"au",{"name":"Blackall Hospital","amenity":"hospital","healthcare":"hospital"}],
+["w238175176",-24.42803,145.42835,"au",{"name":"Blackall Airport","aeroway":"aerodrome","icao":"YBCK","iata":"BKQ","aerodrome:type":"public"}]]
