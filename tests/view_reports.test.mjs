@@ -50,4 +50,19 @@ assert.ok(!has("Israeli air strike kills five", "sy", "protest"), "an air strike
 assert.ok(!has("Stocks rally on rate cut hopes", "th", "protest"), "a market rally is not a protest");
 assert.ok(has("Parliament dissolved ahead of snap election", "th", "politics"));
 assert.ok(has("Rohingya refugees land in Aceh", "id", "migration"));
+// words that used to match other words (nightly run, 26 Dec 2026): a word is compared without its accents and from the start of a
+// word only, so Vietnamese "lũ" (flood) matched Luxury, Lula and Luo, and most of every country's Flood tab was not about floods
+const only = (id, cc, yes, no) => { for (const t of yes) assert.ok(has(t, cc, id), `${id} should hold: ${t}`); for (const t of no) assert.ok(!has(t, cc, id), `${id} should not hold: ${t}`); };
+only("flood", "ke", ["Từ Hà Tĩnh đến Gia Lai chủ động ứng phó với mưa lớn, lũ quét và sạt lở đất", "Lũ bùn kinh hoàng tại Peru", "Hiến đất xây nhà tránh lũ", "Dam bursts above the town"],
+  ["Luhya leaders endorse candidate", "Lula receives ministers", "Luxury speedboat unveiled", "Luigi Mangione appears in court", "Jeux de dames, saison 2"]);
+only("safety", "vn", ["Vụ cháy ở Cần Thơ: 5 người chết", "Cháy lớn tại cây xăng", "Xe điện BYD bốc cháy"], ["Funds secured for Chaya Someswara temple"]);
+only("health", "nl", ["Dịch bệnh lan rộng", "Phát hiện ổ dịch mới"], ["Supermarkt tijdelijk dicht", "Los dichos del alcalde"]);
+only("weather", "cl", ["Rain and gales are coming", "Gale-force winds close the port", "Storms may bring hail, flooding", "All departments under warning of storms and hail"],
+  ["El vestido de Diana de Gales se vende", "Galeries reopen", "Premier hails new stadium deal"]);
+only("insurgency", "th", ["Rangers find weapons cache in Pattani", "Soldiers seize meth pills after firefight"], ["Firefighters rescue trapped man"]);
+only("insurgency", "gb", [], ["Rangers win Scottish League Cup"]);
+only("aml", "mx", ["Five held in hawala-hundi crackdown"], ["Vinicius: no van a conseguir hundirme", "Sheinbaum triples AMLO's initiatives"]);
+only("aml", "th", ["AMLO freezes scam assets"], []);
+only("border", "in", ["Grenades seized near LoC"], []);
+only("border", "ro", [], ["O ceartă pentru un loc de parcare"]);
 console.log("view_reports: ok");
