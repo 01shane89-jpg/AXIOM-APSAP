@@ -2273,6 +2273,45 @@ if (window.OSAP_SYM) Array.prototype.forEach.call(document.querySelectorAll("[da
       return c;
     }
   });
+  /* Fires zoomed out (owner 26 Dec 2026: "so much on one of the overlays that the map was basically a blob of red"): NASA draws every
+     heat detection as a dot of fixed size, so a wide view of the Sahel or India was solid red. Below FIRE_DOTS each small square of
+     the map is tinted by how much of it NASA's dots cover, read from the same picture asked for at four times the detail. No
+     detection is dropped: a square with one dot in it is still tinted, and the legend says what is drawn. */
+  var FIRE_DOTS = 7, FIRE_CELL = 8, FIRE_STEPS = [[0.05, "rgba(245,159,0,.55)", "a few"], [0.18, "rgba(247,103,7,.55)", "some"], [0.45, "rgba(224,49,49,.55)", "many"], [Infinity, "rgba(150,16,16,.6)", "most dense"]];
+  var FireTiles = L.TileLayer.WMS.extend({
+    createTile: function (coords, done) {
+      if (coords.z >= FIRE_DOTS) return L.TileLayer.WMS.prototype.createTile.call(this, coords, done);
+      var c = document.createElement("canvas"), img = new Image(), X = 4, n = 256 / FIRE_CELL, k = FIRE_CELL * X;
+      c.width = c.height = 256;
+      img.crossOrigin = "anonymous";
+      img.onload = function () {
+        var err = null;
+        try {
+          var t = document.createElement("canvas"); t.width = t.height = 256 * X;
+          var g = t.getContext("2d", { willReadFrequently: true }), out = c.getContext("2d"); g.drawImage(img, 0, 0, 256 * X, 256 * X);
+          var px = g.getImageData(0, 0, 256 * X, 256 * X).data, hit = new Uint32Array(n * n);
+          for (var i = 3, q = 0; i < px.length; i += 4, q++) if (px[i] > 100) hit[Math.floor(q / (256 * X) / k) * n + Math.floor(q % (256 * X) / k)]++;
+          hit.forEach(function (h, j) {
+            if (!h) return;
+            out.fillStyle = FIRE_STEPS.filter(function (s) { return h / (k * k) <= s[0]; })[0][1];
+            out.fillRect(j % n * FIRE_CELL, Math.floor(j / n) * FIRE_CELL, FIRE_CELL - 1, FIRE_CELL - 1);
+          });
+        } catch (e) { err = e; }
+        c.complete = true; done(err, c);
+      };
+      img.onerror = function (e) { c.complete = true; done(e, c); };
+      img.src = this.getTileUrl(coords).replace(/([?&](?:width|height)=)\d+/gi, "$1" + 256 * X);
+      return c;
+    }
+  });
+  function fireKey() {
+    if (!window.OSAP_LEGEND) return;
+    window.OSAP_LEGEND.set("fldkey-fire", !fldOn.fire ? "" : "<h3>Fires now</h3>" + (map.getZoom() >= FIRE_DOTS ?
+      '<p class="mlkey" style="margin:2px 0"><span style="background:#ef2727"></span>One satellite heat detection, yesterday</p>' :
+      FIRE_STEPS.map(function (s) { return '<p class="mlkey" style="margin:2px 0"><span style="background:' + s[1] + '"></span>Heat detections in the square: ' + s[2] + "</p>"; }).join("") +
+      '<p class="mlkey" style="margin:2px 0">Grouped into squares at this zoom so the map stays readable. Zoom in to see each detection.</p>'), null);
+  }
+  map.on("zoomend", fireKey);
   var FLOODX = {
     now: { name: "Flooding now", short: "Satellite flood map, last 3 days", note: "NASA VIIRS flood map, 3 days to yesterday, worldwide. Red = flood water, amber = seasonal flood. Satellite-derived and approximate (about 250 m); faint gray = cloud hid the ground all 3 days, so flooding there is not seen.",
       layer: function () { return new KeyedTiles(floodUrl(new Date(Date.now() - 864e5).toISOString().slice(0, 10)),
@@ -2280,8 +2319,8 @@ if (window.OSAP_SYM) Array.prototype.forEach.call(document.querySelectorAll("[da
     hist: { name: "Flood history", short: "How often each place has flooded, 1984 to 2021", note: "How often each spot was under water, 1984 to 2021 (JRC Global Surface Water, 30 m Landsat). Pale violet = rarely under water, deeper violet = often; rivers and lakes that are always wet are kept faint.",
       layer: function () { return new KeyedTiles("https://storage.googleapis.com/global-surface-water/tiles2021/occurrence/{z}/{x}/{y}.png",
         { pane: "fldhpane", rekey: FLD_KEY.hist, maxNativeZoom: 13, maxZoom: 13, opacity: ML.op, attribution: "&copy; EC JRC / Google, Global Surface Water (CC BY 4.0)" }); } },
-    fire: { name: "Fires now", short: "Satellite heat detections, yesterday", note: "NASA VIIRS satellite heat detections (375 m), yesterday, worldwide. Includes field and forest burning; a detection does not say what caused it.",
-      layer: function () { return L.tileLayer.wms("https://gibs.earthdata.nasa.gov/wms/epsg3857/best/wms.cgi", { layers: "VIIRS_NOAA20_Thermal_Anomalies_375m_All", format: "image/png", transparent: true,
+    fire: { name: "Fires now", short: "Satellite heat detections, yesterday", note: "NASA VIIRS satellite heat detections (375 m), yesterday, worldwide. Zoomed out, detections are grouped into squares, darker where there are more; zoom in for each one. Includes field and forest burning; a detection does not say what caused it.",
+      layer: function () { return new FireTiles("https://gibs.earthdata.nasa.gov/wms/epsg3857/best/wms.cgi", { layers: "VIIRS_NOAA20_Thermal_Anomalies_375m_All", format: "image/png", transparent: true,
         version: "1.3.0", TIME: new Date(Date.now() - 864e5).toISOString().slice(0, 10), pane: "fldpane", maxZoom: 13, opacity: ML.op, attribution: "NASA FIRMS / GIBS" }); } }
   };
   var fldOn = {}, fldWhy = {};
@@ -2322,6 +2361,7 @@ if (window.OSAP_SYM) Array.prototype.forEach.call(document.querySelectorAll("[da
       fldOn[k].addTo(map);
     }
     if (!on && fldOn[k]) { map.removeLayer(fldOn[k]); delete fldOn[k]; floodState(k); }
+    if (k === "fire") fireKey();
     if (was !== !!on) document.dispatchEvent(new CustomEvent("osap:floodx", { detail: { id: k, on: !!on } }));
   }
   function setOpacity(v) { ML.op = v; mlSet(); Object.keys(fldOn).forEach(function (k) { fldOn[k].setOpacity(fldOp(k)); }); }
@@ -4939,8 +4979,9 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
   }
   /* words that appear in many records ("bank" in every gauge reading) say nothing about a link, so they are ignored */
   var rDF = null, rDFn = -1;
-  /* the words a record is matched by: an untranslated report's own words, not the plain line standing in for its headline */
-  function rText(o) { return o.untr ? String(o.orig || "") : o.title + " " + String(o.detail || "").slice(0, 240); }
+  /* the words a record is matched by: an untranslated report's own words, not the plain line standing in for its headline;
+     none for a post whose words OSAP does not keep */
+  function rText(o) { return o.notext ? "" : o.untr ? String(o.orig || "") : o.title + " " + String(o.detail || "").slice(0, 240); }
   /* work over a long list a little at a time, giving the screen back between pieces, so a tap is answered first and the phone
      never stops responding (owner 2026-12-23: opening a story held a phone for 1.2 to 1.7 s, Local news for 2 to 2.5 s).
      alive() is asked before each piece: false (the reader moved on) stops the work and done is not called */
@@ -6997,7 +7038,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
          (QA note 18 Dec 2026: "This doesn't tell me anything about what this report is") */
       if (layer === "social" && i.notext) ep = notextParts(i, ep);
       var rec = { layer: layer, type: layer === "social" || i.state ? "claim" : "event", cat: layer === "news" ? "News report" : "Social media post", kind: "other", live: true,
-        title: ep.t, detail: ep.s, untr: ep.untr || undefined, orig: ep.orig, origLang: ep.lang, held: ep.held || undefined,
+        title: ep.t, detail: ep.s, untr: ep.untr || undefined, notext: layer === "social" && i.notext ? true : undefined, orig: ep.orig, origLang: ep.lang, held: ep.held || undefined,
         derived: [ep.note, ep.untr ? "" : mtNote(i), pl ? "Placed at " + pl.name + (pl.prec === "province" ? " (the rough center of that region)" : pl.gn ? " (the town center, from GeoNames)" : "") + " because the headline names it; the story may be about somewhere else there." : ""].filter(Boolean).join(" ") || undefined,
         ts: i.date || w.asof.slice(0, 10), tsLabel: i.date ? i.date.replace("T", " ") + "Z" : "", place: pl ? pl.name : "", prov: "",
         lat: pl ? pl.lat : null, lon: pl ? pl.lon : null, prec: pl ? pl.prec || "approx" : "none", sev: 1, src: s, url: i.link, issued: i.date, recorded: w.asof,
@@ -7105,6 +7146,12 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
     ["Politics and unrest", /\b(protest\w*|rall(y|ies)|riots?|strikes?|unrest|coup|impeach\w*|elections?|parliament|minister|president|prime minister|government|senate|sanctions?|tariffs?|curfew|martial law|state of emergency)\b/i]];
   var NROUTINE = /\b(football|soccer|cricket|tennis|golf|basketball|baseball|badminton|boxing|olympic\w*|world cup|league|premier league|sprint(er)?s?|athletes?|coach|striker|fifa|nba|grand prix|celebrit\w*|actors?|actress|singers?|k-?pop|concerts?|album|movies?|films?|drama|fashion|beauty|recipes?|restaurants?|horoscope|lifestyle|sponsored|advertis\w*|promotion|giveaway|lottery|blackpink|waterworld|chess|fide|art market|promoters?|bout|heavyweight|ufc|man city|manchester|fixtures?|transfer window)\b/i;
   var NSTOP = { that: 1, this: 1, with: 1, from: 1, after: 1, over: 1, into: 1, amid: 1, says: 1, said: 1, will: 1, have: 1, been: 1, were: 1, their: 1, about: 1, more: 1, than: 1, what: 1, when: 1, where: 1, which: 1, while: 1, year: 1, years: 1, first: 1, news: 1 };
+  /* the words a report is grouped, ranked and counted by: its own. A post whose words OSAP does not keep has none, and a report not
+     translated yet uses its original headline. The plain line shown in their place ("euronews.com (news desk) posted on Bluesky",
+     "es report from Clarín, not translated yet") is OSAP's wording, the same on every such report, so matching by it joined posts
+     about different things into one event with several sources (26 Dec 2026: 7,557 of 55,608 event summaries). own: a
+     neighbouring country's report, which comes with its words already worked out (xbExport) */
+  function ownText(r) { return r.own != null ? r.own : r.notext ? "" : r.untr ? String(r.orig || "").split(" — ")[0] : String(r.title || ""); }
   function nWords(t) {
     var o = {}; String(t || "").toLowerCase().replace(/[^a-z0-9À-ɏ ]+/g, " ").split(/\s+/).forEach(function (w) { if (w.length >= 4 && !NSTOP[w]) o[w] = 1; });
     return o;
@@ -7128,7 +7175,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
        only those are compared, in the same order as before (comparing every pair took seconds on a phone for a big country) */
     var byW = Object.create(null);
     function read(j) {
-      var r = src[j], w = nWords(r.title), n = 0;
+      var r = src[j], w = nWords(ownText(r)), n = 0;
       for (var k in w) { n++; (byW[k] || (byW[k] = [])).push(j); }
       all.push({ r: r, words: w, nw: n, outlet: r.src.name });
     }
@@ -9426,11 +9473,11 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
   var EVW_ID = Object.create(null), EVW_N = 0, EVW_MARK = [], EVW_STAMP = 0, EVW_CUR = null, EVW_GEN = [], EVW_HI = [];
   function evGen(w) { return EVW_GEN[w] || EVW_HI[w]; }
   var EV_GENERIC = /^(\d+|dead|death|deaths|died|dies|kill|kills|killed|killing|killings|injure|injured|injures|injuring|injury|injuries|wound|wounds|wounded|hurt|people|person|persons|police|policeman|policemen|officer|officers|official|officials|soldier|soldiers|ranger|rangers|army|military|troops|security|forces|attack|attacks|attacked|attackers|shooting|shootings|shot|shoots|gunmen|gunman|clash|clashes|fight|fighting|fighters|incident|incidents|province|provinces|provincial|district|districts|village|villages|town|city|area|areas|today|yesterday|tonight|update|updates|latest|breaking|live|video|watch|midday|morning|evening|night|week|weekend|report|reports|reported|reporting|man|men|woman|women|local|residents|three|four|five|seven|eight|nine|more|least|after|near|over|during|before|amid|says|said|told|following|january|february|march|april|june|july|august|september|october|november|december|monday|tuesday|wednesday|thursday|friday|saturday|sunday)$/;
-  /* a title's word numbers never change (EVW_ID only grows), so each title is split once per page, not on every rebuild: the
+  /* a headline's word numbers never change (EVW_ID only grows), so each title is split once per page, not on every rebuild: the
      neighbours' reports come back as fresh copies each time a hidden scan returns, and their titles repeat */
   var EVW_T = new Map();
   function evWords(r) {
-    var t = String(r.title || ""), ids = EVW_T.get(t); if (ids) return ids;
+    var t = ownText(r), ids = EVW_T.get(t); if (ids) return ids;
     /* plurals as their singular, so "fence wires" and "border wire" share a word */
     ids = []; for (var k0 in nWords(t)) { var k = k0.length > 4 && /[^s]s$/.test(k0) ? k0.slice(0, -1) : k0; if (ids.indexOf(EVW_ID[k]) >= 0 && EVW_ID[k]) continue; if (!EVW_ID[k]) { EVW_ID[k] = ++EVW_N; if (EV_GENERIC.test(k)) EVW_GEN[EVW_N] = 1; } ids.push(EVW_ID[k]); }
     EVW_T.set(t, ids); return ids;
@@ -9503,7 +9550,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
   })();
   function xbRec(x, cc) {
     return { id: "x:" + cc + ":" + x.k, xcc: cc, __rk: x.k, title: x.t, ts: x.ts, issued: x.is, lat: x.la, lon: x.lo, prec: x.p, place: x.pl || "", prov: "",
-      src: { name: x.s, kind: x.sk || "" }, url: x.u || "", type: x.ty, layer: x.l, sev: x.sv || 1, magnitude: x.m, quake: !!x.q, news: !!x.n, social: !!x.so };
+      src: { name: x.s, kind: x.sk || "" }, url: x.u || "", type: x.ty, layer: x.l, sev: x.sv || 1, magnitude: x.m, quake: !!x.q, news: !!x.n, social: !!x.so, own: x.o };
   }
   function xbLoad() {
     XR = [];
@@ -9539,7 +9586,8 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
     var cut = Date.now() - XB_DAYS * 864e5;
     return R.filter(function (r) { var t = evMs(r).ms; return !r.ongoing && isFinite(t) && t >= cut; }).slice(0, 900).map(function (r) {
       return { k: rk(r), t: String(r.title || "").slice(0, 240), ts: r.ts, is: r.issued, la: r.lat, lo: r.lon, p: r.prec, pl: r.place, s: r.src ? r.src.name : "", sk: r.src ? r.src.kind : "",
-        u: r.url, ty: r.type, l: r.layer, sv: r.sev, m: r.magnitude, q: r.quake ? 1 : 0, n: r.news ? 1 : 0, so: r.social ? 1 : 0 };
+        u: r.url, ty: r.type, l: r.layer, sv: r.sev, m: r.magnitude, q: r.quake ? 1 : 0, n: r.news ? 1 : 0, so: r.social ? 1 : 0,
+        o: r.notext || r.untr ? ownText(r).slice(0, 240) : undefined };
     });
   }
   xbLoad();
@@ -9666,10 +9714,11 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
     /* the pin sits at one of this country's own reports; a neighbour's report is placed for its own story (often only its
        dateline or capital), so an event whose local reports have no place gets no pin rather than one in the next country */
     var loc = members.filter(function (r) { return hasLL(r) && !r.xcc; }).sort(function (a, b) { return pr(b) - pr(a) || a.__t.ms - b.__t.ms; })[0] || null;
-    /* the headline: an official claim or an instrument reading first, then the report with the most words shared with the rest */
+    /* the headline: one that can be read in English first, then an official claim or an instrument reading, then the report with the most words shared with the rest */
     var head = members.slice().sort(function (a, b) {
       var oa = a.type === "claim" || a.type === "observation" ? 1 : 0, ob = b.type === "claim" || b.type === "observation" ? 1 : 0;
       if (!!a.xcc !== !!b.xcc) return a.xcc ? 1 : -1;
+      if (!a.untr !== !b.untr) return a.untr ? 1 : -1;
       if (oa !== ob) return ob - oa;
       return (b.__cen || 0) - (a.__cen || 0) || (b.news || b.social ? 0 : 1) - (a.news || a.social ? 0 : 1) || b.sev - a.sev;
     })[0];
@@ -9858,13 +9907,13 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
   /* neighbouring countries' reports close to this one: within 25 km and 30 days, or the same wording within 3 days */
   function xbRelated(r, skip) {
     if (!XR.length || r.xcc) return [];
-    var t = evMs(r).ms, w = nWords(r.title), ll = hasLL(r);
+    var t = evMs(r).ms, w = nWords(ownText(r)), ll = hasLL(r);
     return XR.filter(function (o) {
       if (skip && skip[o.id]) return false;
       var ot = evMs(o).ms, dd = Math.abs(ot - t) / 864e5;
       if (!isFinite(dd)) return false;
       if (ll && hasLL(o) && dd <= 30 && km(r, o) <= 25) return true;
-      return dd <= 3 && nSame(w, nWords(o.title));
+      return dd <= 3 && nSame(w, nWords(ownText(o)));
     }).sort(function (a, b) { return Math.abs(evMs(a).ms - t) - Math.abs(evMs(b).ms - t); }).slice(0, 5);
   }
   function evNote(r) {
@@ -10773,7 +10822,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
   })();
   window.OSAP_EVENTS = { country: CC, neighbours: NB, list: function () {
     return evBuild().list.map(function (ev) { var v = evMake(ev, ev.m);
-      return { id: v.id, title: v.head.title, countries: [CC].concat(v.xcc), crossBorder: v.xcc.length > 0, lat: v.loc ? v.loc.lat : null, lon: v.loc ? v.loc.lon : null,
+      return { id: v.id, title: v.head.title, untr: v.head.untr || undefined, countries: [CC].concat(v.xcc), crossBorder: v.xcc.length > 0, lat: v.loc ? v.loc.lat : null, lon: v.loc ? v.loc.lon : null,
         from: v.t0.ms, to: v.t1.ms, sev: v.sev, layer: v.layer, reports: v.m.map(function (r) { return { key: rk(r), cc: r.xcc || CC, title: r.title, source: r.src.name, url: r.url, ts: r.issued || r.ts, status: (STATE[r.type] || [r.type])[0] }; }) }; });
   } };
   /* the list is drawn once, here; when the app opens on Today (assets/osap-start.js set this tab's "osap-today" to "1"), the

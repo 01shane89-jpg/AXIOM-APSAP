@@ -115,7 +115,11 @@ async function readFeed(f) {
     if (f.search && !(await robotsAllow(f.url))) throw new Error("robots.txt does not allow this search");
     const body = await (bodies[f.url] = bodies[f.url] || getFeed(f.url, !!f.plainUa));
     // html: an agency's news list on a web page (links matching f.match), read like a feed
-    const list = firstItems(f.html ? parseList(body, f.url, f.match) : parseFeed(body, { image: true }), f.max || 25).map((i) => {
+    const found = f.html ? parseList(body, f.url, f.match) : parseFeed(body, { image: true });
+    // a page that answers but holds no link of the kind this outlet's stories have was redesigned: it read "ok, 0 items" for as long
+    // as nobody looked (Al Ittihad and Vaterland, found 26 Dec 2026), so it is listed as failed
+    if (f.html && !found.length) throw new Error("the page has no story links OSAP knows: its layout may have changed");
+    const list = firstItems(found, f.max || 25).map((i) => {
       const link = f.search ? unwrap(i.link) : i.link;
       let outlet = f.outlet;
       if (f.search) { try { outlet = (i.source || new URL(link).hostname.replace(/^www\./, "")) + " (via Bing News search)"; } catch (e) {} }

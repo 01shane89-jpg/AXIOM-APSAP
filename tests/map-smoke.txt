@@ -503,3 +503,5 @@ tests/empty_kinds_smoke.mjs
 tests/empty_kinds_data_smoke.mjs
 # the "gone quiet" layers stay readable when many flags overlap (made-up positions; owner 2026-12-26)
 tests/watch_crowd_smoke.mjs
+# "Fires now" is grouped into see-through squares when zoomed out, so it never paints the map red (owner 2026-12-26)
+tests/fires_grouped_smoke.mjs

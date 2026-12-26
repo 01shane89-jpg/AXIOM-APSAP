@@ -367,6 +367,10 @@
       /* a grouped story leads only while it is current: its latest report within EV_FRESH (a 4-day-old incident with 15
          outlets had headed Thailand's list on 14 Nov 2026, above that morning's news) */
       if (!ev.reports || ev.reports.length < 2 || !isFinite(ev.to) || now - ev.to > EV_FRESH) return;
+      /* a story none of whose reports is in English yet has only "de report from ZDF heute, not translated yet" as its line: it leads
+         under Story coverage's headline for it, and without one it waits for its translation */
+      var links = ev.reports.map(function (x) { return x.url; }), cv = ev.untr ? covOf({ links: links }) : null, title = ev.untr ? cv && cv.t : ev.title;
+      if (!title) return;
       var r0 = null; for (var i = 0; i < ev.reports.length && !r0; i++) r0 = recByUrl(ev.reports[i].url);
       /* the story's picture: the first of its reports whose outlet gave one */
       var pic = "";
@@ -374,13 +378,13 @@
       /* where the story is, for its locator map when no picture loads: the first of its reports placed on the map */
       var at = null;
       for (var k = 0; k < ev.reports.length && !at; k++) { var rk = recByUrl(ev.reports[k].url); if (rk && rk.lat !== null && isFinite(+rk.lat) && isFinite(+rk.lon) && (+rk.lat || +rk.lon)) at = rk; }
-      if (!aboutHere(r0 || { title: ev.title, url: ev.reports[0].url })) return;
+      if (!aboutHere(r0 && !ev.untr ? r0 : { title: title, url: ev.reports[0].url })) return;
       /* one outlet counts once, however it reached OSAP ("Amarin TV", "AmarinTV on MSN (via Bing News search)") */
       var srcs = {}; ev.reports.forEach(function (r) { srcs[outlet(r.source)] = 1; used[r.url] = 1; });
       /* the time "new since you last looked" goes by: its newest report that the count counts (a headline, or an official
          warning of some weight), so a story is never tagged New for an official post the header does not count */
       var nms = NaN, M = MY(); ev.reports.forEach(function (x) { var rx = recByUrl(x.url), m = rx && M && M.counted && M.counted(rx) ? recMs(rx) : NaN; if (m > nms || (isFinite(m) && !isFinite(nms))) nms = m; });
-      out.push({ ev: true, pic: pic, at: at, links: ev.reports.map(function (x) { return x.url; }), title: ev.title, n: Object.keys(srcs).length, ms: ev.to, nms: nms, rec: r0, url: ev.reports[0].url, src: Object.keys(srcs).slice(0, 3).join(", "), xb: ev.crossBorder,
+      out.push({ ev: true, pic: pic, at: at, links: links, title: title, n: Object.keys(srcs).length, ms: ev.to, nms: nms, rec: r0, url: ev.reports[0].url, src: Object.keys(srcs).slice(0, 3).join(", "), xb: ev.crossBorder,
         status: ev.reports.every(function (r) { return r.status === "Observed"; }) ? "observation" : "event", sev: ev.sev || 1 });
     });
     out.sort(function (a, b) { return b.n - a.n || b.ms - a.ms; });
