@@ -185,13 +185,20 @@
     if (!l._b) { var s = 90, w = 180, n = -90, e = -180; l.g.forEach(function (ln) { ln.forEach(function (v) { if (v[0] < s) s = v[0]; if (v[0] > n) n = v[0]; if (v[1] < w) w = v[1]; if (v[1] > e) e = v[1]; }); }); l._b = L.latLngBounds([s, w], [n, e]); }
     return l._b;
   }
-  var have = {}, haveL = {};
+  /* a kind switched on from a My places folder with areas shows inside them only (assets/osap-places.js scope) */
+  function scopes() {
+    var P = W.OSAP_PLACES, o = {}; if (!P || !P.scope) return o;
+    KINDS.forEach(function (x) { if (S.on[x.k]) o[x.k] = P.scope("ly:inf-" + x.k) || (x.k === "plant" ? P.scope("ly:pwr-plants") : null); });
+    return o;
+  }
+  var have = {}, haveL = {}, cutSig = "";
   function draw() {
     if (!ptL || !map) return;
     var d = (S.data && S.cc === cc() && S.data) || { items: [], lines: [] };
     var b = map.getBounds().pad(0.25), z = map.getZoom(), inView = {}, n = { shown: {}, hidden: 0, total: {}, lines: {} };
     /* cable routes and pipelines: the ones crossing the view; what is already drawn stays (an open popup stays open) */
-    var wantL = {};
+    var wantL = {}, sc = scopes(), P = W.OSAP_PLACES, sig = JSON.stringify(sc);
+    if (sig !== cutSig) { cutSig = sig; Object.keys(haveL).forEach(function (id) { lnL.removeLayer(haveL[id]); delete haveL[id]; }); }
     (d.lines || []).forEach(function (l) {
       var k = lineKind(l); if (!S.on[k] || !l.g) return;
       n.lines[k] = (n.lines[k] || 0) + 1;
@@ -200,8 +207,9 @@
     Object.keys(haveL).forEach(function (id) { if (!wantL[id]) { lnL.removeLayer(haveL[id]); delete haveL[id]; } });
     Object.keys(wantL).forEach(function (id) {
       if (haveL[id]) return;
-      var l = wantL[id], pipe = l.k === "pipe", rail = l.k === "rail", ty = rail ? RAIL[l.t] || RAIL.O : pipe ? PIPE[l.t] || PIPE.fuel : null;
-      haveL[id] = L.polyline(l.g, { renderer: lrend, pane: "infln", color: ty ? ty[1] : l.c || "#0b7285", weight: rail ? ty[2] : pipe ? 2.2 : 2, opacity: pipe || rail ? 0.9 : 0.8,
+      var l = wantL[id], lsc = sc[lineKind(l)], lg = lsc ? P.cutLines(lsc, l.g) : l.g; if (!lg.length) return;
+      var pipe = l.k === "pipe", rail = l.k === "rail", ty = rail ? RAIL[l.t] || RAIL.O : pipe ? PIPE[l.t] || PIPE.fuel : null;
+      haveL[id] = L.polyline(lg, { renderer: lrend, pane: "infln", color: ty ? ty[1] : l.c || "#0b7285", weight: rail ? ty[2] : pipe ? 2.2 : 2, opacity: pipe || rail ? 0.9 : 0.8,
         dashArray: pipe ? "6 3" : null, lgk: rail ? "inf:rail:" + l.t : pipe ? "inf:pipe:" + l.t : "inf:cable", lgl: ty ? ty[0] : "Submarine cable (TeleGeography)" })
         .bindPopup(lpop(l), { maxWidth: 320 }).addTo(lnL);
     });
@@ -211,7 +219,7 @@
       /* where the live street-level bridge view covers it, an OpenStreetMap bridge is drawn there instead (with its details) */
       if (i.k === "br" && i.s === "osm" && W.OSAP_BRIDGES && W.OSAP_BRIDGES.covers(i.la, i.lo)) return;
       n.total[k] = (n.total[k] || 0) + 1;
-      if (b.contains([i.la, i.lo])) (inView[k] = inView[k] || []).push(i);
+      if (b.contains([i.la, i.lo]) && (!sc[k] || P.inScope(sc[k], i.la, i.lo))) (inView[k] = inView[k] || []).push(i);
     });
     /* each kind on its own: small sites show when few of that kind are in view, or from zoom 8 */
     var want = {};
@@ -369,6 +377,7 @@
     lnL = L.layerGroup().addTo(map); ptL = L.layerGroup().addTo(map);
     map.on("moveend", function () { if (!anyOn() || !S.data) return; clearTimeout(tmr); tmr = setTimeout(function () { draw(); paint(); }, 120); });
     D.addEventListener("osap:dsopen", function () { setTimeout(mount, 0); });
+    D.addEventListener("osap:scope", function () { if (anyOn() && S.data && JSON.stringify(scopes()) !== cutSig) { draw(); paint(); } });
     paint();
     return true;
   }
