@@ -279,7 +279,10 @@ await job("ioda", "outages.js", "ASAP_IODA", async () => {
 
 // 5. WHO Disease Outbreak News (the WHO site's own JSON). Kept 365 days; assigned by the country named in the title. Headline and link only.
 await job("who", "outbreaks.js", "ASAP_WHO", async () => {
-  const url = "https://www.who.int/api/news/diseaseoutbreaknews?$orderby=PublicationDate%20desc&$top=100";
+  // ask for the six fields used here only: from 25 Dec 2026 WHO's server answered 500 to the same request for 100 whole notices
+  // (their full text is several MB) while this one, 25 KB, kept working
+  const url = "https://www.who.int/api/news/diseaseoutbreaknews?$orderby=PublicationDate%20desc&$top=100" +
+    "&$select=Title,PublicationDate,PublicationDateAndTime,DateCreated,UrlName,ItemDefaultUrl";
   const j = await get(url), items = [];
   for (const x of j.value || []) {
     const title = unhtml(x.Title || x.title || ""), date = isoDay(x.PublicationDateAndTime || x.PublicationDate || x.DateCreated);
