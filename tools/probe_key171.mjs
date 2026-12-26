@@ -64,4 +64,9 @@ if (TAFL && fs.existsSync(TAFL)) {
   const NC = [...seenS.values()].filter((s) => !zoneAt(s.la, s.lo, false));
   line("ISED NAV CANADA L-band radars vs L band", L, NC); line("ISED NAV CANADA L-band radars vs L band stronger", L.filter((p) => p.g === "stronger"), NC);
   line("ISED NAV CANADA L-band radars vs C band", C, NC);
+  // 26 Dec: position check, nearest L-band site to each registry station (distances only, sorted, no names), and how many NISAR
+  // looks the area had (sites within 300 km = coverage proxy)
+  const dist = (sites) => NC.map((s) => sites.reduce((m, q) => Math.min(m, km(s.la, s.lo, q.la, q.lo)), 1e9)).sort((a, b) => a - b).map((d) => d.toFixed(1));
+  console.log(`key171 ISED nearest L site km: ${dist(L).join(" ")}; nearest stronger: ${dist(L.filter((p) => p.g === "stronger")).join(" ")}; nearest C site/fix: ${dist(C).join(" ")}`);
+  console.log(`key171 ISED L sites within 300 km of a station: ${NC.map((s) => L.filter((q) => km(s.la, s.lo, q.la, q.lo) <= 300).length).sort((a, b) => a - b).join(" ")}`);
 }
