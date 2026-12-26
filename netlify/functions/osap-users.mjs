@@ -3,6 +3,7 @@
 import { admin } from "@netlify/identity";
 import { tierOfRoles } from "../../tools/tiers.mjs";
 import { isOwner, userRow } from "../../tools/owner.mjs";
+import { testAccounts } from "../../tools/test_accounts.mjs";
 
 export default async (req) => {
   const auth = req.headers.get("authorization");
@@ -14,7 +15,7 @@ export default async (req) => {
   const rows = [];
   for (let page = 1; page <= 50; page++) {
     const batch = await admin.listUsers({ page, perPage: 100 });
-    rows.push(...batch.map((u) => userRow(u, tierOfRoles, Netlify.env.get("OSAP_OWNERS"))));
+    rows.push(...batch.map((u) => userRow(u, tierOfRoles, Netlify.env.get("OSAP_OWNERS"), testAccounts((k) => Netlify.env.get(k)))));
     if (batch.length < 100) break;
   }
   rows.sort((a, b) => String(b.lastSeen || b.lastSignIn || "").localeCompare(String(a.lastSeen || a.lastSignIn || "")));

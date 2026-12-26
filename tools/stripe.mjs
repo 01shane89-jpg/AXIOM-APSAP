@@ -96,10 +96,11 @@ export function checkoutPrice(all, tier, period) {
   return (period === "year" ? list[1] : list[0]) || null;
 }
 
-export function sessionBody({ price, uid, email, origin, tax, managed, tos, src }) {
+export function sessionBody({ price, uid, email, origin, tax, managed, tos, src, test }) {
   if (managed) tax = false; // Managed Payments works out the tax itself and refuses automatic_tax
   const tag = srcTag(src); // which plan link sent the buyer, kept on the subscription so sales can be counted by link
   const meta = tag ? { osap_uid: uid, osap_src: tag } : { osap_uid: uid };
+  if (test) meta.osap_test = "1"; // a payment test account (tools/test_accounts.mjs): never counted as a real buyer
   return {
     mode: "subscription",
     "line_items": [{ price, quantity: 1 }],
@@ -208,10 +209,10 @@ export function couponBody(q, team) {
 }
 /** The Checkout Session for a team: every line of the quote at its own price, the team on the subscription (or, for the pilot,
     on the one-off payment), and the coupon when there is a discount. */
-export function teamSessionBody({ team, plan, interval, q, email, origin, tax, managed, tos, coupon, launch, credit }) {
+export function teamSessionBody({ team, plan, interval, q, email, origin, tax, managed, tos, coupon, launch, credit, test }) {
   if (managed) tax = false;
   const once = plan === "pilot";
-  const meta = { osap_team: team, osap_plan: plan, osap_interval: interval, osap_seats: String(q.seats), osap_launch: launch ? "1" : undefined, osap_credit: credit ? "1" : undefined };
+  const meta = { osap_team: team, osap_plan: plan, osap_interval: interval, osap_seats: String(q.seats), osap_launch: launch ? "1" : undefined, osap_credit: credit ? "1" : undefined, osap_test: test ? "1" : undefined };
   return {
     mode: once ? "payment" : "subscription",
     "line_items": q.lines.map((l) => ({ quantity: l.qty, price_data: { currency: "usd", unit_amount: l.unit,
@@ -264,7 +265,8 @@ function lineOf(it, q) {
 export function teamFromStripeEvent(ev) {
   const o = (ev && ev.data && ev.data.object) || {}, m = o.metadata || {}, type = String((ev && ev.type) || "");
   if (typeof m.osap_team !== "string" || !/^team-[0-9a-f]{32}$/.test(m.osap_team)) return null;
-  const base = { event: ev.id || null, at: ev.created ? new Date(ev.created * 1000).toISOString() : null, team: m.osap_team };
+  // test: a sandbox event or a payment test account's (tools/test_accounts.mjs), which never takes a launch-offer place
+  const base = { event: ev.id || null, at: ev.created ? new Date(ev.created * 1000).toISOString() : null, team: m.osap_team, test: ev.livemode === false || m.osap_test === "1" };
   if (type === "checkout.session.completed") {
     if (o.mode !== "payment" || m.osap_plan !== "pilot" || o.payment_status !== "paid") return null;
     return { ...base, kind: "pilot", transaction: (typeof o.payment_intent === "string" ? o.payment_intent : null) || o.id || null };

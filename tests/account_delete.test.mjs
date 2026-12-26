@@ -101,5 +101,31 @@ ok(/2 shared cases/.test(blockers({ cases: [{ name: "X" }, { name: "Y" }] })[0])
   ok(S.deletions.m.size === 1, "function: one deletion record");
 }
 
+/* ---------- resetting a payment test account (netlify/functions/osap-test-reset.mjs, tools/test_accounts.mjs) ---------- */
+{
+  const fn = await import("../netlify/functions/osap-test-reset.mjs");
+  const S = { teams: memoryStore(), cases: memoryStore(), deletions: memoryStore() }, ids = idStub(), calls = [];
+  let me = null, envv = {};
+  fn.useStores(() => S); fn.useIdentity(() => ({ ...ids, getUser: async (id) => ({ id, appMetadata: {} }), updateUser: async () => {} }));
+  fn.useEnv((k) => envv[k]); fn.useWho(async () => me);
+  fn.useFetch(async (u, o = {}) => {
+    calls.push({ url: String(u), method: o.method || "GET" });
+    if (String(u).includes("/subscriptions/search")) return Response.json({ data: [
+      { id: "sub_mine", status: "active", livemode: false, metadata: { osap_uid: "u-qa-0001", osap_test: "1" } },
+      { id: "sub_gone", status: "canceled", livemode: false, metadata: { osap_uid: "u-qa-0001" } }] });
+    return Response.json({ id: "sub_x", status: "canceled" });
+  });
+  const post = (b) => fn.default(new Request("https://osap.test/api/osap-test-reset", { method: "POST", body: JSON.stringify(b), headers: { "content-type": "application/json" } }));
+  const Q = user("u-qa-0001", "qa@example.com"), N = user("u-n", "n@example.com");
+  me = Q; envv = { STRIPE_SECRET_KEY: "sk_live_x", STRIPE_PRICE_FULL: "p", OSAP_TEST_ACCOUNTS: "qa@example.com" };
+  ok((await post({ confirm: "RESET" })).status === 403 && !calls.length && !ids.gone.length, "reset: refused with a live key, before Stripe or the account is touched");
+  envv = { STRIPE_SECRET_KEY: "sk_test_x", STRIPE_PRICE_FULL: "p", OSAP_TEST_ACCOUNTS: "qa@example.com" };
+  me = N; ok((await post({ confirm: "RESET" })).status === 403 && !ids.gone.length, "reset: refused for an account that is not a payment test account");
+  me = Q; ok((await post({})).status === 400 && !ids.gone.length, "reset: refused without the confirmation");
+  const r = await post({ confirm: "RESET" }), j = await r.json();
+  ok(r.status === 200 && j.reset === true && j.canceled === 1 && ids.gone.includes("u-qa-0001") && calls.some((c) => c.method === "DELETE" && c.url.endsWith("/subscriptions/sub_mine")) && !calls.some((c) => c.url.endsWith("/subscriptions/sub_gone")),
+    "reset: the account's live test subscription is canceled and the account is deleted, so the next run starts at sign-up " + JSON.stringify(j));
+}
+
 console.log(fails ? fails + " FAILED" : "all passed");
 process.exit(fails ? 1 : 0);
