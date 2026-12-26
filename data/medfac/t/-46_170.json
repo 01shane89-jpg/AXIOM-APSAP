@@ -53,6 +53,7 @@
 ["w382207313",-45.85895,170.47301,"nz",{"name":"Wakari Hospital","amenity":"hospital","healthcare":"hospital","wikidata":"Q7960821"}],
 ["w382207375",-45.86133,170.49908,"nz",{"name":"Mercy Hospital","amenity":"hospital","healthcare":"hospital","wikidata":"Q101096063"}],
 ["w408761882",-44.08255,171.24901,"nz",{"name":"McKenzie Hospital","amenity":"hospital","healthcare":"hospital","emergency":"yes"}],
+["w408782689",-44.24682,171.27782,"nz",{"name":"St John Temuka","emergency":"ambulance_station","operator":"St John Ambulance"}],
 ["w412567188",-44.39432,171.24262,"nz",{"name":"Bidwell Hospital","amenity":"hospital","healthcare":"hospital"}],
 ["w606350552",-45.86888,170.50965,"nz",{"name":"Dunedin Hospital Heliport","aeroway":"helipad","surface":"metal"}],
 ["w669034735",-44.084,171.41665,"nz",{"name":"Rangitata Island Airport","aeroway":"aerodrome","icao":"NZRI","wikidata":"Q7292857"}],

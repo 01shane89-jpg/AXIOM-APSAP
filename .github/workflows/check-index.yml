@@ -372,6 +372,8 @@ jobs:
       # SITREP gap fixes 16 Dec 2026: Chinese page encodings, plain user agent for The Guardian, Beijing and CENTCOM feeds
       - run: node tests/news_gap_sources.test.mjs
       - run: node tests/firms_empty_source.test.mjs
+      # SITREP gap 26 Dec 2026: regions with no alert no longer fill the air-raid alert log
+      - run: node tests/alerts_log.test.mjs
       - run: node tests/firms_crimea_occupied.test.mjs
       # SITREP gap 17 Dec 2026: NASA "24h" files hold passes up to 30 h old; only the past 24 h is kept
       - run: node tests/firms_24h_window.test.mjs

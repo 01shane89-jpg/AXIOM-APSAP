@@ -30,8 +30,8 @@ export const NOT_NOW = /\b(anniversar\w*|memorial|commemorat\w*|remember\w*|year
 /* Official weather warnings (m.wx, index.html wWx). Many agencies file routine notices at their second highest severity: on 25 Dec
    2026 "Severe" held 22 US river flood warnings, freezing spray and storm warnings for ships, and India's dense fog. Those are not
    flashes. A warning is one when the agency gives it its highest severity (CAP "Extreme", Japan's emergency
-   warning), or when it is for something that strikes within minutes or hours. A watch means "possible", so it never is. */
-const WX_TOP = /^extreme\b|特別警報|\bemergency warning\b/i;
+   warning), when it tells people to leave now (Japan's urgent warning, Level 4: heavy rain, flood, landslide or storm surge), or when it is for something that strikes within minutes or hours. A watch means "possible", so it never is. */
+const WX_TOP = /^extreme\b|特別警報|危険警報|\b(emergency|urgent) warning\b/i;
 const WX_FAST = /\b(tornado|flash flood|tsunami|hurricane|typhoon|tropical cyclone|cyclonic storm|storm surge|extreme wind|dam (break|failure)|debris flow|mudslide|landslide|volcan\w*|cloud ?burst|evacuat\w*)\b/i;
 const WX_POSSIBLE = /\b(watch|outlook|statement)\b/i;
 export const wxUrgent = (t) => { const s = String(t || ""), title = s.slice(s.indexOf(" | ") < 0 ? 0 : s.indexOf(" | ") + 3); return !WX_POSSIBLE.test(title.split(":")[0]) && (WX_TOP.test(s) || WX_FAST.test(title)); };

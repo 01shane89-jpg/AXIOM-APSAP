@@ -1,6 +1,6 @@
 [["n14305687572",35.24517,79.54378,"cn",{"aeroway":"helipad"}],
 ["n14305691555",35.24436,79.54331,"cn",{"aeroway":"helipad"}],
-["n485617329",34.03291,78.16803,"in",{"name":"Primary Health Center Tangtse","amenity":"hospital"}],
+["n485617329",34.03291,78.16803,"in",{"name":"District Hospital Changthang","amenity":"hospital","healthcare":"hospital"}],
 ["w1007818151",34.32763,79.11242,"cn",{"aeroway":"helipad"}],
 ["w1007818152",34.32742,79.11222,"cn",{"aeroway":"helipad"}],
 ["w1016154404",34.28087,78.8256,"in",{"aeroway":"helipad"}],

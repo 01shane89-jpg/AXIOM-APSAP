@@ -7,7 +7,7 @@
 ["r7997335",36.92659,-111.44847,"us",{"name":"Page Municipal Airport","aeroway":"aerodrome","icao":"KPGA","iata":"PGA","wikidata":"Q6435348"}],
 ["w1059582570",36.92461,-111.45157,"us",{"aeroway":"helipad"}],
 ["w1059582571",36.92461,-111.45178,"us",{"aeroway":"helipad"}],
-["w109270923",36.59401,-110.79121,"us",{"name":"Inscription House Health Center","amenity":"clinic","phone":"+1 928 672 3000","website":"https://www.ihs.gov/navajo/healthcarefacilities/inscriptionhouse/","addr:city":"Shonto","addr:postcode":"86054"}],
+["w109270923",36.59401,-110.79121,"us",{"name":"Inscription House Health Center","amenity":"clinic","healthcare":"clinic","phone":"+1 928 672 3000","website":"https://www.ihs.gov/navajo/healthcarefacilities/inscriptionhouse/","addr:city":"Shonto","addr:postcode":"86054"}],
 ["w1133579211",36.99916,-110.17766,"us",{"aeroway":"helipad"}],
 ["w1202054123",37.01242,-110.20237,"us",{"aeroway":"helipad","surface":"asphalt"}],
 ["w1202054124",37.01242,-110.20205,"us",{"aeroway":"helipad","surface":"asphalt"}],
@@ -42,4 +42,4 @@
 ["w677360965",36.70449,-110.23537,"us",{"aeroway":"helipad"}],
 ["w856925064",36.13615,-111.23532,"us",{"operator":"Tuba City Regional Heath Care","aeroway":"helipad","surface":"asphalt"}],
 ["w869972633",36.89719,-111.38599,"us",{"aeroway":"helipad","surface":"paved"}],
-["w938614447",36.70329,-110.23372,"us",{"name":"Kayenta Health Center","amenity":"hospital","healthcare":"hospital","operator":"U.S. Department of Health and Human Services"}]]
+["w938614447",36.70329,-110.23372,"us",{"name":"Kayenta Alternative Rural Hospital","amenity":"hospital","healthcare":"hospital","operator":"Indian Health Service","operator:type":"public","website":"https://www.ihs.gov/navajo/healthcarefacilities/kayenta/"}]]

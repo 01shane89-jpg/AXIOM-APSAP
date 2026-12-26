@@ -1,6 +1,6 @@
 {
  "schema": "osap-claim-proof/1",
- "at": "2026-12-24T23:10:55.223Z",
+ "at": "2026-12-25T23:11:10.862Z",
  "case": "ph-ferry-luntian-claim",
  "ok": true,
  "checks": [
@@ -37,6 +37,6 @@
    "what": "three days with no report is alerted as quiet"
   }
  ],
- "ms": 3595,
- "last_ok": "2026-12-24T23:10:55.223Z"
+ "ms": 3631,
+ "last_ok": "2026-12-25T23:11:10.862Z"
 }

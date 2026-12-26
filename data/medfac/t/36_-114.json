@@ -15,7 +15,7 @@
 ["n369089108",36.18887,-113.09243,"us",{"name":"Lava Falls Airport (historical)","aeroway":"aerodrome"}],
 ["n369093647",36.10804,-113.21382,"us",{"name":"183 Mile Heliport","aeroway":"heliport","wikidata":"Q74840794"}],
 ["n369094155",36.02577,-113.82775,"us",{"name":"Grand Canyon West-1 Heliport","aeroway":"helipad","wikidata":"Q74840796"}],
-["n369094159",36.04776,-113.85884,"us",{"name":"Grand Canyon West-2 Heliport","aeroway":"helipad"}],
+["n369094159",36.04776,-113.85884,"us",{"name":"Grand Canyon West-2 Heliport","aeroway":"helipad","wikidata":"Q74840798"}],
 ["n369094364",36.19137,-113.09298,"us",{"name":"Lava Falls Heliport","operator":"Hualapai Indian Tribe","aeroway":"helipad","wikidata":"Q74840976"}],
 ["n4320401093",37.17771,-113.33096,"us",{"name":"Hurricane Valley Clinic","amenity":"clinic","healthcare":"clinic","operator":"Intermountain Healthcare","operator:type":"private","phone":"+1 435 635 6400","website":"https://intermountainhealthcare.org/locations/hurricane-valley-clinic/","addr:housenumber":"75","addr:street":"North 2260 West","addr:city":"Hurricane","addr:postcode":"84737"}],
 ["n4419824241",36.15741,-112.71025,"us",{"name":"Hualapai Hilltop Helipad","aeroway":"helipad","surface":"ground"}],

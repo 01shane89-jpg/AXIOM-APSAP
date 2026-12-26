@@ -23,6 +23,7 @@
 ["w1338736378",-41.29681,173.22525,"nz",{"name":"Nelson Airport","name:en":"Nelson Airport","aeroway":"aerodrome","icao":"NZNS","iata":"NSN","aerodrome:type":"public","wikidata":"Q1432151"}],
 ["w1460838230",-41.04942,172.5255,"nz",{"name":"Fenella Hut Helipad","aeroway":"helipad","surface":"ground"}],
 ["w1479930817",-41.79603,172.35114,"nz",{"name":"Murchison Helicopters Helipad","operator":"Murchison Helicopters","aeroway":"helipad","surface":"concrete"}],
+["w1588840875",-41.32433,173.22968,"nz",{"name":"Nelson Tasman Hospice","amenity":"hospital","healthcare":"hospice","addr:housenumber":"331","addr:street":"Suffolk Road","addr:city":"Nelson","addr:postcode":"7011"}],
 ["w176114639",-40.81456,172.7755,"nz",{"name":"Takaka Airport","name:en":"Takaka Airport","aeroway":"aerodrome","icao":"NZTK","iata":"KTF","wikidata":"Q6588099"}],
 ["w176131207",-41.54133,173.92622,"nz",{"name":"Omaka Aerodrome","aeroway":"aerodrome","icao":"NZOM","wikidata":"Q15264060"}],
 ["w176131209",-41.34579,173.95714,"nz",{"name":"Picton Aerodrome","aeroway":"aerodrome","icao":"NZPN","iata":"PCN","aerodrome:type":"airfield","wikidata":"Q16898324"}],

@@ -31,6 +31,7 @@
 ["w1497987144",-9.45138,147.15264,"pg",{"name":"Metoreia Urban Health Centre","amenity":"hospital","healthcare":"hospital"}],
 ["w1497997127",-9.48803,147.18657,"pg",{"name":"Moresby South District Hospital","amenity":"hospital","healthcare":"hospital"}],
 ["w1558490965",-9.04494,146.89535,"pg",{"name":"Rorona Airfield","aeroway":"aerodrome"}],
+["w1596002504",-8.21143,146.14898,"pg",{"name":"Kukipi Health Centre","amenity":"clinic","healthcare":"clinic"}],
 ["w325336722",-9.44306,147.19579,"pg",{"name":"Gordons Clinic","amenity":"clinic","healthcare":"clinic","addr:city":"Port Moresby"}],
 ["w454601425",-9.44026,147.21789,"pg",{"name":"Jacksons International Airport","name:en":"Jacksons International Airport","operator":"Papua New Guinea Office Of Civil Aviation","aeroway":"aerodrome","icao":"AYPY","iata":"POM","aerodrome:type":"public","wikidata":"Q1088438"}],
 ["w531399317",-9.15724,147.66106,"pg",{"name":"Efogi Health Centre","amenity":"clinic","healthcare":"clinic"}],
