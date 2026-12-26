@@ -30,7 +30,7 @@
   var W = window, D = document;
   var URL_ = "locked/live-ais/darkships.json", LSK = "osap-dark", EVERY = 5 * 60e3, STALE = 45 * 60e3;
   var COL = { quiet: "#ef6c00", jump: "#c62828", reappeared: "#6a1b9a", box: "#00838f", none: "#9e9e9e", before: "#1565c0", after: "#2e7d32", sanc: "#212121" };
-  var st = { on: false }, DATA = null, ERR = "", map = null, grp = null, sel = null, timer = null, busy = false;
+  var st = { on: false }, DATA = null, ERR = "", map = null, grp = null, sel = null, SEL = "", CROWD = 0, timer = null, busy = false;
   try { var v = JSON.parse(localStorage.getItem(LSK) || "null"); if (v) st.on = v.on === true; } catch (e) {}
   function save() { try { localStorage.setItem(LSK, JSON.stringify(st)); } catch (e) {} }
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
@@ -170,6 +170,8 @@
     if (!sel) return;
     sel.clearLayers();
     if (!x || !st.on) return;
+    // in a crowded view only the open ship has its line and its own area drawn
+    if (CROWD && x.k) lineOf(x, sel); else if (CROWD) { trackOf(x, sel); cellsOf(x).forEach(function (r) { sel.addLayer(L.rectangle(r, { pane: "darkpane", stroke: false, fillColor: COL.quiet, fillOpacity: 0.22, interactive: false })); }); }
     var b = pts(x.before), a = x.k ? pts(x.after) : [];
     function dots(list, col, label) {
       list.forEach(function (p) {
@@ -193,9 +195,39 @@
     if (x) l.dkRoute = x;
     return l;
   }
-  function draw() {
+  function cellsOf(q) { return (q.area && Array.isArray(q.area.cells) ? q.area.cells : []).map(function (c) { return [[c[0] - 0.125, c[1] - 0.125], [c[0] + 0.125, c[1] + 0.125]]; }); }
+  function into(g, l, html, x) { l.bindPopup(function () { return html(); }, { maxWidth: 330 }); l.dkRoute = x; g.addLayer(l); }
+  function lineOf(e, g) {
+    var line = L.polyline([[e.from[0], e.from[1]], [e.to[0], e.to[1]]], { pane: "darkpane", color: COL[e.k], weight: 2, opacity: 0.85, dashArray: e.k === "jump" ? null : "2 6" });
+    line.dark = e.k; into(g, line, function () { return eventPop(e); }, e);
+  }
+  function trackOf(q, g) {
+    if (!(Array.isArray(q.dr) && q.dr.length)) return;
+    var tr = L.polyline([[q.la, q.lo]].concat(q.dr), { pane: "darkpane", color: COL.quiet, weight: 2, opacity: 0.8, dashArray: "4 6" });
+    tr.dark = "quiet-track"; into(g, tr, function () { return quietPop(q); }, q);
+  }
+  function endOf(e, i) {
+    var p = i ? e.to : e.from, m = L.circleMarker([p[0], p[1]], { pane: "darkpane", radius: i ? 5 : 4, color: COL[e.k], weight: 2, fillColor: i ? COL[e.k] : "#fff", fillOpacity: 0.9 });
+    m.dark = e.k + "-end"; m.mmsi = e.mmsi; m.bindTooltip((e.k === "jump" ? "Position jump · " : "Reappeared · ") + esc(e.name || "MMSI " + e.mmsi) + (e.sanc ? " · OFAC list match" : ""), { direction: "top" });
+    add(m, function () { return eventPop(e); }, e);
+    if (i && e.sanc) sancRing(p[0], p[1]);
+  }
+  function markOf(q) {
+    if (q.sanc) sancRing(q.la, q.lo);
+    var m = L.circleMarker([q.la, q.lo], { pane: "darkpane", radius: 7, color: COL.quiet, weight: 3, fillColor: "#fff", fillOpacity: 0.6 });
+    m.dark = "quiet"; m.mmsi = q.mmsi; m.bindTooltip("Gone quiet " + esc(q.gap_h) + " h · " + esc(q.name || "MMSI " + q.mmsi) + (q.sanc ? " · OFAC list match" : ""), { direction: "top" });
+    add(m, function () { return quietPop(q); }, q);
+  }
+  function idOf(x) { return (x.k || "quiet") + ":" + x.mmsi; }
+  // after a move or zoom: regroup, unless that would pull an open pop-up off the map (then when it closes)
+  function moved() {
+    if (!st.on || !DATA || !grp) return;
+    var p = map._popup; if (p && p.isOpen && p.isOpen() && p._source && (grp.hasLayer(p._source) || sel.hasLayer(p._source))) return;
+    draw(true); key();
+  }
+  function draw(keep) {
     if (!grp) return;
-    grp.clearLayers(); if (sel) sel.clearLayers();
+    grp.clearLayers(); if (sel && !keep) sel.clearLayers();
     if (!st.on || !DATA) return;
     (DATA.boxes || []).forEach(function (b) {
       if (!Array.isArray(b.bbox) || b.bbox.length !== 4) return;
@@ -204,32 +236,30 @@
       r.dark = b.nosrc ? "box-nosrc" : "box"; r.bindTooltip(esc(b.name) + (b.nosrc ? " · not watched: no source yet" : cov ? "" : " · no receiver coverage now"), { sticky: true });
       add(r, function () { return boxPop(b); });
     });
-    (DATA.events || []).forEach(function (e) {
-      if (!e || !Array.isArray(e.from) || !Array.isArray(e.to) || !COL[e.k]) return;
-      var line = L.polyline([[e.from[0], e.from[1]], [e.to[0], e.to[1]]], { pane: "darkpane", color: COL[e.k], weight: 2, opacity: 0.85, dashArray: e.k === "jump" ? null : "2 6" });
-      line.dark = e.k; add(line, function () { return eventPop(e); }, e);
-      [e.from, e.to].forEach(function (p, i) {
-        var m = L.circleMarker([p[0], p[1]], { pane: "darkpane", radius: i ? 5 : 4, color: COL[e.k], weight: 2, fillColor: i ? COL[e.k] : "#fff", fillOpacity: 0.9 });
-        m.dark = e.k + "-end"; m.mmsi = e.mmsi; m.bindTooltip((e.k === "jump" ? "Position jump · " : "Reappeared · ") + esc(e.name || "MMSI " + e.mmsi) + (e.sanc ? " · OFAC list match" : ""), { direction: "top" });
-        add(m, function () { return eventPop(e); }, e);
-        if (i && e.sanc) sancRing(p[0], p[1]);
-      });
+    var evs = (DATA.events || []).filter(function (e) { return e && Array.isArray(e.from) && Array.isArray(e.to) && COL[e.k]; });
+    var qs = (DATA.quiet || []).filter(function (q) { return num(q.la) && num(q.lo); }), C = W.OSAP_CROWD;
+    // where each quiet ship could be: solid cells in a see-through pane, so any number of overlapping areas stay one pale tint
+    qs.forEach(function (q) { cellsOf(q).forEach(function (c) {
+      var r = L.rectangle(c, { pane: "darkareapane", stroke: false, fillColor: COL.quiet, fillOpacity: 1, interactive: false });
+      r.dark = "quiet-area"; r.mmsi = q.mmsi; grp.addLayer(r);
+    }); });
+    // a crowded view groups neighbors under a count and keeps lines for the ship that is open
+    var all = evs.map(function (e) { return { la: e.to[0], lo: e.to[1], x: e }; }).concat(qs.map(function (q) { return { la: q.la, lo: q.lo, x: q }; }));
+    var n = C.inView(all).length; CROWD = n > C.LIMIT ? n : 0;
+    function each(x) { if (x.k) endOf(x, 1); else markOf(x); }
+    if (!CROWD) {
+      evs.forEach(function (e) { lineOf(e, grp); endOf(e, 0); endOf(e, 1); });
+      qs.forEach(function (q) { trackOf(q, grp); markOf(q); });
+      return;
+    }
+    C.groups(all.filter(function (a) { return idOf(a.x) !== SEL; })).forEach(function (g) {
+      if (g.length === 1) { each(g[0].x); return; }
+      var c = { quiet: 0, jump: 0, reappeared: 0 }, sn = 0; g.forEach(function (a) { c[a.x.k || "quiet"]++; if (a.x.sanc) sn++; });
+      var ks = Object.keys(c).filter(function (k) { return c[k]; });
+      var m = C.marker(g, "darkpane", sn ? COL.sanc : ks.length === 1 ? COL[ks[0]] : "#64748b", g.length + " here: " + c.quiet + " gone quiet, " + c.jump + " position jumps, " + c.reappeared + " reappeared" + (sn ? "; " + sn + " on the OFAC list" : "") + ". Select to zoom in.");
+      m.dark = "group"; m.n = g.length; grp.addLayer(m);
     });
-    (DATA.quiet || []).forEach(function (q) {
-      if (!num(q.la) || !num(q.lo)) return;
-      if (q.area && Array.isArray(q.area.cells)) q.area.cells.forEach(function (c) {
-        var r = L.rectangle([[c[0] - 0.125, c[1] - 0.125], [c[0] + 0.125, c[1] + 0.125]], { pane: "darkpane", stroke: false, fillColor: COL.quiet, fillOpacity: 0.12, interactive: false });
-        r.dark = "quiet-area"; r.mmsi = q.mmsi; add(r, null, null);
-      });
-      if (Array.isArray(q.dr) && q.dr.length) {
-        var tr = L.polyline([[q.la, q.lo]].concat(q.dr), { pane: "darkpane", color: COL.quiet, weight: 2, opacity: 0.8, dashArray: "4 6" });
-        tr.dark = "quiet-track"; add(tr, function () { return quietPop(q); }, q);
-      }
-      if (q.sanc) sancRing(q.la, q.lo);
-      var m = L.circleMarker([q.la, q.lo], { pane: "darkpane", radius: 7, color: COL.quiet, weight: 3, fillColor: "#fff", fillOpacity: 0.6 });
-      m.dark = "quiet"; m.mmsi = q.mmsi; m.bindTooltip("Gone quiet " + esc(q.gap_h) + " h · " + esc(q.name || "MMSI " + q.mmsi) + (q.sanc ? " · OFAC list match" : ""), { direction: "top" });
-      add(m, function () { return quietPop(q); }, q);
-    });
+    all.forEach(function (a) { if (idOf(a.x) === SEL) each(a.x); });
   }
   function status() {
     if (!st.on) return "Off. Switch on to load.";
@@ -276,10 +306,15 @@
     var s = D.getElementById("dk-st"), l = D.getElementById("dk-list");
     if (s) s.innerHTML = status();
     if (l) l.innerHTML = list();
+    key();
+  }
+  function key() {
     if (W.OSAP_LEGEND) W.OSAP_LEGEND.set("darkships", st.on ? "<h3>Ships gone quiet (AIS gaps)</h3>" +
       [[COL.quiet, "Gone quiet (last report; dashed: where it would be)"], [COL.jump, "Position jump"], [COL.reappeared, "Reappeared after going quiet"],
         [COL.before, "Route heard before (when a ship is open)"], [COL.after, "Route heard after it reappeared"], [COL.sanc, "Ring: IMO or MMSI on the OFAC sanctions list"], [COL.none, "Chokepoint without receiver coverage (dotted: no source yet)"]]
-        .map(function (r) { return '<p class="mlkey" style="margin:2px 0"><span style="background:' + r[0] + '"></span>' + esc(r[1]) + "</p>"; }).join("") : "");
+        .map(function (r) { return '<p class="mlkey" style="margin:2px 0"><span style="background:' + r[0] + '"></span>' + esc(r[1]) + "</p>"; }).join("") +
+      '<p class="mlkey" style="margin:2px 0">Orange tint: where the quiet ships could be, one shade however many overlap.</p>' +
+      (CROWD ? '<p class="mlkey dkcrowd" style="margin:2px 0"><b>Crowded view: ' + CROWD + " flags.</b> Neighbors are grouped under a count (dark ring: one is on the OFAC list); lines show only for the ship you open. Zoom in to separate them.</p>" : "") : "");
   }
   function load(force) {
     if (busy || !st.on) return; busy = true;
@@ -298,6 +333,7 @@
     } else {
       if (map.hasLayer(grp)) map.removeLayer(grp);
       if (sel && map.hasLayer(sel)) map.removeLayer(sel);
+      SEL = ""; CROWD = 0;
       if (timer) { clearInterval(timer); timer = null; }
     }
     draw(); panel();
@@ -319,7 +355,8 @@
       var p = b.getAttribute("data-dkgo").split(",").map(Number); if (!(p.length === 2 && isFinite(p[0]) && isFinite(p[1]))) return;
       map.setView(p, Math.max(map.getZoom(), 9));
       // open that ship's pop-up, which draws its route
-      var k = b.getAttribute("data-dkk"), mm = b.getAttribute("data-dkm"), want = k === "quiet" ? "quiet" : k + "-end";
+      var k = b.getAttribute("data-dkk"), mm = b.getAttribute("data-dkm"); SEL = k + ":" + mm; draw(); // out of its group, so its pop-up can open
+      var want = k === "quiet" ? "quiet" : k + "-end";
       var hit = grp && grp.getLayers().filter(function (l) { return l.dark === want && l.mmsi === mm; });
       if (hit && hit.length) hit[hit.length - 1].openPopup();
     });
@@ -339,13 +376,15 @@
       "@media (pointer:coarse){#ml-dark .dklist button{min-height:44px}}";
     D.head.appendChild(css);
     if (!map.getPane("darkpane")) { map.createPane("darkpane"); map.getPane("darkpane").style.zIndex = 665; }
+    W.OSAP_CROWD.tint("darkareapane", 662, 0.16);
     grp = L.layerGroup(); sel = L.layerGroup();
+    map.on("moveend popupclose", function () { setTimeout(moved, 0); });
     // a pop-up is usually moved into the Details panel at once (index.html popPkg), so the route stays drawn after it closes:
     // it is replaced when another flagged ship is opened, cleared by "Hide route", by any other map item, or by switching off
     map.on("popupopen", function (e) {
       setTimeout(fillFp, 0);
       var src = e.popup && e.popup._source;
-      if (src && src.dkRoute) showRoute(src.dkRoute); else if (sel) sel.clearLayers();
+      if (src && src.dkRoute) { SEL = idOf(src.dkRoute); showRoute(src.dkRoute); } else { SEL = ""; if (sel) sel.clearLayers(); }
     });
     D.addEventListener("click", function (e) { if (e.target && e.target.closest && e.target.closest("[data-dkhide]") && sel) { e.preventDefault(); sel.clearLayers(); } });
     D.addEventListener("visibilitychange", function () { if (!D.hidden && st.on) load(); });

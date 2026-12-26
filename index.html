@@ -1629,6 +1629,31 @@ if (window.OSAP_SYM) Array.prototype.forEach.call(document.querySelectorAll("[da
   })();
   /* the map pans round the globe without end: see "the map wraps round the globe" just below */
   var map = L.map("map", { center: [14.6, 101], zoom: 6, minZoom: 2, maxZoom: 13, preferCanvas: true });
+  /* Crowded point layers (owner 26 Dec 2026: "so much on one of the overlays that the map was basically a blob of red").
+     A layer hands over its items in view ({ la, lo, ... }); past LIMIT of them, those that share a square of PX screen pixels become
+     one group, drawn by marker() as a ring with the count in it that zooms in when tapped. From zoom FREE on nothing is grouped.
+     tint() makes a pane whose shapes merge into one see-through colour however many overlap. */
+  window.OSAP_CROWD = {
+    LIMIT: 12, PX: 34, FREE: 11,
+    inView: function (list) { var b = map.getBounds().pad(0.1); return list.filter(function (x) { return b.contains([x.la, x.lo]); }); },
+    groups: function (list) {
+      if (map.getZoom() >= this.FREE) return list.map(function (x) { return [x]; });
+      var by = {}, px = this.PX;
+      list.forEach(function (x) { var p = map.project([x.la, x.lo]), k = Math.floor(p.x / px) + ":" + Math.floor(p.y / px); (by[k] = by[k] || []).push(x); });
+      return Object.keys(by).map(function (k) { return by[k]; });
+    },
+    marker: function (g, pane, col, label) {
+      var la = 0, lo = 0, d = g.length > 99 ? 32 : 26; g.forEach(function (x) { la += x.la / g.length; lo += x.lo / g.length; });
+      var m = L.marker([la, lo], { pane: pane, title: label, alt: label, icon: L.divIcon({ className: "", iconSize: [d, d],
+        html: '<span style="box-sizing:border-box;display:flex;align-items:center;justify-content:center;width:' + d + "px;height:" + d + "px;border-radius:50%;border:3px solid " + col + ';background:#fff;color:#1f2937;font:700 11px system-ui,sans-serif">' + g.length + "</span>" }) });
+      m.on("click", function () { map.setView(m.getLatLng(), Math.min(map.getMaxZoom(), map.getZoom() + 2)); });
+      return m;
+    },
+    tint: function (name, z, op) {
+      if (map.getPane(name)) return;
+      var p = map.createPane(name); p.style.zIndex = z; p.style.opacity = op; p.style.pointerEvents = "none";
+    }
+  };
   /* ---------- the map wraps round the globe ----------
      Panning east or west carries on round the world. Everything drawn on the map (symbols, lines, shapes, pop-ups, pictures)
      is placed on the world copy nearest the middle of the screen, so it follows across the dateline; a line or shape is

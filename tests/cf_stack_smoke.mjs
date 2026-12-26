@@ -60,7 +60,7 @@ for (const [name, opts] of [["desktop", { viewport: { width: 1400, height: 900 }
   await p.click('#ml-elint #ml-rfi input[data-rfi="on"]');
   await p.waitForFunction(() => window.OSAP_RFI.data() && window.OSAP_RFI.layer().getLayers().length >= 4, null, { timeout: 20000 });
   const x = await p.$("#atk-om [data-om=x]"); if (x) { await x.click(); await p.waitForTimeout(400); }
-  await p.evaluate(() => window.__asapMap.setView([50, 30], 4, { animate: false })); await p.waitForTimeout(800);
+  await p.evaluate(() => { window.__asapMap.setView([50, 30], 4, { animate: false }); }); /* braces: returning the map makes Playwright copy all of it, which can fail */ await p.waitForTimeout(800);
   ok(await p.evaluate(() => document.documentElement.getAttribute("data-cf") === "russia-ukraine"), name + ": switching the radar layer on keeps the conflict tab open");
   ok(await cfOn() === n0, name + ": and keeps every one of its layers on");
   ok(await p.evaluate(() => window.OSAP_RFI.on() && window.__asapMap.hasLayer(window.OSAP_RFI.layer())), name + ": the radar layer is on the map");
