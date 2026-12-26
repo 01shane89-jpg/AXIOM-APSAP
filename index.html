@@ -6738,6 +6738,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
   function mtNote(i) {
     if (!i.mt) return "";
     var ln = LANGN[i.lang] || i.lang;
+    if (/^OSAP wording/.test(i.mt)) return "English is " + i.mt + "; the original " + ln + " text is kept.";
     return i.mt === "untranslated" ? "Not translated yet (the translation was not ready or failed a check for invented words or numbers); shown in the original " + ln + "."
       : "English is a machine translation (" + i.mt + ") of the original " + ln + " text, which is kept. It may be wrong.";
   }
@@ -6858,7 +6859,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
         var en = i.title_en || i.title, sen = i.summary_en || i.summary;
         return '<li><a href="' + esc(i.link || i.feed) + '" target="_blank" rel="noopener noreferrer">' + esc(en) + "</a>" + (sen && sen !== en ? " " + esc(sen.slice(0, 200)) : "") +
           ' <span class="obs">' + esc([i.date ? window.OSAP_TIME.asofT(i.date) : "", i.agency].filter(Boolean).join(" · ")) + "</span>" +
-          (i.mt ? '<details><summary class="obs">' + (i.mt === "untranslated" ? "Untranslated" : "Machine translation (" + esc(i.mt) + ")") + ", original " + esc(LANGN[i.lang] || i.lang) + '</summary><span class="th">' + esc(i.title + (i.summary ? " — " + i.summary : "")) + "</span></details>" : "") + "</li>";
+          (i.mt ? '<details><summary class="obs">' + (i.mt === "untranslated" ? "Untranslated" : /^OSAP wording/.test(i.mt) ? esc(i.mt) : "Machine translation (" + esc(i.mt) + ")") + ", original " + esc(LANGN[i.lang] || i.lang) + '</summary><span class="th">' + esc(i.title + (i.summary ? " — " + i.summary : "")) + "</span></details>" : "") + "</li>";
       }).join("") + "</ul>" : whyEmpty(w, none)) + "</div>";
   }
 
