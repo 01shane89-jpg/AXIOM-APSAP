@@ -38,6 +38,10 @@ const cities = [
   // Sudan, SITREP 22 Dec 2026: GeoNames' spellings differ from the newsrooms'
   row("Dongola", 19.18, 30.48, "PPLA", "SD", "43", 56000), row("El Obeid", 13.18, 30.22, "PPLA", "SD", "56", 390000),
   row("Al Qadarif", 14.03, 35.38, "PPLA", "SD", "39", 360000), row("Ad-Damazin", 11.79, 34.36, "PPLA", "SD", "42", 186000),
+  // Russia–Ukraine tab, 26 Dec 2026: a town that is also a first name, and Russian towns that share a front-line place's name
+  row("Vladimir", 56.139, 40.397, "PPLA", "RU", "83", 350000), row("Kirov", 58.6, 49.65, "PPLA", "RU", "33", 460000),
+  row("Konstantinovsk", 47.58, 41.1, "PPL", "RU", "61", 18000), row("Rubtsovsk", 51.51, 81.2, "PPL", "RU", "04", 145000),
+  row("Kostiantynivka", 48.53, 37.71, "PPL", "UA", "05", 68000),
   row("Kutum", 14.2, 24.67, "PPL", "SD", "55", 35000), row("Al-Junaynah", 13.45, 22.45, "PPLA", "SD", "47", 163000),
 ].join("\n");
 const admin = ["US.UT\tUtah\tUtah\t1", "US.HI\tHawaii\tHawaii\t2", "US.TX\tTexas\tTexas\t3", "US.IL\tIllinois\tIllinois\t4",
@@ -230,6 +234,28 @@ for (const [t, cc, want, prec] of [
     placeConflictReport(gz, keep, conf2, site2);
     const ok6 = keep.geo.p === "site" && keep.geo.n === "Qeshm Island"; if (!ok6) bad++;
     console.log(ok6 ? "ok  " : "FAIL", "a kept pin on a real site (Qeshm Island) stays a site");
+  }
+  // names that are not places, and front-line names that are also Russian towns (SITREP gaps, 20 and 26 Dec 2026)
+  {
+    const ua = { countries: ["ua", "ru"], parties: ["Ukraine", "Russia"] };
+    for (const [title, want, old] of [
+      ["Vladimir Putin says ceasefire is holding", null],
+      ["Talks in Vladimir Putin's residence", null],
+      ["Drones hit a plant in Vladimir", "Vladimir"],
+      ["Governor reports drone attack on Vladimir region", "Vladimir"],
+      ["Trump welcomes Christmas ceasefire", null, "Vladimir"],            // an old pin read from a summary that is not stored
+      ["Fire at a depot in Vladimir after drone attack", "Vladimir", "Vladimir"],
+      ["Russian troops advance in the Konstantinovsk direction", "Kostiantynivka", "Konstantinovsk"],
+      ["Assault groups liberated Kirov in the DPR", null, "Kirov"],
+      ["Troops advance in Rubtsovsk direction", null, "Rubtsovsk"],
+      ["Drone attack reported in Kirov", "Kirov"],
+      ["Drones hit a chemical plant in Kirov region, east of the front", "Kirov", "Kirov"],
+    ]) {
+      const i = { title, ...(old ? { geo: { n: old, la: 56, lo: 40, p: "approx" }, geo_c: 7 } : {}) };
+      placeConflictReport(gz, i, ua, null);
+      const got = i.geo ? i.geo.n : null, ok = got === want; if (!ok) bad++;
+      console.log(ok ? "ok  " : "FAIL", "names:", JSON.stringify(title), "->", got);
+    }
   }
   // already placed under the current rules: left alone (placement runs once per rule version)
   const done = { title: "Iran claims strike on US radar on Jebel Dukhan", geo: { n: "Elsewhere", la: 0, lo: 0 }, geo_c: PLACE_V };

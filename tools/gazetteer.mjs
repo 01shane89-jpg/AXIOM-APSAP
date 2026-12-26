@@ -194,7 +194,9 @@ export const partyCcs = (parties) => (parties || []).map((p) => ccFromName(p)).f
 // ("Hormuz" alone is not one of the strait's names, so v5 kept 37 such strait pins as points). A report placed under an older version is placed once more under the new one; a pin the new rules no
 // longer give is kept unless its name was only a government stand-in ("Tehran says"). 7 (2026-12-22) with SPELLINGS (Sudan) and
 // no region read from a bare "Northern" or "Western".
-export const PLACE_V = 7;
+// 8 (2026-12-26) a town that is also a first name (Vladimir) is not read from a person's name, and a pin it left behind is dropped;
+// a front-line report that uses Russia's name for a Ukrainian place is not pinned on the Russian town of that name (FRONT_NAMES).
+export const PLACE_V = 8;
 export function placeConflictReport(gz, item, conf, site) {
   const small = !!(gz && gz.__small), v = small ? PLACE_V : 1, i = item;
   if (!gz || (i.geo_c || 0) >= v) return { changed: false };
@@ -211,10 +213,30 @@ export function placeConflictReport(gz, item, conf, site) {
     // a pin an older rule put on a site that is now a whole area (a strait): unlocated, never kept as a point
     const a = site.areaOf(i.geo.n); i.geo = { n: a.name, la: a.lat, lo: a.lon, p: "area", b: "area", r: a.r };
   }
-  else if (i.geo && metonymOnly(text, i.geo.n)) delete i.geo;
+  else if (i.geo && (metonymOnly(text, i.geo.n) || staleNamePin(text, i.geo.n))) delete i.geo;
   i.geo_c = v;
   const after = i.geo ? i.geo.n + "@" + i.geo.la + "," + i.geo.lo : "";
   return { changed: before !== after, from: before, to: after };
+}
+// Towns that are also first names: "Vladimir Putin" is not Vladimir. The town counts only where the words round it say it is a place
+// ("in Vladimir", "Vladimir region"), never before a surname. Russia–Ukraine tab, 26 Dec 2026: 12 of 12 pins on Vladimir were wrong,
+// read from "Vladimir Putin" in a summary that is not stored, so an old pin goes too unless the stored text names the town.
+const NAME_TOWNS = new Set(["vladimir"]);
+const NAME_AFTER = /^\s+(?:region|oblast|city|province|governor|airport|refinery|plant)(?![\p{L}])/iu;
+const NAME_BEFORE = /(?:^|[^\p{L}])(?:in|at|near|on|over|outside|around|towards?|city of|town of)\s+$/iu;
+const isPersonName = (text, at, name) => NAME_TOWNS.has(name.toLowerCase()) && !NAME_AFTER.test(text.slice(at + name.length, at + name.length + 25)) &&
+  (/^\s+\p{Lu}/u.test(text.slice(at + name.length, at + name.length + 4)) || !NAME_BEFORE.test(text.slice(Math.max(0, at - 25), at)));
+// Russian reports call front-line places in Ukraine by names that are also towns in Russia or Crimea, hundreds of km away: Konstantinovsk
+// (Kostiantynivka), Kirov or Kirovo, the Rubtsovsk direction (SITREP gap, 20 Dec 2026). In a text with front-line words such a name is not
+// used; Konstantinovsk is read as Kostiantynivka, and the others are left unplaced because the text cannot say which village is meant.
+const FRONT_NAMES = { konstantinovsk: "kostiantynivka", kirov: "", kirovo: "", rubtsovsk: "" };
+const FRONT_WORDS = /\b(?:direction|front|front ?line|axis|sector|DPR|DNR|LPR|LNR|Donetsk|Donbass?|assault\w*|encircle\w*|liberat\w*|paratroopers?|Ukrainian (?:troops|soldiers))\b/i;
+const isFrontName = (text, name) => Object.hasOwn(FRONT_NAMES, name.toLowerCase()) && FRONT_WORDS.test(text) && !/\b(?:Kirov|Rostov|Altai) (?:region|oblast|krai)\b/i.test(text);
+// an older pin the rules above would no longer give
+function staleNamePin(text, name) {
+  const n = String(name || ""); if (isFrontName(text, n)) return true;
+  if (!NAME_TOWNS.has(n.toLowerCase())) return false;
+  return ![...stripDatelines(text).matchAll(new RegExp("(?<![\\p{L}\\p{N}])" + n + "(?![\\p{L}\\p{N}])", "giu"))].some((m) => !isPersonName(text, m.index, m[0]));
 }
 export function stripDatelines(text) {
   let t = String(text || "");
@@ -234,6 +256,12 @@ export function namesIn(gz, text, ccs) {
       const p = g.m.get(m[1].toLowerCase()); if (!p) continue;
       // "Tehran says", "Washington denies": a capital standing for its government is not where the story happened
       if (p.kind === "city" && p.cap && METONYM_AFTER.test(text.slice(m.index + m[1].length, m.index + m[1].length + 30))) continue;
+      if (isPersonName(text, m.index, m[1])) continue;
+      if (ccs.includes("ua") && isFrontName(text, m[1])) {
+        const u = FRONT_NAMES[m[1].toLowerCase()], q = u && gz.ua && gz.ua.m.get(u);
+        if (q && q.kind === "city" && cc === "ru") towns.push({ ...q, cc: "ua", at: m.index });
+        continue;
+      }
       (p.kind === "city" ? towns : regs).push({ ...p, cc, at: m.index });
     }
     // villages and small towns (addSmallPlaces), only where a town or region of the same name does not already match
@@ -245,6 +273,7 @@ export function namesIn(gz, text, ccs) {
         for (let k = Math.min(g.smW, words.length - a); k >= 1; k--) {
           const last = words[a + k - 1], end = last.index + last[0].length, e = g.sm.get(text.slice(at, end).toLowerCase());
           if (!e) continue;
+          if (ccs.includes("ua") && isFrontName(text, text.slice(at, end))) { a += k - 1; break; }
           const after = text.slice(end, end + 25);
           // part of a longer name ("Lanao del Norte", "Agusan del Sur"): not this village
           if (!SMALL_PART_OF.test(after)) smalls.push({ ...e, cc, at, end, ctx: SMALL_CTX_BEFORE.test(text.slice(Math.max(0, at - 40), at)) || SMALL_CTX_AFTER.test(after) });
