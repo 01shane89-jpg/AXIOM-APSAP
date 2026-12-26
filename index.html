@@ -2248,6 +2248,45 @@ if (window.OSAP_SYM) Array.prototype.forEach.call(document.querySelectorAll("[da
       return c;
     }
   });
+  /* Fires zoomed out (owner 26 Dec 2026: "so much on one of the overlays that the map was basically a blob of red"): NASA draws every
+     heat detection as a dot of fixed size, so a wide view of the Sahel or India was solid red. Below FIRE_DOTS each small square of
+     the map is tinted by how much of it NASA's dots cover, read from the same picture asked for at four times the detail. No
+     detection is dropped: a square with one dot in it is still tinted, and the legend says what is drawn. */
+  var FIRE_DOTS = 7, FIRE_CELL = 8, FIRE_STEPS = [[0.05, "rgba(245,159,0,.55)", "a few"], [0.18, "rgba(247,103,7,.55)", "some"], [0.45, "rgba(224,49,49,.55)", "many"], [Infinity, "rgba(150,16,16,.6)", "most dense"]];
+  var FireTiles = L.TileLayer.WMS.extend({
+    createTile: function (coords, done) {
+      if (coords.z >= FIRE_DOTS) return L.TileLayer.WMS.prototype.createTile.call(this, coords, done);
+      var c = document.createElement("canvas"), img = new Image(), X = 4, n = 256 / FIRE_CELL, k = FIRE_CELL * X;
+      c.width = c.height = 256;
+      img.crossOrigin = "anonymous";
+      img.onload = function () {
+        var err = null;
+        try {
+          var t = document.createElement("canvas"); t.width = t.height = 256 * X;
+          var g = t.getContext("2d", { willReadFrequently: true }), out = c.getContext("2d"); g.drawImage(img, 0, 0, 256 * X, 256 * X);
+          var px = g.getImageData(0, 0, 256 * X, 256 * X).data, hit = new Uint32Array(n * n);
+          for (var i = 3, q = 0; i < px.length; i += 4, q++) if (px[i] > 100) hit[Math.floor(q / (256 * X) / k) * n + Math.floor(q % (256 * X) / k)]++;
+          hit.forEach(function (h, j) {
+            if (!h) return;
+            out.fillStyle = FIRE_STEPS.filter(function (s) { return h / (k * k) <= s[0]; })[0][1];
+            out.fillRect(j % n * FIRE_CELL, Math.floor(j / n) * FIRE_CELL, FIRE_CELL - 1, FIRE_CELL - 1);
+          });
+        } catch (e) { err = e; }
+        c.complete = true; done(err, c);
+      };
+      img.onerror = function (e) { c.complete = true; done(e, c); };
+      img.src = this.getTileUrl(coords).replace(/([?&](?:width|height)=)\d+/gi, "$1" + 256 * X);
+      return c;
+    }
+  });
+  function fireKey() {
+    if (!window.OSAP_LEGEND) return;
+    window.OSAP_LEGEND.set("fldkey-fire", !fldOn.fire ? "" : "<h3>Fires now</h3>" + (map.getZoom() >= FIRE_DOTS ?
+      '<p class="mlkey" style="margin:2px 0"><span style="background:#ef2727"></span>One satellite heat detection, yesterday</p>' :
+      FIRE_STEPS.map(function (s) { return '<p class="mlkey" style="margin:2px 0"><span style="background:' + s[1] + '"></span>Heat detections in the square: ' + s[2] + "</p>"; }).join("") +
+      '<p class="mlkey" style="margin:2px 0">Grouped into squares at this zoom so the map stays readable. Zoom in to see each detection.</p>'), null);
+  }
+  map.on("zoomend", fireKey);
   var FLOODX = {
     now: { name: "Flooding now", short: "Satellite flood map, last 3 days", note: "NASA VIIRS flood map, 3 days to yesterday, worldwide. Red = flood water, amber = seasonal flood. Satellite-derived and approximate (about 250 m); faint gray = cloud hid the ground all 3 days, so flooding there is not seen.",
       layer: function () { return new KeyedTiles(floodUrl(new Date(Date.now() - 864e5).toISOString().slice(0, 10)),
@@ -2255,8 +2294,8 @@ if (window.OSAP_SYM) Array.prototype.forEach.call(document.querySelectorAll("[da
     hist: { name: "Flood history", short: "How often each place has flooded, 1984 to 2021", note: "How often each spot was under water, 1984 to 2021 (JRC Global Surface Water, 30 m Landsat). Pale violet = rarely under water, deeper violet = often; rivers and lakes that are always wet are kept faint.",
       layer: function () { return new KeyedTiles("https://storage.googleapis.com/global-surface-water/tiles2021/occurrence/{z}/{x}/{y}.png",
         { pane: "fldhpane", rekey: FLD_KEY.hist, maxNativeZoom: 13, maxZoom: 13, opacity: ML.op, attribution: "&copy; EC JRC / Google, Global Surface Water (CC BY 4.0)" }); } },
-    fire: { name: "Fires now", short: "Satellite heat detections, yesterday", note: "NASA VIIRS satellite heat detections (375 m), yesterday, worldwide. Includes field and forest burning; a detection does not say what caused it.",
-      layer: function () { return L.tileLayer.wms("https://gibs.earthdata.nasa.gov/wms/epsg3857/best/wms.cgi", { layers: "VIIRS_NOAA20_Thermal_Anomalies_375m_All", format: "image/png", transparent: true,
+    fire: { name: "Fires now", short: "Satellite heat detections, yesterday", note: "NASA VIIRS satellite heat detections (375 m), yesterday, worldwide. Zoomed out, detections are grouped into squares, darker where there are more; zoom in for each one. Includes field and forest burning; a detection does not say what caused it.",
+      layer: function () { return new FireTiles("https://gibs.earthdata.nasa.gov/wms/epsg3857/best/wms.cgi", { layers: "VIIRS_NOAA20_Thermal_Anomalies_375m_All", format: "image/png", transparent: true,
         version: "1.3.0", TIME: new Date(Date.now() - 864e5).toISOString().slice(0, 10), pane: "fldpane", maxZoom: 13, opacity: ML.op, attribution: "NASA FIRMS / GIBS" }); } }
   };
   var fldOn = {}, fldWhy = {};
@@ -2297,6 +2336,7 @@ if (window.OSAP_SYM) Array.prototype.forEach.call(document.querySelectorAll("[da
       fldOn[k].addTo(map);
     }
     if (!on && fldOn[k]) { map.removeLayer(fldOn[k]); delete fldOn[k]; floodState(k); }
+    if (k === "fire") fireKey();
     if (was !== !!on) document.dispatchEvent(new CustomEvent("osap:floodx", { detail: { id: k, on: !!on } }));
   }
   function setOpacity(v) { ML.op = v; mlSet(); Object.keys(fldOn).forEach(function (k) { fldOn[k].setOpacity(fldOp(k)); }); }
