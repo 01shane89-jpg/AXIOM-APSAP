@@ -46,6 +46,7 @@ let r = await quiet(() => jmaRead(get, { now: T }));
 ok(r.length === 3 && r.filter((i) => i.zones).length === 2 && asked.length === 4, "only the newest bulletin of each hazard and office is read; explanatory bulletins stay listed, once");
 ok(r.find((i) => i.zones && i.zones[0] === "471010").severity === "Severe" && !r.find((i) => i.zones && i.zones[0] === "020010").severity, "an urgent warning is marked severe");
 ok(new Set(r.map((i) => i.link.split("#")[0])).size === 3, "each has its own address, without the part after #, so none hides another");
+ok(r.filter((i) => i.zones).every((i) => i.summary_en === i.title_en && /codes/.test(i.mt) && i.summary) && r.filter((i) => !i.zones).every((i) => !i.mt), "a warning's English comes from its codes, never the translator, which changes place names; the Japanese is kept");
 const first = r.find((i) => i.zones && i.zones[0] === "020010").link; asked = [];
 files[F + "extra.xml"] = entry("20261225123335_0_VPWW58_020000"); delete files[F + "extra_l.xml"];
 r = await quiet(() => jmaRead(get, { now: T + 3 * H })); ok(r.length === 2 && asked.length === 2, "a bulletin that cannot be read leaves the last one standing");

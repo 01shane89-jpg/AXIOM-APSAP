@@ -209,11 +209,11 @@ for (const f of feeds) {
 }
 for (const cc of Object.keys(items)) items[cc] = items[cc].sort((a, b) => (b.date > a.date ? 1 : -1)).slice(0, PER_AREA);
 const all = Object.values(items).flat().concat(Object.values(coded).flat());
-const tr = await translateAll(all.flatMap((i) => [{ text: i.title, lang: i.lang }, { text: i.summary, lang: i.lang }]));
+// a text the feed's own codes already give in English (tools/warn_coded.mjs) is not sent to the translator
+const tr = await translateAll(all.flatMap((i) => [{ text: i.title_en ? "" : i.title, lang: i.lang }, { text: i.summary_en ? "" : i.summary, lang: i.lang }]));
 all.forEach((i, n) => {
   const a = tr[2 * n], b = tr[2 * n + 1];
-  // a title the feed's own codes give in English (tools/warn_coded.mjs) is not a translation
-  i.title_en = i.title_en || a.en; i.summary_en = b.en; i.mt = /^en\b/i.test(i.lang) ? null : (a.tool || b.tool || "untranslated");
+  i.title_en = i.title_en || a.en; i.summary_en = i.summary_en || b.en; i.mt = i.mt || (/^en\b/i.test(i.lang) ? null : a.tool || b.tool || "untranslated");
   if (i.mt && a.en === i.title && (!i.summary || b.en === i.summary)) i.mt = null;   // already English under another label
 });
 saveCache();
