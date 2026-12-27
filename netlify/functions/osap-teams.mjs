@@ -17,6 +17,7 @@ import { actorOf, mine, readLog, run, writeSeats, checkoutFor, seatsFor, TeamErr
 import { stripeEnv, stripeCall, couponBody, teamSessionBody, seatsUpdateBody, seatReplacesPlan, LINE_NAMES, TEAM_TAX_CODE } from "../../tools/stripe.mjs";
 import { getCase, run as caseRun, actorOf as caseActor } from "../../tools/cases.mjs";
 import { termsAccepted } from "../../tools/terms.mjs";
+import { isTestAccount, checkoutRefusal } from "../../tools/test_accounts.mjs";
 import nodemailer from "nodemailer";
 import { mailEnv, sendInvite, smtpOptions } from "../../tools/mail.mjs";
 
@@ -80,11 +81,14 @@ export default async (req) => {
       const c = await checkoutFor(S.teams, actor, b.team);
       // paying needs the Terms agreed (tools/terms.mjs), recorded by the server, not said by the page
       if (!termsAccepted(me)) return json({ error: "Agree to the Terms first: reload OSAP and tick the box. Nothing was charged." }, 403);
+      // a payment test account pays only on the test copy, and its team's payment is marked as a test (tools/test_accounts.mjs)
+      const test = isTestAccount(me, getEnv), refused = checkoutRefusal(test, pe);
+      if (refused) return json({ error: refused }, 403);
       const cb = couponBody(c.quote, c.team);
       const coupon = cb ? (await stripeCall(pe, "POST", "/coupons", cb, fetchFn)).id : null;
       const origin = new URL(req.url).origin;
       const sess = await stripeCall(pe, "POST", "/checkout/sessions", teamSessionBody({ team: c.team, plan: c.plan, interval: c.interval, q: c.quote, email: c.email, origin,
-        tax: pe.tax, managed: pe.managed, tos: pe.tos, coupon, launch: c.launch, credit: c.credit }), fetchFn);
+        tax: pe.tax, managed: pe.managed, tos: pe.tos, coupon, launch: c.launch, credit: c.credit, test }), fetchFn);
       if (!sess.url) return json({ error: "Checkout could not be opened. Nothing was charged; try again in a minute." }, 502);
       console.log("osap team checkout", String(b.team).slice(5, 13), c.plan, pe.test ? "test" : "live", "ok");
       return json({ url: sess.url, test: pe.test, quote: c.quote });

@@ -5,6 +5,7 @@
 // the webhook (netlify/functions/stripe-webhook.mjs) knows whose plan to switch on. Card details never reach OSAP.
 import { stripeEnv, sessionBody, checkoutPrice, form, MANAGED_API_VERSION, livePersonal, planChange, searchQuery, upgradeBody } from "../../tools/stripe.mjs";
 import { termsAccepted } from "../../tools/terms.mjs";
+import { isTestAccount, checkoutRefusal } from "../../tools/test_accounts.mjs";
 import { embargoed, embargoResponse } from "../../tools/embargo.mjs";
 
 export default async (req, context) => {
@@ -21,6 +22,9 @@ export default async (req, context) => {
   if (!u || !u.id) return Response.json({ error: "Sign in first." }, { status: 401 });
   // paying needs the Terms agreed (tools/terms.mjs), recorded by the server, not said by the page
   if (!termsAccepted(u)) return Response.json({ error: "Agree to the Terms first: reload OSAP and tick the box. Nothing was charged." }, { status: 403 });
+  // a payment test account pays only on the test copy (sandbox keys), and its payment is marked as a test (tools/test_accounts.mjs)
+  const test = isTestAccount(u, (k) => Netlify.env.get(k)), refused = checkoutRefusal(test, env);
+  if (refused) return Response.json({ error: refused }, { status: 403 });
   const b = await req.json().catch(() => ({}));
   const t = String(b.tier || "");
   if (!["mid", "full"].includes(t) || !env.prices[t]) return Response.json({ error: "That plan cannot be bought here." }, { status: 400 });
@@ -62,7 +66,7 @@ export default async (req, context) => {
   const res = await fetch("https://api.stripe.com/v1/checkout/sessions", {
     method: "POST",
     headers,
-    body: form(sessionBody({ price, uid: u.id, email: u.email, origin, tax: env.tax, managed: env.managed, tos: env.tos, src: b.src })),
+    body: form(sessionBody({ price, uid: u.id, email: u.email, origin, tax: env.tax, managed: env.managed, tos: env.tos, src: b.src, test })),
   }).catch(() => null);
   const j = res ? await res.json().catch(() => ({})) : {};
   if (!res || !res.ok || !j.url) {

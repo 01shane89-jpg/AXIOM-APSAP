@@ -17,6 +17,7 @@ Early access (every signed-in account on Full) ends with `OSAP_EARLY_ACCESS=off`
 | `STRIPE_PRICE_FULL` | `monthly_price_id,yearly_price_id` |
 | `STRIPE_MANAGED` | `on` |
 | `STRIPE_TEAMS` | leave unset; `off` closes team checkout without touching Mid and Full |
+| `OSAP_TEST_ACCOUNTS` | email addresses of payment test accounts, comma separated (see Payment test accounts below). Set it in every context. Never put the addresses in the repo |
 | `STRIPE_TOS` | leave unset; `on` adds Stripe's own "I agree to the Terms of Service" box to every checkout, as a second record. First set the Terms URL in the Stripe Dashboard (Settings > Public details), or Stripe refuses the checkout |
 
 Sandbox keys go in the **Deploy Previews** context only, so the live site never offers a test checkout. Live keys go in
@@ -154,3 +155,21 @@ sign-up, or, for an account made before this, on the Terms screen the next time 
 (`/api/stripe-checkout` and team checkout) refuse an account that has not agreed to the current version (403). When the
 Terms, Privacy or Refunds pages change what someone agrees to, change `TERMS_VERSION` in tools/terms.mjs: every account is
 asked again.
+
+## Payment test accounts
+
+For checking the payment path again and again without real money (owner 2026-12-25). Netlify Identity and the Blobs stores
+are shared by every copy of the site, so a sandbox payment used to turn on a real plan on the live site and take a real
+launch-offer place. Now:
+
+- Accounts listed in `OSAP_TEST_ACCOUNTS` are payment test accounts. They pay only on a copy of OSAP running on sandbox keys
+  (the test copy), with Stripe's test card 4242 4242 4242 4242. The live site refuses their checkout.
+- Their checkout carries metadata `osap_test` = `1` on the Checkout Session and the subscription (the pilot: its payment).
+  Counts of real buyers leave out anything with `osap_test` = `1` or `livemode` false.
+- The webhook ignores a sandbox event (`livemode` false) unless it carries `osap_test` = `1`, so nobody else's sandbox payment
+  turns a plan on. A test or sandbox payment never takes a launch-offer place.
+- The owner's Users list marks the account `test`.
+- Reset: on the test copy, Plan and sign-in shows **Reset test account** (netlify/functions/osap-test-reset.mjs). It cancels
+  the account's sandbox subscriptions, takes down its test team (only if everyone on it is a test account) and deletes the
+  account, so the next run starts again at sign-up with the same email. It refuses with a live key.
+

@@ -185,8 +185,9 @@ ok(rec.version === TERMS_VERSION && rec.at === "2026-12-07T01:00:00.000Z" && rec
 ok(userRow({ email: "t@x", confirmedAt: "x", appMetadata: { roles: [], osap_terms: rec } }, tierOfRoles, "").terms === rec.at, "the Users list shows when each account agreed");
 const row = userRow({ id: "u1", email: "b@x", createdAt: "2026-10-01T00:00:00Z", confirmedAt: "2026-10-01T00:05:00Z", lastSignInAt: "2026-10-18T01:00:00Z",
   appMetadata: { roles: ["mid"], osap_seen: "2026-10-18T02:00:00Z", osap_plan: { sub: "sub_1" } }, userMetadata: { full_name: "B" } }, tierOfRoles);
-ok(JSON.stringify(Object.keys(row).sort()) === '["confirmed","email","joined","lastSeen","lastSignIn","owner","team","terms","tier"]' && row.tier === "mid" && row.team === false && row.terms === null && row.lastSeen === "2026-10-18T02:00:00Z",
+ok(JSON.stringify(Object.keys(row).sort()) === '["confirmed","email","joined","lastSeen","lastSignIn","owner","team","terms","test","tier"]' && row.tier === "mid" && row.team === false && row.test === false && row.terms === null && row.lastSeen === "2026-10-18T02:00:00Z",
   "a Users row holds only email, times, plan, the team-seat mark, the Terms date and the owner mark (no ids, names or payment details)");
+ok(userRow({ email: "QA@x", appMetadata: { roles: [] } }, tierOfRoles, "", new Set(["qa@x"])).test === true && userRow({ email: "b@x", appMetadata: { roles: [] } }, tierOfRoles, "", new Set(["qa@x"])).test === false, "the Users list marks a payment test account (tools/test_accounts.mjs)");
 // last sign-in: Identity never saves last_sign_in_at, so OSAP's own osap_signin is used; empty stays null ("not recorded")
 ok(lastSignInOf({ appMetadata: { osap_signin: "2026-12-13T04:00:00.000Z" } }) === "2026-12-13T04:00:00.000Z" && lastSignInOf({ app_metadata: {} }) === null && lastSignInOf({}) === null,
   "last sign-in comes from OSAP's own record, and is null when nothing was kept");

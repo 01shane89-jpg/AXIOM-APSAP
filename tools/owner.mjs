@@ -64,7 +64,7 @@ export function signInPatch(m, now = Date.now()) {
   return now - last >= SIGNIN_EVERY_MS ? { osap_signin: new Date(now).toISOString() } : null;
 }
 /** The row the owner sees for one account: no password, no tokens, nothing but email, times and plan. */
-export function userRow(u, tierOfRoles, ownersCsv) {
+export function userRow(u, tierOfRoles, ownersCsv, tests = null) {
   const m = u.appMetadata || u.app_metadata || {};
   return {
     email: u.email || "",
@@ -78,5 +78,7 @@ export function userRow(u, tierOfRoles, ownersCsv) {
     team: seatActive(m),
     // when this account agreed to the current Terms (tools/terms.mjs), or null: not yet
     terms: (termsAccepted({ app_metadata: m }) || {}).at || null,
+    // a payment test account (tools/test_accounts.mjs testAccounts): its payments are tests, not customers
+    test: !!(tests && tests.has(String(u.email || "").toLowerCase())),
   };
 }

@@ -1,6 +1,7 @@
 // The Stripe backup checkout (tools/stripe.mjs, netlify/functions/stripe-checkout.mjs and stripe-webhook.mjs).
 // Run from the repo root: node tests/stripe.test.mjs. The signing secret is made here for the test.
 import { srcTag, checkoutPrice, verifyStripeSignature, planFromStripeEvent, applyPlan, form, sessionBody, stripeEnv, teamFromStripeEvent, couponBody, teamSessionBody, seatsUpdateBody, planOfSub, livePersonal, planChange, upgradeBody, searchQuery, unusedRefund, paidIntentOf, retirePersonalPlan, seatReplacesPlan, otherPlansByEmail, retireOtherPlan } from "../tools/stripe.mjs";
+import { testAccounts, isTestAccount, eventCounts, isTestEvent, checkoutRefusal } from "../tools/test_accounts.mjs";
 import { quote } from "../tools/tiers.mjs";
 
 let fails = 0;
@@ -78,6 +79,26 @@ ok(envOf({ STRIPE_SECRET_KEY: "sk_live_x", STRIPE_PRICE_FULL: "p", STRIPE_MANAGE
 ok(envOf({ STRIPE_SECRET_KEY: "sk_live_x", STRIPE_PRICE_FULL: "p" }).tos === false && envOf({ STRIPE_SECRET_KEY: "sk_live_x", STRIPE_PRICE_FULL: "p", STRIPE_TOS: "on" }).tos === true, "STRIPE_TOS=on switches on Stripe's own Terms box");
 ok(form(sessionBody({ price: "p", uid: "u", origin: "https://x", tos: true })).includes("consent_collection%5Bterms_of_service%5D=required") && !form(sessionBody({ price: "p", uid: "u", origin: "https://x" })).includes("consent_collection"), "the checkout asks for Stripe's Terms box only when switched on");
 ok(envOf({ STRIPE_SECRET_KEY: "sk_live_x", STRIPE_PRICE_FULL: "p" }).teams === true && envOf({ STRIPE_SECRET_KEY: "sk_live_x", STRIPE_PRICE_FULL: "p", STRIPE_TEAMS: "off" }).teams === false, "team checkout is on with Stripe, and STRIPE_TEAMS=off closes it");
+
+/* ---------- payment test accounts (tools/test_accounts.mjs) ---------- */
+{
+  const get = (k) => ({ OSAP_TEST_ACCOUNTS: " QA@Example.com, kel+qa@example.com ,not-an-email" })[k];
+  ok(testAccounts(get).size === 2 && isTestAccount({ email: "qa@example.com" }, get) && isTestAccount("KEL+qa@example.com", get) && !isTestAccount({ email: "buyer@example.com" }, get) && !isTestAccount({}, get), "test accounts: listed emails only, any letter case");
+  ok(testAccounts(() => undefined).size === 0 && !isTestAccount("qa@example.com", () => undefined), "no list set: no account is a test account");
+  const sb = (meta, livemode) => ({ type: "customer.subscription.created", livemode, data: { object: { metadata: meta } } });
+  ok(eventCounts(sb({ osap_uid: "u" }, true)) && eventCounts(sb({ osap_uid: "u" })) && !eventCounts(sb({ osap_uid: "u" }, false)) && eventCounts(sb({ osap_uid: "u", osap_test: "1" }, false)),
+    "a live event counts; a sandbox event counts only when a test account made it");
+  ok(isTestEvent(sb({}, false)) && isTestEvent(sb({ osap_test: "1" }, true)) && !isTestEvent(sb({}, true)), "a test payment: sandbox, or marked osap_test");
+  ok(/test account/.test(checkoutRefusal(true, { ok: true, test: false })) && checkoutRefusal(true, { ok: true, test: true }) === null && checkoutRefusal(false, { ok: true, test: false }) === null, "a test account cannot pay with a live key, only on the test copy");
+  const tb = new URLSearchParams(form(sessionBody({ price: "p", uid: "u", origin: "https://x", test: true }))), nb = new URLSearchParams(form(sessionBody({ price: "p", uid: "u", origin: "https://x" })));
+  ok(tb.get("metadata[osap_test]") === "1" && tb.get("subscription_data[metadata][osap_test]") === "1" && !nb.has("metadata[osap_test]") && !nb.has("subscription_data[metadata][osap_test]"), "a test account's checkout is marked osap_test on the session and the subscription, nobody else's");
+  const tq = { seats: 3, lines: [{ key: "team_month", qty: 3, unit: 3900 }] }, pq = { seats: 25, lines: [{ key: "pilot", qty: 1, unit: 250000 }] };
+  ok(new URLSearchParams(form(teamSessionBody({ team: "team-x", plan: "team", interval: "month", q: tq, origin: "https://x", test: true }))).get("subscription_data[metadata][osap_test]") === "1" &&
+    new URLSearchParams(form(teamSessionBody({ team: "team-x", plan: "pilot", interval: "once", q: pq, origin: "https://x", test: true }))).get("payment_intent_data[metadata][osap_test]") === "1" &&
+    !new URLSearchParams(form(teamSessionBody({ team: "team-x", plan: "team", interval: "month", q: tq, origin: "https://x" }))).has("metadata[osap_test]"), "a test team's checkout is marked osap_test (the pilot on its payment)");
+  const tev = (meta, livemode) => ({ id: "evt_t", type: "customer.subscription.created", livemode, created: 1, data: { object: { id: "sub_t", status: "active", metadata: { osap_team: "team-" + "a".repeat(32), osap_plan: "team", osap_seats: "3", osap_launch: "1", ...meta }, items: { data: [] } } } });
+  ok(teamFromStripeEvent(tev({}, false)).test === true && teamFromStripeEvent(tev({ osap_test: "1" }, true)).test === true && teamFromStripeEvent(tev({}, true)).test === false, "a team event says when it is a test, so it never takes a launch place");
+}
 
 /* ---------- Team, Organisation and pilot ---------- */
 const TID = "team-" + "a".repeat(32);

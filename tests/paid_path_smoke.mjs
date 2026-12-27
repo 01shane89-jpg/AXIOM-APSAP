@@ -310,6 +310,18 @@ const shot = (p, n) => p.screenshot({ path: process.env.SHOT_DIR ? process.env.S
   await ctx.close();
 }
 
+// 8. a sandbox payment by anyone but a payment test account changes nothing (tools/test_accounts.mjs): Identity is shared with the live site
+{
+  const who = users["tok-leaver"].id, had = JSON.stringify(meta[who].roles || []);
+  const sb = { ...subEvent("customer.subscription.updated", "active", "price_full_m", who), livemode: false };
+  const d = await deliver(sb);
+  ok(d.status === 200 && d.text === "ignored" && JSON.stringify(meta[who].roles || []) === had, "a sandbox event from an account that is not a test account is ignored");
+  const tq = { ...subEvent("customer.subscription.updated", "active", "price_full_m", who), livemode: false };
+  tq.data.object.metadata.osap_test = "1";
+  const d2 = await deliver(tq);
+  ok(d2.status === 200 && (meta[who].roles || []).includes("full"), "a sandbox event from a payment test account's checkout (osap_test) switches its plan");
+}
+
 await browser.close(); server.close();
 if (fails) { console.error(fails + " failed"); process.exit(1); }
 console.log("all passed");

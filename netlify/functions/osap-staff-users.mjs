@@ -13,6 +13,7 @@ import { admin } from "@netlify/identity";
 import { getStore } from "@netlify/blobs";
 import { tierOfRoles } from "../../tools/tiers.mjs";
 import { isOwner, userRow } from "../../tools/owner.mjs";
+import { testAccounts } from "../../tools/test_accounts.mjs";
 import { makeCode, findAccount, listCodes, turnOffCode, codeRow, codeDetail } from "../../tools/codes.mjs";
 import { tokenOk, TOKEN_MIN } from "../../tools/ceo_metrics.mjs";
 import { auditKey, opKey } from "../../tools/support.mjs";
@@ -65,7 +66,7 @@ export default async (req) => {
       const vk = await viewKey(actor, now), first = await audit.setJSON(vk, { at: new Date(now).toISOString() }, { onlyIfNew: true });
       if (!first || first.modified !== false) await writeAudit(audit, staffAudit(actor, "users-view", { detail: "viewed the Users list", result: "done", now }));
       const owners = env("OSAP_OWNERS");
-      const users = (await allUsers()).map((u) => userRow(u, tierOfRoles, owners));
+      const tests = testAccounts((k) => Netlify.env.get(k)), users = (await allUsers()).map((u) => userRow(u, tierOfRoles, owners, tests));
       const codes = (await listCodes(codesFor())).map((c) => codeRow(c, now));
       console.log("osap staff list", actor.role, users.length);
       return json({ count: users.length, users, codes, role: actor.role });

@@ -452,7 +452,7 @@ export async function applyBilling(store, e, now = Date.now()) {
       after: [
         async () => { if (e.subscription) await store.setJSON("p/" + e.subscription, { team: t.id }); },
         async () => { if (e.transaction) await store.setJSON("p/" + e.transaction, { team: t.id }); },
-        async () => { if (e.launch && t.launch && t.status !== "ended") await editList(store, "launch", (d) => { const l = (d && d.teams) || []; return l.includes(t.id) ? undefined : { teams: [...l, t.id] }; }); },
+        async () => { if (e.launch && !e.test && t.launch && t.status !== "ended") await editList(store, "launch", (d) => { const l = (d && d.teams) || []; return l.includes(t.id) ? undefined : { teams: [...l, t.id] }; }); },
         // the discount was taken off in Stripe and the spot handed back (metadata osap_launch "0"): free it for another team
         async () => { if (e.launchBack) await editList(store, "launch", (d) => { const l = (d && d.teams) || []; return l.includes(t.id) ? { teams: l.filter((x) => x !== t.id) } : undefined; }); },
       ] });
@@ -463,6 +463,27 @@ export async function applyBilling(store, e, now = Date.now()) {
     }
   }
   return null;
+}
+
+/**
+ * Takes down a payment test account's test team (tools/test_accounts.mjs; netlify/functions/osap-test-reset.mjs): the team
+ * record, its lookups and any launch-offer place it held go; the decision records stay. Only an admin may, and only when every
+ * member is a listed test account (isTest(email)), so nobody else loses a seat. Returns { team, subscription, seats } for the
+ * caller to cancel the test subscription and clear the seats, or null when the account is in no team.
+ */
+export async function dropTestTeam(store, actor, isTest) {
+  const u = await store.get(await uKey(actor.uid), { type: "json" });
+  const r = u && u.team ? await readTeam(store, u.team).catch(() => null) : null;
+  if (!r || !roleIn(r.t, actor)) return null;
+  const t = r.t;
+  if (!t.members[actor.uid].admin) throw no("Only the team's admin can reset it. Leave the team first, then reset.");
+  if (Object.values(t.members).some((m) => !isTest(m.email))) throw no("Someone on this team is not a payment test account. Remove them first, then reset.");
+  const b = t.billing || {};
+  await store.delete(teamKey(t.id));
+  for (const uid of Object.keys(t.members)) await store.delete(await uKey(uid));
+  for (const p of [b.subscription, b.transaction]) if (p) await store.delete("p/" + p);
+  await editList(store, "launch", (d) => { const l = (d && d.teams) || []; return l.includes(t.id) ? { teams: l.filter((x) => x !== t.id) } : undefined; });
+  return { team: t.id, subscription: b.subscription || null, seats: Object.keys(t.members).map((uid) => ({ uid, seat: null })) };
 }
 
 /** Writes each account's seat into its Identity app_metadata.osap_seat (read afresh first, so a plan or code written a moment

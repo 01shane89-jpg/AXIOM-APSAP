@@ -8,7 +8,7 @@ import { memoryStore } from "./codes_store.mjs";
 import { quote, BUSINESS, LAUNCH } from "../tools/tiers.mjs";
 import { planOf, seatActive } from "../tools/owner.mjs";
 import { tierOfRoles } from "../tools/tiers.mjs";
-import { run, mine, readLog, actorOf, applyBilling, seatOf, writeSeats } from "../tools/teams.mjs";
+import { run, mine, readLog, actorOf, applyBilling, seatOf, writeSeats, dropTestTeam } from "../tools/teams.mjs";
 import { run as caseRun, getCase, listMine, actorOf as caseActor } from "../tools/cases.mjs";
 import { TERMS_VERSION, termsRecord } from "../tools/terms.mjs";
 
@@ -200,6 +200,19 @@ const late11 = (await run(L, acct("u-11", "e11@test.org"), { cmd: "create", op: 
 const m11 = await mine(L, acct("u-11", "e11@test.org"));
 ok(!m11.team.quote.discount && m11.launchLeft === 0, "the 11th customer pays the full price");
 
+/* ---------- payment test accounts (tools/test_accounts.mjs) ---------- */
+{
+  const TS = memoryStore(), qa = acct("u-qa", "qa@test.org");
+  const tid = (await run(TS, qa, { cmd: "create", op: op(), name: "QA team", plan: "team", seats: 3, launch: true })).view.id;
+  await applyBilling(TS, bev(tid, "qa1", "active", "2026-10-25T01:05:00Z", 3, { test: true }), NOW);
+  ok((await TS.get("t/" + tid)).status === "active" && !(((await TS.get("launch")) || {}).teams || []).includes(tid), "a test payment opens the test team's seats but never takes a launch place");
+  await refused(dropTestTeam(TS, qa, () => false), 403, "reset: a team with someone who is not a test account is not taken down");
+  const d = await dropTestTeam(TS, qa, (e) => e === "qa@test.org");
+  ok(d && d.team === tid && d.subscription === "sub_1" && d.seats.length === 1 && d.seats[0].seat === null && !(await TS.get("t/" + tid)) && !(await TS.get("p/sub_1")) && !(await mine(TS, qa)).team,
+    "reset: the test team, its lookups and its billing link are gone, and the seats are cleared");
+  ok((await dropTestTeam(TS, qa, () => true)) === null, "reset again: nothing left to take down");
+}
+
 /* ---------- the functions, end to end ---------- */
 const env = { OSAP_OWNERS: "" };
 globalThis.Netlify = { env: { get: (k) => env[k] } };
@@ -260,6 +273,18 @@ ok(cs.b.get("subscription_data[metadata][osap_team]") === FT && cs.b.get("subscr
 ok(cs.b.get("line_items[0][price_data][product_data][tax_code]") === "txcd_10103001" && cs.b.get("managed_payments[enabled]") === "true" && !cs.b.has("automatic_tax[enabled]") && cs.version === "2025-03-31.basil", "Managed Payments: tax code, no automatic_tax, the API version it needs");
 ok(cs.auth === "Bearer sk_test_x" && !JSON.stringify(co2.j).includes("sk_test"), "the key is used to call Stripe and never sent to the page");
 ok((await FS.get("t/" + FT)).status === "unpaid", "opening checkout changes nothing until Stripe says it was paid");
+// a payment test account (tools/test_accounts.mjs): its team checkout is marked as a test on the sandbox key, and refused with a live key
+env.OSAP_TEST_ACCOUNTS = "fa@test.org";
+{
+  const n0 = stripeCalls.length, ct = await call("tok-a", { cmd: "checkout", team: FT });
+  const cst = stripeCalls.slice(n0).find((c) => c.url.endsWith("/checkout/sessions"));
+  ok(ct.status === 200 && cst && cst.b.get("subscription_data[metadata][osap_test]") === "1" && cst.b.get("metadata[osap_test]") === "1", "function: a test account's team checkout is marked osap_test on the session and the subscription");
+  fn.useEnv((k) => ({ ...env, STRIPE_SECRET_KEY: "sk_live_x", STRIPE_PRICE_FULL: "price_f", STRIPE_MANAGED: "on" })[k]);
+  const n1 = stripeCalls.length, lv = await call("tok-a", { cmd: "checkout", team: FT });
+  ok(lv.status === 403 && /test account/.test(lv.j.error) && stripeCalls.length === n1, "function: a test account cannot open a live checkout, and Stripe is not asked");
+  fn.useEnv((k) => ({ ...env, STRIPE_SECRET_KEY: "sk_test_x", STRIPE_PRICE_FULL: "price_f", STRIPE_MANAGED: "on" })[k]);
+}
+delete env.OSAP_TEST_ACCOUNTS;
 // a paid team (as billing would record it), then the member joins and holds a seat
 const paidF = await applyBilling(FS, bev(FT, "f1", "active", new Date().toISOString(), 4, { interval: "month", periodEnds: new Date(Date.now() + 30 * DAY).toISOString() }));
 await writeSeats(FID, paidF.seats);
