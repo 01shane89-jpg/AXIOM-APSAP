@@ -929,6 +929,10 @@
     ".tdlocn{position:absolute;left:4px;bottom:4px;max-width:calc(100% - 8px);font-size:10.5px;line-height:1.2;padding:1px 5px;border-radius:4px;background:rgba(20,27,35,.72);color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}" +
     ".haspic .tdlocn,.tdlocn:empty{display:none}" +
     ".tdstb{display:flex;flex-direction:column;gap:4px;min-width:0;flex:1}@media (max-width:380px){.tdpic{width:80px;height:60px}}" +
+    /* phones and narrow windows (owner 2026-12-27: "lots of empty space on the left"): only the headline sits beside the picture; the
+       sources, tags and tool buttons run the full width under both, instead of stacking in a narrow column beside an empty one */
+    "@media (max-width:1000px){.tdst:not(.tdlead){display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;align-items:start}.tdst:not(.tdlead) .tdstb{display:contents}" +
+    ".tdst:not(.tdlead) .tdstb>*{grid-column:1/-1;min-width:0}.tdst:not(.tdlead) .tdstb>.tdsth{grid-column:2}}" +
     /* the lead story: picture across the card, a larger title under it */
     ".tdst.tdlead{flex-direction:column;gap:10px;padding-bottom:14px}.tdlead .tdpic{width:100%;height:auto;aspect-ratio:16/9;max-height:300px;border-radius:8px}" +
     ".tdlead .tdlocn{font-size:12px;left:8px;bottom:8px}" +
