@@ -6793,7 +6793,15 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
   /* ---------- official weather warnings (15-minute snapshot; non-English text machine-translated in the job, original kept) ---------- */
   var LANGN = { ja: "Japanese", th: "Thai", vi: "Vietnamese", km: "Khmer", lo: "Lao", my: "Burmese", id: "Indonesian", ms: "Malay", zh: "Chinese", ko: "Korean",
     mn: "Mongolian", hi: "Hindi", ur: "Urdu", ne: "Nepali", dz: "Dzongkha", bn: "Bengali", si: "Sinhala", ta: "Tamil", dv: "Dhivehi", tl: "Filipino", tet: "Tetum",
-    ru: "Russian", uk: "Ukrainian", he: "Hebrew", ar: "Arabic", fa: "Persian" };
+    ru: "Russian", uk: "Ukrainian", he: "Hebrew", ar: "Arabic", fa: "Persian",
+    /* every other language a news feed is tagged with: a missing one showed its code ("fr report from Le Nouvelliste, not translated
+       yet"). tests/lang_names.test.mjs checks this list against tools/news_feeds.json */
+    fr: "French", es: "Spanish", pt: "Portuguese", de: "German", it: "Italian", nl: "Dutch", ca: "Catalan", pl: "Polish", cs: "Czech", sk: "Slovak", sl: "Slovenian",
+    hr: "Croatian", bs: "Bosnian", sr: "Serbian", mk: "Macedonian", bg: "Bulgarian", ro: "Romanian", hu: "Hungarian", sq: "Albanian", el: "Greek", tr: "Turkish",
+    sv: "Swedish", no: "Norwegian", nb: "Norwegian", da: "Danish", fi: "Finnish", "is": "Icelandic", et: "Estonian", lv: "Latvian", lt: "Lithuanian", lb: "Luxembourgish", be: "Belarusian",
+    hy: "Armenian", ka: "Georgian", az: "Azerbaijani", kk: "Kazakh", ky: "Kyrgyz", uz: "Uzbek", tg: "Tajik", tk: "Turkmen", ps: "Pashto", ku: "Kurdish",
+    am: "Amharic", ti: "Tigrinya", om: "Oromo", so: "Somali", sw: "Swahili", rw: "Kinyarwanda", rn: "Kirundi", ha: "Hausa", af: "Afrikaans", mg: "Malagasy",
+    crs: "Seychellois Creole", ht: "Haitian Creole", to: "Tongan", sm: "Samoan", fj: "Fijian", mt: "Maltese", ga: "Irish", eu: "Basque", gl: "Galician" };
   /* under the original only: the translation the guard held, labelled as held and why; never a headline, a map label or a list line */
   function heldHtml(h) {
     if (!h || !h.en) return "";
@@ -10854,7 +10862,10 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
   /* what the area summary (assets/osap-areasum.js) reads; it never writes back. setArea is for the saved NAI/TAI areas
      (assets/osap-aoi.js): "Use as map filter" makes a saved shape the drawn area, as drawing it again would */
   window.TSAP.areaApi = { area: function () { return AREA; }, style: function () { return { kind: AREA_ST.kind, rot: AREA_ST.rot, fill: stFill(), op: AREA_ST.op, line: stLine(), w: AREA_ST.w, dash: AREA_ST.dash }; }, swatches: function () { return AREA_SW.map(function (c) { return c.slice(); }); }, dashOf: dashOf, zoomW: zoomW, setArea: function (P) { areaSet(P, ""); }, size: areaSize, inPoly: inPoly, inPolyW: inPolyW, picked: function () { return areaPick; }, pick: function (v) { areaPickSet(v); }, inPeriod: inPeriod, inPeriodDate: inPeriodDate, periodLabel: periodLabel,
-    records: function () { return R; }, neighbours: function () { return XR; }, fmtTs: fmtTs, xbHref: xbHref, select: select, fingerprint: fingerprint,
+    records: function () { return R; }, neighbours: function () { return XR; },
+    /* the same records as stories: each entry holds every copy of one article, the fullest first (storyDedup), so a count of what an
+       area or a route holds counts a headline once and not once more for each topic it was sorted into */
+    stories: function (l) { var also = {}; return storyDedup(l, also).map(function (r) { return [r].concat(also[r.id] || []); }); }, fmtTs: fmtTs, xbHref: xbHref, select: select, fingerprint: fingerprint,
     fingerprints: function () { return FP; }, layerName: function (l) { return LBY[l] ? LBY[l].name : l || ""; }, status: function (r) { return (STATE[r.type] || [r.type || ""])[0]; },
     countryName: function (c) { return flagOf(c) + " " + cName(c); },
     /* the open tab, for its Reports section and summary (assets/osap-viewrep.js) */
