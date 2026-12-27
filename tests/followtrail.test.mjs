@@ -19,7 +19,7 @@ ok(F.keyOf({ u: base.u, t: "T" }) === "rp:" + base.u && F.keyOf({ u: "javascript
 const sw = readFileSync("sw.js", "utf8"), html = readFileSync("index.html", "utf8");
 ok(sw.includes('"assets/osap-followtrail.js"') && html.includes('<script src="assets/osap-followtrail.js"></script>'), "the script is on the page and in the offline list");
 /* every view that lists a report with only a link to its outlet carries the button */
-const views = ["today", "coverage", "news", "daily", "conflicts", "areasum", "socialstats", "entities", "evsum", "ask", "spikes", "homeabroad", "tlreport", "areareport", "rb"];
+const views = ["today", "coverage", "news", "daily", "conflicts", "areasum", "socialstats", "entities", "evsum", "ask", "spikes", "homeabroad", "since", "tlreport", "areareport", "rb"];
 const miss = views.filter((v) => !/OSAP_FOLLOW\.btn\(/.test(readFileSync(`assets/osap-${v}.js`, "utf8")));
 ok(!miss.length, "every view that lists reports carries Follow the trail " + JSON.stringify(miss));
 console.log(`${n - fails}/${n} passed`); process.exit(fails ? 1 : 0);

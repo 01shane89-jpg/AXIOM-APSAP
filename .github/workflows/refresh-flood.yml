@@ -167,7 +167,8 @@ jobs:
       # Data sets (tools/topics.json): each one's news searches, then the one search index over every country's news and those
       # results (data/live/news-index.js and data/live/news-index/<day>.js), which the app's news search reads, and from that index
       # the reporting levels (tools/news_spikes.mjs -> data/live/spikes.js: places with more headlines than normal, on Today)
-      # and Home vs abroad (tools/home_abroad.mjs -> data/live/homeabroad.js: an outlet's home edition against its English one).
+      # and Home vs abroad (tools/home_abroad.mjs -> data/live/homeabroad.js: an outlet's home edition against its English one) and
+      # Since when? (tools/since.mjs -> data/live/since.js: "first in 65 years" claims and the years outlets point back to).
       # The long-term news archive (tools/news_archive.mjs, rules newsarc-v1; owner 2026-12-13 "pull reports from years ago"): each
       # index day 29+ days old is sealed into a gzip file on the news-archive-<year> release before the index step below deletes
       # days past 30. Main only (a feature-branch test run must not add to the archive); a sealed day is never replaced. Its own
@@ -210,7 +211,7 @@ jobs:
         if: ${{ (!inputs.only && inputs.lane != 'fast') || inputs.only == 'news' || inputs.only == 'topics' || inputs.only == 'et' }}
         timeout-minutes: 6
         run: |
-          for s in news_spikes home_abroad refresh_layerfeed news_stories world_pictures; do
+          for s in news_spikes home_abroad since refresh_layerfeed news_stories world_pictures; do
             t=$SECONDS; node "tools/$s.mjs" || echo "::warning::$s exited with an error"; echo "step time: $s $((SECONDS - t)) s"
           done
         continue-on-error: true
@@ -552,7 +553,7 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git checkout -q --orphan dense-preview-data
           git rm -rqf --cached .
-          for p in data/live/x data/live/news.js data/live/news data/live/news-pics.json data/live/news-dates.json data/live/topics.js data/live/news-index.js data/live/news-index data/live/layerfeed data/live/stories.js data/live/stories data/live/trail-day.js data/live/ledger-state.json data/live/papers data/live/figmove.js data/live/figmove-state.json data/live/ledger-x data/live/ledger-x-usage.json data/live/spikes.js data/live/homeabroad.js data/live/et.js data/live/social.js data/live/social data/live/replies data/live/warnings.js data/live/deepsouth.js data/live/ds-incidents.json data/captures data/claims data/decisions data/live/translation-cache.json data/live/translation-cache-fast.json data/live/translation-cache-news.json data/live/warnings-geo.json probe-out; do git add -f "$p" 2>/dev/null || true; done
+          for p in data/live/x data/live/news.js data/live/news data/live/news-pics.json data/live/news-dates.json data/live/topics.js data/live/news-index.js data/live/news-index data/live/layerfeed data/live/stories.js data/live/stories data/live/trail-day.js data/live/ledger-state.json data/live/papers data/live/figmove.js data/live/figmove-state.json data/live/ledger-x data/live/ledger-x-usage.json data/live/spikes.js data/live/homeabroad.js data/live/since.js data/live/et.js data/live/social.js data/live/social data/live/replies data/live/warnings.js data/live/deepsouth.js data/live/ds-incidents.json data/captures data/claims data/decisions data/live/translation-cache.json data/live/translation-cache-fast.json data/live/translation-cache-news.json data/live/warnings-geo.json probe-out; do git add -f "$p" 2>/dev/null || true; done
           git commit -qm "Test output ($ONLY) $(date -u +'%Y-%m-%d %H:%MZ')"
           git push -qf origin "HEAD:refs/heads/claude/dense-preview-data$([ "$ONLY" = dense ] || echo "-$ONLY")"
         continue-on-error: true

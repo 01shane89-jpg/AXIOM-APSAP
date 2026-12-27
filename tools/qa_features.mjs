@@ -6,7 +6,7 @@
 // Served only to staff (netlify/functions/osap-qa.mjs): in the QA note form, and server to server to the team site.
 export const QA_FEATURES = {
  "schema": "osap-qa-features/1",
- "updated": "2026-12-22",
+ "updated": "2026-12-28",
  "about": "Every OSAP feature a tester can check, by area, with the plan it needs. The owner-only locked features (docs/LOCKED_FEATURES.md) are left out on purpose. tier = the plan tools/tiers.mjs says opens it (a data file it does not name needs Mid); a lower plan should see a lock that opens the plans sheet. Feature ids never change once published (a feature that left the app stays listed with retired set, so old ticks and notes keep their name): the team site keys ticks and notes on them. Shown to staff in the QA note form (netlify/functions/osap-qa.mjs) and on the team site's QA page.",
  "features": [
   {
@@ -264,6 +264,14 @@ export const QA_FEATURES = {
    "tier": "mid",
    "where": "Today > Reporting level, under the daily summary",
    "check": "Levels show for the country; Free sees the Mid lock that opens the plans sheet."
+  },
+  {
+   "id": "news-since",
+   "area": "News and reports",
+   "name": "Since when? (first or worst in so many years, and the years outlets give)",
+   "tier": "mid",
+   "where": "Today > OSAP finds > Since when?",
+   "check": "Each claim shows a bar for the year outlets point back to; headlines open at the outlet; Look for one in between opens the Archive with dates filled in (Full); Free sees the Mid lock that opens the plans sheet."
   },
   {
    "id": "news-daily",
