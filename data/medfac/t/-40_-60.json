@@ -18,6 +18,6 @@
 ["w134025971",-38.53891,-58.76159,"ar",{"name":"Hospital Emilio Ferreyra","amenity":"hospital","healthcare":"hospital"}],
 ["w1451368047",-38.55586,-58.72659,"ar",{"name":"Hospital Subzonal Especializado Neuropsiquiátrico \"Dr. Domingo J. Taraborelli\"","amenity":"hospital","healthcare":"hospital"}],
 ["w1516759975",-38.68123,-59.78504,"ar",{"amenity":"hospital","healthcare":"hospital"}],
-["w281890508",-38.17239,-58.77325,"ar",{"name":"Hospital Gaspar M. Campos","amenity":"hospital","healthcare":"hospital"}],
+["w281890508",-38.17239,-58.77325,"ar",{"name":"Hospital Gaspar M. Campos","amenity":"hospital","healthcare":"hospital","addr:housenumber":"1151","addr:street":"Libertador General San Martín","addr:city":"Lobería"}],
 ["w656814319",-38.54491,-58.71636,"ar",{"name":"Hospital Irurzun","amenity":"hospital","healthcare":"hospital","addr:housenumber":"3550","addr:street":"Calle 541","addr:city":"Quequén"}],
 ["w953226967",-38.48943,-58.81244,"ar",{"name":"Aeródromo Necochea","operator:type":"public","aeroway":"aerodrome","icao":"SAZO","iata":"NEC","wikidata":"Q3015545"}]]

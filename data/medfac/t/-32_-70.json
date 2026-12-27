@@ -66,6 +66,8 @@
 ["n14235341839",-31.53044,-68.59589,"ar",{"amenity":"hospital","healthcare":"hospital"}],
 ["n14323230080",-31.53956,-68.55156,"ar",{"name":"Clínica Rezinovski","amenity":"clinic","phone":"+54 264 4260944","opening_hours":"Mo-Th 08:00-20:30; Fr 08:00-12:30,17:00-20:30"}],
 ["n14323588710",-31.46516,-68.51805,"ar",{"name":"CAPS Mariano Moreno","official_name":"Centro de Atención Primaria de Salud Mariano Moreno","amenity":"clinic","healthcare":"clinic","healthcare:speciality":"general","operator":"Ministerio de Salud","operator:type":"public"}],
+["n14462715023",-31.52163,-68.5009,"ar",{"name":"CAPS Villa Marini","official_name":"Centro de Atención Primaria de Salud Villa Marini","amenity":"clinic","healthcare:speciality":"general","operator":"Ministerio de Salud","operator:type":"public"}],
+["n14462715024",-31.50522,-68.50289,"ar",{"name":"CAPS Villa Alba","official_name":"Centro de Atención Primaria de Salud Villa Alba","amenity":"clinic","healthcare:speciality":"general","operator":"Municipalidad de Santa Lucía","operator:type":"public"}],
 ["n2053298051",-31.35016,-68.47563,"ar",{"name":"Aeroclub La Laja","aeroway":"aerodrome"}],
 ["n2085783025",-31.40189,-68.49001,"ar",{"name":"CAPS Las Lomitas","amenity":"hospital","healthcare":"hospital","emergency":"no"}],
 ["n2114551306",-31.52483,-68.52418,"ar",{"name":"Clínica Santa María","amenity":"clinic","healthcare":"clinic","operator:type":"private","phone":"+54 264 420 3033; +54 264 420 2040","website":"https://clinicasantamariasanjuan.com.ar","addr:housenumber":"784 (N)","addr:street":"Tucumán","addr:city":"San Juan","addr:postcode":"J5400EKP"}],

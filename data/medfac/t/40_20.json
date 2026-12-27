@@ -127,6 +127,7 @@
 ["w1545506855",40.80429,21.43057,"gr",{"name":"Florina Heliport","aeroway":"helipad","surface":"concrete"}],
 ["w1562960901",41.99031,21.40492,"mk",{"name":"Детска болница Козле","name:en":"Kozle Children's Hospital","official_name":"Универзитетска клиника за респираторни заболувања кај децата Козле","amenity":"hospital","healthcare":"hospital","emergency":"yes","website":"https://www.ukrzdkozle.mk/","addr:housenumber":"бб","addr:street":"Козле","addr:city":"Cкoпje","addr:postcode":"1000","opening_hours":"24/7"}],
 ["w1568043980",40.33436,21.79011,"gr",{"name":"Nefrogenesis","amenity":"clinic","phone":"+30 2461200520","website":"https://nefrogenesis.gr/"}],
+["w1590543296",41.10699,20.07884,"al",{"name":"Ambulanca Lagjia \"Brigada 17 Sulmuese\"","amenity":"clinic","healthcare":"clinic"}],
 ["w159159400",41.71516,21.77578,"mk",{"amenity":"hospital","healthcare":"hospital"}],
 ["w160973695",40.50491,21.28076,"gr",{"name":"Γενικό Νοσοκομείο Καστοριάς","name:en":"General Hospital of Kastoria","amenity":"hospital","emergency":"yes","addr:housenumber":"33","addr:street":"Μαυριωτίσσης","addr:city":"Καστοριά","addr:postcode":"52100","wikidata":"Q21626656"}],
 ["w164191033",41.99568,21.42346,"mk",{"name":"Студентска Поликлиника","official_name":"З.У. Студентска поликлиника на Универзитетот Св. Кирил и Методиј Скопје","amenity":"hospital","healthcare":"hospital","phone":"071 392 991;023130159","addr:housenumber":"58","addr:street":"Митрополит Теодосиј Гологанов","addr:city":"Cкoпje","addr:postcode":"1000","opening_hours":"Mo-Fr 08:00-20:00; Sa 07:00-12:00"}],

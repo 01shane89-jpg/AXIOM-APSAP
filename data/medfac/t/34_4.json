@@ -92,7 +92,6 @@
 ["n7932326436",35.95257,5.29724,"dz",{"name":"عيادة الأمل","amenity":"clinic"}],
 ["n7992904026",34.73018,5.37697,"dz",{"amenity":"clinic","osap:withheld":"1"}],
 ["n8385169673",34.85013,5.73615,"dz",{"name":"gherbi","amenity":"hospital","healthcare":"hospital","healthcare:speciality":"dentist"}],
-["n8435153485",34.86402,5.71174,"dz",{"amenity":"doctors","healthcare":"clinic","healthcare:speciality":"paediatrics","osap:withheld":"1"}],
 ["n9553166752",35.7143,4.5482,"dz",{"name":"عيادة بوالصلصال لطب الأطفال والموالد الحديثي","amenity":"clinic","healthcare":"doctor","healthcare:speciality":"paediatrics","opening_hours":"Sa-Fr 08:00-22:00"}],
 ["n9628343272",34.85597,5.71762,"dz",{"amenity":"clinic","osap:withheld":"1"}],
 ["r7254235",35.72996,4.54104,"dz",{"name":"institut pasteur","amenity":"hospital","healthcare":"hospital","healthcare:speciality":"biochemistry"}],

@@ -36,7 +36,7 @@
 ["n2431750096",-27.49626,-54.09761,"br",{"name":"Posto de Saúde Municipal de Crissiumal - RS","amenity":"clinic"}],
 ["n2460553290",-27.50716,-54.36428,"br",{"name":"Hospital Municipal","amenity":"hospital","healthcare":"hospital","emergency":"yes"}],
 ["n2613102628",-27.98174,-55.51372,"ar",{"name":"Hospital de Concepción de la Sierra","amenity":"hospital","healthcare":"hospital","emergency":"yes","addr:street":"Avenida Gonzalo de Doblas","addr:city":"Concepción de la Sierra","addr:postcode":"3355"}],
-["n2733343069",-27.60708,-55.32893,"ar",{"amenity":"clinic","healthcare":"clinic","addr:city":"Leandro N. Alem","addr:postcode":"3115","osap:withheld":"1"}],
+["n2733343069",-27.60708,-55.32893,"ar",{"amenity":"clinic","healthcare":"clinic","addr:city":"Leandro N. Alem","addr:postcode":"3315","osap:withheld":"1"}],
 ["n2843821758",-27.36177,-55.8909,"ar",{"name":"Centro de Cirugía Plástica - Adrián Tirante","name:en":"Plastic Surger","amenity":"clinic","phone":"+54 376 443 6279","addr:housenumber":"1615 piso 2","addr:street":"Avenida Roque Pérez","addr:city":"Posadas","addr:postcode":"3300","opening_hours":"Mo-Fr 09:00-20:00"}],
 ["n3139902722",-27.37387,-55.89763,"ar",{"aeroway":"helipad"}],
 ["n3141220540",-27.36545,-55.94969,"ar",{"amenity":"clinic","osap:withheld":"1"}],

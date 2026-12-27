@@ -9,7 +9,7 @@
 ["n1042144058",-40.1622,-70.3917,"ar",{"name":"Transener S.A. Heliport","aeroway":"helipad"}],
 ["n10554049933",-41.0475,-71.877,"cl",{"aeroway":"helipad"}],
 ["n10597887173",-41.96193,-71.53238,"ar",{"name":"La Merced","amenity":"clinic","healthcare":"clinic"}],
-["n10597930933",-41.96547,-71.53371,"ar",{"name":"Hospital de El Bolsón","amenity":"hospital","healthcare":"hospital"}],
+["n10597930933",-41.96547,-71.53371,"ar",{"name":"Hospital de El Bolsón","amenity":"hospital","healthcare":"hospital","addr:housenumber":"2635","addr:street":"Perito Moreno","addr:city":"El Bolsón"}],
 ["n10674286974",-40.15883,-71.35637,"ar",{"name":"Zona Sanitaria IV","amenity":"hospital","healthcare":"hospital","healthcare:speciality":"administrativo","addr:housenumber":"281","addr:street":"Avenida San Martín","addr:city":"San Martin de los Andes","addr:postcode":"Q8370"}],
 ["n13418589053",-41.59587,-71.52001,"ar",{"aeroway":"helipad"}],
 ["n1348450372",-41.50657,-71.85155,"cl",{"name":"Paso El León","aeroway":"aerodrome"}],

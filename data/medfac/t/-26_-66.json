@@ -39,6 +39,7 @@
 ["n13231703094",-24.78405,-65.42204,"ar",{"name":"MAC medicina de alta complejidad","amenity":"clinic","healthcare":"clinic"}],
 ["n14185933651",-24.39161,-65.26242,"ar",{"name":"Hospital Nuestra Señora Del Carmen","healthcare":"hospital","addr:street":"Bartolomé Mitre","addr:city":"El Carmen","addr:postcode":"Y4603"}],
 ["n14325226862",-24.24038,-64.86239,"ar",{"name":"Sala de Primeros Auxilios","amenity":"hospital","healthcare":"hospital","emergency":"yes","addr:full":"Barrio Fellner","addr:street":"Alfonsín","addr:city":"San Pedro de Jujuy","addr:postcode":"4500"}],
+["n14471120282",-24.79283,-65.4055,"ar",{"amenity":"clinic","healthcare":"clinic","addr:city":"Salta","addr:postcode":"4400","osap:withheld":"1"}],
 ["n1717160527",-25.89249,-65.92832,"ar",{"name":"Hospita San Carlos","amenity":"hospital","healthcare":"hospital","operator:type":"public","addr:full":"Gral. San Martín S/N°","addr:city":"San Carlos","addr:postcode":"4427"}],
 ["n1978230116",-24.20784,-65.28506,"ar",{"name":"CAPS Centro de Salud Coronel Arias","amenity":"hospital","healthcare":"hospital","emergency":"yes","addr:housenumber":"1699","addr:street":"Bernardo de Monteagudo","addr:city":"San Salvador de Jujuy","addr:postcode":"4600","wikidata":"Q95364061"}],
 ["n2025905845",-24.11938,-65.40153,"ar",{"name":"Sala de Primeros Auxilios","amenity":"hospital","healthcare":"hospital"}],
@@ -120,7 +121,7 @@
 ["w156990470",-24.24306,-65.26264,"ar",{"name":"Hospital Snopek","amenity":"hospital","healthcare":"hospital","emergency":"yes","phone":"+54 388 428 2210","addr:city":"San Salvador de Jujuy","addr:postcode":"4600"}],
 ["w192028773",-24.11939,-65.40153,"ar",{"name":"Puesto de Salud","amenity":"hospital","healthcare":"hospital","emergency":"no"}],
 ["w196936873",-24.73139,-65.40176,"ar",{"name":"Centro de Salud 15 Barrio Castañares","official_name":"Centro de Salud Nº 15 Barrio Castañares","amenity":"clinic","healthcare":"clinic","phone":"+54 387 4250917","addr:full":"Av. B. Houssay y H. Cánepa","addr:street":"Avenida Doctor Bernardo Houssay","addr:city":"Salta","addr:postcode":"4400"}],
-["w197708896",-24.74673,-65.41805,"ar",{"name":"Aeroclub Salta","aeroway":"aerodrome"}],
+["w197708896",-24.74673,-65.418,"ar",{"name":"Aeroclub Salta","aeroway":"aerodrome"}],
 ["w233485311",-24.18122,-65.31519,"ar",{"name":"Hospital Materno Infantil Doctor Héctor Quintana","amenity":"hospital","healthcare":"hospital","operator:type":"public","phone":"+54 388 424-5005","addr:full":"Jose Hernandez 624","addr:housenumber":"624","addr:street":"José Hernández","addr:city":"San Salvador De Jujuy"}],
 ["w246745091",-24.84034,-65.39144,"ar",{"name":"Hospital Papa Francisco","amenity":"hospital","healthcare":"hospital","operator:type":"public","addr:full":"Calle S/N, Barrio Solidaridad","addr:city":"Salta","addr:postcode":"4400","wikidata":"Q95447575"}],
 ["w255635667",-24.20168,-65.29064,"ar",{"name":"Puesto de Salud de Barrio Santa Rosa","amenity":"hospital","healthcare":"hospital","addr:full":"Tanco y 33 Orientales - Barrio Coronel Arias","addr:housenumber":"590","addr:street":"Tanco","addr:city":"San Salvador de Jujuy","addr:postcode":"4600"}],
@@ -171,4 +172,4 @@
 ["w678833826",-24.84399,-65.48035,"ar",{"aeroway":"helipad"}],
 ["w742834266",-24.22826,-64.83623,"ar",{"amenity":"hospital","healthcare":"hospital"}],
 ["w809584943",-24.73746,-65.40415,"ar",{"name":"Centro de Salud 49 Barrio General Belgrano","official_name":"Centro de Salud N° 49 Barrio General Belgrano","amenity":"hospital","healthcare":"hospital","phone":"+54 387 4250300","addr:street":"Jaime Durán","addr:city":"Salta","addr:postcode":"4400"}],
-["w915023970",-24.37928,-65.11311,"ar",{"amenity":"clinic","healthcare":"clinic"}]]
+["w915023970",-24.37928,-65.11311,"ar",{"name":"Sanatorio San José","amenity":"clinic","healthcare":"clinic","addr:housenumber":"20","addr:street":"Avenida Villafañe","addr:city":"Perico"}]]
