@@ -101,9 +101,36 @@ const after = await p.evaluate(() => ({ n: window.TSAP.areaApi.records().length,
 ok(after.n === before.n && after.a === before.a, "no record and no area changed");
 // the map frame uses the same Web Mercator pixels as Leaflet, so tiles and marks line up
 ok(await p.evaluate(() => [[6.5, 101.7, 11], [-33.9, 151.2, 14], [64.1, -21.9, 9]].every(([la, lo, z]) => { const a = window.OSAP_AREAREPORT._merc(la, lo, z), b = L.CRS.EPSG3857.latLngToPoint(L.latLng(la, lo), z); return Math.abs(a[0] - b.x) < 0.01 && Math.abs(a[1] - b.y) < 0.01; })), "map projection matches Leaflet's Web Mercator");
+// one story is one item: made-up records stand in for the live ones, so this does not depend on the day's news
+const st = await p.evaluate(() => {
+  const api = window.TSAP.areaApi, keep = api.records, now = new Date().toISOString(), at = { lat: 6.5, lon: 101.5, ts: now, issued: now, status: "reported", cat: "News" };
+  const mk = (o) => Object.assign({}, at, o);
+  const rows = [
+    mk({ id: "t-n1", layer: "news", news: true, title: "Gang attack leaves 300 dead", url: "https://example.org/a", src: { name: "Example Times" } }),
+    mk({ id: "t-l1", layer: "conflict", lf: true, title: "Gang attack leaves 300 dead", url: "https://example.org/a", src: { name: "Example Times (via Google News)" } }),
+    mk({ id: "t-l2", layer: "disaster", lf: true, title: "Gang attack leaves 300 dead", url: "https://example.org/a", src: { name: "Example Times" } }),
+    mk({ id: "t-u1", layer: "conflict", title: "Government of X vs Y", cat: "Conflict event (UCDP, state-based)", detail: "Deaths: best estimate 7 (low 5, high 9).", url: "https://example.org/u", src: { name: "UCDP" } }),
+    mk({ id: "t-f1", layer: "news", news: true, title: "fr report from Le Journal, not translated yet", untr: true, orig: "Le vrai titre", origLang: "fr", url: "https://example.org/f", src: { name: "Le Journal" } }),
+    mk({ id: "t-out", layer: "news", news: true, lat: 40, lon: 10, title: "Far away", url: "https://example.org/z", src: { name: "Example Times" } })];
+  api.records = () => rows;
+  try {
+    const g = window.OSAP_AREASUM._gather(), mine = g.items.filter((i) => /^t-/.test(i.id)), c = window.OSAP_AREAREPORT._collect(), S = window.OSAP_AREASUM._story;
+    return { ids: mine.map((i) => i.id).sort(), topics: (mine.find((i) => /300 dead/.test(i.title)) || {}).topics, ucdp: (mine.find((i) => i.id === "t-u1") || {}).killed,
+      inc: c.inc.map((i) => i.id).filter((i) => /^t-/.test(i)), orig: (mine.find((i) => i.id === "t-f1") || {}).orig, text: JSON.stringify(window.OSAP_AREASUM._automatic(g)),
+      srcs: S.sources(["Example Times", "Example Times (via Google News)", "Example Times (Bing search)", "UCDP"]) };
+  } finally { api.records = keep; }
+});
+ok(st.ids.length === 3 && st.ids.filter((i) => /^t-[nl]/.test(i)).length === 1, "an article sorted into two topics is one item, and one outside the area is none: " + st.ids.join(","));
+ok(st.topics && st.topics.length === 2, "it keeps both topics: " + (st.topics || []).join(", "));
+ok(st.ucdp === 7 && st.inc.includes("t-u1"), "a UCDP event is a reported incident with its best estimate of deaths: " + st.ucdp);
+ok(st.orig === "Le vrai titre", "a report not translated yet keeps its own headline");
+ok(/highest figure recorded is 7 killed/.test(st.text) && /1 other report mentions deaths or injuries in the headline and may give higher figures/.test(st.text), "the casualty line does not pass a record's 7 off as the highest report");
+ok(st.srcs === 2, "one outlet read two ways is one source: " + st.srcs);
 // the incident words
 const ik = await p.evaluate(() => ["Bomb explodes near school", "Gunmen shoot ranger", "Landmine injures soldier", "Flood warning issued"].map((t) => window.OSAP_AREAREPORT._incKind({ title: t })));
 ok(ik.join(",") === "strike,clash,landmine,", "incident kinds by fixed words: " + ik.join(","));
+const ik2 = await p.evaluate(() => ["Russians kill four people in Kharkiv Oblast", "Bus crash kills four people", "Ferry sinks, coast guard says storm killed 12 people", "Nurses' strike enters second week"].map((t) => window.OSAP_AREAREPORT._incKind({ title: t })));
+ok(ik2.join(",") === "clash,,maritime,", "killing people is an attack only when no accident or disaster is named: " + ik2.join(","));
 ok(errors.length === 0, "no page errors" + (errors.length ? ": " + errors.slice(0, 3).join(" | ") : ""));
 await browser.close(); server.close();
 console.log(fails ? fails + " FAILED" : "ALL PASSED");
