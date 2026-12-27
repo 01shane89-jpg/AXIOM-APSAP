@@ -18,3 +18,4 @@ tests/empty_kinds.test.mjs
 tests/warn_sachet.test.mjs
 # the WHO disease outbreak job asks for the fields it uses, not whole notices (WHO's server fails on those)
 tests/who_outbreaks.test.mjs
+tests/since.test.mjs

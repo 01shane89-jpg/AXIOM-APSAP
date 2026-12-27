@@ -564,8 +564,10 @@
     ".arcrow{flex-direction:column;align-items:stretch;gap:2px}.arcrow .arcpick{grid-template-columns:auto minmax(0,1fr);grid-template-areas:'h h' 't o';row-gap:4px}.arcrow .arch3{grid-area:h}.arcrow .arct{grid-area:t}.arcrow .arco{grid-area:o;color:var(--muted);font-size:13px}" +
     ".arcrt{justify-content:flex-end;padding-bottom:6px}.arcrt .arctag,.arcrt .arcorig{display:none}.arclinks{margin-left:0}}";
 
-  function show(q) {
+  /* dates { from, to } (YYYY-MM-DD or ""): a search handed over by another screen brings its own dates */
+  function show(q, dates) {
     if (!box) return;
+    if (dates) { var day = function (v) { return /^\d{4}-\d\d-\d\d$/.test(v || "") ? v : ""; }; F.from = day(dates.from); F.to = day(dates.to); }
     if (typeof q === "string" && q.trim()) F.q = q.trim();
     if (window.OSAP_TODAY && window.OSAP_TODAY.isOpen()) window.OSAP_TODAY.hide();
     open = true; box.hidden = false; document.documentElement.classList.add("arc-on");
