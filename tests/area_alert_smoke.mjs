@@ -60,7 +60,7 @@ async function open(opts, { searchDown = false } = {}) {
 {
   const { p, ctx, errors, asked } = await open({ viewport: { width: 1400, height: 900 } });
   // 1. a city by name
-  await p.evaluate(() => window.OSAP_WATCH.open());
+  await p.evaluate(() => window.OSAP_WATCH.open("new"));
   await p.waitForSelector("#w-pq");
   ok(await p.evaluate(() => !!document.querySelector('[name="w-area"][value="place"]') && !!document.querySelector('[data-w-draw="rect"]') && !!document.querySelector('[data-w-draw="circle"]')),
     "the Watch dialog offers Around a city or place, Draw a box and Draw a circle");
@@ -107,7 +107,7 @@ async function open(opts, { searchDown = false } = {}) {
   ok(strict.far === 0, `no match lies outside the circle (${strict.n} checked, ${strict.dup} share a title and time with another record)`);
 
   // 2. a typed grid needs no network
-  await p.evaluate(() => window.OSAP_WATCH.open());
+  await p.evaluate(() => window.OSAP_WATCH.open("new"));
   await p.waitForSelector("#w-pq");
   const n0 = asked.length;
   await p.fill("#w-pq", "7.2, 100.6"); await p.click("[data-w-pfind]");
@@ -130,7 +130,7 @@ async function open(opts, { searchDown = false } = {}) {
   await p.keyboard.press("Escape");
 
   // 3b. a watch that would match nothing says so before it is saved, in the list, and on the Push to phone panel
-  await p.evaluate(() => window.OSAP_WATCH.open());
+  await p.evaluate(() => window.OSAP_WATCH.open("new"));
   await p.waitForSelector("#w-count");
   await p.check('[name="w-area"][value="country"]');
   await p.waitForFunction(() => /^Matches [\d,]+ of [\d,]+ report/.test(document.querySelector("#w-count").textContent), null, { timeout: 8000 }).catch(() => {});
@@ -147,7 +147,7 @@ async function open(opts, { searchDown = false } = {}) {
   await p.click('#wform button[type="submit"]');
   await p.waitForSelector("[data-push-zero]", { timeout: 15000 }).catch(() => {});
   ok(!!(await p.$("[data-push-zero]")), "Push to phone repeats the warning before the watch is sent");
-  await p.evaluate(() => window.OSAP_WATCH.open());
+  await p.evaluate(() => window.OSAP_WATCH.open("new"));
   const zr = await p.evaluate(() => { const L = window.OSAP_WATCH.list().filter((w) => w.cc === window.OSAP_WATCH.country), want = L.filter((w) => !window.OSAP_WATCH.matches(w).length).length;
     return { want, got: document.querySelectorAll("[data-w-zero]").length, last: !!document.querySelector(".wlist .wrow:last-child [data-w-zero]") }; });
   ok(zr.last && zr.got === zr.want, `the list marks every saved watch that matches nothing, and only those (${zr.got} of ${zr.want})`);
@@ -164,7 +164,7 @@ async function open(opts, { searchDown = false } = {}) {
 {
   // a place search that does not answer says so and saves nothing
   const { p, ctx, errors } = await open({ viewport: { width: 1200, height: 800 } }, { searchDown: true });
-  await p.evaluate(() => window.OSAP_WATCH.open());
+  await p.evaluate(() => window.OSAP_WATCH.open("new"));
   await p.waitForSelector("#w-pq");
   await p.fill("#w-pq", "Hat Yai"); await p.click("[data-w-pfind]");
   await p.waitForFunction(() => /did not answer/.test(document.querySelector("#w-pmsg").textContent), null, { timeout: 15000 }).catch(() => {});

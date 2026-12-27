@@ -8,6 +8,7 @@
 // 4. Notifications were turned off: opening OSAP says alerts have stopped, and the watch's button says so too.
 // 5. Deleting a watch stops its copy on the server; when that fails the watch is kept and the reader is told.
 // 6. pushsubscriptionchange shows a notification asking the reader to open OSAP.
+// 7. A pushed alert is kept for My alerts only where the page set that up, and is listed there once.
 // Run from the repo root: node tests/push_device_smoke.mjs   (needs the playwright package and Chromium)
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
@@ -166,6 +167,19 @@ const sw = sctx.serviceWorkers()[0];
 if (sw) await sw.evaluate(() => { self.dispatchEvent(new ExtendableEvent("pushsubscriptionchange")); });
 let note = []; for (let i = 0; i < 20 && !note.length; i++) { note = await shown(); await new Promise((r) => setTimeout(r, 200)); }
 ok(note.some((n) => /Open OSAP to keep your alerts coming/.test(n.t)), "when the browser changes the sign-up, the device is told to open OSAP");
+
+// 7. what a push said is in My alerts when OSAP opens
+const kept = () => sp.evaluate(async () => (await caches.has("osap-alerts")) ? (await (await caches.open("osap-alerts")).keys()).length : -1);
+const push = async (t, u) => { await sp.evaluate(async () => (await (await navigator.serviceWorker.ready).getNotifications()).forEach((n) => n.close())); return deliver(JSON.stringify({ t, b: "Body of " + t, u })); };
+ok((await push("Alert one", "./?wopen=push-key-1#th/timeline")).some((n) => n.t === "Alert one") && (await kept()) === -1, "without the page's box (never set up, or saved work locked) the alert shows and nothing is kept");
+await sp.evaluate(() => caches.open("osap-alerts"));
+await push("Alert two", "./?wopen=push-key-2#th/timeline"); await push("Alert two again", "./?wopen=push-key-2#th/timeline");
+ok((await kept()) === 2, "with it, each alert is kept until OSAP opens");
+const mp = await sctx.newPage(); await mp.addInitScript(() => { localStorage.setItem("asap-push-topic", JSON.stringify("osap-abcdefghijklmnop12345678")); localStorage.setItem("osap-home", "map"); });
+await mp.goto(base + "#th", { waitUntil: "domcontentloaded" }); await mp.waitForFunction(() => window.OSAP_WATCH && window.OSAP_WATCH.unread() > 0, null, { timeout: 60000 });
+await mp.evaluate(() => window.OSAP_WATCH.open());
+ok((await mp.$$eval('#w-home [data-w-openhit="push-key-2"]', (b) => b.length)) === 1 && /Alert two[\s\S]*Sent to this device/.test(await mp.textContent("#w-home")) && (await kept()) === 0, "My alerts lists it once, and the kept copy is gone");
+await push("Alert three", "./"); await mp.waitForFunction(() => /Alert three/.test(document.querySelector("#w-home").textContent), null, { timeout: 10000 }).then(() => ok(true, "one that arrives while My alerts is open is added at once"), () => ok(false, "one that arrives while My alerts is open is added at once"));
 
 await browser.close(); await full.close(); server.close();
 console.log(fails ? fails + " FAILED" : "all passed");

@@ -725,6 +725,14 @@
   var GOMAP = '<button type="button" class="tdmap tdgomap" data-go="map" title="Go to the map for this country">' +
     '<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">' +
     '<path d="M9 4 3 6.5v13.5l6-2.5 6 2.5 6-2.5V4l-6 2.5z"/><path d="M9 4v13.5M15 6.5V20"/></svg><span>Go to map</span><span class="tdgoar" aria-hidden="true">&rarr;</span></button>';
+  /* My alerts (owner 2026-12-27: "There is no obvious place for me to check alerts" ... "And be able to set new ones"):
+     beside Go to map, with the number not read yet; opens the alerts window (index.html wOpen) over Today */
+  function alertsBtn() {
+    var A = window.OSAP_WATCH; if (!A || !A.unread) return "";
+    var n = A.unread();
+    return '<button type="button" class="tdmine" data-tdalerts title="Alerts that arrived, your saved alerts, and set a new one"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg><span>My alerts</span>' +
+      (n ? '<span class="tdminen">' + (n > 99 ? "99+" : n) + '<span class="tdvh"> new</span></span>' : "") + "</button>";
+  }
   var box = null, open = false, tick = 0, gofloat = null, floatRaf = 0;
   function floatSync() {
     floatRaf = 0; if (!gofloat) return;
@@ -772,13 +780,13 @@
       /* Nobody's reporting this (assets/osap-quiet.js): places two different instruments flagged while no headline names them */
       if (window.OSAP_QUIETQ) window.OSAP_QUIETQ.mount(box.querySelector("#td-quiet"), CC, countryName());
     }
-    var head = box.querySelector("#td-head"), hh = '<div class="tdtop"><img class="tdmark" src="assets/logo-cover.webp" alt="AXIOM OSAP" width="44" height="44"><div class="tdbrand"><b>Today</b><span class="tdsub">AXIOM OSAP · <span data-tzc="date">' + esc(when(Date.now())) + "</span></span></div>" + GOMAP +
+    var head = box.querySelector("#td-head"), hh = '<div class="tdtop"><img class="tdmark" src="assets/logo-cover.webp" alt="AXIOM OSAP" width="44" height="44"><div class="tdbrand"><b>Today</b><span class="tdsub">AXIOM OSAP · <span data-tzc="date">' + esc(when(Date.now())) + "</span></span></div>" + GOMAP + alertsBtn() +
       (C.length ? '<label class="tdcc"><span class="tdvh">Country</span><select id="td-cc" aria-label="Country">' + C.map(function (c) {
         return '<option value="' + esc(c.id) + '"' + (c.id === CC ? " selected" : "") + ">" + esc(c.name) + "</option>"; }).join("") + "</select></label>" + (MY() ? MY().pinHtml(CC) : "") : "") +
       (window.OSAP_LOC ? '<button type="button" class="tdloc" data-loc aria-pressed="' + window.OSAP_LOC.on() + '" title="' +
         (window.OSAP_LOC.on() ? "Using your location. Your position stays on this device." : "Start on your own country and see where you are on the map. Your position stays on this device.") + '">' +
         (window.OSAP_LOC.on() ? "My location" : "Use my location") + "</button>" : "") +
-      (window.OSAP_ARCHIVE ? '<button type="button" class="tdloc" data-go="@archive" title="Search every report since April 2013">Archive</button>' : "") + acctHtml() + setHtml() + "</div>" + (MY() ? MY().headHtml(CC) : "");
+      (window.OSAP_ARCHIVE ? '<button type="button" class="tdloc" data-go="@archive" title="Search every report since April 2013">Archive</button>' : "") + '<span class="tdme">' + acctHtml() + setHtml() + "</span></div>" + (MY() ? MY().headHtml(CC) : "");
     /* drawn again only when it changed: the gear's Settings panel stays tied to its button, and an open country list stays open */
     /* not while the country search is open over Today (assets/osap-cpick.js): a new drop-down would close it. Today now opens
        while the app is still loading, so the plan chip and the like can arrive a moment after someone taps the country */
@@ -871,7 +879,10 @@
     ".tdsort select{min-height:32px;font-size:12px;padding:3px 6px;max-width:100%}@media (pointer:coarse){.tdsort select{min-height:40px;font-size:14px}}" +
     ".tdvh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}" +
     ".tdloc[aria-pressed=true]{border-color:#1a73e8;color:#1a73e8}:root[data-map=grey] .tdloc[aria-pressed=true],:root[data-map=dark] .tdloc[aria-pressed=true]{border-color:#8ab4f8;color:#8ab4f8}.tdmap,.tdloc,.tdlink,.tdhome button,.tdplaces button{font:inherit;cursor:pointer;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:6px;min-height:40px;padding:6px 12px}" +
-    /* the account chip and the Settings gear, at the end of the header row */
+    /* the account chip and the Settings gear, at the end of the header row; when the row runs out they move down together */
+    ".tdme{display:inline-flex;align-items:center;gap:inherit;max-width:100%}@media (max-width:700px){.tdme{display:contents}}" +
+    /* a laptop-size window: a tighter row, so all of it fits beside My alerts */
+    "@media (min-width:701px) and (max-width:1430px){.tdtop{gap:6px}.tdbrand{min-width:196px}.tdtop .tdgomap{padding:8px 14px}.tdtop .tdmine{padding:6px 10px}.tdtop .tdloc,.tdtop .tdacct,.tdtop .tdset{padding-left:8px;padding-right:8px}}" +
     ".tdacct,.tdset{font:inherit;cursor:pointer;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:6px;min-height:40px;padding:4px 10px;display:inline-flex;align-items:center;gap:6px;max-width:100%;box-sizing:border-box}" +
     ".tdau{font-weight:600;max-width:14ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tdat{font-size:12px;color:var(--muted);border:1px solid var(--line);border-radius:9px;padding:0 7px;line-height:18px}" +
     /* white on #c2410c is 5.2:1 (the lock orange #e8590c is 3.6:1, too faint for small text) */
@@ -879,6 +890,8 @@
     ".tdset svg{flex:none}.tdset[aria-expanded=true]{border-color:var(--accent)}.tdacct:hover,.tdset:hover{border-color:var(--accent)}" +
     ".tdmap{background:var(--accent);border-color:var(--accent);color:var(--on-accent,var(--surface));font-weight:600}" +
     ".tdgomap{font:inherit;font-size:17px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:8px 20px;border:2px solid #0b57d0;border-radius:24px;background:#0b57d0;color:#fff;box-shadow:0 2px 10px rgba(11,87,208,.35);white-space:nowrap}" +
+    ".tdmine{font:inherit;font-size:15px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:44px;padding:6px 14px;border:2px solid #0b57d0;border-radius:24px;background:var(--surface,#fff);color:var(--ink);white-space:nowrap}.tdmine svg{flex:none}" +
+    ".tdminen{min-width:22px;box-sizing:border-box;padding:0 6px;border-radius:11px;background:#b3141a;color:#fff;font-size:12.5px;line-height:22px;text-align:center}" +
     ".tdwrap{padding-bottom:calc(84px + env(safe-area-inset-bottom))}" +
     "#td-gofloat{position:fixed;z-index:5001;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom));box-shadow:0 4px 18px rgba(0,0,0,.35)}#td-gofloat[hidden]{display:none}" +
     ".tdgomap:hover{background:#0842a0;border-color:#0842a0}.tdgomap:focus-visible{outline:3px solid #0b57d0;outline-offset:3px}.tdgomap svg{flex:none}.tdgoar{font-size:19px;line-height:1}" +
@@ -890,7 +903,7 @@
     "@media (max-width:560px){.tdtop{gap:8px;padding:6px 0;margin-bottom:10px}.tdmark{width:36px;height:36px}" +
     ".tdbrand{flex:1 1 calc(100% - 44px);flex-direction:row;flex-wrap:wrap;align-items:center;column-gap:8px}.tdbrand b{font-size:20px}.tdbrand .tdsub{order:2;flex-basis:100%}" +
     ".tdbrand .ohw{margin-top:0!important;margin-left:auto;align-self:center!important}" +
-    ".tdcc{flex:1 1 140px;min-width:0}.tdcc select{width:100%;max-width:none}.tdtop .tdloc,.tdtop .tdmap{flex:1 1 120px}.tdtop .tdgomap{flex:1 1 100%}" +
+    ".tdcc{flex:1 1 140px;min-width:0}.tdcc select{width:100%;max-width:none}.tdtop .tdloc,.tdtop .tdmap{flex:1 1 120px}.tdtop .tdgomap{flex:1 1 52%;padding:8px 12px}.tdtop .tdmine{flex:1 1 36%;padding:6px 10px}" +
     ".tdtop [data-go='@archive']{display:none}.tdtop .tdacct{flex:1 1 auto;min-width:0;justify-content:flex-start}.tdtop .tdacct .tdau{max-width:none;flex:0 1 auto;min-width:0}.tdtop .tdup{margin-left:auto}.tdtop .tdset{flex:0 0 auto}.tdtop:not(:has(.tdacct)) .tdset{flex:1 1 auto;justify-content:center}}" +
     /* the screen fills the window, news first: stories in the wide column with warnings, weather and quick facts in the rail
        beside them; one column on a phone, stories on top */
@@ -970,6 +983,7 @@
       b = t.closest("[data-kdall]"); if (b) { if (window.OSAP_KEYDATES) window.OSAP_KEYDATES.openAll(); return; }
       b = t.closest("[data-loc]"); if (b) { if (window.OSAP_LOC) window.OSAP_LOC.use(); return; }
       b = t.closest("[data-acct]"); if (b) { if (window.OSAP_TIER) window.OSAP_TIER.open(); return; }
+      b = t.closest("[data-tdalerts]"); if (b) { if (window.OSAP_WATCH && (!window.OSAP_TIER || !window.OSAP_TIER.tool || window.OSAP_TIER.tool("watch"))) window.OSAP_WATCH.open(); return; }
       b = t.closest("[data-tdset]"); if (b) { e.stopPropagation(); if (window.OSAP_TIDY) window.OSAP_TIDY.settings(b); return; }
       b = t.closest("[data-tdrefresh]"); if (b) { b.disabled = true; b.textContent = "Refreshing…"; window.OSAP_REFRESH(); return; }
       b = t.closest("[data-tdtool]"); if (b) { toolGo(b); return; }
@@ -991,6 +1005,7 @@
     document.addEventListener("keydown", function (e) { if (page && !page.hidden && e.key === "Escape" && !e.defaultPrevented && !document.querySelector("#thv,#ldv,#tierdlg:not([hidden])")) { e.preventDefault(); pageClose(); return; } if (open && e.key === "Escape" && !e.defaultPrevented && !(e.target && e.target.id === "nq-q") && !(window.OSAP_TIDY && window.OSAP_TIDY.isOpen()) && !document.querySelector("#wk:not([hidden]),#watchdlg:not([hidden]),#tierdlg:not([hidden])")) go("map"); });
     /* the plan is known a moment after Today opens, and changes after an upgrade: the chip follows it */
     window.addEventListener("osap-plan", function () { if (open) renderSoon(); });
+    window.addEventListener("osap-alerts", function () { if (open) renderSoon(); });
     var map = window.__asapMap;
     if (map && window.L) {
       var Ctl = L.Control.extend({ options: { position: "topright" }, onAdd: function () {

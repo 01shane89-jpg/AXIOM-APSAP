@@ -983,9 +983,24 @@ self.addEventListener("push", (e) => {
   const base = PUSH_BASES.find((b) => u.startsWith(b));
   u = base ? "./" + u.slice(base.length) : /^\.?\/?[?#]/.test(u) ? u : "./";
   const title = String(d.t || "OSAP alert").slice(0, 120);
-  e.waitUntil(self.registration.showNotification(title, { body: String(d.b || "").slice(0, 700), tag: d.g ? "osap-" + String(d.g).slice(0, 60) : undefined,
-    renotify: !!d.g, requireInteraction: !!d.f, icon: "assets/icons/icon-192.png", badge: "assets/icons/icon-192.png", data: { url: u } }));
+  const body = String(d.b || "").slice(0, 700);
+  e.waitUntil(Promise.all([keepAlert({ t: title, b: body, u, at: Date.now() }), self.registration.showNotification(title, { body, tag: d.g ? "osap-" + String(d.g).slice(0, 60) : undefined,
+    renotify: !!d.g, requireInteraction: !!d.f, icon: "assets/icons/icon-192.png", badge: "assets/icons/icon-192.png", data: { url: u } })]));
 });
+// What a push said is kept until OSAP opens, when My alerts takes it (index.html hitsDrain). Only where the page made the "osap-alerts"
+// cache: it does so once push is set up here, and locking saved work drops it (assets/osap-vault.js), so a locked device keeps nothing.
+// Never holds up or stops the notification.
+const ALERTS = "osap-alerts", ALERTS_MAX = 60;
+async function keepAlert(a) {
+  try {
+    if (!(await caches.has(ALERTS))) return;
+    const c = await caches.open(ALERTS);
+    await c.put(home("osap-alert/" + a.at + "-" + Math.random().toString(36).slice(2, 8)), new Response(JSON.stringify(a), { headers: { "content-type": "application/json" } }));
+    const ks = await c.keys();
+    await Promise.all(ks.slice(0, Math.max(0, ks.length - ALERTS_MAX)).map((k) => c.delete(k)));
+    (await self.clients.matchAll({ type: "window", includeUncontrolled: true })).forEach((w) => w.postMessage({ osapAlert: 1 }));
+  } catch (x) { /* storage full or blocked: the notification still shows */ }
+}
 // The browser replaced or ended this device's sign-up for notifications: alerts sent to the old one no longer arrive. Only the
 // signed-in page may change the watches on OSAP's server, so say it here; opening OSAP renews the sign-up (assets/osap-push.js).
 self.addEventListener("pushsubscriptionchange", (e) => {

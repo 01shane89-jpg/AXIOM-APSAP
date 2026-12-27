@@ -306,8 +306,26 @@
     if (PROOF === undefined) loadProof();
   }
 
+  /* My alerts, top: whether alerts reach this device with OSAP closed, a test alert, or the button that turns them on */
+  function phoneBox(note) {
+    var el = dlg(), b = el && el.querySelector("#w-phone"); if (!b) return;
+    var here = /iPhone|Android.*Mobile/.test(navigator.userAgent) ? "phone" : /iPad|Android/.test(navigator.userAgent) ? "tablet" : "computer";
+    var n = (LIST || []).filter(function (s) { return s.topic === topic() && !stale(s) && byId(s.id); }).length, st = prot() ? "prot" : webState();
+    var h = { prot: "<b>Alerts to this " + here + ": off.</b> Protected mode is on. Turn it off in Settings to use them.",
+      on: n ? "<b>Alerts to this " + here + ": on.</b> " + n + " of your alerts " + (n === 1 ? "is" : "are") + ' sent here, even with OSAP closed.<br><button type="button" class="refresh" data-push-test>Send a test alert</button>'
+        : "<b>Alerts to this " + here + ": nothing is sent yet.</b> " + (LIST_ERR ? esc(LIST_ERR) : LIM && !LIM.max ? esc(used()) : (window.OSAP_WATCH.list() || []).length ? "Press Push to phone on one of your alerts below." : "Set an alert first."),
+      off: "<b>Alerts to this " + here + ': off.</b> They come only while OSAP is open.<br><button type="button" class="refresh primary" data-push-web>Turn on alerts</button>',
+      denied: "<b>Alerts to this " + here + ": blocked.</b> Allow notifications for OSAP in this device's settings, then open OSAP again.",
+      ios: "<b>Alerts to this " + here + ": not yet.</b> In Safari tap Share, then Add to Home Screen, and open OSAP from that icon.",
+      none: "<b>Alerts to this " + here + ": not available.</b> This browser cannot take notifications from websites." }[st] + ' <span class="obs" id="push-test-out" role="status">' + esc(note || "") + "</span>";
+    if (b.getAttribute("data-h") !== h) { b.innerHTML = h; b.setAttribute("data-h", h); }
+  }
+  /* the answer to a press: on the watch's own panel, or in My alerts' box when no watch is open */
+  function say(id, msg) { if (id) panel(id, msg); else { decorate(); phoneBox(msg); } }
+
   function decorate() {
     var el = dlg(); if (!el || el.hidden || !window.OSAP_WATCH) return;
+    phoneBox();
     Array.prototype.forEach.call(el.querySelectorAll(".wrow"), function (row) {
       var del = row.querySelector("[data-w-del]"), box = row.querySelector(".wbtns");
       if (!del || !box) return;
@@ -321,7 +339,7 @@
   function hook() {
     var el = dlg();
     if (!el) { setTimeout(hook, 1000); return; }
-    new MutationObserver(function () { if (el.querySelector(".wrow") && !el.querySelector(".pushbox")) { decorate(); webSub(false).then(function () { loadList(decorate); }); } }).observe(el, { childList: true });
+    new MutationObserver(function () { if (el.querySelector("#w-phone") && !el.querySelector(".pushbox")) { decorate(); webSub(false).then(function () { phoneBox(); loadList(decorate); }); } }).observe(el, { childList: true });
     el.addEventListener("click", function (e) {
       var t = e.target.closest && e.target.closest("[data-push-web],[data-push-ntfy],[data-push-flash],[data-push-brief],[data-push-open],[data-push-back],[data-push-close],[data-push-copy],[data-push-test],[data-push-send],[data-push-stop]");
       if (!t) return;
@@ -351,9 +369,10 @@
         var wo = el.querySelector("#push-web-out"); if (wo) wo.textContent = "Asking…";
         webSub(true).then(function (sub) {
           var ww = byId(id);
-          if (!sub) { panel(id, Notification.permission === "denied" ? "Notifications were not allowed." : "This device could not sign up for notifications just now."); return; }
-          if (ww && onServer(id)) return call("POST", payload(ww)).then(function (o) { took(o); panel(id, "Notifications on. This watch now sends to this device."); }, function (er) { panel(id, er.message); });
-          panel(id, "Notifications on. Now send the watch to OSAP.");
+          if (!sub) { say(id, Notification.permission === "denied" ? "Notifications were not allowed." : "This device could not sign up for notifications just now."); return; }
+          if (ww && onServer(id)) return call("POST", payload(ww)).then(function (o) { took(o); say(id, "Notifications on. This watch now sends to this device."); }, function (er) { say(id, er.message); });
+          if (id) { panel(id, "Notifications on. Now send the watch to OSAP."); return; }
+          return resend().then(function () { say(null, "Notifications are allowed on this device."); });
         });
         return;
       }
@@ -373,9 +392,9 @@
           if (o.ok) { if (wout) wout.textContent = "Sent. It should appear within a few seconds. If it does not, check this device's notification settings and any Focus or Do Not Disturb mode."; return; }
           if (!o.gone) { if (wout) wout.textContent = "The notification service did not take it just now. Try again in a minute."; return; }
           return renew().then(function () {
-            if (!WEB) { panel(id, "This device's sign-up for alerts had expired and could not be renewed. Allow notifications again."); return; }
+            if (!WEB) { say(id, "This device's sign-up for alerts had expired and could not be renewed. Allow notifications again."); return; }
             (LIST || []).forEach(function (s) { if (s.topic === topic()) s.gone = true; });
-            return resend().then(function () { panel(id, "This device's sign-up for alerts had expired. OSAP renewed it. Send the test again in a few seconds."); });
+            return resend().then(function () { say(id, "This device's sign-up for alerts had expired. OSAP renewed it. Send the test again in a few seconds."); });
           });
         }).catch(function (er) { if (wout) wout.textContent = er.message; });
         return;
