@@ -28,6 +28,7 @@ const MAN = { asof: new Date().toISOString().slice(0, 16).replace("T", " ") + "Z
 let open; const gate = new Promise((r) => (open = r));   // the older days wait until the test lets them through
 const server = createServer(async (req, res) => {
   const path = normalize(decodeURIComponent(new URL(req.url, "http://x").pathname)).replace(/^([/\\])+/, "") || "index.html";
+  if (/^data\/history\//.test(path)) { res.writeHead(404); return res.end(); }   // the country's own real headlines are searched too (tests/news_own_smoke.mjs)
   const js = (t) => { res.writeHead(200, { "Content-Type": "text/javascript" }); res.end(t); };
   if (path === "data/live/news-index.js") return js("window.OSAP_NEWSIX=" + JSON.stringify(MAN) + ";");
   const m = path.match(/^data\/live\/news-index\/(\d{4}-\d{2}-\d{2})\.js$/);

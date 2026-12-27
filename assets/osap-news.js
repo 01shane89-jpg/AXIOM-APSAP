@@ -13,6 +13,10 @@
      three or more words and fewer than THIN headlines filed here, headlines with all but one of the words are listed under
      their own heading, each naming the word it lacks, and never counted as matches. Those
      lacking the word most of them lack come first: that word is what hid the story. The open country's own name counts as present in a headline filed under it.
+   - The open country first (2026-12-28): the page already loads that country's own newest headlines after it opens
+     (data/history/<cc>.js, window.ASAP_HIST; 800 to 4,000 of them, 0.1 to 0.5 MB on the wire, against 3 to 6 MB for one day of
+     every country). They are searched at once, so the country answers before the day files arrive; the same headline in a day
+     file then replaces its copy, with its other countries and data sets. The line above the results says how far back they go.
    - Data sets: saved keyword filters from tools/topics.json; pick one to see its latest headlines, or combine with words.
    - Little or nothing here (owner 2026-12-03, a user searched a topic outside their countries and saw nothing): when fewer
      than THIN headlines are filed under this country, the same words are searched in every other country at once and shown
@@ -111,7 +115,32 @@
     s.onload = function () { s.remove(); ok(); }; s.onerror = function () { s.remove(); bad(); };
     document.head.appendChild(s);
   }
+  /* the open country's own headlines, from the page's memory: read once, whenever they arrive (they load after the page) */
+  var OWN = { cc: "", by: {}, from: "", tries: 0, t: 0 };
+  function seed() {
+    if (!S.cc || S.cc === "ww" || OWN.cc === S.cc) return;
+    var LK = window.OSAP_LOCK, h = (window.ASAP_HIST || {})[S.cc]; if (LK && LK.hidden(S.cc)) return;
+    if (!h) { if (!OWN.t && OWN.tries++ < 60) OWN.t = setTimeout(function () { OWN.t = 0; seed(); if (OWN.cc === S.cc) draw(); }, 1000); return; }
+    OWN.cc = S.cc;
+    var have = {}, top = ymd(Date.now() + 864e5) + "T99"; S.rows.forEach(function (x) { have[x.r[5]] = 1; });
+    (h.news || []).forEach(function (i) {
+      if (!i || !i.link || !i.date || i.date > top || have[i.link] || !(i.title || i.title_en)) return;
+      have[i.link] = 1;
+      /* the row tools/news_index.mjs writes for it; its data sets come with the day file */
+      var en = i.title_en || i.title, orig = i.title && i.title !== en ? i.title : "";
+      var r = [S.cc, i.date, en, orig, i.outlet || "", i.link, "", (i.via === "search" ? "s" : "") + (i.nc ? "n" : "") + (i.state ? "g" : "") + (i.mt && i.mt !== "untranslated" ? "m" : ""), "", ""];
+      var x = { r: r, ccs: [S.cc], f: fold(en + " \n " + orig + " \n " + r[4]), tp: [] };
+      OWN.by[i.link] = x; S.rows.push(x);
+      if (!OWN.from || i.date < OWN.from) OWN.from = i.date;
+    });
+  }
+  /* "19 Dec" when the country's own headlines go back further than the days read, else "" */
+  function ownSince() {
+    var last = S.loaded ? S.days[S.loaded - 1].d : "9";
+    return OWN.cc === S.cc && OWN.from && OWN.from.slice(0, 10) < last ? +OWN.from.slice(8, 10) + " " + "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" ")[+OWN.from.slice(5, 7) - 1] : "";
+  }
   function ensure() {
+    seed();
     if (S.busy) return;
     if (!S.man) {
       S.busy = true; S.err = ""; draw();
@@ -136,7 +165,8 @@
       rows.forEach(function (r) {
         var cs = String(r[0] || "").split(",").filter(Boolean), ok = cs.filter(function (c) { return !hid(c); });
         if (cs.length && !ok.length) return;
-        S.rows.push({ r: r, ccs: ok, f: fold(r[2] + " \n " + r[3] + " \n " + r[4]), tp: String(r[8] || "").split(",") });
+        var x = { r: r, ccs: ok, f: fold(r[2] + " \n " + r[3] + " \n " + r[4]), tp: String(r[8] || "").split(",") }, o = OWN.by[r[5]];
+        if (o) { o.r = r; o.ccs = ok; o.f = x.f; o.tp = x.tp; o.k = o.ms = null; delete OWN.by[r[5]]; } else S.rows.push(x);
       });
       S.loaded++; S.busy = false; draw(); ensure();
     });
@@ -167,7 +197,7 @@
   function near() {
     var terms = parse(S.q), pos = terms.filter(function (t) { return !t.not; }), neg = terms.filter(function (t) { return t.not; });
     if (pos.length < 3) return [];
-    var key = [S.q, W(), S.cc, S.topic, S.loaded].join("\u0001"); if (N.key === key) return N.list;
+    var key = [S.q, W(), S.cc, S.topic, S.loaded, S.rows.length].join("\u0001"); if (N.key === key) return N.list;
     var own = fold(S.name).trim(), lack = pos.map(function () { return 0; }), seen = {}, out = [];
     pos.forEach(function (t) { t.own = S.cc !== "ww" && fold(t.t).trim() === own; });
     S.rows.forEach(function (x) {
@@ -489,8 +519,9 @@
     var rd = reading(), soFar = rd ? " so far" : "", dn = done + (done === 1 ? " day" : " days");
     var C = Rd.length < THIN && S.man ? folded(near().filter(ok)) : [];
     drawBar(R0.concat(E0 || []), R.length + (wide ? wide.length : 0));
+    var own = S.topic ? "" : ownSince();   /* data sets are known only from the day files */
     var status = S.busy && !S.man ? "Opening the news index…" :
-      (S.man ? "Searched " + done + " of " + total + " days" + (S.busy ? " (reading the next day…)" : "") + " · " + S.rows.length.toLocaleString() + " headlines" : "");
+      (S.man ? "Searched " + done + " of " + total + " days" + (S.busy ? " (reading the next day…)" : "") + " · " + S.rows.length.toLocaleString() + " headlines" + (own ? " · " + S.name + " back to " + own : "") : "");
     /* little or nothing filed under this country: the same search in every other country, shown below it */
     var none = !Rd.length && !(wide0 && wide0.length), allDone = S.man && done >= total && !rd;
     var gone = !none && !R.length && !(wide && wide.length);
@@ -509,7 +540,7 @@
     left -= Math.min(left, R.length);
     if (wide && wide.length) {
       h += '<section class="nqwide" aria-label="From other countries"><p class="nqwh"><b>' + (rd ? "Still searching " + esc(S.name) + "." : Rd.length ? "Only " + Rd.length + " filed under " + esc(S.name) + "." :
-        "Nothing filed under " + esc(S.name) + " in the last " + dn + " searched.") + "</b> Here is what OSAP holds from other countries" + soFar + ": " +
+        "Nothing filed under " + esc(S.name) + (own ? " since " + own + "." : " in the last " + dn + " searched.")) + "</b> Here is what OSAP holds from other countries" + soFar + ": " +
         wide.length.toLocaleString() + " " + (wide.length === 1 ? "headline" : "headlines") + (nf ? " with these filters" : "") + ".</p>" + ccList(wide) + "</section>";
       wide.slice(0, left).forEach(function (x) { h += row(x, true); });
     }
