@@ -124,8 +124,8 @@ t("a radioactive bomb made into a nuclear one is rejected", () => {
 // 2026-11-19, Russian aircraft near Japan, Korea and Taiwan: real output from the stored index
 t("an intrusion turned into an attack, and an intercept into a rescue, are rejected", () => {
   assert.match(mtSuspect("APEC前夕俄軍機侵擾日韓台 國防部譴責批威脅區域穩定", "Russian military aircraft attacked Japan and Korea on the eve of APEC", now, "zh"), /intrusion/);
-  assert.match(termMissing("風強浪大仍闖金門！中國海警4船編隊侵擾 海巡2小時全數驅離", "Four Chinese police boats attacked, two hours of patrols and all were driven out"), /intrusion|Coast Guard/);
-  assert.match(termMissing("風強浪大仍闖金門！中國海警4船編隊侵擾 海巡2小時全數驅離", "Four Chinese police boats attacked; the Coast Guard drove all of them out in two hours"), /intrusion/);
+  assert.match(termMissing("風強浪大仍闖金門！中國海警4船編隊侵擾 海巡2小時全數驅離", "Four Chinese police boats attacked, two hours of patrols and all were driven out"), /intrusion|Coast Guard|Kinmen/);
+  assert.match(termMissing("風強浪大仍闖金門！中國海警4船編隊侵擾 海巡2小時全數驅離", "Four Chinese police boats attacked off Kinmen; the Coast Guard drove all of them out in two hours"), /intrusion/);
   assert.match(termMissing("リトアニアでドローン侵入、警報発令", "NATO aircraft take off from Lithuania after drone attack"), /intrusion/);
   assert.equal(termMissing("APEC前夕俄軍機侵擾日韓台", "Russian military aircraft harass Japan, South Korea and Taiwan on the eve of APEC"), "");
   assert.equal(termMissing("共機侵擾後發射飛彈", "Chinese aircraft intrude, then fire missiles in an attack drill"), "", "the original names an attack word");
@@ -302,6 +302,19 @@ t("Zhmerynka is not Zhytomyr (Ukraine SITREP, 26 Dec 2026)", () => {
   assert.equal(termMissing(uk, "Russian troops hit the center of Zhmerynka"), "");
   assert.match(protectTerms("удари по Жмеринці та Слов’янську"), /Zhmerynka/);
   assert.equal(termMissing("Удар по Житомиру", "Strike on Zhytomyr"), "");
+});
+t("Kinmen is not the Golden Gate (Taiwan's Coast Guard, 27 Dec 2026)", () => {
+  const cga = "連假前夕中國海警編隊侵擾金門 海巡併航驅離強勢守護國家主權";
+  assert.match(mtSuspect(cga, "On the eve of holidays, China Coast Guard forces invaded Golden Gate Bridge and forced out a powerful defender of national sovereignty.", now, "zh"), /Kinmen/);
+  assert.match(termMissing("金門衛生局長拿大陸醫師執照 陸委會：依法不予採認", "The Health Director of Golden Gate granted the Mainland doctors' license. Mainland Affairs Council: Legally not recognizable."), /Kinmen/);
+  assert.equal(termMissing(cga, "China Coast Guard formation harasses Kinmen on the eve of the holiday; Taiwan's Coast Guard shadows it and drives it away"), "");
+  assert.equal(termMissing("金门海域", "Waters off Quemoy"), "");
+  assert.match(prepareForModel(cga, "zh"), /侵擾 Kinmen /);
+  // the real Golden Gate, and Hong Kong's Gammon Construction, are left alone
+  for (const [o, e] of [["舊金山金門大橋關閉", "San Francisco's Golden Gate Bridge closed"], ["金門公園槍擊 舊金山警方調查", "Shooting in Golden Gate Park, San Francisco police investigate"],
+    ["灣區金門一帶濃霧 加州發警報", "Fog around the Golden Gate, California issues alert"], ["金門建築中標", "Gammon Construction wins tender"]]) {
+    assert.equal(termMissing(o, e), ""); assert.doesNotMatch(protectTerms(o), /Kinmen/);
+  }
 });
 
 console.log(ok + " passed");
