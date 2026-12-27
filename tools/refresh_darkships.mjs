@@ -150,7 +150,7 @@ for (const b of BOXES) {
 const land = landMask(readJson(new URL("./darkships_landmask.json", import.meta.url).pathname)); // landmask-v1; null = learned sea map only
 const allFeats = mergeFeatures([...Object.values(areaFeats), ...toSweep.flatMap((x) => x[2])]);
 const ctx = sweepContext(state, allFeats, now, land);
-// radar ships (s1ships-v1, tools/s1_snap.mjs): keep the Fintraffic reports heard around each expected Sentinel-1 pass over an
+// radar ships (s1ships-v2, tools/s1_snap.mjs): keep the Fintraffic reports heard around each expected Sentinel-1 pass over an
 // AIS-covered radar area, for tools/refresh_s1ships.mjs; a failure here never stops the sweep (logged as a count, no data)
 let s1 = null;
 try { s1 = await s1Snap(state, allFeats, now, [...ctx.gcover], fetch, owHeaders()); } catch (e) { s1 = { error: String(e.message || e).slice(0, 80) }; }

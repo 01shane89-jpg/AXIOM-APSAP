@@ -13,7 +13,7 @@
 //          before the silence to 24 h after it ended = "agree" (the same identity also did something odd); none = "clear".
 //   sat    tip and cue (tipcue-v1, live-tipcue/state.json): a usable Sentinel-2 / Landsat / Sentinel-1 pass over the likely area
 //          while it was dark = "to_read" (an image to look at, not an answer); passes but none usable, or none = "clear".
-//   radar  radar ships (s1ships-v1, live-s1ships/s1ships.json, ships only): a radar ship with no AIS match ("dark_candidate")
+//   radar  radar ships (s1ships-v2, live-s1ships/s1ships.json, ships only): a radar ship with no AIS match ("dark_candidate")
 //          within RADAR_NM of the likely area during the silence = "agree"; a pass there with none = "clear".
 //   key    answer key (answerkey-v1, live-answerkey/answerkey.json): the vessel or aircraft is on the key of source claims =
 //          "agree" (a source claim, not a fact); not on it = "clear".

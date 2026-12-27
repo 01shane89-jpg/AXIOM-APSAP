@@ -2,7 +2,8 @@
 // at 20 m with ships on it, plus one stand-in AIS report per ship placed at the ship's radar position (no real AIS data).
 // usage: node tools/make_s1_ships_planted.mjs <scene id> <lat> <lon> [prior.json]   (network: Planetary Computer; the scene must
 // cover lat, lon). prior.json: [{ pts: [[lat, lon]...] }...], the targets of earlier passes of the same place (for the fixed check:
-// wind turbines and other fixed things on the piece must come out fixed, as in the live job).
+// wind turbines, islets and other fixed things on the piece must come out fixed, as in the live job). Without it the script finds
+// them itself on the PRIORS passes before the scene. Run it again when the ship rules change.
 import fs from "node:fs";
 import zlib from "node:zlib";
 import { search, readBox, toUtm, fromUtm } from "./s1_scenes.mjs";
@@ -29,7 +30,12 @@ const X0 = r0.x0 + x0 * r0.px, Y0 = r0.y0 - y0 * r0.px;
 const r = { data, w: SIZE, h: SIZE, px: r0.px, toLatLon: (c, rr) => fromUtm(scene.epsg, X0 + (c + 0.5) * r0.px, Y0 - (rr + 0.5) * r0.px) };
 const c1x = fromUtm(scene.epsg, X0, Y0 - SIZE * r0.px), c2x = fromUtm(scene.epsg, X0 + SIZE * r0.px, Y0);
 const inPiece = (p) => p[0] >= c1x[0] && p[0] <= c2x[0] && p[1] >= c1x[1] && p[1] <= c2x[1];
-const prior = priorFile ? JSON.parse(fs.readFileSync(priorFile, "utf8")).map((x) => x.pts.filter(inPiece)) : [];
+const priors = async () => {
+  const bb = [c1[1], c1[0], c2[1], c2[0]], ss = (await search(fetch, bb, new Date(t0 - 30 * 864e5).toISOString(), new Date(t0 - 36e5).toISOString())).slice(0, +(process.env.PRIORS || 20));
+  const got = await Promise.all(ss.map((s) => readBox(fetch, s, "vh", bb, 1).then((x) => ({ pts: detect(x, OPTS).targets.map((g) => [g.lat, g.lon]) }), () => null)));
+  return got.filter(Boolean);
+};
+const prior = (priorFile ? JSON.parse(fs.readFileSync(priorFile, "utf8")) : await priors()).map((x) => x.pts.filter(inPiece));
 const ships = markFixed(detect(r, OPTS).targets, prior).filter((g) => !g.fixed && g.px >= 6);
 if (ships.length < 3) throw new Error("need at least three ships on the piece (AIS completeness pool), found " + ships.length);
 const t = Date.parse(scene.start) + 12e3;
