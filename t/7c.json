@@ -1,0 +1,1 @@
+{"schema":"osap-air-tracks/2","built":"2026-12-27T02:00:11.001Z","keep_s":72000,"f":["t","lat","lon","alt","gnd"],"df":["ident","name","nm","t"],"tr":{"7c8069":[[1798336650,44.974,25.491,38000,0]],"7c492a":[[1798336720,33.938,-118.419,null,1]]},"dep":{"7c492a":["KLAX","Los Angeles International Airport",0.6,1798336720]}}

@@ -1,0 +1,1 @@
+{"schema":"osap-air-tracks/2","built":"2026-12-27T02:00:11.001Z","keep_s":72000,"f":["t","lat","lon","alt","gnd"],"df":["ident","name","nm","t"],"tr":{"7b1006":[[1798336560,22.3,113.917,null,1]]},"dep":{"7b1006":["VHHH","Hong Kong International Airport",0.7,1798336560]}}
