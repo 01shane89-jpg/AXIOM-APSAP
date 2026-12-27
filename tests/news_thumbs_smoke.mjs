@@ -103,6 +103,12 @@ await p.waitForFunction(() => [...document.querySelectorAll(".tdpic img")].filte
 await p.waitForTimeout(200);
 const broken = await p.evaluate(() => [...document.querySelectorAll(".tdpic img")].filter((im) => /broken\.test/.test(decodeURIComponent(im.src))).map((im) => { const m = im.parentNode.querySelector("svg.tdlocm"); return { vis: getComputedStyle(im).visibility, w: Math.round(im.parentNode.getBoundingClientRect().width), lead: !!im.closest(".tdlead"), map: !!m && getComputedStyle(m).display !== "none" && m.getBoundingClientRect().width > 0 }; }));
 ok(broken.every((b) => b.vis === "hidden" && (b.lead || b.w === 96) && b.map), `a picture that fails shows the locator map in its place (${broken.length} on screen)`);
+// only the headline sits beside the picture on a phone: the tool buttons start at the card's left edge, under it, not in a narrow
+// column beside an empty one (owner 2026-12-27: "lots of empty space on the left")
+const lay = await p.evaluate(() => [...document.querySelectorAll(".tdnews .tdst:not(.tdlead)")].filter((a) => a.querySelector(".tdacts")).map((a) => {
+  const r = (q) => a.querySelector(q).getBoundingClientRect(), pic = r(".tdpic"), hd = r(".tdsth"), t = r(".tdacts");
+  return { left: Math.round(t.left - a.getBoundingClientRect().left), beside: hd.left >= pic.right && hd.top < pic.bottom, under: t.top >= pic.bottom }; }));
+ok(lay.length >= 1 && lay.every((x) => x.beside && x.under && x.left <= 1), `the headline is beside the picture and the tools use the full width under it (${lay.length} stories, ${lay[0] ? lay[0].left : "?"} px in)`);
 ok(g.sx <= 1, `nothing scrolls sideways on a phone (${g.sx} px)`);
 // news first (owner 2026-12-19): the Top stories card starts on the first screen when Today opens at the top
 const topAt = await p.evaluate(() => { const t = document.getElementById("today"); t.scrollTop = 0; return Math.round(t.querySelector(".tdnews").getBoundingClientRect().top); });
