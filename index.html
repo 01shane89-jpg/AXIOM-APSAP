@@ -10248,7 +10248,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
         return '<button type="button" class="tlrow' + (h.read ? "" : " new") + '" data-w-openhit="' + esc(h.k) + '" data-w-cc="' + esc(h.cc) + '"><span class="tlt">' + esc(when) + (h.read ? "" : ' <b class="newtag">NEW</b>') + "</span>" +
           '<span class="tln">' + esc(h.t) + "</span>" +
           '<span class="tlm">' + chip("rule", h.wn + " · " + cn) + chip("sev" + (h.sev || 1), ["", "Low", "Medium", "High"][h.sev || 1]) + (h.grp ? chip("evauto", h.grp + " reports, grouped") : chip("t-x", h.st || "")) + '<span class="tls">' + esc(h.src) + "</span></span></button>";
-      })) + '</div><p><button type="button" class="refresh" data-w-read>Mark all read</button> <button type="button" class="refresh" data-w-clear>Clear the list</button></p>' : WATCHES.length ? wNoHits() : '<p class="obs">Nothing yet. What your alerts find is listed here.</p>') +
+      })) + '</div><p><button type="button" class="refresh" data-w-read>Mark all read</button> <button type="button" class="refresh" data-w-clear>Clear the list</button></p>' : wNoHits()) +
       "<h3>Your alerts</h3>" + (WATCHES.length ? '<div class="wlist">' + WATCHES.map(function (w) {
         var cn = (CBY[w.cc] || {}).name || w.cc, nNew = hitsLoad().filter(function (h) { return h.w === w.id && !h.read; }).length;
         return '<div class="wrow"><div><b>' + esc(w.name) + "</b>" + (w.on === false ? ' <span class="chip">paused</span>' : "") + (nNew ? ' <span class="abadge new">' + nNew + " new</span>" : "") +
@@ -10257,7 +10257,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
           '<div class="wbtns">' + (w.area ? '<button type="button" class="refresh" data-w-show="' + esc(w.id) + '">Show</button>' : "") +
           '<button type="button" class="refresh" data-w-pause="' + esc(w.id) + '">' + (w.on === false ? "Resume" : "Pause") + "</button>" +
           '<button type="button" class="refresh" data-w-del="' + esc(w.id) + '">Delete</button></div></div>';
-      }).join("") + "</div>" : '<p class="obs" data-w-none>None saved yet. ' + (first ? "Set your first one below." : "Tap Set a new alert.") + "</p>") +
+      }).join("") + "</div>" : '<p class="obs" data-w-none>You have not saved an alert yet. ' + (first ? "Set your first one below." : "Tap Set a new alert.") + "</p>") +
       '<details class="wlimits"><summary>When OSAP can tell you</summary>' + '<div class="wnotif"><b>System notifications:</b> ' + esc(ns[1]) + (ns[0] === "ask" ? ' <button type="button" class="refresh primary" data-w-perm>Turn on</button>' : "") + "</div>" + '<ul>' +
         "<li>OSAP checks every alert when it opens and every 15 minutes while it stays open, including in a background browser tab on a computer.</li>" +
         "<li>Android and computers: notifications appear while OSAP is open, even in the background. Once it is closed, nothing checks until you open it again.</li>" +
