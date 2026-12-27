@@ -1,8 +1,8 @@
-// Radar ships (tools/s1_ships.mjs, rules s1ships-v1), its planted case (tools/s1_ships_planted.mjs) and the AIS snapshots the
+// Radar ships (tools/s1_ships.mjs, rules s1ships-v2), its planted case (tools/s1_ships_planted.mjs) and the AIS snapshots the
 // ships-gone-quiet job keeps for it (tools/s1_snap.mjs). Offline. Run from the repo root: node tests/s1_ships.test.mjs
 import { readFileSync } from "node:fs";
 import * as S from "../tools/s1_ships.mjs";
-import { toUtm, fromUtm } from "../tools/s1_scenes.mjs";
+import { toUtm, fromUtm, parseCal, lutAt, tieGrid, tieToUtm, utmToTie, utmOf } from "../tools/s1_scenes.mjs";
 import { readPlanted, runPlanted, PLANTED } from "../tools/s1_ships_planted.mjs";
 import { s1Snap, s1SnapNow } from "../tools/s1_snap.mjs";
 import { lockedLive } from "../tools/locked.mjs";
@@ -59,6 +59,31 @@ ok(dd.length === 2 && dd[0].px === 40, "a ship found twice on a tile edge is kep
 // moving reports: forward and back along the course
 const f = { la: 60, lo: 25, t, sog: 10, cog: 0 };
 ok(S.moveTo(f, t + 36e5)[0] > 60.16 && S.moveTo(f, t - 36e5)[0] < 59.84, "a report is moved forward in time along its course and back against it");
+
+// seamask-v2: a ship big enough to fill whole 200 m blocks is found, not taken for land (s1ships-v1 cut it out)
+{
+  const big = picture([]);
+  for (let y = 200; y < 219; y++) for (let x = 230; x < 240; x++) big.data[y * big.w + x] = 2;
+  const found = (o) => S.detect(big, { mask: S.seaMask(big, { minBlocks: 50, ...o }) }).targets;
+  ok(found({}).length === 1 && found({ isle: 0 }).length === 0, "a ship 380 m by 200 m is one target; with the old mask it was cut out as land");
+  ok(found({ extraLand: (la, lo) => { const [c, q] = big.toPixel(la, lo); return c >= 225 && c < 245 && q >= 195 && q < 225; } }).length === 0, "the same bright patch on map land is still land");
+  for (let y = 100; y < 160; y++) for (let x = 230; x < 290; x++) big.data[y * big.w + x] = 2;
+  ok(found({}).length === 1, "a bright patch larger than ISLE_BLOCKS stays land");
+}
+
+// GRD pictures: calibration table and placing on the map
+{
+  const vec = (l, k) => `<calibrationVector><line>${l}</line><pixel count="3">0 40 80</pixel><sigmaNought count="3">${k} ${k + 40} ${k + 80}</sigmaNought><gamma count="3">${k * 2} ${k * 2 + 40} ${k * 2 + 80}</gamma></calibrationVector>`;
+  const cal = parseCal("<x>" + vec(0, 100) + vec(100, 200) + "</x>");
+  ok(cal.length === 2 && lutAt(cal, 0, 20) === 220 && lutAt(cal, 50, 0) === 300 && lutAt(cal, 500, 999) === 480, "calibration table: read, interpolated along and across, held at its ends");
+  const ties = [];
+  for (let l = 0; l <= 16000; l += 2000) for (let p = 0; p <= 25000; p += 1250) ties.push(p, l, 0, 24 + p * 1.7e-4 + l * 3e-5 + p * p * 1e-11, 60.4 - l * 8.8e-5 + p * 1.5e-5, 0);
+  const g = tieGrid(ties, utmOf([24, 59, 27, 61])), q = tieToUtm(g, 7321.5, 9876.5), back = utmToTie(g, q[0], q[1]);
+  ok(utmOf([24, 59, 27, 61]) === 32635 && Math.abs(back[0] - 7321.5) < 0.05 && Math.abs(back[1] - 9876.5) < 0.05, "picture to map and back lands on the same pixel");
+  const w = toUtm(32635, 60.4 - 9876.5 * 8.8e-5 + 7321.5 * 1.5e-5, 24 + 7321.5 * 1.7e-4 + 9876.5 * 3e-5 + 7321.5 ** 2 * 1e-11);
+  ok(Math.hypot(w[0] - q[0], w[1] - q[1]) < 2, "between tie points the place is right to 2 m");
+}
+ok(S.AOIS.every((a) => Number.isFinite(a[4]) && Math.abs(a[4]) < 110), "every area has its sea height (places GRD pictures)");
 
 // map land grid (s1land-v1): dark desert next to Hormuz is land, open strait is sea; a land block is never sea
 const L = S.landGrid(JSON.parse(readFileSync("tools/s1_land.json", "utf8")));

@@ -1,7 +1,7 @@
 name: Refresh radar ships (Sentinel-1)
 
-# Radar ships (tools/refresh_s1ships.mjs, rules s1ships-v1 in tools/s1_ships.mjs): every 3 hours, new Sentinel-1 IW passes over
-# the areas in AOIS are listed on the Microsoft Planetary Computer (sentinel-1-rtc, free, anonymous token, no key), each area is
+# Radar ships (tools/refresh_s1ships.mjs, rules s1ships-v2 in tools/s1_ships.mjs): every hour, new Sentinel-1 IW passes over
+# the areas in AOIS are listed on the Microsoft Planetary Computer (sentinel-1-grd, or sentinel-1-rtc where that is missing; free, anonymous token, no key), each area is
 # read at 20 m and the radar ships are found. Where an AIS source listens (Gulf of Finland: Fintraffic), each ship is checked
 # against the reports the ships-gone-quiet job kept around the pass (tools/s1_snap.mjs, in its sealed state.json on live-ais);
 # elsewhere ships are "radar only, AIS not checked". s1ships.json (the page's file) and s1state.json (passes read, each tile's
@@ -12,7 +12,7 @@ name: Refresh radar ships (Sentinel-1)
 # candidate; when it does not, the run still publishes and then fails.
 on:
   schedule:
-    - cron: "41 */3 * * *"
+    - cron: "41 * * * *"
   workflow_dispatch:
 
 permissions:
@@ -30,7 +30,7 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
-          node-version: 20
+          node-version: 22 # 22.15 or later: the pictures are zstd-compressed
       - name: Read and publish
         env:
           # main publishes to live-s1ships, the page's source; a test run on any other branch publishes to live-s1ships-test
