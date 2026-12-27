@@ -88,6 +88,11 @@ const KEEP = [
   // "Sea, Land and Air Forces", "the Australian Navy" or "the Chinese Navy" (96 of 150). Each changes the event or who acts.
   [/九合一/g, "nine-in-one local", /nine[- ]in[- ]one|9[- ]in[- ]1|local elections?|municipal elections?/i, "nine-in-one local elections (九合一)"],
   [/海巡(?:署)?/g, "Coast Guard", /^(?![\s\S]*\b(?:Navy|naval)\b)[\s\S]*(?:coast ?guard|\bCGA\b|\b(?:marine|maritime|sea|coastal) (?:patrol|guard|police)\b)/i, "Taiwan's Coast Guard (海巡)"],
+  // 2026-12-27, Taiwan's Coast Guard (owner's screenshot): 中國海警編隊侵擾金門 (China's coast guard harasses Kinmen, Taiwan's islands off
+  // Xiamen) came out as "China Coast Guard forces invaded Golden Gate Bridge", and Kinmen's health director as "of Golden Gate". 金門 is
+  // also San Francisco's Golden Gate: the bridge (Kinmen has a 金門大橋 too), the strait and the park are left alone, and so is any line
+  // naming San Francisco or California, and Hong Kong's Gammon Construction (金門建築).
+  [/(?<!(?:舊金山|旧金山|三藩市|加州|サンフランシスコ)[\s\S]*)金[門门](?!大[橋桥]|海峽|海峡|公園|公园|建築|建筑)(?![\s\S]*(?:舊金山|旧金山|三藩市|加州|サンフランシスコ))/g, "Kinmen", /\b(?:Kinmen|Quemoy|Jinmen|Chinmen)/i, "Kinmen (金門)"],
   // 2026-12-02, Matichon (Deep South): ยิง 4 อส.ดับ (4 defence volunteers shot dead) came out as "four policemen"; every stored
   // อส. line had lost it ("Sgt.", "sub-inspectors", "a police officer"). อส. (อาสารักษาดินแดน) is the Interior Ministry's
   // Volunteer Defence Corps, not the police or the army. ธอส. (a bank) is not อส.
