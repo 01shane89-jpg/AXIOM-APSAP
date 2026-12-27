@@ -1,0 +1,1 @@
+{"schema":"osap-avwx/1","built":"2026-12-27T01:52:28.038Z","cell":"-30_-150","st":[{"id":"NTAT","n":"Tubuai","c":"PF","la":-23.365,"lo":-149.524,"el":2,"m":{"raw":"METAR NTAT 270130Z AUTO 05016KT 9999 OVC006 27/25 Q1009","t":1798335000000,"cat":"IFR","wd":50,"ws":16,"wg":null,"vis":6,"visp":true,"cig":600,"sky":"OVC006","tc":27,"dc":25,"alt":29.79,"wx":null},"f":null}]}
