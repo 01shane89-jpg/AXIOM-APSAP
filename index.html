@@ -4603,13 +4603,22 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
   }
   var TYPE_LBL = { event: "Events (sourced reports)", claim: "Claims (official statements)", report: "Reports (sorted headlines and notices)",
     observation: "Observations (instrument readings)" };
+  /* one outlet is one line in the Source list, whether a report came from its own feed, a copy sorted into a topic (each has its own
+     source id) or a news search ("Le Nouvelliste (via Bing News search)"). Other kinds of source keep one line per source. */
+  var SRC_NAME = {}, SRC_KEY = {};
+  function outletName(s) { return String(s.name || "").replace(/\s*\((?:via [^()]*|Bing search)\)\s*$/i, "").trim(); }
+  function srcKey(s) {
+    if (SRC_KEY[s.id]) return SRC_KEY[s.id];
+    var t = srcType(s), n = t === "news" || t === "state" ? outletName(s) : "";
+    return (SRC_KEY[s.id] = n ? "o:" + t + ":" + n.toLowerCase() : s.id);
+  }
   var filtSig = "";
   function fillFilters() {
     var nl = {}, nt = {}, ns = {}, sb = {}, ng = {};
     R.forEach(function (r) {
       nl[r.layer] = (nl[r.layer] || 0) + 1; nt[r.type] = (nt[r.type] || 0) + 1;
       var s = r.src; if (!s || !s.id) return;
-      ns[s.id] = (ns[s.id] || 0) + 1; sb[s.id] = s;
+      var k = srcKey(s); ns[k] = (ns[k] || 0) + 1; if (!sb[k]) { sb[k] = s; SRC_NAME[k] = k === s.id ? s.name : outletName(s); }
       var g = srcType(s); ng[g] = (ng[g] || 0) + 1;
     });
     var sig = JSON.stringify([nl, nt, ns, F.layer, F.type, F.src]);
@@ -4624,11 +4633,11 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
     el.innerHTML = '<option value="">All kinds</option>' + ["event", "claim", "report", "observation"].concat(Object.keys(nt).filter(function (t) { return !TYPE_LBL[t]; }))
       .filter(function (t) { return nt[t] || t === F.type; }).map(function (t) { return opt(t, TYPE_LBL[t] || t, nt[t] || 0); }).join("");
     el.value = F.type;
-    var ids = Object.keys(sb).sort(function (a, b) { return ns[b] - ns[a] || String(sb[a].name).localeCompare(String(sb[b].name)); });
+    var ids = Object.keys(sb).sort(function (a, b) { return ns[b] - ns[a] || String(SRC_NAME[a]).localeCompare(String(SRC_NAME[b])); });
     el = document.getElementById("tl-src");
     el.innerHTML = '<option value="">All sources</option>' + SRC_TYPES.filter(function (t) { return ng[t[0]]; }).map(function (t) {
       return '<optgroup label="' + esc(t[1]) + '">' + opt("t:" + t[0], "All " + t[1].toLowerCase(), ng[t[0]]) +
-        ids.filter(function (k) { return srcType(sb[k]) === t[0]; }).map(function (k) { return opt(k, sb[k].name, ns[k]); }).join("") + "</optgroup>";
+        ids.filter(function (k) { return srcType(sb[k]) === t[0]; }).map(function (k) { return opt(k, SRC_NAME[k], ns[k]); }).join("") + "</optgroup>";
     }).join("");
     el.value = F.src;
     if (el.value !== F.src) F.src = "";
@@ -4636,12 +4645,12 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
   function srcMatch(r) {
     if (!F.src) return true;
     if (F.src.slice(0, 2) === "t:") return srcType(r.src) === F.src.slice(2);
-    return !!r.src && r.src.id === F.src;
+    return !!r.src && srcKey(r.src) === F.src;
   }
   function srcLabel() {
     if (!F.src) return "";
     if (F.src.slice(0, 2) === "t:") { for (var i = 0; i < SRC_TYPES.length; i++) if (SRC_TYPES[i][0] === F.src.slice(2)) return SRC_TYPES[i][1]; return ""; }
-    return SOURCES[F.src] ? SOURCES[F.src].name : "";
+    return SRC_NAME[F.src] || "";
   }
   fillFilters();
 
