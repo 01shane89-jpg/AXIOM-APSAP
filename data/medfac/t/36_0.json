@@ -1,7 +1,7 @@
 [["n10038193717",36.18301,1.52935,"dz",{"amenity":"clinic","opening_hours":"Mo-Fr 08:00-17:00","osap:withheld":"1"}],
 ["n10881539806",36.16986,1.34175,"dz",{"name":"الإحسان","name:en":"El Ihssene","amenity":"clinic"}],
 ["n11074579698",36.55584,1.80302,"dz",{"name":"Centre de santé","amenity":"clinic","healthcare":"clinic"}],
-["n13668757365",36.47034,1.27864,"dz",{"name":"Clinic مستوصف","name:en":"Clinic","amenity":"clinic"}],
+["n13668757365",36.47034,1.27864,"dz",{"name:en":"Clinic","amenity":"clinic"}],
 ["n13759022404",36.31911,0.66907,"dz",{"name":"طبيب أسنان","amenity":"clinic"}],
 ["n13759022601",36.29968,0.68799,"dz",{"name":"عيادة عمومية لدوار اولاد الحاج علي","amenity":"clinic"}],
 ["n13759022701",36.32391,0.67798,"dz",{"name":"مستشفى المجاهد غالم","amenity":"hospital"}],

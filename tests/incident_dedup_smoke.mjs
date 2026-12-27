@@ -82,6 +82,25 @@ ok(/Si Sakhon/.test(res.head1) && !/Albania/.test(res.head1), "headline is a Si 
 
 /* the report: one row per incident, one summary per incident, incidents counted once */
 await p.evaluate(() => new Promise((done) => window.OSAP_TLREPORT.data({ scope: "", from: "2030-10-16", to: "2030-10-23" }, done)));  // the summaries file has loaded
+// the plain line shown in place of a post's words OSAP does not keep, or of a headline not translated yet, is OSAP's own wording: reports
+// that share only that line are not one event (26 Dec 2026: "afp.com (news desk) posted on Bluesky" was a top story with 7 sources)
+const ph = await p.evaluate(() => {
+  const R = window.TSAP.records, src = {}, S = (n) => src[n] || (src[n] = { name: n, kind: "test" });
+  const add = (id, o) => R.push(Object.assign({ id: "tph" + id, ts: "2030-11-0" + (id < 10 ? 2 : 5) + "T1" + (id % 10) + ":00", lat: null, lon: null, prec: "none", place: "", prov: "", layer: "news", type: "event", sev: 1,
+    url: "https://example.org/tph" + id, cat: "Live report", src: S(o.n) }, o));
+  ["afp.com", "euronews.com", "nytimes.com", "economist.com"].forEach((n, i) => add(i, { n, layer: "social", social: true, notext: true, title: n + " (news desk) posted on Bluesky" }));
+  [["Clarín", "Detienen al intendente de Rosario por contrabando de combustible"], ["Infobae", "Ganaderos reclaman lluvias en la provincia de Corrientes"], ["Ámbito", "Aumenta el boleto del subte desde enero"]]
+    .forEach((x, i) => add(4 + i, { n: x[0], untr: true, orig: x[1] + " — Resumen", title: "es report from " + x[0] + ", not translated yet" }));
+  [["La Nación", "Incendio en refinería de Ensenada deja tres heridos"], ["Página 12", "Tres heridos por incendio en refinería de Ensenada"]]
+    .forEach((x, i) => add(11 + i, { n: x[0], untr: true, orig: x[1], title: "es report from " + x[0] + ", not translated yet" }));
+  const of = {}; window.OSAP_EVENTS.list().forEach((e) => e.reports.forEach((q) => { const m = /example\.org\/tph(\d+)$/.exec(q.url); if (m) { of[m[1]] = e.id; of["u" + m[1]] = e.untr; } }));
+  return of;
+});
+ok([0, 1, 2, 3].every((i) => ph[i] == null), "posts whose words OSAP does not keep are not joined into an event by the line shown in their place");
+ok([4, 5, 6].every((i) => ph[i] == null), "untranslated reports on different things are not joined by \"not translated yet\"");
+ok(ph[11] && ph[11] === ph[12], "untranslated reports of the same fire are one event, by their own words");
+ok(ph.u11 === true, "an event with no report in English says so, so Today never leads with the line shown in place of a headline");
+
 const rep = await p.evaluate(() => new Promise((done) => {
   const ev = window.OSAP_EVENTS.list().filter((e) => e.reports.some((r) => /tdd/.test(r.url))), keys = [];
   ev.forEach((e) => e.reports.forEach((r) => keys.push(r.key)));

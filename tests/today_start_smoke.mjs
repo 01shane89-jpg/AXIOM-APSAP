@@ -2,7 +2,7 @@
 // very visible"; assets/osap-start.js, assets/osap-today.js): a fresh open lands on Today with no offer card; the Go to map button
 // is the first button in Today's header, larger than the others, in its own bright blue; once it scrolls out of sight the same
 // button floats at the foot of the screen (and goes again at the top, and when Today closes);
-// on a phone it takes a full row under the title; a tap on it shows the map; a person who chose Map as the start screen lands on
+// on a phone it leads the row under the title, wider than My alerts beside it (owner 2026-12-27); a tap on it shows the map; a person who chose Map as the start screen lands on
 // the map (also when it was saved as a bare word). The page throws nothing. External hosts are blocked.
 // Run from the repo root: node tests/today_start_smoke.mjs   (needs playwright and Chromium)
 import { createServer } from "node:http";
@@ -74,12 +74,13 @@ const st = (p) => p.evaluate(() => {
   ok(errors.length === 0, "no page errors " + errors.join(" | "));
   await ctx.close();
 }
-// 2. a phone: Go to map takes the full row under the title, above the country
+// 2. a phone: Go to map and My alerts fill the row under the title, above the country; Go to map is the wider one
 {
   const { ctx, p, errors } = await launch({ ...devices["Pixel 7"] }, { "osap-setup": "done" });
   const s = await st(p);
   ok(s.today && !s.offer, "phone: a fresh open lands on Today");
-  ok(s.r && s.r.w >= s.w * 0.9 && s.r.h >= 48, "phone: Go to map fills its row and is 48 px tall " + JSON.stringify(s.r));
+  const mine = await p.evaluate(() => { const r = document.querySelector("#td-head .tdmine").getBoundingClientRect(); return { l: r.left, r: r.right, w: r.width }; });
+  ok(s.r && s.r.w >= s.w * 0.5 && s.r.w > mine.w * 1.2 && mine.r - s.r.l >= s.w * 0.9 && mine.l >= s.r.r && s.r.h >= 48, "phone: Go to map leads its row, wider than My alerts, and is 48 px tall " + JSON.stringify([s.r, mine]));
   ok(s.r && s.selTop != null && s.r.b <= s.selTop + 1, "phone: Go to map sits above the country " + JSON.stringify({ b: s.r && s.r.b, sel: s.selTop }));
   ok(s.r && s.r.r <= s.w && (await p.evaluate(() => document.getElementById("today").scrollWidth <= innerWidth)), "phone: nothing runs off the side");
   if (OUT) await p.screenshot({ path: OUT + "/today-phone.png" });

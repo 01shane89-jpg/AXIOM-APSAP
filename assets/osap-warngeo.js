@@ -111,20 +111,26 @@
     grp.clearLayers(); SHOWN = { sea: 0, air: 0 };
     if (!(ON.sea || ON.air) || !DATA) { legend(); return; }
     patterns();
+    /* switched on from a My places folder with areas: only what lies in them, cut at their edge (assets/osap-places.js scope) */
+    var P = W.OSAP_PLACES, sc = P && P.scope ? { sea: P.scope("ly:wg-sea"), air: P.scope("ly:wg-air") } : {};
     var seen = {};
     DATA.features.forEach(function (f) {
       var s = f.properties || {}, w = DATA.warnings[s.w]; if (!w || !want(w)) return;
-      var c = colourOf(w), g = f.geometry, lay = null, o = { renderer: rend, pane: "warnpane", color: c, weight: 2, opacity: 0.9 };
+      var c = colourOf(w), g = f.geometry, bx = sc[w.cat === "air" ? "air" : "sea"], lay = null, o = { renderer: rend, pane: "warnpane", color: c, weight: 2, opacity: 0.9 };
       try {
         if (g.type === "Polygon" || g.type === "MultiPolygon") {
           var rings = g.type === "Polygon" ? [g.coordinates] : g.coordinates;
-          lay = L.polygon(rings.map(function (p) { return p.map(function (r) { return r.map(function (x) { return [x[1], x[0]]; }); }); }),
+          var ps = rings.map(function (p) { return p.map(function (r) { return r.map(function (x) { return [x[1], x[0]]; }); }); });
+          if (bx) { ps = [].concat.apply([], ps.map(function (p) { return P.cutRings(bx, p); })); if (!ps.length) return; }
+          lay = L.polygon(ps,
             Object.assign(o, { fillColor: "url(#" + patId(c) + ")", fillOpacity: 1, weight: w.src === "easa" ? 1.5 : 2, dashArray: w.src === "easa" ? "6 5" : null }));
         } else if (g.type === "LineString") {
           var ll = g.coordinates.map(function (x) { return [x[1], x[0]]; });
+          if (bx) { ll = P.cutLines(bx, [ll]); if (!ll.length) return; }
           lay = s.shape === "corridor" ? L.polyline(ll, Object.assign(o, { weight: 6, opacity: 0.55 })) : L.polyline(ll, Object.assign(o, { dashArray: "8 6" }));
         } else if (g.type === "Point") {
           var at = [g.coordinates[1], g.coordinates[0]];
+          if (bx && !P.inScope(bx, at[0], at[1])) return;
           lay = s.shape === "circle" && s.radius_m ? L.circle(at, Object.assign(o, { radius: s.radius_m, fillColor: "url(#" + patId(c) + ")", fillOpacity: 1 }))
             : L.circleMarker(at, Object.assign(o, { radius: 5, weight: 1.5, color: "#fff", fillColor: c, fillOpacity: 0.95 }));
         }
@@ -227,6 +233,7 @@
     map.addLayer(rend);
     patterns();
     D.addEventListener("visibilitychange", function () { if (!D.hidden && (ON.sea || ON.air) && DATA && Date.now() - Date.parse(DATA.built) > EVERY) load(true); });
+    D.addEventListener("osap:scope", function () { if ((ON.sea || ON.air) && DATA) { draw(); panel(); } });
     if (ON.sea || ON.air) run();
   }
   W.OSAP_WARNGEO = { reload: function () { load(true); }, data: function () { return DATA; }, shown: function () { return { sea: SHOWN.sea, air: SHOWN.air }; } };

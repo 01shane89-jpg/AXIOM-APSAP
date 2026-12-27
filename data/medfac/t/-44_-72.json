@@ -4,7 +4,7 @@
 ["n1042021730",-43.72139,-71.24556,"ar",{"name":"Aeródromo Estancia Caridad","aeroway":"aerodrome","aerodrome:type":"airfield"}],
 ["n1042059393",-42.02887,-71.16854,"ar",{"name":"Aeropuerto El Maitén","name:en":"El Maiten Airport","aeroway":"aerodrome","iata":"EMX","wikidata":"Q5685419"}],
 ["n1042062899",-42.07477,-71.86461,"cl",{"name":"Aeródromo Segundo Corral Alto","aeroway":"aerodrome","icao":"SCSR","wikidata":"Q16899904"}],
-["n11265865178",-42.06658,-71.21388,"ar",{"name":"Primeros Auxilios","amenity":"clinic"}],
+["n11265865178",-42.06658,-71.21388,"ar",{"name":"Primeros Auxilios","amenity":"clinic","healthcare":"clinic"}],
 ["n11412741329",-43.09154,-71.46362,"ar",{"name":"Hospital Rural Trevelin","amenity":"hospital","healthcare":"hospital","emergency":"yes","operator":"Ministerio de Salud - Gobierno de Chubut","operator:type":"public","phone":"+542945480132;+542945481083","addr:housenumber":"949","addr:street":"Avenida San Martín","addr:city":"Trevelin","addr:postcode":"U9203APJ"}],
 ["n12089810261",-42.10233,-71.52827,"ar",{"name":"Puesto Sanitario Rincon de Lobos","amenity":"hospital","healthcare":"hospital"}],
 ["n13104391194",-42.72415,-70.5375,"ar",{"name":"Hospital Rural Gualjaina","amenity":"hospital","healthcare":"hospital","operator:type":"public","addr:full":"Benito Fernandez Esq. Ricardo Berwin","addr:city":"Gualjaina","addr:postcode":"9201"}],

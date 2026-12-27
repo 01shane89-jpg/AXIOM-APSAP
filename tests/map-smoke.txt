@@ -84,6 +84,8 @@ tests/places_all_smoke.mjs
 tests/places_tree_smoke.mjs
 tests/places_storage_full_smoke.mjs
 tests/places_delete_smoke.mjs
+# layers switched on from a folder with areas (a SITREP) stop at a box round those areas; Map overlays stays worldwide (owner 2026-12-26)
+tests/places_scope_smoke.mjs
 # My work side panel on the left of the map, holding My places and saved reports (assets/osap-work.js #mywk)
 tests/mywork_panel_smoke.mjs
 # Map overlays find box, section chips and folding headings; Settings headings (assets/osap-mlfold.js, assets/osap-tidy.js)
@@ -499,3 +501,9 @@ tests/warn_areas_smoke.mjs
 tests/empty_kinds_smoke.mjs
 # and the news, social, conflict, sanctions, economy, risk, power and daily summary screens (owner 2026-12-25)
 tests/empty_kinds_data_smoke.mjs
+# the "gone quiet" layers stay readable when many flags overlap (made-up positions; owner 2026-12-26)
+tests/watch_crowd_smoke.mjs
+# "Fires now" is grouped into see-through squares when zoomed out, so it never paints the map red (owner 2026-12-26)
+tests/fires_grouped_smoke.mjs
+# My alerts on Today: what arrived, the saved alerts and setting a new one, in front of Today on a phone and a computer (owner 2026-12-27)
+tests/my_alerts_smoke.mjs

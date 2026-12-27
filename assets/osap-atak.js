@@ -773,7 +773,7 @@
         if (press("[data-aoi-save]")) return;
         if (n > 0) setTimeout(function () { tryIt(n - 1); }, 60); else toast("Saved areas are not available here");
       })(15);
-      else if (W.OSAP_WATCH) setTimeout(function () { W.OSAP_WATCH.open(); var r = q('[name="w-area"][value="drawn"]'); if (r && !r.disabled) { r.checked = true; r.dispatchEvent(new Event("change", { bubbles: true })); } }, 60);
+      else if (W.OSAP_WATCH) setTimeout(function () { W.OSAP_WATCH.open("new"); var r = q('[name="w-area"][value="drawn"]'); if (r && !r.disabled) { r.checked = true; r.dispatchEvent(new Event("change", { bubbles: true })); } }, 60);
     }
   }
   ring.addEventListener("click", function (e) {

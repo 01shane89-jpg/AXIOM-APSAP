@@ -439,9 +439,8 @@
   function decorateWatch() {
     var el = document.getElementById("watchdlg"); if (!el || el.hidden || el.querySelector(".pushbox") || el.querySelector("[data-aoisec]")) return;
     var form = el.querySelector("#wform"); if (!form) return;
-    var h = form.previousElementSibling; while (h && h.tagName !== "H3") h = h.previousElementSibling;
     var box = document.createElement("div"); box.innerHTML = section();
-    (h || form).parentNode.insertBefore(box.firstChild, h || form);
+    form.parentNode.appendChild(box.firstChild);   /* under the form: setting an alert comes first */
     /* "Watch this area": pick it in the new-watch form and bring the form into view */
     var pick = window.OSAP_AOI.pick; window.OSAP_AOI.pick = null;
     if (pick) { var r = form.querySelector('[name="w-area"][value="aoi:' + pick + '"]'); if (r) { r.checked = true; r.dispatchEvent(new Event("change", { bubbles: true })); var kw = form.querySelector("#w-kw"); form.scrollIntoView({ block: "start" }); if (kw) kw.focus(); } }

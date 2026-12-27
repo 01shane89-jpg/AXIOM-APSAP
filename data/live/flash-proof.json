@@ -1,6 +1,6 @@
 {
  "schema": "osap-flash-proof/1",
- "at": "2026-12-25T22:53:25.358Z",
+ "at": "2026-12-26T22:53:26.339Z",
  "case": "ph-marawi-2023-12-03",
  "ok": true,
  "checks": [
@@ -49,6 +49,6 @@
    "what": "a follow-up to an event first reported over a day ago is not a flash"
   }
  ],
- "ms": 12004,
- "last_ok": "2026-12-25T22:53:25.358Z"
+ "ms": 5603,
+ "last_ok": "2026-12-26T22:53:26.339Z"
 }

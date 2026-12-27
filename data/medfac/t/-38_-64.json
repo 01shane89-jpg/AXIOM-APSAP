@@ -41,7 +41,7 @@
 ["w169784916",-36.75322,-62.49695,"ar",{"name":"Hospital Municipal","amenity":"hospital","healthcare":"hospital","addr:housenumber":"1150","addr:street":"Avenida San Martín","addr:city":"Casbas","addr:postcode":"6417"}],
 ["w169784925",-36.75311,-62.4972,"ar",{"amenity":"hospital","healthcare":"hospital"}],
 ["w171569038",-37.19338,-62.78212,"ar",{"name":"Aeródromo Carhué","aeroway":"aerodrome","wikidata":"Q58821931"}],
-["w258159222",-37.01563,-62.41961,"ar",{"name":"Hospital Municipal","amenity":"hospital","healthcare":"hospital"}],
+["w258159222",-37.01563,-62.41961,"ar",{"name":"Hospital Municipal","amenity":"hospital","healthcare":"hospital","addr:housenumber":"390","addr:street":"Mariano Zubillaga","addr:city":"Guaminí"}],
 ["w288838281",-36.28365,-62.5457,"ar",{"name":"Hospital Municipal \"Dr. Francisco Eguiguren\"","amenity":"hospital","healthcare":"hospital"}],
 ["w290733564",-36.27009,-63.1684,"ar",{"name":"Hospital Municipal de Pellegrini \"Guillermo Del Soldato\"","amenity":"hospital","healthcare":"hospital"}],
 ["w293606621",-36.4644,-62.85975,"ar",{"name":"Hospital Municipal Domingo V. Girotti","amenity":"hospital","healthcare":"hospital"}],

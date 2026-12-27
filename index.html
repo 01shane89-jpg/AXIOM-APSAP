@@ -1629,6 +1629,31 @@ if (window.OSAP_SYM) Array.prototype.forEach.call(document.querySelectorAll("[da
   })();
   /* the map pans round the globe without end: see "the map wraps round the globe" just below */
   var map = L.map("map", { center: [14.6, 101], zoom: 6, minZoom: 2, maxZoom: 13, preferCanvas: true });
+  /* Crowded point layers (owner 26 Dec 2026: "so much on one of the overlays that the map was basically a blob of red").
+     A layer hands over its items in view ({ la, lo, ... }); past LIMIT of them, those that share a square of PX screen pixels become
+     one group, drawn by marker() as a ring with the count in it that zooms in when tapped. From zoom FREE on nothing is grouped.
+     tint() makes a pane whose shapes merge into one see-through colour however many overlap. */
+  window.OSAP_CROWD = {
+    LIMIT: 12, PX: 34, FREE: 11,
+    inView: function (list) { var b = map.getBounds().pad(0.1); return list.filter(function (x) { return b.contains([x.la, x.lo]); }); },
+    groups: function (list) {
+      if (map.getZoom() >= this.FREE) return list.map(function (x) { return [x]; });
+      var by = {}, px = this.PX;
+      list.forEach(function (x) { var p = map.project([x.la, x.lo]), k = Math.floor(p.x / px) + ":" + Math.floor(p.y / px); (by[k] = by[k] || []).push(x); });
+      return Object.keys(by).map(function (k) { return by[k]; });
+    },
+    marker: function (g, pane, col, label) {
+      var la = 0, lo = 0, d = g.length > 99 ? 32 : 26; g.forEach(function (x) { la += x.la / g.length; lo += x.lo / g.length; });
+      var m = L.marker([la, lo], { pane: pane, title: label, alt: label, icon: L.divIcon({ className: "", iconSize: [d, d],
+        html: '<span style="box-sizing:border-box;display:flex;align-items:center;justify-content:center;width:' + d + "px;height:" + d + "px;border-radius:50%;border:3px solid " + col + ';background:#fff;color:#1f2937;font:700 11px system-ui,sans-serif">' + g.length + "</span>" }) });
+      m.on("click", function () { map.setView(m.getLatLng(), Math.min(map.getMaxZoom(), map.getZoom() + 2)); });
+      return m;
+    },
+    tint: function (name, z, op) {
+      if (map.getPane(name)) return;
+      var p = map.createPane(name); p.style.zIndex = z; p.style.opacity = op; p.style.pointerEvents = "none";
+    }
+  };
   /* ---------- the map wraps round the globe ----------
      Panning east or west carries on round the world. Everything drawn on the map (symbols, lines, shapes, pop-ups, pictures)
      is placed on the world copy nearest the middle of the screen, so it follows across the dateline; a line or shape is
@@ -2248,6 +2273,45 @@ if (window.OSAP_SYM) Array.prototype.forEach.call(document.querySelectorAll("[da
       return c;
     }
   });
+  /* Fires zoomed out (owner 26 Dec 2026: "so much on one of the overlays that the map was basically a blob of red"): NASA draws every
+     heat detection as a dot of fixed size, so a wide view of the Sahel or India was solid red. Below FIRE_DOTS each small square of
+     the map is tinted by how much of it NASA's dots cover, read from the same picture asked for at four times the detail. No
+     detection is dropped: a square with one dot in it is still tinted, and the legend says what is drawn. */
+  var FIRE_DOTS = 7, FIRE_CELL = 8, FIRE_STEPS = [[0.05, "rgba(245,159,0,.55)", "a few"], [0.18, "rgba(247,103,7,.55)", "some"], [0.45, "rgba(224,49,49,.55)", "many"], [Infinity, "rgba(150,16,16,.6)", "most dense"]];
+  var FireTiles = L.TileLayer.WMS.extend({
+    createTile: function (coords, done) {
+      if (coords.z >= FIRE_DOTS) return L.TileLayer.WMS.prototype.createTile.call(this, coords, done);
+      var c = document.createElement("canvas"), img = new Image(), X = 4, n = 256 / FIRE_CELL, k = FIRE_CELL * X;
+      c.width = c.height = 256;
+      img.crossOrigin = "anonymous";
+      img.onload = function () {
+        var err = null;
+        try {
+          var t = document.createElement("canvas"); t.width = t.height = 256 * X;
+          var g = t.getContext("2d", { willReadFrequently: true }), out = c.getContext("2d"); g.drawImage(img, 0, 0, 256 * X, 256 * X);
+          var px = g.getImageData(0, 0, 256 * X, 256 * X).data, hit = new Uint32Array(n * n);
+          for (var i = 3, q = 0; i < px.length; i += 4, q++) if (px[i] > 100) hit[Math.floor(q / (256 * X) / k) * n + Math.floor(q % (256 * X) / k)]++;
+          hit.forEach(function (h, j) {
+            if (!h) return;
+            out.fillStyle = FIRE_STEPS.filter(function (s) { return h / (k * k) <= s[0]; })[0][1];
+            out.fillRect(j % n * FIRE_CELL, Math.floor(j / n) * FIRE_CELL, FIRE_CELL - 1, FIRE_CELL - 1);
+          });
+        } catch (e) { err = e; }
+        c.complete = true; done(err, c);
+      };
+      img.onerror = function (e) { c.complete = true; done(e, c); };
+      img.src = this.getTileUrl(coords).replace(/([?&](?:width|height)=)\d+/gi, "$1" + 256 * X);
+      return c;
+    }
+  });
+  function fireKey() {
+    if (!window.OSAP_LEGEND) return;
+    window.OSAP_LEGEND.set("fldkey-fire", !fldOn.fire ? "" : "<h3>Fires now</h3>" + (map.getZoom() >= FIRE_DOTS ?
+      '<p class="mlkey" style="margin:2px 0"><span style="background:#ef2727"></span>One satellite heat detection, yesterday</p>' :
+      FIRE_STEPS.map(function (s) { return '<p class="mlkey" style="margin:2px 0"><span style="background:' + s[1] + '"></span>Heat detections in the square: ' + s[2] + "</p>"; }).join("") +
+      '<p class="mlkey" style="margin:2px 0">Grouped into squares at this zoom so the map stays readable. Zoom in to see each detection.</p>'), null);
+  }
+  map.on("zoomend", fireKey);
   var FLOODX = {
     now: { name: "Flooding now", short: "Satellite flood map, last 3 days", note: "NASA VIIRS flood map, 3 days to yesterday, worldwide. Red = flood water, amber = seasonal flood. Satellite-derived and approximate (about 250 m); faint gray = cloud hid the ground all 3 days, so flooding there is not seen.",
       layer: function () { return new KeyedTiles(floodUrl(new Date(Date.now() - 864e5).toISOString().slice(0, 10)),
@@ -2255,8 +2319,8 @@ if (window.OSAP_SYM) Array.prototype.forEach.call(document.querySelectorAll("[da
     hist: { name: "Flood history", short: "How often each place has flooded, 1984 to 2021", note: "How often each spot was under water, 1984 to 2021 (JRC Global Surface Water, 30 m Landsat). Pale violet = rarely under water, deeper violet = often; rivers and lakes that are always wet are kept faint.",
       layer: function () { return new KeyedTiles("https://storage.googleapis.com/global-surface-water/tiles2021/occurrence/{z}/{x}/{y}.png",
         { pane: "fldhpane", rekey: FLD_KEY.hist, maxNativeZoom: 13, maxZoom: 13, opacity: ML.op, attribution: "&copy; EC JRC / Google, Global Surface Water (CC BY 4.0)" }); } },
-    fire: { name: "Fires now", short: "Satellite heat detections, yesterday", note: "NASA VIIRS satellite heat detections (375 m), yesterday, worldwide. Includes field and forest burning; a detection does not say what caused it.",
-      layer: function () { return L.tileLayer.wms("https://gibs.earthdata.nasa.gov/wms/epsg3857/best/wms.cgi", { layers: "VIIRS_NOAA20_Thermal_Anomalies_375m_All", format: "image/png", transparent: true,
+    fire: { name: "Fires now", short: "Satellite heat detections, yesterday", note: "NASA VIIRS satellite heat detections (375 m), yesterday, worldwide. Zoomed out, detections are grouped into squares, darker where there are more; zoom in for each one. Includes field and forest burning; a detection does not say what caused it.",
+      layer: function () { return new FireTiles("https://gibs.earthdata.nasa.gov/wms/epsg3857/best/wms.cgi", { layers: "VIIRS_NOAA20_Thermal_Anomalies_375m_All", format: "image/png", transparent: true,
         version: "1.3.0", TIME: new Date(Date.now() - 864e5).toISOString().slice(0, 10), pane: "fldpane", maxZoom: 13, opacity: ML.op, attribution: "NASA FIRMS / GIBS" }); } }
   };
   var fldOn = {}, fldWhy = {};
@@ -2297,6 +2361,7 @@ if (window.OSAP_SYM) Array.prototype.forEach.call(document.querySelectorAll("[da
       fldOn[k].addTo(map);
     }
     if (!on && fldOn[k]) { map.removeLayer(fldOn[k]); delete fldOn[k]; floodState(k); }
+    if (k === "fire") fireKey();
     if (was !== !!on) document.dispatchEvent(new CustomEvent("osap:floodx", { detail: { id: k, on: !!on } }));
   }
   function setOpacity(v) { ML.op = v; mlSet(); Object.keys(fldOn).forEach(function (k) { fldOn[k].setOpacity(fldOp(k)); }); }
@@ -4914,8 +4979,9 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
   }
   /* words that appear in many records ("bank" in every gauge reading) say nothing about a link, so they are ignored */
   var rDF = null, rDFn = -1;
-  /* the words a record is matched by: an untranslated report's own words, not the plain line standing in for its headline */
-  function rText(o) { return o.untr ? String(o.orig || "") : o.title + " " + String(o.detail || "").slice(0, 240); }
+  /* the words a record is matched by: an untranslated report's own words, not the plain line standing in for its headline;
+     none for a post whose words OSAP does not keep */
+  function rText(o) { return o.notext ? "" : o.untr ? String(o.orig || "") : o.title + " " + String(o.detail || "").slice(0, 240); }
   /* work over a long list a little at a time, giving the screen back between pieces, so a tap is answered first and the phone
      never stops responding (owner 2026-12-23: opening a story held a phone for 1.2 to 1.7 s, Local news for 2 to 2.5 s).
      alive() is asked before each piece: false (the reader moved on) stops the work and done is not called */
@@ -6972,7 +7038,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
          (QA note 18 Dec 2026: "This doesn't tell me anything about what this report is") */
       if (layer === "social" && i.notext) ep = notextParts(i, ep);
       var rec = { layer: layer, type: layer === "social" || i.state ? "claim" : "event", cat: layer === "news" ? "News report" : "Social media post", kind: "other", live: true,
-        title: ep.t, detail: ep.s, untr: ep.untr || undefined, orig: ep.orig, origLang: ep.lang, held: ep.held || undefined,
+        title: ep.t, detail: ep.s, untr: ep.untr || undefined, notext: layer === "social" && i.notext ? true : undefined, orig: ep.orig, origLang: ep.lang, held: ep.held || undefined,
         derived: [ep.note, ep.untr ? "" : mtNote(i), pl ? "Placed at " + pl.name + (pl.prec === "province" ? " (the rough center of that region)" : pl.gn ? " (the town center, from GeoNames)" : "") + " because the headline names it; the story may be about somewhere else there." : ""].filter(Boolean).join(" ") || undefined,
         ts: i.date || w.asof.slice(0, 10), tsLabel: i.date ? i.date.replace("T", " ") + "Z" : "", place: pl ? pl.name : "", prov: "",
         lat: pl ? pl.lat : null, lon: pl ? pl.lon : null, prec: pl ? pl.prec || "approx" : "none", sev: 1, src: s, url: i.link, issued: i.date, recorded: w.asof,
@@ -7080,6 +7146,12 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
     ["Politics and unrest", /\b(protest\w*|rall(y|ies)|riots?|strikes?|unrest|coup|impeach\w*|elections?|parliament|minister|president|prime minister|government|senate|sanctions?|tariffs?|curfew|martial law|state of emergency)\b/i]];
   var NROUTINE = /\b(football|soccer|cricket|tennis|golf|basketball|baseball|badminton|boxing|olympic\w*|world cup|league|premier league|sprint(er)?s?|athletes?|coach|striker|fifa|nba|grand prix|celebrit\w*|actors?|actress|singers?|k-?pop|concerts?|album|movies?|films?|drama|fashion|beauty|recipes?|restaurants?|horoscope|lifestyle|sponsored|advertis\w*|promotion|giveaway|lottery|blackpink|waterworld|chess|fide|art market|promoters?|bout|heavyweight|ufc|man city|manchester|fixtures?|transfer window)\b/i;
   var NSTOP = { that: 1, this: 1, with: 1, from: 1, after: 1, over: 1, into: 1, amid: 1, says: 1, said: 1, will: 1, have: 1, been: 1, were: 1, their: 1, about: 1, more: 1, than: 1, what: 1, when: 1, where: 1, which: 1, while: 1, year: 1, years: 1, first: 1, news: 1 };
+  /* the words a report is grouped, ranked and counted by: its own. A post whose words OSAP does not keep has none, and a report not
+     translated yet uses its original headline. The plain line shown in their place ("euronews.com (news desk) posted on Bluesky",
+     "es report from Clarín, not translated yet") is OSAP's wording, the same on every such report, so matching by it joined posts
+     about different things into one event with several sources (26 Dec 2026: 7,557 of 55,608 event summaries). own: a
+     neighbouring country's report, which comes with its words already worked out (xbExport) */
+  function ownText(r) { return r.own != null ? r.own : r.notext ? "" : r.untr ? String(r.orig || "").split(" — ")[0] : String(r.title || ""); }
   function nWords(t) {
     var o = {}; String(t || "").toLowerCase().replace(/[^a-z0-9À-ɏ ]+/g, " ").split(/\s+/).forEach(function (w) { if (w.length >= 4 && !NSTOP[w]) o[w] = 1; });
     return o;
@@ -7103,7 +7175,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
        only those are compared, in the same order as before (comparing every pair took seconds on a phone for a big country) */
     var byW = Object.create(null);
     function read(j) {
-      var r = src[j], w = nWords(r.title), n = 0;
+      var r = src[j], w = nWords(ownText(r)), n = 0;
       for (var k in w) { n++; (byW[k] || (byW[k] = [])).push(j); }
       all.push({ r: r, words: w, nw: n, outlet: r.src.name });
     }
@@ -9401,11 +9473,11 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
   var EVW_ID = Object.create(null), EVW_N = 0, EVW_MARK = [], EVW_STAMP = 0, EVW_CUR = null, EVW_GEN = [], EVW_HI = [];
   function evGen(w) { return EVW_GEN[w] || EVW_HI[w]; }
   var EV_GENERIC = /^(\d+|dead|death|deaths|died|dies|kill|kills|killed|killing|killings|injure|injured|injures|injuring|injury|injuries|wound|wounds|wounded|hurt|people|person|persons|police|policeman|policemen|officer|officers|official|officials|soldier|soldiers|ranger|rangers|army|military|troops|security|forces|attack|attacks|attacked|attackers|shooting|shootings|shot|shoots|gunmen|gunman|clash|clashes|fight|fighting|fighters|incident|incidents|province|provinces|provincial|district|districts|village|villages|town|city|area|areas|today|yesterday|tonight|update|updates|latest|breaking|live|video|watch|midday|morning|evening|night|week|weekend|report|reports|reported|reporting|man|men|woman|women|local|residents|three|four|five|seven|eight|nine|more|least|after|near|over|during|before|amid|says|said|told|following|january|february|march|april|june|july|august|september|october|november|december|monday|tuesday|wednesday|thursday|friday|saturday|sunday)$/;
-  /* a title's word numbers never change (EVW_ID only grows), so each title is split once per page, not on every rebuild: the
+  /* a headline's word numbers never change (EVW_ID only grows), so each title is split once per page, not on every rebuild: the
      neighbours' reports come back as fresh copies each time a hidden scan returns, and their titles repeat */
   var EVW_T = new Map();
   function evWords(r) {
-    var t = String(r.title || ""), ids = EVW_T.get(t); if (ids) return ids;
+    var t = ownText(r), ids = EVW_T.get(t); if (ids) return ids;
     /* plurals as their singular, so "fence wires" and "border wire" share a word */
     ids = []; for (var k0 in nWords(t)) { var k = k0.length > 4 && /[^s]s$/.test(k0) ? k0.slice(0, -1) : k0; if (ids.indexOf(EVW_ID[k]) >= 0 && EVW_ID[k]) continue; if (!EVW_ID[k]) { EVW_ID[k] = ++EVW_N; if (EV_GENERIC.test(k)) EVW_GEN[EVW_N] = 1; } ids.push(EVW_ID[k]); }
     EVW_T.set(t, ids); return ids;
@@ -9478,7 +9550,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
   })();
   function xbRec(x, cc) {
     return { id: "x:" + cc + ":" + x.k, xcc: cc, __rk: x.k, title: x.t, ts: x.ts, issued: x.is, lat: x.la, lon: x.lo, prec: x.p, place: x.pl || "", prov: "",
-      src: { name: x.s, kind: x.sk || "" }, url: x.u || "", type: x.ty, layer: x.l, sev: x.sv || 1, magnitude: x.m, quake: !!x.q, news: !!x.n, social: !!x.so };
+      src: { name: x.s, kind: x.sk || "" }, url: x.u || "", type: x.ty, layer: x.l, sev: x.sv || 1, magnitude: x.m, quake: !!x.q, news: !!x.n, social: !!x.so, own: x.o };
   }
   function xbLoad() {
     XR = [];
@@ -9514,7 +9586,8 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
     var cut = Date.now() - XB_DAYS * 864e5;
     return R.filter(function (r) { var t = evMs(r).ms; return !r.ongoing && isFinite(t) && t >= cut; }).slice(0, 900).map(function (r) {
       return { k: rk(r), t: String(r.title || "").slice(0, 240), ts: r.ts, is: r.issued, la: r.lat, lo: r.lon, p: r.prec, pl: r.place, s: r.src ? r.src.name : "", sk: r.src ? r.src.kind : "",
-        u: r.url, ty: r.type, l: r.layer, sv: r.sev, m: r.magnitude, q: r.quake ? 1 : 0, n: r.news ? 1 : 0, so: r.social ? 1 : 0 };
+        u: r.url, ty: r.type, l: r.layer, sv: r.sev, m: r.magnitude, q: r.quake ? 1 : 0, n: r.news ? 1 : 0, so: r.social ? 1 : 0,
+        o: r.notext || r.untr ? ownText(r).slice(0, 240) : undefined };
     });
   }
   xbLoad();
@@ -9641,10 +9714,11 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
     /* the pin sits at one of this country's own reports; a neighbour's report is placed for its own story (often only its
        dateline or capital), so an event whose local reports have no place gets no pin rather than one in the next country */
     var loc = members.filter(function (r) { return hasLL(r) && !r.xcc; }).sort(function (a, b) { return pr(b) - pr(a) || a.__t.ms - b.__t.ms; })[0] || null;
-    /* the headline: an official claim or an instrument reading first, then the report with the most words shared with the rest */
+    /* the headline: one that can be read in English first, then an official claim or an instrument reading, then the report with the most words shared with the rest */
     var head = members.slice().sort(function (a, b) {
       var oa = a.type === "claim" || a.type === "observation" ? 1 : 0, ob = b.type === "claim" || b.type === "observation" ? 1 : 0;
       if (!!a.xcc !== !!b.xcc) return a.xcc ? 1 : -1;
+      if (!a.untr !== !b.untr) return a.untr ? 1 : -1;
       if (oa !== ob) return ob - oa;
       return (b.__cen || 0) - (a.__cen || 0) || (b.news || b.social ? 0 : 1) - (a.news || a.social ? 0 : 1) || b.sev - a.sev;
     })[0];
@@ -9833,13 +9907,13 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
   /* neighbouring countries' reports close to this one: within 25 km and 30 days, or the same wording within 3 days */
   function xbRelated(r, skip) {
     if (!XR.length || r.xcc) return [];
-    var t = evMs(r).ms, w = nWords(r.title), ll = hasLL(r);
+    var t = evMs(r).ms, w = nWords(ownText(r)), ll = hasLL(r);
     return XR.filter(function (o) {
       if (skip && skip[o.id]) return false;
       var ot = evMs(o).ms, dd = Math.abs(ot - t) / 864e5;
       if (!isFinite(dd)) return false;
       if (ll && hasLL(o) && dd <= 30 && km(r, o) <= 25) return true;
-      return dd <= 3 && nSame(w, nWords(o.title));
+      return dd <= 3 && nSame(w, nWords(ownText(o)));
     }).sort(function (a, b) { return Math.abs(evMs(a).ms - t) - Math.abs(evMs(b).ms - t); }).slice(0, 5);
   }
   function evNote(r) {
@@ -9868,6 +9942,29 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
   function wLoad() { WATCHES = lsGet(W_KEY, []) || []; return WATCHES; }
   function wSave() { lsSet(W_KEY, WATCHES); }
   function hitsLoad() { return lsGet(WH_KEY, []) || []; }
+  /* Alerts pushed to this device while OSAP was closed (sw.js keeps each one in the "osap-alerts" cache) are moved into the same list
+     as the hits found here, so My alerts shows everything that arrived. The cache exists only where push was set up and saved work is
+     not locked (assets/osap-vault.js drops it); a report already in the list is not added twice. Resolves to how many were added. */
+  function hitsDrain() {
+    if (SCAN || !window.caches || !lsGet("asap-push-topic", "")) return Promise.resolve(0);
+    return caches.open("osap-alerts").then(function (c) {
+      return c.keys().then(function (ks) {
+        return Promise.all(ks.map(function (k) { return c.match(k).then(function (r) { return r.json(); }).catch(function () { return null; }).then(function (o) { return c.delete(k).then(function (mine) { return mine ? o : null; }); }); }));
+      });
+    }).then(function (got) {
+      got = got.filter(function (o) { return o && o.t && isFinite(o.at); }).sort(function (a, b) { return a.at - b.at; });
+      if (!got.length) return 0;
+      var hs = hitsLoad(), n = 0;
+      got.forEach(function (o) {
+        var u = String(o.u || ""), k = null, cc = (/#([a-z]{2,4})\//.exec(u) || [])[1] || "th";
+        try { k = new URLSearchParams(u.split("#")[0].split("?")[1] || "").get("wopen"); } catch (e) {}
+        if (k && hs.some(function (h) { return h.k === k; })) return;
+        hs.push({ w: "push", push: 1, k: k || "", cc: CBY[cc] ? cc : CC, t: String(o.t).slice(0, 120), b: String(o.b || "").slice(0, 700), ts: new Date(o.at).toISOString(), at: o.at }); n++;
+      });
+      lsSet(WH_KEY, hs.slice(-300)); return n;
+    }).catch(function () { return 0; });
+  }
+  function hitsTake() { return hitsDrain().then(function (n) { if (n) { wBadge(); if (wHome()) wOpen(); } }); }
   var W_RECENT_DAYS = 7;
   /* ready-made Thailand watch: Deep South (insurgency layer) reports of bombs, IEDs or official warnings */
   /* The Deep South IED watch pushes only what owner's rules call confirmed: a live report the refresh job marked (an official source,
@@ -10006,7 +10103,8 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
     cur.forEach(function (w, i) { mine.forEach(function (m) { if (m.id === w.id) cur[i] = L.extend({}, w, { checked: m.checked, base: m.base, baseN: m.baseN }); }); });
     lsSet(W_KEY, cur); WATCHES = cur;
     lsSet(WS_KEY, L.extend(lsGet(WS_KEY, {}) || {}, (function () { var o = {}; mine.forEach(function (w) { o[w.id] = seenAll[w.id]; }); return o; })()));
-    if (fresh.length) { hits = hitsLoad().concat(fresh).slice(-300); lsSet(WH_KEY, hits); }
+    if (fresh.length) { hits = hitsLoad(); fresh = fresh.filter(function (f) { return !hits.some(function (h) { return h.push && h.k === f.k; }); }); }
+    if (fresh.length) lsSet(WH_KEY, hits.concat(fresh).slice(-300));
     return fresh;
   }
   /* system notification: one per watch per check, naming the newest hit */
@@ -10027,6 +10125,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
   function hitsUnread() { return hitsLoad().filter(function (h) { return !h.read; }).length; }
   var wBtn = null;
   function wBadge() {
+    try { window.dispatchEvent(new Event("osap-alerts")); } catch (e) {}   /* Today's My alerts button (assets/osap-today.js) */
     if (!wBtn) return;
     var n = hitsUnread();
     wBtn.innerHTML = "Watch" + (n ? ' <span class="abadge new">' + n + " new</span>" : "");
@@ -10038,8 +10137,8 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
     if (!fresh.length) return;
     if (!wToastEl) { wToastEl = document.createElement("div"); wToastEl.id = "wtoast"; wToastEl.setAttribute("role", "status"); document.body.appendChild(wToastEl); }
     var h = wNewest(fresh), cn = (CBY[h.cc] || {}).name || h.cc;
-    wToastEl.innerHTML = '<b>' + fresh.length + " new in your watch" + (fresh.length === 1 ? "" : "es") + "</b> " + esc(h.wn + " (" + cn + "): " + h.t) +
-      ' <button type="button" class="refresh" data-w-openhit="' + esc(h.k) + '" data-w-cc="' + esc(h.cc) + '">Open</button> <button type="button" class="refresh" data-w-panel>All hits</button>' +
+    wToastEl.innerHTML = '<b>' + fresh.length + " new alert" + (fresh.length === 1 ? "" : "s") + "</b> " + esc(h.wn + " (" + cn + "): " + h.t) +
+      ' <button type="button" class="refresh" data-w-openhit="' + esc(h.k) + '" data-w-cc="' + esc(h.cc) + '">Open</button> <button type="button" class="refresh" data-w-panel>My alerts</button>' +
       ' <button type="button" class="x" aria-label="Dismiss">×</button>';
     wToastEl.hidden = false;
   }
@@ -10061,7 +10160,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
     var hs = hitsLoad(); hs.forEach(function (h) { if (h.k === k) h.read = true; }); lsSet(WH_KEY, hs); wBadge();
     if (cc === CC) {
       var r = findByKey(k, th);
-      wClose();
+      wClose(); wLeaveToday();
       if (r) { setView("timeline"); var v = EV_ON ? evView(shown)[r.id] : null; if (v) evOpen(v, "tl-pkg"); else select(r.id, true); return; }
       /* not in the first load: an older story arrives with the feed history, after the page is up */
       if (!histDone) { histWait(function () { r = findByKey(k, th); if (r) { setView("timeline"); var v = EV_ON ? evView(shown)[r.id] : null; if (v) evOpen(v, "tl-pkg"); else select(r.id, true); } else alert("That report is no longer in this build (it may have dropped out of the feed). The watch hit is kept in the list."); }); return; }
@@ -10075,6 +10174,9 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
   var wEl = document.createElement("div"); wEl.id = "watchdlg"; wEl.hidden = true; wEl.setAttribute("role", "dialog"); wEl.setAttribute("aria-modal", "true"); wEl.setAttribute("aria-labelledby", "watch-h");
   document.body.appendChild(wEl);
   function wClose() { wEl.hidden = true; wEl.innerHTML = ""; }
+  /* the map (to draw an area, show one, or open a report) is behind Today */
+  function wLeaveToday() { if (window.OSAP_TODAY && window.OSAP_TODAY.isOpen()) window.OSAP_TODAY.hide(); }
+  function wHome() { return !wEl.hidden && !!wEl.querySelector("#w-home") && !wEl.querySelector(".wnew-only"); }
   function notifState() {
     if (!("Notification" in window)) return ["none", /iPhone|iPad/.test(navigator.userAgent) ? "Not available here. On iPhone and iPad, add OSAP to the Home Screen first (Share, then Add to Home Screen) and open it from there." : "This browser cannot show notifications."];
     if (Notification.permission === "granted") return ["on", "On. OSAP shows a system notification when a check finds something new."];
@@ -10119,27 +10221,55 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
   /* no hits: which watches were checked, and up to when; a paused or never-checked watch has looked at nothing */
   function wNoHits() {
     var on = WATCHES.filter(function (w) { return w.on !== false; });
-    return window.OSAP_EMPTY.why({ what: "new report matching your watches", topic: "Your watches", maxMin: 1440, src: on.map(function (w) { return { name: w.name, ok: !!w.checked, asof: w.checked }; }),
-      cant: !WATCHES.length ? "No watch is saved yet, so there are no hits to show." : !on.length ? "Every watch is paused, so nothing is being checked." : on.some(function (w) { return w.checked; }) ? "" : "Your watches have not been checked yet. Each is checked when its country is opened." });
+    return window.OSAP_EMPTY.why({ what: "alert", topic: "Your alerts", maxMin: 1440, src: on.map(function (w) { return { name: w.name, ok: !!w.checked, asof: w.checked }; }),
+      cant: !WATCHES.length ? "No alert is saved yet, so nothing can arrive." : !on.length ? "Every alert is paused, so nothing is being checked." : on.some(function (w) { return w.checked; }) ? "" : "Your alerts have not been checked yet. Each is checked when its country is opened." });
   }
-  function wOpen(e) {
-    if (e && e.preventDefault) e.preventDefault();
+  /* an alert this device was sent, as it was shown on the lock screen */
+  function wPushRow(h) {
+    return '<button type="button" class="tlrow' + (h.read ? "" : " new") + '" ' + (h.k ? 'data-w-openhit="' + esc(h.k) + '" data-w-cc="' + esc(h.cc) + '"' : 'data-w-seen="' + (+h.at) + '"') + '><span class="tlt">' + esc(window.OSAP_TIME.dualT(h.at, { date: true })) + (h.read ? "" : ' <b class="newtag">NEW</b>') + "</span>" +
+      '<span class="tln">' + esc(h.t) + "</span>" + (h.b ? '<span class="wpushb">' + esc(h.b) + "</span>" : "") + '<span class="tlm">' + chip("rule", "Sent to this device") + "</span></button>";
+  }
+  /* My alerts (owner 27 Dec 2026: "There is no obvious place for me to check alerts" ... "And be able to set new ones"): what arrived
+     first, then the saved alerts, with Set a new alert at the top. mode "new" shows the form alone; with nothing saved and nothing
+     arrived yet the form is shown under the rest at once. */
+  function wOpen(mode) {
+    if (mode && mode.preventDefault) { mode.preventDefault(); mode = AREA ? "new" : ""; }
+    if (window.OSAP_AOI && window.OSAP_AOI.pick) mode = "new";
     wLoad();
-    var ns = notifState(), hs = hitsLoad().slice().reverse().slice(0, 60);
+    var ns = notifState(), hs = hitsLoad().slice().sort(function (a, b) { return (b.at || 0) - (a.at || 0) || (String(b.ts) > String(a.ts) ? 1 : -1); }).slice(0, 60), only = mode === "new", first = !WATCHES.length && !hs.length;
     var cats = LAYERS.filter(function (l) { return (l.curated || l.id === "news" || l.id === "social" || TD[l.id]) && l.id !== "timeline" && l.id !== "alerts"; });
     var seenCat = {}; cats = cats.filter(function (l) { if (seenCat[l.id]) return false; seenCat[l.id] = 1; return true; });
-    wEl.innerHTML = '<div class="cbox"><div class="chead"><h2 id="watch-h">Watch an area</h2><button type="button" class="x" aria-label="Close">&times;</button></div>' +
-      '<p class="obs">Get told when new reports land inside an area, or mention words you choose. A hit is a notice about a report, not a finding. Watches and hits are kept in this browser only.</p>' +
-      '<div class="wnotif"><b>System notifications:</b> ' + esc(ns[1]) + (ns[0] === "ask" ? ' <button type="button" class="refresh primary" data-w-perm>Turn on</button>' : "") + "</div>" +
-      '<details class="wlimits"><summary>When OSAP can tell you</summary><ul>' +
-        "<li>OSAP checks every watch when it opens and every 15 minutes while it stays open, including in a background browser tab on a computer.</li>" +
+    wEl.innerHTML = '<div class="cbox' + (only ? " wnew-only" : first ? "" : " whome-only") + '"><div class="chead">' + (only ? '<button type="button" class="refresh" data-w-back>Back</button>' : "") + '<h2 id="watch-h">' + (only ? "Set a new alert" : "My alerts") + '</h2><button type="button" class="x" aria-label="Close">&times;</button></div>' +
+      '<div id="w-home">' + (first ? "" : '<p><button type="button" class="refresh primary wbig" data-w-new>+ Set a new alert</button></p>') +
+      '<div id="w-phone"></div>' +
+      '<h3>Arrived</h3>' + (hs.length ? '<div class="whits">' + (function (rows) { return rows.slice(0, 6).join("") + (rows.length > 6 ? '<details class="wmore"><summary>Show ' + (rows.length - 6) + " earlier</summary>" + rows.slice(6).join("") + "</details>" : ""); })(hs.map(function (h) {
+        if (h.push) return wPushRow(h);
+        var cn = (CBY[h.cc] || {}).name || h.cc, t = window.OSAP_TIME.parseT(h.ts), when = isFinite(t) ? window.OSAP_TIME.dualT(t, { date: true, tz: window.OSAP_TZMAP[h.cc] }) : String(h.ts || "").slice(0, 10);
+        return '<button type="button" class="tlrow' + (h.read ? "" : " new") + '" data-w-openhit="' + esc(h.k) + '" data-w-cc="' + esc(h.cc) + '"><span class="tlt">' + esc(when) + (h.read ? "" : ' <b class="newtag">NEW</b>') + "</span>" +
+          '<span class="tln">' + esc(h.t) + "</span>" +
+          '<span class="tlm">' + chip("rule", h.wn + " · " + cn) + chip("sev" + (h.sev || 1), ["", "Low", "Medium", "High"][h.sev || 1]) + (h.grp ? chip("evauto", h.grp + " reports, grouped") : chip("t-x", h.st || "")) + '<span class="tls">' + esc(h.src) + "</span></span></button>";
+      })) + '</div><p><button type="button" class="refresh" data-w-read>Mark all read</button> <button type="button" class="refresh" data-w-clear>Clear the list</button></p>' : WATCHES.length ? wNoHits() : '<p class="obs">Nothing yet. What your alerts find is listed here.</p>') +
+      "<h3>Your alerts</h3>" + (WATCHES.length ? '<div class="wlist">' + WATCHES.map(function (w) {
+        var cn = (CBY[w.cc] || {}).name || w.cc, nNew = hitsLoad().filter(function (h) { return h.w === w.id && !h.read; }).length;
+        return '<div class="wrow"><div><b>' + esc(w.name) + "</b>" + (w.on === false ? ' <span class="chip">paused</span>' : "") + (nNew ? ' <span class="abadge new">' + nNew + " new</span>" : "") +
+          '<div class="obs">' + esc(cn + " · " + (w.aoi ? w.aoi.label : w.area ? "drawn area" : "whole country") + " · " + (w.layers && w.layers.length ? w.layers.map(function (id) { return LBY[id] ? LBY[id].name : id; }).join(", ") : "any category") + " · " + lvlName(w.minSev) + (wWordsText(w) ? " · words: " + wWordsText(w) : "") + (w.conf === "ied" ? " · confirmed IED reports only" : "")) +
+          "<br>" + (w.checked ? "Last checked " + esc(window.OSAP_TIME.dualT(w.checked, { date: true })) : "Not checked yet") + wZero(w) + "</div></div>" +
+          '<div class="wbtns">' + (w.area ? '<button type="button" class="refresh" data-w-show="' + esc(w.id) + '">Show</button>' : "") +
+          '<button type="button" class="refresh" data-w-pause="' + esc(w.id) + '">' + (w.on === false ? "Resume" : "Pause") + "</button>" +
+          '<button type="button" class="refresh" data-w-del="' + esc(w.id) + '">Delete</button></div></div>';
+      }).join("") + "</div>" : '<p class="obs" data-w-none>None saved yet. ' + (first ? "Set your first one below." : "Tap Set a new alert.") + "</p>") +
+      '<details class="wlimits"><summary>When OSAP can tell you</summary>' + '<div class="wnotif"><b>System notifications:</b> ' + esc(ns[1]) + (ns[0] === "ask" ? ' <button type="button" class="refresh primary" data-w-perm>Turn on</button>' : "") + "</div>" + '<ul>' +
+        "<li>OSAP checks every alert when it opens and every 15 minutes while it stays open, including in a background browser tab on a computer.</li>" +
         "<li>Android and computers: notifications appear while OSAP is open, even in the background. Once it is closed, nothing checks until you open it again.</li>" +
         "<li>iPhone and iPad: only from the Home Screen app, and only while it is open on screen. iOS stops web apps in the background, so a locked phone gets nothing.</li>" +
         "<li>The data itself refreshes about every 3 hours now, so a hit can only be as new as the last refresh.</li>" +
-        "<li>For alerts to a closed app or a locked phone, use Push to phone on a saved watch: OSAP then checks it within about a minute of new data arriving and sends new matches to this device as OSAP notifications (or through the free ntfy app).</li></ul></details>" +
-      '<h3>New watch in ' + esc(C.name) + "</h3>" +
-      (ADDED.length ? '<p class="note">Also watches ' + ADDED.map(function (cc) { return flagOf(cc) + " " + esc(cName(cc)); }).join(", ") + ", the countries added to this map, each as its own watch.</p>" : "") +
+        "<li>For alerts to a closed app or a locked phone, use Push to phone on a saved alert: OSAP then checks it within about a minute of new data arriving and sends new matches to this device as OSAP notifications (or through the free ntfy app).</li></ul></details>" +
+      '<p class="obs">An alert is a notice about a report, not a finding. Saved alerts and what arrived are kept in this browser only.</p></div>' +
+      '<div id="w-new">' +
+      '<h3>New alert in ' + esc(C.name) + "</h3>" +
+      (ADDED.length ? '<p class="note">Also watches ' + ADDED.map(function (cc) { return flagOf(cc) + " " + esc(cName(cc)); }).join(", ") + ", the countries added to this map, each as its own alert.</p>" : "") +
       (CC === "th" && LBY.insurgency ? '<p class="wpreset"><b>Ready-made:</b> <button type="button" class="refresh" data-w-preset="ds-ied">Deep South IED watch</button> <span class="obs">Bombs, found devices, EOD work and bomb warnings in the Deep South, only when an official source reports them or two outlets agree. Lone local posts are not sent.</span></p>' : "") +
+      (only || first ? '<p><label>Country <select id="w-cc" class="mini">' + (window.OSAP_COUNTRIES || [{ id: CC, name: C.name }]).slice().sort(function (a, b) { return a.name.localeCompare(b.name); }).map(function (c) { return '<option value="' + esc(c.id) + '"' + (c.id === CC ? " selected" : "") + ">" + esc(c.name) + "</option>"; }).join("") + '</select></label> <span class="obs">Changing it opens that country first.</span></p>' : "") +
       '<form id="wform" class="wform"><label>Name <input type="text" id="w-name" class="mini" maxlength="60" value="' + esc(wPre === "place" && WPLACE ? wPlaceName() : AREA ? C.name + " drawn area" : C.name) + '"></label>' +
         '<fieldset><legend>Area</legend><label><input type="radio" name="w-area" value="drawn"' + (AREA ? (wPre === "place" ? "" : " checked") : " disabled") + "> <span>The area drawn on the map" + (AREA ? "" : ' <span class="obs">(draw one with the buttons below)</span>') + "</span></label>" +
         (window.OSAP_AOI ? window.OSAP_AOI.list(CC).map(function (a) { return '<label><input type="radio" name="w-area" value="aoi:' + esc(a.id) + '" data-w-aname="' + esc(window.OSAP_AOI.label(a)) + '"> <span><span class="chip aoichip aoi-' + a.type.toLowerCase() + '">' + a.type + "</span> " + esc(a.name) + ' <span class="obs">(saved area)</span></span></label>'; }).join("") : "") +
@@ -10168,25 +10298,16 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
         '<label>Severity <select id="w-sev" class="mini"><option value="1">Any severity</option><option value="2">Medium or high</option><option value="3">High only</option></select></label>' +
         '<p id="w-count" class="obs" role="status"></p>' +
         '<p class="obs">Counts reports dated in the last ' + W_RECENT_DAYS + " days. What is already there when you save is noted, not announced; only later arrivals are hits.</p>" +
-        (window.OSAP_PUSH ? '<label class="wpushnext"><input type="checkbox" id="w-pushnext"' + (lsGet("osap-w-pushnext", true) === false ? "" : " checked") + '> <span>Then set up alerts to this phone <span class="obs">(push alerts reach a closed app or a locked phone; Full plan)</span></span></label>' : "") +
-        '<button type="submit" class="refresh primary">Save watch</button></form>' +
-      "<h3>Your watches</h3>" + (WATCHES.length ? '<div class="wlist">' + WATCHES.map(function (w) {
-        var cn = (CBY[w.cc] || {}).name || w.cc, nNew = hitsLoad().filter(function (h) { return h.w === w.id && !h.read; }).length;
-        return '<div class="wrow"><div><b>' + esc(w.name) + "</b>" + (w.on === false ? ' <span class="chip">paused</span>' : "") + (nNew ? ' <span class="abadge new">' + nNew + " new</span>" : "") +
-          '<div class="obs">' + esc(cn + " · " + (w.aoi ? w.aoi.label : w.area ? "drawn area" : "whole country") + " · " + (w.layers && w.layers.length ? w.layers.map(function (id) { return LBY[id] ? LBY[id].name : id; }).join(", ") : "any category") + " · " + lvlName(w.minSev) + (wWordsText(w) ? " · words: " + wWordsText(w) : "") + (w.conf === "ied" ? " · confirmed IED reports only" : "")) +
-          "<br>" + (w.checked ? "Last checked " + esc(window.OSAP_TIME.dualT(w.checked, { date: true })) : "Not checked yet") + wZero(w) + "</div></div>" +
-          '<div class="wbtns">' + (w.area ? '<button type="button" class="refresh" data-w-show="' + esc(w.id) + '">Show</button>' : "") +
-          '<button type="button" class="refresh" data-w-pause="' + esc(w.id) + '">' + (w.on === false ? "Resume" : "Pause") + "</button>" +
-          '<button type="button" class="refresh" data-w-del="' + esc(w.id) + '">Delete</button></div></div>';
-      }).join("") + "</div>" : window.OSAP_EMPTY.why({ cant: "No watch is saved yet, so nothing is being looked for. Save one above." })) +
-      '<h3>Recent hits</h3>' + (hs.length ? '<div class="whits">' + hs.map(function (h) {
-        var cn = (CBY[h.cc] || {}).name || h.cc, t = window.OSAP_TIME.parseT(h.ts), when = isFinite(t) ? window.OSAP_TIME.dualT(t, { date: true, tz: window.OSAP_TZMAP[h.cc] }) : String(h.ts || "").slice(0, 10);
-        return '<button type="button" class="tlrow' + (h.read ? "" : " new") + '" data-w-openhit="' + esc(h.k) + '" data-w-cc="' + esc(h.cc) + '"><span class="tlt">' + esc(when) + (h.read ? "" : ' <b class="newtag">NEW</b>') + "</span>" +
-          '<span class="tln">' + esc(h.t) + "</span>" +
-          '<span class="tlm">' + chip("rule", h.wn + " · " + cn) + chip("sev" + (h.sev || 1), ["", "Low", "Medium", "High"][h.sev || 1]) + (h.grp ? chip("evauto", h.grp + " reports, grouped") : chip("t-x", h.st || "")) + '<span class="tls">' + esc(h.src) + "</span></span></button>";
-      }).join("") + '</div><p><button type="button" class="refresh" data-w-read>Mark all read</button> <button type="button" class="refresh" data-w-clear>Clear the list</button></p>' : wNoHits()) +
-      "</div>";
+        (window.OSAP_PUSH ? '<label class="wpushnext"><input type="checkbox" id="w-pushnext"' + (lsGet("osap-w-pushnext", true) === false ? "" : " checked") + '> <span>Then send it to this phone <span class="obs">(push alerts reach a closed app or a locked phone; Full plan)</span></span></label>' : "") +
+        '<button type="submit" class="refresh primary">Save alert</button></form>' +
+      "</div></div>";
+    /* over Today there is no map to keep in view: a phone shows the whole window, not half of it (assets/osap-split.js) */
+    if (window.OSAP_SPLIT && window.innerWidth <= 700) { var wt = !!(window.OSAP_TODAY && window.OSAP_TODAY.isOpen()); window.OSAP_SPLIT.sheet(wEl, { stop: wt ? "full" : "" }); if (!wEl.hidden && wt) window.OSAP_SPLIT.stop(wEl, "full"); }
     wEl.hidden = false; wPre = "";
+    if (wToastEl) wToastEl.hidden = true;   /* what it announced is in the list */
+
+    var wCc = wEl.querySelector("#w-cc");
+    if (wCc) wCc.addEventListener("change", function () { var cc = wCc.value; if (window.OSAP_BOOT) window.OSAP_BOOT.show(cc, "", cName(cc)); location.href = "./?wnew=1#" + (cc === "th" ? "" : cc + "/") + "timeline"; });
     var any = wEl.querySelector("#w-anycat");
     any.addEventListener("change", function () { if (any.checked) Array.prototype.forEach.call(wEl.querySelectorAll('[name="w-cat"]'), function (c) { c.checked = false; }); });
     Array.prototype.forEach.call(wEl.querySelectorAll('[name="w-cat"]'), function (c) { c.addEventListener("change", function () { if (c.checked) any.checked = false; }); });
@@ -10241,8 +10362,8 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
       if (b.hasAttribute("data-w-draw")) {
         /* draw on the map, then this dialog opens again with the new shape chosen */
         var mode = b.getAttribute("data-w-draw");
-        wClose();
-        wAfterDraw = function (ok) { wOpen(); if (!ok) { var m = wEl.querySelector("#w-pmsg"); if (m) m.textContent = ""; } };
+        wClose(); wLeaveToday();
+        wAfterDraw = function (ok) { wOpen("new"); if (!ok) { var m = wEl.querySelector("#w-pmsg"); if (m) m.textContent = ""; } };
         drawStart(mode === "circle" ? "circle" : "rect");
       }
     });
@@ -10321,12 +10442,15 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
       if (pushIt) window.OSAP_PUSH.open(w.id);
     });
     wEl.querySelector(".chead .x").addEventListener("click", wClose);
-    wEl.querySelector(".chead .x").focus();
+    (only ? wName : wEl.querySelector(".chead .x")).focus({ preventScroll: true });
   }
   wEl.addEventListener("click", function (e) {
     if (e.target === wEl) { wClose(); return; }
     var t = e.target.closest && e.target.closest("button"); if (!t) return;
     var id;
+    if (t.hasAttribute("data-w-new")) { wOpen("new"); return; }
+    if (t.hasAttribute("data-w-back")) { wOpen(); return; }
+    if ((id = t.getAttribute("data-w-seen"))) { var hp = hitsLoad(); hp.forEach(function (h) { if (h.push && String(h.at) === id) h.read = true; }); lsSet(WH_KEY, hp); wBadge(); wOpen(); return; }
     if (t.getAttribute("data-w-preset") === "ds-ied") { wLoad();
       if (!WATCHES.some(function (w) { return w.preset === "ds-ied"; })) {
         WATCHES.push({ id: "w" + Date.now().toString(36) + "ds", preset: "ds-ied", name: "Deep South IED watch", cc: "th", area: null, layers: ["insurgency"], kw: [], conf: "ied", minSev: 1, on: true, created: Date.now() });
@@ -10334,7 +10458,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
       }
       wOpen(); return; }
     if (t.hasAttribute("data-w-perm")) { Notification.requestPermission().then(function () { wOpen(); }); return; }
-    if ((id = t.getAttribute("data-w-del"))) { if (!confirm("Delete this watch and its hits?")) return;
+    if ((id = t.getAttribute("data-w-del"))) { if (!confirm("Delete this alert and what it found?")) return;
       /* its push copy on OSAP's server is stopped first (assets/osap-push.js): deleted only here, it would go on alerting with nothing left to stop it from */
       (window.OSAP_PUSH && window.OSAP_PUSH.drop ? window.OSAP_PUSH.drop(id) : Promise.resolve()).then(function () {
         wLoad(); WATCHES = WATCHES.filter(function (w) { return w.id !== id; }); wSave();
@@ -10344,7 +10468,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
     if ((id = t.getAttribute("data-w-pause"))) { wLoad(); WATCHES.forEach(function (w) { if (w.id === id) w.on = w.on === false; }); wSave(); wOpen(); return; }
     if ((id = t.getAttribute("data-w-show"))) { var w0 = wLoad().filter(function (w) { return w.id === id; })[0]; if (!w0) return;
       if (w0.cc !== CC) { if (window.OSAP_BOOT) window.OSAP_BOOT.show(w0.cc, "", cName(w0.cc)); location.href = "./?wshow=" + encodeURIComponent(id) + "#" + (w0.cc === "th" ? "" : w0.cc + "/") + "timeline"; return; }
-      wClose(); wShowArea(w0); return; }
+      wClose(); wLeaveToday(); wShowArea(w0); return; }
     if (t.hasAttribute("data-w-read")) { var hs = hitsLoad(); hs.forEach(function (h) { h.read = true; }); lsSet(WH_KEY, hs); wBadge(); wOpen(); return; }
     if (t.hasAttribute("data-w-clear")) { lsSet(WH_KEY, []); wBadge(); wOpen(); return; }
   });
@@ -10424,8 +10548,15 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
       return;
     }
     var fresh = wRun(); if (fresh.length) { wNotify(fresh); wToast(fresh); }
-    wBadge();
+    wBadge(); hitsTake();
+    if (navigator.serviceWorker && navigator.serviceWorker.addEventListener) navigator.serviceWorker.addEventListener("message", function (e) { if (e.data && e.data.osapAlert) hitsTake(); });
+    document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible") hitsTake(); });
     var q = new URLSearchParams(location.search), ok = q.get("wopen"), ws = q.get("wshow"), th = q.get("t");
+    /* Set a new alert, for a country picked in the form; the plan is asked first, as at every other door */
+    if (q.get("wnew")) (window.OSAP_TIER && window.OSAP_TIER.ready ? window.OSAP_TIER.ready : Promise.resolve()).then(function () {
+      try { history.replaceState(null, "", location.pathname + location.hash); } catch (e) {}
+      if (!window.OSAP_TIER || !window.OSAP_TIER.tool || window.OSAP_TIER.tool("watch")) wOpen("new");
+    });
     /* signed out, the server gives out no data, so no story could be found: the address keeps the link and the story opens after
        signing in (owner 2026-12-23: a shared link said its story had "dropped out" to someone who was only signed out) */
     if (ok || ws) (window.OSAP_TIER && window.OSAP_TIER.ready ? window.OSAP_TIER.ready : Promise.resolve()).then(function () {
@@ -10444,12 +10575,12 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
   /* the push check (tools/push_watches.mjs) opens this page headless and asks it which reports a watch matches, so pushes and the
      in-app Watch follow the same rules; assets/osap-push.js adds Push to phone to the Watch dialog */
   window.OSAP_WATCH = { country: CC, count: function (w) { if (!w || w.cc !== CC) return null; var c = wCount(w); c.text = wCountText(c); return c; }, matches: function (w) { return wMatches({ area: w.area || null, layers: w.layers || [], kw: w.kw || [], q: w.q || null, minSev: w.minSev || 1, conf: w.conf || null }); }, words: wKwList,
-    open: function () { wOpen(); }, list: function () { return wLoad(); }, countryName: cName,
+    open: function (mode) { hitsDrain().then(function (n) { if (n) { wBadge(); if (wHome()) wOpen(); } }); wOpen(mode === "new" ? "new" : ""); }, unread: hitsUnread, list: function () { return wLoad(); }, countryName: cName,
     /* a new watch for words searched elsewhere (Search the news on Today, assets/osap-news.js, when it finds little or nothing):
        the whole country, any category, the words already in the Words box for the analyst to check and save. Nothing is saved
-       until Save watch is pressed. */
+       until Save alert is pressed. */
     openWords: function (words, name) {
-      wPre = ""; wOpen();
+      wPre = ""; wOpen("new");
       var k = wEl.querySelector("#w-kw"), n = wEl.querySelector("#w-name"), all = wEl.querySelector('[name="w-area"][value="country"]');
       if (all) all.checked = true;
       if (k) { k.value = String(words || "").slice(0, 600); k.dispatchEvent(new Event("input", { bubbles: true })); }
@@ -10461,7 +10592,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
       if (!pl || !isFinite(pl.lat) || !isFinite(pl.lon)) return;
       WPLACE = { name: String(pl.name || "Place").slice(0, 80), lat: +pl.lat, lon: +pl.lon, src: String(pl.src || "place search").slice(0, 60) };
       if (W_KMS.indexOf(+km) >= 0) WPLACE_KM = +km;
-      wPre = "place"; wOpen();
+      wPre = "place"; wOpen("new");
     } };
   if (document.readyState === "complete") setTimeout(wStart, 1500); else window.addEventListener("load", function () { setTimeout(wStart, 1500); });
   (function () {
@@ -10473,6 +10604,8 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
       ".evbtns{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:3px;font-size:12px}.rvcard.evcard{border-left:3px solid var(--ink)}" +
       "#watchdlg{position:fixed;inset:0;z-index:100000;overflow:auto;background:rgba(0,0,0,.45);padding:16px}" +
       "#watchdlg .cbox{max-width:680px;margin:0 auto;background:var(--surface);color:var(--ink);border-radius:8px;padding:14px 18px 18px;font-size:13px;line-height:1.45;box-shadow:0 6px 24px rgba(0,0,0,.3)}" +
+      "html.td-on #watchdlg:not([hidden]){z-index:5650!important}html.td-on #watchdlg>.osheet-h,html.td-on #watchdlg [data-osplit]{display:none!important}@media (max-width:700px){html.td-on #watchdlg .cbox{padding-top:max(8px,env(safe-area-inset-top));padding-bottom:max(24px,env(safe-area-inset-bottom))}}" +
+      ".wmore>summary{cursor:pointer;font-weight:600;min-height:40px;padding:10px 4px;box-sizing:border-box}#watchdlg .whome-only #w-new,#watchdlg .wnew-only #w-home{display:none}#watchdlg .wbig{width:100%;min-height:48px;font-size:16px;font-weight:700}.wpushb{font-size:12.5px;white-space:pre-line;overflow-wrap:anywhere}#w-phone:not(:empty){padding:10px 12px;border:1px solid var(--line);border-radius:6px;margin:8px 0}#w-phone button{margin-top:6px;min-height:40px}" +
       "#watchdlg .chead{display:flex;align-items:center;gap:8px;position:sticky;top:-16px;background:var(--surface);padding:6px 0;z-index:1}#watchdlg .chead h2{margin:0;font-size:18px;flex:1}" +
       "#watchdlg .chead .x{font-size:26px;min-width:44px;min-height:44px;background:none;border:none;color:var(--ink);cursor:pointer}" +
       "#watchdlg h3{font-size:13px;margin:14px 0 6px}#watchdlg .obs{color:var(--muted)}#watchdlg ul{margin:4px 0;padding-left:18px}" +
@@ -10748,7 +10881,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
   })();
   window.OSAP_EVENTS = { country: CC, neighbours: NB, list: function () {
     return evBuild().list.map(function (ev) { var v = evMake(ev, ev.m);
-      return { id: v.id, title: v.head.title, countries: [CC].concat(v.xcc), crossBorder: v.xcc.length > 0, lat: v.loc ? v.loc.lat : null, lon: v.loc ? v.loc.lon : null,
+      return { id: v.id, title: v.head.title, untr: v.head.untr || undefined, countries: [CC].concat(v.xcc), crossBorder: v.xcc.length > 0, lat: v.loc ? v.loc.lat : null, lon: v.loc ? v.loc.lon : null,
         from: v.t0.ms, to: v.t1.ms, sev: v.sev, layer: v.layer, reports: v.m.map(function (r) { return { key: rk(r), cc: r.xcc || CC, title: r.title, source: r.src.name, url: r.url, ts: r.issued || r.ts, status: (STATE[r.type] || [r.type])[0] }; }) }; });
   } };
   /* the list is drawn once, here; when the app opens on Today (assets/osap-start.js set this tab's "osap-today" to "1"), the

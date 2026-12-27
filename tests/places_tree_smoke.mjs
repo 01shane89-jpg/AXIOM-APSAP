@@ -3,7 +3,7 @@
 // - one saved item in two folders is one record, listed in both; taking it out of one leaves it in the other; deleting a folder
 //   never deletes the item and never doubles a reference
 // - visibility: the item shows while at least one folder chain holding it is on
-// - folders go 20 deep (not 6)
+// - folders go 20 deep (not 6), and one item can be in every folder (not 12)
 // - a folder colour is inherited by sub-folders and drawn on the map (route, imported shape), a sub-folder's own colour wins
 // - a v1 store (one folder id per item) is read as it is and a single folder is still written as a plain id
 // - the KML export nests Folders, keeps visibility and folder Styles, tags each Placemark with osap_key; re-importing it on the
@@ -167,6 +167,16 @@ ok(!!d && /^osap-my-places-.*\.kml$/.test(d.suggestedFilename()), "Export KML do
 // reload keeps the tree
 await p.reload({ waitUntil: "domcontentloaded" }); await p.waitForFunction(() => window.OSAP_PLACES, null, { timeout: 60000 }); await p.waitForTimeout(1500);
 ok((await p.evaluate(() => window.OSAP_PLACES.foldersOf("pt:pa1"))).length === left.length, "the references survive a reload");
+// one map layer in many folders (a SITREP folder for each conflict): every reference is kept by an import and by a reload
+const many = await p.evaluate(() => {
+  const folders = Array.from({ length: 40 }, (_, i) => ({ id: "fmany" + String(i).padStart(2, "0"), name: "Conflict " + i, parent: "" })), ids = folders.map((f) => f.id);
+  window.OSAP_PLACES.importText(JSON.stringify({ schema: "osap-places-tree/1", folders, refs: { "ly:fx-fire": ids.slice(0, 39) } }), "many.json");
+  return { imported: window.OSAP_PLACES.foldersOf("ly:fx-fire").length, added: window.OSAP_PLACES.addRef("ly:fx-fire", ids[39]) };
+});
+ok(many.imported === 39, "a layer filed in 39 folders by an import is in all 39", many);
+ok(many.added === true, "and can be put in a 40th by hand", many);
+await p.reload({ waitUntil: "domcontentloaded" }); await p.waitForFunction(() => window.OSAP_PLACES, null, { timeout: 60000 }); await p.waitForTimeout(1500);
+ok((await p.evaluate(() => window.OSAP_PLACES.foldersOf("ly:fx-fire"))).length === 40, "all 40 are there after a reload");
 ok(!errors.length, "no page errors", errors);
 
 await browser.close(); server.close();

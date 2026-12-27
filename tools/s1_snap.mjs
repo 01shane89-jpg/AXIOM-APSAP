@@ -1,4 +1,4 @@
-// Radar ships (s1ships-v1, OWNER-ONLY): called by the ships-gone-quiet job (tools/refresh_darkships.mjs) on every sweep.
+// Radar ships (s1ships-v2, OWNER-ONLY): called by the ships-gone-quiet job (tools/refresh_darkships.mjs) on every sweep.
 // AIS can't be asked for the past, and a Sentinel-1 picture reaches Planetary Computer hours after it was taken, so this keeps
 // the Fintraffic reports heard around each expected pass over an AIS-covered radar area (tools/s1_ships.mjs AOIS with ais set).
 // The radar job (tools/refresh_s1ships.mjs) later checks the picture's ships against them. Kept in the sealed state.json as
@@ -20,7 +20,7 @@ export async function s1Snap(state, features, now, cells, fetchFn = fetch, owHea
   let planned = false;
   if (!state.s1plan || now - state.s1plan.at > PLAN_EVERY_H * 36e5) {
     const p = {};
-    for (const a of aois) p[a[0]] = planPasses(await search(fetchFn, a[2], new Date(now - 13 * 864e5).toISOString(), new Date(now).toISOString(), 100), now);
+    for (const a of aois) p[a[0]] = planPasses(await search(fetchFn, a[2], new Date(now - 13 * 864e5).toISOString(), new Date(now).toISOString(), 100, "sentinel-1-grd"), now);
     state.s1plan = { at: now, p };
     planned = true;
   }
