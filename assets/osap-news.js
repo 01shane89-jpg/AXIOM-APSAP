@@ -515,7 +515,7 @@
     }
     var shownAll = R.length + (wide ? wide.length : 0);
     if (none && S.man && S.loaded && rd) {
-      h += '<div class="nqnone" role="status"><p><b>Still searching.</b> Nothing with ' + (parse(S.q).length > 1 ? "all these words" : "this") + " in the " + dn + " read so far.</p></div>";
+      h += '<div class="nqnone" role="status"><p><b>Still searching.</b> ' + dn + " read so far, " + (counted(upto(S.want)) - done) + " more to read before OSAP can say what it holds.</p></div>";
     } else if (none && S.man && !rd) {
       h += '<div class="nqnone" role="status"><p><b>' + (C.length ? "No headline has all these words in the last " + dn + " searched" : allDone ? "No reporting on this in the last " + total + " days" : "Nothing on this in the last " + dn + " searched") +
         "</b> of the headlines OSAP holds, in " + (S.cc === "ww" ? "any country" : esc(S.name) + " or any other country") + "." +
