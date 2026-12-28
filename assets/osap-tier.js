@@ -157,6 +157,14 @@
     return renewing;
   }
 
+  /* RENEW_FIRST: this page is only the loading cover (index.html, first head script), shown because the sign-in ran out while
+     OSAP was closed. Renew it, then load the page again, which starts the app once, signed in. Refused: session() has signed out,
+     so the next page is the sign-in screen. Not reached: the next page starts with this device's saved copies, as before. */
+  if (W.OSAP_RENEW_FIRST) {
+    var again = function () { location.reload(); };
+    session().then(again, again); return;
+  }
+
   /* ---------- the sync code kept with the account, locked with the password ---------- */
   /* owner 2026-12-21 (iPad): signing in on a new device should bring his saved work, and he picked "Sync code locked to your
      password". A device with Sync my devices on (assets/osap-sync.js, localStorage "osap-sync") keeps a copy of its sync code in
@@ -1612,6 +1620,8 @@
         if (sessionStorage.getItem(K_RELOAD) !== "1" && ((gate && gate.late && gate.late() && CFG.signedIn) || (gate && gate.skipped().some(opens)) || (tier() !== "free" && W.performance && performance.getEntriesByType &&
           performance.getEntriesByType("resource").some(function (r) { return /\/data\//.test(r.name) && r.responseStatus === 402 && opens(r.name); })))) {
           /* behind the loading cover (still held for a run-out sign-in), so nothing on the page is tapped and then lost */
+          /* the refused files hold the countries, so this start may have fallen back to Thailand and rewritten the address */
+          if (gate && gate.late && gate.late() && typeof W.OSAP_START_HASH === "string") history.replaceState(null, "", location.pathname + location.search + W.OSAP_START_HASH);
           sessionStorage.setItem(K_RELOAD, "1"); if (W.OSAP_BOOT) W.OSAP_BOOT.show(); location.reload(); return;
         } else sessionStorage.removeItem(K_RELOAD);
       } catch (e) { /* no reload */ }
