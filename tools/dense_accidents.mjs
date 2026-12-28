@@ -1,4 +1,4 @@
-// Official air accident and incident investigations, registered into the dense open-data run. Added 28 Dec 2026 (Shane picked it
+// Official air accident and incident investigations, registered into the dense open-data run. Added 28 Dec 2026 (the owner picked it
 // from the Public APIs list: a crash story's trail can end at the investigator's own report, not at the headlines).
 //   aaib-reports   UK Air Accidents Investigation Branch reports, newest published first, from the GOV.UK search API (keyless).
 //                  Open Government Licence v3.0 ("All content is available under the Open Government Licence v3.0, except where
