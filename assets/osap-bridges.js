@@ -4,7 +4,7 @@
    read live from OpenStreetMap through OSAP_OSM (Geofabrik Postpass first, the public Overpass servers if it fails; keyless, works
    in every country). Footbridges join from zoom 14 (the imagery base maps zoom that close).
    Each bridge is drawn along its mapped line, coloured by its posted limits (restrictive for heavy vehicles, limit posted, or no limit
-   mapped), with the official MIL-STD-2525D bridge symbol at its middle. The popup is a crossing summary: what it carries, length
+   mapped), with the bridge icon at its middle. The popup is a crossing summary: what it carries, length
    (measured from the mapped line), width, lanes, weight, axle, height and width limits, structure, material, and what it crosses
    (asked when the popup opens). Anything the map does not hold says "not mapped"; nothing is estimated. A posted weight limit is not a
    military load class, and the popup says so. In the United States the official FHWA National Bridge Inventory joins at street level (public domain, keyless): each inspected highway

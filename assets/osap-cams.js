@@ -225,7 +225,7 @@
 
   /* ---------- map layer ---------- */
   var map = null, layer = null, drawn = {};
-  // NATO (2525D) sensor symbol, the camera type's colour as the dot; the camera glyph where the symbols did not load
+  // the sensor symbol, the camera type's colour as the dot; the camera glyph where the symbols did not load
   function icon(s) { if (W.OSAP_SYM && W.OSAP_SYM.icon) return W.OSAP_SYM.icon("g_sensor", { cls: "cam-ic cam-sym", badge: TYPES[typeOf(s)].c, scale: 0.75 }); return L.divIcon({ className: "cam-ic", iconSize: [20, 20], iconAnchor: [10, 10], html: '<span style="background:' + TYPES[typeOf(s)].c + '">' + CAM + "</span>" }); }
   function tipHtml(s, c) {
     if (s.kind === "hls") return '<div class="cam-tipbox"><b>' + esc(c[3]) + '</b><span class="cam-no">Live video: click the camera to play it.</span><i>' + esc(s.agency) + "</i></div>";

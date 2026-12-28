@@ -350,7 +350,7 @@
 
   /* ---------- the map ---------- */
   function sym(kind, label) {
-    /* NATO 2525 symbols from OSAP's set where it holds one; a plain marker otherwise */
+    /* icons from OSAP's set where it holds one; a plain marker otherwise */
     var S = W.OSAP_SYM && W.OSAP_SYM.d, s = S && kind !== "ch" ? S.g_poi : null;
     var html = s ? '<span class="dvsym">' + s[0] + "</span>" : '<span class="dvdot ' + kind + '"></span>';
     return L.divIcon({ className: "dvmk", html: html + '<span class="dvlbl">' + esc(label) + "</span>", iconSize: [28, 28], iconAnchor: [14, 14] });

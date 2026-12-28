@@ -131,7 +131,7 @@ let state;
   ok(al.length === 4 && al.map((r) => r.km).every((v, i, a) => !i || v >= a[i - 1]), "four measures listed in km order: " + al.map((r) => r.name + "@" + r.km).join(", "));
   s = await st(p);
   ok(s.dr && s.dr.cm === 4 && await p.evaluate(() => document.querySelectorAll(".epecmmk").length === 3 && [...document.querySelectorAll(".epecmlb")].some((x) => /PL RED/.test(x.textContent))), "drawn on the map: 3 point symbols, PL RED labelled (" + JSON.stringify(s.dr) + ")");
-  ok(await p.evaluate(() => [...document.querySelectorAll(".epecmmk")].some((x) => x.classList.contains("msk-g_check")) || !window.OSAP_SYM), "the checkpoint is the 2525D checkpoint symbol");
+  ok(await p.evaluate(() => [...document.querySelectorAll(".epecmmk")].some((x) => x.classList.contains("msk-g_check")) || !window.OSAP_SYM), "the checkpoint is the checkpoint icon");
 
   /* an area to avoid over the middle of the P line: the router is asked to keep out of it and the line moves */
   const v0 = calls.vpoly || 0, box = [[mid[0] - 0.02, mid[1] - 0.02], [mid[0] - 0.02, mid[1] + 0.02], [mid[0] + 0.02, mid[1] + 0.02], [mid[0] + 0.02, mid[1] - 0.02]];

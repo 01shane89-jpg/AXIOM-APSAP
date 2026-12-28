@@ -7,7 +7,7 @@
      underlying geographic data"): one saved item can sit in several folders at once ("Also put in"), and is still one record in
      its own tool's store. Taking it out of a folder, or deleting the folder, never deletes the item.
    - A folder can carry a colour that the items inside it, and inside its sub-folders, take on the map (routes, NAI/TAI areas,
-     imported shapes and rulers); a sub-folder's own colour wins over its parent's. Points keep their 2525D or palette marker and
+     imported shapes and rulers); a sub-folder's own colour wins over its parent's. Points keep their own marker and
      planning graphics their doctrinal colours. Visibility is inherited the same way: an item shows when its own box is on and at
      least one folder chain holding it is on.
    - The whole tree exports as KML (nested Folders, the folder colours as shared Styles, visibility kept, each Placemark tagged with

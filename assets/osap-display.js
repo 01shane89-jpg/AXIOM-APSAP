@@ -10,7 +10,7 @@
      transport and more, read live from OpenStreetMap for the area on screen once zoomed in to street level (zoom 15, so on the
      imagery maps: the street and topographic maps stop at 13 and carry their own places), through
      OSAP_OSM (assets/osap-osm.js: Geofabrik's keyless Postpass first, then the public Overpass servers). Off by default.
-     Kinds can be ticked on and off. Each place keeps its NATO (2525D) symbol where one fits (red cross for hospitals and
+     Kinds can be ticked on and off. Each place keeps its own icon where one fits (red cross for hospitals and
      clinics, police, fire station, fuel point, government site, railway station, ferry terminal), else the point-of-interest
      symbol. Community-mapped reference data, not reporting: never evidence, never a data set. No phone numbers are shown.
    - Live traffic is not offered: no keyless live-traffic source was found (the commercial ones need an account and a key).
@@ -68,7 +68,7 @@
     if (SHOP[t.shop]) return { k: "food", what: SHOP[t.shop] };
     return null;
   }
-  /* the NATO (2525D) symbol for a place, where one fits; the point-of-interest symbol otherwise */
+  /* the icon for a place, where one fits; the point-of-interest icon otherwise */
   var SYMK = { "Police station": "i_police", "Fire station": "i_fire", "Fuel station": "g_fuel", Embassy: "i_gov", Consulate: "i_gov",
     "Town hall": "i_gov", Court: "i_gov", "Government office": "i_gov", "Railway station": "i_rail", "Ferry terminal": "i_ferry" };
 

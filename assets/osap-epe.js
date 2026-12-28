@@ -71,7 +71,7 @@
   var SERIOUS = { conflict: 1, violent: 1, closure: 1, disaster: 1 };
   var NODE_T = [["assembly", "Assembly area"], ["pickup", "Pickup point"], ["transfer", "Transfer point"], ["vehchange", "Vehicle change point"],
     ["airdep", "Air departure point"], ["seadep", "Sea departure point"], ["border", "Border crossing"], ["haven", "Safe haven"], ["check", "Checkpoint"]];
-  /* plan points are drawn as NATO (2525D) symbols when assets/osap-symbols.js loaded; the old dots otherwise */
+  /* plan points are drawn as icons when assets/osap-symbols.js loaded; the old dots otherwise */
   function SY() { return !!(W.OSAP_SYM && W.OSAP_SYM.tag && W.OSAP_SYM.mark); }
   var NODE_N = {}; NODE_T.forEach(function (t) { NODE_N[t[0]] = t[1]; });
   var MAX_NODES = 8, MAX_ALL = 8;
@@ -1475,7 +1475,7 @@
   /* ---------- the evacuation map: control measures, directions and areas to avoid (owner 2026-11-05) ----------
      The analyst's own graphics on the plan, drawn on the map, in the printed package (with a map) and in the KML:
      checkpoints (CP), ground and air extraction points (GXP, AXP), phase lines (PL), the evacuation corridor and areas to
-     avoid. OSAP never places, names or moves one. Points are NATO 2525D control measure symbols where OSAP has one
+     avoid. OSAP never places, names or moves one. Points are icons where OSAP has one
      (checkpoint 130300, air extraction on the pick-up point / landing zone 321100, ground extraction on the waypoint 131800,
      each labelled); a phase line is a line labelled "PL name" at both ends; areas are outlined and labelled.
      Areas to avoid are handed to the routers whenever OSAP routes a leg (Valhalla exclude_polygons, else the roads at points
@@ -2142,7 +2142,7 @@
           (pt ? '<button type="button" data-ep-cmto="' + E(x.id) + '"' + (busy ? " disabled" : "") + ">Route to it</button>" + (optOf(S.sel) ? '<button type="button" data-ep-cmnode="' + E(x.id) + '" title="Put it on the selected option as a node, so the route runs through it">On selected route</button>' : "") : "") +
           '<button type="button" data-ep-cmdel="' + E(x.id) + '" aria-label="Delete ' + E(x.name) + '">×</button></li>';
       }).join("") + "</ul>" : '<p class="obs">None yet. Points can be dragged on the map to move them.</p>') +
-      '<p class="obs">Areas to avoid are handed to the routers each time OSAP routes a leg; a route that still runs through one is proposed Blocked. Directions are the bearing from the origin to each destination. Graphics follow NATO APP-6/MIL-STD-2525D where OSAP has the symbol.</p></section>';
+      '<p class="obs">Areas to avoid are handed to the routers each time OSAP routes a leg; a route that still runs through one is proposed Blocked. Directions are the bearing from the origin to each destination.</p></section>';
   }
   function areaKm2(r) {
     var k = 111.32, cl = Math.cos(r[0][0] * Math.PI / 180), a = 0;

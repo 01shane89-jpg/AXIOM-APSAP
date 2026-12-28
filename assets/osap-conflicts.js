@@ -802,7 +802,7 @@
         lyr.places = L.layerGroup(f.current.places.map(function (p) {
           var con = /^contested/.test(p.ctl);
           var po = { pane: "cfpane", radius: con ? 5 : 4, color: con ? "#000" : "#fff", weight: con ? 1.5 : 1, fillColor: ctlColour(p.ctl), fillOpacity: 0.95 };
-          // NATO (2525D) point-of-interest symbol, the holder's colour as the dot; contested places get a dashed ring
+          // the point-of-interest icon, the holder's colour as the dot; contested places get a dashed ring
           return (sym() ? W.OSAP_SYM.mark([p.la, p.lo], "g_poi", { pane: "cfpane", badge: po.fillColor, scale: 0.5, dashArray: con ? "3 3" : null, color: "#000" }) : L.circleMarker([p.la, p.lo], po))
             .bindTooltip(esc(pname(p)) + (p.t && p.t !== "town" ? " (" + esc(TNAME[p.t] || p.t) + ")" : "") + " · " + esc(legendName(f, p.ctl)) + " · reported, not verified")
             .bindPopup("<b>" + esc(pname(p)) + "</b>" + '<div class="cfm">' + esc(TNAME[p.t] || p.t || "place") + "</div><div>" + esc(legendName(f, p.ctl)) + ", as the source shows it.</div>" +
@@ -824,7 +824,7 @@
         ucdpHeat.cnt = uev.length;
         lyr.ucdp = L.layerGroup(uev.map(function (e) {
           var uo = { pane: "cfpane", radius: Math.min(3 + Math.sqrt(e.best || 0) * 1.4, 16), color: "#fff", weight: 1, fillColor: TYPEC[e.type] || "#9E3118", fillOpacity: 0.75 };
-          /* NATO symbol (2525D): fighting = armed clash, violence against civilians = killing; the UCDP type colour is the dot */
+          /* icon: fighting = armed clash, violence against civilians = killing; the UCDP type colour is the dot */
           return (sym() ? W.OSAP_SYM.mark([e.lat, e.lon], e.type === 3 ? "a_killing" : "a_shooting", L.extend(uo, { badge: uo.fillColor, scale: Math.min(1.1, 0.5 + Math.sqrt(e.best || 0) * 0.05) }))
             : L.circleMarker([e.lat, e.lon], uo))
             .bindPopup(ucdpHtml(e), { maxWidth: 320 });
@@ -838,7 +838,7 @@
      to them, or list them when they share a spot), so a zoomed-out map shows a few clear badges, not a pile of circles.
      Grouping is by screen distance at the current zoom only; each report keeps its own position. */
   var REPGAP = 26;
-  /* NATO map symbols (assets/osap-symbols.js) when that file loaded */
+  /* map icons (assets/osap-symbols.js) when that file loaded */
   function sym() { return !!(W.OSAP_SYM && W.OSAP_SYM.mark && W.OSAP_SYM.classify); }
   var repSyms = {}, repConf = false, repUnloc = 0;
   function repSym(i) { var k = W.OSAP_SYM.classify(kindName(i.kind)); return k === "a_incident" ? W.OSAP_SYM.classify(kindName(i.kind), i.title_en || i.title) : k; }
@@ -932,10 +932,10 @@
     }
     if (ucdpHeat.on) h.push(W.OSAP_HEAT.legend("UCDP events", "Heat map of " + num(ucdpHeat.n) + " events, each where UCDP placed it; deadlier events weigh more." +
       (ucdpHeat.left ? " " + num(ucdpHeat.left) + " placed only to a province or wider are left out here." : "") + " Zoom in or tap a hot area for each event."));
-    else if (d && F.show.ucdp && (d.ucdp || []).length) h.push("<h3>UCDP events</h3>" + [1, 2, 3].map(function (t) { return sym() ? '<div class="lg msyml">' + W.OSAP_SYM.sw(t === 3 ? "a_killing" : "a_shooting", TYPEC[t]) + "<div>" + esc(TYPEN[t]) + "</div></div>" : row(TYPEC[t], TYPEN[t]); }).join("") + '<div class="lg"><div><span class="d">' + (sym() ? "NATO map symbols, the dot in the event type's color. Larger: more deaths (UCDP best estimate)" : "Larger dot: more deaths (UCDP best estimate)") + "</span></div></div>");
+    else if (d && F.show.ucdp && (d.ucdp || []).length) h.push("<h3>UCDP events</h3>" + [1, 2, 3].map(function (t) { return sym() ? '<div class="lg msyml">' + W.OSAP_SYM.sw(t === 3 ? "a_killing" : "a_shooting", TYPEC[t]) + "<div>" + esc(TYPEN[t]) + "</div></div>" : row(TYPEC[t], TYPEN[t]); }).join("") + '<div class="lg"><div><span class="d">' + (sym() ? "The dot is the event type's color. Larger: more deaths (UCDP best estimate)" : "Larger dot: more deaths (UCDP best estimate)") + "</span></div></div>");
     var rk = sym() ? Object.keys(repSyms) : [];
     if (d && F.show.rep && !d.auto) h.push("<h3>Reports</h3>" + (rk.length ? rk.map(function (k) { return '<div class="lg msyml">' + W.OSAP_SYM.sw(k) + "<div>" + esc(W.OSAP_SYM.m[k][0]) + "</div></div>"; }).join("") +
-        '<div class="lg"><div><span class="d">News reports as NATO map symbols, placed at the place they name; unverified. Dashed ring: placed only to a province.</span></div></div>'
+        '<div class="lg"><div><span class="d">News reports, placed at the place they name; unverified. Dashed ring: placed only to a province.</span></div></div>'
       : row("#1D5A86", "News report", "Placed at the place it names; unverified") + row("#1D5A86", "News report, region only", "Pinned at the center of the province it names", true)) +
       (repUnloc ? '<div class="lg"><span class="sw round" style="background:rgba(29,90,134,.12);border:1.5px dashed #1D5A86"></span><div>Unlocated (' + num(repUnloc) + ')<span class="d">Names only a sea area or strait, no place in it: shown as the whole area, never a point</span></div></div>' : "") +
       (repConf ? '<div class="lg"><span class="sw round" style="background:transparent;border:3px solid #1F8A4C"></span><div>Analyst confirmed<span class="d">An analyst confirmed the reports describe a real incident; figures stay as reported</span></div></div>' : "") +

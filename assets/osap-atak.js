@@ -533,7 +533,7 @@
   /* the label beside a point: its name and photo count (.atk-pn, hidden by Map display > Names on my saved points off),
      and its MGRS (.atk-pg) when the grid is on */
   function ptLab(p) { return '<b class="atk-pn">' + esc(p.n) + (p.ph ? CAM + p.ph : "") + "</b>" + (ptGrid() ? '<b class="atk-pg">' + esc(fmtPt(p.lat, p.lon, "mgrs")) + "</b>" : ""); }
-  /* a point with no chosen icon: the NATO (2525D) point-of-interest symbol; the teal diamond if the symbols did not load */
+  /* a point with no chosen icon: the point-of-interest icon; the teal diamond if the symbols did not load */
   function defIcon(p) {
     var lab = "<span>" + ptLab(p) + "</span>", d = W.OSAP_SYM && W.OSAP_SYM.d && W.OSAP_SYM.d.g_poi;
     if (!d) return L.divIcon({ className: "atk-pt", html: "<i></i>" + lab, iconSize: [18, 18], iconAnchor: [9, 9] });
@@ -549,7 +549,7 @@
       if (p.cc !== c && !(PL && PL.anywhere("pt:" + p.id))) return;
       /* a point hidden in My places (its own box, or a folder above it, unticked: assets/osap-places.js) is not drawn */
       if (W.OSAP_PLACES && !W.OSAP_PLACES.shown("pt:" + p.id)) return;
-      /* the point's own icon (assets/osap-milsym.js: a military symbol, a shape or a pin); the teal diamond otherwise */
+      /* the point's own icon (assets/osap-milsym.js: a military or planning icon, a shape or a pin); the teal diamond otherwise */
       var sy = p.sym && W.OSAP_MSYM ? W.OSAP_MSYM.draw(p.sym) : null;
       var ic = sy ? L.divIcon({ className: "atk-pt atk-sym", html: sy.html + '<span style="left:' + (sy.w + 2) + "px;top:" + Math.max(0, Math.round(sy.cy - 8)) + 'px">' + ptLab(p) + "</span>", iconSize: [sy.w, sy.h], iconAnchor: [sy.ax, sy.ay] }) : defIcon(p);
       /* a photo point that has a heading: a wedge from the point the way the camera faced (turned on the svg, since

@@ -3062,8 +3062,8 @@
       return '<div class="lg">' + sw + "<div>" + esc(x[3]) + (x[4] ? '<span class="d">' + esc(x[4]) + "</span>" : "") + "</div></div>";
     }).join("");
   }
-  /* each plan mark as its NATO (2525D) symbol with its label: hospitals, clinics and chambers keep the red cross; landing zones,
-     unit points, ports and airfields their control-measure or installation symbol; the role colour is the dot */
+  /* each plan mark as its icon with its label: hospitals, clinics and chambers keep the red cross; landing zones,
+     unit points, ports and airfields their own icon; the role colour is the dot */
   var MPCOL = { off: "#7a8590", "": "#D7141A", e: "#b35c00", pt: "#0b4f8a", air: "#1d5fa8", o: "#111", bl: "#a4005b", dc: "#00727a", pk: "#8b0010", stb: "#b34700", alt: "#8a4b00", cp: "#1e7a3a", sw: "#7a1fa2", se: "#0b6e4f" };
   function mpKey(t, c) {
     t = String(t || "");

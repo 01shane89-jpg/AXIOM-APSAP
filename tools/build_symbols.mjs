@@ -9,8 +9,8 @@
 // Pictures: Phosphor Icons, fill weight (MIT, (c) 2023 Phosphor Icons), Maki (Mapbox, CC0) and Temaki (CC0); a few are OSAP's own.
 // Shape rule: a round icon is a place or a thing that is there; a rounded square is something that was reported to have happened.
 // Color says what kind of thing it is, never whose side it is on. The one exception is the user's own choice: Country sides
-// (assets/osap-sides.js) and the link chart let a user mark a country or body friend, hostile and so on, on their device only;
-// those keys ("<key>_<side>", see SIDES) carry a ring in the color of the side the user picked.
+// (assets/osap-sides.js), the link chart and the user's own map points let a user mark something friend, hostile and so on, on their
+// device only; the edge of the icon then takes the color of the side the user picked (S.side in the runtime, keys "<key>_<side>").
 // Hospitals are not drawn here: they keep the red cross.
 import fs from "fs";
 import path from "path";
@@ -30,6 +30,16 @@ const FAM = {
 
 // OSAP's own pictures, for what the three sets lack: drawn in a 24-unit box, "c" = the picture color
 const OWN = {
+  tank: '<path fill="c" d="M8 6h6v1.2h8v1.8h-8V11h3.5l2.5 2H3l2-2h2V7a1 1 0 0 1 1-1z"/><path fill="c" fill-rule="evenodd" d="M4.5 13.8h15a3.1 3.1 0 0 1 0 6.2h-15a3.1 3.1 0 0 1 0-6.2zM6 15.8a1.1 1.1 0 1 0 0 2.2 1.1 1.1 0 0 0 0-2.2zm4 0a1.1 1.1 0 1 0 0 2.2 1.1 1.1 0 0 0 0-2.2zm4 0a1.1 1.1 0 1 0 0 2.2 1.1 1.1 0 0 0 0-2.2zm4 0a1.1 1.1 0 1 0 0 2.2 1.1 1.1 0 0 0 0-2.2z"/>',
+  cannon: '<path fill="c" d="M7.2 11.6 19.6 3.4l2 3-10.4 7.4a5 5 0 1 1-4-2.2z"/><path fill="c" d="M12 15.5l9.5 3.2v2.2L11.4 18z"/>',
+  submarine: '<path fill="c" d="M11 4h2.6v4H16v3.2h1.4a4.8 4.8 0 0 1 0 9.6H7.6L3 22.6V9.4l4.6 1.8H9.6V8H11z"/>',
+  warship: '<path fill="c" d="M11 2h2v3h3v2h-3v2h4v3.2h5.5L19.6 19H4.6L1.5 12.2H7V9h4z"/><path fill="c" d="M2 20.6h20v1.8H2z"/>',
+  carrier: '<path fill="c" d="M13.5 4h1.6v2.4H18V10h4.5v3l-3 6H5.5L1.5 13v-3h12z"/><path fill="c" d="M2 20.6h20v1.8H2z"/>',
+  satellite: '<g transform="rotate(-45 12 12)"><path fill="c" d="M9 7.5h6v9H9zM.8 8.8h6.6v6.4H.8zM16.6 8.8h6.6v6.4h-6.6z"/><path fill="c" d="M11.2 16h1.6v2.2a3 3 0 0 1 2.4 2.6H8.8a3 3 0 0 1 2.4-2.6z"/></g>',
+  radar: '<path fill="c" d="M4.2 3.5a11.5 11.5 0 0 0 14.3 14.3l-3.2-3.2 3-5.2a1.7 1.7 0 1 0-1.7-1.3l-3.8 4z"/><path fill="c" d="M8.4 17.6l3 .9 2 3.5H6.6z"/>',
+  seamine: '<circle cx="12" cy="13" r="6.6" fill="c"/><path fill="c" d="M11 2.5h2v5h-2zM2 12h4v2H2zM18 12h4v2h-4zM4.2 6.6 5.6 5.2l3 3L7.2 9.6zM19.8 6.6l-1.4-1.4-3 3 1.4 1.4zM4.2 19.4l1.4 1.4 3-3-1.4-1.4zM19.8 19.4l-1.4 1.4-3-3 1.4-1.4z"/>',
+  torpedo: '<path fill="c" d="M4 9h12.5a6 3.4 0 0 1 0 6.6H4l-2.6 2.6V6.4z"/>',
+  missile: '<path fill="c" d="M12 1.2c2.2 2 3.2 4.3 3.2 7V15l3.6 3.6V22L15 20.4h-6L5.2 22v-3.4L8.8 15V8.2c0-2.7 1-5 3.2-7z"/>',
   quake: '<path d="M1.5 12h4l2-6 3.2 13L14 4l2.6 11 1.6-3h4.3" fill="none" stroke="c" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>',
   burst: '<path fill="c" d="M12 1.5l2.2 5.4 4.7-3.6-1.3 5.8 5.4.4-4.6 3.1 3.9 4.3-5.8-.6.2 5.7-4-4.1-3.2 4.9-.9-5.7-5.6 1.7 3.4-4.8L1 11.400l5.6-1.500L4.300 4.500l5.300 2.700z"/>',
   flood: '<path fill="c" d="M12 2 3 9.3h2.500V14c1.100 0 1.700-.4 2.300-.8.8-.5 1.700-1 3.200-1s2.400.5 3.200 1c.6.4 1.200.8 2.300.8h2V9.300H21z"/><path d="M2 17.500c1.700 0 2.500-1.300 5-1.300s3.300 1.300 5 1.300 2.500-1.300 5-1.300 3.300 1.300 5 1.300M2 21.700c1.700 0 2.500-1.300 5-1.300s3.300 1.300 5 1.300 2.500-1.300 5-1.300 3.300 1.300 5 1.300" fill="none" stroke="c" stroke-width="2" stroke-linecap="round"/>',
@@ -209,16 +219,84 @@ const DEFS = {
   la_bomb: ["violence", "ph:bomb", "Incident: bombing or IED", "Link analysis", "e"],
   la_shoot: ["violence", "own:gun", "Incident: shooting or armed attack", "Link analysis", "e"],
   la_seize: ["police", "own:cuffs", "Incident: seizure, arrest or raid (law enforcement operation)", "Link analysis", "e"],
-  la_place: ["place", "ph:map-pin", "District named in the same reports (point of interest)", "Link analysis"]
+  la_place: ["place", "ph:map-pin", "District named in the same reports (point of interest)", "Link analysis"],
+  // the user's own map points (assets/osap-milsym.js picks one of these, or a key above, for each saved point)
+  u_unit: ["mil", "ph:users-three", "Unit", "Your map points"],
+  u_hq: ["mil", "ph:star", "Headquarters or command post", "Your map points"],
+  u_inf: ["mil", "ph:person-simple-hike", "Infantry (foot soldiers)", "Your map points"],
+  u_tank: ["mil", "own:tank", "Tank or armored vehicle", "Your map points"],
+  u_art: ["mil", "own:cannon", "Artillery, howitzer or mortar", "Your map points"],
+  u_missile: ["mil", "own:missile", "Missile or rocket launcher", "Your map points"],
+  u_ad: ["mil", "tk:rocket_firework", "Air defense", "Your map points"],
+  u_recon: ["mil", "ph:binoculars", "Reconnaissance or observer", "Your map points"],
+  u_sof: ["mil", "tk:dagger", "Special operations", "Your map points"],
+  u_sniper: ["mil", "ph:crosshair-simple", "Sniper", "Your map points"],
+  u_para: ["mil", "ph:parachute", "Airborne troops or parachute drop", "Your map points"],
+  u_eng: ["mil", "ph:shovel", "Engineers", "Your map points"],
+  u_sec: ["mil", "ph:shield-chevron", "Security force", "Your map points"],
+  u_intel: ["mil", "ph:eye", "Intelligence", "Your map points"],
+  u_info: ["mil", "ph:megaphone", "Information or broadcast unit", "Your map points"],
+  u_log: ["mil", "ph:truck", "Truck, supply or transport", "Your map points"],
+  u_maint: ["mil", "ph:wrench", "Repair and maintenance", "Your map points"],
+  u_med: ["medical", "ph:first-aid", "Medical unit", "Your map points"],
+  u_weapon: ["mil", "own:gun", "Weapon", "Your map points"],
+  u_jeep: ["mil", "ph:jeep", "Military vehicle", "Your map points"],
+  u_base: ["mil", "tk:army_tent", "Camp or tents", "Your map points"],
+  u_bunker: ["mil", "tk:bunker", "Bunker, shelter or fort", "Your map points"],
+  u_heli: ["mil", "mk:heliport", "Helicopter", "Your map points"],
+  u_plane: ["mil", "ph:airplane-tilt", "Aircraft", "Your map points"],
+  u_jet: ["mil", "tk:fighter_jet", "Fighter or attack jet", "Your map points"],
+  u_drone: ["mil", "ph:drone", "Drone", "Your map points"],
+  u_balloon: ["mil", "tk:balloon", "Balloon or airship", "Your map points"],
+  u_civair: ["air", "ph:airplane-tilt", "Civilian aircraft", "Your map points"],
+  u_sat: ["tele", "own:satellite", "Satellite", "Your map points"],
+  u_space: ["tele", "ph:planet", "Space object", "Your map points"],
+  u_ship: ["sea", "own:warship", "Warship", "Your map points"],
+  u_carrier: ["sea", "own:carrier", "Aircraft carrier or landing ship", "Your map points"],
+  u_boat: ["sea", "ph:boat", "Boat or vessel", "Your map points"],
+  u_merch: ["sea", "ph:shipping-container", "Cargo or merchant ship", "Your map points"],
+  u_fish: ["sea", "ph:fish", "Fishing vessel", "Your map points"],
+  u_sail: ["sea", "ph:sailboat", "Sailing boat", "Your map points"],
+  u_sub: ["sea", "own:submarine", "Submarine or underwater vehicle", "Your map points"],
+  u_torp: ["violence", "own:torpedo", "Torpedo", "Your map points"],
+  u_diver: ["sea", "tk:diving", "Diver", "Your map points"],
+  u_radar: ["tele", "own:radar", "Radar or sensor", "Your map points"],
+  u_sig: ["tele", "tk:antenna", "Radio or signals", "Your map points"],
+  u_ew: ["tele", "ph:waveform", "Electronic warfare or signal intercept", "Your map points"],
+  u_jam: ["tele", "ph:wifi-slash", "Jamming or outage", "Your map points"],
+  u_cyber: ["tele", "ph:desktop", "Computer or network", "Your map points"],
+  u_malware: ["crime", "ph:bug-droid", "Malware or network attack", "Your map points"],
+  u_mine: ["hazard", "own:seamine", "Mine or minefield", "Your map points"],
+  u_bomb: ["hazard", "ph:bomb", "Bomb, ordnance or bomb disposal", "Your map points"],
+  u_cbrn: ["hazard", "ph:biohazard", "Chemical, biological or nuclear hazard", "Your map points"],
+  u_mp: ["police", "tk:police_officer", "Police or law enforcement", "Your map points"],
+  u_people: ["talk", "ph:users", "Civilians or people", "Your map points"],
+  u_dog: ["land", "ph:dog", "Dog team", "Your map points"],
+  u_horse: ["land", "ph:horse", "Pack animals", "Your map points"],
+  u_car: ["land", "ph:car-profile", "Car", "Your map points"],
+  u_bus: ["land", "ph:bus", "Bus", "Your map points"],
+  u_dozer: ["land", "tk:bulldozer", "Bulldozer or construction vehicle", "Your map points"],
+  u_factory: ["land", "ph:factory", "Factory or industrial site", "Your map points"],
+  u_ware: ["land", "ph:warehouse", "Warehouse or storage", "Your map points"],
+  u_farm: ["land", "ph:barn", "Farm or food site", "Your map points"],
+  u_shop: ["land", "ph:storefront", "Shop or public venue", "Your map points"],
+  u_mail: ["land", "ph:envelope", "Post office", "Your map points"],
+  u_money: ["gov", "ph:bank", "Bank or finance", "Your map points"],
+  u_law: ["gov", "ph:scales", "Legal or court", "Your map points"],
+  u_church: ["talk", "ph:church", "Religious site or leader", "Your map points"],
+  u_grave: ["land", "ph:cross", "Mortuary or grave site", "Your map points"],
+  u_wx: ["weather", "ph:cloud-sun", "Weather", "Your map points"],
+  u_map: ["plan", "ph:map-trifold", "Mapping or survey", "Your map points"],
+  u_point: ["plan", "ph:map-pin-area", "Point", "Your map points"],
+  u_rally: ["plan", "ph:flag-pennant", "Rally or meeting point", "Your map points"],
+  u_target: ["plan", "ph:target", "Target or aim point", "Your map points"],
+  u_airpt: ["plan", "tk:windsock", "Air control point", "Your map points"],
+  u_orbit: ["plan", "ph:arrows-clockwise", "Orbit, patrol or holding pattern", "Your map points"],
+  u_route: ["plan", "ph:path", "Route", "Your map points"],
+  u_barrier: ["plan", "ph:barricade", "Obstacle or barrier", "Your map points"],
+  u_rescue: ["medical", "ph:lifebuoy", "Rescue or distress", "Your map points"],
+  u_rig: ["fuel", "tk:oil_well", "Oil rig", "Your map points"]
 };
-
-// the user-chosen sides (assets/osap-sides.js, and the analyst's own designation on the link chart): letter -> [ring color, plain words].
-// No ring: the user marked nothing. Never set by OSAP.
-const SIDES = { f: ["#1d6ff2", "friend"], a: ["#7cc4ff", "assumed friend"], n: ["#2fb344", "neutral"], s: ["#ff922b", "suspect"], h: ["#ff1f1f", "hostile"] };
-for (const k of ["ms_air", "ms_naval", "ms_depot", "milbase"]) for (const [c, v] of Object.entries(SIDES))
-  DEFS[k + "_" + c] = [DEFS[k][0], DEFS[k][1], DEFS[k][2] + ", in a country you marked " + v[1], "Military sites (your country sides)", "", v[0]];
-for (const k of Object.keys(DEFS).filter((k) => /^la_/.test(k) && k !== "la_place")) for (const [c, v] of Object.entries(SIDES))
-  DEFS[k + "_" + c] = [DEFS[k][0], DEFS[k][1], DEFS[k][2] + ", marked " + v[1] + " by you", "Link analysis (your designation)", DEFS[k][4] || "", v[0]];
 
 // the picture as an SVG fragment in its own box: [markup, box size]
 function glyph(id, col) {
@@ -231,23 +309,13 @@ function glyph(id, col) {
   if (!d.length || rest) throw new Error("picture " + id + ": " + (rest ? "has a <" + rest[1] + ">" : "no path"));
   return ['<path fill="' + col + '" d="' + d.join(" ") + '"/>', vb ? +vb[1] : 15];
 }
-const STYLE = process.env.STYLE || "disc", BOX = 36;
+const BOX = 36, PIC = 21;
 function draw(d) {
-  const [bg, fg] = FAM[d[0]], ev = d[4] === "e", side = d[5];
-  let pc = fg || "#ffffff", gs = 21, shape;
-  if (STYLE === "white") {
-    pc = fg ? "#b45309" : bg; const ring = side || pc;
-    shape = ev ? '<rect x="3" y="3" width="30" height="30" rx="7.5" fill="#fff" stroke="' + ring + '" stroke-width="3"/>' : '<circle cx="18" cy="18" r="15.2" fill="#fff" stroke="' + ring + '" stroke-width="3"/>';
-  } else if (STYLE === "bare") { pc = bg; gs = 28; shape = ""; }
-  else {
-    const e = side || "#ffffff", w = side ? 4 : 2;
-    shape = ev ? '<rect x="2" y="2" width="32" height="32" rx="8.5" fill="' + e + '"/><rect x="' + (2 + w) + '" y="' + (2 + w) + '" width="' + (32 - 2 * w) + '" height="' + (32 - 2 * w) + '" rx="6.5" fill="' + bg + '"/>'
-      : '<circle cx="18" cy="18" r="17" fill="' + e + '"/><circle cx="18" cy="18" r="' + (17 - w) + '" fill="' + bg + '"/>';
-    if (side) gs = 18;
-  }
-  const [g, vb] = glyph(d[1], pc), o = (BOX - gs) / 2, k = gs / vb, tr = 'transform="translate(' + o + " " + o + ") scale(" + +k.toFixed(4) + ')"';
-  const halo = STYLE === "bare" ? "<g " + tr + ' stroke="#fff" stroke-width="' + (5 / k).toFixed(2) + '" stroke-linejoin="round">' + g + "</g>" : "";
-  return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + BOX + " " + BOX + '">' + shape + halo + "<g " + tr + ">" + g + "</g></svg>";
+  const [bg, fg] = FAM[d[0]];
+  const shape = d[4] === "e" ? '<rect x="2" y="2" width="32" height="32" rx="8.5" fill="#ffffff"/><rect x="4" y="4" width="28" height="28" rx="6.5" fill="' + bg + '"/>'
+    : '<circle cx="18" cy="18" r="17" fill="#ffffff"/><circle cx="18" cy="18" r="15" fill="' + bg + '"/>';
+  const [g, vb] = glyph(d[1], fg || "#ffffff"), o = (BOX - PIC) / 2;
+  return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + BOX + " " + BOX + '">' + shape + '<g transform="translate(' + o + " " + o + ") scale(" + +(PIC / vb).toFixed(4) + ')">' + g + "</g></svg>";
 }
 const out = {}, meta = {};
 for (const [k, d] of Object.entries(DEFS)) {
@@ -258,6 +326,23 @@ for (const [k, d] of Object.entries(DEFS)) {
 
 const RUNTIME = `
   var S = window.OSAP_SYM;
+  /* the sides a user can pick: letter -> [edge color, plain words]. S.side draws a symbol with that edge; nothing else in OSAP sets one. */
+  var SIDES = { f: ["#1d6ff2", "friend"], a: ["#7cc4ff", "assumed friend"], n: ["#2fb344", "neutral"], s: ["#ff9d96", "suspect"], h: ["#ff1f1f", "hostile"] };
+  S.sides = SIDES;
+  S.side = function (k, c) {
+    var s = (S.d[k] || S.d.pr_site)[0], e = SIDES[c]; if (!e) return s;
+    return s.replace('r="17" fill="#ffffff"', 'r="17" fill="' + e[0] + '"').replace('r="15"', 'r="13"')
+      .replace('rx="8.5" fill="#ffffff"', 'rx="8.5" fill="' + e[0] + '"').replace('x="4" y="4" width="28" height="28"', 'x="6" y="6" width="24" height="24"')
+      .replace("<g transform", '<g transform="translate(2.57 2.57) scale(.857)"><g transform').replace("</svg>", "</g></svg>");
+  };
+  /* "<key>_<side>": military sites in a country the user marked, and the link chart's bodies the user marked */
+  Object.keys(S.d).forEach(function (k) {
+    var la = /^la_/.test(k) && k !== "la_place"; if (!la && !/^(ms_air|ms_naval|ms_depot|milbase)$/.test(k)) return;
+    for (var c in SIDES) {
+      S.d[k + "_" + c] = [S.side(k, c)].concat(S.d[k].slice(1));
+      S.m[k + "_" + c] = [S.m[k][0] + (la ? ", marked " + SIDES[c][1] + " by you" : ", in a country you marked " + SIDES[c][1]), "", la ? "Link analysis (your designation)" : "Military sites (your country sides)"];
+    }
+  });
   /* map icon: a zero-size L.divIcon on the point; the symbol box inside is sized from the base size times --msk
      (set on the map by zoom), and offset so the symbol's own anchor sits on the point. opts.text adds a label (hill number),
      opts.scale draws it smaller or larger (1 = base size). */
@@ -279,7 +364,7 @@ const RUNTIME = `
         (t ? '<b class="msym-l" style="left:' + px(d[1] - d[3] + 2) + ";top:" + px(d[2] / 2 - d[4]) + '">' + t.replace(/[<>&"]/g, "") + "</b>" : "") });
   };
   /* a labelled facility from its words: hospitals, clinics and medical posts keep the red cross (window.OSAP_REDCROSS),
-     anything else its installation symbol, or opts.def (a point of interest when none is given) */
+     anything else its own picture, or opts.def (a point of interest when none is given) */
   S.ptag = function (words, text, opts) {
     var o = opts || {}, w = [].concat(words).filter(Boolean).join(" "), t = text == null ? "" : String(text);
     if (/hospital|clinic|medical|\bmtf\b|first.aid/i.test(w) && window.OSAP_REDCROSS)
@@ -342,11 +427,6 @@ const RUNTIME = `
         var r = Math.max(3, 4.5 * sc), x = p.x + (d[1] - d[3]) * sc - r * 0.5, y = p.y + (d[2] - d[4]) * sc - r * 0.5;
         c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.fillStyle = o.badge; c.fill(); c.lineWidth = 1.5; c.strokeStyle = "#fff"; c.stroke();
       }
-      if (this._more) {
-        var t = this._more > 999 ? "999+" : String(this._more); c.font = "700 10.5px sans-serif"; var w = Math.max(15, c.measureText(t).width + 7), cx = p.x + rr * 0.75, cy = p.y - rr * 0.8;
-        c.beginPath(); c.roundRect(cx - w / 2 - 1, cy - 8.5, w + 2, 17, 8.5); c.fillStyle = "#fff"; c.fill(); c.beginPath(); c.roundRect(cx - w / 2, cy - 7.5, w, 15, 7.5); c.fillStyle = "#111827"; c.fill();
-        c.fillStyle = "#fff"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText(t, cx, cy + 0.5);
-      }
       c.restore();
     }
   });
@@ -371,17 +451,16 @@ const RUNTIME = `
     L1.forEach(function (e) {
       var gx = Math.floor(e.x / C), gy = Math.floor(e.y / C), hit = null, i, j, q, c, w = Math.ceil((e.r + 24) / C);
       if (!e.keep) for (i = gx - w; i <= gx + w && !hit; i++) for (j = gy - w; j <= gy + w && !hit; j++) if ((c = grid[i + ":" + j])) for (q = 0; q < c.length; q++) {
-        var f = c[q], dx = f.x - e.x, dy = f.y - e.y, m = (f.r + e.r) * (S.crowd === "count" ? 1.15 : 0.96);
+        var f = c[q], dx = f.x - e.x, dy = f.y - e.y, m = (f.r + e.r) * 0.96;
         if (dx * dx + dy * dy < m * m) { hit = f; break; }
       }
-      if (!hit) { (grid[gx + ":" + gy] = grid[gx + ":" + gy] || []).push(e); e.more = 0; } else if (S.crowd === "count") hit.more++;
+      if (!hit) (grid[gx + ":" + gy] = grid[gx + ":" + gy] || []).push(e);
       e.mini = !!hit;
     });
     L1.forEach(function (e) {
       var l = e.l; l._osz = z;
       if (e.dom) { l._mini = e.mini; if (l._icon) l._icon.classList.toggle("msym-mini", e.mini); return; }
-      var more = S.crowd === "count" ? e.more || 0 : 0, off = S.crowd === "count" && e.mini;
-      if (!!l._mini !== e.mini || (l._more || 0) !== more) { l._mini = e.mini; l._more = more; if (off) l.options.opacity = 0; redo.push(l); }
+      if (!!l._mini !== e.mini) { l._mini = e.mini; redo.push(l); }
     });
     redo.forEach(function (l) { if (l._mini) l.bringToBack(); l.redraw(); });
   }
@@ -398,7 +477,7 @@ const RUNTIME = `
     if (!o.renderer || !o.renderer._ctx && !(o.renderer instanceof L.Canvas)) o.renderer = canv(o.pane);
     return new Mark(ll, o);
   };
-  /* a record's symbol from its words (kind, category, title): the most specific 2525D activity that fits, else "incident" */
+  /* a record's symbol from its words (kind, category, title): the most specific event that fits, else "incident" */
   var RX = [
     [/tsunami/i, "a_tsunami"], [/aftershock|earthquake|quake|tremor|seismic/i, "a_quake"], [/volcan|eruption|lava|ash ?fall/i, "a_volcano"],
     [/landslide|mudslide|rockfall|sinkhole/i, "a_landslide"], [/avalanche/i, "a_avalanche"], [/flood|inundat|river level|water level|dam burst|flash flood/i, "a_flood"],
@@ -423,7 +502,7 @@ const RUNTIME = `
     [/evacuat/i, "a_evac"], [/shelter|relief|aid distribution|displaced|refugee/i, "a_shelter"], [/rescue|emergency/i, "a_emerg"],
     [/exercise|drill|deploy|troops|military|navy|army|patrol/i, "a_operation"], [/police|law enforcement|crackdown/i, "a_lawenf"],
     [/meeting|talks|summit|visit|diplomat|agreement|ceasefire/i, "a_meeting"]];
-  /* a facility's symbol from its words (asset type, name): the 2525D installation that fits, else null (callers keep their own) */
+  /* a facility's symbol from its words (asset type, name): the kind of place that fits, else null (callers keep their own) */
   var SX = [[/airport|airfield|air ?base|airstrip/i, "i_air"], [/heli(port|pad)/i, "i_heli"], [/ferry/i, "i_ferry"], [/sea ?port|harbou?r|\\bport\\b|naval base|jetty|pier/i, "i_port"],
     [/\\bdams?\\b|reservoir|weir/i, "i_dam"], [/rail|station/i, "i_rail"], [/bridge/i, "i_bridge"], [/tunnel/i, "i_tunnel"], [/desal/i, "i_water"],
     [/sewage|wastewater/i, "i_sewage"], [/water/i, "i_watert"], [/data ?cent/i, "i_data"], [/exchange|telephone/i, "i_phone"], [/mast|tower|antenna/i, "i_tower"],
@@ -442,7 +521,7 @@ const RUNTIME = `
     return "a_incident";
   };
   S.svg = function (k) { return (S.d[k] || S.d.pr_site)[0]; };
-  /* legend rows for the given keys, in plain words, grouped; the frame key comes first */
+  /* legend rows for the given keys, in plain words, grouped */
   S.legend = function (keys) {
     var g = {}, order = [];
     keys.forEach(function (k) { var m = S.m[k]; if (!m) return; if (!g[m[2]]) { g[m[2]] = []; order.push(m[2]); } g[m[2]].push(k); });
@@ -451,9 +530,10 @@ const RUNTIME = `
         return '<div class="lg msyml"><span class="msw">' + S.d[k][0] + "</span><div>" + S.m[k][0] + "</div></div>"; }).join("");
     }).join("");
   };
-  S.frames = '<p class="msyfr">NATO-style map symbols (APP-6). <b>Yellow, four-lobed frame</b>: side not known or not verified. ' +
-    '<b>Green square</b>: civilian facility. <b>Purple</b>: civilian boats. OSAP shows what sources report and never marks anyone as hostile or friendly. ' +
-    'Blue, red or green frames on military sites appear only where you marked the country yourself (Country sides, in Layers), on this device.</p>';
+  /* how to read the icons, for the legend and the link chart */
+  S.frames = '<p class="msyfr"><b>Round icon</b>: a place or thing that is there. <b>Square icon</b>: something that was reported. The color is the kind of thing, not a side: ' +
+    'OSAP shows what sources report and never marks anyone as hostile or friendly. Where icons would overlap, some shrink to a <b>small dot</b> in the same color; zoom in to open them. ' +
+    'A blue, green or red edge appears only where you marked a side yourself, on this device.</p>';
 `;
 
 const body = "/* generated by tools/build_symbols.mjs from Phosphor Icons 2.1.1 (MIT, (c) 2023 Phosphor Icons), Maki 8.2.0 and Temaki 5.13.0 (CC0); do not edit by hand */\n" +

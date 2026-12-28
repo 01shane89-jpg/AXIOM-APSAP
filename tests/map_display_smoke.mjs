@@ -1,7 +1,7 @@
 // Headless check of Map overlays > Map display (assets/osap-display.js): the section sits last in Map overlays, after Dense
 // points; Map scale, Names on my saved points, Grid on my saved points and Group crowded saved points each change the map and are remembered after a
 // reload; Points of interest stays off until asked, draws OpenStreetMap places (answered here by a stand-in Postpass) only from
-// street level, with NATO symbols, never shows a phone number, follows the kind ticks, and says so when no server answers.
+// street level, with its icons, never shows a phone number, follows the kind ticks, and says so when no server answers.
 // Run from the repo root: node tests/map_display_smoke.mjs (needs playwright + Chromium; OUT=dir saves screenshots)
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
@@ -134,7 +134,7 @@ let poi = await p.evaluate(() => Array.prototype.map.call(document.querySelector
 ok(pp === 1 && /'hospital'/.test(ppSql) && /'police'/.test(ppSql) && !/'restaurant'/.test(ppSql), "on at street level: one Postpass ask for the ticked kinds (food not ticked)");
 ok(poi.length === 5, "five places drawn: hospital, police, fuel, embassy, hotel; not the restaurant, not the park (" + poi.length + ")");
 ok(poi.some((s) => /^Lop Buri Police · Police station\|.*msk-i_police/.test(s)) && poi.some((s) => /^PTT · Fuel station\|.*msk-g_fuel/.test(s)) && poi.some((s) => /^Embassy of Nowhere · Embassy\|.*msk-i_gov/.test(s)),
-  "police, fuel and the embassy carry their NATO symbols");
+  "police, fuel and the embassy carry their icons");
 ok(poi.some((s) => /^Ban Mi Hospital · Hospital\|/.test(s)), "the hospital is drawn (red cross)");
 const kindsShown = await p.evaluate(() => !document.querySelector("#ml-disp [data-poikinds]").hidden && document.querySelector("#ml-disp [data-poimsg]").textContent);
 ok(/^5 places on screen/.test(kindsShown || ""), "the kinds unfold and the panel says how many places are on screen (" + kindsShown + ")");

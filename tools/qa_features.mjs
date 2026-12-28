@@ -452,7 +452,7 @@ export const QA_FEATURES = {
   {
    "id": "map-symbols",
    "area": "Map screen",
-   "name": "NATO 2525D symbols and event pins",
+   "name": "Map icons and event pins",
    "tier": "free",
    "where": "Map markers",
    "check": "Markers use the right symbols; pins sit at the right place; dateline is right."

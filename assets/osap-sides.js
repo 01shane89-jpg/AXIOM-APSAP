@@ -2,10 +2,10 @@
    tints them in the DeepState style (one flat fill and a crisp edge per country), with a key in the map legend.
    - This is the user's own judgement, never OSAP's: nothing is marked until the user marks it, the choice is kept in this browser
      only (localStorage "osap-sides"), is never sent anywhere, and is not part of any data set, record, report or share link.
-   - Colours are the MIL-STD-2525 / APP-6 identity colours: blue friend, green neutral, yellow unknown, red hostile. Assumed friend
-     and suspect use the friend and hostile colours with a dashed edge and a lighter fill, as 2525 dashes their frames.
-   - Military sites on the conflict tabs (assets/osap-cf-sites.js) take the frame of the side marked for the country they are in,
-     through OSAP_SIDES.symKey; the framed symbols are built by tools/build_symbols.mjs.
+   - Colours: blue friend, green neutral, yellow unknown, red hostile. Assumed friend
+     and suspect use the friend and hostile colours with a dashed edge and a lighter fill.
+   - Military sites on the conflict tabs (assets/osap-cf-sites.js) take an edge in the color of the side marked for the country they are in,
+     through OSAP_SIDES.symKey; the edges are drawn by assets/osap-symbols.js (S.side).
    - The controls sit in Layers (Overlays with the tactical toolbar), section "Country sides", first after the base maps. Outlines come from the page's
      Natural Earth files; the United States, Russia, Fiji and Kiribati, which those files clip to the Asia-Pacific, are drawn
      whole from data/basemap/sides-full.js (tools/build_sides_outlines.mjs), loaded only when one of them is marked.
@@ -15,7 +15,7 @@
   var W = window, D = document;
   if (/[?&]watchscan=1(&|$)/.test(location.search)) return;
   var KEY = "osap-sides";
-  // id, name, edge colour, fill colour, dashed edge, fill opacity, 2525 fill colour (for the buttons)
+  // id, name, edge colour, fill colour, dashed edge, fill opacity, light fill colour (for the buttons)
   var SIDES = [
     ["f", "Friend", "#1558B0", "#2F7FE0", false, 0.30, "#80e0ff"],
     ["a", "Assumed friend", "#1558B0", "#2F7FE0", true, 0.14, "#80e0ff"],
@@ -54,7 +54,7 @@
     set: function (cc, s) { if (!CBY[cc]) return; if (BY[s]) st.m[cc] = s; else delete st.m[cc]; changed(); },
     shown: function () { return st.show; },
     name: function (s) { return BY[s] ? BY[s][1] : ""; },
-    /* a symbol key in the frame of the side marked for country cc; the unknown frame (the base key) when nothing is marked */
+    /* an icon key with the edge of the side marked for country cc; the plain icon (the base key) when nothing is marked */
     symKey: function (k, cc) {
       var s = st.show && cc && st.m[String(cc).toLowerCase()];
       return s && s !== "u" && W.OSAP_SYM && W.OSAP_SYM.d[k + "_" + s] ? k + "_" + s : k;
