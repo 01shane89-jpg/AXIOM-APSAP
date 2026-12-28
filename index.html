@@ -16,7 +16,7 @@ tests/signin_first_smoke.mjs */(function () {
      whose file is sent takes the copy already on its way, and a tag whose file is refused is not written, so it holds nothing up
      (one after another, the refusals made switching country on a phone about 0.4 s slower, speed run 23 Dec 2026).
      tests/locked_ahead_smoke.mjs; tests/locked.test.mjs keeps LOCKED_AHEAD equal to the tags. */
-  var LOCKED_AHEAD = "presence quiet airdark darkfleet tipcue-lib tipcue answerkey msscore planes-lib planes-proof satplanes planeref-lib planeref ugf seis trackday idtricks thinning exercues jamloc gnss darkships radarcov radarsite radarhub rfihist".split(" "), missing = {}, asked = false;
+  var LOCKED_AHEAD = "presence quiet airdark darkfleet tipcue-lib tipcue answerkey msscore planes-lib planes-proof satplanes planeref-lib planeref ugf seis trackday idtricks thinning exercues jamloc gnss darkships radarcov radarsite radarhub rfihist photoplace-lib photoplace".split(" "), missing = {}, asked = false;
   /* a tag's file came, or was refused: ask for all the later ones now, once */
   W.OSAP_LOCKED_GOT = function (tag) {
     if (asked) return; asked = true;
@@ -11663,6 +11663,9 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
 <script>OSAP_LOCKED_TAG("assets/osap-radarhub.js")</script>
 <!-- a possible radar emitter's history and patterns (its pop-up's History and patterns button): owner and named grants only, 404 for everyone else -->
 <script>OSAP_LOCKED_TAG("assets/osap-rfihist.js")</script>
+<!-- Find the place in a photo (assets/osap-photoplace.js, rules photoplace-v1): locked, owner only; 404 for everyone else -->
+<script>OSAP_LOCKED_TAG("assets/osap-photoplace-lib.js")</script>
+<script>OSAP_LOCKED_TAG("assets/osap-photoplace.js")</script>
 <!-- open at a section when the Analyst Workstation asks (?ax=today|geoint|imint|elint|masint); locked sections only if their file was sent -->
 <script src="assets/osap-axopen.js"></script>
 <!-- a new deploy reloads the page at once only if it has not been touched yet; otherwise when it is next put away, never under a finger -->
