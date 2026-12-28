@@ -1,4 +1,4 @@
-// Cross-border electricity flows between European grids, registered into the dense open-data run. Added 28 Dec 2026 (Shane picked
+// Cross-border electricity flows between European grids, registered into the dense open-data run. Added 28 Dec 2026 (the owner picked
 // it from the Public APIs list). OSAP maps power lines (Overlays > Power grid) but not what moves on them; a country that suddenly
 // imports far more than usual, or a link that stops carrying power, can follow damage to plants or lines (Ukraine), but weather,
 // prices, maintenance and late reporting move these numbers far more often. An item says what changed, never why.
