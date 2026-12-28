@@ -238,7 +238,7 @@ const DEFS = {
   u_info: ["mil", "ph:megaphone", "Information or broadcast unit", "Your map points"],
   u_log: ["mil", "ph:truck", "Truck, supply or transport", "Your map points"],
   u_maint: ["mil", "ph:wrench", "Repair and maintenance", "Your map points"],
-  u_med: ["medical", "ph:first-aid", "Medical unit", "Your map points"],
+  u_med: ["medical", "ph:stethoscope", "Medical unit", "Your map points"],
   u_weapon: ["mil", "own:gun", "Weapon", "Your map points"],
   u_jeep: ["mil", "ph:jeep", "Military vehicle", "Your map points"],
   u_base: ["mil", "tk:army_tent", "Camp or tents", "Your map points"],

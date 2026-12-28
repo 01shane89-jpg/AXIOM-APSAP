@@ -128,7 +128,7 @@ const sym = (p) => p.evaluate(() => (JSON.parse(localStorage.getItem("osap-atak-
   ok((await sym(p)) === "ic:haz-rad:f76707", "desktop: the radiation hazard is saved");
   // the military tab still works next to the palettes
   await p.click('#pt-ed [data-pe="icon"]'); await p.click('#ms-pick [data-tab="mil"]');
-  await p.waitForFunction(() => document.querySelectorAll("#ms-pick .ms-fn").length > 0, null, { timeout: 20000 });
+  await p.waitForFunction(() => document.querySelectorAll("#ms-pick .ms-c").length > 0, null, { timeout: 20000 });
   ok(await shown(p, '#ms-pick [data-mk="use"]') && !(await shown(p, "#ms-pick .ms-pal")), "desktop: the Military and plans tab still offers its icons");
   ok(errors.length === 0, "desktop: no page errors " + errors.join(" | "));
   await ctx.close();
