@@ -39,6 +39,8 @@ export const DATA = [
   // one full reporting trail a day (tools/trail_day.mjs, owner 2026-12-21): this file holds one story's thread and no more; every
   // other trail (data/live/threads/<cc>.js) stays Mid
   [/^data\/live\/trail-day\.js$/, "free"],
+  // the stories breaking now (tools/breaking_lib.mjs, owner 2026-12-28): headline, link and outlet count, as the news files hold
+  [/^data\/live\/breaking\.js$/, "free"],
   [/^data\/live\/(health|social-relevance|translation-cache(?:-fast|-news)?)\.json$/, "free"],
   [/^source\/countries\//, "free"],
 ];
