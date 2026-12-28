@@ -17,11 +17,11 @@ import fs from "node:fs";
 import path from "node:path";
 import { ccsInText } from "./geo_cc.mjs";
 import { tone } from "./social_replies.mjs";
+import { clientFor } from "./client_name.mjs";
 
 export const METHOD = "osap-pulse/1";
 export const MAX_CCS = 4, TAG_MIN = 2, TERM_MIN = 3, SHOW_MIN = 3, KEEP_H = 192, DETAIL_H = 48;
 const SAMPLE_MS = +(process.env.PULSE_SAMPLE_MS || 4 * 6e4), MAX_POSTS = 400000, MAX_TEXT = 3000;
-const UA = "AXIOM-OSAP/1.0 (situational awareness; public aggregate counts)";
 const JETSTREAM = ["jetstream2.us-east.bsky.network", "jetstream1.us-east.bsky.network", "jetstream2.us-west.bsky.network", "jetstream1.us-west.bsky.network"];
 // mastodon.social, mastodon.online and mstdn.social answer 422 (login required) for the public timeline (tested 14 Nov 2026), so they are not asked.
 const MASTODON = ["mas.to", "mastodon.world", "social.vivaldi.net"];
@@ -229,7 +229,7 @@ const strip = (html) => String(html || "").replace(/<br\s*\/?>|<\/p>/gi, "\n").r
   .replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/&nbsp;/g, " ");
 async function getJson(url, ms = 15000) {
   const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), ms);
-  try { const r = await fetch(url, { signal: ctl.signal, headers: { "user-agent": UA, accept: "application/json" } }); if (!r.ok) throw new Error("HTTP " + r.status); return await r.json(); }
+  try { const r = await fetch(url, { signal: ctl.signal, headers: { "user-agent": clientFor(url), accept: "application/json" } }); if (!r.ok) throw new Error("HTTP " + r.status); return await r.json(); }
   finally { clearTimeout(t); }
 }
 async function mastodon(ms, onPost, log) {

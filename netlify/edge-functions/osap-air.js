@@ -12,8 +12,9 @@
 // owner's answer is never handed to anyone else.
 import { FIELDS, row } from "../../tools/air_rows.mjs";
 import { isOwner } from "../../tools/owner.mjs";
+import { clientFor } from "../../tools/client_name.mjs";
+import { ownerStep, stepKey } from "../../tools/stepup.mjs";
 
-const UA = "AXIOM-OSAP live air traffic (+https://osap.axiom-intelligence-systems.com)";
 const SRC = [
   { id: "fi", name: "adsb.fi", site: "https://adsb.fi/", licence: "adsb.fi open data terms", nc: true, track: "https://globe.adsb.fi/?icao={hex}",
     url: (la, lo, nm) => `https://opendata.adsb.fi/api/v3/lat/${la}/lon/${lo}/dist/${nm}` },
@@ -29,13 +30,14 @@ const seen = new Map();
 async function signedIn(req) {
   const m = /(?:^|;\s*)nf_jwt=([^;]+)/.exec(req.headers.get("cookie") || "");
   if (!m) return null;
-  const hit = seen.get(m[1]);
+  const kept = m[1] + stepKey(req);
+  const hit = seen.get(kept);
   if (hit && hit.until > Date.now()) return hit.v;
   const r = await fetch(new URL("/.netlify/identity/user", req.url), { headers: { authorization: "Bearer " + decodeURIComponent(m[1]) } }).catch(() => null);
-  const u = r && r.ok ? await r.json().catch(() => ({})) : null;
+  const u = await ownerStep(req, r && r.ok ? await r.json().catch(() => ({})) : null);
   const v = u ? { owner: isOwner(u, Netlify.env.get("OSAP_OWNERS")) } : null;
   if (seen.size > 500) seen.clear();
-  seen.set(m[1], { until: Date.now() + 60000, v });
+  seen.set(kept, { until: Date.now() + 60000, v });
   return v;
 }
 const reply = (obj, status) => new Response(typeof obj === "string" ? obj : JSON.stringify(obj), { status,
@@ -50,7 +52,7 @@ export function circle(q) {
 }
 
 async function ask(s, c) {
-  const r = await fetch(s.url(c.la, c.lo, c.nm), { headers: { "user-agent": UA, accept: "application/json" }, signal: AbortSignal.timeout(WAIT) });
+  const r = await fetch(s.url(c.la, c.lo, c.nm), { headers: { "user-agent": clientFor(s.url(c.la, c.lo, c.nm)), accept: "application/json" }, signal: AbortSignal.timeout(WAIT) });
   if (r.status === 429) { busy.set(s.id, Date.now() + 15000); throw new Error(s.name + " busy"); }
   if (!r.ok) throw new Error(s.name + " HTTP " + r.status);
   const j = await r.json(), ac = Array.isArray(j.ac) ? j.ac : Array.isArray(j.aircraft) ? j.aircraft : null;

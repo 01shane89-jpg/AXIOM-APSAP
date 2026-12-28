@@ -220,7 +220,7 @@ export const KB = {
    "tools": [
     "Watch"
    ],
-   "text": "Tap My alerts at the top of Today, or Watch on the map. What arrived, the alerts you saved and the phone test are all there. The number on the button is how many you have not looked at. Tap Set a new alert. Choose the area (the drawn area, a saved NAI/TAI or the whole country), categories, words to look for and severity, give it a name and press Save alert. What is already there when you save is not announced. Only new reports count as hits. OSAP checks when it opens and every 15 minutes while it is open. Press Turn on under When OSAP can tell you for system notifications. On iPhone and iPad, notifications only work from the Home Screen app."
+   "text": "Tap My alerts at the top of Today, or Watch on the map. What arrived, the alerts you saved and the phone test are all there. The number on the button is how many you have not looked at. Tap Set a new alert. Choose the area (the drawn area, a saved NAI/TAI or the whole country), categories, words to look for and severity, give it a name and press Save alert. One alert can cover several countries: under Countries tick the ones tied to this country's security, the rest of its region, or any you add. Each shows why it is offered, with a source, and a story filed under several of them is sent once. What is already there when you save is not announced. Only new reports count as hits. OSAP checks when it opens and every 15 minutes while it is open. Press Turn on under When OSAP can tell you for system notifications. On iPhone and iPad, notifications only work from the Home Screen app."
   },
   {
    "id": "g:watch:1",
@@ -230,7 +230,7 @@ export const KB = {
    "title": "Watches and alerts: Alerts when OSAP is closed",
    "tier": "mid",
    "tools": [],
-   "text": "On a saved alert, tap Push to phone , then Allow notifications. Alerts then come from OSAP itself, with no other app. On iPhone and iPad, add OSAP to the Home Screen first (Safari, Share, Add to Home Screen) and open it from that icon. Tick Flash alerts only for reported attacks, deaths and hazards only, then press Send to OSAP. OSAP checks it within about a minute of new data arriving. Prefer the free ntfy app, or want both? Open Or use the free ntfy app in the same panel. The watch is kept in your account on OSAP's server, not in public. An alert is a notice about a report, not a finding."
+   "text": "On a saved alert, tap Push to phone , then Allow notifications. Alerts then come from OSAP itself, with no other app. On iPhone and iPad, add OSAP to the Home Screen first (Safari, Share, Add to Home Screen) and open it from that icon. Tick Flash alerts only for reported attacks, deaths and hazards only, then press Send to OSAP. OSAP checks it within about a minute of new data arriving. Some official bodies publish the same count every day. If your alert matches that daily report, OSAP tells you when the number is well above its usual level over the last 28 days. Today this covers the daily aircraft and ship count from Taiwan's defence ministry. Prefer the free ntfy app, or want both? Open Or use the free ntfy app in the same panel. The watch is kept in your account on OSAP's server, not in public. An alert is a notice about a report, not a finding."
   },
   {
    "id": "g:mywork:0",

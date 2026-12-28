@@ -6,7 +6,8 @@ import { admin } from "@netlify/identity";
 import { rulesForPage, tierOfRoles } from "../../tools/tiers.mjs";
 import { courseForPage } from "../../tools/course.mjs";
 import { earlyAccess, isOwner, planOf, seatActive, signInPatch } from "../../tools/owner.mjs";
-import { betaActive } from "../../tools/codes.mjs";
+import { ownerStep, stepOn, stepReady } from "../../tools/stepup.mjs";
+import { betaActive, testerActive, testerEnded, testerEnds } from "../../tools/codes.mjs";
 import { stripeEnv, retireOtherPlan } from "../../tools/stripe.mjs";
 import { staffRole } from "../../tools/support.mjs";
 import { qaRole } from "../../tools/qa_notes.mjs";
@@ -21,18 +22,24 @@ export default async (req, context) => {
     const b = await req.clone().json().catch(() => ({}));
     return b && b.offer ? answerOffer(req, b.offer) : accept(req);
   }
-  let tier = "free", email = null, uid = null, signedIn = false, owner = false, beta = null, staff = null, qa = null, seat = null, notice = null, offer = null, terms = { version: TERMS_VERSION, accepted: false, at: null };
+  let tier = "free", email = null, uid = null, signedIn = false, owner = false, beta = null, testerOver = null, staff = null, qa = null, seat = null, notice = null, offer = null, step = null, terms = { version: TERMS_VERSION, accepted: false, at: null };
   const early = earlyAccess((k) => Netlify.env.get(k));
   const auth = req.headers.get("authorization");
   if (auth && /^Bearer\s+\S+$/.test(auth)) {
     const r = await fetch(new URL("/.netlify/identity/user", req.url), { headers: { authorization: auth } }).catch(() => null);
-    const u = r && r.ok ? await r.json().catch(() => null) : null;
+    const raw = r && r.ok ? await r.json().catch(() => null) : null, get = (k) => Netlify.env.get(k);
+    const u = await ownerStep(req, raw, get);
     if (u) {
       signedIn = true; uid = u.id || null; email = u.email || null; tier = planOf(u, Netlify.env.get("OSAP_OWNERS"), tierOfRoles, early);
       owner = isOwner(u, Netlify.env.get("OSAP_OWNERS"));
+      // the owner's own account only: is the second step on, is it still owed here, and can a passkey be added (assets/osap-stepup.js)
+      if (isOwner(raw, get("OSAP_OWNERS")) && (stepOn(get) || stepReady(get))) step = { on: stepOn(get), held: !owner, ready: stepReady(get) };
       staff = staffRole(u, Netlify.env.get("OSAP_OWNERS")); // shows the Support button only; every support call is checked again
       qa = qaRole(u, Netlify.env.get("OSAP_OWNERS")); // shows the QA note button only; netlify/functions/osap-qa.mjs checks every call
       if (betaActive(u.app_metadata)) beta = { until: u.app_metadata.osap_beta.until || null };
+      // a beta tester: when the code runs out unless a QA note comes in, or that it already has
+      if (testerActive(u.app_metadata)) beta = { ...beta, tester: true, runsOut: new Date(testerEnds(u.app_metadata.osap_beta)).toISOString(), lastNote: u.app_metadata.osap_beta.qaAt || null };
+      testerOver = testerEnded(u.app_metadata);
       // a paid seat on a team (tools/teams.mjs), so the page can say Team rather than Full (owner 2026-12-07)
       if (seatActive(u.app_metadata)) seat = { team: u.app_metadata.osap_seat.team, until: u.app_metadata.osap_seat.until };
       // a one-time note for the page, e.g. a team seat replaced a personal plan (tools/stripe.mjs seatReplacesPlan); no ids or card data
@@ -62,7 +69,7 @@ export default async (req, context) => {
   // the way to pay (tools/stripe.mjs): which plans it sells, never a key
   const st = stripeEnv((k) => Netlify.env.get(k));
   return Response.json({
-    gate: true, signedIn, uid, email, tier, owner, staff, qa, beta, early, seat, notice, offer, terms, rules: { ...rulesForPage(), course: courseForPage() },
+    gate: true, signedIn, uid, email, tier, owner, staff, qa, beta, testerOver, early, seat, notice, offer, step, terms, rules: { ...rulesForPage(), course: courseForPage() },
     stripe: st.ok ? { test: st.test, prices: { mid: !!st.prices.mid, full: !!st.prices.full }, yearly: { mid: st.all.mid.length > 1, full: st.all.full.length > 1 } } : null,
   }, { headers: { "cache-control": "no-store" } });
 };

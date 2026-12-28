@@ -14,12 +14,13 @@ const TIMEOUT = 30000, PER_AREA = 30, MAX_CODED = 150;
 const stamp = new Date().toISOString().slice(0, 16).replace("T", " ") + "Z";
 // sold version (OSAP_COMMERCIAL, tools/nc_strip.mjs): feeds tagged nc (MeteoAlarm) are not asked at all
 import { usable } from "./nc_strip.mjs";
+import { clientFor } from "./client_name.mjs";
 const feeds = usable(JSON.parse(fs.readFileSync("tools/warning_feeds.json", "utf8")).feeds);
 
 async function getText(url) {
   const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), TIMEOUT);
   try {
-    const r = await fetch(url, { signal: ctl.signal, headers: { "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0 Safari/537.36 (AXIOM-ASAP hourly refresh)", accept: "application/rss+xml, application/xml, application/json, text/xml, */*" } });
+    const r = await fetch(url, { signal: ctl.signal, headers: { "user-agent": clientFor(url), accept: "application/rss+xml, application/xml, application/json, text/xml, */*" } });
     if (!r.ok) throw new Error("HTTP " + r.status);
     return await r.text();
   } finally { clearTimeout(t); }

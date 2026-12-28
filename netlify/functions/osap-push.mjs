@@ -14,6 +14,7 @@
 import { getStore } from "@netlify/blobs";
 import { admin } from "@netlify/identity";
 import { earlyAccess, isOwner, planOf } from "../../tools/owner.mjs";
+import { ownerStep } from "../../tools/stepup.mjs";
 import { tierOfRoles, PUSH, PUSH_TOTAL } from "../../tools/tiers.mjs";
 import { verifyActionsToken } from "../../tools/gh_oidc.mjs";
 import { goneKey, sendPush, subOk, vapidFrom } from "../../tools/webpush.mjs";
@@ -112,7 +113,7 @@ export default async (req) => {
   }
 
   const r = await fetch(new URL("/.netlify/identity/user", req.url), { headers: { authorization: auth } }).catch(() => null);
-  const me = r && r.ok ? await r.json().catch(() => null) : null;
+  const me = await ownerStep(req, r && r.ok ? await r.json().catch(() => null) : null);
   if (!me) return out({ error: "sign in" }, 401);
   const owners = Netlify.env.get("OSAP_OWNERS"), owner = isOwner(me, owners), plan = planOf(me, owners, tierOfRoles, earlyAccess((k) => Netlify.env.get(k))), max = limitOf(plan);
   if (!owner && !uidOk(me.id)) return out({ error: "sign in" }, 401);

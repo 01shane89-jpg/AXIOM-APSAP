@@ -7,6 +7,7 @@
 // It also writes the story threads (tools/threads_lib.mjs, "Go deeper"): data/live/threads/<cc>.js (window.OSAP_THREADS), every
 // headline of one event in layers, with the names it mentions and the other headlines (any country) that name them.
 // And the Free plan's one full trail a day (tools/trail_day.mjs): data/live/trail-day.js (window.OSAP_TRAIL_DAY).
+// And the stories breaking now (tools/breaking_lib.mjs), for Today on every plan: data/live/breaking.js (window.OSAP_BREAKING).
 //   STORIES_IX (default data/live/news-index), STORIES_OUT (default data/live/stories), THREADS_OUT (default data/live/threads),
 //   STORIES_HOURS (default 72), STORIES_FACTCHECKS (default data/live/factchecks.js)
 import fs from "node:fs";
@@ -17,12 +18,14 @@ import { ccsInText } from "./geo_cc.mjs";
 import { compileRelevance } from "./topics_lib.mjs";
 import { WW, PER_COUNTRY, worldStories, worldNews } from "./world_lib.mjs";
 import { dayTrail } from "./trail_day.mjs";
+import { breakingFirst, spreadBreaking, BRULES, BR_WORLD } from "./breaking_lib.mjs";
 import { loadPics, cachedPic } from "./news_pics.mjs";
 
 const IX = process.env.STORIES_IX || "data/live/news-index", OUT = process.env.STORIES_OUT || "data/live/stories";
 const FC = process.env.STORIES_FACTCHECKS || "data/live/factchecks.js";
 const TOUT = process.env.THREADS_OUT || (/stories\/?$/.test(OUT) ? OUT.replace(/stories\/?$/, "threads") : OUT.replace(/\/?$/, "-threads"));
 const DAY = process.env.TRAIL_DAY || (/stories\/?$/.test(OUT) ? OUT.replace(/stories\/?$/, "trail-day.js") : OUT.replace(/\/?$/, "-trail-day.js"));
+const BRK = /stories\/?$/.test(OUT) ? OUT.replace(/stories\/?$/, "breaking.js") : OUT.replace(/\/?$/, "-breaking.js");
 const H = Number(process.env.STORIES_HOURS || HOURS), END = process.env.STORIES_END ? Date.parse(process.env.STORIES_END) : Date.now();
 const stamp = new Date(END).toISOString().slice(0, 16).replace("T", " ") + "Z";
 const HEAD = /^(?:window\.\w+=window\.\w+\|\|\{\};)?window\.\w+(?:\["[^"]+"\])?=/;
@@ -69,8 +72,8 @@ let nS = 0, nB = 0, nT = 0;
 const inWin = reps.filter((r) => { const t = Date.parse(r.date.slice(0, 16) + "Z"); return isFinite(t) && t >= END - H * 36e5 && t <= END + 14 * 36e5; });
 const names = nameBook(inWin.map((r) => r.title));
 const built = new Map();
-const METHOD = "Headlines from the outlets OSAP reads, grouped into stories by their words. Many headlines are machine translated, so a story told in other words is missed: counts are a floor, and a blindspot means no matching headline was found, not that the story went unreported.";
-const WMETHOD = "The stories carried by the most outlets in every country OSAP reads, worldwide (outlets in the last 24 hours count twice, so breaking stories rise), each under its own country: at most " + PER_COUNTRY + " a country, sport and show business left out, a story filed under two countries kept once. " + METHOD;
+const METHOD = "Headlines from the outlets OSAP reads, grouped into stories by their words; reports grouped together earlier in the day stay together while their words still fit the story. Many headlines are machine translated, so a story told in other words is missed: counts are a floor, and a blindspot means no matching headline was found, not that the story went unreported.";
+const WMETHOD = "The stories carried by the most outlets in every country OSAP reads, worldwide (outlets in the last 24 hours count twice), with up to " + BR_WORLD + " stories that many outlets have only just started to report put first, one a country, each under its own country: at most " + PER_COUNTRY + " a country, sport and show business left out, a story filed under two countries kept once, a story whose lead is over a day old led by a newer headline when three or more outlets have joined, and stories only state media carried or no outlet at home carried left to that country's Blindspots. " + METHOD;
 const TMETHOD = "Go deeper joins every headline that shares an event's distinctive words within a few days, sorts each into a part by its words, and lists the names outlets write with a capital letter. All of it is word matching by machine, not AI and not an analyst: a headline can be missed or wrongly joined, and two stories naming the same person are not shown to be linked. Officials' lines are their claims.";
 for (const cc of [...want].sort()) {
   // a country's own name is no connection ("United States" in every US thread)
@@ -81,6 +84,8 @@ for (const cc of [...want].sort()) {
   ix[cc] = [c.stories.length, b, c.threads.length];
   built.set(cc, c);
 }
+// a story breaking in one country leads the other countries' pages that carry the same reports (tools/breaking_lib.mjs)
+console.log(`stories: ${spreadBreaking(built)} stories marked breaking from another country's reports`);
 // connections: every headline in the window that names one of a thread's names, in any country, newest first
 const all = [], linkAt = new Map();
 for (const r of inWin) { if (linkAt.has(r.link)) continue; linkAt.set(r.link, all.length); all.push({ cc: r.ccs[0] || "", title: r.title, outlet: r.outlet, link: r.link, date: r.date, ms: Date.parse(r.date.slice(0, 16) + "Z"), thread: "" }); }
@@ -127,6 +132,15 @@ for (const [cc, c] of built) {
   const world = worldStories(built, { R, end: END, hours: H });
   fs.writeFileSync(OUT + "/" + WW + ".js", "window.OSAP_STORIES=" + JSON.stringify({ schema: SCHEMA, asof: stamp, method: WMETHOD, ...world }).replace(/<\//g, "<\\/") + ";\n");
   written.add(WW + ".js");
+  // the stories breaking now, for World and for each country: headline, link and how many outlets, nothing the news files lack
+  const brk = {}, row = (x) => { const r = x.src.find((q) => q[5] === x.u) || []; return { t: x.t, u: x.u, s: x.s, mt: r[7] ? 1 : 0, st: r[1] === "state" ? 1 : 0, n: x.br.n, d0: x.br.d0, l: x.br.l, ...(x.cc ? { cc: x.cc } : {}) }; };
+  for (const [cc, list] of [[WW, world.stories], ...[...built].map(([cc, c]) => [cc, c.stories])]) {
+    // World marks only the stories that lead it, already in order
+    const lead = cc === WW ? list.filter((x) => x.br) : breakingFirst(list, (x) => x.br, BR_WORLD).lead;
+    if (lead.length) brk[cc] = lead.map(row);
+  }
+  fs.writeFileSync(BRK, "window.OSAP_BREAKING=" + JSON.stringify({ schema: BRULES, asof: stamp, areas: brk }).replace(/<\//g, "<\\/") + ";\n");
+  console.log(`stories: breaking in World ${(brk[WW] || []).length}, in ${Object.keys(brk).filter((c) => c !== WW).length} countries`);
   // no threads of its own (Go deeper stays on each country's): an empty file, so the page's request never fails
   fs.mkdirSync(TOUT, { recursive: true });
   fs.writeFileSync(TOUT + "/" + WW + ".js", "window.OSAP_THREADS=" + JSON.stringify({ schema: TSCHEMA, asof: stamp, method: TMETHOD, cc: WW, hours: H, threads: [] }) + ";\n");

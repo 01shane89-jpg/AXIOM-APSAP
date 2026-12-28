@@ -13,6 +13,7 @@
 // Each ring is stored as integers in 1/1000 of a degree: the first point whole, then the change from the point before.
 import fs from "fs";
 import path from "path";
+import { clientFor } from "./client_name.mjs";
 const TOL = 0.002, SCALE = 1000;
 const WFS = "https://geo.vliz.be/geoserver/MarineRegions/wfs?service=WFS&version=1.0.0&request=GetFeature" +
   "&typeName=MarineRegions:eez_12nm&outputFormat=application/json&srsName=EPSG:4326";
@@ -42,7 +43,7 @@ function enc(ring) {
 let gj;
 if (process.argv[2]) gj = JSON.parse(fs.readFileSync(process.argv[2], "utf8"));
 else {
-  const res = await fetch(WFS, { headers: { "User-Agent": "AXIOM-OSAP build (osap.axiom-intelligence-systems.com)" }, signal: AbortSignal.timeout(600000) });
+  const res = await fetch(WFS, { headers: { "User-Agent": clientFor(WFS) }, signal: AbortSignal.timeout(600000) });
   if (!res.ok) throw new Error("Marine Regions WFS answered " + res.status);
   gj = await res.json();
 }

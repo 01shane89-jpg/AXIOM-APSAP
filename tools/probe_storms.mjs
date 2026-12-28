@@ -1,9 +1,9 @@
 // One-off diagnostic, run by hand from the workflow (only=probe): prints the shape of the free tropical-cyclone
 // sources so the parser in refresh_storms.mjs matches what they really return. Writes nothing.
-const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0 Safari/537.36 (AXIOM-ASAP)";
+import { clientFor } from "./client_name.mjs";
 async function get(u) {
   const c = new AbortController(), t = setTimeout(() => c.abort(), 30000);
-  try { const r = await fetch(u, { signal: c.signal, headers: { "user-agent": UA } }); return { status: r.status, text: await r.text() }; }
+  try { const r = await fetch(u, { signal: c.signal, headers: { "user-agent": clientFor(u) } }); return { status: r.status, text: await r.text() }; }
   catch (e) { return { status: 0, text: String(e.message) }; } finally { clearTimeout(t); }
 }
 function shape(v, d = 0) {
@@ -45,7 +45,7 @@ await show("GDACS list MAP eventtype", "https://www.gdacs.org/gdacsapi/api/event
 const j = await show("JTWC rss", "https://www.metoc.navy.mil/jtwc/rss/jtwc.rss", 3000);
 const w = (j.text.match(/https?:\/\/[^"'<\s]+(?:web|wrn)?\.txt/gi) || []).slice(0, 2);
 for (const u of w) await show("JTWC warning", u.replace(/&amp;/g, "&"), 3000);
-const rw = await fetch("https://api.reliefweb.int/v2/reports?appname=axiom-asap", { method: "POST", headers: { "content-type": "application/json", "user-agent": UA },
+const rw = await fetch("https://api.reliefweb.int/v2/reports?appname=" + encodeURIComponent(process.env.RELIEFWEB_APPNAME || ""), { method: "POST", headers: { "content-type": "application/json", "user-agent": clientFor("https://api.reliefweb.int/") },
   body: JSON.stringify({ limit: 2, filter: { field: "date.created", value: { from: new Date(Date.now() - 9 * 864e5).toISOString().slice(0, 19) + "+00:00" } } }) }).catch((e) => ({ status: 0, text: async () => e.message }));
 console.log("\n=== ReliefWeb API", rw.status, (await rw.text()).slice(0, 500));
 await show("ReliefWeb RSS", "https://reliefweb.int/updates/rss.xml?search=primary_country.iso3:phl", 600);

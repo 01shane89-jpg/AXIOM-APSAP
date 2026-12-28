@@ -34,9 +34,13 @@
    - A map layer switched on from a folder that has areas shows inside those areas only (owner 26 Dec 2026: "my sitrep map layers
      turn on for the entire globe"): see "layers kept to a folder's area" below. The same layer's own switch in Map overlays still
      shows it everywhere.
+   - A folder that is ticked shows its items wherever they are, whatever country is open (owner 28 Dec 2026: two folders ticked, a
+     third country open, neither drawn). anywhere(key) says so to the tool that draws the item. An item in no folder still shows on
+     its own country's map only, so loose marks from every country never pile up on one map. A folder that is not ticked draws
+     nothing: its items, and the map layers switched on from it, stop.
    Opened from Overlays > Your marks, from Point > My places (folders) on the map toolbar and from Saved routes in the Route tab. These are the analyst's own
    planning marks kept in this browser only: not reports, not evidence; nothing is sent anywhere.
-   window.OSAP_PLACES = { open, close, isOpen, shown(key), folderOf(key), scope(key), state(), KEY } */
+   window.OSAP_PLACES = { open, close, isOpen, shown(key), anywhere(key), turn(lon), folderOf(key), scope(key), state(), KEY } */
 (function () {
   "use strict";
   var W = window, D = document, L = W.L, map = W.__asapMap;
@@ -97,6 +101,13 @@
     });
     return out;
   }
+  /* the same, for looking only (never changed by the caller): read once per change, since every item drawn asks */
+  var pkRaw = null, pk = null;
+  function peek() {
+    var r = null; try { r = localStorage.getItem(KEY); } catch (e) {}
+    if (!pk || r !== pkRaw) { pk = read(); pkRaw = r; }
+    return pk;
+  }
   function loops(list, f) { var by = {}, n = 0, p = f.parent; list.forEach(function (x) { by[x.id] = x; }); while (p && n++ < 50) { if (p === f.id) return true; p = by[p] ? by[p].parent : ""; } return n >= 50; }
   /* one folder is written as a plain id, as v1 did; more as a list */
   function pack(s) { var o = {}; Object.keys(s.of).forEach(function (k) { var l = s.of[k]; if (l && l.length) o[k] = l.length === 1 ? l[0] : l.slice(); }); return { v: 2, folders: s.folders, of: o, off: s.off, hide: s.hide, open: s.open, scope: s.scope }; }
@@ -114,11 +125,24 @@
   /* My places is part of the Full plan (tools/tiers.mjs TOOLS.mine, owner 21 Dec 2026 "Keep all of My places Full"): without it the
      tree cannot be opened, so nothing it hid stays hidden on the map (a plan that lapsed never strands an item off the map) */
   function mine() { return !(W.OSAP_TIER && W.OSAP_TIER.tool) || W.OSAP_TIER.tool("mine", true); }
-  function shown(key) { if (!mine()) return true; var s = read(); return !s.hide[key] && refOn(s, key); }
+  function shown(key) { if (!mine()) return true; var s = peek(); return !s.hide[key] && refOn(s, key); }
+  /* drawn on every country's map: an item filed in a folder (shown() still says whether that folder is ticked) */
+  function anywhere(key) { return mine() && refs(peek(), key).length > 0; }
+  /* The map does not repeat round the world, but it can be dragged past the date line: with the Pacific in the middle, a place at 80 west is at
+     280 east. turn(lon) is what to add (0, 360, -360) so a place is drawn in the turn of the world on screen;
+     turned() does it for a point or lists of them. When a move changes the answer for something drawn, "osap:turn" asks for a redraw. */
+  var turns = {};
+  function turnOf(lon) { return 360 * Math.round((map.getCenter().lng - lon) / 360); }
+  function turn(lon) { return (turns[lon] = turnOf(+lon) || 0); }
+  function turned(p, by) { return !by || !p.length ? p : Array.isArray(p[0]) ? p.map(function (q) { return turned(q, by); }) : [p[0], p[1] + by]; }
+  map.on("moveend", function () {
+    if (!Object.keys(turns).some(function (k) { return (turnOf(+k) || 0) !== turns[k]; })) return;
+    turns = {}; drawRoutes(); D.dispatchEvent(new Event("osap:turn"));
+  });
   /* a folder's colour, or the nearest one above it */
   function folderCol(s, id) { var by = byId(s), n = 0; while (id && by[id] && n++ < 50) { if (by[id].col) return by[id].col; id = by[id].parent; } return ""; }
   /* the colour an item takes on the map from its folders: the first folder (that is on) with a colour, or "" (its own colour) */
-  function colorOf(key) { var s = read(), l = refs(s, key); for (var i = 0; i < l.length; i++) { if (!folderOn(s, l[i])) continue; var c = folderCol(s, l[i]); if (c) return c; } return ""; }
+  function colorOf(key) { var s = peek(), l = refs(s, key); for (var i = 0; i < l.length; i++) { if (!folderOn(s, l[i])) continue; var c = folderCol(s, l[i]); if (c) return c; } return ""; }
   function newId() { var b = new Uint8Array(4); crypto.getRandomValues(b); return "f" + Date.now().toString(36) + Array.prototype.map.call(b, function (x) { return ("0" + x.toString(16)).slice(-2); }).join(""); }
 
   /* ---------- the items the other tools keep ---------- */
@@ -277,9 +301,10 @@
     }
     return null;
   }
-  function regions(s, key) { return (s.scope[key] || []).map(function (f) { return regionOf(s, f); }).filter(Boolean); }
+  /* only folders that are ticked count: a layer never goes on showing for one that is not */
+  function regions(s, key) { return (s.scope[key] || []).filter(function (f) { return folderOn(s, f); }).map(function (f) { return regionOf(s, f); }).filter(Boolean); }
   /* null: everywhere. Otherwise the boxes [south, west, north, east] the layer shows in; none ([]) shows nothing */
-  function scope(key) { if (!mine()) return null; var s = read(); return s.scope[key] ? regions(s, key).map(function (r) { return r.box; }) : null; }
+  function scope(key) { if (!mine()) return null; var s = peek(); return s.scope[key] ? regions(s, key).map(function (r) { return r.box; }) : null; }
   function inScope(boxes, la, lo) { return !boxes || boxes.some(function (b) { return la >= b[0] && la <= b[2] && lo >= b[1] && lo <= b[3]; }); }
   /* lines ([[lat, lon], ...] each) cut to the boxes: only the parts inside are left */
   function cutLines(boxes, lns) {
@@ -314,7 +339,7 @@
   function click(i) { if (!i || !i.isConnected || i.disabled) return; setting = true; try { i.click(); } finally { setting = false; } }
   function setLy(x, on, fid) {
     var i = x.el; if (!i || !i.isConnected || i.disabled) return;
-    var s = read(), sc = s.scope[x.key];
+    var s = read(), sc = s.scope[x.key] && s.scope[x.key].filter(function (f) { return folderOn(s, f) || f === fid; });
     if (on) {
       if (i.checked && !sc) return;                               /* already on everywhere */
       if (scopable(x.key) && fid && mine() && regionOf(s, fid)) s.scope[x.key] = (i.checked && sc ? sc : []).filter(function (f) { return f !== fid; }).concat(fid);
@@ -352,7 +377,8 @@
     Object.keys(clipped).forEach(function (n) { if (!now[n] && map.getPane(n)) map.getPane(n).style.clipPath = ""; });
     clipped = now;
   }
-  /* the dashed box and its label, for each folder with a layer on; a layer whose folder or areas are gone is switched off */
+  /* the dashed box and its label, for each folder with a layer on; a layer whose folder or areas are gone, or whose
+     folders are all unticked, is switched off */
   function drawScopes() {
     scLayer.clearLayers();
     var s = read(), ks = Object.keys(s.scope); if (!ks.length || !mine()) return;
@@ -378,8 +404,10 @@
   map.on("layeradd", function (e) { if (!e.layer || !e.layer.options || !e.layer.options.pane || e.layer.options.pane === "scopepane") return; if (e.layer._osapStk || e.layer instanceof L.GridLayer || e.layer instanceof L.Renderer) scopeSoon(); });
   D.addEventListener("osap:places", scopeChanged);
 
-  /* a folder's box sets every layer and data set filed in it and in its sub-folders, one at a time so the map stays usable */
-  var applyT = 0;
+  /* a folder's box sets every layer and data set filed in it and in its sub-folders, one at a time so the map stays usable.
+     A sub-folder that is unticked stays off when the one above it is ticked. Each is worked out when its turn comes, and a second
+     folder joins the queue: ticking quickly down a list used to drop what was left of the folder before. */
+  var applyT = 0, applyQ = [], applyIts = {};
   function applyFolder(fid) {
     var s = read(), want = [];
     (function walk(id) {
@@ -387,15 +415,22 @@
       s.folders.forEach(function (f) { if (f.parent === id) walk(f.id); });
     })(fid);
     if (!want.length) return;
-    var on = folderOn(s, fid), its = {}, list = [];
-    refItems().forEach(function (x) { its[x.key] = x; });
-    want.forEach(function (w) { var x = its[w[0]]; if (x && lyOn(s, w[0], x.on, w[1]) !== on) list.push([x, w[1]]); });
-    clearTimeout(applyT);
-    (function next(i) {
-      if (i >= list.length) { paintSoon(); return; }
-      setRef(list[i][0], on, list[i][1]);
-      applyT = setTimeout(function () { next(i + 1); }, 120);
-    })(0);
+    want.forEach(function (w) { if (!applyQ.some(function (q) { return q[0] === w[0] && q[1] === w[1]; })) applyQ.push(w); });
+    applyIts = {}; refItems().forEach(function (x) { applyIts[x.key] = x; });
+    if (!applyT) applyNext();
+  }
+  function applyNext() {
+    applyT = 0;
+    var s = read(), ds = {}; dataSets().forEach(function (x) { ds["ds:" + x.id] = !!x.on; });
+    while (applyQ.length) {
+      var w = applyQ.shift(), x = applyIts[w[0]], on = folderOn(s, w[1]);
+      if (!x || lyOn(s, w[0], x.kind === "ly" ? x.el.checked : ds[w[0]], w[1]) === on) continue;
+      /* a data set, or a layer that cannot be kept to an area, stays on while another ticked folder holds it */
+      if (!on && !scopable(w[0]) && refOn(s, w[0])) continue;
+      setRef(x, on, w[1]);
+      applyT = setTimeout(applyNext, 120); return;
+    }
+    paintSoon();
   }
   var paintQ = 0;
   function paintSoon() { if (paintQ) return; paintQ = setTimeout(function () { paintQ = 0; if (el && !ui.edit && (isOpen() || docked())) paintTree(); }, 60); }
@@ -412,6 +447,7 @@
       if (!x.show || !refOn(s, "rt:" + x.id)) return;
       var ln = Array.isArray(x.line) && x.line.length > 1 ? x.line : x.wps.map(function (w) { return [w.lat, w.lon]; });
       ln = ln.filter(function (p) { return p && isFinite(p[0]) && isFinite(p[1]); }); if (ln.length < 2) return;
+      ln = turned(ln, turn(ln[0][1]));
       var col = colorOf("rt:" + x.id) || (KCOL.indexOf(x.color) >= 0 ? x.color : KCOL[0]);
       L.polyline(ln, { pane: "plcpane", color: "#fff", weight: 7, opacity: 0.85, interactive: false }).addTo(rLayer);
       var pl = L.polyline(ln, { pane: "plcpane", color: col, weight: 4, opacity: 0.95, dashArray: Array.isArray(x.line) && x.line.length > 1 ? null : "8 6" });
@@ -692,7 +728,7 @@
       (function load(n) { if (W.OSAP_FLIGHT && W.OSAP_FLIGHT.load) W.OSAP_FLIGHT.load(x.plan); else if (n < 100) setTimeout(function () { load(n + 1); }, 100); })(0);
       closeIfFull(); return;
     }
-    if (x.cc && cc() && x.cc !== cc()) { toast(x.name + " is saved in " + String(x.cc).toUpperCase() + ". Choose that country to see it."); return; }
+    if (x.cc && cc() && x.cc !== cc() && !anywhere(key)) { toast(x.name + " is saved in " + String(x.cc).toUpperCase() + ". Choose that country to see it."); return; }
     var s = read();
     if (x.kind === "pt") {
       if (s.hide[key] || !refOn(s, key)) { delete s.hide[key]; showChain(s, refs(s, key)[0] || ""); write(s); }
@@ -810,6 +846,8 @@
     if (t.hasAttribute && t.hasAttribute("data-plimp")) { var fl = t.files && t.files[0]; t.value = ""; importTree(fl).then(function (m) { paintTree(); say(m); }); return; }
     if ((k = t.getAttribute("data-plf")) != null) { s = read(); if (t.checked) delete s.off[k]; else s.off[k] = 1; write(s); paintTree(); applyFolder(k); }
     else if ((k = t.getAttribute("data-pli")) != null) {
+      /* ticking a layer in a folder that is not ticked ticks the folder too, or nothing would show */
+      if (/^(ly|ds):/.test(k) && t.checked && (s = read(), !folderOn(s, t.getAttribute("data-plin") || ""))) { showChain(s, t.getAttribute("data-plin")); write(s); }
       if (REF_RE.test(k)) { var rx = refItems().filter(function (x) { return x.key === k; })[0]; if (rx) setRef(rx, t.checked, t.getAttribute("data-plin") || ""); paintSoon(); return; }
       if (/^rt:/.test(k)) { setRouteShow(k.slice(3), t.checked); paintTree(); return; }
       if (/^vs:/.test(k)) { setVsOn(k.slice(3), t.checked); paintTree(); return; }
@@ -1181,7 +1219,7 @@
     var inp = sv.querySelector("#plcsv-n"); if (inp) { inp.focus(); inp.select(); }
   }
 
-  W.OSAP_PLACES = { open: open, close: close, isOpen: isOpen, shown: shown, KEY: KEY, mount: mount, unmount: unmount, count: count,
+  W.OSAP_PLACES = { open: open, close: close, isOpen: isOpen, shown: shown, anywhere: anywhere, turn: turn, turned: turned, KEY: KEY, mount: mount, unmount: unmount, count: count,
     /* folderOf: the first folder an item is in (v1 callers); foldersOf: all of them */
     folderOf: function (key) { return refs(read(), key)[0] || ""; }, foldersOf: function (key) { return refs(read(), key).slice(); },
     /* of: as stored (one folder = its id, several = a list) */

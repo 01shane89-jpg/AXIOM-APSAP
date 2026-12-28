@@ -16,7 +16,7 @@ tests/signin_first_smoke.mjs */(function () {
      whose file is sent takes the copy already on its way, and a tag whose file is refused is not written, so it holds nothing up
      (one after another, the refusals made switching country on a phone about 0.4 s slower, speed run 23 Dec 2026).
      tests/locked_ahead_smoke.mjs; tests/locked.test.mjs keeps LOCKED_AHEAD equal to the tags. */
-  var LOCKED_AHEAD = "presence quiet airdark darkfleet tipcue-lib tipcue answerkey msscore planes-lib planes-proof satplanes planeref-lib planeref ugf seis trackday idtricks thinning exercues jamloc gnss darkships radarcov radarsite radarhub rfihist".split(" "), missing = {}, asked = false;
+  var LOCKED_AHEAD = "presence quiet airdark darkfleet tipcue-lib tipcue answerkey msscore planes-lib planes-proof satplanes planeref-lib planeref ugf seis trackday idtricks thinning exercues jamloc gnss darkships radarcov radarsite radarhub rfihist photoplace-lib photoplace".split(" "), missing = {}, asked = false;
   /* a tag's file came, or was refused: ask for all the later ones now, once */
   W.OSAP_LOCKED_GOT = function (tag) {
     if (asked) return; asked = true;
@@ -37,17 +37,38 @@ tests/signin_first_smoke.mjs */(function () {
       dark = g === "1" || (g !== "0" && site);
     }
   } catch (e) { /* no storage: the page starts as before */ }
-  if (!dark) return;
-  W.OSAP_SIGNIN_ONLY = true;
+  /* signed in, but the sign-in ran out while OSAP was closed (it lasts an hour): renew it first, and only then start the app
+     (owner 2026-12-28, "OSAP take way too long to open the app"). The whole app used to start with the run-out sign-in, have every
+     data file refused (401), renew, and then start all over again: 11 s on a phone instead of 5, and as the refused files hold the
+     countries, the second start could open on Thailand instead of the country it was left on. Now this page is only the loading
+     cover and assets/osap-tier.js, which renews and loads the page again (its RENEW_FIRST). Once per start: the mark in
+     sessionStorage is taken off by the page that follows, which starts normally whatever came of the renewal. Plain opens only: a
+     link that carries something (an email link, #panic, a checkout) starts as before. tests/renew_first_smoke.mjs */
+  var renew = false;
+  try {
+    if (sessionStorage.getItem("osap-renew")) sessionStorage.removeItem("osap-renew");
+    else if (!dark && navigator.onLine !== false && !location.search && /^(#([a-z]{2,3}\/)?[a-z0-9-]*)?$/.test(location.hash) && location.hash !== "#panic") {
+      var au = JSON.parse(localStorage.getItem("osap-auth") || "null");
+      if (au && au.access_token && au.refresh_token && !(au.until - Date.now() > 15000)) { sessionStorage.setItem("osap-renew", "1"); renew = sessionStorage.getItem("osap-renew") === "1"; }
+    }
+  } catch (e) { renew = false; /* no storage: the page starts as before */ }
+  if (!dark && !renew) return;
+  W.OSAP_SIGNIN_ONLY = true; W.OSAP_RENEW_FIRST = renew;
   D.title = "AXIOM OSAP";
   try { var th = localStorage.getItem("tfw-theme"); if (th === "grey" || th === "dark") D.documentElement.setAttribute("data-map", th); } catch (e) {}
   D.write('<template id="osap-signin-rest">');
-  ["assets/osap-datagate.js", "assets/osap-press.js", "assets/osap-hold.js", "assets/osap-shared.js", "assets/osap-tier.js", "assets/osap-reviews.js"].forEach(function (src) {
+  (renew ? ["assets/osap-tier.js"] : ["assets/osap-datagate.js", "assets/osap-press.js", "assets/osap-hold.js", "assets/osap-shared.js", "assets/osap-tier.js", "assets/osap-reviews.js"]).forEach(function (src) {
     var s = D.createElement("script"); s.src = src; s.async = false; D.head.appendChild(s);
   });
   D.addEventListener("DOMContentLoaded", function () {
     var t = D.getElementById("osap-signin-rest");
     if (t && t.content) Array.prototype.forEach.call(t.content.querySelectorAll('style, link[rel="stylesheet"]'), function (x) { D.head.appendChild(x.cloneNode(true)); });
+    if (renew) {
+      var c = t && t.content && t.content.querySelector("#osap-boot"); if (c) D.body.appendChild(c.cloneNode(true));
+      /* the renewal's file did not come, or it takes too long: start the app anyway, with this device's saved copies */
+      setTimeout(function () { location.reload(); }, 8000);
+      return;
+    }
     /* the sign-in screen did not come up (no connection, or its files did not load): say so, with a way to try again */
     setTimeout(function () {
       var b = D.getElementById("tierdlg"); if (b && !b.hidden && b.firstChild) return;
@@ -200,6 +221,8 @@ tests/signin_first_smoke.mjs */(function () {
       "data/live/ucdp.js"].concat(th ? ["data/live/deepsouth.js"] : [])
   };
   window.OSAP_TH = th;
+  /* where this start was meant to open; assets/osap-tier.js goes back to it when it has to start again after a run-out sign-in */
+  window.OSAP_START_HASH = location.hash;
   L.th.forEach(function (s) {
     if (window.OSAP_DATA && !window.OSAP_DATA.ok(s)) return;
     var l = document.createElement("link"); l.rel = "preload"; l.as = "script"; l.href = s; document.head.appendChild(l);
@@ -3995,8 +4018,10 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
   window.OSAP_COUNTRIES = PLACES;
   var HASH = (location.hash || "").replace("#", "").split("/");
   var CC = HASH.length > 1 && CBY[HASH[0]] ? HASH[0] : "th", C = CBY[CC], TH = CC === "th";
-  /* a country code the list does not know opens Thailand: start again as Thailand, so its flood files load (OSAP_TH, near the top) */
-  if (TH && window.OSAP_TH === false) { location.replace("#" + HASH.slice(1).join("/")); location.reload(); }
+  /* a country code the list does not know opens Thailand: start again as Thailand, so its flood files load (OSAP_TH, near the top).
+     Not when the sign-in had run out: the country is unknown only because its file was refused, and assets/osap-tier.js starts
+     again once it is renewed. Going to Thailand here lost the person's country (owner 2026-12-28; tests/renew_first_smoke.mjs) */
+  if (TH && window.OSAP_TH === false && !(window.OSAP_DATA && window.OSAP_DATA.late && window.OSAP_DATA.late())) { location.replace("#" + HASH.slice(1).join("/")); location.reload(); }
   /* an open US state (see SUB-AREAS above): the same country, shown under the state's name and box */
   var SUB = window.OSAP_SUB && window.OSAP_SUBAREA && window.OSAP_SUB.cc === CC && window.OSAP_SUBAREA.code === window.OSAP_SUB.code ? window.OSAP_SUBAREA : null;
   if (SUB) C = { id: C.id, name: SUB.name, parent: C.name, region: C.region, ne: C.ne, a3: C.a3, bounds: SUB.b, world: C.world, sub: SUB.code };
@@ -6454,7 +6479,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
   function rfiWanted() {
     if (!window.OSAP_RFI) return false;
     try { var v = JSON.parse(localStorage.getItem("osap-rfi") || "null"); if (v && v.on === true) return true; } catch (e) {}
-    try { var w = JSON.parse(localStorage.getItem("asap-watches") || "[]"); return Array.isArray(w) && w.some(function (x) { return x && x.cc === CC && x.on !== false; }); } catch (e) { return false; }
+    try { var w = JSON.parse(localStorage.getItem("asap-watches") || "[]"); return Array.isArray(w) && w.some(function (x) { return x && x.on !== false && (x.cc === CC || (x.also || []).indexOf(CC) >= 0); }); } catch (e) { return false; }
   }
   function pullRfiNew() {
     if (!rfiWanted()) return Promise.resolve();
@@ -6918,7 +6943,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
      map, an opened alert); otherwise once the page is up, so they never slow the first screen */
   if (/^(us|jp|oki|tw)$/.test(CC) && LBY.weather && /^https?:$/.test(location.protocol)) (function () {
     var src = "data/live/warn-areas/" + CC + ".js", now = SCAN_COPY || /[?&](wopen|wshow)=/.test(location.search);
-    try { now = now || JSON.parse(localStorage.getItem("asap-watches") || "[]").some(function (w) { return w.cc === CC && w.on !== false; }); } catch (e) {}
+    try { now = now || JSON.parse(localStorage.getItem("asap-watches") || "[]").some(function (w) { return w.on !== false && (w.cc === CC || (w.also || []).indexOf(CC) >= 0); }); } catch (e) {}
     if (!now) { window.OSAP_LATER(src, addWarnRecords); return; }
     var s = document.createElement("script"); s.async = true; s.src = src; s.onload = addWarnRecords;
     document.body.appendChild(s);
@@ -8437,7 +8462,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
   function rvPointItems() {
     var A = window.OSAP_ATAK, P = A && A.pts && A.pts.all ? A.pts.all() : [], c = (window.TSAP && window.TSAP.country) || "", S = window.OSAP_MSYM;
     /* a point hidden in My places (assets/osap-places.js) is off the map, so it is not listed as in this map area */
-    return P.filter(function (p) { return p.cc === c && !(window.OSAP_PLACES && !window.OSAP_PLACES.shown("pt:" + p.id)); }).map(function (p) {
+    return P.filter(function (p) { var PL = window.OSAP_PLACES; return (p.cc === c || (PL && PL.anywhere("pt:" + p.id))) && !(PL && !PL.shown("pt:" + p.id)); }).map(function (p) {
       var sy = p.sym && S && S.valid && S.valid(p.sym) ? S.label(p.sym) : "";
       return { id: "pt:" + p.id, sof: true, pt: true, lat: p.lat, lon: p.lon, ts: "", title: String(p.n || "Point").slice(0, 160), tier: ["Saved point", sy, rvGrid(p.lat, p.lon)].filter(Boolean).join(" · ") };
     });
@@ -8445,7 +8470,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
   /* the saved point's own marker (drawn by assets/osap-atak.js in its own pane), found by where it sits */
   function rvPtMarker(r) {
     var hit = null;
-    map.eachLayer(function (l) { if (!hit && l.options && l.options.pane === "atakpane" && l.getLatLng && l.getPopup && l.getPopup()) { var ll = l.getLatLng(); if (Math.abs(ll.lat - r.lat) < 1e-9 && Math.abs(ll.lng - r.lon) < 1e-9) hit = l; } });
+    map.eachLayer(function (l) { if (!hit && l.options && l.options.pane === "atakpane" && l.getLatLng && l.getPopup && l.getPopup()) { var ll = l.getLatLng(); if (Math.abs(ll.lat - r.lat) < 1e-9 && Math.abs((ll.lng - r.lon) % 360) < 1e-9) hit = l; } });
     return hit;
   }
   function rvIn(box, r) { return r.stops ? r.stops.some(function (w) { return box.contains([w.lat, w.lon]); }) : box.contains([r.lat, r.lon]); }
@@ -8526,7 +8551,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
     if (typeof still !== "function") still = null;
     var b = document.getElementById("rv-refresh"); if (b) { b.disabled = true; b.textContent = "Fetching…"; }
     var files = Array.prototype.map.call(document.querySelectorAll('script[src^="data/live/"], script[src^="data/history/"]'), function (x) { return x.getAttribute("src").split("?")[0]; });
-    var gone = false, go = function () { if (gone) return; gone = true; if (still && !still()) { if (b) { b.disabled = false; b.textContent = "Refresh now"; } return; } try { sessionStorage.setItem("osap-refreshed", String(Date.now())); } catch (e) {} if (window.OSAP_BOOT) window.OSAP_BOOT.show(CC, "Refreshing", C.name); location.reload(); };
+    var gone = false, go = function () { if (gone) return; gone = true; if (still && !still()) { if (b) { b.disabled = false; b.textContent = "Refresh now"; } return; } try { sessionStorage.setItem("osap-refreshed", String(Date.now())); } catch (e) {} if (window.OSAP_UPDATE) window.OSAP_UPDATE.keep(); if (window.OSAP_BOOT) window.OSAP_BOOT.show(CC, "Refreshing", C.name); location.reload(); };
     var t = setTimeout(go, 15000);
     Promise.all(files.map(function (f) { return fetch(f + "?fresh=" + Date.now(), { cache: "no-store" }).catch(function () {}); })).then(function () { clearTimeout(t); go(); });
   }
@@ -9719,7 +9744,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
       list.push(ev); e.m.forEach(function (r) { byRec[r.id] = ev; });
       /* how many of the other reports each one shares wording with: the headline is the most typical report */
       e.m.forEach(function (r) { r.__cen = 0; });
-      if (e.m.length <= 80) e.m.forEach(function (r, i) { for (var j = i + 1; j < e.m.length; j++) if (evSame(r, e.m[j])) { r.__cen++; e.m[j].__cen++; } });
+      if (e.m.length <= 300) e.m.forEach(function (r, i) { for (var j = i + 1; j < e.m.length; j++) if (evSame(r, e.m[j])) { r.__cen++; e.m[j].__cen++; } });
     });
     EVC = { sig: sig, byRec: byRec, list: list };
     return EVC;
@@ -9962,7 +9987,9 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
   /* Alerts pushed to this device while OSAP was closed (sw.js keeps each one in the "osap-alerts" cache) are moved into the same list
      as the hits found here, so My alerts shows everything that arrived. The cache exists only where push was set up and saved work is
      not locked (assets/osap-vault.js drops it); a report already in the list is not added twice. Resolves to how many were added. */
-  function hitsDrain() {
+  var DRAIN = null;   /* one at a time: a second caller gets the same answer, once the list is saved */
+  function hitsDrain() { return DRAIN || (DRAIN = hitsDrain1().then(function (n) { DRAIN = null; return n; })); }
+  function hitsDrain1() {
     if (SCAN || !window.caches || !lsGet("asap-push-topic", "")) return Promise.resolve(0);
     return caches.open("osap-alerts").then(function (c) {
       return c.keys().then(function (ks) {
@@ -9981,7 +10008,60 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
       lsSet(WH_KEY, hs.slice(-300)); return n;
     }).catch(function () { return 0; });
   }
-  function hitsTake() { return hitsDrain().then(function (n) { if (n) { wBadge(); if (wHome()) wOpen(); } }); }
+  /* A tapped notification (sw.js notificationclick). The service worker tells an open page, and leaves the tap in the "osap-tap"
+     cache for a page that opens or comes forward without its address, as an iPhone can do. Each tap is taken once. */
+  var TAP_FRESH = 2 * 60e3, tapN = 0;
+  function tapDrop() { return SCAN || !window.caches ? Promise.resolve() : caches.has("osap-tap").then(function (h) { return h ? caches.delete("osap-tap") : null; }).catch(function () {}); }
+  function tapPick() {
+    if (SCAN || !window.caches) return Promise.resolve(false);
+    return caches.has("osap-tap").then(function (h) { return h ? caches.match(new URL("osap-tap", location.href.split(/[?#]/)[0]).href, { cacheName: "osap-tap" }) : null; })
+      .then(function (r) { return r ? r.json() : null; }).then(function (t) {
+        if (!t) return false;
+        return tapDrop().then(function () { return Date.now() - t.n < TAP_FRESH && tapOpen(t); });
+      }).catch(function () { return false; });
+  }
+  function tapOpen(t) {
+    if (!t || !t.u || t.n === tapN) return false;
+    tapN = t.n; window.dispatchEvent(new Event("osap-tapped"));
+    var u = String(t.u), q = new URLSearchParams(u.split("#")[0].split("?")[1] || ""), k = q.get("wopen"), cc = (/#([a-z]{2,4})\//.exec(u) || [])[1] || "th";
+    if (wToastEl) wToastEl.hidden = true;
+    if (q.get("ldopen")) { location.href = u; return true; }
+    hitsDrain().then(function () { if (k) wOpenHit(k, cc, null); else wShowAlert(+t.at); });
+    return true;
+  }
+  /* My alerts with one alert picked out: by the time it came, or by its story's key */
+  function wShowAlert(at, k, why) {
+    var hs = hitsLoad(), h = hs.filter(function (x) { return k ? x.k === k : x.push && x.at === at; }).pop();
+    if (h) { h.read = true; lsSet(WH_KEY, hs); wBadge(); }
+    wOpen();
+    if (!h) return;
+    var row = Array.prototype.filter.call(wEl.querySelectorAll(".whits .tlrow"), function (b) { return k ? b.getAttribute("data-w-openhit") === k : b.getAttribute("data-w-seen") === String(at); })[0];
+    if (!row) return;
+    var more = row.closest("details"); if (more) more.open = true;
+    row.classList.add("wtapped");
+    if (why) { var p = document.createElement("p"); p.className = "note"; p.setAttribute("role", "status"); p.textContent = why; row.parentNode.insertBefore(p, row); }
+    row.scrollIntoView({ block: "center" }); try { row.focus({ preventScroll: true }); } catch (e) {}
+  }
+  /* an alert whose story has left the feed */
+  function noStory(k) {
+    if (hitsLoad().some(function (h) { return h.k === k; })) wShowAlert(0, k, "The report behind this alert is no longer in OSAP's feed. What the alert said is kept here.");
+    else alert("That report is no longer in this build (it may have dropped out of the feed). The watch hit is kept in the list.");
+  }
+  /* OSAP just opened or came forward: what arrived meanwhile, and the alert that was tapped. When something came in the last minutes
+     and no tap reached the page, say so with an Open button, because a phone may bring OSAP forward without saying what was tapped. */
+  function wArrive() {
+    return tapPick().then(function (tapped) {
+      if (tapped) return;   /* it takes what arrived itself */
+      return hitsTake().then(function (n) {
+        if (!n) return;
+        setTimeout(function () {
+          var h = hitsLoad().filter(function (x) { return x.push && !x.read; }).sort(function (a, b) { return b.at - a.at; })[0];
+          if (h && Date.now() - tapN > 10e3 && wEl.hidden && Date.now() - h.at < 15 * 60e3) wToastSay("<b>Alert</b> " + esc(h.t + (h.b ? ": " + h.b.split("\n")[0].slice(0, 120) : "")), h.k, h.cc, h.at);
+        }, 2000);
+      });
+    });
+  }
+  function hitsTake() { return hitsDrain().then(function (n) { if (n) { wBadge(); if (wHome()) wOpen(); } return n; }); }
   var W_RECENT_DAYS = 7;
   /* ready-made Thailand watch: Deep South (insurgency layer) reports of bombs, IEDs or official warnings */
   /* The Deep South IED watch pushes only what owner's rules call confirmed: a live report the refresh job marked (an official source,
@@ -10063,11 +10143,13 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
       /* a warning that touches the watched area is its own alert: grouped with a warning for somewhere else, it would be taken as already sent */
       var k = rk(r), v = EV_ON && !(w.area && r.rings) ? evOfRec(r) : null, sk = storyKey(r);
       /* for flash alerts (tools/flash_lib.mjs): how many different sources carry the event, and whether one of them is an
-         official statement or an instrument reading rather than news or social media (an outlet's own social account is media) */
+         official statement or an instrument reading rather than news or social media (an outlet's own social account is media)
+         State media of one government count as one source (assets/osap-statevoice.js) */
       var mem = v ? v.m : [r], off = mem.some(function (x) { return (x.type === "claim" || x.type === "observation") && !x.news && !x.social; }) ? 1 : 0;
       out.push({ k: k, gk: v ? v.id : sk ? "s:" + sk : k, sk: sk, t: (v ? v.head.title : r.title).slice(0, 200), rt: String(r.title || "").slice(0, 200), rsrc: r.src ? r.src.name : "", word: wWordsWhich(w, r), ts: r.issued || r.ts, sev: v ? v.sev : r.sev, layer: r.layer,
+        th: r.news && !r.untr && headlineWords(r.title) ? titleHash(headlineWords(r.title)) : "",
         src: v ? evSrcTxt(v) : r.src.name, st: (STATE[r.type] || [r.type])[0], url: r.url || "", grp: v ? v.m.length : 0, place: r.place || "",
-        ns: v ? v.srcs.length : 1, off: off, wx: wWx(mem), t0: v ? v.t0.ms : (r.__t && r.__t.ms) || null, t0d: (v ? v.t0.day : r.__t && r.__t.day) ? 1 : 0 });
+        ns: v ? (window.OSAP_STATEVOICE ? OSAP_STATEVOICE.count(v.srcs) : v.srcs.length) : 1, off: off, wx: wWx(mem), t0: v ? v.t0.ms : (r.__t && r.__t.ms) || null, t0d: (v ? v.t0.day : r.__t && r.__t.day) ? 1 : 0 });
     });
     return out;
   }
@@ -10092,19 +10174,28 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
       categories: "With any category it would match ", words: "Without the words it would match " }[c.why];
     return "Matches none of the " + num(c.all) + " reports on this map from " + days + ", so it may stay silent. " + (tip ? tip + num(c.without) + "." : "Its settings together leave everything out: try removing one or two.");
   }
+  /* an alert over several countries (w.also, chosen from assets/osap-regions.js) is one alert: its own country is w.cc, and each other
+     country is checked from its own page with the same settings. w.alsoAt[cc] is when that country was last checked. */
+  function wIn(w, cc) { return w.cc === cc || (w.also || []).indexOf(cc) >= 0; }
+  function wLeft(w) { return (w.also || []).filter(function (cc) { return !(w.alsoAt && w.alsoAt[cc]); }); }
+  /* checked up to: the country looked at longest ago */
+  function wAsOf(w) { return (w.also || []).reduce(function (t, cc) { var a = w.alsoAt && w.alsoAt[cc]; return a && a < t ? a : t; }, w.checked); }
+  function wWhere(w) { return [w.cc].concat(w.also || []).map(cName).join(", "); }
   /* checks this page's own country; returns the new hits. The first check of a new watch only notes what is already there. */
   function wRun() {
     wLoad();
-    var mine = WATCHES.filter(function (w) { return w.cc === CC && w.on !== false; });
+    var mine = WATCHES.filter(function (w) { return wIn(w, CC) && w.on !== false; });
     if (!mine.length) return [];
     var seenAll = lsGet(WS_KEY, {}) || {}, hits = hitsLoad(), fresh = [], now = Date.now();
     mine.forEach(function (w) {
-      var seen = seenAll[w.id] || {}, first = !w.base, grp = {};
+      var own = w.cc === CC, seen = seenAll[w.id] || {}, first = own ? !w.base : !(w.alsoAt && w.alsoAt[CC]), grp = {}, had = Object.keys(seen).length;
       wMatches(w).forEach(function (m) {
         var k = m.k; if (seen[k]) return;
         seen[k] = now;
         /* another copy of this story was already noted in an earlier check */
         if (m.sk) { if (seen["s:" + m.sk]) return; seen["s:" + m.sk] = now; }
+        /* the same headline filed under another of its countries */
+        if (w.also && m.th) { if (seen["t:" + m.th]) return; seen["t:" + m.th] = now; }
         if (first) return;
         if (grp[m.gk]) { grp[m.gk].n++; return; }
         var h = { w: w.id, wn: w.name, cc: CC, k: k, t: m.t, ts: m.ts, sev: m.sev, layer: m.layer, src: m.src, st: m.st, url: m.url, n: 1, grp: m.grp, at: now };
@@ -10113,11 +10204,15 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
       var keys = Object.keys(seen);
       if (keys.length > 4000) keys.sort(function (a, b) { return seen[a] - seen[b]; }).slice(0, keys.length - 4000).forEach(function (k) { delete seen[k]; });
       seenAll[w.id] = seen;
-      w.checked = now; if (first) { w.base = now; w.baseN = keys.length; }
+      if (own) { w.checked = now; if (first) { w.base = now; w.baseN = keys.length - had; } } else { w.alsoAt = w.alsoAt || {}; w.alsoAt[CC] = now; }
     });
     /* re-read and write back only this country's watches, so a scan running beside this page keeps its own results */
     var cur = lsGet(W_KEY, []) || [];
-    cur.forEach(function (w, i) { mine.forEach(function (m) { if (m.id === w.id) cur[i] = L.extend({}, w, { checked: m.checked, base: m.base, baseN: m.baseN }); }); });
+    cur.forEach(function (w, i) { mine.forEach(function (m) {
+      if (m.id !== w.id) return;
+      cur[i] = m.cc === CC ? L.extend({}, w, { checked: m.checked, base: m.base, baseN: m.baseN }) : L.extend({}, w);
+      if (m.cc !== CC) { cur[i].alsoAt = L.extend({}, w.alsoAt || {}); cur[i].alsoAt[CC] = now; }
+    }); });
     lsSet(W_KEY, cur); WATCHES = cur;
     lsSet(WS_KEY, L.extend(lsGet(WS_KEY, {}) || {}, (function () { var o = {}; mine.forEach(function (w) { o[w.id] = seenAll[w.id]; }); return o; })()));
     if (fresh.length) { hits = hitsLoad(); fresh = fresh.filter(function (f) { return !hits.some(function (h) { return h.push && h.k === f.k; }); }); }
@@ -10152,10 +10247,13 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
   var wToastEl = null;
   function wToast(fresh) {
     if (!fresh.length) return;
-    if (!wToastEl) { wToastEl = document.createElement("div"); wToastEl.id = "wtoast"; wToastEl.setAttribute("role", "status"); document.body.appendChild(wToastEl); }
     var h = wNewest(fresh), cn = (CBY[h.cc] || {}).name || h.cc;
-    wToastEl.innerHTML = '<b>' + fresh.length + " new alert" + (fresh.length === 1 ? "" : "s") + "</b> " + esc(h.wn + " (" + cn + "): " + h.t) +
-      ' <button type="button" class="refresh" data-w-openhit="' + esc(h.k) + '" data-w-cc="' + esc(h.cc) + '">Open</button> <button type="button" class="refresh" data-w-panel>My alerts</button>' +
+    wToastSay('<b>' + fresh.length + " new alert" + (fresh.length === 1 ? "" : "s") + "</b> " + esc(h.wn + " (" + cn + "): " + h.t), h.k, h.cc);
+  }
+  function wToastSay(html, k, cc, at) {
+    if (!wToastEl) { wToastEl = document.createElement("div"); wToastEl.id = "wtoast"; wToastEl.setAttribute("role", "status"); document.body.appendChild(wToastEl); }
+    wToastEl.innerHTML = html +
+      ' <button type="button" class="refresh" ' + (k ? 'data-w-openhit="' + esc(k) + '" data-w-cc="' + esc(cc) + '"' : 'data-w-alert="' + (+at) + '"') + '>Open</button> <button type="button" class="refresh" data-w-panel>My alerts</button>' +
       ' <button type="button" class="x" aria-label="Dismiss">×</button>';
     wToastEl.hidden = false;
   }
@@ -10180,8 +10278,8 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
       wClose(); wLeaveToday();
       if (r) { setView("timeline"); var v = EV_ON ? evView(shown)[r.id] : null; if (v) evOpen(v, "tl-pkg"); else select(r.id, true); return; }
       /* not in the first load: an older story arrives with the feed history, after the page is up */
-      if (!histDone) { histWait(function () { r = findByKey(k, th); if (r) { setView("timeline"); var v = EV_ON ? evView(shown)[r.id] : null; if (v) evOpen(v, "tl-pkg"); else select(r.id, true); } else alert("That report is no longer in this build (it may have dropped out of the feed). The watch hit is kept in the list."); }); return; }
-      alert("That report is no longer in this build (it may have dropped out of the feed). The watch hit is kept in the list.");
+      if (!histDone) { histWait(function () { r = findByKey(k, th); if (r) { setView("timeline"); var v = EV_ON ? evView(shown)[r.id] : null; if (v) evOpen(v, "tl-pkg"); else select(r.id, true); } else noStory(k); }); return; }
+      noStory(k);
       return;
     }
     if (window.OSAP_BOOT) window.OSAP_BOOT.show(cc, "", cName(cc));
@@ -10231,14 +10329,14 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
   }
   /* a saved watch on this country that matches nothing on the map now says so in the list */
   function wZero(w) {
-    if (w.cc !== CC) return "";
+    if (w.cc !== CC || (w.also && w.also.length)) return "";   /* only one of its countries is on this map */
     var c = null; try { c = wCount(w); } catch (e) {}
     return c && c.all && !c.n ? '<br><span class="wqerr" data-w-zero>' + esc(wCountText(c)) + "</span>" : "";
   }
   /* no hits: which watches were checked, and up to when; a paused or never-checked watch has looked at nothing */
   function wNoHits() {
     var on = WATCHES.filter(function (w) { return w.on !== false; });
-    return window.OSAP_EMPTY.why({ what: "alert", topic: "Your alerts", maxMin: 1440, src: on.map(function (w) { return { name: w.name, ok: !!w.checked, asof: w.checked }; }),
+    return window.OSAP_EMPTY.why({ what: "alert", topic: "Your alerts", maxMin: 1440, src: on.map(function (w) { return { name: w.name, ok: !!w.checked && !wLeft(w).length, asof: wAsOf(w) }; }),
       cant: !WATCHES.length ? "No alert is saved yet, so nothing can arrive." : !on.length ? "Every alert is paused, so nothing is being checked." : on.some(function (w) { return w.checked; }) ? "" : "Your alerts have not been checked yet. Each is checked when its country is opened." });
   }
   /* an alert this device was sent, as it was shown on the lock screen */
@@ -10269,8 +10367,8 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
       "<h3>Your alerts</h3>" + (WATCHES.length ? '<div class="wlist">' + WATCHES.map(function (w) {
         var cn = (CBY[w.cc] || {}).name || w.cc, nNew = hitsLoad().filter(function (h) { return h.w === w.id && !h.read; }).length;
         return '<div class="wrow"><div><b>' + esc(w.name) + "</b>" + (w.on === false ? ' <span class="chip">paused</span>' : "") + (nNew ? ' <span class="abadge new">' + nNew + " new</span>" : "") +
-          '<div class="obs">' + esc(cn + " · " + (w.aoi ? w.aoi.label : w.area ? "drawn area" : "whole country") + " · " + (w.layers && w.layers.length ? w.layers.map(function (id) { return LBY[id] ? LBY[id].name : id; }).join(", ") : "any category") + " · " + lvlName(w.minSev) + (wWordsText(w) ? " · words: " + wWordsText(w) : "") + (w.conf === "ied" ? " · confirmed IED reports only" : "")) +
-          "<br>" + (w.checked ? "Last checked " + esc(window.OSAP_TIME.dualT(w.checked, { date: true })) : "Not checked yet") + wZero(w) + "</div></div>" +
+          '<div class="obs">' + esc((w.also && w.also.length ? wWhere(w) : cn) + " · " + (w.aoi ? w.aoi.label : w.area ? "drawn area" : w.also && w.also.length ? "whole countries" : "whole country") + " · " + (w.layers && w.layers.length ? w.layers.map(function (id) { return LBY[id] ? LBY[id].name : id; }).join(", ") : "any category") + " · " + lvlName(w.minSev) + (wWordsText(w) ? " · words: " + wWordsText(w) : "") + (w.conf === "ied" ? " · confirmed IED reports only" : "")) +
+          "<br>" + (w.checked ? "Last checked " + esc(window.OSAP_TIME.dualT(wAsOf(w), { date: true })) : "Not checked yet") + (wLeft(w).length ? "<br><span data-w-left>Not checked on this device yet: " + esc(wLeft(w).map(cName).join(", ")) + "</span>" : "") + wZero(w) + "</div></div>" +
           '<div class="wbtns">' + (w.area ? '<button type="button" class="refresh" data-w-show="' + esc(w.id) + '">Show</button>' : "") +
           '<button type="button" class="refresh" data-w-pause="' + esc(w.id) + '">' + (w.on === false ? "Resume" : "Pause") + "</button>" +
           '<button type="button" class="refresh" data-w-del="' + esc(w.id) + '">Delete</button></div></div>';
@@ -10288,6 +10386,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
       (CC === "th" && LBY.insurgency ? '<p class="wpreset"><b>Ready-made:</b> <button type="button" class="refresh" data-w-preset="ds-ied">Deep South IED watch</button> <span class="obs">Bombs, found devices, EOD work and bomb warnings in the Deep South, only when an official source reports them or two outlets agree. Lone local posts are not sent.</span></p>' : "") +
       (only || first ? '<p><label>Country <select id="w-cc" class="mini">' + (window.OSAP_COUNTRIES || [{ id: CC, name: C.name }]).slice().sort(function (a, b) { return a.name.localeCompare(b.name); }).map(function (c) { return '<option value="' + esc(c.id) + '"' + (c.id === CC ? " selected" : "") + ">" + esc(c.name) + "</option>"; }).join("") + '</select></label> <span class="obs">Changing it opens that country first.</span></p>' : "") +
       '<form id="wform" class="wform"><label>Name <input type="text" id="w-name" class="mini" maxlength="60" value="' + esc(wPre === "place" && WPLACE ? wPlaceName() : AREA ? C.name + " drawn area" : C.name) + '"></label>' +
+        (window.OSAP_REGIONS ? '<fieldset id="w-region"><legend>Countries</legend><p class="obs">This alert covers ' + esc(C.name) + ". It can cover its region too.</p></fieldset>" : "") +
         '<fieldset><legend>Area</legend><label><input type="radio" name="w-area" value="drawn"' + (AREA ? (wPre === "place" ? "" : " checked") : " disabled") + "> <span>The area drawn on the map" + (AREA ? "" : ' <span class="obs">(draw one with the buttons below)</span>') + "</span></label>" +
         (window.OSAP_AOI ? window.OSAP_AOI.list(CC).map(function (a) { return '<label><input type="radio" name="w-area" value="aoi:' + esc(a.id) + '" data-w-aname="' + esc(window.OSAP_AOI.label(a)) + '"> <span><span class="chip aoichip aoi-' + a.type.toLowerCase() + '">' + a.type + "</span> " + esc(a.name) + ' <span class="obs">(saved area)</span></span></label>'; }).join("") : "") +
         '<label><input type="radio" name="w-area" value="place"' + (wPre === "place" ? " checked" : "") + "> <span>Around a city or place</span></label>" +
@@ -10334,6 +10433,45 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
     Array.prototype.forEach.call(wEl.querySelectorAll('[name="w-area"]'), function (r) { r.addEventListener("change", function () {
       if (wNameTyped || !r.checked) return;
       wName.value = r.hasAttribute("data-w-aname") ? C.name + " " + r.getAttribute("data-w-aname") : r.value === "drawn" ? C.name + " drawn area" : r.value === "place" && WPLACE ? wPlaceName() : C.name; }); });
+    /* Countries: this one, and any others picked from its security ties, its region or the whole list; each shows why it is offered */
+    var wAlso = [], wReg = wEl.querySelector("#w-region"), wSug = null;
+    function wRegDraw(focus) {
+      if (!wReg || !wSug) return;
+      var K = window.OSAP_REGIONS.KIND, tie = wSug.ties.map(function (t) { return t.cc; }), sets = [["tie", tie.concat(wSug.bordersOn ? wSug.borders : []), "Countries tied to its security"], ["reg", wSug.members, "The rest of " + wSug.region]], own = {}, rows = [];
+      var all = function (a) { return a.length && a.every(function (c) { return wAlso.indexOf(c) >= 0; }); };
+      wSug.ties.forEach(function (t) { own[t.cc] = 1; rows.push([t.cc, esc(K[t.kind] + ": " + t.why) + '. <a href="' + esc(t.url) + '" target="_blank" rel="noopener noreferrer">Source</a>']); });
+      wSug.borders.forEach(function (c) { if (!own[c]) { own[c] = 1; rows.push([c, "Shares a land border"]); } });
+      wSug.members.forEach(function (c) { if (!own[c]) { own[c] = 1; rows.push([c, "Same region: " + esc(wSug.region)]); } });
+      wAlso.forEach(function (c) { if (!own[c]) rows.push([c, "Added by you"]); });
+      var open = wReg.querySelector("details"); open = open ? open.open : false;
+      wReg.innerHTML = "<legend>Countries</legend>" +
+        '<p id="w-covers" role="status">' + (wAlso.length ? "<b>One alert for " + (wAlso.length + 1) + " countries:</b> " + esc([CC].concat(wAlso).map(cName).join(", ")) + "." : "<b>" + esc(C.name) + " only.</b>") + "</p>" +
+        sets.filter(function (s) { return s[1].length; }).map(function (s) { return '<label><input type="checkbox" data-w-set="' + s[0] + '"' + (all(s[1]) ? " checked" : "") + "> <span>" + esc(s[2]) + ' <span class="obs">(' + s[1].length + ")</span></span></label>"; }).join("") +
+        '<details class="walso"' + (open ? " open" : "") + "><summary>See why, and choose countries</summary>" +
+        rows.map(function (r) { return '<label><input type="checkbox" data-w-also="' + esc(r[0]) + '"' + (wAlso.indexOf(r[0]) >= 0 ? " checked" : "") + "> <span><b>" + esc(cName(r[0])) + '</b><br><span class="obs">' + r[1] + "</span></span></label>"; }).join("") +
+        '<label>Add another <select id="w-addcc" class="mini"><option value="">Choose a country</option>' + (window.OSAP_COUNTRIES || []).filter(function (c) { return c.id !== CC && c.id !== "ww" && !own[c.id] && wAlso.indexOf(c.id) < 0; }).sort(function (a, b) { return a.name.localeCompare(b.name); }).map(function (c) { return '<option value="' + esc(c.id) + '">' + esc(c.name) + "</option>"; }).join("") + "</select></label>" +
+        '<p class="obs">A tie means news there can affect security in ' + esc(C.name) + ". It takes no side on who owns what. List checked " + esc(wSug.checked) + ".</p></details>" +
+        (wAlso.length ? '<p class="obs">The counts below are for ' + esc(C.name) + "'s map only. A story filed under several of these countries is sent once. Push to phone checks every country; OSAP on this device checks the added ones a few at a time.</p>" : "") +
+        '<p class="wqerr" id="w-regmsg" role="alert"></p>';
+      var f = focus && wReg.querySelector(focus); if (f) f.focus({ preventScroll: true });
+    }
+    function wAlsoSet(ids, on) {
+      var next = wAlso.filter(function (c) { return on || ids.indexOf(c) < 0; }), over = 0;
+      if (on) ids.forEach(function (c) { if (c === CC || next.indexOf(c) >= 0) return; if (next.length + 1 < window.OSAP_REGIONS.MAX) next.push(c); else over++; });
+      wAlso = next; return over;
+    }
+    if (wReg) window.OSAP_REGIONS.ready().then(function () { wSug = window.OSAP_REGIONS.of(CC); if (wSug && wReg.isConnected) wRegDraw(); else if (!wSug) wReg.hidden = true; },
+      function () { wReg.querySelector("p").textContent = "The list of regions did not load, so this alert covers " + C.name + " only. Close this and open it again to retry."; });
+    if (wReg) wReg.addEventListener("change", function (e) {
+      var t = e.target, set = t.getAttribute("data-w-set"), one = t.getAttribute("data-w-also"), over = 0, foc = "";
+      if (set) { over = wAlsoSet(set === "reg" ? wSug.members : wSug.ties.map(function (x) { return x.cc; }).concat(wSug.bordersOn ? wSug.borders : []), t.checked); foc = '[data-w-set="' + set + '"]'; }
+      else if (one) { over = wAlsoSet([one], t.checked); foc = '[data-w-also="' + one + '"]'; }
+      else if (t.id === "w-addcc" && t.value) { over = wAlsoSet([t.value], true); foc = "#w-addcc"; }
+      else return;
+      wRegDraw(foc);
+      if (over) wReg.querySelector("#w-regmsg").textContent = "One alert covers up to " + window.OSAP_REGIONS.MAX + " countries. " + over + " not added: take one off first, or save a second alert.";
+      if (!wNameTyped) wName.value = wAlso.length ? (C.name + " and region").slice(0, 60) : C.name;
+    });
     /* Around a city or place: Find (or Enter), pick one of the places found, or My location; the distance can change after */
     var wPq = wEl.querySelector("#w-pq"), wPlist = wEl.querySelector("#w-plist"), wPmsg = wEl.querySelector("#w-pmsg"), wPkm = wEl.querySelector("#w-pkm"), wPseq = 0, wPfound = [];
     function wPradio() { return wEl.querySelector('[name="w-area"][value="place"]'); }
@@ -10445,12 +10583,12 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
       var ao = a && a.value.indexOf("aoi:") === 0 && window.OSAP_AOI ? window.OSAP_AOI.get(a.value.slice(4)) : null;
       var pl = a && a.value === "place";
       if (pl && !WPLACE) { wPmsg.textContent = "Choose a place first: type a city, town or grid and press Find, or use My location."; wPq.focus(); return; }
-      var w = { id: "w" + Date.now().toString(36) + Math.floor(Math.random() * 1e4).toString(36), name: (wName.value || C.name).trim().slice(0, 60), cc: CC,
+      var w = { id: "w" + Date.now().toString(36) + Math.floor(Math.random() * 1e4).toString(36), name: (wName.value || C.name).trim().slice(0, 60), cc: CC, also: wAlso.length ? wAlso.slice() : undefined,
         area: ao ? ao.pts.slice() : pl ? wPlaceArea() : a && a.value === "drawn" && AREA ? AREA.slice() : null,
         aoi: ao ? { id: ao.id, type: ao.type, label: window.OSAP_AOI.label(ao) } : pl ? { type: "Place", label: wPlaceLabel(), c: [+WPLACE.lat.toFixed(5), +WPLACE.lon.toFixed(5)], km: WPLACE_KM } : undefined,
         layers: any.checked ? [] : cats2, kw: words.kw, q: words.q || undefined, minSev: +wEl.querySelector("#w-sev").value || 1, on: true, created: Date.now() };
       wLoad(); WATCHES.push(w);
-      ADDED.forEach(function (cc) { var w2 = {}; Object.keys(w).forEach(function (k) { w2[k] = w[k]; }); w2.id = w.id + "-" + cc; w2.cc = cc; w2.name = (w.name.indexOf(C.name) === 0 ? cName(cc) + w.name.slice(C.name.length) : w.name + " (" + cName(cc) + ")").slice(0, 60); w2.layers = w.layers.slice(); w2.kw = w.kw.slice(); WATCHES.push(w2); });
+      ADDED.forEach(function (cc) { if (wAlso.indexOf(cc) >= 0) return; var w2 = {}; Object.keys(w).forEach(function (k) { w2[k] = w[k]; }); delete w2.also; w2.id = w.id + "-" + cc; w2.cc = cc; w2.name = (w.name.indexOf(C.name) === 0 ? cName(cc) + w.name.slice(C.name.length) : w.name + " (" + cName(cc) + ")").slice(0, 60); w2.layers = w.layers.slice(); w2.kw = w.kw.slice(); WATCHES.push(w2); });
       var pushNext = wEl.querySelector("#w-pushnext"), pushIt = !!(pushNext && pushNext.checked && window.OSAP_PUSH);
       if (pushNext) lsSet("osap-w-pushnext", !!pushNext.checked);   /* the last choice is kept on this device */
       if (pl) WPLACE = null;
@@ -10494,6 +10632,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
     if (b) { if (wToastEl) wToastEl.hidden = true; wOpenHit(b.getAttribute("data-w-openhit"), b.getAttribute("data-w-cc")); return; }
     if (e.target.closest && e.target.closest("[data-w-panel]")) { if (wToastEl) wToastEl.hidden = true; wOpen(); return; }
     if (wToastEl && e.target.closest && e.target.closest("#wtoast .x")) wToastEl.hidden = true;
+    var ta = e.target.closest && e.target.closest("#wtoast [data-w-alert]"); if (ta) { wToastEl.hidden = true; wShowAlert(+ta.getAttribute("data-w-alert")); }
   });
   document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !wEl.hidden) wClose(); });
   /* a watch's area outlined on the map (not a filter; Draw area stays the filter) */
@@ -10511,11 +10650,14 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
     L.DomEvent.disableClickPropagation(d); return d; } });
   if (!SCAN) { new WatchCtl().addTo(map); wBtn = document.getElementById("watch-btn"); wBtn.addEventListener("click", wOpen); }
   /* scans: each watched country rebuilt in a hidden copy of this page (index.html?watchscan=1), one at a time */
-  var wScanBusy = false, wTimer = 0, W_EVERY = 15 * 60 * 1000, W_QUIET = 3000, W_QUIET_MAX = 20000;
+  var wScanBusy = false, wTimer = 0, W_EVERY = 15 * 60 * 1000, W_QUIET = 3000, W_QUIET_MAX = 20000, W_ALSO = 5;
   function wScanAll() {
     if (wScanBusy) { XA_PEND = true; return; }
     XA_PEND = false;
     var ccs = []; wLoad().forEach(function (w) { if (w.on !== false && ccs.indexOf(w.cc) < 0) ccs.push(w.cc); });
+    /* the other countries of an alert over several: W_ALSO of them a round, the longest unchecked first, so a phone is not kept busy */
+    var more = {}; WATCHES.forEach(function (w) { if (w.on !== false) (w.also || []).forEach(function (cc) { if (cc !== CC && ccs.indexOf(cc) < 0) more[cc] = Math.min(cc in more ? more[cc] : Infinity, (w.alsoAt && w.alsoAt[cc]) || 0); }); });
+    Object.keys(more).sort(function (a, b) { return more[a] - more[b]; }).slice(0, W_ALSO).forEach(function (cc) { ccs.push(cc); });
     if (EV_ON) xbStale().forEach(function (cc) { if (ccs.indexOf(cc) < 0) ccs.push(cc); });
     xaStale().forEach(function (cc) { if (ccs.indexOf(cc) < 0) ccs.unshift(cc); });
     if (!ccs.length || !/^https?:$/.test(location.protocol)) return;
@@ -10565,10 +10707,18 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
       return;
     }
     var fresh = wRun(); if (fresh.length) { wNotify(fresh); wToast(fresh); }
-    wBadge(); hitsTake();
-    if (navigator.serviceWorker && navigator.serviceWorker.addEventListener) navigator.serviceWorker.addEventListener("message", function (e) { if (e.data && e.data.osapAlert) hitsTake(); });
-    document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible") hitsTake(); });
-    var q = new URLSearchParams(location.search), ok = q.get("wopen"), ws = q.get("wshow"), th = q.get("t");
+    var q = new URLSearchParams(location.search), ok = q.get("wopen"), ws = q.get("wshow"), th = q.get("t"), wa = q.get("walert");
+    wBadge();
+    if (ok || wa || q.get("ldopen")) { window.dispatchEvent(new Event("osap-tapped")); tapDrop(); hitsTake(); } else wArrive();
+    if (navigator.serviceWorker && navigator.serviceWorker.addEventListener) navigator.serviceWorker.addEventListener("message", function (e) { 
+      if (e.data && e.data.osapAlert) hitsTake();
+      /* signed out, there is no story to show: not answered, so the address opens and waits for the sign-in (below) */
+      if (e.data && e.data.osapTap && !(window.OSAP_TIER && window.OSAP_TIER.on && window.OSAP_TIER.on() && !window.OSAP_TIER.signedIn())) {
+        if (e.ports && e.ports[0]) e.ports[0].postMessage(1);
+        tapDrop(); tapOpen(e.data.osapTap);
+      }
+    });
+    document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible") wArrive(); });
     /* Set a new alert, for a country picked in the form; the plan is asked first, as at every other door */
     if (q.get("wnew")) (window.OSAP_TIER && window.OSAP_TIER.ready ? window.OSAP_TIER.ready : Promise.resolve()).then(function () {
       try { history.replaceState(null, "", location.pathname + location.hash); } catch (e) {}
@@ -10576,22 +10726,23 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
     });
     /* signed out, the server gives out no data, so no story could be found: the address keeps the link and the story opens after
        signing in (owner 2026-12-23: a shared link said its story had "dropped out" to someone who was only signed out) */
-    if (ok || ws) (window.OSAP_TIER && window.OSAP_TIER.ready ? window.OSAP_TIER.ready : Promise.resolve()).then(function () {
+    if (ok || ws || wa) (window.OSAP_TIER && window.OSAP_TIER.ready ? window.OSAP_TIER.ready : Promise.resolve()).then(function () {
       if (window.OSAP_TIER && window.OSAP_TIER.on() && !window.OSAP_TIER.signedIn()) return;
       try { history.replaceState(null, "", location.pathname + location.hash); } catch (e) {}
       if (ok && window.OSAP_SHARED) window.OSAP_SHARED.opened();
-      if (ok) wOpenHit(ok, CC, th && /^[a-z0-9]{2,20}$/.test(th) ? th : null);
+      if (ok) hitsDrain().then(function () { wOpenHit(ok, CC, th && /^[a-z0-9]{2,20}$/.test(th) ? th : null); });
+      if (wa) hitsDrain().then(function () { wShowAlert(+wa); });
       if (ws) wShowArea(wLoad().filter(function (w) { return w.id === ws; })[0]);
     });
     /* the page's own country was just checked with what it loaded; the other watched countries are checked shortly after */
     if (xaStale().length) setTimeout(function () { wScanAll(); }, 1000);
-    else if (wLoad().some(function (w) { return w.cc !== CC && w.on !== false; }) || (EV_ON && xbStale().length)) setTimeout(function () { wScanAll(); }, 8000);
+    else if (wLoad().some(function (w) { return w.on !== false && (w.cc !== CC || (w.also && w.also.length)); }) || (EV_ON && xbStale().length)) setTimeout(function () { wScanAll(); }, 8000);
     wSchedule();
   }
   window.addEventListener("storage", function (e) { if (e.key === WH_KEY || e.key === W_KEY) wBadge(); });
   /* the push check (tools/push_watches.mjs) opens this page headless and asks it which reports a watch matches, so pushes and the
      in-app Watch follow the same rules; assets/osap-push.js adds Push to phone to the Watch dialog */
-  window.OSAP_WATCH = { country: CC, count: function (w) { if (!w || w.cc !== CC) return null; var c = wCount(w); c.text = wCountText(c); return c; }, matches: function (w) { return wMatches({ area: w.area || null, layers: w.layers || [], kw: w.kw || [], q: w.q || null, minSev: w.minSev || 1, conf: w.conf || null }); }, words: wKwList,
+  window.OSAP_WATCH = { country: CC, count: function (w) { if (!w || w.cc !== CC || (w.also && w.also.length)) return null; var c = wCount(w); c.text = wCountText(c); return c; }, matches: function (w) { return wMatches({ area: w.area || null, layers: w.layers || [], kw: w.kw || [], q: w.q || null, minSev: w.minSev || 1, conf: w.conf || null }); }, words: wKwList,
     open: function (mode) { hitsDrain().then(function (n) { if (n) { wBadge(); if (wHome()) wOpen(); } }); wOpen(mode === "new" ? "new" : ""); }, unread: hitsUnread, list: function () { return wLoad(); }, countryName: cName,
     /* a new watch for words searched elsewhere (Search the news on Today, assets/osap-news.js, when it finds little or nothing):
        the whole country, any category, the words already in the Words box for the analyst to check and save. Nothing is saved
@@ -10631,11 +10782,11 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
       ".wform legend{font-weight:600;font-size:12px}.wcats{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:2px 10px}.wform label{display:flex;gap:6px;align-items:center}" +
       ".wform button[type=submit]{align-self:flex-start}.wform .wwords{gap:6px}.wform .wwords legend .obs{font-weight:400}.wqrow{display:flex;flex-wrap:wrap;gap:6px}.wqrow select{flex:0 1 200px;min-width:0}.wqrow input{flex:1 1 220px;min-width:0}" +
       ".wform textarea{width:100%;box-sizing:border-box;font:inherit;resize:vertical;min-height:44px}.wqmsg:empty{display:none}.wqerr{color:var(--bad,#c62828)}.chip.wqauto{text-transform:none;letter-spacing:0;font-size:10.5px}.wqhelp summary{cursor:pointer;color:var(--muted)}.wqhelp ul{font-size:12px}" +
-      ".wplace{margin:0 0 4px 24px;display:flex;flex-direction:column;gap:4px}.wplace .wqrow input{flex:1 1 160px}.wplace .wprad{display:inline-flex;gap:4px;align-items:center;white-space:nowrap}" +
+      ".walso>label{padding:4px 0}#w-region label{display:flex;gap:8px;align-items:flex-start}#w-region{min-width:0}#w-region select{min-width:0;flex:1 1 0}#w-region p{margin:2px 0}#w-region p:empty{display:none}.wplace{margin:0 0 4px 24px;display:flex;flex-direction:column;gap:4px}.wplace .wqrow input{flex:1 1 160px}.wplace .wprad{display:inline-flex;gap:4px;align-items:center;white-space:nowrap}" +
       ".wplist{display:flex;flex-direction:column;gap:4px}.wplist:empty{display:none}.wplist .wpick{text-align:left;display:block;width:100%;min-height:40px}.wplist .wpick .obs{font-size:11.5px}" +
       ".wdraw{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:2px 0}.wpushnext{align-items:flex-start!important}" +
       ".wpreset{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 8px}.wrow{display:flex;gap:10px;justify-content:space-between;align-items:flex-start;padding:8px 0;border-top:1px solid var(--line-soft)}" +
-      ".wbtns{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}.whits{display:flex;flex-direction:column}.tlrow.new .tln{font-weight:600}" +
+      ".wbtns{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}.whits{display:flex;flex-direction:column}.tlrow.new .tln{font-weight:600}.whits .tlrow.wtapped{outline:2px solid var(--accent);outline-offset:2px}" +
       ".wctl button .abadge{margin-left:4px}#wtoast{position:fixed;left:50%;transform:translateX(-50%);bottom:16px;z-index:99999;max-width:min(560px,calc(100vw - 32px));" +
       "background:var(--surface);color:var(--ink);border:1px solid var(--accent);border-radius:8px;padding:10px 12px;box-shadow:0 6px 24px rgba(0,0,0,.3);font-size:13px;line-height:1.4}" +
       "#wtoast .x{background:none;border:none;color:var(--ink);font-size:20px;cursor:pointer;float:right;margin:-6px -4px 0 6px}.wlbl{font-size:11px;font-weight:600}";
@@ -10896,11 +11047,39 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
     key.innerHTML = '<span class="actdot act2"></span> high and <span class="actdot act1"></span> raised recent activity: an automatic count from worldwide feeds (disaster alerts, conflict events, emergencies, strong quakes, cyclones, warnings), not a threat rating. Point at a dot for the reasons.';
     cseg.appendChild(key);
   })();
-  window.OSAP_EVENTS = { country: CC, neighbours: NB, list: function () {
-    return evBuild().list.map(function (ev) { var v = evMake(ev, ev.m);
-      return { id: v.id, title: v.head.title, untr: v.head.untr || undefined, countries: [CC].concat(v.xcc), crossBorder: v.xcc.length > 0, lat: v.loc ? v.loc.lat : null, lon: v.loc ? v.loc.lon : null,
-        from: v.t0.ms, to: v.t1.ms, sev: v.sev, layer: v.layer, reports: v.m.map(function (r) { return { key: rk(r), cc: r.xcc || CC, title: r.title, source: r.src.name, url: r.url, ts: r.issued || r.ts, status: (STATE[r.type] || [r.type])[0] }; }) }; });
-  } };
+  /* Today's Top stories: an event chains reports pair by pair, so in a busy week one event can hold several stories (28 Dec 2026: 103
+     US reports ran from a killing in Lebanon through the warship and Congress to the strike on Havana, under the Lebanon headline
+     and a picture of Havana). For Today each event is cut into lines: the headline that shares wording with the most of the
+     reports still left, with those reports, then again on what is left. So every report on a line matches its headline. */
+  function evLines(ev) {
+    if (ev.lines) return ev.lines;
+    var m = ev.m, n = m.length, to = m.map(function () { return []; }), left = m.map(function () { return true; }), out = [], i, j;
+    for (i = 0; i < n; i++) for (j = i + 1; j < n; j++) if (evSame(m[i], m[j]) || evPair(m[i], m[j])) { to[i].push(j); to[j].push(i); }
+    for (;;) {
+      var best = -1, bk = null;
+      for (i = 0; i < n; i++) if (left[i]) {
+        var c = to[i].filter(function (x) { return left[x]; }).length; if (!c) continue;
+        var k = [m[i].untr ? 0 : 1, m[i].xcc ? 0 : 1, c, m[i].type === "claim" || m[i].type === "observation" ? 1 : 0, m[i].__t.ms];
+        for (j = 0; bk && j < k.length && k[j] === bk[j]; j++);
+        if (!bk || (j < k.length && k[j] > bk[j])) { best = i; bk = k; }
+      }
+      if (best < 0) break;
+      var mine = [m[best]].concat(to[best].filter(function (x) { return left[x]; }).map(function (x) { return m[x]; }));
+      left[best] = false; to[best].forEach(function (x) { left[x] = false; });
+      if (mine.some(function (r) { return !r.xcc; })) out.push({ head: m[best], m: mine });
+    }
+    return (ev.lines = out);
+  }
+  window.OSAP_EVENTS = { country: CC, neighbours: NB, lines: function () {
+    var out = []; evBuild().list.forEach(function (ev) {
+      /* all: every report of the whole event, so one that matches no line's headline is not listed again as a story of its own */
+      evLines(ev).forEach(function (l, i) { var o = evOut(evMake(ev, l.m), l.head); if (!i) o.all = ev.m.map(function (r) { return r.url; }); out.push(o); });
+    }); return out;
+  }, list: function () { return evBuild().list.map(function (ev) { var v = evMake(ev, ev.m); return evOut(v, v.head); }); } };
+  function evOut(v, head) {
+      return { id: v.id, title: head.title, url: head.url, untr: head.untr || undefined, countries: [CC].concat(v.xcc), crossBorder: v.xcc.length > 0, lat: v.loc ? v.loc.lat : null, lon: v.loc ? v.loc.lon : null,
+        from: v.t0.ms, to: v.t1.ms, sev: v.sev, layer: v.layer, reports: v.m.map(function (r) { return { key: rk(r), cc: r.xcc || CC, title: r.title, source: r.src.name, url: r.url, ts: r.issued || r.ts, status: (STATE[r.type] || [r.type])[0] }; }) };
+  }
   /* the list is drawn once, here; when the app opens on Today (assets/osap-start.js set this tab's "osap-today" to "1"), the
      list is hidden behind Today, so it is drawn just after Today is on screen rather than before (about 1.2 s on a phone,
      tests/speed_budget.mjs), or at once when Today closes (window.OSAP_LISTUP, assets/osap-today.js hide) */
@@ -11272,6 +11451,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
 <!-- Follow the trail on every report, and every source document in one place (assets/osap-followtrail.js) -->
 <script src="assets/osap-followtrail.js"></script>
 <script src="assets/osap-outletfacts.js"></script>
+<script src="assets/osap-statevoice.js"></script>
 <!-- in-app reader for open-licence articles (The Conversation, GOV.UK), data/live/fulltext/ from tools/refresh_fulltext.mjs -->
 <script src="assets/osap-reader.js"></script>
 <script src="assets/osap-coverage.js"></script>
@@ -11303,6 +11483,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
 <script src="assets/osap-evsum.js"></script>
 <script src="assets/osap-digest.js"></script>
 <script src="assets/osap-share.js"></script>
+<script src="assets/osap-regions.js"></script>
 <script src="assets/osap-push.js"></script>
 <script src="assets/osap-team-alerts.js"></script>
 <script src="assets/osap-team-activity.js"></script>
@@ -11510,8 +11691,13 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
 <script>OSAP_LOCKED_TAG("assets/osap-radarhub.js")</script>
 <!-- a possible radar emitter's history and patterns (its pop-up's History and patterns button): owner and named grants only, 404 for everyone else -->
 <script>OSAP_LOCKED_TAG("assets/osap-rfihist.js")</script>
+<!-- Find the place in a photo (assets/osap-photoplace.js, rules photoplace-v1): locked, owner only; 404 for everyone else -->
+<script>OSAP_LOCKED_TAG("assets/osap-photoplace-lib.js")</script>
+<script>OSAP_LOCKED_TAG("assets/osap-photoplace.js")</script>
 <!-- open at a section when the Analyst Workstation asks (?ax=today|geoint|imint|elint|masint); locked sections only if their file was sent -->
 <script src="assets/osap-axopen.js"></script>
-<!-- a new deploy reloads the page at once only if it has not been touched yet; otherwise when it is next put away, never under a finger -->
-<script>if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) window.addEventListener("load", function () { var had = !!navigator.serviceWorker.controller, reloaded = false, used = false, t0 = Date.now(), early = false; ["pointerdown", "keydown"].forEach(function (k) { window.addEventListener(k, function () { used = true; }, { capture: true, once: true }); }); function reload(fresh) { if (!reloaded) { reloaded = true; /* a new release taking over during a fresh open: the start-up that chose this open's country ran from the old release's saved copy, and a plain reload keeps its choice (same tab, same address), so an old release that put the person on Thailand kept them there until the app was closed and opened again (owner 2026-12-03). The reload goes back to the address the app was opened at and counts as a fresh open again, so the new release's start-up chooses (assets/osap-start.js, tests/home_country_smoke.mjs section 13). A link that carried anything else (a sign-in, team or route link, already taken off the address) or the Erase this device link (#panic) is left as it is. */ var at = window.OSAP_OPENED_AT; if (fresh && typeof at === "string" && /^#?([a-z][a-z0-9-]{0,30}(\/[a-z0-9-]{0,31})?)?$/.test(at) && !/panic/.test(at)) try { sessionStorage.removeItem("osap-today"); sessionStorage.removeItem("osap-loc-go"); history.replaceState(null, "", location.pathname + location.search + at); } catch (e) { /* plain reload */ } /* covered until the new copy replaces this one, so a tap meanwhile is not lost to it */ if (window.OSAP_BOOT && document.visibilityState !== "hidden") window.OSAP_BOOT.show(); location.reload(); } } function changed() { if (!had) return; if (!used && (early || Date.now() - t0 < 8000)) reload(true); else document.addEventListener("visibilitychange", function () { if (document.visibilityState === "hidden") reload(); }); } navigator.serviceWorker.addEventListener("controllerchange", changed); /* a new release that took over while the page was still loading, before this listener was here (its files were already saved, so it installed at once): the page still runs the older release's scripts, so it is the same case */ if (had && window.OSAP_SW0 && navigator.serviceWorker.controller !== window.OSAP_SW0) changed(); navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).then(function (reg) { /* a new release found by the first 8 seconds (often while the page was still loading, when the browser checks on opening) counts as part of this open even when the switch to it comes later: the old copy finishes what it is doing first, which has taken up to about 10 s after the load (tests/start_reload_smoke.mjs) */ if (reg.installing || reg.waiting) early = true; reg.addEventListener("updatefound", function () { if (Date.now() - t0 < 8000) early = true; }); /* the browser can leave such a release waiting until a page here loads another page (on a country, a hidden watch check happens to do that; World has none), so one still waiting a few seconds after it installed gets a tiny hidden frame load, which makes the browser hand over; the switch then reloads this page as above (tests/start_reload_smoke.mjs) */ var since = 0, polls = 0; (function stuck() { if (reloaded || polls++ > 15) return; var w = reg.waiting; since = w && w.state === "installed" ? since || Date.now() : 0; if (early && since && Date.now() - since >= 4000) { since = 0; var f = document.createElement("iframe"); f.setAttribute("aria-hidden", "true"); f.tabIndex = -1; f.title = "update check"; f.style.cssText = "position:fixed;left:-10000px;top:0;width:1px;height:1px;border:0;visibility:hidden"; f.src = "assets/update-check.html?handover=1"; /* an empty page: a frame on the manifest, which the site sends as a plain file, saved it to the person's downloads (owner 2026-12-25) */ f.onload = function () { setTimeout(function () { if (f.parentNode) f.parentNode.removeChild(f); }, 1000); }; document.body.appendChild(f); } setTimeout(stuck, 2000); })(); reg.update().catch(function () {}); navigator.serviceWorker.ready.then(function (r) { /* the offline copy is saved once the first map has filled in and the phone is idle, so it never competes with the map's pictures */ setTimeout(function () { (window.requestIdleCallback || setTimeout)(function () { if (r.active) r.active.postMessage(window.OSAP_DATA && OSAP_DATA.plan() ? { warm: OSAP_DATA.plan() } : "warm"); }, { timeout: 10000 }); }, 10000); }); document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible") reg.update().catch(function () {}); }); }).catch(function () {}); });</script>
+<!-- OSAP updates itself while it stays open: a new release and newer news, only when nothing can be lost -->
+<script src="assets/osap-update.js"></script>
+<!-- a new deploy reloads the page at once only if it has not been touched yet; otherwise assets/osap-update.js picks the moment, never under a finger -->
+<script>if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) window.addEventListener("load", function () { var had = !!navigator.serviceWorker.controller, reloaded = false, used = false, t0 = Date.now(), early = false; ["pointerdown", "keydown", "osap-tapped" /* a tapped alert is on screen: a reload would lose it */].forEach(function (k) { window.addEventListener(k, function () { used = true; }, { capture: true, once: true }); }); function reload(fresh) { if (!reloaded) { reloaded = true; /* a new release taking over during a fresh open: the start-up that chose this open's country ran from the old release's saved copy, and a plain reload keeps its choice (same tab, same address), so an old release that put the person on Thailand kept them there until the app was closed and opened again (owner 2026-12-03). The reload goes back to the address the app was opened at and counts as a fresh open again, so the new release's start-up chooses (assets/osap-start.js, tests/home_country_smoke.mjs section 13). A link that carried anything else (a sign-in, team or route link, already taken off the address) or the Erase this device link (#panic) is left as it is. */ var at = window.OSAP_OPENED_AT; if (fresh && typeof at === "string" && /^#?([a-z][a-z0-9-]{0,30}(\/[a-z0-9-]{0,31})?)?$/.test(at) && !/panic/.test(at)) try { sessionStorage.removeItem("osap-today"); sessionStorage.removeItem("osap-loc-go"); history.replaceState(null, "", location.pathname + location.search + at); } catch (e) { /* plain reload */ } /* covered until the new copy replaces this one, so a tap meanwhile is not lost to it */ if (window.OSAP_BOOT && document.visibilityState !== "hidden") window.OSAP_BOOT.show(); location.reload(); } } function changed() { if (!had) return; if (!used && (early || Date.now() - t0 < 8000)) reload(true); else { /* in use: assets/osap-update.js moves the page to it when nothing can be lost */ window.OSAP_RELEASED = true; window.dispatchEvent(new Event("osap-release")); document.addEventListener("visibilitychange", function () { if (!window.OSAP_UPDATE && document.visibilityState === "hidden") reload(); }); } } navigator.serviceWorker.addEventListener("controllerchange", changed); /* a new release that took over while the page was still loading, before this listener was here (its files were already saved, so it installed at once): the page still runs the older release's scripts, so it is the same case */ if (had && window.OSAP_SW0 && navigator.serviceWorker.controller !== window.OSAP_SW0) changed(); navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).then(function (reg) { /* a new release found by the first 8 seconds (often while the page was still loading, when the browser checks on opening) counts as part of this open even when the switch to it comes later: the old copy finishes what it is doing first, which has taken up to about 10 s after the load (tests/start_reload_smoke.mjs) */ if (reg.installing || reg.waiting) early = true; reg.addEventListener("updatefound", function () { if (Date.now() - t0 < 8000) early = true; }); /* the browser can leave such a release waiting until a page here loads another page (on a country, a hidden watch check happens to do that; World has none), so one still waiting a few seconds after it installed gets a tiny hidden frame load, which makes the browser hand over; the switch then reloads this page as above (tests/start_reload_smoke.mjs) */ var since = 0, polls = 0; (function stuck() { if (reloaded || polls++ > 15) return; var w = reg.waiting; since = w && w.state === "installed" ? since || Date.now() : 0; if (early && since && Date.now() - since >= 4000) { since = 0; var f = document.createElement("iframe"); f.setAttribute("aria-hidden", "true"); f.tabIndex = -1; f.title = "update check"; f.style.cssText = "position:fixed;left:-10000px;top:0;width:1px;height:1px;border:0;visibility:hidden"; f.src = "assets/update-check.html?handover=1"; /* an empty page: a frame on the manifest, which the site sends as a plain file, saved it to the person's downloads (owner 2026-12-25) */ f.onload = function () { setTimeout(function () { if (f.parentNode) f.parentNode.removeChild(f); }, 1000); }; document.body.appendChild(f); } setTimeout(stuck, 2000); })(); reg.update().catch(function () {}); navigator.serviceWorker.ready.then(function (r) { /* the offline copy is saved once the first map has filled in and the phone is idle, so it never competes with the map's pictures */ setTimeout(function () { (window.requestIdleCallback || setTimeout)(function () { if (r.active) r.active.postMessage(window.OSAP_DATA && OSAP_DATA.plan() ? { warm: OSAP_DATA.plan() } : "warm"); }, { timeout: 10000 }); }, 10000); }); document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible") reg.update().catch(function () {}); }); }).catch(function () {}); });</script>
 </body></html>

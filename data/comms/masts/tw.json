@@ -1,4 +1,4 @@
-{"cc":"tw","at":"2026-11-29T04:26:53Z","base":"2026-11-29T04:25:04Z","m":[
+{"cc":"tw","at":"2026-12-28T03:51:44Z","base":"2026-12-28T03:49:23Z","m":[
 ["n10026959890",24.62935,120.84523,{"communication:radio":"yes","man_made":"mast","tower:type":"communication"}],
 ["n10068611948",24.95261,121.04923,{"communication:mobile_phone":"yes","man_made":"mast","tower:type":"communication"}],
 ["n10956630711",24.8101,121.02078,{"communication:radio":"yes","man_made":"mast","tower:type":"communication"}],
@@ -164,6 +164,7 @@
 ["n14307987848",24.92089,121.56775,{"man_made":"mast","tower:construction":"freestanding","tower:type":"communication"}],
 ["n1432980690",24.75464,120.98514,{"man_made":"tower","tower:type":"communication"}],
 ["n14388500499",24.19722,120.76627,{"communication:gsm-r":"no","communication:mobile_phone":"yes","man_made":"mast","tower:construction":"guyed_lattice","tower:type":"communication"}],
+["n14452642202",25.11881,121.84746,{"man_made":"tower","name":"反射板","tower:construction":"lattice","tower:type":"communication"}],
 ["n2119234142",23.82876,121.4927,{"communication:mobile_phone":"yes","man_made":"tower"}],
 ["n2300575308",25.13372,121.51277,{"man_made":"tower","name":"數位電視塔","tower:type":"communication"}],
 ["n2311183857",24.82067,120.94027,{"man_made":"communications_tower"}],
@@ -264,6 +265,7 @@
 ["n5639817023",24.17407,120.85495,{"communication:mobile_phone":"lte","man_made":"mast","name":"中華電信 5250 號行動電話基地台","tower:construction":"pole","tower:type":"communication"}],
 ["n5640775583",24.21089,120.74782,{"communication:mobile_phone":"lte","man_made":"mast","tower:type":"communication"}],
 ["n5651422674",25.12091,121.60127,{"man_made":"tower","tower:construction":"lattice","tower:type":"communication"}],
+["n6095489100",22.49675,120.44536,{"man_made":"communications_tower"}],
 ["n6111132022",23.96836,120.99841,{"man_made":"tower","tower:type":"communication"}],
 ["n6111132043",23.96719,121.00092,{"man_made":"tower","tower:type":"communication"}],
 ["n6122828879",24.06706,120.42269,{"communication:radio":"yes","man_made":"tower","tower:construction":"lattice","tower:type":"communication"}],

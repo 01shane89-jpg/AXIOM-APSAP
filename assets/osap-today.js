@@ -294,7 +294,7 @@
 
   /* ---------- top stories ---------- */
   function events() {
-    try { return window.OSAP_EVENTS && window.OSAP_EVENTS.list ? window.OSAP_EVENTS.list() : []; } catch (e) { return []; }
+    try { var E = window.OSAP_EVENTS; return E && E.lines ? E.lines() : E && E.list ? E.list() : []; } catch (e) { return []; }
   }
   /* the first record with each link, indexed once for the record list as it stands (it only grows or is replaced) */
   var BYU = { R: null, n: -1, m: null };
@@ -366,9 +366,12 @@
     events().forEach(function (ev) {
       /* a grouped story leads only while it is current: its latest report within EV_FRESH (a 4-day-old incident with 15
          outlets had headed Thailand's list on 14 Nov 2026, above that morning's news) */
+      if (ev.all && isFinite(ev.to) && now - ev.to <= EV_FRESH) ev.all.forEach(function (u) { used[u] = 1; });
       if (!ev.reports || ev.reports.length < 2 || !isFinite(ev.to) || now - ev.to > EV_FRESH) return;
       /* a story none of whose reports is in English yet has only "de report from ZDF heute, not translated yet" as its line: it leads
          under Story coverage's headline for it, and without one it waits for its translation */
+      /* the report whose headline leads comes first, so the line's link, picture, place and coverage bar are of that headline */
+      if (ev.url) ev.reports.sort(function (a, b) { return (b.url === ev.url ? 1 : 0) - (a.url === ev.url ? 1 : 0); });
       var links = ev.reports.map(function (x) { return x.url; }), cv = ev.untr ? covOf({ links: links }) : null, title = ev.untr ? cv && cv.t : ev.title;
       if (!title) return;
       var r0 = null; for (var i = 0; i < ev.reports.length && !r0; i++) r0 = recByUrl(ev.reports[i].url);
@@ -388,7 +391,8 @@
         status: ev.reports.every(function (r) { return r.status === "Observed"; }) ? "observation" : "event", sev: ev.sev || 1 });
     });
     out.sort(function (a, b) { return b.n - a.n || b.ms - a.ms; });
-    out = out.slice(0, 3);
+    var one = new Set();
+    out = out.filter(function (s) { var c = covOf(s); if (!c) return true; if (one.has(c)) return false; one.add(c); return true; }).slice(0, 3);
     var here = null; try { here = new RegExp("\\b(" + countryName().replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + (CAPS[CC] ? "|" + CAPS[CC][0] : "") + ")\\b", "i"); } catch (e) {}
     var news = recs().filter(function (r) { return r.news && !used[r.url] && !ROUTINE.test(r.title || "") && aboutHere(r); })
       .map(function (r) { var ms = recMs(r), t = r.title || "";
@@ -407,7 +411,35 @@
           out.push({ title: x.i.t, ms: x.ms, url: safeUrl(x.i.u), src: (F[x.i.f] || {}).name || x.i.f, status: "event" });
         });
     }
-    return covSort(out);
+    return covSort(withBreaking(out, now));
+  }
+  /* ---------- breaking stories (owner 2026-12-28, the US strike on Havana: "How do we get big stories like that at the top of our feed
+     right away??") ----------
+     data/live/breaking.js (rules breaking-v2, tools/breaking_lib.mjs) names the stories many outlets have only just started to
+     report, for World and each country, on every plan. They lead Top stories, above older stories more outlets have carried over
+     three days. The mark says how fast a story is spreading, never that it is true, and goes when the file is over 3 hours old. */
+  var BRK = { asked: false }, BRK_LIVE = 3 * 36e5;
+  function brkLoad() {
+    if (BRK.asked) return; BRK.asked = true;
+    var u = "data/live/breaking.js?t=" + Math.floor(Date.now() / 12e4); if (window.OSAP_DATA && !window.OSAP_DATA.ok(u)) return;
+    var s = document.createElement("script"); s.src = u; s.async = true;
+    s.onload = s.onerror = function () { s.remove(); if (open && window.OSAP_BREAKING) renderSoon(); };
+    document.head.appendChild(s);
+  }
+  function brkNow(now) {
+    var B = window.OSAP_BREAKING, t = B ? Date.parse(String(B.asof || "").replace(" ", "T")) : NaN;
+    return isFinite(t) && now - t <= BRK_LIVE && B.areas && Array.isArray(B.areas[CC]) ? B.areas[CC] : [];
+  }
+  function withBreaking(out, now) {
+    brkNow(now).forEach(function (b, at) {
+      if (!b || !b.t || !safeUrl(b.u)) return;
+      var L = [b.u].concat(b.l || []), in_ = {}, rec = recByUrl(b.u), pic = rec && rec.img || ""; L.forEach(function (u) { in_[u] = 1; });
+      for (var i = 0; i < L.length && !(rec && pic); i++) { var r = recByUrl(L[i]); if (r) { rec = rec || r; pic = pic || r.img || ""; } }
+      /* the same story's other lines give way to the one that leads: a line whose headline is one of its reports, or half of whose links are */
+      out = out.filter(function (s) { var l = s.links || [s.url], n = l.filter(function (u) { return in_[u]; }).length; return !in_[s.url] && (n * 2 < l.length || !n); });
+      out.push({ brk: b, brkAt: at, pic: pic, at: rec, links: L, title: b.t, n: b.n, ms: Date.parse(b.d0 + "Z"), nms: rec ? recMs(rec) : NaN, rec: rec, url: b.u, src: b.s, state: !!b.st, mt: !!b.mt, status: "event" });
+    });
+    return out;
   }
   /* ---------- the coverage bar on every story (owner 2026-12-21, Today step two) ----------
      Story coverage's file for the open country (data/live/stories/<cc>.js, tools/news_stories.mjs; loaded by
@@ -430,17 +462,21 @@
   }
   function covOf(s) {
     var m = covMap(); if (!m) return null;
-    var L = s.links || [s.url], best = null;
+    var L = s.links || [s.url], best = null, own = !s.brk && s.url && m.get(s.url);
+    /* the story its headline belongs to, before any other story one of its reports is in */
+    if (own) return own;
     for (var i = 0; i < L.length; i++) { var st = L[i] && m.get(L[i]); if (st && (!best || st.n > best.n)) best = st; }
     return best;
   }
   /* the most-carried story leads (owner 2026-12-21: a 2-outlet story led over 10- and 7-outlet ones because only stories with a
      report in the last day were ranked): every story goes by how many outlets carried it, Story coverage's count where it
      holds the story (its 72-hour window, not Today's own grouping, which sees only the headlines on this page), else Today's
-     own source count; ties go to more separate voices, then the newest first order */
+     own source count; ties go to more separate voices, then the newest first order. A story breaking now comes before all of them */
   function covSort(out) {
     out.forEach(function (s, i) { s.i = i; s.cov = covOf(s); s.covN = s.cov ? s.cov.n : (s.n || 1); s.covV = s.cov && s.cov.v > 0 ? s.cov.v : s.covN; });
-    return out.sort(function (a, b) { return b.covN - a.covN || b.covV - a.covV || a.i - b.i; });
+    out.sort(function (a, b) { return (a.brk ? a.brkAt : 99) - (b.brk ? b.brkAt : 99) || b.covN - a.covN || b.covV - a.covV || a.i - b.i; });
+    /* two lines Story coverage counts as one story are listed once */
+    var seen = new Set(); return out.filter(function (s) { if (!s.cov) return true; if (seen.has(s.cov)) return false; seen.add(s.cov); return true; });
   }
   function covHtml(c) {
     var k = c.k || {}, n = c.n, parts = [], h = '<span class="tdcov"><span class="tdcovb" aria-hidden="true">';
@@ -481,6 +517,7 @@
   }
   var toolsAsked = {};
   function storiesHtml() {
+    brkLoad();
     if (storiesLater()) return '<section class="tdcard tdnews" aria-busy="true"><div class="tdh"><h2>Top stories</h2><span class="tdcount"></span></div><p class="tdmore">Gathering top stories…</p></section>';
     var S = sortStories(stories()), w = window.ASAP_NEWS, E = window.OSAP_EMPTY, now = Date.now();
     TOOLS.S = S; S.forEach(function (x, i) { x.ti = i; });
@@ -490,7 +527,7 @@
        no time to answer a tap (owner 2026-12-21: "No buttons work at all"; tests/today_render_loop_smoke.mjs) */
     if (CC !== "ww" && window.OSAP_THREADSQ && !toolsAsked["t" + CC]) { toolsAsked["t" + CC] = 1; window.OSAP_THREADSQ.load(CC, function () { if (open) renderSoon(); }); }
     if (CC !== "ww" && window.OSAP_LEDGERQ && !toolsAsked["l" + CC]) { toolsAsked["l" + CC] = 1; window.OSAP_LEDGERQ.load(CC, function () { if (open) renderSoon(); }); }
-    var h = '<section class="tdcard tdnews"><div class="tdh"><h2>Top stories</h2><span class="tdcount">' + (w && w.asof && S.some(function (x) { return x.rec && x.rec.news; }) ? "news read " + esc(when(w.asof)) + (E ? E.ageNote(w.asof, 120) : "") : "") + "</span>" + (S.length > 1 ? sortHtml() : "") + (window.OSAP_REFRESH ? '<button type="button" class="tdlink tdrefresh" data-tdrefresh title="Get the newest news, alerts and weather">Refresh</button>' : "") + "</div>";
+    var h = '<section class="tdcard tdnews"><div class="tdh"><h2>Top stories</h2><span class="tdcount">' + (w && w.asof && S.some(function (x) { return x.rec && x.rec.news; }) ? "news read " + esc(when(w.asof)) + (E ? E.ageNote(w.asof, 120) : "") : "") + "</span>" + (S.length > 1 ? sortHtml() : "") + (window.OSAP_REFRESH ? '<button type="button" class="tdlink tdrefresh" data-tdrefresh title="Get the newest news, alerts and weather">' + (window.OSAP_UPDATE && window.OSAP_UPDATE.label() || "Refresh") + "</button>" : "") + "</div>";
     /* no headline for this country in the last 24 hours: say so, and offer its older items and nearby countries' news
        (assets/osap-empty.js) instead of a blank card or an old list presented as today's */
     var newest = -Infinity;
@@ -665,7 +702,7 @@
           : url ? '<a class="tdsth" href="' + esc(url) + '" target="_blank" rel="noopener noreferrer">' + esc(s.title) + "</a>" : '<span class="tdsth">' + esc(s.title) + "</span>") +
         (s.cov ? covHtml(s.cov) : "") +
         '<span class="tdsub">' + (s.ev && !s.cov ? "<b>" + s.n + " sources</b>: " : "") + esc(s.src) + (isFinite(s.ms) ? " · " + esc(ago(s.ms) || when(s.ms)) : "") + "</span>" +
-        '<span class="tdtags">' + (MY() ? MY().newTag(CC, s.nms) : "") + '<span class="tdtag ' + st[1] + '">' + st[0] + "</span>" + (s.state ? '<span class="tdtag claim">State media</span>' : "") +
+        '<span class="tdtags">' + (MY() ? MY().newTag(CC, s.nms) : "") + (s.brk ? '<span class="tdtag brk" title="Many outlets have only just started to report this. It says how fast the story is spreading, not that it is confirmed.">Breaking · ' + s.brk.n + " outlets in 3 hours</span>" : "") + '<span class="tdtag ' + st[1] + '">' + st[0] + "</span>" + (s.state ? '<span class="tdtag claim">State media</span>' : "") +
         (s.mt ? '<span class="tdtag mt">Machine translated</span>' : "") + (s.xb ? '<span class="tdtag xb">Across the border</span>' : "") +
         (url && s.rec ? '<a class="tdsrcl" href="' + esc(url) + '" target="_blank" rel="noopener noreferrer">Source ↗</a>' : "") + "</span>" + subHtml(s) +
         (isFinite(s.ti) ? toolsHtml(s, s.ti) : "") + "</div></article>";
@@ -935,7 +972,7 @@
     ".tdrow{display:block;width:100%;text-align:left;background:none;border:0;border-top:1px solid var(--line-soft,var(--line));padding:6px 0;color:var(--ink);font:inherit;font-size:13px;cursor:pointer;text-decoration:none;overflow-wrap:anywhere}" +
     ".tdal .tdrow:first-of-type{border-top:0}.tdrow:hover,.tdsth:hover{text-decoration:underline}.tdmore{font-size:12px;color:var(--muted)}" +
     ".tdtag{display:inline-block;font-size:10.5px;font-weight:600;letter-spacing:.02em;border:1px solid currentColor;border-radius:9px;padding:0 7px;line-height:17px;margin-right:4px;color:var(--muted)}" +
-    ".tdtag.unv{color:var(--muted);border-color:transparent;background:var(--accent-soft,#D6E3EE);font-weight:500}.tdtag.claim{color:var(--accent)}.tdtag.obs{color:var(--ink)}.tdtag.mt{color:var(--muted)}.tdtag.xb{color:var(--near,#a60)}" +
+    ".tdtag.unv{color:var(--muted);border-color:transparent;background:var(--accent-soft,#D6E3EE);font-weight:500}.tdtag.claim{color:var(--accent)}.tdtag.obs{color:var(--ink)}.tdtag.mt{color:var(--muted)}.tdtag.brk{color:#fff;background:#b3261e;border-color:#b3261e}.tdtag.xb{color:var(--near,#a60)}" +
     ".tdst{display:flex;gap:12px;padding:10px 0;border-top:1px solid var(--line-soft,var(--line))}.tdst:first-of-type{border-top:0}" +
     ".tdpic{position:relative;width:96px;height:72px;flex:none;border-radius:6px;overflow:hidden;background:var(--surface2,var(--line))}" +
     ".tdpic img{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:cover}" +

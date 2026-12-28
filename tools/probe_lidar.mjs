@@ -1,6 +1,7 @@
 // Test only: asks candidate keyless LiDAR / high-resolution elevation services for a sample answer with the real network and
 // prints status, type, size, CORS header and a short peek, so the lidar coverage layer and terrain sources use only services
 // that answer a browser with no key. Writes nothing to the repo. Run: node tools/probe_lidar.mjs
+import { clientFor } from "./client_name.mjs";
 const O = "https://01shane89-jpg.github.io";
 const tile = (z, lat, lon) => { const n = 2 ** z, r = lat * Math.PI / 180; return { z, x: Math.floor((lon + 180) / 360 * n), y: Math.floor((1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2 * n) }; };
 const merc = (lat, lon) => [lon * 20037508.34 / 180, Math.log(Math.tan((90 + lat) * Math.PI / 360)) * 6378137];
@@ -49,7 +50,7 @@ const peek = (b, ty) => /json|xml|text|html/.test(ty || "") ? b.toString("utf8",
 for (const [n, u] of J) {
   try {
     const ac = new AbortController(), t = setTimeout(() => ac.abort(), 25000);
-    const r = await fetch(u, { headers: { Origin: O, "User-Agent": "Mozilla/5.0 OSAP-probe" }, signal: ac.signal });
+    const r = await fetch(u, { headers: { Origin: O, "User-Agent": clientFor(u) }, signal: ac.signal });
     const b = Buffer.from(await r.arrayBuffer()); clearTimeout(t);
     const ty = r.headers.get("content-type");
     console.log(`## ${n} | ${r.status} | ${ty} | ${b.length}B | cors=${r.headers.get("access-control-allow-origin")}\n   ${u}\n   ${peek(b, ty)}`);

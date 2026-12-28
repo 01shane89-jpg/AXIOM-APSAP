@@ -114,6 +114,7 @@
     if (W.OSAP_SEENIT && W.OSAP_SEENIT.open) out.push({ k: "fn", grp: "Tools", id: "seenit", name: "Seen it before?", sub: "Has this photo run in the news before? Checked on this device", words: syn("seenit"), run: function () { W.OSAP_SEENIT.open(); } });
     if (W.OSAP_BILLS) out.push({ k: "fn", grp: "Tools", id: "bills", name: "Bills in Congress", sub: "Every bill of the U.S. Congress and the steps it has taken", words: syn("bills"), run: function () { W.OSAP_BILLS.open(); } });
     if (W.OSAP_PHOTOCHECK && W.OSAP_PHOTOCHECK.open) out.push({ k: "fn", grp: "Tools", id: "photocheck", name: "Photo check", sub: "Where and when a photo or video was taken, on this device", words: syn("photocheck"), run: function () { W.OSAP_PHOTOCHECK.open(); } });
+    if (W.OSAP_PHOTOPLACE) out.push({ k: "fn", grp: "Tools", id: "photoplace", name: "Find the place in a photo", sub: "Match an overhead photo to satellite imagery", words: syn("photocheck").concat(["match", "building", "locate", "drop"]), run: function () { W.OSAP_PHOTOPLACE.open(); } });
     return out;
   }
   function sets() {

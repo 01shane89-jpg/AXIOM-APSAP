@@ -11,10 +11,11 @@
 //   GET /api/ships?bbox=minLat,minLon,maxLat,maxLon        ->  Open Waters /v1/vessels GeoJSON
 //   GET /api/ships?track=MMSI[&from=2026-11-28T00:00:00Z]  ->  Open Waters /v1/vessels/MMSI/track
 import { isOwner } from "../../tools/owner.mjs";
+import { ownerStep, stepKey } from "../../tools/stepup.mjs";
 import { OPENWATERS_OWNER } from "../../tools/ais_sources.mjs";
+import { clientFor } from "../../tools/client_name.mjs";
 
 const API = "https://ais.openwaters.io/v1/vessels";
-const UA = "AXIOM-OSAP/1.0 (ship traffic layer; +https://osap.axiom-intelligence-systems.com)";
 const KEEP = 20000, WAIT = 20000, MAX_AREA = 400, MAX_BYTES = 8e6;
 const cache = new Map();
 
@@ -23,13 +24,14 @@ const seen = new Map();
 async function signedIn(req) {
   const m = /(?:^|;\s*)nf_jwt=([^;]+)/.exec(req.headers.get("cookie") || "");
   if (!m) return null;
-  const hit = seen.get(m[1]);
+  const kept = m[1] + stepKey(req);
+  const hit = seen.get(kept);
   if (hit && hit.until > Date.now()) return hit.v;
   const r = await fetch(new URL("/.netlify/identity/user", req.url), { headers: { authorization: "Bearer " + decodeURIComponent(m[1]) } }).catch(() => null);
-  const u = r && r.ok ? await r.json().catch(() => ({})) : null;
+  const u = await ownerStep(req, r && r.ok ? await r.json().catch(() => ({})) : null);
   const v = u ? { owner: isOwner(u, Netlify.env.get("OSAP_OWNERS")) } : null;
   if (seen.size > 500) seen.clear();
-  seen.set(m[1], { until: Date.now() + 60000, v });
+  seen.set(kept, { until: Date.now() + 60000, v });
   return v;
 }
 const reply = (obj, status) => new Response(typeof obj === "string" ? obj : JSON.stringify(obj), { status,
@@ -65,7 +67,7 @@ export default async (req) => {
   const hit = cache.get(url);
   if (hit && Date.now() - hit.at < KEEP) return reply(hit.body, 200);
   try {
-    const r = await fetch(url, { headers: { "user-agent": UA, accept: "application/json", authorization: "Bearer " + token }, signal: AbortSignal.timeout(WAIT) });
+    const r = await fetch(url, { headers: { "user-agent": clientFor(url), accept: "application/json", authorization: "Bearer " + token }, signal: AbortSignal.timeout(WAIT) });
     const body = await r.text();
     if (!r.ok) return reply({ error: "Open Waters AIS HTTP " + r.status + (r.status === 401 ? " (token refused)" : "") }, 502);
     if (body.length > MAX_BYTES) return reply({ error: "answer too large" }, 502);

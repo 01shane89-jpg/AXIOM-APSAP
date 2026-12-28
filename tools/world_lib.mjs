@@ -7,6 +7,10 @@
 //   worldStories(built)  -> the World Story coverage file's body (data/live/stories/ww.js)
 //   worldNews(stories, newsOf, asof) -> the World news file's body (data/live/news/ww.js, window.ASAP_NEWS, items.ww)
 import { relevance } from "./topics_lib.mjs";
+import { stateOf } from "./voices_lib.mjs";
+// daily_lib imports this file too; words is only called inside functions, so the order they load in does not matter
+import { words } from "./daily_lib.mjs";
+import { breakingFirst, live, BR_WORLD } from "./breaking_lib.mjs";
 
 export const WW = "ww", MAX_WORLD = 40, PER_COUNTRY = 4, MAX_SRC = 10, FRESH_H = 24;
 // sport and show business that can still reach a country's most-covered list through a word the filter keeps
@@ -14,10 +18,27 @@ const SOFT = /\b(football|soccer|cricket|tennis|golf|basketball|baseball|rugby|o
 
 const ms = (d) => Date.parse(String(d || "").slice(0, 16) + "Z");
 
+// Which blindspots (tools/stories_lib.mjs) World leaves out:
+//   state-only    left out: only state media carried it, an official line no other outlet matched
+//   outside-only  left out: no outlet of that country carried it, often because the story was filed under the wrong country (an
+//                 Ebola toll in the Democratic Republic of the Congo filed under the Republic of the Congo, 27 Dec 2026)
+//   state-silent  KEPT: three or more other outlets carried it and only that country's state media did not. That says nothing
+//                 against the story. Until 28 Dec 2026 it was left out too, so World missed a US warship off Cuba (125 outlets),
+//                 Finland intercepting a Russian missile (98) and the US chip export bill (61)
+// (wk: it burst in the last day under headlines that name the country, so it is that country's news: the strike on Havana, 28 Dec 2026)
+export const skipInWorld = (s) => s.b === "state-only" || (s.b === "outside-only" && !s.wk);
+
+/** rows ([outlet, kind, home, outlet's country, ...]) counted as sources: state media of one government count once between them */
+export function sources(rows) {
+  const st = new Set(); let n = 0;
+  for (const r of rows || []) { const g = stateOf(r[1], r[3]); if (g && st.has(g)) continue; if (g) st.add(g); n++; }
+  return n;
+}
 // built: Map or [[cc, { stories, reports, outlets }]]; R: compiled relevance rules (tools/relevance.json), optional.
-// A story's rank: outlets that carried it, those in the last 24 hours counted twice, +3 when its headline is strong analyst
+// Up to BR_WORLD stories breaking now come first, one a country (tools/breaking_lib.mjs), then the rest by rank.
+// A story's rank: outlets that carried it (state media of one government count once), those in the last 24 hours counted twice, +3 when its headline is strong analyst
 // news (security, disaster, crisis words).
-// Blindspots are left out (they are about one country's own outlets). The same story filed under two countries (it names
+// Two kinds of blindspot are left out (skipInWorld below). The same story filed under two countries (it names
 // both) is kept once, under the country with more outlets on it; at most PER_COUNTRY stories per country, so one country's
 // busy news day does not fill the world list.
 export function worldStories(built, opt = {}) {
@@ -28,7 +49,7 @@ export function worldStories(built, opt = {}) {
     if (!c || cc === WW) continue;
     reports += c.reports || 0; outlets += c.outlets || 0;
     for (const s of c.stories || []) {
-      if (!s || s.b || !s.t || !s.u || (s.n || 0) < 2) continue;
+      if (!s || skipInWorld(s) || !s.t || !s.u || (s.n || 0) < 2) continue;
       const text = s.t + " " + (s.src || []).map((r) => r[6] || "").join(" ");
       if (SOFT.test(s.t)) continue;
       const rel = R ? relevance(R, text) : "keep";
@@ -37,13 +58,17 @@ export function worldStories(built, opt = {}) {
       if (!isFinite(t) || now - t > hours * 36e5) continue;
       // outlets that filed in the last 24 hours count twice, so a story breaking now (the CIA breach, 24 Nov 2026: 26 outlets in
       // three hours) is not buried under three-day-old stories with more outlets in total
-      const fresh = (s.src || []).filter((r) => { const d = ms(r[4]); return isFinite(d) && now - d <= FRESH_H * 36e5; }).length;
-      cand.push({ s, cc, rank: (s.n || 0) + Math.min(fresh, s.n || 0) + (rel === "strong" ? 3 : 0), t });
+      const fresh = sources((s.src || []).filter((r) => { const d = ms(r[4]); return isFinite(d) && now - d <= FRESH_H * 36e5; }));
+      const n = Math.max(1, (s.n || 0) - ((s.src || []).length - sources(s.src)));
+      cand.push({ s, cc, rank: n + Math.min(fresh, n) + (rel === "strong" ? 3 : 0), t });
     }
   }
+  moveOn(cand, now);
   cand.sort((a, b) => b.rank - a.rank || b.t - a.t || (a.cc < b.cc ? -1 : 1));
+  // a story breaking now leads, whatever the older ones have gathered over three days (tools/breaking_lib.mjs)
+  const first = breakingFirst(cand, (x) => (x.s.br && x.s.br.from ? null : live(x.s, now)), BR_WORLD, true), leads = new Set(first.lead);
   const seenLink = new Set(), byCc = new Map(), out = [];
-  for (const x of cand) {
+  for (const x of first.list) {
     if (out.length >= max) break;
     const links = [x.s.u, ...(x.s.src || []).map((r) => r[5])].filter(Boolean);
     if (links.some((l) => seenLink.has(l))) continue;
@@ -52,11 +77,78 @@ export function worldStories(built, opt = {}) {
     byCc.set(x.cc, (byCc.get(x.cc) || 0) + 1);
     // where each outlet is based is told against the story's own country (o.dom = based there). "Who carried it" keeps the
     // lead and the first outlets (srcMore: how many more the country's own Story coverage lists), so World stays light to load
-    const lead = (x.s.src || []).filter((r) => r[5] === x.s.u), rest = (x.s.src || []).filter((r) => r[5] !== x.s.u);
+    const head = headNow(x.s, now), u = head.u || x.s.u;
+    const lead = (x.s.src || []).filter((r) => r[5] === u), rest = (x.s.src || []).filter((r) => r[5] !== u);
     const src = lead.concat(rest).slice(0, MAX_SRC), more = (x.s.src || []).length - src.length;
-    out.push({ ...x.s, src, ...(more > 0 ? { srcMore: more } : {}), cc: x.cc });
+    // the blindspot mark is about one country's state media and the page lists marked stories only under Blindspots, which World
+    // does not have, so it stays on the country's own Story coverage
+    const { b, br, ...story } = x.s;
+    out.push({ ...story, ...head, src, ...(more > 0 ? { srcMore: more } : {}), ...(leads.has(x) ? { br } : {}), cc: x.cc });
   }
   return { cc: WW, hours, reports, outlets, countries: byCc.size, stories: out };
+}
+
+// The headline World shows. A country's story leads with its earliest headline at home, which can be days old: on 28 Dec 2026 the
+// chip bill story led with a report from before Trump refused to sign it. When the lead is more than 24 hours old and NEW_FRESH or
+// more outlets joined since, World leads with the headline, of those outlets', that shares the most words with the others' (the
+// newest on a tie). It is still one outlet's own headline and link. Returns the
+// fields to replace, or {} to keep the lead.
+export const HEAD_WORDS = 2;
+export function headNow(s, now) {
+  const src = s.src || [], at = (r) => ms(r[4]), isNew = (r) => now - at(r) <= FRESH_H * 36e5;
+  const old = src.find((r) => r[5] === s.u);
+  if (!old || !isFinite(at(old)) || isNew(old)) return {};
+  const fresh = src.filter((r) => isNew(r) && r[5] && r[6]);
+  if (fresh.length < NEW_FRESH) return {};
+  const W = new Map(fresh.map((r) => [r, new Set(words(r[6]))]));
+  // never a machine translation (on 28 Dec 2026 one read "US withdraws forces from Cuba", the opposite of the reports), and about
+  // the same thing as the lead (HEAD_WORDS shared words), so a side story in the group never takes over. Never state
+  // media either: its line is a claim
+  const was = new Set(words(s.t || "")), pick = fresh.filter((r) => !r[7] && r[1] !== "state" && [...W.get(r)].filter((w) => was.has(w)).length >= HEAD_WORDS);
+  if (!pick.length) return {};
+  const score = (r) => { let n = 0; for (const o of fresh) if (o !== r) for (const w of W.get(o)) if (W.get(r).has(w)) n++; return n / Math.sqrt(W.get(r).size || 1); };
+  const best = pick.map((r) => [r, score(r)]).sort((a, b) => b[1] - a[1] || at(b[0]) - at(a[0]))[0][0];
+  return { t: best[6], u: best[5], s: best[0] };
+}
+
+// A story can turn while the outlets are still counted on its old telling: 27 Dec 2026, "Trump to sign bill" on chip exports (46
+// outlets, one of them new that day) stood above "Trump says he won't sign" (27, four new that day), because the two are worded
+// differently and so are two stories. When a country's story has stopped spreading (at most OLD_FRESH outlets joined it in the
+// last 24 hours) and another story of that country about the same thing is still spreading (NEW_FRESH or more joined), World shows
+// the newer one, in the older one's place. The same thing: the words found in many of each story's headlines, weighted by how rare
+// they are among the country's stories, overlap (cosine) by at least SAME_SIM, with SAME_WORDS or more shared. On the 28 Dec 2026
+// 00:10Z build the chip bill scored about 0.6 and the next pair, two different events, 0.3. No count or headline is changed, and
+// the country's own Story coverage keeps both stories.
+export const OLD_FRESH = 1, NEW_FRESH = 3, SAME_SIM = 0.45, SAME_WORDS = 4;
+function moveOn(cand, now) {
+  const by = new Map();
+  for (const x of cand) { if (!by.has(x.cc)) by.set(x.cc, []); by.get(x.cc).push(x); }
+  const gone = new Set();
+  for (const list of by.values()) {
+    const S = list.map((x) => {
+      const src = x.s.src || [], c = new Map(), t = src.map((r) => ms(r[4])).filter(isFinite);
+      for (const r of src) for (const w of new Set(words(r[6] || ""))) c.set(w, (c.get(w) || 0) + 1);
+      const need = Math.max(2, src.length * 0.2);
+      return { x, w: new Set([...c].filter(([, n]) => n >= need).map(([w]) => w)), last: Math.max(...t), fresh: sources(src.filter((r) => { const d = ms(r[4]); return isFinite(d) && now - d <= FRESH_H * 36e5; })) };
+    });
+    const df = new Map(); for (const a of S) for (const w of a.w) df.set(w, (df.get(w) || 0) + 1);
+    const wt = (w) => Math.log((S.length + 1) / df.get(w)) ** 2, sum = (l) => l.reduce((n, w) => n + wt(w), 0);
+    const fresh = S.filter((b) => b.fresh >= NEW_FRESH);
+    for (const a of S) {
+      if (a.fresh > OLD_FRESH) continue;
+      let best = null, top = SAME_SIM;
+      for (const b of fresh) {
+        if (!(b.last > a.last)) continue;
+        const both = [...a.w].filter((w) => b.w.has(w));
+        if (both.length < SAME_WORDS) continue;
+        const sim = sum(both) / (Math.sqrt(sum([...a.w]) * sum([...b.w])) || 1);
+        if (sim >= top) { best = b; top = sim; }
+      }
+      if (best) { gone.add(a.x); best.x.rank = Math.max(best.x.rank, a.x.rank); }
+    }
+  }
+  if (gone.size) cand.splice(0, cand.length, ...cand.filter((x) => !gone.has(x)));
+  return gone;
 }
 
 // The World news list: the lead headline of each world story, as the country's own news file holds it (its English
