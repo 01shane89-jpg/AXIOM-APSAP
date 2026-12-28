@@ -231,15 +231,15 @@ export const QA_FEATURES = {
    "name": "Source documents (every document in one place)",
    "tier": "free",
    "where": "Reports > Source documents; My work > Source documents; or All source documents in Follow the trail",
-   "check": "Documents you read are listed with the passage, your note and a link; search narrows the list; Open its trail goes back to the report; official documents OSAP proposes for the country are marked as machine proposals; Mid only for those."
+   "check": "Start from your own question opens the document search with no report, and Open this question brings it back; documents you read are listed with the passage, your note and a link; search narrows the list; Open its trail goes back to the report; official documents OSAP proposes for the country are marked as machine proposals; Mid only for those."
   },
   {
    "id": "news-source",
    "area": "News and reports",
    "name": "Follow it to the source (read the document behind a headline)",
    "tier": "mid",
-   "where": "Claim ledger > Follow it to the source; or Go deeper on a story > Follow it to the source",
-   "check": "Search finds documents by collection and says when a collection could not be searched; Read it here shows the passages with the PDF page; a saved reading shows in the ledger and in the saved trail; no true/false ruling."
+   "where": "Claim ledger > Follow it to the source; or Go deeper on a story > Follow it to the source; or Reports > Source documents > Start from your own question",
+   "check": "Search finds documents by collection and says when a collection could not be searched; Search this site lists pages of one site you name, or says why it cannot; Read it here shows the passages with the PDF page; a saved reading shows in the ledger and in the saved trail; no true/false ruling."
   },
   {
    "id": "news-godeeper",

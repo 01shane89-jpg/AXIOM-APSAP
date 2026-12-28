@@ -67,6 +67,7 @@ PAGES["https://news.example/to-evil"] = { status: 302, loc: "https://evil.exampl
 ok((await H("https://news.example/to-inside")).link === "unknown" && (await H("https://news.example/to-evil")).link === "unknown", "a redirect to a private address is not followed");
 ok(!fetched.some((u) => /^https?:\/\/(169\.254|evil\.example)/.test(u)), "and never fetched");
 ok(privateAddr("10.1.2.3") && privateAddr("172.20.0.1") && privateAddr("100.64.0.1") && privateAddr("::ffff:127.0.0.1") && privateAddr("fd00::1") && privateAddr("fe80::1") && !privateAddr("93.184.216.34") && !privateAddr("2606:4700::1111"), "private address ranges");
+ok(privateAddr("192.0.0.8") && privateAddr("192.0.2.1") && !privateAddr("192.0.66.51") && !privateAddr("192.0.78.9"), "only 192.0.0.x and 192.0.2.x are reserved: whitehouse.gov answers from 192.0.66.51");
 ok(checkable("https://news.example/a") && !checkable("http://8.8.8.8/"), "IP literals are not checked");
 
 /* the function's ?check= mode */
