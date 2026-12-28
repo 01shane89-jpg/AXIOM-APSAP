@@ -6479,7 +6479,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
   function rfiWanted() {
     if (!window.OSAP_RFI) return false;
     try { var v = JSON.parse(localStorage.getItem("osap-rfi") || "null"); if (v && v.on === true) return true; } catch (e) {}
-    try { var w = JSON.parse(localStorage.getItem("asap-watches") || "[]"); return Array.isArray(w) && w.some(function (x) { return x && x.cc === CC && x.on !== false; }); } catch (e) { return false; }
+    try { var w = JSON.parse(localStorage.getItem("asap-watches") || "[]"); return Array.isArray(w) && w.some(function (x) { return x && x.on !== false && (x.cc === CC || (x.also || []).indexOf(CC) >= 0); }); } catch (e) { return false; }
   }
   function pullRfiNew() {
     if (!rfiWanted()) return Promise.resolve();
@@ -6943,7 +6943,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
      map, an opened alert); otherwise once the page is up, so they never slow the first screen */
   if (/^(us|jp|oki|tw)$/.test(CC) && LBY.weather && /^https?:$/.test(location.protocol)) (function () {
     var src = "data/live/warn-areas/" + CC + ".js", now = SCAN_COPY || /[?&](wopen|wshow)=/.test(location.search);
-    try { now = now || JSON.parse(localStorage.getItem("asap-watches") || "[]").some(function (w) { return w.cc === CC && w.on !== false; }); } catch (e) {}
+    try { now = now || JSON.parse(localStorage.getItem("asap-watches") || "[]").some(function (w) { return w.on !== false && (w.cc === CC || (w.also || []).indexOf(CC) >= 0); }); } catch (e) {}
     if (!now) { window.OSAP_LATER(src, addWarnRecords); return; }
     var s = document.createElement("script"); s.async = true; s.src = src; s.onload = addWarnRecords;
     document.body.appendChild(s);
@@ -10146,6 +10146,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
          official statement or an instrument reading rather than news or social media (an outlet's own social account is media) */
       var mem = v ? v.m : [r], off = mem.some(function (x) { return (x.type === "claim" || x.type === "observation") && !x.news && !x.social; }) ? 1 : 0;
       out.push({ k: k, gk: v ? v.id : sk ? "s:" + sk : k, sk: sk, t: (v ? v.head.title : r.title).slice(0, 200), rt: String(r.title || "").slice(0, 200), rsrc: r.src ? r.src.name : "", word: wWordsWhich(w, r), ts: r.issued || r.ts, sev: v ? v.sev : r.sev, layer: r.layer,
+        th: r.news && !r.untr && headlineWords(r.title) ? titleHash(headlineWords(r.title)) : "",
         src: v ? evSrcTxt(v) : r.src.name, st: (STATE[r.type] || [r.type])[0], url: r.url || "", grp: v ? v.m.length : 0, place: r.place || "",
         ns: v ? v.srcs.length : 1, off: off, wx: wWx(mem), t0: v ? v.t0.ms : (r.__t && r.__t.ms) || null, t0d: (v ? v.t0.day : r.__t && r.__t.day) ? 1 : 0 });
     });
@@ -10172,19 +10173,28 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
       categories: "With any category it would match ", words: "Without the words it would match " }[c.why];
     return "Matches none of the " + num(c.all) + " reports on this map from " + days + ", so it may stay silent. " + (tip ? tip + num(c.without) + "." : "Its settings together leave everything out: try removing one or two.");
   }
+  /* an alert over several countries (w.also, chosen from assets/osap-regions.js) is one alert: its own country is w.cc, and each other
+     country is checked from its own page with the same settings. w.alsoAt[cc] is when that country was last checked. */
+  function wIn(w, cc) { return w.cc === cc || (w.also || []).indexOf(cc) >= 0; }
+  function wLeft(w) { return (w.also || []).filter(function (cc) { return !(w.alsoAt && w.alsoAt[cc]); }); }
+  /* checked up to: the country looked at longest ago */
+  function wAsOf(w) { return (w.also || []).reduce(function (t, cc) { var a = w.alsoAt && w.alsoAt[cc]; return a && a < t ? a : t; }, w.checked); }
+  function wWhere(w) { return [w.cc].concat(w.also || []).map(cName).join(", "); }
   /* checks this page's own country; returns the new hits. The first check of a new watch only notes what is already there. */
   function wRun() {
     wLoad();
-    var mine = WATCHES.filter(function (w) { return w.cc === CC && w.on !== false; });
+    var mine = WATCHES.filter(function (w) { return wIn(w, CC) && w.on !== false; });
     if (!mine.length) return [];
     var seenAll = lsGet(WS_KEY, {}) || {}, hits = hitsLoad(), fresh = [], now = Date.now();
     mine.forEach(function (w) {
-      var seen = seenAll[w.id] || {}, first = !w.base, grp = {};
+      var own = w.cc === CC, seen = seenAll[w.id] || {}, first = own ? !w.base : !(w.alsoAt && w.alsoAt[CC]), grp = {}, had = Object.keys(seen).length;
       wMatches(w).forEach(function (m) {
         var k = m.k; if (seen[k]) return;
         seen[k] = now;
         /* another copy of this story was already noted in an earlier check */
         if (m.sk) { if (seen["s:" + m.sk]) return; seen["s:" + m.sk] = now; }
+        /* the same headline filed under another of its countries */
+        if (w.also && m.th) { if (seen["t:" + m.th]) return; seen["t:" + m.th] = now; }
         if (first) return;
         if (grp[m.gk]) { grp[m.gk].n++; return; }
         var h = { w: w.id, wn: w.name, cc: CC, k: k, t: m.t, ts: m.ts, sev: m.sev, layer: m.layer, src: m.src, st: m.st, url: m.url, n: 1, grp: m.grp, at: now };
@@ -10193,11 +10203,15 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
       var keys = Object.keys(seen);
       if (keys.length > 4000) keys.sort(function (a, b) { return seen[a] - seen[b]; }).slice(0, keys.length - 4000).forEach(function (k) { delete seen[k]; });
       seenAll[w.id] = seen;
-      w.checked = now; if (first) { w.base = now; w.baseN = keys.length; }
+      if (own) { w.checked = now; if (first) { w.base = now; w.baseN = keys.length - had; } } else { w.alsoAt = w.alsoAt || {}; w.alsoAt[CC] = now; }
     });
     /* re-read and write back only this country's watches, so a scan running beside this page keeps its own results */
     var cur = lsGet(W_KEY, []) || [];
-    cur.forEach(function (w, i) { mine.forEach(function (m) { if (m.id === w.id) cur[i] = L.extend({}, w, { checked: m.checked, base: m.base, baseN: m.baseN }); }); });
+    cur.forEach(function (w, i) { mine.forEach(function (m) {
+      if (m.id !== w.id) return;
+      cur[i] = m.cc === CC ? L.extend({}, w, { checked: m.checked, base: m.base, baseN: m.baseN }) : L.extend({}, w);
+      if (m.cc !== CC) { cur[i].alsoAt = L.extend({}, w.alsoAt || {}); cur[i].alsoAt[CC] = now; }
+    }); });
     lsSet(W_KEY, cur); WATCHES = cur;
     lsSet(WS_KEY, L.extend(lsGet(WS_KEY, {}) || {}, (function () { var o = {}; mine.forEach(function (w) { o[w.id] = seenAll[w.id]; }); return o; })()));
     if (fresh.length) { hits = hitsLoad(); fresh = fresh.filter(function (f) { return !hits.some(function (h) { return h.push && h.k === f.k; }); }); }
@@ -10314,14 +10328,14 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
   }
   /* a saved watch on this country that matches nothing on the map now says so in the list */
   function wZero(w) {
-    if (w.cc !== CC) return "";
+    if (w.cc !== CC || (w.also && w.also.length)) return "";   /* only one of its countries is on this map */
     var c = null; try { c = wCount(w); } catch (e) {}
     return c && c.all && !c.n ? '<br><span class="wqerr" data-w-zero>' + esc(wCountText(c)) + "</span>" : "";
   }
   /* no hits: which watches were checked, and up to when; a paused or never-checked watch has looked at nothing */
   function wNoHits() {
     var on = WATCHES.filter(function (w) { return w.on !== false; });
-    return window.OSAP_EMPTY.why({ what: "alert", topic: "Your alerts", maxMin: 1440, src: on.map(function (w) { return { name: w.name, ok: !!w.checked, asof: w.checked }; }),
+    return window.OSAP_EMPTY.why({ what: "alert", topic: "Your alerts", maxMin: 1440, src: on.map(function (w) { return { name: w.name, ok: !!w.checked && !wLeft(w).length, asof: wAsOf(w) }; }),
       cant: !WATCHES.length ? "No alert is saved yet, so nothing can arrive." : !on.length ? "Every alert is paused, so nothing is being checked." : on.some(function (w) { return w.checked; }) ? "" : "Your alerts have not been checked yet. Each is checked when its country is opened." });
   }
   /* an alert this device was sent, as it was shown on the lock screen */
@@ -10352,8 +10366,8 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
       "<h3>Your alerts</h3>" + (WATCHES.length ? '<div class="wlist">' + WATCHES.map(function (w) {
         var cn = (CBY[w.cc] || {}).name || w.cc, nNew = hitsLoad().filter(function (h) { return h.w === w.id && !h.read; }).length;
         return '<div class="wrow"><div><b>' + esc(w.name) + "</b>" + (w.on === false ? ' <span class="chip">paused</span>' : "") + (nNew ? ' <span class="abadge new">' + nNew + " new</span>" : "") +
-          '<div class="obs">' + esc(cn + " · " + (w.aoi ? w.aoi.label : w.area ? "drawn area" : "whole country") + " · " + (w.layers && w.layers.length ? w.layers.map(function (id) { return LBY[id] ? LBY[id].name : id; }).join(", ") : "any category") + " · " + lvlName(w.minSev) + (wWordsText(w) ? " · words: " + wWordsText(w) : "") + (w.conf === "ied" ? " · confirmed IED reports only" : "")) +
-          "<br>" + (w.checked ? "Last checked " + esc(window.OSAP_TIME.dualT(w.checked, { date: true })) : "Not checked yet") + wZero(w) + "</div></div>" +
+          '<div class="obs">' + esc((w.also && w.also.length ? wWhere(w) : cn) + " · " + (w.aoi ? w.aoi.label : w.area ? "drawn area" : w.also && w.also.length ? "whole countries" : "whole country") + " · " + (w.layers && w.layers.length ? w.layers.map(function (id) { return LBY[id] ? LBY[id].name : id; }).join(", ") : "any category") + " · " + lvlName(w.minSev) + (wWordsText(w) ? " · words: " + wWordsText(w) : "") + (w.conf === "ied" ? " · confirmed IED reports only" : "")) +
+          "<br>" + (w.checked ? "Last checked " + esc(window.OSAP_TIME.dualT(wAsOf(w), { date: true })) : "Not checked yet") + (wLeft(w).length ? "<br><span data-w-left>Not checked on this device yet: " + esc(wLeft(w).map(cName).join(", ")) + "</span>" : "") + wZero(w) + "</div></div>" +
           '<div class="wbtns">' + (w.area ? '<button type="button" class="refresh" data-w-show="' + esc(w.id) + '">Show</button>' : "") +
           '<button type="button" class="refresh" data-w-pause="' + esc(w.id) + '">' + (w.on === false ? "Resume" : "Pause") + "</button>" +
           '<button type="button" class="refresh" data-w-del="' + esc(w.id) + '">Delete</button></div></div>';
@@ -10371,6 +10385,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
       (CC === "th" && LBY.insurgency ? '<p class="wpreset"><b>Ready-made:</b> <button type="button" class="refresh" data-w-preset="ds-ied">Deep South IED watch</button> <span class="obs">Bombs, found devices, EOD work and bomb warnings in the Deep South, only when an official source reports them or two outlets agree. Lone local posts are not sent.</span></p>' : "") +
       (only || first ? '<p><label>Country <select id="w-cc" class="mini">' + (window.OSAP_COUNTRIES || [{ id: CC, name: C.name }]).slice().sort(function (a, b) { return a.name.localeCompare(b.name); }).map(function (c) { return '<option value="' + esc(c.id) + '"' + (c.id === CC ? " selected" : "") + ">" + esc(c.name) + "</option>"; }).join("") + '</select></label> <span class="obs">Changing it opens that country first.</span></p>' : "") +
       '<form id="wform" class="wform"><label>Name <input type="text" id="w-name" class="mini" maxlength="60" value="' + esc(wPre === "place" && WPLACE ? wPlaceName() : AREA ? C.name + " drawn area" : C.name) + '"></label>' +
+        (window.OSAP_REGIONS ? '<fieldset id="w-region"><legend>Countries</legend><p class="obs">This alert covers ' + esc(C.name) + ". It can cover its region too.</p></fieldset>" : "") +
         '<fieldset><legend>Area</legend><label><input type="radio" name="w-area" value="drawn"' + (AREA ? (wPre === "place" ? "" : " checked") : " disabled") + "> <span>The area drawn on the map" + (AREA ? "" : ' <span class="obs">(draw one with the buttons below)</span>') + "</span></label>" +
         (window.OSAP_AOI ? window.OSAP_AOI.list(CC).map(function (a) { return '<label><input type="radio" name="w-area" value="aoi:' + esc(a.id) + '" data-w-aname="' + esc(window.OSAP_AOI.label(a)) + '"> <span><span class="chip aoichip aoi-' + a.type.toLowerCase() + '">' + a.type + "</span> " + esc(a.name) + ' <span class="obs">(saved area)</span></span></label>'; }).join("") : "") +
         '<label><input type="radio" name="w-area" value="place"' + (wPre === "place" ? " checked" : "") + "> <span>Around a city or place</span></label>" +
@@ -10417,6 +10432,45 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
     Array.prototype.forEach.call(wEl.querySelectorAll('[name="w-area"]'), function (r) { r.addEventListener("change", function () {
       if (wNameTyped || !r.checked) return;
       wName.value = r.hasAttribute("data-w-aname") ? C.name + " " + r.getAttribute("data-w-aname") : r.value === "drawn" ? C.name + " drawn area" : r.value === "place" && WPLACE ? wPlaceName() : C.name; }); });
+    /* Countries: this one, and any others picked from its security ties, its region or the whole list; each shows why it is offered */
+    var wAlso = [], wReg = wEl.querySelector("#w-region"), wSug = null;
+    function wRegDraw(focus) {
+      if (!wReg || !wSug) return;
+      var K = window.OSAP_REGIONS.KIND, tie = wSug.ties.map(function (t) { return t.cc; }), sets = [["tie", tie.concat(wSug.bordersOn ? wSug.borders : []), "Countries tied to its security"], ["reg", wSug.members, "The rest of " + wSug.region]], own = {}, rows = [];
+      var all = function (a) { return a.length && a.every(function (c) { return wAlso.indexOf(c) >= 0; }); };
+      wSug.ties.forEach(function (t) { own[t.cc] = 1; rows.push([t.cc, esc(K[t.kind] + ": " + t.why) + '. <a href="' + esc(t.url) + '" target="_blank" rel="noopener noreferrer">Source</a>']); });
+      wSug.borders.forEach(function (c) { if (!own[c]) { own[c] = 1; rows.push([c, "Shares a land border"]); } });
+      wSug.members.forEach(function (c) { if (!own[c]) { own[c] = 1; rows.push([c, "Same region: " + esc(wSug.region)]); } });
+      wAlso.forEach(function (c) { if (!own[c]) rows.push([c, "Added by you"]); });
+      var open = wReg.querySelector("details"); open = open ? open.open : false;
+      wReg.innerHTML = "<legend>Countries</legend>" +
+        '<p id="w-covers" role="status">' + (wAlso.length ? "<b>One alert for " + (wAlso.length + 1) + " countries:</b> " + esc([CC].concat(wAlso).map(cName).join(", ")) + "." : "<b>" + esc(C.name) + " only.</b>") + "</p>" +
+        sets.filter(function (s) { return s[1].length; }).map(function (s) { return '<label><input type="checkbox" data-w-set="' + s[0] + '"' + (all(s[1]) ? " checked" : "") + "> <span>" + esc(s[2]) + ' <span class="obs">(' + s[1].length + ")</span></span></label>"; }).join("") +
+        '<details class="walso"' + (open ? " open" : "") + "><summary>See why, and choose countries</summary>" +
+        rows.map(function (r) { return '<label><input type="checkbox" data-w-also="' + esc(r[0]) + '"' + (wAlso.indexOf(r[0]) >= 0 ? " checked" : "") + "> <span><b>" + esc(cName(r[0])) + '</b><br><span class="obs">' + r[1] + "</span></span></label>"; }).join("") +
+        '<label>Add another <select id="w-addcc" class="mini"><option value="">Choose a country</option>' + (window.OSAP_COUNTRIES || []).filter(function (c) { return c.id !== CC && c.id !== "ww" && !own[c.id] && wAlso.indexOf(c.id) < 0; }).sort(function (a, b) { return a.name.localeCompare(b.name); }).map(function (c) { return '<option value="' + esc(c.id) + '">' + esc(c.name) + "</option>"; }).join("") + "</select></label>" +
+        '<p class="obs">A tie means news there can affect security in ' + esc(C.name) + ". It takes no side on who owns what. List checked " + esc(wSug.checked) + ".</p></details>" +
+        (wAlso.length ? '<p class="obs">The counts below are for ' + esc(C.name) + "'s map only. A story filed under several of these countries is sent once. Push to phone checks every country; OSAP on this device checks the added ones a few at a time.</p>" : "") +
+        '<p class="wqerr" id="w-regmsg" role="alert"></p>';
+      var f = focus && wReg.querySelector(focus); if (f) f.focus({ preventScroll: true });
+    }
+    function wAlsoSet(ids, on) {
+      var next = wAlso.filter(function (c) { return on || ids.indexOf(c) < 0; }), over = 0;
+      if (on) ids.forEach(function (c) { if (c === CC || next.indexOf(c) >= 0) return; if (next.length + 1 < window.OSAP_REGIONS.MAX) next.push(c); else over++; });
+      wAlso = next; return over;
+    }
+    if (wReg) window.OSAP_REGIONS.ready().then(function () { wSug = window.OSAP_REGIONS.of(CC); if (wSug && wReg.isConnected) wRegDraw(); else if (!wSug) wReg.hidden = true; },
+      function () { wReg.querySelector("p").textContent = "The list of regions did not load, so this alert covers " + C.name + " only. Close this and open it again to retry."; });
+    if (wReg) wReg.addEventListener("change", function (e) {
+      var t = e.target, set = t.getAttribute("data-w-set"), one = t.getAttribute("data-w-also"), over = 0, foc = "";
+      if (set) { over = wAlsoSet(set === "reg" ? wSug.members : wSug.ties.map(function (x) { return x.cc; }).concat(wSug.bordersOn ? wSug.borders : []), t.checked); foc = '[data-w-set="' + set + '"]'; }
+      else if (one) { over = wAlsoSet([one], t.checked); foc = '[data-w-also="' + one + '"]'; }
+      else if (t.id === "w-addcc" && t.value) { over = wAlsoSet([t.value], true); foc = "#w-addcc"; }
+      else return;
+      wRegDraw(foc);
+      if (over) wReg.querySelector("#w-regmsg").textContent = "One alert covers up to " + window.OSAP_REGIONS.MAX + " countries. " + over + " not added: take one off first, or save a second alert.";
+      if (!wNameTyped) wName.value = wAlso.length ? (C.name + " and region").slice(0, 60) : C.name;
+    });
     /* Around a city or place: Find (or Enter), pick one of the places found, or My location; the distance can change after */
     var wPq = wEl.querySelector("#w-pq"), wPlist = wEl.querySelector("#w-plist"), wPmsg = wEl.querySelector("#w-pmsg"), wPkm = wEl.querySelector("#w-pkm"), wPseq = 0, wPfound = [];
     function wPradio() { return wEl.querySelector('[name="w-area"][value="place"]'); }
@@ -10528,12 +10582,12 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
       var ao = a && a.value.indexOf("aoi:") === 0 && window.OSAP_AOI ? window.OSAP_AOI.get(a.value.slice(4)) : null;
       var pl = a && a.value === "place";
       if (pl && !WPLACE) { wPmsg.textContent = "Choose a place first: type a city, town or grid and press Find, or use My location."; wPq.focus(); return; }
-      var w = { id: "w" + Date.now().toString(36) + Math.floor(Math.random() * 1e4).toString(36), name: (wName.value || C.name).trim().slice(0, 60), cc: CC,
+      var w = { id: "w" + Date.now().toString(36) + Math.floor(Math.random() * 1e4).toString(36), name: (wName.value || C.name).trim().slice(0, 60), cc: CC, also: wAlso.length ? wAlso.slice() : undefined,
         area: ao ? ao.pts.slice() : pl ? wPlaceArea() : a && a.value === "drawn" && AREA ? AREA.slice() : null,
         aoi: ao ? { id: ao.id, type: ao.type, label: window.OSAP_AOI.label(ao) } : pl ? { type: "Place", label: wPlaceLabel(), c: [+WPLACE.lat.toFixed(5), +WPLACE.lon.toFixed(5)], km: WPLACE_KM } : undefined,
         layers: any.checked ? [] : cats2, kw: words.kw, q: words.q || undefined, minSev: +wEl.querySelector("#w-sev").value || 1, on: true, created: Date.now() };
       wLoad(); WATCHES.push(w);
-      ADDED.forEach(function (cc) { var w2 = {}; Object.keys(w).forEach(function (k) { w2[k] = w[k]; }); w2.id = w.id + "-" + cc; w2.cc = cc; w2.name = (w.name.indexOf(C.name) === 0 ? cName(cc) + w.name.slice(C.name.length) : w.name + " (" + cName(cc) + ")").slice(0, 60); w2.layers = w.layers.slice(); w2.kw = w.kw.slice(); WATCHES.push(w2); });
+      ADDED.forEach(function (cc) { if (wAlso.indexOf(cc) >= 0) return; var w2 = {}; Object.keys(w).forEach(function (k) { w2[k] = w[k]; }); delete w2.also; w2.id = w.id + "-" + cc; w2.cc = cc; w2.name = (w.name.indexOf(C.name) === 0 ? cName(cc) + w.name.slice(C.name.length) : w.name + " (" + cName(cc) + ")").slice(0, 60); w2.layers = w.layers.slice(); w2.kw = w.kw.slice(); WATCHES.push(w2); });
       var pushNext = wEl.querySelector("#w-pushnext"), pushIt = !!(pushNext && pushNext.checked && window.OSAP_PUSH);
       if (pushNext) lsSet("osap-w-pushnext", !!pushNext.checked);   /* the last choice is kept on this device */
       if (pl) WPLACE = null;
@@ -10595,11 +10649,14 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
     L.DomEvent.disableClickPropagation(d); return d; } });
   if (!SCAN) { new WatchCtl().addTo(map); wBtn = document.getElementById("watch-btn"); wBtn.addEventListener("click", wOpen); }
   /* scans: each watched country rebuilt in a hidden copy of this page (index.html?watchscan=1), one at a time */
-  var wScanBusy = false, wTimer = 0, W_EVERY = 15 * 60 * 1000, W_QUIET = 3000, W_QUIET_MAX = 20000;
+  var wScanBusy = false, wTimer = 0, W_EVERY = 15 * 60 * 1000, W_QUIET = 3000, W_QUIET_MAX = 20000, W_ALSO = 5;
   function wScanAll() {
     if (wScanBusy) { XA_PEND = true; return; }
     XA_PEND = false;
     var ccs = []; wLoad().forEach(function (w) { if (w.on !== false && ccs.indexOf(w.cc) < 0) ccs.push(w.cc); });
+    /* the other countries of an alert over several: W_ALSO of them a round, the longest unchecked first, so a phone is not kept busy */
+    var more = {}; WATCHES.forEach(function (w) { if (w.on !== false) (w.also || []).forEach(function (cc) { if (cc !== CC && ccs.indexOf(cc) < 0) more[cc] = Math.min(cc in more ? more[cc] : Infinity, (w.alsoAt && w.alsoAt[cc]) || 0); }); });
+    Object.keys(more).sort(function (a, b) { return more[a] - more[b]; }).slice(0, W_ALSO).forEach(function (cc) { ccs.push(cc); });
     if (EV_ON) xbStale().forEach(function (cc) { if (ccs.indexOf(cc) < 0) ccs.push(cc); });
     xaStale().forEach(function (cc) { if (ccs.indexOf(cc) < 0) ccs.unshift(cc); });
     if (!ccs.length || !/^https?:$/.test(location.protocol)) return;
@@ -10678,13 +10735,13 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
     });
     /* the page's own country was just checked with what it loaded; the other watched countries are checked shortly after */
     if (xaStale().length) setTimeout(function () { wScanAll(); }, 1000);
-    else if (wLoad().some(function (w) { return w.cc !== CC && w.on !== false; }) || (EV_ON && xbStale().length)) setTimeout(function () { wScanAll(); }, 8000);
+    else if (wLoad().some(function (w) { return w.on !== false && (w.cc !== CC || (w.also && w.also.length)); }) || (EV_ON && xbStale().length)) setTimeout(function () { wScanAll(); }, 8000);
     wSchedule();
   }
   window.addEventListener("storage", function (e) { if (e.key === WH_KEY || e.key === W_KEY) wBadge(); });
   /* the push check (tools/push_watches.mjs) opens this page headless and asks it which reports a watch matches, so pushes and the
      in-app Watch follow the same rules; assets/osap-push.js adds Push to phone to the Watch dialog */
-  window.OSAP_WATCH = { country: CC, count: function (w) { if (!w || w.cc !== CC) return null; var c = wCount(w); c.text = wCountText(c); return c; }, matches: function (w) { return wMatches({ area: w.area || null, layers: w.layers || [], kw: w.kw || [], q: w.q || null, minSev: w.minSev || 1, conf: w.conf || null }); }, words: wKwList,
+  window.OSAP_WATCH = { country: CC, count: function (w) { if (!w || w.cc !== CC || (w.also && w.also.length)) return null; var c = wCount(w); c.text = wCountText(c); return c; }, matches: function (w) { return wMatches({ area: w.area || null, layers: w.layers || [], kw: w.kw || [], q: w.q || null, minSev: w.minSev || 1, conf: w.conf || null }); }, words: wKwList,
     open: function (mode) { hitsDrain().then(function (n) { if (n) { wBadge(); if (wHome()) wOpen(); } }); wOpen(mode === "new" ? "new" : ""); }, unread: hitsUnread, list: function () { return wLoad(); }, countryName: cName,
     /* a new watch for words searched elsewhere (Search the news on Today, assets/osap-news.js, when it finds little or nothing):
        the whole country, any category, the words already in the Words box for the analyst to check and save. Nothing is saved
@@ -10724,7 +10781,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
       ".wform legend{font-weight:600;font-size:12px}.wcats{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:2px 10px}.wform label{display:flex;gap:6px;align-items:center}" +
       ".wform button[type=submit]{align-self:flex-start}.wform .wwords{gap:6px}.wform .wwords legend .obs{font-weight:400}.wqrow{display:flex;flex-wrap:wrap;gap:6px}.wqrow select{flex:0 1 200px;min-width:0}.wqrow input{flex:1 1 220px;min-width:0}" +
       ".wform textarea{width:100%;box-sizing:border-box;font:inherit;resize:vertical;min-height:44px}.wqmsg:empty{display:none}.wqerr{color:var(--bad,#c62828)}.chip.wqauto{text-transform:none;letter-spacing:0;font-size:10.5px}.wqhelp summary{cursor:pointer;color:var(--muted)}.wqhelp ul{font-size:12px}" +
-      ".wplace{margin:0 0 4px 24px;display:flex;flex-direction:column;gap:4px}.wplace .wqrow input{flex:1 1 160px}.wplace .wprad{display:inline-flex;gap:4px;align-items:center;white-space:nowrap}" +
+      ".walso>label{padding:4px 0}#w-region label{display:flex;gap:8px;align-items:flex-start}#w-region{min-width:0}#w-region select{min-width:0;flex:1 1 0}#w-region p{margin:2px 0}#w-region p:empty{display:none}.wplace{margin:0 0 4px 24px;display:flex;flex-direction:column;gap:4px}.wplace .wqrow input{flex:1 1 160px}.wplace .wprad{display:inline-flex;gap:4px;align-items:center;white-space:nowrap}" +
       ".wplist{display:flex;flex-direction:column;gap:4px}.wplist:empty{display:none}.wplist .wpick{text-align:left;display:block;width:100%;min-height:40px}.wplist .wpick .obs{font-size:11.5px}" +
       ".wdraw{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:2px 0}.wpushnext{align-items:flex-start!important}" +
       ".wpreset{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 8px}.wrow{display:flex;gap:10px;justify-content:space-between;align-items:flex-start;padding:8px 0;border-top:1px solid var(--line-soft)}" +
@@ -11396,6 +11453,7 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
 <script src="assets/osap-evsum.js"></script>
 <script src="assets/osap-digest.js"></script>
 <script src="assets/osap-share.js"></script>
+<script src="assets/osap-regions.js"></script>
 <script src="assets/osap-push.js"></script>
 <script src="assets/osap-team-alerts.js"></script>
 <script src="assets/osap-team-activity.js"></script>

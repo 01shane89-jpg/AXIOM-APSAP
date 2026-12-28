@@ -232,7 +232,7 @@
   function payload(w) {
     var a = w.area;
     if (a && a.length > MAX_PTS) { var step = a.length / MAX_PTS, o = []; for (var i = 0; i < MAX_PTS; i++) o.push(a[Math.floor(i * step)]); a = o; }
-    return { v: 1, id: w.id, name: w.name, cc: w.cc, area: a ? a.map(function (p) { return [Math.round(p[0] * 1e4) / 1e4, Math.round(p[1] * 1e4) / 1e4]; }) : null,
+    return { v: 1, id: w.id, name: w.name, cc: w.cc, also: w.also && w.also.length ? w.also : undefined, area: a ? a.map(function (p) { return [Math.round(p[0] * 1e4) / 1e4, Math.round(p[1] * 1e4) / 1e4]; }) : null,
       layers: w.layers || [], kw: w.kw || [], q: w.q || undefined, minSev: w.minSev || 1, conf: w.conf || undefined, topic: topic(),
       tz: myTz(), brief: inBrief(w.id) ? undefined : false, flash: flashOf(w.id) || undefined, wp: WEB || undefined, ntfy: WEB && !ntfyToo() ? false : undefined };
   }
@@ -255,7 +255,7 @@
       var x0 = el.querySelector("[data-push-close]"); if (x0) x0.focus();
       return;
     }
-    var st = status(w), t = topic(), where = (w.aoi && w.aoi.label ? w.aoi.label + " in " : w.area ? "a drawn area in " : "all of ") + cName(w.cc);
+    var st = status(w), t = topic(), where = (w.aoi && w.aoi.label ? w.aoi.label + " in " : w.area ? "a drawn area in " : "all of ") + [w.cc].concat(w.also || []).map(cName).join(", ");
     var what = [where, w.layers && w.layers.length ? w.layers.join(", ") : "any category", ["", "any severity", "medium or high", "high only"][w.minSev || 1]]
       .concat(w.q ? ["words: " + w.q] : w.kw && w.kw.length ? ["words: " + w.kw.join(", ")] : []).join(" · ");
     el.innerHTML = '<div class="cbox pushbox" data-id="' + esc(id) + '"><div class="chead"><button type="button" class="refresh" data-push-back>Back</button><h2 id="watch-h">Push to phone</h2>' +

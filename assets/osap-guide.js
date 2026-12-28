@@ -179,6 +179,7 @@
       fig("watch", "Watch an area") +
       ul(["Tap " + b("My alerts") + " at the top of Today, or " + b("Watch") + " on the map. What arrived, the alerts you saved and the phone test are all there. The number on the button is how many you have not looked at.",
         "Tap " + b("Set a new alert") + ". Choose the area (the drawn area, a saved NAI/TAI or the whole country), categories, words to look for and severity, give it a name and press " + b("Save alert") + ".",
+        "One alert can cover several countries: under " + b("Countries") + " tick the ones tied to this country's security, the rest of its region, or any you add. Each shows why it is offered, with a source, and a story filed under several of them is sent once.",
         "What is already there when you save is not announced. Only new reports count as hits.",
         "OSAP checks when it opens and every 15 minutes while it is open. Press " + b("Turn on") + " under " + b("When OSAP can tell you") + " for system notifications.",
         "On iPhone and iPad, notifications only work from the Home Screen app."]) +
