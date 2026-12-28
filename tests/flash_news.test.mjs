@@ -2,7 +2,8 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { fastFeeds, wideFeeds, burstFeeds, PER_ROUND, HOT_S, HOT_H, WIDE_S, toItem, finish, layNews, linksIn, nextGap, FastNews, UA, HOST_GAP, BURST_EVERY } from "../tools/flash_news.mjs";
+import { fastFeeds, wideFeeds, burstFeeds, PER_ROUND, HOT_S, HOT_H, WIDE_S, toItem, finish, layNews, linksIn, nextGap, FastNews, HOST_GAP, BURST_EVERY } from "../tools/flash_news.mjs";
+import { CLIENT } from "../tools/client_name.mjs";
 import { loadRelevance } from "../tools/topics_lib.mjs";
 
 let fails = 0;
@@ -60,7 +61,7 @@ const two = { feeds: [{ cc: "pk", outlet: "H1", url: "https://h1.test/rss", lang
   { cc: "pk", outlet: "H2", url: "https://h2.test/rss", lang: "en" }, { cc: "pk", outlet: "H3", url: "https://h3.test/rss", lang: "en" }] };
 const N = new FastNews({ feeds: fastFeeds(two, ["https://h1.test/rss", "https://h1.test/rss2"]), listed: two, R, gz: null, fetchFn });
 let r1 = await N.round(now);
-ok(calls.length === 1 && calls[0].h["user-agent"] === UA && /^AXIOM-OSAP\//.test(UA), "one request per host at a time, under OSAP's own plain name (no browser-like client)");
+ok(calls.length === 1 && calls[0].h["user-agent"] === CLIENT, "one request per host at a time, under the one plain name (tools/client_name.mjs)");
 ok((r1.pk || []).length === 1, "a new item comes back for its country");
 await N.round(now + HOST_GAP);
 ok(calls.length === 2 && calls[1].u === "https://h1.test/rss2", "the same host's second feed waits its turn");

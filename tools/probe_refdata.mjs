@@ -3,10 +3,10 @@
 // U.S. diplomatic posts and seaports per country. Writes raw results to probe-out/refdata/ only; nothing in data/.
 // The research thread turns them into apsap-sof/1 records by hand (selection, checks, fingerprints).
 import fs from "node:fs";
+import { clientFor } from "./client_name.mjs";
 
 const OUT = "probe-out/refdata";
 fs.mkdirSync(OUT, { recursive: true });
-const UA = "AXIOM-OSAP reference-data probe (+https://osap.axiom-intelligence-systems.com/)";
 const CCS = (process.env.CCS || "").split(/[ ,]+/).filter(Boolean).map((c) => c.toUpperCase());
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const log = [];
@@ -14,7 +14,7 @@ const log = [];
 async function get(url, opt = {}) {
   for (let i = 0; i < 3; i++) {
     try {
-      const r = await fetch(url, { ...opt, headers: { "User-Agent": UA, ...(opt.headers || {}) }, signal: AbortSignal.timeout(90000) });
+      const r = await fetch(url, { ...opt, headers: { "User-Agent": clientFor(url), ...(opt.headers || {}) }, signal: AbortSignal.timeout(90000) });
       if (r.ok) return await r.text();
       log.push(`${r.status} ${url.slice(0, 160)}`);
       if (r.status !== 429 && r.status < 500) return null;

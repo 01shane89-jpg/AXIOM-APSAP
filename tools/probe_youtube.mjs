@@ -7,7 +7,7 @@ import fs from "node:fs";
 const TIMEOUT = 20000;
 const cand = JSON.parse(fs.readFileSync(process.argv[2] || "tools/youtube_candidates.json", "utf8"));
 const only = process.env.ONLY ? new Set(process.env.ONLY.split(",")) : null;
-const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36";
+import { CLIENT as UA } from "./client_name.mjs";
 
 async function text(url) {
   const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), TIMEOUT);

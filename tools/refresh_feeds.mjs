@@ -8,6 +8,7 @@
 import fs from "node:fs";
 import { USGS_WEEK, quakeRow } from "./quake_rows.mjs";
 import { readPrevGdacs, keepFailedTypes } from "./gdacs_keep.mjs";
+import { clientFor } from "./client_name.mjs";
 
 const USGS = USGS_WEEK;
 // FEEDS=gdacs (or a comma list of quakes, aq, gdacs, reliefweb) runs only those feeds; tools/flash_loop.mjs asks GDACS every 2 minutes
@@ -19,7 +20,7 @@ const stamp = new Date().toISOString().slice(0, 16).replace("T", " ") + "Z";
 async function getText(url) {
   const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), TIMEOUT);
   try {
-    const r = await fetch(url, { signal: ctl.signal, headers: { "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0 Safari/537.36 (AXIOM-ASAP hourly refresh)" } });
+    const r = await fetch(url, { signal: ctl.signal, headers: { "user-agent": clientFor(url) } });
     if (!r.ok) throw new Error("HTTP " + r.status + " " + (await r.text()).replace(/\s+/g, " ").slice(0, 160));
     return await r.text();
   } finally { clearTimeout(t); }
@@ -27,7 +28,7 @@ async function getText(url) {
 async function getJSON(url) {
   const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), TIMEOUT);
   try {
-    const r = await fetch(url, { signal: ctl.signal, headers: { "user-agent": "AXIOM-ASAP hazard refresh" } });
+    const r = await fetch(url, { signal: ctl.signal, headers: { "user-agent": clientFor(url) } });
     if (!r.ok) throw new Error("HTTP " + r.status + " " + (await r.text()).replace(/\s+/g, " ").slice(0, 160));
     return await r.json();
   } finally { clearTimeout(t); }
@@ -163,7 +164,7 @@ if (want("reliefweb")) try {
   let j = null, fails = [];
   const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), TIMEOUT);
   if (process.env.RELIEFWEB_APPNAME) try {
-    const r = await fetch(RW, { method: "POST", signal: ctl.signal, headers: { "content-type": "application/json", "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0 Safari/537.36 (AXIOM-ASAP hourly refresh)" }, body: JSON.stringify(body) });
+    const r = await fetch(RW, { method: "POST", signal: ctl.signal, headers: { "content-type": "application/json", "user-agent": clientFor(RW) }, body: JSON.stringify(body) });
     if (!r.ok) throw new Error("HTTP " + r.status + " " + (await r.text()).replace(/\s+/g, " ").slice(0, 200));
     j = await r.json();
   } catch (e) { fails.push("API: " + e.message); } finally { clearTimeout(t); }

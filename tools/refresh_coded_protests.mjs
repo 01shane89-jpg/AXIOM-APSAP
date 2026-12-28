@@ -16,11 +16,11 @@ import { createHash } from "node:crypto";
 import CODE from "../assets/osap-cf-code.js";
 import { COUNTRIES, ccFromName, ccsInText } from "./geo_cc.mjs";
 import { loadGazetteer, placeIn } from "./gazetteer.mjs";
+import { clientFor } from "./client_name.mjs";
 
 const OUT = "data/live/conflicts/history/mm", CACHE = process.env.MM_CACHE || ".cache/mm", FORCE = process.env.FORCE === "1";
 // the dataset's main file on Harvard Dataverse (the original CSV, not Dataverse's tab export)
 const FILE_ID = 4291456, URL = "https://dataverse.harvard.edu/api/access/datafile/" + FILE_ID + "?format=original";
-const UA = "Mozilla/5.0 (AXIOM-OSAP coded event history; +https://axiom-osap.netlify.app/)";
 // Correlates-of-War country names the page's own names and aliases do not catch (states that no longer exist go to their successor
 // only where the place is unambiguous today; the others are left out and counted)
 export const MM_NAMES = { "Congo Kinshasa": "cd", "Congo Brazzaville": "cg", "Bosnia": "ba", "Ivory Coast": "ci", "Serbia and Montenegro": "rs", "Yugoslavia": "rs",
@@ -84,7 +84,7 @@ if (process.argv[1] && process.argv[1].endsWith("refresh_coded_protests.mjs")) {
     if (!fs.existsSync(f)) {
       console.log("downloading", URL);
       const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 300000);
-      const r = await fetch(URL, { signal: ctl.signal, redirect: "follow", headers: { "user-agent": UA } }); clearTimeout(t);
+      const r = await fetch(URL, { signal: ctl.signal, redirect: "follow", headers: { "user-agent": clientFor(URL) } }); clearTimeout(t);
       if (!r.ok) throw new Error("Mass Mobilization download: HTTP " + r.status);
       fs.writeFileSync(f, Buffer.from(await r.arrayBuffer()));
     }

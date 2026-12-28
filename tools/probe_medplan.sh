@@ -4,7 +4,7 @@
 # Wikidata for national emergency numbers; Open-Meteo for evacuation weather). Prints status, CORS header and a short body
 # to the log; writes nothing to the repo.
 O="https://01shane89-jpg.github.io"
-UA="Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/140 Safari/537.36"
+UA="$(sed -n 's/^export const CLIENT = "\(.*\)";/\1/p' "$(dirname "$0")/client_name.mjs")"   # the plain name every job sends
 probe() {
   echo "=== $1"
   curl -sS -m 60 -A "$UA" -H "Origin: $O" -D /tmp/h -o /tmp/b "$@" -w "time %{time_total}s size %{size_download}\n" || echo "FAILED"

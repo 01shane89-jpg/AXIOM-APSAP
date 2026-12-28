@@ -11,9 +11,9 @@
 // timeout, at most MAX_BYTES of the body read, then the connection is dropped.
 import { lookup as dnsLookup } from "node:dns/promises";
 import { isIP } from "node:net";
+import { clientFor } from "./client_name.mjs";
 
 export const RULES = "linkhealth-v1", MAX_HOPS = 4, TIMEOUT_MS = 6000, MAX_BYTES = 64 * 1024, MAX_URL = 2048;
-const UA = "Mozilla/5.0 (compatible; OSAP-link-check/1.0)";
 
 /** true when an IPv4 or IPv6 address is one this check must never visit (private, loopback, link-local, multicast, reserved) */
 export function privateAddr(a) {
@@ -57,7 +57,7 @@ export async function linkHealth(u, deps = {}) {
     }
     if (!addrs || !addrs.length || addrs.some((x) => privateAddr(x.address || x))) return { link: "unknown", why: "This address is not checked." };
     let r;
-    try { r = await get(url.href, { method: "GET", redirect: "manual", headers: { "user-agent": UA, accept: "text/html,*/*;q=0.5" }, signal: AbortSignal.timeout(TIMEOUT_MS) }); }
+    try { r = await get(url.href, { method: "GET", redirect: "manual", headers: { "user-agent": clientFor(url.href), accept: "text/html,*/*;q=0.5" }, signal: AbortSignal.timeout(TIMEOUT_MS) }); }
     catch { return { link: "unknown", why: "The site did not answer in time." }; }
     const code = r.status;
     if (code >= 300 && code < 400) {

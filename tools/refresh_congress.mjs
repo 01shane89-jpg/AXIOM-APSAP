@@ -10,8 +10,8 @@ import os from "node:os";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
 import { TYPES, REC_V, parseBill, chunkOf, ixRow, recentSteps } from "./congress_lib.mjs";
+import { clientFor } from "./client_name.mjs";
 
-const UA = "AXIOM-OSAP/1.0 (open-source situational awareness; +https://osap.axiom-intelligence-systems.com/)";
 const EVERY_H = 2, ZIP_OVER = 400, RECENT_DAYS = 30, BASE = "https://www.govinfo.gov/bulkdata";
 const now = new Date(), year = now.getUTCFullYear(), congress = Math.floor((year - 1789) / 2) + 1;
 // the first days of a new Congress (3 January of an odd year) still read the old one until the new one has bills
@@ -20,7 +20,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 async function get(url, as = "text", timeout = 60000) {
   const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), timeout);
   try {
-    const r = await fetch(url, { headers: { "user-agent": UA, accept: as === "json" ? "application/json" : "*/*" }, signal: ctl.signal });
+    const r = await fetch(url, { headers: { "user-agent": clientFor(url), accept: as === "json" ? "application/json" : "*/*" }, signal: ctl.signal });
     if (!r.ok) throw new Error("HTTP " + r.status);
     return as === "json" ? await r.json() : as === "buf" ? Buffer.from(await r.arrayBuffer()) : await r.text();
   } finally { clearTimeout(t); }

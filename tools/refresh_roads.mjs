@@ -9,8 +9,9 @@
 // One source failing keeps its previous items and is reported in the status list.
 // PROBE=1 prints one raw item per source and writes probe-out/roads.js instead of data/live (a test run commits nothing).
 import fs from "node:fs";
+import { clientFor } from "./client_name.mjs";
 
-const TIMEOUT = 45000, UA = "AXIOM-OSAP/1.0 (situational awareness; osap.axiom-intelligence-systems.com)";
+const TIMEOUT = 45000;
 const PROBE = !!process.env.PROBE;
 const stamp = new Date().toISOString().slice(0, 16).replace("T", " ") + "Z";
 const err = (e) => (e.name === "AbortError" ? "timed out" : String(e.message || e).slice(0, 140));
@@ -19,7 +20,7 @@ const MAX_PER_SOURCE = 400;
 async function get(url, as = "json") {
   const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), TIMEOUT);
   try {
-    const r = await fetch(url, { signal: ctl.signal, headers: { "user-agent": UA, accept: as === "json" ? "application/json" : "*/*" } });
+    const r = await fetch(url, { signal: ctl.signal, headers: { "user-agent": clientFor(url), accept: as === "json" ? "application/json" : "*/*" } });
     if (!r.ok) throw new Error("HTTP " + r.status);
     return as === "json" ? await r.json() : (await r.text()).slice(0, 40e6);
   } finally { clearTimeout(t); }

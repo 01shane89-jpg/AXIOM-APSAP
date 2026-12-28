@@ -14,11 +14,11 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { ccFromA2, ccFromName, ccsInText, COUNTRIES } from "./geo_cc.mjs";
+import { clientFor } from "./client_name.mjs";
 
-const UA = "Mozilla/5.0 (AXIOM-OSAP refresh; gazetteer)";
 async function fetchBuf(url, ms = 60000) {
   const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), ms);
-  try { const r = await fetch(url, { signal: ctl.signal, headers: { "user-agent": UA } }); if (!r.ok) throw new Error("HTTP " + r.status); return Buffer.from(await r.arrayBuffer()); }
+  try { const r = await fetch(url, { signal: ctl.signal, headers: { "user-agent": clientFor(url) } }); if (!r.ok) throw new Error("HTTP " + r.status); return Buffer.from(await r.arrayBuffer()); }
   finally { clearTimeout(t); }
 }
 // Words that are also place names but far more often ordinary words in a headline.
