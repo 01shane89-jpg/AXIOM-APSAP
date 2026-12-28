@@ -83,17 +83,18 @@
     var t = out.join("\n");
     return t.length > max ? t.slice(0, max - 2) + " \u2026" : t;
   }
-  /* How many voices, really (tools/voices_lib.mjs, rules voices-v1): l.v = { n, o, st, cr, cp, sh, un, g: [[kind, label, names, count]] }.
+  /* How many voices, really (tools/voices_lib.mjs, rules voices-v2): l.v = { n, o, st, cr, cp, sh, ss, un, g: [[kind, label, names, count]] }.
      An upper bound read from headlines and owner records; never a rating of the story or of any outlet. */
-  var VKIND = { copy: "Same wording as ", credit: "Headline credits ", owner: "Same owner: " };
+  var VKIND = { copy: "Same wording as ", credit: "Headline credits ", owner: "Same owner: ", state: "State media of one government: " };
+  function stateName(cc) { try { return new Intl.DisplayNames(["en"], { type: "region" }).of(String(cc).toUpperCase()); } catch (e) { return plainTxt(cc); } }
   function voicesText(v) {
     if (!v || !(v.o > 0)) return null;
     var pl = function (n, one, many) { return n + " " + (n === 1 ? one : many); };
     var head = v.n < v.o ? "At most " + pl(v.n, "separate voice", "separate voices") + " behind " + pl(v.o, "outlet", "outlets") + "."
       : "No fold found: each of the " + pl(v.o, "outlet", "outlets") + " has its own wording and owner, and none credits another in its headline.";
     var why = [v.cp ? pl(v.cp, "outlet ran", "outlets ran") + " the same wording as an earlier one" : "", v.cr ? pl(v.cr, "headline credits", "headlines credit") + " a news agency or another outlet" : "",
-      v.sh ? pl(v.sh, "outlet shares", "outlets share") + " an owner or web address with an earlier one" : "", v.un ? pl(v.un, "headline credits", "headlines credit") + " unnamed reports" : ""].filter(Boolean);
-    var groups = (v.g || []).map(function (g) { var more = (g[3] || 0) - (g[2] || []).length; return (VKIND[g[0]] || "") + plainTxt(g[1]) + ": " + (g[2] || []).map(plainTxt).join(", ") + (more > 0 ? " and " + more + " more" : ""); });
+      v.sh ? pl(v.sh, "outlet shares", "outlets share") + " an owner or web address with an earlier one" : "", v.ss ? pl(v.ss, "outlet is", "outlets are") + " state media of the same government as an earlier one" : "", v.un ? pl(v.un, "headline credits", "headlines credit") + " unnamed reports" : ""].filter(Boolean);
+    var groups = (v.g || []).map(function (g) { var more = (g[3] || 0) - (g[2] || []).length; return (VKIND[g[0]] || "") + (g[0] === "state" ? stateName(g[1]) : plainTxt(g[1])) + ": " + (g[2] || []).map(plainTxt).join(", ") + (more > 0 ? " and " + more + " more" : ""); });
     return { head: head, why: why.length ? why.join("; ") + "." : "", state: v.st ? pl(v.st, "of these voices is", "of these voices are") + " state media: a government's claim." : "", groups: groups,
       note: "An upper bound from headlines and owner records (rules " + plainTxt(v.rules || "") + "): outlets in their own words may still rest on one source, so the real number can be lower. One voice can be right and many can repeat a mistake. Not a rating of the story or of any outlet." };
   }

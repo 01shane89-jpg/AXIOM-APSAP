@@ -10,6 +10,8 @@ tests/client_name.test.mjs
 tests/news_index_resort.test.mjs
 # every language a news feed is tagged with has an English name on the page, not a code ("fr report from ...")
 tests/lang_names.test.mjs
+# state media of one government never confirm each other: flash alerts, separate voices, World order; planted cases
+tests/statevoice.test.mjs
 # the area each US weather warning covers (tools/warn_areas.mjs)
 tests/warn_areas.test.mjs
 # Japan's and Taiwan's weather warnings and the areas they cover (tools/warn_coded.mjs)
