@@ -26,6 +26,7 @@
 // Comps are app_metadata.osap_comp = { tier, until (ISO or null = no end), by: { uid, role }, at }. tools/owner.mjs planOf()
 // reads them (compActive), so every gate (data, Ask, push, cases) sees the comp. A paid plan the account also has is kept.
 import { HELD, isOwner, compActive, lastSignInOf } from "./owner.mjs";
+import { betaActive } from "./codes.mjs";
 export { compActive };
 
 export const AUDIT = "osap-admin-audit/1";
@@ -75,7 +76,7 @@ export function planSource(u, ownersCsv, now = Date.now()) {
   const sources = [];
   if (paid) sources.push(m.osap_plan && m.osap_plan.subscription ? "paid " + paid : paid + " role");
   if (compActive(m, now)) sources.push("comp " + m.osap_comp.tier);
-  if (m.osap_beta && m.osap_beta.id && (!m.osap_beta.until || Date.parse(m.osap_beta.until) > now)) sources.push("beta code");
+  if (betaActive(m, now)) sources.push(m.osap_beta.tester ? "beta tester code" : "beta code");
   if (m.osap_seat && m.osap_seat.team && m.osap_seat.until && Date.parse(m.osap_seat.until) > now) sources.push("team seat");
   return sources.length ? sources.join(", ") : "none";
 }
