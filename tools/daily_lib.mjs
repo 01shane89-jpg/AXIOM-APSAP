@@ -12,7 +12,7 @@ import crypto from "node:crypto";
 import { fold, relevance } from "./topics_lib.mjs";
 import { ccsInText } from "./geo_cc.mjs";
 import { mtSuspect } from "./mt_guard.mjs";
-import { worldStories } from "./world_lib.mjs";
+import { worldStories, skipInWorld } from "./world_lib.mjs";
 import { actorCountryAdded, cutOff } from "./ai_lines.mjs";
 import { groundLines, groundStats, GROUND_V } from "./ground.mjs";
 
@@ -325,7 +325,7 @@ export function buildWorld(inp, R) {
     if (!f || cc === WW) continue;
     const list = [];
     for (const s of f.stories || []) {
-      if (!s || s.b) continue;
+      if (!s || skipInWorld(s)) continue;
       const src = (s.src || []).filter((r) => { const t = ms(r[4]); return isFinite(t) && t >= from && t <= end + 14 * 36e5; });
       if (src.length < 2) continue;
       src.forEach((r) => { if (!seen.has(r[5])) { seen.add(r[5]); reports++; } outlets.add(r[0]); });

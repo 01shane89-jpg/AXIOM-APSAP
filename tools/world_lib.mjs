@@ -14,10 +14,19 @@ const SOFT = /\b(football|soccer|cricket|tennis|golf|basketball|baseball|rugby|o
 
 const ms = (d) => Date.parse(String(d || "").slice(0, 16) + "Z");
 
+// Which blindspots (tools/stories_lib.mjs) World leaves out:
+//   state-only    left out: only state media carried it, an official line no other outlet matched
+//   outside-only  left out: no outlet of that country carried it, often because the story was filed under the wrong country (an
+//                 Ebola toll in the Democratic Republic of the Congo filed under the Republic of the Congo, 27 Dec 2026)
+//   state-silent  KEPT: three or more other outlets carried it and only that country's state media did not. That says nothing
+//                 against the story. Until 28 Dec 2026 it was left out too, so World missed a US warship off Cuba (125 outlets),
+//                 Finland intercepting a Russian missile (98) and the US chip export bill (61)
+export const skipInWorld = (s) => s.b === "state-only" || s.b === "outside-only";
+
 // built: Map or [[cc, { stories, reports, outlets }]]; R: compiled relevance rules (tools/relevance.json), optional.
 // A story's rank: outlets that carried it, those in the last 24 hours counted twice, +3 when its headline is strong analyst
 // news (security, disaster, crisis words).
-// Blindspots are left out (they are about one country's own outlets). The same story filed under two countries (it names
+// Two kinds of blindspot are left out (skipInWorld below). The same story filed under two countries (it names
 // both) is kept once, under the country with more outlets on it; at most PER_COUNTRY stories per country, so one country's
 // busy news day does not fill the world list.
 export function worldStories(built, opt = {}) {
@@ -28,7 +37,7 @@ export function worldStories(built, opt = {}) {
     if (!c || cc === WW) continue;
     reports += c.reports || 0; outlets += c.outlets || 0;
     for (const s of c.stories || []) {
-      if (!s || s.b || !s.t || !s.u || (s.n || 0) < 2) continue;
+      if (!s || skipInWorld(s) || !s.t || !s.u || (s.n || 0) < 2) continue;
       const text = s.t + " " + (s.src || []).map((r) => r[6] || "").join(" ");
       if (SOFT.test(s.t)) continue;
       const rel = R ? relevance(R, text) : "keep";
@@ -54,7 +63,10 @@ export function worldStories(built, opt = {}) {
     // lead and the first outlets (srcMore: how many more the country's own Story coverage lists), so World stays light to load
     const lead = (x.s.src || []).filter((r) => r[5] === x.s.u), rest = (x.s.src || []).filter((r) => r[5] !== x.s.u);
     const src = lead.concat(rest).slice(0, MAX_SRC), more = (x.s.src || []).length - src.length;
-    out.push({ ...x.s, src, ...(more > 0 ? { srcMore: more } : {}), cc: x.cc });
+    // the blindspot mark is about one country's state media and the page lists marked stories only under Blindspots, which World
+    // does not have, so it stays on the country's own Story coverage
+    const { b, ...story } = x.s;
+    out.push({ ...story, src, ...(more > 0 ? { srcMore: more } : {}), cc: x.cc });
   }
   return { cc: WW, hours, reports, outlets, countries: byCc.size, stories: out };
 }
