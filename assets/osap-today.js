@@ -431,8 +431,8 @@
       if (!b || !b.t || !safeUrl(b.u)) return;
       var L = [b.u].concat(b.l || []), in_ = {}, rec = recByUrl(b.u), pic = rec && rec.img || ""; L.forEach(function (u) { in_[u] = 1; });
       for (var i = 0; i < L.length && !(rec && pic); i++) { var r = recByUrl(L[i]); if (r) { rec = rec || r; pic = pic || r.img || ""; } }
-      /* the same story's other lines give way to the one that leads */
-      out = out.filter(function (s) { var l = s.links || [s.url], n = l.filter(function (u) { return in_[u]; }).length; return n * 2 < l.length || !n; });
+      /* the same story's other lines give way to the one that leads: a line whose headline is one of its reports, or half of whose links are */
+      out = out.filter(function (s) { var l = s.links || [s.url], n = l.filter(function (u) { return in_[u]; }).length; return !in_[s.url] && (n * 2 < l.length || !n); });
       out.push({ brk: b, brkAt: at, pic: pic, at: rec, links: L, title: b.t, n: b.n, ms: Date.parse(b.d0 + "Z"), nms: rec ? recMs(rec) : NaN, rec: rec, url: b.u, src: b.s, state: !!b.st, mt: !!b.mt, status: "event" });
     });
     return out;

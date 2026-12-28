@@ -14,6 +14,9 @@ const br = (t, n, x = {}) => ({ t, u: "https://breaking.test/" + n, s: "Outlet "
 const planted = { schema: "breaking-v1", asof: new Date().toISOString().slice(0, 16) + "Z", areas: { us: [br("Planted strike on a harbour", 17), br("Planted building collapse", 19, { mt: 1 })], ww: [br("Planted strike on a harbour", 17, { cc: "us" })] } };
 const server = createServer(async (req, res) => {
   const path = normalize(decodeURIComponent(new URL(req.url, "http://x").pathname)).replace(/^([/\\])+/, "") || "index.html";
+  // Story coverage's file never comes: the page then groups reports by itself, and the breaking story shares one link of several with such a
+  // group (CI, 28 Dec 2026: with the file still loading, the story was listed twice)
+  if (path === "data/live/stories/us.js") { res.writeHead(404); res.end(); return; }
   if (path === "data/live/breaking.js") { res.writeHead(200, { "Content-Type": "text/javascript" }); res.end("window.OSAP_BREAKING=" + JSON.stringify(planted) + ";"); return; }
   try { const body = await readFile(join(root, path)); res.writeHead(200, { "Content-Type": TYPES[extname(path)] || "application/octet-stream" }); res.end(body); }
   catch { res.writeHead(404); res.end(); }
@@ -51,7 +54,7 @@ const dup = await p.evaluate(() => {
 });
 await p.waitForFunction((t) => { const a = document.querySelector(".tdnews .tdst"); return a && a.querySelector(".tdtag.brk") && a.querySelector(".tdsth").textContent === t; }, dup, { timeout: 15000 }).catch(() => {});
 g = await look();
-ok(g[0].t === dup && g.filter((x) => x.t === dup).length === 1, "a story already on the page moves to the top and is listed once");
+ok(g[0].t === dup && g.filter((x) => x.t === dup).length === 1, `a story already on the page moves to the top and is listed once (${g.filter((x) => x.t === dup).length} of "${dup.slice(0, 50)}", first "${g[0].t.slice(0, 50)}")`);
 
 await p.evaluate(() => { window.OSAP_BREAKING.asof = new Date(Date.now() - 4 * 36e5).toISOString().slice(0, 16) + "Z"; window.OSAP_TODAY.hide(); window.OSAP_TODAY.show(); });
 await p.waitForFunction(() => document.querySelectorAll(".tdnews .tdst").length && !document.querySelector(".tdnews .tdtag.brk"), null, { timeout: 15000 }).catch(() => {});
