@@ -16,7 +16,7 @@
 import { stateOf } from "./voices_lib.mjs";
 import { words } from "./daily_lib.mjs";
 
-export const BRULES = "breaking-v2", BR_HOURS = 3, BR_BACK = 21, BR_MIN = 10, BR_TIMES = 2, BR_ABOUT = 0.5, BR_WORLD = 3, BR_LINKS = 60, BR_NEAR = 1, BR_HOLD = 6, BR_KEEP = 24, BR_SHARE = 3;
+export const BRULES = "breaking-v2", BR_HOURS = 3, BR_BACK = 21, BR_MIN = 10, BR_TIMES = 2, BR_ABOUT = 0.5, BR_WORLD = 3, BR_LINKS = 60, BR_NEAR = 1, BR_HOLD = 6, BR_KEEP = 24, BR_SHARE = 3, BR_SHARE_BIG = 5;
 const H = 36e5;
 
 /** outlets among reports ({ outlet, kind, occ }); state media of one government count once between them */
@@ -102,6 +102,9 @@ export function breakingFirst(list, brOf, max = Infinity, onePerCountry = false)
  *  are reports of that same story. On 28 Dec 2026 at 12:18Z the US strike on Havana led Cuba and World, but the United States page did not
  *  mark it: 10 of its 14 US reports were in Cuba's story, and only 3 were filed there in the last 3 hours. The mark keeps the count of the
  *  country it comes from (from), so World, which already has that country's story, leaves it alone.
+ *  A country's own outlets often file only there, so BR_SHARE_BIG shared reports are enough when they are a quarter or more: at 13:35Z
+ *  the strike's US story had grown to 20 reports, 8 of them in Cuba's. A page takes one mark this way, for the event with the most new
+ *  outlets: in that build Russia's protest (3 US reports) led the United States page over the strike it was about.
  *  built: Map of cc to { stories }, changed in place; returns how many stories were marked. */
 export function spreadBreaking(built) {
   const at = new Map(); let n = 0;
@@ -109,17 +112,20 @@ export function spreadBreaking(built) {
     if (!at.has(r[5]) || at.get(r[5]).s.br.n < s.br.n) at.set(r[5], { cc, s });
   if (!at.size) return 0;
   for (const [cc, c] of built) {
-    let hit = false;
+    let top = null;
     for (const s of c.stories || []) {
       if (s.br || s.b === "state-only") continue;
       const src = s.src || [], c2 = new Map();
       for (const r of src) { const x = at.get(r[5]); if (x && x.cc !== cc) c2.set(x.s, { cc: x.cc, k: ((c2.get(x.s) || {}).k || 0) + 1 }); }
       const [b, m] = [...c2].sort((p, q) => q[1].k - p[1].k)[0] || [];
-      if (!b || m.k < BR_SHARE || m.k * 2 < src.length) continue;
-      s.br = { ...b.br, from: m.cc, l: [...new Set(src.map((r) => r[5]).concat(b.br.l))].slice(0, BR_LINKS) };
-      hit = true; n++;
+      if (!b || m.k < BR_SHARE || m.k * (m.k < BR_SHARE_BIG ? 2 : 4) < src.length) continue;
+      // the event with the most new outlets; of two stories about it, the one with more of its reports
+      if (!top || b.br.n > top.b.br.n || (b === top.b && m.k > top.m.k)) top = { s, b, m };
     }
-    if (hit) c.stories = breakingFirst(c.stories, (x) => x.br).list;
+    if (!top) continue;
+    top.s.br = { ...top.b.br, from: top.m.cc, l: [...new Set(top.s.src.map((r) => r[5]).concat(top.b.br.l))].slice(0, BR_LINKS) };
+    n++;
+    c.stories = breakingFirst(c.stories, (x) => x.br).list;
   }
   return n;
 }

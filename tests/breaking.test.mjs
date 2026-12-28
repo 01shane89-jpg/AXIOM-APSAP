@@ -73,6 +73,15 @@ assert.ok(worldStories(new Map([["cu", c10]]), { end: END + 10 * 36e5 }).stories
   assert.deepEqual(u().map((s) => s.id), ["us1", "flights", "few"], "and it leads the United States page, above a story with more outlets");
   assert.ok(u()[0].br.from === "cu" && u()[0].br.n === 40 && u()[0].br.l.length === 44, "with Cuba's count and both countries' links");
   assert.ok(!u()[2].br, "a story with only a third of its reports in it is not marked");
+  // 13:35Z: the strike's US story had 20 reports, 8 of them in Cuba's, and Russia's protest (3 US reports, all in Russia's story) led the page
+  const ru = L(20, "r"), late = (k, n) => new Map([["cu", { stories: [{ id: "cu1", t: "strike", n: 60, u: cuba[0], src: src(cuba), br: { ...br0 } }] }],
+    ["ru", { stories: [{ id: "ru1", t: "Russia condemns", n: 20, u: ru[0], src: src(ru), br: { ...br0, n: 20, w: ["russia", "condemns"] } }] }],
+    ["us", { stories: [{ id: "us1", t: "U.S. launches strikes", n, src: src(cuba.slice(0, k).concat(L(n - k, "u"))) }, { id: "say", t: "Russia denounces", n: 3, src: src(ru.slice(0, 3)) }] }]]);
+  const b2 = late(8, 20);
+  assert.equal(spreadBreaking(b2), 1, "a page takes one mark from other countries");
+  assert.ok(b2.get("us").stories[0].id === "us1" && b2.get("us").stories[0].br.n === 40 && !b2.get("us").stories[1].br, "the strike leads the United States page, not the protest about it");
+  const b3 = late(8, 40); spreadBreaking(b3);
+  assert.ok(!b3.get("us").stories.find((s) => s.id === "us1").br, "eight shared reports of forty are too few");
   assert.equal(spreadBreaking(b1), 0, "a mark that came from another country does not travel on");
   assert.equal(spreadBreaking(mk({ b: "state-only" })), 0, "never a story only state media carried");
 }
