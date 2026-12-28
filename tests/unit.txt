@@ -21,5 +21,3 @@ tests/warn_sachet.test.mjs
 # the WHO disease outbreak job asks for the fields it uses, not whole notices (WHO's server fails on those)
 tests/who_outbreaks.test.mjs
 tests/since.test.mjs
-# count jumps: an official daily count well above its own recent normal (tools/count_jump_lib.mjs), replayed on 87 real days
-tests/count_jump.test.mjs

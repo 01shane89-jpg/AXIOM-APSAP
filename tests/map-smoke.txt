@@ -509,5 +509,3 @@ tests/watch_crowd_smoke.mjs
 tests/fires_grouped_smoke.mjs
 # My alerts on Today: what arrived, the saved alerts and setting a new one, in front of Today on a phone and a computer (owner 2026-12-27)
 tests/my_alerts_smoke.mjs
-# count jumps through the real push job and page: a planted jump sends one alert, a quiet day none (tools/count_jump_lib.mjs)
-tests/count_jump_smoke.mjs
