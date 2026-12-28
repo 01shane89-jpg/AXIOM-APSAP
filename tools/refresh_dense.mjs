@@ -19,6 +19,7 @@ import "./dense_comtrade.mjs";
 import "./dense_factcheck.mjs";
 import "./dense_sec.mjs";
 import "./dense_tenders.mjs";
+import "./dense_accidents.mjs";
 import "./dense_euvsdisinfo.mjs";
 import "./dense_wikiedits.mjs";
 import "./dense_statements.mjs";

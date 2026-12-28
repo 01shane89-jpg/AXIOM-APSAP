@@ -1,20 +1,27 @@
-# Test only: prints what the official air accident investigators' public lists answer from GitHub's runners
-# (tools/probe_accidents.mjs). Writes nothing to the repo.
+# Test only (remove before merge): runs the two new dense feeds against the real sites from GitHub's runners and prints what
+# they would write. Writes nothing to the repo.
 name: Probe air accident report sources
 on:
   push:
     branches: [claude/air-accident-reports]
-    paths: [tools/probe_accidents.mjs, tools/dense_accidents.mjs, .github/workflows/probe-accidents.yml]
-  workflow_dispatch:
+    paths: [tools/dense_accidents.mjs, .github/workflows/probe-accidents.yml]
 permissions:
   contents: read
 jobs:
   probe:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
-      - run: node tools/probe_accidents.mjs
+      - run: ONLY=aaib-reports,atsb-aviation OSAP_COMMERCIAL=1 node tools/refresh_dense.mjs 2>&1 | grep -E "aaib|atsb|wrote|FAIL" || true
+      - run: |
+          node -e '
+          const fs=require("fs");
+          for (const cc of ["gb","au","ie"]) { const w={}; new Function("window", fs.readFileSync("data/live/x/"+cc+".js","utf8"))(w);
+            const it=w.OSAP_XC[cc].items.filter(x=>x.f==="aaib-reports"||x.f==="atsb-aviation");
+            console.log(cc, it.length); it.slice(0,4).forEach(x=>console.log(JSON.stringify(x))); }
+          const w={}; new Function("window", fs.readFileSync("data/live/x/feeds.js","utf8"))(w);
+          for (const id of ["aaib-reports","atsb-aviation"]) console.log(JSON.stringify(w.OSAP_XF.feeds[id]));'
