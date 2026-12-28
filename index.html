@@ -8765,8 +8765,8 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
     if (body.querySelector("[data-keep-pop]")) { popDock(e.popup, lockedSrc); return; }
     /* a pin drawn for one of this page's own reports (road disruptions) opens that report itself */
     var orec = body.querySelector("[data-openrec]"), rid = orec && orec.getAttribute("data-openrec");
-    /* its details move to the panel: hidden at once, so it does not flash open and shut on the way out */
-    var moved = function () { el.style.visibility = "hidden"; setTimeout(function () { map.closePopup(e.popup); }, 0); };
+    /* its details move to the panel: a box the user tapped open is hidden at once, so it does not flash open and shut on the way out */
+    var tapped = popDockable(e.popup), moved = function () { if (tapped) el.style.visibility = "hidden"; setTimeout(function () { map.closePopup(e.popup); }, 0); };
     if (rid && byId[rid]) { if (rvPhone() || (!rvBox.hidden && !rvFolded(e.popup))) { fullNext = true; select(rid, undefined, "rv-pkg"); moved(); } else popDock(e.popup, lockedSrc); return; }
     /* a pop-up from an owner-only layer is marked, so a QA screenshot leaves the Report panel out (assets/osap-tier.js) */
     if (!rvFolded(e.popup) && popPkg(body, e.popup.getLatLng(), lockedSrc)) moved();
