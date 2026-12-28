@@ -511,3 +511,5 @@ tests/fires_grouped_smoke.mjs
 tests/my_alerts_smoke.mjs
 # a tapped alert opens its story, or My alerts on that alert, with OSAP open or closed (owner 2026-12-28)
 tests/alert_tap_smoke.mjs
+# A sign-in that ran out is renewed before the app starts, so OSAP starts once and on the last country (owner 2026-12-28)
+tests/renew_first_smoke.mjs
