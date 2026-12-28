@@ -208,7 +208,7 @@ export const KB = {
    "tools": [
     "Point"
    ],
-   "text": "Tap Point and choose At the map center , Tap the map to place it or At my position. Give it a name, a note and an icon (military symbol, shape or pin). Edits save as you type. Take photo or Add from library adds pictures. Each original is kept unchanged with its SHA-256 fingerprint, on this device only. Tap a point on the map for Measure from , Route from , Route to (adds it to the end of the route you are planning), Medical plan here , Check a photo here , Copy and Remove. Points and photos stay on this device unless you turn on Sync my devices, which sends points (not photos) locked with your sync code. Clearing this site's data in the browser removes them, so use Move to another device to keep a copy."
+   "text": "Tap Point and choose At the map center , Tap the map to place it or At my position. Give it a name, a note and an icon (military symbol, shape or pin). Edits save as you type. Take photo or Add from library adds pictures. Each original is kept unchanged with its SHA-256 fingerprint, on this device only. Tap a point on the map for Measure from , Route from , Route to (adds it to the end of the route you are planning), Medical plan here , Check a photo here , Copy and Remove. Drag the top of any map item's detail box to move it out of the way, and pull its corner or edges to resize it. A line keeps it joined to the item. Points and photos stay on this device unless you turn on Sync my devices, which sends points (not photos) locked with your sync code. Clearing this site's data in the browser removes them, so use Move to another device to keep a copy."
   },
   {
    "id": "g:watch:0",

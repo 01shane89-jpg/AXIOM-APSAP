@@ -8689,7 +8689,13 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
     if (pp._container) { pp._container.classList.remove("popdocked"); if (pp._container.parentNode === popDockEl) popDockEl.removeChild(pp._container); }
     popDockClear();
   });
-  window.OSAP_POPDOCK = { dockable: popDockable, el: popDockEl, ring: function () { return !!popDockRing; } };
+  /* the user drags or resizes a docked box out of the panel (assets/osap-popmove.js): the panel and its ring let go of it */
+  function popDockLeave(pp) {
+    if (!pp.__dock) return;
+    pp.__dock = false; pp._container.classList.remove("popdocked"); popDockEl.hidden = true;
+    if (popDockRing) { map.removeLayer(popDockRing); popDockRing = null; }
+  }
+  window.OSAP_POPDOCK = { dockable: popDockable, el: popDockEl, ring: function () { return !!popDockRing; }, leave: popDockLeave };
   if (!/[?&]watchscan=1(&|$)/.test(location.search)) map.on("popupopen", function (e) {
     var el = e.popup.getElement && e.popup.getElement(), body = el && el.querySelector(".leaflet-popup-content");
     if (!body || !body.textContent.trim()) return;
@@ -11657,6 +11663,8 @@ window.OSAP_COUNTRY_FILES = {"layers":{"ae":{"border":8,"safety":1,"transport":3
 <script>OSAP_LOCKED_TAG("assets/osap-radarsite.js")</script>
 <!-- the Details panel follows the feature in use (a feature fills its card; holds nothing itself) -->
 <script src="assets/osap-railfeat.js"></script>
+<!-- a map item's detail box can be dragged and resized, with a line to the item (owner 28 Dec 2026) -->
+<script src="assets/osap-popmove.js"></script>
 <!-- the Area card in the Details panel / phone sheet: the panel follows the Area tool (owner 18 Dec 2026) -->
 <script src="assets/osap-areafeat.js"></script>
 <!-- MASINT section in one place (top of Map overlays, MASINT button on the map): owner and named grants only, 404 for everyone else -->
