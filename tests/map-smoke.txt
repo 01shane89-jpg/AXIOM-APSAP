@@ -10,6 +10,8 @@ tests/lock_smoke.mjs
 tests/tier_smoke.mjs
 # one lock for every door: the long-press ring, Reports, the Route panel, Overlays and the folder tree ask the plan like the toolbar
 tests/tier_doors_smoke.mjs
+# Settings > Support says first whether an account can sign in, and a free plan warns that it does not change that
+tests/support_panel_smoke.mjs
 # previews open signed in for the owner only, carried from the live site (tools/preview_pass.mjs); everyone else still signs in
 tests/preview_pass_smoke.mjs
 # the paid path end to end: a Free account buys through checkout (Stripe stand-in), the webhook switches the plan on, paid data opens at once; leaving checkout or cancelling
@@ -413,6 +415,8 @@ tests/today_new_dedupe_smoke.mjs
 tests/today_alerts_smoke.mjs
 # Today on a country settles once drawn and a phone can still tap: it redrew itself every 60 ms (owner 2026-12-21: "No buttons work at all")
 tests/today_render_loop_smoke.mjs
+# Today is not drawn again under a finger: a press or a scroll while older reports arrive (phone test on main, 2026-12-28)
+tests/today_hold_smoke.mjs
 # Today gets newer data: its Refresh button, and by itself after 30 minutes away (QA note 2026-12-21: "Data is not refreshing")
 tests/today_refresh_smoke.mjs
 # a Today story opens as a full-page report; on World it lists the outlets behind the count (owner and QA note 2026-12-21)
