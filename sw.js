@@ -983,9 +983,9 @@ self.addEventListener("push", (e) => {
   const base = PUSH_BASES.find((b) => u.startsWith(b));
   u = base ? "./" + u.slice(base.length) : /^\.?\/?[?#]/.test(u) ? u : "./";
   const title = String(d.t || "OSAP alert").slice(0, 120);
-  const body = String(d.b || "").slice(0, 700);
-  e.waitUntil(Promise.all([keepAlert({ t: title, b: body, u, at: Date.now() }), self.registration.showNotification(title, { body, tag: d.g ? "osap-" + String(d.g).slice(0, 60) : undefined,
-    renotify: !!d.g, requireInteraction: !!d.f, icon: "assets/icons/icon-192.png", badge: "assets/icons/icon-192.png", data: { url: u } })]));
+  const body = String(d.b || "").slice(0, 700), at = Date.now();
+  e.waitUntil(Promise.all([keepAlert({ t: title, b: body, u, at }), self.registration.showNotification(title, { body, tag: d.g ? "osap-" + String(d.g).slice(0, 60) : undefined,
+    renotify: !!d.g, requireInteraction: !!d.f, icon: "assets/icons/icon-192.png", badge: "assets/icons/icon-192.png", data: { url: u, at } })]));
 });
 // What a push said is kept until OSAP opens, when My alerts takes it (index.html hitsDrain). Only where the page made the "osap-alerts"
 // cache: it does so once push is set up here, and locking saved work drops it (assets/osap-vault.js), so a locked device keeps nothing.
@@ -1007,13 +1007,33 @@ self.addEventListener("pushsubscriptionchange", (e) => {
   e.waitUntil(self.registration.showNotification("Open OSAP to keep your alerts coming", { body: "This device's sign-up for alerts changed. Opening OSAP renews it.",
     tag: "osap-renew", requireInteraction: true, icon: "assets/icons/icon-192.png", badge: "assets/icons/icon-192.png", data: { url: "./" } }).catch(() => {}));
 });
-// Watch notifications (shown by the page, or pushed above): a tap focuses an open OSAP window on the hit, or opens one.
+// Watch notifications (shown by the page, or pushed above): a tap opens the alert's story (or team ledger), and an alert with no
+// story of its own (a test, a morning brief, "3 more reports") opens My alerts on it: ?walert=<when it came>.
+// An iPhone does not reliably follow a notification's address: it can bring the app forward, or open it on its front page, and
+// drop the rest (WebKit bug 263687). So the tap is also told to an open window directly, which answers when it has it, and left in
+// the "osap-tap" cache for the page to find when it opens or comes forward (index.html tapPick). The address is the last resort.
+const TAP = "osap-tap";
 self.addEventListener("notificationclick", (e) => {
   e.notification.close();
-  const url = new URL((e.notification.data && e.notification.data.url) || "./", self.registration.scope).href;
-  e.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((cs) => {
+  const d = e.notification.data || {}, own = /[?&](wopen|ldopen)=/.test(d.url || "");
+  const u = own ? d.url : "./?walert=" + (+d.at || 0) + (/#.*$/.exec(d.url || "") || [""])[0];
+  const url = new URL(u, self.registration.scope).href, tap = { u, at: +d.at || 0, n: Date.now() };
+  e.waitUntil(Promise.all([keepTap(tap), self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(async (cs) => {
     const c = cs.find((x) => x.url.startsWith(self.registration.scope) && !/[?&]watchscan=1/.test(x.url));
-    if (c) return c.focus().then((w) => (w && w.navigate ? w.navigate(url) : null)).catch(() => self.clients.openWindow(url));
-    return self.clients.openWindow(url);
-  }));
+    if (!c) return self.clients.openWindow(url);
+    const w = (await c.focus().catch(() => null)) || c;
+    if (await tellTap(w, tap)) return null;
+    return Promise.resolve(w.navigate ? w.navigate(url) : Promise.reject(new Error("no navigate"))).catch(() => self.clients.openWindow(url));
+  })]).catch(() => {}));
 });
+// only where alerts are kept at all (see keepAlert): a locked device keeps nothing
+async function keepTap(tap) {
+  try { if (await caches.has(ALERTS)) await (await caches.open(TAP)).put(home("osap-tap"), new Response(JSON.stringify(tap), { headers: { "content-type": "application/json" } })); } catch (x) { /* blocked: the window is told, or the address opens it */ }
+}
+// true once the page says it took the tap; a page still loading, signed out or of an older release does not answer
+function tellTap(w, tap) {
+  return new Promise((done) => {
+    const ch = new MessageChannel(); ch.port1.onmessage = () => done(true); setTimeout(() => done(false), 1500);
+    try { w.postMessage({ osapTap: tap }, [ch.port2]); } catch (x) { done(false); }
+  });
+}
