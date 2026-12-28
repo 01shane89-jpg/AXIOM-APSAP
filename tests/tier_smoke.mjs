@@ -519,6 +519,8 @@ const auth = (p) => p.evaluate(() => localStorage.getItem("osap-auth"));
   const forIds = await p.evaluate(() => [...document.querySelectorAll('#tierdlg select[name="for"] option')].map((o) => o.textContent));
   ok(forIds.includes("free@test") && !forIds.some((t) => /boss/.test(t)) && !(await p.$('#tierdlg form[data-tr-form="mkcode"] input[name="for"]')), "owner: the code's account is picked from the existing accounts, not typed: " + forIds.join(", "));
   await p.selectOption('#tierdlg select[name="for"]', "free@test");
+  ok((await p.inputValue('#tierdlg select[name="kind"]')) === "tester", "owner: a new code is a beta tester's unless Full only is picked");
+  await p.selectOption('#tierdlg select[name="kind"]', "full");
   await p.fill('#tierdlg input[name="note"]', "Tester A"); await p.click('#tierdlg form[data-tr-form="mkcode"] button[type="submit"]'); await p.waitForTimeout(800);
   const code = await p.evaluate(() => { const c = document.querySelector("#tierdlg .trnewcode code"); return c && c.textContent; });
   ok(/^OSAP-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(code || "") && /Tester A/.test(await p.evaluate(() => document.getElementById("tierdlg").textContent)), "owner: makes a code, shown once, listed with its note: " + code);
@@ -554,6 +556,41 @@ const auth = (p) => p.evaluate(() => localStorage.getItem("osap-auth"));
   ok(freeRow === "Free", "owner turns the code off: the Users table shows the tester on Free without Refresh (" + freeRow + ")");
   ok((await t.p.evaluate(() => fetch("api/osap-codes", { headers: { authorization: "Bearer tok-free" } }).then((r) => r.status))) === 403, "only the owner can list codes");
   ok(errors.length === 0 && t.errors.length === 0, "beta codes: no page errors " + errors.concat(t.errors).join(" | "));
+  await t.ctx.close(); await ctx.close();
+}
+// 12b. a beta tester's own code (owner 2026-12-28): Full and the QA button, told when it runs out, gone after 7 days without a note
+{
+  const { ctx, p, errors } = await open("tok-boss");
+  await p.evaluate(() => window.OSAP_TIER.users()); await p.waitForTimeout(1200);
+  await p.selectOption('#tierdlg select[name="for"]', "free@test"); await p.click('#tierdlg form[data-tr-form="mkcode"] button[type="submit"]'); await p.waitForTimeout(800);
+  const code = await p.evaluate(() => (document.querySelector("#tierdlg .trnewcode code") || {}).textContent);
+  ok(/^BETA-/.test(code || ""), "tester: the owner's code starts BETA-: " + code);
+  const t = await open("tok-free");
+  ok(!(await t.p.$("#osap-qa-fab")), "tester: no QA button before the code");
+  await t.p.evaluate(() => window.OSAP_TIER.open()); await t.p.waitForTimeout(300);
+  await t.p.fill('#tierdlg input[name="code"]', code);
+  await Promise.all([t.p.waitForEvent("load", { timeout: 15000 }).catch(() => null), t.p.click('#tierdlg form[data-tr-form="code"] button[type="submit"]')]);
+  await t.p.waitForSelector("#osap-qa-fab", { timeout: 15000 }).catch(() => {});
+  ok((await t.p.textContent("#osap-qa-fab").catch(() => null)) === "QA" && (await state(t.p)).tier === "full", "tester: Full and the QA button after the code");
+  meta[uid(1)].osap_beta.at = new Date(Date.now() - 5.5 * 864e5).toISOString();
+  await t.p.reload(); await t.p.waitForSelector("#osap-qa-fab", { timeout: 15000 }).catch(() => {});
+  ok((await t.p.textContent("#osap-qa-fab").catch(() => null)) === "QA 2d", "tester: the button counts down through the last two days");
+  await t.p.evaluate(() => window.OSAP_TIER.qaNote()); await t.p.waitForSelector('#tierdlg form[data-tr-form="qanote"]', { timeout: 15000 }).catch(() => {});
+  ok(/Send one by/.test((await wall(t.p)).text), "tester: the note form says by when");
+  if (process.env.SHOT_DIR) await t.p.screenshot({ path: process.env.SHOT_DIR + "/tier-tester-note.png" });
+  await t.p.fill('#tierdlg textarea[name="text"]', "checked the map, it works"); await t.p.click('#tierdlg form[data-tr-form="qanote"] button[type="submit"]');
+  await t.p.waitForFunction(() => (document.getElementById("osap-qa-fab") || {}).textContent === "QA" && document.getElementById("osap-qa-toast"), null, { timeout: 8000 }).catch(() => {});
+  ok((await t.p.textContent("#osap-qa-fab")) === "QA" && !!meta[uid(1)].osap_beta.qaAt, "tester: a note starts the 7 days again");
+  await p.evaluate(() => window.OSAP_TIER.users()); await p.waitForTimeout(1500);
+  if (process.env.SHOT_DIR) { await p.evaluate(() => document.querySelector('#tierdlg form[data-tr-form="mkcode"]').scrollIntoView()); await p.screenshot({ path: process.env.SHOT_DIR + "/tier-tester-owner.png" }); }
+  meta[uid(1)].osap_beta.qaAt = new Date(Date.now() - 7.1 * 864e5).toISOString();
+  await t.p.reload(); await t.p.waitForTimeout(5000);
+  await t.p.evaluate(() => window.OSAP_TIER.open()); await t.p.waitForTimeout(400);
+  ok(!(await t.p.$("#osap-qa-fab")) && (await state(t.p)).tier === "free" && /code ended on/.test((await wall(t.p)).text) && !!(await t.p.$('#tierdlg input[name="code"]')), "tester: 7 days without a note, back on Free, told why, and can type a new code");
+  if (process.env.SHOT_DIR) await t.p.screenshot({ path: process.env.SHOT_DIR + "/tier-tester-ended.png" });
+  ok(errors.length === 0 && t.errors.length === 0, "tester: no page errors " + errors.concat(t.errors).join(" | "));
+  delete meta[uid(1)].osap_beta;
+  qaStore.m.clear(); // the QA steps below count their own notes
   await t.ctx.close(); await ctx.close();
 }
 // 13. Settings stays on the screen and scrolls down to Plan and sign-in and Users: a short phone screen (iPhone Safari with its
