@@ -1,0 +1,66 @@
+// Headless check that Today is never drawn again under a finger (28 Dec 2026: "see on map" failed on main because the story it was
+// tapping was replaced as older reports finished loading). Here the older reports (data/history/th.js) are held back until a story
+// is pressed: the button must stay put, the release must open that story's report, and the new list must come in afterwards. Then
+// the same while Today is being scrolled. A change the person makes (the sort) is drawn at once. External hosts are blocked.
+// Run from the repo root: node tests/today_hold_smoke.mjs   (needs playwright)
+import { createServer } from "node:http";
+import { readFile } from "node:fs/promises";
+import { extname, join, normalize } from "node:path";
+import { chromium } from "playwright";
+const TYPES = { ".html": "text/html", ".js": "text/javascript", ".json": "application/json", ".png": "image/png", ".svg": "image/svg+xml" };
+const root = process.cwd();
+const server = createServer(async (req, res) => {
+  const path = normalize(decodeURIComponent(new URL(req.url, "http://x").pathname)).replace(/^([/\\])+/, "") || "index.html";
+  try { const body = await readFile(join(root, path)); res.writeHead(200, { "Content-Type": TYPES[extname(path)] || "application/octet-stream" }); res.end(body); }
+  catch { res.writeHead(404); res.end(); }
+}).listen(0, "127.0.0.1");
+await new Promise((r) => server.once("listening", r));
+const base = `http://127.0.0.1:${server.address().port}/`;
+const browser = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {});
+let fails = 0;
+function ok(c, m) { console.log((c ? "PASS " : "FAIL ") + m); if (!c) fails++; }
+
+async function open() {
+  const ctx = await browser.newContext({ serviceWorkers: "block", viewport: { width: 390, height: 844 } });
+  await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.abort());
+  let let_in; const gate = new Promise((r) => { let_in = r; });
+  await ctx.route(/\/data\/history\/th\.js/, async (r) => { await gate; await r.continue().catch(() => {}); });
+  await ctx.addInitScript(() => { try { sessionStorage.setItem("osap-today", "1"); } catch (e) {} });
+  const p = await ctx.newPage(), errors = []; p.on("pageerror", (e) => errors.push(e.message));
+  await p.goto(base + "#th/timeline", { waitUntil: "domcontentloaded" });
+  await p.waitForFunction(() => document.querySelectorAll("#today .tdnews .tdsth").length >= 3, null, { timeout: 90000 });
+  await p.waitForTimeout(5000);   // the other late files are in and drawn
+  const n0 = await p.evaluate(() => { const b = document.querySelector("#td-body"); window.__b = b.firstElementChild; return window.TSAP.records.length; });
+  return { ctx, p, errors, let_in, n0 };
+}
+const same = (p) => p.evaluate(() => window.__b.isConnected);
+const more = (p, n0) => p.waitForFunction((n) => window.TSAP.records.length > n, n0, { timeout: 30000 });
+const redrawn = (p) => p.waitForFunction(() => !window.__b.isConnected, null, { timeout: 15000 }).then(() => true, () => false);
+
+{ /* pressed */
+  const { ctx, p, errors, let_in, n0 } = await open();
+  const at = await p.evaluate(() => { const b = document.querySelector("#today .tdnews .tdsth"); b.scrollIntoView({ block: "center" }); const r = b.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2, t: b.textContent.trim() }; });
+  await p.waitForTimeout(1500);
+  await p.mouse.move(at.x, at.y); await p.mouse.down(); let_in(); await more(p, n0); await p.waitForTimeout(3500);   // past the 2 s look for new reports
+  ok(await same(p), "older reports arrive while a story is pressed: Today is not drawn again under the finger");
+  await p.mouse.up(); await p.waitForTimeout(1200);
+  const pg = await p.evaluate(() => { const e = document.getElementById("td-page"); return e && !e.hidden ? e.textContent : ""; });
+  ok(pg.includes(at.t.replace(/…$/, "").slice(0, 40)), "letting go opens that story's report (" + at.t.slice(0, 50) + ")");
+  ok(await redrawn(p), "and the older reports are then drawn in");
+  ok(!errors.length, "pressed: no page errors " + errors.slice(0, 2).join(" | "));
+  await ctx.close();
+}
+{ /* scrolled */
+  const { ctx, p, errors, let_in, n0 } = await open();
+  await p.mouse.move(195, 500); let_in(); let kept = true, came = 0;
+  for (let i = 0; i < 100 && (!came || Date.now() - came < 3500); i++) { await p.mouse.wheel(0, i % 10 < 5 ? 60 : -60); await p.waitForTimeout(120); if (!came && (await p.evaluate((n) => window.TSAP.records.length > n, n0))) came = Date.now(); kept = kept && (await same(p)); }
+  ok(came && kept, "older reports arrive while Today is scrolled: nothing moves until the scrolling stops");
+  ok(await redrawn(p), "and they are drawn in once it has stopped");
+  await p.mouse.wheel(0, 60); await p.waitForTimeout(100);
+  const s = await p.evaluate(() => { const q = document.querySelector("#today [data-tdsort]"); if (!q) return null; const b = document.querySelector("#td-body").firstElementChild; q.selectedIndex = (q.selectedIndex + 1) % q.options.length; q.dispatchEvent(new Event("change", { bubbles: true })); return !b.isConnected; });
+  ok(s, "a new sort order, picked right after a scroll, is drawn at once");
+  ok(!errors.length, "scrolled: no page errors " + errors.slice(0, 2).join(" | "));
+  await ctx.close();
+}
+await browser.close(); server.close();
+console.log(fails ? fails + " FAILED" : "all passed"); process.exit(fails ? 1 : 0);
