@@ -34,6 +34,7 @@ import { FastNews, fastFeeds, wideFeeds, layNews, linksIn, partFile } from "./fl
 import { storyLink } from "./news_dedupe.mjs";
 import { loadRelevance } from "./topics_lib.mjs";
 import { loadGazetteer } from "./gazetteer.mjs";
+import { CLIENT } from "./client_name.mjs";
 
 const env = process.env, S = (k, d) => Math.max(5, +(env[k] || d)) * 1000;
 const END = Date.now() + Math.max(1, +(env.FLASH_LOOP_MIN || 320)) * 60e3;
@@ -60,7 +61,7 @@ const qLag = [], pubLag = [];
 const FDSN = "https://earthquake.usgs.gov/fdsnws/event/1/query?format=geojson&minmagnitude=2.5&orderby=time&limit=400&starttime=";
 let via = "";
 async function getQuakes() {
-  const h = { "user-agent": "AXIOM-OSAP flash loop" };
+  const h = { "user-agent": CLIENT };
   try {
     const r = await fetch(FDSN + new Date(Date.now() - 65 * 60e3).toISOString().slice(0, 19), { headers: h, signal: AbortSignal.timeout(15000) });
     if (!r.ok) throw new Error("HTTP " + r.status);

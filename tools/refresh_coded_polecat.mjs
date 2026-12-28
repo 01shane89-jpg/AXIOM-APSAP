@@ -19,10 +19,10 @@ import { createHash } from "node:crypto";
 import CODE from "../assets/osap-cf-code.js";
 import { ccOf } from "./refresh_coded_protests.mjs";
 import { ccFromA3 } from "./geo_cc.mjs";
+import { clientFor } from "./client_name.mjs";
 
 const OUT = "data/live/conflicts/history/pc", FORCE = process.env.FORCE === "1", FIRST = "2021-01-01";
 const DOI = "doi:10.7910/DVN/AJGVIT", API = "https://dataverse.harvard.edu/api/datasets/:persistentId/?persistentId=" + DOI;
-const UA = "Mozilla/5.0 (AXIOM-OSAP coded event history; +https://axiom-osap.netlify.app/)";
 const sha = (s) => createHash("sha256").update(s).digest("hex");
 const js = (name, o) => name + "=" + JSON.stringify(o).replace(/<\//g, "<\\/") + ";\n";
 function put(f, txt) { try { if (fs.readFileSync(f, "utf8") === txt) return false; } catch (e) {} fs.writeFileSync(f, txt); return true; }
@@ -78,7 +78,7 @@ if (process.argv[1] && process.argv[1].endsWith("refresh_coded_polecat.mjs")) {
   let files = [];
   if (process.env.PC_FILES) files = process.env.PC_FILES.split(",").map((p) => ({ name: p.split("/").pop(), local: p, size: fs.statSync(p).size, id: p }));
   else {
-    const j = await (await fetch(API, { headers: { "user-agent": UA } })).json();
+    const j = await (await fetch(API, { headers: { "user-agent": clientFor(API) } })).json();
     const v = j.data.latestVersion;
     files = v.files.map((f) => ({ name: f.dataFile.filename, id: f.dataFile.id, size: f.dataFile.filesize, md5: f.dataFile.md5 || "" }))
       .filter((f) => /ngecEvents\.DV\.(\d{4})\.txt$/.test(f.name) && +f.name.match(/(\d{4})\.txt$/)[1] >= 2021);
@@ -93,7 +93,7 @@ if (process.argv[1] && process.argv[1].endsWith("refresh_coded_polecat.mjs")) {
   const recs = [], skipped = {}, noCountry = {}, perFile = {};
   for (const f of files) {
     const stream = f.local ? fs.createReadStream(f.local) : Readable.fromWeb((await (async () => {
-      const r = await fetch("https://dataverse.harvard.edu/api/access/datafile/" + f.id, { redirect: "follow", headers: { "user-agent": UA } });
+      const r = await fetch("https://dataverse.harvard.edu/api/access/datafile/" + f.id, { redirect: "follow", headers: { "user-agent": clientFor("https://dataverse.harvard.edu/api/access/datafile/" + f.id) } });
       if (!r.ok) throw new Error(f.name + ": HTTP " + r.status); return r; })()).body);
     let h = null, n = 0, kept = 0;
     for await (const line of lines(stream)) {

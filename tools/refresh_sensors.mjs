@@ -21,6 +21,7 @@ import * as seis from "./seismic_lib.mjs";
 import * as pic from "./picture_lib.mjs";
 import { usable } from "./nc_strip.mjs";
 import { readPaid, unreadable, paidPath } from "./tier_read.mjs";
+import { clientFor } from "./client_name.mjs";
 
 const DIR = "data/live/conflicts", OUT = DIR + "/sensors.js", STATE = DIR + "/sensors-state.json", SCHEMA = "osap-cf-sensors/1";
 const BASE = "https://firms.modaps.eosdis.nasa.gov/data/active_fire/";
@@ -48,7 +49,7 @@ if (due) {
   const cold = !Object.keys(hist).length;
   for (const f of FILES) {
     try {
-      const r = await fetch(cold ? f.url.replace("_24h.csv", "_7d.csv") : f.url, { headers: { "user-agent": "AXIOM-OSAP/1.0 (situational awareness; sensor check)" }, signal: AbortSignal.timeout(120000) });
+      const r = await fetch(cold ? f.url.replace("_24h.csv", "_7d.csv") : f.url, { headers: { "user-agent": clientFor(cold ? f.url.replace("_24h.csv", "_7d.csv") : f.url) }, signal: AbortSignal.timeout(120000) });
       if (!r.ok) throw new Error("HTTP " + r.status);
       const rows = parseFirms(await r.text(), f.sat);
       // the history learns from every detection near a report, whatever its age in the file, so standing heat is known
@@ -89,7 +90,7 @@ if (sDue && elig.length) {
   ];
   for (const s of SEIS) {
     try {
-      const r = await fetch(s.url, { headers: { "user-agent": "AXIOM-OSAP/1.0 (situational awareness; seismic check)" }, signal: AbortSignal.timeout(90000) });
+      const r = await fetch(s.url, { headers: { "user-agent": clientFor(s.url) }, signal: AbortSignal.timeout(90000) });
       if (!r.ok) throw new Error("HTTP " + r.status);
       const rows = s.parse(await r.json()); got.push(rows);
       sSrc.push({ net: s.net, ok: true, rows: rows.length, lic: s.lic });
@@ -123,7 +124,7 @@ const picSrc = [], psrc = { gnss: {} };
 psrc.ioda = readJs("data/live/outages.js"); picSrc.push({ id: "ioda", ok: !!(psrc.ioda && psrc.ioda.items), asof: psrc.ioda && psrc.ioda.asof || "" });
 for (const s of usable([{ id: "rad", url: LIVE + "live-rad/rad.json", nc: false }])) {
   try {
-    const r = await fetch(s.url, { headers: { "user-agent": "AXIOM-OSAP/1.0 (situational awareness; sensor picture)" }, signal: AbortSignal.timeout(30000) });
+    const r = await fetch(s.url, { headers: { "user-agent": clientFor(s.url) }, signal: AbortSignal.timeout(30000) });
     if (!r.ok) throw new Error("HTTP " + r.status);
     psrc[s.id] = await r.json(); picSrc.push({ id: s.id, ok: true, built: String(psrc[s.id].built || "").slice(0, 16), nc: s.nc });
   } catch (e) { picSrc.push({ id: s.id, ok: false, error: String(e.message || e).slice(0, 120), nc: s.nc }); }

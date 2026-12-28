@@ -2,7 +2,7 @@
 # Test only: asks the public US federal bridge inventory (FHWA National Bridge Inventory, published by USDOT/BTS as NTAD) for
 # its schema and a few bridges near Seattle, and prints the CORS header a browser would see. Writes nothing.
 set -u
-UA="AXIOM-OSAP-probe/1.0"
+UA="$(sed -n 's/^export const CLIENT = "\(.*\)";/\1/p' "$(dirname "$0")/client_name.mjs")"   # the plain name every job sends
 BB='{"xmin":-122.36,"ymin":47.58,"xmax":-122.30,"ymax":47.62,"spatialReference":{"wkid":4326}}'
 for base in \
   "https://services.arcgis.com/xOi1kZaI0eWDREZv/arcgis/rest/services/NTAD_National_Bridge_Inventory/FeatureServer/0" \

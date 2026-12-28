@@ -13,6 +13,7 @@
 //   OSM_SOURCES_DRY=1 node tools/...            check and print only
 import fs from "node:fs";
 import { pathToFileURL } from "node:url";
+import { clientFor } from "./client_name.mjs";
 
 export const POSTPASS = "https://postpass.geofabrik.de/api/interpreter";
 export const OVERPASS = ["https://overpass-api.de/api/interpreter", "https://maps.mail.ru/osm/tools/overpass/api/interpreter", "https://overpass.private.coffee/api/interpreter", "https://overpass.kumi.systems/api/interpreter"];
@@ -51,7 +52,7 @@ async function ask(url, kind, body) {
   const t0 = Date.now(), ac = new AbortController(), t = setTimeout(() => ac.abort(), MS);
   const row = { source: kind === "postpass" ? "Postpass (Geofabrik)" : host(url), url };
   try {
-    const r = await fetch(url, { method: "POST", body: "data=" + encodeURIComponent(body), headers: { "Content-Type": "application/x-www-form-urlencoded", "user-agent": "osap-health (+https://axiom-osap.netlify.app)" }, signal: ac.signal });
+    const r = await fetch(url, { method: "POST", body: "data=" + encodeURIComponent(body), headers: { "Content-Type": "application/x-www-form-urlencoded", "user-agent": clientFor(url) }, signal: ac.signal });
     Object.assign(row, judge(kind, r.status, await r.text()));
   } catch (e) {
     Object.assign(row, { ok: false, why: e.name === "AbortError" ? "no answer in " + MS / 1000 + " s" : "network error" });

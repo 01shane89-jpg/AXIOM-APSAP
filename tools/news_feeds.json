@@ -1201,7 +1201,7 @@
     {"cc":"pw","outlet":"Palau (Bing search)","url":"https://www.bing.com/news/search?q=Palau%20Koror&format=rss","lang":"en","search":true,"nc":true},
     {"cc":"de","outlet":"Deutschlandfunk","url":"https://www.deutschlandfunk.de/nachrichten-100.rss","lang":"de"},
     {"cc":"de","outlet":"ZDF heute","url":"https://www.zdf.de/rss/zdf/nachrichten","lang":"de"},
-    {"cc":"de","outlet":"FAZ Politik","url":"https://www.faz.net/rss/aktuell/politik/","lang":"de","plainUa":true},
+    {"cc":"de","outlet":"FAZ Politik","url":"https://www.faz.net/rss/aktuell/politik/","lang":"de"},
     {"cc":"fr","outlet":"France Info","url":"https://www.francetvinfo.fr/titres.rss","lang":"fr"},
     {"cc":"fr","outlet":"Le Figaro","url":"https://www.lefigaro.fr/rss/figaro_actualites.xml","lang":"fr"},
     {"cc":"fr","outlet":"Libération","url":"https://www.liberation.fr/arc/outboundfeeds/rss-all/?outputType=xml","lang":"fr"},

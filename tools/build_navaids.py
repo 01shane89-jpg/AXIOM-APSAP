@@ -5,6 +5,7 @@
 # source worth naming, not an identification. Public aeronautical data; not locked (it says nothing OSAP measured).
 #   python3 tools/build_navaids.py            -> data/radars/navaids-dme.json
 import csv, io, json, os, sys, time, urllib.request
+from client_name import CLIENT
 URL = "https://davidmegginson.github.io/ourairports-data/navaids.csv"
 KEEP = {"DME", "TACAN", "VORTAC", "VOR-DME", "NDB-DME"}
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data", "radars", "navaids-dme.json")
@@ -18,7 +19,7 @@ def reply_mhz(ch):
     if ch[-1] == "X": return 961 + n if n <= 63 else 1087 + n
     return 1087 + n if n <= 63 else 961 + n
 def main():
-    raw = urllib.request.urlopen(urllib.request.Request(URL, headers={"user-agent": "AXIOM-OSAP/1.0 (navaid reference list)"}), timeout=60).read().decode("utf-8")
+    raw = urllib.request.urlopen(urllib.request.Request(URL, headers={"user-agent": CLIENT}), timeout=60).read().decode("utf-8")
     rows = []
     for r in csv.DictReader(io.StringIO(raw)):
         if r["type"] not in KEEP: continue

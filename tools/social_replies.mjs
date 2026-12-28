@@ -13,6 +13,7 @@
 // (tools/hidden-areas.json) are left out. A post that cannot be read this run keeps its analysis from the last run.
 import fs from "node:fs";
 import path from "node:path";
+import { clientFor } from "./client_name.mjs";
 
 export const PER_AREA = 25, MIN_REPLIES = 3, MAX_TERMS = 8;
 const API = "https://public.api.bsky.app/xrpc/", TIMEOUT = 15000, BUDGET = +(process.env.REPLIES_BUDGET_MS || 3 * 6e4);
@@ -138,7 +139,7 @@ export const tgCount = (html) => (String(html || "").match(/js-widget_message_wr
 async function getUrl(url, json) {
   const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), TIMEOUT);
   try {
-    const r = await fetch(url, { signal: ctl.signal, headers: { "user-agent": "AXIOM-OSAP/1.0 (situational awareness; reply aggregates)", accept: json ? "application/json" : "text/html" } });
+    const r = await fetch(url, { signal: ctl.signal, headers: { "user-agent": clientFor(url), accept: json ? "application/json" : "text/html" } });
     if (!r.ok) throw new Error("HTTP " + r.status);
     return json ? await r.json() : await r.text();
   } finally { clearTimeout(t); }
@@ -159,7 +160,7 @@ async function readOther(i) {
 async function req(name, q) {
   const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), TIMEOUT);
   try {
-    const r = await fetch(API + name + "?" + new URLSearchParams(q), { signal: ctl.signal, headers: { "user-agent": "AXIOM-OSAP/1.0 (situational awareness; reply aggregates)" } });
+    const r = await fetch(API + name + "?" + new URLSearchParams(q), { signal: ctl.signal, headers: { "user-agent": clientFor(API + name + "?" + new URLSearchParams(q)) } });
     if (!r.ok) throw new Error("HTTP " + r.status);
     return await r.json();
   } finally { clearTimeout(t); }

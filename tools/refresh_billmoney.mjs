@@ -8,8 +8,8 @@ import os from "node:os";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
 import { readCommittees, addGifts, readMembers, memberRecords, cycleOf, TOP_N } from "./billmoney_lib.mjs";
+import { clientFor } from "./client_name.mjs";
 
-const UA = "AXIOM-OSAP/1.0 (open-source situational awareness; +https://osap.axiom-intelligence-systems.com/)";
 const EVERY_H = 20, FEC = "https://www.fec.gov/files/bulk-downloads/";
 const MEMBERS = "https://unitedstates.github.io/congress-legislators/legislators-current.json";
 const OUT = "data/live/congress/money.json", now = new Date(), cycle = cycleOf(now), yy = String(cycle).slice(2);
@@ -18,7 +18,7 @@ const stamp = now.toISOString().slice(0, 16).replace("T", " ") + "Z";
 async function get(url, as, timeout = 180000) {
   const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), timeout);
   try {
-    const r = await fetch(url, { headers: { "user-agent": UA }, signal: ctl.signal });
+    const r = await fetch(url, { headers: { "user-agent": clientFor(url) }, signal: ctl.signal });
     if (!r.ok) throw new Error("HTTP " + r.status + " " + url);
     return as === "json" ? await r.json() : Buffer.from(await r.arrayBuffer());
   } finally { clearTimeout(t); }

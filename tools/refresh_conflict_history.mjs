@@ -24,6 +24,7 @@ import { createHash } from "node:crypto";
 import { sha256 } from "./conflict_lib.mjs";
 import { COUNTRIES as CCLIST, ccsAt, ccsInText, outlineOf } from "./geo_cc.mjs";
 import CODE from "../assets/osap-cf-code.js";
+import { clientFor } from "./client_name.mjs";
 // the datasets' licence tags (assets/osap-cf-code.js DATASETS), written into every index so a non-commercial one can be stripped
 const LIC = (k) => { const d = CODE.DATASETS[k]; return { id: d.id, name: d.name, licence: d.licence, licence_url: d.licence_url, nc: d.nc, url: d.url, cite: d.cite }; };
 
@@ -38,7 +39,6 @@ const CDIR = HOUT + "/cc", CC_KEY = "cc-v1";
 // UCDP country names the page's own names and aliases do not catch
 const GED_NAMES = { "Bosnia-Herzegovina": "ba" };
 const stamp = new Date().toISOString().slice(0, 16).replace("T", " ") + "Z";
-const UA = "Mozilla/5.0 (AXIOM-OSAP conflict history refresh; +https://osap.axiom-intelligence-systems.com/)";
 const CHUNK_BYTES = 450000, GRID = 0.5, FIRST_UCDP = "1989-01-01";
 const readJs = (f) => { try { const t = fs.readFileSync(f, "utf8"), i = t.indexOf("={"); return JSON.parse(t.slice(i + 1).trim().replace(/;\s*$/, "")); } catch (e) { return null; } };
 const js = (name, o) => name + "=" + JSON.stringify(o).replace(/<\//g, "<\\/") + ";\n";
@@ -49,7 +49,7 @@ function out(k, v) { if (process.env.GITHUB_OUTPUT) fs.appendFileSync(process.en
 async function get(url, asBuf, ms = 30000) {
   const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), ms);
   try {
-    const r = await fetch(url, { signal: ctl.signal, redirect: "follow", headers: { "user-agent": UA } });
+    const r = await fetch(url, { signal: ctl.signal, redirect: "follow", headers: { "user-agent": clientFor(url) } });
     if (!r.ok) throw new Error("HTTP " + r.status);
     return asBuf ? Buffer.from(await r.arrayBuffer()) : await r.text();
   } finally { clearTimeout(t); }
@@ -82,7 +82,7 @@ async function findRelease() {
   for (const n of names) {
     const url = "https://ucdp.uu.se/downloads/ged/" + n;
     try {
-      const r = await fetch(url, { method: "HEAD", redirect: "follow", headers: { "user-agent": UA } });
+      const r = await fetch(url, { method: "HEAD", redirect: "follow", headers: { "user-agent": clientFor(url) } });
       if (r.ok) { const m = n.match(/ged(\d{2})(\d)/); return { name: n, url, version: m[1] + "." + m[2], etag: r.headers.get("etag") || "", size: +r.headers.get("content-length") || 0 }; }
     } catch (e) {}
   }

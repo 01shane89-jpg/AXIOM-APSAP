@@ -4,10 +4,10 @@
 // keeps the relevant ones and writes each as a sourced record by hand (layer, kind, place, figures, fingerprint).
 import fs from "node:fs";
 import { parseFeed } from "./feedparse.mjs";
+import { clientFor } from "./client_name.mjs";
 
 const OUT = "probe-out/leads";
 fs.mkdirSync(OUT, { recursive: true });
-const UA = "Mozilla/5.0 (compatible; AXIOM-OSAP research probe; +https://osap.axiom-intelligence-systems.com/)";
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 global.window = {};
 await import("../data/basemap/world-countries.js");
@@ -27,7 +27,7 @@ const Q = {
   health: "outbreak OR measles OR health alert OR cholera",
 };
 async function get(url) {
-  const r = await fetch(url, { headers: { "user-agent": UA }, signal: AbortSignal.timeout(30000) });
+  const r = await fetch(url, { headers: { "user-agent": clientFor(url) }, signal: AbortSignal.timeout(30000) });
   if (!r.ok) throw new Error("HTTP " + r.status);
   return r.text();
 }

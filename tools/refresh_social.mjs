@@ -14,6 +14,7 @@ import { stripOutletText, postOnly } from "./outlet_text.mjs";
 import { splitByCountry, newsCodes } from "./split_country.mjs";
 import { splitView, mastodonPosts } from "./social_lib.mjs";
 import { ccsInText } from "./geo_cc.mjs";
+import { clientFor } from "./client_name.mjs";
 
 const TIMEOUT = 15000, PER_AREA = 40, SINCE = Date.now() - 7 * 864e5;
 /* Speed (2026-09-27): accounts are read several at a time, each request is time-boxed, and no new YouTube channel is
@@ -75,7 +76,7 @@ function push(cc, text, it) {
 async function req(url, opt = {}) {
   const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), TIMEOUT);
   try {
-    const r = await fetch(url, { ...opt, signal: ctl.signal, headers: { "user-agent": "AXIOM-ASAP/1.0 (situational awareness; hourly)", ...(opt.headers || {}) } });
+    const r = await fetch(url, { ...opt, signal: ctl.signal, headers: { "user-agent": clientFor(url), ...(opt.headers || {}) } });
     if (!r.ok) throw new Error("HTTP " + r.status);
     return await r.json();
   } finally { clearTimeout(t); }
@@ -138,7 +139,7 @@ if ((cfg.telegram || []).length) {
       const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), TIMEOUT);
       let html;
       try {
-        const r = await fetch("https://t.me/s/" + encodeURIComponent(ch.channel), { signal: ctl.signal, headers: { "user-agent": "Mozilla/5.0 (AXIOM-ASAP hourly)" } });
+        const r = await fetch("https://t.me/s/" + encodeURIComponent(ch.channel), { signal: ctl.signal, headers: { "user-agent": clientFor("https://t.me/s/" + encodeURIComponent(ch.channel)) } });
         if (!r.ok) throw new Error("HTTP " + r.status);
         html = (await r.text()).slice(0, 3e6);
       } finally { clearTimeout(t); }
@@ -184,7 +185,7 @@ if ((cfg.mastodon || []).length) {
 async function text(url) {
   const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), TIMEOUT);
   try {
-    const r = await fetch(url, { signal: ctl.signal, headers: { "user-agent": "Mozilla/5.0 (AXIOM-OSAP; 15-minute refresh)", "accept-language": "en" } });
+    const r = await fetch(url, { signal: ctl.signal, headers: { "user-agent": clientFor(url), "accept-language": "en" } });
     if (!r.ok) throw new Error("HTTP " + r.status);
     return (await r.text()).slice(0, 4e6);
   } finally { clearTimeout(t); }

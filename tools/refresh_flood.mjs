@@ -6,6 +6,7 @@
 // Exit codes: 0 = snapshot updated or unchanged, 1 = feed failed (the old snapshot is left untouched).
 import fs from "node:fs";
 import { buildWarnings, archiveOf } from "./flood_warnings.mjs";
+import { clientFor } from "./client_name.mjs";
 
 const TW = "https://api-v3.thaiwater.net/api/v1/thaiwater30/public/";
 const FILE = "data/thailand/flood-live-snapshot.js";
@@ -14,7 +15,7 @@ const TIMEOUT = 30000;
 async function getJSON(path) {
   const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), TIMEOUT);
   try {
-    const r = await fetch(TW + path, { signal: ctl.signal, headers: { "user-agent": "AXIOM-ASAP flood refresh" } });
+    const r = await fetch(TW + path, { signal: ctl.signal, headers: { "user-agent": clientFor(TW + path) } });
     if (!r.ok) throw new Error(path + " HTTP " + r.status);
     return await r.json();
   } finally { clearTimeout(t); }
