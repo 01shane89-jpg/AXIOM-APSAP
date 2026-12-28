@@ -74,12 +74,29 @@ function numDate(t) {
 /** The day in an article's own address ("/2026/12/19/19627.html"), or "". It is the outlet's date for that article; a day printed
  *  near the link on a list page can belong to the item beside it. */
 export const linkDay = (link) => { const m = /\/(20\d\d)\/(\d\d)\/(\d\d)\//.exec(String(link || "")); return m && +m[2] >= 1 && +m[2] <= 12 && +m[3] >= 1 && +m[3] <= 31 ? m[1] + "-" + m[2] + "-" + m[3] : ""; };
-export function parseList(html, base, match) {
-  const re = new RegExp(match, "i"), byHref = new Map(), hits = [];
+// A site can start to write its links another way with nothing else changed: "/news/1/x" for "https://site/news/1/x", or the other
+// way round (Al Ittihad did both in Nov and Dec 2026, and read as empty each time). So when no link matches as the page writes it, the
+// same pattern is tried on each link's full, decoded address and, for a link to the site itself, on its path. `landed` is the address
+// the page was served from after any redirect. A page whose links match as written is read exactly as before.
+export function parseList(html, base, match, landed) {
+  const written = listItems(html, base, new RegExp(match, "i"), null);
+  return written.length ? written : listItems(html, landed || base, new RegExp(match, "i"), siteOf(landed || base));
+}
+const siteOf = (u) => { try { return new URL(u).hostname.replace(/^www\./, ""); } catch (e) { return ""; } };
+const plainAddr = (s) => { try { return decodeURI(s); } catch (e) { return s; } };
+function addressMatches(re, link, site) {
+  const u = new URL(link);
+  if (!/^https?:$/.test(u.protocol)) return false;
+  return re.test(plainAddr(link)) || (siteOf(link) === site && re.test(plainAddr(u.pathname + u.search)));
+}
+// site: null matches links as the page writes them; a host name matches them by address
+function listItems(html, base, re, site) {
+  const byHref = new Map(), hits = [];
   for (const m of String(html).matchAll(/<a\b([^>]*)>([\s\S]{0,1500}?)<\/a>/gi)) {
     const href = (m[1].match(/\bhref=["']([^"'#]+)["']/i) || [])[1];
-    if (!href || !re.test(href)) continue;
+    if (!href || (site === null && !re.test(href))) continue;
     let link; try { link = new URL(href.replace(/&amp;/g, "&"), base).href; } catch (e) { continue; }
+    if (site !== null && !addressMatches(re, link, site)) continue;
     // a heading inside the link is the headline itself (the rest of the link may be a view count or a teaser)
     const head = decode((m[2].match(/<h\d\b[^>]*>([\s\S]*?)<\/h\d>/i) || [])[1] || "");
     const title = decode((m[1].match(/\btitle=["']([^"']+)["']/i) || [])[1] || ""), text = head || decode(m[2]);
