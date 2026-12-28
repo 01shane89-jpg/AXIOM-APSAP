@@ -30,5 +30,21 @@ ok $pushed "the push goes through after a fetch moved origin/main (moved: $moved
 run 'git fetch -q --depth=1 --refmap= origin main' 3
 [ "$moved" = no ]; ok $? "fetch with --refmap= leaves origin/main where the checkout put it"
 [ "$code" = v3 ] && [ "$data" = d3 ]; ok $? "and the push keeps main's code (code $code, data $data)"
+# 28 Dec 2026: a full run that built its news at 13:14Z pushed at 13:41Z, two minutes after the news lane's build of 13:35Z, and its
+# older news went back over the newer. Newer news files stay (tools/keep_newer.mjs); everything else in the run's commit goes in.
+news() { mkdir -p data/live/stories data/live/news-index; for f in breaking stories news-index stories/cu; do echo "window.X={\"asof\":\"2026-12-28 $1Z\",\"v\":\"$2\"};" > data/live/$f.js; done; echo "$2" > data/live/news-index/2026-12-28.js; }
+race() {  # $1 = when the lane built its news, $2 = when the full run did; the lane pushes first
+  cd "$t/seed" && g pull -q origin main 2>/dev/null; news 12:00 start; echo s0 > social.txt; g add . && g commit -qm start --allow-empty && g push -q origin HEAD:main
+  rm -rf "$t/run" && g clone -q --depth=1 "file://$t/origin.git" "$t/run" 2>/dev/null
+  news "$1" lane; g commit -qam lane && g push -q origin HEAD:main
+  cd "$t/run" && news "$2" full && echo "s$2" > social.txt && g add . && g commit -qm full
+  GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t bash "$root/tools/push_rebase.sh" main theirs 1 >/dev/null 2>&1
+  pushed=$?; cd "$t/seed" && g pull -q origin main 2>/dev/null
+  got="$(grep -ho '"v":"[a-z]*"' data/live/breaking.js data/live/stories.js data/live/stories/cu.js data/live/news-index.js | sort | uniq -c | xargs) day:$(cat data/live/news-index/2026-12-28.js) $(cat social.txt)"
+}
+race 13:35 13:14
+[ $pushed = 0 ] && [ "$got" = '4 v:lane day:lane s13:14' ]; ok $? "a slow run's older news does not go back over the newer; its other data goes in ($got)"
+race 13:35 13:50
+[ $pushed = 0 ] && [ "$got" = '4 v:full day:full s13:50' ]; ok $? "a run with newer news replaces it ($got)"
 rm -rf "$t"
 exit $fails
