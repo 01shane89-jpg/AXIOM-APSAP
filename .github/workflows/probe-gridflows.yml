@@ -1,9 +1,10 @@
-# Test only (remove before merge): prints what Energy-Charts cross-border flows answer from GitHub's runners. Writes nothing.
+# Test only (remove before merge): runs the grid-flows dense feed against Energy-Charts from GitHub's runners and prints what it
+# would write. Writes nothing to the repo.
 name: Probe Energy-Charts grid flows
 on:
   push:
     branches: [claude/europe-grid-flows]
-    paths: [tools/probe_gridflows.mjs, tools/dense_grid.mjs, .github/workflows/probe-gridflows.yml]
+    paths: [tools/dense_grid.mjs, .github/workflows/probe-gridflows.yml]
 permissions:
   contents: read
 jobs:
@@ -15,4 +16,11 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
-      - run: node tools/probe_gridflows.mjs
+      - run: ONLY=grid-flows OSAP_COMMERCIAL=1 node tools/refresh_dense.mjs 2>&1 | grep -E "grid|wrote|FAIL" || true
+      - run: |
+          node -e '
+          const fs=require("fs");
+          for (const cc of ["ua","pl","de","fr","it","es","nl","at","ch","cz"]) { const w={}; new Function("window", fs.readFileSync("data/live/x/"+cc+".js","utf8"))(w);
+            const X=w.OSAP_XC[cc]; console.log(cc, JSON.stringify(X.figures["grid-flows"]||null).slice(0,500));
+            X.items.filter(x=>x.f==="grid-flows").forEach(x=>console.log("  ITEM", JSON.stringify(x))); }
+          const w={}; new Function("window", fs.readFileSync("data/live/x/feeds.js","utf8"))(w); console.log(JSON.stringify(w.OSAP_XF.feeds["grid-flows"]));'
