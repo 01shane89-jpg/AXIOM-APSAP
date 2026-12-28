@@ -13,6 +13,7 @@ import { readPaid } from "./tier_read.mjs";
 import fs from "node:fs";
 import vm from "node:vm";
 import { gibsLastDay, stampOf, sourcesOf, countOf, freshSources, newestOf, regionZeros, behindOf, evaluate, decide, lastAnnounced, fpTag, updateSeen, quietSources, cronsOf, jobLimitMin, jobLimitFor, cronGapMin, lateJobs, jobStarted, askRunning, stepOutcomes } from "./health_lib.mjs";
+import { migrateSeen } from "./feed_ids.mjs";
 
 const cfg = JSON.parse(fs.readFileSync(new URL("./health.json", import.meta.url), "utf8"));
 const SITE = (process.env.HEALTH_SITE || cfg.site).replace(/\/?$/, "/");
@@ -153,7 +154,7 @@ async function build() {
   const run = process.env.GITHUB_RUN_ID ? `${process.env.GITHUB_SERVER_URL}/${process.env.GITHUB_REPOSITORY}/actions/runs/${process.env.GITHUB_RUN_ID}` : null;
   // quiet sources (tools/health_lib.mjs updateSeen, quietSources): day-resolution memory in data/live/source-seen.json
   const today = new Date().toISOString().slice(0, 10), SEEN = "data/live/source-seen.json";
-  let seen = {}; try { seen = JSON.parse(fs.readFileSync(SEEN, "utf8")).seen || {}; } catch (e) {}
+  let seen = {}; try { seen = migrateSeen(JSON.parse(fs.readFileSync(SEEN, "utf8")).seen); } catch (e) {}
   const up = updateSeen(seen, srcLists, today);
   if (up.changed) { fs.mkdirSync("data/live", { recursive: true }); fs.writeFileSync(SEEN, JSON.stringify({ about: "tools/health.mjs: per source, first listed, last listed, last ok answer, last day with items", seen: up.seen }) + "\n"); }
   const quiet = quietSources(up.seen, today);
@@ -168,7 +169,7 @@ async function build() {
   const ev = evaluate(out, cfg);
   console.log(`health: ${ev.state}; ${feeds.length} feeds; ${ev.problems.length} problem(s)`);
   for (const p of ev.problems) console.log(`  ${p.key ? "KEY " : ""}${p.name}: ${p.why}`);
-  console.log(`health: ${quiet.length} quiet source(s)` + (quiet.length ? ": " + quiet.slice(0, 5).map((q) => q.name + " (" + q.why + ")").join("; ") : ""));
+  console.log(`health: ${quiet.length} quiet source(s)` + (quiet.length ? ", in " + [...new Set(quiet.map((q) => q.feed))].join(", ") : ""));
   for (const st of steps.list.filter((x) => !x.ok)) console.log(`::warning::step cut off or failed in a green run: ${st.name} (since ${st.failSince || st.at})`);
   if (out.jobs) console.log(`health: ${out.jobs.late.length} of ${out.jobs.list.length} scheduled jobs late` + (out.jobs.late.length ? ": " + out.jobs.late.map((j) => j.name + " (" + j.why + ")").join("; ") : ""));
 }
