@@ -184,6 +184,12 @@ export const LOCKED = [
     live: { "live-air": ["trackday.json"] },
     jobs: [".github/workflows/refresh-air.yml"],
   },
+  {
+    // the owner asked for it 28 Dec 2026; who gets it is the owner's call. Until that is settled, owner only: naming the exact spot in a photo is more
+    // than awareness, and it could be used on a private person's picture. No group, so no radar or GEOINT grant reaches it.
+    id: "photoplace", name: "Find the place in a photo: an overhead photo dropped in is matched to satellite imagery inside the map's box (rules photoplace-v1, owner 28 Dec 2026)",
+    kind: "GEOINT / IMINT", groups: [], assets: ["assets/osap-photoplace.js", "assets/osap-photoplace-lib.js", "assets/osap-photoplace-worker.js"], live: {}, jobs: [],
+  },
 ];
 
 /** Groups the owner may grant as a whole, and single features grantable on their own (owner 2026-12-03: all radar tools
