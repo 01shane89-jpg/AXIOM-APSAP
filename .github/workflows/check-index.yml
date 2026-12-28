@@ -76,6 +76,9 @@ jobs:
       - run: node tests/scorecard_claim_trail.test.mjs
       # owner-only features (tools/locked.mjs, docs/LOCKED_FEATURES.md): deny by default, sealed data, edge functions
       - run: node tests/locked.test.mjs
+      # the owner's passkey step (docs/OWNER_PASSKEY.md): the password alone opens nothing owner-only. Here and not in tests/unit.txt,
+      # which runs before the netlify/ packages this test needs are installed
+      - run: node tests/stepup.test.mjs
       # a day of military aircraft tracks (owner only, trackday-v1, owner 16 Dec 2026)
       - run: node tests/trackday.test.mjs
       # free sources on the owner's account (assets/osap-ownerfree.js): owner only, never granted, the paid version unchanged

@@ -25,7 +25,7 @@
 //
 // Comps are app_metadata.osap_comp = { tier, until (ISO or null = no end), by: { uid, role }, at }. tools/owner.mjs planOf()
 // reads them (compActive), so every gate (data, Ask, push, cases) sees the comp. A paid plan the account also has is kept.
-import { isOwner, compActive, lastSignInOf } from "./owner.mjs";
+import { HELD, isOwner, compActive, lastSignInOf } from "./owner.mjs";
 export { compActive };
 
 export const AUDIT = "osap-admin-audit/1";
@@ -50,7 +50,7 @@ const confirmedOf = (u) => !!(u && (u.confirmed_at || u.confirmedAt));
 /** The staff role of an account: "owner", "support", or null. Support needs a confirmed email, so an unconfirmed sign-up
     holding a stray role gets nothing. */
 export function staffRole(u, ownersCsv) {
-  if (!u) return null;
+  if (!u || u[HELD]) return null; // the owner without the second step (tools/stepup.mjs) is no staff at all
   if (isOwner(u, ownersCsv)) return "owner";
   if (rolesOf(u).includes(SUPPORT_ROLE) && confirmedOf(u)) return "support";
   return null;

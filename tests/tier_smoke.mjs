@@ -475,8 +475,9 @@ const auth = (p) => p.evaluate(() => localStorage.getItem("osap-auth"));
   ok(/Sign in to OSAP/.test((await wall(p) || {}).text || "") && !(await auth(p)), "a renewal Identity refuses: signed out, to the sign-in screen");
   await ctx.close();
 }
-// 9b. opened after the sign-in ran out (an hour after last use): the first files are refused (401) and the saved copies would
-// show, so once renewed the page loads once more and the data comes through (owner 2026-10-22: "data 30 h old")
+// 9b. opened after the sign-in ran out (an hour after last use): it is renewed behind the loading cover first, then the page loads
+// once more and the data comes through (owner 2026-10-22: "data 30 h old"). Since 28 Dec 2026 the app no longer starts, and asks for
+// its files, with the run-out sign-in (index.html, tests/renew_first_smoke.mjs)
 {
   const ctx = await browser.newContext({ viewport: { width: 1400, height: 900 }, serviceWorkers: "block" });
   await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.abort());
@@ -486,7 +487,7 @@ const auth = (p) => p.evaluate(() => localStorage.getItem("osap-auth"));
   p.on("response", (r) => { if (/\/data\/live\/health\.json/.test(r.url())) health.push(r.status()); });
   await p.goto(base); await p.waitForTimeout(9000);
   ok(loads.length === 2, "sign-in ran out while closed: the page loads once more after renewing (" + loads.length + " loads)");
-  ok(health.includes(401) && health[health.length - 1] === 200, "sign-in ran out while closed: data refused at first, then served (" + health.join(",") + ")");
+  ok(health.length > 0 && !health.includes(401) && health[health.length - 1] === 200, "sign-in ran out while closed: the app never asks with the run-out sign-in, and the data is served (" + health.join(",") + ")");
   ok(!(await wall(p)) && (await state(p)).tier === "full", "sign-in ran out while closed: still signed in on Full");
   await p.reload(); await p.waitForTimeout(6000);
   ok(loads.length === 3, "a fresh sign-in: no extra load (" + loads.length + " loads)");

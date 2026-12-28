@@ -8,6 +8,7 @@
 // positions, notes or reasons.
 import { getStore } from "@netlify/blobs";
 import { isOwner } from "../../tools/owner.mjs";
+import { ownerStep } from "../../tools/stepup.mjs";
 import { list, readLog, run, FleetError } from "../../tools/darkfleet.mjs";
 
 const MAX_BODY = 60000;
@@ -26,7 +27,7 @@ let whoFor = async (req) => {
 export function useWho(f) { whoFor = f; }
 
 export default async (req) => {
-  const u = await whoFor(req);
+  const u = await ownerStep(req, await whoFor(req));
   if (!u || !u.id || !isOwner(u, ownersCsv())) return json({ error: "Not found." }, 404);
   const store = storeFor(), actor = { uid: u.id };
   let cmd = req.method;

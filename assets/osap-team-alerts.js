@@ -46,7 +46,7 @@
       return fetch(API + (qs || ""), body ? { method: "POST", headers: { authorization: "Bearer " + t, "content-type": "application/json" }, body: JSON.stringify(body) } : { headers: { authorization: "Bearer " + t }, cache: "no-store" });
     }).then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok) throw new Error(j.error || "The team's alert areas did not load (" + r.status + ")."); return j; }); });
   }
-  function myWatches() { var l = W.OSAP_WATCH && W.OSAP_WATCH.list ? W.OSAP_WATCH.list() : lsGet(MINE, []); return (l || []).filter(function (w) { return w && w.cc && !w.teamArea; }); }
+  function myWatches() { var l = W.OSAP_WATCH && W.OSAP_WATCH.list ? W.OSAP_WATCH.list() : lsGet(MINE, []); return (l || []).filter(function (w) { return w && w.cc && !w.teamArea && !(w.also && w.also.length); /* a team area covers one country */ }); }
   function localId(x) { return "wt" + String(x.id).slice(2); }
   function hasLocal(x) { return (lsGet(MINE, []) || []).some(function (w) { return w && w.id === localId(x); }); }
   function what(x) {

@@ -15,8 +15,16 @@ tests/preview_pass_smoke.mjs
 # the paid path end to end: a Free account buys through checkout (Stripe stand-in), the webhook switches the plan on, paid data opens at once; leaving checkout or cancelling
 tests/paid_path_smoke.mjs
 tests/push_server_smoke.mjs
+# count jumps through the real push job and page: a planted jump sends one alert, a quiet day none (tools/count_jump_lib.mjs)
+tests/count_jump_smoke.mjs
+# an alert that covers a region: the form's countries with reasons and sources, one saved alert, the other countries checked (owner 2026-12-28)
+tests/region_alert_smoke.mjs
+# the same alert through the real push job: one alert per story however many of its countries carry it
+tests/region_push_smoke.mjs
 # a push alert all the way to a device's screen, a sign-up for alerts that ended or changed, and stopping alerts when a watch is deleted
 tests/push_device_smoke.mjs
+# a tapped alert opens its story, or My alerts on that alert, with OSAP open or closed (owner 2026-12-28)
+tests/alert_tap_smoke.mjs
 # flash planted case: two outlets' recorded reports of a bombing still raise a FLASH on today's page, word traps stay quiet (tools/flash_proof.mjs)
 tests/flash_proof_smoke.mjs
 # area change alerts planted case: a new report inside a watched area is caught, one outside it and one older than 7 days are not (tools/area_proof.mjs)
@@ -511,3 +519,7 @@ tests/watch_crowd_smoke.mjs
 tests/fires_grouped_smoke.mjs
 # My alerts on Today: what arrived, the saved alerts and setting a new one, in front of Today on a phone and a computer (owner 2026-12-27)
 tests/my_alerts_smoke.mjs
+# the owner's passkey step with real passkeys on a virtual authenticator: set-up, on, stolen password, lost devices, off
+tests/stepup_smoke.mjs
+# A sign-in that ran out is renewed before the app starts, so OSAP starts once and on the last country (owner 2026-12-28)
+tests/renew_first_smoke.mjs

@@ -182,6 +182,11 @@ t("World summary: most reported stories of every country in 24 hours, each namin
   assert.deepEqual(W.watch.map((w) => [w.tab, w.cc]), [["c2", "bb"]], "only conflict tabs with reports in the last day, each with the country to open it in");
   assert.equal(W.basis.countries, 3, "countries with a story carried by two or more outlets in the window");
 });
+t("World summary: a big story the country's state media did not carry is in, the other blindspot kinds are not", () => {
+  const one = (b) => buildWorld({ end: wend, names: { aa: "Alphaland" }, conflicts: [],
+    stories: [["aa", { stories: [story("Missile strike kills 12 in border town", "https://a/0", many(9, "a", "Missile strike kills 12 in border town"), b)] }]] }, R).events.length;
+  assert.deepEqual(["state-silent", "state-only", "outside-only"].map(one), [1, 0, 0]);
+});
 t("World summary with nothing reported says so", () => {
   const E = buildWorld({ end: wend, stories: [], conflicts: [] }, R);
   assert.equal(E.events.length, 0); assert.equal(E.bluf.length, 0); assert.match(E.gaps[0], /^No story was carried/);
