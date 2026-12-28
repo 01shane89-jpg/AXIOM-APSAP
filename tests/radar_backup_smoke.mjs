@@ -23,7 +23,7 @@ const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
 const JMAT = [{ basetime: "20261107144500", validtime: "20261107144500", elements: ["hrpns", "hrpns_nd"] }];
 const NAT = /geo\.weather\.gc\.ca|nowcoast\.noaa\.gov\/geoserver\/observations\/weather_radar|maps\.dwd\.de|openwms\.fmi\.fi|geoservices\.knmi\.nl|jma\.go\.jp\/bosai\/jmatile\/data\/nowc\/\d/;
 
-async function run(sold, _unused, view) {
+async function run(sold, alt, view) {
   const ctx = await browser.newContext({ serviceWorkers: "block", viewport: { width: 1300, height: 850 } });
   const rv = [], nat = [];
   await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => {
@@ -49,23 +49,42 @@ async function run(sold, _unused, view) {
   await p.waitForTimeout(2500);
   const note = await p.evaluate(() => (document.getElementById("wxn-radar") || {}).textContent || "");
   const lic = await p.evaluate(() => { const r = document.querySelector('[data-wxrow="radar"] .wxlic'); return r ? r.textContent : ""; });
+  const leg = () => p.evaluate(() => (document.querySelector(".wxlegend") || {}).textContent || "");
+  const far = { leg: await leg(), nat: nat.length };
+  if (alt) {
+    if (process.env.SHOT) await p.screenshot({ path: process.env.SHOT });
+    /* moved to a covered area and back: the note follows the map */
+    await p.evaluate(() => window.__asapMap.setView([39, -95], 5, { animate: false })); await p.waitForTimeout(300); far.us = await leg();
+    await p.evaluate((v) => window.__asapMap.setView(v[0], v[1], { animate: false }), view); await p.waitForTimeout(300);
+    await p.evaluate(() => document.querySelector('.wxlegend [data-wxalt="sprecip"]').click()); await p.waitForTimeout(500);
+    far.sat = await p.evaluate(() => document.querySelector('#ml-wx input[data-wxl="sprecip"]').checked);
+    await p.evaluate(() => document.getElementById("wx-play").click()); await p.waitForTimeout(500);
+    far.play = await p.evaluate(() => ({ rain: document.querySelector('#ml-wx input[data-wxl="rain"]').checked, on: document.getElementById("wx-play").getAttribute("aria-pressed") }));
+    far.left = await p.evaluate(() => document.querySelectorAll(".wxlegend [data-wxalt]").length);
+  }
   await ctx.close();
-  return { rv, nat, note, lic, errors };
+  return { rv, nat, note, lic, errors, far };
 }
 
 const US = [[39, -95], 5], DE = [[51, 10], 6], JP = [[36, 138], 6];
-const a = await run(false, true, US);
+const a = await run(false, false, US);
 ok(a.rv.length === 0, "free app: RainViewer never asked (" + a.rv.length + ")");
 ok(a.nat.some((u) => /geo\.weather\.gc\.ca/.test(u)) && /National radar networks/.test(a.note), "free app over North America: ECCC GeoMet radar drawn (" + a.note + ")");
 ok(!a.nat.some((u) => /maps\.dwd\.de|openwms\.fmi\.fi|knmi|jmatile/.test(u)), "free app over North America: networks elsewhere are not asked outside their area");
 ok(/ECCC/.test(a.lic) && !/RainViewer/.test(a.lic), "licence line names the national networks (" + a.lic + ")");
-const b = await run(false, true, DE);
+const b = await run(false, false, DE);
 ok(b.nat.some((u) => /maps\.dwd\.de/.test(u)) && b.nat.some((u) => /knmi/.test(u)), "free app over Germany: DWD and KNMI radar asked");
-const c = await run(true, true, US);
+const c = await run(true, false, US);
 ok(c.rv.length === 0 && c.nat.some((u) => /geo\.weather\.gc\.ca/.test(u)), "sold app: same national networks, no RainViewer (" + c.rv.length + ")");
-const d = await run(true, true, JP);
+const d = await run(true, false, JP);
 ok(d.nat.some((u) => /jmatile\/data\/nowc\/20261107144500\/none\/20261107144500\/surf\/hrpns\//.test(u)), "sold app over Japan: JMA nowcast tiles of the newest base time asked (" + d.nat.length + ")");
-ok(![a, b, c, d].some((x) => x.errors.length), "no page errors " + [a, b, c, d].flatMap((x) => x.errors).slice(0, 2).join(" | "));
+// QA note 28 Dec 2026, Ecuador: "rain radar is not working. nothing shows on the map and the weather model plays nothing"
+const e = await run(false, true, [[-1.5, -78.5], 7]);
+ok(!e.far.nat && /No national ground radar covers this part of the map/.test(e.note) && /No national ground radar/.test(e.far.leg), "over Ecuador: the row and the legend say no radar covers it (" + e.note + ")");
+ok(!/No national ground radar/.test(a.note + a.far.leg) && !/No national ground radar/.test(e.far.us), "over North America: no such note, and it goes when the map moves there");
+ok(e.far.sat, "its button turns on the satellite rain estimate");
+ok(e.far.play.rain && e.far.play.on === "true" && e.far.left === 0, "Play with no model layer on turns on the rain forecast and plays it " + JSON.stringify(e.far.play));
+ok(![a, b, c, d, e].some((x) => x.errors.length), "no page errors " + [a, b, c, d, e].flatMap((x) => x.errors).slice(0, 2).join(" | "));
 await browser.close(); server.close();
 console.log(fails ? fails + " failed" : "all passed");
 process.exit(fails ? 1 : 0);
